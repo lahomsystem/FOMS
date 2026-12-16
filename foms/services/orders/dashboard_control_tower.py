@@ -48,7 +48,7 @@ from foms.services.partners.schedule_request import (
     wish_day_request,
 )
 from foms.services.integrations.kma.seoul_daily_weather import load_days as load_weather_days
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
+from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
 from foms.services.orders.manager_names import manager_label_from_parties
 
 __all__ = [
@@ -66,7 +66,7 @@ DOW_KR = ["월", "화", "수", "목", "금", "토", "일"]
 _INSTALL_READY_CODES = ("CONSTRUCTION", "COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED")
 _DONE_CODES = ("COMPLETED", "AS_COMPLETED")
 # 'AS 출고' = AS 상태 주문의 as_visit 일정. 출고 대시보드(foms.web.shipment.dashboard)와
-# 동일 술어(status ∈ AS_* + OrderScheduleDate.kind=='as_visit')를 써서 두 화면 카운트를 정합시킨다.
+# 동일 술어(:func:`shipment_as_visit_condition` — AS 상태 + as_visit, 영업/택배 전달 건 뺌)를 써서 두 화면 카운트를 정합시킨다.
 
 # 복수 일정 SSOT: 실측/시공일은 콤마 복수(예: '2026-07-24, 2026-08-12')일 수 있는데
 # erp_measurement_date/erp_construction_date 싱크 컬럼은 첫 날짜만 담는다.
@@ -264,7 +264,7 @@ def _day_counts(base: Any, date_strs: list[str]) -> tuple[dict, dict, dict]:
     cons_by = _count_by(OrderScheduleDate.kind == 'construction')
     for day, n in pending_request_counts(base, date_strs).items():
         cons_by[day] = int(cons_by.get(day, 0) or 0) + n
-    as_by = _count_by(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == "as_visit")
+    as_by = _count_by(shipment_as_visit_condition(OrderScheduleDate.kind))
     return meas_by, cons_by, as_by
 
 
@@ -630,8 +630,7 @@ def _as_visit_order_ids_for_date(base: Any, date_iso: str) -> list[int]:
     rows = (
         base.join(OrderScheduleDate, OrderScheduleDate.order_id == Order.id)
         .filter(
-            Order.status.in_(AS_SHIPMENT_STATUSES),
-            OrderScheduleDate.kind == "as_visit",
+            shipment_as_visit_condition(OrderScheduleDate.kind),
             OrderScheduleDate.date == date_iso,
         )
         .with_entities(distinct(Order.id))

@@ -36,8 +36,8 @@ def shipment_dashboard_order_scope():
         ),
     )
 
-def shipment_as_visit_condition(kind_column):
-    """출고 스케줄에 AS 줄로 뜨는 일정 조건(SQL) — 출고 표 · 폰 · 지도 · 협력사 출고 탭이 같이 쓴다.
+def shipment_as_visit_condition(kind_column, order_entity=None):
+    """출고 스케줄에 AS 줄로 뜨는 일정 조건(SQL) — 출고 표 · 폰 · 지도 · 협력사 출고 탭 · 홈 달력 AS 수가 같이 쓴다.
 
     AS 상태 주문의 ``as_visit`` 일정이되, AS 탭 "영업/택배" 전달 건(``structured_data.shipment.sales_delivery``)은
     뺀다 — 영업팀이 고객에게 직접 전달하는 건이라 시공팀 출고 스케줄에 올라오면 안 된다(2026-12-16 사장님).
@@ -45,20 +45,34 @@ def shipment_as_visit_condition(kind_column):
 
     Args:
         kind_column: 조인한 ``OrderScheduleDate.kind`` 칼럼.
+        order_entity: 주문 테이블(별칭을 쓸 때). 없으면 ``Order``.
 
     Returns:
         SQLAlchemy 불리언 조건.
     """
     from models import Order
 
+    order = order_entity if order_entity is not None else Order
     sales_delivery = func.lower(
-        func.coalesce(Order.structured_data[('shipment', 'sales_delivery')].as_string(), 'false')
+        func.coalesce(order.structured_data[('shipment', 'sales_delivery')].as_string(), 'false')
     )
     return and_(
-        Order.status.in_(AS_SHIPMENT_STATUSES),
+        order.status.in_(AS_SHIPMENT_STATUSES),
         kind_column == 'as_visit',
-        not_(sales_delivery.in_(['true', '1', 'yes'])),
+        not_(sales_delivery.in_(SALES_DELIVERY_TRUE_VALUES)),
     )
+
+
+#: 영업/택배 전달 참 값 — AS 탭 분류(``as_dashboard_helpers._sales_delivery_true_filter``)와 같은 집합.
+SALES_DELIVERY_TRUE_VALUES = ('true', '1', 'yes')
+
+
+def is_sales_delivery_order(order) -> bool:
+    """AS 탭 "영업/택배" 전달 건인가(``structured_data.shipment.sales_delivery``) — :func:`shipment_as_visit_condition` 의 파이썬 짝."""
+    sd = getattr(order, 'structured_data', None)
+    shipment = (sd.get('shipment') if isinstance(sd, dict) else None) or {}
+    value = shipment.get('sales_delivery') if isinstance(shipment, dict) else None
+    return str(value).strip().lower() in SALES_DELIVERY_TRUE_VALUES if value is not None else False
 
 
 _ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
