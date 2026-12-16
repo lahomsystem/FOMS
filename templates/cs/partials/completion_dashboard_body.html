@@ -81,7 +81,8 @@
      (foms-tablet-completion-grid.css). PC/legacy 는 미렌더 → 위 화면 그대로. #}
   {# coarse_pointer_surfaces: 이 보드는 (pointer: coarse) 미디어쿼리 전용이라 마우스 기기엔
      표시 불가능하다(실측 36.4KB) — PC 는 위 화면 그대로. #}
-  {% if erp_mobile_v2_enabled and coarse_pointer_surfaces %}
+  {# 시공 기사 화면(cmp_view field)엔 금액 보드가 없다 — 서버가 금액을 안 만들고, 태블릿 가로에서도 사진 화면이 보인다(12-16). #}
+  {% if erp_mobile_v2_enabled and coarse_pointer_surfaces and cmp_view != 'field' %}
     {% include 'cs/partials/tablet_completion_grid_body.html' %}
   {% endif %}
 </div>

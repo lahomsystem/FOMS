@@ -27,12 +27,11 @@ from typing import Any, Iterable
 from sqlalchemy import and_, case, distinct, exists, func, literal, literal_column, or_, select, union_all
 from sqlalchemy.orm import aliased
 
-from foms.services.common.address_query import strip_sido
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.construction.day_absent import drop_absent_days
 from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES, CONSTRUCTION_ALL_STAGE_CODES
-from foms.services.datetime_kst import format_datetime_kst, get_today_kst
+from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import (
     _current_dialect_name,
     _json_string_token_condition,
@@ -41,7 +40,19 @@ from foms.services.erp_permissions import (
 )
 from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
 from foms.services.erp_template_filters import strip_product_w_filter
-from foms.services.orders.board_state_display import construction_display_stage
+from foms.services.construction.tablet_first_cells import (  # noqa: F401 — 옛 이름 그대로 다시 내보낸다(밖에서 import · patch)
+    CONFIRM_STAGE_CODES,
+    DRAWING_WAIT_LABEL,
+    PRODUCTION_STAGE_CODES,
+    _district_split,
+    _drawing_fields,
+    _packing_fields,
+    _ship_cell,
+    _stage_label,
+    _time_fields,
+    production_note,
+    production_progress,
+)
 from foms.services.orders.item_construction_view import done_item_uids
 from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.orders.schedule_row_kind import (
@@ -49,10 +60,7 @@ from foms.services.orders.schedule_row_kind import (
     kind_pair_case,
     not_as_status_clause,
     row_as_visit_too,
-    row_is_as,
 )
-from foms.services.production_home_read_model import production_home_steps
-from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment.load_line import load_split_by_item
 from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
@@ -65,12 +73,12 @@ from models import Order, OrderScheduleDate
 
 STRIP_DAYS = 14
 DAY_ROWS_CAP = 200
-PRODUCTION_STAGE_CODES: tuple[str, ...] = ("PRODUCTION", "생산")
 #: 첫 화면에 드는 단계(D42 ①): 생산 + 시공 대시보드 단계 전부.
 FIRST_SCREEN_STAGE_CODES: tuple[str, ...] = PRODUCTION_STAGE_CODES + tuple(CONSTRUCTION_ALL_STAGE_CODES)
+#: 고객컨펌에 머문 집도 시공일이 오늘부터 이 날 수 안(오늘 · 내일 · 모레)이면 첫 화면에 "도면 대기"로 든다.
+DRAWING_WAIT_DAYS = 3
 _WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_CLOCK_RE = re.compile(r"(\d{1,2})\s*[:시]\s*(\d{0,2})")
 #: 쿼리 A 와 한 문장(UNION ALL)으로 센 날짜 미정 집 수의 열쇠(날짜 자리에 들어가는 표식 — 날짜가 아니다, D43 a51).
 UNDATED_KEY = "undated"
 #: 첫 화면에 드는 일정 종류(D43 a52): 시공일(construction) + AS 방문일(as_visit).
@@ -138,7 +146,21 @@ def strip_dates(today: datetime.date) -> list[str]:
     return [(today + datetime.timedelta(days=i)).isoformat() for i in range(STRIP_DAYS)]
 
 
-def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: str) -> list[Any]:
+def drawing_wait_clause(today: datetime.date) -> Any:
+    """고객컨펌에 머물렀는데 시공일이 오늘 ~ 모레(``DRAWING_WAIT_DAYS``)인 주문 — 첫 화면에 "도면 대기"로 넣는다.
+
+    같은 문장 안의 상관 EXISTS 라 쿼리 수는 그대로다(일정 줄 색인 ``(kind, date, order_id)``).
+    """
+    days = [(today + datetime.timedelta(days=i)).isoformat() for i in range(DRAWING_WAIT_DAYS)]
+    # 별칭 + Order 에만 상관 — 바깥 쿼리가 일정 줄 표에서 고를 때(날짜별 세기 · 다음 날 찾기)도 안쪽 표를 잃지 않는다.
+    osd = aliased(OrderScheduleDate)
+    soon = (exists().where(osd.order_id == Order.id, osd.kind == "construction", osd.date.in_(days))
+            .correlate(Order))
+    return and_(Order.erp_stage_code.in_(CONFIRM_STAGE_CODES), soon)
+
+
+def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: str,
+                     today: datetime.date | None = None) -> list[Any]:
     """쿼리 A · B 가 함께 쓰는 주문 조건 목록(전부 AND).
 
     Args:
@@ -146,14 +168,16 @@ def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: st
         mine_only: 시공팀 · 켜진 프리랜서 · ``?mine=1`` 이면 True(라우트가 정한다).
         partner_org: ``partner_filter_value`` 결과('' = 전부).
         worker: 고른 시공자 이름('' = 전체).
+        today: "도면 대기" 창의 기준일(기본 ``get_today_kst()`` — 시험용).
     """
     conds: list[Any] = [
         Order.active_filter(),
         Order.is_erp_order.is_(True),
         partner_order_clause(partner_org),
-        # AS 아님 = 생산 · 시공 단계(D42 ①). AS 상태 = 단계 무관 — 어느 날 무슨 줄로 드는지는 종류 짝이 정한다
-        # (AS 방문일은 늘, 시공일은 본 흐름이 열렸을 때만).
-        or_(and_(not_as_status_clause(Order), Order.erp_stage_code.in_(FIRST_SCREEN_STAGE_CODES)),
+        # AS 아님 = 생산 · 시공 단계(D42 ①) + 시공일이 코앞인데 고객컨펌에 머문 집("도면 대기").
+        # AS 상태 = 단계 무관 — 어느 날 무슨 줄로 드는지는 종류 짝이 정한다(AS 방문일은 늘, 시공일은 본 흐름이 열렸을 때만).
+        or_(and_(not_as_status_clause(Order),
+                 or_(Order.erp_stage_code.in_(FIRST_SCREEN_STAGE_CODES), drawing_wait_clause(today or get_today_kst()))),
             as_status_clause(Order)),
     ]
     if mine_only:
@@ -232,64 +256,6 @@ def _sd(order: Any) -> dict:
     return sd if isinstance(sd, dict) else {}
 
 
-def _time_fields(sd: dict) -> tuple[str, bool, tuple[int, int]]:
-    """(보일 글, 계획값(흐림) 여부, 정렬 열쇠). 출고 시공시간 → 주문 오전 · 오후 · 종일 → 미정."""
-    real = str(((sd.get("shipment") or {}).get("construction_time")) or "").strip()
-    plan = str((((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "").strip()
-    text = real or plan
-    m = _CLOCK_RE.search(text)
-    if m:
-        hour = int(m.group(1)) + (12 if "오후" in text and int(m.group(1)) < 12 else 0)
-        key = (0, hour * 60 + int(m.group(2) or 0))
-    else:
-        key = next(((rank, 0) for rank, word in ((1, "오전"), (2, "오후"), (3, "종일")) if word in text),
-                   (4, 0) if text else (5, 0))
-    return (text or "시간 미정"), bool(plan and not real), key
-
-
-def _district_split(address: str) -> tuple[str, str]:
-    """(구 이름, 나머지 주소). 시 · 도를 뗀 뒤 ``…시 …구`` 면 구, 아니면 첫 낱말이 구 · 시 · 군일 때 그것."""
-    tokens = strip_sido(address or "").split()
-    if not tokens:
-        return "", ""
-    if len(tokens) >= 2 and tokens[0].endswith("시") and tokens[1].endswith("구"):
-        return tokens[1], " ".join([tokens[0]] + tokens[2:])
-    if tokens[0].endswith(("구", "시", "군")):
-        return tokens[0], " ".join(tokens[1:])
-    return "", " ".join(tokens)
-
-
-def _packing_fields(sd: dict) -> tuple[str, str]:
-    """(글, 상태) — 상태 = departed · packing · none."""
-    packing = (sd.get("shipment") or {}).get("packing")
-    if not isinstance(packing, dict):
-        return "포장 전", "none"
-    departed = str(packing.get("departed_at") or "")
-    if departed:
-        # 한국 시각으로(패킹 API 는 UTC +00:00 으로 적는다 — 예전엔 글자를 그대로 잘라 14:48 이 05:48 로 보였다).
-        # 시간대 없는 옛 값은 한국 시각으로 본다(패킹 시트 머리 JS 의 new Date() 가 기기 시각 = 한국으로 읽는 것과 같게).
-        hm = format_datetime_kst(departed, "%H:%M", assume_utc_if_naive=False) if len(departed) >= 16 else None
-        return (f"출발 {hm}" if hm else "출발"), "departed"
-    glance = packing_glance(sd)  # 2공장 장이 섞인 주문 — "포장 1공장 3/3 · 2공장 0/2"(설계서 2026-11-23 '승인 때 고친 것' 6)
-    if glance is not None:
-        # 공장 둘로 나뉜 글은 상태 split — 좁은 칸에서 말줄임 대신 두 줄(foms-packing-factory.css 의 .is-split)
-        return f"포장 {glance['text']}", ("split" if glance["groups"] > 1 else "packing")
-    items = [it for it in (packing.get("items") or []) if isinstance(it, dict)]
-    if not items:
-        return "포장 전", "none"
-    done = sum(1 for it in items if it.get("checked"))
-    return f"포장 {done}/{len(items)}", "packing"
-
-
-def _drawing_fields(sd: dict) -> tuple[str, bool]:
-    """(글, 없음 여부) — 도면 전달본 판 수."""
-    hist = sd.get("drawing_transfer_history") or []
-    count = len(hist) if isinstance(hist, list) else 0
-    if not count and sd.get("last_drawing_transfer"):
-        count = 1
-    return (f"전달본 v{count}", False) if count else ("전달본 없음", True)
-
-
 def _product_text(row: _DayRow) -> str:
     items = [it for it in (row.shipment_visible_items or []) if isinstance(it, dict)]
     done = done_item_uids(_sd(row)) if items else set()
@@ -303,46 +269,6 @@ def _product_text(row: _DayRow) -> str:
     return strip_product_w_filter(getattr(row, "product", None) or "") or "-"
 
 
-def production_progress(sd: dict) -> dict | None:
-    """생산 공정 진행(D43 a53) — 기록(``production.steps`` 의 4칸 열쇠)이 하나도 없으면 None(0/4 라고 말하지 않는다).
-
-    Returns:
-        {'done': 끝난 칸 수, 'total': 4, 'last': 순서상 가장 뒤의 끝난 칸 이름('' = 없음)} 또는 None.
-    """
-    prod = sd.get("production") if isinstance(sd.get("production"), dict) else {}
-    raw = prod.get("steps") if isinstance(prod.get("steps"), list) else []
-    steps = production_home_steps(sd, mark_now=False)
-    keys = {s["key"] for s in steps}
-    if not any(isinstance(it, dict) and it.get("key") in keys for it in raw):
-        return None
-    done = [s for s in steps if s["done"]]
-    return {"done": len(done), "total": len(steps), "last": done[-1]["label"] if done else ""}
-
-
-def production_note(sd: dict) -> str:
-    """상세 가운데 안내 — ``아직 생산 중이에요 · 조립까지 끝남``(끝난 칸이 없거나 기록이 없으면 앞말만)."""
-    prog = production_progress(sd)
-    return f"아직 생산 중이에요 · {prog['last']}까지 끝남" if prog and prog["last"] else "아직 생산 중이에요"
-
-
-def _stage_label(order: Any, sd: dict) -> str:
-    if row_is_as(order):
-        return "AS 방문"
-    if str(getattr(order, "erp_stage_code", "") or "").strip().upper() in PRODUCTION_STAGE_CODES:
-        return "생산중"
-    return construction_display_stage(order, sd) or ""
-
-
-def _ship_cell(stage: str, sd: dict) -> tuple[str, str]:
-    """출고 칸(글, 상태) — AS 방문 집은 '-'(포장 자료 없음), 생산 단계는 '생산 n/4'(기록 없으면 '생산중'), 그 밖은 포장."""
-    if stage == "AS 방문":
-        return "-", "none"
-    if stage == "생산중":
-        prog = production_progress(sd)
-        return (f"생산 {prog['done']}/{prog['total']}" if prog else "생산중"), "production"
-    return _packing_fields(sd)
-
-
 def build_row_view(row: _DayRow) -> dict:
     """줄 칸 값(설계서 §13.3 줄 칸 표). 그날 품목 · 자수는 ``row.day`` 기준."""
     sd = _sd(row)
@@ -351,7 +277,7 @@ def build_row_view(row: _DayRow) -> dict:
     address = str(site.get("address_full") or site.get("address_main") or getattr(row, "address", "") or "")
     time_text, time_plan, _ = _time_fields(sd)
     district, address_rest = _district_split(address)
-    drawing_text, drawing_missing = _drawing_fields(sd)
+    drawing_text, drawing_missing, drawing_changed = _drawing_fields(sd)
     stage = _stage_label(row, sd)
     packing_text, packing_state = _ship_cell(stage, sd)
     return {
@@ -376,6 +302,9 @@ def build_row_view(row: _DayRow) -> dict:
         "packing_state": packing_state,
         "drawing_text": drawing_text,
         "drawing_missing": drawing_missing,
+        "drawing_changed": drawing_changed,
+        # 고객컨펌에 머문 집(시공일 오늘 ~ 모레) — 도면이 아직 확정 전이라 시공을 시작하지 않는다.
+        "drawing_wait": stage == DRAWING_WAIT_LABEL,
         # 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만 '출고' 칸 아래 작은 글, 그 밖 None. 쿼리 0.
         "load_text": (load_split_by_item(row, sd) or {}).get("text"),
     }
@@ -464,7 +393,7 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
     settings_names = [] if is_freelancer else [w.get("name") for w in worker_settings]
     chosen = resolve_default_worker(worker, login_names=login_names, option_names=settings_names)
 
-    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=chosen)
+    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=chosen, today=base)
     counts = count_houses_by_date(db, conds, days + [sel], with_undated=True)
     drop = drop_absent_days(lambda d: fetch_day_orders(db, conds, d, cap=DAY_ROWS_CAP), DAY_ROWS_CAP, days + [sel], counts,
                             user=user, mine_only=mine_only, worker=chosen)  # 그날 안 가는 집(이틀 시공)

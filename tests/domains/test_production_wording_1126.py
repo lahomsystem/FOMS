@@ -286,7 +286,7 @@ def test_production_screen_says_drawing_fix_in_progress_like_the_sheet_badge():
     card = _py_strings(svc / "production" / "part_card_state.py")
     fix = _py_strings(svc / "orders" / "drawing_fix.py")
     gate = _py_strings(svc / "orders" / "confirm_drawing_gate.py")
-    alerts = _py_strings(svc / "production_change_alerts.py")
+    alerts = _py_strings(svc / "production_change_alerts.py") + "\n" + _py_strings(svc / "production" / "change_items.py")
     gates = _py_strings(svc / "production" / "part_mark_gates.py")
     arrival = _py_strings(svc / "production" / "drawing_arrival.py")
     assert "도면 수정 중" in card.splitlines()

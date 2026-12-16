@@ -19,6 +19,8 @@ from typing import Any
 from sqlalchemy import select
 
 from foms.services.construction.day_absent import absent_pairs
+from foms.services.construction.drawing_glance import drawing_glance
+from foms.services.construction_dashboard_display import DRAWING_WAIT_LABEL
 from foms.services.construction.tablet_first import (
     DAY_ROWS_CAP,
     fetch_day_orders,
@@ -129,9 +131,16 @@ def build_undated(db: Any, *, user: Any, mine_only: bool, partner_org: str, date
 
 
 def annotate_rows(rows: list[dict]) -> None:
-    """3분할 줄 DTO 에 상세 가운데 안내 한 줄을 단다(D43 — 같은 말 한 번): 생산중 · AS 방문 집만."""
+    """3분할 줄 DTO 에 상세 가운데 안내 한 줄을 단다(D43 — 같은 말 한 번): 생산중 · AS 방문 · 도면 대기 집만.
+
+    ``drawing_glance`` = 가운데 도면 아래 한 줄(첫 화면 도면 칸과 같은 글 — 최종 도면 N장 · 날짜 / 도면 바뀜 · 날짜).
+    """
     for row in rows:
+        sd = row.get("structured_data") or {}
+        row["drawing_glance"] = drawing_glance(sd)
         if row.get("stage") == "생산중":
-            row["tablet_note"] = production_note(row.get("structured_data") or {})
+            row["tablet_note"] = production_note(sd)
         elif row.get("stage") == "AS 방문":
             row["tablet_note"] = "AS 방문 집이에요"
+        elif row.get("stage") == DRAWING_WAIT_LABEL:
+            row["tablet_note"] = "아직 고객컨펌 단계라 도면이 안 넘어왔어요"

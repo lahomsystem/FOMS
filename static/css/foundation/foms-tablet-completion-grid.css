@@ -31,6 +31,7 @@
      코호트 세로(≤991.98/portrait)| 표시(기본 block)          | 은닉(기본 none; MQ 미매치)
      코호트 태블릿 가로           | 은닉 ← W17(아래)          | 표시 ← W17(아래)
        (≥992 landscape coarse)   |                           |
+     코호트 태블릿 가로 · 시공팀  | 표시(보드가 없으니 :has 불일치) | 미렌더(서버가 안 그림, 12-16)
 
    핵심 결합(T0 blank 교훈): "사진 리뷰 은닉"과 "금액 그리드 표시"는 **동일 게이트**(코호트
    body class + 코어 MQ) 아래 한 블록에 둔다 → 리스트가 숨는 순간 반드시 그리드가 나타난다.
@@ -44,8 +45,10 @@
 
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
 
-  /* --- 배타: 사진 리뷰 리스트 은닉 + 금액 그리드 표시 (동일 게이트 결합) --- */
-  body.erp-mobile-v2-layout .foms-completion-photo-review {
+  /* --- 배타: 사진 리뷰 리스트 은닉 + 금액 그리드 표시 (동일 게이트 결합) ---
+     사진 목록은 금액 보드가 실제로 그려진 화면에서만 숨긴다(:has). 시공팀은 서버가 금액 보드를 안 그리므로
+     태블릿 가로에서도 사진 목록이 그대로 보인다(2026-12-16 — 기사님에게 금액을 보내지 않는다). */
+  body.erp-mobile-v2-layout .erp-completion:has(.foms-completion-grid) .foms-completion-photo-review {
     display: none;
   }
   body.erp-mobile-v2-layout .foms-completion-grid {

@@ -14,19 +14,14 @@ from foms.services.erp_display import (
     _erp_has_media,
     self_measurement_four_checks_done,
 )
-from foms.services.erp_mobile_order_display import (
-    product_subtitle_from_sd,
-    resolve_manager_phone_for_queue,
-)
+from foms.services.construction_workmode_fields import _workmode_display_fields  # noqa: F401 — 밖에서 이 이름으로도 부른다
+from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.orders.board_state_display import construction_display_stage as _display_stage_for_order
+from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.item_construction_view import production_split_listed
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.schedule_row_kind import row_is_as
-from foms.services.production_dashboard_display import (
-    _production_first_item,
-    _production_spec_display,
-)
 from models import OrderAttachment
 
 __all__ = [
@@ -36,6 +31,10 @@ __all__ = [
     "build_construction_preview_attachments_map",
     "build_construction_row_dtos",
 ]
+
+#: 고객컨펌 단계(이름 · 코드 둘 다 — 옛 주문은 이름으로 적혀 있다). 시공일이 코앞인데 여기 머문 집은 시공 화면에 "도면 대기"로 보인다.
+DRAWING_WAIT_STAGE_CODES: tuple[str, ...] = ("고객컨펌", STAGE_NAME_TO_CODE["고객컨펌"])
+DRAWING_WAIT_LABEL = "도면 대기"
 
 _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
 _DRAWING_CATEGORIES = frozenset({"drawing"})
@@ -399,31 +398,6 @@ def enrich_construction_mobile_rows(
             )
 
 
-def _workmode_display_fields(structured_data: dict[str, Any]) -> tuple[str, str]:
-    """태블릿 workmode 카드용 경량 표시 필드(품목 라벨·규격) 파생. 실패 시 ''.
-
-    기존 SSOT 헬퍼만 재사용한다(신규 쿼리 없음, 이미 로드된 structured_data에서만 파생):
-    - 품목 라벨: ``product_subtitle_from_sd`` (모바일 큐 카드 subtitle SSOT)
-    - 규격 표시: ``_production_spec_display`` (생산 대시보드 첫 항목 W×D×H SSOT)
-
-    Args:
-        structured_data: 주문 structured_data(JSONB) dict. 파생 실패는 ''로 완만히 강등.
-
-    Returns:
-        (workmode_product_label, workmode_spec_display) — 각 파생 실패 시 ''.
-    """
-    try:
-        label = product_subtitle_from_sd(structured_data) or ""
-    except Exception:
-        label = ""
-    try:
-        first_item, _ = _production_first_item(structured_data)
-        spec = _production_spec_display(first_item)
-    except Exception:
-        spec = ""
-    return label, spec
-
-
 def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=False):
     """시공 대시보드 표시용 row DTO 조립 (구 erp_construction_dashboard enriched 루프). 동작 보존.
 
@@ -454,6 +428,8 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
         elif not display_stage and (keep_production and str(order.erp_stage_code or '').strip().upper() in ('PRODUCTION', '생산')
                                     or production_split_listed(order, structured_data)):  # 나눠 시공 생산 줄(2단계)
             display_stage = '생산중'
+        elif not display_stage and keep_production and str(order.erp_stage_code or '').strip().upper() in DRAWING_WAIT_STAGE_CODES:
+            display_stage = DRAWING_WAIT_LABEL  # 첫 화면 '도면 대기' 줄을 눌러 들어온 집 — 시공 단추 없이 보인다
         if not display_stage:
             continue
         if f_stage and display_stage != f_stage:

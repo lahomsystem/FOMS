@@ -4,6 +4,8 @@
     자재 확인 단추 = 옛 오늘 배차 히어로(mobile_queue.html)와 같은 속성. 시트 · 스크립트는 mobile_home.html 이 한 번만 싣는다.
     카드 뿌리 단계 클래스 fld-card--{wait|doing|done|production}(+ AS 방문이면 fld-card--alert) — 윗변 색 띠가 이 클래스를 읽는다.
     도면 단추는 장수를 적지 않는다 — 장수는 첨부 쿼리를 하나 더 내야 하고 현장 상세 도면 탭(구조 파일 + 첨부)과 수가 어긋날 수 있다.
+    최근 2주 안에 바로 반영으로 도면이 바뀐 집은 단추 글이 '도면 바뀜 · 12/15'(drawing_glance)이고 노랑 바탕(fld-btn--changed)이다.
+    고객컨펌에 머문 채 시공일이 코앞인 집은 단계 글 '도면 대기'(phase=production 처럼 시공 시작을 막는다).
     can  = 시공 단추 권한(can_act_construction 이 있으면 그것, 없으면 can_edit_erp — mobile_site_detail.html 과 같은 기준).
     compact = 집이 많은 날(관리자 · 영업) — 시간 · 배지 · 이름 · 주소만 그리는 작은 줄. 누르면 현장 상세로 간다.
     단추는 .erp-construction-action + data-order-id + data-action 계약(static/js/construction/dashboard.js 문서 위임) 그대로.
@@ -13,7 +15,7 @@
 {%- set _id = card.id -%}
 {%- set _phase = card.phase or 'wait' -%}
 {%- set _badge_mod = 'alert' if card.as_visit else {'wait': 'wait', 'doing': 'doing', 'done': 'done', 'production': 'prod'}.get(_phase, 'wait') -%}
-{%- set _badge_icon = 'fas fa-screwdriver-wrench' if card.as_visit else {'wait': 'fas fa-hourglass-half', 'doing': 'fas fa-hammer', 'done': 'fas fa-check', 'production': 'fas fa-industry'}.get(_phase, 'fas fa-hourglass-half') -%}
+{%- set _badge_icon = 'fas fa-screwdriver-wrench' if card.as_visit else 'fas fa-drafting-compass' if card.drawing_wait else {'wait': 'fas fa-hourglass-half', 'doing': 'fas fa-hammer', 'done': 'fas fa-check', 'production': 'fas fa-industry'}.get(_phase, 'fas fa-hourglass-half') -%}
 {%- set _href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None) -%}
 {%- set _drawing_href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None, tab='drawing') -%}
 {%- set _tel = (card.phone or '')|replace('-', '')|replace(' ', '') -%}
@@ -51,7 +53,7 @@
     {%- else %}
     <span class="fld-btn" aria-disabled="true"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</span>
     {%- endif %}
-    <a class="fld-btn" href="{{ _drawing_href }}"><i class="fas fa-file-image" aria-hidden="true"></i>{% if card.drawing_missing %}도면 없음{% else %}도면{% endif %}</a>
+    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"><i class="fas fa-file-image" aria-hidden="true"></i>{% if card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{{ card.drawing_text }}{% else %}도면{% endif %}</a>
   </div>
   {%- if _can_main %}
     {%- if _phase == 'wait' and not card.start_blocked %}
