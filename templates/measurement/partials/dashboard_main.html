@@ -5,7 +5,7 @@
    공통으로 include 하므로 여기에 두면 전체 페이지·프래그먼트 양쪽에 실린다
    (erp-shell preloadFragmentStylesheets 가 프래그먼트 HTML 의 link 를 head 로 올린다). #}
 <link rel="stylesheet"
-  href="{{ url_for('static', filename='css/contexts/measurement/measurement-sales-delivery.css') }}?v=20261109f">
+  href="{{ url_for('static', filename='css/contexts/measurement/measurement-sales-delivery.css') }}?v=20261216a">
 <link rel="stylesheet"
   href="{{ url_for('static', filename='css/contexts/measurement/measurement-mobile-glance.css') }}?v=20261117x">
 <div class="erp-pro erp-mobile-shell erp-measurement-dashboard" data-erp-order-active="{{ 'true' if erp_order_enabled else 'false' }}"
@@ -939,7 +939,7 @@
                   <td colspan="8" class="erp-measurement-detail-cell">{% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}
                     {# 동행 전달 카드(스펙 §6.2): 이 실측 방문 길에 함께 전달할 AS 건. #}
                     {%- set _sd_detail_items = r.sales_delivery_items if r.sales_delivery_items is defined else [] %}
-                    {{ render_sales_delivery_cards(_sd_detail_items) }}
+                    {{ render_sales_delivery_cards(_sd_detail_items, sales_delivery_staff_names) }}
                     {%- set rsd = r.structured_data or {} %}
                     {%- set rsd_notes_raw = rsd.get('notes') %}
                     {%- set rsd_notes = rsd_notes_raw if rsd_notes_raw is mapping else {} %}

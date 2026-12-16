@@ -144,6 +144,26 @@
   color: #6b7380;
 }
 
+/* 전달 담당 한 줄: '전달: 이름' + 다른 영업자로 바꾸는 작은 칸. 고르면 바로 저장된다. */
+.meas-sd-card__who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #4b525d;
+}
+
+.meas-sd-card__who-select {
+  max-width: 11rem;
+  padding: 0.125rem 0.375rem;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #14171c;
+  background: #ffffff;
+  border: 1px solid #d5d9e0;
+  border-radius: 0.375rem;
+}
+
 .meas-sd-card__actions {
   display: flex;
   align-items: center;

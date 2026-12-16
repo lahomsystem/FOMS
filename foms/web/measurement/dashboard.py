@@ -78,6 +78,7 @@ from foms.services.erp_dashboard_search import (
     erp_measurement_main_search_predicate,
 )
 from foms.services.orders.sales_delivery_map import build_sales_delivery_by_ref
+from foms.services.orders.sales_delivery_staff import assignable_manager_names
 from foms.services.auth.partner_scope import partner_mark_name
 from foms.services.auth.freelancer_lists import (
     is_list_freelancer,
@@ -551,6 +552,10 @@ def erp_measurement_dashboard():
     for o in rows:
         o.sales_delivery_items = _sales_delivery_by_ref.get(o.id, [])
     sales_delivery_visible_total = sum(len(o.sales_delivery_items) for o in rows)
+    # 전달 카드의 '전달 담당' 바꾸기 칸에 넣을 이름(실측 담당 명단 − 프리랜서). 카드가 없으면 읽지 않는다.
+    sales_delivery_staff_names = (
+        assignable_manager_names(db) if sales_delivery_visible_total else []
+    )
     measurement_panel_delivery_counts = _build_panel_delivery_counts(
         db, _sales_delivery_by_ref, range_start_str, range_end_str, partner_org
     )
@@ -647,6 +652,7 @@ def erp_measurement_dashboard():
             sales_delivery_visible_total=sales_delivery_visible_total,
             sales_delivery_truncated=_sales_delivery_map["truncated"],
             sales_delivery_cap=MEASUREMENT_SALES_DELIVERY_CAP,
+            sales_delivery_staff_names=sales_delivery_staff_names,
             measurement_manager_options=measurement_manager_options,
             measurement_manager_color_map=measurement_manager_color_map,
             today_date=today_date,
