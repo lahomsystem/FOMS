@@ -31,15 +31,20 @@ from foms.services.production.factory_constants import FACTORIES, factory_label
 from foms.services.production.factory_item_chips import item_factory_chips
 from foms.services.production.part_access import can_finish_factory, can_revert_completed
 from foms.services.production.part_constants import MARK_STATE_DONE, PART_INSPECT, WORK_PART_KEYS
-from foms.services.production.part_progress import complete_state, part_done
+from foms.services.production.part_progress import complete_state, part_done, part_progress
 from foms.services.production_home_read_model import format_step_at_kst
 
 
-def factory_finished(sd: Any, marks: Iterable[Any], factory: int) -> bool:
-    """그 공장 장이 네 파트 모두 완료인지(카드 안 쓴 파트는 주문 칸 체크) — 아무 일도 안 한 주문은 거짓(§4-4 물음 · 단계 글)."""
+def factory_finished(sd: Any, marks: Iterable[Any], factory: int, keys: Optional[set[str]] = None) -> bool:
+    """그 공장 장이 네 파트 모두 완료인지(카드 안 쓴 파트는 주문 칸 체크) — 아무 일도 안 한 주문은 거짓(§4-4 물음 · 단계 글).
+
+    ``keys`` 가 있으면 그 장(날짜 나눔 줄 — 그 날 몫)만 본다. 그 날 몫에 그 공장 장이 없으면 거짓.
+    """
     marks = list(marks)
-    keys = [entry["key"] for entry, f in current_factories(sd) if f == factory]
-    return bool(keys) and all(part_done(sd, marks, part, factory=factory) for part in WORK_PART_KEYS)
+    own = [entry["key"] for entry, f in current_factories(sd) if f == factory and (keys is None or entry["key"] in keys)]
+    if keys is None:
+        return bool(own) and all(part_done(sd, marks, part, factory=factory) for part in WORK_PART_KEYS)
+    return bool(own) and all(part_progress(sd, marks, part, factory=factory, keys=own)["done"] for part in WORK_PART_KEYS)
 
 
 def factory_counts(sd: Any, keys: Optional[set[str]] = None) -> dict[int, int]:
@@ -154,7 +159,9 @@ def attach_factory_stage(rows: Iterable[dict[str, Any]], marks: Iterable[Any], g
         sd = row.get("structured_data") or {}
         if not row.get("fac_dw") or row.get("fac_done") or not row.get("home_has_run"):
             continue
-        if factory_done_entry(sd, group) is None and factory_finished(sd, by_order.get(int(row["id"]), []), group):
+        keys = (row.get("date_group") or {}).get("keys")  # 날짜 나눔 줄이면 그 날 몫 장만(12-16 사장님 "공장 단계 글자도 날짜별로")
+        if factory_done_entry(sd, group) is None and factory_finished(sd, by_order.get(int(row["id"]), []), group,
+                                                                       set(keys) if keys is not None else None):
             row["fac_stage"] = f"{factory_label(group)} 제작 완료만 남음"
 
 
