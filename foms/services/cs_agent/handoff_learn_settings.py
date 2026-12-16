@@ -13,7 +13,7 @@ from __future__ import annotations
 from foms.services.cs_agent.settings_field import KIND_BOOL, KIND_INT, Field
 
 __all__ = ["AUTO_FIELD", "BACK_FIELD", "CACHE_FIELD", "CASES_FIELD", "CASE_LINK_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN",
-           "EVAL_GROW_FIELD", "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_DAY_FIELD", "LINK_FIELD",
+           "EVAL_GROW_FIELD", "EVAL_LIVE_CONTEXT_FIELD", "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_DAY_FIELD", "LINK_FIELD",
            "ORPHAN_FIELD"]
 
 GROUP_HANDOFF_LEARN = "넘긴 상담 배우기 → 회사 지식 제안"
@@ -38,6 +38,9 @@ CASE_LINK_FIELD = "case_link_enabled"
 #: 직원이 고친 답에서 AI 시험 문제 후보 찾기(설계서 2026-12-15-ai-eval-grow-from-corrections — :mod:`foms.services.ai_staff.evals_grow`).
 #: 처음 끔 — 끄면 표도 상담 차례도 읽지 않는다.
 EVAL_GROW_FIELD = "eval_grow_enabled"
+#: AI 시험의 앞 대화를 실제 초안처럼 채널톡에서 다시 읽은 최근 30개로(설계서 2026-12-16-eval-context-30-turns —
+#: :mod:`foms.services.ai_staff.evals_context`). 처음 끔 — 끄면 시험은 저장된 앞 대화(6줄)로 예전 그대로 풀고 아무것도 읽지 않는다.
+EVAL_LIVE_CONTEXT_FIELD = "eval_live_context_enabled"
 
 HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
     Field(HANDOFF_LEARN_FIELD, "넘긴 상담 배우기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
@@ -85,4 +88,8 @@ HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
           help="켜면 직원이 고치거나 직접 쓴 지난 상담 가운데 AI 초안이 틀린 것을 하루 10건까지 AI 가 확인해요. 두 번 다 같은 까닭으로 "
                "틀렸으면 AI 시험 문제에 바로 넣고, 의견이 갈리면 사장님 확인을 기다려요. AI 시험을 돌리는 중에는 쉬고, 쓰는 돈은 "
                "AI 시험 한 번 돈 상한 안이에요. 시험 문제는 40개까지예요"),
+    Field(EVAL_LIVE_CONTEXT_FIELD, "시험 앞 대화 다시 읽기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
+          help="켜면 AI 시험 때 그 상담의 대화를 채널톡에서 다시 읽어, 실제 초안처럼 앞 대화를 최근 30개까지 보여 줘요. 그 차례의 "
+               "손님 글과 그 뒤 글(직원이 실제로 보낸 답)은 넣지 않아요. 못 읽으면 저장된 앞 대화(6줄)로 풀어요. 켜고 처음 낸 "
+               "점수는 이전 점수와 같은 조건이 아니라서 바로 견주지 마세요"),
 )

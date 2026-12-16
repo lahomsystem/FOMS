@@ -51,6 +51,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from db import db_session
 from foms.services.ai_staff import evals as store
 from foms.services.ai_staff import evals_added as added
+from foms.services.ai_staff import evals_context as live_ctx
 from foms.services.ai_staff import evals_handoff as handoff_judge
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff import evals_meaning as meaning
@@ -107,6 +108,7 @@ class _Run:
     blocks: dict[int, tuple[str, ...]] = field(default_factory=dict)  # 차례 번호 → 걸린 물건 칸(검사 허용 글)
     note: Optional[tuple[str, str]] = None  # 방금 푼 풀이의 판정 메모(표 목록 글 · 까닭 — 채점 표 줄에만 남는다)
     row: dict[str, Any] = field(default_factory=dict)  # 잡은 결과 줄(이어 풀 때 :mod:`.evals_resume` 이 읽는다)
+    reader: Any = None  # 채널톡 읽기 도구 — 앞 대화 다시 읽기를 켰을 때 처음 필요할 때 만든다(:mod:`.evals_context`)
     attempt: int = 0  # 이어 푼 횟수 — 결과 줄을 고칠 때마다 넘겨, 옛 컨테이너가 새로 이어 푸는 줄을 덮지 못하게 한다
 
     def now(self) -> datetime.datetime:
@@ -173,8 +175,8 @@ def _asked(run: _Run, case: store.EvalCase) -> datetime.datetime:
 # ── 초안 한 번(평가 돈 줄) ────────────────────────────────────────────────
 def _messages(case: store.EvalCase) -> list[tuple[str, str]]:
     """가린 앞 대화(``[손님] …`` · ``[직원] …`` 줄) + 가린 질문 → 두뇌 재료 짝. 머리표가 없는 줄은 뺀다."""
-    turns: list[tuple[str, str]] = []
-    for line in case.context.splitlines():
+    turns: list[tuple[str, str]] = list(case.turns)  # 다시 읽은 앞 대화가 있으면 그대로(없으면 저장된 줄을 푼다)
+    for line in ([] if case.turns else case.context.splitlines()):
         text = line.strip()
         head = next(((mark, role) for mark, role in _ROLE_HEADS if text.startswith(mark)), None)
         body = text[len(head[0]):].strip() if head else ""
@@ -318,6 +320,7 @@ def _attempt(run: _Run, case: store.EvalCase) -> tuple[Any, bool, Optional[str]]
 def _one(run: _Run, case: store.EvalCase) -> None:
     """차례 하나 — 풀기(지난 상담은 설정 ``repeats`` 번 — :func:`.evals_repeat.solve`) → 첫 풀이로 세기 · (옳은 넘김이 아닌
     넘김이면) 까닭 · 채점 줄. 상한에서 멈추면 그 차례는 아무것도 세지 않고 올린다. 덧붙인 문제는 한 번 풀어 ``added`` 에만 센다."""
+    case = live_ctx.expand(run, case)  # 켰을 때만 — 차례당 한 번 읽고 풀이 · 판정이 같은 앞 대화를 본다
     if case.added:
         added.solve(run.tally, lambda: _attempt(run, case))
         return

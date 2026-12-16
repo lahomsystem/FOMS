@@ -68,6 +68,7 @@ class Tally:
     case_turns: int = 0  # 지난 사례가 실린 차례 수
     steady: dict[str, int] = field(default_factory=dict)  # 되풀이 수(:func:`_empty_steady` 꼴)
     case_marks: dict[str, int] = field(default_factory=dict)  # 차례 번호(글) → 통과한 횟수
+    ctx_cases: dict[str, str] = field(default_factory=dict)  # 차례 번호(글) → 앞 대화 코드(:mod:`.evals_context` — 켰을 때만)
     added: dict[str, int] = field(default_factory=dict)  # 덧붙인 문제 수 ``{total, done, passed}`` — 고정 점수와 따로(:mod:`.evals_added`)
 
     def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
@@ -109,6 +110,8 @@ class Tally:
             out["steady"] = dict(self.steady)
         if self.case_marks:
             out["case_marks"] = dict(self.case_marks)
+        if self.ctx_cases:
+            out["ctx_cases"] = dict(self.ctx_cases)
         if self.added:
             out["added"] = dict(self.added)
         return out

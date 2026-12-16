@@ -45,7 +45,7 @@ RELEASED = "released"  # 제 결과 줄이 이미 풀림 · 다른 이어 푼 �
 _SERVICES = pathlib.Path(__file__).resolve().parents[1]
 #: 결과 줄에 차례마다 통째로 적는 칸(:meth:`.evals_repeat.Tally.fields`) — 같은 이름에서 되살린다.
 _TALLY_FIELDS = ("past", "risk", "codes", "failures", "handoffs", "handoff_kinds", "handoff_cases", "onto_cases", "photo_cases",
-                 "case_turns", "steady", "case_marks", "added")
+                 "case_turns", "steady", "case_marks", "ctx_cases", "added")
 _SETUP_FIELDS = ("knowledge_versions", "eval_cases_enabled", "general_rule_answer_mode", "repeats", "set_key", "missing", "excluded")
 
 
