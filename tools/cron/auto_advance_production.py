@@ -7,6 +7,8 @@
 * ``--apply`` 가 없어도 대상만 센다(다른 밤 단계와 같은 계약).
 * 며칠 앞까지 넘길지 env ``FOMS_AUTO_ADVANCE_DAYS``(처음 값 2, 0~14). 시공일이 지난 생산 주문도 넘긴다.
 * 대상이 ``--max-rows``(200)를 넘으면 하나도 안 바꾸고 exit 3. 행위자 env ``FOMS_AUTO_COMPLETE_ACTOR_ID`` 가 없어도 exit 3.
+* 날짜 나눔 주문(설계서 2026-12-17-split-date-production §6)은 묶음마다 본다 — 시공일이 다가온 묶음에 날짜 완료 표시를 쓰고, 남은 묶음이
+  없어질 때만 주문을 넘긴다. 요약 ``dates`` 에 주문 id 별로 ``advanced_date:<날>`` · ``skip_date:<날>:<까닭>`` 이 남는다(나눔 주문이 없으면 이 칸도 없다).
 * 주문마다 따로 커밋한다 — 한 건이 실패해도 나머지는 넘어간다(실패 수가 있으면 exit 1).
 * Flask 앱은 불러오지 않는다(앱 초기화가 Railway Heartbeat 시간 초과를 부른다 — expire_brain_proposals.py 와 같은 길).
 
@@ -16,7 +18,9 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import logging
 import os
 import sys
 from collections import Counter
@@ -27,6 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from foms.services.datetime_kst import get_today_kst  # noqa: E402
 from tools.cron.expire_brain_proposals import _make_session  # noqa: E402
+
+logger = logging.getLogger(__name__)
 
 SWITCH_ENV = "FOMS_AUTO_ADVANCE_PRODUCTION"
 DAYS_ENV = "FOMS_AUTO_ADVANCE_DAYS"
@@ -72,7 +78,7 @@ def run(session: Any, *, apply: bool, environ: dict[str, str] | None = None,
         max_rows: int = DEFAULT_MAX_ROWS, today=None) -> tuple[int, dict[str, Any]]:
     """대상 세기 → (스위치 · 상한 · 행위자 검사) → 주문마다 넘기기. ``(exit code, 요약)``."""
     load_service_modules()
-    from foms.services.production.auto_advance import ADVANCED, advance_one, batch_name, candidate_ids
+    from foms.services.production.auto_advance import ADVANCED, DATES_MARKED, advance_one, batch_name, candidate_ids
     from models import User
 
     today = today or get_today_kst()
@@ -93,20 +99,29 @@ def run(session: Any, *, apply: bool, environ: dict[str, str] | None = None,
         out["error"] = f"{ACTOR_ENV} 없음 또는 사용자 없음"
         return GUARD_EXIT, out
     batch = batch_name(today)
+    limit = (today + datetime.timedelta(days=days)).isoformat()
     skipped: Counter[str] = Counter()
+    dates: dict[int, list[str]] = {}
     for oid in ids:
+        notes: list[str] = []
         try:
-            result = advance_one(session, oid, user, batch=batch)
-            if result == ADVANCED:
+            result = advance_one(session, oid, user, batch=batch, limit=limit, notes=notes)
+            if result in (ADVANCED, DATES_MARKED):
                 session.commit()
-                out["advanced"].append(oid)
+                if result == ADVANCED:
+                    out["advanced"].append(oid)
             else:
                 session.rollback()
                 skipped[result] += 1
+            if notes:
+                dates[oid] = notes
         except Exception as exc:  # noqa: BLE001 - 한 건 실패가 나머지를 막지 않게(까닭은 로그에)
             session.rollback()
+            logger.exception("auto_advance_production 주문 %s 실패", oid)
             out["failed"].append({"id": oid, "error": type(exc).__name__})
     out["skipped"] = dict(skipped)
+    if dates:
+        out["dates"] = dates
     out["batch"] = batch
     return (1 if out["failed"] else 0), out
 
