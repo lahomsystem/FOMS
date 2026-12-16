@@ -739,6 +739,21 @@
     font-weight: 700;
   }
 
+  /* '도면 바뀜' + 날짜를 두 줄로 — 세 칸 단추 줄에서 글자가 칸 밖으로 나가지 않게(글자 크기는 그대로) */
+  .erp-construction-mobile-v2 .fld-card__quick .fld-btn .fld-btn__two {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__quick .fld-btn .fld-btn__two > small {
+    font-size: inherit;
+    font-weight: 600;
+  }
+
   .erp-construction-mobile-v2 .fld-btn > i,
   .erp-construction-mobile-v2 .fld-btn > svg,
   .foms-cgate-sheet .fld-btn > i,
