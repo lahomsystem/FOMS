@@ -75,8 +75,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
         erp_orders_drawing_wizard_bp,
         erp_orders_drawing_fix_bp,
     )
-    from foms.api.production import erp_orders_drawing_request_bp, erp_orders_factory_done_bp, erp_orders_production_bp
-    from foms.api.production.date_done import erp_orders_date_done_bp
+    from foms.api.production import (erp_orders_date_done_bp, erp_orders_drawing_request_bp, erp_orders_factory_done_bp,
+                                      erp_orders_production_bp)
     from foms.api.construction import erp_orders_construction_bp
     from foms.api.cs import (
         erp_orders_as_bp,
