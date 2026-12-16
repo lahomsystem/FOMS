@@ -52,7 +52,7 @@
                {%- if flag_pen_record and c.note_old %} data-note-old="1"{% endif %}
                {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}
                {%- if c.color and c.color.run %} data-pp-run="{{ c.color.run }}"{% endif %}
-               {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}{% if c.restart %} data-pp-restart="{{ c.restart }}"{% endif %}>
+               {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}{% if c.group_day %} data-pp-gday="{{ c.group_day }}"{% endif %}{% if c.restart %} data-pp-restart="{{ c.restart }}"{% endif %}>
         {#- 엣지 카드 색 이름표(pp_color — 사장님 2026-12-02 답 220 ~ 227 · 시안 2판). c.color = part_color.card_color: 엣지 날짜 판 · '내 공정' ·
             '작업 중' 탭(답 234 — 묶음 글 없이), 다른 파트는 없다(그 화면 바이트 그대로) -#}{% if c.color %}{{ pp_color(c.color) }}{% endif %}
         {#- '도면 없음' 카드(도면이 0장인 주문 한 장, key @order — 설계서 2026-11-28 흐름 §3-5): 그림 칸 · 번호 칸 = "도면 없음"(누를 것 없음),

@@ -86,6 +86,7 @@ from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import complete_block_body, complete_ready, step_api_extras  # noqa: F401  # complete_block_body = 판정 한 곳 재노출(위치 고정 시험)
 from foms.services.production.complete_order import clear_factory_marks, complete_production, reopen_after_uncomplete
 from foms.services.production.date_complete import clear_dates_for_keys
+from foms.services.production.date_groups import clear_date_done
 from foms.services.production.factory_home import factory_step_fields
 from foms.services.production.factory_scope import order_factory_gate
 from foms.services.production import floor_alarm  # 알람 거는 줄(설계서 2026-11-28 §2-11) — 커밋 전 note · 커밋 바로 뒤 flush
@@ -450,6 +451,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
             hold_released = True
             floor_alarm.note(db, "hold_released", order.id, user)
     clear_factory_marks(sd)  # 2공장: 공장 완료 표지도 모두 지움(주문 통째 다시 — 설계서 2026-11-23 §4-14 되돌리기)
+    clear_date_done(sd)  # 날짜 나눔 주문: 날짜 완료 표시도 모두 지움(주문 통째 다시)
 
     order.structured_data = sd
     flag_modified(order, "structured_data")

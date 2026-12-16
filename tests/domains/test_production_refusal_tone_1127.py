@@ -28,6 +28,7 @@ KEEP_FORMAL_TABLE_KEYS = ("foms/services/production/lang_en/packing.py", "foms/s
 KEEP_GLUED: dict[tuple[str, str], str] = {
     ("foms/services/production/factory_home.py", "제작완료"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
     ("foms/services/production/factory_home.py", "제작중"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
+    ("foms/services/production/date_sheet.py", "제작중"): "단계 이름 값 견주기(stage_label) — 화면 글 아님",
     ("foms/api/production/orders.py", "제작 취소 (제작대기 복귀)"): "주문 단계 기록에 저장되는 글(타임라인) — 범위 밖",
     ("foms/api/production/orders.py", "완료 취소 (제작중 복귀)"): "주문 단계 기록에 저장되는 글(타임라인) — 범위 밖",
 }

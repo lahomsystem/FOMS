@@ -29,7 +29,7 @@ from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people
-from foms.services.production.date_groups import group_files
+from foms.services.production.date_groups import group_files, row_finish
 from foms.services.production.part_access import (
     VIEW_ADMIN,
     VIEW_NONE,
@@ -275,7 +275,7 @@ def _card_state(row: dict[str, Any], entry: dict[str, Any], snap: MarkSnapshot, 
                  handed_at=mark.get("handed_at"))
     # 검수 파트 계정의 완료 검수 카드 [제작 완료](답 63 — 공정 넷 다 끝난 생산 주문만, part_board_ctx._finish_offers)
     finish = ctx.get("finish", {}).get(order_id) if part == PART_INSPECT and state == "done" else None
-    return {"state": state, "hand": hand, "block": block, "order_block": card_block, "finish": finish, **crew,
+    return {"state": state, "hand": hand, "block": block, "order_block": card_block, **row_finish(row, finish), **crew,
             "mine_row": state == "need" and picked_by_me and ctx["writable"],
             "first_card": not row.get("home_has_run"), "hand_parts": sorted(p for p, h in hands.items() if h), **notes}
 
