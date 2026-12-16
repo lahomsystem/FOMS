@@ -8,11 +8,9 @@
 """
 from __future__ import annotations
 
-import copy
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.production import auto_advance as aa
