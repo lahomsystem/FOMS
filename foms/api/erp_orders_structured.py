@@ -41,6 +41,7 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.balance_payment_method import normalize_balance_method
 from foms.services.orders.drawing_confirm_partial import preserve_item_cancel_state
 from foms.services.orders.confirmed_item_removal_guard import guard_confirmed_item_removal
+from foms.services.orders.item_no_drawing import keep_item_no_drawing
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from foms.services.orders.structured_item_uid import ensure_item_uids
@@ -1140,6 +1141,8 @@ def api_patch_order_structured_fields(order_id: int):
         old_is_regional = getattr(order, 'is_regional', None)
         old_construction_type = getattr(order, 'construction_type', None)
         structured_data = apply_field_patch(old_sd, field, value)
+        # 품목 "도면 없음"은 도면 확정 뒤 잠긴다 — 인라인 옆길로도 못 바꾸게 옛 값을 지킨다(설계서 2026-12-16 (B)).
+        keep_item_no_drawing(old_sd, structured_data)
         # 금액 소스를 고쳤으면 파생값도 그 자리에서 다시 센다. 폼 전체저장(PUT)은
         # project_structured_form 안에서 이미 이걸 한다 — 인라인만 빠져 있었다.
         if _field_affects_totals(field):
@@ -1681,6 +1684,8 @@ def api_put_order_structured(order_id):
                 preserve_item_cancel_state(old_sd, structured_data)
                 # 확정 뒤 제품 줄을 폼으로 지우면 거부(422) — 빼기는 '확정 뒤 제품 취소'만(2026-12-04).
                 guard_confirmed_item_removal(old_sd, structured_data)
+                # 품목 "도면 없음": 도면 확정 뒤에는 폼이 뭘 보내든 옛 값, 키를 모르는 입력 길은 옛 값 유지(uid 보장 뒤 · 비교 앞).
+                keep_item_no_drawing(old_sd, structured_data)
                 # 제품별 시공자(설계서 2026-12-04-per-item-installer §5.4 · §5.5): 나눈 주문에서 품목이 바뀌었으면(추가 · 삭제)
                 # 품목 칸을 맞춘다 — 더한 품목은 빈 칸(§2.3-7), 지운 품목은 빠지고 합친 목록을 다시 만든다. uid 보장 뒤 · 비교 앞.
                 normalize_item_workers(structured_data)
