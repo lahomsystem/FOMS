@@ -56,9 +56,9 @@ def _assert_blocked_at_confirm(order_id: int, resp) -> None:
 @pytest.mark.parametrize(
     ("tag", "sd_extra", "expected_status", "reason_word"),
     [
-        ("transferred", {"drawing_status": "TRANSFERRED"}, "TRANSFERRED", "수령 확정하지 않았습니다"),
-        ("pending", {"drawing_status": "PENDING"}, "PENDING", "수령 확정 기록이 없습니다"),
-        ("nokey", {}, "NONE", "수령 확정 기록이 없습니다"),
+        ("transferred", {"drawing_status": "TRANSFERRED"}, "TRANSFERRED", "고객컨펌이 아직 끝나지 않았습니다"),
+        ("pending", {"drawing_status": "PENDING"}, "PENDING", "고객컨펌 완료 기록이 없습니다"),
+        ("nokey", {}, "NONE", "고객컨펌 완료 기록이 없습니다"),
         ("returned", {"drawing_status": "RETURNED"}, "RETURNED", "수정 요청이 진행 중"),
     ],
     ids=["transferred", "pending", "no-key", "returned"],
@@ -165,7 +165,7 @@ def test_production_start_compat_blocked_unless_confirmed(client):
     assert resp.status_code == 409, resp.get_json()
     body = resp.get_json()
     assert body["code"] == "DRAWING_STATUS"
-    assert "도면 수령 확정 기록이 없어" in body["message"] and sales.name in body["message"]
+    assert "고객컨펌 완료 기록이 없어" in body["message"] and sales.name in body["message"]
     assert reload_order(oid).erp_stage_code == "CONFIRM"
 
 

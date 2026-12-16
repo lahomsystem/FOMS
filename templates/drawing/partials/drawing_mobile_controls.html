@@ -39,6 +39,11 @@
     <a class="chip foms-chip{% if _dw_status == 'RETURNED' %} is-active{% endif %}" href="{{ _dw_base }}?status=RETURNED{{ _dw_qs }}">수정요청 {{ stats.RETURNED }}</a>
     <a class="chip foms-chip{% if filters.get('due_today') == '1' %} is-active{% endif %}" href="{{ _dw_base }}?due_today=1{{ _dw_qs }}">지연 {{ stats.overdue }}</a>
     <a class="chip foms-chip{% if filters.get('unread') == '1' %} is-active{% endif %}" href="{{ _dw_base }}?unread=1{{ _dw_qs }}">미확인 {{ stats.unread }}</a>
+    {# 영업 흐름 칩 셋(2026-12-16) — 같은 판정을 서버가 거른다(PC 판과 같은 숫자): 확정 대기 = 도면을 보내고 영업 컨펌을 기다리는 줄,
+       최종 도면 기다림 = 고객컨펌 뒤 도면팀이 최종 도면을 올리는 줄, 생산 중 = 생산 단계 줄(이 칩을 누를 때만 불러온다). #}
+    <a class="chip foms-chip dw-chip--sales{% if _dw_status == 'TRANSFERRED' %} is-active{% endif %}" data-chip="transferred" href="{{ _dw_base }}?status=TRANSFERRED{{ _dw_qs }}">확정 대기 {{ stats.TRANSFERRED }}</a>
+    <a class="chip foms-chip dw-chip--wait{% if _dw_status == 'HANDOVER_WAIT' %} is-active{% endif %}" data-chip="handover-wait" href="{{ _dw_base }}?status=HANDOVER_WAIT{{ _dw_qs }}">최종 도면 기다림 {{ stats.HANDOVER_WAIT|default(0) }}</a>
+    <a class="chip foms-chip dw-chip--prod{% if _dw_status == 'PRODUCTION' %} is-active{% endif %}" data-chip="production" href="{{ _dw_base }}?status=PRODUCTION{{ _dw_qs }}">생산 중 {{ stats.PRODUCTION|default(0) }}</a>
   </nav>
   {% include 'drawing/partials/_mobile_filter_drawer.html' %}
 </section>

@@ -21,7 +21,7 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261215b"
+PIN = "?v=20261216a"
 PIN_DASH = "?v=20261215a"
 
 
@@ -92,9 +92,9 @@ def test_board_frame_text_matches_mockup(app) -> None:
         "위 날짜 줄에서 날을 누르면 그날 주문이 단계별 칸으로 펼쳐져요. 주문을 누르면 오른쪽에 자세한 내용과 할 일 단추가 나와요.",
     ):
         assert text in html, text
-    # 확정 대기는 처음에 꺼 둔다(사장님 결정 2026-12-15).
-    assert 'data-st2="TRANSFERRED" aria-pressed="false"' in html
-    for st in ("WAITING", "IN_PROGRESS", "RETURNED", "FINAL_WAIT", "READY"):
+    # 단계는 처음에 모두 켠다(사장님 2026-12-16 "기본으로 켜져 있어야" — 12-15 확정 대기 끔을 뒤집음).
+    assert 'aria-pressed="false"' not in html.split('aria-label="단계 켜고 끄기"')[1].split('</span>')[0]
+    for st in ("WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED", "FINAL_WAIT", "READY"):
         assert f'data-st2="{st}" aria-pressed="true"' in html
 
 
@@ -189,7 +189,7 @@ def test_stage_labels_match_mockup(label: str) -> None:
 def test_default_view_is_construction_day():
     """처음 열면 시공일로 보기가 기본이다(2026-12-15 사장님 '시공일 기준으로 default')."""
     js = (ROOT / "static/js/drawing/workbench-board-data.js").read_text(encoding="utf-8")
-    assert "key: 'cd', hide" in js
+    assert "key: 'cd', hide: {}" in js  # 단계 모두 켬(2026-12-16)
     board = (ROOT / "templates/drawing/partials/workbench_board_b4.html").read_text(encoding="utf-8")
     assert 'data-k="cd" aria-pressed="true"' in board
     assert 'data-k="dl" aria-pressed="false"' in board

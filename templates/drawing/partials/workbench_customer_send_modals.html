@@ -147,7 +147,7 @@
 {% endif %}
 
 {% if 'ok' in cs_keys or 'ok_no_customer' in cs_keys or can_confirm_receipt %}
-{# (나) 고객 OK · 확정 — [확정](보내기 전)과 [고객 OK · 확정](보낸 뒤)이 같은 시트를 연다. #}
+{# (나) 고객컨펌 완료 — [고객컨펌 완료](보내기 전 · 보낸 뒤)가 같은 시트를 연다. #}
 <div class="modal fade" id="dwCustomerOkModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwCustomerOkTitle"
   data-order-id="{{ order.id }}"
   data-round-label="{{ cs_round_label }}"
@@ -180,7 +180,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">닫기</button>
-        <button type="button" class="dw-fh-btn dw-fh-btn--confirm" data-ok-submit>고객 컨펌 완료</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--confirm" data-ok-submit>고객컨펌 완료</button>
       </div>
     </div>
   </div>

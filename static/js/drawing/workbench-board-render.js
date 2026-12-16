@@ -34,6 +34,7 @@
     var h = '';
     if (r.as) h += '<span class="tag t-as">AS ' + esc(r.r) + '</span>';
     if (r.lateFlag) h += '<span class="tag t-late">지연</span>';
+    if (r.pend && !r.as) h += '<span class="tag t-pend">보낼 도면 ' + Number(r.pend) + '장</span>';
     if (r.u) h += '<span class="tag t-unread">미확인 ' + Number(r.u) + '건</span>';
     if (r.chg) h += '<span class="tag t-chg">주문변경</span>';
     return h;
@@ -43,7 +44,8 @@
   }
   function nextText(r) {
     if (r.as) return r.st === 'TRANSFERRED' ? 'AS 확인 기다림 · ' + r.r : 'AS 도면 그리기 · ' + r.r;
-    if (r.st === 'RETURNED' && r.pend) return D.NEXT.RETURNED + ' · 대기 ' + Number(r.pend) + '장';
+    if (r.st === 'IN_PROGRESS' && r.pend) return '저장해 둔 도면 ' + Number(r.pend) + '장을 영업에게 보내 주세요';
+    if (r.st === 'RETURNED' && r.pend) return D.NEXT.RETURNED + ' · 보낼 도면 ' + Number(r.pend) + '장';
     return D.NEXT[r.st];
   }
   function actHtml(r, meta) {
