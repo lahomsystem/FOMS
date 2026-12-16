@@ -50,8 +50,9 @@ STORAGE_DELETE = "STORAGE_DELETE"
 NOTE_TYPES = ("pen", "arrow", "text")
 INK_COLORS = ("#e11d1d", "#1c62d6", "#000000")
 HIGHLIGHT_COLOR, HIGHLIGHT_WIDTH, HIGHLIGHT_OPACITY = "#ffd400", 24, 0.4
+HIGHLIGHT_WIDTHS = (24, 12, 8, 6)  # 형광펜 24 와 돋보기 칸 2 · 3 · 4배(24 ÷ 배율, 12-16 사장님 "배율만큼 가늘게")
 # 펜 · 화살표 굵기: 1 ~ 9 를 0.5 씩(12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 옛 단추 3 · 5 · 9 도 이 안)
-STROKE_WIDTH_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_STEP = 1, 9, 0.5
+STROKE_WIDTH_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_STEP = 0.2, 9, 0.05
 MAX_OBJECTS = 300
 MAX_POINTS = 2000  # 한 선의 점(x, y 한 쌍) 수
 MAX_NOTE_BYTES = 400 * 1024  # 검사한 기록 원본(빈칸 없는 JSON) 전체
@@ -127,14 +128,14 @@ def _choice(value: Any, allowed: tuple) -> Any:
 
 
 def _width(value: Any) -> Any:
-    """펜 · 화살표 굵기 — 1 ~ 9 사이 0.5 칸 값만. 정수면 정수로 돌려준다(옛 기록 3 · 5 · 9 와 같은 꼴)."""
+    """펜 · 화살표 굵기 — 0.2 ~ 9 사이 0.05 칸 값만(돋보기 칸은 굵기 ÷ 배율로 기록). 정수면 정수로 돌려준다(옛 기록 3 · 5 · 9 와 같은 꼴)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or not STROKE_WIDTH_MIN <= value <= STROKE_WIDTH_MAX:
         raise NoteRefusal("BAD_REQUEST")
     steps = value / STROKE_WIDTH_STEP
-    if abs(steps - round(steps)) > 1e-9:
+    if abs(steps - round(steps)) > 1e-6:
         raise NoteRefusal("BAD_REQUEST")
-    v = round(steps) * STROKE_WIDTH_STEP
+    v = round(round(steps) * STROKE_WIDTH_STEP, 2)
     return int(v) if v == int(v) else v
 
 
@@ -154,7 +155,7 @@ def _pen(obj: dict[str, Any]) -> dict[str, Any]:
     out = {"type": "pen", "points": _points(obj.get("points")), "stroke": stroke}
     opacity = obj.get("opacity")
     if stroke == HIGHLIGHT_COLOR:
-        out["strokeWidth"] = _choice(obj.get("strokeWidth"), (HIGHLIGHT_WIDTH,))
+        out["strokeWidth"] = _choice(obj.get("strokeWidth"), HIGHLIGHT_WIDTHS)
         if opacity is not None and (isinstance(opacity, bool) or not isinstance(opacity, (int, float))
                                     or abs(opacity - HIGHLIGHT_OPACITY) > 1e-6):
             raise NoteRefusal("BAD_REQUEST")

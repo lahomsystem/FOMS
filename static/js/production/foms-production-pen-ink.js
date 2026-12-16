@@ -14,7 +14,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   var BASE_W = 1478;
   var COLORS = ['#e11d1d', '#1c62d6', '#000000'];
-  var WIDTH = { min: 1, max: 9, step: 0.5 }; function okWidth(v) { return typeof v === 'number' && isFinite(v) && v >= WIDTH.min && v <= WIDTH.max && v * 2 === Math.round(v * 2); } // 펜 굵기 밀대(12-16 사장님 "밀대 하나" · "가장 가늘게 1") — 서버 drawing_note_write._width 와 같은 범위
+  var WIDTH = { min: 1, max: 9, step: 0.5 }; function okWidth(v) { return typeof v === 'number' && isFinite(v) && v >= 0.2 && v <= WIDTH.max && Math.abs(v * 20 - Math.round(v * 20)) < 1e-6; } // 펜 굵기 밀대(12-16 사장님 "밀대 하나" · "가장 가늘게 1") — 서버 drawing_note_write._width 와 같은 범위(받는 쪽 0.2 ~ 9 · 0.05 칸, 밀대는 WIDTH 1 ~ 9)
   var MARKER = { stroke: '#ffd400', strokeWidth: 24, opacity: 0.4 };
   var TOOLS = ['pen', 'marker', 'text', 'arrow', 'erase'];
   var MAX_OBJS = 300;
