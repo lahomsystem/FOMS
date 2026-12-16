@@ -338,6 +338,7 @@ _WRITE_ROUTES = {
     "erp_orders_drawing_request.api_production_drawing_request": _DENIED,
     "erp_orders_drawing_request.api_production_drawing_request_photo": _DENIED,
     "erp_orders_factory_done.api_production_factory_done": _DENIED,
+    "erp_orders_date_done.api_production_date_done": _DENIED,  # 날짜별 [12/16 제작 완료] · 취소(2026-12-17 — 나눠 시공 주문, 반장 · 관리자 · 검수만)
     "production_drawing_notes.api_drawing_note_put": _DENIED,     # 펜 기록 저장 · 지우기(2026-11-28 — 쓰기 칸을 켠 생산팀 · 관리자만)
     "production_drawing_notes.api_drawing_note_delete": _DENIED,
     "erp_orders_production_defects.api_production_defect_resolve": _DENIED,  # '불량' 탭 [처리했어요] · [처리 취소](2026-12-01 ② — 반장 · 관리자만)
