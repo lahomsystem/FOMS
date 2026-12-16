@@ -21,7 +21,7 @@ from foms.services.construction.drawing_glance import drawing_glance
 from foms.services.construction_dashboard_display import _is_drawing_file_entry
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
+from foms.services.files.list_thumb import mid_thumb_url
 from foms.services.orders import as_drawing
 from foms.services.orders.as_availability import as_availability_label
 from foms.services.orders.as_log import AS_VERDICT_LABELS, current_as_cycle_id, current_as_round, decorate_entry
