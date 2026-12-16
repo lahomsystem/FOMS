@@ -21,7 +21,7 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261216a"
+PIN = "?v=20261216e"
 PIN_DASH = "?v=20261215a"
 
 
@@ -84,7 +84,7 @@ def test_board_frame_text_matches_mockup(app) -> None:
         'placeholder="고객 · 주문번호 찾기"',
         'aria-label="단계 켜고 끄기"',
         "대기중 <b", "작업중 <b", "수정 요청됨 <b", "확정 대기 <b", "<small>영업 차례</small>",
-        "최종 도면 기다림 <b", "생산 넘김 준비됨 <b", "생산 중 <b",
+        "최종 도면 기다림 <b", "생산 중 <b",
         ">도면 마감일로 보기</button>", ">시공일로 보기</button>",
         ">목록으로 보기</a>",
         "칸마다 내 일 먼저 → 마감 빠른 순",
@@ -94,8 +94,13 @@ def test_board_frame_text_matches_mockup(app) -> None:
         assert text in html, text
     # 단계는 처음에 모두 켠다(사장님 2026-12-16 "기본으로 켜져 있어야" — 12-15 확정 대기 끔을 뒤집음).
     assert 'aria-pressed="false"' not in html.split('aria-label="단계 켜고 끄기"')[1].split('</span>')[0]
-    for st in ("WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED", "FINAL_WAIT", "READY"):
+    for st in ("WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED", "FINAL_WAIT", "PRODUCTION"):
         assert f'data-st2="{st}" aria-pressed="true"' in html
+    # 2026-12-16 사장님 결정 "준비됨 칸 빼고 '생산 넘어감' 칸": 준비됨 칩이 없고, 생산 중 칩은 칸을 켜고 끄는 단추다(링크 아님).
+    assert "생산 넘김 준비됨" not in html and 'data-st2="READY"' not in html
+    assert ('<button type="button" class="b2-st st-pro b4-prod" data-st2="PRODUCTION" aria-pressed="true">'
+            '생산 중 <b data-b4-n="PRODUCTION">0</b></button>') in html
+    assert "data-b4-prod" not in html
 
 
 def test_board_json_attrs_are_escaped(app) -> None:
