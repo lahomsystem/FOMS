@@ -66,6 +66,7 @@
   function finOf(card) { try { return JSON.parse(attr(card, 'data-pp-finish') || 'null'); } catch (e) { return null; } }
   // 나눠 시공 주문(설계서 2026-12-17 §8-2): 재료에 date 가 있으면 "12/16 제품 제작 완료할까요?" · [12/16 제작 완료] → 날짜 완료 API(아래 dateRun)
   function dayLabel(day) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(day || ''); return m ? Number(m[1]) + '/' + Number(m[2]) : day; }
+  function daySheet(day, fin) { return { label: day + ' 제품', message: (fin && fin.message) || day + ' 제품 도면이 모두 완료됐어요.' }; } // 창 글 "12/16 제품 제작 완료할까요?"
   function askFinish(card, pending) {
     var fin = finOf(card) || {};
     pending.date = fin.date || null;
@@ -73,7 +74,7 @@
       var day = dayLabel(fin.date);
       pending.action = 'complete';
       pending.run = fin.run || day + ' 제작 완료';
-      M.complete(card, { label: day + ' 제품', message: fin.message || day + ' 제품 도면이 모두 완료됐어요.' }, pending);
+      M.complete(card, daySheet(day, fin), pending);
       return;
     }
     pending.action = fin.factory ? 'factory' : 'complete';
@@ -106,7 +107,8 @@
     if (!id || !document.contains(root)) { return; }
     if (d.action === 'complete' || d.action === 'factory' || d.action === 'undo') { setFinish(id, null); return; } // 검수 완료 취소 = 이제 못 끝냄
     var fac = data.factory_ready;
-    var dr = data.date_ready; // 나눠 시공: 그 날 몫 마지막 검수 → 카드에 [12/16 제작 완료](서버가 date_ready {date} 를 줄 때만)
+    var dr = data.date_ready;
+    pend.date = dr && dr.date && !data.order_ready && !fac ? dr.date : null; // parts.js 가 이어서 묻는 창(아래 M.complete)이 날짜 완료로 가게 // 나눠 시공: 그 날 몫 마지막 검수 → 카드에 [12/16 제작 완료](서버가 date_ready {date} 를 줄 때만)
     if (cfg.mode === 'part' && dr && dr.date && !data.order_ready && !fac) { setFinish(id, { date: dr.date, run: dayLabel(dr.date) + ' 제작 완료' }); return; }
     if (cfg.mode !== 'part' || (!data.order_ready && !fac)) { return; }
     setFinish(id, fac ? Object.assign({}, fac, { run: fac.label + ' 제작 완료' })
@@ -145,6 +147,10 @@
   // 잠금(0.8초)을 풀고 그 창의 [제작 완료]를 대신 눌러 같은 실행 길로 한 번. 섞인 주문(2공장 factory_ready)은 지금처럼 묻는다
   var ask = M.complete;
   M.complete = function (card, sheets, pending) {
+    if (pending && pending.date && !(sheets && typeof sheets === 'object')) { // 나눠 시공 앞 날 몫(date_ready) — "12/16 제품 제작 완료할까요?" · 날짜 완료 API
+      pending.run = dayLabel(pending.date) + ' 제작 완료';
+      sheets = daySheet(dayLabel(pending.date));
+    }
     ask(card, sheets, pending);
     if (!pending || !pending.finish || (sheets && typeof sheets === 'object')) { return; }
     var run = M.runBtn();

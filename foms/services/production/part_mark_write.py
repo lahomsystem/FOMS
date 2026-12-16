@@ -34,6 +34,7 @@ from foms.services.orders.drawing_fix import complete_blocked, factory_complete_
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.drawing_factory import factory_done_entry, has_second_factory, present_factories, sheet_factory
+from foms.services.production.date_groups import ready_day
 from foms.services.production.factory_home import factory_ready
 from foms.services.production.factory_scope import factory_gate
 from foms.services.production.order_card import is_order_key, order_entry
@@ -355,6 +356,22 @@ def order_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, tar
     return {"order_id": int(order.id)} if complete_state(sd, views)["ready"] else None
 
 
+def date_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, target: Optional[str],
+               ready: Optional[dict]) -> dict[str, Any]:
+    """나눔 주문(설계서 2026-12-17 §8-2): 이 검수 완료로 그 장이 든 앞 날 묶음이 다 끝나면 ``{"date_ready": {order_id, date}}``.
+
+    아니면 빈 사전 — 응답에 칸을 더하지 않는다(나눔 아닌 주문 · 마지막 날 묶음은 지금 응답 그대로). 주문 통째 제작 완료를 물을 때
+    (``ready``)는 그쪽이 먼저다. 문은 :func:`order_ready` 와 같다. 쿼리 0.
+    """
+    if ready is not None or req.part != PART_INSPECT or target != MARK_STATE_DONE:
+        return {}
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    if read_main_stage(order) != "PRODUCTION" or _complete_blocked(sd) or not can_write_production(user):
+        return {}
+    day = ready_day(sd, views, req.key)
+    return {"date_ready": {"order_id": int(order.id), "date": day}} if day else {}
+
+
 def _factory_ready(order: Order, entry: dict[str, Any], views: list[Any], user: Any, req: MarkRequest,
                    target: Optional[str]) -> Optional[dict]:
     """섞인 주문의 "2공장 제작 완료할까요?"(:func:`~foms.services.production.factory_home.factory_ready`) — 쿼리 0."""
@@ -428,7 +445,7 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
         ``{mark, order_step, changed, run_started, run_cancelled, order_ready, factory_ready, joined_late, notice, proxied}``
         (+ 바뀐 때만 ``holders_before`` = 누르기 전 사람 목록 · 담당 바꾸기면 ``gave`` — 2026-11-28 흐름 셋 §4-3 약속 1 · 2, 알람이 읽는다)
         — 바뀐 게 없으면(멱등) ``changed`` False. 섞인 주문(2공장)은 ``order_ready`` 대신 ``factory_ready``(그 장 공장의 마지막 검수 장일 때 —
-        줄이 DONE 이 된 누름만, 검수 1/2 완료면 안 묻는다). ``joined_late`` · ``notice`` = 늦은 [작업 시작]이 같이 작업으로 넘어감(Q16
+        줄이 DONE 이 된 누름만, 검수 1/2 완료면 안 묻는다). 나눔 주문은 앞 날 묶음이 다 끝난 누름에만 ``date_ready``(:func:`date_ready`). ``joined_late`` · ``notice`` = 늦은 [작업 시작]이 같이 작업으로 넘어감(Q16
         "{이름}이 먼저 시작했어요."), ``proxied`` = PC [완료 처리]가 대신 완료로 감(판결 2), ``run_cancelled`` = 제작 시작도 되돌림(11-27).
     """
     order = check_order(db.get(Order, req.order_id, populate_existing=True) if dry else lock_order_row(db, req.order_id))
@@ -439,9 +456,11 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
     decision = _decide(db, req, order, entry, rows, row, user, admin, now)
     extra = {"joined_late": decision.joined_late, "notice": decision.notice or None, "proxied": decision.proxied}
     if decision.kind != DECISION_APPLY:
+        ready = order_ready(order, rows, user, req, decision.target)
         return {"mark": mark_body(row, req.order_id, req.key, req.part), "order_step": None, "changed": False,
-                "run_started": False, "run_cancelled": False, "order_ready": order_ready(order, rows, user, req, decision.target),
-                "factory_ready": _factory_ready(order, entry, rows, user, req, decision.target), **extra}
+                "run_started": False, "run_cancelled": False, "order_ready": ready,
+                "factory_ready": _factory_ready(order, entry, rows, user, req, decision.target), **extra,
+                **date_ready(order, rows, user, req, decision.target, ready)}
     action = decision.action or req.action
     write = plan_write(order, entry, row, part=req.part, target=decision.target, user=user, action=action,
                        override=decision.override, decision=decision, now=now)
@@ -467,7 +486,9 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
     if action == ACTION_TAKEOVER:  # 누가(by) 누구 자리(from)를 누구에게(to) — 화면 알림 "오재단에게 줬어요" · 알람 받는 사람
         extra["gave"] = gave_body(req.order_id, req.key, req.part, user, decision)
     extra["holders_before"] = holders_before(write.before)
+    after = views.get(req.order_id, [])
+    ready = order_ready(order, after, user, req, decision.target)
     return {"mark": mark_body(write.view, req.order_id, req.key, req.part), "order_step": steps[0] if steps else None,
-            "changed": True, "run_started": bool(started), "run_cancelled": bool(closing),
-            "order_ready": order_ready(order, views.get(req.order_id, []), user, req, decision.target),
-            "factory_ready": _factory_ready(order, entry, views.get(req.order_id, []), user, req, decision.target), **extra}
+            "changed": True, "run_started": bool(started), "run_cancelled": bool(closing), "order_ready": ready,
+            "factory_ready": _factory_ready(order, entry, after, user, req, decision.target), **extra,
+            **date_ready(order, after, user, req, decision.target, ready)}

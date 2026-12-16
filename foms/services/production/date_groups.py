@@ -48,6 +48,7 @@ __all__ = [
     "group_for_day",
     "is_date_split",
     "key_day",
+    "ready_day",
     "remaining_groups",
     "write_date_done",
 ]
@@ -258,5 +259,23 @@ def key_day(sd: Any, key: str, *, groups: Optional[list[DateGroup]] = None) -> O
     """도면 ``key`` 가 보이는 가장 이른 묶음 날 — 나눔 주문이 아니거나 그 도면이 어느 묶음에도 없으면 None(지금 값을 쓴다)."""
     for group in date_groups(sd) if groups is None else groups:
         if key in group.keys:
+            return group.day
+    return None
+
+
+def ready_day(sd: Any, marks: Iterable[Any], key: Optional[str] = None) -> Optional[str]:
+    """아직 완료 표시가 없는 **앞 날** 묶음 가운데 지금 완료할 수 있는 가장 이른 날(설계서 §8-2 — 도면 카드 "12/16 제품 제작 완료할까요?").
+
+    마지막 날 묶음은 보지 않는다(주문 통째 [제작 완료] 길 그대로). ``key`` 를 주면 그 도면이 완료에 드는(``need_keys``) 묶음만 본다.
+    나눔 주문이 아니면 None. 쿼리 0.
+    """
+    groups = date_groups(sd)
+    if not groups:
+        return None
+    marks = list(marks)
+    for group in remaining_groups(sd, groups=groups):
+        if group.last or (key is not None and key not in group.need_keys):
+            continue
+        if group_complete_state(sd, marks, group)["ready"]:
             return group.day
     return None
