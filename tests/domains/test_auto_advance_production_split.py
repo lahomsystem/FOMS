@@ -249,11 +249,11 @@ def test_candidate_widening_finds_item_date_earlier_than_order_column(monkeypatc
         def all(self):
             return self.rows
 
-    rows = iter([[], [(5, sd), (6, {"workflow": {"stage": "PRODUCTION"}})]])
+    rows = iter([[], [(5, sd, False, None), (6, {"workflow": {"stage": "PRODUCTION"}}, False, None)]])  # id · sd · 지방 · 상차일
     db = SimpleNamespace(query=lambda *cols: _Q(next(rows)))
     import datetime
     assert aa.candidate_ids(db, today=datetime.date(2026, 12, 16), days_ahead=0) == [5]
     monkeypatch.setenv(FLAG, "0")
-    rows = iter([[], [(5, sd)]])
+    rows = iter([[], [(5, sd, False, None)]])
     db = SimpleNamespace(query=lambda *cols: _Q(next(rows)))
     assert aa.candidate_ids(db, today=datetime.date(2026, 12, 16), days_ahead=0) == []

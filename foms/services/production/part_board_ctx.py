@@ -139,7 +139,8 @@ def _finish_offers(user: Any, rows: list[dict[str, Any]], order_marks: dict[int,
     :func:`~foms.services.production.finish_offer.card_finish`). 그 밖 사람은 빈 사전(카드 그대로). 쿼리 0."""
     if not is_inspect_account(user):
         return {}
-    return {int(row["id"]): card_finish(row.get("structured_data") or {}, order_marks.get(int(row["id"]), []), user, order_id=int(row["id"]))
+    return {int(row["id"]): card_finish(row.get("structured_data") or {}, order_marks.get(int(row["id"]), []), user, order_id=int(row["id"]),
+                                        groups=row.get("date_groups") or [])  # 첫 화면 행 묶음 = 지방 상차일까지 본 판정(date_panes)
             for row in rows if row.get("home_view") == "prod" and not order_block(row)}
 
 
