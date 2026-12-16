@@ -9,7 +9,7 @@
  *   남이 아직이면 아님) · 반장 [검수 완료](check)이고, 같은 주문 검수 카드가 이 화면에 다 있고(장 수 = data-of, '도면 없음' 카드는 한 장 —
  *   2공장 · 다른 화면에서 빠진 장이 있으면 안 보임 = 지금처럼 묻는다) 다른 장은 모두 완료, 어느 장에도 막힘(보류 · 도면 고치는 중 · 생산 단계
  *   아님 data-pp-block)이 없을 때. 그 밖은 지금 창 그대로. 단추 자리 · 꼴은 home_parts_overlays.html(실행 단추 뒤), 숨김 · 저장 중 잠금은 modal.js.
- * 요청 없음(fetch 0). 창 글 · 창 그리기(modal.js) · 여러 명 칸(crew.js) 뒤, 쓰기(parts.js) 앞에 싣는다. 화면마다 한 번(.finish). */
+ * 요청은 나눠 시공 날짜 완료(date-done) 하나뿐(그 밖 fetch 0). 창 글 · 창 그리기(modal.js) · 여러 명 칸(crew.js) 뒤, 쓰기(parts.js) 앞에 싣는다. 화면마다 한 번(.finish). */
 (function () {
   'use strict';
 
@@ -64,8 +64,18 @@
   // (parts.js send — 제작 완료 API · 공장 완료 API). [검수 완료]만 · [나중에]를 고른 뒤에도 그 자리에서 단추가 생긴다(쓰기 응답 order_ready ·
   // factory_ready), 제작 완료 · 공장 완료가 되면 지운다. 막힌 뒤(다른 장 완료 취소 등)는 서버 글이 창에 뜬다.
   function finOf(card) { try { return JSON.parse(attr(card, 'data-pp-finish') || 'null'); } catch (e) { return null; } }
+  // 나눠 시공 주문(설계서 2026-12-17 §8-2): 재료에 date 가 있으면 "12/16 제품 제작 완료할까요?" · [12/16 제작 완료] → 날짜 완료 API(아래 dateRun)
+  function dayLabel(day) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(day || ''); return m ? Number(m[1]) + '/' + Number(m[2]) : day; }
   function askFinish(card, pending) {
     var fin = finOf(card) || {};
+    pending.date = fin.date || null;
+    if (fin.date) {
+      var day = dayLabel(fin.date);
+      pending.action = 'complete';
+      pending.run = fin.run || day + ' 제작 완료';
+      M.complete(card, { label: day + ' 제품', message: fin.message || day + ' 제품 도면이 모두 완료됐어요.' }, pending);
+      return;
+    }
     pending.action = fin.factory ? 'factory' : 'complete';
     pending.factory = fin.factory || null;
     pending.run = fin.run || '제작 완료';
@@ -96,10 +106,35 @@
     if (!id || !document.contains(root)) { return; }
     if (d.action === 'complete' || d.action === 'factory' || d.action === 'undo') { setFinish(id, null); return; } // 검수 완료 취소 = 이제 못 끝냄
     var fac = data.factory_ready;
+    var dr = data.date_ready; // 나눠 시공: 그 날 몫 마지막 검수 → 카드에 [12/16 제작 완료](서버가 date_ready {date} 를 줄 때만)
+    if (cfg.mode === 'part' && dr && dr.date && !data.order_ready && !fac) { setFinish(id, { date: dr.date, run: dayLabel(dr.date) + ' 제작 완료' }); return; }
     if (cfg.mode !== 'part' || (!data.order_ready && !fac)) { return; }
     setFinish(id, fac ? Object.assign({}, fac, { run: fac.label + ' 제작 완료' })
       : { factory: null, run: '제작 완료', sheets: Number(attr(pend.cards[0], 'data-of')) || 1 });
   });
+  // 날짜 완료 실행 — 창의 실행 단추를 parts.js(root 클릭)보다 먼저 받아 날짜 완료 API 로 한 번(성공하면 다시 받기 — 날짜 줄 · 단계가 서버 값으로)
+  function dateRun(p) {
+    var id = encodeURIComponent(attr(p.cards[0], 'data-order-id'));
+    var body = JSON.stringify({ date: p.date, done: true, idempotency_key: 'date-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+    p.busy = true;
+    M.busy(true, p.run);
+    function fail(text) { p.busy = false; M.busy(false, p.run); M.error(text || '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); }
+    try {
+      fetch('/api/orders/' + id + '/production/date-done', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body })
+        .then(function (res) { return res.json().catch(function () { return null; }).then(function (data) {
+          if (res.ok && data && data.success === true) { window.location.reload(); return; }
+          fail(data && (data.error || data.message));
+        }); }).catch(function () { fail(''); });
+    } catch (e) { fail(''); }
+  }
+  modal.addEventListener('click', function (e) {
+    var t = e.target;
+    var run = t && typeof t.closest === 'function' ? t.closest('[data-pp-modal-run]') : null;
+    if (!run || run !== M.runBtn() || !pend || !pend.date || pend.action !== 'complete') { return; }
+    e.preventDefault();
+    e.stopPropagation();
+    if (!pend.busy && !pend.locked && run.getAttribute('aria-disabled') !== 'true') { dateRun(pend); }
+  }, true);
   // 누름 — 이 단추면 이어서 제작 완료, 창의 다른 실행 단추([검수 완료] · 이어 누름)면 아님. 실행은 parts.js 의 같은 길(data-pp-modal-run)
   modal.addEventListener('click', function (e) {
     var t = e.target;

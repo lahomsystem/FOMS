@@ -54,7 +54,7 @@ def _card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, int, 
     card = pb.build_card(row, entry, position, ctx["slots"], ctx)
     # 엣지 카드 색 이름표 · 빨간 글은 이 탭에도(사장님 2026-12-02 답 234) — 차례는 시공일 순 그대로, "같은 색 N장"은 없다(color_runs 를 안 거쳐
     # 묶음 번호가 빈 글 · 0)
-    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today))
+    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today, str(entry["key"])))
     return card
 
 

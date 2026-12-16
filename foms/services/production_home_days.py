@@ -221,6 +221,8 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
             attach_late_rows([copy], today)
     if group is not None:
         apply_group(copy, group)
+        if 'pc_due' in row:  # PC 시공일 칸 외 n 도 그 날 묶음으로(판정 날과 같은 장은 위에서 다시 안 센다 — F5)
+            attach_pc_rows([copy], today)
     return copy
 
 

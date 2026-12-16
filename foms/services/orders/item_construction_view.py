@@ -33,6 +33,7 @@ from foms.services.orders.item_construction_done import (
 from foms.services.orders.construction_visit import PARTIAL_VISIT_NOTE_PREFIX
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, team_has_capability
 from foms.services.orders.state_axes import read_main_stage
+from foms.services.production.date_groups import date_done_map
 
 __all__ = [
     "FAIL_NOTE_PREFIX",
@@ -195,6 +196,17 @@ def visit_day(chosen: Optional[str], today: Optional[datetime.date] = None) -> s
     return day.isoformat()
 
 
+def split_production_note(sd: dict) -> str:
+    """"생산 · 부분 시공" 줄의 안내 한 줄 — 생산 탭에서 그 날 제품 제작을 끝냈으면 "12/16 제품은 제작이 끝났어요"
+    (나눠 시공 생산 설계서 2026-12-17 §4 '시공 쪽이 읽는 법'). 끝낸 날이 없으면 지금 글(``SPLIT_PRODUCTION_NOTE``) 그대로."""
+
+    days = sorted(day for day, entry in date_done_map(sd).items() if entry)
+    if not days:
+        return SPLIT_PRODUCTION_NOTE
+    labels = " · ".join(f"{int(day[5:7])}/{int(day[8:10])}" for day in days)
+    return f"{labels} 제품은 제작이 끝났어요"
+
+
 def annotate_split_rows(rows: list[dict], *, visit_date: Optional[str] = None) -> None:
     """시공 목록 · 태블릿 줄 DTO 에 나눠 시공 표시를 단다(나눠 시공하는 주문 줄만 — 그 밖 줄은 손대지 않는다).
 
@@ -217,7 +229,7 @@ def annotate_split_rows(rows: list[dict], *, visit_date: Optional[str] = None) -
                 continue
             # 화면 줄 DTO 의 표시 단계(단추를 고르는 열쇠)일 뿐 — 주문 단계(workflow.stage)는 그대로다(결정 N3).
             row.update({"stage": "시공중" if visit_open(sd) else "시공대기",
-                        "stage_text": SPLIT_PRODUCTION_STAGE_TEXT, "split_production_note": SPLIT_PRODUCTION_NOTE})
+                        "stage_text": SPLIT_PRODUCTION_STAGE_TEXT, "split_production_note": split_production_note(sd)})
             row.pop("tablet_note", None)
             continue
         label = partial_board_label(sd) if row.get("stage") in ("시공대기", "시공중") else None
