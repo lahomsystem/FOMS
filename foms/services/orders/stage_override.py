@@ -25,6 +25,7 @@ from foms.services.orders.draft_guard import ensure_order_promoted
 from foms.services.orders.erp_policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.orders.items_construction_gate import close_remaining_items as _close_remaining_items
 from foms.services.orders.items_construction_gate import items_gate_blocks, items_open_error
+from foms.services.production.factory_marks import clear_date_done
 from foms.services.production.factory_marks import clear_factory_marks
 from models import Order, OrderEvent
 
@@ -426,6 +427,7 @@ def apply_stage_override(
             )
             if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["PRODUCTION"]:
                 factories_reopened = clear_factory_marks(sd)  # production 은 사본으로 바꿔 끼운다(원래 값 그대로)
+                clear_date_done(sd)  # 날짜 나눔 주문의 날짜 완료 표시도 지운다 — 남겨 두면 밤 자동 넘김이 다 끝난 주문으로 본다
         sd["workflow"] = workflow
         order.structured_data = sd
         flag_modified(order, "structured_data")

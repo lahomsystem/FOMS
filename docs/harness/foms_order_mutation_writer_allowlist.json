@@ -231,6 +231,18 @@
       "reason": "제작 완료 본문(설계서 2026-11-23-production-self-claim-and-factory2 §4-14 — foms/api/production/orders.py 에서 옮김). transition_order(PRODUCTION_COMPLETE) 뒤 같은 tx 곁일이 deepcopy → 재대입 → flag_modified 로 쓴다(섞인 주문은 남은 공장 완료 표지를 같은 사본에)."
     },
     {
+      "path": "foms/services/production/date_complete.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "날짜별 제작 완료 · 완료 취소(설계서 2026-12-17-split-date-production §9 date-done) — 서버 소유 칸 structured_data.production.date_done 을 REV-00 execute_order_mutation 콜백 안에서 deepcopy → 재대입 → flag_modified 로 쓴다. 마지막 날은 complete_order 의 제작 완료 길(transition_order) 뒤 같은 tx 에서 누른 날 표시를 쓰고 곁일이 남은 날을 이어 쓴다."
+    },
+    {
+      "path": "foms/services/production/auto_advance.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "밤 자동 넘김의 날짜 나눔 주문(설계서 2026-12-17-split-date-production §6) — 시공일이 다가온 묶음의 날짜 완료 표시(structured_data.production.date_done, source=auto · batch)를 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다. 남은 묶음이 없어지면 주문은 transition_order(PRODUCTION_COMPLETE) 길 그대로."
+    },
+    {
       "path": "foms/services/production/factory_complete.py",
       "classification": "CANONICAL",
       "owner": "STATE-PROD-01",

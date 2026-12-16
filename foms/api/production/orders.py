@@ -85,6 +85,8 @@ from foms.services.production.part_mark_gates import GateRefusal, step_cell_gate
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import complete_block_body, complete_ready, step_api_extras  # noqa: F401  # complete_block_body = 판정 한 곳 재노출(위치 고정 시험)
 from foms.services.production.complete_order import clear_factory_marks, complete_production, reopen_after_uncomplete
+from foms.services.production.date_complete import clear_dates_for_keys
+from foms.services.production.date_groups import clear_date_done
 from foms.services.production.factory_home import factory_step_fields
 from foms.services.production.factory_scope import order_factory_gate
 from foms.services.production import floor_alarm  # 알람 거는 줄(설계서 2026-11-28 §2-11) — 커밋 전 note · 커밋 바로 뒤 flush
@@ -449,6 +451,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
             hold_released = True
             floor_alarm.note(db, "hold_released", order.id, user)
     clear_factory_marks(sd)  # 2공장: 공장 완료 표지도 모두 지움(주문 통째 다시 — 설계서 2026-11-23 §4-14 되돌리기)
+    clear_date_done(sd)  # 날짜 나눔 주문: 날짜 완료 표시도 모두 지움(주문 통째 다시)
 
     order.structured_data = sd
     flag_modified(order, "structured_data")
@@ -476,6 +479,9 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
 
     고른 도면(``pick`` — 사장님 2026-12-10 "골라서 취소")이 있으면 그 도면의 검수만 미정으로, 나머지는 완료로 남기고 공장 표지도 고른
     도면이 있는 공장만 지운다(:mod:`foms.services.production.uncomplete_pick`).
+
+    날짜 나눔 주문(설계서 2026-12-17 §7): 고른 도면이 있으면 그 도면이 완료 조건에 드는 날 표시만, 안 고르면 모든 날 표시를 지운다
+    (:func:`~foms.services.production.date_complete.clear_dates_for_keys`). 지운 날은 이벤트 ``dates_reopened`` 에 남는다.
     """
     sd = copy.deepcopy(_ensure_dict(order.structured_data))
     _append_stage_history(sd, "PRODUCTION", f"완료 취소 (도면 {', '.join(map(str, pick.numbers))}번 · 제작 중 복귀)"
@@ -487,6 +493,7 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
         reopened = list(pick.factories) if has_second_factory(sd) else []
     else:
         reopened = reopen_after_uncomplete(user, sd, requested_factories)
+    dates_reopened = clear_dates_for_keys(sd, pick.keys if pick is not None else None)
 
     production = sd.get("production") if isinstance(sd.get("production"), dict) else None
     rework = production.get("rework") if isinstance(production, dict) else None
@@ -503,6 +510,7 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
         "domain": "PRODUCTION_DOMAIN", "action": "PRODUCTION_COMPLETE_REVERTED",
         "rework_restored": rework_restored, **({"factories_reopened": reopened} if reopened else {}),
         **({"keys": list(pick.keys), "numbers": list(pick.numbers)} if pick is not None else {}),
+        **({"dates_reopened": dates_reopened} if dates_reopened else {}),
     })
     _reopen_last_production_run(db, order.id, sd)
     _audit_production(order, "PRODUCTION_COMPLETE_CANCELED", user_id,
@@ -833,6 +841,8 @@ def api_production_rework(order_id: int):
         }
         # 고른 도면만 네 파트 미정 · 고른 칸만 끔 · 공장 완료 표지는 고른 도면이 있는 공장만 지움(서비스 한 곳 — rework_sheets)
         apply_pick(db, order, sd, pick, user, count=count)
+        # 날짜 나눔 주문(설계서 2026-12-17 §7): 고른 도면이 든 날 표시만 · 공정을 골랐으면(도면 없는 주문) 모든 날 표시를 지운다
+        clear_dates_for_keys(sd, pick.keys if pick.entries else None)
 
         order.structured_data = copy.deepcopy(sd)
         flag_modified(order, "structured_data")

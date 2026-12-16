@@ -29,6 +29,7 @@ from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people
+from foms.services.production.date_groups import group_files, row_finish
 from foms.services.production.part_access import (
     VIEW_ADMIN,
     VIEW_NONE,
@@ -274,7 +275,7 @@ def _card_state(row: dict[str, Any], entry: dict[str, Any], snap: MarkSnapshot, 
                  handed_at=mark.get("handed_at"))
     # 검수 파트 계정의 완료 검수 카드 [제작 완료](답 63 — 공정 넷 다 끝난 생산 주문만, part_board_ctx._finish_offers)
     finish = ctx.get("finish", {}).get(order_id) if part == PART_INSPECT and state == "done" else None
-    return {"state": state, "hand": hand, "block": block, "order_block": card_block, "finish": finish, **crew,
+    return {"state": state, "hand": hand, "block": block, "order_block": card_block, **row_finish(row, finish), **crew,
             "mine_row": state == "need" and picked_by_me and ctx["writable"],
             "first_card": not row.get("home_has_run"), "hand_parts": sorted(p for p, h in hands.items() if h), **notes}
 
@@ -387,7 +388,7 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
     mine_out = order_cards = 0
     # 2공장(§4-13): 남의 공장 장만 있는 줄(elsewhere_rows)도 카드로 — 남의 공장 카드는 판 뒤 묶음(누름 없음 · 숫자 밖)
     for order_pos, row in enumerate([*(pane.get("make_rows") or []), *(pane.get("elsewhere_rows") or [])]):
-        files = ctx["files"][int(row["id"])]
+        files = group_files(row, ctx["files"][int(row["id"])])  # 날짜 나눔 줄 사본은 그 날 도면만(2026-12-17 §8-2)
         if not files:
             no_drawing.append(row)  # 카드 장이 없는 줄(생산 단계 0장 줄은 주문 카드 한 장이라 여기 안 온다 — 2026-11-28 흐름 §3-5)
             continue

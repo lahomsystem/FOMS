@@ -51,7 +51,8 @@ def localize_row(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
     if row.get('is_as'):  # AS 주문의 도면 칸은 원래 도면 수가 아니라 AS 도면 · AS 내용(as_row)
         row['drawing_label'] = as_drawing_label(row.get('as_drawing_count') or 0, row.get('as_content') or '', EN)
     elif 'drawing_label' in row:
-        count = len(resolve_final_drawing_files(row.get('structured_data') or {}))
+        group = row.get('date_group')  # 날짜 나눔 줄은 그 날 몫 도면 수(date_panes.apply_group)
+        count = len(group['keys']) if isinstance(group, dict) else len(resolve_final_drawing_files(row.get('structured_data') or {}))
         row['drawing_label'] = t('도면 {n}장', EN, n=count) if count else t('도면 없음', EN)
     if row.get('v3_product_label') == _NO_ITEM:
         row['v3_product_label'] = t(_NO_ITEM, EN)

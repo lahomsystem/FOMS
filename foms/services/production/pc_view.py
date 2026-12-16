@@ -119,9 +119,12 @@ def _rel(day: datetime.date, today: datetime.date) -> tuple[str, str]:
 def _due_day(row: dict[str, Any], today: datetime.date) -> tuple[datetime.date | None, int]:
     """(칸에 쓸 진짜 시공일, 외 n). 여러 시공일 주문은 판정 날과 같은 규칙의 날(``ship_dates.build_day`` — 내일 이후 가장
     가까운 날, 없으면 가장 늦은 날) + 나머지 수(§6-3 · 결정 5). 날짜 장마다 다시 센 행은 그 장의 날(행의 ``build_day``).
-    시공일 전부 = :func:`all_construction_dates`(띠 · 출고 화면과 같은 출처 — 납작 칸은 그중 처음 적힌 날일 뿐이다)."""
+    시공일 전부 = :func:`all_construction_dates`(띠 · 출고 화면과 같은 출처 — 납작 칸은 그중 처음 적힌 날일 뿐이다).
+    날짜 나눔 줄 사본(``date_group`` — 그 줄은 그 날 제품뿐)은 외 n 이 0(설계서 2026-12-17-split-date-production §8-3)."""
     sd = row.get('structured_data') or {}
     day = row['build_day'] if 'build_day' in row else build_day(sd, today)
+    if row.get('date_group'):
+        return day, 0
     return day, max(0, len(all_construction_dates(sd)) - 1)
 
 

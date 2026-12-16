@@ -732,3 +732,14 @@ def is_item_construction_done_enabled() -> bool:
     설계: ``docs/specs/2026-11-21-item-construction-done_SPEC.md``.
     """
     return env_bool("FOMS_ITEM_CONSTRUCTION_DONE_ENABLED", default=True)
+
+
+def is_production_date_split_enabled() -> bool:
+    """생산 탭에서 한 주문을 제품 시공일별로 나눠 보이고 날짜마다 완료할 수 있게 하나.
+
+    **기본값은 켜짐**(2026-12-16 사장님 승인). 문제가 생기면 ``FOMS_PRODUCTION_DATE_SPLIT_ENABLED=0`` 으로 끈다.
+    끄면 생산 탭 · 작업 시트 · 밤 자동 넘김이 모두 지금 전처럼 주문 한 건으로 움직이고, 이미 적어 둔 날짜 완료 표시는 무시한다.
+    밤 자동 넘김도 이 값을 읽으므로 web · WORKER · FOMS-cron · SIDEFX 에 같은 값을 둔다.
+    설계: ``docs/specs/2026-12-17-split-date-production_SPEC.md``.
+    """
+    return env_bool("FOMS_PRODUCTION_DATE_SPLIT_ENABLED", default=True)

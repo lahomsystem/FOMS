@@ -69,6 +69,7 @@ from foms.services.production.order_write_helpers import (
     _transition_error_response,
 )
 from foms.services.production import floor_alarm
+from foms.services.production.date_groups import SOURCE_FINAL, remaining_groups, write_date_done
 from foms.services.production.part_access import (
     LEAD_ONLY_STEPS_CODE,
     RELEASE_LEAD_ONLY_MESSAGE,
@@ -97,12 +98,14 @@ def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
 
     섞인 주문(2공장, 설계서 2026-11-23 §4-14)은 아직 살아 있지 않은 공장 완료 표지를 누른 사람 이름으로 같은 deepcopy 에 쓴다
     (:func:`mark_remaining_factories` — 옛 [제작 완료] · 마지막 공장 완료 모두, 버전 +1 한 번). 한 공장 주문은 아무것도 안 쓴다.
+    날짜 나눔 주문(설계서 2026-12-17 §4)은 아직 완료 표시가 없는 날을 같은 사본에 ``final`` 로 쓴다(:func:`mark_remaining_dates`).
     ``audit`` = 감사 한 줄을 쓰는 함수(API 층 ``_audit_production`` — 서비스가 웹 층을 부르지 않게 넘겨받는다).
     """
     sd = copy.deepcopy(_ensure_dict(order.structured_data))
     note = "제작 완료 (재제작)" if is_rework else "제작 완료 (시공/출고 대기)"
     append_stage_history(sd, "CONSTRUCTION", note, user)
     mark_remaining_factories(sd, user)
+    mark_remaining_dates(sd, user)
     if is_rework:
         production = sd.get("production")
         rework = production.get("rework") if isinstance(production, dict) else None
@@ -161,6 +164,20 @@ def mark_remaining_factories(sd: dict[str, Any], user: Any) -> list[int]:
     for factory in wrote:
         write_factory_done(sd, factory, user, at_iso=at_iso)
     return wrote
+
+
+def mark_remaining_dates(sd: dict[str, Any], user: Any) -> list[str]:
+    """날짜 나눔 주문의 아직 완료 표시가 살아 있지 않은 날을 모두 ``final`` 로 쓴다(설계서 2026-12-17 §4 — 옛 [제작 완료] ·
+    마지막 날 완료 · 마지막 공장 완료가 같은 deepcopy 에). 나눔 주문이 아니거나 스위치가 꺼져 있으면 아무것도 안 쓴다.
+
+    Returns:
+        쓴 날들(날 순).
+    """
+    left = remaining_groups(sd)
+    at_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    for group in left:
+        write_date_done(sd, group, user, source=SOURCE_FINAL, at_iso=at_iso)
+    return [group.day for group in left]
 
 
 #: 옛 이름(공장 완료 본문이 읽는다) — 표 사본은 아래층 한 곳(:mod:`foms.services.production.factory_marks`).
