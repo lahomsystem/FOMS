@@ -103,6 +103,10 @@ class EvalCase:
     asked_at: Optional[datetime.datetime] = None
     #: 고정 묶음 뒤에 덧붙인 문제인가(:mod:`.evals_added`) — 점수는 따로 센다.
     added: bool = False
+    #: 그 차례 질문의 마지막 손님 글 번호(채널톡) — 시험 앞 대화를 다시 읽을 때 자르는 자리(:mod:`.evals_context`).
+    last_user_message_id: Optional[str] = field(default=None, repr=False)
+    #: 다시 읽은 앞 대화(말한 사람, 가린 글) — 있으면 ``context`` 줄을 풀지 않고 이것을 그대로 쓴다(:mod:`.evals_context`).
+    turns: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -196,7 +200,8 @@ def save_eval_settings(session: Any, actor: Any, body: Any) -> dict[str, Any]:
 
 # ── 묶음 ─────────────────────────────────────────────────────────────────
 _TEXT_COLUMNS = (CsAgentTurn.id, CsAgentTurn.brand, CsAgentTurn.chat_id, CsAgentTurn.masked_question,
-                 CsAgentTurn.masked_context, CsAgentTurn.staff_reply_masked, CsAgentTurn.created_at)
+                 CsAgentTurn.masked_context, CsAgentTurn.staff_reply_masked, CsAgentTurn.created_at,
+                 CsAgentTurn.last_user_message_id)
 
 
 def blocking_codes(codes: Any) -> tuple[str, ...]:
@@ -216,7 +221,8 @@ def _case(row: Any, kind: str) -> EvalCase:
     return EvalCase(turn_id=int(row.id), kind=kind, brand=row.brand, chat_id=row.chat_id,
                     question=row.masked_question or "", context=row.masked_context or "",
                     staff_reply=(row.staff_reply_masked or "") if kind == SET_PAST else "",
-                    asked_at=getattr(row, "created_at", None))
+                    asked_at=getattr(row, "created_at", None),
+                    last_user_message_id=getattr(row, "last_user_message_id", None))
 
 
 def _past_cases(session: Any, size: int, at: datetime.datetime, fixed: tuple[int, ...] = ()) -> tuple[EvalCase, ...]:
