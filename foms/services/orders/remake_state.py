@@ -31,6 +31,7 @@ __all__ = [
     "enabled",
     "open_cycle",
     "remake_open",
+    "revisit_early_message",
     "revisit_ready",
     "visit_date",
 ]
@@ -100,6 +101,14 @@ def revisit_ready(cycle: Any) -> bool:
     visit = _dict(_dict(cycle).get("visit"))
     workers = [str(w).strip() for w in (visit.get("workers") or []) if str(w or "").strip()]
     return bool(visit_date(cycle)) and bool(workers)
+
+
+def revisit_early_message(cycle: Any, today_iso: str) -> Optional[str]:
+    """재방문 날이 아직 안 왔으면 안내 글, 왔으면 None(재방문 날부터만 완료 — 2026-12-16 사장님 답)."""
+    day = visit_date(cycle)
+    if not day or today_iso >= day:
+        return None
+    return f"재시공은 재방문 날({int(day[5:7])}/{int(day[8:10])})부터 완료할 수 있습니다."
 
 
 #: 일정 줄 종류 — 열린 건의 재방문 날은 화면(폰 · 출고 · 태블릿)이 읽고, 닫힌 건의 날은 정산만 읽는다.

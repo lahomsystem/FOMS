@@ -54,11 +54,13 @@ from foms.services.orders.construction_finish_service import (
 )
 from foms.services.orders.construction_visit import split_flow_active, split_production_start_allowed
 from foms.services.orders.cs_complete_service import apply_cs_complete_side_effects
+from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.remake_service import close_on_complete as close_remake_on_complete
 from foms.services.orders.remake_state import (
     REMAKE_GATE_CODE,
     REMAKE_GATE_MESSAGE,
     remake_block_body,
+    revisit_early_message,
     revisit_ready,
 )
 from foms.services.orders.remake_state import open_cycle as open_remake_cycle
@@ -385,9 +387,12 @@ def api_construction_complete(order_id):
 
         # 재시공이 열려 있으면 재방문 날짜 · 시공자가 잡혀 있어야 완료된다(관리자도 못 뚫는다 — 설계서 2026-12-16 §5).
         remake_cycle = open_remake_cycle(order.structured_data)
-        if remake_cycle is not None and not revisit_ready(remake_cycle):
-            return jsonify({"success": False, "data": None, "code": REMAKE_GATE_CODE,
-                            "message": REMAKE_GATE_MESSAGE, "error": REMAKE_GATE_MESSAGE}), 409
+        if remake_cycle is not None:
+            gate_msg = (REMAKE_GATE_MESSAGE if not revisit_ready(remake_cycle)
+                        else revisit_early_message(remake_cycle, get_today_kst().isoformat()))
+            if gate_msg:
+                return jsonify({"success": False, "data": None, "code": REMAKE_GATE_CODE,
+                                "message": gate_msg, "error": gate_msg}), 409
 
         # 제품마다 '시공 끝'(설계서 5.3): 스위치가 켜진 나눠 시공 주문은 "오늘 끝낸 제품"(done_item_uids)으로
         # 부분 방문 / 완료를 가른다. 아니면 이 값은 무시하고 아래 지금 흐름 그대로다.
