@@ -405,7 +405,7 @@ showErpToast('오류가 발생했습니다.', 'error');
 }
 
 async function confirmDrawingReceipt(orderId) {
-if (!confirm('도면 수령을 확정하고 다음 단계로 진행하시겠습니까?')) return;
+if (!confirm('고객컨펌 완료로 기록하고 다음 단계로 진행하시겠습니까?')) return;
 
 try {
 const res = await fetch(`/api/orders/${orderId}/confirm-drawing-receipt`, {
@@ -420,14 +420,14 @@ const data = contentType.includes('application/json')
 : { success: false, message: await res.text() };
 
 if (data.success) {
-showErpToast(data.message || '수령 확정되었습니다.', 'success');
+showErpToast(data.message || '고객컨펌 완료로 기록했습니다.', 'success');
 window.location.reload();
 } else {
 showErpToast('오류: ' + (data.message || `HTTP ${res.status}`), 'error');
 }
 } catch (err) {
 console.error('Drawing confirm error:', err);
-showErpToast('도면 확정 중 오류가 발생했습니다.', 'error');
+showErpToast('고객컨펌 완료 처리 중 오류가 발생했습니다.', 'error');
 }
 }
 

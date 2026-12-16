@@ -141,7 +141,7 @@
                         {% endif %}
                         <strong>{{ o.current_quest.title }}</strong>
                       </button>
-                      {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 수령 확정 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
+                      {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 고객컨펌 완료 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
                          비관리자는 승인·팀·재전이 버튼이 빠지고, 관리자는 경고 모양 버튼 → 사유 시트로 뚫는다. #}
                       {% if o.current_quest.approve_blocked %}
                       <span class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ o.current_quest.approve_blocked_reason }}</span>
@@ -204,7 +204,7 @@
                                     <i class="fas fa-check"></i> {{ o.current_quest.approve_label or '확인' }}
                                   </button>
                                   {% else %}
-                                  <span class="text-muted small ms-2">{% if o.current_quest.approve_blocked %}(도면 수령 확정 전){% else %}(담당자만 누를 수 있어요){% endif %}</span>
+                                  <span class="text-muted small ms-2">{% if o.current_quest.approve_blocked %}(고객컨펌 완료 전){% else %}(담당자만 누를 수 있어요){% endif %}</span>
                                   {% endif %}
                                 </div>
                                 {% endif %}
@@ -229,7 +229,7 @@
                                     data-confirm="{{ o.current_quest.approve_confirm or '' }}"
                                     style="font-size: 0.9rem; padding: 0.3rem 0.6rem;">{{ o.current_quest.approve_label or '확인' }}</button>
                                   {% else %}
-                                  <span class="text-muted small ms-2">{% if o.current_quest.approve_blocked %}(도면 수령 확정 전){% else %}(담당자만 누를 수 있어요){% endif %}</span>
+                                  <span class="text-muted small ms-2">{% if o.current_quest.approve_blocked %}(고객컨펌 완료 전){% else %}(담당자만 누를 수 있어요){% endif %}</span>
                                   {% endif %}
                                   {% endif %}
                                 </div>
@@ -289,7 +289,7 @@
                     {% if not has_assignee %}
                     {% set todo_text = '지금: 도면 담당자 지정이 필요합니다.' %}
                     {% elif drawing_status == 'TRANSFERRED' %}
-                    {% set todo_text = '지금: 주문 담당자가 수령 확정 또는 수정 요청을 선택해야 합니다.' %}
+                    {% set todo_text = '지금: 주문 담당자가 고객컨펌 완료 또는 수정 요청을 선택해야 합니다.' %}
                     {% elif drawing_status == 'RETURNED' %}
                     {% set todo_text = '지금: 도면 담당자가 수정본을 재전달해야 합니다.' %}
                     {% elif drawing_status in ['CONFIRMED', 'DONE'] %}

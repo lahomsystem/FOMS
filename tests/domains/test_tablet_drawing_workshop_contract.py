@@ -288,7 +288,7 @@ def test_gallery_wires_review_js_deferred_with_cachebuster() -> None:
     assert m is not None, "tablet-drawing-review.js not wired in gallery partial"
     tag = m.group(0)
     assert "defer" in tag, "review script must be defer (perf G1)"
-    assert "?v=20260727b" in tag, "판정·연속리뷰 확장 반영 범프"
+    assert "?v=20261216d" in tag, "판정·연속리뷰 확장 반영 범프"
 
 
 def test_review_js_singleton_guard_mq_gate_and_preventdefault() -> None:

@@ -1,7 +1,7 @@
 /**
  * FOMS 태블릿 도면 리뷰 (E2 배선 · E3 판정 · E5 연속 리뷰 · E6 딜라이트) — 태블릿 가로
  * 코호트에서 도면 썸네일 탭 시 전역 이미지 뷰어(GlobalImageViewer — 블러 배경·핀치 줌·
- * 스와이프)로 전체화면 열람하고, 그 위에서 수령 확정 / 수정 요청까지 끝낸다.
+ * 스와이프)로 전체화면 열람하고, 그 위에서 고객컨펌 완료 / 수정 요청까지 끝낸다.
  *
  * 대상 = `[data-foms-drawing-viewer]` 마커 2종:
  *   1) 갤러리 카드 썸네일(.foms-drawing-gallery-card__thumb) — 서버가 내려준
@@ -237,7 +237,7 @@
     counter.textContent = counterText(card);
     row.appendChild(counter);
     if (canConfirm) {
-      row.appendChild(button("수령 확정", "data-act", "confirm", "foms-viewer-actions__btn is-primary"));
+      row.appendChild(button("고객컨펌 완료", "data-act", "confirm", "foms-viewer-actions__btn is-primary"));
     }
     if (canRevise) {
       row.appendChild(button("수정 요청", "data-act", "revise", "foms-viewer-actions__btn"));
@@ -386,7 +386,7 @@
       }
       card.remove(); // 확정 = CONFIRM 단계로 이탈 → 큐에서 제거
       goNext(next);
-      notify(out.data.message || "수령 확정 완료");
+      notify(out.data.message || "고객컨펌 완료로 기록했습니다");
     } catch (e) {
       notify("전송 실패 — 다시 시도");
       console.error("[foms-drawing-review]", orderId, e);

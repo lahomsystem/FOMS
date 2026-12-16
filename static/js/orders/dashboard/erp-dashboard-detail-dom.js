@@ -371,7 +371,7 @@
               if (drawingStatus === 'TRANSFERRED') {
                 statusBadge = '<span class="badge bg-warning text-dark ms-2">확정 대기중</span>';
                 if (canEdit && (isSalesTeam || isManager || isAdmin)) {
-                  mainBtn = '<div class="d-flex gap-2"><button class="btn btn-success flex-grow-1" onclick="confirmDrawingReceipt(' + orderId + ')"><i class="fas fa-check-double"></' + 'i> 수령 확정</' + 'button><button class="btn btn-warning" onclick="openRevisionRequestModal(' + orderId + ')"><i class="fas fa-undo"></' + 'i> 수정 요청</' + 'button></div>';
+                  mainBtn = '<div class="d-flex gap-2"><button class="btn btn-success flex-grow-1" onclick="confirmDrawingReceipt(' + orderId + ')"><i class="fas fa-check-double"></' + 'i> 고객컨펌 완료</' + 'button><button class="btn btn-warning" onclick="openRevisionRequestModal(' + orderId + ')"><i class="fas fa-undo"></' + 'i> 수정 요청</' + 'button></div>';
                 } else {
                   if (canDrawingWork) {
                     mainBtn = '<div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1" onclick="openTransferDrawingModal(' + orderId + ', true)"><i class="fas fa-sync"></' + 'i> 재전송</' + 'button><button class="btn btn-outline-danger" onclick="cancelDrawingTransfer(' + orderId + ')"><i class="fas fa-times"></' + 'i> 전달 취소</' + 'button></div><div class="text-muted small mt-1"><i class="fas fa-info-circle"></' + 'i> 재전송 시 <span class="text-danger fw-bold">기존 파일이 삭제</span>되고 새 파일로 대체됩니다.</div>';
@@ -426,9 +426,9 @@
 
               let currentTaskText = '도면 담당자가 도면 전달을 진행해 주세요.';
               if (!hasAssignee) currentTaskText = '도면 담당자를 먼저 지정해야 합니다.';
-              else if (drawingStatus === 'TRANSFERRED') currentTaskText = '주문 담당자가 수령 확정 또는 수정 요청을 선택해야 합니다.';
+              else if (drawingStatus === 'TRANSFERRED') currentTaskText = '주문 담당자가 고객컨펌 완료 또는 수정 요청을 선택해야 합니다.';
               else if (drawingStatus === 'RETURNED') currentTaskText = '도면 담당자가 요청사항 반영 후 수정본을 전달해야 합니다.';
-              else if (drawingStatus === 'CONFIRMED') currentTaskText = '도면 수령 확정 완료. 다음 단계 진행을 확인해 주세요.';
+              else if (drawingStatus === 'CONFIRMED') currentTaskText = '고객컨펌 완료가 기록됐습니다. 다음 단계 진행을 확인해 주세요.';
               const checklist = [
                 { label: '도면 담당자 지정', ok: hasAssignee },
                 { label: '최신 전달본 확인', ok: latestFiles.length > 0 || (Array.isArray(sd.drawing_current_files) && sd.drawing_current_files.length > 0) },
@@ -441,7 +441,7 @@
               const latestEvent = drawHistory.length ? drawHistory[drawHistory.length - 1] : null;
               const latestAction = (latestEvent && latestEvent.action) || '';
               const latestActionLabels = { TRANSFER: '도면 전달', REQUEST_REVISION: '수정 요청', CANCEL_TRANSFER: '전달 취소',
-                REVISION_CANCELLED: '수정요청 취소', CONFIRM_RECEIPT: '수령 확정', ERP_ORDER_CHANGED: '주문 변경' };
+                REVISION_CANCELLED: '수정요청 취소', CONFIRM_RECEIPT: '고객컨펌 완료', ERP_ORDER_CHANGED: '주문 변경' };
               const latestActionLabel = latestActionLabels[latestAction] || '이력 없음';
               const latestWho = latestEvent ? escapeHtml(latestEvent.by_user_name || '-') : '-';
               const latestWhen = latestEvent ? escapeHtml(latestEvent.transferred_at || latestEvent.at || '-') : '-';
@@ -965,7 +965,7 @@
                       }
                       // 도면→고객컨펌·고객컨펌→생산은 전용 버튼만(2a-2 Q1) — 일부만 막혀도 막힌 ID 를 알린다.
                       if (data.blocked_command_required && data.blocked_command_required.length) {
-                        alert('전용 버튼(도면 수령 확정 / 고객 컨펌 완료)으로만 넘길 수 있어 바꾸지 않은 주문 '
+                        alert('전용 버튼(고객컨펌 완료 / 생산으로 넘기기)으로만 넘길 수 있어 바꾸지 않은 주문 '
                           + data.blocked_command_required.length + '건: #' + data.blocked_command_required.join(', #'));
                       }
                       // 생산 → 시공(= 제작 완료)은 검수까지(공정 4칸) 끝나야 한다(11-21, [제작 완료] 단추와 같은 규칙) — 막힌 ID 를 알린다.

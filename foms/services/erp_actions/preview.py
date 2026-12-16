@@ -64,7 +64,7 @@ _ALIMTALK_REASONS = {
 }
 _DRAWING_ALERT = "도면팀에 알림(도면 작업이 걸린 주문)"
 _CODE_TO_NAME = {code: name for name, code in STAGE_NAME_TO_CODE.items()}  # 승인 본체와 같은 역표
-_OTHER_PATH = {"DRAWING": "도면 단계는 도면 전달과 수령 확정으로 넘어갑니다.", "COMPLETED": "더 넘길 단계가 없습니다.",
+_OTHER_PATH = {"DRAWING": "도면 단계는 도면 전달과 고객컨펌 완료로 넘어갑니다.", "COMPLETED": "더 넘길 단계가 없습니다.",
                "PRODUCTION": "생산 단계는 생산 완료로 넘어갑니다.", "CONSTRUCTION": "시공 단계는 시공 완료로 넘어갑니다."}
 
 Params = Mapping[str, Any]

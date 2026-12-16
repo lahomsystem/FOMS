@@ -325,7 +325,7 @@ def test_stage_override_to_production_records_drawing_status(client):
 def test_override_timeline_lines_show_drawing_status_only_when_unconfirmed():
     admin_line = generate_change_description(
         "ADMIN_OVERRIDE_USED", "", "", "", {"reason": "r", "drawing_status": "TRANSFERRED"})
-    assert admin_line.endswith("(도면: 수령 확정 전)"), admin_line
+    assert admin_line.endswith("(도면: 고객컨펌 완료 전)"), admin_line
     assert "도면:" not in generate_change_description(
         "ADMIN_OVERRIDE_USED", "", "", "", {"reason": "r", "drawing_status": "CONFIRMED"})
     assert "도면:" not in generate_change_description("ADMIN_OVERRIDE_USED", "", "", "", {"reason": "r"})

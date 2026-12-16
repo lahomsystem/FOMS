@@ -128,14 +128,14 @@ def _translate_drawing_status(value: Any) -> str:
 def _override_drawing_suffix(payload: dict[str, Any]) -> str:
     """강제 변경·관리자 뚫기 한 줄 끝에 붙일 '넘긴 순간의 도면 상태'(2a-2 Q5).
 
-    수령 확정(CONFIRMED)이거나 기록 키가 없는 옛 이벤트면 빈 문자열.
+    고객컨펌 완료(CONFIRMED)이거나 기록 키가 없는 옛 이벤트면 빈 문자열.
     """
     if "drawing_status" not in payload:
         return ""
     code = str(payload.get("drawing_status") or "").strip().upper()
     if code == "CONFIRMED":
         return ""
-    label = {"": "기록 없음", "NONE": "기록 없음", "TRANSFERRED": "수령 확정 전"}.get(code)
+    label = {"": "기록 없음", "NONE": "기록 없음", "TRANSFERRED": "고객컨펌 완료 전"}.get(code)
     return f" (도면: {label or _translate_drawing_status(code)})"
 
 
@@ -199,7 +199,7 @@ def translate_event_type_to_korean(event_type: str | None) -> str:
         "ORDER_HOLD_RELEASED": "주문 보류 해제",
         "CONSTRUCTION_EVIDENCE_ADDED": "시공 증빙 등록",
         "DRAWING_STATUS_CHANGED": "도면 상태 변경",
-        "DRAWING_RECEIPT_CONFIRMED": "도면 수령 확정",
+        "DRAWING_RECEIPT_CONFIRMED": "고객컨펌 완료",
         "CONSTRUCTION_REWORKED": "시공 불가",
         "DRAWING_ASSIGNEE_SET": "도면 담당자 지정",
         "DRAWING_SENT": "도면 전달",
