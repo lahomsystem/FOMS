@@ -152,6 +152,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(erp_orders_construction_bp)
     app.register_blueprint(erp_orders_cs_bp)
     app.register_blueprint(erp_orders_as_bp)
+    from foms.api.cs.as_installer_verdict import as_installer_board_bp
+    app.register_blueprint(as_installer_board_bp)  # AS 담당 AS 탭 목록 /api/as/installer-board (ASINST-01)
     app.register_blueprint(erp_orders_completion_bp)
     # Storage UI, WD calculator (사내 채팅 chat · /chat 은 CHAT-DEL-01 2026-11-07 삭제)
     app.register_blueprint(storage_dashboard_bp)

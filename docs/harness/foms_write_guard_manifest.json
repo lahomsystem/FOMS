@@ -355,6 +355,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/installer-done"
     },
+    "erp_orders_as.api_as_installer_verdict": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/as/installer-verdict"
+    },
     "erp_orders_as.api_as_log_append": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/log"

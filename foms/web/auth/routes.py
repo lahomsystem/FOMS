@@ -60,6 +60,11 @@ from foms.services.production.part_constants import (
     stored_production_lead,
     stored_production_parts,
 )
+from foms.services.construction.as_installer import (
+    account_as_installer,
+    as_installer_for_team,
+    stored_as_installer,
+)
 from foms.services.post_auth_navigation import (
     is_production_home_user,
     production_home_url,
@@ -155,12 +160,12 @@ def log_access(action_message, user_id=None, additional_data=None, auto_commit=T
 # production_part 는 첫 파트를 같이 적는 사본이라 따로 감사하지 않는다 — 설계서 2026-11-23 §8-6). 반장은 '승인 때 고친 것' 5.
 _AUDITED_USER_FIELDS = ('username', 'role', 'team', 'is_active', 'sender_phone',
                         'channel_drawing_group_id', 'production_parts', 'production_lead', 'production_factory',
-                        'production_pen_write', 'production_pen_first', 'production_lang')
+                        'production_pen_write', 'production_pen_first', 'production_lang', 'as_installer')
 #: 감사 글에서 사람 말로 적는 칸(그 밖 칸은 ``field from→to`` 그대로). 공장은 설계서 2026-11-23 §6-2 · §8-6, 펜 기록 둘은 2026-11-28 §4-2,
 #: 생산 화면 언어는 2026-12-03 영어 보기 §4-5(감사 글은 늘 한글 — '한글 → 영어').
 _AUDIT_FIELD_LABELS = {'production_parts': '생산 파트', 'production_lead': '반장', 'production_factory': '공장',
                        'production_pen_write': '펜 기록 쓰기', 'production_pen_first': '생산 기록 먼저 보기',
-                       'production_lang': '생산 화면 언어'}
+                       'production_lang': '생산 화면 언어', 'as_installer': 'AS 담당'}
 #: 펜 기록 칸 둘(체크칸 이름 = 사용자 칸 이름). 켬 · 끔으로 감사한다(NULL = 끔 — 헛바뀜 없게).
 _PEN_FIELDS = ('production_pen_write', 'production_pen_first')
 
@@ -178,6 +183,7 @@ def _user_audit_snapshot(user):
     snapshot['team'] = user.team or None  # 옛 '' = NULL('팀 없음' 하나 — ''→NULL 맞춤을 바뀜으로 적지 않게)
     snapshot['production_parts'] = list(stored_production_parts(user)) or None
     snapshot['production_lead'] = stored_production_lead(user)
+    snapshot['as_installer'] = stored_as_installer(user)  # NULL = 아님(반장과 같은 까닭 — ASINST-01)
     snapshot['production_factory'] = stored_production_factory(user)  # NULL = 1공장(헛바뀜 없게 1 · 2 로)
     for field in _PEN_FIELDS:  # NULL = 끔(반장과 같은 까닭)
         snapshot[field] = getattr(user, field, None) is True
@@ -192,7 +198,7 @@ def _format_audit_value(value, field=None):
     :param field: 칸 이름(생산 파트만 다르게 적는다).
     :return: 사람이 읽는 문자열.
     """
-    if field == 'production_lead':  # "반장 해제 → 지정"
+    if field in ('production_lead', 'as_installer'):  # "반장 해제 → 지정" · "AS 담당 해제 → 지정"
         return '지정' if value is True else '해제'
     if field == 'production_factory':  # "공장 1공장 → 2공장"
         return factory_label(value)
@@ -756,6 +762,15 @@ def _production_lead_from_form(team: str | None) -> bool | None:
     return production_lead_for_team(team, request.form.get('production_lead') == 'on')
 
 
+def _as_installer_from_form(team: str | None) -> bool | None:
+    """폼의 'AS 담당' 체크칸 → 저장할 칸(ASINST-01). 시공팀이 아니면 비운다(팀을 바꾸면 같이 비워진다).
+
+    :param team: 같이 저장할 팀 글.
+    :return: ``True`` 또는 None(AS 담당 아님).
+    """
+    return as_installer_for_team(team, request.form.get('as_installer') == 'on')
+
+
 def _pen_flags_from_form(team: str | None, role: str | None, user: Any = None) -> tuple[bool | None, bool | None]:
     """폼의 펜 기록 체크칸 둘 → 저장할 두 칸(설계서 2026-11-28 펜 기록 §4-2). 생산팀 · 관리자(ADMIN)만 지키고 그 밖은 비운다.
 
@@ -798,11 +813,12 @@ def _production_factory_from_form(team: str | None) -> int | None:
 
 
 def _team_line_label(user: Any) -> str | None:
-    """사용자 목록 팀 글 뒤에 붙일 글 — 반장 · 생산 파트 · 2공장(생산팀만, 예 "반장 · 재단 · 엣지 · 2공장"). 없으면 None.
+    """사용자 목록 팀 글 뒤에 붙일 글 — 반장 · 생산 파트 · 2공장(생산팀만, 예 "반장 · 재단 · 엣지 · 2공장"), 시공팀은 "AS 담당". 없으면 None.
 
     1공장(비어 있음)은 적지 않는다 — 2공장 계정이 없으면 목록 글이 지금과 같다(설계서 2026-11-23 '승인 때 고친 것' 1).
     """
     words = ['반장'] if account_production_lead(user) else []
+    words += ['AS 담당'] if account_as_installer(user) else []  # 시공팀 AS 담당 기사님(ASINST-01)
     parts = production_parts_label(account_production_parts(user))
     words += [parts] if parts else []
     words += [FACTORY_LABELS[FACTORY_2]] if account_production_factory(user) == FACTORY_2 else []
@@ -992,6 +1008,7 @@ def add_user():
                 production_part=production_part,
                 production_parts=production_parts,
                 production_lead=_production_lead_from_form(team),
+                as_installer=_as_installer_from_form(team),  # AS 담당(시공팀만 — ASINST-01)
                 production_factory=production_factory,
                 production_pen_write=pen_write,
                 production_pen_first=pen_first,
@@ -1118,6 +1135,7 @@ def edit_user(user_id):
             # 파트만 바뀌면 세션을 끊지 않는다(위 bump 는 역할 · 팀만 본다 — 설계서 §15.3). 두 칸을 같이 쓴다(옛 칸 = 첫 파트).
             user.production_parts, user.production_part = production_parts, production_part
             user.production_lead = _production_lead_from_form(team)  # 반장(생산팀만 — 팀을 바꾸면 같이 비움)
+            user.as_installer = _as_installer_from_form(team)  # AS 담당(시공팀만 — 팀을 바꾸면 같이 비움)
             # 펜 기록 칸 둘(생산팀 · 관리자만 — 팀 · 역할을 바꾸면 같이 비움, 칸이 화면에 없으면 지금 값)
             user.production_pen_write, user.production_pen_first = _pen_flags_from_form(team, role, user)
             user.production_factory = production_factory  # 공장(2공장만 적음, 생산팀만 — 설계서 2026-11-23 §6-2)
@@ -1294,6 +1312,7 @@ def approve_user(user_id):
         user.team = team
         user.production_parts, user.production_part = production_parts, production_part
         user.production_lead = _production_lead_from_form(team)
+        user.as_installer = _as_installer_from_form(team)
         user.production_pen_write, user.production_pen_first = _pen_flags_from_form(team, role, user)
         user.approval_status = APPROVAL_ACTIVE
         # 승인은 권한 부여 행위다 — 무엇이 무엇으로 바뀌었는지 field 별로 남긴다.

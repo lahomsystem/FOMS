@@ -1,0 +1,61 @@
+{# AS 담당 기사님 폰 AS 탭 — 시안 docs/design/mockups/mobile-as-installer-tab.html 10판
+   (목록 376~567행 · 판정 창 928~942행). 목록 줄은 /api/as/installer-board 값으로 as-installer-board.js 가 그린다.
+   상세는 /erp/as/installer-detail/<id> 조각(as_installer_detail.html). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-installer.css') }}?v=20261217b">
+<div class="erp-pro erp-mobile-shell erp-as-installer" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
+     data-asi-root data-asi-board="{{ board|tojson|forceescape }}">
+  {% if erp_mobile_v2_enabled %}{% include 'partials/shared/erp_mobile_shell.html' %}{% endif %}
+  <div class="asi-top">
+    <h1>AS</h1>
+    <div class="asi-me">{{ user_name }} 기사님 · 회사 전체 AS</div>
+    <div class="asi-ctl">
+      <div class="asi-state">
+        <button type="button" class="on" data-asi-state="open">진행 중 <b data-asi-open-count>{{ (board.rows or [])|length }}</b></button>
+        <button type="button" data-asi-state="done">끝낸 AS</button>
+      </div>
+      <div class="asi-seg" role="tablist">
+        <button type="button" class="on" data-asi-view="date">날짜</button>
+        <button type="button" data-asi-view="region">지역</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="asi-view" data-asi-panel="date">
+    <div class="asi-scroll">
+      <div class="asi-weekbar">
+        <div class="asi-week" data-asi-week></div>
+      </div>
+      <button type="button" class="asi-nodate" data-asi-nodate hidden><span data-asi-nodate-text></span><span>보기 ›</span></button>
+      <div data-asi-days></div>
+      <div class="asi-mempty" data-asi-day-empty hidden>이날은 AS가 없습니다.</div>
+    </div>
+  </div>
+
+  <div class="asi-view" data-asi-panel="region" hidden>
+    <div class="asi-scroll">
+      <div class="asi-regions" data-asi-regions></div>
+      <div data-asi-region-list></div>
+      <div class="asi-mempty" data-asi-region-empty hidden>AS가 없습니다.</div>
+    </div>
+  </div>
+
+  <div class="asi-detail" data-asi-detail hidden></div>
+
+  <div class="asi-vsheet" data-asi-vsheet hidden>
+    <div class="asi-vbox" role="dialog" aria-modal="true">
+      <h3 data-v-title></h3>
+      <div class="vsub" data-v-sub></div>
+      <label>완료 사진</label>
+      <button class="vphoto-btn" type="button" data-v-photo>사진 찍기 · 앨범에서 고르기</button>
+      <input type="file" accept="image/*,video/*" multiple hidden data-foms-no-capture data-v-file>
+      <div class="vthumbs" data-v-thumbs></div>
+      <div class="vhint">사진은 넣지 않아도 저장됩니다.</div>
+      <label for="asi-v-text" data-v-label></label>
+      <textarea id="asi-v-text" data-v-text></textarea>
+      <div class="vacts"><button type="button" data-v-cancel>취소</button><button type="button" class="vsave" data-v-save></button></div>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/cs/as-installer-board.js') }}?v=20261217b" defer data-foms-run-once="as-installer-board"></script>
+<script src="{{ url_for('static', filename='js/cs/as-installer-detail.js') }}?v=20261217b" defer data-foms-run-once="as-installer-detail"></script>
+<script src="{{ url_for('static', filename='js/cs/as-installer-verdict.js') }}?v=20261217b" defer data-foms-run-once="as-installer-verdict"></script>

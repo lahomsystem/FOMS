@@ -17,6 +17,14 @@
         color: #6c757d;
         margin-top: 0.25rem;
     }
+    /* AS 담당 칸(ASINST-01) — 팀을 시공팀으로 고른 때만 보인다(다른 팀이면 저장할 때 비운다). */
+    [data-as-installer-field] {
+        display: none;
+    }
+
+    form:has(#team option[value="CONSTRUCTION"]:checked) [data-as-installer-field] {
+        display: block;
+    }
 </style>
 {% endblock %}
 
@@ -89,6 +97,12 @@
                         <input class="form-check-input" type="checkbox" id="production_lead" name="production_lead">
                         <label class="form-check-label" for="production_lead">반장</label>
                         <div class="form-text">반장은 모든 파트 도면을 대신 처리하고 공정을 직접 체크할 수 있어요.</div>
+                    </div>
+                    {# AS 담당(ASINST-01, 설계서 2026-12-16 §1) — 시공팀일 때만 보이고 뜻이 있다(다른 팀이면 저장할 때 비운다). #}
+                    <div class="mb-3 form-check" data-as-installer-field>
+                        <input class="form-check-input" type="checkbox" id="as_installer" name="as_installer">
+                        <label class="form-check-label" for="as_installer">AS 담당</label>
+                        <div class="form-text">AS 담당 기사님은 휴대폰에서 AS 탭을 보고, 다녀온 AS 를 완결이나 미결로 정할 수 있어요.</div>
                     </div>
                     {# 펜 기록 칸 둘(설계서 2026-11-28 생산 도면 펜 기록 §4-2) — 스위치(flag_pen_record)가 꺼지면 묶음이 없다(저장은 지금 값을 지킨다).
                        생산팀 · 관리자일 때만 뜻이 있다(13번 답 "관리자도 칸을 켜야 씀" — 그 밖 팀이면 저장할 때 비운다). #}

@@ -25,6 +25,7 @@ from foms.services.erp_dashboard_search import (
 from foms.services.erp_order_deeplink import load_focus_order_only
 from foms.services.erp_display import _ensure_dict
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
+from foms.services.cs import completion_as_visits as as_visits_svc
 from foms.services.cs import completion_feed as feed
 from foms.services.datetime_kst import get_today_kst
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
@@ -393,9 +394,19 @@ def api_orders_completion():
             _week_scope_query(db, user, mine_only=mine_only, partner_org=partner_org),
             today, worker=worker, manager=manager,
         )
+        as_visits = as_visits_svc.load_as_visits(
+            db, user, today=today, period=(request.args.get("period") or "").strip().lower(),
+            scope_filter=(lambda q: q.filter(partner_order_clause(partner_org))) if partner_org else None,
+            focus_order_id=focus_order_id, query_text=search_q, view_url=_att_view_url,
+        )
+        if worker:
+            as_visits = [v for v in as_visits if v["installer"] == worker]
+        if manager:
+            as_visits = [v for v in as_visits if v["manager_name"] == manager]
         return jsonify({
             "success": True,
             "orders": result,
+            "as_visits": as_visits,
             "data": {"view": view, "today": today.isoformat(), "week": week, "options": options},
         })
     except Exception as e:

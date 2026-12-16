@@ -1,0 +1,109 @@
+/**
+ * 완료 탭 — AS 방문 줄(시안 mobile-as-installer-tab.html 의 pc · mcmp 패널).
+ * 서버(/api/orders/completion)가 as_visits 로 실어 준 판정 기록을 날짜 묶음에 시공 줄과 함께 넣는다.
+ * 줄 모양 · 가운데 칸 · 폰 줄만 여기서 그리고, 날짜 묶음 · 선택은 completion-feed.js / completion-desk.js 가 맡는다.
+ */
+(function () {
+  'use strict';
+  var ns = window.FomsCompletion = window.FomsCompletion || {};
+  var rootEl = document.querySelector('.erp-completion[data-completion-view]');
+  var isAsInstaller = !!rootEl && rootEl.dataset.asInstaller === 'true';
+
+  function toRow(v) { return Object.assign({ _visit: true }, v); }
+  ns.visitList = function () {
+    var s = ns.state || {};
+    return (s.visits || []).concat(s.olderVisits || []).map(toRow);
+  };
+  ns.isVisitId = function (id) { return typeof id === 'string' && id.indexOf('asv-') === 0; };
+  ns.findVisit = function (id) { return ns.visitList().filter(function (v) { return v.id === id; })[0] || null; };
+
+  function weekStart(today) {
+    var d = new Date(today + 'T00:00:00');
+    return ns.shiftIso(today, -((d.getDay() + 6) % 7));
+  }
+  /** day: 'all' = 이번 주(월~일), 날짜 = 그날, 빈 값 = 불러온 전부. */
+  function visitsOn(day) {
+    var today = (ns.state || {}).today;
+    return ns.visitList().filter(function (v) {
+      if (!day) return true;
+      if (day === 'all') return v.visit_date >= weekStart(today) && v.visit_date <= ns.shiftIso(weekStart(today), 6);
+      return v.visit_date === day;
+    });
+  }
+  ns.visitCount = function (iso) { return visitsOn(iso).length; };
+  /** 시공 줄 묶음에 AS 방문 줄을 합쳐 끝난 날 늦은 순으로 놓는다(같은 날은 시공 줄이 먼저). */
+  ns.withVisits = function (rows, day) {
+    return rows.concat(visitsOn(day)).sort(function (a, b) { return ns.doneIso(b).localeCompare(ns.doneIso(a)); });
+  };
+  /** 제목 오른쪽 글: "이번 주 7건 · 시공 4 · AS 3". */
+  ns.doneCountLabel = function (rows, weekly) {
+    var as = rows.filter(function (o) { return o._visit; }).length;
+    return (weekly ? '이번 주 ' : '') + rows.length + '건 · 시공 ' + (rows.length - as) + ' · AS ' + as;
+  };
+
+  function tagHtml(v) {
+    return v.verdict === 'resolved' ? '<span class="foms-cmp-vtag is-ok">AS 완결 · 사진 ' + v.photo_count + '</span>'
+      : '<span class="foms-cmp-vtag is-ng">AS 미결</span>';
+  }
+  function subText(v) { return 'AS ' + v.round + '회차' + (v.installer ? ' · ' + v.installer : ''); }
+  function cls(v) { return v.verdict === 'resolved' ? 'as-ok' : 'as-ng'; }
+
+  /** PC 왼쪽 칸 줄(시안 .pc-row.as-ok / .as-ng). */
+  ns.visitDeskRow = function (v, selected) {
+    return '<button type="button" class="foms-cmp-qrow is-visit ' + cls(v) + (v.id === selected ? ' is-active' : '') + '" data-cmp-pick="' + ns.attr(v.id) + '">' +
+      '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(v.customer_name) + '</strong> <span>' + ns.esc(v.order_no) + '</span></span>' +
+      '<span class="foms-cmp-qrow__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + '</button>';
+  };
+
+  /** 폰 줄(시안 .mc-row): 누르면 AS 담당은 AS 탭 상세, 그 밖은 주문 상세. */
+  ns.visitPhoneRow = function (v) {
+    var href = isAsInstaller ? '/erp/as?focus_order=' + v.order_id : '/edit/' + v.order_id + '?open=erp-order';
+    return '<a class="foms-cmp-row is-visit ' + cls(v) + '" href="' + ns.attr(href) + '" data-order-id="' + v.order_id + '">' +
+      '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + ns.esc(v.customer_name) + '<small>' + ns.esc(v.order_no) + '</small></span>' +
+      '<span class="foms-cmp-row__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + ns.ICON.arrow + '</a>';
+  };
+
+  function fact(label, value, extra) {
+    return '<div><small>' + label + '</small><strong' + (extra ? ' class="' + extra + '"' : '') + '>' + ns.esc(value) + '</strong></div>';
+  }
+  function box(title, body, extra) {
+    return '<div class="foms-cmp-vbox' + (extra ? ' ' + extra : '') + '"><small>' + title + '</small>' + ns.esc(body) + '</div>';
+  }
+  function dateLabel(v) { return v.visit_date ? ns.dayLabelFull(v.visit_date) : '-'; }
+
+  /** 사진 보기 창에 넘길 주문 모양(사진은 AS 사진으로 본다). */
+  ns.visitAsOrder = function (v) {
+    return { id: v.order_id, customer_name: v.customer_name, workers: v.installer ? [v.installer] : [], manager_name: v.manager_name,
+      items_label: '', as_visit_date: v.visit_date, as_content_text: v.as_content,
+      construction_photos: (v.photos || []).map(function (p) { return { view_url: p.view_url, small_url: p.small_url, category: 'as' }; }) };
+  };
+
+  /** PC 가운데 칸(시안 .pc-det). */
+  ns.visitDetailHtml = function (v, state) {
+    var bad = v.verdict === 'unresolved';
+    var next = (v.next_round || 0);
+    var photos = (v.photos || []).map(function (p, i) {
+      return '<button type="button" class="foms-cmp-thumb" data-cmp-vview="' + ns.attr(v.id) + '" data-index="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' +
+        '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy"></button>';
+    }).join('');
+    var round = v.round + '회차 ' + (bad ? '미결 → ' + next + '회차' : '완결');
+    var nextBox = bad ? box('다음 할 일', next + "회차 AS 방문 날짜를 잡아 주세요. AS 탭에 '날짜 미정'으로 올라가 있습니다.", 'is-next') : '';
+    var acts = '<a class="foms-cmp-btn is-push" href="/erp/as?focus_order=' + v.order_id + '">AS 탭에서 열기</a>' +
+      (state.canFinance ? '<button type="button" class="foms-cmp-btn" data-action="open-settlement-modal" data-order-id="' + v.order_id + '">비용 청구</button>' : '');
+    return '<div class="foms-cmp-detail__top"><span class="foms-cmp-vtag ' + (bad ? 'is-ng' : 'is-ok') + '">' + (bad ? 'AS 미결' : 'AS 완결') + '</span><h2>' + ns.esc(v.customer_name) + '</h2>' +
+      '<span class="foms-cmp-detail__no">' + ns.esc(v.order_no) + '</span><a class="foms-cmp-detail__open" href="/edit/' + v.order_id + '?open=erp-order">주문 자세히 열기</a></div>' +
+      '<div class="foms-cmp-vgrid">' + fact('AS 방문일', dateLabel(v)) + fact('AS 기사', v.installer || '미정') + fact('회차', round, bad ? 'is-ng' : '') + fact('영업 담당', v.manager_name || '-') + '</div>' +
+      '<div class="foms-cmp-vsec">완료 사진 ' + v.photo_count + '장 <span>· ' + ns.esc((v.installer || '') + ' · ' + (v.visit_date || '').slice(5).replace('-', '/') + ' ' + v.visit_time) + ' · 누르면 화면 가득 크게</span></div>' +
+      (photos ? '<div class="foms-cmp-thumbs">' + photos + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>') +
+      '<div class="foms-cmp-vsec">AS 내용</div><div class="foms-cmp-vtext">' + ns.esc(v.as_content || '적힌 내용이 없습니다') + '</div>' +
+      '<div class="foms-cmp-vboxes' + (bad ? ' is-two' : '') + '">' + box('기사님이 남긴 말', v.installer_note || '없음') + nextBox + '</div>' +
+      '<div class="foms-cmp-detail__actions">' + acts + '</div>';
+  };
+
+  /** 가운데 칸 사진 누르기 → 보기 창(completion-viewer.js). */
+  document.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-cmp-vview]');
+    var v = btn && ns.findVisit(btn.getAttribute('data-cmp-vview'));
+    if (v && ns.openViewer) ns.openViewer(ns.visitAsOrder(v), 'as', parseInt(btn.getAttribute('data-index') || '0', 10));
+  });
+})();

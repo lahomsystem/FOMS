@@ -50,8 +50,14 @@
   {% endfor %}
 {% elif _construction_only %}
   {# 시공팀은 이력 탭이 없다 — 시공과 상관없는 화면(2026-12-12 사장님 지시). #}
+  {# AS 담당 기사님(ASINST-01)은 AS 탭을 하나 더 본다 — 시안 순서 출고 · 시공 · AS · 완료(아래에서 이 순서로 다시 세운다). #}
+  {% if is_as_installer %}
+  {% set _primary_ids = ['shipment', 'construction', 'as', 'completion'] %}
+  {% set _allowed_ids = ['shipment', 'construction', 'completion', 'as'] %}
+  {% else %}
   {% set _primary_ids = ['shipment', 'construction', 'completion'] %}
   {% set _allowed_ids = ['shipment', 'construction', 'completion'] %}
+  {% endif %}
 {% elif _production_team %}
   {% set _primary_ids = ['production', 'shipment', 'construction', 'dashboard'] %}
   {% set _allowed_ids = ['dashboard', 'measurement', 'drawing_workbench', 'production', 'shipment', 'as', 'construction', 'completion', 'history'] %}
@@ -96,8 +102,8 @@
     {% endif %}
   {% endif %}
 {% endfor %}
-{% if _production_team -%}
-{# 생산팀만 아래 탭을 _primary_ids 순서(생산 먼저)로 다시 세운다. 다른 팀은 지금처럼 목록 순서 — 출력 불변. -#}
+{% if _production_team or (_construction_only and is_as_installer) -%}
+{# 생산팀(생산 먼저)과 AS 담당 기사님(AS 를 시공 뒤에)만 아래 탭을 _primary_ids 순서로 다시 세운다. 다른 팀은 지금처럼 목록 순서 — 출력 불변. -#}
 {% set _ordered = [] -%}
 {% for _pid in _primary_ids %}{% for item in _primary_items %}{% if item.id == _pid %}{% set _ = _ordered.append(item) %}{% endif %}{% endfor %}{% endfor -%}
 {% set _primary_items = _ordered -%}
