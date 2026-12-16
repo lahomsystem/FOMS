@@ -78,6 +78,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
+    // 최소 길이(mm) 칸 — 견적 규칙이 '최소 길이 직접'일 때만 보인다(12-16).
+    function syncQuoteMin(rule, value) {
+        const group = document.getElementById('productQuoteMinGroup');
+        const input = document.getElementById('productQuoteMin');
+        if (!group || !input) return;
+        group.classList.toggle('d-none', rule !== 'floor');
+        if (value !== undefined) input.value = value ? fmtComma(value) : '';
+    }
+    const quoteRuleSelect = document.getElementById('productQuoteRule');
+    if (quoteRuleSelect) {
+        quoteRuleSelect.addEventListener('change', function() { syncQuoteMin(this.value); });
+    }
+
     // 폼 제출
     document.getElementById('productForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -100,6 +113,15 @@ document.addEventListener('DOMContentLoaded', function() {
         const quoteRuleEl = document.getElementById('productQuoteRule');
         if (quoteRuleEl && quoteRuleEl.value) {
             formData.quote_rule = quoteRuleEl.value;
+        }
+        // 최소 길이 직접(12-16): 이 규칙일 때만 최소 길이(mm)를 숫자로 담는다 — 비거나 0 이면 저장하지 않는다.
+        if (formData.quote_rule === 'floor') {
+            const minMm = parseInt(stripComma(document.getElementById('productQuoteMin').value), 10) || 0;
+            if (minMm <= 0) {
+                showToast('최소 길이(mm)를 숫자로 넣어 주세요.', false);
+                return;
+            }
+            formData.quote_min_mm = minMm;
         }
 
         // 가격 정보 추가 (콤마 내성 파싱 — 저장 값은 항상 클린 숫자)
@@ -143,6 +165,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (resetBrandEl) resetBrandEl.value = '';
         const resetRuleEl = document.getElementById('productQuoteRule');
         if (resetRuleEl) resetRuleEl.value = '';
+        syncQuoteMin('');
         editingProductId = null;
         document.getElementById('price1mGroup').classList.remove('show');
         document.getElementById('price30cmGroup').classList.remove('show');
@@ -162,8 +185,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 const editBrandEl = document.getElementById('productBrand');
                 if (editBrandEl) editBrandEl.value = (product.brand === 'LAHOM' || product.brand === 'HAUD') ? product.brand : '';
                 const editRuleEl = document.getElementById('productQuoteRule');
-                const rules = ['hinge', 'slide', 'linear', 'none'];
+                const rules = ['hinge', 'slide', 'linear', 'none', 'floor'];
                 if (editRuleEl) editRuleEl.value = rules.indexOf(product.quote_rule) !== -1 ? product.quote_rule : '';
+                syncQuoteMin(editRuleEl ? editRuleEl.value : '', product.quote_min_mm);
                 document.getElementById('pricingType').value = product.pricing_type;
                 document.getElementById('pricingType').dispatchEvent(new Event('change'));
                 

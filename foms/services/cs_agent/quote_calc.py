@@ -15,7 +15,8 @@
   까닭 코드 :data:`SIZE_IN_DRAWING`, 허용 목록엔 아무것도 더하지 않는다. 초안 두뇌는 부른다 — 같은 글의 다른 물음은 답하고
   견적은 '보내 주신 도면 보고 확인해 안내'로 쓴 초안이 직원 참고 줄과 함께 직원에게 간다(사람에게 ``human`` 은 초안 없이
   넘김만 해서 이 줄들이 쓰이지 않는다). 모델은 그림을 못 본다 — 크기 읽기는 사람 몫이다.
-- **human** — 사람에게: 하우드(이번 범위 밖) · 제작 조건에 안 맞음 · 최소 길이 미만(규칙 칸이 빈 '모름' 제품) · 모르는 가격 방식 · 0원 ·
+- **human** — 사람에게: 하우드(이번 범위 밖) · 붙박이장이 아닌 가구인데 계산기에 맞는 제품이 없음(:data:`HUMAN_NO_PRODUCT`) ·
+  제작 조건에 안 맞음 · 최소 길이 미만(규칙 칸이 빈 '모름' 제품) · 모르는 가격 방식 · 0원 ·
   계산 실패(무한 · 깨진 설정 포함). 제작 조건 글을 못 읽으면 :mod:`.quote_step` 이 사람에게 보낸다.
 
 **제작 조건(build_rule)**: 지식 문서의 ``build_rule`` 항목 글에서 ``검사:`` 로 시작하는 줄만 코드가 읽는다(그 밖의 글은 두뇌
@@ -42,7 +43,7 @@ from foms.services.wdcalculator.pricing import BRAND_HAUD, PRICING_TYPES, find_p
 
 __all__ = [
     "ASK_ORDER", "CHECK_LINE", "DEFAULT_CHECK_LINE", "DEFAULT_LINE", "DEFAULT_PRODUCTS", "DRAWING_LINE", "DRAWING_NOTE",
-    "KIND_BUILD_RULE", "SIZE_IN_DRAWING", "STATUS_ASK",
+    "HUMAN_NO_PRODUCT", "KIND_BUILD_RULE", "SIZE_IN_DRAWING", "STATUS_ASK",
     "STATUS_CHECK", "STATUS_DRAWING", "STATUS_HUMAN", "STATUS_OK", "BuildRule", "QuoteOutcome", "RuleUnreadable",
     "build_rules", "evaluate",
 ]
@@ -52,6 +53,8 @@ KIND_BUILD_RULE = DOC_KIND_BUILD_RULE
 #: 사람에게 넘기는 까닭 코드(차례 기록 ``error_code`` · 넘김 칸 — 글이 아니다).
 HUMAN_BRAND, HUMAN_RULE, HUMAN_RULE_UNREADABLE = "quote_brand", "quote_build_rule", "quote_rule_unreadable"
 HUMAN_PRICING_TYPE, HUMAN_ZERO, HUMAN_FAILED = "quote_pricing_type", "quote_zero", "quote_calc_failed"
+#: 붙박이장이 아닌 가구인데 계산기에 맞는 제품이 없다 — 붙박이장 기본 값을 내지 않고 사람에게(12-16 사장님 결정, 시험 3553).
+HUMAN_NO_PRODUCT = "quote_no_product"
 #: '확인 필요'일 때 두뇌 재료 한 줄(금액 없음 — R17-4).
 CHECK_LINE = (f"금액 확인 필요 — 계산기 값 확인 날이 없거나 {FRESH_DAYS}일이 지났다. 금액을 쓰지 말 것"
               "(실측 · 확인 뒤 안내한다고만 쓴다).")
@@ -107,6 +110,7 @@ class QuoteOutcome:
     allowed: tuple[str, ...] = ()
     note: str = ""
     code: Optional[str] = None  # human · ask 의 까닭 코드(ask 는 물을 칸 이름)
+    item_names: tuple[str, ...] = ()  # HUMAN_NO_PRODUCT 때 계산기에 없는 가구 이름(관리자 목록 — 손님 글 · 금액 없음)
 
 
 # ── 제작 조건 ────────────────────────────────────────────────────────────
@@ -186,11 +190,13 @@ def _gaps(ask: QuoteAsk, rules: Sequence[BuildRule]) -> set[str]:
 
 
 def _with_default_products(ask: QuoteAsk, catalog: Catalog) -> tuple[QuoteAsk, bool]:
-    """제품을 안 정한 공간에 기본 제품(:data:`DEFAULT_PRODUCTS` — 문 방식을 알면 그 방식 것만)을 채운다 → (고친 재료, 채웠나)."""
+    """제품을 안 정한 공간에 기본 제품(:data:`DEFAULT_PRODUCTS` — 문 방식을 알면 그 방식 것만)을 채운다 → (고친 재료, 채웠나).
+
+    기본 제품은 붙박이장이라 붙박이장이 아닌 가구(``furniture == "other"``)의 공간은 채우지 않는다(:func:`evaluate` 가 사람에게)."""
     lahom, filled = catalog.products_of(), False
     spaces = []
     for space in ask.spaces:
-        if not space.product_ids:
+        if not space.product_ids and space.furniture != "other":
             wanted = [str(pid) for pid in DEFAULT_PRODUCTS.get(space.door, DEFAULT_PRODUCTS["unknown"])]
             found = {str(p.get("id")): p.get("id") for p in lahom}
             space = dataclasses.replace(space, product_ids=tuple(found[pid] for pid in wanted if pid in found))
@@ -274,6 +280,10 @@ def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, che
     반통 기준(설정 ``cs_quote_rules`` — :func:`.rule_settings.quote_limits`, 처음 값은 코드 상수와 같다)."""
     if ask.brand == BRAND_HAUD:
         return QuoteOutcome(STATUS_HUMAN, code=HUMAN_BRAND)
+    missing = [space for space in ask.spaces if space.furniture == "other" and not space.product_ids]
+    if missing:
+        names = tuple(dict.fromkeys(space.item_name for space in missing if space.item_name))
+        return QuoteOutcome(STATUS_HUMAN, code=HUMAN_NO_PRODUCT, item_names=names)  # 계산기에 없는 가구 — 크기를 물어도 값을 낼 수 없다
     ask, defaulted = _with_default_products(ask, catalog)
     gaps = _gaps(ask, rules)
     if "width" in gaps and ask.size_in_attachment:  # 가로는 손님이 보낸 그림에 있다 — 묻지 않고 직원이 본다(17.4 의 5)

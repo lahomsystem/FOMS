@@ -145,6 +145,32 @@
         </div>
     </div>
 
+    {% if current_user and current_user.role == 'ADMIN' %}
+    <!-- 계산기에 없어 담당자에게 넘긴 가구(관리자만 — 설계서 2026-12-16-quote-missing-product-admin-add, 목록이 비면 숨김) -->
+    <div class="row mb-4 d-none" id="missingProductsCard" data-url="{{ url_for('cs_agent_admin_api.cs_agent_missing_products') }}">
+        <div class="col-12">
+            <div class="card shadow border-left-warning">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-inbox me-2"></i>AI 상담에서 계산기에 없어 담당자에게 넘긴 가구 (최근 30일)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-2">
+                            <thead>
+                                <tr><th>가구 이름</th><th>건수</th><th>마지막 날짜</th><th></th></tr>
+                            </thead>
+                            <tbody id="missingProductsBody"></tbody>
+                        </table>
+                    </div>
+                    <small class="form-text text-muted">[계산기에 넣기]를 누르면 아래 제품 추가 칸에 이름이 채워집니다. 값과 견적 규칙을 넣고 저장해 주세요.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- 제품 추가 폼 -->
     <div class="row mb-4">
         <div class="col-12">
@@ -200,8 +226,16 @@
                                     <option value="slide">슬라이딩 — 2400mm 미만은 2400mm 값</option>
                                     <option value="linear">cm 비례 — 30cm 값 × cm ÷ 30</option>
                                     <option value="none">최소 없음</option>
+                                    <option value="floor">최소 길이 직접 — 아래 길이 미만은 그 길이 값</option>
                                 </select>
                                 <small class="form-text text-muted">계산기 화면 값은 바뀌지 않습니다 — AI 상담 견적만 30cm 제품의 남는 mm 를 cm 로 올리고 이 규칙을 씁니다</small>
+                            </div>
+                        </div>
+                        <div class="row mb-3 d-none" id="productQuoteMinGroup">
+                            <div class="col-md-4">
+                                <label for="productQuoteMin" class="form-label">최소 길이(mm) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="numeric" class="form-control" id="productQuoteMin" name="quote_min_mm" placeholder="예: 1500">
+                                <small class="form-text text-muted">이 길이보다 짧으면 이 길이 값으로 견적합니다</small>
                             </div>
                         </div>
 
@@ -625,7 +659,10 @@
 {{ (spec_field_presets|default({}))|tojson }}
 </script>
 
-<script src="{{ url_for('static', filename='js/wdcalculator/product-settings.js') }}?v=20261101b" defer></script>
+<script src="{{ url_for('static', filename='js/wdcalculator/product-settings.js') }}?v=20261216a" defer></script>
+{% if current_user and current_user.role == 'ADMIN' %}
+<script src="{{ url_for('static', filename='js/wdcalculator/product-missing.js') }}?v=20261216a" defer></script>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
