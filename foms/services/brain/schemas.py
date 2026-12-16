@@ -77,7 +77,7 @@ _WON = 100_000_000
 #: (:data:`foms.services.cs_agent.quote_rules.RULES`) · 몰딩 · 손잡이(그림 읽기 · 견적 뽑기 값에서 '모름' 뺌).
 UNITS: tuple[str, ...] = ("mm", "cm", "m", "개", "kg", "%", "일", "통", "자")
 DOOR_KINDS: tuple[str, ...] = ("hinged", "sliding", "folding", "none")
-QUOTE_KINDS: tuple[str, ...] = ("hinge", "slide", "linear", "none")
+QUOTE_KINDS: tuple[str, ...] = ("hinge", "slide", "linear", "none", "floor")
 PRICE_UNITS: tuple[str, ...] = ("30cm", "1m", "자", "통")
 PRICE_RULE_UNITS: tuple[str, ...] = ("30cm", "1m", "자", "통", "개", "회", "%")
 MOLDINGS: tuple[str, ...] = ("molding", "no_molding")
@@ -103,7 +103,8 @@ ERP_STAGES: tuple[str, ...] = tuple(STAGE_LABELS)
 #: D158, 근거 종류 = D115 낱말, ERP 단계 = 주문 단계 이름(:data:`STAGE_LABELS`). 단위(mm · 자 · 통 …)는 이미 사람 말이라 없다.
 CHOICE_LABELS: dict[str, dict[str, str]] = {
     "payload.door_kinds": {"hinged": "여닫이", "sliding": "슬라이딩", "folding": "폴딩", "none": "문 없음"},
-    "payload.quote_kind": {"hinge": "여닫이", "slide": "슬라이딩", "linear": "cm 비례", "none": "최소 없음"},
+    "payload.quote_kind": {"hinge": "여닫이", "slide": "슬라이딩", "linear": "cm 비례", "none": "최소 없음",
+                          "floor": "최소 길이 직접"},
     "payload.molding_default": {"molding": "몰딩 있음", "no_molding": "몰딩 없음"},
     "payload.handle_default": {"push": "푸쉬", "bar": "바 손잡이", "other": "그 밖"},
     "payload.price_kind": {"included": "기본 포함", "extra": "추가 금액", "quote": "따로 견적"},

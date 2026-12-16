@@ -81,6 +81,7 @@ class QuoteStep:
     human: Optional[str] = None
     usage: Optional[QuoteAsk] = None
     code: Optional[str] = None
+    item_names: tuple[str, ...] = ()  # 계산기에 없는 가구 이름(:data:`.quote_calc.HUMAN_NO_PRODUCT` 때만)
 
     def apply(self, request: DraftRequest) -> DraftRequest:
         """초안 재료에 계산 결과 줄을 넣는다(없으면 그대로)."""
@@ -88,7 +89,8 @@ class QuoteStep:
 
     def record(self) -> dict[str, Any]:
         """차례 줄 ``quote_lines`` 에 남길 값(:mod:`.quote_record`)."""
-        return record_value(self.status, lines=self.lines, allowed=self.allowed, code=self.human or self.code)
+        return record_value(self.status, lines=self.lines, allowed=self.allowed, code=self.human or self.code,
+                            item_names=self.item_names)
 
 
 def last_customer_turn(messages: Iterable[tuple[str, str]]) -> list[str]:
@@ -203,7 +205,7 @@ def prepare(*, session: Any, knowledge: ApprovedKnowledge, request: DraftRequest
         summary.brain_calls += int(image_usage is not None)
         step = QuoteStep(outcome.status, lines=outcome.lines, allowed=outcome.allowed, note=outcome.note,
                          human=outcome.code if outcome.status == STATUS_HUMAN else None,
-                         usage=merge_image_usage(ask, image_usage), code=outcome.code)
+                         usage=merge_image_usage(ask, image_usage), code=outcome.code, item_names=outcome.item_names)
         step = with_guide(step, choice)  # 화장대 상품이면 '01타입 기본' 안내 줄 · 허용 글(사장님 11-13)
     summary.quotes[step.status] = summary.quotes.get(step.status, 0) + 1
     logger.info("[CS 견적] chat=%s intent=%s status=%s code=%s", request.chat_id,

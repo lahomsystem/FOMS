@@ -110,6 +110,7 @@ class QuoteOutcome:
     allowed: tuple[str, ...] = ()
     note: str = ""
     code: Optional[str] = None  # human · ask 의 까닭 코드(ask 는 물을 칸 이름)
+    item_names: tuple[str, ...] = ()  # HUMAN_NO_PRODUCT 때 계산기에 없는 가구 이름(관리자 목록 — 손님 글 · 금액 없음)
 
 
 # ── 제작 조건 ────────────────────────────────────────────────────────────
@@ -279,8 +280,10 @@ def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, che
     반통 기준(설정 ``cs_quote_rules`` — :func:`.rule_settings.quote_limits`, 처음 값은 코드 상수와 같다)."""
     if ask.brand == BRAND_HAUD:
         return QuoteOutcome(STATUS_HUMAN, code=HUMAN_BRAND)
-    if any(space.furniture == "other" and not space.product_ids for space in ask.spaces):
-        return QuoteOutcome(STATUS_HUMAN, code=HUMAN_NO_PRODUCT)  # 계산기에 없는 가구 — 크기를 물어도 값을 낼 수 없다
+    missing = [space for space in ask.spaces if space.furniture == "other" and not space.product_ids]
+    if missing:
+        names = tuple(dict.fromkeys(space.item_name for space in missing if space.item_name))
+        return QuoteOutcome(STATUS_HUMAN, code=HUMAN_NO_PRODUCT, item_names=names)  # 계산기에 없는 가구 — 크기를 물어도 값을 낼 수 없다
     ask, defaulted = _with_default_products(ask, catalog)
     gaps = _gaps(ask, rules)
     if "width" in gaps and ask.size_in_attachment:  # 가로는 손님이 보낸 그림에 있다 — 묻지 않고 직원이 본다(17.4 의 5)

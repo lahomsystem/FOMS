@@ -12,6 +12,8 @@
   - ``slide``(슬라이딩): 2400mm 미만이면 2400mm 값(30cm 8개), 그 이상은 올림 계산.
   - ``linear``(cm 비례): cm = 올림(가로 ÷ 10), 값 = 반올림(30cm 단가 × cm ÷ 30) + 화면 옵션 값.
   - ``none``(최소 없음): 올림 계산만.
+  - ``floor``(최소 길이 직접): 제품 칸 :data:`MIN_FIELD`(mm)보다 짧으면 그 길이 값, 그 이상은 올림 계산(12-16 사장님 —
+    기본 책장 "1500 최소"). 칸이 없거나 0 이하이면 '모름'과 같다(틀린 값을 막는 쪽).
   - 칸이 비면 이름에 '슬라이딩'이 있으면 ``slide``, 그 밖은 '모름' — 2400mm 미만이면 사람에게, 그 이상은 올림 계산.
 - 순수 함수다(네트워크 · DB 없음). 사람에게는 :class:`NeedsHuman`(까닭 코드)로 알린다.
 - 길이 셋(여닫이 최소 · 슬라이딩 최소 · 반통 기준)은 :class:`QuoteLimits` 로 받는다 — 부르는 쪽이 설정 ``cs_quote_rules``
@@ -29,14 +31,17 @@ from typing import Any, Mapping, Optional, Sequence
 from foms.services.wdcalculator.pricing import compute_estimate, js_number, won
 
 __all__ = [
-    "DEFAULT_LIMITS", "HALF_FEE_MARK", "HINGE_HALF_MM", "HINGE_MIN_MM", "HUMAN_HALF_FEE", "HUMAN_MIN_WIDTH", "RULES",
-    "RULE_FIELD", "RULE_HINGE", "RULE_LINEAR", "RULE_NONE", "RULE_SLIDE", "RULE_UNKNOWN", "SLIDE_MIN_MM",
-    "UNKNOWN_MIN_MM", "NeedsHuman", "QuoteLimits", "RulePrice", "half_fee_row", "price", "rule_of", "rounded_width",
+    "DEFAULT_LIMITS", "HALF_FEE_MARK", "HINGE_HALF_MM", "HINGE_MIN_MM", "HUMAN_HALF_FEE", "HUMAN_MIN_WIDTH", "MIN_FIELD",
+    "RULES", "RULE_FIELD", "RULE_FLOOR", "RULE_HINGE", "RULE_LINEAR", "RULE_NONE", "RULE_SLIDE", "RULE_UNKNOWN",
+    "SLIDE_MIN_MM", "UNKNOWN_MIN_MM", "NeedsHuman", "QuoteLimits", "RulePrice", "floor_mm", "half_fee_row", "price",
+    "rule_of", "rounded_width",
 ]
 
 RULE_FIELD = "quote_rule"  # 제품 칸 이름(계산기 제품 설정 화면 '견적 규칙 종류')
 RULE_HINGE, RULE_SLIDE, RULE_LINEAR, RULE_NONE, RULE_UNKNOWN = "hinge", "slide", "linear", "none", "unknown"
-RULES: tuple[str, ...] = (RULE_HINGE, RULE_SLIDE, RULE_LINEAR, RULE_NONE)
+RULE_FLOOR = "floor"  # 최소 길이 직접(제품 칸 :data:`MIN_FIELD`)
+RULES: tuple[str, ...] = (RULE_HINGE, RULE_SLIDE, RULE_LINEAR, RULE_NONE, RULE_FLOOR)
+MIN_FIELD = "quote_min_mm"  # 제품 칸 이름(계산기 제품 설정 화면 '최소 길이(mm)' — ``floor`` 규칙만 쓴다)
 HINGE_MIN_MM, SLIDE_MIN_MM, UNKNOWN_MIN_MM = 1500, 2400, 2400
 HUMAN_MIN_WIDTH = "quote_min_width"  # 최소 길이 미만(모름) — 사람에게
 HINGE_HALF_MM = 1200  # 여닫이 이 가로부터 1500mm 미만까지는 1.5통 비규격 제작(반통 추가), 그 아래는 1통
@@ -75,9 +80,19 @@ class RulePrice:
     note: str = ""
 
 
+def floor_mm(product: Mapping[str, Any]) -> int:
+    """제품 칸 :data:`MIN_FIELD` — 0 < 값 ≤ 100m 인 정수만, 아니면 0(없음)."""
+    value = product.get(MIN_FIELD)
+    ok = isinstance(value, int) and not isinstance(value, bool) and 0 < value <= 100_000
+    return value if ok else 0
+
+
 def rule_of(product: Mapping[str, Any]) -> str:
-    """제품의 견적 규칙 — 칸 값, 비었으면 이름에 '슬라이딩'이 있으면 ``slide``, 그 밖은 ``unknown``(모름)."""
+    """제품의 견적 규칙 — 칸 값, 비었으면 이름에 '슬라이딩'이 있으면 ``slide``, 그 밖은 ``unknown``(모름).
+    ``floor`` 인데 최소 길이 칸(:func:`floor_mm`)이 없으면 ``unknown``."""
     value = product.get(RULE_FIELD)
+    if value == RULE_FLOOR and not floor_mm(product):
+        return RULE_UNKNOWN
     if value in RULES:
         return value
     return RULE_SLIDE if _SLIDE_NAME in str(product.get("name") or "") else RULE_UNKNOWN
@@ -146,9 +161,10 @@ def price(product: Mapping[str, Any], width: int, options: Sequence[Mapping[str,
         return _linear(product, width, options, products)
     if rule == RULE_UNKNOWN and width < limits.unknown_min_mm:
         raise NeedsHuman(HUMAN_MIN_WIDTH)
-    floor = {RULE_HINGE: (limits.hinge_min_mm, "여닫이"), RULE_SLIDE: (limits.slide_min_mm, "슬라이딩")}.get(rule)
+    floor = {RULE_HINGE: (limits.hinge_min_mm, "여닫이 "), RULE_SLIDE: (limits.slide_min_mm, "슬라이딩 "),
+             RULE_FLOOR: (floor_mm(product), "")}.get(rule)
     if floor is not None and width < floor[0]:
-        rows, note = list(options), f"{floor[1]} 최소 {floor[0]:,}mm 값"
+        rows, note = list(options), f"{floor[1]}최소 {floor[0]:,}mm 값"
         if rule == RULE_HINGE and width >= limits.hinge_half_mm:
             fee = half_fee_row(categories)
             if fee is None:
