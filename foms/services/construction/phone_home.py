@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import and_, case, distinct, func, select
 
 from foms.services.common.business_calendar import get_holidays_kr
+from foms.services.orders.remake_state import card_view as remake_card_view
 from foms.services.construction.tablet_first import (
     _KINDS,
     _day_pairs,
@@ -176,6 +177,7 @@ def _raw_card(row: Any) -> dict:
         # 지금 AS 건이 열려 있나(접수 · 진행) — 열린 AS 에는 다시 접수할 수 없다(서버 409). 단추가 창을 열기 전에 알린다.
         "as_open": cycle_status(current_cycle(sd)) in (AS_RECEIVED, AS_IN_PROGRESS),
         "packing_split": bool(packing_glance(sd)),
+        "remake": remake_card_view(sd),   # 열린 재시공 건(회차 · 상태 · 재방문 날 · 장 이름), 없으면 None
         "day_done": False,
         "structured_data": sd,
         "_day_items_done": _day_items_done(row, sd),

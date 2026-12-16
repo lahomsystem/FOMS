@@ -30,6 +30,7 @@ from foms.services.orders.order_transition_service import (
     TransitionError,
     transition_order,
 )
+from foms.services.orders.remake_state import remake_open
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.state_axes import AXIS_MAIN, read_as_status, read_hold, read_main_stage
 from models import Order
@@ -95,7 +96,7 @@ def close_main_flow(
 ) -> bool:
     """시공 · CS 에 머문 주문을 완료로 닫는다(사진 · 서명 · CS 승인 없이). 닫았으면 True.
 
-    닫지 않고 False 를 돌려주는 경우: 단계가 시공 · CS 가 아니다, 보류 중이다, AS 가 열려 있다, 나눠 시공하는
+    닫지 않고 False 를 돌려주는 경우: 단계가 시공 · CS 가 아니다, 보류 중이다, AS 가 열려 있다, 재시공이 열려 있다, 나눠 시공하는
     주문에 아직 안 끝난 제품이 남았다(시공이 실제로 안 끝났다 — 단계는 그대로 둔다). AS 접수 경로는 새 AS 를
     열기 **전에** 부르므로 여기서 막히는 AS 는 이미 열려 있던 건뿐이다.
 
@@ -113,6 +114,8 @@ def close_main_flow(
     if stage not in CLOSABLE_STAGES or read_hold(order) == "HELD":
         return False
     if read_as_status(order) in OPEN_AS_STATUSES:
+        return False
+    if remake_open(order):   # 재시공이 열려 있으면 재방문 [시공 완료]만 닫는다(설계서 2026-12-16 §5)
         return False
     if items_gate_blocks(order.structured_data, "COMPLETED", current=stage):
         return False

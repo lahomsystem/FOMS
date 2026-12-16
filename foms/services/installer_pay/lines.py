@@ -31,6 +31,7 @@ from foms.services.installer_pay.classify import (
 )
 from foms.services.installer_pay.as_cases import auto_as_line, case_for, fault_own_line, main_keys, with_case
 from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
+from foms.services.installer_pay.remake_lines import add_remake
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
 from foms.services.installer_pay.sized import sized_price
 from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에서 lines 이름으로 부른다)
@@ -485,4 +486,5 @@ def build_lines(month: str, orders: Iterable[OrderIn], *, roster: Roster,
     for order in orders:
         builder.add_order(order)
     builder.add_as(orders, as_confirms)
+    add_remake(builder, orders)   # 재시공 재방문 줄 — 처음 시공 줄은 그대로
     return builder.finish()

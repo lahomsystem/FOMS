@@ -125,6 +125,33 @@ class OrderIn:
     workers_changed: bool = False                   # AS 접수 전 시공자와 지금 시공자 칸이 다르다
     main_workers: tuple[str, ...] = ()              # 본 시공자 칸(``shipment.main_installers``, 없고 칸을 안 비웠으면 지금 칸) — 칸이 바뀐 옛 주문은 비움
     as_cases: tuple["AsCase", ...] = ()             # AS 건 표(AS 상태 주문만 — :mod:`as_cases`)
+    remake_visits: tuple["RemakeVisit", ...] = ()   # 재시공 재방문(취소 건 뺌 — :mod:`remake_lines`)
+
+
+@dataclass(frozen=True)
+class RemakeVisit:
+    """재시공 건 하나의 재방문(``sd['remake'].cycles[].visit`` · ``pay``). ``amount`` 가 없으면 아직 안 정했다."""
+
+    cycle_id: str
+    no: int
+    day: str
+    workers: tuple[str, ...]
+    amount: Optional[int] = None
+    items: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class RemakeLine:
+    """재시공 재방문 줄(기사님 내역 목록의 '재시공' 줄). 정하기 전에는 합계에 안 들고 운임에는 든다."""
+
+    worker: str
+    day: str
+    order_id: int
+    cycle_id: str
+    no: int
+    amount: int = 0
+    decided: bool = False
+    items: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -301,6 +328,7 @@ class LinesResult:
     month: str
     product_lines: list[ProductLine] = field(default_factory=list)
     as_lines: list[AsLine] = field(default_factory=list)
+    remake_lines: list[RemakeLine] = field(default_factory=list)   # 재시공 재방문 줄(:mod:`remake_lines`)
     visits: dict[tuple[str, str], dict[int, frozenset[str]]] = field(default_factory=dict)
     checks: list[Check] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)   # 기사 열쇠 → 보여 줄 이름(처음 나온 것)
