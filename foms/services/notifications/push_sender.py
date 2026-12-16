@@ -338,7 +338,7 @@ def _deep_link(notif: Notification) -> str:
             # 공장 요청 = 도면 작업실 그 주문 요청사항 칸, 반려 = 생산 첫 화면 '바뀐 것'(설계서 2026-11-25 §6).
             return factory_request_deep_link(ntype, oid)
         if ntype == DRAWING_DEADLINE_DUE:
-            # 도면 마감 — 도면 작업실 그 주문(그리기 · 고치기 · 담당 정하기 · 수령 확정을 거기서 한다, §9-5).
+            # 도면 마감 — 도면 작업실 그 주문(그리기 · 고치기 · 담당 정하기 · 고객컨펌 완료를 거기서 한다, §9-5).
             return drawing_deadline_deep_link(oid)
         if ntype == "SHIPMENT_ORDER_CHANGED":
             # 날짜는 붙이지 않는다 — Notification 모델에 날짜 컬럼이 없다. 대시보드는 오늘로 열리며, 정확한 날짜 링크는 벨 목록 API

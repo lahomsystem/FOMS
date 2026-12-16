@@ -7,7 +7,7 @@
 QUEST_APPROVAL_CHANGED 이벤트 — 그리고 전이는 같은 정본(``advance_stage_on_quest_completion``)을
 탄다. 직원 라우트는 직원 role/팀을 요구해 협력사가 쓸 수 없다.
 
-도면 게이트(``confirm_exit_block`` — 도면 수령 확정 CONFIRMED 여야 함)는 그대로 지킨다. 관리자
+도면 게이트(``confirm_exit_block`` — 도면 고객컨펌 완료 CONFIRMED 여야 함)는 그대로 지킨다. 관리자
 강제 진행 같은 우회는 협력사에게 없다.
 스펙: docs/specs/2026-10-08-partner-portal_SPEC.md §13
 """
@@ -174,7 +174,7 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: st
 def confirm_partner_drawing_receipt(db, user: Any, order_id: int, request_body: Any = None) -> str:
     """협력사가 저희가 보낸 도면을 확인했다(호출자가 commit) — 고객컨펌(CONFIRM)으로 넘어간다.
 
-    FOMS 영업 담당의 "도면 수령 확인"과 같은 한 경로(``advance_receipt_stage`` + ``record_drawing_receipt``)를
+    FOMS 영업 담당의 "도면 고객컨펌 완료"와 같은 한 경로(``advance_receipt_stage`` + ``record_drawing_receipt``)를
     탄다. 협력사 주문은 담당이 협력사 직원이라 이 단추를 협력사가 누른다(사용자 2026-10-28 — 전에는 우리
     CS 가 눌렀다). 그 뒤 고객과 확인하고 "이대로 만들어 주세요"(:func:`approve_partner_drawing`).
 
@@ -190,7 +190,7 @@ def confirm_partner_drawing_receipt(db, user: Any, order_id: int, request_body: 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     old_stage = read_main_stage(order)
     old_status = sd.get("drawing_status")
-    # 고객컨펌(CONFIRM)에서 다시 보낸 도면도 받는다 — 단계는 그대로(advance_receipt_stage 가 건너뜀), 우리 영업 수령 확인과 같다.
+    # 고객컨펌(CONFIRM)에서 다시 보낸 도면도 받는다 — 단계는 그대로(advance_receipt_stage 가 건너뜀), 우리 영업 고객컨펌 완료와 같다.
     if old_stage not in ("DRAWING", "CONFIRM") or old_status != "TRANSFERRED" or not final_drawings_for_partner(order):
         raise PartnerConfirmError("지금은 도면 확인 차례가 아닙니다. 화면을 새로고침해 주세요.")
     picked = request_body.get("final_drawing_keys") if isinstance(request_body, dict) else None

@@ -350,7 +350,7 @@ def confirm_drawing_receipt(order_id: int):
         db.rollback()
         log_handled_exception("partner drawing receipt transition")
         return _fail("지금은 처리할 수 없습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.", 409)
-    # 도면 상태 · 단계(DRAWING→CONFIRM)가 바뀐다 — 직원 수령 확인과 같은 범위의 목록을 비운다.
+    # 도면 상태 · 단계(DRAWING→CONFIRM)가 바뀐다 — 직원 고객컨펌 완료와 같은 범위의 목록을 비운다.
     invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS, DASHBOARD_FAMILY_DRAWING)
     return jsonify({"success": True, "data": {"order_id": order_id}, "error": None})
 

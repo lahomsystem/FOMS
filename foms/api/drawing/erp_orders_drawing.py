@@ -97,16 +97,16 @@ erp_orders_drawing_bp = Blueprint(
 #: REV-00 receipt scope 용 정책 id(전달·작업실 대기 전달 공용). 버전 올림은 엔진이 한다.
 DRAWING_TRANSFER_POLICY_ID = 'DRAWING_TRANSFER'
 
-#: 생산·시공 단계 바로 반영 때 수령 확정 이력에 남기는 표시·메모 — 영업이 누른 확정과 갈라 읽는다.
+#: 생산·시공 단계 바로 반영 때 고객컨펌 완료 이력에 남기는 표시·메모 — 영업이 누른 확정과 갈라 읽는다.
 DRAWING_HOTFIX_AUTO_CONFIRM = 'DRAWING_HOTFIX'
 DRAWING_HOTFIX_CONFIRM_NOTE = '생산·시공 단계 — 도면팀 바로 반영(영업 확인 생략)'
 
 
 def _apply_hotfix_confirm(s_data, *, now_str, user_id, user_name):
-    """생산·시공 단계 전달을 바로 최종 도면으로 만든다(영업 수령 확정 생략, 2026-10-27 결정).
+    """생산·시공 단계 전달을 바로 최종 도면으로 만든다(영업 고객컨펌 완료 생략, 2026-10-27 결정).
 
     전달 이력 끝 ``TRANSFER``(hotfix) 뒤에 ``CONFIRM_RECEIPT``(auto_confirm)를 붙이고 도면 상태를
-    ``CONFIRMED`` 로 둔다 — 수령 확정 라우트(``erp_orders_draftsman``)와 같은 흔적이라 생산
+    ``CONFIRMED`` 로 둔다 — 고객컨펌 완료 라우트(``erp_orders_draftsman``)와 같은 흔적이라 생산
     도면 게이트·확정본 목록·옛 도면 빼기가 그대로 읽는다. 단계는 건드리지 않는다.
     ``TRANSFERRED`` 를 거치지 않으므로 [전달 취소] 대상이 아니다.
     """
@@ -213,7 +213,7 @@ def _register_transfer_drawing_files(db, s_data, order_id, actor_uid, *, new_fil
             # dc81a5658) 대상 0건으로 조용히 지나갔고, 주문 '도면' 탭(정본 =
             # OrderAttachment category='drawing', foms/api/files/order_routes.py)은 전달·수령확정
             # 뒤에도 영구 공백이었다. 전달은 도면이 그 정본에 등록되는 유일한 시점이므로
-            # 여기서 행 없는 key 를 만든다(수령 확정은 파일을 지우지 않고 이 전달이 계산한
+            # 여기서 행 없는 key 를 만든다(고객컨펌 완료는 파일을 지우지 않고 이 전달이 계산한
             # drawing_current_files 를 그대로 확정한다 — 2026-09-29).
             existing_keys = {
                 row[0] for row in db.query(OrderAttachment.storage_key).filter(
@@ -476,7 +476,7 @@ def perform_drawing_transfer(
     )
 
     if hotfix:
-        # 수령 확정 라우트와 같은 감사 흔적(누가 언제 확정 상태로 바꿨나).
+        # 고객컨펌 완료 라우트와 같은 감사 흔적(누가 언제 확정 상태로 바꿨나).
         db.add(OrderEvent(
             order_id=order_id,
             event_type='DRAWING_STATUS_CHANGED',
@@ -845,7 +845,7 @@ def api_order_cancel_transfer(order_id):
         # 취소한 TRANSFER 를 뺀 이력을 역순 스캔해 그 직전 상태로 되돌린다.
         # 남은 최신 액션이 TRANSFER 면 **이전 전달본이 그대로 살아있다**(복원된
         # drawing_current_files 에도 그 파일이 남는다) — 예전에 여기서 PENDING 을 넘겨
-        # 영업의 수령 확정 버튼이 사라졌다(버튼 게이트가 TRANSFERRED 전용).
+        # 영업의 고객컨펌 완료 버튼이 사라졌다(버튼 게이트가 TRANSFERRED 전용).
         # 수정요청 취소 경로의 _resolve_revision_restore_status 와 같은 규칙이다.
         restore_status = 'CONFIRMED' if final_cancel else 'PENDING'
         restored_transfer = None

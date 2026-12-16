@@ -35,7 +35,7 @@ def is_drawing_deadline_type(notification_type: Any) -> bool:
 
 
 def drawing_deadline_deep_link(order_id: Any) -> str:
-    """누르면 여는 곳 = 도면 작업실 그 주문(까닭 다섯 가운데 넷 — 그리기 · 고치기 · 담당 정하기 · 수령 확정 — 을 거기서 한다).
+    """누르면 여는 곳 = 도면 작업실 그 주문(까닭 다섯 가운데 넷 — 그리기 · 고치기 · 담당 정하기 · 고객컨펌 완료 — 을 거기서 한다).
 
     Args:
         order_id: 주문 번호(없으면 도면 작업실 목록).
