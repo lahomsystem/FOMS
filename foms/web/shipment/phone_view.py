@@ -15,7 +15,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Callable, Iterable, Optional
 
-from sqlalchemy import and_, case, or_
+from sqlalchemy import case, or_
 from sqlalchemy.orm import load_only
 
 from models import Order, OrderScheduleDate
@@ -26,7 +26,7 @@ from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import SEARCH_LIMIT, day_label, day_view, mine_days, not_my_day, search_days
 from foms.services.shipment.phone_scope import VIEW_ALL, VIEW_MINE, PhoneScope
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
+from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
 
 
 def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, limit: int = SEARCH_LIMIT) -> list[tuple]:
@@ -49,7 +49,7 @@ def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, lim
     sub = (
         scoped_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
         .filter(
-            or_(and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == 'as_visit'),
+            or_(shipment_as_visit_condition(OrderScheduleDate.kind),
                 OrderScheduleDate.kind == 'construction'),
             OrderScheduleDate.date >= (today - half).isoformat(),
             OrderScheduleDate.date <= (today + half).isoformat(),
