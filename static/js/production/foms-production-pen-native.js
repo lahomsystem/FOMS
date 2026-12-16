@@ -4,7 +4,9 @@
  * 앱이 ready 로 답하기 전에는 hello 말고 아무것도 보내지 않는다(지금 웹 펜 그대로).
  * stroke = 지금 펜 길(startObj → addPoint(화면 1px 거르기 · 한 선 한도) → 콕 찍은 점)과 똑같은 기록을 넣고 SVG 를 붙여 화면에 그려진 다음 프레임에 ack.
  * feed = 화살표 · 지우개 · 글은 지금 down · move · up 그대로(무대에 펜 사건으로 보낸다 — pen-live.js 의 적중 끄기도 같이 돈다).
- * 앱이 펜을 맡은 동안(ready · open · lock 아님) 웹에 오는 펜 사건(쓰는 층 밖에서 닿은 펜)은 닿음 문에서 버린다 — 앱과 웹이 따로 긋지 않게. */
+ * 앱이 펜을 맡은 동안(ready · open · lock 아님) 웹에 오는 펜 사건(쓰는 층 밖에서 닿은 펜)은 닿음 문에서 버린다 — 앱과 웹이 따로 긋지 않게.
+ * 돋보기 칸(pen-mag.js, 12-16)이 켜지면 open 을 다시 보낸다: rect = clip = 칸 상자 · base = 틀 크기 · 굵기 ÷배율. 앱 점에는 틀 자리(fx, fy)를 더하고,
+ * feed 는 칸으로 보낸다. 칸이 켜진 동안 웹 펜은 버리지 않는다(칸 밖 도면 쪽에서는 틀을 끈다). 끄면 원래 open 으로 돌아간다. */
 (function () {
   'use strict';
   var app = window.FomsTabletApp;
@@ -43,28 +45,36 @@
     return { x: r1(x), y: r1(y), w: r1(Math.max(0, Math.min(a.right, b.right) - x)), h: r1(Math.max(0, Math.min(a.bottom, b.bottom) - y)) };
   }
   function dpr() { return Number(window.devicePixelRatio) || 1; }
+  function mag() { var M = window.FomsPenMag; return M && typeof M.view === 'function' ? M.view() : null; } // 돋보기 칸 자리(꺼져 있으면 null)
   function toolOf(c) { // 앱 젖은 선 모양 — 형광펜은 pen-ink.js 의 형광펜 꼴 그대로(startObj)
     var s = c.x.s;
     var o = s.tool === 'marker' ? c.x.startObj([0, 0]) : null;
-    return { tool: s.tool === 'erase' ? 'eraser' : s.tool, color: o ? o.stroke : s.color, width: o ? o.strokeWidth : s.width, alpha: o ? o.opacity : 1 };
+    var w = o ? o.strokeWidth : s.width;
+    if (mag()) { w = window.FomsPenMag.width(w); } // 칸에서 쓰면 굵기 ÷배율
+    return { tool: s.tool === 'erase' ? 'eraser' : s.tool, color: o ? o.stroke : s.color, width: w, alpha: o ? o.opacity : 1 };
   }
   function opened(c) {
     var s = c.x.s;
     var m = toolOf(c);
+    var v = mag();
     c.open = true;
     c.lock = false;
     c.rect = JSON.stringify([rectOf(c), clipOf(c)]);
     c.tool = JSON.stringify(m);
-    post({ t: 'open', rect: rectOf(c), clip: clipOf(c), dpr: dpr(), base_w: s.base.w, base_h: s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha });
+    c.mk = v ? JSON.stringify(v) : '';
+    var r = v ? v.rect : rectOf(c);
+    post({ t: 'open', rect: r, clip: v ? v.rect : clipOf(c), dpr: dpr(), base_w: v ? v.fw : s.base.w, base_h: v ? v.fh : s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha });
   }
   function sync(c) { // 바뀐 것만 보낸다
     var s = c.x.s;
     if (!st.ready || st.cur !== c || s.dead || !s.svg) { return; }
     if (!c.open) { if (!s.enabled) { return; } opened(c); }
+    var v = mag();
+    if ((v ? JSON.stringify(v) : '') !== c.mk) { opened(c); } // 돋보기 켜고 끄기 · 틀 · 배율 · 칸 크기가 바뀜 — 앱이 받는 자리를 통째로 다시
     var lk = locked(c);
     if (lk !== c.lock) { c.lock = lk; post({ t: 'lock', on: lk }); }
     var r = JSON.stringify([rectOf(c), clipOf(c)]);
-    if (r !== c.rect) { c.rect = r; post({ t: 'rect', rect: rectOf(c), clip: clipOf(c), dpr: dpr() }); }
+    if (!v && r !== c.rect) { c.rect = r; post({ t: 'rect', rect: rectOf(c), clip: clipOf(c), dpr: dpr() }); }
     var m = toolOf(c);
     var tk = JSON.stringify(m);
     if (tk !== c.tool) { c.tool = tk; post({ t: 'tool', tool: m.tool, color: m.color, width: m.width, alpha: m.alpha }); }
@@ -93,7 +103,8 @@
     if (typeof m.id !== 'number' || m.id % 1 !== 0 || !Array.isArray(m.pts)) { return; }
     if (c.seen.indexOf(m.id) >= 0) { post({ t: 'ack', id: m.id }); return; }
     if (!c.open || !s.svg || locked(c)) { return; } // 저장 중 · 묻는 줄 — 넣지 않고 ack 도 안 한다(앱이 1초 뒤 지우고 diag 에 적는다)
-    var pts = cleanPts(m.pts, s.base);
+    var v = mag();
+    var pts = v ? cleanPts(m.pts, { w: v.fw, h: v.fh }).map(function (p) { return [r1(p[0] + v.fx), r1(p[1] + v.fy)]; }) : cleanPts(m.pts, s.base); // 칸 좌표 → 그림 좌표
     if (!pts.length) { return; }
     c.ink.commitText();
     if (x.full()) { return; } // 300개 — 한도 글은 pen.js onLimit
@@ -102,10 +113,12 @@
     if (keep !== 'marker') { s.tool = 'pen'; }
     var a = { obj: x.startObj(pts[0]) };
     s.tool = keep;
+    if (v) { a.obj.strokeWidth = window.FomsPenMag.width(a.obj.strokeWidth); }
     var r = s.svg.getBoundingClientRect();
     // 앱 점은 이미 다듬어 왔다 — 화면 1px 로 거르면 작은 글자 점이 열에 아홉 빠져 뗄 때 모양이 바뀐다(12-15). 기기 1/4px 안쪽만 거른다
     var webPx = s.base.w / (r.width || 1);
-    s.px = webPx / ((window.devicePixelRatio || 1) * 4);
+    var penPx = v ? v.fw / (v.rect.w || 1) : webPx; // 칸에서 쓴 점은 칸 1px 기준
+    s.px = penPx / ((window.devicePixelRatio || 1) * 4);
     var from = s.objs.length;
     s.objs.push(a.obj);
     for (var i = 1; i < pts.length; i += 1) { x.addPoint(a, pts[i]); }
@@ -135,7 +148,7 @@
     var E = window.PointerEvent;
     st.feeding = true;
     try {
-      if (typeof E === 'function' && c.x.stage.dispatchEvent) { c.x.stage.dispatchEvent(new E(type, init)); }
+      if (mag()) { window.FomsPenMag.feed(type, init); } else if (typeof E === 'function' && c.x.stage.dispatchEvent) { c.x.stage.dispatchEvent(new E(type, init)); } // 칸이 켜져 있으면 칸 화면 좌표
     } catch (e) { /* 한 사건을 못 넘겨도 다음 사건은 받는다 */ } finally { st.feeding = false; }
   }
   function cleanVal(v) {
@@ -187,7 +200,7 @@
   }
 
   // ── 앱이 펜을 맡은 동안 웹 펜 사건은 닿음 문에서 버린다(feed 로 보낸 사건만 통과) ──
-  function taken(e) { var c = st.cur; return !!(e && e.pointerType === 'pen' && !st.feeding && st.ready && c && c.open && !locked(c)); }
+  function taken(e) { var c = st.cur; return !!(e && e.pointerType === 'pen' && !st.feeding && st.ready && c && c.open && !locked(c) && !mag()); }
   function gate(T) {
     if (!T || typeof T.down !== 'function' || typeof T.move !== 'function' || T.down.native) { return T; }
     var tDown = T.down;
@@ -200,7 +213,7 @@
 
   // ── 판마다 붙기 ──
   function attach(ink) {
-    var c = { ink: ink, x: ink.native(), open: false, lock: false, rect: '', tool: '', seen: [] };
+    var c = { ink: ink, x: ink.native(), open: false, lock: false, rect: '', tool: '', mk: '', seen: [] };
     var en = ink.enable;
     var set = ink.set;
     var des = ink.destroy;

@@ -295,7 +295,7 @@ def test_limits_themselves_are_accepted(client, storage, switch_on):
     assert put(client, body(order_id, keys[0], objects=objects)).status_code == 200
 
 
-@pytest.mark.parametrize("width", [1, 1.5, 2.5, 7, 9])
+@pytest.mark.parametrize("width", [1, 1.5, 2.5, 7, 9, 0.2, 0.25, 1.65])
 def test_free_widths_saved(client, storage, switch_on, width):
     """12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 펜 · 화살표 굵기는 1 ~ 9 를 0.5 씩."""
     order_id, keys = order_with_drawings(storage)
@@ -308,12 +308,12 @@ def test_free_widths_saved(client, storage, switch_on, width):
     [],                                                                         # 빈 기록(지우기는 DELETE)
     [{"type": "rect", "points": [1, 2, 3, 4]}],                                 # 종류 셋 밖
     [pen(stroke="#00ff00")],                                                    # 색 넷 밖
-    [pen(width=0.5)],                                                           # 굵기 1 ~ 9 밖(12-16 밀대)
-    [pen(width=9.5)],                                                           # 굵기 1 ~ 9 밖
-    [pen(width=2.25)],                                                          # 0.5 칸 아님
+    [pen(width=0.15)],                                                          # 굵기 0.2 ~ 9 밖(돋보기 칸)
+    [pen(width=9.5)],                                                           # 굵기 0.2 ~ 9 밖
+    [pen(width=0.23)],                                                          # 0.05 칸 아님
     [pen(width=True)],                                                          # 참거짓은 숫자 아님
-    [{"type": "arrow", "points": [1, 2, 3, 4], "stroke": RED, "strokeWidth": 10}],  # 화살표도 1 ~ 9
-    [pen(stroke="#ffd400", width=5)],                                           # 형광펜은 굵기 24 만
+    [{"type": "arrow", "points": [1, 2, 3, 4], "stroke": RED, "strokeWidth": 10}],  # 화살표도 0.2 ~ 9
+    [pen(stroke="#ffd400", width=5)],                                           # 형광펜은 24 · 12 · 8 · 6 만(24 ÷ 배율)
     [pen(stroke="#ffd400", width=24, opacity=0.9)],                             # 형광펜은 0.4 만
     [pen(points=[1, 2, 3])],                                                    # x, y 짝이 안 맞음
     [pen(points=[1, "2"])],                                                     # 숫자 아님
@@ -466,3 +466,18 @@ def test_compose_highlighter_blends_and_large_drawing_time():
     with Image.open(io.BytesIO(result)) as out:
         assert out.size == (2956, 2080)
     assert seconds < 20
+
+
+def test_width_returns_integer_for_whole_numbers():
+    """정수는 정수로, 소수는 둘째 자리로 돌려준다."""
+    w = writer._width
+    assert w(3) == 3 and isinstance(w(3), int) and isinstance(w(3.0), int)
+    assert w(0.25) == 0.25 and w(1.65) == 1.65 and w(0.2) == 0.2
+
+@pytest.mark.parametrize("width", [24, 12, 8, 6])
+def test_highlighter_widths_for_magnifier(client, storage, switch_on, width):
+    """12-16 돋보기 칸 — 형광펜도 24 ÷ 배율(2 · 3 · 4배)로 기록된다."""
+    order_id, keys = order_with_drawings(storage)
+    _login(client, _person("김재단"))
+    objects = [pen(stroke="#ffd400", width=width, opacity=0.4)]
+    assert put(client, body(order_id, keys[0], objects=objects)).status_code == 200
