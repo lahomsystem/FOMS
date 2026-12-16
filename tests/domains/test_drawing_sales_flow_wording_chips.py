@@ -11,7 +11,6 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
 
 from foms.services.orders.drawing_handover_view import _deadline_md, build_handover_view
 from foms.web.drawing import workbench as wb
