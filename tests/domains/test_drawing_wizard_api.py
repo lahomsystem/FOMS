@@ -1869,7 +1869,7 @@ def _seed_pending(order):
     sd = copy.deepcopy(order.structured_data)
     sd["drawing_wizard"] = {
         "v": 1,
-        "sheets": [{"id": "s-1", "name": "도면 1", "form": {}, "objects": []}],
+        "sheets": [{"id": "s-1", "name": "도면 1", "form": {}, "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]}],
         "pending": {
             "s-1": {
                 "key": f"orders/{order_id}/drawing_wizard/exports/1_a.png",
