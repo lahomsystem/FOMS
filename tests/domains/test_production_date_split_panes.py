@@ -187,3 +187,72 @@ def test_switch_off_6385_is_the_old_one_row_per_day(client, monkeypatch):
     monkeypatch.delenv(FLAG)  # 대조군이 실제로 가르는지 — 같은 주문이 켬에서는 달라진다
     rows_on, _ = build_production_home(db_session, user, today=D15)
     assert repr(production_home_days(rows_on, D15)) != repr(days)
+
+
+def _factory_order(name: str) -> Order:
+    """6385 운영 꼴 — 12/17 제품 장(k3 · k4)만 2공장, 나머지는 1공장(안 이어진 k9 는 두 날 다)."""
+    order = _order(name, _items_6385(), _files_6385())
+    sd = copy.deepcopy(order.structured_data)
+    sd["drawing_factory"] = {"files": {"k3": 2, "k4": 2}}
+    order.structured_data = sd
+    db_session.commit()
+    return order
+
+
+def _factory_days(user, today, *, group=None):
+    from foms.services.production.factory_home import attach_factory_rows
+    from foms.services.production.factory_item_chips import attach_item_factory_chips
+
+    rows, stats = build_production_home(db_session, user, today=today)
+    attach_factory_rows(rows, viewer=1, group=group)  # 웹 화면과 같은 차례 — 날짜로 나누기 전 주문 한 줄에 단다
+    attach_item_factory_chips(rows)
+    return rows, production_home_days(rows, today, past_hidden=stats["past_hidden"])
+
+
+def test_factory_cells_count_only_that_days_drawings(client):
+    """운영 2026-12-16: 12/17 줄에 첫날 제품 칩 · '1공장 4장 완료'가 같이 보였다 — 공장 칸도 그 날 몫만."""
+    user = _user()
+    order = _factory_order("나눔공장")
+    rows, days = _factory_days(user, D15)
+    (r16,) = _rows_of(days, "2026-12-16", order.id)
+    (r17,) = _rows_of(days, "2026-12-17", order.id)
+    assert r17["fac_dw"]["pc"] == "1공장 1장 · 2공장 2장"  # k9(1공장) + k3 · k4(2공장)
+    assert r16["fac_dw"]["pc"] == "1공장 3장"  # k1 · k2 · k9
+    assert [i["name"] for i in r17["fac_items"]] == list(NAMES_17)
+    assert all(i["labels"] == ["2공장"] for i in r17["fac_items"])
+    assert not any(i["name"] in NAMES_17 for i in r16["fac_items"])
+    (whole,) = [r for r in rows if r["id"] == order.id]  # 주문 한 줄(사본의 바탕)은 그대로 주문 전체
+    assert whole["fac_dw"]["pc"] == "1공장 3장 · 2공장 2장" and len(whole["fac_items"]) == 6
+
+
+def test_factory_account_sees_first_day_as_other_factory(client):
+    """2공장 계정 — 첫날 몫은 2공장 장이 없어 '1공장 작업' 묶음, 둘째 날은 내 줄."""
+    user = _user()
+    order = _factory_order("나눔공장계정")
+    _rows, days = _factory_days(user, D15, group=2)
+    pane16 = next(p for p in days["panes"] if p["key"] == "2026-12-16")
+    (r16,) = [r for r in pane16["elsewhere_rows"] if r["id"] == order.id]  # 만들 것 끝 '1공장 작업' 묶음
+    (r17,) = _rows_of(days, "2026-12-17", order.id)
+    assert r16.get("fac_elsewhere") == "1공장" and not r17.get("fac_elsewhere")
+    pane17 = next(p for p in days["panes"] if p["key"] == "2026-12-17")
+    assert r17 in pane17["make_rows"]
+
+
+def test_part_cells_count_only_that_days_drawings(monkeypatch):
+    """줄의 "재단 4/6" 도 그 날 몫 도면만 센다(date_group 의 keys 를 part_progress 에 넘긴다)."""
+    from foms.services.production import part_holders as ph
+
+    seen = []
+    real = ph.part_progress
+
+    def spy(sd, marks, part, **kw):
+        seen.append(kw.get("keys"))
+        return real(sd, marks, part, **kw)
+
+    monkeypatch.setattr(ph, "part_progress", spy)
+    steps = [{"key": k, "label": l, "done": False} for k, l in _PRODUCTION_STEP_DEFS]
+    split = {"id": 1, "home_view": "prod", "home_steps": steps, "structured_data": {},
+             "date_group": {"day": "2026-12-17", "uids": [U5], "keys": ["k3"]}}
+    plain = {"id": 2, "home_view": "prod", "home_steps": steps, "structured_data": {}}
+    ph.attach_part_holders([split, plain], {}, D15)
+    assert seen[: len(steps)] == [["k3"]] * len(steps) and seen[len(steps):] == [None] * len(steps)
