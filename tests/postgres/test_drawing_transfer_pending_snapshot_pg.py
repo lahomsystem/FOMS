@@ -83,7 +83,7 @@ def test_transfer_pending_snapshot_does_not_erase_concurrent_commit(pg_engine, p
         sd = copy.deepcopy(o.structured_data)
         sd["drawing_current_files"] = []
         sd["drawing_wizard"] = {
-            "sheets": [{"id": "s-1", "name": "시트1", "objects": []}],
+            "sheets": [{"id": "s-1", "name": "시트1", "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]}],
             "pending": {"s-1": {"key": f"orders/{oid}/drawing_wizard/exports/p1.png",
                                 "filename": "p1.png", "sheet_name": "시트1"}},
         }
