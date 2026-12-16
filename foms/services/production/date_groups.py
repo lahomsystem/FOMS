@@ -10,7 +10,8 @@
 
 * 대상 제품 = 취소 안 된 제품(:func:`~foms.services.orders.item_construction_done.item_lines`) 가운데 "도면 없음"이 아닌 것.
 * 제품의 묶음 날 = 그 제품의 **첫** 시공일. 날이 비면 주문 시공일을 물려받는다. 날을 끝내 모르는 제품은 묶음에 넣지 않는다.
-* 서로 다른 묶음 날이 둘 이상이고 확정 도면이 한 장 이상이면 "날짜 나눔 주문"이다. 아니면 :func:`date_groups` 가 빈 목록이고,
+* 서로 다른 묶음 날이 둘 이상이고 확정 도면이 한 장 이상이며 마지막 날이 아닌 묶음마다 제 도면이 한 장 이상 이어져 있으면
+  "날짜 나눔 주문"이다. 아니면 :func:`date_groups` 가 빈 목록이고,
   모든 화면 · 판정이 지금 길 그대로 간다. 스위치(``FOMS_PRODUCTION_DATE_SPLIT_ENABLED``)를 끄면 늘 빈 목록이다.
 * 묶음에 보이는 도면(``keys``) = 그 묶음 제품에 이어진 도면 + 어느 묶음 제품에도 안 이어진 도면(모든 날 줄에 보인다).
 * 묶음 완료에 드는 도면(``need_keys``) = 그 묶음 제품에 이어진 도면. 안 이어진 도면은 **마지막 날 묶음**에서만 따진다(§13-2).
@@ -32,6 +33,7 @@ from foms.services.orders.drawing_confirm_partial import file_item_uids
 from foms.services.orders.item_construction_done import item_lines
 from foms.services.orders.item_no_drawing import is_no_drawing
 from foms.services.production.part_progress import complete_state
+from foms.services.production.factory_marks import DATE_DONE_KEY, clear_date_done  # 지우기는 아래층 한 곳(단계 바꾸기도 쓴다)
 
 __all__ = [
     "DATE_DONE_KEY",
@@ -50,11 +52,10 @@ __all__ = [
     "key_day",
     "ready_day",
     "remaining_groups",
+    "row_finish",
     "write_date_done",
 ]
 
-#: ``structured_data.production`` 안의 날짜 완료 표 이름.
-DATE_DONE_KEY = "date_done"
 #: 표시를 쓴 길 — 사람이 단추로 · 밤 자동 넘김 · 마지막 완료가 남은 날을 같이 씀.
 SOURCE_BUTTON = "button"
 SOURCE_AUTO = "auto"
@@ -105,7 +106,8 @@ def date_groups(sd: Any) -> list[DateGroup]:
         sd: 주문 ``structured_data``(읽기만).
 
     Returns:
-        :class:`DateGroup` 목록. 스위치가 꺼졌거나 · 묶음 날이 하나 이하이거나 · 확정 도면이 0장이면 ``[]``.
+        :class:`DateGroup` 목록. 스위치가 꺼졌거나 · 묶음 날이 하나 이하이거나 · 확정 도면이 0장이거나 · 앞 날 묶음 가운데
+        제 도면(``need_keys``)이 0장인 묶음이 있으면 ``[]``.
     """
     if not is_production_date_split_enabled():
         return []
@@ -127,6 +129,10 @@ def date_groups(sd: Any) -> list[DateGroup]:
     for pos, day in enumerate(days):
         last = pos == len(days) - 1
         own = tuple(key for key, touched in file_days if day in touched)
+        if not last and not own:
+            # 앞 날 묶음에 제 도면이 한 장도 없으면 그 날 완료가 처음부터 '다 됨'이라 공장이 하는 중에도 표시가 써진다 —
+            # 나눔 주문으로 보지 않고 지금 길 그대로 간다(모든 화면 · 판정이 이 함수 하나를 거친다).
+            return []
         shown = tuple(key for key, touched in file_days if day in touched or not touched)
         out.append(DateGroup(
             day=day,
@@ -216,24 +222,6 @@ def write_date_done(sd: dict[str, Any], group: DateGroup, user: Any, *, source: 
     return entry
 
 
-def clear_date_done(sd: dict[str, Any], days: Optional[Iterable[str]] = None) -> list[str]:
-    """날짜 완료 표시를 ``sd``(부르는 쪽 deepcopy)에서 지운다 — ``days`` 를 안 주면 모두.
-
-    Returns:
-        지운 날들(표에 있던 것만, 날 순).
-    """
-    production = sd.get("production") if isinstance(sd.get("production"), dict) else None
-    table = production.get(DATE_DONE_KEY) if production is not None else None
-    if not isinstance(table, dict) or not table:
-        return []
-    wanted = set(table) if days is None else {str(d) for d in days}
-    removed = sorted(d for d in table if d in wanted)
-    if not removed:
-        return []
-    production[DATE_DONE_KEY] = {d: v for d, v in table.items() if d not in wanted}
-    return removed
-
-
 def group_complete_state(sd: Any, marks: Iterable[Any], group: DateGroup) -> dict[str, Any]:
     """그 묶음을 완료할 수 있는지 — :func:`~foms.services.production.part_progress.complete_state` 를 묶음 장(``need_keys``)으로.
 
@@ -253,6 +241,19 @@ def group_files(row: Any, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
     keys = group.get("keys") if isinstance(group, dict) else getattr(group, "keys", None)
     wanted = {str(k) for k in keys or ()}
     return [entry for entry in files if str(entry.get("key") or "") in wanted]
+
+
+def row_finish(row: Any, finish: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """카드에 실을 ``{finish, group_day}`` — 날짜 완료 단추(``finish['date']``)는 그 날 묶음 줄의 카드에만 둔다.
+
+    ``row['date_group']`` 은 날짜 묶음 줄 사본(:func:`group_files` 와 같은 모양). 나눔 줄이 아니거나 · 단추가 날짜 완료가
+    아니면(주문 통째 · 공장 완료) 받은 그대로다. ``group_day`` 는 화면이 30초 받아 오기 때도 같은 판정을 하도록 카드에 싣는 날이다.
+    """
+    group = row.get("date_group") if isinstance(row, dict) else None
+    day = str((group.get("day") if isinstance(group, dict) else getattr(group, "day", None)) or "") if group is not None else ""
+    if finish and finish.get("date") and day and finish.get("date") != day:
+        finish = None
+    return {"finish": finish, "group_day": day}
 
 
 def key_day(sd: Any, key: str, *, groups: Optional[list[DateGroup]] = None) -> Optional[str]:

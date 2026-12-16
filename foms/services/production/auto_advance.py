@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import logging
 from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
@@ -49,6 +50,8 @@ from foms.services.production.date_groups import (
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import cards_used, complete_ready
 from models import Order, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 PRODUCTION_STAGE_CODES = ("PRODUCTION", "생산")
 DATE_PATTERN = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -87,12 +90,16 @@ def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int
         .all()
     )
     ids = {int(r[0]) for r in rows}
-    for oid, sd in db.query(Order.id, Order.structured_data).filter(*base).order_by(Order.id).all():
-        if int(oid) in ids:
-            continue
-        groups = date_groups(_ensure_dict(sd))
-        if groups and groups[0].day <= limit:
-            ids.add(int(oid))
+    try:
+        for oid, sd in db.query(Order.id, Order.structured_data).filter(*base).order_by(Order.id).all():
+            if int(oid) in ids:
+                continue
+            groups = date_groups(_ensure_dict(sd))
+            if groups and groups[0].day <= limit:
+                ids.add(int(oid))
+    except Exception:  # 날짜 나눔 후보 읽기가 깨져도 주문 칸 날짜로 고른 주문은 그대로 넘긴다
+        logger.exception("[PRODUCTION] auto-advance split candidates failed limit=%s", limit)
+        db.rollback()
     return sorted(ids)
 
 
@@ -213,6 +220,10 @@ def _advance_split(db: Any, order: Any, marks: Any, groups: list[DateGroup], use
     notes.extend(text for _day, text in sorted(lines))
     left = remaining_groups(sd)
     if not left and groups[-1].day <= limit and not complete_blocked(sd, block=block):
+        # 날짜 표시가 다 살아 있어도 주문 통째로 다시 본다 — [수정 제작]으로 다시 연 카드 · 단계를 생산으로 되돌린 뒤 공장이
+        # 다시 하는 중인 주문은 나눔 아닌 주문과 똑같이 넘기지 않는다(카드 · 칸을 하나도 안 쓴 주문은 True 라 그대로 넘긴다).
+        if not complete_ready(sd, marks):
+            return "production_in_progress"
         return _transition(db, order, user, batch=batch)
     if to_mark:
         return DATES_MARKED
@@ -233,7 +244,8 @@ def _write_date_marks(db: Any, order: Any, to_mark: list[DateGroup], user: Any, 
             if day in fresh:
                 write_date_done(sd, fresh[day], user, source=SOURCE_AUTO, batch=batch, at_iso=at_iso)
                 sess.add(OrderEvent(order_id=order_id, event_type=DATE_COMPLETED_EVENT, created_by_user_id=user.id,
-                                    payload={"day": day, "batch": batch, "source_screen": batch, "auto_advance": True,
+                                    payload={"date": day, "uids": list(fresh[day].uids),
+                                             "keys": list(fresh[day].need_keys), "batch": batch, "source_screen": batch, "auto_advance": True,
                                              "change_method": "AUTO", "domain": "PRODUCTION_DOMAIN"}))
         target.structured_data = sd
         flag_modified(target, "structured_data")

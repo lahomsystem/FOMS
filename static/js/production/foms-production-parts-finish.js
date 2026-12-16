@@ -86,7 +86,8 @@
     var cards = window.FomsPartsCards;
     [].slice.call(root.querySelectorAll('[data-pp-card][data-order-id="' + id + '"]')).forEach(function (c) {
       if (partOf(c) !== INSPECT) { return; }
-      if (fin) { c.setAttribute('data-pp-finish', JSON.stringify(fin)); } else { c.removeAttribute('data-pp-finish'); }
+      var own = !fin || !fin.date || !attr(c, 'data-pp-gday') || attr(c, 'data-pp-gday') === fin.date; // 날짜 완료 단추는 그 날 줄 카드에만(date_groups.row_finish 와 같은 판정)
+      if (fin && own) { c.setAttribute('data-pp-finish', JSON.stringify(fin)); } else { c.removeAttribute('data-pp-finish'); }
       if (cards && cards.render) { cards.render(c); }
     });
   }
