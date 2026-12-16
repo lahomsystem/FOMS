@@ -143,7 +143,7 @@ def _held_cell(held: list[Any], today: datetime.date, lang: str = KO) -> dict[st
 
 
 def part_holder(sd: Any, marks: list[Any], part: str, step: dict[str, Any], today: datetime.date,
-                lang: str = KO) -> dict[str, Any]:
+                lang: str = KO, keys: Optional[list[str]] = None) -> dict[str, Any]:
     """공정 칸 하나 아래 이름.
 
     Args:
@@ -153,14 +153,16 @@ def part_holder(sd: Any, marks: list[Any], part: str, step: dict[str, Any], toda
         step: 첫 화면 공정 칸(``home_steps`` 하나 — ``by`` 가 손 체크한 사람).
         today: KST 오늘.
         lang: 칸 글 언어(이름은 적힌 그대로 — 영어 계정 태블릿 날짜 줄, 설계서 2026-12-03 §4-3). PC 마우스 글 ``tip`` 은 늘 한글.
+        keys: 날짜 나눔 줄이면 그 날 몫 도면 열쇠 — "재단 3/5" · 칸 아래 이름을 그 장만으로 센다(없으면 주문 전체).
 
     Returns:
         ``{kind: done|held|none, name, tail, old, label, aria, tip, progress}`` — ``label`` 은 칸 이름("재단" · "재단 3/5"),
         ``tip`` 은 카드를 쓴 파트의 PC 마우스 글(그 밖은 None).
     """
     label = t(PRODUCTION_PART_LABELS[part], lang)
-    progress = part_progress(sd, marks, part)
-    keys = sheet_keys(sd, marks)  # 도면 0장 + 주문 카드 줄 = ['@order'](작업 중 · 완료한 사람 이름이 그 한 장에서)
+    progress = part_progress(sd, marks, part, keys=keys)
+    only = set(keys) if keys is not None else None
+    keys = [k for k in sheet_keys(sd, marks) if only is None or k in only]  # 도면 0장 + 주문 카드 줄 = ['@order'](작업 중 · 완료한 사람 이름이 그 한 장에서)
     rows = marks_by_part(marks).get(part, {})
     partial = progress["uses_cards"] and progress["total_n"] and not progress["done"]
     cell_label = f"{label} {progress['done_n']}/{progress['total_n']}" if partial else label
@@ -235,7 +237,9 @@ def attach_part_holders(rows: Iterable[dict[str, Any]], marks_by_order: dict[int
             continue
         sd = row.get("structured_data") or {}
         marks = list(marks_by_order.get(int(row["id"]), []))
-        holders = [part_holder(sd, marks, step["key"], step, today, lang) for step in row["home_steps"]]
+        group = row.get("date_group")  # 날짜 나눔 줄 사본(date_panes.apply_group) — 그 날 몫 도면만 센다
+        keys = list(group["keys"]) if group and group.get("keys") else None
+        holders = [part_holder(sd, marks, step["key"], step, today, lang, keys) for step in row["home_steps"]]
         row["part_holders"] = holders
         row["part_miss"] = stage_miss(row, holders, lang)
         row["stage_none"] = stage_none(row, holders, lang)

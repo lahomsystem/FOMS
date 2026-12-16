@@ -20,6 +20,7 @@ from foms.services.production.drawing_arrival import (
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.pc_view import attach_late_rows, attach_pc_rows, pc_due
 from foms.services.production.date_panes import apply_group, group_on
+from foms.services.production.factory_home import regroup_factory_row
 from foms.services.production.lang import KO, t
 from foms.services.production.separate_rows import sep_on
 from foms.services.production.ship_dates import (
@@ -221,6 +222,7 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
             attach_late_rows([copy], today)
     if group is not None:
         apply_group(copy, group)
+        regroup_factory_row(copy, group.keys, group.uids)  # 공장 칩 · 공장별 도면 수도 그 날 몫만(2026-12-16 운영 6385)
         if 'pc_due' in row:  # PC 시공일 칸 외 n 도 그 날 묶음으로(판정 날과 같은 장은 위에서 다시 안 센다 — F5)
             attach_pc_rows([copy], today)
     return copy

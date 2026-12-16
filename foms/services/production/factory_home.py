@@ -28,6 +28,7 @@ from foms.services.orders.drawing_factory import (
     sheet_factory,
 )
 from foms.services.production.factory_constants import FACTORIES, factory_label
+from foms.services.production.factory_item_chips import item_factory_chips
 from foms.services.production.part_access import can_finish_factory, can_revert_completed
 from foms.services.production.part_constants import MARK_STATE_DONE, PART_INSPECT, WORK_PART_KEYS
 from foms.services.production.part_progress import complete_state, part_done
@@ -41,27 +42,31 @@ def factory_finished(sd: Any, marks: Iterable[Any], factory: int) -> bool:
     return bool(keys) and all(part_done(sd, marks, part, factory=factory) for part in WORK_PART_KEYS)
 
 
-def factory_counts(sd: Any) -> dict[int, int]:
-    """공장 → 지금 장 수(장이 없는 공장은 0)."""
+def factory_counts(sd: Any, keys: Optional[set[str]] = None) -> dict[int, int]:
+    """공장 → 지금 장 수(장이 없는 공장은 0). ``keys`` 가 있으면 그 장만 센다(날짜 나눔 줄 — 그 날 몫 도면)."""
     counts = {f: 0 for f in FACTORIES}
-    for _entry, factory in current_factories(sd):
-        counts[factory] += 1
+    for entry, factory in current_factories(sd):
+        if keys is None or entry.get("key") in keys:
+            counts[factory] += 1
     return counts
 
 
-def drawing_cell(sd: Any, viewer: int) -> Optional[dict[str, Any]]:
+def drawing_cell(sd: Any, viewer: int, keys: Optional[set[str]] = None) -> Optional[dict[str, Any]]:
     """섞인 주문의 도면 칸(§8-2 · §8-4) — 2공장 장이 없으면 None(지금 "도면 n장" 그대로).
 
     Args:
         sd: 주문 ``structured_data``.
         viewer: 보는 공장(그 줄이 위 · 굵게).
+        keys: 날짜 나눔 줄이면 그 날 몫 도면 열쇠 — 그 장만 센다(그 날 장이 0장이면 None: 줄의 "도면 없음" 그대로).
 
     Returns:
         ``{lines: [{label, n, done, me}], pc: "1공장 3장 · 2공장 2장 완료"}``.
     """
     if not has_second_factory(sd):
         return None
-    counts = factory_counts(sd)
+    counts = factory_counts(sd, keys)
+    if not any(counts.values()):
+        return None
     order = sorted((f for f in FACTORIES if counts[f]), key=lambda f: (f != viewer, f))
     lines = [{"label": factory_label(f), "n": counts[f], "done": factory_done_entry(sd, f) is not None, "me": f == viewer}
              for f in order]
@@ -87,19 +92,51 @@ def attach_factory_rows(rows: Iterable[dict[str, Any]], *, viewer: int, group: O
     for row in rows:
         if row.get("home_view") != "prod":
             continue
-        sd = row.get("structured_data") or {}
-        cell = drawing_cell(sd, viewer)
-        if cell is not None:
-            row["fac_dw"] = cell
-        if group is None:
-            continue
-        counts = factory_counts(sd)
-        if not any(counts.values()):
-            continue
-        if not counts.get(group):
-            row["fac_elsewhere"] = factory_label(next(f for f in FACTORIES if f != group))  # 묶음 머리 "2공장 작업"
-        elif cell is not None and factory_done_entry(sd, group) is not None:
-            row["fac_done"] = _done_tail(sd, group, counts)
+        row["fac_scene"] = (viewer, group)  # 날짜 나눔 줄 사본이 그 날 몫으로 다시 셀 때 쓴다(regroup_factory_row)
+        _attach_row(row, viewer, group, None)
+
+
+def _attach_row(row: dict[str, Any], viewer: int, group: Optional[int], keys: Optional[set[str]]) -> None:
+    """한 줄의 2공장 칸(``fac_dw`` · ``fac_elsewhere`` · ``fac_done``) — ``keys`` 가 있으면 그 장만으로 센다."""
+    sd = row.get("structured_data") or {}
+    cell = drawing_cell(sd, viewer, keys)
+    if cell is not None:
+        row["fac_dw"] = cell
+    if group is None:
+        return
+    counts = factory_counts(sd, keys)
+    if not any(counts.values()):
+        return
+    if not counts.get(group):
+        row["fac_elsewhere"] = factory_label(next(f for f in FACTORIES if f != group))  # 묶음 머리 "2공장 작업"
+    elif cell is not None and factory_done_entry(sd, group) is not None:
+        row["fac_done"] = _done_tail(sd, group, counts)
+
+
+def regroup_factory_row(row: dict[str, Any], keys: Iterable[str], uids: Iterable[str]) -> None:
+    """날짜 나눔 줄 사본(``date_panes.apply_group`` 뒤)의 공장 칸을 그 날 몫으로 다시 센다.
+
+    공장 칸은 날짜로 나누기 전 주문 한 줄에 달려서(``attach_factory_rows`` · ``attach_item_factory_chips``) 사본이 주문 전체 값을
+    그대로 물려받는다 — 운영 12/17 줄에 첫날 제품 칩 · '1공장 4장 완료'가 같이 보였다(2026-12-16). 공장 칸이 없는 줄은 그대로.
+
+    Args:
+        row: 장마다 만든 줄 사본(바꾼다).
+        keys: 그 날 몫 도면 열쇠.
+        uids: 그 날 제품 열쇠(``item_ref``).
+    """
+    if "fac_items" in row:
+        chips = item_factory_chips(row.get("structured_data"), refs=set(uids))
+        if chips:
+            row["fac_items"] = chips
+        else:
+            row.pop("fac_items")
+    scene = row.get("fac_scene")
+    if scene is None:
+        return
+    for field in ("fac_dw", "fac_elsewhere", "fac_done"):
+        row.pop(field, None)
+    if row.get("home_view") == "prod":
+        _attach_row(row, scene[0], scene[1], set(keys))
 
 
 def attach_factory_stage(rows: Iterable[dict[str, Any]], marks: Iterable[Any], group: int) -> None:
@@ -237,5 +274,5 @@ def factory_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label:
     return view
 
 
-__all__ = ["attach_factory_rows", "attach_factory_stage", "drawing_cell", "factory_counts", "factory_finished", "factory_left_message",
+__all__ = ["attach_factory_rows", "attach_factory_stage", "drawing_cell", "factory_counts", "factory_finished", "factory_left_message", "regroup_factory_row",
            "factory_offer", "factory_ready", "factory_sheet_view", "factory_step_fields"]

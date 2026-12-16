@@ -25,11 +25,12 @@ from foms.services.production_dashboard_display import _production_product_label
 _CHIP_VIEWS = ("prod", "done")
 
 
-def item_factory_chips(sd: Any) -> list[dict[str, Any]] | None:
+def item_factory_chips(sd: Any, refs: set[str] | None = None) -> list[dict[str, Any]] | None:
     """제품마다 공장 글(``"1공장"``) 목록 — 칩을 달 것이 없으면 None.
 
     Args:
         sd: 주문 ``structured_data``.
+        refs: 날짜 나눔 줄이면 그 날 제품 열쇠(``item_ref``) — 그 제품만 싣는다(품목 칸 글이 그 날 제품만인 것과 같게).
 
     Returns:
         ``[{name, labels}]``(품목 칸 글과 같은 순서) 또는 None(확정 도면 없음 · 이름 있는 제품 없음).
@@ -37,7 +38,7 @@ def item_factory_chips(sd: Any) -> list[dict[str, Any]] | None:
     sd = sd if isinstance(sd, dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
     named = [(i, _production_product_label([it])) for i, it in enumerate(raw) if isinstance(it, dict) and not is_item_cancelled(it) and not is_no_drawing(it)]
-    named = [(i, name) for i, name in named if name]
+    named = [(i, name) for i, name in named if name and (refs is None or item_ref(raw, i) in refs)]
     sheets = current_factories(sd)
     if not named or not sheets:
         return None
