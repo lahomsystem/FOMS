@@ -31,6 +31,7 @@ __all__ = [
     "enabled",
     "open_cycle",
     "remake_open",
+    "complete_gate_message",
     "revisit_early_message",
     "revisit_ready",
     "visit_date",
@@ -101,6 +102,16 @@ def revisit_ready(cycle: Any) -> bool:
     visit = _dict(_dict(cycle).get("visit"))
     workers = [str(w).strip() for w in (visit.get("workers") or []) if str(w or "").strip()]
     return bool(visit_date(cycle)) and bool(workers)
+
+
+def complete_gate_message(sd: Any, today_iso: str) -> Optional[str]:
+    """[시공 완료] 문지기 — 열린 재시공이 날짜 · 기사님이 없거나 재방문 날 전이면 안내 글, 아니면 None."""
+    cycle = open_cycle(sd)
+    if cycle is None:
+        return None
+    if not revisit_ready(cycle):
+        return REMAKE_GATE_MESSAGE
+    return revisit_early_message(cycle, today_iso)
 
 
 def revisit_early_message(cycle: Any, today_iso: str) -> Optional[str]:
