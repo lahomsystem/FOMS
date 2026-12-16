@@ -13,8 +13,8 @@
 | t | 칸 | 언제 |
 |---|---|---|
 | hello | proto | native 파일이 켜질 때 한 번 |
-| open | rect{x,y,w,h}(CSS px, 쓰는 층 svg 의 getBoundingClientRect), dpr, base_w, base_h, tool, color, width, alpha | 쓰기 화면이 열릴 때 |
-| rect | rect, dpr | 확대 · 이동 · 창 크기가 바뀔 때(rAF 로 견줘 바뀔 때만) |
+| open | rect{x,y,w,h}(CSS px, 쓰는 층 svg 의 getBoundingClientRect), clip{x,y,w,h}(rect 가운데 그림 칸에 보이는 부분, 0.3.7+), dpr, base_w, base_h, tool, color, width, alpha | 쓰기 화면이 열릴 때 |
+| rect | rect, clip, dpr | 확대 · 이동 · 창 크기가 바뀔 때(rAF 로 견줘 바뀔 때만) |
 | tool | tool, color, width, alpha | 도구 · 색 · 굵기를 바꿀 때 |
 | lock | on(bool) | 저장 중 · 묻는 창이 떠 있을 때 on — 앱은 펜을 웹으로 넘긴다 |
 | ack | id | stroke 를 objs 에 넣고 SVG 를 붙여 화면에 그려진 다음 프레임(rAF 두 번) |
@@ -33,7 +33,7 @@ tool 값: `pen` · `marker` · `arrow` · `eraser` · `text`(웹 pen-ink.js 의 
 | diag | strokes[...] | 획 요약 묶음(1~20획, 2초에 한 번까지). 웹이 POST /api/production/pen-log 형식으로 보낸다 |
 
 ## 앱이 펜을 가로채는 조건
-open 이고 lock 이 아니며, 사건에 STYLUS/ERASER 포인터가 있고 그 DOWN 위치가 rect 안일 때. 손가락만 있으면 통째로 WebView(두 손가락 확대 · 이동 그대로). 펜이 떠난 지 0.6초 안의 손가락과 touchMajor 가 큰 손바닥은 버린다.
+open 이고 lock 이 아니며, 사건에 STYLUS/ERASER 포인터가 있고 그 DOWN 위치가 rect 안일 때(clip 이 오면 clip 안이기도 해야 한다 — 0.3.7 부터, 확대한 그림이 위 메뉴를 덮어도 메뉴는 웹이 받는다). 손가락만 있으면 통째로 WebView(두 손가락 확대 · 이동 그대로). 펜이 떠난 지 0.6초 안의 손가락과 touchMajor 가 큰 손바닥은 버린다.
 
 ## 젖은 선 지우기
 pen · marker 획은 앱이 androidx.ink 로 그린다. PenGate 가 Save 면 stroke 를 보내고, 웹의 ack 가 오면 그 젖은 선을 지운다. Discard 면 바로 지운다. ack 가 1초 안에 안 오면 지우고 diag 에 적는다.
@@ -48,7 +48,7 @@ pen · marker 획은 앱이 androidx.ink 로 그린다. PenGate 가 Save 면 str
 - 진단 화면 위에 "서버로 보냄 N획 · 남은 M획" 이 뜬다(N = 웹으로 넘긴 획 수).
 
 ### 앱 잉크 (InkOverlay, 획 하나)
-`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1, len:움직인 길이 px, box:그은 범위 긴 변 px, gapms:앞 펜 UP 뒤 ms(-1 = 첫 획), mdl:기기 이름}` — len · box · gapms · mdl 은 0.3.2 부터(작게 쓴 획과 뜬 펜 가짜 가르기). 0.3.3 부터 획 잇기를 꺼서 stitch 는 늘 0, 획은 펜을 떼는 즉시 보낸다. 0.3.4 부터 젖은 선 · 저장 점은 마지막 3점 평균으로 다듬은 점(pen/Smooth.kt), len · box 는 다듬기 전 실제 점 기준 0.3.5 부터 필압이 0.2 를 한 번도 넘지 않은 획은 그리지 않고 버린다(뜬 펜 가짜 선, PenGate confirmThreshold) · cx:1 = 운영체제가 획을 취소함 · palm:N = 획 도중 닿은 손가락·손바닥 수. 0.3.6 부터 젖은 선 끝 점이 앞 점과 같으면 0.01px · 1ms 밀어 닫는다(pen/WetClose.kt, 깜빡임). 웹은 앱 획을 화면 1px 대신 기기 1/4px 로 거른다(작은 글자 점 보존).
+`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1, len:움직인 길이 px, box:그은 범위 긴 변 px, gapms:앞 펜 UP 뒤 ms(-1 = 첫 획), mdl:기기 이름}` — len · box · gapms · mdl 은 0.3.2 부터(작게 쓴 획과 뜬 펜 가짜 가르기). 0.3.3 부터 획 잇기를 꺼서 stitch 는 늘 0, 획은 펜을 떼는 즉시 보낸다. 0.3.4 부터 젖은 선 · 저장 점은 마지막 3점 평균으로 다듬은 점(pen/Smooth.kt), len · box 는 다듬기 전 실제 점 기준 0.3.5 부터 필압이 0.2 를 한 번도 넘지 않은 획은 그리지 않고 버린다(뜬 펜 가짜 선, PenGate confirmThreshold) · cx:1 = 운영체제가 획을 취소함 · palm:N = 획 도중 닿은 손가락·손바닥 수. 0.3.6 부터 젖은 선 끝 점이 앞 점과 같으면 0.01px · 1ms 밀어 닫는다(pen/WetClose.kt, 깜빡임). 0.3.7 부터 펜은 clip(보이는 그림 칸) 안에서만 받는다. 웹은 앱 획을 화면 1px 대신 기기 1/4px 로 거른다(작은 글자 점 보존).
 ack 가 1초 안에 안 오면 `ack:0` 이 붙는다.
 
 ### 진단 화면 (RawSignalView, 펜 DOWN ~ UP 하나)
