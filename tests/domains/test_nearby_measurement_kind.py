@@ -345,3 +345,35 @@ def test_construction_loader_filters_soft_deleted_orders() -> None:
 
     sql = next(s for s in statements if "order_schedule_dates" in s and "FROM orders" in s)
     assert "orders.deleted_at IS NULL" in sql
+
+
+def _seed_freelancer(match_name: str) -> None:
+    """켜진 프리랜서 1명을 만든다(맞출 이름 = 실측 일정 담당 이름)."""
+    from foms.services.sales_commission.settings import load_settings, save_freelancer
+    from tests.support.users import create_user
+
+    user = create_user(f"nearby-fl-{match_name}", name=f"프리랜서계정-{match_name}",
+                       role="STAFF", team="SALES", returns="user")
+    save_freelancer(
+        db_session, user.id,
+        {"match_name": match_name, "start_month": "2020-01", "tax_type": "NONE", "active": True},
+        base_version=load_settings(db_session)[0], actor_user_id=None)
+    db_session.commit()
+
+
+def test_measurement_kind_drops_freelancer_manager_and_keeps_own_staff(client, monkeypatch) -> None:
+    """담당이 켜진 프리랜서인 실측 일정은 후보에서 빠지고, 우리 영업 직원 일정은 남는다(대조군)."""
+    _login_as_admin(client, "nearby-measure-freelancer")
+    own_id = _create_order_id(measurement_date="2026-05-12", customer_name="Own Staff")
+    free_id = _create_order_id(
+        measurement_date="2026-05-12", customer_name="Freelancer Job",
+        structured_data={"parties": {"manager": {"name": "박프리"}}},
+    )
+    _seed_freelancer("박프리")
+
+    _patch_measurement_compute(monkeypatch)
+    payload = _get_measurement(client).get_json()
+
+    ids = {item["id"] for item in payload["by_distance"]}
+    assert ids == {own_id}
+    assert free_id not in ids

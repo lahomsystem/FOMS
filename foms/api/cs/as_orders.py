@@ -109,6 +109,7 @@ from foms.services.orders.as_schedule_link import (
     relink,
 )
 from foms.services.orders import sales_delivery_link as sdl
+from foms.services.orders.sales_delivery_staff import is_freelancer_name, resolve_assignable_manager
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_mutation_policy import team_has_capability
 from foms.services.orders.revision import RevisionError, execute_order_mutation
@@ -1963,14 +1964,16 @@ def api_as_schedule_link(order_id: int):
 # `schedule.as_visit.schedule_link`(위 섹션)과 **다른 축**이다 — 서로 건드리지 않는다.
 _SALES_DELIVERY_ACTIONS = (
     "assign", "reassign", "ack", "unassign", "deliver", "undeliver", "parcel", "parcel_cancel",
+    "set_manager",
 )
 _SALES_DELIVERY_ACTION_LABELS = {
     "assign": "배정", "reassign": "재배정", "ack": "일정변경 확인", "unassign": "배정 해제",
     "deliver": "전달 완료", "undeliver": "전달 완료 취소",
     "parcel": "택배 전환", "parcel_cancel": "택배 전환 취소",
+    "set_manager": "전달 담당 변경",
 }
 # 링크가 있어야만 성립하는 액션(없으면 409).
-_SALES_DELIVERY_LINK_REQUIRED = ("reassign", "ack", "deliver", "undeliver")
+_SALES_DELIVERY_LINK_REQUIRED = ("reassign", "ack", "deliver", "undeliver", "set_manager")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -2095,7 +2098,11 @@ def _resolve_sales_delivery_ref(db: Session, raw_ref_id: object, *, as_order_id:
         return None, (
             jsonify({"success": False, "message": "기준 주문에 실측일이 없어 배정할 수 없습니다."}),
             400)
-    return (ref_id, ref_date, _ref_measurement_manager(ref)), None
+    ref_manager = _ref_measurement_manager(ref)
+    if is_freelancer_name(db, ref_manager):
+        return None, (
+            jsonify({"success": False, "message": "프리랜서 실측 일정에는 태울 수 없습니다."}), 400)
+    return (ref_id, ref_date, ref_manager), None
 
 
 def _plan_sales_delivery(db: Session, order: Order, data: Dict[str, Any]):
@@ -2125,6 +2132,14 @@ def _plan_sales_delivery(db: Session, order: Order, data: Dict[str, Any]):
         return (action, ref_id, ref_date, ref_manager, ref_date, existing), None
     ref_current = (
         _current_measurement_date(db, existing.get("ref_order_id")) if existing else None)
+    if action == "set_manager":
+        if existing.get("status") == sdl.STATUS_DELIVERED:
+            return None, (
+                jsonify({"success": False, "message": "이미 전달을 마친 건은 담당을 바꿀 수 없습니다."}), 409)
+        picked = resolve_assignable_manager(db, data.get("manager_name"))
+        if picked is None:
+            return None, (jsonify({"success": False, "message": "고를 수 없는 담당입니다."}), 400)
+        return (action, None, None, picked, ref_current, existing), None
     return (action, None, None, None, ref_current, existing), None
 
 
@@ -2135,14 +2150,15 @@ def _apply_sales_delivery(
 ) -> Dict[str, Any]:
     """잠긴 sd 에 전달 배정 액션을 적용한다(``_run_sd_mutation`` 의 apply 본체).
 
-    AS 타임라인 system 항목은 ``assign``·``unassign``·``deliver``·``parcel`` 4개만 남긴다 —
+    AS 타임라인 system 항목은 ``assign``·``unassign``·``deliver``·``parcel`` 4개와, 담당이 실제로
+    바뀐 ``set_manager`` 만 남긴다 —
     ``ack``/``reassign``/``undeliver``/``parcel_cancel`` 은 정정·확인이라 노이즈만 늘린다
     (스펙 §5). 같은 액션을 두 번 눌러도 상태가 실제로 바뀔 때만 남긴다.
 
     Args:
-        sd: 잠긴 주문 structured_data 사본. action: 8종 액션 중 하나.
+        sd: 잠긴 주문 structured_data 사본. action: 9종 액션 중 하나.
         ref_order_id: 기준 실측 주문 id(assign/reassign 만). ref_date: 서버 재조회 실측일.
-        ref_manager: 서버 재조회 담당자 스냅샷. ref_current_date: ack 가 굳힐 현재 실측일.
+        ref_manager: 서버 재조회 담당자 스냅샷(set_manager 는 새 전달 담당). ref_current_date: ack 가 굳힐 현재 실측일.
         user_id: actor id. user_name: actor 표시명.
         carrier: 택배사(parcel). tracking_no: 송장번호(parcel).
 
@@ -2179,6 +2195,10 @@ def _apply_sales_delivery(
         if sdl.read_link(sd) is None:
             raise ValueError("배정된 실측 일정이 없습니다.")
         sdl.unmark_delivered(sd)
+    elif action == "set_manager":
+        changed, before = sdl.set_ref_manager(sd, ref_manager)
+        if changed:
+            append_system_log(sd, text=f"전달 담당 변경: {before or '미정'} → {ref_manager}")
     elif action == "parcel":
         was_parcel = sdl.read_method(sd) == sdl.METHOD_PARCEL
         sdl.set_method(sd, sdl.METHOD_PARCEL,
@@ -2228,7 +2248,7 @@ def _sales_delivery_text(value: object, limit: int = 60) -> Optional[str]:
 @login_required
 @erp_edit_required
 def api_as_sales_delivery(order_id: int):
-    """AS 영업 전달 배정 쓰기. body ``{action, ref_order_id?, carrier?, tracking_no?}``.
+    """AS 영업 전달 배정 쓰기. body ``{action, ref_order_id?, carrier?, tracking_no?, manager_name?}``.
 
     실측일(D0)·담당자는 서버가 기준 실측 주문에서 다시 읽는다 — 클라이언트가 보낸
     값은 참고도 하지 않는다(스펙 §5, stale 방지).
@@ -2238,7 +2258,7 @@ def api_as_sales_delivery(order_id: int):
 
     Returns:
         200 ``{'success', 'link', 'drift', 'display_state', 'method'}`` /
-        400 잘못된 action·ref 없음·자기참조·실측일 없음 / 404 기준 주문 없음·삭제됨 /
+        400 잘못된 action·ref 없음·자기참조·실측일 없음·프리랜서 실측 일정·고를 수 없는 담당 / 404 기준 주문 없음·삭제됨 /
         409 링크 없음·무결성.
     """
     db = get_db()
@@ -2254,6 +2274,9 @@ def api_as_sales_delivery(order_id: int):
         # 멱등: 이미 해제된 배정의 재요청에 REV bump·receipt·system 로그를 남기지 않는다
         # (schedule-link unlink 선례 — 무변경에 mutation 을 돌리지 않는다).
         return jsonify(_sales_delivery_payload(order.structured_data, None))
+    if action == "set_manager" and existing.get("ref_manager") == ref_manager:
+        # 멱등: 같은 사람으로 다시 보내면 REV bump·receipt·system 로그를 남기지 않는다.
+        return jsonify(_sales_delivery_payload(order.structured_data, ref_current))
     user_id = session.get("user_id")
     user = get_user_by_id(user_id)
     captured: Dict[str, Any] = {}

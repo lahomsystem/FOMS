@@ -3,6 +3,7 @@
  *
  * 스펙: docs/specs/2026-09-09-as-sales-delivery-measurement-assignment-design.md §6.2·§7
  * POST /api/orders/<id>/sales-delivery  body {"action":"deliver"}
+ * 전달 담당 바꾸기 칸([data-meas-sd-manager-select])은 같은 주소에 {"action":"set_manager","manager_name":...}.
  *
  * - CSRF 는 전역 인터셉터(templates/partials/shared/csrf_bootstrap.html)가 붙인다. 수동 부착 금지.
  * - 실패를 .alert 로만 알리지 않는다(5초 자동 닫힘 = 무음 실패). 버튼 옆 인라인 텍스트 병행.
@@ -69,6 +70,53 @@
       setMessage(card, '전달 완료 실패: ' + ((err && err.message) || '알 수 없는 오류'), true);
     }
   }
+
+  async function changeManager(select) {
+    var card = select.closest ? select.closest('.meas-sd-card') : null;
+    var orderId = select.getAttribute('data-meas-sd-manager-select');
+    var before = select.getAttribute('data-meas-sd-manager-current') || '';
+    var picked = select.value;
+    if (!orderId || !picked || picked === before || select.disabled) return;
+    select.disabled = true;
+    setMessage(card, '전달 담당 바꾸는 중...', false);
+    try {
+      var res = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/sales-delivery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set_manager', manager_name: picked })
+      });
+      var data = null;
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        data = null;
+      }
+      if (!res.ok || !data || data.success !== true) {
+        throw new Error(
+          (data && (data.message || data.error)) || ('요청 실패 (HTTP ' + res.status + ')')
+        );
+      }
+      var link = data.link || {};
+      var saved = link.ref_manager || picked;
+      select.setAttribute('data-meas-sd-manager-current', saved);
+      var nameEl = card ? card.querySelector('[data-meas-sd-who-name]') : null;
+      if (nameEl) nameEl.textContent = saved;
+      setMessage(card, '전달 담당을 ' + saved + ' 님으로 바꿨습니다.', false);
+    } catch (err) {
+      select.value = before;
+      if (select.value !== before) select.value = '';
+      setMessage(card, '전달 담당 변경 실패: ' + ((err && err.message) || '알 수 없는 오류'), true);
+    } finally {
+      select.disabled = false;
+    }
+  }
+
+  document.addEventListener('change', function (evt) {
+    var target = evt.target;
+    if (!target || !target.closest) return;
+    var select = target.closest('[data-meas-sd-manager-select]');
+    if (select) changeManager(select);
+  });
 
   document.addEventListener('click', function (evt) {
     var target = evt.target;
