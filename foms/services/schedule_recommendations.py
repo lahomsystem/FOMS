@@ -24,6 +24,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.geocode_helpers import get_order_display_address
 from foms.services.erp_display import normalize_manager_name
 from foms.services.erp_order_flags import is_erp_order_record
+from foms.services.orders.sales_delivery_staff import drop_freelancer_items
 from models import Order, OrderScheduleDate
 
 SEARCH_RADII_KM = [1.0, 3.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0]
@@ -255,7 +256,7 @@ def load_measurement_nearby_valid_items(
 
     후보 = ``OrderScheduleDate.kind='measurement'`` 이고 date >= ``ref_date``.
     제외 = soft-delete·ERP 초안(``active_filter``) / 자가실측(``is_self_measurement`` 또는 status
-    SELF_MEASUREMENT·SELF_MEASURED) / 지방(``is_regional``).
+    SELF_MEASUREMENT·SELF_MEASURED) / 지방(``is_regional``) / 담당이 켜진 프리랜서인 일정.
     예산은 시공 로더와 같다: ``load_only`` + ``selectinload`` + DB 캡 2500.
 
     Args:
@@ -315,7 +316,8 @@ def load_measurement_nearby_valid_items(
         if not get_order_measurement_schedule_date(order, ref_date):
             continue
         valid_items.append(build_measurement_candidate_item(order, ref_date))
-    return valid_items
+    # 담당이 켜진 프리랜서인 실측 일정은 AS 전달 건을 태울 후보가 아니다(AS 탭 [실측에 태우기]).
+    return drop_freelancer_items(db, valid_items)
 
 
 def resolve_nearby_start_coordinates(

@@ -190,6 +190,26 @@ def ack_link(sd: dict, ref_current_date: Any) -> bool:
     return True
 
 
+def set_ref_manager(sd: dict, manager: str | None) -> tuple[bool, str | None]:
+    """링크의 전달 담당(ref_manager)만 바꾼다 — 실측일 · 확인 · 전달 상태는 건드리지 않는다.
+
+    Args:
+        sd: 주문 structured_data(제자리에서 변형된다).
+        manager: 새 전달 담당 이름.
+
+    Returns:
+        ``(바꿨는지, 예전 이름)``. 링크가 없거나 이름이 그대로면 ``(False, 예전 이름)``.
+    """
+    link = read_link(sd)
+    if link is None:
+        return False, None
+    before = link.get("ref_manager")
+    if before == manager:
+        return False, before
+    link["ref_manager"] = manager
+    return True, before
+
+
 def mark_delivered(sd: dict, *, at: datetime | None = None, by: str | None = None) -> bool:
     """전달 완료를 기록한다(status → delivered).
 

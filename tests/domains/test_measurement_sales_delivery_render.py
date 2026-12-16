@@ -26,7 +26,7 @@ from models import Order, OrderScheduleDate, User
 _ROOT = Path(__file__).resolve().parents[2]
 _CSS_ASSET = "css/contexts/measurement/measurement-sales-delivery.css"
 _JS_ASSET = "js/measurement/measurement-sales-delivery.js"
-_ASSET_PIN = "20261109f"
+_ASSET_PIN = "20261216a"
 
 
 def _login_erp_admin(client, username="measurement_sd_admin"):
@@ -399,3 +399,48 @@ def test_delivery_row_manager_is_linked_measurement_manager(client):
     assert 'title="고애희 배정"' in cell.group(1)
     js = (_ROOT / "static" / "js" / "measurement" / "dashboard.js").read_text(encoding="utf-8")
     assert "syncDeliveryRowManagers(pairs);" in js
+
+
+def _seed_measurement_staff(names):
+    from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
+    from models import SystemSetting
+
+    db_session.add(SystemSetting(
+        setting_key=ERP_SHIPMENT_SETTINGS_KEY,
+        setting_value={"measurement_manager": [{"name": n, "sort_order": i + 1}
+                                               for i, n in enumerate(names)]}))
+    db_session.commit()
+
+
+def test_card_shows_delivery_manager_with_switch_select_except_freelancer(client):
+    """카드에 '전달: 이름' 과 담당 바꾸기 칸이 뜨고, 명단에서 프리랜서는 빠진다. 전달 완료 건엔 칸이 없다."""
+    from foms.services.sales_commission.settings import load_settings, save_freelancer
+    from tests.support.users import create_user
+
+    today = get_today_kst().strftime("%Y-%m-%d")
+    _login_erp_admin(client)
+    fl_user = create_user("meas-sd-fl", name="프리랜서계정", role="STAFF", team="SALES", returns="user")
+    save_freelancer(
+        db_session, fl_user.id,
+        {"match_name": "박프리", "start_month": "2020-01", "tax_type": "NONE", "active": True},
+        base_version=load_settings(db_session)[0], actor_user_id=None)
+    db_session.commit()
+    _seed_measurement_staff(["이정민", "김영업", "박프리"])
+    ref = _create_measurement_order(customer_name="오세영", on_date=today)
+    delivery = _create_delivery_order(customer_name="한지훈")
+    _assign(delivery, ref.id, ref_date=today)
+
+    body = _fetch_dashboard(client, today)
+
+    assert "data-meas-sd-who-name>이정민<" in body
+    assert f'data-meas-sd-manager-select="{delivery.id}"' in body
+    select_html = re.search(
+        rf'<select[^>]*data-meas-sd-manager-select="{delivery.id}".*?</select>', body, re.S).group(0)
+    assert ">김영업<" in select_html
+    assert ">박프리<" not in select_html  # 프리랜서는 고를 수 없다
+
+    done = _create_delivery_order(customer_name="윤아름")
+    _assign(done, ref.id, ref_date=today, delivered=True)
+    body2 = _fetch_dashboard(client, today)
+    assert f'data-meas-sd-manager-select="{done.id}"' not in body2
+    assert f'data-meas-sd-manager-select="{delivery.id}"' in body2
