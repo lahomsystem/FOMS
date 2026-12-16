@@ -16,13 +16,13 @@ from foms.services.datetime_kst import format_datetime_kst, now_utc_naive, parse
 
 AS_LOG_TYPES = frozenset({
     "reception", "call", "action", "material", "schedule", "memo", "system",
-    "plan", "verdict",
+    "plan", "verdict", "completion",
 })
 # T15 회차 개편으로 입력이 퇴역한 유형. _TYPE_LABELS 는 남긴다 — 기존 기록의 배지는
 # 계속 렌더돼야 한다. 조용히 memo 로 강등하면 구 클라이언트 입력이 무경고로 유형을
 # 잃으므로 coerce 가 명시적으로 거부한다(라우트에서 400).
 _RETIRED_CLIENT_TYPES = frozenset({"action", "schedule"})
-_CLIENT_TYPES = AS_LOG_TYPES - {"system", "verdict"} - _RETIRED_CLIENT_TYPES
+_CLIENT_TYPES = AS_LOG_TYPES - {"system", "verdict", "completion"} - _RETIRED_CLIENT_TYPES
 _DEFAULT_TYPE = "memo"
 # 회차 판정 값. 미결(unresolved) 판정 1건 = 다음 회차 개시(round+1 규약).
 AS_VERDICT_RESOLVED = "resolved"
@@ -37,7 +37,7 @@ AS_LOG_TEXT_MAX = 10000
 _TYPE_LABELS = {
     "reception": "접수", "call": "통화", "action": "방문/조치",
     "material": "자재", "schedule": "일정", "memo": "메모", "system": "시스템",
-    "plan": "방안", "verdict": "판정",
+    "plan": "방안", "verdict": "판정", "completion": "AS 완료",
 }
 
 
@@ -227,6 +227,20 @@ def append_client_log(sd: dict, *, log_type: str, text: str, by: str, by_id: int
     migrate_legacy_into_log(sd)
     entry = build_as_log_entry(
         log_type=log_type, text=sanitize_as_content_html(text), by=by, by_id=by_id,
+        round_no=current_as_round(sd), cycle_id=current_as_cycle_id(sd))
+    sd["shipment"]["as_log"].append(entry)
+    return entry
+
+
+def append_completion_log(sd: dict, *, text: str, by: str, by_id: int | None) -> dict:
+    """기사님 AS 완료 한 줄(type=completion) append. 반환=append된 항목.
+
+    서버 전용 종류라 ``_CLIENT_TYPES`` 에 없다(POST /as/log 로는 못 만든다). 본문 정리 ·
+    id · ts · round · cycle_id 스탬프는 ``append_client_log`` 와 같다.
+    """
+    migrate_legacy_into_log(sd)
+    entry = build_as_log_entry(
+        log_type="completion", text=sanitize_as_content_html(text), by=by, by_id=by_id,
         round_no=current_as_round(sd), cycle_id=current_as_cycle_id(sd))
     sd["shipment"]["as_log"].append(entry)
     return entry
