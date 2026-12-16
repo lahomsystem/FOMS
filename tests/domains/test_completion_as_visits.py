@@ -1,7 +1,6 @@
 """완료 탭 AS 방문 줄(as_visits): 날짜 KST · 자기 것만 · 사진 수 · 다음 회차."""
 
 import datetime
-from types import SimpleNamespace
 
 from werkzeug.security import generate_password_hash
 
