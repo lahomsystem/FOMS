@@ -37,6 +37,11 @@
     var r = c.x.s.svg.getBoundingClientRect();
     return { x: r1(r.left), y: r1(r.top), w: r1(r.width), h: r1(r.height) };
   }
+  function clipOf(c) { // 12-16 확대하면 svg 가 그림 칸(overflow 숨김) 밖 위 메뉴까지 덮는다 — 펜은 보이는 칸 안에서만(앱 0.3.7+, 옛 앱은 무시)
+    var a = c.x.s.svg.getBoundingClientRect(), b = c.x.stage.getBoundingClientRect();
+    var x = Math.max(a.left, b.left), y = Math.max(a.top, b.top);
+    return { x: r1(x), y: r1(y), w: r1(Math.max(0, Math.min(a.right, b.right) - x)), h: r1(Math.max(0, Math.min(a.bottom, b.bottom) - y)) };
+  }
   function dpr() { return Number(window.devicePixelRatio) || 1; }
   function toolOf(c) { // 앱 젖은 선 모양 — 형광펜은 pen-ink.js 의 형광펜 꼴 그대로(startObj)
     var s = c.x.s;
@@ -48,9 +53,9 @@
     var m = toolOf(c);
     c.open = true;
     c.lock = false;
-    c.rect = JSON.stringify(rectOf(c));
+    c.rect = JSON.stringify([rectOf(c), clipOf(c)]);
     c.tool = JSON.stringify(m);
-    post({ t: 'open', rect: rectOf(c), dpr: dpr(), base_w: s.base.w, base_h: s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha });
+    post({ t: 'open', rect: rectOf(c), clip: clipOf(c), dpr: dpr(), base_w: s.base.w, base_h: s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha });
   }
   function sync(c) { // 바뀐 것만 보낸다
     var s = c.x.s;
@@ -58,8 +63,8 @@
     if (!c.open) { if (!s.enabled) { return; } opened(c); }
     var lk = locked(c);
     if (lk !== c.lock) { c.lock = lk; post({ t: 'lock', on: lk }); }
-    var r = JSON.stringify(rectOf(c));
-    if (r !== c.rect) { c.rect = r; post({ t: 'rect', rect: rectOf(c), dpr: dpr() }); }
+    var r = JSON.stringify([rectOf(c), clipOf(c)]);
+    if (r !== c.rect) { c.rect = r; post({ t: 'rect', rect: rectOf(c), clip: clipOf(c), dpr: dpr() }); }
     var m = toolOf(c);
     var tk = JSON.stringify(m);
     if (tk !== c.tool) { c.tool = tk; post({ t: 'tool', tool: m.tool, color: m.color, width: m.width, alpha: m.alpha }); }

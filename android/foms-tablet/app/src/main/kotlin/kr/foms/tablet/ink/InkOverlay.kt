@@ -180,8 +180,7 @@ class InkOverlay(
         toolType == MotionEvent.TOOL_TYPE_STYLUS || toolType == MotionEvent.TOOL_TYPE_ERASER
 
     private fun insideRect(ev: MotionEvent, index: Int): Boolean {
-        val r = bridge.rect ?: return false
-        return r.contains(cssX(ev.getX(index)), cssY(ev.getY(index)))
+        return penInside(bridge.rect, bridge.clip, cssX(ev.getX(index)), cssY(ev.getY(index)))
     }
 
     private fun cancelWeb(ev: MotionEvent) {
