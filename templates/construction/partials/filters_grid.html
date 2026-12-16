@@ -85,11 +85,11 @@
                         <i class="fas fa-redo"></i> 재업로드
                       </button>
                       {% if o.as_received_done | default(false) %}
-                      <button type="button" class="btn btn-outline-secondary btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="openAsReuploadModal" title="본인이 올린 AS 사진만 삭제 후 새로 업로드">
+                      <button type="button" class="btn btn-outline-secondary btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="openAsReuploadModal"{% if o.as_open | default(false) and not can_edit_erp | default(false) %} data-as-open="1"{% endif %} title="본인이 올린 AS 사진만 삭제 후 새로 업로드">
                         <i class="fas fa-redo"></i> AS 재업로드
                       </button>
                       {% else %}
-                      <button type="button" class="btn btn-outline-info btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="openAsAcceptModal">
+                      <button type="button" class="btn btn-outline-info btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="openAsAcceptModal"{% if o.as_open | default(false) and not can_edit_erp | default(false) %} data-as-open="1"{% endif %}>
                         <i class="fas fa-tools"></i> AS 접수
                       </button>
                       {% endif %}

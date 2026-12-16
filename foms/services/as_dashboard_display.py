@@ -23,6 +23,7 @@ from foms.services.erp_display import (
 from foms.services.as_content_safety import as_content_html_to_text, sanitize_as_content_html
 from foms.services.orders.as_availability import as_availability_label
 from foms.services.orders.as_cycle_view import project_as_cycle_row
+from foms.services.orders.as_installer_done import installer_done_entry
 from foms.services.orders.as_log import build_as_timeline_view
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.as_schedule_link import (
@@ -949,6 +950,8 @@ def apply_as_dashboard_row_display_fields(rows, db, *, mobile_v2_active, viewer=
         # 잔존 날짜 삭제 / 새 접수)를 가르는 근거라 행 dict 에 반드시 실려야 한다.
         for _cycle_key, _cycle_val in project_as_cycle_row(r.structured_data).items():
             setattr(r, _cycle_key, _cycle_val)
+        # 기사님이 직접 끝낸 건이면 완료일 칸 아래 "○○ 처리" 글에 쓸 이름(사무실 완료는 빈 값).
+        r.as_done_by = str((installer_done_entry(r.structured_data) or {}).get("by") or "").strip()
     record_phase("rd_loop", (time.perf_counter() - _t_loop0) * 1000)
     record_phase("rd_sanitize", _t_sanitize * 1000)
     record_phase("rd_timeline", _t_timeline * 1000)

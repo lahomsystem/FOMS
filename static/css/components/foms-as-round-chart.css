@@ -361,6 +361,23 @@
   color: #075985;
 }
 
+/* 기사님 AS 완료 내역 — 증상 줄 뒤 · 회차 앞의 초록 블록(시안 AsTabPc 줄 80-94) */
+.as-rchart-done {
+  background: #f0fdf4;
+  border-bottom: 1px solid #dcfce7;
+  padding: 4px 0;
+}
+
+.as-rchart-done__label {
+  display: block;
+  padding: 4px 12px 0;
+  font-size: calc(11.8px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #166534;
+}
+
+.as-rchart-done .as-rchart-row { background: transparent; border-top: none; }
+
 .as-rchart-reception--legacy { background: #f8fafc; border-top-color: #e2e8f0; }
 
 .as-rchart-reception--legacy .as-rchart-reception__label { color: #94a3b8; }

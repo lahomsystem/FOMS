@@ -592,6 +592,7 @@ def test_timeline_type_chip_colors_match_spec():
         "reception": "#1e3a8a",
         "call": "#2563eb",
         "action": "#15803d",
+        "completion": "#15803d",
         "material": "#b45309",
         "schedule": "#7c3aed",
         "memo": "#6b7280",

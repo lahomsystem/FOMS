@@ -618,6 +618,8 @@
     fileInput.setAttribute('accept', /Android/i.test(navigator.userAgent || '') ? 'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*');
   }
 
+  window.fomsPrepAsPhotoInput = prepAsPhotoInput; // 폰 AS 처리 완료 사진 칸(foms-as-done.js)도 같은 길로 갤러리를 연다.
+
   function openAsAcceptModal(orderId) {
     const orderIdInput = document.getElementById('erp-cons-as-order-id');
     if (orderIdInput) orderIdInput.value = orderId;
@@ -667,6 +669,11 @@
       var orderId = btn.getAttribute('data-order-id');
       var action = btn.getAttribute('data-action');
       if (!orderId || !action) return;
+      if (btn.getAttribute('data-as-open') === '1' && (action === 'openAsAcceptModal' || action === 'openAsReuploadModal')) {
+        // 열린 AS 에 또 접수하면 서버가 409 로 막는다 — 창을 열기 전에 먼저 알린다.
+        window.alert('이미 접수된 AS입니다. 처리가 끝났으면 AS 방문 카드에서 [AS 처리 완료]를 눌러 주세요.');
+        return;
+      }
       var fn = window[action];
       if (typeof fn === 'function') fn(orderId);
     });

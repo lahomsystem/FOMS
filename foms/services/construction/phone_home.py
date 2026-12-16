@@ -38,6 +38,7 @@ from foms.services.construction.tablet_first import (
 )
 from foms.services.construction_read_model import CONSTRUCTION_DONE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
+from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.services.orders.construction_dates import attach_remaining_construction_notes
 from foms.services.orders.item_construction_view import annotate_split_rows, done_item_uids
 from foms.services.orders.schedule_row_kind import kind_pair_case
@@ -172,6 +173,8 @@ def _raw_card(row: Any) -> dict:
         "map_query": view["address"].strip(),
         "day_label": date_label(row.day) if getattr(row, "day", "") else "",
         "as_received_done": bool(str(getattr(row, "as_received_date", None) or "").strip()),
+        # 지금 AS 건이 열려 있나(접수 · 진행) — 열린 AS 에는 다시 접수할 수 없다(서버 409). 단추가 창을 열기 전에 알린다.
+        "as_open": cycle_status(current_cycle(sd)) in (AS_RECEIVED, AS_IN_PROGRESS),
         "packing_split": bool(packing_glance(sd)),
         "day_done": False,
         "structured_data": sd,

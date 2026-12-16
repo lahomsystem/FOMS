@@ -420,6 +420,21 @@
       "policy_id": "ERP_EDIT",
       "rule": "/api/orders/<int:order_id>/as/fault"
     },
+    "erp_orders_as.api_as_installer_done": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-done"
+    },
+    "erp_orders_as.api_as_installer_done_cancel": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-done/cancel"
+    },
+    "erp_orders_as.api_as_installer_done_patch": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-done"
+    },
     "erp_orders_as.api_as_log_append": {
       "mode": "guard",
       "policy_id": "ERP_EDIT",

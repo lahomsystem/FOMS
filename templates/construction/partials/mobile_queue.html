@@ -111,16 +111,19 @@
           {% else %}
             {% set task_action = {'label': '시공중', 'icon': 'fas fa-hammer', 'badge_only': true, 'button_class': 'foms-construction-status'} %}
           {% endif %}
-        {% elif o.stage == '시공완료' and o.as_received_done %}
-          {% set task_actions = [
-            {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'},
-            {'label': 'AS 재업로드', 'icon': 'fas fa-redo', 'data_action': 'openAsReuploadModal', 'button_class': 'erp-construction-action'}
-          ] %}
         {% elif o.stage == '시공완료' %}
+          {#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 재업로드] · [AS 접수] 를 감춘다 — 눌러도 서버가 409 로 막고,
+              옛 동작은 사진부터 지운 뒤에 막혀서 사진만 사라졌다(사장님 2026-12-16 "다시 접수를 아예 막음"). -#}
           {% set task_actions = [
-            {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'},
-            {'label': 'AS 접수', 'icon': 'fas fa-tools', 'data_action': 'openAsAcceptModal', 'button_class': 'erp-construction-action'}
+            {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'}
           ] %}
+          {% if not (o.as_open | default(false) and not can_edit_erp | default(false)) %}
+            {% if o.as_received_done %}
+              {% set task_actions = task_actions + [{'label': 'AS 재업로드', 'icon': 'fas fa-redo', 'data_action': 'openAsReuploadModal', 'button_class': 'erp-construction-action'}] %}
+            {% else %}
+              {% set task_actions = task_actions + [{'label': 'AS 접수', 'icon': 'fas fa-tools', 'data_action': 'openAsAcceptModal', 'button_class': 'erp-construction-action'}] %}
+            {% endif %}
+          {% endif %}
         {% endif %}
         {{ render_queue_card_v2(o, can_edit_erp|default(false), task_action, '--construction', o.stage_text or o.stage, task_actions=task_actions) }}
       {% endfor %}

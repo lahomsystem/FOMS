@@ -16,6 +16,13 @@
     background-color: #d4edda !important;
   }
 
+  /* 기사님이 직접 끝낸 AS: 완료일 아래 "송기사 처리" (시안 AsTabPc 줄 43) */
+  .erp-as-done-by {
+    display: block;
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #475569;
+  }
+
   /* AS 사진 보기 버튼: 사진 있음=파란색, 없음=분홍 파스텔 */
   .as-photos-btn.as-photos-btn--no-photos {
     color: #FFB6C1 !important;

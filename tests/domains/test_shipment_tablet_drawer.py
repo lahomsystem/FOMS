@@ -130,7 +130,7 @@ def test_drawer_as_row_has_as_info_and_lazy_as_tab_log(client) -> None:
     assert f'data-ship-as-log-url="/erp/as/timeline/{order.id}?readonly=1"' in html
     assert "AS 기록을 불러오는 중이에요" in html
     assert f'href="/erp/as?focus_order={order.id}" data-foms-erp-no-shell="1">AS 탭에서 열기</a>' in html
-    assert "foms-as-round-chart.css') }}" not in html and "foms-as-round-chart.css?v=20260828a" in html
+    assert "foms-as-round-chart.css') }}" not in html and "foms-as-round-chart.css?v=20261216a" in html
     assert "아직 없음" in html  # 시공자 없음
     assert PRICE not in html
 

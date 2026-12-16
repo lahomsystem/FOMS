@@ -23,6 +23,8 @@
 {%- set _need = (card.photos_after or 0) + (card.photos_after_left or 0) -%}
 {%- set _pack = (not compact) and _phase in ['wait', 'doing'] -%}
 {%- set _can_main = can and not card.as_visit -%}
+{#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 접수] · [AS 사진 다시 올리기] 를 아예 감춘다(서버도 409 — 눌러도 안 되는 단추를 두지 않는다). -#}
+{%- set _as_btn = _can_main and _phase == 'done' and not (card.as_open and not can_edit_erp|default(false)) -%}
 <article class="fld-card fld-card--{{ _phase }}{% if card.as_visit %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
   <div class="fld-card__head">
     <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
@@ -64,14 +66,14 @@
   <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="reuploadConstructionPhotos"><i class="fas fa-redo" aria-hidden="true"></i>사진 다시 올리기</button>
     {%- endif %}
   {%- endif %}
-  {%- if _pack or (_can_main and _phase in ['doing', 'done']) %}
+  {%- if _pack or (_can_main and _phase == 'doing') or _as_btn %}
   <div class="fld-card__sub">
     {%- if _pack %}
     <button type="button" class="fld-card__pack" {% if card.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ card.customer }} 자재 확인">자재 확인</button>
     {%- endif %}
     {%- if _can_main and _phase == 'doing' %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">시공 불가</button>
-    {%- elif _can_main and _phase == 'done' %}
+    {%- elif _as_btn %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done else 'AS 접수' }}</button>
     {%- endif %}
   </div>

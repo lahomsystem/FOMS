@@ -131,6 +131,9 @@
 
   {#- 완료 — 요약만. 사진 · 서명 입력은 완료 창 하나(태블릿과 한 벌). -#}
   <section class="fld-detail__panel" id="fld-panel-done-{{ _id }}" role="tabpanel" aria-labelledby="fld-tab-done-{{ _id }}" data-fld-panel="done"{% if _tab != 'done' %} hidden{% endif %}>
+    {%- if site.as_visit and site.as_done %}
+    {% include 'construction/partials/mobile_as_done.html' %}
+    {%- else %}
     <div class="fld-detail__done-summary">
       <div><span class="fld-detail__label">시공 후 사진</span>
         <b data-fld-photos="{{ _id }}" data-fld-photos-need="{{ _need }}" data-fld-ok="{{ '1' if (site.photos_after_left or 0) == 0 else '0' }}">{{ site.photos_after or 0 }}/{{ _need }}장</b></div>
@@ -149,6 +152,7 @@
       </small>
       {%- endif %}
     </div>
+    {%- endif %}
   </section>
 
   {#- 작은 글자 단추 — 시공중이면 [시공 불가](서버가 시공중만 받는다), 시공완료면 [AS 접수]. -#}
@@ -156,7 +160,8 @@
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">
     <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>시공 불가
   </button>
-  {%- elif _phase == 'done' and not site.as_visit %}
+  {#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 접수] · [AS 사진 다시 올리기] 를 감춘다(서버도 409). -#}
+  {%- elif _phase == 'done' and not site.as_visit and not (site.as_open and not can_edit_erp|default(false)) %}
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if site.as_received_done else 'openAsAcceptModal' }}">
     <i class="fas fa-tools" aria-hidden="true"></i>{{ 'AS 사진 다시 올리기' if site.as_received_done else 'AS 접수' }}
   </button>
@@ -170,6 +175,12 @@
     <a class="fld-btn fld-btn--soft" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>
     {%- endif %}
     {%- if site.as_visit %}
+    {%- if site.as_done and site.as_done.state == 'open' and site.as_done.can_complete %}
+    <a class="fld-btn fld-btn--primary fld-asdone__go" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=_day or None, tab='done') }}" data-asdone-act="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</a>
+    <button type="button" class="fld-btn fld-btn--primary fld-asdone__submit" data-asdone-act="submit" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</button>
+    {%- elif site.as_done and site.as_done.state == 'done_installer' and site.as_done.can_modify %}
+    <button type="button" class="fld-btn fld-btn--primary fld-asdone__save" data-asdone-act="save" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>고친 내용 저장</button>
+    {%- endif %}
     {%- elif _phase == 'wait' and _can and not site.start_blocked %}
     <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction">
       <i class="fas fa-play" aria-hidden="true"></i>시공 시작
@@ -184,6 +195,17 @@
     </button>
     {%- endif %}
   </div>
+  {%- if site.as_visit and site.as_done and site.as_done.state == 'done_installer' and site.as_done.can_modify %}
+  <div class="fld-asdone__dim" data-asdone-dialog hidden>
+    <div class="fld-asdone__dialog" role="dialog" aria-modal="true" aria-label="완료 취소 확인">
+      <p>완료를 취소할까요?<br>AS가 다시 '접수' 상태로 돌아갑니다.</p>
+      <div class="fld-asdone__dialog-acts">
+        <button type="button" class="fld-asdone__dialog-btn" data-asdone-act="keep">그대로 두기</button>
+        <button type="button" class="fld-asdone__dialog-btn" data-asdone-act="cancel-do">취소하기</button>
+      </div>
+    </div>
+  </div>
+  {%- endif %}
 </article>
 {#- 출발 전 자재 확인 — 옛 목록(mobile_queue.html)과 같은 패킹 시트. 새 첫 화면 · 옛 목록과는 갈래가 달라 한 화면에 한 번만 실린다. -#}
 {%- if _pack %}
