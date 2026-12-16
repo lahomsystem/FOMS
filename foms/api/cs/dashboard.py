@@ -47,7 +47,7 @@ from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.settlement_deduction_service import SETTLEMENT_DEPARTMENTS  # noqa: F401 — 재내보내기
-from models import Order, OrderAttachment, OrderEvent, SecurityLog
+from models import Order, OrderAttachment, OrderEvent, SecurityLog, User
 
 # 완료 대시보드 대상: 시공 완료·AS 접수 등 (정책 상수는 `foms.services.erp_policy` SSOT)
 TARGET_STATUSES = ORDER_SETTLEMENT_ALERT_TARGET_STATUSES
@@ -206,6 +206,58 @@ def _load_completion_orders(
     return orders
 
 
+def _as_uploader_sides(db, orders: list[Order], atts_by_order: dict[int, list]) -> dict[int, str]:
+    """AS 첨부(category='as') id → 'installer'(시공팀이 올림) | 'as_staff'(그 밖 · 모르면 AS 담당).
+
+    올린 사람은 첨부의 user_id 를 먼저 보고, 비어 있으면 묶인 AS 기록 줄(as_log_id)의 쓴 사람(by_id)을 본다.
+    사용자 팀은 주문마다가 아니라 한 번에 모아 읽는다(N+1 금지).
+    """
+    picked: list[tuple[int, int | None]] = []
+    for order in orders:
+        as_atts = [a for a in atts_by_order.get(order.id, []) if a.category == AS_CATEGORY]
+        if not as_atts:
+            continue
+        entries = (_ensure_dict(order.structured_data).get("shipment") or {}).get("as_log")
+        by_log = {
+            str(e.get("id") or ""): e.get("by_id")
+            for e in (entries if isinstance(entries, list) else []) if isinstance(e, dict)
+        }
+        for att in as_atts:
+            uid = att.user_id if att.user_id else by_log.get(str(att.as_log_id or ""))
+            try:
+                uid = int(uid) if uid else None
+            except (TypeError, ValueError):
+                uid = None
+            picked.append((att.id, uid))
+    if not picked:
+        return {}
+    user_ids = {uid for _, uid in picked if uid}
+    construction_ids: set[int] = set()
+    if user_ids:
+        construction_ids = {
+            row[0] for row in db.query(User.id).filter(User.id.in_(user_ids), User.team == "CONSTRUCTION").all()
+        }
+    return {att_id: ("installer" if uid in construction_ids else "as_staff") for att_id, uid in picked}
+
+
+def _completion_photo_row(attachment, uploader_side) -> dict:
+    """완료 카드 사진 한 장의 JSON 행. uploader_side 는 AS 첨부만('installer' | 'as_staff'), 시공 사진은 None."""
+    return {
+        "id": attachment.id,
+        "filename": attachment.filename,
+        "file_type": attachment.file_type or "image",
+        "category": attachment.category,
+        "uploader_side": uploader_side,
+        "storage_key": attachment.storage_key,
+        "view_url": _att_view_url(attachment.storage_key),
+        # 목록 칸(PC 72px · 폰 88px) <img src> 전용 320px 작은 그림(SPEC 2026-11-19) — 그림 아니면 None.
+        # 눌러 크게 보기는 view_url(원본) 그대로.
+        "small_url": list_thumb_url(attachment.storage_key),
+        "download_url": _att_download_url(attachment.storage_key),
+        "created_at": format_datetime_kst(attachment.created_at, "%Y-%m-%d %H:%M") if attachment.created_at else None,
+    }
+
+
 def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[dict]:
     """Build JSON payload rows for completion dashboard cards."""
     order_ids = [o.id for o in orders]
@@ -229,6 +281,8 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
         atts_by_order.setdefault(attachment.order_id, []).append(attachment)
     for order_atts in atts_by_order.values():
         order_atts.sort(key=lambda a: 0 if a.category == CONSTRUCTION_CATEGORY else 1)  # 안정 정렬 — 올린 순서 유지
+
+    as_sides = _as_uploader_sides(db, orders, atts_by_order)
 
     result = []
     for order in orders:
@@ -271,19 +325,7 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
                         "signed_by_name": evidence.get("signed_by_name") or "",
                     }
                 continue
-            construction_photos.append({
-                "id": attachment.id,
-                "filename": attachment.filename,
-                "file_type": attachment.file_type or "image",
-                "category": attachment.category,
-                "storage_key": attachment.storage_key,
-                "view_url": _att_view_url(attachment.storage_key),
-                # 목록 칸(PC 72px · 폰 88px) <img src> 전용 320px 작은 그림(SPEC 2026-11-19) — 그림 아니면 None.
-                # 눌러 크게 보기는 view_url(원본) 그대로.
-                "small_url": list_thumb_url(attachment.storage_key),
-                "download_url": _att_download_url(attachment.storage_key),
-                "created_at": format_datetime_kst(attachment.created_at, "%Y-%m-%d %H:%M") if attachment.created_at else None,
-            })
+            construction_photos.append(_completion_photo_row(attachment, as_sides.get(attachment.id)))
 
         row = {
             "id": order.id,

@@ -76,3 +76,43 @@ def test_as_photos_follow_construction_photos(client, app) -> None:
         rows = {r["id"]: r for r in client.get("/api/orders/completion").get_json()["orders"]}
         photos = rows[as_order.id]["construction_photos"]
         assert [(p["filename"], p["category"]) for p in photos] == [("c1.jpg", "construction"), ("a1.jpg", "as")]
+
+
+def test_as_photo_uploader_side_installer_vs_as_staff(client, app) -> None:
+    """AS 사진 올린 사람이 시공팀이면 installer, 그 밖 · 모르면 as_staff (2026-12-16 — 카드에서 두 묶음으로 나눈다)."""
+    with app.app_context():
+        _login(client)
+        installer = User(username="as_side_inst", password="x", role="USER", team="CONSTRUCTION", name="시공자")
+        office = User(username="as_side_off", password="x", role="USER", team="CS", name="AS 담당")
+        db_session.add_all([installer, office])
+        db_session.flush()
+        order = _order("AS_RECEIVED", "가상고객라")
+        order.structured_data = {
+            "parties": {"customer": {"name": "가상고객라"}},
+            "shipment": {"as_log": [
+                {"id": "log-inst", "type": "memo", "by_id": installer.id},
+                {"id": "log-off", "type": "memo", "by_id": office.id},
+            ]},
+        }
+        for name, log_id, uid in (
+            ("by_user_inst.jpg", "log-off", installer.id),   # 올린 사람(첨부)이 먼저
+            ("by_log_inst.jpg", "log-inst", None),           # 올린 사람 모름 → 기록 줄 쓴 사람
+            ("by_log_off.jpg", "log-off", None),
+            ("no_log.jpg", None, None),                      # 아무것도 모름 → AS 담당
+        ):
+            db_session.add(OrderAttachment(
+                order_id=order.id, filename=name, file_type="image", file_size=1,
+                storage_key=f"orders/{order.id}/{name}", category="as", as_log_id=log_id, user_id=uid,
+            ))
+        _photo(order.id, "construction", "c1.jpg")
+        db_session.commit()
+
+        rows = {r["id"]: r for r in client.get("/api/orders/completion").get_json()["orders"]}
+        side = {p["filename"]: p["uploader_side"] for p in rows[order.id]["construction_photos"]}
+        assert side == {
+            "c1.jpg": None,
+            "by_user_inst.jpg": "installer",
+            "by_log_inst.jpg": "installer",
+            "by_log_off.jpg": "as_staff",
+            "no_log.jpg": "as_staff",
+        }

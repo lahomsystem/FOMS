@@ -101,14 +101,25 @@
       '<div class="foms-cmp-card__posted">' + escapeHtml(posted) + '</div></article>';
   };
 
+  /**
+   * AS 사진 한 묶음(올린 사람 쪽별). data-index 는 크게 보기 창이 쓰는 buildPhotos(o,'as') 순서 그대로 둔다 —
+   * 묶음 안 순서가 아니라 전체 순서라야 눌렀을 때 맞는 사진이 열린다. 비면 아무것도 그리지 않는다.
+   */
+  function asGroupHtml(o, side, title) {
+    var items = [];
+    ns.buildPhotos(o, 'as').forEach(function (p, i) {
+      if ((p.uploader_side === 'installer' ? 'installer' : 'as_staff') === side) items.push({ p: p, i: i });
+    });
+    if (!items.length) return '';
+    return '<div class="foms-cmp-asgroup"><div class="foms-cmp-asgroup__title">' + title + ' ' + items.length + '장</div>' +
+      '<div class="foms-cmp-thumbs is-small">' + items.slice(0, 4).map(function (it) {
+        return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="as" data-index="' + it.i + '" aria-label="' + title + ' 크게 보기">' + thumbInner(it.p) + '</button>';
+      }).join('') + '</div></div>';
+  }
+
   /** ① 가야 할 AS 카드(시안 103-133). */
   ns.cardAsField = function (o) {
-    var asPhotos = ns.buildPhotos(o, 'as');
-    var strip = asPhotos.length
-      ? '<div class="foms-cmp-thumbs is-small">' + asPhotos.slice(0, 2).map(function (p, i) {
-        return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="as" data-index="' + i + '" aria-label="고객이 보낸 사진 크게 보기">' + thumbInner(p) + '</button>';
-      }).join('') + '<span class="foms-cmp-thumbs__caption">고객이 보낸 사진 ' + asPhotos.length + '장</span></div>'
-      : '';
+    var strip = asGroupHtml(o, 'installer', '시공자가 올린 사진') + asGroupHtml(o, 'as_staff', 'AS 담당이 올린 AS 도면');
     var tel = o.phone ? '<a class="foms-cmp-btn" href="tel:' + escapeAttr(String(o.phone).replace(/[^0-9+]/g, '')) + '">' + ICON.phone + '전화</a>'
       : '<button type="button" class="foms-cmp-btn" disabled>' + ICON.phone + '전화</button>';
     var map = o.address ? '<a class="foms-cmp-btn" href="https://map.kakao.com/link/search/' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener">' + ICON.route + '길찾기</a>'
