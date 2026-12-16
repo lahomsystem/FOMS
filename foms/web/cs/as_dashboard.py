@@ -235,6 +235,8 @@ def erp_as_timeline(order_id: int):
 @login_required
 def erp_as_dashboard():
     """ERP Order - AS 대시보드 (MVP: AS 상태 주문 리스트)"""
+    if (_inst := _as_installer_page.installer_phone_response()) is not None:  # AS 담당 기사님 폰은 새 AS 탭만
+        return _inst
     db = get_db()
     # Batch 5: 상단 request.args 파싱·tab 화이트리스트는 parse_as_dashboard_filters로 분리(동작 보존).
     _af = parse_as_dashboard_filters(request)
@@ -492,3 +494,6 @@ def erp_as_dashboard():
     apply_erp_shell_fragment_headers(response, request)
     apply_ept_b7_render_headers(response, route_id="erp_as_dashboard", render_ms=_render_ms)
     return response
+
+
+from foms.web.cs import as_installer_page as _as_installer_page  # noqa: E402  # AS 담당 폰 화면 · 상세 라우트 등록

@@ -1933,6 +1933,10 @@ class User(Base):
     # 생기지 않게). 본인이 위 줄 [한 | EN] 으로, 관리자가 계정 관리 화면에서 바꾼다. 팀과 상관없이 생산 화면을 보는 계정이면 쓴다.
     # 스위치(FOMS_PRODUCTION_LANG)가 꺼지면 칸이 'en' 이어도 한글로 그린다. 기본값 · 색인 · 채우기 없음. 읽는 쪽은 production.lang.
     production_lang = Column(String(8), nullable=True)
+    # ASINST-01(설계서 2026-12-16 AS 담당 기사님 AS 탭 §1): AS 담당 — 시공팀 계정에서 관리자가 체크한 사람만(AS 탭 보기 · 폰 완결 ·
+    # 미결). 반장 칸과 같은 꼴(NULL · 거짓 = 아님, 시공팀이 아니면 저장 때 비운다, 기본값 · 색인 · 채우기 없음).
+    # 읽는 쪽은 foms.services.construction.as_installer.account_as_installer.
+    as_installer = Column(Boolean, nullable=True)
     # PARTNER-01: 협력사 계정의 소속. NULL = 우리 직원(ck_users_partner_role_org 가 role 과 맞춘다).
     partner_org_id = Column(Integer, ForeignKey('partner_orgs.id', name='fk_users_partner_org_id_partner_orgs'), nullable=True, index=True)
     # SESSION-REVOKE-01: 세션 세대 번호(비밀번호·역할 변경 때 +1 → 모든 세션 끊김)와

@@ -18,7 +18,7 @@
     directUpload: rootEl.dataset.directUpload === 'true',
     tab: view === 'sales' ? 'week' : 'today',
     orders: [],
-    older: [],
+    older: [], visits: [], olderVisits: [],
     olderLoaded: false,
     today: '',
     week: { total: 0, done: 0, as: 0, left: 0, label: '' },
@@ -41,11 +41,11 @@
 
   function isDone(o) { return !!DONE[o.status]; }
   function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
-  ns.isDone = isDone;
-  ns.isAsOpen = isAsOpen;
+  ns.isDone = isDone; ns.isAsOpen = isAsOpen;
 
   /** 끝난 날(목록 날짜 · 정렬): AS 끝은 AS 끝난 날, 그 밖은 완료 누른 날 → 없으면 시공일. */
   function doneIso(o) {
+    if (o._visit) return o.visit_date;
     if (o.status === 'AS_COMPLETED' && o.as_completed_date) return String(o.as_completed_date).slice(0, 10);
     return (o.completed_at || '').slice(0, 10) || o.construction_iso || '';
   }
@@ -77,9 +77,10 @@
   /** 완료(AS 빼고): day = 'all' 이면 이번 주, 아니면 그날 끝난 것(시안 cmp-order-mock ① · ③). */
   function isMainDone(o) { return o.status === 'COMPLETED' || o.status === 'CS'; }
   ns.mainDone = function (day) {
-    return allOrders().filter(function (o) { return isMainDone(o) && (day === 'all' ? o.this_week : doneIso(o) === day); }).sort(byDoneDesc);
+    var rows = allOrders().filter(function (o) { return isMainDone(o) && (day === 'all' ? o.this_week : doneIso(o) === day); }).sort(byDoneDesc);
+    return ns.withVisits(rows, day);
   };
-  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return isMainDone(o) && doneIso(o) === iso; }).length; };
+  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return isMainDone(o) && doneIso(o) === iso; }).length + ns.visitCount(iso); };
   ns.asDoneWeek = function () {
     return state.orders.filter(function (o) { return o.status === 'AS_COMPLETED' && (o.this_week || doneIso(o) === state.today); });
   };
@@ -87,7 +88,6 @@
   ns.needOlder = function (iso) { return !state.olderLoaded && iso < ns.shiftIso(state.today, -30); };
 
   function el(sel) { return rootEl.querySelector(sel); }
-
   function renderTabs() {
     var box = el('[data-cmp-tabs]');
     if (!box) return;
@@ -121,13 +121,12 @@
 
   function listBox(rowsHtml, cls) { return '<div class="foms-cmp-list' + (cls ? ' ' + cls : '') + '">' + rowsHtml + '</div>'; }
   function empty(text) { return '<p class="foms-cmp-empty">' + ns.esc(text) + '</p>'; }
-
   /** 시안 cmp-order-mock ② : '오늘' 탭의 끝난 것은 오늘 카드와 겹치지 않게 어제 것부터, 날짜별로 묶는다. */
   function doneSection(first, skipToday) {
-    var rows = ns.doneList();
+    var rows = ns.withVisits(ns.doneList());
     if (skipToday) rows = rows.filter(function (o) { return doneIso(o) !== state.today; });
     var html = ns.secHead('끝난 것', '날짜별', first);
-    html += rows.length ? ns.dayGroupsHtml(rows, state.today, function (o) { return ns.doneRow(o, ''); }, 'foms-cmp-list') : empty('끝난 것이 없습니다');
+    html += rows.length ? ns.dayGroupsHtml(rows, state.today, function (o) { return o._visit ? ns.visitPhoneRow(o) : ns.doneRow(o, ''); }, 'foms-cmp-list') : empty('끝난 것이 없습니다');
     return html;
   }
 
@@ -167,9 +166,10 @@
   /** 시안 cmp-order-mock ① : 완료(날짜 단추 · 날짜별 묶음)가 위, AS 가 아래. */
   function bossHtml() {
     var done = ns.mainDone(state.day);
-    var html = ns.secHead('완료', (state.day === 'all' ? '이번 주 ' : '') + done.length + '건', true);
+    var html = ns.secHead('완료', ns.doneCountLabel(done, state.day === 'all'), true);
     html += ns.dayNavHtml({ today: state.today, sel: state.day, count: ns.mainDoneCount, attr: 'data-cmp-day' });
     html += done.length ? ns.dayGroupsHtml(done, state.today, function (o) {
+      if (o._visit) return ns.visitPhoneRow(o);
       var sub = [ns.firstWorker(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ') || '-';
       return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0), 'construction');
     }, 'foms-cmp-list is-done-top is-boss') : empty(state.day === 'all' ? '이번 주에 완료된 시공이 없습니다' : '이날 완료된 시공이 없습니다');
@@ -240,9 +240,11 @@
       if (meta.week) state.week = meta.week;
       if (period === 'older') {
         state.older = data.orders;
+        state.olderVisits = data.as_visits || [];
         state.olderLoaded = true;
       } else {
         state.orders = data.orders;
+        state.visits = data.as_visits || [];
         if (meta.options && (!state.worker && !state.manager)) fillOptions(meta.options);
       }
       renderAll();
@@ -252,8 +254,7 @@
     }
   }
   ns.reload = function () {
-    state.older = [];
-    state.olderLoaded = false;
+    state.older = []; state.olderVisits = []; state.olderLoaded = false;
     return load('recent');
   };
 

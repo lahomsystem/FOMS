@@ -47,7 +47,7 @@
     <i class="fas fa-truck-loading"></i>
     <span>출고</span>
   </a>
-  {% if not _construction_only %}
+  {% if not _construction_only or is_as_installer %}{# AS 담당 기사님(ASINST-01)은 시공팀이어도 AS 를 본다 #}
   <a class="erp-pro-nav-item {% if _active == 'as' %}active{% endif %}"
     href="{{ url_for('erp_as_page.erp_as_dashboard') }}"
     data-foms-erp-fast-tab="1">

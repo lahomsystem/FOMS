@@ -292,6 +292,38 @@ def append_verdict_log(sd: dict, *, verdict: str, text: str, by: str, by_id: int
     return entry
 
 
+def sync_as_pending_with_verdict(sd: dict, verdict: str) -> bool:
+    """판정에 맞춰 '미결' 표시를 같이 바꾼다(ASINST-01 설계서 §5) — 미결이면 켜고 완결이면 끈다.
+
+    PC 목록의 미결 배지 · 거르기는 ``shipment.as_pending``(현재 건 분류의 읽기 사본)을 본다. 그래서 현재 건
+    분류 ``classification.as_pending`` 과 사본을 함께 고친다(``as_cycle_service._apply_classification_projection``
+    과 같은 두 곳 — 그 모듈을 부르면 순환이라 lifecycle 을 직접 읽는다). 사무실의 손 토글(분류 API)은 그대로이고
+    마지막에 누른 쪽이 이긴다. 폰 판정 경로와 PC 판정 API 가 같이 부른다.
+
+    Args:
+        sd: 주문 structured_data(호출부가 deepcopy 한 사본 — 재대입 · flag_modified 는 호출부 몫).
+        verdict: ``'resolved'`` | ``'unresolved'``.
+
+    Returns:
+        미결 표시 값(켜면 True).
+    """
+    flag = str(verdict or "").strip().lower() == AS_VERDICT_UNRESOLVED
+    shipment = sd.setdefault("shipment", {})
+    shipment["as_pending"] = flag
+    lifecycle = sd.get("as_lifecycle")
+    current_id = lifecycle.get("current_cycle_id") if isinstance(lifecycle, dict) else None
+    cycles = lifecycle.get("cycles") if isinstance(lifecycle, dict) else None
+    if current_id and isinstance(cycles, list):
+        cycle = next((c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == current_id), None)
+        if cycle is not None:
+            classification = cycle.get("classification")
+            if not isinstance(classification, dict):
+                classification = {}
+            classification["as_pending"] = flag
+            cycle["classification"] = classification
+    return flag
+
+
 def format_relative_kst(ts: str | None) -> str:
     """UTC naive ISO → 상대 표기('N분 전'/'어제' 등). 없으면 빈 문자열."""
     dt = parse_datetime_utc(ts) if ts else None
@@ -317,6 +349,8 @@ def decorate_entry(entry: dict) -> dict:
     out["ts_abs"] = (format_datetime_kst(ts, "%Y-%m-%d %H:%M") or "") if ts else ""
     out["ts_rel"] = format_relative_kst(ts)
     out["type_label"] = _TYPE_LABELS.get(entry.get("type"), "메모")
+    if entry.get("type") == "completion" and entry.get("visit_verdict") == AS_VERDICT_UNRESOLVED:
+        out["type_label"] = "AS 방문"  # 기사님 폰 [미결] 기록은 'AS 완료'가 아니라 다녀온 기록이다
     out["is_system"] = entry.get("type") == "system"
     out["is_legacy"] = entry.get("legacy") is True
     out["is_edited"] = bool(entry.get("edited_at"))
