@@ -295,11 +295,24 @@ def test_limits_themselves_are_accepted(client, storage, switch_on):
     assert put(client, body(order_id, keys[0], objects=objects)).status_code == 200
 
 
+@pytest.mark.parametrize("width", [1, 1.5, 2.5, 7, 9])
+def test_free_widths_saved(client, storage, switch_on, width):
+    """12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 펜 · 화살표 굵기는 1 ~ 9 를 0.5 씩."""
+    order_id, keys = order_with_drawings(storage)
+    _login(client, _person("김재단"))
+    objects = [pen(width=width), {"type": "arrow", "points": [1, 2, 3, 4], "stroke": RED, "strokeWidth": width}]
+    assert put(client, body(order_id, keys[0], objects=objects)).status_code == 200
+
+
 @pytest.mark.parametrize("bad", [
     [],                                                                         # 빈 기록(지우기는 DELETE)
     [{"type": "rect", "points": [1, 2, 3, 4]}],                                 # 종류 셋 밖
     [pen(stroke="#00ff00")],                                                    # 색 넷 밖
-    [pen(width=7)],                                                             # 굵기 넷 밖
+    [pen(width=0.5)],                                                           # 굵기 1 ~ 9 밖(12-16 밀대)
+    [pen(width=9.5)],                                                           # 굵기 1 ~ 9 밖
+    [pen(width=2.25)],                                                          # 0.5 칸 아님
+    [pen(width=True)],                                                          # 참거짓은 숫자 아님
+    [{"type": "arrow", "points": [1, 2, 3, 4], "stroke": RED, "strokeWidth": 10}],  # 화살표도 1 ~ 9
     [pen(stroke="#ffd400", width=5)],                                           # 형광펜은 굵기 24 만
     [pen(stroke="#ffd400", width=24, opacity=0.9)],                             # 형광펜은 0.4 만
     [pen(points=[1, 2, 3])],                                                    # x, y 짝이 안 맞음
