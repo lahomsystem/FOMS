@@ -31,7 +31,8 @@ from foms.services.production.part_board_ctx import factory_files, for_part
 from foms.services.production.part_constants import MARK_STATE_DONE, PRODUCTION_PART_LABELS, WORK_PART_KEYS
 from foms.services.production.part_holders import kst_day
 from foms.services.production.restart_card import RESTART_TEXT, old_held, stands
-from foms.services.production.ship_dates import PANE_NONE, PANE_PAST, pane_slots, row_due
+from foms.services.production.date_panes import key_slot
+from foms.services.production.ship_dates import PANE_NONE, PANE_PAST, row_due
 from foms.services.production_home_read_model import NO_SHIP_LABEL, production_home_day
 
 #: 왼쪽 띠 맨 위 줄 열쇠 · 글(사장님 답 29 "'전체' 줄을 둠").
@@ -49,10 +50,11 @@ def finished_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     return [row for row in rows if row.get("home_view") == FINISHED_VIEW]
 
 
-def strip_key(row: dict[str, Any], today: datetime.date) -> str:
+def strip_key(row: dict[str, Any], today: datetime.date, drawing_key: Optional[str] = None) -> str:
     """카드가 서는 띠 줄 열쇠 — 날짜 탭에서 그 주문이 선 첫 장(:func:`~foms.services.production.ship_dates.pane_slots`).
+    날짜 나눔 주문이면 그 도면(``drawing_key``)이 보이는 가장 이른 묶음 날 장(:func:`~foms.services.production.date_panes.key_slot`).
     띠 밖(지난 출고일 · 출고일 없음)은 빈 글."""
-    key = pane_slots(row, today)[0][0]
+    key = key_slot(row, drawing_key, today)[0]
     return "" if key in (PANE_PAST, PANE_NONE) else key
 
 
@@ -139,9 +141,9 @@ def build_my_steps(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], s
     for pos, (row, gone) in enumerate(lines):
         oid = int(row["id"])
         files = ctx["files"].get(oid) or ([order_entry()] if gone else [])  # 제작 완료 0장 줄 = '도면 없음' 카드(@order 줄이 있을 때만 선다)
-        day_key = strip_key(row, today)
         succ = file_successor(row.get("structured_data"))
         for no, entry in factory_files(row, files, factory=ctx["factory"], scene=ctx["scene"]):
+            day_key = strip_key(row, today, str(entry["key"]))
             for part in parts:
                 mark = slots.get((oid, str(entry["key"]), part))
                 # 다시 시작 카드(답 98) — 도면이 바뀌어 새 key 에 내 줄이 없어도 옛 줄 내 몫이 작업 중이면 담아 놓은 것에 남긴다

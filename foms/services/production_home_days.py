@@ -19,6 +19,7 @@ from foms.services.production.drawing_arrival import (
 )
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.pc_view import attach_late_rows, attach_pc_rows, pc_due
+from foms.services.production.date_panes import apply_group, group_on
 from foms.services.production.lang import KO, t
 from foms.services.production.separate_rows import sep_on
 from foms.services.production.ship_dates import (
@@ -198,21 +199,28 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
     다시 센 얕은 사본(사장님 2026-11-25 검토 "장마다 그 날"): 판정 날 · 시공일 표 · 도면 마감 · PC 칸(쿼리 0).
 
     다른 날이 서는 것은 시공일로 놓인 주문뿐이라(상차 · 희망일은 날이 하나) 장의 날이 곧 그 장의 진짜 시공일이다.
+
+    날짜 나눔 행(:mod:`~foms.services.production.date_panes`)은 장의 날이 판정 날과 같아도 사본을 만들어 그 날 묶음을 싣는다 —
+    품목 글은 그 날 제품만, 그 날 완료 표시가 살아 있으면 '제작 완료' 칸(설계서 2026-12-17-split-date-production §8-1).
     """
-    if day is None or day == row_due(row):
+    group = group_on(row, day)
+    if group is None and (day is None or day == row_due(row)):
         return row
     copy = dict(row)
-    head = production_home_day(day, today)
-    copy.update(ship_due=day, build_day=day, day_label=head['label'], day_sub=head['sub'], day_is_today=head['is_today'])
-    copy['sep'] = sep_on(row, day)  # 별도 시공 표(배지 · '별도' 셈)도 그 장의 날로 — 날마다 판정이 다를 수 있다(품목 표시 · 지방 상차)
-    if (row.get('ship_mark') or {}).get('sub'):  # 지방 상차 표(상차일 기준)의 시공일 글도 그 장의 시공일로(2026-11-27)
-        copy['ship_mark'] = {**row['ship_mark'], 'build_md': production_home_day_plain(day, today)}
-    if 'dw_state' in row:  # 기다림 행만 마감 칸이 있다(attach_drawing_arrival)
-        copy.update(deadline_fields(drawing_deadline(day), today))
-    if 'pc_due' in row:  # PC 응답만 PC 칸이 있다(attach_pc_rows)
-        attach_pc_rows([copy], today)
-    elif 'pc_late' in row:  # 태블릿 · 폰 늦음 글(attach_late_rows — UI 평가 B1)도 그 장의 날로
-        attach_late_rows([copy], today)
+    if day is not None and day != row_due(row):
+        head = production_home_day(day, today)
+        copy.update(ship_due=day, build_day=day, day_label=head['label'], day_sub=head['sub'], day_is_today=head['is_today'])
+        copy['sep'] = sep_on(row, day)  # 별도 시공 표(배지 · '별도' 셈)도 그 장의 날로 — 날마다 판정이 다를 수 있다(품목 표시 · 지방 상차)
+        if (row.get('ship_mark') or {}).get('sub'):  # 지방 상차 표(상차일 기준)의 시공일 글도 그 장의 시공일로(2026-11-27)
+            copy['ship_mark'] = {**row['ship_mark'], 'build_md': production_home_day_plain(day, today)}
+        if 'dw_state' in row:  # 기다림 행만 마감 칸이 있다(attach_drawing_arrival)
+            copy.update(deadline_fields(drawing_deadline(day), today))
+        if 'pc_due' in row:  # PC 응답만 PC 칸이 있다(attach_pc_rows)
+            attach_pc_rows([copy], today)
+        elif 'pc_late' in row:  # 태블릿 · 폰 늦음 글(attach_late_rows — UI 평가 B1)도 그 장의 날로
+            attach_late_rows([copy], today)
+    if group is not None:
+        apply_group(copy, group)
     return copy
 
 

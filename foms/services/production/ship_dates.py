@@ -237,7 +237,15 @@ def pane_key(day: Optional[datetime.date], today: datetime.date) -> str:
 
 
 def pane_slots(row: dict[str, Any], today: datetime.date) -> list[tuple[str, Optional[datetime.date]]]:
-    """행이 서는 장 ``[(열쇠, 그 장에 놓은 날)]`` — 같은 장은 한 번(그 뒤 장에 남은 날이 여럿이어도 한 번). 출고일이 없으면 ``none`` 하나."""
+    """행이 서는 장 ``[(열쇠, 그 장에 놓은 날)]`` — 같은 장은 한 번(그 뒤 장에 남은 날이 여럿이어도 한 번). 출고일이 없으면 ``none`` 하나.
+
+    날짜 나눔 행(첫 화면 읽기 모델이 실은 ``date_groups`` — :mod:`~foms.services.production.date_panes`)은 묶음 날마다 한 장씩
+    (같은 장에 묶음이 둘이어도 묶음마다 따로 — 줄마다 그 날 제품뿐이다). 오늘 · 지난 묶음은 지금 규칙대로 '지난 7일' 장(설계서
+    2026-12-17-split-date-production §8-1).
+    """
+    groups = row.get('date_groups')
+    if groups:
+        return [(pane_key(day, today), day) for day in (datetime.date.fromisoformat(g.day) for g in groups)]
     slots: list[tuple[str, Optional[datetime.date]]] = []
     for day in placed_days(row_ship_days(row), today):
         key = pane_key(day, today)
