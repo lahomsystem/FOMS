@@ -141,6 +141,7 @@ ITEM_FIELDS: tuple[str, ...] = (
     "internal",
     "measurement_date",
     "construction_date",
+    "no_drawing",  # 도면 없음 표시(설계서 2026-12-16 (B)) — True 일 때만 실린다
 )
 
 #: 숫자로 정규화해 비교할 경로 꼬리(``"1,300"`` 과 ``1300`` 을 같은 값으로 본다).
