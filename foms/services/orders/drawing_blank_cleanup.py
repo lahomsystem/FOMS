@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
@@ -40,6 +41,8 @@ BATCH_FIELD = "excluded_batch"
 #: 공정 칸 이벤트 ``trigger``.
 TRIGGER_BLANK_SHEET = "blank_sheet_cleanup"
 #: 끝난 주문 — 건드리지 않는다.
+logger = logging.getLogger(__name__)
+
 FINISHED_STATUSES = frozenset({"COMPLETED", "AS_COMPLETED", "DELETED"})
 assert FINISHED_STATUSES <= set(STATUS), "상태 이름이 status_constants.STATUS 와 달라졌다"
 
@@ -247,6 +250,7 @@ def apply(session: Any, user: Any, order_ids: Optional[Iterable[int]] = None,
             doc["orders"].append(captured)
         except Exception as exc:  # noqa: BLE001 - 한 건이 막혀도 나머지는 이어 간다(그 건은 되감김)
             session.rollback()
+            logger.warning("빈 도면 치우기 실패 order=%s", oid, exc_info=True)
             doc["failed"].append({"order_id": oid, "error": type(exc).__name__})
     return doc
 
@@ -290,6 +294,7 @@ def revert(session: Any, user: Any, doc: dict[str, Any]) -> dict[str, list[int]]
             out["reverted"].append(oid)
         except Exception:  # noqa: BLE001 - 한 건이 막혀도 나머지는 이어 간다
             session.rollback()
+            logger.warning("빈 도면 되돌리기 실패 order=%s", oid, exc_info=True)
             out["failed"].append(oid)
     return out
 
