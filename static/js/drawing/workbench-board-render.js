@@ -40,8 +40,18 @@
     if (r.chg) h += '<span class="tag t-chg">주문변경</span>';
     return h;
   }
+  /** 놓인 날 글 — 지방 상차 · 협력사 희망일이면 그 날을 앞에(생산 탭과 같은 출고일), 상차면 시공일도 함께. */
   function cdText(r) {
+    if (r.cd && r.sk === '상차') return '상차 ' + D.md(r.cd) + ' · 시공 ' + (r.bdD ? D.md(r.bdD) : '미정');
+    if (r.cd && r.sk === '희망일') return '희망일 ' + D.md(r.cd);
     return r.cd ? (r.as ? 'AS 방문 ' : '시공 ') + D.md(r.cd) : (r.as ? 'AS 방문 미정' : '시공일 미정');
+  }
+  /** 자세히 칸 날짜 줄 — 상차일 · 희망일이면 시공일 줄 위에 한 줄 더. */
+  function dayDl(r) {
+    if (r.as) return '<dt>AS 방문</dt><dd>' + (r.cd ? D.md(r.cd) : '미정') + '</dd>';
+    if (!r.sk) return '<dt>시공일</dt><dd>' + (r.cd ? D.md(r.cd) : '미정') + '</dd>';
+    return '<dt>' + (r.sk === '상차' ? '상차일' : '희망일') + '</dt><dd>' + (r.cd ? D.md(r.cd) : '미정') + '</dd>'
+      + '<dt>시공일</dt><dd>' + (r.bdD ? D.md(r.bdD) : '미정') + '</dd>';
   }
   function nextText(r) {
     if (r.as) return r.st === 'TRANSFERRED' ? 'AS 확인 기다림 · ' + r.r : 'AS 도면 그리기 · ' + r.r;
@@ -141,7 +151,7 @@
     return '<div><span class="b4-badge">' + D.ST[r.st].label + '</span></div>'
       + '<h3>' + esc(r.c) + ' <span class="muted">#' + Number(r.id) + '</span></h3>'
       + '<div class="next">' + esc(D.NEXT[r.st]) + '</div>'
-      + '<dl><dt>시공일</dt><dd>' + (r.cd ? D.md(r.cd) : '미정') + '</dd>'
+      + '<dl>' + dayDl(r)
       + '<dt>도면 담당</dt><dd>' + (r.dr ? esc(r.dr) : '미지정') + '</dd>'
       + '<dt>영업</dt><dd>' + (r.sales ? esc(r.sales) : '-') + '</dd>'
       + (ho ? '<dt>생산 넘긴 날</dt><dd>' + D.md(ho) + '</dd>' : '')
@@ -156,7 +166,7 @@
     return '<div><span class="b4-badge">' + D.ST[r.st].label + '</span>' + (r.mine ? ' <span class="tag t-ok">내 할 일</span>' : '') + '</div>'
       + '<h3>' + esc(r.c) + ' <span class="muted">#' + Number(r.id) + '</span></h3>'
       + '<div class="next">다음 할 일 · ' + esc(nextText(r)) + '</div>'
-      + '<dl><dt>' + (r.as ? 'AS 방문' : '시공일') + '</dt><dd>' + (r.cd ? D.md(r.cd) : '미정') + '</dd>'
+      + '<dl>' + dayDl(r)
       + '<dt>도면 마감</dt><dd>' + dlChip(r, today) + '</dd>'
       + '<dt>도면 담당</dt><dd>' + (r.dr ? esc(r.dr) : '<b>미지정</b>') + '</dd>'
       + '<dt>영업</dt><dd>' + (r.sales ? esc(r.sales) : '-') + '</dd>'
@@ -212,5 +222,5 @@
     pane.innerHTML = paneHtml(r, meta, c.today);
   }
 
-  window.FomsB4Render = { render: render, esc: esc, safeUrl: safeUrl };
+  window.FomsB4Render = { render: render, esc: esc, safeUrl: safeUrl, cdText: cdText, dayDl: dayDl };
 })();
