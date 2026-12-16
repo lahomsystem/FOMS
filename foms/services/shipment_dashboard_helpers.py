@@ -16,7 +16,7 @@ from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.order_date_sync import _normalize_date_str
 from foms.services.orders.drawing_confirm_partial import active_items, drop_cancelled
-from foms.services.shipment.remake_board import remake_visit_dates  # 재시공 재방문 날(스위치 꺼지면 빈 집합)
+from foms.services.shipment.remake_board import remake_visit_dates, remake_visit_items  # 재시공 재방문 날(스위치 꺼지면 빈 집합)
 
 logger = logging.getLogger(__name__)
 
@@ -225,6 +225,11 @@ def visible_items_for_dates(
             match = any(df <= d <= dt for d in item_dates)
         if match:
             visible.append(it)
+    # 그날이 열린 재시공의 재방문 날이면 그 줄은 다시 만들 장만(나눠 시공 줄의 '그날 몫만'과 같은 길 — 쿼리 0).
+    remade = remake_visit_items(sd, items, sd.get('items'), (td,) if td is not None else (df, dt))
+    if remade:
+        keep = {id(it) for it in visible} | {id(it) for it in remade}
+        visible = [it for it in items if id(it) in keep] if visible else remade
     return visible or list(items)
 
 
