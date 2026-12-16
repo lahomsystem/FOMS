@@ -14,7 +14,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   var BASE_W = 1478;
   var COLORS = ['#e11d1d', '#1c62d6', '#000000'];
-  var WIDTHS = [3, 5, 9];
+  var WIDTH = { min: 1, max: 9, step: 0.5 }; function okWidth(v) { return typeof v === 'number' && isFinite(v) && v >= WIDTH.min && v <= WIDTH.max && v * 2 === Math.round(v * 2); } // 펜 굵기 밀대(12-16 사장님 "밀대 하나" · "가장 가늘게 1") — 서버 drawing_note_write._width 와 같은 범위
   var MARKER = { stroke: '#ffd400', strokeWidth: 24, opacity: 0.4 };
   var TOOLS = ['pen', 'marker', 'text', 'arrow', 'erase'];
   var MAX_OBJS = 300;
@@ -283,7 +283,7 @@
       mount: mount, fit: fit, toPng: toPng, undo: undo, redo: redo, destroy: destroy, commitText: commitText,
       dropText: function () { if (text) { text.value = ''; } commitText(); },
       enable: function (yes) { s.enabled = !!yes; },
-      set: function (k, v) { if ((k === 'tool' && TOOLS.indexOf(v) >= 0) || (k === 'color' && COLORS.indexOf(v) >= 0) || (k === 'width' && WIDTHS.indexOf(v) >= 0)) { commitText(); s[k] = v; } },
+      set: function (k, v) { if ((k === 'tool' && TOOLS.indexOf(v) >= 0) || (k === 'color' && COLORS.indexOf(v) >= 0) || (k === 'width' && okWidth(v))) { commitText(); s[k] = v; } },
       get: function (k) { return s[k]; },
       canUndo: function () { return s.hist.length > 0; },
       canRedo: function () { return s.redo.length > 0; },
@@ -295,5 +295,5 @@
     };
   }
 
-  window.FomsPenInk = { create: create, COLORS: COLORS, WIDTHS: WIDTHS, BASE_W: BASE_W, MAX_OBJS: MAX_OBJS, MAX_NUMS: MAX_NUMS };
+  window.FomsPenInk = { create: create, COLORS: COLORS, WIDTH: WIDTH, BASE_W: BASE_W, MAX_OBJS: MAX_OBJS, MAX_NUMS: MAX_NUMS };
 })();
