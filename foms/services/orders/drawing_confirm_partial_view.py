@@ -76,6 +76,8 @@ _EXCLUDE_LABELS = {
     EXCLUDE_REASON_ITEM_CANCELLED: "제품 취소",
     EXCLUDE_REASON_NOT_SELECTED: "최종 도면에서 뺌",
     EXCLUDE_REASON_ITEM_CANCELLED_AFTER: "확정 뒤 제품 취소",
+    # drawing_blank_cleanup.EXCLUDE_REASON_BLANK_SHEET — 이미 뜬 빈 도면 카드 치우기(설계서 2026-12-16 (A) 3).
+    "blank_sheet": "그림 없는 장",
 }
 
 
