@@ -139,7 +139,7 @@ def test_confirm_compat_waiting_row_blocks_on_allowlist_like_server(client):
     login_as(client, prod)
 
     page = _sheet(client, oid)
-    assert _BLOCKED in page and "수령 확정 기록이 없어" in page
+    assert _BLOCKED in page and "고객컨펌 완료 기록이 없어" in page
     resp = _start(client, oid)
     assert resp.status_code == 409 and resp.get_json()["code"] == "DRAWING_STATUS"
 

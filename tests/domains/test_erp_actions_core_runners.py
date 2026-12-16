@@ -246,7 +246,7 @@ def test_도면_문지기는_막는_조건과_본체_둘_다에서_막는다(cli
     order.structured_data = {**order.structured_data, **confirmed_drawing_sd(drawing_status="RETURNED")}
     db_session.commit()
     resp, d, _ = _run(oid, lambda: _approve(client, pid, base), QUEST_KW)
-    _blocked(resp, "도면 수정 요청이 진행 중입니다. 수정본을 받아 수령 확정한 뒤 고객 컨펌을 완료하세요.")
+    _blocked(resp, "도면 수정 요청이 진행 중입니다. 수정본을 받아 [고객컨펌 완료]를 누르세요.")
     assert d == {} and _status(pid) == "open"
     # 막는 조건을 지나도(경합) 본체의 도면 문지기가 409 로 막는다 — 실행기는 막힘으로 옮기고 주문은 그대로
     fns = preview.FUNCTIONS["advance_stage"]
@@ -254,7 +254,7 @@ def test_도면_문지기는_막는_조건과_본체_둘_다에서_막는다(cli
     other = _stuck("CONFIRM")
     pid2, base2 = _propose(other, "advance_stage")
     resp, d, _ = _run(other, lambda: _approve(client, pid2, base2), QUEST_KW)
-    _blocked(resp, "도면 수령 확정 기록이 없습니다. 도면 전달과 수령 확정을 먼저 해 주세요.")
+    _blocked(resp, "고객컨펌 완료 기록이 없습니다. 도면 전달과 [고객컨펌 완료]를 먼저 해 주세요.")
     assert d == BLOCKED_AUDIT and _status(pid2) == "open"
 
 
@@ -363,7 +363,7 @@ NOT_YET = "아직 승인하지 않은 현재 작업이 있습니다. 주문 화�
     ("CONSTRUCTION", "done", None, "시공 단계는 시공 완료로 넘어갑니다.", False),
     ("COMPLETED", None, None, "더 넘길 단계가 없습니다.", False),
     ("RECEIVED", "open", None, NOT_YET, False), ("MEASURE", None, None, NOT_YET, False),
-    ("CONFIRM", "done", None, "도면 수령 확정 기록이 없습니다. 도면 전달과 수령 확정을 먼저 해 주세요.", True),
+    ("CONFIRM", "done", None, "고객컨펌 완료 기록이 없습니다. 도면 전달과 [고객컨펌 완료]를 먼저 해 주세요.", True),
     ("CONFIRM", "done", confirmed_drawing_sd(), None, True), ("RECEIVED", "done", None, None, True),
     ("CS", "done", None, None, True),
 ])

@@ -13,28 +13,30 @@
   var ST = {
     WAITING: { k: 'wait', label: '대기중', who: '도면팀 차례 · 담당 정하기', team: true, btn: '담당 지정', cls: 'wait' },
     IN_PROGRESS: { k: 'prog', label: '작업중', who: '도면팀 차례 · 그리기', team: true, btn: '도면 전달', cls: '' },
-    RETURNED: { k: 'ret', label: '수정 요청됨', who: '도면팀 차례 · 고쳐서 다시 전달', team: true, btn: '반영 체크', cls: 'ret' },
+    RETURNED: { k: 'ret', label: '수정 요청됨', who: '도면팀 차례 · 고쳐서 다시 전달', team: true, btn: '수정 요청 보기', cls: 'ret' },
     TRANSFERRED: { k: 'tra', label: '확정 대기', who: '영업 차례 · 고객 확인 중', team: false, btn: '', cls: '' },
     FINAL_WAIT: { k: 'fin', label: '최종 도면 기다림', who: '도면팀 차례 · 최종 도면 올리기', team: true, btn: '최종 도면 올리기', cls: 'fin' },
     READY: { k: 'rdy', label: '생산 넘김 준비됨', who: '도면팀 차례 · 생산으로 넘기기', team: true, btn: '생산으로 넘기기', cls: 'rdy' }
   };
   var NEXT = {
-    WAITING: '도면 담당자 지정 필요', IN_PROGRESS: '도면 담당 전달 진행', RETURNED: '도면 담당 수정본 재전달 필요',
-    TRANSFERRED: '주문 담당 확정 대기', FINAL_WAIT: '영업이 고객컨펌 완료 · 최종 도면 올리기', READY: '최종 도면 다 올림 · 생산으로 넘기기'
+    WAITING: '도면 담당자를 정해 주세요', IN_PROGRESS: '다 그리면 영업에게 보내 주세요', RETURNED: '고친 도면을 다시 보내 주세요',
+    TRANSFERRED: '영업이 고객에게 확인받는 중이에요', FINAL_WAIT: '고객 확인이 끝났어요. 최종 도면을 올려 주세요',
+    READY: '최종 도면을 다 올렸어요. 생산으로 넘겨 주세요'
   };
   // 단추를 누르면 상세 화면(작업실)으로 간다 — 첫 화면에서 바로 단계를 바꾸지 않는다.
   var MSG = {
     ASSIGN: '도면 담당자 지정 창을 엽니다.',
     WAITING: '작업실을 엽니다. 담당이 정해지면 그리기를 시작합니다.',
     IN_PROGRESS: '작업실을 엽니다. 다 그리면 [도면 전달]로 영업에게 보냅니다.',
-    RETURNED: '작업실을 엽니다. 수정 요청 내용을 반영 체크한 뒤 고친 도면을 다시 전달합니다.',
+    RETURNED: '작업실을 엽니다. 수정 요청 내용을 보고 도면을 고쳐서 영업에게 다시 보내 주세요.',
     TRANSFERRED: '작업실을 엽니다. 이 단계는 영업이 고객에게 확인받는 중이에요.',
     FINAL_WAIT: '작업실을 엽니다. 최종 도면을 다 올리면 카드가 초록 칸(생산 넘김 준비됨)으로 옮겨 가요.',
     READY: '작업실을 엽니다. 거기서 [생산으로 넘기기]를 누르면 주문이 생산 단계로 가고 이 판에서 빠집니다.'
   };
-  var LATE_ST = { WAITING: true, IN_PROGRESS: true, RETURNED: true };
+  // 지연 표시를 붙이는 단계. READY 는 뺀다 — 도면은 이미 다 올라가 마감은 지켰고 남은 일은 [생산으로 넘기기] 한 번뿐이다.
+  var LATE_ST = { WAITING: true, IN_PROGRESS: true, RETURNED: true, FINAL_WAIT: true };
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
-  var STORE_KEY = 'foms-drawing-board-b4';
+  var STORE_KEY = 'foms-drawing-board-b4-v2';  // v2: 단계를 모두 켠 기본값(2026-12-16) — 옛 저장값을 버린다
 
   function safeJsonParse(val, fb) {
     try { return val ? JSON.parse(val) : fb; } catch (_) { return fb; }
@@ -54,6 +56,8 @@
     var sales = meta.role === 'SALES';
     return (Array.isArray(rows) ? rows : []).filter(function (r) { return r && ST[r.st]; }).map(function (r) {
       var o = Object.assign({}, r);
+      // 확정 대기인데 저장만 하고 아직 안 보낸 도면이 있으면 도면팀이 보낼 차례다 — 처음에 꺼 둔 '확정 대기' 칸에 숨지 않게 '작업중'으로 본다.
+      if (o.st === 'TRANSFERRED' && !o.as && Number(o.pend) > 0) o.st = 'IN_PROGRESS';
       o.cd = parse(o.day);
       o.dlD = parse(o.dl);
       o.mine = !!o.mine && (sales || ST[o.st].team);
@@ -65,7 +69,7 @@
   }
 
   function defaultState() {
-    return { key: 'cd', hide: { TRANSFERRED: true }, mine: false, b3mine: false, q: '', day: '', sel: null };
+    return { key: 'cd', hide: {}, mine: false, b3mine: false, q: '', day: '', sel: null };
   }
   function loadState() {
     var s = defaultState();
@@ -87,6 +91,21 @@
       window.sessionStorage.setItem(STORE_KEY, JSON.stringify(
         { key: s.key, hide: s.hide, mine: s.mine, b3mine: s.b3mine, day: s.day, sel: s.sel }));
     } catch (_) { /* 무시 */ }
+  }
+
+  /** 처음 화면에서 고르는 칸 — 지난 칸에 도면팀 차례 일이 있으면 그 칸, 없으면 오늘부터 처음으로 건수가 있는 칸, 다 비었으면 오늘. */
+  function firstDay(weeks, lateRows, dayRows) {
+    if (lateRows.some(function (r) { return ST[r.st].team; })) return 'late';
+    var open = null, filled = null;
+    weeks.forEach(function (w) {
+      w.tiles.forEach(function (t) {
+        if (t.off || t.past) return;
+        if (!open) open = t.id;
+        if (!filled && dayRows(t.id).length) filled = t.id;
+      });
+      if (!filled && w.weekend.show && w.weekend.list.length) filled = w.weekend.id;
+    });
+    return filled || open || 'late';
   }
 
   /** 날짜 칸 셈 — 시안 viewB4 L660-701 + 주말 칸. */
@@ -139,13 +158,7 @@
       w.tiles.forEach(function (t) { if (!t.off) ids.push(t.id); });
       if (w.weekend.show) ids.push(w.weekend.id);
     });
-    if (ids.indexOf(S.day) === -1) {
-      var pick = null;
-      weeks.forEach(function (w) {
-        w.tiles.forEach(function (t) { if (!pick && !t.off && !t.past) pick = t.id; });
-      });
-      S.day = pick || 'late';
-    }
+    if (ids.indexOf(S.day) === -1) S.day = firstDay(weeks, lateRows, dayRows);
     var counts = {};
     ORDER.forEach(function (st) { counts[st] = base.filter(function (r) { return r.st === st; }).length; });
     return {

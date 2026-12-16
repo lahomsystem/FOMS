@@ -32,7 +32,7 @@ def test_empty_bar_draws_legacy_buttons_as_fallback(client, monkeypatch, people)
     soup = _page(client, people["sales"], oid)
     assert _legacy(soup) == ["rev_sales", "ok_no_customer"]
     ok = soup.select("#btn-confirm-receipt")
-    assert len(ok) == 1 and ok[0]["data-bs-target"] == "#dwCustomerOkModal" and "수령 확정" in ok[0].get_text()
+    assert len(ok) == 1 and ok[0]["data-bs-target"] == "#dwCustomerOkModal" and "고객컨펌 완료" in ok[0].get_text()
     assert soup.select_one("#dwCustomerOkModal") is not None
     rev = _pc(soup).select_one('[data-bar-legacy][data-bar-key="rev_sales"]')
     assert rev["data-bs-target"] == "#dwRevisionModal" and "수정 요청" in rev.get_text()

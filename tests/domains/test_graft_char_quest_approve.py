@@ -206,11 +206,11 @@ def test_도면_단계는_409이고_관리자_뚫기로도_아무것도_남지_�
 
 
 @pytest.mark.parametrize("drawing, status, message", [
-    ({}, "NONE", "도면 수령 확정 기록이 없습니다. 도면 전달과 수령 확정을 먼저 해 주세요."),
+    ({}, "NONE", "고객컨펌 완료 기록이 없습니다. 도면 전달과 [고객컨펌 완료]를 먼저 해 주세요."),
     (confirmed_drawing_sd(drawing_status="RETURNED"), "RETURNED",
-     "도면 수정 요청이 진행 중입니다. 수정본을 받아 수령 확정한 뒤 고객 컨펌을 완료하세요."),
+     "도면 수정 요청이 진행 중입니다. 수정본을 받아 [고객컨펌 완료]를 누르세요."),
     (confirmed_drawing_sd(drawing_status="TRANSFERRED"), "TRANSFERRED",
-     "새로 전달된 도면을 아직 수령 확정하지 않았습니다. 도면을 확인하고 수령 확정부터 해 주세요."),
+     "새로 전달된 도면의 고객컨펌이 아직 끝나지 않았습니다. 도면을 확인하고 [고객컨펌 완료]부터 눌러 주세요."),
 ])
 def test_고객컨펌은_도면_확정_전이면_409_DRAWING_STATUS(client, out, drawing, status, message):
     gc.login_as(client, gc.make_user("qa-drawing", team="DRAWING"))  # 고객컨펌 승인은 도면팀 몫(2026-12-15)

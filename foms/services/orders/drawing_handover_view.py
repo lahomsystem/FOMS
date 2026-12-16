@@ -12,10 +12,12 @@
 """
 from __future__ import annotations
 
+import datetime
 from typing import Any, Mapping
 
 from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
-from foms.services.datetime_kst import format_datetime_kst
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst
+from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.confirm_drawing_gate import is_confirm_stage
 from foms.services.orders.final_drawing_gate import (
     final_drawing_block,
@@ -23,6 +25,8 @@ from foms.services.orders.final_drawing_gate import (
     is_final_upload_entry,
 )
 from foms.services.orders.state_axes import read_main_stage
+from foms.services.production.drawing_arrival import drawing_deadline
+from foms.services.production.ship_dates import due_day
 
 __all__ = ["HANDOVER_THUMB_LIMIT", "apply_handover_to_bar", "build_handover_view", "empty_handover_view"]
 
@@ -50,6 +54,7 @@ def empty_handover_view() -> dict[str, Any]:
         "note": "",
         "uploaded_by": "",
         "uploaded_day": "",
+        "deadline_md": "",
     }
 
 
@@ -68,6 +73,19 @@ def _confirm_row(history: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _upload_row(history: list[dict[str, Any]]) -> dict[str, Any]:
     return next((h for h in reversed(history) if is_final_upload_entry(h)), {})
+
+
+def _deadline_md(sd: Mapping[str, Any]) -> str:
+    """도면 마감 날 'M/D' — 시공일 앞 영업일 둘째 날(도면 작업실 마감 칸과 같은 함수). 시공일이 없으면 빈 글."""
+    try:
+        days = [datetime.date.fromisoformat(d) for d in all_construction_dates(sd)]
+        day = due_day(days, get_today_kst())
+        if day is None:
+            return ""
+        deadline = drawing_deadline(day)
+    except (ValueError, TypeError):
+        return ""
+    return f"{deadline.month}/{deadline.day}"
 
 
 def build_handover_view(order: Any, sd: Any, *, drawing_status: str) -> dict[str, Any]:
@@ -105,6 +123,7 @@ def build_handover_view(order: Any, sd: Any, *, drawing_status: str) -> dict[str
         note=str(customer_ok.get("note") or "").strip(),
         uploaded_by=str(upload.get("by_user_name") or ""),
         uploaded_day=_kst(upload.get("transferred_at") or upload.get("at"), "%m/%d"),
+        deadline_md="" if progress["ready"] else _deadline_md(sd),
     )
     return view
 

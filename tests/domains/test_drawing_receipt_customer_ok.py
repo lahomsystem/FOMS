@@ -234,12 +234,12 @@ def _bar_keys(app, client, oid):
 
 
 def test_confirm_only_then_bar_approve_confirm_then_production(app, client):
-    """영업 확정 → 영업 바는 production 링크 · 도면팀 바는 [생산으로 넘기기] 하나 → 승인 → 생산."""
+    """영업 확정 → 영업 바엔 승인도 [생산 현황 보기]도 없음(아직 고객컨펌 단계) · 도면팀 바는 [생산으로 넘기기] 하나 → 승인 → 생산."""
     _login(client, _user("ok_h"))
     oid = _order()
     assert _confirm(client, oid, customer_ok=True).status_code == 200
     keys, cs = _bar_keys(app, client, oid)
-    assert "approve_confirm" not in keys and "production" in keys
+    assert "approve_confirm" not in keys and "production" not in keys
     assert cs["can_approve_after_confirm"] is False
     mark_final_uploaded(oid)
     _login(client, _drafter("ok_h_draw"))

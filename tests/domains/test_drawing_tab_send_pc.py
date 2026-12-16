@@ -49,7 +49,7 @@ def test_sales_transferred_not_sent_bar(client, monkeypatch, people):
     ok = soup.select("#btn-confirm-receipt")
     assert len(ok) == 1, "확정 버튼 id 는 한 번만"
     assert ok[0]["data-bar-key"] == "ok_no_customer" and ok[0]["data-bs-target"] == "#dwCustomerOkModal"
-    assert ok[0]["data-customer-ok-mode"] == "no_customer" and "확정 (고객 답 없이)" in ok[0].get_text()
+    assert ok[0]["data-customer-ok-mode"] == "no_customer" and "고객컨펌 완료" in ok[0].get_text()
     assert soup.select_one("#dwCustomerSendModal") is not None
     assert soup.select_one("#dwCustomerOkModal") is not None
 
@@ -66,7 +66,7 @@ def test_sales_after_send_bar(client, monkeypatch, people):
     assert not rc.has_attr("data-revision-source") and rc.get_text(strip=True) == "수정 요청"
     assert "고객이 고쳐 달래요" not in pc.get_text()
     ok = soup.select("#btn-confirm-receipt")
-    assert len(ok) == 1 and ok[0]["data-customer-ok-mode"] == "customer" and "고객 OK · 확정" in ok[0].get_text()
+    assert len(ok) == 1 and ok[0]["data-customer-ok-mode"] == "customer" and "고객컨펌 완료" in ok[0].get_text()
     modal = soup.select_one("#dwCustomerSendModal")
     assert modal["data-sent-this-round"] == "true"
     assert "11:52" in modal["data-sent-text"]
@@ -195,10 +195,10 @@ def test_customer_ok_modal_has_no_approve_radio_and_button_says_customer_confirm
     assert modal.select_one("[data-ok-approve-warning]") is None
     text = modal.get_text()
     assert "확정한 뒤" not in text and "생산팀에 알림이 가요" not in text and "확정하고 생산으로 넘기기" not in text
-    # 시안 Sales L27-45 — 제목 · 노란 안내 · [닫기] · 파란 [고객 컨펌 완료]. 확인 경로 칸은 뺐다(2026-12-15 사장님).
+    # 시안 Sales L27-45 — 제목 · 노란 안내 · [닫기] · 파란 [고객컨펌 완료]. 확인 경로 칸은 뺐다(2026-12-15 사장님).
     assert modal.select_one("[data-ok-title]").get_text(strip=True) == "고객컨펌 완료"
     submit = modal.select_one("[data-ok-submit]")
-    assert submit.get_text(strip=True) == "고객 컨펌 완료" and "dw-fh-btn--confirm" in submit["class"]
+    assert submit.get_text(strip=True) == "고객컨펌 완료" and "dw-fh-btn--confirm" in submit["class"]
     assert modal.select_one("[data-ok-no-approve]").get_text(strip=True) == (
         "누르면 도면팀에 알림이 가요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.")
     assert modal.select_one('input[name="dw-ok-via"]') is None

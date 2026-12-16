@@ -16,7 +16,9 @@
 {# 모바일 [긴급] — 보낸 뒤·확정 뒤 영업 바에서는 빠지고(목업: 바 버튼 3개), [더 보기]가 있으면 그 안으로.
    도면팀 단독(영업 쪽 버튼 없음)이면 늘 보인다. 관리자 겸 도면 담당도 같은 규칙(§3.0·§3.1). #}
 {% set _cs_full_bar_keys = ['resend', 'ok', 'rev_post', 'approve_confirm', 'production'] %}
-{% set _show_fixed_urgent = not (_cs_keys|select('in', _cs_full_bar_keys)|list) %}
+{# 고객컨펌 뒤 최종 도면을 기다리는 동안(영업 쪽, [생산으로 넘기기] 없음)은 바에 단추가 둘뿐이라 [긴급]을 늘 보인다(2026-12-16). #}
+{% set _waiting_final = drawing_status == 'CONFIRMED' and stage == '고객컨펌' and 'rev_post' in _cs_keys and 'approve_confirm' not in _cs_keys %}
+{% set _show_fixed_urgent = _waiting_final or not (_cs_keys|select('in', _cs_full_bar_keys)|list) %}
 {% set _cs_selected_key = mobile_handoff_selected_file.key if mobile_handoff_selected_file else '' %}
 {# 버튼 키 → 여는 시트·모양. 시트 본문과 그 JS 는 workbench_detail_body.html(PC·모바일 공용)에 있다. #}
 {% set _cs_icons = {'send': 'fa-paper-plane', 'resend': 'fa-paper-plane', 'rev_customer': 'fa-pen',
@@ -146,7 +148,7 @@ data-bar-key="{{ item.key }}"
             <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>도면팀 최종 도면 올리기</span></li>
             <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
             {% else %}
-            <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중</span></li>
+            <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중{% if _hv.deadline_md %} · 도면 마감 {{ _hv.deadline_md }}{% endif %}</span></li>
             <li class="dw-fh-step dw-fh-step--wait"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
             {% endif %}
           </ol>
@@ -166,7 +168,7 @@ data-bar-key="{{ item.key }}"
     <section class="foms-drawing-sheet-list" aria-labelledby="drawing-sheet-list-title">
       <div class="foms-drawing-sheet-list__head">
         <div>
-          <span>Drawing Inbox</span>
+          <span>받은 도면</span>
           <h3 id="drawing-sheet-list-title">도면 목록</h3>
         </div>
         <strong>{{ mobile_handoff_files|length }}장</strong>
