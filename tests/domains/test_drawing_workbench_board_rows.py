@@ -1,7 +1,7 @@
 """도면 작업실 PC 첫 화면 새 판(B4) 줄 값 · 머리 값 · 스위치 — ``foms/web/drawing/workbench_board.py``(2026-12-15).
 
 단계 여섯 · 도면 마감(쉬는 날 낀 경우 · 여러 시공일) · 늦음 · 내 일(도면팀 · 영업 · 관리자) · 스위치 꺼짐 = None ·
-고객명은 JSON 에 글 그대로(이스케이프는 화면 몫).
+고객명은 JSON 에 글 그대로(이스케이프는 화면 몫) · 놓는 날은 생산 탭 출고일(지방 상차 · 협력사 희망일 · 두 날 시공의 남은 날).
 """
 from __future__ import annotations
 
@@ -31,10 +31,14 @@ def _row(**kw):
     return base
 
 
-def _order(oid=1, *, manager="", drawing_ids=(), sd=None):
+def _order(oid=1, *, manager="", drawing_ids=(), sd=None, build="", **cols):
     data = {"parties": {"manager": {"name": manager}}, "assignments": {"drawing_assignee_user_ids": list(drawing_ids)}}
+    if build:
+        data["schedule"] = {"construction": {"date": build}}
     data.update(sd or {})
-    return SimpleNamespace(id=oid, manager_name=manager, partner_org_id=None, structured_data=data)
+    base = {"partner_org_id": None, "is_regional": False, "shipping_scheduled_date": None, "erp_stage_code": "DRAWING"}
+    base.update(cols)
+    return SimpleNamespace(id=oid, manager_name=manager, structured_data=data, **base)
 
 
 def _board(rows, orders, user=None, today=_TODAY):
@@ -69,26 +73,69 @@ def test_rows_outside_queue_or_without_state_are_left_out():
 
 # ---- 도면 마감 · 늦음 ----
 def test_deadline_uses_earliest_of_several_days():
-    rows, _ = _board([_row(construction_date="2026-12-28, 2026-12-21")], [_order()])
+    rows, _ = _board([_row()], [_order(build="2026-12-28, 2026-12-21")])
     assert rows[0]["day"] == "2026-12-21" and rows[0]["dl"] == "2026-12-17" and rows[0]["late"] is False
 
 
 @pytest.mark.parametrize("today,late", [(datetime.date(2026, 12, 23), False), (datetime.date(2026, 12, 24), True)])
 def test_deadline_skips_holiday_and_late_is_after_deadline(today, late):
     # 12/28(월) 시공 → 12/25(금, 성탄절) · 주말을 건너 앞 영업일 둘째 날 = 12/23(수). 마감 당일은 아직 안 늦음.
-    rows, _ = _board([_row(construction_date="2026-12-28")], [_order()], today=today)
+    rows, _ = _board([_row()], [_order(build="2026-12-28")], today=today)
     assert rows[0]["dl"] == "2026-12-23" and rows[0]["late"] is late
 
 
 def test_no_construction_day_means_no_deadline():
     rows, _ = _board([_row()], [_order()])
     assert rows[0]["day"] == "" and rows[0]["dl"] == "" and rows[0]["late"] is False
+    assert rows[0]["sk"] == "" and rows[0]["bd"] == ""
 
 
 def test_as_row_uses_as_visit_day():
     sd = {"schedule": {"as_visit": {"date": "2026-12-21"}}}
     rows, _ = _board([_row(bucket="IN_PROGRESS", as_round_no=2, construction_date="AS 방문 12-21")], [_order(sd=sd)])
     assert rows[0]["as"] == 2 and rows[0]["day"] == "2026-12-21" and rows[0]["dl"] == "2026-12-17"
+    assert rows[0]["sk"] == "" and rows[0]["bd"] == ""
+
+
+# ---- 생산 탭과 같은 출고일(사장님 2026-12-16 "생산 탭 날짜에 맞추기") ----
+def test_regional_order_sits_on_loading_day_with_its_deadline():
+    # 지방 상차 12/17(목) · 시공 12/23(수) → 상차일에 놓고 마감도 상차일 앞 영업일 둘째 날(12/15).
+    rows, _ = _board([_row()], [_order(build="2026-12-23", is_regional=True, shipping_scheduled_date="2026-12-17")])
+    assert rows[0]["day"] == "2026-12-17" and rows[0]["dl"] == "2026-12-15" and rows[0]["late"] is False
+    assert rows[0]["sk"] == "상차" and rows[0]["bd"] == "2026-12-23"
+
+
+def test_regional_order_past_loading_day_stays_on_past_day():
+    # 상차 12/10 이 지났어도 상차일(지난 날 칸)에 놓는다 — 시공 12/17 로 옮기지 않는다.
+    rows, _ = _board([_row()], [_order(build="2026-12-17", is_regional=True, shipping_scheduled_date="2026-12-10")])
+    assert rows[0]["day"] == "2026-12-10" and rows[0]["dl"] == "2026-12-08" and rows[0]["late"] is True
+    assert rows[0]["sk"] == "상차" and rows[0]["bd"] == "2026-12-17"
+
+
+def test_partner_order_without_build_day_sits_on_wish_day():
+    sd = {"partner_intake": {"requested_construction": {"date": "2026-12-18", "time": "오전"}}}
+    rows, _ = _board([_row()], [_order(sd=sd, partner_org_id=3)])
+    assert rows[0]["day"] == "2026-12-18" and rows[0]["dl"] == "2026-12-16"
+    assert rows[0]["sk"] == "희망일" and rows[0]["bd"] == ""
+
+
+def test_two_build_days_use_next_remaining_day():
+    # 시공 12/15(오늘) · 12/17 → 남은 날 12/17(오늘 나가는 날은 이미 시공 중).
+    rows, _ = _board([_row()], [_order(build="2026-12-15, 2026-12-17")])
+    assert rows[0]["day"] == "2026-12-17" and rows[0]["dl"] == "2026-12-15"
+    assert rows[0]["sk"] == "" and rows[0]["bd"] == "2026-12-17"
+
+
+def test_plain_order_keeps_build_day_and_no_kind():
+    # 음성 대조군: 보통 주문 · 지방이어도 상차 예정일 없음 · 상차일이 시공일보다 뒤(잘못 적힘)면 시공일 그대로.
+    orders = [_order(1, build="2026-12-28"), _order(2, build="2026-12-28", is_regional=True),
+              _order(3, build="2026-12-22", is_regional=True, shipping_scheduled_date="2026-12-24"),
+              _order(4, build="2026-12-22", partner_org_id=3,
+                     sd={"partner_intake": {"requested_construction": {"date": "2026-12-18"}}})]
+    rows, _ = _board([_row(id=i) for i in (1, 2, 3, 4)], orders)
+    got = {r["id"]: (r["day"], r["sk"], r["bd"]) for r in rows}
+    assert got == {1: ("2026-12-28", "", "2026-12-28"), 2: ("2026-12-28", "", "2026-12-28"),
+                   3: ("2026-12-22", "", "2026-12-22"), 4: ("2026-12-22", "", "2026-12-22")}
 
 
 # ---- 머리 값 ----
@@ -136,8 +183,8 @@ def test_json_carries_customer_name_as_is():
     row = json.loads(out["rows_json"])[0]
     assert row["c"] == name and row["sales"] == "강민경" and row["dr"] == "김한비, 고윤형"
     assert row["url"] == "/erp/drawing-workbench/1"
-    assert set(row) == {"id", "c", "sales", "dr", "st", "as", "day", "dl", "late", "r", "f", "u", "chg", "pend",
-                        "mine", "url"}
+    assert set(row) == {"id", "c", "sales", "dr", "st", "as", "day", "sk", "bd", "dl", "late", "r", "f", "u", "chg",
+                        "pend", "mine", "url"}
 
 
 # ---- 라우트 · 스위치 ----
@@ -151,6 +198,7 @@ def _seed(idx, *, stage="DRAWING", status="PENDING", drawing_ids=(), finals=None
         erp_construction_date=day,
         structured_data={
             "workflow": {"stage": stage}, "parties": {"customer": {"name": f"새판{idx}"}, "manager": {"name": "강민경"}},
+            "schedule": {"construction": {"date": day}},
             "drawing_status": status, "drawing_current_files": files if finals is not None else [],
             "drawing_transfer_history": history,
             "assignments": {"drawing_assignee_user_ids": list(drawing_ids)},
