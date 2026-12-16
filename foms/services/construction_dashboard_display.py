@@ -15,7 +15,7 @@ from foms.services.erp_display import (
     self_measurement_four_checks_done,
 )
 from foms.services.construction_workmode_fields import _workmode_display_fields  # noqa: F401 — 밖에서 이 이름으로도 부른다
-from foms.services.erp_mobile_order_display import product_subtitle_from_sd, resolve_manager_phone_for_queue
+from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.services.orders.board_state_display import construction_display_stage as _display_stage_for_order
