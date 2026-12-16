@@ -11,6 +11,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import false
 
 from foms.services.orders import remake_state as rs
+from foms.services.orders.drawing_confirm_partial import item_ref
 
 #: 일정 칸 종류(``order_date_sync`` 가 열린 건의 재방문 날짜를 이 이름으로 낸다).
 KIND = "remake_visit"
@@ -32,6 +33,33 @@ def remake_visit_dates(order: Any) -> set[str]:
     if not rs.enabled():
         return set()
     return {str(d.date) for d in (getattr(order, "schedule_dates", None) or []) if d.kind == KIND and d.date}
+
+
+def remake_visit_items(sd: Any, items: list[Any], raw_items: Any, days: tuple[str, ...]) -> list[Any]:
+    """그날(기간) 재방문하는 열린 건이면 ``items`` 가운데 다시 만들 장만 낸다 — 아니면 빈 목록(쿼리 0, 읽기만).
+
+    ``visible_items_for_dates`` 가 나눠 시공 줄의 '그날 품목'과 같은 길로 부른다. 건의 장은 uid(없으면 ``idx:<자리>``)로 찾고,
+    자리는 취소 품목을 빼기 전 ``raw_items`` 기준이다. 스위치가 꺼졌거나 열린 건 · 재방문 날이 없으면 빈 목록.
+
+    Args:
+        sd: 주문 ``structured_data``.
+        items: 그날 후보 품목(취소 품목은 이미 빠진 것 — 같은 사전 객체).
+        raw_items: 취소 품목을 빼기 전 ``sd['items']``(자리 번호 기준).
+        days: 보는 날 — 하루면 ``(날,)``, 기간이면 ``(시작, 끝)``.
+
+    Returns:
+        ``items`` 의 부분 목록(차례 그대로).
+    """
+    if not days or not rs.enabled():
+        return []
+    cycle = rs.open_cycle(sd)
+    day = rs.visit_date(cycle) if cycle else None
+    if not day or not (days[0] <= day <= days[-1]):
+        return []
+    refs = {str(v) for i in cycle.get("items") or [] if isinstance(i, dict) for v in (i.get("uid"), i.get("ref")) if v}
+    raw = raw_items if isinstance(raw_items, list) else []
+    mine = {id(it) for n, it in enumerate(raw) if isinstance(it, dict) and item_ref(raw, n) in refs}
+    return [it for it in items if id(it) in mine]
 
 
 def _md(day: str) -> str:
