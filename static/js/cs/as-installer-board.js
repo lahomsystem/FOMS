@@ -79,7 +79,8 @@
     var b = s.board, today = b.today || '', start = b.week_start || '';
     var rows = b.rows || [];
     var undated = rows.filter(function (r) { return !r.visit_date; });
-    var older = rows.filter(function (r) { return r.visit_date && r.visit_date < start; });
+    // 끝낸 AS 는 '지난 주 못 끝낸' 묶음이 맞지 않는다 — 날짜 미정 건만 안내하고, 없으면 줄을 숨긴다.
+    var older = s.state === 'done' ? [] : rows.filter(function (r) { return r.visit_date && r.visit_date < start; });
     var bar = root.querySelector('[data-asi-nodate]');
     bar.hidden = !(undated.length || older.length);
     root.querySelector('[data-asi-nodate-text]').textContent = '날짜 미정 AS ' + undated.length + '건' +
@@ -164,11 +165,15 @@
     root._asi = { board: board, view: 'date', state: 'open', region: 'all', day: pickDay(board, null) };
     render(root);
     var week = root.querySelector('[data-asi-week]'), sx = null;
-    week.addEventListener('pointerdown', function (e) { sx = e.clientX; });
+    week.addEventListener('pointerdown', function (e) { sx = e.clientX; week._swiped = false; });
     week.addEventListener('pointerup', function (e) {
       if (sx === null) return;
       var dx = e.clientX - sx; sx = null;
-      if (Math.abs(dx) > 40) { week._swiped = true; load(root, addDays(root._asi.board.week_start, dx < 0 ? 7 : -7)); }
+      if (Math.abs(dx) > 40) {
+        // 밀기 뒤 click 이 오지 않는 기기도 있어 잠깐 뒤에 스스로 푼다(다음 날짜 누름을 먹지 않게).
+        week._swiped = true; setTimeout(function () { week._swiped = false; }, 400);
+        load(root, addDays(root._asi.board.week_start, dx < 0 ? 7 : -7));
+      }
     });
   }
 

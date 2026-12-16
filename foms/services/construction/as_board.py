@@ -8,6 +8,7 @@ AS 탭과 같은 술어(``as_dashboard_helpers``)로 한 번만 읽고(행 하�
 from __future__ import annotations
 
 import datetime
+import html
 import json
 import re
 from typing import Any
@@ -225,7 +226,7 @@ def _short_content(sd: dict | None, limit: int = 30) -> str:
     """AS 내용 한 마디 — 태그를 지운 첫 줄을 짧게."""
     shipment = (sd or {}).get("shipment") or {}
     raw = re.sub(r"<[^>]+>", " ", str(shipment.get("as_content") or ""))
-    line = next((part.strip() for part in raw.replace("&nbsp;", " ").splitlines() if part.strip()), "")
+    line = next((part.strip() for part in html.unescape(raw.replace("&nbsp;", " ")).splitlines() if part.strip()), "")
     line = re.sub(r"\s+", " ", line)
     return line if len(line) <= limit else line[:limit].rstrip() + "…"
 

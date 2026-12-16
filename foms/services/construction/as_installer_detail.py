@@ -11,11 +11,11 @@ from typing import Any
 
 from foms.services.as_content_safety import sanitize_as_content_html
 from foms.services.construction.as_board import (
-    as_visit_date,
     as_visit_time,
     as_worker_names,
     installer_verdict_denial,
     round_verdict,
+    round_visit_date,
 )
 from foms.services.construction.drawing_glance import drawing_glance
 from foms.services.construction_dashboard_display import _is_drawing_file_entry
@@ -228,6 +228,7 @@ def _timeline(entries: list[dict]) -> list[dict]:
             kind, body = ("k-dw" if "도면" in text else "k-in"), text
         if not body:
             continue
+        body = sanitize_as_content_html(body)  # 저장 때 정리된 HTML — 템플릿이 |safe 로 찍는다(사무실 AS 화면과 같은 길)
         out.append({"kind": kind, "when": format_datetime_kst(entry.get("ts"), "%m/%d %H:%M") or "",
                     "who": str(entry.get("by") or "").strip(), "text": body})
         if len(out) >= _TL_LIMIT:
@@ -268,7 +269,7 @@ def build_installer_detail(order: Any, user: Any, today: datetime.date, attachme
     today_s = today.isoformat()
     round_no, cycle_id = current_as_round(sd), current_as_cycle_id(sd)
     entries = _log_entries(sd)
-    visit, time_text, avail = as_visit_date(sd), as_visit_time(sd), _availability(sd)
+    visit, time_text, avail = round_visit_date(sd), as_visit_time(sd), _availability(sd)
     done = bool(str(getattr(order, "as_completed_date", "") or "").strip())
     received_md = _md(getattr(order, "as_received_date", None))
     built = getattr(order, "scheduled_date", None)
