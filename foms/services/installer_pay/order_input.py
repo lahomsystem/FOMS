@@ -13,6 +13,7 @@ from foms.services.installer_pay.names import norm_name
 from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.shipment.item_workers import clean_names, day_item_names, order_names, stored_map
+from foms.services.shipment_dashboard_helpers import is_sales_delivery_sd
 from foms.services.shipment.main_installers import has_main, main_applies, main_names, main_view
 
 __all__ = ["as_workers_changed", "item_height_mm", "item_width_mm", "main_workers_of", "order_from_structured"]
@@ -155,7 +156,8 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
                             width_mm=item_width_mm(item)))
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
-    as_date = str(as_visit.get("date") or "").strip()[:10] or None
+    # 영업 전달 AS 는 영업이 물건만 전하니 시공비 AS 줄을 만들지 않는다(출고 화면 AS 줄 빼기와 같은 판정, 12-16 사장님).
+    as_date = None if is_sales_delivery_sd(sd) else (str(as_visit.get("date") or "").strip()[:10] or None)
     main = has_main(sd)   # 본 시공자 칸이 있으면 본 시공 줄은 그 이름이라 '시공자 바뀜'을 올리지 않는다(옛 주문만 지금 규칙)
     changed = False if main else as_workers_changed(sd)
     # 본 시공자 칸이 없어도 AS 접수가 시공자 칸을 안 비웠으면(완료 전 접수 등) 지금 칸이 곧 본 시공자다 — 시공 잘못 0원을

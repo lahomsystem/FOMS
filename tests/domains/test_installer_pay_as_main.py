@@ -154,6 +154,19 @@ def test_legacy_as_order_without_cycles_has_one_case():
     assert as_cases_from_structured(_sd(None), "CONSTRUCTION_DONE") == ()
 
 
+def test_sales_delivery_order_has_no_as_line_but_keeps_main_line():
+    """영업 전달 AS 는 시공비에 올리지 않는다 — 본 시공 줄만 남는다(사장님 12-16 "영업 전달 건이라 시공비에 리스트업 되면 안 돼")."""
+    sd = _sd(["김일"], now=("김일",))
+    sd["schedule"]["as_visit"] = {"date": AS_DAY}
+    assert _from(sd).as_visit_date == AS_DAY
+    sd["shipment"]["sales_delivery"] = True
+    got = _from(sd)
+    assert got.as_visit_date is None
+    out = _build([replace(got, as_workers=("김일",))])
+    assert not out.as_lines
+    assert [ln.worker for ln in out.product_lines] == ["김일"]
+
+
 def test_month_view_main_line_uses_main_installer():
     """정산 화면 읽기: 본 시공 줄 이름은 본 시공자 칸, AS 줄 이름은 지금 칸(AS 담당)."""
     _load_app_or_skip()

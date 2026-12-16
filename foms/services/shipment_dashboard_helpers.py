@@ -69,7 +69,11 @@ SALES_DELIVERY_TRUE_VALUES = ('true', '1', 'yes')
 
 def is_sales_delivery_order(order) -> bool:
     """AS 탭 "영업/택배" 전달 건인가(``structured_data.shipment.sales_delivery``) — :func:`shipment_as_visit_condition` 의 파이썬 짝."""
-    sd = getattr(order, 'structured_data', None)
+    return is_sales_delivery_sd(getattr(order, 'structured_data', None))
+
+
+def is_sales_delivery_sd(sd) -> bool:
+    """:func:`is_sales_delivery_order` 의 ``structured_data`` 판 — 시공비 정산이 영업 전달 AS 를 뺄 때 쓴다."""
     shipment = (sd.get('shipment') if isinstance(sd, dict) else None) or {}
     value = shipment.get('sales_delivery') if isinstance(shipment, dict) else None
     return str(value).strip().lower() in SALES_DELIVERY_TRUE_VALUES if value is not None else False
