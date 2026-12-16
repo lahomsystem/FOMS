@@ -15,6 +15,13 @@ data class CssRect(val x: Float, val y: Float, val w: Float, val h: Float) {
     fun contains(cx: Float, cy: Float): Boolean = cx >= x && cx <= x + w && cy >= y && cy <= y + h
 }
 
+/**
+ * 펜을 이 자리(CSS px)에서 받는가. 12-16 확대하면 svg 가 그림 칸 밖 위 메뉴까지 덮어서,
+ * 웹이 보이는 칸(clip)을 따로 알려 준다. clip 이 없으면(옛 웹) rect 만 본다.
+ */
+fun penInside(rect: CssRect?, clip: CssRect?, cx: Float, cy: Float): Boolean =
+    rect != null && rect.contains(cx, cy) && (clip == null || clip.contains(cx, cy))
+
 /** 웹이 알려 준 도구. name 은 웹 pen-ink.js 의 이름 그대로(pen · marker · arrow · eraser · text). */
 data class InkTool(val name: String, val color: Int, val width: Float, val alpha: Float) {
     /** pen · marker 는 앱이 젖은 선을 그리고 stroke 로 보낸다. 나머지는 feed 로 넘긴다. */
@@ -44,6 +51,8 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
     var lock = false
         private set
     var rect: CssRect? = null
+    /** 그 가운데 눈에 보이는 칸(CSS px). 없으면 null — 옛 웹. */
+    var clip: CssRect? = null
         private set
     var dpr = webView.resources.displayMetrics.density
         private set
@@ -107,6 +116,7 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
         open = false
         lock = false
         rect = null
+        clip = null
         stopDiag()
     }
 
@@ -118,6 +128,14 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
             r.optDouble("w", 0.0).toFloat(),
             r.optDouble("h", 0.0).toFloat(),
         )
+        clip = o.optJSONObject("clip")?.let {
+            CssRect(
+                it.optDouble("x", 0.0).toFloat(),
+                it.optDouble("y", 0.0).toFloat(),
+                it.optDouble("w", 0.0).toFloat(),
+                it.optDouble("h", 0.0).toFloat(),
+            )
+        }
         val d = o.optDouble("dpr", 0.0).toFloat()
         if (d > 0f) dpr = d
     }
