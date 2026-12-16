@@ -349,7 +349,7 @@ def assign_draftsman_from_payload(order_id, data, user_id):
 @login_required
 @erp_edit_required
 def api_order_confirm_drawing_receipt(order_id):
-    """도면 수령 확인 (영업/담당자) -> 다음 단계(고객컨펌 등)로 자동 이동"""
+    """고객컨펌 완료 (영업/담당자) -> 다음 단계(고객컨펌 등)로 자동 이동"""
     db = None
     try:
         data = request.get_json(silent=True) or {}
@@ -379,13 +379,13 @@ def api_order_confirm_drawing_receipt(order_id):
         admin_override = resolve_admin_override(current_user, data)
         punched: list = []
 
-        # 상태 정합성 가드: 전달된 도면(확정 대기)에서만 수령 확정 가능.
+        # 상태 정합성 가드: 전달된 도면(확정 대기)에서만 고객컨펌 완료 가능.
         # 관리자가 admin_override 를 켜면 이 전제만 건너뛴다.
         if s_data.get('drawing_status') != 'TRANSFERRED':
             if admin_override is None:
                 return jsonify({
                     'success': False,
-                    'message': '전달된 도면(확정 대기 상태)에서만 수령 확정할 수 있습니다.'
+                    'message': '전달된 도면(확정 대기 상태)에서만 고객컨펌 완료를 기록할 수 있습니다.'
                 }), 400
             punched.append('DRAWING_STATUS')
 
@@ -395,7 +395,7 @@ def api_order_confirm_drawing_receipt(order_id):
         )
 
         if not can_confirm_receipt:
-            msg = '도면 수령 확인은 지정된 영업 담당자만 가능합니다.'
+            msg = '고객컨펌 완료는 지정된 영업 담당자만 할 수 있습니다.'
             if current_user.role == 'MANAGER':
                 msg += ' (긴급 오버라이드가 필요합니다.)'
             return jsonify({'success': False, 'message': msg}), 403
@@ -460,8 +460,8 @@ def api_order_confirm_drawing_receipt(order_id):
 
         return jsonify({
             'success': True,
-            'message': ('도면이 확정되었습니다. 다음 단계로 이동합니다.' if stage_moved
-                        else '도면이 확정되었습니다. 단계는 그대로 유지됩니다.'),
+            'message': ('고객컨펌 완료로 기록했습니다. 다음 단계로 이동합니다.' if stage_moved
+                        else '고객컨펌 완료로 기록했습니다. 단계는 그대로 유지됩니다.'),
             'new_stage': next_stage,
             'stage_moved': stage_moved,
         })

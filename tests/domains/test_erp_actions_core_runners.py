@@ -358,7 +358,7 @@ NOT_YET = "아직 승인하지 않은 현재 작업이 있습니다. 주문 화�
 
 
 @pytest.mark.parametrize("stage, quests, extra, reason, stuck", [
-    ("DRAWING", "done", None, "도면 단계는 도면 전달과 수령 확정으로 넘어갑니다.", False),
+    ("DRAWING", "done", None, "도면 단계는 도면 전달과 고객컨펌 완료로 넘어갑니다.", False),
     ("PRODUCTION", "done", None, "생산 단계는 생산 완료로 넘어갑니다.", False),
     ("CONSTRUCTION", "done", None, "시공 단계는 시공 완료로 넘어갑니다.", False),
     ("COMPLETED", None, None, "더 넘길 단계가 없습니다.", False),

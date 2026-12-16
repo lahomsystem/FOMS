@@ -110,7 +110,7 @@
   var DRAWING_STATUS_WORDS = { RETURNED: '수정 중', TRANSFERRED: '수령 전' };
   var PRODUCTION_AND_AFTER = { PRODUCTION: true, CONSTRUCTION: true, CS: true, COMPLETED: true };
   var DRAWING_UNKNOWN_WARNING =
-    '도면이 확정되지 않은 주문이면 옛 도면으로 생산될 수 있어요. 도면 수령 확정 여부를 먼저 확인하세요.';
+    '도면이 확정되지 않은 주문이면 옛 도면으로 생산될 수 있어요. 고객컨펌 완료 여부를 먼저 확인하세요.';
 
   function drawingWarningText(status, to) {
     if (!PRODUCTION_AND_AFTER[String(to || '').trim()]) return '';

@@ -208,9 +208,11 @@ def test_default_list_queries_do_not_grow_with_production_tile(client):
     assert queries == DEFAULT_LIST_QUERIES, f"기본 목록 쿼리 {queries}건(전 {DEFAULT_LIST_QUERIES}건)"
 
 
-def test_default_list_queries_same_with_board_b4_on(client, monkeypatch):
-    """새 판 스위치(drawing_board_b4)를 켜도 기본 목록 쿼리는 그대로 — 판 줄은 이미 읽은 큐 줄로만 만든다(쿼리 0).
-    시공일을 넣어 마감 · 쉬는 날 셈 경로까지 돌린다."""
+#: 새 판(B4)이 더 읽는 쿼리 — '생산 넘어감' 칸 줄(시공일 창으로 좁힌 필요한 칸만, 2026-12-16) 한 번.
+BOARD_B4_EXTRA_QUERIES = 1
+
+
+def _board_on_queries(client, monkeypatch, production_n: int):
     from tests.support.rendered_contexts import captured
 
     user = _login_admin(client)
@@ -219,7 +221,7 @@ def test_default_list_queries_same_with_board_b4_on(client, monkeypatch):
     for i in range(4):
         order = db_session.get(Order, _seed_order(i))
         order.erp_construction_date = (get_today_kst() + datetime.timedelta(days=5 + i)).isoformat()
-    for i in range(200, 208):
+    for i in range(200, 200 + production_n):
         _seed_production_order(i)
     db_session.commit()
     _fragment_get(client)  # warmup
@@ -228,4 +230,20 @@ def test_default_list_queries_same_with_board_b4_on(client, monkeypatch):
         resp, queries = _count_queries(lambda: _fragment_get(client))
     boards = [ctx["board_b4"] for ctx in recorded if ctx.get("board_b4")]
     assert resp.status_code == 200 and boards and all(f'"c":"도면{i}"' in boards[-1]["rows_json"] for i in range(4))
-    assert queries == DEFAULT_LIST_QUERIES, f"새 판 켠 기본 목록 쿼리 {queries}건(꺼짐 {DEFAULT_LIST_QUERIES}건)"
+    return queries, boards[-1]
+
+
+def test_default_list_queries_with_board_b4_on(client, monkeypatch):
+    """새 판 스위치(drawing_board_b4)를 켜면 기본 목록 + '생산 넘어감' 줄 한 번 — 생산 주문이 8건이어도 그대로(N+1 없음).
+    시공일을 넣어 마감 · 쉬는 날 셈 경로까지 돌린다."""
+    queries, board = _board_on_queries(client, monkeypatch, 8)
+    assert '"st":"PRODUCTION"' in board["rows_json"]
+    assert queries == DEFAULT_LIST_QUERIES + BOARD_B4_EXTRA_QUERIES, (
+        f"새 판 켠 기본 목록 쿼리 {queries}건(꺼짐 {DEFAULT_LIST_QUERIES}건 + {BOARD_B4_EXTRA_QUERIES})")
+
+
+def test_board_b4_queries_do_not_grow_with_production_orders(client, monkeypatch):
+    """음성 대조군 — 생산 주문이 하나도 없어도 쿼리 수는 같다(생산 주문 수에 따라 늘지 않는다)."""
+    queries, board = _board_on_queries(client, monkeypatch, 0)
+    assert '"st":"PRODUCTION"' not in board["rows_json"]
+    assert queries == DEFAULT_LIST_QUERIES + BOARD_B4_EXTRA_QUERIES

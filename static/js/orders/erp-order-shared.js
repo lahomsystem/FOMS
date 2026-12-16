@@ -5057,7 +5057,7 @@ function erpDrawingFinalCount() {
 /** 도면팀 최종본이 있는 주문에 '도면'을 올리기 전 확인 문구(서버 drawing_upload_guard 와 같은 뜻). */
 function erpDrawingFinalConfirmText(count) {
     return `도면팀 최종 도면이 이미 ERP 에 있습니다(${count}장).\n`
-        + "고객 컨펌은 '도면 수령 확인'으로 끝나고, 발주 PUSH 에도 자동으로 들어갑니다.\n"
+        + "고객 컨펌은 '고객컨펌 완료'로 끝나고, 발주 PUSH 에도 자동으로 들어갑니다.\n"
         + "도면을 고쳐야 하면 '수정 요청'을 쓰세요.\n\n"
         + '그래도 올릴까요?';
 }

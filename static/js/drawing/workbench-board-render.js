@@ -2,6 +2,7 @@
  * 도면 작업실 PC 첫 화면 새 판(B4) — 그리기.
  * 시안 drawing-workbench-mockup.html L375-416(dlChip · flags · cdText · actBtn · nextText) · L660-733(viewB4 · paneB4).
  * 글로 들어가는 값(고객명 · 담당 이름 · 회차)은 모두 esc() 를 거친다. 단계 색은 class(st-*), 막대 폭은 style.setProperty.
+ * 2026-12-16: 넘길 준비 됨(READY)은 최종 도면 기다림 칸 맨 위 표시, 생산 넘어감(PRODUCTION) 카드는 흐린 읽기 전용 카드.
  */
 (function () {
   'use strict';
@@ -71,7 +72,7 @@
     var bar = '';
     if (list.length) {
       D.ORDER.forEach(function (st) {
-        var n = list.filter(function (r) { return r.st === st; }).length;
+        var n = list.filter(function (r) { return D.colOf(r) === st; }).length;
         if (n) bar += '<i class="' + stCls(st) + '" data-w="' + (n * 100 / list.length).toFixed(2) + '"></i>';
       });
     }
@@ -113,17 +114,19 @@
   }
 
   function cardHtml(S, r) {
-    return '<button type="button" class="b4-card' + (r.mine ? ' mine' : '') + '" data-o4="' + Number(r.id) + '" aria-pressed="' + (S.sel === r.id) + '">'
+    var done = D.isDone(r);
+    return '<button type="button" class="b4-card' + (r.mine ? ' mine' : '') + (done ? ' done' : '') + '" data-o4="' + Number(r.id) + '" aria-pressed="' + (S.sel === r.id) + '">'
       + '<span class="l1"><span class="nm">' + esc(r.c) + '</span><span class="muted">#' + Number(r.id) + '</span>'
+      + (r.st === 'READY' ? '<span class="tag t-rdy">넘길 준비 됨</span>' : '')
       + (r.mine ? '<span class="tag b3-tag-me">내 일</span>' : '') + flags(r) + '</span>'
-      + '<span class="l2">' + (S.key === 'dl' ? cdText(r) : '마감 ' + (r.dlD ? D.md(r.dlD) : '-'))
+      + '<span class="l2">' + (S.key === 'dl' || done ? cdText(r) : '마감 ' + (r.dlD ? D.md(r.dlD) : '-'))
       + ' · 도면 ' + (r.dr ? esc(r.dr) : '미지정') + '</span></button>';
   }
 
   function boardHtml(S, list) {
     var h = '';
     D.ORDER.filter(function (st) { return !S.hide[st]; }).forEach(function (st) {
-      var g = list.filter(function (r) { return r.st === st; }).sort(D.sortRows);
+      var g = D.colRows(list, st);
       h += '<section class="b4-col ' + stCls(st) + '"><div class="b4-colh"><span class="t">' + D.ST[st].label + '<b>' + g.length + '</b></span>'
         + '<span class="who">' + D.ST[st].who + '</span></div><div class="b4-colb">'
         + (g.map(function (r) { return cardHtml(S, r); }).join('') || '<div class="b4-empty">이 날은 없어요</div>')
@@ -132,7 +135,23 @@
     return h;
   }
 
+  /** 생산 넘어감 — 읽기 전용(도면팀 일 끝). 생산으로 넘긴 날은 알 때만. */
+  function paneDoneHtml(r, meta) {
+    var ho = D.parse(r.ho);
+    return '<div><span class="b4-badge">' + D.ST[r.st].label + '</span></div>'
+      + '<h3>' + esc(r.c) + ' <span class="muted">#' + Number(r.id) + '</span></h3>'
+      + '<div class="next">' + esc(D.NEXT[r.st]) + '</div>'
+      + '<dl><dt>시공일</dt><dd>' + (r.cd ? D.md(r.cd) : '미정') + '</dd>'
+      + '<dt>도면 담당</dt><dd>' + (r.dr ? esc(r.dr) : '미지정') + '</dd>'
+      + '<dt>영업</dt><dd>' + (r.sales ? esc(r.sales) : '-') + '</dd>'
+      + (ho ? '<dt>생산 넘긴 날</dt><dd>' + D.md(ho) + '</dd>' : '')
+      + '</dl>' + actHtml(r, meta)
+      + '<a class="plink" href="' + esc(safeUrl(meta.production_url)) + '">생산 중 주문 모두 보기</a>'
+      + '<p class="dmsg" data-b4-dmsg aria-live="polite"></p>';
+  }
+
   function paneHtml(r, meta, today) {
+    if (D.isDone(r)) return paneDoneHtml(r, meta);
     var f = flags(r);
     return '<div><span class="b4-badge">' + D.ST[r.st].label + '</span>' + (r.mine ? ' <span class="tag t-ok">내 할 일</span>' : '') + '</div>'
       + '<h3>' + esc(r.c) + ' <span class="muted">#' + Number(r.id) + '</span></h3>'
@@ -163,8 +182,6 @@
       b.textContent = st === 'PRODUCTION' ? String(Number(meta.production_count) || 0) : String(c.counts[st] || 0);
     });
     root.querySelectorAll('.seg [data-k]').forEach(function (b) { setPressed(b, b.getAttribute('data-k') === S.key); });
-    var prod = root.querySelector('[data-b4-prod]');
-    if (prod) prod.setAttribute('href', safeUrl(meta.production_url));
     var listLink = root.querySelector('[data-b4-list]');
     if (listLink) listLink.setAttribute('href', safeUrl(meta.list_url));
 

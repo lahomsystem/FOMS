@@ -1159,8 +1159,9 @@ def erp_drawing_workbench_dashboard():
     _t_phase = time.perf_counter()
 
     stats = _workbench_stats(rows, _seed_blob, production_count)
-    # PC 첫 화면 새 판(스위치 drawing_board_b4) — 거르기 · 25건 자르기 전 줄 전부로(쿼리 0). 꺼져 있으면 None.
-    board_b4 = board_b4_for_request(request, current_user, rows, orders, production_count=production_count)
+    # PC 첫 화면 새 판(스위치 drawing_board_b4) — 25건 자르기 전 줄 전부 + '생산 넘어감' 줄 SQL 한 번. 꺼져 있으면 None.
+    board_b4 = board_b4_for_request(request, current_user, rows, orders, production_count=production_count,
+                                    orders_query=orders_query)
 
     rows = _filter_workbench_rows(
         rows,

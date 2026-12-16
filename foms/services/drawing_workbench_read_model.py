@@ -252,3 +252,44 @@ def hydrate_with_production_count(orders_query: Any, order_ids: list[int], *, to
         return [], int(orders_query.session.query(count_col).scalar() or 0)
     by_id = {int(order.id): order for order, _count in rows}
     return [by_id[i] for i in order_ids if i in by_id], int(rows[0][1] or 0)
+
+
+# --------------------------------------------------------------------------- #
+# 새 판(B4) '생산 넘어감' 칸(사장님 결정 2026-12-16 "준비됨 칸 빼고 '생산 넘어감' 칸")
+# --------------------------------------------------------------------------- #
+#: 판이 싣는 '생산 넘어감' 주문 상한 — 시공일 창으로 좁힌 뒤의 폭주 가드(닿으면 경고 로그).
+BOARD_PRODUCTION_CAP = 300
+
+
+def fetch_board_production_rows(
+    orders_query: Any, *, today: str, start: str, end: str, cap: int = BOARD_PRODUCTION_CAP,
+) -> list[dict[str, Any]]:
+    """'생산 중' 칸과 같은 모집단(:func:`build_production_tab_filter`) 가운데 시공일이 ``start``~``end`` 인 주문 — SQL 한 번.
+
+    주문 전체를 하이드레이트하지 않고 판 카드에 쓰는 칸만 읽는다(미러 칸 · ``parties`` · ``drawing_assignees``).
+    시공일 미러 칸은 'YYYY-MM-DD' 글이라 글 비교가 날짜 비교와 같다(빈 글 · NULL 은 빠진다).
+
+    Args:
+        orders_query: active/ERP/mine/협력사 스코프가 적용된 ``Order`` 쿼리.
+        today: 오늘(KST) 'YYYY-MM-DD' — 모집단 술어용.
+        start: 시공일 창 시작 'YYYY-MM-DD'(포함).
+        end: 시공일 창 끝 'YYYY-MM-DD'(포함).
+        cap: 상한.
+
+    Returns:
+        시공일 · id 순 ``{id, customer_name, day, stage, stage_updated_at, parties, drawing_assignees}`` 목록.
+    """
+    rows = (
+        orders_query.filter(build_production_tab_filter(today),
+                            Order.erp_construction_date >= start, Order.erp_construction_date <= end)
+        .with_entities(Order.id, Order.customer_name, Order.erp_construction_date, Order.erp_stage_code,
+                       Order.erp_stage_updated_at, Order.structured_data['parties'],
+                       Order.structured_data['drawing_assignees'])
+        .order_by(Order.erp_construction_date, Order.id)
+        .limit(cap)
+        .all()
+    )
+    if len(rows) >= cap:
+        logger.warning("drawing board b4 production rows cap reached (cap=%s, %s~%s) — 판 누락 가능", cap, start, end)
+    keys = ("id", "customer_name", "day", "stage", "stage_updated_at", "parties", "drawing_assignees")
+    return [dict(zip(keys, row)) for row in rows]
