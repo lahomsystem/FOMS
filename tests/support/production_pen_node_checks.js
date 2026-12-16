@@ -212,7 +212,6 @@ function snap(extra) {
     tool: pressed('[data-pp-tool]') ? pressed('[data-pp-tool]').getAttribute('data-pp-tool') : null,
     colors_off: q('[data-pp-colors]') ? q('[data-pp-colors]').classList.contains('is-off') : null,
     widths_off: q('[data-pp-widths]') ? q('[data-pp-widths]').classList.contains('is-off') : null,
-    width_r: q('[data-pp-width-dot]') ? q('[data-pp-width-dot]').getAttribute('r') : null,
     toast: toast && !toast.hidden ? txt(toast) : '', title: txt(q('[data-pp-pen-title]')),
     sheets: viewer.querySelectorAll('[data-pp-sheet]').map((b) => ({ text: txt(b), pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label'), dot: !!b.querySelector('.pp-pdot') })),
     meta: q('[data-pp-pmeta]') && !q('[data-pp-pmeta]').hidden ? txt(q('[data-pp-pmeta]')) : null,
@@ -261,9 +260,7 @@ const flush = () => new Promise((ok) => setImmediate(ok));
     } else if (s.do === 'pointer') {
       extra.prevented = pointer(s.type || 'pen', s.path);
     } else if (s.do === 'width') { // 12-16 굵기 밀대 — 값을 넣고 input 사건
-      const r = q('[data-pp-width-range]');
-      r.value = String(s.v);
-      D.dispatch(r, 'input');
+      const r = q('[data-pp-width-range]'); r.value = String(s.v); D.dispatch(r, 'input');
     } else if (s.do === 'tool' || s.do === 'color') {
       D.dispatch(q('[data-pp-' + s.do + '="' + s.v + '"]'), 'click');
     } else if (s.do === 'btn') {
