@@ -17,6 +17,7 @@ from foms.services.erp_display import (
 from foms.services.construction_workmode_fields import _workmode_display_fields  # noqa: F401 — 밖에서 이 이름으로도 부른다
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
+from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.services.orders.board_state_display import construction_display_stage as _display_stage_for_order
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.item_construction_view import production_split_listed
@@ -467,6 +468,7 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
                 "phone": (((structured_data.get("parties") or {}).get("customer") or {}).get("phone")) or "-",
                 "as_received_date": getattr(order, "as_received_date", None) or "",
                 "as_received_done": bool((getattr(order, "as_received_date", None) or "").strip()),
+                "as_open": cycle_status(current_cycle(structured_data)) in (AS_RECEIVED, AS_IN_PROGRESS),
                 # 태블릿 workmode 카드용 표시 필드(파생만; ''는 미표시).
                 "workmode_product_label": workmode_product_label,
                 "workmode_spec_display": workmode_spec_display,

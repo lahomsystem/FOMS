@@ -878,6 +878,7 @@ def reopen_as_cycle(
         # 것이므로, 남기면 _seal_billing_snapshot 이 조기반환해 재완료 뒤에도 첫 완료
         # 시점 값에 영구히 고정된다(재완료 사이의 판정 변경이 통째로 사라짐).
         cycle.pop("completed_date", None)
+        cycle.pop("installer_done_log_id", None)  # 기사 완료 표시도 함께 푼다(as_installer_done)
         cycle.pop("billing_snapshot", None)
         order.as_completed_date = None
         return {"command": "AS_REOPEN", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED}

@@ -22,6 +22,7 @@ from typing import Any, Callable
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.datetime_kst import parse_iso_date
 from foms.services.orders.as_availability import as_availability_label
+from foms.services.orders.as_installer_done import installer_done_entry
 from foms.services.orders.as_log import (
     _legacy_entries_from_content,
     current_as_cycle_id,
@@ -241,6 +242,7 @@ def _build_rounds(
     verdicts: dict[int, dict],
     is_current: bool,
     current_round: int,
+    current_completed: bool = False,
     visit_date: str,
     today: datetime.date,
     decorate: Callable[[dict], dict[str, Any]],
@@ -266,7 +268,8 @@ def _build_rounds(
     for no in sorted(nos, reverse=True):
         verdict = verdicts.get(no)
         entries = _sort_desc(people.get(no, []))
-        is_open = is_current and verdict is None
+        # 지금 건이 끝났으면(사무실이든 기사님이든) 판정이 없어도 진행 회차로 그리지 않는다(표시 전용).
+        is_open = is_current and verdict is None and not current_completed
         # 방문일도 **같은 두 열쇠**로 찾는다 — 건 구분 없이 꺼내면 지난 건 방문일이
         # 새 건 슬롯에 done 으로 찍힌다(목업 3-C '터지는 것 2').
         round_visit = _round_visit_date(systems.get(no, []))
@@ -274,6 +277,7 @@ def _build_rounds(
         out.append({
             "no": no,
             "open": is_open,
+            "completed": is_current and current_completed and verdict is None,
             "verdict": _decorated_verdict(verdict) if verdict else None,
             "summary": _round_summary(list(reversed(entries)), visit_md),
             "visit_md": visit_md,
@@ -371,13 +375,14 @@ def _build_cycle_groups(
     from foms.services.orders.as_cycle_view import closed_cycle_summaries, cycle_summary
 
     people, systems, verdicts = buckets
+    completed = _current_cycle_completed(sd)
 
     def _rounds(cycle_key: str | None, is_current: bool) -> list[dict[str, Any]]:
         return _build_rounds(
             people=_scoped(people, cycle_key), systems=_scoped(systems, cycle_key),
             verdicts=_scoped(verdicts, cycle_key), is_current=is_current,
             current_round=current_round, visit_date=visit_date, today=today,
-            decorate=decorate)
+            decorate=decorate, current_completed=is_current and completed)
 
     current = cycle_summary(sd, current_cycle(sd))
     if current is None:
@@ -458,6 +463,14 @@ def _as_content_is_deleted_reception(sd: dict, entries: list) -> bool:
         for e in entries)
 
 
+def _current_cycle_completed(sd: dict) -> bool:
+    """지금 건(cycle)이 COMPLETED 인가. 건이 없는 옛 주문은 False."""
+    from foms.services.orders.as_cycle_service import AS_COMPLETED, current_cycle, cycle_status
+
+    cycle = current_cycle(sd)
+    return cycle is not None and cycle_status(cycle) == AS_COMPLETED
+
+
 def _current_display_round(rounds: list[dict[str, Any]], fallback: int) -> int:
     """헤드/입력창이 쓸 **표시용 현재 회차**. 진행 중 회차의 ``display_no`` 가 정답이다.
 
@@ -536,6 +549,14 @@ def build_as_round_chart_view(
     absorb_cycle = _absorb_cycle_key(sd)
 
     entries = shipment.get("as_log") if isinstance(shipment.get("as_log"), list) else []
+    # 기사님이 직접 끝낸 건의 완료 줄: 회차 줄이 아니라 건마다 초록 "AS 완료" 블록으로 뽑는다.
+    done_cycle_by_entry: dict[str, str] = {}
+    lifecycle = sd.get("as_lifecycle") if isinstance(sd.get("as_lifecycle"), dict) else {}
+    for cyc in lifecycle.get("cycles") or []:
+        done = installer_done_entry(sd, cyc) if isinstance(cyc, dict) else None
+        if done and done.get("id"):
+            done_cycle_by_entry[str(done["id"])] = str(cyc.get("cycle_id") or "")
+    completions: dict[str, dict] = {}
     if not entries:
         # as_log 미생성(영구화 전) 주문: as_content 를 읽기 전용 legacy 로 lazy 변환 —
         # 표시 시점 비파괴(build_as_timeline_view 와 같은 계약). 없으면 이전 기록이
@@ -546,7 +567,10 @@ def build_as_round_chart_view(
             continue
         key = (_entry_cycle(e) or absorb_cycle, _entry_round(e))
         etype = e.get("type")
-        if e.get("legacy") is True:
+        if str(e.get("id") or "") in done_cycle_by_entry:
+            human_count += 1
+            completions[done_cycle_by_entry[str(e["id"])]] = _decorate(e)
+        elif e.get("legacy") is True:
             legacy.append(_decorate(e))
         elif etype == "system":
             histories[_classify_system_entry(str(e.get("text") or ""))].append(_decorate(e))
@@ -577,6 +601,7 @@ def build_as_round_chart_view(
     for group in cycle_groups:
         past = past_receptions.get(str(group["summary"].get("cycle_id") or ""))
         group["reception"] = _decorate(past) if past and not group["is_current"] else None
+        group["completion"] = completions.get(str(group["summary"].get("cycle_id") or ""))
 
     open_round = next((r for r in rounds if r["open"]), None)
     verdict_prompt = bool(open_round) and any(
@@ -618,6 +643,10 @@ def build_as_round_chart_view(
         "cycle_groups": cycle_groups,
         "unassigned_rounds": unassigned_rounds,
         "reception": reception,
+        "completion": cycle_groups[0]["completion"] if cycle_groups else None,
+        # 지금 건이 끝난 건인가 — 머리 글을 '완결'로 보이게 하는 표시용 값(판정 기록은 건드리지 않는다).
+        # 사무실이 끝내도 기사님이 끝내도 같고, 판정이 없어도 완결이다.
+        "cycle_completed": _current_cycle_completed(sd),
         "legacy": legacy,
         "current_round": current,
         # 화면 표기용 회차 — 스탬프(current_round)와 달리 건을 넘어 이어서 센다.

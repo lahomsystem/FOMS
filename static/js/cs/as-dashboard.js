@@ -916,7 +916,12 @@
           if (cardRow) cardRow.classList.toggle('erp-as-visit-row--set', hasValue);
         }
         if (field === 'as_completed_date') {
-          if (cell) cell.classList.toggle('erp-as-complete-cell--set', hasValue);
+          if (cell) {
+            cell.classList.toggle('erp-as-complete-cell--set', hasValue);
+            // "○○ 처리" 글은 그 완료일일 때만 맞다 — 비우거나 날짜를 바꾸면 지운다.
+            const doneBy = cell.querySelector('.erp-as-done-by');
+            if (doneBy && (!hasValue || doneBy.dataset.doneDate !== String(value))) doneBy.remove();
+          }
           if (cardRow) cardRow.classList.toggle('erp-as-complete-row--set', hasValue);
         }
       });

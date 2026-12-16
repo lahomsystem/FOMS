@@ -287,6 +287,8 @@ _AS_LOG_WRITE_CALL_SITES = {
     ("foms/api/cs/as_orders.py", "append_verdict_log"),
     # 시공 잘못 표시 한 줄(설계서 2026-12-15-as-main-installer-and-as-pay §2.6) — 본문은 고정 리터럴(사용자 입력 없음).
     ("foms/api/cs/as_fault_routes.py", "append_system_log"),
+    ("foms/api/cs/as_installer_done.py", "append_completion_log"),
+    ("foms/api/cs/as_installer_done.py", "append_system_log"),
     ("foms/api/orders/field_update.py", "append_system_log"),  # 방문일·완료일 정본 쓰기 경로
     ("foms/services/erp_actions/runners.py", "append_system_log"),  # 접목판 AS 방문 옮기기 실행기 — AS 방문일 길과 같은 고정 머리말 + 검사한 날짜
     # 협력사 AS 접수 · 수정은 2026-11-13 부터 위 register(as_orders.py) 를 그대로 탄다(PARTNER-AS-02) — 따로 쓰는 곳이 없다.
@@ -322,7 +324,8 @@ def test_as_log_write_call_sites_are_the_known_set():
 
     root = Path(__file__).resolve().parents[2]
     pattern = re.compile(
-        r"(?<!def )\b(append_client_log|append_system_log|append_verdict_log|build_as_log_entry"
+        r"(?<!def )\b(append_client_log|append_system_log|append_verdict_log|append_completion_log"
+        r"|build_as_log_entry"
         r"|_legacy_entries_from_content"
         r"|as_log[\"']\]\s*\.append)\s*\("  # 헬퍼 우회 원시 append 도 red
     )

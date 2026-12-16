@@ -37,7 +37,7 @@ from foms.services.as_content_safety import (
 )
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import get_today_kst, normalize_manager_name
-from foms.services.erp_permissions import erp_construction_edit_required, erp_edit_required
+from foms.services.erp_permissions import can_edit_erp, erp_construction_edit_required, erp_edit_required
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.erp_utils import ensure_path
 from foms.services.orders.as_cycle_service import (
@@ -570,6 +570,13 @@ def api_as_register(order_id):
     # 시공팀 접수는 시공 끝 + AS 접수다(사장님 2026-12-14 "as접수 하면 as접수 단계로"): 시공 · CS 에 머문 주문은
     # 먼저 완료로 닫고(같은 거래) 그 다음 AS 를 연다. 보류 중이면 단계는 그대로 두고 AS 만 연다.
     construction = is_construction_member(user)
+    # 열린 AS 에 시공팀이 다시 접수하면 아무것도 바꾸지 않고 막는다(사장님 2026-12-16 "다시 접수를 아예 막음").
+    # 닫기(close_before_as_register) 같은 부수 효과가 일어나기 전에 판정한다. 사무실 · 관리자는 옛 동작 그대로.
+    if construction and not can_edit_erp(user):
+        _open_cycle = current_cycle((getattr(get_db().get(Order, order_id), "structured_data", None)) or {})
+        if _open_cycle is not None and cycle_status(_open_cycle) in (AS_RECEIVED, AS_IN_PROGRESS):
+            _msg = "이미 접수된 AS입니다. 처리가 끝났으면 AS 방문 카드에서 [AS 처리 완료]를 눌러 주세요."
+            return jsonify({"success": False, "data": None, "error": _msg, "message": _msg}), 409
     # 시공이 남은 단계에서 받은 접수는 시공자 칸을 그대로 둔다(옛 규칙 그대로) — 닫기 전에 판정해 넘긴다.
     # 닫은 뒤에 판정하면 단계가 완료라 시공자 칸이 비고, 시공 기사가 완료 탭 · 내 주문에서 자기 주문을 못 본다.
     keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))
@@ -2337,3 +2344,10 @@ __all__ = [
 
 # 시공 잘못 표시 API — 같은 Blueprint 에 등록(파일이 커져서 따로 둔 모듈, 아래 import 가 라우트를 붙인다).
 from foms.api.cs.as_fault_routes import api_as_fault  # noqa: E402
+
+# 시공팀 'AS 처리 완료' API — 같은 Blueprint 에 등록(완료 · 완료 글 고치기 · 완료 취소 세 길).
+from foms.api.cs.as_installer_done import (  # noqa: E402,F401
+    api_as_installer_done,
+    api_as_installer_done_cancel,
+    api_as_installer_done_patch,
+)

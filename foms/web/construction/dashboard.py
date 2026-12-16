@@ -76,6 +76,7 @@ from foms.services.feature_flags import (
     wants_wide_only_surfaces,
     wants_wide_viewport_surfaces,
 )
+from foms.services.construction.as_visit_done import build_as_done_view
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 
@@ -285,6 +286,10 @@ def erp_construction_dashboard():
     elif phone_mode == "site" and orders:
         with phase("phone_site"):
             cons_phone["site"] = _phone_site(db, orders[0], request.args.get("date"))
+            if cons_phone["site"] and cons_phone["site"].get("as_visit"):  # AS 방문 상세 — 'AS 처리' 값 + 떠 있는 + 단추 숨김
+                cons_phone["site"]["as_done"] = build_as_done_view(
+                    orders[0], user, get_today_kst().isoformat(), can_act=can_act_construction(user), db=db)
+                cons_phone["hide_fab"] = True
             if cons_phone["site"] and getattr(user, "team", None) == "CONSTRUCTION":  # 시공팀은 그날 내 품목 도면만(12-14)
                 cons_phone["site_hidden_views"] = other_people_drawing_views(orders[0], user, cons_phone["site"].get("day") or "")
 
