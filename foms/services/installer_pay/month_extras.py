@@ -28,7 +28,7 @@ from foms.services.installer_pay.pending import pending_by_day, pending_dicts
 from models import InstallerPayEntry, Order, User
 
 __all__ = ["NO_CUSTOMER", "STATUS_ALL", "STATUS_DONE", "STATUS_FILTERS", "STATUS_NOT_DONE", "decorate_people", "entry_meta",
-           "entries_with_names", "fill_snapshot", "order_info", "status_filter", "with_order_info"]
+           "entries_with_names", "fill_snapshot", "mark_co_workers", "order_info", "status_filter", "with_order_info"]
 
 #: 시공 끝 거르기(``status``) — 전체 · 끝남만 · 끝 누르지 않음만(시안 '시공 끝' 고르기).
 STATUS_ALL, STATUS_DONE, STATUS_NOT_DONE = "all", "done", "notdone"
@@ -168,6 +168,26 @@ def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: I
                      for d in p.get("days") or []]
         p["cleared"] = [_cleared_dict(c, info or {}) for c in cleared
                         if p.get("worker_key") in {norm_name(n) for n in c.workers}]
+    mark_co_workers(people)
+
+
+def mark_co_workers(people: list[dict[str, Any]]) -> None:
+    """품목 줄마다 같은 날 · 주문 · 품목을 같이 맡은 다른 분 ``co_workers: [{worker, override_entry_id}]`` 를 붙인다.
+
+    고치기 창이 '같이 시공한 분 줄도 똑같이 바뀝니다'(아무도 안 고침) · '똑같이 / 이 사람만' 고르기(누가 고침)를 가른다.
+    거르기 전 달 전체로 센다. 자수를 못 읽은 분(``pending``)도 같이 맡은 사람으로 센다(고침 없음)."""
+    groups: dict[tuple, list[tuple[Any, Optional[dict]]]] = {}
+    for p in people:
+        for d in p.get("days") or []:
+            for ln in d.get("lines") or []:
+                groups.setdefault((d.get("day"), ln.get("order_id"), ln.get("item_ref")), []).append((p.get("worker"), ln))
+            for x in d.get("pending") or []:
+                groups.setdefault((d.get("day"), x.get("order_id"), x.get("item_ref")), []).append((p.get("worker"), None))
+    for members in groups.values():
+        for _name, ln in members:
+            if ln is not None:
+                ln["co_workers"] = [{"worker": n, "override_entry_id": (x or {}).get("override_entry_id")}
+                                    for n, x in members if x is not ln]
 
 
 # --------------------------------------------------------------------------- #
