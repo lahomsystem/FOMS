@@ -1,11 +1,14 @@
 """도면 작업실 PC 첫 화면 새 판(가로 모니터 날짜 판 B4)의 줄 값 · 머리 값 — 스위치 ``drawing_board_b4``.
 
-라우트가 이미 만든 큐 줄(25건으로 자르기 전 전체)과 이미 읽은 주문만 쓴다(추가 쿼리 0). 화면 약속:
+라우트가 이미 만든 큐 줄(25건으로 자르기 전 전체)과 이미 읽은 주문에, '생산 넘어감' 칸 줄을 SQL 한 번으로 더한다
+(:func:`fetch_board_production_rows` — '생산 중' 칸 숫자와 같은 모집단 술어 + 시공일 창). 화면 약속:
 
 - ``board_b4.rows_json`` — 줄 하나 ``{id, c, sales, dr, st, as, day, dl, late, r, f, u, chg, pend, mine, url}``.
+  '생산 넘어감' 줄은 ``st='PRODUCTION'`` · ``mine=False`` 에 생산으로 넘긴 날 ``ho``('YYYY-MM-DD', 모르면 빈 글)가 더 붙는다.
 - ``board_b4.meta_json`` — ``{today, weekdays, off_days, production_count, production_url, list_url, me, role, can_assign}``.
 
-단계 ``st`` = 목록 칸 네 가지(대기중 · 작업중 · 수정 요청됨 · 확정 대기) + 생산 넘김 배지(최종 도면 기다림 · 생산 넘김 준비됨).
+단계 ``st`` = 목록 칸 네 가지(대기중 · 작업중 · 수정 요청됨 · 확정 대기) + 생산 넘김 배지(최종 도면 기다림 · 생산 넘김 준비됨)
++ 생산 넘어감. 생산 넘김 준비됨은 화면에서 최종 도면 기다림 칸 맨 위에 '넘길 준비 됨' 표시로 선다.
 도면 마감 ``dl`` = 가장 이른 시공일(AS 도면은 AS 방문일) 앞 영업일 둘째 날(``drawing_arrival.drawing_deadline``),
 ``late`` = 오늘이 마감 뒤. 고객명 이스케이프는 화면 몫이다(여기서는 글을 그대로 싣는다).
 """
@@ -15,8 +18,9 @@ import datetime
 import json
 from typing import Any, Iterable, Mapping
 
-from foms.services.datetime_kst import get_today_kst
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.common.business_calendar import is_business_day
+from foms.services.drawing_workbench_read_model import PRODUCTION_TAB_STAGE_CODES, fetch_board_production_rows
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.feature_flags import (
     is_drawing_board_b4_enabled,
@@ -25,6 +29,7 @@ from foms.services.feature_flags import (
 )
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
+from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.production.drawing_arrival import drawing_deadline, parse_day
 
@@ -34,6 +39,11 @@ BOARD_BUCKETS = frozenset({"WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED"})
 _HANDOVER_STATES = {"waiting": "FINAL_WAIT", "ready": "READY"}
 #: 쉬는 날을 알려 줄 범위(이번 주 월요일부터 오늘 뒤 이 날수까지).
 OFF_DAYS_AHEAD = 21
+#: '생산 넘어감' 칸 시공일 창 — 오늘 앞 이 날수(이번 주 지난 날 칸)부터 오늘 뒤 이 날수('다음 주 뒤' 칸에 넉넉한 상한)까지.
+PRODUCTION_DAYS_BEHIND = 7
+PRODUCTION_DAYS_AHEAD = 60
+#: '생산 넘어감' 줄의 단계 값.
+ST_PRODUCTION = "PRODUCTION"
 #: 옛 목록으로 가는 주소 인자 — ``?list=1``.
 LIST_ARG = "list"
 #: 이 인자 가운데 하나라도 값이 있으면 옛 목록(칸 · 검색 · 쪽 · 필터를 고른 요청). ``view``(셸 조각) · ``mine`` 은 첫 화면 그대로.
@@ -135,6 +145,44 @@ def board_row(row: Mapping[str, Any], order: Any, *, user: Any, role: str, today
     }
 
 
+def _assignee_names(value: Any) -> str:
+    """``drawing_assignees``(``{"name"}`` 또는 글 목록) → 쉼표로 이은 이름(작업실 줄의 도면 담당 글과 같은 꼴)."""
+    names = []
+    for item in value if isinstance(value, list) else []:
+        name = item.get("name") if isinstance(item, Mapping) else item
+        if isinstance(name, str) and name.strip():
+            names.append(name.strip())
+    return ", ".join(names)
+
+
+def production_window(today: datetime.date) -> tuple[datetime.date, datetime.date]:
+    """'생산 넘어감' 칸이 싣는 시공일 창(양 끝 포함)."""
+    return (today - datetime.timedelta(days=PRODUCTION_DAYS_BEHIND),
+            today + datetime.timedelta(days=PRODUCTION_DAYS_AHEAD))
+
+
+def production_board_row(item: Mapping[str, Any], *, detail_url: str) -> dict[str, Any] | None:
+    """:func:`fetch_board_production_rows` 줄 하나 → '생산 넘어감' 판 줄. 시공일이 없으면 None."""
+    day = parse_day(item.get("day"))
+    if day is None:
+        return None
+    parties = item.get("parties") if isinstance(item.get("parties"), Mapping) else {}
+    customer = parties.get("customer") if isinstance(parties.get("customer"), Mapping) else {}
+    handed = ""
+    if str(item.get("stage") or "") in PRODUCTION_TAB_STAGE_CODES and item.get("stage_updated_at"):
+        handed = format_datetime_kst(item["stage_updated_at"], "%Y-%m-%d") or ""
+    deadline = drawing_deadline(day)
+    return {
+        "id": int(item["id"]),
+        "c": str(customer.get("name") or item.get("customer_name") or ""),
+        "sales": _named(manager_label_from_parties(parties), "-"),
+        "dr": _assignee_names(item.get("drawing_assignees")),
+        "st": ST_PRODUCTION, "as": 0, "day": day.isoformat(), "dl": deadline.isoformat() if deadline else "",
+        "late": False, "r": "", "f": 0, "u": 0, "chg": False, "pend": 0, "mine": False,
+        "url": detail_url, "ho": handed,
+    }
+
+
 def week_days(today: datetime.date) -> list[datetime.date]:
     """이번 주 월~금 · 다음 주 월~금 열 날(일요일은 그 주 월요일부터)."""
     monday = today - datetime.timedelta(days=today.weekday())
@@ -157,6 +205,7 @@ def build_board_b4(
     today: datetime.date,
     production_count: int,
     urls: Mapping[str, str],
+    production_rows: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, str]:
     """새 판 맥락 값 ``{'rows_json', 'meta_json'}`` — 순수 함수(쿼리 0).
 
@@ -167,6 +216,8 @@ def build_board_b4(
         today: KST 오늘.
         production_count: '생산 중' 칸 숫자.
         urls: ``detail``(주문 번호 자리 ``{id}``) · ``production`` · ``list`` 주소.
+        production_rows: '생산 넘어감' 칸 줄(:func:`fetch_board_production_rows`). 큐 줄에 이미 있는 주문(생산 단계 재전달 ·
+            수정 요청)은 큐 줄 그대로 두고 여기서는 뺀다(한 주문이 두 칸에 서지 않게).
     """
     role = viewer_role(user)
     by_id = {int(o.id): o for o in orders}
@@ -179,6 +230,13 @@ def build_board_b4(
         item = board_row(row, order, user=user, role=role, today=today,
                          detail_url=detail.replace("{id}", str(int(row["id"]))))
         if item is not None:
+            out.append(item)
+    seen = {item["id"] for item in out}
+    for prod in production_rows:
+        oid = int(prod["id"])
+        item = production_board_row(prod, detail_url=detail.replace("{id}", str(oid)))
+        if item is not None and oid not in seen:
+            seen.add(oid)
             out.append(item)
     meta = {
         "today": today.isoformat(),
@@ -202,8 +260,12 @@ def board_b4_for_request(
     orders: list[Any],
     *,
     production_count: int,
+    orders_query: Any = None,
 ) -> dict[str, str] | None:
-    """스위치가 켜진 사람의 PC 첫 화면이면 새 판 값, 아니면 None(지금 화면 그대로)."""
+    """스위치가 켜진 사람의 PC 첫 화면이면 새 판 값, 아니면 None(지금 화면 그대로).
+
+    ``orders_query``(라우트와 같은 스코프)가 오면 '생산 넘어감' 칸 줄을 SQL 한 번으로 더 읽는다(판이 켜진 요청에서만).
+    """
     if not is_drawing_board_b4_enabled(getattr(user, "id", None) if user else None):
         return None
     if not wants_board_b4(req):
@@ -218,8 +280,14 @@ def board_b4_for_request(
         "production": url_for(endpoint, status="PRODUCTION"),
         "list": url_for(endpoint, **{LIST_ARG: 1}),
     }
-    return build_board_b4(rows, orders, user=user, today=get_today_kst(),
-                          production_count=production_count, urls=urls)
+    today = get_today_kst()
+    production_rows: list[dict[str, Any]] = []
+    if orders_query is not None:
+        start, end = production_window(today)
+        production_rows = fetch_board_production_rows(
+            orders_query, today=today.isoformat(), start=start.isoformat(), end=end.isoformat())
+    return build_board_b4(rows, orders, user=user, today=today, production_count=production_count, urls=urls,
+                          production_rows=production_rows)
 
 
 __all__ = [
@@ -231,6 +299,8 @@ __all__ = [
     "build_board_b4",
     "earliest_day",
     "off_days",
+    "production_board_row",
+    "production_window",
     "viewer_role",
     "wants_board_b4",
     "week_days",
