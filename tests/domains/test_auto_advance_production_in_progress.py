@@ -8,8 +8,15 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from foms.services.production.auto_advance import skip_reason
+import pytest
+
+from foms.services.production.auto_advance import WAIT_FACTORY_ENV, skip_reason
 from tests.support.production_steps_seed import inspected_steps
+
+
+@pytest.fixture(autouse=True)
+def _wait_on(monkeypatch):
+    monkeypatch.setenv(WAIT_FACTORY_ENV, "1")  # 이 파일은 규칙을 켠 채로 본다(처음 값은 꺼짐)
 
 
 def _order(production: dict | None = None) -> SimpleNamespace:
@@ -49,3 +56,14 @@ def test_other_reasons_still_win():
     hold = _order({"steps": inspected_steps(upto="cut"), "hold": {"active": True, "reason": "x"}})
     assert skip_reason(hold) == "on_hold"
     assert skip_reason(None) == "gone"
+
+
+def test_switch_off_advances_started_orders(monkeypatch):
+    """스위치 꺼짐(처음 값) — 쓰다 만 주문도 날짜만 보고 넘긴다(2026-12-17). 다른 까닭은 그대로 이긴다."""
+    monkeypatch.delenv(WAIT_FACTORY_ENV, raising=False)
+    assert skip_reason(_order({"steps": inspected_steps(upto="cut")})) is None
+    assert skip_reason(_order(), [_mark("cut", "NEED")]) is None
+    hold = _order({"steps": inspected_steps(upto="cut"), "hold": {"active": True, "reason": "x"}})
+    assert skip_reason(hold) == "on_hold"
+    monkeypatch.setenv(WAIT_FACTORY_ENV, "0")
+    assert skip_reason(_order(), [_mark("cut", "NEED")]) is None

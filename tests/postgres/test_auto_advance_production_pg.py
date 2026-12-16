@@ -108,8 +108,9 @@ def test_guards_write_nothing(pg_engine, seeded):
     assert _stages(pg_engine, ids) == before
 
 
-def test_advances_only_near_production_orders(pg_engine, seeded):
+def test_advances_only_near_production_orders(pg_engine, seeded, monkeypatch):
     actor, ids = seeded
+    monkeypatch.setenv("FOMS_AUTO_ADVANCE_WAIT_FACTORY", "1")  # 공장이 하는 중 규칙 켬(처음 값은 꺼짐, 2026-12-17)
     env = {**ON, cron.ACTOR_ENV: str(actor)}
     code, out = _run(pg_engine, apply=True, environ=env)
     assert code == 0, out
