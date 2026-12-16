@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 from typing import Any
 
 from foms.services.as_content_safety import as_content_html_to_text, combined_as_content_text
@@ -18,6 +19,8 @@ from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.manager_names import manager_label_from_parties
 from models import Order, OrderAttachment
+
+logger = logging.getLogger(__name__)
 
 VERDICT_TYPE = "verdict"
 COMPLETION_TYPE = "completion"
@@ -41,6 +44,7 @@ def _plain(html: Any) -> str:
     try:
         return as_content_html_to_text(text, already_sanitized=True).strip()
     except Exception:  # 글 변환 실패가 목록 전체를 막지 않게
+        logger.warning("completion_as_visits: AS 글 변환 실패", exc_info=True)
         return text.strip()
 
 

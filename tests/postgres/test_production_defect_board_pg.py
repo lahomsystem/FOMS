@@ -120,9 +120,9 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
         with engine.begin() as conn:
             assert TABLE not in tables(conn)
             # 다른 칸은 그대로 — 뒤 마이그레이션(prodlang_01 의 계정 언어 칸 · instpay_00 의 설치 시공비 표 셋 ·
-            # csagent_09 의 사례 지식 칸 · aistaff_01 의 채점 까닭 칸 셋 · remake_00 의 재시공 상태 칸)은 같이 내려갔다가 아래 head 올림에서 돌아온다
+            # csagent_09 의 사례 지식 칸 · aistaff_01 의 채점 까닭 칸 셋 · remake_00 의 재시공 상태 칸 · asinst_01 의 AS 담당 칸)은 같이 내려갔다가 아래 head 올림에서 돌아온다
             later = ({k for k in before if k[0].startswith("installer_pay_")}
-                     | {("users", "production_lang"), ("cs_agent_turns", "knowledge_link"), ("orders", "remake_status")}
+                     | {("users", "production_lang"), ("cs_agent_turns", "knowledge_link"), ("orders", "remake_status"), ("users", "as_installer")}
                      | {("ai_staff_eval_marks", c) for c in ("judge_why", "judge_votes", "tries")})
             assert set(before) - set(during) == {k for k in before if k[0] == TABLE} | later
             meta = Base.metadata.tables  # Core insert = 칸 기본값(파이썬 쪽)을 채운다
