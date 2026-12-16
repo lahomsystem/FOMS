@@ -74,6 +74,8 @@ def apply_group(copy: dict[str, Any], group: DateGroup) -> None:
     copy['v3_product_label'] = view.get('label', copy.get('v3_product_label'))
     copy['v3_spec_display'] = view.get('spec', copy.get('v3_spec_display'))
     copy['v3_material'] = view.get('material', copy.get('v3_material'))
+    if not copy.get('is_as') and 'drawing_label' in copy:  # 도면 수도 그 날 몫만(주문 전체 수가 아니라)
+        copy['drawing_label'] = f"도면 {len(group.keys)}장" if group.keys else '도면 없음'
     if view.get('done') and copy.get('home_view') == 'prod':
         copy['home_view'] = 'done'
         copy['home_stage'] = DATE_DONE_STAGE

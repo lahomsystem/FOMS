@@ -109,6 +109,8 @@ def test_6385_tomorrow_row_has_four_and_next_day_row_has_two(client):
     files = order.structured_data["drawing_current_files"]
     assert [f["key"] for f in group_files(r16, files)] == ["k1", "k2", "k9"]
     assert [f["key"] for f in group_files(r17, files)] == ["k3", "k4", "k9"]
+    # 줄 오른쪽 도면 수도 그 날 몫(주문 전체 5장이 아니라 그 줄 카드 판과 같은 3장)
+    assert r16["drawing_label"] == "도면 3장" and r17["drawing_label"] == "도면 3장"
     # 도면 카드 띠 열쇠 — 그 도면이 보이는 가장 이른 묶음 날
     (row,) = [r for r in rows if r["id"] == order.id]
     assert strip_key(row, D15, "k3") == "2026-12-17" and strip_key(row, D15, "k9") == "2026-12-16"
