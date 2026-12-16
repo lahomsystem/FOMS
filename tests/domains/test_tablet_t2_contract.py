@@ -576,7 +576,7 @@ def test_w16_layout_head_loads_bundle_for_v2_and_v3_cohort() -> None:
     layout_head = _read("templates/partials/shared/layout_head.html")
     idx = layout_head.find("foms-tablet-bundle.css")
     assert idx != -1, "layout_head 에 태블릿 번들 <link> 부재"
-    assert "foms-tablet-bundle.css') }}?v=20261127p" in layout_head
+    assert "foms-tablet-bundle.css') }}?v=20261216a" in layout_head
     # Anchor on the nearest preceding `{% if %}` (the bundle gate) rather than a fixed
     # char window — the gate string grows over time (2026-07-12: +/wdcalculator arm).
     gate_start = layout_head.rfind("{% if", 0, idx)
@@ -952,7 +952,8 @@ def test_completion_grid_css_exclusivity_couples_hide_and_show_no_blank() -> Non
     assert base_idx < show_idx, "base-hide 규칙이 opt-in(display:flex) 뒤에 있음(순서 계약 위반)"
     assert CORE_MEDIA_QUERY in css
     assert "body.erp-mobile-v2-layout .foms-completion-grid { display: flex" in css
-    assert "body.erp-mobile-v2-layout .foms-completion-photo-review { display: none" in css
+    # 사진 목록은 금액 보드가 실제로 그려진 화면에서만 숨긴다 — 보드가 없는 시공 기사 화면이 비지 않게(12-16).
+    assert "body.erp-mobile-v2-layout .erp-completion:has(.foms-completion-grid) .foms-completion-photo-review { display: none" in css
 
 
 def test_completion_grid_css_landscape_only_and_touch_token_driven() -> None:
@@ -975,7 +976,7 @@ def test_completion_grid_wired_into_body_cohort_gated_with_wrapper() -> None:
     assert "cs/partials/tablet_completion_grid_body.html" in body
     # 코호트 게이트에 coarse_pointer_surfaces 가 AND 로 더해졌다(실측 36.4KB).
     assert (
-        "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces %} "
+        "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and cmp_view != 'field' %} "
         "{% include 'cs/partials/tablet_completion_grid_body.html' %}"
     ) in body
     assert "foms-completion-photo-review" in body

@@ -61,9 +61,9 @@ OPENERS = {
 # (예전엔 'warn'·'line' 을 지어내 넣어서 S1 과 어휘가 어긋나도 초록이었다 — S3 리뷰 P3.)
 STATE_BARS = {
     "transferred_unsent": [("rev_sales", "수정 요청", "secondary"), ("send", "고객에게 보내기", "primary"),
-                           ("ok_no_customer", "확정", "secondary")],
+                           ("ok_no_customer", "고객컨펌 완료", "secondary")],
     "transferred_sent": [("resend", "다시 보내기", "secondary"), ("rev_customer", "수정 요청", "warning"),
-                         ("ok", "고객 OK · 확정", "success")],
+                         ("ok", "고객컨펌 완료", "success")],
     "returned": [("edit_revision", "요청 고치기", "secondary"), ("cancel_revision", "수정요청 취소", "secondary")],
     "confirmed_approve": [("rev_post", "수정 요청", "warning"), ("send", "고객에게 보내기", "secondary"),
                           ("approve_confirm", "생산으로 넘기기", "success")],

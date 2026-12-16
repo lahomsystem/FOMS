@@ -44,6 +44,7 @@ from foms.services.notifications.escalation import (  # noqa: E402
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # noqa: E402
 from foms.services.notifications import draft_send_reminder  # noqa: E402
 from foms.services.notifications import drawing_deadline_alert  # noqa: E402
+from foms.services.notifications import drawing_handoff_due  # noqa: E402
 from foms.services.notifications import regional_missing_alert  # noqa: E402
 from foms.services.partners import statement_reminder  # noqa: E402
 from foms.services.production import floor_alarm_timed  # noqa: E402
@@ -107,6 +108,7 @@ def _sweep_once(dry_run: bool) -> dict:
         result["draft_idle_reminder"] = _idle_draft_reminder_once(db)
         result["partner_statement_reminder"] = _partner_statement_reminder_once(db)
         result["drawing_deadline_alert"] = _drawing_deadline_alert_once(db)
+        result["drawing_handoff_due"] = _drawing_handoff_due_once(db)
         result["floor_alarm_due"] = _floor_alarm_due_once(db)
         result["regional_missing_alert"] = _regional_missing_alert_once(db)
         return result
@@ -204,6 +206,23 @@ def _partner_statement_reminder_once(db) -> dict:
     pushed = _deliver_draft_reminders(
         db, reminder["created_notification_ids"], reminder["recipient_user_ids"],
         notification_type=statement_reminder.NOTIFICATION_TYPE, title=statement_reminder.TITLE,
+    )
+    return {"checked": reminder["checked"], "reminded": reminder["reminded"], "pushed": pushed}
+
+
+def _drawing_handoff_due_once(db) -> dict:
+    """시공일이 오늘~모레인데 아직 고객컨펌 단계인 주문 도면팀 알림(9시 이후 · 주문마다 하루 한 번) — 같은 루프, 실패는 기록만."""
+    try:
+        reminder = drawing_handoff_due.remind_confirm_orders_near_construction(db)
+        db.commit()
+    except Exception:
+        db.rollback()
+        _LOGGER.exception("[drawing-handoff-due] sweep failed")
+        return {"error": "sweep_failed"}
+    pushed = _deliver_draft_reminders(
+        db, reminder["created_notification_ids"], reminder["recipient_user_ids"],
+        notification_type=drawing_handoff_due.NOTIFICATION_TYPE, title=drawing_handoff_due.TITLE,
+        label="drawing-handoff-due",
     )
     return {"checked": reminder["checked"], "reminded": reminder["reminded"], "pushed": pushed}
 

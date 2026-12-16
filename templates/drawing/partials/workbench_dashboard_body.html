@@ -96,7 +96,7 @@
      표식만 남긴다 — 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다
      (판정 feature_flags.wants_mobile_width_surfaces, 표식 mobile_surface_omitted_marker.html). #}
   {# 넘김 배지 CSS 는 PC 표 · 휴대폰 카드가 함께 쓴다 — 분기 밖에서 한 번만 부른다. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/handover-badge.css') }}?v=20261215h">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/handover-badge.css') }}?v=20261216a">
   {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
   <section class="foms-shell-body foms-drawing-mobile-dashboard" aria-label="도면 작업 큐">
     {% include 'drawing/partials/drawing_mobile_controls.html' %}

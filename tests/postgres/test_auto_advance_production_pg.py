@@ -1,7 +1,8 @@
 """생산 → 시공 자동 넘김 밤 단계 PostgreSQL 계약 (설계서 docs/specs/2026-12-09-construction-team-flow-without-production_SPEC.md).
 
 * 스위치 env 가 없거나 ``--apply`` 가 없으면 쓰기 0. 대상이 상한을 넘으면 exit 3, 쓰기 0.
-* 시공일이 오늘 + 2일 이하(지난 날짜 포함)인 생산 주문 → 시공 대기. 공정 칸을 덜 켠 주문도 넘어간다(공장 ERP 미사용).
+* 시공일이 오늘 + 2일 이하(지난 날짜 포함)인 생산 주문 → 시공 대기. 공정 칸 기록이 없는 주문(빈 칸만 있는 주문 포함)과
+  검수까지 다 끝낸 주문은 넘어간다. 공장이 칸을 켜다 만 주문은 ``production_in_progress`` 로 건너뛴다(2026-12-16).
 * 사흘 뒤 · 생산이 아닌 단계 → 대상 밖. 보류 · AS → 건너뜀(음성 대조군).
 * 이벤트 ``source_screen`` 에 배치 이름. 같은 날 두 번째 실행은 넘길 것 0.
 """
@@ -19,11 +20,16 @@ from tests.support.production_steps_seed import inspected_steps
 from tools.cron import auto_advance_production as cron
 
 TODAY = datetime.date(2026, 12, 9)
-ON = {cron.SWITCH_ENV: "1"}
+# 처음 값에 기대지 않고 그날 시공분만(0)을 직접 정한다(운영 코드 처음 값이 아직 2여도 같은 결과).
+ON = {cron.SWITCH_ENV: "1", cron.DAYS_ENV: "0"}
 
 
 def _day(delta: int) -> str:
     return (TODAY + datetime.timedelta(days=delta)).isoformat()
+
+
+def _blank_steps() -> list[dict]:
+    return [{**step, "done": False, "at": None, "by_name": None} for step in inspected_steps()]
 
 
 def _seed(pg_engine) -> tuple[int, dict[str, int]]:
@@ -50,9 +56,12 @@ def _seed(pg_engine) -> tuple[int, dict[str, int]]:
             return o.id
 
         ids = {
-            "soon": order("soon", cons=_day(1), production={"steps": inspected_steps(upto="cut")}),
+            "soon": order("soon", cons=_day(0)),
+            "blank": order("blank", cons=_day(0), production={"steps": _blank_steps()}),   # 만들어만 둔 빈 칸 = 기록 없음
+            "finished": order("finished", cons=_day(0), production={"steps": inspected_steps()}),
+            "working": order("working", cons=_day(0), production={"steps": inspected_steps(upto="cut")}),
             "past": order("past", cons=_day(-5)),
-            "later": order("later", cons=_day(5)),
+            "later": order("later", cons=_day(1)),   # 처음 값 0(자정에 그날분만) — 내일 것은 남는다
             "drawing": order("drawing", cons=_day(0), stage="DRAWING", status="DRAWING"),
             "hold": order("hold", cons=_day(0), production={"hold": {"active": True, "reason": "x"}}),
             "as": order("as", cons=_day(0), status="AS_RECEIVED", as_axis="RECEIVED"),
@@ -104,10 +113,12 @@ def test_advances_only_near_production_orders(pg_engine, seeded):
     env = {**ON, cron.ACTOR_ENV: str(actor)}
     code, out = _run(pg_engine, apply=True, environ=env)
     assert code == 0, out
-    assert set(out["advanced"]) == {ids["soon"], ids["past"]}
-    assert out["skipped"] == {"on_hold": 1, "as": 1}
+    assert set(out["advanced"]) == {ids["soon"], ids["past"], ids["blank"], ids["finished"]}
+    assert out["skipped"] == {"on_hold": 1, "as": 1, "production_in_progress": 1}
     stages = _stages(pg_engine, ids)
     assert stages["soon"] == "CONSTRUCTION" and stages["past"] == "CONSTRUCTION"
+    assert stages["blank"] == "CONSTRUCTION" and stages["finished"] == "CONSTRUCTION"
+    assert stages["working"] == "PRODUCTION"
     assert stages["later"] == "PRODUCTION" and stages["hold"] == "PRODUCTION" and stages["as"] == "PRODUCTION"
     assert stages["drawing"] == "DRAWING"
 
@@ -120,4 +131,4 @@ def test_advances_only_near_production_orders(pg_engine, seeded):
         s.close()
 
     code, again = _run(pg_engine, apply=True, environ=env)
-    assert code == 0 and again["advanced"] == [] and again["candidates"] == 2   # 보류 · AS 만 남음
+    assert code == 0 and again["advanced"] == [] and again["candidates"] == 3   # 보류 · AS · 공장이 하는 중만 남음

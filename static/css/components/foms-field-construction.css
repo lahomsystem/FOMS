@@ -731,6 +731,14 @@
     cursor: pointer;
   }
 
+  /* 도면 바뀜(최근 바로 반영) — 도면 단추를 파스텔 노랑으로(무채색 금지) */
+  .erp-construction-mobile-v2 .fld-btn.fld-btn--changed {
+    border-color: var(--fld-doing);
+    background: var(--fld-doing-soft);
+    color: var(--fld-doing-text);
+    font-weight: 700;
+  }
+
   .erp-construction-mobile-v2 .fld-btn > i,
   .erp-construction-mobile-v2 .fld-btn > svg,
   .foms-cgate-sheet .fld-btn > i,

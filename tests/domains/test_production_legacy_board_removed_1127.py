@@ -269,7 +269,7 @@ def test_확인_창_꼴_CSS는_남고_칸반_선택자는_없다() -> None:
     bundle = _read("static/css/foundation/foms-tablet-bundle.css")
     head = _read("templates/partials/shared/layout_head.html")
     assert '@import url("foms-tablet-production-kanban.css?v=20261127p")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261127p" in head  # 자식 핀만 올리면 기기에 안 닿는다 — 부모 핀도 같이
+    assert "foms-tablet-bundle.css') }}?v=20261216a" in head  # 자식 핀만 올리면 기기에 안 닿는다 — 부모 핀도 같이
 
 
 def test_도메인_시트_JS_핀은_싣는_곳이_같은_값() -> None:

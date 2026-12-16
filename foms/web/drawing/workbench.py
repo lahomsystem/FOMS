@@ -84,7 +84,7 @@ from foms.services.drawing_workbench_as_rows import (
 )
 from foms.services.erp_dashboard_search import search_query_tokens, visible_order_search_clause
 from foms.services.orders.as_drawing import current_round as current_as_round
-from foms.services.orders.as_drawing import is_as_drawing_stage
+from foms.services.orders.as_drawing import AS_DRAWING_STAGES, is_as_drawing_stage
 from foms.services.drawing_workbench_read_model import (
     fetch_drawing_seed_order_ids,
     fetch_production_tab_order_ids,
@@ -209,6 +209,10 @@ def _drawing_next_action_tone(drawing_status: str, has_assignee: bool) -> str:
 # 파이프라인 bar 의 열린 큐 네 칸. '전체' = 이 네 칸의 합(누적 완료는 따로 뗀 칸).
 WORKBENCH_OPEN_BUCKETS = ('WAITING', 'IN_PROGRESS', 'RETURNED', 'TRANSFERRED')
 
+# 휴대폰 칩 '최종 도면 기다림'(?status=HANDOVER_WAIT) — 고객컨펌 뒤 도면팀이 최종 도면을 올리는 중인 줄.
+# 판정은 줄의 handover_badge('waiting') 하나라 PC 판 배지와 같다(화면 == 서버).
+HANDOVER_WAIT_STATUS = 'HANDOVER_WAIT'
+
 _WORKBENCH_BUCKET_LABELS = {'WAITING': '대기중', 'IN_PROGRESS': '작업중'}
 
 
@@ -330,8 +334,13 @@ def _build_drawing_turn(
     file_count: int,
     transfer_round: int,
     gated: bool = False,
+    handover: str = '',
 ) -> dict[str, str]:
     """Build order-level turn ribbon copy for the mobile handoff UI.
+
+    ``handover`` = 생산 넘김 배지 값(``handover_badge_fields`` 의 ``'waiting'``/``'ready'``). 영업이 고객컨펌을 마쳐
+    CONFIRMED 가 돼도 단계가 아직 고객컨펌이라 도면팀이 최종 도면을 올리고 생산으로 넘길 차례다 — '완료'가 아니다.
+    생산으로 넘어간 뒤(배지가 없을 때)에만 '완료'. 도면팀(전달 권한자)이 보면 내 차례(mine) 톤.
 
     ``gated`` = 반영 체크가 남아 수정본 전달이 막힌 상태(``transfer_gated_by_revision_checklist``).
     그때는 전달 권한이 있어도 지금 누를 수 있는 일이 아니므로 '내 차례' 색을 쓰지 않는다(원장 M14-b).
@@ -349,12 +358,24 @@ def _build_drawing_turn(
         label = '영업 확인 차례'
     elif status == 'RETURNED':
         label = '도면팀 수정 차례'
+    elif status == 'CONFIRMED' and handover == 'waiting':
+        label = '도면팀 최종 도면 차례'
+    elif status == 'CONFIRMED' and handover == 'ready':
+        label = '도면팀 생산 넘김 차례'
     elif status == 'CONFIRMED':
         label = '완료'
     else:
         label = '도면팀 작업 차례' if has_assignee else '도면 담당 지정 필요'
-    is_mine = (status == 'TRANSFERRED' and can_confirm_receipt) or (status in ('PENDING', 'IN_PROGRESS', 'RETURNED') and can_transfer)
-    tone = 'done' if status == 'CONFIRMED' else ('mine' if is_mine else 'other')
+    awaiting_handover = status == 'CONFIRMED' and handover in ('waiting', 'ready')
+    is_mine = (
+        (status == 'TRANSFERRED' and can_confirm_receipt)
+        or (status in ('PENDING', 'IN_PROGRESS', 'RETURNED') and can_transfer)
+        or (awaiting_handover and can_transfer)
+    )
+    if status == 'CONFIRMED' and not awaiting_handover:
+        tone = 'done'
+    else:
+        tone = 'mine' if is_mine else 'other'
     round_text = f'도면팀 {transfer_round}차 전달' if transfer_round else '도면 전달 대기'
     return {
         'label': label,
@@ -630,7 +651,7 @@ def _build_handoff_thread(
         'REQUEST_REVISION': '수정 요청',
         'REVISION_CANCELLED': '수정요청 취소',
         'CANCEL_TRANSFER': '전달 취소',
-        'CONFIRM_RECEIPT': '수령 확정',
+        'CONFIRM_RECEIPT': '고객컨펌 완료',
         'ERP_ORDER_CHANGED': '주문 변경',
         'REMOVE': '도면 빼기',
     }
@@ -737,6 +758,7 @@ def _row_turn_fields(
     file_count: int,
     transfer_round: Any,
     gated_row: bool,
+    handover: str = '',
 ) -> dict[str, Any]:
     """줄의 차례 · 주 단추 · 다음 할 일 칸 값을 만든다."""
     turn = _build_drawing_turn(
@@ -747,10 +769,11 @@ def _row_turn_fields(
         file_count,
         transfer_round,
         gated=gated_row,
+        handover=handover,
     )
     primary_action_query = ''
     if can_confirm_row:
-        primary_action = {'label': '수령 확인', 'icon': 'fa-check-double'}
+        primary_action = {'label': '고객컨펌 완료', 'icon': 'fa-check-double'}
     elif can_transfer_row and gated_row:
         # 막힌 전달 대신 지금 할 일(반영 체크) — 요청 탭 착지가 미체크 수정요청으로 데려간다(M14-c).
         primary_action = {'label': '반영 체크', 'icon': 'fa-list-check'}
@@ -817,7 +840,7 @@ def _row_latest_fields(
     h_action_label = {
         'TRANSFER': '도면 전달', 'REQUEST_REVISION': '수정 요청',
         'REVISION_CANCELLED': '수정요청 취소',
-        'CANCEL_TRANSFER': '전달 취소', 'CONFIRM_RECEIPT': '수령 확정',
+        'CANCEL_TRANSFER': '전달 취소', 'CONFIRM_RECEIPT': '고객컨펌 완료',
         'ERP_ORDER_CHANGED': '주문 변경',
         'REMOVE': '도면 빼기',
     }.get(h_action, h_action or '-')
@@ -836,7 +859,12 @@ def _row_latest_fields(
         latest_event_note = str((last_event or {}).get('note') or '')
         latest_event_note_full = latest_event_note
     return {
-        'latest_event_at': (last_event or {}).get('transferred_at') or (last_event or {}).get('at') or '-',
+        # 원본은 UTC — 한국 시각(KST)으로 바꿔 내보낸다(폰 화면과 같게). 정렬(updated_at)도 같은 형식이라 그대로 맞는다.
+        'latest_event_at': (
+            format_datetime_kst(_history_event_at_raw(last_event or {}))
+            or _history_event_at_raw(last_event or {})
+            or '-'
+        ),
         'latest_event_label': h_action_label,
         'latest_event_action': h_action,
         'latest_event_note': latest_event_note,
@@ -907,9 +935,11 @@ def _row_queue_scope(
     as_open = current_as_round(sd) is not None
     as_search_hit = bool(as_search_clause is not None) and not as_open and is_as_drawing_stage(o)
     is_handover = bool(handover_badge_fields(o, sd, stage_code)['handover_badge'])
+    # 시공까지 끝난 주문(CS · 완료)의 옛 '수정 요청됨'은 기본 큐에서 뺀다. 이 주문이 도면을 다시 그리는 길은 AS 도면(as_open)뿐이다.
+    is_finished_stage = stage_code in AS_DRAWING_STAGES
     in_queue = _workbench_row_in_queue(
         as_open, as_search_hit, is_confirmed, include_confirmed,
-        is_drawing_stage, is_active_revision, is_post_drawing_receipt, is_handover,
+        is_drawing_stage, is_active_revision and not is_finished_stage, is_post_drawing_receipt, is_handover,
     )
     return (
         stage_code, drawing_status, is_active_revision, is_post_drawing_receipt,
@@ -1296,6 +1326,7 @@ def _build_workbench_row(
     image_files = resolve_row_image_list(
         o.id, drawing_files, db, mobile_v2_active=mobile_v2_active
     )
+    handover_fields = handover_badge_fields(o, sd, stage_code)  # 차례 리본과 생산 넘김 배지가 같은 값을 쓴다
 
     row = {
         **_row_summary_fields(
@@ -1308,12 +1339,13 @@ def _build_workbench_row(
         **_row_turn_fields(
             drawing_status, has_assignee, can_transfer_row, can_confirm_row, can_sales,
             len(drawing_files), transfer_round, gated_row,
+            handover=handover_fields['handover_badge'],
         ),
         **_row_latest_fields(
             sd, last_event, transfer_round, history, latest_request_note, latest_request_is_customer,
         ),
         **_row_schedule_fields(o, sd, drawing_status),
-        **handover_badge_fields(o, sd, stage_code),
+        **handover_fields,
         'unread_count': unchecked_requests,
         'order_change_pending': order_change_pending,
         # 고객컨펌·생산 단계에서 새 도면 확정을 기다리는 주문 — 다음 단계가 멈춰 있어 맨 앞에 둔다.
@@ -1324,15 +1356,28 @@ def _build_workbench_row(
             o, customer_name, manager_name, assignee_text, last_event, order_change_pending,
         ),
     }
+    _row_add_queue_extras(
+        row, o, sd, as_open=as_open, as_search_hit=as_search_hit, is_active_revision=is_active_revision,
+        is_drawing_assignee=is_drawing_assignee, is_sales_owner=is_sales_owner, in_queue=in_queue,
+        in_production=o.id in production_id_set,
+    )
+    return row
+
+
+def _row_add_queue_extras(
+    row: dict[str, Any], o: Any, sd: dict[str, Any], *, as_open: bool, as_search_hit: bool,
+    is_active_revision: bool, is_drawing_assignee: bool, is_sales_owner: bool, in_queue: bool,
+    in_production: bool,
+) -> None:
+    """줄에 AS 회차 · 검색 적중 · 큐 소속 · 생산 중 칸 값을 덧붙인다(쿼리 0)."""
     if as_open:
         row.update(as_round_row_fields(
             sd, is_drawing_assignee=is_drawing_assignee, is_sales_owner=is_sales_owner) or {})
     elif as_search_hit and not is_active_revision:
         row.update(as_search_hit_row_fields())
     row['in_queue'] = in_queue
-    if o.id in production_id_set:
+    if in_production:
         row.update(production_row_fields(o, sd))  # 요청 · 고치는 중 표시 · 다음 액션 · 대상 번호 · 단계(쿼리 0)
-    return row
 
 
 def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], production_count: int) -> dict[str, int]:
@@ -1342,7 +1387,7 @@ def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], 
     # 하나로 가르므로 네 칸 합이 늘 '전체'와 같다. 수령확정(CONFIRMED) 행은 컨펌 포함 모드
     # (토글·완료 칸·검색)에서만 rows 에 들어오므로 '전체'·보조 칸(지연·미확인·D-3·전달 대기)
     # 에서 빼야 모드에 따라 숫자가 흔들리지 않는다.
-    stats = {'total': 0, 'WAITING': 0, 'IN_PROGRESS': 0, 'RETURNED': 0, 'TRANSFERRED': 0, 'CONFIRMED': 0, 'overdue': 0, 'unread': 0, 'd3': 0, 'pending_transfer': 0}
+    stats = {'total': 0, 'WAITING': 0, 'IN_PROGRESS': 0, 'RETURNED': 0, 'TRANSFERRED': 0, 'CONFIRMED': 0, 'overdue': 0, 'unread': 0, 'd3': 0, 'pending_transfer': 0, HANDOVER_WAIT_STATUS: 0}
     for r in rows:
         if not r.get('in_queue', True):
             continue  # '생산 중' 칸만의 줄은 기본 큐 칸 숫자에 안 센다
@@ -1352,6 +1397,8 @@ def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], 
             continue
         # 생산 넘김 배지 줄(확정 · 고객컨펌)은 기본 목록에 들므로 '전체'에도 센다(타일과 목록 건수가 같은 모집단).
         stats['total'] += 1
+        if r.get('handover_badge') == 'waiting':
+            stats[HANDOVER_WAIT_STATUS] += 1
         if is_open:
             stats[bucket] += 1
         if r.get('is_overdue'):
@@ -1414,6 +1461,8 @@ def _filter_workbench_rows(
 
         if production_tab:
             rows = [r for r in rows if r.get('in_production_tab')]
+        elif status_filter == HANDOVER_WAIT_STATUS:
+            rows = [r for r in rows if r.get('in_queue', True) and r.get('handover_badge') == 'waiting']
         elif status_filter:
             def _match_status(row: dict[str, Any]) -> bool:
                 """타일 숫자와 같은 판정(_workbench_bucket)으로 거른다 — 칸을 누르면 그 숫자만큼 나온다."""
@@ -1488,7 +1537,7 @@ def _build_detail_history(order_id, history_raw, drawing_files):
                 'REQUEST_REVISION': '수정 요청',
                 'REVISION_CANCELLED': '수정요청 취소',
                 'CANCEL_TRANSFER': '전달 취소',
-                'CONFIRM_RECEIPT': '수령 확정',
+                'CONFIRM_RECEIPT': '고객컨펌 완료',
                 'ERP_ORDER_CHANGED': '주문 변경',
                 'REMOVE': '도면 빼기',
             }.get(h_action, h_action or '-'),
@@ -1818,6 +1867,9 @@ def erp_drawing_workbench_detail(order_id):
         len(handoff_files),
         transfer_round,
         gated=transfer_gated_by_revision_checklist,
+        handover=handover_badge_fields(
+            order, s_data, STAGE_NAME_TO_CODE.get(_erp_get_stage(order, s_data) or '', ''),
+        )['handover_badge'],
     )
     handoff_thread = _build_handoff_thread(history, order_id=order.id)
 

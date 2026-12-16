@@ -183,7 +183,9 @@ def test_groups_colors_match_shipment_day_sheet_and_rows_sorted_by_time(db) -> N
     early = _order("이른집", day=_d(0), workers=["최우진"], extra={"shipment": {
         "construction_workers": ["최우진"], "construction_time": "오전 8시",
         "packing": {"items": [{"key": "a", "checked": True}], "departed_at": "2026-11-12T07:40:00"}},
-        "drawing_transfer_history": [{}, {}]})
+        "drawing_current_files": [{"key": "orders/1/drawing/a.png"}, {"key": "orders/1/drawing/b.png"}],
+        "drawing_transfer_history": [{"action": "TRANSFER", "transferred_at": "2026-11-08 02:00:00"},
+                                     {"action": "TRANSFER", "transferred_at": "2026-11-10 16:00:00"}]})
     none_ = _order("빈집", day=_d(0))
     sec = _first(_admin())["sections"][0]
     assert [g["key"] for g in sec["groups"]] == ["", "최우진"]
@@ -191,7 +193,7 @@ def test_groups_colors_match_shipment_day_sheet_and_rows_sorted_by_time(db) -> N
     ref = build_tablet_day_sheet([db.get(Order, i) for i in (none_, early, late)], WORKERS, _d(0))
     assert [g["color_index"] for g in sec["groups"]] == [g["color_index"] for g in ref["groups"]]
     e, l_ = sec["groups"][1]["rows"]
-    assert e["time_text"] == "오전 8시" and e["packing_text"] == "출발 07:40" and e["drawing_text"] == "전달본 v2"
+    assert e["time_text"] == "오전 8시" and e["packing_text"] == "출발 07:40" and e["drawing_text"] == "최종 도면 2장 · 11/11"
     assert l_["packing_text"] == "포장 1/2" and l_["drawing_missing"] is True
     assert e["district"] == "분당구" and e["address_rest"].startswith("성남시 정자동")
     assert e["product"] == "여닫이 붙박이장 외 1" and e["units"] == 13.0 and e["agency"] == "라홈"
@@ -268,3 +270,45 @@ def test_bad_date_falls_back_to_today() -> None:
     assert tf.parse_day("2026-02-30") is None and tf.parse_day("x") is None and tf.parse_day("2026-11-13") == "2026-11-13"
     assert tf.resolve_default_worker(None, login_names=[" 최우진 "], option_names=["최우진"]) == "최우진"
     assert tf.resolve_default_worker("", login_names=["최우진"], option_names=["최우진"]) == ""
+
+
+def test_confirm_stage_soon_shows_as_drawing_wait_and_far_or_undated_stays_out(db) -> None:
+    """고객컨펌에 머문 집 — 시공일이 오늘 ~ 모레면 '도면 대기'로 들고, 사흘 뒤 · 날짜 없음은 빠진다(대조군)."""
+    today_c = _order("컨펌오늘", day=_d(0), stage="CONFIRM", status="CONFIRM")
+    moreh = _order("컨펌모레", day=_d(2), stage="고객컨펌", status="CONFIRM")  # 옛 주문 = 이름으로 적힌 단계
+    far = _order("컨펌사흘뒤", day=_d(3), stage="CONFIRM", status="CONFIRM")
+    _order("컨펌날짜없음", day=None, stage="CONFIRM", status="CONFIRM")
+    result = _first(_admin())
+    rows = {r["id"]: r for s in result["sections"] for g in s["groups"] for r in g["rows"]}
+    assert today_c in rows and far not in rows
+    assert rows[today_c]["stage"] == "도면 대기" and rows[today_c]["drawing_wait"] is True
+    assert rows[today_c]["packing_text"] == "도면 대기" and rows[today_c]["packing_state"] == "drawwait"
+    assert result["days"][2]["count"] == 1 and result["days"][3]["count"] == 0
+    assert _ids(_first(_admin(), selected=_d(2)))[_d(2)] == [moreh]
+
+
+def test_phone_card_drawing_wait_blocks_start() -> None:
+    """폰 카드 — '도면 대기' 집은 단계 글이 그대로이고 [시공 시작]이 막힌다. 대조군: 시공대기 집은 시작할 수 있다."""
+    from foms.services.construction.phone_home import _settle_phase
+
+    wait = {"stage": "도면 대기"}
+    _settle_phase(wait)
+    assert wait["phase"] == "production" and wait["phase_label"] == "도면 대기" and wait["start_blocked"] is True
+    ready = {"stage": "시공대기"}
+    _settle_phase(ready)
+    assert ready["phase"] == "wait" and ready["start_blocked"] is False
+
+
+def test_detail_rows_keep_drawing_wait_house_and_note(db) -> None:
+    """상세(3분할) 줄 — 첫 화면 '도면 대기' 줄을 눌러 들어와도 집이 보이고, 시공 단추 대신 안내 한 줄이 붙는다."""
+    from foms.services.construction.tablet_view import annotate_rows
+    from foms.services.construction_dashboard_display import build_construction_row_dtos
+
+    oid = _order("컨펌상세", day=_d(0), stage="CONFIRM", status="CONFIRM")
+    order = db.get(Order, oid)
+    assert build_construction_row_dtos([order], {}, "") == []  # 대조군: 옛 시공 목록(keep_production 꺼짐)엔 안 든다
+    rows = build_construction_row_dtos([order], {}, "", keep_production=True)
+    annotate_rows(rows)
+    assert rows[0]["stage"] == "도면 대기"
+    assert rows[0]["tablet_note"] == "아직 고객컨펌 단계라 도면이 안 넘어왔어요"
+    assert rows[0]["drawing_glance"]["text"] == "최종 도면 없음"

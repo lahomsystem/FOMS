@@ -2,8 +2,10 @@
 
 밤 단계 ``tools/cron/auto_advance_production.py`` 가 부른다. 쓰는 길은 사람이 [제작 완료]를 누를 때와 같다
 (전이 엔진 ``PRODUCTION_COMPLETE`` → :func:`foms.services.production.complete_order._apply_complete_side_effects`).
-다른 점은 공정 칸 검사(``STEPS_INCOMPLETE``)와 생산 단계 할 일 검사(``QUEST_INCOMPLETE``)를 보지 않는 것 하나다 — 둘 다 공장이
-ERP 를 써야만 채워지는 칸이다. 보류 중 · 도면 고치는 중 · AS · 초안 주문은 넘기지 않고 건너뛴 까닭만 돌려준다.
+다른 점은 생산 단계 할 일 검사(``QUEST_INCOMPLETE``)를 보지 않고, 공정 칸 · 파트 카드에 진행 기록이 하나도 없는 주문은
+[제작 완료] 검사를 거치지 않고 넘긴다는 것이다. 공장이 기록을 하나라도 남겼는데 아직 다 끝나지 않은 주문(:func:`complete_ready`
+가 False)은 공장이 하는 중이니 넘기지 않는다(``production_in_progress``, 2026-12-16). 보류 중 · 도면 고치는 중 · AS · 초안 주문도
+넘기지 않고 건너뛴 까닭만 돌려준다.
 
 이벤트 ``source_screen`` · ``batch`` 에 배치 이름(``advance-YYYY-MM-DD``)과 ``auto_advance=true`` 를 싣는다 — 되돌릴 때 이 이름으로 찾는다.
 """
@@ -27,6 +29,8 @@ from foms.services.production.order_write_helpers import (
     _request_hash,
     _scope_hash,
 )
+from foms.services.production.part_marks_query import order_marks
+from foms.services.production.part_progress import complete_ready
 from models import Order
 
 PRODUCTION_STAGE_CODES = ("PRODUCTION", "생산")
@@ -59,8 +63,12 @@ def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int
     return [int(r[0]) for r in rows]
 
 
-def skip_reason(order: Any) -> str | None:
-    """넘기면 안 되는 주문이면 까닭, 넘겨도 되면 None. 잠근 행으로 다시 본다."""
+def skip_reason(order: Any, marks: Any = ()) -> str | None:
+    """넘기면 안 되는 주문이면 까닭, 넘겨도 되면 None. 잠근 행으로 다시 본다.
+
+    ``marks`` 는 그 주문의 파트 카드 표시 줄(:func:`order_marks`). 공정 칸 · 카드를 하나도 안 쓴 주문은
+    :func:`complete_ready` 가 True 라 그대로 넘어가고, 하나라도 썼는데 덜 끝났으면 ``production_in_progress`` 다.
+    """
     if order is None or order.status == "DELETED" or order.deleted_at is not None:
         return "gone"
     sd = _ensure_dict(order.structured_data)
@@ -76,13 +84,16 @@ def skip_reason(order: Any) -> str | None:
     block = blocked(sd)  # [제작 완료]의 도면 고치는 중 판정과 같은 함수(jsonify 없이 — 밤 단계는 Flask 앱을 안 띄운다)
     if block.whole or complete_blocked(sd, block=block):
         return "drawing_revising"
+    if not complete_ready(sd, marks):
+        return "production_in_progress"
     return None
 
 
 def advance_one(db: Any, order_id: int, user: Any, *, batch: str) -> str:
     """한 주문을 생산 → 시공으로 넘긴다. 넘기면 ``"advanced"``, 아니면 건너뛴 까닭. 커밋은 호출자가 한다."""
     order = lock_order_row(db, order_id)
-    reason = skip_reason(order)
+    marks = order_marks(db, order.id) if order is not None else ()
+    reason = skip_reason(order, marks)
     if reason is not None:
         return reason
     sd = _ensure_dict(order.structured_data)

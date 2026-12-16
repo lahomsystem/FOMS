@@ -1703,7 +1703,7 @@
             {% set bar_items = bar_items + [{'key': 'rev_sales', 'label': '수정 요청', 'legacy': true}] %}
             {% endif %}
             {% if can_confirm_receipt and not (cs_bar_keys|select('in', ['ok', 'ok_no_customer'])|list) %}
-            {% set bar_items = bar_items + [{'key': 'ok_no_customer', 'label': '수령 확정', 'legacy': true}] %}
+            {% set bar_items = bar_items + [{'key': 'ok_no_customer', 'label': '고객컨펌 완료', 'legacy': true}] %}
             {% endif %}
             {% if can_cancel_revision_request and drawing_status == 'RETURNED' and 'cancel_revision' not in cs_bar_keys %}
             {% set bar_items = bar_items + [{'key': 'cancel_revision', 'label': '수정요청 취소', 'legacy': true}] %}
@@ -1727,7 +1727,7 @@
               {% if not bar_ns.ok_id %}id="btn-confirm-receipt"{% set bar_ns.ok_id = true %}{% endif %}
               data-bar-key="{{ k }}" data-bs-toggle="modal" data-bs-target="#dwCustomerOkModal"{% if item.legacy %} data-bar-legacy{% endif %}
               data-customer-ok-mode="{{ 'customer' if k == 'ok' else 'no_customer' }}">
-              <i class="fas fa-check-double"></i> {% if item.legacy %}{{ item.label }}{% elif k == 'ok_no_customer' %}확정 (고객 답 없이){% else %}{{ item.label or '고객 OK · 확정' }}{% endif %}
+              <i class="fas fa-check-double"></i> {% if item.legacy %}{{ item.label }}{% elif k == 'ok_no_customer' %}고객컨펌 완료{% else %}{{ item.label or '고객컨펌 완료' }}{% endif %}
             </button>
             {% elif k == 'approve_confirm' %}
             {# 도면팀 칸(hv_card)이 이미 [생산으로 넘기기]를 그렸으면 바에서는 다시 그리지 않는다. #}
@@ -1742,7 +1742,18 @@
               href="{{ url_for('erp_dashboard.erp_dashboard') }}?focus_order={{ order.id }}">
               <i class="fas fa-arrow-right"></i> {{ item.label or '생산 현황 보기' }}
             </a>
-            {% if drawing_status == 'CONFIRMED' and stage == '고객컨펌' and not cs.can_approve_after_confirm %}
+            {% elif k == 'cancel_revision' %}
+            <button class="btn btn-outline-warning btn-sm" type="button" id="btn-cancel-revision" data-bar-key="{{ k }}"{% if item.legacy %} data-bar-legacy{% endif %}>
+              <i class="fas fa-rotate-left"></i> {{ item.label or '수정요청 취소' }}
+            </button>
+            {% elif k == 'edit_revision' %}
+            <button class="btn btn-outline-primary btn-sm" type="button" data-bar-key="{{ k }}"
+              data-bs-toggle="modal" data-bs-target="#dwRevisionEditModal">
+              <i class="fas fa-pen"></i> {{ item.label or '요청 고치기' }}
+            </button>
+            {% endif %}
+            {% endfor %}
+            {% if 'rev_post' in cs_bar_keys and drawing_status == 'CONFIRMED' and stage == '고객컨펌' and not cs.can_approve_after_confirm %}
             {# 영업 쪽 — 누른 뒤엔 도면팀이 넘긴다(시안 Sales L49-67). 경로는 보이지 않는다.
                보라 상자는 안내 글만, 진행 상황은 상자 밖 흰 바탕(시안 Sales L55-66). #}
             <div class="dw-fh-sales-wrap" data-approve-role-hint>
@@ -1759,7 +1770,7 @@
                 <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>도면팀 최종 도면 올리기</span></li>
                 <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
                 {% else %}
-                <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중</span></li>
+                <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중{% if hv.deadline_md %} · 도면 마감 {{ hv.deadline_md }}{% endif %}</span></li>
                 <li class="dw-fh-step dw-fh-step--wait"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
                 {% endif %}
               </ol>
@@ -1767,17 +1778,6 @@
               {% endif %}
             </div>
             {% endif %}
-            {% elif k == 'cancel_revision' %}
-            <button class="btn btn-outline-warning btn-sm" type="button" id="btn-cancel-revision" data-bar-key="{{ k }}"{% if item.legacy %} data-bar-legacy{% endif %}>
-              <i class="fas fa-rotate-left"></i> {{ item.label or '수정요청 취소' }}
-            </button>
-            {% elif k == 'edit_revision' %}
-            <button class="btn btn-outline-primary btn-sm" type="button" data-bar-key="{{ k }}"
-              data-bs-toggle="modal" data-bs-target="#dwRevisionEditModal">
-              <i class="fas fa-pen"></i> {{ item.label or '요청 고치기' }}
-            </button>
-            {% endif %}
-            {% endfor %}
             {% if can_cancel_transfer %}
             <button class="btn btn-outline-danger btn-sm" type="button" id="btn-cancel-transfer"
               {% if cs.cancel_warning_text_pc %}data-customer-sent-text-pc="{{ cs.cancel_warning_text_pc }}"{% endif %}
@@ -1949,7 +1949,7 @@
         {% if drawing_status == 'TRANSFERRED' and drawing_files %}
         <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note">
           <i class="fas fa-sync" aria-hidden="true"></i>
-          영업이 아직 수령 확정을 하지 않았습니다. 지금 보내면 이전 도면 {{ drawing_files|length }}장은 빠지고
+          영업이 아직 고객컨펌을 마치지 않았습니다. 지금 보내면 이전 도면 {{ drawing_files|length }}장은 빠지고
           <strong>이번 도면이 최신 도면으로 교체</strong>됩니다. 다른 제품 도면을 한 장 더 보탤 때만 '추가'를 고르세요.
         </div>
         {% endif %}

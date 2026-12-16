@@ -29,8 +29,8 @@ _LABELS: dict[str, tuple[str, str]] = {
     "resend": ("다시 보내기", "secondary"),
     "rev_customer": ("수정 요청", "warning"),
     "rev_sales": ("수정 요청", "secondary"),
-    "ok": ("고객 OK · 확정", "success"),
-    "ok_no_customer": ("확정", "secondary"),
+    "ok": ("고객컨펌 완료", "success"),
+    "ok_no_customer": ("고객컨펌 완료", "secondary"),
     "rev_post": ("수정 요청", "warning"),
     "approve_confirm": ("생산으로 넘기기", "success"),
     "production": ("생산 현황 보기", "link"),
@@ -84,7 +84,9 @@ def _sales_items(
         if normalize_stage_code(stage_code) == "CONFIRM" and can_approve_after_confirm:
             items.append(_item("approve_confirm"))
             primary = "approve_confirm"
-        else:
+        elif normalize_stage_code(stage_code) != "CONFIRM":
+            # 생산으로 넘어간 뒤에만 [생산 현황 보기]를 둔다. 고객컨펌 단계에서 최종 도면을
+            # 기다리는 동안은 갈 곳이 없는 단추라 두지 않는다(2026-12-16).
             items.append(_item("production"))
     if primary is None and items:
         primary = items[0]["key"]

@@ -104,11 +104,12 @@ def _confirm_stage_order():
 
 
 def test_bar_confirmed_confirm_stage_sales_has_no_approve_button(app, client):
-    """영업은 고객컨펌 완료(확정)까지만 — 생산으로 넘기기는 도면팀 몫이라 production 링크만 본다(2026-12-15)."""
+    """영업은 고객컨펌 완료까지만 — 생산으로 넘기기는 도면팀 몫이다. 최종 도면을 기다리는 동안(생산 전)은
+    [생산 현황 보기]도 두지 않는다(2026-12-16)."""
     _login(client, _user("bar_e"))
     cs = _cs(app, client, _confirm_stage_order())
-    assert _keys(cs) == ["rev_post", "send", "production"]
-    assert "approve_confirm" not in _keys(cs)
+    assert _keys(cs) == ["rev_post", "send"]
+    assert "approve_confirm" not in _keys(cs) and "production" not in _keys(cs)
 
 
 def test_bar_confirmed_confirm_stage_drawing_team_gets_approve_confirm(app, client):
@@ -147,12 +148,18 @@ def test_bar_pure_function_approve_confirm_sides():
         drawing_status="CONFIRMED", stage_code="PRODUCTION", sales_side=False, can_send=False,
         can_approve_after_confirm=True, **common,
     ) == []
-    # 대조군 2: 영업 쪽은 권한이 없으면 production 링크, 있으면(관리자) approve_confirm.
+    # 대조군 2: 영업 쪽은 권한이 없으면 생산 전에는 단추 없이 [수정 요청]·[보내기]만(최종 도면 기다리는 중),
+    # 생산 단계에 들어간 뒤에만 production 링크가 붙고, 권한이 있으면(관리자) approve_confirm.
     sales = build_customer_send_bar(
         drawing_status="CONFIRMED", stage_code="CONFIRM", sales_side=True, can_send=True,
         can_approve_after_confirm=False, **common,
     )
-    assert [b["key"] for b in sales] == ["rev_post", "send", "production"]
+    assert [b["key"] for b in sales] == ["rev_post", "send"]
+    in_production = build_customer_send_bar(
+        drawing_status="CONFIRMED", stage_code="PRODUCTION", sales_side=True, can_send=True,
+        can_approve_after_confirm=False, **common,
+    )
+    assert [b["key"] for b in in_production] == ["rev_post", "send", "production"]
     admin = build_customer_send_bar(
         drawing_status="CONFIRMED", stage_code="CONFIRM", sales_side=True, can_send=True,
         can_approve_after_confirm=True, **common,

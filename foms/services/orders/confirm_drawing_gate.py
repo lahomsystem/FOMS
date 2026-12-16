@@ -53,20 +53,20 @@ DRAWING_GATED_COMMANDS: frozenset[str] = frozenset({"CUSTOMER_CONFIRM", "PRODUCT
 _REVISION_IN_FLIGHT = ("RETURNED", "TRANSFERRED")
 
 _SALES_REASONS = {
-    "RETURNED": "도면 수정 요청이 진행 중입니다. 수정본을 받아 수령 확정한 뒤 고객 컨펌을 완료하세요.",
-    "TRANSFERRED": "새로 전달된 도면을 아직 수령 확정하지 않았습니다. 도면을 확인하고 수령 확정부터 해 주세요.",
+    "RETURNED": "도면 수정 요청이 진행 중입니다. 수정본을 받아 [고객컨펌 완료]를 누르세요.",
+    "TRANSFERRED": "새로 전달된 도면의 고객컨펌이 아직 끝나지 않았습니다. 도면을 확인하고 [고객컨펌 완료]부터 눌러 주세요.",
 }
-_SALES_REASON_DEFAULT = "도면 수령 확정 기록이 없습니다. 도면 전달과 수령 확정을 먼저 해 주세요."
+_SALES_REASON_DEFAULT = "고객컨펌 완료 기록이 없습니다. 도면 전달과 [고객컨펌 완료]를 먼저 해 주세요."
 
 _PRODUCTION_REASONS = {
-    "RETURNED": "도면 수정 중이라 아직 제작을 시작할 수 없어요. 영업 담당({names})이 새 도면을 수령 확정하면 시작할 수 있어요.",
-    "TRANSFERRED": "새 도면이 도착했지만 영업 담당({names})이 아직 수령 확정하지 않았어요. 확정되면 시작할 수 있어요.",
+    "RETURNED": "도면 수정 중이라 아직 제작을 시작할 수 없어요. 영업 담당({names})이 새 도면의 고객컨펌을 마치면 시작할 수 있어요.",
+    "TRANSFERRED": "새 도면이 도착했지만 영업 담당({names})이 아직 고객컨펌을 마치지 않았어요. 마치면 시작할 수 있어요.",
 }
-_PRODUCTION_REASON_DEFAULT = "도면 수령 확정 기록이 없어 제작을 시작할 수 없어요. 영업 담당({names})에게 도면 확정을 요청해 주세요."
+_PRODUCTION_REASON_DEFAULT = "고객컨펌 완료 기록이 없어 제작을 시작할 수 없어요. 영업 담당({names})에게 고객컨펌 완료를 요청해 주세요."
 
 _BADGE_TITLES = {
-    "RETURNED": "도면 수정요청이 진행 중입니다. 새 도면이 수령 확정될 때까지 옛 도면으로 만들지 마세요.",
-    "TRANSFERRED": "수정된 도면이 도착했지만 영업 담당이 아직 수령 확정하지 않았습니다.",
+    "RETURNED": "도면 수정요청이 진행 중입니다. 새 도면의 고객컨펌이 끝날 때까지 옛 도면으로 만들지 마세요.",
+    "TRANSFERRED": "수정된 도면이 도착했지만 영업 담당이 아직 고객컨펌을 마치지 않았습니다.",
 }
 
 _STATUS_WORDS = {"RETURNED": "수정 중", "TRANSFERRED": "수령 전"}
