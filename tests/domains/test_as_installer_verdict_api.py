@@ -275,3 +275,18 @@ def test_installer_board_range_and_overdue_use_today(client) -> None:
     rows = client.get(f"/api/as/installer-board?week={next_week}&state=open").get_json()["data"]["rows"]
     ids = {r["order_id"]: r for r in rows}
     assert far in ids and not ids[far]["overdue"] and past in ids
+
+
+def test_installer_board_lists_only_my_cases(client) -> None:
+    """기사님 폰 AS 탭은 본인이 맡은 AS 만(사장님 12-17 — 다른 기사 건은 안 뜬다)."""
+    mine = _open_as(client)
+    other = _open_as(client)
+    order = _reload(other)
+    sd = copy.deepcopy(order.structured_data)
+    sd["shipment"]["construction_workers"] = ["다른기사"]
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    _login_installer(client)
+    ids = {r["order_id"] for r in client.get(f"/api/as/installer-board?week={_today()}&state=open").get_json()["data"]["rows"]}
+    assert mine in ids and other not in ids
