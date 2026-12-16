@@ -18,6 +18,7 @@ from foms.services.orders.schedule_row_kind import (
     row_kind,
 )
 from foms.services.shipment.item_workers import day_item_names, row_names
+from foms.services.shipment.remake_board import remake_visit_dates
 from foms.services.shipment.separate_install import judge_order, names_sd
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
@@ -86,7 +87,9 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
 
         # 그날 별도 시공 판정(쿼리 0 — 이미 읽은 칸만). 별도 줄은 건수 · 자수 · 인원 밖, 같이 든 주문은 별도 품목 자수를 뺀다.
         views = {}
-        for date_value in extract_all_construction_dates(order):
+        cons_days = set(extract_all_construction_dates(order))
+        # 재시공 재방문 날도 그날 표에 시공 줄로 뜨니 건수에 센다(스위치 꺼지면 빈 집합 = 지금과 같음). 시공일과 겹치면 한 번만.
+        for date_value in cons_days | remake_visit_dates(order):
             try:
                 d = datetime.datetime.strptime(date_value, '%Y-%m-%d').date()
             except Exception:
@@ -96,6 +99,9 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
             if d < range_start or d > range_end:
                 continue
             key = d.strftime('%Y-%m-%d')
+            if date_value not in cons_days:   # 재방문만 있는 날 — 별도 시공 판정은 시공일 줄만 가른다
+                cc[key] = cc.get(key, 0) + 1
+                continue
             view = views[key] = _separate_view(order, key, separate_map)
             if view is not None and not view.counted:
                 sc[key] = sc.get(key, 0) + 1
