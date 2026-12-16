@@ -40,7 +40,7 @@ from foms.services.erp_display import (
 from foms.services.erp_product_items import build_product_items_for_order
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.web.drawing.workbench_handover_badge import handover_badge_fields
-from foms.web.drawing.workbench_board import board_b4_for_request
+from foms.web.drawing.workbench_board import board_b4_for_request, remake_card_view
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.drawing_customer_send_view import build_customer_send_view
 from foms.services.orders.drawing_remove_one import can_remove_drawing_before_confirm
@@ -1991,6 +1991,7 @@ def erp_drawing_workbench_detail(order_id):
         production_sheet_url=production_sheet_url,
         # 완료 주문 AS 도면 카드·맨 위 단추(설계서 2026-11-11-as-drawing-after-completion §6.1) — 조회 0.
         as_drawing=as_drawing_detail,
+        remake=remake_card_view(db, order, s_data, current_user),  # 재시공 카드(설계서 2026-12-16 §6) — 꺼지면 None
         # 생산·시공 단계 = 보내면 영업 확인 없이 바로 최종(전달 창 안내·기본 교체).
         drawing_hotfix_stage=is_drawing_hotfix_stage(order),
         # 전달 창 기본 방식 = 추가: 생산·시공 단계의 한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트일 때

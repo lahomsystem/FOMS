@@ -49,6 +49,7 @@
   {% set erp_sub_nav_active = 'drawing_workbench' %}
   {% include 'partials/shared/erp_sub_nav.html' %}
   {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
+  {% if remake %}{% include 'drawing/partials/workbench_remake_card.html' %}{% endif %}
 
   {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false) -%}
   {% if files %}

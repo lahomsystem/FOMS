@@ -21,7 +21,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.orders import remake_state as rs
-from foms.services.orders.item_construction_done import item_lines
+from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.orders.revision import MutationResult, execute_order_mutation
 from foms.services.orders.state_axes import read_as_status, read_hold, read_main_stage
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, clean_names, pop_item_workers
@@ -39,6 +39,7 @@ __all__ = [
     "RemakeInputError",
     "cancel_remake",
     "close_on_complete",
+    "close_on_forced_complete",
     "close_on_order_cancel",
     "decide_remake",
     "advance_after_drawing_fix",
@@ -217,8 +218,10 @@ def register_remake(session: Session, *, order_id: int, actor_user_id: int, acto
             raise RemakeError("HOLD_ACTIVE", "보류 중인 주문은 재시공을 접수할 수 없습니다.")
         items = _picked_items(sd, item_refs)
         shipment = _shipment(sd)
+        # 처음 시공한 날 = 주문 시공일 가운데 가장 이른 날(접수한 날이 아니다 — 정산 화면 "처음 시공 M/D")
         first = {"workers": clean_names(shipment.get("construction_workers")),
-                 "item_workers": copy.deepcopy(shipment.get(ITEM_WORKERS_KEY)) or None}
+                 "item_workers": copy.deepcopy(shipment.get(ITEM_WORKERS_KEY)) or None,
+                 "day": min(order_construction_dates(sd) or [str(shipment.get("construction_date") or "")[:10]])}
         remember_main(shipment, first["workers"], first["item_workers"], get_today_kst().isoformat())
         attempt_id = _close_visit(sess, order, sd, rest_installed=bool(rest_installed))
         block = _block(sd)
@@ -233,7 +236,8 @@ def register_remake(session: Session, *, order_id: int, actor_user_id: int, acto
         block["current_cycle_id"] = cycle_id
         _push(cycle, "REMAKE_REGISTER", rs.RECEIVED, {"items": [i["ref"] for i in items], "reason": reason,
                                                        "attempt_id": attempt_id}, actor_user_id, now)
-        return {"cycle_id": cycle_id, "no": cycle["no"], "items": [i["name"] for i in items], "reason": reason}
+        return {"cycle_id": cycle_id, "no": cycle["no"], "items": [i["name"] for i in items], "reason": reason,
+                "photo_count": len(cycle["photo_ids"])}
 
     return _run(session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_REGISTER,
                 event_type="REMAKE_REGISTERED", apply=_apply, scope_hash=scope_hash,
@@ -383,6 +387,13 @@ def close_on_complete(order: Order, *, actor_user_id: Optional[int],
     """재방문 [시공 완료]가 주문을 완료로 넘긴 뒤 같은 거래에서 건을 닫는다. 닫았으면 True."""
     return _close_in_tx(order, command="REMAKE_CLOSE", to=rs.CLOSED, actor_user_id=actor_user_id,
                         note="재방문 시공 완료", now=now)
+
+
+def close_on_forced_complete(order: Order, *, actor_user_id: Optional[int],
+                             now: Optional[datetime.datetime] = None) -> bool:
+    """관리자가 재시공 문을 뚫고 CS · 지방 완료로 넘긴 뒤 같은 거래에서 건을 닫는다. 닫았으면 True."""
+    return _close_in_tx(order, command="REMAKE_CLOSE", to=rs.CLOSED, actor_user_id=actor_user_id,
+                        note="관리자 강제 완료", now=now)
 
 
 def close_on_order_cancel(order: Order, *, actor_user_id: Optional[int],

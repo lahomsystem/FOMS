@@ -60,7 +60,7 @@
     var h1 = el('div', 's-ipp-ph1');
     var days = p.days || [];
     var sumUnits = days.reduce(function (s, d) { return s + Number(d.units || 0); }, 0);   // 보이는 합(돈 셈 아님)
-    var lines = days.reduce(function (s, d) { return s + (d.lines || []).length + (d.as_lines || []).length; }, 0);
+    var lines = days.reduce(function (s, d) { return s + (d.lines || []).length + (d.as_lines || []).length + (d.remake_lines || []).length; }, 0);
     add(h1, el('h3', '', p.worker), P.chip(P.TAX_CHIPS[tax] || P.TAX_CHIPS.UNSET, TAX_TONE[tax] || 'warn'),
       el('span', 's-ipp-meta', days.length + '일 · ' + P.units(sumUnits) + '자 · ' + lines + '건'));
     var x = el('button', 's-ipp-x', '×');

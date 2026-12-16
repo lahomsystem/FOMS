@@ -10,7 +10,57 @@
     compact = 집이 많은 날(관리자 · 영업) — 시간 · 배지 · 이름 · 주소만 그리는 작은 줄. 누르면 현장 상세로 간다.
     단추는 .erp-construction-action + data-order-id + data-action 계약(static/js/construction/dashboard.js 문서 위임) 그대로.
     사진 장수 · 서명 글은 data-fld-photos / data-fld-signed / data-fld-left 훅 — 완료 창이 증빙을 바꾸면 foms-field-home.js 가 고친다.
+    재시공(설계서 2026-12-16-remake-one-item §6): flag_remake(스위치 FOMS_REMAKE_ENABLED)가 꺼지면 단추 · 띠 · 재방문 카드가 하나도 없다.
+    card.remake(열린 건 {no,status,visit_date,items}) — 그날이 재방문 날이면 재방문 카드(시안 PhoneRevisit 21-37줄), 아니면 상태 띠
+    (시안 Main 29줄). 시공중 집의 [재시공 접수]는 [시공 불가] 옆 — 시트는 remake_report_sheet.html(foms-remake-report.js).
     Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역). -#}
+{#- 재시공 상태 글(설계서 §3 상태) — 상태 띠 "주문 상태: 시공 · ○○"(시안 Main 29줄). -#}
+{%- macro _rm_status_label(status) -%}
+{{ {'RECEIVED': '재시공 접수', 'DRAWING_FIX': '도면 고치는 중', 'TO_FACTORY': '제작 대기', 'MAKING': '제작 중', 'MADE': '제작 완료'}.get(status, '재시공 접수') }}
+{%- endmacro -%}
+{#- 재방문 카드(시안 PhoneRevisit 21-37줄) — 재방문 날에만. 읽는 값은 카드의 재시공 칸(card.remake = remake_state.card_view)뿐이다.
+    지금 card_view 는 {no,status,visit_date,items(장 이름)} 만 준다 — 장 크기(specs) · 지난번 글(note) · 사진 장수(photo_count) ·
+    재방문 시각(visit_time)은 칸이 생기면 그대로 보이고, 없으면 그 글만 빠진다. [시공 완료] = 지금 완료 창(openCompleteGate).
+    시공 권한이 없으면 [길 찾기]만. -#}
+{%- macro _revisit_card(card, rm, can) -%}
+{%- set _id = card.id -%}
+{%- set _specs = rm.specs or [] -%}
+{%- set _note = (rm.note or '')|trim -%}
+{%- set _photos = rm.photo_count or 0 -%}
+{%- set _map = card.map_query or '' -%}
+{%- set _href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None) -%}
+<article class="fld-rv" data-order-id="{{ _id }}" data-remake-revisit{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
+  <div class="fld-rv__head">
+    <span class="fld-rv__badge">재방문</span>
+    <span class="fld-rv__badge fld-rv__badge--count">재시공 {{ rm.no }}회</span>
+    <span class="fld-rv__time">{{ (rm.visit_time or '')|trim or card.time_text or '시간 미정' }}</span>
+  </div>
+  <a class="fld-rv__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }} 고객{% if card.product %} · {{ card.product }}{% endif %}</a>
+  {%- if card.address %}
+  <p class="fld-rv__addr">{{ card.address }}</p>
+  {%- endif %}
+  <div class="fld-rv__box">
+    <div class="fld-rv__label">이번에 달 것</div>
+    {%- for name in (rm['items'] or []) %}
+    {%- set _spec = (_specs[loop.index0] if loop.index0 < _specs|length else '')|string|trim %}
+    <div class="fld-rv__item">{{ name }}{% if _spec %} ({{ _spec|replace(' x ', ' × ') }}){% endif %} — 다시 만든 것</div>
+    {%- endfor %}
+    {%- if _note or _photos %}
+    <div class="fld-rv__label">지난번: {{ _note }}{% if _note and _photos %} · {% endif %}{% if _photos %}사진 {{ _photos }}장{% endif %}</div>
+    {%- endif %}
+  </div>
+  <div class="fld-rv__actions">
+    {%- if _map %}
+    <a class="fld-rv__btn" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener">길 찾기</a>
+    {%- else %}
+    <span class="fld-rv__btn" aria-disabled="true">길 찾기</span>
+    {%- endif %}
+    {%- if can %}
+    <button type="button" class="fld-rv__btn fld-rv__btn--main erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate">시공 완료</button>
+    {%- endif %}
+  </div>
+</article>
+{%- endmacro -%}
 {%- macro site_card(card, can=false, compact=false) -%}
 {%- set _id = card.id -%}
 {%- set _phase = card.phase or 'wait' -%}
@@ -25,6 +75,14 @@
 {%- set _can_main = can and not card.as_visit -%}
 {#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 접수] · [AS 사진 다시 올리기] 를 아예 감춘다(서버도 409 — 눌러도 안 되는 단추를 두지 않는다). -#}
 {%- set _as_btn = _can_main and _phase == 'done' and not (card.as_open and not can_edit_erp|default(false)) -%}
+{%- set _rm_on = flag_remake|default(false) -%}
+{%- set _rm = card.remake if _rm_on else none -%}
+{%- if _rm and _rm.visit_date and _rm.visit_date == ((card.day or '')|string)[:10] and not compact -%}
+{{ _revisit_card(card, _rm, can) }}
+{%- else -%}
+{#- 열린 재시공이 있으면 [시공 불가] · [재시공 접수] 둘 다 서버가 409 로 막는다 — 눌러도 안 되는 단추는 두지 않는다. -#}
+{%- set _fail_btn = _can_main and _phase == 'doing' and not _rm -%}
+{%- set _rm_btn = _fail_btn and _rm_on -%}
 <article class="fld-card fld-card--{{ _phase }}{% if card.as_visit %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
   <div class="fld-card__head">
     <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
@@ -34,6 +92,9 @@
   <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>
   {%- if card.address %}
   <p class="fld-card__addr">{{ card.address }}</p>
+  {%- endif %}
+  {%- if _rm and not compact %}
+  <p class="fld-rm-strip">주문 상태: 시공 · {{ _rm_status_label(_rm.status) }}</p>
   {%- endif %}
   {%- if not compact %}
   <p class="fld-card__crew"><i class="fas fa-users" aria-hidden="true"></i>
@@ -66,13 +127,16 @@
   <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="reuploadConstructionPhotos"><i class="fas fa-redo" aria-hidden="true"></i>사진 다시 올리기</button>
     {%- endif %}
   {%- endif %}
-  {%- if _pack or (_can_main and _phase == 'doing') or _as_btn %}
+  {%- if _pack or _fail_btn or _as_btn %}
   <div class="fld-card__sub">
     {%- if _pack %}
     <button type="button" class="fld-card__pack" {% if card.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ card.customer }} 자재 확인">자재 확인</button>
     {%- endif %}
-    {%- if _can_main and _phase == 'doing' %}
+    {%- if _fail_btn %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">시공 불가</button>
+      {%- if _rm_btn %}
+    <button type="button" data-remake-open="{{ _id }}" aria-haspopup="dialog">재시공 접수</button>
+      {%- endif %}
     {%- elif _as_btn %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done else 'AS 접수' }}</button>
     {%- endif %}
@@ -80,4 +144,5 @@
   {%- endif %}
   {%- endif %}
 </article>
+{%- endif -%}
 {%- endmacro -%}

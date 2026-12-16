@@ -138,6 +138,10 @@ class RemakeVisit:
     workers: tuple[str, ...]
     amount: Optional[int] = None
     items: tuple[str, ...] = ()
+    reason: str = ""
+    first_day: str = ""
+    first_workers: tuple[str, ...] = ()
+    refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -152,6 +156,12 @@ class RemakeLine:
     amount: int = 0
     decided: bool = False
     items: tuple[str, ...] = ()
+    reason: str = ""
+    first_day: str = ""
+    first_workers: tuple[str, ...] = ()
+    refs: tuple[str, ...] = ()
+    #: 금액이 실리는 사람(명단에 있는 첫 시공자). 이 사람 줄만 금액 칸 · [정하기]가 있다.
+    payer: str = ""
 
 
 @dataclass(frozen=True)

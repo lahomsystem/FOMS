@@ -17,15 +17,22 @@ AS 방문일만 AS 줄(설계서 ``docs/specs/2026-12-15-as-main-installer-and-a
 아직 만들기 전 주문이라 생산 첫 화면이 그 날에 세므로 출고 날짜 단추 · 출고 줄도 시공으로 센다. 완료된 주문의 AS 도면은
 단계를 옮기지 않으므로(CS · 완료 그대로) 이 넓힘에 들지 않는다. 시공 · AS 화면은 :data:`MAIN_FLOW_OPEN_STAGE_CODES` 그대로다.
 
-잎 모듈이다(``sqlalchemy`` 만 가져온다). 출고 · 시공 읽기 모델이 모두 여기서 가져오므로 다른 읽기 모델을
+재시공 재방문 줄(``remake_visit``)은 스위치가 켜졌을 때 부르는 쪽이 ``kind_pair_case(remake=True)`` 로 고르며, 열린 재시공 건이
+있는 시공 단계 주문이면 시공 줄로 든다(:func:`remake_visit_line_clause`).
+
+잎 모듈이다(``sqlalchemy`` 와 가벼운 잎 ``remake_state`` 만 가져온다). 출고 · 시공 읽기 모델이 모두 여기서 가져오므로 다른 읽기 모델을
 가져오면 순환한다 — 단계 코드 묶음도 그래서 여기 다시 적는다(같은 값인지는 시험이 견준다).
 """
 from __future__ import annotations
 
 from typing import Any, Iterable, NamedTuple
 
-from sqlalchemy import case, func, or_
+from sqlalchemy import and_, case, func, or_
 
+from foms.services.orders.remake_state import OPEN_STATUSES as REMAKE_OPEN_STATUSES
+
+#: 시공 단계 코드(재시공 재방문 줄이 드는 단계) — 영어 코드와 한글 이름.
+CONSTRUCTION_STAGE_CODES: tuple[str, ...] = ("CONSTRUCTION", "시공", "CONSTRUCTING")
 #: 본 흐름이 열려 있는 단계 코드(생산 + 시공 진행).
 MAIN_FLOW_OPEN_STAGE_CODES: tuple[str, ...] = ("PRODUCTION", "생산", "CONSTRUCTION", "시공", "CONSTRUCTING")
 #: 아직 만들기 전 단계(도면 · 고객컨펌) — 영어 코드와 한글 이름 둘 다. 생산 첫 화면이 세는 도면 · 컨펌 묶음과 같은 값이다.
@@ -179,14 +186,28 @@ def construction_line_clause(entity: Any) -> Any:
     )
 
 
-def kind_pair_case(kind_column: Any, entity: Any) -> Any:
+def remake_visit_line_clause(entity: Any) -> Any:
+    """SQL — 재시공 재방문 일정 줄을 시공 줄로 그리는 주문: 열린 재시공 건이 있고 시공 단계(설계서 2026-12-16-remake-one-item §5).
+
+    평면 칸(``remake_status``)이 열린 값이면 열린 건이다 — 구조 자료를 열지 않는다. 주문 표 한 곳 안의 조건이라 CASE 한 갈래로 든다.
+    """
+    return and_(entity.remake_status.in_(REMAKE_OPEN_STATUSES), entity.erp_stage_code.in_(CONSTRUCTION_STAGE_CODES))
+
+
+def kind_pair_case(kind_column: Any, entity: Any, *, remake: bool = False) -> Any:
     """SQL — 일정 줄 종류 ↔ 주문 짝을 CASE 한 식으로(그 밖 종류는 NULL = 빠짐).
 
     ``(종류 = AS 방문 AND AS 상태) OR (종류 = 시공 AND 시공 줄 조건)`` 과 뜻이 같다. 두 표에 걸친 OR 은
     PostgreSQL 계획기가 표마다 OR 조건을 뽑아 색인 묶음(BitmapOr)을 두루 맞춰 보느라 계획 세우기가 실행보다
     3배 넘게 걸렸다(로컬 PG 17 · 운영 규모 가짜 자료: 날짜별 집 수 2.2ms → 0.55ms, 그날 줄 1.8 → 0.65ms).
+
+    ``remake`` 가 참이면(재시공 스위치가 켜졌을 때 부르는 쪽이 정한다) 재방문 줄(``remake_visit``) 갈래가 하나 더 붙는다.
+    거짓이면 식이 예전과 글자 그대로 같다.
     """
-    return case(
+    branches = [
         (kind_column == "as_visit", as_status_clause(entity)),
         (kind_column == "construction", construction_line_clause(entity)),
-    )
+    ]
+    if remake:
+        branches.append((kind_column == "remake_visit", remake_visit_line_clause(entity)))
+    return case(*branches)

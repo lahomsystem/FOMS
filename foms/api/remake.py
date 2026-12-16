@@ -242,6 +242,10 @@ def api_remake_register(order_id: int):
     """[재시공 접수] — 장 · 까닭 필수(400), 시공 단계 아님 · 열린 건 · 열린 AS · 보류면 409."""
     body = _body()
     user = getattr(g, "current_user", None)
+    if user is None:   # 로그인 확인이 사진 번호 검사보다 먼저 — 남의 첨부 번호를 떠보지 못하게
+        return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
+    if not can_act_construction(user):
+        return _fail(403, "FORBIDDEN", _FORBIDDEN)
     ids = _photo_ids(get_db(), order_id, body.get("photo_ids") or [])
     if ids is None:
         return _fail(400, "REMAKE_PHOTO_BAD", _PHOTO_BAD)

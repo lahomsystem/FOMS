@@ -85,6 +85,8 @@ from foms.services.sidefx_outbox import enqueue_side_effect
 from foms.services.storage import get_storage
 from foms.api.files import build_file_view_url, build_file_download_url
 from foms.services.orders.manager_names import order_manager_label
+from foms.services.notifications import remake_notice
+from foms.services.orders import remake_state
 
 erp_orders_drawing_bp = Blueprint(
     'erp_orders_drawing',
@@ -236,6 +238,20 @@ def _register_transfer_drawing_files(db, s_data, order_id, actor_uid, *, new_fil
                 ))
                 existing_keys.add(nf_key)
 
+
+
+def _notify_remake_to_factory(db, order, actor_user_id):
+    """고친 장 전달로 재시공이 공장으로 넘어가면 반장 ERP 알림 한 번(설계서 2026-12-16-remake-one-item §4).
+
+    커밋 뒤에 부른다 — 알림이 실패해도 전달 쓰기는 그대로다(notify 가 예외를 삼키고, 여기서도 한 번 더 막는다).
+    """
+    try:
+        cycle = remake_state.current_cycle(order.structured_data) or {}
+        names = [str(i.get('name') or '') for i in (cycle.get('items') or []) if isinstance(i, dict)]
+        remake_notice.notify(db, order, remake_notice.TYPE_TO_FACTORY, no=int(cycle.get('no') or 0),
+                             items=names, actor_user_id=actor_user_id)
+    except Exception:  # noqa: BLE001 - 알림 실패는 도면 전달과 무관
+        log_handled_exception("remake to-factory notice after drawing transfer")
 
 def perform_drawing_transfer(
     db, order, order_id, current_user, user_id, *,
@@ -556,6 +572,8 @@ def perform_drawing_transfer(
         db=db,  # 호출자 소유 세션 — get_db() 를 부르면 teardown 이 호출자 인스턴스를 detach 한다.
     )
     db.commit()
+    if fix_result and fix_result.get('remake_to_factory'):
+        _notify_remake_to_factory(db, order, actor_uid if actor_uid is not None else user_id)
     # 도메인-스코프: 도면 전달 완료는 workflow.stage를 바꾸지 않고 drawing_status만
     # 변경 → 도면 대시보드/워크벤치와 주문 목록만 무효화(생산 read-model은 도면
     # 상태를 읽지 않음).

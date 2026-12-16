@@ -24,6 +24,12 @@ _seq = itertools.count(1)
 RV_DAY = "2026-12-20"
 
 
+@pytest.fixture(autouse=True)
+def _switch_on(monkeypatch):
+    """재방문 줄은 스위치를 켜야 생긴다(꺼지면 정산이 지금과 같다)."""
+    monkeypatch.setenv(rs.FLAG, "true")
+
+
 def _sd(*, amount=None, status=rs.MADE, workers=("이이", "박삼")):
     pay = {} if amount is None else {"amount": amount}
     return {"items": [{"uid": "a", "product_name": "붙박이장", "construction_date": D, "u": 4}],
@@ -122,3 +128,42 @@ def test_message_has_name_and_item_only(_quiet):
     text = remake_notice.message_text(order, no=2, items=["가짜 신발장"], what="접수했습니다")
     assert text == "가짜고객 — 재시공 2회 가짜 신발장: 접수했습니다"
     assert "010" not in text and "가짜로" not in text
+
+
+@pytest.mark.parametrize("kind", [remake_notice.TYPE_REGISTERED, remake_notice.TYPE_MADE])
+def test_shipment_and_admin_get_it_but_construction_admin_does_not(app, _quiet, kind):
+    """사장님 답 "출고팀 + 관리자 둘 다" · 지시 "시공팀은 알람을 안 받게 하자" — 실제 알림 함(state)으로 확인한다."""
+    from models import NotificationUserState
+    shipper = _user("SHIPMENT")
+    admin = _user("SALES", role="ADMIN")
+    shipper_admin = _user("SHIPMENT", role="ADMIN")
+    installer = _user("CONSTRUCTION")
+    installer_admin = _user("CONSTRUCTION", role="ADMIN")
+    order = _order()
+    remake_notice.notify(db_session, order, kind, no=1, items=["가짜 붙박이장"], actor_user_id=None)
+    ids = [r.id for r in db_session.query(Notification).filter_by(order_id=order.id, notification_type=kind)]
+    got = [uid for (uid,) in db_session.query(NotificationUserState.user_id)
+           .filter(NotificationUserState.notification_id.in_(ids))]
+    assert shipper.id in got and admin.id in got
+    assert got.count(shipper_admin.id) == 1     # 출고팀이면서 관리자여도 한 번만
+    assert installer.id not in got and installer_admin.id not in got
+
+
+def test_realtime_push_skips_construction_admin(app, monkeypatch):
+    """화면에 바로 띄우는 알림도 시공팀(관리자 포함)은 뺀다."""
+    sent: list[set] = []
+    monkeypatch.setattr(remake_notice, "_room", lambda db, order, text: None)
+    monkeypatch.setattr(remake_notice, "enqueue_push_for_notification", lambda nid, db=None: None)
+    monkeypatch.setattr(remake_notice, "emit_erp_notification_to_users", lambda ids, payload: sent.append(set(ids)))
+    admin = _user("SALES", role="ADMIN")
+    installer_admin = _user("CONSTRUCTION", role="ADMIN")
+    remake_notice.notify(db_session, _order(), remake_notice.TYPE_MADE, no=1, items=["가짜 붙박이장"])
+    assert sent and admin.id in sent[0] and installer_admin.id not in sent[0]
+
+
+
+def test_every_line_knows_whose_line_carries_the_money():
+    """시공자가 여럿이면 줄마다 금액이 실리는 사람(payer)을 싣는다 — 화면은 그 사람 줄에만 금액 칸을 둔다."""
+    c = calc([_order_in(_sd(amount=70_000, workers=("이이", "박삼")))])
+    assert [(ln.worker, ln.amount, ln.payer) for ln in c.lines.remake_lines] == \
+        [("이이", 70_000, "이이"), ("박삼", 0, "이이")]

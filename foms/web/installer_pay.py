@@ -238,6 +238,10 @@ def _product_row(line: Mapping[str, Any]) -> dict[str, str]:
     return {"name": str(line.get("item_name") or "시공"), "meta": " · ".join(parts), "won": _won(line.get("amount"))}
 
 
+def _decided_remake(day: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    return [r for r in day.get("remake_lines") or [] if isinstance(r, Mapping) and r.get("decided") and _int(r.get("amount"))]
+
+
 def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
     rows: list[dict[str, str]] = []
     total = 0
@@ -249,6 +253,11 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         if isinstance(line, Mapping) and _counted(line) and not line.get("absent") and line.get("worker"):
             rows.append({"name": "AS 방문", "meta": _order_no(line.get("order_id")), "won": _won(line.get("amount"))})
             total += _int(line.get("amount"))
+    for line in _decided_remake(day):   # 재시공 재방문 — 금액을 정한 줄만 돈에 든다
+        names = ", ".join(str(i) for i in line.get("items") or [])
+        rows.append({"name": "재시공", "meta": " · ".join(p for p in (_order_no(line.get("order_id")), names) if p),
+                     "won": _won(line.get("amount"))})
+        total += _int(line.get("amount"))
     jobs = len(rows)   # 시안 ⑤ 날짜 줄 "2건 · 12.6자" — 건수는 제품 · AS 방문 줄만(채움 · 운임 · 추가 금액 줄은 뺀다)
     if _int(day.get("fill")):
         floor = _units(day.get("min_units") or DEFAULT_MIN_DAY_UNITS)   # 그날 단가표 판의 최소 자수(옛 사본은 5자)
@@ -302,10 +311,12 @@ def _statement_view(row: Any) -> dict[str, Any]:
     fill = sum(_int(d.get("fill")) for d in days)
     as_total = sum(_int(a.get("amount")) for d in days for a in d.get("as_lines") or []
                    if isinstance(a, Mapping) and _counted(a) and not a.get("absent") and a.get("worker"))
+    remake_total = sum(_int(r.get("amount")) for d in days for r in _decided_remake(d))
     construction = _int(person.get("construction"))
     floors = {_units(d.get("min_units") or DEFAULT_MIN_DAY_UNITS) for d in days if _int(d.get("fill"))}
     fill_name = f"{floors.pop()}까지 채움" if len(floors) == 1 else "최소 자수까지 채움"   # 판마다 다르면 숫자 없이
-    parts = [("시공비", construction - fill - as_total, False), ("AS 방문", as_total, False),
+    parts = [("시공비", construction - fill - as_total - remake_total, False), ("AS 방문", as_total, False),
+             ("재시공", remake_total, False),
              (fill_name, fill, False), ("운임", _int(person.get("freight")), False),
              ("추가", _int(person.get("extras")), False), ("지난달 조정", _int(person.get("adjustment")), True)]
     summary = [{"name": name, "won": _signed_won(value) if signed else _won(value)}

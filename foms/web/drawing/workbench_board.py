@@ -25,16 +25,22 @@ import json
 from types import SimpleNamespace
 from typing import Any, Iterable, Mapping
 
-from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.common.business_calendar import is_business_day
-from foms.services.drawing_workbench_read_model import PRODUCTION_TAB_STAGE_CODES, fetch_board_production_rows
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst
+from foms.services.drawing_workbench_read_model import (
+    PRODUCTION_TAB_STAGE_CODES,
+    fetch_board_production_rows,
+)
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.feature_flags import (
     is_drawing_board_b4_enabled,
     wants_desktop_queue_surfaces,
     wants_wide_viewport_surfaces,
 )
+from foms.services.notifications.remake_notice import _customer
+from foms.services.orders import remake_state
 from foms.services.orders.as_schedule_link import read_as_visit_date
+from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.order_mutation_policy import normalize_team
@@ -288,7 +294,7 @@ def board_b4_for_request(
     *,
     production_count: int,
     orders_query: Any = None,
-) -> dict[str, str] | None:
+) -> dict[str, Any] | None:
     """스위치가 켜진 사람의 PC 첫 화면이면 새 판 값, 아니면 None(지금 화면 그대로).
 
     ``orders_query``(라우트와 같은 스코프)가 오면 '생산 넘어감' 칸 줄을 SQL 한 번으로 더 읽는다(판이 켜진 요청에서만).
@@ -313,9 +319,79 @@ def board_b4_for_request(
         start, end = production_window(today)
         production_rows = fetch_board_production_rows(
             orders_query, today=today.isoformat(), start=start.isoformat(), end=end.isoformat())
-    return build_board_b4(rows, orders, user=user, today=today, production_count=production_count, urls=urls,
-                          production_rows=production_rows)
+    board = build_board_b4(rows, orders, user=user, today=today, production_count=production_count, urls=urls,
+                           production_rows=production_rows)
+    board["remake"] = remake_chip(orders_query, urls["detail"])
+    return board
 
+
+# --------------------------------------------------------------------------- #
+# 재시공(장 하나만 다시 만들기) — 설계서 2026-12-16-remake-one-item §6, 시안 DrawingQueue 21-54줄.
+# --------------------------------------------------------------------------- #
+#: 기사님이 고른 까닭 — remake_state.REASONS 와 같은 값.
+REMAKE_REASON_WORDS = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
+#: 도면팀이 고르는 두 길에 같이 싣는 까닭 — 공장으로 = 제작 잘못, 고치기 = 기사님 까닭(제작 · 모름이면 도면 잘못).
+REMAKE_FIX_FALLBACK_REASON = "drawing"
+
+
+def remake_chip(orders_query: Any, detail_url: str) -> dict[str, Any] | None:
+    """칩 "재시공 접수 N" — 도면팀이 아직 길을 안 고른(RECEIVED) 주문 수와 가장 먼저 받은 주문 주소. 0건 · 스위치 꺼짐이면 None."""
+    from models import Order
+
+    if orders_query is None or not remake_state.enabled():
+        return None
+    ids = [int(r[0]) for r in orders_query.filter(Order.remake_status == remake_state.RECEIVED)
+           .with_entities(Order.id).order_by(Order.id).limit(100).all()]
+    if not ids:
+        return None
+    return {"count": len(ids), "href": detail_url.replace("{id}", str(ids[0]))}
+
+
+def _remake_photos(db: Any, order_id: int, photo_ids: list[Any]) -> list[dict[str, str]]:
+    from models import OrderAttachment
+
+    ids = [int(p) for p in photo_ids if str(p).isdigit()]
+    if not ids:
+        return []
+    rows = db.query(OrderAttachment).filter(OrderAttachment.order_id == order_id, OrderAttachment.id.in_(ids)).all()
+    by_id = {int(r.id): r for r in rows if r.storage_key}
+    return [{"name": by_id[i].filename or "사진", "url": f"/api/files/view/{by_id[i].storage_key}"}
+            for i in ids if i in by_id]
+
+
+def remake_card_view(db: Any, order: Any, sd: Mapping[str, Any], user: Any) -> dict[str, Any] | None:
+    """도면 작업실 상세 맨 위 재시공 카드 값 — 스위치가 꺼졌거나, 도면팀 차례(접수 · 도면 고치는 중)가 아니면 None. 조회 1번(사진)."""
+
+    if not remake_state.enabled():
+        return None
+    cycle = remake_state.open_cycle(dict(sd or {}))
+    if cycle is None or cycle.get("status") not in (remake_state.RECEIVED, remake_state.DRAWING_FIX):
+        return None
+    items = [i for i in (cycle.get("items") or []) if isinstance(i, dict)]
+    reason = str(cycle.get("reason") or "")
+    opened = format_datetime_kst(str(cycle.get("opened_at") or ""), "%m/%d %H:%M") or ""
+    first = (cycle.get("first_installers") or {}).get("workers") or []
+    installer = ", ".join(str(n) for n in first if str(n or "").strip()) or str(cycle.get("opened_by") or "")
+    files = sd.get("drawing_current_files") if isinstance(sd.get("drawing_current_files"), list) else []
+    return {
+        "no": int(cycle.get("no") or 0),
+        "status": cycle.get("status"),
+        "received": cycle.get("status") == remake_state.RECEIVED,
+        "customer": _customer(order),
+        "product": str(getattr(order, "product", "") or "").strip(),
+        "opened": opened,
+        "installer": installer,
+        "items_text": ", ".join(f"{i.get('name')} ({i['spec'].replace(' x ', ' × ')})" if i.get("spec")
+                                else str(i.get("name") or "") for i in items),
+        "reason": reason,
+        "reason_text": REMAKE_REASON_WORDS.get(reason, ""),
+        "fix_reason": reason if reason in ("drawing", "measure") else REMAKE_FIX_FALLBACK_REASON,
+        "rest_text": "설치함" if cycle.get("rest_installed", True) else "설치 못 함",
+        "note": str(cycle.get("note") or ""),
+        "photos": _remake_photos(db, int(order.id), list(cycle.get("photo_ids") or [])),
+        "sheet_count": len(files),
+        "can_decide": bool(can_fix_production_drawing(user, order)),
+    }
 
 __all__ = [
     "BOARD_BUCKETS",
@@ -325,6 +401,8 @@ __all__ = [
     "board_state",
     "build_board_b4",
     "off_days",
+    "remake_card_view",
+    "remake_chip",
     "production_board_row",
     "production_window",
     "ship_day_fields",

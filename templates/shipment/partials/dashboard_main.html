@@ -267,6 +267,7 @@
          칩 클릭으로 그 행까지 데려다준다. 카드 상단인 이유 = 상차·팀 배정을 시작하기 전에
          보이는 첫 정보여야 한다. 조상이 .erp-shipment-desktop-shell 이라 모바일 v2
          코호트에서는 통째로 은닉된다(모바일 표면은 이번 범위 밖 — 스펙 §4.2 · §7). #}
+      {% include 'shipment/partials/remake_board.html' %}{# 맨 위 재시공 묶음(사장님 결정 · 스위치 켤 때만) #}
       {{ render_shipment_change_banner(shipment_change_banner) }}
       {# 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board) — 확정 대기 · 최근 정한 기록. #}
       {% include 'shipment/partials/partner_request_board.html' %}

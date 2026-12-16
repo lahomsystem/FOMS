@@ -4,7 +4,7 @@
 
 쿼리는 둘뿐이다.
 
-* **A — 날짜별 집 수**: ``order_schedule_dates``(kind='construction' · 'as_visit') 의 (주문, 날짜) 묶음을 주문과 이어
+* **A — 날짜별 집 수**: ``order_schedule_dates``(kind='construction' · 'as_visit', 재시공 스위치가 켜지면 'remake_visit' 도) 의 (주문, 날짜) 묶음을 주문과 이어
   날짜마다 ``COUNT(DISTINCT order_id)``. 줄(JSONB)을 싣지 않고 색인 ``(kind, date, order_id)`` 로 센다.
   모아 세기라 캡이 없다 — 지금 시공 목록의 "최신 접수 50건" 안에서만 고르던 결함 꼴이 없다.
 * **B — 고른 날 + 미리 볼 날의 줄**: 같은 조건으로 주문 전부(구조 자료 포함)를 날짜 · 번호 순으로,
@@ -53,6 +53,7 @@ from foms.services.construction.tablet_first_cells import (  # noqa: F401 — �
     production_note,
     production_progress,
 )
+from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.services.orders.item_construction_view import done_item_uids
 from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.orders.schedule_row_kind import (
@@ -83,6 +84,13 @@ _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 UNDATED_KEY = "undated"
 #: 첫 화면에 드는 일정 종류(D43 a52): 시공일(construction) + AS 방문일(as_visit).
 _KINDS = ("construction", "as_visit")
+#: 재시공 스위치가 켜졌을 때만 더하는 재방문 일정 종류 — 그날 시공 줄로 든다(설계서 2026-12-16-remake-one-item §5).
+REMAKE_KIND = "remake_visit"
+
+
+def schedule_kinds() -> tuple[str, ...]:
+    """지금 읽을 일정 종류 — 스위치가 꺼지면 ``_KINDS`` 그대로(쿼리 모양이 예전과 같다)."""
+    return _KINDS + (REMAKE_KIND,) if remake_enabled() else _KINDS
 
 
 #: (주문, 날짜) 묶음 안에서 상태만 보는 주문 별칭 · 짝 조건 — 한 번만 만든다. 요청마다 ``aliased(Order)`` 를 새로 만들면
@@ -91,6 +99,7 @@ _KINDS = ("construction", "as_visit")
 _PAIR_ORDER = aliased(Order)
 _PAIR_JOIN = _PAIR_ORDER.id == OrderScheduleDate.order_id
 _PAIR_KIND = kind_pair_case(OrderScheduleDate.kind, _PAIR_ORDER)
+_PAIR_KIND_REMAKE = kind_pair_case(OrderScheduleDate.kind, _PAIR_ORDER, remake=True)  # 스위치 켜짐 — 재방문 갈래 하나 더
 _ONE, _ZERO = literal_column("1"), literal_column("0")
 
 
@@ -101,13 +110,17 @@ def _day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
     주문 조건(``scope_conditions``)을 건다 — 계획기가 주문 표 전체 훑기를 고르지 않는다.
     ``with_kinds``(쿼리 B)면 그 (주문, 날짜)에 짝이 맞은 시공 줄 · AS 방문 줄이 있는지도 싣는다(줄 종류의 근거).
     """
+    remake = remake_enabled()
     cols = [OrderScheduleDate.order_id.label("oid"), OrderScheduleDate.date.label("day")]
     if with_kinds:
         # 1 · 0 은 글자 그대로 싣는다(바인딩 값으로 두면 CASE 두 갈래가 모두 매개변수라 PG 가 형을 못 정할 수 있다).
-        cols += [func.max(case((OrderScheduleDate.kind == kind, _ONE), else_=_ZERO)).label(label)
-                 for kind, label in (("construction", "has_cons"), ("as_visit", "has_as"))]
+        # 재방문 줄(스위치 켜짐)은 그날 시공 줄로 센다 — 처음 시공일과 다른 재방문 날에도 시공 줄로 뜬다.
+        cons_kind = OrderScheduleDate.kind.in_(("construction", REMAKE_KIND)) if remake else OrderScheduleDate.kind == "construction"
+        cols += [func.max(case((cond, _ONE), else_=_ZERO)).label(label)
+                 for cond, label in ((cons_kind, "has_cons"), (OrderScheduleDate.kind == "as_visit", "has_as"))]
     stmt = select(*cols).join(_PAIR_ORDER, _PAIR_JOIN).where(
-        OrderScheduleDate.kind.in_(_KINDS), OrderScheduleDate.date.in_(days), _PAIR_KIND)
+        OrderScheduleDate.kind.in_(schedule_kinds()), OrderScheduleDate.date.in_(days),
+        _PAIR_KIND_REMAKE if remake else _PAIR_KIND)
     stmt = stmt.group_by(OrderScheduleDate.order_id, OrderScheduleDate.date) if with_kinds else stmt.distinct()
     return stmt.subquery()
 

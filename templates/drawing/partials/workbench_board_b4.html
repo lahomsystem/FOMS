@@ -4,6 +4,7 @@
    맥락 값 board_b4 = {rows_json, meta_json}(foms/web/drawing/workbench_board.py).
    2026-12-16 사장님 결정: '생산 넘김 준비됨' 칩 · 칸을 빼고(최종 도면 기다림 칸 안 표시), '생산 중' 칩은 '생산 넘어감' 칸을 켜고 끈다. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261216f">
+{% if board_b4.remake %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261216r">{% endif %}
 <section class="b4-root b4-frame{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}" aria-label="도면 작업 판"
          data-board-rows="{{ board_b4.rows_json }}" data-board-meta="{{ board_b4.meta_json }}">
   <div class="b4-top">
@@ -17,6 +18,9 @@
       <button type="button" class="b2-st st-tra" data-st2="TRANSFERRED" aria-pressed="true">확정 대기 <b data-b4-n="TRANSFERRED">0</b><small>영업 차례</small></button>
       <button type="button" class="b2-st st-fin" data-st2="FINAL_WAIT" aria-pressed="true">최종 도면 기다림 <b data-b4-n="FINAL_WAIT">0</b></button>
       <button type="button" class="b2-st st-pro b4-prod" data-st2="PRODUCTION" aria-pressed="true">생산 중 <b data-b4-n="PRODUCTION">0</b></button>
+      {% if board_b4.remake %}{# 재시공 접수 칩(설계서 2026-12-16-remake-one-item §6, 시안 DrawingQueue 21-24줄) — 1건 이상일 때만, 누르면 가장 먼저 받은 주문 #}
+      <a class="b2-st b4-remake" href="{{ board_b4.remake.href }}" data-b4-remake>재시공 접수 <b>{{ board_b4.remake.count }}</b></a>
+      {% endif %}
     </span>
     <span class="seg" role="group" aria-label="날짜 기준">
       <button type="button" data-k="dl" aria-pressed="false">도면 마감일로 보기</button>
