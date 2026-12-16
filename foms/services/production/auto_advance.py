@@ -4,7 +4,9 @@
 (전이 엔진 ``PRODUCTION_COMPLETE`` → :func:`foms.services.production.complete_order._apply_complete_side_effects`).
 다른 점은 생산 단계 할 일 검사(``QUEST_INCOMPLETE``)를 보지 않고, 공정 칸 · 파트 카드에 진행 기록이 하나도 없는 주문은
 [제작 완료] 검사를 거치지 않고 넘긴다는 것이다. 공장이 기록을 하나라도 남겼는데 아직 다 끝나지 않은 주문(:func:`complete_ready`
-가 False)은 공장이 하는 중이니 넘기지 않는다(``production_in_progress``, 2026-12-16). 보류 중 · 도면 고치는 중 · AS · 초안 주문도
+가 False)은 공장이 하는 중이니 넘기지 않는다(``production_in_progress``, 2026-12-16). 이 규칙은 스위치
+``FOMS_AUTO_ADVANCE_WAIT_FACTORY=1`` 일 때만 본다 — 처음 값은 꺼짐(2026-12-17 사장님: 공장이 카드를 쓰다 검수까지 안 눌러 그날 시공
+12건이 생산에 남았다. 공장이 ERP 를 제대로 쓸 때까지는 날짜만 보고 넘긴다). 보류 중 · 도면 고치는 중 · AS · 초안 주문도
 넘기지 않고 건너뛴 까닭만 돌려준다.
 
 이벤트 ``source_screen`` · ``batch`` 에 배치 이름(``advance-YYYY-MM-DD``)과 ``auto_advance=true`` 를 싣는다 — 되돌릴 때 이 이름으로 찾는다.
@@ -20,6 +22,7 @@ from __future__ import annotations
 import copy
 import datetime
 import logging
+import os
 from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
@@ -65,6 +68,13 @@ DATE_WAITING = "date_waiting"
 POLICY_DATE_DONE_AUTO = "PRODUCTION_DATE_DONE_AUTO"
 DATE_COMPLETED_EVENT = "PRODUCTION_DATE_COMPLETED"
 AUTO_REASON = "시공일이 다가와 자동으로 시공 대기로 넘김(공장 ERP 미사용)"
+#: 켜면(``1``) 공장이 하는 중인 주문 · 묶음을 넘기지 않는다. 처음 값 꺼짐(2026-12-17).
+WAIT_FACTORY_ENV = "FOMS_AUTO_ADVANCE_WAIT_FACTORY"
+
+
+def wait_for_factory() -> bool:
+    """공장이 하는 중(``production_in_progress``)이면 넘기지 않을지 — :data:`WAIT_FACTORY_ENV` 가 ``1`` 일 때만."""
+    return str(os.environ.get(WAIT_FACTORY_ENV) or "").strip() == "1"
 
 
 def batch_name(today: datetime.date) -> str:
@@ -110,7 +120,8 @@ def skip_reason(order: Any, marks: Any = (), *, per_group: bool = False) -> str 
     """넘기면 안 되는 주문이면 까닭, 넘겨도 되면 None. 잠근 행으로 다시 본다.
 
     ``marks`` 는 그 주문의 파트 카드 표시 줄(:func:`order_marks`). 공정 칸 · 카드를 하나도 안 쓴 주문은
-    :func:`complete_ready` 가 True 라 그대로 넘어가고, 하나라도 썼는데 덜 끝났으면 ``production_in_progress`` 다.
+    :func:`complete_ready` 가 True 라 그대로 넘어가고, 하나라도 썼는데 덜 끝났으면 ``production_in_progress`` 다
+    (:func:`wait_for_factory` 가 켜져 있을 때만 — 꺼져 있으면 날짜만 보고 넘긴다).
 
     ``per_group=True`` 는 날짜 나눔 주문 — 주문 단위 까닭(없음 · 초안 · 단계 · AS · 보류 · 도면 통째 고치는 중)만 보고,
     도면별 막힘 · 공장이 하는 중은 묶음마다 :func:`advance_one` 이 따로 본다.
@@ -132,7 +143,7 @@ def skip_reason(order: Any, marks: Any = (), *, per_group: bool = False) -> str 
         return "drawing_revising" if block.whole else None
     if block.whole or complete_blocked(sd, block=block):
         return "drawing_revising"
-    if not complete_ready(sd, marks):
+    if wait_for_factory() and not complete_ready(sd, marks):
         return "production_in_progress"
     return None
 
@@ -209,7 +220,7 @@ def _advance_split(db: Any, order: Any, marks: Any, groups: list[DateGroup], use
             continue
         if blocked_keys & set(group.need_keys):
             why = "drawing_revising"
-        elif group_in_progress(sd, marks, group):
+        elif wait_for_factory() and group_in_progress(sd, marks, group):
             why = "production_in_progress"
         else:
             to_mark.append(group)
@@ -225,7 +236,7 @@ def _advance_split(db: Any, order: Any, marks: Any, groups: list[DateGroup], use
     if not left and groups[-1].day <= limit and not complete_blocked(sd, block=block):
         # 날짜 표시가 다 살아 있어도 주문 통째로 다시 본다 — [수정 제작]으로 다시 연 카드 · 단계를 생산으로 되돌린 뒤 공장이
         # 다시 하는 중인 주문은 나눔 아닌 주문과 똑같이 넘기지 않는다(카드 · 칸을 하나도 안 쓴 주문은 True 라 그대로 넘긴다).
-        if not complete_ready(sd, marks):
+        if wait_for_factory() and not complete_ready(sd, marks):
             return "production_in_progress"
         return _transition(db, order, user, batch=batch)
     if to_mark:

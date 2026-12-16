@@ -24,6 +24,7 @@ U1, U2, U3, U4, U5, U6 = (f"00000000-0000-4000-8000-{n:012d}" for n in range(1, 
 @pytest.fixture(autouse=True)
 def _flag_on(monkeypatch):
     monkeypatch.delenv(FLAG, raising=False)  # 기본 켜짐
+    monkeypatch.setenv(aa.WAIT_FACTORY_ENV, "1")  # 공장이 하는 중 규칙을 켠 채로 본다(처음 값은 꺼짐, 2026-12-17)
 
 
 def _item(uid, name, date, **extra):
@@ -143,6 +144,16 @@ def test_group_in_progress_is_skipped(engine):
     assert _advance(engine, "2026-12-17", notes) == aa.DATES_MARKED
     assert notes == ["skip_date:2026-12-16:production_in_progress", "advanced_date:2026-12-17"]
     assert list(_table(order)) == ["2026-12-17"] and order.erp_stage_code == "PRODUCTION"
+
+
+def test_group_in_progress_advances_when_wait_switch_off(engine, monkeypatch):
+    """스위치 꺼짐(처음 값, 2026-12-17) — 카드를 쓰다 만 묶음도 날짜만 보고 표시하고 주문을 넘긴다."""
+    monkeypatch.delenv(aa.WAIT_FACTORY_ENV, raising=False)
+    order = _put(engine, _sd_6385(), _marks("k1", state=MARK_STATE_NEED))
+    notes: list[str] = []
+    assert _advance(engine, "2026-12-17", notes) == aa.ADVANCED
+    assert notes == ["advanced_date:2026-12-16", "advanced_date:2026-12-17"]
+    assert order.erp_stage_code == "CONSTRUCTION"
 
 
 def test_finished_group_with_other_group_untouched_is_not_in_progress(engine):
