@@ -7,6 +7,8 @@
   사람이 먼저 저장했으면 409). 다음 단계 칸(고르기 · 의도 고르기 · 실시간 길 — 잠김)을 바꾸는 저장은 400 이다.
 - ``POST /api/admin/cs-agent/calculator-check`` — [계산기 값 확인했어요](사장님 결정 D74): 지금 계산기 제품 · 옵션 값을
   확인한 것으로 적는다(값 지문 · 확인한 때 · 사람 + 감사 원장 — :func:`.quote_check.confirm`).
+- ``GET  /api/admin/cs-agent/missing-products`` — 계산기에 없어 담당자에게 넘긴 가구(최근 30일 · 이름 · 건수 · 마지막 날짜 —
+  계산기 제품 설정 화면 위 목록). ADMIN 이 아니면 403 대신 404(그 화면은 직원 누구나 연다).
 
 미인증 401 · ADMIN 아님 403(JSON — 리다이렉트 없음, ``/api/foms/ops/*`` 와 같은 규약). 쓰기 정책은 manifest 의
 ``ADMIN_OPS`` 이고 CSRF 는 ``enforce_csrf_origin`` 이 핸들러 전에 본다. 응답은 ``{"success", "data", "error"}`` 이고 오류 글은
@@ -28,7 +30,8 @@ from foms.services.cs_agent.settings import (
     SettingsConflictError, SettingsInvalidError, SettingsLockedError, SettingsNoChangeError, save_settings,
 )
 from foms.services.cs_agent.turns import DRAFT_MODES
-from foms.services.datetime_kst import now_kst
+from foms.services.cs_agent.missing_products import DAYS, missing_products
+from foms.services.datetime_kst import now_kst, now_utc_naive
 from foms.services.wdcalculator.catalog import read_catalog
 
 logger = logging.getLogger(__name__)
@@ -178,3 +181,28 @@ def cs_agent_calculator_check() -> tuple[Any, int]:
         logger.warning("[CS 관리] 계산기 값 확인을 쓰지 못했다 user=%s", actor_id)
         return _fail(500, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
     return _ok({"changed": True, "state": _state(session)})
+
+
+@cs_agent_admin_api_bp.route(f"{_PREFIX}/missing-products", methods=["GET"])
+def cs_agent_missing_products() -> tuple[Any, int]:
+    """계산기에 없어 담당자에게 넘긴 가구(최근 30일 — :func:`.missing_products.missing_products`). 읽기만.
+
+    계산기 제품 설정 화면(로그인한 직원 누구나 연다)이 부르므로, 관리자가 아니면 막힌 주소처럼 404 다(설계서
+    2026-12-16-quote-missing-product-admin-add). 로그인하지 않으면 401."""
+    _actor, denied = _admin()
+    if denied:
+        return denied if denied[1] == 401 else _fail(404, "찾을 수 없습니다.")
+    try:
+        catalog = read_catalog()
+    except (SQLAlchemyError, OSError):
+        logger.warning("[CS 관리] 계산기 설정을 읽지 못해 없는 가구 목록을 내지 못했다")
+        return _fail(503, "계산기 설정을 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.")
+    session = get_db()
+    try:
+        items = missing_products(session, now_utc=now_utc_naive(), products=catalog.products)
+    except SQLAlchemyError:
+        session.rollback()
+        logger.warning("[CS 관리] 없는 가구 목록을 읽지 못했다")
+        return _fail(500, "목록을 읽지 못했습니다. 잠시 뒤 다시 열어 주세요.")
+    session.rollback()  # 읽기만 — 트랜잭션을 닫는다
+    return _ok({"days": DAYS, "items": items})

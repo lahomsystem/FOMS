@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime
 import json
 import logging
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Mapping, Optional, Sequence
@@ -34,8 +35,8 @@ from foms.services.wdcalculator.catalog import Catalog
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "BRANDS", "DOORS", "FURNITURE", "HANDLES", "QUOTE_INTENT", "REALTIME_TIMEOUT_CAP", "SPACES", "UNKNOWN_FIELDS", "QuoteAsk",
-    "QuoteSpace", "catalog_text", "extract_quote", "option_ids", "quote_schema", "read_ask", "worst_seconds",
+    "BRANDS", "DOORS", "FURNITURE", "HANDLES", "ITEM_NAME_MAX", "QUOTE_INTENT", "REALTIME_TIMEOUT_CAP", "SPACES", "UNKNOWN_FIELDS", "QuoteAsk",
+    "QuoteSpace", "catalog_text", "extract_quote", "item_name", "option_ids", "quote_schema", "read_ask", "worst_seconds",
 ]
 
 QUOTE_INTENT = "quote_request"  # 견적 문의 — 뽑기 결과의 의도 이름(이것일 때만 계산을 넣는다)
@@ -49,6 +50,8 @@ UNKNOWN_FIELDS: tuple[str, ...] = ("product", "width", "height", "door", "handle
 FURNITURE: dict[str, str] = {"wardrobe": "붙박이장", "other": "그 밖의 가구", "unknown": "모름"}
 BRANDS: tuple[str, ...] = ("LAHOM", "HAUD", "unknown")
 _MAX_CANDIDATES, _MAX_MM, _MAX_QTY = 3, 100_000, 99
+ITEM_NAME_MAX = 20
+_LONG_DIGITS = re.compile(r"\d{4,}")
 _SPACE_FIELDS = ("space", "product_ids", "width_mm", "width_max_mm", "height_mm", "door", "handle")
 
 INSTRUCTIONS = """\
@@ -67,6 +70,7 @@ INSTRUCTIONS = """\
 6. height_mm: 높이(천장 높이 · 가구 높이, mm). 모르면 0.
 7. furniture: 손님이 말한 가구가 붙박이장 · 옷장 · 드레스룸 장이면 wardrobe, 그 밖의 가구(책장 · 침대 · 주방 · 신발장 · \
 냉장고장 · TV장 등)면 other, 알 수 없으면 unknown. other 라도 제품 목록에 맞는 제품이 있으면 그 id 를 product_ids 에 넣는다.
+   item_name: 손님이 말한 가구 이름만 짧게(예: 책장 · 신발장 · 붙박이장, 20자 안). 사람 이름 · 연락처 · 주소 · 금액은 적지 않는다. 모르면 빈 글.
    door: 여닫이 hinged · 슬라이딩 sliding · 모름 unknown. handle: 푸쉬 push · 바 손잡이 bar · 그 밖 other · 모름 unknown.
 8. options: 손님이 분명히 말한 추가 옵션만(아래 옵션 목록의 id 와 수량). 없으면 빈 목록.
 9. size_in_attachment: 손님이 규격 · 크기를 모른다고 하거나 '도면 · 사진 참고'처럼 보낸 그림을 보라고 했고, 상담 글에 \
@@ -94,6 +98,7 @@ class QuoteSpace:
     handle: str
     options: tuple[tuple[str, int], ...] = ()  # (옵션 id '카테고리id:옵션id', 수량)
     furniture: str = "unknown"  # 가구 종류(:data:`FURNITURE`)
+    item_name: str = ""  # 손님이 말한 가구 이름(:data:`ITEM_NAME_MAX` 자 안 — 계산기에 없는 가구 목록에 쓴다, 칸이 없던 옛 출력은 빈 글)
 
 
 @dataclass(frozen=True)
@@ -133,7 +138,7 @@ def quote_schema(catalog: Catalog) -> dict[str, Any]:
         "product_ids": {"type": "array", "items": {"type": "string", "enum": list(_product_ids(catalog))}},
         "width_mm": {"type": "integer"}, "width_max_mm": {"type": "integer"}, "height_mm": {"type": "integer"},
         "door": {"type": "string", "enum": list(DOORS)}, "handle": {"type": "string", "enum": list(HANDLES)},
-        "furniture": {"type": "string", "enum": list(FURNITURE)},
+        "furniture": {"type": "string", "enum": list(FURNITURE)}, "item_name": {"type": "string"},
     }
     if option_ids(catalog):
         space["options"] = {"type": "array", "items": {
@@ -177,6 +182,15 @@ def _mm(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= _MAX_MM else 0
 
 
+def item_name(value: Any) -> str:
+    """가구 이름 칸 — 빈칸을 하나로 줄이고 :data:`ITEM_NAME_MAX` 자까지. 글이 아니거나 숫자가 넷 넘게 잇닿거나 '@' 가 있으면
+    (연락처 · 주소일 수 있다) 빈 글."""
+    if not isinstance(value, str):
+        return ""
+    text = " ".join(value.split())[:ITEM_NAME_MAX]
+    return "" if "@" in text or _LONG_DIGITS.search(text) else text
+
+
 def _space(raw: Mapping[str, Any], products: Mapping[str, Any], options: Sequence[str]) -> QuoteSpace:
     """공간 하나 — 모르는 id 는 버리고(제품 id 는 계산기 목록의 값 그대로), 수량은 1 ~ 99 밖이면 1."""
     ids = tuple(dict.fromkeys(products[i] for i in raw["product_ids"] if i in products))[:_MAX_CANDIDATES]
@@ -184,7 +198,7 @@ def _space(raw: Mapping[str, Any], products: Mapping[str, Any], options: Sequenc
                  for o in raw.get("options") or () if isinstance(o, dict) and o.get("id") in options)
     width, width_max = _mm(raw["width_mm"]), _mm(raw["width_max_mm"])
     furniture = raw.get("furniture", "unknown")
-    return QuoteSpace(space=raw["space"], product_ids=ids, width_mm=width,
+    return QuoteSpace(item_name=item_name(raw.get("item_name")), space=raw["space"], product_ids=ids, width_mm=width,
                       width_max_mm=width_max if width_max > width > 0 else 0, height_mm=_mm(raw["height_mm"]),
                       door=raw["door"], handle=raw["handle"], options=opts,
                       furniture=furniture if furniture in FURNITURE else "unknown")

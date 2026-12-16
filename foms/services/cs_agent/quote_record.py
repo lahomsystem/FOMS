@@ -13,7 +13,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 __all__ = [
     "RECORD_VERSION", "STATUS_ASK", "STATUS_CHECK", "STATUS_DRAWING", "STATUS_HUMAN", "STATUS_NOT_QUOTE", "STATUS_OK",
-    "STATUSES", "allowed_from", "lines_from", "record_value",
+    "STATUSES", "allowed_from", "item_names_from", "lines_from", "record_value",
 ]
 
 RECORD_VERSION = 1
@@ -33,12 +33,22 @@ def _texts(value: Any) -> Optional[list[str]]:
 
 
 def record_value(status: str, *, lines: Sequence[str] = (), allowed: Sequence[str] = (),
-                 code: Optional[str] = None) -> dict[str, Any]:
-    """차례 줄에 남길 값(JSON 꼴). 모르는 상태면 ``ValueError``."""
+                 code: Optional[str] = None, item_names: Sequence[str] = ()) -> dict[str, Any]:
+    """차례 줄에 남길 값(JSON 꼴). 모르는 상태면 ``ValueError``. ``item_names`` = 계산기에 없어 사람에게 넘긴 가구 이름
+    (12-16 — 있을 때만 칸을 둔다, 관리자 목록 :mod:`foms.services.cs_agent.missing_products`)."""
     if status not in STATUSES:
         raise ValueError("모르는 견적 상태")
-    return {"v": RECORD_VERSION, "status": status, "lines": list(lines)[:_MAX_LINES],
-            "allowed": list(allowed)[:_MAX_LINES], "code": code}
+    value = {"v": RECORD_VERSION, "status": status, "lines": list(lines)[:_MAX_LINES],
+             "allowed": list(allowed)[:_MAX_LINES], "code": code}
+    if item_names:
+        value["item_names"] = list(item_names)[:_MAX_LINES]
+    return value
+
+
+def item_names_from(value: Any) -> tuple[str, ...]:
+    """기록의 계산기에 없는 가구 이름(꼴이 틀리면 빈 묶음)."""
+    names = _texts(value.get("item_names")) if isinstance(value, Mapping) else None
+    return tuple(names or ())
 
 
 def _ok(value: Any) -> Optional[Mapping[str, Any]]:

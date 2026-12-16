@@ -41,7 +41,7 @@ def test_the_brand_field_beats_the_name():
 
 
 def test_rule_of_reads_the_field_then_the_name():
-    assert [qr.rule_of(dict(MOLD, quote_rule=rule)) for rule in qr.RULES] == list(qr.RULES)
+    assert [qr.rule_of(dict(MOLD, quote_rule=rule, quote_min_mm=1500)) for rule in qr.RULES] == list(qr.RULES)
     assert qr.rule_of(MOLD) == qr.RULE_UNKNOWN and qr.rule_of(SLIDING) == qr.RULE_SLIDE  # 칸이 비면 이름으로
     assert qr.rule_of(dict(MOLD, quote_rule="sideways")) == qr.RULE_UNKNOWN  # 모르는 값은 빈 칸처럼
     assert qr.rule_of(dict(SLIDING, quote_rule="hinge")) == qr.RULE_HINGE  # 칸이 이름보다 앞선다
