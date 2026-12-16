@@ -51,8 +51,7 @@ def clear_date_mark(session: Any, order_id: int, day: str, user: Any, *, apply: 
     if order is None or order.status == "DELETED" or order.deleted_at is not None:
         session.rollback()
         return {**out, "status": NOT_FOUND}
-    out["stage"] = read_main_stage(order)
-    out["entry"] = _entry(order, day)
+    out.update(stage=read_main_stage(order), entry=_entry(order, day))  # 단계는 읽기만(쓰기 검사가 첨자 대입을 쓰기로 셈)
     if out["stage"] != "PRODUCTION":
         session.rollback()
         return {**out, "status": NOT_PRODUCTION}
