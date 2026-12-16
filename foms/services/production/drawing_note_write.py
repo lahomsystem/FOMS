@@ -50,7 +50,8 @@ STORAGE_DELETE = "STORAGE_DELETE"
 NOTE_TYPES = ("pen", "arrow", "text")
 INK_COLORS = ("#e11d1d", "#1c62d6", "#000000")
 HIGHLIGHT_COLOR, HIGHLIGHT_WIDTH, HIGHLIGHT_OPACITY = "#ffd400", 24, 0.4
-STROKE_WIDTHS = (3, 5, 9)
+# 펜 · 화살표 굵기: 1 ~ 9 를 0.5 씩(12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 옛 단추 3 · 5 · 9 도 이 안)
+STROKE_WIDTH_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_STEP = 1, 9, 0.5
 MAX_OBJECTS = 300
 MAX_POINTS = 2000  # 한 선의 점(x, y 한 쌍) 수
 MAX_NOTE_BYTES = 400 * 1024  # 검사한 기록 원본(빈칸 없는 JSON) 전체
@@ -125,6 +126,18 @@ def _choice(value: Any, allowed: tuple) -> Any:
     raise NoteRefusal("BAD_REQUEST")
 
 
+def _width(value: Any) -> Any:
+    """펜 · 화살표 굵기 — 1 ~ 9 사이 0.5 칸 값만. 정수면 정수로 돌려준다(옛 기록 3 · 5 · 9 와 같은 꼴)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+            or not STROKE_WIDTH_MIN <= value <= STROKE_WIDTH_MAX:
+        raise NoteRefusal("BAD_REQUEST")
+    steps = value / STROKE_WIDTH_STEP
+    if abs(steps - round(steps)) > 1e-9:
+        raise NoteRefusal("BAD_REQUEST")
+    v = round(steps) * STROKE_WIDTH_STEP
+    return int(v) if v == int(v) else v
+
+
 def _points(value: Any, *, exact: Optional[int] = None) -> list:
     if not isinstance(value, list) or len(value) < 2 or len(value) % 2:
         raise NoteRefusal("BAD_REQUEST")
@@ -147,7 +160,7 @@ def _pen(obj: dict[str, Any]) -> dict[str, Any]:
             raise NoteRefusal("BAD_REQUEST")
         out["opacity"] = HIGHLIGHT_OPACITY
         return out
-    out["strokeWidth"] = _choice(obj.get("strokeWidth"), STROKE_WIDTHS)
+    out["strokeWidth"] = _width(obj.get("strokeWidth"))
     if opacity is not None and (isinstance(opacity, bool) or opacity != 1):
         raise NoteRefusal("BAD_REQUEST")
     return out
@@ -155,7 +168,7 @@ def _pen(obj: dict[str, Any]) -> dict[str, Any]:
 
 def _arrow(obj: dict[str, Any]) -> dict[str, Any]:
     return {"type": "arrow", "points": _points(obj.get("points"), exact=4),
-            "stroke": _choice(obj.get("stroke"), INK_COLORS), "strokeWidth": _choice(obj.get("strokeWidth"), STROKE_WIDTHS)}
+            "stroke": _choice(obj.get("stroke"), INK_COLORS), "strokeWidth": _width(obj.get("strokeWidth"))}
 
 
 def _text(obj: dict[str, Any]) -> dict[str, Any]:

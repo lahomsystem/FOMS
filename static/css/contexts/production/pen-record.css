@@ -71,21 +71,20 @@
 .pp-psheets::-webkit-scrollbar { display: none; }
 .pp-pdot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--pp-pen); vertical-align: 2px; }
 
-/* 색 셋 · 굵기 셋 — 지우개 · 형광펜이면 자리만 비운다(visibility — 다른 단추가 안 움직인다, §6-3) */
+/* 색 셋 · 굵기 밀대 — 지우개 · 형광펜이면 자리만 비운다(visibility — 다른 단추가 안 움직인다, §6-3) */
 .pp-pkit { flex: 0 0 auto; display: inline-flex; align-items: center; }
 .pp-pkit.is-off { visibility: hidden; }
-.pp-sw, .pp-wd { position: relative; flex: 0 0 auto; width: 40px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pp-sw { position: relative; flex: 0 0 auto; width: 40px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .pp-sw::before { content: ''; position: absolute; left: 5px; top: 7px; width: 30px; height: 30px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--pp-sw); box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
 .pp-sw[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--pp-pen); }
 .pp-sw--red { --pp-sw: var(--pp-ink-red); }
 .pp-sw--blue { --pp-sw: var(--pp-ink-blue); }
 .pp-sw--black { --pp-sw: var(--pp-ink-black); }
-.pp-wd::before { content: ''; position: absolute; left: 3px; right: 3px; top: 5px; bottom: 5px; border: 1px solid transparent; border-radius: 9px; }
-.pp-wd[aria-pressed="true"]::before { border-color: var(--pp-pen); background: var(--pp-pen-50); }
-.pp-wd i { position: relative; display: block; margin: 0 auto; border-radius: 50%; background: var(--pp-pen-fg); }
-.pp-wd--1 i { width: 4px; height: 4px; }
-.pp-wd--2 i { width: 8px; height: 8px; }
-.pp-wd--3 i { width: 13px; height: 13px; }
+/* 굵기 밀대(12-16 사장님 "밀대 하나" · 1 ~ 9) — 옛 단추 셋 자리(120px) 그대로, 옆 점 = 지금 화면에서 그어질 실제 굵기 */
+.pp-wkit { width: 120px; gap: 4px; }
+.pp-wr { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--pp-pen); cursor: pointer; touch-action: none; }
+.pp-wdot { flex: 0 0 24px; width: 24px; height: 24px; }
+.pp-wdot circle { fill: var(--pp-pen-fg); }
 
 /* ── 쓰는 상태(§6-3) — 아래 줄은 숨고(JS hidden) 그림 칸이 머리 줄 아래를 다 쓴다. 쓰는 층(SVG)은 그림과 같은 자리 · 같은 확대 ── */
 .pp-view--pen .pp-vimg { position: relative; }

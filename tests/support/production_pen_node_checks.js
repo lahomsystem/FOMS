@@ -259,7 +259,9 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       D.dispatch(q('[data-pp-pen-open]'), 'click');
     } else if (s.do === 'pointer') {
       extra.prevented = pointer(s.type || 'pen', s.path);
-    } else if (s.do === 'tool' || s.do === 'color' || s.do === 'width') {
+    } else if (s.do === 'width') { // 12-16 굵기 밀대 — 값을 넣고 input 사건
+      const r = q('[data-pp-width-range]'); r.value = String(s.v); D.dispatch(r, 'input');
+    } else if (s.do === 'tool' || s.do === 'color') {
       D.dispatch(q('[data-pp-' + s.do + '="' + s.v + '"]'), 'click');
     } else if (s.do === 'btn') {
       D.dispatch(q('[data-pp-pen="' + s.v + '"]'), 'click');
