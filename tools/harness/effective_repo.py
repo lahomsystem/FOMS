@@ -51,15 +51,10 @@ def _same_path(a: str, b: str) -> bool:
     return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
 
-def resolve_repo_root(raw: str | None, *, base: str | None, reference_root: str | None) -> str | None:
-    """실효 폴더 문자열을 저장소 루트로 바꾼다. 판정할 수 없으면 None.
+def target_dir(raw: str | None, *, base: str | None) -> str | None:
+    """`resolve_repo_root` 가 git 에 넘기는 폴더(있는 폴더의 정규 경로). 미리 알 수 없거나 없는 폴더면 None.
 
-    파라미터:
-        raw: `-C`·`cd` 인자 또는 훅 입력 cwd(따옴표 제거된 것). None 이면 base 를 쓴다.
-        base: 상대 경로의 기준(훅 입력 cwd, 없으면 메인 루트).
-        reference_root: 메인 저장소 루트. 실효 루트의 origin 이 메인과 다르면 None
-            (다른 저장소의 deploy 를 FOMS 원장으로 판정하지 않는다).
-    반환: `git rev-parse --show-toplevel` 결과 또는 None.
+    git 을 부르지 않는다 — `pre_command_head` 가 같은 폴더로 git 여러 개를 한꺼번에 띄울 때 쓴다(12-16).
     """
     target = raw if raw is not None else base
     if not target or target in ("-", "~") or target.startswith("~") or _UNRESOLVABLE_RE.search(target):
@@ -70,7 +65,21 @@ def resolve_repo_root(raw: str | None, *, base: str | None, reference_root: str 
             return None
         path = os.path.join(native_path(base), path)
     path = os.path.normpath(path)
-    if not os.path.isdir(path):
+    return path if os.path.isdir(path) else None
+
+
+def resolve_repo_root(raw: str | None, *, base: str | None, reference_root: str | None) -> str | None:
+    """실효 폴더 문자열을 저장소 루트로 바꾼다. 판정할 수 없으면 None.
+
+    파라미터:
+        raw: `-C`·`cd` 인자 또는 훅 입력 cwd(따옴표 제거된 것). None 이면 base 를 쓴다.
+        base: 상대 경로의 기준(훅 입력 cwd, 없으면 메인 루트).
+        reference_root: 메인 저장소 루트. 실효 루트의 origin 이 메인과 다르면 None
+            (다른 저장소의 deploy 를 FOMS 원장으로 판정하지 않는다).
+    반환: `git rev-parse --show-toplevel` 결과 또는 None.
+    """
+    path = target_dir(raw, base=base)
+    if path is None:
         return None
     top = _git(path, "rev-parse", "--show-toplevel")
     if top is None:

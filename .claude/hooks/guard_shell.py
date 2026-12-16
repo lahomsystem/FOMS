@@ -20,6 +20,25 @@ if _dir not in sys.path:
     sys.path.insert(0, _dir)
 #: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
 _EARLY: dict | None = None
+#: `git status` 미리 띄우기를 이미 했는가(아래 불러오기 앞에서 한 번만 한다).
+_PREFETCHED = False
+
+
+def _orderkeep_prefetch(payload: dict) -> None:
+    """일 지키기 앞 기록이 쓸 `git status` 를 판정 앞에서 먼저 띄운다(12-14 훅 빠르게). 판정 모듈을 불러오기 전에
+    부른다 — 불러오는 동안 git 이 돈다(12-16). 깨져도 판정은 그대로 간다."""
+    global _PREFETCHED
+    _PREFETCHED = True
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        order_hook.prefetch("bash_pre", payload)
+    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+        from shared_utils import hook_log  # type: ignore[import-not-found]
+
+        hook_log(f"order_hook 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
+
+
 if __name__ == "__main__":
     try:
         import bash_fast  # type: ignore[import-not-found]
@@ -29,6 +48,15 @@ if __name__ == "__main__":
             sys.exit(0)
     except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로(stdin 을 아직 안 읽었으면 main 이 읽는다)
         pass
+    try:  # 입력 꼴이 틀리면 여기서 죽지 말고 `main` 이 예전처럼 판정한다(판정 불가 → ask)
+        _early_cmd = (_EARLY.get("tool_input") or {}).get("command", "") if isinstance(_EARLY, dict) else ""
+    except Exception:  # noqa: BLE001
+        _early_cmd = ""
+    if _early_cmd:
+        try:
+            _orderkeep_prefetch(_EARLY)
+        except BaseException:  # noqa: BLE001 — 기록마저 깨지면 `main` 이 예전 자리에서 다시 한다
+            _PREFETCHED = False
 from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
     find_key_recursive,
     get_project_root,
@@ -160,16 +188,6 @@ def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
         return existing
 
 
-def _orderkeep_prefetch(payload: dict) -> None:
-    """일 지키기 앞 기록이 쓸 `git status` 를 판정 앞에서 먼저 띄운다(12-14 훅 빠르게). 깨져도 판정은 그대로 간다."""
-    try:
-        import order_hook  # type: ignore[import-not-found]
-
-        order_hook.prefetch("bash_pre", payload)
-    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
-        hook_log(f"order_hook 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
-
-
 def main(preloaded: dict | None = None) -> None:
     """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다.
 
@@ -183,7 +201,8 @@ def main(preloaded: dict | None = None) -> None:
         command = (payload.get("tool_input") or {}).get("command", "")
         if not command:
             return
-        _orderkeep_prefetch(payload)
+        if not (_PREFETCHED and preloaded is not None):
+            _orderkeep_prefetch(payload)
         existing = _decide(payload, command)
     except Exception as exc:  # noqa: BLE001 - 판정 불가는 확인으로 닫는다(SEC-13)
         hook_log(f"guard_shell 예외 → ask: {exc}", tag="guard_shell")

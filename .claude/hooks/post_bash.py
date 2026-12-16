@@ -22,6 +22,26 @@ if _dir not in sys.path:
     sys.path.insert(0, _dir)
 #: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
 _EARLY: dict | None = None
+#: `git status` 미리 띄우기를 이미 했는가(아래 처리기 불러오기 앞에서 한 번만 한다).
+_PREFETCHED = False
+
+
+def _orderkeep_prefetch(payload: dict) -> None:
+    """일 지키기 뒤 처리가 쓸 `git status` 를 커밋 장부 적기 앞에서 먼저 띄운다(12-14 훅 빠르게,
+    `orderkeep.status.early_prefetch`). 처리기 모듈을 불러오기 전에 부른다 — 불러오는 동안 git 이 돈다(12-16).
+    깨져도 처리는 그대로 간다."""
+    global _PREFETCHED
+    _PREFETCHED = True
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        order_hook.prefetch("bash_post", payload)
+    except BaseException as exc:  # noqa: BLE001 - fail-open
+        from shared_utils import hook_log  # type: ignore[import-not-found]
+
+        hook_log(f"post_bash 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="post_bash")
+
+
 if __name__ == "__main__":
     try:
         import bash_fast  # type: ignore[import-not-found]
@@ -31,6 +51,11 @@ if __name__ == "__main__":
             sys.exit(0)
     except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로(stdin 을 아직 안 읽었으면 main 이 읽는다)
         pass
+    if isinstance(_EARLY, dict):
+        try:
+            _orderkeep_prefetch(_EARLY)
+        except BaseException:  # noqa: BLE001 — 기록마저 깨지면 `main` 이 예전 자리에서 다시 한다
+            _PREFETCHED = False
 from post_push_watch import process as process_push  # type: ignore[import-not-found]  # noqa: E402
 from record_commit_ledger import process as process_commit  # type: ignore[import-not-found]  # noqa: E402
 from shared_utils import hook_log, read_stdin_json  # type: ignore[import-not-found]  # noqa: E402
@@ -86,21 +111,11 @@ def _emit(captured: bytes) -> None:
         _write(json.dumps(merged, ensure_ascii=False).encode("utf-8"))
 
 
-def _orderkeep_prefetch(payload: dict) -> None:
-    """일 지키기 뒤 처리가 쓸 `git status` 를 커밋 장부 적기 앞에서 먼저 띄운다(12-14 훅 빠르게,
-    `orderkeep.status.early_prefetch`). 깨져도 처리는 그대로 간다."""
-    try:
-        import order_hook  # type: ignore[import-not-found]
-
-        order_hook.prefetch("bash_post", payload)
-    except BaseException as exc:  # noqa: BLE001 - fail-open
-        hook_log(f"post_bash 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="post_bash")
-
-
 def main(preloaded: dict | None = None) -> None:
     """PostToolUse(Bash) 페이로드를 읽어 등록된 처리기를 순차 호출한다(`preloaded` = 빠른 길이 이미 읽은 입력)."""
     payload = read_stdin_json() if preloaded is None else preloaded
-    _orderkeep_prefetch(payload)
+    if not (_PREFETCHED and preloaded is not None):
+        _orderkeep_prefetch(payload)
     real = sys.stdout
     sink = io.BytesIO()
     sys.stdout = io.TextIOWrapper(sink, encoding="utf-8")

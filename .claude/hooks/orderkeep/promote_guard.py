@@ -24,7 +24,6 @@ if str(_HARNESS) not in sys.path:
 
 import guard_policy as gp  # noqa: E402
 import order_ledger as ol  # noqa: E402
-import task_card_state as tcs  # noqa: E402
 
 from . import edits  # noqa: E402
 
@@ -68,6 +67,8 @@ def _open_card(sid: str) -> tuple[str, dict[str, Any]] | None:
     name = edits.current_card(sid)
     if not name:
         return None
+    import task_card_state as tcs  # 운영 올리기 명령일 때만 쓴다 — 셸 명령마다 불러오지 않는다(12-16)
+
     data = tcs.load_card(name, PROJECT_ROOT)
     if data.status != "open":
         return None

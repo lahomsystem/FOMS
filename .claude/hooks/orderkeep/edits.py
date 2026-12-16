@@ -163,11 +163,38 @@ def current_card(sid: str) -> str | None:
     events = ol.tasks_root() / name / "events.jsonl"
     if not events.is_file():
         return None
-    try:
-        status, ranges = tcsl.ranges_from_events(ol.read(events))
-    except ol.LedgerError:
+    got = _card_ranges(events)
+    if got is None:
         return name  # 깨진 카드도 붙은 채로 둔다 — 읽는 쪽이 "깨짐"으로 보인다
+    status, ranges = got
     return name if status == "open" and sid in ranges else None
+
+
+#: 한 훅 안에서 같은 카드 장부를 여러 번 읽지 않게(뒤 훅이 `current_card` 를 세 번 부른다 — 12-16 훅 빠르게 셋째).
+#: 열쇠는 읽기 전에 잰 장부와 끝 표시의 (크기, 고친 시각, 파일 번호). 그 사이 줄이 붙거나 바꿔 넣으면 다시 읽는다.
+_RANGES_MEMO: dict[str, tuple[Any, Any]] = {}
+
+
+def _file_key(path: Path) -> tuple[int, int, int] | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_size, st.st_mtime_ns, st.st_ino)
+
+
+def _card_ranges(events: Path) -> tuple[str, dict[str, Any]] | None:
+    """`ranges_from_events(ol.read(events))`. 깨진 장부면 None. 프로세스 안에서만 기억한다."""
+    key = (_file_key(events), _file_key(ol.head_path(events)))
+    hit = _RANGES_MEMO.get(str(events))
+    if hit is not None and key[0] is not None and hit[0] == key:
+        return hit[1]
+    try:
+        got: Any = tcsl.ranges_from_events(ol.read(events))
+    except ol.LedgerError:
+        got = None
+    _RANGES_MEMO[str(events)] = (key, got)
+    return got
 
 
 def _write_card_file(sid: str, name: str) -> None:

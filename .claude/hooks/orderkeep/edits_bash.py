@@ -90,8 +90,17 @@ def watch_files(data: Any) -> list[str]:
     return sorted(set(out))
 
 
+def watched_rel(rel: str) -> bool:
+    """`_findings` 가 들여다보는 파일인가 — 장부 후보(`.jsonl`) · 끝 표시(`_heads/**.head`) · 못 옮긴 tamper 기록 ·
+    비교 보고서 폴더(`/compare/`). `_findings` 의 네 갈래와 글자 그대로 같다. 나머지(잠금 `.lock` · `ORDER.md` ·
+    지문 칸 등)는 바뀌거나 없어져도 `_findings` 가 아무것도 적지 않으므로 사진에 넣지 않는다(12-16 훅 빠르게 셋째 —
+    파일마다 `os.stat` 이 드는데 절반이 이런 파일이었다)."""
+    return (rel.endswith(".jsonl") or (rel.startswith("_heads/") and rel.endswith(".head"))
+            or (rel.startswith("_sessions/") and rel.endswith("/" + tcsl.PENDING_NAME)) or "/compare/" in rel)
+
+
 def tasks_snapshot() -> dict[str, list[int]]:
-    """`tasks/` 아래 파일의 크기 · 고친 시각. 비교 사진과 앞 기록 폴더는 뺀다."""
+    """`tasks/` 아래 감시할 파일(`watched_rel`)의 크기 · 고친 시각. 비교 사진과 앞 기록 폴더는 뺀다."""
     root = ol.tasks_root()
     snap: dict[str, list[int]] = {}
     # 파일이 수백 개라 `relpath` · `Path` 를 파일마다 만들지 않고 폴더마다 앞머리 글자를 한 번만 만든다(12-14).
@@ -103,6 +112,8 @@ def tasks_snapshot() -> dict[str, list[int]]:
         prefix = "" if here == top else Path(os.path.relpath(dirpath, root)).as_posix() + "/"
         for name in filenames:
             if in_compare and name.lower().endswith(IMAGE_EXT):
+                continue
+            if not watched_rel(prefix + name):
                 continue
             try:
                 st = os.stat(os.path.join(dirpath, name))
@@ -191,16 +202,12 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
 
 def _bash_pre_card(sid: str, tid: str, card: str, project: Any, command: str, cwd: Any,
                    t0_ns: int | None, payload: dict[str, Any]) -> dict[str, Any] | None:
-    import task_card_state as tcs
+    from . import pre_fp
 
-    try:
-        data = tcsl.load_card(card, project)
-    except ol.LedgerError:
-        return None
-    if not tcs.is_big(data):
+    watch = pre_fp.big_watch(card, project, watch_files)  # 큰 일이 아니거나 없는 카드면 None(지문이 같으면 안 읽는다)
+    if watch is None:
         return None
     repo = repo_for(sid, command, cwd, str(project))
-    watch = watch_files(data)
     if t0_ns is None:
         t0_ns = time.time_ns()
     from . import edits_shell, edits_tamper
