@@ -20,7 +20,8 @@ from tests.support.production_steps_seed import inspected_steps
 from tools.cron import auto_advance_production as cron
 
 TODAY = datetime.date(2026, 12, 9)
-ON = {cron.SWITCH_ENV: "1"}
+# 처음 값에 기대지 않고 그날 시공분만(0)을 직접 정한다(운영 코드 처음 값이 아직 2여도 같은 결과).
+ON = {cron.SWITCH_ENV: "1", cron.DAYS_ENV: "0"}
 
 
 def _day(delta: int) -> str:
