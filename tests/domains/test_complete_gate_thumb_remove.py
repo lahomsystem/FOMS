@@ -99,7 +99,7 @@ def test_화면_썸네일_누르면_공통_확대_창_x_는_지우기():
     assert "'/construction/evidence'" in THUMBS_JS and "method: 'DELETE'" in THUMBS_JS
     assert "foms-cgate-tile__x" in THUMBS_JS and ".foms-cgate-tile__x {" in CSS
     assert "THUMBS.seed(sheet, orderId, ev)" in GATE_JS  # 다시 열 때 올린 사진을 다시 그린다
-    assert "THUMBS.done(img, attId)" in GATE_JS  # 다 올라간 뒤에야 x 를 보인다
+    assert "THUMBS.done(imgs[i], att.id)" in GATE_JS  # 다 올라간 뒤에야 x 를 보인다
 
 
 def test_썸네일_스크립트가_완료_창보다_먼저_실린다():

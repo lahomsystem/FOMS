@@ -57,7 +57,10 @@ def test_완료_준비_창은_아래로_쓸어내려_닫힌다():
 
 
 def test_동영상은_저장소로_바로_올리고_미리보기는_video():
-    assert "/api/upload/session" in JS and "/attachments/complete" in JS
+    # 사진 · 동영상 모두 공용 올리기로 — 저장소 직접 올리기(/api/upload/session → PUT → complete)는 그 안에 있다(2026-12-16).
+    assert "useDirectUpload: directUploadOn()" in JS and "'foms-construction-config'" in JS
+    upload = (ROOT / "static/js/runtime/upload-progress.js").read_text(encoding="utf-8")
+    assert "/api/upload/session" in upload and "/attachments/complete" in upload
     assert "createElement(opts.video ? 'video' : 'img')" in THUMBS_JS
 
 
