@@ -20,6 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 JSD = ROOT / "static" / "js" / "production"
 MAG = JSD / "foms-production-pen-mag.js"
+FWD = JSD / "foms-production-pen-mag-fwd.js"
 NATIVE = JSD / "foms-production-pen-native.js"
 TPL = ROOT / "templates" / "production" / "partials" / "home_parts_overlays.html"
 VIEWER = JSD / "foms-production-parts-viewer.js"
@@ -42,11 +43,12 @@ def test_markup_button_after_tools_and_pad_starts_off():
         assert word in pad
     assert 'data-pp-mag-zoom="3" aria-pressed="true"' in pad and 'data-pp-mag-zoom="2" aria-pressed="false"' in pad
     assert t.index("<section class=\"pp-mag\"") > t.rindex("{% if pen_w %}")  # 쓰기 문을 지난 사람만(꺼짐이면 바이트 그대로)
-    assert "foms-production-pen-mag.js') }}?v=20261216b" in t and "foms-production-pen-native.js') }}?v=20261216c" in t
+    assert "foms-production-pen-mag.js') }}?v=20261216c" in t and "foms-production-pen-native.js') }}?v=20261216c" in t
+    assert "foms-production-pen-mag-fwd.js') }}?v=20261216a" in t  # 12-16 c: 칸에서 쓴 화살표 · 글을 칸에서도(pen-mag-fwd.js)
 
 
 def test_viewer_loads_mag_between_touch_and_pen():
-    assert "'data-pp-pen-touch', 'data-pp-pen-mag', 'data-pp-pen-js'" in _read(VIEWER)
+    assert "'data-pp-pen-touch', 'data-pp-pen-mag', 'data-pp-pen-mag-fwd', 'data-pp-pen-js'" in _read(VIEWER)
 
 
 def test_mag_js_is_es5_small_and_keeps_nothing():
@@ -150,3 +152,71 @@ def test_thin_rule_matches_server():
     assert [thin(24, z) for z in (2, 3, 4)] == [12, 8, 6]  # 형광펜(서버 HIGHLIGHT_WIDTHS 24 · 12 · 8 · 6)
     assert thin(5, 3) == 1.65 and thin(1, 4) == 0.25 and thin(0.5, 4) == 0.2
     assert "Math.max(0.2, Math.round(w / c.zoom * 20) / 20)" in _read(MAG)
+
+
+# ── 12-16 사장님 요청: 칸에서 텍스트를 찍으면 글 칸이 칸에서 찍은 자리에 · 칸에서 긋는 화살표가 칸에도 보이게 ──
+FWD_NODE = r"""
+var fs = require('fs'); var out = {};
+global.window = global;
+function node(tag) { return { tag: tag, kids: [], parentNode: null, firstChild: null,
+  appendChild: function (k) { k.parentNode = this; this.kids.push(k); this.firstChild = this.kids[0]; return k; },
+  set textContent(v) { this.kids = []; this.firstChild = null; }, setAttribute: function () {} }; }
+global.document = { createElementNS: function (ns, tag) { return node(tag); } };
+eval(fs.readFileSync(process.argv[2], 'utf8'));
+var svg = node('svg');
+var input = { hidden: true, style: { left: '1200px' }, offsetWidth: 240, getBoundingClientRect: function () { return { left: 1200, right: 1440, width: 240 }; } };
+var c = { svg: svg, s: { active: null }, x: { draw: function (o, i) { var g = node('g'); g.o = o; g.i = i; return g; } },
+  v: { querySelector: function (q) { return q === '[data-pp-ptext]' ? input : null; } },
+  box: { getBoundingClientRect: function () { return { left: 770, right: 1270, width: 500 }; } } };
+var F = window.FomsPenMagFwd;
+// 화살표: 긋는 동안 칸 젖은 층에 같은 기록 · 떼면 비운다
+var arrow = { type: 'arrow', points: [300, 300, 340, 320], stroke: '#e11d1d', strokeWidth: 1.65 };
+c.s.active = { id: 9002, tool: 'arrow', obj: arrow };
+F.after(c, { clientX: 900, clientY: 400 }, 'pointermove', 9002);
+out.mid = [svg.kids.length, c.wetC.kids.length, c.wetC.kids[0].o === arrow, c.wetC.kids[0].i];
+c.s.active = null;
+F.after(c, { clientX: 950, clientY: 420 }, 'pointerup', 9002);
+out.done = [svg.kids.length, c.wetC.kids.length];
+// 남의 사건(도면 쪽 진짜 펜)은 칸에 안 그린다
+c.s.active = { id: 1, tool: 'arrow', obj: arrow };
+F.after(c, { clientX: 900, clientY: 400 }, 'pointermove', 9002);
+out.other = c.wetC.kids.length;
+// 텍스트: 누른 자리(화면 px) = 칸에서 찍은 자리 · 기록 자리 at 은 그대로
+var t = { id: 9002, tool: 'text', at: [310, 305], x: 120, y: 200 };
+c.s.active = t;
+F.after(c, { clientX: 1210, clientY: 480 }, 'pointerdown', 9002);
+out.text = [t.x, t.y, t.at];
+F.after(c, { clientX: 1230, clientY: 490 }, 'pointermove', 9002);
+out.textMove = [t.x, t.y];
+// 뗀 뒤 글 칸이 칸 오른쪽 밖이면 왼쪽으로 민다(1440 - 1270 + 8 = 178)
+c.s.active = null; input.hidden = false;
+F.after(c, { clientX: 1210, clientY: 480 }, 'pointerup', 9002);
+out.left = input.style.left;
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+def test_fwd_shows_wet_arrow_in_pad_and_opens_text_where_tapped(tmp_path):
+    script = tmp_path / "mag_fwd.js"
+    script.write_text(FWD_NODE, encoding="utf-8")
+    res = subprocess.run(["node", str(script), str(FWD)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout.strip().splitlines()[-1])
+    assert out["mid"] == [1, 1, True, -1]  # 긋는 동안 칸에도 같은 화살표(굵기 ÷배율 그대로인 그 기록) · -1 = 칸 지우개가 못 잡는다
+    assert out["done"] == [1, 0]  # 떼면 젖은 층을 비운다 — 그 뒤는 쓰는 층 복사(paintPad)
+    assert out["other"] == 0  # 칸에서 넘긴 사건만
+    assert out["text"] == [1210, 480, [310, 305]]  # 글 칸 = 칸에서 찍은 자리 · 기록 자리는 도면 그림 자리 그대로
+    assert out["textMove"] == [1210, 480]  # 누른 자리만(움직여도 안 바뀐다 — 도면 쪽과 같이)
+    assert out["left"] == "1022px"  # 칸 밖으로 나간 178px 만큼 왼쪽으로
+
+
+def test_fwd_hook_only_from_forward_and_keeps_record_values():
+    mag, fwd = _read(MAG), _read(FWD)
+    assert len(fwd.splitlines()) < 300 and len(mag.splitlines()) < 300
+    for bad in ("localStorage", "sessionStorage", "=>", "innerHTML", "style=\"", "fontSize", "strokeWidth ="):
+        assert bad not in fwd, bad  # 기록 값(글자 크기 · 굵기)은 안 건드린다
+    assert not re.search(r"\b(const|let)\s", fwd)
+    body = mag[mag.index("function forward("):mag.index("function wet(")]
+    assert "F.after(c, e, type || e.type, FWD_ID)" in body  # 칸에서 넘길 때만 — 돋보기가 꺼져 있으면 안 불린다
+    assert mag.count("FomsPenMagFwd") == 1
