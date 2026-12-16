@@ -827,6 +827,19 @@ html, body {
   color: #1c62d6;
   font-variant-numeric: tabular-nums;
 }
+.dws-product-nodraw .dws-product-num,
+.dws-product-nodraw .dws-product-name,
+.dws-product-nodraw .dws-product-spec,
+.dws-product-nodraw .dws-product-price { opacity: 0.55; }   /* "도면 없음" 품목 — 흐리게(설계서 2026-12-16 (B)) */
+.dws-product-nodraw-tag {
+  align-self: flex-start;
+  font-size: 11px;
+  color: #6e6e73;   /* 흰 바탕 대비 5.07 — 흐린 이름 옆에서도 읽히게 */
+  border: 1px solid #d2d2d7;
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 16px;
+}
 .dws-product-empty {
   font-size: 12px;
   color: #6e6e73;   /* '제품 없음' — #86868b(흰 바탕 대비 3.62) → 5.07, 기준 4.5 이상 */

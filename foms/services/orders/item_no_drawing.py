@@ -19,7 +19,7 @@ from typing import Any
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.structured_item_uid import item_uid_of
 
-__all__ = ["NO_DRAWING_KEY", "is_no_drawing", "keep_item_no_drawing"]
+__all__ = ["NO_DRAWING_KEY", "drop_no_drawing", "is_no_drawing", "keep_item_no_drawing"]
 
 #: 품목 dict 안의 키.
 NO_DRAWING_KEY = "no_drawing"
@@ -35,6 +35,20 @@ def is_no_drawing(item: Any) -> bool:
     if isinstance(value, bool):
         return value
     return isinstance(value, str) and value.strip().lower() in _TRUE_TEXTS
+
+
+def drop_no_drawing(items: Any) -> list[Any]:
+    """품목 목록에서 "도면 없음" 품목만 뺀다(공장 카드용 — 순서 · 나머지 그대로, 설계서 2026-12-16 (B)).
+
+    품목이 전부 "도면 없음"이면 빼지 않고 그대로 돌려준다(카드 품목 칸이 비는 것보다 낫다).
+    목록이 아니면 빈 목록.
+    """
+    if isinstance(items, dict):
+        items = [items]
+    if not isinstance(items, list):
+        return []
+    kept = [it for it in items if not is_no_drawing(it)]
+    return kept if kept else list(items)
 
 
 def _set(item: dict[str, Any], on: bool) -> None:

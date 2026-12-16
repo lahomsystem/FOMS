@@ -37,6 +37,7 @@ from foms.services.orders.drawing_assignee_write import maybe_auto_assign_wizard
 from foms.services.orders.drawing_transfer import clean_sheet_id, clean_sheet_sig
 from foms.services.orders.drawing_factory import factory_by_sheet
 from foms.services.orders.drawing_blank_sheet import NO_SHEET_TO_SEND_MESSAGE, blank_sheet_ids
+from foms.services.orders.item_no_drawing import is_no_drawing
 from foms.services.shipment.orderer_logos import load_entries as load_logo_entries, logo_options
 from foms.api.drawing.as_drawing import run_as_transfer
 from foms.services.orders.as_drawing import (
@@ -308,15 +309,20 @@ def _build_products(db, order) -> list[dict]:
     """마법사 좌측 제품 리스트 소스 [{index, name, spec, price}] 를 구성한다.
 
     ``build_product_items_for_order`` 정규화 결과(이름/규격/가격)를 재사용한다.
+    "도면 없음" 품목은 ``no_drawing: True`` 를 더한다(아닌 품목은 키 없음 — 설계서 2026-12-16 (B)).
+    품목 번호(index)는 주문 품목 순서 그대로라 빼지 않고 표시만 한다.
     """
     products = []
     for idx, item in enumerate(build_product_items_for_order(db, order)):
-        products.append({
+        row = {
             'index': idx,
             'name': str(item.get('product_name') or '').strip(),
             'spec': _product_spec(item),
             'price': _product_price(item),
-        })
+        }
+        if is_no_drawing(item):
+            row['no_drawing'] = True
+        products.append(row)
     return products
 
 

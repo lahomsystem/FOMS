@@ -83,7 +83,7 @@ def _prev_line(sd: dict[str, Any], key: str, run_started_at: Any, lang: str = KO
 
 def _color_line(row: dict[str, Any], lang: str = KO) -> str:
     """색 줄 — 색(``v3_material``) + 첫 품목 손잡이 → '그레이 · 손잡이 없음'. 둘 다 없으면 빈 글(줄을 안 그린다)."""
-    first, _ = _production_first_item(row.get('structured_data') or {})
+    first, _ = _production_first_item(row.get('structured_data') or {}, drawn_only=True)
     raw = (first or {}).get('handle')
     handle = raw.strip() if isinstance(raw, str) else ''
     parts = [str(row.get('v3_material') or '').strip(), t('손잡이 {handle}', lang, handle=handle) if handle else '']
