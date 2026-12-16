@@ -30,7 +30,7 @@ from foms.services.orders.dashboard_control_tower import (
     build_risk_order_ids,
 )
 from foms.services.orders.dashboard_filters import OrdersDashboardFilters
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
+from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
 
 
 # 그리드 컬럼 헤더 정렬(실측일/시공일) → 정렬 대상 싱크 컬럼.
@@ -46,8 +46,7 @@ def _as_visit_order_id_query(db, date_iso: str):
         db.query(OrderScheduleDate.order_id)
         .join(as_order, as_order.id == OrderScheduleDate.order_id)
         .filter(
-            as_order.status.in_(AS_SHIPMENT_STATUSES),
-            OrderScheduleDate.kind == "as_visit",
+            shipment_as_visit_condition(OrderScheduleDate.kind, as_order),
             OrderScheduleDate.date == date_iso,
         )
     )

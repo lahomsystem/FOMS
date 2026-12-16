@@ -34,6 +34,7 @@ from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
     extract_as_visit_dates,
     is_as_order,
+    is_sales_delivery_order,
     visible_spec_units,
     _get_order_construction_date,
 )
@@ -51,6 +52,7 @@ from foms.services.shipment.separate_install import as_row_view, judge_order, ju
 __all__ = [
     "attach_shipment_row_kinds",
     "attach_shipment_separate",
+    "drop_sales_delivery_as_rows",
     "enrich_shipment_rows",
     "shipment_load_text",
     "sort_shipment_rows",
@@ -103,6 +105,16 @@ def attach_shipment_row_kinds(
         # 기간 보기에서 다른 날 방문은 날짜를 붙여 알린다("AS 방문 12/14" — 사장님 12-15). 그래야 그날 일로 읽히지 않는다.
         setattr(r, ROW_AS_VISIT_TEXT_ATTR, as_visit_text(
             same_day=same_day, other_days=(visit_days - cons_days) if kind.as_visit_too else ()))
+
+
+def drop_sales_delivery_as_rows(rows: list[Any]) -> list[Any]:
+    """AS 줄로 뜨는 영업/택배 전달 건을 뺀다(사장님 2026-12-16 "영업전달 건은 출고 스케줄에 뜨면 안 돼").
+
+    AS 방문일 줄은 쿼리(:func:`~foms.services.shipment_dashboard_helpers.shipment_as_visit_condition`)가 이미 빼지만,
+    본 흐름이 닫힌 옛 AS 주문은 시공일 줄도 AS 줄로 뜬다 — 그 줄까지 여기서 뺀다. 시공 줄(본 흐름이 열린 주문의
+    시공일)은 그대로 둔다. ``attach_shipment_row_kinds`` 뒤에 부른다.
+    """
+    return [r for r in rows if not (row_is_as(r) and is_sales_delivery_order(r))]
 
 
 def attach_shipment_separate(
