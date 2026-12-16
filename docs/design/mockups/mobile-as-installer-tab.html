@@ -319,11 +319,52 @@
   .mc-row .t em { font-style: normal; color: #8a90a2; font-size: 13px; margin-left: 4px; }
   .mc-row .t div { font-size: 13px; color: #6b7185; margin-top: 3px; }
   .mc-row .go { color: #6a4df0; font-weight: 800; }
+
+  /* 8판: 깔끔 미니멀 — 위 조작 한 줄 · 사진 도면 밑줄 탭 */
+  .ctl { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .ctl .state-row { margin: 0; gap: 18px; }
+  .ctl .state-row button { flex: 0 0 auto; min-height: 44px; padding: 0 2px; border: 0; border-radius: 0; background: none; font-size: 16px; font-weight: 600; color: #8a90a2; border-bottom: 2px solid transparent; }
+  .ctl .state-row button b { font-weight: 700; }
+  .ctl .state-row button.on { background: none; color: #1f2430; font-weight: 800; border-bottom-color: #4f6ef7; }
+  .ctl .view-seg { margin: 0; border: 0; border-radius: 10px; background: #f1f2f6; padding: 3px; flex: 0 0 auto; }
+  .ctl .view-seg button { flex: 0 0 auto; min-height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; background: none; color: #6b7185; }
+  .ctl .view-seg button.on { background: #fff; color: #1f2430; font-weight: 800; box-shadow: 0 1px 3px rgba(31, 36, 48, .12); }
+  .wk-nav { flex: 0 0 32px; border: 0; background: none; color: #8a90a2; font-size: 24px; font-weight: 400; }
+  .wd { border-color: transparent; background: none; }
+  .wd.on { background: #eef3ff; border-color: transparent; }
+  .regions { gap: 4px; }
+  .rchip { border: 0; background: none; padding: 0 10px; font-weight: 600; color: #6b7185; }
+  .rchip b { color: inherit; font-weight: 700; }
+  .rchip.on { background: #eef3ff; color: #2747b8; font-weight: 800; }
+  .ptabs { flex-wrap: nowrap; gap: 16px; overflow-x: auto; border-bottom: 1px solid #e6e8f0; margin: 0 0 10px; scrollbar-width: none; }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptab, .ptab.cust, .ptab.asdw, .ptab.done, .ptab.orig, .ptab.cons { flex: 0 0 auto; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: #8a90a2; font-size: 15px; font-weight: 600; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .ptab[aria-selected="true"] { box-shadow: none; color: #1f2430; font-weight: 800; border-bottom-color: #4f6ef7; }
+  .ptab .n { margin-left: 3px; font-weight: 600; color: #a3a8b8; }
+  .ptab[aria-selected="true"] .n { color: #4f6ef7; }
+  /* 8판: 주간 달력 = 시공 탭 폰 주간 띠와 같은 모양(static/css/components/foms-field-construction.css 123~243행 .fld-week) — 좌우로 밀어 주 바꾸기 */
+  .weekbar { margin-top: 12px; background: #fff; border-radius: 22px; box-shadow: 0 2px 10px rgba(46, 42, 68, .08); padding: 8px 6px; }
+  .weekbar .wk-nav { display: none; }
+  .weekbar .week { gap: 2px; }
+  .wd, .wd.on { height: 76px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: #2e2a44; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 400; }
+  .wd { color: #565170; }
+  .wd b { font-size: 20px; font-weight: 800; line-height: 1; color: #2e2a44; }
+  .wd.sun b { color: #2e2a44; }
+  .wd .dots { height: 7px; margin: 0; gap: 0; }
+  .wd .dots i { width: 7px; height: 7px; background: #6fa3ee; }
+  .wd .dots i + i { display: none; }
+  .wd.on { background: #6c5ce7; color: #fff; }
+  .wd.on b { color: #fff; }
+  .wd.on .dots i { background: #fff; }
+  .wd.late .dots i { background: #f0627e; }
+  .wd.on.late .dots i { background: #fff; }
+  .mday[hidden], .mlist[hidden], .mempty[hidden] { display: none; }
+  .mempty { margin: 28px 4px; text-align: center; font-size: 15px; color: #8a90a2; }
 </style>
 </head>
 <body>
 <header class="cmp-bar">
-  <span class="cmp-title">AS 시안 (7판)</span>
+  <span class="cmp-title">AS 시안 (10판)</span>
   <button class="cmp-tab" role="tab" aria-selected="true" data-screen="phone">기사님 폰 AS 탭</button>
   <button class="cmp-tab" role="tab" aria-selected="false" data-screen="pc">PC 완료 탭</button>
   <button class="cmp-tab" role="tab" aria-selected="false" data-screen="mcmp">폰 완료 탭</button>
@@ -336,8 +377,7 @@
   <div class="top">
     <h1>AS</h1>
     <div class="me">김대수 기사님 · 회사 전체 AS</div>
-    <div class="view-seg" role="tablist"><button data-view="date" class="on">날짜별</button><button data-view="region">지역별</button></div>
-    <div class="state-row"><button class="on">진행 중 14</button><button>끝낸 AS</button></div>
+    <div class="ctl"><div class="state-row"><button class="on">진행 중 <b>14</b></button><button>끝낸 AS</button></div><div class="view-seg" role="tablist"><button data-view="date" class="on">날짜</button><button data-view="region">지역</button></div></div>
   </div>
   <div class="view" data-view="date">
   <div class="scroll">
@@ -345,8 +385,8 @@
       <button class="wk-nav" data-wk="-1" aria-label="지난주">‹</button>
       <div class="week">
         <div class="wd sun" data-i="0">일<b>13</b><div class="dots"></div></div>
-        <div class="wd" data-i="1">월<b>14</b><div class="dots"><i></i><i></i></div></div>
-        <div class="wd" data-i="2">화<b>15</b><div class="dots"><i></i></div></div>
+        <div class="wd late" data-i="1">월<b>14</b><div class="dots"><i></i><i></i></div></div>
+        <div class="wd late" data-i="2">화<b>15</b><div class="dots"><i></i></div></div>
         <div class="wd on" data-i="3">수<b>16</b><div class="dots"><i></i><i></i><i></i></div></div>
         <div class="wd" data-i="4">목<b>17</b><div class="dots"><i></i></div></div>
         <div class="wd" data-i="5">금<b>18</b><div class="dots"><i></i><i></i></div></div>
@@ -367,7 +407,7 @@
     <div class="mday today" data-day="16">12월 16일 (수) · 오늘<span>3건</span></div>
     <div class="mlist">
       <div class="mrow" data-open="d1"><span class="mt">10:00</span><div class="mb"><div class="m1">박서연</div><div class="m2">수원 매탄동 · 드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힘</div></div><span class="mw me">나</span></div>
-      <div class="mrow" data-open="d2"><span class="mt">오후</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오후</span><div class="mb"><div class="m1">한지우<i>2회차</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
       <div class="mrow" data-open="d3"><span class="mt">15:00</span><div class="mb"><div class="m1">오유나</div><div class="m2">수원 세류동 · 주방 상부장 문 한 짝 안 닫힘</div></div><span class="mw">박준</span></div>
     </div>
     <div class="mday" data-day="17">12월 17일 (목)<span>1건</span></div>
@@ -401,7 +441,7 @@
     <div class="mday">용인<span>3건</span></div>
     <div class="mlist">
       <div class="mrow" data-late="1" data-open="d1"><span class="mt late">12/14</span><div class="mb"><div class="m1">최수아</div><div class="m2">용인 죽전동 · 현관 중문 아래 레일에서 소리가 남</div></div><span class="mw me">나</span></div>
-      <div class="mrow" data-open="d2"><span class="mt">오늘</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오늘</span><div class="mb"><div class="m1">한지우<i>2회차</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
       <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">강하늘</div><div class="m2">용인 풍덕천동 · 붙박이장 내부 선반 받침 빠짐</div></div><span class="mw none">기사 미정</span></div>
     </div>
     <div class="mday">성남<span>2건</span></div>
@@ -427,15 +467,14 @@
   </div>
   <nav class="nav"><span><b>🚚</b>출고</span><span><b>🔨</b>시공</span><span class="on"><b>🔧</b>AS</span><span><b>✅</b>완료</span></nav>
 </div>
-<p class="phone-cap"><b>날짜별</b> — 위 일주일 달력에서 날을 누르면 목록이 그 날짜 머리로 넘어갑니다(점 하나 = AS 한 건). 양 끝 ‹ › 로 지난주 · 다음 주를 넘깁니다. 못 끝낸 지난 AS 는 맨 위에 빨간 '지남'으로 먼저 나옵니다. 날짜 미정은 분홍 줄로 따로. 줄 오른쪽에 맡은 기사가 보이고, 내 건은 '나'로 보입니다.</p>
+<p class="phone-cap"><b>날짜별</b> — 위 일주일 달력은 시공 탭 폰 달력과 같은 모양입니다. 처음에는 오늘 AS 만 보이고, 날을 누르면 그날 AS 만 보입니다. 파란 점은 그날 AS 가 있다는 뜻, 빨간 점은 지난 날짜에 못 끝낸 AS 가 남아 있다는 뜻입니다. 달력을 좌우로 밀면 지난주 · 다음 주로 넘어갑니다. 날짜 미정은 분홍 줄로 따로. 줄 오른쪽에 맡은 기사가 보이고, 내 건은 '나'로 보입니다.</p>
 </div>
 <div>
 <div class="phone">
   <div class="top">
     <h1>AS</h1>
     <div class="me">김대수 기사님 · 회사 전체 AS</div>
-    <div class="view-seg" role="tablist"><button data-view="date">날짜별</button><button data-view="region" class="on">지역별</button></div>
-    <div class="state-row"><button class="on">진행 중 14</button><button>끝낸 AS</button></div>
+    <div class="ctl"><div class="state-row"><button class="on">진행 중 <b>14</b></button><button>끝낸 AS</button></div><div class="view-seg" role="tablist"><button data-view="date">날짜</button><button data-view="region" class="on">지역</button></div></div>
   </div>
   <div class="view" data-view="date" hidden>
   <div class="scroll">
@@ -443,8 +482,8 @@
       <button class="wk-nav" data-wk="-1" aria-label="지난주">‹</button>
       <div class="week">
         <div class="wd sun" data-i="0">일<b>13</b><div class="dots"></div></div>
-        <div class="wd" data-i="1">월<b>14</b><div class="dots"><i></i><i></i></div></div>
-        <div class="wd" data-i="2">화<b>15</b><div class="dots"><i></i></div></div>
+        <div class="wd late" data-i="1">월<b>14</b><div class="dots"><i></i><i></i></div></div>
+        <div class="wd late" data-i="2">화<b>15</b><div class="dots"><i></i></div></div>
         <div class="wd on" data-i="3">수<b>16</b><div class="dots"><i></i><i></i><i></i></div></div>
         <div class="wd" data-i="4">목<b>17</b><div class="dots"><i></i></div></div>
         <div class="wd" data-i="5">금<b>18</b><div class="dots"><i></i><i></i></div></div>
@@ -465,7 +504,7 @@
     <div class="mday today" data-day="16">12월 16일 (수) · 오늘<span>3건</span></div>
     <div class="mlist">
       <div class="mrow" data-open="d1"><span class="mt">10:00</span><div class="mb"><div class="m1">박서연</div><div class="m2">수원 매탄동 · 드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힘</div></div><span class="mw me">나</span></div>
-      <div class="mrow" data-open="d2"><span class="mt">오후</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오후</span><div class="mb"><div class="m1">한지우<i>2회차</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
       <div class="mrow" data-open="d3"><span class="mt">15:00</span><div class="mb"><div class="m1">오유나</div><div class="m2">수원 세류동 · 주방 상부장 문 한 짝 안 닫힘</div></div><span class="mw">박준</span></div>
     </div>
     <div class="mday" data-day="17">12월 17일 (목)<span>1건</span></div>
@@ -499,7 +538,7 @@
     <div class="mday">용인<span>3건</span></div>
     <div class="mlist">
       <div class="mrow" data-late="1" data-open="d1"><span class="mt late">12/14</span><div class="mb"><div class="m1">최수아</div><div class="m2">용인 죽전동 · 현관 중문 아래 레일에서 소리가 남</div></div><span class="mw me">나</span></div>
-      <div class="mrow" data-open="d2"><span class="mt">오늘</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오늘</span><div class="mb"><div class="m1">한지우<i>2회차</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
       <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">강하늘</div><div class="m2">용인 풍덕천동 · 붙박이장 내부 선반 받침 빠짐</div></div><span class="mw none">기사 미정</span></div>
     </div>
     <div class="mday">성남<span>2건</span></div>
@@ -542,13 +581,13 @@
     <div class="mc-g">12월 16일(수) · 오늘<span>4건</span></div>
     <div class="mc-list">
       <div class="mc-row "><div class="t"><b>정민호</b><em>#4969</em><div>김시공</div></div><span class="pc-tag photo">사진 3</span><span class="go">›</span></div>
-      <div class="mc-row as-ng"><div class="t"><b>한지우</b><em>#4521</em><div>AS 2번째 · 김대수</div></div><span class="pc-tag ng">AS 미결</span><span class="go">›</span></div>
-      <div class="mc-row as-ok"><div class="t"><b>박서연</b><em>#4610</em><div>AS 1번째 · 김대수</div></div><span class="pc-tag ok">AS 완결 · 사진 2</span><span class="go">›</span></div>
+      <div class="mc-row as-ng"><div class="t"><b>한지우</b><em>#4521</em><div>AS 2회차 · 김대수</div></div><span class="pc-tag ng">AS 미결</span><span class="go">›</span></div>
+      <div class="mc-row as-ok"><div class="t"><b>박서연</b><em>#4610</em><div>AS 1회차 · 김대수</div></div><span class="pc-tag ok">AS 완결 · 사진 2</span><span class="go">›</span></div>
       <div class="mc-row "><div class="t"><b>최가은</b><em>#4968</em><div>박준</div></div><span class="pc-tag photo">사진 5</span><span class="go">›</span></div>
     </div>
     <div class="mc-g">12월 15일(화) · 어제<span>2건</span></div>
     <div class="mc-list">
-      <div class="mc-row as-ok"><div class="t"><b>오유나</b><em>#4402</em><div>AS 1번째 · 박준</div></div><span class="pc-tag ok">AS 완결 · 사진 1</span><span class="go">›</span></div>
+      <div class="mc-row as-ok"><div class="t"><b>오유나</b><em>#4402</em><div>AS 1회차 · 박준</div></div><span class="pc-tag ok">AS 완결 · 사진 1</span><span class="go">›</span></div>
       <div class="mc-row "><div class="t"><b>강도현</b><em>#4955</em><div>이정훈</div></div><span class="pc-tag photo">사진 4</span><span class="go">›</span></div>
     </div>
   </div>
@@ -567,11 +606,11 @@
       <div class="pc-qh"><h3>완료</h3><span>이번 주 7건 · 시공 4 · AS 3</span></div>
       <div class="pc-qg">12월 16일(수) · 오늘<span>4건</span></div>
       <div class="pc-row "><div class="t"><b>정민호</b><em>#4969</em><div>김시공 · 영업 오세라</div></div><span class="pc-tag photo">사진 3</span></div>
-      <div class="pc-row as-ng on"><div class="t"><b>한지우</b><em>#4521</em><div>AS 2번째 · 김대수</div></div><span class="pc-tag ng">AS 미결</span></div>
-      <div class="pc-row as-ok"><div class="t"><b>박서연</b><em>#4610</em><div>AS 1번째 · 김대수</div></div><span class="pc-tag ok">AS 완결 · 사진 2</span></div>
+      <div class="pc-row as-ng on"><div class="t"><b>한지우</b><em>#4521</em><div>AS 2회차 · 김대수</div></div><span class="pc-tag ng">AS 미결</span></div>
+      <div class="pc-row as-ok"><div class="t"><b>박서연</b><em>#4610</em><div>AS 1회차 · 김대수</div></div><span class="pc-tag ok">AS 완결 · 사진 2</span></div>
       <div class="pc-row "><div class="t"><b>최가은</b><em>#4968</em><div>박준 · 영업 이하늘</div></div><span class="pc-tag photo">사진 5</span></div>
       <div class="pc-qg">12월 15일(화) · 어제<span>2건</span></div>
-      <div class="pc-row as-ok"><div class="t"><b>오유나</b><em>#4402</em><div>AS 1번째 · 박준</div></div><span class="pc-tag ok">AS 완결 · 사진 1</span></div>
+      <div class="pc-row as-ok"><div class="t"><b>오유나</b><em>#4402</em><div>AS 1회차 · 박준</div></div><span class="pc-tag ok">AS 완결 · 사진 1</span></div>
       <div class="pc-row "><div class="t"><b>강도현</b><em>#4955</em><div>이정훈 · 영업 오세라</div></div><span class="pc-tag photo">사진 4</span></div>
       <div class="pc-qg">12월 14일(월)<span>1건</span></div>
       <div class="pc-row "><div class="t"><b>윤서진</b><em>#4950</em><div>김시공 · 영업 이하늘</div></div><span class="pc-tag photo">사진 2</span></div>
@@ -581,7 +620,7 @@
       <div class="pc-grid">
         <div><small>AS 방문일</small><strong>12-16(수)</strong></div>
         <div><small>AS 기사</small><strong>김대수</strong></div>
-        <div><small>회차</small><strong class="ng">2번째 미결 → 3번째</strong></div>
+        <div><small>회차</small><strong class="ng">2회차 미결 → 3회차</strong></div>
         <div><small>영업 담당</small><strong>오세라</strong></div>
       </div>
       <div class="pc-sec">완료 사진 2장 <span>· 김대수 · 12/16 15:40 · 누르면 화면 가득 크게</span></div>
@@ -590,14 +629,14 @@
       <div>붙박이장 가운데 문짝이 다시 처졌습니다. 지난번(11/05) 경첩 조절 후 3주 만에 같은 문제입니다.</div>
       <div class="pc-boxes">
         <div class="pc-box"><small>기사님이 남긴 말</small>경첩으로는 안 잡힙니다. 문짝 교체가 필요해서 새 문짝 주문 부탁드립니다.</div>
-        <div class="pc-box next"><small>다음 할 일</small>3번째 AS 방문 날짜를 잡아 주세요. AS 탭에 '날짜 미정'으로 올라가 있습니다.</div>
+        <div class="pc-box next"><small>다음 할 일</small>3회차 AS 방문 날짜를 잡아 주세요. AS 탭에 '날짜 미정'으로 올라가 있습니다.</div>
       </div>
       <div class="pc-acts"><span class="pc-btn pri">AS 탭에서 열기</span><span class="pc-btn">비용 청구</span></div>
     </div>
     <div class="pc-col">
       <div class="pc-qh"><h3>AS</h3><span>접수 60 · 끝 0</span></div>
       <div class="pc-as-tabs"><span class="pc-day on">전체 60</span><span class="pc-day">날짜 미정 32</span><span class="pc-day">방문 잡힘 28</span></div>
-      <div class="pc-row as-ng"><div class="t"><b>한지우</b><em>#4521</em><div>3번째 · 방문 날짜 미정 · 김대수</div></div><span class="pc-tag rcv">AS 접수</span></div>
+      <div class="pc-row as-ng"><div class="t"><b>한지우</b><em>#4521</em><div>3회차 · 방문 날짜 미정 · 김대수</div></div><span class="pc-tag rcv">AS 접수</span></div>
       <div class="pc-row as-ng"><div class="t"><b>서지민</b><em>#4487</em><div>방문 날짜 미정 · 기사 미정</div></div><span class="pc-tag rcv">AS 접수</span></div>
       <div class="pc-row as-ng"><div class="t"><b>이도윤</b><em>#4533</em><div>12-17(목) 방문 · 김대수</div></div><span class="pc-tag rcv">AS 접수</span></div>
       <div class="pc-row as-ng"><div class="t"><b>강하늘</b><em>#4490</em><div>방문 날짜 미정 · 기사 미정</div></div><span class="pc-tag rcv">AS 접수</span></div>
@@ -610,7 +649,7 @@
 <template id="d1">
 <div class="detail" data-name="박서연" data-round="1" hidden>
   <div class="dhead">
-    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>박서연</h2><span class="badge b-today">1번째 AS · 방문 예정</span></div>
+    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>박서연</h2><span class="badge b-today">1회차 AS · 방문 예정</span></div>
   </div>
   <div class="scroll">
     <div class="sec">
@@ -693,12 +732,11 @@
 </div>
 </template>
 
-<!-- ================= 상세 d2: 한지우(2번째 AS · AS 도면 확정) ================= -->
+<!-- ================= 상세 d2: 한지우(2회차 AS · AS 도면 확정) ================= -->
 <template id="d2">
 <div class="detail" data-name="한지우" data-round="2" hidden>
   <div class="dhead">
-    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>한지우</h2><span class="badge b-today">2번째 AS · 방문 예정</span></div>
-    <div class="marks"><span class="badge b-re">재발</span></div>
+    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>한지우</h2><span class="badge b-today">2회차 AS · 방문 예정</span></div>
   </div>
   <div class="scroll">
     <div class="sec">
@@ -741,7 +779,7 @@
 가운데 문짝 1장 새로, 경첩 자리 위아래 그대로.</div>
       </div>
       <div class="ppanel" data-p="done" hidden>
-        <div class="psrc">지난 AS(1번째) 완료 때 기사님이 올린 사진 · 11/05 김대수</div>
+        <div class="psrc">지난 AS(1회차) 완료 때 기사님이 올린 사진 · 11/05 김대수</div>
         <div class="grid"><div class="ph done"><span>완료</span></div><div class="ph done"><span>완료</span></div></div>
       </div>
       <div class="ppanel" data-p="orig" hidden>
@@ -767,8 +805,8 @@
       <h3>AS 회차</h3>
       <table class="rounds">
         <tr><th>회차</th><th>접수</th><th>완료</th><th>결과</th></tr>
-        <tr><td>1번째</td><td>11/01</td><td>11/05</td><td class="ok">완결</td></tr>
-        <tr><td>2번째</td><td>12/08</td><td>-</td><td class="now">지금</td></tr>
+        <tr><td>1회차</td><td>11/01</td><td>11/05</td><td class="ok">완결</td></tr>
+        <tr><td>2회차</td><td>12/08</td><td>-</td><td class="now">지금</td></tr>
       </table>
     </div>
 
@@ -778,7 +816,7 @@
         <li class="k-in"><div class="when">12/14 10:05 · <span class="who">오세라</span></div>미결 표시 — 문짝 생산 날짜 확인 중</li>
         <li class="k-dw"><div class="when">12/12 17:40 · <span class="who">도면팀 박도윤</span></div>AS 도면 1차 확정</li>
         <li class="k-dw"><div class="when">12/08 14:10 · <span class="who">오세라</span></div>도면팀에 AS 도면 부탁</li>
-        <li class="k-in"><div class="when">12/08 13:55 · <span class="who">오세라</span></div>AS 접수(2번째) — 고객 사진 2장 · 영상 1개</li>
+        <li class="k-in"><div class="when">12/08 13:55 · <span class="who">오세라</span></div>AS 접수(2회차) — 고객 사진 2장 · 영상 1개</li>
         <li class="k-done"><div class="when">11/05 16:20 · <span class="who">김대수</span></div>AS 완료 — 경첩 조절, 문 수평 맞춤 · 완료 사진 2장</li>
       </ul>
     </div>
@@ -803,7 +841,7 @@
 <template id="d3">
 <div class="detail" data-name="박서연" data-round="1" hidden>
   <div class="dhead">
-    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>박서연</h2><span class="badge b-today">1번째 AS · 방문 예정</span></div>
+    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>박서연</h2><span class="badge b-today">1회차 AS · 방문 예정</span></div>
   </div>
   <div class="scroll">
     <div class="sec">
@@ -919,7 +957,7 @@
       });
     });
 
-    /* 달력: 날을 누르면 목록이 그 날짜 머리로 넘어가고, ‹ › 로 주를 넘긴다(시안이라 숫자만 바뀜) */
+    /* 달력: 날을 누르면 그날 AS 만 보이고, 좌우로 밀면 주가 바뀐다(시안이라 숫자만 바뀜) */
     ph.querySelectorAll('.view[data-view="date"]').forEach(function (view) {
       var sc = view.querySelector('.scroll'), week = view.querySelector('.week');
       var cells = week.querySelectorAll('.wd'), wk = 0, base = new Date(2026, 11, 13);
@@ -928,8 +966,19 @@
           var d = new Date(base.getTime()); d.setDate(base.getDate() + wk * 7 + i);
           c.querySelector('b').textContent = d.getDate();
           c.classList.toggle('on', wk === 0 && i === 3);
+          c.classList.toggle('late', wk === 0 && (i === 1 || i === 2));
         });
         week.classList.toggle('moved', wk !== 0);
+        showDay(wk === 0 ? 16 : -1);
+      }
+      if (week) {
+        var sx = null;
+        week.addEventListener('pointerdown', function (e) { sx = e.clientX; });
+        week.addEventListener('pointerup', function (e) {
+          if (sx === null) { return; }
+          var dx = e.clientX - sx; sx = null;
+          if (Math.abs(dx) > 40) { wk += dx < 0 ? 1 : -1; paint(); }
+        });
       }
       view.querySelectorAll('.wk-nav').forEach(function (n) {
         n.addEventListener('click', function () { wk += Number(n.dataset.wk); paint(); });
@@ -937,14 +986,23 @@
       cells.forEach(function (c) {
         c.addEventListener('click', function () {
           cells.forEach(function (x) { x.classList.toggle('on', x === c); });
-          if (wk !== 0) { return; }
-          var want = Number(c.querySelector('b').textContent), target = null;
-          view.querySelectorAll('.mday[data-day]').forEach(function (h) {
-            if (!target && Number(h.dataset.day) >= want) { target = h; }
-          });
-          if (target) { sc.scrollTop += target.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4; }
+          showDay(wk === 0 ? Number(c.querySelector('b').textContent) : -1);
         });
       });
+      /* 고른 날 AS 만 보인다. 없는 날은 '이날은 AS가 없습니다.' */
+      var empty = document.createElement('div');
+      empty.className = 'mempty'; empty.textContent = '이날은 AS가 없습니다.';
+      sc.appendChild(empty);
+      function showDay(day) {
+        var n = 0;
+        view.querySelectorAll('.mday[data-day]').forEach(function (h) {
+          var on = Number(h.dataset.day) === day;
+          h.hidden = !on; h.nextElementSibling.hidden = !on;
+          if (on) { n += 1; }
+        });
+        empty.hidden = n > 0; sc.scrollTop = 0;
+      }
+      showDay(16);
     });
 
     /* 완결 · 미결 창: 열린 상세의 고객 이름 · 회차로 글을 만든다 */
@@ -952,13 +1010,13 @@
     ph.appendChild(sheet);
     var V = {
       ok: {
-        title: function (n, r) { return n + ' 님 ' + r + '번째 AS 를 완결로 정할까요?'; },
+        title: function (n, r) { return n + ' 님 ' + r + '회차 AS 를 완결로 정할까요?'; },
         sub: function () { return '이번 AS 를 끝냅니다.'; },
         label: '한 줄 메모 (비워도 됩니다)', save: '완결 저장', ph: '예: 경첩 교체, 문 수평 맞춤'
       },
       ng: {
-        title: function (n, r) { return n + ' 님 ' + r + '번째 AS 를 미결로 정할까요?'; },
-        sub: function (n, r) { return '다시 가야 하는 AS 입니다. 다음 회차(' + (r + 1) + '번째)가 열리고, 사무실이 방문 날짜를 잡습니다.'; },
+        title: function (n, r) { return n + ' 님 ' + r + '회차 AS 를 미결로 정할까요?'; },
+        sub: function (n, r) { return '다시 가야 하는 AS 입니다. ' + (r + 1) + '회차가 열리고, 사무실이 방문 날짜를 잡습니다.'; },
         label: '다시 가야 하는 까닭 (비워도 됩니다)', save: '미결 저장', ph: '예: 문짝 교체 필요, 새 문짝 주문'
       }
     };
