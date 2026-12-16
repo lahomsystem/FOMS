@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AS 기사님 폰 AS 탭 시안</title>
+<link rel="stylesheet" href="_tokens.css">
+<style>
+  body { margin: 0; background: var(--foms-surface-overlay); font-family: var(--foms-font-sans); color: var(--foms-text-primary); }
+  .cmp-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: var(--foms-surface-base); border-bottom: 1px solid var(--foms-border-subtle); }
+  .cmp-title { font-size: 16px; font-weight: 700; }
+  .cmp-tab { min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 600; cursor: pointer; color: var(--foms-text-secondary); background: var(--foms-color-brand-50); border: 1px solid var(--foms-color-brand-200); border-radius: 10px; }
+  .cmp-tab[aria-selected="true"] { color: #fff; background: var(--foms-color-brand-600); border-color: var(--foms-color-brand-600); }
+  .cmp-note { font-size: 14px; color: var(--foms-text-secondary); }
+  .stage { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; padding: 20px 16px 40px; }
+  .phone { width: 390px; max-width: 100%; height: 820px; background: #f7f8fc; border: 10px solid #1f2430; border-radius: 36px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: var(--foms-shadow-lg); }
+  .phone-cap { max-width: 390px; font-size: 14px; line-height: 1.5; color: var(--foms-text-secondary); margin: 10px 4px 0; }
+  .pane[hidden] { display: none; }
+
+  /* 머리 줄 */
+  .top { flex: 0 0 auto; background: #fff; padding: 12px 16px 10px; border-bottom: 1px solid #e6e8f0; }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 800; }
+  .top .me { font-size: 14px; color: #5b6275; margin-top: 2px; }
+  .seg { display: flex; gap: 6px; margin-top: 10px; }
+  .seg button { flex: 1; min-height: 40px; font-size: 15px; font-weight: 700; border-radius: 10px; border: 1px solid #d9dcea; background: #fff; color: #4a5168; }
+  .seg button.on { background: #e8efff; border-color: #9db7ff; color: #2747b8; }
+  .search { margin-top: 8px; width: 100%; box-sizing: border-box; min-height: 40px; border-radius: 10px; border: 1px solid #d9dcea; padding: 0 12px; font-size: 15px; color: #7a8196; display: flex; align-items: center; }
+  .scroll { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px 16px; }
+
+  .day { display: flex; align-items: baseline; gap: 8px; margin: 14px 4px 8px; }
+  .day b { font-size: 17px; }
+  .day span { font-size: 14px; color: #6b7185; }
+  .day.today b { color: #2747b8; }
+
+  /* 목록 카드 */
+  .card { background: #fff; border: 1px solid #e3e6f0; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; }
+  .card.today { border-left: 5px solid #6b8cff; }
+  .card.done { background: #f4fbf6; border-color: #cdeccf; }
+  .card.pending { border-left: 5px solid #ff8aa3; }
+  .marks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .row1 { display: flex; align-items: center; gap: 8px; }
+  .time { font-size: 17px; font-weight: 800; min-width: 56px; }
+  .name { font-size: 17px; font-weight: 700; flex: 1; }
+  .badge { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .b-today { background: #e3eaff; color: #2747b8; }
+  .b-plan { background: #fff3d9; color: #8a5a00; }
+  .b-nodate { background: #ffe4ea; color: #b42345; }
+  .b-done { background: #dff5e3; color: #1f7a3a; }
+  .b-nth { background: #efe6ff; color: #6a36c9; }
+  .b-re { background: #ffe9dc; color: #b24b0f; }
+  .b-pend { background: #ffe4ea; color: #b42345; }
+  .b-paid { background: #fff0c9; color: #7a5300; }
+  .b-free { background: #e0f4f4; color: #116a6a; }
+  .addr { font-size: 15px; color: #353b4f; margin-top: 6px; }
+  .addr small { color: #7a8196; font-size: 13px; }
+  .what { font-size: 15px; margin-top: 6px; color: #1f2430; background: #fafbff; border-radius: 8px; padding: 6px 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: #5b6275; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { font-size: 13px; font-weight: 700; padding: 4px 9px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
+  .c-cust { background: #ffeede; color: #a24a00; }
+  .c-asdw { background: #e2ecff; color: #1f45b5; }
+  .c-done { background: #def5e5; color: #1f7a3a; }
+  .c-none { background: #f1f2f6; color: #5b6275; }
+  .c-free { background: #e0f4f4; color: #116a6a; }
+  .c-paid { background: #fff0c9; color: #7a5300; }
+  .acts { display: flex; gap: 6px; margin-top: 10px; }
+  .acts a, .acts button { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; border-radius: 10px; border: 1px solid #d9dcea; background: #fff; color: #2f3548; text-decoration: none; }
+  .acts .primary { background: #4f6ef7; border-color: #4f6ef7; color: #fff; }
+
+  /* B안 주간 달력 */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .wd { text-align: center; border-radius: 10px; padding: 6px 0; border: 1px solid #e3e6f0; background: #fff; font-size: 13px; color: #5b6275; }
+  .wd b { display: block; font-size: 17px; color: #1f2430; }
+  .wd .dots { height: 8px; display: flex; gap: 2px; justify-content: center; margin-top: 3px; }
+  .wd .dots i { width: 6px; height: 6px; border-radius: 50%; background: #6b8cff; }
+  .wd.on { background: #e8efff; border-color: #9db7ff; }
+  .wd.sun b { color: #c43c3c; }
+  .weekbar { display: flex; align-items: center; gap: 3px; margin-top: 10px; }
+  .weekbar .week { flex: 1; min-width: 0; margin-top: 0; gap: 3px; }
+  .wk-nav { flex: 0 0 44px; min-height: 44px; border: 1px solid #c9d3f5; border-radius: 10px; background: #eef3ff; color: #2747b8; font-size: 22px; font-weight: 800; cursor: pointer; padding: 0; }
+  .wd { cursor: pointer; }
+  .week.moved .dots i { display: none; }
+  .nodate-bar { display: flex; align-items: center; justify-content: space-between; background: #fff0f3; border: 1px solid #ffc9d4; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 15px; color: #8f1d36; font-weight: 700; }
+
+  .nav { flex: 0 0 auto; display: flex; background: #fff; border-top: 1px solid #e6e8f0; }
+  .nav span { flex: 1; text-align: center; padding: 8px 0 10px; font-size: 13px; color: #7a8196; }
+  .nav span b { display: block; font-size: 18px; }
+  .nav span.on { color: #2747b8; font-weight: 800; }
+
+  /* 상세 */
+  .detail { position: absolute; inset: 0; background: #f7f8fc; display: flex; flex-direction: column; z-index: 5; }
+  .detail[hidden] { display: none; }
+  .dhead { background: #fff; padding: 8px 12px; border-bottom: 1px solid #e6e8f0; }
+  .dhead-row { display: flex; align-items: center; gap: 6px; }
+  .dhead button { min-height: 44px; min-width: 44px; font-size: 20px; border: 0; background: none; }
+  .dhead h2 { margin: 0; font-size: 18px; flex: 1; }
+  .dhead .marks { margin: 2px 0 4px 50px; }
+  .sec { background: #fff; border: 1px solid #e3e6f0; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .sec h3 { margin: 0 0 8px; font-size: 15px; color: #4a5168; display: flex; justify-content: space-between; align-items: center; }
+  .sec h3 small { font-size: 13px; font-weight: 600; color: #7a8196; }
+  .dates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dates div { border-radius: 10px; padding: 8px 6px; text-align: center; background: #f6f7fb; font-size: 13px; color: #6b7185; }
+  .dates div b { display: block; font-size: 16px; color: #1f2430; margin-top: 2px; }
+  .dates .visit { background: #e8efff; }
+  .dates .visit b { color: #2747b8; }
+  .avail { margin-top: 8px; font-size: 14px; color: #353b4f; }
+  .drift { margin-top: 8px; font-size: 13px; background: #fff6e0; color: #7a5300; border-radius: 8px; padding: 6px 8px; }
+  .kv { display: grid; grid-template-columns: 84px 1fr; gap: 6px 8px; font-size: 15px; }
+  .kv dt { color: #7a8196; }
+  .kv dd { margin: 0; }
+  .kv a { color: #2747b8; font-weight: 700; text-decoration: none; }
+  .body-text { font-size: 16px; line-height: 1.55; white-space: pre-line; }
+
+  /* 사진 · 도면 칸 */
+  .ptabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+  .ptab { flex: 0 0 auto; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 700; border: 1.5px solid transparent; cursor: pointer; }
+  .ptab.cust { background: #fff4ea; color: #a24a00; border-color: #ffd2ad; }
+  .ptab.asdw { background: #eef3ff; color: #1f45b5; border-color: #bccfff; }
+  .ptab.done { background: #ecf9f0; color: #1f7a3a; border-color: #bde6c8; }
+  .ptab.orig { background: #f4f1ff; color: #5a35b5; border-color: #d6cbff; }
+  .ptab.cons { background: #f1f2f6; color: #4a5168; border-color: #d9dcea; }
+  .ptab[aria-selected="true"] { box-shadow: 0 0 0 2px currentColor inset; }
+  .ptab .n { margin-left: 4px; font-weight: 800; }
+  .ppanel[hidden] { display: none; }
+  .psrc { font-size: 13px; color: #6b7185; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ph { aspect-ratio: 1; border-radius: 10px; position: relative; overflow: hidden; display: flex; align-items: flex-end; }
+  .ph span { font-size: 11px; font-weight: 700; padding: 2px 6px; margin: 4px; border-radius: 6px; background: rgba(255,255,255,.88); }
+  .ph.cust { background: linear-gradient(135deg, #ffd9b8, #ffeedd); border: 2px solid #ffb880; }
+  .ph.done { background: linear-gradient(135deg, #c5efd2, #eafaef); border: 2px solid #8fd7a5; }
+  .ph.cons { background: linear-gradient(135deg, #dcdfe8, #f3f4f8); border: 2px solid #c3c8d6; }
+  .ph.video::after { content: "▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 22px; color: #a24a00; }
+  .dw { border: 2px solid #9db7ff; border-radius: 10px; background: #fff; padding: 8px; margin-bottom: 8px; }
+  .dw svg { width: 100%; height: 120px; display: block; background: #fbfcff; border-radius: 6px; }
+  .dw-cap { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 14px; }
+  .dw-cap b { color: #1f45b5; }
+  .dw.orig { border-color: #c9b8ff; }
+  .dw.orig .dw-cap b { color: #5a35b5; }
+  .empty { font-size: 14px; color: #8a90a2; background: #f6f7fb; border-radius: 10px; padding: 14px; text-align: center; }
+  .req { font-size: 14px; background: #f6f8ff; border-radius: 8px; padding: 8px; margin-top: 4px; white-space: pre-line; }
+
+  /* 기록 · 회차 */
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl li { position: relative; padding: 0 0 12px 18px; font-size: 14px; }
+  .tl li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #9db7ff; }
+  .tl li::after { content: ""; position: absolute; left: 7px; top: 16px; bottom: 0; width: 2px; background: #e3e6f0; }
+  .tl li:last-child::after { display: none; }
+  .tl li.k-done::before { background: #3cb769; }
+  .tl li.k-dw::before { background: #4f6ef7; }
+  .tl li.k-in::before { background: #ff9a4d; }
+  .tl .when { color: #7a8196; font-size: 13px; }
+  .tl .who { font-weight: 700; }
+  .rounds { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rounds th, .rounds td { text-align: left; padding: 6px 4px; border-top: 1px solid #eef0f5; }
+  .rounds th { color: #7a8196; font-weight: 600; font-size: 13px; border-top: 0; }
+  .ok { color: #1f7a3a; font-weight: 700; }
+  .now { color: #2747b8; font-weight: 700; }
+
+  .dfoot { flex: 0 0 auto; background: #fff; border-top: 1px solid #e6e8f0; padding: 10px 12px; display: flex; gap: 8px; }
+  .dfoot button { flex: 1; min-height: 52px; font-size: 17px; font-weight: 800; border-radius: 12px; border: 1px solid #d9dcea; background: #fff; }
+  .dfoot { flex-wrap: wrap; }
+  .dfoot .call-btn { flex: 1 1 40%; min-height: 44px; font-size: 16px; }
+  .dfoot .ok-btn { flex: 1 1 40%; background: #1f9d55; border-color: #1f9d55; color: #fff; }
+  .dfoot .ng-btn { flex: 1 1 40%; background: #ffe4ea; border-color: #f5a3b5; color: #b42345; }
+  /* 3판: 날짜별 · 지역별 보기 */
+  .view-seg { display: flex; gap: 0; margin-top: 10px; border: 1px solid #c9d3f5; border-radius: 12px; overflow: hidden; }
+  .view-seg button { flex: 1; min-height: 44px; font-size: 16px; font-weight: 800; border: 0; background: #fff; color: #4a5168; cursor: pointer; }
+  .view-seg button.on { background: #4f6ef7; color: #fff; }
+  .state-row { display: flex; gap: 6px; margin-top: 8px; }
+  .state-row button { flex: 1; min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 1px solid #d9dcea; background: #fff; color: #4a5168; }
+  .state-row button.on { background: #eef3ff; border-color: #9db7ff; color: #2747b8; }
+  .view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .view[hidden] { display: none; }
+  .regions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .rchip { min-height: 44px; padding: 0 13px; cursor: pointer; border-radius: 999px; border: 1px solid #d9dcea; background: #fff; font-size: 14px; font-weight: 700; color: #4a5168; display: inline-flex; align-items: center; gap: 4px; }
+  .rchip b { color: #2747b8; }
+  .rchip.on { background: #e8efff; border-color: #9db7ff; color: #2747b8; }
+  .rhead { display: flex; align-items: baseline; gap: 8px; margin: 14px 4px 8px; }
+  .rhead b { font-size: 17px; }
+  .rhead span { font-size: 14px; color: #6b7185; }
+  .datetile { min-width: 64px; text-align: center; border-radius: 10px; padding: 4px 6px; background: #f1f4ff; font-size: 12px; color: #4a5168; line-height: 1.3; }
+  .datetile b { display: block; font-size: 15px; color: #1f2430; }
+  .datetile.today { background: #dfe7ff; }
+  .datetile.today b { color: #2747b8; }
+  .datetile.nodate { background: #ffe4ea; }
+  .datetile.nodate b { color: #b42345; font-size: 13px; }
+  .who-tag { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #eef0f6; color: #4a5168; white-space: nowrap; }
+  .who-tag.none { background: #ffe4ea; color: #b42345; }
+  /* 4판: 미니멀 목록 — 한 건 = 두 줄 */
+  .mlist { background: #fff; border: 1px solid #e6e8f0; border-radius: 14px; overflow: hidden; margin-bottom: 6px; }
+  .mrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #eef0f5; cursor: pointer; }
+  .mrow:first-child { border-top: 0; }
+  .mrow .mt { flex: 0 0 52px; font-size: 15px; font-weight: 800; color: #2747b8; }
+  .mrow .mt.nd { color: #b42345; font-size: 13px; }
+  .mrow .mt.late { color: #c0392b; }
+  .b-late { background: #ffe4ea; color: #b42345; }
+  .dnote { flex: 1 1 100%; font-size: 14px; color: #5b6275; text-align: center; padding: 2px 0 4px; }
+  .vthumbs { display: flex; gap: 8px; margin-top: 8px; }
+  .vthumb { position: relative; width: 72px; height: 72px; border-radius: 10px; background: #e8f6ee; border: 1px solid #bde6c8; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #1f7a3a; }
+  .vthumb button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #4a5168; color: #fff; font-size: 15px; }
+  .vthumb button::after { content: ''; position: absolute; inset: -8px; }
+  .mrow .mb { flex: 1; min-width: 0; }
+  .mrow .m1 { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; color: #1f2430; }
+  .mrow .m1 i { font-style: normal; font-size: 12px; font-weight: 800; color: #c2410c; }
+  .mrow .m2 { font-size: 14px; color: #5b6275; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow .mw { flex: 0 0 auto; font-size: 13px; color: #6b7185; }
+  .mrow .mw.none { color: #b42345; font-weight: 700; }
+  .mrow .mw.me { color: #1d3a9a; font-weight: 800; }
+  .mday { display: flex; justify-content: space-between; margin: 12px 4px 6px; font-size: 15px; font-weight: 800; color: #4a5168; }
+  .mday.today { color: #2747b8; }
+  .mday span { font-weight: 600; color: #5b6275; font-size: 13px; }
+  .mday i.late { font-style: normal; color: #c0264a; font-weight: 800; }
+  /* 완결 · 미결 창 — PC AS 탭 회차 판정과 같은 기록 */
+  .vsheet { position: absolute; inset: 0; z-index: 9; background: rgba(20, 24, 36, .45); display: flex; align-items: flex-end; }
+  .vsheet[hidden] { display: none; }
+  .vbox { width: 100%; background: #fff; border-radius: 20px 20px 0 0; padding: 18px 16px 16px; }
+  .vbox h3 { margin: 0; font-size: 20px; font-weight: 800; }
+  .vbox h3.ok { color: #1f7a45; }
+  .vbox h3.ng { color: #b42345; }
+  .vbox .vsub { font-size: 14px; color: #5b6275; margin: 6px 0 12px; line-height: 1.5; }
+  .vbox label { display: block; font-size: 15px; font-weight: 700; margin: 10px 0 6px; }
+  .vbox textarea { width: 100%; min-height: 72px; border: 1px solid #d9dcea; border-radius: 12px; padding: 10px; font-size: 16px; font-family: inherit; box-sizing: border-box; }
+  .vbox .vphoto-btn { display: block; width: 100%; min-height: 56px; font-size: 17px; font-weight: 800; border-radius: 12px; border: 1.5px dashed #9db7ff; background: #eef3ff; color: #2747b8; cursor: pointer; }
+  .vbox .vhint { font-size: 14px; color: #5b6275; margin-top: 6px; line-height: 1.5; word-break: keep-all; }
+  .vbox .vpc { margin-top: 12px; font-size: 14px; color: #2747b8; background: #eef3ff; border-radius: 10px; padding: 8px 10px; line-height: 1.5; }
+  .vbox .vacts { display: flex; gap: 8px; margin-top: 14px; }
+  .vbox .vacts button { flex: 1; min-height: 52px; font-size: 17px; font-weight: 800; border-radius: 12px; border: 1px solid #d9dcea; background: #fff; }
+  .vbox .vacts .vsave.ok { flex: 2; background: #1f9d55; border-color: #1f9d55; color: #fff; }
+  .vbox .vacts .vsave.ng { flex: 2; background: #d63a5c; border-color: #d63a5c; color: #fff; }
+  /* 5판: PC 완료 탭 — 날짜별 완료 목록에 AS 방문(완결 · 미결)도 */
+  [data-screen-panel][hidden] { display: none; }
+  .pcwrap { padding: 20px 16px 40px; overflow-x: auto; }
+  .pc { width: 1500px; margin: 0 auto; background: #f4f5f9; border: 1px solid #dfe2ea; border-radius: 14px; padding: 18px 20px 22px; font-size: 15px; color: #1f2430; }
+  .pc-head { display: flex; align-items: center; gap: 12px; }
+  .pc-head h2 { margin: 0; font-size: 24px; font-weight: 800; }
+  .pc-chip { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #dcf5e8; color: #1f7a45; }
+  .pc-head .sp { flex: 1; }
+  .pc-sel { min-width: 130px; height: 38px; border: 1px solid #d9dcea; border-radius: 10px; background: #fff; display: inline-flex; align-items: center; padding: 0 12px; color: #4a5168; }
+  .pc-days { display: flex; gap: 8px; margin: 14px 0; align-items: center; }
+  .pc-days b { margin-right: 6px; }
+  .pc-day { white-space: nowrap; height: 38px; padding: 0 14px; border: 1px solid #d9dcea; border-radius: 999px; background: #fff; display: inline-flex; align-items: center; font-weight: 600; }
+  .pc-day.on { background: #6a4df0; border-color: #6a4df0; color: #fff; }
+  .pc-day i { font-style: normal; margin-left: 4px; color: #d63a5c; font-weight: 800; }
+  .pc-day.on i { color: #ffd6df; }
+  .pc-cols { display: grid; grid-template-columns: 360px 1fr 340px; gap: 16px; }
+  .pc-col { background: #fff; border-radius: 14px; overflow: hidden; }
+  .pc-qh { display: flex; align-items: baseline; gap: 8px; padding: 14px 16px; }
+  .pc-qh h3 { margin: 0; font-size: 18px; font-weight: 800; }
+  .pc-qh span { color: #7a8196; font-size: 14px; }
+  .pc-qg { display: flex; justify-content: space-between; padding: 8px 16px; background: #f1f2f8; font-weight: 700; font-size: 14px; }
+  .pc-qg span { color: #7a8196; font-weight: 500; }
+  .pc-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-left: 4px solid #3dd598; border-top: 1px solid #eef0f5; }
+  .pc-row.as-ok { border-left-color: #1f9d55; }
+  .pc-row.as-ng { border-left-color: #e0446a; }
+  .pc-row.on { background: #f3f0ff; }
+  .pc-row .t { flex: 1; min-width: 0; }
+  .pc-row .t b { font-size: 16px; }
+  .pc-row .t em { font-style: normal; color: #8a90a2; font-size: 13px; margin-left: 4px; }
+  .pc-row .t div { font-size: 14px; color: #6b7185; margin-top: 3px; }
+  .pc-tag { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .pc-tag.photo { background: #dcf5e8; color: #1f7a45; }
+  .pc-tag.ok { background: #1f9d55; color: #fff; }
+  .pc-tag.ng { background: #e0446a; color: #fff; }
+  .pc-tag.rcv { background: #ffe4ea; color: #b42345; }
+  .pc-det { padding: 18px 22px; border-top: 4px solid #e0446a; }
+  .pc-det .h { display: flex; align-items: center; gap: 10px; }
+  .pc-det .h b { font-size: 22px; }
+  .pc-det .h em { font-style: normal; color: #8a90a2; }
+  .pc-det .h a { margin-left: auto; color: #4f6ef7; font-size: 14px; }
+  .pc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: #f1f2f8; border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+  .pc-grid small { display: block; color: #7a8196; font-size: 13px; }
+  .pc-grid strong { font-size: 16px; }
+  .pc-grid strong.ng { color: #b42345; }
+  .pc-sec { font-weight: 800; margin: 14px 0 8px; }
+  .pc-sec span { font-weight: 500; color: #7a8196; font-size: 14px; }
+  .pc-photos { display: flex; gap: 10px; }
+  .pc-photos span { width: 120px; height: 90px; border-radius: 10px; background: linear-gradient(135deg, #d7e3f5, #eef2fa); display: flex; align-items: flex-end; padding: 6px; font-size: 12px; color: #4a5168; box-sizing: border-box; }
+  .pc-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .pc-box { background: #f1f2f8; border-radius: 12px; padding: 12px 14px; }
+  .pc-box small { display: block; color: #7a8196; font-size: 13px; margin-bottom: 6px; }
+  .pc-box.next { background: #fff1f4; }
+  .pc-acts { display: flex; gap: 10px; margin-top: 16px; }
+  .pc-btn { height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid #d9dcea; background: #fff; font-weight: 700; display: inline-flex; align-items: center; }
+  .pc-btn.pri { background: #4f6ef7; border-color: #4f6ef7; color: #fff; }
+  .pc-as-tabs { display: flex; gap: 6px; padding: 0 16px 10px; }
+  .pc-note { width: 1500px; margin: 12px auto 0; font-size: 14px; color: #4a5168; line-height: 1.6; }
+  /* 5판: 폰 완료 탭 — 지금 화면 그대로, 날짜별 목록에 AS 방문 줄만 더함 */
+  .mc { background: #f8f5ef; }
+  .mc .mc-top { display: flex; align-items: center; padding: 12px 16px; background: #fff; font-size: 20px; font-weight: 800; gap: 14px; }
+  .mc .mc-top span:last-child { margin-left: auto; }
+  .mc-sels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 0; font-size: 13px; color: #6b7185; }
+  .mc-sels div div { margin-top: 4px; height: 44px; border: 1px solid #ddd8cf; border-radius: 12px; background: #fff; display: flex; align-items: center; padding: 0 12px; color: #1f2430; font-size: 15px; }
+  .mc-ring { margin: 12px; padding: 14px; border-radius: 18px; background: #efeaff; display: flex; gap: 14px; align-items: center; }
+  .mc-ring .r { width: 86px; height: 86px; border-radius: 50%; border: 10px solid #3dd598; border-right-color: #7aa7ff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; font-weight: 800; font-size: 18px; }
+  .mc-ring .r small { font-size: 11px; font-weight: 600; color: #6b7185; }
+  .mc-ring b { display: block; font-size: 17px; line-height: 1.35; }
+  .mc-ring small.w { display: block; font-size: 12px; color: #6b7185; margin-bottom: 4px; }
+  .mc-ring .lg { font-size: 12px; color: #4a5168; margin-top: 6px; }
+  .mc-ring .lg i.g { background: #3dd598; }
+  .mc-ring .lg i.b { background: #7aa7ff; }
+  .mc-ring .lg i.p { background: #e0446a; }
+  .mc-ring .lg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; }
+  .mc-h { padding: 4px 16px; font-size: 18px; font-weight: 800; }
+  .mc-h span { font-size: 14px; font-weight: 500; color: #7a8196; margin-left: 6px; }
+  .mc-days { display: flex; gap: 6px; padding: 8px 12px; overflow: hidden; }
+  .mc-days span { flex: 0 0 auto; min-width: 54px; height: 50px; border: 1px solid #ddd8cf; border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+  .mc-days span small { font-size: 11px; font-weight: 500; color: #6b7185; }
+  .mc-days span.on { background: #6a4df0; border-color: #6a4df0; color: #fff; }
+  .mc-days span.on small { color: #e4defc; }
+  .mc-g { display: flex; justify-content: space-between; padding: 10px 16px 6px; font-weight: 800; font-size: 14px; }
+  .mc-g span { font-weight: 500; color: #7a8196; }
+  .mc-list { margin: 0 12px 8px; background: #fff; border-radius: 16px; border-top: 4px solid #3dd598; overflow: hidden; }
+  .mc-row { display: flex; align-items: center; gap: 8px; padding: 13px 14px; border-top: 1px solid #f0ede6; border-left: 4px solid transparent; }
+  .mc-row:first-child { border-top: 0; }
+  .mc-row.as-ok { border-left-color: #1f9d55; }
+  .mc-row.as-ng { border-left-color: #e0446a; }
+  .mc-row .t { flex: 1; min-width: 0; }
+  .mc-row .t b { font-size: 16px; }
+  .mc-row .t em { font-style: normal; color: #8a90a2; font-size: 13px; margin-left: 4px; }
+  .mc-row .t div { font-size: 13px; color: #6b7185; margin-top: 3px; }
+  .mc-row .go { color: #6a4df0; font-weight: 800; }
+</style>
+</head>
+<body>
+<header class="cmp-bar">
+  <span class="cmp-title">AS 시안 (7판)</span>
+  <button class="cmp-tab" role="tab" aria-selected="true" data-screen="phone">기사님 폰 AS 탭</button>
+  <button class="cmp-tab" role="tab" aria-selected="false" data-screen="pc">PC 완료 탭</button>
+  <button class="cmp-tab" role="tab" aria-selected="false" data-screen="mcmp">폰 완료 탭</button>
+  <span class="cmp-note" data-screen-note="phone">왼쪽 = 날짜별 보기, 오른쪽 = 지역별 보기 · 폰 맨 위 [날짜별 | 지역별] 로 서로 바꿉니다 · 줄을 누르면 상세 · 자료는 꾸민 것입니다</span>
+</header>
+
+<div class="stage" data-screen-panel="phone">
+<div>
+<div class="phone">
+  <div class="top">
+    <h1>AS</h1>
+    <div class="me">김대수 기사님 · 회사 전체 AS</div>
+    <div class="view-seg" role="tablist"><button data-view="date" class="on">날짜별</button><button data-view="region">지역별</button></div>
+    <div class="state-row"><button class="on">진행 중 14</button><button>끝낸 AS</button></div>
+  </div>
+  <div class="view" data-view="date">
+  <div class="scroll">
+    <div class="weekbar">
+      <button class="wk-nav" data-wk="-1" aria-label="지난주">‹</button>
+      <div class="week">
+        <div class="wd sun" data-i="0">일<b>13</b><div class="dots"></div></div>
+        <div class="wd" data-i="1">월<b>14</b><div class="dots"><i></i><i></i></div></div>
+        <div class="wd" data-i="2">화<b>15</b><div class="dots"><i></i></div></div>
+        <div class="wd on" data-i="3">수<b>16</b><div class="dots"><i></i><i></i><i></i></div></div>
+        <div class="wd" data-i="4">목<b>17</b><div class="dots"><i></i></div></div>
+        <div class="wd" data-i="5">금<b>18</b><div class="dots"><i></i><i></i></div></div>
+        <div class="wd" data-i="6">토<b>19</b><div class="dots"><i></i><i></i></div></div>
+      </div>
+      <button class="wk-nav" data-wk="1" aria-label="다음 주">›</button>
+    </div>
+    <div class="nodate-bar"><span>날짜 미정 AS 3건</span><span>보기 ›</span></div>
+    <div class="mday" data-day="14"><div>12월 14일 (월) · <i class="late">지남</i></div><span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d1"><span class="mt">09:30</span><div class="mb"><div class="m1">최수아</div><div class="m2">용인 죽전동 · 현관 중문 아래 레일에서 소리가 남</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt">16:00</span><div class="mb"><div class="m1">임재현</div><div class="m2">성남 서현동 · 욕실 수납장 문 경첩 헐거움</div></div><span class="mw">박준</span></div>
+    </div>
+    <div class="mday" data-day="15"><div>12월 15일 (화) · <i class="late">지남</i></div><span>1건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt">오전</span><div class="mb"><div class="m1">문나연</div><div class="m2">서울 가락동 · 신발장 문 한쪽이 안 닫힘</div></div><span class="mw">이정훈</span></div>
+    </div>
+    <div class="mday today" data-day="16">12월 16일 (수) · 오늘<span>3건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d1"><span class="mt">10:00</span><div class="mb"><div class="m1">박서연</div><div class="m2">수원 매탄동 · 드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힘</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오후</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">15:00</span><div class="mb"><div class="m1">오유나</div><div class="m2">수원 세류동 · 주방 상부장 문 한 짝 안 닫힘</div></div><span class="mw">박준</span></div>
+    </div>
+    <div class="mday" data-day="17">12월 17일 (목)<span>1건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">14:00</span><div class="mb"><div class="m1">이도윤</div><div class="m2">성남 정자동 · 신발장 상판 들뜸</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday" data-day="18">12월 18일 (금)<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">11:00</span><div class="mb"><div class="m1">정하린</div><div class="m2">화성 오산동 · 팬트리 선반 한 칸 휨</div></div><span class="mw">이정훈</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">10:00</span><div class="mb"><div class="m1">김하준</div><div class="m2">수원 광교동 · 거실장 서랍 손잡이 빠짐</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday" data-day="19">12월 19일 (토)<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">13:00</span><div class="mb"><div class="m1">윤태오</div><div class="m2">서울 잠실동 · 옷장 손잡이 하나 흔들림</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">오후</span><div class="mb"><div class="m1">배서우</div><div class="m2">화성 병점동 · 현관 수납장 문 틈이 벌어짐</div></div><span class="mw">이정훈</span></div>
+    </div>
+  </div>
+  </div>
+  <div class="view" data-view="region" hidden>
+  <div class="scroll">
+    <div class="regions">
+      <span class="rchip on">전체 <b>14</b></span><span class="rchip">수원 <b>4</b></span><span class="rchip">용인 <b>3</b></span><span class="rchip">성남 <b>2</b></span><span class="rchip">화성 <b>2</b></span><span class="rchip">서울 <b>2</b></span><span class="rchip">그 밖 <b>1</b></span>
+    </div>
+    <div class="mday">수원<span>4건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d1"><span class="mt">오늘</span><div class="mb"><div class="m1">박서연</div><div class="m2">수원 매탄동 · 드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힘</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">오늘</span><div class="mb"><div class="m1">오유나</div><div class="m2">수원 세류동 · 주방 상부장 문 한 짝 안 닫힘</div></div><span class="mw">박준</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/18</span><div class="mb"><div class="m1">김하준</div><div class="m2">수원 광교동 · 거실장 서랍 손잡이 빠짐</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">서지민</div><div class="m2">수원 정자동 · 화장대 거울 뒤 조명 안 켜짐</div></div><span class="mw none">기사 미정</span></div>
+    </div>
+    <div class="mday">용인<span>3건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d1"><span class="mt late">12/14</span><div class="mb"><div class="m1">최수아</div><div class="m2">용인 죽전동 · 현관 중문 아래 레일에서 소리가 남</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오늘</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">강하늘</div><div class="m2">용인 풍덕천동 · 붙박이장 내부 선반 받침 빠짐</div></div><span class="mw none">기사 미정</span></div>
+    </div>
+    <div class="mday">성남<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt late">12/14</span><div class="mb"><div class="m1">임재현</div><div class="m2">성남 서현동 · 욕실 수납장 문 경첩 헐거움</div></div><span class="mw">박준</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/17</span><div class="mb"><div class="m1">이도윤</div><div class="m2">성남 정자동 · 신발장 상판 들뜸</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday">화성<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">12/18</span><div class="mb"><div class="m1">정하린</div><div class="m2">화성 오산동 · 팬트리 선반 한 칸 휨</div></div><span class="mw">이정훈</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/19</span><div class="mb"><div class="m1">배서우</div><div class="m2">화성 병점동 · 현관 수납장 문 틈이 벌어짐</div></div><span class="mw">이정훈</span></div>
+    </div>
+    <div class="mday">서울<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt late">12/15</span><div class="mb"><div class="m1">문나연</div><div class="m2">서울 가락동 · 신발장 문 한쪽이 안 닫힘</div></div><span class="mw">이정훈</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/19</span><div class="mb"><div class="m1">윤태오</div><div class="m2">서울 잠실동 · 옷장 손잡이 하나 흔들림</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday">그 밖<span>1건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">노지훈</div><div class="m2">평택 고덕동 · 주방 하부장 문짝 모서리 깨짐</div></div><span class="mw none">기사 미정</span></div>
+    </div>
+  </div>
+  </div>
+  <nav class="nav"><span><b>🚚</b>출고</span><span><b>🔨</b>시공</span><span class="on"><b>🔧</b>AS</span><span><b>✅</b>완료</span></nav>
+</div>
+<p class="phone-cap"><b>날짜별</b> — 위 일주일 달력에서 날을 누르면 목록이 그 날짜 머리로 넘어갑니다(점 하나 = AS 한 건). 양 끝 ‹ › 로 지난주 · 다음 주를 넘깁니다. 못 끝낸 지난 AS 는 맨 위에 빨간 '지남'으로 먼저 나옵니다. 날짜 미정은 분홍 줄로 따로. 줄 오른쪽에 맡은 기사가 보이고, 내 건은 '나'로 보입니다.</p>
+</div>
+<div>
+<div class="phone">
+  <div class="top">
+    <h1>AS</h1>
+    <div class="me">김대수 기사님 · 회사 전체 AS</div>
+    <div class="view-seg" role="tablist"><button data-view="date">날짜별</button><button data-view="region" class="on">지역별</button></div>
+    <div class="state-row"><button class="on">진행 중 14</button><button>끝낸 AS</button></div>
+  </div>
+  <div class="view" data-view="date" hidden>
+  <div class="scroll">
+    <div class="weekbar">
+      <button class="wk-nav" data-wk="-1" aria-label="지난주">‹</button>
+      <div class="week">
+        <div class="wd sun" data-i="0">일<b>13</b><div class="dots"></div></div>
+        <div class="wd" data-i="1">월<b>14</b><div class="dots"><i></i><i></i></div></div>
+        <div class="wd" data-i="2">화<b>15</b><div class="dots"><i></i></div></div>
+        <div class="wd on" data-i="3">수<b>16</b><div class="dots"><i></i><i></i><i></i></div></div>
+        <div class="wd" data-i="4">목<b>17</b><div class="dots"><i></i></div></div>
+        <div class="wd" data-i="5">금<b>18</b><div class="dots"><i></i><i></i></div></div>
+        <div class="wd" data-i="6">토<b>19</b><div class="dots"><i></i><i></i></div></div>
+      </div>
+      <button class="wk-nav" data-wk="1" aria-label="다음 주">›</button>
+    </div>
+    <div class="nodate-bar"><span>날짜 미정 AS 3건</span><span>보기 ›</span></div>
+    <div class="mday" data-day="14"><div>12월 14일 (월) · <i class="late">지남</i></div><span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d1"><span class="mt">09:30</span><div class="mb"><div class="m1">최수아</div><div class="m2">용인 죽전동 · 현관 중문 아래 레일에서 소리가 남</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt">16:00</span><div class="mb"><div class="m1">임재현</div><div class="m2">성남 서현동 · 욕실 수납장 문 경첩 헐거움</div></div><span class="mw">박준</span></div>
+    </div>
+    <div class="mday" data-day="15"><div>12월 15일 (화) · <i class="late">지남</i></div><span>1건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt">오전</span><div class="mb"><div class="m1">문나연</div><div class="m2">서울 가락동 · 신발장 문 한쪽이 안 닫힘</div></div><span class="mw">이정훈</span></div>
+    </div>
+    <div class="mday today" data-day="16">12월 16일 (수) · 오늘<span>3건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d1"><span class="mt">10:00</span><div class="mb"><div class="m1">박서연</div><div class="m2">수원 매탄동 · 드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힘</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오후</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">15:00</span><div class="mb"><div class="m1">오유나</div><div class="m2">수원 세류동 · 주방 상부장 문 한 짝 안 닫힘</div></div><span class="mw">박준</span></div>
+    </div>
+    <div class="mday" data-day="17">12월 17일 (목)<span>1건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">14:00</span><div class="mb"><div class="m1">이도윤</div><div class="m2">성남 정자동 · 신발장 상판 들뜸</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday" data-day="18">12월 18일 (금)<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">11:00</span><div class="mb"><div class="m1">정하린</div><div class="m2">화성 오산동 · 팬트리 선반 한 칸 휨</div></div><span class="mw">이정훈</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">10:00</span><div class="mb"><div class="m1">김하준</div><div class="m2">수원 광교동 · 거실장 서랍 손잡이 빠짐</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday" data-day="19">12월 19일 (토)<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">13:00</span><div class="mb"><div class="m1">윤태오</div><div class="m2">서울 잠실동 · 옷장 손잡이 하나 흔들림</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">오후</span><div class="mb"><div class="m1">배서우</div><div class="m2">화성 병점동 · 현관 수납장 문 틈이 벌어짐</div></div><span class="mw">이정훈</span></div>
+    </div>
+  </div>
+  </div>
+  <div class="view" data-view="region">
+  <div class="scroll">
+    <div class="regions">
+      <span class="rchip on">전체 <b>14</b></span><span class="rchip">수원 <b>4</b></span><span class="rchip">용인 <b>3</b></span><span class="rchip">성남 <b>2</b></span><span class="rchip">화성 <b>2</b></span><span class="rchip">서울 <b>2</b></span><span class="rchip">그 밖 <b>1</b></span>
+    </div>
+    <div class="mday">수원<span>4건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d1"><span class="mt">오늘</span><div class="mb"><div class="m1">박서연</div><div class="m2">수원 매탄동 · 드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힘</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">오늘</span><div class="mb"><div class="m1">오유나</div><div class="m2">수원 세류동 · 주방 상부장 문 한 짝 안 닫힘</div></div><span class="mw">박준</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/18</span><div class="mb"><div class="m1">김하준</div><div class="m2">수원 광교동 · 거실장 서랍 손잡이 빠짐</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">서지민</div><div class="m2">수원 정자동 · 화장대 거울 뒤 조명 안 켜짐</div></div><span class="mw none">기사 미정</span></div>
+    </div>
+    <div class="mday">용인<span>3건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d1"><span class="mt late">12/14</span><div class="mb"><div class="m1">최수아</div><div class="m2">용인 죽전동 · 현관 중문 아래 레일에서 소리가 남</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d2"><span class="mt">오늘</span><div class="mb"><div class="m1">한지우<i>재발</i></div><div class="m2">용인 보정동 · 붙박이장 문짝 처짐 다시 생김</div></div><span class="mw me">나</span></div>
+      <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">강하늘</div><div class="m2">용인 풍덕천동 · 붙박이장 내부 선반 받침 빠짐</div></div><span class="mw none">기사 미정</span></div>
+    </div>
+    <div class="mday">성남<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt late">12/14</span><div class="mb"><div class="m1">임재현</div><div class="m2">성남 서현동 · 욕실 수납장 문 경첩 헐거움</div></div><span class="mw">박준</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/17</span><div class="mb"><div class="m1">이도윤</div><div class="m2">성남 정자동 · 신발장 상판 들뜸</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday">화성<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt">12/18</span><div class="mb"><div class="m1">정하린</div><div class="m2">화성 오산동 · 팬트리 선반 한 칸 휨</div></div><span class="mw">이정훈</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/19</span><div class="mb"><div class="m1">배서우</div><div class="m2">화성 병점동 · 현관 수납장 문 틈이 벌어짐</div></div><span class="mw">이정훈</span></div>
+    </div>
+    <div class="mday">서울<span>2건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-late="1" data-open="d3"><span class="mt late">12/15</span><div class="mb"><div class="m1">문나연</div><div class="m2">서울 가락동 · 신발장 문 한쪽이 안 닫힘</div></div><span class="mw">이정훈</span></div>
+      <div class="mrow" data-open="d3"><span class="mt">12/19</span><div class="mb"><div class="m1">윤태오</div><div class="m2">서울 잠실동 · 옷장 손잡이 하나 흔들림</div></div><span class="mw me">나</span></div>
+    </div>
+    <div class="mday">그 밖<span>1건</span></div>
+    <div class="mlist">
+      <div class="mrow" data-open="d3"><span class="mt nd">미정</span><div class="mb"><div class="m1">노지훈</div><div class="m2">평택 고덕동 · 주방 하부장 문짝 모서리 깨짐</div></div><span class="mw none">기사 미정</span></div>
+    </div>
+  </div>
+  </div>
+  <nav class="nav"><span><b>🚚</b>출고</span><span><b>🔨</b>시공</span><span class="on"><b>🔧</b>AS</span><span><b>✅</b>완료</span></nav>
+</div>
+<p class="phone-cap"><b>지역별</b> — 위 지역 단추(시 단위)로 고르면 그 지역만. 지역 안에서는 가까운 날짜 순, 날짜 미정은 그 지역 맨 아래. 같은 동네 AS 를 묶어 돌기 좋습니다.</p>
+</div>
+</div>
+
+
+<div class="stage" data-screen-panel="mcmp" hidden>
+<div>
+<div class="phone mc">
+  <div class="mc-top"><span>☰</span><span>완료</span><span>⌕</span></div>
+  <div class="scroll">
+    <div class="mc-sels"><div>시공 기사<div>전체</div></div><div>영업 담당<div>전체</div></div></div>
+    <div class="mc-ring"><div class="r">4/5<small>완료</small></div><div><small class="w">이번 주 · 12월 13일(일) ~ 19일(토)</small><b>시공 5곳 가운데 4곳이 완료됐습니다</b><div class="lg"><i class="g"></i>완료 4<i class="b"></i>남음 1<i class="p"></i>AS 3</div></div></div>
+    <div class="mc-h">완료<span>이번 주 7건 · 시공 4 · AS 3</span></div>
+    <div class="mc-days"><span class="on">전체<small>이번 주</small></span><span>오늘<small>4건</small></span><span>어제<small>2건</small></span><span>14<small>월 1건</small></span><span>13<small>일 0건</small></span></div>
+    <div class="mc-g">12월 16일(수) · 오늘<span>4건</span></div>
+    <div class="mc-list">
+      <div class="mc-row "><div class="t"><b>정민호</b><em>#4969</em><div>김시공</div></div><span class="pc-tag photo">사진 3</span><span class="go">›</span></div>
+      <div class="mc-row as-ng"><div class="t"><b>한지우</b><em>#4521</em><div>AS 2번째 · 김대수</div></div><span class="pc-tag ng">AS 미결</span><span class="go">›</span></div>
+      <div class="mc-row as-ok"><div class="t"><b>박서연</b><em>#4610</em><div>AS 1번째 · 김대수</div></div><span class="pc-tag ok">AS 완결 · 사진 2</span><span class="go">›</span></div>
+      <div class="mc-row "><div class="t"><b>최가은</b><em>#4968</em><div>박준</div></div><span class="pc-tag photo">사진 5</span><span class="go">›</span></div>
+    </div>
+    <div class="mc-g">12월 15일(화) · 어제<span>2건</span></div>
+    <div class="mc-list">
+      <div class="mc-row as-ok"><div class="t"><b>오유나</b><em>#4402</em><div>AS 1번째 · 박준</div></div><span class="pc-tag ok">AS 완결 · 사진 1</span><span class="go">›</span></div>
+      <div class="mc-row "><div class="t"><b>강도현</b><em>#4955</em><div>이정훈</div></div><span class="pc-tag photo">사진 4</span><span class="go">›</span></div>
+    </div>
+  </div>
+  <nav class="nav"><span><b>🚚</b>출고</span><span><b>🔨</b>시공</span><span><b>🔧</b>AS</span><span class="on"><b>✅</b>완료</span></nav>
+</div>
+<p class="phone-cap"><b>폰 완료 탭</b> — 지금 화면 그대로이고, 날짜별 완료 목록에 AS 방문 줄만 더합니다. 초록 줄 = AS 완결, 빨간 줄 = AS 미결. 위 요약의 'AS' 숫자와 날짜 단추 건수에도 함께 셉니다. 줄을 누르면 지금처럼 자세히가 열립니다.</p>
+</div>
+</div>
+
+<div class="pcwrap" data-screen-panel="pc" hidden>
+<div class="pc">
+  <div class="pc-head"><h2>완료 — 시공 사진 보기</h2><span class="pc-chip">오늘 끝남 4건</span><span class="sp"></span>시공 기사 <span class="pc-sel">전체</span> 영업 담당 <span class="pc-sel">전체</span> <span class="pc-sel">고객 이름 · 주문 번호</span></div>
+  <div class="pc-days"><b>날짜</b><span class="pc-day on">전체 이번 주</span><span class="pc-day">오늘 4건</span><span class="pc-day">어제 2건</span><span class="pc-day">14일 월 1건</span><span class="pc-day">13일 일 0건</span><span class="pc-day">12일 토 0건</span><span class="pc-day">11일 금 0건</span><span class="pc-day">다른 날 고르기</span></div>
+  <div class="pc-cols">
+    <div class="pc-col">
+      <div class="pc-qh"><h3>완료</h3><span>이번 주 7건 · 시공 4 · AS 3</span></div>
+      <div class="pc-qg">12월 16일(수) · 오늘<span>4건</span></div>
+      <div class="pc-row "><div class="t"><b>정민호</b><em>#4969</em><div>김시공 · 영업 오세라</div></div><span class="pc-tag photo">사진 3</span></div>
+      <div class="pc-row as-ng on"><div class="t"><b>한지우</b><em>#4521</em><div>AS 2번째 · 김대수</div></div><span class="pc-tag ng">AS 미결</span></div>
+      <div class="pc-row as-ok"><div class="t"><b>박서연</b><em>#4610</em><div>AS 1번째 · 김대수</div></div><span class="pc-tag ok">AS 완결 · 사진 2</span></div>
+      <div class="pc-row "><div class="t"><b>최가은</b><em>#4968</em><div>박준 · 영업 이하늘</div></div><span class="pc-tag photo">사진 5</span></div>
+      <div class="pc-qg">12월 15일(화) · 어제<span>2건</span></div>
+      <div class="pc-row as-ok"><div class="t"><b>오유나</b><em>#4402</em><div>AS 1번째 · 박준</div></div><span class="pc-tag ok">AS 완결 · 사진 1</span></div>
+      <div class="pc-row "><div class="t"><b>강도현</b><em>#4955</em><div>이정훈 · 영업 오세라</div></div><span class="pc-tag photo">사진 4</span></div>
+      <div class="pc-qg">12월 14일(월)<span>1건</span></div>
+      <div class="pc-row "><div class="t"><b>윤서진</b><em>#4950</em><div>김시공 · 영업 이하늘</div></div><span class="pc-tag photo">사진 2</span></div>
+    </div>
+    <div class="pc-col pc-det">
+      <div class="h"><span class="pc-tag ng">AS 미결</span><b>한지우</b><em>#4521</em><a href="#">주문 자세히 열기</a></div>
+      <div class="pc-grid">
+        <div><small>AS 방문일</small><strong>12-16(수)</strong></div>
+        <div><small>AS 기사</small><strong>김대수</strong></div>
+        <div><small>회차</small><strong class="ng">2번째 미결 → 3번째</strong></div>
+        <div><small>영업 담당</small><strong>오세라</strong></div>
+      </div>
+      <div class="pc-sec">완료 사진 2장 <span>· 김대수 · 12/16 15:40 · 누르면 화면 가득 크게</span></div>
+      <div class="pc-photos"><span>문짝 처짐</span><span>경첩 자리</span></div>
+      <div class="pc-sec">AS 내용</div>
+      <div>붙박이장 가운데 문짝이 다시 처졌습니다. 지난번(11/05) 경첩 조절 후 3주 만에 같은 문제입니다.</div>
+      <div class="pc-boxes">
+        <div class="pc-box"><small>기사님이 남긴 말</small>경첩으로는 안 잡힙니다. 문짝 교체가 필요해서 새 문짝 주문 부탁드립니다.</div>
+        <div class="pc-box next"><small>다음 할 일</small>3번째 AS 방문 날짜를 잡아 주세요. AS 탭에 '날짜 미정'으로 올라가 있습니다.</div>
+      </div>
+      <div class="pc-acts"><span class="pc-btn pri">AS 탭에서 열기</span><span class="pc-btn">비용 청구</span></div>
+    </div>
+    <div class="pc-col">
+      <div class="pc-qh"><h3>AS</h3><span>접수 60 · 끝 0</span></div>
+      <div class="pc-as-tabs"><span class="pc-day on">전체 60</span><span class="pc-day">날짜 미정 32</span><span class="pc-day">방문 잡힘 28</span></div>
+      <div class="pc-row as-ng"><div class="t"><b>한지우</b><em>#4521</em><div>3번째 · 방문 날짜 미정 · 김대수</div></div><span class="pc-tag rcv">AS 접수</span></div>
+      <div class="pc-row as-ng"><div class="t"><b>서지민</b><em>#4487</em><div>방문 날짜 미정 · 기사 미정</div></div><span class="pc-tag rcv">AS 접수</span></div>
+      <div class="pc-row as-ng"><div class="t"><b>이도윤</b><em>#4533</em><div>12-17(목) 방문 · 김대수</div></div><span class="pc-tag rcv">AS 접수</span></div>
+      <div class="pc-row as-ng"><div class="t"><b>강하늘</b><em>#4490</em><div>방문 날짜 미정 · 기사 미정</div></div><span class="pc-tag rcv">AS 접수</span></div>
+    </div>
+  </div>
+</div>
+<p class="pc-note"><b>바뀌는 곳은 왼쪽 '완료' 칸 하나입니다.</b> 기사님이 폰에서 [완결]이나 [미결]을 누른 AS 방문이 방문한 날짜 아래에 시공 완료와 함께 들어갑니다. 초록 줄은 AS 완결, 빨간 줄은 AS 미결입니다. 위 날짜 단추의 건수에도 AS 가 함께 셉니다. 줄을 누르면 가운데 칸에 완료 사진 · 기사님이 남긴 말 · 다음 할 일이 나옵니다. 미결인 건은 오른쪽 AS 칸에 다음 회차로 다시 올라갑니다. 가운데 · 오른쪽 칸의 모양은 지금과 같습니다.</p>
+</div>
+
+<template id="d1">
+<div class="detail" data-name="박서연" data-round="1" hidden>
+  <div class="dhead">
+    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>박서연</h2><span class="badge b-today">1번째 AS · 방문 예정</span></div>
+  </div>
+  <div class="scroll">
+    <div class="sec">
+      <h3>일정</h3>
+      <div class="dates">
+        <div>접수<b>12/10</b></div>
+        <div class="visit">방문<b>오늘 10:00</b></div>
+        <div>완료<b>-</b></div>
+      </div>
+      <div class="avail">방문 가능 · 평일 · 오전</div>
+      <div class="avail">AS 기사 · <b>김대수</b></div>
+    </div>
+
+    <div class="sec">
+      <h3>AS 내용</h3>
+      <div class="body-text">드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힙니다.
+맨 아래 칸, 왼쪽 레일입니다.</div>
+    </div>
+
+    <div class="sec" data-ptabs>
+      <h3>사진 · 도면</h3>
+      <div class="ptabs" role="tablist">
+        <button class="ptab cust" role="tab" aria-selected="true" data-p="cust">고객 AS 사진<span class="n">3</span></button>
+        <button class="ptab asdw" role="tab" aria-selected="false" data-p="asdw">AS 도면<span class="n">0</span></button>
+        <button class="ptab done" role="tab" aria-selected="false" data-p="done">지난 AS 완료 사진<span class="n">0</span></button>
+        <button class="ptab orig" role="tab" aria-selected="false" data-p="orig">원래 도면<span class="n">2</span></button>
+        <button class="ptab cons" role="tab" aria-selected="false" data-p="cons">시공 사진<span class="n">6</span></button>
+      </div>
+      <div class="ppanel" data-p="cust">
+        <div class="psrc">고객이 보낸 사진 · 12/10 접수 때 올림</div>
+        <div class="grid"><div class="ph cust"><span>고객</span></div><div class="ph cust"><span>고객</span></div><div class="ph cust"><span>고객</span></div></div>
+      </div>
+      <div class="ppanel" data-p="asdw" hidden><div class="empty">이 AS 는 도면팀에 AS 도면을 부탁하지 않았습니다.</div></div>
+      <div class="ppanel" data-p="done" hidden><div class="empty">이번이 첫 AS 라 지난 AS 완료 사진은 없습니다.</div></div>
+      <div class="ppanel" data-p="orig" hidden>
+        <div class="psrc">처음 시공 때 최종 도면 · 11/20 확정</div>
+        <div class="dw orig"><svg viewBox="0 0 300 120"><rect x="20" y="15" width="260" height="90" fill="none" stroke="#7a5ae0" stroke-width="2"/><line x1="107" y1="15" x2="107" y2="105" stroke="#7a5ae0"/><line x1="194" y1="15" x2="194" y2="105" stroke="#7a5ae0"/><line x1="194" y1="60" x2="280" y2="60" stroke="#7a5ae0"/><line x1="194" y1="82" x2="280" y2="82" stroke="#7a5ae0"/></svg><div class="dw-cap"><b>드레스룸 1장</b><span>크게 보기 ›</span></div></div>
+      </div>
+      <div class="ppanel" data-p="cons" hidden>
+        <div class="psrc">시공 끝난 날 기사님이 올린 사진 · 11/28</div>
+        <div class="grid"><div class="ph cons"><span>시공</span></div><div class="ph cons"><span>시공</span></div><div class="ph cons"><span>시공</span></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>원래 시공</h3>
+      <dl class="kv">
+        <dt>시공일</dt><dd>11월 28일</dd>
+        <dt>시공자</dt><dd>이정훈</dd>
+        <dt>제품</dt><dd>드레스룸 3자 · 서랍장 2단</dd>
+      </dl>
+    </div>
+
+    <div class="sec">
+      <h3>지난 AS</h3>
+      <div class="empty">이번이 첫 AS 입니다.</div>
+    </div>
+
+    <div class="sec">
+      <h3>AS 기록 <small>최근 것이 위</small></h3>
+      <ul class="tl">
+        <li class="k-in"><div class="when">12/11 15:02 · <span class="who">최민지</span></div>방문 날짜 12/16 오전 10시로 잡음 (고객 통화)</li>
+        <li class="k-in"><div class="when">12/10 11:20 · <span class="who">최민지</span></div>AS 접수 — 고객 사진 3장</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>고객</h3>
+      <dl class="kv">
+        <dt>전화</dt><dd><a href="#">010-1234-5678</a></dd>
+        <dt>주소</dt><dd>수원 영통구 매탄동 래미안 103동 1204호</dd>
+        <dt>발주처</dt><dd>라홈 직영</dd>
+        <dt>영업 담당</dt><dd>최민지</dd>
+        <dt>방문 방식</dt><dd>기사님이 방문</dd>
+        <dt>비용</dt><dd><span class="badge b-free">무상</span></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="dfoot"><button class="call-btn">전화</button><button class="call-btn">길찾기</button><button class="ok-btn">완결</button><button class="ng-btn">미결</button></div>
+</div>
+</template>
+
+<!-- ================= 상세 d2: 한지우(2번째 AS · AS 도면 확정) ================= -->
+<template id="d2">
+<div class="detail" data-name="한지우" data-round="2" hidden>
+  <div class="dhead">
+    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>한지우</h2><span class="badge b-today">2번째 AS · 방문 예정</span></div>
+    <div class="marks"><span class="badge b-re">재발</span></div>
+  </div>
+  <div class="scroll">
+    <div class="sec">
+      <h3>일정</h3>
+      <div class="dates">
+        <div>접수<b>12/08</b></div>
+        <div class="visit">방문<b>오늘 오후</b></div>
+        <div>완료<b>-</b></div>
+      </div>
+      <div class="avail">방문 가능 · 주말 · 오후</div>
+      <div class="avail">AS 기사 · <b>김대수</b></div>
+      <div class="drift">출고 일정에는 12/17로 잡혀 있어요. 어느 날 가는지 사무실에 물어보세요.</div>
+    </div>
+
+    <div class="sec">
+      <h3>AS 내용</h3>
+      <div class="body-text">붙박이장 가운데 문짝이 다시 처졌습니다.
+지난번(11/05) 경첩 조절 후 3주 만에 같은 문입니다.
+이번에는 경첩 교체 + 문짝 새로 (AS 도면 참고).</div>
+    </div>
+
+    <div class="sec" data-ptabs>
+      <h3>사진 · 도면</h3>
+      <div class="ptabs" role="tablist">
+        <button class="ptab cust" role="tab" aria-selected="false" data-p="cust">고객 AS 사진<span class="n">3</span></button>
+        <button class="ptab asdw" role="tab" aria-selected="true" data-p="asdw">AS 도면<span class="n">1</span></button>
+        <button class="ptab done" role="tab" aria-selected="false" data-p="done">지난 AS 완료 사진<span class="n">2</span></button>
+        <button class="ptab orig" role="tab" aria-selected="false" data-p="orig">원래 도면<span class="n">1</span></button>
+        <button class="ptab cons" role="tab" aria-selected="false" data-p="cons">시공 사진<span class="n">4</span></button>
+      </div>
+      <div class="ppanel" data-p="cust" hidden>
+        <div class="psrc">고객이 보낸 사진 · 이번 AS(12/08 접수)</div>
+        <div class="grid"><div class="ph cust"><span>고객</span></div><div class="ph cust"><span>고객</span></div><div class="ph cust video"><span>영상</span></div></div>
+      </div>
+      <div class="ppanel" data-p="asdw">
+        <div class="psrc">도면팀이 이번 AS 에 맞춰 그린 도면 · 원래 도면과 따로입니다</div>
+        <div class="dw"><svg viewBox="0 0 300 120"><rect x="105" y="10" width="90" height="100" fill="#eef3ff" stroke="#4f6ef7" stroke-width="2"/><circle cx="115" cy="30" r="4" fill="#4f6ef7"/><circle cx="115" cy="90" r="4" fill="#4f6ef7"/><text x="150" y="64" font-size="12" text-anchor="middle" fill="#1f45b5">문짝 새로</text><text x="150" y="80" font-size="11" text-anchor="middle" fill="#1f45b5">448 × 2280</text></svg>
+          <div class="dw-cap"><b>1차 AS 도면 · 확정 12/12</b><span>크게 보기 ›</span></div></div>
+        <div class="req"><b>도면팀에 부탁한 글</b> · 오세라 12/08
+가운데 문짝 1장 새로, 경첩 자리 위아래 그대로.</div>
+      </div>
+      <div class="ppanel" data-p="done" hidden>
+        <div class="psrc">지난 AS(1번째) 완료 때 기사님이 올린 사진 · 11/05 김대수</div>
+        <div class="grid"><div class="ph done"><span>완료</span></div><div class="ph done"><span>완료</span></div></div>
+      </div>
+      <div class="ppanel" data-p="orig" hidden>
+        <div class="psrc">처음 시공 때 최종 도면 · 10/22 확정</div>
+        <div class="dw orig"><svg viewBox="0 0 300 120"><rect x="20" y="10" width="260" height="100" fill="none" stroke="#7a5ae0" stroke-width="2"/><line x1="107" y1="10" x2="107" y2="110" stroke="#7a5ae0"/><line x1="194" y1="10" x2="194" y2="110" stroke="#7a5ae0"/></svg><div class="dw-cap"><b>붙박이장 1장</b><span>크게 보기 ›</span></div></div>
+      </div>
+      <div class="ppanel" data-p="cons" hidden>
+        <div class="psrc">처음 시공 끝난 날 사진 · 10/30</div>
+        <div class="grid"><div class="ph cons"><span>시공</span></div><div class="ph cons"><span>시공</span></div><div class="ph cons"><span>시공</span></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>원래 시공</h3>
+      <dl class="kv">
+        <dt>시공일</dt><dd>10월 30일</dd>
+        <dt>시공자</dt><dd>김대수</dd>
+        <dt>제품</dt><dd>붙박이장 4자 · 여닫이 문 3짝</dd>
+      </dl>
+    </div>
+
+    <div class="sec">
+      <h3>AS 회차</h3>
+      <table class="rounds">
+        <tr><th>회차</th><th>접수</th><th>완료</th><th>결과</th></tr>
+        <tr><td>1번째</td><td>11/01</td><td>11/05</td><td class="ok">완결</td></tr>
+        <tr><td>2번째</td><td>12/08</td><td>-</td><td class="now">지금</td></tr>
+      </table>
+    </div>
+
+    <div class="sec">
+      <h3>AS 기록 <small>최근 것이 위</small></h3>
+      <ul class="tl">
+        <li class="k-in"><div class="when">12/14 10:05 · <span class="who">오세라</span></div>미결 표시 — 문짝 생산 날짜 확인 중</li>
+        <li class="k-dw"><div class="when">12/12 17:40 · <span class="who">도면팀 박도윤</span></div>AS 도면 1차 확정</li>
+        <li class="k-dw"><div class="when">12/08 14:10 · <span class="who">오세라</span></div>도면팀에 AS 도면 부탁</li>
+        <li class="k-in"><div class="when">12/08 13:55 · <span class="who">오세라</span></div>AS 접수(2번째) — 고객 사진 2장 · 영상 1개</li>
+        <li class="k-done"><div class="when">11/05 16:20 · <span class="who">김대수</span></div>AS 완료 — 경첩 조절, 문 수평 맞춤 · 완료 사진 2장</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>고객</h3>
+      <dl class="kv">
+        <dt>전화</dt><dd><a href="#">010-9876-5432</a></dd>
+        <dt>주소</dt><dd>용인 기흥구 보정동 123-4 단독주택</dd>
+        <dt>발주처</dt><dd>하우드</dd>
+        <dt>영업 담당</dt><dd>오세라</dd>
+        <dt>방문 방식</dt><dd>기사님이 방문</dd>
+        <dt>비용</dt><dd><span class="badge b-paid">유상 · 청구 전</span></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="dfoot"><button class="call-btn">전화</button><button class="call-btn">길찾기</button><button class="ok-btn">완결</button><button class="ng-btn">미결</button></div>
+</div>
+</template>
+
+<!-- ===== 상세 d3: 남의 건 · 기사 미정 · 앞날 건 — 단추 줄은 [전화][길찾기] 만 (완결 · 미결 없음) ===== -->
+<template id="d3">
+<div class="detail" data-name="박서연" data-round="1" hidden>
+  <div class="dhead">
+    <div class="dhead-row"><button data-close aria-label="뒤로">←</button><h2>박서연</h2><span class="badge b-today">1번째 AS · 방문 예정</span></div>
+  </div>
+  <div class="scroll">
+    <div class="sec">
+      <h3>일정</h3>
+      <div class="dates">
+        <div>접수<b>12/10</b></div>
+        <div class="visit">방문<b>오늘 10:00</b></div>
+        <div>완료<b>-</b></div>
+      </div>
+      <div class="avail">방문 가능 · 평일 · 오전</div>
+      <div class="avail">AS 기사 · <b data-f="driver">김대수</b></div>
+    </div>
+
+    <div class="sec">
+      <h3>AS 내용</h3>
+      <div class="body-text">드레스룸 서랍 레일 한쪽이 내려앉아 서랍이 끝까지 안 닫힙니다.
+맨 아래 칸, 왼쪽 레일입니다.</div>
+    </div>
+
+    <div class="sec" data-ptabs>
+      <h3>사진 · 도면</h3>
+      <div class="ptabs" role="tablist">
+        <button class="ptab cust" role="tab" aria-selected="true" data-p="cust">고객 AS 사진<span class="n">3</span></button>
+        <button class="ptab asdw" role="tab" aria-selected="false" data-p="asdw">AS 도면<span class="n">0</span></button>
+        <button class="ptab done" role="tab" aria-selected="false" data-p="done">지난 AS 완료 사진<span class="n">0</span></button>
+        <button class="ptab orig" role="tab" aria-selected="false" data-p="orig">원래 도면<span class="n">2</span></button>
+        <button class="ptab cons" role="tab" aria-selected="false" data-p="cons">시공 사진<span class="n">6</span></button>
+      </div>
+      <div class="ppanel" data-p="cust">
+        <div class="psrc">고객이 보낸 사진 · 12/10 접수 때 올림</div>
+        <div class="grid"><div class="ph cust"><span>고객</span></div><div class="ph cust"><span>고객</span></div><div class="ph cust"><span>고객</span></div></div>
+      </div>
+      <div class="ppanel" data-p="asdw" hidden><div class="empty">이 AS 는 도면팀에 AS 도면을 부탁하지 않았습니다.</div></div>
+      <div class="ppanel" data-p="done" hidden><div class="empty">이번이 첫 AS 라 지난 AS 완료 사진은 없습니다.</div></div>
+      <div class="ppanel" data-p="orig" hidden>
+        <div class="psrc">처음 시공 때 최종 도면 · 11/20 확정</div>
+        <div class="dw orig"><svg viewBox="0 0 300 120"><rect x="20" y="15" width="260" height="90" fill="none" stroke="#7a5ae0" stroke-width="2"/><line x1="107" y1="15" x2="107" y2="105" stroke="#7a5ae0"/><line x1="194" y1="15" x2="194" y2="105" stroke="#7a5ae0"/><line x1="194" y1="60" x2="280" y2="60" stroke="#7a5ae0"/><line x1="194" y1="82" x2="280" y2="82" stroke="#7a5ae0"/></svg><div class="dw-cap"><b>드레스룸 1장</b><span>크게 보기 ›</span></div></div>
+      </div>
+      <div class="ppanel" data-p="cons" hidden>
+        <div class="psrc">시공 끝난 날 기사님이 올린 사진 · 11/28</div>
+        <div class="grid"><div class="ph cons"><span>시공</span></div><div class="ph cons"><span>시공</span></div><div class="ph cons"><span>시공</span></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>원래 시공</h3>
+      <dl class="kv">
+        <dt>시공일</dt><dd>11월 28일</dd>
+        <dt>시공자</dt><dd>이정훈</dd>
+        <dt>제품</dt><dd>드레스룸 3자 · 서랍장 2단</dd>
+      </dl>
+    </div>
+
+    <div class="sec">
+      <h3>지난 AS</h3>
+      <div class="empty">이번이 첫 AS 입니다.</div>
+    </div>
+
+    <div class="sec">
+      <h3>AS 기록 <small>최근 것이 위</small></h3>
+      <ul class="tl">
+        <li class="k-in"><div class="when">12/11 15:02 · <span class="who">최민지</span></div>방문 날짜 12/16 오전 10시로 잡음 (고객 통화)</li>
+        <li class="k-in"><div class="when">12/10 11:20 · <span class="who">최민지</span></div>AS 접수 — 고객 사진 3장</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>고객</h3>
+      <dl class="kv">
+        <dt>전화</dt><dd><a href="#">010-1234-5678</a></dd>
+        <dt>주소</dt><dd>수원 영통구 매탄동 래미안 103동 1204호</dd>
+        <dt>발주처</dt><dd>라홈 직영</dd>
+        <dt>영업 담당</dt><dd>최민지</dd>
+        <dt>방문 방식</dt><dd>기사님이 방문</dd>
+        <dt>비용</dt><dd><span class="badge b-free">무상</span></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="dfoot"><div class="dnote" data-d3-note></div><button class="call-btn">전화</button><button class="call-btn">길찾기</button></div>
+</div>
+</template>
+
+
+<template id="vsheet">
+<div class="vsheet" hidden>
+  <div class="vbox">
+    <h3 data-v-title></h3>
+    <div class="vsub" data-v-sub></div>
+    <label>완료 사진</label>
+    <button class="vphoto-btn" type="button">사진 찍기 · 앨범에서 고르기</button>
+    <div class="vthumbs"><div class="vthumb">사진 1<button type="button" aria-label="사진 빼기">×</button></div><div class="vthumb">사진 2<button type="button" aria-label="사진 빼기">×</button></div></div>
+    <div class="vhint">사진은 넣지 않아도 저장됩니다.</div>
+    <label data-v-label></label>
+    <textarea data-v-text></textarea>
+    <div class="vacts"><button data-v-cancel>취소</button><button class="vsave" data-v-save></button></div>
+  </div>
+</div>
+</template>
+<script>
+  document.querySelectorAll('[data-screen]').forEach(function (t) {
+    t.addEventListener('click', function () {
+      document.querySelectorAll('[data-screen]').forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
+      document.querySelectorAll('[data-screen-panel]').forEach(function (p) { p.hidden = p.dataset.screenPanel !== t.dataset.screen; });
+      document.querySelectorAll('[data-screen-note]').forEach(function (p) { p.hidden = p.dataset.screenNote !== t.dataset.screen; });
+    });
+  });
+
+  document.querySelectorAll('.phone').forEach(function (ph) {
+    ph.querySelectorAll('.view-seg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        ph.querySelectorAll('.view-seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        ph.querySelectorAll('.view').forEach(function (v) { v.hidden = v.dataset.view !== b.dataset.view; });
+      });
+    });
+
+    /* 달력: 날을 누르면 목록이 그 날짜 머리로 넘어가고, ‹ › 로 주를 넘긴다(시안이라 숫자만 바뀜) */
+    ph.querySelectorAll('.view[data-view="date"]').forEach(function (view) {
+      var sc = view.querySelector('.scroll'), week = view.querySelector('.week');
+      var cells = week.querySelectorAll('.wd'), wk = 0, base = new Date(2026, 11, 13);
+      function paint() {
+        cells.forEach(function (c, i) {
+          var d = new Date(base.getTime()); d.setDate(base.getDate() + wk * 7 + i);
+          c.querySelector('b').textContent = d.getDate();
+          c.classList.toggle('on', wk === 0 && i === 3);
+        });
+        week.classList.toggle('moved', wk !== 0);
+      }
+      view.querySelectorAll('.wk-nav').forEach(function (n) {
+        n.addEventListener('click', function () { wk += Number(n.dataset.wk); paint(); });
+      });
+      cells.forEach(function (c) {
+        c.addEventListener('click', function () {
+          cells.forEach(function (x) { x.classList.toggle('on', x === c); });
+          if (wk !== 0) { return; }
+          var want = Number(c.querySelector('b').textContent), target = null;
+          view.querySelectorAll('.mday[data-day]').forEach(function (h) {
+            if (!target && Number(h.dataset.day) >= want) { target = h; }
+          });
+          if (target) { sc.scrollTop += target.getBoundingClientRect().top - sc.getBoundingClientRect().top - 4; }
+        });
+      });
+    });
+
+    /* 완결 · 미결 창: 열린 상세의 고객 이름 · 회차로 글을 만든다 */
+    var sheet = document.getElementById('vsheet').content.firstElementChild.cloneNode(true);
+    ph.appendChild(sheet);
+    var V = {
+      ok: {
+        title: function (n, r) { return n + ' 님 ' + r + '번째 AS 를 완결로 정할까요?'; },
+        sub: function () { return '이번 AS 를 끝냅니다.'; },
+        label: '한 줄 메모 (비워도 됩니다)', save: '완결 저장', ph: '예: 경첩 교체, 문 수평 맞춤'
+      },
+      ng: {
+        title: function (n, r) { return n + ' 님 ' + r + '번째 AS 를 미결로 정할까요?'; },
+        sub: function (n, r) { return '다시 가야 하는 AS 입니다. 다음 회차(' + (r + 1) + '번째)가 열리고, 사무실이 방문 날짜를 잡습니다.'; },
+        label: '다시 가야 하는 까닭 (비워도 됩니다)', save: '미결 저장', ph: '예: 문짝 교체 필요, 새 문짝 주문'
+      }
+    };
+    function openSheet(k, det) {
+      var v = V[k], n = det.dataset.name, r = Number(det.dataset.round);
+      sheet.querySelector('[data-v-title]').textContent = v.title(n, r);
+      sheet.querySelector('[data-v-title]').className = k;
+      sheet.querySelector('[data-v-sub]').textContent = v.sub(n, r);
+      sheet.querySelector('[data-v-label]').textContent = v.label;
+      sheet.querySelector('[data-v-text]').placeholder = v.ph;
+      var b = sheet.querySelector('[data-v-save]'); b.textContent = v.save; b.className = 'vsave ' + k;
+      sheet.hidden = false;
+    }
+    sheet.querySelector('[data-v-cancel]').addEventListener('click', function () { sheet.hidden = true; });
+    sheet.querySelector('[data-v-save]').addEventListener('click', function () { sheet.hidden = true; });
+    ph.addEventListener('click', function (e) {
+      var det = e.target.closest('.detail');
+      if (!det) { return; }
+      if (e.target.closest('.ok-btn')) openSheet('ok', det);
+      if (e.target.closest('.ng-btn')) openSheet('ng', det);
+    });
+
+    var details = {};
+    ['d1', 'd2', 'd3'].forEach(function (id) {
+      var node = document.getElementById(id).content.firstElementChild.cloneNode(true);
+      ph.appendChild(node); details[id] = node;
+      node.querySelector('[data-close]').addEventListener('click', function () { node.hidden = true; });
+      node.querySelectorAll('[data-ptabs]').forEach(function (box) {
+        box.querySelectorAll('.ptab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            box.querySelectorAll('.ptab').forEach(function (x) { x.setAttribute('aria-selected', x === tab ? 'true' : 'false'); });
+            box.querySelectorAll('.ppanel').forEach(function (p) { p.hidden = p.dataset.p !== tab.dataset.p; });
+          });
+        });
+      });
+    });
+    ph.querySelectorAll('[data-open]').forEach(function (c) {
+      c.addEventListener('click', function () {
+        var d = details[c.dataset.open];
+        var nm = c.querySelector('.m1').firstChild.textContent.trim();
+        d.dataset.name = nm; d.querySelector('h2').textContent = nm;
+        var f = d.querySelector('[data-f="driver"]');
+        if (f) { var who = c.querySelector('.mw').textContent.trim(); f.textContent = who === '나' ? '김대수' : who; }
+        var badge = d.querySelector('.dhead .badge');
+        if (!badge.dataset.base) { badge.dataset.base = badge.textContent; }
+        var isLate = c.dataset.late === '1';
+        badge.textContent = isLate ? badge.dataset.base.replace('방문 예정', '방문일 지남') : badge.dataset.base;
+        badge.classList.toggle('b-late', isLate); badge.classList.toggle('b-today', !isLate);
+        var note = d.querySelector('[data-d3-note]');
+        if (note) {
+          var w = c.querySelector('.mw').textContent.trim();
+          note.textContent = w === '나' ? '방문 날에 완결 · 미결 단추가 나옵니다.' : (w === '기사 미정' ? '아직 기사가 정해지지 않은 건입니다.' : w + ' 기사님 건입니다.');
+        }
+        d.hidden = false; d.querySelector('.scroll').scrollTop = 0;
+      });
+    });
+  });
+</script>
+</body>
+</html>
