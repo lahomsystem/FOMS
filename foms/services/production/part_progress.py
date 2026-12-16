@@ -195,7 +195,16 @@ def _stored_step(sd: Any, part: str) -> dict[str, Any]:
     return {}
 
 
-def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional[int] = None) -> dict[str, Any]:
+def _scoped(all_keys: list[str], keys: Optional[Iterable[str]]) -> list[str]:
+    """``keys`` 를 주면 장 목록을 그 안으로 줄인다(순서는 ``all_keys`` 그대로) — None 이면 그대로."""
+    if keys is None:
+        return all_keys
+    wanted = {str(k) for k in keys}
+    return [k for k in all_keys if k in wanted]
+
+
+def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional[int] = None,
+                  keys: Optional[Iterable[str]] = None) -> dict[str, Any]:
     """한 파트의 진행 — 날짜 줄 "재단 3/5" · 작업 시트 "카드 3/5 · 2장 미완료" · 막힘 ``left`` 가 같은 값을 쓴다.
 
     Args:
@@ -203,6 +212,8 @@ def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional
         marks: 그 주문 표시 줄들(네 파트 섞여도 된다).
         part: 파트 key.
         factory: 1 · 2(그 공장 장만) 또는 None(주문 전체).
+        keys: 날짜 묶음의 장 key(설계서 2026-12-17 §7) — 주면 그 장만 센다. 주문에 장이 있는데 묶음 몫이 0장이면 남은 장이
+            없으니 완료다(공정 칸으로 떨어지지 않는다). None 이면 지금과 같다.
 
     Returns:
         ``{uses_cards, done, done_n, total_n, left_keys, via}`` — ``via`` 는 저장된 공정 칸의 표지
@@ -210,18 +221,19 @@ def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional
         장이 ``@order`` 한 장(:func:`sheet_keys` — "재단 0/1").
     """
     marks = list(marks)
-    keys = sheet_keys(sd, marks, factory=factory)
+    all_keys = sheet_keys(sd, marks, factory=factory)
+    sheets = _scoped(all_keys, keys)
     uses = part in parts_in_use(sd, marks)
     step_on = step_done_map(sd).get(part, False)
     via = _stored_step(sd, part).get("via") if step_on else None
-    if uses and keys:
+    if uses and all_keys:
         rows = marks_by_part(marks).get(part, {})
-        left = [k for k in keys if not mark_finished(part, getattr(rows.get(k), "state", None))]
+        left = [k for k in sheets if not mark_finished(part, getattr(rows.get(k), "state", None))]
         done = not left
     else:  # 카드를 안 쓴 파트 · 지금 장 0장 = 칸이 기준
-        left = [] if step_on else list(keys)
+        left = [] if step_on else list(sheets)
         done = step_on
-    return {"uses_cards": uses, "done": done, "done_n": len(keys) - len(left), "total_n": len(keys),
+    return {"uses_cards": uses, "done": done, "done_n": len(sheets) - len(left), "total_n": len(sheets),
             "left_keys": left, "via": via}
 
 
@@ -230,7 +242,8 @@ def part_done(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional[int
     return bool(part_progress(sd, marks, part, factory=factory)["done"])
 
 
-def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None) -> dict[str, Any]:
+def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None,
+                   keys: Optional[Iterable[str]] = None) -> dict[str, Any]:
     """[제작 완료]를 누를 수 있는지(§4-3 — 한 공장 주문) · 공장을 주면 그 공장 제작 완료를 누를 수 있는지(§4-14).
 
     * 카드를 안 쓴 주문은 지금 규칙 그대로(:func:`production_steps_missing` — 칸을 하나도 안 켰으면 막지 않고,
@@ -243,28 +256,34 @@ def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = No
         sd: 주문 ``structured_data``(읽기만).
         marks: 그 주문 표시 줄들(없으면 빈 것 — 카드를 안 쓴 주문).
         factory: 1 · 2(그 공장 장만 — 카드를 안 쓴 주문 · 파트는 주문 칸 그대로) 또는 None(주문 전체).
+        keys: 날짜 묶음의 완료에 드는 장 key(설계서 2026-12-17 §7 · §13-2) — 주면 그 장만 본다. 카드를 안 쓴 주문은 칸이 주문에
+            하나뿐이라 날짜로 못 나누므로 지금 주문 규칙 그대로다(§13-3). None 이면 지금과 같다.
 
     Returns:
         ``{ready, left: {part: 남은 장 수}, missing_steps: [{key, label}], uses_cards, sheets}``.
     """
     marks = list(marks)
-    sheets = len(sheet_keys(sd, marks, factory=factory))  # 주문 카드 주문은 1(막힘 글이 "도면이 없어요" 대신 "재단 1장")
+    if keys is not None:
+        keys = [str(k) for k in keys]
+    sheets = len(_scoped(sheet_keys(sd, marks, factory=factory), keys))  # 주문 카드 주문은 1(막힘 글이 "도면이 없어요" 대신 "재단 1장")
     if not parts_in_use(sd, marks):
         missing = production_steps_missing(sd)
         return {"ready": not missing, "left": {m["key"]: sheets for m in missing}, "missing_steps": missing,
                 "uses_cards": False, "sheets": sheets}
     missing, left = [], {}
     for part, label in PRODUCTION_WORK_STEP_DEFS:
-        progress = part_progress(sd, marks, part, factory=factory)
+        progress = part_progress(sd, marks, part, factory=factory, keys=keys)
         if not progress["done"]:
             missing.append({"key": part, "label": label})
             left[part] = len(progress["left_keys"])
     return {"ready": not missing, "left": left, "missing_steps": missing, "uses_cards": True, "sheets": sheets}
 
 
-def complete_ready(sd: Any, marks: Iterable[Any]) -> bool:
-    """[제작 완료]를 누를 수 있는지 — 제작 완료 API · 일반 단계 쓰기 · 작업 시트 · 공정 API 가 같이 쓰는 한 판정."""
-    return bool(complete_state(sd, marks)["ready"])
+def complete_ready(sd: Any, marks: Iterable[Any], *, keys: Optional[Iterable[str]] = None) -> bool:
+    """[제작 완료]를 누를 수 있는지 — 제작 완료 API · 일반 단계 쓰기 · 작업 시트 · 공정 API 가 같이 쓰는 한 판정.
+
+    ``keys`` 를 주면 그 날짜 묶음 장만 본다(:func:`complete_state`)."""
+    return bool(complete_state(sd, marks, keys=keys)["ready"])
 
 
 def complete_block_body(sd: Any, marks: Iterable[Any]) -> Optional[dict[str, Any]]:
