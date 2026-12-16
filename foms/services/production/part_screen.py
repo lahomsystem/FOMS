@@ -17,7 +17,7 @@ from foms.services.production.order_card import row_files, row_keys
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
 from foms.services.production.part_marks_query import my_old_claims
-from foms.services.production.ship_dates import pane_slots
+from foms.services.production.date_panes import key_slot
 from models import ProductionPartMark
 
 _WEEKDAY_KO = "월화수목금토일"
@@ -92,7 +92,7 @@ def morning_chip(db: Any, user: Any, parts: Any, rows: list[dict[str, Any]],
         row = by_id.get(int(mark.order_id))
         if row is None or mark.drawing_key not in row_keys(row):  # 지금 장만(도면 0장 생산 줄은 주문 카드 @order)
             continue
-        pane, day = pane_slots(row, today)[0]
+        pane, day = key_slot(row, mark.drawing_key, today)  # 날짜 나눔 주문은 그 도면이 보이는 가장 이른 묶음 날
         day_iso = day.isoformat() if day else ""
         days_of[day_iso] = day
         slot = (day_iso, pane, str(mark.part) if split else "")
