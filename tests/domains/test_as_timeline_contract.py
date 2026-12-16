@@ -314,6 +314,7 @@ _AS_LOG_WRITE_CALL_SITES = {
     ("foms/services/shipment/as_recommendation.py", "append_system_log"),  # 취소
     ("foms/services/shipment/as_recommendation_parts.py", "append_system_log"),  # 넣기
     ("foms/services/shipment/as_recommendation_commit.py", "append_system_log"),  # 연결만 해제
+    ("foms/services/shipment/as_recommendation_sync.py", "append_system_log"),  # 출고 시공자 따라 맞춤(12-16)
 }
 
 

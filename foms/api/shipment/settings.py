@@ -43,6 +43,8 @@ from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 받는 사람 종 배지(API 층 캐시)
 from foms.services.shipment.item_load import UnknownItemError, apply_item_load_to_sd, load_places, resolve_item_load
 from foms.services.shipment.separate_install import separate_map
+from foms.services.shipment.as_recommendation_commit import _invalidate_after_commit as invalidate_after_as_recommendation_commit
+from foms.services.shipment.as_recommendation_sync import sync_linked_as_workers
 from foms.services.shipment.writer import (
     CONSTRUCTION_WORKERS_MAX,
     apply_shipment_settings,
@@ -206,6 +208,16 @@ def _invalidate_shipment_after_workers(order: Order) -> None:
         invalidate_order_dashboard_families(order, extra=(DASHBOARD_FAMILY_SHIPMENT,))
     except Exception:  # noqa: BLE001 - 캐시 무효화 실패가 이미 커밋된 저장을 되돌릴 수는 없다
         logger.warning("[ERP_SHIPMENT] shipment cache invalidate failed", exc_info=True)
+
+
+def _sync_linked_as_workers(db: Any, order: Order, actor_id: Any) -> None:
+    """시공자 저장이 커밋된 뒤 이 출고 주문에 묶인 AS 시공자도 같게 맞춘다(2026-12-16 핫픽스). 실패는 로그만."""
+    try:
+        if sync_linked_as_workers(db, ship_order=order, actor_user_id=actor_id):
+            invalidate_after_as_recommendation_commit("shipment_workers_sync_linked_as")
+    except Exception:  # noqa: BLE001 - 출고 저장은 이미 끝났다
+        db.rollback()
+        logger.warning("[ERP_SHIPMENT] 묶인 AS 시공자 맞추기 실패 order=%s", getattr(order, "id", None), exc_info=True)
 
 
 #: 제품별 상차지 본문 열쇠(``{참조: 1|2}`` — 설계서 2026-12-07 상차지 정하기).
@@ -431,6 +443,8 @@ def api_erp_shipment_update(order_id: int):
     load_changes = captured.get("load") or {}
     # AS 내용 · AS 순서(2026-12-08)도 출고 표에 바로 보여야 한다 — 출고 캐시(최대 300초)를 같이 비운다.
     as_keys = {"as_note", "as_seq"} & set(payload)
+    if not result.replayed and worker_keys:
+        _sync_linked_as_workers(db, order, actor_id)
     if not result.replayed and (worker_keys or load_changes or as_keys):
         _invalidate_shipment_after_workers(order)
     resource = (result.body.get("resources") or [{}])[0]
