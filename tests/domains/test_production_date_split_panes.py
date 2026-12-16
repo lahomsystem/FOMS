@@ -256,3 +256,34 @@ def test_part_cells_count_only_that_days_drawings(monkeypatch):
     plain = {"id": 2, "home_view": "prod", "home_steps": steps, "structured_data": {}}
     ph.attach_part_holders([split, plain], {}, D15)
     assert seen[: len(steps)] == [["k3"]] * len(steps) and seen[len(steps):] == [None] * len(steps)
+
+
+def test_factory_stage_counts_only_that_days_drawings(client, monkeypatch):
+    """'2공장 제작 완료만 남음'도 그 날 몫 장만 본다(12-16 사장님 "공장 단계 글자도 날짜별로")."""
+    from foms.services.production import factory_home as fh
+
+    order = _factory_order("나눔공장단계")
+    sd = order.structured_data
+    finished = {"k3", "k4"}  # 12/17 몫 2공장 장은 다 끝남
+    seen = []
+
+    def fake(_sd, _marks, _part, *, factory=None, keys=None):
+        seen.append((factory, sorted(keys)))
+        return {"done": set(keys) <= finished}
+
+    monkeypatch.setattr(fh, "part_progress", fake)
+
+    def row(keys):
+        return {"id": order.id, "structured_data": sd, "fac_dw": {"pc": "x"}, "home_has_run": True,
+                "date_group": {"day": "2026-12-17", "uids": [], "keys": keys}}
+
+    r17, r16, half = row(["k3", "k4", "k9"]), row(["k1", "k2", "k9"]), row(["k3", "k4", "k5"])
+    finished_half = row(["k3"])
+    fh.attach_factory_stage([r17, r16, finished_half], [], 2)
+    assert r17["fac_stage"] == "2공장 제작 완료만 남음"
+    assert "fac_stage" not in r16  # 그 날 몫에 2공장 장이 없다
+    assert finished_half["fac_stage"] == "2공장 제작 완료만 남음"
+    assert all(f == 2 and set(k) <= {"k3", "k4"} for f, k in seen)  # 2공장 장 중 그 날 몫만 넘긴다
+    finished.discard("k4")
+    fh.attach_factory_stage([half], [], 2)
+    assert "fac_stage" not in half  # 그 날 몫 2공장 장 k4 가 아직
