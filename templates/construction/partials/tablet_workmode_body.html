@@ -159,7 +159,7 @@
           {% else %}
           {% if o.split_production_note %}<p class="foms-cwork-note foms-cwork-note--split" data-cwork-note>{{ o.split_production_note }}</p>{% endif %}<div class="foms-cwork-actionbar__lead">
             <button type="button" class="foms-cwork-btn foms-cwork-btn--danger" data-cwork-fail data-order-id="{{ o.id }}">시공 불가</button>
-            <button type="button" class="foms-cwork-btn foms-cwork-btn--ghost erp-construction-action" data-action="openAsAcceptModal" data-order-id="{{ o.id }}">AS 접수</button>
+            <button type="button" class="foms-cwork-btn foms-cwork-btn--ghost erp-construction-action" data-action="openAsAcceptModal" data-order-id="{{ o.id }}"{% if o.as_open | default(false) and not can_edit_erp | default(false) %} data-as-open="1"{% endif %}>AS 접수</button>
           </div>
           {% if o.stage == '시공대기' %}
             <button type="button" class="foms-cwork-btn foms-cwork-btn--primary foms-cwork-btn--lg erp-construction-action" data-action="startConstruction" data-order-id="{{ o.id }}">시공 시작</button>

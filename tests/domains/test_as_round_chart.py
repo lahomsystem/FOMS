@@ -399,7 +399,7 @@ def test_rounds_key_unchanged_when_no_cycles():
     assert view["cycle_groups"] == [] and view["unassigned_rounds"] == []
     assert [r["no"] for r in view["rounds"]] == [2, 1]
     assert set(view["rounds"][0]) == {
-        "no", "open", "verdict", "summary", "visit_md", "slots", "entries", "hidden_count"}
+        "no", "open", "completed", "verdict", "summary", "visit_md", "slots", "entries", "hidden_count"}
     open_r, closed_r = view["rounds"]
     assert open_r["open"] is True and open_r["visit_md"] == ""
     assert [s["state"] for s in open_r["slots"]] == [
@@ -409,7 +409,7 @@ def test_rounds_key_unchanged_when_no_cycles():
     # 반환 키 집합 = 기존 8개 + 신설 2개 + 표시용 회차 1개 (기존 키 제거 금지)
     assert set(view) == {
         "state_card", "symptom_preview", "rounds", "cycle_groups", "unassigned_rounds",
-        "reception", "legacy", "current_round", "current_display_round",
+        "reception", "completion", "cycle_completed", "legacy", "current_round", "current_display_round",
         "verdict_prompt", "count"}
     # 건 기록이 없는 주문은 재번호 대상이 아니다 — 표시도 스탬프 그대로.
     assert view["current_display_round"] == view["current_round"] == 2
@@ -639,3 +639,76 @@ def test_unstamped_reception_still_shown_when_current_cycle_has_none():
     view = build_as_round_chart_view(sd, today=_TODAY)
     assert view["reception"]["text"] == "옛 접수 글"
     assert view["count"] == 1
+
+
+# ── 머리 글: 끝난 건은 판정이 없어도 '완결'(사장님 2026-12-16 "완료면 완결로 보이게") ──────────────
+
+def _sd_one_cycle(to: str) -> dict:
+    """건 하나(판정 없음). ``to`` = 마지막 전이 상태(RECEIVED · COMPLETED)."""
+    sd = _base_sd()
+    append_client_log(sd, log_type="reception", text="가짜 문짝 처짐", by="김", by_id=1)
+    sd["as_lifecycle"] = {
+        "current_cycle_id": "cyc-1",
+        "cycles": [{"cycle_id": "cyc-1", "received_date": "2026-08-01", "recurrence": False,
+                    "transitions": [{"seq": 1, "command": "AS_REGISTER", "to": "RECEIVED"}]
+                    + ([{"seq": 2, "command": "AS_COMPLETE", "to": "COMPLETED"}] if to == "COMPLETED" else [])}],
+    }
+    return sd
+
+
+def _head_round_text(html: str) -> str:
+    import re
+
+    m = re.search(r'<span class="as-rchart-head__round">(.*?)</span>', html, re.S)
+    assert m, "머리 글이 없다"
+    return " ".join(m.group(1).split())
+
+
+def test_head_shows_closed_for_completed_cycle_without_verdict(app):
+    """완료 건(사무실 · 기사 어느 쪽이든 마지막 전이가 COMPLETED)은 판정이 없어도 머리가 '완결'. 판정 기록은 그대로다."""
+    sd = _sd_one_cycle("COMPLETED")
+    view = build_as_round_chart_view(sd, today=_TODAY)
+    assert view["cycle_completed"] is True
+    assert view["rounds"][0]["verdict"] is None  # 판정 기록은 안 바뀐다
+    # 회차 줄도 '진행 중 · 다음: …' 대신 접힌 '1차 · 완결'(머리와 앞뒤가 맞게)
+    assert view["rounds"][0]["open"] is False and view["rounds"][0]["completed"] is True
+    html = _render_chart(app, view)
+    assert _head_round_text(html) == "1차 · 완결"
+    assert "진행 중" not in html and "다음:" not in html and "첫 기록을 남겨보세요" not in html
+    assert "1차 · 완결</span>" in html
+
+
+def test_head_stays_in_progress_for_open_cycle_control(app):
+    """대조군: 열린 건은 지금처럼 '진행 중'."""
+    view = build_as_round_chart_view(_sd_one_cycle("RECEIVED"), today=_TODAY)
+    assert view["cycle_completed"] is False
+    assert view["rounds"][0]["open"] is True and view["rounds"][0]["completed"] is False
+    html = _render_chart(app, view)
+    assert _head_round_text(html) == "1차 · 진행 중"
+    assert "as-rchart-round--open" in html
+
+
+def test_completed_label_only_on_round_without_verdict(app):
+    """판정이 붙은 지난 회차에는 '완결'을 덧붙이지 않는다 — 판정 없는 마지막 회차만 '완결'."""
+    sd = _scenario_sd()
+    sd["as_lifecycle"] = {"current_cycle_id": "cyc-1", "cycles": [{
+        "cycle_id": "cyc-1", "received_date": "2026-08-01", "recurrence": False,
+        "transitions": [{"seq": 1, "command": "AS_REGISTER", "to": "RECEIVED"},
+                        {"seq": 2, "command": "AS_COMPLETE", "to": "COMPLETED"}]}]}
+    view = build_as_round_chart_view(sd, today=_TODAY)
+    flags = [(r["verdict"] is None, r["completed"]) for r in view["rounds"]]
+    assert (True, True) in flags
+    assert all(not done for has_no_verdict, done in flags if not has_no_verdict)
+
+
+def test_head_unchanged_when_next_round_opened_after_unresolved_verdict(app):
+    """미결 판정 뒤 다음 회차가 열린 건은 지금처럼 '2차 · 진행 중'(건 정보가 없는 옛 주문 · 열린 건 둘 다)."""
+    legacy = build_as_round_chart_view(_scenario_sd(), today=_TODAY)
+    assert legacy["cycle_completed"] is False
+    assert _head_round_text(_render_chart(app, legacy)) == "2차 · 진행 중"
+    sd = _scenario_sd()
+    sd["as_lifecycle"] = {"current_cycle_id": "cyc-1", "cycles": [{
+        "cycle_id": "cyc-1", "received_date": "2026-08-01", "recurrence": False,
+        "transitions": [{"seq": 1, "command": "AS_REGISTER", "to": "RECEIVED"}]}]}
+    head = _head_round_text(_render_chart(app, build_as_round_chart_view(sd, today=_TODAY)))
+    assert head.endswith("진행 중") and "완결" not in head

@@ -93,7 +93,7 @@
 {% else %}
 <details class="as-rchart-round as-rchart-round--closed" data-round="{{ r.no }}"{% if expanded %} open{% endif %}>
   <summary class="as-rchart-round__head">
-    <span class="as-rchart-round__num">{% if r.unassigned %}옛 기록{% else %}{{ r.display_no or r.no }}차{% if r.closed_cycle %} · 종결{% endif %}{% endif %}</span>
+    <span class="as-rchart-round__num">{% if r.unassigned %}옛 기록{% else %}{{ r.display_no or r.no }}차{% if r.closed_cycle %} · 종결{% elif r.completed %} · 완결{% endif %}{% endif %}</span>
     {% if r.summary %}<span class="as-rchart-round__summary">{{ r.summary }}</span>{% endif %}
     {% if r.verdict %}<span class="as-rchart-verdict-flag as-rchart-verdict-flag--{{ r.verdict.verdict }}">{{ r.verdict.verdict_label }}{% if r.verdict.reason_preview %} — {{ r.verdict.reason_preview }}{% endif %}</span>{% endif %}
   </summary>
@@ -146,7 +146,7 @@
     {% endif %}
     {% if cyc and cyc.recurrence %}<span class="as-rchart-cycle-recur">재발</span>{% endif %}
     {% if cyc and cyc.installer_fault %}<span class="as-rchart-cycle-fault" title="시공자 잘못으로 난 AS — 시공비를 주지 않습니다">시공 잘못</span>{% endif %}
-    <span class="as-rchart-head__round">{{ v.current_display_round or v.current_round }}차{% if v.rounds and v.rounds[0].open %} · 진행 중{% else %} · 완결{% endif %}</span>
+    <span class="as-rchart-head__round">{{ v.current_display_round or v.current_round }}차{% if v.rounds and v.rounds[0].open and not v.cycle_completed %} · 진행 중{% else %} · 완결{% endif %}</span>
     {# 직전 건 한 줄 — 값이 없으면 줄 자체를 안 낸다(빈 칸·추정 금지). #}
     {% if cyc and cyc.history_unknown %}
     <span class="as-rchart-cycle-prev">이 건 접수일 <span class="as-rchart-cycle-unknown">불명</span></span>
@@ -245,6 +245,12 @@
      v.rounds 는 **현재 건 몫**이다(cycle_groups[0].rounds 와 같은 객체) — 지난 건은 아래
      구분선 블록이, 건 표식이 없는 옛 기록은 '예전 기록' 블록이 각각 그린다. 기록이 두 번
      그려지지 않도록 세 자리는 서로 배타다. #}
+  {% if v.completion %}
+  <section class="as-rchart-done" aria-label="AS 완료 내역">
+    <div class="as-rchart-done__label">AS 완료{% if v.completion.ts_abs %} {{ v.completion.ts_abs[:10] }}{% endif %}</div>
+    {{ render_as_rchart_entry_row(v.completion, can_edit) }}
+  </section>
+  {% endif %}
   {% for r in v.rounds %}{{ _rchart_round(r, can_edit) }}{% endfor %}
 
   {# 접수 원문 — 맨 아래 고정(시간상 시작점). legacy 는 그 아래(가장 오래된 본문). #}
@@ -272,6 +278,12 @@
   <details class="as-rchart-cycle-past" open>
     {{ _rchart_cycle_divider(_rchart_cycle_label(g.summary), '', g.summary.billing_text) }}
     <div class="as-rchart-cycle-body">
+      {% if g.completion %}
+      <section class="as-rchart-done" aria-label="AS 완료 내역">
+        <div class="as-rchart-done__label">AS 완료{% if g.completion.ts_abs %} {{ g.completion.ts_abs[:10] }}{% endif %}</div>
+        {{ render_as_rchart_entry_row(g.completion, can_edit) }}
+      </section>
+      {% endif %}
       {% for r in g.rounds %}{{ _rchart_round(r, can_edit, true) }}{% endfor %}
       {% if g.reception %}
       <div class="as-rchart-reception">
@@ -279,7 +291,7 @@
         {{ render_as_rchart_entry_row(g.reception, can_edit) }}
       </div>
       {% endif %}
-      {% if not g.rounds and not g.reception %}<div class="as-rchart-rows__empty text-muted small">이 건 기록 없음</div>{% endif %}
+      {% if not g.rounds and not g.reception and not g.completion %}<div class="as-rchart-rows__empty text-muted small">이 건 기록 없음</div>{% endif %}
     </div>
   </details>
   {% endif %}

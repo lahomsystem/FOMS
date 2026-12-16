@@ -1,0 +1,95 @@
+{#- 폰 시공 탭 AS 방문 현장 상세의 '완료' 탭 몸통(시안 as-complete-mock ② 접수 · ③ 적은 뒤 · ④ 완료 뒤 · ⑥ 고치기 · ⑦ 취소 창).
+    받는 값: site.as_done = foms/services/construction/as_visit_done.py build_as_done_view 결과
+      state = open(처리 카드) · done_installer(완료 내역 + 당일이면 [고치기] · [완료 취소], 다음 날부터는 사진 없이 배지 · 날짜 · 처리 내용만) · done_office(배지 · 완료일만, 단추 없음)
+    움직임은 static/js/construction/foms-as-done.js — [data-asdone-act] 단추를 문서 위임으로 받는다. 글 · 사진은 JS 가 읽는다.
+    Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역). 사진 칸은 data-foms-no-capture(카메라만 열리지 않게). -#}
+{%- set _ad = site.as_done -%}
+{%- set _rc = _ad.reception -%}
+{%- set _dn = _ad.done -%}
+{%- macro _photo_tile(p, n, removable) -%}
+<span class="fld-asdone__photo{% if p.is_video %} fld-asdone__photo--video{% endif %}"{% if removable %} data-asdone-existing="{{ p.id }}"{% endif %}>
+  {%- if p.is_video %}<a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener" aria-label="조치 뒤 영상 {{ n }}"><i class="fas fa-video" aria-hidden="true"></i></a>
+  {%- else %}<a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.thumb_url or p.url }}" alt="조치 뒤 사진 {{ n }}" loading="lazy" decoding="async"></a>{% endif -%}
+  {%- if removable %}<button type="button" class="fld-asdone__x" data-asdone-act="photo-remove" aria-label="사진 {{ n }} 지우기">×</button>{% endif -%}
+</span>
+{%- endmacro -%}
+{%- macro _form(kind, photos, text, hint_ready) -%}
+<section class="fld-asdone__card fld-asdone__card--form" aria-label="AS 처리" data-asdone-form="{{ kind }}" data-asdone-hint-ready="{{ hint_ready }}">
+  <div class="fld-asdone__group">
+    <div class="fld-asdone__line">
+      <span class="fld-asdone__title">조치 뒤 사진</span>
+      <span class="fld-asdone__opt">선택</span>
+      <span class="fld-asdone__count" data-asdone-count>{{ photos|length }}장</span>
+    </div>
+    <div class="fld-asdone__strip" data-asdone-strip>
+      {%- for p in photos %}{{ _photo_tile(p, loop.index, true) }}{% endfor %}
+      <label class="fld-asdone__add">
+        <input type="file" accept="image/*,video/*" multiple hidden data-foms-no-capture data-asdone-file>
+        <span class="fld-asdone__addbox" role="button" aria-label="사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></span>
+      </label>
+    </div>
+    <small class="fld-asdone__note">사진 없이도 완료할 수 있습니다.</small>
+  </div>
+  <label class="fld-asdone__field">
+    <span class="fld-asdone__title">처리 내용 <span class="fld-asdone__req">필수</span></span>
+    <textarea class="fld-asdone__text" rows="3" maxlength="500" placeholder="무엇을 어떻게 고쳤는지 적어 주세요" data-asdone-text>{{ text }}</textarea>
+    <small class="fld-asdone__hint" data-asdone-hint>처리 내용을 적으면 완료할 수 있습니다.</small>
+  </label>
+</section>
+{%- endmacro -%}
+<div class="fld-asdone" data-asdone data-order-id="{{ site.id }}" data-asdone-state="{{ _ad.state }}"{% if _dn %} data-asdone-log="{{ _dn.log_id }}"{% endif %}>
+  {%- if _rc.text or _rc.by %}
+  <section class="fld-asdone__card fld-asdone__card--rc" aria-label="AS 접수 내용">
+    <span class="fld-asdone__label">AS 접수 내용</span>
+    <b class="fld-asdone__rc-text">{{ _rc.text or '접수 내용이 없습니다' }}</b>
+    {%- if _rc.by or _rc.date_label %}<small class="fld-asdone__sub">{{ _rc.by }}{% if _rc.by and _rc.date_label %} · {% endif %}{% if _rc.date_label %}{{ _rc.date_label }} 접수{% endif %}</small>{% endif %}
+  </section>
+  {%- endif %}
+
+  {%- if _ad.state == 'open' %}
+  {%- if _ad.can_complete %}
+  {{ _form('new', [], '', '완료할 준비가 끝났습니다.') }}
+  {%- endif %}
+  {%- else %}
+  <section class="fld-asdone__card fld-asdone__card--view" aria-label="AS 완료 내역" data-asdone-view>
+    <div class="fld-asdone__done-head">
+      <span class="fld-asdone__badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 완료</span>
+      <span class="fld-asdone__who">{{ _dn.date_label }}{% if _dn.date_label and _dn.by %} · {% endif %}{{ _dn.by }}</span>
+    </div>
+    {%- if _dn.text or _ad.state == 'done_installer' %}
+    <div class="fld-asdone__group fld-asdone__group--tight">
+      <span class="fld-asdone__label">처리 내용</span>
+      <p class="fld-asdone__body">{{ _dn.text or '처리 내용이 없습니다' }}</p>
+    </div>
+    {%- endif %}
+    {%- if _dn.photos %}
+    <div class="fld-asdone__group">
+      <span class="fld-asdone__label">조치 뒤 사진 {{ _dn.photos|length }}장</span>
+      <div class="fld-asdone__strip fld-asdone__strip--view">
+        {%- for p in _dn.photos %}{{ _photo_tile(p, loop.index, false) }}{% endfor %}
+      </div>
+    </div>
+    {%- endif %}
+    {%- if _ad.state == 'done_installer' and _ad.can_modify %}
+    <div class="fld-asdone__group fld-asdone__group--hairline">
+      <div class="fld-asdone__acts">
+        <button type="button" class="fld-asdone__act" data-asdone-act="edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>고치기</button>
+        <button type="button" class="fld-asdone__act" data-asdone-act="cancel-ask"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>완료 취소</button>
+      </div>
+      <small class="fld-asdone__note">오늘 안에는 고치거나 완료를 취소할 수 있습니다. 그 뒤에는 사무실에 알려 주세요.</small>
+    </div>
+    {%- else %}
+    <small class="fld-asdone__note">고치거나 취소하려면 사무실에 알려 주세요.</small>
+    {%- endif %}
+  </section>
+  {%- if _ad.state == 'done_installer' and _ad.can_modify %}
+  <div class="fld-asdone__edit" data-asdone-edit hidden>
+    {{ _form('edit', _dn.photos, _dn.text, (_dn.date_label ~ '에 완료했습니다. 오늘 안에는 고칠 수 있습니다.') if _dn.date_label else '오늘 안에는 고칠 수 있습니다.') }}
+    <div class="fld-asdone__center">
+      <button type="button" class="fld-asdone__act" data-asdone-act="cancel-ask"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>완료 취소</button>
+    </div>
+  </div>
+  {%- endif %}
+  {%- endif %}
+  <p class="fld-asdone__msg" role="alert" data-asdone-msg hidden></p>
+</div>

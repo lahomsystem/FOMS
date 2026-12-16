@@ -1153,3 +1153,329 @@
     padding-right: var(--fld-s4);
   }
 }
+
+/* 폰 AS 방문 현장 상세 'AS 처리 완료'(시안 as-complete-mock ② ~ ⑦). 몸통 templates/construction/partials/mobile_as_done.html,
+   움직임 static/js/construction/foms-as-done.js. 카드 모양은 완료 탭 요약 카드(fld-detail__done-summary)와 같다. */
+@media (max-width: 991.98px) {
+  .erp-construction-mobile-v2 .fld-asdone,
+  .erp-construction-mobile-v2 .fld-asdone__edit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fld-s3);
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__card {
+    display: grid;
+    gap: var(--fld-s1);
+    padding: var(--fld-s4) 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__card--form { gap: var(--fld-s5); }
+  .erp-construction-mobile-v2 .fld-asdone__card--view { gap: var(--fld-s4); }
+
+  .erp-construction-mobile-v2 .fld-asdone__label,
+  .erp-construction-mobile-v2 .fld-asdone__opt {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__rc-text {
+    white-space: pre-wrap;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__sub,
+  .erp-construction-mobile-v2 .fld-asdone__note {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__group {
+    display: grid;
+    gap: 10px;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__card--view .fld-asdone__group { gap: var(--fld-s2); }
+  .erp-construction-mobile-v2 .fld-asdone__card--view .fld-asdone__group--tight { gap: var(--fld-s1); }
+  .erp-construction-mobile-v2 .fld-asdone__card--view .fld-asdone__group--hairline { gap: 2px; }
+
+  .erp-construction-mobile-v2 .fld-asdone__line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__title {
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__count {
+    margin-left: auto;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fld-s2);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__photo {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    overflow: hidden;
+    border-radius: var(--fld-r-m);
+    background: var(--fld-doing-soft);
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__x {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid var(--fld-surface);
+    border-radius: 50%;
+    background: #374151;
+    color: #ffffff;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__add {
+    display: block;
+    flex: none;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__addbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 68px;
+    height: 68px;
+    border: 1.5px dashed var(--fld-line-strong);
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__req {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__text {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--fld-line);
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    color: var(--fld-ink);
+    font-family: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.5;
+    resize: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__text::placeholder { color: var(--fld-ink-3); }
+
+  .erp-construction-mobile-v2 .fld-asdone__hint {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-doing-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__hint--ok { color: var(--fld-done-text); }
+
+  .erp-construction-mobile-v2 .fld-asdone__done-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fld-s2);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fld-s1);
+    min-height: 26px;
+    padding: 0 10px 0 var(--fld-s2);
+    border-radius: var(--fld-r-pill);
+    background: var(--fld-done-soft);
+    color: var(--fld-done-text);
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__who {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__body {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.5;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__acts {
+    display: flex;
+    gap: var(--fld-s1);
+    margin: 0 -14px;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__center {
+    display: flex;
+    justify-content: center;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--fld-touch);
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: var(--fld-r-m);
+    background: none;
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__act > svg {
+    flex: none;
+    color: var(--fld-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__msg {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--fld-r-m);
+    background: var(--fld-alert-soft);
+    color: var(--fld-alert-text);
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* 아래 줄: 완료 탭이 아니면 [AS 처리 완료]는 완료 탭으로 가는 링크, 완료 탭이면 같은 자리 단추가 일한다. */
+  .erp-construction-mobile-v2 .fld-detail:not([data-fld-tab="done"]) .fld-asdone__submit,
+  .erp-construction-mobile-v2 .fld-detail[data-fld-tab="done"] .fld-asdone__go {
+    display: none;
+  }
+
+  /* 취소 창(시안 ⑦): 앱 안 창. 바탕은 어두운 막, 가운데 둥근 상자, 단추는 오른쪽. */
+  .erp-construction-mobile-v2 .fld-asdone__dim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--foms-z-modal, 1050);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 28px;
+    background: rgba(0, 0, 0, 0.42);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__dialog {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 22px 22px 10px;
+    border-radius: var(--fld-r-xl);
+    background: var(--fld-surface);
+    color: #1f1f1f;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__dialog p {
+    margin: 0 0 18px;
+    font-size: calc(16px * var(--foms-fs, 1));
+    line-height: 1.5;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__dialog-acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--fld-s1);
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__dialog-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fld-touch);
+    padding: 0 14px;
+    border: 0;
+    border-radius: 22px;
+    background: none;
+    color: #0b57d0;
+    font-family: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone [hidden],
+  .erp-construction-mobile-v2 .fld-detail__bar [hidden],
+  .erp-construction-mobile-v2 .fld-asdone__dim[hidden] {
+    display: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-asdone__act:focus-visible,
+  .erp-construction-mobile-v2 .fld-asdone__x:focus-visible,
+  .erp-construction-mobile-v2 .fld-asdone__text:focus-visible,
+  .erp-construction-mobile-v2 .fld-asdone__dialog-btn:focus-visible {
+    outline: 3px solid var(--fld-focus);
+    outline-offset: 2px;
+  }
+}
