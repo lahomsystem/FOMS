@@ -22,6 +22,7 @@ from foms.services.shipment.separate_install import judge_order, names_sd
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
     extract_as_visit_dates,
+    is_sales_delivery_order,
     _normalize_worker_name,
     order_spec_units,
     visible_items_for_dates,
@@ -38,6 +39,8 @@ def _as_row_days(order, panel_days):
     날짜 글은 표가 고른 날과 견주는 그대로(문자열) 맞춘다.
     """
     cons = {str(d) for d in extract_all_construction_dates(order)} & panel_days
+    if is_sales_delivery_order(order):
+        return []  # 영업/택배 전달 건은 출고 표에 AS 줄로 안 뜬다(사장님 2026-12-16) — 날짜 단추 수도 같이 뺀다
     visits = {str(d) for d in extract_as_visit_dates(order)} & panel_days
     return [day for day in cons | visits
             if row_kind(order, on_construction_date=day in cons, on_as_visit_date=day in visits,
