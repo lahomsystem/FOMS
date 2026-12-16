@@ -47,7 +47,7 @@ __all__ = [
     "customer_texts",
     "freshness",
     "memo_draft", "memo_snippets", "memo_text", "no_text_reason", "parse_lines", "public_turn", "read_lines",
-    "read_medium", "store_product",
+    "read_medium", "recent_turns", "store_product",
 ]
 
 CONVERSATION_LIMIT = 30  # 두뇌에 넣는 최근 공개 글 수(설계서 5절 '최근 30개 안팎')
@@ -240,15 +240,20 @@ def public_turn(line: ChatLine) -> Optional[tuple[str, str]]:
     return (meta.person_type, text) if text else None
 
 
-def conversation(lines: Sequence[ChatLine]) -> list[tuple[str, str]]:
-    """두뇌 재료 — 공개 손님 · 직원 글 + 상품 문의 줄(내부 메모 · 기록 · 그 밖 봇 · 확인코드 글을 뺀다), 최근
-    :data:`CONVERSATION_LIMIT` 개. 마지막 상품 문의 줄이 앞에서 잘리면 맨 앞에 남긴다 — 무엇을 묻는지는 끝까지 둔다."""
-    turns = [turn for turn in (public_turn(line) for line in lines) if turn is not None]
-    recent = turns[-CONVERSATION_LIMIT:]
+def recent_turns(turns: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+    """공개 글 짝 목록 → 두뇌에 넣는 최근 :data:`CONVERSATION_LIMIT` 개. 마지막 상품 문의 줄이 앞에서 잘리면 맨 앞에 남긴다 —
+    무엇을 묻는지는 끝까지 둔다. 실제 초안(:func:`conversation`)과 AI 시험(:mod:`foms.services.ai_staff.evals_context`)이 같은 규칙이다."""
+    recent = list(turns[-CONVERSATION_LIMIT:])
     store = [turn for turn in turns if turn[0] == ROLE_STORE]
     if store and store[-1] not in recent:
         recent = [store[-1], *turns[-(CONVERSATION_LIMIT - 1):]]
     return recent
+
+
+def conversation(lines: Sequence[ChatLine]) -> list[tuple[str, str]]:
+    """두뇌 재료 — 공개 손님 · 직원 글 + 상품 문의 줄(내부 메모 · 기록 · 그 밖 봇 · 확인코드 글을 뺀다), 최근
+    :data:`CONVERSATION_LIMIT` 개(:func:`recent_turns`)."""
+    return recent_turns([turn for turn in (public_turn(line) for line in lines) if turn is not None])
 
 
 def customer_texts(lines: Sequence[ChatLine]) -> list[str]:
