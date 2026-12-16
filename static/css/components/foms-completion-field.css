@@ -440,6 +440,14 @@ body.erp-mobile-v2-layout .foms-cmp .foms-mobile-queue-list,
   height: 64px;
   flex: none;
 }
+.foms-cmp-asgroup {
+  display: grid;
+  gap: 6px;
+}
+.foms-cmp-asgroup__title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
 .foms-cmp-thumbs__caption {
   margin-left: 4px;
   font-size: calc(14px * var(--foms-fs, 1));

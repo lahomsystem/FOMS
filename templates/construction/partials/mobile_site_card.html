@@ -116,7 +116,7 @@
     {%- else %}
     <span class="fld-btn" aria-disabled="true"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</span>
     {%- endif %}
-    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"><i class="fas fa-file-image" aria-hidden="true"></i>{% if card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{{ card.drawing_text }}{% else %}도면{% endif %}</a>
+    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"><i class="fas fa-file-image" aria-hidden="true"></i>{% if card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{% set _dt = (card.drawing_text or '')|string %}{% set _dp = _dt.split(' · ', 1) %}<span class="fld-btn__two">{{ _dp[0] }}{% if _dp|length > 1 %}<small>{{ _dp[1] }}</small>{% endif %}</span>{% else %}도면{% endif %}</a>
   </div>
   {%- if _can_main %}
     {%- if _phase == 'wait' and not card.start_blocked %}

@@ -74,5 +74,6 @@ def test_phone_card_drawing_button_shows_change_and_drawing_wait_has_no_start(ap
                                   "drawing_text": "도면 바뀜 · 12/15"}, can=True))
         plain = str(mod.site_card({**base, "phase": "wait", "phase_label": "시공 대기", "drawing_changed": False,
                                    "drawing_text": "최종 도면 2장 · 12/15"}, can=True))
-    assert "fld-btn--changed" in html and "도면 바뀜 · 12/15" in html and "startConstruction" not in html
+    # 세 칸 단추 줄에서 넘치지 않게 '도면 바뀜' 과 날짜를 두 줄로 나눠 그린다(2026-12-16).
+    assert "fld-btn--changed" in html and "도면 바뀜<small>12/15</small>" in html and "startConstruction" not in html
     assert "fld-btn--changed" not in plain and "startConstruction" in plain
