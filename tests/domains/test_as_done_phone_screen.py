@@ -10,15 +10,13 @@
 """
 from __future__ import annotations
 
-import copy
 
 from flask import render_template_string
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from tests.domains.test_as_cancel import _order, _register, _reload
 from tests.domains.test_as_installer_done_api import _cancel, _done, _office_finish, _set_completed_date
-from tests.domains.test_construction_phone_home import TODAY, _d
+from tests.domains.test_construction_phone_home import _d
 from tests.domains.test_construction_phone_home import _order as _cons_order
 from tests.domains.test_packing_factory_screens import SHELL, _login
 
