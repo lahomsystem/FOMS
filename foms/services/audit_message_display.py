@@ -533,6 +533,7 @@ PATH_LABELS: dict[str, str] = {
     "items.*.internal": "내부 메모",
     "items.*.measurement_date": "실측일",
     "items.*.construction_date": "시공일",
+    "items.*.no_drawing": "도면 없음",
     "items.*.spec_rows": "규격표",
     # 제품별 시공자(품목 밖 서버 소유 칸 ``shipment.item_workers`` — 원장 경로는 품목 칸 꼴로 싣는다).
     "items.*.workers": "시공자",

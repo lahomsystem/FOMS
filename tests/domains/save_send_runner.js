@@ -1,6 +1,6 @@
 // save-send.js 를 작은 가짜 화면에서 돌려 보낸 요청을 적는다(node 로 실행 — tests/domains/test_drawing_wizard_save_send.py).
 // 입력(stdin JSON): {kind, sheets:[id], current:id, pending:[id], send, push,
-//   sent:{id: 전달본 지문|null}(전달본 있는 시트), sigs:{id: 지금 지문}, pendingSigs:{id: 대기함 지문}, empty:[빈 시트 id],
+//   sent:{id: 전달본 지문|null}(전달본 있는 시트), sigs:{id: 지금 지문}, pendingSigs:{id: 대기함 지문}, empty:[빈 시트 id], presetOnly:[[SR]·[EP] 글자만 있는 시트 id],
 //   queueFail:bool, hotfix:bool(생산·시공 단계), note:'전달 메모', warnings:[보내기 전 확인 글](있으면 확인 창 → ack)}
 // 출력(stdout JSON): {calls:[{url, method, body}], toasts:[...]}
 'use strict';
@@ -52,7 +52,12 @@ global.document = { getElementById: (id) => byId[id] || null, addEventListener()
 global.window = global;
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
 global.confirm = () => true;
-const sheets = input.sheets.map((id) => ({ id, objects: (input.empty || []).indexOf(id) >= 0 ? [] : [{ id: 'o-' + id }] }));
+const sheets = input.sheets.map((id) => ({
+  id, name: 'N-' + id,
+  objects: (input.empty || []).indexOf(id) >= 0 ? []
+    : (input.presetOnly || []).indexOf(id) >= 0 ? [{ id: 'p-' + id, type: 'text', text: '[SR]\n' }]   // 자리표시 글자뿐인 시트
+      : [{ id: 'o-' + id }],
+}));
 global.FomsWizardCore = {
   canSave: () => true,
   hydrated: () => true,
@@ -97,6 +102,7 @@ global.fetch = (url, opts) => {
   return Promise.resolve({ status: 200, json: () => Promise.resolve(data) });
 };
 
+eval(fs.readFileSync(require('path').join(require('path').dirname(process.argv[2]), 'blank-sheet.js'), 'utf8'));   // 빈 시트 판정(save-send.js 보다 먼저)
 eval(src);   // eslint-disable-line no-eval — 시험 전용: 실제 파일을 그대로 돌린다
 
 window.FomsSaveSend.open(input.kind);

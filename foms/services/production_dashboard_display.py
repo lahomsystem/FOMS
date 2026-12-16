@@ -22,6 +22,7 @@ from foms.services.erp_mobile_order_display import resolve_manager_phone_for_que
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.orders.construction_dates import production_split_note
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
+from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.production.item_cancel_tag import cancel_names, cancel_short, cancel_tag
@@ -37,12 +38,16 @@ __all__ = [
 # 키 이름의 v3_ 접두는 옛 v3 셸(2026-09-28 삭제)에서 처음 만든 흔적이다.
 
 
-def _production_first_item(sd: dict[str, Any]) -> tuple[dict[str, Any] | None, list[Any]]:
+def _production_first_item(sd: dict[str, Any], drawn_only: bool = False) -> tuple[dict[str, Any] | None, list[Any]]:
     """structured_data.items에서 첫 유효 dict 항목과 전체 항목 리스트를 반환.
 
     취소 품목(``items[].cancel``)은 생산 대상이 아니라 뺀다(DRAWING-PARTIAL-CONFIRM).
+    ``drawn_only`` 이면 "도면 없음" 품목(``items[].no_drawing``)도 뺀다 — 공장 카드 · 작업 시트용
+    (설계서 2026-12-16 (B)). 시공 · 도면 마감 알림 같은 다른 화면은 기본값 그대로 쓴다.
     """
     items = drop_cancelled(sd.get('items') or sd.get('products') or sd.get('product_items') or [])
+    if drawn_only:
+        items = drop_no_drawing(items)
     for it in items:
         if isinstance(it, dict):
             return it, items
@@ -223,7 +228,7 @@ def _enrich_one_production_order(
     is_sales_approved, active_quest = _production_quest_sales_state(sd, stage_label, raw_stage)
     alerts = _erp_alerts(o, sd, att_n)
     _construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
-    _first_item, _items = _production_first_item(sd)
+    _first_item, _items = _production_first_item(sd, drawn_only=True)  # 공장 카드: "도면 없음" 품목 뺌
     _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
     _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
     _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}

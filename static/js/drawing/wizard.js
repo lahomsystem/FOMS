@@ -4117,6 +4117,7 @@
       row.type = 'button';
       row.className = 'dws-product';
       row.setAttribute('data-product-index', String(p.index));
+      if (p.no_drawing) { row.classList.add('dws-product-nodraw'); }   // "도면 없음" 품목 — 흐리게(시트는 일부러 만들지 않는다)
       var num = document.createElement('span');
       num.className = 'dws-product-num';
       num.textContent = String(p.index + 1);
@@ -4127,6 +4128,12 @@
       name.className = 'dws-product-name';
       name.textContent = p.name || ('제품 ' + (p.index + 1));
       body.appendChild(name);
+      if (p.no_drawing) {
+        var tag = document.createElement('span');
+        tag.className = 'dws-product-nodraw-tag';
+        tag.textContent = '도면 없음';
+        body.appendChild(tag);
+      }
       if (p.spec) {
         var spec = document.createElement('span');
         spec.className = 'dws-product-spec';
@@ -5876,18 +5883,22 @@
       clearBackup();
       autoConflictWarned = false;
       updateSaveState();
-      var SS = window.FomsSaveStatus;
+      var SS = window.FomsSaveStatus, BS = window.FomsBlankSheet;
+      // 그림이 없는 빈 시트는 PNG 도 전달 대기함도 만들지 않는다(blank-sheet.js, 설계서 2026-12-16-blank-drawing-sheets).
+      var keepIds = BS ? BS.keep(state.sheets).map(function (s) { return s.id; }) : null;
+      var blankNote = BS ? BS.skipNote(state.sheets) : '';
       // 시트마다 넣을 때의 그림 지문을 적어 둔다(칩이 시트별로 '전달 대기함 HH:MM'·'전달본 예전 것'을 가른다).
       return eachSheetToBlob(function (blob, s) {
         var sig = SS ? SS.sheetSig(s) : '';
         return postSheetPngBlob(blob, s, sig).then(function () { noteQueued(s, sig); });
-      }, '일괄 저장').then(function (res) {
+      }, '일괄 저장', keepIds).then(function (res) {
         switchSheet(origIdx);
         finishSaveAll();
         refreshPending();   // 전달 대기함에 저장된 시트들 반영 → 미리보기 패널 갱신
         var msg = SS ? SS.allQueuedToast(res.ok, res.total, res.fail)
           : ('일괄 저장 · ' + res.ok + '/' + res.total + ' 시트를 전달 대기함에 넣었어요');
-        if (res.fail.length) { toast(msg, { error: true, retry: saveAll }); } else { toast(msg); }
+        if (res.fail.length) { toast(msg, { error: true, retry: saveAll }); } else if (res.total) { toast(msg); }
+        if (blankNote) { toast(blankNote); }
         showReview(memos);
         return res;
       });

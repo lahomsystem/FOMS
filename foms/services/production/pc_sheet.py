@@ -94,7 +94,7 @@ def pending_note(state: str, crew: Any) -> Optional[str]:
 
 def _fallback_row(sd: dict[str, Any]) -> dict[str, str]:
     """도면과 품목을 못 이을 때 쓰는 큰 줄 글 · 색(첫 화면 행의 ``v3_product_label`` · ``v3_spec_display`` · ``v3_material`` 과 같은 함수)."""
-    first, items = _production_first_item(sd)
+    first, items = _production_first_item(sd, drawn_only=True)
     return {"v3_product_label": _production_product_label(items), "v3_spec_display": _production_spec_display(first),
             "v3_material": _production_material(first)}
 

@@ -69,7 +69,7 @@ def make_order(n: int = 3, *, stage: str = "PRODUCTION", assignees: Iterable[int
             {"action": "TRANSFER", "by_user_id": None, "transferred_at": "2026-11-20 00:00:00", "files": files},
             {"action": "CONFIRM_RECEIPT", "by_user_id": None, "at": "2026-11-20 01:00:00", "files": files},
         ],
-        "drawing_wizard": {"v": 1, "sheets": [{"id": f"s{j}", "name": f"시트{j}", "form": {}, "objects": []}
+        "drawing_wizard": {"v": 1, "sheets": [{"id": f"s{j}", "name": f"시트{j}", "form": {}, "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]}
                                               for j in range(n) if j not in manual], "pending": {}},
         "production": {"steps": steps},
         **(extra or {}),

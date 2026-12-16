@@ -25,6 +25,7 @@ import datetime
 from typing import Any, Optional
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people
@@ -164,7 +165,7 @@ def card_item_parts(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, An
         return ", ".join(names), _production_spec_display(linked[0]), _production_material(linked[0])
     label = str(row.get("v3_product_label") or "")
     items = sd.get("items") if isinstance(sd.get("items"), list) else []
-    if is_order_entry(entry) or sum(1 for it in items if isinstance(it, dict)) == 1:
+    if is_order_entry(entry) or sum(1 for it in drop_no_drawing(items) if isinstance(it, dict)) == 1:  # "도면 없음" 품목은 세지 않는다
         return label, str(row.get("v3_spec_display") or ""), str(row.get("v3_material") or "")
     return label, "", ""
 

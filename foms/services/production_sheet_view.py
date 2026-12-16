@@ -17,6 +17,7 @@ from foms.services.erp_template_filters import eval_spec_width_mm, item_spec_w30
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.construction_dates import production_split_note
 from foms.services.orders.drawing_confirm_partial import active_items, file_item_uids, item_ref
+from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.drawing_factory import has_second_factory, sheet_factory
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
@@ -259,7 +260,7 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
     orderer = (sd.get('parties') or {}).get('orderer') or {}
     site = sd.get('site') or {}
     phone = str(customer.get('phone') or '').strip()
-    first_item, all_items = _production_first_item(sd)
+    first_item, all_items = _production_first_item(sd, drawn_only=True)
     steps = production_home_steps(sd, mark_now=stage_label == '제작중')
     for step in steps:
         step['meta'] = ''
@@ -335,7 +336,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). 인쇄 · PC 는 한글.
     """
     sd = _ensure_dict(order.structured_data)
-    items = active_items(sd)  # 취소 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM)
+    items = drop_no_drawing(active_items(sd))  # 취소 품목 · "도면 없음" 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM · 설계서 2026-12-16 (B))
     construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
     notes_raw = sd.get('notes')
     _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}

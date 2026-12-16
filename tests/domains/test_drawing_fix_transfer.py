@@ -143,7 +143,7 @@ def test_mixed_upload_goes_to_the_picked_drawing_and_other_sheets_keep_their_rul
     시트는 지금 규칙(한 장뿐인 최종 도면과 다른 시트면 더하기)대로. 전에는 시트 신원을 몰라 한 장을 통째로 바꿨다."""
     oid = make_order(1, assignees=(team.drawer.id,))
     wizard = dict(sd_of(oid)["drawing_wizard"])
-    wizard["sheets"] = wizard["sheets"] + [{"id": "s1", "name": "시트1", "form": {}, "objects": []}]
+    wizard["sheets"] = wizard["sheets"] + [{"id": "s1", "name": "시트1", "form": {}, "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]}]
     patch(oid, drawing_wizard=wizard)
     login(client, team.drawer)
     upload = {"key": manual_key(oid, "hand"), "filename": "hand.pdf", "replace_of": key(oid, "s0")}

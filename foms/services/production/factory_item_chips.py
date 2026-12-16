@@ -17,6 +17,7 @@ from typing import Any, Iterable
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids, is_item_cancelled, item_ref
 from foms.services.orders.drawing_factory import current_factories
+from foms.services.orders.item_no_drawing import is_no_drawing
 from foms.services.production.factory_constants import factory_label
 from foms.services.production_dashboard_display import _production_product_label
 
@@ -35,7 +36,7 @@ def item_factory_chips(sd: Any) -> list[dict[str, Any]] | None:
     """
     sd = sd if isinstance(sd, dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
-    named = [(i, _production_product_label([it])) for i, it in enumerate(raw) if isinstance(it, dict) and not is_item_cancelled(it)]
+    named = [(i, _production_product_label([it])) for i, it in enumerate(raw) if isinstance(it, dict) and not is_item_cancelled(it) and not is_no_drawing(it)]
     named = [(i, name) for i, name in named if name]
     sheets = current_factories(sd)
     if not named or not sheets:

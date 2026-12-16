@@ -36,6 +36,8 @@ from foms.services.orders.drawing_key_safety import split_deletable_keys
 from foms.services.orders.drawing_assignee_write import maybe_auto_assign_wizard_saver
 from foms.services.orders.drawing_transfer import clean_sheet_id, clean_sheet_sig
 from foms.services.orders.drawing_factory import factory_by_sheet
+from foms.services.orders.drawing_blank_sheet import NO_SHEET_TO_SEND_MESSAGE, blank_sheet_ids
+from foms.services.orders.item_no_drawing import is_no_drawing
 from foms.services.shipment.orderer_logos import load_entries as load_logo_entries, logo_options
 from foms.api.drawing.as_drawing import run_as_transfer
 from foms.services.orders.as_drawing import (
@@ -307,15 +309,20 @@ def _build_products(db, order) -> list[dict]:
     """마법사 좌측 제품 리스트 소스 [{index, name, spec, price}] 를 구성한다.
 
     ``build_product_items_for_order`` 정규화 결과(이름/규격/가격)를 재사용한다.
+    "도면 없음" 품목은 ``no_drawing: True`` 를 더한다(아닌 품목은 키 없음 — 설계서 2026-12-16 (B)).
+    품목 번호(index)는 주문 품목 순서 그대로라 빼지 않고 표시만 한다.
     """
     products = []
     for idx, item in enumerate(build_product_items_for_order(db, order)):
-        products.append({
+        row = {
             'index': idx,
             'name': str(item.get('product_name') or '').strip(),
             'spec': _product_spec(item),
             'price': _product_price(item),
-        })
+        }
+        if is_no_drawing(item):
+            row['no_drawing'] = True
+        products.append(row)
     return products
 
 
@@ -1759,19 +1766,29 @@ def api_post_drawing_wizard_transfer_pending(order_id):
         if mode not in ('APPEND', 'REPLACE_ALL'):
             mode = ''
 
-        pending_items = _alive_pending_list(_load_structured_data(order))
+        sd_now = _load_structured_data(order)
+        pending_items = _alive_pending_list(sd_now)
         if not pending_items:
             return jsonify({'success': False, 'message': '전달할 대기 도면이 없습니다.'}), 400
+        # 그림 없는 빈 시트는 서버가 한 번 더 뺀다(설계서 2026-12-16-blank-drawing-sheets). 시트를 못 찾으면 빼지 않는다.
+        blank = blank_sheet_ids(sd_now, [p['sheet_id'] for p in pending_items])
+        if blank:
+            pending_items = [p for p in pending_items if p['sheet_id'] not in blank]
+            if not pending_items:
+                db.rollback()   # 처음 조회에서 잡은 행 잠금을 푼다
+                return jsonify({'success': False, 'message': NO_SHEET_TO_SEND_MESSAGE}), 400
 
         files = [{'key': p['key'], 'filename': p['filename'], 'sheet_id': p['sheet_id'], 'sig': p.get('sig') or ''}
                  for p in pending_items]
+        # 빈 시트를 뺐으면 보낸 시트만 스냅샷 · 대기함에서 뺀다(빈 시트의 대기 그림은 그대로 남는다). 안 뺐으면 예전처럼 전부.
+        snapshot_ids = [p['sheet_id'] for p in pending_items] if blank else None
         # 대기 시트 전체의 버전 스냅샷 + pending 비움을 전달 쓰기에 실어 한 트랜잭션으로(리뷰 P2).
         stale_keys: list = []
         payload, status = perform_drawing_transfer(
             db, order, order_id, current_user, session.get('user_id'),
             note=note, mode=mode, files=files,
             prepare_structured=lambda sd: stage_pending_snapshot(
-                sd, order_id, current_user, sheet_ids=None, stale_keys=stale_keys),
+                sd, order_id, current_user, sheet_ids=snapshot_ids, stale_keys=stale_keys),
             # 생산·시공 단계 보내기 전 확인(설계서 2026-11-25 §2-3) — 물어본 도면 열쇠 목록 · 시공 대기 표지
             ack_worked=data.get('ack_worked'), ack_order_made=bool(data.get('ack_order_made')),
         )

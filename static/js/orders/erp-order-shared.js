@@ -1704,6 +1704,31 @@ ${erpDesktopPresetSheetRow('기타·설치', 'misc', misc, textareaClass)}
 </div>`;
 }
 
+/** 품목 "도면 없음"을 잠그는 문구 — 서버(foms/services/orders/item_no_drawing.py)도 확정 뒤 옛 값을 지킨다. */
+var ERP_NO_DRAWING_LOCKED_TITLE = "도면이 확정된 주문이라 '도면 없음'은 바꿀 수 없어요.";
+
+/** 도면 확정 판정 — 서버 effective_drawing_status 와 같다(최상위 drawing_status, 없으면 drawing.status). */
+function erpIsDrawingConfirmed(sd) {
+    if (!sd || typeof sd !== 'object') return false;
+    const top = String(sd.drawing_status || '').trim().toUpperCase();
+    if (top) return top === 'CONFIRMED';
+    const nested = sd.drawing && typeof sd.drawing === 'object' ? sd.drawing.status : '';
+    return String(nested || '').trim().toUpperCase() === 'CONFIRMED';
+}
+
+/** root 안의 "도면 없음" 체크를 도면 확정이면 잠그고, 아니면 푼다. */
+function erpApplyNoDrawingLock(root, sd) {
+    if (!root) return;
+    const locked = erpIsDrawingConfirmed(sd);
+    root.querySelectorAll('[data-erp="no_drawing"]').forEach((box) => {
+        box.disabled = locked;
+        const label = box.closest('[data-erp-no-drawing-label]');
+        if (!label) return;
+        if (locked) label.title = ERP_NO_DRAWING_LOCKED_TITLE;
+        else label.removeAttribute('title');
+    });
+}
+
 function erpNewItemRow(item = {}) {
     const row = document.createElement('div');
     row.className = 'border rounded p-2 mb-2 erp-item-row';
@@ -1870,10 +1895,21 @@ ${attributeFieldsHtml}
     const productNameFieldHtml = isMobileForm
         ? `<textarea class="${textareaClass} erp-autosize-textarea erp-flex-textarea" data-erp="product_name" rows="1" data-erp-min-height="${productMinH}" lang="ko">${escapeHtml(productName)}</textarea>`
         : `<input class="${inputClass}" data-erp="product_name" value="${escapeHtml(productName)}" lang="ko">`;
+    // 도면 없음(운임 · 철거비 · 외부 시공처럼 도면이 필요 없는 품목). 잠금은 erpApplyNoDrawingLock 이 건다.
+    const noDrawingBox = `<input type="checkbox" class="form-check-input" data-erp="no_drawing" autocomplete="off"${item.no_drawing === true ? ' checked' : ''}>`;
+    const productNameHeadHtml = isMobileForm
+        ? `<div class="erp-mobile-section-head">
+    <label class="form-label mb-0 small text-primary">제품명</label>
+    <label class="erp-mobile-check" data-erp-no-drawing-label>${noDrawingBox}<span>도면 없음</span></label>
+</div>`
+        : `<div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+    <label class="${fieldLabelClass.replace('mb-1', 'mb-0')}">제품명</label>
+    <label class="form-check form-check-inline mb-0 small" data-erp-no-drawing-label>${noDrawingBox}<span class="form-check-label">도면 없음</span></label>
+</div>`;
     const itemFieldsHtml = `
 <div class="row g-2">
 <div class="col-12">
-    <label class="${fieldLabelClass}">제품명</label>
+    ${productNameHeadHtml}
     ${productNameFieldHtml}
 </div>
 <div class="col-12">
@@ -1916,6 +1952,7 @@ ${itemScheduleFieldsHtml}
     row.innerHTML = isMobileForm
         ? `${itemHeadHtml}<div class="erp-item-collapse">${itemFieldsHtml}</div>`
         : `${itemHeadHtml}${itemFieldsHtml}`;
+    erpApplyNoDrawingLock(row, window.__erpLastStructuredData);
     erpBindAutosizeTextareas(row);
     // 모바일: 날짜를 2개 이상 고르면 반 칸에서 뒤가 잘리므로 두 칸을 위아래(한 줄 전체 폭)로 쌓는다.
     const itemDatePair = row.querySelector('.erp-item-date-pair');
@@ -2389,6 +2426,8 @@ async function erpLoadStructured(bootstrapData, options) {
     } else {
         items.forEach(it => itemsWrap.appendChild(erpNewItemRow(it)));
     }
+    // 행을 그릴 때는 화면 사본이 아직 직전 주문 것이라, 이번 주문 값으로 잠금을 다시 맞춘다.
+    erpApplyNoDrawingLock(itemsWrap, sd);
     erpRefreshItemRowIndices();
     erpOpenFirstItemRow();
 
@@ -2462,7 +2501,7 @@ function erpCollectStructured() {
         if (row.dataset.itemUid) obj.uid = row.dataset.itemUid;
         row.querySelectorAll('[data-erp]').forEach(inp => {
             if (inp.closest('.erp-spec-row')) return;
-            obj[inp.dataset.erp] = inp.value;
+            obj[inp.dataset.erp] = inp.type === 'checkbox' ? !!inp.checked : inp.value;
         });
         // 규격 다중 행 수집
         const specRows = [];

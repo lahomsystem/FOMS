@@ -30,7 +30,7 @@ def test_alive_pending_list_unchanged_without_sheets_list():
 def _seed(oid, sheet_ids, pending_ids):
     order = db_session.get(Order, oid)
     sd = copy.deepcopy(order.structured_data)
-    sd["drawing_wizard"] = {"sheets": [{"id": i, "name": i, "objects": []} for i in sheet_ids],
+    sd["drawing_wizard"] = {"sheets": [{"id": i, "name": i, "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]} for i in sheet_ids],
                             "pending": {i: {"key": _key(oid, f"{i}.png"), "filename": f"{i}.png"}
                                         for i in pending_ids}}
     order.structured_data = sd

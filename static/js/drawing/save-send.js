@@ -14,7 +14,7 @@
  * - 대기함에도 없고 [저장]도 안 했지만 **전달본과 내용이 달라진 다른 시트**도 그림을 다시 만들어 함께 보낸다(2026-11-06,
  *   운영 주문 5862: 자동 저장만 된 '미드웨이 수납장'이 11-03 옛 그림으로 나갔다). 기준 = 전달본의 그림 지문(GET /pending 의
  *   current). 지문이 없는 옛 전달본은 달라진 것으로 본다(설계서 docs/specs/2026-11-06-wizard-send-stale-sheets_SPEC.md).
- * - 한 번도 안 보낸 시트도 그려서 함께 보낸다 — 그림이 하나도 없는 빈 시트만 뺀다(2026-11-06 운영 4909: [저장]을 안 한
+ * - 한 번도 안 보낸 시트도 그려서 함께 보낸다 — 그림이 없는 빈 시트(blank-sheet.js, 2026-12-16)만 뺀다(2026-11-06 운영 4909: [저장]을 안 한
  *   '투도어 2'가 빠져 5장 중 4장만 도면방에 갔다). 대기함 그림도 넣은 뒤 다시 고쳤으면(지문이 다르면) 다시 그린다.
  * - Ctrl+S 는 이 창을 거치지 않는다(wizard.js 단축키가 save() 를 바로 부른다).
  * 권한 · 잠금 · 알림은 기존 서버 경로가 다시 검사한다 — 여기 값(save_send)은 칸을 잠그고 숨기는 화면 표시용이다.
@@ -62,6 +62,7 @@
   var isPartner = CFG.is_partner === true;   // 협력사는 채널톡에 없다 — 도면방 PUSH 칸 없음(사용자 11-05)
 
   function core() { return window.FomsWizardCore || null; }
+  var BS = window.FomsBlankSheet || { isBlankSheet: function (s) { return !(s && s.objects && s.objects.length); }, keep: function (l) { return l; }, skipNote: function () { return ''; } };   // blank-sheet.js 가 정본
 
   function say(msg, opts) {
     var c = core();
@@ -111,7 +112,7 @@
   /** 보낼 시트 미리 보기(저장 전) — 한 장 저장은 planIds 와 같은 계산(지금 시트는 늘 넣는다), 일괄은 모든 시트. */
   function predicted() {
     var c = core(), sheets = (c && c.state().sheets) || [], cur = c && c.sheet();
-    if (kind === 'all') { return Promise.resolve({ sheets: sheets.map(function (s) { return s.id; }), mode: '' }); }
+    if (kind === 'all') { return Promise.resolve({ sheets: BS.keep(sheets).map(function (s) { return s.id; }), mode: '' }); }
     return !cur ? Promise.resolve(null) : planIds(sheets, cur.id).then(function (p) { return p && { sheets: p.send, mode: 'APPEND' }; });
   }
 
@@ -161,7 +162,7 @@
 
   /** 한 장 저장 뒤 보낼 시트 — {send: 보낼 id(지금 시트 순서), redraw: 그 가운데 다시 그릴 id}. 대기함을 못 읽으면 null.
       화면의 시트가 그대로 나가게 한다: 대기함 · 전달본 그림이 지금 시트와 지문이 같으면 그 그림을 쓰고(대기함) 또는 두고(전달본),
-      다르거나 지문이 없거나 둘 다 없으면 다시 그린다. 그림이 하나도 없는 빈 새 시트만 뺀다. */
+      다르거나 지문이 없거나 둘 다 없으면 다시 그린다. 그림이 없는 빈 시트는 뺀다(blank-sheet.js). */
   function planIds(sheets, curId) {
     return window.fetch('/api/orders/' + ORDER_ID + '/drawing-wizard/pending', {
       credentials: 'same-origin', headers: { 'Accept': 'application/json' }
@@ -172,13 +173,13 @@
       ((data.data && data.data.current) || []).forEach(function (f) { sent[f.sheet_id] = f.sig || ''; });
       var plan = { send: [], redraw: [] };
       sheets.forEach(function (s) {
+        if (BS.isBlankSheet(s)) { return; }                      // 그림이 하나도 없는 빈 시트는 보내지 않는다(blank-sheet.js)
         if (s.id === curId) { plan.send.push(s.id); return; }   // 방금 [저장]으로 넣었다
         if (AS_LOCKED[String(s.id)]) { return; }                 // 잠긴 원래 시트는 다시 그리지도 보내지도 않는다
         var now = SS ? SS.tagSig(SS.sheetSig(s)) : '';
         var inBox = has.call(waiting, s.id), inSent = has.call(sent, s.id);
         if (inBox && now && waiting[s.id] === now) { plan.send.push(s.id); return; }   // 대기함 그림 = 지금 시트
         if (!inBox && inSent && now && sent[s.id] === now) { return; }                // 전달본 = 지금 시트 — 그대로
-        if (!inBox && !inSent && !(s.objects && s.objects.length)) { return; }        // 그림 하나 없는 빈 새 시트
         plan.send.push(s.id);
         plan.redraw.push(s.id);
       });
@@ -225,10 +226,10 @@
 
   /** 저장 → (전달) → (도면방 PUSH) — 확인을 마친 뒤. */
   function go(c, send, push) {
-    var sheets = c.state().sheets || [];
-    var cur = c.sheet();
+    var sheets = c.state().sheets || [], cur = c.sheet();
+    if (send && kind === 'one' && cur && BS.isBlankSheet(cur)) { say(BS.skipNote([cur])); }   // 일괄은 wizard.js saveAll 이 알린다
     var ids = kind === 'all'
-      ? sheets.map(function (s) { return s.id; })
+      ? BS.keep(sheets).map(function (s) { return s.id; })
       : (cur ? [cur.id] : []);
     var saving = kind === 'all'
       ? c.saveAll().then(function (res) {
@@ -251,7 +252,7 @@
           say('저장은 됐어요 · 전달 못 함: 전달 대기함을 읽지 못했어요. 다시 눌러 주세요.', { error: true });
           return false;
         }
-        ids = plan.send;
+        ids = plan.send; if (!ids.length) { return false; }   // 빈 시트만 남았으면 보낼 것이 없다
         if (!plan.redraw.length) { return transfer(ids); }
         return c.queueSheets(plan.redraw).then(function (res) {
           if (!res || (res.fail && res.fail.length) || res.ok !== plan.redraw.length) {
