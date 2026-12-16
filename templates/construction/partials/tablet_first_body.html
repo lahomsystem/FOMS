@@ -101,7 +101,7 @@
             <span class="foms-cons-row__c foms-cons-row__prod"><b>{{ r.product }}</b>{% if r.units %}<small>{{ r.units }}자</small>{% endif %}</span>
             <span class="foms-cons-row__c foms-cons-row__addr"><b>{{ r.district or '-' }}</b><small>{{ r.address_rest }}</small></span>
             <span class="foms-cons-row__c foms-cons-row__ship"><small>출고</small><span class="is-{{ r.packing_state }}">{{ (r.packing_text | factory_chips) if r.packing_state == 'split' else r.packing_text }}</span>{% if r.load_text %}<small class="foms-load-split" data-cons-load>{{ r.load_text | factory_line_chips }}</small>{% endif %}</span>
-            <span class="foms-cons-row__c foms-cons-row__drw"><small>도면</small><span{% if r.drawing_missing %} class="is-warn"{% endif %}>{{ r.drawing_text }}</span></span>
+            <span class="foms-cons-row__c foms-cons-row__drw"><small>도면</small><span{% if r.drawing_missing %} class="is-warn"{% elif r.drawing_changed %} class="is-changed"{% endif %}>{{ r.drawing_text }}</span></span>
             <span class="foms-cons-row__open">열기</span>
           </a>
           {% endfor %}

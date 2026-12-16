@@ -47,19 +47,18 @@ from foms.services.orders.drawing_transfer_plan import changed_detail
 from foms.services.production.change_entered_at import (DOWNSTREAM_STAGES, INNER_MOVE_EVENT_TYPES, STAGE_MOVE_EVENT_TYPES,
                                                          entered_by_traces)
 from foms.services.production.change_entry_time import before_second, parse_entry_time
-from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
+from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, revision_targets,
                                                   successor_idents, transfer_targets)
 from foms.services.production.defect_board import WINDOW_DAYS
-from foms.services.production.factory_constants import factory_label
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT, cancel_line
 from foms.services.production.separate_rows import drop_unmade_outsource
-from foms.services.orders.drawing_fix import numbers_text
-from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
-from foms.services.orders.drawing_fix_requests import REJECT_EVENT, reject_detail
+from foms.services.orders.drawing_fix_marks import written_by_current_stage_move
+from foms.services.production.change_items import DRAWING_FIX_LINE_LABELS, _drawing_fix_item, _factory_change_item  # noqa: F401 — 옛 이름 그대로 다시 내보낸다
 
 __all__ = [
     "PROD_STAGES", "PRODUCTION_CHANGE_EVENT_TYPES", "SHEET_FACTORY_CHANGE_EVENT", "collect_production_change_alerts",
-    "collect_production_tombstones", "compute_window_start", "production_tombstone_criteria", "production_tombstone_orders",
+    "collect_production_tombstones", "compute_window_start", "is_hotfix_transfer", "production_tombstone_criteria",
+    "production_tombstone_orders",
 ]
 
 PROD_STAGES: frozenset[str] = frozenset(
@@ -74,10 +73,6 @@ _DOWNSTREAM_STAGES, _STAGE_MOVE_EVENT_TYPES = DOWNSTREAM_STAGES, STAGE_MOVE_EVEN
 #: 장의 공장 바뀜(설계서 2026-11-23 §11) — 도면팀이 생산에 내려간 도면을 다른 공장으로 옮김. ``drawing_factory.SHEET_FACTORY_EVENT``
 #: 와 같은 값(글자로 둔다 — 도면 규칙 모듈이 생산 모듈을 읽어 거꾸로 가져오면 돌고 돈다).
 SHEET_FACTORY_CHANGE_EVENT = "DRAWING_SHEET_FACTORY_CHANGED"
-#: 도면팀 [수정 시작] · [수정 취소] · 공장 요청 [요청 반려](설계서 2026-11-25 §6 — '바뀐 것' 한 줄). ``drawing_fix_marks`` ·
-#: ``drawing_fix_requests`` 의 이벤트와 같은 값.
-DRAWING_FIX_LINE_LABELS: dict[str, str] = {FIX_STARTED_EVENT: "도면 수정 중", FIX_STOPPED_EVENT: "도면 수정 취소",
-                                           REJECT_EVENT: "도면 수정 요청 반려"}
 _RELEVANT_EVENT_TYPES = (
     "PRODUCTION_CHANGE_ACK",
     *_STAGE_MOVE_EVENT_TYPES,
@@ -89,6 +84,15 @@ _RELEVANT_EVENT_TYPES = (
 )
 #: 변경 감지가 읽는 이벤트 종류(바깥에서 같은 필터를 쓸 때 이 이름으로 읽는다).
 PRODUCTION_CHANGE_EVENT_TYPES = _RELEVANT_EVENT_TYPES
+
+
+def is_hotfix_transfer(entry: Any) -> bool:
+    """도면 이력 한 줄이 '도면 바뀜(바로 반영)'인가 — 생산 · 시공 단계에서 도면팀이 영업 확인 없이 바로 최종으로 보낸 전달.
+
+    생산 '바뀐 것'과 시공 화면 도면 칸(``foms.services.construction.drawing_glance``)이 같은 판정을 쓴다.
+    """
+    return (isinstance(entry, dict) and str(entry.get("action") or "").strip().upper() == "TRANSFER"
+            and bool(entry.get("hotfix")))
 
 
 def _date_to_md(value: Any) -> str:
@@ -269,7 +273,7 @@ def _build_change_lists(
         action = str((entry.get("action") or "")).strip().upper()
         if action == "TRANSFER":
             # 생산·시공 단계 도면팀 바로 반영은 영업 확인 없이 최종이 된다 — 생산이 따로 알아보게.
-            label = "도면 바뀜(바로 반영)" if entry.get("hotfix") else "도면 재전달"
+            label = "도면 바뀜(바로 반영)" if is_hotfix_transfer(entry) else "도면 재전달"
         elif action == "REQUEST_REVISION":
             label = REVISION_REQUEST_LABEL  # 카드 표는 이 줄만 오면 "도면 수정 중"(change_tag, UI 평가 G12)
         else:
@@ -295,56 +299,6 @@ def _build_change_lists(
             whole_second=True,
         )
     return alerts, history
-
-
-def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
-    """장의 공장 바뀜 한 건 → '바뀜' 항목 "공장 바뀜" · "도면 2/2 1공장 → 2공장"(설계서 2026-11-23 §11, 쿼리 0).
-
-    생산에 내려간 장(도면 번호가 있는 줄)만 싣는다 — 아직 안 보낸 시트만 옮긴 것은 생산 일이 아니라 None. 바꾼 사람은 이벤트의
-    ``created_by_user_id``(팀 글은 화면이 붙인다) · payload ``by_name``.
-    """
-    payload = event.payload if isinstance(event.payload, dict) else {}
-    rows = [r for r in payload.get("changes") or [] if isinstance(r, dict) and isinstance(r.get("index"), int)]
-    if not rows:
-        return None
-    detail = ", ".join(
-        f"도면 {r['index']}/{r.get('total') or r['index']} {factory_label(r.get('from'))} → {factory_label(r.get('to'))}"
-        for r in rows
-    )
-    by_name = payload.get("by_name")
-    return {
-        "kind": "factory",
-        "label": "공장 바뀜",
-        "detail": detail,
-        "by_id": event.created_by_user_id,
-        "by_name": by_name.strip() if isinstance(by_name, str) else "",
-        "targets": factory_targets(rows),  # 옮긴 장(카드 표는 그 장에만 — 답 66)
-    }
-
-
-def _drawing_fix_item(event: OrderEvent, moved: dict[str, str] | None = None) -> dict[str, Any] | None:
-    """도면팀 [수정 시작] · [수정 취소] · 공장 요청 [요청 반려] 한 건 → '바뀐 것' 항목 "도면 고치는 중" · "도면 2"(반려는
-    "도면 수정 요청 반려" · "도면 3 · 사유: …")(설계서 2026-11-25 §2-4 · §6 · §10, 쿼리 0).
-
-    그 밖 이벤트 · 번호 없는 줄은 None. 누른 사람은 이벤트의 ``created_by_user_id``(팀 글은 화면이 붙인다) · payload ``by_name``.
-    ``targets`` = 적힌 장 열쇠(+ 이어받은 열쇠 ``moved``, 답 99 — change_tag.fix_line_targets). 열쇠 없는 옛 줄은 키 없음(= 모든 장).
-    """
-    label = DRAWING_FIX_LINE_LABELS.get(event.event_type)
-    payload = event.payload if isinstance(event.payload, dict) else {}
-    numbers = [n for n in payload.get("numbers") or [] if isinstance(n, int) and not isinstance(n, bool)]
-    if label is None or not numbers:
-        return None
-    by_name = payload.get("by_name")
-    targets = fix_line_targets(payload, moved)
-    return {
-        "kind": "drawing",
-        "label": label,
-        "detail": reject_detail(numbers, str(payload.get("note") or "").strip()) if event.event_type == REJECT_EVENT
-        else f"도면 {numbers_text(numbers)}",
-        "by_id": event.created_by_user_id,
-        "by_name": by_name.strip() if isinstance(by_name, str) else "",
-        **({"targets": targets} if targets else {}),
-    }
 
 
 def collect_production_change_alerts(

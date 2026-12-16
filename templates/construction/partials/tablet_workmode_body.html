@@ -78,8 +78,6 @@
   {# ── CENTER: 대형 도면 뷰어 + 액션 ─────────────────────── #}
   <section class="foms-cwork-viewer">
     {% for o in orders %}
-      {% set xfer_hist = (o.structured_data or {}).get('drawing_transfer_history') or [] %}
-      {% set last_xfer = (o.structured_data or {}).get('last_drawing_transfer') or {} %}
       {% set _items = o.attachment_preview_items or [] %}
       <div class="foms-cwork-viewer__panel" data-cwork-panel="{{ o.id }}"{% if o.id != _active_id %} hidden{% endif %}>
         <div class="foms-cwork-pcbar">
@@ -145,14 +143,15 @@
           {% endfor %}
         </div>
 
-        {% if xfer_hist or last_xfer %}
-          <div class="foms-cwork-xfer"><i class="fas fa-layer-group" aria-hidden="true"></i> 전달본 v{{ xfer_hist|length }}{% if (last_xfer.get('transferred_at') or '') %} · {{ (last_xfer.get('transferred_at') or '')[:10] }}{% endif %}</div>
+        {% set _dg = o.drawing_glance or {} %}
+        {% if _dg and not _dg.missing %}
+          <div class="foms-cwork-xfer{% if _dg.changed %} foms-cwork-xfer--changed{% endif %}"><i class="fas fa-layer-group" aria-hidden="true"></i> {{ _dg.text }}</div>
         {% else %}
-          <div class="foms-cwork-xfer foms-cwork-xfer--none">전달본 미등록</div>
+          <div class="foms-cwork-xfer foms-cwork-xfer--none">{{ _dg.text or '최종 도면 없음' }}</div>
         {% endif %}
 
         <div class="foms-cwork-actionbar">
-          {% if o.stage in ('생산중', 'AS 방문') %}
+          {% if o.stage in ('생산중', 'AS 방문', '도면 대기') %}
             {# 생산 단계 = '아직 생산 중이에요 · 조립까지 끝남', AS 방문 집 = 'AS 방문 집이에요'(시공 API 로 단계를 바꾸지 않는다, §13.10). #}
             <p class="foms-cwork-note" data-cwork-note>{{ o.tablet_note or '아직 생산 중이에요' }}</p>
           {% elif not _can_cons %}
@@ -191,7 +190,7 @@
       {% set _after_n = (_cev.get('after') or [])|length %}
       {% set _signed = _cev.get('signature_att_id') %}
       {% set _has_drawing = (o.attachment_preview_items or [])|length > 0 %}
-      {% set _acts = _can_cons and o.stage not in ('생산중', 'AS 방문') %}
+      {% set _acts = _can_cons and o.stage not in ('생산중', 'AS 방문', '도면 대기') %}
       <div class="foms-cwork-confirm__panel" data-cwork-confirm="{{ o.id }}"{% if o.id != _active_id %} hidden{% endif %}>
         <div class="foms-cwork-cfcard">
           <h3 class="foms-cwork-cfcard__title">완료 체크리스트</h3>

@@ -377,6 +377,15 @@ def _completion_working_and_filtered(
     return rows, filtered
 
 
+def _completion_amounts_visible(user) -> bool:
+    """완료 탭에서 금액(출고가 · 예약금 · 잔금 · 미수 · 현금영수증 금액)을 내려보내도 되는가.
+
+    생산팀(D7)과 시공 기사 화면(완료 탭 시안 ② Field — 시공팀, 관리자 제외)은 못 본다(2026-12-16). 기사님은 태블릿 가로에서도
+    금액 보드 대신 사진 화면을 보고, 정산 시트 · CSV 에도 금액이 실리지 않는다 — 화면에서 숨기는 게 아니라 값 자체를 안 보낸다.
+    """
+    return can_view_order_amounts(user) and feed.completion_view_for(user) != feed.VIEW_FIELD
+
+
 def _build_completion_cohort_context(user, search_q: str) -> tuple[list[dict], dict]:
     """모바일 코호트(v2) 태블릿 완료 그리드 컨텍스트(행 + 메타) 구성.
 
@@ -388,7 +397,7 @@ def _build_completion_cohort_context(user, search_q: str) -> tuple[list[dict], d
         (tablet_completion_rows, tablet_completion_meta).
     """
     params = _completion_query_params()
-    show_amounts = can_view_order_amounts(user)  # 생산팀은 금액 열·미수 합계 없음(D7)
+    show_amounts = _completion_amounts_visible(user)  # 생산팀(D7) · 시공 기사는 금액 열·미수 합계 없음
     working_set, filtered = _completion_working_and_filtered(user, params, with_amounts=show_amounts)
     kpis = _compute_completion_kpis(working_set, get_today_kst())
     period_options = _build_completion_period_options(working_set)
@@ -517,7 +526,7 @@ def _completion_sheet_context(db, order, user) -> dict:
         cr = settlement.get("cash_receipt") if isinstance(settlement, dict) else None
         if isinstance(cr, dict):
             cash_receipt_note = str(cr.get("note") or "").strip()
-    show_amounts = can_view_order_amounts(user)  # 생산팀은 금액 절·차감 금액 없음(D7)
+    show_amounts = _completion_amounts_visible(user)  # 생산팀(D7) · 시공 기사는 금액 절·차감 금액 없음
     return {
         "order_id": order.id,
         "customer_name": customer_name,
@@ -554,10 +563,12 @@ def erp_completion_dashboard():
     search_q = get_search_query_arg("q", "search")
     focus_order_id = request.args.get("focus_order", type=int)
 
+    completion_view = feed.completion_view_for(user)
     tablet_completion_rows = None
     tablet_completion_meta = None
     shell_variant = resolve_shell_variant_cached(user.id if user else None)
-    if is_mobile_v2_shell(shell_variant):
+    # 금액 보드는 정산 보는 사람 몫이다 — 시공 기사 화면엔 안 만든다(태블릿 가로에서도 사진 화면, 2026-12-16).
+    if is_mobile_v2_shell(shell_variant) and completion_view != feed.VIEW_FIELD:
         with phase("cohort_grid"):
             tablet_completion_rows, tablet_completion_meta = _build_completion_cohort_context(
                 user, search_q
@@ -581,7 +592,7 @@ def erp_completion_dashboard():
             tablet_completion_rows=tablet_completion_rows,
             tablet_completion_meta=tablet_completion_meta,
             # 완료 탭 시안(2026-12-14): 보는 사람별 화면 갈래 · 시공 사진 더 올리기 권한
-            completion_view=feed.completion_view_for(user),
+            completion_view=completion_view,
             can_upload_construction=bool(user and category_upload_allowed(user, 'construction')),
         )
     )
@@ -622,7 +633,7 @@ def erp_completion_export():
     (_completion_working_and_filtered SSOT). 페이지네이션 없이 필터 전체를 내보낸다.
     """
     user = getattr(g, "current_user", None)
-    show_amounts = can_view_order_amounts(user)  # 생산팀 CSV 엔 금액 열이 없다(D7)
+    show_amounts = _completion_amounts_visible(user)  # 생산팀(D7) · 시공 기사 CSV 엔 금액 열이 없다
     _working, filtered = _completion_working_and_filtered(
         user, _completion_query_params(), with_amounts=show_amounts
     )

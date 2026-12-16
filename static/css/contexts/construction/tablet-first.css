@@ -271,6 +271,16 @@
     color: var(--foms-color-danger-600, #dc2626);
     font-weight: 800;
   }
+  /* 도면 바뀜 · 도면 대기 = 파스텔 노랑 바탕 경고(무채색 금지 — 시공팀 화면은 화사하게). 상세 가운데 도면 한 줄(.foms-cwork-xfer)도 같은 색 */
+  body.erp-mobile-v2-layout .foms-cons-row__c .is-changed,
+  body.erp-mobile-v2-layout .foms-cons-row__c .is-drawwait,
+  body.erp-mobile-v2-layout .foms-cwork-xfer.foms-cwork-xfer--changed {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: #fdecc8;
+    color: #8a4b00;
+    font-weight: 800;
+  }
   body.erp-mobile-v2-layout .foms-cons-row.is-now .foms-cons-row__time b {
     text-decoration: underline;
     text-underline-offset: 4px;
