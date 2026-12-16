@@ -36,6 +36,8 @@ from foms.services.orders.item_construction_done import item_lines
 from foms.services.orders.revision import RevisionError
 from foms.services.production.write_access import can_write_production
 from foms.services.settlement_channel_access import is_accounting_or_admin
+# 감사 원장 기록 — web 층을 거치지 않고 서비스 층 함수를 바로 쓴다(foms.web.auth.log_access 와 같은 함수).
+from foms.services.security_log_writer import record_security_log as log_access
 from models import Order, OrderAttachment
 
 logger = logging.getLogger(__name__)
@@ -137,6 +139,8 @@ def _run(order_id: int, command: str, allowed: Callable[[Any, Order], bool],
         db.rollback()
         logger.exception("[REMAKE] %s order %s failed", command, order_id)
         return _fail(500, "SAVE_FAILED", _SAVE_FAILED)
+    log_access(f"재시공 {command} 주문 {order_id}", int(user.id), action=command, target_type="order",
+               target_id=order_id, detail={"replayed": bool(result.replayed)})
     order = db.get(Order, order_id)
     sd = _ensure_dict(order.structured_data)
     view = cycle_view(sd)
@@ -230,6 +234,8 @@ def api_remake_photos(order_id: int):
     ids = _photo_ids(db, order_id, _body().get("photo_ids"))
     if ids is None:
         return _fail(400, "REMAKE_PHOTO_BAD", _PHOTO_BAD)
+    log_access(f"재시공 사진 확인 주문 {order_id}", int(user.id), action="REMAKE_PHOTOS", target_type="order",
+               target_id=order_id, detail={"count": len(ids)})
     return _ok({"photo_ids": ids})
 
 
