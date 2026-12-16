@@ -34,6 +34,7 @@ from foms.services.orders.item_construction_done import item_lines
 from foms.services.orders.item_no_drawing import is_no_drawing
 from foms.services.production.part_progress import complete_state
 from foms.services.production.factory_marks import DATE_DONE_KEY, clear_date_done  # 지우기는 아래층 한 곳(단계 바꾸기도 쓴다)
+from foms.services.production.ship_dates import SHIP_BUILD, ship_dates
 
 __all__ = [
     "DATE_DONE_KEY",
@@ -48,11 +49,14 @@ __all__ = [
     "group_complete_state",
     "group_files",
     "group_for_day",
+    "groups_for_kind",
     "is_date_split",
     "key_day",
+    "order_date_groups",
     "ready_day",
     "remaining_groups",
     "row_finish",
+    "split_groups",
     "write_date_done",
 ]
 
@@ -143,6 +147,31 @@ def date_groups(sd: Any) -> list[DateGroup]:
             last=last,
         ))
     return out
+
+
+def groups_for_kind(sd: Any, ship_kind: Any) -> list[DateGroup]:
+    """출고일 종류까지 본 날짜 묶음 — 시공일에 놓인 주문만 나눈다(지방 상차일 주문은 상차일 하루라 한 덩어리 = 빈 목록).
+
+    사장님 규칙 "지방은 무조건 상차일 기준". 생산 화면 줄(``ship_kind``) · 날짜 완료 API · 밤 넘김 · [제작 완료] 곁일이
+    모두 이 판정 하나를 쓴다(:func:`split_groups` · :func:`order_date_groups` 가 감싼다).
+    """
+    return date_groups(sd) if ship_kind == SHIP_BUILD else []
+
+
+def split_groups(sd: Any, *, regional: Any, loading_date: Any) -> list[DateGroup]:
+    """주문 칸(``Order.is_regional`` · ``Order.shipping_scheduled_date``)을 이미 읽은 쪽의 :func:`groups_for_kind`. 쿼리 0."""
+    groups = date_groups(sd)
+    if not groups:
+        return []
+    ship = ship_dates(sd, regional=bool(regional), loading_date=loading_date, partner_org_id=None, stage_code=None)
+    return groups if ship and ship[0][1] == SHIP_BUILD else []
+
+
+def order_date_groups(order: Any, sd: Any = None) -> list[DateGroup]:
+    """``Order`` 한 건의 :func:`split_groups` — ``sd`` 를 주면 그 사본으로 묶는다(주문 칸은 지방 · 상차일만 읽는다)."""
+    return split_groups(_sd(order.structured_data if sd is None else sd),
+                        regional=getattr(order, "is_regional", False),
+                        loading_date=getattr(order, "shipping_scheduled_date", None))
 
 
 def is_date_split(sd: Any) -> bool:
@@ -264,13 +293,14 @@ def key_day(sd: Any, key: str, *, groups: Optional[list[DateGroup]] = None) -> O
     return None
 
 
-def ready_day(sd: Any, marks: Iterable[Any], key: Optional[str] = None) -> Optional[str]:
+def ready_day(sd: Any, marks: Iterable[Any], key: Optional[str] = None, *,
+              groups: Optional[list[DateGroup]] = None) -> Optional[str]:
     """아직 완료 표시가 없는 **앞 날** 묶음 가운데 지금 완료할 수 있는 가장 이른 날(설계서 §8-2 — 도면 카드 "12/16 제품 제작 완료할까요?").
 
     마지막 날 묶음은 보지 않는다(주문 통째 [제작 완료] 길 그대로). ``key`` 를 주면 그 도면이 완료에 드는(``need_keys``) 묶음만 본다.
-    나눔 주문이 아니면 None. 쿼리 0.
+    나눔 주문이 아니면 None. 쿼리 0. ``groups`` 는 부르는 쪽이 지방 상차일까지 본 묶음(:func:`order_date_groups`).
     """
-    groups = date_groups(sd)
+    groups = date_groups(sd) if groups is None else groups
     if not groups:
         return None
     marks = list(marks)

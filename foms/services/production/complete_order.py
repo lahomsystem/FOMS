@@ -69,7 +69,7 @@ from foms.services.production.order_write_helpers import (
     _transition_error_response,
 )
 from foms.services.production import floor_alarm
-from foms.services.production.date_groups import SOURCE_FINAL, remaining_groups, write_date_done
+from foms.services.production.date_groups import SOURCE_FINAL, DateGroup, order_date_groups, remaining_groups, write_date_done
 from foms.services.production.part_access import (
     LEAD_ONLY_STEPS_CODE,
     RELEASE_LEAD_ONLY_MESSAGE,
@@ -105,7 +105,7 @@ def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     note = "제작 완료 (재제작)" if is_rework else "제작 완료 (시공/출고 대기)"
     append_stage_history(sd, "CONSTRUCTION", note, user)
     mark_remaining_factories(sd, user)
-    mark_remaining_dates(sd, user)
+    mark_remaining_dates(sd, user, groups=order_date_groups(order, sd))
     if is_rework:
         production = sd.get("production")
         rework = production.get("rework") if isinstance(production, dict) else None
@@ -166,14 +166,15 @@ def mark_remaining_factories(sd: dict[str, Any], user: Any) -> list[int]:
     return wrote
 
 
-def mark_remaining_dates(sd: dict[str, Any], user: Any) -> list[str]:
+def mark_remaining_dates(sd: dict[str, Any], user: Any, *, groups: Optional[list[DateGroup]] = None) -> list[str]:
     """날짜 나눔 주문의 아직 완료 표시가 살아 있지 않은 날을 모두 ``final`` 로 쓴다(설계서 2026-12-17 §4 — 옛 [제작 완료] ·
     마지막 날 완료 · 마지막 공장 완료가 같은 deepcopy 에). 나눔 주문이 아니거나 스위치가 꺼져 있으면 아무것도 안 쓴다.
+    ``groups`` = 지방 상차일까지 본 묶음(:func:`~foms.services.production.date_groups.order_date_groups` — 지방 상차일 주문은 빈 목록).
 
     Returns:
         쓴 날들(날 순).
     """
-    left = remaining_groups(sd)
+    left = remaining_groups(sd, groups=groups)
     at_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     for group in left:
         write_date_done(sd, group, user, source=SOURCE_FINAL, at_iso=at_iso)

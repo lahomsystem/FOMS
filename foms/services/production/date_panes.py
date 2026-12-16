@@ -19,8 +19,8 @@ import datetime
 from typing import Any, Optional
 
 from foms.services.orders.drawing_confirm_partial import item_ref
-from foms.services.production.date_groups import DateGroup, date_done_map, date_groups, key_day
-from foms.services.production.ship_dates import SHIP_BUILD, pane_key, pane_slots
+from foms.services.production.date_groups import DateGroup, date_done_map, groups_for_kind, key_day
+from foms.services.production.ship_dates import pane_key, pane_slots
 from foms.services.production_dashboard_display import (
     _production_material,
     _production_product_label,
@@ -38,9 +38,7 @@ def date_fields(sd: Any, ship_kind: Any) -> dict[str, Any]:
         sd: 주문 ``structured_data``(읽기만).
         ship_kind: 행의 출고일 종류(``ship_fields`` 의 ``ship_kind``) — 시공일로 놓인 주문만 나눈다.
     """
-    if ship_kind != SHIP_BUILD:
-        return {}
-    groups = date_groups(sd)
+    groups = groups_for_kind(sd, ship_kind)  # 판정 한 곳 — 날짜 완료 API · 밤 넘김 · [제작 완료] 곁일과 같다
     if not groups:
         return {}
     done = date_done_map(sd, groups=groups)

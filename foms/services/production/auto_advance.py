@@ -44,7 +44,9 @@ from foms.services.production.date_groups import (
     DateGroup,
     date_groups,
     group_complete_state,
+    order_date_groups,
     remaining_groups,
+    split_groups,
     write_date_done,
 )
 from foms.services.production.part_marks_query import order_marks
@@ -74,7 +76,7 @@ def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int
     """생산 단계 ERP 주문 중 시공일이 ``today + days_ahead`` 이하인 주문 id(지난 날짜 포함, id 순).
 
     날짜 나눔 주문(설계서 2026-12-17 §6-1)은 주문 칸 첫 날보다 이른 제품 날이 있을 수 있어, 생산 단계 ERP 주문을 한 번 더 읽어
-    :func:`date_groups` 로 거른다(밤에 한 번이라 화면 성능과 무관). 스위치가 꺼졌으면 늘 빈 목록이라 옛 결과와 같다.
+    :func:`split_groups`(지방 상차일 주문은 한 덩어리)로 거른다(밤에 한 번이라 화면 성능과 무관). 스위치가 꺼졌으면 늘 빈 목록이라 옛 결과와 같다.
     """
     limit = (today + datetime.timedelta(days=days_ahead)).isoformat()
     base = (
@@ -91,10 +93,11 @@ def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int
     )
     ids = {int(r[0]) for r in rows}
     try:
-        for oid, sd in db.query(Order.id, Order.structured_data).filter(*base).order_by(Order.id).all():
+        rows = db.query(Order.id, Order.structured_data, Order.is_regional, Order.shipping_scheduled_date)
+        for oid, sd, regional, loading in rows.filter(*base).order_by(Order.id).all():
             if int(oid) in ids:
                 continue
-            groups = date_groups(_ensure_dict(sd))
+            groups = split_groups(_ensure_dict(sd), regional=regional, loading_date=loading)  # 지방 상차일 = 한 덩어리
             if groups and groups[0].day <= limit:
                 ids.add(int(oid))
     except Exception:  # 날짜 나눔 후보 읽기가 깨져도 주문 칸 날짜로 고른 주문은 그대로 넘긴다
@@ -144,7 +147,7 @@ def advance_one(db: Any, order_id: int, user: Any, *, batch: str, limit: Optiona
     """
     order = lock_order_row(db, order_id)
     marks = order_marks(db, order.id) if order is not None else ()
-    groups = date_groups(_ensure_dict(order.structured_data)) if order is not None and limit is not None else []
+    groups = order_date_groups(order) if order is not None and limit is not None else []
     if groups:
         return _advance_split(db, order, marks, groups, user, batch=batch, limit=limit, notes=notes)
     reason = skip_reason(order, marks)

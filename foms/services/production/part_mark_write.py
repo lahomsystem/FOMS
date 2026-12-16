@@ -34,7 +34,7 @@ from foms.services.orders.drawing_fix import complete_blocked, factory_complete_
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.drawing_factory import factory_done_entry, has_second_factory, present_factories, sheet_factory
-from foms.services.production.date_groups import ready_day
+from foms.services.production.date_groups import order_date_groups, ready_day
 from foms.services.production.factory_home import factory_ready
 from foms.services.production.factory_scope import factory_gate
 from foms.services.production.order_card import is_order_key, order_entry
@@ -368,7 +368,7 @@ def date_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, targ
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if read_main_stage(order) != "PRODUCTION" or _complete_blocked(sd) or not can_write_production(user):
         return {}
-    day = ready_day(sd, views, req.key)
+    day = ready_day(sd, views, req.key, groups=order_date_groups(order, sd))
     return {"date_ready": {"order_id": int(order.id), "date": day}} if day else {}
 
 
