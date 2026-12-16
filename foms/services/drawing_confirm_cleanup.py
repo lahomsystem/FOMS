@@ -1,6 +1,6 @@
-"""수령 확정 때의 도면 목록 확정 + 교체된 옛 도면 행을 화면 목록에서 빼는 규칙.
+"""고객컨펌 완료 때의 도면 목록 확정 + 교체된 옛 도면 행을 화면 목록에서 빼는 규칙.
 
-2026-09-29 사용자 결정 — **수령 확정은 파일을 지우지 않는다.** 첨부 탭 '도면' 업로드,
+2026-09-29 사용자 결정 — **고객컨펌 완료는 파일을 지우지 않는다.** 첨부 탭 '도면' 업로드,
 교체된 옛 도면, 수정요청 참고사진 모두 스토리지와 ``OrderAttachment`` 에 남는다. 확정이
 정하는 것은 ``drawing_current_files``(현재 도면 목록)와 ``CONFIRM_RECEIPT.files`` 뿐이다.
 예전 정리 로직은 전달 이력의 **모든** 항목 files 를 삭제 후보로 모아 수정요청 참고사진·
@@ -322,7 +322,7 @@ def finalize_drawing_files_on_confirm(
     order_id: int,
     structured_data: dict[str, Any],
 ) -> tuple[list[dict[str, str]], int]:
-    """수령 확정본을 ``structured_data['drawing_current_files']`` 에 쓴다. 아무것도 지우지 않는다.
+    """고객컨펌 완료본을 ``structured_data['drawing_current_files']`` 에 쓴다. 아무것도 지우지 않는다.
 
     Args:
         db: 호출자 계약 유지용(확정은 DB 행을 건드리지 않는다).
@@ -330,7 +330,7 @@ def finalize_drawing_files_on_confirm(
         structured_data: 주문 ``structured_data``(제자리에서 고친다).
 
     Returns:
-        ``(확정본, 0)``. 두 번째 값은 호출자(``erp_orders_draftsman.py`` 수령 확정 라우트)가
+        ``(확정본, 0)``. 두 번째 값은 호출자(``erp_orders_draftsman.py`` 고객컨펌 완료 라우트)가
         받아 두는 삭제 수다 — 확정은 더 이상 지우지 않으므로 늘 0 이다.
     """
     del db, order_id

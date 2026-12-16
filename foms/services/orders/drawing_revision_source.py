@@ -1,11 +1,11 @@
-"""도면 수정요청 출처·받은 경로 + 수령 확정의 고객 OK 기록(설계서 2026-09-29 §4.1 · §4.2).
+"""도면 수정요청 출처·받은 경로 + 고객컨펌 완료의 고객 OK 기록(설계서 2026-09-29 §4.1 · §4.2).
 
 수정요청 본문의 선택 키 ``source``(``customer``·``sales``)·``received_via``(``phone``·``kakao``·
 ``store``)는 **엄격**하다 — 목록 밖 값이면 쓰기 전에 400(``INVALID_REVISION_SOURCE``). 키가
 없거나 null 이면 지금과 같은 항목을 쓴다(태블릿 도면 검토·ERP 대시보드는 안 보낸다). 옛
 항목(키 없음)은 영업 의견으로 본다.
 
-수령 확정의 고객 OK 기록(``customer_ok``·``customer_ok_via``·``customer_ok_note``)은 **너그럽다** —
+고객컨펌 완료의 고객 OK 기록(``customer_ok``·``customer_ok_via``·``customer_ok_note``)은 **너그럽다** —
 설명용 값이라 이상하면 버리고 확정은 진행한다.
 """
 from __future__ import annotations

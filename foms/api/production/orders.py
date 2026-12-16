@@ -588,7 +588,7 @@ def api_production_start(order_id):
                     "QUEST_INCOMPLETE", override, punched)
                 if blocked is not None:
                     return blocked
-                # C21(2a-2): 고객컨펌 → 생산은 도면 수령 확정(CONFIRMED)일 때만(허용 목록).
+                # C21(2a-2): 고객컨펌 → 생산은 도면 고객컨펌 완료(CONFIRMED)일 때만(허용 목록).
                 blocked = _punch_or_return(
                     _drawing_block_response(db, order, sd, confirm_exit_block),
                     "DRAWING_STATUS", override, punched)

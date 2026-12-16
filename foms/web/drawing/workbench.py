@@ -926,7 +926,7 @@ def _row_queue_scope(
     drawing_status = effective_drawing_status(sd, default='PENDING')  # 판정 정본(2a-2)
     is_drawing_stage = (stage_code == 'DRAWING')
     is_active_revision = (drawing_status == 'RETURNED')
-    # 고객컨펌·생산 단계에서 새 도면이 와 영업 수령 확정을 기다리는 주문(build_drawing_queue_filter 와 같은 축).
+    # 고객컨펌·생산 단계에서 새 도면이 와 영업 고객컨펌 완료를 기다리는 주문(build_drawing_queue_filter 와 같은 축).
     is_post_drawing_receipt = (
         drawing_status == 'TRANSFERRED' and stage_code in ('CONFIRM', 'PRODUCTION')
     )

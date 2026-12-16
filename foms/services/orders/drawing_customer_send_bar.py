@@ -122,7 +122,7 @@ def build_customer_send_bar(
         sales_side: 영업 쪽인가(``is_admin or (can_sales_domain and not is_drawing_team)``).
         can_send: 영업 쪽 + TRANSFERRED·CONFIRMED + 현재 도면 1장 이상.
         sent_this_round: 이번 회차 표지와 같은 성공 발송이 있나.
-        can_confirm_receipt: 지금 화면의 수령 확정 판정(상태 TRANSFERRED 포함).
+        can_confirm_receipt: 지금 화면의 고객컨펌 완료 판정(상태 TRANSFERRED 포함).
         can_cancel_revision: 수정요청 취소 권한(상태는 여기서 RETURNED 로 본다).
         can_edit_revision: 요청 고치기 가능(RETURNED · 반영 체크 전 · 요청자/배정 영업/관리자).
             영업 쪽이 아니어도 참이면(담당이 바뀐 요청자) ``edit_revision`` 하나만 준다.

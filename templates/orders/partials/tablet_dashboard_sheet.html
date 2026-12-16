@@ -72,7 +72,7 @@
     </div>
   </div>
 
-  {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 수령 확정 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
+  {# 도면 게이트(2a-2): 고객컨펌 승인이 도면 고객컨펌 완료 전이라 막힌 이유 — 서버 409 와 같은 판정·문구.
      title 툴팁은 태블릿에서 안 뜨므로 한 줄로 보인다. 관리자는 경고 모양 버튼 → 사유 시트로 뚫는다. #}
   {% if q and q.approve_blocked %}
   <p class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ q.approve_blocked_reason }}</p>

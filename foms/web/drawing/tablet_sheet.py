@@ -119,7 +119,7 @@ def _hotfix_sheet_view(order: Order, sd: dict) -> dict:
 def _sheet_transfer_replaced_count(sd: dict) -> int:
     """'시트 전달'이 이전 도면을 최신 도면으로 교체하면 교체될 장수를, 아니면 0 을 돌려준다.
 
-    영업 수령 확정 전(TRANSFERRED)에 mode 없이 다시 보내면 ``perform_drawing_transfer`` 가
+    영업 고객컨펌 완료 전(TRANSFERRED)에 mode 없이 다시 보내면 ``perform_drawing_transfer`` 가
     REPLACE_ALL 로 처리한다(2026-09-30 주문 5331). 시트에 그 사실을 미리 적어 보인다.
     """
     drawing_status = ((sd.get('drawing') or {}).get('status') or sd.get('drawing_status') or 'PENDING').upper()

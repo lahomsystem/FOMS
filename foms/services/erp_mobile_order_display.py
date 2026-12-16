@@ -202,7 +202,7 @@ def batch_resolve_queue_attachment_preview_items(
 ) -> dict[int, list[dict[str, str]]]:
     """Batch-resolve thumb + full-view preview items for mobile v2 queue cards.
 
-    교체된 옛 도면 행(수령 확정이 지우지 않게 된 뒤 남는 행)은 뺀다 — 생산 목록·출고·시공
+    교체된 옛 도면 행(고객컨펌 완료가 지우지 않게 된 뒤 남는 행)은 뺀다 — 생산 목록·출고·시공
     카드가 이 미리보기를 쓴다(:func:`drop_superseded_drawing_rows`).
 
     Args:

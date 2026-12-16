@@ -343,7 +343,7 @@ def api_order_attachments_list(order_id):
         if want_deleted:
             query = include_deleted(query)
         elif not want_superseded:
-            # 교체된 옛 도면 행은 목록에서 뺀다 — 수령 확정이 지우지 않게 된 뒤(2026-09-29)
+            # 교체된 옛 도면 행은 목록에서 뺀다 — 고객컨펌 완료가 지우지 않게 된 뒤(2026-09-29)
             # 남는 행이다. 생산·시공 대시보드의 '도면' 탭도 이 목록을 쓴다. 파일은 전달 이력
             # 링크로 계속 열린다. 휴지통 조회(opt-in)는 그대로 전부 보여준다.
             query = exclude_superseded_drawing_rows(query, {order_id: order.structured_data})
