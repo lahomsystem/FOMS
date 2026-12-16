@@ -253,6 +253,12 @@
       "classification": "CANONICAL",
       "owner": "DRAWING-REMOVE-ONE",
       "reason": "컨펌 전 도면 한 장 빼기(설계서 2026-12-08-drawing-remove-one-before-confirm) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_order_mutation(DRAWING_REMOVE_ONE 정책 + If-Match + version bump + receipt) 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/services/orders/drawing_blank_cleanup.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-BLANK-SHEET",
+      "reason": "이미 뜬 빈 도면 장 치우기 · 되돌리기(설계서 2026-12-16-blank-drawing-sheets, 운영 도구 tools/ops/exclude_blank_drawing_sheets.py) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_single_order_write(DRAWING_REMOVE_ONE 정책 + FOR UPDATE + version bump + receipt) 콜백 안에서만 한다."
     }
   ]
 }
