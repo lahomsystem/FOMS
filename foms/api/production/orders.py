@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
+from foms.services.orders.remake_state import remake_block_body
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.erp_permissions import erp_edit_required  # noqa: F401  # AUTH-01(P0-9): start/complete/rework 는 _production_steps_edit_required 로 전환됐으나 namespace surface 계약이 재노출을 요구해 유지
 from db import get_db
@@ -756,6 +757,10 @@ def api_production_rework(order_id: int):
         override = resolve_admin_override(user, body)
         punched: list = []
         from_stage = read_main_stage(order)
+
+        blocked = remake_block_body(order, "rework")   # 재시공 열린 주문은 주문 전체를 되돌리지 않는다
+        if blocked is not None:
+            return jsonify(blocked), 409
 
         # 전이 전제조건: 제작완료(시공/CONSTRUCTION) 에서만 수정 제작 허용. 레거시 한글 값 포함.
         if order.erp_stage_code not in ("시공", "CONSTRUCTION"):

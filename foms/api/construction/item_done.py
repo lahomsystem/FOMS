@@ -48,6 +48,7 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import erp_construction_edit_required
 from foms.services.feature_flags import env_bool, is_item_construction_done_enabled
 from foms.services.measurement.visit_check import normalize_visit_date
+from foms.services.orders.remake_service import close_on_complete as close_remake_on_complete
 from foms.services.orders.admin_override import record_admin_override_event
 from foms.services.orders.construction_finish_service import finish_gate_code, finish_gate_response
 from foms.services.orders.construction_visit import (
@@ -326,6 +327,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
         return _replayed(db, result.mutation.body, payload)
     visit = {"date": day_iso, "item_uids": marked} if marked else None
     _apply_complete_side_effects(db, order, user, user_id, ctx["note"], visit=visit)
+    close_remake_on_complete(order, actor_user_id=user_id)   # 재방문 [시공 완료] — 재시공 건도 닫는다
     if override is not None and punched:
         record_admin_override_event(
             db, order, override=override, gates=punched,

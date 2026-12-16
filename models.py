@@ -122,6 +122,9 @@ class Order(Base):
     # 값 도메인은 state_axes.AS_VALUES 와 같다(RECEIVED/IN_PROGRESS/COMPLETED).
     # status 컬럼은 overlay projection 이라 외부 write 로 덮이면 AS 목록이 증발했다(2026-08-14 사고).
     as_axis_status = Column(String(16), nullable=True)                     # as_lifecycle 현재 cycle 상태
+    # REMAKE-00: 재시공(장 하나만 다시 만들기) 열린 건 상태의 SQL 조회용 투영. NULL = 열린 재시공 없음.
+    # 값 도메인은 remake_state.STATUSES(RECEIVED/DRAWING_FIX/TO_FACTORY/MAKING/MADE). 정본은 structured_data['remake'].
+    remake_status = Column(String(16), nullable=True)
 
     # ============================================
     # ChannelTalk 연동 (Phase 0)
@@ -140,6 +143,8 @@ class Order(Base):
         Index('ix_orders_erp_order_active', 'id', postgresql_where=(and_(status != 'DELETED', deleted_at.is_(None), is_erp_order == True))),
         # AS 행만 담는 부분 인덱스(AS 이력 없는 대다수 행은 NULL 이라 인덱스에 안 들어간다).
         Index('ix_orders_as_axis_status', 'as_axis_status', postgresql_where=(as_axis_status.isnot(None))),
+        # REMAKE-00: 재시공이 열린 행만 담는 부분 인덱스.
+        Index('ix_orders_remake_status', 'remake_status', postgresql_where=(remake_status.isnot(None))),
         # PARTNER-01: 협력사 주문만 담는 부분 인덱스(우리 주문은 NULL 이라 안 들어간다).
         Index('ix_orders_partner_org_id', 'partner_org_id', postgresql_where=(partner_org_id.isnot(None))),
         # SEARCH-TRGM-00: 검색 술어(erp_dashboard_search)의 가지 중 인덱스가 없던 5개.

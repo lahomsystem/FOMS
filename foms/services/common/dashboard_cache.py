@@ -759,6 +759,13 @@ def _any_date_in_window(dates: Iterable[str], today: datetime.date) -> bool:
     return False
 
 
+def _remake_visit_dates(sd: Any) -> list[Any]:
+    """재시공 건마다 재방문 날짜(설계서 2026-12-16-remake-one-item §5)."""
+    cycles = _as_dict(_as_dict(sd).get("remake")).get("cycles")
+    return [_as_dict(c.get("visit")).get("date") for c in (cycles if isinstance(cycles, list) else [])
+            if isinstance(c, dict)]
+
+
 def order_dashboard_cache_axes(order: Any) -> dict[str, Any]:
     """주문 1건에서 대시보드 캐시 소속·내용을 가르는 값만 떠 둔 스냅샷.
 
@@ -799,6 +806,7 @@ def order_dashboard_cache_axes(order: Any) -> dict[str, Any]:
         "stages": (
             _norm_stage(getattr(order, "erp_stage_code", None)),
             _norm_stage(workflow.get("stage")),
+            str(getattr(order, "remake_status", None) or ""),  # 재시공 상태 — 재시공 칩이 읽는다
         ),
         "measurement_dates": _date_tuple(
             getattr(order, "measurement_date", None),
@@ -819,6 +827,7 @@ def order_dashboard_cache_axes(order: Any) -> dict[str, Any]:
             getattr(order, "erp_construction_date", None),
             _as_dict(schedule.get("construction")).get("date"),
             _as_dict(schedule.get("as_visit")).get("date"),
+            *_remake_visit_dates(sd),   # 재시공 재방문 날짜 — 출고 표 · 폰 첫 화면이 읽는다
             *[it.get("construction_date") for it in items],
         ),
         # 상차 예정일 — 출고 대시보드가 읽는다(orders/field_update.py 의 출고 family 무효화와 같은 근거).
@@ -967,6 +976,11 @@ _SCHEDULE_KIND_FAMILIES: Final[dict[str, tuple[str, ...]]] = {
         DASHBOARD_FAMILY_PRODUCTION,
     ),
     "as_visit": (
+        DASHBOARD_FAMILY_ORDERS,
+        DASHBOARD_FAMILY_SHIPMENT,
+        DASHBOARD_FAMILY_CONSTRUCTION,
+    ),
+    "remake_visit": (
         DASHBOARD_FAMILY_ORDERS,
         DASHBOARD_FAMILY_SHIPMENT,
         DASHBOARD_FAMILY_CONSTRUCTION,

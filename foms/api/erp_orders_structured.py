@@ -270,6 +270,8 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     # 설계서 2026-11-11-as-drawing-after-completion §6.5: 빠지면 폼 저장 한 번에 차수가 사라진다.
     'as_drawing',
     'as_drawing_status',
+    # 재시공(장 하나만 다시 만들기) 건(서버 소유 — /api/orders/<id>/remake* 만 쓴다, 설계서 2026-12-16-remake-one-item §3).
+    'remake',
     # Estimate preview manual rows are edited from the contract tab, not the main form.
     'estimate_preview',
     # ChannelTalk manual push history (server-managed on /api/channel/push-manual,

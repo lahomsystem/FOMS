@@ -25,6 +25,7 @@ from foms.services.datetime_kst import now_utc_naive, parse_datetime_utc
 from foms.services.drawing_fix_progress import order_made_warning, worked_warnings
 from foms.services.orders.drawing_factory import hand_checked_parts
 from foms.services.orders.drawing_fix import (
+    blocked,
     close_requests_on_transfer,
     inherit_file_successors,
     release_fixing_on_transfer,
@@ -39,6 +40,7 @@ from foms.services.orders.drawing_transfer_plan import (
     touched_idents,
 )
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
+from foms.services.orders.remake_service import advance_after_drawing_fix
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.order_card_carry import carry_order_card, first_arrival, leftover_order_card
 from foms.services.production.part_mark_write import actor_name
@@ -239,8 +241,14 @@ def apply_fix_writes(db: Any, order: Any, sd: dict[str, Any], *, plan: FilePlan,
     elif read_main_stage(order) == STAGE_PRODUCTION and new_keys and any(step_done_map(sd).values()):
         expanded = expand_hand_parts(db, order, sd, marks, new_keys=new_keys, user=user)
     packing = release_packing_checks(sd, touched)
+    # 재시공 '도면 고친 뒤 공장': 막힘이 다 풀리면 공장으로 넘긴다(부르는 쪽이 같은 사본을 쓴다 — 평면 칸만 여기서 맞춘다).
+    block = blocked(sd)
+    remake_to_factory = advance_after_drawing_fix(sd, still_blocked=bool(block.whole or block.idents),
+                                                  actor_user_id=getattr(user, "id", None))
+    if remake_to_factory:
+        order.remake_status = "TO_FACTORY"
     return {"released_numbers": released, "closed_requests": closed, "packing_released": packing, "expanded_parts": expanded,
-            "order_card_parts": carried}
+            "order_card_parts": carried, "remake_to_factory": remake_to_factory}
 
 
 __all__ = [

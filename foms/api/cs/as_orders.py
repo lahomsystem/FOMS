@@ -27,6 +27,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+from foms.services.orders.remake_state import remake_block_body
 from foms.services.orders.construction_finish_service import close_before_as_register
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.structured_put_guards import can_read_ref_order
@@ -577,6 +578,11 @@ def api_as_register(order_id):
         if _open_cycle is not None and cycle_status(_open_cycle) in (AS_RECEIVED, AS_IN_PROGRESS):
             _msg = "이미 접수된 AS입니다. 처리가 끝났으면 AS 방문 카드에서 [AS 처리 완료]를 눌러 주세요."
             return jsonify({"success": False, "data": None, "error": _msg, "message": _msg}), 409
+    # 재시공이 열린 주문에 기사님이 AS 를 접수하면 막는다(설계서 2026-12-16-remake-one-item §5) — 닫기 전에 판정한다.
+    if construction:
+        blocked = remake_block_body(get_db().get(Order, order_id), "as")
+        if blocked is not None:
+            return jsonify(blocked), 409
     # 시공이 남은 단계에서 받은 접수는 시공자 칸을 그대로 둔다(옛 규칙 그대로) — 닫기 전에 판정해 넘긴다.
     # 닫은 뒤에 판정하면 단계가 완료라 시공자 칸이 비고, 시공 기사가 완료 탭 · 내 주문에서 자기 주문을 못 본다.
     keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))

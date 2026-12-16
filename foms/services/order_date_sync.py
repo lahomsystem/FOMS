@@ -8,6 +8,8 @@ from datetime import datetime
 from typing import Any
 
 from db import get_db
+from foms.services.orders.remake_state import open_cycle as open_remake_cycle
+from foms.services.orders.remake_state import visit_date as remake_visit_date
 from foms.services.common.dashboard_cache import (
     ALL_DASHBOARD_FAMILIES,
     dashboard_families_for_schedule_change,
@@ -162,6 +164,13 @@ def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
                             }
                         )
                         as_visit_dates.add(nd)
+
+    # 재시공 재방문(설계서 2026-12-16-remake-one-item §5) — 열린 건의 재방문 날짜 한 줄. 시공일 칸에는 얹지 않는다.
+    remake_cycle = open_remake_cycle(getattr(order, "structured_data", None))
+    remake_day = remake_visit_date(remake_cycle) if remake_cycle is not None else None
+    if remake_day:
+        specs.append({"kind": "remake_visit", "date": _normalize_date_str(remake_day),
+                      "source": "structured_remake", "item_index": None})
 
     c_dates = set()
     legacy_c = getattr(order, "scheduled_date", None)

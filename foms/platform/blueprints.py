@@ -440,6 +440,12 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(installer_pay_web_bp)
 
+    # --- Lane: 재시공(장 하나만 다시 만들기) JSON API(설계서 2026-12-16-remake-one-item §4). 스위치 FOMS_REMAKE_ENABLED 가
+    # 꺼지면 모든 경로가 404 다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.remake import remake_api_bp
+
+    app.register_blueprint(remake_api_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,
