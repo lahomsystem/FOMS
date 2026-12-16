@@ -1,0 +1,46 @@
+{# 맨 위 재시공 묶음(설계서 2026-12-16-remake-one-item §출고 · 시안 ShipmentPC 22-47). 사장님 결정 "맨 위 재시공 묶음":
+   열린 재시공 건을 모아 보이고 출고가 접수 때부터 재방문 날짜 · 시공자를 잡는다. 공장 상태는 상태 칸에 보여 주기만 한다.
+   자료 foms/services/shipment/remake_board.py · 움직임 static/js/shipment/shipment-remake.js(POST /api/orders/<id>/remake/visit).
+   스위치(FOMS_REMAKE_ENABLED)가 꺼졌거나 열린 건이 없으면 remake_board 가 None 이라 아무것도 안 그린다. #}
+{% set rb = remake_board|default(none) %}
+{% if rb %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/remake-board.css') }}?v=20261216a">
+{% set _rmk_edit = can_edit_shipment and not shipment_freelancer_view|default(false) %}
+{% set first = rb.rows[0] %}
+<section class="ship-rmk" data-ship-rmk aria-label="재시공 재방문 잡기">
+  <div class="ship-rmk__table" role="list">
+    <div class="ship-rmk__head"><span>날짜</span><span>고객 · 품목</span><span>구분</span><span>시공자</span><span>상태</span></div>
+    {% for r in rb.rows %}
+    <button type="button" class="ship-rmk__row{% if loop.first %} is-picked{% endif %}" role="listitem" data-rmk-row
+      data-order="{{ r.order_id }}" data-customer="{{ r.customer }}" data-items="{{ r.items_text }}" data-no="{{ r.no }}"
+      data-when="{{ r.when }}" data-chosen="{{ r.chosen|tojson|forceescape }}" data-pills="{{ r.pills|tojson|forceescape }}"
+      data-first="{{ r.first|tojson|forceescape }}">
+      <span class="{{ '' if r.date_text else 'ship-rmk__undecided' }}">{{ r.date_text or '미정' }}</span>
+      <span><b>{{ r.customer }}</b> · {{ r.items_text }}만</span>
+      <span><span class="ship-rmk__tag">재시공 방문</span></span>
+      <span class="{{ '' if r.workers_text else 'ship-rmk__none' }}">{{ r.workers_text or '미정' }}</span>
+      <span class="ship-rmk__state">{{ r.status_text }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  <div class="ship-rmk__panel" data-rmk-panel>
+    <div class="ship-rmk__title">
+      <div class="ship-rmk__h">재방문 잡기</div>
+      <div class="ship-rmk__sub" data-rmk-sub>{{ first.customer }} 고객 · {{ first.items_text }} · 재시공 {{ first.no }}회</div>
+    </div>
+    <label class="ship-rmk__label">재방문 날짜<input type="text" class="ship-rmk__date" data-rmk-date value="{{ first.when }}" placeholder="2026-12-19 오전" autocomplete="off"{% if not _rmk_edit %} disabled{% endif %}></label>
+    <div class="ship-rmk__field">
+      <div class="ship-rmk__label">시공자</div>
+      <div class="ship-rmk__pills" data-rmk-pills>
+        {% for w in first.pills %}<button type="button" class="ship-rmk__pill{% if w in first.chosen %} is-on{% endif %}" data-rmk-pill="{{ w }}" aria-pressed="{{ 'true' if w in first.chosen else 'false' }}"{% if not _rmk_edit %} disabled{% endif %}>{{ w }}{% if w in first.first %} (처음 시공){% endif %}</button>{% endfor %}
+      </div>
+    </div>
+    <div class="ship-rmk__note">처음 시공한 기사님이 먼저 골라져 있습니다. 저장하면 그 기사님 폰 목록에 "재방문" 카드가 생깁니다(알림은 보내지 않음).</div>
+    <div class="ship-rmk__actions">
+      <button type="button" class="ship-rmk__close" data-rmk-close>닫기</button>
+      <button type="button" class="ship-rmk__save" data-rmk-save{% if not _rmk_edit %} disabled{% endif %}>저장</button>
+    </div>
+  </div>
+</section>
+<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-remake.js') }}?v=20261216a" defer></script>
+{% endif %}

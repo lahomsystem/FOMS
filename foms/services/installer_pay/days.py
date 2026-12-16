@@ -459,6 +459,10 @@ def person_totals(lines: LinesResult, days: Iterable[DayResult], *,
             p.construction += line.amount
         else:
             p.checks.extend(line.checks)
+    for line in lines.remake_lines:   # 재시공 줄 — 정한 금액만 합계에 든다(운임은 days 에서 이미 셈)
+        p = person(line.worker)
+        if line.decided:
+            p.construction += int(line.amount)
     for day in days:
         p = person(day.worker)
         if day.fill is not None:

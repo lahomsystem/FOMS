@@ -155,11 +155,21 @@
     {%- endif %}
   </section>
 
-  {#- 작은 글자 단추 — 시공중이면 [시공 불가](서버가 시공중만 받는다), 시공완료면 [AS 접수]. -#}
-  {%- if _phase == 'doing' and _can and not site.as_visit %}
+  {#- 작은 글자 단추 — 시공중이면 [시공 불가](서버가 시공중만 받는다), 시공완료면 [AS 접수].
+      재시공 스위치(flag_remake)가 켜져 있으면 [시공 불가] 옆에 [재시공 접수](시트 remake_report_sheet.html). 열린 재시공이 있으면
+      둘 다 서버가 409 로 막으니 감춘다. -#}
+  {%- set _rm_open = flag_remake|default(false) and site.remake -%}
+  {%- if _phase == 'doing' and _can and not site.as_visit and not _rm_open %}
+  {%- if flag_remake|default(false) %}<div class="fld-rm-pair">{% endif %}
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">
     <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>시공 불가
   </button>
+    {%- if flag_remake|default(false) %}
+  <button type="button" class="fld-btn fld-btn--ghost" data-remake-open="{{ _id }}" aria-haspopup="dialog">
+    <i class="fas fa-rotate" aria-hidden="true"></i>재시공 접수
+  </button>
+  </div>
+    {%- endif %}
   {#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 접수] · [AS 사진 다시 올리기] 를 감춘다(서버도 409). -#}
   {%- elif _phase == 'done' and not site.as_visit and not (site.as_open and not can_edit_erp|default(false)) %}
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if site.as_received_done else 'openAsAcceptModal' }}">

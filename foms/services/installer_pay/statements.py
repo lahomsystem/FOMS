@@ -85,8 +85,13 @@ def _day_part(d: Mapping[str, Any]) -> list:
     as_lines = _sorted([a.get("order_id"), a.get("slot_worker"), a.get("amount"), bool(a.get("absent")),
                         list(a.get("checks") or [])] for a in d.get("as_lines") or [])
     extras = _sorted([x.get("order_id"), x.get("item_ref"), x.get("amount")] for x in d.get("extras") or [])
-    return [d.get("day"), d.get("fill"), d.get("freight"), d.get("far_km"), d.get("extras_total"),
+    part = [d.get("day"), d.get("fill"), d.get("freight"), d.get("far_km"), d.get("extras_total"),
             lines, as_lines, extras]
+    remake = _sorted([r.get("order_id"), r.get("cycle_id"), r.get("amount"), bool(r.get("decided"))]
+                     for r in d.get("remake_lines") or [])
+    if remake:   # 재시공 줄이 있는 날만 — 없는 날 지문은 예전 그대로(이미 확인 끝낸 명세가 흔들리지 않게)
+        part.append(remake)
+    return part
 
 
 def person_fingerprint(person: Mapping[str, Any]) -> str:

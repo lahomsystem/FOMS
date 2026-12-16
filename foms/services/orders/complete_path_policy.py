@@ -24,6 +24,7 @@ from foms.services.orders.erp_policy_quests import check_quest_approvals_complet
 from foms.services.orders.draft_guard import (
     DRAFT_NOT_PROMOTED_CODE, DRAFT_NOT_PROMOTED_MESSAGE, is_unpromoted_draft,
 )
+from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
 from foms.services.orders.stage_override import MAIN_PIPELINE_CODES
 from foms.services.orders.state_axes import (
     read_as_status,
@@ -59,6 +60,8 @@ TERMINAL_STATUSES = ("COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED", "DELETED"
 
 #: AS 축이 열려 있는 상태(cs/complete 의 AS_ACTIVE 게이트와 같은 잣대).
 OPEN_AS_STATUSES = ("RECEIVED", "IN_PROGRESS")
+#: 열린 재시공이 있으면 완료 단추를 처음부터 끈다(cs/complete 의 REMAKE_ACTIVE 게이트와 같은 말).
+REMAKE_ACTIVE_MESSAGE = "재시공이 아직 끝나지 않아 완료할 수 없습니다. 재방문에서 [시공 완료]로 마무리해 주세요."
 
 _NO_PERMISSION_MESSAGE = (
     "완료 처리 권한이 없습니다. CS·영업팀 또는 관리자만 완료할 수 있습니다."
@@ -141,7 +144,7 @@ def complete_block_reason(order: Any, user: Any):
     """완료를 막는 첫 사유 ``(code, message, href)``. 막을 게 없으면 None.
 
     판정 순서는 라우트(:mod:`foms.api.cs.complete`)의 게이트와 1:1이다 —
-    권한 → main stage CS → CS quest 승인 → 보류 → AS. 지방 주문은 단계·CS 승인을 생략한다.
+    권한 → main stage CS → CS quest 승인 → 보류 → AS → 재시공. 지방 주문은 단계·CS 승인을 생략한다.
     순서가 어긋나면 화면이
     서버와 다른 이유를 말하게 된다.
 
@@ -191,6 +194,9 @@ def complete_block_reason(order: Any, user: Any):
     if read_as_status(order) in OPEN_AS_STATUSES:
         return ("AS_ACTIVE", "진행 중인 AS 가 있어 완료할 수 없습니다. AS 를 먼저 끝내 주세요.",
                 _as_deeplink(order_id))
+
+    if remake_open(order):
+        return (REMAKE_ACTIVE_CODE, REMAKE_ACTIVE_MESSAGE, "")
 
     return None
 

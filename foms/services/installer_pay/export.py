@@ -85,6 +85,18 @@ def _as_row(day: str, line: Mapping[str, Any]) -> list[Any]:
     return ["AS", day, _order(line.get("order_id")), "", None, None, _won(line["amount"]), note]
 
 
+def _remake_row(day: str, line: Mapping[str, Any]) -> list[Any]:
+    """재시공 재방문 줄 — 정하기 전이면 금액 없이 '합계에서 뺌'. 금액이 다른 시공자 줄에 실리면 그 사람을 적는다."""
+    what = ", ".join(str(i) for i in line.get("items") or []) or "재시공"
+    payer = str(line.get("payer") or "")
+    if payer and payer != line.get("worker"):
+        return ["재시공", day, _order(line.get("order_id")), what, None, None, None, f"금액은 {payer} 님 줄에서 정함"]
+    if not line.get("decided"):
+        return ["재시공", day, _order(line.get("order_id")), what, None, None, None,
+                Cell("금액 정하기 전(합계 제외)", "warn")]
+    return ["재시공", day, _order(line.get("order_id")), what, None, None, _won(line.get("amount")), ""]
+
+
 def _day_value_row(kind: str, day: str, value: Optional[int], held: Any, edited: bool, note: str) -> Optional[list]:
     """하루 채움 · 운임 한 줄. 값도 보류도 없으면 줄을 만들지 않는다."""
     if value is None and not held:
@@ -100,6 +112,7 @@ def _day_rows(day: Mapping[str, Any]) -> list[list[Any]]:
     one = str(day.get("day") or "")
     rows = [_product_row(one, line) for line in day.get("lines") or []]
     rows += [_as_row(one, line) for line in day.get("as_lines") or []]
+    rows += [_remake_row(one, line) for line in day.get("remake_lines") or []]
     fill = _day_value_row("하루 채움", one, day.get("fill"), day.get("fill_held"), bool(day.get("fill_overridden")), "")
     km = day.get("far_km")
     freight = _day_value_row("운임", one, day.get("freight"), day.get("freight_held"),

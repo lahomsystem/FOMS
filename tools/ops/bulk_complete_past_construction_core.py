@@ -46,6 +46,8 @@ MAIN_STAGE_CODES = frozenset({
     "주문접수", "실측", "도면", "고객컨펌", "생산", "시공",
 })
 AS_OVERLAY_STATUSES = frozenset({"AS", "AS_RECEIVED", "AS_COMPLETED"})
+#: 재시공이 열린 주문을 건너뛴 까닭 글자.
+REMAKE_OPEN_REASON = "remake_open"
 HOLD_STATUSES = frozenset({"ON_HOLD"})
 LOGISTICS_IN_FLIGHT_STATUSES = frozenset({"SCHEDULED", "SHIPPED_PENDING"})
 #: 네이버 클레임 "열림" = 요청·처리중(``mapping.CLAIM_PHASES`` 의 REQUESTED·PROGRESS 와 동일).
@@ -127,7 +129,7 @@ def assert_env_fingerprint(conn, expect_env: str | None) -> None:
 
 _CANDIDATE_SQL = """
 SELECT o.id, o.customer_name, o.status, o.is_erp_order, o.erp_stage_code,
-       o.erp_construction_date, o.erp_measurement_date, o.as_axis_status,
+       o.erp_construction_date, o.erp_measurement_date, o.as_axis_status, o.remake_status,
        o.erp_stage_updated_at,
        o.structured_data->'workflow' AS workflow,
        coalesce((o.structured_data->'meta'->>'draft') = 'true', false) AS meta_draft,
@@ -238,6 +240,9 @@ def classify_row(row: dict[str, Any], *, cutoff: str | None = None
         return None, "logistics_in_flight", []
     if bool(row.get("naver_claim_open")):
         return None, "naver_claim_open", []
+    # 재시공(장 하나만 다시 만들기)이 열린 주문 — 재방문 [시공 완료]만 닫는다(설계서 2026-12-16 §5).
+    if row.get("remake_status"):
+        return None, REMAKE_OPEN_REASON, []
     # 시공일이 여럿인 주문 — 첫 날만 지났고 뒤 시공이 남았으면 닫지 않는다(main · as_stage_only 모두).
     if later_construction_date(row, cutoff):
         return None, "later_construction_date", []
@@ -373,7 +378,8 @@ def apply_one(cur, item: dict[str, Any], *, actor_user_id: int, now: datetime,
         ``applied`` 또는 ``skipped:<사유>``.
     """
     oid = int(item["order_id"])
-    cur.execute("""SELECT status, erp_stage_code, erp_stage_updated_at, as_axis_status, structured_data
+    cur.execute("""SELECT status, erp_stage_code, erp_stage_updated_at, as_axis_status, remake_status,
+                          structured_data
                      FROM orders WHERE id = %s FOR UPDATE""", (oid,))
     row = cur.fetchone()
     if row is None:
@@ -383,6 +389,8 @@ def apply_one(cur, item: dict[str, Any], *, actor_user_id: int, now: datetime,
             or (row["as_axis_status"] or None) != (item.get("observed_as_axis") or None)):
         return (f"skipped:stale(status={row['status']} stage={row['erp_stage_code']} "
                 f"as={row['as_axis_status']})")
+    if row.get("remake_status"):  # plan 뒤에 재시공이 접수됐어도 잠근 뒤 다시 본다
+        return f"skipped:{REMAKE_OPEN_REASON}"
     structured = dict(row["structured_data"] or {})
     if cutoff:
         cur.execute(_LATER_DATE_SQL, {"oid": oid, "cutoff": cutoff})

@@ -31,6 +31,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
+from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE
 from foms.services.production.steps import STEPS_INCOMPLETE_CODE
 from models import OrderEvent, SecurityLog
 
@@ -59,6 +60,8 @@ GATE_OVERRIDE_TARGET = "OVERRIDE_TARGET"
 GATE_STEPS_INCOMPLETE = STEPS_INCOMPLETE_CODE
 #: [생산으로 넘기기] 최종 도면을 다 올리기 전(2026-12-15) — 글자는 ``final_drawing_gate.FINAL_DRAWING_PENDING``.
 GATE_FINAL_DRAWING_PENDING = "FINAL_DRAWING_PENDING"
+#: [완료] 재시공이 열려 있음(2026-12-16 재시공) — 관리자가 뚫으면 완료 뒤 건을 닫는다. 글자는 ``remake_state.REMAKE_ACTIVE_CODE``.
+GATE_REMAKE_ACTIVE = REMAKE_ACTIVE_CODE
 
 GATE_CODES: tuple[str, ...] = (
     GATE_OVERRIDE_BLOCK,
@@ -74,6 +77,7 @@ GATE_CODES: tuple[str, ...] = (
     GATE_OVERRIDE_TARGET,
     GATE_STEPS_INCOMPLETE,
     GATE_FINAL_DRAWING_PENDING,
+    GATE_REMAKE_ACTIVE,
 )
 
 #: 뚫기 축 이름(이벤트 payload 의 ``axis``).

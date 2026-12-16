@@ -43,6 +43,7 @@ _ADMIN_OVERRIDE_GATE_LABELS: dict[str, str] = {
     "OVERRIDE_TARGET": "강제 변경 목표 제한",
     "STEPS_INCOMPLETE": "검수 끝 전제",
     "FINAL_DRAWING_PENDING": "최종 도면 올림 전제",
+    "REMAKE_ACTIVE": "재시공 진행 중",
 }
 
 
@@ -232,6 +233,14 @@ def translate_event_type_to_korean(event_type: str | None) -> str:
         "ITEM_CONSTRUCTION_DONE": "제품 시공 끝",
         "ITEM_CONSTRUCTION_DONE_UNDONE": "제품 시공 끝 되돌림",
         "CONSTRUCTION_VISIT_DONE": "부분 시공 끝",
+        # 재시공(장 하나만 다시 만들기, 설계서 2026-12-16-remake-one-item §6 기록).
+        "REMAKE_REGISTERED": "재시공 접수",
+        "REMAKE_DECIDED": "재시공 처리 결정",
+        "REMAKE_MAKING": "재시공 제작 시작",
+        "REMAKE_MADE": "재시공 제작 완료",
+        "REMAKE_VISIT_SET": "재시공 재방문 일정",
+        "REMAKE_PAY_SET": "재시공 금액",
+        "REMAKE_CANCELLED": "재시공 접수 취소",
         "CONSTRUCTION_DATE_CHANGED": "시공 일정 변경",
         "OWNER_TEAM_CHANGED": "담당팀 변경",
         "AS_RECOMMENDATION_APPLIED": "AS 권고 적용",
@@ -555,6 +564,38 @@ def _describe_item_construction_done(event_type: str, payload: dict[str, Any]) -
     return f"{names} 시공 끝을 표시했습니다" if names else "제품 시공 끝을 표시했습니다"
 
 
+#: 기사님이 고르는 재시공 까닭 — remake_state.REASONS 와 같은 값.
+_REMAKE_REASON_KR = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
+_REMAKE_FIXED_TEXT = {
+    "REMAKE_MAKING": "재시공 장 제작을 시작했습니다",
+    "REMAKE_MADE": "재시공 장 제작을 마쳤습니다",
+    "REMAKE_VISIT_SET": "재시공 재방문 일정을 잡았습니다",
+    "REMAKE_PAY_SET": "재시공 금액을 정했습니다",
+    "REMAKE_CANCELLED": "재시공 접수를 취소했습니다",
+}
+
+
+def _describe_remake(event_type: str, payload: dict[str, Any]) -> str:
+    """재시공 기록 한 줄 — "재시공 1회 — 상부장 2번 · 제작 잘못 · 사진 3장"(시안 Main 66-69줄). 재시공이 아니면 ""."""
+    if event_type == "REMAKE_REGISTERED":
+        raw = payload.get("items")
+        parts = [str(n).strip() for n in raw if str(n or "").strip()] if isinstance(raw, list) else []
+        reason = _REMAKE_REASON_KR.get(str(payload.get("reason") or ""), "")
+        if reason:
+            parts.append(reason)
+        photos = payload.get("photo_count")
+        if isinstance(photos, int) and photos > 0:
+            parts.append(f"사진 {photos}장")
+        no = payload.get("no")
+        head = f"재시공 {no}회" if isinstance(no, int) and no > 0 else "재시공"
+        return f"{head} — {' · '.join(parts)}" if parts else f"{head} 접수"
+    if event_type == "REMAKE_DECIDED":
+        if payload.get("route") == "factory":
+            return "재시공 — 도면 그대로 공장으로 넘겼습니다"
+        return "재시공 — 이 장 도면을 고치기로 했습니다"
+    return _REMAKE_FIXED_TEXT.get(event_type, "")
+
+
 #: 생산 파트(공정 칸) 이름 — foms.services.production.part_constants 와 같은 값(이 모듈은 저수준이라 따로 둔다).
 _PRODUCTION_PART_KR = {"cut": "재단", "edge": "엣지", "assemble": "조립", "inspect": "검수"}
 
@@ -618,6 +659,9 @@ def generate_change_description(
     claim_text = _describe_part_claim(event_type, payload)
     if claim_text:
         return claim_text
+    remake_text = _describe_remake(event_type, payload)
+    if remake_text:
+        return remake_text
 
     if event_type == "QUEST_APPROVAL_CHANGED":
         return _describe_quest_approval(payload)
@@ -824,6 +868,9 @@ def format_timeline_description(event_type: str, payload: dict[str, Any]) -> str
 
     if event_type == "CHANNELTALK_PUSH":
         return _describe_channel_push(payload)
+    remake_text = _describe_remake(event_type, payload)
+    if remake_text:
+        return remake_text
 
     for key in ("message", "summary", "reason", "status", "value"):
         value = payload.get(key)

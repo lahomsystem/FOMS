@@ -53,6 +53,7 @@ from foms.services.installer_pay.days import (
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.freight import km_from_meters
 from foms.services.installer_pay.order_input import main_workers_of
+from foms.services.installer_pay.remake_lines import remake_by, remake_dict, remake_open_info
 from foms.services.installer_pay.lines import (
     CANCELLED_STATUSES,
     REASON_NO_CATEGORY,
@@ -101,8 +102,8 @@ __all__ = ["CLOSED_STATUSES", "DistanceReader", "STATUS_FILTERS", "calc_basis", 
 
 #: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
 CLOSED_STATUSES = frozenset(_CLOSED)
-#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일.
-_SCHEDULE_KINDS = ("construction", "as_visit")
+#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일 · AS 방문일 · 재시공 재방문일(열린 건 · 닫힌 건).
+_SCHEDULE_KINDS = ("construction", "as_visit", "remake_visit", "remake_done")
 NOTICE_NEGATIVE = "NEGATIVE_TOTAL"
 #: 마감 사본에 굳히는 출고 설정 칸 — 시공자 명단 · AS 기사 · 별도 시공 상자(:func:`roster_from_settings` 가 읽는 것 전부).
 _SHIPMENT_BASIS_KEYS = ("construction_workers", "as_technicians", "separate_installers")
@@ -239,7 +240,7 @@ def _extra_dict(extra: Any, amount: int) -> dict[str, Any]:
     return {"entry_id": extra.entry_id, "order_id": extra.order_id, "item_ref": extra.item_ref, "amount": int(amount)}
 
 
-def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
+def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mapping[str, str]], rlines: Any = ()) -> dict[str, Any]:
     return {
         "day": d.day, "units": _num(d.units_display, "0.1"), "product_amount": d.product_amount,
         "fill": d.fill, "fill_auto": d.fill_auto, "fill_overridden": d.fill_overridden, "fill_held": d.fill_held,
@@ -248,7 +249,8 @@ def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mappi
         "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km,
         "sites": list(d.sites), "extras_total": d.extras_total,
         "extras": [_extra_dict(extra, amount) for extra, amount in d.extras],
-        "lines": [_line_dict(x, info) for x in plines], "as_lines": [_as_dict(x, info) for x in alines], "min_units": _num(d.min_units, "0.1"),
+        "lines": [_line_dict(x, info) for x in plines], "as_lines": [_as_dict(x, info) for x in alines],
+        "remake_lines": [remake_dict(x, info) for x in rlines], "min_units": _num(d.min_units, "0.1"),
     }
 
 
@@ -288,6 +290,7 @@ def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
     alines_by: dict[tuple[str, str], list] = {}
     for line in lines.as_lines:
         alines_by.setdefault((norm_name(line.worker), line.day), []).append(line)
+    rlines_by = remake_by(lines, norm_name)
     days_by: dict[str, list[DayResult]] = {}
     for d in day_results:
         days_by.setdefault(d.worker_key, []).append(d)
@@ -301,7 +304,7 @@ def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
         for one in keys:
             d = day_map.get(one) or DayResult(worker=p.worker, worker_key=p.worker_key, day=one)
             day_rows.append(_day_dict(d, plines_by.get((p.worker_key, one), []),
-                                      alines_by.get((p.worker_key, one), []), info))
+                                      alines_by.get((p.worker_key, one), []), info, rlines_by.get((p.worker_key, one), [])))
         people.append({
             "worker": p.worker, "worker_key": p.worker_key, "construction": p.construction, "extras": p.extras,
             "freight": p.freight, "adjustment": p.adjustment, "total": p.total, "tax_type": p.tax_type,
@@ -358,7 +361,7 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
-    people = _people_rows(lines, day_results, totals, info := {o.id: order_info(o) for o in orders})
+    people = _people_rows(lines, day_results, totals, info := {o.id: {**order_info(o), **remake_open_info(o.structured_data)} for o in orders})
     decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info, pending=lines.pending)
     return people, _all_checks(lines, day_checks, totals), readings
 

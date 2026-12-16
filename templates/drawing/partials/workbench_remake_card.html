@@ -1,0 +1,47 @@
+{# 재시공 접수 카드 — 설계서 docs/specs/2026-12-16-remake-one-item_SPEC.md §6, 시안 DrawingQueue.dc.html 25-54줄.
+   값은 workbench_board.remake_card_view(스위치가 꺼지면 None → 이 조각을 그리지 않는다).
+   두 단추 동작은 static/js/drawing/workbench-remake.js(POST /api/orders/<id>/remake/decide). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261216r">
+{% set rm = remake %}
+<section class="rmk-wrap" id="rmk-card" aria-label="재시공 접수"
+  data-order-id="{{ order.id }}" data-fix-reason="{{ rm.fix_reason }}"
+  data-wizard-url="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }}">
+  <div class="rmk-card">
+    <div class="rmk-head">
+      <span class="rmk-badge">재시공 {{ rm.no }}회</span>
+      <span class="rmk-title">{{ rm.customer }} 고객{% if rm.product %} · {{ rm.product }}{% endif %}</span>
+      <span class="rmk-sub">접수 {{ rm.opened }}{% if rm.installer %} · 시공 {{ rm.installer }} 기사님{% endif %}</span>
+    </div>
+    <div class="rmk-cells">
+      <div class="rmk-cell"><span class="rmk-label">다시 만들 장</span><span class="rmk-value">{{ rm.items_text or '-' }}</span></div>
+      <div class="rmk-cell"><span class="rmk-label">기사님이 고른 까닭</span><span class="rmk-value">{{ rm.reason_text or '-' }}</span></div>
+      <div class="rmk-cell"><span class="rmk-label">나머지</span><span class="rmk-value">{{ rm.rest_text }}</span></div>
+    </div>
+    {% if rm.note %}<div class="rmk-note">“{{ rm.note }}”</div>{% endif %}
+    {% if rm.photos %}
+    <div class="rmk-photos">
+      {% for p in rm.photos %}
+      <a class="rmk-photo" href="{{ p.url }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ p.url }}" alt="{{ p.name }}"></a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="rmk-actions">
+      {% if rm.received and rm.can_decide %}
+      <button type="button" class="rmk-btn rmk-btn--go" data-rmk-route="factory">도면 그대로 공장으로</button>
+      <button type="button" class="rmk-btn rmk-btn--fix" data-rmk-route="fix">이 장 도면 고치기</button>
+      <span class="rmk-hint" data-rmk-msg>제작 잘못이면 왼쪽, 도면 · 실측 잘못이면 오른쪽 · 기사님이 "모름"을 고르면 사진을 보고 정함</span>
+      {% elif rm.received %}
+      <span class="rmk-hint">도면팀이 공장으로 보낼지, 도면을 고칠지 정하는 중입니다.</span>
+      {% else %}
+      <span class="rmk-state">도면 고치는 중</span>
+      <span class="rmk-hint">고친 장을 전달하면 공장으로 넘어갑니다.</span>
+      {% endif %}
+    </div>
+  </div>
+  <aside class="rmk-side">
+    <div class="rmk-side-title">확정 도면</div>
+    <div class="rmk-side-box">도면 {{ rm.sheet_count }}장 · 다시 만들 장: {{ rm.items_text or '-' }}</div>
+    <div class="rmk-side-text">[이 장 도면 고치기]를 누르면 평소 도면 창이 열리고, 고친 장만 확정해 공장으로 넘깁니다. 고객 컨펌은 다시 받지 않습니다.</div>
+  </aside>
+</section>
+<script src="{{ url_for('static', filename='js/drawing/workbench-remake.js') }}?v=20261216r" defer></script>

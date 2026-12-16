@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-issues.css') }}?v=20261209ip6">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-charts.css') }}?v=20261209ip6">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-settings.css') }}?v=20261210ip8">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-remake.css') }}?v=20261216rmk2">
 <div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -546,8 +547,8 @@
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-picks.js') }}?v=20261214ip3" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-as.js') }}?v=20261215ip1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-pending.js') }}?v=20261215ip5" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-cells.js') }}?v=20261215ip5" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261210ip13" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-cells.js') }}?v=20261216rmk1" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261216rmk1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-close.js') }}?v=20261209ip6" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-footbar.js') }}?v=20261210ip7" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-statement-img.js') }}?v=20261210ip8" defer></script>
@@ -556,4 +557,6 @@
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-filters.js') }}?v=20261209ip6" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-kpis.js') }}?v=20261209ip6" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-rows.js') }}?v=20261215ip3" defer></script>
+{# 재시공 줄은 detail-cells · adjust · close 의 함수를 감싸므로 rows 다음, 진입점 table 앞에 싣는다. #}
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-remake.js') }}?v=20261216rmk4" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261209ip6" defer></script>

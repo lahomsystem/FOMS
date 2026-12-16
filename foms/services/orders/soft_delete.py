@@ -27,6 +27,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.services.orders.remake_service import close_on_order_cancel as close_remake_on_order_cancel
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
 from foms.services.orders.revision import (
     MutationResult,
@@ -92,6 +93,8 @@ def _write_delete_projection(
         sd.pop("delete", None)
     order.structured_data = sd
     flag_modified(order, "structured_data")
+    if deleted:   # 주문을 취소(삭제)하면 열린 재시공 건도 닫는다(설계서 2026-12-16-remake-one-item §5 — 복구가 다시 열지는 않는다)
+        close_remake_on_order_cancel(order, actor_user_id=actor_user_id, now=now)
 
 
 def read_order_trash(order: Any) -> dict[str, Any]:

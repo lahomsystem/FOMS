@@ -81,6 +81,8 @@ from foms.services.shipment_read_model import (
     our_spec_units,
 )
 from foms.services.orders.schedule_row_kind import row_is_as
+from foms.services.shipment.remake_board import attach_remake_visit_text, build_remake_board
+from foms.services.shipment.remake_board import kind_condition as remake_kind_condition
 from foms.services.shipment_dashboard_display import (
     attach_shipment_row_kinds,
     drop_sales_delivery_as_rows,
@@ -255,6 +257,7 @@ def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
         or_(
             shipment_as_visit_condition(OrderScheduleDate.kind),
             OrderScheduleDate.kind == 'construction',
+            remake_kind_condition(OrderScheduleDate.kind),  # 재시공 재방문(스위치 꺼지면 거짓)
         ),
         OrderScheduleDate.date >= past,
         OrderScheduleDate.date <= future,
@@ -494,6 +497,7 @@ def erp_shipment_dashboard():
         or_(
             shipment_as_visit_condition(OrderScheduleDate.kind),
             OrderScheduleDate.kind == 'construction',
+            remake_kind_condition(OrderScheduleDate.kind),  # 재시공 재방문(스위치 꺼지면 거짓)
         ),
         OrderScheduleDate.date >= panel_range_start,
         OrderScheduleDate.date <= panel_range_end,
@@ -539,7 +543,7 @@ def erp_shipment_dashboard():
         # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만),
         # 7 = 제품별 시공자(품목마다 이름 — 인원 · 자수 셈이 그날 품목을 본다),
         # 8 = 본 시공자 칸(AS 를 받은 주문의 시공일은 시공 줄 · 본 시공자 이름 — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3)
-        "v": 8,
+        "v": 10,  # 9 = 재시공 재방문 날 표시, 10 = 날짜 단추 건수도 재방문 날을 센다(remake_board.KIND — 9 때는 안 셌다)
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
@@ -635,7 +639,7 @@ def erp_shipment_dashboard():
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]
     _derived_fp = {
         # 2 = 날짜 칸에 as_count(그날 AS 줄 수), 3 = separate_count(그날 별도 시공 줄 수), 4 = 제품별 시공자(그날 품목 이름)
-        "v": 4,
+        "v": 5,  # 5 = 재시공 재방문
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
@@ -708,6 +712,7 @@ def erp_shipment_dashboard():
                 or_(
                     shipment_as_visit_condition(OrderScheduleDate.kind),
                     OrderScheduleDate.kind == 'construction',
+                    remake_kind_condition(OrderScheduleDate.kind),
                 )
             )
             if use_range:
@@ -759,6 +764,12 @@ def erp_shipment_dashboard():
     # 정렬 · PC 표 · 하루치 출고표 · 폰 카드가 줄에 붙은 이 값을 읽는다.
     _preload_schedule_dates(db, rows)
     attach_shipment_row_kinds(
+        rows,
+        target_date=selected_date if use_single_day else None,
+        date_from=date_from if use_range else None,
+        date_to=date_to if use_range else None,
+    )
+    attach_remake_visit_text(  # 그날 재시공 재방문 줄 — '재시공 방문'(사장님 "맨 위 재시공 묶음" · 그날 표에도)
         rows,
         target_date=selected_date if use_single_day else None,
         date_from=date_from if use_range else None,
@@ -960,6 +971,9 @@ def erp_shipment_dashboard():
         ship_ready_col=ship_ready_col,
         # 폰 새 화면(③ 하루 출고표 · 검색 결과) 자료 — 스위치를 켠 사람의 폰 요청만, 그 밖 None(지금 카드 화면 그대로).
         ship_phone=ship_phone,
+        # 맨 위 재시공 묶음(사장님 "맨 위 재시공 묶음") — 스위치 · PC 표면만, 프리랜서는 끈다.
+        remake_board=(None if (freelancer_viewer or ship_omit_pc_table)
+                      else build_remake_board(db, [w.get('name') for w in worker_settings])),
     )
     _render_ms = (time.perf_counter() - _t0) * 1000.0
     response = make_response(_body)

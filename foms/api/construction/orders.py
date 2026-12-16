@@ -54,6 +54,14 @@ from foms.services.orders.construction_finish_service import (
 )
 from foms.services.orders.construction_visit import split_flow_active, split_production_start_allowed
 from foms.services.orders.cs_complete_service import apply_cs_complete_side_effects
+from foms.services.orders.remake_service import close_on_complete as close_remake_on_complete
+from foms.services.orders.remake_state import (
+    REMAKE_GATE_CODE,
+    REMAKE_GATE_MESSAGE,
+    remake_block_body,
+    revisit_ready,
+)
+from foms.services.orders.remake_state import open_cycle as open_remake_cycle
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
 from foms.services.partners.notify import notify_partner_construction_done
@@ -375,6 +383,12 @@ def api_construction_complete(order_id):
         punched: list = []
         from_stage = read_main_stage(order)
 
+        # 재시공이 열려 있으면 재방문 날짜 · 시공자가 잡혀 있어야 완료된다(관리자도 못 뚫는다 — 설계서 2026-12-16 §5).
+        remake_cycle = open_remake_cycle(order.structured_data)
+        if remake_cycle is not None and not revisit_ready(remake_cycle):
+            return jsonify({"success": False, "data": None, "code": REMAKE_GATE_CODE,
+                            "message": REMAKE_GATE_MESSAGE, "error": REMAKE_GATE_MESSAGE}), 409
+
         # 제품마다 '시공 끝'(설계서 5.3): 스위치가 켜진 나눠 시공 주문은 "오늘 끝낸 제품"(done_item_uids)으로
         # 부분 방문 / 완료를 가른다. 아니면 이 값은 무시하고 아래 지금 흐름 그대로다.
         if split_flow_active(order.structured_data):
@@ -419,6 +433,7 @@ def api_construction_complete(order_id):
 
         if not result.replayed:
             _apply_complete_side_effects(db, order, user, user_id, completion_note)
+            close_remake_on_complete(order, actor_user_id=user_id)
         if override is not None and punched:
             record_admin_override_event(
                 db, order, override=override, gates=punched,
@@ -718,6 +733,10 @@ def api_construction_fail(order_id):
         # 사유 상세는 전이 이벤트 payload 의 reason 에 함께 싣는다 — 타임라인에서
         # "무엇 때문에 되돌렸는가" 를 이벤트 하나만 보고 알 수 있어야 한다.
         transition_reason = f"{reason_label}: {detail}" if detail else reason_label
+
+        blocked = remake_block_body(order, "fail")   # 재시공이 열린 주문은 단계를 되돌리지 않는다
+        if blocked is not None:
+            return jsonify(blocked), 409
 
         # 제품마다 '시공 끝': 나눠 시공 주문의 생산 단계 방문은 방문만 닫는다(단계 · 상태 그대로, 사유별 되돌림 없음).
         if _visit_fail.production_visit_fail_applies(db, order, user_id, idem_key):

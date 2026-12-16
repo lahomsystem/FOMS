@@ -143,6 +143,8 @@
         {% include 'construction/partials/mobile_filters.html' %}
         {% include 'construction/partials/mobile_queue.html' %}
       {% endif %}
+      {# 재시공 접수 바닥 시트 — 스위치(FOMS_REMAKE_ENABLED)가 켜진 폰 시공 탭에만 한 벌 싣는다. #}
+      {% if flag_remake and cons_phone %}{% include 'construction/partials/remake_report_sheet.html' %}{% endif %}
       {# 떠 있는 주문 만들기(+)는 시공팀에게 숨긴다 — 시공팀은 주문을 만들지 않고, 카드 아래 단추를 가렸다(사장님 결정 2026-12-09). #}
       {% if not (cons_phone and cons_phone.hide_fab) %}
       <a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
