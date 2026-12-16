@@ -36,6 +36,8 @@ from foms.services.orders.items_construction_gate import (
     items_open_body,
 )
 from foms.services.orders.stage_override import MAIN_PIPELINE_CODES
+from foms.services.orders.remake_service import close_on_forced_complete as close_remake_on_forced_complete
+from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
 from foms.services.orders.order_transition_service import (
     COMMAND_REGISTRY,
     StageConflictError,
@@ -88,6 +90,7 @@ _GATE_MESSAGES = {
     "QUEST_INCOMPLETE": "CS 필수 승인이 완료되지 않아 완료할 수 없습니다.",
     "HOLD_ACTIVE": "보류 중인 주문은 완료할 수 없습니다.",
     "AS_ACTIVE": "진행 중인 AS 가 있어 완료할 수 없습니다.",
+    REMAKE_ACTIVE_CODE: "재시공이 아직 끝나지 않아 완료할 수 없습니다. 재방문에서 [시공 완료]로 마무리해 주세요.",
 }
 
 
@@ -121,7 +124,8 @@ def _cs_quest_missing_teams(sd: dict[str, Any]) -> Optional[list]:
 def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
     """CS 완료 업무 게이트 판정 — 막히면 ``(코드, 추가정보)``, 통과면 None.
 
-    판정 순서는 quest → hold → AS 다(기존 라우트와 1:1).
+    판정 순서는 quest → hold → AS → 재시공이다(앞 셋은 기존 라우트와 1:1). 재시공은 스위치가 꺼져 있어도
+    열린 건이 있으면 막는다(설계서 2026-12-16-remake-one-item §5) — 관리자가 뚫으면 완료 뒤 건을 닫는다.
     """
     missing = None if uses_regional_completion(order) else _cs_quest_missing_teams(sd)
     if missing is not None:
@@ -130,6 +134,8 @@ def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
         return ("HOLD_ACTIVE", {})
     if read_as_status(order) in ("RECEIVED", "IN_PROGRESS"):
         return ("AS_ACTIVE", {})
+    if remake_open(order):
+        return (REMAKE_ACTIVE_CODE, {})
     return None
 
 
@@ -321,6 +327,8 @@ def complete_order_as_cs(
             if regional:
                 _finish_regional_logistics(db, order, actor_user_id)
             _apply_cs_complete_side_effects(db, order, actor_user, actor_user_id)
+            # 재시공 문은 관리자 뚫기로만 여기까지 온다 — 완료된 주문에 열린 건이 남지 않게 같은 거래에서 닫는다.
+            close_remake_on_forced_complete(order, actor_user_id=actor_user_id)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
         return transition_error_response(exc)

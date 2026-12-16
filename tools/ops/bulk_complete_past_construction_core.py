@@ -378,7 +378,8 @@ def apply_one(cur, item: dict[str, Any], *, actor_user_id: int, now: datetime,
         ``applied`` 또는 ``skipped:<사유>``.
     """
     oid = int(item["order_id"])
-    cur.execute("""SELECT status, erp_stage_code, erp_stage_updated_at, as_axis_status, structured_data
+    cur.execute("""SELECT status, erp_stage_code, erp_stage_updated_at, as_axis_status, remake_status,
+                          structured_data
                      FROM orders WHERE id = %s FOR UPDATE""", (oid,))
     row = cur.fetchone()
     if row is None:
@@ -388,6 +389,8 @@ def apply_one(cur, item: dict[str, Any], *, actor_user_id: int, now: datetime,
             or (row["as_axis_status"] or None) != (item.get("observed_as_axis") or None)):
         return (f"skipped:stale(status={row['status']} stage={row['erp_stage_code']} "
                 f"as={row['as_axis_status']})")
+    if row.get("remake_status"):  # plan 뒤에 재시공이 접수됐어도 잠근 뒤 다시 본다
+        return f"skipped:{REMAKE_OPEN_REASON}"
     structured = dict(row["structured_data"] or {})
     if cutoff:
         cur.execute(_LATER_DATE_SQL, {"oid": oid, "cutoff": cutoff})

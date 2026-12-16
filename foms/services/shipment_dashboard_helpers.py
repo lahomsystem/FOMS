@@ -16,6 +16,7 @@ from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.order_date_sync import _normalize_date_str
 from foms.services.orders.drawing_confirm_partial import active_items, drop_cancelled
+from foms.services.shipment.remake_board import remake_visit_dates  # 재시공 재방문 날(스위치 꺼지면 빈 집합)
 
 logger = logging.getLogger(__name__)
 
@@ -126,11 +127,12 @@ def extract_as_visit_dates(order):
 
 
 def extract_dashboard_target_dates(order):
+
     if is_as_order(order):
         dates = extract_as_visit_dates(order)
         dates.update(extract_all_construction_dates(order))
-        return dates
-    return extract_all_construction_dates(order)
+        return dates | remake_visit_dates(order)
+    return extract_all_construction_dates(order) | remake_visit_dates(order)
 
 
 def extract_all_construction_dates(order):

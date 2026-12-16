@@ -25,9 +25,8 @@ from typing import Any
 from sqlalchemy import and_, case, distinct, func, select
 
 from foms.services.common.business_calendar import get_holidays_kr
-from foms.services.orders.remake_state import card_view as remake_card_view
+from foms.services.orders.remake_state import card_view as remake_card_view, enabled as remake_enabled
 from foms.services.construction.tablet_first import (
-    _KINDS,
     _day_pairs,
     _time_fields,
     build_row_view,
@@ -35,6 +34,7 @@ from foms.services.construction.tablet_first import (
     DRAWING_WAIT_LABEL,
     fetch_day_orders,
     parse_day,
+    schedule_kinds,
     scope_conditions,
 )
 from foms.services.construction_read_model import CONSTRUCTION_DONE_STAGE_CODES
@@ -115,8 +115,8 @@ def find_next_day(db: Any, conds: list[Any], after: str) -> tuple[str | None, in
     stmt = (
         select(OrderScheduleDate.date, func.count(distinct(Order.id)))
         .join(Order, Order.id == OrderScheduleDate.order_id)
-        .where(OrderScheduleDate.kind.in_(_KINDS), OrderScheduleDate.date > after,
-               kind_pair_case(OrderScheduleDate.kind, Order), *conds)
+        .where(OrderScheduleDate.kind.in_(schedule_kinds()), OrderScheduleDate.date > after,
+               kind_pair_case(OrderScheduleDate.kind, Order, remake=remake_enabled()), *conds)
         .group_by(OrderScheduleDate.date)
         .order_by(OrderScheduleDate.date.asc())
         .limit(1)

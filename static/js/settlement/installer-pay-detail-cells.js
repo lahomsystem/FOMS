@@ -161,9 +161,9 @@
     var c = td('s-ipp-num'), l = r.l;
     if (r.kind === 'line') {
       c.appendChild(money(ctx, function () { return P.lineFixButton(ctx, p, d.day, l); }, l.amount, '시공비 직접 고치기'));
-      if (l.overridden) c.appendChild(overridden(ctx, p, d.day, l.auto_amount, l.override_entry_id, '이 줄 시공비'));
-    } else if (r.kind === 'as') {
-      c.appendChild(asMoney(ctx, d, l));
+      if (l.overridden) c.appendChild(overridden(ctx, p, d.day, l.auto_amount, l.override_entry_id, '이 줄 시공비')); if (P.remakeKeep) P.remakeKeep(c, p, d.day, l);
+    } else if (r.kind === 'as' || r.kind === 'remake') {   // 재시공 줄은 금액 칸 + [정하기](installer-pay-detail-remake.js)
+      c.appendChild(r.kind === 'remake' ? P.remakeMoney(ctx, p, d, l) : asMoney(ctx, d, l));
     }
     if (first) add(c, fillBox(ctx, p, d));
     return c;
@@ -209,7 +209,7 @@
 
   /** 운임 칸 아래 글 — 거리 · 장소(그날 현장이 한 곳일 때) · 운임이 없으면 "80km 미만". 서버에 장소 칸이 없어 줄 주소에서 뽑는다. */
   function freightNote(ctx, d) {
-    var rows = (d.lines || []).concat(d.as_lines || []), ids = (d.sites || []).map(function (x) { return x && typeof x === 'object' ? x.order_id : x; });
+    var rows = (d.lines || []).concat(d.as_lines || [], d.remake_lines || []), ids = (d.sites || []).map(function (x) { return x && typeof x === 'object' ? x.order_id : x; });
     var places = {}, known = true;
     ids.forEach(function (id) {
       var r = rows.filter(function (x) { return x.order_id === id && x.address; })[0], t = r ? String(r.address).trim().split(/\s+/) : [];
@@ -264,15 +264,15 @@
   function dayRows(ctx, p, d) {
     var rows = (d.lines || []).map(function (l) { return { kind: 'line', l: l }; })
       .concat((d.as_lines || []).map(function (a) { return { kind: 'as', l: a }; }));
-    if (P.withPending) rows = P.withPending(d, rows);   // 자수를 못 읽은 품목 줄(installer-pay-detail-pending.js)
+    if (P.withPending) rows = P.withPending(d, rows); if (P.withRemake) rows = P.withRemake(d, rows);   // 자수를 못 읽은 품목 줄(-pending.js) · 재시공 줄(-remake.js)
     if (!rows.length) rows.push({ kind: 'day', l: {} });
     rows.forEach(function (r) { r.order_id = r.l.order_id || null; r.item_ref = r.kind === 'line' ? r.l.item_ref : null; });
     var xs = extrasByRow(d, rows);
     return rows.map(function (r, i) {
       var first = i === 0, l = r.l;
-      var tr = el('tr', 's-ipp-row' + (first ? ' is-dstart' : '') + ((l.checks || []).length ? ' is-warn' : '') + (r.kind === 'pending' ? ' is-pending' : ''));
+      var tr = el('tr', 's-ipp-row' + (first ? ' is-dstart' : '') + ((l.checks || []).length ? ' is-warn' : '') + (r.kind === 'pending' ? ' is-pending' : '') + (r.kind === 'remake' ? ' is-remake' : ''));
       var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '' };
-      var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l) : asProdCell(l)) : r.kind === 'pending' ? P.pendingProd(l) : add(td(), small('품목 줄 없음'));
+      var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l) : asProdCell(l)) : r.kind === 'pending' ? P.pendingProd(l) : r.kind === 'remake' ? P.remakeProd(ctx, l) : add(td(), small('품목 줄 없음'));
       add(tr, dateCell(d, first), orderCell(l), prod, r.kind === 'line' ? unitsCell(l) : r.kind === 'pending' ? P.pendingUnits(ctx, p, d, l) : add(td('s-ipp-num'), '—'),
         workCell(ctx, p, d, r, first), r.kind === 'pending' && !first && !xs[i].length ? td() : extraCell(ctx, p, d, xs[i], target), first ? freightCell(ctx, p, d) : td('s-ipp-num'),
         totalCell(l, d, first));

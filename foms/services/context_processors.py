@@ -27,6 +27,7 @@ from foms.services.common.ept_b7_profile import phase, template_mark
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.release_watch import public_release_id
 from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
+from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.web.auth import ROLES
 from foms.services.orders.status_constants import BULK_ACTION_STATUS, STATUS
 from foms.services.orders.team_labels import team_label
@@ -382,6 +383,8 @@ def inject_foms_flags() -> dict[str, Any]:
         "flag_rum_baseline": env_bool("FOMS_RUM_BASELINE_ENABLED", True),
         "flag_offline_sw": env_bool("FOMS_OFFLINE_SW_ENABLED"),
         "flag_bottom_nav_htmx": env_bool("FOMS_BOTTOM_NAV_HTMX_ENABLED"),
+        # 재시공(장 하나만 다시 만들기) 스위치 FOMS_REMAKE_ENABLED — 꺼지면 기사님 [재시공 접수] 단추 · 시트가 아예 없다.
+        "flag_remake": remake_enabled(),
         **production_template_flags(),  # 생산 화면 스위치(flag_floor_alarm 현장 알람 · flag_pen_record 펜 기록 — 기본 꺼짐, 거짓이면 새 마크업 0)
         # 고객 공유 모달 카톡 공유(Kakao JS SDK v2) 키. 공유 전용 앱을 분리하면
         # KAKAO_SHARE_JS_KEY 로 덮어쓰고, 기본은 지도와 같은 앱 키(스펙 §5 사용자

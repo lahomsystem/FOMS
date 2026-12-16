@@ -22,6 +22,9 @@ __all__ = [
     "REMAKE_GATE_MESSAGE",
     "REMAKE_ACTIVE_CODE",
     "remake_block_body",
+    "DONE_KIND",
+    "VISIT_KIND",
+    "schedule_rows",
     "STATUSES",
     "current_cycle",
     "cycle_no",
@@ -99,6 +102,28 @@ def revisit_ready(cycle: Any) -> bool:
     return bool(visit_date(cycle)) and bool(workers)
 
 
+#: 일정 줄 종류 — 열린 건의 재방문 날은 화면(폰 · 출고 · 태블릿)이 읽고, 닫힌 건의 날은 정산만 읽는다.
+VISIT_KIND = "remake_visit"
+DONE_KIND = "remake_done"
+
+
+def schedule_rows(sd: Any) -> list[tuple[str, str]]:
+    """재방문 날 일정 줄 ``[(종류, 'YYYY-MM-DD')]`` — 열린 건은 ``VISIT_KIND``, 닫힌 건은 ``DONE_KIND``.
+
+    취소한 건은 뺀다. 닫힌 건의 날을 남겨야 달이 바뀐 뒤에도 정산이 재방문 달에서 그 주문을 찾는다.
+    """
+    live = open_cycle(sd)
+    rows: list[tuple[str, str]] = []
+    for cycle in _cycles(sd):
+        day = visit_date(cycle)
+        if not day or cycle.get("status") == CANCELLED:
+            continue
+        row = (VISIT_KIND if cycle is live else DONE_KIND, day)
+        if row not in rows:
+            rows.append(row)
+    return rows
+
+
 def cycle_no(sd: Any, cycle_id: Optional[str] = None) -> int:
     """"재시공 N회"의 N — 취소하지 않은 건 가운데 몇 번째인가(없는 건이면 다음 번호)."""
     live = [c for c in _cycles(sd) if c.get("status") != CANCELLED]
@@ -128,13 +153,20 @@ def remake_block_body(order: Any, action: str) -> Optional[dict]:
 def card_view(sd: Any) -> Optional[dict]:
     """기사님 폰 첫 화면 카드에 싣는 재시공 칸 — 스위치가 꺼졌거나 열린 건이 없으면 None.
 
-    ``{"no": 회차, "status": 상태, "visit_date": 재방문 날(없으면 ""), "items": [장 이름]}``.
+    ``{"no": 회차, "status": 상태, "visit_date": 재방문 날(없으면 ""), "visit_time": 재방문 시각(없으면 ""),
+    "items": [장 이름], "specs": [장 크기 글 — items 와 같은 순서, 없으면 ""], "note": 접수 때 적은 글,
+    "photo_count": 접수 때 올린 사진 수}``. 재방문 카드(시안 PhoneRevisit 21-37줄)가 읽는다.
     """
     if not enabled():
         return None
     cycle = open_cycle(sd)
     if cycle is None:
         return None
-    items = [str(i.get("name") or "") for i in (cycle.get("items") or []) if isinstance(i, dict)]
+    rows = [i for i in (cycle.get("items") or []) if isinstance(i, dict)]
+    photos = cycle.get("photo_ids")
     return {"no": int(cycle.get("no") or 0), "status": cycle.get("status"),
-            "visit_date": visit_date(cycle) or "", "items": items}
+            "visit_date": visit_date(cycle) or "", "visit_time": str(_dict(cycle.get("visit")).get("time") or "").strip(),
+            "items": [str(i.get("name") or "") for i in rows],
+            "specs": [str(i.get("spec") or "").strip() for i in rows],
+            "note": str(cycle.get("note") or "").strip(),
+            "photo_count": len(photos) if isinstance(photos, list) else 0}

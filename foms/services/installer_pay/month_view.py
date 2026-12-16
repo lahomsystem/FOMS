@@ -53,7 +53,7 @@ from foms.services.installer_pay.days import (
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.freight import km_from_meters
 from foms.services.installer_pay.order_input import main_workers_of
-from foms.services.installer_pay.remake_lines import remake_by, remake_dict
+from foms.services.installer_pay.remake_lines import remake_by, remake_dict, remake_open_info
 from foms.services.installer_pay.lines import (
     CANCELLED_STATUSES,
     REASON_NO_CATEGORY,
@@ -102,8 +102,8 @@ __all__ = ["CLOSED_STATUSES", "DistanceReader", "STATUS_FILTERS", "calc_basis", 
 
 #: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
 CLOSED_STATUSES = frozenset(_CLOSED)
-#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일.
-_SCHEDULE_KINDS = ("construction", "as_visit", "remake_visit")
+#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일 · AS 방문일 · 재시공 재방문일(열린 건 · 닫힌 건).
+_SCHEDULE_KINDS = ("construction", "as_visit", "remake_visit", "remake_done")
 NOTICE_NEGATIVE = "NEGATIVE_TOTAL"
 #: 마감 사본에 굳히는 출고 설정 칸 — 시공자 명단 · AS 기사 · 별도 시공 상자(:func:`roster_from_settings` 가 읽는 것 전부).
 _SHIPMENT_BASIS_KEYS = ("construction_workers", "as_technicians", "separate_installers")
@@ -361,7 +361,7 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
-    people = _people_rows(lines, day_results, totals, info := {o.id: order_info(o) for o in orders})
+    people = _people_rows(lines, day_results, totals, info := {o.id: {**order_info(o), **remake_open_info(o.structured_data)} for o in orders})
     decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info, pending=lines.pending)
     return people, _all_checks(lines, day_checks, totals), readings
 

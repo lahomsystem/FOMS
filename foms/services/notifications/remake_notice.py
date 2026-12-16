@@ -1,9 +1,10 @@
 """재시공 알림(설계서 2026-12-16 재시공 §4 알림, 사장님 지시 "시공팀은 알람을 안 받게 하자").
 
-- 접수 → 채널톡 도면방 + 주문 담당 개인방(고객 이름 · 장 이름만), 출고팀 ERP 알림.
+- 접수 → 채널톡 도면방 + 주문 담당 개인방(고객 이름 · 장 이름만), 출고팀 + 관리자 ERP 알림.
 - 공장으로 넘어감 → 생산 반장 ERP 알림(관리자가 반장으로 체크한 생산팀 계정).
-- 제작 완료 → 출고팀 ERP 알림.
-- 시공팀에게는 아무것도 보내지 않는다(받는 사람에 시공팀이 끼면 지운다).
+- 제작 완료 → 출고팀 + 관리자 ERP 알림(사장님 답 "출고팀 + 관리자 둘 다").
+- 시공팀에게는 아무것도 보내지 않는다. 관리자라도 팀이 시공팀이면 안 받는다 — 알림 함 · 푸시는 기존 규칙
+  (``muted_teams``)이 빼고, 화면에 바로 띄우는 실시간 알림도 여기서 같은 규칙으로 뺀다.
 
 모두 **본 쓰기를 커밋한 뒤** 부른다. 알림이 실패해도 본 쓰기는 그대로 둔다(여기서 예외를 삼킨다).
 """
@@ -13,6 +14,7 @@ import logging
 from typing import Any, Iterable, List
 
 from foms.services.notifications.drawing_file_removed import send_drawing_room_message
+from foms.services.notifications.muted_teams import muted_user_ids
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import fan_out_new_notification, resolve_recipients_for_notification
@@ -27,6 +29,7 @@ TYPE_MADE = "REMAKE_MADE"
 #: 시공팀은 어떤 재시공 알림도 받지 않는다(사장님 지시).
 EXCLUDED_TEAM = "CONSTRUCTION"
 _SHIPMENT_TEAM = "SHIPMENT"
+_ADMIN_ROLE = "ADMIN"
 
 
 def _customer(order: Any) -> str:
@@ -56,7 +59,8 @@ def _rows(db: Any, order: Any, kind: str, text: str, actor_user_id: Any) -> List
                   created_by_user_id=actor_user_id, is_read=False)
     if kind == TYPE_TO_FACTORY:
         return [Notification(target_type="USER", target_user_id=uid, **common) for uid in _lead_ids(db)]
-    return [Notification(target_type="ORDER", target_team=_SHIPMENT_TEAM, **common)]
+    # 한 줄에 팀 · 역할을 함께 실어 출고팀이면서 관리자인 사람도 한 번만 받는다.
+    return [Notification(target_type="ORDER", target_team=_SHIPMENT_TEAM, target_role=_ADMIN_ROLE, **common)]
 
 
 def notify(db: Any, order: Any, kind: str, *, no: int, items: Iterable[str], actor_user_id: Any = None) -> int:
@@ -92,6 +96,7 @@ def _push(db: Any, rows: List[Notification]) -> None:
         try:
             enqueue_push_for_notification(row.id, db=db)
             user_ids = {uid for uid, _src in resolve_recipients_for_notification(db, row)}
+            user_ids -= muted_user_ids(db, user_ids)
             emit_erp_notification_to_users(user_ids, {"notification_id": row.id, "order_id": row.order_id,
                                                       "notification_type": row.notification_type,
                                                       "title": row.title, "message": row.message})

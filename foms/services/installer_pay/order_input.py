@@ -169,4 +169,4 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
                    workers_changed=changed,
                    main_workers=() if changed else tuple(main_names(sd)),
                    as_cases=as_cases_from_structured(sd, str(status or "")),
-                   remake_visits=remake_visits_from(sd))
+                   remake_visits=remake_visits_from(sd, order_dates or fallback))

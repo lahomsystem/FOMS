@@ -45,6 +45,7 @@ from foms.services.production.part_marks_query import marks_by_order
 from foms.services.production.part_screen import morning_chip
 from foms.services.production.pc_view import attach_late_rows, attach_pc_inbox, attach_pc_rows, pc_due, production_screen_flags
 from foms.services.production.pre_measure import pre_measure_rows
+from foms.services.production.remake_rows import remake_screen
 from foms.services.production.ship_dates import ship_fields, wish_text
 from foms.services.production.sync_blocks import DONE_BLOCK
 from foms.services.production.cancel_rows import cancel_rows
@@ -63,7 +64,6 @@ from foms.services.production_home_read_model import (
     production_home_mine_only,
     production_home_step_queues,
 )
-
 #: 날짜 한 장 조각(``?view=day&day=``) — 날을 누르면 JS 가 그 장만 받아 끼운다(설계서 §15.6 '날 고르기', 11-14).
 #: 셸 조각(``view=fragment`` + 셸 머리글, 탭 몸통 전체)과 다른 값이라 둘이 섞이지 않는다.
 DAY_VIEW = 'day'
@@ -435,7 +435,7 @@ def erp_production_home():
         queues=queues,
         **_step_panel_screen(tab, surface, queues),
         **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act'], lang=lang),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
-        **flags,
+        **flags, **remake_screen(db, user, partner_org=partner_org, can_act=flags['can_act'], pc_view=flags['pc_view'], lang=lang),  # 재시공 칩 · 카드(스위치 켬만)
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],
         factory_scene=scene['on'],  # 공장 칩 CSS 를 실을지(home_styles.html)
