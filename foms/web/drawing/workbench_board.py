@@ -1,21 +1,28 @@
 """도면 작업실 PC 첫 화면 새 판(가로 모니터 날짜 판 B4)의 줄 값 · 머리 값 — 스위치 ``drawing_board_b4``.
 
 라우트가 이미 만든 큐 줄(25건으로 자르기 전 전체)과 이미 읽은 주문에, '생산 넘어감' 칸 줄을 SQL 한 번으로 더한다
-(:func:`fetch_board_production_rows` — '생산 중' 칸 숫자와 같은 모집단 술어 + 시공일 창). 화면 약속:
+(:func:`fetch_board_production_rows` — '생산 중' 칸 숫자와 같은 모집단 술어 + 출고일 창 후보). 화면 약속:
 
-- ``board_b4.rows_json`` — 줄 하나 ``{id, c, sales, dr, st, as, day, dl, late, r, f, u, chg, pend, mine, url}``.
+- ``board_b4.rows_json`` — 줄 하나 ``{id, c, sales, dr, st, as, day, sk, bd, dl, late, r, f, u, chg, pend, mine, url}``.
   '생산 넘어감' 줄은 ``st='PRODUCTION'`` · ``mine=False`` 에 생산으로 넘긴 날 ``ho``('YYYY-MM-DD', 모르면 빈 글)가 더 붙는다.
 - ``board_b4.meta_json`` — ``{today, weekdays, off_days, production_count, production_url, list_url, me, role, can_assign}``.
 
 단계 ``st`` = 목록 칸 네 가지(대기중 · 작업중 · 수정 요청됨 · 확정 대기) + 생산 넘김 배지(최종 도면 기다림 · 생산 넘김 준비됨)
 + 생산 넘어감. 생산 넘김 준비됨은 화면에서 최종 도면 기다림 칸 맨 위에 '넘길 준비 됨' 표시로 선다.
-도면 마감 ``dl`` = 가장 이른 시공일(AS 도면은 AS 방문일) 앞 영업일 둘째 날(``drawing_arrival.drawing_deadline``),
+
+주문을 놓는 날 ``day`` = 생산 탭과 같은 출고 판정일(사장님 2026-12-16 "생산 탭 날짜에 맞추기" —
+``production.ship_dates.ship_fields`` 의 ``ship_due``: 지방 주문은 상차 예정일, 시공일 없는 협력사 주문은 희망일, 시공일이
+여럿이면 내일 이후 가장 가까운 날). AS 도면 줄은 AS 방문일. 출고일이 없으면 빈 글(시공일 미정 칸).
+``sk`` = 그 날의 종류('상차' · '희망일', 시공일이면 빈 글), ``bd`` = 진짜 시공일('YYYY-MM-DD', 없거나 AS 줄이면 빈 글) —
+카드에 '상차 12/17 · 시공 12/23' 처럼 두 날을 함께 적는다.
+도면 마감 ``dl`` = ``day`` 앞 영업일 둘째 날(``drawing_arrival.drawing_deadline`` — 생산 탭 마감과 같은 함수),
 ``late`` = 오늘이 마감 뒤. 고객명 이스케이프는 화면 몫이다(여기서는 글을 그대로 싣는다).
 """
 from __future__ import annotations
 
 import datetime
 import json
+from types import SimpleNamespace
 from typing import Any, Iterable, Mapping
 
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
@@ -32,6 +39,7 @@ from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.production.drawing_arrival import drawing_deadline, parse_day
+from foms.services.production.ship_dates import SHIP_LOAD, SHIP_WISH, ship_fields
 
 #: 목록 칸 네 가지 — ``workbench._workbench_bucket`` · AS 차수 상태와 같은 값.
 BOARD_BUCKETS = frozenset({"WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED"})
@@ -39,7 +47,7 @@ BOARD_BUCKETS = frozenset({"WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED"})
 _HANDOVER_STATES = {"waiting": "FINAL_WAIT", "ready": "READY"}
 #: 쉬는 날을 알려 줄 범위(이번 주 월요일부터 오늘 뒤 이 날수까지).
 OFF_DAYS_AHEAD = 21
-#: '생산 넘어감' 칸 시공일 창 — 오늘 앞 이 날수(이번 주 지난 날 칸)부터 오늘 뒤 이 날수('다음 주 뒤' 칸에 넉넉한 상한)까지.
+#: '생산 넘어감' 칸 출고일 창 — 오늘 앞 이 날수(이번 주 지난 날 칸)부터 오늘 뒤 이 날수('다음 주 뒤' 칸에 넉넉한 상한)까지.
 PRODUCTION_DAYS_BEHIND = 7
 PRODUCTION_DAYS_AHEAD = 60
 #: '생산 넘어감' 줄의 단계 값.
@@ -91,13 +99,24 @@ def board_state(row: Mapping[str, Any]) -> str | None:
     return bucket if bucket in BOARD_BUCKETS else None
 
 
-def earliest_day(row: Mapping[str, Any], sd: Mapping[str, Any]) -> datetime.date | None:
-    """가장 이른 시공일(여러 날이면 가장 이른 날). AS 도면 줄은 AS 방문일."""
+def ship_day_fields(order: Any, today: datetime.date) -> dict[str, str]:
+    """주문을 놓는 날 ``day`` · 그 날 종류 ``sk`` · 진짜 시공일 ``bd`` — 생산 탭 출고일 규칙(:func:`ship_fields`, 쿼리 0)."""
+    ship = ship_fields(order, today)
+    due, build = ship["ship_due"], ship["build_day"]
+    return {
+        "day": due.isoformat() if due else "",
+        "sk": ship["ship_kind"] if ship["ship_kind"] in (SHIP_LOAD, SHIP_WISH) else "",
+        "bd": build.isoformat() if build else "",
+    }
+
+
+def _row_days(row: Mapping[str, Any], order: Any, today: datetime.date) -> dict[str, str]:
+    """큐 줄의 날 칸 — AS 도면 줄은 AS 방문일(종류 · 시공일 빈 글), 나머지는 :func:`ship_day_fields`."""
     if row.get("as_round_no"):
-        return parse_day(read_as_visit_date(dict(sd)))
-    days = [parse_day(part) for part in str(row.get("construction_date") or "").split(",")]
-    days = [day for day in days if day is not None]
-    return min(days) if days else None
+        sd = getattr(order, "structured_data", None)
+        day = parse_day(read_as_visit_date(dict(sd) if isinstance(sd, Mapping) else {}))
+        return {"day": day.isoformat() if day else "", "sk": "", "bd": ""}
+    return ship_day_fields(order, today)
 
 
 def _is_mine(order: Any, user: Any, role: str) -> bool:
@@ -121,9 +140,8 @@ def board_row(row: Mapping[str, Any], order: Any, *, user: Any, role: str, today
     st = board_state(row)
     if st is None:
         return None
-    sd = getattr(order, "structured_data", None)
-    sd = sd if isinstance(sd, Mapping) else {}
-    day = earliest_day(row, sd)
+    days = _row_days(row, order, today)
+    day = parse_day(days["day"])
     deadline = drawing_deadline(day) if day else None
     return {
         "id": int(row["id"]),
@@ -132,7 +150,7 @@ def board_row(row: Mapping[str, Any], order: Any, *, user: Any, role: str, today
         "dr": _named(row.get("assignee_text"), "-", "미지정"),
         "st": st,
         "as": int(row.get("as_round_no") or 0),
-        "day": day.isoformat() if day else "",
+        **days,
         "dl": deadline.isoformat() if deadline else "",
         "late": bool(deadline and today > deadline),
         "r": str(row.get("round_text") or ""),
@@ -156,15 +174,24 @@ def _assignee_names(value: Any) -> str:
 
 
 def production_window(today: datetime.date) -> tuple[datetime.date, datetime.date]:
-    """'생산 넘어감' 칸이 싣는 시공일 창(양 끝 포함)."""
+    """'생산 넘어감' 칸이 싣는 출고일 창(양 끝 포함)."""
     return (today - datetime.timedelta(days=PRODUCTION_DAYS_BEHIND),
             today + datetime.timedelta(days=PRODUCTION_DAYS_AHEAD))
 
 
-def production_board_row(item: Mapping[str, Any], *, detail_url: str) -> dict[str, Any] | None:
-    """:func:`fetch_board_production_rows` 줄 하나 → '생산 넘어감' 판 줄. 시공일이 없으면 None."""
-    day = parse_day(item.get("day"))
-    if day is None:
+def production_board_row(item: Mapping[str, Any], *, today: datetime.date, detail_url: str) -> dict[str, Any] | None:
+    """:func:`fetch_board_production_rows` 줄 하나 → '생산 넘어감' 판 줄.
+
+    놓는 날은 큐 줄과 같은 출고 판정일(:func:`ship_day_fields`). SQL 은 넉넉한 후보만 고르므로, 다시 센 날이 없거나
+    :func:`production_window` 밖이면 None.
+    """
+    order = SimpleNamespace(structured_data=item.get("sd") if isinstance(item.get("sd"), dict) else {},
+                            is_regional=bool(item.get("is_regional")), shipping_scheduled_date=item.get("loading_date"),
+                            partner_org_id=item.get("partner_org_id"), erp_stage_code=item.get("stage"))
+    days = ship_day_fields(order, today)
+    day = parse_day(days["day"])
+    start, end = production_window(today)
+    if day is None or not start <= day <= end:
         return None
     parties = item.get("parties") if isinstance(item.get("parties"), Mapping) else {}
     customer = parties.get("customer") if isinstance(parties.get("customer"), Mapping) else {}
@@ -177,7 +204,7 @@ def production_board_row(item: Mapping[str, Any], *, detail_url: str) -> dict[st
         "c": str(customer.get("name") or item.get("customer_name") or ""),
         "sales": _named(manager_label_from_parties(parties), "-"),
         "dr": _assignee_names(item.get("drawing_assignees")),
-        "st": ST_PRODUCTION, "as": 0, "day": day.isoformat(), "dl": deadline.isoformat() if deadline else "",
+        "st": ST_PRODUCTION, "as": 0, **days, "dl": deadline.isoformat() if deadline else "",
         "late": False, "r": "", "f": 0, "u": 0, "chg": False, "pend": 0, "mine": False,
         "url": detail_url, "ho": handed,
     }
@@ -234,7 +261,7 @@ def build_board_b4(
     seen = {item["id"] for item in out}
     for prod in production_rows:
         oid = int(prod["id"])
-        item = production_board_row(prod, detail_url=detail.replace("{id}", str(oid)))
+        item = production_board_row(prod, today=today, detail_url=detail.replace("{id}", str(oid)))
         if item is not None and oid not in seen:
             seen.add(oid)
             out.append(item)
@@ -297,10 +324,10 @@ __all__ = [
     "board_row",
     "board_state",
     "build_board_b4",
-    "earliest_day",
     "off_days",
     "production_board_row",
     "production_window",
+    "ship_day_fields",
     "viewer_role",
     "wants_board_b4",
     "week_days",
