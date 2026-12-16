@@ -14,6 +14,15 @@ import re
 from typing import Any
 
 from foms.services.as_dashboard_display import _normalize_construction_worker_names
+from foms.services.as_dashboard_helpers import (
+    _as_visit_date_expr,
+    _erp_as_completed_condition,
+    _erp_as_incomplete_condition,
+    _json_text_expr,
+    _sales_delivery_expr,
+    _sales_delivery_true_filter,
+    erp_as_scope_condition,
+)
 from foms.services.orders.as_log import (
     AS_VERDICT_RESOLVED,
     AS_VERDICT_UNRESOLVED,
@@ -345,15 +354,6 @@ def build_installer_board(db: Any, user: Any, *, view: str, week: str | None, st
     """
     from sqlalchemy import or_
 
-    from foms.services.as_dashboard_helpers import (
-        _as_visit_date_expr,
-        _erp_as_completed_condition,
-        _erp_as_incomplete_condition,
-        _json_text_expr,
-        _sales_delivery_expr,
-        _sales_delivery_true_filter,
-        erp_as_scope_condition,
-    )
     from models import Order
 
     start, end = week_range(week, today)

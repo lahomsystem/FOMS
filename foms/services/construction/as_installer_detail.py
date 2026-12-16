@@ -10,6 +10,7 @@ import datetime
 from typing import Any
 
 from foms.services.as_content_safety import sanitize_as_content_html
+from foms.services.as_dashboard_display import build_schedule_link_drift
 from foms.services.construction.as_board import (
     as_visit_time,
     as_worker_names,
@@ -104,8 +105,6 @@ def _badge(round_no: int, visit: str, done: bool, today: str) -> dict:
 
 def _drift_text(sd: dict, db: Any, viewer: Any) -> str:
     """기준 일정(출고)과 AS 방문일이 어긋났을 때 한 줄. 링크가 없으면 조회하지 않는다."""
-    from foms.services.as_dashboard_display import build_schedule_link_drift
-
     drift = build_schedule_link_drift(sd, db, viewer=viewer) if db is not None else {}
     if not isinstance(drift, dict) or drift.get("state") not in ("ref_moved", "both_moved"):
         return ""
