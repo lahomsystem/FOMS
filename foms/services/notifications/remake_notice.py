@@ -84,8 +84,8 @@ def notify(db: Any, order: Any, kind: str, *, no: int, items: Iterable[str], act
         logger.warning("[REMAKE_NOTICE] %s order %s failed", kind, getattr(order, "id", None), exc_info=True)
         try:
             db.rollback()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:  # noqa: BLE001 - 되돌리기 실패도 업무를 막지 않고 남긴다
+            logger.warning("[REMAKE_NOTICE] rollback failed order %s", getattr(order, "id", None), exc_info=True)
     if kind == TYPE_REGISTERED:
         _room(db, order, text)
     return made

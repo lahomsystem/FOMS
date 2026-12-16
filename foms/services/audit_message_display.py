@@ -328,6 +328,13 @@ ACTION_LABELS: dict[str, str] = {
     "ORDER_FIELD_UPDATED": "주문 항목 변경",
     "ORDER_MEMO_UPDATED": "메모 변경",
     "ORDER_CHECKLIST_UPDATED": "체크리스트 변경",
+    # --- 재시공(2026-12-16) ---
+    "REMAKE_REGISTER": "재시공 접수",
+    "REMAKE_DECIDE": "재시공 도면 처리 정함",
+    "REMAKE_MAKE": "재시공 제작 처리",
+    "REMAKE_VISIT": "재시공 재방문 날짜 저장",
+    "REMAKE_PAY": "재시공 정산 금액 정함",
+    "REMAKE_PHOTOS": "재시공 사진 확인",
     "ORDER_STATUS_CHANGED": "상태 변경",
     "ORDER_FIELD_RESTORED": "변경 되돌리기",
     "OPS_BACKUP_HEARTBEAT": "백업 성공 알림",

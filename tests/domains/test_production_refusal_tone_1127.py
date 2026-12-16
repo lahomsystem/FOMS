@@ -18,8 +18,11 @@ from tests.domains.test_admin_override_production_reverts import _login, _make_o
 ROOT = Path(__file__).resolve().parents[2]
 SCOPE = [ROOT / "foms" / "api" / "production", ROOT / "foms" / "services" / "production", ROOT / "foms" / "web" / "production"]
 
-#: 합니다체로 남긴 글 — (파일 상대 경로, 글) → 까닭. 지금은 없다.
-KEEP_FORMAL: dict[tuple[str, str], str] = {}
+#: 합니다체로 남긴 글 — (파일 상대 경로, 글) → 까닭.
+KEEP_FORMAL: dict[tuple[str, str], str] = {
+    ("foms/services/production/lang_en/remake.py", "이 장만 다시 만듭니다"):
+        "영어 표 열쇠 — 시안 FactoryTablet.dc.html 의 재시공 카드 글 그대로이고 템플릿 home_remake.html 의 T('…') 원문과 같아야 영어 보기가 맞는다(시안 그대로 만들라는 사장님 지시, 2026-12-09)",
+}
 #: 영어 표 파일 — 열쇠는 다른 화면 글(출고 패킹 API · 정책 문지기 · 공용 긴급 창 조각)의 원문 그대로라 합니다체로 남는다. 열쇠만 빼고
 #: 값(영어)은 본다(생산 작업 시트 [패킹] 창 · 현장 알람 긴급 창 영어 보기, 사장님 2026-12-03 답 265 · 271 — 그 글을 이 표로 화면에서 바꾼다).
 KEEP_FORMAL_TABLE_KEYS = ("foms/services/production/lang_en/packing.py", "foms/services/production/lang_en/alarm.py")
