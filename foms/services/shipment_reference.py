@@ -48,6 +48,7 @@ from foms.services.erp_shipment_settings import (
     normalize_erp_shipment_workers,
     normalize_separate_installers,
 )
+from foms.services.orders.structured_data_readers import strip_worker_name_digits
 from models import SecurityLog, SystemSetting, SystemSettingReceipt
 
 #: AUTH-01 정책 식별자(STAFF+SHIPMENT 또는 ADMIN/MANAGER). route manifest·UI 은닉·핸들러 공유.
@@ -311,7 +312,7 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
     seen: set[str] = set()
     for entry in raw:
         is_dict = isinstance(entry, dict)
-        name = str((entry.get("name") if is_dict else entry) or "").strip()
+        name = strip_worker_name_digits(str((entry.get("name") if is_dict else entry) or "").strip())
         if not name:
             continue
         if len(name) > _MAX_WORKER_NAME_LEN:
