@@ -65,7 +65,9 @@ DATA_KEYS = ("objs", "base", "undo", "redo", "dirty", "limit")
 def _run(files: list[str], steps: list[dict] | None = None, scale: float = 1) -> list[dict]:
     node = shutil.which("node")
     assert node, "node must be on PATH for JS checks"
-    arg = json.dumps({"files": files, "steps": STEPS if steps is None else steps, "scale": scale}, ensure_ascii=False)
+    # 12-17 기록 개수 한도 300 → 2만(사장님 "무한대로 저장"). 이 시험은 곡선 · 되돌리기가 옛 길과 같은지 보는 것이라 한도 걸음은 옛 300 으로 돌린다.
+    replace = [["MAX_OBJS = 20000", "MAX_OBJS = 300"]]
+    arg = json.dumps({"files": files, "steps": STEPS if steps is None else steps, "scale": scale, "replace": replace}, ensure_ascii=False)
     proc = subprocess.run([node, str(CHECK), arg], capture_output=True, text=True, encoding="utf-8", timeout=120, cwd=str(ROOT))
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)["out"]

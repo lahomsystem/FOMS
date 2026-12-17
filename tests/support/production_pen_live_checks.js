@@ -83,7 +83,7 @@ const document = {
 const ctx = { console, JSON: countingJSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isFinite, document, Date };
 ctx.window = ctx;
 vm.createContext(ctx);
-want.files.forEach((f) => { const p = path.isAbsolute(f) ? f : path.join(root, f); vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: p }); });
+want.files.forEach((f) => { const p = path.isAbsolute(f) ? f : path.join(root, f); let src = fs.readFileSync(p, 'utf8'); (want.replace || []).forEach(([a, b]) => { src = src.split(a).join(b); }); vm.runInContext(src, ctx, { filename: p }); });
 
 let ink = null;
 function make(list, note) {

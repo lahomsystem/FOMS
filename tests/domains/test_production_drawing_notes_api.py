@@ -141,8 +141,10 @@ def body(order_id: int, key: str, seen: int = 0, objects=None, **extra) -> dict:
             "objects": objects if objects is not None else [pen()], "base_w": 1478, "base_h": 1035, **extra}
 
 
-def put(client, payload: dict, ink_bytes: bytes | None = None):
-    data = {"payload": json.dumps(payload)}
+def put(client, payload: dict, ink_bytes: bytes | None = None, as_file: bool = False):
+    """``as_file`` = 12-17 새 화면처럼 기록 원본을 파일 칸으로(폼 칸 1 MiB 한도 밖). 아니면 옛 화면처럼 폼 칸."""
+    raw = json.dumps(payload)
+    data = {"payload": (io.BytesIO(raw.encode("utf-8")), "payload.json") if as_file else raw}
     data["ink"] = (io.BytesIO(ink() if ink_bytes is None else ink_bytes), "ink.png")
     return client.put(URL, data=data, content_type="multipart/form-data")
 
@@ -274,25 +276,33 @@ def test_replaced_drawing_and_file_drawing_are_refused(client, storage, switch_o
 
 
 @pytest.mark.parametrize("objects", [
-    [pen() for _ in range(writer.MAX_OBJECTS + 1)],                           # 301개
+    [pen() for _ in range(writer.MAX_OBJECTS + 1)],                           # 20,001개
     [pen(points=[1, 2] * (writer.MAX_POINTS + 1))],                            # 한 선 2,001점
-    [pen(points=[1234.567, 891.234] * 1000) for _ in range(30)],               # 전체 400KB 넘음(폼 칸 1 MiB 안)
+    [pen(points=[1234.567, 891.234] * 1000) for _ in range(600)],              # 전체 8MB 넘음(1,200만 자 안)
 ])
 def test_too_large_note_is_413(client, storage, switch_on, objects):
     order_id, keys = order_with_drawings(storage)
     _login(client, _person("김재단"))
-    resp = put(client, body(order_id, keys[0], objects=objects))
+    resp = put(client, body(order_id, keys[0], objects=objects), as_file=True)
     assert resp.status_code == 413 and code(resp) == "NOTE_TOO_LARGE"
     assert resp.get_json()["error"] == "기록이 너무 많아요. 조금 지우고 다시 저장해 주세요."
     assert note_row(order_id, keys[0]) is None and pictures(order_id) == []
 
 
 def test_limits_themselves_are_accepted(client, storage, switch_on):
-    """대조군: 300개 · 한 선 2,000점은 받는다."""
+    """대조군: 2만 개 · 한 선 2,000점은 받는다(12-17 사장님 "무한대로 저장" — 옛 300개 한도는 없앰)."""
     order_id, keys = order_with_drawings(storage)
     _login(client, _person("김재단"))
     objects = [pen(points=[1, 2] * writer.MAX_POINTS)] + [pen() for _ in range(writer.MAX_OBJECTS - 1)]
-    assert put(client, body(order_id, keys[0], objects=objects)).status_code == 200
+    assert put(client, body(order_id, keys[0], objects=objects), as_file=True).status_code == 200
+    assert len(note_row(order_id, keys[0]).objects) == writer.MAX_OBJECTS
+
+
+def test_old_form_field_payload_still_saves(client, storage, switch_on):
+    """옛 화면(캐시)은 기록 원본을 폼 칸으로 보낸다 — 그대로 받는다. 301개도 이제 받는다."""
+    order_id, keys = order_with_drawings(storage)
+    _login(client, _person("김재단"))
+    assert put(client, body(order_id, keys[0], objects=[pen() for _ in range(301)])).status_code == 200
 
 
 @pytest.mark.parametrize("width", [1, 1.5, 2.5, 7, 9, 0.2, 0.25, 1.65])
