@@ -126,6 +126,7 @@
     panel.removeAttribute('data-who');
     panel.textContent = '';
     if (typeof P.markOpenRow === 'function') P.markOpenRow(ctx);
+    if (P.urlSync) P.urlSync(ctx);
   };
 
   P.openPanel = function (ctx, key) {
@@ -133,6 +134,7 @@
     P.syncPanelTop(ctx);
     P.renderPanel(ctx);
     if (typeof P.markOpenRow === 'function') P.markOpenRow(ctx);
+    if (P.urlSync) P.urlSync(ctx);
   };
 
   P.stepPanel = function (ctx, dir) {

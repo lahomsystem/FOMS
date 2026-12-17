@@ -84,6 +84,9 @@
 /* 자수 칸 '13.3자를 2명이 나눔' — 한 줄로(칸이 좁아도 꺾지 않음) · 보라 글자로 단가 줄과 갈라 보인다(12-15 사장님) */
 .foms-settle .s-ipp-det .s-ipp-split { white-space: nowrap; overflow-wrap: normal; color: #6d28d9; font-weight: 600; }
 .foms-settle .s-ipp-oid { display: block; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 주문 번호 링크 — 누르면 ERP 주문 화면으로 간다. 밑줄과 파란 글자로 누를 수 있다는 것을 보인다 */
+.foms-settle a.s-ip-oidlink { color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.foms-settle a.s-ip-oidlink:hover, .foms-settle a.s-ip-oidlink:focus-visible { color: #1e3a8a; text-decoration-thickness: 2px; }
 .foms-settle .s-ipp-tot { font-size: calc(15px * var(--s-fs, 1)); font-weight: 800; }
 .foms-settle .s-ipp-chiprow { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
 
