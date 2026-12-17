@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도면별 자재 입력 시안</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --line:#e3e6ee; --ink:#1f2430; --sub:#6b7280;
+  --red:#d9363e; --redbg:#fff5f5; --blue:#3b5bdb; --bluebg:#eef2ff;
+  --green:#127a4a; --greenbg:#e8f7ef; --pink:#fde2f3; --pinkink:#a3207a;
+  --mint:#d8f5ef; --mintink:#0f766e; --amber:#fff4d6; --amberink:#9a6200;
+  --lav:#ede9fe; --lavink:#5b21b6; --sky:#e0f2fe; --skyink:#075985;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;font-size:15px}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0 12px 0 0}
+.tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.note{color:var(--sub);font-size:13px;margin-left:auto}
+.view{display:none;padding:16px}
+.view.on{display:block}
+.persona{background:#fffbe6;border:1px solid #f3e3a1;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px;line-height:1.6}
+.persona b{color:#7a5a00}
+
+/* ---------- 주문 카드 (운영 화면 모양) ---------- */
+.ocard{background:var(--redbg);border:1px solid #f2c4c6;border-left:6px solid var(--red);border-radius:10px;display:grid;grid-template-columns:120px 150px 1fr 3fr 180px;gap:14px;padding:12px 14px;align-items:center;margin-bottom:10px}
+.ocard .due{color:var(--red);font-weight:800;font-size:20px}
+.ocard .due small{display:block;font-size:14px}
+.ocard .st{color:var(--red);font-weight:800}
+.ocard .st small{display:block;font-weight:600;font-size:12px}
+.name{font-weight:800;font-size:18px}
+.name span{color:var(--sub);font-size:13px;font-weight:600}
+.spec{font-size:13px;color:#444;line-height:1.6}
+.fac{display:inline-block;background:var(--pink);color:var(--pinkink);border-radius:6px;padding:0 6px;font-weight:800;font-size:12px}
+.chg{color:var(--red);font-size:12px;font-weight:700}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stg{border:1px solid #c9cfdb;background:#fff;border-radius:8px;text-align:center;padding:10px 4px;font-weight:800;font-size:14px;cursor:pointer;min-height:58px}
+.stg small{display:block;font-weight:600;color:var(--sub);font-size:12px}
+.stg.cur{border:2px solid var(--blue);background:var(--bluebg)}
+.stg.done{background:var(--green);color:#fff;border-color:var(--green)}
+.stg.done small{color:#d8f5e6}
+.stg.mat{border:2px dashed #e0a100;background:var(--amber);color:var(--amberink)}
+.stg.mat.ok{border:2px solid var(--mintink);background:var(--mint);color:var(--mintink)}
+.stg.mat small{color:inherit;font-weight:700}
+.side{font-size:13px;line-height:1.7}
+.side b{font-weight:800}
+.newmark{display:inline-block;background:#ff7a00;color:#fff;border-radius:4px;font-size:11px;padding:0 5px;margin-left:4px;vertical-align:middle}
+
+/* ---------- 태블릿 입력 창 ---------- */
+.tabletwrap{max-width:1180px;margin:0 auto}
+.frame{background:#2b2f38;border-radius:28px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.screen{background:#fff;border-radius:14px;overflow:hidden}
+.shead{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.shead .t{font-size:22px;font-weight:800}
+.shead .t span{font-size:15px;color:var(--sub);font-weight:600;margin-left:6px}
+.shead .x{margin-left:auto;font-size:18px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 18px;font-weight:700}
+.sbody{display:grid;grid-template-columns:300px 1fr;min-height:560px}
+.dlist{border-right:1px solid var(--line);background:#fafbfd;padding:12px}
+.dlist h4{margin:4px 4px 10px;font-size:15px;color:var(--sub)}
+.dwg{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;margin-bottom:10px;cursor:pointer}
+.dwg.on{border:3px solid var(--blue);padding:8px}
+.thumb{width:84px;height:64px;border-radius:8px;background:repeating-linear-gradient(0deg,#f1f3f8 0 9px,#e4e8f1 9px 10px),#f1f3f8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8a93a6;flex:none}
+.dwg .dn{font-weight:800;font-size:17px}
+.dwg .ds{font-size:13px;color:var(--sub)}
+.dwg .badge{margin-top:4px;display:inline-block;border-radius:6px;font-size:12px;font-weight:800;padding:1px 7px}
+.b-todo{background:var(--amber);color:var(--amberink)}
+.b-ok{background:var(--mint);color:var(--mintink)}
+.b-none{background:var(--lav);color:var(--lavink)}
+.mrow.dup{margin-left:28px;border-style:dashed}
+.dupadd{display:block;margin-top:8px;border:1px dashed #b8c0d4;background:#fff;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:700;color:var(--blue);cursor:pointer}
+.nonebtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700}
+.nonebox{border:2px solid #cfc6f5;background:#f7f5ff;border-radius:12px;padding:22px;text-align:center;font-size:18px;font-weight:800;color:var(--lavink);margin-bottom:10px}
+.nonebox button{margin-top:12px;border:1px solid #c9cfdb;background:#fff;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.matpane{padding:16px 20px}
+.mphead{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.mphead .t{font-size:20px;font-weight:800}
+.mphead .s{color:var(--sub);font-size:14px}
+.copy{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700}
+.mrow{display:grid;grid-template-columns:150px 1fr 230px;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.mrow.has{border-color:#9fd9c9;background:#f6fdfb}
+.mname{font-size:20px;font-weight:800}
+.mname small{display:block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;width:max-content;margin-top:3px}
+.k-mdf18{background:var(--sky);color:var(--skyink)}
+.k-pb15{background:var(--lav);color:var(--lavink)}
+.k-pb18{background:var(--pink);color:var(--pinkink)}
+.k-mdf27{background:var(--mint);color:var(--mintink)}
+.k-etc{background:#f1f3f8;color:#4b5563}
+.model .lbl{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #c9cfdb;background:#fff;border-radius:999px;padding:8px 13px;font-size:15px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chip.add{border-style:dashed;color:var(--sub)}
+.step{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.step button{width:58px;height:58px;border-radius:12px;border:1px solid #c9cfdb;background:#fff;font-size:28px;font-weight:800;cursor:pointer}
+.step .n{width:70px;height:58px;border:2px solid #c9cfdb;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+.step .u{font-size:15px;color:var(--sub);font-weight:700}
+.etcname{width:100%;margin-top:6px;border:1px solid #c9cfdb;border-radius:10px;padding:9px 10px;font-size:15px}
+.sfoot{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line);background:#fafbfd}
+.sum{font-size:16px;font-weight:700}
+.sum b{font-size:19px}
+.save{margin-left:auto;background:var(--green);color:#fff;border:0;border-radius:12px;padding:16px 30px;font-size:19px;font-weight:800;cursor:pointer}
+.later{border:1px solid var(--line);background:#fff;border-radius:12px;padding:16px 22px;font-size:17px;font-weight:700}
+.addmat{width:100%;border:2px dashed #b8c0d4;background:#fafbfd;border-radius:12px;padding:16px;font-size:18px;font-weight:800;color:var(--blue);cursor:pointer}
+.picker{display:none;border:2px solid var(--blue);background:var(--bluebg);border-radius:12px;padding:14px;margin-top:10px}
+.picker.on{display:block}
+.pk-t{font-size:18px;font-weight:800;margin-bottom:6px}
+.pk-l{font-size:13px;color:var(--sub);font-weight:700;margin:10px 0 5px}
+.pk-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.pk-btns .save{margin-left:0;padding:12px 22px;font-size:17px}
+.pk-btns .later{padding:12px 18px;font-size:16px}
+.k-add{background:#ffe8d6;color:#9a3f00}
+.mrow .del{border:1px solid #f2c4c6;background:#fff;color:var(--red);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}
+.mname .nm{font-size:18px}
+.pkgrp{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.pkcat{width:84px;flex:none;padding-top:9px}
+.chip .cu{font-size:12px;opacity:.7;margin-left:2px}
+.adm{display:grid;gap:14px}
+.newform{display:grid;grid-template-columns:1.2fr 1fr .7fr 2fr auto auto;gap:10px;align-items:end}
+.newform label{font-size:13px;color:var(--sub);font-weight:700;display:flex;flex-direction:column;gap:4px}
+.newform label.ck{flex-direction:row;align-items:center;gap:6px;font-size:15px;color:var(--ink);padding-bottom:10px}
+.newform .save{margin-left:0;padding:11px 20px;font-size:16px}
+.admtbl td{vertical-align:middle;white-space:normal}
+.admtbl tr.off td{opacity:.45}
+.cell{border:1px solid #d5dae5;border-radius:8px;padding:7px 9px;font-size:15px;font-weight:700;background:#fff}
+.cell.sm{width:70px}
+.cell.addm{width:150px;font-weight:500;font-size:14px;border-style:dashed}
+.mchip{display:inline-flex;align-items:center;gap:4px;background:#f1f3f8;border-radius:999px;padding:4px 6px 4px 11px;font-size:14px;font-weight:700}
+.mchip button{border:0;background:#dfe3ec;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:13px;line-height:1}
+.mini{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 7px;margin-right:2px;cursor:pointer;font-size:11px}
+.sw{position:relative;display:inline-block;width:46px;height:26px}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#cfd5e1;border-radius:999px;cursor:pointer;transition:.15s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span::after{left:23px}
+.pkck{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:700}
+.pkck input{width:22px;height:22px}
+.by{font-size:13px;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1f2430;color:#fff;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:700;display:none}
+
+/* ---------- 본사 집계 ---------- */
+.hq{display:grid;grid-template-columns:1fr;gap:14px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sel{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700}
+.sel.on{background:var(--bluebg);border-color:var(--blue);color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{font-size:13px;color:var(--sub);font-weight:700}
+.kpi .v{font-size:26px;font-weight:800;margin-top:2px}
+.kpi .v small{font-size:14px;color:var(--sub)}
+.kpi .d{font-size:12px;font-weight:700;margin-top:2px}
+.up{color:var(--red)} .dn{color:var(--green)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:17px}
+.panel h3 small{color:var(--sub);font-weight:600;font-size:13px;margin-left:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--sub);font-size:13px;font-weight:700;background:#fafbfd}
+td:first-child,th:first-child{text-align:left}
+td.l,th.l{text-align:left}
+.warn{background:#fff1f1}
+.pill{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800}
+.pill.r{background:#ffe1e1;color:var(--red)}
+.pill.g{background:var(--greenbg);color:var(--green)}
+.pill.a{background:var(--amber);color:var(--amberink)}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.link{color:var(--blue);font-weight:700;cursor:pointer;text-decoration:underline}
+@media (max-width:900px){
+  .ocard{grid-template-columns:1fr}
+  .sbody{grid-template-columns:1fr}
+  .mrow{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .two{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>도면별 자재 입력 시안</h1>
+  <button class="tab on" data-v="v1">① 공장 태블릿 — 자재 입력</button>
+  <button class="tab" data-v="v2">② 생산 홈 카드 (태블릿·PC 공통)</button>
+  <button class="tab" data-v="v3">③ 본사 PC — 제품별 자재 소모</button>
+  <button class="tab" data-v="v4">④ 본사 설정 — 자재 목록</button>
+  <span class="note">가짜 자료로 만든 시안입니다 · 단추는 눌러 볼 수 있어요</span>
+</div>
+
+<!-- ============ ① 태블릿 입력 ============ -->
+<section class="view on" id="v1">
+  <div class="persona"><b>누가 쓰나</b> 공장 담당(태블릿 · 펜). 카드의 <b>자재 칸을 누르면</b> 언제든 이 창이 뜹니다. 재단 · 조립과 따로 넣고, 넣다 말고 닫아도 넣은 데까지 남습니다.
+    도면 한 장마다 <b>본사가 "늘 보이기"로 정한 자재 줄</b>에 모델 번호를 고르고 수량만 +/− 로 넣습니다. 그 밖의 자재는 <b>"+ 자재 추가"</b>에서 본사 목록을 눌러 고르고, 목록에 없을 때만 손으로 적습니다.</div>
+
+  <div class="tabletwrap"><div class="frame"><div class="screen">
+    <div class="shead">
+      <div class="t">자재 입력 <span>김희철 #6458 · 슬라이딩 붙박이장 · 재고화이트 · 1공장</span></div>
+      <button class="x" id="closeBtn">닫기</button>
+    </div>
+    <div class="sbody">
+      <div class="dlist">
+        <h4>도면 4장 — 한 장씩 넣어 주세요</h4>
+        <div class="dwg on" data-d="0"><div class="thumb">도면 1</div><div><div class="dn">도면 1</div><div class="ds">슬라이딩 붙박이장 W1800</div><span class="badge b-todo" id="bd0">아직 안 넣음</span></div></div>
+        <div class="dwg" data-d="1"><div class="thumb">도면 2</div><div><div class="dn">도면 2</div><div class="ds">슬라이딩 붙박이장 W1800</div><span class="badge b-todo" id="bd1">아직 안 넣음</span></div></div>
+        <div class="dwg" data-d="2"><div class="thumb">도면 3</div><div><div class="dn">도면 3</div><div class="ds">상부장 W3600</div><span class="badge b-todo" id="bd2">아직 안 넣음</span></div></div>
+        <div class="dwg" data-d="3"><div class="thumb">도면 4</div><div><div class="dn">도면 4</div><div class="ds">걸레받이 · 몰딩</div><span class="badge b-todo" id="bd3">아직 안 넣음</span></div></div>
+      </div>
+      <div class="matpane">
+        <div class="mphead"><div class="t" id="curTitle">도면 1</div><div class="s">판재를 몇 장 썼나요?</div>
+          <button class="copy" id="copyPrev">앞 도면과 같게</button><button class="nonebtn" id="noneBtn">이 도면은 자재 없음</button></div>
+        <div id="rows"></div>
+        <div id="extras"></div>
+        <button class="addmat" id="addBtn">+ 자재 추가</button>
+        <div class="picker" id="picker">
+          <div class="pk-t">어떤 자재를 더 넣을까요?</div>
+          <div class="pk-l">본사 자재 목록에서 고르기 — 단위는 저절로 맞춰져요</div>
+          <div id="pkNames"></div>
+          <div class="pk-l">목록에 없으면 직접 적기</div>
+          <input class="etcname" id="pkFree" placeholder="예: 무늬목 시트, LED 바">
+          <div id="pkUnitRow"><div class="pk-l">단위</div><div class="chips" id="pkUnits"></div><label class="pkck"><input type="checkbox" id="pkToList"> 자재 목록에도 넣기 — 다음부터 누구나 눌러 고를 수 있어요</label></div>
+          <div class="pk-btns"><button class="later" id="pkCancel">그만두기</button><button class="save" id="pkOk">이 자재 넣기</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="sfoot">
+      <div class="sum" id="sumLine">이 주문 합계 — 아직 없음</div>
+      
+      <button class="save" id="saveBtn">저장</button>
+    </div>
+  </div></div></div>
+</section>
+
+<!-- ============ ② 생산 홈 카드 ============ -->
+<section class="view" id="v2">
+  <div class="persona"><b>바뀌는 곳은 칸 하나</b> 지금 카드의 <b>재단 · 조립 · 검수</b> 옆에 <b>자재</b> 칸 하나만 붙입니다.
+    아직 안 넣었으면 노란 칸 "자재 미입력", 다 넣었으면 민트 칸에 장수 합계가 보입니다. 누르면 ①번 창이 뜹니다. 재단 · 조립과 따로라서 <b>아무 때나</b> 넣을 수 있고, 빠뜨리지 않도록 노란 칸으로 계속 남아 있습니다. 본사 PC 에서도 같은 카드를 보고, 같은 창으로 넣고 고칠 수 있습니다.</div>
+
+  <div class="ocard">
+    <div class="due">12/18 (금)<small>내일</small></div>
+    <div class="st">재단 미정<small>늦음 — 내일 시공, 아직 재단 단계</small></div>
+    <div><div class="name">김희철 <span>#6458</span></div>
+      <div class="spec">슬라이딩 붙박이장 <span class="fac">1공장</span>, 슬라이딩 붙박이장 <span class="fac">1공장</span>, 운임 <span class="fac">1공장</span> · W3600 × D700 × H2300 · 재고화이트</div>
+      <div class="chg">도면 바뀜(바로 반영) 도면 3 · 4 새로 추가</div></div>
+    <div class="stages">
+      <div class="stg cur">재단<small>미정</small></div>
+      <div class="stg">조립 1/4<small>이진우</small></div>
+      <div class="stg">검수<small>미정</small></div>
+      <div class="stg mat" data-open>자재<span class="newmark">새 칸</span><small>미입력 · 도면 0/4</small></div>
+    </div>
+    <div class="side">발주 <b>서전주 가구 백화점</b><br>도면 4장</div>
+  </div>
+
+  <div class="ocard">
+    <div class="due">12/18 (금)<small>내일</small></div>
+    <div class="st">조립 대기<small>재단 끝남</small></div>
+    <div><div class="name">차승연 <span>#6450</span></div>
+      <div class="spec">몰딩 여닫이 <span class="fac">1공장</span> · W2400 × D550 × H2260 · 화이트</div>
+      <div class="chg">도면 바뀜(바로 반영) 도면 1 바뀜</div></div>
+    <div class="stages">
+      <div class="stg done">✓ 재단<small>이진우 12/17</small></div>
+      <div class="stg">조립<small>미정</small></div>
+      <div class="stg">검수<small>미정</small></div>
+      <div class="stg mat ok" data-open>자재<small>18T MDF 6 · 15T PB 3 · 2.7 MDF 2</small></div>
+    </div>
+    <div class="side">발주 <b>라홈</b><br>영업 강민경 · 도면 1장</div>
+  </div>
+
+  <div class="ocard">
+    <div class="due">12/18 (금)<small>내일</small></div>
+    <div class="st">재단 작업 중<small>늦음 — 내일 시공</small></div>
+    <div><div class="name">전재우 <span>#6493</span></div>
+      <div class="spec">부엌가구 <span class="fac">2공장</span>, 몰딩 신발장 <span class="fac">2공장</span>, 철거비 · W2690+1700+960 × D650,630,320 · 포그그레이 / 슈가그레이</div>
+      <div class="chg">도면 바뀜(바로 반영) 도면 1 · 2 바뀜</div></div>
+    <div class="stages">
+      <div class="stg cur">재단 0/2<small>한기택</small></div>
+      <div class="stg">조립 1/2<small>박영태</small></div>
+      <div class="stg">검수<small>미정</small></div>
+      <div class="stg mat" data-open>자재<small>도면 1/2 넣음</small></div>
+    </div>
+    <div class="side">발주 <b>라홈</b><br>영업 최진호 · 도면 2장</div>
+  </div>
+</section>
+
+<!-- ============ ③ 본사 집계 ============ -->
+<section class="view" id="v3">
+  <div class="persona"><b>누가 쓰나</b> 본사 생산 관리 · 구매 담당(PC). 공장에서 넣은 장수를 모아 <b>제품별로 한 개 만드는 데 판재가 몇 장 드는지</b>, <b>모델 번호별로 이번 달 얼마나 썼는지</b>를 봅니다.
+    평소보다 많이 쓴 주문은 빨갛게 표시돼서 재단 실수나 도면 오류를 바로 찾아볼 수 있습니다.</div>
+
+  <div class="hq">
+    <div class="bar">
+      <button class="sel">이번 주</button><button class="sel on">12월</button><button class="sel">11월</button><button class="sel">직접 고르기</button>
+      <span style="width:16px"></span>
+      <button class="sel on">전체 공장</button><button class="sel">1공장</button><button class="sel">2공장</button>
+      <span class="note">입력률 <b>87%</b> (도면 412장 중 358장)</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="l">18T MDF</div><div class="v">642<small> 장</small></div><div class="d up">지난달보다 +8%</div></div>
+      <div class="kpi"><div class="l">15T PB</div><div class="v">318<small> 장</small></div><div class="d dn">지난달보다 −3%</div></div>
+      <div class="kpi"><div class="l">18T PB</div><div class="v">205<small> 장</small></div><div class="d up">지난달보다 +12%</div></div>
+      <div class="kpi"><div class="l">2.7 MDF</div><div class="v">174<small> 장</small></div><div class="d dn">지난달보다 −1%</div></div>
+      <div class="kpi"><div class="l">기타</div><div class="v">41<small> 장</small></div><div class="d">유리 · 거울 · 아크릴</div></div>
+      <div class="kpi"><div class="l">평소보다 많이 쓴 주문</div><div class="v" style="color:var(--red)">6<small> 건</small></div><div class="d">평균의 1.3배 넘음</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>제품별 1개당 판재 장수 <small>제품 1개(도면 1장) 기준 평균 · 12월</small></h3>
+      <table>
+        <tr><th>제품</th><th>만든 개수</th><th>18T MDF</th><th>15T PB</th><th>18T PB</th><th>2.7 MDF</th><th>기타</th><th>1m 당 합계</th><th>많이 쓴 주문</th></tr>
+        <tr><td>슬라이딩 붙박이장</td><td>48</td><td>5.2</td><td>2.1</td><td>1.4</td><td>1.8</td><td>0.2</td><td>5.8</td><td><span class="pill r">2건</span></td></tr>
+        <tr><td>몰딩 여닫이</td><td>61</td><td>4.6</td><td>1.8</td><td>0.9</td><td>1.6</td><td>0.0</td><td>5.1</td><td><span class="pill g">없음</span></td></tr>
+        <tr><td>부엌가구</td><td>22</td><td>3.1</td><td>3.4</td><td>2.6</td><td>1.2</td><td>0.6</td><td>4.3</td><td><span class="pill r">3건</span></td></tr>
+        <tr><td>신발장</td><td>35</td><td>2.4</td><td>1.1</td><td>0.8</td><td>0.9</td><td>0.1</td><td>3.2</td><td><span class="pill g">없음</span></td></tr>
+        <tr><td>틈새장</td><td>27</td><td>1.3</td><td>0.6</td><td>0.2</td><td>0.5</td><td>0.0</td><td>2.9</td><td><span class="pill a">1건</span></td></tr>
+        <tr><td>하부장 · 상부장</td><td>30</td><td>2.0</td><td>1.6</td><td>1.1</td><td>0.7</td><td>0.1</td><td>3.6</td><td><span class="pill g">없음</span></td></tr>
+      </table>
+    </div>
+
+    <div class="two">
+      <div class="panel">
+        <h3>평소보다 많이 쓴 주문 <small>같은 제품 평균의 1.3배 넘음</small></h3>
+        <table>
+          <tr><th>주문</th><th class="l">제품 · 도면</th><th>넣은 장수</th><th>평균</th><th>차이</th><th class="l">넣은 사람</th></tr>
+          <tr class="warn"><td><span class="link">황준연 #6543</span></td><td class="l">몰딩 여닫이 · 도면 1</td><td>11</td><td>8.3</td><td class="up">+33%</td><td class="l">이진우</td></tr>
+          <tr class="warn"><td><span class="link">전재우 #6493</span></td><td class="l">부엌가구 · 도면 2</td><td>16</td><td>10.9</td><td class="up">+47%</td><td class="l">한기택</td></tr>
+          <tr class="warn"><td><span class="link">김영은 #6437</span></td><td class="l">슬라이딩 붙박이장 · 도면 3</td><td>14</td><td>10.5</td><td class="up">+33%</td><td class="l">이진우</td></tr>
+          <tr><td><span class="link">이준임 #6187</span></td><td class="l">틈새장 · 도면 2</td><td>4</td><td>2.6</td><td class="up">+54%</td><td class="l">박영태</td></tr>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>모델 번호별 사용량 <small>많이 쓴 순 · 12월</small></h3>
+        <table>
+          <tr><th>판재</th><th class="l">모델 번호</th><th>장수</th></tr>
+          <tr><td><span class="pill k-mdf18">18T MDF</span></td><td class="l">LX 클린화이트 ES-W01</td><td>284</td></tr>
+          <tr><td><span class="pill k-mdf18">18T MDF</span></td><td class="l">포그그레이 FG-220</td><td>131</td></tr>
+          <tr><td><span class="pill k-pb15">15T PB</span></td><td class="l">재고화이트 PB-W15</td><td>203</td></tr>
+          <tr><td><span class="pill k-pb18">18T PB</span></td><td class="l">슈가그레이 SG-118</td><td>97</td></tr>
+          <tr><td><span class="pill k-mdf27">2.7 MDF</span></td><td class="l">백판 화이트 BW-27</td><td>162</td></tr>
+          <tr><td><span class="pill k-etc">기타</span></td><td class="l">거울 5T</td><td>18</td></tr>
+          <tr><td><span class="pill k-add">추가한 자재</span></td><td class="l">엣지 테이프 · 화이트 0.5T</td><td>1,240 m</td></tr>
+          <tr><td><span class="pill k-add">추가한 자재</span></td><td class="l">9T MDF · 재고화이트</td><td>36 장</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ④ 본사 설정: 자재 목록 ============ -->
+<section class="view" id="v4">
+  <div class="persona"><b>누가 쓰나</b> 생산 화면을 쓰는 사람 누구나(본사 PC · 공장 태블릿). <b>1공장 · 2공장이 같이 쓰는 자재 목록</b>을 미리 만들어 두는 곳입니다. 누구나 고칠 수 있는 대신 줄마다 <b>마지막에 고친 사람</b>이 남습니다.
+    여기에 넣은 자재는 공장 태블릿의 "+ 자재 추가"에서 눌러 고를 수 있고, <b>"태블릿에 늘 보이기"</b>를 켜면 처음부터 줄로 나옵니다. 고치면 태블릿에 바로 반영되고, 이미 넣은 기록은 바뀌지 않습니다.</div>
+
+  <div class="adm">
+    <div class="panel">
+      <h3>새 자재 넣기</h3>
+      <div class="newform">
+        <label>자재 이름<input id="nfName" class="etcname" placeholder="예: 9T 합판"></label>
+        <label>종류<select id="nfCat" class="etcname"></select></label>
+        <label>단위<select id="nfUnit" class="etcname"><option>장</option><option>m</option><option>개</option><option>롤</option><option>통</option></select></label>
+        <label class="wide">모델 번호 (쉼표로 나눠 적기)<input id="nfModels" class="etcname" placeholder="예: 재고화이트 PW-09, 오크 OK-09"></label>
+        <label class="ck"><input type="checkbox" id="nfPin"> 태블릿에 늘 보이기</label>
+        <button class="save" id="nfAdd">목록에 넣기</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>자재 목록 <small id="admCount"></small></h3>
+      <div class="bar" id="catFilter"></div>
+      <table class="admtbl">
+        <thead><tr><th class="l">순서</th><th class="l">자재 이름</th><th class="l">종류</th><th class="l">단위</th><th class="l">모델 번호</th><th>태블릿에 늘 보이기</th><th>쓰기</th><th class="l">마지막에 고친 사람</th></tr></thead>
+        <tbody id="admBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>공장에서 직접 적은 자재 <small>목록에 없어서 공장이 손으로 적은 것 · 자주 나오면 목록에 넣어 주세요</small></h3>
+      <table>
+        <thead><tr><th class="l">적은 이름</th><th class="l">단위</th><th>적은 횟수</th><th class="l">마지막</th><th></th></tr></thead>
+        <tbody id="freeBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS=['판재','엣지','유리·거울','철물','기타'];
+const CATC={'판재':'k-mdf18','엣지':'k-add','유리·거울':'k-pb15','철물':'k-mdf27','기타':'k-etc'};
+let PRESETS=[
+  {id:1,name:'18T MDF',cat:'판재',unit:'장',pin:true,on:true,models:['LX 클린화이트 ES-W01','포그그레이 FG-220','재고화이트 MW-18']},
+  {id:2,name:'15T PB',cat:'판재',unit:'장',pin:true,on:true,models:['재고화이트 PB-W15','LX 클린화이트 PB-C15']},
+  {id:3,name:'18T PB',cat:'판재',unit:'장',pin:true,on:true,models:['재고화이트 PB-W18','슈가그레이 SG-118']},
+  {id:4,name:'2.7 MDF',cat:'판재',unit:'장',pin:true,on:true,models:['백판 화이트 BW-27','백판 그레이 BG-27']},
+  {id:5,name:'기타',cat:'기타',unit:'장',pin:true,on:true,models:['거울 5T','유리 5T','아크릴']},
+  {id:6,name:'9T MDF',cat:'판재',unit:'장',pin:false,on:true,models:['재고화이트 MW-09']},
+  {id:7,name:'12T MDF',cat:'판재',unit:'장',pin:false,on:true,models:['재고화이트 MW-12','포그그레이 FG-212']},
+  {id:8,name:'9T 합판',cat:'판재',unit:'장',pin:false,on:true,models:[]},
+  {id:9,name:'엣지 테이프',cat:'엣지',unit:'m',pin:false,on:true,models:['화이트 0.5T','화이트 1T','포그그레이 1T']},
+  {id:10,name:'5T 거울',cat:'유리·거울',unit:'장',pin:false,on:true,models:['일반 거울','브론즈 거울']},
+  {id:11,name:'5T 유리',cat:'유리·거울',unit:'장',pin:false,on:true,models:['투명','샤틴']},
+  {id:12,name:'경첩',cat:'철물',unit:'개',pin:false,on:true,models:['블룸 110°','헤티히 소프트']},
+  {id:13,name:'서랍 레일',cat:'철물',unit:'개',pin:false,on:true,models:['언더레일 450','언더레일 500']},
+  {id:14,name:'루바',cat:'기타',unit:'장',pin:false,on:false,models:[]},
+];
+let FREE=[{name:'무늬목 시트',unit:'장',cnt:5,last:'12/16 이진우'},{name:'LED 바',unit:'m',cnt:3,last:'12/15 한기택'},{name:'실리콘',unit:'통',cnt:2,last:'12/11 박영태'}];
+let nextId=100;
+const D=4; let cur=0;
+const st=[...Array(D)].map(()=>({v:{},added:[],free:[],dup:[],none:false}));
+const P=id=>PRESETS.find(p=>p.id===id);
+const $=id=>document.getElementById(id);
+function val(d,p){ if(!st[d].v[p.id]) st[d].v[p.id]={model:p.name==='기타'?null:(p.models[0]||''),n:0}; return st[d].v[p.id]; }
+function shown(d){ return PRESETS.filter(p=>p.on&&p.pin).concat(st[d].added.map(P).filter(p=>p&&p.on&&!p.pin)); }
+function stepper(n,u){ return `<div class="step"><button data-s="-1">−</button><div class="n">${n}</div><button data-s="1">+</button><span class="u">${u}</span></div>`; }
+/* 장 · m 는 0.5 씩, 개 · 롤 · 통은 1 씩 (사장님 답: 판재도 0.5장 단위) */
+function stepOf(u){ return (u==='장'||u==='m')?0.5:1; }
+function bindStep(row,o,u){ row.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{o.n=Math.max(0,Math.round((o.n+ +b.dataset.s*stepOf(u))*10)/10);st[cur].none=false;render();}); }
+
+function render(){
+  $('curTitle').textContent='도면 '+(cur+1);
+  const r=$('rows'); r.innerHTML='';
+  $('noneBtn').style.display=st[cur].none?'none':'';
+  $('addBtn').style.display=st[cur].none?'none':'';
+  if(st[cur].none){
+    r.innerHTML='<div class="nonebox">이 도면은 자재 없음으로 표시했어요<br><button id="undoNone">자재 다시 넣기</button></div>';
+    $('undoNone').onclick=()=>{st[cur].none=false;render();};
+  }
+  (st[cur].none?[]:shown(cur)).forEach(p=>{
+    const v=val(cur,p), added=!p.pin;
+    const models=p.models.slice(); if(v.model&&!models.includes(v.model)) models.push(v.model);
+    const row=document.createElement('div'); row.className='mrow'+(v.n>0?' has':'');
+    row.innerHTML=`<div class="mname"><span class="nm">${p.name}</span><small class="${CATC[p.cat]}">${added?'추가한 자재':p.cat}</small>${added?'<button class="del">빼기</button>':''}${p.name==='기타'?'':'<button class="dupadd">+ 같은 자재 다른 번호</button>'}</div>
+      <div class="model"><div class="lbl">모델 번호${p.models.length?'':' — 본사 목록에 없음'}</div><div class="chips">${
+        models.map((x,i)=>`<button class="chip${v.model===x?' on':''}" data-i="${i}">${x}</button>`).join('')
+      }<button class="chip add">+ 다른 번호</button></div></div>${stepper(v.n,p.unit)}`;
+    row.querySelectorAll('.chip[data-i]').forEach(b=>b.onclick=()=>{v.model=models[+b.dataset.i];render();});
+    row.querySelector('.chip.add').onclick=()=>{const x=prompt('모델 번호를 적어 주세요 (이번 도면에만 쓰여요)');if(x){v.model=x.trim();render();}};
+    if(added) row.querySelector('.del').onclick=()=>{st[cur].added=st[cur].added.filter(i=>i!==p.id);delete st[cur].v[p.id];render();};
+    const da=row.querySelector('.dupadd');
+    if(da) da.onclick=()=>{const used=[v.model].concat(st[cur].dup.filter(x=>x.pid===p.id).map(x=>x.model));
+      st[cur].dup.push({pid:p.id,model:p.models.find(m=>!used.includes(m))||'',n:0});render();};
+    bindStep(row,v,p.unit); r.appendChild(row);
+    st[cur].dup.forEach((x,di)=>{ if(x.pid!==p.id) return;
+      const dr=document.createElement('div'); dr.className='mrow dup'+(x.n>0?' has':'');
+      dr.innerHTML=`<div class="mname"><span class="nm">${p.name}</span><small class="${CATC[p.cat]}">같은 자재 · 다른 번호</small><button class="del">빼기</button></div>
+        <div class="model"><div class="lbl">모델 번호</div><div class="chips">${
+          p.models.map((m,i)=>`<button class="chip${x.model===m?' on':''}" data-i="${i}">${m}</button>`).join('')
+        }</div></div>${stepper(x.n,p.unit)}`;
+      dr.querySelectorAll('.chip[data-i]').forEach(b=>b.onclick=()=>{x.model=p.models[+b.dataset.i];render();});
+      dr.querySelector('.del').onclick=()=>{st[cur].dup.splice(di,1);render();};
+      bindStep(dr,x,p.unit); r.appendChild(dr);
+    });
+  });
+  const ex=$('extras'); ex.innerHTML='';
+  (st[cur].none?[]:st[cur].free).forEach((e,i)=>{
+    const row=document.createElement('div'); row.className='mrow'+(e.n>0?' has':'');
+    row.innerHTML=`<div class="mname"><span class="nm">${e.name}</span><small class="k-etc">직접 적음</small><button class="del">빼기</button></div>
+      <div class="model"><div class="lbl">모델 번호 (없으면 비워 두세요)</div><input class="etcname" placeholder="예: LX 오크 OK-09"></div>${stepper(e.n,e.unit)}`;
+    const inp=row.querySelector('input'); inp.value=e.model; inp.oninput=ev=>{e.model=ev.target.value;};
+    row.querySelector('.del').onclick=()=>{st[cur].free.splice(i,1);render();};
+    bindStep(row,e,e.unit); ex.appendChild(row);
+  });
+  const tot={};
+  for(let i=0;i<D;i++){
+    let pc=0,ec=0;
+    shown(i).forEach(p=>{const v=st[i].v[p.id]; if(v&&v.n){ if(p.pin&&p.cat==='판재')pc+=v.n; else ec++; const k=p.name+'|'+p.unit; tot[k]=(tot[k]||0)+v.n;}});
+    st[i].free.forEach(e=>{if(e.n){ec++;const k=e.name+'|'+e.unit;tot[k]=(tot[k]||0)+e.n;}});
+    st[i].dup.forEach(x=>{const p=P(x.pid); if(p&&x.n){ if(p.pin&&p.cat==='판재')pc+=x.n; else ec++; const k=p.name+'|'+p.unit; tot[k]=(tot[k]||0)+x.n;}});
+    pc=Math.round(pc*10)/10;
+    const b=$('bd'+i);
+    if(st[i].none){ b.className='badge b-none'; b.textContent='자재 없음'; continue; }
+    b.className='badge '+(pc||ec?'b-ok':'b-todo');
+    b.textContent=pc||ec?`넣음 · 판재 ${pc}장${ec?` + ${ec}종`:''}`:'아직 안 넣음';
+  }
+  const t=Object.entries(tot);
+  $('sumLine').innerHTML=t.length?'이 주문 합계 — '+t.map(([k,v])=>{const[n,u]=k.split('|');return `${n} <b>${Math.round(v*10)/10}</b>${u}`;}).join(' · '):'이 주문 합계 — 아직 없음';
+}
+
+/* ----- 자재 추가 창 (태블릿) ----- */
+let pkPid=null, pkUnit='장';
+function renderPicker(){
+  const box=$('pkNames'); box.innerHTML='';
+  const avail=PRESETS.filter(p=>p.on&&!p.pin&&!st[cur].added.includes(p.id));
+  CATS.forEach(c=>{
+    const list=avail.filter(p=>p.cat===c); if(!list.length) return;
+    const g=document.createElement('div'); g.className='pkgrp';
+    g.innerHTML=`<div class="pkcat"><span class="pill ${CATC[c]}">${c}</span></div><div class="chips"></div>`;
+    list.forEach(p=>{const b=document.createElement('button');b.className='chip'+(pkPid===p.id?' on':'');
+      b.innerHTML=`${p.name} <span class="cu">${p.unit}</span>`;
+      b.onclick=()=>{pkPid=p.id;$('pkFree').value='';renderPicker();};g.lastChild.appendChild(b);});
+    box.appendChild(g);
+  });
+  if(!avail.length) box.innerHTML='<div class="lbl">본사 목록의 자재를 이미 다 넣었어요</div>';
+  const u=$('pkUnits'); u.innerHTML='';
+  ['장','m','개','롤','통'].forEach(x=>{const b=document.createElement('button');b.className='chip'+(pkUnit===x?' on':'');b.textContent=x;
+    b.onclick=()=>{pkUnit=x;renderPicker();};u.appendChild(b);});
+  $('pkUnitRow').style.display=$('pkFree').value.trim()?'block':'none';
+}
+$('addBtn').onclick=()=>{pkPid=null;pkUnit='장';$('pkFree').value='';$('pkToList').checked=false;renderPicker();$('picker').classList.add('on');};
+$('pkCancel').onclick=()=>$('picker').classList.remove('on');
+$('pkFree').oninput=()=>{pkPid=null;renderPicker();};
+$('pkOk').onclick=()=>{
+  const free=$('pkFree').value.trim();
+  if(free&&$('pkToList').checked){ const np={id:nextId++,name:free,cat:'기타',unit:pkUnit,pin:false,on:true,models:[],by:'12/17 이진우 (태블릿)'}; PRESETS.push(np); st[cur].added.push(np.id); val(cur,np).n=1; FREE=FREE.filter(x=>x.name!==free); renderAdmin(); toast(free+' 를 자재 목록에도 넣었어요'); }
+  else if(free){ st[cur].free.push({name:free,model:'',n:1,unit:pkUnit});
+    const f=FREE.find(x=>x.name===free); if(f){f.cnt++;f.last='12/17 이진우';} else FREE.unshift({name:free,unit:pkUnit,cnt:1,last:'12/17 이진우'});
+    renderAdmin(); toast(free+' 줄을 넣었어요 · 본사에 "직접 적은 자재"로 알려져요'); }
+  else if(pkPid){ st[cur].added.push(pkPid); val(cur,P(pkPid)).n=1; toast(P(pkPid).name+' 줄을 넣었어요'); }
+  else { toast('자재를 고르거나 이름을 적어 주세요'); return; }
+  $('picker').classList.remove('on'); render();
+};
+
+/* ----- 태블릿 기본 동작 ----- */
+document.querySelectorAll('.dwg').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.dwg').forEach(x=>x.classList.remove('on')); el.classList.add('on'); cur=+el.dataset.d; $('picker').classList.remove('on'); render();});
+$('copyPrev').onclick=()=>{ if(cur===0){toast('첫 도면이라 가져올 앞 도면이 없어요');return;}
+  st[cur]=JSON.parse(JSON.stringify(st[cur-1])); render(); toast('앞 도면과 똑같이 넣었어요. 다른 곳만 고치세요');};
+$('noneBtn').onclick=()=>{ st[cur]={v:{},added:[],free:[],dup:[],none:true}; $('picker').classList.remove('on'); render(); toast('이 도면은 자재 없음으로 셉니다. 카드에서는 "넣음"으로 쳐요');};
+$('saveBtn').onclick=()=>{
+  const left=st.filter(s=>!s.none&&!Object.values(s.v).some(v=>v.n)&&!s.free.some(e=>e.n)&&!s.dup.some(x=>x.n)).length;
+  toast(left?`저장했어요. 아직 안 넣은 도면이 ${left}장 남아서 카드에 "도면 ${D-left}/${D} 넣음"으로 보여요`:'저장했어요. 카드의 자재 칸이 민트색으로 바뀝니다');};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab,.view').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on'); $(t.dataset.v).classList.add('on');});
+document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>document.querySelector('.tab[data-v="v1"]').click());
+function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600);}
+
+/* ----- ④ 본사 자재 목록 ----- */
+let catSel='전체';
+$('nfCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+function renderAdmin(){
+  $('admCount').textContent=`${PRESETS.filter(p=>p.on).length}개 쓰는 중 · 태블릿에 늘 보이는 것 ${PRESETS.filter(p=>p.on&&p.pin).length}개`;
+  const f=$('catFilter'); f.innerHTML='';
+  ['전체',...CATS].forEach(c=>{const b=document.createElement('button');b.className='sel'+(catSel===c?' on':'');
+    b.textContent=c+(c==='전체'?'':` ${PRESETS.filter(p=>p.cat===c).length}`);b.onclick=()=>{catSel=c;renderAdmin();};f.appendChild(b);});
+  const body=$('admBody'); body.innerHTML='';
+  PRESETS.forEach((p,idx)=>{
+    if(catSel!=='전체'&&p.cat!==catSel) return;
+    const tr=document.createElement('tr'); if(!p.on) tr.className='off';
+    tr.innerHTML=`<td class="l"><button class="mini" data-mv="-1">▲</button><button class="mini" data-mv="1">▼</button></td>
+      <td class="l"><input class="cell" data-f="name"></td>
+      <td class="l"><select class="cell" data-f="cat">${CATS.map(c=>`<option${c===p.cat?' selected':''}>${c}</option>`).join('')}</select></td>
+      <td class="l"><select class="cell sm" data-f="unit">${['장','m','개','롤','통'].map(u=>`<option${u===p.unit?' selected':''}>${u}</option>`).join('')}</select></td>
+      <td class="l"><div class="chips">${p.models.map((m,i)=>`<span class="mchip">${m}<button data-rm="${i}">×</button></span>`).join('')}
+        <input class="cell addm" placeholder="+ 번호 넣고 Enter"></div></td>
+      <td><label class="sw"><input type="checkbox" data-t="pin"${p.pin?' checked':''}><span></span></label></td>
+      <td><label class="sw"><input type="checkbox" data-t="on"${p.on?' checked':''}><span></span></label></td>
+      <td class="l by">${p.by||'12/01 본사 김정훈'}</td>`;
+    const nm=tr.querySelector('[data-f="name"]'); nm.value=p.name;
+    tr.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{p[el.dataset.f]=el.value.trim()||p[el.dataset.f];changed(p);});
+    tr.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{p.models.splice(+b.dataset.rm,1);changed(p);});
+    tr.querySelector('.addm').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){p.models.push(e.target.value.trim());changed(p);}};
+    tr.querySelectorAll('[data-t]').forEach(c=>c.onchange=()=>{p[c.dataset.t]=c.checked;changed(p);});
+    tr.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const j=idx+ +b.dataset.mv; if(j<0||j>=PRESETS.length)return;
+      [PRESETS[idx],PRESETS[j]]=[PRESETS[j],PRESETS[idx]];changed();});
+    body.appendChild(tr);
+  });
+  const fb=$('freeBody'); fb.innerHTML='';
+  FREE.forEach((x,i)=>{const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="l"><b>${x.name}</b></td><td class="l">${x.unit}</td><td>${x.cnt}번</td><td class="l">${x.last}</td><td><button class="sel on">목록에 넣기</button></td>`;
+    tr.querySelector('button').onclick=()=>{PRESETS.push({id:nextId++,name:x.name,cat:'기타',unit:x.unit,pin:false,on:true,models:[]});FREE.splice(i,1);changed();};
+    fb.appendChild(tr);});
+  if(!FREE.length) fb.innerHTML='<tr><td class="l" colspan="5">없어요</td></tr>';
+}
+function changed(p){ if(p) p.by='12/17 지금 고침 (나)'; renderAdmin(); render(); toast('저장했어요 · 공장 태블릿에 바로 반영돼요'); }
+$('nfAdd').onclick=()=>{
+  const name=$('nfName').value.trim(); if(!name){toast('자재 이름을 적어 주세요');return;}
+  if(PRESETS.some(p=>p.name===name)){toast('같은 이름이 이미 있어요');return;}
+  PRESETS.push({id:nextId++,name,cat:$('nfCat').value,unit:$('nfUnit').value,pin:$('nfPin').checked,on:true,
+    models:$('nfModels').value.split(',').map(s=>s.trim()).filter(Boolean)});
+  ['nfName','nfModels'].forEach(i=>$(i).value=''); $('nfPin').checked=false; changed();
+};
+
+/* 시작 값 */
+val(0,P(1)).n=5; val(0,P(2)).n=2; val(0,P(4)).n=2;
+st[0].added.push(9); val(0,P(9)).n=24; st[0].v[9].model='화이트 0.5T';
+render(); renderAdmin();
+</script>
+</body>
+</html>

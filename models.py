@@ -639,6 +639,114 @@ class ProductionPartMark(Base):
     )
 
 
+# PRODMAT-00(설계서 2026-12-17 도면별 자재 입력 §3): 켜진 자재끼리 이름이 겹치지 않게 — 띄어쓰기 · 대소문자 무시, 부분 유일 색인.
+# 식 색인이라 SQLite 레인에서는 만들지 않는다(이름 겹침은 서비스가 먼저 검사한다). 글은 마이그레이션 ``prodmat_00`` 과 같다.
+PRODUCTION_MATERIAL_NAME_UNIQUE_INDEX = 'uq_production_materials_active_name'
+PRODUCTION_MATERIAL_NAME_UNIQUE_SQL = (
+    f"CREATE UNIQUE INDEX IF NOT EXISTS {PRODUCTION_MATERIAL_NAME_UNIQUE_INDEX} "
+    "ON production_materials (lower(regexp_replace(name, '\\s', '', 'g'))) WHERE active"
+)
+
+
+class ProductionMaterial(Base):
+    """PRODMAT-00: 본사 자재 목록(프리셋) 한 줄 — 1 · 2공장이 하나를 같이 쓴다(설계서 2026-12-17 §3-1).
+
+    줄은 지우지 않는다 — 끄기(``active=false``)만 있다. 지난 기록(:class:`ProductionMaterialUse`)은 이름 · 종류 · 단위를
+    스냅샷으로 따로 갖고 있어 목록을 고치거나 꺼도 그대로다. 누구나 고치므로 줄마다 마지막에 고친 사람을 남긴다.
+    DDL 은 마이그레이션 ``prodmat_00`` 과 같아야 한다.
+    """
+
+    __tablename__ = 'production_materials'
+
+    id = Column(BigInteger().with_variant(Integer, 'sqlite'), primary_key=True)
+    name = Column(String(40), nullable=False)
+    category = Column(String(16), nullable=False)
+    unit = Column(String(8), nullable=False)
+    models = Column(JSONColumn, nullable=False, default=list, server_default=text("'[]'"))
+    pinned = Column(Boolean, nullable=False, default=False, server_default='false')
+    active = Column(Boolean, nullable=False, default=True, server_default='true')
+    sort_order = Column(Integer, nullable=False)
+    updated_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    updated_by_name = Column(String(120), nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=now_utc_naive, onupdate=now_utc_naive,
+                        server_default=func.now())
+    created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("category IN ('BOARD','EDGE','GLASS','HARDWARE','ETC')", name='ck_production_materials_category'),
+        CheckConstraint("unit IN ('장','m','개','롤','통')", name='ck_production_materials_unit'),
+    )
+
+
+event.listen(
+    ProductionMaterial.__table__,
+    'after_create',
+    DDL(PRODUCTION_MATERIAL_NAME_UNIQUE_SQL).execute_if(dialect='postgresql'),
+)
+
+
+class ProductionMaterialUse(Base):
+    """PRODMAT-00: 도면 장 하나에 넣은 자재 한 줄 — "이 주문 · 이 도면 장에서 이 자재(모델)를 몇 개 썼다"(설계서 §3-2).
+
+    * ``drawing_ident`` = ``fix_ident()`` 값(``sheet:<id>`` 또는 ``file:<key>``), ``drawing_key`` = 넣을 때의 확정 도면 key 스냅샷
+      (도면이 바뀌었는지 알아보는 데 쓴다).
+    * ``material_id`` 는 직접 적은 자재면 NULL. 이름 · 종류 · 단위는 넣을 때의 스냅샷이다.
+    * ``qty`` 는 0 보다 크다(장 0.5 단위 · 개 · 롤 · 통 정수 · m 소수 첫째 자리 — 서비스가 검사). ``factory`` = 그 장의 공장(1 · 2) 스냅샷.
+    * 주문 ``structured_data`` 밖에 둔다 — :class:`ProductionPartMark` 와 같은 까닭(동시 편집 · ``mutation_version`` 보존).
+    """
+
+    __tablename__ = 'production_material_uses'
+
+    id = Column(BigInteger().with_variant(Integer, 'sqlite'), primary_key=True)
+    order_id = Column(Integer, ForeignKey('orders.id', ondelete='CASCADE'), nullable=False)
+    drawing_ident = Column(String(520), nullable=False)
+    drawing_key = Column(String(500), nullable=False)
+    material_id = Column(BigInteger().with_variant(Integer, 'sqlite'),
+                         ForeignKey('production_materials.id', ondelete='SET NULL'), nullable=True)
+    material_name = Column(String(40), nullable=False)
+    category = Column(String(16), nullable=False)
+    unit = Column(String(8), nullable=False)
+    model_no = Column(String(40), nullable=True)
+    qty = Column(Numeric(8, 1), nullable=False)
+    factory = Column(SmallInteger, nullable=False)
+    created_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_by_name = Column(String(120), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
+    updated_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    updated_by_name = Column(String(120), nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=now_utc_naive, onupdate=now_utc_naive,
+                        server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint('qty > 0', name='ck_production_material_uses_qty'),
+        CheckConstraint('factory IN (1, 2)', name='ck_production_material_uses_factory'),
+        Index('ix_production_material_uses_order_ident', 'order_id', 'drawing_ident'),
+        Index('ix_production_material_uses_material', 'material_id'),
+        Index('ix_production_material_uses_updated_at', 'updated_at'),
+    )
+
+
+class ProductionMaterialNone(Base):
+    """PRODMAT-00: "이 도면은 자재 없음" 표지 — 운임 · 철거 같은 장이 카드에서 영원히 미입력으로 남지 않게(설계서 §3-2 끝).
+
+    기본키 ``(order_id, drawing_ident)``. 그 장에 줄을 하나라도 넣어 저장하면 표지는 지운다.
+    """
+
+    __tablename__ = 'production_material_none'
+
+    order_id = Column(Integer, ForeignKey('orders.id', ondelete='CASCADE'), primary_key=True)
+    drawing_ident = Column(String(520), primary_key=True)
+    drawing_key = Column(String(500), nullable=False)
+    factory = Column(SmallInteger, nullable=False)
+    by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    by_name = Column(String(120), nullable=True)
+    at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint('factory IN (1, 2)', name='ck_production_material_none_factory'),
+    )
+
+
 class ProductionDrawingNote(Base):
     """PRODPEN-01: 확정 도면 한 장에 생산팀이 펜으로 적은 기록 원본(설계서 2026-11-28 생산 도면 펜 기록 §3-1 · §3-2).
 

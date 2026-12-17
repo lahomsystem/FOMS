@@ -159,6 +159,22 @@
       "reason": "펜 진단 로그 — ?pendebug=1 주소에서만 획 요약 숫자를 서버 로그(foms.pen)로 남긴다. DB 를 바꾸지 않고 주문·도면 데이터에 손대지 않는다."
     },
     {
+      "key": "foms/api/production/materials.py::api_materials_create",
+      "reason": "자재 새로 넣기 — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_patch",
+      "reason": "자재 고치기(이름 · 단위 · 끄기) — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_promote",
+      "reason": "자유 입력 이름을 목록에 올리기 — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_reorder",
+      "reason": "자재 순서 바꾸기(순서 숫자만 바뀐다) — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
       "key": "foms/api/ai_staff.py::ai_staff_evals_grow_save",
       "reason": "기록은 남긴다 — 서비스 함수(evals_grow.approve · reject · remove_added)가 security_logs 에 '번호 · 상태'만(글 없음) 적는다. 스캐너가 그 함수의 속성 호출(store._audit)을 따라가지 못해 여기 올렸다."
     }
