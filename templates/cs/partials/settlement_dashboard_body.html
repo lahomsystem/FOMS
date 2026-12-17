@@ -23,7 +23,7 @@
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-channel.css') }}?v=20261109a">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-commission.css') }}?v=20261208cd">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261210ip12">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-panel.css') }}?v=20261217ip1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-panel.css') }}?v=20261217url1">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-dialogs.css') }}?v=20261209ip6">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-issues.css') }}?v=20261217ip1">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-charts.css') }}?v=20261209ip6">
@@ -536,7 +536,7 @@
 <script src="{{ url_for('static', filename='js/settlement/commission.js') }}?v=20261208cd" defer></script>
 {# 설치 시공비 탭 — 조각 12개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-num.js') }}?v=20261217ip1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-core.js') }}?v=20261217ip1" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-core.js') }}?v=20261217url1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-rules.js') }}?v=20261210ip9" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-settings.js') }}?v=20261209ip6" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-regions.js') }}?v=20261217rg1" defer></script>
@@ -546,12 +546,12 @@
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-issues-fix.js') }}?v=20261217ip1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-issues-fix2.js') }}?v=20261215ip7" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-issues-region.js') }}?v=20261217rg1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues.js') }}?v=20261215ip8" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues.js') }}?v=20261217url1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-picks.js') }}?v=20261214ip3" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-as.js') }}?v=20261215ip1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-pending.js') }}?v=20261215ip5" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-cells.js') }}?v=20261217rg1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261216rmk1" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-cells.js') }}?v=20261217url1" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261217url1" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-close.js') }}?v=20261209ip6" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-footbar.js') }}?v=20261210ip7" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-statement-img.js') }}?v=20261210ip8" defer></script>
@@ -562,4 +562,7 @@
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-rows.js') }}?v=20261215ip3" defer></script>
 {# 재시공 줄은 detail-cells · adjust · close 의 함수를 감싸므로 rows 다음, 진입점 table 앞에 싣는다. #}
 <script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-remake.js') }}?v=20261217ip1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261209ip6" defer></script>
+{# 화면 상태를 주소에 담는다(F5 · 주문 화면 갔다 오기) — url 은 진입점 table 앞, 탭 주소는 맨 끝에 싣는다. #}
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-url.js') }}?v=20261217url1" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261217url1" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/settlement-url-state.js') }}?v=20261217url1" defer></script>

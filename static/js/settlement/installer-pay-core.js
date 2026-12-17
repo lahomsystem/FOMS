@@ -85,6 +85,13 @@
     return node;
   };
   P.hide = function (node, hidden) { if (node) node.hidden = !!hidden; };
+  /** 주문 번호 링크 — 같은 탭에서 ERP 주문 화면으로 간다(저장하면 이 정산 화면으로 돌아온다). */
+  P.orderLink = function (id, cls, text) {
+    var a = P.el('a', (cls ? cls + ' ' : '') + 's-ip-oidlink', text || '#' + id);
+    a.href = '/edit/' + encodeURIComponent(id) + '?open=erp-order';
+    a.title = '주문 화면 열기';
+    return a;
+  };
   /** 알약 표시. tone: ok · warn · bad · info · vio · org · asv. */
   P.chip = function (text, tone, title) {
     var c = P.el('span', 's-ip-chip s-ip-chip--' + (tone || 'info'), text);

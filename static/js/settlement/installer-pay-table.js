@@ -62,6 +62,7 @@
 
   /** 표만 다시(이름 찾기 · 보기). */
   P.redrawList = function (ctx) {
+    if (P.urlSync) P.urlSync(ctx);   // 이름 찾기 · 보기가 바뀌면 주소도 맞춘다
     if (!ctx.state.shown) return;
     if (ctx.state.mode === 'year') P.renderYearRows(ctx); else P.renderRows(ctx);
   };
@@ -69,6 +70,7 @@
   /** 숫자 칸 · 표 · 마감 띠 · 그래프 · 내역 창까지 다시(시공자 고르기 · 조회 뒤). */
   P.redraw = function (ctx) {
     var st = ctx.state, year = st.mode === 'year';
+    if (P.urlSync) P.urlSync(ctx);   // 시공자 고르기가 바뀌면 주소도 맞춘다
     if (!st.shown) return;
     ctx.root.classList.toggle('is-ip-year', year);
     ctx.root.querySelectorAll('[data-settlement-ip-view], [data-settlement-ip-act="excel"]').forEach(function (b) {
@@ -110,6 +112,7 @@
     showState(ctx, 'table');
     P.syncFilters(ctx);
     P.redraw(ctx);
+    if (P.urlAfterLoad) P.urlAfterLoad(ctx);
   }
 
   async function loadMonth(ctx, seq) {
@@ -134,11 +137,13 @@
     showState(ctx, 'table');
     P.redraw(ctx);
     P.loadIssues(ctx);
+    if (P.urlAfterLoad) P.urlAfterLoad(ctx);
   }
 
   /** 늦게 온 옛 응답은 버린다(seq). */
   async function load(ctx) {
     var st = ctx.state, seq = ++st.seq;
+    if (P.urlSync) P.urlSync(ctx);   // 기간 · 시공 끝 거르기가 바뀌어 다시 읽을 때 주소도 맞춘다
     if (st.mode !== 'year' && !P.monthOk(st.month)) return;
     if (!st.shown) showState(ctx, 'loading');
     try {
@@ -208,6 +213,7 @@
       },
     };
     if (!ctx.els.month || !ctx.els.rows || !ctx.els.panel || !ctx.els.kpis) return;
+    if (P.urlRead) P.urlRead(ctx);   // 주소에 담아 둔 화면 상태(기간 · 시공자 · 열린 창)를 되살린다
     root.dataset.settlementIpMounted = '1';
     ctx.reload = function () { return load(ctx); };
     mounts.push(ctx);
