@@ -30,6 +30,7 @@ from foms.services.notifications.badge_cache import (  # noqa: F401 — 기존 �
     record_event as _record_event,
 )
 from foms.services.notifications.facts import safe_facts
+from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.muted_teams import is_notification_muted, user_id_is_muted
 from foms.services.production.floor_alarm_text import LIKE_ESCAPE as FLOOR_LIKE_ESCAPE, LIKE_PATTERN as FLOOR_LIKE_PATTERN
 from foms.services.production.part_access import is_part_admin
@@ -761,6 +762,12 @@ def api_notifications_send():
         )
         if not recipient_ids:
             return jsonify({"success": False, "message": "수신 대상자가 없습니다."}), 400
+        # 이 알림 줄을 꺼 둔 사람에게는 알림 줄 자체를 만들지 않는다(choice_catalog — 설계서 2026-12-18 §6).
+        turned_off = users_who_turned_off(db, recipient_ids, ntype)
+        if turned_off:
+            recipient_ids = [uid for uid in recipient_ids if uid not in turned_off]
+            if not recipient_ids:
+                return jsonify({"success": False, "message": "받을 사람이 모두 이 알림을 꺼 두었습니다."}), 400
 
         # 전체/팀/개인 발송 시 수신자별 레코드 생성. 각 레코드는 해당 수신자 전용이므로
         # target_type 을 'USER' 로 저장해, 브리핑 보드 등에서 target_user_id 로 1건만 조회되게 함.
@@ -960,6 +967,16 @@ def _send_urgent_call(db: Any, sender: User, data: dict[str, Any], order: Order 
         return {"success": False, "message": "시공팀은 알림을 받지 않아 긴급 호출을 보낼 수 없습니다."}, 422
     if is_list_freelancer(sender) and not all(_freelancer_urgent_target_ok(u) for u in targets):
         return {"success": False, "message": FREELANCER_URGENT_TARGET_MSG}, 422
+    # 관리자가 긴급 호출 줄을 꺼 둔 사람은 빼고 보낸다 — 보낸 사람에게 이름을 알려 준다(설계서 2026-12-18 §8-1).
+    off_ids = users_who_turned_off(db, ids, "URGENT_MENTION")
+    turned_off_names = [str(u.name or "") for u in targets if u.id in off_ids]
+    if off_ids:
+        targets = [u for u in targets if u.id not in off_ids]
+        ids = [u.id for u in targets]
+    if not targets:
+        return {"success": False, "message": f"{_turned_off_sentence(turned_off_names)} 받을 사람이 없어 보내지 않았습니다.",
+                "data": {"sent_count": 0, "turned_off_names": turned_off_names, "all_turned_off": True},
+                "error": "ALL_TURNED_OFF"}, 422
     order_id = order.id if order is not None else None
     if _urgent_rate_exceeded(db, sender.id, order_id, len(ids)):
         return {"success": False, "message": f"긴급 호출은 주문당 시간당 {URGENT_MENTION_RATE_PER_HOUR}회까지만 보낼 수 있습니다."}, 429
@@ -979,7 +996,14 @@ def _send_urgent_call(db: Any, sender: User, data: dict[str, Any], order: Order 
     invalidate_badge_cache_for_user_ids(ids)
     for uid, payload in payloads:
         emit_erp_notification_to_users([uid], payload)
-    return {"success": True, "message": f"{name}에게 긴급 호출을 보냈습니다."}, 200
+    return {"success": True, "message": f"{name}에게 긴급 호출을 보냈습니다.",
+            "data": {"sent_count": len(ids), "turned_off_names": turned_off_names, "all_turned_off": False},
+            "error": None}, 200
+
+
+def _turned_off_sentence(names: list[str]) -> str:
+    """끈 사람 이름 목록 → "김철수님, 이영희님은 긴급 호출을 꺼 두었습니다." (보내는 창 글과 같은 말)."""
+    return ", ".join(f"{n}님" for n in names) + "은 긴급 호출을 꺼 두었습니다."
 
 
 def _urgent_call_response(order_id):

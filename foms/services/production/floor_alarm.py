@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.feature_flags import env_bool
+from foms.services.notifications.choice_catalog import item_key_for_type, read_off
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.production import floor_alarm_rules as rules
@@ -197,8 +198,15 @@ def _merge_target(reads: rules.Reads, order_id: Any, actor_id: Any, alarm: rules
 
 def save(db: Any, reads: rules.Reads, plan: rules.Plan, out: Outbox, *, order_id: Any = None, actor_id: Any = None,
          actor_name: str = "") -> None:
-    """알람 줄(알림 · 받는 사람 상태 · 이벤트)을 세션에 만든다 — 커밋은 부르는 쪽. 합칠 수 있으면 앞 줄의 글만 고친다."""
+    """알람 줄(알림 · 받는 사람 상태 · 이벤트)을 세션에 만든다 — 커밋은 부르는 쪽. 합칠 수 있으면 앞 줄의 글만 고친다.
+
+    관리자가 '공장 작업 멈춤 알람' · '공장 작업 안내 띠' 줄을 꺼 둔 사람 몫은 만들지 않는다(choice_catalog — 설계서 2026-12-18 §6-2).
+    """
+    # 받는 사람 행은 받는 사람 문을 볼 때 이미 읽어 둔 것을 쓴다(읽기 0번 더).
+    people = reads.users({alarm.user_id for alarm in plan.alarms}) if plan.alarms else {}
     for alarm in plan.alarms:
+        if item_key_for_type(alarm.ntype) in read_off(people.get(int(alarm.user_id))):
+            continue
         merged = _merge_target(reads, order_id, actor_id, alarm)
         if merged is not None:
             numbers = tuple(sorted(set(T.numbers_in(merged.message)) | set(alarm.numbers)))

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_, text
 from sqlalchemy.orm import Session
 
+from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.recipients import broad_recipient_ids, team_condition
 from foms.services.orders.order_flag_permissions import ORDER_FLAG_ALLOWED_ROLES
 from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL, find_missing_regional_orders
@@ -53,6 +54,9 @@ def eligible_recipient_ids(db: Session) -> set[int]:
 
 def _make_notifications(db: Session, recipients: list[int], count: int) -> list[RegionalMissingAlert]:
     """명시적으로 정해진 수신자들의 알림·상태·감사 기록을 일괄 생성한다."""
+    # 관리자가 이 알림 줄을 꺼 둔 사람은 뺀다(choice_catalog — 설계서 2026-12-18 §6-2). 받은 기록에는 남아 다시 묻지 않는다.
+    turned_off = users_who_turned_off(db, recipients, NOTIFICATION_TYPE)
+    recipients = [uid for uid in recipients if uid not in turned_off]
     if not recipients:
         return []
     message = f"지방 대시보드에 빠진 주문이 {count}건 있습니다"

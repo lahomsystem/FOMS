@@ -253,3 +253,20 @@ out({cs, bot: person(60).textContent, tabs: teamButtons().slice(-2)});
     assert r['cs'] == ['사람']
     assert r['bot'] == '네이버 수집봇'
     assert r['tabs'] == [['CS', 'CS', False], ['_ETC', '기타', True]]
+
+
+def test_success_toast_names_people_who_turned_urgent_call_off():
+    # 설계서 2026-12-18 §8-1: 긴급 호출을 꺼 둔 사람은 빼고 보내고, 누구를 뺐는지 알려 준다.
+    driver = DOM + r"""
+window.FOMSNotificationWrite = { fetch: async function () {
+  return Resp(200, { success: true, message: '구범진님에게 긴급 호출을 보냈습니다.',
+    data: { sent_count: 1, turned_off_names: ['김한비'], all_turned_off: false } }); } };
+loadSources();
+window.fomsUrgentCall.open({ orderId: '4491', orderLabel: '#4491 X', message: '급해요' }); await flush();
+clickRendered(el.teams.children[0], '[data-foms-urgent-team]');
+clickRendered(person(20), '[data-foms-urgent-target]');
+fire('click', el.send); await flush();
+out({});
+"""
+    r = run_js([ORDER_JS, JS], driver)
+    assert r["toasts"] == ["구범진님에게 긴급 호출을 보냈습니다. 김한비님은 긴급 호출을 꺼 두었습니다."]

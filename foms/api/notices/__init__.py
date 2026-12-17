@@ -51,6 +51,7 @@ from foms.services.notices.push import push_notice_if_due
 from foms.services.notices.service import (
     ack_notice as svc_ack_notice,
     mark_read,
+    notice_alerts_off,
     notice_summary,
     pending_popups_from,
     unread_count,
@@ -287,6 +288,8 @@ def list_notices():
     if request.args.get("view") == "popup":
         return _ok(notice_summary(get_db(), user))
     items = visible_notices(get_db(), user)
+    if notice_alerts_off(user):  # 사내 공지 알림을 끈 사람 — 목록은 주고 창 · 안 읽은 수는 비운다(설계서 2026-12-18 §6-5)
+        return _ok({"items": items, "unread": 0, "pending": []})
     return _ok({
         "items": items,
         "unread": sum(1 for item in items if not item["read"]),
