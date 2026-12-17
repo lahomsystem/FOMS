@@ -93,7 +93,7 @@ def api_order_quest_get(order_id):
         if not current_stage_code:
             return jsonify({'success': True, 'quest': None, 'stage': None})
 
-        # 도면 단계는 퀘스트 승인 흐름을 사용하지 않음 (도면 전달/수령 확정 흐름으로 관리)
+        # 도면 단계는 퀘스트 승인 흐름을 사용하지 않음 (도면 전달/고객컨펌 완료 흐름으로 관리)
         if current_stage_code == 'DRAWING':
             return jsonify({
                 'success': True,
@@ -635,7 +635,7 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
                 }), 409
             punched.append('COMMAND_REQUIRED')
 
-        # 고객컨펌 → 생산 도면 게이트(C21·M3, 2a-2): 도면이 수령 확정(CONFIRMED)이 아니면
+        # 고객컨펌 → 생산 도면 게이트(C21·M3, 2a-2): 도면이 고객컨펌 완료(CONFIRMED)이 아니면
         # 일반 승인·재전이 모두 막는다. 단계값은 한글('고객컨펌')도 정규화해 본다. 관리자는
         # admin_override(사유)로만 뚫고, 그때만 전이 엔진 방어선을 waive 한다.
         current_stage_norm = normalize_stage_code(current_stage_code)

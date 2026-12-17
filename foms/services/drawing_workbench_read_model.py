@@ -17,6 +17,7 @@ from sqlalchemy import and_, exists, func, or_
 
 from foms.services.orders.as_drawing import AS_DRAWING_STATUS_KEY, OPEN_STATUSES as AS_DRAWING_OPEN_STATUSES
 from foms.services.orders.drawing_factory import DRAWING_FIX_KEY
+from foms.services.production.ship_dates import window_condition
 from models import Order, OrderConstructionAttempt
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ DRAWING_WORKBENCH_SEED_CAP = 1000
 # workflow.stage 미러 컬럼(erp_stage_code)의 도면 단계 표기 — 코드/한글 라벨 양쪽.
 DRAWING_STAGE_CODES = ('DRAWING', '도면')
 
-# 도면 단계를 지난 뒤 새 도면이 와서 영업 수령 확정을 기다리는(TRANSFERRED) 단계 — 코드/한글.
+# 도면 단계를 지난 뒤 새 도면이 와서 영업 고객컨펌 완료를 기다리는(TRANSFERRED) 단계 — 코드/한글.
 # 생산 단계 재전달은 [제작 시작]을 막는데(confirm_drawing_gate) 목록에서 빠지면 영업이 확정할
 # 곳을 못 찾는다(2026-10-22 주문 5625). 시공 이후 옛 주문(운영 65건)은 넣지 않는다.
 POST_DRAWING_RECEIPT_STAGE_CODES = ('CONFIRM', '고객컨펌', 'PRODUCTION', '생산')
@@ -257,39 +258,52 @@ def hydrate_with_production_count(orders_query: Any, order_ids: list[int], *, to
 # --------------------------------------------------------------------------- #
 # 새 판(B4) '생산 넘어감' 칸(사장님 결정 2026-12-16 "준비됨 칸 빼고 '생산 넘어감' 칸")
 # --------------------------------------------------------------------------- #
-#: 판이 싣는 '생산 넘어감' 주문 상한 — 시공일 창으로 좁힌 뒤의 폭주 가드(닿으면 경고 로그).
+#: 판이 싣는 '생산 넘어감' 주문 상한 — 출고일 창 후보로 좁힌 뒤의 폭주 가드(닿으면 경고 로그).
 BOARD_PRODUCTION_CAP = 300
+#: 출고일 계산(``ship_dates.ship_fields``)이 읽는 ``structured_data`` 칸 — 시공일 전부(``all_construction_dates``:
+#: ``schedule`` · 제품 목록 ``items``/``products``/``product_items``)와 협력사 희망일(``wish_day_request``: ``partner_intake``,
+#: 우리 시공일 여부는 ``schedule``). 주문 전체를 읽지 않고 이 칸만 읽는다.
+SHIP_SD_KEYS = ("schedule", "items", "products", "product_items", "partner_intake")
 
 
 def fetch_board_production_rows(
     orders_query: Any, *, today: str, start: str, end: str, cap: int = BOARD_PRODUCTION_CAP,
 ) -> list[dict[str, Any]]:
-    """'생산 중' 칸과 같은 모집단(:func:`build_production_tab_filter`) 가운데 시공일이 ``start``~``end`` 인 주문 — SQL 한 번.
+    """'생산 중' 칸과 같은 모집단(:func:`build_production_tab_filter`) 가운데 출고일이 ``start``~``end`` 일 수 있는 주문 — SQL 한 번.
 
-    주문 전체를 하이드레이트하지 않고 판 카드에 쓰는 칸만 읽는다(미러 칸 · ``parties`` · ``drawing_assignees``).
-    시공일 미러 칸은 'YYYY-MM-DD' 글이라 글 비교가 날짜 비교와 같다(빈 글 · NULL 은 빠진다).
+    후보는 생산 탭 · 도면 마감 알림과 같은 술어(``ship_dates.window_condition`` — 납작 시공일 · 일정 표 시공일 · 지방 상차
+    예정일 · 시공일 없는 협력사 주문)로 넉넉히 고른다. 정확한 날은 판 줄(``workbench_board.production_board_row``)이 다시 센다.
+    주문 전체를 하이드레이트하지 않고 판 카드 · 출고일 계산에 쓰는 칸만 읽는다(미러 칸 · ``parties`` · ``drawing_assignees`` ·
+    :data:`SHIP_SD_KEYS`).
 
     Args:
         orders_query: active/ERP/mine/협력사 스코프가 적용된 ``Order`` 쿼리.
         today: 오늘(KST) 'YYYY-MM-DD' — 모집단 술어용.
-        start: 시공일 창 시작 'YYYY-MM-DD'(포함).
-        end: 시공일 창 끝 'YYYY-MM-DD'(포함).
+        start: 출고일 창 시작 'YYYY-MM-DD'(포함).
+        end: 출고일 창 끝 'YYYY-MM-DD'(포함).
         cap: 상한.
 
     Returns:
-        시공일 · id 순 ``{id, customer_name, day, stage, stage_updated_at, parties, drawing_assignees}`` 목록.
+        납작 시공일 · id 순 ``{id, customer_name, stage, stage_updated_at, parties, drawing_assignees, is_regional,
+        loading_date, partner_org_id, sd}`` 목록 — ``sd`` 는 :data:`SHIP_SD_KEYS` 가운데 값이 있는 칸만 담은 dict.
     """
     rows = (
-        orders_query.filter(build_production_tab_filter(today),
-                            Order.erp_construction_date >= start, Order.erp_construction_date <= end)
-        .with_entities(Order.id, Order.customer_name, Order.erp_construction_date, Order.erp_stage_code,
-                       Order.erp_stage_updated_at, Order.structured_data['parties'],
-                       Order.structured_data['drawing_assignees'])
+        orders_query.filter(build_production_tab_filter(today), window_condition(start, end))
+        .with_entities(Order.id, Order.customer_name, Order.erp_stage_code, Order.erp_stage_updated_at,
+                       Order.structured_data['parties'], Order.structured_data['drawing_assignees'],
+                       Order.is_regional, Order.shipping_scheduled_date, Order.partner_org_id,
+                       *(Order.structured_data[key] for key in SHIP_SD_KEYS))
         .order_by(Order.erp_construction_date, Order.id)
         .limit(cap)
         .all()
     )
     if len(rows) >= cap:
         logger.warning("drawing board b4 production rows cap reached (cap=%s, %s~%s) — 판 누락 가능", cap, start, end)
-    keys = ("id", "customer_name", "day", "stage", "stage_updated_at", "parties", "drawing_assignees")
-    return [dict(zip(keys, row)) for row in rows]
+    keys = ("id", "customer_name", "stage", "stage_updated_at", "parties", "drawing_assignees", "is_regional",
+            "loading_date", "partner_org_id")
+    out = []
+    for row in rows:
+        item = dict(zip(keys, row[:len(keys)]))
+        item["sd"] = {key: value for key, value in zip(SHIP_SD_KEYS, row[len(keys):]) if value is not None}
+        out.append(item)
+    return out

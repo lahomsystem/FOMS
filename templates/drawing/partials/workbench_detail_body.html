@@ -1693,7 +1693,7 @@
             <div class="small text-muted"><i class="fas fa-user-lock"></i> 담당자만 전달할 수 있어요.</div>
             {% endif %}
             {# 영업 쪽 버튼 — 서버가 한 번 판정한 customer_send.bar 를 순회만 한다(§3.0 · 모바일 바와 같은 목록).
-               예전 [수정 요청]·[수령 확정]·[수정요청 취소] 블록은 bar 가 대신 그린다(두 번 그리지 않게).
+               예전 [수정 요청]·[고객컨펌 완료]·[수정요청 취소] 블록은 bar 가 대신 그린다(두 번 그리지 않게).
                id 유지: ok/ok_no_customer → #btn-confirm-receipt, cancel_revision → #btn-cancel-revision
                (drawing-handoff.js 대신 누르기 표·인라인 등록이 이 id 에 기댄다). #}
             {# 대체(리뷰 P2): bar 에 같은 역할 키가 없고 옛 블록 조건이 참이면 옛 버튼을 같은 id 로 그린다 — S1 읽기 모델

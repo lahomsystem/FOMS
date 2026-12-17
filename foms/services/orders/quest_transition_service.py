@@ -7,7 +7,7 @@ quest 최종 승인이 stage 전이를 유발하는 **유일한 경로**를 정�
   (``REQUEST_MEASUREMENT``: RECEIVED→MEASURE, fresh MEASURE quest; ``COMPLETE_MEASUREMENT``:
   MEASURE→DRAWING, DRAWING quest 미생성; ``CUSTOMER_CONFIRM``: CONFIRM→PRODUCTION,
   PRODUCTION quest 미생성).
-* DRAWING 은 전용 command(도면 transfer·수령 확정)로만 전이 — standalone quest 승인 전이는
+* DRAWING 은 전용 command(도면 transfer·고객컨펌 완료)로만 전이 — standalone quest 승인 전이는
   거부(``STAGE_COMMAND_REQUIRED`` 409).
 * PRODUCTION/CONSTRUCTION/CS quest 승인은 prerequisite 만 기록하고 stage 를 쓰지 않는다(no-op).
 * CONFIRM 이 PRODUCTION quest 를 만들지 않는 이유: 생산 quest 는 팀 승인(PRODUCTION) 모드라
@@ -78,7 +78,7 @@ _STAGE_ADVANCE: Dict[str, Tuple[str, str, str, bool]] = {
     "CONFIRM": ("CUSTOMER_CONFIRM", "CONFIRM", "PRODUCTION", False),
 }
 
-# 전용 command(도면 transfer·수령 확정)로만 전이하는 stage — standalone 승인 전이 거부.
+# 전용 command(도면 transfer·고객컨펌 완료)로만 전이하는 stage — standalone 승인 전이 거부.
 _COMMAND_REQUIRED_STAGES = frozenset({"DRAWING"})
 
 

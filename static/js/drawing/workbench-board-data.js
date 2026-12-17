@@ -75,6 +75,7 @@
       if (o.st === 'TRANSFERRED' && !o.as && Number(o.pend) > 0) o.st = 'IN_PROGRESS';
       o.cd = parse(o.day);
       o.dlD = parse(o.dl);
+      o.bdD = parse(o.bd);
       o.mine = !!o.mine && (sales || ST[o.st].team);
       o.free = !sales && o.st === 'WAITING' && !o.dr;
       o.lateFlag = !!o.late && !!LATE_ST[o.st];

@@ -80,7 +80,7 @@ logger = logging.getLogger(__name__)
 MAX_PROPOSALS = 30
 SCAN_LIMIT = 200  # 규칙 하나가 읽는 후보 주문 수(구조 칸까지 읽는 수의 천장)
 STUCK_DAYS = 2
-#: 단계 넘기기 규칙이 보지 않는 단계 — 도면은 전용 명령(도면 전달 · 수령 확정)으로만 넘어가고, 마지막 단계는 넘길 곳이 없다.
+#: 단계 넘기기 규칙이 보지 않는 단계 — 도면은 전용 명령(도면 전달 · 고객컨펌 완료)으로만 넘어가고, 마지막 단계는 넘길 곳이 없다.
 _NO_ADVANCE = frozenset({"DRAWING", MAIN_PIPELINE_CODES[-1]})
 _KST = datetime.timedelta(hours=9)
 #: 후보에서 빼는 제안 상태 — 이미 걸려 있어 :func:`propose` 가 어차피 만들지 않는 것(값이 늘 같은 규칙은 거절까지).

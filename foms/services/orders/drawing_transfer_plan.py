@@ -165,7 +165,7 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
         :class:`FilePlan`. ``error`` 가 있으면 부른 쪽이 400 으로 답한다.
     """
     mode = (mode or "").upper()
-    # 영업 수령 확정 전(TRANSFERRED)에 방식 없이 다시 보내면 전체 교체(2026-09-30 주문 5331 — APPEND 로 회차가 쌓였다).
+    # 영업 고객컨펌 완료 전(TRANSFERRED)에 방식 없이 다시 보내면 전체 교체(2026-09-30 주문 5331 — APPEND 로 회차가 쌓였다).
     if not mode and not replace_target_keys and not is_retransfer and drawing_status == "TRANSFERRED":
         mode = "REPLACE_ALL"
     is_retransfer = is_retransfer or drawing_status == "RETURNED"

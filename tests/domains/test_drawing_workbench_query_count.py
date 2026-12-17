@@ -208,8 +208,14 @@ def test_default_list_queries_do_not_grow_with_production_tile(client):
     assert queries == DEFAULT_LIST_QUERIES, f"기본 목록 쿼리 {queries}건(전 {DEFAULT_LIST_QUERIES}건)"
 
 
-#: 새 판(B4)이 더 읽는 쿼리 — '생산 넘어감' 칸 줄(시공일 창으로 좁힌 필요한 칸만, 2026-12-16) 한 번.
+#: 새 판(B4)이 더 읽는 쿼리 — '생산 넘어감' 칸 줄(출고일 창 후보로 좁힌 필요한 칸만, 2026-12-16) 한 번.
 BOARD_B4_EXTRA_QUERIES = 1
+
+
+def _set_build_day(order: Order, day: str) -> None:
+    """시공일을 납작 칸과 ``structured_data`` 두 곳에 — 판은 생산 탭 출고일 규칙(``ship_dates``)으로 ``structured_data`` 를 읽는다."""
+    order.erp_construction_date = day
+    order.structured_data = {**order.structured_data, "schedule": {"construction": {"date": day}}}
 
 
 def _board_on_queries(client, monkeypatch, production_n: int):
@@ -220,9 +226,10 @@ def _board_on_queries(client, monkeypatch, production_n: int):
     monkeypatch.setenv("FOMS_DRAWING_BOARD_B4_COHORT", str(user.id))
     for i in range(4):
         order = db_session.get(Order, _seed_order(i))
-        order.erp_construction_date = (get_today_kst() + datetime.timedelta(days=5 + i)).isoformat()
+        _set_build_day(order, (get_today_kst() + datetime.timedelta(days=5 + i)).isoformat())
     for i in range(200, 200 + production_n):
-        _seed_production_order(i)
+        order = db_session.get(Order, _seed_production_order(i))
+        _set_build_day(order, order.erp_construction_date)
     db_session.commit()
     _fragment_get(client)  # warmup
     dc.reset_dashboard_cache_runtime_for_tests()
