@@ -201,8 +201,9 @@ def material_view(row: ProductionMaterial) -> dict[str, Any]:
 
 
 def list_materials(db: Session) -> list[dict[str, Any]]:
-    """자재 목록 전부(끈 것 포함 — ``active`` 로 가른다), 순서대로. 쿼리 1."""
-    rows = db.query(ProductionMaterial).order_by(ProductionMaterial.sort_order, ProductionMaterial.id).all()
+    """자재 목록 전부(끈 것 포함 — ``active`` 로 가른다). 켜진 것이 앞(순서대로), 끈 것은 맨 아래(순서대로). 쿼리 1."""
+    rows = (db.query(ProductionMaterial)
+            .order_by(ProductionMaterial.active.desc(), ProductionMaterial.sort_order, ProductionMaterial.id).all())
     return [material_view(row) for row in rows]
 
 
@@ -263,11 +264,15 @@ def patch_material(db: Session, user: Any, material_id: int, body: Any) -> dict[
     return material_view(row)
 
 
-def reorder_materials(db: Session, ids: Any) -> list[dict[str, Any]]:
-    """순서 바꾸기 — 보낸 id 차례가 앞, 안 보낸 줄은 옛 차례대로 뒤. 줄의 ``updated_at`` 은 건드리지 않는다(고치는 사람의 확인표 보존)."""
+def reorder_materials(db: Session, user: Any, ids: Any) -> list[dict[str, Any]]:
+    """순서 바꾸기 — 보낸 id 차례가 앞, 안 보낸 줄은 옛 차례대로 뒤. 차례가 바뀐 줄에는 고친 사람을 남긴다.
+
+    줄의 ``updated_at`` 은 건드리지 않는다(고치는 사람의 확인표 보존).
+    """
     if not isinstance(ids, list) or any(isinstance(i, bool) or not isinstance(i, int) for i in ids) or len(set(ids)) != len(ids):
         raise MaterialRefusal("BAD_REQUEST")
-    rows = db.query(ProductionMaterial).order_by(ProductionMaterial.sort_order, ProductionMaterial.id).with_for_update().all()
+    rows = (db.query(ProductionMaterial)
+            .order_by(ProductionMaterial.active.desc(), ProductionMaterial.sort_order, ProductionMaterial.id).with_for_update().all())
     known = {int(r.id) for r in rows}
     if any(i not in known for i in ids):
         raise MaterialRefusal("NOT_FOUND")
@@ -277,7 +282,8 @@ def reorder_materials(db: Session, ids: Any) -> list[dict[str, Any]]:
         wanted = position * 10
         if now_orders[material_id] != wanted:
             db.execute(update(ProductionMaterial).where(ProductionMaterial.id == material_id)
-                       .values(sort_order=wanted, updated_at=ProductionMaterial.updated_at))
+                       .values(sort_order=wanted, updated_at=ProductionMaterial.updated_at,
+                               updated_by_user_id=getattr(user, "id", None), updated_by_name=actor_name(user)))
     db.expire_all()
     return list_materials(db)
 
@@ -286,7 +292,7 @@ def reorder_materials(db: Session, ids: Any) -> list[dict[str, Any]]:
 # 공장에서 직접 적은 자재 → 목록에 넣기
 # --------------------------------------------------------------------------- #
 def free_names(db: Session, limit: int = 200) -> list[dict[str, Any]]:
-    """``material_id`` 가 비어 있는 기록을 ``lower(trim(이름)), 단위`` 로 묶어 이름 · 단위 · 횟수 · 주문 수 · 마지막 때를 낸다. 쿼리 1."""
+    """``material_id`` 가 비어 있는 기록을 ``lower(trim(이름)), 단위`` 로 묶어 이름 · 단위 · 횟수 · 주문 수 · 마지막 때 · 마지막에 적은 사람을 낸다. 쿼리 2."""
     key = func.lower(func.trim(ProductionMaterialUse.material_name))
     rows = (db.query(func.max(ProductionMaterialUse.material_name), ProductionMaterialUse.unit, func.count(ProductionMaterialUse.id),
                      func.count(func.distinct(ProductionMaterialUse.order_id)), func.max(ProductionMaterialUse.updated_at))
@@ -294,8 +300,26 @@ def free_names(db: Session, limit: int = 200) -> list[dict[str, Any]]:
             .group_by(key, ProductionMaterialUse.unit)
             .order_by(func.count(ProductionMaterialUse.id).desc(), func.max(ProductionMaterialUse.updated_at).desc())
             .limit(int(limit)).all())
+    by_whom = _last_writers(db, [(name, unit) for name, unit, *_ in rows])
     return [{"name": name, "unit": unit, "count": int(count), "orders": int(orders),
-             "last_at": last.isoformat() if last else None} for name, unit, count, orders, last in rows]
+             "last_at": last.isoformat() if last else None,
+             "last_by_name": by_whom.get((str(name).strip().lower(), unit))} for name, unit, count, orders, last in rows]
+
+
+def _last_writers(db: Session, pairs: list[tuple[Any, str]]) -> dict[tuple[str, str], Optional[str]]:
+    """이름 · 단위 묶음마다 가장 나중에 고친 줄의 적은 사람 이름. 묶음이 없으면 쿼리 0."""
+    wanted = {(str(name).strip().lower(), unit) for name, unit in pairs}
+    if not wanted:
+        return {}
+    key = func.lower(func.trim(ProductionMaterialUse.material_name))
+    rows = (db.query(key, ProductionMaterialUse.unit, ProductionMaterialUse.updated_by_name)
+            .filter(ProductionMaterialUse.material_id.is_(None), key.in_([k for k, _ in wanted]))
+            .order_by(ProductionMaterialUse.updated_at.asc(), ProductionMaterialUse.id.asc()).all())
+    out: dict[tuple[str, str], Optional[str]] = {}
+    for name, unit, who in rows:  # 오래된 줄부터 덮어써서 마지막 줄의 이름이 남는다
+        if (name, unit) in wanted:
+            out[(name, unit)] = who
+    return out
 
 
 def promote_free_name(db: Session, user: Any, body: Any) -> dict[str, Any]:
@@ -320,6 +344,10 @@ def promote_free_name(db: Session, user: Any, body: Any) -> dict[str, Any]:
     if existing is not None:
         if existing.unit != unit:
             raise MaterialRefusal("NAME_DUPLICATE")
+        db.execute(update(ProductionMaterial).where(ProductionMaterial.id == int(existing.id))
+                   .values(updated_at=ProductionMaterial.updated_at, updated_by_user_id=getattr(user, "id", None),
+                           updated_by_name=actor_name(user)))  # 이어 준 사람을 남긴다(확인표 updated_at 은 그대로)
+        db.refresh(existing)
         view = material_view(existing)
         material_id = int(existing.id)
     else:
@@ -386,11 +414,11 @@ def material_progress_by_order(db: Session, orders: Iterable[Any]) -> dict[int, 
             bucket[slot] = bucket.get(slot, Decimal(0)) + Decimal(str(qty))
     for order_id, idents in sheets.items():
         result[order_id]["done"] = len(set(idents) & filled.get(order_id, set()))
-        result[order_id]["summary"] = _card_summary(totals.get(order_id, {}))
+        result[order_id]["summary"] = card_summary(totals.get(order_id, {}))
     return result
 
 
-def _card_summary(totals: dict[tuple[str, str, str], Decimal]) -> str:
+def card_summary(totals: dict[tuple[str, str, str], Decimal]) -> str:
     """많이 쓴 판재 셋(없으면 아무 종류) — ``18T MDF 6 · 15T PB 3``. 이름이 같은 줄은 단위가 달라도 따로 센다."""
     boards = {slot: qty for slot, qty in totals.items() if slot[1] == "BOARD"} or totals
     top = sorted(boards.items(), key=lambda kv: (-kv[1], kv[0][0]))[:CARD_SUMMARY_MAX]
@@ -399,6 +427,6 @@ def _card_summary(totals: dict[tuple[str, str, str], Decimal]) -> str:
 
 __all__ = [
     "CATEGORIES", "MESSAGES", "MaterialRefusal", "SWITCH_ENV", "UNITS", "clean_category", "clean_model_no", "clean_models",
-    "clean_name", "clean_qty", "clean_unit", "create_material", "enabled", "fmt_qty", "free_names", "list_materials",
+    "clean_name", "clean_qty", "card_summary", "clean_unit", "create_material", "enabled", "fmt_qty", "free_names", "list_materials",
     "material_progress_by_order", "material_view", "norm_name", "patch_material", "promote_free_name", "reorder_materials",
 ]

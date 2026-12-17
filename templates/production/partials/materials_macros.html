@@ -1,0 +1,10 @@
+{# 카드의 자재 칸(설계서 docs/specs/2026-12-17-production-materials_SPEC.md §5 · 시안 2026-12-17-production-materials.html 탭 ② :233-282).
+   값 r.mat = {done, total, summary}(foms/services/production/materials_card.py — 스위치 켬 · 날짜 탭만, 쿼리 1번). r.mat 이 없으면 칸도 없다.
+   글: 0장 = '자재' + '미입력 · 도면 0/N'(노랑 점선) · 일부 = '자재' + '도면 k/N 넣음'(노랑 점선) · 다 = '자재' + 넣은 판재 합계(민트).
+   누르면 입력 창(materials_modal.html · foms-production-materials.js — data-foms-mat 위임). 태블릿 줄은 통째 <a> 라 span 에 role=button
+   (펜 탭이 이 span 을 바로 누른다 — foms-production-stylus-tap.js). 머리 글은 이름이 있는 줄만 — PC 공정 칸을 다시 그린 칸(part-sheet)은
+   이름이 없어 머리를 빼고, 스크립트가 처음 받은 머리를 그대로 쓴다. 태블릿 날짜 줄(fph_row) · PC 공정 칸(pc_steps)이 같이 쓴다. #}
+{% macro mat_cell(r) -%}
+{%- set m = r.mat %}{% set ok = m.done >= m.total -%}
+<span class="fmat-cell{% if ok %} is-ok{% endif %}" role="button" tabindex="0" aria-haspopup="dialog" data-foms-mat="{{ r.id }}"{% if r.customer_name %} data-foms-mat-head="{{ r.customer_name }} #{{ r.id }}{% if r.v3_product_label %} · {{ r.v3_product_label }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}"{% endif %}>{{ T('자재') }}<small{{ no_tr(ok and m.summary) }}>{% if ok %}{{ m.summary or T('다 넣음') }}{% elif m.done %}{{ T('도면 {k}/{n} 넣음', k=m.done, n=m.total) }}{% else %}{{ T('미입력 · 도면 0/{n}', n=m.total) }}{% endif %}</small></span>
+{%- endmacro %}

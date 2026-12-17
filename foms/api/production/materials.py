@@ -127,7 +127,7 @@ def api_materials_patch(material_id: int):
 @production_materials_bp.route("/production/materials/reorder", methods=["POST"])
 def api_materials_reorder():
     """순서 바꾸기 — 몸 ``{ids: [...]}``(앞에 올 차례). 답은 새 목록."""
-    return _write(lambda db, user: {"materials": materials.reorder_materials(db, _body().get("ids"))})
+    return _write(lambda db, user: {"materials": materials.reorder_materials(db, user, _body().get("ids"))})
 
 
 @production_materials_bp.route("/production/materials/free-names", methods=["GET"])
