@@ -241,3 +241,18 @@ def test_필압_폭이_좁은_펜도_써진다(client, cohort, monkeypatch, tmp_
     page = _page(client, monkeypatch, tmp_path)
     out = _run(page, OPEN + [ev(_p("down", 100, 100, p=0.05), _p("move", 150, 100, p=0.05), _p("move", 200, 100, p=0.04), _p("up", 200, 100, b=0, p=0))])
     assert _pts(out[2]) == ["100,100 150,100 200,100"]  # 최대 필압이 0.05 뿐인 펜 — 문턱이 그 몫(30%)으로 내려가 써진다
+
+
+def test_쓰는_화면_두_손가락은_넓게_닿아도_키우고_한_손가락_넓음은_버린다(client, cohort, monkeypatch, tmp_path) -> None:
+    """12-17 공장 태블릿 실측 — 손끝도 반지름 19 ~ 61px 로 잡혀 손짓 40번 중 37번이 손바닥으로 버려졌다(사장님 "두 손가락이면 받기")."""
+    page = _page(client, monkeypatch, tmp_path)
+    a0, b0, a1, b1 = [1, 340, 300, 50], [2, 460, 300, 50], [1, 280, 300, 50], [2, 520, 300, 50]
+    out = _run(page, OPEN + [
+        wait(),
+        ev(_t("start", [a0], [a0]), _t("start", [a0, b0], [b0]),  # 첫 손가락이 먼저(넓음) · 둘째가 뒤따름
+           _t("move", [a1, b1], [a1, b1]), _t("end", [b1], [a1]), _t("end", [], [b1])),
+        wait(), ev(*_drag(9, 50)),  # 넓은 한 손가락 = 손날처럼 버림
+    ])
+    _w0, pinched, _w, dragged = out[2:]
+    assert pinched["zoom"]["scale"] == 2
+    assert dragged["zoom"] == pinched["zoom"]
