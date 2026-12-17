@@ -28,7 +28,12 @@ enum class PenTool { STYLUS, ERASER, FINGER, UNKNOWN }
  * - 실제로 쓴 획은 최대 필압이 0.2 이상이었다(0.09~0.2 사이로 끝난 획은 한 개도 없었다).
  * - 실제 획 끝에 0.09 미만 표본이 최대 49개, 약 42px 이어지고(끝 끌림), 시작에도 최대 15개 있다.
  * - 손바닥이 닿으면 획 중간에서 필압이 잠깐 꺼진다(한 획에 최대 38개, 약 236ms, 약 46px).
- *   그래서 중간에 끼인 약한 표본은 버리지 않고 보류했다가 되살아나면 그린다.
+ *   그래서 12-16 까지는 중간에 끼인 약한 표본을 보류했다가 되살아나면 이어 그렸다.
+ * - 12-17 운영 0.3.7: 이 펜은 살짝 들어도 UP 이 오지 않고 0.026~0.078 표본을 MOVE 로 계속 보낸다.
+ *   그래서 펜을 들고 다른 자리로 옮겨 다시 대면 든 채 지나간 길까지 선으로 이어졌다
+ *   (돋보기 칸 획 1.1~6.8초 · 836점 · 714px, 되살린 보류 7~44개). 사장님 답 "앱 고쳐 새로 깔기 (추천)":
+ *   힘이 빠졌다 다시 누르면 선을 끊고 새 선으로 시작한다([reviveMaxPx] 기본 0).
+ *   이 값들은 웹이 open 에 gate 로 보내면 그 값을 쓴다(0.3.8+, BRIDGE.md) — 앱을 다시 깔지 않고 ERP 만 고쳐 바꾼다.
  */
 data class PenGateConfig(
     /** 이 값 이상의 표본이 처음 나오면 획이 살아난다. 웹의 0.035 문턱은 헛선을 냈다. */
@@ -47,12 +52,50 @@ data class PenGateConfig(
      * 전부 0.2 이상이고 0.09 → 0.2 까지 0~16ms. 사장님 승인(12-15 "둘 다").
      */
     val confirmThreshold: Float = 0.2f,
+    /**
+     * 살아난 뒤 힘이 빠졌다(보류) 다시 offThreshold 이상이 오면 보통은 획을 끊는다 — 앞 획은 마지막으로 그린 점에서
+     * 끝내고(보류는 끝 꼬리처럼 버림) 다시 누른 표본부터 새 획을 연다(새 획도 on · confirm 규칙을 처음부터 탄다).
+     * 보류 경로(마지막으로 그린 점 → 보류 → 다시 누른 점)가 이 값(px) 이하면 12-16 까지처럼 이어 그린다.
+     * 0 이면 언제나 끊는다(기본, 12-17 사장님 답). 손바닥 눌림으로 선이 끊긴다는 말이 나오면 ERP 에서
+     * 60 정도로 올린다(12-10 기록의 손날 끊김은 가장 긴 것이 약 46px).
+     */
+    val reviveMaxPx: Float = 0f,
 ) {
     init {
         require(onThreshold > 0f && offThreshold > 0f) { "문턱은 0 보다 커야 합니다" }
         require(offThreshold <= onThreshold) { "끄는 문턱은 켜는 문턱보다 높을 수 없습니다" }
         require(leadBackfillPx >= 0f) { "leadBackfillPx 는 0 이상" }
         require(confirmThreshold >= onThreshold) { "확정 문턱은 켜는 문턱 이상" }
+        require(reviveMaxPx >= 0f) { "reviveMaxPx 는 0 이상" }
+        require(onThreshold <= 1f && confirmThreshold <= 1f) { "필압 문턱은 1 이하" }
+        require(reviveMaxPx <= MAX_REVIVE_PX) { "reviveMaxPx 는 $MAX_REVIVE_PX 이하" }
+    }
+
+    companion object {
+        /** 되살리기 거리의 윗한도(px). 이보다 크면 들고 옮긴 길이 다시 이어지므로 받지 않는다. */
+        const val MAX_REVIVE_PX = 400f
+
+        /**
+         * 웹이 보낸 값으로 만든다(BRIDGE.md open 의 gate). 빠진 값(NaN)은 기본값을 쓰고,
+         * 숫자가 아니거나 규칙에 어긋나면 통째로 기본값을 돌려준다 — 앱이 죽으면 안 된다.
+         */
+        fun fromWeb(on: Double, off: Double, confirm: Double, revivePx: Double): PenGateConfig {
+            val d = PenGateConfig()
+            fun pick(v: Double, def: Float): Float? = when {
+                v.isNaN() -> def
+                v.isInfinite() -> null
+                else -> v.toFloat()
+            }
+            val a = pick(on, d.onThreshold) ?: return d
+            val b = pick(off, d.offThreshold) ?: return d
+            val c = pick(confirm, d.confirmThreshold) ?: return d
+            val r = pick(revivePx, d.reviveMaxPx) ?: return d
+            return try {
+                PenGateConfig(onThreshold = a, offThreshold = b, confirmThreshold = c, reviveMaxPx = r)
+            } catch (e: IllegalArgumentException) {
+                d
+            }
+        }
     }
 }
 
@@ -87,6 +130,8 @@ data class PenGateStats(
     val maxTailLengthPx: Float = 0f,
     /** 중간에 끼었다가 되살아나 다시 그린 보류 표본 수(손바닥 눌림 등). */
     val revivedPendingSamples: Int = 0,
+    /** 힘이 빠졌다 다시 눌러 끊은 횟수(앞 획이 저장되고 새 획이 열린 수, 12-17). */
+    val strokesCut: Int = 0,
 )
 
 /**
@@ -98,13 +143,15 @@ data class PenGateStats(
  * 규칙
  * 1. 살아나기 전: 필압이 onThreshold 미만인 표본은 그리지 않는다(헛선 후보).
  * 2. 살아남: onThreshold 이상 표본이 처음 나오면 그 점부터 그린다(leadBackfillPx 가 0 일 때).
- * 3. 끝 끌림: 살아난 뒤 필압이 offThreshold 미만이면 보류에 쌓는다.
- *    다시 offThreshold 이상이 되면 보류를 그리고 이어 간다. UP 까지 안 오르면 보류는 버린다.
+ * 3. 끝 끌림: 살아난 뒤 필압이 offThreshold 미만이면 보류에 쌓는다. UP 까지 안 오르면 보류는 버린다.
+ *    다시 offThreshold 이상이 되면 획을 끊는다(12-17): 앞 획은 마지막으로 그린 점에서 저장하고(보류는 버림)
+ *    다시 누른 표본부터 새 획을 연다. 호출부는 [accept] 뒤 [lastCut] 으로 끊긴 앞 획을 받는다.
+ *    보류 경로가 reviveMaxPx 이하이면 12-16 까지처럼 보류를 그리고 이어 간다.
  * 4. 한 번도 살아나지 못한 획은 통째로 버린다.
  * 5. 확정: onThreshold 를 넘은 뒤 confirmThreshold 이상이 나올 때까지는 그리지 않고 모은다(후보).
  *    확정되면 후보 전부를 한꺼번에 내고, 끝까지 확정 안 되면 4 처럼 버린다(뜬 펜 가짜 획).
  */
-class PenGate(private val config: PenGateConfig = PenGateConfig()) {
+class PenGate(val config: PenGateConfig = PenGateConfig()) {
     private var alive = false
     private var active = false
     private val preAlive = ArrayList<PenSample>()
@@ -126,11 +173,27 @@ class PenGate(private val config: PenGateConfig = PenGateConfig()) {
     val isActive: Boolean get() = active
 
     /**
+     * 바로 앞 [accept] 가 획을 끊었으면 끊긴 앞 획의 판정(늘 Save), 아니면 null.
+     * 그때 [accept] 가 돌려준 점은 새 획의 것이다. 다음 accept · finish · cancel 에서 비워진다.
+     */
+    var lastCut: PenStrokeVerdict.Save? = null
+        private set
+
+    /**
      * DOWN · MOVE 표본을 넣는다. 돌려주는 목록이 지금 그려도 되는 점들이다(0개 이상, 시간 순서).
      */
     fun accept(sample: PenSample): List<PenSample> {
         require(sample.tool == PenTool.STYLUS || sample.tool == PenTool.ERASER) {
             "PenGate 는 STYLUS/ERASER 만 받는다(받은 값: ${sample.tool}). FINGER 는 호출부가 따로 처리한다."
+        }
+        lastCut = null
+        if (alive && pending.isNotEmpty() && sample.pressure >= config.offThreshold && !canRevive(sample)) {
+            val cut = closeAlive()
+            stats = stats.copy(strokesCut = stats.strokesCut + 1)
+            reset()
+            val out = accept(sample)
+            lastCut = cut
+            return out
         }
         if (!active) {
             active = true
@@ -170,7 +233,8 @@ class PenGate(private val config: PenGateConfig = PenGateConfig()) {
      * 편의로 UP 표본을 여기에 넘기면 같은 규칙으로 처리해 저장 목록에만 넣는다(그릴 점은 돌려주지 않는다).
      */
     fun finish(up: PenSample? = null): PenStrokeVerdict {
-        if (up != null) accept(up)
+        // up 이 획을 끊으면 끊긴 앞 획은 lastCut 에 남고, 여기서는 새 획의 판정을 돌려준다.
+        if (up != null) accept(up) else lastCut = null
         if (!active) {
             return PenStrokeVerdict.Discard(PenStrokeVerdict.Reason.NEVER_ALIVE)
         }
@@ -182,26 +246,39 @@ class PenGate(private val config: PenGateConfig = PenGateConfig()) {
             )
             verdict = PenStrokeVerdict.Discard(PenStrokeVerdict.Reason.NEVER_ALIVE)
         } else {
-            var tailPx = 0f
-            if (pending.isNotEmpty()) {
-                tailPx = pathLength(drawn.last(), pending)
-            }
-            stats = stats.copy(
-                strokesSaved = stats.strokesSaved + 1,
-                droppedLeadSamples = stats.droppedLeadSamples + preAlive.size - leadBackfilled,
-                droppedTailSamples = stats.droppedTailSamples + pending.size,
-                droppedTailLengthPx = stats.droppedTailLengthPx + tailPx,
-                maxTailSamples = maxOf(stats.maxTailSamples, pending.size),
-                maxTailLengthPx = maxOf(stats.maxTailLengthPx, tailPx),
-            )
-            verdict = PenStrokeVerdict.Save(ArrayList(drawn))
+            verdict = closeAlive()
         }
         reset()
         return verdict
     }
 
+    /** 살아난 획을 저장으로 닫는다(끝 보류는 버린다). 상태는 부르는 쪽이 비운다. */
+    private fun closeAlive(): PenStrokeVerdict.Save {
+        var tailPx = 0f
+        if (pending.isNotEmpty()) {
+            tailPx = pathLength(drawn.last(), pending)
+        }
+        stats = stats.copy(
+            strokesSaved = stats.strokesSaved + 1,
+            droppedLeadSamples = stats.droppedLeadSamples + preAlive.size - leadBackfilled,
+            droppedTailSamples = stats.droppedTailSamples + pending.size,
+            droppedTailLengthPx = stats.droppedTailLengthPx + tailPx,
+            maxTailSamples = maxOf(stats.maxTailSamples, pending.size),
+            maxTailLengthPx = maxOf(stats.maxTailLengthPx, tailPx),
+        )
+        return PenStrokeVerdict.Save(ArrayList(drawn))
+    }
+
+    /** 보류 경로(마지막으로 그린 점 → 보류 → 다시 누른 점)가 reviveMaxPx 안인가. */
+    private fun canRevive(resume: PenSample): Boolean {
+        if (config.reviveMaxPx <= 0f) return false
+        val len = pathLength(drawn.last(), pending) + hypot(resume.x - pending.last().x, resume.y - pending.last().y)
+        return len <= config.reviveMaxPx
+    }
+
     /** ACTION_CANCEL(손바닥 거부 등). 획을 통째로 버린다. */
     fun cancel(): PenStrokeVerdict {
+        lastCut = null
         if (active) {
             stats = stats.copy(strokesCanceled = stats.strokesCanceled + 1)
         }

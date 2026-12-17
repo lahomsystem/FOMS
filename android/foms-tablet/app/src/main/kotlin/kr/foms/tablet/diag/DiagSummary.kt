@@ -59,6 +59,7 @@ object DiagSummary {
         model: String = "",
         canceled: Boolean = false,
         palm: Int = 0,
+        cut: Boolean = false,
     ): Map<String, Any> = linkedMapOf<String, Any>(
         "src" to "app",
         "gate" to if (saved) "save" else "drop",
@@ -78,6 +79,8 @@ object DiagSummary {
         // 0.3.5: 안드로이드가 획을 취소했나(손바닥 거부 등) · 획 동안 펜 아닌 손이 몇 번 닿았나
         if (canceled) it["cx"] = 1
         if (palm > 0) it["palm"] = palm
+        // 0.3.8: 펜을 대고 있는 채 힘이 빠졌다 다시 눌러 끊은 앞 획(PenGate 규칙 3)
+        if (cut) it["cut"] = 1
     }
 }
 
