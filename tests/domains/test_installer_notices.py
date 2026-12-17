@@ -386,3 +386,22 @@ def test_완료_알림은_기사님_시공_완료_두_길에서만_부른다() -
         and p.as_posix() != "foms/services/notifications/installer_notices.py"
     )
     assert callers == ["foms/api/construction/item_done.py", "foms/api/construction/orders.py"]
+
+
+def test_AS_재방문_배정_푸시는_지난_처음_시공일이_아니라_이번_방문날() -> None:
+    """판정 #12 — AS 방문일 · 열린 재방문 날을 먼저 본다(누르면 그날 시공 첫 화면이 열린다)."""
+    from foms.services.notifications.installer_notice_text import assigned_day
+
+    today = datetime.date(2026, 12, 17)
+    first = {"schedule": {"construction": {"date": "2026-11-10"}}}
+    assert assigned_day(first, today) == "2026-11-10"  # 대조군: 방문날이 없으면 시공일
+    as_sd = copy.deepcopy(first)
+    as_sd["schedule"]["as_visit"] = {"date": "2026-12-21"}
+    assert assigned_day(as_sd, today) == "2026-12-21"
+    rm = copy.deepcopy(first)
+    rm["remake"] = {"current_cycle_id": "c1",
+                    "cycles": [{"cycle_id": "c1", "status": "MAKING", "visit": {"date": "2026-12-22"}}]}
+    assert assigned_day(rm, today) == "2026-12-22"
+    rm["remake"]["cycles"][0]["status"] = "CLOSED"  # 닫힌 재방문은 안 본다
+    assert assigned_day(rm, today) == "2026-11-10"
+    assert assigned_message(assigned_day(as_sd, today), "가짜한서윤", "").startswith("[배정] 12/21(월)")
