@@ -66,6 +66,7 @@ from foms.services.construction.tablet_first import _DayRow, build_tablet_first,
 from foms.services.construction.tablet_view import (
     annotate_rows,
     build_detail,
+    mark_wish_rows,
     build_undated,
     day_label,
     resolve_focus_day,
@@ -332,6 +333,8 @@ def erp_construction_dashboard():
                                                wait_ids=pc_wait_ids)
         if not cons_tablet["mode"] and not phone_mode:  # PC 시공일 칸 — 우리 시공일 없이 협력사 희망일만 있는 집
             mark_wish_dates(enriched, wish_dates_for(orders))
+        elif cons_tablet["mode"] == "detail":  # 태블릿 상세 왼쪽 목록 — 희망 시간 + '협력사 희망' 알약
+            mark_wish_rows(enriched, orders)
         annotate_rows(enriched)
         # 나눠 시공 줄(2단계): 생산 단계 줄 단추 · "생산 · 부분 시공" · "부분 시공 · 남은 11/17" · 완료 창이 고를 날.
         annotate_split_rows(enriched, visit_date=(cons_tablet.get("detail") or {}).get("date") or None)
