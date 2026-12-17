@@ -45,18 +45,31 @@ class PenGateRecordedTest {
         return strokes
     }
 
-    /** 획 하나를 PenGate 에 넣어 (판정, 통계 변화) 를 돌려준다. */
+    /**
+     * 획 하나를 PenGate 에 넣어 판정을 돌려준다. 12-17 부터 다시 누르면 한 획이 여러 조각으로 끊길 수 있다 —
+     * 조각마다 실시간으로 그리라고 한 점과 저장 목록이 같은지 보고, 마지막 조각이 버려졌으면 앞 조각의 저장을 돌려준다.
+     */
     private fun feed(gate: PenGate, stroke: Stroke): PenStrokeVerdict {
-        val live = ArrayList<PenSample>()
-        for (p in stroke.samples) live += gate.accept(p)
+        var live = ArrayList<PenSample>()
+        var lastSaved: PenStrokeVerdict.Save? = null
+        for (p in stroke.samples) {
+            val out = gate.accept(p)
+            val cut = gate.lastCut
+            if (cut != null) {
+                // 실시간으로 그리라고 한 점 목록과 저장 목록이 같아야 한다(끊긴 앞 조각)
+                assertEquals(live, cut.points)
+                lastSaved = cut
+                live = ArrayList()
+            }
+            live += out
+        }
         val verdict = gate.finish()
         if (verdict is PenStrokeVerdict.Save) {
-            // 실시간으로 그리라고 한 점 목록과 저장 목록이 같아야 한다
             assertEquals(live, verdict.points)
-        } else {
-            assertTrue(live.isEmpty())
+            return verdict
         }
-        return verdict
+        assertTrue(live.isEmpty())
+        return lastSaved ?: verdict
     }
 
     private fun byPhase(strokes: List<Stroke>): Map<String, List<Stroke>> = strokes.groupBy { it.phase }
@@ -108,9 +121,11 @@ class PenGateRecordedTest {
     }
 
     @Test
-    fun 손날_대고_쓰기_단계_실제_획은_하나도_안_버리고_중간_약한_구간도_다시_그린다() {
+    fun 되살리기_거리를_주면_손날_대고_쓰기_실제_획은_하나도_안_버리고_중간_약한_구간도_다시_그린다() {
+        // 12-16 까지의 기본 동작. 12-17 부터 기본은 끊기(reviveMaxPx 0)라서, 되살리기 길이 살아 있는지
+        // (ERP 에서 revive_px 를 올리면 옛날처럼 이어지는지) 윗한도 400px 로 돌려 본다.
         val strokes = byPhase(loadStrokes()).getValue("손날 대고 쓰기")
-        val gate = PenGate(cfg)
+        val gate = PenGate(PenGateConfig(reviveMaxPx = PenGateConfig.MAX_REVIVE_PX))
         var saved = 0
         var discarded = 0
         var realCount = 0
@@ -157,6 +172,33 @@ class PenGateRecordedTest {
         assertEquals(24, saved)
         assertEquals(124, discarded)
         assertEquals(weakInGaps, stt.revivedPendingSamples)
+    }
+
+    @Test
+    fun 기본값이면_손날_구간에서_끊겨도_실제_획은_하나도_안_버린다() {
+        // 12-17 기본(끊기): 실제 획마다 앞 조각 · 뒤 조각 가운데 적어도 하나는 저장되고, 저장된 점은 실제 점 순서 그대로다.
+        val strokes = byPhase(loadStrokes()).getValue("손날 대고 쓰기")
+        val gate = PenGate(cfg)
+        var realCount = 0
+        var pieces = 0
+        for (st in strokes) {
+            val saves = ArrayList<PenStrokeVerdict.Save>()
+            for (p in st.samples) {
+                gate.accept(p)
+                gate.lastCut?.let { saves += it }
+            }
+            (gate.finish() as? PenStrokeVerdict.Save)?.let { saves += it }
+            if (!st.real) continue
+            realCount++
+            assertTrue("실제 획을 버림", saves.isNotEmpty())
+            pieces += saves.size
+            val all = saves.flatMap { it.points }
+            val idx = all.map { st.samples.indexOf(it) }
+            assertTrue("저장 점이 실제 점에 없거나 순서가 바뀜", idx.all { it >= 0 } && idx == idx.sorted())
+        }
+        println("[PenGate] 기본(끊기) 손날: 실제 획 $realCount, 저장 조각 $pieces, 끊은 수 ${gate.stats().strokesCut}")
+        assertEquals(24, realCount)
+        assertEquals(0, gate.stats().revivedPendingSamples)
     }
 
     @Test

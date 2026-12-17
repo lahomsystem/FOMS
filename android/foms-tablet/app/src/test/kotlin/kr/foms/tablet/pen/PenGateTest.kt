@@ -45,8 +45,10 @@ class PenGateTest {
     }
 
     @Test
-    fun 보류했다가_되살아나면_보류까지_그린다() {
-        val gate = PenGate()
+    fun 되살리기_거리_안이면_보류했다가_되살아나면_보류까지_그린다() {
+        // 12-16 까지의 기본 동작. 12-17 부터 기본은 끊기라서 reviveMaxPx 를 줘야 이 길을 탄다.
+        // 보류 경로 0 → 10 → 20 → 30 = 30px 이 40 안이다.
+        val gate = PenGate(PenGateConfig(reviveMaxPx = 40f))
         val a = gate.accept(s(0, 0f, 0.3f))
         val b = gate.accept(s(4, 10f, 0.05f))
         val c = gate.accept(s(8, 20f, 0.04f))
@@ -58,6 +60,87 @@ class PenGateTest {
         assertEquals(listOf(0f, 10f, 20f, 30f, 40f), (verdict as PenStrokeVerdict.Save).points.map { it.x })
         assertEquals(2, gate.stats().revivedPendingSamples)
         assertEquals(0, gate.stats().droppedTailSamples)
+        assertEquals(0, gate.stats().strokesCut)
+    }
+
+    @Test
+    fun 들었다_다시_누르면_두_획으로_끊는다() {
+        // 12-17 운영: 펜을 살짝 들어도 UP 없이 약한 MOVE 가 이어져, 든 채 지나간 길까지 선이 됐다.
+        val gate = PenGate()
+        assertEquals(listOf(0f), gate.accept(s(0, 0f, 0.3f)).map { it.x })
+        assertEquals(listOf(10f), gate.accept(s(4, 10f, 0.4f)).map { it.x })
+        assertTrue(gate.accept(s(8, 60f, 0.05f)).isEmpty())
+        assertTrue(gate.accept(s(12, 120f, 0.03f)).isEmpty())
+        assertEquals(null, gate.lastCut)
+        // 다시 누름: 앞 획은 마지막으로 그린 점(10)에서 끝나고, 새 획이 0.2 확정 규칙을 처음부터 탄다
+        assertTrue(gate.accept(s(16, 200f, 0.12f)).isEmpty())
+        val cut = checkNotNull(gate.lastCut)
+        assertEquals(listOf(0f, 10f), cut.points.map { it.x })
+        assertEquals(listOf(200f, 210f), gate.accept(s(20, 210f, 0.3f)).map { it.x })
+        assertEquals(null, gate.lastCut)
+        val second = gate.finish() as PenStrokeVerdict.Save
+        assertEquals(listOf(200f, 210f), second.points.map { it.x })
+        val st = gate.stats()
+        assertEquals(1, st.strokesCut)
+        assertEquals(2, st.strokesSaved)
+        assertEquals(2, st.strokesSeen)
+        assertEquals(0, st.revivedPendingSamples)
+        // 보류 두 개는 앞 획의 끝 꼬리로 버렸다(10 → 60 → 120 = 110px)
+        assertEquals(2, st.droppedTailSamples)
+        assertEquals(110f, st.droppedTailLengthPx, 0.001f)
+    }
+
+    @Test
+    fun 끊고_다시_누른_새_획이_확정을_못_넘으면_새_획만_버린다() {
+        val gate = PenGate()
+        gate.accept(s(0, 0f, 0.3f))
+        gate.accept(s(4, 10f, 0.05f))
+        gate.accept(s(8, 20f, 0.1133f))
+        assertEquals(listOf(0f), checkNotNull(gate.lastCut).points.map { it.x })
+        gate.accept(s(12, 30f, 0.05f))
+        assertEquals(PenStrokeVerdict.Discard(PenStrokeVerdict.Reason.NEVER_ALIVE), gate.finish())
+        assertEquals(1, gate.stats().strokesSaved)
+    }
+
+    @Test
+    fun 되살리기_거리를_넘으면_끊는다() {
+        val gate = PenGate(PenGateConfig(reviveMaxPx = 25f))
+        gate.accept(s(0, 0f, 0.3f))
+        gate.accept(s(4, 10f, 0.05f))
+        gate.accept(s(8, 20f, 0.05f))
+        gate.accept(s(12, 30f, 0.3f)) // 보류 경로 30px > 25
+        assertEquals(listOf(0f), checkNotNull(gate.lastCut).points.map { it.x })
+        assertEquals(1, gate.stats().strokesCut)
+    }
+
+    @Test
+    fun UP_표본이_끊으면_앞_획은_lastCut_에_남는다() {
+        val gate = PenGate()
+        gate.accept(s(0, 0f, 0.3f))
+        gate.accept(s(4, 10f, 0.05f))
+        val v = gate.finish(s(8, 20f, 0.3f))
+        assertEquals(listOf(0f), checkNotNull(gate.lastCut).points.map { it.x })
+        assertEquals(listOf(20f), (v as PenStrokeVerdict.Save).points.map { it.x })
+    }
+
+    @Test
+    fun 웹이_보낸_gate_값을_쓴다() {
+        val c = PenGateConfig.fromWeb(0.1, 0.08, 0.25, 60.0)
+        assertEquals(PenGateConfig(onThreshold = 0.1f, offThreshold = 0.08f, confirmThreshold = 0.25f, reviveMaxPx = 60f), c)
+        // 빠진 칸(NaN)은 그 칸만 기본값
+        assertEquals(PenGateConfig(reviveMaxPx = 30f), PenGateConfig.fromWeb(Double.NaN, Double.NaN, Double.NaN, 30.0))
+    }
+
+    @Test
+    fun gate_값이_이상하면_통째로_기본값() {
+        val d = PenGateConfig()
+        assertEquals(d, PenGateConfig.fromWeb(-1.0, 0.09, 0.2, 0.0)) // 0 이하 문턱
+        assertEquals(d, PenGateConfig.fromWeb(0.05, 0.09, 0.2, 0.0)) // 끄는 문턱이 켜는 문턱보다 높음
+        assertEquals(d, PenGateConfig.fromWeb(0.09, 0.09, 0.05, 0.0)) // 확정이 켜기보다 낮음
+        assertEquals(d, PenGateConfig.fromWeb(0.09, 0.09, 1.5, 0.0)) // 필압은 1 을 넘지 않는다
+        assertEquals(d, PenGateConfig.fromWeb(0.09, 0.09, 0.2, -5.0)) // 음수 거리
+        assertEquals(d, PenGateConfig.fromWeb(0.09, 0.09, 0.2, 10_000.0)) // 윗한도 넘음
+        assertEquals(d, PenGateConfig.fromWeb(Double.POSITIVE_INFINITY, 0.09, 0.2, 0.0)) // 숫자가 아님
     }
 
     @Test

@@ -17,6 +17,9 @@
   var KEEP_IDS = 64; // 받은 stroke 번호 — 같은 번호가 다시 오면 넣지 않고 ack 만
   var KEY_RE = /^[a-z]{1,8}$/;
   var STR_RE = /^[a-z0-9_.-]{1,24}$/; // pen_log.py 와 같은 규칙(키 40 · 수 목록 64 · 한 번에 1~20획)
+  // 앱 펜 문턱(앱 0.3.8+ 가 open 의 gate 로 받는다, 옛 앱은 모르는 칸이라 무시). 값을 바꾸면 앱을 다시 깔지 않아도 된다.
+  // revive_px 0 = 힘이 빠졌다 다시 누르면 늘 선을 끊는다(12-17). 손바닥 때문에 선이 끊긴다는 말이 나오면 60 쯤으로 올린다.
+  var GATE = { on: 0.09, off: 0.09, confirm: 0.2, revive_px: 0 };
   var st = { ready: false, app: '', cur: null, feeding: false, raf: 0 };
 
   function r1(v) { return Math.round(v * 10) / 10; }
@@ -63,7 +66,7 @@
     c.tool = JSON.stringify(m);
     c.mk = v ? JSON.stringify(v) : '';
     var r = v ? v.rect : rectOf(c);
-    post({ t: 'open', rect: r, clip: v ? v.rect : clipOf(c), dpr: dpr(), base_w: v ? v.fw : s.base.w, base_h: v ? v.fh : s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha });
+    post({ t: 'open', rect: r, clip: v ? v.rect : clipOf(c), dpr: dpr(), base_w: v ? v.fw : s.base.w, base_h: v ? v.fh : s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha, gate: GATE });
   }
   function sync(c) { // 바뀐 것만 보낸다
     var s = c.x.s;

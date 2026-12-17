@@ -47,6 +47,10 @@ private typealias Summary = Map<String, Any>
  *
  * pen · marker: PenGate 를 통과한 점만 젖은 선으로 그리고, 획 잇기([Stitcher]) 기다림이 끝나면 stroke 로 보낸다.
  * arrow · eraser · text: PenGate 를 통과한 점을 feed 로 넘긴다(젖은 선 없음).
+ *
+ * 한 조각 = PenGate 한 획. 펜을 대고 있는 채 힘이 빠졌다 다시 누르면 PenGate 가 획을 끊는다(12-17).
+ * 그러면 한 포인터 DOWN~UP 안에서 앞 조각을 UP 때처럼 닫아 보내고 새 조각을 연다([cutSegment]).
+ * PenGate 값은 웹이 open 에 보낸 gate(BRIDGE.md, 0.3.8+)이고, 없으면 앱 기본값이다.
  */
 @SuppressLint("ViewConstructor")
 class InkOverlay(
@@ -57,7 +61,7 @@ class InkOverlay(
 
     private val wet = InProgressStrokesView(context)
     private val predictor = MotionEventPredictor.newInstance(this)
-    private val gate = PenGate()
+    private var gate = PenGate()
     private val stitcher = Stitcher()
     private val smoother = Smoother()
     private val palmMajorPx = PALM_MAJOR_MM / 25.4f * resources.displayMetrics.xdpi
@@ -241,7 +245,21 @@ class InkOverlay(
     private fun startSegment(ev: MotionEvent, i: Int) {
         requestUnbufferedDispatch(ev)
         penPointer = ev.getPointerId(i)
+        // 웹이 다른 값을 보냈으면 펜을 새로 대는 이때 바꾼다(획 도중에는 안 바꾼다).
+        if (gate.config != bridge.gateConfig) gate = PenGate(bridge.gateConfig)
         val tool = bridge.tool
+        openSegment(tool, ev.eventTime)
+        segPalm = (0 until ev.pointerCount).count { it != i && !isPen(ev.getToolType(it)) }
+        if (tool.draws) {
+            if (stitcher.onDown(ev.eventTime, ev.getX(i), ev.getY(i))) sendHeld()
+        } else if (stitcher.flush()) {
+            sendHeld()
+        }
+        takeSample(sampleOf(ev, i, ev.eventTime, ev.getX(i), ev.getY(i), ev.getPressure(i)))
+    }
+
+    /** 조각 상태를 비우고 새로 연다(펜 DOWN, 또는 PenGate 가 획을 끊었을 때). */
+    private fun openSegment(tool: InkTool, startMs: Long) {
         segTool = tool
         segBrush = if (tool.draws) brushFor(tool) else null
         segAlive = false
@@ -255,23 +273,19 @@ class InkOverlay(
         smoother.reset()
         segN = 0
         segPmax = 0f
-        segFirstMs = ev.eventTime
-        segLastMs = ev.eventTime
+        segFirstMs = startMs
+        segLastMs = startMs
         segLen = 0f
-        segPalm = (0 until ev.pointerCount).count { it != i && !isPen(ev.getToolType(it)) }
-        segGapMs = if (lastPenUpMs > 0) ev.eventTime - lastPenUpMs else -1L
+        segPalm = 0
+        segGapMs = if (lastPenUpMs > 0) startMs - lastPenUpMs else -1L
         segStats = gate.stats()
-        if (tool.draws) {
-            if (stitcher.onDown(ev.eventTime, ev.getX(i), ev.getY(i))) sendHeld()
-        } else if (stitcher.flush()) {
-            sendHeld()
-        }
-        takeSample(sampleOf(ev, i, ev.eventTime, ev.getX(i), ev.getY(i), ev.getPressure(i)))
     }
 
     /** 표본 하나를 PenGate 에 넣고, 그려도 된다고 한 점을 젖은 선 · feed 로 보낸다. */
     private fun takeSample(s: PenSample) {
-        val tool = segTool ?: return
+        var tool = segTool ?: return
+        val out = gate.accept(s)
+        if (gate.lastCut != null && cutSegment(tool, s)) tool = segTool ?: return
         if (segN == 0) {
             segMinX = s.x; segMaxX = s.x; segMinY = s.y; segMaxY = s.y
         } else {
@@ -284,7 +298,6 @@ class InkOverlay(
         segN++
         if (s.pressure > segPmax) segPmax = s.pressure
         segLastMs = s.tMs
-        val out = gate.accept(s)
         if (out.isEmpty()) return
         if (!segAlive) {
             segAlive = true
@@ -393,6 +406,45 @@ class InkOverlay(
         }
     }
 
+    /**
+     * PenGate 가 획을 끊었다(펜을 대고 있는 채 힘이 빠졌다 다시 누름, 12-17). 앞 조각은 마지막으로 그린 점에서
+     * UP 때와 같은 길로 닫아 보내고(젖은 선 끝내기 · stroke 또는 feed up · 요약 한 줄), 새 조각을 연다.
+     * 새 표본 [s] 는 이미 새 획으로 PenGate 에 들어갔다. 돌려주는 값: 새 조각을 열었는가.
+     *
+     * text 는 끊지 않는다 — 웹은 펜을 뗀 자리에 글자 상자를 연다(pointerup). 끊으면 상자가 두 번 열린다.
+     * 그래서 글자는 한 동작 그대로 두고, 앞 획 판정만 버린다.
+     */
+    private fun cutSegment(tool: InkTool, s: PenSample): Boolean {
+        if (tool.name == "text") return false
+        if (tool.draws) {
+            saveDrawn(segLastMs, cut = true)
+            // 끊은 앞 획은 기다리지 않고 바로 보낸다 — 획 잇기가 켜져 있어도 새 조각이 도로 붙지 않게.
+            stitcher.flush()
+            sendHeld()
+        } else {
+            segEnd?.let { sendFeed("up", it) }
+            DiagQueue.add(summary(true, false, cut = true))
+        }
+        segWet = null
+        lastPenUpMs = segLastMs
+        openSegment(tool, s.tMs)
+        if (tool.draws) stitcher.onDown(s.tMs, s.x, s.y)
+        return true
+    }
+
+    /** 저장으로 끝난 pen · marker 조각: 젖은 선을 끝내고 보낼 획(held)에 넣는다. 돌려주는 값: 앞 획에 이어졌는가. */
+    private fun saveDrawn(endMs: Long, cut: Boolean = false): Boolean {
+        smoother.drain().forEach(::drawPoint)
+        finishWet()
+        val end = checkNotNull(segEnd)
+        val joined = stitcher.onSaved(end.x, end.y, endMs)
+        if (!joined) dropHeldIfAny()
+        heldPts += segPts
+        segWet?.let { heldWet += it }
+        heldDiag += summary(true, joined, cut = cut)
+        return joined
+    }
+
     private fun finishSegment(upMs: Long) {
         val tool = segTool
         val verdict = gate.finish()
@@ -402,14 +454,7 @@ class InkOverlay(
         if (tool == null) return
         if (verdict is PenStrokeVerdict.Save) {
             if (tool.draws) {
-                smoother.drain().forEach(::drawPoint)
-                finishWet()
-                val end = checkNotNull(segEnd)
-                val joined = stitcher.onSaved(end.x, end.y, upMs)
-                if (!joined) dropHeldIfAny()
-                heldPts += segPts
-                segWet?.let { heldWet += it }
-                heldDiag += summary(true, joined)
+                saveDrawn(upMs)
                 if (Stitch.ENABLED) {
                     scheduleDue()
                 } else {
@@ -586,7 +631,7 @@ class InkOverlay(
         return Brush.createWithColorIntArgb(StockBrushes.marker(), color, size, BRUSH_EPSILON)
     }
 
-    private fun summary(saved: Boolean, joined: Boolean, canceled: Boolean = false): Summary {
+    private fun summary(saved: Boolean, joined: Boolean, canceled: Boolean = false, cut: Boolean = false): Summary {
         val st = gate.stats()
         return DiagSummary.app(
             saved = saved,
@@ -603,6 +648,7 @@ class InkOverlay(
             model = MODEL_TAG,
             canceled = canceled,
             palm = segPalm,
+            cut = cut,
         )
     }
 
