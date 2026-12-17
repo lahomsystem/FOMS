@@ -154,7 +154,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 }
 
 /* ── 시공 첫 화면 [휴무 신청] 단추(시안 258줄 — 전체 목록 단추 아래 10px, 옆에 '대기 N') ── */
-.erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: 10px; }
+.erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: -2px; } /* 부모 칸 틈 12px - 2 = 시안 258줄 앞 단추 margin-bottom:10px */
 .fdo-home-cnt {
   margin-left: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
   border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
