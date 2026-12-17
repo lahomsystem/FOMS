@@ -5,12 +5,25 @@
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 __all__ = [
     "first_product_name_from_structured_data",
     "normalize_construction_workers",
+    "strip_worker_name_digits",
 ]
+
+# 글자 바로 뒤에 붙은 숫자(띄어 쓴 것 포함) — '고동일145' · '장동준 23'
+_TRAILING_DIGITS = re.compile(r"(?<=[가-힣A-Za-z])\s*\d+$")
+
+
+def strip_worker_name_digits(name: str) -> str:
+    """시공자 이름 끝에 붙은 숫자를 뗀다 — 숫자가 붙으면 계정 이름과 달라져 그 사람 '내 일정'에서 빠진다(사장님 2026-12-17).
+
+    운영 시공자 이름(출고 설정 목록 · 모든 주문)에 숫자로 끝나는 이름은 하나도 없다(12-17 운영 조회, #5960 한 건만 잘못 적힘).
+    """
+    return _TRAILING_DIGITS.sub("", name).strip()
 
 
 def first_product_name_from_structured_data(structured_data: dict) -> str:
@@ -39,7 +52,7 @@ def normalize_construction_workers(value: Any) -> list[str]:
             raw_name = item.get('name') or item.get('text') or item.get('value') or ''
         else:
             raw_name = item
-        name = str(raw_name or '').strip()
+        name = strip_worker_name_digits(str(raw_name or '').strip())
         if name and name not in workers:
             workers.append(name)
     return workers

@@ -33,6 +33,7 @@ import copy
 from typing import Any, Dict, List, Optional
 
 from foms.services.orders.as_cycle_service import current_cycle
+from foms.services.orders.structured_data_readers import strip_worker_name_digits
 from foms.services.shipment.item_load import ITEM_LOAD_KEY
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, apply_order_workers, set_item_workers
 
@@ -133,7 +134,7 @@ def _normalize_workers(raw: Any) -> List[str]:
             name = str(item.get("name") or item.get("text") or "")
         else:
             name = str(item or "")
-        name = name.strip()[:SETTINGS_STRING_MAX]
+        name = strip_worker_name_digits(name.strip()[:SETTINGS_STRING_MAX])
         if not name or name in out:
             continue
         out.append(name)
