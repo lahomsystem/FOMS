@@ -51,7 +51,9 @@ from foms.services.orders.structured_data_readers import (
 )
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split, normalize_item_workers, order_names
 from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
-from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY
+from foms.services.shipment.main_installers import (
+    MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY, keep_main_on_change,
+)
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_flag_permissions import (
     can_toggle_factory2_flag,
@@ -244,6 +246,8 @@ def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: d
     shipment['construction_workers'] = _normalize_construction_workers(
         shipment.get('construction_workers')
     )
+    # AS 를 받은 주문에서 시공 담당자를 바꾸면 바꾸기 전 이름을 본 시공자 칸에 남긴다(아직 비었을 때만 — main_installers).
+    keep_main_on_change(old_sd, structured_data)
 
 
 _OPERATIONAL_TOP_LEVEL_KEYS = (

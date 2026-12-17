@@ -36,6 +36,7 @@ from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.structured_data_readers import strip_worker_name_digits
 from foms.services.shipment.item_load import ITEM_LOAD_KEY
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, apply_order_workers, set_item_workers
+from foms.services.shipment.main_installers import keep_main_on_change
 
 #: site_extra color 고정 enum (report §2.2). 이 밖의 값은 저장 전 기본색으로 정규화한다.
 SITE_EXTRA_COLORS: tuple[str, ...] = (
@@ -210,6 +211,8 @@ def apply_shipment_settings(structured_data: Any, payload: Any,
         shipment[key] = value
     if isinstance(payload, dict) and ITEM_WORKERS_KEY in payload:
         set_item_workers(sd, normalize_item_workers_payload(payload.get(ITEM_WORKERS_KEY)), sep_map)
+    # AS 를 받은 주문에서 시공자를 바꾸면 바꾸기 전 이름을 본 시공자 칸에 남긴다(아직 비었을 때만 — main_installers).
+    keep_main_on_change(structured_data, sd)
     if isinstance(payload, dict) and "as_note" in payload:
         text = str(payload.get("as_note") or "").replace("\r\n", "\n").strip()[:AS_NOTE_MAX]
         if text:
