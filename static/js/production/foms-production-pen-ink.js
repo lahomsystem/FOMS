@@ -5,7 +5,7 @@
  * 좌표 = 가로 1478 기준(세로는 그림 비율). rect · clientX 는 보이는 px 라 쓰는 층 rect 와의 비로 바꾼다(화면 크기 배율 · 확대와 상관없다).
  * 층 자리 = 그림의 배치 크기(offset* — 배율 전 CSS px), 확대 transform 은 zoom 파일이 그림과 같이 붙인다. 지우개 = 댄 것 하나 통째로(굵은 투명 선).
  * 한 개의 꼴(서버 약속 §3-2): pen {type, points, stroke, strokeWidth, opacity?(형광펜 0.4)} · arrow {type, points 넷, stroke, strokeWidth} ·
- * text {type, x, y, text(40자), fill, fontSize}. 받는 값 한도를 여기서도 지킨다: 색 넷 · 굵기 넷 · 300개 · 한 선 값 2,000(넘으면 이어서 새 선).
+ * text {type, x, y, text(40자), fill, fontSize}. 받는 값 한도를 여기서도 지킨다: 색 넷 · 굵기 넷 · 2만 개 · 한 선 값 2,000(넘으면 이어서 새 선).
  * PNG 는 화면 밖 캔버스에 펜 기록만 그린다(도면 그림을 안 그려 캔버스가 잠기지 않는다 — 서버가 원본 위에 얹는다). */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
   var WIDTH = { min: 1, max: 9, step: 0.5 }; function okWidth(v) { return typeof v === 'number' && isFinite(v) && v >= 0.2 && v <= WIDTH.max && Math.abs(v * 20 - Math.round(v * 20)) < 1e-6; } // 펜 굵기 밀대(12-16 사장님 "밀대 하나" · "가장 가늘게 1") — 서버 drawing_note_write._width 와 같은 범위(받는 쪽 0.2 ~ 9 · 0.05 칸, 밀대는 WIDTH 1 ~ 9)
   var MARKER = { stroke: '#ffd400', strokeWidth: 24, opacity: 0.4 };
   var TOOLS = ['pen', 'marker', 'text', 'arrow', 'erase'];
-  var MAX_OBJS = 300;
+  var MAX_OBJS = 20000;
   var MAX_NUMS = 2000; // 한 선의 points 값 개수 — 서버 한도(한 선 2,000점) 안에서 끊고 이어서 새 선
   var MAX_TEXT = 40;
   var FONT = 38;

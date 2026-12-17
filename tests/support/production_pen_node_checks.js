@@ -108,6 +108,7 @@ const document = {
   elementFromPoint: (x, y) => hitTest(x, y),
   addEventListener(t, f) { (D.docListeners[t] = D.docListeners[t] || []).push(f); }, dispatchEvent() { return true; },
 };
+class Blob { constructor(parts, opts) { this.blob = parts.join(''); this.type = (opts && opts.type) || ''; } }  // 12-17 기록 원본 파일 칸
 class FormData {
   constructor() { this.entries = []; }
   append(k, v, name) { this.entries.push([k, v, name || null]); }
@@ -117,7 +118,7 @@ function resolveWrite() {
   return r || { ok: true, kind: 'ok', status: 200, data: { success: true, data: { note: { version: 1, view_url: '/api/files/view/orders/1/production/n1.png', by: '김재단', at: '11/28 10:00' } }, error: null }, message: '' };
 }
 const ctx = {
-  console, JSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isNaN, isFinite, encodeURIComponent, document, FormData,
+  console, JSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isNaN, isFinite, encodeURIComponent, document, FormData, Blob,
   Date: { now: () => clock }, location: { search: want.search || '' }, setInterval: (f) => intervals.push(f),
   setTimeout: () => { calls.timers += 1; return calls.timers; }, clearTimeout: () => {},
   fomsUiZoom: () => want.ui_zoom || 1,

@@ -53,9 +53,9 @@ HIGHLIGHT_COLOR, HIGHLIGHT_WIDTH, HIGHLIGHT_OPACITY = "#ffd400", 24, 0.4
 HIGHLIGHT_WIDTHS = (24, 12, 8, 6)  # 형광펜 24 와 돋보기 칸 2 · 3 · 4배(24 ÷ 배율, 12-16 사장님 "배율만큼 가늘게")
 # 펜 · 화살표 굵기: 1 ~ 9 를 0.5 씩(12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 옛 단추 3 · 5 · 9 도 이 안)
 STROKE_WIDTH_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_STEP = 0.2, 9, 0.05
-MAX_OBJECTS = 300
+MAX_OBJECTS = 20000  # 사실상 끝없이(12-17 사장님 "무한대로 저장") — 기록 원본 8MB 가 진짜 막이다
 MAX_POINTS = 2000  # 한 선의 점(x, y 한 쌍) 수
-MAX_NOTE_BYTES = 400 * 1024  # 검사한 기록 원본(빈칸 없는 JSON) 전체
+MAX_NOTE_BYTES = 8 * 1024 * 1024  # 검사한 기록 원본(빈칸 없는 JSON) 전체
 MAX_TEXT_CHARS = 40
 FONT_SIZE_RANGE = (8, 200)
 COORD_LIMIT = 100_000

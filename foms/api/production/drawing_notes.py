@@ -41,9 +41,9 @@ from foms.services.production.home_access import can_view_production_home
 
 production_drawing_notes_bp = Blueprint("production_drawing_notes", __name__, url_prefix="/api/production")
 
-#: ``payload`` 글의 상한(검사 전 — 기록 원본 400KB 는 검사가 따로 잰다). 넘으면 바로 413. 폼 칸 하나가 1 MiB 를 넘으면 그 앞에서
+#: ``payload`` 글의 상한(검사 전 — 기록 원본 8MB 는 검사가 따로 잰다). 넘으면 바로 413. 옛 화면처럼 폼 칸으로 보내 1 MiB 를 넘으면 그 앞에서
 #: 플랫폼(``foms/platform/request_limits.py``)이 413 ``REQUEST_BODY_TOO_LARGE`` 로 먼저 막는다.
-MAX_PAYLOAD_CHARS = 1_000_000
+MAX_PAYLOAD_CHARS = 12_000_000
 _READ_FAILED = "기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."
 
 
@@ -92,6 +92,12 @@ def _seen_version(value: Any) -> int:
 def _put_job() -> NoteJob:
     """``multipart/form-data`` 몸 → :class:`NoteJob`(기록 원본 · 좌표 기준은 버전 견줌 뒤에 서비스가 검사한다)."""
     raw = request.form.get("payload")
+    payload_file = request.files.get("payload")  # 12-17 새 화면은 파일 칸으로 보낸다(폼 칸 1 MiB 한도 밖)
+    if raw is None and payload_file is not None:
+        try:
+            raw = payload_file.read(MAX_PAYLOAD_CHARS * 4 + 1).decode("utf-8")
+        except UnicodeDecodeError:
+            raise NoteRefusal("BAD_REQUEST") from None
     if not isinstance(raw, str) or not raw:
         raise NoteRefusal("BAD_REQUEST")
     if len(raw) > MAX_PAYLOAD_CHARS:
