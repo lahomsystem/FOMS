@@ -99,8 +99,10 @@
     var fresh = e.changedTouches ? e.changedTouches.length : 0;
     if (e.type === 'touchstart' && all <= fresh) { s.bad = false; } // 첫 손 = 새 묶음(끝을 못 봤어도 여기서 푼다)
     if (!editing()) { s.bad = false; return false; }
-    if (!s.bad) {
-      s.why = inking() ? '펜 쓰는 중' : wide(e.changedTouches) || wide(e.touches) ? '손바닥(넓음)' : now() - s.penAt < NEAR_MS ? '펜 가까움' : '';
+    // 두 손가락(벌리기 · 오므리기)은 크기를 보지 않는다 — 이 판은 손끝도 반지름 19 ~ 61px 로 잡힌다(12-17 기기 실측, 사장님 "두 손가락이면 받기")
+    var two = all >= 2;
+    if (!s.bad || (two && s.why === '손바닥(넓음)')) {
+      s.why = inking() ? '펜 쓰는 중' : !two && (wide(e.changedTouches) || wide(e.touches)) ? '손바닥(넓음)' : now() - s.penAt < NEAR_MS ? '펜 가까움' : '';
       s.bad = !!s.why;
     }
     var bad = s.bad;
