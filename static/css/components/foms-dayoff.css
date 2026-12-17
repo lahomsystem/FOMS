@@ -153,6 +153,13 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
   border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
 }
 
+/* ── 시공 첫 화면 [휴무 신청] 단추(시안 258줄 — 전체 목록 단추 아래 10px, 옆에 '대기 N') ── */
+.erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: 10px; }
+.fdo-home-cnt {
+  margin-left: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
+  border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
+}
+
 /* ── 시공 첫 화면 주 달력 "휴무"(시안 219줄) ── */
 .erp-construction-mobile-v2 .fld-week__day.fld-week__day--off .fld-week__num { color: #D64A6B; }
 .erp-construction-mobile-v2 .fld-week__day--off .fld-week__dot { display: none; }

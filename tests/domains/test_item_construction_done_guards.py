@@ -45,6 +45,9 @@ def test_final_complete_replay_returns_the_first_body(client, monkeypatch, visit
 
     calls: list = []
     monkeypatch.setattr(item_done, "notify_partner_construction_done", lambda db, order: calls.append(order.id))
+    done_notices: list = []  # 설계서 2026-12-17 §3 — 제품마다 끝내는 길도 완료 알림을 부른다(목표 #26)
+    monkeypatch.setattr(item_done, "notify_construction_done",
+                        lambda db, order, names, actor_user_id=None: done_notices.append(order.id))
     _login(client)
     oid = _make_order("PRODUCTION")
     assert _start(client, oid).status_code == 200
@@ -62,6 +65,7 @@ def test_final_complete_replay_returns_the_first_body(client, monkeypatch, visit
     assert again.get_json() == first.get_json()
     assert _fresh(oid).mutation_version == version
     assert _events(oid, "CONSTRUCTION_COMPLETED") == 1 and calls == [oid]
+    assert done_notices == [oid]  # 첫 방문(일부만 끝)은 안 부르고, 마지막 완료 한 번만 · 다시 보내기는 안 부름
 
 
 def test_partial_visit_replay_returns_the_first_body(client):

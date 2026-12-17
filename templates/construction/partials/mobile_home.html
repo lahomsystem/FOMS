@@ -92,6 +92,11 @@
   {%- endif %}
 
   <a class="fld-listlink" href="{{ url_for(_self, view='list', sort='construction_date') }}"><i class="fas fa-list" aria-hidden="true"></i>전체 목록으로 보기</a>
+  {#- 휴무 신청 단추(시안 2026-12-17-installer-dayoff_mockup.html 258줄 · 12-18 사장님 '첫 화면 단추도 넣기') — 시공팀만.
+      누르면 dayoff-mine.js 가 신청 창을 띄우고, 기다리는 신청 수를 '대기 N' 으로 채운다. -#}
+  {%- if current_user and (current_user.team or '') == 'CONSTRUCTION' %}
+  <a class="fld-listlink fld-listlink--dayoff" href="{{ url_for(_self, dayoff='1') }}" data-foms-dayoff-open><i class="fas fa-moon" aria-hidden="true"></i>휴무 신청<span class="fdo-home-cnt" data-foms-dayoff-wait hidden></span></a>
+  {%- endif %}
 </section>
 
 {#- 출발 전 자재 확인 — 카드의 [자재 확인]이 여는 패킹 시트(옛 목록 mobile_queue.html 과 같은 것). 이 첫 화면 갈래에서만 한 번 싣고,
