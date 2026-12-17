@@ -15,6 +15,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable, List, Optional
 
+from sqlalchemy import or_
+
 from foms.services.datetime_kst import get_today_kst, now_kst
 from foms.services.geocode_helpers import get_order_display_address
 from foms.services.notifications.installer_notice_text import (
@@ -35,11 +37,13 @@ from foms.services.notifications.production_defect_notice import sales_names
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import (
     _recipients_by_name,
+    broad_recipient_ids,
     fan_out_new_notification,
     resolve_recipients_for_notification,
     team_condition,
 )
 from foms.services.shipment.item_workers import clean_names, norm_name, order_names
+from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, normalize_name_list
 from models import Notification, User
 
 logger = logging.getLogger(__name__)
@@ -172,6 +176,32 @@ def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> in
         return 0
 
 
+def _sales_outside_done_teams(db: Any, order: Any, sales: Optional[str]) -> Optional[str]:
+    """영업 담당 이름 가운데 출고 · CS · 회계 팀 줄로 이미 받는 사람만 닿는 이름을 뺀다(한 사람에게 두 번 가지 않게).
+
+    출고 팀원이 그 주문 영업 담당이기도 하면 팀 줄과 담당 줄 두 장을 받았다(2026-12-17 스테이징 종 목록에 같은 완료 알림 두 장).
+    이름마다 담당 이름 경로로 닿는 사람(:func:`_recipients_by_name`)을 보고, 그 가운데 세 팀 밖 사람이 한 명이라도 있으면 이름을 남긴다.
+
+    Args:
+        db: 알리기 세션.
+        order: 완료된 주문.
+        sales: :func:`sales_names` 값(``"서하나, 서두리"`` 꼴 또는 None).
+
+    Returns:
+        남길 이름을 이어 쓴 값, 없으면 None.
+    """
+    names = normalize_name_list(sales)
+    if not names:
+        return None
+    by_name = _recipients_by_name(db, names, order.id)
+    reached = set().union(*by_name.values())
+    if not reached:
+        return MANAGER_NAMES_SEPARATOR.join(names)
+    in_teams = broad_recipient_ids(db, or_(*[team_condition(team) for team in DONE_TEAMS]), User.id.in_(sorted(reached)))
+    kept = [name for name in names if not by_name.get(name) or by_name[name] - in_teams]
+    return MANAGER_NAMES_SEPARATOR.join(kept) if kept else None
+
+
 def notify_construction_done(db: Any, order: Any, installer_names: Iterable[str], *,
                              actor_user_id: Any = None) -> int:
     """기사님이 [시공 완료]를 누른 뒤 출고 · CS · 회계 팀과 그 주문 영업 담당에게 알림. 커밋 뒤에 부른다.
@@ -193,7 +223,7 @@ def notify_construction_done(db: Any, order: Any, installer_names: Iterable[str]
         common = dict(order_id=order.id, notification_type=TYPE_DONE, target_type="ORDER", title=TITLE_DONE,
                       message=text, created_by_user_id=actor_user_id, is_read=False)
         rows = [Notification(target_team=team, **common) for team in DONE_TEAMS]
-        sales: Optional[str] = sales_names(db, order)
+        sales: Optional[str] = _sales_outside_done_teams(db, order, sales_names(db, order))
         if sales:
             rows.append(Notification(target_manager_name=sales, **common))
         return _save_and_push(db, rows, actor_user_id, realtime=True)
