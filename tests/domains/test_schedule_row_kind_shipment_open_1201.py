@@ -101,7 +101,8 @@ def test_shipment_rows_and_strip_agree_for_as_order_before_production(app, clien
 
 
 def test_construction_and_as_screens_keep_before_production_as_order_as_before(app) -> None:
-    """결정 범위 밖은 그대로 — 시공 탭 첫 화면은 도면 단계 AS 집의 시공일을 넣지 않는다(AS 아닌 도면 집도 안 든다).
+    """시공 탭 첫 화면은 도면 단계 AS 집의 시공일을 넣지 않는다. AS 아닌 도면 집은 2026-12-17 부터 '도면 대기'로 든다
+    (출고팀이 시공일을 잡으면 단계와 상관없이 보인다).
     AS 접수는 도면 단계 주문의 시공자 칸을 이제 안 비운다(사장님 2026-12-01 답 121 "만들기 전 주문은 시공자 유지" —
     자세한 시험은 test_as_register_keeps_workers_before_production_1201.py)."""
     from foms.services.orders.as_cycle_service import clears_workers_on_register
@@ -110,5 +111,6 @@ def test_construction_and_as_screens_keep_before_production_as_order_as_before(a
     plain_drawing = _order("가짜시공탭도면일반", stage="DRAWING", cons=_d(0))
     prod_as = _order("가짜시공탭생산AS", stage="PRODUCTION", status="AS_RECEIVED", cons=_d(0))  # 대조군: 든다
     rows = _rows(_first(selected=_d(0)))
-    assert prod_as in rows and drawing_as not in rows and plain_drawing not in rows
+    assert prod_as in rows and drawing_as not in rows  # 대조군: 도면 단계 AS 집의 시공일 줄은 짝이 안 맞아 빠진다
+    assert plain_drawing in rows and rows[plain_drawing]["stage"] == "도면 대기"
     assert clears_workers_on_register(db_session.get(Order, drawing_as), {"construction_workers": ["가짜기사"]}) is False

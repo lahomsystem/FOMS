@@ -33,8 +33,10 @@ __all__ = [
     "build_construction_row_dtos",
 ]
 
-#: 고객컨펌 단계(이름 · 코드 둘 다 — 옛 주문은 이름으로 적혀 있다). 시공일이 코앞인데 여기 머문 집은 시공 화면에 "도면 대기"로 보인다.
-DRAWING_WAIT_STAGE_CODES: tuple[str, ...] = ("고객컨펌", STAGE_NAME_TO_CODE["고객컨펌"])
+#: 생산에 아직 안 넘어간 단계(주문접수 · 실측 · 도면 · 고객컨펌 — 이름 · 코드 둘 다, 옛 주문은 이름으로 적혀 있다).
+#: 출고팀이 시공일을 잡았으면 여기 머문 집도 시공 화면에 "도면 대기"로 보인다(사장님 2026-12-17).
+DRAWING_WAIT_STAGE_CODES: tuple[str, ...] = tuple(
+    v for name in ("주문접수", "실측", "도면", "고객컨펌") for v in (name, STAGE_NAME_TO_CODE[name]))
 DRAWING_WAIT_LABEL = "도면 대기"
 
 _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")

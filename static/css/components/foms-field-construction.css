@@ -524,6 +524,21 @@
     color: var(--fld-ink);
   }
 
+  /* 협력사 희망 시공일로 든 카드 — 시간 글 옆 하늘색 알약(출고 탭 '협력사 희망' 칩과 같은 색). 우리 시공일이 잡히면 사라진다. */
+  .erp-construction-mobile-v2 .fld-card__wish {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid #a9d3f2;
+    border-radius: 999px;
+    background: #e8f4fd;
+    color: #0b5a8f;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
   .erp-construction-mobile-v2 .fld-card__no {
     margin-left: auto;
     font-size: calc(13px * var(--foms-fs, 1));

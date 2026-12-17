@@ -90,24 +90,27 @@ def test_factory_packing_card_flags_packing_split(db) -> None:
     assert result["has_packing_split"] is True
 
 
-def test_focus_order_outside_construction_stage_does_not_draw_site(client, monkeypatch) -> None:
-    """접수 단계 주문을 ?focus_order= 로 열면 현장 상세('시공대기' + [시공 시작])가 없다 — 대조군(시공 단계)은 있다."""
+def test_focus_order_before_production_draws_site_as_drawing_wait_without_start(client, monkeypatch) -> None:
+    """접수 단계 주문(시공일 있음)을 ?focus_order= 로 열면 '도면 대기' 현장 상세가 뜨고 [시공 시작] 은 없다(2026-12-17 —
+    출고팀이 시공일을 잡으면 단계와 상관없이 보인다). 대조군(시공 단계)은 [시공 시작] 이 있다."""
     _login(client, monkeypatch)
     today = get_today_kst().isoformat()
     received = _cons_order("접수", days=[today], stage="RECEIVED")
     cons = _cons_order("시공", days=[today])
     html = client.get(f"{URL}?focus_order={received}", headers=SHELL).get_data(as_text=True)
-    assert "data-fld-detail" not in html and 'data-action="startConstruction"' not in html
+    assert f'data-fld-detail data-order-id="{received}"' in html and 'data-action="startConstruction"' not in html
+    assert "도면 대기" in html
     control = client.get(f"{URL}?focus_order={cons}", headers=SHELL).get_data(as_text=True)
     assert f'data-fld-detail data-order-id="{cons}"' in control
 
 
-def test_phone_site_returns_none_for_stageless_card(db) -> None:
-    """라우트 도우미 단위 — 시공 단계가 아니면 None, 시공 단계면 카드(날짜 글 · AS 접수 여부를 카드가 든다)."""
+def test_phone_site_before_production_is_drawing_wait_card(db) -> None:
+    """라우트 도우미 단위 — 접수 단계도 '도면 대기' 카드(시작 막힘), 시공 단계면 시공대기 카드(날짜 글 · AS 접수 여부를 카드가 든다)."""
     from foms.web.construction.dashboard import _phone_site
 
     received = db_session.get(Order, _cons_order("접수", days=[_d(0)], stage="RECEIVED"))
     cons = db_session.get(Order, _cons_order("시공", days=[_d(0)]))
-    assert _phone_site(db_session, received, _d(0)) is None
+    wait = _phone_site(db_session, received, _d(0))
+    assert wait and wait["stage"] == "도면 대기" and wait["start_blocked"] is True
     site = _phone_site(db_session, cons, _d(0))
     assert site and site["id"] == cons.id and site["day_label"] == "12월 9일(수)" and site["as_received_done"] is False

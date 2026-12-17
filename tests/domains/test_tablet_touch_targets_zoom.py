@@ -332,7 +332,7 @@ def test_2차_바뀐_파일_핀은_20261122w() -> None:
     assert "foms-tablet-day-strip.css') }}?v=20261122w" in ship
     assert "foms-tablet-day-strip.css') }}?v=20261122w" in cons
     # 시공 첫 화면 CSS 는 12-16 '도면 바뀜 · 도면 대기' 노랑 바탕으로 다시 올렸다.
-    assert "tablet-first.css') }}?v=20261216c" in cons
+    assert "tablet-first.css') }}?v=20261217a" in cons
     hist = (ROOT / "templates/orders/partials/history_dashboard_body.html").read_text(encoding="utf-8")
     assert "history-tablet.css') }}?v=20261122w" in hist
 
