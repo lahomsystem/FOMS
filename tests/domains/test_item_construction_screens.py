@@ -286,14 +286,16 @@ def test_pc_list_includes_split_production_order(client, monkeypatch) -> None:
     row = body[body.index(f'<tr class="erp-main-row" data-order-id="{split}"'):]
     row = row[:row.index("</tr>")]
     assert ">생산 · 부분 시공</span>" in row and 'data-action="startConstruction"' in row
-    for oid in (plain, single):  # 대조군: 나눠 시공 아님 · 시공일 하나
-        assert f'data-order-id="{oid}"' not in body
+    for oid in (plain, single):  # 대조군: 나눠 시공 아님 · 시공일 하나 — 시공일이 잡혀 '생산중'으로는 보이되(사장님 12-17) 시공 단추는 없다
+        other = body[body.index(f'<tr class="erp-main-row" data-order-id="{oid}"'):]
+        other = other[:other.index("</tr>")]
+        assert "생산 · 부분 시공" not in other and 'data-action="startConstruction"' not in other
 
     monkeypatch.setenv(FLAG, "0")
     dc.reset_dashboard_cache_runtime_for_tests()
     (resp_off, q_off) = _count(lambda: client.get(URL, headers=SHELL))
     off = resp_off.get_data(as_text=True)
-    assert f'data-order-id="{split}"' not in off and "생산 · 부분 시공" not in off
+    assert "생산 · 부분 시공" not in off  # 끄면 부분 시공 줄 글 · 단추가 없다(시공일이 잡혀 '생산중' 줄로는 보인다, 12-17)
     assert f'data-order-id="{cons}"' in off and f'data-order-id="{cons}"' in body
     assert q_on - q_off <= 1, (q_on, q_off)  # 켜면 후보 쿼리 하나만 더
 
@@ -324,7 +326,9 @@ def test_phone_queue_card_says_split_production(client, monkeypatch) -> None:
     card = body[body.index(f'data-order-id="{split}" data-workflow-stage'):]
     card = card[:card.index("</article>")]
     assert "생산 · 부분 시공" in card and 'data-action="startConstruction"' in card
-    assert f'data-order-id="{plain}" data-workflow-stage' not in body
+    other = body[body.index(f'data-order-id="{plain}" data-workflow-stage'):]  # 시공일 잡힌 생산 집 — 보이되 시공 단추 없음(12-17)
+    other = other[:other.index("</article>")]
+    assert "생산 · 부분 시공" not in other and 'data-action="startConstruction"' not in other
 
 
 def _workmode(app, rows: list[dict]) -> str:
