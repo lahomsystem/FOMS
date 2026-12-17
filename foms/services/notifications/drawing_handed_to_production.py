@@ -7,7 +7,7 @@
   생산팀에는 보내지 않는다(생산 첫 화면에 저절로 뜬다). 협력사 주문은 보내지 않는다.
 - 앱 안 알림(``Notification``) 줄은 넘김과 **같은 트랜잭션**(:func:`apply_drawing_handed_to_production_alert`), 푸시 · 배지 ·
   실시간은 **커밋 뒤**(:func:`finalize_drawing_handed_to_production_alert`). 틀은 ``drawing_customer_confirmed`` 와 같다.
-- 링크: 주문 상세(``push_sender._deep_link`` 기본값).
+- 링크: 주문 상세(``link_target.open_target`` 기본값).
 """
 from __future__ import annotations
 
@@ -75,9 +75,11 @@ def apply_drawing_handed_to_production_alert(
     recipients = sales_recipient_ids(db, order, actor_user_id)
     if not recipients:
         return []
-    message = build_message(order.id, _customer_name(order))
+    customer = _customer_name(order)
+    message = build_message(order.id, customer)
+    title = f"{_TITLE} — {customer}" if customer else _TITLE  # 종 목록 제목 '무슨 일 — 고객 이름'
     rows = [
-        Notification(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=_TITLE, message=message,
+        Notification(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=title, message=message,
                      target_type="USER", target_user_id=uid, created_by_user_id=actor_user_id,
                      created_by_name=actor_name or None, is_read=False)
         for uid in recipients

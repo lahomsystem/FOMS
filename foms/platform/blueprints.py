@@ -458,6 +458,13 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(installer_dayoff_bp)
     app.register_blueprint(shipment_dayoff_bp)
 
+    # --- Lane: 알림 여는 길(HTML 넘김 — GET /erp/notifications/<번호>/open, 설계서 2026-12-17-notification-text-and-link §3-1).
+    # 폰 알림 · 알림 창이 이 길만 가리키고, 받은 사람인지 본 뒤 읽음으로 적고 그 화면으로 넘긴다. 경로가 고유해
+    # shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.web.notification_open import notification_open_bp
+
+    app.register_blueprint(notification_open_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,

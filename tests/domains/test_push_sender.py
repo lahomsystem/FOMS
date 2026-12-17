@@ -229,16 +229,16 @@ def _sent_payload(monkeypatch, ntype, order, username):
 @pytest.mark.parametrize(
     "ntype, title, body_tail",
     [
-        ("DRAWING_TRANSFERRED", "도면 도착 · 김고객", "도면이 준비됐어요"),
-        ("DRAWING_REVISION", "도면 수정 요청 · 김고객", "도면 수정 요청이 들어왔어요"),
-        ("DRAWING_TRANSFER_CANCELLED", "도면 전달 취소 · 김고객", "도면 전달이 취소됐어요"),
+        ("DRAWING_TRANSFERRED", "도면 도착", "도면이 왔습니다. 확인해 주세요"),
+        ("DRAWING_REVISION", "도면 수정 요청", "수정 요청이 들어왔습니다"),
+        ("DRAWING_TRANSFER_CANCELLED", "도면 전달 취소", "도면팀이 전달을 취소했습니다. 받은 도면은 쓰지 마세요"),
     ],
 )
 def test_drawing_push_banner_names_the_customer(db, monkeypatch, ntype, title, body_tail):
     order = _mk_order()
     payload = _sent_payload(monkeypatch, ntype, order, f"cust_{ntype.lower()}")
     assert payload["title"] == title
-    assert payload["body"] == f"주문 #{order.id} (김고객) {body_tail}"
+    assert payload["body"] == f"김고객 #{order.id} · {body_tail}"  # 이름 · 번호는 본문 맨 앞(설계서 §4)
     # 알림 row 의 title/message(주소·메모)는 여전히 배너에 싣지 않는다.
     blob = json.dumps(payload, ensure_ascii=False)
     assert "홍길동" not in blob and "강남" not in blob
@@ -248,7 +248,7 @@ def test_measure_same_day_push_banner_names_the_customer(db, monkeypatch):
     order = _mk_order()
     payload = _sent_payload(monkeypatch, "MEASURE_SAME_DAY_ADDED", order, "cust_meas")
     assert payload["title"] == "긴급 실측 추가"
-    assert payload["body"] == "김고객 실측이 오늘 긴급 추가됐어요"
+    assert payload["body"] == f"김고객 #{order.id} · 오늘 실측이 긴급 추가됐습니다"
 
 
 def test_drawing_transfer_cancelled_is_p1(db):
@@ -259,22 +259,22 @@ def test_drawing_transfer_cancelled_is_p1(db):
 def test_other_order_types_append_customer_to_generic_text(db, monkeypatch):
     order = _mk_order()
     payload = _sent_payload(monkeypatch, "SHIPMENT_ORDER_CHANGED", order, "cust_ship")
-    assert payload["title"] == "출고 일정 변경 · 김고객"
-    assert payload["body"] == f"주문 #{order.id} (김고객) 확인이 필요한 새 알림이 있습니다."
+    assert payload["title"] == "시공일 변경"
+    assert payload["body"] == f"김고객 #{order.id} · 시공일이 바뀌었습니다. 확인해 주세요"
 
 
 def test_customer_name_falls_back_to_column_and_is_trimmed(db, monkeypatch):
     order = _mk_order(customer=None, column_name="  아주  긴 이름을 가진 고객님의 회사 법인 이름  ")
     payload = _sent_payload(monkeypatch, "DRAWING_TRANSFERRED", order, "cust_long")
-    name = payload["title"].split(" · ", 1)[1]
+    name = payload["body"].split(" #", 1)[0]
     assert name.startswith("아주 긴 이름을")
     assert len(name) == 20 and name.endswith("…")
 
 
 def test_push_without_order_keeps_generic_text(db, monkeypatch):
     payload = _sent_payload(monkeypatch, "DRAWING_TRANSFERRED", None, "cust_none")
-    assert payload["title"] == "도면 알림"
-    assert payload["body"] == "확인이 필요한 새 알림이 있습니다."
+    assert payload["title"] == "도면 도착"
+    assert payload["body"] == "도면이 왔습니다. 확인해 주세요"
 
 
 def test_worker_health_push_ignores_order_customer(db, monkeypatch):
@@ -777,7 +777,7 @@ def test_escalation_p1_gate_and_generic_title():
         is_urgent=False,
     )
     assert _should_push(notif) is True
-    assert _generic_title(False, "URGENT_ESCALATION") == "에스컬레이션"
+    assert _generic_title(False, "URGENT_ESCALATION") == "긴급 미확인"
 
 
 def test_finalize_escalation_delivery_emits_and_enqueues(db, monkeypatch):

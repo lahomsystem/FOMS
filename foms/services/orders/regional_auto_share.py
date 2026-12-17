@@ -19,6 +19,7 @@ from foms.services.auth.partner_scope import is_partner_order
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications import push_sender
+from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.drawing_customer_send import drawing_round_info
 from foms.services.orders.revision import lock_order_row
@@ -155,11 +156,11 @@ def has_open_ask(db: Any, order_id: int) -> bool:
 
 # ── 관리자 알림 · 물음 이벤트 ─────────────────────────────────────────────
 
-def _notify_admins(db: Any, order: Order, title: str, message: str) -> None:
+def _notify_admins(db: Any, order: Order, title: str, message: str, facts_kind: str = "regional_share_ask") -> None:
     """관리자 전체에게 알림 1건 + 웹푸시(``app_expiry`` 틀). 알림 줄 실패는 올리고, 푸시 예약 실패는 기록만 한다."""
     notification = Notification(
         order_id=int(order.id), notification_type=NOTIFICATION_TYPE, target_type="ROLE", target_role="ADMIN",
-        is_urgent=False, title=title[:200], message=message,
+        is_urgent=False, title=title[:200], message=message, facts=safe_facts(facts_kind),
     )
     db.add(notification)
     db.flush()
@@ -195,7 +196,7 @@ def record_ask(db: Any, order: Order, reason: str, round: int, transfer_count: i
         db.add(OrderEvent(order_id=order_id, event_type=EVENT_ASK_CLOSED, payload={"superseded": True},
                           created_by_user_id=None))
         db.flush()
-    title = f"고객에게 다시 보낼까요? · {order.customer_name}({order_id})"
+    title = f"지방 도면 확인 — {order.customer_name}"
     db.add(OrderEvent(
         order_id=order_id, event_type=EVENT_ASK,
         payload={"reason": reason, "round": int(round), "transfer_count": int(transfer_count)},
@@ -207,8 +208,8 @@ def record_ask(db: Any, order: Order, reason: str, round: int, transfer_count: i
 
 def notify_admin_send_failed(db: Any, order: Order, error_code: Any) -> None:
     """저절로 보내다 실패했음을 관리자에게 알린다."""
-    title = f"고객에게 도면을 못 보냈습니다 · {order.customer_name}({int(order.id)}) · {error_label(error_code)}"
-    _notify_admins(db, order, title, "지방 주문 대시보드에서 다시 보내 주세요.")
+    title = f"도면 못 보냄 — {order.customer_name} · {error_label(error_code)}"
+    _notify_admins(db, order, title, "지방 주문 대시보드에서 다시 보내 주세요.", "regional_share_failed")
 
 
 def close_ask(db: Any, order: Order, actor_user_id: Optional[int], *, commit: bool = True) -> bool:

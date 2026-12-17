@@ -271,7 +271,7 @@ def test_measure_same_day_is_p1_and_payload_has_no_customer(db, rec):
     body = rec.calls[0]["data"]
     payload = json.loads(body)
     assert payload["title"] == "긴급 실측 추가"
-    assert payload["body"] == "오늘 실측이 긴급 추가됐어요"
+    assert payload["body"] == "오늘 실측이 긴급 추가됐습니다"
     assert payload["tag"] == f"foms-meas-{notif.id}"
     assert payload["renotify"] is True
     assert "requireInteraction" not in payload
@@ -301,7 +301,7 @@ def test_measure_same_day_payload_names_customer_when_order_known(db, rec):
     call = rec.calls[0]
     payload = json.loads(call["data"])
     assert payload["title"] == "긴급 실측 추가"
-    assert payload["body"] == "이실측 실측이 오늘 긴급 추가됐어요"
+    assert payload["body"] == f"이실측 #{order.id} · 오늘 실측이 긴급 추가됐습니다"
     assert payload["tag"] == f"foms-meas-{notif.id}"
     assert call["headers"] == {"Urgency": "high"}
     for secret in ("강남", "14:00"):

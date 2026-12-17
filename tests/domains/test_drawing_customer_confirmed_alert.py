@@ -15,6 +15,7 @@ from db import db_session
 from foms.services.notifications import drawing_customer_confirmed as mod
 from models import Notification, Order
 from tests.support.users import create_user
+from foms.services.notifications.link_target import open_target
 
 _n = itertools.count(1)
 TYPE = "DRAWING_CUSTOMER_CONFIRMED"
@@ -96,7 +97,7 @@ def test_푸시_유형이_등록돼_있고_누르면_도면_작업실로_간다(
     assert ps._generic_title(False, TYPE) == "고객컨펌 완료"
     assert "생산으로 넘겨" in ps._generic_body(False, TYPE)
     notif = Notification(order_id=77, notification_type=TYPE, title="고객컨펌 완료", message="글")
-    assert ps._deep_link(notif) == "/erp/drawing-workbench/77"
+    assert open_target(notif, None, None, phone=True).url == "/erp/drawing-workbench/77"
 
 
 # ── 받는 사람 ────────────────────────────────────────────────────────────────

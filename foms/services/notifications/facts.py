@@ -1,0 +1,122 @@
+"""알림 사실 칸(notifications.facts) 만들기 · 읽기.
+
+설계 정본: ``docs/specs/2026-12-17-notification-text-and-link_SPEC.md`` 3-4절.
+정해진 종류와 정해진 칸만 적는다. 자유로 쓴 글(주소 · 메모 등)은 들어가지 못한다.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+# 생산 쪽 변경 종류
+PRODUCTION_CHANGE_KINDS = (
+    'drawing_hotfix',
+    'drawing_resent',
+    'drawing_revision_requested',
+    'construction_date',
+    'item_cancelled',
+    'order_cancelled',
+)
+
+# 허용 종류 — 새 종류는 여기에 더한다.
+FACT_KINDS = PRODUCTION_CHANGE_KINDS + (
+    'drawing_transferred',
+    'drawing_transferred_revised',
+    'regional_share_ask',
+    'regional_share_failed',
+    'escalated',
+    'urgent_call',
+    'order_content_changed',
+    'shipment_date_changed',
+    'naver_app_expiry',
+    'drawing_file_removed',
+    'drawing_handoff_due',
+)
+
+DATE_FIELDS = ('date_from', 'date_to', 'date')
+NAME_FIELDS = ('owner_name', 'actor_name')
+COUNT_FIELDS = ('count', 'minutes')
+ALLOWED_FIELD_WORDS = ('치수', '색상', '품목', '옵션', '시공일')
+ALLOWED_KEYS = DATE_FIELDS + NAME_FIELDS + COUNT_FIELDS + ('sheets', 'fields', 'source_type')
+
+MAX_NAME_LEN = 20
+MAX_SHEETS = 20
+MAX_SOURCE_TYPE_LEN = 40
+
+_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+_SOURCE_RE = re.compile(r'^[A-Z_]+$')
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _check_date(key: str, value: Any) -> str:
+    from datetime import date as _date
+    if not isinstance(value, str) or not _DATE_RE.match(value):
+        raise ValueError(f'{key}: YYYY-MM-DD 꼴 날짜만 허용')
+    try:
+        _date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f'{key}: 없는 날짜') from exc
+    return value
+
+
+def _check_value(key: str, value: Any) -> Any:
+    if key in DATE_FIELDS:
+        return _check_date(key, value)
+    if key in NAME_FIELDS:
+        if not isinstance(value, str):
+            raise ValueError(f'{key}: 문자열만 허용')
+        return value.strip()[:MAX_NAME_LEN]
+    if key in COUNT_FIELDS:
+        if not _is_int(value) or value < 0:
+            raise ValueError(f'{key}: 0 이상 정수만 허용')
+        return value
+    if key == 'sheets':
+        if not isinstance(value, (list, tuple)) or len(value) > MAX_SHEETS:
+            raise ValueError(f'sheets: 최대 {MAX_SHEETS}개 리스트만 허용')
+        if any(not _is_int(v) or v <= 0 for v in value):
+            raise ValueError('sheets: 양의 정수만 허용')
+        return list(value)
+    if key == 'fields':
+        if not isinstance(value, (list, tuple)):
+            raise ValueError('fields: 리스트만 허용')
+        if any(v not in ALLOWED_FIELD_WORDS for v in value):
+            raise ValueError(f'fields: {ALLOWED_FIELD_WORDS} 중에서만 허용')
+        return list(value)
+    if key == 'source_type':
+        if not isinstance(value, str) or len(value) > MAX_SOURCE_TYPE_LEN or not _SOURCE_RE.match(value):
+            raise ValueError(f'source_type: 영대문자·밑줄 {MAX_SOURCE_TYPE_LEN}자 이내만 허용')
+        return value
+    raise ValueError(f'모르는 칸: {key}')
+
+
+def make_facts(kind: str, **fields: Any) -> dict:
+    """검사를 거친 사실 dict 를 돌려준다. 어긋나면 ValueError. None 값은 뺀다."""
+    if kind not in FACT_KINDS:
+        raise ValueError(f'모르는 kind: {kind!r}')
+    result: dict = {'kind': kind}
+    for key, value in fields.items():
+        if key not in ALLOWED_KEYS:
+            raise ValueError(f'모르는 칸: {key}')
+        if value is None:
+            continue
+        result[key] = _check_value(key, value)
+    return result
+
+
+def safe_facts(kind: str, **fields: Any) -> dict | None:
+    """``make_facts`` 와 같되, 어긋나면 알림을 막지 않도록 ``None`` 을 돌려준다(기록은 남긴다)."""
+    try:
+        return make_facts(kind, **fields)
+    except ValueError:
+        import logging
+        logging.getLogger(__name__).warning('[facts] %s 사실 칸을 적지 못함', kind, exc_info=True)
+        return None
+
+
+def read_facts(notification: Any) -> dict:
+    """알림의 사실 칸을 dict 로 읽는다. 없거나 dict 가 아니면 빈 dict."""
+    value = getattr(notification, 'facts', None)
+    return value if isinstance(value, dict) else {}

@@ -212,12 +212,9 @@
                         // Format time (simple)
                         const time = noti.created_at.substring(5, 16).replace('T', ' '); // MM-DD HH:MM
 
-                        const safeType = String(noti.notification_type || '').replace(/'/g, "\\'");
-                        const safeTab = String(noti.deep_tab || '').replace(/'/g, "\\'");
-                        const safeEventId = String(noti.deep_event_id || '').replace(/'/g, "\\'");
-                        const safeTargetNo = String(noti.deep_target_no || '').replace(/'/g, "\\'");
+                        globalNotificationLinks[noti.id] = noti.deep_link_url || '';
                         html += `
-                            <div class="list-group-item notification-item ${isUnread ? 'unread' : ''}" onclick="readGlobalNotification(${noti.id}, ${noti.order_id || 'null'}, '${safeType}', '${safeTab}', '${safeEventId}', '${safeTargetNo}')">
+                            <div class="list-group-item notification-item ${isUnread ? 'unread' : ''}" onclick="readGlobalNotification(${noti.id})">
                                 <div class="d-flex w-100 justify-content-between align-items-center mb-1">
                                     <strong class="mb-0 text-truncate" style="max-width: 300px;">${escapeHtml(noti.title)}</strong>
                                     <small class="notification-time flex-shrink-0 ms-1">${time}</small>
@@ -236,30 +233,16 @@
             }
         }
 
-        async function readGlobalNotification(id, orderId, notificationType, deepTab, deepEventId, deepTargetNo) {
+        const globalNotificationLinks = {};
+
+        async function readGlobalNotification(id) {
             try {
                 await window.FOMSNotificationWrite.fetch(`/erp/api/notifications/${id}/read`, { method: 'POST' });
                 // Refresh badge
                 loadGlobalNotificationBadge(true);
 
-                // If orderId exists, navigate by notification type
-                if (orderId) {
-                    if (notificationType === 'DRAWING_FACTORY_REQUEST_REJECTED') {
-                        window.location.href = '/erp/production/home?tab=changes'; // 공장 요청 반려 = 생산 '바뀐 것'(폰 알림과 같은 곳)
-                    } else if (notificationType === 'DRAWING_TRANSFERRED' || notificationType === 'DRAWING_REVISION' || notificationType === 'DRAWING_FACTORY_REQUEST') {
-                        const tab = deepTab || (notificationType === 'DRAWING_TRANSFERRED' ? 'timeline' : 'requests');
-                        let url = `/erp/drawing-workbench/${orderId}?tab=${encodeURIComponent(tab)}`;
-                        if (deepEventId) url += `&event_id=${encodeURIComponent(deepEventId)}`;
-                        if (deepTargetNo) url += `&target_no=${encodeURIComponent(deepTargetNo)}`;
-                        window.location.href = url;
-                    } else {
-                        // 기본: ERP Order 탭 오픈
-                        window.location.href = `/edit/${orderId}?open=erp-order`;
-                    }
-                } else {
-                    // Just refresh list to remove unread style
-                    loadGlobalNotifications();
-                }
+                // 이동할 곳은 서버가 정한 deep_link_url 만 쓴다(없으면 알림 여는 길).
+                window.location.href = globalNotificationLinks[id] || `/erp/notifications/${encodeURIComponent(id)}/open`;
             } catch (e) {
                 console.error(e);
             }

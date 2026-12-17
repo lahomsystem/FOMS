@@ -23,6 +23,7 @@ from tests.domains.test_sales_freelancer_links import (
     _resave,
     _sd,
 )
+from foms.services.notifications.link_target import open_target
 
 _TYPE = link_hook.NOTIFICATION_TYPE
 
@@ -159,13 +160,13 @@ def test_push_banner_and_links():
     assert _TYPE in push_sender._DEFAULT_P1_TYPES, "P1 에 없으면 폰에 안 간다"
     notif = SimpleNamespace(id=9, order_id=5, notification_type=_TYPE, is_urgent=False, created_at=None,
                             message="가짜손님 주문이 배정됐어요", title="새 주문 배정", target_user_id=1)
-    assert push_sender._deep_link(notif) == "/erp/orders/5/mobile"
+    assert open_target(notif, None, None, phone=True).url == "/erp/orders/5/mobile"
     named = push_sender._build_payload(notif, "가짜손님")
     generic = push_sender._build_payload(notif, "")
-    assert (named["title"], named["body"]) == ("새 주문 배정 · 가짜손님", "가짜손님 주문이 배정됐어요")
+    assert (named["title"], named["body"]) == ("새 주문 배정", "가짜손님 #5 · 새 주문이 배정됐습니다. 눌러서 확인해 주세요")
     assert generic["title"] == "새 주문 배정" and "가짜손님" not in generic["body"]
     for payload in (named, generic):
-        assert payload["data"]["deep_link"] == "/erp/orders/5/mobile"
+        assert payload["data"]["deep_link"] == "/erp/notifications/9/open"  # 열면 모바일 주문 화면으로 간다
 
     from foms.api.notifications import _resolve_notification_deep_link
 

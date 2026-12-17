@@ -435,3 +435,25 @@ def test_바뀐_것_탭_장_마크업은_그대로다(client) -> None:
     page = html[html.index('<div class="fph-inbox fph-inbox--page" aria-label="바뀐 것">'):]
     assert page.index('data-foms-home-inbox="') < page.index('data-foms-home-done="') < page.index('class="fph-inbox__more"')
     assert page.count('data-kanban-action="change-ack"') == 1 and 'style="' not in page.split("</section>")[0]
+
+
+def test_바뀐_것_탭_주소_order_는_그_주문_줄에만_is_focus_를_단다(client) -> None:
+    """날짜 탭과 같은 is-focus 테두리 — 고른 주문 줄에만 붙고(음성 대조군: 다른 줄 · order 없음 · 확인한 줄도 같은 규칙)."""
+    viewer = _user("chg_focus_viewer", "가생산", "PRODUCTION")
+    sales = _user("chg_focus_sales", "나영업", "SALES")
+    _login(client, viewer)
+    a = _order("PRODUCTION", "짚는주문", run=True)
+    b = _order("PRODUCTION", "다른주문", run=True)
+    _date_changed(a, datetime.timedelta(minutes=10), sales)
+    _date_changed(b, datetime.timedelta(minutes=12), sales)
+
+    def _focus_ids(html: str) -> set[str]:
+        return {m.group(2) for m in re.finditer(r'<div class="([^"]*)" data-foms-home-(?:inbox|done)="(\d+)"', html) if "is-focus" in m.group(1).split()}
+
+    for arg in ("order", "focus_order"):
+        html = client.get(HOME + f"?tab=changes&{arg}={a.id}").get_data(as_text=True)
+        assert _focus_ids(html) == {str(a.id)}
+    html = client.get(HOME + "?tab=changes").get_data(as_text=True)
+    assert "is-focus" not in html.split("fph-inbox--page", 1)[1]
+    html = client.get(HOME + "?tab=changes&order=abc").get_data(as_text=True)
+    assert _focus_ids(html) == set()

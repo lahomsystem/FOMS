@@ -20,28 +20,21 @@ import datetime as _dt
 
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
 from foms.services.notifications.brain_ask_push import (
-    BRAIN_ASK_TEAM_TYPE,
-    brain_ask_deep_link,
     brain_ask_push_text,
     brain_ask_tag,
     is_brain_ask_notification_type,
 )
-from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY, cs_draft_chat, cs_send_link
+from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY, cs_draft_chat
 from foms.services.notifications.drawing_deadline_push import (
     NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE,
-    drawing_deadline_deep_link,
     drawing_deadline_push_text,
 )
 from foms.services.notifications.drawing_factory_request_push import (
-    REJECTED_TYPE as DRAWING_FACTORY_REQUEST_REJECTED,
     REQUEST_TYPE as DRAWING_FACTORY_REQUEST,
-    factory_request_deep_link,
     factory_request_push_text,
     is_factory_request_type,
 )
 from foms.services.notifications.erp_action_push import (
-    ERP_ACTION_PROPOSAL_TYPE,
-    erp_action_deep_link,
     erp_action_push_text,
     erp_action_tag,
     is_erp_action_notification_type,
@@ -52,8 +45,9 @@ from foms.services.notifications.installer_notice_text import (
     assigned_day,
     push_parts as installer_push_parts,
 )
-from foms.services.notifications.measure_same_day_payload import measure_same_day_link
+from foms.services.notifications.facts import read_facts
 from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
+from foms.services.notifications.open_path import open_path
 from foms.services.notifications.notice_push import (
     is_notice_notification_type,
     notice_deep_link,
@@ -64,13 +58,31 @@ from foms.services.notifications.partner_push import (
     partner_deep_link,
     partner_push_text,
 )
+from foms.services.notifications.push_overlap import (
+    PUSH_OVERLAP_SKIPPED,
+    earlier_production_phrases,
+    overlapped_users,
+)
+from foms.services.notifications.push_text import (
+    CUSTOMER_NAME_MAX,
+    WORKER_HEALTH_TYPES,
+    clean_customer_name,
+    generic_body,
+    generic_title,
+    merged_production_body,
+    order_bound_text,
+)
+from foms.services.notifications.type_catalog import (
+    DEFAULT_P1_TYPES,
+    is_list_only,
+    renotify_again,
+    tag_group,
+)
 from foms.services.orders.order_mutation_policy import normalize_team
-from foms.services.production.nav_target import PRODUCTION_CHANGES_HREF, PRODUCTION_DEFECTS_HREF
 import hashlib
 import json
 import logging
 import os
-import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from sqlalchemy import func
@@ -135,93 +147,8 @@ _HIGH_URGENCY_TYPES = frozenset(
     }
 )
 
-# 비긴급 알림 중 push 를 발송하는 P1 유형 기본 집합(env 로 override 가능).
-_DEFAULT_P1_TYPES = frozenset(
-    {
-        # 지방 주문 도면 자동 보내기 — 관리자에게 "다시 보낼까요?" · "도면을 못 보냈습니다"(설계서 2026-12-06).
-        "REGIONAL_SHARE_ASK",
-        "DRAWING_TRANSFERRED",
-        "DRAWING_REVISION",
-        # 전달 취소도 영업 휴대폰에 알린다 — 받은 도면을 그대로 들고 고객에게 가면 안 된다.
-        "DRAWING_TRANSFER_CANCELLED",
-        # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 영업이 들고 있는 도면에서 한 장이 빠졌다. 사유는 알림 목록에서 본다.
-        "DRAWING_FILE_REMOVED",
-        # 영업이 고객컨펌 완료를 누르면 도면팀이 최종 도면을 올려 생산으로 넘긴다(사장님 2026-12-15).
-        # 글은 drawing_customer_confirmed.NOTIFICATION_TYPE 과 같다(그 파일이 이 파일을 부르므로 import 하지 않는다).
-        "DRAWING_CUSTOMER_CONFIRMED",
-        # 도면팀이 최종 도면을 올리고 생산으로 넘기면 영업 담당에게(2026-12-15). 글은 drawing_handed_to_production.NOTIFICATION_TYPE.
-        "DRAWING_HANDED_TO_PRODUCTION",
-        # 시공일이 오늘~모레인데 아직 고객컨펌 단계면 도면팀에게 하루 한 번(2026-12-16). 글은 drawing_handoff_due.NOTIFICATION_TYPE.
-        "DRAWING_HANDOFF_DUE",
-        # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion) — 도면팀 부탁 · 영업에게 도착 ·
-        # 도면팀에 수정 요청. 접수(CS 팀 전체)와 확인은 유형 AS_DRAWING 이라 벨만 간다.
-        "AS_DRAWING_REQUEST",
-        "AS_DRAWING_TRANSFERRED",
-        "AS_DRAWING_REVISION",
-        "QUEST_ASSIGNED",
-        "ERP_ORDER_CHANGED",
-        # 시공일 이동은 상차·차량·팀 배정을 즉시 무효로 만든다 — 화면을 안 보고 있어도 알린다.
-        # (미등록이면 enqueue 해도 조용히 no-op 된다 — 등록 누락 = 무음 push 의 유일한 기전.)
-        "SHIPMENT_ORDER_CHANGED",
-        # 제품 상차지(1 · 2공장)가 바뀜 — 시공 담당이 엉뚱한 공장에 들르지 않게(글은 shipment_load_change.NOTIFICATION_TYPE 과 같다).
-        # 폰은 시공일이 오늘 · 내일인 주문만 울린다(알림을 만드는 쪽이 enqueue 를 가른다). 빠지면 enqueue 해도 조용히 안 나간다.
-        "SHIPMENT_LOAD_CHANGED",
-        # 생산 진행 중 주문의 시공일·도면 변경/취소도 같은 성질이다(재작업·자재 낭비 직결).
-        "PRODUCTION_ORDER_CHANGED",
-        # 발송은 했는데 주문 등록이 안 된 마법사 초안 — 화면을 떠난 뒤라 폰으로만 닿는다.
-        "DRAFT_SENT_NOT_REGISTERED",
-        # 안 보낸 초안이라도 고객명·연락처까지 적고 떠났으면 작성자 폰에 한 번 알린다.
-        "DRAFT_NOT_REGISTERED",
-        # 에스컬레이션 row 는 is_urgent=False(재진입 방지)이므로 P1 로 OS push 허용.
-        "URGENT_ESCALATION",
-        # 앱 인증 만료는 화면을 안 보고 있어도 알려야 한다 — 만료되면 주문 수집이
-        # 조용히 전면 중단되고 우리 화면엔 아무 에러도 안 뜬다(NAVER-INGEST-01 §5).
-        "NAVER_APP_EXPIRY",
-        # 수집 뒤 고객이 취소한 건. 화면을 안 보고 있으면 취소된 집으로 생산·시공이 나간다.
-        "NAVER_ORDER_CLAIMED",
-        # 시공 배정 · 휴무 신청 결과(설계서 2026-12-17 §2, 사장님 답 "배정 알림만 푸시로") — 시공팀은 목록이 안 보여 폰이 유일한 길이다.
-        # 시공팀이라도 이 두 종류는 muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES 로 상태 · 푸시가 만들어진다.
-        "INSTALLER_ASSIGNED",
-        "INSTALLER_DAYOFF_DECIDED",
-        # 기사님이 [시공 완료]를 누르면 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에도(사장님 12-17 "폰 푸시도").
-        # 시공팀은 이 종류가 꺼진 팀이라 받지 않는다(muted_teams).
-        "CONSTRUCTION_DONE",
-        # 워커 정지. 이 알림만은 **rq 를 거치지 않고** 감시자(SIDEFX)가 직접 발송한다 —
-        # 큐가 죽었다는 사실을 큐에 넣어 알릴 수는 없다(2026-09-08 사고).
-        "WORKER_STALLED",
-        # 복구도 push 한다. 멎음 push 와 같은 tag 라 OS 알림이 쌓이지 않고 **교체**되며,
-        # 이 유형만 renotify=False 라 소리 없이 배너만 바뀐다. 복구를 화면에만 남기면
-        # 잠금화면에 "멈췄습니다" 배너가 거짓인 채로 남는다.
-        "WORKER_RECOVERED",
-        # 오늘(KST) 실측이 새로 들어온 주문. 영업이 화면을 안 보고 있어도 당일 안에
-        # 알아야 한다 — 미등록이면 enqueue 해도 조용히 안 나간다.
-        "MEASURE_SAME_DAY_ADDED",
-        # AI 상담 초안이 떴다(플랜 C10-5) — 구독한 상담 직원에게만 만든다(cs_agent.staff_alert).
-        NOTIFY_DRAFT_READY,
-        # 협력사 명세서 발행 대기(출고 전날 9시, 주문마다 한 번) — 입금 기한(출고 전날 16:00) 전에 발행해야 한다.
-        "PARTNER_STATEMENT_DUE",
-        # 프리랜서 영업 차감이 생기거나 취소됨(FCOMM-01 §7 · D17) — 프리랜서는 회사 화면을 늘 보지 않는다.
-        "SALES_COMMISSION_DEDUCTION",
-        # 프리랜서가 주문 담당으로 새로 들어감(FCOMM-01 §5 · §7) — 당일 추가 주문도 바로 알아야 한다(§6.1-2).
-        "SALES_ORDER_ASSIGNED",
-        # AI 할 일 제안 승인 대기(접목판 3.14 · D210) — 알림 줄은 FOMS_GRAFT_PUSH 가 켜졌을 때만 생긴다(erp_actions.notify).
-        ERP_ACTION_PROPOSAL_TYPE,
-        # 물어보기 [○○팀에 묻기](D233) — 그 팀 직원 폰에도 알린다(사용자 결정 D240). 질문 글은 싣지 않는다.
-        BRAIN_ASK_TEAM_TYPE,
-        # 도면 마감 알림(설계서 2026-11-22-production-drawing-arrival-upgrade §9-5) — 벨 + 폰. 도면 담당 · 영업 쪽이
-        # 마감 날 아침 · 저녁, 마감이 지나면 일하는 날 아침마다 받는다.
-        DRAWING_DEADLINE_DUE,
-        # 공장 도면 수정 요청(설계서 2026-11-25 §6) — 영업 수정 요청(DRAWING_REVISION)과 똑같이 도면팀 전원 + 관리자 폰에.
-        DRAWING_FACTORY_REQUEST,
-        # 도면팀 [요청 반려] — 요청한 사람(반장 · 파트 담당) 폰에(종 + 폰, 설계서 2026-11-25 §6).
-        DRAWING_FACTORY_REQUEST_REJECTED,
-        # 생산 불량 — 그 주문 영업 담당 · 관리자 폰에(설계서 2026-12-01 불량 모아 보기 §5, 사장님 답 133). 줄은 스위치
-        # FOMS_PRODUCTION_DEFECT_NOTIFY 가 켜졌을 때만 생긴다. 운영 WORKER 에 FOMS_PUSH_P1_TYPES 가 있으면 그 값에도 더해야 나간다.
-        "PRODUCTION_DEFECT_ALERT",
-        # 하우드 상담 새 글 — CS팀 · 관리자 폰에(사장님 답 2026-12-14 "알림 종 + 앱 푸시"). 운영 WORKER 에 FOMS_PUSH_P1_TYPES 가 있으면 그 값에도 더해야 나간다.
-        "HAUD_CONSULT_MESSAGE",
-    }
-)
+# 비긴급 알림 중 push 를 발송하는 P1 유형 기본 집합(정본은 type_catalog.DEFAULT_P1_TYPES, env 로 override 가능).
+_DEFAULT_P1_TYPES = DEFAULT_P1_TYPES
 
 #: rq 로 꺼낸 push job 이 이보다 오래된 알림이면 보내지 않는다. worker 가 0대여도 enqueue
 #: 하므로, worker 가 오래 멈췄다 돌아오면 밀린 배너가 한꺼번에 잠금화면에 쏟아질 수 있다.
@@ -229,14 +156,14 @@ _DEFAULT_P1_TYPES = frozenset(
 QUEUED_PUSH_STALE_AFTER = _dt.timedelta(minutes=30)
 
 #: 배너에 싣는 고객 이름 최대 글자 수(넘으면 잘라 "…" 를 붙인다).
-_CUSTOMER_NAME_MAX = 20
+_CUSTOMER_NAME_MAX = CUSTOMER_NAME_MAX
 
 #: 워커 건강(멎음·복구) push 를 한 자리에 접는 OS 알림 tag. 두 유형이 같은 문자열을 쓰는
 #: 것이 핵심이다 — id 를 붙이면 알림이 20건 쌓이던 2026-09-08 사건이 그대로 돌아온다.
 _WORKER_HEALTH_TAG = "foms-worker-health"
 
 #: 감시자가 만드는 두 유형(worker_watchdog 의 상수와 같은 문자열).
-_WORKER_HEALTH_TYPES = ("WORKER_STALLED", "WORKER_RECOVERED")
+_WORKER_HEALTH_TYPES = WORKER_HEALTH_TYPES
 
 # 이미 더 진행된 상태이면 last_delivery_status 를 push 결과로 덮어쓰지 않는다.
 _TERMINAL_STATUSES = frozenset(
@@ -296,9 +223,14 @@ def _import_pywebpush() -> Tuple[Any, Any]:
 
 def _should_push(notif: Notification) -> bool:
     """severity 게이트: 긴급이거나 지정 P1 유형이면 True(그 외 P2 no-op)."""
-    if bool(notif.is_urgent):
+    return _should_push_type(notif.notification_type, bool(notif.is_urgent))
+
+
+def _should_push_type(notification_type: Any, urgent: bool) -> bool:
+    """:func:`_should_push` 의 본체 — 알림 줄 없이 종류와 긴급 여부만으로 판정한다(겹침 거르기도 쓴다)."""
+    if urgent:
         return True
-    ntype = (notif.notification_type or "").strip().upper()
+    ntype = (notification_type or "").strip().upper()
     # 협력사 알림은 협력사에게 닿는 유일한 길이라 env 로 P1 집합을 바꿔도 늘 보낸다(PARTNER-FOMS 6).
     # 공지도 같다 — 모든 공지를 폰으로 보낸다는 사용자 결정(2026-11-02, 공지 설계서 §7).
     return (
@@ -316,187 +248,13 @@ def _urgency(notif: Notification) -> str:
     return "high" if ntype in _HIGH_URGENCY_TYPES else "normal"
 
 
-#: 하우드 상담 새 글 알림 글 첫머리 "주문 <번호> " (haud_consult_alert 가 이렇게 쓴다).
-_HAUD_ORDER_HEAD = re.compile(r"^주문 (\d+) ")
 
 
-def _deep_link(notif: Notification) -> str:
-    """same-origin deep link. 도면 주문변경/수정요청은 워크벤치, 그 외 주문은 상세."""
-    if is_erp_action_notification_type(notif.notification_type):
-        # AI 할 일 제안 — 주문이 걸려 있어도 주문 화면이 아니라 승인 대기의 그 제안(/brain?tab=inbox&proposal=<번호>).
-        return erp_action_deep_link(notif.message)
-    if is_brain_ask_notification_type(notif.notification_type):
-        # 물어보기 [팀에 묻기] — 물어보기 화면의 그 질문(/brain/ask?question=<번호>).
-        return brain_ask_deep_link(notif.message)
-    if notif.order_id:
-        ntype = (notif.notification_type or "").strip().upper()
-        oid = int(notif.order_id)
-        if is_partner_notification_type(ntype):
-            return partner_deep_link(oid)
-        if ntype == "ERP_ORDER_CHANGED":
-            return f"/erp/drawing-workbench/{oid}?tab=timeline"
-        if ntype == "REGIONAL_SHARE_ASK":
-            # 관리자가 보낼지 정하는 곳 — 지방 주문 대시보드의 그 주문(주문번호 = 주문 id).
-            return f"/regional_dashboard?search_query={oid}"
-        if ntype in ("DRAWING_TRANSFERRED", "DRAWING_REVISION"):
-            tab = "timeline" if ntype == "DRAWING_TRANSFERRED" else "requests"
-            return f"/erp/drawing-workbench/{oid}?tab={tab}"
-        if ntype in ("DRAWING_CUSTOMER_CONFIRMED", "DRAWING_HANDOFF_DUE"):
-            # 도면팀이 최종 도면을 올리고 생산으로 넘기는 곳 — 도면 작업실 그 주문.
-            return f"/erp/drawing-workbench/{oid}"
-        if ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION"):
-            # 도면팀이 일하는 곳 — 실행판 맨 위 AS 도면 카드.
-            return f"/erp/drawing-workbench/{oid}"
-        if is_factory_request_type(ntype):
-            # 공장 요청 = 도면 작업실 그 주문 요청사항 칸, 반려 = 생산 첫 화면 '바뀐 것'(설계서 2026-11-25 §6).
-            return factory_request_deep_link(ntype, oid)
-        if ntype == DRAWING_DEADLINE_DUE:
-            # 도면 마감 — 도면 작업실 그 주문(그리기 · 고치기 · 담당 정하기 · 고객컨펌 완료를 거기서 한다, §9-5).
-            return drawing_deadline_deep_link(oid)
-        if ntype == "SHIPMENT_ORDER_CHANGED":
-            # 날짜는 붙이지 않는다 — Notification 모델에 날짜 컬럼이 없다. 대시보드는 오늘로 열리며, 정확한 날짜 링크는 벨 목록 API
-            # (`_resolve_notification_deep_link`)가 주문 현재 시공일에서 파생해 준다.
-            return "/erp/shipment"
-        if ntype == "SHIPMENT_LOAD_CHANGED":
-            # 상차 순서를 보는 곳 = 출고 탭(오늘로 열린다).
-            return "/erp/shipment"
-        if ntype == "PRODUCTION_ORDER_CHANGED":
-            # 생산 첫 화면의 '바뀐 것' 탭이 이 알림의 작업 화면이다(주문 상세가 아니라, 설계서
-            # 2026-11-21-production-pc-viewer §9-6). 받는 팀(CS · 영업 · 생산)은 모두 첫 화면을 본다 — 프리랜서는 팀 알림을 안 받는다.
-            return PRODUCTION_CHANGES_HREF
-        if ntype == "PRODUCTION_DEFECT_ALERT":
-            # 생산 불량 — 생산 첫 화면 '불량' 탭(설계서 2026-12-01 불량 모아 보기 §5-3). 받는 사람(영업 담당 · 관리자)은 모두 첫 화면을 본다.
-            return PRODUCTION_DEFECTS_HREF
-        if ntype == "MEASURE_SAME_DAY_ADDED":
-            # 실측 기사의 작업 화면은 오늘 실측 목록이다 — 그 줄로 스크롤해 카드 시트를 연다.
-            return measure_same_day_link(oid, notif.created_at)
-        if ntype == "SALES_COMMISSION_DEDUCTION":
-            # 프리랜서는 주문 상세가 아니라 내 수수료 화면에서 차감을 본다(FCOMM-01 §2.2-3).
-            return f"/erp/my-commission?order={oid}"
-        if ntype == "SALES_ORDER_ASSIGNED":
-            # 프리랜서는 휴대폰이 주 화면이다 — 모바일 주문 상세로 연다(FCOMM-01 §6.3 허용 화면).
-            return f"/erp/orders/{oid}/mobile"
-        return f"/erp/orders/{oid}"
-    if (notif.notification_type or "").strip().upper() == NOTIFY_DRAFT_READY:
-        return cs_send_link(notif.message) or "/erp"
-    if (notif.notification_type or "").strip().upper() == "HAUD_CONSULT_MESSAGE":
-        # 하우드 상담 새 글 — 채널톡 주소는 서비스 워커가 막는다(같은 사이트 /erp/ 만). 알림 글 첫머리 "주문 N" 의 주문 상세로 연다.
-        match = _HAUD_ORDER_HEAD.match(notif.message or "")
-        return f"/erp/orders/{int(match.group(1))}" if match else "/erp"
-    return "/erp"
 
-
-def _generic_title(urgent: bool, ntype: str) -> str:
-    """유형별 일반 제목(주문·고객 이름을 모를 때 쓰는 문구)."""
-    if urgent:
-        return "긴급 알림"
-    if ntype == "ERP_ORDER_CHANGED":
-        return "도면·주문 변경"
-    if ntype in ("DRAWING_TRANSFERRED", "DRAWING_REVISION"):
-        return "도면 알림"
-    if ntype == "DRAWING_TRANSFER_CANCELLED":
-        return "도면 전달 취소"
-    if ntype == "DRAWING_FILE_REMOVED":
-        return "도면 한 장 빠짐"
-    if ntype == "DRAWING_CUSTOMER_CONFIRMED":
-        return "고객컨펌 완료"
-    if ntype == "DRAWING_HANDED_TO_PRODUCTION":
-        return "생산으로 넘어감"
-    if ntype == "DRAWING_HANDOFF_DUE":
-        return "아직 생산으로 안 넘김"
-    if ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED", "AS_DRAWING_REVISION"):
-        return "AS 도면 알림"
-    if ntype == DRAWING_DEADLINE_DUE:
-        return "도면 마감 알림"
-    if ntype == "SHIPMENT_ORDER_CHANGED":
-        return "출고 일정 변경"
-    if ntype == "SHIPMENT_LOAD_CHANGED":
-        return "상차지 변경"
-    if ntype == "PRODUCTION_ORDER_CHANGED":
-        # 시공일/도면/취소 세 종류를 묶는 제목 — 사유는 넣지 않는다(고객 이름은 뒤에 붙는다).
-        return "생산 주문 변경"
-    if ntype == "PRODUCTION_DEFECT_ALERT":
-        # 사유 · 메모는 넣지 않는다(잠금 화면 — 설계서 2026-12-01 불량 모아 보기 §5-3). 고객 이름은 뒤에 붙는다.
-        return "생산 불량"
-    if ntype == "HAUD_CONSULT_MESSAGE":
-        return "하우드 상담 새 글"
-    if ntype == "QUEST_ASSIGNED":
-        return "업무 배정 알림"
-    if ntype == "URGENT_ESCALATION":
-        return "에스컬레이션"
-    if ntype == "MEASURE_SAME_DAY_ADDED":
-        return "긴급 실측 추가"
-    if ntype == "WORKER_STALLED":
-        return "자동 처리가 멈췄습니다"
-    if ntype == "WORKER_RECOVERED":
-        return "자동 처리가 다시 시작됐습니다"
-    if ntype == NOTIFY_DRAFT_READY:
-        return "상담 초안"
-    if ntype == "SALES_COMMISSION_DEDUCTION":
-        return "수수료 차감"
-    if ntype == "SALES_ORDER_ASSIGNED":
-        return "새 주문 배정"
-    return "새 알림"
-
-
-def _generic_body(urgent: bool, ntype: str) -> str:
-    """유형별 일반 본문(주문·고객 이름을 모를 때 쓰는 문구).
-
-    워커 건강 두 유형은 kind 이름도 경과 분도 넣지 않는다. 몇 분째 어느 루프인지는
-    알림 센터 message 에 이미 있고, push 의 임무는 "앱을 열어라" 까지다.
-
-    :param urgent: 긴급 알림 여부
-    :param ntype: 대문자 정규화된 notification_type
-    :return: push 본문 문자열
-    """
-    if urgent:
-        return "긴급 확인이 필요한 알림이 있습니다."
-    if ntype == "URGENT_ESCALATION":
-        return "미확인 긴급 알림이 에스컬레이션되었습니다."
-    if ntype == "DRAWING_FILE_REMOVED":
-        # 사유 · 파일 이름은 잠금 화면에 싣지 않는다 — 눌러서 알림 목록에서 본다.
-        return "도면 한 장이 빠졌어요 — 눌러서 확인해 주세요"
-    if ntype == "DRAWING_CUSTOMER_CONFIRMED":
-        return "고객컨펌이 끝났어요 — 최종 도면을 올리고 생산으로 넘겨 주세요"
-    if ntype == "DRAWING_HANDED_TO_PRODUCTION":
-        return "도면팀이 최종 도면을 올리고 생산으로 넘겼어요"
-    if ntype == "DRAWING_HANDOFF_DUE":
-        return "시공일이 얼마 안 남았는데 아직 생산으로 넘기지 않았어요"
-    if ntype == "MEASURE_SAME_DAY_ADDED":
-        # 주소·시간은 넣지 않는다. 고객 이름을 알면 _order_bound_text 가 대신 쓴다.
-        return "오늘 실측이 긴급 추가됐어요"
-    if ntype == "WORKER_STALLED":
-        return "발주확인·발송처리 같은 자동 처리가 멈췄습니다. 앱을 열어 확인하세요."
-    if ntype == "WORKER_RECOVERED":
-        return "자동 처리가 다시 시작됐습니다."
-    if ntype == NOTIFY_DRAFT_READY:
-        # 손님 글 · 초안은 싣지 않는다(잠금화면) — 눌러서 보내기 화면을 연다.
-        return "새 상담 초안이 떴어요 — 눌러서 보내기 화면을 여세요"
-    if ntype == "SHIPMENT_LOAD_CHANGED":
-        # 어느 제품이 몇 공장으로 바뀌었는지는 싣지 않는다 — 눌러서 출고 탭에서 본다. 고객 이름을 알면 _order_bound_text 가 앞에 붙인다.
-        return "상차지가 바뀌었어요"
-    if ntype == "SALES_COMMISSION_DEDUCTION":
-        # 금액 · 사유는 잠금 화면에 싣지 않는다 — 눌러서 내 수수료 화면에서 본다.
-        return "수수료 차감이 바뀌었어요 — 눌러서 확인해 주세요"
-    if ntype == "SALES_ORDER_ASSIGNED":
-        return "새 주문이 배정됐어요 — 눌러서 확인해 주세요"
-    if ntype == DRAWING_DEADLINE_DUE:
-        return "도면 마감 확인이 필요해요 — 눌러서 도면 작업실을 여세요"
-    if ntype == "PRODUCTION_DEFECT_ALERT":
-        # 고객 이름을 알면 _order_bound_text 가 앞에 "주문 #N (고객명)" 을 붙인다 — 사유 · 메모 · 알린 사람은 싣지 않는다(§5-3).
-        return "불량을 알렸어요 — 눌러서 확인해 주세요"
-    if ntype == "HAUD_CONSULT_MESSAGE":
-        # 고객이 쓴 글은 잠금 화면에 싣지 않는다 — 눌러서 주문을 열고, 상담방은 알림 종 목록에서 연다.
-        return "지방 주문 고객이 하우드 채널톡에 글을 남겼어요 — 눌러서 확인해 주세요"
-    return "확인이 필요한 새 알림이 있습니다."
-
-
-def _clean_customer_name(raw: Any) -> str:
-    """배너용 고객 이름: 공백을 한 칸으로 접고 최대 ``_CUSTOMER_NAME_MAX`` 자로 자른다."""
-    text = " ".join(str(raw or "").split())
-    if len(text) > _CUSTOMER_NAME_MAX:
-        text = text[: _CUSTOMER_NAME_MAX - 1] + "…"
-    return text
+# 폰 글은 push_text 가 만든다. 아래 이름은 옛 호출 · 시험이 그대로 쓰도록 남긴 별칭이다.
+_generic_title = generic_title
+_generic_body = generic_body
+_clean_customer_name = clean_customer_name
 
 
 def _order_customer_name(db: Any, notif: Any) -> str:
@@ -529,37 +287,10 @@ def _order_customer_name(db: Any, notif: Any) -> str:
 
 
 def _order_bound_text(
-    urgent: bool, ntype: str, order_id: int, name: str
+    urgent: bool, ntype: str, order_id: int, name: str, title: str = "", facts: Any = None
 ) -> Tuple[str, str]:
-    """고객 이름을 아는 주문 알림의 (제목, 본문).
-
-    도면·당일 실측은 전용 문구, 그 밖의 유형은 일반 제목 뒤에 `` · 고객명`` 을 붙이고
-    본문 앞에 ``주문 #N (고객명)`` 을 붙인다.
-    """
-    label = f"주문 #{order_id} ({name})"
-    if not urgent:
-        if ntype == "DRAWING_TRANSFERRED":
-            return f"도면 도착 · {name}", f"{label} 도면이 준비됐어요"
-        if ntype == "DRAWING_REVISION":
-            return f"도면 수정 요청 · {name}", f"{label} 도면 수정 요청이 들어왔어요"
-        if ntype == "DRAWING_TRANSFER_CANCELLED":
-            return f"도면 전달 취소 · {name}", f"{label} 도면 전달이 취소됐어요"
-        if ntype == "AS_DRAWING_REQUEST":
-            return f"AS 도면 부탁 · {name}", f"{label} AS 도면을 부탁했어요"
-        if ntype == "AS_DRAWING_TRANSFERRED":
-            return f"AS 도면 도착 · {name}", f"{label} AS 도면이 왔어요. 확인해 주세요"
-        if ntype == "AS_DRAWING_REVISION":
-            return f"AS 도면 수정 요청 · {name}", f"{label} AS 도면 수정 요청이 들어왔어요"
-        if ntype == "MEASURE_SAME_DAY_ADDED":
-            return "긴급 실측 추가", f"{name} 실측이 오늘 긴급 추가됐어요"
-        if ntype == "SALES_COMMISSION_DEDUCTION":
-            return f"수수료 차감 · {name}", f"{name} 주문 수수료 차감이 바뀌었어요"
-        if ntype == "SALES_ORDER_ASSIGNED":
-            return f"새 주문 배정 · {name}", f"{name} 주문이 배정됐어요"
-    return (
-        f"{_generic_title(urgent, ntype)} · {name}",
-        f"{label} {_generic_body(urgent, ntype)}",
-    )
+    """주문에 걸린 알림의 (제목, 본문) — 만드는 곳은 push_text."""
+    return order_bound_text(urgent, ntype, order_id, name, title, facts)
 
 
 def _installer_day(db: Any, notif: Any) -> str:
@@ -590,76 +321,56 @@ def _notice_recipient_is_partner(db: Any, notif: Any) -> bool:
     return org_id is not None
 
 
-def _build_payload(
-    notif: Notification, customer_name: str = "", *, partner_recipient: bool = False, construction_day: str = ""
-) -> Dict[str, Any]:
-    """push payload 구성. 알림 row 의 title/message(주소·사유·메모)는 읽지 않는다.
-
-    공지(``FOMS_NOTICE``)만 예외로 알림 title(= 공지 제목)을 본문에 싣는다 — 본문 내용은 싣지 않는다(공지 설계서 §7).
-    물어보기 [팀에 묻기](``BRAIN_ASK_TEAM``)는 알림 title 에서 코드가 만든 팀 이름만 읽는다(질문 글은 싣지 않는다 — D240).
-
-    :param notif: 알림 row
-    :param customer_name: ``_order_customer_name`` 결과. 비어 있거나 주문이 없으면 일반 문구.
-    :param partner_recipient: 공지 알림을 받는 사람이 협력사 직원이면 True(누르면 ``/partner/notices``).
-    :param construction_day: 시공 배정 알림의 시공일(``YYYY-MM-DD``) — 누르면 그날 시공 첫 화면으로 연다.
-    """
-    urgent = bool(notif.is_urgent)
-    ntype = (notif.notification_type or "").strip().upper()
-    name = _clean_customer_name(customer_name)
+def _special_payload(
+    ntype: str, notif: Notification, notif_id: int, row_title: str, partner_recipient: bool,
+    construction_day: str = "",
+) -> Optional[Dict[str, Any]]:
+    """공지 · 시공팀 배정 · 휴무 결과 · AI 할 일 제안 · 물어보기는 각자 모듈이 글을 만든다. 그 밖의 종류면 None."""
     if is_notice_notification_type(ntype):
-        title, body = notice_push_text(notif.title)
+        title, body = notice_push_text(row_title)
         return {
             "title": title,
             "body": body,
-            "tag": f"foms-notice-{int(notif.id)}",
-            "data": {"notification_id": int(notif.id), "deep_link": notice_deep_link(partner_recipient)},
+            "tag": f"foms-notice-{notif_id}",
+            "data": {"notification_id": notif_id, "deep_link": notice_deep_link(partner_recipient)},
         }
     if ntype in INSTALLER_PUSH_TYPES:
         # 시공 배정 · 휴무 결과 — 시공팀은 목록이 안 보여 코드가 만든 알림 글을 그대로 싣는다(installer_notice_text 설명).
         title, body, link = installer_push_parts(ntype, notif.message, construction_day)
-        return {"title": title, "body": body, "tag": f"foms-installer-{int(notif.id)}",
-                "data": {"notification_id": int(notif.id), "deep_link": link}}
+        return {"title": title, "body": body, "tag": f"foms-installer-{notif_id}",
+                "data": {"notification_id": notif_id, "deep_link": link}}
     if is_erp_action_notification_type(ntype):
         # AI 할 일 제안 승인 대기 — 제목 고정 + '<할 일 이름> · 주문 #<번호>'(손님 이름 · 주소 · 날짜 · 제안 글 없음).
         title, body = erp_action_push_text(notif.message)
         payload = {"title": title, "body": body,
-                   "data": {"notification_id": int(notif.id), "deep_link": erp_action_deep_link(notif.message)}}
+                   "data": {"notification_id": notif_id, "deep_link": open_path(notif_id)}}
         tag = erp_action_tag(notif.message)
         if tag:
             payload["tag"] = tag
         return payload
     if is_brain_ask_notification_type(ntype):
         # 물어보기 [팀에 묻기] — 제목 고정 + '<○○팀>에 물어본 질문이 왔어요'(질문 글 · 묻는 사람 · 답 없음, D240).
-        title, body = brain_ask_push_text(notif.title)
+        title, body = brain_ask_push_text(row_title)
         payload = {"title": title, "body": body,
-                   "data": {"notification_id": int(notif.id), "deep_link": brain_ask_deep_link(notif.message)}}
+                   "data": {"notification_id": notif_id, "deep_link": open_path(notif_id)}}
         tag = brain_ask_tag(notif.message)
         if tag:
             payload["tag"] = tag
         return payload
-    if is_partner_notification_type(ntype):
-        # 협력사 알림 문장은 협력사 알림 서비스가 주소 · 메모 없이, 고객 이름을 가려서 만든다.
-        title, body = partner_push_text(ntype, notif.message)
-    elif is_factory_request_type(ntype) and notif.order_id:
-        # 공장 도면 수정 요청 · 반려 — 제목 + 번호 · 고객 이름 · 고정 글(사유는 잠금 화면에 싣지 않는다).
-        title, body = factory_request_push_text(ntype, int(notif.order_id), name)
-    elif ntype == DRAWING_DEADLINE_DUE and notif.order_id:
-        # 도면 마감 — 제목은 코드가 만든 세 글 가운데 하나일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다).
-        title, body = drawing_deadline_push_text(notif.title, int(notif.order_id), name)
-    elif name and notif.order_id and ntype not in _WORKER_HEALTH_TYPES:
-        title, body = _order_bound_text(urgent, ntype, int(notif.order_id), name)
-    else:
-        title, body = _generic_title(urgent, ntype), _generic_body(urgent, ntype)
-    payload: Dict[str, Any] = {
-        "title": title,
-        "body": body,
-        "data": {"notification_id": int(notif.id), "deep_link": _deep_link(notif)},
-    }
+    return None
+
+
+def _apply_tag(
+    payload: Dict[str, Any], notif: Notification, ntype: str, urgent: bool, partner: bool, row_title: str,
+    facts: Dict[str, Any],
+) -> None:
+    """꼬리표(tag) · 다시 울림(renotify) · 긴급 표지를 종류별로 붙인다."""
+    notif_id = int(notif.id)
     if urgent:
         # sw.js notificationclick 이 이 표지를 보고 창을 다시 읽지 않고 빨간 창을 띄운다.
         payload["data"]["urgent"] = True
         payload["requireInteraction"] = True
-        payload["tag"] = f"foms-urgent-{int(notif.id)}"
+        payload["tag"] = f"foms-urgent-{notif_id}"
         payload["renotify"] = True
     elif ntype in _WORKER_HEALTH_TYPES:
         # 고정 tag = 같은 사건이 잠금화면에서 1건으로 접히고, 복구가 멎음 배너를 교체한다.
@@ -680,8 +391,70 @@ def _build_payload(
         # 알림별 tag(주문·날짜당 1건은 outbox dedupe 가 보장): 같은 알림 재배달은 1건으로 접히되
         # 소리는 다시 낸다.
         # requireInteraction 은 긴급(is_urgent) 전용 규칙이라 붙이지 않는다.
-        payload["tag"] = f"foms-meas-{int(notif.id)}"
+        payload["tag"] = f"foms-meas-{notif_id}"
         payload["renotify"] = True
+    elif notif.order_id and not partner:
+        # 같은 주문의 같은 일(도면 · 시공일 · 생산 변경)은 잠금 화면에서 한 줄로 접힌다. 다시 울리는 것은
+        # 할 일이 있는 알림(지방 도면 묻기 · 수정 요청 · 전달 취소 · 취소)과 도면 바로 반영뿐이다.
+        payload["tag"] = f"foms-o{int(notif.order_id)}-{tag_group(ntype, row_title, facts)}"
+        if renotify_again(ntype, row_title, facts):
+            payload["renotify"] = True
+
+
+def _build_payload(
+    notif: Notification,
+    customer_name: str = "",
+    *,
+    partner_recipient: bool = False,
+    production_phrases: Optional[List[str]] = None,
+    construction_day: str = "",
+) -> Dict[str, Any]:
+    """push payload 구성. 알림 row 의 title/message(주소·사유·메모)는 읽지 않는다.
+
+    글은 알림의 사실 칸(``facts``)과 종류로 만든다(``push_text``). 예외: 공지(``FOMS_NOTICE``)는 알림 title(= 공지 제목)을
+    본문에 싣고(내용은 싣지 않는다 — 공지 설계서 §7), 물어보기 [팀에 묻기](``BRAIN_ASK_TEAM``)는 알림 title 에서 코드가 만든
+    팀 이름만 읽는다(D240). 생산 변경 · 도면 전달 · 지방 도면 묻기는 제목의 정해진 앞머리 글만 종류를 가리는 데 쓴다.
+
+    누르면 열리는 곳(``data.deep_link``)은 ``/erp/notifications/<알림 번호>/open`` 하나다. 협력사 직원용 알림과
+    협력사가 받는 공지만 ``/partner`` 주소를 그대로 싣는다(협력사에게는 ``/erp`` 가 막혀 있다).
+
+    :param notif: 알림 row
+    :param customer_name: ``_order_customer_name`` 결과. 비어 있으면 주문 번호만 앞에 붙는다.
+    :param partner_recipient: 공지 알림을 받는 사람이 협력사 직원이면 True(누르면 ``/partner/notices``).
+    :param construction_day: 시공 배정 알림의 시공일(``YYYY-MM-DD``) — 누르면 그날 시공 첫 화면으로 연다.
+    :param production_phrases: 같은 주문의 생산 변경 짧은 말들(오래된 것부터, 이 알림 것이 맨 끝). 둘 이상이면 본문에 이어 붙인다.
+    """
+    urgent = bool(notif.is_urgent)
+    ntype = (notif.notification_type or "").strip().upper()
+    name = _clean_customer_name(customer_name)
+    notif_id = int(notif.id)
+    facts = read_facts(notif)
+    row_title = getattr(notif, "title", "") or ""
+    special = _special_payload(ntype, notif, notif_id, row_title, partner_recipient, construction_day)
+    if special is not None:
+        return special
+    partner = is_partner_notification_type(ntype)
+    if partner:
+        # 협력사 알림 문장은 협력사 알림 서비스가 주소 · 메모 없이, 고객 이름을 가려서 만든다.
+        title, body = partner_push_text(ntype, notif.message)
+    elif is_factory_request_type(ntype) and notif.order_id:
+        # 공장 도면 수정 요청 · 반려 — 제목 + 번호 · 고객 이름 · 고정 글(사유는 잠금 화면에 싣지 않는다).
+        title, body = factory_request_push_text(ntype, int(notif.order_id), name)
+    elif ntype == DRAWING_DEADLINE_DUE and notif.order_id:
+        # 도면 마감 — 제목은 코드가 만든 세 글 가운데 하나일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다).
+        title, body = drawing_deadline_push_text(row_title, int(notif.order_id), name)
+    else:
+        oid = int(notif.order_id) if notif.order_id else None
+        title, body = _order_bound_text(urgent, ntype, oid, name, row_title, facts)
+        if ntype == "PRODUCTION_ORDER_CHANGED" and production_phrases and len(production_phrases) > 1:
+            body = merged_production_body(name, oid, production_phrases)
+    deep_link = partner_deep_link(int(notif.order_id)) if partner and notif.order_id else open_path(notif_id)
+    payload: Dict[str, Any] = {
+        "title": title,
+        "body": body,
+        "data": {"notification_id": notif_id, "deep_link": deep_link},
+    }
+    _apply_tag(payload, notif, ntype, urgent, partner, row_title, facts)
     return payload
 
 
@@ -690,7 +463,7 @@ def _test_payload() -> Dict[str, Any]:
     return {
         "title": "테스트 알림",
         "body": "푸시 알림이 정상적으로 동작합니다.",
-        "data": {"test": True, "deep_link": "/erp"},
+        "data": {"test": True, "deep_link": "/erp/dashboard"},
     }
 
 
@@ -848,6 +621,35 @@ def _deliver_one(
     return "sent"
 
 
+def _drop_overlapped(db: Any, notif: Notification, states: List[Any]) -> List[Any]:
+    """같은 사람 폰에 같은 일이 두 번 울리지 않게 — 앞선 알림이 이미 있으면 이 사람은 건너뛴다(종 목록에는 남는다)."""
+    overlapped = overlapped_users(db, notif, (s.user_id for s in states), is_push=_should_push_type)
+    if not overlapped:
+        return states
+    # outbox 재시도로 다시 와도 건너뜀 기록은 사람마다 한 번만 남긴다.
+    already = {
+        int(uid) for (uid,) in db.query(NotificationEvent.recipient_user_id).filter(
+            NotificationEvent.notification_id == notif.id,
+            NotificationEvent.event_type == PUSH_OVERLAP_SKIPPED,
+        )
+        if uid is not None
+    }
+    kept = []
+    for state in states:
+        other_id = overlapped.get(int(state.user_id))
+        if other_id is None:
+            kept.append(state)
+            continue
+        if int(state.user_id) in already:
+            continue
+        _record_event(
+            db, notif, state, PUSH_OVERLAP_SKIPPED, None,
+            {"reason": "overlap", "overlapped_with": other_id},
+        )
+    db.flush()
+    return kept
+
+
 def _send_push_impl(
     db: Any,
     notification_id: int,
@@ -877,6 +679,9 @@ def _send_push_impl(
     if max_age is not None and notif.created_at is not None and notif.created_at < _now() - max_age:
         logger.info("[push] 알림 %s 이 %s 넘게 지나 보내지 않음", notif.id, max_age)
         return {"sent": 0, "failed": 0, "revoked": 0, "reason": "stale"}
+    if is_list_only(notif.notification_type, notif.title, read_facts(notif)):
+        # 도면 바로 반영(영업 · CS 가 받는 도면 전달)은 종 목록에만 남기고 폰은 울리지 않는다(사장님 답 2026-12-17).
+        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "list_only"}
 
     states = _pending_states(db, notif.id)
     muted = muted_user_ids(db, (s.user_id for s in states))
@@ -893,6 +698,10 @@ def _send_push_impl(
     if not states:
         return {"sent": 0, "failed": 0, "revoked": 0, "reason": "no_pending_states"}
 
+    states = _drop_overlapped(db, notif, states)
+    if not states:
+        return {"sent": 0, "failed": 0, "revoked": 0, "reason": "overlapped"}
+
     try:
         webpush, web_push_exc = _import_pywebpush()
     except ImportError:
@@ -904,6 +713,11 @@ def _send_push_impl(
         _order_customer_name(db, notif),
         partner_recipient=_notice_recipient_is_partner(db, notif),
         construction_day=_installer_day(db, notif),
+        production_phrases=(
+            earlier_production_phrases(db, notif)
+            if (notif.notification_type or "").strip().upper() == "PRODUCTION_ORDER_CHANGED"
+            else None
+        ),
     )
     urgency = _urgency(notif)
     unread_by_user = {uid: n for uid, n in _unread_counts(db, (s.user_id for s in states)).items()

@@ -68,14 +68,13 @@
     } catch (e) { /* 소리는 부가 신호다 — 실패해도 창은 뜬다. */ }
   }
 
+  // 서버가 정한 deep_link_url 만 쓴다. 없으면 알림 여는 길(서버가 받는 사람에 맞춰 넘긴다).
   function deepLink(data) {
-    var orderId = data && (data.order_id || data.orderId);
-    return orderId ? '/erp/drawing-workbench/' + encodeURIComponent(orderId) + '?tab=requests' : '';
+    var id = data && (data.notification_id || data.id);
+    return safeOrderUrl(data && data.deep_link_url) || (id ? '/erp/notifications/' + encodeURIComponent(id) + '/open' : '');
   }
-
   // 같은 출처 ERP 경로만 허용한다(javascript:·외부 주소 차단).
   function safeOrderUrl(value) { return String(value || '').indexOf('/erp/') === 0 ? String(value) : ''; }
-
   function shortTime(value) { var t = String(value || '').replace('T', ' '); return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(t) ? t.slice(0, 16) : t; }
 
   function ensureRoot() {
@@ -259,7 +258,7 @@
     card.className = 'foms-drawing-notice';
     var who = data.created_by_name || '';
     var regionalMissing = data.notification_type === 'REGIONAL_ORDER_MISSING', haud = data.notification_type === 'HAUD_CONSULT_MESSAGE' && String(data.deep_link_url || '').indexOf('https://desk.channel.io/') === 0;
-    var href = regionalMissing ? '/regional_dashboard?missing=1' : (haud ? data.deep_link_url : deepLink(data));
+    var href = haud ? data.deep_link_url : deepLink(data);
     var openLabel = regionalMissing ? '누락 주문 보기' : (haud ? '상담 열기' : '주문 열기');
     card.innerHTML = [
       '<p class="foms-drawing-notice__h">' + esc(data.title || '도면 수정요청 취소') + '</p>',

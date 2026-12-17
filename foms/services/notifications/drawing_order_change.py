@@ -22,6 +22,7 @@ from foms.services.geocode_helpers import extract_address_from_structured_data
 from foms.services.orders.erp_policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.erp_policy import get_assignee_ids
+from foms.services.notifications.facts import make_facts
 from foms.services.orders.manager_names import order_manager_label
 
 logger = logging.getLogger(__name__)
@@ -954,6 +955,51 @@ def summarize_changes(
     return f"{keep}… 외 {extra}건" if extra else f"{keep}…"
 
 
+_TITLE_HEAD = "주문 내용 변경"
+#: 변경 경로의 끝 칸 → 폰 글에 적을 낱말(``facts.ALLOWED_FIELD_WORDS`` 안에서만). 여기 없는 칸(자재 · 내부재 · 메모 …)은 뺀다.
+_FIELD_WORD_BY_KEY = {
+    "width": "치수", "depth": "치수", "height": "치수", "w": "치수", "d": "치수", "h": "치수",
+    "spec": "치수", "spec_rows": "치수", "spec_width": "치수", "spec_depth": "치수", "spec_height": "치수",
+    "color": "색상",
+    "product_name": "품목",
+    "option": "옵션", "options": "옵션", "handle": "옵션",
+}
+_FIELD_WORD_ORDER = ("치수", "색상", "품목", "옵션", "시공일")
+
+
+def _alert_title(sd: dict) -> str:
+    """종 목록 제목 ``주문 내용 변경 — 고객이름``(고객 이름이 없으면 앞머리만)."""
+    name = _party_name(sd, "customer")
+    return f"{_TITLE_HEAD} — {name}" if name else _TITLE_HEAD
+
+
+def _changed_field_words(changes: Sequence[Dict[str, str]]) -> List[str]:
+    """변경 줄에서 허용 낱말(치수 · 색상 · 품목 · 옵션 · 시공일)만 뽑는다. 매핑 안 되는 줄은 뺀다."""
+    found = set()
+    for ch in changes or []:
+        path = str(ch.get("path") or "") if isinstance(ch, dict) else ""
+        if path == "schedule.construction.date":
+            found.add("시공일")
+        elif path == "spec_rows":
+            found.add("치수")
+        elif _ITEM_ROOT_PATH_RE.match(path):
+            found.add("품목")  # 항목 추가 · 삭제
+        else:
+            word = _FIELD_WORD_BY_KEY.get(path.rsplit(".", 1)[-1]) if path.startswith("items.") else None
+            if word:
+                found.add(word)
+    return [w for w in _FIELD_WORD_ORDER if w in found]
+
+
+def _alert_facts(changes: Sequence[Dict[str, str]]) -> Optional[dict]:
+    """알림 사실 칸(``order_content_changed`` + ``fields``). 못 적어도 알림은 만든다(None)."""
+    try:
+        return make_facts("order_content_changed", fields=_changed_field_words(changes) or None)
+    except ValueError:
+        logger.warning("order change facts failed", exc_info=True)
+        return None
+
+
 def is_order_change_pending(sd: dict) -> bool:
     """목록/상세 배지용 pending 플래그."""
     drawing = (sd or {}).get("drawing") if isinstance((sd or {}).get("drawing"), dict) else {}
@@ -1136,8 +1182,9 @@ def apply_drawing_order_change_alert(
             db, int(order.id), actor_user_id=actor_user_id, now=now
         )
         if notif is not None:
-            notif.title = "주문 내용 변경 (도면 확인 필요)"
+            notif.title = _alert_title(new_sd)
             notif.message = f"주문 #{order.id} — {entry['note']} (변경: {actor_name})"
+            notif.facts = _alert_facts(merged)
             return notif, False
         # history만 merge되고 알림 row가 없으면 새로 생성
         note = entry["note"]
@@ -1166,7 +1213,8 @@ def apply_drawing_order_change_alert(
         order_id=int(order.id),
         notification_type=NOTIFICATION_TYPE,
         target_team="DRAWING",
-        title="주문 내용 변경 (도면 확인 필요)",
+        title=_alert_title(new_sd),
+        facts=_alert_facts(entry.get("changes") or changes),
         message=f"주문 #{order.id} — {note} (변경: {actor_name})",
         created_by_user_id=actor_user_id,
         created_by_name=actor_name,
