@@ -1,7 +1,7 @@
 """PRODMAT-00: 도면별 자재 입력 — 자재 목록 · 도면 장별 사용 기록 · '자재 없음' 표지 표 셋 + 첫 자료 5줄
 
 Revision ID: prodmat_00
-Revises: askind_01
+Revises: notiffacts_01
 Create Date: 2026-12-17
 
 설계 정본: ``docs/specs/2026-12-17-production-materials_SPEC.md`` §3.
@@ -25,7 +25,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'prodmat_00'
-down_revision: Union[str, None] = 'askind_01'
+down_revision: Union[str, None] = 'notiffacts_01'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

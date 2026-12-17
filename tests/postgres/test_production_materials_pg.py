@@ -21,7 +21,7 @@ from tests.postgres.test_migration_chain import _alembic_config, _column_fingerp
 
 MATERIALS, USES, NONE = "production_materials", "production_material_uses", "production_material_none"
 NAME_INDEX = "uq_production_materials_active_name"
-PREVIOUS = "askind_01"
+PREVIOUS = "notiffacts_01"
 
 
 def _order(session) -> int:

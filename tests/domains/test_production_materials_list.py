@@ -227,7 +227,7 @@ def test_migration_hangs_on_askind_and_stays_single_head():
     from alembic.script import ScriptDirectory
 
     module = _migration()
-    assert (module.revision, module.down_revision) == ("prodmat_00", "askind_01")
+    assert (module.revision, module.down_revision) == ("prodmat_00", "notiffacts_01")
     script = ScriptDirectory.from_config(Config(str(Path(__file__).resolve().parents[2] / "alembic.ini")))
     heads = script.get_heads()
     assert len(heads) == 1
