@@ -880,6 +880,7 @@ def reopen_as_cycle(
         cycle.pop("completed_date", None)
         cycle.pop("installer_done_log_id", None)  # 기사 완료 표시도 함께 푼다(as_installer_done)
         cycle.pop("billing_snapshot", None)
+        cycle.pop("no_visit", None)  # 방문 없이 종료 표식도 푼다 — 남기면 다시 연 건이 시공비에서 계속 빠진다
         order.as_completed_date = None
         return {"command": "AS_REOPEN", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED}
 
