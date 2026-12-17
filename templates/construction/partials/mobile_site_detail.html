@@ -37,7 +37,8 @@
   </header>
   <div class="fld-detail__state">
     <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ site.phase_label }}</span>
-    <span><i class="far fa-clock" aria-hidden="true"></i> {{ _day_label }} {{ site.time_text }}{% if site.time_plan %} (예정){% endif %}</span>
+    <span><i class="far fa-clock" aria-hidden="true"></i> {{ _day_label }} {{ site.time_text }}{% if site.time_plan and not site.is_wish %} (예정){% endif %}</span>
+    {%- if site.is_wish %}<span class="fld-card__wish" data-cons-wish>협력사 희망</span>{% endif %}
   </div>
   {%- if site.address %}
   <p class="fld-card__addr">{{ site.address }}</p>
@@ -95,7 +96,7 @@
         {%- if _map %}<a class="fld-btn fld-btn--soft" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>{% endif %}
       </li>
       <li class="fld-detail__row">
-        <div><small>시공 일정</small><b>{{ _day_label }} {{ site.time_text }}{% if site.time_plan %} (예정){% endif %}</b></div>
+        <div><small>시공 일정</small><b>{{ _day_label }} {{ site.time_text }}{% if site.is_wish %} (협력사 희망){% elif site.time_plan %} (예정){% endif %}</b></div>
       </li>
       <li class="fld-detail__row">
         <div><small>투입 인원{% if site.worker_count %} {{ site.worker_count }}명{% endif %}</small><b>{{ (site.workers or [])|join(' · ') or ('' if site.outsource_workers else '아직 정하지 않았습니다') }}{% if site.outsource_workers %}{{ ' · ' if site.workers }}외주 {{ site.outsource_workers|join(' · ') }}{% endif %}</b></div>
