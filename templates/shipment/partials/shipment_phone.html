@@ -9,6 +9,8 @@
     모양 = static/css/contexts/shipment/phone-schedule.css(폰 문지기 안). 인라인 style 없음. -#}
 {%- set _sp = ship_phone -%}
 <section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph{% if _sp.mode == 'search' %} is-search{% endif %}"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드" data-ship-people='{{ (_sp.people or [])|tojson }}' data-ship-can-assign="{{ 'true' if (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) else 'false' }}" data-ship-ph>
+  {#- 시공팀 휴무 신청(시안 2026-12-17-installer-dayoff 297줄) — 기다리는 신청이 있을 때만 dayoff-admin.js 가 보인다. -#}
+  {% if _dayoff_admin|default(false) %}<button type="button" class="fdo-next" data-fdo-admin-bar hidden><b>휴무 신청</b><span>기다리는 신청 <span data-fdo-admin-count>0</span>건</span>›</button>{% endif %}
   {% include 'shipment/partials/shipment_phone_head.html' %}
   {% if _sp.item_factory %}{# 제품 줄 공장 칩 모양 — 2공장 주문이 있는 날만 싣는다(없으면 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
   {% if _sp.mode == 'search' %}{% include 'shipment/partials/shipment_phone_search.html' %}{% elif _sp.mode == 'mine' %}{% include 'shipment/partials/shipment_phone_mine.html' %}{% else %}{% include 'shipment/partials/shipment_phone_day.html' %}{% endif %}

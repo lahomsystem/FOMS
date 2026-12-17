@@ -39,6 +39,7 @@ from foms.services.shipment.item_workers import (
     order_names,
 )
 from foms.services.notifications.shipment_load_change import notify_load_change
+from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 받는 사람 종 배지(API 층 캐시)
 from foms.services.shipment.item_load import UnknownItemError, apply_item_load_to_sd, load_places, resolve_item_load
@@ -389,6 +390,7 @@ def api_erp_shipment_update(order_id: int):
             except ValueError as exc:
                 raise _ItemWorkersRefused(_LOAD_UNKNOWN_MESSAGE, "ITEM_LOAD_INVALID") from exc
         target.structured_data = new_sd
+        captured["names"] = (order_names(old_sd), order_names(new_sd))  # 커밋 뒤 새로 넣은 기사님에게만 배정 알림
         captured["refs"] = minted_refs(old_sd, target.structured_data)
         changes = diff_structured(old_sd, target.structured_data, max_changes=-1).changes
         flag_modified(target, "structured_data")
@@ -464,6 +466,8 @@ def api_erp_shipment_update(order_id: int):
         _sync_linked_as_workers(db, order, actor_id)
     if not result.replayed and (worker_keys or load_changes or as_keys):
         _invalidate_shipment_after_workers(order)
+    if not result.replayed and worker_keys and not main_row and captured.get("names"):  # 같은 요청 다시 보냄 = 알림 없음
+        notify_installer_assigned(db, order, added_names(*captured["names"]), actor_user_id=actor_id)
     resource = (result.body.get("resources") or [{}])[0]
     data: dict[str, Any] = {
         "version": resource.get("resulting_version"),

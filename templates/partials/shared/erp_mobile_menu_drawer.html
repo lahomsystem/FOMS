@@ -14,11 +14,12 @@
     <div class="erp-mobile-menu-drawer__grid">
       {% for item in _drawer_items %}
         <a
-          class="erp-mobile-menu-drawer__link {% if _active == item.id %}is-active{% endif %}"
-          href="{{ item.href }}"
+          class="erp-mobile-menu-drawer__link {% if _active == item.id %}is-active{% endif %}{% if item.id == 'dayoff' %} erp-mobile-menu-drawer__link--dayoff{% endif %}"
+          href="{{ item.href }}"{% if item.id == 'dayoff' %} data-foms-dayoff-open{% endif %}
           aria-current="{% if _active == item.id %}page{% else %}false{% endif %}">
           <span class="erp-mobile-menu-drawer__icon"><i class="{{ item.icon }}" aria-hidden="true"></i></span>
           <span class="erp-mobile-menu-drawer__label">{{ item.label }}</span>
+          {%- if item.id == 'dayoff' %}<span class="fdo-drawer-cnt" data-foms-dayoff-wait hidden></span>{% endif %}
         </a>
       {% endfor %}
       {# 네이버 수집 — 데스크톱 nav(menu_config 'naver_orders')에만 있고 모바일 서랍엔 없던 진입점.
