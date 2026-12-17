@@ -49,6 +49,11 @@ def order_info(order: Any) -> dict[str, str]:
     return {"customer_name": str(order.customer_name or "").strip(), "address": extract_address_from_order(order)}
 
 
+def addresses_of(orders: Any) -> dict[int, str]:
+    """``{주문 번호: 현장 주소}`` — 지역 운임표가 현장을 맞출 때 쓴다(:func:`order_info` 와 같은 주소)."""
+    return {o.id: extract_address_from_order(o) for o in orders}
+
+
 def with_order_info(db: Any, found: dict[str, Any]) -> dict[str, Any]:
     """확인 필요 묶음(:func:`issues.collect_issues`)의 건마다 주문 고객 이름 · 현장 주소를 붙인다(카드 머리 줄, 쿼리 한 번)."""
     ids = {int(it["order_id"]) for k in found.get("kinds", []) for it in k["items"] if it.get("order_id")}

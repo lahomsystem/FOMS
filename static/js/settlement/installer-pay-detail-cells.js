@@ -215,8 +215,8 @@
       var r = rows.filter(function (x) { return x.order_id === id && x.address; })[0], t = r ? String(r.address).trim().split(/\s+/) : [];
       if (t.length) places[t.length > 1 ? t[1] : t[0]] = 1; else known = false;
     });
-    var place = Object.keys(places), txt = d.far_km + 'km';
-    if (known && place.length === 1) txt += ' · ' + place[0];
+    var place = Object.keys(places), txt = d.freight_region ? '지역표 · ' + d.freight_region : d.far_km + 'km';   // 지역 운임표로 센 날은 km 대신 지역
+    if (!d.freight_region && known && place.length === 1) txt += ' · ' + place[0];
     var set = ctx.state.ipSet, vs = set && set.settings && set.settings.price_versions || [], best = vs[0];
     vs.forEach(function (v) { var e = String(v.effective_date || '').slice(0, 10); if (e && e <= String(d.day) && (!best || e >= String(best.effective_date))) best = v; });
     var rule = best && best.freight, free = !set ? 0 : (rule && rule.free_km != null ? rule.free_km : 80);   // 80 = 서버 운임 규칙 처음 값
@@ -224,7 +224,7 @@
       ctx.state.ipAsked = true;
       P.ipSettings(ctx).then(function () { if (ctx.state.panelKey) P.renderPanel(ctx); }, function () {});
     }
-    if (free && Number(d.freight) === 0 && !d.freight_overridden && !d.freight_held) txt += ' · ' + free + 'km 미만';
+    if (!d.freight_region && free && Number(d.freight) === 0 && !d.freight_overridden && !d.freight_held) txt += ' · ' + free + 'km 미만';
     return small(txt);
   }
 
@@ -236,7 +236,7 @@
     } else {
       c.appendChild(money(ctx, make, d.freight, '운임 직접 고치기'));
     }
-    if (d.far_km != null) add(c, freightNote(ctx, d));
+    if (d.far_km != null || d.freight_region) add(c, freightNote(ctx, d));
     if (d.freight_overridden) c.appendChild(overridden(ctx, p, d.day, d.freight_auto, d.freight_entry_id, '하루 운임'));
     return c;
   }

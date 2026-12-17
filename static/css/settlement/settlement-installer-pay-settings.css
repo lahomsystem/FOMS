@@ -98,6 +98,13 @@
 .foms-settle .s-ip-set-radios input { width: 18px; height: 18px; margin: 0; }
 .foms-settle .s-ip-set-note { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
 
+/* ── 기사님별 지역 운임표(기사님 줄 아래 펼침) ── */
+.foms-settle .s-ip-region-tr > td { padding-top: 0; }
+.foms-settle .s-ip-region > summary { cursor: pointer; font-weight: 700; min-height: 36px; display: flex; align-items: center; }
+.foms-settle .s-ip-region .s-ip-set-muted { margin: 4px 0 8px; }
+.foms-settle .s-ip-region .s-ip-set-tbl { max-width: 560px; }
+.foms-settle .s-ip-region .s-ip-set-acts { margin-top: 8px; }
+
 /* 좁은 화면에서는 상자를 한 줄에 하나씩 */
 @media (max-width: 1100px) {
   .foms-settle .s-ip-set-grid { grid-template-columns: minmax(0, 1fr); }

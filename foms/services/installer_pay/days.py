@@ -8,6 +8,7 @@
 - 운임 · 채움 직접 고침은 고친 금액을 그대로 쓰고, 옆에 보일 원래 금액(``*_auto``)만 지금 km · 자수로 다시 셈한다.
   고침이 붙을 자리가 없어지면(채움 — 그날 셀 제품 줄이 없음, 운임 — 그날 간 현장이 없음) 쓰지 않고 '짝을 잃은 고침'으로 올린다.
 - 운임은 기사님 · 하루에 한 번, 그날 간 현장 가운데 가장 먼 곳 기준. 거리를 모르는 현장이 하나라도 있으면 보류한다.
+  지역 운임표가 있는 기사님은 거리 대신 표로 센다(:mod:`~foms.services.installer_pay.freight_region`) — 표에 없는 현장이 있으면 보류.
 - 세금: 3.3% 는 소득세 3% 와 지방소득세(소득세의 10%)를 따로 셈해 각각 10원 아래를 버린다. 세금계산서는 드리는 돈 전부에
   부가세 10%(원 아래 버림). 셈은 영업 수수료 ``sales_commission.calc.tax_breakdown`` 과 같다 — 그 모듈은 ``models`` 를 끌어오므로
   부르지 않고 같은 셈을 :func:`tax_breakdown` 으로 여기 둔다(같은 값인지는 시험이 견준다).
@@ -23,6 +24,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.classify import price_version
 from foms.services.installer_pay.freight import freight_for_km, km_from_meters
+from foms.services.installer_pay.freight_region import REASON_NO_REGION, region_freight, region_table
 from foms.services.installer_pay.lines import (
     NAME_REASONS,
     REASON_ORPHAN_OVERRIDE,
@@ -44,6 +46,7 @@ __all__ = [
     "REASON_FILL_HELD",
     "REASON_FREIGHT_HELD",
     "REASON_NO_DISTANCE",
+    "REASON_NO_REGION",
     "REASON_NO_TAX_TYPE",
     "TAX_NONE",
     "TAX_TYPES",
@@ -172,6 +175,7 @@ class DayResult:
     units_floor: Optional[Fraction] = None     # 집마다 최소 자수를 채운 뒤 자수 합(자동 채움을 셈한 날만)
     sites: tuple[int, ...] = ()
     far_km: Optional[int] = None
+    freight_region: Optional[str] = None       # 지역 운임표로 센 날 — 맞은 지역 이름(가장 큰 금액의 것)
     freight_auto: Optional[int] = None
     freight: Optional[int] = None              # 쓰는 운임. 보류면 None
     freight_overridden: bool = False
@@ -293,7 +297,7 @@ def _apply_fill(res: DayResult, k: tuple[str, str], plines: list,
 
 def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, plines: list,
                    distances_m: Mapping[int, Optional[int]], manual_km: Mapping[int, int],
-                   config: Optional[Mapping[str, Any]],
+                   config: Optional[Mapping[str, Any]], addresses: Optional[Mapping[int, Any]],
                    overrides: dict[tuple[str, str, str], DayOverride], used: set[tuple[str, str, str]],
                    checks: list[Check]) -> None:
     """하루 하나의 운임(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다."""
@@ -304,17 +308,20 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
         site_reasons.setdefault(order_id, set()).update(set(reasons) & NAME_REASONS)
     res.sites = tuple(sorted(site_reasons))
     if res.sites:
-        kms = [_site_km(o, distances_m, manual_km) for o in res.sites]
-        rule = price_version(config, res.day).get("freight")
-        if any(km is None for km in kms):
-            res.freight_held = REASON_NO_DISTANCE
+        table = region_table(config, res.worker_key)   # 지역 운임표가 있는 기사님은 거리 대신 표로 센다
+        if table:
+            res.freight_region, res.freight_auto = region_freight(res.sites, addresses, table) or (None, None)
+            res.freight_held = None if res.freight_auto is not None else REASON_NO_REGION
         else:
-            res.far_km = max(kms)  # type: ignore[type-var]
-            res.freight_auto = freight_for_km(res.far_km, rule)
-            if any(site_reasons.values()):
-                res.freight_held = REASON_FREIGHT_HELD
+            kms = [_site_km(o, distances_m, manual_km) for o in res.sites]
+            if any(km is None for km in kms):
+                res.freight_held = REASON_NO_DISTANCE
             else:
-                res.freight = res.freight_auto
+                res.far_km = max(kms)  # type: ignore[type-var]
+                res.freight_auto = freight_for_km(res.far_km, price_version(config, res.day).get("freight"))
+        if res.freight_auto is not None:
+            res.freight_held = REASON_FREIGHT_HELD if any(site_reasons.values()) else None
+            res.freight = None if res.freight_held else res.freight_auto
     ov = overrides.get((k[0], k[1], KIND_FREIGHT))
     if ov is not None and res.sites:   # 간 현장이 없는 날의 운임 고침은 붙을 자리가 없다 → 짝을 잃은 고침
         used.add((k[0], k[1], KIND_FREIGHT))
@@ -326,7 +333,7 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
 
 def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = None,
                  distances_m: Optional[Mapping[int, Optional[int]]] = None,
-                 manual_km: Optional[Mapping[int, int]] = None,
+                 manual_km: Optional[Mapping[int, int]] = None, addresses: Optional[Mapping[int, Any]] = None,
                  day_overrides: Iterable[DayOverride] = (), extras: Iterable[Extra] = (),
                  min_units: Any = None) -> tuple[list[DayResult], list[Check]]:
     """기사님 · 하루마다 묶어 최소 자수 채움 · 운임 · 추가 금액을 낸다(§5.1.2 '나').
@@ -335,6 +342,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         lines: :func:`~foms.services.installer_pay.lines.build_lines` 결과.
         distances_m: ``{주문 번호: 본사→현장 편도 미터}`` — 쓸 수 없는 거리(:func:`usable_distance_m` 이 None)는 None 이나 빼 둔다.
         manual_km: 담당자가 직접 넣은 km(``{주문 번호: km}``) — 있으면 잰 거리보다 먼저.
+        addresses: ``{주문 번호: 현장 주소}`` — 지역 운임표가 있는 기사님의 운임에만 쓴다.
         day_overrides: 운임 · 채움 직접 고침.
         extras: 추가 금액.
         min_units: 하루 최소 자수를 모든 날에 한 값으로 못박을 때(시험 등). 비우면 날마다 :func:`day_min_units`.
@@ -384,7 +392,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         res.units = sum((line.units for line in day_lines), Fraction(0))
         res.product_amount = sum(line.amount for line in plines if line.countable)
         _apply_fill(res, k, day_lines, overrides, used, checks)
-        _apply_freight(res, k, lines, plines, distances_m, manual_km, config, overrides, used, checks)
+        _apply_freight(res, k, lines, plines, distances_m, manual_km, config, addresses, overrides, used, checks)
         res.extras = extras_by_group.get(k, [])
         res.extras_total = sum(amount for _extra, amount in res.extras)
     for key in clashes:

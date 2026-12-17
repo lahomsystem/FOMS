@@ -20,6 +20,7 @@ from foms.services.installer_pay.days import (
     REASON_FILL_HELD,
     REASON_FREIGHT_HELD,
     REASON_NO_DISTANCE,
+    REASON_NO_REGION,
     REASON_NO_TAX_TYPE,
 )
 from foms.services.installer_pay.line_types import (
@@ -76,6 +77,8 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
               "[분류 정하기]로 이 품목 분류를 정하거나, 설정에서 분류 규칙을 더하거나, 이 줄 단가를 직접 넣어 주세요."),
     IssueKind("NO_DISTANCE", REASON_NO_DISTANCE, "FREIGHT",
               "[거리 다시 재기]를 누르거나 km 를 직접 넣어 주세요."),
+    IssueKind("NO_REGION", REASON_NO_REGION, "FREIGHT",
+              "[운임 직접 넣기]로 그날 운임을 넣거나, 설정에서 이 기사님 지역 운임표에 그 지역을 더해 주세요."),
     IssueKind("NO_WORKER", REASON_NO_WORKER, "ITEM",
               "[시공자 정하기]로 이 품목 시공자를 정하거나, 출고 화면에서 시공자를 넣거나, "
               "시공비를 드리지 않을 품목이면 [시공비 없음으로 확정]을 눌러 주세요.", True),

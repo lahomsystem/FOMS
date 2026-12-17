@@ -110,7 +110,7 @@ def _units(value: Any, label: str) -> Decimal:
     if isinstance(value, bool) or value is None or value == "":
         raise EntryError(f"{label}을 숫자로 적어 주세요.")
     try:
-        number = Decimal(str(value).strip())
+        number = Decimal(str(value).strip().replace(",", ""))
     except InvalidOperation:
         raise EntryError(f"{label}을 숫자로 적어 주세요.") from None
     if not number.is_finite() or number < 0:
