@@ -121,6 +121,23 @@ def test_visit_can_be_set_right_after_register(client) -> None:
     assert sd["shipment"].get("main_installers") == ["가짜기사"]
 
 
+def test_visit_save_pushes_only_newly_added_installer(client, monkeypatch) -> None:
+    """재방문 [저장] — 새로 들어간 기사님에게만 배정 푸시(12-17 '재방문도 푸시'), 같은 키 다시 보내기는 안 보낸다."""
+    import foms.api.remake as api
+
+    calls = []
+    monkeypatch.setattr(api, "notify_installer_assigned", lambda db, order, names, **kw: calls.append(list(names)))
+    _login(client)
+    oid = _order()
+    _register(client, oid)
+    assert _post(client, oid, "/visit", {"date": "2026-12-20", "workers": ["가짜재방문"]}).status_code == 200
+    assert _post(client, oid, "/visit", {"date": "2026-12-21", "workers": ["가짜재방문", "가짜둘째"]},
+                 key="k-visit-2").status_code == 200
+    assert _post(client, oid, "/visit", {"date": "2026-12-21", "workers": ["가짜재방문", "가짜둘째"]},
+                 key="k-visit-2").get_json()["data"]["replayed"] is True
+    assert calls == [["가짜재방문"], ["가짜둘째"]]
+
+
 # ── 409 · 400 ────────────────────────────────────────────
 def test_order_mistakes_are_409(client) -> None:
     _login(client)

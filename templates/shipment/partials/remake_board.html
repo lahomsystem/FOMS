@@ -35,7 +35,7 @@
         {% for w in first.pills %}<button type="button" class="ship-rmk__pill{% if w in first.chosen %} is-on{% endif %}" data-rmk-pill="{{ w }}" aria-pressed="{{ 'true' if w in first.chosen else 'false' }}"{% if not _rmk_edit %} disabled{% endif %}>{{ w }}{% if w in first.first %} (처음 시공){% endif %}</button>{% endfor %}
       </div>
     </div>
-    <div class="ship-rmk__note">처음 시공한 기사님이 먼저 골라져 있습니다. 저장하면 그 기사님 폰 목록에 "재방문" 카드가 생깁니다(알림은 보내지 않음).</div>
+    <div class="ship-rmk__note">처음 시공한 기사님이 먼저 골라져 있습니다. 저장하면 그 기사님 폰 목록에 "재방문" 카드가 생기고, 새로 넣은 기사님 폰에 알림이 갑니다.</div>
     <div class="ship-rmk__actions">
       <button type="button" class="ship-rmk__close" data-rmk-close>닫기</button>
       <button type="button" class="ship-rmk__save" data-rmk-save{% if not _rmk_edit %} disabled{% endif %}>저장</button>
