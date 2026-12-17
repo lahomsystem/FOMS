@@ -86,11 +86,15 @@
         {% endif %}
       </div>
     </div>
-    <span
-      class="foms-stage-badge foms-stage-badge{{ r.stage_badge_modifier }} erp-as-status-badge"
-      role="status">
-      {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
-    </span>
+    {# 방문 없이 종료로 닫힌 건은 상태 배지 아래에 알약을 같이 낸다(PC 표 상태 칸과 같은 글). #}
+    <div class="erp-as-mobile-card__status">
+      <span
+        class="foms-stage-badge foms-stage-badge{{ r.stage_badge_modifier }} erp-as-status-badge"
+        role="status">
+        {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
+      </span>
+      {% if r|as_no_visit_closed %}<span class="erp-as-novisit-chip">방문 없이 종료</span>{% endif %}
+    </div>
   </header>
 
   {# A안 2단 날짜(2026-09-28): 3칸 상자(접수·방문·완료)는 좁은 폰에서 날짜가 잘렸다.
@@ -251,10 +255,13 @@
     {% else %}
     <span class="erp-pro-order-card__id">#{{ r.id }} <span class="text-muted small">(권한없음)</span></span>
     {% endif %}
-    <span
-      class="erp-pro-badge erp-as-status-badge {% if r.as_pending %}erp-pro-badge--pending{% elif r.status == 'AS_COMPLETED' %}erp-pro-badge--success{% else %}erp-pro-badge--info{% endif %}">
-      {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
-    </span>
+    <div class="erp-as-mobile-card__status">
+      <span
+        class="erp-pro-badge erp-as-status-badge {% if r.as_pending %}erp-pro-badge--pending{% elif r.status == 'AS_COMPLETED' %}erp-pro-badge--success{% else %}erp-pro-badge--info{% endif %}">
+        {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
+      </span>
+      {% if r|as_no_visit_closed %}<span class="erp-as-novisit-chip">방문 없이 종료</span>{% endif %}
+    </div>
   </div>
   <div class="erp-pro-order-card__body">
     <div class="erp-pro-order-card__row {% if r.as_pending %}erp-as-customer-row--pending{% endif %}">

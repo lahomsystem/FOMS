@@ -102,6 +102,21 @@
   background: var(--foms-primary-soft, rgba(37, 99, 235, 0.08));
 }
 
+/* 안내 상자(open({notice})) — 방문 없이 종료 시안 C:/tmp/asmock/m2_reason.png */
+.foms-reason-sheet__notice[hidden] {
+  display: none;
+}
+
+.foms-reason-sheet__notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3edff;
+  color: #3d2a80;
+  font-size: calc(13px * var(--foms-fs, 1));
+  line-height: 1.5;
+}
+
 .foms-reason-sheet__field {
   display: block;
   margin-bottom: 10px;

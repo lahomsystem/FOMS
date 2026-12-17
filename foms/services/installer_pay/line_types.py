@@ -53,6 +53,7 @@ class AsCase:
     customer_amount: Optional[int] = None   # 유상일 때 고객이 낸 금액
     content: str = ""                # AS 내용 앞부분
     current: bool = False            # 지금 건
+    no_visit: bool = False           # 방문 없이 종료한 건(방문일은 기록으로만 — 시공비 · 운임 · 날 계산에서 뺀다)
 
 
 @dataclass(frozen=True)
