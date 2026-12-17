@@ -266,3 +266,32 @@ def test_policy_guard_on_lets_installer_ask_and_shipper_approve(world, notices, 
     login_user(client, world["shipper"])
     assert client.post(f"/api/shipment/dayoff/{first}/approve", headers=H).status_code == 200
     assert _worker(ME)["off_dates"] == [_d(8)]
+
+
+def test_construction_manager_cannot_approve_but_shipment_manager_can(world, notices):
+    """정책은 MANAGER 를 팀과 상관없이 통과시킨다 — 휴무 받아 주기는 출고 쪽 팀장만(판정 #24)."""
+    client = world["client"]
+    _ask(client, [_d(9)])
+    req_id = db_session.query(InstallerDayoffRequest).one().id
+    login_user(client, _user("가짜시공팀장", role="MANAGER"))
+    assert client.get("/api/shipment/dayoff").status_code == 403
+    assert client.post(f"/api/shipment/dayoff/{req_id}/approve", headers=H).status_code == 403
+    db_session.expire_all()
+    assert db_session.get(InstallerDayoffRequest, req_id).status == "WAITING" and not notices
+    login_user(client, _user("가짜출고팀장", team="SHIPMENT", role="MANAGER"))  # 대조군
+    assert client.post(f"/api/shipment/dayoff/{req_id}/approve", headers=H).status_code == 200
+    db_session.expire_all()
+    assert db_session.get(InstallerDayoffRequest, req_id).status == "APPROVED"
+
+
+def test_sheet_shows_owner_rules_verbatim_and_red_warning_from_fourth():
+    """사장님이 첨부하라신 두 줄은 글자 그대로, 빨간 안내는 이번 달 4번째부터(판정 #24 — 서버만 재던 빈틈)."""
+    from pathlib import Path
+
+    js = Path("static/js/construction/dayoff-sheet.js").read_text(encoding="utf-8")
+    assert ('<div class="fdo-rules">*최소 7일전에 휴무신청을 해주셔야 합니다.<br>'
+            '*월 4회 이상 휴무시에는 물량 배정에 불리하실수 있습니다.</div>') in js
+    assert '<div class="fdo-warn" data-fdo-warn hidden>' in js
+    assert "el.querySelector('[data-fdo-warn]').hidden = total < 4;" in js
+    admin = Path("static/js/shipment/dayoff-admin-views.js").read_text(encoding="utf-8")
+    assert "*최소 7일전에 휴무신청을 해주셔야 합니다. *월 4회 이상 휴무시에는 물량 배정에 불리하실수 있습니다." in admin

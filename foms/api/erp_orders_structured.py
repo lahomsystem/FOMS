@@ -49,7 +49,8 @@ from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
     normalize_construction_workers as _normalize_construction_workers,
 )
-from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split, normalize_item_workers
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split, normalize_item_workers, order_names
+from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_flag_permissions import (
@@ -1567,6 +1568,8 @@ def api_put_order_structured(order_id):
             'prod_notif_created': False,
             # P1-2: 저장 전 캐시 축 스냅샷. replay(같은 키 재요청)면 _mutate 가 안 돌아 None → broad.
             'cache_axes_before': None,
+            # 시공자 칸(저장 전 · 뒤 이름) — 커밋 뒤 새로 넣은 기사님에게만 배정 푸시. replay 면 None 이라 안 보낸다.
+            'installer_names': None,
         }
 
         def _mutate(sess: Session, orders: List[Order]) -> Mapping[int, List[str]]:
@@ -1695,6 +1698,7 @@ def api_put_order_structured(order_id):
                 # ORDER-DIFF-01: 상한 없이 계산한다 — 원장에는 전량, 화면 detail 에만 상한.
                 captured['diff'] = diff_structured(audit_old_sd, structured_data, max_changes=-1)
 
+                captured['installer_names'] = (order_names(old_sd), order_names(structured_data))
                 o.structured_data = copy.deepcopy(structured_data)
                 flag_modified(o, 'structured_data')
                 sync_erp_flat_columns(o, structured_data)
@@ -1875,6 +1879,10 @@ def api_put_order_structured(order_id):
 
         if captured['address_changed']:
             enqueue_geocode_order_address(order_id)
+
+        # 주문 화면 시공자 칸에 새로 넣은 시공팀 기사님에게 배정 알림(설계서 2026-12-17 §2 — 커밋 뒤, 실패해도 저장은 그대로).
+        if captured['installer_names']:
+            notify_installer_assigned(db, order, added_names(*captured['installer_names']), actor_user_id=actor_user_id)
 
         # 실측 예약 알림톡 자동 발송 — 커밋 성공 이후에만. 자격 판정·멱등은 서비스가
         # 담당하고 내부에서 모든 예외를 흡수한다(저장 트랜잭션 비차단 계약).
