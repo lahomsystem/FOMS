@@ -29,6 +29,7 @@ from foms.services.common.dashboard_cache import invalidate_order_dashboard_fami
 from foms.services.erp_permissions import can_act_construction, can_edit_shipment
 from foms.services.erp_display import _ensure_dict
 from foms.services.notifications import remake_notice
+from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.orders import remake_service as svc
 from foms.services.orders import remake_state as rs
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
@@ -110,7 +111,7 @@ def cycle_view(sd: Any) -> Optional[dict]:
 
 def _run(order_id: int, command: str, allowed: Callable[[Any, Order], bool],
          call: Callable[..., Any], notice: Optional[Callable[[Any, Order, dict], Optional[str]]] = None,
-         **kwargs: Any):
+         after: Optional[Callable[[Any, Order, dict], None]] = None, **kwargs: Any):
     """쓰기 공통 — 401 · 404 · 403 · 400 · 409 · 500, 커밋 뒤 알림."""
     user = getattr(g, "current_user", None)
     if user is None:
@@ -153,6 +154,8 @@ def _run(order_id: int, command: str, allowed: Callable[[Any, Order], bool],
         if kind:
             remake_notice.notify(db, order, kind, no=int(view.get("no") or 0),
                                  items=[i.get("name") for i in view["items"]], actor_user_id=int(user.id))
+    if after is not None and not result.replayed:
+        after(user, order, before)
     return _ok({"remake": view, "replayed": bool(result.replayed),
                 "mutation_version": int(order.mutation_version or 0)})
 
@@ -284,13 +287,24 @@ def api_remake_make(order_id: int):
                 step=str(_body().get("step") or ""))
 
 
+def _push_new_visit_workers(user: Any, order: Order, before: dict) -> None:
+    """재방문 [저장] 뒤 — 이번에 새로 들어간 기사님 폰에만 배정 푸시(12-17 사장님 '재방문도 푸시')."""
+    cycle = rs.current_cycle(_ensure_dict(order.structured_data)) or {}
+    old = (before.get("visit") or {}).get("workers") or []
+    new = (cycle.get("visit") or {}).get("workers") or []
+    try:
+        notify_installer_assigned(get_db(), order, added_names(old, new), actor_user_id=int(user.id))
+    except Exception:  # noqa: BLE001 - 알림 실패가 저장을 되돌리지 않는다
+        logger.warning("[REMAKE] visit installer push failed", exc_info=True)
+
+
 @remake_api_bp.route("/api/orders/<int:order_id>/remake/visit", methods=["POST"])
 def api_remake_visit(order_id: int):
     """출고 [저장] — 재방문 날짜(필수) · 시간 · 시공자. 접수 때부터 언제든 잡는다."""
     body = _body()
     workers = body.get("workers") if isinstance(body.get("workers"), list) else []
     user = getattr(g, "current_user", None)
-    return _run(order_id, "REMAKE_VISIT", _shipment, svc.set_remake_visit,
+    return _run(order_id, "REMAKE_VISIT", _shipment, svc.set_remake_visit, after=_push_new_visit_workers,
                 actor_name=str(getattr(user, "name", "") or ""), date=str(body.get("date") or ""),
                 time=str(body.get("time") or ""), workers=[str(w) for w in workers])
 
