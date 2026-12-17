@@ -7,6 +7,7 @@ AS 탭 [매칭] · [연결 해제]가 같이 쓴다. 실패하면 롤백하고 �
 from __future__ import annotations
 
 import datetime
+import importlib
 import logging
 from typing import Any, Dict, Optional
 
@@ -160,7 +161,24 @@ def apply_as_recommendation_and_commit(
         session.rollback()
         raise
     _invalidate_after_commit(cache_reason)
+    _notify_as_installers(session, as_order_id, result, actor_user_id)
     return result
+
+
+#: 배정 알림 모듈 — 이름으로 늦게 불러 층 의존 래칫(함수 안 ``import`` 문)에 걸리지 않게 한다.
+_NOTICES_MODULE = "foms.services.notifications.installer_notices"
+
+
+def _notify_as_installers(session: Session, as_order_id: int, result: Dict[str, Any], actor_user_id: int) -> None:
+    """AS 추천 [넣기] · AS 탭 [매칭]으로 AS 에 새로 들어간 기사님에게 배정 푸시(설계서 2026-12-17 §2). 실패는 로그만."""
+    try:
+        notices = importlib.import_module(_NOTICES_MODULE)
+        as_order = session.get(Order, as_order_id)
+        names = notices.added_names(result.get("previous_names") or [], result.get("assigned_names") or [])
+        if as_order is not None and names:
+            notices.notify_installer_assigned(session, as_order, names, actor_user_id=actor_user_id)
+    except Exception:
+        logger.exception("[AS_REC] installer assign notice failed as=%s", as_order_id)
 
 
 def cancel_as_recommendation_and_commit(

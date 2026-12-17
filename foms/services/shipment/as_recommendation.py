@@ -364,6 +364,8 @@ def apply_as_recommendation(
         "applied_workers": (list(applied_names) if applied_names
                             else _resolve_worker_names(session, ship_crew_ids)),
         "applied_worker_ids": list(ship_crew_ids), "as_visit_date": ship_date,
+        # 배정 알림용(이름판이 실제로 바뀐 때만 — 출고 이름이 비면 AS 이름은 그대로라 새로 넣은 사람이 없다).
+        "previous_names": list(prev_names or []), "assigned_names": list(applied_names or []),
         "recommendation_transition_id": rec_transition_id,
         "shipment_version": ship.mutation_version, "as_version": as_order.mutation_version,
         "change_set": change_set_id, "change_count": change_count,

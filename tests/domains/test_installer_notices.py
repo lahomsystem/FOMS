@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import itertools
 import json
@@ -339,3 +340,49 @@ def test_시공_완료는_사무실_폰_푸시_대상이다() -> None:
 
     assert _should_push(Notification(notification_type="CONSTRUCTION_DONE", is_urgent=False))
     assert not _should_push(Notification(notification_type="AS_DRAWING", is_urgent=False))  # 벨만 가는 종류(대조군)
+
+
+# ── 배정 알림: 주문 화면 시공자 칸 · AS 추천 [넣기] 길(판정 #25 — 두 길에서 푸시가 빠져 있었다) ──────────
+
+def test_주문_화면_전체_저장도_새로_넣은_기사님에게만(app, client, phone) -> None:
+    _user(OLD, "CONSTRUCTION")
+    new_id = _user(NEW, "CONSTRUCTION").id
+    order = _order([OLD])
+    oid, sd = order.id, copy.deepcopy(order.structured_data)
+    login_user(client, _user("가짜관리2", "CS", role="ADMIN"))
+    sd["site"] = {"address_full": "가짜시 가짜구 시공로 12 101동 1001호"}  # 폼 저장 필수값(주소 · 제품명)
+    sd["items"] = [{"product_name": "가짜장"}]
+    sd["shipment"]["construction_workers"] = [OLD, NEW]
+    res = client.put(f"/api/orders/{oid}/structured", json={"structured_data": sd})
+    assert res.status_code == 200, res.get_data(as_text=True)
+    assert [r.target_user_id for r in _rows("INSTALLER_ASSIGNED", oid)] == [new_id]
+    # 시공자 칸을 그대로 두고 다시 저장하면 알림 없음
+    assert client.put(f"/api/orders/{oid}/structured", json={"structured_data": sd}).status_code == 200
+    assert len(_rows("INSTALLER_ASSIGNED", oid)) == 1
+
+
+def test_AS_추천_넣기도_AS_에_새로_들어간_기사님에게만(app, phone) -> None:
+    from foms.services.shipment import as_recommendation_commit as commit_mod
+
+    _user(OLD, "CONSTRUCTION")
+    new_id = _user(NEW, "CONSTRUCTION").id
+    as_id = _order([OLD]).id
+    commit_mod._notify_as_installers(db_session, as_id, {"previous_names": [OLD], "assigned_names": [OLD, NEW]}, None)
+    assert [r.target_user_id for r in _rows("INSTALLER_ASSIGNED", as_id)] == [new_id]
+    # 출고 이름이 비어 AS 이름이 그대로면(assigned_names 빔) 새로 넣은 사람이 없다
+    commit_mod._notify_as_installers(db_session, as_id, {"previous_names": [OLD], "assigned_names": []}, None)
+    assert len(_rows("INSTALLER_ASSIGNED", as_id)) == 1
+
+
+
+def test_완료_알림은_기사님_시공_완료_두_길에서만_부른다() -> None:
+    """사무실 완료(CS 완료 · 지방 완료 · AS 닫기)에서는 안 보낸다(질문 창 답 '기사님이 누를 때만' — 부르는 곳 목록으로 잰다)."""
+    import pathlib
+    import re
+
+    callers = sorted(
+        p.as_posix() for p in pathlib.Path("foms").rglob("*.py")
+        if re.search(r"\bnotify_construction_done\(", p.read_text(encoding="utf-8"))
+        and p.as_posix() != "foms/services/notifications/installer_notices.py"
+    )
+    assert callers == ["foms/api/construction/item_done.py", "foms/api/construction/orders.py"]
