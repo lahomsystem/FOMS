@@ -1,7 +1,7 @@
 """NOTIFFACTS-01: 알림 줄에 사실 칸 — notifications.facts (JSONB, 비어도 됨)
 
 Revision ID: notiffacts_01
-Revises: askind_01
+Revises: dayoff_01
 Create Date: 2026-12-17
 
 설계 정본: ``docs/specs/2026-12-17-notification-text-and-link_SPEC.md`` 3-4절.
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'notiffacts_01'
-down_revision: Union[str, None] = 'askind_01'
+down_revision: Union[str, None] = 'dayoff_01'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
