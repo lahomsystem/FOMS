@@ -51,7 +51,7 @@ def test_shared_upload_runtime_exposes_mobile_safe_helpers() -> None:
         "image/jpeg",
         "image/png",
         "image/webp",
-        "blob.type !== mimeType",
+        "blob.type !== outType",
         "bitmap.close()",
     ):
         assert token in text
@@ -64,3 +64,26 @@ def test_batch_session_payloads_use_client_ids_after_prepare() -> None:
             continue
         assert "client_id" in text, path
         assert "entry.clientId" in text or "clientId" in text, path
+
+
+def test_pasted_photo_png_becomes_jpeg_only_for_photo_categories() -> None:
+    """붙여넣은 사진(PNG)은 PNG 로는 거의 안 줄어든다(2026-12-17 운영: AS 1.5MB 넘는 741장 대부분) — 사진 종류만 JPG 로 바꾼다.
+
+    도면(category 'drawing' · AS 도면)과 투명한 PNG 는 그대로 둔다(가는 선 · 투명 바탕 보존).
+    """
+    text = _read(ROOT / "static/js/runtime/upload-progress.js")
+    assert "['construction', 'as', 'measurement']" in text
+    assert "asKind !== 'drawing'" in text
+    assert "options.pngToJpeg && !fomsHasTransparency(" in text
+    assert "pngToJpeg: fomsIsPhotoCategory(options.category, options.asKind)" in text
+    assert "window.fomsIsPhotoCategory = fomsIsPhotoCategory" in text
+
+
+def test_order_screen_and_tablet_measure_uploads_shrink_photos() -> None:
+    """공용 올리기를 안 거치던 두 길도 사진을 줄여 올린다(태블릿 실측 · AS 접수 예비 길)."""
+    shared = _read(ROOT / "static/js/orders/erp-order-shared.js")
+    assert "pngToJpeg: receiveAsKind !== 'drawing'" in shared
+    assert "window.fomsIsPhotoCategory(category || 'measurement')" in shared
+    tablet = _read(ROOT / "static/js/foms/tablet-measure-form.js")
+    assert "window.compressImageFile(files[i], { quality: 0.8, pngToJpeg: photo })" in tablet
+    assert 'fd.append("file", file);' in tablet
