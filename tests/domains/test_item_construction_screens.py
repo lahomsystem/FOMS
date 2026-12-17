@@ -287,8 +287,7 @@ def test_pc_list_includes_split_production_order(client, monkeypatch) -> None:
     row = row[:row.index("</tr>")]
     assert ">생산 · 부분 시공</span>" in row and 'data-action="startConstruction"' in row
     for oid in (plain, single):  # 대조군: 나눠 시공 아님 · 시공일 하나 — 시공일이 잡혀 '생산중'으로는 보이되(사장님 12-17) 시공 단추는 없다
-        other = body[body.index(f'<tr class="erp-main-row" data-order-id="{oid}"'):]
-        other = other[:other.index("</tr>")]
+        other = body[body.index(f'<tr class="erp-main-row" data-order-id="{oid}"'):].split("</tr>")[0]
         assert "생산 · 부분 시공" not in other and 'data-action="startConstruction"' not in other
 
     monkeypatch.setenv(FLAG, "0")
@@ -326,8 +325,7 @@ def test_phone_queue_card_says_split_production(client, monkeypatch) -> None:
     card = body[body.index(f'data-order-id="{split}" data-workflow-stage'):]
     card = card[:card.index("</article>")]
     assert "생산 · 부분 시공" in card and 'data-action="startConstruction"' in card
-    other = body[body.index(f'data-order-id="{plain}" data-workflow-stage'):]  # 시공일 잡힌 생산 집 — 보이되 시공 단추 없음(12-17)
-    other = other[:other.index("</article>")]
+    other = body[body.index(f'data-order-id="{plain}" data-workflow-stage'):].split("</article>")[0]  # 시공일 잡힌 생산 집 — 보이되 시공 단추 없음(12-17)
     assert "생산 · 부분 시공" not in other and 'data-action="startConstruction"' not in other
 
 
