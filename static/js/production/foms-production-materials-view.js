@@ -11,7 +11,7 @@
   var CAT_CLS = { BOARD: 'k-mdf18', EDGE: 'k-add', GLASS: 'k-pb15', HARDWARE: 'k-mdf27', ETC: 'k-etc' };
 
   function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function catWord(c) { return T(CAT_WORD[c] || CAT_WORD.ETC); }
   function catCls(c) { return CAT_CLS[c] || CAT_CLS.ETC; }
   /* 장 · m 는 0.5 씩, 개 · 롤 · 통은 1 씩(사장님 답: 판재도 0.5장 단위) */
