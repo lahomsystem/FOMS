@@ -14,7 +14,7 @@
   if (window.FomsPen) { return; }
 
   var NOTES = '/api/production/drawing-notes';
-  var MAX_BYTES = 400000; // 기록 원본 전체(서버 한도 400KB)
+  var MAX_BYTES = 8000000; // 기록 원본 전체(서버 한도 8MB — 파일 칸으로 보낸다)
   var TEXT = { saved: "저장했어요. 주문 첨부 '생산'에도 들어갔어요.", cleared: '생산 기록을 지웠어요. 원본 도면만 남아요.', saving: '저장 중…', save: '저장',
     erase: '선이나 글에 대면 그 하나가 통째로 지워져요', offline: '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.', tag: '생산 기록' };
   var REFUSE = {
@@ -187,8 +187,8 @@
       : mine.ink.toPng().then(function (blob) {
         if (!blob) { return { ok: false, kind: 'error', status: 500, data: {}, message: '' }; }
         var form = new FormData();
-        form.append('payload', JSON.stringify({ order_id: ids.order_id, drawing_key: ids.drawing_key, objects: objs, base_w: base.w, base_h: base.h,
-          seen_version: ids.seen_version }));
+        form.append('payload', new Blob([JSON.stringify({ order_id: ids.order_id, drawing_key: ids.drawing_key, objects: objs, base_w: base.w, base_h: base.h,
+          seen_version: ids.seen_version })], { type: 'application/json' }), 'payload.json'); // 파일 칸 — 폼 칸 1 MiB 한도 밖
         form.append('ink', blob, 'ink.png');
         return send({ method: 'PUT', credentials: 'same-origin', body: form, timeoutMs: 30000 }); // 합치기는 서버 몫이라 넉넉히
       });

@@ -36,8 +36,8 @@ CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
 PIN = "20261210c"  # pen-touch.js — 12-10 c: 획 요약 로그 12-10~12-24 주소 없이도(LOG) — 12-10 b: 펜 진단 로그(pen-touch.js drain · pen.js 2초마다 보냄) — 12-10 a: 펜 곡선 · 꼬리(pen.js sync) · 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129) · 12-01 a: 펜 지우개 단추
 LIVE_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기(pen-live.js)
-PEN_PIN = "20261216a"  # pen.js 12-16 a: 굵기 밀대(input) · 옆 점 = 실제 굵기 — 그 앞은 PIN 과 같은 값
-INK_PIN = "20261216b"  # 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
+PEN_PIN = "20261217a"  # pen.js 12-17 a: 기록 원본을 파일 칸으로 · 8MB(사장님 "무한대로 저장") — pen.js 12-16 a: 굵기 밀대(input) · 옆 점 = 실제 굵기 — 그 앞은 PIN 과 같은 값
+INK_PIN = "20261217a"  # 12-17 a: 기록 개수 300 → 2만 — 12-16 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
 VIEW_PIN = "20261216n"  # 12-16 n: 칸에서 쓴 화살표 · 글을 칸에서도 보이게(pen-mag-fwd.js)를 mag 다음 · pen 앞에 받는다 · 12-16 m: 돋보기 쓰기 칸 JS(pen-mag.js)를 touch 다음 · pen 앞에 받는다 · 보기 JS(켬 · 꺼짐 같은 핀 — 12-10 n: 태블릿 앱이면 다리 JS(pen-native.js)를 화면을 열 때 받는다 · w: 쓰기 JS 넷을 차례로 받는다)
 ZOOM_PIN = "20261129v"  # 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
 CSS_PIN = "20261216b"  # 12-16 b: 돋보기 쓰기 칸 · 12-16 a: 굵기 단추 셋 → 밀대 · 12-10 a: 12-10 a: .pp-vimg 누름 빛 없앰 · pen-record.css 만 — 11-29 x: 펜으로 찍는 동안 누른 꼴(.is-pen-down) · v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
@@ -256,7 +256,7 @@ def test_원문_계약() -> None:
         assert "innerHTML" not in src and "=>" not in src and not re.search(r"(?<![\w.])(const|let)\s", src), name  # ES5 꼴
         assert "style=\"" not in src and "onerror" not in src, name
     assert "e.pointerType === 'touch'" in ink and "e.preventDefault(); // 호환 mouse" in ink  # 손가락은 확대 · 이동(14번 답 "펜으로만")
-    assert "MAX_OBJS = 300" in ink and "MAX_NUMS = 2000" in ink and "MAX_TEXT = 40" in ink and "BASE_W = 1478" in ink
+    assert "MAX_OBJS = 20000" in ink and "MAX_NUMS = 2000" in ink and "MAX_TEXT = 40" in ink and "BASE_W = 1478" in ink
     assert "window.fomsMutationFetch" in pen and "var data = body.data || {}; // 앞 층 거절은 data: null" in pen  # parts.js post() · handle() 과 같은 길
     assert "REFUSE[data.code || body.code] || REFUSE.SAVE_FAILED" in pen and "opts.headers['X-CSRFToken'] = window.fomsCsrfToken()" in pen
     assert "'/api/production/drawing-notes'" in pen and "form.append('ink', blob, 'ink.png')" in pen
@@ -282,7 +282,8 @@ def _page(client, monkeypatch, tmp_path: Path, **pen) -> Path:
 
 
 def _payload(write: dict) -> dict:
-    return json.loads(next(e["v"] for e in write["form"] if e["k"] == "payload"))
+    v = next(e["v"] for e in write["form"] if e["k"] == "payload")
+    return json.loads(v["blob"] if isinstance(v, dict) else v)  # 12-17 파일 칸(Blob) — 옛 길은 글
 
 
 LINE_A = [[100, 100], [160, 100], [220, 100], [300, 100]]
@@ -313,7 +314,8 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
     put = saved["writes"][0]
     body = _payload(put)
     assert (put["url"], put["method"], put["timeoutMs"]) == ("/api/production/drawing-notes", "PUT", 30000)
-    assert [e["k"] for e in put["form"]] == ["payload", "ink"] and put["form"][1]["name"] == "ink.png" and put["form"][1]["v"]["fake"] == "png"
+    assert [e["k"] for e in put["form"]] == ["payload", "ink"] and put["form"][1]["name"] == "ink.png"
+    assert (put["form"][0]["name"], put["form"][0]["v"]["type"]) == ("payload.json", "application/json")  # 파일 칸 — 폼 칸 1 MiB 한도 밖 and put["form"][1]["v"]["fake"] == "png"
     assert put["form"][1]["v"]["width"] == 1400 and put["form"][1]["v"]["height"] == 1000  # 긴 변 = 원본 긴 변
     assert (body["seen_version"], body["base_w"], body["base_h"], body["drawing_key"].endswith("d1.png")) == (0, 1478, 1056, True)
     assert body["objects"] == [{"type": "pen", "points": [100, 100, 160, 100, 220, 100, 300, 100], "stroke": "#e11d1d", "strokeWidth": 5}]
