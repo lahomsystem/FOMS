@@ -253,4 +253,6 @@
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { boot(); openSettingsTab(); });
   else { boot(); openSettingsTab(); }
+  // bootstrap 이 defer 로 이 스크립트보다 늦게 실릴 수 있다 — 다 실린 뒤 한 번 더(역할극 12-17).
+  window.addEventListener('load', openSettingsTab);
 })();
