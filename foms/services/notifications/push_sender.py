@@ -46,6 +46,7 @@ from foms.services.notifications.installer_notice_text import (
     push_parts as installer_push_parts,
 )
 from foms.services.notifications.facts import read_facts
+from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
 from foms.services.notifications.open_path import open_path
 from foms.services.notifications.notice_push import (
@@ -690,6 +691,10 @@ def _send_push_impl(
     muted = muted - exempt_muted
     if muted:  # 시공팀은 알림을 받지 않는다 — 상태를 직접 만드는 길(긴급 호출 등)까지 여기서 막는다
         states = [s for s in states if int(s.user_id) not in muted]
+    # 관리자가 이 알림 줄을 꺼 둔 사람은 폰도 울리지 않는다 — 다른 길로 상태가 이미 생겼어도(choice_catalog, 설계서 2026-12-18 §6-3).
+    turned_off = users_who_turned_off(db, (s.user_id for s in states), notif.notification_type) if states else set()
+    if turned_off:
+        states = [s for s in states if int(s.user_id) not in turned_off]
     if skip_attempted:
         states = [
             s for s in states

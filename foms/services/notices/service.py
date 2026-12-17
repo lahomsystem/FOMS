@@ -27,8 +27,12 @@ from foms.services.notices.admin import (  # noqa: F401 — 설계서 이름 그
 from foms.services.notices.audience import is_live, user_matches, viewer_audience_label
 from foms.services.notices.images import viewer_items
 from foms.services.notices.payload import NoticeInputError  # noqa: F401
+from foms.services.notifications.choice_catalog import item_key_for_type, read_off
 from foms.services.orders.order_mutation_policy import normalize_team
 from models import Notice, NoticeAck, NotificationUserState, PartnerOrg
+
+#: 사내 공지 알림 줄 이름(choice_catalog) — 공지 폰 알림 종류(FOMS_NOTICE)가 든 줄.
+NOTICE_CHOICE_KEY = item_key_for_type("FOMS_NOTICE")
 
 __all__ = [
     "NoticeInputError",
@@ -40,6 +44,7 @@ __all__ = [
     "delete_notice",
     "live_notices_query",
     "mark_read",
+    "notice_alerts_off",
     "notice_detail",
     "notice_ack_row",
     "notice_summary",
@@ -196,8 +201,18 @@ def pending_popups_from(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def notice_alerts_off(user: Any) -> bool:
+    """관리자가 이 사람의 '사내 공지' 알림 줄을 껐는가 — 끄면 공지 창 · 안 읽은 수가 나가지 않는다(설계서 2026-12-18 §6-5).
+
+    공지 목록 화면에서 공지를 찾아 읽는 것은 그대로 된다(받는 알림만 막는다).
+    """
+    return NOTICE_CHOICE_KEY in read_off(user)
+
+
 def _tally(db, user: Any) -> tuple[int, list[Notice]]:
     """(안 읽은 수, 확인 안 한 창 공지 오래된 것부터 최대 5) — 본문 없이 공지 1번 · 확인 기록 1번만 읽는다."""
+    if notice_alerts_off(user):
+        return 0, []
     notices = _my_notices(db, user, with_body=False)
     if not notices:
         return 0, []

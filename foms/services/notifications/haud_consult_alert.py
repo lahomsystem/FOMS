@@ -36,6 +36,7 @@ from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications import push_sender
+from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.regional_missing_alert import eligible_recipient_ids
 from foms.services.share_consult import _customer_name, is_customer_message, parse_consult_message
@@ -172,6 +173,9 @@ def build_haud_consult_alerts(
     if _recently_alerted(db, user_chat_id, now):
         return []
     recipients = sorted(eligible_recipient_ids(db))
+    # 관리자가 이 알림 줄을 꺼 둔 사람은 뺀다(choice_catalog — 설계서 2026-12-18 §6-2).
+    turned_off = users_who_turned_off(db, recipients, NOTIFICATION_TYPE)
+    recipients = [uid for uid in recipients if uid not in turned_off]
     if not recipients:
         return []
     desk_url = DESK_CHAT_URL.format(channel_id=channel_id, chat_id=user_chat_id)

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 import logging
 import re
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 from sqlalchemy import case, inspect as sa_inspect, or_
 from sqlalchemy.exc import IntegrityError
@@ -27,6 +28,13 @@ from foms.services.security.account_requests import (
 from foms.services.security_log_writer import record_security_log
 from foms.services.auth.freelancer_edit_guards import freelancer_profile_name
 from foms.services.channel_manager_room import normalize_channel_group_id
+from foms.services.notifications.choice_catalog import (
+    ALL_ITEM_KEYS as NOTIF_ALL_ITEM_KEYS,
+    GROUPS as NOTIF_GROUPS,
+    normalize_off as normalize_notif_off,
+    read_off as read_notif_off,
+    validate_off as validate_notif_off,
+)
 from foms.services.user_deletion import (
     UserDeletionBlockedError,
     deactivate_user_preserving_audit,
@@ -160,12 +168,13 @@ def log_access(action_message, user_id=None, additional_data=None, auto_commit=T
 # production_part 는 첫 파트를 같이 적는 사본이라 따로 감사하지 않는다 — 설계서 2026-11-23 §8-6). 반장은 '승인 때 고친 것' 5.
 _AUDITED_USER_FIELDS = ('username', 'role', 'team', 'is_active', 'sender_phone',
                         'channel_drawing_group_id', 'production_parts', 'production_lead', 'production_factory',
-                        'production_pen_write', 'production_pen_first', 'production_lang', 'as_installer')
+                        'production_pen_write', 'production_pen_first', 'production_lang', 'as_installer',
+                        'notification_off')
 #: 감사 글에서 사람 말로 적는 칸(그 밖 칸은 ``field from→to`` 그대로). 공장은 설계서 2026-11-23 §6-2 · §8-6, 펜 기록 둘은 2026-11-28 §4-2,
 #: 생산 화면 언어는 2026-12-03 영어 보기 §4-5(감사 글은 늘 한글 — '한글 → 영어').
 _AUDIT_FIELD_LABELS = {'production_parts': '생산 파트', 'production_lead': '반장', 'production_factory': '공장',
                        'production_pen_write': '펜 기록 쓰기', 'production_pen_first': '생산 기록 먼저 보기',
-                       'production_lang': '생산 화면 언어', 'as_installer': 'AS 담당'}
+                       'production_lang': '생산 화면 언어', 'as_installer': 'AS 담당', 'notification_off': '받을 알림'}
 #: 펜 기록 칸 둘(체크칸 이름 = 사용자 칸 이름). 켬 · 끔으로 감사한다(NULL = 끔 — 헛바뀜 없게).
 _PEN_FIELDS = ('production_pen_write', 'production_pen_first')
 
@@ -188,6 +197,7 @@ def _user_audit_snapshot(user):
     for field in _PEN_FIELDS:  # NULL = 끔(반장과 같은 까닭)
         snapshot[field] = getattr(user, field, None) is True
     snapshot['production_lang'] = stored_lang(user)  # 'en' 또는 None(= 한글 — 'ko' · 모르는 값도 한글이라 헛바뀜 없게)
+    snapshot['notification_off'] = sorted(read_notif_off(user)) or None  # 끈 줄 이름 목록(None = 다 받음 — 빈 목록과 같게)
     return snapshot
 
 
@@ -206,6 +216,8 @@ def _format_audit_value(value, field=None):
         return '켬' if value is True else '끔'
     if field == 'production_lang':  # "생산 화면 언어 한글 → 영어"
         return '영어' if value == LANG_EN else '한글'
+    if field == 'notification_off':  # "받을 알림 모두 받음 → 끈 알림 3개" (끈 줄 이름 목록은 보안 기록 detail 에 그대로)
+        return f'끈 알림 {len(value)}개' if value else '모두 받음'
     if value is None or value == '' or value == []:
         return '미지정'
     if field == 'production_parts':
@@ -858,16 +870,19 @@ def _render_add_user_form() -> str:
                            production_parts=PRODUCTION_PART_DEFS, factory_labels=FACTORY_LABELS)
 
 
-def _render_edit_user_form(db: Any, user: User) -> str:
-    """관리자 사용자 수정 화면을 그린다(마지막 관리자 판정용 관리자 수 · 생산 파트 목록 포함).
+def _render_edit_user_form(db: Any, user: User, notification_off: Any = None) -> str:
+    """관리자 사용자 수정 화면을 그린다(마지막 관리자 판정용 관리자 수 · 생산 파트 목록 · 받을 알림 목록 포함).
 
     :param db: 요청 DB 세션.
     :param user: 고칠 :class:`~models.User`.
+    :param notification_off: 저장을 막고 다시 그릴 때 관리자가 방금 고른 끈 줄 이름들(없으면 저장된 값).
     :return: ``auth/edit_user.html`` 응답 글.
     """
+    shown_off = read_notif_off(user) if notification_off is None else frozenset(notification_off)
     return render_template('auth/edit_user.html', user=user, roles=ROLES, teams=TEAMS,
                            production_parts=PRODUCTION_PART_DEFS, user_parts=stored_production_parts(user),
                            factory_labels=FACTORY_LABELS, user_factory=stored_production_factory(user),
+                           notification_groups=NOTIF_GROUPS, notification_off=shown_off,
                            count_admin=db.query(User).filter(User.role == 'ADMIN').count())
 
 
@@ -886,6 +901,26 @@ def _production_parts_from_form(team: str | None) -> tuple[list[str] | None, str
     if not values and 'production_part' in request.form:
         values = [request.form.get('production_part')]
     return production_part_columns(team, normalize_production_parts(values))
+
+
+def _notification_off_from_form(db: Any, user: User, role: str, is_active: bool) -> tuple[bool, list[str] | None, str | None]:
+    """폼의 '받을 알림' 체크칸들 → 저장할 끈 줄 이름 목록(설계서 2026-12-18 사용자 알림 고르기 §3 · §5).
+
+    체크칸 이름은 ``notif_on``(켠 줄 이름들). 끈 줄 = 모든 줄 - 켠 줄이라, 새 알림 줄이 생겨도 옛 화면에서 저장하면 꺼지지 않게
+    숨은 칸 ``notif_form_present`` 가 있을 때만 이 칸을 다룬다(칸이 없는 옛 폼은 지금 값을 지킨다).
+
+    :param db: 요청 DB 세션(막을지 가리는 데 쓴다).
+    :param user: 고칠 :class:`~models.User`.
+    :param role: 이번에 저장할 역할(활성 관리자를 세는 데 — 저장 전이라 사용자 행에는 아직 옛 값이다).
+    :param is_active: 이번에 저장할 활성 여부.
+    :return: ``(이 칸을 다루는지, 저장할 끈 목록 또는 None = 다 받음, 막는 이유 글 또는 None)``.
+    """
+    if request.form.get('notif_form_present') != '1':
+        return False, None, None
+    turned_on = set(request.form.getlist('notif_on'))
+    off = normalize_notif_off([key for key in NOTIF_ALL_ITEM_KEYS if key not in turned_on])
+    saving = SimpleNamespace(id=user.id, role=role, is_active=is_active)  # 저장할 값으로 채운 모습(행은 건드리지 않는다)
+    return True, off, validate_notif_off(db, saving, off)
 
 
 # User Management Routes
@@ -1088,6 +1123,12 @@ def edit_user(user_id):
             flash(str(exc), 'error')
             return _render_edit_user_form(db, user)
 
+        # 받을 알림(설계서 2026-12-18 사용자 알림 고르기): 마지막 한 명을 못 끄는 줄 등은 다른 칸을 하나도 저장하지 않고 되묻는다.
+        notif_present, notif_off, notif_error = _notification_off_from_form(db, user, role, is_active)
+        if notif_error:
+            flash(notif_error, 'error')
+            return _render_edit_user_form(db, user, notification_off=notif_off or ())
+
         # 관리자만 사용자 아이디(username) 변경 가능
         if new_username and new_username != user.username:
             if len(new_username) < 2 or len(new_username) > 64:
@@ -1140,6 +1181,8 @@ def edit_user(user_id):
             user.production_pen_write, user.production_pen_first = _pen_flags_from_form(team, role, user)
             user.production_factory = production_factory  # 공장(2공장만 적음, 생산팀만 — 설계서 2026-11-23 §6-2)
             user.production_lang = _production_lang_from_form(user)  # 생산 화면 언어(칸이 화면에 없으면 지금 값 — 2026-12-03 §4-5)
+            if notif_present:  # 받을 알림 칸이 화면에 있었을 때만(없는 옛 폼은 지금 값을 지킨다)
+                user.notification_off = notif_off
             user.is_active = is_active
             # SHARE-SMS(D2): 개인 발신번호 — 숫자만 격납(하이픈 제거), 빈 값은 NULL(대표번호 폴백).
             sender_phone_raw = (request.form.get('sender_phone') or '').strip()

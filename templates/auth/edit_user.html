@@ -34,6 +34,10 @@
 </style>
 {% endblock %}
 
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/admin/user-notif-choice.css') }}">
+{% endblock %}
+
 {% block content %}
 <div class="row">
     <div class="col-md-6 mx-auto">
@@ -168,6 +172,38 @@
                     나갑니다. 주문의 담당자 이름이 위 <strong>이름</strong>과 같을 때 매칭됩니다. 비워두면 공용 도면방에만
                     나갑니다. 채널톡 방 주소를 그대로 붙여 넣어도 됩니다.</div>
             </div>
+            {# 받을 알림(설계서 2026-12-18 사용자 알림 고르기 §5) — 묶음 열한 개, 펼치면 줄마다 체크. 끈 줄 = 체크 안 한 줄(저장은 숨은 칸 notif_form_present 가 있을 때만 이 칸을 다룬다).
+               notification_off = 이 사람이 끈 줄 이름들. 접힘이 기본이고 꺼진 줄이 있는 묶음은 펼친 채로 시작한다. 동작은 static/js/admin/user-notif-choice.js. #}
+            <fieldset class="mb-3 foms-notif-choice" data-notif-choice>
+                <input type="hidden" name="notif_form_present" value="1">
+                <legend class="form-label fs-6 mb-1">받을 알림</legend>
+                <div class="form-text mb-2">끈 알림은 이 사람에게 아예 가지 않습니다. 폰도 울리지 않고 종 목록에도 나오지 않습니다.</div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-notif-all-on>모두 받기</button>
+                </div>
+                {% for group in notification_groups %}
+                {% set group_total = group.items | length %}
+                {% set group_off = group.items | selectattr('key', 'in', notification_off) | list | length %}
+                {% set group_open = group_off > 0 %}
+                <div class="foms-notif-choice__group" data-notif-group>
+                    <div class="foms-notif-choice__head">
+                        <input class="form-check-input" type="checkbox" id="notif_group_{{ group.key }}" data-notif-group-check aria-label="{{ group.label }} 묶음 전체 받기"{% if group_off == 0 %} checked{% endif %}>
+                        <label class="form-check-label foms-notif-choice__title" for="notif_group_{{ group.key }}">{{ group.label }}</label>
+                        <span class="form-text foms-notif-choice__count" data-notif-count>{{ group_total }}개 중 {{ group_total - group_off }}개 받음</span>
+                        <button type="button" class="btn btn-link btn-sm foms-notif-choice__toggle" data-notif-toggle aria-expanded="{{ 'true' if group_open else 'false' }}" aria-controls="notif_items_{{ group.key }}">{{ '접기' if group_open else '펼치기' }}</button>
+                    </div>
+                    <div class="foms-notif-choice__items" id="notif_items_{{ group.key }}" data-notif-items{% if not group_open %} hidden{% endif %}>
+                        {% for item in group.items %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="notif_on_{{ group.key }}_{{ loop.index }}" name="notif_on" value="{{ item.key }}" data-notif-item{% if item.key not in notification_off %} checked{% endif %}>
+                            <label class="form-check-label" for="notif_on_{{ group.key }}_{{ loop.index }}">{{ item.label }}</label>
+                            {% if item.note %}<div class="foms-notif-choice__note">{{ item.note }}</div>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </fieldset>
             <hr>
             <h6 class="mb-3">비밀번호 변경 (선택 사항)</h6>
             <div class="mb-3">
@@ -185,4 +221,8 @@
     </div>
 </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/admin/user-notif-choice.js') }}" defer></script>
 {% endblock %}

@@ -221,7 +221,8 @@
         if (!data || !data.success) throw new Error((data && data.message) || '긴급 호출을 보내지 못했어요.');
         var api = modalApi();
         if (api && root()) api.getOrCreateInstance(root()).hide();
-        toast(data.message || (sentLabel + '에게 보냈어요.'));
+        var off = (data.data && data.data.turned_off_names) || []; // 관리자가 긴급 호출을 꺼 둔 사람(설계서 2026-12-18 §8-1)
+        toast((data.message || (sentLabel + '에게 보냈어요.')) + (off.length ? ' ' + off.map(function (n) { return n + '님'; }).join(', ') + '은 긴급 호출을 꺼 두었습니다.' : ''));
       })
       .catch(function (err) {
         showError((err && err.message) || '긴급 호출을 보내지 못했어요.');

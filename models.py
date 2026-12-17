@@ -2077,6 +2077,10 @@ class User(Base):
     # 미결). 반장 칸과 같은 꼴(NULL · 거짓 = 아님, 시공팀이 아니면 저장 때 비운다, 기본값 · 색인 · 채우기 없음).
     # 읽는 쪽은 foms.services.construction.as_installer.account_as_installer.
     as_installer = Column(Boolean, nullable=True)
+    # NOTIFOFF-01(설계서 2026-12-18 사용자마다 받을 알림 고르기 §3): 이 사람이 끈 알림 줄 이름 목록(고를 줄 key — 알림 종류 값이 아님).
+    # NULL · 빈 목록 = 다 받는다. 켠 목록이 아니라 끈 목록이라 새 알림 종류는 손대지 않아도 켜진 채로 간다. 기본값 · 색인 · 채우기 없음.
+    # 읽고 쓰는 쪽은 foms.services.notifications.choice_catalog(read_off · normalize_off · users_who_turned_off).
+    notification_off = Column(JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), 'postgresql'), nullable=True)
     # PARTNER-01: 협력사 계정의 소속. NULL = 우리 직원(ck_users_partner_role_org 가 role 과 맞춘다).
     partner_org_id = Column(Integer, ForeignKey('partner_orgs.id', name='fk_users_partner_org_id_partner_orgs'), nullable=True, index=True)
     # SESSION-REVOKE-01: 세션 세대 번호(비밀번호·역할 변경 때 +1 → 모든 세션 끊김)와
