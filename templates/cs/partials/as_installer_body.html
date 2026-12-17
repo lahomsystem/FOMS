@@ -7,7 +7,7 @@
   {% if erp_mobile_v2_enabled %}{% include 'partials/shared/erp_mobile_shell.html' %}{% endif %}
   <div class="asi-top">
     <h1>AS</h1>
-    <div class="asi-me">{{ user_name }} 기사님 · 회사 전체 AS</div>
+    <div class="asi-me">{{ user_name }} 기사님 · 내 AS</div>
     <div class="asi-ctl">
       <div class="asi-state">
         <button type="button" class="on" data-asi-state="open">진행 중 <b data-asi-open-count>{{ (board.rows or [])|length }}</b></button>
