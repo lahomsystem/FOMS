@@ -13,6 +13,13 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from foms.persistence.main.db import get_db
+from foms.services.as_dashboard_helpers import (
+    _erp_as_incomplete_condition,
+    _json_text_expr,
+    erp_as_scope_condition,
+)
+from foms.services.construction.as_board import is_my_as
 from foms.services.construction.as_installer import AS_INSTALLER_TEAM, account_as_installer
 
 _TTL_SEC = 60.0
@@ -37,12 +44,6 @@ def _query_has_open_as(db: Any, user: Any) -> bool:
     """못 끝낸 AS 가운데 본인 이름이 기사 칸에 든 건이 있는지(LIKE 로 좁히고 :func:`is_my_as` 로 맞춘다)."""
     from sqlalchemy import or_
 
-    from foms.services.as_dashboard_helpers import (
-        _erp_as_incomplete_condition,
-        _json_text_expr,
-        erp_as_scope_condition,
-    )
-    from foms.services.construction.as_board import is_my_as
     from models import Order
 
     keys = {str(getattr(user, "name", "") or "").strip(), str(getattr(user, "username", "") or "").strip()}
@@ -103,8 +104,6 @@ def account_sees_as_tab(user: Any, db: Any = None) -> bool:
     if account_as_installer(user):
         return True
     if db is None:
-        from foms.persistence.main.db import get_db
-
         db = get_db()
     try:
         return has_open_as_assignment(db, user)
