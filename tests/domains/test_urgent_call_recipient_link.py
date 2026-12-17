@@ -63,7 +63,8 @@ def test_existing_notifications_use_current_recipient_team(client, app, team, ex
     rows = client.get('/erp/api/notifications').get_json()['notifications']
     assert [row['id'] for row in rows] == [mine_id]
     assert hidden_id not in {row['id'] for row in rows}
-    expected = f'/erp/drawing-workbench/{oid}' if expected_workbench else None
+    # 도면팀이 아니면 주문 화면(설계서 4-2). 시험 손님은 창 크기 쿠키가 없어 폰으로 친다.
+    expected = f'/erp/drawing-workbench/{oid}' if expected_workbench else f'/erp/orders/{oid}/mobile'
     assert rows[0]['deep_link_url'] == expected
 
 
@@ -77,8 +78,10 @@ def test_no_order_and_other_notification_types_keep_existing_links(client, app):
     db_session.commit()
     _login(client, user)
     links = {row['id']: row['deep_link_url'] for row in client.get('/erp/api/notifications').get_json()['notifications']}
-    assert links == {ids[0]: None, ids[1]: f'/erp/drawing-workbench/{oid}?tab=timeline', ids[2]: None}
-    assert _resolve_notification_deep_link(SimpleNamespace(notification_type='URGENT_MENTION', order_id=oid), {})['deep_link_url'] is None
+    # 주문 없는 긴급 호출은 대시보드, 주문 있는 전체 알림은 받는 팀의 주문 화면(도면팀 = 작업실) — 설계서 4-2
+    assert links == {ids[0]: '/erp/dashboard', ids[1]: f'/erp/drawing-workbench/{oid}?tab=timeline',
+                     ids[2]: f'/erp/drawing-workbench/{oid}'}
+    assert _resolve_notification_deep_link(SimpleNamespace(notification_type='URGENT_MENTION', order_id=oid), {})['deep_link_url'] == f'/edit/{oid}?open=erp-order'
 
 
 def test_already_read_and_acknowledged_call_gets_workbench_link(client, app):

@@ -220,10 +220,12 @@ def test_the_push_banner_is_generic_and_links_to_the_send_screen():
     assert staff_alert.NOTIFY_DRAFT_READY in push_sender._DEFAULT_P1_TYPES
     assert push_sender._should_push(note) and push_sender._urgency(note) == "high"
     payload = push_sender._build_payload(note)
-    assert payload["data"]["deep_link"] == "/cs-agent/turns/12/send?c=uc-1"
+    assert payload["data"]["deep_link"] == "/erp/notifications/7/open"  # 열 때 보내기 화면으로 간다(link_target)
     assert "desk" not in payload["body"] and "uc-1" not in payload["title"] + payload["body"]
     evil = Notification(id=8, notification_type=staff_alert.NOTIFY_DRAFT_READY, is_urgent=False, title="t",
                         message="[보내기 화면] //evil.example/cs-agent/turns/1/send?c=x")
-    assert push_sender._build_payload(evil)["data"]["deep_link"] == "/erp"  # 같은 출처 경로 꼴이 아니면 첫 화면
+    assert push_sender._build_payload(evil)["data"]["deep_link"] == "/erp/notifications/8/open"
     from foms.api.notifications import _resolve_notification_deep_link
+    from foms.services.notifications.link_target import open_target
+    assert open_target(evil, None, None, phone=False).url == "/admin/cs-agent"  # 바깥 주소 꼴이면 상담 관리 화면(같은 사이트)
     assert _resolve_notification_deep_link(note, {})["deep_link_url"] == "/cs-agent/turns/12/send?c=uc-1"

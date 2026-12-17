@@ -4,7 +4,7 @@
 
 * 시공일이 바뀌면 ``SHIPMENT_ORDER_CHANGED`` 알림이 **정확히 1건** 나고 수신 팀은
   :data:`~foms.services.notifications.shipment_change.TARGET_TEAM` 이다.
-  제목 ``[출고] 시공일 변경 — {고객명}`` / 본문 ``주문 #N — 시공일 8/5 → 8/12``.
+  제목 ``시공일 변경 — {고객명}`` / 본문 ``주문 #N — 시공일 8/5 → 8/12``.
 * 60초 안의 두 번째 변경은 새 row 를 만들지 않고 **merge** 한다. 이때 최초 ``from`` 을
   보존하고 ``to`` 만 최신으로 올린다(생산 emitter 가 이전 ``from`` 을 덮어써 잃는 결함의
   회귀 방지).
@@ -130,8 +130,9 @@ def test_construction_date_change_creates_single_team_notification(app):
     assert notif.notification_type == NOTIFICATION_TYPE
     assert notif.target_type == "TEAM"
     assert notif.target_team == TARGET_TEAM
-    assert notif.title == "[출고] 시공일 변경 — 김출고"
+    assert notif.title == "시공일 변경 — 김출고"
     assert notif.message == f"주문 #{order_id} — 시공일 8/5 → 8/12"
+    assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-05", "date_to": "2026-08-12"}
 
 
 def test_target_team_is_a_real_assignable_team_code(app):
@@ -156,6 +157,7 @@ def test_second_change_within_60s_merges_and_keeps_original_from(app):
     assert len(notifs) == 1, "60초 내 두 번째 변경이 새 알림 row 를 만들면 안 된다"
     # 최초 from(8/5)이 살아 있고 to 만 최신(8/20)으로 올라간다.
     assert notifs[0].message == f"주문 #{order_id} — 시공일 8/5 → 8/20"
+    assert notifs[0].facts == {"kind": "shipment_date_changed", "date_from": "2026-08-05", "date_to": "2026-08-20"}
 
 
 def test_merge_does_not_duplicate_user_states(app):
@@ -222,7 +224,7 @@ def test_should_push_accepts_the_type_without_urgent_flag(app):
         is_urgent=False,
     )
     assert _should_push(notif) is True
-    assert _generic_title(False, NOTIFICATION_TYPE) == "출고 일정 변경"
+    assert _generic_title(False, NOTIFICATION_TYPE) == "시공일 변경"
 
 
 # --------------------------------------------------------------------------- #

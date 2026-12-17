@@ -55,7 +55,9 @@ def _lead_ids(db: Any) -> List[int]:
 
 
 def _rows(db: Any, order: Any, kind: str, text: str, actor_user_id: Any) -> List[Notification]:
-    common = dict(order_id=order.id, notification_type=kind, title="재시공", message=text,
+    customer = _customer(order)
+    title = f"재시공 — {customer}" if customer else "재시공"
+    common = dict(order_id=order.id, notification_type=kind, title=title, message=text,
                   created_by_user_id=actor_user_id, is_read=False)
     if kind == TYPE_TO_FACTORY:
         return [Notification(target_type="USER", target_user_id=uid, **common) for uid in _lead_ids(db)]

@@ -239,6 +239,7 @@
     "foms/platform/blueprints.py::foms.web.installer_pay",
     "foms/platform/blueprints.py::foms.web.measurement",
     "foms/platform/blueprints.py::foms.web.notices",
+    "foms/platform/blueprints.py::foms.web.notification_open",
     "foms/platform/blueprints.py::foms.web.orders",
     "foms/platform/blueprints.py::foms.web.partner",
     "foms/platform/blueprints.py::foms.web.partner.statements",

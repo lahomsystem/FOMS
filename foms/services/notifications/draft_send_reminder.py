@@ -129,15 +129,16 @@ def _create(
     message: str,
     now: _dt.datetime,
     notification_type: str = NOTIFICATION_TYPE,
+    customer: str = "",
 ) -> Notification:
-    """한 사람에게 알림 1건(배달은 커밋 뒤 finalize)."""
+    """한 사람에게 알림 1건(배달은 커밋 뒤 finalize). 종 목록 제목은 ``주문 등록 안 됨 — 고객 이름``."""
     notif = Notification(
         order_id=None,
         notification_type=notification_type,
         target_type="USER",
         target_user_id=int(recipient_user_id),
         is_urgent=False,
-        title=TITLE,
+        title=f"주문 등록 안 됨 — {customer}" if customer and customer != "이름 없는" else "주문 등록 안 됨",
         message=message,
         is_read=False,
         created_at=now,
@@ -211,6 +212,7 @@ def remind_unregistered_sent_drafts(
                     "홈 화면 '작성 중' 줄에서 이어서 등록해 주세요."
                 ),
                 now=now,
+                customer=name,
             )
             created.append(int(notif.id))
             recipients.append(int(row.user_id))
@@ -230,6 +232,7 @@ def remind_unregistered_sent_drafts(
                         "안 됐어요. 관리자 화면 '발송 후 미등록 초안'에서 확인해 주세요."
                     ),
                     now=now,
+                    customer=name,
                 )
                 created.append(int(notif.id))
                 recipients.append(admin_id)
@@ -338,6 +341,7 @@ def remind_idle_unsent_drafts(
             ),
             now=now,
             notification_type=IDLE_NOTIFICATION_TYPE,
+            customer=name,
         )
         created.append(int(notif.id))
         recipients.append(int(row.user_id))

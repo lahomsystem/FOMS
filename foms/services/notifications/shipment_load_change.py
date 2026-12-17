@@ -44,8 +44,8 @@ DEBOUNCE_SECONDS = 60
 
 
 def title_text(customer_name: str) -> str:
-    """종 제목(``[출고] 상차지 변경 — 이○○``)."""
-    return f"[출고] 상차지 변경 — {customer_name}"
+    """종 제목(``상차지 변경 — 이○○``)."""
+    return f"상차지 변경 — {customer_name}"
 
 
 def _move_text(before: int, after: int) -> str:

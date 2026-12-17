@@ -99,7 +99,8 @@ def test_not_first_asks_admin(enqueued, pushed, history, reason):
     assert len(asks) == 1 and asks[0].payload["reason"] == reason
     note = db_session.query(Notification).filter_by(notification_type="REGIONAL_SHARE_ASK").one()
     assert note.target_type == "ROLE" and note.target_role == "ADMIN"
-    assert note.title == f"고객에게 다시 보낼까요? · 이서연({order.id})"
+    assert note.title == "지방 도면 확인 — 이서연"
+    assert note.facts == {"kind": "regional_share_ask"}
     assert pushed == [note.id]
 
 
@@ -173,8 +174,8 @@ def test_send_failed_notice_text(pushed):
     ras.notify_admin_send_failed(db_session, order, "INVALID_PHONE")
     ras.notify_admin_send_failed(db_session, order, "weird")
     titles = [n.title for n in db_session.query(Notification).order_by(Notification.id)]
-    assert titles == [f"고객에게 도면을 못 보냈습니다 · 이서연({order.id}) · 휴대폰 번호 없음",
-                      f"고객에게 도면을 못 보냈습니다 · 이서연({order.id}) · 보내기 실패"]
+    assert titles == ["도면 못 보냄 — 이서연 · 휴대폰 번호 없음", "도면 못 보냄 — 이서연 · 보내기 실패"]
+    assert all(n.facts == {"kind": "regional_share_failed"} for n in db_session.query(Notification))
 
 
 # ── 표시값 ───────────────────────────────────────────────────────────────

@@ -13,7 +13,6 @@
   var CHANNEL_NAME = 'foms-urgent';
   var MIN_INTERVAL_MS = 30000;
   var UNTHROTTLED = { 'socket-connect': 1, 'sw-click': 1 };
-  var KEY_EVENTS = ['keydown', 'keypress', 'keyup'];
 
   var queue = [];
   var acked = {};
@@ -33,31 +32,10 @@
     return -1;
   }
 
-  // ── 키 가둠: 오버레이 뒤 화면 단축키(마법사 캔버스 등)가 먹지 않게 ──────────
-  function onKey(event) {
-    if (!overlay) return;
-    var btn = refs && refs.btn;
-    var sound = refs && refs.sound;
-    var onBtn = btn && (event.target === btn || event.target === sound);
-    var activates = onBtn && (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar');
-    event.stopImmediatePropagation();
-    if (activates) return; // 버튼 기본 동작(클릭)은 살린다.
-    event.preventDefault();
-    if (event.type === 'keydown' && event.key === 'Tab' && sound) {
-      (event.target === btn ? sound : btn).focus();
-      return;
-    }
-    if (event.type === 'keydown' && btn && !btn.disabled) btn.focus();
-  }
-
-  function onFocusIn(event) {
-    if (overlay && refs && !overlay.contains(event.target)) refs.btn.focus();
-  }
-  function toggleKeys(on) {
-    var m = on ? 'addEventListener' : 'removeEventListener';
-    KEY_EVENTS.forEach(function (t) { window[m](t, onKey, true); });
-    document[m]('focusin', onFocusIn, true);
-  }
+  // ── 키 가둠: 오버레이 뒤 화면 단축키가 먹지 않게(foms-urgent-keytrap.js 가 먼저 읽혀야 한다) ──
+  var toggleKeys = window.FOMSUrgentKeyTrap
+    ? window.FOMSUrgentKeyTrap.create(function () { return { overlay: overlay, refs: refs }; })
+    : function () {};
 
   function el(tag, cls, parent, id) {
     var node = document.createElement(tag);
@@ -89,6 +67,16 @@
       event.stopPropagation();
       confirmCurrent();
     });
+    var openBtn = el('button', 'foms-urgent-alert__btn foms-urgent-alert__open', box);
+    openBtn.type = 'button';
+    openBtn.textContent = '주문 열기';
+    openBtn.hidden = true;
+    openBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      var openId = idOf(queue[0]);
+      if (openId) confirmCurrent('/erp/notifications/' + encodeURIComponent(openId) + '/open');
+    });
     var sound = el('button', 'foms-urgent-alert__sound', box);
     sound.type = 'button';
     sound.textContent = '사이렌 소리 켜기·시험';
@@ -98,7 +86,7 @@
     soundStatus.setAttribute('role', 'status');
     // 배경 클릭은 아무것도 하지 않는다(닫기 금지) — 뒤 화면으로 새지 않게만 막는다.
     root.addEventListener('click', function (event) { event.stopPropagation(); });
-    refs = { count: count, title: title, message: message, sender: sender, error: error, btn: btn, sound: sound };
+    refs = { count: count, title: title, message: message, sender: sender, error: error, btn: btn, open: openBtn, sound: sound };
     return root;
   }
 
@@ -136,6 +124,13 @@
     refs.error.textContent = '';
     refs.error.hidden = true;
     refs.btn.disabled = false;
+    // 주문이 딸린 긴급과 네이버 클레임(네이버 주문 처리 화면으로 감)만 [주문 열기] 를 그린다(현장 알람 · 그 밖의 주문 없는 긴급 제외).
+    // 알림 번호가 있어야 여는 길을 만든다.
+    var nType = String(item.notification_type || '');
+    var isFloor = nType.indexOf('PRODUCTION_FLOOR_') === 0;
+    var hasTarget = (item.order_id || item.orderId) || nType === 'NAVER_ORDER_CLAIMED';
+    refs.open.hidden = !(idOf(item) && hasTarget && !isFloor);
+    refs.open.disabled = false;
     busy = false;
     refs.btn.focus();
     if (window.FOMSUrgentSound) window.FOMSUrgentSound.start(item.notification_type);
@@ -153,6 +148,7 @@
     refs.error.textContent = text;
     refs.error.hidden = false;
     refs.btn.disabled = false;
+    if (refs.open) refs.open.disabled = false;
     refs.btn.focus();
   }
 
@@ -167,13 +163,14 @@
     return window.fetch(url, { method: 'POST', headers: headers, credentials: 'same-origin' });
   }
 
-  function confirmCurrent() {
+  function confirmCurrent(goUrl) {
     if (busy || !queue.length) return;
     if (window.FOMSUrgentSound) window.FOMSUrgentSound.stop();
     var id = idOf(queue[0]);
     if (!id) { queue.shift(); render(); return; } // 에스컬레이션 경고 — 기록할 id 가 없으니 닫기만.
     busy = true;
     refs.btn.disabled = true;
+    refs.open.disabled = true;
     postAck(id)
       // 404 = 내 알림이 아니거나 지워짐 — 기록할 대상이 없으니 닫는다(영영 못 닫는 창 방지).
       .then(function (res) { return res.status === 404 ? { success: true } : res.json(); })
@@ -189,6 +186,7 @@
           window.FOMSNotificationBadge.refresh({ force: true });
         }
         broadcastAck(id);
+        if (goUrl) window.location.assign(goUrl); // [주문 열기] — 확인 처리 뒤 알림 여는 길로
       })
       .catch(function (e) {
         console.warn('[urgent-alert] 확인 처리 오류:', e);

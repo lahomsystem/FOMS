@@ -31,6 +31,7 @@ from foms.services.notifications.shipment_load_change import (
 )
 from models import Notification, NotificationUserState, Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from foms.services.notifications.link_target import open_target
 
 _seq = itertools.count(1)
 U1, U2, U3 = (f"00000000-0000-4000-8000-0000000003{n}0" for n in (1, 2, 3))
@@ -99,8 +100,8 @@ def _pushes(monkeypatch) -> list[int]:
 def test_type_is_registered_and_banner_text() -> None:
     assert NOTIFICATION_TYPE == "SHIPMENT_LOAD_CHANGED" and NOTIFICATION_TYPE in _DEFAULT_P1_TYPES
     assert _generic_title(False, NOTIFICATION_TYPE) == "상차지 변경"
-    assert _generic_body(False, NOTIFICATION_TYPE) == "상차지가 바뀌었어요"
-    assert push_sender._deep_link(Notification(order_id=1, notification_type=NOTIFICATION_TYPE)) == "/erp/shipment"
+    assert _generic_body(False, NOTIFICATION_TYPE) == "상차지가 바뀌었습니다. 눌러서 출고 탭을 확인해 주세요"
+    assert open_target(Notification(order_id=1, notification_type=NOTIFICATION_TYPE), None, None, phone=True).url == "/erp/shipment"
 
 
 def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -> None:
@@ -109,7 +110,7 @@ def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -
     _login(client)
     assert _save(client, oid, {U1: 2}).get_json()["data"]["load_notified"] == [INSTALLER]
     (row,) = _notifs(oid)
-    assert row.title == "[출고] 상차지 변경 — 가짜한서윤"
+    assert row.title == "상차지 변경 — 가짜한서윤"
     assert row.message == f"주문 #{oid} 가짜한서윤 — 아일랜드 상차지 1 → 2"
     states = db_session.query(NotificationUserState).filter_by(notification_id=row.id).all()
     assert installer_id not in [s.user_id for s in states]  # 시공팀은 알림을 받지 않는다(사장님 12-12, muted_teams)
@@ -181,7 +182,7 @@ def test_message_text_groups_same_direction_into_others_count() -> None:
     assert message_text(7, "이○○", [("아일랜드", 1, 2)]) == "주문 #7 이○○ — 아일랜드 상차지 1 → 2"
     assert message_text(7, "이○○", [("아일랜드", 1, 2), ("붙박이장", 1, 2), ("수납장", 1, 2)])         == "주문 #7 이○○ — 아일랜드 외 2개 상차지 1 → 2"
     assert message_text(7, "이○○", [("아일랜드", 1, 2), ("붙박이장", 2, 1), ("수납장", 1, 2)])         == "주문 #7 이○○ — 아일랜드 외 1개 상차지 1 → 2, 붙박이장 상차지 2 → 1"
-    assert title_text("이○○") == "[출고] 상차지 변경 — 이○○"
+    assert title_text("이○○") == "상차지 변경 — 이○○"
 
 
 def test_three_products_in_a_row_read_as_one_grouped_line(app, client, _pushes) -> None:

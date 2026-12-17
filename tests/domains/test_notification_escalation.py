@@ -164,7 +164,7 @@ def test_escalation_push_payload_stays_generic(db):
     blob = str(payload)
     assert "홍길동" not in blob
     assert "강남구" not in blob
-    assert payload["title"] == "에스컬레이션"
+    assert payload["title"] == "긴급 미확인"  # 사실 칸이 없으면 이름 · 분 없이 고정 글
 
 
 def test_broadcast_claim_type_is_exempt_from_escalation(db):

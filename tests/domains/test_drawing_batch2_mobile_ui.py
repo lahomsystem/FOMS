@@ -25,7 +25,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
 from foms.services.datetime_kst import get_today_kst
-from foms.services.notifications.push_sender import _deep_link as push_deep_link
+from foms.services.notifications.link_target import open_target
 from foms.web.drawing.workbench import _build_drawing_turn
 from models import Notification, Order, User
 
@@ -143,7 +143,7 @@ def test_requests_tab_deeplink_lands_on_detail_with_highlighted_request(client, 
     notif = _notification(oid)
     sd = db_session.get(Order, oid).structured_data
     urls = {
-        "push": push_deep_link(notif),
+        "push": open_target(notif, sd, None, phone=True).url,  # 폰 알림 여는 길이 넘기는 곳
         "bell": _resolve_notification_deep_link(notif, sd)["deep_link_url"],
         "js": f"/erp/drawing-workbench/{oid}?tab=requests",  # foms-drawing-alert.js deepLink
     }

@@ -340,12 +340,12 @@ def test_forecast_without_amount_says_forecast(app):
 def test_deduction_notification_links_to_its_order_month():
     """알림 목록 · 폰 푸시 모두 ``/erp/my-commission?order=<주문>`` 으로 연다."""
     from foms.api.notifications import _resolve_notification_deep_link
-    from foms.services.notifications.push_sender import _deep_link
+    from foms.services.notifications.link_target import open_target
     from models import Notification
 
     notif = Notification(order_id=4242, notification_type="SALES_COMMISSION_DEDUCTION", target_type="USER",
                          target_user_id=1, title="수수료 차감", message="가짜")
-    assert _deep_link(notif) == "/erp/my-commission?order=4242"
+    assert open_target(notif, None, None, phone=True).url == "/erp/my-commission?order=4242"
     resolved = _resolve_notification_deep_link(notif, None)
     assert resolved["deep_link_url"] == "/erp/my-commission?order=4242"
 

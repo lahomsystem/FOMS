@@ -46,7 +46,7 @@ def test_push_sender_payload_nests_id_and_deep_link() -> None:
 
     assert isinstance(payload.get("data"), dict)
     assert payload["data"]["notification_id"] == 321
-    assert payload["data"]["deep_link"] == "/erp/drawing-workbench/99?tab=timeline"
+    assert payload["data"]["deep_link"] == "/erp/notifications/321/open"  # 열면 주문 알림 화면으로 간다(설계서 §3)
     # 계약 정본은 nested — top-level 로 새면 안 된다(SW 파싱 계약과 정합).
     assert "notification_id" not in payload
     assert "deep_link" not in payload

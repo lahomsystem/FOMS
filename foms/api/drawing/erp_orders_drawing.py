@@ -29,6 +29,7 @@ from foms.api.notifications import (
 )
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.drawing_notice_target import drawing_notice_target
+from foms.services.notifications.facts import make_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.files.list_thumb_schedule import schedule_list_thumbs
@@ -521,13 +522,31 @@ def perform_drawing_transfer(
 
     new_notification = None
     if not final_upload:   # 최종 도면 올림은 영업 · 고객에게 전달 알림을 보내지 않는다(넘길 때 영업 담당에게 따로 알림)
+        # 알림 사실 칸(설계서 2026-12-17 §3-4) — 폰 글이 번호 · 협력사 여부를 여기서 읽는다. 못 적어도 알림은 만든다.
+        transfer_facts = None
+        try:
+            if hotfix:
+                transfer_facts = make_facts(
+                    'drawing_hotfix',
+                    sheets=sorted({int(n) for n in [*(changed or {}).get('replaced', []), *(changed or {}).get('added', [])]
+                                   if int(n) > 0})[:20] or None,
+                    source_type='PARTNER' if is_partner_sd(s_data) else None)
+            else:
+                transfer_facts = make_facts(
+                    'drawing_transferred_revised' if drawing_status == 'RETURNED' else 'drawing_transferred',
+                    source_type='PARTNER' if is_partner_sd(s_data) else None)
+        except (ValueError, TypeError):
+            logger.warning('drawing transfer facts failed order=%s', order_id, exc_info=True)
+        # 종 목록 제목은 '무슨 일 — 고객 이름' 꼴(설계서 §4-1). 폰 글은 이 제목이 아니라 사실 칸으로 만든다.
+        title_head = '도면 바로 반영' if hotfix else '도면 전달'
         new_notification = Notification(
             order_id=order_id,
             notification_type='DRAWING_TRANSFERRED',
             target_team=target_team,
             target_manager_name=target_manager_name,
             target_role=target_role,
-            title='도면 바로 반영됨' if hotfix else '도면 전달됨',
+            title=f'{title_head} — {customer_name}' if customer_name else title_head,
+            facts=transfer_facts,
             message=notification_message,
             created_by_user_id=user_id,
             created_by_name=user_name,
@@ -551,6 +570,7 @@ def perform_drawing_transfer(
                                           answered_revision=drawing_status == 'RETURNED',
                                           changed=changed, note=note),
                 actor_user_id=user_id, actor_name=user_name, merge=False,
+                sheets=[*(changed or {}).get('replaced', []), *(changed or {}).get('added', [])],
             )
         elif not final_upload:
             prod_notif, prod_notif_created = apply_production_change_alert(

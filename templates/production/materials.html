@@ -1,0 +1,68 @@
+{% extends "production/layout.html" %}
+{# 생산 자재 목록 관리 — 설계서 docs/specs/2026-12-17-production-materials_SPEC.md §6 · §11 D, 시안 docs/plans/mockups/2026-12-17-production-materials.html 탭 ④(:348-384).
+   표 · 거르기 · 공장에서 직접 적은 자재 표는 foms-production-materials-admin*.js 가 API(/api/production/materials*)로 읽고 그린다.
+   고치는 사람(can_edit)만 새 자재 폼 · 입력 · 단추가 나온다(보기만 하는 사람은 글자만). 인라인 style · script 없음. #}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/materials-admin.css') }}?v=20261217a">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production fpm-admin-wrap"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% set erp_sub_nav_active = 'production' %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <section class="fpm-admin" data-fpm-admin data-can-edit="{{ 'true' if can_edit else 'false' }}"
+    data-fpm-cats="{{ categories | tojson | forceescape }}" data-fpm-units="{{ units | tojson | forceescape }}"
+    data-fpm-api="{{ url_for('production_materials.api_materials_list') }}">
+    <div class="fpm-persona"><b>누가 쓰나</b> 생산 화면을 쓰는 사람 누구나(본사 PC · 공장 태블릿). <b>1공장 · 2공장이 같이 쓰는 자재 목록</b>을 미리 만들어 두는 곳입니다. 고치는 것은 관리자와 생산팀만 할 수 있고, 줄마다 <b>마지막에 고친 사람</b>이 남습니다.
+      여기에 넣은 자재는 공장 태블릿의 "+ 자재 추가"에서 눌러 고를 수 있고, <b>"태블릿에 늘 보이기"</b>를 켜면 처음부터 줄로 나옵니다. 고치면 태블릿에 바로 반영되고, 이미 넣은 기록은 바뀌지 않습니다.{% if not can_edit %} 지금은 <b>보기만</b> 할 수 있어요. 고치는 일은 생산팀과 관리자가 합니다.{% endif %}</div>
+
+    <div class="fpm-adm">
+      {% if can_edit %}
+      <div class="fpm-panel">
+        <h3>새 자재 넣기</h3>
+        <div class="fpm-newform">
+          <label>자재 이름<input id="fpmNfName" class="fpm-etcname" maxlength="40" placeholder="예: 9T 합판"></label>
+          <label>종류<select id="fpmNfCat" class="fpm-etcname"></select></label>
+          <label>단위<select id="fpmNfUnit" class="fpm-etcname"></select></label>
+          <label class="fpm-wide">모델 번호 (쉼표로 나눠 적기)<input id="fpmNfModels" class="fpm-etcname" placeholder="예: 재고화이트 PW-09, 오크 OK-09"></label>
+          <label class="fpm-ck"><input type="checkbox" id="fpmNfPin"> 태블릿에 늘 보이기</label>
+          <button type="button" class="fpm-save" id="fpmNfAdd">목록에 넣기</button>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="fpm-panel">
+        <h3>자재 목록 <small id="fpmAdmCount"></small></h3>
+        <div class="fpm-bar" id="fpmCatFilter"></div>
+        <div class="fpm-scroll">
+          <table class="fpm-tbl fpm-admtbl">
+            <thead><tr><th class="l">{% if can_edit %}순서{% else %}번호{% endif %}</th><th class="l">자재 이름</th><th class="l">종류</th><th class="l">단위</th><th class="l">모델 번호</th><th>태블릿에 늘 보이기</th><th>쓰기</th><th class="l">마지막에 고친 사람</th></tr></thead>
+            <tbody id="fpmAdmBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="fpm-panel">
+        <h3>공장에서 직접 적은 자재 <small>목록에 없어서 공장이 손으로 적은 것 · 자주 나오면 목록에 넣어 주세요</small></h3>
+        <div class="fpm-scroll">
+          <table class="fpm-tbl">
+            <thead><tr><th class="l">적은 이름</th><th class="l">단위</th><th>적은 횟수</th><th class="l">마지막</th><th></th></tr></thead>
+            <tbody id="fpmFreeBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="fpm-toast" id="fpmToast" role="status" aria-live="polite"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/production/foms-production-materials-admin-api.js') }}?v=20261217a" defer></script>
+<script src="{{ url_for('static', filename='js/production/foms-production-materials-admin-view.js') }}?v=20261217a" defer></script>
+<script src="{{ url_for('static', filename='js/production/foms-production-materials-admin.js') }}?v=20261217a" defer></script>
+{% endblock %}

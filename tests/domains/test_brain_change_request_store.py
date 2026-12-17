@@ -111,4 +111,5 @@ def test_the_notice_in_the_bell_list_opens_the_bundle_screen():
     note = SimpleNamespace(notification_type=BRAIN_CHANGE_REQUEST_TYPE, order_id=None, message=notice_message(12, 3, 1))
     assert _resolve_notification_deep_link(note, {})["deep_link_url"] == "/brain/requests/12"
     odd = SimpleNamespace(notification_type=BRAIN_CHANGE_REQUEST_TYPE, order_id=None, message="[문장으로 고치기] https://밖/1")
-    assert _resolve_notification_deep_link(odd, {})["deep_link_url"] is None
+    # 꼴이 아니면 바깥 주소로 가지 않고 대시보드로 떨어진다(설계서 4-2 — 누를 곳은 늘 채운다)
+    assert _resolve_notification_deep_link(odd, {})["deep_link_url"] == "/erp/dashboard"
