@@ -27,7 +27,7 @@ from models import Order, OrderScheduleDate, User
 _ROOT = Path(__file__).resolve().parents[2]
 _TODAY = date.today().strftime("%Y-%m-%d")
 # 2026-11-16 AS 과도기 배너 닫음을 쿠키로(서버가 그릴지 정한다) — JS 다시 올림.
-_ASSET_PIN = "20261216a"  # 2026-12-16 기사님 완료 "처리" 글 — 앞 핀 20261215f
+_ASSET_PIN = "20261217a"  # 2026-12-17 AS 첨부 사진·도면 나누기(ASKIND-01) — 앞 핀 20261216a
 # 2026-11-06 PC 작은 단추 28px — CSS 만 다시 올렸다(JS 는 그대로).
 _CSS_PIN = "20261216a"
 

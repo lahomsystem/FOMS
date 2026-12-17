@@ -48,7 +48,7 @@ def test_detail_fragment_shows_customer_and_verdict_buttons(client, phone) -> No
     assert resp.status_code == 200, html[:500]
     assert f'data-asi-order="{oid}"' in html
     assert 'data-asi-verdict="ok"' in html and 'data-asi-verdict="ng"' in html
-    assert "AS 도면" in html and "고객 AS 사진" in html
+    assert "AS 도면" in html and "AS 사진" in html and "고객 AS 사진" not in html
 
 
 def test_plain_construction_member_cannot_open_detail(client) -> None:

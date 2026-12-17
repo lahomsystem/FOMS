@@ -383,6 +383,8 @@ class OrderAttachment(Base):
     # NULL = 레거시(소급 배정 금지) → 읽기는 id ASC 폴백. 병렬 업로드가 id 순서를
     # 뒤섞으므로 순서는 이 컬럼이 정본이다.
     sort_order = Column(Integer, nullable=True)
+    # ASKIND-01: AS 첨부 종류. 'drawing' = AS 도면, NULL = 사진(지금까지 올린 것 전부). category 'as' 일 때만 뜻이 있다.
+    as_kind = Column(String(16), nullable=True)
     file_size = Column(Integer, nullable=False, default=0)
 
     storage_key = Column(String(500), nullable=False)  # static/uploads 기준 key 또는 R2 key
@@ -423,6 +425,7 @@ class OrderAttachment(Base):
             'item_index': self.item_index,
             'as_log_id': self.as_log_id,
             'sort_order': self.sort_order,
+            'as_kind': self.as_kind,
             'file_size': self.file_size,
             'storage_key': self.storage_key,
             'thumbnail_key': self.thumbnail_key,

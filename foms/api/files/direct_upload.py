@@ -12,6 +12,7 @@ from foms.api.files.blueprint import (
 from foms.api.files.common import (
     allowed_erp_attachment_file,
     get_erp_media_max_size,
+    parse_as_kind,
     parse_attachment_item_index,
     bind_as_log_id_for_upload,
     resolve_as_sort_order,
@@ -287,6 +288,7 @@ def api_order_attachments_complete(order_id):
             item_index=item_index,
             as_log_id=as_log_id,
             sort_order=sort_order,
+            as_kind=parse_as_kind(data.get("as_kind"), category),
             file_size=file_size,
             storage_key=key,
             thumbnail_key=None,
