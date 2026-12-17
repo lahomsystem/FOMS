@@ -134,7 +134,7 @@
                     {% set _c = (o.construction_date or '') %}
                     {% set _cparts = (_c.split(',')|map('trim')|list)|select|list %}
                     {% for _d in _cparts %}<span class="badge bg-secondary me-1">{{ _d }}</span>{% endfor %}
-                    {% if not _cparts %}-{% endif %}
+                    {% if not _cparts and o.wish_date %}<span class="badge bg-secondary me-1">{{ o.wish_date }}</span><span class="badge bg-info text-dark" data-cons-wish>협력사 희망</span>{% elif not _cparts %}-{% endif %}
                   </td>
                   <td data-label="담당" class="erp-c-cell">{{ (o|manager_label) or '-' }}</td>
                   <td data-label="첨부">

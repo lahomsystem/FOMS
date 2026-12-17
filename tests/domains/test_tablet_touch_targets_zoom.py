@@ -323,9 +323,11 @@ def test_2차_바뀐_파일_핀은_20261122w() -> None:
     bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
     # 랜드스케이프 · 완료 · AS 대조 셋은 3차가, 실측은 4차가 다시 올렸다(아래 3 · 4차 핀 시험) — 나머지 셋은 2차 핀 그대로.
     for f in ("../components/foms-tablet-side-sheet.css",
-              "foms-tablet-drawing-gallery.css", "foms-tablet-construction.css"):
+              "foms-tablet-drawing-gallery.css"):
         assert f'@import url("{f}?v=20261122w")' in bundle, f
-    assert "foms-tablet-bundle.css') }}?v=20261216a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
+    # 시공 작업 모드는 12-17 '협력사 희망' 알약으로 다시 올렸다.
+    assert '@import url("foms-tablet-construction.css?v=20261217a")' in bundle
+    assert "foms-tablet-bundle.css') }}?v=20261217a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
     cons = (ROOT / "templates/construction/partials/styles.html").read_text(encoding="utf-8")
     # 출고 열 · 하루치 출고표 시트는 4차가 다시 올렸다(아래 4차 핀 시험).
@@ -392,7 +394,7 @@ def test_3차_바뀐_파일_핀은_20261123a() -> None:
         assert f'@import url("{f}?v=20261123a")' in bundle, f
     # 완료 그리드는 12-16 에 시공팀 사진 보기로 한 번 더 바뀌었다(test_completion_installer_no_amounts).
     assert '@import url("foms-tablet-completion-grid.css?v=20261216a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261216a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
+    assert "foms-tablet-bundle.css') }}?v=20261217a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
 
 
 # ── 4차 ────────────────────────────────────────────────────────────────────────────────────
@@ -441,7 +443,7 @@ def test_4차_실측_네이버_발송처리_띠_머리와_작은_단추() -> Non
 def test_4차_바뀐_파일_핀은_20261123b() -> None:
     bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
     assert '@import url("foms-tablet-measurement.css?v=20261123b")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261216a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
+    assert "foms-tablet-bundle.css') }}?v=20261217a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
     # 하루치 출고표 CSS 는 12-04 제품별 시공자 품목 줄 펼침으로 한 번 더 올랐다(test_shipment_item_workers_screens.py).
     assert "tablet-day-sheet.css') }}?v=20261211a" in ship
