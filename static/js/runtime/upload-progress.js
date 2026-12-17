@@ -93,14 +93,33 @@
     });
   }
 
-  function fomsCreateFile(blob, sourceFile, mimeType) {
+  // 사진 종류(시공 · AS · 실측)인지 — PC 에서 붙여넣은 사진은 PNG 로 들어와 PNG 로는 거의 안 줄어든다(AS 1.5MB 넘는 741장 대부분, 2026-12-17 운영 측정).
+  // 이 종류의 큰 PNG 는 JPG 로 바꿔 줄인다. 도면(category 'drawing' · AS 도면)은 가는 선이 뭉개지므로 PNG 그대로 둔다.
+  function fomsIsPhotoCategory(category, asKind) {
+    return ['construction', 'as', 'measurement'].indexOf(String(category || '')) >= 0 && asKind !== 'drawing';
+  }
+
+  function fomsHasTransparency(ctx, width, height) {
+    try {
+      var data = ctx.getImageData(0, 0, width, height).data;
+      for (var i = 3; i < data.length; i += 4) {
+        if (data[i] < 255) return true;
+      }
+      return false;
+    } catch (_) {
+      return true;  // 못 읽으면 투명하다고 보고 PNG 로 둔다
+    }
+  }
+
+  function fomsCreateFile(blob, sourceFile, mimeType, fileName) {
+    var name = fileName || sourceFile.name;
     if (typeof File === 'function') {
-      return new File([blob], sourceFile.name, {
+      return new File([blob], name, {
         type: mimeType,
         lastModified: Date.now()
       });
     }
-    blob.name = sourceFile.name;
+    blob.name = name;
     blob.lastModified = Date.now();
     return blob;
   }
@@ -232,16 +251,22 @@
             return;
           }
 
-          var blob = await fomsCanvasToBlob(canvas, mimeType, quality);
+          var outType = mimeType;
+          var outName = file.name;
+          if (mimeType === 'image/png' && options.pngToJpeg && !fomsHasTransparency(ctx, width, height)) {
+            outType = 'image/jpeg';
+            outName = String(file.name || 'photo').replace(/\.png$/i, '') + '.jpg';
+          }
+          var blob = await fomsCanvasToBlob(canvas, outType, quality);
           if (settled) {
             cleanup();
             return;
           }
-          if (!blob || (blob.type && blob.type !== mimeType)) {
+          if (!blob || (blob.type && blob.type !== outType)) {
             finish(file);
             return;
           }
-          var newFile = fomsCreateFile(blob, file, mimeType);
+          var newFile = fomsCreateFile(blob, file, outType, outName);
           if (newFile.size > file.size) {
             finish(file);
             return;
@@ -306,6 +331,9 @@
 
   async function fomsPrepareUploadFiles(files, options) {
     options = options || {};
+    if (options.pngToJpeg == null) {
+      options = Object.assign({}, options, { pngToJpeg: fomsIsPhotoCategory(options.category, options.asKind) });
+    }
     var policy = fomsGetUploadQueuePolicy(options);
     var entries = Array.prototype.slice.call(files || []).map(function (file, index) {
       return {
@@ -520,6 +548,7 @@
   }
 
   window.compressImageFile = compressImageFile;
+  window.fomsIsPhotoCategory = fomsIsPhotoCategory;
   window.fomsGetUploadQueuePolicy = fomsGetUploadQueuePolicy;
   window.fomsShouldCompressImage = fomsShouldCompressImage;
   window.fomsRunLimitedQueue = fomsRunLimitedQueue;

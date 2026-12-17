@@ -1424,6 +1424,16 @@
     // 도면팀 최종본이 있는 주문의 '도면' 업로드는 서버가 409 로 확인을 요구한다 — 한 번 묻고
     // 승인하면 남은 파일까지 확인 플래그를 싣는다(drawing_upload_guard).
     var ackDrawingFinal = false;
+    // 폰 · 태블릿 원본(3~8MB)을 그대로 올리던 길 — 다른 화면과 같이 줄여 올린다(긴 변 1920px · 품질 0.8, 사진 종류의 큰 PNG 는 JPG).
+    var shrunk = [];
+    function shrinkOne(i) {
+      if (shrunk[i]) return Promise.resolve(shrunk[i]);
+      if (typeof window.compressImageFile !== "function") return Promise.resolve(files[i]);
+      var photo = !!(window.fomsIsPhotoCategory && window.fomsIsPhotoCategory(category));
+      return window.compressImageFile(files[i], { quality: 0.8, pngToJpeg: photo })
+        .catch(function () { return files[i]; })
+        .then(function (f) { shrunk[i] = f || files[i]; return shrunk[i]; });
+    }
     function uploadOne(i) {
       if (i >= files.length) {
         input.value = "";
@@ -1433,12 +1443,15 @@
         renderPhotos();
         return;
       }
-      var fd = new FormData();
-      fd.append("file", files[i]);
-      fd.append("category", category);
-      if (itemIndex != null) fd.append("item_index", String(itemIndex));
-      if (ackDrawingFinal) fd.append("ack_drawing_final", "1");
-      fetch(attachmentsUploadUrl(orderId), { method: "POST", credentials: "same-origin", body: fd })
+      shrinkOne(i)
+        .then(function (file) {
+          var fd = new FormData();
+          fd.append("file", file);
+          fd.append("category", category);
+          if (itemIndex != null) fd.append("item_index", String(itemIndex));
+          if (ackDrawingFinal) fd.append("ack_drawing_final", "1");
+          return fetch(attachmentsUploadUrl(orderId), { method: "POST", credentials: "same-origin", body: fd });
+        })
         .then(function (res) {
           return res.json().then(function (d) {
             return { ok: res.ok, data: d };
