@@ -335,6 +335,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/classification"
     },
+    "erp_orders_as.api_as_close_no_visit": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/as/close-no-visit"
+    },
     "erp_orders_as.api_as_complete": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/complete"
