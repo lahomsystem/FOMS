@@ -214,3 +214,18 @@ def test_measure_wait_vs_drawing_wait_labels(db) -> None:
         card = cards[ids[st]]
         assert card["stage"] == label and card["phase_label"] == label and card["start_blocked"] is True, st
         assert rows[ids[st]]["stage"] == label and rows[ids[st]]["packing_state"] == "drawwait", st
+
+
+def test_phone_site_detail_template_renders_wish_pill(app, db) -> None:
+    """현장 상세 틀을 실제로 그리면 희망 줄에만 '협력사 희망' 알약이 붙고 '(예정)' 은 빠진다. 대조군: 시공일 줄 집."""
+    from flask import render_template
+
+    from foms.web.construction.dashboard import _phone_site
+
+    wish = db.get(Order, _wish_order("희망그림", wish=_d(1), time="오후"))
+    plain = db.get(Order, _plain_order("시공그림", day=_d(1), stage="PRODUCTION"))
+    with app.test_request_context("/erp/construction/dashboard"):
+        html_wish = render_template("construction/partials/mobile_site_detail.html", site=_phone_site(db, wish, _d(1)))
+        html_plain = render_template("construction/partials/mobile_site_detail.html", site=_phone_site(db, plain, _d(1)))
+    assert html_wish.count("data-cons-wish>협력사 희망</span>") == 1 and "(예정)" not in html_wish and "(협력사 희망)" in html_wish
+    assert "data-cons-wish" not in html_plain
