@@ -8,7 +8,8 @@
                          "freight": {...}, "as_items": [{"key", "label", "amount"}], "by_user_id": int, "at": iso}],
      "category_rules": [{"contains": 글자, "category": 분류}],      # 차례가 곧 먼저 맞는 차례
      "height_rules": [{"from": 분류, "to": 분류, "max_height": mm}],  # 이름 분류가 from 이고 높이 ≤ max_height 면 to
-     "workers": [{"name", "aliases": [...], "tax_type": "WITHHOLD_3_3" | "VAT_10" | "NONE" | None, "user_id": int | None}],
+     "workers": [{"name", "aliases": [...], "tax_type": "WITHHOLD_3_3" | "VAT_10" | "NONE" | None, "user_id": int | None,
+                  "freight_regions": [{"region": 지역 이름, "amount": 원}]}],   # 지역 운임표는 선택 — 비면 칸을 내보내지 않는다
      "origin": {"address": str, "lat": float | None, "lng": float | None}}
 
 저장 틀은 영업 수수료 설정(:mod:`foms.services.sales_commission.settings`)과 같다 — 줄을 ``FOR UPDATE`` 로 잠그고, 화면이 본
@@ -28,6 +29,7 @@ from foms.services.datetime_kst import now_kst
 from foms.services.installer_pay.classify import DEFAULT_CATEGORY_RULES, DEFAULT_HEIGHT_RULES, HEIGHT_MAX_MM, match_key
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.freight import normalize_freight_rule
+from foms.services.installer_pay.freight_region import compact
 from models import SystemSetting, User
 
 __all__ = [
@@ -47,6 +49,7 @@ TAX_TYPES: tuple[str, ...] = ("WITHHOLD_3_3", "VAT_10", "NONE")
 NAME_MAX = 40
 KEY_MAX = 40
 MONEY_MAX = 100_000_000
+REGION_MAX = 50   # 기사님 한 분의 지역 운임표 줄 수 상한
 UNIT_MAX = 10
 #: 추가 항목 단위가 비었을 때 쓰는 글자("{단위}당").
 DEFAULT_EXTRA_UNIT = "건"
@@ -271,6 +274,29 @@ def _clean_height_rules(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _clean_freight_regions(raw: Any, name: str) -> list[dict[str, Any]]:
+    """기사님의 지역 운임표 — 지역 이름은 앞뒤 공백을 떼고 빈 줄은 버린다. 같은 지역(공백 뺀 글 기준)이 두 줄이면 거절한다."""
+    if raw in (None, ""):
+        return []
+    if not isinstance(raw, list):
+        raise InstallerPaySettingsError(f"'{name}' 의 지역 운임표 모양이 맞지 않아요.")
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in raw:
+        if not isinstance(row, dict):
+            raise InstallerPaySettingsError(f"'{name}' 의 지역 운임표 모양이 맞지 않아요.")
+        region = _text(row.get("region"), "지역 이름", required=False)
+        if not region:
+            continue
+        if compact(region) in seen:
+            raise InstallerPaySettingsError(f"'{name}' 의 지역 운임표에 '{region}' 이 두 번 있습니다.")
+        seen.add(compact(region))
+        out.append({"region": region, "amount": _money(row.get("amount"), f"'{region}' 지역 운임")})
+    if len(out) > REGION_MAX:
+        raise InstallerPaySettingsError(f"'{name}' 의 지역 운임표는 {REGION_MAX}줄까지 적을 수 있습니다.")
+    return out
+
+
 def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         raise InstallerPaySettingsError("기사님 목록 모양이 맞지 않아요.")
@@ -311,7 +337,10 @@ def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
             if db.get(User, user_id) is None:
                 raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 찾을 수 없습니다.")
             owners[user_id] = name
-        out.append({"name": name, "aliases": aliases, "tax_type": tax_type, "user_id": user_id})
+        worker = {"name": name, "aliases": aliases, "tax_type": tax_type, "user_id": user_id}
+        if regions := _clean_freight_regions(item.get("freight_regions"), name):
+            worker["freight_regions"] = regions
+        out.append(worker)
     return out
 
 

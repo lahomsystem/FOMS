@@ -171,10 +171,11 @@
   }
 
   P.buildWorkersBox = function (settings, names) {
-    var s = S(), box = s.box('기사님별 지급 방식', '기사님 이름은 출고 설정에서 가져옵니다. 여기서는 지급 방식만 고릅니다. 출고 설정에 없는 이름은 확인 필요로 나옵니다.', 's-ip-set-box--wide');
+    var s = S(), box = s.box('기사님별 지급 방식', '기사님 이름은 출고 설정에서 가져옵니다. 여기서는 지급 방식과 지역 운임표를 정합니다. 출고 설정에 없는 이름은 확인 필요로 나옵니다.', 's-ip-set-box--wide');
     var t = s.table(['기사님', '지급 방식', '계산'], 'data-ip-workers'), known = {};
-    (settings.workers || []).forEach(function (w) { known[w.name] = 1; t.body.appendChild(workerRow(Object.assign({ known: true }, w))); });
-    names.forEach(function (n) { if (!known[n]) t.body.appendChild(workerRow({ name: n, aliases: [], tax_type: null, user_id: null })); });
+    var put = function (w) { t.body.appendChild(workerRow(w)); if (P.regionRow) t.body.appendChild(P.regionRow(w)); };   // 지역 운임표 줄은 기사님 줄 바로 아래
+    (settings.workers || []).forEach(function (w) { known[w.name] = 1; put(Object.assign({ known: true }, w)); });
+    names.forEach(function (n) { if (!known[n]) put({ name: n, aliases: [], tax_type: null, user_id: null }); });
     if (!t.body.children.length) {
       var c = el('td', 's-ip-set-muted', '기사님 이름이 아직 없습니다. 출고 설정에서 기사님을 넣어 주세요.'); c.colSpan = 3;
       t.body.appendChild(add(el('tr'), c));
@@ -238,8 +239,10 @@
       var name = r.getAttribute('data-ip-worker'), pick = r.querySelector('input[type=radio]:checked');
       var aliases = (saved[name] || []).slice();
       var uid = r.getAttribute('data-ip-uid');
-      if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !aliases.length) return;   // 건드리지 않은 새 이름은 저장하지 않는다
-      workers.push({ name: name, aliases: aliases, tax_type: pick && pick.value ? pick.value : null, user_id: uid ? parseInt(uid, 10) : null });
+      var regions = P.collectRegions ? P.collectRegions(r) : [];   // 지역 운임표(없으면 빈 목록 = 거리 운임)
+      if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !aliases.length && !regions.length) return;   // 건드리지 않은 새 이름은 저장하지 않는다
+      workers.push({ name: name, aliases: aliases, tax_type: pick && pick.value ? pick.value : null, user_id: uid ? parseInt(uid, 10) : null,
+        freight_regions: regions });
     });
     var addr = s.val(body, 'data-ip-origin'), old = settings.origin || {};
     var origin = addr === (old.address || '')

@@ -50,8 +50,8 @@
   /** [−] 개수 [+] (시안 .stepper). 1 아래로는 내려가지 않는다. 바꾸면 input 이벤트를 내 창 미리 보기가 따라온다. */
   function stepper(input) {
     function step(n) {
-      var v = Math.max(1, (parseInt(input.value, 10) || 1) + n);
-      input.value = String(v);
+      var v = Math.max(1, (P.numValue(input) || 1) + n);
+      P.numSet(input, v);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     var minus = el('button', 's-ip-step-btn', '−'), plus = el('button', 's-ip-step-btn', '+');
@@ -98,7 +98,7 @@
         cat.extras.forEach(function (x, i) { var o = el('option', '', optionText(x)); o.value = String(i); f.item.appendChild(o); });
         var own = el('option', '', '직접 적기 — 금액을 적음'); own.value = 'own'; f.item.appendChild(own);
         f.item.value = cat.extras.length ? '0' : 'own';
-        f.qty = P.input('num', '1', ''); f.amount = P.input('num', '', ''); f.order = P.input('num', at.order_id ? String(at.order_id) : '', '주문 번호');
+        f.qty = P.input('num', '1', ''); f.amount = P.input('num', '', ''); f.order = P.input('num', at.order_id ? String(at.order_id) : '', '주문 번호', true);   // 주문 번호는 쉼표 없이
         f.memo = P.textarea('', '예) 현장에서 콘센트 2개 더 달았음');
         f.unit = el('span', 's-ip-unit');
         f.rows = {
