@@ -161,6 +161,23 @@ def partner_request_on(dates: list[str]):
     )
 
 
+#: 희망일 칸의 SQL 식(날짜 글) — 시공 탭이 (주문, 날) 묶음에 희망일 갈래를 UNION 할 때 쓴다.
+REQUEST_DATE_EXPR = _REQUEST_DATE_EXPR
+
+
+def partner_request_after(after: str):
+    """희망 시공일이 ``after`` 보다 뒤인 시공일 없는 협력사 주문 술어 — 시공 탭 '다음 일정' 찾기용.
+
+    :func:`partner_request_on` 과 같은 주문 범위다. 날짜 꼴이 아닌 글이 '뒤'로 잡히지 않게 꼴을 먼저 본다.
+    """
+    return and_(
+        *_wish_day_conds(),
+        ~Order.schedule_dates.any(OrderScheduleDate.kind == "construction"),
+        _REQUEST_DATE_EXPR.like("____-__-__"),
+        _REQUEST_DATE_EXPR > after,
+    )
+
+
 def pending_request_ids_by_date(query, dates: list[str]) -> dict[int, str]:
     """희망일로 날에 세는 주문 번호 → 희망일(query 범위 안, :func:`partner_request_on`). 화면이 담당 거르기를 따로 할 때 쓴다."""
     if not dates:

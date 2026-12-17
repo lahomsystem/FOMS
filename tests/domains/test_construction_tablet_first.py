@@ -96,22 +96,24 @@ def test_old_received_today_house_counted_where_current_list_misses_it(db) -> No
     assert len(_ids(result)[_d(9)]) == 50  # 미리 볼 날
 
 
-def test_count_scope_production_in_measure_out_as_out_deleted_out(db) -> None:
-    """D42 ①: 생산 단계 집은 넣고 '생산중', 생산 전 단계 · AS · 지운 주문은 뺀다. 같은 날 일정 줄 둘이어도 1집."""
+def test_count_scope_every_stage_in_as_construction_row_out_deleted_out(db) -> None:
+    """출고팀이 시공일을 잡은 집은 단계와 상관없이 든다(생산 전 = '도면 대기', 생산 = '생산중'). AS 단계 집의 시공일 줄 ·
+    지운 주문은 뺀다(대조군). 같은 날 일정 줄 둘이어도 1집."""
     cons = _order("시공고객", day=_d(1), osd_rows=2)
     prod = _order("생산고객", day=_d(1), stage="PRODUCTION", status="PRODUCTION")
-    _order("실측고객", day=_d(1), stage="MEASURE", status="MEASURE")
+    measure = _order("실측고객", day=_d(1), stage="MEASURE", status="MEASURE")
     _order("AS고객", day=_d(1), stage="AS", status="AS_RECEIVED")
     gone = _order("지운고객", day=_d(1))
     o = db.get(Order, gone)
     o.deleted_at = datetime.datetime(2026, 11, 1)
     db.commit()
     result = _first(_admin(), selected=_d(1))
-    assert result["selected_count"] == 2
+    assert result["selected_count"] == 3
     rows = {r["id"]: r for s in result["sections"] for g in s["groups"] for r in g["rows"]}
-    assert set(rows) == {cons, prod}
+    assert set(rows) == {cons, prod, measure}
     assert rows[prod]["stage"] == "생산중" and rows[prod]["in_production"] is True
     assert rows[prod]["packing_text"] == "생산중"
+    assert rows[measure]["stage"] == "도면 대기" and rows[measure]["drawing_wait"] is True
     assert rows[cons]["stage"] == "시공대기" and rows[cons]["packing_text"] == "포장 전"
 
 
@@ -220,7 +222,11 @@ def test_two_queries_and_count_query_reads_no_structured_data(db) -> None:
     assert len(seen) == 2, seen
     count_sql = seen[0].lower()
     assert "count(distinct" in count_sql and "group by" in count_sql
-    assert "orders.structured_data" not in count_sql  # 바깥 주문 줄의 JSONB 를 풀지 않는다(초안 표식은 별칭 · 부분 색인)
+    # 바깥 주문 줄의 JSONB 를 풀지 않는다(초안 표식은 별칭 · 부분 색인). 예외는 협력사 희망일 갈래가 읽는 희망일 한 칸뿐
+    # (협력사 주문 · 시공일 평면 칸이 빈 것만 남긴 뒤 읽는다). 그 식을 빼고도 남으면 다른 JSONB 를 푼 것이다.
+    wish_path = re.compile(r"json_extract\(json_quote\(json_extract\(json_quote\(json_extract\(orders\.structured_data, \?\)\), \?\)\), \?\)")
+    assert len(wish_path.findall(count_sql)) == 2  # 고르는 칸 · 조건 칸
+    assert "orders.structured_data" not in wish_path.sub("", count_sql)
     assert "order_schedule_dates.kind" in count_sql and "order_schedule_dates.date in" in count_sql
     assert "limit" in seen[1].lower()
 
@@ -272,19 +278,24 @@ def test_bad_date_falls_back_to_today() -> None:
     assert tf.resolve_default_worker("", login_names=["최우진"], option_names=["최우진"]) == ""
 
 
-def test_confirm_stage_soon_shows_as_drawing_wait_and_far_or_undated_stays_out(db) -> None:
-    """고객컨펌에 머문 집 — 시공일이 오늘 ~ 모레면 '도면 대기'로 들고, 사흘 뒤 · 날짜 없음은 빠진다(대조군)."""
+def test_before_production_stages_with_dated_house_show_as_drawing_wait_any_distance(db) -> None:
+    """생산에 안 넘어간 단계(접수 · 실측 · 도면 · 고객컨펌)도 시공일이 잡히면 며칠 뒤든 '도면 대기'로 든다.
+    대조군: 날짜 없는 컨펌 집은 날짜 칸에 안 든다(날짜 미정 갈래는 시공 단계만 센다)."""
     today_c = _order("컨펌오늘", day=_d(0), stage="CONFIRM", status="CONFIRM")
-    moreh = _order("컨펌모레", day=_d(2), stage="고객컨펌", status="CONFIRM")  # 옛 주문 = 이름으로 적힌 단계
-    far = _order("컨펌사흘뒤", day=_d(3), stage="CONFIRM", status="CONFIRM")
+    far = _order("컨펌사흘뒤", day=_d(3), stage="고객컨펌", status="CONFIRM")  # 옛 주문 = 이름으로 적힌 단계
+    drawing = _order("도면이레뒤", day=_d(7), stage="DRAWING", status="DRAWING")
+    received = _order("접수나흘뒤", day=_d(4), stage="RECEIVED", status="RECEIVED")
     _order("컨펌날짜없음", day=None, stage="CONFIRM", status="CONFIRM")
     result = _first(_admin())
     rows = {r["id"]: r for s in result["sections"] for g in s["groups"] for r in g["rows"]}
-    assert today_c in rows and far not in rows
+    assert today_c in rows
     assert rows[today_c]["stage"] == "도면 대기" and rows[today_c]["drawing_wait"] is True
     assert rows[today_c]["packing_text"] == "도면 대기" and rows[today_c]["packing_state"] == "drawwait"
-    assert result["days"][2]["count"] == 1 and result["days"][3]["count"] == 0
-    assert _ids(_first(_admin(), selected=_d(2)))[_d(2)] == [moreh]
+    assert result["days"][3]["count"] == 1 and result["days"][4]["count"] == 1 and result["days"][7]["count"] == 1
+    for oid, n in ((far, 3), (received, 4), (drawing, 7)):
+        sec = _first(_admin(), selected=_d(n))
+        got = {r["id"]: r for s in sec["sections"] for g in s["groups"] for r in g["rows"]}
+        assert oid in got and got[oid]["stage"] == "도면 대기" and got[oid]["drawing_wait"] is True
 
 
 def test_phone_card_drawing_wait_blocks_start() -> None:
@@ -310,5 +321,5 @@ def test_detail_rows_keep_drawing_wait_house_and_note(db) -> None:
     rows = build_construction_row_dtos([order], {}, "", keep_production=True)
     annotate_rows(rows)
     assert rows[0]["stage"] == "도면 대기"
-    assert rows[0]["tablet_note"] == "아직 고객컨펌 단계라 도면이 안 넘어왔어요"
+    assert rows[0]["tablet_note"] == "아직 도면이 공장에 안 넘어왔어요"
     assert rows[0]["drawing_glance"]["text"] == "최종 도면 없음"

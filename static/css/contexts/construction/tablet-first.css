@@ -281,6 +281,16 @@
     color: #8a4b00;
     font-weight: 800;
   }
+  /* 협력사 희망일로 든 줄 — 시간 글 아래 하늘색 알약(출고 탭 '협력사 희망' 칩과 같은 색) */
+  body.erp-mobile-v2-layout .foms-cons-row__c small.foms-cons-row__wish {
+    align-self: flex-start;
+    padding: 0 8px;
+    border: 1px solid #a9d3f2;
+    border-radius: 999px;
+    background: #e8f4fd;
+    color: #0b5a8f;
+    font-weight: 800;
+  }
   body.erp-mobile-v2-layout .foms-cons-row.is-now .foms-cons-row__time b {
     text-decoration: underline;
     text-underline-offset: 4px;

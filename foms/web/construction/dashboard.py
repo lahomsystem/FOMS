@@ -104,8 +104,8 @@ def _phone_mode(*, phone: bool, focus_order_id: Any, q: str, stage: str, view: s
 def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
     """현장 상세 카드 하나 — 첫 화면 카드와 같은 ``build_day_cards`` 값(날짜 없는 옛 링크는 그 집 시공일, 쿼리 많아야 1번).
 
-    AS 접수 여부 · 날짜 글(``day_label``)도 카드가 이미 든다. 시공 단계가 아닌 주문(접수 · 도면 등 — 카드 단계가 빈 글)은
-    None — 상세를 그리지 않고 옛 목록의 빈 화면으로 간다('시공대기' 배지와 [시공 시작] 이 잘못 보이지 않게).
+    AS 접수 여부 · 날짜 글(``day_label``)도 카드가 이미 든다. 카드 단계가 빈 글인 주문은
+    None — 상세를 그리지 않고 옛 목록의 빈 화면으로 간다. 생산 전 단계(접수 · 도면 등)는 "도면 대기" 카드라 상세가 뜨고 시작은 막힌다.
     """
     day = parse_day(date_arg) or resolve_focus_day(db, focus.id, is_as=as_hides_main_flow(focus),
                                                    as_status=is_as_status(focus)) or ""
