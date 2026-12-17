@@ -415,7 +415,7 @@ def enrich_construction_mobile_rows(
             )
 
 
-def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=False):
+def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=False, wait_ids=()):
     """시공 대시보드 표시용 row DTO 조립 (구 erp_construction_dashboard enriched 루프). 동작 보존.
 
     자가실측 미완료 / 표시단계 없음 / f_stage 불일치는 기존대로 건너뛴다(verbatim).
@@ -427,6 +427,8 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
         f_stage: 단계 필터('' 또는 시공대기/시공중/시공완료).
         keep_production: 태블릿 시공 첫 화면 · 상세(설계서 tablet-production-ui §13, D42 ①) — 생산 단계 줄도
             버리지 않고 표시 단계 '생산중' 으로 남긴다(시공일이 잡힌 집). AS 방문 줄로 든 집(그날 줄 종류, D43)은 'AS 방문'.
+        wait_ids: PC 목록에 더한 생산 전 · 생산 단계 집 번호(``pc_list_wait.scheduled_wait_ids``) — 이 집만
+            ``keep_production`` 처럼 '생산중' · '도면 대기' · '실측 대기'로 남긴다(사장님 2026-12-17).
 
     Returns:
         list[dict]: 원본 enriched와 동일 구조.
@@ -435,17 +437,19 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
     # N+1 제거: 실측담당자 연락처는 출고 설정 1회 로드로 만든 map을 행마다 재사용.
     # (이전엔 행마다 load_erp_shipment_settings 재조회 → 브라우즈 최대 300행 N+1)
     manager_phone_map = build_measurement_manager_phone_map()
+    wait_set = set(wait_ids or ())
     for order in orders:
+        keep = keep_production or order.id in wait_set
         if getattr(order, "is_self_measurement", False) and not self_measurement_four_checks_done(order):
             continue
         structured_data = _ensure_dict(order.structured_data)
         display_stage = _display_stage_for_order(order, structured_data)
         if keep_production and row_is_as(order):
             display_stage = 'AS 방문'
-        elif not display_stage and (keep_production and str(order.erp_stage_code or '').strip().upper() in ('PRODUCTION', '생산')
+        elif not display_stage and (keep and str(order.erp_stage_code or '').strip().upper() in ('PRODUCTION', '생산')
                                     or production_split_listed(order, structured_data)):  # 나눠 시공 생산 줄(2단계)
             display_stage = '생산중'
-        elif not display_stage and keep_production and wait_label_for_stage(order.erp_stage_code):
+        elif not display_stage and keep and wait_label_for_stage(order.erp_stage_code):
             display_stage = wait_label_for_stage(order.erp_stage_code)  # 첫 화면 '도면 대기' · '실측 대기' 줄을 눌러 들어온 집 — 시공 단추 없이 보인다
         if not display_stage:
             continue
