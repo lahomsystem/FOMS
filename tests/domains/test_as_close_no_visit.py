@@ -112,6 +112,19 @@ def test_close_from_received_completes_and_keeps_visit_date(client) -> None:
     assert any(f"{NO_VISIT_LABEL} — {REASON}" in line for line in _system_lines(saved))
 
 
+def test_reopen_clears_no_visit_mark(client) -> None:
+    """완료 취소(재개봉)로 다시 연 건은 방문 없이 종료 표식이 없어야 한다 — 남으면 시공비에서 계속 빠진다."""
+    _login(client)
+    oid = _received(client)
+    assert _close(client, oid).status_code == 200
+    assert as_no_visit_closed(_reload(oid))
+    resp = client.post(f"/api/orders/{oid}/as/reopen", json={"reason": "잘못 닫음"})
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+    saved = _reload(oid)
+    assert read_as_status(saved) == "RECEIVED"
+    assert "no_visit" not in _cycle(saved) and not as_no_visit_closed(saved)
+
+
 def test_close_from_in_progress(client) -> None:
     _login(client)
     oid = _received(client, with_visit=False)
