@@ -48,6 +48,7 @@ from foms.services.construction_dashboard_display import (
     enrich_construction_mobile_rows,
     build_construction_row_dtos,
 )
+from foms.services.construction.pc_list_wait import mark_wish_dates, scheduled_wait_ids, wish_dates_for
 from foms.services.construction_read_model import (
     CONSTRUCTION_BROWSE_CAP,
     CONSTRUCTION_DASHBOARD_PAGE_SIZE,
@@ -214,6 +215,7 @@ def erp_construction_dashboard():
     total_pages = 0
     total_orders = 0
     orders: list[Order] = []
+    pc_wait_ids: list[int] = []
 
     if focus_order_id:
         focus = (
@@ -254,7 +256,10 @@ def erp_construction_dashboard():
         # 브라우즈 기본 뷰: 단계 미선택 시 전 시공 단계(대기+중+완료)로 SQL 선스코프 →
         # 페이지네이션이 시공 주문 위에서 동작(전체 60일 활성 리스트 newest-N에 시공 주문이
         # 없어 board가 0건 되던 회귀의 근본 차단). 단계 칩 선택 시 해당 단계로 좁혀진다.
-        list_query = apply_construction_list_scope_filter(query, f_stage, split_ids)
+        # PC 목록(단계 칩 없음): 시공일 · 협력사 희망일이 잡힌 생산 전 · 생산 단계 집도 싣는다(사장님 12-17, pc_list_wait).
+        if not cons_tablet["mode"] and not phone_mode and not f_stage:
+            pc_wait_ids = scheduled_wait_ids(query, get_today_kst())
+        list_query = apply_construction_list_scope_filter(query, f_stage, sorted(set(split_ids) | set(pc_wait_ids)))
         with phase("list_query"):
             page, total_pages, total_orders, orders = paginate_construction_orders(
                 list_query,
@@ -323,7 +328,10 @@ def erp_construction_dashboard():
         # 단계 칩 + 나눠 시공 줄: 생산 단계 줄의 표시 단계는 annotate_split_rows 뒤에 정해지므로 칩 거르기를 그 뒤로 미룬다.
         _late_chip = bool(split_ids) and f_stage in _SPLIT_STAGE_CHIPS[1:]
         enriched = build_construction_row_dtos(orders, att_counts, "" if _late_chip else f_stage,
-                                               keep_production=bool(cons_tablet["mode"]) or phone_mode == "site")
+                                               keep_production=bool(cons_tablet["mode"]) or phone_mode == "site",
+                                               wait_ids=pc_wait_ids)
+        if not cons_tablet["mode"] and not phone_mode:  # PC 시공일 칸 — 우리 시공일 없이 협력사 희망일만 있는 집
+            mark_wish_dates(enriched, wish_dates_for(orders))
         annotate_rows(enriched)
         # 나눠 시공 줄(2단계): 생산 단계 줄 단추 · "생산 · 부분 시공" · "부분 시공 · 남은 11/17" · 완료 창이 고를 날.
         annotate_split_rows(enriched, visit_date=(cons_tablet.get("detail") or {}).get("date") or None)

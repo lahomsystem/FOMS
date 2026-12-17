@@ -30,6 +30,7 @@ from foms.services.construction.tablet_first import (
     scope_conditions,
     time_sort_key,
 )
+from foms.services.construction.tablet_first_cells import _time_fields
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR, ROW_IS_AS_ATTR, as_hides_main_flow, is_as_status
 from models import OrderScheduleDate
@@ -54,6 +55,11 @@ def day_label(day: str | None) -> str:
         return ""
     d = datetime.date.fromisoformat(day)
     return f"{d.month}/{d.day}({_WEEKDAYS[d.weekday()]})"
+
+
+#: 상세 왼쪽 목록 줄에 붙이는 희망일 표식 — 틀(tablet_workmode_body.html)이 이 이름으로 읽는다.
+ROW_IS_WISH_ATTR = "cons_row_is_wish"
+ROW_WISH_TIME_ATTR = "cons_row_wish_time"
 
 
 def resolve_focus_day(db: Any, order_id: int, today: datetime.date | None = None, *, is_as: bool = False,
@@ -109,6 +115,9 @@ def build_detail(db: Any, *, focus: Any, user: Any, mine_only: bool, partner_org
         for row in rows:
             setattr(row.order, ROW_IS_AS_ATTR, row.schedule_row_is_as)
             setattr(row.order, ROW_DAY_ATTR, row.day)
+            # 협력사 희망일로 든 줄 — 왼쪽 목록이 첫 화면처럼 희망 시간 + '협력사 희망' 표시를 그린다(12-17)
+            setattr(row.order, ROW_IS_WISH_ATTR, row.is_wish)
+            setattr(row.order, ROW_WISH_TIME_ATTR, _time_fields(row.order.structured_data or {}, True)[0] if row.is_wish else "")
         orders = [row.order for row in rows]
     if all(o.id != focus.id for o in orders):
         orders = [focus] + orders

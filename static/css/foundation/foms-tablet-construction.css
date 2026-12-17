@@ -230,6 +230,18 @@
     color: var(--foms-text-secondary);
     font-variant-numeric: tabular-nums;
   }
+  /* 협력사 희망일로 든 집 — 시간 옆 하늘색 알약(첫 화면 '협력사 희망'과 같은 색, 12-17) */
+  body.erp-mobile-v2-layout .foms-cwork-card__wish {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 8px;
+    border: 1px solid #a9d3f2;
+    border-radius: 999px;
+    background: #e8f4fd;
+    color: #0b5a8f;
+    font-weight: 800;
+    white-space: nowrap;
+  }
   body.erp-mobile-v2-layout .foms-cwork-card__time--none {
     font-size: var(--foms-font-size-sm);
     font-weight: var(--foms-font-weight-medium);
