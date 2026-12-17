@@ -86,6 +86,7 @@
 <article class="fld-card fld-card--{{ _phase }}{% if card.as_visit %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
   <div class="fld-card__head">
     <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
+    {%- if card.is_wish %}<span class="fld-card__wish" data-cons-wish>희망</span>{% endif %}
     <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ card.phase_label }}</span>
     <span class="fld-card__no">#{{ _id }}</span>
   </div>

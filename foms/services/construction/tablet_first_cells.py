@@ -17,15 +17,24 @@ from foms.services.production_home_read_model import production_home_steps
 from foms.services.shipment.packing_factory import packing_glance
 
 PRODUCTION_STAGE_CODES: tuple[str, ...] = ("PRODUCTION", "생산")
-#: 고객컨펌 단계(정본 ``construction_dashboard_display.DRAWING_WAIT_STAGE_CODES`` — 상세 줄 DTO 와 같은 판정).
+#: 생산에 아직 안 넘어간 단계(접수 · 실측 · 도면 · 고객컨펌 — 정본 ``construction_dashboard_display.DRAWING_WAIT_STAGE_CODES``,
+#: 상세 줄 DTO 와 같은 판정). 시공일이 잡혔으면 이 단계 집도 시공 탭에 "도면 대기"로 보인다(사장님 2026-12-17).
 CONFIRM_STAGE_CODES: tuple[str, ...] = DRAWING_WAIT_STAGE_CODES
 _CLOCK_RE = re.compile(r"(\d{1,2})\s*[:시]\s*(\d{0,2})")
 
 
-def _time_fields(sd: dict) -> tuple[str, bool, tuple[int, int]]:
-    """(보일 글, 계획값(흐림) 여부, 정렬 열쇠). 출고 시공시간 → 주문 오전 · 오후 · 종일 → 미정."""
-    real = str(((sd.get("shipment") or {}).get("construction_time")) or "").strip()
-    plan = str((((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "").strip()
+def _time_fields(sd: dict, wish: bool = False) -> tuple[str, bool, tuple[int, int]]:
+    """(보일 글, 계획값(흐림) 여부, 정렬 열쇠). 출고 시공시간 → 주문 오전 · 오후 · 종일 → 미정.
+
+    ``wish`` 줄(협력사 희망일로 든 집 — 우리 시공일 없음)은 협력사가 적은 희망 시간만 읽고 늘 예정값(흐림)으로 본다.
+    """
+    if wish:
+        intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
+        req = intake.get("requested_construction") if isinstance(intake.get("requested_construction"), dict) else {}
+        real, plan = "", str(req.get("time") or "").strip()
+    else:
+        real = str(((sd.get("shipment") or {}).get("construction_time")) or "").strip()
+        plan = str((((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "").strip()
     text = real or plan
     m = _CLOCK_RE.search(text)
     if m:
@@ -111,7 +120,7 @@ def _stage_label(order: Any, sd: dict) -> str:
 
 def _ship_cell(stage: str, sd: dict) -> tuple[str, str]:
     """출고 칸(글, 상태) — AS 방문 집은 '-'(포장 자료 없음), 생산 단계는 '생산 n/4'(기록 없으면 '생산중'),
-    고객컨펌에 머문 집은 '도면 대기', 그 밖은 포장."""
+    생산에 아직 안 넘어간 단계(접수 · 실측 · 도면 · 고객컨펌)의 집은 '도면 대기', 그 밖은 포장."""
     if stage == "AS 방문":
         return "-", "none"
     if stage == "생산중":

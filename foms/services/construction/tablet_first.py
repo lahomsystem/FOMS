@@ -10,8 +10,11 @@
 * **B — 고른 날 + 미리 볼 날의 줄**: 같은 조건으로 주문 전부(구조 자료 포함)를 날짜 · 번호 순으로,
   합쳐 ``DAY_ROWS_CAP`` 까지. 숨은 수는 A 의 수에서 뺀 값이라 조용히 잘리지 않는다.
 
-범위(두 쿼리 공통): 지움 · 초안 뺌, ERP 주문, 협력사 칸, 단계 = 생산 + 시공 단계(D42 ① — 시공일 잡힌 집은
-생산 중이어도 넣고 줄에 ``생산중``), AS 상태 집은 줄 종류 짝(``schedule_row_kind``)으로만 든다, mine 이면 ``build_mine_sql_filter``(시공팀 · 켜진
+희망일 갈래: 우리 시공일 줄이 없는 협력사 주문은 ``partner_intake.requested_construction.date`` 날에 같이 든다(출고 탭과
+같은 ``partner_request_on`` — 시공일이 생기면 시공일이 이긴다). 줄에 ``is_wish`` 가 붙고 시간은 협력사 희망 시간이다.
+
+범위(두 쿼리 공통): 지움 · 초안 뺌, ERP 주문, 협력사 칸, 단계는 거르지 않는다(시공일이 잡혔으면 접수 · 실측 · 도면 · 고객컨펌 ·
+생산 · 시공 · 완료 모두 든다 — 생산 전 집은 줄에 ``도면 대기``, 생산 집은 ``생산중``), AS 상태 집은 줄 종류 짝(``schedule_row_kind``)으로만 든다, mine 이면 ``build_mine_sql_filter``(시공팀 · 켜진
 프리랜서 — 지금 시공 목록과 같은 SQL), 시공자를 고르면 ``shipment.construction_workers`` 이름 조건.
 60일 창(``dashboard_active_filter``)은 쓰지 않는다(앞날 집이 창 밖으로 밀리지 않게).
 
@@ -24,13 +27,13 @@ import datetime
 import re
 from typing import Any, Iterable
 
-from sqlalchemy import and_, case, distinct, exists, func, literal, literal_column, or_, select, union_all
+from sqlalchemy import case, distinct, exists, func, literal, literal_column, or_, select, union_all
 from sqlalchemy.orm import aliased
 
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.construction.day_absent import drop_absent_days
-from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES, CONSTRUCTION_ALL_STAGE_CODES
+from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import (
     _current_dialect_name,
@@ -53,15 +56,11 @@ from foms.services.construction.tablet_first_cells import (  # noqa: F401 — �
     production_note,
     production_progress,
 )
+from foms.services.partners.schedule_request import REQUEST_DATE_EXPR, partner_request_on
 from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.services.orders.item_construction_view import done_item_uids
 from foms.services.orders.structured_item_uid import item_uid_of
-from foms.services.orders.schedule_row_kind import (
-    as_status_clause,
-    kind_pair_case,
-    not_as_status_clause,
-    row_as_visit_too,
-)
+from foms.services.orders.schedule_row_kind import kind_pair_case, row_as_visit_too
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment.load_line import load_split_by_item
 from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
@@ -74,10 +73,6 @@ from models import Order, OrderScheduleDate
 
 STRIP_DAYS = 14
 DAY_ROWS_CAP = 200
-#: 첫 화면에 드는 단계(D42 ①): 생산 + 시공 대시보드 단계 전부.
-FIRST_SCREEN_STAGE_CODES: tuple[str, ...] = PRODUCTION_STAGE_CODES + tuple(CONSTRUCTION_ALL_STAGE_CODES)
-#: 고객컨펌에 머문 집도 시공일이 오늘부터 이 날 수 안(오늘 · 내일 · 모레)이면 첫 화면에 "도면 대기"로 든다.
-DRAWING_WAIT_DAYS = 3
 _WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 #: 쿼리 A 와 한 문장(UNION ALL)으로 센 날짜 미정 집 수의 열쇠(날짜 자리에 들어가는 표식 — 날짜가 아니다, D43 a51).
@@ -118,20 +113,29 @@ def _day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
         cons_kind = OrderScheduleDate.kind.in_(("construction", REMAKE_KIND)) if remake else OrderScheduleDate.kind == "construction"
         cols += [func.max(case((cond, _ONE), else_=_ZERO)).label(label)
                  for cond, label in ((cons_kind, "has_cons"), (OrderScheduleDate.kind == "as_visit", "has_as"))]
+        cols.append(_ZERO.label("is_wish"))
     stmt = select(*cols).join(_PAIR_ORDER, _PAIR_JOIN).where(
         OrderScheduleDate.kind.in_(schedule_kinds()), OrderScheduleDate.date.in_(days),
         _PAIR_KIND_REMAKE if remake else _PAIR_KIND)
     stmt = stmt.group_by(OrderScheduleDate.order_id, OrderScheduleDate.date) if with_kinds else stmt.distinct()
-    return stmt.subquery()
+    # 협력사 희망일 갈래(출고 탭과 같은 판정 ``partner_request_on``): 우리 시공일 줄이 없는 협력사 주문을 희망일 그 날에 넣는다.
+    # 시공 줄이 하나라도 생기면 이 갈래에서 빠지므로 두 갈래가 겹치지 않는다(시공일이 이긴다). 줄 종류는 시공 줄 · 희망 표식 1.
+    wish_cols = [Order.id.label("oid"), REQUEST_DATE_EXPR.label("day")]
+    if with_kinds:
+        wish_cols += [_ONE.label("has_cons"), _ZERO.label("has_as"), _ONE.label("is_wish")]
+    wish = select(*wish_cols).where(partner_request_on(days))
+    return union_all(stmt, wish).subquery()
 
 
 class _DayRow:
     """그날 하나의 줄 — ORM 주문을 감싸 그날 품목 · 줄 종류를 따로 든다(ORM 객체에 속성을 붙이지 않는다)."""
 
-    __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too", "schedule_row_day")
+    __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too", "schedule_row_day",
+                 "is_wish")
 
-    def __init__(self, order: Any, day: str, *, has_cons: bool = True, has_as: bool = False) -> None:
+    def __init__(self, order: Any, day: str, *, has_cons: bool = True, has_as: bool = False, is_wish: bool = False) -> None:
         self.order = order
+        self.is_wish = bool(is_wish)  # 협력사 희망일로 든 줄(우리 시공일 아직 없음) — 시간 글 · '희망' 배지가 다르다
         self.day = self.schedule_row_day = day  # 본 시공자 이름도 그날로 고른다(schedule_row_kind.ROW_DAY_ATTR)
         self.shipment_visible_items = visible_items_for_dates(order, target_date=day)
         # 짝이 맞은 시공 줄이 있으면 시공 줄(같은 날 AS 방문 줄도 있으면 "AS 방문도"), AS 방문 줄만이면 AS 줄.
@@ -159,39 +163,23 @@ def strip_dates(today: datetime.date) -> list[str]:
     return [(today + datetime.timedelta(days=i)).isoformat() for i in range(STRIP_DAYS)]
 
 
-def drawing_wait_clause(today: datetime.date) -> Any:
-    """고객컨펌에 머물렀는데 시공일이 오늘 ~ 모레(``DRAWING_WAIT_DAYS``)인 주문 — 첫 화면에 "도면 대기"로 넣는다.
-
-    같은 문장 안의 상관 EXISTS 라 쿼리 수는 그대로다(일정 줄 색인 ``(kind, date, order_id)``).
-    """
-    days = [(today + datetime.timedelta(days=i)).isoformat() for i in range(DRAWING_WAIT_DAYS)]
-    # 별칭 + Order 에만 상관 — 바깥 쿼리가 일정 줄 표에서 고를 때(날짜별 세기 · 다음 날 찾기)도 안쪽 표를 잃지 않는다.
-    osd = aliased(OrderScheduleDate)
-    soon = (exists().where(osd.order_id == Order.id, osd.kind == "construction", osd.date.in_(days))
-            .correlate(Order))
-    return and_(Order.erp_stage_code.in_(CONFIRM_STAGE_CODES), soon)
-
-
-def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: str,
-                     today: datetime.date | None = None) -> list[Any]:
+def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: str) -> list[Any]:
     """쿼리 A · B 가 함께 쓰는 주문 조건 목록(전부 AND).
+
+    단계는 거르지 않는다 — 출고팀이 시공일을 잡았으면(일정 줄 또는 협력사 희망일) 접수 · 실측 · 도면 · 고객컨펌 ·
+    생산 · 시공 · 완료 어느 단계든 그 날에 든다(사장님 2026-12-17). 생산에 아직 안 넘어간 집은 줄에 "도면 대기"로 보인다.
+    어느 날 무슨 줄로 드는지는 일정 줄 종류 짝(AS 방문일은 늘, 시공일은 본 흐름이 열렸을 때만)이 정한다.
 
     Args:
         user: 로그인 사용자(mine 판정용 — 이 함수 안에서만 속성을 읽는다).
         mine_only: 시공팀 · 켜진 프리랜서 · ``?mine=1`` 이면 True(라우트가 정한다).
         partner_org: ``partner_filter_value`` 결과('' = 전부).
         worker: 고른 시공자 이름('' = 전체).
-        today: "도면 대기" 창의 기준일(기본 ``get_today_kst()`` — 시험용).
     """
     conds: list[Any] = [
         Order.active_filter(),
         Order.is_erp_order.is_(True),
         partner_order_clause(partner_org),
-        # AS 아님 = 생산 · 시공 단계(D42 ①) + 시공일이 코앞인데 고객컨펌에 머문 집("도면 대기").
-        # AS 상태 = 단계 무관 — 어느 날 무슨 줄로 드는지는 종류 짝이 정한다(AS 방문일은 늘, 시공일은 본 흐름이 열렸을 때만).
-        or_(and_(not_as_status_clause(Order),
-                 or_(Order.erp_stage_code.in_(FIRST_SCREEN_STAGE_CODES), drawing_wait_clause(today or get_today_kst()))),
-            as_status_clause(Order)),
     ]
     if mine_only:
         mine = build_mine_sql_filter(user) if user is not None else []
@@ -254,14 +242,15 @@ def fetch_day_orders(db: Any, conds: list[Any], dates: Iterable[str], cap: int |
         return []
     pairs = _day_pairs(days, with_kinds=True)
     rows = (
-        db.query(Order, pairs.c.day, pairs.c.has_cons, pairs.c.has_as)
+        db.query(Order, pairs.c.day, pairs.c.has_cons, pairs.c.has_as, pairs.c.is_wish)
         .join(pairs, pairs.c.oid == Order.id)
         .filter(*conds)
         .order_by(pairs.c.day.asc(), Order.id.asc())
         .limit(cap)
         .all()
     )
-    return [_DayRow(order, str(day), has_cons=bool(cons), has_as=bool(as_)) for order, day, cons, as_ in rows]
+    return [_DayRow(order, str(day), has_cons=bool(cons), has_as=bool(as_), is_wish=bool(wish))
+            for order, day, cons, as_, wish in rows]
 
 
 def _sd(order: Any) -> dict:
@@ -288,7 +277,8 @@ def build_row_view(row: _DayRow) -> dict:
     parties = sd.get("parties") or {}
     site = sd.get("site") or {}
     address = str(site.get("address_full") or site.get("address_main") or getattr(row, "address", "") or "")
-    time_text, time_plan, _ = _time_fields(sd)
+    wish = row_is_wish(row)
+    time_text, time_plan, _ = _time_fields(sd, wish)
     district, address_rest = _district_split(address)
     drawing_text, drawing_missing, drawing_changed = _drawing_fields(sd)
     stage = _stage_label(row, sd)
@@ -298,6 +288,7 @@ def build_row_view(row: _DayRow) -> dict:
         "day": row.day,
         "time_text": time_text,
         "time_plan": time_plan,
+        "is_wish": wish,  # 협력사 희망일로 든 줄(우리 시공일 아직 없음) — 시간 글 옆 '희망' 배지
         "stage": stage,
         "in_production": stage == "생산중",
         "now_working": stage == "시공중",
@@ -323,14 +314,21 @@ def build_row_view(row: _DayRow) -> dict:
     }
 
 
-def time_sort_key(order: Any) -> tuple[int, int]:
-    """시간 순 정렬 열쇠(시각 글 → 오전 → 오후 → 종일 → 미정) — 첫 화면 묶음 · 상세 왼쪽 목록 공용."""
-    return _time_fields(_sd(order))[2]
+def row_is_wish(row: Any) -> bool:
+    """그날 줄이 협력사 희망일로 든 줄인가(``_DayRow.is_wish``). 다른 객체(주문 · 시험용 줄)는 False."""
+    return getattr(row, "is_wish", False) is True
+
+
+def time_sort_key(order: Any, wish: bool = False) -> tuple[int, int]:
+    """시간 순 정렬 열쇠(시각 글 → 오전 → 오후 → 종일 → 미정) — 첫 화면 묶음 · 상세 왼쪽 목록 공용.
+
+    ``wish`` 줄은 협력사 희망 시간으로 정렬한다."""
+    return _time_fields(_sd(order), wish)[2]
 
 
 def build_day_section(day: str, day_rows: list[_DayRow], worker_settings: list, *, count: int, preview: bool) -> dict:
     """하루 묶음 — 시간 순으로 줄 세운 뒤 출고와 같은 ``build_tablet_day_sheet`` 로 묶고 색을 매긴다."""
-    rows = sorted(day_rows, key=lambda r: (_time_fields(_sd(r))[2], r.id))
+    rows = sorted(day_rows, key=lambda r: (_time_fields(_sd(r), row_is_wish(r))[2], r.id))
     sheet = build_tablet_day_sheet(rows, worker_settings, day)
     groups = []
     for g in sheet["groups"]:
@@ -406,7 +404,7 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
     settings_names = [] if is_freelancer else [w.get("name") for w in worker_settings]
     chosen = resolve_default_worker(worker, login_names=login_names, option_names=settings_names)
 
-    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=chosen, today=base)
+    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=chosen)
     counts = count_houses_by_date(db, conds, days + [sel], with_undated=True)
     drop = drop_absent_days(lambda d: fetch_day_orders(db, conds, d, cap=DAY_ROWS_CAP), DAY_ROWS_CAP, days + [sel], counts,
                             user=user, mine_only=mine_only, worker=chosen)  # 그날 안 가는 집(이틀 시공)

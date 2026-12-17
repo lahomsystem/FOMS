@@ -176,7 +176,7 @@ def test_mobile_home_and_construction_tab_still_count_separate(app) -> None:
     conds = scope_conditions(user=None, mine_only=False, partner_org="", worker="")
     houses = count_houses_by_date(db_session, conds, [_d(1)])[_d(1)]
     _empty_separate_box()
-    assert count_houses_by_date(db_session, conds, [_d(1)])[_d(1)] == houses == 8  # 우리 4 + 별도 3 + AS 1
+    assert count_houses_by_date(db_session, conds, [_d(1)])[_d(1)] == houses == 10  # 우리 4 + 별도 3 + AS 1 + 희망일 2(시공 탭도 협력사 희망일을 센다, 2026-12-17)
 
 
 # ── 셈 함수 — 판정 · 읽는 양 ──────────────────────────────────────────────────────

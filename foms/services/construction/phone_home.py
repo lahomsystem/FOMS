@@ -3,7 +3,7 @@
 설계서: 2026-12-09 시공팀 모바일 "시공" 화면 새 디자인 §1 · §3 S1 · S4 · §6. 읽기만 한다(쓰기 없음).
 
 태블릿 첫 화면(``tablet_first``)과 같은 범위 · 같은 줄을 쓴다 — 주문 조건 ``scope_conditions``, 그날 줄
-``fetch_day_orders``, 시간 글 ``_time_fields``, 줄 칸 ``build_row_view``. 시공일이 잡힌 생산 단계 집도 들고
+``fetch_day_orders``, 시간 글 ``_time_fields``, 줄 칸 ``build_row_view``. 시공일이 잡힌 집은 단계와 상관없이 들고
 단계 ``production``(생산중)으로 보인다(시공 시작을 못 누르게 하는 표시용).
 
 쿼리는 많아야 넷이다.
@@ -22,7 +22,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from sqlalchemy import and_, case, distinct, func, select
+from sqlalchemy import and_, case, distinct, func, select, union_all
 
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.orders.remake_state import card_view as remake_card_view, enabled as remake_enabled
@@ -34,6 +34,7 @@ from foms.services.construction.tablet_first import (
     DRAWING_WAIT_LABEL,
     fetch_day_orders,
     parse_day,
+    row_is_wish,
     schedule_kinds,
     scope_conditions,
 )
@@ -43,6 +44,7 @@ from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, c
 from foms.services.orders.construction_dates import attach_remaining_construction_notes
 from foms.services.orders.item_construction_view import annotate_split_rows, done_item_uids
 from foms.services.orders.schedule_row_kind import kind_pair_case
+from foms.services.partners.schedule_request import REQUEST_DATE_EXPR, partner_request_after
 from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.item_workers import split_outsource
@@ -111,14 +113,21 @@ def count_week(db: Any, conds: list[Any], days: list[str]) -> dict[str, dict[str
 
 
 def find_next_day(db: Any, conds: list[Any], after: str) -> tuple[str | None, int]:
-    """``after`` 뒤 집이 있는 가장 가까운 날과 그날 집 수 — 쿼리 1번. 없으면 ``(None, 0)``."""
-    stmt = (
-        select(OrderScheduleDate.date, func.count(distinct(Order.id)))
+    """``after`` 뒤 집이 있는 가장 가까운 날과 그날 집 수 — 쿼리 1번. 없으면 ``(None, 0)``.
+
+    일정 줄이 있는 날과 협력사 희망일(우리 시공일이 아직 없는 주문)을 한데 묶어 가장 가까운 날을 고른다."""
+    dated = (
+        select(OrderScheduleDate.date.label("day"), Order.id.label("oid"))
         .join(Order, Order.id == OrderScheduleDate.order_id)
         .where(OrderScheduleDate.kind.in_(schedule_kinds()), OrderScheduleDate.date > after,
                kind_pair_case(OrderScheduleDate.kind, Order, remake=remake_enabled()), *conds)
-        .group_by(OrderScheduleDate.date)
-        .order_by(OrderScheduleDate.date.asc())
+    )
+    wish = select(REQUEST_DATE_EXPR.label("day"), Order.id.label("oid")).where(partner_request_after(after), *conds)
+    both = union_all(dated, wish).subquery()
+    stmt = (
+        select(both.c.day, func.count(distinct(both.c.oid)))
+        .group_by(both.c.day)
+        .order_by(both.c.day.asc())
         .limit(1)
     )
     row = db.execute(stmt).first()
@@ -213,7 +222,7 @@ def build_day_cards(rows: list[Any], *, day: str, today: datetime.date | None = 
     (완료 준비 시트가 카드 뿌리의 ``data-visit-date`` · ``data-remaining-construction`` 으로 읽는다). 단계를 정하면서
     구조 자료를 지우므로 그 앞에서 단다. ``today`` 는 시험용(기본 ``get_today_kst()``).
     """
-    ordered = sorted(rows, key=lambda r: (_time_fields(r.structured_data if isinstance(r.structured_data, dict) else {})[2], r.id))
+    ordered = sorted(rows, key=lambda r: (_time_fields(r.structured_data if isinstance(r.structured_data, dict) else {}, row_is_wish(r))[2], r.id))
     cards = [_raw_card(r) for r in ordered]
     annotate_split_rows(cards, visit_date=day)
     attach_remaining_construction_notes(cards, today=today)
@@ -276,7 +285,7 @@ def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = 
     # 띠를 밀 때 옆 주가 따라 들어오게(시안 weekcal 가) 지난 주 · 다음 주 날짜까지 한 쿼리로 센다.
     span = (week_dates(sel_date - datetime.timedelta(days=7)) + days
             + week_dates(sel_date + datetime.timedelta(days=7)))
-    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=worker, today=base)
+    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=worker)
     week = count_week(db, conds, span)
     drop: set[tuple[int, str]] = set()
     if mine_only and user is not None and any(c["total"] for c in week.values()):

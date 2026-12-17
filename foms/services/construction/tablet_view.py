@@ -103,7 +103,7 @@ def build_detail(db: Any, *, focus: Any, user: Any, mine_only: bool, partner_org
         # 그날 줄 종류를 주문에 붙여 넘긴다 — 카드 단계 글(build_construction_row_dtos) · 단추가 첫 화면 줄과 같은 판정을 쓴다
         # (AS 방문일로 든 줄 = 'AS 방문 집이에요', 시공일로 든 줄 = 본 흐름 글 + 단추). 하루만 읽으므로 한 주문에 값은 하나다.
         rows = sorted(fetch_day_orders(db, conds, [day]),
-                      key=lambda r: (r.schedule_row_is_as, time_sort_key(r.order), r.order.id))  # 시공 줄 먼저 · AS 방문 줄 뒤(첫 화면 묶음과 같은 순서, D44)
+                      key=lambda r: (r.schedule_row_is_as, time_sort_key(r.order, wish=r.is_wish), r.order.id))  # 시공 줄 먼저 · AS 방문 줄 뒤(첫 화면 묶음과 같은 순서, D44)
         drop = absent_pairs(rows, user=user, mine_only=mine_only, worker=worker)  # 그날 안 가는 집(이틀 시공)
         rows = [r for r in rows if (r.order.id, r.day) not in drop]
         for row in rows:
@@ -143,4 +143,4 @@ def annotate_rows(rows: list[dict]) -> None:
         elif row.get("stage") == "AS 방문":
             row["tablet_note"] = "AS 방문 집이에요"
         elif row.get("stage") == DRAWING_WAIT_LABEL:
-            row["tablet_note"] = "아직 고객컨펌 단계라 도면이 안 넘어왔어요"
+            row["tablet_note"] = "아직 도면이 공장에 안 넘어왔어요"
