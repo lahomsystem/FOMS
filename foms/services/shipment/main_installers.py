@@ -110,6 +110,40 @@ def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[
     return True
 
 
+def edit_main(sd: Any, apply: Any) -> dict[str, Any]:
+    """본 시공자 줄에서 고른 시공자를 본 시공자 칸에만 적는다(지금 시공자 칸 · AS 담당은 그대로, 2026-12-17 사장님 결정).
+
+    본 시공자 칸을 시공자 칸 자리에 끼운 사본에 ``apply``(시공자 칸을 고치는 기존 함수)를 돌리고, 결과의 시공자 칸을
+    본 시공자 칸으로 옮긴 뒤 원래 시공자 칸을 되돌린다 — 품목 칸 규칙(나눈 주문 · 품목 참조)은 기존 함수 그대로 따른다.
+
+    Args:
+        sd: 저장 전 ``structured_data``(본 시공자 칸이 있어야 한다).
+        apply: ``sd`` 사본을 받아 고친 새 ``sd`` 를 돌려주는 함수.
+
+    Returns:
+        새 ``structured_data``. 본 시공자 이름이 하나도 안 남으면 ``ValueError``(칸이 사라지면 줄이 AS 담당을 보인다).
+    """
+    old_ship = _shipment(sd)
+    view = copy.deepcopy(main_view(sd))
+    new_sd = apply(view)
+    ship = new_sd.setdefault('shipment', {})
+    names = clean_names(ship.get(ORDER_WORKERS_KEY))
+    if not names:
+        raise ValueError('본 시공자를 모두 뺄 수는 없습니다.')
+    items = ship.get(ITEM_WORKERS_KEY)
+    ship[MAIN_INSTALLERS_KEY] = names
+    if isinstance(items, dict) and items:
+        ship[MAIN_ITEM_WORKERS_KEY] = items
+    else:
+        ship.pop(MAIN_ITEM_WORKERS_KEY, None)
+    for key in (ORDER_WORKERS_KEY, ITEM_WORKERS_KEY):
+        if key in old_ship:
+            ship[key] = copy.deepcopy(old_ship[key])
+        else:
+            ship.pop(key, None)
+    return new_sd
+
+
 def forget_main(shipment: dict[str, Any]) -> None:
     """접수 취소 — 그 접수가 적은 본 시공자 칸을 지운다."""
     shipment.pop(MAIN_INSTALLERS_KEY, None)
@@ -118,6 +152,6 @@ def forget_main(shipment: dict[str, Any]) -> None:
 
 
 __all__ = [
-    'MAIN_INSTALLERS_KEY', 'MAIN_ITEM_WORKERS_KEY', 'MAIN_UNTIL_KEY', 'WROTE_MAIN_KEY', 'forget_main', 'has_main',
+    'MAIN_INSTALLERS_KEY', 'MAIN_ITEM_WORKERS_KEY', 'MAIN_UNTIL_KEY', 'WROTE_MAIN_KEY', 'edit_main', 'forget_main', 'has_main',
     'main_applies', 'main_names', 'main_view', 'related_names', 'remember_main',
 ]

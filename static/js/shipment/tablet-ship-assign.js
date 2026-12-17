@@ -109,7 +109,7 @@
   function post(btn, body) {
     var host = btn.closest('[data-version]');
     if (host && host.getAttribute('data-version')) body.settings_version = Number(host.getAttribute('data-version'));
-    setBusy(true);
+    if (btn.closest('[data-ship-main-row]')) body.main_row = true; setBusy(true); // 본 시공자 줄 — 본 시공자 칸만 고친다
     setMsg('');
     return fetch('/api/erp/shipment/update/' + encodeURIComponent(btn.closest('[data-order-id]').getAttribute('data-order-id')), {
       method: 'POST',

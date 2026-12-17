@@ -94,8 +94,9 @@
       {%- set _il = row.item_lines if (row.item_lines is defined and row.item_lines) else none %}
       {%- set _il_multi = (_il is not none) and _il.lines|length > 1 %}
       {%- set _il_open = _il_multi and _il.split %}
-      {#- 본 시공자를 보이는 끝난 시공 줄(r.ship_row_main)은 시공자를 읽기만 — 고르면 지금 시공자 칸(AS 담당)이 본 시공자로 덮인다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3). -#}
-      {%- set _wk_assign = _can_assign and not (r.ship_row_main is defined and r.ship_row_main) %}
+      {#- 본 시공자를 보이는 끝난 시공 줄(r.ship_row_main)은 칸에 data-ship-main-row 를 달아 저장이 본 시공자 칸만 고친다(main_row — 지금 시공자 칸 · AS 담당은 그대로, 2026-12-17 사장님 결정). -#}
+      {%- set _wk_main = r.ship_row_main is defined and r.ship_row_main %}
+      {%- set _wk_assign = _can_assign %}
       {%- set _marks = sep_marks(_sepv, item_note=false, badges=not _il_open) %}
       {#- 상차지 — 값은 라우트가 order 에 붙인다(load_places · load_refs). AS 줄 · 제품 없는 주문은 칸이 비어 있다. 누르는 단추는 시공자 칸과 같은 권한(_can_assign)만, 나머지는 읽기 칩. -#}
       {%- set _ld_refs = (r.load_refs if r.load_refs is defined and r.load_refs else []) %}
@@ -146,7 +147,7 @@
         </td>
         <td class="foms-tablet-shipgrid__time">{% if time_text %}{{ time_text }}{% elif plan_time %}<span class="foms-tablet-shipgrid__dim">{{ plan_time }}</span>{% endif %}</td>
         <td class="foms-tablet-shipgrid__sales">{{ (r|manager_label) or '' }}</td>
-        <td class="foms-tablet-shipgrid__worker"
+        <td class="foms-tablet-shipgrid__worker"{% if _wk_main %} data-ship-main-row{% endif %}
           {%- if _il_multi and _wk_assign %} {{ iw_attrs(_il, r, row.no, ((r.orderer_name or '') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}>
           {%- if _il_open %}
           {{ iw_stack(_il, _wk_assign, _sepv, '위와 같음 · 이 품목만 바꾸기') }}
