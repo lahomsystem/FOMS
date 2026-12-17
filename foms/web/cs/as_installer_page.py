@@ -15,8 +15,9 @@ from db import get_db
 from foms.services.as_dashboard_helpers import erp_as_scope_condition
 from foms.services.attachment_sort import attachment_sort_key
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
-from foms.services.construction.as_board import build_installer_board
+from foms.services.construction.as_board import build_installer_board, is_my_as
 from foms.services.construction.as_installer import account_as_installer
+from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.construction.as_installer_detail import build_installer_detail
 from foms.services.erp_display import apply_erp_display_fields_to_orders, get_today_kst
 from foms.services.feature_flags import is_mobile_v2_shell, resolve_shell_variant_cached
@@ -31,8 +32,10 @@ def _phone_installer(user: Any) -> bool:
     넓은 화면 쿠키(``foms_vw=wide``)만 PC 로 본다 — 첫 방문엔 쿠키가 아직 없어도 폰 셸이면 새 화면을 그린다
     (사무실용 카드가 한 번이라도 보이지 않게).
     """
-    if user is None or not account_as_installer(user):
+    if user is None or not account_sees_as_tab(user):
         return False
+    if not account_as_installer(user):  # 일반 기사님은 PC 에서도 본인 건 목록만(사무실 AS 목록을 안 연다)
+        return True
     if request.cookies.get("foms_vw") == "wide":
         return False
     return is_mobile_v2_shell(resolve_shell_variant_cached(user.id))
@@ -57,13 +60,15 @@ def erp_as_installer_detail(order_id: int):
     """AS 한 건 상세 조각 — AS 담당 기사님과 시공팀이 아닌 직원(목록 API 와 같은 문)."""
     user = getattr(g, "current_user", None)
     team = str(getattr(user, "team", "") or "").strip().upper()
-    if user is None or (team == "CONSTRUCTION" and not account_as_installer(user)):
+    if user is None or (team == "CONSTRUCTION" and not account_sees_as_tab(user)):
         abort(403)
     db = get_db()
     order = (db.query(Order).filter(Order.active_filter()).filter(erp_as_scope_condition())
              .filter(Order.id == order_id).first())
     if order is None:
         abort(404)
+    if team == "CONSTRUCTION" and not account_as_installer(user) and not is_my_as(order.structured_data, user):
+        abort(403)  # 일반 기사님은 본인 AS 만(사장님 12-17)
     apply_erp_display_fields_to_orders([order])
     atts = (db.query(OrderAttachment)
             .filter(OrderAttachment.order_id == order_id)

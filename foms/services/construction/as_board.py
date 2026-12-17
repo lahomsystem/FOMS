@@ -19,7 +19,6 @@ from foms.services.construction.address_region import (  # noqa: F401  (옛 이�
     address_city,
     address_dong,
 )
-from foms.services.construction.as_installer import account_as_installer
 from foms.services.as_dashboard_display import _normalize_construction_worker_names
 from foms.services.as_dashboard_helpers import (
     _as_visit_date_expr,
@@ -237,7 +236,7 @@ def build_installer_board(db: Any, user: Any, *, view: str, week: str | None, st
         fields = {"id": values["id"], "customer_name": values["customer_name"], "address": values["address"],
                   "as_completed_date": values["as_completed_date"]}
         rows.append(board_row(fields, _board_sd(values), user, today_s))
-    if account_as_installer(user):  # 기사님 폰은 본인이 맡은 AS 만(사장님 12-17) — 사무실은 모두
+    if str(getattr(user, "team", "") or "").strip().upper() == "CONSTRUCTION":  # 기사님은 본인 AS 만(12-17) — 사무실은 모두
         rows = [r for r in rows if r["is_mine"]]
     rows.sort(key=lambda r: (r["visit_date"] is None, r["visit_date"] or "", r["visit_time"] or "", r["order_id"]))
     regions: dict[str, int] = {}

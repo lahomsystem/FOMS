@@ -19,6 +19,16 @@ def _no_cs_memo_verify_sleep(monkeypatch):
     return waits
 
 
+@pytest.fixture(autouse=True)
+def _clear_as_tab_access_cache():
+    """AS 탭 문 기억(사람 id 마다 60초)이 시험 사이에 새지 않게 — 시험마다 DB 가 새로라 id 가 겹친다."""
+    from foms.services.construction import as_tab_access
+
+    as_tab_access.clear_cache()
+    yield
+    as_tab_access.clear_cache()
+
+
 def _write_json(path, payload):
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 

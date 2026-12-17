@@ -52,12 +52,47 @@ def test_detail_fragment_shows_customer_and_verdict_buttons(client, phone) -> No
 
 
 def test_plain_construction_member_cannot_open_detail(client) -> None:
-    """AS 담당이 아닌 시공팀은 AS 탭 문(앞단 막기 302)이나 이 라우트(403)에서 막힌다."""
+    """AS 담당이 아니고 본인에게 걸린 AS 도 없는 시공팀은 문(302)이나 라우트(403)에서 막힌다."""
     oid = _open_as(client)
-    _login_installer(client, as_installer=False)
+    _login_installer(client, name="다른기사", as_installer=False)
     resp = client.get(f"/erp/as/installer-detail/{oid}")
     assert resp.status_code in (302, 403)
     assert "data-asi-verdict" not in resp.get_data(as_text=True)
+    assert client.get("/erp/as").status_code == 302
+
+
+def test_plain_installer_with_assigned_as_sees_own_tab(client) -> None:
+    """일반 기사님도 본인 AS 가 걸리면 AS 탭(본인 것만) — PC 쿠키여도 사무실 목록은 안 연다(사장님 12-17)."""
+    oid = _open_as(client)
+    _login_installer(client, as_installer=False)
+    client.set_cookie("foms_vw", "wide")
+    html = client.get("/erp/as").get_data(as_text=True)
+    assert "data-asi-root" in html and "재접수" not in html
+    assert client.get(f"/erp/as/installer-detail/{oid}").status_code == 200
+    rows = client.get("/api/as/installer-board").get_json()["data"]["rows"]
+    assert [r["order_id"] for r in rows] == [oid] and rows[0]["is_mine"]
+
+
+def test_plain_installer_cannot_open_other_installers_as(client) -> None:
+    """본인 AS 가 하나 있어도 남의 AS 상세 · 목록은 안 보인다."""
+    mine = _open_as(client)
+    other = _open_as(client)
+    from tests.domains.test_as_installer_verdict_api import _reload
+    from foms.persistence.main.db import db_session
+    from sqlalchemy.orm.attributes import flag_modified
+    import copy
+
+    order = _reload(other)
+    sd = copy.deepcopy(order.structured_data)
+    sd["shipment"]["construction_workers"] = ["남의기사"]
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    _login_installer(client, as_installer=False)
+    assert client.get(f"/erp/as/installer-detail/{other}").status_code == 403
+    assert client.get(f"/erp/as/installer-detail/{mine}").status_code == 200
+    rows = client.get("/api/as/installer-board").get_json()["data"]["rows"]
+    assert [r["order_id"] for r in rows] == [mine]
 
 
 @pytest.mark.parametrize("rel", ["templates/cs/partials/as_installer_body.html",
