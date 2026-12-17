@@ -12,7 +12,9 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional, Tuple
 
+from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders.construction_dates import all_construction_dates
+from foms.services.orders.remake_state import open_cycle
 
 TYPE_ASSIGNED = "INSTALLER_ASSIGNED"
 TYPE_DAYOFF_DECIDED = "INSTALLER_DAYOFF_DECIDED"
@@ -61,8 +63,28 @@ def address_head(address: Any) -> str:
     return _cut(" ".join(words[:_ADDRESS_WORDS]), _ADDRESS_MAX)
 
 
+def _iso_day(raw: Any) -> str:
+    """``YYYY-MM-DD`` 로 읽히는 날만 낸다(아니면 빈 글)."""
+    text = str(raw or "").strip()[:10]
+    try:
+        datetime.date.fromisoformat(text)
+    except ValueError:
+        return ""
+    return text
+
+
 def assigned_day(sd: Any, today: datetime.date) -> str:
-    """배정 알림에 쓸 시공일 — 오늘 이후 가장 이른 날, 없으면 가장 늦은 날(``YYYY-MM-DD``, 날짜가 없으면 빈 글)."""
+    """배정 알림에 쓸 시공일(``YYYY-MM-DD``, 날짜가 없으면 빈 글).
+
+    열린 재방문 날 → AS 방문일 → 시공일(오늘 이후 가장 이른 날, 없으면 가장 늦은 날) 차례로 본다.
+    재방문 · AS 는 처음 시공일이 지난 날이라, 그 날을 쓰면 지난 날 화면이 열린다(판정 #12).
+    """
+    visit = (open_cycle(sd) or {}).get("visit")
+    for raw in ((visit or {}).get("date") if isinstance(visit, dict) else None,
+                read_as_visit_date(sd if isinstance(sd, dict) else None)):
+        day = _iso_day(raw)
+        if day:
+            return day
     days = all_construction_dates(sd)
     upcoming = [d for d in days if d >= today.isoformat()]
     return upcoming[0] if upcoming else (days[-1] if days else "")
