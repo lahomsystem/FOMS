@@ -27,6 +27,7 @@ from foms.api.files.common import (
     allowed_erp_attachment_file,
     get_erp_media_max_size,
     normalize_attachment_category,
+    parse_as_kind,
     parse_attachment_item_index,
     bind_as_log_id_for_upload,
     resolve_as_sort_order,
@@ -58,6 +59,7 @@ from foms.services.order_attachment_permissions import (
     can_delete_order_attachment,
     can_manage_order_attachments,
     can_modify_order_attachment,
+    can_reorder_order_attachments,
     user_may_reorder_attachments,
 )
 from foms.services.sidefx_outbox import enqueue_side_effect
@@ -484,6 +486,7 @@ def api_order_attachments_upload(order_id):
             item_index=item_index,
             as_log_id=as_log_id,
             sort_order=sort_order,
+            as_kind=parse_as_kind(request.form.get("as_kind"), category),
             file_size=file_size,
             storage_key=storage_key,
             thumbnail_key=thumbnail_key,
@@ -518,17 +521,42 @@ def api_order_attachments_upload(order_id):
         return jsonify({"success": False, "message": str(e)}), 500
 
 
+def _parse_patch_as_kind(raw) -> tuple:
+    """PATCH 의 as_kind 값. 'drawing' → 'drawing', null · '' · 'photo' → None(사진), 그 밖은 오류.
+
+    Returns:
+        ``(ok, 값|None, 오류문구|None)``.
+    """
+    if raw is None:
+        return True, None, None
+    text = str(raw).strip().lower() if isinstance(raw, str) else None
+    if text == "drawing":
+        return True, "drawing", None
+    if text in ("", "photo"):
+        return True, None, None
+    return False, None, "as_kind 는 'drawing' 또는 null(사진) 이어야 합니다."
+
+
 @attachments_bp.route("/orders/<int:order_id>/attachments/<int:attachment_id>", methods=["PATCH"])
 @login_required
 def api_order_attachments_patch(order_id, attachment_id):
-    """주문 첨부 메타 수정(제품 항목 연결/해제)."""
+    """주문 첨부 메타 수정(제품 항목 연결/해제 · AS 첨부 사진/도면 바꾸기)."""
     try:
         payload = request.get_json(silent=True) or {}
-        if "item_index" not in payload:
+        has_kind = "as_kind" in payload
+        if "item_index" not in payload and not has_kind:
             return jsonify({"success": False, "message": "item_index 필드가 필요합니다."}), 400
-        ok, item_index, err = parse_attachment_item_index(payload.get("item_index"))
-        if not ok:
-            return jsonify({"success": False, "message": err}), 400
+        item_index = None
+        has_item = "item_index" in payload
+        if has_item:
+            ok, item_index, err = parse_attachment_item_index(payload.get("item_index"))
+            if not ok:
+                return jsonify({"success": False, "message": err}), 400
+        new_kind = None
+        if has_kind:
+            ok, new_kind, err = _parse_patch_as_kind(payload.get("as_kind"))
+            if not ok:
+                return jsonify({"success": False, "message": err}), 400
 
         db = get_db()
         attachment = (
@@ -541,7 +569,9 @@ def api_order_attachments_patch(order_id, attachment_id):
 
         order = db.query(Order).filter(Order.id == order_id).first()
         current_user = _current_user()
-        if not can_modify_order_attachment(current_user, order, attachment):
+        # 사진/도면 바꾸기만이면 첨부 순서 바꾸기 권한자(사무실)도 된다 — 남이 올린 AS 첨부 정리(ASKIND-01)
+        kind_only_by_office = has_kind and not has_item and can_reorder_order_attachments(current_user, order)
+        if not kind_only_by_office and not can_modify_order_attachment(current_user, order, attachment):
             return (
                 jsonify(
                     {
@@ -551,16 +581,29 @@ def api_order_attachments_patch(order_id, attachment_id):
                 ),
                 403,
             )
-        previous_item_index = getattr(attachment, "item_index", None)
-        setattr(attachment, "item_index", item_index)
-        if previous_item_index != item_index:
-            # no-op PATCH 는 이벤트를 만들지 않는다(타임라인 노이즈 0).
-            emit_attachment_event(
-                db,
-                attachment,
-                ATTACHMENT_META_UPDATED,
-                extra={"field": "item_index", "from": previous_item_index, "to": item_index},
-            )
+        if has_kind and attachment.category != "as":
+            return jsonify({"success": False, "message": "AS 첨부만 사진/도면을 바꿀 수 있습니다."}), 400
+        if has_item:
+            previous_item_index = getattr(attachment, "item_index", None)
+            setattr(attachment, "item_index", item_index)
+            if previous_item_index != item_index:
+                # no-op PATCH 는 이벤트를 만들지 않는다(타임라인 노이즈 0).
+                emit_attachment_event(
+                    db,
+                    attachment,
+                    ATTACHMENT_META_UPDATED,
+                    extra={"field": "item_index", "from": previous_item_index, "to": item_index},
+                )
+        if has_kind:
+            previous_kind = attachment.as_kind
+            attachment.as_kind = new_kind
+            if previous_kind != new_kind:
+                emit_attachment_event(
+                    db,
+                    attachment,
+                    ATTACHMENT_META_UPDATED,
+                    extra={"field": "as_kind", "from": previous_kind, "to": new_kind},
+                )
         db.commit()
         _invalidate_attachment_caches()
         db.refresh(attachment)

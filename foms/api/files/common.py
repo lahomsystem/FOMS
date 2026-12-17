@@ -51,6 +51,17 @@ def parse_attachment_item_index(raw_item_index):
     return True, parsed, None
 
 
+def parse_as_kind(raw: Any, category: Any) -> str | None:
+    """AS 첨부 종류(ASKIND-01). 'drawing' 이고 분류가 'as' 일 때만 'drawing', 그 밖은 None(사진).
+
+    Args:
+        raw: 요청이 보낸 원값. category: 정규화된 첨부 분류.
+    """
+    if category != "as":
+        return None
+    return "drawing" if str(raw or "").strip().lower() == "drawing" else None
+
+
 def resolve_as_log_ref(order: Any, category, raw_as_log_id):
     """AS 첨부를 타임라인 기록에 결합할 ``as_log_id`` 검증 (AS-FRESH-01 T2).
 
@@ -219,6 +230,7 @@ __all__ = [
     "get_erp_media_max_size",
     "next_attachment_sort_order",
     "normalize_attachment_category",
+    "parse_as_kind",
     "parse_attachment_item_index",
     "parse_attachment_sort_order",
     "resolve_as_log_ref",

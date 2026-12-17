@@ -397,6 +397,7 @@
     // 도면팀 최종본이 있는 주문의 '도면' 업로드는 확인 창을 거친 뒤에만 서버가 받는다
     // (DRAWING_FINAL_EXISTS 409, foms/services/files/drawing_upload_guard.py).
     var ackDrawingFinal = options.ackDrawingFinal ? 1 : 0;
+    var asKind = options.asKind === 'drawing' ? 'drawing' : null; // ASKIND-01
     if (sortOrders != null && (!Array.isArray(sortOrders) || sortOrders.length !== files.length)) {
       return { ok: 0, total: files.length, results: [], preparedFiles: [], error: 'sortOrders 길이가 파일 수와 다릅니다.' };
     }
@@ -416,6 +417,7 @@
       if (asLogId) formData.append('as_log_id', asLogId);
       if (sortOrders) formData.append('sort_order', String(sortOrders[uploadIndex]));
       if (ackDrawingFinal) formData.append('ack_drawing_final', '1');
+      if (asKind) formData.append('as_kind', asKind);
       if (typeof uploadWithProgress !== 'undefined') {
         return uploadWithProgress('/api/orders/' + orderId + '/attachments', formData, {
           onProgress: function (p) {
@@ -479,7 +481,8 @@
                   as_log_id: asLogId,
                   sort_order: sortOrders ? sortOrders[index] : null,
                   size: entry.file.size,
-                  ack_drawing_final: ackDrawingFinal
+                  ack_drawing_final: ackDrawingFinal,
+                  as_kind: asKind
                 })
               });
               result = await completeRes.json();

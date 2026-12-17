@@ -122,11 +122,18 @@ def _tile(att: Any, kind: str, label: str) -> dict:
 
 def _photo_tabs(sd: dict, attachments: list, log_by_id: dict, round_no: int, cycle_id: Any,
                 received_md: str, built_md: str) -> dict:
-    """사진 세 칸 — 고객 AS 사진(이번 회차 접수) · 지난 AS 완료 사진(기사 완료 · 판정 때) · 시공 사진."""
-    cust, done, cons = [], [], []
+    """사진 세 칸 — AS 사진(이번 회차 접수) · 지난 AS 완료 사진(기사 완료 · 판정 때) · 시공 사진.
+
+    사무실이 '도면'으로 올린 AS 첨부(``as_kind='drawing'``)는 사진 칸에서 빼 ``office_dw`` 로 따로 돌려준다.
+    """
+    cust, done, cons, office_dw = [], [], [], []
     done_entry = None
     for att in attachments:
         if not getattr(att, "storage_key", None):
+            continue
+        if att.category == "as" and getattr(att, "as_kind", None) == "drawing" and str(att.file_type or "image") != "video":
+            tile = _tile(att, "dw", "도면")
+            office_dw.append({"cap": "사무실이 올린 AS 도면", "href": tile["href"], "src": tile["thumb"] or tile["href"]})
             continue
         if att.category == "construction":
             if str(att.file_type or "image") in ("image", "video"):
@@ -139,16 +146,17 @@ def _photo_tabs(sd: dict, attachments: list, log_by_id: dict, round_no: int, cyc
         elif entry is None or (_round_of(entry) == round_no and entry.get("cycle_id") == cycle_id):
             cust.append(_tile(att, "cust", "고객"))
     if round_no >= 2:
-        cust_src = f"고객이 보낸 사진 · 이번 AS({received_md} 접수)" if received_md else "고객이 보낸 사진 · 이번 AS"
+        cust_src = f"이번 AS 사진 · {received_md} 접수" if received_md else "이번 AS 사진"
     else:
-        cust_src = f"고객이 보낸 사진 · {received_md} 접수 때 올림" if received_md else "고객이 보낸 사진"
+        cust_src = f"접수 때 올린 사진 · {received_md} 접수 때 올림" if received_md else "접수 때 올린 사진"
     done_src = ""
     if done_entry is not None:
         who = str(done_entry.get("by") or "").strip()
         done_src = (f"지난 AS({_round_of(done_entry)}회차) 완료 때 기사님이 올린 사진 · "
                     f"{_ts_md(done_entry.get('ts'))} {who}").rstrip()
     return {
-        "cust": {"items": cust, "src": cust_src, "empty": "고객이 보낸 사진이 없습니다."},
+        "office_dw": office_dw,
+        "cust": {"items": cust, "src": cust_src, "empty": "올린 사진이 없습니다."},
         "done": {"items": done, "src": done_src,
                  "empty": "이번이 첫 AS 라 지난 AS 완료 사진은 없습니다." if round_no <= 1
                  else "지난 AS 완료 사진이 없습니다."},
@@ -157,9 +165,9 @@ def _photo_tabs(sd: dict, attachments: list, log_by_id: dict, round_no: int, cyc
     }
 
 
-def _as_drawings(sd: dict) -> dict:
-    """AS 도면 칸 — 그만두지 않은 차수의 그림 + 가장 최근 부탁 글."""
-    items, req = [], None
+def _as_drawings(sd: dict, office_items: list | None = None) -> dict:
+    """AS 도면 칸 — 사무실이 올린 AS 도면(맨 앞) + 그만두지 않은 차수의 그림 + 가장 최근 부탁 글."""
+    items, req = list(office_items or []), None
     for rnd in as_drawing.rounds(sd):
         if rnd.get("status") == as_drawing.STATUS_CANCELLED:
             continue
@@ -275,8 +283,8 @@ def build_installer_detail(order: Any, user: Any, today: datetime.date, attachme
     workers = as_worker_names(sd)
     photos = _photo_tabs(sd, attachments or [], {str(e.get("id")): e for e in entries if e.get("id")},
                          round_no, cycle_id, received_md, _md(built))
-    asdw, orig = _as_drawings(sd), _orig_drawings(sd, today)
-    tabs = [("cust", "고객 AS 사진", len(photos["cust"]["items"])), ("asdw", "AS 도면", len(asdw["items"])),
+    asdw, orig = _as_drawings(sd, photos["office_dw"]), _orig_drawings(sd, today)
+    tabs = [("cust", "AS 사진", len(photos["cust"]["items"])), ("asdw", "AS 도면", len(asdw["items"])),
             ("done", "지난 AS 완료 사진", len(photos["done"]["items"])), ("orig", "원래 도면", len(orig["items"])),
             ("cons", "시공 사진", len(photos["cons"]["items"]))]
     address = str(getattr(order, "address", "") or "").strip()
