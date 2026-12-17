@@ -30,7 +30,7 @@ from foms.services.installer_dayoff import (
     request_view,
     shipment_list,
 )
-from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, normalize_team, team_has_capability
 from foms.services.security_log_writer import record_security_log as log_access
 from foms.services.shipment_reference import SHIPMENT_REFERENCE_POLICY_ID
 
@@ -58,6 +58,11 @@ def _shipment_user():
     decision = evaluate_policy(POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID], user)
     if not decision.allowed:
         return None, fail(decision.status, decision.reason or "출고 담당만 처리할 수 있습니다.")
+    # 정책은 MANAGER 를 팀과 상관없이 통과시킨다 — 휴무 받아 주기는 출고 쪽 팀장만(시공팀 팀장이 자기 팀 휴무를 받아 주면 안 된다).
+    if str(getattr(user, "role", "") or "").upper() == "MANAGER" and not team_has_capability(
+        normalize_team(getattr(user, "team", None)), POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID].teams
+    ):
+        return None, fail(403, "출고 담당만 처리할 수 있습니다.")
     return user, None
 
 

@@ -1300,3 +1300,26 @@ def test_d35b_cancel_keeps_manual_names_records_no_new_row(client) -> None:
     assert [r.id for r in _ledger_rows(as_id)] == before
     log = _latest_asrec_log("출고 대시보드 AS 추천 취소")
     assert log.detail["change_count"] == 0
+
+
+def test_apply_notifies_only_newly_assigned_installer(client, monkeypatch) -> None:
+    """넣기 뒤(커밋 뒤) AS 에 새로 들어간 이름만 배정 알림으로 넘긴다(설계서 2026-12-17 §2 · 판정 #25)."""
+    import sys
+    import types
+
+    calls: list = []
+    fake = types.SimpleNamespace(
+        added_names=lambda before, after: [n for n in after if n not in set(before)],
+        notify_installer_assigned=lambda db, order, names, actor_user_id=None: calls.append((order.id, list(names))) or 1,
+    )
+    monkeypatch.setitem(sys.modules, "foms.services.notifications.installer_notices", fake)
+    user = _login_cs_staff(client, "shipment-rec-assign-notice")
+    user_id = user.id
+    ship_id, _ = _make_ship_kst_today()
+    as_id = _make_as_order_with_cycle(user_id)
+    _set_as_names_direct(as_id, ["영희"])
+    _set_ship_names_via_api(client, ship_id, ["영희", "철수"])
+    calls.clear()
+
+    _apply(client, ship_id, as_id)
+    assert calls == [(as_id, ["철수"])]
