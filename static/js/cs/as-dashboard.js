@@ -1535,7 +1535,8 @@
           const pending = dockFiles(form);
           if (pending.length && data.entry && data.entry.id) {
             await uploadAsLogFiles(
-              orderId, data.entry.id, pending, form.querySelector('.as-rchart-dock__status'));
+              orderId, data.entry.id, pending, form.querySelector('.as-rchart-dock__status'),
+              { asKind: asKindOf(form) });
             const fileInput = form.querySelector('.as-rchart-dock__file');
             if (fileInput) fileInput.value = '';
             const ctl = dockController(form);
@@ -1780,6 +1781,11 @@
       // 업로드는 기록 저장 **뒤**에 as_log_id 로 결합한다. 업로드만 실패해도 기록은
       // 되돌리지 않는다 — as_log 는 append-only 라 롤백이 소프트 삭제 흔적을 남기고,
       // 사용자가 쓴 문장이 사라지는 쪽이 훨씬 나쁘다. 재시도는 행의 클립 버튼.
+      /** [사진] [도면] 단추에서 고른 값('drawing' 또는 ''). 공용 모듈(as-kind-toggle.js)이 없으면 사진. */
+      function asKindOf(root) {
+        return typeof window.fomsAsKindValue === 'function' ? window.fomsAsKindValue(root) : '';
+      }
+
       async function uploadAsLogFiles(orderId, logId, files, statusEl, options) {
         options = options || {};
         if (!orderId || !logId || !files || !files.length) return { ok: 0, total: 0 };
@@ -1797,6 +1803,7 @@
           folder: 'orders/' + orderId + '/attachments',
           category: 'as',
           asLogId: logId,
+          asKind: options.asKind === 'drawing' ? 'drawing' : '',
           sortOrders: files.map(function (_file, index) { return (options.baseSort || 0) + index; }),
           useDirectUpload: true,
           onUploadProgress: function (info) {
@@ -2005,6 +2012,7 @@
           // tabindex: 붙여넣기(paste)는 포커스한 곳에서 올라온다 — 스테이징이 포커스를 받아야 Ctrl+V 가 닿는다.
           stage.setAttribute('tabindex', '-1');
           stage.innerHTML = '<div class="as-rchart-row__stage-preview as-attach-order"></div>'
+            + '<div class="foms-as-kind" role="group" aria-label="올리는 것"><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>'
             + '<div class="as-rchart-row__stage-actions">'
             + '<button type="button" class="btn btn-sm btn-outline-secondary as-rchart-row__stage-pick">'
             + '<i class="fas fa-paperclip" aria-hidden="true"></i> 파일</button>'
@@ -2041,7 +2049,7 @@
           stage._asOrder.addFiles(files);
           return;
         }
-        uploadAsLogFiles(orderId, logId, files, null).then(function () {
+        uploadAsLogFiles(orderId, logId, files, null, { asKind: asKindOf(stage) }).then(function () {
           return refreshRoundChart(orderId);
         });
       }
@@ -2091,7 +2099,7 @@
         if (!files.length || !logId || !orderId) { clearRowStage(item); return; }
         const baseSort = item.querySelectorAll('.as-rchart-file-wrap').length;
         send.disabled = true;
-        uploadAsLogFiles(orderId, logId, files, null, { baseSort: baseSort })
+        uploadAsLogFiles(orderId, logId, files, null, { baseSort: baseSort, asKind: asKindOf(stage) })
           .then(function () { return refreshRoundChart(orderId); })
           .finally(function () { send.disabled = false; });
       });
@@ -2132,6 +2140,46 @@
           await refreshRoundChart(orderId);
         }
       }
+
+      // ASKIND-01: 올린 그림을 사진 ↔ 도면으로 바꾼다. 서버가 받은 뒤에만 표시를 바꾼다.
+      document.addEventListener('click', async function (e) {
+        const flip = e.target.closest && e.target.closest('.as-kind-flip');
+        if (!flip || flip.disabled) return;
+        e.preventDefault();
+        const wrap = flip.closest('.as-rchart-file-wrap');
+        const chart = flip.closest('.as-rchart');
+        const orderId = chart && chart.dataset.orderId;
+        const attId = wrap && wrap.dataset.attachmentId;
+        if (!orderId || !attId) return;
+        const toDrawing = flip.getAttribute('aria-pressed') !== 'true';
+        flip.disabled = true;
+        try {
+          const res = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/attachments/' + encodeURIComponent(attId), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' }, // CSRF 는 전역 인터셉터가 붙인다
+            credentials: 'same-origin',
+            body: JSON.stringify({ as_kind: toDrawing ? 'drawing' : null }),
+          });
+          const data = await readTimelineJson(res);
+          if (!data.success) throw new Error(data.error || data.message || '도면 표시를 바꾸지 못했습니다.');
+          flip.setAttribute('aria-pressed', toDrawing ? 'true' : 'false');
+          flip.classList.toggle('as-kind-flip--on', toDrawing);
+          flip.title = toDrawing ? '도면입니다. 누르면 사진으로 바꿉니다' : '사진입니다. 누르면 도면으로 바꿉니다';
+          const tag = wrap.querySelector('.foms-as-kind-tag');
+          if (toDrawing && !tag) {
+            const el = document.createElement('span');
+            el.className = 'foms-as-kind-tag foms-as-kind-tag--on-thumb';
+            el.textContent = '도면';
+            wrap.insertBefore(el, flip);
+          } else if (!toDrawing && tag) {
+            tag.remove();
+          }
+        } catch (err) {
+          showFeedback((err && err.message) || '도면 표시를 바꾸지 못했습니다.', true);
+        } finally {
+          flip.disabled = false;
+        }
+      });
 
       document.addEventListener('click', function (e) {
         const nudge = e.target.closest && e.target.closest('.as-attach-nudge');
@@ -3082,6 +3130,7 @@
                 folder: folder,
                 category: category,
                 asLogId: anchor.asLogId,
+                asKind: asKindOf(asUploadBtn),
                 sortOrders: files.map(function (_file, index) { return anchor.nextSort + index; }),
                 useDirectUpload: true,
                 onPrepareProgress: function (info) {

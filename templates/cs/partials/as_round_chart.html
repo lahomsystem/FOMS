@@ -39,7 +39,10 @@
           <span class="as-rchart-file__doc"><i class="fas fa-file" aria-hidden="true"></i></span>
           {% endif %}
         </button>
+        {% if f.as_kind == 'drawing' %}<span class="foms-as-kind-tag foms-as-kind-tag--on-thumb">도면</span>{% endif %}
         {% if can_edit %}
+        <button type="button" class="as-kind-flip{% if f.as_kind == 'drawing' %} as-kind-flip--on{% endif %}" aria-pressed="{{ 'true' if f.as_kind == 'drawing' else 'false' }}"
+          title="{{ '도면입니다. 누르면 사진으로 바꿉니다' if f.as_kind == 'drawing' else '사진입니다. 누르면 도면으로 바꿉니다' }}">도면</button>
         <span class="as-rchart-file__nudge-row">
           <button type="button" class="as-attach-nudge" data-dir="-1" aria-label="앞으로">▲</button>
           <button type="button" class="as-attach-nudge" data-dir="1" aria-label="뒤로">▼</button>
@@ -336,6 +339,7 @@
     {# 입력과 함께 올리는 파일(AS-FRESH-01 T5) — 저장 후 그 기록에 결합된다.
        제출 전 미리보기는 로컬 objectURL 이라 업로드 왕복 없이 보인다. #}
     <input type="file" class="as-rchart-dock__file" accept="image/*,video/*,.pdf,.doc,.docx" multiple hidden>
+    <div class="foms-as-kind" role="group" aria-label="올리는 것"><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
     <div class="as-rchart-dock__preview as-attach-order" hidden></div>
     <div class="as-rchart-dock__status as-rchart-dock__busy" hidden></div>
     <div class="as-rchart-dock__actions">

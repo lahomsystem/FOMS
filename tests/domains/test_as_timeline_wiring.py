@@ -267,7 +267,7 @@ def test_write_paths_do_not_leak_json_parse_errors():
     js = _js()
     block = _timeline_block(js)
     assert "async function readTimelineJson(res)" in block
-    assert block.count("await readTimelineJson(res)") == 7  # append + patch + billing + delete + verdict + reorder + fault(시공 잘못)
+    assert block.count("await readTimelineJson(res)") == 8  # append + patch + billing + delete + verdict + reorder + fault(시공 잘못) + 도면 표시 바꾸기(ASKIND-01)
     assert block.count("await res.json()") == 1  # 원시 파싱은 헬퍼 안에서만
     assert "세션이 만료되었거나 서버 오류가 발생했습니다" in block
     assert "권한이 없거나 세션이 만료되었습니다" in block

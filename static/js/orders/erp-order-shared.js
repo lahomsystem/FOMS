@@ -4023,6 +4023,8 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     // AS-FRESH-01: 접수 첨부를 접수 기록에 결합한다. 무편집 재접수는 서버가
                     // 직전 동일 본문 항목 id 를 돌려주므로 그 파일도 고아가 되지 않는다.
                     const receptionLogId = regData.reception_log_id || '';
+                    const receiveAsKind = typeof window.fomsAsKindValue === 'function'
+                        ? window.fomsAsKindValue('as-receive-preview') : '';
                     if (files.length > 0) {
                         if (typeof window.fomsUploadOrderAttachmentsBatch === 'function') {
                             await window.fomsUploadOrderAttachmentsBatch({
@@ -4031,6 +4033,7 @@ ${escapeHtml(sub)}</div>` : ''}`;
                                 folder: `orders/${targetId}/attachments`,
                                 category: 'as',
                                 asLogId: receptionLogId || null,
+                                asKind: receiveAsKind,
                                 sortOrders: files.map(function (_file, index) { return index; }),
                                 useDirectUpload: (typeof USE_DIRECT_UPLOAD !== 'undefined' && USE_DIRECT_UPLOAD),
                                 onPrepareProgress: function (info) {
@@ -4046,6 +4049,7 @@ ${escapeHtml(sub)}</div>` : ''}`;
                                 const fd = new FormData();
                                 fd.append('file', files[i]);
                                 fd.append('category', 'as');
+                                if (receiveAsKind === 'drawing') fd.append('as_kind', 'drawing');
                                 if (receptionLogId) fd.append('as_log_id', receptionLogId);
                                 fd.append('sort_order', String(i));
                                 const res = await fetch(`/api/orders/${targetId}/attachments`, { method: 'POST', body: fd });
@@ -4321,6 +4325,7 @@ function erpBuildAttachmentTile(a, options = {}) {
     ${badge}
     ${erpSupersededBadgeHtml(a)}
     ${erpDrawingFinalBadgeHtml(a)}
+    ${erpAsKindBadgeHtml(a)}
 </button>`;
     if (!erpCanRemoveDrawingAttachment(a)) return tile;
     // 컨펌 전 도면 [빼기](2026-12-08) — 단추 안에 단추를 둘 수 없어 타일 밖 같은 칸에 둔다(미리보기가 같이 열리지 않는다).
@@ -4352,6 +4357,13 @@ function erpDrawingFinalBadgeHtml(a) {
     }
     return '<span class="erp-attachment-final-badge erp-attachment-final-badge--manual"'
         + ' title="도면 전달을 거치지 않고 직접 올린 파일입니다">직접 업로드</span>';
+}
+
+// ASKIND-01: 사무실이 '도면'으로 올린 AS 그림에만 꼬리표를 붙인다(사진은 표시 없음).
+function erpAsKindBadgeHtml(a) {
+    return a && a.category === 'as' && a.as_kind === 'drawing'
+        ? '<span class="foms-as-kind-tag" title="사무실이 AS 도면으로 올린 그림입니다">도면</span>'
+        : '';
 }
 
 function erpCountCurrentAttachments(list) {
@@ -4722,6 +4734,7 @@ style="height: 220px;">
     <div class="card-body p-2">
         ${erpSupersededBadgeHtml(a)}
         ${erpDrawingFinalBadgeHtml(a)}
+        ${erpAsKindBadgeHtml(a)}
         ${mediaHtml}
         ${erpAttachmentSupportsItemLink(a) ? `
         <div class="mt-2">
@@ -5118,7 +5131,9 @@ async function erpUploadCommonAttachmentFiles(files, options = {}) {
 
     let asLogId = null;
     let sortOrders = null;
+    let asKind = '';
     if (category === 'as') {
+        asKind = typeof window.fomsAsKindValue === 'function' ? window.fomsAsKindValue(categoryEl) : '';
         if (typeof window.fomsEnsureAsUploadAnchor !== 'function') {
             erpAttachmentsSetStatus('AS 첨부 위치를 준비하지 못했습니다.', true);
             return;
@@ -5199,6 +5214,7 @@ async function erpUploadCommonAttachmentFiles(files, options = {}) {
         folder: `orders/${ORDER_ID}/${category || 'attachments'}`,
         category: category,
         asLogId: asLogId,
+        asKind: asKind,
         sortOrders: batchSortOrders,
         ackDrawingFinal: ack,
         useDirectUpload: (typeof USE_DIRECT_UPLOAD !== 'undefined' && USE_DIRECT_UPLOAD),

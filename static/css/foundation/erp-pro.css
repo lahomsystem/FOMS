@@ -1145,3 +1145,15 @@ a.foms-defect-tag::after {
 
 /* 사용자 관리(/admin/users) 팀 묶음 머리 줄 */
 .erp-userlist-teamhead > th { padding: 8px 12px; background: #e8f1fb; color: #1f4e79; font-weight: 700; font-size: calc(14px * var(--foms-fs, 1)); border-top: 2px solid #b9d3ee; }
+
+/* AS 첨부 [사진] [도면] 두 칸 단추 · 도면 꼬리표 · 올린 그림 도면 바꾸기 단추 (ASKIND-01) */
+.foms-as-kind { display: inline-flex; border: 1px solid #93c5fd; border-radius: 999px; overflow: hidden; background: #fff; vertical-align: middle; }
+.foms-as-kind[hidden] { display: none; }
+.foms-as-kind > button { min-height: 30px; padding: 0 14px; border: 0; background: #fff; color: #1d4ed8; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.2; cursor: pointer; }
+.foms-as-kind > button + button { border-left: 1px solid #93c5fd; }
+.foms-as-kind > button[aria-pressed="true"] { background: #2563eb; color: #fff; }
+.foms-as-kind-tag { display: inline-block; padding: 1px 8px; border: 1px solid #2563eb; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; }
+.foms-as-kind-tag--on-thumb { position: absolute; top: 2px; right: 2px; z-index: 1; padding: 0 5px; }
+.as-kind-flip { padding: 0 8px; border: 1px solid #93c5fd; border-radius: 999px; background: #fff; color: #1d4ed8; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; cursor: pointer; }
+.as-kind-flip--on { border-color: #2563eb; background: #2563eb; color: #fff; }
+.as-kind-flip:disabled { opacity: 0.5; cursor: default; }

@@ -336,6 +336,7 @@ ERP Order mobile-v2 tab pane.
                                         {% if flag_pen_record %}<option value="production">생산</option>{% endif %}
                                     </select>
                                 </div>
+                                <div class="foms-as-kind" role="group" aria-label="올리는 것" data-as-kind-category-select="erp-attachments-category" hidden><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
                                 <div class="field">
                                     <label class="field__label" for="erp-attachments-input">파일</label>
                                     <input type="file" id="erp-attachments-input" accept="image/*,video/*" multiple data-foms-no-capture class="visually-hidden">
@@ -726,6 +727,7 @@ ERP Order mobile-v2 tab pane.
                         </div>
                         <div class="small text-muted mt-1">동영상 10MB 초과 시 업로드가 지연될 수 있습니다.</div>
                     </div>
+                    <div class="foms-as-kind" role="group" aria-label="올리는 것" data-as-kind-scope="as-receive"><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
                     <div id="as-receive-preview" class="row g-2 mt-1 as-attach-order"></div>
                 </div>
                 {# 되돌릴 수 없음 경고(reintake 전용). .alert 를 쓰지 않는다 —

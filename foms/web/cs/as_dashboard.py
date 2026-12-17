@@ -50,11 +50,9 @@ def _as_attachments_by_log_id(db, order_id: int) -> dict:
     N+1 이다. 주문 단위 **1쿼리**로 읽어 메모리에서 묶는다(hot path 규칙).
     결합되지 않은 첨부(as_log_id NULL, T1 이전 업로드)는 기존 첨부 모달 소관이라 제외한다.
 
-    Args:
-        db: 세션. order_id: 대상 주문 PK.
-
+    Args: db 세션, order_id 대상 주문 PK.
     Returns:
-        ``{as_log_id: [{id, filename, is_image, view_url, thumb_url}, ...]}``.
+        ``{as_log_id: [{id, filename, is_image, as_kind, view_url, thumb_url}, ...]}`` (as_kind 'drawing' = AS 도면, None = 사진).
     """
     from foms.api.files.routes import build_file_view_url
     from models import OrderAttachment
@@ -77,6 +75,7 @@ def _as_attachments_by_log_id(db, order_id: int) -> dict:
             'id': att.id,
             'filename': att.filename or 'file',
             'is_image': (att.file_type or 'image') == 'image',
+            'as_kind': att.as_kind,
             'view_url': build_file_view_url(att.storage_key),
             'thumb_url': build_file_view_url(att.thumbnail_key or att.storage_key),
         })
