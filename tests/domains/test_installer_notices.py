@@ -286,6 +286,47 @@ def test_시공_완료는_세_팀과_그_주문_영업_담당에게만(app, phon
     assert push_sender._should_push(rows[0])  # 완료 알림은 폰 푸시도(사장님 12-17 "폰 푸시도")
 
 
+def test_출고_팀원이_그_주문_영업_담당이어도_한_번만(app, phone) -> None:
+    """2026-12-17 스테이징 종 목록에 같은 완료 알림 두 장 — 팀 줄과 담당 줄에 같은 사람이 들어갔다."""
+    both = _user("가짜출고겸영업", "SHIPMENT")
+    sales = _user("가짜영업담당", "SALES")
+    order = _order([OLD], manager="가짜출고겸영업, 가짜영업담당")
+
+    notify_construction_done(db_session, order, [OLD])
+    rows = _rows("CONSTRUCTION_DONE", order.id)
+    per_row = [_state_users(r) for r in rows]
+    assert sum(both.id in users for users in per_row) == 1  # 팀 줄 하나로만 받는다
+    assert sum(sales.id in users for users in per_row) == 1  # 팀 밖 영업 담당은 담당 줄로 그대로(대조군)
+    (sales_row,) = [r for r in rows if not r.target_team]
+    assert sales_row.target_manager_name == "가짜영업담당"
+
+
+def test_시공_완료_같은_요청을_다시_보내도_알림은_한_번(app, client, phone, monkeypatch) -> None:
+    """설계서 2026-12-17 시험 줄 — 기사님 폰이 [시공 완료]를 두 번 보내도(같은 요청 열쇠) 완료 알림은 한 벌만."""
+    monkeypatch.setenv("FOMS_CONSTRUCTION_GATE_ENABLED", "0")
+    _user("가짜영업담당", "SALES")
+    for team in DONE_TEAMS:
+        _user(f"가짜{team}", team)
+    crew = _user(OLD, "CONSTRUCTION")
+    oid = _order([OLD]).id
+    login_user(client, crew)
+    headers = {"X-Requested-With": "XMLHttpRequest", "Idempotency-Key": f"inotice-done-{oid}"}
+
+    first = client.post(f"/api/orders/{oid}/construction/complete", json={}, headers=headers)
+    assert first.status_code == 200, first.get_data(as_text=True)
+    assert len(_rows("CONSTRUCTION_DONE", oid)) == 4
+    again = client.post(f"/api/orders/{oid}/construction/complete", json={}, headers=headers)
+    assert again.status_code in (200, 409), again.get_data(as_text=True)  # 다시 받아 주든 막든
+    assert len(_rows("CONSTRUCTION_DONE", oid)) == 4  # 알림은 처음 한 벌 그대로
+
+
+def test_영업_담당이_모두_세_팀_사람이면_담당_줄은_없다(app, phone) -> None:
+    _user("가짜CS겸영업", "CS")
+    order = _order([OLD], manager="가짜CS겸영업")
+    assert notify_construction_done(db_session, order, [OLD]) == 3
+    assert all(r.target_team in DONE_TEAMS for r in _rows("CONSTRUCTION_DONE", order.id))
+
+
 def test_영업_몫이_없는_주문은_세_팀만(app, phone) -> None:
     order = _order([OLD], manager="가짜없는사람")
     assert notify_construction_done(db_session, order, [OLD]) == 3
