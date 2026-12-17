@@ -91,7 +91,7 @@
     if (!l.order_id) return add(c, el('span', 's-ipp-oid', '—'));
     var who = small(l.customer_name || '—');
     if (l.done) who.appendChild(doneIcon());
-    return add(c, el('span', 's-ipp-oid', '#' + l.order_id), who, small(l.address || '—'));
+    return add(c, P.orderLink(l.order_id, 's-ipp-oid'), who, small(l.address || '—'));
   }
 
   function chipRow(list) {

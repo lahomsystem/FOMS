@@ -90,6 +90,15 @@
     return [it.customer_name || l.customer_name, it.address || l.address].filter(Boolean);
   }
 
+  /** 카드 가운데 줄 — 주문 번호는 ERP 주문 화면으로 가는 링크, 나머지(장소 · 시공자)는 글자. */
+  function infoSpan(ctx, it) {
+    var rest = [].concat(place(ctx, it), it.worker && it.item_name ? '시공자 ' + it.worker : '').filter(Boolean);
+    if (!it.order_id && !rest.length) return null;
+    var sp = el('span', '', ' · ');
+    if (it.order_id) add(sp, P.orderLink(it.order_id, '', it.order_no || '주문 #' + it.order_id), rest.length ? ' · ' : null);
+    return add(sp, rest.join(' · '));
+  }
+
   /** 카드 = 종류 · 날짜 | 품목 · 주문 · 고객 · 주소 · 시공자 + 왜 | 고치기(시안 chkRow). */
   function card(ctx, k, it, mark) {
     var c = el('div', 's-ipi-card' + (mark && !mark.keep ? ' is-fixed' : ''));
@@ -97,8 +106,7 @@
     if (it.order_id) { c.dataset.order = it.order_id; c.dataset.item = it.item_ref || ''; c.dataset.code = k.code; }   // 내역 창 [자수 넣기]가 이 카드로 온다
     var tip = [LEFT_OUT[k.left_out], k.how].filter(Boolean).join(' · ');
     add(c, add(el('div', 's-ipi-kind'), P.chip(k.reason, TONE[k.code] || 'info', tip), el('div', 's-ipi-day', dayLabel(it.day))));
-    var info = [it.order_id ? (it.order_no || '주문 #' + it.order_id) : ''].concat(place(ctx, it), it.worker && it.item_name ? '시공자 ' + it.worker : '').filter(Boolean);
-    add(c, add(el('div', 's-ipi-what'), el('b', '', it.item_name || it.worker || '하루 전체'), info.length ? el('span', '', ' · ' + info.join(' · ')) : null, el('div', 's-ipi-why', whyOf(k, it))));
+    add(c, add(el('div', 's-ipi-what'), el('b', '', it.item_name || it.worker || '하루 전체'), infoSpan(ctx, it), el('div', 's-ipi-why', whyOf(k, it))));
     var side = el('div', 's-ipi-side');
     if (mark && !mark.keep) side.appendChild(P.chip(mark.msg, 'ok'));
     else {
