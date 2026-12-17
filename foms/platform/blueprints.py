@@ -435,6 +435,12 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(production_pen_log_bp)
 
+    # --- Lane: 생산 자재 입력 JSON API 여덟 길(설계서 2026-12-17-production-materials §4). 스위치 FOMS_PRODUCTION_MATERIALS 가 꺼지면 404.
+    # 쓰기 다섯은 CSRF · 정책 PRODUCTION_EDIT(매니페스트 두 곳). 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.production import production_materials_bp
+
+    app.register_blueprint(production_materials_bp)
+
     # --- Lane: 기사님 폰 명세서(HTML — /erp/my-installer-pay, 설계서 2026-12-09-installer-pay §5.3 · §5.6.4 ④).
     # GET 만, 시공비 설정에 계정이 붙은 기사님 본인의 마감한 달만(대신 보기 없음). 템플릿 전역 함수(서랍 '내 시공비'
     # 링크)도 이 블루프린트가 붙인다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.

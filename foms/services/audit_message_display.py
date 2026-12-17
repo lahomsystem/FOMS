@@ -206,6 +206,7 @@ ACTION_LABELS: dict[str, str] = {
     # 생산 도면 펜 기록(설계서 2026-11-28 §8 — 지움 = 15번 답 "주문 기록 한 줄만")
     "PRODUCTION_DRAWING_NOTE_SAVED": "생산 기록 저장",
     "PRODUCTION_DRAWING_NOTE_DELETED": "생산 기록 지움",
+    "PRODUCTION_MATERIAL_SAVED": "자재 입력",  # 도면별 자재 입력(2026-12-17)
     # 도면 장의 공장 지정(설계서 2026-11-23 §6-3 · §11) — 막힌 옮김은 거절 한 줄
     "DRAWING_SHEET_FACTORY_CHANGED": "도면 공장 지정",
     "DRAWING_SHEET_FACTORY_REFUSED": "도면 공장 지정 거절",

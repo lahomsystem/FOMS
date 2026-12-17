@@ -3,7 +3,7 @@
   "guard": "CSRF_TOKEN+ORIGIN",
   "description": "WRITE-GUARD-01 정본: 모든 cookie-auth state-changing route 의 write_guard metadata. mode=guard 는 공용 CSRF+Origin before_request 가드(enforce_csrf_origin) 적용, mode=exempt 는 자기 정책(서명/ingest/anon)으로 명시 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 누락은 static gate fail(fail-safe: 미등재 endpoint 는 런타임에서 guard).",
   "exempt_count": 9,
-  "guard_count": 271,
+  "guard_count": 276,
   "routes": {
     "admin.discard_sent_unregistered_draft": {
       "mode": "guard",
@@ -961,6 +961,26 @@
     "production_lang.api_production_lang": {
       "mode": "guard",
       "rule": "/api/production/lang"
+    },
+    "production_materials.api_materials_create": {
+      "mode": "guard",
+      "rule": "/api/production/materials"
+    },
+    "production_materials.api_materials_patch": {
+      "mode": "guard",
+      "rule": "/api/production/materials/<int:material_id>"
+    },
+    "production_materials.api_materials_promote": {
+      "mode": "guard",
+      "rule": "/api/production/materials/promote"
+    },
+    "production_materials.api_materials_reorder": {
+      "mode": "guard",
+      "rule": "/api/production/materials/reorder"
+    },
+    "production_materials.api_order_materials_save": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/production/materials/<path:ident>"
     },
     "production_part_marks.api_part_mark": {
       "mode": "guard",
