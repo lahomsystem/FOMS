@@ -17,6 +17,7 @@ from foms.services.common.ept_b7_profile import format_phases
 from foms.services.common.release_watch import attach_release_header
 from foms.services.common.request_phase_profile import HEADER_REQ_DIAG, format_request_diag
 from foms.services.construction.as_installer import account_as_installer
+from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.datetime_kst import get_today_kst
 from foms.services.error_logging import install_protected_logging
 from foms.services.production.home_access import PRODUCTION_VIEW_PATH_PREFIXES
@@ -315,6 +316,9 @@ def register_http_bootstrap(
         # AS 담당 기사님(ASINST-01, 설계서 2026-12-16-as-installer-as-tab §2) — AS 탭(/erp/as)과 그 아래 보기 조각
         # (card-detail · timeline)만 더 연다. 쓰기 API 는 각자 권한 가드가 그대로 막는다.
         if (path == "/erp/as" or path.startswith("/erp/as/")) and account_as_installer(user):
+            return None
+        # 일반 기사님도 본인에게 걸린 AS 가 있으면 AS 탭 첫 화면 · 본인 건 상세만(사장님 12-17 "본인 것만").
+        if (path == "/erp/as" or path.startswith("/erp/as/installer-detail/")) and account_sees_as_tab(user):
             return None
         if path.startswith("/erp/"):
             return redirect(

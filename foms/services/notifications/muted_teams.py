@@ -7,6 +7,9 @@
 - 실시간 알림 방 ``realtime_notifications`` 연결 때 개인 방에 넣지 않는다
 - 알림 목록 · 배지 · 다시 띄우기 조회 API 는 빈 값을 준다(예전에 쌓인 것도 안 보이게)
 - 긴급 호출 대상 목록에서 뺀다
+
+예외 하나(사장님 답 2026-12-17 "배정 알림만 푸시로"): :data:`PUSH_ALLOWED_FOR_MUTED_TYPES` 두 종류는 시공팀에게도
+받는 사람 상태와 휴대폰 푸시를 만든다. 목록 · 배지 · 실시간 창 · 긴급 호출은 사람 기준으로 막으므로 여전히 보이지 않는다.
 """
 from __future__ import annotations
 
@@ -16,10 +19,19 @@ from models import User
 
 NOTIFICATION_MUTED_TEAMS = frozenset({"CONSTRUCTION"})
 
+#: 알림을 받지 않는 팀이라도 휴대폰 푸시는 보내는 종류 — 시공 배정 · 휴무 신청 결과(설계서 2026-12-17 §2).
+#: 글은 ``installer_notice_text`` 의 두 종류와 같다(시험이 맞춰 본다).
+PUSH_ALLOWED_FOR_MUTED_TYPES = frozenset({"INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"})
+
 
 def team_is_muted(team: Any) -> bool:
     """팀 코드가 알림을 받지 않는 팀인가."""
     return str(team or "").strip().upper() in NOTIFICATION_MUTED_TEAMS
+
+
+def push_exempt(ntype: Any) -> bool:
+    """이 알림 종류는 알림을 받지 않는 팀에게도 상태 · 푸시를 만드는가."""
+    return str(ntype or "").strip().upper() in PUSH_ALLOWED_FOR_MUTED_TYPES
 
 
 def is_notification_muted(user: Any) -> bool:

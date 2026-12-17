@@ -89,6 +89,12 @@
   {% set _ = _all_items.append({'id': 'my_installer_pay', 'label': '내 시공비', 'icon': 'fas fa-receipt', 'href': url_for('installer_pay_web.my_installer_pay')}) -%}
   {% set _ = _allowed_ids.append('my_installer_pay') -%}
 {% endif -%}
+{# 시공팀 휴무 신청(설계서 2026-12-17-installer-dayoff-and-notices §1, 시안 200줄) — 시공팀만. 누르면 dayoff-sheet.js 가 신청 창을
+    띄운다(주소는 스크립트가 없을 때 쓰는 길). 끝 빼기 기호는 다른 사용자 출력을 한 글자도 바꾸지 않게 한다. -#}
+{% if _construction_only -%}
+  {% set _ = _all_items.append({'id': 'dayoff', 'label': '휴무 신청', 'icon': 'fas fa-moon', 'href': url_for('erp_construction_page.erp_construction_dashboard', dayoff='1')}) -%}
+  {% set _ = _allowed_ids.append('dayoff') -%}
+{% endif -%}
 {% set _drawer_items = [] %}
 {% set _current = namespace(item=None) %}
 {% for item in _all_items %}

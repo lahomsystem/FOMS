@@ -47,6 +47,9 @@ EXPECTED_SHELL_SCRIPTS = {
     "js/foms/foms-order-timeline-sheet.js",
     "js/foms/foms-write.js",
     "js/foms/foms-qr-scan.js",
+    # 시공팀 휴무 신청(설계서 2026-12-17-installer-dayoff-and-notices §1) — 시공팀 셸에만 싣는다(foms_app_shell.html).
+    "js/construction/dayoff-sheet.js",
+    "js/construction/dayoff-mine.js",
 }
 
 # 셸 조각 DOM(스왑마다 새로 들어옴)에 직접 붙는 스크립트는 다시 실행되지 않으므로 스왑 이벤트에서

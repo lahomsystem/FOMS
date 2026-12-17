@@ -48,7 +48,8 @@ from foms.services.orders.complete_path_policy import (
 from foms.services.erp_permissions import can_edit_erp
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
-from foms.services.shipment.item_workers import apply_order_workers, is_split
+from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
+from foms.services.shipment.item_workers import apply_order_workers, is_split, order_names
 from foms.services.shipment.separate_install import separate_map
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.as_log import append_system_log
@@ -1183,6 +1184,11 @@ def update_order_field_from_payload(
         # PARTNER-FOMS 6-2: AS 화면이 방문일을 잡으면 협력사 주문의 협력사 직원에게 웹 푸시(실패는 서비스가 흡수).
         if field == "as_visit_date" and value:
             notify_partner_as_visit(db, order)
+
+        # 시공자 칸에 새로 넣은 시공팀 기사님에게 배정 알림(설계서 2026-12-17 §2 — 커밋 뒤, 실패해도 저장은 그대로).
+        if field == "construction_workers" and structured_changed:
+            notify_installer_assigned(db, order, added_names(order_names(old_sd_snapshot), order_names(structured_data)),
+                                      actor_user_id=user_id)
 
         if structured_changed:
             _finalize_field_update_alerts(

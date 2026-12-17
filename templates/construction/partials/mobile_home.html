@@ -20,7 +20,7 @@
       <div class="fld-week__page"{% if not _mid %} aria-hidden="true"{% endif %}>
         {%- for d in page %}
         <a class="fld-week__day{% if d.is_today %} fld-week__day--today{% endif %}{% if d.is_selected %} fld-week__day--selected{% endif %}"
-           href="{{ url_for(_self, date=d.date) }}"{% if d.is_selected %} aria-current="date"{% endif %}{% if not _mid %} tabindex="-1"{% endif %}
+           href="{{ url_for(_self, date=d.date) }}" data-date="{{ d.date }}"{% if d.is_selected %} aria-current="date"{% endif %}{% if not _mid %} tabindex="-1"{% endif %}
            aria-label="{{ d.day_num }}일 {{ d.weekday_label }}요일, 시공 {{ d.total }}곳{% if d.total %}, 끝난 곳 {{ d.done }}곳{% endif %}">
           <span class="fld-week__wd">{{ d.weekday_label }}</span>
           <b class="fld-week__num">{{ d.day_num }}</b>
