@@ -193,7 +193,7 @@ def test_hook_path_does_not_import_heavy_modules_up_front():
         f"sys.path[:0] = [{str(ROOT / '.claude' / 'hooks')!r}, {str(ROOT / 'tools' / 'harness')!r}]\n"
         "import order_hook, order_ledger, order_root, order_ledger_checks, task_card_state, task_card_state_load\n"
         "import task_card_state_items\n"
-        "from orderkeep import edits, edits_bash, edits_shell, edits_tamper, promote_guard, status\n"
+        "from orderkeep import edits, edits_bash, edits_defer, edits_shell, edits_tamper, promote_guard, status\n"
         f"print(','.join(m for m in {_LAZY!r} if m in sys.modules))\n"
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
@@ -255,3 +255,40 @@ def test_unused_hook_start_prefetch_is_dropped_by_run(env, monkeypatch):
     assert len(calls) == 1 and status._PREFETCH
     order_hook.run("bash_pre", payload)
     assert not status._PREFETCH and not status._T0
+
+
+def test_defer_pre_spawns_no_git_and_post_only_spawns_child(env, monkeypatch):
+    """미루기가 켜진 큰 카드 창: 캐시가 있으면 앞 훅은 git 을 하나도 안 띄우고, 뒤 훅은 떨어진 `status_bg.py` 만 띄운다."""
+    import order_hook
+    from orderkeep import edits_defer
+    from test_orderkeep_edits import SID, bash, make_big
+
+    monkeypatch.setenv(status.DEFER_ENV, "1")
+    make_big(env)
+    first = bash(env, "echo 0", "toolu_g0")
+    _roots_file(env, first, "known")
+    order_hook.run("bash_pre", first)
+    order_hook.run("bash_post", dict(first, hook_event_name="PostToolUse", tool_response={"stdout": "", "stderr": ""}))
+    deadline = time.monotonic() + 15
+    while status.has_pending(edits_defer.core.session_dir(SID)) and time.monotonic() < deadline:
+        edits_defer.join([SID], force=False)  # 진짜로 띄운 자식이 결과를 남기면 합류된다
+        time.sleep(0.05)
+    assert status.cache_entry(edits_defer.core.session_dir(SID), str(env["repo"])) is not None
+
+    seen: list = []
+    real = status.subprocess.Popen
+
+    def counting(cmd, **kw):
+        seen.append([str(c) for c in cmd])
+        return real(cmd, **kw)
+
+    monkeypatch.setattr(status.subprocess, "Popen", counting)
+    payload = bash(env, "echo 1", "toolu_g1")
+    order_hook.prefetch("bash_pre", payload)
+    order_hook.run("bash_pre", payload)
+    assert seen == []  # 앞: git 0번
+    post = dict(payload, hook_event_name="PostToolUse", tool_response={"stdout": "1", "stderr": ""})
+    order_hook.prefetch("bash_post", post)
+    order_hook.run("bash_post", post)
+    assert len(seen) == 1 and seen[0][1].endswith("status_bg.py")  # 뒤: 떨어진 자식 하나만, git 은 그 안에서
+    assert not status._PREFETCH

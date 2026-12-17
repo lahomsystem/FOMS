@@ -146,3 +146,55 @@ def test_empty_status_is_not_failure(env):
     edits.bash_pre(bash(env, "echo 1", "toolu_sb7"))
     rec = json.loads(edits_bash.pre_path(SID, "toolu_sb7").read_text(encoding="utf-8"))
     assert rec["status_ok"] is True and rec["files"] == {}
+
+
+# ---------------------------------------------------------------- 캐시를 앞 상태로 쓴 앞 기록(12-17, `edits_defer`)
+
+def _cached_pre(env, monkeypatch) -> int:
+    """미루기를 켜고 명령 하나를 돌려 캐시를 남긴다 — 다음 앞 훅은 git 없이 캐시를 쓴다. 캐시 잰 때를 낸다."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(edits.__file__).resolve().parent))
+    import status_bg
+    from orderkeep import edits_defer
+
+    monkeypatch.setenv("FOMS_ORDER_DEFER", "1")
+    monkeypatch.setattr(edits_defer, "spawn",
+                        lambda repo, out: status_bg.write_result(out, status_bg.measure(repo)) or True)
+    make_big(env)
+    edits.bash_pre(bash(env, "echo 0", "toolu_c0"))
+    _post(env, "echo 0", "toolu_c0")
+    edits_defer.join([SID])
+    (entry,) = json.loads(sess("status_cache.json").read_text(encoding="utf-8")).values()  # 열쇠는 앞 기록의 repo 글자
+    return entry["t_ns"]
+
+
+def test_cached_baseline_three_windows(env, monkeypatch):
+    """캐시 잰 때 앞(cp -p 옛 시각) → 적음, 캐시 잰 때 ~ 명령 앞(다른 창) → 뺌, 명령 앞 뒤(이 명령) → 적음."""
+    since = _cached_pre(env, monkeypatch)
+    _dirty(env, "other.txt", "다른 창이 명령 앞에 고침\n", age=0)  # since 뒤 · 명령 앞
+    calls: list[str] = []
+    real = edits_bash.git_status
+    monkeypatch.setattr(edits_bash, "git_status", lambda repo, watch: calls.append(repo) or real(repo, watch))
+    edits.bash_pre(bash(env, "python gen.py", "toolu_c1"))
+    rec = json.loads(edits_bash.pre_path(SID, "toolu_c1").read_text(encoding="utf-8"))
+    assert calls == [] and rec["since_ns"] == since and rec["status_ok"] is True  # 앞 훅은 git 을 부르지 않았다
+    monkeypatch.delenv("FOMS_ORDER_DEFER")  # 뒤는 예전 길(git 바로)로 견준다 — 가르는 잣대만 본다
+    _dirty(env, "copied.txt", "옛 시각 그대로 복사\n")  # 이 명령이 cp -p — 고친 시각이 캐시 잰 때보다 앞
+    (env["repo"] / "made.txt").write_text("이 명령\n", encoding="utf-8")
+    _post(env, "python gen.py", "toolu_c1")
+    assert _shell("toolu_c1") == ["copied.txt", "made.txt"]
+
+
+def test_cached_baseline_restats_cached_paths(env, monkeypatch):
+    """캐시에 든(앞서 dirty 였던) 파일은 앞 훅 때 다시 재므로, 이번 명령이 더 고치면 적고 그대로면 안 적는다."""
+    _dirty(env, "notes.md", "하나\n")
+    _dirty(env, "keep.md", "그대로\n")
+    _cached_pre(env, monkeypatch)
+    edits.bash_pre(bash(env, "cat >> notes.md", "toolu_c2"))
+    with (env["repo"] / "notes.md").open("a", encoding="utf-8") as fh:
+        fh.write("둘\n")
+    monkeypatch.delenv("FOMS_ORDER_DEFER")
+    _post(env, "cat >> notes.md", "toolu_c2")
+    assert _shell("toolu_c2") == ["notes.md"]

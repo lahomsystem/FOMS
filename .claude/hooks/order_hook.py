@@ -105,7 +105,10 @@ def _bash_post(payload: dict[str, Any]) -> Any:
     except Exception as exc:  # noqa: BLE001 — 커밋 옮기기가 깨져도 고친 파일 장부는 적는다
         _log_fail("order_commits", exc, payload.get("session_id"))
         synced = None
-    return _mod("edits").bash_post(payload, synced)
+    try:
+        return _mod("edits").bash_post(payload, synced)
+    finally:
+        _join("bash_post", payload, after=True)  # 올리기 명령이면 이번 명령 몫까지 합류한 뒤 올리기 문이 본다
 
 
 def _bash_fail(payload: dict[str, Any]) -> Any:
@@ -164,6 +167,55 @@ HOOKS: dict[str, tuple[Step, ...]] = {
     "ask_post": (("answers", _call_of("answers", "handle")),),
     "turn_end": (("turn_end", _handle_of("turn_end")), ("edits", _bg_sweep)),
 }
+
+
+#: 장치보다 먼저 미뤄 둔 셸 명령 뒤 기록을 합류할 훅 → (남김없이 하나, 카드에 붙은 다른 창까지 하나)(설계서 [A3],
+#: `orderkeep/edits_defer.py`). 셸 앞뒤 훅은 결과가 나온 것만 — 기다리지 않는다(앞 훅은 남은 것이 있으면 git 을 직접 부른다).
+#: 장부를 읽어 판단하는 훅(턴 끝 · 판정)은 다 합류한 뒤에 읽는다. 창을 열 때는 이 창 것을 남김없이(12-17 검토 C).
+#: 운영 · 스테이징 올리기 명령이면 셸 앞뒤 훅도 카드째 남김없이 합류한다 — 올리기 문이 카드 상태(파일마다 마지막
+#: 지문은 `shell` 줄도 본다)를 읽기 때문이다. 뒤 훅은 이번 명령의 뒤 기록을 넘긴 뒤에 한 번 더 합류한다(검토 B).
+JOIN: dict[str, tuple[bool, bool]] = {"bash_pre": (False, False), "bash_post": (False, False),
+                                      "bash_fail": (False, False), "turn_end": (True, True),
+                                      "judge": (True, True), "judge_stop": (True, True),
+                                      "session_start": (True, False)}
+_PROMOTE_WORDS = ("push", "gh ", "promote_own")  # `deploy_push.py` 는 "push" 에 든다
+
+
+def _promotes(payload: dict[str, Any]) -> bool:
+    """운영 · 스테이징 올리기 명령인가. 글자에 낌새가 있을 때만 올리기 문의 분류를 불러온다."""
+    command = str((payload.get("tool_input") or {}).get("command") or "")
+    if not any(w in command for w in _PROMOTE_WORDS):
+        return False
+    return any(_mod("promote_guard").classify(command).values())
+
+
+def _join(name: str, payload: dict[str, Any], after: bool = False) -> None:
+    """미뤄 둔 뒤 기록을 합류한다. 남은 것이 없으면 무거운 장치를 불러오지 않는다. 고장은 기록만 남긴다.
+
+    `after` 는 뒤 훅이 이번 명령을 넘긴 뒤의 두 번째 합류 — 올리기 명령일 때만 한다."""
+    spec, sid = JOIN.get(name), payload.get("session_id")
+    if not spec or not sid:
+        return
+    try:
+        if name in ("bash_pre", "bash_post") and _promotes(payload):
+            spec = (True, True)
+        elif after:
+            return
+    except BaseException as exc:  # noqa: BLE001 — 분류가 깨지면 남김없이 합류한다(안전 쪽)
+        _log_fail("edits_defer", exc, sid)
+        spec = (True, True)
+    try:
+        from orderkeep import status
+        session = ol.tasks_root() / "_sessions" / str(sid)
+        if not status.has_pending(session) and not (spec[1] and (session / "card").is_file()):
+            return
+        from orderkeep import edits_defer
+        if spec[1]:
+            edits_defer.join_card(str(sid))
+        else:
+            edits_defer.join([str(sid)], force=spec[0])
+    except BaseException as exc:  # noqa: BLE001 — 합류가 깨져도 장치는 돈다(남은 뒤 기록은 다음 훅이 다시 합류)
+        _log_fail("edits_defer", exc, sid)
 
 
 # ---------------------------------------------------------------- 합치기
@@ -283,6 +335,7 @@ def _run_steps(steps: list[Step], payload: dict[str, Any], name: str = "") -> di
     except Exception as exc:  # noqa: BLE001
         _log_fail("order_hook", exc, payload.get("session_id"))
         return None
+    _join(name, payload)
     outputs: list[Any] = []
     for device, step in steps:
         try:
@@ -337,4 +390,5 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    os.environ.setdefault("FOMS_ORDER_DEFER", "1")  # 훅으로 돌 때만 셸 뒤 git 을 미룬다(`orderkeep/status.py`)
     sys.exit(main())

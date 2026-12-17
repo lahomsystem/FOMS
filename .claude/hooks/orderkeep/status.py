@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -28,6 +29,102 @@ _PREFETCH: dict[str, tuple[subprocess.Popen, float]] = {}
 _T0: dict[str, int] = {}
 _STATUS_CMD = ("git", "status", "--porcelain", "-z", "--untracked-files=all")
 _SAFE_RE = re.compile(r"[^A-Za-z0-9_.-]")
+
+# ---- 뒤 훅의 git 을 훅 밖으로(12-17 훅 빠르게 넷째, 본문 `edits_defer.py`). 훅 프로세스 입구만 켠다
+#: 이 값이 "1" 이면 뒤 훅은 git status 를 떨어진 프로세스에 맡기고, 앞 훅은 앞선 결과(캐시)를 앞 상태로 쓴다.
+#: `guard_shell.py` · `post_bash.py` · `order_hook.py` 를 명령줄로 띄울 때 켠다 — 시험이 장치를 바로 부르면 예전 길이다.
+DEFER_ENV = "FOMS_ORDER_DEFER"
+POST_DIR = "bash_post"  # 창 폴더 아래 뒤 기록(`<tool_use_id>.json`) · 떨어진 git 결과(`.out`) 자리
+CACHE_NAME = "status_cache.json"  # 창 폴더의 저장소별 마지막 git status 결과
+CACHE_MAX_AGE_NS = 3600 * 1_000_000_000  # 이보다 오래된 캐시는 앞 상태로 쓰지 않는다(예전 길)
+TOUCH_DIR = "repo_touch"  # `<tasks>/_log/repo_touch/<저장소 열쇠>.stamp` — 고친 시각이 캐시보다 늦으면 캐시를 안 쓴다
+
+
+def defer_on() -> bool:
+    return os.environ.get(DEFER_ENV) == "1"
+
+
+LOCK_STALE_SECONDS = 60  # 쥐기 표시(`.lock`)가 이보다 오래되면 쥔 훅이 죽은 것으로 보고 치운다
+
+
+def claim_rename(src: Path, dst: Path) -> bool:
+    """`src` 를 `dst` 로 이름을 바꿔 쥔다. 둘이 같은 순간 쥐어도 한쪽만 이긴다.
+
+    Windows 는 이름 바꾸기를 파일 핸들로 한다. 두 프로세스가 같은 순간 바꾸면 늦은 쪽도 이미 옮겨진 같은 파일을 같은
+    이름으로 또 '바꾸고' 성공한다(`os.replace` · `os.rename` 둘 다, 실측 15번에 6~9번). 그래서 `<dst>.lock` 을
+    `O_EXCL` 로 먼저 만든 쪽만 바꾸고, 바꾼 뒤 바로 표시를 지운다. 늦게 온 쪽은 원본이 이미 없어 진다."""
+    lock = dst.with_name(dst.name + ".lock")
+    try:
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
+        try:  # 표시를 남기고 죽은 훅 — 오래된 표시만 치우고 이번에는 진다(다음 합류가 쥔다)
+            if time.time() - lock.stat().st_mtime > LOCK_STALE_SECONDS:
+                lock.unlink()
+        except OSError:
+            pass
+        return False
+    except OSError:
+        return False
+    try:
+        os.replace(src, dst)
+        return True
+    except OSError:
+        return False
+    finally:
+        try:
+            lock.unlink()
+        except OSError:
+            pass
+
+
+def has_pending(session: Path) -> bool:
+    """이 창에 아직 합류하지 않은 뒤 기록이 있나(쥔 것 포함)."""
+    try:
+        return any(n.endswith((".json", ".claim")) for n in os.listdir(session / POST_DIR))
+    except OSError:
+        return False
+
+
+def cache_entry(session: Path, repo: str | None) -> dict | None:
+    """`repo` 의 쓸 만한 캐시(성공한 결과 · 한 시간 안 · 잰 뒤에 훅 안에서 고친 일이 없음). 없으면 None."""
+    got = _read_dict(session / CACHE_NAME) if repo else None
+    entry = got.get(repo) if got and repo else None
+    if not isinstance(entry, dict) or entry.get("ok") is not True or not isinstance(entry.get("t_ns"), int) \
+            or not isinstance(entry.get("paths"), list) or time.time_ns() - entry["t_ns"] > CACHE_MAX_AGE_NS:
+        return None
+    try:
+        if _touch_path(session, str(repo)).stat().st_mtime_ns >= entry["t_ns"]:
+            return None  # 캐시를 잰 뒤 Edit · Write(어느 창이든) 나 다른 창의 셸 쓰기 명령이 이 저장소를 고쳤다
+    except OSError:
+        pass
+    return entry
+
+
+def _touch_path(session: Path, repo: str) -> Path:
+    """저장소마다 하나인 '고친 때' 표시 파일(모든 창이 같이 본다). `session` 은 `<tasks>/_sessions/<창>`."""
+    key = hashlib.sha1(os.path.normcase(os.path.abspath(repo)).encode("utf-8")).hexdigest()[:16]
+    return session.parents[1] / "_log" / TOUCH_DIR / f"{key}.stamp"
+
+
+def touch_repo(session: Path, repo: str | Path | None, back_ns: int = 0) -> None:
+    """`repo` 를 지금 고쳤다고 표시한다 — 그 전에 잰 캐시는 어느 창 것이든 앞 상태로 쓰지 않는다(12-17 검토 A).
+
+    캐시를 잰 뒤 Edit 로 고친 파일은 캐시에 없어서, 그 파일을 셸로 지우거나 되돌리면 앞뒤 어디에도 없어
+    `shell` 줄이 빠졌다. 표시를 못 남기면 이 창 캐시라도 지운다. 시계는 한 칸이 수 ms 라 캐시와 같은 시각이면 캐시를
+    안 쓴다 — 이 뒤에 잴 결과를 살리려는 쪽(뒤 훅)은 `back_ns` 만큼 앞당겨 적는다."""
+    if not repo:
+        return
+    try:
+        path = _touch_path(session, str(repo))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        now = time.time_ns() - back_ns
+        path.touch()
+        os.utime(path, ns=(now, now))
+    except OSError:
+        try:
+            (session / CACHE_NAME).unlink()
+        except OSError:
+            pass
 
 
 def _spawn_status(repo: str) -> tuple[subprocess.Popen, float]:
@@ -100,7 +197,12 @@ def early_prefetch(name: str, payload: dict[str, Any], session: Path, project: s
             return
         known = _read_dict(session / "roots.json")
         repo = known.get(folder_key(command, payload.get("cwd"), project)) if known else None
+        if defer_on() and (has_pending(session) or cache_entry(session, repo if isinstance(repo, str) else None)):
+            return  # 합류한 뒤 캐시를 앞 상태로 쓴다 — git 을 띄우지 않는다
     elif name == "bash_post":
+        resp = payload.get("tool_response")
+        if defer_on() and not (isinstance(resp, dict) and resp.get("backgroundTaskId")):
+            return  # 끝난 명령의 git 은 떨어진 프로세스가 맡는다(`edits_defer.hand_off`)
         # 명령에 git 이 들면 커밋 장부 · 커밋 옮기기가 먼저 돈다. 둘이 쓰는 파일(`session_commit_ledger.json` ·
         # `tasks/` 아래)은 git 이 안 보는 파일이라, 그 앞에 띄워도 git status 결과는 같다
         tid = payload.get("tool_use_id")
@@ -158,6 +260,11 @@ def git_status(repo: str, watch: list[str]) -> list[str]:
         return StatusFailed()
     if proc.returncode != 0:
         return StatusFailed()
+    return parse_status(stdout)
+
+
+def parse_status(stdout: bytes) -> list[str]:
+    """`git status --porcelain -z` 출력에서 경로만 낸다(떨어진 git `status_bg.py` 도 같이 쓴다)."""
     out: list[str] = []
     parts = stdout.decode("utf-8", "replace").split("\0")
     i = 0

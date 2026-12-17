@@ -419,7 +419,7 @@ def append_planned(path: Path | str, by: str, plan: Any, /) -> list[dict[str, An
         texts: list[str] = []
         base = prev = fingerprint(lines[-1]) if lines else "0"
         for kind, fields in planned:
-            row = {"n": len(lines) + len(out) + 1, "p": prev, "t": now_kst(), "by": by, "k": kind, **fields}
+            row = {"n": len(lines) + len(out) + 1, "p": prev, "t": min(str(fields.pop("_at", None) or now_kst()), now_kst()), "by": by, "k": kind, **fields}  # `_at` = 미뤄 적는 줄의 일어난 때(셸 명령 뒤 훅 시각, `edits_defer`) — 장부 칸으로 남지 않고, 지금보다 늦게는 못 쓴다
             texts.append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
             prev = fingerprint(texts[-1])
             out.append(row)

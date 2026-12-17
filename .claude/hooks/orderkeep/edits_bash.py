@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import edits as core
-from .status import (GIT_TIMEOUT, StatusFailed, drop_prefetch,  # noqa: F401 — 밖에서 edits_bash.<이름> 으로 쓴다
+from .status import (GIT_TIMEOUT, StatusFailed, cache_entry, claim_rename, defer_on, drop_prefetch,  # noqa: F401 — 밖에서 edits_bash.<이름> 으로 쓴다
                      folder_key, git_status, pre_name, prefetch_status, prefetch_t0)
 
 ol = core.ol
@@ -106,7 +106,7 @@ def tasks_snapshot() -> dict[str, list[int]]:
     # 파일이 수백 개라 `relpath` · `Path` 를 파일마다 만들지 않고 폴더마다 앞머리 글자를 한 번만 만든다(12-14).
     top = os.path.normcase(os.path.abspath(root))
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d != "bash_pre"]
+        dirnames[:] = [d for d in dirnames if d not in ("bash_pre", "bash_post")]
         in_compare = os.path.basename(dirpath) == "compare"
         here = os.path.normcase(os.path.abspath(dirpath))
         prefix = "" if here == top else Path(os.path.relpath(dirpath, root)).as_posix() + "/"
@@ -150,10 +150,10 @@ def prune_stale_pre_daily(now: float | None = None) -> int:
 
 
 def prune_stale_pre(now: float | None = None) -> int:
-    """모든 창의 `bash_pre/` 에서 하루 넘게 손대지 않은 앞 기록을 지운다. 지운 개수를 낸다.
+    """모든 창의 `bash_pre/` 에서 하루 넘게 손대지 않은 앞 기록을 지운다. 치운 개수를 낸다.
 
     뒤에서 도는 명령은 앞 기록을 남겨 두고 알림이 와야 지우는데, 알림이 안 오면 영영 쌓인다.
-    고친 시각이 하루 안인 것(지금 도는 명령)은 건드리지 않는다. 실패는 삼킨다.
+    고친 시각이 하루 안인 것(지금 도는 명령)은 건드리지 않는다. 실패는 삼킨다. `bash_post/` 는 합류부터(`edits_defer`).
     """
     cutoff = (time.time() if now is None else now) - PRE_STALE_SECONDS
     removed = 0
@@ -163,7 +163,7 @@ def prune_stale_pre(now: float | None = None) -> int:
         return 0
     for folder in folders:
         try:
-            files = [*folder.glob("*.json"), *folder.glob("*.claim")]  # 쥔 채 죽은 기록도 치운다
+            files = [*folder.glob("*.json"), *folder.glob("*.claim"), *folder.glob("*.out*"), *folder.glob("*.lock")]  # 쥔 채 죽은 기록 · 떨어진 git 결과 · 쥐기 표시도
         except OSError:
             continue
         for f in files:
@@ -173,7 +173,8 @@ def prune_stale_pre(now: float | None = None) -> int:
                     removed += 1
             except OSError:
                 continue
-    return removed
+    from . import edits_defer
+    return removed + edits_defer.sweep_stale(cutoff)
 
 
 def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -194,7 +195,8 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다. 훅 시작에 이미 띄웠으면 그 띄운 때를 쓴다
     t0_ns = (prefetch_t0(early_repo) or time.time_ns()) if early_repo else None
     try:
-        prefetch_status(early_repo)
+        if not (defer_on() and cache_entry(core.session_dir(sid), early_repo)):  # 캐시를 앞 상태로 쓸 때는 git 을 안 띄운다
+            prefetch_status(early_repo)
         return _bash_pre_card(sid, tid, card, project, command, cwd, t0_ns, payload)
     finally:
         drop_prefetch()
@@ -210,15 +212,19 @@ def _bash_pre_card(sid: str, tid: str, card: str, project: Any, command: str, cw
     repo = repo_for(sid, command, cwd, str(project))
     if t0_ns is None:
         t0_ns = time.time_ns()
-    from . import edits_shell, edits_tamper
-    prefetch_status(repo)  # 이미 띄운 것이 있으면 그대로 둔다 — git 이 도는 동안 장부 사진 · 남겨 둔 tamper 를 잰다
+    from . import edits_defer, edits_shell, edits_tamper
+    cached = edits_defer.cached_baseline(sid, repo, t0_ns)  # 앞선 결과(캐시)가 있으면 git 없이 그것을 앞 상태로 쓴다
+    if not cached:
+        prefetch_status(repo)  # 이미 띄운 것이 있으면 그대로 둔다 — git 이 도는 동안 장부 사진 · 남겨 둔 tamper 를 잰다
     early = {"pending_n": edits_tamper.pending_count(sid), "pending_sig": edits_tamper.pending_sig(sid),
              "tasks": tasks_snapshot()}
-    status = git_status(repo, watch) if repo else []
+    status = git_status(repo, watch) if repo and not cached else []
+    if repo and not cached and defer_on() and not isinstance(status, StatusFailed):
+        edits_defer.remember(sid, repo, t0_ns, status)
     rec = {"t": time.time(), "card": card, "repo": repo, "watch": watch, "bg": None,
            "pending_n": early["pending_n"], "pending_sig": early["pending_sig"],
            "command": command, "cwd": cwd if isinstance(cwd, str) else None,
-           **edits_shell.baseline(repo, status, t0_ns), "tasks": early["tasks"]}
+           **(cached or edits_shell.baseline(repo, status, t0_ns)), "tasks": early["tasks"]}
     core.dump_json(pre_path(sid, tid), rec)
     try:
         prune_stale_pre_daily()
@@ -228,7 +234,7 @@ def _bash_pre_card(sid: str, tid: str, card: str, project: Any, command: str, cw
     if isinstance(transcript, str) and transcript:
         # 일꾼이 뒤로 보낸 명령은 알림이 프롬프트로 안 온다 — 대화 기록에서 줍는다. 여기엔 커밋 옮기기가
         # 없으니 git 이 든 명령은 턴 끝 줍기에 넘기고, 방금 부른 git status 는 같은 저장소 기록에 같이 쓴다
-        cache = {(repo, tuple(watch)): status} if repo else {}
+        cache = {(repo, tuple(watch)): status} if repo and not cached else {}
         bg_sweep(sid, transcript, defer_git=True, status_cache=cache)
     return rec
 
@@ -370,10 +376,14 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool,
     뒤로 넘어간 명령이면 `bg_task_id`(`backgroundTaskId`)도 적어 둔다 — 알림이 어느 명령 것인지 대 볼 때 쓴다.
     """
     repo = rec.get("repo")
-    if repo and (status_cache is None or (repo, tuple(rec.get("watch") or [])) not in status_cache):
+    defer = final and status_cache is None and bool(repo) and defer_on()  # git · shell 줄은 떨어진 git 과 합류가(`edits_defer`)
+    if repo and not defer and (status_cache is None or (repo, tuple(rec.get("watch") or [])) not in status_cache):
         prefetch_status(repo)  # 장부 감시를 하는 동안 git 이 돈다 — 결과는 `_shell_rows` 의 git_status 가 받는다
     try:
         rows = watch_ledgers(sid, rec)
+        from . import edits_defer
+        if defer and edits_defer.hand_off(sid, tid, rec):
+            return rows  # 자동 항목 줄도 합류할 때 적는다. 앞 기록은 뒤 기록으로 옮겼다
         rows += _shell_rows(sid, tid, rec, status_cache)
     finally:
         drop_prefetch()
@@ -424,7 +434,7 @@ def _bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> lis
     if not sid or not core.active():
         return []
     rec = _load_json(pre_path(sid, tid)) if tid else None
-    if isinstance(rec, dict) and core.current_card(sid):
+    if isinstance(rec, dict) and core.current_card(sid) and (not defer_on() or _response(payload).get("backgroundTaskId")):
         prefetch_status(rec.get("repo"))  # 장부 다시 적기 · 카드 읽기와 겹쳐 돌린다 — 안 쓰면 `bash_post` 가 거둔다
     from . import edits_tamper  # 남겨 둔 tamper 는 앞 기록이 없어도(깨진 카드라 앞 훅이 안 잼) 먼저 다시 적는다
     flushed = edits_tamper.flush(sid, *((rec.get("card"), rec) if isinstance(rec, dict) else ()))
@@ -445,7 +455,6 @@ def _bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> lis
 def bash_fail(payload: dict[str, Any],
               commits: Callable[[], list[dict] | None] | None = None) -> list[dict[str, Any]]:
     """실패한 Bash 뒤(`error` 가 오고 `tool_response` 는 없다). 하는 일은 `bash_post` 와 같다.
-
     `commits` 는 원장 기록(`record_commit_ledger.process`)과 `sync_commits` 를 부르고 새 줄을 돌려주는
     자리다. 실제 연결은 U20 이 하고, 시험은 여기에 가짜를 넣는다.
     """
@@ -467,11 +476,7 @@ def claim_pre(sid: str, tid: str) -> Path | None:
             ol.log_error(core.DEVICE, f"claim_pre utime {exc}"[:300], sid)
         except ol.LedgerError:
             pass
-    try:
-        os.replace(src, dst)
-    except OSError:
-        return None
-    return dst
+    return dst if claim_rename(src, dst) else None  # Windows 는 `os.replace` 만으로 한쪽만 이기지 않는다
 
 
 def bg_settle(tool_use_id: str, session: str | None = None,

@@ -259,6 +259,10 @@ def ensure_card(sid: str, work_root: Path | None) -> str:
     name = current_card(sid)
     if name:
         return name
+    from .status import has_pending
+    if has_pending(session_dir(sid)):  # 미뤄 둔 셸 뒤 기록을 카드를 바꾸기 전에 합류한다 — 닫힌 카드 몫은 버린다(`edits_defer`)
+        from . import edits_defer
+        edits_defer.join([sid])
     floor, last = _closed_cards(sid)
     if last and not _owner_spoke_since(sid, last[1].get("owner")):
         ol.append(ol.tasks_root() / last[0] / "events.jsonl", "reopened", BY, session=sid)
@@ -319,6 +323,8 @@ def edit_post(payload: dict[str, Any]) -> dict[str, Any] | None:
     if hit is None:
         return None
     work, rel = hit
+    from .status import touch_repo
+    touch_repo(session_dir(sid), work)  # 셸 앞 훅이 이 저장소의 앞선 결과(캐시)를 앞 상태로 쓰지 않게(`edits_defer`)
     card = ensure_card(sid, work)
     tid = payload.get("tool_use_id")
     row = ol.append(session_dir(sid) / "edits.jsonl", "edit", BY, path=rel,

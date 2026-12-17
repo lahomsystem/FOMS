@@ -43,6 +43,7 @@ def _orderkeep_prefetch(payload: dict) -> None:
 
 
 if __name__ == "__main__":
+    os.environ.setdefault("FOMS_ORDER_DEFER", "1")  # 훅으로 돌 때만 셸 뒤 git 을 미룬다(`orderkeep/status.py`)
     try:
         import bash_fast  # type: ignore[import-not-found]
 

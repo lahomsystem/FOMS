@@ -41,11 +41,22 @@ OWNER_CUT = 400
 # ---------------------------------------------------------------- 창 · 카드 찾기
 
 def _sync() -> None:
-    """맨 앞에서 이 창이 만든 커밋을 고친 파일 장부로 옮긴다. 실패해도 명령은 이어 간다."""
+    """맨 앞에서 이 창이 만든 커밋을 고친 파일 장부로 옮기고, 훅이 미뤄 둔 셸 명령 뒤 기록을 합류한다
+    (이 창과 이 창 카드에 붙은 창들 — `.claude/hooks/orderkeep/edits_defer.py`). 실패해도 명령은 이어 간다."""
     try:
         oc.sync_commits(PROJECT_ROOT, ol.session_id())
     except Exception as exc:  # 커밋 옮기기가 카드 읽기를 막으면 안 된다
         print(f"경고: 커밋을 장부로 옮기지 못했습니다: {exc}", file=sys.stderr)
+    sid = ol.session_id()
+    try:
+        if sid:
+            hooks = str(PROJECT_ROOT / ".claude" / "hooks")
+            if hooks not in sys.path:
+                sys.path.insert(0, hooks)
+            from orderkeep import edits_defer  # type: ignore[import-not-found]
+            edits_defer.join_card(sid)
+    except Exception as exc:  # 합류가 카드 읽기 · 닫기를 막으면 안 된다
+        print(f"경고: 셸 명령 기록을 합류하지 못했습니다: {exc}", file=sys.stderr)
 
 
 def _card_file(sid: str) -> Path:
