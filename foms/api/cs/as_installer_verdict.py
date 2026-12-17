@@ -40,6 +40,7 @@ from foms.services.construction.as_board import (
     round_verdict,
 )
 from foms.services.construction.as_installer import account_as_installer
+from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import get_today_kst
 from foms.services.erp_permissions import can_edit_erp
@@ -196,7 +197,7 @@ def api_as_installer_verdict(order_id: int):
     """
     user = getattr(g, "current_user", None)
     office = bool(can_edit_erp(user))
-    if not office and not account_as_installer(user):
+    if not office and not account_sees_as_tab(user):
         return _fail(_MSG_NO_RIGHT, 403)
     db = get_db()
     order, err = _load_active_order(db, order_id)
@@ -297,7 +298,7 @@ def api_as_installer_board():
     """
     user = getattr(g, "current_user", None)
     team = str(getattr(user, "team", "") or "").strip().upper()
-    if user is None or (team == "CONSTRUCTION" and not account_as_installer(user)):
+    if user is None or (team == "CONSTRUCTION" and not account_sees_as_tab(user)):
         return _fail("AS 담당 기사님만 볼 수 있습니다.", 403)
     data = build_installer_board(
         get_db(), user,

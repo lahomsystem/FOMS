@@ -26,7 +26,7 @@ from foms.services.integrations.naver_commerce.triage_count import get_triage_pe
 from foms.services.common.ept_b7_profile import phase, template_mark
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.release_watch import public_release_id
-from foms.services.construction.as_installer import account_as_installer
+from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
 from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.web.auth import ROLES
@@ -344,7 +344,7 @@ def inject_menu() -> dict[str, Any]:
                 },
                 # 이력은 없다 — 시공과 상관없는 화면(2026-12-12 사장님 지시).
             ]
-            if account_as_installer(user):  # AS 담당 기사님은 AS 탭도 본다(ASINST-01)
+            if account_sees_as_tab(user):  # AS 담당 · 본인 AS 가 걸린 기사님은 AS 탭도 본다(ASINST-01 · 12-17)
                 menu["main_menu"].append(
                     {"id": "as", "name": "AS", "url": url_for("erp_as_page.erp_as_dashboard")}
                 )
@@ -353,7 +353,7 @@ def inject_menu() -> dict[str, Any]:
 
 def inject_as_installer() -> dict[str, Any]:
     """AS 담당 기사님인지(ASINST-01) — 폰 아래 탭 · PC 메뉴에 AS 를 더할지 템플릿이 이 값 하나만 본다(쿼리 0)."""
-    return {"is_as_installer": account_as_installer(getattr(g, "current_user", None))}
+    return {"is_as_installer": account_sees_as_tab(getattr(g, "current_user", None))}
 
 
 def inject_foms_flags() -> dict[str, Any]:

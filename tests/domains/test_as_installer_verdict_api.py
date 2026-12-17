@@ -204,11 +204,20 @@ def test_someone_elses_case_or_future_visit_is_403(client) -> None:
 
 
 def test_plain_construction_member_is_403(client) -> None:
+    """AS 담당도 아니고 본인 AS 도 아닌 시공팀은 403."""
     oid = _open_as(client)
-    _login_installer(client, as_installer=None)
+    _login_installer(client, name="다른기사", as_installer=None)
     resp = _verdict(client, oid, "resolved")
     assert resp.status_code == 403
     assert not _log(oid, "verdict")
+
+
+def test_plain_installer_can_decide_own_as(client) -> None:
+    """일반 기사님도 본인에게 걸린 AS 는 완결 · 미결을 남긴다(사장님 12-17)."""
+    oid = _open_as(client)
+    _login_installer(client, as_installer=None)
+    assert _verdict(client, oid, "resolved").status_code == 200
+    assert _log(oid, "verdict")
 
 
 def test_bad_verdict_is_400(client) -> None:
@@ -258,7 +267,7 @@ def test_installer_board_lists_week(client) -> None:
     assert row["is_mine"] and row["can_verdict"] and row["round"] == 1 and row["visit_date"] == _today()
     assert body["data"]["view"] == "region" and body["data"]["regions"]
 
-    _login_installer(client, as_installer=None)
+    _login_installer(client, name="다른기사", as_installer=None)  # 본인 AS 도 없는 시공팀
     assert client.get("/api/as/installer-board").status_code == 403
 
 
