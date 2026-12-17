@@ -110,6 +110,59 @@ def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[
     return True
 
 
+def _last_cycle_received_day(sd: Any) -> str:
+    """지금(없으면 마지막) AS 건의 접수 날 'YYYY-MM-DD'. AS 건이 없으면 빈 글."""
+    lifecycle = sd.get('as_lifecycle') if isinstance(sd, dict) else None
+    cycles = lifecycle.get('cycles') if isinstance(lifecycle, dict) else None
+    if not isinstance(cycles, list) or not cycles:
+        return ''
+    current_id = lifecycle.get('current_cycle_id')
+    picked = next((c for c in cycles if isinstance(c, dict) and current_id and c.get('cycle_id') == current_id), None)
+    if picked is None:
+        picked = cycles[-1] if isinstance(cycles[-1], dict) else {}
+    return _day_text(picked.get('received_date'))
+
+
+def _main_construction_day(sd: Any) -> str:
+    """본 시공일(``schedule.construction.date``) 'YYYY-MM-DD'. 모르면 빈 글."""
+    schedule = sd.get('schedule') if isinstance(sd, dict) else None
+    construction = schedule.get('construction') if isinstance(schedule, dict) else None
+    return _day_text(construction.get('date')) if isinstance(construction, dict) else ''
+
+
+def keep_main_on_change(old_sd: Any, new_sd: Any) -> bool:
+    """AS 를 받은 주문에서 시공자 칸을 바꾸면 바꾸기 전 이름을 본 시공자 칸에 적는다(아직 비었을 때만).
+
+    시공 완료 전에 받은 AS 는 접수가 시공자 칸을 비우지 않아 본 시공자 칸이 안 적힌다. 그 뒤 출고 화면 · 주문 화면에서
+    AS 나갈 사람으로 시공자 칸을 바꾸면 본 시공자 이름이 사라졌다(6021 박원영 — 하규섭 → 김대수, 2026-12-18 사장님
+    "원 시공자는 바뀌면 안 돼"). 본 시공일이 그 AS 접수 날 이전(같은 날 포함)일 때만 적는다 — 본 시공을 이미 한
+    사람이라는 뜻이고, 본 시공 전에 시공팀을 바로잡는 일은 건드리지 않는다. 접수 날을 ``main_installers_until`` 에 같이 적는다.
+
+    Args:
+        old_sd: 고치기 전 ``structured_data``(AS 건 · 본 시공일 · 바꾸기 전 이름을 여기서 읽는다).
+        new_sd: 고친 ``structured_data`` — 적을 때 이 사본의 ``shipment`` 를 고친다.
+
+    Returns:
+        본 시공자 칸을 적었으면 True.
+    """
+    if not isinstance(new_sd, dict) or has_main(new_sd) or has_main(old_sd):
+        return False
+    old_ship = _shipment(old_sd)
+    before = clean_names(old_ship.get(ORDER_WORKERS_KEY))
+    if not before or before == clean_names(_shipment(new_sd).get(ORDER_WORKERS_KEY)):
+        return False
+    received = _last_cycle_received_day(old_sd)
+    built = _main_construction_day(old_sd)
+    if not received or not built or built > received:
+        return False
+    items = old_ship.get(ITEM_WORKERS_KEY)
+    ship = new_sd.get('shipment')
+    if not isinstance(ship, dict):
+        ship = {}
+        new_sd['shipment'] = ship
+    return remember_main(ship, before, items if isinstance(items, dict) else None, received)
+
+
 def edit_main(sd: Any, apply: Any) -> dict[str, Any]:
     """본 시공자 줄에서 고른 시공자를 본 시공자 칸에만 적는다(지금 시공자 칸 · AS 담당은 그대로, 2026-12-17 사장님 결정).
 
@@ -153,5 +206,5 @@ def forget_main(shipment: dict[str, Any]) -> None:
 
 __all__ = [
     'MAIN_INSTALLERS_KEY', 'MAIN_ITEM_WORKERS_KEY', 'MAIN_UNTIL_KEY', 'WROTE_MAIN_KEY', 'edit_main', 'forget_main', 'has_main',
-    'main_applies', 'main_names', 'main_view', 'related_names', 'remember_main',
+    'keep_main_on_change', 'main_applies', 'main_names', 'main_view', 'related_names', 'remember_main',
 ]
