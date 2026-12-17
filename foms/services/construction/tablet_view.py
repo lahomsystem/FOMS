@@ -20,7 +20,7 @@ from sqlalchemy import select
 
 from foms.services.construction.day_absent import absent_pairs
 from foms.services.construction.drawing_glance import drawing_glance
-from foms.services.construction_dashboard_display import DRAWING_WAIT_LABEL
+from foms.services.construction_dashboard_display import DRAWING_WAIT_LABEL, MEASURE_WAIT_LABEL
 from foms.services.construction.tablet_first import (
     DAY_ROWS_CAP,
     fetch_day_orders,
@@ -142,5 +142,7 @@ def annotate_rows(rows: list[dict]) -> None:
             row["tablet_note"] = production_note(sd)
         elif row.get("stage") == "AS 방문":
             row["tablet_note"] = "AS 방문 집이에요"
+        elif row.get("stage") == MEASURE_WAIT_LABEL:
+            row["tablet_note"] = "아직 실측 전이에요"
         elif row.get("stage") == DRAWING_WAIT_LABEL:
             row["tablet_note"] = "아직 도면이 공장에 안 넘어왔어요"
