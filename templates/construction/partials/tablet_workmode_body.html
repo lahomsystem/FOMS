@@ -151,7 +151,7 @@
         {% endif %}
 
         <div class="foms-cwork-actionbar">
-          {% if o.stage in ('생산중', 'AS 방문', '도면 대기') %}
+          {% if o.stage in ('생산중', 'AS 방문', '도면 대기', '실측 대기') %}
             {# 생산 단계 = '아직 생산 중이에요 · 조립까지 끝남', AS 방문 집 = 'AS 방문 집이에요'(시공 API 로 단계를 바꾸지 않는다, §13.10). #}
             <p class="foms-cwork-note" data-cwork-note>{{ o.tablet_note or '아직 생산 중이에요' }}</p>
           {% elif not _can_cons %}
@@ -190,7 +190,7 @@
       {% set _after_n = (_cev.get('after') or [])|length %}
       {% set _signed = _cev.get('signature_att_id') %}
       {% set _has_drawing = (o.attachment_preview_items or [])|length > 0 %}
-      {% set _acts = _can_cons and o.stage not in ('생산중', 'AS 방문', '도면 대기') %}
+      {% set _acts = _can_cons and o.stage not in ('생산중', 'AS 방문', '도면 대기', '실측 대기') %}
       <div class="foms-cwork-confirm__panel" data-cwork-confirm="{{ o.id }}"{% if o.id != _active_id %} hidden{% endif %}>
         <div class="foms-cwork-cfcard">
           <h3 class="foms-cwork-cfcard__title">완료 체크리스트</h3>

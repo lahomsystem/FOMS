@@ -113,7 +113,7 @@ def test_count_scope_every_stage_in_as_construction_row_out_deleted_out(db) -> N
     assert set(rows) == {cons, prod, measure}
     assert rows[prod]["stage"] == "생산중" and rows[prod]["in_production"] is True
     assert rows[prod]["packing_text"] == "생산중"
-    assert rows[measure]["stage"] == "도면 대기" and rows[measure]["drawing_wait"] is True
+    assert rows[measure]["stage"] == "실측 대기" and rows[measure]["drawing_wait"] is True  # 실측 전 집은 "실측 대기"
     assert rows[cons]["stage"] == "시공대기" and rows[cons]["packing_text"] == "포장 전"
 
 
@@ -292,10 +292,11 @@ def test_before_production_stages_with_dated_house_show_as_drawing_wait_any_dist
     assert rows[today_c]["stage"] == "도면 대기" and rows[today_c]["drawing_wait"] is True
     assert rows[today_c]["packing_text"] == "도면 대기" and rows[today_c]["packing_state"] == "drawwait"
     assert result["days"][3]["count"] == 1 and result["days"][4]["count"] == 1 and result["days"][7]["count"] == 1
-    for oid, n in ((far, 3), (received, 4), (drawing, 7)):
+    for oid, n, label in ((far, 3, "도면 대기"), (received, 4, "실측 대기"), (drawing, 7, "도면 대기")):
         sec = _first(_admin(), selected=_d(n))
         got = {r["id"]: r for s in sec["sections"] for g in s["groups"] for r in g["rows"]}
-        assert oid in got and got[oid]["stage"] == "도면 대기" and got[oid]["drawing_wait"] is True
+        assert oid in got and got[oid]["stage"] == label and got[oid]["drawing_wait"] is True
+        assert got[oid]["packing_text"] == label and got[oid]["packing_state"] == "drawwait"  # 색 갈래는 같다
 
 
 def test_phone_card_drawing_wait_blocks_start() -> None:
