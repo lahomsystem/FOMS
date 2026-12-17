@@ -16,6 +16,7 @@ from foms.services.construction_dashboard_display import build_construction_row_
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 from tests.domains.test_construction_dashboard_mobile import _login_plain_admin
+from tests.domains.test_construction_tablet_d43 import _cut, _get, _login
 from tests.domains.test_construction_wish_day_1217 import TODAY, _admin, _d, _plain_order, _wish_order, db  # noqa: F401
 
 
@@ -92,3 +93,16 @@ def test_pc_list_route_shows_drawing_wait_and_wish_houses(client, monkeypatch) -
     assert "PC도면대기집" in body and "PC희망일집" in body
     assert "PC날짜없는도면집" not in body  # 대조군 — 시공일 없는 도면 단계 집은 예전처럼 안 나온다
     assert "data-cons-wish>협력사 희망<" in body
+
+
+def test_tablet_detail_route_draws_wish_pill_on_screen(client, monkeypatch) -> None:
+    """실제 상세 화면 왼쪽 목록 — 희망 집 줄에 희망 시간과 '협력사 희망' 알약이 그려진다(틀은 줄 사전을 받는다)."""
+    day = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
+    wish_id = _wish_order("화면희망집", wish=day, time="오후")
+    plain_id = _plain_order("화면시공일집", day=day, stage="CONSTRUCTION")
+    _login(client, monkeypatch)
+    left = _cut(_get(client, f"?focus_order={wish_id}&date={day}&worker="), 'class="foms-cwork-timeline"', "</aside>")
+    wish_card = left[left.index(f'data-order-id="{wish_id}"'):].split("</button>")[0]
+    plain_card = left[left.index(f'data-order-id="{plain_id}"'):].split("</button>")[0]
+    assert "오후" in wish_card and "data-cons-wish>협력사 희망<" in wish_card and "시간 미정" not in wish_card
+    assert "data-cons-wish" not in plain_card  # 대조군 — 우리 시공일 집
