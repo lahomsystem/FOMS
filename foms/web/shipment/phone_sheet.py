@@ -41,7 +41,7 @@ from foms.services.shipment.item_workers import (clean_names, day_item_names, or
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
 from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR
-from foms.services.shipment.main_installers import main_applies
+from foms.services.shipment.main_installers import main_applies, main_names
 from foms.services.shipment.separate_install import names_sd
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
@@ -257,20 +257,22 @@ __all__ = ['phone_drawings', 'phone_sheet_context']
 
 
 def phone_assign_view(order: Any, items: list, sheet_sep: Any, sep_map: dict[str, str], user: Any, *, is_as: bool) -> Optional[dict[str, Any]]:
-    """세부 창 [시공자 고르기] 자료 — 지정 권한이 없거나 본 시공자를 보이는 시공 줄이면 None(PC 이름판과 같은 기준). 쿼리 0.
+    """세부 창 [시공자 고르기] 자료 — 지정 권한이 없으면 None(PC 이름판과 같은 기준). 쿼리 0.
 
     Returns:
-        ``{'lines', 'json', 'per_item'}`` — ``lines`` = 품목 줄(참조 · 제품 이름 · 자수 · 이름) 또는 None(AS 줄 · 판정 없음),
-        ``json`` = 이름판 체크 목록 자료, ``per_item`` = 품목마다 단추를 둘 주문(품목 둘 이상 · 이미 나눈 주문).
+        ``{'lines', 'json', 'multi', 'single_ref', 'main', 'main_workers'}`` — ``lines`` = 품목 줄(참조 · 제품 이름 · 자수 · 이름)
+        또는 빈 목록(AS 줄 · 판정 없음), ``json`` = 이름판 체크 목록 자료, ``multi`` = 품목마다 단추를 둘 주문.
+        ``main`` = 본 시공자를 보이는 끝난 시공 줄 — 고르면 본 시공자 칸만 고친다(``main_row``, AS 담당은 그대로 · 사장님 2026-12-17),
+        ``main_workers`` = 그 줄 단추가 받을 본 시공자 이름.
     """
     if not can_edit_shipment(user) or is_list_freelancer(user):
         return None
-    if not is_as and main_applies(order.structured_data, getattr(order, ROW_DAY_ATTR, None)):
-        return None  # 본 시공자를 보이는 끝난 시공 줄은 읽기만 — 고르면 지금 시공자 칸(AS 담당)이 본 시공자로 덮인다(§2.3)
+    main = bool(not is_as and main_applies(order.structured_data, getattr(order, ROW_DAY_ATTR, None)))
     il = None
     if not is_as:
         proxy = SimpleNamespace(structured_data=order.structured_data, shipment_visible_items=items)
         il = build_item_lines(proxy, sheet_sep, lambda n: None, lambda n: sep_map.get(_normalize_worker_name(n), ''))
     multi = bool(il and len(il['lines']) > 1)
     return {'lines': il['lines'] if il else [], 'json': il['json'] if il else [], 'multi': multi,
-            'single_ref': (il['lines'][0]['ref'] if il and il['per_item'] and len(il['lines']) == 1 else '')}
+            'single_ref': (il['lines'][0]['ref'] if il and il['per_item'] and len(il['lines']) == 1 else ''),
+            'main': main, 'main_workers': main_names(order.structured_data) if main else []}
