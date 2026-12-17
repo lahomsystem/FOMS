@@ -24,7 +24,7 @@ PIN = "20261203e"  # floor-alarm.css · (12-03 e 까지) foms-floor-alarm.js —
 #: 12-02 a: urgent-sound.js 소리 단추가 실제 소리 상태를 따라감 · 생산 화면을 열 때 장치를 미리 만듦(test_floor_sound_honest_state_1202)
 #: 12-09 a: urgent-sound.js 멈춤 알람 소리 = 긴급 호출 사이렌(생산 크기, 사장님 "삐비빅 말고 사이렌")
 URGENT_PINS = {"css/components/foms-urgent-alert.css": "20261217a", "js/foms/urgent-sound.js": "20261210a",
-               "js/foms/foms-urgent-alert.js": "20261217a"}
+               "js/foms/foms-urgent-alert.js": "20261217b"}
 
 
 def _env() -> Environment:

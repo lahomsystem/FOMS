@@ -124,9 +124,12 @@
     refs.error.textContent = '';
     refs.error.hidden = true;
     refs.btn.disabled = false;
-    // 주문이 딸린 긴급만 [주문 열기] 를 그린다(현장 알람 · 주문 없는 긴급 제외). 알림 번호가 있어야 여는 길을 만든다.
-    var isFloor = String(item.notification_type || '').indexOf('PRODUCTION_FLOOR_') === 0;
-    refs.open.hidden = !(idOf(item) && (item.order_id || item.orderId) && !isFloor);
+    // 주문이 딸린 긴급과 네이버 클레임(네이버 주문 처리 화면으로 감)만 [주문 열기] 를 그린다(현장 알람 · 그 밖의 주문 없는 긴급 제외).
+    // 알림 번호가 있어야 여는 길을 만든다.
+    var nType = String(item.notification_type || '');
+    var isFloor = nType.indexOf('PRODUCTION_FLOOR_') === 0;
+    var hasTarget = (item.order_id || item.orderId) || nType === 'NAVER_ORDER_CLAIMED';
+    refs.open.hidden = !(idOf(item) && hasTarget && !isFloor);
     refs.open.disabled = false;
     busy = false;
     refs.btn.focus();
