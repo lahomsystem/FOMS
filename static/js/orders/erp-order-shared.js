@@ -4046,8 +4046,12 @@ ${escapeHtml(sub)}</div>` : ''}`;
                         } else {
                             let uploaded = 0;
                             for (let i = 0; i < files.length; i += 1) {
+                                let upFile = files[i];  // 공용 올리기가 없을 때도 사진은 줄여 올린다(긴 변 1920px · 큰 PNG 는 JPG)
+                                if (typeof window.compressImageFile === 'function') {
+                                    try { upFile = await window.compressImageFile(files[i], { quality: 0.8, pngToJpeg: receiveAsKind !== 'drawing' }); } catch (_) { upFile = files[i]; }
+                                }
                                 const fd = new FormData();
-                                fd.append('file', files[i]);
+                                fd.append('file', upFile);
                                 fd.append('category', 'as');
                                 if (receiveAsKind === 'drawing') fd.append('as_kind', 'drawing');
                                 if (receptionLogId) fd.append('as_log_id', receptionLogId);
@@ -5002,7 +5006,7 @@ function erpOpenAttachmentPreview(attachmentId) {
 async function erpDoDirectUploadOne(originalFile, category, itemIndex, preFetchedSess) {
     let file = originalFile;
     if (typeof window.compressImageFile === 'function') {
-        try { file = await window.compressImageFile(originalFile, { quality: 0.8 }); } catch (e) { console.warn('Compression failed', e); }
+        try { file = await window.compressImageFile(originalFile, { quality: 0.8, pngToJpeg: !!(window.fomsIsPhotoCategory && window.fomsIsPhotoCategory(category || 'measurement')) }); } catch (e) { console.warn('Compression failed', e); }
     }
 
     let sess = preFetchedSess;
