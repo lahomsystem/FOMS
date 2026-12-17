@@ -45,6 +45,7 @@ from foms.services.orders.order_mutation_policy import _TEAM_NORMALIZE, normaliz
 from foms.services.orders.manager_names import normalize_name_list
 from foms.services.sales_commission.links import cached_snapshot
 from foms.services.sales_commission.names import normalize_name
+from foms.services.notifications.choice_catalog import users_who_turned_off
 from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
 from models import (
     NotificationEvent,
@@ -388,6 +389,8 @@ def ensure_user_states(
     muted = muted_user_ids(db, recipient_source_map.keys())  # 시공팀은 알림을 받지 않는다(muted_teams)
     if push_exempt(getattr(notification, "notification_type", None)):  # 배정 · 휴무 결정은 시공팀도 폰으로 받는다
         muted = set()
+    # 관리자가 사용자 수정 화면에서 이 알림 줄을 끈 사람도 받지 않는다(choice_catalog — 설계서 2026-12-18 §6-1).
+    muted = set(muted) | users_who_turned_off(db, recipient_source_map.keys(), getattr(notification, "notification_type", None))
     existing = {
         int(uid)
         for (uid,) in db.query(NotificationUserState.user_id).filter(

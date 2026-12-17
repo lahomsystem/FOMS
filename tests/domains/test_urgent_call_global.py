@@ -73,7 +73,11 @@ def test_no_order_writes_notification_state_event_outbox_and_user_audit(client, 
 
     resp = _call(client, tid, "도면 확인 부탁")
     assert resp.status_code == 200, resp.get_data(as_text=True)
-    assert resp.get_json() == {"success": True, "message": "받는이님에게 긴급 호출을 보냈습니다."}
+    assert resp.get_json() == {
+        "success": True, "message": "받는이님에게 긴급 호출을 보냈습니다.", "error": None,
+        # 끈 사람 이름(설계서 2026-12-18 사용자 알림 고르기 §8-1) — 아무도 안 껐으면 빈 목록.
+        "data": {"sent_count": 1, "turned_off_names": [], "all_turned_off": False},
+    }
 
     notif = db.query(Notification).filter(Notification.created_by_user_id == sid).one()
     assert notif.order_id is None

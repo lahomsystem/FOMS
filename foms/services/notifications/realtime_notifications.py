@@ -11,9 +11,11 @@ import logging
 from typing import Any
 
 from flask import current_app, session
+from sqlalchemy.exc import InvalidRequestError, SQLAlchemyError
 
-from db import get_db
+from db import db_session, get_db
 from foms.services.auth.partner_scope import is_partner_user
+from foms.services.notifications.choice_catalog import item_key_for_type, users_who_turned_off
 from foms.services.notifications.muted_teams import is_notification_muted
 from models import User
 
@@ -45,9 +47,10 @@ def emit_erp_notification_to_users(user_ids: Any, payload: Any = None) -> int:
 
     data = dict(payload or {})
     data.setdefault("kind", "erp_notification")
+    targets = _drop_turned_off(user_ids, data.get("notification_type"))
 
     sent = 0
-    for user_id in user_ids:
+    for user_id in targets:
         try:
             room = user_room(user_id)
         except (TypeError, ValueError):
@@ -57,6 +60,35 @@ def emit_erp_notification_to_users(user_ids: Any, payload: Any = None) -> int:
 
     logger.info("[realtime] erp_notification emit 완료: %d명 (urgent=%s)", sent, data.get("urgent"))
     return sent
+
+
+def _drop_turned_off(user_ids: Any, notification_type: Any) -> list:
+    """받는 사람에서 이 알림 줄을 꺼 둔 사람을 뺀다(choice_catalog — 설계서 2026-12-18 §6-4).
+
+    payload 의 ``notification_type`` 으로 거른다. 종류를 못 읽거나(닫기 신호 등) 어느 줄에도 없으면 거르지 않는다.
+    조회가 실패해도 거르지 않고 보낸다(화면 창이 안 뜨는 쪽보다 낫다).
+    """
+    ids = list(user_ids)
+    if item_key_for_type(notification_type) is None:
+        return ids
+    wanted = [uid for uid in ids if _int_or_none(uid) is not None]
+    try:
+        off = users_who_turned_off(db_session, wanted, notification_type)
+    except InvalidRequestError:
+        # 커밋 뒤 훅 안에서는 세션이 SQL 을 못 보낸다. 따로 연결을 열면 시험 DB(연결 하나를 같이 씀)의 열린 트랜잭션을
+        # 되돌려 버려서 열지 않는다 — 이런 길은 받는 사람을 상태 줄에서 뽑아 이미 걸러져 있다(recipients.ensure_user_states).
+        return ids
+    except SQLAlchemyError:
+        logger.warning("[realtime] 끈 알림 조회 실패 — 거르지 않고 보낸다", exc_info=True)
+        return ids
+    return [uid for uid in ids if _int_or_none(uid) not in off] if off else ids
+
+
+def _int_or_none(value: Any) -> Any:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def register_realtime_socketio_handlers(socketio: Any) -> None:
