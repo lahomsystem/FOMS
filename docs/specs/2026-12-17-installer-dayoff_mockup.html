@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시공팀 휴무 신청 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{
+  --bg:#F7F4EF; --card:#fff; --ink:#1F1D2B; --sub:#6B6880; --line:#E6E2EE;
+  --pri:#6C5CE7; --pri-ink:#5443CF; --pri-soft:#EFEBFF; --pri-line:#D9D2F5;
+  --blue-soft:#D6E6FB; --blue-ink:#2F6FD1;
+  --ok-soft:#DDF5E8; --ok-ink:#1F8A53;
+  --wait-soft:#FFF1D6; --wait-ink:#B7791F;
+  --no-soft:#FDE2E4; --no-ink:#C53340;
+  --off-soft:#FFE7EC; --off-ink:#D64A6B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E6F0;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink)}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:14px 16px}
+.top h1{margin:0 0 10px;font-size:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--pri-line);background:#fff;color:var(--pri-ink);border-radius:999px;padding:8px 14px;font:700 14px 'Noto Sans KR';cursor:pointer}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.note{margin:10px 0 0;font-size:13px;color:var(--sub);line-height:1.6}
+.pane{display:none;padding:24px 16px 60px}
+.pane.on{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.shot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:14px;font-weight:700;color:#4A4760;max-width:390px;text-align:center}
+.phone{width:390px;max-width:100%;height:844px;background:var(--bg);border-radius:36px;overflow:hidden;position:relative;box-shadow:0 10px 40px rgba(40,30,90,.18);border:8px solid #1F1D2B;display:flex;flex-direction:column}
+.hdr{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:14px;flex:none}
+.hdr .t{flex:1;text-align:center;font-size:19px;font-weight:700}
+.ic{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+.body{flex:1;overflow:hidden;padding:14px 16px;position:relative}
+.nav{height:68px;background:#fff;border-top:1px solid var(--line);display:flex;flex:none}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--sub);gap:2px}
+.nav div.on{background:#EEF4FF;color:var(--pri-ink);font-weight:700}
+.week{background:#fff;border-radius:22px;padding:10px 6px;display:flex;box-shadow:0 2px 8px rgba(40,30,90,.05)}
+.d{flex:1;text-align:center;border-radius:16px;padding:6px 0 8px;font-size:13px;color:#4A4760}
+.d b{display:block;font-size:20px;font-weight:800;color:var(--ink);margin-top:2px}
+.d i{display:block;height:6px;width:6px;border-radius:50%;margin:5px auto 0;background:#7FA8E8}
+.d.today{background:var(--pri-soft)} .d.today b{color:var(--pri)}
+.d.sel{background:var(--pri);color:#fff} .d.sel b{color:#fff} .d.sel i{background:#fff}
+.d.off b{color:var(--off-ink)} .d .offtag{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:var(--off-ink);background:var(--off-soft);border-radius:6px;padding:0 5px}
+.dayline{display:flex;align-items:center;margin:14px 0 10px}
+.dayline .big{font-size:18px;font-weight:800}
+.dayline .small{font-size:14px;color:var(--sub);margin-left:8px;flex:1}
+.pill{border:1px solid var(--pri-line);color:var(--pri-ink);border-radius:15px;height:30px;padding:0 12px;font:700 13px 'Noto Sans KR';background:#fff;display:inline-flex;align-items:center;gap:4px}
+.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 2px 8px rgba(40,30,90,.05);margin-bottom:12px}
+.card.top-blue{border-top:5px solid #7FA8E8}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px}
+.b-blue{background:var(--blue-soft);color:var(--blue-ink)}
+.b-ok{background:var(--ok-soft);color:var(--ok-ink)}
+.b-wait{background:var(--wait-soft);color:var(--wait-ink)}
+.b-no{background:var(--no-soft);color:var(--no-ink)}
+.b-off{background:var(--off-soft);color:var(--off-ink)}
+.btn{width:100%;height:52px;border-radius:16px;border:0;background:var(--pri);color:#fff;font:700 17px 'Noto Sans KR';box-shadow:0 6px 16px rgba(108,92,231,.25)}
+.btn.ghost{background:#fff;color:#4A4760;border:1px solid var(--line);box-shadow:none;font-size:16px}
+.btn.line{background:#fff;color:var(--pri-ink);border:1px solid var(--pri-line);box-shadow:none}
+.next{background:var(--pri-soft);border-radius:18px;padding:14px 16px;font-size:15px;display:flex;align-items:center;margin-bottom:12px}
+.next b{color:var(--pri-ink);margin-right:10px}
+.next span{flex:1}
+.hl{outline:3px dashed #FF8FA8;outline-offset:3px;border-radius:16px}
+/* drawer */
+.dim{position:absolute;inset:0;background:rgba(20,16,40,.38)}
+.drawer{position:absolute;top:0;left:0;bottom:0;width:78%;background:#fff;padding:18px 0}
+.drawer .who{padding:6px 20px 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--sub)}
+.drawer .who b{display:block;font-size:18px;color:var(--ink)}
+.mi{padding:15px 20px;font-size:16px;display:flex;gap:12px;align-items:center}
+.mi.new{background:var(--pri-soft);color:var(--pri-ink);font-weight:700}
+.mi .cnt{margin-left:auto}
+/* sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;top:52px;background:#fff;border-radius:24px 24px 0 0;padding:10px 16px 16px;display:flex;flex-direction:column;overflow-y:auto}
+.grab{width:40px;height:5px;border-radius:3px;background:#D9D5E3;margin:0 auto 10px}
+.sh-t{font-size:19px;font-weight:800;margin:0 0 10px}
+.rules{background:#FFF7E6;border:1px solid #F6E0B0;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.65;color:#7A5410;font-weight:500}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px;font-weight:800;font-size:17px}
+.mhead span{color:var(--sub);font-size:20px;padding:0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .w{font-size:12px;color:var(--sub);padding:2px 0}
+.cal .c{height:42px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.cal .c small{font-size:10px;font-weight:700;line-height:1}
+.c.lock{color:#C9C5D3;font-weight:500}
+.c.pick{background:var(--pri);color:#fff}
+.c.wait{background:var(--wait-soft);color:var(--wait-ink)}
+.c.done{background:var(--off-soft);color:var(--off-ink)}
+.c.work small{color:#5A86D6}
+.c.blank{visibility:hidden}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:8px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.sum{font-size:15px;margin:6px 0 10px;line-height:1.5}
+.sum b{color:var(--pri-ink)}
+.warn{background:var(--no-soft);color:var(--no-ink);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;margin-bottom:10px}
+.memo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;color:#A19DB0;margin-bottom:12px;flex:none}
+.spacer{flex:1}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .dt{font-size:16px;font-weight:700;flex:1}
+.row .dt small{display:block;font-size:13px;color:var(--sub);font-weight:500;margin-top:2px}
+.sec{font-size:15px;font-weight:800;margin:14px 2px 8px;color:#4A4760}
+.req .rtop{display:flex;align-items:center;gap:8px}
+.req .nm{font-size:18px;font-weight:800;flex:1}
+.req .dates{font-size:16px;font-weight:700;margin:8px 0 4px}
+.req .meta{font-size:13px;color:var(--sub);line-height:1.6}
+.req .clash{margin-top:8px;font-size:13px;font-weight:700;color:var(--no-ink);background:var(--no-soft);border-radius:10px;padding:6px 10px}
+.two{display:flex;gap:8px;margin-top:12px}
+.two .btn{height:46px;font-size:16px}
+.btn.no{background:#fff;color:var(--no-ink);border:1px solid #F3C1C6;box-shadow:none}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:#2A2640;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px}
+
+/* ---- PC ---- */
+.pane.pc.on{display:block;overflow-x:auto}
+.pcwrap{width:1440px;margin:0 auto;background:#EEF0F4;border-radius:10px;box-shadow:0 10px 40px rgba(40,30,90,.15);overflow:hidden;font-size:14px;color:#212529}
+.pc-cap{width:1440px;margin:0 auto 10px;font-size:14px;font-weight:700;color:#4A4760}
+.g-top{height:84px;background:#F5F6F8;display:flex;align-items:center;padding:0 24px}
+.g-top h2{margin:0;font-size:28px;font-weight:500;flex:1}
+.g-top .ico{width:62px;height:46px;margin-left:10px;border-radius:10px;background:#F5F6F8;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;font-size:22px}
+.g-top .me{margin-left:16px;border:1px solid #DEE2E6;border-radius:10px;padding:10px 16px;background:#fff;font-weight:700}
+.g-nav{height:64px;background:#fff;display:flex;align-items:center;gap:18px;padding:0 32px;font-size:16px;color:#495057;border-bottom:1px solid #E9ECEF}
+.g-head{height:72px;background:#fff;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #E9ECEF}
+.g-head h3{margin:0;font-size:18px;flex:1}
+.g-head .b{margin-left:10px;border:1px solid #CED4DA;border-radius:8px;padding:9px 16px;background:#fff;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.g-head .b.blue{background:#0D6EFD;color:#fff;border-color:#0D6EFD}
+.g-head .b.req{border-color:#F6C25B;background:#FFF6DD;color:#8A5A00}
+.g-tabs{height:54px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 24px;border-bottom:1px solid #DEE2E6;font-size:14px;color:#343A40}
+.g-tabs span{padding:8px 16px;border-radius:8px}
+.g-tabs span.on{background:#EEF3FF;color:#0D6EFD;font-weight:700}
+.g-filter{background:#F1F3F5;padding:14px 16px;display:flex;gap:12px;align-items:flex-end;border-bottom:1px solid #DEE2E6}
+.g-in{border:1px solid #CED4DA;border-radius:8px;background:#fff;padding:9px 14px;color:#6C757D;min-width:190px}
+.g-btn{border-radius:8px;padding:9px 16px;font-weight:700;border:1px solid #CED4DA;background:#fff}
+.g-btn.blue{background:#0D6EFD;color:#fff;border-color:#0D6EFD}
+.g-main{display:flex;gap:16px;padding:16px}
+.g-side{width:364px;flex:none}
+.g-card{background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.05);margin-bottom:14px}
+.g-card .h{padding:16px;border-bottom:1px solid #E9ECEF;font-weight:800;display:flex;align-items:center;gap:8px}
+.g-card .bd{padding:10px}
+.dl{display:flex;align-items:center;border:1px solid #E9ECEF;border-radius:8px;padding:7px 8px;margin-bottom:6px;font-size:13px}
+.dl .n{margin-left:auto;background:#0D6EFD;color:#fff;border-radius:6px;padding:0 7px;font-weight:700;font-size:12px}
+.dl .off{margin-left:8px;background:var(--off-soft);color:var(--off-ink);border-radius:6px;padding:1px 7px;font-weight:700;font-size:12px}
+.g-table{flex:1}
+.g-sum{background:#fff;border-radius:14px;padding:14px 20px;margin-bottom:10px}
+.g-row{background:#fff;border-radius:10px;border:1px solid #E9ECEF;padding:12px 16px;display:flex;gap:30px;color:#495057}
+.g-th{display:flex;gap:30px;padding:12px 16px;font-weight:700;color:#495057}
+/* settings */
+.st-title{display:flex;align-items:center;padding:16px 12px 6px}
+.st-title h3{margin:0;font-size:28px;font-weight:500;flex:1}
+.st-desc{padding:0 12px 10px;font-size:13px;color:#495057}
+.st-tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid #DEE2E6;margin-bottom:16px}
+.st-tabs span{padding:10px 16px;color:#0D6EFD}
+.st-tabs span.on{background:#fff;color:#212529;border:1px solid #DEE2E6;border-bottom-color:#fff;border-radius:8px 8px 0 0;margin-bottom:-1px}
+.st-body{padding:0 12px 20px}
+.wk{display:flex;gap:10px;padding:16px}
+.wbox{border:1px solid #E9ECEF;border-radius:8px;padding:8px;width:300px}
+.wbox .nm{display:flex;gap:6px;margin-bottom:8px}
+.wbox .nm span{background:#EEF0F4;border-radius:10px;padding:6px 16px}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);font-size:11px;text-align:center;row-gap:3px}
+.mini b{font-weight:400;color:#6C757D}
+.mini i{font-style:normal;padding:2px 0;border-radius:5px}
+.mini i.off{background:#DC3545;color:#fff}
+.mini i.wait{background:#FFE08A;color:#7A5200;font-weight:700}
+.wbox .cnt{font-size:12px;color:#6C757D;margin-top:4px}
+.rq{width:100%;border-collapse:collapse;font-size:14px}
+.rq th{background:#F8F9FA;text-align:left;padding:10px 12px;color:#495057;border-bottom:1px solid #DEE2E6}
+.rq td{padding:12px;border-bottom:1px solid #E9ECEF;vertical-align:middle}
+.rq .sb{border-radius:8px;padding:7px 14px;font-weight:700;border:1px solid #CED4DA;background:#fff}
+.rq .sb.ok{background:#0D6EFD;color:#fff;border-color:#0D6EFD}
+.rq .sb.no{color:#DC3545;border-color:#F1AEB5}
+.clashs{color:#C53340;font-weight:700;font-size:13px}
+.ruleline{font-size:13px;color:#7A5410;background:#FFF7E6;border:1px solid #F6E0B0;border-radius:10px;padding:8px 12px;margin:0 16px 12px}
+.pop{position:absolute;right:24px;top:212px;width:520px;background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);z-index:3}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>시공팀 휴무 신청 시안 — 지금 모바일 시공 화면 바탕</h1>
+  <div class="tabs" id="tabs">
+    <button class="on" data-t="a">① 기사님: 메뉴에서 들어가기</button>
+    <button data-t="b">② 기사님: 첫 화면 단추로 들어가기</button>
+    <button data-t="c">③ 출고 담당: 받아 주기(폰)</button>
+    <button data-t="d">④ PC 출고 대시보드</button>
+    <button data-t="e">⑤ PC 출고 설정 · 시공자</button>
+  </div>
+  <p class="note">분홍 점선 = 이번에 새로 들어가는 자리. ①과 ②는 들어가는 길만 다르고 신청 창은 같습니다. 받아 준 휴무는 지금 출고 설정의 "휴무일"에 그대로 들어가서, 그날은 배정 화면에서 그 기사님이 휴무로 보입니다.</p>
+</div>
+
+<!-- ① menu entry -->
+<section class="pane on" id="p-a">
+  <div class="shot">
+    <div class="cap">1. 왼쪽 위 메뉴(☰)를 열면 "휴무 신청"</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">☰</span><span class="t">시공</span><span class="ic">🔍</span></div>
+      <div class="body">
+        <div class="week">
+          <div class="d">월<b>14</b><i></i></div><div class="d">화<b>15</b><i></i></div><div class="d today">수<b>16</b><i></i></div>
+          <div class="d">목<b>17</b><i></i></div><div class="d sel">금<b>18</b><i></i></div><div class="d">토<b>19</b></div><div class="d">일<b>20</b></div>
+        </div>
+        <div class="dim"></div>
+        <div class="drawer">
+          <div class="who"><b>박준호 기사님</b>시공팀</div>
+          <div class="mi">🔨 시공</div>
+          <div class="mi">🚚 출고</div>
+          <div class="mi">✅ 완료</div>
+          <div class="mi new hl">🌙 휴무 신청<span class="cnt badge b-wait">대기 1</span></div>
+          <div class="mi">🚪 로그아웃</div>
+        </div>
+      </div>
+      <div class="nav"><div>🚚<span>출고</span></div><div class="on">🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+  <div class="shot">
+    <div class="cap">2. 휴무 신청 창 — 날짜를 누르면 보라색으로 골라집니다</div>
+    <div class="phone" id="sheetPhone"></div>
+  </div>
+  <div class="shot">
+    <div class="cap">3. 받아 주면 주 달력에 "휴무"가 뜹니다</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">☰</span><span class="t">시공</span><span class="ic">🔍</span></div>
+      <div class="body">
+        <div class="week">
+          <div class="d">월<b>21</b><i></i></div><div class="d">화<b>22</b><i></i></div><div class="d off hl">수<b>23</b><span class="offtag">휴무</span></div>
+          <div class="d sel">목<b>24</b><i></i></div><div class="d">금<b>25</b><i></i></div><div class="d off hl">토<b>26</b><span class="offtag">휴무</span></div><div class="d">일<b>27</b></div>
+        </div>
+        <div class="dayline"><span class="big">12월 24일(목)</span><span class="small">시공 1곳</span><span class="pill">↻ 오늘</span></div>
+        <div class="card top-blue">
+          <div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px">시간 미정</b><span class="badge b-blue">⏳ 시공대기</span><span style="margin-left:auto;color:var(--sub)">#2</span></div>
+          <div style="font-size:22px;font-weight:800;margin:14px 0 8px">김하늘</div>
+          <div style="color:#4A4760">가짜시 가짜구 시공로 2</div>
+        </div>
+        <div class="next"><b>다음 일정</b><span>12월 25일(금) · 시공 1곳</span>›</div>
+      </div>
+      <div class="nav"><div>🚚<span>출고</span></div><div class="on">🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ② home button entry -->
+<section class="pane" id="p-b">
+  <div class="shot">
+    <div class="cap">1. 첫 화면 맨 아래 "전체 목록으로 보기" 밑에 같은 모양 단추 하나</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">☰</span><span class="t">시공</span><span class="ic">🔍</span></div>
+      <div class="body">
+        <div class="week">
+          <div class="d">월<b>14</b><i></i></div><div class="d">화<b>15</b><i></i></div><div class="d today">수<b>16</b><i></i></div>
+          <div class="d">목<b>17</b><i></i></div><div class="d sel">금<b>18</b><i></i></div><div class="d">토<b>19</b></div><div class="d">일<b>20</b></div>
+        </div>
+        <div class="dayline"><span class="big">12월 18일(금)</span><span class="small">시공 1곳</span><span class="pill">↻ 오늘</span></div>
+        <div class="card top-blue">
+          <div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px">시간 미정</b><span class="badge b-blue">⏳ 시공대기</span><span style="margin-left:auto;color:var(--sub)">#2</span></div>
+          <div style="font-size:22px;font-weight:800;margin:14px 0 8px">김하늘</div>
+          <div style="color:#4A4760;margin-bottom:8px">가짜시 가짜구 시공로 2</div>
+          <div style="color:#6B6880;font-size:14px;margin-bottom:10px">👥 1명 · 박준호</div>
+          <div style="display:flex;gap:8px;margin-bottom:10px"><span class="pill" style="flex:1;justify-content:center;height:40px;border-color:var(--line);color:var(--ink)">📞 전화</span><span class="pill" style="flex:1;justify-content:center;height:40px;border-color:var(--line);color:var(--ink)">➤ 길찾기</span><span class="pill" style="flex:1;justify-content:center;height:40px;border-color:var(--line);color:var(--ink)">🖼 도면 없음</span></div>
+          <button class="btn">▶ 시공 시작</button>
+        </div>
+        <div class="next"><b>다음 일정</b><span>12월 25일(금) · 시공 1곳</span>›</div>
+        <button class="btn ghost" style="margin-bottom:10px">☰ 전체 목록으로 보기</button>
+        <button class="btn ghost hl">🌙 휴무 신청 <span class="badge b-wait" style="margin-left:6px">대기 1</span></button>
+      </div>
+      <div class="nav"><div>🚚<span>출고</span></div><div class="on">🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+  <div class="shot">
+    <div class="cap">2. 이번 달 4번째를 고르면 빨간 안내가 한 줄 더 뜹니다</div>
+    <div class="phone" id="sheetPhone2"></div>
+  </div>
+  <div class="shot">
+    <div class="cap">3. 신청한 휴무 — 기다림 · 받음 · 안 됨</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">‹</span><span class="t">내 휴무</span><span class="ic"></span></div>
+      <div class="body">
+        <div class="sec">12월</div>
+        <div class="card" style="padding:6px 16px">
+          <div class="row"><div class="dt">12월 23일(수)<small>12-10 신청</small></div><span class="badge b-ok">받음</span></div>
+          <div class="row"><div class="dt">12월 26일(토)<small>12-10 신청</small></div><span class="badge b-ok">받음</span></div>
+          <div class="row"><div class="dt">12월 30일(수)<small>12-16 신청 · 집안일</small></div><span class="badge b-wait">기다림</span><span class="pill">취소</span></div>
+        </div>
+        <div class="sec">11월</div>
+        <div class="card" style="padding:6px 16px">
+          <div class="row"><div class="dt">11월 21일(토)<small>출고 담당: 그날 시공 3곳이라 어렵습니다</small></div><span class="badge b-no">안 됨</span></div>
+          <div class="row"><div class="dt">11월 9일(월)</div><span class="badge b-ok">받음</span></div>
+        </div>
+        <button class="btn" style="margin-top:6px">＋ 휴무 신청하기</button>
+      </div>
+      <div class="nav"><div>🚚<span>출고</span></div><div class="on">🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ shipment manager -->
+<section class="pane" id="p-c">
+  <div class="shot">
+    <div class="cap">1. 출고 담당 폰 — 출고 첫 화면 위에 "휴무 신청 2건"</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">☰</span><span class="t">출고</span><span class="ic">🔔</span></div>
+      <div class="body">
+        <div class="next hl" style="background:var(--wait-soft)"><b style="color:var(--wait-ink)">휴무 신청</b><span>기다리는 신청 2건</span>›</div>
+        <div class="week">
+          <div class="d">월<b>14</b><i></i></div><div class="d">화<b>15</b><i></i></div><div class="d today">수<b>16</b><i></i></div>
+          <div class="d">목<b>17</b><i></i></div><div class="d sel">금<b>18</b><i></i></div><div class="d">토<b>19</b><i></i></div><div class="d">일<b>20</b></div>
+        </div>
+        <div class="dayline"><span class="big">12월 18일(금)</span><span class="small">출고 6곳</span></div>
+        <div class="card" style="height:300px;color:var(--sub);display:flex;align-items:center;justify-content:center">(지금 출고 화면 그대로)</div>
+      </div>
+      <div class="nav"><div class="on">🚚<span>출고</span></div><div>🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+  <div class="shot">
+    <div class="cap">2. 신청 목록 — 그날 이미 잡힌 시공이 있으면 빨간 줄로 알려 줍니다</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">‹</span><span class="t">휴무 신청</span><span class="ic"></span></div>
+      <div class="body">
+        <div class="card req">
+          <div class="rtop"><span class="nm">박준호</span><span class="badge b-wait">기다림</span></div>
+          <div class="dates">12월 30일(수) 하루</div>
+          <div class="meta">12-16 신청 · 집안일<br>이번 달 휴무: 받음 2번 + 이번 신청 1번 = 3번</div>
+          <div class="two"><button class="btn no">안 됨</button><button class="btn">받아 주기</button></div>
+        </div>
+        <div class="card req">
+          <div class="rtop"><span class="nm">이도윤</span><span class="badge b-wait">기다림</span></div>
+          <div class="dates">12월 28일(월) · 29일(화)</div>
+          <div class="meta">12-15 신청<br>이번 달 휴무: 받음 3번 + 이번 신청 2번 = <b style="color:var(--no-ink)">5번</b></div>
+          <div class="clash">12월 28일(월)에 이미 시공 2곳이 잡혀 있습니다</div>
+          <div class="two"><button class="btn no">안 됨</button><button class="btn">받아 주기</button></div>
+        </div>
+        <div class="sec">지난 신청 보기 ›</div>
+      </div>
+      <div class="nav"><div class="on">🚚<span>출고</span></div><div>🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+  <div class="shot">
+    <div class="cap">3. "안 됨"을 누르면 까닭을 한 줄 적습니다(기사님 화면에 보임)</div>
+    <div class="phone">
+      <div class="hdr"><span class="ic">‹</span><span class="t">휴무 신청</span><span class="ic"></span></div>
+      <div class="body">
+        <div class="card req"><div class="rtop"><span class="nm">박준호</span><span class="badge b-wait">기다림</span></div><div class="dates">12월 30일(수) 하루</div></div>
+        <div class="dim"></div>
+        <div class="sheet" style="top:auto;height:340px">
+          <div class="grab"></div>
+          <p class="sh-t">이도윤 · 12월 28일, 29일 안 됨</p>
+          <div style="font-size:14px;color:var(--sub);margin-bottom:8px">까닭(기사님께 보입니다)</div>
+          <div class="memo" style="color:var(--ink)">28일은 시공 2곳이 잡혀 있어서 어렵습니다</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+            <span class="pill">그날 시공이 많습니다</span><span class="pill">이미 쉬는 기사님이 많습니다</span>
+          </div>
+          <button class="btn" style="background:var(--no-ink);box-shadow:none">안 됨으로 보내기</button>
+        </div>
+      </div>
+      <div class="nav"><div class="on">🚚<span>출고</span></div><div>🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ④ PC shipment dashboard -->
+<section class="pane pc" id="p-d">
+  <div class="pc-cap">출고 담당 PC — 출고 대시보드 머리 줄에 "휴무 신청" 단추 하나(기다리는 건수). 누르면 오른쪽 위에 신청 목록 창이 열립니다. 왼쪽 날짜별 시공 줄에는 받아 준 휴무를 "휴무 박준호"로 붙입니다.</div>
+  <div class="pcwrap" style="position:relative">
+    <div class="g-top"><h2>가구 주문 관리 시스템</h2><span class="ico">⚡</span><span class="ico">👤</span><span class="ico">🤝</span><span class="ico">🔔</span><span class="me">김출고 (관리자) ▾</span></div>
+    <div class="g-nav">전체 주문 <span>접수</span><span>실측</span><span>네이버 수집</span><span>자가실측 대시보드</span><span>지방 주문 대시보드</span><span>휴지통</span><span>⚙ 관리자</span></div>
+    <div class="g-head"><h3>🚚 출고 대시보드</h3><span class="b hl req">🌙 휴무 신청 <span class="badge b-wait" style="padding:0 8px">2</span></span><span class="b">▥ 컬럼 폭 초기화</span><span class="b blue">이미지 저장</span><span class="b">⚙ 설정</span></div>
+    <div class="g-tabs"><span>대시보드</span><span>실측</span><span>도면작업실</span><span>생산</span><span class="on">출고</span><span>AS</span><span>시공</span><span>시공 완료</span><span>정산</span><span>협력사 명세서</span><span>과거 이력 검색</span></div>
+    <div class="g-filter"><div><div style="font-size:12px;margin-bottom:4px">검색</div><div class="g-in">전체 검색...</div></div><div><div style="font-size:12px;margin-bottom:4px">기준 날짜</div><div class="g-in" style="color:#212529">2026-12-23</div></div><span class="g-btn blue">조회</span><span class="g-btn">지도</span><span class="g-btn">AS 빠른 순</span><span class="g-btn">AS일정 추천</span></div>
+    <div class="g-main">
+      <div class="g-side">
+        <div class="g-card"><div class="h">📅 날짜별 시공 <span style="margin-left:auto;color:#0D6EFD;font-weight:700">오늘</span></div><div class="bd">
+          <div class="dl">2026-12-21 (월)<span class="n">2</span></div>
+          <div class="dl">2026-12-22 (화)<span class="n">3</span></div>
+          <div class="dl hl" style="border-color:#0D6EFD">2026-12-23 (수)<span class="off">휴무 박준호</span><span class="n">2</span></div>
+          <div class="dl">2026-12-24 (목)<span class="n">1</span></div>
+          <div class="dl">2026-12-25 (금)<span class="n">0</span></div>
+          <div class="dl hl">2026-12-26 (토)<span class="off">휴무 박준호</span><span class="n">0</span></div>
+        </div></div>
+        <div class="g-card"><div class="h">📈 날짜별 잔여 시공</div><div class="bd"><div class="dl" style="background:#F8D7DA">2026-12-23<span class="n" style="background:#DC3545">자수 6.0</span><span class="n" style="background:#DC3545;margin-left:4px">인원 2</span></div><div style="font-size:12px;color:#6C757D;padding:2px 4px">휴무인 기사님은 그날 인원 · 자수에서 이미 빠집니다(지금 규칙 그대로).</div></div></div>
+      </div>
+      <div class="g-table">
+        <div class="g-sum"><span style="font-size:12px;color:#6C757D">12월 23일 · 상차</span><div style="font-size:18px;font-weight:800">2건 · 제품 2개</div></div>
+        <div class="g-th"><span>번호</span><span>고객</span><span>제품</span><span>현장주소</span><span>시공자</span></div>
+        <div class="g-row"><span>1</span><span>홍길동</span><span>붙박이장</span><span>가짜시 가짜구 시공로 1</span><span>이도윤</span></div>
+      </div>
+    </div>
+    <div class="pop hl">
+      <div class="g-card" style="margin:0"><div class="h">🌙 휴무 신청 · 기다리는 2건 <span style="margin-left:auto;color:#6C757D;font-weight:400">✕</span></div>
+      <table class="rq"><tr><th>기사님</th><th>쉬려는 날</th><th style="white-space:nowrap">이번 달</th><th></th></tr>
+        <tr><td><b>박준호</b><div style="font-size:12px;color:#6C757D">12-16 신청 · 집안일</div></td><td>12월 30일(수)</td><td>3번</td><td style="white-space:nowrap"><span class="sb no">안 됨</span> <span class="sb ok">받아 주기</span></td></tr>
+        <tr><td><b>이도윤</b><div style="font-size:12px;color:#6C757D">12-15 신청</div></td><td>12월 28일(월) · 29일(화)<div class="clashs">28일 시공 2곳 잡혀 있음</div></td><td><b style="color:#C53340">5번</b></td><td style="white-space:nowrap"><span class="sb no">안 됨</span> <span class="sb ok">받아 주기</span></td></tr>
+      </table>
+      <div style="padding:10px 16px;font-size:13px;color:#0D6EFD">지난 신청 · 기사님별 달력은 출고 설정 › 시공자 ›</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ PC shipment settings -->
+<section class="pane pc" id="p-e">
+  <div class="pc-cap">출고 설정 › 시공자 — 지금 있는 기사님별 휴무 달력에 "기다림"(노랑)을 같이 보여 주고, 위에 신청 목록 한 칸을 둡니다. 받아 주면 노랑이 빨강(휴무)으로 바뀌고 "휴무 n일"이 늘어납니다.</div>
+  <div class="pcwrap">
+    <div class="g-top"><h2>가구 주문 관리 시스템</h2><span class="ico">⚡</span><span class="ico">👤</span><span class="ico">🤝</span><span class="ico">🔔</span><span class="me">김출고 (관리자) ▾</span></div>
+    <div class="g-nav">전체 주문 <span>접수</span><span>실측</span><span>네이버 수집</span><span>자가실측 대시보드</span><span>지방 주문 대시보드</span><span>휴지통</span><span>⚙ 관리자</span></div>
+    <div class="st-title"><h3>⚙ ERP 출고 설정</h3><span class="g-btn blue">출고 대시보드</span></div>
+    <div class="st-desc">출고 대시보드에서 참조할 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자)을 관리합니다.</div>
+    <div class="st-tabs"><span>기본 설정</span><span class="on">시공자</span><span>발주사 로고</span></div>
+    <div class="st-body">
+      <div class="g-card hl"><div class="h">🌙 휴무 신청 <span class="badge b-wait">기다림 2</span><span style="margin-left:auto;font-weight:400;color:#6C757D;font-size:13px">지난 신청 보기 ›</span></div>
+        <div class="ruleline" style="margin-top:12px">기사님 화면 안내: *최소 7일전에 휴무신청을 해주셔야 합니다. *월 4회 이상 휴무시에는 물량 배정에 불리하실수 있습니다.</div>
+        <table class="rq"><tr><th>기사님</th><th>쉬려는 날</th><th>하실 말씀</th><th>이번 달 휴무</th><th>그날 잡힌 시공</th><th></th></tr>
+          <tr><td><b>박준호</b></td><td>12월 30일(수)</td><td>집안일</td><td>받음 2 + 이번 1 = 3번</td><td>없음</td><td style="white-space:nowrap"><span class="sb no">안 됨</span> <span class="sb ok">받아 주기</span></td></tr>
+          <tr><td><b>이도윤</b></td><td>12월 28일(월) · 29일(화)</td><td>—</td><td><b style="color:#C53340">받음 3 + 이번 2 = 5번</b></td><td class="clashs">28일 2곳</td><td style="white-space:nowrap"><span class="sb no">안 됨</span> <span class="sb ok">받아 주기</span></td></tr>
+        </table><div style="height:8px"></div></div>
+      <div class="g-card"><div class="h">👷 시공자</div>
+        <div class="wk">
+          <div class="wbox"><div class="nm"><span style="flex:1">박준호</span><span>3</span><span style="color:#DC3545">×</span></div><div style="font-size:13px;margin:0 0 6px">‹ 2026-12 ›</div><div class="mini"><b>일</b><b>월</b><b>화</b><b>수</b><b>목</b><b>금</b><b>토</b><i></i><i></i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><i>15</i><i>16</i><i>17</i><i>18</i><i>19</i><i>20</i><i>21</i><i>22</i><i class="off">23</i><i>24</i><i>25</i><i class="off">26</i><i>27</i><i>28</i><i>29</i><i class="wait">30</i><i>31</i></div><div class="cnt">휴무 2일 · <span style="color:#B7791F;font-weight:700">기다림 1일</span></div></div>
+          <div class="wbox"><div class="nm"><span style="flex:1">이도윤</span><span>3</span><span style="color:#DC3545">×</span></div><div style="font-size:13px;margin:0 0 6px">‹ 2026-12 ›</div><div class="mini"><b>일</b><b>월</b><b>화</b><b>수</b><b>목</b><b>금</b><b>토</b><i></i><i></i><i>1</i><i>2</i><i>3</i><i class="off">4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i class="off">11</i><i>12</i><i>13</i><i>14</i><i>15</i><i>16</i><i>17</i><i class="off">18</i><i>19</i><i>20</i><i>21</i><i>22</i><i>23</i><i>24</i><i>25</i><i>26</i><i>27</i><i class="wait">28</i><i class="wait">29</i><i>30</i><i>31</i></div><div class="cnt">휴무 3일 · <span style="color:#B7791F;font-weight:700">기다림 2일</span></div></div>
+          <div class="wbox"><div class="nm"><span style="flex:1">최민재</span><span>3</span><span style="color:#DC3545">×</span></div><div style="font-size:13px;margin:0 0 6px">‹ 2026-12 ›</div><div class="mini"><b>일</b><b>월</b><b>화</b><b>수</b><b>목</b><b>금</b><b>토</b><i></i><i></i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><i>15</i><i>16</i><i>17</i><i>18</i><i>19</i><i>20</i><i>21</i><i>22</i><i>23</i><i>24</i><i>25</i><i>26</i><i>27</i><i>28</i><i>29</i><i>30</i><i>31</i></div><div class="cnt">휴무 0일</div></div>
+        </div>
+        <div style="padding:0 16px 14px;font-size:12px;color:#6C757D">빨강 = 휴무(지금처럼 칸을 눌러 바로 넣고 뺄 수도 있음) · 노랑 = 기사님이 신청해서 기다리는 날</div>
+      </div>
+      <span class="g-btn blue" style="display:inline-block">💾 저장</span>
+    </div>
+  </div>
+</section>
+
+<template id="sheetTpl">
+  <div class="hdr"><span class="ic">☰</span><span class="t">시공</span><span class="ic">🔍</span></div>
+  <div class="body" style="padding:0">
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <p class="sh-t">🌙 휴무 신청</p>
+      <div class="rules hl">*최소 7일전에 휴무신청을 해주셔야 합니다.<br>*월 4회 이상 휴무시에는 물량 배정에 불리하실수 있습니다.</div>
+      <div class="mhead"><span>‹</span>2026년 12월<span>›</span></div>
+      <div class="cal" data-cal></div>
+      <div class="legend"><span><i style="background:#E4E1EA"></i>7일 안이라 못 고름</span><span><i style="background:var(--off-soft)"></i>받은 휴무</span><span><i style="background:var(--wait-soft)"></i>기다림</span><span style="color:#5A86D6">· 시공 잡힘</span></div>
+      <div class="sum" data-sum></div>
+      <div class="warn" data-warn hidden>이번 달 휴무가 4번이 됩니다. 물량 배정에 불리하실 수 있습니다.</div>
+      <div class="memo">하실 말씀(안 적어도 됩니다)</div>
+      <div class="spacer"></div>
+      <button class="btn" data-go>휴무 신청하기</button>
+    </div>
+  </div>
+  <div class="nav"><div>🚚<span>출고</span></div><div class="on">🔨<span>시공</span></div><div>✅<span>완료</span></div></div>
+</template>
+
+<script>
+(function(){
+  var tabs = document.getElementById('tabs');
+  tabs.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('on', x===b);});
+    document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on', p.id==='p-'+b.dataset.t);});
+  });
+  // 오늘 = 12-16(수). 7일 안(12-16~12-22)은 못 고른다.
+  var TODAY = 16, LOCK_UNTIL = 22;
+  var done = [23, 26], wait = [30], work = [24, 25, 28, 29];
+  function build(phone, preset){
+    phone.appendChild(document.getElementById('sheetTpl').content.cloneNode(true));
+    var cal = phone.querySelector('[data-cal]'), sum = phone.querySelector('[data-sum]'), warn = phone.querySelector('[data-warn]');
+    var picks = preset.slice();
+    ['일','월','화','수','목','금','토'].forEach(function(w){var s=document.createElement('div');s.className='w';s.textContent=w;cal.appendChild(s);});
+    // 2026-12-01 = 화요일
+    for (var i=0;i<2;i++){var bl=document.createElement('div');bl.className='c blank';cal.appendChild(bl);}
+    function paint(){
+      cal.querySelectorAll('.c:not(.blank)').forEach(function(c){
+        var d = +c.dataset.d; c.className = 'c';
+        var tag = '';
+        if (d <= LOCK_UNTIL) c.classList.add('lock');
+        else if (done.indexOf(d)>=0){c.classList.add('done'); tag='휴무';}
+        else if (wait.indexOf(d)>=0){c.classList.add('wait'); tag='기다림';}
+        else if (picks.indexOf(d)>=0){c.classList.add('pick'); tag='고름';}
+        else if (work.indexOf(d)>=0){c.classList.add('work'); tag='시공';}
+        c.innerHTML = d + (tag ? '<small>'+tag+'</small>' : '');
+      });
+      var total = done.length + wait.length + picks.length;
+      sum.innerHTML = picks.length
+        ? '고른 날 <b>' + picks.map(function(d){return '12월 '+d+'일';}).join(', ') + '</b><br>이번 달 휴무: 받음 ' + done.length + '번 · 기다림 ' + wait.length + '번 · 이번 ' + picks.length + '번 = <b>' + total + '번</b>'
+        : '쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.';
+      warn.hidden = total < 4;
+    }
+    for (var d=1; d<=31; d++){
+      var c=document.createElement('div'); c.className='c'; c.dataset.d=d; cal.appendChild(c);
+      c.addEventListener('click', function(){
+        var d=+this.dataset.d; if (d<=LOCK_UNTIL || done.indexOf(d)>=0 || wait.indexOf(d)>=0) return;
+        var k=picks.indexOf(d); if(k>=0) picks.splice(k,1); else picks.push(d); picks.sort(function(a,b){return a-b;}); paint();
+      });
+    }
+    phone.querySelector('[data-go]').addEventListener('click', function(){
+      if(!picks.length) return;
+      var t=document.createElement('div'); t.className='toast'; t.textContent='휴무를 신청했습니다. 출고 담당이 받아 주면 달력에 뜹니다.';
+      phone.appendChild(t); setTimeout(function(){t.remove();}, 2200);
+    });
+    paint();
+  }
+  build(document.getElementById('sheetPhone'), []);
+  build(document.getElementById('sheetPhone2'), [31]);
+})();
+(function fit(){var z=Math.min(1,(window.innerHeight-60)/860);document.querySelectorAll('.phone').forEach(function(ph){ph.style.zoom=z;});window.addEventListener('resize',function(){var z2=Math.min(1,(window.innerHeight-60)/860);document.querySelectorAll('.phone').forEach(function(ph){ph.style.zoom=z2;});});})();
+</script>
+</body>
+</html>
