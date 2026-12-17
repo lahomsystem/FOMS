@@ -11,6 +11,8 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Optional
 
+from sqlalchemy import or_
+
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.audit_order_context import order_audit_context
@@ -19,8 +21,10 @@ from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
 from foms.services.production.home_access import can_view_production_home
+from foms.services.production.materials_label import sheet_labels
 from foms.services.production.materials import (
     MaterialRefusal,
+    card_summary,
     clean_model_no,
     clean_name,
     clean_qty,
@@ -69,7 +73,7 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
     장마다 ``state`` = ``EMPTY``(아직 안 넣음) · ``FILLED``(넣음) · ``NONE``(자재 없음). ``changed`` = 넣은 뒤 그 장의 도면 key 가 바뀜.
 
     Returns:
-        ``{"order_id", "total", "done", "sheets": [{ident, no, key, filename, view_url, factory, state, changed, lines, none}]}``.
+        ``{"order_id", "total", "done", "summary"(카드 칸 글과 같은 값), "sheets": [{ident, no, key, filename, label, view_url, factory, state, changed, lines, none}]}``.
 
     Raises:
         MaterialRefusal: ``FORBIDDEN``(생산 화면을 볼 수 없음) · ``NOT_FOUND``.
@@ -83,7 +87,14 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
         uses.setdefault(row.drawing_ident, []).append(row)
     nones = {row.drawing_ident: row for row in db.query(ProductionMaterialNone).filter(ProductionMaterialNone.order_id == int(order_id)).all()}
     sheets, done = [], 0
-    for number, (entry, factory) in enumerate(current_factories(order.structured_data), 1):
+    totals: dict[tuple[str, str, str], Decimal] = {}
+    for rows in uses.values():  # 카드 칸 글과 같은 셈 — 빠진 장에 넣은 기록도 합계에 든다
+        for row in rows:
+            slot = (row.material_name, row.category, row.unit)
+            totals[slot] = totals.get(slot, Decimal(0)) + Decimal(str(row.qty))
+    pairs = current_factories(order.structured_data)
+    labels = sheet_labels(order.structured_data, [entry for entry, _factory in pairs])
+    for number, ((entry, factory), label) in enumerate(zip(pairs, labels), 1):
         ident = fix_ident(entry)
         if not ident:
             continue
@@ -92,37 +103,75 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
         keys = {r.drawing_key for r in rows} | ({mark.drawing_key} if mark is not None else set())
         done += 1 if state != "EMPTY" else 0
         sheets.append({
-            "ident": ident, "no": number, "key": entry["key"], "filename": entry.get("filename"), "view_url": entry.get("view_url"),
+            "ident": ident, "no": number, "key": entry["key"], "filename": entry.get("filename"), "label": label, "view_url": entry.get("view_url"),
             "factory": int(factory), "state": state, "changed": bool(keys) and keys != {entry["key"]},
             "lines": [_use_view(r) for r in rows],
             "none": ({"by_name": mark.by_name, "at": mark.at.isoformat() if mark.at else None} if mark is not None else None),
         })
-    return {"order_id": int(order_id), "total": len(sheets), "done": done, "sheets": sheets}
+    return {"order_id": int(order_id), "total": len(sheets), "done": done, "summary": card_summary(totals), "sheets": sheets}
 
 
 # --------------------------------------------------------------------------- #
 # 저장
 # --------------------------------------------------------------------------- #
-def _resolve_line(db: Any, raw: Any, old: dict[int, ProductionMaterialUse]) -> dict[str, Any]:
+def _name_key(name: Any) -> str:
+    """이름 비교 열쇠 — 공백을 모두 없애고 소문자로(목록의 켜 둔 이름 유일 규칙과 같다)."""
+    return "".join(str(name or "").split()).lower()
+
+
+def _catalog(db: Any, lines: list[Any], old: dict[int, ProductionMaterialUse]) -> tuple[dict[int, ProductionMaterial], dict[str, ProductionMaterial]]:
+    """이 저장에 필요한 목록 자재를 한 번 읽기로 — ``(id 로 찾기, 켜 둔 이름 열쇠로 찾기)``.
+
+    목록 id 로 넣은 줄(이 장에 이미 있는 자재는 제외)과 직접 적은 줄의 이름을 맞추는 데 쓴다. 필요한 줄이 없으면 읽지 않는다.
+    """
+    ids, free = set(), False
+    for raw in lines:
+        if not isinstance(raw, dict):
+            continue
+        mid = raw.get("material_id")
+        if mid is None or mid == "":
+            free = True
+        elif isinstance(mid, int) and not isinstance(mid, bool) and mid not in old:
+            ids.add(mid)
+    if not ids and not free:
+        return {}, {}
+    cond = ProductionMaterial.active.is_(True) if free else ProductionMaterial.id.in_(ids)
+    if free and ids:
+        cond = or_(cond, ProductionMaterial.id.in_(ids))
+    rows = db.query(ProductionMaterial).filter(cond).all()
+    return ({int(m.id): m for m in rows},
+            {_name_key(m.name): m for m in sorted(rows, key=lambda m: int(m.id)) if m.active})
+
+
+def _resolve_line(raw: Any, old: dict[int, ProductionMaterialUse],
+                  by_id: dict[int, ProductionMaterial], by_name: dict[str, ProductionMaterial]) -> dict[str, Any]:
     """줄 하나 → ``{material_id, name, category, unit, model_no, qty}``.
 
     ``material_id`` 가 있으면 목록의 자재를 따른다. 이 장에 이미 같은 자재가 있으면 그 줄의 이름 · 종류 · 단위 스냅샷을 그대로 쓴다
-    (목록을 고쳐도 옛 기록은 그대로 — 설계서 §1 스냅샷 원칙). 꺼 둔 자재를 새로 넣는 것은 거절. ``material_id`` 가 없으면 이름 · 단위를 직접 받는다.
+    (목록을 고쳐도 옛 기록은 그대로 — 설계서 §1 스냅샷 원칙). 꺼 둔 자재를 새로 넣는 것은 거절. ``material_id`` 가 없으면 이름 · 단위를 직접 받되,
+    이름이 켜 둔 목록 자재와 같으면(공백 · 대소문자 무시) 그 목록 자재로 넣는다.
     """
     if not isinstance(raw, dict):
         raise MaterialRefusal("BAD_REQUEST")
     material_id = raw.get("material_id")
+    mid, listed = None, None
     if material_id is None or material_id == "":
-        name, category, unit, mid = clean_name(raw.get("name")), "ETC", clean_unit(raw.get("unit")), None
+        name = clean_name(raw.get("name"))
+        listed = by_name.get(_name_key(name))
+        if listed is None:
+            category, unit = "ETC", clean_unit(raw.get("unit"))
+        else:
+            mid = int(listed.id)
     else:
         if isinstance(material_id, bool) or not isinstance(material_id, int):
             raise MaterialRefusal("BAD_REQUEST")
         mid = int(material_id)
+    if mid is not None:
         if mid in old:
             kept = old[mid]
             name, category, unit = kept.material_name, kept.category, kept.unit
         else:
-            material = db.get(ProductionMaterial, mid)
+            material = listed or by_id.get(mid)
             if material is None:
                 raise MaterialRefusal("NOT_FOUND", "자재를 찾을 수 없어요. 새로 불러올게요.")
             if not material.active:
@@ -133,11 +182,11 @@ def _resolve_line(db: Any, raw: Any, old: dict[int, ProductionMaterialUse]) -> d
 
 
 def merge_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """같은 자재(목록 id, 없으면 이름 · 단위) + 같은 모델 번호 줄은 수량을 더해 하나로 — 처음 나온 차례를 지킨다."""
+    """같은 자재(목록 id, 없으면 이름 · 단위) + 같은 모델 번호(대소문자 무시) 줄은 수량을 더해 하나로 — 처음 나온 차례를 지킨다."""
     merged: dict[tuple, dict[str, Any]] = {}
     for line in lines:
         who = ("id", line["material_id"]) if line["material_id"] is not None else ("name", line["name"].lower(), line["unit"])
-        slot = (who, line["model_no"] or "")
+        slot = (who, (line["model_no"] or "").lower())
         if slot in merged:
             merged[slot]["qty"] = clean_qty(merged[slot]["qty"] + line["qty"], line["unit"])
         else:
@@ -156,11 +205,12 @@ def _summary(number: int, lines: list[dict[str, Any]], none: bool) -> str:
     return f"{text} 외 {len(lines) - 1}" if len(lines) > 1 else text
 
 
-def _signature(lines: list[Any], none: bool) -> tuple:
-    """저장 전 · 후를 견주는 지문(바뀐 것이 없으면 이벤트도 남기지 않는다)."""
+def _signature(lines: list[Any], none: bool, keys: Any) -> tuple:
+    """저장 전 · 후를 견주는 지문(바뀐 것이 없으면 이벤트도 남기지 않는다). ``keys`` = 기록 · 표지가 가리키는 도면 key 들 —
+    도면이 바뀐 뒤 같은 수량으로 다시 저장하면 이 값이 달라서 새로 쓴다('도면 바뀜' 배지가 풀린다)."""
     rows = sorted((l["material_id"] or 0, l["name"], l["unit"], l["model_no"] or "", str(Decimal(str(l["qty"])).quantize(Decimal("0.1"))))
                   for l in lines)
-    return (bool(none), tuple(rows))
+    return (bool(none), tuple(rows), frozenset(keys))
 
 
 def save_sheet(db: Any, user: Any, order_id: int, ident: str, lines: Any, none: Any) -> dict[str, Any]:
@@ -199,12 +249,14 @@ def save_sheet(db: Any, user: Any, order_id: int, ident: str, lines: Any, none: 
                 .filter(ProductionMaterialUse.order_id == int(order_id), ProductionMaterialUse.drawing_ident == ident)
                 .order_by(ProductionMaterialUse.id).all())
     old_by_material = {int(r.material_id): r for r in old_rows if r.material_id is not None}
-    new_lines = [] if none else merge_lines([_resolve_line(db, raw, old_by_material) for raw in lines])
+    by_id, by_name = ({}, {}) if none else _catalog(db, lines, old_by_material)
+    new_lines = [] if none else merge_lines([_resolve_line(raw, old_by_material, by_id, by_name) for raw in lines])
     old_mark = db.get(ProductionMaterialNone, (int(order_id), ident))
 
     before = _signature([{"material_id": r.material_id, "name": r.material_name, "unit": r.unit, "model_no": r.model_no, "qty": r.qty}
-                         for r in old_rows], old_mark is not None)
-    after = _signature(new_lines, none)
+                         for r in old_rows], old_mark is not None,
+                        {r.drawing_key for r in old_rows} | ({old_mark.drawing_key} if old_mark is not None else set()))
+    after = _signature(new_lines, none, {entry["key"]} if (new_lines or none) else ())
     now, by_id, by_name = now_utc_naive(), getattr(user, "id", None), actor_name(user)
 
     if before != after:

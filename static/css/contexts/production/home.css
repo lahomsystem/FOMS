@@ -143,6 +143,8 @@
 }
 .foms-prod-home__btn:hover, .foms-prod-home__btn:focus-visible { background: var(--fph-brand-50); color: var(--fph-brand-dark); text-decoration: none; }
 .foms-prod-home__btn-ic { display: none; } /* [다시 받기] 돌림 그림 — 가로 태블릿에서만(아래 미디어쿼리, 시안 안 3) */
+.foms-prod-home__mat { margin-right: 2px; } /* 위 줄 '자재 목록' 단추(스위치 켠 때만, 설계서 2026-12-17-production-materials §6) — PC 키는 .foms-prod-page 가 [고치기]와 맞춘다 */
+.foms-prod-page .foms-prod-home__mat { min-height: 48px; }
 .foms-prod-home__offline {
   margin: 0;
   padding: 10px 20px;
@@ -1190,6 +1192,7 @@
   .foms-prod-home__tools .foms-prod-home__sync { flex: 0 0 10px; min-width: 10px; gap: 0; font-size: 0; }
   .foms-prod-home__tools .foms-prod-lang__btn { min-width: 36px; padding: 0 6px; }
   .foms-prod-home__tools .foms-prod-home__btn { min-height: 44px; min-width: 44px; padding: 0; }
+  .foms-prod-home__tools .foms-prod-home__mat { display: none; } /* 폰은 그림만 남기는 줄이라 글 단추는 두지 않는다(PC · 태블릿 몫) */
   .foms-prod-home__tools .foms-floor-sound [data-foms-floor-sound-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .foms-prod-home__tools .foms-fs__label { display: none; }
   .foms-prod-home__tools .foms-prod-home__btn[data-foms-home-reload] { margin-left: auto; font-size: 0; }

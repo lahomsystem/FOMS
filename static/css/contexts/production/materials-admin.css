@@ -1,0 +1,68 @@
+/* 생산 자재 목록 관리(/erp/production/materials) — 시안 docs/plans/mockups/2026-12-17-production-materials.html 탭 ④ (:119-141 · :143-169 · :24-25).
+   글자는 px 값을 시안 그대로 두고 calc(Npx * var(--foms-fs, 1)) 로 감싼다(손잡이를 따라간다). 모든 규칙은 .fpm-admin 안으로 좁힌다(전역 table · .btn 규칙과 안 섞이게).
+   종류 알약 색(k-*)은 시안 .k-* 와 같은 값 — 읽기 전용 표에서만 쓴다. */
+.fpm-admin-wrap { --fpm-line: #e3e6ee; --fpm-ink: #1f2430; --fpm-sub: #6b7280; --fpm-blue: #3b5bdb; --fpm-bluebg: #eef2ff; --fpm-green: #127a4a; --fpm-greenbg: #e8f7ef; }
+.fpm-admin { padding: 16px; color: var(--fpm-ink); font-size: calc(15px * var(--foms-fs, 1)); box-sizing: border-box; }
+.fpm-admin *, .fpm-admin *::before, .fpm-admin *::after { box-sizing: border-box; }
+
+.fpm-persona { background: #fffbe6; border: 1px solid #f3e3a1; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.6; }
+.fpm-persona b { color: #7a5a00; }
+
+.fpm-adm { display: grid; gap: 14px; }
+.fpm-panel { background: #fff; border: 1px solid var(--fpm-line); border-radius: 12px; padding: 14px; }
+.fpm-panel h3 { margin: 0 0 10px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpm-ink); }
+.fpm-panel h3 small { color: var(--fpm-sub); font-weight: 600; font-size: calc(13px * var(--foms-fs, 1)); margin-left: 6px; }
+
+/* 새 자재 넣기 */
+.fpm-newform { display: grid; grid-template-columns: 1.2fr 1fr .7fr 2fr auto auto; gap: 10px; align-items: end; }
+.fpm-newform label { font-size: calc(13px * var(--foms-fs, 1)); color: var(--fpm-sub); font-weight: 700; display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.fpm-newform label.fpm-ck { flex-direction: row; align-items: center; gap: 6px; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fpm-ink); padding-bottom: 10px; }
+.fpm-etcname { width: 100%; border: 1px solid #c9cfdb; border-radius: 10px; padding: 9px 10px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 400; color: var(--fpm-ink); background: #fff; }
+.fpm-save { margin-left: 0; background: var(--fpm-green); color: #fff; border: 0; border-radius: 12px; padding: 11px 20px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; white-space: nowrap; }
+
+/* 거르기 · 표 */
+.fpm-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fpm-sel { border: 1px solid var(--fpm-line); background: #fff; border-radius: 10px; padding: 9px 14px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpm-ink); cursor: pointer; }
+.fpm-sel.on { background: var(--fpm-bluebg); border-color: var(--fpm-blue); color: var(--fpm-blue); }
+.fpm-scroll { overflow-x: auto; }
+.fpm-tbl { width: 100%; border-collapse: collapse; font-size: calc(14px * var(--foms-fs, 1)); margin: 0; }
+.fpm-tbl th, .fpm-tbl td { padding: 9px 8px; border-bottom: 1px solid var(--fpm-line); text-align: right; white-space: nowrap; color: var(--fpm-ink); background: transparent; }
+.fpm-tbl th { color: var(--fpm-sub); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; background: #fafbfd; }
+.fpm-tbl td:first-child, .fpm-tbl th:first-child, .fpm-tbl td.l, .fpm-tbl th.l { text-align: left; }
+.fpm-admtbl td { vertical-align: middle; white-space: normal; }
+.fpm-admtbl tr.off td { opacity: .45; }
+.fpm-admtbl td:first-child { white-space: nowrap; }
+.fpm-by { font-size: calc(13px * var(--foms-fs, 1)); color: var(--fpm-sub); }
+
+/* 칸 · 모델 번호 알약 · 순서 단추 */
+.fpm-cell { border: 1px solid #d5dae5; border-radius: 8px; padding: 7px 9px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; background: #fff; color: var(--fpm-ink); }
+.fpm-cell.sm { width: 70px; }
+.fpm-cell.fpm-addm { width: 150px; font-weight: 500; font-size: calc(14px * var(--foms-fs, 1)); border-style: dashed; }
+.fpm-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.fpm-mchip { display: inline-flex; align-items: center; gap: 4px; background: #f1f3f8; border-radius: 999px; padding: 4px 6px 4px 11px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+.fpm-mchip button { border: 0; background: #dfe3ec; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: calc(13px * var(--foms-fs, 1)); line-height: 1; padding: 0; color: var(--fpm-ink); }
+.fpm-mini { border: 1px solid var(--fpm-line); background: #fff; border-radius: 6px; padding: 3px 7px; margin-right: 2px; cursor: pointer; font-size: calc(11px * var(--foms-fs, 1)); color: var(--fpm-ink); }
+
+/* 스위치 · 알약(보기만 하는 사람) */
+.fpm-sw { position: relative; display: inline-block; width: 46px; height: 26px; margin: 0; vertical-align: middle; }
+.fpm-sw input { opacity: 0; width: 0; height: 0; }
+.fpm-sw span { position: absolute; inset: 0; background: #cfd5e1; border-radius: 999px; cursor: pointer; transition: .15s; }
+.fpm-sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .15s; }
+.fpm-sw input:checked + span { background: var(--fpm-green); }
+.fpm-sw input:checked + span::after { left: 23px; }
+.fpm-sw input:focus-visible + span { outline: 2px solid var(--fpm-blue); outline-offset: 2px; }
+.fpm-pill { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 800; background: #f1f3f8; color: #4b5563; }
+.fpm-pill.g { background: var(--fpm-greenbg); color: var(--fpm-green); }
+.fpm-pill.k-mdf18 { background: #e0f2fe; color: #075985; }
+.fpm-pill.k-pb15 { background: #ede9fe; color: #5b21b6; }
+.fpm-pill.k-mdf27 { background: #d8f5ef; color: #0f766e; }
+.fpm-pill.k-add { background: #ffe8d6; color: #9a3f00; }
+.fpm-pill.k-etc { background: #f1f3f8; color: #4b5563; }
+
+/* 토스트 */
+.fpm-toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #1f2430; color: #fff; border-radius: 12px; padding: 14px 22px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; display: none; z-index: 2000; }
+.fpm-toast.is-on { display: block; }
+
+@media (max-width: 900px) {
+  .fpm-newform { grid-template-columns: 1fr 1fr; }
+}

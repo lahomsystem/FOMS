@@ -37,6 +37,7 @@ from foms.services.production.factory_constants import FACTORIES
 from foms.services.production.part_access import can_override_marks, writable_factories
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_marks_query import order_marks
+from foms.services.production.materials_card import material_cell
 from foms.services.production.part_progress import step_api_extras
 from foms.services.production.pc_sheet import START_NOTE, build_part_sheet
 from foms.services.production.pc_view import pc_row_view
@@ -67,13 +68,14 @@ def _customer(order: Order, sd: dict[str, Any]) -> str:
     return str(customer.get("name") or order.customer_name or "-")
 
 
-def _row_html(order: Order, sd: dict[str, Any], marks: list[Any], starts: dict[int, Any]) -> dict[str, Any]:
-    """그 줄의 PC 공정 칸 · 상태 칸 HTML 과 늦음 표(생산 단계가 아니면 비운다 — 화면은 칸을 그대로 둔다)."""
+def _row_html(order: Order, sd: dict[str, Any], marks: list[Any], starts: dict[int, Any], mat: Any = None) -> dict[str, Any]:
+    """그 줄의 PC 공정 칸 · 상태 칸 HTML 과 늦음 표(생산 단계가 아니면 비운다 — 화면은 칸을 그대로 둔다). ``mat`` = 자재 칸 값(스위치 켬만)."""
     if read_main_stage(order) != "PRODUCTION":
         return {"cells_html": None, "status_html": None, "late": None}
     today = get_today_kst()
     row = pc_row_view(int(order.id), sd, order.erp_construction_date, marks, starts.get(int(order.id)),
                       int(order.id) in starts, today, ship=ship_fields(order, today))
+    row["mat"] = mat  # 다시 그린 공정 칸에도 자재 칸이 남게(materials_card.material_cell — 꺼짐이면 None, 칸 없음)
     return {"cells_html": str(get_template_attribute(PC_MACROS, "pc_steps")(row)),
             "status_html": str(get_template_attribute(PC_MACROS, "pc_status")(row)),
             "late": (row.get("pc_late") or {}).get("level")}
@@ -102,6 +104,7 @@ def api_part_sheet():
             return _fail(404, "NOT_FOUND", "주문을 찾을 수 없어요.")
         marks = order_marks(db, order_id)
         starts = fetch_production_current_run_starts(db, [order])
+        mat = material_cell(db, order, user)
     except SQLAlchemyError:
         db.rollback()
         return _fail(500, "READ_FAILED", "도면 목록을 받아 오지 못했어요. 잠시 뒤 다시 해 주세요.")
@@ -121,7 +124,7 @@ def api_part_sheet():
     data = {"order_id": order_id, "customer_name": _customer(order, sd), "can_write": can_write,
             "me": getattr(user, "id", None), "has_run": has_run,
             "start_note": START_NOTE if in_production and not has_run else None,
-            **sheet, **step_api_extras(sd, marks), **_row_html(order, sd, marks, starts),
+            **sheet, **step_api_extras(sd, marks), **_row_html(order, sd, marks, starts, mat),
             **confirm_extras(sd)}  # 막힌 도면이 있으면 [모두 완료 처리] 확인 창 본문 재료(2026-11-25 §2-4)
     response = jsonify({"success": True, "data": data, "error": None})
     response.headers["Cache-Control"] = "private, no-store"

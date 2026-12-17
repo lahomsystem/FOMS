@@ -107,22 +107,44 @@ def test_free_names_groups_and_promote_links_old_rows(client, switch_on):
     assert again.status_code == 404
 
 
+def test_list_puts_switched_off_materials_at_the_bottom_and_reorder_keeps_them_there(client, switch_on):
+    a, b = _material("가", order=10), _material("나", order=20, active=False)
+    c, d = _material("다", order=30), _material("라", order=40)
+    _login(client, _person("김재단"))
+    assert [m["id"] for m in client.get(LIST).get_json()["data"]["materials"]] == [a, c, d, b]  # 끈 "나"는 순서 20이어도 맨 아래
+    got = client.post(f"{LIST}/reorder", json={"ids": [d, a, c, b]}).get_json()["data"]["materials"]
+    assert [m["id"] for m in got] == [d, a, c, b] and got[-1]["active"] is False
+    ids = [m["id"] for m in client.post(f"{LIST}/reorder", json={"ids": [c]}).get_json()["data"]["materials"]]
+    assert ids == [c, d, a, b]  # 안 보낸 줄은 옛 차례(켜진 것 먼저)
+
+
+def test_free_names_tell_who_wrote_last(client, switch_on):
+    o1, o2 = _order(1), _order(1)
+    _login(client, _person("이진우"))
+    assert put(client, o1, _idents(o1)[0], [{"name": "접착제", "unit": "통", "qty": 1}]).status_code == 200
+    first = {n["name"]: n for n in client.get(f"{LIST}/free-names").get_json()["data"]["names"]}["접착제"]
+    assert first["last_by_name"] == "이진우" and first["last_at"]
+    _login(client, _person("박공장"))
+    assert put(client, o2, _idents(o2)[0], [{"name": " 접착제 ", "unit": "통", "qty": 2}, {"name": "실리콘", "unit": "개", "qty": 1}]).status_code == 200
+    got = {n["name"]: n for n in client.get(f"{LIST}/free-names").get_json()["data"]["names"]}
+    assert got["접착제"]["count"] == 2 and got["접착제"]["last_by_name"] == "박공장"  # 같은 이름 묶음에서 가장 나중에 적은 사람
+    assert got["실리콘"]["last_by_name"] == "박공장"
+
+
 def test_promote_name_clash_with_other_unit_is_409(client, switch_on):
-    _material("접착제", unit="장", category="ETC")
     oid = _order(1)
     _login(client, _person("김재단"))
-    assert put(client, oid, _idents(oid)[0], [{"name": "접착제", "unit": "통", "qty": 1}]).status_code == 200
+    assert put(client, oid, _idents(oid)[0], [{"name": "접착제", "unit": "통", "qty": 1}]).status_code == 200  # 목록에 만들기 전에 적은 줄
+    _material("접착제", unit="장", category="ETC")
     resp = client.post(f"{LIST}/promote", json={"name": "접착제", "unit": "통"})
     assert resp.status_code == 409 and code(resp) == "NAME_DUPLICATE"
 
 
 def test_promote_links_to_existing_same_name_same_unit(client, switch_on):
-    mid = _material("접착제", unit="통", category="ETC")
     oid = _order(1)
     _login(client, _person("김재단"))
-    assert put(client, oid, _idents(oid)[0], [{"name": "접착제", "unit": "통", "qty": 1}]).status_code == 200
-    data = client.post(f"{LIST}/promote", json={"name": "접 착제", "unit": "통"}).get_json()  # 띄어쓰기 달라도 같은 이름
-    assert data is not None
+    assert put(client, oid, _idents(oid)[0], [{"name": "접착제", "unit": "통", "qty": 1}]).status_code == 200  # 목록에 만들기 전에 적은 줄
+    mid = _material("접착제", unit="통", category="ETC")
     resp = client.post(f"{LIST}/promote", json={"name": "접착제", "unit": "통"})
     assert resp.status_code == 200
     body = resp.get_json()["data"]

@@ -50,11 +50,8 @@ from foms.services.production.ship_dates import ship_fields, wish_text
 from foms.services.production.sync_blocks import DONE_BLOCK
 from foms.services.production.cancel_rows import cancel_rows
 from foms.services.production_change_alerts import collect_production_tombstones, production_tombstone_orders
-from foms.services.production_home_changes import (
-    DONE_ALL_VALUE,
-    production_home_attach_change_by,
-    production_home_changes_view,
-)
+from foms.services.production_home_changes import DONE_ALL_VALUE, production_home_attach_change_by, production_home_changes_view
+from foms.services.production.materials_card import attach_material_cells, user_may_use
 from foms.services.production_sheet_view import build_production_sheet_view
 from foms.services.production_home_days import production_home_days, restripe
 from foms.services.production_home_read_model import (
@@ -373,6 +370,7 @@ def erp_production_home():
         attach_late_rows(rows + pre, today)  # 태블릿 · 폰 날짜 줄 늦음 글(PC 와 같은 값 · 같은 글, UI 평가 B1) — 쿼리 0
     if request.args.get('view') == PANEL_VIEW:
         return _step_panel_response(db, tab, surface, rows, flags, user)  # '내 공정' 판 하나(누른 줄) — 행 읽기 뒤 [끝] 확인 창 자료만 +1
+    attach_material_cells(db, rows + pre, tab=tab, pc_view=flags['pc_view'], user=user)  # 카드 자재 칸(스위치 켬 · 날짜 탭만) — 쿼리 +1, 꺼짐 0
     scene = _factory_scene(user, rows, flags['pc_view'])  # 2공장 칸(켜졌을 때만) — 날짜 묶기 전에 단다
     past_hidden = stats['past_hidden']
     # 취소된 주문(묘비 후보, 쿼리 1) — 날짜 장 '취소' 묶음(사장님 2026-12-01 "가.")과 아래 '바뀐 것' 묘비가 같은 한 번을 쓴다. 날 조각은 날짜 탭만.
@@ -440,6 +438,7 @@ def erp_production_home():
         factory_now=scene['label'],
         factory_scene=scene['on'],  # 공장 칩 CSS 를 실을지(home_styles.html)
         pc_sheet_open=pc_sheet_open_part(tab, flags['pc_view']),  # '남은 공정' 막힘 칸에서 온 PC 날짜 탭 = 그 공정 창 바로(답 247 (가))
+        flag_production_materials=user_may_use(user),  # 자재 칸 · 창 · 단추는 쓰는 사람에게만(프리랜서 · 협력사 제외)
     ))
     apply_ept_b7_render_headers(response, route_id='erp_production_home', render_ms=(time.perf_counter() - _t0) * 1000)
     apply_erp_shell_fragment_headers(response, request, etag_ignore=_ETAG_VOLATILE)
