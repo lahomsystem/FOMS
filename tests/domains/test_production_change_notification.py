@@ -385,7 +385,7 @@ def test_hook_trash_delete_order(client):
 
 def test_item_cancel_kind_has_label_and_never_merges(app):
     """품목 취소는 라벨 '품목 취소'로, merge=False 라 1분 안에 두 번 와도 팀마다 row 가 둘(첫 품목 이름이 안 사라진다)."""
-    from foms.services.notifications.production_change import _KIND_LABEL, TARGET_TEAMS
+    from foms.services.notifications.production_change import _KIND_LABEL
 
     assert _KIND_LABEL["item_cancel"] == "품목 취소"
     actor = _make_user("item_cancel_actor", team="CS")
