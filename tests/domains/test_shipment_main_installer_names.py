@@ -93,14 +93,30 @@ def test_시공_화면_시공자_칸_거르기도_줄_종류로(app) -> None:
     assert day_absent.absent_pairs(rows, worker=MAIN) == {(order.id, VISIT)}
 
 
-def test_폰_세부_창_시공_줄은_고르기_단추가_없다(app, monkeypatch) -> None:
+def test_폰_세부_창_본_시공자_줄은_본_시공자_칸을_고친다(app, monkeypatch) -> None:
+    """사장님 2026-12-17 — 본 시공자 줄도 폰에서 고른다. 단추는 본 시공자 이름을 받고, 저장은 main_row 로 본 시공자 칸만."""
     monkeypatch.setattr(phone_sheet, "can_edit_shipment", lambda _u: True)
     monkeypatch.setattr(phone_sheet, "is_list_freelancer", lambda _u: False)
     order, old = _order(), _order(main=False)
     user = _user("가짜출고팀")
-    assert phone_sheet.phone_assign_view(order, [], None, {}, user, is_as=False) is None
-    assert phone_sheet.phone_assign_view(order, [], None, {}, user, is_as=True) is not None
-    assert phone_sheet.phone_assign_view(old, [], None, {}, user, is_as=False) is not None  # 대조군
+    main = phone_sheet.phone_assign_view(order, [], None, {}, user, is_as=False)
+    assert main is not None and main["main"] is True and main["main_workers"] == [MAIN]
+    as_row = phone_sheet.phone_assign_view(order, [], None, {}, user, is_as=True)
+    assert as_row is not None and as_row["main"] is False and as_row["main_workers"] == []
+    plain = phone_sheet.phone_assign_view(old, [], None, {}, user, is_as=False)  # 대조군 — 본 시공자 칸이 없는 주문
+    assert plain is not None and plain["main"] is False
+    monkeypatch.setattr(phone_sheet, "can_edit_shipment", lambda _u: False)
+    assert phone_sheet.phone_assign_view(order, [], None, {}, user, is_as=False) is None  # 권한 없으면 그대로 없다
+
+
+def test_폰_세부_창_틀은_본_시공자_줄에_표시를_단다() -> None:
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[2] / "templates/shipment/partials/shipment_phone_sheet.html").read_text(encoding="utf-8")
+    assert "' data-ship-main-row' if phone_assign.main" in src
+    assert src.count('<div class="ship-ph-wk"{{ _wk_main }}') == 2  # 품목 여럿 · 하나 둘 다
+    assert "data-workers='{{ _wk_names|tojson }}'" in src
+    assert "_load_edit = _edit and phone_assign and not phone_assign.main" in src  # 상차지는 예전처럼 읽기만
 
 
 def _render_tablet_grid(flask_app, order: Order, *, main_row: bool) -> str:
