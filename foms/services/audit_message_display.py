@@ -137,6 +137,11 @@ _CHECKLIST_FIELDS = frozenset({
 #: SQL 로 물을 수 있고, 화면에는 여기 라벨로 나온다. 사전에 없는 코드는 코드 자체를
 #: 보여준다(감추지 않는다 — 새 배선이 라벨을 빠뜨려도 로그는 남는다).
 ACTION_LABELS: dict[str, str] = {
+    # --- 시공팀 휴무 신청 (2026-12-17) ---
+    "INSTALLER_DAYOFF_REQUEST": "시공팀 휴무 신청",
+    "INSTALLER_DAYOFF_CANCEL": "시공팀 휴무 신청 취소",
+    "INSTALLER_DAYOFF_APPROVE": "시공팀 휴무 받아 줌",
+    "INSTALLER_DAYOFF_REJECT": "시공팀 휴무 안 됨",
     # --- 네이버 스마트스토어 수집 (NAVER-INGEST-01) ---
     "NAVER_INGEST_RUN_NOW": "네이버 수집 수동 실행",
     "NAVER_INGEST_BACKFILL_ENQUEUE": "네이버 과거 주문 소급 수집 요청",
