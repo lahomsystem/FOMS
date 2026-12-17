@@ -124,6 +124,16 @@ def build_detail(db: Any, *, focus: Any, user: Any, mine_only: bool, partner_org
     return {"orders": orders, "date": day, "date_label": day_label(day), "worker": worker, "focus_id": focus.id}
 
 
+def mark_wish_rows(rows: list[dict], orders: list[Any]) -> None:
+    """상세 왼쪽 목록 틀은 줄 사전(build_construction_row_dtos)을 받는다 — 주문에 단 희망일 표식을 줄 사전으로 옮긴다."""
+    by_id = {o.id: o for o in orders if getattr(o, ROW_IS_WISH_ATTR, False)}
+    for row in rows:
+        order = by_id.get(row.get("id"))
+        if order is not None:
+            row[ROW_IS_WISH_ATTR] = True
+            row[ROW_WISH_TIME_ATTR] = getattr(order, ROW_WISH_TIME_ATTR, "")
+
+
 def build_undated(db: Any, *, user: Any, mine_only: bool, partner_org: str, date_arg: Any, worker_arg: Any) -> dict:
     """``?undated=1`` 상세 왼쪽 = 날짜 미정 집(D43 a51) — 첫 화면과 같은 범위 · 사람 칸, 캡 200(넘치면 ``more``).
 
