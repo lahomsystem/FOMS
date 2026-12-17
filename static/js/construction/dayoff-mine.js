@@ -83,8 +83,14 @@
 
   async function onCancel(btn) {
     if (btn.disabled) return;
-    btn.disabled = true;
     var id = btn.getAttribute('data-fdo-cancel');
+    // 한 신청에 날이 여럿이면 다 같이 취소된다 — 누르기 전에 날짜를 보여 주고 묻는다(사장님 12-17)
+    var req = ((D.data && D.data.requests) || []).filter(function (r) { return String(r.id) === String(id); })[0];
+    var days = (req && req.dates) || [];
+    var what = days.length ? days.map(function (d) { return D.md(d); }).join(', ') : '이 날';
+    var msg = days.length > 1 ? '같이 신청한 ' + what + '이 모두 취소됩니다. 취소할까요?' : what + ' 휴무 신청을 취소할까요?';
+    if (!window.confirm(msg)) return;
+    btn.disabled = true;
     var res = await D.post(API + '/' + encodeURIComponent(id) + '/cancel', {});
     if (!res.success) { btn.disabled = false; D.toast(res.error, 4000); return; }
     D.toast('휴무 신청을 취소했습니다.');
