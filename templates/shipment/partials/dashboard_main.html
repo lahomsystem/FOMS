@@ -514,10 +514,10 @@
                 {% set drawing_managers = [shipment.get('drawing_manager')] %}
                 {% endif %}
                 {% set construction_worker_values = r.ship_row_workers if r.ship_row_workers is defined else (shipment.get('construction_workers') or []) %}
-                {#- 본 시공자를 보이는 끝난 시공 줄(r.ship_row_main)은 시공자를 읽기만 — 여기서 저장하면 지금 시공자 칸(AS 담당)이 본 시공자로 덮인다. -#}
+                {#- 본 시공자를 보이는 끝난 시공 줄(r.ship_row_main) — 칸 글 입력은 읽기만(지금 시공자 칸에 저장되므로), 카드 단추는 칸의 data-ship-main-row 로 본 시공자 칸만 고친다(2026-12-17 사장님 결정). -#}
                 {% set _wk_main = r.ship_row_main is defined and r.ship_row_main %}
                 {% set _wk_edit = can_edit_shipment and not _wk_main %}
-                {% set _wk_assign = _pc_assign and not _wk_main %}
+                {% set _wk_assign = _pc_assign %}
                 {% set worker_ns = namespace(values=[]) %}
                 {% for w in construction_worker_values %}
                 {% if w|string|trim %}
@@ -826,7 +826,7 @@
                   {%- set _marks = sep_marks(_sepv) %}
                   {#- 품목 줄로 나뉜 칸은 이름의 종류 배지를 품목 칸마다 붙이고, 나머지 표시(상차 · 품목 나누기 필요 · 설정에 없는 이름)는 칸 아래 한 줄. -#}
                   {%- set _marks_rest = sep_marks(_sepv, badges=false) if _il_multi else '' %}
-                  <td class="shipment-field-cell shipment-worker-cell{% if _pc %} has-wk-btn{% endif %}{% if _marks and not _il_multi %} has-sep-marks{% endif %}{% if _il_multi %} has-iw{% endif %}" data-col-key="construction_workers" data-label="시공자"
+                  <td{% if _wk_main %} data-ship-main-row{% endif %} class="shipment-field-cell shipment-worker-cell{% if _pc %} has-wk-btn{% endif %}{% if _marks and not _il_multi %} has-sep-marks{% endif %}{% if _il_multi %} has-iw{% endif %}" data-col-key="construction_workers" data-label="시공자"
                     data-worker-bg-color="{{ worker_bg_color }}"
                     data-worker-text-color="{{ worker_text_color }}"
                     {%- if _il_multi and _wk_assign %} {{ iw_attrs(_il, r, _pc.no, (orderer ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}

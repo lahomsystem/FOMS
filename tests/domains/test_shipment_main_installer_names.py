@@ -116,22 +116,24 @@ def _render_tablet_grid(flask_app, order: Order, *, main_row: bool) -> str:
                                can_edit_shipment=True, shipment_freelancer_view=False)
 
 
-def test_태블릿_표_본_시공자_줄은_이름만(app) -> None:
+def test_태블릿_표_본_시공자_줄은_본_시공자_칸을_고친다(app) -> None:
+    """2026-12-17 사장님 결정 — 본 시공자 줄도 고를 수 있고, 칸 표시(data-ship-main-row)로 저장이 본 시공자 칸만 고친다."""
     order = _order()
     attach_shipment_row_kinds([order], target_date=CONS)
     # 라우트가 붙이는 값과 같은 판정(foms/web/shipment/dashboard.py — 시공 줄이고 본 시공자 칸이 있으면 참).
     assert (not row_is_as(order) and has_main(order.structured_data)) is True
-    locked = _render_tablet_grid(app, order, main_row=True)
-    assert MAIN in locked and "data-ship-worker-cell" not in locked
-    open_ = _render_tablet_grid(app, order, main_row=False)  # 대조군: 고칠 수 있는 줄엔 단추가 있다
-    assert "data-ship-worker-cell" in open_
+    main = _render_tablet_grid(app, order, main_row=True)
+    assert MAIN in main and "data-ship-worker-cell" in main and "data-ship-main-row" in main
+    plain = _render_tablet_grid(app, order, main_row=False)  # 대조군: 보통 줄엔 표시가 없다
+    assert "data-ship-worker-cell" in plain and "data-ship-main-row" not in plain
 
 
 def test_PC_표_본_시공자_줄은_편집_칸을_감춘다(app) -> None:
     from pathlib import Path
 
     src = Path("templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    cell = src[src.index('<td class="shipment-field-cell shipment-worker-cell'):src.index('data-label="담당자"')]
+    cell = src[src.index('class="shipment-field-cell shipment-worker-cell'):src.index('data-label="담당자"')]
+    assert '<td{% if _wk_main %} data-ship-main-row{% endif %} class="shipment-field-cell shipment-worker-cell' in src
     assert "r.ship_row_main" in src and "r.ship_row_workers" in src
     assert "can_edit_shipment" not in cell and "_pc_assign" not in cell  # 칸 안 단추는 모두 _wk_edit · _wk_assign 로 막는다
 

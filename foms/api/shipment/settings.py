@@ -45,6 +45,7 @@ from foms.services.shipment.item_load import UnknownItemError, apply_item_load_t
 from foms.services.shipment.separate_install import separate_map
 from foms.services.shipment.as_recommendation_commit import _invalidate_after_commit as invalidate_after_as_recommendation_commit
 from foms.services.shipment.as_recommendation_sync import sync_linked_as_workers
+from foms.services.shipment.main_installers import edit_main, has_main, main_view
 from foms.services.shipment.writer import (
     CONSTRUCTION_WORKERS_MAX,
     apply_shipment_settings,
@@ -226,6 +227,11 @@ _LOAD_SHAPE_MESSAGE = "상차지 값이 올바르지 않아요"
 _LOAD_UNKNOWN_MESSAGE = "상차지는 1공장 · 2공장 · 두 곳 중 하나예요"
 _LOAD_NO_ITEM_MESSAGE = "없는 제품이에요. 새로 고친 뒤 다시 골라 주세요"
 _LOAD_FREELANCER_MESSAGE = "프리랜서는 상차지를 바꿀 수 없어요"
+# 본 시공자 줄(시공 뒤 AS 가 난 주문의 원래 시공일 줄) — 시공자만 고친다(2026-12-17 사장님 결정, main_installers.edit_main).
+_MAIN_ROW_KEY = "main_row"
+_MAIN_ROW_ONLY_WORKERS_MESSAGE = "본 시공자 줄에서는 시공자만 바꿀 수 있어요"
+_MAIN_ROW_MISSING_MESSAGE = "본 시공자 칸이 없는 주문이에요. 새로 고친 뒤 다시 골라 주세요"
+_MAIN_ROW_OTHER_KEYS = frozenset({"site_extra", "construction_time", _ITEM_LOAD_KEY, "as_note", "as_seq"})
 
 
 class _ItemWorkersRefused(Exception):
@@ -334,6 +340,10 @@ def api_erp_shipment_update(order_id: int):
         if mixed_lists(requested, separate_map(load_erp_shipment_settings())):
             return _refuse(422, MIXED_ITEM_MESSAGE, "ITEM_WORKERS_MIXED")
 
+    main_row = bool(isinstance(payload, dict) and payload.pop(_MAIN_ROW_KEY, False))
+    if main_row and _MAIN_ROW_OTHER_KEYS & set(payload):
+        return _refuse(400, _MAIN_ROW_ONLY_WORKERS_MESSAGE, "MAIN_ROW_ONLY_WORKERS")
+
     if _ITEM_LOAD_KEY in payload and not isinstance(payload.get(_ITEM_LOAD_KEY), dict):
         return _refuse(400, _LOAD_SHAPE_MESSAGE, "ITEM_LOAD_INVALID")
 
@@ -357,10 +367,17 @@ def api_erp_shipment_update(order_id: int):
     def _mutate(session_, orders):
         target = orders[0]
         old_sd = copy.deepcopy(getattr(target, "structured_data", None) or {})
-        new_sd = apply_shipment_settings(
-            getattr(target, "structured_data", None), payload,
-            sep_map=_workers_sep_map(payload, getattr(target, "structured_data", None)),
-        )
+        def _apply(sd_in):
+            return apply_shipment_settings(sd_in, payload, sep_map=_workers_sep_map(payload, sd_in))
+        if main_row:  # 본 시공자 칸만 고친다 — 지금 시공자 칸(AS 담당)은 그대로
+            if not has_main(old_sd):
+                raise _ItemWorkersRefused(_MAIN_ROW_MISSING_MESSAGE, "MAIN_ROW_MISSING")
+            try:
+                new_sd = edit_main(old_sd, _apply)
+            except ValueError as exc:
+                raise _ItemWorkersRefused(str(exc), "MAIN_ROW_EMPTY") from exc
+        else:
+            new_sd = _apply(getattr(target, "structured_data", None))
         # 합친 목록이 10명을 넘으면 막는다(§5.2 — 지금 상한 · AS 추천 이름 복사가 10명에서 자른다). 잠금 안에서 던져 되감는다.
         if is_split(new_sd) and len(order_names(new_sd)) > CONSTRUCTION_WORKERS_MAX:
             raise _ItemWorkersRefused(TOO_MANY_MESSAGE.format(limit=CONSTRUCTION_WORKERS_MAX), "ITEM_WORKERS_TOO_MANY")
@@ -443,7 +460,7 @@ def api_erp_shipment_update(order_id: int):
     load_changes = captured.get("load") or {}
     # AS 내용 · AS 순서(2026-12-08)도 출고 표에 바로 보여야 한다 — 출고 캐시(최대 300초)를 같이 비운다.
     as_keys = {"as_note", "as_seq"} & set(payload)
-    if not result.replayed and worker_keys:
+    if not result.replayed and worker_keys and not main_row:
         _sync_linked_as_workers(db, order, actor_id)
     if not result.replayed and (worker_keys or load_changes or as_keys):
         _invalidate_shipment_after_workers(order)
@@ -453,6 +470,8 @@ def api_erp_shipment_update(order_id: int):
         "mutation_receipt": result.read_receipt_id,
     }
     saved_sd = getattr(order, "structured_data", None) if worker_keys else None
+    if main_row and saved_sd is not None:
+        saved_sd = main_view(saved_sd)  # 화면 칸이 본 시공자를 다시 그리게
     if worker_keys:
         data["construction_workers"] = order_names(saved_sd)
     if ITEM_WORKERS_KEY in worker_keys or (worker_keys and is_split(saved_sd)):
