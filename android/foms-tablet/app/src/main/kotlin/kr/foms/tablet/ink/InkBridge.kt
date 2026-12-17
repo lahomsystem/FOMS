@@ -7,6 +7,7 @@ import android.webkit.WebView
 import kr.foms.tablet.ShellConfig
 import kr.foms.tablet.diag.DiagJson
 import kr.foms.tablet.diag.DiagQueue
+import kr.foms.tablet.pen.PenGateConfig
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -62,6 +63,9 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
         private set
     var tool = InkTool("pen", Color.BLACK, 3f, 1f)
         private set
+    /** 펜 문턱 값. 웹이 open 에 gate 를 보내면 그 값, 없거나 이상하면 앱 기본값(0.3.8+). */
+    var gateConfig = PenGateConfig()
+        private set
 
     /** 앱이 펜을 가로채도 되는가(hello · ready 뒤, open 이고 lock 이 아니며 자리를 안다). */
     val capturing: Boolean
@@ -84,6 +88,7 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
                 baseW = o.optDouble("base_w", 0.0).toFloat()
                 baseH = o.optDouble("base_h", 0.0).toFloat()
                 readTool(o)
+                gateConfig = readGate(o)
                 lock = false
                 open = true
                 listener?.onToolChanged()
@@ -138,6 +143,20 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
         }
         val d = o.optDouble("dpr", 0.0).toFloat()
         if (d > 0f) dpr = d
+    }
+
+    /**
+     * open 의 gate {on, off, confirm, revive_px}. 빠진 칸은 앱 기본값, 숫자가 아니거나 규칙에 어긋나면 통째로 기본값.
+     * 옛 웹(gate 없음)도 기본값이다.
+     */
+    private fun readGate(o: JSONObject): PenGateConfig {
+        val g = o.optJSONObject("gate") ?: return PenGateConfig()
+        fun num(key: String): Double {
+            if (!g.has(key) || g.isNull(key)) return Double.NaN
+            val v = g.opt(key)
+            return if (v is Number) v.toDouble() else Double.POSITIVE_INFINITY // 숫자가 아니면 기본값으로 돌린다
+        }
+        return PenGateConfig.fromWeb(num("on"), num("off"), num("confirm"), num("revive_px"))
     }
 
     private fun readTool(o: JSONObject) {

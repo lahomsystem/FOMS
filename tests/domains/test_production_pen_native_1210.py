@@ -48,6 +48,8 @@ def test_앱이면_화면을_열_때_받고_hello_뒤_ready_전에는_웹_펜_�
     opened = ready["native"]["sent"][1]
     assert opened["t"] == "open" and opened["tool"] == "pen" and opened["dpr"] == 2 and opened["alpha"] == 1
     assert set(opened["rect"]) == {"x", "y", "w", "h"} and opened["base_w"] > 0 and opened["base_h"] > 0
+    # 12-17 앱 0.3.8+ 펜 문턱 — 웹 한 곳(GATE)에서 보낸다. revive_px 0 = 힘이 빠졌다 다시 누르면 선을 끊는다
+    assert opened["gate"] == {"on": 0.09, "off": 0.09, "confirm": 0.2, "revive_px": 0}
     # 12-16 확대해도 위 메뉴는 펜이 안 먹게 — 보이는 그림 칸(svg ∩ 칸)을 따로 보낸다(앱 0.3.7+)
     assert set(opened["clip"]) == {"x", "y", "w", "h"} and opened["clip"]["w"] <= opened["rect"]["w"] + 0.1
     assert ready["native"]["state"]["open"] is True and ready["native"]["state"]["lock"] is False

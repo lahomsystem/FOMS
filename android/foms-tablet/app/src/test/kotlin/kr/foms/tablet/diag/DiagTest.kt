@@ -111,6 +111,14 @@ class DiagTest {
     }
 
     @Test
+    fun 다시_눌러_끊은_앞_획은_cut_1_을_적는다() {
+        val m = DiagSummary.app(true, 40, 200L, 0.5f, 3, 12f, 0, joined = false, cut = true)
+        assertServerRules(m)
+        assertEquals(1, m["cut"])
+        assertEquals(null, DiagSummary.app(true, 40, 200L, 0.5f, 0, 0f, 0, joined = false)["cut"])
+    }
+
+    @Test
     fun 앱_잉크_요약에_움직인_길이_범위_간격_기기를_적는다() {
         val m = DiagSummary.app(false, 3, 17L, 0.0256f, 0, 0f, 0, joined = false,
             lenPx = 4.26f, boxPx = 3.04f, gapMs = 240L, model = DiagSummary.devTag("BT1226SS"))
