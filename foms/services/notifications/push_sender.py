@@ -183,6 +183,9 @@ _DEFAULT_P1_TYPES = frozenset(
         # 시공팀이라도 이 두 종류는 muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES 로 상태 · 푸시가 만들어진다.
         "INSTALLER_ASSIGNED",
         "INSTALLER_DAYOFF_DECIDED",
+        # 기사님이 [시공 완료]를 누르면 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에도(사장님 12-17 "폰 푸시도").
+        # 시공팀은 이 종류가 꺼진 팀이라 받지 않는다(muted_teams).
+        "CONSTRUCTION_DONE",
         # 워커 정지. 이 알림만은 **rq 를 거치지 않고** 감시자(SIDEFX)가 직접 발송한다 —
         # 큐가 죽었다는 사실을 큐에 넣어 알릴 수는 없다(2026-09-08 사고).
         "WORKER_STALLED",
