@@ -13,6 +13,13 @@ import json
 import re
 from typing import Any
 
+from foms.services.construction.address_region import (  # noqa: F401  (옛 이름 그대로 다시 내보낸다)
+    REGION_GWANGJU_METRO,
+    REGION_OTHER,
+    address_city,
+    address_dong,
+)
+from foms.services.construction.as_installer import account_as_installer
 from foms.services.as_dashboard_display import _normalize_construction_worker_names
 from foms.services.as_dashboard_helpers import (
     _as_visit_date_expr,
@@ -34,95 +41,6 @@ from foms.services.orders.as_round_visit import (  # noqa: F401  (옛 이름 그
     round_visit_date,
 )
 from foms.services.orders.as_round_visit import current_cycle as _current_cycle
-
-#: 못 뽑은 지역.
-REGION_OTHER = "그 밖"
-
-#: 광역시 · 특별시 · 도 첫 토큰 → 짧은 이름(시 · 군을 못 찾을 때 광역시만 쓴다).
-_METRO = {
-    "서울": "서울", "서울시": "서울", "서울특별시": "서울",
-    "부산": "부산", "부산시": "부산", "부산광역시": "부산",
-    "대구": "대구", "대구시": "대구", "대구광역시": "대구",
-    "인천": "인천", "인천시": "인천", "인천광역시": "인천",
-    "대전": "대전", "대전시": "대전", "대전광역시": "대전",
-    "울산": "울산", "울산시": "울산", "울산광역시": "울산",
-    "세종": "세종", "세종시": "세종", "세종특별자치시": "세종",
-}
-#: 광주광역시 — 경기 광주시('광주')와 섞이지 않게 이름을 길게 둔다.
-REGION_GWANGJU_METRO = "광주광역시"
-_PROVINCES = frozenset({
-    "경기", "경기도", "강원", "강원도", "강원특별자치도", "충북", "충청북도", "충남", "충청남도",
-    "전북", "전라북도", "전북특별자치도", "전남", "전라남도", "경북", "경상북도", "경남", "경상남도",
-    "제주", "제주도", "제주특별자치도",
-})
-#: 시 · 군 토큰. '성남시분당구' 처럼 구 · 읍 · 면이 붙어 쓴 꼴도 본다.
-_CITY_RE = re.compile(r"^([가-힣]{1,4}?)(시|군)(?:[가-힣]{1,4}(?:구|읍|면))?$")
-#: 앞머리 우편번호 — '[16677] ' · '(16677)' · '16677 ' · '123-456 '.
-_POSTCODE_RE = re.compile(r"^\s*[\[(]?\s*\d{3}-?\d{2,3}\s*[\])]?\s*")
-#: 법정동 · 행정동(…동 · …읍 · …면 · …리 · 종로1가). 숫자로 시작하는 아파트 동('101동')은 아니다.
-_DONG_RE = re.compile(r"^[가-힣][가-힣0-9]*(동|읍|면|리|가)$")
-#: '가동' · '나동' 처럼 한 글자 건물 동.
-_BUILDING_DONG_HEADS = frozenset("가나다라마바사아자차카타파하")
-_PAREN_RE = re.compile(r"\(([^)]*)\)")
-_GWANGJU_DISTRICTS = frozenset({"동구", "서구", "남구", "북구", "광산구"})
-
-
-def _address_tokens(address: Any) -> list[str]:
-    """주소를 낱말로 — 앞머리 우편번호와 쉼표를 떼어 낸다."""
-    text = _POSTCODE_RE.sub("", str(address or ""))
-    return text.replace(",", " ").split()
-
-
-def address_city(address: Any) -> str:
-    """주소에서 시 · 군 이름을 뽑는다 — '수원시' → '수원', '양평군' → '양평', 서울 · 광역시는 짧은 이름, 못 뽑으면 '그 밖'.
-
-    광주광역시는 '광주광역시', 경기 광주시는 '광주'로 나눈다.
-
-    Args:
-        address: 주소 글(None 허용).
-
-    Returns:
-        지역 이름.
-    """
-    tokens = _address_tokens(address)
-    if not tokens:
-        return REGION_OTHER
-    first = tokens[0]
-    second = tokens[1] if len(tokens) > 1 else ""
-    if first == "광주광역시" or (first in ("광주", "광주시") and second in _GWANGJU_DISTRICTS):
-        return REGION_GWANGJU_METRO
-    metro = _METRO.get(first)
-    if metro:
-        return metro
-    rest = tokens[1:] if first in _PROVINCES else tokens
-    for token in rest[:2]:
-        m = _CITY_RE.match(token)
-        if m:
-            return m.group(1)
-    return REGION_OTHER
-
-
-def _dong_token(token: str) -> str:
-    """낱말이 동 · 읍 · 면 · 리면 그 낱말, 아니면 빈 글."""
-    token = token.strip(".·)(")
-    if not _DONG_RE.match(token):
-        return ""
-    if len(token) == 2 and token[0] in _BUILDING_DONG_HEADS and token[1] == "동":
-        return ""
-    return token
-
-
-def address_dong(address: Any) -> str:
-    """주소에서 동 · 읍 · 면 · 리를 뽑는다(괄호 안 '(영통동)' 을 먼저 본다). 없으면 빈 글."""
-    text = _POSTCODE_RE.sub("", str(address or ""))
-    for inner in _PAREN_RE.findall(text):
-        for token in inner.replace(",", " ").split():
-            if _dong_token(token):
-                return _dong_token(token)
-    for token in _PAREN_RE.sub(" ", text).replace(",", " ").split():
-        if _dong_token(token):
-            return _dong_token(token)
-    return ""
 
 
 def as_worker_names(sd: dict | None) -> list[str]:
@@ -319,6 +237,8 @@ def build_installer_board(db: Any, user: Any, *, view: str, week: str | None, st
         fields = {"id": values["id"], "customer_name": values["customer_name"], "address": values["address"],
                   "as_completed_date": values["as_completed_date"]}
         rows.append(board_row(fields, _board_sd(values), user, today_s))
+    if account_as_installer(user):  # 기사님 폰은 본인이 맡은 AS 만(사장님 12-17) — 사무실은 모두
+        rows = [r for r in rows if r["is_mine"]]
     rows.sort(key=lambda r: (r["visit_date"] is None, r["visit_date"] or "", r["visit_time"] or "", r["order_id"]))
     regions: dict[str, int] = {}
     for row in rows:
