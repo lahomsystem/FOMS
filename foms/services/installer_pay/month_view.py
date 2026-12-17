@@ -78,7 +78,7 @@ from foms.services.installer_pay.adjust import WINDOW_MONTHS, basis_of, month_ad
 from foms.services.installer_pay.month_extras import (
     NO_CUSTOMER,
     STATUS_FILTERS,
-    decorate_people,
+    addresses_of, decorate_people,
     entries_with_names,
     entry_meta,
     fill_snapshot,
@@ -246,7 +246,7 @@ def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mappi
         "fill": d.fill, "fill_auto": d.fill_auto, "fill_overridden": d.fill_overridden, "fill_held": d.fill_held,
         "fill_entry_id": d.fill_entry_id, "units_floor": _num(d.units_floor, "0.1"),
         "freight": d.freight, "freight_auto": d.freight_auto, "freight_overridden": d.freight_overridden,
-        "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km,
+        "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km, "freight_region": d.freight_region,
         "sites": list(d.sites), "extras_total": d.extras_total,
         "extras": [_extra_dict(extra, amount) for extra, amount in d.extras],
         "lines": [_line_dict(x, info) for x in plines], "as_lines": [_as_dict(x, info) for x in alines],
@@ -358,7 +358,7 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
                         as_confirms=inputs["as_confirms"], worker_picks=inputs["worker_picks"],
                         category_picks=inputs["category_picks"])
     distances_m = {oid: getattr(r, "meters", None) for oid, r in readings.items()}
-    day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
+    day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m, addresses=addresses_of(orders),
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
     people = _people_rows(lines, day_results, totals, info := {o.id: {**order_info(o), **remake_open_info(o.structured_data)} for o in orders})

@@ -151,12 +151,13 @@
 
   /* ═══════════════ 입력 칸 · 작은 입력 창(② 추가 금액 · 고치기 · 확인 필요가 같이 쓴다) ═══════════════ */
 
-  /** 입력 칸. type: 'num'(숫자 글자) · 'text' · 'date'. */
-  P.input = function (type, value, ph) {
+  /** 입력 칸. type: 'num'(숫자 글자 — 치는 동안 1000 단위 쉼표, installer-pay-num.js) · 'text' · 'date'. plain 이면 쉼표 없이(주문 번호). */
+  P.input = function (type, value, ph, plain) {
     var i = P.el('input', 's-ip-in s-ip-in--' + type);
     i.type = type === 'num' ? 'text' : type;
     if (type === 'num') i.inputMode = 'numeric';
     i.value = value == null ? '' : String(value);
+    if (type === 'num' && !plain && P.numBind) P.numBind(i);
     if (ph) i.placeholder = ph;
     return i;
   };

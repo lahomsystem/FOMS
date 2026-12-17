@@ -71,11 +71,11 @@
   };
 
   async function decide(ctx, l, input, btn) {
-    var raw = String(input.value || '').replace(/[^0-9]/g, '');
-    if (!raw) { input.focus(); P.toast(ctx, '금액을 넣어 주세요'); return; }
+    var amount = P.numValue(input);   // 쉼표를 뺀 정수
+    if (amount === null) { input.focus(); P.toast(ctx, '금액을 넣어 주세요'); return; }
     btn.disabled = true;
     try {
-      await P.request('POST', URL_SET, { order_id: l.order_id, cycle_id: l.cycle_id, amount: Number(raw) });
+      await P.request('POST', URL_SET, { order_id: l.order_id, cycle_id: l.cycle_id, amount: amount });
       P.toast(ctx, '재시공 금액을 정했습니다');
       if (typeof ctx.reload === 'function') await ctx.reload();
     } catch (e) {
@@ -98,6 +98,7 @@
     input.placeholder = '금액';
     input.setAttribute('aria-label', '재시공 방문 시공비');
     if (l.decided) input.value = String(l.amount || 0);
+    P.numBind(input);   // 금액 칸 — 치는 동안 1000 단위 쉼표
     add(line, input, el('span', '', '원'));
     var btn = el('button', 's-ipp-rmk-btn', '정하기');
     btn.type = 'button';

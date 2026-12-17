@@ -32,6 +32,7 @@
     var i = el('input', 's-ipi-in');
     i.type = 'text'; i.inputMode = mode || 'text'; i.placeholder = ph;
     i.setAttribute('aria-label', label);
+    if (mode === 'numeric' && P.numBind) P.numBind(i);   // 금액 칸 — 치는 동안 1000 단위 쉼표
     return i;
   }
   function row() { var r = el('div', 's-ipi-fix'); for (var i = 0; i < arguments.length; i += 1) if (arguments[i]) r.appendChild(arguments[i]); return r; }
@@ -212,7 +213,7 @@
     var sel = pick('AS 항목 고르기', 'AS 항목 고르기', items.map(function (x, i) { return { value: String(i), text: x.label + ' · ' + P.won(x.amount) + '원' }; }));
     var amt = box('AS 금액 직접 넣기', '또는 금액(원)', 'numeric'), who = box('실제로 간 기사님', '실제로 간 기사님');
     who.value = it.worker || slot;
-    sel.addEventListener('change', function () { var x = items[Number(sel.value)]; amt.value = sel.value && x ? String(x.amount) : ''; });
+    sel.addEventListener('change', function () { var x = items[Number(sel.value)]; P.numSet(amt, sel.value && x ? String(x.amount) : ''); });
     function send(extra, msg) {
       return run(side, async function () {
         var name = who.value.trim();
