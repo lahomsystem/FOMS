@@ -181,3 +181,36 @@ def test_dated_house_before_production_shows_as_drawing_wait_on_phone_and_tablet
     tab = _tablet(selected=_d(7))
     row = _tablet_rows(tab)[oid]
     assert row["stage"] == "도면 대기" and row["drawing_wait"] is True
+
+
+def test_phone_site_detail_shows_wish_pill_and_time(db) -> None:
+    """희망일 카드를 눌러 들어간 현장 상세에도 '협력사 희망' 알약과 희망 시간이 나온다. 대조군: 시공일 줄이 있는 집은 없다."""
+    from foms.web.construction.dashboard import _phone_site
+
+    wish = db.get(Order, _wish_order("희망상세", wish=_d(1), time="오후"))
+    site = _phone_site(db, wish, _d(1))
+    assert site and site["is_wish"] is True and site["time_text"] == "오후"
+    other_day = _phone_site(db, wish, _d(2))  # 희망일이 아닌 날로 열면 희망 줄이 아니다
+    assert other_day is None or other_day["is_wish"] is False
+    plain = db.get(Order, _plain_order("시공상세", day=_d(1), stage="PRODUCTION"))
+    assert _phone_site(db, plain, _d(1))["is_wish"] is False
+
+
+def test_wish_pill_text_is_partner_wish() -> None:
+    """알약 글은 '협력사 희망'이다(폰 카드 · 태블릿 첫 화면 줄 모두)."""
+    import pathlib
+
+    for rel in ("templates/construction/partials/mobile_site_card.html", "templates/construction/partials/tablet_first_body.html"):
+        text = pathlib.Path(rel).read_text(encoding="utf-8")
+        assert "data-cons-wish>협력사 희망</" in text, rel
+
+
+def test_measure_wait_vs_drawing_wait_labels(db) -> None:
+    """접수 · 실측 단계 집은 '실측 대기', 도면 · 고객컨펌 단계 집은 '도면 대기'. 둘 다 시작이 막히고 색 갈래(drawwait)가 같다."""
+    ids = {st: _plain_order(f"단계{st}", day=_d(2), stage=st) for st in ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM")}
+    cards = {c["id"]: c for c in _home(selected=_d(2))["cards"]}
+    rows = _tablet_rows(_tablet(selected=_d(2)))
+    for st, label in (("RECEIVED", "실측 대기"), ("MEASURE", "실측 대기"), ("DRAWING", "도면 대기"), ("CONFIRM", "도면 대기")):
+        card = cards[ids[st]]
+        assert card["stage"] == label and card["phase_label"] == label and card["start_blocked"] is True, st
+        assert rows[ids[st]]["stage"] == label and rows[ids[st]]["packing_state"] == "drawwait", st

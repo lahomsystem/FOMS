@@ -31,7 +31,7 @@ from foms.services.construction.tablet_first import (
     _time_fields,
     build_row_view,
     DAY_ROWS_CAP,
-    DRAWING_WAIT_LABEL,
+    WAIT_LABELS,
     fetch_day_orders,
     parse_day,
     row_is_wish,
@@ -198,7 +198,7 @@ def _settle_phase(card: dict) -> None:
     stage = card.get("stage") or ""
     if stage == "AS 방문":
         phase = "wait"
-    elif stage == DRAWING_WAIT_LABEL:
+    elif stage in WAIT_LABELS:
         phase = "production"  # 도면이 아직 공장에 안 넘어간 집 — 생산 집처럼 시작을 막는다(새 단계 열쇠는 만들지 않는다)
     else:
         phase = _STAGE_TO_PHASE.get(stage, "wait")
@@ -207,7 +207,7 @@ def _settle_phase(card: dict) -> None:
         phase = "done"
     card["day_done"] = bool(day_done)
     card["phase"] = phase
-    card["phase_label"] = stage if stage in ("AS 방문", DRAWING_WAIT_LABEL) else PHASE_LABELS[phase]
+    card["phase_label"] = stage if stage == "AS 방문" or stage in WAIT_LABELS else PHASE_LABELS[phase]
     card["start_blocked"] = phase == "production"
     card["is_now"] = phase == "doing"
     card.pop("structured_data", None)

@@ -9,7 +9,7 @@ from typing import Any
 
 from foms.services.common.address_query import strip_sido
 from foms.services.construction.drawing_glance import drawing_glance
-from foms.services.construction_dashboard_display import DRAWING_WAIT_LABEL, DRAWING_WAIT_STAGE_CODES
+from foms.services.construction_dashboard_display import DRAWING_WAIT_LABEL, DRAWING_WAIT_STAGE_CODES, WAIT_LABELS, wait_label_for_stage  # noqa: F401
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.board_state_display import construction_display_stage
 from foms.services.orders.schedule_row_kind import row_is_as
@@ -113,19 +113,20 @@ def _stage_label(order: Any, sd: dict) -> str:
         return "AS 방문"
     if str(getattr(order, "erp_stage_code", "") or "").strip().upper() in PRODUCTION_STAGE_CODES:
         return "생산중"
-    if str(getattr(order, "erp_stage_code", "") or "").strip().upper() in CONFIRM_STAGE_CODES:
-        return DRAWING_WAIT_LABEL
+    wait = wait_label_for_stage(getattr(order, "erp_stage_code", ""))
+    if wait:
+        return wait
     return construction_display_stage(order, sd) or ""
 
 
 def _ship_cell(stage: str, sd: dict) -> tuple[str, str]:
     """출고 칸(글, 상태) — AS 방문 집은 '-'(포장 자료 없음), 생산 단계는 '생산 n/4'(기록 없으면 '생산중'),
-    생산에 아직 안 넘어간 단계(접수 · 실측 · 도면 · 고객컨펌)의 집은 '도면 대기', 그 밖은 포장."""
+    생산에 아직 안 넘어간 단계(접수 · 실측 · 도면 · 고객컨펌)의 집은 '실측 대기' · '도면 대기', 그 밖은 포장."""
     if stage == "AS 방문":
         return "-", "none"
     if stage == "생산중":
         prog = production_progress(sd)
         return (f"생산 {prog['done']}/{prog['total']}" if prog else "생산중"), "production"
-    if stage == DRAWING_WAIT_LABEL:
-        return DRAWING_WAIT_LABEL, "drawwait"  # 아직 공장에 안 넘어간 집 — 포장 자료가 없다
+    if stage in WAIT_LABELS:
+        return stage, "drawwait"  # 아직 공장에 안 넘어간 집 — 포장 자료가 없다
     return _packing_fields(sd)

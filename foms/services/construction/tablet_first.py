@@ -43,6 +43,7 @@ from foms.services.erp_permissions import (
 )
 from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
 from foms.services.erp_template_filters import strip_product_w_filter
+from foms.services.construction_dashboard_display import MEASURE_WAIT_LABEL, WAIT_LABELS  # noqa: F401
 from foms.services.construction.tablet_first_cells import (  # noqa: F401 — 옛 이름 그대로 다시 내보낸다(밖에서 import · patch)
     CONFIRM_STAGE_CODES,
     DRAWING_WAIT_LABEL,
@@ -308,7 +309,7 @@ def build_row_view(row: _DayRow) -> dict:
         "drawing_missing": drawing_missing,
         "drawing_changed": drawing_changed,
         # 고객컨펌에 머문 집(시공일 오늘 ~ 모레) — 도면이 아직 확정 전이라 시공을 시작하지 않는다.
-        "drawing_wait": stage == DRAWING_WAIT_LABEL,
+        "drawing_wait": stage in WAIT_LABELS,
         # 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만 '출고' 칸 아래 작은 글, 그 밖 None. 쿼리 0.
         "load_text": (load_split_by_item(row, sd) or {}).get("text"),
     }

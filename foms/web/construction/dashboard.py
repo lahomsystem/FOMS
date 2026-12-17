@@ -32,6 +32,7 @@ from foms.services.erp_permissions import (
 from foms.services.erp_policy import STAGE_LABELS
 from foms.services.orders.construction_dates import attach_remaining_construction_notes
 from foms.services.orders.item_construction_view import annotate_split_rows, split_production_candidate_ids
+from foms.services.partners.schedule_request import pending_request_ids_by_date
 from foms.services.orders.schedule_row_kind import as_hides_main_flow, is_as_status
 from foms.services.orders.team_labels import TEAM_LABELS
 # namespace surface 계약(pin): 라우트 본문 미사용이어도 erp_display 재export 유지
@@ -110,7 +111,9 @@ def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
     day = parse_day(date_arg) or resolve_focus_day(db, focus.id, is_as=as_hides_main_flow(focus),
                                                    as_status=is_as_status(focus)) or ""
     as_only = as_hides_main_flow(focus)
-    site = build_day_cards([_DayRow(focus, day, has_cons=not as_only, has_as=as_only)], day=day)[0]
+    # 협력사 희망일 줄인가 — 첫 화면 줄과 같은 판정(우리 시공일 줄이 없고 희망일이 그 날). 쿼리 1번.
+    wish = bool(day) and not as_only and pending_request_ids_by_date(db.query(Order).filter(Order.id == focus.id), [day]).get(focus.id) == day
+    site = build_day_cards([_DayRow(focus, day, has_cons=not as_only, has_as=as_only, is_wish=wish)], day=day)[0]
     site["day"] = day  # 시공팀 도면 거르기가 보는 날
     return site if site.get("stage") else None
 

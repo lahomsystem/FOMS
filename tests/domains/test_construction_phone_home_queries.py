@@ -99,7 +99,7 @@ def test_focus_order_before_production_draws_site_as_drawing_wait_without_start(
     cons = _cons_order("시공", days=[today])
     html = client.get(f"{URL}?focus_order={received}", headers=SHELL).get_data(as_text=True)
     assert f'data-fld-detail data-order-id="{received}"' in html and 'data-action="startConstruction"' not in html
-    assert "도면 대기" in html
+    assert "실측 대기" in html  # 접수 = 실측 전
     control = client.get(f"{URL}?focus_order={cons}", headers=SHELL).get_data(as_text=True)
     assert f'data-fld-detail data-order-id="{cons}"' in control
 
@@ -111,6 +111,6 @@ def test_phone_site_before_production_is_drawing_wait_card(db) -> None:
     received = db_session.get(Order, _cons_order("접수", days=[_d(0)], stage="RECEIVED"))
     cons = db_session.get(Order, _cons_order("시공", days=[_d(0)]))
     wait = _phone_site(db_session, received, _d(0))
-    assert wait and wait["stage"] == "도면 대기" and wait["start_blocked"] is True
+    assert wait and wait["stage"] == "실측 대기" and wait["start_blocked"] is True
     site = _phone_site(db_session, cons, _d(0))
     assert site and site["id"] == cons.id and site["day_label"] == "12월 9일(수)" and site["as_received_done"] is False
