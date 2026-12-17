@@ -6,6 +6,7 @@ import re
 import sys
 import time
 
+import git_dirs
 from effective_repo import _git
 
 #: reflog 로 "방금 커밋했다"를 인정하는 창(초). `git commit -q` 는 성공 출력이 없다.
@@ -62,7 +63,14 @@ def _failed_output(output: str) -> bool:
 
 
 def _head_reflog(repo_root: str) -> list[_ReflogRow] | None:
-    """HEAD reflog 맨 위 500줄(최근 것부터). 한 훅 실행에서 한 번만 읽어 아래 함수들에 넘긴다. 못 읽으면 None."""
+    """HEAD reflog 맨 위 500줄(최근 것부터). 한 훅 실행에서 한 번만 읽어 아래 함수들에 넘긴다. 못 읽으면 None.
+
+    먼저 `.git` 안 reflog 파일을 바로 읽는다(`git_dirs.head_reflog` — git 과 같은 답, 커밋 뒤 훅에서 git 하나
+    80~110ms 를 덜었다, 2026-12-17). 그렇게 못 읽으면 예전처럼 git 에 묻는다.
+    """
+    rows_from_file = git_dirs.head_reflog(repo_root, 500)
+    if rows_from_file is not None:
+        return rows_from_file
     out = _git(repo_root, "log", "-g", "-n", "500", "--date=unix", "--format=%H%x09%gd%x09%gs", "HEAD")
     if out is None:
         return None

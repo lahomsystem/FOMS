@@ -174,6 +174,7 @@ def test_cached_baseline_three_windows(env, monkeypatch):
     """캐시 잰 때 앞(cp -p 옛 시각) → 적음, 캐시 잰 때 ~ 명령 앞(다른 창) → 뺌, 명령 앞 뒤(이 명령) → 적음."""
     since = _cached_pre(env, monkeypatch)
     _dirty(env, "other.txt", "다른 창이 명령 앞에 고침\n", age=0)  # since 뒤 · 명령 앞
+    time.sleep(0.04)  # 시계 한 칸(Windows 기본 15.6ms)을 넘겨야 고친 시각이 명령 앞 시각보다 확실히 앞선다
     calls: list[str] = []
     real = edits_bash.git_status
     monkeypatch.setattr(edits_bash, "git_status", lambda repo, watch: calls.append(repo) or real(repo, watch))

@@ -12,37 +12,64 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
-from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import order_ledger as ol
+from sha_builtin import sha256
 
 FILES = ("owner", "edits", "state")
 COUNTED_EDITS = ("edit", "shell-commit")  # 센 줄. `shell` 은 약한 줄(§3.2)
 SCREEN_PREFIXES = ("templates/", "static/")
 
 
-@dataclass
 class CardData:
-    """카드 하나를 읽은 결과. 범위 밖 줄은 이미 빠져 있다."""
+    """카드 하나를 읽은 결과. 범위 밖 줄은 이미 빠져 있다.
 
-    name: str
-    repo_root: Path
-    window: int
-    status: str = "open"  # open · closed · moved · missing
-    events: list[dict[str, Any]] = field(default_factory=list)
-    sessions: list[str] = field(default_factory=list)
-    owner: list[dict[str, Any]] = field(default_factory=list)
-    edits: list[dict[str, Any]] = field(default_factory=list)
-    state: list[dict[str, Any]] = field(default_factory=list)
-    problems: dict[str, list[str]] = field(default_factory=dict)
-    gate_tampers: list[dict[str, Any]] = field(default_factory=list)  # `_log/gate_log.jsonl` 로 간 · 창 폴더에 남은 이 카드의 tamper 줄
+    `dataclass` 를 쓰지 않는다 — `dataclasses` 가 `inspect` · `ast` · `dis` 를 끌고 와 훅마다 약 10ms 가 들었다
+    (2026-12-17 훅 빠르게). 칸 · 기본값 · 같음 비교 · 출력 모양은 예전 `@dataclass` 와 같다.
+    """
+
+    _FIELDS = ("name", "repo_root", "window", "status", "events", "sessions", "owner", "edits", "state",
+                 "problems", "gate_tampers")
+
+    def __init__(self, name: str, repo_root: Path, window: int, status: str = "open",  # open · closed · moved · missing
+                 events: list[dict[str, Any]] | None = None, sessions: list[str] | None = None,
+                 owner: list[dict[str, Any]] | None = None, edits: list[dict[str, Any]] | None = None,
+                 state: list[dict[str, Any]] | None = None, problems: dict[str, list[str]] | None = None,
+                 gate_tampers: list[dict[str, Any]] | None = None) -> None:
+        self.name, self.repo_root, self.window, self.status = name, repo_root, window, status
+        self.events = [] if events is None else events
+        self.sessions = [] if sessions is None else sessions
+        self.owner = [] if owner is None else owner
+        self.edits = [] if edits is None else edits
+        self.state = [] if state is None else state
+        self.problems = {} if problems is None else problems
+        self.gate_tampers = [] if gate_tampers is None else gate_tampers  # `_log/gate_log.jsonl` 로 간 · 창 폴더에 남은 이 카드의 tamper 줄
+
+    def _fields(self) -> tuple[Any, ...]:
+        return tuple(getattr(self, k) for k in self._FIELDS)
+
+    def __eq__(self, other: object) -> bool:
+        if other.__class__ is not self.__class__:
+            return NotImplemented  # dataclass 와 같이 — mock.ANY 같은 상대 쪽 비교에 맡긴다
+        return self._fields() == other._fields()  # type: ignore[attr-defined]
+
+    __hash__ = None  # type: ignore[assignment]  # @dataclass(eq=True) 와 같이 해시하지 않는다
+
+    def __repr__(self) -> str:
+        return "CardData(" + ", ".join(f"{k}={getattr(self, k)!r}" for k in self._FIELDS) + ")"
+
+    def replace(self, **changes: Any) -> CardData:
+        """칸 몇 개만 바꾼 새 값(`dataclasses.replace` 와 같다 — 없는 칸 이름은 TypeError)."""
+        unknown = set(changes) - set(self._FIELDS)
+        if unknown:
+            raise TypeError(f"CardData 에 없는 칸: {sorted(unknown)}")
+        return CardData(**{k: changes.get(k, getattr(self, k)) for k in self._FIELDS})
 
     @property
     def card_dir(self) -> Path:
@@ -52,7 +79,7 @@ class CardData:
 def sha256_file(path: Path) -> str | None:
     """파일 바이트의 sha256(없으면 None)."""
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return sha256(path.read_bytes()).hexdigest()
     except OSError:
         return None
 
@@ -87,7 +114,7 @@ def _intact_fast(path: Path, raw: bytes) -> bool:
         head = json.loads(hp.read_text(encoding="utf-8")) if lines or hp.is_file() else {"n": 0, "h": "0"}
     except (OSError, ValueError):
         return False
-    prev, sha = b"0", hashlib.sha256  # `ol.fingerprint` 와 같은 값(줄 글자의 sha256 앞 16자)을 바이트로 바로 잰다
+    prev, sha = b"0", sha256  # `ol.fingerprint` 와 같은 값(줄 글자의 sha256 앞 16자)을 바이트로 바로 잰다
     for i, line in enumerate(lines, 1):
         if not line.startswith(b'{"n":%d,"p":"%s",' % (i, prev)):
             return False

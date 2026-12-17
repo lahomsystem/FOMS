@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import task_card_base as b
@@ -177,8 +176,8 @@ def _then(data: tcsl.CardData, seen: str) -> tcsl.CardData:
     """`seen` 앞(같은 초는 뺀다)에 적힌 줄만 남긴 카드 — 사람이 물음을 받았을 때 보던 항목 번호를 다시 센다."""
     def cut(rows: list) -> list:
         return [r for r in rows if str(r.get("t", "")) < seen]
-    return replace(data, events=cut(data.events), owner=cut(data.owner), edits=cut(data.edits),
-                   state=cut(data.state), gate_tampers=cut(data.gate_tampers))
+    return data.replace(events=cut(data.events), owner=cut(data.owner), edits=cut(data.edits),
+                        state=cut(data.state), gate_tampers=cut(data.gate_tampers))
 
 
 _MOVED = "물음을 띄운 뒤 항목이 바뀌어 번호가 밀렸을 수 있습니다. 지금 번호로 다시 여쭤 주세요"

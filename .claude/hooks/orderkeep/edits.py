@@ -14,7 +14,6 @@ git 을 부르지 않는다. 저장소 뿌리와 HEAD 는 `.git` 을 거슬러 �
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -28,6 +27,7 @@ if str(_HARNESS) not in sys.path:
     sys.path.insert(0, str(_HARNESS))
 
 import order_ledger as ol  # noqa: E402
+from sha_builtin import sha256  # noqa: E402
 import task_card_state_items as tcsi  # noqa: E402
 import task_card_state_load as tcsl  # noqa: E402
 
@@ -141,7 +141,7 @@ def read_head(work_root: Path) -> str:
 
 def sha256_file(path: Path) -> str:
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return sha256(path.read_bytes()).hexdigest()
     except OSError:
         return ""
 

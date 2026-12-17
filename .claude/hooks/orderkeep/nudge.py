@@ -25,7 +25,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 import sys
 from pathlib import Path
@@ -36,6 +35,7 @@ if str(_HARNESS) not in sys.path:
     sys.path.insert(0, str(_HARNESS))
 
 import order_ledger as ol  # noqa: E402
+from sha_builtin import sha1  # noqa: E402
 import task_card_state as tcs  # noqa: E402
 from task_card_state_items import ITEM_KINDS  # noqa: E402
 
@@ -360,7 +360,7 @@ def ledger_alerts(sid: str, card: str, state: dict[str, Any], data: Any, seen: s
             turn_end.mark(sid, key)
             out.append(f"셸이 장부를 건드렸습니다: {r.get('file')} — {_one_line(r.get('why'))}")
     for file, problems in state["broken"].items():
-        digest = hashlib.sha1("|".join(problems).encode("utf-8")).hexdigest()[:8]
+        digest = sha1("|".join(problems).encode("utf-8")).hexdigest()[:8]
         key = f"broken:{card}:{file}:{digest}"
         if key not in seen:
             turn_end.mark(sid, key)

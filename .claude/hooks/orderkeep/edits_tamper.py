@@ -16,13 +16,13 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from datetime import datetime
 from typing import Any
 
 from . import edits as core
+from .edits import sha256
 
 ol = core.ol
 tcsl = core.tcsl
@@ -110,7 +110,7 @@ def pending_count(sid: str) -> int:
 def pending_sig(sid: str) -> str:
     """대기 파일 내용의 지문(앞 기록 `pending_sig`). 없거나 못 읽으면 빈 글자 — 견주지 않는다."""
     try:
-        return hashlib.sha256(pending_path(sid).read_bytes()).hexdigest()
+        return sha256(pending_path(sid).read_bytes()).hexdigest()
     except OSError:
         return ""
 

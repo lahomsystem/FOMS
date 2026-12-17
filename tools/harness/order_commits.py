@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import bisect
-import hashlib
 import subprocess
 import time
 from datetime import datetime, timedelta
@@ -20,6 +19,7 @@ from pathlib import Path
 
 import order_ledger as ol
 import session_commit_ledger as scl
+from sha_builtin import sha1, sha256
 
 BY = "order_commits"
 SHOW_TIMEOUT = 20
@@ -203,9 +203,36 @@ def blob_digests(root: str | Path, blobs: list[str]) -> dict[str, str]:
             continue  # `<이름> missing` 등 — 그 blob 은 지문 None
         size = int(head[2])
         if head[1] == "blob":
-            out[head[0]] = hashlib.sha256(data[pos:pos + size]).hexdigest()
+            out[head[0]] = sha256(data[pos:pos + size]).hexdigest()
         pos += size + 1
     return out
+
+
+#: 작업 폴더 파일로 지문을 잴 때 이보다 큰 파일은 읽지 않는다(git 에 맡긴다).
+TREE_DIGEST_MAX_BYTES = 8 * 1024 * 1024
+
+
+def tree_digest(root: str | Path, rel: str, blob: str) -> str | None:
+    """작업 폴더의 `rel` 이 커밋 안 blob 과 같은 바이트면 그 sha256. 같다고 증명 못 하면 None(git 에 맡긴다).
+
+    커밋 바로 뒤에는 작업 폴더 파일이 커밋 안 내용과 같다. 다만 `core.autocrlf` 면 작업 폴더는 CRLF, 커밋 안은 LF 다.
+    그래서 파일 바이트 그대로와 CRLF→LF 로 바꾼 것 두 가지를 git blob 번호(`sha1("blob <길이>\\0" + 내용)`)로
+    재어 커밋의 blob 번호와 같을 때만 그 바이트의 sha256 을 낸다 — 번호가 같으면 바이트가 같으므로 `blob_digests`
+    (`git cat-file`)와 같은 답이다. 커밋 뒤 훅에서 git 하나(70ms 안팎)를 덜려고 둔다(2026-12-17).
+    """
+    if len(blob) != 40:  # SHA-256 저장소 등 — 번호 꼴이 다르면 git 에 맡긴다
+        return None
+    path = Path(root) / rel
+    try:
+        if path.is_symlink() or path.stat().st_size > TREE_DIGEST_MAX_BYTES:
+            return None
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    for data in (raw, raw.replace(b"\r\n", b"\n")) if b"\r\n" in raw else (raw,):
+        if sha1(b"blob %d\0" % len(data) + data).hexdigest() == blob.lower():
+            return sha256(data).hexdigest()
+    return None
 
 
 def ledger_roots(project_root: str | Path) -> list[str]:
@@ -266,7 +293,8 @@ def sync_commits(project_root: str | Path, session: str | None,
         줄의 `root` 는 그 커밋의 원장을 읽은 저장소, `sha` 는 그 커밋 안 파일 내용의 지문이다.
 
     git 은 커밋마다 `git show` 한 번, 그리고 내용 지문을 재는 `git cat-file --batch` 를 저장소마다 한 번 부른다
-    (파일 수와 상관없다). 장부는 맨 앞에서 한 번 읽고, 줄은 잠금 하나 안에서 한꺼번에 덧붙인다
+    (파일 수와 상관없다). 작업 폴더 파일이 커밋 안 내용과 같다고 blob 번호로 증명되는 파일은 `cat-file` 대신
+    그 파일로 잰다(`tree_digest`) — 모두 그렇게 재면 `cat-file` 은 띄우지 않는다. 장부는 맨 앞에서 한 번 읽고, 줄은 잠금 하나 안에서 한꺼번에 덧붙인다
     (`ol.append_planned` — 그 사이 다른 훅이 같은 커밋을 옮겼으면 그 커밋은 빼고 적는다).
 
     이 창이 훅에 잡히기 전(`session_start`)에 만든 커밋은 옮기지 않는다. 훅을 처음 켠 창의
@@ -281,7 +309,8 @@ def sync_commits(project_root: str | Path, session: str | None,
     start = session_start(session, edits)
     began, tried = time.monotonic(), 0
     planned: list[tuple[str, dict]] = []
-    wanted: dict[str, list[str]] = {}  # 저장소 → 지문을 잴 blob
+    wanted: dict[str, list[str]] = {}  # 저장소 → git 으로 지문을 잴 blob
+    local: dict[tuple[str, str], str] = {}  # (저장소, blob) → 작업 폴더 파일로 잰 지문(`tree_digest`)
     pending = ((root, sha) for root in ledger_roots(project_root)
                for sha in scl.session_shas(root, session))
     for root, sha in pending:
@@ -302,15 +331,20 @@ def sync_commits(project_root: str | Path, session: str | None,
                 planned.append(("shell-commit", {
                     "path": rel, "root": str(root), "sha": blob, "commit": full,
                     "existed": status != "A", "tool_use_id": None}))
-                if blob:
-                    wanted.setdefault(str(root), []).append(blob)
+                if blob and (str(root), blob) not in local:
+                    digest = tree_digest(root, rel, blob)
+                    if digest is None:
+                        wanted.setdefault(str(root), []).append(blob)
+                    else:
+                        local[(str(root), blob)] = digest
         done.add(full)
     if not planned:
         return []
     digests = {root: blob_digests(root, blobs) for root, blobs in wanted.items()}
     for kind, fields in planned:
         if kind == "shell-commit" and fields["sha"]:
-            fields["sha"] = digests[fields["root"]].get(fields["sha"])
+            key = (fields["root"], fields["sha"])
+            fields["sha"] = local[key] if key in local else digests[fields["root"]].get(fields["sha"])
 
     def plan(rows: list[dict]) -> list[tuple[str, dict]]:
         already = _moved(rows)

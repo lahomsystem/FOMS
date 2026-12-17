@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -14,6 +13,11 @@ import subprocess
 import time
 from pathlib import Path
 from typing import Any
+
+try:  # 내장 sha1 — hashlib 은 OpenSSL DLL 을 올린다(`tools/harness/sha_builtin.py`). status_bg 는 그 폴더 없이 불러온다
+    from _sha1 import sha1
+except ImportError:  # pragma: no cover
+    from hashlib import sha1
 
 GIT_TIMEOUT = 10
 DROP_WAIT = 0.2  # 쓰지 않은 미리 띄운 git 을 죽인 뒤 거두기를 기다리는 상한(초)
@@ -102,7 +106,7 @@ def cache_entry(session: Path, repo: str | None) -> dict | None:
 
 def _touch_path(session: Path, repo: str) -> Path:
     """저장소마다 하나인 '고친 때' 표시 파일(모든 창이 같이 본다). `session` 은 `<tasks>/_sessions/<창>`."""
-    key = hashlib.sha1(os.path.normcase(os.path.abspath(repo)).encode("utf-8")).hexdigest()[:16]
+    key = sha1(os.path.normcase(os.path.abspath(repo)).encode("utf-8")).hexdigest()[:16]
     return session.parents[1] / "_log" / TOUCH_DIR / f"{key}.stamp"
 
 

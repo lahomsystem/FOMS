@@ -253,3 +253,34 @@ def test_real_spawn_leaves_result_after_parent_exits(tmp_path):
         time.sleep(0.05)
     got = json.loads(out.read_text(encoding="utf-8"))
     assert got["ok"] is True and list(got["files"]) == ["u.txt"]
+
+
+# ---------------------------------------------------------------- 뒤로 보낸 명령의 끝 알림(12-17)
+
+def test_bg_notification_hands_off_without_waiting_for_git(env, defer, monkeypatch):
+    """뒤로 보낸 명령의 끝 알림(`ctx_gate` → `bg_settle`)도 셸 뒤 훅처럼 git 을 기다리지 않고 넘긴다.
+    다음 훅이 합류해 `shell` 줄을 알림 때 시각으로 한 번만 적는다(빠뜨리지 않는다)."""
+    make_big(env)
+    bg = bash(env, "python gen.py", "toolu_n1", name="edit_bash_bg.json")
+    edits.bash_pre(bg)
+    edits.bash_post(bg)  # 뒤로 넘어감 — 앞 기록이 남는다
+    assert edits_bash.pre_path(SID, "toolu_n1").exists()
+    _write(env, "made.txt")
+    calls: list[str] = []
+    real = edits_bash.git_status
+    monkeypatch.setattr(edits_bash, "git_status", lambda repo, watch: calls.append(repo) or real(repo, watch))
+    edits_bash.bg_settle("toolu_n1", SID, commits=lambda p: [])
+    assert calls == [] and _shell() == []  # 알림 훅은 git 도 shell 줄도 없이 끝난다
+    assert len(defer) == 1 and not edits_bash.pre_path(SID, "toolu_n1").exists()
+    post_t = _post_rec("toolu_n1")["post_t"]
+    assert [r["path"] for r in edits_defer.join([SID])] == ["made.txt"]
+    shell = [r for r in rows(sess("edits.jsonl")) if r["k"] == "shell"]
+    assert [r["t"] for r in shell] == [post_t]
+    assert edits_defer.join([SID]) == [] and _shell() == ["made.txt"]
+
+
+@pytest.mark.parametrize("script", ["ctx_gate.py", "guard_shell.py", "post_bash.py", "order_hook.py"])
+def test_hook_entry_points_turn_defer_on(script):
+    """훅으로 도는 네 입구는 모두 미루기를 켠다 — `ctx_gate` 가 빠져 끝 알림이 git 을 기다렸다(12-17)."""
+    text = (REPO / ".claude" / "hooks" / script).read_text(encoding="utf-8")
+    assert f'os.environ.setdefault("{status.DEFER_ENV}", "1")' in text

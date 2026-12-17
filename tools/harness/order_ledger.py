@@ -10,7 +10,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import sys
@@ -18,6 +17,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from sha_builtin import sha256  # 같은 폴더 — hashlib(OpenSSL DLL)을 안 올린다
 
 if os.name == "nt":
     import msvcrt
@@ -208,7 +208,7 @@ class _Lock:
 
 def fingerprint(line_text: str) -> str:
     """줄 글자의 sha256 앞 16자."""
-    return hashlib.sha256(line_text.encode("utf-8")).hexdigest()[:16]
+    return sha256(line_text.encode("utf-8")).hexdigest()[:16]
 
 
 def atomic_write(path: Path, text: str) -> None:

@@ -231,4 +231,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # 훅으로 돌 때만 셸 뒤 git 을 미룬다(`orderkeep/status.py`). 뒤 명령 끝 알림(`<task-notification>`)을
+    # 맞출 때도 셸 뒤 훅처럼 git status 를 떨어진 자식에 맡기고, 다음 훅이 합류해 shell 줄을 적는다.
+    os.environ.setdefault("FOMS_ORDER_DEFER", "1")
     main()

@@ -33,6 +33,8 @@ def _ensure_ledger_rewrite_hook(root: str) -> None:
     예전에는 ``session_worktree.py create`` 를 한 번이라도 돌린 PC 에만 깔렸다 — 안 깔린 PC 에서 ``pull --rebase`` 를 하면
     내 커밋 번호가 바뀌어 푸시 가드가 "타 세션 커밋"으로 물었다(설계서 2026-12-02-push-scope-ask-reduction).
     실패해도 세션은 연다(fail-open + 로그).
+    `session_worktree` 대신 가벼운 `post_rewrite_hook` 을 부른다 — 무거운 불러오기와 git 띄우기가 창 열 때 훅
+    시간의 절반이었다(2026-12-17).
     """
     try:
         harness = os.path.join(root, "tools", "harness")
@@ -40,9 +42,9 @@ def _ensure_ledger_rewrite_hook(root: str) -> None:
             sys.path.insert(0, harness)
         from pathlib import Path
 
-        from session_worktree import _ensure_post_rewrite_hook  # type: ignore[import-not-found]
+        import post_rewrite_hook  # type: ignore[import-not-found]
 
-        _ensure_post_rewrite_hook(Path(root))
+        post_rewrite_hook.ensure(Path(root))
     except Exception as exc:  # noqa: BLE001 - fail-open + 로그
         hook_log(f"post-rewrite 훅 설치 생략: {type(exc).__name__}: {exc}", tag="session_start")
 

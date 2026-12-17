@@ -180,12 +180,14 @@ def test_git_status_timeout_kills_and_reaps_without_waiting(monkeypatch):
 
 # ---------------------------------------------------------------- 늦게 부르기 · 훅 시작에 미리 띄우기(12-14 둘째)
 
-_LAZY = ("tempfile", "argparse", "task_card_read_summary")  # dataclasses 는 남긴다 — 카드 값에 dataclasses.replace 를 쓴다
+# dataclasses(inspect · ast · dis 를 끌고 옴, ~10ms) · _hashlib(OpenSSL, 6~8ms) 도 막는다(12-17 —
+# 카드 값은 손으로 쓴 클래스, 지문은 `sha_builtin` 의 내장 _sha1 · _sha2)
+_LAZY = ("tempfile", "argparse", "task_card_read_summary", "dataclasses", "_hashlib")
 
 
 def test_hook_path_does_not_import_heavy_modules_up_front():
     """셸 명령 앞뒤 훅 길의 모듈을 불러도 무거운 모듈이
-    따라 들어오지 않는다(tempfile · argparse · 요약 읽기) — 늦게 부르기를 맨 위 import 로 되돌리면 떨어진다."""
+    따라 들어오지 않는다(tempfile · argparse · 요약 읽기 · dataclasses · _hashlib) — 늦게 부르기를 맨 위 import 로 되돌리면 떨어진다."""
     import subprocess
 
     code = (

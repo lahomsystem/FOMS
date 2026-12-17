@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -15,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import order_ledger as ol
+from sha_builtin import sha256
 import order_ledger_checks as chk
 from task_card_state_items import APPROVED, FAIL, PASS, RECHECK, UNSEEN, valid_judge_rows
 from task_card_state_load import CardData
@@ -227,7 +227,7 @@ def unclear_words(data: CardData) -> list[str]:
     vdir = data.card_dir / "verdicts"
     for f in sorted(vdir.glob("*.md")) if vdir.is_dir() else []:
         raw = f.read_bytes()
-        if hashlib.sha256(raw).hexdigest() not in shas:
+        if sha256(raw).hexdigest() not in shas:
             continue
         for m in _JUDGE_JSON.finditer(raw.decode("utf-8", errors="replace")):
             try:

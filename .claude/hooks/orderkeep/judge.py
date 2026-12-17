@@ -34,7 +34,6 @@ sha256 이다. 읽을 때의 유효 조건은 `task_card_state_items.valid_judge
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
@@ -46,6 +45,7 @@ if str(_HARNESS) not in sys.path:
     sys.path.insert(0, str(_HARNESS))
 
 import order_ledger as ol  # noqa: E402
+from sha_builtin import sha256  # noqa: E402
 from task_card_state_load import ranges_from_events  # noqa: E402
 
 from . import edits, judge_tamper, judge_tree, tree_print  # noqa: E402
@@ -332,7 +332,7 @@ def _store(cdir: Path, agent: str, text: str) -> str:
             fh.write(data)
     except FileExistsError:
         raise Skip(MSG_SECOND) from None
-    return hashlib.sha256(data).hexdigest()
+    return sha256(data).hexdigest()
 
 
 def record(card: str, agent: str, text: str, call: dict[str, Any],

@@ -361,15 +361,22 @@ def _count_git(monkeypatch) -> list[list[str]]:
     return calls
 
 
-def test_git_called_once_per_commit_not_per_file(repo, monkeypatch):
+@pytest.mark.parametrize("changed", [True, False])
+def test_git_called_once_per_commit_not_per_file(repo, monkeypatch, changed):
+    """커밋마다 `git show` 하나, 지문은 저장소마다 `cat-file` 하나(파일 수와 상관없다). 커밋 뒤 작업 폴더 파일이
+    그대로면 지문을 그 파일로 재어 `cat-file` 도 띄우지 않는다(`oc.tree_digest`, 12-17)."""
     for i in range(3):
         scl.append_commit(str(repo), "S1", commit(repo, {f"d{i}/f{j}.txt": f"{i}-{j}" for j in range(10)}))
+    if changed:  # 커밋 뒤 작업 폴더를 또 고침 — 파일로는 증명이 안 되니 git 에 묻는다
+        for i in range(3):
+            for j in range(10):
+                (repo / f"d{i}" / f"f{j}.txt").write_text("뒤에 고침", encoding="utf-8")
     calls = _count_git(monkeypatch)
     assert len(oc.sync_commits(repo, "S1")) == 30
     shows = [c for c in calls if "show" in c]
     batches = [c for c in calls if "cat-file" in c]
     others = [c for c in calls if c not in shows and c not in batches]
-    assert len(shows) == 3 and len(batches) == 1
+    assert len(shows) == 3 and len(batches) == (1 if changed else 0)
     assert all("worktree" in c for c in others)  # 원장 자리 찾기(파일 수와 상관없음) 말고는 git 을 안 부른다
 
 
