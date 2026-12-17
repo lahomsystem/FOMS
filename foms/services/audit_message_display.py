@@ -232,6 +232,7 @@ ACTION_LABELS: dict[str, str] = {
     "AS_COMPLETED": "AS 완료",
     "AS_REOPENED": "AS 재개봉",
     "AS_CANCELLED": "AS 접수 취소",
+    "AS_CLOSED_NO_VISIT": "AS 방문 없이 종료",
     "AS_CATEGORY_CHANGED": "AS 분류 변경",
     "AS_BILLING_DECIDED": "AS 비용 판정",
     "AS_FAULT_MARKED": "AS 시공 잘못 표시",

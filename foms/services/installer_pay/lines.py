@@ -29,7 +29,14 @@ from foms.services.installer_pay.classify import (
     price_version,
     unit_price,
 )
-from foms.services.installer_pay.as_cases import auto_as_line, case_for, fault_own_line, main_keys, with_case
+from foms.services.installer_pay.as_cases import (
+    auto_as_line,
+    case_for,
+    fault_own_line,
+    main_keys,
+    no_visit_day,
+    with_case,
+)
 from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
 from foms.services.installer_pay.remake_lines import add_remake
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
@@ -394,8 +401,8 @@ class _Builder:
             status = str(order.status or "").upper()
             if status in CANCELLED_STATUSES or status not in AS_STATUSES:
                 continue
-            if not _in_month(order.as_visit_date, self.month):
-                continue
+            if not _in_month(order.as_visit_date, self.month) or no_visit_day(order, order.as_visit_date):
+                continue   # 방문 없이 종료한 건 — 자동 줄 · 확정 줄 · 운임 · 날 계산 모두에서 뺀다
             names: list[str] = []
             for text in order.as_workers:
                 for part in split_name(text, self.roster.all_names()).parts:   # AS 는 품목 번호를 보지 않는다
@@ -407,7 +414,7 @@ class _Builder:
         by_id = {o.order_id: o for o in orders}
         confirmed: dict[tuple[str, int, str], list[AsConfirm]] = {}
         for c in confirms or ():
-            if _in_month(c.day, self.month):
+            if _in_month(c.day, self.month) and not no_visit_day(by_id.get(int(c.order_id)), c.day):
                 confirmed.setdefault((c.day, int(c.order_id), norm_name(self.roster.canon(c.slot_worker))), []).append(c)
         used: set[tuple[str, int, str]] = set()
         for line in auto:

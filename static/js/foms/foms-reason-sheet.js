@@ -11,6 +11,8 @@
  *     actionLabel,  // 확인 버튼 글자(문자열, 기본 '확인')
  *     reasons,      // [{code, label}] 라디오 목록. null/빈 배열이면 사유 선택 없음
  *     detailLabel,  // 상세 textarea 라벨(문자열)
+ *     detailPlaceholder, // 상세 textarea 자리 글(문자열, 없으면 틀의 기본 글)
+ *     notice,       // 제목 아래 안내 상자 글(문자열, 선택). 줄바꿈 = 새 줄, **굵게** = 굵은 글. 없으면 상자를 숨긴다
  *     requireDetail,// true 면 상세가 비었을 때 닫지 않고 오류를 띄운다(기본 false)
  *     onSubmit(reason, detail)  // 확인 시 호출. reason 은 선택 없음이면 ''
  *   })
@@ -53,6 +55,32 @@
       el.textContent = '';
       el.hidden = true;
     }
+  }
+
+  // 안내 상자: textContent 로만 채운다(**굵게** 와 줄바꿈만 해석, HTML 은 넣지 않는다).
+  function setNotice(sheet, text) {
+    var el = sheet.querySelector('[data-foms-reason-notice]');
+    if (!el) {
+      return;
+    }
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+    var raw = typeof text === 'string' ? text : '';
+    el.hidden = !raw;
+    raw.split('\n').forEach(function (line, i) {
+      if (i > 0) {
+        el.appendChild(document.createElement('br'));
+      }
+      line.split('**').forEach(function (part, j) {
+        if (!part) {
+          return;
+        }
+        var node = j % 2 ? document.createElement('strong') : document.createElement('span');
+        node.textContent = PT(part);
+        el.appendChild(node);
+      });
+    });
   }
 
   function setText(sheet, selector, value) {
@@ -145,10 +173,16 @@
       if (ph && ph.getAttribute('placeholder')) { ph.setAttribute('placeholder', PT(ph.getAttribute('placeholder'))); }
     }
     renderReasons(sheet, state.reasons);
+    setNotice(sheet, options.notice);
 
     var detail = sheet.querySelector('[data-foms-reason-detail]');
     if (detail) {
       detail.value = '';
+      // 자리 글은 호출마다 되돌린다 — 틀의 기본 글을 처음 한 번 적어 두었다가 쓴다.
+      if (detail.getAttribute('data-default-placeholder') === null) {
+        detail.setAttribute('data-default-placeholder', detail.getAttribute('placeholder') || '');
+      }
+      detail.setAttribute('placeholder', options.detailPlaceholder || detail.getAttribute('data-default-placeholder'));
     }
     setError(sheet, '');
 

@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-round-chart.css') }}?v=20261216a">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-attachment-order.css') }}?v=20261112a">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/cs/as-dashboard-body.css') }}?v=20261216a">
+{# [방문 없이 종료] 단추 · '방문 없이 종료' 알약 · 닫힌 건의 흐린 방문일 — 주문 화면 창과 같은 파일(색 · 모양 한 벌). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-close-no-visit.css') }}?v=20261217a">
 {# 카드 CSS는 body 파셜에 둔다 → fast-tab 프래그먼트 스왑(as_dashboard_fragment.html)에도
    함께 실려, 탭 이동 첫 진입에서 카드가 원시(미스타일)로 뜨는 FOUC를 막는다.
    (head_extra 전용이면 전체 새로고침 전까지 카드 CSS가 누락된다) #}
@@ -338,11 +340,14 @@
               {# 이력 불명 건의 접수일은 실제 접수일이 아니라 레거시 전환이 돌아간 시각이다 —
                  그대로 찍으면 화면이 거짓말을 하므로 '불명'으로 낸다(as_cycle_view 규약). #}
               <td>{% if r.as_history_unknown %}<span class="erp-as-unknown-date">불명</span>{% else %}{{ r.as_received_date or '-' }}{% endif %}</td>
-              <td class="erp-as-visit-cell {% if r.as_visit_date %}erp-as-visit-cell--set{% endif %}">
+              {# 방문 없이 종료로 닫힌 건: 분홍 '설정됨' 바탕을 빼고 방문일을 흐리게 + "방문 안 함" 작은 글. #}
+              {% set as_no_visit = (r|as_no_visit_closed) %}
+              <td class="erp-as-visit-cell {% if as_no_visit %}erp-as-visit-cell--novisit{% elif r.as_visit_date %}erp-as-visit-cell--set{% endif %}">
                 <div class="erp-as-visit-cell-wrap">
                   <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_visit_date or '' }}"
                     data-field="as_visit_date" style="width: 100%;">
                 </div>
+                {% if as_no_visit %}<div class="erp-as-novisit-note">방문 안 함</div>{% endif %}
                 {{ render_as_schedule_drift_badge(r.schedule_link_drift, r.id) }}
                 {# 방문 가능시간 칩 — 클릭=팝오버 편집(as-dashboard.js 위임) #}
                 <button type="button" class="erp-as-avail-chip{% if r.as_availability %} erp-as-avail-chip--set{% endif %}"
@@ -372,6 +377,12 @@
                   {% if can_edit_erp|default(false) %}data-as-reintake-url="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order&amp;as_reintake=1"{% endif %}
                   style="width: 100%;">
                 {% if r.as_done_by and r.as_completed_date %}<small class="erp-as-done-by" data-done-date="{{ r.as_completed_date }}">{{ r.as_done_by }} 처리</small>{% endif %}
+                {# 방문 없이 AS 를 완료로 닫는 단추 — 열린 건 + 권한이 있을 때만(API 와 같은 판정). 누름은 erp-as-close-no-visit.js 가 받는다.
+                   주문 번호는 줄(tr)의 data-order-id 를 쓴다 — 줄 자손에 data-order-id 를 두지 않는 약속(test_as_row_order_id_scope). #}
+                {% if r|as_close_no_visit_allowed(current_user) %}
+                <button type="button" class="btn btn-sm erp-as-novisit-btn erp-as-novisit-btn--row"
+                  data-erp-as-close-no-visit data-visit-date="{{ r.as_visit_date or '' }}">방문 없이 종료</button>
+                {% endif %}
               </td>
               <td>{{ (r|manager_label) or '-' }}</td>
               <td>{{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}</td>
@@ -432,6 +443,7 @@
                   class="erp-pro-badge {% if r.as_pending %}erp-pro-badge--pending{% elif r.status == 'AS_COMPLETED' %}erp-pro-badge--success{% else %}erp-pro-badge--info{% endif %}">
                   {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
                 </span>
+                {% if as_no_visit %}<div><span class="erp-as-novisit-chip">방문 없이 종료</span></div>{% endif %}
                 {{ render_as_billing_badge(r.as_billing_badge) }}
                 {# 재접수는 완료 탭에서만 낸다 — 열린 건에서 다시 접수하면 새 건이 아니라 접수
                    기록만 갱신되는데(as_orders.py 재접수 분기) 화면에는 그 차이가 안 보인다.
@@ -780,6 +792,12 @@
 <script src="{{ url_for('static', filename='js/cs/as-reintake-sheet.js') }}?v=20260824a" defer data-foms-run-once="as-reintake-sheet"></script>
 {# 회차 차트 현재 건 머리의 [AS 접수 취소] 단추(문서 위임 · 파일 자체가 싱글턴 가드). 주문 화면과 같은 파일이다. #}
 <script src="{{ url_for('static', filename='js/orders/erp-as-cancel.js') }}?v=20261121a" defer data-foms-run-once="erp-as-cancel"></script>
+{# 완료일 칸의 [방문 없이 종료] 단추(문서 위임 · 싱글턴 가드). 주문 화면과 같은 파일이다.
+   사유는 주문 화면과 같은 공용 사유 시트로 묻는다(2026-12-17 시안 m2 — 안내 상자 notice 옵션이 든 판이라 핀을 새로 쓴다). #}
+{% include 'partials/shared/foms_reason_sheet.html' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-reason-sheet.css') }}?v=20261217a">
+<script src="{{ url_for('static', filename='js/foms/foms-reason-sheet.js') }}?v=20261217a" defer></script>
+<script src="{{ url_for('static', filename='js/orders/erp-as-close-no-visit.js') }}?v=20261217a" defer data-foms-run-once="erp-as-close-no-visit"></script>
 {# 태블릿 가로 대조 표면 CTA(일정 변경·AS 완료) 배선 — v2 코호트(폰+태블릿)만 로드.
    표시 게이트는 CSS(coarse landscape)가 소유하므로 폰에선 버튼 은닉·무동작(문서 위임+싱글턴 가드). #}
 {% if erp_mobile_v2_enabled %}

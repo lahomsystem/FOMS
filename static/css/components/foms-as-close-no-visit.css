@@ -1,0 +1,68 @@
+/* AS [방문 없이 종료] — 단추 · 알약 · 닫힌 건의 흐린 방문일 (시안 C:/tmp/asmock/as-close-no-visit-mockup.html, 사장님 승인 2026-12-17).
+   주문 화면 [AS 접수 수정] 창(erp_order_tab*.html)과 AS 대시보드(as_dashboard_body.html · as_mobile_order_card.html)가
+   같이 쓴다 — 같은 뜻의 단추가 화면마다 다른 색이면 "다른 것"으로 읽힌다. 인라인 스타일 금지(이 파일 클래스로만). */
+
+/* 보라 옅은 단추 — 창 아래 줄(접수 취소 단추 오른쪽)과 AS 표 완료일 칸 아래 */
+.erp-as-novisit-btn {
+  background: #f3edff;
+  color: #5b3fb5;
+  border: 1px solid #c9b8f5;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.erp-as-novisit-btn:hover,
+.erp-as-novisit-btn:focus-visible {
+  background: #e9ddff;
+  color: #4a2f9c;
+  border-color: #b9a3ee;
+}
+
+.erp-as-novisit-btn:disabled {
+  opacity: 0.6;
+}
+
+/* AS 표 완료일 칸 아래 — 작게, 칸 너비 꽉 */
+.erp-as-novisit-btn--row {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 3px 6px;
+  font-size: calc(12px * var(--foms-fs, 1));
+}
+
+/* 상태 칸 · 폰 카드의 알약 */
+.erp-as-novisit-chip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #efe8ff;
+  color: #5b3fb5;
+  border: 1px solid #d6c8fa;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 폰 카드 머리 — 상태 배지 아래에 알약 */
+.erp-as-mobile-card__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+/* 닫힌 건의 방문일 칸 — 분홍 '설정됨' 바탕 없이, 입력은 흐리게 + 아래에 "방문 안 함" */
+.erp-as-visit-cell--novisit .erp-pro-input.editable-date-as {
+  color: #a0a0a0;
+  background: #f4f4f6;
+}
+
+.erp-as-novisit-note {
+  margin-top: 4px;
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: #6b6b80;
+}
+
+/* 사유 창 안 — 방문 없이 종료 안내 상자는 공용 사유 시트의 notice 칸(foms-reason-sheet.css)이 그린다. */

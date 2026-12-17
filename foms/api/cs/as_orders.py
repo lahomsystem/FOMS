@@ -2368,3 +2368,6 @@ from foms.api.cs.as_installer_done import (  # noqa: E402,F401
 
 # 기사님 폰 AS [완결] / [미결] API — 같은 Blueprint 에 등록(ASINST-01).
 from foms.api.cs.as_installer_verdict import api_as_installer_verdict  # noqa: E402,F401
+
+# AS 방문 없이 종료 API — 같은 Blueprint 에 등록(파일이 커서 따로 둠).
+from foms.api.cs.as_close_no_visit_route import api_as_close_no_visit  # noqa: E402,F401
