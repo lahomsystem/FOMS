@@ -33,6 +33,7 @@ import datetime as _dt
 from foms.services.datetime_kst import now_utc_naive
 import logging
 import os
+import re
 from typing import Any, Dict, Iterable, List, Optional, Set
 
 from sqlalchemy import func
@@ -44,11 +45,14 @@ from models import (
     NotificationUserState,
     User,
 )
+from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 
 logger = logging.getLogger(__name__)
 
-_ESCALATION_TITLE = "[에스컬레이션] 확인되지 않은 긴급 알림이 있습니다."
+_ESCALATION_SHORT = "긴급 미확인"
+# 담당자 이름을 모를 때만 쓰는 종 목록 제목(옛 꼴). 보통은 ``긴급 미확인 — 홍길동 · 15분``.
+_ESCALATION_TITLE = _ESCALATION_SHORT
 _SOURCE_MESSAGE_LIMIT = 160
 _TARGETS_META_KEY = "escalation_target_user_ids"
 # 에스컬레이션에서 제외할 알림 유형(기본값). 담당자 1인이 ack 할 수 있는 알림이 아니라
@@ -194,12 +198,44 @@ def _build_escalation_message(
     return " · ".join(parts)
 
 
+def _owner_name(db: Any, user_id: Optional[int]) -> str:
+    """사실 칸에 적을 확인 안 한 사람 이름(팀 없이 이름만). 모르면 빈 글."""
+    user = db.get(User, int(user_id)) if user_id is not None else None
+    if user is None:
+        return ""
+    return (getattr(user, "name", None) or getattr(user, "username", None) or "").strip()
+
+
+def _elapsed_minutes(state_created_at: Optional[_dt.datetime], now: _dt.datetime, floor: int) -> int:
+    """원본 알림이 만들어진 뒤 흐른 분. 못 재면 단계 기준 분(``floor``)."""
+    if state_created_at is None:
+        return floor
+    return max(int((now - state_created_at).total_seconds() // 60), floor)
+
+
+def _escalation_facts(owner_name: str, minutes: int, source: Notification) -> Optional[Dict[str, Any]]:
+    """종 목록 · 폰 글이 읽는 사실 칸. 적지 못해도 알림은 만들어진다(None)."""
+    source_type = str(getattr(source, "notification_type", "") or "")
+    if not re.match(r"^[A-Z_]+$", source_type) or len(source_type) > 40:
+        source_type = None  # 사실 칸 규칙에 안 맞는 종류 이름은 뺀다
+    return safe_facts(
+        "escalated", owner_name=owner_name or None, minutes=minutes, source_type=source_type,
+    )
+
+
+def _escalation_title(owner_name: str, minutes: int) -> str:
+    """종 목록 제목 ``긴급 미확인 — 홍길동 · 15분``."""
+    return f"{_ESCALATION_SHORT} — {owner_name} · {minutes}분" if owner_name else _ESCALATION_SHORT
+
+
 def _create_escalation_notification(
     db: Any,
     recipient_user_id: int,
     source: Notification,
     now: _dt.datetime,
     message: Optional[str] = None,
+    title: Optional[str] = None,
+    facts: Optional[Dict[str, Any]] = None,
 ) -> Notification:
     """상급자 1인에게 에스컬레이션 알림 생성(비긴급 — 재-escalation 방지).
 
@@ -214,8 +250,9 @@ def _create_escalation_notification(
         target_type="USER",
         target_user_id=int(recipient_user_id),
         is_urgent=False,
-        title=_ESCALATION_TITLE,
+        title=title or _ESCALATION_TITLE,
         message=message,
+        facts=facts,
         is_read=False,
         created_at=now,
     )
@@ -264,6 +301,22 @@ def _already_notified_user_ids(db: Any, source_notification_id: int) -> Set[int]
     return seen
 
 
+def _fresh_targets(db: Any, notified_by_source: Dict[int, Set[int]], source_id: int, candidates: Iterable[int]) -> List[int]:
+    """이 원본으로 아직 통보받지 않은 대상만 남기고, 통보 예정으로 표시한다."""
+    seen = notified_by_source.get(int(source_id))
+    if seen is None:
+        seen = _already_notified_user_ids(db, source_id)
+        notified_by_source[int(source_id)] = seen
+    fresh: List[int] = []
+    for uid in candidates:
+        uid = int(uid)
+        if uid in seen:
+            continue
+        seen.add(uid)
+        fresh.append(uid)
+    return fresh
+
+
 def escalate_overdue_urgent(
     db: Any, now: Optional[_dt.datetime] = None
 ) -> Dict[str, Any]:
@@ -290,28 +343,22 @@ def escalate_overdue_urgent(
     # 원본 알림 id -> 이미 통보한 상급자 id (과거 스윕 + 이번 스윕 누적).
     notified_by_source: Dict[int, Set[int]] = {}
 
-    def _fresh_targets(source_id: int, candidates: Iterable[int]) -> List[int]:
-        """이 원본으로 아직 통보받지 않은 대상만 남기고, 통보 예정으로 표시한다."""
-        seen = notified_by_source.get(int(source_id))
-        if seen is None:
-            seen = _already_notified_user_ids(db, source_id)
-            notified_by_source[int(source_id)] = seen
-        fresh: List[int] = []
-        for uid in candidates:
-            uid = int(uid)
-            if uid in seen:
-                continue
-            seen.add(uid)
-            fresh.append(uid)
-        return fresh
-
-    def _notify(source: Notification, uids: List[int], stage: int, overdue_user_id: int) -> None:
+    def _notify(
+        source: Notification, uids: List[int], stage: int, overdue_user_id: int,
+        state_created_at: Optional[_dt.datetime] = None,
+    ) -> None:
         """대상 목록에 에스컬레이션 알림을 1인 1건씩 생성한다."""
         if not uids:
             return
         message = _build_escalation_message(db, source, overdue_user_id, minutes, stage)
+        owner = _owner_name(db, overdue_user_id)
+        waited = _elapsed_minutes(state_created_at, now, minutes)
+        facts = _escalation_facts(owner, waited, source)
+        title = _escalation_title(owner, waited)
         for uid in uids:
-            created = _create_escalation_notification(db, uid, source, now, message)
+            created = _create_escalation_notification(
+                db, uid, source, now, message, title=title, facts=facts,
+            )
             created_notification_ids.append(int(created.id))
             recipient_user_ids.append(int(uid))
 
@@ -322,9 +369,9 @@ def escalate_overdue_urgent(
             if state.created_at is not None and state.created_at < stage1_cutoff:
                 state.escalated_at = now
                 targets = _fresh_targets(
-                    notif.id, _escalation_targets(db, state.user_id, "MANAGER")
+                    db, notified_by_source, notif.id, _escalation_targets(db, state.user_id, "MANAGER")
                 )
-                _notify(notif, targets, 1, state.user_id)
+                _notify(notif, targets, 1, state.user_id, state.created_at)
                 _record_event(
                     db,
                     notif.id,
@@ -339,8 +386,8 @@ def escalate_overdue_urgent(
         if state.escalated_at < stage2_cutoff and not _has_event(
             db, state.id, NotificationEventType.OPERATOR_ESCALATED
         ):
-            targets = _fresh_targets(notif.id, _role_user_ids(db, "ADMIN", None))
-            _notify(notif, targets, 2, state.user_id)
+            targets = _fresh_targets(db, notified_by_source, notif.id, _role_user_ids(db, "ADMIN", None))
+            _notify(notif, targets, 2, state.user_id, state.created_at)
             _record_event(
                 db,
                 notif.id,

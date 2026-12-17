@@ -19,6 +19,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.notifications.facts import safe_facts
 from models import Notification, SystemSetting, User
 
 logger = logging.getLogger(__name__)
@@ -138,10 +139,13 @@ def check_and_notify(
         logger.warning("[NAVER] 앱 만료 D-%d 알림 대상 ADMIN 이 없다", days_left)
         return None
 
+    # 종 목록 제목은 `무슨 일 — 덧붙임` 꼴. 폰 글은 사실 칸의 남은 일수(count)를 읽는다.
     title = (
-        "네이버 커머스API 인증 만료됨" if days_left <= 0
-        else f"네이버 커머스API 인증 만료 D-{days_left}"
+        "네이버 인증 만료 — 이미 만료됨" if days_left < 0
+        else "네이버 인증 만료 — 오늘" if days_left == 0
+        else f"네이버 인증 만료 — {days_left}일 뒤"
     )
+    facts = safe_facts("naver_app_expiry", count=max(days_left, 0))
     message = (
         f"커머스API 애플리케이션 인증 만료일이 {expires_on:%Y-%m-%d} 입니다. "
         "만료되면 애플리케이션이 자동 휴면되어 스마트스토어 주문 수집이 **전면 중단**됩니다. "
@@ -158,6 +162,7 @@ def check_and_notify(
         is_urgent=True,
         title=title,
         message=message,
+        facts=facts,
         created_at=created_at,
     )
     session.add(notification)

@@ -493,7 +493,7 @@ def test_pc_css_바로가기_테두리는_태블릿과_같은_꼴이고_핀을_�
     rule = ".fpc-r.is-focus, .fpc-q.is-focus { outline: 3px solid var(--fpc-brand); outline-offset: 2px; }"
     assert rule in css and css.index(rule) > css.index(".fpc-r.is-chg, .fpc-q.is-chg {")  # 바뀜 테두리보다 뒤(이긴다)
     home = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
-    assert ".fph-dr.is-focus, .fph-wi.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }" in home
+    assert ".fph-dr.is-focus, .fph-wi.is-focus, .fph-al.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }" in home
     assert re.search(r"--fpc-brand:\s*#5a67d8;", css) and re.search(r"--fph-brand:\s*#5a67d8;", home)  # 같은 색
     for tpl in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
         assert "pc.css') }}?v=20261210ev" in (ROOT / tpl).read_text(encoding="utf-8"), tpl  # 2026-11-27 [보드 →] 규칙 지움(옛 보드 없애기)

@@ -13,6 +13,7 @@ from foms.services.notifications import drawing_handoff_due as mod
 from models import Notification, Order
 from tests.domains.test_loop_heartbeat_wiring import _REPO_ROOT, _load
 from tests.support.users import create_user
+from foms.services.notifications.link_target import open_target
 
 _n = itertools.count(1)
 TYPE = "DRAWING_HANDOFF_DUE"
@@ -66,10 +67,10 @@ def test_푸시_유형이_등록돼_있고_누르면_도면_작업실로_간다(
     from foms.services.notifications import push_sender as ps
 
     assert TYPE in ps._DEFAULT_P1_TYPES
-    assert ps._generic_title(False, TYPE) == "아직 생산으로 안 넘김"
-    assert "생산으로 넘기지 않았어요" in ps._generic_body(False, TYPE)
+    assert ps._generic_title(False, TYPE) == "생산 안 넘김"  # 폰 제목은 push_text 표(2026-12-17 §4-1)
+    assert "생산으로 안 넘겼습니다" in ps._generic_body(False, TYPE)
     notif = Notification(order_id=77, notification_type=TYPE, title=mod.TITLE, message="글")
-    assert ps._deep_link(notif) == "/erp/drawing-workbench/77"
+    assert open_target(notif, None, None, phone=True).url == "/erp/drawing-workbench/77"
 
 
 # ── 대상 · 음성 대조군 ────────────────────────────────────────────────────────
@@ -118,7 +119,8 @@ def test_도면_담당이_있으면_담당에게만_간다(app):
     got = _run(_at())
     rows = _rows(oid)
     assert [(r.target_type, r.target_user_id) for r in rows] == [("USER", drafter_id)]
-    assert rows[0].title == mod.TITLE
+    assert rows[0].title == f"{mod.TITLE} — 반올림건축"  # 종 목록 제목 꼴: 무슨 일 — 고객 이름(2026-12-17)
+    assert rows[0].facts is None or rows[0].facts.get("date")
     expected_day = TODAY + datetime.timedelta(days=2)
     assert rows[0].message == f"시공일이 {expected_day.month}/{expected_day.day}인데 아직 생산으로 넘기지 않았어요 · 반올림건축 #{oid}"
     assert drafter_id in got["recipient_user_ids"]

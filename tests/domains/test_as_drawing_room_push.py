@@ -269,16 +269,18 @@ def test_push_sender_knows_as_drawing_types():
     from types import SimpleNamespace
 
     from foms.services.notifications import push_sender as ps
+    from foms.services.notifications.link_target import open_target
 
     for ntype, link in (("AS_DRAWING_REQUEST", "/erp/drawing-workbench/7"),
                         ("AS_DRAWING_REVISION", "/erp/drawing-workbench/7"),
-                        ("AS_DRAWING_TRANSFERRED", "/erp/orders/7")):
+                        ("AS_DRAWING_TRANSFERRED", "/erp/orders/7/mobile")):
         notif = SimpleNamespace(notification_type=ntype, is_urgent=False, order_id=7, message="")
         assert ps._should_push(notif), ntype
         assert ps._urgency(notif) == "high", ntype
-        assert ps._deep_link(notif) == link, ntype
+        # 폰 알림은 여는 길(/erp/notifications/<id>/open)을 거쳐 여기로 간다 — 폰에서 연 받는 사람 기준.
+        assert open_target(notif, {}, None, phone=True).url == link, ntype
         title, body = ps._order_bound_text(False, ntype, 7, "이영광")
-        assert title.startswith("AS 도면") and "이영광" in title and "주문 #7" in body
+        assert title.startswith("AS 도면") and "이영광" not in title and body.startswith("이영광 #7 · "), ntype  # 이름 · 번호는 본문 맨 앞
     bell = SimpleNamespace(notification_type="AS_DRAWING", is_urgent=False, order_id=7, message="")
     assert not ps._should_push(bell)
 
@@ -291,4 +293,5 @@ def test_bell_click_opens_workbench_for_drawing_team_as_notices():
     for ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION"):
         link = deep(SimpleNamespace(notification_type=ntype, order_id=9), {})
         assert link["deep_link_url"] == "/erp/drawing-workbench/9", ntype
-    assert deep(SimpleNamespace(notification_type="AS_DRAWING_TRANSFERRED", order_id=9), {})["deep_link_url"] is None
+    # AS 도면 전달은 받는 팀의 주문 화면으로 간다(설계서 4-2 — 누를 곳은 늘 채운다). 받는 사람이 없으면 PC 주문 화면.
+    assert deep(SimpleNamespace(notification_type="AS_DRAWING_TRANSFERRED", order_id=9), {})["deep_link_url"] == "/edit/9?open=erp-order"

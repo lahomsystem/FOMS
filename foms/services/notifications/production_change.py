@@ -5,6 +5,15 @@
 order+type+팀 기준(actor 무관)이다. 생산 알림은 팀 공지 성격이라 누가 바꿨든 같은 주문의
 같은 종류 변경은 60초 내 한 줄로 합친다.
 
+2026-12-17 받는 사람을 좁혔다(사장님 답 — 설계서 2026-12-17-notification-text-and-link §4-2):
+
+* 도면 종류(바로 반영 · 다시 옴 · 수정 요청 중)는 **생산팀만** 받는다. 영업 · CS 는 같은 일을 도면 도착 알림으로 따로 받는다.
+* 시공일 변경 · 품목 취소 · 주문 취소는 **생산팀 + 그 주문 담당 영업 한 사람**이다. 라홈 · 하우드 · 협력사 주문은 CS 팀이 받고,
+  담당 이름이 계정과 안 맞으면 영업팀 전체로 되돌린다(도면 알림과 같은 :func:`drawing_notice_target`).
+* 관리자(``skip_admins``)와 시공팀(``muted_teams``)은 그대로 받지 않는다. 받는 사람이 0명이면 옛 규칙(CS · 영업)으로 되돌려 무음 알림을 막는다.
+
+아래는 2026-12-14 까지의 옛 수신 규칙 설명이다(맥락 보존).
+
 수신 팀 = :data:`TARGET_TEAMS`\\ ``= ("CS", "SALES", "PRODUCTION")`` — 생산 첫 화면을 보는 팀
 (``foms/services/production/home_access.py``) 안에 있다. 2026-11-21 부터 생산 **쓰기**는 관리자 · 생산팀만이지만
 (``PRODUCTION_EDIT``), CS · 영업은 손님과 생산을 잇는 쪽이라 생산 변경을 계속 받는다(보기만). 원래는 ``"PRODUCTION"`` 하나였는데 **그 팀 소속 활성
@@ -30,13 +39,20 @@ from __future__ import annotations
 
 import datetime as _dt
 
-from foms.services.datetime_kst import now_utc_naive
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
 import logging
-from typing import List, Optional, Tuple
+import re
+from typing import Any, List, Optional, Sequence, Tuple
 
 from sqlalchemy.orm import Session
 
 from models import Notification, Order
+from foms.services.auth.partner_scope import is_partner_sd
+from foms.services.notifications.badge_cache import invalidate_badge_cache_for_user_ids
+from foms.services.notifications.drawing_notice_target import drawing_notice_target
+from foms.services.notifications.facts import make_facts, read_facts
+from foms.services.orders.manager_names import order_manager_label
+from foms.services.notifications.type_catalog import production_change_kind
 from foms.services.production import floor_alarm
 from foms.services.production_change_alerts import PROD_STAGES
 
@@ -56,6 +72,15 @@ _KIND_LABEL = {
     # 확정 뒤 품목 하나 취소(F-13, 2026-11-09) — 이미 자른 판을 버리지 않게 생산도 알아야 한다. merge=False 로 보낸다.
     "item_cancel": "품목 취소",
 }
+#: 호출부가 새 이름(facts 이름)으로 불러도 옛 이름으로 맞춰 라벨 · 현장 알람 표를 그대로 쓴다.
+_LEGACY_KIND = {"drawing_resent": "drawing", "drawing_revision_requested": "drawing",
+                "order_cancelled": "cancelled", "item_cancelled": "item_cancel"}
+#: 호출부 kind → 알림 사실 칸 kind(``facts.PRODUCTION_CHANGE_KINDS``). ``drawing`` 은 본문에 따라 둘로 갈린다(:func:`_fact_kind`).
+_FACT_KIND = {"construction_date": "construction_date", "drawing_hotfix": "drawing_hotfix",
+              "cancelled": "order_cancelled", "item_cancel": "item_cancelled"}
+#: 이 종류는 생산팀만 받는다(도면이 바뀐 일 — 영업 · CS 는 도면 도착 알림을 따로 받는다).
+DRAWING_FACT_KINDS = frozenset({"drawing_hotfix", "drawing_resent", "drawing_revision_requested"})
+_MOVE_RE = re.compile(r"(\d{1,2})\s*/\s*(\d{1,2})\s*→\s*(\d{1,2})\s*/\s*(\d{1,2})")
 #: 생산 현장 알람(작업 중인 사람 · 반장만 — 설계서 2026-11-28 §6-3)에 적을 사건. 바로 반영(``drawing_hotfix``)은 옛 key 를 아는 전달 API 가 적는다.
 _FLOOR_KIND = {"construction_date": "date_changed", "drawing": "drawing_revising", "cancelled": "cancelled",
                "item_cancel": "item_cancelled"}
@@ -73,26 +98,115 @@ def _title_prefix(label: str) -> str:
     return f"[생산] {label} — "
 
 
-def _find_recent_notification(
-    db: Session, order_id: int, team: str, *, now: _dt.datetime, label: str
-) -> Optional[Notification]:
-    """동일 order+type+**팀** 60초 내 최근 생산 알림이 **같은 종류**면 돌려준다(actor 무관).
+def _fact_kind(kind: str, detail: str) -> Optional[str]:
+    """호출부 kind → 사실 칸 kind. 도면 다시 보냄은 본문에 '수정요청' 이 있으면 수정 요청 중, 아니면 도면 다시 옴."""
+    if kind == "drawing":
+        return "drawing_revision_requested" if "수정요청" in detail.replace(" ", "") else "drawing_resent"
+    return _FACT_KIND.get(kind)
 
-    팀을 조건에 넣지 않으면 팀별 row 중 id 가 큰 하나만 잡혀 다른 팀 row 가 매번 새로
-    생성된다(한 팀은 merge, 다른 팀은 중복). debounce 는 row 단위 개념이므로 row 를
-    가르는 축(팀)을 그대로 따라간다.
+
+def _year_near_today(month: int, day: int, today: _dt.date) -> Optional[str]:
+    """연도 없는 ``M/D`` 를 오늘 앞뒤 1년 중 오늘과 가장 가까운 날로 맞춰 ``YYYY-MM-DD`` 로 낸다(없는 날이면 None)."""
+    best: Optional[_dt.date] = None
+    for year in (today.year - 1, today.year, today.year + 1):
+        try:
+            cand = _dt.date(year, month, day)
+        except ValueError:
+            continue
+        if best is None or abs((cand - today).days) < abs((best - today).days):
+            best = cand
+    return best.isoformat() if best else None
+
+
+def _parse_move(detail: str) -> Tuple[Optional[str], Optional[str]]:
+    """시공일 변경 본문 ``7/6 → 7/4`` 에서 (옛 날짜, 새 날짜). '미정' 이거나 못 읽는 쪽은 None."""
+    match = _MOVE_RE.search(detail or "")
+    if not match:
+        return None, None
+
+    today = get_today_kst()
+    a, b, c, d = (int(x) for x in match.groups())
+    return _year_near_today(a, b, today), _year_near_today(c, d, today)
+
+
+def _sheet_numbers(sheets: Optional[Sequence[Any]]) -> Optional[List[int]]:
+    """도면 번호 목록을 양의 정수 · 중복 없는 오름차순으로 다듬는다. 비면 None."""
+    out = set()
+    for raw in sheets or []:
+        try:
+            num = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if num > 0:
+            out.add(num)
+    return sorted(out)[:20] or None
+
+
+def _build_facts(fact_kind: Optional[str], detail: str, *, sheets: Optional[Sequence[Any]],
+                 count: Optional[int], date_from: Optional[str], date_to: Optional[str]) -> Optional[dict]:
+    """알림 사실 칸. 칸을 못 적어도(검사 실패) 알림 만들기는 계속하도록 None 을 낸다."""
+    if not fact_kind:
+        return None
+    try:
+        if fact_kind == "construction_date":
+            if date_from is None and date_to is None:
+                date_from, date_to = _parse_move(detail)
+            return make_facts(fact_kind, date_from=date_from, date_to=date_to)
+        if fact_kind == "drawing_hotfix":
+            return make_facts(fact_kind, sheets=_sheet_numbers(sheets))
+        if fact_kind == "item_cancelled":
+            return make_facts(fact_kind, count=count)
+        return make_facts(fact_kind)
+    except ValueError:
+        logger.warning("production change facts failed kind=%s", fact_kind, exc_info=True)
+        return None
+
+
+def _targets(db: Session, order: Order, fact_kind: Optional[str]) -> List[Tuple[Optional[str], Optional[str], Optional[str]]]:
+    """받는 곳 ``(target_team, target_manager_name, target_role)`` 목록(위 모듈 설명의 규칙).
+
+    도면 종류는 생산팀 하나. 그 밖(시공일 · 품목 취소 · 주문 취소 · 종류를 모를 때)은 생산팀 + 그 주문 담당 영업 쪽
+    (:func:`drawing_notice_target`) 이다.
+    """
+    production = ("PRODUCTION", None, None)
+    if fact_kind in DRAWING_FACT_KINDS:
+        return [production]
+
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    sales = drawing_notice_target(db, order_manager_label(sd), partner=is_partner_sd(sd), order_id=order.id)
+    return [production, tuple(sales)]  # type: ignore[list-item]
+
+
+def _same(col: Any, value: Any) -> Any:
+    return col.is_(None) if value is None else col == value
+
+
+def _find_recent_notification(
+    db: Session, order_id: int, target: Tuple[Optional[str], Optional[str], Optional[str]], *,
+    now: _dt.datetime, fact_kind: Optional[str], label: str,
+) -> Optional[Notification]:
+    """동일 order+type+**받는 곳** 60초 내 최근 생산 알림이 **같은 종류**면 돌려준다(actor 무관).
+
+    받는 곳(팀 · 담당 이름 · 역할)을 조건에 넣지 않으면 row 중 id 가 큰 하나만 잡혀 다른 row 가 매번 새로
+    생성된다(하나는 merge, 다른 하나는 중복). debounce 는 row 단위 개념이므로 row 를 가르는 축을 그대로 따라간다.
 
     종류는 가장 최근 row 하나만 본다. 종류를 안 보면 '도면 바뀜' 직후의 '시공일 변경'이
     앞 row 제목을 덮어 벨에서 도면 기록이 사라지고, 합친 것으로 쳐서 폰 알림도 안 나갔다
     (2026-10-27 스테이징 실측). 더 앞의 같은 종류 row 로 거슬러 합치지 않는 것은 최신 변경이
     벨 맨 위에 새 줄로 보이게 하려는 것이다.
+
+    종류 맞추기는 사실 칸(``facts.kind``)이 정본이다. 사실 칸이 없는 옛 줄은 제목 앞머리로 맞춘다
+    (:func:`production_change_kind`). 새 줄의 사실 칸을 못 적었을 때(``fact_kind`` 없음)도 제목 앞머리로 맞춘다.
     """
+    team, manager, role = target
     prev = (
         db.query(Notification)
         .filter(
             Notification.order_id == order_id,
             Notification.notification_type == NOTIFICATION_TYPE,
-            Notification.target_team == team,
+            _same(Notification.target_team, team),
+            _same(Notification.target_manager_name, manager),
+            _same(Notification.target_role, role),
         )
         .order_by(Notification.id.desc())
         .first()
@@ -101,9 +215,51 @@ def _find_recent_notification(
         return None
     if (now - prev.created_at).total_seconds() > DEBOUNCE_SECONDS:
         return None
-    if not (prev.title or "").startswith(_title_prefix(label)):
+    prev_kind = production_change_kind(prev.title, read_facts(prev))
+    new_kind = fact_kind or production_change_kind(f"{_title_prefix(label)}x", None)
+    if prev_kind is None or prev_kind != new_kind:
         return None
     return prev
+
+
+def _alert_text(order: Order, kind: str, detail: str, explicit: Optional[str], *, sheets: Optional[Sequence[Any]],
+                count: Optional[int], date_from: Optional[str], date_to: Optional[str]):
+    """알림 글 한 벌 ``(라벨, 제목, 본문, 사실 종류, 사실 칸)``. 사실 칸을 못 적었으면 사실 종류도 None."""
+    label = _KIND_LABEL.get(kind, "주문 변경")
+    title = f"{_title_prefix(label)}{_customer_name(order)}"
+    message = f"주문 #{order.id} — {label}" + (f" ({detail})" if detail else "")
+    fact_kind = explicit if explicit in DRAWING_FACT_KINDS else _fact_kind(kind, detail)
+    facts = _build_facts(fact_kind, detail, sheets=sheets, count=count, date_from=date_from, date_to=date_to)
+    if facts is None:
+        fact_kind = None  # 사실 칸을 못 적었으면 제목 앞머리로 합치기를 가른다
+    return label, title, message, fact_kind, facts
+
+
+def _new_row(db: Session, order: Order, target: Tuple[Optional[str], Optional[str], Optional[str]],
+             text: Tuple[str, str, Optional[dict]], actor_user_id: Optional[int], actor_name: str) -> Tuple[Notification, int]:
+    """받는 곳 하나에 알림 줄을 새로 만들고 받는 사람에게 퍼뜨린다. ``(알림, 새 받는 사람 수)``."""
+    from foms.services.notifications.recipients import fan_out_new_notification
+
+    team, manager, role = target
+    title, message, facts = text
+    notif = Notification(
+        order_id=int(order.id),
+        notification_type=NOTIFICATION_TYPE,
+        target_type="TEAM" if team and not manager and not role else "ORDER",
+        target_team=team,
+        target_manager_name=manager,
+        target_role=role,
+        title=title,
+        message=message,
+        facts=facts,
+        created_by_user_id=actor_user_id,
+        created_by_name=actor_name or None,
+    )
+    db.add(notif)
+    db.flush()
+    # 관리자는 안 받는다(사장님 2026-12-14). 시공팀도 recipients 가 뺀다.
+    states = fan_out_new_notification(db, notif, actor_user_id=actor_user_id, skip_admins=True)
+    return notif, len(states or [])
 
 
 def apply_production_change_alert(
@@ -116,6 +272,10 @@ def apply_production_change_alert(
     actor_name: str,
     merge: bool = True,
     floor_material: Optional[dict] = None,
+    sheets: Optional[Sequence[Any]] = None,
+    count: Optional[int] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
 ) -> Tuple[List[Notification], bool]:
     """생산 파이프라인 게이트 통과 시 생산 담당 팀 알림을 생성/갱신한다(커밋 전 호출).
 
@@ -124,7 +284,9 @@ def apply_production_change_alert(
     Args:
         db: 활성 세션.
         order: 대상 주문(``is_erp_order``·``erp_stage_code`` 로드 상태).
-        kind: 'construction_date' | 'drawing' | 'drawing_hotfix' | 'cancelled' | 'item_cancel'.
+        kind: 'construction_date' | 'drawing' | 'drawing_hotfix' | 'cancelled' | 'item_cancel'. 사실 칸 이름
+            ('drawing_resent' · 'drawing_revision_requested' · 'order_cancelled' · 'item_cancelled')으로도 부를 수 있다 —
+            'drawing' 은 본문에 '수정요청' 이 있으면 수정 요청 중, 아니면 도면 다시 옴으로 읽는다.
         message_detail: 메시지 상세(예 '7/6 → 7/4'). 없으면 빈 문자열.
         actor_user_id: 변경자 id(선택).
         actor_name: 변경자 표시명.
@@ -133,6 +295,11 @@ def apply_production_change_alert(
             합치기는 종류가 같을 때만이다(:func:`_find_recent_notification`).
         floor_material: 현장 알람 재료에 더할 칸(약속 4 — 품목 취소는 ``drawing_keys`` = 이번에 확정 도면에서 빠지는 장 ·
             ``stopped`` = 그 장에서 같은 tx 에 '작업 멈춤'으로 몫이 닫힌 사람 id, 답 230 ①).
+
+        sheets: 바뀐 도면 번호(``drawing_hotfix`` 알림의 ``facts.sheets`` — 잠금 화면 글 ``도면 2번``).
+        count: 취소된 제품 수(``item_cancel`` 의 ``facts.count``).
+        date_from, date_to: 시공일 변경의 옛 · 새 날짜(``YYYY-MM-DD``). 안 주면 본문 ``7/6 → 7/4`` 에서 읽는다
+            (연도는 오늘과 가장 가까운 해로 맞춘다).
 
     Returns:
         ``(notifications, created_any)``. 비생산 단계·비ERP면 ``([], False)``. 리스트는
@@ -146,44 +313,45 @@ def apply_production_change_alert(
     if (getattr(order, "erp_stage_code", None) or "") not in PROD_STAGES:
         return [], False
 
+    explicit = kind if kind in _LEGACY_KIND else None  # 호출부가 사실 칸 이름으로 불렀으면 그 이름이 정본
+    kind = _LEGACY_KIND.get(kind, kind)
+    detail = (message_detail or "").strip()
     if kind in _FLOOR_KIND:  # 커밋 전 — 세션 주머니에 적기만(쿼리 0 · 스위치 꺼짐이면 바로 돌아옴)
         floor_alarm.note(db, _FLOOR_KIND[kind], order.id, {"id": actor_user_id, "name": actor_name}, detail=message_detail,
                          **(floor_material or {}))
-    label = _KIND_LABEL.get(kind, "주문 변경")
-    title = f"{_title_prefix(label)}{_customer_name(order)}"
-    detail = (message_detail or "").strip()
-    message = f"주문 #{order.id} — {label}" + (f" ({detail})" if detail else "")
-
-    from foms.services.notifications.recipients import fan_out_new_notification
-
+    label, title, message, fact_kind, facts = _alert_text(
+        order, kind, detail, explicit, sheets=sheets, count=count, date_from=date_from, date_to=date_to)
     now = now_utc_naive()
     notifications: List[Notification] = []
     created_any = False
-    for team in TARGET_TEAMS:
+    merged_any = False
+    new_recipients = 0
+
+    def _add_row(team: Optional[str], manager: Optional[str], role: Optional[str]) -> None:
+        nonlocal created_any, new_recipients
+        notif, n_states = _new_row(
+            db, order, (team, manager, role), (title, message, facts), actor_user_id, actor_name)
+        new_recipients += n_states
+        notifications.append(notif)
+        created_any = True
+
+    for target in _targets(db, order, fact_kind or production_change_kind(title, None)):
         prev = (
-            _find_recent_notification(db, int(order.id), team, now=now, label=label) if merge else None
+            _find_recent_notification(db, int(order.id), target, now=now, fact_kind=fact_kind, label=label)
+            if merge else None
         )
         if prev is not None:
             prev.title = title
             prev.message = message
+            prev.facts = facts
             notifications.append(prev)
+            merged_any = True
             continue
-
-        notif = Notification(
-            order_id=int(order.id),
-            notification_type=NOTIFICATION_TYPE,
-            target_type="TEAM",
-            target_team=team,
-            title=title,
-            message=message,
-            created_by_user_id=actor_user_id,
-            created_by_name=actor_name or None,
-        )
-        db.add(notif)
-        db.flush()
-        fan_out_new_notification(db, notif, actor_user_id=actor_user_id, skip_admins=True)  # 관리자는 안 받는다(사장님 2026-12-14)
-        notifications.append(notif)
-        created_any = True
+        _add_row(*target)
+    if created_any and not merged_any and new_recipients == 0:
+        # 받을 사람이 한 명도 없다 — 무음 알림을 막으려고 옛 규칙(영업 · CS 팀)으로 되돌린다.
+        for team in ("SALES", "CS"):
+            _add_row(team, None, None)
     return notifications, created_any
 
 
@@ -209,7 +377,6 @@ def finalize_production_change_alert(
         return
     if isinstance(notifications, Notification):  # 구 계약 방어(단일 객체)
         notifications = [notifications]
-    from foms.api.notifications import invalidate_badge_cache_for_user_ids
     from models import NotificationUserState
     from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 

@@ -2140,8 +2140,7 @@ class Notification(Base):
     
     # 알림 유형
     notification_type = Column(String(50), nullable=False, index=True)
-    # DRAWING_TRANSFERRED / DRAWING_REVISION / ERP_ORDER_CHANGED / STAGE_CHANGED
-    # QUEST_ASSIGNED / AS_REQUIRED
+    # DRAWING_TRANSFERRED / DRAWING_REVISION / ERP_ORDER_CHANGED 등(종류 목록 정본: foms/services/notifications/type_catalog.py)
     # ANNOUNCEMENT / URGENT_ANNOUNCEMENT / URGENT_MENTION
     
     # 대상 유형: ORDER(주문관련), ALL(전체), TEAM(팀), USER(특정인)
@@ -2162,6 +2161,8 @@ class Notification(Base):
     # 알림 내용
     title = Column(String(200), nullable=False)
     message = Column(Text, nullable=True)
+    # 사실 칸(설계서 3-4) — foms/services/notifications/facts.py make_facts 가 검사한 값만. 옛 알림은 NULL.
+    facts = Column(JSONColumn, nullable=True)
     
     # 생성자
     created_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)

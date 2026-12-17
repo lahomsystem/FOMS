@@ -48,7 +48,7 @@ def test_module_imports_no_other_service():
 def test_payload_has_no_question_text_and_opens_the_question():
     payload = push_sender._build_payload(_notif(), "가짜손님")
     assert payload["title"] == "회사 지식 물어보기" and payload["body"] == "도면팀에 물어본 질문이 왔어요"
-    assert payload["data"] == {"notification_id": 701, "deep_link": "/brain/ask?question=34"}
+    assert payload["data"] == {"notification_id": 701, "deep_link": "/erp/notifications/701/open"}  # 열면 물어보기 화면으로 간다
     assert payload["tag"] == "foms-brain-ask-34" and "requireInteraction" not in payload
     text = json.dumps(payload, ensure_ascii=False)
     for leak in ("합성 질문", "문짝", "[전화]", "가짜손님", "[할 일]"):
@@ -59,4 +59,5 @@ def test_type_is_pushed_with_normal_urgency(monkeypatch):
     monkeypatch.delenv("FOMS_PUSH_P1_TYPES", raising=False)
     notif = _notif(7)
     assert push_sender._should_push(notif) is True and bap.BRAIN_ASK_TEAM_TYPE in push_sender._DEFAULT_P1_TYPES
-    assert push_sender._deep_link(notif) == "/brain/ask?question=7" and push_sender._urgency(notif) == "normal"
+    from foms.services.notifications.link_target import open_target
+    assert open_target(notif, None, None, phone=True).url == "/brain/ask?question=7" and push_sender._urgency(notif) == "normal"

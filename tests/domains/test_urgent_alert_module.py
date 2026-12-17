@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "static/js/foms/foms-urgent-alert.js"
+# 키 가둠은 줄 수 한도 때문에 따로 나눈 조각(2026-12-17) — 키 규칙 시험은 두 파일을 함께 본다.
+KEYTRAP = ROOT / "static/js/foms/foms-urgent-keytrap.js"
 CSS = ROOT / "static/css/components/foms-urgent-alert.css"
 LAYOUT_HEAD = ROOT / "templates/partials/shared/layout_head.html"
 HEAD_INIT = ROOT / "static/js/runtime/layout-head-init.js"
@@ -62,7 +64,7 @@ def test_module_cross_tab_push_and_visibility() -> None:
 
 def test_module_close_rules_and_safety() -> None:
     """확인 버튼 하나로만 닫힌다: confirm()·인라인 스타일·innerHTML 없음, 키는 캡처 단계에서 가둔다."""
-    js = _read(MODULE)
+    js = _read(MODULE) + _read(KEYTRAP)
     assert "confirm(" not in js
     assert "style.cssText" not in js
     assert ".style." not in js
@@ -72,7 +74,8 @@ def test_module_close_rules_and_safety() -> None:
     assert "onKey, true" in js  # 캡처 단계 등록
     assert "'Escape'" not in js  # Esc 로 닫는 경로가 없어야 한다
     # 새 JS 300줄 래칫(tests/harness/test_file_size_ratchet.py)
-    assert len(js.splitlines()) < 300
+    assert len(_read(MODULE).splitlines()) < 300
+    assert len(_read(KEYTRAP).splitlines()) < 300
 
 
 def test_css_file_has_overlay_layer() -> None:
@@ -83,7 +86,7 @@ def test_css_file_has_overlay_layer() -> None:
 
 
 def test_police_beacon_and_sound_preserve_keyboard_access() -> None:
-    js, css = _read(MODULE), _read(CSS)
+    js, css = _read(MODULE) + _read(KEYTRAP), _read(CSS)
     assert '🔔' not in js
     assert "foms-urgent-alert__beacon" in js
     assert 'foms-urgent-alert-sweep' in css

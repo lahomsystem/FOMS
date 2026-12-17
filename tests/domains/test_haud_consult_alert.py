@@ -14,6 +14,7 @@ from foms.services.notifications.regional_missing_alert import eligible_recipien
 from models import (
     ChannelInboundEventLog, Notification, NotificationEvent, NotificationUserState, Order, OrderEvent, User,
 )
+from foms.services.notifications.link_target import open_target
 
 NOW = dt.datetime(2026, 12, 14, 3, 0, 0)
 CHAT = "uc-haud-1"
@@ -278,8 +279,9 @@ def test_push_opens_order_and_hides_customer_text() -> None:
     url = DESK_CHAT_URL.format(channel_id=CHANNEL, chat_id=CHAT)
     note = Notification(order_id=None, notification_type=hca.NOTIFICATION_TYPE, target_type="USER",
                         title=hca.TITLE, message=f"주문 6416 임다슬 고객이 하우드 채널톡에 글을 남겼습니다\n[상담] {url}")
-    assert push_sender._deep_link(note) == "/erp/orders/6416"
+    assert open_target(note, None, None, phone=True).url == "/erp/orders/6416/mobile"  # 폰은 휴대폰 주문 화면
+    assert open_target(note, None, None, phone=False).url.startswith("/edit/6416")
     note.message = "엉뚱한 글"
-    assert push_sender._deep_link(note) == "/erp"
+    assert open_target(note, None, None, phone=True).url == "/erp/dashboard"  # 옛 "/erp" 는 첫 화면 중간 이동이라 대시보드로 바로
     assert push_sender._generic_title(False, hca.NOTIFICATION_TYPE) == hca.TITLE
     assert "임다슬" not in push_sender._generic_body(False, hca.NOTIFICATION_TYPE)

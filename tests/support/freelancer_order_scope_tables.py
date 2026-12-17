@@ -14,6 +14,8 @@ NON_ORDER_INT_ARGS: dict[str, set[str]] = {
     "notifications.api_notification_ack": {"notification_id"},
     "notifications.api_notification_archive": {"notification_id"},
     "notifications.api_notification_mark_read": {"notification_id"},
+    # 알림 여는 길 — 알림 번호이고 주문 번호가 아니다. 라우트가 내 알림 state 로 직접 검사한다(남의 알림은 대시보드로).
+    "notification_open.open_notification": {"notification_id"},
     # 첨부 번호 — 핸들러가 (attachment_id, URL order_id) 둘 다로 찾는다(남의 주문 첨부는 없는 것).
     "attachments.api_order_attachments_delete": {"attachment_id"},
     "attachments.api_order_attachments_patch": {"attachment_id"},
@@ -33,7 +35,8 @@ NO_ORDER_ID = {
     "notifications.api_notification_mark_read", "notifications.api_notifications_mark_all_read",
     "notifications.api_notification_ack", "notifications.api_notification_archive",
     "notifications.api_notifications_archive_all", "notifications.api_notifications_pending_interrupts",
-    "notifications.api_notifications_pending_urgent", "notifications_push.vapid_public_key",
+    "notifications.api_notifications_pending_urgent", "notification_open.open_notification",
+    "notifications_push.vapid_public_key",
     "notifications_push.subscribe", "notifications_push.push_test", "notifications_push.push_event",
     "notifications_push_state.mobile_state", "notices_web.notice_list", "notices_api.list_notices",
     "notices_api.read_notice", "notices_api.ack_notice", "notices_api.notice_image",

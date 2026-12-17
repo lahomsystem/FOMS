@@ -16,6 +16,7 @@ from foms.services.sales_commission.settings import load_settings, save_freelanc
 from models import Notification, NotificationUserState
 from tests.domains.test_auth_finance import _login, _make_user
 from tests.domains.test_settlement_deductions import _freelancer, _order_with, _reload
+from foms.services.notifications.link_target import open_target
 
 
 def _notifications(order_id: int) -> list[Notification]:
@@ -117,15 +118,16 @@ def test_type_reaches_phones_and_opens_my_commission():
                             title="수수료 차감", target_user_id=1)
     # 그 주문이 든 달을 연다(T8 스테이징: 달 없는 주소는 지난달을 열었다).
     assert deduction_notify.MY_COMMISSION_URL == "/erp/my-commission"
-    assert push_sender._deep_link(notif) == "/erp/my-commission?order=5"
+    assert open_target(notif, None, None, phone=True).url == "/erp/my-commission?order=5"
 
     named = push_sender._build_payload(notif, "가상고객")
     generic = push_sender._build_payload(notif, "")
-    assert named["title"] == "수수료 차감 · 가상고객"
-    assert generic["title"] == "수수료 차감"
+    # 이름 · 번호는 본문 맨 앞(설계서 2026-12-17 §4-1 "글을 그대로 두는 종류").
+    assert named["title"] == generic["title"] == "수수료 차감"
+    assert named["body"].startswith("가상고객 #5 · ") and generic["body"].startswith("주문 #5 · ")
     for payload in (named, generic):
         assert "비밀 사유" not in payload["body"], "잠금 화면에 사유를 싣지 않는다"
-        assert payload["data"]["deep_link"] == "/erp/my-commission?order=5"
+        assert payload["data"]["deep_link"] == "/erp/notifications/9/open"  # 여는 길이 위 주소로 넘긴다
 
 
 def test_bell_list_link_matches_the_phone_link():

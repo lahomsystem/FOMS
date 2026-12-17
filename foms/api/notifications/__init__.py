@@ -9,7 +9,6 @@ import datetime as dt_mod
 from foms.services.error_logging import log_handled_exception
 import time
 from typing import Any
-from urllib.parse import quote
 
 from flask import Blueprint, g, jsonify, request, session
 from sqlalchemy import func, or_
@@ -22,21 +21,16 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.integrations.naver_commerce.constants import ACTOR_USERNAME, OWNER_USERNAME
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.auth.freelancer_scope import FREELANCER_URGENT_TARGET_MSG, FREELANCER_URGENT_TARGET_TEAMS
-from foms.services.notifications.measure_same_day_payload import measure_same_day_link
+from foms.services.notifications.link_target import notification_target, viewer_flags
+from foms.services.notifications.badge_cache import (  # noqa: F401 — 기존 호출부가 이 이름으로 가져간다
+    BADGE_CACHE_TTL_SECONDS,
+    _badge_cache,
+    _invalidate_badge_cache,
+    invalidate_badge_cache_for_user_ids,
+    record_event as _record_event,
+)
+from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.muted_teams import is_notification_muted, user_id_is_muted
-from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY, cs_send_link
-from foms.services.notifications.drawing_deadline_push import drawing_deadline_deep_link, is_drawing_deadline_type
-from foms.services.notifications.drawing_factory_request_push import factory_request_deep_link, is_factory_request_type
-from foms.services.notifications.notice_push import is_notice_notification_type, notice_deep_link
-from foms.services.notifications.regional_missing_alert import NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION
-from foms.services.notifications.haud_consult_alert import NOTIFICATION_TYPE as HAUD_CONSULT_NOTIFICATION
-from foms.services.notifications.haud_consult_alert import desk_link_from_message
-from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL
-from foms.services.brain.chat_team_ask import BRAIN_ASK_TEAM_TYPE, team_ask_link
-from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE, request_link
-from foms.services.notifications.erp_action_push import ERP_ACTION_PROPOSAL_TYPE, erp_action_deep_link
-from foms.services.notifications.production_defect_notice import NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT
-from foms.services.production.nav_target import PRODUCTION_DEFECTS_HREF
 from foms.services.production.floor_alarm_text import LIKE_ESCAPE as FLOOR_LIKE_ESCAPE, LIKE_PATTERN as FLOOR_LIKE_PATTERN
 from foms.services.production.part_access import is_part_admin
 from foms.services.notifications.recipients import (
@@ -70,31 +64,9 @@ notifications_bp = Blueprint(
 NOTIFICATION_WRITE_HEADER = "X-FOMS-Notification-Write"
 notification_write_guard = require_same_origin_write(NOTIFICATION_WRITE_HEADER)
 
-# 배지 카운트 캐시: user_id -> (count, expiry_unix_ts). DB 부하 감소용.
-_badge_cache = {}
-BADGE_CACHE_TTL_SECONDS = 30
-
-
 def reset_badge_cache_for_tests():
     """테스트 격리용 — 알림 종 배지 캐시(사용자 id 열쇠 · 30초)를 비운다. 시험은 테스트마다 id 를 1 부터 다시 매긴다."""
     _badge_cache.clear()
-
-
-def _invalidate_badge_cache(user_id):
-    """사용자별 배지 캐시 무효화 (읽음 처리 시 호출)."""
-    if user_id is not None:
-        _badge_cache.pop(user_id, None)
-
-
-def invalidate_badge_cache_for_user_ids(user_ids):
-    """여러 사용자의 배지 캐시를 한 번에 무효화."""
-    if not user_ids:
-        return
-    for uid in user_ids:
-        try:
-            _invalidate_badge_cache(int(uid))
-        except (TypeError, ValueError):
-            continue
 
 
 def resolve_notification_recipient_user_ids(
@@ -146,286 +118,14 @@ def resolve_notification_recipient_user_ids(
     return out
 
 
-def _parse_history_time(value):
-    """도면 히스토리 문자열 시각을 datetime으로 파싱."""
-    if not value:
-        return None
-    try:
-        return dt_mod.datetime.strptime(str(value), "%Y-%m-%d %H:%M:%S")
-    except Exception:
-        return None
-
-
-def _build_drawing_event_key(idx, event):
-    """도면 이벤트 고유 키 생성."""
-    action = str((event or {}).get("action") or "")
-    at = str((event or {}).get("at") or (event or {}).get("transferred_at") or "")
-    by_user_id = str((event or {}).get("by_user_id") or "")
-    return f"{idx}:{action}:{at}:{by_user_id}"
-
-
 def _resolve_notification_deep_link(
-    notification: Any, order_structured_data: Any, recipient: User | None = None,
+    notification: Any, order_structured_data: Any, recipient: User | None = None, *,
+    phone: bool = False, freelancer: bool = False,
 ) -> dict[str, Any]:
-    """알림·주문 데이터·조회 수신자로 작업 화면 링크를 계산해 반환. 추가 쿼리 없음."""
-    n_type = str(getattr(notification, "notification_type", "") or "").upper()
-    oid = getattr(notification, "order_id", None)
-
-    if n_type == REGIONAL_MISSING_NOTIFICATION:
-        return {
-            "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
-            "deep_link_url": MISSING_ORDERS_URL,
-        }
-
-    if n_type == HAUD_CONSULT_NOTIFICATION:
-        # 하우드 상담 새 글 — 알림 글 둘째 줄의 채널톡 상담 주소로 연다(질의 0).
-        return {
-            "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
-            "deep_link_url": desk_link_from_message(getattr(notification, "message", None)),
-        }
-
-    if n_type == "URGENT_MENTION" and oid and (getattr(recipient, "team", None) or "").strip().upper() == "DRAWING":
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": f"/erp/drawing-workbench/{oid}",
-        }
-
-    if n_type == "REGIONAL_SHARE_ASK" and oid:
-        # 지방 주문 도면 자동 보내기 — 폰 알림과 같은 곳(지방 주문 대시보드의 그 주문, 주문번호 = 주문 id).
-        return {
-            "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
-            "deep_link_url": f"/regional_dashboard?search_query={int(oid)}",
-        }
-
-    if n_type == "SHIPMENT_ORDER_CHANGED" and oid:
-        # Notification 모델에는 링크/날짜 컬럼이 없다 — 링크는 이미 로드한 주문
-        # structured_data 에서 읽는 시점에 파생한다(추가 쿼리 0).
-        from foms.services.notifications.shipment_change import shipment_change_deep_link
-
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": shipment_change_deep_link(order_structured_data),
-        }
-
-    if n_type == "SHIPMENT_LOAD_CHANGED":
-        # 상차지 바뀜 — 시공 담당 폰 알림과 같은 곳(출고 탭 '내 주문')으로 연다.
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": "/erp/shipment",
-        }
-
-    if n_type == "DRAWING_AGENT_NOTE":
-        # AI 도면팀원 주간 노트(주문 없음) — 노트 화면으로 연다(설계서 2026-10-27-drawing-ai-teammate-spec A3).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": "/erp/drawing-workbench/agent-note",
-        }
-
-    if n_type == BRAIN_CHANGE_REQUEST_TYPE:
-        # 문장으로 고치기 반영 알림(설계서 2026-11-18 4절) — 그 묶음 화면. 알림 글에서 주소만 읽는다(질의 0).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": request_link(getattr(notification, "message", None)),
-        }
-
-    if n_type == BRAIN_ASK_TEAM_TYPE:
-        # 물어보기 [○○팀에 묻기](접목판 점검 2차 w2-19 · D233) — 물어보기 화면의 그 질문. 알림 글에서 주소만 읽는다(질의 0).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": team_ask_link(getattr(notification, "message", None)),
-        }
-
-    if n_type == ERP_ACTION_PROPOSAL_TYPE:
-        # AI 할 일 제안 승인 대기(접목판 3.14) — 폰 알림과 같은 곳(그 제안의 승인 대기). 알림 글에서 번호만 읽는다(질의 0).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": erp_action_deep_link(getattr(notification, "message", None)),
-        }
-
-    if is_notice_notification_type(n_type):
-        # 공지 폰 알림(공지 설계서 §7) — 폰 알림과 같은 곳: 협력사 직원은 협력사 공지 목록, 본사 직원은 공지 목록.
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": notice_deep_link(getattr(recipient, "partner_org_id", None) is not None),
-        }
-
-    if n_type == NOTIFY_DRAFT_READY:
-        # AI 상담 초안(주문 없음, 플랜 C10-5) — 알림 글의 [보내기] 화면 같은 출처 경로(폰 알림과 같은 곳).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": cs_send_link(getattr(notification, "message", None)),
-        }
-
-    if n_type == "MEASURE_SAME_DAY_ADDED" and oid:
-        # 알림 벨 목록도 폰 알림과 같은 곳(그날 실측 목록의 그 줄)으로 연다.
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": measure_same_day_link(oid, getattr(notification, "created_at", None)),
-        }
-
-    if n_type == "SALES_COMMISSION_DEDUCTION":
-        # 프리랜서 영업 차감(FCOMM-01 §7) — 폰 알림과 같은 곳(내 수수료 화면)으로 연다.
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": f"/erp/my-commission?order={oid}" if oid else "/erp/my-commission",
-        }
-
-    if n_type == "SALES_ORDER_ASSIGNED" and oid:
-        # 프리랜서 배정 알림(FCOMM-01 §7) — 폰 알림과 같은 곳(모바일 주문 상세)으로 연다.
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": f"/erp/orders/{oid}/mobile",
-        }
-
-    if n_type in ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION") and oid:
-        # 완료 주문 AS 도면 — 폰 알림과 같은 곳(작업실 실행판 AS 도면 카드)으로 연다.
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": f"/erp/drawing-workbench/{oid}",
-        }
-
-    if is_factory_request_type(n_type):
-        # 공장 도면 수정 요청 · 반려(설계서 2026-11-25 §6) — 폰 알림과 같은 곳(요청 = 작업실 요청사항 칸, 반려 = 생산 '바뀐 것').
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": factory_request_deep_link(n_type, oid),
-        }
-
-    if n_type == PRODUCTION_DEFECT_ALERT:
-        # 생산 불량(설계서 2026-12-01 불량 모아 보기 §5-3) — 폰 알림과 같은 곳(생산 첫 화면 '불량' 탭).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": PRODUCTION_DEFECTS_HREF,
-        }
-
-    if is_drawing_deadline_type(n_type) and oid:
-        # 도면 마감 알림(설계서 2026-11-22-production-drawing-arrival-upgrade §9-5) — 폰 알림과 같은 곳(도면 작업실 그 주문).
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": drawing_deadline_deep_link(oid),
-        }
-
-    if n_type not in ("DRAWING_TRANSFERRED", "DRAWING_REVISION", "ERP_ORDER_CHANGED") or not oid:
-        return {
-            "deep_tab": None,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": None,
-        }
-
-    if n_type == "ERP_ORDER_CHANGED":
-        target_action = "ERP_ORDER_CHANGED"
-        target_tab = "timeline"
-    elif n_type == "DRAWING_TRANSFERRED":
-        target_action = "TRANSFER"
-        target_tab = "timeline"
-    else:
-        target_action = "REQUEST_REVISION"
-        target_tab = "requests"
-    history = list(((order_structured_data or {}).get("drawing_transfer_history", []) or []))
-    if not history:
-        return {
-            "deep_tab": target_tab,
-            "deep_event_id": None,
-            "deep_target_no": None,
-            "deep_link_url": f"/erp/drawing-workbench/{oid}?tab={target_tab}",
-        }
-
-    created_at = getattr(notification, "created_at", None)
-    matched = None
-    matched_idx = -1
-    best_score = None
-
-    for idx, h in enumerate(history):
-        if not isinstance(h, dict):
-            continue
-        if str(h.get("action") or "") != target_action:
-            continue
-        h_dt = _parse_history_time(h.get("at") or h.get("transferred_at"))
-        if created_at and h_dt:
-            score = abs((created_at - h_dt).total_seconds())
-        else:
-            score = float("inf")
-        if best_score is None or score < best_score:
-            best_score = score
-            matched = h
-            matched_idx = idx
-
-    if matched is None:
-        for idx in range(len(history) - 1, -1, -1):
-            h = history[idx]
-            if isinstance(h, dict) and str(h.get("action") or "") == target_action:
-                matched = h
-                matched_idx = idx
-                break
-
-    deep_event_id = _build_drawing_event_key(matched_idx, matched) if matched is not None and matched_idx >= 0 else None
-    deep_target_no = None
-    if isinstance(matched, dict):
-        try:
-            deep_target_no = int(matched.get("target_drawing_number") or matched.get("replace_target_number") or 0) or None
-        except (TypeError, ValueError):
-            deep_target_no = None
-
-    query_parts = [f"tab={target_tab}"]
-    if deep_event_id:
-        query_parts.append(f"event_id={quote(str(deep_event_id), safe='')}")
-    if deep_target_no:
-        query_parts.append(f"target_no={deep_target_no}")
-    deep_link_url = f"/erp/drawing-workbench/{oid}?{'&'.join(query_parts)}"
-    return {
-        "deep_tab": target_tab,
-        "deep_event_id": deep_event_id,
-        "deep_target_no": deep_target_no,
-        "deep_link_url": deep_link_url,
-    }
-
-
-def _record_event(
-    db, notification_id, event_type, *,
-    user_state_id=None, actor_user_id=None, recipient_user_id=None, metadata=None,
-):
-    """append-only `notification_events` 감사 로그 1건 추가(flush 는 호출자 책임)."""
-    db.add(NotificationEvent(
-        notification_id=notification_id,
-        user_state_id=user_state_id,
-        actor_user_id=actor_user_id,
-        recipient_user_id=recipient_user_id,
-        event_type=event_type,
-        metadata_json=metadata,
-    ))
+    """종 목록 한 줄의 누를 곳(네 칸). 계산은 ``link_target.notification_target`` 하나가 한다(조회 0)."""
+    return notification_target(
+        notification, order_structured_data, recipient, phone=phone, freelancer=freelancer,
+    ).as_api_dict()
 
 
 def _owner_state(db, notification_id, user_id):
@@ -515,6 +215,7 @@ def api_notifications_list():
             for oid, sd in order_rows:
                 order_map[int(oid)] = _ensure_dict(sd)
 
+        phone, freelancer = viewer_flags(user, request)
         notif_payloads = []
         for n, state in rows:
             row = n.to_dict()
@@ -524,7 +225,7 @@ def api_notifications_list():
             row["archived_at"] = format_datetime_kst(state.archived_at)
             row["ack_at"] = format_datetime_kst(state.ack_at)
             sd = order_map.get(n.order_id, {}) if n.order_id else {}
-            deep = _resolve_notification_deep_link(n, sd, recipient=user)
+            deep = _resolve_notification_deep_link(n, sd, recipient=user, phone=phone, freelancer=freelancer)
             row.update(deep)
             notif_payloads.append(row)
 
@@ -1193,10 +894,13 @@ def _create_urgent_receipts(db: Any, sender: User, targets: list[User], title: s
                            message: str, order_id: int | None) -> list[tuple[Notification, NotificationEvent]]:
     """검증한 직접 수신자들의 알림·state·created event를 일괄 생성해 반환. commit 없음."""
     # 직접 수신자를 이미 일괄 검증했다. 일반 fan-out resolver를 사람마다 다시 조회하지 않는다.
+    # 잠금 화면 글 "○○ 님이 불렀습니다"에 쓸 부른 사람 이름(설계서 2026-12-17 3-4).
+    facts = safe_facts("urgent_call", actor_name=str(sender.name or "") or None)
     notifications = [Notification(
         order_id=order_id, notification_type="URGENT_MENTION", target_type="USER",
         target_user_id=u.id, is_urgent=True, title=title, message=message,
         created_by_user_id=sender.id, created_by_name=str(sender.name or ""), is_read=False,
+        facts=dict(facts) if facts else None,
     ) for u in targets]
     db.add_all(notifications)
     db.flush()

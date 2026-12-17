@@ -139,6 +139,7 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
                 sess, order, "item_cancel", detail,
                 actor_user_id=user.id, actor_name=(getattr(user, "name", None) or getattr(user, "username", "") or ""),
                 merge=False,
+                count=len(plan.cancels),
                 # 현장 알람은 이번 취소로 확정 도면에서 빠지는 장을 작업하던 사람에게(답 217 ① — 설계서 2026-11-28 현장 알람 §4-9 의 3).
                 # 그 몫은 위에서 이미 닫혀 커밋 뒤 알람이 읽을 때는 작업 중이 아니다 — 닫힌 사람을 같이 넘긴다(답 230 ①).
                 floor_material={"drawing_keys": dropped, "stopped": stopped},

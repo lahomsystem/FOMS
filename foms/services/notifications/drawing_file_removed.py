@@ -20,6 +20,7 @@ from foms.services.channel_manager_room import resolve_manager_room
 from foms.services.channel_policy import build_message_blocks, get_routing_group_id
 from foms.services.cs_agent.memo import is_production
 from foms.services.notifications.drawing_notice_target import drawing_notice_target
+from foms.services.notifications.facts import make_facts
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import fan_out_new_notification, resolve_recipients_for_notification
@@ -32,6 +33,8 @@ logger = logging.getLogger(__name__)
 NOTIFICATION_TYPE = "DRAWING_FILE_REMOVED"
 _TITLE = "도면 한 장 빠짐"
 _BOT_NAME = "FOMS"
+#: 알림 사실 칸 종류 — ``facts.FACT_KINDS`` 에 이 이름이 올라오기 전에는 칸을 못 적고(None) 알림만 만든다.
+_FACT_KIND = "drawing_file_removed"
 
 
 def build_message(customer: str, filename: str, reason: str, actor_name: str) -> str:
@@ -51,8 +54,25 @@ def _customer_name(order: Any) -> str:
     return str((customer or {}).get("name") or "").strip() if isinstance(customer, dict) else ""
 
 
+def _title(customer: str) -> str:
+    """종 목록 제목 ``도면 한 장 빠짐 — 고객이름``(고객 이름이 없으면 앞머리만)."""
+    return f"{_TITLE} — {customer}" if customer else _TITLE
+
+
+def _facts(sheet_no: int | None) -> dict | None:
+    """알림 사실 칸(빠진 도면 번호). 못 적어도 알림은 만든다 — 종류가 아직 없거나 번호를 모르면 None."""
+    if not isinstance(sheet_no, int) or isinstance(sheet_no, bool) or sheet_no <= 0:
+        return None
+    try:
+        return make_facts(_FACT_KIND, sheets=[sheet_no])
+    except ValueError:
+        logger.info("[DRAWING_FILE_REMOVED] facts 를 적지 못함(종류 미등록 또는 번호 이상)")
+        return None
+
+
 def apply_drawing_file_removed_alert(
     db: Any, order: Any, *, filename: str, reason: str, actor_user_id: int | None, actor_name: str,
+    sheet_no: int | None = None,
 ) -> List[Notification]:
     """알림 줄과 받는 사람 칸을 호출자 트랜잭션에 만든다(커밋은 호출자). 만든 줄 목록을 돌려준다.
 
@@ -61,9 +81,11 @@ def apply_drawing_file_removed_alert(
     """
 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    message = build_message(_customer_name(order), filename, reason, actor_name)
-    common = dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=_TITLE, message=message,
-                  created_by_user_id=actor_user_id, created_by_name=actor_name or None, is_read=False)
+    customer = _customer_name(order)
+    message = build_message(customer, filename, reason, actor_name)
+    common = dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=_title(customer), message=message,
+                  facts=_facts(sheet_no), created_by_user_id=actor_user_id, created_by_name=actor_name or None,
+                  is_read=False)
     rows: List[Notification] = []
 
     assignee_ids = [uid for uid in get_assignee_ids(order, "DRAWING_DOMAIN") if uid != actor_user_id]

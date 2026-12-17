@@ -63,6 +63,8 @@ FREELANCER_ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "notifications.api_notifications_archive_all",
     "notifications.api_notifications_pending_interrupts",
     "notifications.api_notifications_pending_urgent",
+    # 알림 여는 길(2026-12-17) — 내 알림만 연다. 넘긴 화면은 이 목록이 다시 막는다.
+    "notification_open.open_notification",
     # 폰 알림 — 공개 키 · 내 기기 구독 · 나에게 시험 알림 · 내 알림 열람 기록 · 모바일 알림 상태
     "notifications_push.vapid_public_key",
     "notifications_push.subscribe",

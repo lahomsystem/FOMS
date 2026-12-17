@@ -41,11 +41,13 @@ from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
+from foms.services.notifications.facts import safe_facts
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.shipment_change_alerts import (
     _chip_customer_name,
     _dates_to_md,
     _is_initial_date_assignment,
+    _split_date_tokens,
 )
 from models import Notification, Order, User
 
@@ -126,6 +128,27 @@ def _format_message(order_id: int, from_md: str, to_md: str) -> str:
         알림 본문 문자열.
     """
     return _MESSAGE_TEMPLATE.format(order_id=int(order_id), from_md=from_md, to_md=to_md)
+
+
+def _single_iso_date(value: Any) -> Optional[str]:
+    """날짜가 딱 하나일 때만 ``YYYY-MM-DD`` 로 돌려준다(여러 날이거나 못 읽으면 ``None``)."""
+    tokens = _split_date_tokens(value)
+    if len(tokens) != 1:
+        return None
+    token = tokens[0]
+    normalized = _normalize_date_to_yyyymmdd(token) or _normalize_date_to_yyyymmdd(
+        token.replace("/", "-").replace(".", "-")
+    )
+    return str(normalized) if normalized else None
+
+
+def _shipment_facts(
+    from_dates: Any, to_dates: Any, previous: Optional[dict] = None
+) -> Optional[dict]:
+    """``shipment_date_changed`` 사실 칸. 합칠 때는 처음 ``date_from`` 을 지키고 ``date_to`` 만 새로 쓴다."""
+    old = previous if isinstance(previous, dict) else {}
+    date_from = old.get("date_from") or _single_iso_date(from_dates)
+    return safe_facts("shipment_date_changed", date_from=date_from, date_to=_single_iso_date(to_dates))
 
 
 def _original_from(previous_message: Optional[str], fallback_from_md: str) -> str:
@@ -256,6 +279,7 @@ def _create_notification(
     actor_user_id: Optional[int],
     actor_name: str,
     now: _dt.datetime,
+    facts: Optional[dict] = None,
 ) -> Notification:
     """신규 알림 row 를 만들고 **같은 트랜잭션에서** 팀 팬아웃한다.
 
@@ -283,6 +307,7 @@ def _create_notification(
         target_team=TARGET_TEAM,
         title=title,
         message=message,
+        facts=facts,
         created_by_user_id=actor_user_id,
         created_by_name=actor_name or None,
         created_at=now,
@@ -302,6 +327,8 @@ def _upsert_alert_notification(
     title: str,
     actor_user_id: Optional[int],
     actor_name: str,
+    from_dates: Any = None,
+    to_dates: Any = None,
 ) -> tuple[Notification, bool]:
     """60초 debounce — merge 대상이 있으면 갱신하고, 없으면 새로 만든다.
 
@@ -325,6 +352,9 @@ def _upsert_alert_notification(
     if prev is not None:
         prev.title = title
         prev.message = _format_message(order_id, _original_from(prev.message, from_md), to_md)
+        merged = _shipment_facts(from_dates, to_dates, prev.facts)
+        if merged is not None:
+            prev.facts = merged
         return prev, False
     notif = _create_notification(
         db,
@@ -334,6 +364,7 @@ def _upsert_alert_notification(
         actor_user_id=actor_user_id,
         actor_name=actor_name,
         now=now,
+        facts=_shipment_facts(from_dates, to_dates),
     )
     return notif, True
 
@@ -378,9 +409,11 @@ def apply_shipment_change_alert(
         order,
         from_md=_dates_to_md(from_dates),
         to_md=_dates_to_md(to_dates),
-        title=f"[출고] 시공일 변경 — {_customer_name(order)}",
+        title=f"시공일 변경 — {_customer_name(order)}",
         actor_user_id=actor_user_id,
         actor_name=actor_name,
+        from_dates=from_dates,
+        to_dates=to_dates,
     )
     return ShipmentAlertDispatch(
         notification_id=int(notif.id),

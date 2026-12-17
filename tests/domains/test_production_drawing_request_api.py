@@ -296,14 +296,14 @@ def test_push_banner_and_bell_links_open_the_requests_section(app):
     note = Notification(id=77, order_id=5801, notification_type="DRAWING_FACTORY_REQUEST", title="공장 도면 수정 요청",
                         message="사유: 남기지 않음", is_urgent=False)
     payload = push_sender._build_payload(note, "정하늘")
-    assert payload["title"] == "공장 도면 수정 요청 · 정하늘" and "사유" not in payload["body"]
-    assert payload["body"] == "주문 #5801 (정하늘) 공장 도면 수정 요청이 접수됐어요."
-    assert payload["data"]["deep_link"] == "/erp/drawing-workbench/5801?tab=requests"
+    assert payload["title"] == "공장 도면 수정 요청" and "사유" not in payload["body"]
+    assert payload["body"] == "정하늘 #5801 · 공장 도면 수정 요청이 접수되었습니다"  # 합니다체 · 이름 번호가 본문 맨 앞(2026-12-17)
+    assert payload["data"]["deep_link"] == "/erp/notifications/77/open"  # 열면 요청 목록으로 간다
     assert _resolve_notification_deep_link(note, {})["deep_link_url"] == "/erp/drawing-workbench/5801?tab=requests"
     assert "DRAWING_FACTORY_REQUEST" in push_sender._HIGH_URGENCY_TYPES and "DRAWING_FACTORY_REQUEST" in push_sender._DEFAULT_P1_TYPES
     rejected = Notification(id=78, order_id=5801, notification_type="DRAWING_FACTORY_REQUEST_REJECTED", title="도면 수정 요청 반려",
                             message="", is_urgent=False)
-    assert push_sender._build_payload(rejected, "정하늘")["title"] == "도면 수정 요청 반려 · 정하늘"
+    assert push_sender._build_payload(rejected, "정하늘")["title"] == "도면 수정 요청 반려"
     assert "DRAWING_FACTORY_REQUEST_REJECTED" in push_sender._DEFAULT_P1_TYPES
 
 

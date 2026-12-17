@@ -1376,7 +1376,7 @@
 
       list.innerHTML = data.notifications.map(n => {
         const safe = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        return '<div class="notification-item ' + (n.is_read ? '' : 'notification-item--unread') + '" data-notification-id="' + n.id + '" data-order-id="' + (n.order_id || '') + '" data-notification-type="' + safe(n.notification_type) + '" data-deep-tab="' + safe(n.deep_tab) + '" data-deep-event-id="' + safe(n.deep_event_id) + '" data-deep-target-no="' + safe(n.deep_target_no) + '" role="button" tabindex="0">' +
+        return '<div class="notification-item ' + (n.is_read ? '' : 'notification-item--unread') + '" data-notification-id="' + n.id + '" data-order-id="' + (n.order_id || '') + '" data-notification-type="' + safe(n.notification_type) + '" data-deep-link="' + safe(n.deep_link_url) + '" role="button" tabindex="0">' +
           '<div class="notification-item__header">' +
           '<span class="notification-item__title">' + escapeHtml(n.title) + '</span>' +
           '<span class="notification-item__time">' + formatNotificationTime(n.created_at) + '</span>' +
@@ -1401,8 +1401,7 @@
       if (!item) return;
       ev.preventDefault();
       var id = parseInt(item.getAttribute('data-notification-id'), 10);
-      var orderId = parseInt(item.getAttribute('data-order-id'), 10) || null;
-      handleNotificationClick(id, orderId, item.getAttribute('data-notification-type') || '', item.getAttribute('data-deep-tab') || '', item.getAttribute('data-deep-event-id') || '', item.getAttribute('data-deep-target-no') || '');
+      handleNotificationClick(id, item.getAttribute('data-deep-link') || '');
     });
   })();
 
@@ -1415,24 +1414,13 @@
     }
   }
 
-  async function handleNotificationClick(notificationId, orderId, notificationType, deepTab, deepEventId, deepTargetNo) {
+  // 누를 곳은 서버가 정한다(deep_link_url). 없으면 여는 길이 그 순간 화면을 고른다(2026-12-17).
+  async function handleNotificationClick(notificationId, deepLink) {
     try {
       await window.FOMSNotificationWrite.fetch(`/erp/api/notifications/${notificationId}/read`, { method: 'POST' });
       loadNotificationBadge(true);
-
-      if (orderId) {
-        if (notificationType === 'DRAWING_FACTORY_REQUEST_REJECTED') {
-          window.location.href = '/erp/production/home?tab=changes'; // 공장 요청 반려 = 생산 '바뀐 것'(폰 알림과 같은 곳)
-        } else if (notificationType === 'DRAWING_TRANSFERRED' || notificationType === 'DRAWING_REVISION' || notificationType === 'DRAWING_FACTORY_REQUEST') {
-          const tab = deepTab || (notificationType === 'DRAWING_TRANSFERRED' ? 'timeline' : 'requests');
-          let url = `/erp/drawing-workbench/${orderId}?tab=${encodeURIComponent(tab)}`;
-          if (deepEventId) url += `&event_id=${encodeURIComponent(deepEventId)}`;
-          if (deepTargetNo) url += `&target_no=${encodeURIComponent(deepTargetNo)}`;
-          window.location.href = url;
-        } else {
-          window.location.href = `/edit/${orderId}`;
-        }
-      }
+      const url = (deepLink && deepLink.charAt(0) === '/' && deepLink.charAt(1) !== '/') ? deepLink : `/erp/notifications/${notificationId}/open`;
+      window.location.href = url;
     } catch (e) {
       console.error('Notification click error:', e);
     }

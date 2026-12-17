@@ -58,7 +58,8 @@ def test_alert_fires_at_d7(app):
     assert notification.target_user_id is None
     assert db_session.query(NotificationUserState).one().user_id == admin.id
     assert notification.is_urgent is True
-    assert "D-7" in notification.title
+    assert "7일 뒤" in notification.title
+    assert notification.facts == {"kind": "naver_app_expiry", "count": 7}
     assert notification.order_id is None
     # 공유 row 직접 조작이 아니라 fan_out 훅을 거쳐야 수신자 state 가 생긴다.
     assert db_session.query(NotificationUserState).count() == 1

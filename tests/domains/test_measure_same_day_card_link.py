@@ -38,9 +38,10 @@ def test_push_deep_link_goes_to_measurement_card():
         created_at=_dt.datetime(2026, 9, 29, 0, 59),
     )
     payload = _build_payload(notif)
-    assert payload["data"]["deep_link"] == "/erp/measurement?date=2026-09-29&focus_order=42"
-    # 고객 이름을 넘기지 않으면(주문 조회 전) 일반 문구.
-    assert payload["body"] == "오늘 실측이 긴급 추가됐어요"
+    # 폰 알림은 알림 번호 하나로 열고(`/erp/notifications/<번호>/open`), 열 때 실측 카드로 보낸다(설계서 §3).
+    assert payload["data"]["deep_link"] == "/erp/notifications/5/open"
+    # 고객 이름을 넘기지 않으면(주문 조회 전) 번호만 앞에 붙는다.
+    assert payload["body"] == "주문 #42 · 오늘 실측이 긴급 추가됐습니다"
 
 
 def test_bell_list_deep_link_matches_push():

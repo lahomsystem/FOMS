@@ -115,12 +115,13 @@ def test_phone_menu_production_points_to_home(client, monkeypatch):
 
 
 def test_push_deep_link_opens_changes_tab():
-    from foms.services.notifications.push_sender import _deep_link
+    from foms.services.notifications.link_target import open_target
     from models import Notification
 
     notif = Notification(order_id=1, notification_type="PRODUCTION_ORDER_CHANGED", target_type="TEAM",
                          target_team="CS", title="t", message="m")
-    assert _deep_link(notif) == "/erp/production/home?tab=changes"
+    from types import SimpleNamespace
+    assert open_target(notif, None, SimpleNamespace(team="PRODUCTION", role="STAFF", partner_org_id=None), phone=True).url.startswith("/erp/production/home?tab=changes")
 
 
 def test_search_focus_link_and_return_key(app):

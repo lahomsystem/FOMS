@@ -173,6 +173,13 @@
   transform: none;
 }
 
+.foms-urgent-alert__btn.foms-urgent-alert__open {
+  margin-top: 16px;
+}
+.foms-urgent-alert__open[hidden] {
+  display: none;
+}
+
 .foms-urgent-alert__sound {
   margin-top: 20px;
   padding: 8px 16px;

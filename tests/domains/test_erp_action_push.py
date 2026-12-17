@@ -28,6 +28,7 @@ from foms.services.notifications.erp_action_push import (
     erp_action_push_text,
     erp_action_tag,
 )
+from foms.services.notifications.link_target import open_target
 
 ROOT = Path(__file__).resolve().parents[2]
 SW = ROOT / "static/sw.js"
@@ -65,7 +66,7 @@ def test_payload_has_no_customer_name_date_or_address_and_opens_the_proposal():
     message = erp_action_message("시공 잡기", 12, 34)
     payload = push_sender._build_payload(_notif(message), "가짜손님")  # 이름을 줘도 싣지 않는다
     assert payload["title"] == "AI 제안 승인 대기" and payload["body"] == "시공 잡기 · 주문 #12"
-    assert payload["data"] == {"notification_id": 501, "deep_link": "/brain?tab=inbox&proposal=34"}
+    assert payload["data"] == {"notification_id": 501, "deep_link": "/erp/notifications/501/open"}  # 열면 제안 화면으로 간다
     assert payload["tag"] == "foms-erp-action-34" and "requireInteraction" not in payload
     text = json.dumps(payload, ensure_ascii=False)
     for private in ("가짜손님", "2030-", "월 ", "주소"):
@@ -84,16 +85,17 @@ def test_type_is_pushed_and_link_skips_the_order_screen(monkeypatch):
     monkeypatch.delenv("FOMS_PUSH_P1_TYPES", raising=False)
     notif = _notif(erp_action_message("단계 넘기기", 12, 7))
     assert push_sender._should_push(notif) is True and ERP_ACTION_PROPOSAL_TYPE in push_sender._DEFAULT_P1_TYPES
-    assert push_sender._deep_link(notif) == "/brain?tab=inbox&proposal=7"  # 주문 #12 화면이 아니다
+    assert open_target(notif, None, None, phone=True).url == "/brain?tab=inbox&proposal=7"  # 주문 #12 화면이 아니다
     assert push_sender._urgency(notif) == "normal"
 
 
 def test_other_types_keep_their_text_and_links():
     order_note = _notif("주소 합성", ntype="ERP_ORDER_CHANGED", order_id=99)
-    assert push_sender._deep_link(order_note) == "/erp/drawing-workbench/99?tab=timeline"
+    assert open_target(order_note, None, None, phone=True).url == "/erp/drawing-workbench/99?tab=timeline"
     title, body = push_sender._build_payload(order_note, "가짜손님")["title"], push_sender._build_payload(
         order_note, "가짜손님")["body"]
-    assert "가짜손님" in title and body.startswith("주문 #99 (가짜손님)")  # 주문 알림은 지금처럼 이름을 싣는다(대조군)
+    # 주문 알림은 이름 · 번호를 본문 맨 앞에 싣는다(대조군, 설계서 §4)
+    assert title == "주문 내용 변경" and body.startswith("가짜손님 #99 · ")
     notice = _notif("", ntype="FOMS_NOTICE", order_id=None)
     assert push_sender._build_payload(notice)["data"]["deep_link"] == "/notices"
 

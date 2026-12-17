@@ -26,6 +26,7 @@ from foms.services.erp_actions.lifecycle import propose
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS
 from foms.services.notifications import push_sender
+from foms.services.notifications.link_target import open_target
 from models import Notification, NotificationUserState, Order, User
 
 CUSTOMER = "합성손님"
@@ -129,7 +130,8 @@ def test_order_manager_gets_one_line_with_state_and_no_private_text(world):
     payload = push_sender._build_payload(note, CUSTOMER)
     assert payload["body"] == f"시공 잡기 · 주문 #{row.order_id}" and CUSTOMER not in str(payload)
     assert _day(10) not in str(payload) and _day(10) not in note.message and CUSTOMER not in note.message
-    assert payload["data"]["deep_link"] == f"/brain?tab=inbox&proposal={row.id}"
+    assert payload["data"]["deep_link"] == f"/erp/notifications/{note.id}/open"
+    assert open_target(note, None, manager, phone=True).url == f"/brain?tab=inbox&proposal={row.id}"
     assert world == [note.id]  # 커밋 뒤 한 번
 
 

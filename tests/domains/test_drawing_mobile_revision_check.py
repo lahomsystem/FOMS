@@ -55,7 +55,7 @@ import foms.services.storage as storage_module
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
 from foms.services.datetime_kst import get_today_kst
-from foms.services.notifications.push_sender import _deep_link as push_deep_link
+from foms.services.notifications.link_target import open_target
 from models import Notification, Order, User
 
 DRAWING_KEY = "orders/c9/drawing/plan-1.png"
@@ -178,8 +178,8 @@ def _landing_url(kind: str, order_id: int) -> str:
         .one()
     )
     if kind == "push":
-        # 웹푸시 알림 탭 → foms/services/notifications/push_sender.py `_deep_link`.
-        return push_deep_link(notif)
+        # 웹푸시 알림 탭 → foms/services/notifications/link_target.py `open_target`(여는 길).
+        return open_target(notif, None, None, phone=True).url
     # 알림 벨 목록 → foms/api/notifications `_resolve_notification_deep_link`.
     sd = db_session.get(Order, order_id).structured_data
     return _resolve_notification_deep_link(notif, sd)["deep_link_url"]

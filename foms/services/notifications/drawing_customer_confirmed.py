@@ -7,7 +7,7 @@
   주문 담당 영업은 뺀다 — 본인이 눌렀기 때문이다.
 - 앱 안 알림(``Notification``) 줄은 확정과 **같은 트랜잭션**(:func:`apply_drawing_customer_confirmed_alert`), 푸시 · 배지 ·
   실시간은 **커밋 뒤**(:func:`finalize_drawing_customer_confirmed_alert`). 채널톡 도면방 글은 보내지 않는다(앱 알림 + 푸시만).
-- 링크: 도면 작업실 그 주문(``/erp/drawing-workbench/<id>``) — 푸시 쪽 ``push_sender._deep_link`` 가 정한다.
+- 링크: 도면 작업실 그 주문(``/erp/drawing-workbench/<id>``) — 푸시 쪽 ``link_target.open_target`` 가 정한다.
 """
 from __future__ import annotations
 

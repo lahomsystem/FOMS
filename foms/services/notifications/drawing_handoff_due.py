@@ -8,7 +8,7 @@
 * 때: KST :data:`SEND_HOUR` 시 이후 첫 바퀴. 워커 알림 루프(1분, ``run_notification_escalation``)에 얹는다 — 새 서비스 · cron 없음.
 * 한 번만: 주문마다 하루 한 번. 알린 열쇠(``주문id:날짜``)는 SystemSetting :data:`STATE_KEY` 에 남기고, 그 줄을 잠근 같은
   트랜잭션에서 알림을 만든다(워커가 둘이어도 두 번 안 간다). 다음 날에도 아직 안 넘겼으면 다시 알린다.
-* 푸시 링크는 도면 작업실 그 주문(``push_sender._deep_link``).
+* 푸시 링크는 도면 작업실 그 주문(``link_target.open_target``).
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_kst
+from foms.services.notifications.facts import make_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from models import Notification, Order, SystemSetting
@@ -75,9 +76,23 @@ def _candidates(db: Any, today: datetime.date) -> list[tuple[Order, datetime.dat
     return sorted(out, key=lambda pair: (pair[1], pair[0].id))
 
 
-def _rows_for(order: Order, message: str) -> list[Notification]:
-    common = dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=TITLE, message=message,
-                  created_by_name="FOMS", is_read=False)
+#: 알림 사실 칸 종류 — ``facts.FACT_KINDS`` 에 이 이름이 올라오기 전에는 칸을 못 적고(None) 알림만 만든다.
+_FACT_KIND = "drawing_handoff_due"
+
+
+def _facts(on_date: datetime.date) -> Optional[dict]:
+    """알림 사실 칸(시공일). 못 적어도 알림은 만든다."""
+    try:
+        return make_facts(_FACT_KIND, date=on_date.isoformat())
+    except ValueError:
+        return None
+
+
+def _rows_for(order: Order, message: str, on_date: datetime.date) -> list[Notification]:
+    customer = _customer_name(order)
+    title = f"{TITLE} — {customer}" if customer else TITLE  # 종 목록 제목 '무슨 일 — 고객 이름'
+    common = dict(order_id=order.id, notification_type=NOTIFICATION_TYPE, title=title, message=message,
+                  facts=_facts(on_date), created_by_name="FOMS", is_read=False)
     assignee_ids = get_assignee_ids(order, "DRAWING_DOMAIN")
     if assignee_ids:
         return [Notification(target_type="USER", target_user_id=uid, **common) for uid in dict.fromkeys(assignee_ids)]
@@ -105,7 +120,7 @@ def remind_confirm_orders_near_construction(db: Any, *, now: Optional[datetime.d
         key = f"{order.id}:{today.isoformat()}"
         if key in alerted:
             continue
-        notes = _rows_for(order, build_message(order, on_date))
+        notes = _rows_for(order, build_message(order, on_date), on_date)
         for note in notes:
             db.add(note)
         db.flush()

@@ -52,7 +52,7 @@
 
   function deepHref(noti) {
     if (noti.deep_link_url) return noti.deep_link_url;
-    if (noti.order_id) return '/edit/' + noti.order_id + '?open=erp-order';
+    if (noti.id) return '/erp/notifications/' + encodeURIComponent(noti.id) + '/open';
     return '';
   }
 
