@@ -59,7 +59,7 @@ def test_patch_excludes_assignment_manager_keys() -> None:
 
 def test_workers_normalized_trim_dedup_and_cap() -> None:
     raw = ["  철수 ", "", "철수", None, "영희", "가" * (SETTINGS_STRING_MAX + 30)]
-    raw += [f"작업자{i}" for i in range(CONSTRUCTION_WORKERS_MAX + 5)]
+    raw += [f"작업자{c}" for c in "가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허"[:CONSTRUCTION_WORKERS_MAX + 5]]  # 끝에 숫자 붙은 이름은 숫자를 뗀다(12-17) — 글자로 구분
     patch = build_shipment_settings_patch({"construction_workers": raw})
     workers = patch["construction_workers"]
     assert workers[:3] == ["철수", "영희", "가" * SETTINGS_STRING_MAX]  # trim·빈값 제거·dedup·200자 cap

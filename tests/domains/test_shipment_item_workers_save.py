@@ -139,8 +139,8 @@ def test_both_keys_400_and_mixed_item_422_change_nothing(app, client) -> None:
 def test_more_than_ten_names_in_total_is_422_and_rolled_back(app, client) -> None:
     oid = _order()
     _login(client)
-    six = [f"가짜일꾼{i}" for i in range(6)]
-    five = [f"가짜도움{i}" for i in range(5)]
+    six = [f"가짜일꾼{c}" for c in "가나다라마바"]  # 끝 숫자는 떼고 저장하므로(12-17) 글자로 구분
+    five = [f"가짜도움{c}" for c in "가나다라마"]
     res = _save(client, oid, {"item_workers": {U1: six, U2: five}})
     assert res.status_code == 422 and res.get_json()["error"] == "한 주문에 시공자는 10명까지예요"
     assert _workers(oid) == (["가짜박성호"], None)
