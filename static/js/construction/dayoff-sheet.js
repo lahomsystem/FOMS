@@ -189,7 +189,8 @@
   }
 
   async function onGo(btn) {
-    if (!picks.length || btn.disabled) return;
+    if (btn.disabled) return;
+    if (!picks.length) { D.toast('쉴 날짜를 달력에서 먼저 골라 주세요.', 3000); return; } // 사장님 12-17
     var el = sheetEl();
     var memoEl = el && el.querySelector('[data-fdo-memo]');
     btn.disabled = true;

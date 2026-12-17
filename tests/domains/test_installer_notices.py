@@ -283,10 +283,18 @@ def test_시공_완료는_세_팀과_그_주문_영업_담당에게만(app, phon
     assert other.id not in got and crew.id not in got
     for r in rows:
         assert r.title == "시공 완료" and r.message.startswith(f"[시공 완료] 가짜한서윤 · {OLD} 기사님 · ")
-    assert not push_sender._should_push(rows[0])  # 완료 알림은 종 알림만(휴대폰 푸시 없음)
+    assert push_sender._should_push(rows[0])  # 완료 알림은 폰 푸시도(사장님 12-17 "폰 푸시도")
 
 
 def test_영업_몫이_없는_주문은_세_팀만(app, phone) -> None:
     order = _order([OLD], manager="가짜없는사람")
     assert notify_construction_done(db_session, order, [OLD]) == 3
     assert all(r.target_team in DONE_TEAMS for r in _rows("CONSTRUCTION_DONE", order.id))
+
+
+def test_시공_완료는_사무실_폰_푸시_대상이다() -> None:
+    """사장님 12-17 "폰 푸시도" — 완료 알림은 P1 이라 출고 · CS · 회계 · 영업 폰에도 간다(시공팀은 위 대조군대로 0)."""
+    from foms.services.notifications.push_sender import _should_push
+
+    assert _should_push(Notification(notification_type="CONSTRUCTION_DONE", is_urgent=False))
+    assert not _should_push(Notification(notification_type="AS_DRAWING", is_urgent=False))  # 벨만 가는 종류(대조군)
