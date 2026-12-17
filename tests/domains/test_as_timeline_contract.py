@@ -299,6 +299,9 @@ _AS_LOG_WRITE_CALL_SITES = {
     # AS 접수 취소 한 줄(설계서 2026-11-20-multi-item-split-schedule §4.4) — 고정 머리말 + 취소 사유.
     # 사유는 사용자 입력이라 append_system_log 가 생성 지점에서 escape + AS_LOG_TEXT_MAX 절단한다.
     ("foms/services/orders/as_cycle_cancel.py", "append_system_log"),
+    # AS 방문 없이 종료 한 줄 — 고정 머리말 '방문 없이 종료' + 종료 사유. 사유는 사용자 입력이라
+    # append_system_log 가 생성 지점에서 escape + AS_LOG_TEXT_MAX 절단한다.
+    ("foms/services/orders/as_close_no_visit.py", "append_system_log"),
     # AS-BIND-01 주차 메모. 본문은 고정 리터럴 '첨부 파일' 이고 append_client_log 가 sanitize 한다.
     ("foms/services/orders/as_upload_anchor.py", "append_client_log"),
     # AS 화면 [도면팀 부탁] 기록 한 줄(완료 주문 AS 도면 설계서 §4.4 2판) — 본문은 고정 머리말 + 부탁 글이고

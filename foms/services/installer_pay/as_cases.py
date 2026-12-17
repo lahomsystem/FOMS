@@ -27,7 +27,7 @@ from foms.services.installer_pay.names import norm_name, split_name
 from foms.services.orders.as_cycle_view import cycle_symptom_text
 from foms.services.orders.as_fault import is_fault
 
-__all__ = ["as_case_dict", "as_cases_from_structured", "auto_as_line", "case_for", "fault_own_line", "main_keys", "with_case"]
+__all__ = ["as_case_dict", "as_cases_from_structured", "auto_as_line", "case_for", "fault_own_line", "main_keys", "no_visit_day", "with_case"]
 
 #: AS 줄에 보일 AS 내용 앞부분 글자 수.
 CONTENT_MAX = 40
@@ -93,8 +93,15 @@ def as_cases_from_structured(structured_data: Any, status: str = "") -> tuple[As
         now = cid is not None and cid == current_id
         kind, amount = _billing(flat if now else cycle.get("billing_snapshot"))
         out.append(AsCase(cycle_id=cid, visit_date=_visit_date(cycle), fault=is_fault(cycle), billing=kind,
-                          customer_amount=amount, content=_cycle_content(cycle), current=now))
+                          customer_amount=amount, content=_cycle_content(cycle), current=now,
+                          no_visit=bool(_dict(cycle.get("no_visit")))))
     return tuple(out)
+
+
+def no_visit_day(order: Optional[OrderIn], day: Optional[str]) -> bool:
+    """그 방문일이 든 건이 방문 없이 종료한 건인가 — 그렇다면 AS 시공비 줄을 만들지 않는다."""
+    case = case_for(order, day) if order is not None else None
+    return bool(case and case.no_visit)
 
 
 def case_for(order: OrderIn, day: Optional[str]) -> Optional[AsCase]:

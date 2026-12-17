@@ -311,7 +311,10 @@ def test_order_screen_draws_cancel_button_in_the_as_window_footer_only_when_allo
     assert len(surfaces) == (2 if mobile else 1) and html.count(marker) == len(surfaces)
     for window in surfaces:
         footer = window[window.index('class="modal-footer"'):window.index('id="as-receive-submit-btn"')]
-        assert marker in footer and ">이 AS 접수 취소</button>" in footer and "btn btn-outline-danger me-auto" in footer
+        assert marker in footer and ">이 AS 접수 취소</button>" in footer and "btn btn-outline-danger" in footer
+        # [방문 없이 종료] 가 접수 취소 바로 오른쪽에서 me-auto 를 맡아 두 단추가 함께 왼쪽에 붙는다(2026-12-17 시안).
+        assert footer.index(marker) < footer.index("data-erp-as-close-no-visit") < footer.index('data-bs-dismiss="modal"')
+        assert "erp-as-novisit-btn me-auto" in footer
         assert footer.index(marker) < footer.index('data-bs-dismiss="modal"')  # [취소] · [저장] 왼쪽
         assert "style=" not in footer
     for row in html.split('for="erp-workflow-stage"')[1:]:

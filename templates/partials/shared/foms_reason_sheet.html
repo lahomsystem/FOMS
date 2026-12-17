@@ -22,6 +22,9 @@
       </button>
     </div>
 
+    {# 안내 상자(선택) — open({notice}) 로 열 때만 보인다. 글은 JS 가 textContent 로 채운다. #}
+    <p class="foms-reason-sheet__notice" data-foms-reason-notice hidden></p>
+
     <fieldset class="foms-reason-sheet__reasons" data-foms-reason-list hidden>
       <legend class="foms-reason-sheet__legend">{{ T('사유 선택') }}</legend>
     </fieldset>

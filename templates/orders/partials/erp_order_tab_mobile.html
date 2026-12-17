@@ -758,8 +758,18 @@ ERP Order mobile-v2 tab pane.
             <div class="modal-footer">
                 {# 잘못 접수한 AS 걷어 내기 — PC 와 같은 자리 · 같은 판정(접수 상태 + 관리자 · CS 능력, as_cancel_allowed). #}
                 {% if order is defined and order and (order|as_cancel_allowed(current_user if current_user is defined else none)) %}
-                <button type="button" class="btn btn-outline-danger me-auto"
+                <button type="button" class="btn btn-outline-danger"
                     data-erp-as-cancel data-order-id="{{ order.id }}">이 AS 접수 취소</button>
+                {% endif %}
+                {# [방문 없이 종료] — 방문하지 않고 이 AS 를 완료로 닫는다(접수 취소 단추 바로 오른쪽, 둘 다 왼쪽). 접수 · 진행 중 모두 그린다.
+                   적어 둔 방문일(schedule.as_visit.date)은 사유 창 안내 글에만 쓴다. 판정은 API 와 같은 필터 as_close_no_visit_allowed. #}
+                {% if order is defined and order and (order|as_close_no_visit_allowed(current_user if current_user is defined else none)) %}
+                {% set _nv_sd = order.structured_data if order.structured_data is mapping else {} %}
+                {% set _nv_sched = _nv_sd.get('schedule') %}
+                {% set _nv_visit = _nv_sched.get('as_visit') if _nv_sched is mapping else none %}
+                {% set _nv_date = _nv_visit.get('date') if _nv_visit is mapping else '' %}
+                <button type="button" class="btn erp-as-novisit-btn me-auto"
+                    data-erp-as-close-no-visit data-order-id="{{ order.id }}" data-visit-date="{{ _nv_date or '' }}">방문 없이 종료</button>
                 {% endif %}
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
                 <button type="button" class="btn btn-primary" id="as-receive-submit-btn">
