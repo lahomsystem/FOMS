@@ -1826,6 +1826,35 @@ class InstallerPayDistance(Base):
     )
 
 
+class InstallerDayoffRequest(Base):
+    """시공팀 휴무 신청(설계서 2026-12-17-installer-dayoff-and-notices §1).
+
+    기사님이 날짜 여러 개를 한 번에 신청하고, 출고 담당이 받아 주거나(``APPROVED``) 안 된다고(``REJECTED``) 한다.
+    받아 주면 출고 설정 시공자의 ``off_dates`` 에 날짜가 더해진다 — 이 표는 신청 기록이고, 휴무의 정본은 여전히 출고 설정이다.
+    ``worker_name`` 은 신청 때 맞춘 출고 설정 시공자 이름(받아 주기는 이 이름으로 시공자를 찾는다).
+    """
+    __tablename__ = 'installer_dayoff_requests'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    worker_name = Column(String(200), nullable=False)
+    dates = Column(JSONColumn, nullable=False, default=list)
+    memo = Column(Text, nullable=True)
+    status = Column(String(12), nullable=False, default='WAITING')
+    reject_reason = Column(Text, nullable=True)
+    decided_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    decided_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=now_utc_naive)
+    updated_at = Column(DateTime, nullable=False, default=now_utc_naive, onupdate=now_utc_naive)
+
+    __table_args__ = (
+        CheckConstraint("status IN ('WAITING','APPROVED','REJECTED','CANCELED')",
+                        name='ck_installer_dayoff_requests_status'),
+        Index('ix_installer_dayoff_requests_status', 'status'),
+        Index('ix_installer_dayoff_requests_user_id', 'user_id'),
+    )
+
+
 class OrderFreelancerLink(Base):
     """FCOMM-01 3단계: 주문 ↔ 프리랜서 계정 연결(설계서 docs/specs/2026-11-06-freelancer-sales-commission_SPEC.md §4.4 · §5).
 

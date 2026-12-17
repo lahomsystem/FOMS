@@ -448,6 +448,16 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(remake_api_bp)
 
+    # --- Lane: 시공팀 휴무 신청(JSON — 설계서 2026-12-17-installer-dayoff-and-notices §1). 기사님 폰 GET · POST
+    # /api/construction/dayoff(+ /<id>/cancel) 와 출고 담당 GET /api/shipment/dayoff · POST /<id>/approve · /<id>/reject.
+    # 쓰기는 CSRF · 정책 CONSTRUCTION_EDIT(신청 · 취소) · SHIPMENT_REFERENCE(받아 주기 · 안 됨) 뒤에 있다. 경로가 고유해
+    # shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.construction.dayoff import installer_dayoff_bp
+    from foms.api.shipment.dayoff import shipment_dayoff_bp
+
+    app.register_blueprint(installer_dayoff_bp)
+    app.register_blueprint(shipment_dayoff_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,

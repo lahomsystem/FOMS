@@ -63,6 +63,7 @@ from foms.services.orders.remake_state import (
 from foms.services.orders.remake_state import complete_gate_message as remake_complete_gate
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
+from foms.services.notifications.installer_notices import done_installer_names, notify_construction_done
 from foms.services.partners.notify import notify_partner_construction_done
 from foms.services.orders.admin_override import (
     admin_override_error,
@@ -357,11 +358,7 @@ def api_construction_complete(order_id):
     db = get_db()
     try:
         order = db.get(Order, order_id)
-        if (
-            not order
-            or getattr(order, "status", None) == "DELETED"
-            or getattr(order, "deleted_at", None) is not None
-        ):
+        if not order or getattr(order, "status", None) == "DELETED" or getattr(order, "deleted_at", None) is not None:
             return jsonify({"success": False, "message": "Order not found"}), 404
 
         # 본문 파싱이 증빙 게이트보다 먼저다 — 관리자가 그 게이트를 뚫으려면 본문의
@@ -440,6 +437,8 @@ def api_construction_complete(order_id):
                 from_value=from_stage, to_value="COMPLETED")
         db.commit()
         notify_partner_construction_done(db, order)  # PARTNER-FOMS 6-2: 협력사 주문이면 협력사 직원 웹 푸시
+        if not result.replayed:  # 기사님이 누른 시공 완료 — 출고 · CS · 회계 · 그 주문 영업 담당(설계서 2026-12-17 §3)
+            notify_construction_done(db, order, done_installer_names(order, user), actor_user_id=user_id)
         return jsonify({"success": True, "message": COMPLETE_SUCCESS_MESSAGE,
                         "new_status": "COMPLETED", "data": {"new_status": "COMPLETED"}, "error": None})
     except Exception as exc:

@@ -70,6 +70,7 @@ from foms.services.orders.item_construction_done import (
 from foms.services.orders.order_transition_service import TransitionError, transition_order
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
+from foms.services.notifications.installer_notices import done_installer_names, notify_construction_done
 from foms.services.partners.notify import notify_partner_construction_done
 from models import Order, OrderConstructionAttempt, OrderEvent, OrderMutationReceipt, User
 
@@ -336,6 +337,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
     _remember_response(db, result.mutation.read_receipt_id, payload)
     db.commit()
     notify_partner_construction_done(db, order)
+    notify_construction_done(db, order, done_installer_names(order, user), actor_user_id=user_id)  # 설계서 2026-12-17 §3
     return jsonify(payload)
 
 

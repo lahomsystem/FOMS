@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import datetime as _dt
 
-from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
 from foms.services.notifications.brain_ask_push import (
     BRAIN_ASK_TEAM_TYPE,
     brain_ask_deep_link,
@@ -46,8 +46,14 @@ from foms.services.notifications.erp_action_push import (
     erp_action_tag,
     is_erp_action_notification_type,
 )
+from foms.services.notifications.installer_notice_text import (
+    PUSH_TYPES as INSTALLER_PUSH_TYPES,
+    TYPE_ASSIGNED as INSTALLER_ASSIGNED,
+    assigned_day,
+    push_parts as installer_push_parts,
+)
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
-from foms.services.notifications.muted_teams import muted_user_ids
+from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
 from foms.services.notifications.notice_push import (
     is_notice_notification_type,
     notice_deep_link,
@@ -173,6 +179,10 @@ _DEFAULT_P1_TYPES = frozenset(
         "NAVER_APP_EXPIRY",
         # 수집 뒤 고객이 취소한 건. 화면을 안 보고 있으면 취소된 집으로 생산·시공이 나간다.
         "NAVER_ORDER_CLAIMED",
+        # 시공 배정 · 휴무 신청 결과(설계서 2026-12-17 §2, 사장님 답 "배정 알림만 푸시로") — 시공팀은 목록이 안 보여 폰이 유일한 길이다.
+        # 시공팀이라도 이 두 종류는 muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES 로 상태 · 푸시가 만들어진다.
+        "INSTALLER_ASSIGNED",
+        "INSTALLER_DAYOFF_DECIDED",
         # 워커 정지. 이 알림만은 **rq 를 거치지 않고** 감시자(SIDEFX)가 직접 발송한다 —
         # 큐가 죽었다는 사실을 큐에 넣어 알릴 수는 없다(2026-09-08 사고).
         "WORKER_STALLED",
@@ -549,6 +559,19 @@ def _order_bound_text(
     )
 
 
+def _installer_day(db: Any, notif: Any) -> str:
+    """시공 배정 알림이면 그 주문의 시공일(오늘 이후 가장 이른 날) — 다른 알림은 조회 없이 빈 글."""
+    oid = getattr(notif, "order_id", None)
+    if (getattr(notif, "notification_type", "") or "").strip().upper() != INSTALLER_ASSIGNED or not oid:
+        return ""
+    try:
+        sd = db.query(Order.structured_data).filter(Order.id == int(oid)).scalar()
+    except Exception as exc:  # noqa: BLE001 - 날짜를 몰라도 배너는 나간다(시공 첫 화면 오늘로 연다)
+        logger.warning("[push] installer day lookup failed order=%s: %s", oid, exc)
+        return ""
+    return assigned_day(sd, get_today_kst())
+
+
 def _notice_recipient_is_partner(db: Any, notif: Any) -> bool:
     """공지 알림을 받는 사람이 협력사 직원인가(알림 1건당 한 번 — 공지 알림은 받는 사람이 한 명이다)."""
     if not is_notice_notification_type(getattr(notif, "notification_type", "")):
@@ -565,7 +588,7 @@ def _notice_recipient_is_partner(db: Any, notif: Any) -> bool:
 
 
 def _build_payload(
-    notif: Notification, customer_name: str = "", *, partner_recipient: bool = False
+    notif: Notification, customer_name: str = "", *, partner_recipient: bool = False, construction_day: str = ""
 ) -> Dict[str, Any]:
     """push payload 구성. 알림 row 의 title/message(주소·사유·메모)는 읽지 않는다.
 
@@ -575,6 +598,7 @@ def _build_payload(
     :param notif: 알림 row
     :param customer_name: ``_order_customer_name`` 결과. 비어 있거나 주문이 없으면 일반 문구.
     :param partner_recipient: 공지 알림을 받는 사람이 협력사 직원이면 True(누르면 ``/partner/notices``).
+    :param construction_day: 시공 배정 알림의 시공일(``YYYY-MM-DD``) — 누르면 그날 시공 첫 화면으로 연다.
     """
     urgent = bool(notif.is_urgent)
     ntype = (notif.notification_type or "").strip().upper()
@@ -587,6 +611,11 @@ def _build_payload(
             "tag": f"foms-notice-{int(notif.id)}",
             "data": {"notification_id": int(notif.id), "deep_link": notice_deep_link(partner_recipient)},
         }
+    if ntype in INSTALLER_PUSH_TYPES:
+        # 시공 배정 · 휴무 결과 — 시공팀은 목록이 안 보여 코드가 만든 알림 글을 그대로 싣는다(installer_notice_text 설명).
+        title, body, link = installer_push_parts(ntype, notif.message, construction_day)
+        return {"title": title, "body": body, "tag": f"foms-installer-{int(notif.id)}",
+                "data": {"notification_id": int(notif.id), "deep_link": link}}
     if is_erp_action_notification_type(ntype):
         # AI 할 일 제안 승인 대기 — 제목 고정 + '<할 일 이름> · 주문 #<번호>'(손님 이름 · 주소 · 날짜 · 제안 글 없음).
         title, body = erp_action_push_text(notif.message)
@@ -848,6 +877,9 @@ def _send_push_impl(
 
     states = _pending_states(db, notif.id)
     muted = muted_user_ids(db, (s.user_id for s in states))
+    # 배정 · 휴무 결정은 시공팀도 폰으로 받는다(muted_teams 예외) — 대신 앱 숫자는 0으로 둔다(목록 · 배지가 안 보이므로).
+    exempt_muted = set(muted) if push_exempt(notif.notification_type) else set()
+    muted = muted - exempt_muted
     if muted:  # 시공팀은 알림을 받지 않는다 — 상태를 직접 만드는 길(긴급 호출 등)까지 여기서 막는다
         states = [s for s in states if int(s.user_id) not in muted]
     if skip_attempted:
@@ -868,9 +900,11 @@ def _send_push_impl(
         notif,
         _order_customer_name(db, notif),
         partner_recipient=_notice_recipient_is_partner(db, notif),
+        construction_day=_installer_day(db, notif),
     )
     urgency = _urgency(notif)
-    unread_by_user = _unread_counts(db, (s.user_id for s in states))
+    unread_by_user = {uid: n for uid, n in _unread_counts(db, (s.user_id for s in states)).items()
+                      if uid not in exempt_muted}
     sent = failed = revoked = 0
     for state in states:
         subs = _active_subscriptions(db, state.user_id)

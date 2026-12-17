@@ -151,6 +151,17 @@ def _ship_phone_v2_on(current_user) -> bool:
             and is_ship_phone_v2_enabled(uid))
 
 
+def _panel_off_names(worker_settings: list, panel_dates: list) -> dict:
+    """왼쪽 '날짜별 시공' 줄에 붙일 받은 휴무 이름 ``{날짜: [이름, ...]}``(시안 2026-12-17-installer-dayoff 369 · 372줄)."""
+    wanted = {str(item.get('date')) for item in panel_dates or [] if isinstance(item, dict)}
+    out: dict = {}
+    for worker in worker_settings or []:
+        for day in worker.get('off_dates') or []:
+            if str(day) in wanted and worker.get('name'):
+                out.setdefault(str(day), []).append(worker['name'])
+    return out
+
+
 def _hydrate_structured_data(db, orders: list) -> None:
     """structured_data 미로드 주문들에 배치 1쿼리로 JSONB를 주입한다(N+1·dirty 없음).
 
@@ -936,6 +947,7 @@ def erp_shipment_dashboard():
         rows=rows,
         mobile_queue_rows=mobile_queue_rows,
         construction_panel_dates=construction_panel_dates,
+        ship_off_names=_panel_off_names(worker_settings, construction_panel_dates),
         remaining_panel_dates=remaining_panel_dates,
         today_date=today_date,
         can_edit_erp=can_edit_erp(current_user),
