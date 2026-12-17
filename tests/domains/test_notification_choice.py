@@ -293,6 +293,8 @@ def test_realtime_emit_drops_turned_off_by_payload_type(app, db):
     on_id = _user("rt-on").id
     db.commit()
     socketio = _FakeSocketIO()
+    # 진짜 실시간 연결 값을 잠깐 바꿨다가 돌려놓는다 — 지워 버리면 같은 프로세스의 다음 소켓 시험이 깨진다.
+    previous = app.config.get("_SOCKETIO_INSTANCE")
     app.config["_SOCKETIO_INSTANCE"] = socketio
     try:
         with app.app_context():
@@ -303,7 +305,7 @@ def test_realtime_emit_drops_turned_off_by_payload_type(app, db):
             socketio.rooms.clear()
             assert realtime_notifications.emit_erp_notification_to_users([off_id], {"floor_closed": True}) == 1
     finally:
-        app.config.pop("_SOCKETIO_INSTANCE", None)
+        app.config["_SOCKETIO_INSTANCE"] = previous
 
 
 def test_realtime_emit_without_db_rows_sends_unknown_type_untouched():
