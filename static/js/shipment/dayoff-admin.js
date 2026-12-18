@@ -109,7 +109,9 @@
       });
       var offInp = li.querySelector('.setting-worker-off-dates');
       var offs = offInp ? offInp.value : '';
-      wait.forEach(function (d) { if (offs.indexOf(d) < 0) left += 1; });
+      // 화면에 보이는 달만 센다(달을 넘기면 칸을 다시 그리고 이 함수도 다시 돈다).
+      var shown = (li.querySelector('.worker-cal-label') || {}).textContent || '';
+      wait.forEach(function (d) { if (d.indexOf(shown + '-') === 0 && offs.indexOf(d) < 0) left += 1; });
       var cnt = li.querySelector('.worker-off-count');
       if (!cnt) return;
       var tail = cnt.querySelector('[data-fdo-wait-cnt]');

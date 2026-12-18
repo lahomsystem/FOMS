@@ -28,7 +28,8 @@
       var m = s.slice(0, 7);
       var txt = (m === prev ? '' : mon(s) + '월 ') + day(s) + '일' + (withWd ? '(' + wd(s) + ')' : '');
       prev = m;
-      return txt;
+      // 날짜 하나는 줄이 끊기지 않게 한 조각으로 묶는다(withWd 일 때 화면 글).
+      return withWd ? '<span class="fdo-dt">' + txt + '</span>' : txt;
     }).join(withWd ? ' · ' : ', ');
   }
   function datesCard(r) {
@@ -36,7 +37,7 @@
     return dates(list, true) + (list.length === 1 ? ' 하루' : '');
   }
 
-  // 이번 달 휴무 = 신청이 걸친 달 가운데 가장 많은 달(서버 month_breakdown). 받음 + (다른 기다림) + 이번 = 합.
+  // 이번 달 휴무 = 신청이 걸친 달 가운데 가장 많은 달(서버 month_breakdown). 받은 휴무 + (아직 안 받은 신청) + 이번 = 합.
   function count(r) {
     var rows = r.month_breakdown || [];
     var top = rows[0] || null;
@@ -49,11 +50,11 @@
     return c.total >= 4 ? '<b class="fdo-over">' + text + '</b>' : text;
   }
   function countLong(c) {
-    return '이번 달 휴무: 받음 ' + c.approved + '번 + ' + (c.other ? '다른 기다림 ' + c.other + '번 + ' : '')
+    return '이번 달 휴무: 받은 휴무 ' + c.approved + '번 + ' + (c.other ? '아직 안 받은 신청 ' + c.other + '번 + ' : '')
       + '이번 신청 ' + c.mine + '번 = ' + totalHtml(c, c.total + '번');
   }
   function countShort(c) {
-    return totalHtml(c, '받음 ' + c.approved + ' + ' + (c.other ? '기다림 ' + c.other + ' + ' : '') + '이번 ' + c.mine + ' = ' + c.total + '번');
+    return totalHtml(c, '받은 휴무 ' + c.approved + '번 + ' + (c.other ? '안 받은 신청 ' + c.other + '번 + ' : '') + '이번 ' + c.mine + '번 = ' + c.total + '번');
   }
   function memoLine(r) { return esc(created(r) + ' 신청' + (r.memo ? ' · ' + r.memo : '')); }
   function clashLong(r) {
