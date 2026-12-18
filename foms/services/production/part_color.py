@@ -1,8 +1,8 @@
 """엣지 파트 도면 카드 색 이름표 — 색 이름 크게 · 드문 색 빨강 · 같은 색끼리 모으기(사장님 2026-12-02 답 220 ~ 227, 시안 2판).
 
 * 이름표 = 카드 맨 위(도면 그림 위) 22px 굵은 글. 색 = 그 장에 이은 품목 색 모두(같은 색은 한 번 — 띄어쓰기만 다른 글도 한 번,
-  처음 적힌 그대로, 답 222 "색이 둘이면 둘 다 적기"). 못 이은 장은 카드 색 칸 값 그대로(:func:`~.part_board.card_item_parts` — 품목이
-  둘 이상인 주문의 못 이은 장은 빈 값). 비면 "색은 도면에서 확인해 주세요"(작은 회색 글 — 안내 글이라 빨강 아님).
+  처음 적힌 그대로, 답 222 "색이 둘이면 둘 다 적기"). 못 이은 장은 카드 색 칸 값 그대로(:func:`~.part_board.card_item_parts`), 그 값이 빈
+  장(품목이 둘 이상인 주문의 못 이은 장)은 주문 품목 색 모두(사장님 2026-12-18 — 같으면 하나, 다르면 둘 다). 그래도 비면 "색은 도면에서 확인해 주세요"(작은 회색 글 — 안내 글이라 빨강 아님).
 * 빨강(답 220 · 224): 띄어쓰기를 모두 뺀 글이 네 색(:data:`~.part_constants.EDGE_COMMON_COLORS`) 가운데 하나와 똑같을 때만 지금
   글자색, 그 밖은 빨강. 색이 둘이면 드문 쪽만 빨강, 한 칸에 손으로 여러 색을 적은 글("바탕 포그그레이 홈바 티크 우드")은 쪼개지 않고
   한 글로 본다(넷과 똑같지 않으니 빨강). 영문은 대소문자를 보지 않는다. 그 밖의 비슷한 글 맞추기(오타 · '화이트색')는 하지 않는다.
@@ -25,6 +25,7 @@ import math
 from typing import Any, Callable, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
+from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.production.part_card_state import FINISHED_STATES
 from foms.services.production.part_constants import COLOR_LABEL_PARTS, EDGE_COMMON_COLORS
 from foms.services.production_dashboard_display import _production_material
@@ -152,7 +153,13 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
     if part not in COLOR_LABEL_PARTS:
         return None
     linked, names = linked_items(sd, entry)
-    found = [_production_material(it) for it in linked] if names else [first]
+    if names:
+        found = [_production_material(it) for it in linked]
+    elif first:
+        found = [first]
+    else:  # 품목이 둘 이상인 주문의 못 이은 장 — 품목 색 모두(같으면 하나, 다르면 둘 다; 사장님 2026-12-18 "품목 색을 모두 띄우기")
+        items = sd.get("items") if isinstance(sd.get("items"), list) else []
+        found = [_production_material(it) for it in drop_no_drawing(items) if isinstance(it, dict)]
     colors: list[str] = []
     for text in found:
         if text and color_key(text) not in {color_key(c) for c in colors}:

@@ -122,12 +122,18 @@ def test_빨강_조각_색_둘은_드문_쪽만_섞인_글은_통째() -> None:
 
 def test_빈_값과_못_이은_장은_카드_색_칸_그대로() -> None:
     two_items = {"items": [{"product_name": "장", "color": "화이트"}, {"product_name": "대", "color": "메이플"}]}
-    empty = card_color(two_items, {"key": "a.png"}, "", "edge")  # 품목 둘 · 못 이은 장 = 카드 색 칸 빈 값(G4)
+    unlinked = card_color(two_items, {"key": "a.png"}, "", "edge")  # 품목 둘 · 못 이은 장 = 품목 색 모두(사장님 2026-12-18)
+    assert (unlinked["text"], unlinked["group"]) == ("화이트 · 메이플", GROUP_TWO)
+    same = card_color({"items": [{"product_name": "장", "color": "클린 화이트"}, {"product_name": "대", "color": "클린화이트"}]},
+                      {"key": "a.png"}, "", "edge")  # 운영 #6580 모양 — 띄어쓰기만 다른 같은 색 = 하나
+    assert (same["text"], same["group"]) == ("클린 화이트", "클린화이트")
+    no_color = {"items": [{"product_name": "장"}, {"product_name": "대", "color": " "}]}
+    empty = card_color(no_color, {"key": "a.png"}, "", "edge")  # 품목에 색이 하나도 없을 때만 안내 글
     assert (empty["segs"], empty["text"], empty["group"]) == ([], "", GROUP_NONE)
     order_card = card_color(two_items, {"key": "@order"}, "아이보리", "edge")  # '도면 없음' 주문 카드 = 카드 색 칸(첫 품목) 그대로
     assert order_card["segs"] == [{"text": "아이보리", "rare": True}]
-    cut = card_color(two_items, {"key": "a.png"}, "", "cut")  # 재단도 이름표(2026-12-10) — 못 이은 장은 같은 빈 값
-    assert (cut["segs"], cut["text"], cut["group"]) == ([], "", GROUP_NONE)
+    cut = card_color(two_items, {"key": "a.png"}, "", "cut")  # 재단도 이름표(2026-12-10) — 못 이은 장도 같은 규칙
+    assert (cut["text"], cut["group"]) == ("화이트 · 메이플", GROUP_TWO)
     for part in ("assemble", "inspect"):
         assert card_color(two_items, {"key": "a.png"}, "", part) is None  # 조립 · 검수는 이름표 없음
 
@@ -172,20 +178,20 @@ def test_엣지_판_이름표_빨강_모으기_N장(client, cohort) -> None:
     cards = _cards(_page(client, edge, HOME + "?tab=parts" + DAY))
     heads = ["".join(c["head"].split()) for c in cards]
     assert heads == ["클린화이트", "포그그레이", "포그그레이", "포그그레이", "메이플", "바탕포그그레이홈바티크우드", "아이보리",
-                     "화이트·메이플", "".join(NONE_TEXT.split()), "샌드그레이", "포그그레이"]
+                     "화이트·메이플", "화이트·메이플", "샌드그레이", "포그그레이"]
     fog = {o["gaRam"].keys[0], o["guRum"].keys[0], o["sol"].keys[0]}
     assert {c["key"] for c in cards[1:4]} == fog and "포그 그레이" in {c["head"] for c in cards[1:4]}  # 띄어쓰기만 다른 글 = 한 묶음, 글은 적힌 그대로
     now = [c["key"] for c in _cards(_page(client, lead, HOME + "?tab=parts&part=cut" + DAY))]  # 지금 차례(모두 미정 — 주문 차례)
     assert [c["key"] for c in cards[1:4]] == [k for k in now if k in fog]  # 묶음 안 = 주문 · 장 번호 차례 그대로
     assert [c["n"] for c in cards] == ["", "같은 색 3장", "", "", "", "", "", "", "", "", ""]
-    assert [c["rare"] for c in cards[:9]] == [[], [], [], [], ["메이플"], ["바탕 포그그레이 홈바 티크 우드"], ["아이보리"], ["메이플"], []]
+    assert [c["rare"] for c in cards[:9]] == [[], [], [], [], ["메이플"], ["바탕 포그그레이 홈바 티크 우드"], ["아이보리"], ["메이플"], ["메이플"]]
     assert cards[1]["run"] == cards[2]["run"] == cards[3]["run"] and cards[7]["run"] is None and cards[8]["run"] is None
     # 품목 줄 = 치수 · 품목 이름(색은 이름표로 — 베끼는 글에는 숨은 색 그대로 "치수 · 색 · 품목 이름")
-    hani = cards[7]
+    hani = next(c for c in cards[7:9] if c["item"].startswith("W2400"))  # 색 둘 묶음 둘(이은 장 · 못 이은 장) 가운데 이은 장
     assert hani["item"] == "W2400 · 화이트 · 메이플 · 붙박이장1, 붙박이장2, 붙박이장3"
     html = _page(client, edge, HOME + "?tab=parts" + DAY)
     assert '<span class="pp-item__c" hidden>화이트 · 메이플 · </span>' in html
-    assert f'<span class="pp-colorhd is-none"><b>{NONE_TEXT}</b></span>' in html  # 빈 값 = 회색 안내 글(빨강 · 묶음 글 없음)
+    assert "pp-colorhd is-none" not in html  # 못 이은 장(품목 둘)도 품목 색 모두라 안내 글 없음(사장님 2026-12-18)
 
 
 def test_조립_검수는_이름표_묶음_없이_지금_그대로(client, cohort) -> None:

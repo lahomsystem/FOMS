@@ -60,7 +60,7 @@ def test_엣지_창_줄마다_색_이름표_자료() -> None:
         [("메이플", True)],  # 넷 밖 = 빨강
         [("포그 그레이", False), ("메이플", True)],  # 색이 둘이면 둘 다, 드문 쪽만 빨강
         [("클린화이트", False)],
-        [],  # 못 이은 장(품목 셋) = 색 모름 → 화면은 "색은 도면에서 확인해 주세요"
+        [("포그 그레이", False), ("메이플", True), ("클린화이트", False)],  # 못 이은 장(품목 셋) = 품목 색 모두(사장님 2026-12-18)
     ]
     assert [r["label"] for r in sheet["rows"]] == [f"도면 {j}/5" for j in range(1, 6)]  # 차례 그대로(색끼리 모으지 않는다)
     assert all(r["color"]["n"] == 0 and r["color"]["run"] == "" for r in sheet["rows"])  # "같은 색 N장" 없음
@@ -176,7 +176,7 @@ def test_진짜_PC_화면에서_재단_창만_줄_맨_위에_이름표(client, t
     order = db_session.get(Order, oid)
     sd = json.loads(json.dumps(order.structured_data))
     sd["items"][0]["color"], sd["items"][1]["color"] = "포그그레이", "샌드 그레이"  # 넷 안 둘 · 셋째는 "화이트 오크"(넷 밖) 그대로
-    sd["drawing_current_files"][2].pop("item_uids")  # 셋째 장은 못 이음(품목 셋) — 색 모름
+    sd["drawing_current_files"][2].pop("item_uids")  # 셋째 장은 못 이음(품목 셋) — 품목 색 모두
     order.structured_data = sd
     db_session.commit()
     day = order.erp_construction_date
@@ -186,7 +186,7 @@ def test_진짜_PC_화면에서_재단_창만_줄_맨_위에_이름표(client, t
     out = _open(tmp_path, html, {"oid": oid, "sheets": sheets, "js": js})
     assert [(r["cls"], r["text"], r["rare"]) for r in out["cut"]] == [
         ("fpc-sheet__color", "포그그레이", []), ("fpc-sheet__color", "샌드 그레이", []),
-        ("fpc-sheet__color is-none", NONE_TEXT, [])]
+        ("fpc-sheet__color", "포그그레이 · 샌드 그레이 · 화이트 오크", ["화이트 오크"])]  # 못 이은 장 = 품목 색 모두(2026-12-18)
     assert all(r["first"] == r["cls"] for r in out["cut"])  # 줄 가운데 칸 맨 위(도면 번호 · 품목 줄 위)
     assert [r["nm"][:6] for r in out["cut"]] == ["도면 1/3", "도면 2/3", "도면 3/3"]  # 차례 그대로
     assert all(r["cls"] is None and r["first"] == "fpc-sheet__nm" for r in out["assemble"])  # 대조군 — 조립 창은 그대로
