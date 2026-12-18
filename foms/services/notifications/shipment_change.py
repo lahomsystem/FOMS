@@ -130,16 +130,30 @@ def _format_message(order_id: int, from_md: str, to_md: str) -> str:
     return _MESSAGE_TEMPLATE.format(order_id=int(order_id), from_md=from_md, to_md=to_md)
 
 
-def _single_iso_date(value: Any) -> Optional[str]:
-    """날짜가 딱 하나일 때만 ``YYYY-MM-DD`` 로 돌려준다(여러 날이거나 못 읽으면 ``None``)."""
-    tokens = _split_date_tokens(value)
-    if len(tokens) != 1:
-        return None
-    token = tokens[0]
-    normalized = _normalize_date_to_yyyymmdd(token) or _normalize_date_to_yyyymmdd(
-        token.replace("/", "-").replace(".", "-")
-    )
-    return str(normalized) if normalized else None
+def _iso_dates(value: Any) -> list[str]:
+    """시공일 칸의 날짜들을 ``YYYY-MM-DD`` 로(못 읽는 조각은 뺀다, 적힌 순서 그대로)."""
+    out: list[str] = []
+    for token in _split_date_tokens(value):
+        normalized = _normalize_date_to_yyyymmdd(token) or _normalize_date_to_yyyymmdd(
+            token.replace("/", "-").replace(".", "-")
+        )
+        if normalized and str(normalized) not in out:
+            out.append(str(normalized))
+    return out
+
+
+def _moved_iso_date(value: Any, other: Any) -> Optional[str]:
+    """바뀐 날짜 하나. 날짜가 하나면 그 날, 여럿이면 ``other`` 에 없는 날 가운데 가장 이른 날(없으면 ``None``).
+
+    붙박이장 12/19 · 아일랜드 12/21 에서 아일랜드만 12/23 으로 옮기면 ``12/19, 12/23`` 과
+    ``12/19, 12/21`` 을 견줘 12/23 을 고른다 — 그날 출고판에 옮긴 제품이 실린다.
+    """
+    dates = _iso_dates(value)
+    if len(dates) == 1:
+        return dates[0]
+    others = set(_iso_dates(other))
+    moved = sorted(d for d in dates if d not in others)
+    return moved[0] if moved else None
 
 
 def _shipment_facts(
@@ -147,8 +161,8 @@ def _shipment_facts(
 ) -> Optional[dict]:
     """``shipment_date_changed`` 사실 칸. 합칠 때는 처음 ``date_from`` 을 지키고 ``date_to`` 만 새로 쓴다."""
     old = previous if isinstance(previous, dict) else {}
-    date_from = old.get("date_from") or _single_iso_date(from_dates)
-    return safe_facts("shipment_date_changed", date_from=date_from, date_to=_single_iso_date(to_dates))
+    date_from = old.get("date_from") or _moved_iso_date(from_dates, to_dates)
+    return safe_facts("shipment_date_changed", date_from=date_from, date_to=_moved_iso_date(to_dates, from_dates))
 
 
 def _original_from(previous_message: Optional[str], fallback_from_md: str) -> str:
