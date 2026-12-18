@@ -758,4 +758,17 @@
   .ship-ph-lp__body strong { font-size: calc(15px * var(--foms-fs, 1)); }
   .ship-ph-lp__body span { color: #cbd5e1; font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.4; overflow-wrap: anywhere; }
   .ship-ph-lpn { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 11px 14px; border-radius: 14px; background: #fff7ed; color: #9a3412; font-size: calc(14px * var(--foms-fs, 1)); }
+  /* 알림에서 넘어온 주문 줄 짚기(focus_order) — shipment-change-alert.js 가 .erp-ship-change-flash 를 잠깐 단다.
+     왼쪽 띠가 box-shadow 라 배경과 바깥 테두리만 쓴다. */
+  .ship-ph-row { scroll-margin-top: 72px; }
+  .ship-ph-row.erp-ship-change-flash {
+    outline: 3px solid var(--erp-danger-dark, #dc2626);
+    outline-offset: -3px;
+    animation: ship-ph-focus-flash 0.9s ease-out 2;
+    background: #fee2e2;
+  }
+  @keyframes ship-ph-focus-flash {
+    from { background: #fecaca; }
+    to { background: var(--foms-surface-base, #fff); }
+  }
 }

@@ -1,0 +1,76 @@
+"""알림 누를 곳 중 출고 탭 · 상차지 · 희망 시공일 주소 도우미 — link_target.py 에서 갈라 낸 것.
+
+주소는 읽을 때 정하고 조회는 0번이다(link_target 머리말과 같다). 이 파일은 link_target 을 가져오지 않는다.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Optional
+
+from foms.services.notifications.installer_notice_text import construction_home_link
+from foms.services.notifications.shipment_change import shipment_change_deep_link
+from foms.services.notifications.shipment_load_change import near_install_date
+
+SHIPMENT_URL = "/erp/shipment"
+CONSTRUCTION_TEAM = "CONSTRUCTION"  # 시공 기사님 팀 코드(muted_teams.NOTIFICATION_MUTED_TEAMS 와 같다)
+
+
+def recipient_team(recipient: Any) -> str:
+    team = str(getattr(recipient, "team", None) or "").strip().upper()
+    return "SALES" if team == "MEASURE" else team
+
+
+def fact_date(facts: dict) -> str:
+    """사실 칸의 새 날짜(바뀐 뒤 날짜 먼저)."""
+    return str(facts.get("date_to") or facts.get("date") or "")
+
+
+def add_focus(url: str, oid: Optional[int]) -> str:
+    """출고 탭 주소에 짚을 주문(``focus_order``)을 더한다 — 이미 ``?`` 가 있으면 ``&`` 로. 번호를 모르면 그대로."""
+    if not oid:
+        return url
+    return f"{url}{'&' if '?' in url else '?'}focus_order={int(oid)}"
+
+
+def shipment_url(facts: dict, order_sd: Any, oid: Optional[int] = None) -> str:
+    """출고 탭 그 날 그 주문 — 사실 칸 날짜, 없으면 주문의 지금 시공일, 그것도 없으면 오늘."""
+    date = fact_date(facts)
+    if date:
+        return add_focus(f"{SHIPMENT_URL}?date={date}", oid)
+    if order_sd:
+        return add_focus(shipment_change_deep_link(order_sd), oid)
+    return add_focus(SHIPMENT_URL, oid)
+
+
+def wish_date(order_sd: Any) -> str:
+    """협력사가 적은 희망 시공일(``YYYY-MM-DD``) — 우리 시공일이 이미 정해졌으면 빈 글(그때는 시공일이 이긴다)."""
+    sd = order_sd if isinstance(order_sd, dict) else {}
+    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
+    construction = schedule.get("construction") if isinstance(schedule.get("construction"), dict) else {}
+    if str(construction.get("date") or "").strip():
+        return ""
+    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
+    request = intake.get("requested_construction") if isinstance(intake.get("requested_construction"), dict) else {}
+    day = str(request.get("date") or "").strip()[:10]
+    return day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
+
+
+def wish_url(facts: dict, order_sd: Any, oid: Optional[int]) -> str:
+    """협력사 희망 시공일 알림 — 사실 칸 날짜, 없으면 그 주문의 희망 시공일, 그다음 주문의 시공일(출고 화면이 세는 날)."""
+    date = fact_date(facts) or wish_date(order_sd)
+    if date:
+        return add_focus(f"{SHIPMENT_URL}?date={date}", oid)
+    return shipment_url(facts, order_sd, oid)
+
+
+def load_change_date(facts: dict, order_sd: Any) -> Optional[str]:
+    """상차지 변경 알림이 가리키는 시공일 — 사실 칸(바뀐 제품의 시공일), 옛 알림은 오늘 · 내일 시공일. 없으면 None."""
+    return fact_date(facts) or near_install_date(order_sd)
+
+
+def load_change_url(facts: dict, order_sd: Any, oid: int, recipient: Any) -> str:
+    """상차지 변경 — 시공 기사님은 시공 탭 그 집 상세, 그 밖은 그 날 출고판(그 주문을 짚는다)."""
+    date = load_change_date(facts, order_sd)
+    if recipient_team(recipient) == CONSTRUCTION_TEAM:
+        return construction_home_link(date or "", oid)
+    return shipment_url({"date": date} if date else {}, order_sd, oid)

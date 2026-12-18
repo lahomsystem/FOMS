@@ -185,6 +185,46 @@
     flashRow(row);
   }
 
+  /**
+   * 알림 주소의 focus_order=<주문번호> 줄을 짚는다(첫 로드 · 셸 스왑). 이미 그려진 줄만 찾고
+   * 새로 묻지 않는다. 그 날 화면에 주문이 없으면(필터 · 내 것만) 아무것도 하지 않는다.
+   * 폰 새 화면은 같은 주문이 여러 날에 있을 수 있어 주소의 date 와 같은 줄을 먼저 고른다.
+   */
+  function focusOrderRow(url) {
+    var params;
+    try {
+      params = new URL(url || window.location.href, window.location.href).searchParams;
+    } catch (err) {
+      return;
+    }
+    var id = (params.get('focus_order') || '').replace(/\D/g, '');
+    if (!id) {
+      return;
+    }
+    var date = params.get('date') || '';
+    var sel = '#shipment-dashboard-table tr[data-order-id="' + id + '"], #foms-tablet-ship-grid tr[data-order-id="' + id + '"], '
+      + '[data-ship-ph-row="' + id + '"], .erp-shipment-mobile-v2 article.queue-card[data-order-id="' + id + '"]';
+    var list = Array.prototype.filter.call(document.querySelectorAll(sel), function (el) {
+      return el.getClientRects().length > 0;
+    });
+    var same = date ? list.filter(function (el) {
+      return (el.getAttribute('data-ship-ph-sheet') || '').indexOf('date=' + date) !== -1;
+    }) : [];
+    var row = (same.length ? same : list)[0];
+    if (!row) {
+      return;
+    }
+    var reduce = prefersReducedMotion();
+    row.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    flashRow(row);
+  }
+
+  /** 셸이 조각을 갈아 끼운 직후 스크롤이 초기화되므로 한 박자 뒤에 짚는다. */
+  function focusOrderSoon(event) {
+    var url = event && event.detail && event.detail.url;
+    window.setTimeout(function () { focusOrderRow(url); }, 400);
+  }
+
   function onAckClick(btn) {
     var orderId = btn.getAttribute('data-order-id');
     if (!orderId || btn.disabled) {
@@ -243,5 +283,7 @@
   });
 
   window.addEventListener('foms:erp-shell-fragment-swapped', flashHashTarget);
+  window.addEventListener('foms:erp-shell-fragment-swapped', focusOrderSoon);
   flashHashTarget();
+  focusOrderSoon();
 })();
