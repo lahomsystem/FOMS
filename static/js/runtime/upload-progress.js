@@ -99,15 +99,18 @@
     return ['construction', 'as', 'measurement'].indexOf(String(category || '')) >= 0 && asKind !== 'drawing';
   }
 
-  function fomsHasTransparency(ctx, width, height) {
+  // 반투명 픽셀 비율(0~1). 캡처해 붙여넣은 사진은 가장자리 몇 줄만 반투명한 일이 있다
+  // (2026-12-18 운영: 주문 6275 시공 사진 4장, 반투명 0.24% 때문에 PNG 3~4MB 그대로 올라감).
+  function fomsTransparentShare(ctx, width, height) {
     try {
       var data = ctx.getImageData(0, 0, width, height).data;
+      var count = 0;
       for (var i = 3; i < data.length; i += 4) {
-        if (data[i] < 255) return true;
+        if (data[i] < 255) count++;
       }
-      return false;
+      return count / (width * height);
     } catch (_) {
-      return true;  // 못 읽으면 투명하다고 보고 PNG 로 둔다
+      return 1;  // 못 읽으면 투명하다고 보고 PNG 로 둔다
     }
   }
 
@@ -256,7 +259,15 @@
 
           var outType = mimeType;
           var outName = file.name;
-          if (mimeType === 'image/png' && options.pngToJpeg && !fomsHasTransparency(ctx, width, height)) {
+          var clearShare = (mimeType === 'image/png' && options.pngToJpeg) ? fomsTransparentShare(ctx, width, height) : 1;
+          // 투명 바탕 그림(로고 등)은 PNG 로 둔다. 반투명이 1% 미만인 사진은 흰 바탕에 얹어 JPG 로(JPG 는 투명이 검게 나옴).
+          if (clearShare < 0.01) {
+            if (clearShare > 0) {
+              ctx.globalCompositeOperation = 'destination-over';
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, width, height);
+              ctx.globalCompositeOperation = 'source-over';
+            }
             outType = 'image/jpeg';
             outName = String(file.name || 'photo').replace(/\.png$/i, '') + '.jpg';
           }
