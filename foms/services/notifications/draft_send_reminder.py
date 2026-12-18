@@ -34,6 +34,7 @@ from foms.services.order_draft_service import (
 from sqlalchemy import func
 
 from models import Notification, Order, OrderDraft, User
+from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 
 NOTIFICATION_TYPE = "DRAFT_SENT_NOT_REGISTERED"
@@ -130,8 +131,17 @@ def _create(
     now: _dt.datetime,
     notification_type: str = NOTIFICATION_TYPE,
     customer: str = "",
+    draft: Optional[OrderDraft] = None,
 ) -> Notification:
-    """한 사람에게 알림 1건(배달은 커밋 뒤 finalize). 종 목록 제목은 ``주문 등록 안 됨 — 고객 이름``."""
+    """한 사람에게 알림 1건(배달은 커밋 뒤 finalize). 종 목록 제목은 ``주문 등록 안 됨 — 고객 이름``.
+
+    ``draft`` 를 넘기면(작성자에게 가는 알림) 사실 칸에 초안 열쇠 · 단계를 싣는다 — 누르면 그 초안을
+    이어 쓰는 마법사가 열린다(``link_target``). 관리자 알림은 넘기지 않는다(남의 초안은 못 연다).
+    """
+    facts = None
+    if draft is not None and draft.draft_key:
+        step = draft.step if isinstance(draft.step, int) and 1 <= draft.step <= 4 else None
+        facts = safe_facts("draft_not_registered", draft_key=str(draft.draft_key).strip(), step=step)
     notif = Notification(
         order_id=None,
         notification_type=notification_type,
@@ -142,6 +152,7 @@ def _create(
         message=message,
         is_read=False,
         created_at=now,
+        facts=facts,
     )
     db.add(notif)
     db.flush()
@@ -213,6 +224,7 @@ def remind_unregistered_sent_drafts(
                 ),
                 now=now,
                 customer=name,
+                draft=row,
             )
             created.append(int(notif.id))
             recipients.append(int(row.user_id))
@@ -342,6 +354,7 @@ def remind_idle_unsent_drafts(
             now=now,
             notification_type=IDLE_NOTIFICATION_TYPE,
             customer=name,
+            draft=row,
         )
         created.append(int(notif.id))
         recipients.append(int(row.user_id))

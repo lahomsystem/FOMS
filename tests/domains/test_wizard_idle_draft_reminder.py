@@ -83,6 +83,7 @@ def test_named_draft_reminded_once_after_60_minutes(app):
     notes = _notes(owner.id)
     assert len(notes) == 1
     assert "이화원" in notes[0].message and "작성 중" in notes[0].message
+    assert notes[0].facts["kind"] == "draft_not_registered" and notes[0].facts["draft_key"] == "new.i1"
     db_session.expire_all()
     saved = db_session.get(OrderDraft, draft.id)
     # 서버 쓰기가 If-Match 토큰(updated_at)을 흔들면 다음 autosave 가 409 로 튕긴다.

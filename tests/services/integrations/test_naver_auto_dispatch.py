@@ -202,6 +202,8 @@ def test_sends_todays_houses_with_audit_and_notification(app, queue_calls):
     assert len(rows) == 1, "관리자 수만큼 복제하지 않는다(ROLE 알림 1건)"
     assert rows[0].target_type == "ROLE" and rows[0].target_role == "ADMIN"
     assert "2집" in rows[0].title
+    # 누르면 네이버 주문 처리 화면의 '오늘 실측한 네이버 건' 띠를 펼친다(link_target).
+    assert rows[0].facts == {"kind": "naver_auto_dispatch", "date": "2026-09-02"}
 
 
 def test_state_records_the_run(app, queue_calls):

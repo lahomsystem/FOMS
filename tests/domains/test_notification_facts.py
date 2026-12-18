@@ -49,6 +49,8 @@ def test_name_truncated_to_20():
     ('sheets', [0]), ('sheets', [1.5]), ('sheets', list(range(1, 22))), ('sheets', 'a'),
     ('count', -1), ('count', True), ('minutes', '3'),
     ('fields', ['주소']), ('source_type', 'urgent'), ('source_type', 'A' * 41),
+    ('draft_key', 'new.a b'), ('draft_key', 'new/../x'), ('draft_key', 'k' * 65), ('draft_key', 7),
+    ('step', 0), ('step', 11), ('step', True), ('link_id', 0), ('link_id', '12'), ('link_id', False),
 ])
 def test_bad_shapes_rejected(field, bad):
     with pytest.raises(ValueError):
@@ -60,3 +62,11 @@ def test_read_facts_empty_cases():
     assert read_facts(SimpleNamespace(facts=['x'])) == {}
     assert read_facts(SimpleNamespace()) == {}
     assert read_facts(SimpleNamespace(facts={'kind': 'escalated'})) == {'kind': 'escalated'}
+
+
+def test_pointer_fields_for_draft_and_naver():
+    """초안 열쇠 · 단계 · 네이버 링크 번호 — 누를 곳을 짚는 칸만 받는다."""
+    assert make_facts('draft_not_registered', draft_key='new.0123abcd', step=3) == {
+        'kind': 'draft_not_registered', 'draft_key': 'new.0123abcd', 'step': 3}
+    assert make_facts('naver_order_claimed', link_id=77) == {'kind': 'naver_order_claimed', 'link_id': 77}
+    assert make_facts('naver_auto_dispatch', date='2026-12-18')['date'] == '2026-12-18'

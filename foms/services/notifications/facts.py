@@ -31,20 +31,29 @@ FACT_KINDS = PRODUCTION_CHANGE_KINDS + (
     'naver_app_expiry',
     'drawing_file_removed',
     'drawing_handoff_due',
+    'draft_not_registered',
+    'naver_order_claimed',
+    'naver_auto_dispatch',
 )
 
 DATE_FIELDS = ('date_from', 'date_to', 'date')
 NAME_FIELDS = ('owner_name', 'actor_name')
 COUNT_FIELDS = ('count', 'minutes')
 ALLOWED_FIELD_WORDS = ('치수', '색상', '품목', '옵션', '시공일')
-ALLOWED_KEYS = DATE_FIELDS + NAME_FIELDS + COUNT_FIELDS + ('sheets', 'fields', 'source_type')
+# 누를 곳을 짚는 칸 — 초안 열쇠 · 마법사 단계(초안 알림), 네이버 수집 링크 번호(네이버 알림).
+POINTER_FIELDS = ('draft_key', 'step', 'link_id')
+ALLOWED_KEYS = DATE_FIELDS + NAME_FIELDS + COUNT_FIELDS + POINTER_FIELDS + ('sheets', 'fields', 'source_type')
 
 MAX_NAME_LEN = 20
 MAX_SHEETS = 20
 MAX_SOURCE_TYPE_LEN = 40
+MAX_DRAFT_KEY_LEN = 64
+MAX_STEP = 10
 
 _DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _SOURCE_RE = re.compile(r'^[A-Z_]+$')
+# 초안 열쇠는 서버가 만드는 ``new.<16자리>`` · ``edit.<번호>`` 꼴 — 주소에 그대로 실어도 되는 글자만 받는다.
+_DRAFT_KEY_RE = re.compile(r'^[A-Za-z0-9._-]+$')
 
 
 def _is_int(value: Any) -> bool:
@@ -85,6 +94,18 @@ def _check_value(key: str, value: Any) -> Any:
         if any(v not in ALLOWED_FIELD_WORDS for v in value):
             raise ValueError(f'fields: {ALLOWED_FIELD_WORDS} 중에서만 허용')
         return list(value)
+    if key == 'draft_key':
+        if not isinstance(value, str) or len(value) > MAX_DRAFT_KEY_LEN or not _DRAFT_KEY_RE.match(value):
+            raise ValueError(f'draft_key: 영문 · 숫자 · 점 · 밑줄 · 붙임표 {MAX_DRAFT_KEY_LEN}자 이내만 허용')
+        return value
+    if key == 'step':
+        if not _is_int(value) or not 1 <= value <= MAX_STEP:
+            raise ValueError(f'step: 1~{MAX_STEP} 정수만 허용')
+        return value
+    if key == 'link_id':
+        if not _is_int(value) or value <= 0:
+            raise ValueError('link_id: 양의 정수만 허용')
+        return value
     if key == 'source_type':
         if not isinstance(value, str) or len(value) > MAX_SOURCE_TYPE_LEN or not _SOURCE_RE.match(value):
             raise ValueError(f'source_type: 영대문자·밑줄 {MAX_SOURCE_TYPE_LEN}자 이내만 허용')

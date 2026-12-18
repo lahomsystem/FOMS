@@ -56,6 +56,8 @@ NAVER_INGEST_URL = "/admin/naver-ingest"
 CS_AGENT_URL = "/admin/cs-agent"
 USERS_URL = "/admin/users"
 SENT_UNREGISTERED_DRAFTS_URL = "/admin/sent-unregistered-drafts"
+DRAFT_RESUME_URL = "/add"
+DRAFT_MAX_STEP = 4  # 마법사 단계 수 — foms/web/orders/listing.py add_order 와 같은 상한
 PARTNER_STATEMENTS_URL = "/erp/partner-statements"
 AS_URL = "/erp/as"
 
@@ -262,6 +264,32 @@ def _haud_order_url(notification: Any, recipient: Any, *, phone: bool, freelance
     return order_screen_url(int(found.group(1)), None, recipient, phone=phone, freelancer=freelancer)
 
 
+def _draft_resume_url(facts: dict) -> Optional[str]:
+    """초안 이어 쓰기 주소 — 홈 '작성 중' 줄(``static/js/foms/draft_resume.js``)과 같은 ``/add?key=…&wizard=1&step=n``.
+
+    ``wizard=1`` 이 있어야 PC 에서도 데스크톱 주문 추가 대신 마법사가 그 초안을 불러온다
+    (``feature_flags.prefers_mobile_wizard_client``).
+    """
+    key = str(facts.get("draft_key") or "").strip()
+    if not key:
+        return None
+    step = facts.get("step")
+    step = step if isinstance(step, int) and not isinstance(step, bool) and 1 <= step <= DRAFT_MAX_STEP else 1
+    return f"{DRAFT_RESUME_URL}?key={quote(key, safe='')}&wizard=1&step={step}"
+
+
+def _naver_triage_url(n_type: str, facts: dict) -> str:
+    """네이버 주문 처리 화면에서 그 일을 짚는 주소. 사실 칸이 없는 옛 알림은 화면 첫머리."""
+    link_id = facts.get("link_id")
+    if n_type == "NAVER_ORDER_CLAIMED" and isinstance(link_id, int) and not isinstance(link_id, bool) and link_id > 0:
+        # 그 집을 펼친다 — 도크의 워크벤치 링크(``dock._workbench_link_url``)와 같은 꼴.
+        return f"{NAVER_TRIAGE_URL}?tab=work&link_id={link_id}"
+    if n_type == "NAVER_AUTO_DISPATCH" and facts.get("kind") == "naver_auto_dispatch":
+        # '오늘 실측한 네이버 건' 띠를 펼쳐 그 자리로(templates/admin/naver_workbench.html ``open=dispatch``).
+        return f"{NAVER_TRIAGE_URL}?tab=work&open=dispatch#wb-bulkdispatch"
+    return NAVER_TRIAGE_URL
+
+
 def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any, recipient: Any,
               facts: dict, *, phone: bool, freelancer: bool, depth: int) -> Optional[str]:
     """종류별 누를 곳. ``None`` 이면 부르는 쪽이 그 주문 화면 · 대시보드로 메운다."""
@@ -338,10 +366,15 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
             return production_order_href(oid) if oid else PRODUCTION_HOME_PATH
         return SHIPMENT_URL
     if n_type in _NAVER_TRIAGE_TYPES:
-        return NAVER_TRIAGE_URL
+        return _naver_triage_url(n_type, facts)
     if n_type == "NAVER_APP_EXPIRY":
         return NAVER_INGEST_URL
     if n_type in _DRAFT_TYPES:
+        # 작성자에게 간 알림은 사실 칸에 초안 열쇠가 있다 — 그 초안을 이어 쓰는 마법사로.
+        # 관리자 알림 · 열쇠가 없는 옛 알림은 예전 그대로.
+        resume = _draft_resume_url(facts)
+        if resume:
+            return resume
         if n_type == "DRAFT_SENT_NOT_REGISTERED" and _is_admin(recipient):
             return SENT_UNREGISTERED_DRAFTS_URL
         return DASHBOARD_URL
