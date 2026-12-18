@@ -1068,27 +1068,73 @@
     inset 0 -3px 0 var(--erp-danger-dark, #dc2626);
 }
 
+/* 깜빡임 · 남는 테두리는 칸 위에 덮는 얇은 막(td::after)으로 칠한다.
+   칸의 box-shadow 는 칸 안쪽 덩어리(시공자 칸의 사람 색 단추 · 흰 바탕 칸)에 가려 몇 칸이 하얗게 남았다.
+   막은 칸 안의 것 위에 한 장으로 깔리므로 모든 칸이 같은 색으로 고르게 물든다.
+   - erp-ship-change-flash: 알림으로 들어온 줄이 1.8초 깜빡인다(shipment-change-alert.js 가 달았다 뗀다).
+   - erp-ship-focus-mark: 깜빡임이 끝난 뒤에도 그 줄에 옅은 테두리를 남긴다. 다른 줄을 누르면 shipment-focus-mark.js 가 뗀다. */
 #shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
-#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td {
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td {
+  position: relative;
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td::after {
+  border-top: 2px solid rgba(220, 38, 38, 0.55);
+  border-bottom: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td:first-child::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td:first-child::after {
+  border-left: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td:last-child::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td:last-child::after {
+  border-right: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after {
   animation: erp-ship-change-target-flash 0.9s ease-out 2;
 }
 
-/* spread 를 크게 준 inset 그림자는 배경색과 무관하게 셀 전면을 물들였다가 빠진다. */
+/* 막의 바탕색만 옅어진다(끝난 뒤에는 바탕 없음 — 테두리만 남는다). */
 @keyframes erp-ship-change-target-flash {
   from {
-    box-shadow: inset 0 0 0 200px rgba(220, 38, 38, 0.32);
+    background-color: rgba(220, 38, 38, 0.32);
   }
 
   to {
-    box-shadow: inset 0 0 0 0 rgba(220, 38, 38, 0);
+    background-color: rgba(220, 38, 38, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
-  #foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td {
+  #shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+  #foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after {
     animation: none;
+    background-color: rgba(220, 38, 38, 0.18);
   }
+}
+
+/* 재시공 알림으로 들어온 묶음 줄 — 고른 줄(is-picked)에 옅은 붉은 테두리를 더한다. */
+.ship-rmk__row.erp-ship-focus-mark {
+  box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.55);
 }
 
 /* ── 행 배지 + [확인] --------------------------------------------------------

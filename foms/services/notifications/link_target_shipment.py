@@ -32,6 +32,11 @@ def add_focus(url: str, oid: Optional[int]) -> str:
     return f"{url}{'&' if '?' in url else '?'}focus_order={int(oid)}"
 
 
+def remake_board_url(oid: Optional[int]) -> str:
+    """재시공 알림 — 출고 탭 맨 위 재시공 묶음에서 그 주문 줄을 고르게 한다(``remake=1``). 번호를 모르면 출고 탭 그대로."""
+    return f"{SHIPMENT_URL}?focus_order={int(oid)}&remake=1" if oid else SHIPMENT_URL
+
+
 def shipment_url(facts: dict, order_sd: Any, oid: Optional[int] = None) -> str:
     """출고 탭 그 날 그 주문 — 사실 칸 날짜, 없으면 주문의 지금 시공일, 그것도 없으면 오늘."""
     date = fact_date(facts)

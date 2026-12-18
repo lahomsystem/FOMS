@@ -47,6 +47,7 @@ from foms.services.notifications.link_target_shipment import (
     fact_date as _fact_date,
     load_change_url as _load_change_url,
     recipient_team as _team,
+    remake_board_url as _remake_board_url,
     shipment_url as _shipment_url,
     wish_url as _wish_url,
 )
@@ -397,7 +398,7 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
     if n_type in _REMAKE_TYPES:
         if team == "PRODUCTION" or n_type == "REMAKE_TO_FACTORY":
             return production_order_href(oid) if oid else PRODUCTION_HOME_PATH
-        return SHIPMENT_URL
+        return _remake_board_url(oid)  # 출고 탭 맨 위 재시공 묶음에서 그 주문 줄
     if n_type in _NAVER_TRIAGE_TYPES:
         return _naver_triage_url(n_type, facts)
     if n_type == "NAVER_APP_EXPIRY":

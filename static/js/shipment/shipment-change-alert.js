@@ -201,6 +201,10 @@
     if (!id) {
       return;
     }
+    // 재시공 알림(remake=1)은 맨 위 재시공 묶음에서 그 주문 줄을 고른다(shipment-focus-mark.js). 묶음에 없으면 아래 보통 줄로.
+    if (params.get('remake') === '1' && window.fomsShipFocusRemake && window.fomsShipFocusRemake(id)) {
+      return;
+    }
     var date = params.get('date') || '';
     var sel = '#shipment-dashboard-table tr[data-order-id="' + id + '"], #foms-tablet-ship-grid tr[data-order-id="' + id + '"], '
       + '[data-ship-ph-row="' + id + '"], .erp-shipment-mobile-v2 article.queue-card[data-order-id="' + id + '"]';
@@ -217,6 +221,7 @@
     var reduce = prefersReducedMotion();
     row.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     flashRow(row);
+    if (window.fomsShipFocusMark) { window.fomsShipFocusMark(row); } // 깜빡임이 끝나도 옅은 테두리가 남는다
   }
 
   /** 셸이 조각을 갈아 끼운 직후 스크롤이 초기화되므로 한 박자 뒤에 짚는다. */

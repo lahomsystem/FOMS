@@ -300,7 +300,7 @@ def test_drawing_transfer_points_at_history_row():
     ("CS_MORNING_REPORT", "/admin/cs-agent"),
     ("WORKER_STALLED", "/erp/dashboard"),
     ("REMAKE_TO_FACTORY", f"/erp/production/home?order={ORDER_ID}"),
-    ("REMAKE_MADE", "/erp/shipment"),
+    ("REMAKE_MADE", f"/erp/shipment?focus_order={ORDER_ID}&remake=1"),
     ("DRAFT_SENT_NOT_REGISTERED", "/admin/sent-unregistered-drafts"),
     ("FOMS_NOTICE", "/notices"),
 ])

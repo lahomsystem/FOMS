@@ -25,3 +25,40 @@ def test_알림_주소의_focus_order_줄을_첫_로드와_셸_스왑에서_짚�
     assert ".ship-ph-row.erp-ship-change-flash" in phone
     card = (ROOT / "static/css/components/foms-shipment-mobile.css").read_text(encoding="utf-8")
     assert ".queue-card.erp-ship-change-flash" in card
+
+
+FOCUS_MARK_JS = "static/js/shipment/shipment-focus-mark.js"
+EXTRAS_CSS = "static/css/contexts/shipment/dashboard-table-extras.css"
+DASHBOARD_MAIN = "templates/shipment/partials/dashboard_main.html"
+
+
+def test_짚은_줄에_깜빡임이_끝난_뒤에도_옅은_테두리가_남고_다른_줄을_누르면_사라진다():
+    """focus_order 로 들어온 줄 → shipment-focus-mark.js 가 erp-ship-focus-mark 를 달고, 다른 출고 줄을 누르면 뗀다."""
+    alert = (ROOT / CHANGE_ALERT_JS).read_text(encoding="utf-8")
+    assert "fomsShipFocusMark(row)" in alert and "fomsShipFocusRemake(id)" in alert
+    assert "params.get('remake') === '1'" in alert
+    mark = (ROOT / FOCUS_MARK_JS).read_text(encoding="utf-8")
+    assert "__FOMS_SHIPMENT_FOCUS_MARK_BOUND" in mark
+    assert "erp-ship-focus-mark" in mark
+    assert "[data-ship-rmk] [data-rmk-row][data-order=" in mark
+    assert "classList.remove(MARK_CLASS)" in mark and "addEventListener('click'" in mark
+    assert "$(" not in mark and "jQuery" not in mark
+    assert len(mark.splitlines()) < 300
+    main = (ROOT / DASHBOARD_MAIN).read_text(encoding="utf-8")
+    # 새 파일은 짚기 코드(change-alert)보다 먼저 실려야 한다.
+    assert main.index("shipment-focus-mark.js') }}?v=20261218a") < main.index("shipment-change-alert.js') }}?v=20261218b")
+
+
+def test_옅은_테두리와_고른_깜빡임은_칸_위에_덮는_막으로_칠한다():
+    """칸 box-shadow 는 시공자 칸 단추 등에 가려 하얀 칸이 남았다 → td::after 막이 모든 칸을 고르게 칠한다."""
+    css = (ROOT / EXTRAS_CSS).read_text(encoding="utf-8")
+    assert "tr.erp-ship-focus-mark > td::after" in css
+    assert "tr.erp-ship-change-flash > td::after" in css
+    assert "tr.erp-ship-focus-mark > td:first-child::after" in css and "tr.erp-ship-focus-mark > td:last-child::after" in css
+    assert "pointer-events: none" in css
+    assert ".ship-rmk__row.erp-ship-focus-mark" in css
+    # 옛 칸 box-shadow 키프레임 방식(칸 안 덩어리에 가림)은 없다 — 키프레임은 막의 바탕색만 바꾼다.
+    keyframes = css.split("@keyframes erp-ship-change-target-flash", 1)[1].split("}\n}", 1)[0]
+    assert "background-color" in keyframes and "box-shadow" not in keyframes
+    # 상태 표시는 무채색이 아니라 붉은 계열.
+    assert "rgba(220, 38, 38, 0.55)" in css
