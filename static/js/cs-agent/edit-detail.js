@@ -5,7 +5,7 @@
  * 이유(JSON) → 사진(한 장씩 multipart)을 차례로 올린다. 결과는 [보내기] 위 알림 칸의 [data-cs-detail-status] 줄에만 보이고,
  * 실패한 것은 '이유 · 사진 다시 저장' 단추로 다시 올린다(보낸 글은 그대로). 사진은 고르기 · 찍기(input file) · 끌어놓기 ·
  * 붙여넣기(칸이 펼쳐져 있을 때 화면 어디서든 Ctrl+V — 클립보드의 그림 파일만, 글은 글 칸으로) 세 길로 받는다.
- * 받은 사진은 원본 15MB 넘으면 거절, 브라우저에서 긴 변 2,048px · JPEG(투명 칸이 있으면 PNG)로 다시 그려 올린다 — EXIF ·
+ * 받은 사진은 원본 15MB 넘으면 거절, 브라우저에서 긴 변 1,920px(다른 사진 올리기와 같음, 12-18) · JPEG(투명 칸이 있으면 PNG)로 다시 그려 올린다 — EXIF ·
  * 위치 정보는 이때 빠진다(서버가 한 번 더 다시 그린다). 미리보기는 URL.createObjectURL 만(서버 주소는 쓰지 않는다).
  * fetch 는 try/catch + data.success 검사, 글은 textContent 만. CSRF 는 공용 csrf_bootstrap 의 fetch 래퍼가 붙인다.
  * 순수 함수(admit · fitBox · outType · photoBody)는 window.FOMS_CS_EDIT_DETAIL 로 내놓는다 — node 시험.
@@ -15,7 +15,7 @@
 
   var TYPES = { 'image/jpeg': 'jpeg', 'image/jpg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp' };
   var SOURCE_MAX = 15 * 1024 * 1024;  // 원본 상한 — 넘으면 화면이 거절
-  var LONG_EDGE = 2048;
+  var LONG_EDGE = 1920;
 
   /** 받을 사진인가 — 꼴(JPEG · PNG · WebP) · 원본 15MB · 개수. 받으면 '' , 아니면 까닭 코드. */
   function admit(meta, count, limits) {
