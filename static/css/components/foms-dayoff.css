@@ -163,7 +163,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 
 /* ── PC: 출고 대시보드 머리 단추 · 오른쪽 위 창(시안 362 · 377~390줄) ── */
 /* 시안 124줄 .g-head .b.req — 머리 줄 다른 단추(erp-pro-btn)와 같은 틀에 노랑만 입힌다. */
-.erp-pro-btn.fdo-head-btn { border-color: #F6C25B; background: #FFF6DD; color: #8A5A00; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.erp-pro-btn.fdo-head-btn { border-color: #F6C25B; background: #FFF6DD; color: #8A5A00; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; }
 .erp-pro-btn.fdo-head-btn:hover, .erp-pro-btn.fdo-head-btn:focus { border-color: #F6C25B; background: #FFEFC2; color: #8A5A00; }
 .fdo-head-btn .fdo-badge { padding: 0 8px; }
 .fdo-pop {
@@ -196,6 +196,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 
 /* ── PC 출고 설정 › 시공자(시안 404~418줄) ── */
 .fdo-set-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0, 0, 0, .05); margin-bottom: 14px; }
+.fdo-set-card > .fdo-h { font-size: calc(14px * var(--foms-fs, 1)); } /* 시안 403줄 .h 14px */
 .fdo-ruleline {
   font-size: calc(13px * var(--foms-fs, 1)); color: #7A5410; background: #FFF7E6; border: 1px solid #F6E0B0;
   border-radius: 10px; padding: 8px 12px; margin: 12px 16px 12px;
