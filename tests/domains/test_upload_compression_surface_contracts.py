@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -170,3 +173,52 @@ def test_own_canvas_photo_shrinkers_use_high_smoothing() -> None:
     assert not missing, f"'높음' 없이 사진을 줄이는 곳: {missing}"
     assert {"static/js/runtime/upload-progress.js", "static/js/cs-agent/edit-detail.js"} <= seen
     assert _OWN_CANVAS_NO_SHRINK <= seen, _OWN_CANVAS_NO_SHRINK - seen
+
+
+# ── 줄인 사진을 실제로 보내는가(2026-12-18 판정: 줄이기는 부르고 보낼 때 원본(raw · f)을 넣어도 시험이 통과했다) ──
+# 파일마다: 사진을 보내는 줄(append('file', X) · PUT body: X)에 쓸 수 있는 이름, 그 이름이 줄인 결과에서 온다는 글자.
+# 새로 보내는 줄이 생기면 여기서 깨진다 — 그 이름이 줄인 결과인지 보고 표에 더한다.
+_SEND = re.compile(r"""\.append\(\s*['"]file['"]\s*,\s*([\w.\[\]]+)|\bbody:\s*([A-Za-z_][\w.\[\]]*)\s*(?=[,}\n\r)])""")
+_FORM_HOLDERS = {"body", "fd", "form", "formData", "text"}  # 폼 · 글 통째(사진 아님)
+_SENDS_SHRUNK = {
+    "static/js/foms/wizard-attachments.js": ({"file"}, [r"compressImageFile\(raw,", r"shrink\s*\.then\(function \(file\)"]),
+    "static/js/orders/erp-order-shared.js": ({"upFile", "file"}, [r"upFile = await window\.compressImageFile\(files\[i\]", r"file = await window\.compressImageFile\(originalFile"]),
+    "static/js/production/foms-production-drawing-request.js": ({"file"}, [r"return shrink\(original\)\.then\(function \(file\)"]),
+    "static/js/partner/partner-as-receive.js": ({"small"}, [r"var small = window\.PartnerShrink \? await window\.PartnerShrink\.file\(f\)"]),
+    "static/js/partner/partner-portal.js": ({"file"}, [r"file = await window\.PartnerShrink\.file\(file"]),
+    "static/js/orders/dashboard/erp-dashboard-drawing.js": ({"file"}, [r"let file = entry\.file;", r"fallbackFormData\(entry\.file\)|fallbackFormData\(file\)"]),
+    "static/js/drawing/workbench-as.js": ({"file"}, [r"file = await window\.compressImageFile\(file,"]),
+    "static/js/foms/tablet-measure-form.js": ({"file"}, [r"shrinkOne\(i\)\s*\.then\(function \(file\)"]),
+    "static/js/runtime/upload-progress.js": ({"entry.file"}, [r"var preparedFile = await compressImageFile\(entry\.originalFile"]),
+}
+
+
+def _send_names(text: str) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = {}
+    for m in _SEND.finditer(text):
+        name = m.group(1) or m.group(2)
+        if name not in _FORM_HOLDERS:
+            out.setdefault(name, []).append(text.count("\n", 0, m.start()) + 1)
+    return out
+
+
+@pytest.mark.parametrize("rel", sorted(_SENDS_SHRUNK))
+def test_photo_send_lines_use_the_shrunk_file(rel: str) -> None:
+    allowed, sources = _SENDS_SHRUNK[rel]
+    text = _read(ROOT / rel)
+    names = _send_names(text)
+    assert names, f"{rel}: 사진을 보내는 줄을 못 찾음(찾기가 헛돎)"
+    bad = {n: lines for n, lines in names.items() if n not in allowed}
+    assert not bad, f"{rel}: 줄인 결과가 아닌 것을 보냄 {bad}"
+    for src in sources:
+        assert re.search(src, text), f"{rel}: 보내는 이름이 줄인 결과에서 온다는 글자가 없음 — {src}"
+
+
+def test_send_line_check_catches_raw_original() -> None:
+    # 음성 대조: 판정 일꾼이 만든 반례 두 가지가 실제로 걸리는지
+    wiz = _read(ROOT / "static/js/foms/wizard-attachments.js").replace('body.append("file", file, file.name)', 'body.append("file", raw, raw.name)')
+    assert "raw" in _send_names(wiz)
+    partner = _read(ROOT / "static/js/partner/partner-as-receive.js").replace("body.append('file', small, small.name || f.name)", "body.append('file', f, f.name)")
+    assert "f" in _send_names(partner)
+    up = _read(ROOT / "static/js/runtime/upload-progress.js").replace("body: entry.file", "body: entry.originalFile")
+    assert "entry.originalFile" in _send_names(up)
