@@ -380,6 +380,12 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
             return _rule_url(source, oid, notification, order_sd, recipient, {}, phone=phone,
                              freelancer=freelancer, depth=depth + 1)
         return order_url()
+    return _rule_url_tail(n_type, oid, notification, order_sd, recipient, facts, team, order_url)
+
+
+def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd: Any, recipient: Any,
+                   facts: dict, team: str, order_url: Any) -> Optional[str]:
+    """``_rule_url`` 의 뒷부분(도면 · AS · 초안 · 계정 · 시공팀 · 나머지) — 함수 길이 100줄 상한 때문에 나눴다."""
     if n_type in _WORKBENCH_TYPES:
         return f"/erp/drawing-workbench/{oid}" if oid else None
     if n_type == "DRAWING_REVISION_CANCELLED":
