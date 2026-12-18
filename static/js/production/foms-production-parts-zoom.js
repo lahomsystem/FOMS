@@ -123,6 +123,11 @@
       s.mode = 'pinch'; s.downAt = 0;
       s.startDist = dist(e.touches[0], e.touches[1]);
       s.startScale = s.scale;
+      // 시작 배율 · 위치 · 가운데점에서 매번 새로 셈한다 — 움직일 때마다 잘라내면 도면이 가운데로 미끄러졌다(2026-12-18)
+      var r0 = stage.getBoundingClientRect();
+      s.pMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - (r0.left + r0.width / 2);
+      s.pMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - (r0.top + r0.height / 2);
+      s.pTx = s.tx; s.pTy = s.ty;
       return;
     }
     var t = e.touches[0];
@@ -136,7 +141,14 @@
       var a = e.touches[0];
       var b = e.touches[1];
       if (s.startDist > 0) {
-        zoomTo(s.startScale * (dist(a, b) / s.startDist), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, false);
+        var next = Math.max(1, Math.min(MAX, s.startScale * (dist(a, b) / s.startDist)));
+        var r = stage.getBoundingClientRect();
+        var ratio = next / s.startScale;
+        // 손가락 밑 점이 손가락을 따라옴(두 손가락 옮기기 포함). 칸 끝 맞추기는 손을 뗄 때 한 번.
+        s.tx = (a.clientX + b.clientX) / 2 - (r.left + r.width / 2) - ratio * (s.pMidX - s.pTx);
+        s.ty = (a.clientY + b.clientY) / 2 - (r.top + r.height / 2) - ratio * (s.pMidY - s.pTy);
+        s.scale = next;
+        apply(false);
       }
       return;
     }
@@ -167,6 +179,8 @@
     if (s.mode === 'pinch') {
       if (left >= 2) { return; }
       if (s.scale <= 1.05) { s.mode = ''; s.scale = 1; s.tx = 0; s.ty = 0; apply(false); return; }
+      clamp();
+      apply(left === 0);
       if (left === 1) { startPan(e.touches[0].clientX, e.touches[0].clientY, 'pan'); } else { s.mode = ''; }
       return;
     }
@@ -176,7 +190,7 @@
   function onTouchCancel(e) {
     inking(e); // 손날 문이 묶음 끝을 알게
     s.mode = ''; s.downAt = 0;
-    if (s.scale <= 1.05) { s.scale = 1; s.tx = 0; s.ty = 0; apply(false); }
+    if (s.scale <= 1.05) { s.scale = 1; s.tx = 0; s.ty = 0; apply(false); } else { clamp(); apply(false); }
   }
 
   function onWheel(e) {
