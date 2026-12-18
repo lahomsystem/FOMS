@@ -310,3 +310,29 @@ def test_moving_one_item_of_a_split_order_opens_the_board_of_the_moved_day(app):
         assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-07", "date_to": "2026-08-09"}
         url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
         assert url == "/erp/shipment?date=2026-08-09"
+
+
+def test_moving_one_item_onto_an_existing_day_opens_that_day(app):
+    """붙박이장 8/5 · 아일랜드 8/7 · 화장대 8/9 에서 화장대만 이미 있던 8/7 로 — 새로 생긴 날이 없어도 8/7 판."""
+    from foms.services.notifications.link_target import open_target
+    from sqlalchemy.orm.attributes import flag_modified
+
+    order = _make_order("2026-08-05")
+    sd = dict(order.structured_data)
+    sd["items"] = [{"uid": "A", "product_name": "붙박이장", "construction_date": "2026-08-05"},
+                   {"uid": "B", "product_name": "아일랜드", "construction_date": "2026-08-07"},
+                   {"uid": "C", "product_name": "화장대", "construction_date": "2026-08-09"}]
+    order.structured_data = sd
+    db_session.commit()
+    for row in _notifs(order.id):  # 품목 날짜를 처음 채운 알림은 이 시험 밖
+        db_session.delete(row)
+    db_session.commit()
+    sd = dict(order.structured_data)
+    sd["items"] = [dict(sd["items"][0]), dict(sd["items"][1]), dict(sd["items"][2], construction_date="2026-08-07")]
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    (notif,) = _notifs(order.id)
+    assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-09", "date_to": "2026-08-07"}
+    url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
+    assert url == "/erp/shipment?date=2026-08-07"
