@@ -245,6 +245,9 @@
             finish(file);
             return;
           }
+          // 기본값('낮음')으로 줄이면 방충망 · 블라인드처럼 결이 고운 사진에 바둑판 무늬가 생긴다(2026-12-18 판정)
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(source, 0, 0, width, height);
           if (settled) {
             cleanup();
