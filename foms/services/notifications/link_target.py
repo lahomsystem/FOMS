@@ -78,21 +78,27 @@ _WORKBENCH_TYPES = frozenset({
 _ORDER_SCREEN_TYPES = frozenset({
     "DRAWING_HANDED_TO_PRODUCTION", "AS_DRAWING_TRANSFERRED",
     "PARTNER_ORDER_CREATED", "PARTNER_ORDER_INFO_EDITED", "PARTNER_ORDER_ITEMS_EDITED", "PARTNER_ORDER_DELETED",
-    "URGENT_MENTION", "ANNOUNCEMENT", "URGENT_ANNOUNCEMENT", "CONSTRUCTION_DONE",
+    "URGENT_MENTION", "CONSTRUCTION_DONE",
 })
+# 관리자 공지 — 주문이 걸렸으면 그 주문 화면, 아니면 대시보드를 열면서 종 목록을 펼쳐 그 공지를 보여 준다(2026-12-18).
+_ANNOUNCEMENT_TYPES = frozenset({"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"})
+OPEN_NOTIF_PARAM = "open_notif"  # 대시보드 화면 쪽(JS)과 맞춘 이름 — 바꾸면 화면도 함께 바꾼다
 _AS_SCREEN_TYPES = frozenset({"PARTNER_AS_REGISTERED", "AS_DRAWING"})
 _NAVER_TRIAGE_TYPES = frozenset({"NAVER_ORDER_CLAIMED", "NAVER_AUTO_DISPATCH"})
 _DRAFT_TYPES = frozenset({"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"})
 _REMAKE_TYPES = frozenset({"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"})
 _ACCOUNT_TYPES = frozenset({"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"})
-_CS_AGENT_TYPES = frozenset({"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING"})
+_CS_AGENT_TYPES = frozenset({
+    "CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING",
+    "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED",  # 상담 메모 안전장치 — foms/services/cs_agent/drafting_post.py 와 같은 이름
+})
 _WORKER_TYPES = frozenset({"WORKER_STALLED", "WORKER_RECOVERED"})
 # 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림은 push_sender 가 그날 주소를 따로 싣는다(installer_notice_text).
 _INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED})
 
 # 이 함수가 갈래를 갖고 있는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
 KNOWN_TYPES = frozenset(
-    set(_HISTORY_TYPES) | _WORKBENCH_TYPES | _ORDER_SCREEN_TYPES | _AS_SCREEN_TYPES | _NAVER_TRIAGE_TYPES
+    set(_HISTORY_TYPES) | _WORKBENCH_TYPES | _ORDER_SCREEN_TYPES | _ANNOUNCEMENT_TYPES | _AS_SCREEN_TYPES | _NAVER_TRIAGE_TYPES
     | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _WORKER_TYPES | _INSTALLER_TYPES
     | PARTNER_NOTIFICATION_TYPES
     | {
@@ -160,6 +166,20 @@ def _order_id(notification: Any) -> Optional[int]:
     except (TypeError, ValueError):
         return None
     return oid if oid > 0 else None
+
+
+def _notification_id(notification: Any) -> Optional[int]:
+    try:
+        nid = int(getattr(notification, "id", None) or 0)
+    except (TypeError, ValueError):
+        return None
+    return nid if nid > 0 else None
+
+
+def _bell_url(notification: Any) -> str:
+    """대시보드를 열면서 종 목록을 펼쳐 이 알림을 짚는 주소(번호를 모르면 대시보드만)."""
+    nid = _notification_id(notification)
+    return f"{DASHBOARD_URL}?{OPEN_NOTIF_PARAM}={nid}" if nid else DASHBOARD_URL
 
 
 def _fact_date(facts: dict) -> str:
@@ -384,6 +404,8 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
         return CS_AGENT_URL
     if n_type in _WORKER_TYPES:
         return DASHBOARD_URL
+    if n_type in _ANNOUNCEMENT_TYPES:
+        return order_url() if oid else _bell_url(notification)
     if n_type in _INSTALLER_TYPES:
         return CONSTRUCTION_HOME
     # 주문 화면 종류(_ORDER_SCREEN_TYPES) · 협력사 직원용 종류 · 모르는 종류는 그 주문 화면.

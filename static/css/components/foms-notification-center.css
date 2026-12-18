@@ -164,6 +164,32 @@
   border-left-color: var(--foms-status-danger, #dc3545);
 }
 
+/* 공지 알림을 눌러 대시보드로 들어왔을 때 종 목록에서 그 줄을 짚어 준다(open_notif · mobile-notification-focus.js).
+   색이 있는 바탕 + 굵은 테두리로 안 읽은 줄(파란 왼쪽 줄)과 구분하고, 처음 몇 번만 깜박여 눈에 띄게 한다. */
+.erp-mobile-notif-item.is-focus-target {
+  border-color: var(--foms-interactive-primary);
+  border-left-color: var(--foms-interactive-primary);
+  background: var(--foms-notif-focus-bg, #fff4cc);
+  box-shadow: 0 0 0 2px var(--foms-interactive-primary);
+  animation: erp-mobile-notif-focus-pulse 0.9s ease-in-out 3;
+}
+
+@keyframes erp-mobile-notif-focus-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--foms-interactive-primary);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--foms-interactive-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-mobile-notif-item.is-focus-target {
+    animation: none;
+  }
+}
+
 .erp-mobile-notif-item__head {
   display: flex;
   align-items: baseline;

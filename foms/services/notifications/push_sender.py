@@ -8,7 +8,7 @@ enqueue 하는 헬퍼를 제공한다. 설계 원칙:
 - 주문에 걸린 알림은 배너에 **고객 이름**(최대 20자)과 주문번호를 싣는다 — 일반 문구만으로는
   영업이 어느 주문 이야기인지 알 수 없었다(사용자 결정 2026-09-30, 잠금화면 노출 감수,
   DECISIONS.md). 고객 이름은 워커가 알림 1건당 주문을 한 번 읽어 얻는다. 알림 row 의
-  title/message(현장 주소·사유·메모가 들어 있다)는 여전히 읽지 않는다. 주문이 없거나 이름을
+  title/message(현장 주소·사유·메모가 들어 있다)는 여전히 읽지 않는다(예외: 공지는 알림 title = 공지 제목과 보낸 사람 이름만). 주문이 없거나 이름을
   못 찾으면 예전 일반 문구로 보낸다. deep_link 는 same-origin ``/erp/...`` 경로만 담는다.
 - severity 게이트: 긴급(is_urgent)=P0 항상 발송, 지정된 P1 유형만 발송, 그 외 P2 는 no-op.
 - ``pywebpush`` 는 lazy import(함수 내부) 한다 — 미설치 환경에서 app import 가 죽지 않게 한다.
@@ -65,6 +65,7 @@ from foms.services.notifications.push_overlap import (
     overlapped_users,
 )
 from foms.services.notifications.push_text import (
+    ANNOUNCEMENT_TYPES,
     CUSTOMER_NAME_MAX,
     WORKER_HEALTH_TYPES,
     clean_customer_name,
@@ -288,10 +289,10 @@ def _order_customer_name(db: Any, notif: Any) -> str:
 
 
 def _order_bound_text(
-    urgent: bool, ntype: str, order_id: int, name: str, title: str = "", facts: Any = None
+    urgent: bool, ntype: str, order_id: int, name: str, title: str = "", facts: Any = None, sender: str = ""
 ) -> Tuple[str, str]:
     """주문에 걸린 알림의 (제목, 본문) — 만드는 곳은 push_text."""
-    return order_bound_text(urgent, ntype, order_id, name, title, facts)
+    return order_bound_text(urgent, ntype, order_id, name, title, facts, sender)
 
 
 def _installer_day(db: Any, notif: Any) -> str:
@@ -373,6 +374,9 @@ def _apply_tag(
         payload["requireInteraction"] = True
         payload["tag"] = f"foms-urgent-{notif_id}"
         payload["renotify"] = True
+    elif ntype in ANNOUNCEMENT_TYPES:
+        # 공지마다 따로 보인다 — 같은 주문에 걸린 공지 둘이 잠금 화면에서 한 줄로 접히지 않게 알림별 tag.
+        payload["tag"] = f"foms-announce-{notif_id}"
     elif ntype in _WORKER_HEALTH_TYPES:
         # 고정 tag = 같은 사건이 잠금화면에서 1건으로 접히고, 복구가 멎음 배너를 교체한다.
         # requireInteraction 은 긴급에만 붙이는 현행 규칙을 지킨다(인프라 사건은 긴급이 아니다).
@@ -413,7 +417,9 @@ def _build_payload(
     """push payload 구성. 알림 row 의 title/message(주소·사유·메모)는 읽지 않는다.
 
     글은 알림의 사실 칸(``facts``)과 종류로 만든다(``push_text``). 예외: 공지(``FOMS_NOTICE``)는 알림 title(= 공지 제목)을
-    본문에 싣고(내용은 싣지 않는다 — 공지 설계서 §7), 물어보기 [팀에 묻기](``BRAIN_ASK_TEAM``)는 알림 title 에서 코드가 만든
+    본문에 싣고(내용은 싣지 않는다 — 공지 설계서 §7), 관리자 공지(``ANNOUNCEMENT`` · ``URGENT_ANNOUNCEMENT``)도 알림 title
+    (= 공지 제목)을 본문에, 보낸 사람 이름(``created_by_name``)을 제목에 싣고(공지 본문 message 는 읽지 않는다 — 2026-12-18),
+    물어보기 [팀에 묻기](``BRAIN_ASK_TEAM``)는 알림 title 에서 코드가 만든
     팀 이름만 읽는다(D240). 생산 변경 · 도면 전달 · 지방 도면 묻기는 제목의 정해진 앞머리 글만 종류를 가리는 데 쓴다.
 
     누르면 열리는 곳(``data.deep_link``)은 ``/erp/notifications/<알림 번호>/open`` 하나다. 협력사 직원용 알림과
@@ -446,7 +452,9 @@ def _build_payload(
         title, body = drawing_deadline_push_text(row_title, int(notif.order_id), name)
     else:
         oid = int(notif.order_id) if notif.order_id else None
-        title, body = _order_bound_text(urgent, ntype, oid, name, row_title, facts)
+        # 공지(ANNOUNCEMENT · URGENT_ANNOUNCEMENT)만 보낸 사람 이름(created_by_name)을 함께 읽는다 — 제목 "공지 · 이름".
+        sender = (getattr(notif, "created_by_name", "") or "") if ntype in ANNOUNCEMENT_TYPES else ""
+        title, body = _order_bound_text(urgent, ntype, oid, name, row_title, facts, sender)
         if ntype == "PRODUCTION_ORDER_CHANGED" and production_phrases and len(production_phrases) > 1:
             body = merged_production_body(name, oid, production_phrases)
     deep_link = partner_deep_link(int(notif.order_id)) if partner and notif.order_id else open_path(notif_id)
