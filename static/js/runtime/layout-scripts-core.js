@@ -453,12 +453,15 @@
                 // Keep the (scaled) image from being dragged completely off the stage.
                 if (!els.image) return;
                 if (state.scale <= 1) { state.tx = 0; state.ty = 0; return; }
-                const imgRect = els.image.getBoundingClientRect();
                 const stageRect = els.stage
                     ? els.stage.getBoundingClientRect()
                     : { width: window.innerWidth, height: window.innerHeight };
-                const maxX = Math.max(0, (imgRect.width - stageRect.width) / 2);
-                const maxY = Math.max(0, (imgRect.height - stageRect.height) / 2);
+                // 새 배율로 그려지기 전이거나 애니메이션 중이면 rect 가 옛 크기라, 놓인 크기 × 배율로 잰다(2026-12-18 핀치 어긋남).
+                const uzc = (window.fomsUiZoom ? window.fomsUiZoom() : 1);
+                const imgW = els.image.offsetWidth ? els.image.offsetWidth * uzc * state.scale : els.image.getBoundingClientRect().width;
+                const imgH = els.image.offsetHeight ? els.image.offsetHeight * uzc * state.scale : els.image.getBoundingClientRect().height;
+                const maxX = Math.max(0, (imgW - stageRect.width) / 2);
+                const maxY = Math.max(0, (imgH - stageRect.height) / 2);
                 state.tx = Math.max(-maxX, Math.min(maxX, state.tx));
                 state.ty = Math.max(-maxY, Math.min(maxY, state.ty));
             }
@@ -473,6 +476,13 @@
                     state.touching = false;
                     state.pinchStartDist = touchDistance(e.touches[0], e.touches[1]);
                     state.pinchStartScale = state.scale;
+                    // 시작 배율 · 위치 · 가운데점에서 매번 새로 셈한다 — 움직일 때마다 잘라내면 잃은 거리가 안 돌아와
+                    // 사진이 손가락 밑이 아니라 가운데로 미끄러졌다(2026-12-18 사장님: 핀치 줌이 잘 안 됨).
+                    const c0 = stageCenter();
+                    state.pinchStartTx = state.tx;
+                    state.pinchStartTy = state.ty;
+                    state.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - c0.x;
+                    state.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - c0.y;
                     setGestureTransition(true);
                     return;
                 }
@@ -499,11 +509,16 @@
                     e.preventDefault();
                     const dist = touchDistance(e.touches[0], e.touches[1]);
                     if (state.pinchStartDist > 0) {
-                        const next = state.pinchStartScale * (dist / state.pinchStartDist);
-                        // Anchor zoom at the live pinch midpoint so the image tracks the fingers.
-                        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-                        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-                        zoomToFocal(next, midX, midY, false);
+                        const next = Math.max(1, Math.min(5, state.pinchStartScale * (dist / state.pinchStartDist)));
+                        // 손가락 밑 점이 손가락을 따라오게(두 손가락을 함께 옮기면 사진도 옮겨짐). 잘라내기는 손을 뗄 때 한 번.
+                        const c = stageCenter();
+                        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - c.x;
+                        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - c.y;
+                        const ratio = state.pinchStartScale > 0 ? next / state.pinchStartScale : 1;
+                        state.tx = midX - ratio * (state.pinchMidX - state.pinchStartTx);
+                        state.ty = midY - ratio * (state.pinchMidY - state.pinchStartTy);
+                        state.scale = next;
+                        updateTransform();
                     }
                     return;
                 }
@@ -573,9 +588,17 @@
                             setGestureTransition(false);
                             updateTransform();
                         } else if (remaining === 1 && e.touches && e.touches[0]) {
+                            clampPan();
+                            updateTransform();
                             beginTouchPan(e.touches[0]);
                         } else {
                             setGestureTransition(false);
+                            if (els.image) els.image.style.transition = 'transform 0.18s ease';
+                            clampPan();
+                            updateTransform();
+                            setTimeout(function () {
+                                if (els.image && !state.pinching && !state.panning) els.image.style.transition = '';
+                            }, 200);
                         }
                     }
                     return;
