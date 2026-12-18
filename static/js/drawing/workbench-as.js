@@ -59,8 +59,13 @@
     var orderId = c.getAttribute('data-order-id') || '';
     var failed = 0;
     for (var i = 0; i < files.length; i += 1) {
+      var file = files[i];
+      // AS 사진은 주문 화면과 같은 규칙으로 줄여 올린다(긴 변 1920px, 붙여넣은 큰 PNG 는 JPG)
+      if (typeof window.compressImageFile === 'function') {
+        try { file = await window.compressImageFile(file, { quality: 0.8, pngToJpeg: true }); } catch (_) { file = files[i]; }
+      }
       var fd = new FormData();
-      fd.append('file', files[i]);
+      fd.append('file', file, file.name);
       fd.append('category', 'as');
       fd.append('as_log_id', receptionLogId);
       fd.append('sort_order', String(i));

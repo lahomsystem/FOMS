@@ -45,7 +45,7 @@
   }
 
   async function uploadOne(url, file, kind, itemIndex) {
-    if (window.PartnerShrink) file = await window.PartnerShrink.file(file);  // 우리 화면과 같은 사진 줄이기(partner-upload-shrink.js)
+    if (window.PartnerShrink) file = await window.PartnerShrink.file(file, { photo: kind === 'photo' });  // 우리 화면과 같은 사진 줄이기(partner-upload-shrink.js)
     var form = new FormData();
     form.append('file', file);
     form.append('kind', kind);

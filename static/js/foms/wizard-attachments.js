@@ -130,12 +130,19 @@
         }
         return;
       }
-      var file = queue.shift();
-      var body = new FormData();
-      body.append("draft_key", draftKey);
-      body.append("item_index", String(index));
-      body.append("file", file, file.name);
-      fetch(UPLOAD_URL, { method: "POST", credentials: "same-origin", body: body })
+      var raw = queue.shift();
+      // 실측 사진으로 저장되니 주문 화면과 같은 규칙으로 줄여 올린다(긴 변 1920px, 붙여넣은 큰 PNG 는 JPG)
+      var shrink = typeof window.compressImageFile === "function"
+        ? window.compressImageFile(raw, { quality: 0.8, pngToJpeg: true }).catch(function () { return raw; })
+        : Promise.resolve(raw);
+      shrink
+        .then(function (file) {
+          var body = new FormData();
+          body.append("draft_key", draftKey);
+          body.append("item_index", String(index));
+          body.append("file", file, file.name);
+          return fetch(UPLOAD_URL, { method: "POST", credentials: "same-origin", body: body });
+        })
         .then(function (res) {
           return res.json();
         })
