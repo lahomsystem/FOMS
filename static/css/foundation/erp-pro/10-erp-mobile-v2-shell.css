@@ -353,12 +353,13 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-radius: var(--erp-mobile-radius-md);
+    border-radius: 16px;
     background: #EFEBFF;
     color: #5443CF;
     font-family: var(--erp-mobile-font-family);
     font-size: calc(16px * var(--foms-fs, 1));
     font-weight: 700;
+    line-height: normal;
     text-decoration: none;
   }
 
@@ -373,6 +374,7 @@
     color: #B7791F;
     font-size: calc(13px * var(--foms-fs, 1));
     font-weight: 700;
+    line-height: normal;
   }
 
   .erp-mobile-menu-drawer__mi-cnt[hidden] {
