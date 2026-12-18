@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import datetime
 import pathlib
 from types import SimpleNamespace
 
@@ -219,6 +220,28 @@ def test_remake_alert_on_pc_without_construction_day_still_names_the_order(app):
     assert url == f"/erp/shipment?focus_order={ORDER_ID}&remake=1"
 
 
+def _remake_sd(visit_date="2026-12-22"):
+    sd = dict(ORDER_SD)
+    sd["remake"] = {"cycles": [
+        {"no": 1, "status": "CANCELLED", "visit": {"date": "2026-12-20"}},
+        {"no": 2, "status": "VISIT_SET", "visit": {"date": visit_date} if visit_date else {}},
+    ]}
+    return sd
+
+
+@pytest.mark.parametrize("phone", [True, False])
+def test_remake_alert_opens_the_remake_visit_day_not_the_first_construction_day(app, phone):
+    """재방문 날이 잡혔으면 그날 출고표(재시공 품목 줄이 서는 날) — 처음 시공일(12-18)이 아니다. 취소 건 날짜는 안 쓴다."""
+    url = _both(_note("REMAKE_MADE", ORDER_ID), _remake_sd(), RECIPIENTS["출고"], phone)
+    want = f"/erp/shipment?date=2026-12-22&focus_order={ORDER_ID}"
+    assert url == (want if phone else f"{want}&remake=1") and _route_ok(app, url)
+
+
+def test_remake_alert_without_visit_day_keeps_first_construction_day(app):
+    url = _both(_note("REMAKE_REGISTERED", ORDER_ID), _remake_sd(visit_date=""), RECIPIENTS["출고"], True)
+    assert url == f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}"
+
+
 def test_shipment_focus_falls_back_to_that_day_row_when_remake_is_not_in_board():
     js = (ROOT / "static/js/shipment/shipment-change-alert.js").read_text(encoding="utf-8")
     after = js.split("window.fomsShipFocusRemake(id)", 1)[1]
@@ -264,9 +287,23 @@ def test_remake_alert_to_production_team_keeps_production_address():
 
 @pytest.mark.parametrize("phone", [True, False])
 @pytest.mark.parametrize("who", ["생산", "관리자", "영업"])
-def test_defect_alert_names_the_order_on_the_defects_tab(app, who, phone):
+def test_defect_alert_names_the_order_on_the_defects_tab(app, who, phone, monkeypatch):
+    monkeypatch.setattr("foms.services.datetime_kst.get_today_kst", lambda: datetime.date(2026, 12, 18))
     url = _both(_note("PRODUCTION_DEFECT_ALERT", ORDER_ID), ORDER_SD, NON_PARTNER[who], phone)
     assert url == f"/erp/production/home?tab=defects&order={ORDER_ID}" and _route_ok(app, url)
+
+
+@pytest.mark.parametrize("phone", [True, False])
+@pytest.mark.parametrize(("today", "expect_sheet"), [
+    (datetime.date(2026, 12, 30), False),   # 12-17 알림 · 탭 기간 첫날 12-17 → 아직 탭에 있다
+    (datetime.date(2026, 12, 31), True),    # 첫날이 12-18 로 밀려 탭에서 빠졌다 → 작업 시트
+])
+def test_defect_alert_older_than_tab_window_opens_that_order_sheet(app, phone, today, expect_sheet, monkeypatch):
+    """'불량' 탭은 최근 14일만 보여서, 그보다 오래된 알림이면 빈 탭 대신 그 주문 작업 시트(12-18 판정 알림 2215)."""
+    monkeypatch.setattr("foms.services.datetime_kst.get_today_kst", lambda: today)
+    url = _both(_note("PRODUCTION_DEFECT_ALERT", ORDER_ID), ORDER_SD, NON_PARTNER["생산"], phone)
+    want = f"/erp/production/sheet/{ORDER_ID}" if expect_sheet else f"/erp/production/home?tab=defects&order={ORDER_ID}"
+    assert url == want and _route_ok(app, url)
 
 
 def test_defect_alert_without_order_stays_on_the_defects_tab():
