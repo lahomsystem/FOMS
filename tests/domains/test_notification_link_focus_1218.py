@@ -204,11 +204,32 @@ def test_factory_request_rejected_bell_and_template_read_the_same_query(app):
 
 @pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
 @pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고", "도면"])
-@pytest.mark.parametrize("phone", [True, False])
-def test_remake_alert_names_the_order_in_shipment_remake_board(app, ntype, who, phone):
-    """주문 번호가 있으면 출고 탭에 그 주문을 알린다(remake=1 은 묶음에서 고르라는 표). 종 목록 = 여는 길."""
-    url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS[who], phone)
+def test_remake_alert_names_the_order_in_shipment_remake_board(app, ntype, who):
+    """PC: 주문 번호가 있으면 출고 탭에 그 주문을 알린다(remake=1 은 묶음에서 고르라는 표). 종 목록 = 여는 길."""
+    url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS[who], False)
     assert url == f"/erp/shipment?focus_order={ORDER_ID}&remake=1" and _route_ok(app, url)
+
+
+@pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
+@pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고", "도면"])
+def test_remake_alert_on_phone_opens_that_day_row_not_missing_board(app, ntype, who):
+    """폰 출고 화면에는 재시공 묶음이 없다(ship_omit_pc_table) — 그 주문 시공일 출고표의 그 줄로(12-18 "그 주문 날짜 출고표")."""
+    url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS[who], True)
+    assert url == f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}" and _route_ok(app, url)
+    assert "remake=1" not in url
+
+
+@pytest.mark.parametrize("who", ["영업", "관리자", "출고"])
+def test_remake_alert_on_phone_without_construction_day_opens_that_order(app, who):
+    """시공일이 아직 없으면 날짜 없는 출고표(오늘 '이 날은 출고가 없어요') 대신 폰 주문 상세(출고팀도)."""
+    url = _both(_note("REMAKE_MADE", ORDER_ID), {}, RECIPIENTS[who], True)
+    assert url == f"/erp/orders/{ORDER_ID}/mobile" and _route_ok(app, url)
+
+
+def test_remake_board_is_not_drawn_on_phone_shipment():
+    """폰 표면에서 재시공 묶음을 그리지 않는다는 전제를 묶어 둔다 — 그리게 되면 폰 주소도 묶음으로 바꿀 수 있다."""
+    src = (ROOT / "foms/web/shipment/dashboard.py").read_text(encoding="utf-8")
+    assert "remake_board=(None if (freelancer_viewer or ship_omit_pc_table)" in src
 
 
 @pytest.mark.parametrize("who", ["영업", "관리자", "출고"])

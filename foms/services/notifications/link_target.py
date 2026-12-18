@@ -381,11 +381,11 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
             return _rule_url(source, oid, notification, order_sd, recipient, {}, phone=phone,
                              freelancer=freelancer, depth=depth + 1)
         return order_url()
-    return _rule_url_tail(n_type, oid, notification, order_sd, recipient, facts, team, order_url)
+    return _rule_url_tail(n_type, oid, notification, order_sd, recipient, facts, team, order_url, phone=phone)
 
 
 def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd: Any, recipient: Any,
-                   facts: dict, team: str, order_url: Any) -> Optional[str]:
+                   facts: dict, team: str, order_url: Any, *, phone: bool = False) -> Optional[str]:
     """``_rule_url`` 의 뒷부분(도면 · AS · 초안 · 계정 · 시공팀 · 나머지) — 함수 길이 100줄 상한 때문에 나눴다."""
     if n_type in _WORKBENCH_TYPES:
         return f"/erp/drawing-workbench/{oid}" if oid else None
@@ -398,7 +398,8 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
     if n_type in _REMAKE_TYPES:
         if team == "PRODUCTION" or n_type == "REMAKE_TO_FACTORY":
             return production_order_href(oid) if oid else PRODUCTION_HOME_PATH
-        return _remake_board_url(oid)  # 출고 탭 맨 위 재시공 묶음에서 그 주문 줄
+        # PC: 출고 탭 맨 위 재시공 묶음에서 그 주문 줄 · 폰: 묶음이 없어 그 주문 시공일 출고표의 그 줄(날짜 없으면 폰 주문 상세)
+        return _remake_board_url(oid, order_sd, phone=phone) or f"/erp/orders/{int(oid)}/mobile"
     if n_type in _NAVER_TRIAGE_TYPES:
         return _naver_triage_url(n_type, facts)
     if n_type == "NAVER_APP_EXPIRY":
