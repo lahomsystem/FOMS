@@ -20,7 +20,9 @@
   var OPEN_RETRY_MS = 200;
   var OPEN_RETRY_MAX = 25;      // 약 5초 — 시트나 부트스트랩이 안 뜨는 화면에서는 포기한다
   var LIST_WAIT_MS = 8000;      // 목록을 못 불러와도 주소는 정리한다
+  var REMARK_MS = 4000;         // 짚은 뒤 다시 그려져도 다시 짚는 시간
   var pendingId = null;
+  var marked = false;
   var listTimer = null;
 
   function readTargetId() {
@@ -55,7 +57,7 @@
 
   function markRow(id) {
     var row = document.querySelector('[data-foms-notif-row][data-foms-notif-id="' + id + '"]');
-    if (!row) return;
+    if (!row) return false;
     row.classList.add(FOCUS_CLASS);
     var scroll = function () {
       if (typeof row.scrollIntoView === 'function') {
@@ -65,12 +67,23 @@
     scroll();
     // 시트가 올라오는 동안 위치가 바뀌므로 한 번 더 맞춘다.
     window.setTimeout(scroll, 400);
+    return true;
   }
 
+  // 시트를 열면 목록이 잇달아 두 번 그려질 수 있다(스테이징 실측 0.5~1.5초 간격) — 처음 짚은 뒤에도
+  // REMARK_MS 동안은 다시 그려질 때마다 다시 짚는다. 주소는 처음 짚을 때 바로 정리한다.
   function onListRendered() {
     if (!pendingId) return;
-    markRow(pendingId);
-    finish();
+    if (!markRow(pendingId)) {
+      // 첫 쪽에 그 줄이 없다 — 주소만 정리하고, 다음 그리기에서 나타나면 그때 짚는다(LIST_WAIT_MS 까지).
+      cleanUrl();
+      return;
+    }
+    if (marked) return;
+    marked = true;
+    cleanUrl();
+    if (listTimer) window.clearTimeout(listTimer);
+    listTimer = window.setTimeout(finish, REMARK_MS);
   }
 
   function canOpen() {
@@ -98,6 +111,7 @@
     var id = readTargetId();
     if (!id || pendingId) return;
     pendingId = id;
+    marked = false;
     openWhenReady(0);
   }
 

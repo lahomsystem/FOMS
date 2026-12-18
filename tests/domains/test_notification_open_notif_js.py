@@ -93,3 +93,22 @@ def test_list_render_announcement_is_emitted_by_mobile_notification_js():
     ) >= 1
     layout = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
     assert layout.index("mobile-notification.js") < layout.index("mobile-notification-focus.js")
+
+
+def test_open_notif_remarks_row_when_list_is_redrawn():
+    # 스테이징 실측(12-18): 시트를 열면 목록이 잇달아 두 번 그려져 처음 붙인 표시가 지워졌다.
+    driver = DOM + r"""
+setSearch('?open_notif=77');
+addRow('77');
+loadSources();
+await flush();
+fire('foms:notif-list-rendered', null);
+await flush();
+addRow('77');  // 다시 그려져 표시 없는 새 줄로 바뀜
+fire('foms:notif-list-rendered', null);
+await flush();
+out({ marked: rows['77'].classList.contains('is-focus-target'), replaced: replaced.length });
+"""
+    r = run_js([JS], driver)
+    assert r["marked"] is True
+    assert r["replaced"] == 1
