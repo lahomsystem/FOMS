@@ -39,7 +39,9 @@
   if (focusOrderParam) apiParams.set('focus_order', focusOrderParam);
   if (mineParam) apiParams.set('mine', mineParam);
 
-  function isDone(o) { return !!DONE[o.status]; }
+  /** AS 접수라도 본 시공을 끝냈으면(완료 시각이 있으면) 완료 쪽에도 넣는다 — 시공 사진이 보여야 한다(2026-12-18 사장님). */
+  function mainFinished(o) { return o.status === 'COMPLETED' || o.status === 'CS' || (o.status === 'AS_RECEIVED' && !!o.completed_at); }
+  function isDone(o) { return !!DONE[o.status] || mainFinished(o); }
   function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
   ns.isDone = isDone; ns.isAsOpen = isAsOpen;
 
@@ -75,12 +77,11 @@
   ns.doneList = function () { return allOrders().filter(isDone).sort(byDoneDesc); };
   ns.asOpenList = function () { return state.orders.filter(isAsOpen); };
   /** 완료(AS 빼고): day = 'all' 이면 이번 주, 아니면 그날 끝난 것(시안 cmp-order-mock ① · ③). */
-  function isMainDone(o) { return o.status === 'COMPLETED' || o.status === 'CS'; }
   ns.mainDone = function (day) {
-    var rows = allOrders().filter(function (o) { return isMainDone(o) && (day === 'all' ? o.this_week : doneIso(o) === day); }).sort(byDoneDesc);
+    var rows = allOrders().filter(function (o) { return mainFinished(o) && (day === 'all' ? o.this_week : doneIso(o) === day); }).sort(byDoneDesc);
     return ns.withVisits(rows, day);
   };
-  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return isMainDone(o) && doneIso(o) === iso; }).length + ns.visitCount(iso); };
+  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return mainFinished(o) && doneIso(o) === iso; }).length + ns.visitCount(iso); };
   ns.asDoneWeek = function () {
     return state.orders.filter(function (o) { return o.status === 'AS_COMPLETED' && (o.this_week || doneIso(o) === state.today); });
   };
