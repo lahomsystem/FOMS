@@ -745,11 +745,7 @@ COARSE_ONLY_SURFACES = (
         "cs/partials/tablet_as_compare_body.html",
         "static/css/foundation/foms-tablet-as-compare.css",
     ),
-    (
-        "templates/cs/partials/completion_dashboard_body.html",
-        "cs/partials/tablet_completion_grid_body.html",
-        "static/css/foundation/foms-tablet-completion-grid.css",
-    ),
+    # 완료 금액 그리드는 2026-12-18 그리지 않게 됐다(태블릿도 PC 세 칸 화면) — test_tablet_t2_contract 가 빠짐을 지킨다.
     (
         "templates/drawing/partials/workbench_dashboard_body.html",
         "drawing/partials/tablet_gallery_body.html",

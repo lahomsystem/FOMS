@@ -18,7 +18,7 @@ from foms.api.files import build_file_view_url
 from foms.web.auth import login_required
 from foms.services.cs import completion_feed as feed
 from foms.services.files.upload_authz import category_upload_allowed
-from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
+from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 from foms.services.common.partner_order_filter import partner_filter_value
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
@@ -32,7 +32,6 @@ from foms.services.estimate_service import (
     _balance_after_payments,
     _overpaid_after_payments,
 )
-from foms.services.feature_flags import is_mobile_v2_shell, resolve_shell_variant_cached
 from foms.services.request_utils import get_search_query_arg
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.settlement_deductions import has_valid_deduction, settlement_valid_deductions
@@ -564,15 +563,8 @@ def erp_completion_dashboard():
     focus_order_id = request.args.get("focus_order", type=int)
 
     completion_view = feed.completion_view_for(user)
-    tablet_completion_rows = None
-    tablet_completion_meta = None
-    shell_variant = resolve_shell_variant_cached(user.id if user else None)
-    # 금액 보드는 정산 보는 사람 몫이다 — 시공 기사 화면엔 안 만든다(태블릿 가로에서도 사진 화면, 2026-12-16).
-    if is_mobile_v2_shell(shell_variant) and completion_view != feed.VIEW_FIELD:
-        with phase("cohort_grid"):
-            tablet_completion_rows, tablet_completion_meta = _build_completion_cohort_context(
-                user, search_q
-            )
+    # 태블릿도 PC 와 같은 세 칸 사진 화면을 본다 — 옛 태블릿 금액 보드는 누구에게도 그리지 않는다(2026-12-18 사장님 지시).
+    # 금액은 PC 정산 탭에서 본다.
 
     template_name = (
         'cs/partials/completion_dashboard_fragment.html'
@@ -589,8 +581,6 @@ def erp_completion_dashboard():
             erp_mine_only=erp_mine_only,
             search_q=search_q,
             focus_order_id=focus_order_id,
-            tablet_completion_rows=tablet_completion_rows,
-            tablet_completion_meta=tablet_completion_meta,
             # 완료 탭 시안(2026-12-14): 보는 사람별 화면 갈래 · 시공 사진 더 올리기 권한
             completion_view=completion_view,
             can_upload_construction=bool(user and category_upload_allowed(user, 'construction')),
