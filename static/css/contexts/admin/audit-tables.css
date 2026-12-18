@@ -102,3 +102,16 @@
 .audit-change-item {
   color: var(--bs-secondary-color, #6c757d);
 }
+
+/* --- 폭 조절 없는 감사 표(.audit-table — 못 간 안내·보낸 미등록 초안) ----------------
+   폰에서 "무 / 슨 / 안 / 내"처럼 한글이 글자 한 자씩 세로로 쪼개졌다(2026-12-18 사장님
+   "모바일 > 최적화 해"). 머리 칸은 한 줄로 두고, 표는 정해진 최소 폭에서 옆으로 밀어서 본다. */
+@media (max-width: 575.98px) {
+  .audit-table {
+    min-width: 44rem;
+  }
+  .audit-table > thead > tr > th,
+  .audit-table .audit-cell-time {
+    white-space: nowrap;
+  }
+}
