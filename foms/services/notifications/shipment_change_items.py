@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
+from foms.services.order_date_sync import pending_construction_date_changes
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
 from models import Order
 
@@ -41,14 +42,20 @@ def item_dates(sd: Any) -> dict[str, str]:
 def remember_item_dates(session: Any) -> None:
     """``before_flush``: 이번 트랜잭션에서 처음 바뀌는 주문의 저장 전 제품 시공일을 적어 둔다."""
     snapshot = session.info.setdefault(SNAPSHOT_KEY, {})
+    pending: Optional[dict] = None
     for obj in session.dirty:
         if not isinstance(obj, Order) or obj.id is None or obj.id in snapshot:
             continue
         history = sa_inspect(obj).attrs.structured_data.history
         if not history.has_changes():
             continue
-        # 옛 값을 읽지 않고 통째로 갈아 끼운 저장은 history 에 옛 값이 없다 — 그때만 DB 에서 한 번 읽는다
-        # (이 트랜잭션의 첫 변경 flush 라 DB 에는 아직 저장 전 값이 있다).
+        if not history.deleted:
+            # history 에 옛 값이 없는 저장이 있다 — 시공일이 실제로 바뀐 주문만 DB 에서 한 번 읽는다
+            # (한꺼번에 저장하는 길의 쿼리 수를 늘리지 않으려고). 이 리스너는 시공일 변경을 적는
+            # order_date_sync 의 before_flush 뒤에 돈다. 첫 변경 flush 라 DB 에는 아직 저장 전 값이 있다.
+            pending = pending_construction_date_changes(session) if pending is None else pending
+            if obj.id not in pending:
+                continue
         before = history.deleted[0] if history.deleted else session.connection().execute(
             select(Order.structured_data).where(Order.id == obj.id)
         ).scalar()
