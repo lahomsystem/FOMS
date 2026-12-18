@@ -196,6 +196,27 @@ def test_drawing_and_transparent_png_stay_png(page) -> None:
     assert r["type"] == "image/png"
 
 
+def test_pasted_photo_with_semi_transparent_edge_becomes_small_jpeg(page) -> None:
+    """캡처해 붙여넣은 사진은 가장자리 몇 줄만 반투명한 일이 있다(2026-12-18 운영 주문 6275: 1440x1920, 반투명 0.24%, alpha 125).
+    예전엔 픽셀 하나만 반투명해도 PNG 그대로 3~4MB 가 올라갔다. 흰 바탕에 얹어 JPG 로 줄여야 한다(가장자리가 검게 나오면 안 됨)."""
+    src = _natural_photo(1440, 1920)
+    alpha = np.full(src.shape[:2], 255, np.uint8)
+    alpha[:, :2] = 125  # 왼쪽 두 줄 ≈ 0.14%
+    alpha[:1, :] = 125  # 위 한 줄 ≈ 0.07%
+    data = _encode(np.dstack([src, alpha]), "PNG")
+    assert len(data) > 2 * 1024 * 1024, len(data)
+    r, out, img = _shrink(page, "capture-20261218-091200.png", data, "image/png", True)
+    assert r["type"] == "image/jpeg" and r["name"].endswith(".jpg"), r["type"]
+    assert len(out) < 900 * 1024, len(out)
+    edge = np.asarray(img.convert("RGB"))[5:-5, 0].astype(float)
+    inner = np.asarray(img.convert("RGB"))[5:-5, 4].astype(float)
+    assert edge.mean() > inner.mean() * 0.8, (edge.mean(), inner.mean())  # 검게 깔리면 여기서 깨진다
+    # 음성 대조: 반투명이 넓은(1% 넘는) 그림은 그대로 PNG
+    alpha[:, :40] = 125  # ≈ 2.8%
+    r, _, _ = _shrink(page, "logo.png", _encode(np.dstack([src, alpha]), "PNG"), "image/png", True)
+    assert r["type"] == "image/png"
+
+
 # ── 공용 줄이기를 부르는 모든 곳(2026-12-18 판정: 시공 완료 창 한 곳만 재면 dashboard.js 같은 다른 길이 원본을 보내도 몰랐다) ──
 _FNS = ("fomsUploadOrderAttachmentsBatch", "fomsPrepareUploadFiles", "compressImageFile")
 _CALL = re.compile(r"window\.(" + "|".join(_FNS) + r")\(")
