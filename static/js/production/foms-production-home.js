@@ -279,8 +279,8 @@
   function onlineState() { root.classList.toggle('is-offline', !navigator.onLine); tick(); }
   onlineState();
 
-  // ── 바뀐 것 탭 — 주소 order= 로 연 주문 줄(is-focus)이 화면 밖이면 그 줄로 굴린다(날짜 탭과 같은 테두리) ──
-  var focusAl = root.querySelector('.fph-al.is-focus');
+  // ── 바뀐 것 · 불량 탭 — 주소 order= 로 연 주문 줄(is-focus)이 화면 밖이면 그 줄로 굴린다(날짜 탭과 같은 테두리) ──
+  var focusAl = root.querySelector('.fph-al.is-focus, [data-foms-defect].is-focus');
   if (focusAl && typeof focusAl.scrollIntoView === 'function') { focusAl.scrollIntoView({ block: 'center' }); }
 
   // ── 창 리스너 · 타이머는 문서마다 한 번(셸 교체로 다시 실행돼도 쌓이지 않게) — 지금 화면 함수를 부른다 ──

@@ -9,6 +9,12 @@
     background: var(--foms-surface, #fff);
 }
 
+/* 알림을 눌러 들어왔을 때 짚어 주는 옅은 테두리(주문 화면 ?focus=as-drawing) — 묶음 기본 테두리 위에 겹쳐 남긴다. */
+.dw-as-card.is-notif-focus {
+    box-shadow: 0 0 0 3px var(--bs-danger-border-subtle, #f1aeb5);
+    background: var(--bs-danger-bg-subtle, #f8d7da);
+}
+
 .dw-as-head {
     display: flex;
     flex-wrap: wrap;

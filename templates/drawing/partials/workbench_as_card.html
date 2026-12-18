@@ -1,7 +1,7 @@
 {# 완료 주문 AS 도면 카드 — 설계서 docs/specs/2026-11-11-as-drawing-after-completion_SPEC.md §4.
    값은 workbench.build_as_drawing_detail(조회 0). 버튼 동작은 static/js/drawing/workbench-as.js.
    원래 최종 도면은 이 카드 어디서도 바뀌지 않는다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-as.css') }}?v=20261112b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-as.css') }}?v=20261218a">
 {% set asd = as_drawing %}
 <section class="dw-as-card" id="dw-as-card" data-order-id="{{ order.id }}"
   data-registered-as="{{ '1' if (asd.current and asd.current.registered_as) else '' }}" aria-label="AS 도면">
