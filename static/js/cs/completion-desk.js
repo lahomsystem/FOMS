@@ -7,7 +7,7 @@
   'use strict';
   var ns = window.FomsCompletion = window.FomsCompletion || {};
   var PAGE = 20;
-  var desk = { day: 'all', selected: null, query: '', as: 'all', asShown: PAGE };
+  var desk = { day: 'all', selected: null, kind: null, query: '', as: 'all', asShown: PAGE };
   var X_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   function matches(o) {
@@ -35,24 +35,30 @@
     return ns.photoChip(o.photo_count || 0);
   }
 
-  function subFor(o) {
+  function subFor(o, kind) {
     var worker = ns.firstWorker(o) || '기사 미정';
+    if (kind === 'construction') return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
     if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + worker;
     if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + worker;
-    return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
+    return subFor(o, 'construction');
   }
 
-  function qrow(o) {
+  /** 줄마다 어느 칸에서 골랐는지 단다 — AS 접수라도 완료 칸(kind 'construction')에서 고르면 시공 사진을 보인다. AS 칸은 kind 없이 부른다. */
+  function kindOf(o) { return o.status === 'AS_RECEIVED' ? 'as' : 'construction'; }
+  function qrow(o, kind) {
     if (o._visit) return ns.visitDeskRow(o, desk.selected);
-    return '<button type="button" class="foms-cmp-qrow' + (o.status.indexOf('AS_') === 0 ? ' is-as' : '') + (o.id === desk.selected ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-order-id="' + o.id + '">' +
+    var asRow = kind === 'as' || (kind !== 'construction' && o.status.indexOf('AS_') === 0);
+    var active = o.id === desk.selected && (desk.kind || kindOf(o)) === (kind || kindOf(o));
+    return '<button type="button" class="foms-cmp-qrow' + (asRow ? ' is-as' : '') + (active ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-cmp-kind="' + (kind || kindOf(o)) + '" data-order-id="' + o.id + '">' +
       '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(o.customer_name) + '</strong> <span>#' + o.id + '</span></span>' +
-      '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o)) + '</span></span>' + chipFor(o) + '</button>';
+      '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o, kind)) + '</span></span>' +
+      (kind === 'construction' ? ns.photoChip(o.photo_count || 0) : chipFor(o)) + '</button>';
   }
 
   var HEAD = function (title, count) { return '<div class="foms-cmp-qhead"><h2>' + title + '</h2><span>' + ns.esc(count) + '</span></div>'; };
   function queueHtml(done, today) {
     return HEAD('완료', ns.doneCountLabel(done, desk.day === 'all' && !desk.query.trim())) + '<div class="foms-cmp-scroll">' +
-      (done.length ? ns.dayGroupsHtml(done, today, qrow, 'foms-cmp-qgroup')
+      (done.length ? ns.dayGroupsHtml(done, today, function (o) { return qrow(o, 'construction'); }, 'foms-cmp-qgroup')
         : '<p class="foms-cmp-empty">' + (desk.day === 'all' ? '이번 주에 완료된 시공이 없습니다' : '이날 완료된 시공이 없습니다') + '</p>') + '</div>';
   }
 
@@ -65,7 +71,7 @@
       '<div class="foms-cmp-aschips">' + tabs.map(function (t) {
         return '<button type="button" class="foms-cmp-aschip" data-cmp-asfilter="' + t[0] + '" aria-pressed="' + (t[0] === desk.as) + '">' + t[1] + ' ' + t[2] + '</button>';
       }).join('') + '</div></div><div class="foms-cmp-scroll">' +
-      (rows.length ? rows.slice(0, desk.asShown).map(qrow).join('') : '<p class="foms-cmp-empty">AS 가 없습니다</p>') +
+      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o); }).join('') : '<p class="foms-cmp-empty">AS 가 없습니다</p>') +
       '<div class="foms-cmp-more-wrap"><button type="button" class="foms-cmp-more-btn" data-cmp-asmore' + (more > 0 ? '' : ' disabled') + '>' + (more > 0 ? more + '건 더 보기' : '다 봤습니다') + '</button></div></div>';
   }
 
@@ -75,8 +81,8 @@
       '<div class="foms-cmp-memo__body' + (has ? '' : ' is-none') + '">' + ns.esc(has || noneText) + '</div></div>';
   }
 
-  function detailHtml(o, state) {
-    var isAs = o.status === 'AS_RECEIVED';
+  function detailHtml(o, state, pickKind) {
+    var isAs = (pickKind || kindOf(o)) === 'as';
     var kind = isAs ? 'as' : 'construction';
     var photos = ns.buildPhotos(o, kind);
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
@@ -158,17 +164,22 @@
     var done = deskDone();
     var asAll = deskAs();
     var asRows = asFilter(asAll, desk.as);
-    var rows = done.concat(asRows);
-    if (!rows.some(function (o) { return o.id === desk.selected; })) desk.selected = rows.length ? rows[0].id : null;
+    var picks = done.map(function (o) { return [o, 'construction']; }).concat(asRows.map(function (o) { return [o, kindOf(o)]; }));
+    if (!picks.some(function (p) { return p[0].id === desk.selected && (p[0]._visit || p[1] === (desk.kind || kindOf(p[0]))); })) {
+      desk.selected = picks.length ? picks[0][0].id : null;
+      desk.kind = picks.length && !picks[0][0]._visit ? picks[0][1] : null;
+    }
     var keep = [queue, asBox].map(function (el) { var sc = el.querySelector('.foms-cmp-scroll'); return sc ? sc.scrollTop : 0; });
     queue.innerHTML = queueHtml(done, state.today);
     asBox.innerHTML = asHtml(asAll);
     [queue, asBox].forEach(function (el, i) { var sc = el.querySelector('.foms-cmp-scroll'); if (sc) sc.scrollTop = keep[i]; });
     var o = desk.selected ? (ns.isVisitId(desk.selected) ? ns.findVisit(desk.selected) : ns.findOrder(desk.selected)) : null;
-    detail.classList.toggle('is-as', !!(o && (o.status === 'AS_RECEIVED' || o.verdict === 'unresolved')));
-    if (!o || detail.getAttribute('data-shown') !== String(o.id)) detail.scrollTop = 0;
-    detail.setAttribute('data-shown', o ? o.id : '');
-    detail.innerHTML = o ? (o._visit ? ns.visitDetailHtml(o, state) : detailHtml(o, state)) : '<p class="foms-cmp-empty">목록에서 하나를 골라 주세요</p>';
+    var kind = o && !o._visit ? (desk.kind || kindOf(o)) : null;
+    detail.classList.toggle('is-as', !!(o && (kind === 'as' || o.verdict === 'unresolved')));
+    var shown = o ? o.id + ':' + (kind || '') : '';
+    if (!o || detail.getAttribute('data-shown') !== shown) detail.scrollTop = 0;
+    detail.setAttribute('data-shown', shown);
+    detail.innerHTML = o ? (o._visit ? ns.visitDetailHtml(o, state) : detailHtml(o, state, kind)) : '<p class="foms-cmp-empty">목록에서 하나를 골라 주세요</p>';
     fit(rootEl);
   };
 
@@ -179,6 +190,7 @@
     if ((o.status === 'COMPLETED' || o.status === 'CS') && !o.this_week && desk.day === 'all') desk.day = ns.doneIso(o) || 'all';
     if (desk.selected !== o.id) {
       desk.selected = o.id;
+      desk.kind = null;
       ns.renderDesk(rootEl, ns.state);
     }
     var card = rootEl.querySelector('#erp-completion-list [data-order-id="' + o.id + '"]');
@@ -189,6 +201,7 @@
   ns.bindDesk = function (rootEl) {
     desk.day = 'all';
     desk.selected = null;
+    desk.kind = null;
     desk.query = '';
     desk.as = 'all';
     desk.asShown = PAGE;
@@ -200,6 +213,7 @@
       if (dayBtn) {
         desk.day = dayBtn.getAttribute('data-cmp-desk-day');
         desk.selected = null;
+        desk.kind = null;
         ns.renderDesk(rootEl, ns.state);
         return;
       }
@@ -219,6 +233,7 @@
       if (!pick) return;
       var key = pick.getAttribute('data-cmp-pick');
       desk.selected = ns.isVisitId(key) ? key : Number(key);
+      desk.kind = pick.getAttribute('data-cmp-kind') || null;
       ns.renderDesk(rootEl, ns.state);
     });
     rootEl.addEventListener('change', function (event) {
