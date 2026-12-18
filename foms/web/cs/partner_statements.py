@@ -35,7 +35,9 @@ def erp_partner_statements():
     _guard()
     template = ("cs/partials/partner_statements_body.html" if wants_erp_shell_tab_body(request)
                 else "cs/partner_statements.html")
-    response = make_response(render_template(template, erp_sub_nav_active="partner_statements"))
+    focus_order = request.args.get("order", type=int)  # 알림이 짚은 주문 — 화면(JS)이 목록이 그려진 뒤 그 줄을 짚는다
+    response = make_response(render_template(template, erp_sub_nav_active="partner_statements",
+                                             focus_order=focus_order if focus_order and focus_order > 0 else None))
     apply_erp_shell_fragment_headers(response, request)
     return response
 

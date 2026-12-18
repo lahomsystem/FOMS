@@ -1002,6 +1002,7 @@
     // ERP 대시보드/알림/통합검색: ?open=erp-order
     // 태블릿 실측 견적 iframe: ?open=erp-estimate (+ embedded=1)
     // 첨부로 포커스: ?focus=attachments&category=drawing
+    // AS 도면 묶음으로 포커스: ?focus=as-drawing
     document.addEventListener('DOMContentLoaded', function () {
         try {
             const qs = new URLSearchParams(window.location.search || '');
@@ -1090,6 +1091,20 @@
                         }
                     }, 350);
                 }, { once: true });
+            } else if (focusTarget === 'as-drawing') {
+                // AS 도면 알림: 주문 탭을 연 뒤 'AS 도면' 묶음으로 스크롤하고 옅은 테두리를 남긴다.
+                // 묶음은 erp-as-drawing-panel.js 가 불러와 채우기 전까지 숨겨져 있어(d-none) 보일 때까지 기다린다(최대 약 6초).
+                let asFocusTries = 0;
+                const focusAsDrawing = function () {
+                    const panel = document.getElementById('erp-as-drawing-panel');
+                    if (panel && !panel.classList.contains('d-none')) {
+                        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        panel.classList.add('is-notif-focus');
+                        return;
+                    }
+                    if (++asFocusTries < 30) { setTimeout(focusAsDrawing, 200); }
+                };
+                btn.addEventListener('shown.bs.tab', function () { setTimeout(focusAsDrawing, 300); }, { once: true });
             }
 
             bootstrap.Tab.getOrCreateInstance(btn).show();

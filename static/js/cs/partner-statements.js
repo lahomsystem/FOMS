@@ -5,6 +5,8 @@
  * - "열기" = POST {api}/orders/<id>/draft(없으면 초안을 만든다) → 명세서 화면으로 간다.
  * - "자동 완성만 한꺼번에 발행" = POST {api}/issue-complete. 글은 textContent 로만 넣는다.
  * - GET {api}/fill = 단가표 전 주문 중 옵션이 빈 품목이 남은 것 — "옵션 채우기" 화면으로 간다(결정 12).
+ * - 알림으로 들어오면(주소 order=, 서버가 root 의 data-ps-focus-order 로 넘긴다) 목록이 그려진 뒤 그 주문 줄을 짚는다:
+ *   가운데로 굴리고 옅은 테두리(foms-ps__focus). 줄이 없으면(이미 발행 · 기간 밖) 찾기 칸에 #번호 를 넣어 거른다.
  */
 (function () {
   'use strict';
@@ -50,6 +52,7 @@
   function row(tbody, r, className) {
     var tr = tbody.appendChild(el('tr', className || null));
     tr.setAttribute('data-ps-q', norm([r.customer_name, r.org_name, r.order_id, '#' + r.order_id, r.doc_no].join(' ')));
+    tr.setAttribute('data-ps-order', String(r.order_id));
     return tr;
   }
 
@@ -62,6 +65,23 @@
       if (!tr.hidden) shown += 1;
     });
     root.querySelector('[data-ps-search-count]').textContent = q ? shown + '건 찾음' : '';
+  }
+
+  // 알림이 짚은 주문 줄 — 발행 대기 줄을 먼저, 없으면 발행함 · 옵션 줄. 처음 한 번만(발행 뒤 다시 그릴 때는 건드리지 않는다).
+  function focusOrder(root) {
+    var id = String(root.getAttribute('data-ps-focus-order') || '').replace(/\D/g, '');
+    if (!id || root.dataset.psFocused) return;
+    root.dataset.psFocused = '1';
+    var found = root.querySelector('[data-ps-pending] tr[data-ps-order="' + id + '"]') || root.querySelector('tr[data-ps-order="' + id + '"]');
+    if (!found) {
+      var box = root.querySelector('[data-ps-search]');
+      box.value = '#' + id;
+      applySearch(root);
+      return;
+    }
+    found.classList.add('foms-ps__focus');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    found.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
   }
 
   function drawPending(root, rows, api) {
@@ -150,6 +170,7 @@
     var issued = await call(api + '/issued');
     if (issued.ok) drawIssued(root, issued.data.rows || []);
     applySearch(root);
+    focusOrder(root);
   }
 
   function init() {

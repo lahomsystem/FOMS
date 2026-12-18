@@ -432,7 +432,8 @@ def erp_production_home():
         changes=changes,
         queues=queues,
         **_step_panel_screen(tab, surface, queues),
-        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act'], lang=lang),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
+        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act'], lang=lang,
+                       focus_order=parse_step_order(request.args.get('order'))),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만) · 알림이 짚은 주문 줄
         **flags, **remake_screen(db, user, partner_org=partner_org, can_act=flags['can_act'], pc_view=flags['pc_view'], lang=lang),  # 재시공 칩 · 카드(스위치 켬만)
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],

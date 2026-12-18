@@ -57,7 +57,7 @@ from foms.services.production.floor_alarm_text import PREFIX as FLOOR_ALARM_PREF
 from foms.services.production.home_access import PRODUCTION_HOME_PATH
 from foms.services.production.nav_target import (
     PRODUCTION_CHANGES_HREF,
-    PRODUCTION_DEFECTS_HREF,
+    production_defect_href,
     production_order_href,
 )
 
@@ -107,18 +107,20 @@ _NAVER_TRIAGE_TYPES = frozenset({"NAVER_ORDER_CLAIMED", "NAVER_AUTO_DISPATCH"})
 _DRAFT_TYPES = frozenset({"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"})
 _REMAKE_TYPES = frozenset({"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"})
 _ACCOUNT_TYPES = frozenset({"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"})
+# 상담 아침 보고 · 약속 기한 넘김(여러 건이 본문에만 있다) · 서버 작업 멈춤 · 되살아남(상태 화면이 없다) — 종 목록에서 그 알림을 펼친다.
+_BELL_ONLY_TYPES = frozenset({"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "WORKER_STALLED", "WORKER_RECOVERED"})
 _CS_AGENT_TYPES = frozenset({
     "CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING",
     "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED",  # 상담 메모 안전장치 — foms/services/cs_agent/drafting_post.py 와 같은 이름
 })
-_WORKER_TYPES = frozenset({"WORKER_STALLED", "WORKER_RECOVERED"})
 # 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림은 push_sender 가 그날 주소를 따로 싣는다(installer_notice_text).
 _INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED})
+_AS_FOCUS_TEAMS = frozenset({"SALES", "CS"})  # AS 도면 전달을 'AS 도면' 묶음으로 여는 팀 · 관리자는 도면 · 생산 · 출고 팀이 아닐 때
 
 # 이 함수가 갈래를 갖고 있는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
 KNOWN_TYPES = frozenset(
     set(_HISTORY_TYPES) | _WORKBENCH_TYPES | _ORDER_SCREEN_TYPES | _COMPLETION_TYPES | _TRASH_TYPES | _ANNOUNCEMENT_TYPES | _AS_SCREEN_TYPES | _NAVER_TRIAGE_TYPES
-    | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _WORKER_TYPES | _INSTALLER_TYPES
+    | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _BELL_ONLY_TYPES | _INSTALLER_TYPES
     | PARTNER_NOTIFICATION_TYPES
     | {
         REGIONAL_MISSING_NOTIFICATION, HAUD_CONSULT_TYPE, "REGIONAL_SHARE_ASK", "SHIPMENT_ORDER_CHANGED",
@@ -288,6 +290,14 @@ def _haud_order_url(notification: Any, recipient: Any, *, phone: bool, freelance
     return order_screen_url(int(found.group(1)), None, recipient, phone=phone, freelancer=freelancer)
 
 
+def _as_drawing_focus_url(oid: Optional[int], recipient: Any, freelancer: bool) -> Optional[str]:
+    """AS 도면 전달 — 영업 · CS · 관리자는 주문 화면 'AS 도면' 묶음으로(PC · 폰 같은 주소). 그 밖에는 ``None`` = ``order_screen_url``."""
+    team = _team(recipient)
+    if not oid or freelancer or not (team in _AS_FOCUS_TEAMS or (_is_admin(recipient) and team not in ("DRAWING", "PRODUCTION", "SHIPMENT"))):
+        return None
+    return f"/edit/{int(oid)}?open=erp-order&focus=as-drawing"
+
+
 def _draft_resume_url(facts: dict) -> Optional[str]:
     """초안 이어 쓰기 주소 — 홈 '작성 중' 줄(``static/js/foms/draft_resume.js``)과 같은 ``/add?key=…&wizard=1&step=n``.
 
@@ -365,7 +375,9 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
     if is_factory_request_type(n_type):
         return factory_request_deep_link(n_type, oid)
     if n_type == PRODUCTION_DEFECT_ALERT:
-        return PRODUCTION_DEFECTS_HREF
+        return production_defect_href(oid)
+    if n_type == "AS_DRAWING_TRANSFERRED":
+        return _as_drawing_focus_url(oid, recipient, freelancer)
     if is_drawing_deadline_type(n_type):
         return drawing_deadline_deep_link(oid) if oid else None
     if n_type == "PRODUCTION_ORDER_CHANGED":
@@ -394,7 +406,7 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
     if n_type in _AS_SCREEN_TYPES:
         return f"{AS_URL}?focus_order={oid}" if oid else AS_URL
     if n_type == "PARTNER_STATEMENT_DUE":
-        return PARTNER_STATEMENTS_URL
+        return f"{PARTNER_STATEMENTS_URL}?order={oid}" if oid else PARTNER_STATEMENTS_URL
     if n_type in _REMAKE_TYPES:
         if team == "PRODUCTION" or n_type == "REMAKE_TO_FACTORY":
             return production_order_href(oid) if oid else PRODUCTION_HOME_PATH
@@ -415,10 +427,10 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
         return DASHBOARD_URL
     if n_type in _ACCOUNT_TYPES:
         return USERS_URL
+    if n_type in _BELL_ONLY_TYPES:
+        return _bell_url(notification)
     if n_type in _CS_AGENT_TYPES:
         return CS_AGENT_URL
-    if n_type in _WORKER_TYPES:
-        return DASHBOARD_URL
     if n_type in _ANNOUNCEMENT_TYPES:
         return order_url() if oid else _bell_url(notification)
     if n_type == INSTALLER_ASSIGNED:

@@ -328,7 +328,7 @@ def test_push_is_p1_high_without_reason_and_opens_the_defects_tab(app):
     assert PRODUCTION_DEFECTS_HREF.endswith(f"tab={defect_board.DEFECTS_TAB}")
     assert push_sender._should_push(note) is True and push_sender._urgency(note) == "high"
     assert TYPE in push_sender._DEFAULT_P1_TYPES and TYPE in push_sender._HIGH_URGENCY_TYPES
-    assert _resolve_notification_deep_link(note, {})["deep_link_url"] == PRODUCTION_DEFECTS_HREF
+    assert _resolve_notification_deep_link(note, {})["deep_link_url"] == f"{PRODUCTION_DEFECTS_HREF}&order=5801"  # 그 주문 줄을 짚는다
     nameless = push_sender._build_payload(note, "")
     assert (nameless["title"], nameless["body"]) == ("생산 불량", "주문 #5801 · 불량을 알렸습니다. 눌러서 확인해 주세요")
     assert defect_notice.NOTIFICATION_TYPE == TYPE

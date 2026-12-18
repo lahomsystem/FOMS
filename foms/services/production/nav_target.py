@@ -47,7 +47,17 @@ def production_order_href(order_id: int, user: Any = None) -> str:
     return f"{PRODUCTION_HOME_PATH}?{HOME_ORDER_PARAM}={int(order_id)}"
 
 
+def production_defect_href(order_id: Any = None) -> str:
+    """불량 알림이 여는 곳 — '불량' 탭에서 그 주문 줄을 짚는다(``&order=<id>``). 번호가 없으면 탭만."""
+    try:
+        oid = int(order_id or 0)
+    except (TypeError, ValueError):
+        oid = 0
+    return f"{PRODUCTION_DEFECTS_HREF}&{HOME_ORDER_PARAM}={oid}" if oid > 0 else PRODUCTION_DEFECTS_HREF
+
+
 __all__ = [
+    "production_defect_href",
     "PRODUCTION_CHANGES_HREF",
     "PRODUCTION_DEFECTS_HREF",
     "HOME_ORDER_PARAM",

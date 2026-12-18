@@ -241,3 +241,95 @@ def test_remake_alert_without_order_opens_shipment_tab_as_before(app, who):
 def test_remake_alert_to_production_team_keeps_production_address():
     url = _both(_note("REMAKE_TO_FACTORY", ORDER_ID), ORDER_SD, RECIPIENTS["생산"], False)
     assert url == f"/erp/production/home?order={ORDER_ID}"
+
+
+# ── 7. 남은 다섯 가지(생산 불량 · 명세서 · 상담 보고 · 작업 처리기 · AS 도면) — 그 주문 · 그 알림까지 ──────────────────
+
+
+@pytest.mark.parametrize("phone", [True, False])
+@pytest.mark.parametrize("who", ["생산", "관리자", "영업"])
+def test_defect_alert_names_the_order_on_the_defects_tab(app, who, phone):
+    url = _both(_note("PRODUCTION_DEFECT_ALERT", ORDER_ID), ORDER_SD, NON_PARTNER[who], phone)
+    assert url == f"/erp/production/home?tab=defects&order={ORDER_ID}" and _route_ok(app, url)
+
+
+def test_defect_alert_without_order_stays_on_the_defects_tab():
+    assert _both(_note("PRODUCTION_DEFECT_ALERT", None), None, RECIPIENTS["생산"], True) == "/erp/production/home?tab=defects"
+
+
+@pytest.mark.parametrize("phone", [True, False])
+def test_statement_due_names_the_order(app, phone):
+    url = _both(_note("PARTNER_STATEMENT_DUE", ORDER_ID), ORDER_SD, RECIPIENTS["CS"], phone)
+    assert url == f"/erp/partner-statements?order={ORDER_ID}" and _route_ok(app, url)
+
+
+def test_statement_due_without_order_opens_the_list():
+    assert _both(_note("PARTNER_STATEMENT_DUE", None), None, RECIPIENTS["CS"], False) == "/erp/partner-statements"
+
+
+@pytest.mark.parametrize("ntype", ["CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "WORKER_STALLED", "WORKER_RECOVERED"])
+@pytest.mark.parametrize("phone", [True, False])
+@pytest.mark.parametrize("who", ["관리자", "CS", "영업"])
+def test_report_and_worker_alerts_open_the_bell_list_item(app, ntype, who, phone):
+    url = _both(_note(ntype, None), None, NON_PARTNER[who], phone)
+    assert url == "/erp/dashboard?open_notif=1" and _route_ok(app, url)
+
+
+@pytest.mark.parametrize("ntype", ["CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING", "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED"])
+def test_other_cs_agent_alerts_keep_the_cs_agent_screen(ntype):
+    assert _both(_note(ntype, None), None, RECIPIENTS["관리자"], False) == "/admin/cs-agent"
+
+
+def test_report_without_notification_id_opens_the_dashboard():
+    note = _note("CS_MORNING_REPORT", None)
+    note.id = None
+    assert lt.notification_target(note, None, RECIPIENTS["관리자"], phone=False).url == "/erp/dashboard"
+
+
+AS_FOCUS = f"/edit/{ORDER_ID}?open=erp-order&focus=as-drawing"
+
+
+@pytest.mark.parametrize("phone", [True, False])
+@pytest.mark.parametrize("who", ["영업", "CS", "관리자"])
+def test_as_drawing_transferred_opens_the_as_drawing_group_for_sales_cs_admin(app, who, phone):
+    url = _both(_note("AS_DRAWING_TRANSFERRED", ORDER_ID), ORDER_SD, NON_PARTNER[who], phone)
+    assert url == AS_FOCUS and _route_ok(app, url)
+
+
+def test_as_drawing_transferred_keeps_team_screens_for_drawing_production_shipment():
+    for who, expected in (("도면", f"/erp/drawing-workbench/{ORDER_ID}"), ("생산", None), ("출고", None)):
+        url = _both(_note("AS_DRAWING_TRANSFERRED", ORDER_ID), ORDER_SD, NON_PARTNER[who], False)
+        assert "focus=as-drawing" not in url, who
+        if expected:
+            assert url == expected
+
+
+def test_as_drawing_transferred_keeps_freelancer_phone_detail_and_partner_screen():
+    note = _note("AS_DRAWING_TRANSFERRED", ORDER_ID)
+    assert lt.notification_target(note, ORDER_SD, RECIPIENTS["영업"], phone=True, freelancer=True).url == f"/erp/orders/{ORDER_ID}/mobile"
+    assert _both(note, None, RECIPIENTS["협력사"], False) == f"/partner/orders/{ORDER_ID}"
+
+
+def test_as_drawing_transferred_without_order_opens_dashboard():
+    assert _both(_note("AS_DRAWING_TRANSFERRED", None), None, RECIPIENTS["영업"], False) == "/erp/dashboard"
+
+
+def test_edit_order_page_handles_focus_as_drawing_and_the_group_exists_on_both_surfaces():
+    page = (ROOT / "templates/orders/edit_order.html").read_text(encoding="utf-8")
+    assert "focusTarget === 'as-drawing'" in page and "'is-notif-focus'" in page
+    for name in ("erp_order_tab.html", "erp_order_tab_mobile.html"):  # PC · 폰 주문 탭 둘 다 묶음이 있어야 같은 주소가 된다
+        assert 'id="erp-as-drawing-panel"' in (ROOT / "templates/orders/partials" / name).read_text(encoding="utf-8")
+    css = (ROOT / "static/css/contexts/drawing/workbench-as.css").read_text(encoding="utf-8")
+    assert ".dw-as-card.is-notif-focus" in css and 'style="' not in page.split("focusAsDrawing")[1][:600]
+
+
+def test_partner_statements_js_reads_the_order_and_marks_the_row():
+    js = (ROOT / "static/js/cs/partner-statements.js").read_text(encoding="utf-8")
+    assert "data-ps-focus-order" in js and "function focusOrder" in js and "foms-ps__focus" in js and "data-ps-order" in js and "scrollIntoView" in js
+    assert ".foms-ps__table tr.foms-ps__focus" in (ROOT / "static/css/contexts/cs/partner-statements.css").read_text(encoding="utf-8")
+
+
+def test_bell_item_message_keeps_line_breaks_for_multiline_reports():
+    css = (ROOT / "static/css/components/foms-notification-center.css").read_text(encoding="utf-8")
+    block = css[css.index(".erp-mobile-notif-item__msg"):]
+    assert "white-space: pre-line" in block[:block.index("}")]
