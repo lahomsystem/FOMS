@@ -29,7 +29,7 @@ CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 JS = ROOT / "static/js/production"
 VIEWER_JS = JS / "foms-production-parts-viewer.js"
 ZOOM_JS = JS / "foms-production-parts-zoom.js"
-PIN = "20261129v"  # 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
+PIN = "20261218c"  # 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
 
 
 def _run(page: Path, steps: list[dict], **want) -> list[dict]:
@@ -96,8 +96,10 @@ def test_두_손가락_확대_상한_하한과_손가락_가운데(client, cohor
     assert three["transform"] == "translate(0px, 0px) scale(3)"
     assert out[3]["scale"] == 5 and out[4]["scale"] == 5  # 상한 5배 — 손가락을 떼도 그대로
     assert (out[6]["scale"], out[6]["transform"], out[6]["zoomed"]) == (1, "", False)  # 하한 1배
-    # 손가락 가운데 아래 점이 그 자리: tx = -250 − 2 × (−250) = 250 · ty = 200 → 위아래 경계 (800 − 600) / 2 = 100 에서 멈춤
-    assert (out[9]["scale"], out[9]["tx"], out[9]["ty"]) == (2, 250, 100)
+    # 손가락 가운데 아래 점이 그 자리: tx = -250 − 2 × (−250) = 250 · ty = 200(핀치 중엔 잘라내지 않음, 12-18)
+    assert (out[9]["scale"], out[9]["tx"], out[9]["ty"]) == (2, 250, 200)
+    # 손을 떼면 위아래 경계 (800 − 600) / 2 = 100 에 맞춤
+    assert (out[10]["scale"], out[10]["tx"], out[10]["ty"]) == (2, 250, 100)
     assert out[-1]["gv"] == 0  # 두 번째 화면(GlobalImageViewer) 없음
 
 
