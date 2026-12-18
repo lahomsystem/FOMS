@@ -336,3 +336,30 @@ def test_moving_one_item_onto_an_existing_day_opens_that_day(app):
     assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-09", "date_to": "2026-08-07"}
     url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
     assert url == "/erp/shipment?date=2026-08-07"
+
+
+def test_moving_one_day_of_a_two_day_install_opens_the_new_day(app):
+    """이틀 시공 8/5 · 8/6 에서 둘째 날만 8/9 로 — 그대로인 8/5 가 아니라 8/9(잠금 화면 '8/6 → 8/9')."""
+    from foms.services.notifications.link_target import open_target
+    from sqlalchemy.orm.attributes import flag_modified
+
+    for item_days in ("", "2026-08-05, 2026-08-06"):
+        order = _make_order("2026-08-05, 2026-08-06")
+        sd = dict(order.structured_data)
+        sd["items"] = [{"uid": "A", "product_name": "붙박이장", "construction_date": item_days}]
+        order.structured_data = sd
+        db_session.commit()
+        for row in _notifs(order.id):  # 품목을 처음 채운 알림은 이 시험 밖
+            db_session.delete(row)
+        db_session.commit()
+        sd = dict(order.structured_data)
+        sd["schedule"] = {"construction": {"date": "2026-08-05, 2026-08-09"}}
+        sd["items"] = [dict(sd["items"][0], construction_date=item_days and "2026-08-05, 2026-08-09")]
+        order.scheduled_date = "2026-08-05, 2026-08-09"
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
+        db_session.commit()
+        (notif,) = _notifs(order.id)
+        assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-06", "date_to": "2026-08-09"}
+        url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
+        assert url == "/erp/shipment?date=2026-08-09"
