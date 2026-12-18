@@ -67,15 +67,15 @@ def forget_item_dates(session: Any) -> None:
 
 
 def moved_item_date(session: Any, order: Any) -> Optional[str]:
-    """시공일이 바뀐 제품들의 새 시공일 가운데 오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날) — 모르면 None."""
+    """시공일이 바뀐 제품들에 새로 생긴 시공일 가운데 오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날) — 모르면 None."""
     before = (session.info.get(SNAPSHOT_KEY) or {}).get(getattr(order, "id", None))
     if before is None:
         return None
+    # 제품마다 새로 생긴 날만 — 이틀 시공(12/19, 12/20 → 12/19, 12/22)에서 그대로인 12/19 를 고르지 않게
     dates = {
         day
         for ref, joined in item_dates(order.structured_data).items()
-        if before.get(ref) != joined
-        for day in joined.split(",")
+        for day in set(joined.split(",")) - set((before.get(ref) or "").split(","))
         if day
     }
     today = get_today_kst().isoformat()
