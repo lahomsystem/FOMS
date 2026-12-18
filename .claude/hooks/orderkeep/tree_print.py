@@ -399,16 +399,13 @@ def _card_path(raw: Any, main: str, rel_ok: bool = True) -> str | None:
 def mine_paths(rows: list[dict[str, Any]], main: str) -> set[str]:
     """이 카드가 메인에서 고친 경로와 잣대 · 시안 파일.
 
-    고친 경로는 창마다 `MODE_TIERS` 차례로 본다(`edit` 줄이 있으면 `edit` 줄만, 없으면 `shell` 줄 — 셸 감시는 남의
-    고침도 섞어 적는다) — 그 가운데 메인 뿌리 줄(카드 범위 안). 상대 경로 잣대 · 시안은 그렇게 고른 메인 줄이 있거나
-    카드에 `edit` · `shell` 줄이 아예 없을 때만 메인 파일로 친다(작업 폴더 카드는 그 파일을 작업 폴더에서 본다).
+    고친 경로 = 창마다 `MODE_TIERS` 로 고른 줄(셸 감시는 남의 고침도 섞는다) 가운데 메인 뿌리 줄. 상대 경로 잣대 · 시안은
+    그 메인 줄이 있거나 카드에 `edit` · `shell` 줄이 없을 때만 메인 파일로 친다(작업 폴더 카드는 작업 폴더에서 본다).
 
     Args:
         rows: 카드 장부(`events.jsonl`) 줄들.
         main: 메인 checkout 뿌리.
-
-    Returns:
-        `_pkey` 로 맞춘 경로 집합.
+    Returns: `_pkey` 로 맞춘 경로 집합.
     """
     seen = list(_card_rows(rows))
     mains: set[str] = set()
