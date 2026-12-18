@@ -72,7 +72,7 @@
 .fdo-legend .fdo-sw-done { background: var(--fdo-off-soft); }
 .fdo-legend .fdo-sw-wait { background: var(--fdo-wait-soft); }
 .fdo-legend .fdo-lg-work { color: #5A86D6; }
-.fdo-sum { font-size: calc(15px * var(--foms-fs, 1)); margin: 6px 0 10px; line-height: 1.5; }
+.fdo-sum { font-size: calc(15px * var(--foms-fs, 1)); margin: 6px 0 10px; line-height: 1.5; word-break: keep-all; }
 .fdo-sum b { color: var(--fdo-pri-ink); }
 .fdo-warn {
   background: var(--fdo-no-soft); color: var(--fdo-no-ink); border-radius: 12px; padding: 8px 12px;
