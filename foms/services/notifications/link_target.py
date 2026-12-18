@@ -375,7 +375,7 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
     if is_factory_request_type(n_type):
         return factory_request_deep_link(n_type, oid)
     if n_type == PRODUCTION_DEFECT_ALERT:
-        return production_defect_href(oid)
+        return production_defect_href(oid, getattr(notification, "created_at", None))  # 14일 지나면 작업 시트
     if n_type == "AS_DRAWING_TRANSFERRED":
         return _as_drawing_focus_url(oid, recipient, freelancer)
     if is_drawing_deadline_type(n_type):

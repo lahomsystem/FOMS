@@ -38,16 +38,36 @@ def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = 
     PC: 출고 탭 맨 위 재시공 묶음에서 그 주문 줄을 고르게 한다(``remake=1``). 묶음은 아직 안 끝난 재시공만 담으므로
     재방문을 마친 뒤 옛 알림을 누르면 묶음에 그 주문이 없다 — 그래서 시공일(``date=``)도 함께 실어, 묶음에 없으면
     그날 출고표의 그 줄을 짚는다(시공일이 없으면 날짜 없이).
-    폰: 출고 화면에 재시공 묶음이 없다(dashboard.py ``ship_omit_pc_table``). 그 주문 시공일 출고표에서 그 줄을 짚고,
+    날짜는 재방문 날(가장 나중 재시공 건의 ``visit.date``)이 있으면 그날 — 출고표에 재시공 품목 줄이 따로 서는 날이고, PC 묶음도
+    그날을 보여 준다(12-18 판정: 처음 시공일을 열면 지난 날의 원래 품목 줄이 짚혔다). 재방문 날이 없으면 시공일.
+    폰: 출고 화면에 재시공 묶음이 없다(dashboard.py ``ship_omit_pc_table``). 그 날짜 출고표에서 그 줄을 짚고,
     시공일이 아직 없으면 ``None`` — 부르는 쪽이 폰 주문 상세를 연다(12-18 사장님 "그 주문 날짜 출고표").
     """
     if not oid:
         return SHIPMENT_URL
-    day_link = shipment_change_deep_link(order_sd) if order_sd else SHIPMENT_URL
+    visit_day = remake_visit_day(order_sd)
+    if visit_day:
+        day_link = f"{SHIPMENT_URL}?date={visit_day}"
+    else:
+        day_link = shipment_change_deep_link(order_sd) if order_sd else SHIPMENT_URL
     has_day = "?date=" in day_link
     if not phone:
         return f"{add_focus(day_link if has_day else SHIPMENT_URL, oid)}&remake=1"
     return add_focus(day_link, oid) if has_day else None
+
+
+def remake_visit_day(order_sd: Any) -> str:
+    """가장 나중(번호가 큰) 재시공 건의 재방문 날 ``YYYY-MM-DD`` — 취소 건은 빼고, 날이 아직 없으면 빈 글."""
+    remake = order_sd.get("remake") if isinstance(order_sd, dict) else None
+    cycles = remake.get("cycles") if isinstance(remake, dict) else None
+    live = [c for c in (cycles if isinstance(cycles, list) else [])
+            if isinstance(c, dict) and c.get("status") != "CANCELLED"]
+    if not live:
+        return ""
+    last = max(live, key=lambda c: int(c.get("no") or 0) if str(c.get("no") or "").isdigit() else 0)
+    visit = last.get("visit") if isinstance(last.get("visit"), dict) else {}
+    day = str(visit.get("date") or "").strip()[:10]
+    return day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
 
 
 def shipment_url(facts: dict, order_sd: Any, oid: Optional[int] = None) -> str:
