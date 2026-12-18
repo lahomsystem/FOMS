@@ -9,9 +9,11 @@
 (function () {
   'use strict';
 
-  function file(f) {
+  /** opts.photo === false(도면 초안)면 PNG 를 그대로 두고, 나머지 사진은 붙여넣은 큰 PNG(투명 없음)를 JPG 로 바꿔 줄인다. */
+  function file(f, opts) {
     if (typeof window.compressImageFile !== 'function' || !f) return Promise.resolve(f);
-    return window.compressImageFile(f, { quality: 0.8 }).catch(function () { return f; });
+    var photo = !opts || opts.photo !== false;
+    return window.compressImageFile(f, { quality: 0.8, pngToJpeg: photo }).catch(function () { return f; });
   }
 
   /** 폼 → FormData, 사진 칸 파일은 줄여서 넣는다(수정 요청 · AS 사진). */

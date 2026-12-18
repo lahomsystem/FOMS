@@ -133,11 +133,16 @@
   }
 
   // ── 사진(고르는 즉시 올림, 다시 고르면 바꿔 넣음) ──
-  function upload(file) {
-    var form = new FormData();
-    form.append('file', file, file.name);
+  function shrink(file) { // 주문 화면과 같은 규칙으로 줄여 올린다(긴 변 1920px, 붙여넣은 큰 PNG 는 JPG)
+    return typeof window.compressImageFile !== 'function' ? Promise.resolve(file) : window.compressImageFile(file, { quality: 0.8, pngToJpeg: true }).catch(function () { return file; });
+  }
+  function upload(original) {
     var url = '/api/orders/' + encodeURIComponent(state.orderId) + '/production/drawing-request/photo';
-    return fetch(url, { method: 'POST', credentials: 'same-origin', body: form }).then(function (res) {
+    return shrink(original).then(function (file) {
+      var form = new FormData();
+      form.append('file', file, file.name);
+      return fetch(url, { method: 'POST', credentials: 'same-origin', body: form });
+    }).then(function (res) {
       if (res.status === 413) { return { big: true }; } // 몸 상한(success 칸 없는 답일 수 있다)
       return res.json().catch(function () { return null; }).then(function (data) {
         return data && data.success === true && data.data && data.data.file ? { file: data.data.file } : {};

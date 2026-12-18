@@ -87,3 +87,55 @@ def test_order_screen_and_tablet_measure_uploads_shrink_photos() -> None:
     tablet = _read(ROOT / "static/js/foms/tablet-measure-form.js")
     assert "window.compressImageFile(files[i], { quality: 0.8, pngToJpeg: photo })" in tablet
     assert 'fd.append("file", file);' in tablet
+
+
+def test_remaining_photo_upload_paths_shrink_photos() -> None:
+    """원본 그대로 올리던 사진 길 넷도 같은 규칙으로 줄인다(2026-12-18, 사장님 "네 곳 모두 고치기").
+
+    휴대폰 새 주문 마법사 · 도면팀 AS 시작 창 · 생산 도면 수정 요청 · 협력사(도면 초안은 PNG 그대로).
+    """
+    wizard = _read(ROOT / "static/js/foms/wizard-attachments.js")
+    assert "window.compressImageFile(raw, { quality: 0.8, pngToJpeg: true })" in wizard
+    workbench_as = _read(ROOT / "static/js/drawing/workbench-as.js")
+    assert "window.compressImageFile(file, { quality: 0.8, pngToJpeg: true })" in workbench_as
+    assert "fd.append('file', files[i])" not in workbench_as
+    production = _read(ROOT / "static/js/production/foms-production-drawing-request.js")
+    assert "window.compressImageFile(file, { quality: 0.8, pngToJpeg: true })" in production
+    assert "return shrink(original).then(" in production
+    partner = _read(ROOT / "static/js/partner/partner-upload-shrink.js")
+    assert "pngToJpeg: photo" in partner
+    portal = _read(ROOT / "static/js/partner/partner-portal.js")
+    assert "window.PartnerShrink.file(file, { photo: kind === 'photo' })" in portal
+
+
+# 사진이 아니라 원본 그대로 올리는 게 맞는 길(단가표 · 도면 · 로고). 새 길이 생기면 줄이기를 붙이거나 여기 까닭을 적는다.
+_RAW_UPLOAD_ALLOWED = {
+    "static/js/admin/partner-price-list.js",  # 협력사 단가표 파일
+    "static/js/drawing/wizard.js",  # 도면(가는 선 보존)
+    "static/js/shipment/orderer-logos.js",  # 발주처 로고
+}
+_SHRINK_TOKENS = ("compressImageFile", "PartnerShrink", "fomsPrepareUploadFiles", "fomsUploadOrderAttachmentsBatch")
+
+
+def test_every_file_upload_script_shrinks_or_is_listed_as_non_photo() -> None:
+    import re
+
+    pattern = re.compile(r"append\((['\"])file\1")
+    found = set()
+    unlisted = []
+    for path in sorted((ROOT / "static/js").rglob("*.js")):
+        if path.name.endswith(".min.js"):
+            continue
+        text = _read(path)
+        if not pattern.search(text):
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        found.add(rel)
+        if rel in _RAW_UPLOAD_ALLOWED:
+            continue
+        if not any(token in text for token in _SHRINK_TOKENS):
+            unlisted.append(rel)
+    assert not unlisted, f"사진을 줄이지 않고 올리는 길: {unlisted}"
+    # 음성 대조군: 허용 목록의 파일이 실제로 훑기에 걸려야 이 시험이 헛돌지 않는다
+    assert _RAW_UPLOAD_ALLOWED <= found, _RAW_UPLOAD_ALLOWED - found
+    assert "static/js/foms/wizard-attachments.js" in found
