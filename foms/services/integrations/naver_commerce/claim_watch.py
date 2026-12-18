@@ -335,10 +335,16 @@ def _notify(session: Session, links: list[ExternalOrderLink], claim: dict,
     if not holders and not admins:
         return 0
 
+    from foms.services.notifications.facts import safe_facts
+
     title, message = _compose(session, links, claim)
     order_id = next((int(row.order_id) for row in links if row.order_id), None)
+    # 누르면 네이버 주문 처리 화면에서 이 집을 펼친다 — 화면은 링크가 속한 집을 되찾으므로 집 안 어느
+    # 링크든 같다. 도크 링크(``dock._workbench_link_url``)와 같이 가장 나중에 수집된 링크를 싣는다.
+    link_ids = [int(row.id) for row in links if getattr(row, "id", None)]
+    facts = safe_facts("naver_order_claimed", link_id=max(link_ids)) if link_ids else None
     common = dict(order_id=order_id, notification_type=NOTIFICATION_TYPE,
-                  is_urgent=True, title=title, message=message, created_at=now)
+                  is_urgent=True, title=title, message=message, created_at=now, facts=facts)
     rows = [Notification(target_type="USER", target_user_id=uid, **common)
             for uid in holders]
     if admins:

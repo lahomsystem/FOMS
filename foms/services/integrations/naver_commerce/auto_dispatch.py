@@ -142,6 +142,7 @@ def _notify(session: Session, *, day: str, queued: int, blocked: int, truncated:
     Returns:
         만든 알림 row 수(0 또는 1).
     """
+    from foms.services.notifications.facts import safe_facts
     from foms.services.notifications.recipients import fan_out_new_notification
 
     parts = [f"오늘 실측한 네이버 건 {queued}집을 자동 발송처리했습니다."]
@@ -154,6 +155,8 @@ def _notify(session: Session, *, day: str, queued: int, blocked: int, truncated:
         notification_type=NOTIFICATION_TYPE, is_urgent=False,
         title=f"네이버 자동 발송처리 {queued}집 ({day})",
         message=" ".join(parts), created_at=now,
+        # 누르면 네이버 주문 처리 화면의 '오늘 실측한 네이버 건' 띠를 펼친다(link_target).
+        facts=safe_facts("naver_auto_dispatch", date=day),
     )
     session.add(notification)
     session.flush()

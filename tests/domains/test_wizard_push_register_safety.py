@@ -203,6 +203,8 @@ def test_owner_reminded_once_after_30_minutes(app):
     notes = _notifications(owner.id)
     assert len(notes) == 1
     assert "박미영" in notes[0].message and "실측 PUSH" in notes[0].message
+    # 누르면 그 초안을 이어 쓰는 마법사로 가도록 초안 열쇠 · 단계를 사실 칸에 싣는다.
+    assert notes[0].facts == {"kind": "draft_not_registered", "draft_key": "new.r1", "step": 4}
     db_session.expire_all()
     saved = db_session.get(OrderDraft, draft.id)
     # 서버 쓰기가 If-Match 토큰(updated_at)을 흔들면 다음 autosave 가 409 로 튕긴다.
@@ -246,6 +248,8 @@ def test_admin_reminded_after_two_hours(app):
     admin_notes = _notifications(admin.id)
     assert len(admin_notes) == 1
     assert "하우드" in admin_notes[0].message
+    # 관리자 알림에는 초안 열쇠를 싣지 않는다(남의 초안은 못 연다 — 관리자 화면으로 간다).
+    assert admin_notes[0].facts is None
 
 
 def test_resend_after_reminder_reminds_again(app):

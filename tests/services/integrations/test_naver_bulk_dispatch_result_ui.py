@@ -164,6 +164,27 @@ def test_workbench_strip_is_absent_when_no_naver_order_today(client, workbench_o
     assert "발송처리 완료" not in body
 
 
+def test_auto_dispatch_notification_opens_the_strip(client, workbench_on, today):
+    """자동 발송 알림을 누르고 오면(``?open=dispatch``) 폰 요약 띠와 오늘 발송 띠가 펼쳐진 채 그려진다."""
+    import re
+
+    _login(client)
+    _naver_measured_today(today)
+    plain = _work(client)
+    strip = re.compile(r'<details class="wb-ghost wb-bulkdispatch[^>]*>')
+    toggle = re.compile(r'id="wb-alerts-toggle"\s+aria-expanded="(\w+)"')
+    is_open = re.compile(r'\sopen\s')
+    assert not is_open.search(strip.search(plain).group(0))  # 음성 대조군 — 그냥 열면 접힌 채
+    assert toggle.search(plain).group(1) == "false"
+
+    response = client.get(f"{TRIAGE_PATH}?tab=work&open=dispatch")
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    tag = strip.search(body).group(0)
+    assert 'id="wb-bulkdispatch"' in tag and is_open.search(tag)
+    assert toggle.search(body).group(1) == "true"
+
+
 def test_workbench_says_partial_with_both_numbers(client, workbench_on, today):
     """일부만 나간 날은 **보낸 수와 남은 수를 함께** 말한다."""
     _login(client)

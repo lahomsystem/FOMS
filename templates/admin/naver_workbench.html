@@ -193,10 +193,12 @@
     {% endif %}
     {% if failures %}{% set _ = _alert_parts.append(('처리 실패', failures|length)) %}{% endif %}
     {% set _alert_total = _alert_parts | map(attribute=1) | sum %}
+    {# 네이버 자동 발송 알림을 누르고 오면(`?open=dispatch`) 폰 요약 띠와 오늘 발송 띠를 펼친 채 그린다(link_target). #}
+    {% set _open_dispatch = request.args.get('open') == 'dispatch' and bulk_dispatch and bulk_dispatch.show %}
     {% if _alert_parts %}
     <div class="wb-alerts" data-wb-alert-sections="{{ _alert_parts|length }}" data-wb-alert-total="{{ _alert_total }}">
         <button type="button" class="wb-alerts__toggle" id="wb-alerts-toggle"
-                aria-expanded="false" aria-controls="wb-alerts-body">
+                aria-expanded="{{ 'true' if _open_dispatch else 'false' }}" aria-controls="wb-alerts-body">
             <span class="wb-alerts__head">{% if _alert_total %}확인할 주문 <b>{{ _alert_total }}</b>건{% else %}알림{% endif %}</span>
             <span class="wb-alerts__parts">{% for label, n in _alert_parts %}{{ label }}{% if n %} {{ n }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span>
             <i class="fas fa-chevron-right wb-alerts__chev" aria-hidden="true"></i>
@@ -487,8 +489,8 @@
       상태(`state`)에 따라 바뀐다. 보낼 수 없는 집도 사유와 **함께** 보여준다.
     #}
     {% if bulk_dispatch and bulk_dispatch.show %}
-    <details class="wb-ghost wb-bulkdispatch wb-bulkdispatch--{{ bulk_dispatch.state }}"
-             data-foms-no-autodismiss
+    <details class="wb-ghost wb-bulkdispatch wb-bulkdispatch--{{ bulk_dispatch.state }}" id="wb-bulkdispatch"
+             {% if _open_dispatch %}open {% endif %}data-foms-no-autodismiss
              data-wb-bulk-dispatch="{{ bulk_dispatch.count }}"
              data-wb-bulk-dispatch-state="{{ bulk_dispatch.state }}"
              data-wb-bulk-dispatch-sent="{{ bulk_dispatch.sent }}"

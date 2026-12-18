@@ -209,6 +209,8 @@ def test_assigned_claim_notifies_owner_and_admins(db):
     # 관리자가 3명이어도 ROLE row 는 1건이다(NOTIF-ROLE-01).
     assert role_row.target_role == "ADMIN" and role_row.target_user_id is None
     assert stats["notified"] == 1 + len(admins)
+    # 두 알림 모두 그 집의 링크 번호를 싣는다 — 누르면 네이버 주문 처리 화면에서 그 집이 펼쳐진다.
+    assert user_row.facts == role_row.facts == {"kind": "naver_order_claimed", "link_id": link.id}
 
     states = (db_session.query(NotificationUserState)
               .filter(NotificationUserState.notification_id == user_row.id).all())

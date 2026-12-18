@@ -306,6 +306,59 @@ def test_table_rows_for_admin_pc(ntype, expected):
     assert lt.notification_target(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS["관리자"], phone=False).url == expected
 
 
+# ── 초안 · 네이버 알림: 사실 칸으로 그 일을 짚는다(옛 알림은 예전 주소) ──────────────
+
+
+@pytest.mark.parametrize("ntype", ["DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"])
+@pytest.mark.parametrize("who", ["영업", "관리자"])
+@pytest.mark.parametrize("phone", [True, False])
+def test_draft_reminder_opens_that_draft_in_wizard(app, ntype, who, phone):
+    """작성자 알림(초안 열쇠 있음)은 홈 '작성 중' 줄과 같은 이어 쓰기 주소로 — 관리자가 쓴 초안이어도."""
+    note = _note(ntype, None)
+    note.facts = {"kind": "draft_not_registered", "draft_key": "new.0123abcd", "step": 3}
+    url = lt.open_target(note, None, RECIPIENTS[who], phone=phone).url
+    assert url == "/add?key=new.0123abcd&wizard=1&step=3"
+    assert lt.notification_target(note, None, RECIPIENTS[who], phone=phone).url == url
+    assert _route_ok(app, url)
+
+
+def test_draft_reminder_step_falls_back_to_1():
+    note = _note("DRAFT_NOT_REGISTERED", None)
+    note.facts = {"kind": "draft_not_registered", "draft_key": "new.x"}
+    assert lt.open_target(note, None, RECIPIENTS["영업"], phone=True).url == "/add?key=new.x&wizard=1&step=1"
+    note.facts = {"kind": "draft_not_registered", "draft_key": "new.x", "step": 9}
+    assert lt.open_target(note, None, RECIPIENTS["영업"], phone=True).url == "/add?key=new.x&wizard=1&step=1"
+
+
+def test_old_draft_reminder_without_facts_keeps_old_target():
+    """초안 열쇠가 없는 옛 알림 — 작성자는 대시보드, 관리자 발송 후 미등록은 관리자 화면(음성 대조군)."""
+    for ntype in ("DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"):
+        assert lt.open_target(_note(ntype, None), None, RECIPIENTS["영업"], phone=True).url == "/erp/dashboard"
+    assert lt.open_target(_note("DRAFT_SENT_NOT_REGISTERED", None), None, RECIPIENTS["관리자"],
+                          phone=False).url == "/admin/sent-unregistered-drafts"
+    assert lt.open_target(_note("DRAFT_NOT_REGISTERED", None), None, RECIPIENTS["관리자"],
+                          phone=False).url == "/erp/dashboard"
+
+
+def test_naver_claim_opens_that_household():
+    note = _note("NAVER_ORDER_CLAIMED", ORDER_ID)
+    note.facts = {"kind": "naver_order_claimed", "link_id": 77}
+    for who in ("관리자", "영업"):
+        assert lt.open_target(note, ORDER_SD, RECIPIENTS[who], phone=True).url == (
+            "/admin/naver-ingest/triage?tab=work&link_id=77")
+    note.facts = None  # 옛 알림
+    assert lt.open_target(note, ORDER_SD, RECIPIENTS["관리자"], phone=True).url == "/admin/naver-ingest/triage"
+
+
+def test_naver_auto_dispatch_opens_todays_dispatch_strip():
+    note = _note("NAVER_AUTO_DISPATCH", None)
+    note.facts = {"kind": "naver_auto_dispatch", "date": "2026-12-18"}
+    assert lt.open_target(note, None, RECIPIENTS["관리자"], phone=False).url == (
+        "/admin/naver-ingest/triage?tab=work&open=dispatch#wb-bulkdispatch")
+    note.facts = None  # 옛 알림
+    assert lt.open_target(note, None, RECIPIENTS["관리자"], phone=False).url == "/admin/naver-ingest/triage"
+
+
 def test_floor_alarm_opens_production_home_order():
     ntype = sorted(_FLOOR_TYPES)[0]
     assert lt.notification_target(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS["생산"], phone=False).url == (
