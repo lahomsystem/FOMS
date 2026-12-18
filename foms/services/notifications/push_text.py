@@ -50,7 +50,7 @@ _STATIC: Dict[str, Tuple[str, str]] = {
     "DRAWING_TRANSFER_CANCELLED": ("도면 전달 취소", "도면팀이 전달을 취소했습니다. 받은 도면은 쓰지 마세요"),
     "DRAWING_CUSTOMER_CONFIRMED": ("고객컨펌 완료", "최종 도면을 올리고 생산으로 넘겨 주세요"),
     "DRAWING_HANDED_TO_PRODUCTION": ("생산으로 넘어감", "최종 도면이 올라가 생산으로 넘어갔습니다"),
-    "NAVER_ORDER_CLAIMED": ("네이버 취소 요청", "고객이 네이버에서 취소를 요청했습니다"),
+    "NAVER_ORDER_CLAIMED": ("네이버 취소 · 반품", "네이버에서 취소 · 반품 상태가 바뀌었습니다. 눌러서 확인해 주세요"),
     "AS_DRAWING_REQUEST": ("AS 도면 부탁", "AS 도면을 부탁했습니다"),
     "AS_DRAWING_TRANSFERRED": ("AS 도면 도착", "AS 도면이 왔습니다. 확인해 주세요"),
     "AS_DRAWING_REVISION": ("AS 도면 수정 요청", "AS 도면 수정 요청이 들어왔습니다"),
@@ -254,6 +254,20 @@ def _file_removed(facts: Mapping[str, Any]) -> Tuple[str, str]:
     return "도면 한 장 빠짐", f"{sheets}이 빠졌습니다" if sheets else "도면 한 장이 빠졌습니다"
 
 
+#: 네이버 클레임 알림 제목 ``네이버 {상태} — 이름 · 실측 표식`` 에서 상태 이름만 뽑는다(claim_watch._compose).
+#: 상태 이름은 mapping.CLAIM_STATUS_LABELS 의 짧은 한글(취소 요청 · 반품 완료 · 직권취소 완료 …)뿐이라 한글 · 띄어쓰기만 받는다.
+_NAVER_CLAIM_TITLE_RE = re.compile(r"^네이버 ([가-힣]+(?: [가-힣]+)?)(?: — | · |$)")
+
+
+def _naver_claim(title: str) -> Tuple[str, str]:
+    """반품 · 교환 · 직권취소도 '취소 요청'으로 뜨던 것을 알림 제목의 실제 상태로 바꾼다(12-18 판정)."""
+    m = _NAVER_CLAIM_TITLE_RE.match(title.strip())
+    if not m:
+        return _STATIC["NAVER_ORDER_CLAIMED"]
+    label = m.group(1)
+    return f"네이버 {label}", f"네이버에서 {label} 상태로 바뀌었습니다. 눌러서 확인해 주세요"
+
+
 def resolve(ntype: str, title: str = "", facts: Optional[Mapping[str, Any]] = None) -> Tuple[str, str]:
     """종류 → (제목, 본문 꼬리). 사실 칸이 비어 있어도 4-1 표의 고정 부분은 나온다."""
     facts = facts if isinstance(facts, dict) else {}
@@ -268,6 +282,8 @@ def resolve(ntype: str, title: str = "", facts: Optional[Mapping[str, Any]] = No
         return _escalation(facts)
     if ntype == "URGENT_MENTION":
         return _mention(facts)
+    if ntype == "NAVER_ORDER_CLAIMED":
+        return _naver_claim(title)
     if ntype == "NAVER_APP_EXPIRY":
         return _expiry(facts)
     if ntype == "ERP_ORDER_CHANGED":
