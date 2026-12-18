@@ -77,6 +77,8 @@ def test_pasted_photo_png_becomes_jpeg_only_for_photo_categories() -> None:
     assert "options.pngToJpeg && !fomsHasTransparency(" in text
     assert "pngToJpeg: fomsIsPhotoCategory(options.category, options.asKind)" in text
     assert "window.fomsIsPhotoCategory = fomsIsPhotoCategory" in text
+    # 기본값('낮음')으로 줄이면 결이 고운 사진에 바둑판 무늬(2026-12-18). 크기 · 화질 실측은 test_upload_shrink_real_browser.py
+    assert "ctx.imageSmoothingQuality = 'high';" in text
 
 
 def test_order_screen_and_tablet_measure_uploads_shrink_photos() -> None:
