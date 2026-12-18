@@ -77,11 +77,9 @@ def test_completion_reports_route_and_render_without_cohort_phase_on_pc(client) 
     assert "seed" not in phases, phases
 
 
-def test_completion_cohort_grid_phase_when_mobile_v2(client, monkeypatch) -> None:
-    """모바일 코호트(v2)면 금액 그리드를 만들고, 그 시간이 cohort_grid 구간으로 나온다."""
-    from foms.web.cs import completion_dashboard
-
-    monkeypatch.setattr(completion_dashboard, "is_mobile_v2_shell", lambda _variant: True)
+def test_completion_has_no_cohort_grid_phase_even_on_mobile_v2(client, monkeypatch) -> None:
+    """태블릿도 PC 세 칸 화면이라 금액 그리드를 만들지 않는다(2026-12-18) — cohort_grid 구간이 없다."""
+    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     _login(client)
 
     response = client.get("/erp/completion")
@@ -89,4 +87,4 @@ def test_completion_cohort_grid_phase_when_mobile_v2(client, monkeypatch) -> Non
     assert response.status_code == 200
     assert response.headers.get(ROUTE) == "erp_completion_dashboard"
     phases = _phase_names(response.headers.get(PHASES, ""))
-    assert phases[:1] == ["cohort_grid"], phases
+    assert "cohort_grid" not in phases, phases

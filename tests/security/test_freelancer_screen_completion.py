@@ -201,14 +201,13 @@ def test_screen_file_is_merged_into_gate():
 # 완료 판
 # --------------------------------------------------------------------------
 @pytest.mark.parametrize("query", ["?mine=0", "?mine=", ""])
-def test_completion_grid_and_counts_are_own_only(world, app, monkeypatch, query):
+def test_completion_page_leaks_no_other_customers(world, app, monkeypatch, query):
+    """판 화면은 서버에서 주문 줄을 그리지 않는다(2026-12-18 태블릿 금액 그리드 뺌 — 목록은 API 가 그린다).
+    그래서 남의 고객 이름이 판 HTML 에 하나도 없어야 한다. 자기 것만인지는 아래 목록 API · CSV 시험이 잰다."""
     _v2(monkeypatch, world.fl, world.staff)
     body = _get(app, world.fl, f"/erp/completion{query}")
-    _assert_only(body, OWN_COMPLETION, OTHER_COMPLETION)
-    assert "전체 · 6건" in body
-    control = _get(app, world.staff, "/erp/completion?mine=0")
-    _assert_all(control, OWN_COMPLETION + OTHER_COMPLETION)
-    assert "전체 · 9건" in control
+    leaked = [name for name in OTHER_COMPLETION if name in body]
+    assert not leaked and 'class="foms-completion-grid"' not in body, leaked
 
 
 def test_completion_list_api_and_export_are_own_only(world, app):
