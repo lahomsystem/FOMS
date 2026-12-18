@@ -17,6 +17,7 @@ import datetime
 from dataclasses import dataclass
 
 from foms.services.request_utils import get_search_query_arg
+from foms.services.auth.freelancer_lists import current_user_is_list_freelancer
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 
 
@@ -57,6 +58,11 @@ def parse_shipment_dashboard_filters(request, current_user, today_kst) -> Shipme
 
     is_construction = current_user and getattr(current_user, 'team', None) == 'CONSTRUCTION'
     mine_only = erp_mine_only_for_construction(request, current_user)
+    # 알림에서 그 주문 줄을 짚으러 온 길(focus_order)은 '내 작업만'(쿠키 · ?mine=1)으로 그 줄을 걸러 내지 않는다.
+    # 시공팀 · 프리랜서는 늘 내 것만 보는 화면이라 그대로 둔다.
+    if (mine_only and (request.args.get('focus_order') or '').strip() and not is_construction
+            and not current_user_is_list_freelancer()):
+        mine_only = False
 
     use_range = bool(date_from and date_to)
     if use_range:

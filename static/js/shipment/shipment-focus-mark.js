@@ -42,6 +42,11 @@
     }
     var row = document.querySelector('[data-ship-rmk] [data-rmk-row][data-order="' + id + '"]');
     if (!row) {
+      // 묶음에 그 주문이 없으면(재시공이 끝남) 첫 줄로 골라 둔 다른 집 '재방문 잡기' 판을 닫는다.
+      var close = document.querySelector('[data-ship-rmk]:not(.is-closed) [data-rmk-close]');
+      if (close) {
+        close.click();
+      }
       return false;
     }
     // 묶음 쪽 움직임(shipment-remake.js)이 줄 클릭으로 오른쪽 '재방문 잡기' 판을 그 건으로 바꾼다.
