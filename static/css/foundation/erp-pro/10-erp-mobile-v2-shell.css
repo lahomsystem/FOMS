@@ -346,6 +346,41 @@
     appearance: none;
   }
 
+  /* 시공팀 서랍 "휴무 신청" 한 줄(시안 2026-12-17-installer-dayoff 203줄 .mi.new + 69-71줄) */
+  .erp-mobile-menu-drawer__mi {
+    margin-top: 1rem;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 16px;
+    background: #EFEBFF;
+    color: #5443CF;
+    font-family: var(--erp-mobile-font-family);
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: normal;
+    text-decoration: none;
+  }
+
+  .erp-mobile-menu-drawer__mi-cnt {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #FFF1D6;
+    color: #B7791F;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  .erp-mobile-menu-drawer__mi-cnt[hidden] {
+    display: none;
+  }
+
   /* display:contents 조상 밖으로 옮겨도 Bootstrap backdrop(1040) 대비 확실히 위. */
   #erp-mobile-menu-drawer.offcanvas.show {
     z-index: var(--foms-z-menu-drawer, 1060);

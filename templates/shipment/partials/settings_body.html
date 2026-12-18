@@ -9,7 +9,7 @@
   </div>
   <p class="text-muted small mb-3">출고 대시보드에서 참조할 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자)을 관리합니다.</p>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261218b">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218e">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218k">
 
   <ul class="nav nav-tabs mb-3" id="shipmentSettingsTabs" role="tablist">
     <li class="nav-item" role="presentation">
@@ -399,7 +399,10 @@
       grid.appendChild(cell);
     }
     label.textContent = year + '-' + pad2(month + 1);
-    offCount.textContent = '휴무 ' + offDates.length + '일';
+    // 화면에 보이는 달의 휴무만 센다(다른 달 것은 넘겨 보아야 센다).
+    var monthPrefix = year + '-' + pad2(month + 1) + '-';
+    var inMonth = offDates.filter(function(d) { return d.indexOf(monthPrefix) === 0; });
+    offCount.textContent = '휴무 ' + inMonth.length + '일';
   }
 
   function initWorkerCalendar(li) {
@@ -465,5 +468,5 @@
 })();
 </script>
 {#- 시공팀 휴무 신청(받아 주기 · 안 됨 · 달력 노랑) — 셸 조각으로 다시 들어와도 문서당 한 번만 싣는다. -#}
-<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin-views.js') }}?v=20261217a" defer></script>
-<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin.js') }}?v=20261217b" defer></script>
+<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin-views.js') }}?v=20261218a" defer></script>
+<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin.js') }}?v=20261218a" defer></script>

@@ -51,7 +51,7 @@
 }
 .fdo-mhead { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-weight: 800; font-size: calc(17px * var(--foms-fs, 1)); }
 .fdo-mhead button { border: 0; background: none; color: var(--fdo-sub); font-size: calc(20px * var(--foms-fs, 1)); padding: 0 8px; line-height: 1.2; }
-.fdo-mhead button:disabled { visibility: hidden; }
+.fdo-mhead button:disabled { opacity: .35; } /* 시안 430줄 — ‹ 는 늘 보이고, 이번 달이면 흐리게만(못 누름) */
 .fdo-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .fdo-cal .fdo-w { font-size: calc(12px * var(--foms-fs, 1)); color: var(--fdo-sub); padding: 2px 0; }
 .fdo-cal .fdo-c {
@@ -142,19 +142,16 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
   width: 100%; border: 0; text-align: left; background: #FFF1D6; border-radius: 18px; padding: 14px 16px;
   font-size: calc(15px * var(--foms-fs, 1)); display: flex; align-items: center; margin-bottom: 12px; color: #1F1D2B;
 }
+.ship-ph > .fdo-next { width: calc(100% - 32px); margin: 14px 16px 12px; } /* 시안 34줄 폰 .body 안쪽 여백 14px 16px */
 .fdo-next b { color: #B7791F; margin-right: 10px; }
 .fdo-next > span { flex: 1; }
 
-/* ── 서랍 "휴무 신청" 칸(시안 200줄 .mi.new) ── */
-.erp-mobile-menu-drawer__link.erp-mobile-menu-drawer__link--dayoff { background: #EFEBFF; color: #5443CF; font-weight: 700; position: relative; }
-.erp-mobile-menu-drawer__link--dayoff .erp-mobile-menu-drawer__label { color: #5443CF; font-weight: 700; }
-.fdo-drawer-cnt {
-  position: absolute; top: 6px; right: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
-  border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
+/* ── 시공 첫 화면 [전체 목록으로 보기] · [휴무 신청] 두 단추(시안 257-258줄 — 같은 모양, 사이 10px, 옆에 '대기 N') ── */
+.erp-construction-mobile-v2 a.fld-listlink {
+  min-height: 52px; border-radius: 16px; border-color: #E6E2EE; color: #4A4760;
+  font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; /* 시안 57-58줄 .btn.ghost */
 }
-
-/* ── 시공 첫 화면 [휴무 신청] 단추(시안 258줄 — 전체 목록 단추 아래 10px, 옆에 '대기 N') ── */
-.erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: -2px; } /* 부모 칸 틈 12px - 2 = 시안 258줄 앞 단추 margin-bottom:10px */
+.erp-construction-mobile-v2 a.fld-listlink--dayoff { margin-top: -2px; } /* 부모 칸 틈 12px - 2 = 시안 257줄 margin-bottom:10px */
 .fdo-home-cnt {
   margin-left: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
   border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
@@ -171,7 +168,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 
 /* ── PC: 출고 대시보드 머리 단추 · 오른쪽 위 창(시안 362 · 377~390줄) ── */
 /* 시안 124줄 .g-head .b.req — 머리 줄 다른 단추(erp-pro-btn)와 같은 틀에 노랑만 입힌다. */
-.erp-pro-btn.fdo-head-btn { border-color: #F6C25B; background: #FFF6DD; color: #8A5A00; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.erp-pro-btn.fdo-head-btn { border-color: #F6C25B; background: #FFF6DD; color: #8A5A00; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; }
 .erp-pro-btn.fdo-head-btn:hover, .erp-pro-btn.fdo-head-btn:focus { border-color: #F6C25B; background: #FFEFC2; color: #8A5A00; }
 .fdo-head-btn .fdo-badge { padding: 0 8px; }
 .fdo-pop {
@@ -186,6 +183,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .fdo-rq th { background: #F8F9FA; text-align: left; padding: 10px 12px; color: #495057; border-bottom: 1px solid #DEE2E6; font-weight: 700; }
 .fdo-rq td { padding: 12px; border-bottom: 1px solid #E9ECEF; vertical-align: middle; }
 .fdo-rq .fdo-nw { white-space: nowrap; }
+.fdo-dt { white-space: nowrap; }
 .fdo-rq .fdo-small { font-size: calc(12px * var(--foms-fs, 1)); color: #6C757D; }
 .fdo-sb {
   border-radius: 8px; padding: 7px 14px; font-weight: 700; border: 1px solid #CED4DA; background: #fff;
@@ -203,6 +201,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 
 /* ── PC 출고 설정 › 시공자(시안 404~418줄) ── */
 .fdo-set-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0, 0, 0, .05); margin-bottom: 14px; }
+.fdo-set-card > .fdo-h { font-size: calc(14px * var(--foms-fs, 1)); } /* 시안 403줄 .h 14px */
 .fdo-ruleline {
   font-size: calc(13px * var(--foms-fs, 1)); color: #7A5410; background: #FFF7E6; border: 1px solid #F6E0B0;
   border-radius: 10px; padding: 8px 12px; margin: 12px 16px 12px;
@@ -216,4 +215,6 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .erp-scheduler-off {
   margin-left: 8px; background: #FFE7EC; color: #D64A6B; border-radius: 6px; padding: 1px 7px;
   font-weight: 700; font-size: calc(12px * var(--foms-fs, 1)); white-space: nowrap;
+  /* 여러 명이 쉬는 날 숫자 딱지(오른쪽 끝)를 밀어내지 않게 — 남는 자리만큼 줄고 넘치면 '…'(12-18 사장님 「이대로 고쳐」). */
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
