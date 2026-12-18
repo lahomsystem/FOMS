@@ -19,7 +19,7 @@
     (관리자 · 매니저, 출고팀 STAFF)와 같은 사람에게만 단추를 그린다. 건수는 화면이 열린 뒤 static/js/shipment/dayoff-admin.js 가 받아 온다. -#}
 {%- set _dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
     and ((current_user.role or '')|upper in ['ADMIN', 'MANAGER'] or ((current_user.role or '')|upper == 'STAFF' and (current_user.team or '')|upper == 'SHIPMENT'))) -%}
-{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218f">{% endif %}
+{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218g">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -335,7 +335,7 @@
                     <span class="measurement-panel-day">({{ day_label }})</span>
                     {% if item.is_holiday %}<span class="badge bg-danger">휴일</span>{% elif item.is_weekend %}<span
                       class="badge bg-warning text-dark">주말</span>{% endif %}
-                    {%- set _offn = (ship_off_names|default({})).get(item.date) %}{% if _offn %}<span class="erp-scheduler-off">휴무 {{ _offn|join(', ') }}</span>{% endif %}
+                    {%- set _offn = (ship_off_names|default({})).get(item.date) %}{% if _offn %}<span class="erp-scheduler-off" title="휴무 {{ _offn|join(', ') }}">휴무 {{ _offn[0] }}{% if _offn|length > 1 %} 외 {{ _offn|length - 1 }}명{% endif %}</span>{% endif %}
                     <span class="badge badge-count erp-scheduler-count">{{ item.count }}</span>
                     {#- AS 방문 줄이 있는 날만 "10 · AS 3"(답 116). AS 딱지 색 = PC 출고 표 AS 줄 딱지(bg-danger). -#}
                     {% if item.as_count %}<span class="erp-scheduler-count-sep" aria-hidden="true">·</span><span class="badge bg-danger erp-scheduler-count-as">AS {{ item.as_count }}</span>{% endif %}
