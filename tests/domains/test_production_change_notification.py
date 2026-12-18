@@ -405,3 +405,53 @@ def test_item_cancel_kind_has_label_and_never_merges(app):
     messages = {r.message for r in rows}
     assert any("품목 취소 (거실장 취소 · 고객 요청)" in m for m in messages)
     assert any("품목 취소 (몰딩 벽박이장 취소)" in m for m in messages)
+
+
+def test_two_day_install_change_does_not_read_as_same_day_twice(app):
+    """이틀 시공 날짜를 바꿔도 잠금 화면이 '7/20 → 7/20'(같은 날 두 번)이 되지 않는다 — 실제 저장 길(12-18 판정)."""
+    from foms.api.erp_orders_structured import _emit_production_change_if_needed
+    from foms.services.notifications.push_text import resolve
+
+    for team in ("PRODUCTION", "SALES"):
+        _make_user(f"two_day_{team.lower()}", role="STAFF", team=team)
+    cases = [  # (옛 날짜, 새 날짜, 사실 칸 날짜, 잠금 화면 본문, 종 글)
+        ("2026-07-20", "2026-07-20, 2026-07-21", {"date": "2026-07-21"}, "7/21 시공일이 추가됐습니다",
+         "7/20 → 7/20, 7/21"),
+        ("2026-07-20, 2026-07-21", "2026-07-20", {"date_from": "2026-07-21", "date": "2026-07-20"},
+         "7/21 시공일이 빠졌습니다", "7/20, 7/21 → 7/20"),
+        ("2026-07-20, 2026-07-21", "2026-07-20, 2026-07-24", {"date_from": "2026-07-21", "date_to": "2026-07-24"},
+         "7/21 → 7/24", "7/20, 7/21 → 7/20, 7/24"),
+        ("2026-07-20", "2026-07-28", {"date_from": "2026-07-20", "date_to": "2026-07-28"}, "7/20 → 7/28",
+         "7/20 → 7/28"),
+    ]
+    for old, new, dates, body, bell in cases:
+        order = _make_order(stage="생산")
+        old_sd = {"schedule": {"construction": {"date": old}}}
+        new_sd = {"schedule": {"construction": {"date": new}}}
+        with app.test_request_context():
+            notifs, _created = _emit_production_change_if_needed(db_session, order, old_sd, new_sd)
+        assert notifs
+        for notif in notifs:
+            assert notif.facts == {"kind": "construction_date", **dates}
+            assert bell in notif.message
+            assert resolve(notif.notification_type, notif.title, notif.facts) == ("시공일 변경", body)
+
+
+def test_field_update_adding_a_day_does_not_read_as_same_day_twice(client):
+    """대시보드 시공일 칸에서 7/20 을 '7/20, 7/21' 로 늘려도 사실 칸은 늘어난 7/21 만 적는다."""
+    user = _make_user("fu_two_day", role="ADMIN")
+    for team in ("PRODUCTION", "SALES"):
+        _make_user(f"fu_two_day_{team.lower()}", role="STAFF", team=team)
+    _login(client, user)
+    order_id = _make_order(
+        stage="생산",
+        sd={"workflow": {"stage": "생산"}, "schedule": {"construction": {"date": "2026-07-20"}}, "parties": {"customer": {"name": "홍"}}},
+    ).id
+    resp = client.post(
+        "/api/update_order_field",
+        json={"order_id": order_id, "field": "scheduled_date", "value": "2026-07-20, 2026-07-21"},
+    )
+    assert resp.status_code == 200
+    notifs = _notifs(order_id)
+    assert notifs
+    assert all(n.facts == {"kind": "construction_date", "date": "2026-07-21"} for n in notifs)

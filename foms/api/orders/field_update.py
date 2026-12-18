@@ -59,6 +59,8 @@ from foms.services.orders.manager_names import normalize_manager_party, normaliz
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.structured_diff import diff_structured
 from foms.services.partners.notify import notify_partner_as_visit
+from foms.services.notifications.date_change import date_change_fields
+from foms.services.shipment_change_alerts import _dates_to_md
 from models import Order
 
 ORDER_UPDATE_ALLOWED_FIELDS = [
@@ -600,14 +602,14 @@ def _apply_field_update_change_alerts(
             from foms.services.notifications.production_change import (
                 apply_production_change_alert,
             )
-            from foms.services.production_change_alerts import _date_to_md
 
             _pc_from, _pc_to = prod_cons_change
             prod_notif, prod_notif_created = apply_production_change_alert(
                 db,
                 order,
                 "construction_date",
-                f"{_date_to_md(_pc_from)} → {_date_to_md(_pc_to)}",
+                f"{_dates_to_md(_pc_from)} → {_dates_to_md(_pc_to)}",  # 이틀 시공도 날짜를 다 적는다
+                **date_change_fields(_pc_from, _pc_to),  # 옮김 · 늘림 · 줄임을 가려 적는다
                 actor_user_id=getattr(user, "id", None),
                 actor_name=getattr(user, "name", None) or username or "SYSTEM",
             )
