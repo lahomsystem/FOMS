@@ -197,3 +197,26 @@ def test_factory_request_rejected_bell_and_template_read_the_same_query(app):
     assert url == f"/erp/production/home?tab=changes&order={ORDER_ID}" and _route_ok(app, url)
     template = (ROOT / "templates/production/partials/home_changes.html").read_text(encoding="utf-8")
     assert "request.args.get('order')" in template
+
+
+# ── 7. 재시공 알림 → 출고 탭 맨 위 재시공 묶음에서 그 주문 줄 ─────────────────
+
+
+@pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
+@pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고", "도면"])
+@pytest.mark.parametrize("phone", [True, False])
+def test_remake_alert_names_the_order_in_shipment_remake_board(app, ntype, who, phone):
+    """주문 번호가 있으면 출고 탭에 그 주문을 알린다(remake=1 은 묶음에서 고르라는 표). 종 목록 = 여는 길."""
+    url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS[who], phone)
+    assert url == f"/erp/shipment?focus_order={ORDER_ID}&remake=1" and _route_ok(app, url)
+
+
+@pytest.mark.parametrize("who", ["영업", "관리자", "출고"])
+def test_remake_alert_without_order_opens_shipment_tab_as_before(app, who):
+    url = _both(_note("REMAKE_MADE", None), None, RECIPIENTS[who], False)
+    assert url == "/erp/shipment" and _route_ok(app, url)
+
+
+def test_remake_alert_to_production_team_keeps_production_address():
+    url = _both(_note("REMAKE_TO_FACTORY", ORDER_ID), ORDER_SD, RECIPIENTS["생산"], False)
+    assert url == f"/erp/production/home?order={ORDER_ID}"
