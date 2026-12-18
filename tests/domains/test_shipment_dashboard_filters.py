@@ -105,3 +105,15 @@ def test_mine_cookie_does_not_hide_the_alert_focus_order(app):
 def test_focus_order_keeps_construction_team_on_own_orders(app):
     """시공팀은 알림 주소로 와도 늘 내 것만 본다."""
     assert _parse(app, "focus_order=4968&mine=1", _User("CONSTRUCTION")).mine_only is True
+
+
+def test_focus_order_skips_mine_on_other_screens_too(app):
+    """완료 · AS 화면이 쓰는 공통 판정도 focus_order 면 '내 작업만'을 풀고, 프리랜서 강제는 그대로다."""
+    from foms.services.common.erp_mine_filter import erp_mine_only_from_request
+
+    with app.test_request_context("/erp/completion?focus_order=4968&mine=1"):
+        assert erp_mine_only_from_request(request) is False
+    with app.test_request_context("/erp/completion?mine=1"):
+        assert erp_mine_only_from_request(request) is True
+    with app.test_request_context("/erp/completion?focus_order=4968&mine=1"):
+        assert erp_mine_only_from_request(request, force=True) is True
