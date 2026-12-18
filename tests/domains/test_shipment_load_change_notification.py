@@ -111,6 +111,9 @@ def test_tap_opens_the_shipment_board_of_that_order_install_day() -> None:
     row = Notification(order_id=1, notification_type=NOTIFICATION_TYPE)
     assert open_target(row, sd, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
     assert open_target(Notification(notification_type=NOTIFICATION_TYPE), sd, None, phone=True).url == "/erp/shipment"
+    # 주문 칸은 닷새 뒤인데 제품 하나가 내일 시공이라 폰이 울렸으면 — 내일 출고판(폰을 울린 날)이 열린다.
+    mixed = {"schedule": {"construction": {"date": _d(5)}}, "items": [{"construction_date": _d(1)}]}
+    assert open_target(row, mixed, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
 
 def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -> None:
     oid = _order()

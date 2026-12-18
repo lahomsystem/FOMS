@@ -92,11 +92,19 @@ def _construction_dates(sd: Any) -> set[str]:
     return {d for d in found if d}
 
 
-def is_near_install_day(sd: Any) -> bool:
-    """시공일이 오늘 또는 내일(KST)인가 — 폰을 울릴 주문인지."""
+def near_install_date(sd: Any) -> Optional[str]:
+    """시공일 가운데 오늘 · 내일(KST)인 가장 이른 날(``YYYY-MM-DD``) — 없으면 None.
+
+    폰은 이 날 때문에 울리니, 알림을 누르면 이 날 출고판을 연다(주문 칸 날짜와 제품 날짜가 다를 수 있다).
+    """
     today = get_today_kst()
     near = {today.isoformat(), (today + _dt.timedelta(days=1)).isoformat()}
-    return bool(_construction_dates(sd) & near)
+    return min(_construction_dates(sd) & near, default=None)
+
+
+def is_near_install_day(sd: Any) -> bool:
+    """시공일이 오늘 또는 내일(KST)인가 — 폰을 울릴 주문인지."""
+    return near_install_date(sd) is not None
 
 
 def _recent_notification(db: Any, order_id: int, now: _dt.datetime, chain_age: Optional[float]) -> Optional[Notification]:
