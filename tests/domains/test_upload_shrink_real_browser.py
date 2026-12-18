@@ -429,5 +429,5 @@ def test_cs_edit_reason_photo_sends_small_clear_photo(page, natural_photo, tmp_p
     body = sent[0]
     assert len(body) < 900 * 1024, len(body)  # 줄이기를 빼면 원본 약 5MB 가 나가 여기서 깨진다
     img = Image.open(io.BytesIO(body[body.index(b"\xff\xd8\xff"): body.rindex(b"\xff\xd9") + 2]))
-    assert max(img.size) == 2048, img.size  # 이 칸은 긴 변 2,048px 로 줄인다(edit-detail.js LONG_EDGE)
+    assert max(img.size) == 1920, img.size  # 이 칸도 다른 사진처럼 긴 변 1,920px(edit-detail.js LONG_EDGE, 12-18)
     assert _psnr(img, src) >= 29.2, _psnr(img, src)

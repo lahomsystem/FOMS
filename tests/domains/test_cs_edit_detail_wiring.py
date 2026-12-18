@@ -96,9 +96,10 @@ def test_admit_takes_only_jpeg_png_webp_under_fifteen_mib_and_five_photos():
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 def test_shrinking_keeps_the_ratio_under_the_long_edge_and_picks_the_output_type():
     m = "window.FOMS_CS_EDIT_DETAIL"
-    sizes, types, body = _node(f"[[{m}.fitBox(4032,3024,2048),{m}.fitBox(1000,3000,2048),{m}.fitBox(800,600,2048)],"
+    sizes, types, body = _node(f"[[{m}.fitBox(4032,3024,2048),{m}.fitBox(1000,3000,2048),{m}.fitBox(800,600,2048),{m}.fitBox(4032,3024)],"
                                f"[{m}.outType(true),{m}.outType(false)],"
                                f"{m}.photoBody({{type:'image/png',noPersonal:true}})]")
-    assert sizes == [{"width": 2048, "height": 1536}, {"width": 683, "height": 2048}, {"width": 800, "height": 600}]
+    assert sizes == [{"width": 2048, "height": 1536}, {"width": 683, "height": 2048}, {"width": 800, "height": 600},
+                     {"width": 1920, "height": 1440}]  # 기본 긴 변 = 다른 사진 올리기와 같은 1920(12-18)
     assert types == ["image/png", "image/jpeg"]
     assert body == {"field": "photo", "name": "photo.png", "no_personal": "1"}
