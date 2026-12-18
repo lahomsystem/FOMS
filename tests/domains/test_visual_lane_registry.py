@@ -40,6 +40,8 @@ _BROWSER_REQUIRED: dict[str, str] = {
         "주문 목록 PNG 베이스라인 비교 — page + 라이브 서버",
     "tests/visual/test_fixture_installer_pay.py":
         "준비물 서버(파일 SQLite 앱 프로세스)를 직접 띄운다 — tools.qa.fixtures",
+    "tests/visual/test_fixture_installer_dayoff.py":
+        "휴무 준비물 서버(기사님 · 출고 담당 로그인)를 직접 띄운다 — tools.qa.fixtures",
     "tests/visual/test_mockup_extract.py":
         "시안 글자 덩어리 뽑기 — chromium 을 직접 띄운다(tools.qa.mockup_extract)",
     "tests/visual/test_mockup_compare.py":
