@@ -66,17 +66,26 @@ def forget_item_dates(session: Any) -> None:
     session.info.pop(SNAPSHOT_KEY, None)
 
 
-def moved_item_date(session: Any, order: Any) -> Optional[str]:
-    """시공일이 바뀐 제품들에 새로 생긴 시공일 가운데 오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날) — 모르면 None."""
+def _pick_day(days: set[str]) -> Optional[str]:
+    today = get_today_kst().isoformat()
+    return min((d for d in days if d >= today), default=min(days, default=None))
+
+
+def moved_item_days(session: Any, order: Any) -> Optional[tuple[Optional[str], Optional[str]]]:
+    """시공일이 바뀐 제품들의 ``(빠진 날, 생긴 날)`` — 각각 오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날). 모르면 None.
+
+    제품마다 견준다 — 이틀 시공(12/19, 12/20 → 12/19, 12/22)에서 그대로인 12/19 를 고르지 않고,
+    하루 늘림(12/19 → 12/19, 12/20)은 빠진 날 없이 생긴 날만 남는다.
+    """
     before = (session.info.get(SNAPSHOT_KEY) or {}).get(getattr(order, "id", None))
     if before is None:
         return None
-    # 제품마다 새로 생긴 날만 — 이틀 시공(12/19, 12/20 → 12/19, 12/22)에서 그대로인 12/19 를 고르지 않게
-    dates = {
-        day
-        for ref, joined in item_dates(order.structured_data).items()
-        for day in set(joined.split(",")) - set((before.get(ref) or "").split(","))
-        if day
-    }
-    today = get_today_kst().isoformat()
-    return min((d for d in dates if d >= today), default=min(dates, default=None))
+    gone: set[str] = set()
+    new: set[str] = set()
+    now = item_dates(order.structured_data)
+    for ref in set(now) | set(before):
+        was, is_ = set((before.get(ref) or "").split(",")) - {""}, set((now.get(ref) or "").split(",")) - {""}
+        if was and is_:  # 새로 생기거나 없어진 제품은 날을 옮긴 것이 아니다
+            gone |= was - is_
+            new |= is_ - was
+    return _pick_day(gone), _pick_day(new)
