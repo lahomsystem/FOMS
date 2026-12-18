@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import io
 import math
+import re
 from pathlib import Path
 
 import pytest
@@ -83,6 +84,38 @@ def test_big_phone_photo_shrinks_to_hundreds_of_kb_without_visible_loss(page) ->
     assert len(out) < 900 * 1024, len(out)  # 수백 KB
     # 기본값('낮음')으로 줄이면 이 사진은 약 25dB(바둑판 무늬). '높음'이면 30dB 를 넘는다.
     assert _psnr(img, src) >= 30, _psnr(img, src)
+
+
+_GATE = ROOT / "static/js/construction/foms-complete-gate.js"
+_GATE_CALL = re.compile(r"window\.fomsUploadOrderAttachmentsBatch\((\{.*?\})\)\.catch", re.S)
+
+_RUN_GATE = """async ([literal, b64]) => {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const files = [new File([bytes], 'IMG_1218.jpg', {type: 'image/jpeg'})];
+  const opts = new Function('orderId', 'files', 'directUploadOn', 'onFileDone', 'return (' + literal + ');')(
+    1, files, function () { return false; }, function () {});
+  const prepared = await window.fomsPrepareUploadFiles(files, opts);  // 묶음 올리기가 같은 설정으로 부르는 줄이기
+  const f = prepared[0].file;
+  const ab = new Uint8Array(await f.arrayBuffer()); let st = '';
+  for (let i = 0; i < ab.length; i += 0x8000) st += String.fromCharCode.apply(null, ab.subarray(i, i + 0x8000));
+  return {size: f.size, type: f.type, b64: btoa(st)};
+}"""
+
+
+def test_construction_complete_screen_shrinks_with_its_own_options(page) -> None:
+    """사장님이 "특히" 짚은 시공 완료 창: 그 화면 코드에 적힌 올리기 설정을 그대로 꺼내 줄여 본다."""
+    m = _GATE_CALL.search(_GATE.read_text(encoding="utf-8"))
+    assert m, "시공 완료 창의 묶음 올리기 호출을 못 찾음"
+    src = _photo()
+    data = _encode(src, "JPEG", quality=95)
+    r = page.evaluate(_RUN_GATE, [m.group(1), base64.b64encode(data).decode()])
+    out = base64.b64decode(r["b64"])
+    img = Image.open(io.BytesIO(out))
+    assert r["type"] == "image/jpeg"
+    assert max(img.size) == 1920
+    assert len(out) < 900 * 1024, len(out)
+    assert _psnr(img, src) >= 30
 
 
 def test_pasted_png_photo_becomes_small_jpeg(page) -> None:
