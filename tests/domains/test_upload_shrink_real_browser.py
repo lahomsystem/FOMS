@@ -336,3 +336,98 @@ def test_every_caller_sends_small_clear_photo(page, natural_photo, fn, literal, 
     img = Image.open(io.BytesIO(jpeg))
     assert max(img.size) == 1920, img.size
     assert _psnr(img, src) >= 29.2, _psnr(img, src)  # 품질을 0.6 아래로 낮추면 깨진다
+
+
+# ── 시험 빈틈 둘(2026-12-18 판정 10차) ─────────────────────────────────────────────
+# ① 주문 [첨부] 탭 erpUploadCommonAttachmentFiles: 위 호출 찾기는 파일 단위로만 세서, 이 함수가 원본을 따로 보내도 통과했다.
+#    → 함수 본문을 파일에서 그대로 떼어 크롬에서 돌리고, 서버로 나간 몸을 모두 잰다.
+# ② 상담 '고친 까닭' 사진 static/js/cs-agent/edit-detail.js: 공용 줄이기를 쓰지 않고(form.append(part.field, …)) 호출 찾기에 안 걸린다.
+#    → 화면 조각을 만들어 파일 칸에 사진을 넣고, '보냄' 신호 뒤 서버로 나간 몸을 잰다.
+
+ORDER_SHARED = ROOT / "static/js/orders/erp-order-shared.js"
+EDIT_DETAIL = ROOT / "static/js/cs-agent/edit-detail.js"
+
+
+def _order_tab_function() -> str:
+    text = ORDER_SHARED.read_text(encoding="utf-8")
+    start = text.index("async function erpUploadCommonAttachmentFiles(")
+    brace = text.index(") {", start) + 2
+    return text[start:brace] + "{" + _balanced(text, brace) + "}"
+
+
+_ORDER_TAB_STUBS = """
+var ERP_ORDER_ENABLED = true, ORDER_ID = 1, USE_DIRECT_UPLOAD = true;
+function erpAttachmentsSetStatus() {}
+async function erpRequireOrderIdOrWarn() { return 1; }
+function erpNormalizeAttachmentCategory(v) { return v; }
+function erpDrawingFinalCount() { return 0; }
+function erpDrawingFinalConfirmText() { return ''; }
+function erpIsMobileAttachmentLayout() { return false; }
+function escapeHtml(s) { return String(s); }
+async function erpLoadAttachments() {}
+"""
+
+
+@pytest.mark.parametrize("direct", [True, False], ids=["r2-direct", "form-fallback"])
+def test_order_attachment_tab_sends_small_clear_photo(page, natural_photo, direct) -> None:
+    src, b64 = natural_photo
+    if not page.evaluate("typeof window.__orderTabUpload === 'function'"):
+        page.evaluate("""() => { const s = document.createElement('select'); s.id = 'erp-attachments-category';
+          s.innerHTML = '<option value="construction" selected>시공</option>'; document.body.appendChild(s);
+          const g = document.createElement('div'); g.id = 'erp-attachments-gallery'; document.body.appendChild(g); }""")
+        page.add_script_tag(content=_ORDER_TAB_STUBS + _order_tab_function() + "\nwindow.__orderTabUpload = erpUploadCommonAttachmentFiles;")
+    page.sent.clear()
+    page.evaluate("""async ([b64, direct]) => {
+      const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      USE_DIRECT_UPLOAD = direct;
+      await window.__orderTabUpload([new File([bytes], 'IMG_1218.jpg', {type: 'image/jpeg'})]);
+    }""", [b64, direct])
+    assert len(page.sent) == 1, len(page.sent)  # 원본을 따로 한 번 더 보내도 여기서 깨진다
+    body = page.sent[0]
+    assert len(body) < 900 * 1024, len(body)
+    img = Image.open(io.BytesIO(body[body.index(b"\xff\xd8\xff"): body.rindex(b"\xff\xd9") + 2]))
+    assert max(img.size) == 1920, img.size
+    assert _psnr(img, src) >= 29.2, _psnr(img, src)
+
+
+_CS_DETAIL_HTML = """<!doctype html><html><body><div data-cs-send><span data-cs-detail-status></span>
+<details data-cs-detail open data-photos="1" data-detail-url="http://probe.local/cs/detail" data-photo-url="http://probe.local/cs/photo"
+ data-limits='{"maxDetail": 1000, "maxPhotos": 5, "maxBytes": 5242880}'>
+<textarea data-cs-detail-text></textarea><ul data-cs-detail-photos></ul><input type="file" data-cs-detail-file accept="image/*"></details>
+</div></body></html>"""
+
+
+def test_cs_edit_reason_photo_sends_small_clear_photo(page, natural_photo, tmp_path) -> None:
+    src, b64 = natural_photo
+    photo = tmp_path / "IMG_1218.jpg"
+    photo.write_bytes(base64.b64decode(b64))
+    pg = page.context.browser.new_page()  # 같은 크롬의 새 탭(이 화면만의 조각)
+    sent: list[bytes] = []
+    try:
+        def _serve(route):
+            req = route.request
+            if req.url.endswith("/index.html"):
+                return route.fulfill(body=_CS_DETAIL_HTML, content_type="text/html")
+            if req.url.endswith("/cs/photo"):
+                sent.append(req.post_data_buffer or b"")
+                return route.fulfill(body='{"success": true, "data": {"seq": 1}}', content_type="application/json")
+            if req.url.endswith("/cs/detail"):
+                return route.fulfill(body='{"success": true, "data": {}}', content_type="application/json")
+            return route.fulfill(status=404, body="")
+
+        pg.route("http://probe.local/**", _serve)
+        pg.goto("http://probe.local/index.html")
+        pg.add_script_tag(content=EDIT_DETAIL.read_text(encoding="utf-8"))
+        pg.set_input_files("[data-cs-detail-file]", str(photo))
+        pg.wait_for_selector("[data-cs-detail-photos] li", timeout=20000)
+        pg.evaluate("document.querySelector('[data-cs-send]').dispatchEvent(new Event('cs-send:sent'))")
+        pg.wait_for_function("document.querySelector('[data-cs-detail-status]').textContent.includes('저장')", timeout=20000)
+    finally:
+        pg.close()
+    assert len(sent) == 1, len(sent)
+    body = sent[0]
+    assert len(body) < 900 * 1024, len(body)  # 줄이기를 빼면 원본 약 5MB 가 나가 여기서 깨진다
+    img = Image.open(io.BytesIO(body[body.index(b"\xff\xd8\xff"): body.rindex(b"\xff\xd9") + 2]))
+    assert max(img.size) == 1920, img.size  # 이 칸도 다른 사진처럼 긴 변 1,920px(edit-detail.js LONG_EDGE, 12-18)
+    assert _psnr(img, src) >= 29.2, _psnr(img, src)
