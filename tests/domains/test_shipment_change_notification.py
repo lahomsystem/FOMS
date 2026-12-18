@@ -278,7 +278,7 @@ def test_deep_link_opens_shipment_dashboard_on_the_changed_date(app):
 
     notif = _notifs(order_id)[0]
     link = _resolve_notification_deep_link(notif, _sd("2026-08-12"))
-    assert link["deep_link_url"] == "/erp/shipment?date=2026-08-12"
+    assert link["deep_link_url"] == f"/erp/shipment?date=2026-08-12&focus_order={order_id}"
     # 시공일을 못 읽으면 날짜 없는 대시보드로 degrade(예외 금지).
     assert shipment_change_deep_link(None) == "/erp/shipment"
 
@@ -309,7 +309,7 @@ def test_moving_one_item_of_a_split_order_opens_the_board_of_the_moved_day(app):
         (notif,) = _notifs(order.id)
         assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-07", "date_to": "2026-08-09"}
         url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
-        assert url == "/erp/shipment?date=2026-08-09"
+        assert url.startswith("/erp/shipment?date=2026-08-09&focus_order=")
 
 
 def test_moving_one_item_onto_an_existing_day_opens_that_day(app):
@@ -335,7 +335,7 @@ def test_moving_one_item_onto_an_existing_day_opens_that_day(app):
     (notif,) = _notifs(order.id)
     assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-09", "date_to": "2026-08-07"}
     url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
-    assert url == "/erp/shipment?date=2026-08-07"
+    assert url.startswith("/erp/shipment?date=2026-08-07&focus_order=")
 
 
 def test_moving_one_day_of_a_two_day_install_opens_the_new_day(app):
@@ -362,7 +362,7 @@ def test_moving_one_day_of_a_two_day_install_opens_the_new_day(app):
         (notif,) = _notifs(order.id)
         assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-06", "date_to": "2026-08-09"}
         url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
-        assert url == "/erp/shipment?date=2026-08-09"
+        assert url.startswith("/erp/shipment?date=2026-08-09&focus_order=")
 
 
 def _change_days(order_days: str, item_days: list[str], new_order_days: str, new_item_days: list[str]):
@@ -399,7 +399,7 @@ def test_adding_a_day_does_not_read_as_a_move(app):
                                         [item_days and "2026-08-05, 2026-08-06"])
         assert facts == {"kind": "shipment_date_changed", "date": "2026-08-06"}
         assert text == ("시공일 변경", "8/6 시공일이 추가됐습니다")
-        assert url == "/erp/shipment?date=2026-08-06"
+        assert url.startswith("/erp/shipment?date=2026-08-06&focus_order=")
 
 
 def test_adding_a_day_to_one_item_does_not_read_as_a_move(app):
@@ -408,7 +408,7 @@ def test_adding_a_day_to_one_item_does_not_read_as_a_move(app):
                                     "2026-08-05, 2026-08-07, 2026-08-08", ["2026-08-05", "2026-08-07, 2026-08-08"])
     assert facts == {"kind": "shipment_date_changed", "date": "2026-08-08"}
     assert text == ("시공일 변경", "8/8 시공일이 추가됐습니다")
-    assert url == "/erp/shipment?date=2026-08-08"
+    assert url.startswith("/erp/shipment?date=2026-08-08&focus_order=")
 
 
 def test_dropping_a_day_does_not_read_as_a_move(app):
@@ -418,7 +418,7 @@ def test_dropping_a_day_does_not_read_as_a_move(app):
                                         [item_days and "2026-08-05"])
         assert facts == {"kind": "shipment_date_changed", "date_from": "2026-08-06", "date": "2026-08-05"}
         assert text == ("시공일 변경", "8/6 시공일이 빠졌습니다")
-        assert url == "/erp/shipment?date=2026-08-05"
+        assert url.startswith("/erp/shipment?date=2026-08-05&focus_order=")
 
 
 def test_moving_a_one_day_install_still_reads_as_a_move(app):
@@ -426,4 +426,4 @@ def test_moving_a_one_day_install_still_reads_as_a_move(app):
     facts, url, text = _change_days("2026-08-05", ["2026-08-05"], "2026-08-09", ["2026-08-09"])
     assert facts == {"kind": "shipment_date_changed", "date_from": "2026-08-05", "date_to": "2026-08-09"}
     assert text == ("시공일 변경", "8/5 → 8/9")
-    assert url == "/erp/shipment?date=2026-08-09"
+    assert url.startswith("/erp/shipment?date=2026-08-09&focus_order=")

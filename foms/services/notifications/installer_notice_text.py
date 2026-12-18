@@ -113,15 +113,28 @@ def done_message(customer: str, installer_names: Iterable[str], at: datetime.dat
     return "[시공 완료] " + " · ".join(p for p in parts if p)
 
 
-def construction_home_link(day_iso: str = "") -> str:
-    """시공 첫 화면 주소(날짜가 있으면 그날로)."""
-    return f"{CONSTRUCTION_HOME}?date={day_iso}" if _parse_day(day_iso) else CONSTRUCTION_HOME
+def construction_home_link(day_iso: str = "", order_id: Any = None) -> str:
+    """시공 화면 주소 — 주문 번호를 알면 그 집 현장 상세(``focus_order``), 날짜가 있으면 그날로(``date``).
+
+    폰은 ``focus_order`` 를 읽어 그 집 현장 상세를 띄운다(foms/web/construction/dashboard.py). 주문 번호가 없으면 첫 화면이다.
+    """
+    try:
+        oid = int(order_id) if order_id else 0
+    except (TypeError, ValueError):
+        oid = 0
+    params = [f"focus_order={oid}"] if oid > 0 else []
+    if _parse_day(day_iso):
+        params.append(f"date={day_iso}")
+    return f"{CONSTRUCTION_HOME}?{'&'.join(params)}" if params else CONSTRUCTION_HOME
 
 
-def push_parts(ntype: str, message: Any, day_iso: str = "") -> Tuple[str, str, str]:
-    """시공팀 푸시 (제목, 본문, 누르면 갈 주소). 본문은 코드가 만든 알림 글이다(배정은 앞의 ``[배정]`` 을 뗀다)."""
+def push_parts(ntype: str, message: Any, day_iso: str = "", order_id: Any = None) -> Tuple[str, str, str]:
+    """시공팀 푸시 (제목, 본문, 누르면 갈 주소). 본문은 코드가 만든 알림 글이다(배정은 앞의 ``[배정]`` 을 뗀다).
+
+    배정은 주문 번호를 알면 그 집 현장 상세로 열린다. 휴무 결과는 늘 시공 첫 화면이다.
+    """
     text = str(message or "").strip()
     if ntype == TYPE_ASSIGNED:
         body = text[len("[배정]"):].strip() if text.startswith("[배정]") else text
-        return TITLE_ASSIGNED, body or "새 시공이 배정됐어요", construction_home_link(day_iso)
+        return TITLE_ASSIGNED, body or "새 시공이 배정됐어요", construction_home_link(day_iso, order_id)
     return TITLE_DAYOFF, text or "휴무 신청 결과가 나왔어요", CONSTRUCTION_HOME

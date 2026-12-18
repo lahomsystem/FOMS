@@ -183,7 +183,7 @@ def test_배정_알림은_시공팀_폰에만_가고_목록_배지에는_안_보
     (call,) = phone.rec.calls
     sent = call["data"]
     assert (sent["title"], sent["body"]) == ("시공 배정", f"{day_label(_d(1))} 가짜한서윤 · 가짜시 가짜구 시공로 12")
-    assert sent["data"]["deep_link"] == f"/erp/construction/dashboard?date={_d(1)}"
+    assert sent["data"]["deep_link"] == f"/erp/construction/dashboard?focus_order={order.id}&date={_d(1)}"
     assert sent["data"]["unread_count"] == 0  # 앱 아이콘 숫자도 0 — 목록이 안 보이니 숫자도 안 띄운다
     assert "1001호" not in json.dumps(sent, ensure_ascii=False)  # 주소는 앞부분만
     _hidden_from(client, crew)

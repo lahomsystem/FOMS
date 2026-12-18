@@ -101,7 +101,7 @@ def test_type_is_registered_and_banner_text() -> None:
     assert NOTIFICATION_TYPE == "SHIPMENT_LOAD_CHANGED" and NOTIFICATION_TYPE in _DEFAULT_P1_TYPES
     assert _generic_title(False, NOTIFICATION_TYPE) == "상차지 변경"
     assert _generic_body(False, NOTIFICATION_TYPE) == "상차지가 바뀌었습니다. 눌러서 출고 탭을 확인해 주세요"
-    assert open_target(Notification(order_id=1, notification_type=NOTIFICATION_TYPE), None, None, phone=True).url == "/erp/shipment"
+    assert open_target(Notification(order_id=1, notification_type=NOTIFICATION_TYPE), None, None, phone=True).url == "/erp/shipment?focus_order=1"
 
 
 
@@ -109,11 +109,11 @@ def test_tap_opens_the_shipment_board_of_that_order_install_day() -> None:
     """내일 시공 주문의 상차지가 바뀌면 누를 때 내일 출고판이 열린다(오늘 출고판이면 그 주문이 안 보인다)."""
     sd = {"schedule": {"construction": {"date": _d(1)}}}
     row = Notification(order_id=1, notification_type=NOTIFICATION_TYPE)
-    assert open_target(row, sd, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
+    assert open_target(row, sd, None, phone=True).url == f"/erp/shipment?date={_d(1)}&focus_order=1"
     assert open_target(Notification(notification_type=NOTIFICATION_TYPE), sd, None, phone=True).url == "/erp/shipment"
     # 주문 칸은 닷새 뒤인데 제품 하나가 내일 시공이라 폰이 울렸으면 — 내일 출고판(폰을 울린 날)이 열린다.
     mixed = {"schedule": {"construction": {"date": _d(5)}}, "items": [{"construction_date": _d(1)}]}
-    assert open_target(row, mixed, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
+    assert open_target(row, mixed, None, phone=True).url == f"/erp/shipment?date={_d(1)}&focus_order=1"
 
 def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -> None:
     oid = _order()
@@ -296,4 +296,4 @@ def test_tap_opens_the_board_of_the_changed_item_install_day(app, client) -> Non
     (row,) = _notifs(oid)
     assert row.facts == {"kind": "shipment_load_changed", "date": _d(1)}
     sd_now = db_session.get(Order, oid).structured_data
-    assert open_target(row, sd_now, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
+    assert open_target(row, sd_now, None, phone=True).url == f"/erp/shipment?date={_d(1)}&focus_order={oid}"
