@@ -194,3 +194,124 @@ def test_drawing_and_transparent_png_stay_png(page) -> None:
     rgba = np.dstack([src, np.full(src.shape[:2], 128, np.uint8)])
     r, _, _ = _shrink(page, "logo.png", _encode(rgba, "PNG"), "image/png", True)
     assert r["type"] == "image/png"
+
+
+# ── 공용 줄이기를 부르는 모든 곳(2026-12-18 판정: 시공 완료 창 한 곳만 재면 dashboard.js 같은 다른 길이 원본을 보내도 몰랐다) ──
+_FNS = ("fomsUploadOrderAttachmentsBatch", "fomsPrepareUploadFiles", "compressImageFile")
+_CALL = re.compile(r"window\.(" + "|".join(_FNS) + r")\(")
+_ALIAS = re.compile(r"(?:var|let|const)\s+(\w+)\s*=\s*window\.(" + "|".join(_FNS) + r")\s*;")  # 다른 이름에 담아 부르는 곳
+
+
+def _balanced(text: str, start: int) -> str:
+    """start 의 '(' 부터 짝이 맞는 ')' 까지 안쪽 글을 돌려준다(따옴표 · 템플릿 글자 안의 괄호는 센다 — 이 저장소 호출부는 짝이 맞음)."""
+    depth = 0
+    for i in range(start, len(text)):
+        ch = text[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1: i]
+    raise AssertionError("괄호 짝이 안 맞음")
+
+
+def _split_args(inner: str) -> list[str]:
+    out, depth, cur = [], 0, ""
+    for ch in inner:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    return [a.strip() for a in out]
+
+
+def _call_sites():
+    sites = []
+    for path in sorted((ROOT / "static/js").rglob("*.js")):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel == "static/js/runtime/upload-progress.js":
+            continue  # 줄이기 자신
+        text = path.read_text(encoding="utf-8", errors="replace")
+        calls = [(m, m.group(1)) for m in _CALL.finditer(text)]
+        for a in _ALIAS.finditer(text):
+            calls += [(m, a.group(2)) for m in re.finditer(r"(?<![\w.])" + a.group(1) + r"\(", text)]
+        for m, fn in calls:
+            head = text[text.rfind("\n", 0, m.start()) + 1: m.start()].lstrip()
+            if head.startswith(("*", "//", "/*")):
+                continue  # 주석 속 이름은 호출이 아니다
+            args = _split_args(_balanced(text, m.end() - 1))
+            opt = args[0] if fn == "fomsUploadOrderAttachmentsBatch" else (args[1] if len(args) > 1 else "{}")
+            line = text.count("\n", 0, m.start()) + 1
+            sites.append(pytest.param(fn, opt, id=f"{rel.split('static/js/')[1]}:{line}"))
+    return sites
+
+
+_SITES = _call_sites()
+
+
+def test_call_site_scan_finds_every_caller() -> None:
+    # 음성 대조: 찾기가 헛돌면 0 이 된다. 2026-12-18 기준 17곳(시공 · AS · 실측 · 주문 · 도면 · 상담 · 생산 · 협력사).
+    ids = [p.id for p in _SITES]
+    assert len(ids) >= 17, ids
+    for must in ("construction/dashboard.js", "production/foms-production-defect-report.js", "partner/partner-upload-shrink.js"):
+        assert any(i.startswith(must) for i in ids), (must, ids)
+
+
+_RUN_SITE = """async ([fn, literal, b64, direct]) => {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const photo = new File([bytes], 'IMG_1218.jpg', {type: 'image/jpeg'});
+  // 호출부의 지역 이름(files · category · statusEl …)은 아무 일도 안 하는 빈 값으로 채운다. 설정 글자는 그대로 평가한다.
+  const stub = new Proxy(function () {}, {get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub});
+  const scope = new Proxy({}, {has: (t, k) => typeof k === 'string' && !(k in globalThis),
+                               get: (t, k) => k === Symbol.unscopables ? undefined : stub});
+  const opts = Object.assign({}, new Function('scope', 'with (scope) { return (' + literal + '); }')(scope));
+  for (const k of Object.keys(opts)) if (/^on[A-Z]/.test(k) || typeof opts[k] === 'function' && k !== 'directUploadOn') opts[k] = function () {};
+  const toB64 = async (blob) => { const ab = new Uint8Array(await blob.arrayBuffer()); let s = '';
+    for (let i = 0; i < ab.length; i += 0x8000) s += String.fromCharCode.apply(null, ab.subarray(i, i + 0x8000)); return btoa(s); };
+  if (fn === 'compressImageFile') return {b64: await toB64(await window.compressImageFile(photo, opts))};
+  if (fn === 'fomsPrepareUploadFiles') return {b64: await toB64((await window.fomsPrepareUploadFiles([photo], opts))[0].file)};
+  // 사진 한 장에 맞춰 길이 · 번호 칸만 채운다(빈 값이면 묶음 올리기가 '길이가 다름'으로 일찍 돌아선다)
+  opts.orderId = 1; opts.files = [photo];
+  if ('sortOrders' in opts) opts.sortOrders = [0];
+  for (const k of ['asLogId', 'itemIndex']) if (k in opts && typeof opts[k] !== 'string' && typeof opts[k] !== 'number') opts[k] = 1;
+  if ('asKind' in opts && typeof opts.asKind !== 'string') opts.asKind = null;
+  if (typeof opts.category !== 'string') opts.category = 'construction';
+  opts.useDirectUpload = direct; opts.directUploadOn = function () { return direct; };
+  await window.fomsUploadOrderAttachmentsBatch(opts);
+  return {sent: true};
+}"""
+
+
+@pytest.fixture(scope="module")
+def natural_photo():
+    src = _natural_photo()
+    return src, base64.b64encode(_encode(src, "JPEG", quality=95)).decode()
+
+
+@pytest.mark.parametrize("direct", [True, False], ids=["r2-direct", "form-fallback"])
+@pytest.mark.parametrize("fn,literal", _SITES)
+def test_every_caller_sends_small_clear_photo(page, natural_photo, fn, literal, direct) -> None:
+    """공용 줄이기를 부르는 모든 곳에서, 그 자리에 적힌 설정 그대로 5MB 폰 사진을 넣어 실제로 나가는 파일을 잰다."""
+    if fn != "fomsUploadOrderAttachmentsBatch" and not direct:
+        pytest.skip("올리기 길이 없는 줄이기 호출 — 한 번만 잰다")
+    src, b64 = natural_photo
+    page.sent.clear()
+    r = page.evaluate(_RUN_SITE, [fn, literal, b64, direct])
+    if fn == "fomsUploadOrderAttachmentsBatch":
+        assert len(page.sent) == 1, len(page.sent)
+        body = page.sent[0]
+    else:
+        body = base64.b64decode(r["b64"])
+    assert len(body) < 900 * 1024, len(body)  # 원본(약 5MB)이 그대로 나가면 여기서 깨진다
+    jpeg = body[body.index(b"\xff\xd8\xff"): body.rindex(b"\xff\xd9") + 2]
+    img = Image.open(io.BytesIO(jpeg))
+    assert max(img.size) == 1920, img.size
+    assert _psnr(img, src) >= 29.2, _psnr(img, src)  # 품질을 0.6 아래로 낮추면 깨진다
