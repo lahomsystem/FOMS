@@ -46,7 +46,7 @@ def test_짚은_줄에_깜빡임이_끝난_뒤에도_옅은_테두리가_남고_
     assert len(mark.splitlines()) < 300
     main = (ROOT / DASHBOARD_MAIN).read_text(encoding="utf-8")
     # 새 파일은 짚기 코드(change-alert)보다 먼저 실려야 한다.
-    assert main.index("shipment-focus-mark.js') }}?v=20261218a") < main.index("shipment-change-alert.js') }}?v=20261218b")
+    assert main.index("shipment-focus-mark.js') }}?v=20261218b") < main.index("shipment-change-alert.js') }}?v=20261218b")
 
 
 def test_옅은_테두리와_고른_깜빡임은_칸_위에_덮는_막으로_칠한다():
@@ -62,3 +62,10 @@ def test_옅은_테두리와_고른_깜빡임은_칸_위에_덮는_막으로_칠
     assert "background-color" in keyframes and "box-shadow" not in keyframes
     # 상태 표시는 무채색이 아니라 붉은 계열.
     assert "rgba(220, 38, 38, 0.55)" in css
+
+
+def test_재시공_묶음에_그_주문이_없으면_첫_줄로_골라_둔_다른_집_판을_닫는다():
+    """끝난 재시공 알림(remake=1)이 묶음에 없는 주문을 짚을 때, 템플릿이 첫 줄로 골라 연 다른 집 '재방문 잡기' 판이 남지 않는다."""
+    mark = (ROOT / FOCUS_MARK_JS).read_text(encoding="utf-8")
+    miss = mark.split("if (!row) {", 1)[1].split("return false;", 1)[0]
+    assert "[data-ship-rmk]:not(.is-closed) [data-rmk-close]" in miss and "close.click()" in miss

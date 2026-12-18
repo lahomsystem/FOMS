@@ -90,3 +90,18 @@ def test_mine_only_construction_team_always_true(app):
 def test_mine_only_non_construction_no_arg_false(app):
     assert _parse(app, "", user=_User("SALES")).mine_only is False
     assert _parse(app, "", user=None).mine_only is False
+
+
+def test_mine_cookie_does_not_hide_the_alert_focus_order(app):
+    """알림에서 그 주문을 짚으러 오면(focus_order) '내 작업만'(?mine=1 · 쿠키)이 그 줄을 걸러 내지 않는다."""
+    assert _parse(app, "mine=1", _User("SALES")).mine_only is True
+    assert _parse(app, "date=2026-06-28&focus_order=4968&remake=1&mine=1", _User("SALES")).mine_only is False
+    with app.test_request_context(
+        "/erp/shipment?date=2026-06-28&focus_order=4968", headers={"Cookie": "erp_mine_only=1"}
+    ):
+        assert parse_shipment_dashboard_filters(request, _User("CS"), TODAY).mine_only is False
+
+
+def test_focus_order_keeps_construction_team_on_own_orders(app):
+    """시공팀은 알림 주소로 와도 늘 내 것만 본다."""
+    assert _parse(app, "focus_order=4968&mine=1", _User("CONSTRUCTION")).mine_only is True
