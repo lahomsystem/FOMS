@@ -281,3 +281,32 @@ def test_deep_link_opens_shipment_dashboard_on_the_changed_date(app):
     assert link["deep_link_url"] == "/erp/shipment?date=2026-08-12"
     # 시공일을 못 읽으면 날짜 없는 대시보드로 degrade(예외 금지).
     assert shipment_change_deep_link(None) == "/erp/shipment"
+
+
+def test_moving_one_item_of_a_split_order_opens_the_board_of_the_moved_day(app):
+    """붙박이장 8/5 · 아일랜드 8/7 에서 아일랜드만 8/9 로 — 사실 칸과 누를 곳이 8/9(그날 판에 아일랜드가 실린다)."""
+    from foms.services.notifications.link_target import open_target
+    from sqlalchemy.orm.attributes import flag_modified
+
+    for order_date in ("2026-08-05", "2026-08-05, 2026-08-07"):
+        order = _make_order("2026-08-05")
+        sd = dict(order.structured_data)
+        sd["schedule"] = {"construction": {"date": order_date}}
+        sd["items"] = [{"uid": "A", "product_name": "붙박이장", "construction_date": "2026-08-05"},
+                       {"uid": "B", "product_name": "아일랜드", "construction_date": "2026-08-07"}]
+        order.structured_data = sd
+        db_session.commit()
+        for row in _notifs(order.id):  # 품목 날짜를 처음 채운 알림은 이 시험 밖 — 지워야 60초 합치기에 안 걸린다
+            db_session.delete(row)
+        db_session.commit()
+        sd = dict(order.structured_data)
+        sd["items"] = [dict(sd["items"][0]), dict(sd["items"][1], construction_date="2026-08-09")]
+        if "," in order_date:
+            sd["schedule"] = {"construction": {"date": "2026-08-05, 2026-08-09"}}
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
+        db_session.commit()
+        (notif,) = _notifs(order.id)
+        assert notif.facts == {"kind": "shipment_date_changed", "date_from": "2026-08-07", "date_to": "2026-08-09"}
+        url = open_target(notif, db_session.get(Order, order.id).structured_data, None, phone=True).url
+        assert url == "/erp/shipment?date=2026-08-09"
