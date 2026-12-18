@@ -160,6 +160,8 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 /* ── 시공 첫 화면 주 달력 "휴무"(시안 219줄) ── */
 .erp-construction-mobile-v2 .fld-week__day.fld-week__day--off .fld-week__num { color: #D64A6B; }
 .erp-construction-mobile-v2 .fld-week__day--off .fld-week__dot { display: none; }
+/* 고른 날이 휴무 날이면 보라 바탕 위라 숫자는 흰색(사장님 12-18 「흰 글자로」) — '휴무' 꼬리표는 분홍 그대로 */
+.erp-construction-mobile-v2 .fld-week__day.fld-week__day--off.fld-week__day--selected .fld-week__num { color: #ffffff; }
 .fld-week__offtag {
   display: inline-block; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; color: #D64A6B;
   background: #FFE7EC; border-radius: 6px; padding: 0 5px; line-height: 1.5;
