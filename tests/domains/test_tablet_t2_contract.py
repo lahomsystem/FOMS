@@ -788,8 +788,9 @@ def test_completion_grid_route_derives_amounts_from_ssot_helpers() -> None:
     # 이 정본이고, 읽기 표면은 그 식과 **같은 값**을 내는 _balance_after_payments 를 쓴다.
     assert "shipping_price - (deposit or 0)" not in route
     assert "_balance_after_payments(shipping_price, deposit or 0)" in route
-    assert "is_mobile_v2_shell" in route  # 코호트 게이트(서버 적재)
-    assert "tablet_completion_rows" in route
+    # 2026-12-18: 태블릿도 PC 세 칸 화면 — 대시보드가 금액 그리드를 더는 적재하지 않는다.
+    assert "is_mobile_v2_shell" not in route
+    assert "tablet_completion_rows=" not in route  # 화면 틀로 넘기는 값이 없다(행 만들기는 CSV 가 그대로 쓴다)
 
 
 def test_completion_row_clamps_balance_when_only_deposit_present() -> None:
@@ -969,17 +970,11 @@ def test_completion_grid_css_landscape_only_and_touch_token_driven() -> None:
     assert "var(--foms-touch-target-comfortable)" in css
 
 
-def test_completion_grid_wired_into_body_cohort_gated_with_wrapper() -> None:
-    """body include 배선(erp_mobile_v2_enabled 게이트) + 사진 리뷰 카드 배타 래퍼 클래스
-    (.foms-completion-photo-review)."""
+def test_completion_body_no_longer_includes_tablet_grid() -> None:
+    """태블릿도 PC 세 칸 화면(2026-12-18 사장님 지시) — body 가 금액 그리드를 include 하지 않고 사진 화면만 둔다."""
     body = _norm(_read(COMPLETION_DASHBOARD_BODY))
-    assert "cs/partials/tablet_completion_grid_body.html" in body
-    # 코호트 게이트에 coarse_pointer_surfaces 가 AND 로 더해졌다(실측 36.4KB).
-    assert (
-        "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and cmp_view != 'field' %} "
-        "{% include 'cs/partials/tablet_completion_grid_body.html' %}"
-    ) in body
-    assert "foms-completion-photo-review" in body
+    assert "include 'cs/partials/tablet_completion_grid_body.html'" not in body
+    assert "foms-completion-photo-review" in body and "foms-cmp-desk" in body
 
 
 def test_completion_grid_bundle_import() -> None:

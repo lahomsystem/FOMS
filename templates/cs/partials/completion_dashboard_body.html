@@ -78,14 +78,7 @@
       </button>
     </div>
   </section>
-  {# 태블릿 가로 코호트 전용 금액 그리드(서버 렌더). 사진 리뷰 화면과 CSS 배타
-     (foms-tablet-completion-grid.css). PC/legacy 는 미렌더 → 위 화면 그대로. #}
-  {# coarse_pointer_surfaces: 이 보드는 (pointer: coarse) 미디어쿼리 전용이라 마우스 기기엔
-     표시 불가능하다(실측 36.4KB) — PC 는 위 화면 그대로. #}
-  {# 시공 기사 화면(cmp_view field)엔 금액 보드가 없다 — 서버가 금액을 안 만들고, 태블릿 가로에서도 사진 화면이 보인다(12-16). #}
-  {% if erp_mobile_v2_enabled and coarse_pointer_surfaces and cmp_view != 'field' %}
-    {% include 'cs/partials/tablet_completion_grid_body.html' %}
-  {% endif %}
+  {# 태블릿도 위 PC 세 칸 화면을 그대로 본다 — 옛 태블릿 금액 보드는 그리지 않는다(2026-12-18 사장님 지시). #}
 </div>
 
 <!-- 비용 청구 모달 (Phase 3) — 금융 권한(FINANCE_MUTATION: ADMIN/MANAGER·STAFF+CS/SALES)만 노출 -->

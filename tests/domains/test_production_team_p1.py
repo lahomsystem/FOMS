@@ -130,23 +130,21 @@ def test_CS_모바일_상세에는_금액이_있다(client) -> None:
     assert "1,234,567" in html and "품목 금액" in html and "foms-detail-amount-title" in html
 
 
-def test_생산팀_완료_보드는_금액_열_없이_CS_는_그대로(client, monkeypatch) -> None:
+def test_생산팀_태블릿_완료는_PC_화면이고_CSV_금액은_CS_만(client, monkeypatch) -> None:
+    """태블릿도 PC 세 칸 화면(2026-12-18 사장님 지시) — 옛 금액 보드는 아무에게도 안 그린다. CSV 금액 열은 CS 만."""
     _order("COMPLETED", status="COMPLETED")
     prod = _make_user(client, "p1_prod_done", team="PRODUCTION")
     _enable_v2(monkeypatch, prod.id)
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
     html = client.get("/erp/completion").get_data(as_text=True)
-    assert "foms-completion-grid" in html, "태블릿 그리드가 안 그려졌다(v2 코호트·coarse 쿠키 확인)"
-    grid = html[html.find("foms-completion-grid"):]
-    assert "미수 합계" not in grid and ">출고가<" not in grid and ">예약금<" not in grid and ">잔금<" not in grid
+    assert 'class="foms-completion-grid"' not in html and "foms-cmp-desk" in html
     csv_text = client.get("/erp/completion/export.csv").get_data(as_text=True)
     assert "출고가" not in csv_text and "완료일,고객,제품,현금영수증,정산상태" in csv_text
 
     cs = _make_user(client, "p1_cs_done", team="CS")
     _enable_v2(monkeypatch, cs.id)
     html_cs = client.get("/erp/completion").get_data(as_text=True)
-    grid_cs = html_cs[html_cs.find("foms-completion-grid"):]
-    assert "미수 합계" in grid_cs and ">출고가<" in grid_cs
+    assert 'class="foms-completion-grid"' not in html_cs and "foms-cmp-desk" in html_cs
     assert "출고가,예약금,잔금" in client.get("/erp/completion/export.csv").get_data(as_text=True)
 
 
