@@ -58,6 +58,7 @@ from foms.services.construction_read_model import (
     build_construction_process_steps,
     compute_construction_summary_blob,
     fetch_construction_attachment_counts,
+    list_sort_for_stage,
     paginate_construction_orders,
 )
 from foms.services.construction.phone_home import build_day_cards, build_phone_home
@@ -248,8 +249,7 @@ def erp_construction_dashboard():
                 page=page,
                 per_page=per_page,
                 total_cap=CONSTRUCTION_SEARCH_CAP,
-                sort=_cf.sort,
-                sort_dir=_cf.sort_dir,
+                **list_sort_for_stage(f_stage, _cf.sort, _cf.sort_dir),
             )
     elif phone_mode == "home":  # 폰 첫 화면은 50줄 목록 대신 그날 카드만 읽는다(아래 build_phone_home)
         pass
@@ -267,8 +267,7 @@ def erp_construction_dashboard():
                 page=page,
                 per_page=per_page,
                 total_cap=CONSTRUCTION_BROWSE_CAP,
-                sort=_cf.sort,
-                sort_dir=_cf.sort_dir,
+                **list_sort_for_stage(f_stage, _cf.sort, _cf.sort_dir),
             )
 
     if cons_tablet["mode"] == "first":

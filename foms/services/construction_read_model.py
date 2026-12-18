@@ -199,6 +199,17 @@ def construction_list_order_clauses(sort: str = '', sort_dir: str = 'asc') -> li
     return [blank_last.asc(), direction, Order.created_at.desc()]
 
 
+def list_sort_for_stage(f_stage: str, sort: str = '', sort_dir: str = 'asc') -> dict[str, str]:
+    """목록 정렬 — 시공완료 칩은 정렬을 고르지 않았으면 시공일 최근순이다(2026-12-18 사장님 "완료 내역에 안 떠").
+
+    접수 최신순이면 오래전에 접수해 어제 끝낸 집(도농역 · 허진 · 유강희)이 완료 900여 건 가운데 뒤 쪽(2 · 4쪽,
+    300건 밖)으로 밀려 완료 내역에서 안 보였다. 사람이 머리 칸을 눌러 고른 정렬은 그대로 둔다.
+    """
+    if f_stage == "시공완료" and not sort:
+        return {"sort": "construction_date", "sort_dir": "desc"}
+    return {"sort": sort, "sort_dir": sort_dir}
+
+
 def paginate_construction_orders(
     list_query: Query,
     *,
