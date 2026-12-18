@@ -175,6 +175,36 @@ def test_main_checkout_ledger_is_read_too_and_commit_moved_once(repo, tmp_path):
     assert oc.sync_commits(wt, "S1") == []
 
 
+def test_main_ledger_only_still_gives_the_worktree_as_root(repo, tmp_path):
+    """메인 원장만 있어도 `made_in` 이 있으면 줄의 뿌리는 커밋한 작업 폴더다(설계서 3-1)."""
+    wt = tmp_path / "wt3"
+    git(repo, "worktree", "add", "-q", "-b", "side3", str(wt))
+    sha = commit(wt, {"static/w3.css": "w3"})
+    scl.append_commit(str(repo), "S1", sha, made_in=str(wt))
+    assert scl.made_in(str(repo), "S1") == {sha: str(wt)}
+    out = oc.sync_commits(repo, "S1")
+    assert [r["root"] for r in out] == [str(wt)]
+    assert oc.sync_commits(repo, "S1") == []  # 뿌리가 바뀌어도 두 번 적히지 않는다
+
+
+def test_made_in_main_or_missing_folder_falls_back_to_ledger_root(repo, tmp_path):
+    """메인에서 커밋한 줄은 뿌리가 메인 그대로, `made_in` 폴더가 사라졌으면 원장 폴더다."""
+    mine = commit(repo, {"static/m4.css": "m4"})
+    scl.append_commit(str(repo), "S1", mine, made_in=str(repo))
+    assert scl.made_in(str(repo), "S1") == {}  # 같은 폴더면 적지 않는다
+    gone = commit(repo, {"static/g4.css": "g4"})
+    scl.append_commit(str(repo), "S1", gone, made_in=str(tmp_path / "사라진폴더"))
+    out = oc.sync_commits(repo, "S1")
+    assert {r["root"] for r in out} == {str(repo)}
+
+
+def test_old_ledger_without_made_in_behaves_as_before(repo):
+    sha = commit(repo, {"static/o5.css": "o5"})
+    scl.append_commit(str(repo), "S1", sha)
+    assert scl.made_in(str(repo), "S1") == {}
+    assert [r["root"] for r in oc.sync_commits(repo, "S1")] == [str(repo)]
+
+
 # ---------------------------------------------------------------- 창이 훅에 잡히기 전 커밋(2026-12-12)
 
 def _commit_at(root: Path, files: dict[str, str], when: str) -> str:

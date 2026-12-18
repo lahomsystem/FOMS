@@ -216,7 +216,7 @@ def test_dropped_message_names_changed_paths(wt_env):
 
 def test_main_dropped_message_names_overlap(wt_env):
     """작업 폴더 창이 메인 겹침으로 버릴 때는 겹친 파일(잣대 파일)만 적는다."""
-    base._watch("static/big2.css")
+    base._watch((wt_env.repo / "static" / "big2.css").as_posix())  # 절대 경로로 메인 안을 가리킨 잣대
     pre = _pre(wt_env)
     (wt_env.repo / "static" / "big2.css").write_text("y\n", encoding="utf-8")
     (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")  # 겹치지 않는 고침은 안 적는다
@@ -449,3 +449,48 @@ def test_main_moved_note_only_after_written(wt_env):
         "content": [{"type": "text", "text": "판정을 마쳤습니다."}]}}
     order_hook.run("judge", post)
     assert not _written() and _main_moved() == []
+
+
+# ---------------------------------------------------------------- 내 파일 고르기: 창마다 edit → shell 차례 · 상대 경로 잣대
+
+def _mine(monkeypatch, tree_env, seen, extra=()):
+    """`seen` = (창 번호, 줄 종류, 뿌리 이름 `M`/`W`, 경로) 줄로 `mine_paths` 를 돌린다 — 카드 범위 읽기는 바꿔 끼운다."""
+    roots = {"M": str(tree_env.repo), "W": str(tree_env.tmp / "wt")}
+    fake = [(w, {"k": k, "root": roots[r], "path": p}) for w, k, r, p in seen]
+    monkeypatch.setattr(tree_print, "_card_rows", lambda rows: iter(fake))
+    return tree_print.mine_paths([{"k": "goal", "watch": ["rel/watch.py"]}, *extra], str(tree_env.repo))
+
+
+def test_edit_window_main_shell_row_is_not_mine(tree_env, monkeypatch):
+    """창에 `edit` 줄이 있으면 그 창의 메인 `shell` 줄(남의 고침이 섞인다)은 내 파일이 아니다."""
+    got = _mine(monkeypatch, tree_env, [("A", "edit", "W", "a.py"), ("A", "shell", "M", "other.py")])
+    assert "other.py" not in got and "a.py" not in got
+
+
+def test_other_window_main_edit_is_still_mine(tree_env, monkeypatch):
+    """대조군: 다른 창의 메인 `edit` 줄은 내 파일이다(그 창에 `edit` 줄이 있으니 `shell` 줄은 안 본다)."""
+    got = _mine(monkeypatch, tree_env, [("A", "edit", "W", "a.py"), ("A", "shell", "M", "other.py"),
+                                        ("B", "edit", "M", "b.py"), ("B", "shell", "M", "b_shell.py")])
+    assert "b.py" in got and "other.py" not in got and "b_shell.py" not in got
+
+
+def test_shell_only_window_main_shell_row_is_still_mine(tree_env, monkeypatch):
+    """대조군: `edit` 줄이 없는 창의 메인 `shell` 줄은 내 파일이다(셸로만 고치는 창)."""
+    assert "s.py" in _mine(monkeypatch, tree_env, [("A", "shell", "M", "s.py")])
+
+
+def test_absolute_main_watch_is_still_mine(tree_env, monkeypatch):
+    """대조군: 절대 경로로 메인 안을 가리킨 잣대 · 시안은 카드가 작업 폴더에서 일해도 내 파일이다."""
+    mock = (tree_env.repo / "mock" / "a.html").as_posix()
+    got = _mine(monkeypatch, tree_env, [("A", "edit", "W", "a.py")], [{"k": "cover", "mockup": mock}])
+    assert "mock/a.html" in got and "rel/watch.py" not in got
+
+
+def test_relative_watch_is_main_only_when_card_works_in_main_or_has_no_rows(tree_env, monkeypatch):
+    """4-2: 상대 경로 잣대는 메인 줄이 있거나 줄이 하나도 없을 때만 메인 파일이다. 작업 폴더 줄뿐이면 아니다."""
+    assert "rel/watch.py" in _mine(monkeypatch, tree_env, [("A", "edit", "M", "a.py")])
+    assert "rel/watch.py" in _mine(monkeypatch, tree_env, [])
+    assert "rel/watch.py" in _mine(monkeypatch, tree_env, [("A", "shell", "M", "a.py")])
+    assert "rel/watch.py" not in _mine(monkeypatch, tree_env, [("A", "edit", "W", "a.py")])
+    # 메인 줄이 `edit` 줄에 가려져 하나도 안 고르면(작업 폴더 `edit` + 메인 `shell`) 상대 경로도 메인 파일이 아니다
+    assert "rel/watch.py" not in _mine(monkeypatch, tree_env, [("A", "edit", "W", "a.py"), ("A", "shell", "M", "x.py")])

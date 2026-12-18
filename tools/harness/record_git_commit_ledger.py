@@ -268,7 +268,7 @@ def record_head_commit(
         return False
     for root in roots:
         for sha in made:
-            append_commit(root, session_id, sha)
+            append_commit(root, session_id, sha, made_in=project_root)
         if imported:
             from session_commit_ledger import append_imported  # type: ignore[import-not-found]
 

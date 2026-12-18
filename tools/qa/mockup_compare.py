@@ -2,12 +2,16 @@
 
     python tools/qa/mockup_compare.py --mockup <html> --mock-state "<탭> > <단추>" \
         --url <주소> --state "<탭> > <줄> > <단추>" --viewport pc --scope "<선택자나 제목>" \
-        [--task <카드> --cover <칸 번호>] [--data installer_pay [--tree <옛 판 나무>]] [--base local|staging]
+        [--task <카드> --cover <칸 번호>] [--data installer_pay [--tree <옛 판 나무>]] [--base local|staging] \
+        [--login admin|installer|shipper]
     python tools/qa/mockup_compare.py --task <카드> --coverage
     python tools/qa/mockup_compare.py --url <주소> --words-only
 
 끝 코드: 0 같음 · 1 다름(상태 단계를 못 누른 것 포함) · 2 도구 오류 · 3 빈 화면.
 상태 단계는 글자(탭 · 단추 · 링크 이름)나 `css=<선택자>` 로 적는다. 견주기 자체는 mockup_diff 가 한다.
+`--task --cover` 면 주소 · 영역 · 실제 상태 · 로그인 이름표 · 자료를 "부를 때 준 값 → 시안 칸 줄 → 그 칸의 지난 보고서" 차례로 채운다.
+로그인 이름표만 적는다(계정 · 비밀번호는 카드 · 보고서에 없다): 준비물 서버는 `LOGINS`, 스테이징은 환경 변수 `FOMS_COMPARE_USER_<이름표>` ·
+`FOMS_COMPARE_PASSWORD_<이름표>`(없으면 `FOMS_COMPARE_USER` · `FOMS_COMPARE_PASSWORD`).
 설계서: docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md [D] · [H3] · §6.2.
 """
 from __future__ import annotations
@@ -29,11 +33,17 @@ for _p in (str(REPO), str(REPO / "tools" / "harness")):
 from tools.qa import mockup_diff as md  # noqa: E402
 from tools.qa import mockup_extract as mx  # noqa: E402
 from tools.qa.mockup_compare_report import (  # noqa: E402
-    BY, CODE_NAMES, DIFF, EMPTY, SAME, TOOL, coverage, draw_images, words_table, write_report)
+    BY, CODE_NAMES, DIFF, EMPTY, SAME, TOOL, coverage, draw_images, screen_files, screen_shas_lf, words_table,
+    write_report)
 
 NOT_IN_REAL = "시안의 단추 · 창이 실제에 없음"
 MOCK_WAIT_MS, REAL_WAIT_MS, RETRY_MS = 1500, 15000, 250
-DATA_START = {"installer_pay": "/erp/settlement"}
+DATA_START = {"installer_pay": "/erp/settlement", "installer_dayoff": "/erp/construction/dashboard",
+              "installer_dayoff:shipper": "/erp/shipment"}
+LOGIN_LABELS = ("admin", "installer", "shipper")  # task_card_items.LOGIN_LABELS · tools/qa/fixtures.LOGIN_LABELS 와 같은 낱말
+# (이어받을 값 이름, 시안 칸 줄 칸 이름, 보고서 칸 이름, 알림에 쓸 말)
+INHERIT = (("url", "url", "url", "주소"), ("scope", "scope", "scope", "영역"), ("state", "real_state", "state", "실제 상태"),
+           ("login", "login", "login", "로그인"), ("data", "data", "data", "자료"))
 STAGING_ENV = ("FOMS_COMPARE_STAGING_URL", "FOMS_COMPARE_USER", "FOMS_COMPARE_PASSWORD")
 OUTSIDE = re.compile(r"^https?://(?!127\.0\.0\.1[:/]|localhost[:/])")
 
@@ -115,6 +125,8 @@ def login(page: Any, base: str, user: str, password: str) -> None:
     page.fill("#password", password)
     page.click("button[type=submit]")
     page.wait_for_load_state("networkidle")
+    if "/login" in page.url:  # 로그인 실패를 '시안과 다름'으로 착각하지 않게 여기서 멈춘다
+        raise LookupError(f"로그인 실패: '{user}' 로 들어가지 못했습니다")
 
 
 def real_url(url: str | None, base: str) -> str:
@@ -147,15 +159,46 @@ def capture_mock(pw: Any, a: argparse.Namespace, tmp: Path) -> dict[str, Any]:
         ctx.browser.close()
 
 
+def login_label(a: argparse.Namespace) -> str:
+    """로그인 이름표. 모르는 이름표는 멈춘다 — 관리자로 슬쩍 넘어가지 않는다."""
+    label = getattr(a, "login", None) or "admin"
+    if label not in LOGIN_LABELS:
+        raise LookupError(f"모르는 로그인 이름표 '{label}' 입니다(있는 것: {', '.join(LOGIN_LABELS)})")
+    return label
+
+
+def check_login(a: argparse.Namespace) -> None:
+    """이름표가 알려진 것이고, 관리자가 아닌 이름표는 그 계정이 있는 곳(준비물 서버 · 스테이징)에서만 쓴다."""
+    if login_label(a) != "admin" and not a.data and a.base != "staging":
+        raise LookupError(f"로그인 '{a.login}' 은 --data(준비물 서버, 예 installer_dayoff)나 --base staging 에서만 쓸 수 있습니다")
+
+
+def staging_login(label: str) -> tuple[str, str, str]:
+    """스테이징 (주소, 사용자, 비밀번호). 이름표별 환경 변수가 없으면 기본 환경 변수."""
+    base, user, pw = (os.environ.get(k, "") for k in STAGING_ENV)
+    if label != "admin":  # 관리자 계정으로 슬쩍 넘어가지 않는다 — 보고서에 그 이름표가 적히기 때문
+        user = os.environ.get(f"FOMS_COMPARE_USER_{label.upper()}", "")
+        pw = os.environ.get(f"FOMS_COMPARE_PASSWORD_{label.upper()}", "")
+        if not (user and pw):
+            raise LookupError(f"스테이징 '{label}' 계정 환경 변수(FOMS_COMPARE_USER_{label.upper()} · _PASSWORD_)가 없습니다")
+    return base, user, pw
+
+
+def start_path(a: argparse.Namespace) -> str:
+    """주소를 안 줬을 때 준비물의 시작 주소(이름표별 따로 있으면 그것)."""
+    return DATA_START.get(f"{a.data}:{a.login}") or DATA_START.get(a.data, "/")
+
+
 def _open_real(page: Any, a: argparse.Namespace, server: Any) -> None:
     """실제 화면을 연다. 내 컴퓨터 서버면 바깥 주소(CDN 등)는 막는다 — 바깥 요청 0 이 준비물의 약속이다."""
+    label = login_label(a)
     if a.base != "staging":
         page.context.route(OUTSIDE, lambda route: route.abort())
     if server is not None:
-        login(page, server.base_url, *server.login)
-        page.goto(real_url(a.url or DATA_START.get(a.data, "/"), server.base_url))
+        login(page, server.base_url, *server.login_for(label))
+        page.goto(real_url(a.url or start_path(a), server.base_url))
     elif a.base == "staging":
-        base, user, pw = (os.environ.get(k, "") for k in STAGING_ENV)
+        base, user, pw = staging_login(label)
         if not base:
             raise LookupError(f"스테이징 주소가 없습니다: 환경 변수 {STAGING_ENV[0]}")
         login(page, base, user, pw)
@@ -258,34 +301,52 @@ def anchor_check(row: dict) -> tuple[str | None, bool]:
 
 
 def screen_shas(data: Any) -> dict[str, str]:
-    """카드가 고친 화면 파일(templates/ · static/)마다 지금 파일 지문.
+    """카드가 고친 화면 파일(templates/ · static/)마다 지금 파일 지문(파일 그대로).
 
-    파일은 장부 줄에 적힌 `root`(고친 작업 폴더)에서 찾는다. 카드를 읽는 폴더와 고친 폴더가 달라도
-    장부의 마지막 지문과 같은 파일을 재야 "다시 확인" 이 헛되이 나오지 않는다.
+    파일은 `work_roots` 가 고른 작업 폴더에서 읽는다 — 커밋 줄의 뿌리(늘 메인 폴더)는 믿지 않는다.
+    카드를 읽는 폴더와 고친 폴더가 달라도 장부의 마지막 지문과 같은 파일을 재야 "다시 확인" 이 헛되이 나오지 않는다.
+    줄바꿈만 다른 경우를 위한 LF 지문은 `screen_shas_lf`(보고서 쪽)가 함께 적는다.
     """
-    import task_card_state_load as tcl
-
-    roots: dict[str, Path] = {}
-    for row in data.edits:
-        rel = tcl.rel_path(row)
-        if rel and row.get("sha"):
-            roots[rel] = Path(str(row.get("root") or data.repo_root))
-    out = {}
-    for rel, root in roots.items():
-        p = root / rel
-        if tcl.is_screen(rel) and p.exists():
-            out[rel] = mx.file_sha256(p)
-    return out
+    return {rel: mx.file_sha256(path) for rel, path in screen_files(data).items()}
 
 
-def fill_from_cover(a: argparse.Namespace, row: dict) -> None:
-    """`--task --cover` 면 비어 있는 값은 시안 칸에서 채운다."""
+def last_report_values(data: Any, cover: int) -> dict[str, Any]:
+    """그 시안 칸의 지난 비교 보고서들에서 칸마다 가장 나중의 비어 있지 않은 값(보고서가 없어졌으면 건너뜀)."""
+    import json
+
+    found: dict[str, Any] = {}
+    done = [e for e in data.events if e.get("k") == "compare" and e.get("cover") == cover and e.get("report")]
+    for ev in reversed(done[-20:]):
+        try:
+            body = json.loads((Path(data.card_dir) / str(ev["report"])).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for key in (k[2] for k in INHERIT):
+            if body.get(key) and key not in found:
+                found[key] = body[key]
+    return found
+
+
+def fill_from_cover(a: argparse.Namespace, row: dict, last: dict[str, Any] | None = None) -> list[str]:
+    """`--task --cover` 면 비어 있는 값을 채운다: 부를 때 준 값 → 시안 칸 줄 → 그 칸의 지난 보고서(`last`).
+
+    지난 보고서에서 이어받은 값은 보고서 메모에 남길 글로 돌려준다.
+    """
     a.mockup = a.mockup or str(row.get("mockup") or "")
     a.mock_state = a.mock_state or str(row.get("state") or "")
     a.viewport = a.viewport or str(row.get("viewport") or "pc")
-    a.data = a.data or (str(row.get("data")) if row.get("data") else None)
     if a.mockup and not Path(a.mockup).is_absolute():
         a.mockup = str(REPO / a.mockup)
+    taken = []
+    for attr, row_key, report_key, label in INHERIT:
+        if getattr(a, attr, None):
+            continue
+        if row.get(row_key):
+            setattr(a, attr, str(row[row_key]))
+        elif (last or {}).get(report_key):
+            setattr(a, attr, str(last[report_key]))
+            taken.append(f"{label}={last[report_key]}")
+    return [f"지난 보고서에서 이어받음: {', '.join(taken)}"] if taken else []
 
 
 def _out_dir(a: argparse.Namespace, data: Any) -> Path:
@@ -308,7 +369,7 @@ def compare(a: argparse.Namespace) -> tuple[int, Path]:
     data, notes = None, []
     if a.task:
         data, row = _cover_row(a.task, a.cover)
-        fill_from_cover(a, row)
+        notes += fill_from_cover(a, row, last_report_values(data, a.cover))
         msg, ok = anchor_check(row)
         if msg:
             notes.append(msg)
@@ -316,6 +377,7 @@ def compare(a: argparse.Namespace) -> tuple[int, Path]:
             raise LookupError(msg)
     if not a.mockup:
         raise LookupError("--mockup 이 없습니다")
+    check_login(a)
     a.viewport = a.viewport or "pc"
     out = _out_dir(a, data)
     with tempfile.TemporaryDirectory(prefix="mockup_compare_") as td:
@@ -331,7 +393,8 @@ def compare(a: argparse.Namespace) -> tuple[int, Path]:
         else:
             code = DIFF if md.has_difference(rows) else SAME
         draw_images(out, tmp, mock, real, rows, mx.VIEWPORTS[a.viewport]["device_scale_factor"])
-    report = write_report(a, out, code, rows, notes, mock, real, screen_shas(data) if data else {})
+    report = write_report(a, out, code, rows, notes, mock, real, screen_shas(data) if data else {},
+                          screen_shas_lf(data) if data else {})
     if data is not None:
         _note_ledger(data, a, report, code)
     return code, report
@@ -358,6 +421,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name in ("--mockup", "--mock-state", "--url", "--state", "--scope", "--task", "--data", "--tree", "--out"):
         ap.add_argument(name, default=None if name not in ("--mock-state", "--state") else "")
     ap.add_argument("--viewport", default=None, choices=sorted(mx.VIEWPORTS))
+    ap.add_argument("--login", default=None, help="로그인 이름표: " + " · ".join(LOGIN_LABELS))
     ap.add_argument("--cover", type=int, default=0)
     ap.add_argument("--base", default="local", choices=("local", "staging"))
     ap.add_argument("--coverage", action="store_true")

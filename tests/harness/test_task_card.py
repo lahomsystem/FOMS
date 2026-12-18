@@ -368,6 +368,17 @@ def test_cover_records_sha_and_numbers_item(env):
     assert build_items(tcsl.load_card("work", repo_root=env / "repo"))[0]["kind"] == "cover"
 
 
+def test_cover_records_url_scope_real_state_login(env):
+    start()
+    base = ("--state", "주문 > 저장", "--viewport", "phone", "--anchor", "저장")
+    assert run("cover", f"{MOCK}:10-20", *base, "--url", "erp/x", "--scope", ".week",
+               "--real-state", "주 달력", "--login", "installer") == 0
+    row = next(r for r in events("work") if r["k"] == "cover")
+    assert (row["url"], row["scope"], row["real_state"], row["login"]) == ("erp/x", ".week", "주 달력", "installer")
+    with pytest.raises(SystemExit):  # 모르는 이름표는 못 적는다
+        run("cover", f"{MOCK}:10-20", *base, "--login", "root")
+
+
 def test_cover_bad_input_exits_2(env):
     start()
     base = ["--state", "a > b", "--viewport", "pc", "--anchor", "x"]

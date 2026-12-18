@@ -90,13 +90,20 @@ def _clean_sha(sha: str) -> str:
     return sha
 
 
-def append_commit(project_root: str, session_id: str | None, sha: str) -> None:
+def _same_dir(a: str, b: str) -> bool:
+    """두 폴더 경로가 같은 폴더면 True(대소문자 · 구분자 차이 무시)."""
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def append_commit(project_root: str, session_id: str | None, sha: str, made_in: str | None = None) -> None:
     """세션 레저에 커밋 SHA 를 append 한다(중복 무시).
 
     파라미터:
         project_root: 저장소 루트.
         session_id: 훅 session/conversation id.
         sha: 커밋 해시(abbrev 허용).
+        made_in: 실제로 커밋한 폴더. 이 원장이 놓인 폴더(project_root)와 다를 때만 엔트리 `made_in` 에 적는다
+            (메인 원장만 읽어도 어느 작업 폴더에서 커밋했는지 알게 — 시안 비교 지문용).
     """
     sha = _clean_sha(sha)
     if not sha:
@@ -108,9 +115,20 @@ def append_commit(project_root: str, session_id: str | None, sha: str) -> None:
     if not any(_sha_match(existing, sha) for existing in shas):
         shas.append(sha)
     entry["shas"] = shas
+    if made_in and not _same_dir(made_in, project_root):
+        entry["made_in"] = {**(entry.get("made_in") or {}), sha: str(made_in)}
     entry["updated_at"] = _now_iso()
     data["sessions"][sid] = entry
     save_ledger(project_root, data)
+
+
+def made_in(project_root: str, session_id: str | None) -> dict[str, str]:
+    """세션 엔트리의 `{커밋 번호: 커밋한 폴더}`. 옛 원장(칸 없음)이면 빈 dict."""
+    entry = load_ledger(project_root)["sessions"].get(normalize_session_id(session_id)) or {}
+    raw = entry.get("made_in") if isinstance(entry, dict) else None
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k).lower(): str(v) for k, v in raw.items() if k and v}
 
 
 def append_imported(project_root: str, session_id: str | None, sha: str) -> None:

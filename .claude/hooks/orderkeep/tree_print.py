@@ -28,7 +28,7 @@ cwd 의 작업 폴더 · 메인 checkout · 카드 장부 뿌리는 부를 때 �
 있거나, 줄이 하나도 없고 부른 자리가 메인이 아니거나 모르는 곳).
 `"solo"` 면 메인도 혼자 쓰는 곳처럼 지문이 다르면 바로 버린다 — 셸로 고친 `.py` · `.md` 는 장부 줄이 없어
 겹침으로 못 잡기 때문이다. `"overlap"` 이면 메인은 여러 창이 함께 쓰므로 지문이 달라졌을 때 `git diff-tree`
-로 바뀐 경로를 뽑아 이 카드의 메인 고침(`edit` · `shell` 줄 경로 · 잣대 파일 · 시안 파일)과 겹칠 때만
+로 바뀐 경로를 뽑아 이 카드의 메인 고침(창마다 `MODE_TIERS` 로 고른 줄 경로 · 잣대 파일 · 시안 파일)과 겹칠 때만
 버린다. 적을 때는 `cwd` 를 다시 보지 않고 적어 둔 값만 쓴다. 그 칸이 없는 옛 `judge_call` 은 겹침으로 본다.
 커밋 줄(`shell-commit`)은 판단에도 겹침에도 넣지 않는다. 겹침을 못 따지면(옛 트리가 치워짐 · 시간 상한을
 다 씀) 버리지 않고 '겹침을 못 따짐'으로 따로 남긴다. 버릴 때는 바뀐 경로를 까닭 글에 보탠다.
@@ -383,12 +383,12 @@ def call_fields(payload: dict[str, Any], sid: str, device: str, card: str | None
 
 # ---------------------------------------------------------------- 적을 때 견주기
 
-def _card_path(raw: Any, main: str) -> str | None:
-    """카드에 적힌 잣대 · 시안 경로를 메인에서 본 경로로. 메인 밖이면 None."""
+def _card_path(raw: Any, main: str, rel_ok: bool = True) -> str | None:
+    """카드에 적힌 잣대 · 시안 경로를 메인에서 본 경로로. 메인 밖이면 None(`rel_ok` 가 꺼지면 상대 경로도 None)."""
     if not raw or not isinstance(raw, str):
         return None
     if not os.path.isabs(raw):
-        return _pkey(raw)
+        return _pkey(raw) if rel_ok else None
     try:
         rel = os.path.relpath(os.path.normpath(raw), os.path.normpath(main))
     except ValueError:  # Windows 에서 드라이브가 다르다
@@ -397,7 +397,11 @@ def _card_path(raw: Any, main: str) -> str | None:
 
 
 def mine_paths(rows: list[dict[str, Any]], main: str) -> set[str]:
-    """이 카드가 메인에서 고친 경로(`edit` · `shell` 줄, 카드 범위 안)와 잣대 · 시안 파일.
+    """이 카드가 메인에서 고친 경로와 잣대 · 시안 파일.
+
+    고친 경로는 창마다 `MODE_TIERS` 차례로 본다(`edit` 줄이 있으면 `edit` 줄만, 없으면 `shell` 줄 — 셸 감시는 남의
+    고침도 섞어 적는다) — 그 가운데 메인 뿌리 줄(카드 범위 안). 상대 경로 잣대 · 시안은 그렇게 고른 메인 줄이 있거나
+    카드에 `edit` · `shell` 줄이 아예 없을 때만 메인 파일로 친다(작업 폴더 카드는 그 파일을 작업 폴더에서 본다).
 
     Args:
         rows: 카드 장부(`events.jsonl`) 줄들.
@@ -406,14 +410,20 @@ def mine_paths(rows: list[dict[str, Any]], main: str) -> set[str]:
     Returns:
         `_pkey` 로 맞춘 경로 집합.
     """
-    out: set[str] = set()
+    seen = list(_card_rows(rows))
+    mains: set[str] = set()
+    for sid in {who for who, _ in seen}:
+        own = [r for who, r in seen if who == sid]
+        tier = next((t for t in MODE_TIERS if any(r["k"] in t for r in own)), ())
+        mains |= {_pkey(str(r["path"])) for r in own if r["k"] in tier and _key(str(r["root"])) == _key(main)}
+    rel_ok = bool(mains) or not seen
+    out = set(mains)
     for r in rows:
         if r.get("k") == "goal":
             w = r.get("watch") or []
-            out |= {p for p in (_card_path(x, main) for x in ([w] if isinstance(w, str) else w)) if p}
-        elif r.get("k") == "cover" and (p := _card_path(r.get("mockup"), main)):
+            out |= {p for p in (_card_path(x, main, rel_ok) for x in ([w] if isinstance(w, str) else w)) if p}
+        elif r.get("k") == "cover" and (p := _card_path(r.get("mockup"), main, rel_ok)):
             out.add(p)
-    out |= {_pkey(str(r["path"])) for _, r in _card_rows(rows) if _key(str(r["root"])) == _key(main)}
     return out
 
 

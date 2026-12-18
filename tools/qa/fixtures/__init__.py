@@ -8,14 +8,20 @@
 쓰는 법(시험 · 비교 도구):
     with FixtureServer("installer_pay") as srv:
         srv.base_url   # http://127.0.0.1:<포트>
-        srv.login      # (사용자 이름, 비밀번호)
+        srv.login      # (사용자 이름, 비밀번호) — 관리자
+        srv.login_for("installer")   # 준비물이 `LOGINS` 로 내놓은 역할 계정(없는 이름표는 LookupError)
+
+역할 계정: 준비물 모듈이 `LOGINS`(이름표 → 계정 칸)와 `ENV`(서버 띄울 때 켤 환경 변수)를 내놓으면 `serve` 가 계정을 만든다.
+역할 계정의 비밀번호는 서버를 띄울 때마다 새로 지은 임시 값이고 파일 · 출력에 남기지 않는다. 내놓지 않는 준비물은 관리자 하나만 쓴다.
 """
 from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib
 import ipaddress
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -28,6 +34,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 LOGIN_USER = "qa_cmp"
 LOGIN_PASSWORD = "qa-pass-1"
 _READY = "SERVING "
+ROLE_PASSWORD_ENV = "FOMS_FIXTURE_ROLE_PASSWORD"
+LOGIN_LABELS = ("admin", "installer", "shipper")
 
 
 def _is_local(host: Any) -> bool:
@@ -82,12 +90,32 @@ def install_egress_guard(log_path: str) -> None:
     socket.socket.connect_ex = guarded_connect_ex
 
 
-def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None) -> None:
+def _make_role_users(user_cls: Any, db: Any, logins: dict[str, dict]) -> dict[str, Any]:
+    """`LOGINS` 의 역할 계정을 만든다. 비밀번호는 서버를 띄운 쪽이 환경 변수로 넘긴 임시 값."""
+    from foms.services.security.password_policy import hash_password
+
+    password = os.environ.get(ROLE_PASSWORD_ENV) or LOGIN_PASSWORD
+    users = {}
+    for label, spec in logins.items():
+        u = user_cls(username=spec["username"], password=hash_password(password), role=spec["role"],
+                     team=spec.get("team"), name=spec["name"], is_active=True)
+        if hasattr(user_cls, "password_policy_version"):
+            u.password_policy_version = 1
+        db.add(u)
+        users[label] = u
+    db.commit()
+    return users
+
+
+def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
+          logins: Optional[dict[str, dict]] = None) -> None:
     """앱을 띄우고 `seed` 로 자료를 심은 뒤 서버를 돌린다(끝나지 않는다).
 
     Args:
-        seed: 앱 모듈 묶음(`ctx`)을 받아 자료를 심는 함수. `ctx` 는 flask_app · db_session · user 를 가진다.
+        seed: 앱 모듈 묶음(`ctx`)을 받아 자료를 심는 함수. `ctx` 는 flask_app · db_session · user(관리자) ·
+            users(이름표 → 역할 계정)를 가진다.
         argv: 명령줄 인자(기본은 sys.argv).
+        logins: 역할 계정(이름표 → username · role · team · name). 없으면 관리자 하나만.
     """
     ap = argparse.ArgumentParser()
     ap.add_argument("--tree", default=str(REPO_ROOT))
@@ -124,7 +152,8 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None) -> None
     db_session.add(user)
     db_session.commit()
 
-    seed(SimpleNamespace(flask_app=flask_app, db_session=db_session, user=user))
+    users = _make_role_users(User, db_session, logins or {})
+    seed(SimpleNamespace(flask_app=flask_app, db_session=db_session, user=user, users=users))
     db_session.remove()
     print(f"SEEDED in {time.perf_counter() - t0:.1f}s", flush=True)
 
@@ -146,6 +175,7 @@ class FixtureServer:
         self.port = 0
         self.base_url = ""
         self.login = (LOGIN_USER, LOGIN_PASSWORD)
+        self.logins = {"admin": self.login}
         self._tmp = tempfile.TemporaryDirectory(prefix="foms-fixture-")
         self.egress_log = str(Path(self._tmp.name) / "egress.log")
         self._proc: Optional[subprocess.Popen] = None
@@ -154,7 +184,7 @@ class FixtureServer:
 
     def start(self) -> "FixtureServer":
         """프로세스를 띄우고 포트가 열릴 때까지 기다린다."""
-        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **self._prepare_roles()}
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
@@ -176,6 +206,22 @@ class FixtureServer:
         tail = self._log_tail()
         self.stop()
         raise RuntimeError("준비물 서버가 뜨지 못했습니다:\n" + tail)
+
+    def _prepare_roles(self) -> dict[str, str]:
+        """준비물 모듈의 `LOGINS` · `ENV` 를 읽어 역할 계정 목록을 정하고 서버에 줄 환경 변수를 돌려준다."""
+        mod = importlib.import_module(f"tools.qa.fixtures.{self.name}")
+        logins, env = getattr(mod, "LOGINS", None) or {}, dict(getattr(mod, "ENV", None) or {})
+        if logins:
+            password = secrets.token_urlsafe(12)
+            self.logins.update({label: (spec["username"], password) for label, spec in logins.items()})
+            env[ROLE_PASSWORD_ENV] = password
+        return env
+
+    def login_for(self, label: str) -> tuple[str, str]:
+        """이름표(admin · installer · shipper)에 맞는 (사용자 이름, 비밀번호). 이 준비물에 없으면 LookupError."""
+        if label not in self.logins:
+            raise LookupError(f"준비물 {self.name} 에는 로그인 이름표 '{label}' 이 없습니다(있는 것: {sorted(self.logins)})")
+        return self.logins[label]
 
     def _log_tail(self) -> str:
         """서버 로그 끝 30줄."""

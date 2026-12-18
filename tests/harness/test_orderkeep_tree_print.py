@@ -242,8 +242,8 @@ def test_main_edit_overlapping_card_edit_is_dropped(tree_env):
 
 
 def test_worktree_window_main_overlap_is_dropped(wt_env):
-    """워크트리에서 불러도 메인을 재므로, 이 카드의 잣대 파일과 겹치면 버린다."""
-    _watch("static/big1.css")
+    """워크트리에서 불러도 메인을 재므로, 이 카드의 잣대 파일(절대 경로로 메인 안을 가리킴)과 겹치면 버린다."""
+    _watch((wt_env.repo / "static" / "big1.css").as_posix())
     pre = _pre(wt_env)
     (wt_env.repo / "static" / "big1.css").write_text("y\n", encoding="utf-8")
     assert _dropped_root(_post(wt_env, pre)) == wt_env.repo.resolve() and not _written()

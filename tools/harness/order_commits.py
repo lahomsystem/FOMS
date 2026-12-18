@@ -277,6 +277,13 @@ class _ShaSet:
         return i < len(self._sorted) and self._sorted[i].startswith(key)
 
 
+def _made_dir(src: str, sha: str, made: dict[str, str]) -> str:
+    """커밋한 폴더 — 원장에 `made_in` 이 있고 그 폴더가 지금도 있으면 그것, 아니면 원장을 읽은 저장소(`src`)."""
+    key = sha.lower()
+    where = made.get(key) or next((v for k, v in made.items() if scl.sha_in_list(key, [k])), "")
+    return where if where and Path(where).is_dir() else src
+
+
 def sync_commits(project_root: str | Path, session: str | None,
                  budget_sec: float | None = None) -> list[dict]:
     """이 창이 만든 커밋 가운데 아직 안 옮긴 것을 장부로 옮기고, 새로 적은 줄을 돌려준다.
@@ -290,7 +297,7 @@ def sync_commits(project_root: str | Path, session: str | None,
             장부에 줄이 없으니 다음 부름이 이어 옮긴다. 첫 커밋 하나는 상한과 상관없이 옮긴다(늘 앞으로 간다).
     반환:
         새로 적은 `shell-commit` 줄 목록(없으면 빈 목록). 같은 커밋은 두 번 적지 않는다.
-        줄의 `root` 는 그 커밋의 원장을 읽은 저장소, `sha` 는 그 커밋 안 파일 내용의 지문이다.
+        줄의 `root` 는 커밋한 폴더(원장 `made_in`, 모르면 원장을 읽은 저장소), `sha` 는 그 커밋 안 파일 내용의 지문이다.
 
     git 은 커밋마다 `git show` 한 번, 그리고 내용 지문을 재는 `git cat-file --batch` 를 저장소마다 한 번 부른다
     (파일 수와 상관없다). 작업 폴더 파일이 커밋 안 내용과 같다고 blob 번호로 증명되는 파일은 `cat-file` 대신
@@ -311,17 +318,19 @@ def sync_commits(project_root: str | Path, session: str | None,
     planned: list[tuple[str, dict]] = []
     wanted: dict[str, list[str]] = {}  # 저장소 → git 으로 지문을 잴 blob
     local: dict[tuple[str, str], str] = {}  # (저장소, blob) → 작업 폴더 파일로 잰 지문(`tree_digest`)
-    pending = ((root, sha) for root in ledger_roots(project_root)
-               for sha in scl.session_shas(root, session))
-    for root, sha in pending:
+    roots = ledger_roots(project_root)  # 한 번만 부른다 — 두 번 부르면 결과가 달라 KeyError 가 날 수 있다
+    pending = ((root, sha) for root in roots for sha in scl.session_shas(root, session))
+    made = {root: scl.made_in(root, session) for root in roots}
+    for src, sha in pending:
         if sha in done:
             continue
         if budget_sec is not None and tried and time.monotonic() - began >= budget_sec:
             break
         tried += 1
-        shown = git_show(root, sha)
+        shown = git_show(src, sha)
         if shown is None:
             continue
+        root = _made_dir(src, sha, made.get(src, {}))
         full, files, when, blobs = shown
         full = full or sha
         if _before(when, start):

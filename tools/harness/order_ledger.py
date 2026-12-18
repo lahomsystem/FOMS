@@ -78,7 +78,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "reopened": ("session",),  # 다시 연 창(옛 줄에는 없다)
         "closed": ("ends",),
         "order": ("pick", "text", "part"),
-        "cover": ("mockup", "lines", "state", "viewport", "data", "sha", "anchor"),
+        "cover": ("mockup", "lines", "state", "viewport", "data", "sha", "anchor", "url", "scope", "real_state", "login"),
         "clause": ("order", "index", "text"),
         "goal": ("criterion", "cmd", "for", "watch"),
         "check": ("item", "kind", "auto"),

@@ -55,14 +55,14 @@ def test_shell_watch_row_in_main_keeps_worktree_window(wt_env):
     assert _written() and len(_main_moved()) == 1
 
 
-def test_main_shell_row_still_counts_for_overlap(wt_env):
-    """일하는 곳을 가르지 않은 메인 `shell` 줄도 겹침에는 든다 — 그 경로를 메인에서 다시 고치면 버린다."""
+def test_main_shell_row_of_edit_window_is_not_mine(wt_env):
+    """`edit` 줄이 있는 창의 메인 `shell` 줄은 남의 고침일 수 있어 내 파일이 아니다 — 그 경로를 메인에서 다시
+    고쳐도 겹침이 아니라 적는다(설계서 4-1). `edit` 줄이 없는 창의 메인 `shell` 줄은 `test_orderkeep_tree_print_more.py`."""
     _shell_in_main(wt_env)
     pre = _pre(wt_env)
     (wt_env.repo / "static" / "other_window.css").write_text("또 고침\n", encoding="utf-8")
-    out = _post(wt_env, pre)
-    assert _dropped_root(out) == wt_env.repo.resolve() and not _written()
-    assert OTHER not in _context(out)  # 겹침으로 버린 것이라 메인 창 글은 붙이지 않는다
+    _post(wt_env, pre)
+    assert _written() and len(_main_moved()) == 1
 
 
 # ---------------------------------------------------------------- 다른 창의 메인 `edit` 줄(카드 범위 안만)

@@ -364,6 +364,40 @@ def counted_edits(data: CardData) -> list[tuple[dict[str, Any], str]]:
     return out
 
 
+def _root_key(root: str) -> str:
+    return root.replace("\\", "/").rstrip("/").lower()
+
+
+def work_roots(data: Any) -> dict[str, Path]:
+    """지문 줄이 있는 경로마다 그 파일을 읽을 작업 폴더(설계서 3-2). `data` 는 `edits` · `repo_root` 만 쓴다.
+
+    커밋 줄(`shell-commit`)의 뿌리는 믿지 않는다 — 훅이 늘 메인 폴더로 적어 왔다. 차례:
+    그 경로의 마지막 `edit` 줄 뿌리 → 마지막 `shell` 줄 뿌리 → 카드가 주로 일한 폴더(`edit` · `shell` 줄이
+    가장 많은 뿌리) → 그 경로의 커밋 줄 뿌리 → 카드를 읽는 폴더.
+    """
+    by_kind: dict[str, dict[str, str]] = {}  # 줄 종류 → {경로: 마지막 뿌리}
+    seen: dict[str, str] = {}  # 뿌리 열쇠 → 처음 적힌 글자
+    busy: dict[str, int] = {}
+    for row in data.edits:
+        rel, root, kind = rel_path(row), str(row.get("root") or ""), str(row.get("k"))
+        if not rel or not root:
+            continue
+        by_kind.setdefault(kind, {})[rel] = root
+        if kind in ("edit", "shell"):
+            key = _root_key(root)
+            seen.setdefault(key, root)
+            busy[key] = busy.get(key, 0) + 1
+    main = seen[max(busy, key=busy.__getitem__)] if busy else ""
+    out: dict[str, Path] = {}
+    for row in data.edits:
+        rel = rel_path(row)
+        if rel and row.get("sha") and rel not in out:
+            pick = by_kind.get("edit", {}).get(rel) or by_kind.get("shell", {}).get(rel) or main \
+                or by_kind.get("shell-commit", {}).get(rel) or str(data.repo_root)
+            out[rel] = Path(pick)
+    return out
+
+
 def last_shas(data: CardData) -> dict[str, str]:
     """경로마다 고친 파일 장부의 마지막 지문(약한 줄도 본다)."""
     out: dict[str, str] = {}

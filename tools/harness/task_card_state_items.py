@@ -6,8 +6,9 @@
   `report` 와 같을 때만 센다([E1] 읽을 때 유효 조건). 손으로 덧붙인 줄은 여기서 빠진다.
   장부에는 `transcript_path` 가 없으므로, 부르는 쪽이 `subagents_dir`(`<창 번호>/subagents/`)를
   넘기면 `agent-<id>.meta.json` 이 남아 있을 때 `agentType` 이 `mockup-judge` 인지도 다시 본다.
-- 시안 칸의 합격은 그 칸의 마지막 `compare` 줄(`cover` = 항목 번호)의 보고서 지문이 맞고, 보고서의
-  `screen_shas`({경로: 지문})가 고친 파일 장부의 마지막 지문과 모두 같을 때만 유효하다.
+- 시안 칸의 합격은 그 판정 줄 바로 앞의 `compare` 줄(`cover` = 항목 번호)의 보고서 지문이 맞고, 보고서의
+  `screen_shas`({경로: 지문}) 또는 줄바꿈을 LF 로 맞춘 `screen_shas_lf` 가 고친 파일 장부의 마지막 지문과 모두 같을 때만 유효하다.
+  판정 앞에 비교가 없으면 "다시 확인"이다.
 - `already --for` 와 `goal --for` 의 번호는 카드 항목 번호(`#n`)로 읽는다.
 - 가상 항목 "셸이 장부를 건드림"의 판정 줄은 번호가 아니라 `auto: "tamper"` 칸으로 붙는다(번호는 항목이 늘면
   밀리므로). 합격 줄은 그 줄의 `upto` 번까지의 `tamper` 줄만 덮고, 그 뒤에 새 `tamper` 줄이 생기면 다시 열린다.
@@ -265,9 +266,20 @@ def _latest(rows: list[dict[str, Any]], no: int, after: str = "") -> dict[str, A
     return hits[-1] if hits else None
 
 
-def _report_ok(data: CardData, no: int) -> bool:
-    """시안 칸의 비교 보고서 지문과 화면 파일 지문이 지금 장부와 맞나."""
-    comps = [r for r in _rows(data, "compare") if int(r.get("cover") or 0) == no]
+def _compares_before(data: CardData, no: int, before: int | None) -> list[dict[str, Any]]:
+    """그 칸의 비교 줄 — `before` 가 있으면 그 줄 번호보다 앞의 것만."""
+    return [r for r in _rows(data, "compare") if int(r.get("cover") or 0) == no
+            and (before is None or int(r.get("n") or 0) < before)]
+
+
+def _report_ok(data: CardData, no: int, before: int | None = None) -> bool:
+    """시안 칸의 비교 보고서 지문과 화면 파일 지문이 지금 장부와 맞나.
+
+    `before`(판정 줄 번호)가 있으면 그 판정 바로 앞의 비교로 본다 — 판정 일꾼이 본 화면이 그때 비교한 화면이어야 하므로,
+    판정 뒤에 화면을 고치고 비교만 다시 돌려도 옛 합격이 살아나지 않는다(설계서 3-4).
+    화면 파일은 그대로(`screen_shas`)나 줄바꿈을 LF 로 맞춰 잰 값(`screen_shas_lf`, 설계서 3-3) 가운데 하나가 장부와 같으면 맞다.
+    """
+    comps = _compares_before(data, no, before)
     if not comps:
         return False
     report = Path(str(comps[-1].get("report") or ""))
@@ -276,11 +288,12 @@ def _report_ok(data: CardData, no: int) -> bool:
     if not comps[-1].get("sha") or sha256_file(report) != comps[-1].get("sha"):
         return False
     try:
-        screens = json.loads(report.read_text(encoding="utf-8")).get("screen_shas") or {}
+        body = json.loads(report.read_text(encoding="utf-8"))
+        screens, screens_lf = body.get("screen_shas") or {}, body.get("screen_shas_lf") or {}
     except (OSError, ValueError, AttributeError):
         return False
     now = last_shas(data)
-    return all(now.get(rel_path({"path": p}) or "") == sha for p, sha in screens.items())
+    return all(now.get(rel_path({"path": p}) or "") in (sha, screens_lf.get(p)) for p, sha in screens.items())
 
 
 def _cover_status(data: CardData, item: dict[str, Any], verdict: dict | None) -> tuple[str, list]:
@@ -293,7 +306,10 @@ def _cover_status(data: CardData, item: dict[str, Any], verdict: dict | None) ->
         return UNSEEN, []
     if verdict.get("result") != "pass":
         return FAIL, []
-    return (PASS, []) if _report_ok(data, item["no"]) else (RECHECK, ["비교 보고서 지문이 다름"])
+    before = int(verdict["n"]) if verdict.get("n") else None
+    if not _compares_before(data, item["no"], before):
+        return RECHECK, ["판정 전에 비교한 기록이 없음"]
+    return (PASS, []) if _report_ok(data, item["no"], before) else (RECHECK, ["비교 보고서 지문이 다름"])
 
 
 def watch_changed_at(data: CardData, goal_row: dict[str, Any]) -> str:

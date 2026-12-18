@@ -203,16 +203,14 @@ def file_added_lines(root: Path, base: str, rel: str) -> list[tuple[int, str]]:
 
 
 def task_files(card: str, repo_root: Path | None = None) -> tuple[str, list[tuple[Path, str]]]:
-    """카드의 기준 커밋과, 센 줄에 있는 화면 파일(작업 폴더 뿌리, 상대 경로). 약한 줄은 뺀다."""
+    """카드의 기준 커밋과, 센 줄에 있는 화면 파일(일한 작업 폴더, 상대 경로). 약한 줄은 뺀다."""
     import task_card_state_load as load
 
     data = load.load_card(card, repo_root)
     base = next((r.get("base_commit") for r in data.events if r.get("k") == "open"), "") or "HEAD"
-    seen: dict[tuple[str, str], tuple[Path, str]] = {}
-    for row, rel in load.counted_edits(data):
-        if load.is_screen(rel):
-            root = Path(str(row.get("root") or data.repo_root))
-            seen[(str(root), rel)] = (root, rel)
+    roots = load.work_roots(data)  # 커밋 줄의 뿌리(늘 메인 폴더)가 아니라 일한 폴더에서 읽는다
+    seen = {rel: (roots.get(rel) or Path(str(row.get("root") or data.repo_root)), rel)
+            for row, rel in load.counted_edits(data) if load.is_screen(rel)}
     return str(base), list(seen.values())
 
 

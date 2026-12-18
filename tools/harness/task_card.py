@@ -238,6 +238,9 @@ def _add_mockup_parsers(sub: Any) -> None:
     c.add_argument("--viewport", required=True, choices=ci.VIEWPORTS)
     c.add_argument("--data", default="")
     c.add_argument("--anchor", required=True)
+    for opt in ("--url", "--scope", "--real-state"):  # 실제 화면 주소 · 견줄 영역 · 실제 화면의 상태(없으면 비교 때 지난 보고서 값)
+        c.add_argument(opt, default="")
+    c.add_argument("--login", default="", choices=("", *ci.LOGIN_LABELS))  # 이름표만 — 계정 · 비밀번호는 안 적는다
     u = sub.add_parser("uncover")
     u.add_argument("item", type=int)
     u.add_argument("--pick", required=True)

@@ -18,6 +18,7 @@ from task_card_state_items import TAMPER, _tamper_after, build_items
 from task_card_state_reasons import mockup_by_file
 
 VIEWPORTS = ("pc", "tablet", "tablet-portrait", "phone")
+LOGIN_LABELS = ("admin", "installer", "shipper")  # 시안 비교 로그인 이름표(tools/qa/fixtures · mockup_compare 와 같은 낱말)
 KINDS = ("화면", "동작", "돈", "글", "목표", "기타")
 
 
@@ -45,7 +46,8 @@ def cmd_cover(a: argparse.Namespace) -> int:
     if not 1 <= start <= end <= total:
         raise b.CmdError(f"줄 범위가 시안 파일({total}줄) 밖입니다: {start}-{end}")
     row = b._ev(data.name, "cover", "cover", mockup=stored, lines=f"{start}-{end}", state=a.state,
-              viewport=a.viewport, data=a.data, sha=tcsl.sha256_file(abs_path), anchor=a.anchor)
+              viewport=a.viewport, data=a.data, sha=tcsl.sha256_file(abs_path), anchor=a.anchor,
+              url=a.url, scope=a.scope, real_state=a.real_state, login=a.login)
     no = next(it["no"] for it in build_items(b._load(data.name)) if it["row"].get("n") == row["n"])
     print(f"시안 칸 #{no} 을 적었습니다({stored} 줄 {row['lines']})")
     if not stored.lower().endswith((".html", ".htm")):  # 받기는 한다(기존 카드를 깨지 않게) — 기간 보고가 따로 센다

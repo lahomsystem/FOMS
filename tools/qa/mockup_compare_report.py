@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import re
 import sys
@@ -89,6 +90,28 @@ def words_table(texts: list[str]) -> list[str]:
     return lines
 
 
+# ---------------- 화면 파일 지문 ----------------
+def screen_files(data: Any) -> dict[str, Path]:
+    """카드가 고친 화면 파일(templates/ · static/)과 그 파일을 읽을 자리 — 작업 폴더는 `work_roots` 가 고른다."""
+    import task_card_state_load as tcl
+
+    return {rel: root / rel for rel, root in tcl.work_roots(data).items()
+            if tcl.is_screen(rel) and (root / rel).exists()}
+
+
+def screen_shas_lf(data: Any) -> dict[str, str]:
+    """`screen_shas` 와 같은 파일을 CRLF 를 LF 로 맞춰 잰 지문(설계서 3-3). 글 파일만 — 널 바이트가 든 파일은 뺀다.
+
+    작업 폴더는 줄바꿈이 CRLF 이고 커밋 줄의 지문은 LF 로 잰 값이라, 파일 그대로만 재면 어긋난다.
+    """
+    out = {}
+    for rel, path in screen_files(data).items():
+        body = path.read_bytes()
+        if b"\0" not in body:
+            out[rel] = hashlib.sha256(body.replace(b"\r\n", b"\n")).hexdigest()
+    return out
+
+
 # ---------------- 보고서 ----------------
 def report_md(a: argparse.Namespace, code: int, rows: list[dict], notes: list[str], real: dict | None) -> str:
     out = [f"# 시안 비교 — {CODE_NAMES[code]} (끝 코드 {code})", "",
@@ -103,14 +126,16 @@ def report_md(a: argparse.Namespace, code: int, rows: list[dict], notes: list[st
 
 
 def write_report(a: argparse.Namespace, out: Path, code: int, rows: list[dict], notes: list[str],
-                 mock: dict, real: dict | None, shas: dict[str, str]) -> Path:
+                 mock: dict, real: dict | None, shas: dict[str, str],
+                 shas_lf: dict[str, str] | None = None) -> Path:
     """report.md · report.json 을 쓰고 report.json 경로를 돌려준다."""
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.md").write_text(report_md(a, code, rows, notes, real), encoding="utf-8")
     body = {"schema": "mockup-compare/1", "code": code, "verdict": CODE_NAMES[code], "notes": notes,
             "mockup": a.mockup, "mockup_sha": mx.file_sha256(Path(a.mockup)), "mock_state": a.mock_state,
             "url": a.url, "data": a.data, "state": a.state, "viewport": a.viewport, "scope": a.scope,
-            "screen_shas": shas,
+            "login": getattr(a, "login", None),
+            "screen_shas": shas, "screen_shas_lf": shas_lf or {},
             "rows": [{k: r[k] for k in ("item", "mock", "real", "verdict", "diffs")} for r in rows]}
     path = out / "report.json"
     path.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
