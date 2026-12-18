@@ -27,7 +27,7 @@
   <script data-foms-run-once src="{{ url_for('static', filename='js/foms/foms-qr-scan.js') }}?v=20261002a" defer></script>
   {# 시공팀 휴무 신청(설계서 2026-12-17-installer-dayoff-and-notices §1) — 시공팀만 싣는다. 창 → 목록 순서. #}
   {% if _construction_only %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218f">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218g">
   <script data-foms-run-once src="{{ url_for('static', filename='js/construction/dayoff-sheet.js') }}?v=20261218a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/construction/dayoff-mine.js') }}?v=20261217b" defer></script>
   {% endif %}

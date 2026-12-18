@@ -209,4 +209,6 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .erp-scheduler-off {
   margin-left: 8px; background: #FFE7EC; color: #D64A6B; border-radius: 6px; padding: 1px 7px;
   font-weight: 700; font-size: calc(12px * var(--foms-fs, 1)); white-space: nowrap;
+  /* 여러 명이 쉬는 날 숫자 딱지(오른쪽 끝)를 밀어내지 않게 — 남는 자리만큼 줄고 넘치면 '…'(12-18 사장님 「이대로 고쳐」). */
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
