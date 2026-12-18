@@ -43,6 +43,36 @@ def _photo(width: int = 4032, height: int = 3024):
     return np.clip(noisy, 0, 255).astype(np.uint8)
 
 
+def _natural_photo(width: int = 4032, height: int = 3024):
+    """무늬 없는 보통 사진 흉내(자연 사진의 1/f 결 + 벽 · 가구 같은 곧은 모서리와 색 면 + 센서 잡티, JPG 95 로 약 5MB).
+
+    결이 고운 _photo() 는 JPG 품질을 낮출수록 무늬가 뭉개져 점수가 오히려 오른다(0.8 32dB → 0.4 37dB).
+    그래서 '화질을 낮추면 잡히는가'는 이 그림으로 잰다(크롬 실측 0.8 29.7 · 0.6 28.6 · 0.4 27.9 · 0.1 24.9dB, 2026-12-18 판정).
+    저장소가 공개라 실제 현장 사진 대신 만든 그림을 쓴다."""
+    from PIL import ImageDraw, ImageFilter
+
+    rng = np.random.default_rng(1218)
+    fy = np.fft.fftfreq(height)[:, None]
+    fx = np.fft.rfftfreq(width)[None, :]
+    f = np.sqrt(fx ** 2 + fy ** 2)
+    f[0, 0] = 1
+    chans = []
+    for _ in range(3):
+        spec = (rng.normal(size=f.shape) + 1j * rng.normal(size=f.shape)) / f
+        spec[0, 0] = 0
+        ch = np.fft.irfft2(spec, s=(height, width))
+        chans.append((ch - ch.mean()) / ch.std())
+    im = Image.fromarray(np.clip(128 + 40 * np.stack(chans, -1), 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    for _ in range(40):
+        x0, y0 = rng.integers(0, width - 400), rng.integers(0, height - 300)
+        fill = tuple(int(v) for v in rng.integers(0, 255, 3))
+        d.rectangle([x0, y0, x0 + rng.integers(100, 900), y0 + rng.integers(80, 700)], fill=fill, outline=(20, 20, 20), width=6)
+    im = im.filter(ImageFilter.GaussianBlur(1.2))
+    arr = np.asarray(im).astype(float) + rng.normal(0, 5, (height, width, 3))
+    return np.clip(arr, 0, 255).astype(np.uint8)
+
+
 def _encode(arr, fmt: str, **kw) -> bytes:
     buf = io.BytesIO()
     Image.fromarray(arr).save(buf, fmt, **kw)
@@ -133,8 +163,9 @@ def test_construction_complete_screen_sends_small_photo_to_server(page, direct) 
     R2 로 원본이 나가도 시험이 통과했다)."""
     m = _GATE_CALL.search(_GATE.read_text(encoding="utf-8"))
     assert m, "시공 완료 창의 묶음 올리기 호출을 못 찾음"
-    src = _photo()
+    src = _natural_photo()
     data = _encode(src, "JPEG", quality=95)
+    assert 5_000_000 <= len(data) <= 12_000_000, len(data)  # 원문의 5~10MB 대
     page.sent.clear()
     page.evaluate(_RUN_GATE, [m.group(1), base64.b64encode(data).decode(), direct])
     assert len(page.sent) == 1, len(page.sent)
@@ -143,7 +174,8 @@ def test_construction_complete_screen_sends_small_photo_to_server(page, direct) 
     jpeg = body[body.index(b"\xff\xd8\xff"): body.rindex(b"\xff\xd9") + 2]
     img = Image.open(io.BytesIO(jpeg))
     assert max(img.size) == 1920
-    assert _psnr(img, src) >= 30
+    # 지금 설정(품질 0.8)은 29.7dB. 시공 완료 창 품질을 0.6 아래로 낮추면 28.6dB 이하라 여기서 깨진다.
+    assert _psnr(img, src) >= 29.2, _psnr(img, src)
 
 
 def test_pasted_png_photo_becomes_small_jpeg(page) -> None:
