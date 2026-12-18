@@ -1,0 +1,103 @@
+"""사진 줄이기를 진짜 브라우저에서 돌려 크기와 화질을 잰다(2026-12-18, 판정 일꾼: 글자만 보는 시험으론 화질 저하를 못 잡음).
+
+사장님 원문 목표: "폰으로 찍은 초고화질 사진(5~10MB)을 눈에 띄는 화질 저하 없이 가벼운 용량(수백 KB)으로 자동 압축·축소".
+공용 줄이기(static/js/runtime/upload-progress.js 의 compressImageFile)를 크롬에서 그대로 부른다.
+주 CI 에는 브라우저가 없어 건너뛴다(이 컴퓨터 · 판정 일꾼이 돌린다).
+"""
+from __future__ import annotations
+
+import base64
+import io
+import math
+from pathlib import Path
+
+import pytest
+
+np = pytest.importorskip("numpy")
+Image = pytest.importorskip("PIL.Image")
+sync_api = pytest.importorskip("playwright.sync_api")
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "static/js/runtime/upload-progress.js"
+
+_RUN = """async ([name, b64, type, pngToJpeg]) => {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const f = new File([bytes], name, {type});
+  const o = await window.compressImageFile(f, {quality: 0.8, pngToJpeg});
+  const ab = new Uint8Array(await o.arrayBuffer()); let st = '';
+  for (let i = 0; i < ab.length; i += 0x8000) st += String.fromCharCode.apply(null, ab.subarray(i, i + 0x8000));
+  return {size: o.size, type: o.type, name: o.name, b64: btoa(st)};
+}"""
+
+
+def _photo(width: int = 4032, height: int = 3024):
+    """결이 고운 폰 사진 흉내(방충망 · 블라인드 같은 2~3픽셀 무늬 + 잡티). 무늬가 고울수록 거칠게 줄이면 바둑판 무늬가 생긴다."""
+    rng = np.random.default_rng(1218)
+    x = np.arange(width)[None, :]
+    y = np.arange(height)[:, None]
+    base = 128 + 55 * np.sin(2 * np.pi * x / 2.6) * np.cos(2 * np.pi * y / 3.1) + 30 * np.sin(2 * np.pi * (x + y) / 900)
+    noisy = base[..., None] * np.array([1.0, 0.95, 0.9]) + rng.normal(0, 6, (height, width, 3))
+    return np.clip(noisy, 0, 255).astype(np.uint8)
+
+
+def _encode(arr, fmt: str, **kw) -> bytes:
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, fmt, **kw)
+    return buf.getvalue()
+
+
+@pytest.fixture(scope="module")
+def page():
+    with sync_api.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as exc:  # 브라우저가 깔리지 않은 곳(주 CI)
+            pytest.skip(f"크롬 없음: {exc}")
+        pg = browser.new_page()
+        pg.set_content("<!doctype html><html><body></body></html>")
+        pg.add_script_tag(content=SCRIPT.read_text(encoding="utf-8"))
+        yield pg
+        browser.close()
+
+
+def _shrink(page, name: str, data: bytes, mime: str, png_to_jpeg: bool):
+    r = page.evaluate(_RUN, [name, base64.b64encode(data).decode(), mime, png_to_jpeg])
+    out = base64.b64decode(r["b64"])
+    return r, out, Image.open(io.BytesIO(out))
+
+
+def _psnr(out_img, src) -> float:
+    ref = np.asarray(Image.fromarray(src).resize(out_img.size, Image.LANCZOS)).astype(float)
+    got = np.asarray(out_img.convert("RGB")).astype(float)
+    return 10 * math.log10(255 ** 2 / np.mean((got - ref) ** 2))
+
+
+def test_big_phone_photo_shrinks_to_hundreds_of_kb_without_visible_loss(page) -> None:
+    src = _photo()
+    data = _encode(src, "JPEG", quality=95)
+    assert 5 * 1024 * 1024 <= len(data) <= 12 * 1024 * 1024, len(data)  # 원문의 5~10MB 대
+    r, out, img = _shrink(page, "IMG_1218.jpg", data, "image/jpeg", True)
+    assert r["type"] == "image/jpeg"
+    assert max(img.size) == 1920
+    assert len(out) < 900 * 1024, len(out)  # 수백 KB
+    # 기본값('낮음')으로 줄이면 이 사진은 약 25dB(바둑판 무늬). '높음'이면 30dB 를 넘는다.
+    assert _psnr(img, src) >= 30, _psnr(img, src)
+
+
+def test_pasted_png_photo_becomes_small_jpeg(page) -> None:
+    src = _photo(3000, 2000)
+    data = _encode(src, "PNG")
+    r, out, img = _shrink(page, "capture-20261218-101010.png", data, "image/png", True)
+    assert r["type"] == "image/jpeg" and r["name"].endswith(".jpg")
+    assert len(out) < 900 * 1024, len(out)
+    assert max(img.size) == 1920  # 화질 기준은 위 폰 사진 시험이 맡는다(이 그림은 줄이는 폭이 작아 전후 차가 2dB 뿐)
+
+
+def test_drawing_and_transparent_png_stay_png(page) -> None:
+    src = _photo(3000, 2000)
+    r, _, _ = _shrink(page, "drawing.png", _encode(src, "PNG"), "image/png", False)
+    assert r["type"] == "image/png"
+    rgba = np.dstack([src, np.full(src.shape[:2], 128, np.uint8)])
+    r, _, _ = _shrink(page, "logo.png", _encode(rgba, "PNG"), "image/png", True)
+    assert r["type"] == "image/png"
