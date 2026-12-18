@@ -10,6 +10,7 @@ from typing import Any, Optional
 from foms.services.notifications.installer_notice_text import construction_home_link
 from foms.services.notifications.shipment_change import shipment_change_deep_link
 from foms.services.notifications.shipment_load_change import near_install_date
+from foms.services.orders import remake_state as rs
 
 SHIPMENT_URL = "/erp/shipment"
 CONSTRUCTION_TEAM = "CONSTRUCTION"  # 시공 기사님 팀 코드(muted_teams.NOTIFICATION_MUTED_TEAMS 와 같다)
@@ -38,8 +39,8 @@ def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = 
     PC: 출고 탭 맨 위 재시공 묶음에서 그 주문 줄을 고르게 한다(``remake=1``). 묶음은 아직 안 끝난 재시공만 담으므로
     재방문을 마친 뒤 옛 알림을 누르면 묶음에 그 주문이 없다 — 그래서 시공일(``date=``)도 함께 실어, 묶음에 없으면
     그날 출고표의 그 줄을 짚는다(시공일이 없으면 날짜 없이).
-    날짜는 재방문 날(가장 나중 재시공 건의 ``visit.date``)이 있으면 그날 — 출고표에 재시공 품목 줄이 따로 서는 날이고, PC 묶음도
-    그날을 보여 준다(12-18 판정: 처음 시공일을 열면 지난 날의 원래 품목 줄이 짚혔다). 재방문 날이 없으면 시공일.
+    날짜는 열린 재시공 건의 재방문 날(``visit.date``)이 있으면 그날 — 출고표에 재시공 품목 줄이 따로 서는 날이고, PC 묶음도
+    그날을 보여 준다(12-18 판정: 처음 시공일을 열면 지난 날의 원래 품목 줄이 짚혔다). 재방문 날이 없거나 재시공이 끝났으면 시공일.
     폰: 출고 화면에 재시공 묶음이 없다(dashboard.py ``ship_omit_pc_table``). 그 날짜 출고표에서 그 줄을 짚고,
     시공일이 아직 없으면 ``None`` — 부르는 쪽이 폰 주문 상세를 연다(12-18 사장님 "그 주문 날짜 출고표").
     """
@@ -57,16 +58,12 @@ def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = 
 
 
 def remake_visit_day(order_sd: Any) -> str:
-    """가장 나중(번호가 큰) 재시공 건의 재방문 날 ``YYYY-MM-DD`` — 취소 건은 빼고, 날이 아직 없으면 빈 글."""
-    remake = order_sd.get("remake") if isinstance(order_sd, dict) else None
-    cycles = remake.get("cycles") if isinstance(remake, dict) else None
-    live = [c for c in (cycles if isinstance(cycles, list) else [])
-            if isinstance(c, dict) and c.get("status") != "CANCELLED"]
-    if not live:
-        return ""
-    last = max(live, key=lambda c: int(c.get("no") or 0) if str(c.get("no") or "").isdigit() else 0)
-    visit = last.get("visit") if isinstance(last.get("visit"), dict) else {}
-    day = str(visit.get("date") or "").strip()[:10]
+    """열린 재시공 건의 재방문 날 ``YYYY-MM-DD`` — 열린 건이 없거나 날이 아직 없으면 빈 글.
+
+    닫힌 건(재방문까지 마침)의 날은 일정 칸에 ``remake_done`` 으로만 남고 출고표는 그 종류를 불러오지 않는다 — 그날을 열면
+    그 주문 줄이 없다(12-18 판정). 그래서 닫힌 · 취소 건은 빈 글을 내고, 부르는 쪽이 시공일로 간다.
+    """
+    day = str(rs.visit_date(rs.open_cycle(order_sd)) or "").strip()[:10]
     return day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
 
 
