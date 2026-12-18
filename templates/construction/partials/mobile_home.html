@@ -95,7 +95,7 @@
   {#- 휴무 신청 단추(시안 2026-12-17-installer-dayoff_mockup.html 258줄 · 12-18 사장님 '첫 화면 단추도 넣기') — 시공팀만.
       누르면 dayoff-mine.js 가 신청 창을 띄우고, 기다리는 신청 수를 '대기 N' 으로 채운다. -#}
   {%- if current_user and (current_user.team or '') == 'CONSTRUCTION' %}
-  <a class="fld-listlink fld-listlink--dayoff" href="{{ url_for(_self, dayoff='1') }}" data-foms-dayoff-open><i class="fas fa-moon" aria-hidden="true"></i>휴무 신청<span class="fdo-home-cnt" data-foms-dayoff-wait hidden></span></a>
+  <a class="fld-listlink fld-listlink--dayoff" href="{{ url_for(_self, dayoff='1') }}" data-foms-dayoff-open>🌙 휴무 신청<span class="fdo-home-cnt" data-foms-dayoff-wait hidden></span></a>
   {%- endif %}
 </section>
 
