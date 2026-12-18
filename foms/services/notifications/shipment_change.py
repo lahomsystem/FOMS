@@ -41,13 +41,18 @@ from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
+from foms.services.notifications.date_change import date_change_fields
 from foms.services.notifications.facts import safe_facts
+from foms.services.notifications.shipment_change_items import (
+    forget_item_dates,
+    moved_item_days,
+    remember_item_dates,
+)
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.shipment_change_alerts import (
     _chip_customer_name,
     _dates_to_md,
     _is_initial_date_assignment,
-    _split_date_tokens,
 )
 from models import Notification, Order, User
 
@@ -130,25 +135,18 @@ def _format_message(order_id: int, from_md: str, to_md: str) -> str:
     return _MESSAGE_TEMPLATE.format(order_id=int(order_id), from_md=from_md, to_md=to_md)
 
 
-def _single_iso_date(value: Any) -> Optional[str]:
-    """날짜가 딱 하나일 때만 ``YYYY-MM-DD`` 로 돌려준다(여러 날이거나 못 읽으면 ``None``)."""
-    tokens = _split_date_tokens(value)
-    if len(tokens) != 1:
-        return None
-    token = tokens[0]
-    normalized = _normalize_date_to_yyyymmdd(token) or _normalize_date_to_yyyymmdd(
-        token.replace("/", "-").replace(".", "-")
-    )
-    return str(normalized) if normalized else None
-
-
 def _shipment_facts(
-    from_dates: Any, to_dates: Any, previous: Optional[dict] = None
+    from_dates: Any,
+    to_dates: Any,
+    previous: Optional[dict] = None,
+    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
 ) -> Optional[dict]:
-    """``shipment_date_changed`` 사실 칸. 합칠 때는 처음 ``date_from`` 을 지키고 ``date_to`` 만 새로 쓴다."""
+    """``shipment_date_changed`` 사실 칸(:func:`date_change_fields`). 옮김을 합칠 때는 처음 ``date_from`` 을 지킨다."""
     old = previous if isinstance(previous, dict) else {}
-    date_from = old.get("date_from") or _single_iso_date(from_dates)
-    return safe_facts("shipment_date_changed", date_from=date_from, date_to=_single_iso_date(to_dates))
+    fields = date_change_fields(from_dates, to_dates, item_move)
+    if "date_to" in fields and old.get("date_from") and "date_to" in old:
+        fields["date_from"] = old["date_from"]
+    return safe_facts("shipment_date_changed", **fields)
 
 
 def _original_from(previous_message: Optional[str], fallback_from_md: str) -> str:
@@ -329,6 +327,7 @@ def _upsert_alert_notification(
     actor_name: str,
     from_dates: Any = None,
     to_dates: Any = None,
+    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
 ) -> tuple[Notification, bool]:
     """60초 debounce — merge 대상이 있으면 갱신하고, 없으면 새로 만든다.
 
@@ -352,7 +351,7 @@ def _upsert_alert_notification(
     if prev is not None:
         prev.title = title
         prev.message = _format_message(order_id, _original_from(prev.message, from_md), to_md)
-        merged = _shipment_facts(from_dates, to_dates, prev.facts)
+        merged = _shipment_facts(from_dates, to_dates, prev.facts, item_move)
         if merged is not None:
             prev.facts = merged
         return prev, False
@@ -364,7 +363,7 @@ def _upsert_alert_notification(
         actor_user_id=actor_user_id,
         actor_name=actor_name,
         now=now,
-        facts=_shipment_facts(from_dates, to_dates),
+        facts=_shipment_facts(from_dates, to_dates, item_move=item_move),
     )
     return notif, True
 
@@ -377,6 +376,7 @@ def apply_shipment_change_alert(
     to_dates: Any,
     actor_user_id: Optional[int] = None,
     actor_name: str = "",
+    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
 ) -> Optional[ShipmentAlertDispatch]:
     """커밋 **전** 호출: 알림을 생성하거나 60초 debounce merge 한다.
 
@@ -414,6 +414,7 @@ def apply_shipment_change_alert(
         actor_name=actor_name,
         from_dates=from_dates,
         to_dates=to_dates,
+        item_move=item_move,
     )
     return ShipmentAlertDispatch(
         notification_id=int(notif.id),
@@ -526,6 +527,7 @@ def _apply_pending_alerts(session: Session) -> None:
             to_dates=change["to"],
             actor_user_id=actor_user_id,
             actor_name=actor_name,
+            item_move=moved_item_days(session, order),  # 날짜가 바뀐 제품의 (빠진 날, 생긴 날)
         )
         if dispatch is None:
             continue
@@ -582,15 +584,21 @@ def register_shipment_change_alert_listener() -> None:
         return
     _LISTENERS_REGISTERED = True
 
+    @event.listens_for(Session, "before_flush")
+    def _shipment_alert_before_flush(session, flush_context, instances):
+        remember_item_dates(session)
+
     @event.listens_for(Session, "before_commit")
     def _shipment_alert_before_commit(session):
         _apply_pending_alerts(session)
 
     @event.listens_for(Session, "after_commit")
     def _shipment_alert_after_commit(session):
+        forget_item_dates(session)
         _finalize_pending_alerts(session)
 
     @event.listens_for(Session, "after_soft_rollback")
     def _shipment_alert_after_soft_rollback(session, previous_transaction):
         # 롤백된 트랜잭션의 알림 id 는 존재하지 않는다 — 다음 커밋으로 새어가면 안 된다.
         session.info.pop(_PENDING_DISPATCH, None)
+        forget_item_dates(session)

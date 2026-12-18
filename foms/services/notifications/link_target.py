@@ -37,6 +37,7 @@ from foms.services.notifications.open_path import open_path  # noqa: F401 — �
 from foms.services.notifications.partner_push import PARTNER_NOTIFICATION_TYPES
 from foms.services.notifications.production_defect_notice import NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT
 from foms.services.notifications.shipment_change import shipment_change_deep_link
+from foms.services.notifications.shipment_load_change import near_install_date
 from foms.services.notifications.regional_missing_alert import NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION
 from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL
 from foms.services.production.floor_alarm_text import PREFIX as FLOOR_ALARM_PREFIX
@@ -197,6 +198,12 @@ def _shipment_url(facts: dict, order_sd: Any) -> str:
     return SHIPMENT_URL
 
 
+def _load_change_url(facts: dict, order_sd: Any) -> str:
+    """상차지 변경 — 사실 칸(바뀐 제품의 시공일) 날 출고판. 사실 칸 없는 옛 알림은 오늘 · 내일 시공일, 그다음 주문 시공일."""
+    near = None if _fact_date(facts) else near_install_date(order_sd)
+    return f"{SHIPMENT_URL}?date={near}" if near else _shipment_url(facts, order_sd)
+
+
 def order_screen_url(oid: int, order_sd: Any, recipient: Any, *, phone: bool, freelancer: bool = False,
                      facts: Optional[dict] = None) -> str:
     """4-0 '그 주문 화면' — 받는 사람의 팀 · 폰인지에 따라."""
@@ -335,7 +342,7 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
     if n_type == "PARTNER_CONSTRUCTION_REQUESTED":
         return _shipment_url(facts, None)
     if n_type == "SHIPMENT_LOAD_CHANGED":
-        return _shipment_url(facts, order_sd) if oid else SHIPMENT_URL
+        return _load_change_url(facts, order_sd) if oid else SHIPMENT_URL
     if n_type == "DRAWING_AGENT_NOTE":
         return "/erp/drawing-workbench/agent-note"
     if n_type == BRAIN_CHANGE_REQUEST_TYPE:

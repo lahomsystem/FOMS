@@ -143,15 +143,17 @@ def _sheet_numbers(sheets: Optional[Sequence[Any]]) -> Optional[List[int]]:
 
 
 def _build_facts(fact_kind: Optional[str], detail: str, *, sheets: Optional[Sequence[Any]],
-                 count: Optional[int], date_from: Optional[str], date_to: Optional[str]) -> Optional[dict]:
+                 count: Optional[int], date_from: Optional[str], date_to: Optional[str],
+                 date: Optional[str] = None) -> Optional[dict]:
     """알림 사실 칸. 칸을 못 적어도(검사 실패) 알림 만들기는 계속하도록 None 을 낸다."""
     if not fact_kind:
         return None
     try:
         if fact_kind == "construction_date":
-            if date_from is None and date_to is None:
+            if date_from is None and date_to is None and date is None:
                 date_from, date_to = _parse_move(detail)
-            return make_facts(fact_kind, date_from=date_from, date_to=date_to)
+            return make_facts(fact_kind, **{k: v for k, v in (("date_from", date_from), ("date_to", date_to),
+                                                              ("date", date)) if v is not None})
         if fact_kind == "drawing_hotfix":
             return make_facts(fact_kind, sheets=_sheet_numbers(sheets))
         if fact_kind == "item_cancelled":
@@ -223,13 +225,13 @@ def _find_recent_notification(
 
 
 def _alert_text(order: Order, kind: str, detail: str, explicit: Optional[str], *, sheets: Optional[Sequence[Any]],
-                count: Optional[int], date_from: Optional[str], date_to: Optional[str]):
+                count: Optional[int], date_from: Optional[str], date_to: Optional[str], date: Optional[str] = None):
     """알림 글 한 벌 ``(라벨, 제목, 본문, 사실 종류, 사실 칸)``. 사실 칸을 못 적었으면 사실 종류도 None."""
     label = _KIND_LABEL.get(kind, "주문 변경")
     title = f"{_title_prefix(label)}{_customer_name(order)}"
     message = f"주문 #{order.id} — {label}" + (f" ({detail})" if detail else "")
     fact_kind = explicit if explicit in DRAWING_FACT_KINDS else _fact_kind(kind, detail)
-    facts = _build_facts(fact_kind, detail, sheets=sheets, count=count, date_from=date_from, date_to=date_to)
+    facts = _build_facts(fact_kind, detail, sheets=sheets, count=count, date_from=date_from, date_to=date_to, date=date)
     if facts is None:
         fact_kind = None  # 사실 칸을 못 적었으면 제목 앞머리로 합치기를 가른다
     return label, title, message, fact_kind, facts
@@ -276,6 +278,7 @@ def apply_production_change_alert(
     count: Optional[int] = None,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    date: Optional[str] = None,
 ) -> Tuple[List[Notification], bool]:
     """생산 파이프라인 게이트 통과 시 생산 담당 팀 알림을 생성/갱신한다(커밋 전 호출).
 
@@ -300,6 +303,7 @@ def apply_production_change_alert(
         count: 취소된 제품 수(``item_cancel`` 의 ``facts.count``).
         date_from, date_to: 시공일 변경의 옛 · 새 날짜(``YYYY-MM-DD``). 안 주면 본문 ``7/6 → 7/4`` 에서 읽는다
             (연도는 오늘과 가장 가까운 해로 맞춘다).
+        date: 늘리기만 했으면 생긴 날, 줄이기만 했으면 남은 날(:func:`~foms.services.notifications.date_change.date_change_fields`).
 
     Returns:
         ``(notifications, created_any)``. 비생산 단계·비ERP면 ``([], False)``. 리스트는
@@ -320,7 +324,7 @@ def apply_production_change_alert(
         floor_alarm.note(db, _FLOOR_KIND[kind], order.id, {"id": actor_user_id, "name": actor_name}, detail=message_detail,
                          **(floor_material or {}))
     label, title, message, fact_kind, facts = _alert_text(
-        order, kind, detail, explicit, sheets=sheets, count=count, date_from=date_from, date_to=date_to)
+        order, kind, detail, explicit, sheets=sheets, count=count, date_from=date_from, date_to=date_to, date=date)
     now = now_utc_naive()
     notifications: List[Notification] = []
     created_any = False

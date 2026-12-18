@@ -111,6 +111,9 @@ def test_tap_opens_the_shipment_board_of_that_order_install_day() -> None:
     row = Notification(order_id=1, notification_type=NOTIFICATION_TYPE)
     assert open_target(row, sd, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
     assert open_target(Notification(notification_type=NOTIFICATION_TYPE), sd, None, phone=True).url == "/erp/shipment"
+    # 주문 칸은 닷새 뒤인데 제품 하나가 내일 시공이라 폰이 울렸으면 — 내일 출고판(폰을 울린 날)이 열린다.
+    mixed = {"schedule": {"construction": {"date": _d(5)}}, "items": [{"construction_date": _d(1)}]}
+    assert open_target(row, mixed, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
 
 def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -> None:
     oid = _order()
@@ -276,3 +279,21 @@ def test_idx_refs_notify_by_uid_and_merge_with_uid_refs(app, client, _pushes) ->
     uid0 = db_session.get(Order, oid).structured_data["items"][0]["uid"]
     _save(client, oid, {uid0: 1})
     assert _notifs(oid) == []
+
+
+def test_tap_opens_the_board_of_the_changed_item_install_day(app, client) -> None:
+    """붙박이장은 오늘, 아일랜드는 내일 시공 — 아일랜드 상차지를 바꾸면 내일 출고판이 열린다."""
+    oid = _order(days=0)
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["items"][0]["construction_date"] = _d(1)
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    _user(INSTALLER, team="CONSTRUCTION")
+    _login(client)
+    _save(client, oid, {U1: 2})
+    (row,) = _notifs(oid)
+    assert row.facts == {"kind": "shipment_load_changed", "date": _d(1)}
+    sd_now = db_session.get(Order, oid).structured_data
+    assert open_target(row, sd_now, None, phone=True).url == f"/erp/shipment?date={_d(1)}"

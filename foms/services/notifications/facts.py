@@ -28,6 +28,7 @@ FACT_KINDS = PRODUCTION_CHANGE_KINDS + (
     'urgent_call',
     'order_content_changed',
     'shipment_date_changed',
+    'shipment_load_changed',
     'naver_app_expiry',
     'drawing_file_removed',
     'drawing_handoff_due',

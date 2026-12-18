@@ -136,7 +136,14 @@ def _date_changed_tail(facts: Mapping[str, Any]) -> str:
     if moved:
         return moved
     after = _md(facts.get("date_to"))
-    return f"시공일이 {after}로 바뀌었습니다" if after else "시공일이 바뀌었습니다. 확인해 주세요"
+    if after:
+        return f"시공일이 {after}로 바뀌었습니다"
+    gone, added = _md(facts.get("date_from")), _md(facts.get("date"))
+    if gone:  # 이틀 → 하루: 빠진 날만
+        return f"{gone} 시공일이 빠졌습니다"
+    if added:  # 하루 → 이틀: 늘어난 날만
+        return f"{added} 시공일이 추가됐습니다"
+    return "시공일이 바뀌었습니다. 확인해 주세요"
 
 
 def _is_hotfix(title: str, facts: Mapping[str, Any]) -> bool:
@@ -170,7 +177,12 @@ def production_short(title: str, facts: Mapping[str, Any]) -> str:
         return f"{sheets} 바뀜" if sheets else "도면 바뀜"
     if kind == "construction_date":
         moved = _date_move(facts)
-        return f"시공일 {moved}" if moved else "시공일 변경"
+        if moved:
+            return f"시공일 {moved}"
+        gone, added = _md(facts.get("date_from")), _md(facts.get("date"))
+        if gone and not facts.get("date_to"):
+            return f"시공일 {gone} 빠짐"
+        return f"시공일 {added} 추가" if added and not facts.get("date_to") else "시공일 변경"
     if kind == "drawing_resent":
         return "도면 다시 옴"
     if kind == "drawing_revision_requested":
