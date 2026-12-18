@@ -104,6 +104,14 @@ def test_type_is_registered_and_banner_text() -> None:
     assert open_target(Notification(order_id=1, notification_type=NOTIFICATION_TYPE), None, None, phone=True).url == "/erp/shipment"
 
 
+
+def test_tap_opens_the_shipment_board_of_that_order_install_day() -> None:
+    """내일 시공 주문의 상차지가 바뀌면 누를 때 내일 출고판이 열린다(오늘 출고판이면 그 주문이 안 보인다)."""
+    sd = {"schedule": {"construction": {"date": _d(1)}}}
+    row = Notification(order_id=1, notification_type=NOTIFICATION_TYPE)
+    assert open_target(row, sd, None, phone=True).url == f"/erp/shipment?date={_d(1)}"
+    assert open_target(Notification(notification_type=NOTIFICATION_TYPE), sd, None, phone=True).url == "/erp/shipment"
+
 def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -> None:
     oid = _order()
     installer_id = _user(INSTALLER, team="CONSTRUCTION").id
