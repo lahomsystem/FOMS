@@ -63,7 +63,10 @@
         padding: 0.5rem;
     }
 
-    /* ---- 주문마다 카드 한 장 ---------------------------------------------- */
+    /* ---- 주문마다 얇은 카드 한 장 -------------------------------------------
+       2026-12-18 사장님 "카드가 너무 커서 보기 힘들어 · 미니멀하게": 칸마다 이름 한 줄씩 쌓던
+       것을 접는다. 이름 줄(번호 · 고객명 · 수정) → 주소 · 제품(작게) → 상태 · 시공 구분 배지 →
+       체크리스트(옆으로 흐름) → 날짜 두 칸 나란히 → 메모. 칸 이름은 날짜 칸에만 작게 보인다. */
     .regional-dashboard .table-responsive:has(> .regional-mcards) {
         overflow: visible;
     }
@@ -73,77 +76,151 @@
         width: 100%;
         min-width: 0;
         border: 0;
+        margin-bottom: 0;
     }
     .regional-dashboard .table.regional-mcards > thead {
         display: none;
     }
     .regional-dashboard .table.regional-mcards > tbody > tr {
         display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
-        margin-bottom: 0.75rem;
-        padding: 0.65rem 0.75rem;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.3rem 0.4rem;
+        margin-bottom: 0.5rem;
+        padding: 0.5rem 0.6rem;
         border-right: 1px solid var(--bs-border-color, #dee2e6);
         border-bottom: 1px solid var(--bs-border-color, #dee2e6);
-        border-radius: 0.75rem;
+        border-radius: 0.6rem;
+        font-size: 0.875rem;
     }
     .regional-dashboard .table.regional-mcards > tbody > tr > td {
-        display: grid;
-        grid-template-columns: 5.5rem minmax(0, 1fr);
-        align-items: start;
-        justify-items: start;
-        column-gap: 0.5rem;
+        display: block;
+        flex: 0 1 auto;
+        order: 20;
         max-width: none !important;
+        min-width: 0;
         padding: 0;
         border: 0;
         background: transparent;
         box-shadow: none;
         white-space: normal;
-        min-width: 0;
         overflow-wrap: anywhere;
     }
-    .regional-dashboard .table.regional-mcards > tbody > tr > td::before {
-        content: attr(data-label);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--bs-secondary-color, #6c757d);
-        white-space: normal;
-        word-break: keep-all;
-        padding-top: 0.15rem;
-    }
-    /* 칸 안 내용이 여러 덩이여도(이름 줄 + 전화 줄) 모두 오른쪽 값 자리에 둔다 */
-    .regional-dashboard .table.regional-mcards > tbody > tr > td > * {
-        grid-column: 2;
-    }
-    /* 빈 목록 안내 줄은 이름 없이 한 칸으로 */
     .regional-dashboard .table.regional-mcards > tbody > tr > td[colspan] {
-        display: block;
+        flex-basis: 100%;
     }
-    .regional-dashboard .table.regional-mcards > tbody > tr > td[colspan]::before {
-        content: none;
-    }
-    /* 카드 맨 위: 고객명(크게) → 번호 */
-    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="고객명"] {
-        order: -2;
-        font-size: 1.05rem;
-        font-weight: 600;
-    }
+
+    /* 1줄: 번호 · 고객명(전화) · 수정 단추 */
     .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="번호"] {
-        order: -1;
+        order: 1;
+        font-size: 0.75rem;
+        color: var(--bs-secondary-color, #6c757d);
     }
-    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="고객명"] small {
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="고객명"] {
+        order: 2;
+        flex: 1 1 0;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label="고객명"] > .d-flex > div > div {
+        display: inline;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label="고객명"] small {
+        margin-left: 0.35rem;
         font-weight: 400;
+        font-size: 0.75rem;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="작업"] {
+        order: 3;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label="작업"] .btn {
+        padding: 0.15rem 0.45rem;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="연락처"] {
+        order: 4;
+        flex-basis: 100%;
+        font-size: 0.75rem;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+
+    /* 2줄: 주소 · 제품(작게, 한 줄씩) */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="주소"],
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="제품"] {
+        order: 5;
+        flex-basis: 100%;
+        font-size: 0.8rem;
+        line-height: 1.35;
+        color: var(--bs-body-color, #212529);
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="제품"] {
+        order: 6;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+
+    /* 3줄: 상태 · 시공 구분 배지(옆으로) */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="상태"] {
+        order: 7;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label="상태"] > *,
+    .regional-dashboard .table.regional-mcards td[data-label="상태"] .btn {
+        margin: 0 !important;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="시공 구분"] {
+        order: 8;
+    }
+
+    /* 4줄: 체크리스트는 옆으로 흐르게 */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label$="체크리스트"] {
+        order: 9;
+        flex-basis: 100%;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label$="체크리스트"] > .d-flex {
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        gap: 0.1rem 0.75rem !important;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label$="체크리스트"] .form-check {
+        margin: 0;
+        min-height: 0;
     }
     .regional-dashboard .table.regional-mcards .form-check-label {
-        white-space: normal;
+        white-space: nowrap;
+        font-size: 0.75rem;
+    }
+
+    /* 5줄: 날짜 칸 둘씩 나란히(칸 이름만 작게 위에) */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label$="일"] {
+        order: 10;
+        flex: 1 1 calc(50% - 0.4rem);
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label$="일"]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.7rem;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+    .regional-dashboard .table.regional-mcards input[type="date"] {
+        width: 100%;
+        min-height: 0;
+        padding: 0.15rem 0.35rem !important;
+        font-size: 0.8rem !important;
+    }
+
+    /* 6줄: 메모(한 줄, 쓰면 늘어남) */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="메모"] {
+        order: 11;
+        flex-basis: 100%;
+    }
+    .regional-dashboard .table.regional-mcards td[data-label="메모"] textarea {
+        min-height: 0 !important;
+        padding: 0.2rem 0.45rem;
+        font-size: 0.8rem !important;
     }
     .regional-dashboard .table.regional-mcards > tbody > tr > td .btn {
         white-space: nowrap;
-    }
-    .regional-dashboard .table.regional-mcards textarea {
-        justify-self: stretch;
-    }
-    .regional-dashboard .table.regional-mcards input[type="date"] {
-        max-width: 11rem;
     }
 }
