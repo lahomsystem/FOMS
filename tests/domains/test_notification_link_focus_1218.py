@@ -220,11 +220,11 @@ def test_remake_alert_on_pc_without_construction_day_still_names_the_order(app):
     assert url == f"/erp/shipment?focus_order={ORDER_ID}&remake=1"
 
 
-def _remake_sd(visit_date="2026-12-22"):
+def _remake_sd(visit_date="2026-12-22", status="MADE"):
     sd = dict(ORDER_SD)
-    sd["remake"] = {"cycles": [
-        {"no": 1, "status": "CANCELLED", "visit": {"date": "2026-12-20"}},
-        {"no": 2, "status": "VISIT_SET", "visit": {"date": visit_date} if visit_date else {}},
+    sd["remake"] = {"current_cycle_id": "c2", "cycles": [
+        {"cycle_id": "c1", "no": 1, "status": "CANCELLED", "visit": {"date": "2026-12-20"}},
+        {"cycle_id": "c2", "no": 2, "status": status, "visit": {"date": visit_date} if visit_date else {}},
     ]}
     return sd
 
@@ -235,6 +235,15 @@ def test_remake_alert_opens_the_remake_visit_day_not_the_first_construction_day(
     url = _both(_note("REMAKE_MADE", ORDER_ID), _remake_sd(), RECIPIENTS["출고"], phone)
     want = f"/erp/shipment?date=2026-12-22&focus_order={ORDER_ID}"
     assert url == (want if phone else f"{want}&remake=1") and _route_ok(app, url)
+
+
+@pytest.mark.parametrize("phone", [True, False])
+@pytest.mark.parametrize("status", ["CLOSED", "CANCELLED"])
+def test_finished_remake_alert_goes_back_to_construction_day(app, phone, status):
+    """재방문까지 마친(닫힌) 건의 날은 출고표가 안 불러와 그 주문 줄이 없다 — 시공일 출고표의 그 줄로(12-18 판정 반례)."""
+    url = _both(_note("REMAKE_MADE", ORDER_ID), _remake_sd(status=status), RECIPIENTS["출고"], phone)
+    want = f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}"
+    assert url == (want if phone else f"{want}&remake=1")
 
 
 def test_remake_alert_without_visit_day_keeps_first_construction_day(app):
