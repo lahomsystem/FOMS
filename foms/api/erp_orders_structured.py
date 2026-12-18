@@ -106,6 +106,8 @@ from foms.services.orders.revision import (
 )
 from foms.services.orders.open_order_lookup import created_event_payload
 from foms.services.orders.structured_put_guards import guard_payment_confirmation, guard_schedule_link_ref
+from foms.services.notifications.date_change import date_change_fields
+from foms.services.shipment_change_alerts import _dates_to_md
 
 #: structured PUT 저장의 mutation 정책 id(receipt policy_id·OrderEvent scope). AUTH-01 manifest
 #: 는 이 엔드포인트를 STAFF_MUTATION guard 로 이미 enforce 하므로 route 는 정책 id 만 공유한다.
@@ -808,16 +810,16 @@ def _emit_production_change_if_needed(
         new_date = ((new_c.get("construction") or {}) if isinstance(new_c, dict) else {}).get("date")
         if old_date == new_date:
             return None, False
-        from foms.services.production_change_alerts import _date_to_md
 
         actor_id, actor_name = _actor_name(db)
         return apply_production_change_alert(
             db,
             order,
             "construction_date",
-            f"{_date_to_md(old_date)} → {_date_to_md(new_date)}",
+            f"{_dates_to_md(old_date)} → {_dates_to_md(new_date)}",  # 이틀 시공도 날짜를 다 적는다
             actor_user_id=actor_id,
             actor_name=actor_name,
+            **date_change_fields(old_date, new_date),  # 옮김 · 늘림 · 줄임을 가려 적는다
         )
     except Exception as e:
         logger.warning("[ERP_ORDER] production change alert failed: %s", e, exc_info=True)

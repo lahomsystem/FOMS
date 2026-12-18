@@ -12,8 +12,8 @@ from typing import Any, Optional
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 
-from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
+from foms.services.notifications.date_change import pick_day
 from foms.services.order_date_sync import pending_construction_date_changes
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
 from models import Order
@@ -66,11 +66,6 @@ def forget_item_dates(session: Any) -> None:
     session.info.pop(SNAPSHOT_KEY, None)
 
 
-def _pick_day(days: set[str]) -> Optional[str]:
-    today = get_today_kst().isoformat()
-    return min((d for d in days if d >= today), default=min(days, default=None))
-
-
 def moved_item_days(session: Any, order: Any) -> Optional[tuple[Optional[str], Optional[str]]]:
     """시공일이 바뀐 제품들의 ``(빠진 날, 생긴 날)`` — 각각 오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날). 모르면 None.
 
@@ -88,4 +83,4 @@ def moved_item_days(session: Any, order: Any) -> Optional[tuple[Optional[str], O
         if was and is_:  # 새로 생기거나 없어진 제품은 날을 옮긴 것이 아니다
             gone |= was - is_
             new |= is_ - was
-    return _pick_day(gone), _pick_day(new)
+    return pick_day(gone), pick_day(new)
