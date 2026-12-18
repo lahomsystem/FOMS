@@ -46,10 +46,11 @@ _RAIL_ICONS: dict[str, str] = {
 _CONSTRUCTION_RAIL_IDS: frozenset[str] = frozenset(
     {"shipment", "construction", "completion", "history"}
 )
-#: 생산팀 계정 태블릿 레일(2026-11-27 사장님 결정): 장갑 낀 손의 잘못 누름을 막으려 이 다섯만 보인다(차례는 계약 차례 그대로).
-#: 빠진 화면은 주소로 열면 그대로 열린다 — 메뉴 칸만 숨긴다. 폰 아래 메뉴 · 더보기 · PC 메뉴는 이 값을 쓰지 않는다.
+#: 생산팀 계정 태블릿 레일(2026-11-27 사장님 결정): 장갑 낀 손의 잘못 누름을 막으려 이 여섯만 보인다(차례는 계약 차례 그대로).
+#: 완료는 2026-12-18 사장님 지시로 더했다. 빠진 화면은 주소로 열면 그대로 열린다 — 메뉴 칸만 숨긴다.
+#: 폰 아래 메뉴 · 더보기 · PC 메뉴는 이 값을 쓰지 않는다.
 _PRODUCTION_RAIL_IDS: frozenset[str] = frozenset(
-    {"drawing_workbench", "production", "shipment", "as", "construction"}
+    {"drawing_workbench", "production", "shipment", "as", "construction", "completion"}
 )
 #: 생산 탭의 모든 화면(보드 · 첫 화면 · 전체 화면 시트 · 인쇄)이 이 아래에 있다 — 레일 강조 판정 접두어.
 _PRODUCTION_RAIL_PREFIX = "/erp/production"
