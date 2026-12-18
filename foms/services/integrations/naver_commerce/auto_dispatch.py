@@ -34,6 +34,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_kst, now_utc_naive
+from foms.services.notifications.facts import safe_facts
 from models import Notification, SecurityLog, SystemSetting
 
 logger = logging.getLogger(__name__)
@@ -142,7 +143,6 @@ def _notify(session: Session, *, day: str, queued: int, blocked: int, truncated:
     Returns:
         만든 알림 row 수(0 또는 1).
     """
-    from foms.services.notifications.facts import safe_facts
     from foms.services.notifications.recipients import fan_out_new_notification
 
     parts = [f"오늘 실측한 네이버 건 {queued}집을 자동 발송처리했습니다."]
