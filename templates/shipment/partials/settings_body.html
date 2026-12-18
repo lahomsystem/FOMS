@@ -8,8 +8,8 @@
     </div>
   </div>
   <p class="text-muted small mb-3">출고 대시보드에서 참조할 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자)을 관리합니다.</p>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261218a">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218c">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261218b">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218d">
 
   <ul class="nav nav-tabs mb-3" id="shipmentSettingsTabs" role="tablist">
     <li class="nav-item" role="presentation">
@@ -123,9 +123,9 @@
                     <input type="hidden" class="setting-worker-off-dates" value="{{ worker_off_dates|join(', ') }}">
                     <div class="worker-calendar-panel d-flex flex-column gap-1">
                       <div class="worker-cal-toolbar">
-                        <button type="button" class="btn btn-sm btn-outline-secondary btn-cal-prev" title="이전 달">&lsaquo;</button>
+                        <button type="button" class="worker-cal-nav btn-cal-prev" title="이전 달">&lsaquo;</button>
                         <span class="worker-cal-label"></span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary btn-cal-next" title="다음 달">&rsaquo;</button>
+                        <button type="button" class="worker-cal-nav btn-cal-next" title="다음 달">&rsaquo;</button>
                       </div>
                       <div class="worker-cal-grid"></div>
                       <div class="small text-muted worker-off-count">휴무 0일</div>
@@ -319,9 +319,9 @@
           '<input type="hidden" class="setting-worker-off-dates" value="">' +
           '<div class="worker-calendar-panel d-flex flex-column gap-1">' +
           '<div class="worker-cal-toolbar">' +
-          '<button type="button" class="btn btn-sm btn-outline-secondary btn-cal-prev" title="이전 달">&lsaquo;</button>' +
+          '<button type="button" class="worker-cal-nav btn-cal-prev" title="이전 달">&lsaquo;</button>' +
           '<span class="worker-cal-label"></span>' +
-          '<button type="button" class="btn btn-sm btn-outline-secondary btn-cal-next" title="다음 달">&rsaquo;</button>' +
+          '<button type="button" class="worker-cal-nav btn-cal-next" title="다음 달">&rsaquo;</button>' +
           '</div>' +
           '<div class="worker-cal-grid"></div>' +
           '<div class="small text-muted worker-off-count">휴무 0일</div>' +

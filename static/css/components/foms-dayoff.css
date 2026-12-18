@@ -193,7 +193,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 }
 .fdo-sb--ok { background: #0D6EFD; color: #fff; border-color: #0D6EFD; }
 .fdo-sb--no { color: #DC3545; border-color: #F1AEB5; }
-.fdo-clashs { color: #C53340; font-weight: 700; font-size: calc(13px * var(--foms-fs, 1)); word-break: keep-all; }
+.fdo-clashs { color: #C53340; font-weight: 700; font-size: calc(13px * var(--foms-fs, 1)); word-break: keep-all; white-space: nowrap; }
 .fdo-pc .fdo-over { color: #C53340; }
 .fdo-pc .fdo-b-wait { background: #FFF1D6; color: #B7791F; }
 /* 기사님이 스스로 취소한 신청 — 무채색 배지 대신 보라(신청 쪽 색). */
