@@ -121,3 +121,28 @@ def test_dead_redis_does_not_500_and_falls_back(monkeypatch):
     resp = app.test_client().get("/ping")
     assert resp.status_code != 500  # fail-open: never 500 on Redis outage
     assert resp.status_code == 200
+
+
+def test_healthz_is_exempt_from_default_limits_but_other_routes_are_not(monkeypatch):
+    """라이브니스 프로브는 공용 한도에 걸리지 않는다(2026-12-18 운영 배포 FAILED — 건강 확인이 429 를 받음).
+
+    대조군: 같은 앱의 다른 길은 같은 한도에서 429 가 난다(한도 자체가 꺼진 게 아님을 함께 잰다).
+    """
+    from foms.api.health import health_bp
+
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    monkeypatch.setenv("FLASK_DEFAULT_RATE_LIMITS", "2 per day")
+
+    app = Flask(__name__)
+    app.secret_key = "test-secret"
+    app.register_blueprint(health_bp)
+
+    @app.route("/other")
+    def other():
+        return "ok"
+
+    rate_limit.init_limiter(app)
+    client = app.test_client()
+
+    assert [client.get("/healthz").status_code for _ in range(5)] == [200] * 5
+    assert [client.get("/other").status_code for _ in range(3)] == [200, 200, 429]
