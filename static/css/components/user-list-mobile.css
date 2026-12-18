@@ -1,0 +1,33 @@
+/*
+ * 사용자 목록(/admin/users) — 폰 폭(575px 이하) 다듬기 (2026-12-18 사장님 "모바일 > 최적화 해")
+ *
+ * 원인: 한글은 글자 사이 어디서나 줄이 바뀌니 표 칸이 글자 한 자 폭까지 줄어
+ * "이 / 름", "직 / 원" 처럼 세로로 쪼개지고 줄 하나가 아주 높아졌다.
+ * → 칸 글자를 한 줄로 두고 표는 옆으로 밀어서 본다. 아이디 칸은 밀어도 왼쪽에 남긴다.
+ *   PC 화면은 그대로.
+ */
+@media (max-width: 575.98px) {
+    .erp-userlist .table > thead th,
+    .erp-userlist .table > tbody td,
+    .erp-userlist .table > tbody th {
+        white-space: nowrap;
+    }
+
+    /* 아이디 칸은 옆으로 밀어도 남는다 */
+    .erp-userlist .table > thead th:first-child,
+    .erp-userlist .table > tbody tr:not(.erp-userlist-teamhead) > td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--bs-body-bg, #fff);
+    }
+
+    /* 맨 위: 제목과 '새 사용자 추가' · 비밀번호 정책 줄 */
+    .erp-userlist h2 {
+        font-size: 1.25rem;
+        margin-bottom: 0;
+    }
+    .erp-userlist .card-body .ms-auto.btn-group {
+        margin-left: 0 !important;
+    }
+}

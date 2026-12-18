@@ -1,0 +1,55 @@
+/*
+ * 지방 주문 관리 대시보드 — 폰 폭(575px 이하) 다듬기 (2026-12-18 사장님 "모바일 > 최적화 해")
+ *
+ * 원인: 표는 이미 가로로 밀리게(.table-responsive) 되어 있는데, 한글은 글자 사이 어디서나
+ * 줄이 바뀌니 브라우저가 칸을 글자 한 자 폭까지 줄여 "번 / 호", "주 / 소" 처럼 세로로 쪼개졌다.
+ * → 머리 칸·짧은 칸은 한 줄로 두고, 긴 칸(주소·제품·메모)만 정해진 폭에서 줄을 바꾼다.
+ *   표는 옆으로 밀어서 본다(PC 화면은 그대로).
+ */
+@media (max-width: 575.98px) {
+    /* 카드 머리: 제목 한 줄 → 그 아래 단추 줄(단추 글자가 세로로 쪼개지지 않게) */
+    .regional-dashboard .card-header.d-flex {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 0.5rem;
+        padding: 0.75rem !important;
+    }
+    .regional-dashboard .card-header .btn {
+        white-space: nowrap;
+        padding: 0.3rem 0.5rem;
+    }
+    /* 단추 묶음은 카드 폭을 나눠 쓴다(오른쪽 끝이 카드 밖으로 나가지 않게) */
+    .regional-dashboard .card-header .btn-group {
+        display: flex;
+        width: 100%;
+    }
+    .regional-dashboard .card-header .btn-group > .btn {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    /* 표: 머리 칸과 짧은 칸은 한 줄 */
+    .regional-dashboard .table > thead th,
+    .regional-dashboard .table > tbody td {
+        white-space: nowrap;
+    }
+    .regional-dashboard .table > tbody td .btn {
+        white-space: nowrap;
+    }
+
+    /* 긴 칸은 정해진 폭 안에서 줄 바꿈 */
+    .regional-dashboard .table > tbody td.cell-wrap {
+        white-space: normal;
+        min-width: 9rem;
+    }
+    .regional-dashboard .table > tbody td:has(> .regional-memo) {
+        white-space: normal;
+        min-width: 10rem;
+    }
+    .regional-dashboard .table .form-check-label {
+        white-space: nowrap;
+    }
+    .regional-dashboard .card-body {
+        padding: 0.5rem;
+    }
+}
