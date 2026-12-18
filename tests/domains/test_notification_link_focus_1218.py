@@ -317,6 +317,11 @@ def test_as_drawing_transferred_without_order_opens_dashboard():
 def test_edit_order_page_handles_focus_as_drawing_and_the_group_exists_on_both_surfaces():
     page = (ROOT / "templates/orders/edit_order.html").read_text(encoding="utf-8")
     assert "focusTarget === 'as-drawing'" in page and "'is-notif-focus'" in page
+    branch = page.split("focusTarget === 'as-drawing'", 1)[1].split("bootstrap.Tab.getOrCreateInstance(btn).show()", 1)[0]
+    # 주문 탭은 처음부터 열려 있어 shown.bs.tab 이 오지 않는다 — 이벤트에 기대면 짚기가 아예 안 돈다(12-18 로컬 실화면).
+    assert "shown.bs.tab" not in branch
+    # 폰은 묶음이 접힌 '사진/동영상' 칸 안에 있어 먼저 편다.
+    assert "closest('.collapse')" in branch and "bootstrap.Collapse" in branch
     for name in ("erp_order_tab.html", "erp_order_tab_mobile.html"):  # PC · 폰 주문 탭 둘 다 묶음이 있어야 같은 주소가 된다
         assert 'id="erp-as-drawing-panel"' in (ROOT / "templates/orders/partials" / name).read_text(encoding="utf-8")
     css = (ROOT / "static/css/contexts/drawing/workbench-as.css").read_text(encoding="utf-8")
