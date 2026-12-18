@@ -77,7 +77,8 @@ def test_pasted_photo_png_becomes_jpeg_only_for_photo_categories() -> None:
     text = _read(ROOT / "static/js/runtime/upload-progress.js")
     assert "['construction', 'as', 'measurement']" in text
     assert "asKind !== 'drawing'" in text
-    assert "options.pngToJpeg && !fomsHasTransparency(" in text
+    assert "(mimeType === 'image/png' && options.pngToJpeg) ? fomsTransparentShare(ctx, width, height) : 1;" in text
+    assert "if (clearShare < 0.01) {" in text  # 가장자리만 반투명한 붙여넣은 사진도 JPG 로(2026-12-18)
     assert "pngToJpeg: fomsIsPhotoCategory(options.category, options.asKind)" in text
     assert "window.fomsIsPhotoCategory = fomsIsPhotoCategory" in text
     # 기본값('낮음')으로 줄이면 결이 고운 사진에 바둑판 무늬(2026-12-18). 크기 · 화질 실측은 test_upload_shrink_real_browser.py
