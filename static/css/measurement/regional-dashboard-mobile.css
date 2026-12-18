@@ -5,6 +5,9 @@
  * 줄이 바뀌니 브라우저가 칸을 글자 한 자 폭까지 줄여 "번 / 호", "주 / 소" 처럼 세로로 쪼개졌다.
  * → 머리 칸·짧은 칸은 한 줄로 두고, 긴 칸(주소·제품·메모)만 정해진 폭에서 줄을 바꾼다.
  *   표는 옆으로 밀어서 본다(PC 화면은 그대로).
+ * 2026-12-18 사장님 "지방대시보드는 모바일 최적화 가장먼저해": 옆으로 밀어도 번호·메모·고객명
+ * 세 칸만 보였다 → 주문마다 카드 한 장으로 그린다. 칸 이름은 regional-mobile-cards.js 가
+ * 표 머리 글을 data-label 로 붙인다(그 JS 가 붙인 .regional-mcards 표에만 카드 규칙이 걸린다).
  */
 @media (max-width: 575.98px) {
     /* 카드 머리: 제목 한 줄 → 그 아래 단추 줄(단추 글자가 세로로 쪼개지지 않게) */
@@ -17,6 +20,13 @@
     .regional-dashboard .card-header .btn {
         white-space: nowrap;
         padding: 0.3rem 0.5rem;
+    }
+    /* 단추 줄은 카드 폭 안에서 다음 줄로 넘긴다(오른쪽이 잘려 '전체'가 안 보였다) */
+    .regional-dashboard .card-header > .d-flex {
+        flex-wrap: wrap;
+    }
+    .regional-dashboard .card-header > .d-flex > .btn {
+        flex: 1 1 auto;
     }
     /* 단추 묶음은 카드 폭을 나눠 쓴다(오른쪽 끝이 카드 밖으로 나가지 않게) */
     .regional-dashboard .card-header .btn-group {
@@ -51,5 +61,89 @@
     }
     .regional-dashboard .card-body {
         padding: 0.5rem;
+    }
+
+    /* ---- 주문마다 카드 한 장 ---------------------------------------------- */
+    .regional-dashboard .table-responsive:has(> .regional-mcards) {
+        overflow: visible;
+    }
+    .regional-dashboard .table.regional-mcards,
+    .regional-dashboard .table.regional-mcards > tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        border: 0;
+    }
+    .regional-dashboard .table.regional-mcards > thead {
+        display: none;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-bottom: 0.75rem;
+        padding: 0.65rem 0.75rem;
+        border-right: 1px solid var(--bs-border-color, #dee2e6);
+        border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: 0.75rem;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td {
+        display: grid;
+        grid-template-columns: 5.5rem minmax(0, 1fr);
+        align-items: start;
+        justify-items: start;
+        column-gap: 0.5rem;
+        max-width: none !important;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        white-space: normal;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td::before {
+        content: attr(data-label);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--bs-secondary-color, #6c757d);
+        white-space: normal;
+        word-break: keep-all;
+        padding-top: 0.15rem;
+    }
+    /* 칸 안 내용이 여러 덩이여도(이름 줄 + 전화 줄) 모두 오른쪽 값 자리에 둔다 */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td > * {
+        grid-column: 2;
+    }
+    /* 빈 목록 안내 줄은 이름 없이 한 칸으로 */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[colspan] {
+        display: block;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[colspan]::before {
+        content: none;
+    }
+    /* 카드 맨 위: 고객명(크게) → 번호 */
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="고객명"] {
+        order: -2;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="번호"] {
+        order: -1;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td[data-label="고객명"] small {
+        font-weight: 400;
+    }
+    .regional-dashboard .table.regional-mcards .form-check-label {
+        white-space: normal;
+    }
+    .regional-dashboard .table.regional-mcards > tbody > tr > td .btn {
+        white-space: nowrap;
+    }
+    .regional-dashboard .table.regional-mcards textarea {
+        justify-self: stretch;
+    }
+    .regional-dashboard .table.regional-mcards input[type="date"] {
+        max-width: 11rem;
     }
 }

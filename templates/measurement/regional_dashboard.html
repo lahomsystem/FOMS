@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/regional-missing-orders.css') }}">
 {{ super() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/complete-order-btn.css') }}?v=20260923a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/regional-dashboard-mobile.css') }}?v=20261218a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/regional-dashboard-mobile.css') }}?v=20261218b">
 <style>
     @keyframes pulse-bg {
         0% { background: linear-gradient(135deg, var(--pastel-red-dark) 0%, var(--pastel-red) 100%); }
@@ -2219,6 +2219,7 @@ function toggleCompletedConstructionType(type) {
 {% from 'measurement/partials/regional_share_status.html' import regional_share_modal %}{{ regional_share_modal() }}
 <script src="{{ url_for('static', filename='js/measurement/regional-share-status.js') }}?v=20261206a" defer></script>
 <script src="{{ url_for('static', filename='js/measurement/regional-jumpbar.js') }}?v=20260807a" defer></script>
+<script src="{{ url_for('static', filename='js/measurement/regional-mobile-cards.js') }}?v=20261218a" defer></script>
 {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
    하나라도 빠지면 재시도가 무음으로 실패한다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
