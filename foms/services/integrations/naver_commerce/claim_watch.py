@@ -40,6 +40,7 @@ from foms.services.integrations.naver_commerce.mapping import (
     group_key_text,
     unwrap_detail,
 )
+from foms.services.notifications.facts import safe_facts
 from foms.services.orders.measure_progress import judge_measure_progress
 from models import (
     ExternalOrderLink,
@@ -335,7 +336,6 @@ def _notify(session: Session, links: list[ExternalOrderLink], claim: dict,
     if not holders and not admins:
         return 0
 
-    from foms.services.notifications.facts import safe_facts
 
     title, message = _compose(session, links, claim)
     order_id = next((int(row.order_id) for row in links if row.order_id), None)
