@@ -3,7 +3,7 @@
 {%- set _home_dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
     and ((current_user.role or '')|upper in ['ADMIN', 'MANAGER'] or ((current_user.role or '')|upper == 'STAFF' and (current_user.team or '')|upper == 'SHIPMENT'))) -%}
 {% if _home_dayoff_admin %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218e">
 <button type="button" class="fdo-next" data-fdo-admin-bar hidden><b>휴무 신청</b><span>기다리는 신청 <span data-fdo-admin-count>0</span>건</span>›</button>
 <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin-views.js') }}?v=20261217a" defer></script>
 <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin.js') }}?v=20261217b" defer></script>

@@ -154,7 +154,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 }
 
 /* ── 시공 첫 화면 [휴무 신청] 단추(시안 258줄 — 전체 목록 단추 아래 10px, 옆에 '대기 N') ── */
-.erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: 10px; }
+.erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: -2px; } /* 부모 칸 틈 12px - 2 = 시안 258줄 앞 단추 margin-bottom:10px */
 .fdo-home-cnt {
   margin-left: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
   border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
@@ -166,6 +166,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .fld-week__offtag {
   display: inline-block; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; color: #D64A6B;
   background: #FFE7EC; border-radius: 6px; padding: 0 5px; line-height: 1.5;
+  margin-bottom: calc(7px - 1.5em); /* 점(7px) 자리만 차지 — 옆 날과 요일 · 숫자 높이를 맞춘다 */
 }
 
 /* ── PC: 출고 대시보드 머리 단추 · 오른쪽 위 창(시안 362 · 377~390줄) ── */
@@ -190,9 +191,11 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
   border-radius: 8px; padding: 7px 14px; font-weight: 700; border: 1px solid #CED4DA; background: #fff;
   font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.2;
 }
+/* 시안 .rq .sb 는 글줄 안 span 이라 표 줄 높이(45px)를 늘리지 않는다 — 단추도 같은 36px 로 두되 위아래 바깥 여백을 음수로 줘 줄 높이에 끼지 않게. */
+.fdo-rq .fdo-sb { display: inline-block; line-height: 1.45; margin-top: -8px; margin-bottom: -8px; vertical-align: middle; }
 .fdo-sb--ok { background: #0D6EFD; color: #fff; border-color: #0D6EFD; }
 .fdo-sb--no { color: #DC3545; border-color: #F1AEB5; }
-.fdo-clashs { color: #C53340; font-weight: 700; font-size: calc(13px * var(--foms-fs, 1)); }
+.fdo-clashs { color: #C53340; font-weight: 700; font-size: calc(13px * var(--foms-fs, 1)); word-break: keep-all; white-space: nowrap; }
 .fdo-pc .fdo-over { color: #C53340; }
 .fdo-pc .fdo-b-wait { background: #FFF1D6; color: #B7791F; }
 /* 기사님이 스스로 취소한 신청 — 무채색 배지 대신 보라(신청 쪽 색). */
