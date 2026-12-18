@@ -89,7 +89,11 @@
       var ts = ev.touches;
       img.classList.add('is-gesture'); // 손가락을 바로 따라오게 움직임 효과를 끈다
       if (ts.length >= 2) {
-        t = { mode: 'pinch', dist: gap(ts), base: z.scale };
+        // 시작 배율 · 위치 · 가운데점에서 매번 새로 셈한다 — 움직일 때마다 잘라내면 사진이 가운데로 미끄러졌다(2026-12-18)
+        var box0 = stage.getBoundingClientRect();
+        var c0 = mid(ts);
+        t = { mode: 'pinch', dist: gap(ts), base: z.scale, tx: z.tx, ty: z.ty,
+          mx: c0.x - (box0.left + box0.width / 2), my: c0.y - (box0.top + box0.height / 2) };
         return;
       }
       if (ts.length === 1) t = oneFinger(ts[0], ev.target, false);
@@ -100,7 +104,13 @@
       var ts = ev.touches;
       if (t.mode === 'pinch' && ts.length >= 2 && t.dist) {
         var c = mid(ts);
-        zoomAt(t.base * gap(ts) / t.dist, c.x, c.y);
+        var box = stage.getBoundingClientRect();
+        var next = Math.min(MAX, Math.max(1, t.base * gap(ts) / t.dist));
+        var ratio = next / t.base;
+        z.tx = c.x - (box.left + box.width / 2) - ratio * (t.mx - t.tx); // 손가락 밑 점이 손가락을 따라옴(두 손가락 옮기기 포함)
+        z.ty = c.y - (box.top + box.height / 2) - ratio * (t.my - t.ty);
+        z.scale = next;
+        paint();
         if (ev.cancelable) ev.preventDefault();
         return;
       }
@@ -119,6 +129,9 @@
 
     function onTouchEnd(ev) {
       if (!t) return;
+      if (t.mode === 'pinch' && ev.touches.length < 2) { // 화면 끝 맞추기는 손을 뗄 때 한 번
+        if (z.scale <= 1.01) reset(); else { clampPan(); paint(); }
+      }
       if (ev.touches.length === 1) { t = oneFinger(ev.touches[0], null, true); return; } // 두 손가락 중 하나만 뗌 = 이어서 옮기기
       if (ev.touches.length) return;
       img.classList.remove('is-gesture');
@@ -139,7 +152,10 @@
     stage.addEventListener('touchstart', onTouchStart, { passive: true });
     stage.addEventListener('touchmove', onTouchMove, { passive: false });
     stage.addEventListener('touchend', onTouchEnd, { passive: false });
-    stage.addEventListener('touchcancel', function () { t = null; img.classList.remove('is-gesture'); });
+    stage.addEventListener('touchcancel', function () {
+      t = null; img.classList.remove('is-gesture');
+      if (z.scale <= 1.01) reset(); else { clampPan(); paint(); }
+    });
 
     // ---- 마우스 ----
     stage.addEventListener('mousedown', function (ev) {
