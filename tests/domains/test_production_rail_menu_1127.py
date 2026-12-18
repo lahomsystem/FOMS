@@ -1,4 +1,4 @@
-"""생산팀 계정 태블릿 왼쪽 세로 메뉴 = 도면 · 생산 · 출고 · AS · 시공 다섯(사장님 2026-11-27).
+"""생산팀 계정 태블릿 왼쪽 세로 메뉴 = 도면 · 생산 · 출고 · AS · 시공 다섯(사장님 2026-11-27) + 완료(2026-12-18).
 
 폰 아래 메뉴 · 더보기 · PC 메뉴 · 다른 팀 · 관리자는 그대로. 빠진 화면은 주소로 직접 열린다.
 """
@@ -10,7 +10,7 @@ import re
 from tests.domains.test_production_multi_parts import _get, _tablet, _user, cohort  # noqa: F401
 from tests.support.production_part_claim_seed import login
 
-FIVE = ["도면", "생산", "출고", "AS", "시공"]
+FIVE = ["도면", "생산", "출고", "AS", "시공", "완료"]
 FULL = ["대시보드", "실측", "도면", "생산", "출고", "AS", "시공", "완료", "이력", "계산기"]
 
 
@@ -35,12 +35,12 @@ def _phone(client, who) -> None:
     client.set_cookie("foms_scr", "844", domain="localhost")
 
 
-def test_생산팀_태블릿_레일은_다섯만_차례대로(client, cohort):  # noqa: F811
+def test_생산팀_태블릿_레일은_여섯만_차례대로(client, cohort):  # noqa: F811
     _tablet(client, _user("김재단"))
     assert _rail_titles(_get(client, "/erp/production/home")) == FIVE
 
 
-def test_빠진_화면에_들어가_있어도_레일은_다섯_강조_없음(client, cohort):  # noqa: F811
+def test_빠진_화면에_들어가_있어도_레일은_여섯_강조_없음(client, cohort):  # noqa: F811
     _tablet(client, _user("김재단"))
     html = _get(client, "/erp/dashboard")
     assert _rail_titles(html) == FIVE
@@ -49,11 +49,13 @@ def test_빠진_화면에_들어가_있어도_레일은_다섯_강조_없음(cli
     # 대조군: 있는 칸 화면이면 그 칸이 강조
     ship = _get(client, "/erp/shipment")
     assert re.search(r'foms-tablet-rail__item is-active"[^>]*?title="출고"', ship, flags=re.S)
+    done = _get(client, "/erp/completion")  # 완료(12-18 더함)도 들어가면 그 칸이 강조
+    assert re.search(r'foms-tablet-rail__item is-active"[^>]*?title="완료"', done, flags=re.S)
 
 
 def test_빠진_화면도_주소로_열린다(client, cohort):  # noqa: F811
     _tablet(client, _user("김재단"))
-    for path in ("/erp/dashboard", "/erp/measurement", "/erp/completion", "/erp/history"):
+    for path in ("/erp/dashboard", "/erp/measurement", "/erp/history"):
         resp = client.get(path, follow_redirects=True)
         assert resp.status_code == 200, (path, resp.status_code)
 
