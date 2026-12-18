@@ -51,7 +51,7 @@
 }
 .fdo-mhead { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-weight: 800; font-size: calc(17px * var(--foms-fs, 1)); }
 .fdo-mhead button { border: 0; background: none; color: var(--fdo-sub); font-size: calc(20px * var(--foms-fs, 1)); padding: 0 8px; line-height: 1.2; }
-.fdo-mhead button:disabled { visibility: hidden; }
+.fdo-mhead button:disabled { opacity: .35; } /* 시안 430줄 — ‹ 는 늘 보이고, 이번 달이면 흐리게만(못 누름) */
 .fdo-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .fdo-cal .fdo-w { font-size: calc(12px * var(--foms-fs, 1)); color: var(--fdo-sub); padding: 2px 0; }
 .fdo-cal .fdo-c {
