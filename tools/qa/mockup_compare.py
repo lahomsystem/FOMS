@@ -189,11 +189,26 @@ def start_path(a: argparse.Namespace) -> str:
     return DATA_START.get(f"{a.data}:{a.login}") or DATA_START.get(a.data, "/")
 
 
+LOOK_ONLY = ("stylesheet", "font", "script", "image")
+
+
+def _outside(route: Any) -> None:
+    """바깥 주소는 화면 꾸밈 파일(GET 으로 받는 꾸밈 · 글꼴 · 스크립트 · 그림)만 받고 나머지는 막는다.
+
+    꾸밈까지 막으면 실제 화면이 꾸밈 없이 찍혀 비교가 늘 '다름'이 된다(2026-12-18 판정 일꾼이 찾음).
+    """
+    req = route.request
+    if req.method == "GET" and req.resource_type in LOOK_ONLY:
+        route.continue_()
+    else:
+        route.abort()
+
+
 def _open_real(page: Any, a: argparse.Namespace, server: Any) -> None:
-    """실제 화면을 연다. 내 컴퓨터 서버면 바깥 주소(CDN 등)는 막는다 — 바깥 요청 0 이 준비물의 약속이다."""
+    """실제 화면을 연다. 내 컴퓨터 서버면 바깥 주소는 꾸밈 파일만 받고 막는다 — 바깥으로 보내는 요청 0 이 준비물의 약속이다."""
     label = login_label(a)
     if a.base != "staging":
-        page.context.route(OUTSIDE, lambda route: route.abort())
+        page.context.route(OUTSIDE, _outside)
     if server is not None:
         login(page, server.base_url, *server.login_for(label))
         page.goto(real_url(a.url or start_path(a), server.base_url))

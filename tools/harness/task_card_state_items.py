@@ -32,7 +32,7 @@ from typing import Any
 
 import order_ledger as ol
 from task_card_state_load import (FILES, PENDING_NAME, CardData, last_shas, load_card, rel_path,
-                                  sha256_file)
+                                  sha256_file, work_roots)
 from task_card_state_reasons import big_reasons_of, edited_screen, mockup_by_file
 
 PASS, FAIL, UNSEEN, APPROVED, RECHECK = "합격", "불합격", "안 봄", "승인됨", "다시 확인"
@@ -292,8 +292,17 @@ def _report_ok(data: CardData, no: int, before: int | None = None) -> bool:
         screens, screens_lf = body.get("screen_shas") or {}, body.get("screen_shas_lf") or {}
     except (OSError, ValueError, AttributeError):
         return False
-    now = last_shas(data)
-    return all(now.get(rel_path({"path": p}) or "") in (sha, screens_lf.get(p)) for p, sha in screens.items())
+    now, roots = last_shas(data), work_roots(data)
+
+    def same(p: str, sha: str) -> bool:
+        rel = rel_path({"path": p}) or ""
+        if now.get(rel) in (sha, screens_lf.get(p)):
+            return True
+        # 다른 창이 같은 파일을 나중에 고쳤으면 장부 지문은 옛것이다 — 지금 파일이 판정 때 찍은 파일과 같으면 맞다(2026-12-18 사장님 「지금 파일 기준」).
+        root = roots.get(rel)
+        return bool(rel) and root is not None and sha256_file(root / rel) == sha
+
+    return all(same(p, sha) for p, sha in screens.items())
 
 
 def _cover_status(data: CardData, item: dict[str, Any], verdict: dict | None) -> tuple[str, list]:

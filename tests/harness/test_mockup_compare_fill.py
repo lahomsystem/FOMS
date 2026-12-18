@@ -80,3 +80,16 @@ def test_last_report_values_takes_latest_non_empty(tmp_path):
     data = SimpleNamespace(events=events, card_dir=tmp_path)
     got = mc.last_report_values(data, 29)
     assert got == {"url": "old", "scope": ".new", "login": "installer"}
+
+
+@pytest.mark.parametrize("method,kind,passed", [
+    ("GET", "stylesheet", True), ("GET", "font", True), ("GET", "script", True), ("GET", "image", True),
+    ("GET", "fetch", False), ("GET", "xhr", False), ("POST", "stylesheet", False), ("GET", "document", False),
+])
+def test_outside_lets_only_look_files_through(method, kind, passed):
+    """바깥 주소는 꾸밈 파일만 받는다 — 꾸밈까지 막으면 실제 화면이 꾸밈 없이 찍힌다. 보내는 요청은 여전히 막는다."""
+    seen = []
+    route = SimpleNamespace(request=SimpleNamespace(method=method, resource_type=kind),
+                            continue_=lambda: seen.append("go"), abort=lambda: seen.append("stop"))
+    mc._outside(route)
+    assert seen == ["go" if passed else "stop"]

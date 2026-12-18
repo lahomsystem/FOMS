@@ -176,11 +176,22 @@ def test_fix_screen_then_only_compare_does_not_revive_pass(env):
     assert w.status()["status"] == "합격"
 
 
-def test_old_report_without_lf_field_compares_raw_only(env):
+def test_old_report_without_lf_field_passes_when_file_is_same_now(env):
     w = World(env)  # CRLF 파일 + LF 장부 지문
     w.compare(drop_lf=True)
     w.c.verdict(1)
-    assert w.status()["status"] == "다시 확인"  # 줄바꿈이 다르면 지금처럼 다시 확인
+    assert w.status()["status"] == "합격"  # 장부와는 줄바꿈이 달라도 지금 파일이 보고서 그대로면 맞다
+
+
+def test_other_window_change_after_my_edit_passes_when_judged_on_it(env):
+    """다른 창이 같은 파일을 나중에 고쳐 장부 지문이 옛것이어도, 판정 때 찍은 파일이 지금 파일이면 합격(사장님 「지금 파일 기준」)."""
+    w = World(env)
+    (w.work / REL).write_bytes("<p>다른 창이 고친 화면</p>\r\n".encode("utf-8"))  # 이 카드 장부에는 줄이 없다
+    w.compare()
+    w.c.verdict(1)
+    assert w.status()["status"] == "합격"
+    (w.work / REL).write_bytes("<p>판정 뒤 또 바뀜</p>\r\n".encode("utf-8"))  # 대조군: 판정 뒤에 바뀌면 다시 확인
+    assert w.status()["status"] == "다시 확인"
 
 
 def test_old_report_with_same_raw_fingerprint_passes(env):
