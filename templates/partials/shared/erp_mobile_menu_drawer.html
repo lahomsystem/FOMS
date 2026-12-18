@@ -48,7 +48,7 @@
       {% endif %}
         </div>{% for item in _drawer_items if item.id == 'dayoff' %}
         <a class="erp-mobile-menu-drawer__mi" href="{{ item.href }}" data-foms-dayoff-open aria-current="false">
-          <i class="{{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span><span class="erp-mobile-menu-drawer__mi-cnt" data-foms-dayoff-wait hidden></span>
+          <span>🌙 {{ item.label }}</span><span class="erp-mobile-menu-drawer__mi-cnt" data-foms-dayoff-wait hidden></span>
         </a>{% endfor %}
         {% if current_user %}
         <div class="erp-mobile-menu-drawer__account">
