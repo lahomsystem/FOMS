@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import math
 import re
 from pathlib import Path
@@ -62,6 +63,17 @@ def page():
             req = route.request
             if req.url.endswith("/index.html"):
                 return route.fulfill(body="<!doctype html><html><body></body></html>", content_type="text/html")
+            # 운영 · 스테이징 기본 길(R2 직접 올리기): 올릴 주소를 받고 → R2 로 PUT → 다 됐다고 알림
+            if req.url.endswith("/api/upload/session/batch"):
+                files = json.loads(req.post_data)["files"]
+                sessions = [{"client_id": f["client_id"], "upload_url": "http://probe.local/r2put", "key": "k"} for f in files]
+                return route.fulfill(body=json.dumps({"success": True, "sessions": sessions}), content_type="application/json")
+            if req.url.endswith("/r2put"):
+                sent.append(req.post_data_buffer or b"")
+                return route.fulfill(status=200, body="")
+            if "/attachments/complete" in req.url:
+                return route.fulfill(body='{"success": true, "attachment": {"id": 1}}', content_type="application/json")
+            # R2 가 없을 때 쓰는 예비 길(서버로 폼 올리기)
             if req.method == "POST" and "/attachments" in req.url:
                 sent.append(req.post_data_buffer or b"")
                 return route.fulfill(body='{"success": true, "data": {"attachment": {"id": 1}}}', content_type="application/json")
@@ -70,7 +82,7 @@ def page():
         pg.route("http://probe.local/**", _serve)
         pg.goto("http://probe.local/index.html")
         pg.add_script_tag(content=SCRIPT.read_text(encoding="utf-8"))
-        pg.sent = sent
+        pg.sent = sent  # 브라우저가 실제로 내보낸 사진 몸(R2 PUT 또는 폼 올리기)
         yield pg
         browser.close()
 
@@ -102,25 +114,29 @@ def test_big_phone_photo_shrinks_to_hundreds_of_kb_without_visible_loss(page) ->
 _GATE = ROOT / "static/js/construction/foms-complete-gate.js"
 _GATE_CALL = re.compile(r"window\.fomsUploadOrderAttachmentsBatch\((\{.*?\})\)\.catch", re.S)
 
-_RUN_GATE = """async ([literal, b64]) => {
+_RUN_GATE = """async ([literal, b64, direct]) => {
   const bin = atob(b64); const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const files = [new File([bytes], 'IMG_1218.jpg', {type: 'image/jpeg'})];
   const opts = new Function('orderId', 'files', 'directUploadOn', 'onFileDone', 'return (' + literal + ');')(
-    1, files, function () { return false; }, function () {});
+    1, files, function () { return direct; }, function () {});
   await window.fomsUploadOrderAttachmentsBatch(opts);  // 시공 완료 창이 부르는 묶음 올리기를 그대로
   return true;
 }"""
 
 
-def test_construction_complete_screen_sends_small_photo_to_server(page) -> None:
-    """사장님이 "특히" 짚은 시공 완료 창: 그 화면 코드에 적힌 설정 그대로 묶음 올리기를 불러, 서버로 실제 나간 파일을 잰다."""
+@pytest.mark.parametrize("direct", [True, False], ids=["r2-direct", "form-fallback"])
+def test_construction_complete_screen_sends_small_photo_to_server(page, direct) -> None:
+    """사장님이 "특히" 짚은 시공 완료 창: 그 화면 코드에 적힌 설정 그대로 묶음 올리기를 불러, 실제로 나간 파일을 잰다.
+
+    direct=True 가 운영 · 스테이징 기본 길(R2 직접 올리기, context_processors.py 가 R2 면 켬)이다(2026-12-18 판정: 이 길을 안 재면
+    R2 로 원본이 나가도 시험이 통과했다)."""
     m = _GATE_CALL.search(_GATE.read_text(encoding="utf-8"))
     assert m, "시공 완료 창의 묶음 올리기 호출을 못 찾음"
     src = _photo()
     data = _encode(src, "JPEG", quality=95)
     page.sent.clear()
-    page.evaluate(_RUN_GATE, [m.group(1), base64.b64encode(data).decode()])
+    page.evaluate(_RUN_GATE, [m.group(1), base64.b64encode(data).decode(), direct])
     assert len(page.sent) == 1, len(page.sent)
     body = page.sent[0]
     assert len(body) < 900 * 1024, len(body)  # 원본 6MB 가 그대로 나가면 여기서 깨진다
