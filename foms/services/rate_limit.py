@@ -211,6 +211,10 @@ def _bind_pc_switch_rate_limit(app: Any, limiter: Any) -> None:
     app.view_functions[PC_SWITCH_ENDPOINT] = limiter.limit(limit_value, key_func=get_remote_address)(view)
 
 
+#: Railway 라이브니스 프로브 endpoint — 공용 한도에서 뺀다(:func:`_exempt_liveness_probe`).
+HEALTHZ_ENDPOINT = "health.healthz"
+
+
 def init_limiter(app: Any) -> Limiter:
     """Initialize the Flask-Limiter instance for the current app."""
     redis_url = os.environ.get("REDIS_URL")
@@ -272,7 +276,27 @@ def init_limiter(app: Any) -> Limiter:
     _report_limiter_storage(storage_scheme)
     _bind_login_rate_limit(app, limiter)
     _bind_pc_switch_rate_limit(app, limiter)
+    _exempt_liveness_probe(app, limiter)
     return limiter
+
+
+def _exempt_liveness_probe(app: Any, limiter: Any) -> None:
+    """``/healthz``(라이브니스 프로브)를 공용 한도에서 뺀다.
+
+    Railway 건강 확인과 상시 깨우기 신호는 늘 같은 내부 주소(``100.64.0.1``)에서 쿠키 없이 온다 — 그래서 모두
+    IP 한 묶음으로 세어져 "하루 5000번"이 하루 안에 바닥난다. 바닥난 날은 새 컨테이너가 429 만 받아
+    "안 살아남"으로 판정되고 그날 배포가 전부 떨어진다(2026-12-18 운영 web 배포 FAILED 실사고).
+    이 길은 DB · 세션 · 인증을 건드리지 않고 배포 SHA 한 줄만 돌려주니 한도를 걸 까닭이 없다.
+    로그인 한도와 같은 관례로 블루프린트 등록이 끝난 뒤 ``app.view_functions`` 에서 찾는다.
+
+    :param app: 블루프린트 등록이 끝난 Flask 앱.
+    :param limiter: 초기화된 limiter.
+    :return: 없음.
+    """
+    view = app.view_functions.get(HEALTHZ_ENDPOINT)
+    if view is None:
+        return
+    limiter.exempt(view)
 
 
 def _report_limiter_storage(storage_scheme: str) -> None:
