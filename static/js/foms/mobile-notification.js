@@ -183,7 +183,19 @@
       + '</div>';
   }
 
+  // 목록을 다 그린 뒤 알린다 — mobile-notification-focus.js 가 open_notif 줄을 짚는다.
+  function announceListRendered() {
+    try {
+      document.dispatchEvent(new CustomEvent('foms:notif-list-rendered'));
+    } catch (err) { /* noop */ }
+  }
+
   function renderList(notifications) {
+    renderListRows(notifications);
+    announceListRendered();
+  }
+
+  function renderListRows(notifications) {
     var listEl = document.querySelector('[data-foms-notif-list]');
     var urgentEl = document.querySelector('[data-foms-notif-urgent]');
     if (!listEl) return;

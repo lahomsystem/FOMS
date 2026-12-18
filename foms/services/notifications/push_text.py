@@ -6,7 +6,9 @@
   도면 전달 · 지방 도면 묻기 제목의 정해진 앞머리뿐이다.
 - 직원 이름은 긴급 미확인 · 긴급 호출에서만 싣는다. 주소 · 전화 · 메모 · 사유 · 금액은 싣지 않는다.
 - 현장 알람(``PRODUCTION_FLOOR_*``)과 그 밖의 일반 긴급 글은 지금 그대로다(``긴급 알림 · 이름`` / ``주문 #N (이름) …``).
-- 공지 · 물어보기 · AI 제안 · 협력사 직원용 · 공장 요청 · 도면 마감 글은 각자 모듈이 만든다(여기서 안 만든다).
+- 관리자가 보내는 공지(``ANNOUNCEMENT`` · ``URGENT_ANNOUNCEMENT``)는 알림 줄의 제목(공지 제목)과 보낸 사람 이름만 싣는다
+  (``announcement_text`` — 사장님 결정 2026-12-18). 공지 본문(message)은 싣지 않는다.
+- 사내 공지(``FOMS_NOTICE``) · 물어보기 · AI 제안 · 협력사 직원용 · 공장 요청 · 도면 마감 글은 각자 모듈이 만든다(여기서 안 만든다).
 """
 
 from __future__ import annotations
@@ -28,8 +30,16 @@ CUSTOMER_NAME_MAX = 20
 #: 워커 건강(멎음 · 복구) — 주문이 없는 인프라 알림이라 이름 · 번호를 붙이지 않는다.
 WORKER_HEALTH_TYPES = ("WORKER_STALLED", "WORKER_RECOVERED")
 
+#: 관리자가 보내는 공지 — 일반 · 긴급 두 종류(``foms/api/notifications/__init__.py`` ``api_notifications_send``).
+ANNOUNCEMENT_TYPE = "ANNOUNCEMENT"
+URGENT_ANNOUNCEMENT_TYPE = "URGENT_ANNOUNCEMENT"
+ANNOUNCEMENT_TYPES = (ANNOUNCEMENT_TYPE, URGENT_ANNOUNCEMENT_TYPE)
+
+#: 잠금 화면 공지 제목(본문) 최대 글자 수 — 넘으면 잘라 "…" 를 붙인다. 주문에 걸린 공지는 앞에 ``고객 #번호 · `` 가 더 붙는다.
+ANNOUNCEMENT_TITLE_MAX = 40
+
 #: 긴급 표시가 붙어도 일반 긴급 글이 아니라 자기 글이 있는 종류.
-_URGENT_WITH_OWN_TEXT = frozenset({"URGENT_MENTION", "NAVER_ORDER_CLAIMED", "NAVER_APP_EXPIRY"})
+_URGENT_WITH_OWN_TEXT = frozenset({"URGENT_MENTION", "NAVER_ORDER_CLAIMED", "NAVER_APP_EXPIRY", *ANNOUNCEMENT_TYPES})
 
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _NAME_MAX = 20
@@ -65,6 +75,15 @@ _STATIC: Dict[str, Tuple[str, str]] = {
     DRAWING_FACTORY_REQUEST_REJECTED: ("요청 반려", "도면팀이 요청을 반려했습니다"),
     "WORKER_STALLED": ("자동 처리가 멈췄습니다", "발주확인·발송처리 같은 자동 처리가 멈췄습니다. 앱을 열어 확인하세요."),
     "WORKER_RECOVERED": ("자동 처리가 다시 시작됐습니다", "자동 처리가 다시 시작됐습니다."),
+    # 공지는 보낸 사람 · 공지 제목을 알 때 ``announcement_text`` 가 글을 만든다 — 아래는 종류만 아는 자리의 글이다.
+    ANNOUNCEMENT_TYPE: ("공지", "새 공지가 있습니다. 눌러서 확인해 주세요"),
+    URGENT_ANNOUNCEMENT_TYPE: ("긴급 공지", "새 긴급 공지가 있습니다. 눌러서 확인해 주세요"),
+    # AI 상담 초안 메모 안전장치(``foms/services/cs_agent/drafting_post.py`` ``_ALERTS``) — 관리자만 받는다.
+    "CS_MEMO_PUBLIC": ("상담 메모 확인", "AI 초안 메모가 손님에게 보였을 수 있어 초안을 껐습니다. 눌러서 확인해 주세요"),
+    "CS_MEMO_UNVERIFIED": (
+        "상담 메모 확인",
+        "AI 초안 메모가 비공개인지 확인하지 못해 '저장만'으로 바꿨습니다. 눌러서 확인해 주세요",
+    ),
 }
 
 _UNKNOWN: Tuple[str, str] = ("새 알림", "확인이 필요한 새 알림이 있습니다.")
@@ -273,6 +292,23 @@ def _head(name: str, order_id: Optional[int]) -> str:
     return ""
 
 
+def announcement_text(
+    ntype: str, sender: Any, title: Any, order_id: Optional[int] = None, name: str = ""
+) -> Tuple[str, str]:
+    """관리자 공지의 (제목, 본문) — 제목 ``공지 · 보낸 사람``(긴급은 ``긴급 공지 · …``), 본문 = 공지 제목.
+
+    보낸 사람이 없으면 제목은 ``공지`` / ``긴급 공지``. 공지 제목은 공백을 접고 ``ANNOUNCEMENT_TITLE_MAX`` 자에서 자른다.
+    주문이 걸린 공지는 본문 앞에 ``고객 #번호 · `` 를 붙인다. 공지 본문(message)은 받지도 않는다.
+    """
+    head = "긴급 공지" if str(ntype or "").strip().upper() == URGENT_ANNOUNCEMENT_TYPE else "공지"
+    who = _person(sender)
+    subject = " ".join(str(title or "").split())
+    if len(subject) > ANNOUNCEMENT_TITLE_MAX:
+        subject = subject[: ANNOUNCEMENT_TITLE_MAX - 1] + "…"
+    subject = subject or "새 공지가 있습니다"
+    return (f"{head} · {who}" if who else head), _head(name, order_id) + subject
+
+
 def generic_title(urgent: bool, ntype: str) -> str:
     """종류만 아는 제목(주문 · 사실 칸을 모를 때)."""
     if urgent and ntype not in _URGENT_WITH_OWN_TEXT:
@@ -294,8 +330,11 @@ def order_bound_text(
     name: str,
     title: str = "",
     facts: Optional[Mapping[str, Any]] = None,
+    sender: Any = "",
 ) -> Tuple[str, str]:
-    """주문에 걸린 알림의 (제목, 본문). 사실 칸이 없어도 나온다."""
+    """주문에 걸린 알림의 (제목, 본문). 사실 칸이 없어도 나온다. ``sender`` 는 공지를 보낸 사람 이름(공지에서만 읽는다)."""
+    if ntype in ANNOUNCEMENT_TYPES:
+        return announcement_text(ntype, sender, title, order_id, name)
     if urgent and ntype not in _URGENT_WITH_OWN_TEXT:
         # 현장 알람과 그 밖의 일반 긴급 글은 그대로다.
         if name and order_id:
