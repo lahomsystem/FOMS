@@ -205,9 +205,25 @@ def test_factory_request_rejected_bell_and_template_read_the_same_query(app):
 @pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
 @pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고", "도면"])
 def test_remake_alert_names_the_order_in_shipment_remake_board(app, ntype, who):
-    """PC: 주문 번호가 있으면 출고 탭에 그 주문을 알린다(remake=1 은 묶음에서 고르라는 표). 종 목록 = 여는 길."""
+    """PC: 주문 번호가 있으면 출고 탭에 그 주문을 알린다(remake=1 은 묶음에서 고르라는 표). 종 목록 = 여는 길.
+
+    묶음은 안 끝난 재시공만 담는다 — 재방문을 마친 뒤 옛 알림이면 묶음에 없으니 시공일(date=)도 실어 그날 출고표의 그 줄로
+    떨어지게 한다(12-18 판정: 날짜가 없으면 오늘 출고표로 떨어져 짚을 줄이 없고 다른 집 재방문 판만 보였다).
+    """
     url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS[who], False)
-    assert url == f"/erp/shipment?focus_order={ORDER_ID}&remake=1" and _route_ok(app, url)
+    assert url == f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}&remake=1" and _route_ok(app, url)
+
+
+def test_remake_alert_on_pc_without_construction_day_still_names_the_order(app):
+    url = _both(_note("REMAKE_MADE", ORDER_ID), {}, RECIPIENTS["출고"], False)
+    assert url == f"/erp/shipment?focus_order={ORDER_ID}&remake=1"
+
+
+def test_shipment_focus_falls_back_to_that_day_row_when_remake_is_not_in_board():
+    js = (ROOT / "static/js/shipment/shipment-change-alert.js").read_text(encoding="utf-8")
+    after = js.split("window.fomsShipFocusRemake(id)", 1)[1]
+    # 묶음에 없으면(false) 돌아오지 않고 아래 보통 줄 짚기(date= 같은 날 줄 우선)로 넘어간다.
+    assert "params.get('date')" in after and "fomsShipFocusMark" in after
 
 
 @pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
