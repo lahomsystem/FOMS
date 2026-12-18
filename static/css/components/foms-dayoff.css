@@ -72,7 +72,7 @@
 .fdo-legend .fdo-sw-done { background: var(--fdo-off-soft); }
 .fdo-legend .fdo-sw-wait { background: var(--fdo-wait-soft); }
 .fdo-legend .fdo-lg-work { color: #5A86D6; }
-.fdo-sum { font-size: calc(15px * var(--foms-fs, 1)); margin: 6px 0 10px; line-height: 1.5; }
+.fdo-sum { font-size: calc(15px * var(--foms-fs, 1)); margin: 6px 0 10px; line-height: 1.5; word-break: keep-all; }
 .fdo-sum b { color: var(--fdo-pri-ink); }
 .fdo-warn {
   background: var(--fdo-no-soft); color: var(--fdo-no-ink); border-radius: 12px; padding: 8px 12px;
@@ -160,6 +160,8 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 /* ── 시공 첫 화면 주 달력 "휴무"(시안 219줄) ── */
 .erp-construction-mobile-v2 .fld-week__day.fld-week__day--off .fld-week__num { color: #D64A6B; }
 .erp-construction-mobile-v2 .fld-week__day--off .fld-week__dot { display: none; }
+/* 고른 날이 휴무 날이면 보라 바탕 위라 숫자는 흰색(사장님 12-18 「흰 글자로」) — '휴무' 꼬리표는 분홍 그대로 */
+.erp-construction-mobile-v2 .fld-week__day.fld-week__day--off.fld-week__day--selected .fld-week__num { color: #ffffff; }
 .fld-week__offtag {
   display: inline-block; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; color: #D64A6B;
   background: #FFE7EC; border-radius: 6px; padding: 0 5px; line-height: 1.5;
