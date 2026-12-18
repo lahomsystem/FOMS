@@ -100,27 +100,11 @@ def watched_rel(rel: str) -> bool:
 
 
 def tasks_snapshot() -> dict[str, list[int]]:
-    """`tasks/` 아래 감시할 파일(`watched_rel`)의 크기 · 고친 시각. 비교 사진과 앞 기록 폴더는 뺀다."""
-    root = ol.tasks_root()
-    snap: dict[str, list[int]] = {}
-    # 파일이 수백 개라 `relpath` · `Path` 를 파일마다 만들지 않고 폴더마다 앞머리 글자를 한 번만 만든다(12-14).
-    top = os.path.normcase(os.path.abspath(root))
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in ("bash_pre", "bash_post")]
-        in_compare = os.path.basename(dirpath) == "compare"
-        here = os.path.normcase(os.path.abspath(dirpath))
-        prefix = "" if here == top else Path(os.path.relpath(dirpath, root)).as_posix() + "/"
-        for name in filenames:
-            if in_compare and name.lower().endswith(IMAGE_EXT):
-                continue
-            if not watched_rel(prefix + name):
-                continue
-            try:
-                st = os.stat(os.path.join(dirpath, name))
-            except OSError:
-                continue
-            snap[prefix + name] = [st.st_size, st.st_mtime_ns]
-    return snap
+    """`tasks/` 아래 감시할 파일(`watched_rel`)의 크기 · 고친 시각. 비교 사진과 앞 기록 폴더는 뺀다.
+
+    `os.walk` 와 같은 결과 · 같은 순서를 더 빨리 낸다(`tasks_walk`, 12-18 — 비교 보고서 폴더가 늘어 훅이 느려졌다)."""
+    from .tasks_walk import snapshot
+    return snapshot(str(ol.tasks_root()), watched_rel, IMAGE_EXT)
 
 
 # ---------------------------------------------------------------- 앞

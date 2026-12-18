@@ -93,8 +93,9 @@ def test_record_compare_stays_within_budget(wt_env, monkeypatch):
 
 
 def test_record_overlap_gets_remaining_budget(wt_env, monkeypatch):
-    """적을 때 메인 겹침 따지기(diff-tree)도 같은 20초 예산의 남은 시간만 받는다 — git 마다 2.5초씩 쓰는 시계로
-    지문 뜨기가 예산을 다 쓰지 않게 해, 겹침 따지기까지 실제로 가서 받은 시간이 남은 예산인지 본다."""
+    """적을 때 메인 겹침 따지기(diff-tree)도 같은 20초 예산의 남은 시간만 받는다 — git 마다 3.5초씩 쓰는 시계로
+    지문 뜨기가 예산을 다 쓰지 않게 해, 겹침 따지기까지 실제로 가서 받은 시간이 남은 예산인지 본다(12-18 지문 git 이
+    저장소마다 둘로 줄어 3.5초씩 — 두 저장소 넷이 14초를 쓰고 겹침 따지기는 남은 6초를 받는다)."""
     pre = _pre(wt_env)
     (wt_env.repo / "tools" / "calc.py").write_text("X = 5\n", encoding="utf-8")  # 메인만 바뀜 → 겹침을 따진다
     clock, real, given, deadlines = _Clock(), tree_print._git, [], []
@@ -103,7 +104,7 @@ def test_record_overlap_gets_remaining_budget(wt_env, monkeypatch):
 
     def _git(root, args, env=None, timeout=tree_print.GIT_TIMEOUT):
         given.append((args[0], timeout, clock.now))
-        clock.now += 2.5
+        clock.now += 3.5
         return real(root, args, env, timeout=tree_print.GIT_TIMEOUT)
 
     real_overlap = tree_print.overlap

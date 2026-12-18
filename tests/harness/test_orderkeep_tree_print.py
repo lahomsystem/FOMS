@@ -455,10 +455,11 @@ def test_git_gets_only_remaining_budget(tree_env, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(tree_print.subprocess, "run", spy)
         tree_print.fingerprint(str(tree_env.repo), time.monotonic() + 1.5)
-        assert len(given) == 3 and all(0 < t <= 1.5 for t in given)
+        # git 은 `add -A` · `write-tree` 둘(index 자리는 `.git` 을 읽어 찾는다 — 12-18)
+        assert len(given) == 2 and all(0 < t <= 1.5 for t in given)
         with pytest.raises(tree_print.TreePrintError, match="시간 상한"):
             tree_print.fingerprint(str(tree_env.repo), time.monotonic() - 1)
-    assert len(given) == 3
+    assert len(given) == 2
 
 
 def test_git_timeout_is_logged_and_repo_skipped(tree_env, monkeypatch):

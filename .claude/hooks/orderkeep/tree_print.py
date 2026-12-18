@@ -135,7 +135,9 @@ def fingerprint(root: str, deadline: float | None = None) -> str:
     """
     tmp: str | None = None
     try:
-        index = Path(root) / _git(root, ["rev-parse", "--git-path", "index"], timeout=_left(deadline))
+        import git_dirs  # git 을 띄우지 않고 `.git` 을 읽는다(12-18 — 저장소마다 70ms). 못 읽으면 예전처럼 git 에 묻는다
+        index = git_dirs.index_file(root) \
+            or Path(root) / _git(root, ["rev-parse", "--git-path", "index"], timeout=_left(deadline))
         fd, tmp = tempfile.mkstemp(prefix="foms_tree_", suffix=".idx")
         os.close(fd)
         if index.is_file():
@@ -275,7 +277,7 @@ def measure(roots: list[str], device: str, sid: str | None = None, deadline: flo
     """저장소마다 지문을 뜬다. 없는 폴더는 조용히 건너뛰고, 못 뜬 저장소는 빼고 고장 줄로 남긴다.
 
     Args:
-        roots: 잴 작업 폴더 뿌리들(앞의 것부터 잰다).
+        roots: 잴 작업 폴더 뿌리들(한꺼번에 재고, 돌려줄 때는 이 차례).
         device: 고장 줄에 적을 장치 이름.
         sid: 창 번호(없으면 지금 창).
         deadline: `time.monotonic()` 기준 끝 시각(None 이면 지금부터 `BUDGET_SEC`).
@@ -287,17 +289,28 @@ def measure(roots: list[str], device: str, sid: str | None = None, deadline: flo
         return {}
     if deadline is None:
         deadline = time.monotonic() + BUDGET_SEC
-    out: dict[str, str] = {}
-    for root in roots:
-        if not os.path.isdir(root):
-            continue
-        if deadline - time.monotonic() <= 0:
+    todo = [root for root in roots if os.path.isdir(root)]
+    if deadline - time.monotonic() <= 0:
+        for root in todo:
             _log(device, f"지문 시간 상한 {BUDGET_SEC}초를 넘겨 건너뜀: {root}", sid)
-            continue
+        return {}
+
+    def one(root: str) -> str | TreePrintError:
         try:
-            out[root] = fingerprint(root, deadline)
+            return fingerprint(root, deadline)
         except TreePrintError as exc:
-            _log(device, f"지문을 뜨지 못함({root}): {exc}", sid)
+            return exc
+
+    # 저장소마다 git 이 따로 돌므로 한꺼번에 띄운다(12-18 — 하나씩 재면 저장소 수만큼 늘었다). 결과 · 고장 줄은 `roots` 차례.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(4, len(todo)))) as pool:  # 큰 저장소 git add -A 가 한꺼번에 몰려 8초 상한을 넘지 않게 넷까지만
+        results = list(pool.map(one, todo))
+    out: dict[str, str] = {}
+    for root, got in zip(todo, results):
+        if isinstance(got, TreePrintError):
+            _log(device, f"지문을 뜨지 못함({root}): {got}", sid)
+        else:
+            out[root] = got
     return out
 
 
