@@ -27,7 +27,8 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.notifications import push_sender, realtime_notifications
 from foms.services.notifications.recipients import fan_out_new_notification, receiving_manager_names
-from foms.services.orders.drawing_confirm_partial import active_items
+from foms.services.notifications.facts import safe_facts
+from foms.services.orders.drawing_confirm_partial import active_items, is_item_cancelled, item_ref
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR
 from foms.services.shipment.item_load import item_load_lines, load_chain_age_seconds, load_chain_moves
 from foms.services.shipment.item_workers import order_names
@@ -90,6 +91,35 @@ def _construction_dates(sd: Any) -> set[str]:
     raws = [construction.get("date")] + [item.get("construction_date") for item in active_items(data)]
     found = {_normalize_date_to_yyyymmdd(tok.strip()) for raw in raws for tok in str(raw or "").split(",")}
     return {d for d in found if d}
+
+
+def _dates_of(raw: Any) -> set[str]:
+    """시공일 값(콤마로 이은 값도 낱개로) → ``YYYY-MM-DD`` 들."""
+    found = {_normalize_date_to_yyyymmdd(tok.strip()) for tok in str(raw or "").split(",")}
+    return {d for d in found if d}
+
+
+def moved_install_date(order: Any) -> Optional[str]:
+    """상차지가 바뀐 제품들의 시공일 가운데 오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날) — 없으면 None.
+
+    제품마다 시공일이 다를 수 있어, 알림을 누르면 **바뀐 제품이 실린** 출고판을 열려고 쓴다.
+    """
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
+    construction = schedule.get("construction") if isinstance(schedule.get("construction"), dict) else {}
+    items = sd.get("items") if isinstance(sd.get("items"), list) else []
+    moved = set(load_chain_moves(order))
+    dates: set[str] = set()
+    for pos, item in enumerate(items):
+        if isinstance(item, dict) and not is_item_cancelled(item) and item_ref(items, pos) in moved:
+            dates |= _dates_of(item.get("construction_date") or construction.get("date"))
+    today = get_today_kst().isoformat()
+    return min((d for d in dates if d >= today), default=min(dates, default=None))
+
+
+def _load_facts(order: Any) -> Optional[dict]:
+    """알림 사실 칸 — 바뀐 제품의 시공일(누를 곳이 그 날 출고판을 연다)."""
+    return safe_facts("shipment_load_changed", date=moved_install_date(order))
 
 
 def near_install_date(sd: Any) -> Optional[str]:
@@ -163,6 +193,7 @@ def _create(db: Any, order: Any, names: list[str], customer: str, moves: list[tu
         target_manager_name=MANAGER_NAMES_SEPARATOR.join(names),
         title=title_text(customer), message=message_text(int(order.id), customer, moves),
         created_by_user_id=actor_user_id, created_by_name=actor_name or None, created_at=now,
+        facts=_load_facts(order),
     )
     db.add(notification)
     db.flush()
@@ -204,6 +235,7 @@ def notify_load_change(
     prev = _recent_notification(db, order_id, now, load_chain_age_seconds(order))
     moves = _moves_of(order)
     if prev is not None:
+        prev.facts = _load_facts(order)
         return _merge_into(db, prev, moves, customer, names, forget_badges)
     if not moves:  # 새 알림인데 사슬이 이미 처음으로 돌아와 있다 — 알릴 것이 없다.
         return []

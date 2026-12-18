@@ -199,8 +199,8 @@ def _shipment_url(facts: dict, order_sd: Any) -> str:
 
 
 def _load_change_url(facts: dict, order_sd: Any) -> str:
-    """상차지 변경 — 폰을 울린 그 시공일(오늘 · 내일)의 출고판. 그 날이 지났으면 출고 일정 변경과 같은 규칙."""
-    near = near_install_date(order_sd)
+    """상차지 변경 — 사실 칸(바뀐 제품의 시공일) 날 출고판. 사실 칸 없는 옛 알림은 오늘 · 내일 시공일, 그다음 주문 시공일."""
+    near = None if _fact_date(facts) else near_install_date(order_sd)
     return f"{SHIPMENT_URL}?date={near}" if near else _shipment_url(facts, order_sd)
 
 
