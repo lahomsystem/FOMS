@@ -145,14 +145,6 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .fdo-next b { color: #B7791F; margin-right: 10px; }
 .fdo-next > span { flex: 1; }
 
-/* ── 서랍 "휴무 신청" 칸(시안 200줄 .mi.new) ── */
-.erp-mobile-menu-drawer__link.erp-mobile-menu-drawer__link--dayoff { background: #EFEBFF; color: #5443CF; font-weight: 700; position: relative; }
-.erp-mobile-menu-drawer__link--dayoff .erp-mobile-menu-drawer__label { color: #5443CF; font-weight: 700; }
-.fdo-drawer-cnt {
-  position: absolute; top: 6px; right: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
-  border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
-}
-
 /* ── 시공 첫 화면 [휴무 신청] 단추(시안 258줄 — 전체 목록 단추 아래 10px, 옆에 '대기 N') ── */
 .erp-construction-mobile-v2 .fld-listlink--dayoff { margin-top: -2px; } /* 부모 칸 틈 12px - 2 = 시안 258줄 앞 단추 margin-bottom:10px */
 .fdo-home-cnt {
@@ -186,6 +178,7 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .fdo-rq th { background: #F8F9FA; text-align: left; padding: 10px 12px; color: #495057; border-bottom: 1px solid #DEE2E6; font-weight: 700; }
 .fdo-rq td { padding: 12px; border-bottom: 1px solid #E9ECEF; vertical-align: middle; }
 .fdo-rq .fdo-nw { white-space: nowrap; }
+.fdo-dt { white-space: nowrap; }
 .fdo-rq .fdo-small { font-size: calc(12px * var(--foms-fs, 1)); color: #6C757D; }
 .fdo-sb {
   border-radius: 8px; padding: 7px 14px; font-weight: 700; border: 1px solid #CED4DA; background: #fff;
