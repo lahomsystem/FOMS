@@ -68,10 +68,10 @@ SKIP_DRAFT_MASK_LEAK = "draft_mask_leak"
 FAIL_SEND, UNVERIFIED = SEND_PREFIX + "failed", "not_verified"
 _ID = re.compile(r"[\x21-\x7e]{1,64}")  # 채널톡 id 꼴(차례 기록과 같다)
 _ALERTS = {
-    DRAFT_OFF: (NOTIFY_MEMO_PUBLIC, "AI 초안 메모가 손님에게 보였을 수 있다 — 초안을 껐다",
+    DRAFT_OFF: (NOTIFY_MEMO_PUBLIC, "AI 초안 메모가 손님에게 보였을 수 있어 초안을 껐습니다",
                 "off — 메모 · 저장 모두 멈춤",
                 "데스크에서 그 메모가 손님에게 보이는지 보고 지운다 · 까닭을 고친 뒤 사람이 다시 켠다"),
-    DRAFT_STORE: (NOTIFY_MEMO_UNVERIFIED, "AI 초안 메모의 비공개를 확인 못 했다 — '저장만'으로 바꿨다",
+    DRAFT_STORE: (NOTIFY_MEMO_UNVERIFIED, "AI 초안 메모가 비공개인지 확인하지 못해 '저장만'으로 바꿨습니다",
                   "store — 메모 멈춤 · 저장만",
                   "데스크에서 그 메모가 비공개인지 본다 · 스테이징에서 봇 메모가 Open API 글 목록에 오는지 확인한 뒤 "
                   "사람이 memo 로 다시 켠다"),

@@ -351,3 +351,61 @@ def test_overlap_skip_is_recorded_once_on_retry(db, pushed):
     for _ in range(2):  # outbox 재시도로 두 번 와도
         assert send_push_for_notification(second.id, db=db)["sent"] == 0
     assert len(_skips(second.id)) == 1
+
+
+# ── 관리자 공지 · 상담 메모 글(사장님 결정 2026-12-18) ───────────────────────────
+
+
+def _announce(ntype, *, sender="김대수", title="내일 휴무 안내", order_id=None, urgent=False):
+    note = _n(ntype, title=title, order_id=order_id, urgent=urgent)
+    note.message = "공지 본문 서울시 강남구 010-1234-5678"
+    note.created_by_name = sender
+    payload = _build_payload(note, "한정훈" if order_id else "")
+    return payload
+
+
+def test_announcement_text_is_sender_and_title_only():
+    payload = _announce("ANNOUNCEMENT")
+    assert (payload["title"], payload["body"]) == ("공지 · 김대수", "내일 휴무 안내")
+    assert "010-1234" not in payload["body"] and "강남구" not in payload["body"]
+    assert payload["tag"] == "foms-announce-1"
+
+
+def test_urgent_announcement_keeps_its_own_text():
+    payload = _announce("URGENT_ANNOUNCEMENT", urgent=True)
+    assert (payload["title"], payload["body"]) == ("긴급 공지 · 김대수", "내일 휴무 안내")
+    assert payload["tag"] == "foms-urgent-1" and payload["requireInteraction"] is True
+
+
+def test_announcement_with_order_gets_customer_head():
+    payload = _announce("ANNOUNCEMENT", order_id=5904)
+    assert payload["title"] == "공지 · 김대수"
+    assert payload["body"] == "한정훈 #5904 · 내일 휴무 안내"
+
+
+def test_announcement_without_sender_or_long_title():
+    payload = _announce("ANNOUNCEMENT", sender="")
+    assert payload["title"] == "공지"
+    assert _announce("URGENT_ANNOUNCEMENT", sender=None, urgent=True)["title"] == "긴급 공지"
+    long_body = _announce("ANNOUNCEMENT", title="가" * 60)["body"]
+    assert len(long_body) == push_text.ANNOUNCEMENT_TITLE_MAX and long_body.endswith("…")
+
+
+def test_announcement_row_without_created_by_name_still_builds():
+    payload = _build_payload(_n("ANNOUNCEMENT", title="제목", order_id=None), "")
+    assert payload["title"] == "공지" and payload["body"] == "제목"
+
+
+@pytest.mark.parametrize("ntype, body", [
+    ("CS_MEMO_PUBLIC", "AI 초안 메모가 손님에게 보였을 수 있어 초안을 껐습니다. 눌러서 확인해 주세요"),
+    ("CS_MEMO_UNVERIFIED", "AI 초안 메모가 비공개인지 확인하지 못해 '저장만'으로 바꿨습니다. 눌러서 확인해 주세요"),
+])
+def test_cs_memo_alert_text(ntype, body):
+    assert _text(ntype, name="", oid=None) == ("상담 메모 확인", body)
+
+
+def test_cs_memo_types_match_the_alert_names():
+    from foms.services.cs_agent import drafting_post as dp
+
+    assert {dp.NOTIFY_MEMO_PUBLIC, dp.NOTIFY_MEMO_UNVERIFIED} == {"CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED"}
+    assert all("습니다" in alert[1] for alert in dp._ALERTS.values())
