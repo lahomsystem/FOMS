@@ -141,3 +141,32 @@ def test_every_file_upload_script_shrinks_or_is_listed_as_non_photo() -> None:
     # 음성 대조군: 허용 목록의 파일이 실제로 훑기에 걸려야 이 시험이 헛돌지 않는다
     assert _RAW_UPLOAD_ALLOWED <= found, _RAW_UPLOAD_ALLOWED - found
     assert "static/js/foms/wizard-attachments.js" in found
+
+
+# 그림을 같은 크기로 옮기기만 하는 곳(줄이지 않으니 무늬가 안 생김)
+_OWN_CANVAS_NO_SHRINK = {
+    "static/js/construction/foms-complete-gate.js",  # 서명 그림을 흰 바탕에 그대로 옮김
+    "static/js/drawing/image-crop.js",  # 도면을 같은 크기로 잘라 냄
+    "static/js/drawing/wizard.js",  # 도면 내보내기(사진 아님)
+}
+
+
+def test_own_canvas_photo_shrinkers_use_high_smoothing() -> None:
+    """자기 손으로 그림을 줄여 파일로 만드는 JS(drawImage + toBlob)는 '높음'으로 그린다(2026-12-18 판정: 상담 화면 고친 까닭 사진)."""
+    seen = set()
+    missing = []
+    for path in sorted((ROOT / "static/js").rglob("*.js")):
+        if path.name.endswith(".min.js"):
+            continue
+        text = _read(path)
+        if "toBlob" not in text or "drawImage" not in text:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        seen.add(rel)
+        if rel in _OWN_CANVAS_NO_SHRINK:
+            continue
+        if "imageSmoothingQuality = 'high'" not in text:
+            missing.append(rel)
+    assert not missing, f"'높음' 없이 사진을 줄이는 곳: {missing}"
+    assert {"static/js/runtime/upload-progress.js", "static/js/cs-agent/edit-detail.js"} <= seen
+    assert _OWN_CANVAS_NO_SHRINK <= seen, _OWN_CANVAS_NO_SHRINK - seen

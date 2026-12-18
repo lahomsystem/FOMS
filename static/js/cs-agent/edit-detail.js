@@ -161,6 +161,8 @@
     canvas.width = size.width;
     canvas.height = size.height;
     var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';  // 기본값('낮음')은 결이 고운 사진에 바둑판 무늬를 만든다(2026-12-18)
     ctx.drawImage(picture, 0, 0, size.width, size.height);
     var type = outType(TYPES[file.type] !== 'jpeg' && hasAlpha(ctx, size.width, size.height));
     return new Promise(function (resolve, reject) {
