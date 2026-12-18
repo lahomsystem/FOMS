@@ -39,12 +39,12 @@ from flask import session as flask_session
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from foms.services.datetime_kst import now_utc_naive
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.shipment_change_items import (
     forget_item_dates,
-    moved_item_date,
+    moved_item_days,
     remember_item_dates,
 )
 from foms.services.orders.drawing_confirm_partial import active_items
@@ -147,27 +147,38 @@ def _iso_dates(value: Any) -> list[str]:
     return out
 
 
-def _moved_iso_date(value: Any, other: Any) -> Optional[str]:
-    """바뀐 날짜 하나. 날짜가 하나면 그 날, 여럿이면 ``other`` 에 없는 날 가운데 가장 이른 날(없으면 ``None``).
-
-    붙박이장 12/19 · 아일랜드 12/21 에서 아일랜드만 12/23 으로 옮기면 ``12/19, 12/23`` 과
-    ``12/19, 12/21`` 을 견줘 12/23 을 고른다 — 그날 출고판에 옮긴 제품이 실린다.
-    """
-    dates = _iso_dates(value)
-    if len(dates) == 1:
-        return dates[0]
-    others = set(_iso_dates(other))
-    moved = sorted(d for d in dates if d not in others)
-    return moved[0] if moved else None
+def _pick_day(days: Any) -> Optional[str]:
+    """오늘 이후 가장 이른 날(모두 지났으면 가장 이른 날). 없으면 ``None``."""
+    days = sorted(d for d in days if d)
+    today = get_today_kst().isoformat()
+    return next((d for d in days if d >= today), days[0] if days else None)
 
 
 def _shipment_facts(
-    from_dates: Any, to_dates: Any, previous: Optional[dict] = None, moved_to: Optional[str] = None
+    from_dates: Any,
+    to_dates: Any,
+    previous: Optional[dict] = None,
+    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
 ) -> Optional[dict]:
-    """``shipment_date_changed`` 사실 칸. 합칠 때는 처음 ``date_from`` 을 지키고 ``date_to`` 만 새로 쓴다."""
+    """``shipment_date_changed`` 사실 칸 — 날을 옮겼는지, 늘렸는지, 줄였는지에 따라 칸을 다르게 적는다.
+
+    - 옮김(빠진 날과 생긴 날이 다 있음): ``date_from`` → ``date_to``. 합칠 때는 처음 ``date_from`` 을 지킨다.
+    - 늘림(``12/19 → 12/19, 12/20``): ``date`` 에 생긴 날만 — "12/19 → 12/20" 처럼 옮긴 것으로 읽히지 않게.
+    - 줄임(``12/19, 12/20 → 12/19``): ``date_from`` 에 빠진 날, ``date`` 에 남은 날(누르면 열 판).
+
+    ``item_move`` 는 제품 단위로 본 ``(빠진 날, 생긴 날)`` — 한 제품을 이미 있던 날로 옮기면 주문 날짜 묶음으로는
+    늘림·줄임처럼 보이므로, 제품 단위 값이 있으면 그것을 먼저 쓴다.
+    """
     old = previous if isinstance(previous, dict) else {}
-    date_from = old.get("date_from") or _moved_iso_date(from_dates, to_dates)
-    return safe_facts("shipment_date_changed", date_from=date_from, date_to=moved_to or _moved_iso_date(to_dates, from_dates))
+    before, after = set(_iso_dates(from_dates)), set(_iso_dates(to_dates))
+    gone, new = item_move if item_move and any(item_move) else (_pick_day(before - after), _pick_day(after - before))
+    if gone and new:
+        return safe_facts("shipment_date_changed", date_from=old.get("date_from") or gone, date_to=new)
+    if new:
+        return safe_facts("shipment_date_changed", date=new)
+    if gone:
+        return safe_facts("shipment_date_changed", date_from=gone, date=_pick_day(after))
+    return safe_facts("shipment_date_changed")
 
 
 def _original_from(previous_message: Optional[str], fallback_from_md: str) -> str:
@@ -348,7 +359,7 @@ def _upsert_alert_notification(
     actor_name: str,
     from_dates: Any = None,
     to_dates: Any = None,
-    moved_to: Optional[str] = None,
+    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
 ) -> tuple[Notification, bool]:
     """60초 debounce — merge 대상이 있으면 갱신하고, 없으면 새로 만든다.
 
@@ -372,7 +383,7 @@ def _upsert_alert_notification(
     if prev is not None:
         prev.title = title
         prev.message = _format_message(order_id, _original_from(prev.message, from_md), to_md)
-        merged = _shipment_facts(from_dates, to_dates, prev.facts, moved_to)
+        merged = _shipment_facts(from_dates, to_dates, prev.facts, item_move)
         if merged is not None:
             prev.facts = merged
         return prev, False
@@ -384,7 +395,7 @@ def _upsert_alert_notification(
         actor_user_id=actor_user_id,
         actor_name=actor_name,
         now=now,
-        facts=_shipment_facts(from_dates, to_dates, moved_to=moved_to),
+        facts=_shipment_facts(from_dates, to_dates, item_move=item_move),
     )
     return notif, True
 
@@ -397,7 +408,7 @@ def apply_shipment_change_alert(
     to_dates: Any,
     actor_user_id: Optional[int] = None,
     actor_name: str = "",
-    moved_to: Optional[str] = None,
+    item_move: Optional[tuple[Optional[str], Optional[str]]] = None,
 ) -> Optional[ShipmentAlertDispatch]:
     """커밋 **전** 호출: 알림을 생성하거나 60초 debounce merge 한다.
 
@@ -435,7 +446,7 @@ def apply_shipment_change_alert(
         actor_name=actor_name,
         from_dates=from_dates,
         to_dates=to_dates,
-        moved_to=moved_to,
+        item_move=item_move,
     )
     return ShipmentAlertDispatch(
         notification_id=int(notif.id),
@@ -548,7 +559,7 @@ def _apply_pending_alerts(session: Session) -> None:
             to_dates=change["to"],
             actor_user_id=actor_user_id,
             actor_name=actor_name,
-            moved_to=moved_item_date(session, order),  # 날짜가 바뀐 제품의 새 시공일
+            item_move=moved_item_days(session, order),  # 날짜가 바뀐 제품의 (빠진 날, 생긴 날)
         )
         if dispatch is None:
             continue
