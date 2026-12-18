@@ -13,6 +13,7 @@ import android.view.View
 import kr.foms.tablet.diag.DiagQueue
 import kr.foms.tablet.diag.DiagStroke
 import kr.foms.tablet.diag.DiagSummary
+import kr.foms.tablet.diag.WinTouch
 
 /**
  * 화면 1 — 원신호 기록 뷰.
@@ -285,6 +286,7 @@ class RawSignalView(context: Context, private val log: PenLog) : View(context) {
             val t = e.getToolType(i)
             if (t == MotionEvent.TOOL_TYPE_STYLUS || t == MotionEvent.TOOL_TYPE_ERASER) {
                 diagPointer = e.getPointerId(i)
+                WinTouch.begin(e.eventTime) // 0.3.9
                 diag.begin(phase, eraser = t == MotionEvent.TOOL_TYPE_ERASER)
             }
         }
@@ -308,8 +310,14 @@ class RawSignalView(context: Context, private val log: PenLog) : View(context) {
         if (penUp || masked == MotionEvent.ACTION_CANCEL || i < 0) {
             val canceled = masked == MotionEvent.ACTION_CANCEL ||
                 (Build.VERSION.SDK_INT >= 33 && (e.flags and MotionEvent.FLAG_CANCELED) != 0)
+            val endAct = when {
+                masked == MotionEvent.ACTION_CANCEL -> "cancel"
+                i < 0 -> "lost"
+                masked == MotionEvent.ACTION_POINTER_UP -> "pup"
+                else -> "up"
+            }
             diagPointer = -1
-            diag.end(canceled)?.let { DiagQueue.add(it) }
+            diag.end(canceled, endAct)?.let { DiagQueue.add(it) }
         }
     }
 

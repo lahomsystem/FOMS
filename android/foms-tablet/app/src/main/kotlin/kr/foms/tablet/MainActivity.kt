@@ -22,6 +22,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import kr.foms.tablet.diag.WinTouch
+import kr.foms.tablet.diag.noteEvent
 import kr.foms.tablet.diag.DiagQueue
 import kr.foms.tablet.diag.DiagSummary
 import androidx.core.view.WindowInsetsCompat
@@ -84,6 +86,12 @@ class MainActivity : Activity() {
             insets
         }
         selectPhase(PHASES.first())
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(ev)
+        WinTouch.noteEvent(ev) // 0.3.9: 진단 화면도 창 전체 포인터를 적는다
+        return handled
     }
 
     override fun onResume() {

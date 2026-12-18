@@ -20,6 +20,7 @@ import androidx.ink.strokes.Stroke
 import androidx.ink.strokes.StrokeInput
 import androidx.input.motionprediction.MotionEventPredictor
 import kr.foms.tablet.diag.DiagQueue
+import kr.foms.tablet.diag.WinTouch
 import kr.foms.tablet.diag.DiagSummary
 import kr.foms.tablet.pen.PenGate
 import kr.foms.tablet.pen.PenGateStats
@@ -249,6 +250,7 @@ class InkOverlay(
         if (gate.config != bridge.gateConfig) gate = PenGate(bridge.gateConfig)
         val tool = bridge.tool
         openSegment(tool, ev.eventTime)
+        WinTouch.begin(ev.eventTime) // 0.3.9: 펜을 댄 동안 창 전체에 닿은 포인터
         segPalm = (0 until ev.pointerCount).count { it != i && !isPen(ev.getToolType(it)) }
         if (tool.draws) {
             if (stitcher.onDown(ev.eventTime, ev.getX(i), ev.getY(i))) sendHeld()
@@ -649,7 +651,7 @@ class InkOverlay(
             canceled = canceled,
             palm = segPalm,
             cut = cut,
-        )
+        ) + WinTouch.fields()
     }
 
     private fun round1(v: Float): Float = round(v * 10f) / 10f

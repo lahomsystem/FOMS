@@ -36,7 +36,8 @@ object DiagSummary {
 
     /** 값을 고르게 솎아 [max] 개 이하로 만든다(처음과 끝은 남긴다). */
     fun thin(values: List<Double>, max: Int = MAX_LIST): List<Double> {
-        if (values.size <= max) return values
+        // 0.3.9: 늘 새 목록을 돌려준다. 받은 목록을 그대로 돌려주면 줄에 넣은 요약이 다음 획에 덮여 쓰였다(12-18 운영 기록)
+        if (values.size <= max) return ArrayList(values)
         return List(max) { i -> values[(i.toDouble() * (values.size - 1) / (max - 1)).roundToInt()] }
     }
 
@@ -151,7 +152,7 @@ class DiagStroke(private val dev: String) {
     }
 
     /** 획을 닫고 요약을 돌려준다. 표본이 하나도 없으면 null. */
-    fun end(canceled: Boolean): Map<String, Any>? {
+    fun end(canceled: Boolean, endAct: String = ""): Map<String, Any>? {
         if (!active) return null
         active = false
         val verdict = if (canceled) gate.cancel() else gate.finish()
@@ -175,6 +176,9 @@ class DiagStroke(private val dev: String) {
         out["held"] = st.revivedPendingSamples - before.revivedPendingSamples
         out["fing"] = if (finger) 1 else 0
         out["tmaj"] = DiagSummary.r1(tmaj)
+        // 0.3.9: 획이 어떻게 끝났나(up 펜 뗌 · pup 다른 손이 남은 채 펜 뗌 · cancel 취소 · lost 펜이 사건에서 사라짐)와 창 전체 기록
+        if (endAct.isNotEmpty()) out["end"] = endAct
+        out.putAll(WinTouch.fields())
         return out
     }
 }

@@ -210,4 +210,52 @@ class DiagTest {
             DiagJson.write(linkedMapOf("a" to "x\"y\\\n ", "b" to listOf(1, 0.5, 0.0, -2.25f), "c" to null, "d" to true, "e" to 0.0001)),
         )
     }
+
+    /** 0.3.9: 줄에 넣은 요약의 p · d 가 다음 획에 덮여 쓰이면 안 된다(12-18 운영 기록에서 같은 p 가 여러 획에 찍힘). */
+    @Test
+    fun `앞 획 요약의 점 목록은 다음 획이 덮어쓰지 않는다`() {
+        val d = DiagStroke("t1201")
+        d.begin("보통 획 20", eraser = false)
+        for (i in 0 until 5) d.sample(i * 5L, i * 3f, 0f, 0.3f)
+        val first = d.end(canceled = false, endAct = "up")!!
+        val p1 = (first["p"] as List<*>).toList()
+        val d1 = (first["d"] as List<*>).toList()
+        d.begin("보통 획 20", eraser = false)
+        for (i in 0 until 5) d.sample(100 + i * 5L, 0f, i * 9f, 0.7f)
+        d.end(canceled = false, endAct = "up")
+        assertEquals(p1, first["p"])
+        assertEquals(d1, first["d"])
+        assertEquals("up", first["end"])
+    }
+
+    /** 0.3.9: 창 전체 기록 — 손바닥(5)이 펜보다 먼저 닿아 있었으면 wat 0, 종류 글자 p · s. */
+    @Test
+    fun `창 기록은 손바닥 종류와 크기와 닿은 때를 적는다`() {
+        WinTouch.begin(1000L)
+        WinTouch.note(1000L, intArrayOf(5, 2), floatArrayOf(180f, 0f), downIndex = 1, canceled = false)
+        WinTouch.note(1040L, intArrayOf(5, 2, 1), floatArrayOf(200f, 0f, 30f), downIndex = 2, canceled = false)
+        WinTouch.note(1090L, intArrayOf(5, 2), floatArrayOf(190f, 0f), downIndex = -1, canceled = true)
+        val f = WinTouch.fields()
+        assertEquals(3, f["wpc"])
+        assertEquals("fsp", f["wtt"])
+        assertEquals(200.0, f["wmaj"])
+        assertEquals(0L, f["wat"])
+        assertEquals(1, f["wdn"])
+        assertEquals(1, f["wcx"])
+        val d = DiagStroke("t1201")
+        d.begin("손날 대고 쓰기", eraser = false)
+        d.sample(1000L, 0f, 0f, 0.3f)
+        d.sample(1010L, 1f, 0f, 0.3f)
+        assertServerRules(d.end(canceled = false, endAct = "pup")!!)
+    }
+
+    @Test
+    fun `창 기록은 펜만 닿았으면 wat 이 없다`() {
+        WinTouch.begin(5L)
+        WinTouch.note(5L, intArrayOf(2), floatArrayOf(0f), downIndex = 0, canceled = false)
+        val f = WinTouch.fields()
+        assertEquals("s", f["wtt"])
+        assertEquals(0, f["wdn"])
+        assertNull(f["wat"])
+    }
 }
