@@ -56,8 +56,21 @@ def page():
         except Exception as exc:  # 브라우저가 깔리지 않은 곳(주 CI)
             pytest.skip(f"크롬 없음: {exc}")
         pg = browser.new_page()
-        pg.set_content("<!doctype html><html><body></body></html>")
+        sent: list[bytes] = []  # 브라우저가 서버(/api/orders/<번호>/attachments)로 실제 보낸 몸
+
+        def _serve(route):
+            req = route.request
+            if req.url.endswith("/index.html"):
+                return route.fulfill(body="<!doctype html><html><body></body></html>", content_type="text/html")
+            if req.method == "POST" and "/attachments" in req.url:
+                sent.append(req.post_data_buffer or b"")
+                return route.fulfill(body='{"success": true, "data": {"attachment": {"id": 1}}}', content_type="application/json")
+            return route.fulfill(status=404, body="")
+
+        pg.route("http://probe.local/**", _serve)
+        pg.goto("http://probe.local/index.html")
         pg.add_script_tag(content=SCRIPT.read_text(encoding="utf-8"))
+        pg.sent = sent
         yield pg
         browser.close()
 
@@ -95,26 +108,25 @@ _RUN_GATE = """async ([literal, b64]) => {
   const files = [new File([bytes], 'IMG_1218.jpg', {type: 'image/jpeg'})];
   const opts = new Function('orderId', 'files', 'directUploadOn', 'onFileDone', 'return (' + literal + ');')(
     1, files, function () { return false; }, function () {});
-  const prepared = await window.fomsPrepareUploadFiles(files, opts);  // 묶음 올리기가 같은 설정으로 부르는 줄이기
-  const f = prepared[0].file;
-  const ab = new Uint8Array(await f.arrayBuffer()); let st = '';
-  for (let i = 0; i < ab.length; i += 0x8000) st += String.fromCharCode.apply(null, ab.subarray(i, i + 0x8000));
-  return {size: f.size, type: f.type, b64: btoa(st)};
+  await window.fomsUploadOrderAttachmentsBatch(opts);  // 시공 완료 창이 부르는 묶음 올리기를 그대로
+  return true;
 }"""
 
 
-def test_construction_complete_screen_shrinks_with_its_own_options(page) -> None:
-    """사장님이 "특히" 짚은 시공 완료 창: 그 화면 코드에 적힌 올리기 설정을 그대로 꺼내 줄여 본다."""
+def test_construction_complete_screen_sends_small_photo_to_server(page) -> None:
+    """사장님이 "특히" 짚은 시공 완료 창: 그 화면 코드에 적힌 설정 그대로 묶음 올리기를 불러, 서버로 실제 나간 파일을 잰다."""
     m = _GATE_CALL.search(_GATE.read_text(encoding="utf-8"))
     assert m, "시공 완료 창의 묶음 올리기 호출을 못 찾음"
     src = _photo()
     data = _encode(src, "JPEG", quality=95)
-    r = page.evaluate(_RUN_GATE, [m.group(1), base64.b64encode(data).decode()])
-    out = base64.b64decode(r["b64"])
-    img = Image.open(io.BytesIO(out))
-    assert r["type"] == "image/jpeg"
+    page.sent.clear()
+    page.evaluate(_RUN_GATE, [m.group(1), base64.b64encode(data).decode()])
+    assert len(page.sent) == 1, len(page.sent)
+    body = page.sent[0]
+    assert len(body) < 900 * 1024, len(body)  # 원본 6MB 가 그대로 나가면 여기서 깨진다
+    jpeg = body[body.index(b"\xff\xd8\xff"): body.rindex(b"\xff\xd9") + 2]
+    img = Image.open(io.BytesIO(jpeg))
     assert max(img.size) == 1920
-    assert len(out) < 900 * 1024, len(out)
     assert _psnr(img, src) >= 30
 
 
