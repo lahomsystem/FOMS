@@ -32,9 +32,19 @@ def add_focus(url: str, oid: Optional[int]) -> str:
     return f"{url}{'&' if '?' in url else '?'}focus_order={int(oid)}"
 
 
-def remake_board_url(oid: Optional[int]) -> str:
-    """재시공 알림 — 출고 탭 맨 위 재시공 묶음에서 그 주문 줄을 고르게 한다(``remake=1``). 번호를 모르면 출고 탭 그대로."""
-    return f"{SHIPMENT_URL}?focus_order={int(oid)}&remake=1" if oid else SHIPMENT_URL
+def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = False) -> Optional[str]:
+    """재시공 알림(출고팀 · 관리자) — 번호를 모르면 출고 탭 그대로.
+
+    PC: 출고 탭 맨 위 재시공 묶음에서 그 주문 줄을 고르게 한다(``remake=1``).
+    폰: 출고 화면에 재시공 묶음이 없다(dashboard.py ``ship_omit_pc_table``). 그 주문 시공일 출고표에서 그 줄을 짚고,
+    시공일이 아직 없으면 ``None`` — 부르는 쪽이 폰 주문 상세를 연다(12-18 사장님 "그 주문 날짜 출고표").
+    """
+    if not oid:
+        return SHIPMENT_URL
+    if not phone:
+        return f"{SHIPMENT_URL}?focus_order={int(oid)}&remake=1"
+    day_link = shipment_change_deep_link(order_sd) if order_sd else SHIPMENT_URL
+    return add_focus(day_link, oid) if "?date=" in day_link else None
 
 
 def shipment_url(facts: dict, order_sd: Any, oid: Optional[int] = None) -> str:
