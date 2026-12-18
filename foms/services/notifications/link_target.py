@@ -335,7 +335,7 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
     if n_type == "PARTNER_CONSTRUCTION_REQUESTED":
         return _shipment_url(facts, None)
     if n_type == "SHIPMENT_LOAD_CHANGED":
-        return SHIPMENT_URL
+        return _shipment_url(facts, order_sd) if oid else SHIPMENT_URL
     if n_type == "DRAWING_AGENT_NOTE":
         return "/erp/drawing-workbench/agent-note"
     if n_type == BRAIN_CHANGE_REQUEST_TYPE:
