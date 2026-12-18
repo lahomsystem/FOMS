@@ -11,10 +11,13 @@ PC 둘째 줄 메뉴 · 폰 아래 메뉴(템플릿 전역 ``production_nav_href
 
 from __future__ import annotations
 
+import datetime
 from typing import Any
 
 from flask import g, has_request_context
 
+from foms.services import datetime_kst
+from foms.services.production.defect_board import WINDOW_DAYS
 from foms.services.production.home_access import PRODUCTION_HOME_PATH
 
 PRODUCTION_HOME_ENDPOINT = "erp_production_page.erp_production_home"
@@ -68,16 +71,11 @@ def production_defect_href(order_id: Any = None, reported_at: Any = None) -> str
 
 def _before_defect_window(reported_at: Any) -> bool:
     """알린 때가 '불량' 탭 기간(한국 시각 오늘 0시에서 13일 전 0시)보다 앞인가 — 탭 목록과 같은 잣대."""
-    import datetime
-
-    from foms.services.datetime_kst import get_today_kst, to_utc_naive
-    from foms.services.production.defect_board import WINDOW_DAYS
-
     if not isinstance(reported_at, datetime.datetime):
         return False
-    first_day = get_today_kst() - datetime.timedelta(days=WINDOW_DAYS - 1)
-    start = to_utc_naive(datetime.datetime.combine(first_day, datetime.time(0, 0)), assume_utc_if_naive=False)
-    return to_utc_naive(reported_at) < start
+    first_day = datetime_kst.get_today_kst() - datetime.timedelta(days=WINDOW_DAYS - 1)
+    start = datetime_kst.to_utc_naive(datetime.datetime.combine(first_day, datetime.time(0, 0)), assume_utc_if_naive=False)
+    return datetime_kst.to_utc_naive(reported_at) < start
 
 
 __all__ = [
