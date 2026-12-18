@@ -191,6 +191,8 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
   border-radius: 8px; padding: 7px 14px; font-weight: 700; border: 1px solid #CED4DA; background: #fff;
   font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.2;
 }
+/* 시안 .rq .sb 는 글줄 안 span 이라 표 줄 높이(45px)를 늘리지 않는다 — 단추도 같은 36px 로 두되 위아래 바깥 여백을 음수로 줘 줄 높이에 끼지 않게. */
+.fdo-rq .fdo-sb { display: inline-block; line-height: 1.45; margin-top: -8px; margin-bottom: -8px; vertical-align: middle; }
 .fdo-sb--ok { background: #0D6EFD; color: #fff; border-color: #0D6EFD; }
 .fdo-sb--no { color: #DC3545; border-color: #F1AEB5; }
 .fdo-clashs { color: #C53340; font-weight: 700; font-size: calc(13px * var(--foms-fs, 1)); word-break: keep-all; white-space: nowrap; }
