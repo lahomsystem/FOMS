@@ -67,10 +67,10 @@ def test_작업_중_탭_재단_카드에_이름표_빨간_글_차례는_그대�
     order = [o[k].keys[j] for k, j in (("gaRam", 0), ("guRum", 0), ("sol", 0), ("sol", 1), ("deul", 0), ("hani", 0),
                                          ("dawn", 0), ("eun", 0), ("moon", 0))]
     assert [c["key"] for c in free] == order
-    assert [c["head"] for c in free] == ["포그 그레이", "포그그레이", "포그그레이", "메이플", "클린 화이트", "화이트 · 메이플", NONE_TEXT,
+    assert [c["head"] for c in free] == ["포그 그레이", "포그그레이", "포그그레이", "메이플", "클린 화이트", "화이트 · 메이플", "화이트 · 메이플",
                                        "바탕 포그그레이 홈바 티크 우드", "아이보리"]
-    assert [c["rare"] for c in free] == [[], [], [], ["메이플"], [], ["메이플"], [], ["바탕 포그그레이 홈바 티크 우드"], ["아이보리"]]
-    assert [c["none"] for c in free].count(True) == 1 and free[6]["none"]  # 색 모름 = 작은 회색 안내 글(빨강 아님)
+    assert [c["rare"] for c in free] == [[], [], [], ["메이플"], [], ["메이플"], ["메이플"], ["바탕 포그그레이 홈바 티크 우드"], ["아이보리"]]
+    assert not any(c["none"] for c in free)  # 못 이은 장(품목 둘)도 품목 색 모두(사장님 2026-12-18) — 색 모름 안내 글은 다온(색 빈 품목)에서 본다
     assert not any(c["n"] or c["run"] for c in held + free)  # "같은 색 N장" · 묶음 번호 없음(이 탭은 이름표와 빨간 글만)
     assert "data-pp-colorn" not in scr and "data-pp-run" not in scr
     # 품목 줄 = 날짜 판 카드와 같이 색은 숨은 칸(베끼는 글은 "치수 · 색 · 품목 이름" 그대로)
