@@ -29,3 +29,16 @@ def test_both_outlets_and_completion_api_carry_the_mark():
     feed = (ROOT / "static/js/cs/completion-feed.js").read_text(encoding="utf-8")
     desk = (ROOT / "static/js/cs/completion-desk.js").read_text(encoding="utf-8")
     assert "apiParams.set('from_alert', '1')" in feed and "p.set('from_alert', '1')" in desk
+
+
+def test_production_home_order_urls_are_alert_entries_too():
+    """생산 첫 화면은 그 주문을 order= 로 짚는다 — 재시공 · 도면 반려 · 불량 알림 주소에도 표시가 붙는다(12-19 판정 #55)."""
+    from foms.services.production.nav_target import production_defect_href, production_order_href
+
+    assert mark_alert_entry(production_order_href(4968)) == "/erp/production/home?order=4968&from_alert=1"
+    assert mark_alert_entry("/erp/production/home?tab=changes&order=4968").endswith("&from_alert=1")
+    assert "from_alert=1" in mark_alert_entry(production_defect_href(4968))
+    assert is_alert_entry({"from_alert": "1", "order": "4968"}) is True
+    # 다른 화면의 order= 는 짚는 인자가 아니다.
+    assert mark_alert_entry("/erp/shipment?order=4968") == "/erp/shipment?order=4968"
+    assert mark_alert_entry("/erp/production/home?tab=defects") == "/erp/production/home?tab=defects"
