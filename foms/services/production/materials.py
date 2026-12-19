@@ -259,7 +259,7 @@ def patch_material(db: Session, user: Any, material_id: int, body: Any) -> dict[
         row.pinned = bool(body["pinned"])
     row.name, row.active = name, active
     row.updated_by_user_id, row.updated_by_name = getattr(user, "id", None), actor_name(user)
-    row.updated_at = now_utc_naive()  # 바뀐 칸이 없어도 고친 사람 · 때를 남긴다(다음 확인표가 새로 나간다)
+    row.updated_at = max(now_utc_naive(), row.updated_at + datetime.timedelta(microseconds=1))  # 시계가 같은 값을 또 줘도(Windows 15ms) 확인표는 늘 바뀐다 · 바뀐 칸이 없어도 고친 사람 · 때를 남긴다(다음 확인표가 새로 나간다)
     db.flush()
     return material_view(row)
 

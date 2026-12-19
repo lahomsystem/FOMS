@@ -59,6 +59,10 @@
 .fpm-pill.k-add { background: #ffe8d6; color: #9a3f00; }
 .fpm-pill.k-etc { background: #f1f3f8; color: #4b5563; }
 
+/* 머리 길 — 자재 통계 화면으로 가는 단추(설계서 §7-1) */
+.fpm-head { justify-content: flex-end; margin-bottom: 10px; }
+.fpm-head a.fpm-sel { text-decoration: none; }
+
 /* 토스트 */
 .fpm-toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #1f2430; color: #fff; border-radius: 12px; padding: 14px 22px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; display: none; z-index: 2000; }
 .fpm-toast.is-on { display: block; }

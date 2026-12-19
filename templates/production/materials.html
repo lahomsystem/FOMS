@@ -4,7 +4,7 @@
    고치는 사람(can_edit)만 새 자재 폼 · 입력 · 단추가 나온다(보기만 하는 사람은 글자만). 인라인 style · script 없음. #}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/materials-admin.css') }}?v=20261217a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/materials-admin.css') }}?v=20261219a">
 {% endblock %}
 
 {% block content %}
@@ -17,6 +17,7 @@
   <section class="fpm-admin" data-fpm-admin data-can-edit="{{ 'true' if can_edit else 'false' }}"
     data-fpm-cats="{{ categories | tojson | forceescape }}" data-fpm-units="{{ units | tojson | forceescape }}"
     data-fpm-api="{{ url_for('production_materials.api_materials_list') }}">
+    <div class="fpm-bar fpm-head"><a class="fpm-sel" href="{{ url_for('erp_production_page.erp_production_materials_stats') }}" data-foms-erp-no-shell="1">자재 통계</a></div>
     <div class="fpm-persona"><b>누가 쓰나</b> 생산 화면을 쓰는 사람 누구나(본사 PC · 공장 태블릿). <b>1공장 · 2공장이 같이 쓰는 자재 목록</b>을 미리 만들어 두는 곳입니다. 고치는 것은 관리자와 생산팀만 할 수 있고, 줄마다 <b>마지막에 고친 사람</b>이 남습니다.
       여기에 넣은 자재는 공장 태블릿의 "+ 자재 추가"에서 눌러 고를 수 있고, <b>"태블릿에 늘 보이기"</b>를 켜면 처음부터 줄로 나옵니다. 고치면 태블릿에 바로 반영되고, 이미 넣은 기록은 바뀌지 않습니다.{% if not can_edit %} 지금은 <b>보기만</b> 할 수 있어요. 고치는 일은 생산팀과 관리자가 합니다.{% endif %}</div>
 
