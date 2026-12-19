@@ -119,7 +119,6 @@ def test_save_note_holds_no_row_lock_and_no_connection_while_composing(pg_engine
     합치기 안에서: ① 다른 연결이 그 주문 줄을 ``FOR UPDATE NOWAIT`` 로 잡을 수 있고 ② 풀에서 빌려 간 연결이 0개.
     끝나면 3걸음이 버전을 올려 저장한다. 되돌리면 실패: 잠금을 쥔 채 합침(NOWAIT 가 LockNotAvailable) · 연결을 쥔 채 합침.
     """
-    import io
     from types import SimpleNamespace
 
     from sqlalchemy.orm import sessionmaker
