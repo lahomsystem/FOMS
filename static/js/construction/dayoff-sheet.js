@@ -176,6 +176,9 @@
         + cnt.waiting + '번 + 이번 신청 ' + mine + '번 = <b>' + total + '번</b>'
       : '쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.';
     el.querySelector('[data-fdo-warn]').hidden = total < 4;
+    // 합계 줄('이번 신청 2번')이 폰 너비 372~396px 에서 띄어쓰기 자리로 갈리지 않게 '+' · '=' 옆이 아닌 빈칸을 붙인다(12-18)
+    var sumEl = el.querySelector('[data-fdo-sum]'), parts = sumEl.innerHTML.split('<br>');
+    if (parts[1]) sumEl.innerHTML = parts[0] + '<br>' + parts[1].replace(/([^+=]) (?=[^+=])/g, '$1\u00a0');
   }
 
   function onCell(btn) {
