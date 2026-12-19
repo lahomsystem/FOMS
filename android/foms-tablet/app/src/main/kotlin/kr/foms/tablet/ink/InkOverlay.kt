@@ -24,6 +24,7 @@ import kr.foms.tablet.diag.WinTouch
 import kr.foms.tablet.diag.DiagSummary
 import kr.foms.tablet.pen.PenGate
 import kr.foms.tablet.pen.PenGateStats
+import kr.foms.tablet.pen.PenJoin
 import kr.foms.tablet.pen.PenSample
 import kr.foms.tablet.pen.PenStrokeVerdict
 import kr.foms.tablet.pen.PenTool
@@ -52,6 +53,9 @@ private typealias Summary = Map<String, Any>
  * 한 조각 = PenGate 한 획. 펜을 대고 있는 채 힘이 빠졌다 다시 누르면 PenGate 가 획을 끊는다(12-17).
  * 그러면 한 포인터 DOWN~UP 안에서 앞 조각을 UP 때처럼 닫아 보내고 새 조각을 연다([cutSegment]).
  * PenGate 값은 웹이 open 에 보낸 gate(BRIDGE.md, 0.3.8+)이고, 없으면 앱 기본값이다.
+ *
+ * 이어 붙이기(0.4.0, [PenJoin]): 기기가 펜을 누른 채 UP 을 보내 끊긴 조각이 gate.stitch_ms · stitch_px 안에
+ * 다시 닿으면, 확정을 건너뛰고 앞 획 마지막으로 그린 점에서 시작하는 새 stroke 로 그린다(앞 획은 이미 보냈다).
  */
 @SuppressLint("ViewConstructor")
 class InkOverlay(
@@ -64,6 +68,7 @@ class InkOverlay(
     private val predictor = MotionEventPredictor.newInstance(this)
     private var gate = PenGate()
     private val stitcher = Stitcher()
+    private val join = PenJoin()
     private val smoother = Smoother()
     private val palmMajorPx = PALM_MAJOR_MM / 25.4f * resources.displayMetrics.xdpi
 
@@ -100,6 +105,10 @@ class InkOverlay(
     private var segMinY = 0f
     private var segMaxY = 0f
     private var segGapMs = -1L
+    // 0.4.0: 앞 펜 UP 뒤 ms(-1 = 앞 UP 이 없었거나 펜을 댄 채 끊긴 조각) · 앞 획 마지막 그린 점에서 첫 표본까지 px · 이어 붙였나
+    private var segUpMs = -1L
+    private var segJump = -1f
+    private var segStitched = false
     private var segStats = PenGateStats()
 
     // ── 잇기를 기다리는 획 ──
@@ -249,19 +258,29 @@ class InkOverlay(
         // 웹이 다른 값을 보냈으면 펜을 새로 대는 이때 바꾼다(획 도중에는 안 바꾼다).
         if (gate.config != bridge.gateConfig) gate = PenGate(bridge.gateConfig)
         val tool = bridge.tool
-        openSegment(tool, ev.eventTime)
+        val x = ev.getX(i)
+        val y = ev.getY(i)
+        openSegment(tool, ev.eventTime, x, y, afterUp = true)
+        // 0.4.0 이어 붙이기: 앞 선에 이어지는 조각은 확정 문턱을 건너뛴다(PenGate 규칙 6)
+        if (tool.draws && join.canJoin(ev.eventTime, x, y, tool, gate.config.stitchMs, gate.config.stitchPx)) {
+            segStitched = true
+            gate.continueLine()
+        }
         WinTouch.begin(ev.eventTime) // 0.3.9: 펜을 댄 동안 창 전체에 닿은 포인터
         segPalm = (0 until ev.pointerCount).count { it != i && !isPen(ev.getToolType(it)) }
         if (tool.draws) {
-            if (stitcher.onDown(ev.eventTime, ev.getX(i), ev.getY(i))) sendHeld()
+            if (stitcher.onDown(ev.eventTime, x, y)) sendHeld()
         } else if (stitcher.flush()) {
             sendHeld()
         }
-        takeSample(sampleOf(ev, i, ev.eventTime, ev.getX(i), ev.getY(i), ev.getPressure(i)))
+        takeSample(sampleOf(ev, i, ev.eventTime, x, y, ev.getPressure(i)))
     }
 
-    /** 조각 상태를 비우고 새로 연다(펜 DOWN, 또는 PenGate 가 획을 끊었을 때). */
-    private fun openSegment(tool: InkTool, startMs: Long) {
+    /**
+     * 조각 상태를 비우고 새로 연다(펜 DOWN, 또는 PenGate 가 획을 끊었을 때). ([x], [y]) 는 첫 표본 자리.
+     * [afterUp] = 펜을 새로 댔다(끊긴 조각이 아니다) — 그때만 앞 펜 UP 뒤 ms 를 잰다.
+     */
+    private fun openSegment(tool: InkTool, startMs: Long, x: Float, y: Float, afterUp: Boolean) {
         segTool = tool
         segBrush = if (tool.draws) brushFor(tool) else null
         segAlive = false
@@ -280,6 +299,9 @@ class InkOverlay(
         segLen = 0f
         segPalm = 0
         segGapMs = if (lastPenUpMs > 0) startMs - lastPenUpMs else -1L
+        segUpMs = if (afterUp) join.upGapMs(startMs) else -1L
+        segJump = join.jumpPx(x, y)
+        segStitched = false
         segStats = gate.stats()
     }
 
@@ -303,7 +325,12 @@ class InkOverlay(
         if (out.isEmpty()) return
         if (!segAlive) {
             segAlive = true
-            if (tool.draws && stitcher.onAlive()) {
+            val anchor = if (segStitched) join.end else null
+            if (anchor != null) {
+                // 이어 붙인 조각은 앞 획 마지막으로 그린 점에서 시작한다(틈 없이). 다듬기 창에도 넣어 첫 점들이 그 점에서 부드럽게 이어진다.
+                val f = out.first()
+                drawPoint(smoother.add(PenSample(f.tMs, anchor.first, anchor.second, f.pressure, f.tool)))
+            } else if (tool.draws && stitcher.onAlive()) {
                 // 앞 획 끝에서 이어 그린다(웹도 앞 획 점 뒤에 이 점들을 이어 붙인다).
                 val (ex, ey) = stitcher.heldEndXY
                 segBuffered = PenSample(out.first().tMs, ex, ey, out.first().pressure, out.first().tool)
@@ -419,7 +446,7 @@ class InkOverlay(
     private fun cutSegment(tool: InkTool, s: PenSample): Boolean {
         if (tool.name == "text") return false
         if (tool.draws) {
-            saveDrawn(segLastMs, cut = true)
+            saveDrawn(tool, segLastMs, cut = true)
             // 끊은 앞 획은 기다리지 않고 바로 보낸다 — 획 잇기가 켜져 있어도 새 조각이 도로 붙지 않게.
             stitcher.flush()
             sendHeld()
@@ -429,16 +456,18 @@ class InkOverlay(
         }
         segWet = null
         lastPenUpMs = segLastMs
-        openSegment(tool, s.tMs)
+        if (!tool.draws) join.notSaved()
+        openSegment(tool, s.tMs, s.x, s.y, afterUp = false)
         if (tool.draws) stitcher.onDown(s.tMs, s.x, s.y)
         return true
     }
 
     /** 저장으로 끝난 pen · marker 조각: 젖은 선을 끝내고 보낼 획(held)에 넣는다. 돌려주는 값: 앞 획에 이어졌는가. */
-    private fun saveDrawn(endMs: Long, cut: Boolean = false): Boolean {
+    private fun saveDrawn(tool: InkTool, endMs: Long, cut: Boolean = false): Boolean {
         smoother.drain().forEach(::drawPoint)
         finishWet()
         val end = checkNotNull(segEnd)
+        join.saved(end.x, end.y, tool)
         val joined = stitcher.onSaved(end.x, end.y, endMs)
         if (!joined) dropHeldIfAny()
         heldPts += segPts
@@ -451,12 +480,14 @@ class InkOverlay(
         val tool = segTool
         val verdict = gate.finish()
         lastPenUpMs = upMs
+        join.up(upMs)
         penPointer = -1
         segTool = null
         if (tool == null) return
+        if (!tool.draws || verdict !is PenStrokeVerdict.Save) join.notSaved()
         if (verdict is PenStrokeVerdict.Save) {
             if (tool.draws) {
-                saveDrawn(upMs)
+                saveDrawn(tool, upMs)
                 if (Stitch.ENABLED) {
                     scheduleDue()
                 } else {
@@ -508,6 +539,8 @@ class InkOverlay(
         penPointer = -1
         segTool = null
         lastPenUpMs = nowMs
+        join.up(nowMs)
+        join.notSaved()
         segWet?.let { wet.cancelStroke(it, null) }
         segWet = null
         if (tool == null) return
@@ -597,6 +630,7 @@ class InkOverlay(
         penPointer = -1
         segWet = null
         stitcher.flush()
+        join.clear()
         heldPts.clear()
         heldWet.clear()
         heldDiag.forEach { DiagQueue.add(it) }
@@ -651,6 +685,9 @@ class InkOverlay(
             canceled = canceled,
             palm = segPalm,
             cut = cut,
+            upMs = segUpMs,
+            jumpPx = segJump,
+            stitched = segStitched,
         ) + WinTouch.fields()
     }
 

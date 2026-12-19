@@ -146,7 +146,7 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
     }
 
     /**
-     * open 의 gate {on, off, confirm, revive_px}. 빠진 칸은 앱 기본값, 숫자가 아니거나 규칙에 어긋나면 통째로 기본값.
+     * open 의 gate {on, off, confirm, revive_px, stitch_ms, stitch_px(0.4.0)}. 빠진 칸은 앱 기본값, 숫자가 아니거나 규칙에 어긋나면 통째로 기본값.
      * 옛 웹(gate 없음)도 기본값이다.
      */
     private fun readGate(o: JSONObject): PenGateConfig {
@@ -156,7 +156,9 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
             val v = g.opt(key)
             return if (v is Number) v.toDouble() else Double.POSITIVE_INFINITY // 숫자가 아니면 기본값으로 돌린다
         }
-        return PenGateConfig.fromWeb(num("on"), num("off"), num("confirm"), num("revive_px"))
+        return PenGateConfig.fromWeb(
+            num("on"), num("off"), num("confirm"), num("revive_px"), num("stitch_ms"), num("stitch_px"),
+        )
     }
 
     private fun readTool(o: JSONObject) {

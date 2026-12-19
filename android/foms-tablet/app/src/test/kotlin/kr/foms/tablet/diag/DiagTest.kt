@@ -258,4 +258,49 @@ class DiagTest {
         assertEquals(0, f["wdn"])
         assertNull(f["wat"])
     }
+
+    /** 0.4.0: 앞 펜 UP 뒤 ms(upms) · 앞 획 끝 점에서 뛴 거리(jump) · 이어 붙였나(stch). 기본값이면 칸이 없다. */
+    @Test
+    fun `앱 잉크 요약에 이어 붙이기 칸을 적는다`() {
+        val m = DiagSummary.app(true, 12, 60L, 0.195f, 0, 0f, 0, joined = false,
+            gapMs = 35L, upMs = 35L, jumpPx = 6.04f, stitched = true)
+        assertServerRules(m)
+        assertEquals(35L, m["upms"])
+        assertEquals(6.0, m["jump"])
+        assertEquals(1, m["stch"])
+        val plain = DiagSummary.app(false, 3, 17L, 0.1f, 0, 0f, 0, joined = false)
+        assertNull(plain["upms"])
+        assertNull(plain["jump"])
+        assertNull(plain["stch"])
+        // 첫 획(앞 UP 없음)이라도 jump 는 0 이상이면 적고, 숫자가 아니면 뺀다
+        val first = DiagSummary.app(true, 3, 17L, 0.3f, 0, 0f, 0, joined = false, jumpPx = 0f)
+        assertEquals(0.0, first["jump"])
+        assertNull(first["upms"])
+        assertNull(DiagSummary.app(true, 3, 17L, 0.3f, 0, 0f, 0, joined = false, jumpPx = Float.NaN)["jump"])
+    }
+
+    @Test
+    fun `진단 획 요약에 앞 펜 UP 뒤 ms 와 뛴 거리를 적는다`() {
+        val d = DiagStroke("t1201")
+        d.begin("보통 획 20", eraser = false)
+        for (i in 0 until 5) d.sample(i * 10L, i * 4f, 0f, 0.3f)
+        val first = d.end(canceled = false, endAct = "up")!!
+        assertNull(first["upms"])
+        assertNull(first["jump"])
+        // 펜을 떼고 45ms 뒤, 앞 획 끝(16, 0)에서 (19, 4) 로 5px 떨어져 다시 닿음
+        d.begin("보통 획 20", eraser = false)
+        d.sample(85L, 19f, 4f, 0.1f)
+        d.sample(95L, 21f, 4f, 0.12f)
+        val second = d.end(canceled = false, endAct = "up")!!
+        assertServerRules(second)
+        assertEquals(45L, second["upms"])
+        assertEquals(5.0, second["jump"])
+        assertEquals("drop", second["gate"])
+        // 버려진 획은 끝 점이 안 되니 셋째 획의 jump 는 여전히 첫 획 끝에서 잰다
+        d.begin("보통 획 20", eraser = false)
+        d.sample(200L, 16f, 10f, 0.4f)
+        val third = d.end(canceled = false, endAct = "up")!!
+        assertEquals(105L, third["upms"])
+        assertEquals(10.0, third["jump"])
+    }
 }

@@ -61,6 +61,9 @@ object DiagSummary {
         canceled: Boolean = false,
         palm: Int = 0,
         cut: Boolean = false,
+        upMs: Long = -1L,
+        jumpPx: Float = -1f,
+        stitched: Boolean = false,
     ): Map<String, Any> = linkedMapOf<String, Any>(
         "src" to "app",
         "gate" to if (saved) "save" else "drop",
@@ -82,6 +85,15 @@ object DiagSummary {
         if (palm > 0) it["palm"] = palm
         // 0.3.8: 펜을 대고 있는 채 힘이 빠졌다 다시 눌러 끊은 앞 획(PenGate 규칙 3)
         if (cut) it["cut"] = 1
+        // 0.4.0: 이어 붙이기 재기 — 앞 펜 UP 뒤 ms · 앞 획 마지막 그린 점에서 첫 표본까지 px · 이어 붙였나
+        putJoinFields(it, upMs, jumpPx)
+        if (stitched) it["stch"] = 1
+    }
+
+    /** upms · jump 를 넣는다. 잴 수 없으면(앞 UP · 앞 획이 없음, -1) 키를 넣지 않는다. */
+    fun putJoinFields(m: MutableMap<String, Any>, upMs: Long, jumpPx: Float) {
+        if (upMs >= 0L) m["upms"] = upMs
+        if (jumpPx >= 0f && jumpPx.isFinite()) m["jump"] = r1(jumpPx)
     }
 }
 
@@ -107,6 +119,13 @@ class DiagStroke(private val dev: String) {
     private var finger = false
     private var tmaj = 0f
     private var before = PenGateStats()
+    // 0.4.0: 앞 획과의 사이(앱 잉크의 upms · jump 와 같은 뜻). 앞 획의 끝은 PenGate 가 그리기로 한 마지막 점.
+    private var prevUpMs = -1L
+    private var prevEndX = 0f
+    private var prevEndY = 0f
+    private var hasPrevEnd = false
+    private var upMs = -1L
+    private var jump = -1f
 
     val isActive: Boolean get() = active
 
@@ -123,6 +142,8 @@ class DiagStroke(private val dev: String) {
         finger = false
         tmaj = 0f
         before = gate.stats()
+        upMs = -1L
+        jump = -1f
     }
 
     /** 이 획 동안 사건에 들어 있던 포인터 하나(펜 포함). */
@@ -135,6 +156,8 @@ class DiagStroke(private val dev: String) {
     fun sample(tMs: Long, x: Float, y: Float, pressure: Float) {
         if (!active) return
         if (n == 0) {
+            if (prevUpMs >= 0L) upMs = tMs - prevUpMs
+            if (hasPrevEnd) jump = hypot(x - prevEndX, y - prevEndY)
             firstMs = tMs
             pmax = pressure
             pmin = pressure
@@ -157,6 +180,12 @@ class DiagStroke(private val dev: String) {
         active = false
         val verdict = if (canceled) gate.cancel() else gate.finish()
         if (n == 0) return null
+        prevUpMs = lastMs
+        if (verdict is PenStrokeVerdict.Save && verdict.points.isNotEmpty()) {
+            hasPrevEnd = true
+            prevEndX = verdict.points.last().x
+            prevEndY = verdict.points.last().y
+        }
         val st = gate.stats()
         val out = linkedMapOf<String, Any>(
             "src" to "diag",
@@ -178,6 +207,7 @@ class DiagStroke(private val dev: String) {
         out["tmaj"] = DiagSummary.r1(tmaj)
         // 0.3.9: 획이 어떻게 끝났나(up 펜 뗌 · pup 다른 손이 남은 채 펜 뗌 · cancel 취소 · lost 펜이 사건에서 사라짐)와 창 전체 기록
         if (endAct.isNotEmpty()) out["end"] = endAct
+        DiagSummary.putJoinFields(out, upMs, jump)
         out.putAll(WinTouch.fields())
         return out
     }

@@ -1,6 +1,7 @@
 package kr.foms.tablet.pen
 
 import kotlin.math.hypot
+import kotlin.math.roundToLong
 
 /**
  * 펜 한 점. 안드로이드 MotionEvent 에서 호출부가 옮겨 담는다(이 파일은 안드로이드를 모른다).
@@ -60,6 +61,15 @@ data class PenGateConfig(
      * 60 정도로 올린다(12-10 기록의 손날 끊김은 가장 긴 것이 약 46px).
      */
     val reviveMaxPx: Float = 0f,
+    /**
+     * 이어 붙이기(0.4.0, [PenJoin]): 앞 획이 저장됐고 그 펜 UP 뒤 이 ms 안에, 앞 획 마지막으로 그린 점에서
+     * [stitchPx] 안에 펜이 다시 닿으면 확정을 거치지 않고 앞 선에 이어 그린다. 둘 중 하나라도 0 이면 끈다(기본).
+     * 12-19 올도큐브 iPlay 60 Pad Pro(t1201)는 손바닥을 반쯤 대고 쓰면 펜을 누르고 있는데도 기기가 획 중간에 UP 을 보냈다.
+     * 값은 기기에서 재 본 뒤 웹이 켠다.
+     */
+    val stitchMs: Long = 0L,
+    /** 이어 붙이기 거리(화면 px). [stitchMs] 와 함께 0 보다 커야 켜진다. */
+    val stitchPx: Float = 0f,
 ) {
     init {
         require(onThreshold > 0f && offThreshold > 0f) { "문턱은 0 보다 커야 합니다" }
@@ -69,17 +79,30 @@ data class PenGateConfig(
         require(reviveMaxPx >= 0f) { "reviveMaxPx 는 0 이상" }
         require(onThreshold <= 1f && confirmThreshold <= 1f) { "필압 문턱은 1 이하" }
         require(reviveMaxPx <= MAX_REVIVE_PX) { "reviveMaxPx 는 $MAX_REVIVE_PX 이하" }
+        require(stitchMs in 0L..MAX_STITCH_MS) { "stitchMs 는 0~$MAX_STITCH_MS" }
+        require(stitchPx >= 0f && stitchPx <= MAX_STITCH_PX) { "stitchPx 는 0~$MAX_STITCH_PX" }
     }
 
     companion object {
         /** 되살리기 거리의 윗한도(px). 이보다 크면 들고 옮긴 길이 다시 이어지므로 받지 않는다. */
         const val MAX_REVIVE_PX = 400f
 
+        /** 이어 붙이기 시간 · 거리의 윗한도. 이보다 크면 따로 쓴 획까지 붙는다(12-14 획 잇기를 끈 까닭). */
+        const val MAX_STITCH_MS = 400L
+        const val MAX_STITCH_PX = 80f
+
         /**
          * 웹이 보낸 값으로 만든다(BRIDGE.md open 의 gate). 빠진 값(NaN)은 기본값을 쓰고,
          * 숫자가 아니거나 규칙에 어긋나면 통째로 기본값을 돌려준다 — 앱이 죽으면 안 된다.
          */
-        fun fromWeb(on: Double, off: Double, confirm: Double, revivePx: Double): PenGateConfig {
+        fun fromWeb(
+            on: Double,
+            off: Double,
+            confirm: Double,
+            revivePx: Double,
+            stitchMs: Double = Double.NaN,
+            stitchPx: Double = Double.NaN,
+        ): PenGateConfig {
             val d = PenGateConfig()
             fun pick(v: Double, def: Float): Float? = when {
                 v.isNaN() -> def
@@ -90,8 +113,14 @@ data class PenGateConfig(
             val b = pick(off, d.offThreshold) ?: return d
             val c = pick(confirm, d.confirmThreshold) ?: return d
             val r = pick(revivePx, d.reviveMaxPx) ?: return d
+            val sm = pick(stitchMs, d.stitchMs.toFloat()) ?: return d
+            val sp = pick(stitchPx, d.stitchPx) ?: return d
+            if (sm < 0f || sm > MAX_STITCH_MS) return d
             return try {
-                PenGateConfig(onThreshold = a, offThreshold = b, confirmThreshold = c, reviveMaxPx = r)
+                PenGateConfig(
+                    onThreshold = a, offThreshold = b, confirmThreshold = c, reviveMaxPx = r,
+                    stitchMs = sm.roundToLong(), stitchPx = sp,
+                )
             } catch (e: IllegalArgumentException) {
                 d
             }
@@ -150,6 +179,8 @@ data class PenGateStats(
  * 4. 한 번도 살아나지 못한 획은 통째로 버린다.
  * 5. 확정: onThreshold 를 넘은 뒤 confirmThreshold 이상이 나올 때까지는 그리지 않고 모은다(후보).
  *    확정되면 후보 전부를 한꺼번에 내고, 끝까지 확정 안 되면 4 처럼 버린다(뜬 펜 가짜 획).
+ * 6. 이어 붙이기(0.4.0): 획을 열기 전에 [continueLine] 을 부르면 1 · 2 · 5 를 건너뛴다 — offThreshold 이상
+ *    표본이 처음 나올 때 바로 살아나 그린다. 그 앞의 약한 표본(필압 0 포함)은 1 처럼 버린다. 살아난 뒤는 3 그대로.
  */
 class PenGate(val config: PenGateConfig = PenGateConfig()) {
     private var alive = false
@@ -159,6 +190,7 @@ class PenGate(val config: PenGateConfig = PenGateConfig()) {
     private val pending = ArrayList<PenSample>()
     private val drawn = ArrayList<PenSample>()
     private var strokeSamples = 0
+    private var continued = false
 
     private var stats = PenGateStats()
 
@@ -178,6 +210,15 @@ class PenGate(val config: PenGateConfig = PenGateConfig()) {
      */
     var lastCut: PenStrokeVerdict.Save? = null
         private set
+
+    /**
+     * 다음에 여는 획을 앞 선에 이어지는 조각으로 다룬다(규칙 6, 이어 붙이기). 획이 열리기 전(첫 [accept] 전)에만
+     * 듣는다 — 이미 열린 획이면 아무것도 안 한다. 획이 끝나거나 끊기면 풀린다.
+     */
+    fun continueLine() {
+        if (active) return
+        continued = true
+    }
 
     /**
      * DOWN · MOVE 표본을 넣는다. 돌려주는 목록이 지금 그려도 되는 점들이다(0개 이상, 시간 순서).
@@ -201,7 +242,15 @@ class PenGate(val config: PenGateConfig = PenGateConfig()) {
         }
         strokeSamples++
         val out = ArrayList<PenSample>(1)
-        if (!alive) {
+        if (!alive && continued) {
+            // 규칙 6: 앞 선에 이어지는 조각은 확정을 기다리지 않는다(뜬 펜 가짜 선은 시간 · 거리 조건이 막는다).
+            if (sample.pressure >= config.offThreshold) {
+                alive = true
+                out += sample
+            } else {
+                preAlive += sample
+            }
+        } else if (!alive) {
             if (candidate.isEmpty() && sample.pressure < config.onThreshold) {
                 preAlive += sample
             } else {
@@ -324,5 +373,6 @@ class PenGate(val config: PenGateConfig = PenGateConfig()) {
         drawn.clear()
         strokeSamples = 0
         leadBackfilled = 0
+        continued = false
     }
 }
