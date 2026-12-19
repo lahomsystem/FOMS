@@ -5,20 +5,24 @@
 같은 전달 길(``perform_drawing_transfer`` · ``replace_of``)을 타므로 이력 ``TRANSFER`` 줄에 ``final_upload`` 가 서고
 ``previous_current_files`` 에 원본이 남는다 — 넘기기 게이트의 "올린 장"이 하나 늘고, 전달 취소로 원본이 돌아온다.
 
-이 모듈은 스위치 · 거절 글 · 장 목록 · 검사 · 합친 그림 올리기만 맡는다. 전달(잠금 · 쓰기 · 커밋)은 API 층이 부른다.
+이 모듈은 스위치 · 거절 글 · 장 목록 · 검사 · 합친 그림 올리기 · 새 줄의 신원 이어 주기(:func:`keep_identity`)만 맡는다.
+전달(잠금 · 쓰기 · 커밋)은 API 층이 부른다.
 
 * :func:`enabled` — 스위치 :data:`SWITCH_ENV`(기본 꺼짐)를 읽는 곳은 여기 하나다. 꺼지면 기다림 칸에 펜 단추가 없고 API 는 404 다.
 """
 
 from __future__ import annotations
 
+import copy
 import io
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, is_confirm_stage
+from foms.services.orders.drawing_factory import DRAWING_FACTORY_KEY, sheet_factory
 from foms.services.orders.final_drawing_gate import final_upload_keys
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.drawing_note_write import MAX_INK_BYTES, NoteRefusal, compose_note_png
@@ -28,6 +32,8 @@ from foms.services.storage import get_storage
 SWITCH_ENV = "FOMS_DRAWING_FINAL_PEN"
 #: 전달 이력 메모 — 이력 화면에 "펜으로 최종 확인"으로 보인다.
 TRANSFER_NOTE = "펜으로 최종 확인"
+#: 바꿔 끼운 장이 옛 장에서 이어받는 신원 칸 — 공장 지정(``sheet_id``) · 마법사 저장 창 지문(``sig``) · 확정 뒤 품목 취소(``item_uids``).
+IDENTITY_FIELDS = ("sheet_id", "sig", "item_uids")
 
 MESSAGES = {
     "PEN_FORBIDDEN": "쓸 수 있는 권한이 없어요.",
@@ -141,26 +147,76 @@ def store_final_picture(order_id: int, key: str, number: int, ink: bytes) -> str
 
 
 def transfer_files(new_key: str, number: int, old_key: str) -> list[dict[str, str]]:
-    """전달 길에 넘길 파일 한 줄 — 그 장 자리에 바꿔 끼운다(``replace_of``, 시트 신원 없음 = 직접 올린 파일과 같은 규칙)."""
+    """전달 길에 넘길 파일 한 줄 — 그 장 자리에 바꿔 끼운다(``replace_of``, 직접 올린 파일과 같은 자리 고르기 규칙).
+
+    시트 신원은 여기 싣지 않는다(``sheet_id`` 를 실으면 같은 시트 자리 교체 규칙이 먼저 돌아 자리가 어긋날 수 있다) — 바꿔 끼운 뒤
+    :func:`keep_identity` 가 같은 쓰기 안에서 옛 장의 신원 · 공장을 이어 준다.
+    """
     return [{"key": new_key, "filename": f"도면{number}_최종.png", "replace_of": old_key}]
 
 
+def current_entry(sd: Any, key: str) -> dict[str, Any]:
+    """지금 도면 목록의 날 줄(정규화 전 — ``sig`` 같은 칸이 살아 있다) 사본. 없으면 ``{"key": key}``."""
+    rows = sd.get("drawing_current_files") if isinstance(sd, dict) else None
+    for entry in rows if isinstance(rows, list) else []:
+        if isinstance(entry, dict) and str(entry.get("key") or "").strip() == key:
+            return copy.deepcopy(entry)
+    return {"key": key}
+
+
+def keep_identity(old_entry: dict[str, Any], new_key: str) -> Callable[[dict[str, Any]], None]:
+    """전달 쓰기 직전(``prepare_structured``)에 부를 콜백 — 바꿔 끼운 새 줄이 옛 장의 신원과 공장을 그대로 이어받는다.
+
+    * 신원 칸(:data:`IDENTITY_FIELDS` — 공장 지정 · 마법사 저장 창 지문 · 확정 뒤 품목 취소가 도면을 찾는 축)을 새 줄에 옮긴다.
+    * 그래도 공장이 달라지면(옛 장의 공장이 직접 올린 파일 key 로 정해졌던 경우) 새 key 를 같은 공장 줄로 적는다
+      (:func:`~foms.services.orders.drawing_fix.inherit_file_successors` 와 같은 꼴). 옛 key 줄은 두어 전달 취소 때 원본도 그대로다.
+
+    생산 '바뀐 것' 표시가 읽는 ``file_successor`` 는 쓰지 않는다 — 생산 넘기기 전 단계라 공장이 볼 바뀜이 아니다.
+    """
+    def _prepare(sd: dict[str, Any]) -> None:
+        rows = sd.get("drawing_current_files")
+        index = next((i for i, entry in enumerate(rows) if isinstance(entry, dict) and entry.get("key") == new_key),
+                     None) if isinstance(rows, list) else None
+        if index is None:
+            return
+        before = sheet_factory(sd, old_entry)
+        row = dict(rows[index])
+        for name in IDENTITY_FIELDS:
+            if old_entry.get(name) not in (None, "", [], {}):
+                row[name] = copy.deepcopy(old_entry[name])
+        sd["drawing_current_files"] = [*rows[:index], row, *rows[index + 1:]]
+        if sheet_factory(sd, row) != before:
+            raw = sd.get(DRAWING_FACTORY_KEY) if isinstance(sd.get(DRAWING_FACTORY_KEY), dict) else {}
+            files = dict(raw.get("files") or {}) if isinstance(raw.get("files"), dict) else {}
+            files[new_key] = before
+            sd[DRAWING_FACTORY_KEY] = {**raw, "sheets": raw.get("sheets") or {}, "files": files}
+
+    return _prepare
+
+
 def discard_picture(key: str) -> None:
-    """전달이 거절 · 실패한 뒤 올려 둔 합친 그림을 지운다(실패해도 응답에는 영향 없음)."""
-    if key:
+    """전달이 거절 · 실패한 뒤 올려 둔 합친 그림을 지운다(실패해도 응답에는 영향 없음 — 남은 고아 파일은 로그로 찾는다)."""
+    if not key:
+        return
+    try:
         get_storage().delete_file(key)
+    except Exception:  # noqa: BLE001 — 지우기 실패가 거절 응답을 바꾸지 않는다
+        log_handled_exception(f"final_pen_save.discard_picture key={key}")
 
 
 __all__ = [
     "MESSAGES",
     "SWITCH_ENV",
     "TRANSFER_NOTE",
+    "IDENTITY_FIELDS",
     "FinalPenRefusal",
     "check_sheet",
     "clean_key",
+    "current_entry",
     "discard_picture",
     "enabled",
     "is_final_step",
+    "keep_identity",
     "read_ink",
     "sheets",
     "store_final_picture",

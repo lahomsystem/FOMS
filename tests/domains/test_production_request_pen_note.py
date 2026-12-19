@@ -24,7 +24,7 @@ from db import db_session
 from foms.services.production.drawing_note_write import MESSAGES
 from foms.services.production.request_pen_copy import copy_name, discard_copy, parse_note_id
 from foms.services.storage import StorageAdapter
-from models import Order, OrderAttachment, ProductionDrawingNote
+from models import Order, OrderAttachment, ProductionDrawingNote, User
 from tests.support.drawing_fix_workbench_seed import day, make_order as workbench_order, sd_of, sales_request
 from tests.support.drawing_fix_workbench_seed import login as workbench_login, people as workbench_people
 from tests.support.production_factory_seed import factory_user
@@ -70,12 +70,21 @@ def sent(monkeypatch):
     monkeypatch.setattr(request_api, "enqueue_push_for_notification", lambda nid, **k: box.push.append(nid))
     monkeypatch.setattr(request_api, "emit_erp_notification_to_users", lambda ids, data: box.emits.append((set(ids), data)))
     monkeypatch.setattr(request_api, "get_storage", lambda: box.storage)
+    monkeypatch.setenv("FOMS_PRODUCTION_PEN_RECORD", "1")  # 펜 기록을 붙이는 길은 펜 기록 스위치가 켜졌을 때만 열린다
     return box
+
+
+def _pen_writer(person: SimpleNamespace, on: bool = True):
+    """계정의 '펜 기록 쓰기' 칸을 켠다(펜 기록을 붙이는 쓰기 문 — 펜 저장 API 와 같은 문)."""
+    user = db_session.get(User, person.id)
+    user.production_pen_write = on
+    db_session.commit()
+    return person
 
 
 @pytest.fixture
 def who():
-    return SimpleNamespace(lead=make_user("박반장", lead=True), part=factory_user("최조립", part="assemble"),
+    return SimpleNamespace(lead=_pen_writer(make_user("박반장", lead=True)), part=_pen_writer(factory_user("최조립", part="assemble")),
                            admin=make_user("한관리", team=None, role="ADMIN"), drawer=make_user("김도면", team="DRAWING"))
 
 
@@ -273,6 +282,34 @@ def test_helpers_discard_and_parse_are_safe(sent):
     assert sent.storage.deleted == ["orders/1/drawing_gateway/revisions/x.png"]
     assert parse_note_id({}) is None and parse_note_id({"pen_note": None}) is None and parse_note_id({"pen_note": {"note_id": 5}}) == 5
     assert copy_name(None, "") == "펜기록.png" and copy_name(2, "김/재:단") == "도면2_펜기록_김재단.png"
+
+
+@pytest.mark.parametrize("why", ["switch_off", "no_pen_write"])
+def test_pen_note_is_403_when_the_switch_is_off_or_the_account_cannot_write(client, sent, who, monkeypatch, why):
+    """펜 기록 스위치가 꺼졌거나 '펜 기록 쓰기' 칸이 꺼진 계정은 펜 기록을 붙이지 못한다(403 — 펜 저장 API 와 같은 문)."""
+    seed = make_order(3)
+    row = _note(seed, sent, who.lead)
+    if why == "switch_off":
+        monkeypatch.setenv("FOMS_PRODUCTION_PEN_RECORD", "off")
+    else:
+        _pen_writer(who.lead, on=False)
+    login(client, who.lead)
+    res = _post(client, seed, [0], pen=row.id)
+    assert res.status_code == 403 and code(res) == "PEN_FORBIDDEN" and res.get_json()["error"] == MESSAGES["PEN_FORBIDDEN"]
+    assert _requests(seed.id) == [] and sent.storage.uploads == [] and not sent.push
+    assert _post(client, seed, [0]).status_code == 200    # 대조군: 펜 없이 보내는 지금 요청은 그대로 된다
+
+
+def test_discard_failure_is_logged_not_swallowed(sent, monkeypatch):
+    logged: list[str] = []
+    monkeypatch.setattr("foms.services.production.request_pen_copy.log_handled_exception", logged.append)
+
+    def broken(_key):
+        raise OSError("가짜 지우기 실패")
+
+    sent.storage.delete_file = broken
+    discard_copy(sent.storage, {"key": "orders/1/drawing_gateway/revisions/x.png"})   # 응답을 바꾸지 않게 예외는 밖으로 안 나간다
+    assert len(logged) == 1 and "orders/1/drawing_gateway/revisions/x.png" in logged[0]
 
 
 # --- 펜이 없으면 지금과 같다 -----------------------------------------------------------

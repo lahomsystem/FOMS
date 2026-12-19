@@ -19,6 +19,8 @@ from typing import Any, Optional
 
 from foms.services.orders.drawing_fix_requests import RequestRefusal
 from foms.services.orders.drawing_revision_files import normalize_revision_files
+from foms.services.error_logging import log_handled_exception
+from foms.services.production import pen_record
 from foms.services.production.drawing_note_write import MESSAGES
 from models import OrderAttachment, ProductionDrawingNote
 
@@ -53,9 +55,12 @@ def check_pen_note(db: Any, order_id: int, user: Any, note_id: int,
         db: 세션. order_id: 요청 주문. user: 누른 사람. note_id: ``pen_note.note_id``. entries: 요청에 고른 확정 도면 항목(``key`` 를 가짐).
 
     Raises:
-        RequestRefusal: 없는 줄 · 다른 주문 줄 400 ``BAD_REQUEST``(있는지 없는지 알려 주지 않는다) · 남의 줄 403 ``PEN_FORBIDDEN`` ·
-            고른 도면 밖 400 ``BAD_REQUEST`` · 그림이 지워졌거나 없음 409 ``NOTE_CHANGED``.
+        RequestRefusal: 펜 기록 스위치가 꺼졌거나 쓰기 문(:func:`~foms.services.production.pen_record.can_write`)을 못 지나면
+            403 ``PEN_FORBIDDEN``(기록 줄은 보지 않는다) · 없는 줄 · 다른 주문 줄 400 ``BAD_REQUEST``(있는지 없는지 알려 주지 않는다) ·
+            남의 줄 403 ``PEN_FORBIDDEN`` · 고른 도면 밖 400 ``BAD_REQUEST`` · 그림이 지워졌거나 없음 409 ``NOTE_CHANGED``.
     """
+    if not pen_record.can_write(user):  # 스위치 꺼짐 · '펜 기록 쓰기' 칸 꺼짐 — 펜 저장 API 와 같은 문
+        raise _refuse(403, PEN_FORBIDDEN)
     row = db.get(ProductionDrawingNote, note_id)
     if row is None or int(row.order_id) != int(order_id):
         raise _refuse(400, BAD_REQUEST)
@@ -108,8 +113,8 @@ def discard_copy(storage: Any, pen: Optional[dict[str, Any]]) -> None:
     if key:
         try:
             storage.delete_file(key)
-        except Exception:  # noqa: BLE001 — 지우기 실패가 사용자 응답을 바꾸지 않는다
-            pass
+        except Exception:  # noqa: BLE001 — 지우기 실패가 사용자 응답을 바꾸지 않는다(남은 고아 파일은 로그로 찾는다)
+            log_handled_exception(f"request_pen_copy.discard_copy key={key}")
 
 
 __all__ = ["BAD_REQUEST", "NOTE_CHANGED", "PEN_FORBIDDEN", "check_pen_note", "copy_name", "copy_note_picture", "discard_copy",

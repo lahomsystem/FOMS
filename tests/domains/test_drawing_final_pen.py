@@ -6,6 +6,7 @@ C. 화면 — 스위치 꺼짐이면 펜 마크업 0, 켜짐이면 시안 ① �
 """
 from __future__ import annotations
 
+import copy
 import io
 import json
 import shutil
@@ -14,8 +15,12 @@ from pathlib import Path
 
 import pytest
 from PIL import Image, ImageDraw
+from sqlalchemy.orm.attributes import flag_modified
 
+from db import db_session
+from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.final_drawing_gate import final_drawing_progress, final_upload_keys
+from models import Order
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
     key,
@@ -165,6 +170,35 @@ def test_policy_guard_lets_assigned_drawer_through(client, quiet, team, storage,
     assert _put(client, oid, key(oid, "s0")).status_code == 403
     login(client, team.drawer)
     assert _put(client, oid, key(oid, "s0")).status_code == 200
+
+
+@pytest.mark.parametrize("by", ["sheet", "file"])
+def test_second_factory_sheet_stays_second_factory_after_pen_save(client, quiet, team, storage, switch_on, by):
+    """2공장 장을 펜으로 저장해도 2공장 그대로 — 시트 신원 칸(sheet_id · sig · item_uids)도 새 줄로 이어진다.
+
+    ``by`` = 그 장의 2공장이 시트 줄로 정해졌는지 · 파일 key 줄로 정해졌는지(둘 다 새 줄이 2공장이어야 한다).
+    """
+    oid = make_order(2, stage="CONFIRM", assignees=(team.drawer.id,))
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["drawing_current_files"][1].update({"sig": "sig-s1", "item_uids": ["u-7"]})
+    sd["drawing_factory"] = {"sheets": {"s1": 2} if by == "sheet" else {},
+                             "files": {key(oid, "s1"): 2} if by == "file" else {}, "at": "2026-12-01T00:00:00+00:00"}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    _seed_originals(storage, oid)
+    login(client, team.drawer)
+
+    resp = _put(client, oid, key(oid, "s1"))
+
+    assert resp.status_code == 200, resp.get_json()
+    new_key = resp.get_json()["data"]["current_key"]
+    after = sd_of(oid)
+    first, second = after["drawing_current_files"]
+    assert second["key"] == new_key and (second["sheet_id"], second["sig"], second["item_uids"]) == ("s1", "sig-s1", ["u-7"])
+    assert sheet_factory(after, second) == 2 and sheet_factory(after, first) == 1
+    assert "sheet_id" not in last_transfer(after)["files"][0]    # 이력의 보낸 파일 줄은 그대로(취소하면 옛 줄이 돌아온다)
 
 
 # --------------------------------------------------------------------------- B. 전달 취소

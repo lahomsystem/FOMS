@@ -6,25 +6,30 @@
   ``perform_drawing_transfer`` · ``replace_of`` — 이력 ``final_upload`` · ``previous_current_files`` 에 원본).
   ``data`` = ``{handover: {total, uploaded, missing, ready}, current_key}``.
 
-문 = 로그인 → 주문(잠금, 없으면 404) → :func:`~foms.services.erp_policy.can_transfer_drawing`(관리자 · 지정 도면 담당, 아니면 403)
+문 = 로그인 → 주문(없으면 404) → :func:`~foms.services.erp_policy.can_transfer_drawing`(관리자 · 지정 도면 담당, 아니면 403)
 → 단계(409) → 지금 도면(409) → 그림(400). 스위치(``final_pen_save.enabled``)가 꺼져 있으면 둘 다 없는 길과 같은 404 다.
+GET 은 행을 잠그지 않는다. PUT 은 원본 읽기 · 합치기 · 올리기를 잠그기 **전에** 하고, 잠근 뒤 주문 버전(``mutation_version``)이
+그새 바뀌었으면 409 ``NOTE_CHANGED`` · 그 장이 지금 도면이 아니면 409 ``DRAWING_NOT_CURRENT`` 로 거절하고 올린 그림을 지운다.
+전달이 커밋된 뒤 뒷일에서 예외가 나면 그림을 지우지 않는다(이미 최종 도면이다 — 저장은 된 것으로 답한다).
 거절 꼴 ``{"success": false, "data": {"code": "<코드>"}, "error": "<글>"}``(코드 · 글은 :mod:`~foms.services.orders.final_pen_save`).
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Optional
 
 from flask import Blueprint, abort, g, jsonify, request
 
 from db import get_db
 from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
 from foms.services.erp_policy import can_transfer_drawing
+from foms.services.error_logging import log_handled_exception
 from foms.services.orders import final_pen_save as pen
 from foms.services.orders.final_drawing_gate import final_drawing_progress
 from foms.services.orders.revision import lock_order_row
 from foms.services.production.drawing_note_write import MAX_INK_BYTES
+from models import Order
 
 erp_orders_final_pen_bp = Blueprint("erp_orders_final_pen", __name__, url_prefix="/api/orders")
 #: 템플릿이 스위치를 읽는 이름 — 기다림 칸의 펜 단추 · 안내 글 · 펜 화면 조각이 이 값을 본다.
@@ -48,14 +53,14 @@ def _refused(refusal: pen.FinalPenRefusal):
     return _fail(refusal.status, refusal.code, refusal.message)
 
 
-def _gate(db: Any, order_id: int) -> tuple[Any, Any]:
-    """스위치(꺼짐 404) → 로그인 → 주문 잠금 → 전달 권한. ``(사용자, 주문)``."""
+def _gate(db: Any, order_id: int, *, lock: bool) -> tuple[Any, Any]:
+    """스위치(꺼짐 404) → 로그인 → 주문(``lock`` 이면 행 잠금, 아니면 최신 값 읽기만) → 전달 권한. ``(사용자, 주문)``."""
     if not pen.enabled():
         abort(404)
     user = getattr(g, "current_user", None)
     if user is None:
         raise _Unauthorized()
-    order = lock_order_row(db, order_id)
+    order = lock_order_row(db, order_id) if lock else db.get(Order, order_id, populate_existing=True)
     if order is None:
         raise pen.FinalPenRefusal("NOT_FOUND")
     if not can_transfer_drawing(user, order):
@@ -65,6 +70,28 @@ def _gate(db: Any, order_id: int) -> tuple[Any, Any]:
 
 class _Unauthorized(Exception):
     pass
+
+
+def _saved_state(db: Any, order_id: int, new_key: str) -> tuple[str, Optional[dict[str, Any]]]:
+    """예외 뒤 — 전달이 이미 커밋됐는지 DB 로 확인한다(새 key 가 지금 도면에 있으면 커밋된 것).
+
+    Returns:
+        ``("saved", 넘기기 진행)`` · ``("not_saved", None)`` · ``("unknown", None)``(확인도 실패 — 파일은 지우지 않고 남긴다).
+    """
+    if not new_key:
+        return "not_saved", None
+    try:
+        order = db.get(Order, order_id, populate_existing=True)
+        sd = order.structured_data if order is not None and isinstance(order.structured_data, dict) else {}
+        rows = sd.get("drawing_current_files")
+        found = any(isinstance(row, dict) and row.get("key") == new_key for row in (rows if isinstance(rows, list) else []))
+        handover = final_drawing_progress(sd) if found else None
+        db.rollback()
+    except Exception:  # noqa: BLE001 - 확인도 못 하면 최종 도면일지 모르는 파일을 지우지 않는다
+        db.rollback()
+        log_handled_exception(f"final pen save order={order_id}: commit check failed")
+        return "unknown", None
+    return ("saved", handover) if found else ("not_saved", None)
 
 
 def _payload() -> dict[str, Any]:
@@ -91,7 +118,7 @@ def api_order_final_pen_get(order_id: int):
     """펜 화면 장 목록(읽기만)."""
     db = get_db()
     try:
-        _user, order = _gate(db, order_id)
+        _user, order = _gate(db, order_id, lock=False)  # 읽기만 — 행 잠금을 쥐지 않는다
         if not pen.is_final_step(order):
             raise pen.FinalPenRefusal("NOT_FINAL_STEP")
         data = {"sheets": pen.sheets(order)}
@@ -101,7 +128,7 @@ def api_order_final_pen_get(order_id: int):
     except pen.FinalPenRefusal as refusal:
         db.rollback()
         return _refused(refusal)
-    db.rollback()  # 읽기만 했다(잠금 풀기)
+    db.rollback()  # 읽기만 했다
     return _ok(data)
 
 
@@ -113,27 +140,41 @@ def api_order_final_pen_put(order_id: int):
     db = get_db()
     new_key = ""
     try:
-        user, order = _gate(db, order_id)
+        user, order = _gate(db, order_id, lock=False)
         body = _payload()
         key = pen.clean_key(body.get("key"))
         seen = body.get("seen_key")
         number = pen.check_sheet(order, key, seen.strip() if isinstance(seen, str) else "")
         ink_file = request.files.get("ink")
         ink = pen.read_ink(ink_file.read(MAX_INK_BYTES + 1) if ink_file is not None else b"")
+        version = order.mutation_version
+        db.rollback()  # 읽기 끝 — 원본 읽기 · 합치기 · 올리기(수백 ms ~ 수 초)는 행 잠금 밖에서 한다
         new_key = pen.store_final_picture(order_id, key, number, ink)
+        user, order = _gate(db, order_id, lock=True)
+        if order.mutation_version != version:  # 올리는 사이 누가 이 주문을 고쳤다 — 그 위에 덮지 않는다
+            raise pen.FinalPenRefusal("NOTE_CHANGED")
+        if pen.check_sheet(order, key, "") != number:
+            raise pen.FinalPenRefusal("DRAWING_NOT_CURRENT")
         payload, status = perform_drawing_transfer(
             db, order, order_id, user, user.id, note=pen.TRANSFER_NOTE, mode="",
-            files=pen.transfer_files(new_key, number, key))
+            files=pen.transfer_files(new_key, number, key),
+            prepare_structured=pen.keep_identity(pen.current_entry(order.structured_data, key), new_key))
     except _Unauthorized:
         db.rollback()
+        pen.discard_picture(new_key)
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
     except pen.FinalPenRefusal as refusal:
         db.rollback()
         pen.discard_picture(new_key)
         return _refused(refusal)
-    except Exception:  # noqa: BLE001 - 전달 길의 예기치 못한 실패 — 되감고 올린 그림을 지운다
+    except Exception:  # noqa: BLE001 - 전달 길의 예기치 못한 실패 — 커밋 전이면 되감고 올린 그림을 지운다
         db.rollback()
-        pen.discard_picture(new_key)
+        log_handled_exception(f"final pen save order={order_id}")
+        state, handover = _saved_state(db, order_id, new_key)
+        if state == "saved":  # 커밋은 끝났고 뒷일(알림 · 캐시)만 실패 — 최종 도면이 된 파일을 지우면 안 된다
+            return _ok({"handover": handover, "current_key": new_key})
+        if state == "not_saved":
+            pen.discard_picture(new_key)
         return _refused(pen.FinalPenRefusal("SAVE_FAILED"))
     if not payload.get("success"):
         db.rollback()
