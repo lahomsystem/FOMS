@@ -25,7 +25,7 @@ from tests.support.drawing_tab_send_pc_helpers import _bar, _inject, _order, _pa
 ROOT = Path(__file__).resolve().parents[2]
 DETAIL = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 CSS = "css/contexts/drawing/workbench-final-handover.css"
-CSS_PIN = "20261215h"
+CSS_PIN = "20261219a"
 HANDOVER_NOTE = "넘기면 생산 단계로 바뀌고 영업 담당에게 알림이 가요. 생산 화면에는 이 최종 도면 {n}장만 보여요."
 
 

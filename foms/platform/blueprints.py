@@ -471,6 +471,13 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(notification_open_bp)
 
+    # --- Lane: 도면팀 펜 최종 저장(JSON — GET · PUT /api/orders/<id>/final-pen, 설계서 2026-12-19 태블릿 펜 §5). 스위치
+    # FOMS_DRAWING_FINAL_PEN 이 꺼지면 둘 다 404. 쓰기는 CSRF · 정책 DRAWING_ASSIGNED. 경로가 고유해 shadowing 이 없고
+    # 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.drawing.final_pen import erp_orders_final_pen_bp
+
+    app.register_blueprint(erp_orders_final_pen_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,

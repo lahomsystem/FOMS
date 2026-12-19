@@ -149,6 +149,8 @@ _MANIFEST: tuple[BodyCap, ...] = (
     # 기록이 핸들러의 413 NOTE_TOO_LARGE 대신 본문 잘린 413 이다.
     BodyCap(r"^/api/production/drawing-notes$", _PEN_NOTE_CAP, 2, "pen_note"),
     BodyCap(r"^/api/production/pen-log$", _PEN_LOG_CAP, 0, "pen_log"),
+    # 도면팀 펜 최종 저장(설계서 2026-12-19 태블릿 펜 §5 — 펜 기록 투명 PNG 한 장 + 작은 글). 생산 펜 기록과 같은 캡.
+    BodyCap(r"^/api/orders/\d+/final-pen$", _PEN_NOTE_CAP, 2, "final_pen"),
 )
 
 # Presigned / direct-upload surfaces: the file bytes go browser -> R2/S3, only a
