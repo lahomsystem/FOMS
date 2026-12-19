@@ -10,11 +10,12 @@ from typing import Any, Mapping
 
 from foms.services.installer_pay import phone_view
 from foms.services.installer_pay.inquiries import MSG_BAD_LINE, OPEN, InquiryError
-from foms.services.installer_pay.phone_view_lines import _day_lines, _ref_key
+from foms.services.installer_pay.phone_view_lines import _day_lines, _ref_key, is_month_wide
 from foms.services.installer_pay.statements import is_month_closed
 from models import InstallerPayInquiry
 
 MSG_DUP_OPEN = "이 줄은 이미 문의하셨습니다. 답을 기다려 주세요."
+MSG_DUP_OPEN_MONTH = "이 달 문의는 이미 보내셨습니다. 답을 기다려 주세요."
 
 
 def _key(ref: Mapping[str, Any]) -> tuple:
@@ -22,9 +23,7 @@ def _key(ref: Mapping[str, Any]) -> tuple:
     return _ref_key({**ref, "item_name": str(ref.get("item_name") or "")[:120]})
 
 
-def _is_month_wide(ref: Mapping[str, Any]) -> bool:
-    """'달 전체' 문의(빠진 날 등)는 가리킬 줄이 없다."""
-    return not ref.get("day") and not ref.get("kind")
+_is_month_wide = is_month_wide
 
 
 def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
@@ -44,13 +43,20 @@ def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
 
 
 def assert_my_line(db: Any, *, user_id: int, name: str, month: str, ref: Mapping[str, Any]) -> None:
-    """그 줄이 내 줄이 아니면 400(``MSG_BAD_LINE``), 같은 줄에 답 안 한 문의가 있으면 400(``MSG_DUP_OPEN``)."""
-    if _is_month_wide(ref):
-        return
-    if _key(ref) not in _my_line_keys(db, user_id, name, month):
+    """그 줄이 내 줄이 아니면 400(``MSG_BAD_LINE``), 같은 줄에 답 안 한 문의가 있으면 400(``MSG_DUP_OPEN``).
+
+    달 전체 문의는 줄을 가리키지 않으니 줄 확인은 건너뛰고, 그 달에 답 안 한 달 전체 문의가 이미 있으면 400
+    (``MSG_DUP_OPEN_MONTH``)이다 — 날짜 줄 문의와 같은 결.
+    """
+    month_wide = _is_month_wide(ref)
+    if not month_wide and _key(ref) not in _my_line_keys(db, user_id, name, month):
         raise InquiryError(MSG_BAD_LINE)
     rows = (db.query(InstallerPayInquiry.line_ref)
             .filter(InstallerPayInquiry.user_id == int(user_id), InstallerPayInquiry.month == month,
                     InstallerPayInquiry.status == OPEN).all())
+    if month_wide:
+        if any(isinstance(r[0], Mapping) and _is_month_wide(r[0]) for r in rows):
+            raise InquiryError(MSG_DUP_OPEN_MONTH)
+        return
     if any(isinstance(r[0], Mapping) and not _is_month_wide(r[0]) and _key(r[0]) == _key(ref) for r in rows):
         raise InquiryError(MSG_DUP_OPEN)

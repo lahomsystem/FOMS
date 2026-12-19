@@ -199,8 +199,13 @@
       last.set(tr, row);
     });
     if (ask && !ctx.inqSeen) {
-      ctx.inqSeen = true;   // 알림에서 처음 온 한 번만 그 상자로 내려간다
-      window.setTimeout(function () { ask.scrollIntoView({ block: 'center' }); }, 0);
+      // 알림에서 처음 온 한 번만 그 상자로 내려간다. 화면에 붙어 있는 상자에 닿았을 때만 '봤다'로 친다
+      // (곧 다시 그려지면 이 상자는 떨어져 나가므로, 그때는 다음 그리기가 다시 건다).
+      window.setTimeout(function () {
+        if (ctx.inqSeen || !ask.isConnected) return;
+        ctx.inqSeen = true;
+        ask.scrollIntoView({ block: 'center' });
+      }, 0);
     }
   }
 

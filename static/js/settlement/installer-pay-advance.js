@@ -23,6 +23,17 @@
 
   function icon(cls) { var i = el('i', cls); i.setAttribute('aria-hidden', 'true'); return i; }
   function todayKst() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+  /** 열려 있는 달 'YYYY-MM' → 날짜 칸 범위. 처음 값은 이번 달이면 오늘, 지난 달이면 그 달 마지막 날. 못 읽으면 null. */
+  function dayRange(month) {
+    var m = /^(\d{4})-(\d{2})$/.exec(String(month || ''));
+    if (!m) return null;
+    var first = m[1] + '-' + m[2] + '-01', today = todayKst();
+    var lastDay = new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();
+    var last = m[1] + '-' + m[2] + '-' + (lastDay < 10 ? '0' : '') + lastDay;
+    var max = last < today ? last : today;
+    if (max < first) max = first;
+    return { min: first, max: max, start: max };
+  }
   function say(box, text, bad) { box.textContent = text || ''; box.hidden = !text; box.classList.toggle('is-bad', !!bad); }
   function tell(ctx, text) { if (text && typeof P.toast === 'function') P.toast(ctx, text); }
 
@@ -90,7 +101,9 @@
     var f = { date: el('input', 's-ipa-in s-ipa-in--date'), amount: textInput('s-ipa-in--amt', s.amount, '금액'),
       memo: textInput('s-ipa-in--memo', s.memo, '메모') };
     f.date.type = 'date';
-    f.date.value = s.date || todayKst();
+    var span = dayRange(typeof P.closeMonth === 'function' ? P.closeMonth(ctx) : ctx.state.month);
+    if (span) { f.date.min = span.min; f.date.max = span.max; }
+    f.date.value = s.date || (span ? span.start : todayKst());
     f.date.setAttribute('aria-label', '드린 날');
     f.amount.inputMode = 'numeric';
     if (P.numBind) P.numBind(f.amount);

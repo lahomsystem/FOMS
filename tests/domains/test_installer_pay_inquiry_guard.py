@@ -21,6 +21,7 @@ from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes �
 
 MSG_DUP = "이 줄은 이미 문의하셨습니다. 답을 기다려 주세요."
 MSG_BAD = "문의할 줄을 알아볼 수 없습니다. 화면을 새로 고친 뒤 다시 해 주세요."
+MSG_DUP_MONTH = "이 달 문의는 이미 보내셨습니다. 답을 기다려 주세요."
 
 
 @pytest.fixture(autouse=True)
@@ -60,6 +61,19 @@ def test_inquiry_must_point_at_my_own_line_and_not_repeat_while_open(ctx):
     db_session.commit()
     assert _ask(ctx.client, mine).status_code == 201
     assert _ask(ctx.client, {}).status_code == 201          # 달 전체 문의(빠진 날 등)는 줄이 없어도 된다
+
+
+def test_month_wide_inquiry_cannot_repeat_while_open(ctx):
+    """달 전체 문의는 답을 기다리는 동안 같은 달에 또 보낼 수 없다. 답이 오면 다시, 다른 달은 따로."""
+    assert _ask(ctx.client, {}).status_code == 201
+    resp = _ask(ctx.client, {})
+    assert resp.status_code == 400 and resp.get_json()["error"] == MSG_DUP_MONTH
+    assert db_session.query(InstallerPayInquiry).count() == 1
+    assert _ask(ctx.client, _ref("가가")).status_code == 201     # 줄 문의는 달 문의와 따로 센다
+    assert _ask(ctx.client, {}, month="2031-02").status_code == 201   # 다른 달은 막지 않는다
+    row = db_session.query(InstallerPayInquiry).filter_by(month=MONTH).order_by(InstallerPayInquiry.id).first()
+    row.status = "DONE"
+    db_session.commit()
     assert _ask(ctx.client, {}).status_code == 201
 
 

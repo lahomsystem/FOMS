@@ -55,9 +55,7 @@
       {% endfor %}
     </nav>
     {% endif %}
-    <button type="button" class="foms-ip__btn" data-ip-ask
-      data-ref="{}" data-what1="{{ view.month_label }} · 달 전체" data-what2="" data-reason="MISSING_DAY">
-      <i class="far fa-comment-dots" aria-hidden="true"></i>금액이 이상하면 사무실에 문의하기</button>
+    {% include 'installer_pay/partials/my_month_asks.html' %}
     {% include 'installer_pay/partials/my_sheet.html' %}
   {% endif %}
 </div>

@@ -126,7 +126,7 @@
     try {
       await P.request('POST', attr(ctx, 'closings-api'), { month: month });
       say(ctx, '');
-      toast(ctx, monthLabel(month) + '을 마감했습니다. 이제 기사님 폰에서 명세서를 볼 수 있습니다.');
+      toast(ctx, monthLabel(month) + '을 마감했습니다. 이 달 숫자가 굳고, 기사님 폰에도 \'마감\'으로 보입니다.');
     } catch (err) {
       var c = err.body && err.body.data && err.body.data.closing;
       var blocked = c && (c.blocked || []).length ? c.blocked.map(function (x) { return blockText(x, { closing: c, summary: data.summary }); }).join(' ') : '';

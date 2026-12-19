@@ -22,10 +22,11 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.classify import match_key
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
-from foms.services.installer_pay.inquiries import list_mine
+from foms.services.installer_pay.inquiries import OPEN, list_mine
 from foms.services.installer_pay.names import aliases_from_settings
-from foms.services.installer_pay.phone_view_lines import (build_days, digits, floor_text, hold_text, minus_won,
-                                                          order_no, signed_won, to_int, units_text, won)
+from foms.services.installer_pay.phone_view_lines import (build_days, digits, floor_text, hold_text, inquiry_cell,
+                                                          is_month_wide, minus_won, order_no, signed_won, to_int,
+                                                          units_text, won)
 from foms.services.installer_pay.settings import SETTINGS_KEY, load_settings
 from foms.services.installer_pay.settings_phone import clean_office_phone, clean_pay_day, clean_phone_visibility
 from foms.services.installer_pay.statements import CLOSED_STATUSES, STATUS_PAID, add_filled_units
@@ -145,8 +146,9 @@ def badge(kind: str, month: str, paid_at: Any) -> dict[str, str]:
     return {"kind": kind, "text": "사무실 확인 끝" if kind == "check" else "셈하는 중"}
 
 
-def _steps(now: int, pay_day: Optional[int]) -> list[dict[str, str]]:
-    names = list(_STEPS) + [("돈 드림", f"매달 {pay_day}일" if pay_day else "")]
+def _steps(now: int, pay_day: Optional[int], paid_md: str = "") -> list[dict[str, str]]:
+    """네 단계. 돈을 드린 달이면 마지막 칸 작은 글은 드린 날(배지와 같은 ``M/D``), 아니면 매달 지급일."""
+    names = list(_STEPS) + [("돈 드림", paid_md or (f"매달 {pay_day}일" if pay_day else ""))]
     return [{"name": name, "small": small, "state": "done" if i < now else ("now" if i == now else "")}
             for i, (name, small) in enumerate(names)]
 
@@ -226,11 +228,15 @@ def _past(months: list[Mapping[str, Any]], month: str, link: Callable[[str], str
 
 
 def _hero(person: Mapping[str, Any], state: str, kind: str, month: str, summary: Mapping[str, Any],
-          show_all: bool) -> dict[str, Any]:
+          show_all: bool, past: bool = False) -> dict[str, Any]:
+    """맨 위 큰 숫자 칸. ``past`` = 마감 전인데 이미 지난 달 — '지금까지'가 아니라 그 달 받으실 돈이고, 더해질 날이 없다."""
     mon = int(month[5:7])
     after = person.get("pay_after_advance")
     big = after if after is not None else (person.get("pay") if person.get("pay") is not None else person.get("total"))
-    label = "지금까지 받으실 돈" if state == STATE_LIVE else (f"{mon}월 받으신 돈" if kind == "paid" else f"{mon}월 받으실 돈")
+    if state == STATE_LIVE and not past:
+        label = "지금까지 받으실 돈"
+    else:
+        label = f"{mon}월 받으신 돈" if kind == "paid" else f"{mon}월 받으실 돈"
     advance = sum(to_int(a.get("amount")) for a in person.get("advances") or [] if isinstance(a, Mapping))
     advance += to_int(person.get("advance_carry_in"))
     sub = [f"합계 {summary['gross']}"]
@@ -241,10 +247,12 @@ def _hero(person: Mapping[str, Any], state: str, kind: str, month: str, summary:
         sub.append(f"가불 {won(advance)} 뺌")
     if state != STATE_LIVE:
         sub.append(f"{_month_end(month)} 마감")
+    warn = ""
+    if state == STATE_LIVE:
+        warn = ("아직 마감 전이라 숫자가 바뀔 수 있습니다." if past else
+                f"{_month_end(month)} 마감 전이라 숫자가 바뀔 수 있습니다. 시공이 끝나면 다음 날 더해집니다.")
     return {"label": label, "badge": badge(kind, month, person.get("paid_at")), "net": digits(big),
-            "sub": " · ".join(sub),
-            "warn": (f"{_month_end(month)} 마감 전이라 숫자가 바뀔 수 있습니다. 시공이 끝나면 다음 날 더해집니다."
-                     if state == STATE_LIVE else "")}
+            "sub": " · ".join(sub), "warn": warn}
 
 
 def _phone_settings(db: Any) -> tuple[str, str, Optional[int]]:
@@ -266,7 +274,7 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
     view: dict[str, Any] = {
         "state": STATE_UNLINKED, "level": level, "month": month, "month_label": month_label(month),
         "prev_url": link(shift_month(month, -1)), "next_url": link(next_month) if next_month <= this_month else "",
-        "office_phone": office_phone, "inquiry_api": INQUIRY_API, "focus_ask": None,
+        "office_phone": office_phone, "inquiry_api": INQUIRY_API, "focus_ask": None, "month_asks": [], "month_waiting": False,
         "reasons": [{"code": c, "label": t} for c, t in REASON_CHIPS.items()],
         "hero": None, "steps": [], "stats": None, "hold": {"count": 0, "text": ""}, "summary": None, "days": [],
         "adjustments": [], "past": _past(months, month, link),
@@ -282,15 +290,19 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
         person = _live_person(db, month, keys)
         state = STATE_LIVE if person is not None else STATE_EMPTY
     view["state"] = state
-    if person is None:
-        return view
-
     inquiries = list_mine(db, user_id=user_id, month=month)
+    # 달 전체 문의는 줄이 없으니 날짜 줄에 못 붙는다 — 내역이 없는 달이어도 달 화면 아래에 따로 보인다
+    month_wide = [q for q in inquiries if is_month_wide(q.get("line_ref") or {})]
+    view.update(month_asks=[inquiry_cell(q, REASON_CHIPS, today) for q in month_wide],
+                month_waiting=any(q.get("status") == OPEN for q in month_wide))
     focus = None
     if str(ask or "").isdigit():
         hit = next((q for q in inquiries if int(q["id"]) == int(ask)), None)
         if hit is not None:
             focus = {"id": hit["id"], "day": (hit.get("line_ref") or {}).get("day")}
+    view["focus_ask"] = focus
+    if person is None:
+        return view
     days, tally = build_days(person, show_all=show_all, inquiries=inquiries, reasons=REASON_CHIPS, today=today,
                              focus_day=focus["day"] if focus else None)
     if state == STATE_LIVE:
@@ -298,8 +310,10 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
     else:
         kind, now = ("paid", 4) if person.get("status") == STATUS_PAID else ("closed", 2)
     summary = _summary(person, tally, show_all=show_all)
+    past = state == STATE_LIVE and month < today.strftime("%Y-%m")   # 마감 전인데 달이 이미 지났다
     view.update(
-        focus_ask=focus, hero=_hero(person, state, kind, month, summary, show_all), steps=_steps(now, pay_day),
+        hero=_hero(person, state, kind, month, summary, show_all, past=past),
+        steps=_steps(now, pay_day, _kst_md(person.get("paid_at")) if kind == "paid" else ""),
         stats={"days": len(days), "units": units_text(person.get("units_filled")) or "0.0자",
                "as_count": tally["as_count"]},
         hold={"count": len(tally["hold"]), "text": hold_text(tally["hold"])},

@@ -86,8 +86,8 @@ def test_open_month_shows_my_numbers(app, fakes):
     mine = _order("하나", workers=("가가",))
     view = _view(app, client)
     assert view["state"] == "live" and view["level"] == "all"
-    assert view["hero"]["label"] == "지금까지 받으실 돈" and view["hero"]["badge"]["kind"] in ("wait", "check")
-    assert view["hero"]["net"] not in ("", "0") and "3/31 마감 전" in view["hero"]["warn"]
+    assert view["hero"]["label"] == "3월 받으실 돈" and view["hero"]["badge"]["kind"] in ("wait", "check")   # 오늘은 4월이라 지난 달
+    assert view["hero"]["net"] not in ("", "0") and view["hero"]["warn"] == "아직 마감 전이라 숫자가 바뀔 수 있습니다."
     items = [ln for ln in _lines(view) if ln["kind"] == "item"]
     assert items and items[0]["name"] == "붙박이장" and items[0]["order_no"] == f"주문 {mine}"
     assert view["days"][0]["key"] == DAY and view["days"][0]["open"] is True

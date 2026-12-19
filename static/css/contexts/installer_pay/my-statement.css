@@ -129,7 +129,7 @@
 
 /* 문의 창 — 시안 .dim · .sheet · .opts (폰 틀 안 대신 화면 전체에 띄운다) */
 .foms-ip__dim{position:fixed;inset:0;background:rgba(46,42,68,.38);display:flex;align-items:flex-end;justify-content:center;z-index:2000}
-.foms-ip__dim[hidden],.foms-ip__err[hidden],.foms-ip__what span[hidden]{display:none}
+.foms-ip__dim[hidden],.foms-ip__err[hidden],.foms-ip__what span[hidden],.foms-ip__sec[hidden]{display:none}
 .foms-ip__sheet{background:#fff;color:var(--fld-ink);width:100%;max-width:640px;border-radius:22px 22px 0 0;
   padding:10px 16px calc(18px + env(safe-area-inset-bottom, 0px));max-height:92vh;overflow-y:auto}
 .foms-ip__grab{width:40px;height:4px;border-radius:2px;background:#ddd8ea;margin:0 auto 12px}
