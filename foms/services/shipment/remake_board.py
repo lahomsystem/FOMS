@@ -21,6 +21,10 @@ VISIT_TEXT = "재시공 방문"
 _STATUS_WORDS = {rs.RECEIVED: "접수", rs.DRAWING_FIX: "도면 고치는 중", rs.TO_FACTORY: "공장으로 넘어감",
                  rs.MAKING: "만드는 중", rs.MADE: "제작 완료"}
 _WEEK = "월화수목금토일"
+#: 기사님이 접수 때 고른 까닭(공장이 다시 정했으면 그 까닭) — 정산 · 생산 화면과 같은 말.
+_REASON_WORDS = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
+#: 재방문 시간 고르기 칸 — 값 "" 은 '시간 미정'.
+TIME_CHOICES = ("오전", "오후")
 
 
 def kind_condition(kind_column: Any) -> Any:
@@ -114,11 +118,17 @@ def _row(order: Any, workers: list[str]) -> Optional[dict]:
     pills = first + [w for w in workers if w not in first]
     pills += [w for w in chosen if w not in pills]
     status = str(cycle.get("status") or "")
+    reason = str(cycle.get("decided_reason") or cycle.get("reason") or "")
+    time = str(visit.get("time") or "").strip()
     return {
         "order_id": order.id, "customer": str(order.customer_name or ""), "no": int(cycle.get("no") or 0),
         "items_text": " · ".join(items) or "재시공", "status_text": _STATUS_WORDS.get(status, ""),
         "date_text": _md(str(visit.get("date") or "")), "when": _when(visit),
         "workers_text": ", ".join(chosen), "first": first, "chosen": chosen or first, "pills": pills,
+        "date": str(visit.get("date") or "")[:10], "time": time,
+        "times": TIME_CHOICES + ((time,) if time and time not in TIME_CHOICES else ()),
+        "reason": reason if reason in _REASON_WORDS else "unknown",
+        "reason_text": _REASON_WORDS.get(reason, "모름"), "note": str(cycle.get("note") or "").strip(),
     }
 
 
@@ -135,4 +145,4 @@ def build_remake_board(db: Any, worker_names: Iterable[str]) -> Optional[dict]:
     if not rows:
         return None
     rows.sort(key=lambda r: (bool(r["when"]), r["when"], r["order_id"]))
-    return {"rows": rows}
+    return {"rows": rows, "undecided": sum(1 for r in rows if not r["date"])}

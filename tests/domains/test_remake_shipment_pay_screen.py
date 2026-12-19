@@ -208,6 +208,21 @@ def test_board_row_shows_factory_state_and_first_installer(switch_on):
     row = rb._row(_ship_order({"date": RV_DAY, "time": "오전", "workers": ["이이"]}), ["김일"])
     assert row["when"] == "2026-12-20 (일) 오전" and row["date_text"] == "12/20"
     assert row["workers_text"] == "이이" and row["pills"] == ["김일", "이이"]
+    assert row["date"] == RV_DAY and row["time"] == "오전" and row["times"] == ("오전", "오후")
+
+
+def test_board_row_shows_reason_and_note(switch_on):
+    """시안 A(2026-12-19): 줄마다 재시공 이유 딱지와 기사님 메모 — 공장이 다시 정한 이유가 먼저."""
+    order = _ship_order({"date": RV_DAY, "time": "오후 2시"})
+    cycle = order.structured_data["remake"]["cycles"][0]
+    cycle.update(reason="measure", note="천장 높이 모자람")
+    row = rb._row(order, [])
+    assert (row["reason"], row["reason_text"], row["note"]) == ("measure", "실측 잘못", "천장 높이 모자람")
+    assert row["times"] == ("오전", "오후", "오후 2시")
+    cycle["decided_reason"] = "make"
+    assert rb._row(order, [])["reason_text"] == "제작 잘못"
+    cycle.update(reason="", decided_reason=None)
+    assert rb._row(order, [])["reason"] == "unknown"
 
 
 def test_day_table_row_gets_remake_visit_text(switch_on):
@@ -236,3 +251,5 @@ def test_shipment_screen_includes_board_once():
     assert "{% if rb %}" in board and "재방문 잡기" in board and "data-foms-run-once" in board
     js = (ROOT / "static/js/shipment/shipment-remake.js").read_text(encoding="utf-8")
     assert "/remake/visit" in js and "data.success" in js and "catch" in js
+    assert 'type="date"' in board and "data-rmk-time" in board and "ship-rmk__rsn--{{ r.reason }}" in board
+    assert "data-rmk-panel" not in board  # 오른쪽 판은 없앴다(화면 절반을 가림)
