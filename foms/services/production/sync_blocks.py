@@ -12,7 +12,8 @@
 
 계산은 순수(쿼리 0)이고, 받아 오기는 :func:`cached_blocks` 로 부른다(검토 고침 — 운영 생산 단계 53건 · 주문 JSON 평균 19KB · 최대 93KB 를
 태블릿마다 30초마다 읽던 길을 뺀다). 캐시 = 프로세스 안 LRU(:data:`CACHE_SIZE` 칸), 열쇠 = (주문 id, ``mutation_version``, ``status``,
-``erp_stage_code``, ``lead``) — 주문 쓰기 엔진(REV-00)이 버전을 올리면 열쇠가 바뀌어 그 주문만 다시 읽는다. 버전을 안 올리는 쓰기 길이 있어도
+``erp_stage_code``, ``lead``) — 주문 쓰기 엔진(REV-00)이 버전을 올리면 열쇠가 바뀌어 그 주문만 다시 읽는다(도면 바로 보내기 · 전달 취소 ·
+확정 뒤 품목 취소 모두 버전을 올린다 — ``dkeys`` 가 5분 묵은 목록으로 나가지 않는다, 2026-12-19 확인). 버전을 안 올리는 쓰기 길이 있어도
 수명(:data:`CACHE_TTL_SECONDS`) 안에 맞춰진다. 평소 받아 오기 = 주문 JSON 0, 바뀐 주문만 한 번 더 읽는다.
 gevent · 여러 프로세스: 캐시는 프로세스(워커)마다 따로이고 값은 같은 주문 JSON 의 순수 계산이라 어느 워커가 답해도 같다 — 칸 읽기 · 쓰기는
 ``threading.Lock``(gevent 는 몽키패치로 협조 잠금) 아래에서만 하고, 주문 읽기(I/O)는 잠금 밖에서 한다.
@@ -64,8 +65,14 @@ def _hold_on(sd: dict[str, Any]) -> bool:
     return bool(hold.get("active"))
 
 
+def drawing_keys(sd: Any) -> list[str]:
+    """주문의 지금 확정 도면 key 목록(저장 순서) — 카드 key 와 같은 값. 판이 카드를 바꿔 끼울지 가리는 재료(``dkeys``)."""
+    return [str(entry["key"]) for entry in resolve_final_drawing_files(sd)]
+
+
 def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lead: bool = False) -> dict[str, Any]:
-    """주문 하나의 지금 막힘 ``{all, keys}`` — ``all`` = 주문 통째 칸(없으면 None), ``keys`` = 그 장만 막힌 장 key → 칸.
+    """주문 하나의 지금 막힘 ``{all, keys, dkeys}`` — ``all`` = 주문 통째 칸(없으면 None), ``keys`` = 그 장만 막힌 장 key → 칸,
+    ``dkeys`` = 지금 확정 도면 key 목록(생산 · 시공 단계 모두 — 생산 중 도면이 바뀌면 열려 있는 판이 카드를 바꿔 끼운다).
 
     Args:
         sd: 주문 ``structured_data``.
@@ -75,19 +82,20 @@ def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lea
     """
     sd = sd if isinstance(sd, dict) else {}
     stage = read_main_stage(SimpleNamespace(structured_data=sd, status=status, is_erp_order=True))
+    dkeys = drawing_keys(sd)
     if stage != _PRODUCTION:
-        return {"all": stage_block(stage or flat_stage), "keys": {}}
+        return {"all": stage_block(stage or flat_stage), "keys": {}, "dkeys": dkeys}
     row = {"hold_active": _hold_on(sd), "structured_data": sd}
     whole = order_block(row, lead=lead)
     if whole is not None:
-        return {"all": whole, "keys": {}}
+        return {"all": whole, "keys": {}, "dkeys": dkeys}
     fix = blocked(sd)
     keys = {}
     for entry in resolve_final_drawing_files(sd):
         block = order_block(row, entry, fix=fix, lead=lead)
         if block is not None:
             keys[entry["key"]] = block
-    return {"all": None, "keys": keys}
+    return {"all": None, "keys": keys, "dkeys": dkeys}
 
 
 #: 캐시 칸 수(LRU — 넘치면 가장 오래 안 쓴 것부터 버린다). 주문 한 칸이 1KB 안쪽이라 2,000칸 ≈ 2MB 안.
@@ -114,7 +122,7 @@ def cached_blocks(heads: dict[int, tuple[Any, Any, Any]],
         lead: 보는 사람이 보류를 풀 수 있는지(답 193 — 캐시 열쇠에 든다, 반장 · 관리자 칸과 직원 칸이 따로).
 
     Returns:
-        ``{주문 id 글: {all, keys}}``(:func:`order_sync_block` 값).
+        ``{주문 id 글: {all, keys, dkeys}}``(:func:`order_sync_block` 값).
     """
     now = _clock()
     out: dict[str, dict[str, Any]] = {}
@@ -153,4 +161,4 @@ def clear_sync_cache(order_ids: Optional[Iterable[int]] = None) -> None:
 
 
 __all__ = ["CACHE_SIZE", "CACHE_TTL_SECONDS", "DONE_BLOCK", "DONE_WHY", "NOT_IN_PRODUCTION", "cached_blocks", "clear_sync_cache",
-           "order_sync_block", "stage_block"]
+           "drawing_keys", "order_sync_block", "stage_block"]

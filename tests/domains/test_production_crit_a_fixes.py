@@ -213,7 +213,7 @@ def test_sync_carries_each_orders_block_in_the_same_single_read(client):
     login(client, kim)
     data = _synced(client, free.id, held.id, whole.id, part.id, done.id)["data"]
     blocks = data["blocks"]
-    assert len(data["marks"]) == 2 and blocks[str(free.id)] == {"all": None, "keys": {}}
+    assert len(data["marks"]) == 2 and {k: v for k, v in blocks[str(free.id)].items() if k != "dkeys"} == {"all": None, "keys": {}}
     assert blocks[str(held.id)]["all"] == {"kind": "hold", "text": "보류 · 자재 기다림", "why": HOLD_MESSAGE, "code": "HOLD_ACTIVE"}
     assert blocks[str(whole.id)]["all"]["text"] == "도면 수정 중" and blocks[str(whole.id)]["all"]["why"] == REVISING_MESSAGE
     assert blocks[str(part.id)]["all"] is None and list(blocks[str(part.id)]["keys"]) == [part.keys[1]]  # 그 장만

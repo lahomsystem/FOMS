@@ -171,9 +171,9 @@
   }
 
   function tick(force) {
-    if (running || !canSync()) { return; }
+    if (running || !canSync()) { return false; } // false = 지금은 못 돌렸다(parts-live.js 가 잠깐 뒤 다시 부른다)
     var ids = orderIds();
-    if (!ids.length) { return; }
+    if (!ids.length) { return true; }
     running = true;
     var from = since;
     Promise.all(chunks(ids).map(function (part) { return fetchChunk(part, from); })).then(function (results) {
@@ -191,8 +191,10 @@
       var settled = applyBlocks(blocks, force === true); // 막힘 먼저 — 받은 표시를 그릴 때 새 막힘을 읽는다
       var drawn = applyMarks(marks); // 표시 먼저 — 마지막 장이 완료 칸이 된 뒤 [제작 완료]를 넣는다
       if (applyFinish(finish) && drawn && settled) { since = next; }
+      if (bound.liveSeen) { bound.liveSeen(blocks); } // 주문별 지금 도면 목록(dkeys)을 화면 카드와 견준다(parts-live.js)
       document.dispatchEvent(new CustomEvent('foms:prod-parts-synced'));
     }).then(function () { running = false; }, function () { running = false; });
+    return true;
   }
 
   bound.syncTick = tick;
