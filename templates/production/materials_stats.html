@@ -15,7 +15,7 @@
   {% endif %}
   <section class="fms-page" data-fms-page data-fms-api="{{ url_for('production_materials.api_materials_stats') }}"
     data-fms-presets="{{ presets | tojson | forceescape }}"{% if prod_lang() == 'en' %} lang="en" data-foms-prod-words="{{ prod_lang_words() }}"{% endif %}>
-    <div class="fms-persona"><b>{{ T('누가 쓰나') }}</b> {{ T('본사 생산 관리 · 구매 담당(PC). 공장에서 넣은 장수를 모아') }} <b>{{ T('제품별로 한 개 만드는 데 판재가 몇 장 드는지') }}</b>, <b>{{ T('모델 번호별로 이번 달 얼마나 썼는지') }}</b>{{ T('를 봅니다. 평소보다 많이 쓴 주문은 빨갛게 표시돼서 재단 실수나 도면 오류를 바로 찾아볼 수 있습니다.') }}</div>
+    <div class="fms-persona"><b>{{ T('누가 쓰나') }}</b> {{ T('본사 생산 관리 · 구매 담당(PC). 공장에서 넣은 장수를 모아') }} <b>{{ T('제품별로 한 개 만드는 데 판재가 몇 장 드는지') }}</b>, <b>{{ T('모델 번호별로 이번 달 얼마나 썼는지') }}</b>{{ T('를 봐요. 평소보다 많이 쓴 주문은 빨갛게 표시돼서 재단 실수나 도면 오류를 바로 찾아볼 수 있어요.') }}</div>
 
     <div class="fms-hq">
       <div class="fms-bar">
