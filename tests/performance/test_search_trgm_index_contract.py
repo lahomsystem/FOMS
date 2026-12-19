@@ -208,7 +208,7 @@ def test_search_text_migration_never_rewrites_the_table() -> None:
     assert "BEFORE INSERT OR UPDATE" in SEARCH_TEXT.create_trigger_sql()
     batch = SEARCH_TEXT.backfill_batch_sql()
     assert "LIMIT :batch" in batch and "SKIP LOCKED" in batch
-    assert SEARCH_TEXT.LOCK_TIMEOUT and SEARCH_TEXT.down_revision == "notifoff_01"
+    assert SEARCH_TEXT.LOCK_TIMEOUT and SEARCH_TEXT.down_revision == "instpay_02"
     drop = SEARCH_TEXT.drop_columns_sql()
     assert "erp_search_text," in drop and drop.endswith("erp_search_text_contact")
 
