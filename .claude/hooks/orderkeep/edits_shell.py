@@ -64,7 +64,7 @@ def _foreign(st: list[int] | None, rec: dict[str, Any], start: int | None) -> bo
     since, end = rec.get("since_ns"), rec.get("post_ns")
     if isinstance(since, int) and start is not None and since <= st[1] < start:
         return True
-    return isinstance(end, int) and st[1] >= end
+    return isinstance(end, int) and st[1] > end  # 같은 시계 칸이면 가를 수 없다 — 이 창 줄로 남긴다(안전 쪽, 12-19)
 
 
 def shell_rows(sid: str, tid: str, rec: dict[str, Any],

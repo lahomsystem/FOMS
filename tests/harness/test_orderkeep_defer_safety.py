@@ -189,10 +189,10 @@ def test_new_file_after_post_hook_is_someone_elses(env, defer, monkeypatch):
 
     def made() -> None:
         (env["repo"] / "made.txt").write_text("x", encoding="utf-8")
-        time.sleep(0.01)  # 시계 한 칸(약 1ms)을 넘겨 뒤 훅 시각과 가른다
+        time.sleep(0.05)  # 시계 한 칸(1ms, Windows 기본 15.6ms)을 넘겨 뒤 훅 시각과 가른다
 
     _hand_off_not_ready(env, "python gen.py", "toolu_p1", monkeypatch, made)
-    time.sleep(0.01)
+    time.sleep(0.05)
     (env["repo"] / "late.txt").write_text("다른 창", encoding="utf-8")
     edits_defer.join([SID])
     assert _shell("toolu_p1") == ["made.txt"]
