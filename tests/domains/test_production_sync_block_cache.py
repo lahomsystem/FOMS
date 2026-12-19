@@ -27,6 +27,11 @@ SYNC = "/api/production/part-marks"
 SINCE = "2000-01-01T00:00:00"
 
 
+def _막힘만(block: dict) -> dict:
+    """도면 목록(dkeys)을 뺀 막힘 칸 — 이 파일은 막힘만 견준다(도면 목록은 아래 dkeys 시험)."""
+    return {k: v for k, v in block.items() if k != "dkeys"}
+
+
 @pytest.fixture
 def quiet(monkeypatch):
     """폰 알림 · 실시간 알림을 끈다(발송 없음)."""
@@ -84,7 +89,7 @@ def test_warm_sync_reads_no_order_json_and_one_changed_order_adds_one_read_of_it
     _sync(client, *oids)
     warm, seen = _counted(client, *oids)
     assert len(seen) == 2 and not _json_reads(seen)  # 로그인 사용자 · 주문 ⟕ 표시 줄 — 막힘 싣기 전과 같은 수, JSON 0
-    assert all(warm["blocks"][str(oid)] == {"all": None, "keys": {}} for oid in oids)
+    assert all(_막힘만(warm["blocks"][str(oid)]) == {"all": None, "keys": {}} for oid in oids)
     assert "orders.mutation_version" in seen[-1][0] and "LEFT OUTER JOIN production_part_marks" in seen[-1][0]
     target = oids[2]
     before = _version(target)
@@ -196,7 +201,7 @@ def test_drawing_team_fix_start_and_stop_bump_the_version(client, quiet):
     body = {"targets": [{"sheet_id": "s1"}]}
     _bumps(client, oid, lambda: client.post(f"/api/orders/{oid}/drawing/fix/start", json=body),
            lambda b: b["all"] is None and list(b["keys"]) == [key(oid, "s1")] and b["keys"][key(oid, "s1")]["why"] == REVISING_MESSAGE)
-    _bumps(client, oid, lambda: client.post(f"/api/orders/{oid}/drawing/fix/stop", json=body), lambda b: b == {"all": None, "keys": {}})
+    _bumps(client, oid, lambda: client.post(f"/api/orders/{oid}/drawing/fix/stop", json=body), lambda b: _막힘만(b) == {"all": None, "keys": {}})
 
 
 def test_sales_revision_request_bumps_the_version(client, quiet):

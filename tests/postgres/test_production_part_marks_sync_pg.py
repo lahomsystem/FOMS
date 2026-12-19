@@ -93,7 +93,7 @@ def test_sync_reads_blocks_with_marks_in_one_statement_on_postgres(pg_engine, pg
     for turn in ("cold", "warm"):
         data, seen = _get()
         assert sorted(m["drawing_key"] for m in data["marks"]) == sorted(keys[:2])
-        assert data["blocks"][str(busy)] == {"all": None, "keys": {}}
+        assert {k: v for k, v in data["blocks"][str(busy)].items() if k != "dkeys"} == {"all": None, "keys": {}}
         assert data["blocks"][str(held)]["all"] == {"kind": "hold", "text": "보류 · 자재 기다림", "why": HOLD_MESSAGE,
                                                     "code": "HOLD_ACTIVE"}
         reads = [st for st in seen if "production_part_marks" in st]

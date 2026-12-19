@@ -158,6 +158,11 @@
     }
     if (FLOW === 'mine' && MINE && mineNow(card)) { reloadDay(); } // 반장이 담당을 나에게 줌
   };
+  bound.flowReload = function () { // 도면이 바뀐 주문 — 지금 보는 화면을 서버가 그리는 대로 다시 받는다(parts-live.js)
+    if (bound.flow !== root) { return false; }
+    if (TAB === 'mine' || TAB === 'crew') { reloadScreen(); } else { reloadDay(); }
+    return true;
+  };
   bound.flowOrphan = function (mark) { // 화면에 그 장 카드가 없는 표시 줄
     if (bound.flow !== root || !myPart(mark.part)) { return; }
     var me = (mark.crew || {}).me || 'none';
