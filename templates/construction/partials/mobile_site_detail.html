@@ -196,7 +196,7 @@
     <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction">
       <i class="fas fa-play" aria-hidden="true"></i>시공 시작
     </button>
-    {%- elif _phase == 'doing' and _can %}
+    {%- elif _phase == 'doing' and _can and not _rm_open %}
     <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate">
       <i class="fas fa-clipboard-check" aria-hidden="true"></i>완료 준비
     </button>
