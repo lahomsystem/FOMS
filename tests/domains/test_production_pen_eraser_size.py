@@ -143,4 +143,4 @@ def test_표시_세_단추는_기존_단추_꼴이고_인라인_스타일이_없
     css = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encoding="utf-8")
     assert ".pp-wsl[hidden] { display: none; }" in css
     assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}?v=20261219c" in TPL
-    assert "pen-native.js') }}?v=20261219b" in TPL  # 앱 다리는 손대지 않았다
+    assert "pen-native.js') }}?v=20261219d" in TPL  # 12-19 밤 이어 붙이기 끔
