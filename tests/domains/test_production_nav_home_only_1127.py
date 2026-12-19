@@ -155,7 +155,7 @@ def test_PC_보드_링크_조각과_CSS_규칙이_없다() -> None:
 def test_셸_JS에_옛_보드_하위_조각이_없다() -> None:
     js = _read("static/js/runtime/erp-shell.js")
     assert "LEGACY_SWAP_PATHS" not in js and OLD_BOARD_PATH not in js
-    assert "js/runtime/erp-shell.js') }}?v=20261127h" in _read("templates/partials/shared/layout_scripts.html")
+    assert "js/runtime/erp-shell.js') }}?v=20261219a" in _read("templates/partials/shared/layout_scripts.html")
 
 
 def test_협력사_거르기_목록_둘에_옛_보드가_없고_서로_같다() -> None:
