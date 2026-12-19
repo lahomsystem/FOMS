@@ -23,11 +23,12 @@ from tests.postgres._helpers import ddl_conn, run_migration, time_suffix  # noqa
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "instpay_01_entry_pick_kinds.py"
+NEXT_MIGRATION = ROOT / "migrations" / "versions" / "instpay_02_installer_pay_inquiry.py"
 TABLE = "installer_pay_entries"
 
 
-def _load_migration():
-    spec = importlib.util.spec_from_file_location("instpay_01_pg", MIGRATION)
+def _load_migration(path: Path = MIGRATION, name: str = "instpay_01_pg"):
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -48,6 +49,10 @@ def test_the_migration_round_trip_restores_the_create_all_shape(ddl_conn):  # no
     run_migration(ddl_conn, module.downgrade)
     down = _shape(ddl_conn)
     run_migration(ddl_conn, module.upgrade)
+    # 뒤 마이그레이션 instpay_02 가 종류 제약에 ADVANCE 를 더한다 — 모델(create_all)과 견주려면 그 단계까지 올린다.
+    nxt = _load_migration(NEXT_MIGRATION, "instpay_02_pg")
+    assert "'ADVANCE'" not in _shape(ddl_conn)[0][module.KIND_CHECK]
+    run_migration(ddl_conn, lambda: nxt._swap_kind_check(nxt.NEW_KINDS))
     after = _shape(ddl_conn)
 
     picks = {name for name, _cols, _where in module.UNIQUE_INDEXES}
