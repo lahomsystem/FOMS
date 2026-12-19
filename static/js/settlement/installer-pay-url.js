@@ -4,7 +4,7 @@
  * F5 로 새로 읽거나, 주문 화면에 갔다가 저장하고 돌아와도 같은 화면(기간 · 시공자 · 검색 · 열린 내역 창)이 다시 뜨게 한다.
  * 주소 이름표(기본값과 같은 값은 주소에 남기지 않는다):
  *   ip_mode(year|day) · ip_month(YYYY-MM) · ip_day(YYYY-MM-DD) · ip_year(YYYY) · ip_w(시공자 이름, 여러 번) ·
- *   ip_q(이름 찾기) · ip_view(unchecked) · ip_status(done|notdone) · ip_open(열린 내역 창 기사님 열쇠)
+ *   ip_q(이름 찾기) · ip_view(unchecked) · ip_status(done|notdone) · ip_open(열린 내역 창 기사님 열쇠) · ip_ask(알림에서 온 기사님 문의 번호 — ip_open 과 같이 올 때만)
  * - 마운트 때 P.urlRead 가 주소를 읽어 상태를 채운다(이상한 값은 조용히 버리고 기본값으로).
  * - 상태가 바뀔 때마다 P.urlSync 가 history.replaceState 로 주소를 맞춘다(타자 칠 때마다 쓰지 않게 잠깐 모아서).
  * - 열린 내역 창은 첫 조회가 끝난 뒤 P.urlAfterLoad 가 연다. 다른 쿼리(tab 등)는 건드리지 않는다.
@@ -13,7 +13,7 @@
   'use strict';
 
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
-  var KEYS = ['mode', 'month', 'day', 'year', 'w', 'q', 'view', 'status', 'open'];
+  var KEYS = ['mode', 'month', 'day', 'year', 'w', 'q', 'view', 'status', 'open', 'ask'];
   var DELAY_MS = 250;
 
   function one(params, name) { return params.get('ip_' + name) || ''; }
@@ -34,6 +34,7 @@
     var who = params.getAll('ip_w').filter(Boolean);
     if (who.length) { st.picked = who; st.urlPicked = true; }
     if (st.mode !== 'year' && one(params, 'open')) st.pendingOpen = one(params, 'open');
+    st.askId = st.pendingOpen && /^\d{1,9}$/.test(one(params, 'ask')) ? Number(one(params, 'ask')) : null;
   };
 
   function put(params, name, value) { if (value) params.set('ip_' + name, value); }
@@ -53,6 +54,7 @@
     put(params, 'view', st.view === 'all' ? '' : st.view);
     put(params, 'status', st.status === 'all' ? '' : st.status);
     put(params, 'open', year ? '' : (st.panelKey || st.pendingOpen || ''));
+    put(params, 'ask', !year && (st.panelKey || st.pendingOpen) && st.askId ? String(st.askId) : '');
     var qs = params.toString(), next = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
     if (next !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', next);
   };

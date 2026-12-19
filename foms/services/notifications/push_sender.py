@@ -42,7 +42,9 @@ from foms.services.notifications.erp_action_push import (
 from foms.services.notifications.installer_notice_text import (
     PUSH_TYPES as INSTALLER_PUSH_TYPES,
     TYPE_ASSIGNED as INSTALLER_ASSIGNED,
+    TYPE_PAY_ANSWERED as INSTALLER_PAY_ANSWERED,
     assigned_day,
+    pay_inquiry_url,
     push_parts as installer_push_parts,
 )
 from foms.services.notifications.facts import read_facts
@@ -459,6 +461,9 @@ def _build_payload(
         if ntype == "PRODUCTION_ORDER_CHANGED" and production_phrases and len(production_phrases) > 1:
             body = merged_production_body(name, oid, production_phrases)
     deep_link = partner_deep_link(int(notif.order_id)) if partner and notif.order_id else open_path(notif_id)
+    if ntype == INSTALLER_PAY_ANSWERED:
+        # 시공팀은 /erp/notifications/<id>/open 을 못 지난다(URL 문지기) — 내 시공비 화면 그 문의로 바로 연다.
+        deep_link = pay_inquiry_url(ntype, facts)
     payload: Dict[str, Any] = {
         "title": title,
         "body": body,

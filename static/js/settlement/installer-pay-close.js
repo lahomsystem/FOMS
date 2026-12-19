@@ -102,9 +102,11 @@
   /* ═══════════════ 서버 부르기 ═══════════════ */
 
   /** 표 칸과 내역 창 머리의 [확인 끝]이 함께 쓴다(같은 data-settlement-ip-check). */
-  async function toggleCheck(ctx, key, on, box) {
+  async function toggleCheck(ctx, key, on, box, asked) {
     var p = findPerson(ctx, key);
     if (!p) return;
+    // 답을 안 한 기사님 문의가 있으면 한 번 더 묻는다(installer-pay-inquiry.js)
+    if (on && !asked && P.inquiryGuard && await P.inquiryGuard(ctx, p, function () { return toggleCheck(ctx, key, on, box, true); }, box)) return;
     box.disabled = true;
     try {
       await P.request('PUT', attr(ctx, 'checks-api'), { month: curMonth(ctx), worker_key: key, checked: on, fingerprint: p.fingerprint || '' });
@@ -148,7 +150,7 @@
 
   function openPaid(ctx, p) {
     P.openDialog(ctx, {
-      title: p.worker + ' 님 돈 드림', okText: '돈 드림으로 표시', sub: '실지급액 ' + won(p.pay) + '원',
+      title: p.worker + ' 님 돈 드림', okText: '돈 드림으로 표시', sub: '실지급액 ' + won(P.netPay(p)) + '원',
       build: function (body) { add(body, el('p', 's-ip-hint', '돈을 보낸 뒤에 눌러 주세요. 잘못 누르면 관리자만 되돌릴 수 있습니다.')); },
       onOk: async function () {
         await P.request('POST', attr(ctx, 'statements-api') + '/' + p.statement_id + '/paid');
@@ -162,13 +164,13 @@
   function openPaidAll(ctx) {
     var list = unpaidPeople(ctx), month = curMonth(ctx);
     if (!list.length) { toast(ctx, '돈을 드리지 않은 기사님이 없습니다.'); return; }
-    var sum = list.reduce(function (t, p) { return t + (Number(p.pay) || 0); }, 0);
+    var sum = list.reduce(function (t, p) { return t + (Number(P.netPay(p)) || 0); }, 0);
     P.openDialog(ctx, {
       title: monthLabel(month) + ' 돈 드림 표시', okText: list.length + '명 모두 돈 드림으로 표시',
       sub: list.length + '명 · 실지급액 합계 ' + won(sum) + '원',
       build: function (body) {
         add(body, el('p', 's-ip-hint', '아직 돈 드림 표시를 하지 않은 기사님 모두를 돈 드림으로 표시합니다. 돈을 다 보낸 뒤에 눌러 주세요.'),
-          el('p', 's-ip-hint', list.map(function (p) { return p.worker + ' ' + won(p.pay) + '원'; }).join(' · ')),
+          el('p', 's-ip-hint', list.map(function (p) { return p.worker + ' ' + won(P.netPay(p)) + '원'; }).join(' · ')),
           el('p', 's-ip-hint', '돈을 드린 기사님이 한 명이라도 있으면 마감을 풀 수 없습니다. 잘못 누르면 관리자만 되돌릴 수 있습니다.'));
       },
       onOk: async function () {

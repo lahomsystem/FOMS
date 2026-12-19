@@ -30,6 +30,11 @@ from foms.services.installer_pay.classify import DEFAULT_CATEGORY_RULES, DEFAULT
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.freight import normalize_freight_rule
 from foms.services.installer_pay.freight_region import compact
+from foms.services.installer_pay.settings_phone import (
+    DEFAULT_PHONE_VISIBILITY,
+    clean_phone_fields,
+    saved_worker_pairs, worker_account_team_error,
+)
 from models import SystemSetting, User
 
 __all__ = [
@@ -77,6 +82,9 @@ def default_settings() -> dict[str, Any]:
         "height_rules": [dict(rule) for rule in DEFAULT_HEIGHT_RULES],
         "workers": [],
         "origin": {"address": "", "lat": None, "lng": None},
+        "phone_visibility": DEFAULT_PHONE_VISIBILITY,
+        "office_phone": "",
+        "pay_day": None,
     }
 
 
@@ -297,7 +305,7 @@ def _clean_freight_regions(raw: Any, name: str) -> list[dict[str, Any]]:
     return out
 
 
-def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
+def _clean_workers(db, raw: Any, previous: Any = None) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         raise InstallerPaySettingsError("기사님 목록 모양이 맞지 않아요.")
     out: list[dict[str, Any]] = []
@@ -334,8 +342,11 @@ def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
             if user_id in owners:
                 raise InstallerPaySettingsError(
                     f"같은 계정을 '{owners[user_id]}' 기사님과 '{name}' 기사님에게 함께 붙일 수 없습니다.")
-            if db.get(User, user_id) is None:
+            account = db.get(User, user_id)
+            if account is None:
                 raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 찾을 수 없습니다.")
+            if (name, user_id) not in saved_worker_pairs(previous) and (team_error := worker_account_team_error(account, name)):
+                raise InstallerPaySettingsError(team_error)
             owners[user_id] = name
         worker = {"name": name, "aliases": aliases, "tax_type": tax_type, "user_id": user_id}
         if regions := _clean_freight_regions(item.get("freight_regions"), name):
@@ -360,6 +371,13 @@ def _clean_origin(raw: Any) -> dict[str, Any]:
             raise InstallerPaySettingsError("출발지 좌표 범위가 맞지 않아요.")
         out[axis] = number
     return out
+
+
+def _phone_fields(payload: dict[str, Any], previous: dict[str, Any]) -> dict[str, Any]:
+    try:
+        return clean_phone_fields(payload, previous)
+    except ValueError as exc:
+        raise InstallerPaySettingsError(str(exc)) from None
 
 
 def _with_defaults(old: dict[str, Any]) -> dict[str, Any]:
@@ -416,8 +434,9 @@ def normalize_settings(db, payload: Any, *, previous: Optional[dict[str, Any]] =
                                        else default_settings()["category_rules"]),
         "height_rules": _clean_height_rules(payload.get("height_rules") if "height_rules" in payload
                                             else default_settings()["height_rules"]),
-        "workers": _clean_workers(db, payload.get("workers") if payload.get("workers") is not None else []),
+        "workers": _clean_workers(db, payload.get("workers") if payload.get("workers") is not None else [], previous),
         "origin": _clean_origin(payload.get("origin")),
+        **_phone_fields(payload, previous or {}),
     }
 
 

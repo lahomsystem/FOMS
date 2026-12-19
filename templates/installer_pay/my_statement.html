@@ -1,11 +1,10 @@
 {% extends "orders/layout.html" %}
-{#- 기사님 폰 명세서 /erp/my-installer-pay — 설계서 2026-12-09-installer-pay §5.6.4 ④ · 시안 ⑤
-    (docs/design/mockups/settlement-installer-pay.html). 서버가 다 그린다. 글은 foms/web/installer_pay.py 가 만든다:
-    state(closed · open · empty · unlinked) · notice · worker_name · month_label · prev_url · next_url ·
-    recent(label · net · status · paid · url · active) · sheet(tax_label · closed_text · paid · paid_text · summary ·
-    gross · taxes · net_label · net · short_note · day_count · unit_total · days(label · jobs · units · won · rows) · adjustments).
-    손님 이름 · 주소 · 전화는 싣지 않는다(주문 번호만). 날짜 줄은 <details> 로 펼친다(첫 날만 펼친 채, 시안과 같다) — 스크립트 없음.
-    모양은 시안 ⑤ 폰 화면(진한 파랑 머리 띠 · 흰 카드 · 날짜 카드)을 그대로 따른다. 달 넘기기 · 지난 명세서는 실제에만 있는 칸이라 같은 모양 안에 둔다. -#}
+{#- 기사님 폰 '내 시공비' /erp/my-installer-pay — 설계서 docs/specs/2026-12-19-installer-pay-phone-dashboard_SPEC.md §3,
+    시안 C:/tmp/installer-pay-mock/installer-pay-dashboard.html 292~455줄(screen1 이번 달 · screen4 지난 달 · screen5 문의 · overlay5 문의 창).
+    화면 자료는 라우트가 넘기는 `view` 하나다(foms/services/installer_pay/phone_view.py build 머리글). 공개 수준이 '한 일 · 금액만'이면
+    서버가 단가 · 나누기 전 자수 · 세금 줄 키를 빼고 주니, 여기서는 키가 없으면 그 줄을 그리지 않는다.
+    폰 틀 · 머리 줄 · 아래 탭은 실제 모바일 셸 것이고, 셸 안의 내용만 시안대로 그린다.
+    날짜 칸은 <details>(서버가 open 을 준 날만 펼친 채), 문의 창 · 문의한 줄로 내려가기는 js/installer_pay/my-statement.js. -#}
 {% block head %}<title>내 시공비 - 가구 주문 관리 시스템</title>{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/installer_pay/my-statement.css') }}">{% endblock %}
 {% block content %}
@@ -23,119 +22,45 @@
   </header>
   {% include 'partials/shared/erp_sub_nav.html' %}
   </div>
-<div class="foms-ip">
-  {% if state == 'unlinked' %}
-    <header class="foms-ip__bar">
-      <h2 class="foms-ip__title">설치 시공비 명세서</h2>
-    </header>
-    <div class="foms-ip__body">
-      <section class="foms-ip__notice is-unlinked" aria-label="안내">
-        <i class="fas fa-user-plus foms-ip__notice-icon" aria-hidden="true"></i>
-        <p class="foms-ip__notice-text">{{ notice }}</p>
-      </section>
-    </div>
+  {#- 문의 사유 칩 글(합니다체). 열쇠는 view.reasons 의 code 와 같다. 서버 글(해요체)은 칩 순서 · 열쇠로만 쓴다. -#}
+  {% set polite = {'UNITS': '자수가 다릅니다', 'MATE': '같이 간 사람이 다릅니다', 'MISSING_DAY': '빠진 날이 있습니다',
+                   'FREIGHT_EXTRA': '운임 · 추가', 'OTHER': '기타'} %}
+  {% set reason_text = {} %}
+  {% for r in view.reasons %}{% set _ = reason_text.update({r.label: polite.get(r.code, r.label)}) %}{% endfor %}
+<div class="foms-ip" data-ip-root data-api="{{ view.inquiry_api }}" data-month="{{ view.month }}"
+  data-focus-id="{{ view.focus_ask.id if view.focus_ask else '' }}">
+  {% if view.state == 'unlinked' %}
+    <section class="foms-ip__notice" aria-label="안내">이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요.</section>
   {% else %}
-    <header class="foms-ip__bar">
-      {% if worker_name %}<p class="foms-ip__who">{{ worker_name }} 기사님{% if sheet %} · {{ sheet.tax_label }}{% endif %}</p>{% endif %}
-      <h2 class="foms-ip__title">{{ month_label }} 설치 시공비 명세서</h2>
-    </header>
-    <div class="foms-ip__body">
     <nav class="foms-ip__month" aria-label="달 바꾸기">
-      <a class="foms-ip__step" href="{{ prev_url }}"><i class="fas fa-chevron-left" aria-hidden="true"></i><span>이전 달</span></a>
-      <span class="foms-ip__month-label">{{ month_label }}</span>
-      {% if next_url %}<a class="foms-ip__step" href="{{ next_url }}"><span>다음 달</span><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__step is-off" aria-hidden="true"></span>{% endif %}
+      {% if view.prev_url %}<a class="foms-ip__nav" href="{{ view.prev_url }}" aria-label="지난 달"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-left"></i></span>{% endif %}
+      <span class="foms-ip__month-label">{{ view.month_label }}</span>
+      {% if view.next_url %}<a class="foms-ip__nav" href="{{ view.next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>{% endif %}
     </nav>
-
-    {% if sheet %}
-    <section class="foms-ip__card" aria-label="이 달 합계">
-      <div class="foms-ip__badges">
-        <span class="foms-ip__badge is-closed">{{ sheet.closed_text }}</span>
-        <span class="foms-ip__badge{% if sheet.paid %} is-paid{% else %} is-waiting{% endif %}">{{ sheet.paid_text }}</span>
-      </div>
-      <ul class="foms-ip__sum" aria-label="합계 내역">
-        {% for s in sheet.summary %}
-        <li class="foms-ip__sum-row"><span>{{ s.name }}</span><span class="foms-ip__won">{{ s.won }}</span></li>
-        {% endfor %}
-        <li class="foms-ip__sum-row is-total"><b>합계</b><span class="foms-ip__won">{{ sheet.gross }}</span></li>
-        {% for t in sheet.taxes %}
-        <li class="foms-ip__sum-row is-tax"><span>{{ t.name }}</span><span class="foms-ip__won">{{ t.won }}</span></li>
-        {% endfor %}
-        <li class="foms-ip__sum-row is-net"><span>{{ sheet.net_label }}</span><span class="foms-ip__won">{{ sheet.net }}</span></li>
-      </ul>
-      {% if sheet.short_note %}<p class="foms-ip__short">{{ sheet.short_note }}</p>{% endif %}
-    </section>
-
-    <h3 class="foms-ip__section">날짜별 내역 <span class="foms-ip__section-sub">· {{ sheet.day_count }}일 · {{ sheet.unit_total }}</span></h3>
-    {% if sheet.days %}
-    <ul class="foms-ip__days">
-      {% for d in sheet.days %}
-      <li class="foms-ip__day">
-        <details{% if loop.first %} open{% endif %}>
-          <summary class="foms-ip__day-sum">
-            <span class="foms-ip__day-caret" aria-hidden="true">&#9656;</span>
-            <span class="foms-ip__day-main">
-              <span class="foms-ip__day-label">{{ d.label }}</span>
-              {% if d.jobs or d.units %}<span class="foms-ip__day-sub">{{ d.jobs }}{% if d.jobs and d.units %} · {% endif %}{% if d.units %}<span class="foms-ip__day-units">{{ d.units }}</span>{% endif %}</span>{% endif %}
-            </span>
-            <span class="foms-ip__day-won">{{ d.won }}</span>
-          </summary>
-          <ul class="foms-ip__lines">
-            {% for r in d.rows %}
-            <li class="foms-ip__line">
-              <span class="foms-ip__line-top">
-                <span class="foms-ip__line-name">{{ r.name }}</span>
-                <span class="foms-ip__won">{{ r.won }}</span>
-              </span>
-              {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-        </details>
-      </li>
-      {% endfor %}
-    </ul>
+    {% if view.hero %}
+      {% include 'installer_pay/partials/my_top.html' %}
+      {% include 'installer_pay/partials/my_days.html' %}
     {% else %}
-    <p class="foms-ip__empty">이 달에는 날짜별 내역이 없습니다.</p>
+    <section class="foms-ip__notice" aria-label="안내">이 달에는 시공비 내역이 없습니다.</section>
     {% endif %}
-
-    {% if sheet.adjustments %}
-    <h3 class="foms-ip__section">지난달 조정</h3>
-    <ul class="foms-ip__lines is-box">
-      {% for r in sheet.adjustments %}
-      <li class="foms-ip__line">
-        <span class="foms-ip__line-top">
-          <span class="foms-ip__line-name">{{ r.name }}</span>
-          <span class="foms-ip__won">{{ r.won }}</span>
-        </span>
-        {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
-      </li>
+    {% if view.past %}
+    <div class="foms-ip__sec">지난 달 <small>누르면 그 달 명세서</small></div>
+    <nav class="foms-ip__past" aria-label="지난 달 명세서">
+      {% for p in view.past %}
+      <a href="{{ p.url }}"{% if p.active %} class="is-on" aria-current="page"{% endif %}>
+        <span class="foms-ip__mm">{{ p.label }}</span>
+        <span class="foms-ip__badge is-{{ p.badge.kind }}">{{ p.badge.text }}</span>
+        <span class="foms-ip__nn">{{ p.net }}</span>
+      </a>
       {% endfor %}
-    </ul>
+    </nav>
     {% endif %}
-    {% else %}
-    <section class="foms-ip__notice{% if state == 'open' %} is-open{% else %} is-empty{% endif %}" aria-label="안내">
-      <i class="fas {% if state == 'open' %}fa-hourglass-half{% else %}fa-inbox{% endif %} foms-ip__notice-icon" aria-hidden="true"></i>
-      <p class="foms-ip__notice-text">{{ notice }}</p>
-      {% if notice_sub %}<p class="foms-ip__notice-sub">{{ notice_sub }}</p>{% endif %}
-    </section>
-    {% endif %}
-
-    {% if recent %}
-    <section class="foms-ip__recent" aria-labelledby="foms-ip-recent-title">
-      <h3 class="foms-ip__section" id="foms-ip-recent-title">지난 명세서</h3>
-      <ul class="foms-ip__recent-list">
-        {% for c in recent %}
-        <li class="foms-ip__recent-row{% if c.active %} is-active{% endif %}">
-          <a class="foms-ip__recent-month" href="{{ c.url }}"{% if c.active %} aria-current="page"{% endif %}>{{ c.label }}</a>
-          <span class="foms-ip__recent-net">{{ c.net }}</span>
-          <span class="foms-ip__badge{% if c.paid %} is-paid{% else %} is-waiting{% endif %}">{{ c.status }}</span>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
-    </div>
+    <button type="button" class="foms-ip__btn" data-ip-ask
+      data-ref="{}" data-what1="{{ view.month_label }} · 달 전체" data-what2="" data-reason="MISSING_DAY">
+      <i class="far fa-comment-dots" aria-hidden="true"></i>금액이 이상하면 사무실에 문의하기</button>
+    {% include 'installer_pay/partials/my_sheet.html' %}
   {% endif %}
 </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ asset_url('js/installer_pay/my-statement.js') }}" defer></script>{% endblock %}

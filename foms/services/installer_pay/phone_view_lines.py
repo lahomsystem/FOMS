@@ -1,0 +1,289 @@
+"""기사님 폰 '내 시공비' — 날짜별 내역 칸(설계서 ``docs/specs/2026-12-19-installer-pay-phone-dashboard_SPEC.md`` §3.1).
+
+:mod:`phone_view` 가 고른 한 사람 사전(열린 달 셈 결과든 마감 사본이든 같은 꼴)의 날마다 줄을 폰 화면 칸으로 바꾼다.
+화면에 보일 칸만 골라 **새 사전**을 만든다 — 손님 이름 · 주소 · 전화, 입력 번호, 지문, ``item_ref`` 는 담지 않는다.
+공개 수준이 '한 일 · 금액만'(``show_all=False``)이면 1자 단가(``unit_price``)와 나누기 전 자수(``split``)는 키째 넣지 않는다.
+
+시안 ``C:/tmp/installer-pay-mock/installer-pay-dashboard.html`` 의 ``lineMeta``(309줄) · ``dayHtml``(322줄)을 따른다.
+"""
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Any, Iterable, Mapping, Optional
+
+from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
+
+KIND_ITEM, KIND_FILL, KIND_AS, KIND_REMAKE, KIND_FREIGHT, KIND_EXTRA = "item", "fill", "as", "remake", "freight", "extra"
+HOLD_WON = "금액 정하는 중"
+HOLD_META = "사무실이 금액을 정하는 중입니다"
+_WEEKDAYS = "월화수목금토일"
+_HOLD_WORD = {KIND_REMAKE: "재시공", KIND_AS: "AS"}
+
+
+# --------------------------------------------------------------------------
+# 글 도우미
+# --------------------------------------------------------------------------
+def to_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def digits(value: Any) -> str:
+    """``1234567`` → ``"1,234,567"`` (맨 위 큰 숫자 — '원' 은 화면이 작은 글로 붙인다)."""
+    number = to_int(value)
+    return f"{'−' if number < 0 else ''}{abs(number):,}"
+
+
+def won(value: Any) -> str:
+    return f"{digits(value)}원"
+
+
+def minus_won(value: Any) -> str:
+    """세금 · 가불 줄 — 시안 ``− 87,000원``(기호 뒤 한 칸)."""
+    return f"− {abs(to_int(value)):,}원"
+
+
+def signed_won(value: Any) -> str:
+    number = to_int(value)
+    if number < 0:
+        return minus_won(number)
+    return f"+ {number:,}원" if number > 0 else "0원"
+
+
+def _dec(value: Any) -> Decimal:
+    try:
+        return Decimal(str(value)) if value not in (None, "") else Decimal(0)
+    except (InvalidOperation, ValueError):
+        return Decimal(0)
+
+
+def units_text(value: Any) -> str:
+    """자수 글 — 시안처럼 소수 한 자리(``4.5자`` · ``5.0자``). 없으면 빈 글."""
+    if value in (None, ""):
+        return ""
+    return f"{_dec(value):.1f}자"
+
+
+def floor_text(value: Any) -> str:
+    """최소 자수 글 — ``5`` → ``5자``, ``4.5`` → ``4.5자`` (줄 이름 '5자까지 채움')."""
+    text = f"{_dec(value):.2f}".rstrip("0").rstrip(".")
+    return f"{text}자"
+
+
+def order_no(order_id: Any) -> str:
+    return f"주문 {order_id}" if order_id not in (None, "") else ""
+
+
+def day_parts(day: Any) -> tuple[str, str, str]:
+    """``"2031-03-05"`` → ``("05", "3월 수", "3/5")``. 못 읽으면 빈 글."""
+    text = str(day or "")
+    try:
+        when = date(int(text[:4]), int(text[5:7]), int(text[8:10]))
+    except (TypeError, ValueError):
+        return "", "", text
+    return f"{when.day:02d}", f"{when.month}월 {_WEEKDAYS[when.weekday()]}", f"{when.month}/{when.day}"
+
+
+# --------------------------------------------------------------------------
+# 줄
+# --------------------------------------------------------------------------
+def counted(line: Mapping[str, Any]) -> bool:
+    """합계에 든 줄인가(확인 필요가 걸렸거나 금액이 없는 줄은 돈에 들지 않는다)."""
+    return line.get("amount") is not None and not line.get("checks")
+
+
+def _line(day: str, kind: str, name: str, amount: Any, *, order_id: Any = None, meta: str = "",
+          hold: bool = False, units: str = "") -> dict[str, Any]:
+    return {
+        "ref": {"day": day, "kind": kind, "order_id": order_id, "item_name": name,
+                "amount": None if hold else to_int(amount)},
+        "kind": kind, "name": name, "won": HOLD_WON if hold else won(amount), "hold": hold,
+        "order_no": order_no(order_id), "units": units, "mates": [], "meta": meta, "inquiry": None,
+    }
+
+
+def _item_line(day: str, ln: Mapping[str, Any], show_all: bool) -> dict[str, Any]:
+    name = str(ln.get("item_name") or "시공")
+    mine = units_text(ln.get("units"))
+    out = _line(day, KIND_ITEM, name, ln.get("amount"), order_id=ln.get("order_id"), units=mine)
+    mates = [str(c.get("worker")) for c in ln.get("co_workers") or [] if isinstance(c, Mapping) and c.get("worker")]
+    out["mates"] = mates
+    edited = bool(ln.get("overridden") or ln.get("units_overridden"))
+    parts = [out["order_no"]] if out["order_no"] else []
+    if show_all and mates and ln.get("item_units") not in (None, ""):
+        out["split"] = {"before": units_text(ln.get("item_units")), "n": len(mates) + 1}
+        parts.append(f"나누기 전 {out['split']['before']} ÷ {out['split']['n']}명 → 내 몫 {mine}")
+    elif mine:
+        parts.append(mine)
+    meta = " · ".join(parts)
+    if show_all and ln.get("unit_price") is not None and not edited and mine:   # 고친 줄은 금액만(지금 명세서와 같음)
+        out["unit_price"] = won(ln.get("unit_price"))
+        meta += f" × {out['unit_price']}"
+    out["meta"] = meta
+    return out
+
+
+def _short_houses(d: Mapping[str, Any]) -> list[tuple[Any, set]]:
+    """그날 최소 자수가 안 된 집(주문)과 그 집 줄의 1자 단가들 — 채움 줄 설명에 몇 집인지 적는다(설계서 §5 158줄)."""
+    floor = _dec(d.get("min_units") or DEFAULT_MIN_DAY_UNITS)
+    houses: dict[Any, list] = {}
+    for ln in d.get("lines") or []:
+        if isinstance(ln, Mapping) and counted(ln) and ln.get("counts_for_day", True):
+            houses.setdefault(ln.get("order_id"), []).append(ln)
+    return [(oid, {ln.get("unit_price") for ln in lns}) for oid, lns in houses.items()
+            if sum((_dec(ln.get("units")) for ln in lns), Decimal(0)) < floor]
+
+
+def _fill_line(day: str, d: Mapping[str, Any], show_all: bool = False) -> Optional[dict[str, Any]]:
+    if not to_int(d.get("fill")):
+        return None
+    floor = floor_text(d.get("min_units") or DEFAULT_MIN_DAY_UNITS)
+    filled = _dec(d.get("units_filled")) - _dec(d.get("units"))
+    if filled <= 0:
+        meta = f"{floor}에 모자란 만큼"
+    elif d.get("units_floor") in (None, ""):   # 2026-12-14 전: 하루 단위로 채웠다
+        meta = f"하루 {floor}가 안 돼서 {units_text(filled)}를 채웠습니다"
+    else:   # 2026-12-14 부터 고객 한 집마다 채운다 — 날마다 한 줄로 묶고 몇 집인지 적는다
+        short = _short_houses(d)
+        head = order_no(short[0][0]) if len(short) == 1 else ""
+        who = f"{len(short)}집이 " if len(short) > 1 else "한 집 "
+        meta = " · ".join(p for p in (head, f"{who}{floor}가 안 돼서 {units_text(filled)}를 채웠습니다") if p)
+        rates = set().union(*(r for _, r in short)) if short else set()
+        if show_all and len(rates) == 1 and None not in rates and not d.get("fill_overridden"):
+            meta += f" (× {won(next(iter(rates)))})"
+    return _line(day, KIND_FILL, f"{floor}까지 채움", d.get("fill"), meta=meta,
+                 units=units_text(filled) if filled > 0 else "")
+
+
+def _as_line(day: str, ln: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+    if ln.get("absent") or not ln.get("worker"):
+        return None
+    hold = not counted(ln)
+    content = str(ln.get("as_content") or "").strip()
+    meta = HOLD_META if hold else " · ".join(p for p in (order_no(ln.get("order_id")), content) if p)
+    return _line(day, KIND_AS, "AS 방문", ln.get("amount"), order_id=ln.get("order_id"), meta=meta, hold=hold)
+
+
+def _remake_line(day: str, ln: Mapping[str, Any]) -> dict[str, Any]:
+    items = ", ".join(str(i) for i in ln.get("items") or [] if i)
+    hold = not (ln.get("decided") and to_int(ln.get("amount")))
+    meta = HOLD_META if hold else order_no(ln.get("order_id"))
+    return _line(day, KIND_REMAKE, f"재시공 · {items}" if items else "재시공", ln.get("amount"),
+                 order_id=ln.get("order_id"), meta=meta, hold=hold)
+
+
+def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
+    day = str(d.get("day") or "")
+    rows: list[dict[str, Any]] = []
+    for ln in d.get("lines") or []:
+        if isinstance(ln, Mapping) and counted(ln):
+            rows.append(_item_line(day, ln, show_all))
+    fill = _fill_line(day, d, show_all)
+    if fill:
+        rows.append(fill)
+    for ln in d.get("as_lines") or []:
+        one = _as_line(day, ln) if isinstance(ln, Mapping) else None
+        if one:
+            rows.append(one)
+    for ln in d.get("remake_lines") or []:
+        if isinstance(ln, Mapping):
+            rows.append(_remake_line(day, ln))
+    if to_int(d.get("freight")):
+        km = d.get("far_km")
+        rows.append(_line(day, KIND_FREIGHT, "운임", d.get("freight"), meta=f"가장 먼 곳 {km}km" if km else ""))
+    for extra in d.get("extras") or []:
+        if isinstance(extra, Mapping) and to_int(extra.get("amount")):
+            rows.append(_line(day, KIND_EXTRA, "추가", extra.get("amount"), order_id=extra.get("order_id"),
+                              meta=order_no(extra.get("order_id"))))
+    return rows
+
+
+# --------------------------------------------------------------------------
+# 문의 붙이기
+# --------------------------------------------------------------------------
+def _ref_key(ref: Mapping[str, Any]) -> tuple:
+    order_id = ref.get("order_id")
+    return (str(ref.get("day") or ""), str(ref.get("kind") or ""),
+            to_int(order_id) if order_id not in (None, "") else None, str(ref.get("item_name") or ""))
+
+
+def _asked_text(stamp: Any, today: date) -> str:
+    """``"2031-05-03 14:02"`` → 오늘이면 ``"오늘 14:02"``, 아니면 ``"5/3 14:02"``."""
+    text = str(stamp or "")
+    if len(text) < 16:
+        return text
+    if text[:10] == today.isoformat():
+        return f"오늘 {text[11:16]}"
+    return f"{int(text[5:7])}/{int(text[8:10])} {text[11:16]}"
+
+
+def inquiry_cell(inq: Mapping[str, Any], reasons: Mapping[str, str], today: date) -> dict[str, Any]:
+    return {"id": inq.get("id"), "status": inq.get("status"), "reason_label": reasons.get(str(inq.get("reason")), ""),
+            "message": inq.get("message") or "", "asked_at": _asked_text(inq.get("created_at"), today),
+            "answer": inq.get("answer") or "", "answered_at": _asked_text(inq.get("answered_at"), today)
+            if inq.get("answered_at") else ""}
+
+
+# --------------------------------------------------------------------------
+# 날
+# --------------------------------------------------------------------------
+def build_days(person: Mapping[str, Any], *, show_all: bool, inquiries: Iterable[Mapping[str, Any]],
+               reasons: Mapping[str, str], today: date, focus_day: Optional[str]) -> tuple[list[dict], dict[str, Any]]:
+    """날짜별 칸(최근 날 먼저) · 셈 묶음(채움 · AS · 재시공 금액, AS 건수, 확인 중 줄)."""
+    asked: dict[tuple, Mapping[str, Any]] = {}
+    for inq in inquiries:   # 내 문의 — 보낸 차례 거꾸로라 처음 것이 가장 최근
+        asked.setdefault(_ref_key(inq.get("line_ref") or {}), inq)
+    tally: dict[str, Any] = {"fill": 0, "as": 0, "remake": 0, "as_count": 0, "hold": []}
+    out: list[dict[str, Any]] = []
+    for d in person.get("days") or []:
+        if not isinstance(d, Mapping) or "day" not in d:
+            continue
+        lines = _day_lines(d, show_all)
+        if not lines:
+            continue
+        dd, sub, md = day_parts(d.get("day"))
+        total = 0
+        for ln in lines:
+            hit = asked.get(_ref_key(ln["ref"]))
+            if hit is not None:
+                ln["inquiry"] = inquiry_cell(hit, reasons, today)
+            if ln["hold"]:
+                tally["hold"].append((ln["kind"], md))
+                continue
+            total += to_int(ln["ref"]["amount"])
+            if ln["kind"] in (KIND_FILL, KIND_AS, KIND_REMAKE):
+                tally[ln["kind"]] += to_int(ln["ref"]["amount"])
+            tally["as_count"] += 1 if ln["kind"] == KIND_AS else 0
+        holds = sum(1 for ln in lines if ln["hold"])
+        chips = []
+        if any(ln["mates"] for ln in lines):
+            chips.append({"kind": "check", "text": "같이 시공"})
+        if any(ln["kind"] == KIND_AS for ln in lines):
+            chips.append({"kind": "peach", "text": "AS"})
+        if holds:
+            chips.append({"kind": "closed", "text": f"확인 중 {holds}"})
+        places = len({ln["ref"]["order_id"] for ln in lines if ln["ref"]["order_id"] is not None})
+        filled = d.get("units_filled", d.get("units"))
+        out.append({"key": str(d.get("day")), "dd": dd, "sub": sub, "places": f"{places}곳" if places else "",
+                    "units": units_text(filled) if _dec(filled) > 0 else "", "won": won(total), "open": False,
+                    "chips": chips, "lines": lines})
+    out.sort(key=lambda x: x["key"], reverse=True)
+    focus = next((x for x in out if focus_day and x["key"] == focus_day), None)
+    if focus is not None:   # 시안 ⑤ — 문의한 날을 맨 위에 펼친다
+        out.remove(focus)
+        out.insert(0, focus)
+    if out:
+        out[0]["open"] = True
+    return out, tally
+
+
+def hold_text(holds: list[tuple[str, str]]) -> str:
+    """'재시공 1건(12/11)은 사무실이 금액을 정하면 더해집니다.' (시안 ① 확인 중 칸)."""
+    groups: dict[str, list[str]] = {}
+    for kind, md in holds:
+        groups.setdefault(_HOLD_WORD.get(kind, "시공"), []).append(md)
+    parts = [f"{word} {len(days)}건({', '.join(sorted(set(days)))})" for word, days in groups.items()]
+    return f"{' · '.join(parts)}은 사무실이 금액을 정하면 더해집니다." if parts else ""

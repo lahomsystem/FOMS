@@ -112,6 +112,8 @@
     var adj = P.adjustBox(p);
     if (adj) body.appendChild(adj);
     add(panel, head, body);
+    if (P.inquiryPanel) P.inquiryPanel(ctx, p, panel, body);   // 기사님 문의 띠 · 상자(installer-pay-inquiry.js)
+    if (P.advancePanel) P.advancePanel(ctx, p, panel, body);   // 가불 적기 · 금액 줄 · 표 줄(installer-pay-advance.js)
     panel.setAttribute('data-who', key);
     panel.classList.add('is-on');
     panel.setAttribute('aria-hidden', 'false');

@@ -86,7 +86,7 @@
     var t = taxOf(p);
     if (!partial(ctx)) {
       return { construction: num(p.construction), freight: num(p.freight), extras: p.extras == null ? null : num(p.extras),
-        adjustment: num(p.adjustment), total: num(p.total), pay: p.pay == null ? null : num(p.pay), tax: t.ded, vat: t.vat };
+        adjustment: num(p.adjustment), total: num(p.total), pay: P.netPay(p) == null ? null : num(P.netPay(p)), tax: t.ded, vat: t.vat };
     }
     var s = { construction: 0, freight: 0, extras: 0, adjustment: 0, total: 0, pay: null, tax: 0, vat: 0 };
     (p.days || []).forEach(function (d) {
@@ -178,7 +178,7 @@
     lab.colSpan = grand ? 4 : 3;
     if (!grand) tr.appendChild(el('td'));
     add(tr, lab, numTd(unitsText(s.units_filled)), numTd(won(s.construction)), numTd(won(s.freight)),
-      extraTd(s.extras, s.adjustment), boldTd(won(s.total)), netTd(s.pay, grand ? '' : note));
+      extraTd(s.extras, s.adjustment), boldTd(won(s.total)), netTd(P.netPay(s), grand ? '' : note));
     return tr;
   }
 

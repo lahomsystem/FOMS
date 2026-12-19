@@ -17,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
+from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.co_install import create_entries
 from foms.services.installer_pay.entries import (
     EntryError,
@@ -46,6 +47,11 @@ def _picked(entry) -> dict:
     return {}
 
 
+def _drop() -> None:
+    """폰 기억 전부 지우기 — 가불 · 줄 고침은 그 달 받을 돈을 바꾸고, 그러면 다음 달로 넘기는 가불도 달라진다."""
+    live_cache.drop()
+
+
 def _log(db, actor, action: str, target_id, message: str, detail: dict) -> None:
     db.add(SecurityLog(user_id=int(actor.id), action=action, target_type="installer_pay_entry",
                        target_id=target_id, message=message, detail=detail))
@@ -70,6 +76,7 @@ def api_create_entry():
                   "replaces": old.id if old is not None else None, "reason": entry.reason, **_picked(entry),
                   **({"together": len(pairs)} if len(pairs) > 1 else {})})
         db.commit()
+        _drop()
     except EntryError as exc:
         db.rollback()
         return fail(exc.status, str(exc))
@@ -99,6 +106,7 @@ def api_void_entry(entry_id: int):
               "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip(),
               **_picked(entry)})
         db.commit()
+        _drop()
     except EntryError as exc:
         db.rollback()
         return fail(exc.status, str(exc))
@@ -123,6 +131,7 @@ def api_manual_distance():
              f"설치 시공비 거리 직접 넣기: 주문 {data['order_id']} {data['km']}km",
              {**data, "reason": str(body.get("reason")).strip()})
         db.commit()
+        live_cache.drop()   # 거리는 주문에 붙어 어느 달인지 모른다 — 전부 지운다
     except EntryError as exc:
         db.rollback()
         return fail(exc.status, str(exc))

@@ -105,8 +105,32 @@
 .foms-settle .s-ip-region .s-ip-set-tbl { max-width: 560px; }
 .foms-settle .s-ip-region .s-ip-set-acts { margin-top: 8px; }
 
+/* ── ⑥ 기사님 폰에 보일 범위(시안 ⑦ pc7 · installer-pay-dashboard.html 179~184 · 207~210) ── */
+.foms-settle .s-ip-ph-lvl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.foms-settle .s-ip-ph-opt {
+  display: block; padding: 14px 16px; border: 2px solid var(--ip-line); border-radius: 10px; background: var(--ip-base); cursor: pointer;
+}
+.foms-settle .s-ip-ph-opt.is-on { border-color: var(--ip-b500); background: var(--ip-b50); }
+.foms-settle .s-ip-ph-opt-ttl { display: flex; align-items: center; gap: 8px; font-size: calc(16px * var(--s-fs, 1)); }
+.foms-settle .s-ip-ph-opt input {
+  -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 18px; height: 18px; margin: 0;
+  border: 2px solid var(--ip-text); border-radius: 50%; background: var(--ip-base); cursor: pointer;
+}
+.foms-settle .s-ip-ph-opt input:checked { background: var(--ip-text); box-shadow: inset 0 0 0 3px var(--ip-base); }
+.foms-settle .s-ip-ph-opt input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.foms-settle .s-ip-ph-list { margin: 10px 0 0; padding-left: 20px; line-height: 1.7; color: var(--ip-text2); font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-ph-no { color: var(--foms-color-neutral-400, #a0a4b4); text-decoration: line-through; }
+.foms-settle .s-ip-ph-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+.foms-settle .s-ip-ph-fl { width: 130px; margin: 0; font-weight: 700; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-ph-note { color: var(--ip-text2); font-size: calc(14px * var(--s-fs, 1)); }
+.foms-settle .s-ip-ph-day { display: inline-flex; align-items: center; gap: 6px; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-set .s-ip-in.s-ip-set-in.s-ip-ph-in { width: 190px; }
+.foms-settle .s-ip-set .s-ip-in.s-ip-set-in.s-ip-ph-in--day { width: 66px; text-align: right; }
+.foms-settle .s-ip-ph-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+
 /* 좁은 화면에서는 상자를 한 줄에 하나씩 */
 @media (max-width: 1100px) {
   .foms-settle .s-ip-set-grid { grid-template-columns: minmax(0, 1fr); }
   .foms-settle .s-ip-set-aswrap { grid-template-columns: minmax(0, 1fr); }
+  .foms-settle .s-ip-ph-lvl { grid-template-columns: minmax(0, 1fr); }
 }

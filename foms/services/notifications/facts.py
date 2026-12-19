@@ -35,6 +35,7 @@ FACT_KINDS = PRODUCTION_CHANGE_KINDS + (
     'draft_not_registered',
     'naver_order_claimed',
     'naver_auto_dispatch',
+    'installer_pay_inquiry',
 )
 
 DATE_FIELDS = ('date_from', 'date_to', 'date')
@@ -43,7 +44,12 @@ COUNT_FIELDS = ('count', 'minutes')
 ALLOWED_FIELD_WORDS = ('치수', '색상', '품목', '옵션', '시공일')
 # 누를 곳을 짚는 칸 — 초안 열쇠 · 마법사 단계(초안 알림), 네이버 수집 링크 번호(네이버 알림).
 POINTER_FIELDS = ('draft_key', 'step', 'link_id')
-ALLOWED_KEYS = DATE_FIELDS + NAME_FIELDS + COUNT_FIELDS + POINTER_FIELDS + ('sheets', 'fields', 'source_type')
+# 시공비 문의 알림이 누를 곳을 짚는 칸 — 정산 달(YYYY-MM)과 기사님 열쇠.
+PAY_POINTER_FIELDS = ('month', 'worker_key')
+ALLOWED_KEYS = (
+    DATE_FIELDS + NAME_FIELDS + COUNT_FIELDS + POINTER_FIELDS + PAY_POINTER_FIELDS
+    + ('sheets', 'fields', 'source_type')
+)
 
 MAX_NAME_LEN = 20
 MAX_SHEETS = 20
@@ -55,6 +61,8 @@ _DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _SOURCE_RE = re.compile(r'^[A-Z_]+$')
 # 초안 열쇠는 서버가 만드는 ``new.<16자리>`` · ``edit.<번호>`` 꼴 — 주소에 그대로 실어도 되는 글자만 받는다.
 _DRAFT_KEY_RE = re.compile(r'^[A-Za-z0-9._-]+$')
+_MONTH_RE = re.compile(r'^\d{4}-(0[1-9]|1[0-2])$')
+MAX_WORKER_KEY_LEN = 80
 
 
 def _is_int(value: Any) -> bool:
@@ -107,6 +115,16 @@ def _check_value(key: str, value: Any) -> Any:
         if not _is_int(value) or value <= 0:
             raise ValueError('link_id: 양의 정수만 허용')
         return value
+    if key == 'month':
+        if not isinstance(value, str) or not _MONTH_RE.match(value):
+            raise ValueError('month: YYYY-MM 꼴만 허용')
+        return value
+    if key == 'worker_key':
+        # 기사님 열쇠는 소문자로 맞춘 이름(한글 가능)이다. 주소에는 인코딩해서 싣는다 — 줄바꿈 · 제어 글자만 막는다.
+        if (not isinstance(value, str) or not value.strip() or len(value) > MAX_WORKER_KEY_LEN
+                or not value.isprintable()):
+            raise ValueError(f'worker_key: 눈에 보이는 글자 {MAX_WORKER_KEY_LEN}자 이내만 허용')
+        return value.strip()
     if key == 'source_type':
         if not isinstance(value, str) or len(value) > MAX_SOURCE_TYPE_LEN or not _SOURCE_RE.match(value):
             raise ValueError(f'source_type: 영대문자·밑줄 {MAX_SOURCE_TYPE_LEN}자 이내만 허용')

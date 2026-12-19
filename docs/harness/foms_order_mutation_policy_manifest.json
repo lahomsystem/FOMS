@@ -1245,6 +1245,11 @@
       "policy_id": "STAFF_MUTATION",
       "rule": "/api/orders/<int:order_id>/quest/status"
     },
+    "installer_pay_api.answer_inquiry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/inquiries/<int:inquiry_id>"
+    },
     "installer_pay_api.close_month": {
       "mode": "guard",
       "policy_id": "INSTALLER_PAY_WRITE",
@@ -1259,6 +1264,11 @@
       "mode": "guard",
       "policy_id": "INSTALLER_PAY_WRITE",
       "rule": "/api/installer-pay/settings/freight-preview"
+    },
+    "installer_pay_api.create_my_inquiry": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/installer-pay/my/inquiries"
     },
     "installer_pay_api.manual_distance": {
       "mode": "guard",

@@ -181,7 +181,8 @@
     S.settings = settings;
     body.textContent = '';
     add(body, rateBox(versions, v, cats), extraBox(v), P.buildFreightBox(ctx, body, settings, v),
-      ruleBox(rules, Object.keys(cats).concat([NOT_PAY])), P.buildAsBox(v), P.buildWorkersBox(settings, names || []));
+      ruleBox(rules, Object.keys(cats).concat([NOT_PAY])), P.buildAsBox(v), P.buildWorkersBox(settings, names || []),
+      typeof P.buildPhoneBox === 'function' ? P.buildPhoneBox(settings) : null);   // ⑥ 기사님 폰에 보일 범위
     if (body.dataset.ipBound !== '1') {   // 화면을 다시 열어도 리스너는 한 번만
       body.dataset.ipBound = '1';
       body.addEventListener('click', function (e) { onBodyClick(e, body); });
@@ -256,7 +257,9 @@
       return { contains: c, category: cat };
     });
     // 높이 조건은 화면에서 고치지 않는다 — 읽은 값을 그대로 돌려보낸다(없으면 JSON 에서 빠져 서버 처음 값).
-    return { price_versions: versions, category_rules: rules, height_rules: settings.height_rules, workers: x.workers, origin: x.origin };
+    var out = { price_versions: versions, category_rules: rules, height_rules: settings.height_rules, workers: x.workers, origin: x.origin };
+    // ⑥ 기사님 폰에 보일 범위(phone_visibility · office_phone · pay_day) — installer-pay-settings-phone.js
+    return typeof P.collectPhone === 'function' ? Object.assign(out, P.collectPhone(body)) : out;
   };
 
   P.rules = true;

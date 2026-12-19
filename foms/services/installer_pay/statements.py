@@ -102,6 +102,9 @@ def person_fingerprint(person: Mapping[str, Any]) -> str:
         _sorted([a.get("source_month"), a.get("day"), a.get("kind"), a.get("order_id"), a.get("item_ref"),
                  a.get("amount")] for a in person.get("adjustments") or []),
     ]
+    if person.get("advances") or person.get("advance_carry_in"):   # 가불이 있을 때만 — 옛 지문이 흔들리지 않게
+        payload.append([_sorted([a.get("id"), a.get("date"), a.get("amount")] for a in person.get("advances") or []),
+                        person.get("advance_carry_in") or 0])
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -211,7 +214,7 @@ def _tax_part(person: Mapping[str, Any], *keys: str) -> int:
     return sum(int(tax.get(k) or 0) for k in keys)
 
 
-_SUM_KEYS = ("total", "pay", "construction", "freight", "extras", "adjustment")
+_SUM_KEYS = ("total", "pay", "construction", "freight", "extras", "adjustment", "advance_total", "pay_after_advance")
 
 
 def summary_of(people: list[Mapping[str, Any]], checks_count: int) -> dict[str, Any]:
@@ -253,6 +256,9 @@ def _snapshot_person(st: InstallerPayStatement) -> dict[str, Any]:
                   tax=tax, pay=int(st.net or 0), checks=[], checked=True, check_stale=False, can_check=False,
                   fingerprint=st.checked_fingerprint, user_id=st.user_id, settings_version=st.settings_version)
     person.update(_statement_fields(st))
+    for key, empty in (("advances", []), ("advance_carry_in", 0), ("advance_total", 0), ("advance_carry_out", 0),
+                       ("pay_after_advance", person["pay"])):   # 가불 칸이 없는 옛 사본(2026-12-19 전)
+        person.setdefault(key, empty)
     add_filled_units(person)   # 옛 사본에는 이 칸이 없다 — 열린 달과 같은 함수로 다시 채운다
     return person
 

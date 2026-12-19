@@ -157,6 +157,24 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
   border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
 }
 
+/* ── 시공 첫 화면 '받으실 돈' 칸(시안 installer-pay-dashboard.html 151-154줄 .homecard · 66-71줄 .badge) ── */
+.erp-construction-mobile-v2 a.fld-paycard {
+  display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fld-ink, #2e2a44);
+  background: linear-gradient(135deg, #efeaff 0%, #e3f0ff 100%); border-radius: 18px; padding: 14px 16px;
+}
+.fld-paycard__ic { font-size: calc(22px * var(--foms-fs, 1)); color: var(--fld-action-text, #5443cf); }
+.fld-paycard__x { flex: 1; min-width: 0; }
+.fld-paycard__x > span { display: block; font-size: calc(13px * var(--foms-fs, 1)); color: var(--fld-ink-2, #565170); }
+.fld-paycard__x > b { display: block; font-size: calc(19px * var(--foms-fs, 1)); }
+.fld-paycard__badge {
+  display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+  font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; background: var(--fld-wait-soft, #c7d9fb); color: var(--fld-wait-text, #1c58ad);
+}
+.fld-paycard__badge--check { background: var(--fld-action-soft, #f1eeff); color: var(--fld-action-text, #5443cf); }
+.fld-paycard__badge--closed { background: var(--fld-doing-soft, #ffe9be); color: var(--fld-doing-text, #8a5a00); }
+.fld-paycard__badge--paid { background: var(--fld-done-soft, #d2f8ea); color: var(--fld-done-text, #027a51); }
+.fld-paycard__go { color: var(--fld-ink-3, #6c6686); }
+
 /* ── 시공 첫 화면 주 달력 "휴무"(시안 219줄) ── */
 .erp-construction-mobile-v2 .fld-week__day.fld-week__day--off .fld-week__num { color: #D64A6B; }
 .erp-construction-mobile-v2 .fld-week__day--off .fld-week__dot { display: none; }

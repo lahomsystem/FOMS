@@ -33,7 +33,7 @@ from foms.services.notifications.installer_notice_text import (
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
     TYPE_DONE as CONSTRUCTION_DONE,
     assigned_day,
-    construction_home_link,
+    construction_home_link, PAY_INQUIRY_TYPES, pay_inquiry_url,
 )
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
 from foms.services.notifications.notice_push import is_notice_notification_type, notice_deep_link
@@ -120,7 +120,7 @@ _AS_FOCUS_TEAMS = frozenset({"SALES", "CS"})  # AS 도면 전달을 'AS 도면' 
 # 이 함수가 갈래를 갖고 있는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
 KNOWN_TYPES = frozenset(
     set(_HISTORY_TYPES) | _WORKBENCH_TYPES | _ORDER_SCREEN_TYPES | _COMPLETION_TYPES | _TRASH_TYPES | _ANNOUNCEMENT_TYPES | _AS_SCREEN_TYPES | _NAVER_TRIAGE_TYPES
-    | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _BELL_ONLY_TYPES | _INSTALLER_TYPES
+    | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _BELL_ONLY_TYPES | _INSTALLER_TYPES | PAY_INQUIRY_TYPES
     | PARTNER_NOTIFICATION_TYPES
     | {
         REGIONAL_MISSING_NOTIFICATION, HAUD_CONSULT_TYPE, "REGIONAL_SHARE_ASK", "SHIPMENT_ORDER_CHANGED",
@@ -433,6 +433,8 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
         return CS_AGENT_URL
     if n_type in _ANNOUNCEMENT_TYPES:
         return order_url() if oid else _bell_url(notification)
+    if n_type in PAY_INQUIRY_TYPES:  # 시공비 문의 · 답 — 사실 칸(달 · 기사님 · 문의 번호)으로 만든다
+        return pay_inquiry_url(n_type, facts)
     if n_type == INSTALLER_ASSIGNED:
         # 그 집 현장 상세(폰) + 폰 알림과 같은 시공일 — 번호를 모르면 시공 첫 화면, 날짜를 모르면 날짜 없이.
         day = assigned_day(order_sd, get_today_kst()) if (oid and order_sd) else ""

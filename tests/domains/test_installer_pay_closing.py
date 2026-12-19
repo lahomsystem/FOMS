@@ -63,7 +63,7 @@ def fakes(monkeypatch):
     return today
 
 
-def _client(app, role="ADMIN", team=None):
+def _client(app, role="ADMIN", team="CONSTRUCTION"):
     user = _make_user(role, team)
     client = app.test_client()
     _login(client, user)
