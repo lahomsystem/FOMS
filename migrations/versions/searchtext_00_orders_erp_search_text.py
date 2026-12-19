@@ -1,7 +1,7 @@
 """SEARCHTEXT-00: 짧은 낱말 검색용 칸 2개 — orders.erp_search_text · erp_search_text_contact
 
 Revision ID: searchtext_00
-Revises: notifoff_01
+Revises: instpay_02
 Create Date: 2026-12-19
 
 설계 정본: ``docs/specs/2026-12-19-short-term-search_SPEC.md`` 5.2 · 3절 (나).
@@ -51,7 +51,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'searchtext_00'
-down_revision: Union[str, None] = 'notifoff_01'
+down_revision: Union[str, None] = 'instpay_02'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
