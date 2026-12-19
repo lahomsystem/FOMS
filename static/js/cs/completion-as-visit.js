@@ -101,9 +101,16 @@
   };
 
   /** 가운데 칸 사진 누르기 → 보기 창(completion-viewer.js). */
-  document.addEventListener('click', function (event) {
-    var btn = event.target.closest('[data-cmp-vview]');
-    var v = btn && ns.findVisit(btn.getAttribute('data-cmp-vview'));
-    if (v && ns.openViewer) ns.openViewer(ns.visitAsOrder(v), 'as', parseInt(btn.getAttribute('data-index') || '0', 10));
-  });
+  // 조각을 갈아 끼울 때마다 이 파일이 다시 실행된다 — document 리스너는 전역 가드로 한 번만 붙이고,
+  // 리스너 안에서는 부를 때마다 ns(공유 객체)의 지금 함수를 쓴다.
+  if (!window.__FOMS_CMP_VISIT_CLICK_BOUND) {
+    window.__FOMS_CMP_VISIT_CLICK_BOUND = true;
+    document.addEventListener('click', function (event) {
+      var cmp = window.FomsCompletion;
+      if (!cmp || !event.target || typeof event.target.closest !== 'function') return;
+      var btn = event.target.closest('[data-cmp-vview]');
+      var v = btn && cmp.findVisit(btn.getAttribute('data-cmp-vview'));
+      if (v && cmp.openViewer) cmp.openViewer(cmp.visitAsOrder(v), 'as', parseInt(btn.getAttribute('data-index') || '0', 10));
+    });
+  }
 })();

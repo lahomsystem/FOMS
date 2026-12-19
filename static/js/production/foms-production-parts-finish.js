@@ -101,7 +101,8 @@
     box.appendChild(two);
     return true;
   }
-  document.addEventListener('foms:prod-parts-written', function (e) {
+  // 화면 조각을 갈아 끼울 때마다 이 파일이 다시 실행된다 — document 리스너는 한 번만 붙이고, 지금 화면 몫(bound.onWritten)을 부른다.
+  bound.onWritten = function (e) {
     var d = (e && e.detail) || {};
     var data = d.data || {};
     var id = pend && pend.cards && pend.cards[0] ? attr(pend.cards[0], 'data-order-id') : '';
@@ -114,7 +115,14 @@
     if (cfg.mode !== 'part' || (!data.order_ready && !fac)) { return; }
     setFinish(id, fac ? Object.assign({}, fac, { run: fac.label + ' 제작 완료' })
       : { factory: null, run: '제작 완료', sheets: Number(attr(pend.cards[0], 'data-of')) || 1 });
-  });
+  };
+  if (!bound.writtenListener) {
+    bound.writtenListener = true;
+    document.addEventListener('foms:prod-parts-written', function (e) {
+      var b = window.__FOMS_PROD_PARTS_BOUND;
+      if (b && b.onWritten) { b.onWritten(e); }
+    });
+  }
   // 날짜 완료 실행 — 창의 실행 단추를 parts.js(root 클릭)보다 먼저 받아 날짜 완료 API 로 한 번(성공하면 다시 받기 — 날짜 줄 · 단계가 서버 값으로)
   function dateRun(p) {
     var id = encodeURIComponent(attr(p.cards[0], 'data-order-id'));
