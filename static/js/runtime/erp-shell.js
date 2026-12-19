@@ -852,6 +852,38 @@
       });
     });
     clearBodyOverlayState();
+    clearOrphanPageLocks(container);
+  }
+
+  /**
+   * 우리 창(완료 준비 foms-cgate-open · 재시공 접수 fld-rm-lock · 휴무 · 선택 창 …)은 열 때 html/body 에
+   * '…-open' · '…-lock' 표시를 달아 뒤 화면을 잠근다. 창이 열린 채로 아래 탭 · 폰 '뒤로'로 가운데를 갈아 끼우면
+   * 창은 사라지고 표시만 남아 어느 탭에서도 스크롤이 멈췄다(사장님 2026-12-19 '프리즈 돼 스크롤이 안돼').
+   * 갈아 끼우는 곳 바깥에 아직 열린 창(도면 알림 · 공지 팝업 등)이 있으면 그 창의 잠금일 수 있어 그대로 둔다.
+   */
+  var PAGE_LOCK_CLASS_RE = /^[\w-]+-(open|lock)$/;
+  function openOverlayOutside(container) {
+    var nodes = document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]');
+    for (var i = 0; i < nodes.length; i += 1) {
+      var el = nodes[i];
+      if (container.contains(el) || el.hidden) continue;
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (el.getClientRects().length) return true;
+    }
+    return false;
+  }
+  function clearOrphanPageLocks(container) {
+    if (openOverlayOutside(container)) {
+      return;
+    }
+    [document.documentElement, document.body].forEach(function (node) {
+      Array.prototype.slice.call(node.classList).forEach(function (cls) {
+        if (PAGE_LOCK_CLASS_RE.test(cls)) {
+          node.classList.remove(cls);
+        }
+      });
+    });
   }
 
   function clearBodyOverlayState() {
