@@ -22,6 +22,7 @@ from foms.services.integrations.naver_commerce.constants import ACTOR_USERNAME, 
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.auth.freelancer_scope import FREELANCER_URGENT_TARGET_MSG, FREELANCER_URGENT_TARGET_TEAMS
 from foms.services.notifications.link_target import notification_target, viewer_flags
+from foms.services.notifications.open_path import mark_alert_entry
 from foms.services.notifications.badge_cache import (  # noqa: F401 — 기존 호출부가 이 이름으로 가져간다
     BADGE_CACHE_TTL_SECONDS,
     _badge_cache,
@@ -124,9 +125,11 @@ def _resolve_notification_deep_link(
     phone: bool = False, freelancer: bool = False,
 ) -> dict[str, Any]:
     """종 목록 한 줄의 누를 곳(네 칸). 계산은 ``link_target.notification_target`` 하나가 한다(조회 0)."""
-    return notification_target(
+    link = notification_target(
         notification, order_structured_data, recipient, phone=phone, freelancer=freelancer,
     ).as_api_dict()
+    link["deep_link_url"] = mark_alert_entry(link["deep_link_url"])  # 협력사 거르기를 쉬게 하는 알림 표시
+    return link
 
 
 def _owner_state(db, notification_id, user_id):

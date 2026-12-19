@@ -9,3 +9,21 @@ from __future__ import annotations
 def open_path(notification_id: int) -> str:
     """폰 알림 · 알림 창이 싣는 여는 길."""
     return f"/erp/notifications/{int(notification_id)}/open"
+
+
+#: 알림으로 그 주문을 짚으러 온 길 표시. 이 표시와 ``focus_order`` 가 함께 있으면 협력사 거르기(30일 쿠키)가
+#: 그 주문을 걸러 내지 않는다(2026-12-19 사장님 '알림일 때만 그 주문을 보임'). 검색 등 다른 길은 그대로 거른다.
+ALERT_ENTRY_PARAM = "from_alert"
+
+
+def mark_alert_entry(url: str) -> str:
+    """그 주문을 짚는 알림 주소(``focus_order=``)에 알림 표시를 붙인다. 그 밖의 주소는 그대로."""
+    if not url or "focus_order=" not in url or f"{ALERT_ENTRY_PARAM}=" in url:
+        return url
+    base, sep, frag = url.partition("#")
+    return f"{base}{'&' if '?' in base else '?'}{ALERT_ENTRY_PARAM}=1{sep}{frag}"
+
+
+def is_alert_entry(args) -> bool:
+    """요청 인자가 알림으로 그 주문을 짚으러 온 길인지."""
+    return args.get(ALERT_ENTRY_PARAM) == "1" and bool((args.get("focus_order") or "").strip())

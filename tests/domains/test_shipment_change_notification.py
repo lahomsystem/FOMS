@@ -278,7 +278,7 @@ def test_deep_link_opens_shipment_dashboard_on_the_changed_date(app):
 
     notif = _notifs(order_id)[0]
     link = _resolve_notification_deep_link(notif, _sd("2026-08-12"))
-    assert link["deep_link_url"] == f"/erp/shipment?date=2026-08-12&focus_order={order_id}"
+    assert link["deep_link_url"] == f"/erp/shipment?date=2026-08-12&focus_order={order_id}&from_alert=1"
     # 시공일을 못 읽으면 날짜 없는 대시보드로 degrade(예외 금지).
     assert shipment_change_deep_link(None) == "/erp/shipment"
 
