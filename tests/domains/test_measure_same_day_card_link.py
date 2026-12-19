@@ -53,7 +53,7 @@ def test_bell_list_deep_link_matches_push():
         created_at=_dt.datetime(2026, 9, 29, 0, 59),
     )
     out = _resolve_notification_deep_link(notif, {})
-    assert out["deep_link_url"] == "/erp/measurement?date=2026-09-29&focus_order=42"
+    assert out["deep_link_url"] == "/erp/measurement?date=2026-09-29&focus_order=42&from_alert=1"
 
 
 def _notif(order_id: int, created_at: _dt.datetime, by: str, ntype: str = "MEASURE_SAME_DAY_ADDED"):
