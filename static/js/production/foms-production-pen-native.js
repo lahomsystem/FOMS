@@ -19,8 +19,8 @@
   var STR_RE = /^[a-z0-9_.-]{1,24}$/; // pen_log.py 와 같은 규칙(키 40 · 수 목록 64 · 한 번에 1~20획)
   // 앱 펜 문턱(앱 0.3.8+ 가 open 의 gate 로 받는다, 옛 앱은 모르는 칸이라 무시). 값을 바꾸면 앱을 다시 깔지 않아도 된다.
   // revive_px 0 = 힘이 빠졌다 다시 누르면 늘 선을 끊는다(12-17). 손바닥 때문에 선이 끊긴다는 말이 나오면 60 쯤으로 올린다.
-  // stitch_ms · stitch_px 0 = 이어 붙이기 끔(앱 0.4.0+). 올도큐브 태블릿에서 재 본 뒤에 켠다.
-  var GATE = { on: 0.09, off: 0.09, confirm: 0.2, revive_px: 0, stitch_ms: 0, stitch_px: 0 };
+  // stitch_ms · stitch_px = 기기가 끊은 펜 조각 이어 붙이기(앱 0.4.0+, 0=끔). 12-19 올도큐브에서 잼: 끊긴 조각 100ms·55px 안, 따로 쓴 획 145ms 이상.
+  var GATE = { on: 0.09, off: 0.09, confirm: 0.2, revive_px: 0, stitch_ms: 100, stitch_px: 60 };
   var st = { ready: false, app: '', cur: null, feeding: false, raf: 0 };
 
   function r1(v) { return Math.round(v * 10) / 10; }
