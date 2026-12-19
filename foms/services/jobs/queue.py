@@ -247,6 +247,63 @@ def enqueue_list_thumb_generation(storage_key: str, *, job_id: str, lock_seconds
         return LIST_THUMB_ENQUEUE_UNAVAILABLE
 
 
+def enqueue_part_thumb_generation(storage_key: str, *, job_id: str, lock_seconds: int) -> str:
+    """생산 카드 720 작은 그림 만들기 job enqueue — 같은 key 는 한 번만(설계서 2026-12-19-image-work-off-web §8).
+
+    규칙은 :func:`enqueue_list_thumb_generation` 과 같다(Redis ``SET NX`` 자물쇠 · 고정 job id · 재시도 없음 ·
+    동기 폴백 없음 · 예외를 올리지 않음). 작업은 ``create_part_thumb_for_key(storage_key)``.
+
+    Returns:
+        ``"queued"`` / ``"duplicate"`` / ``"unavailable"`` (``LIST_THUMB_ENQUEUE_*`` 값).
+    """
+    q = get_rq_queue()
+    if not q:
+        return LIST_THUMB_ENQUEUE_UNAVAILABLE
+    lock_key = f"foms:{job_id}:lock"
+    try:
+        if not q.connection.set(lock_key, "1", nx=True, ex=int(lock_seconds)):
+            return LIST_THUMB_ENQUEUE_DUPLICATE
+    except Exception as e:
+        logger.warning(f"[RQ] part thumb lock failed: {e}")
+        return LIST_THUMB_ENQUEUE_UNAVAILABLE
+    try:
+        q.enqueue(
+            f"{_TASK_PATH_PREFIX}.create_part_thumb_for_key",
+            str(storage_key),
+            job_id=job_id,
+            job_timeout="2m",
+            result_ttl=600,
+            failure_ttl=86400,
+        )
+        return LIST_THUMB_ENQUEUE_QUEUED
+    except Exception as e:
+        logger.error(f"[RQ] enqueue_part_thumb_generation error: {e}", exc_info=True)
+        try:
+            q.connection.delete(lock_key)  # 못 넣었으면 다음 방문이 다시 넣게 자물쇠를 푼다
+        except Exception as cleanup_error:
+            logger.warning(f"[RQ] part thumb lock release failed: {cleanup_error}")
+        return LIST_THUMB_ENQUEUE_UNAVAILABLE
+
+
+def release_part_thumb_lock(job_id: str) -> bool:
+    """생산 카드 720 작은 그림 예약 자물쇠를 푼다 — 일이 일시적 까닭으로 끝나 다음 방문이 다시 예약하게 할 때.
+
+    Redis 를 못 쓰거나 풀기가 실패해도 예외를 올리지 않는다(경고 로그만).
+
+    Returns:
+        자물쇠를 풀었으면 True, 큐를 못 쓰거나 실패했으면 False.
+    """
+    try:
+        q = get_rq_queue()
+        if not q:
+            return False
+        q.connection.delete(f"foms:{job_id}:lock")
+        return True
+    except Exception as e:
+        logger.warning(f"[RQ] part thumb lock release failed: {e}")
+        return False
+
+
 def enqueue_geocode_order_address(order_id):
     """
     주문 주소 지오코딩 job enqueue (Phase C).

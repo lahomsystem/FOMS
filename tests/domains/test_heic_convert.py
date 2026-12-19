@@ -73,6 +73,25 @@ def test_upload_paths_convert_heic_before_storing() -> None:
     assert partner.count("jpeg_if_heic(") == 2  # 파일 올리기 · 수정 요청/AS 사진
 
 
+def test_jpeg_if_heic_goes_through_run_cpu(monkeypatch) -> None:
+    """HEIC 변환은 공용 도우미 run_cpu 를 거친다(web 의 다른 요청을 멈추지 않게)."""
+    from werkzeug.datastructures import FileStorage
+
+    import foms.services.files.heic_convert as hc
+
+    calls: list[object] = []
+
+    def _spy(fn, *args):
+        calls.append(fn)
+        return fn(*args)
+
+    monkeypatch.setattr(hc, "run_cpu", _spy)
+    upload = FileStorage(stream=io.BytesIO(_heic_bytes()), filename="IMG_1.HEIC")
+    converted, err = hc.jpeg_if_heic(upload)
+    assert err is None and converted.filename == "IMG_1.jpg"
+    assert calls == [hc.heic_to_jpeg]
+
+
 def test_direct_upload_schedules_heic_conversion_and_returns_signed_type() -> None:
     direct = (ROOT / "foms/api/files/direct_upload.py").read_text(encoding="utf-8")
     assert "schedule_order_attachment_post_upload(attachment.id, storage_key)" in direct
