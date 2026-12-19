@@ -8,6 +8,7 @@ from typing import Any, Iterable
 from sqlalchemy import String, and_, cast, or_
 from sqlalchemy.orm import Query
 
+from foms.services.erp_search_text_column import erp_search_text_clause
 from foms.services.phone_search import extract_phone_digit_query
 from models import Order
 
@@ -151,6 +152,12 @@ def erp_order_dashboard_search_predicate(
     Returns:
         SQLAlchemy ``or_(...)`` 술어.
     """
+    if not include_structured_data_blob:
+        # 짧은 낱말(두 글자 이하)은 trigram 이 없어 가지 19개가 표를 다 훑는다 — DB 가 채운 칸 하나만 본다
+        # (칸이 없거나 PostgreSQL 이 아니거나 환경변수로 껐으면 None → 아래 옛 조건).
+        short_clause = erp_search_text_clause(search_term, customer_contact_only=customer_contact_only)
+        if short_clause is not None:
+            return short_clause
     raw = (raw_query or _strip_ilike_pattern(search_term)).strip()
     if customer_contact_only:
         # 가지마다 trgm 인덱스가 있어야 BitmapOr 가 된다 — 경로 옆 주석이 그 인덱스다
