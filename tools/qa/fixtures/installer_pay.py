@@ -1,6 +1,8 @@
 """설치 시공비 화면의 준비물 — 지난달 · 이번 달 둘 다, 기사님 이름 15건, '확인 필요' 줄 포함.
 
 이 화면은 처음에 지난달을 연다(설계서 §6.2 P7). 그래서 두 달을 함께 심는다.
+기사님 폰 화면용으로 시공팀 계정 `installer`(qa_installer)를 기사님 '마루' 줄에 붙이고, 그 기사님의 문의를 기다림 · 답 끝 한 건씩 넣는다
+(문의 알림은 DB 에 바로 넣어 나가지 않는다). 로그인 이름표: installer(기사님 마루) · accounting(회계 담당) · admin(기본 관리자).
 실행: python -m tools.qa.fixtures.installer_pay --db <파일> --egress-log <파일> [--port N]
 """
 from __future__ import annotations
@@ -13,6 +15,10 @@ MONTHS = ("2026-11", "2026-12")
 WORKERS = ["마루", "나래", "보람", "아름", "다솜", "하늘", "새봄", "가람", "누리", "소담",
            "이든", "한결", "도담", "라온", "슬기"]
 TAX = ("WITHHOLD_3_3", "VAT_10", "WITHHOLD_3_3", "NONE")
+LOGINS = {
+    "installer": {"username": "qa_installer", "role": "STAFF", "team": "CONSTRUCTION", "name": WORKERS[0]},
+    "accounting": {"username": "qa_accounting", "role": "STAFF", "team": "ACCOUNTING", "name": "회계담당"},
+}
 
 
 def seed(ctx: Any) -> None:
@@ -40,7 +46,8 @@ def seed(ctx: Any) -> None:
         }],
         "category_rules": [{"contains": "붙박이", "category": "붙박이장"},
                            {"contains": "하프", "category": "하프장"}],
-        "workers": [{"name": w, "aliases": [], "tax_type": TAX[i % len(TAX)]} for i, w in enumerate(WORKERS)],
+        "workers": [{"name": w, "aliases": [], "tax_type": TAX[i % len(TAX)],
+                     "user_id": ctx.users["installer"].id if i == 0 else None} for i, w in enumerate(WORKERS)],
     }
     save_settings(db, settings, base_version=0, actor_user_id=ctx.user.id)
     db.commit()
@@ -61,8 +68,35 @@ def seed(ctx: Any) -> None:
                              address=f"서울 어딘가 {n}", product=product, status="COMPLETED",
                              is_erp_order=True, structured_data=sd))
     db.commit()
+    _seed_phone(ctx)
+    _seed_inquiries(ctx)
     print(f"SEEDED orders={n}", flush=True)
 
 
+def _seed_phone(ctx: Any) -> None:
+    """기사님 '마루' 의 가짜 전화번호 하나 — 계정 연결 행으로(회계 화면의 [기사님께 전화] 단추 확인용)."""
+    from models import InstallationWorker
+
+    ctx.db_session.add(InstallationWorker(external_worker_id="QA-MARU", display_name=WORKERS[0], phone="010-0000-0000",
+                                          user_id=ctx.users["installer"].id))
+    ctx.db_session.commit()
+
+
+def _seed_inquiries(ctx: Any) -> None:
+    """기사님 '마루' 의 문의 둘 — 기다림 하나 · 회계가 답한 것 하나(DB 에 바로 넣는다)."""
+    from foms.services.datetime_kst import now_utc_naive
+    from models import InstallerPayInquiry
+
+    me, acct = ctx.users["installer"], ctx.users["accounting"]
+    line = {"day": f"{MONTHS[0]}-02", "kind": "item", "order_id": None, "item_ref": "", "item_name": "붙박이장", "amount": 11_000}
+    base = {"month": MONTHS[0], "worker_key": WORKERS[0], "user_id": me.id, "line_ref": line}
+    ctx.db_session.add_all([
+        InstallerPayInquiry(**base, reason="UNITS", message="자수가 3이 아니라 4 같습니다", status="OPEN"),
+        InstallerPayInquiry(**base, reason="MATE", message="같이 간 사람이 빠졌습니다", status="DONE",
+                            answer="확인해서 고쳤습니다", answered_by=acct.id, answered_at=now_utc_naive()),
+    ])
+    ctx.db_session.commit()
+
+
 if __name__ == "__main__":
-    serve(seed)
+    serve(seed, logins=LOGINS)

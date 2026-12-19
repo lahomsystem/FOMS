@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
+from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.closing import (
     ClosingError,
     close_month,
@@ -58,6 +59,7 @@ def _run(actor: Any, work: Callable[[Any], dict], *, action: str, target_id: Any
         db.add(SecurityLog(user_id=int(actor.id), action=action, target_type="installer_pay_statement",
                            target_id=data.get("statement_id", target_id), message=message(data), detail=data))
         db.commit()
+        live_cache.drop()   # 마감 · 마감 풀기 · 확인 끝은 다음 달 넘김을 바꿀 수 있다 — 달 가리지 않고 전부
     except ClosingError as exc:
         db.rollback()
         return fail(exc.status, str(exc), exc.data)
@@ -137,7 +139,7 @@ def api_mark_paid(statement_id: int):
         return denied
     return _run(actor, lambda db: mark_paid(db, statement_id, actor_user_id=int(actor.id)),
                 action="INSTALLER_PAY_PAID", target_id=statement_id,
-                message=lambda d: f"설치 시공비 돈 드림: {d['month']} {d['worker']} {d['pay']:,}원")
+                message=lambda d: f"설치 시공비 돈 드림: {d['month']} {d['worker']} {d.get('pay_after_advance', d['pay']):,}원")
 
 
 @installer_pay_api_bp.route("/statements/<int:statement_id>/paid/undo", methods=["POST"], endpoint="undo_paid")

@@ -20,6 +20,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.services.common.address_converter import FOMSAddressConverter
+from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.distance import measure_now, origin_from_settings
 from foms.services.installer_pay.freight import freight_for_km
 from foms.services.installer_pay.settings import InstallerPaySettingsError, load_settings, save_settings
@@ -101,7 +102,9 @@ def api_save_settings():
             user_id=int(actor.id), action="INSTALLER_PAY_SETTINGS_SAVED", target_type="installer_pay_settings",
             target_id=version, message=f"설치 시공비 설정 저장: version {version}",
             detail={"version": version, "price_versions": len(cleaned["price_versions"]),
-                    "workers": len(cleaned["workers"])},
+                    "workers": len(cleaned["workers"]), "phone_visibility": cleaned.get("phone_visibility"),
+                    "office_phone": cleaned.get("office_phone"),
+                    "pay_day": cleaned.get("pay_day")},
         ))
         db.commit()
     except InstallerPaySettingsError as exc:
@@ -213,4 +216,5 @@ def api_refresh_distances():
         except Exception:  # 표시는 이미 저장됐다 — 바로 재기가 깨져도 밤 일꾼이 잰다
             db.rollback()
             logger.exception("[INSTALLER_PAY] 거리 바로 재기 실패 — 밤에 잼")
+    live_cache.drop()   # 거리는 주문에 붙어 어느 달인지 모른다 — 전부 지운다
     return ok({"refreshed": refreshed, "not_measured_yet": waiting, "skipped": skipped, "measured": measured})

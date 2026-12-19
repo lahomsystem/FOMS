@@ -152,6 +152,7 @@ def closing_preview(db: Any, month: Any, *, today: Optional[date] = None) -> dic
     people = [{
         "worker": p["worker"], "worker_key": p["worker_key"], "tax_type": p.get("tax_type"),
         "total": p.get("total"), "pay": p.get("pay"), "adjustment": p.get("adjustment"),
+        "advance_total": p.get("advance_total"), "pay_after_advance": p.get("pay_after_advance", p.get("pay")),
         "status": p.get("status"), "statement_id": p.get("statement_id"), "checked": p.get("checked"),
         "check_stale": p.get("check_stale"), "can_check": p.get("can_check"), "paid": p.get("paid"),
         "paid_at": p.get("paid_at"), "fingerprint": p.get("fingerprint"),
@@ -209,7 +210,8 @@ def close_month(db: Any, month: Any, *, actor_user_id: int, today: Optional[date
                 actor_user_id=actor_user_id, now=now, basis=view["basis"])
     db.flush()
     return {"month": month, "people": len(view["people"]), "total": view["summary"]["total"],
-            "pay": view["summary"]["pay"], "settings_version": version,
+            "pay": view["summary"]["pay"], "pay_after_advance": view["summary"].get("pay_after_advance"),
+            "settings_version": version,
             "notices": list(closing.get("notices") or [])}
 
 
@@ -282,7 +284,10 @@ def _locked_statement(db: Any, statement_id: int) -> InstallerPayStatement:
 def _paid_dict(row: InstallerPayStatement) -> dict[str, Any]:
     return {"statement_id": row.id, "month": row.month, "worker": row.worker_name, "worker_key": row.worker_key,
             "status": row.status, "paid": row.status == STATUS_PAID, "paid_at": _iso(row.paid_at),
-            "paid_by_user_id": row.paid_by_user_id, "pay": int(row.net or 0)}
+            "paid_by_user_id": row.paid_by_user_id, "pay": int(row.net or 0),
+            # 실제로 드린 돈 = 가불을 뺀 값(§3.8). 마감 사본(lines)에 있고, 가불 칸이 없는 옛 사본은 net 그대로.
+            "pay_after_advance": int(((row.lines or {}) if isinstance(row.lines, dict) else {})
+                                     .get("pay_after_advance", row.net) or 0)}
 
 
 def mark_paid(db: Any, statement_id: int, *, actor_user_id: int) -> dict[str, Any]:

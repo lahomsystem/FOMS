@@ -39,6 +39,10 @@
     var n = Number(v);
     return isFinite(n) ? Math.round(n).toLocaleString('ko-KR') : '—';
   };
+  /** 가불을 뺀 실지급액 — 서버의 pay_after_advance 를 그대로 쓰고, 없으면(옛 자료) pay. 돈 셈은 하지 않는다. */
+  P.netPay = function (p) {
+    return p && p.pay_after_advance != null ? p.pay_after_advance : (p ? p.pay : null);
+  };
   /** 자수(서버가 소수 첫째 자리로 줄 때도 있고 문자열일 때도 있다). 보이는 모양만 맞춘다. */
   P.units = function (v) {
     var n = Number(v);

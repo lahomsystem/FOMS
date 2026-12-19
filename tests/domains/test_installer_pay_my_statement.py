@@ -51,6 +51,16 @@ _ADDRESS = "비밀동 99번지"
 _PHONE = "010-9999-8888"
 
 
+@pytest.fixture(autouse=True)
+def _fresh_live_cache():
+    """마감 전 달 셈은 프로세스 안에 5분 담긴다 — 시험끼리 새지 않게 앞뒤로 비운다."""
+    from foms.services.installer_pay import live_cache
+
+    live_cache.drop()
+    yield
+    live_cache.drop()
+
+
 @pytest.fixture
 def today(monkeypatch):
     monkeypatch.setattr(datetime_kst, "get_today_kst", lambda: TODAY)
@@ -136,7 +146,7 @@ def _get(client, query: str = "", mobile: bool = False):
 
 def _page_body(html: str) -> str:
     """명세서 본문만(셸 · 서브 메뉴 빼고)."""
-    return html[html.index('<div class="foms-ip">'):]
+    return html[html.index('<div class="foms-ip" '):]
 
 
 def _no_numbers(body: str) -> None:
@@ -154,20 +164,23 @@ def test_owner_sees_closed_month_statement(app, today):
     resp = _get(_client(app, me), f"?month={MONTH}")
     assert resp.status_code == 200
     body = _page_body(resp.get_data(as_text=True))
-    assert "가가 기사님 · 3.3% 지급" in body and "2031년 3월 설치 시공비 명세서" in body
-    assert "04/01 마감함" in body and "돈 드리기 전" in body
-    # 합계: 시공비 3,000 · AS 7,000 · 5자 채움 2,000 · 운임 10,000 · 추가 500 · 지난달 조정 −1,000 = 21,500 (글은 시안 ⑤ 그대로)
-    for text in ("시공비", "3,000원", "AS 방문", "7,000원", "5자까지 채움", "2,000원", "운임", "10,000원",
-                 "추가", "500원", "−1,000원", "21,500원", "소득세 3%", "− 640원", "지방소득세 0.3%", "− 60원",
-                 "받을 금액", "20,800원"):
-        assert text in body, text
-    # 날짜별 줄: 시안 날짜 꼴 · 주문 번호 · 자수 × 1자 단가 · 가장 먼 곳 km. 하루 자수는 최소 5자 포함(3자 + 5자 채움 → 5자)
-    assert "03/05(수)" in body and "2건 · " in body and "날짜별 내역 <span" in body and "· 1일 · 5자" in body
-    assert "3자</span>" not in body and '<span class="foms-ip__day-units">5자</span>' in body
-    assert "03/05(수)" in body and f"주문 {order_id} · 3자 × 1,000원" in body and "가장 먼 곳 60km" in body
+    # 마감한 달 — 시안 ④ screen4: 큰 숫자 · 마감 배지 · 지급 방식 한 줄
+    assert "2031년 3월" in body and "3월 받으실 돈" in body and "합계 21,500원 · 3.3% 떼고 지급 · 3/31 마감" in body
+    assert '<span class="foms-ip__badge is-closed"><i class="fas fa-lock" aria-hidden="true"></i>3/31 마감</span>' in body
+    # 합계: 시공비 3,000 · AS 7,000 · 5자 채움 2,000 · 운임 10,000 · 추가 500 · 지난달 조정 −1,000 = 21,500 (글은 시안 sumCard 그대로)
+    card = body[body.index('aria-label="이 달 내역"'):body.index('aria-label="지난달 조정"')]
+    for text in ("3월 내역", "시공비", "3,000원", "AS 방문", "7,000원", "5자까지 채움", "2,000원", "운임", "10,000원",
+                 "추가", "500원", "지난달 조정", "− 1,000원", "21,500원", "소득세 3%", "− 640원", "지방소득세 0.3%",
+                 "− 60원", "받으실 돈", "20,800원"):
+        assert text in card, text
+    # 날짜별 줄: 시안 dayHtml 꼴 · 주문 번호 · 자수 × 1자 단가 · 가장 먼 곳 km. 하루 자수는 최소 5자 포함(3자 + 5자 채움 → 5자)
+    assert "날짜별 내역 <small>1일 · 5.0자</small>" in body          # 마감한 달 작은 글은 시안 ④ 418줄
+    assert '<div class="foms-ip__dt"><b>05</b><span>3월 수</span></div>' in body
+    assert '<div class="foms-ip__a">1곳 · 5.0자</div>' in body and "1곳 · 3.0자" not in body
+    assert f"주문 {order_id} · 3.0자 × 1,000원" in body and "가장 먼 곳 60km" in body
     # 지난달 조정 · 지난달 남은 금액
-    assert "지난달 조정 · 붙박이장" in body and "전에 2,000원 → 지금 3,000원" in body
-    assert "지난달 남은 금액" in body and "2월에 모자랐던 돈" in body and "−2,000원" in body
+    assert f"2월 조정 · 주문 {order_id}" in body and "전에 2,000원 → 지금 3,000원" in body
+    assert "지난달 남은 금액" in body and "2월에 모자랐던 돈" in body and "− 2,000원" in body
 
 
 def test_paid_month_shows_paid_day(app, today):
@@ -175,19 +188,22 @@ def test_paid_month_shows_paid_day(app, today):
     _settings([_worker("가가", me)])
     _statement(me, status="PAID", paid_at=datetime(2031, 4, 9, 16, 0))   # UTC 16시 = KST 4월 10일 1시
     body = _page_body(_get(_client(app, me), f"?month={MONTH}").get_data(as_text=True))
-    assert "돈 드림 · 04/10" in body and "foms-ip__badge is-paid" in body
+    assert "돈 드림 · 4/10" in body and "foms-ip__badge is-paid" in body and "3월 받으신 돈" in body
 
 
-def test_default_month_is_my_latest_closed_month(app, today):
+def test_default_month_is_this_month(app, today):
+    """처음 열리는 달은 이번 달(폰 대시보드 설계서 §3.1) — 지난 마감 달은 목록에서 고른다."""
     me = _uid("STAFF", "CONSTRUCTION")
     _settings([_worker("가가", me)])
     _statement(me)
     body = _page_body(_get(_client(app, me)).get_data(as_text=True))
-    assert "2031년 3월 설치 시공비 명세서" in body and "20,800원" in body
-    assert "지난 명세서" in body and f'href="{PAGE}?month={MONTH}"' in body
+    assert "2031년 5월" in body and "이 달에는 시공비 내역이 없습니다." in body
+    past = body[body.index('class="foms-ip__past"'):]
+    assert f'href="{PAGE}?month={MONTH}"' in past and "3/31 마감" in past
 
 
-def test_open_month_shows_only_notice(app, today):
+def test_open_month_keeps_old_notice_and_never_reads_open_row(app, today):
+    """마감 전 달은 그 달 셈에서 나만 고른다 — OPEN 명세 행의 숫자(99,000)는 읽지 않는다."""
     me = _uid("STAFF", "CONSTRUCTION")
     _settings([_worker("가가", me)])
     _statement(me)
@@ -195,14 +211,14 @@ def test_open_month_shows_only_notice(app, today):
                                          status="OPEN", gross=99_000, net=99_000, lines={}))
     db_session.commit()
     body = _page_body(_get(_client(app, me), f"?month={OPEN_MONTH}").get_data(as_text=True))
-    assert "아직 마감 전입니다" in body and "99,000" not in body and "foms-ip__card" not in body
+    assert "2031년 4월" in body and "99,000" not in body and "foms-ip__card" not in body
 
 
 def test_future_month_falls_back(app, today):
     me = _uid("STAFF", "CONSTRUCTION")
     _settings([_worker("가가", me)])
     body = _page_body(_get(_client(app, me), "?month=2099-01").get_data(as_text=True))
-    assert "2031년 4월" in body and "아직 마감 전입니다" in body   # 내 마감이 없으면 지난달
+    assert "2031년 5월" in body and "2099" not in body   # 이번 달보다 늦은 달은 이번 달로
 
 
 # --------------------------------------------------------------------------
@@ -233,7 +249,7 @@ def test_relinked_account_does_not_see_copy_of_former_worker_line(app, today):
     client = _client(app, me)
     html = _page_body(_get(client, f"?month={MONTH}").get_data(as_text=True))
     _no_numbers(html)
-    assert "이 달에는 시공비 내역이 없습니다." in html and "나나 기사님" in html
+    assert "이 달에는 시공비 내역이 없습니다." in html and "연결되지 않았습니다" not in html   # 나나에 이어진 채
     assert f"?month={MONTH}" not in html          # 지난 명세서 목록에도 없다
     other_month = _page_body(_get(client, "?month=2031-02").get_data(as_text=True))
     _no_numbers(other_month)
@@ -270,7 +286,8 @@ def test_as_only_day_has_no_zero_units_badge(app, today):
     day.update(units=0.0, lines=[], fill=0, freight=0, extras=[])
     _statement(me, lines=person)
     body = _page_body(_get(_client(app, me), f"?month={MONTH}").get_data(as_text=True))
-    assert "AS 방문" in body and "foms-ip__day-units" not in body
+    days = body[body.index("<details class=\"foms-ip__day\""):]
+    assert "AS 방문" in days and '<div class="foms-ip__a">1곳</div>' in days and "0.0자" not in days
 
 
 def test_recent_list_says_before_payment_not_closed(app, today):
@@ -278,8 +295,8 @@ def test_recent_list_says_before_payment_not_closed(app, today):
     _settings([_worker("가가", me)])
     _statement(me)
     body = _page_body(_get(_client(app, me), f"?month={MONTH}").get_data(as_text=True))
-    recent = body[body.index("foms-ip__recent-list"):]
-    assert "돈 드리기 전" in recent and "마감함" not in recent
+    recent = body[body.index('class="foms-ip__past"'):]
+    assert "foms-ip__badge is-closed" in recent and "3/31 마감" in recent and "돈 드림" not in recent
 
 
 def test_css_font_sizes_follow_screen_zoom():
@@ -324,7 +341,7 @@ def test_linked_admin_sees_only_own_not_others(app, today):
     _statement(other, key="가가")
     body = _page_body(_get(_client(app, admin), f"?month={MONTH}&worker=가가&user_id={other}")
                       .get_data(as_text=True))
-    assert "이 달에는 시공비 내역이 없습니다." in body and "나나 기사님" in body
+    assert "이 달에는 시공비 내역이 없습니다." in body and "연결되지 않았습니다" not in body   # 나나에 이어진 채
     _no_numbers(body)
 
 
@@ -390,7 +407,7 @@ def test_real_closed_snapshot_renders(app, fakes):   # noqa: F811 — 픽스처
     assert _close(client).status_code in (200, 201)
     html = client.get(f"{PAGE}?month={FLOW_MONTH}").get_data(as_text=True)
     body = _page_body(html)
-    assert "가가 기사님 · 세금 없음" in body and "붙박이장" in body and "마감함" in body
+    assert "붙박이장" in body and "foms-ip__badge is-closed" in body and "3.3%" not in body   # 가가는 세금 없음
     assert "나나" not in body and "하나" not in body and "서울 어딘가" not in body
 
 

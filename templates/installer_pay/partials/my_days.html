@@ -1,0 +1,54 @@
+{#- 내 시공비 날짜별 내역 — 시안 dayHtml · lineMeta(320~350줄) · screen5 답 상자(413~416줄). 최근 날짜부터, 서버가 open 을 준 날만 펼친 채. -#}
+{#- 파란 안내는 시안 ③ screen3(396줄) — 마감 전 달만(④ 에는 없다). '한 일 · 금액만'이면 나누기 전 자수가 안 나오니 그 말을 뺀다.
+    작은 글: 마감 전 달은 시안 ① 384줄(최근 날짜부터), 마감한 달은 시안 ④ 418줄(자수). -#}
+{% if view.days and view.state == 'live' %}
+<div class="foms-ip__notice is-blue"><b>날짜를 누르면 그날 한 일이 펼쳐집니다.</b>
+  {% if view.level == 'all' %}같이 간 날은 나누기 전 자수와 내 몫이, 한 집 {{ view.summary.floor or '5자' }}가 안 된 곳은 채운 자수가 함께 나옵니다.{% else %}한 집 {{ view.summary.floor or '5자' }}가 안 된 곳은 채운 자수가 함께 나옵니다.{% endif %}</div>
+{% endif %}
+<div class="foms-ip__sec">날짜별 내역 <small>{{ view.days|length }}일 · {{ '최근 날짜부터' if view.state == 'live' else view.stats.units }}</small></div>
+{% for d in view.days %}
+{% set day_md = (d.key[5:7]|int)|string ~ '/' ~ (d.key[8:10]|int)|string ~ '(' ~ (d.sub.split(' ')|last) ~ ')' %}
+<details class="foms-ip__day" data-day="{{ d.key }}"{% if d.open %} open{% endif %}>
+  <summary>
+    <div class="foms-ip__dt"><b>{{ d.dd }}</b><span>{{ d.sub }}</span></div>
+    <div class="foms-ip__mid">
+      <div class="foms-ip__a">{{ [d.places, d.units]|select|join(' · ') }}</div>
+      {% if d.chips %}<div class="foms-ip__b">{% for c in d.chips %}<span class="foms-ip__chip is-{{ c.kind }}">{{ c.text }}</span>{% endfor %}</div>{% endif %}
+    </div>
+    <span class="foms-ip__won">{{ d.won }}</span><i class="fas fa-chevron-right foms-ip__car" aria-hidden="true"></i>
+  </summary>
+  <div class="foms-ip__lines">
+    {% for l in d.lines %}
+    <div class="foms-ip__ln{% if l.hold %} is-hold{% endif %}"{% if l.inquiry %} data-inq-id="{{ l.inquiry.id }}"{% endif %}>
+      <div class="foms-ip__t"><b>{{ l.name }}</b><span class="foms-ip__lv">{{ l.won }}</span></div>
+      {% if l.meta or l.mates %}
+      <div class="foms-ip__meta">
+        {%- if l.split is defined -%}
+          {%- set sp = '나누기 전 ' ~ l.split.before ~ ' ÷ ' ~ l.split.n ~ '명' -%}
+          {%- set parts = l.meta.split(sp, 1) -%}
+          {{ parts[0] }}{% if parts|length > 1 %}<span class="foms-ip__split">{{ sp }}</span>{{ parts[1] }}{% endif %}
+        {%- else -%}{{ l.meta }}{%- endif -%}
+        {%- if l.mates -%}{% if l.meta %}<br>{% endif %}같이 간 분 · {{ l.mates|join(', ') }} 기사님{%- endif -%}
+      </div>
+      {% endif %}
+      {% if l.inquiry %}
+      <div class="foms-ip__reply">
+        <div class="foms-ip__rq"><span class="foms-ip__badge is-check"><i class="far fa-comment-dots" aria-hidden="true"></i>문의함{% if l.inquiry.asked_at %} · {{ l.inquiry.asked_at }}{% endif %}</span>
+          {{ reason_text.get(l.inquiry.reason_label, l.inquiry.reason_label) }}{% if l.inquiry.message %} — "{{ l.inquiry.message }}"{% endif %}</div>
+        {% if l.inquiry.answer %}
+        <div class="foms-ip__ra"><span class="foms-ip__badge is-paid"><i class="fas fa-reply" aria-hidden="true"></i>답 옴{% if l.inquiry.answered_at %} · {{ l.inquiry.answered_at }}{% endif %}</span>
+          {{ l.inquiry.answer }} — 회계팀</div>
+        {% endif %}
+      </div>
+      {% else %}
+      {% set what2 = ([('내 몫 ' ~ l.units) if (l.units and l.kind == 'item') else l.units, l.won]|select|join(' · ')) %}
+      <button type="button" class="foms-ip__ask" data-ip-ask data-ref='{{ l.ref|tojson }}'
+        data-what1="{{ [day_md, l.name, l.order_no]|select|join(' · ') }}" data-what2="{{ what2 }}"
+        data-reason="{{ 'UNITS' if l.kind in ('item', 'fill') else ('FREIGHT_EXTRA' if l.kind in ('freight', 'extra') else 'OTHER') }}">
+        <i class="far fa-comment-dots" aria-hidden="true"></i>이 줄 문의하기</button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endfor %}

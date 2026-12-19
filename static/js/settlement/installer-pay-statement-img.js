@@ -65,6 +65,8 @@
     var taxes = [];
     if (gross > 0 && type === 'WITHHOLD_3_3') taxes = [{ name: '소득세 3%', won: '− ' + wonText(tax.tax_income) }, { name: '지방소득세 0.3%', won: '− ' + wonText(tax.tax_local) }];
     if (gross > 0 && type === 'VAT_10') taxes = [{ name: '부가세 10%', won: '+ ' + wonText(tax.vat) }];
+    var net = P.netPay(p), cut = n(p.pay) - n(net);   // 가불로 덜어낸 돈 = 세후 금액 − 가불 뺀 금액(서버 값 둘의 차)
+    if (p.pay_after_advance != null && p.pay != null && cut > 0) taxes.push({ name: '가불', won: '− ' + wonText(cut) });
     var days = (p.days || []).map(dayModel).filter(Boolean);
     var chips = [];
     if (data.closed || p.closed_at) chips.push({ text: (p.closed_at && P.kstDay ? P.kstDay(p.closed_at) + ' ' : '') + '마감함', ok: true });
@@ -75,7 +77,7 @@
       title: month.slice(0, 4) + '년 ' + parseInt(month.slice(5, 7), 10) + '월 설치 시공비 명세서',
       chips: chips, sums: sums, total: wonText(p.total), taxes: taxes,
       netLabel: type === 'VAT_10' ? '세금계산서 금액' : '받을 금액',
-      net: p.pay === null || p.pay === undefined ? '—' : wonText(p.pay),
+      net: net === null || net === undefined ? '—' : wonText(net),
       note: !TAX_HEAD[type] ? '지급 방식을 아직 정하지 않아 받을 금액을 셈하지 못했습니다.'
         : (gross < 0 ? '이번 달은 받을 금액이 없습니다. 모자란 ' + P.won(Math.abs(gross)) + '원은 다음 달 시공비에서 뺍니다.' : ''),
       dayMeta: joinParts([days.length + '일', unitsText(p.units_filled) || '0자']),

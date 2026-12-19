@@ -62,6 +62,7 @@ from foms.services.construction_read_model import (
     paginate_construction_orders,
 )
 from foms.services.construction.phone_home import build_day_cards, build_phone_home
+from foms.services.installer_pay.home_card import home_pay_card
 from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.construction.tablet_first import _DayRow, build_tablet_first, parse_day
 from foms.services.construction.tablet_view import (
@@ -291,6 +292,7 @@ def erp_construction_dashboard():
         with phase("phone_home"):
             cons_phone["home"] = build_phone_home(db, user=user, mine_only=mine_only, partner_org=partner_org,
                                                   selected=request.args.get("date"))
+        cons_phone["pay_card"] = home_pay_card(db, user)  # 계정이 붙은 기사님만(없으면 None · 실패해도 홈은 그대로)
     elif phone_mode == "site" and orders:
         with phase("phone_site"):
             cons_phone["site"] = _phone_site(db, orders[0], request.args.get("date"))

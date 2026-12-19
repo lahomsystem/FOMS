@@ -92,6 +92,16 @@
   {%- endif %}
 
   <a class="fld-listlink" href="{{ url_for(_self, view='list', sort='construction_date') }}">☰ 전체 목록으로 보기</a>
+  {#- 이번 달 받으실 돈 칸(시안 installer-pay-dashboard.html screen6 · 설계서 2026-12-19 §3.6) — 시공비 설정에서 계정이 붙은 기사님만. -#}
+  {%- set _pay = cons_phone.pay_card -%}
+  {%- if _pay %}
+  <a class="fld-paycard" href="{{ url_for('installer_pay_web.my_installer_pay') }}" aria-label="{{ _pay.label }} {{ _pay.net }}원, {{ _pay.badge.text }}. 내 시공비 보기">
+    <i class="fas fa-receipt fld-paycard__ic" aria-hidden="true"></i>
+    <span class="fld-paycard__x"><span>{{ _pay.label }}</span><b>{{ _pay.net }}원</b></span>
+    <span class="fld-paycard__badge fld-paycard__badge--{{ _pay.badge.kind }}">{{ _pay.badge.text }}</span>
+    <i class="fas fa-chevron-right fld-paycard__go" aria-hidden="true"></i>
+  </a>
+  {%- endif %}
   {#- 휴무 신청 단추(시안 2026-12-17-installer-dayoff_mockup.html 258줄 · 12-18 사장님 '첫 화면 단추도 넣기') — 시공팀만.
       누르면 dayoff-mine.js 가 신청 창을 띄우고, 기다리는 신청 수를 '대기 N' 으로 채운다. -#}
   {%- if current_user and (current_user.team or '') == 'CONSTRUCTION' %}

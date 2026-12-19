@@ -1,0 +1,63 @@
+{#- 내 시공비 위쪽 — 시안 screen1 · screen4(큰 숫자 · 4단계 · 세 칸 · 확인 중 · 이번 달 내역 · 지난달 조정). view.hero 가 있을 때만. -#}
+{% set h = view.hero %}
+{% set s = view.summary %}
+{% set badge_icon = {'wait': 'fas fa-calculator', 'check': 'fas fa-check', 'closed': 'fas fa-lock', 'paid': 'fas fa-circle-check'} %}
+{% set paid = h.badge.kind == 'paid' %}
+<section class="foms-ip__hero" aria-label="받으실 돈">
+  <div class="foms-ip__hero-lab"><span>{{ h.label }}</span>
+    <span class="foms-ip__badge is-{{ h.badge.kind }}"><i class="{{ badge_icon.get(h.badge.kind, 'fas fa-calculator') }}" aria-hidden="true"></i>{{ h.badge.text }}</span></div>
+  <div class="foms-ip__big">{{ h.net }}<small>원</small></div>
+  <div class="foms-ip__hero-sub">{{ h.sub }}</div>
+  {% if h.warn %}<div class="foms-ip__warn"><i class="fas fa-circle-info" aria-hidden="true"></i><span>{{ h.warn }}</span></div>{% endif %}
+</section>
+{% set step_icons = ['fas fa-calculator', 'fas fa-check', 'fas fa-lock', 'fas fa-coins'] %}
+<ol class="foms-ip__steps" aria-label="시공비 단계">
+  {% for st in view.steps %}
+  <li class="{% if st.state %}is-{{ st.state }}{% endif %}"><i class="{{ 'fas fa-check' if st.state == 'done' else step_icons[loop.index0] }}" aria-hidden="true"></i>{{ st.name }}{% if st.small %}<small>{{ st.small }}</small>{% endif %}</li>
+  {% endfor %}
+</ol>
+{#- 세 칸은 마감 전 달만 — 시안 ④ screen4(402~418줄)에는 없다. -#}
+{% if view.state == 'live' %}
+<div class="foms-ip__stats">
+  <div><b>{{ view.stats.days }}일</b><span>시공한 날</span></div>
+  <div><b>{{ view.stats.units }}</b><span>시공 자수</span></div>
+  <div><b>{{ view.stats.as_count }}건</b><span>AS 방문</span></div>
+</div>
+{% endif %}
+{% if view.hold.count %}
+<div class="foms-ip__notice is-hold"><b><i class="fas fa-hourglass-half" aria-hidden="true"></i> 확인 중 {{ view.hold.count }}건</b><br>{{ view.hold.text }}</div>
+{% endif %}
+<section class="foms-ip__card" aria-label="이 달 내역">
+  <h3 class="foms-ip__card-h">{% if view.state == 'live' and not view.next_url %}이번 달 내역{% else %}{{ view.month[5:7]|int }}월 내역{% endif %}
+    {% if view.state == 'live' %}<span class="foms-ip__badge is-check">{{ s.tax_label }}</span>
+    {% else %}<span class="foms-ip__badge is-closed"><i class="fas fa-lock" aria-hidden="true"></i>{{ h.sub.split(' · ')|last }}</span>{% endif %}</h3>
+  {% for r in s.rows %}
+  <div class="foms-ip__row"><span class="foms-ip__k">{{ r.name }}</span><span class="foms-ip__v">{{ r.won }}</span></div>
+  {% endfor %}
+  <div class="foms-ip__row is-total"><span class="foms-ip__k">합계</span><span class="foms-ip__v">{{ s.gross }}</span></div>
+  {% for t in s.taxes or [] %}
+  <div class="foms-ip__row is-tax"><span class="foms-ip__k">{{ t.name }}</span><span class="foms-ip__v">{{ t.won }}</span></div>
+  {% endfor %}
+  {% set net_label = '받으신 돈' if paid and s.net_label == '받으실 돈' else s.net_label %}
+  {% if s.advances %}
+  <div class="foms-ip__row"><span class="foms-ip__k">{{ net_label }}</span><span class="foms-ip__v">{{ s.net }}</span></div>
+  {% for a in s.advances %}
+  <div class="foms-ip__row is-tax"><span class="foms-ip__k">{{ a.name }}</span><span class="foms-ip__v">{{ a.won }}</span></div>
+  {% endfor %}
+  <div class="foms-ip__row is-net"><span class="foms-ip__k">{{ '남은 ' ~ net_label if paid else s.left_label }}</span><span class="foms-ip__v">{{ s.left }}</span></div>
+  {% else %}
+  <div class="foms-ip__row is-net"><span class="foms-ip__k">{{ net_label }}</span><span class="foms-ip__v">{{ s.net }}</span></div>
+  {% endif %}
+  {% if s.carry_out %}
+  <p class="foms-ip__carry">남은 가불 {{ '{:,}'.format(s.carry_out) }}원은 다음 달 시공비에서 뺍니다.</p>
+  {% endif %}
+</section>
+{% if view.adjustments %}
+<div class="foms-ip__sec">지난달 조정</div>
+<section class="foms-ip__card" aria-label="지난달 조정">
+  {% for a in view.adjustments %}
+  <div class="foms-ip__ln"><div class="foms-ip__t"><b>{{ a.name }}</b><span class="foms-ip__lv">{{ a.won }}</span></div>
+    {% if a.meta %}<div class="foms-ip__meta">{{ a.meta }}</div>{% endif %}</div>
+  {% endfor %}
+</section>
+{% endif %}

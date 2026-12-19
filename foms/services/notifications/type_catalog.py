@@ -67,6 +67,9 @@ DEFAULT_P1_TYPES = frozenset(
         # 시공팀이라도 이 두 종류는 muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES 로 상태 · 푸시가 만들어진다.
         "INSTALLER_ASSIGNED",
         "INSTALLER_DAYOFF_DECIDED",
+        # 회계팀이 시공비 문의에 답하면 그 기사님 폰에(설계서 2026-12-19-installer-pay-phone-dashboard §3.5). 문의(기사님 → 회계)는 화면 알림만이라 여기에 없다.
+        # 운영에 FOMS_PUSH_P1_TYPES 가 있으면 이 목록을 통째로 덮으므로 승격 때 그 값에도 더해야 한다.
+        "INSTALLER_PAY_INQUIRY_ANSWERED",
         # 기사님이 [시공 완료]를 누르면 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에도(사장님 12-17 "폰 푸시도").
         "CONSTRUCTION_DONE",
         # 워커 정지. 이 알림만은 rq 를 거치지 않고 감시자(SIDEFX)가 직접 발송한다(2026-09-08 사고).

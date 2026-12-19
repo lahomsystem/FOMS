@@ -19,9 +19,12 @@ from models import User
 
 NOTIFICATION_MUTED_TEAMS = frozenset({"CONSTRUCTION"})
 
-#: 알림을 받지 않는 팀이라도 휴대폰 푸시는 보내는 종류 — 시공 배정 · 휴무 신청 결과(설계서 2026-12-17 §2).
-#: 글은 ``installer_notice_text`` 의 두 종류와 같다(시험이 맞춰 본다).
-PUSH_ALLOWED_FOR_MUTED_TYPES = frozenset({"INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"})
+#: 알림을 받지 않는 팀이라도 휴대폰 푸시는 보내는 종류 — 시공 배정 · 휴무 신청 결과(설계서 2026-12-17 §2),
+#: 시공비 문의에 회계가 답한 알림(설계서 2026-12-19 §3.5 — 기사님 폰에 답이 왔다고 알려야 한다).
+#: 앞 두 종류의 글은 ``installer_notice_text.PUSH_TYPES`` 와 같다(시험이 맞춰 본다). 답 알림 글은 ``push_text`` 가 쓴다.
+PUSH_ALLOWED_FOR_MUTED_TYPES = frozenset({
+    "INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED", "INSTALLER_PAY_INQUIRY_ANSWERED",
+})
 
 
 def team_is_muted(team: Any) -> bool:

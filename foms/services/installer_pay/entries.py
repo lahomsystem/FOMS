@@ -28,7 +28,9 @@ from typing import Any, Optional
 
 from sqlalchemy.exc import IntegrityError
 
+from foms.services import datetime_kst
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.installer_pay.advance_guards import advance_block
 from foms.services.installer_pay.distance import origin_from_settings
 from foms.services.installer_pay.entry_guards import (canon_values, check_as_slot, check_extra_double, check_pick,
                                                       check_zero_units_amount)
@@ -50,7 +52,7 @@ __all__ = [
     "void_entry",
 ]
 
-KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT", "WORKER", "CATEGORY")
+KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT", "WORKER", "CATEGORY", "ADVANCE")
 WORKERS_MAX = 6
 OVERRIDE_TARGETS = ("ITEM", "FILL", "FREIGHT")
 OVERRIDE_MODES = ("AMOUNT", "RATE_UNITS")
@@ -275,6 +277,14 @@ def _category_pick_values(payload: dict) -> dict[str, Any]:
             "snapshot": {"category": category, **_item_snapshot(payload)}, "amount": 0}
 
 
+def _advance_values(payload: dict) -> dict[str, Any]:
+    """가불(2026-12-19 §3.8) — 기사님 · 금액(0원보다 크게)만. 드린 날은 ``work_date``, 메모는 ``reason`` 칸에 담는다."""
+    amount = _money(payload.get("amount"), "가불 금액")
+    if amount <= 0:
+        raise EntryError("가불 금액은 0원보다 크게 적어 주세요.")
+    return {**_person(payload), "order_id": None, "item_ref": None, "amount": amount}
+
+
 def parse_entry(payload: Any) -> dict[str, Any]:
     """화면에서 온 줄 입력 한 건을 검사해 칸 값 사전으로 만든다. 틀리면 :class:`EntryError`."""
     if not isinstance(payload, dict):
@@ -293,6 +303,8 @@ def parse_entry(payload: Any) -> dict[str, Any]:
         values = _worker_pick_values(payload)
     elif kind == "CATEGORY":
         values = _category_pick_values(payload)
+    elif kind == "ADVANCE":
+        values = _advance_values(payload)
     else:
         values = _as_values(payload)
     values.update(kind=kind, work_date=_work_date(payload.get("work_date")), reason=reason)
@@ -334,6 +346,8 @@ def _replaced_row(db, replaces: Any, values: dict[str, Any]) -> InstallerPayEntr
         raise EntryError("다른 종류의 입력으로는 바꿀 수 없습니다.")
     if is_month_closed(db, old.work_date.strftime("%Y-%m")):
         raise EntryError(_CLOSED_MSG, 409)
+    if old.kind == "ADVANCE" and (block := advance_block(db, old.work_date)):
+        raise EntryError(*block)
     return old
 
 
@@ -345,6 +359,8 @@ def create_entry(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayE
     """
     values = parse_entry(payload)
     settings = _lock_then_check_month(db, values["work_date"])
+    if values["kind"] == "ADVANCE" and (block := advance_block(db, values["work_date"], today=datetime_kst.get_today_kst())):
+        raise EntryError(*block)
     _check_order_exists(db, values.get("order_id"))  # 없는 주문은 여기서 404 — 아래 IntegrityError 는 겹침뿐
     canon = canon_values(values, settings)
     zero = check_pick(values, settings, canon) or check_zero_units_amount(db, values)
@@ -379,6 +395,8 @@ def void_entry(db, entry_id: int, *, reason: Any, actor_user_id: int) -> Install
         raise EntryError(_CLOSED_MSG, 409)
     if entry.voided_at is not None:
         raise EntryError("이미 무효로 돌린 입력입니다.", 409)
+    if entry.kind == "ADVANCE" and (block := advance_block(db, entry.work_date)):
+        raise EntryError(*block)
     entry.voided_by_user_id, entry.voided_at = int(actor_user_id), now_utc_naive()
     db.flush()
     return entry
