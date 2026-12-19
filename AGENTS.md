@@ -32,7 +32,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 코드/기능 추가가 서버·페이지를 느리게 만드는 것을 머지 전에 차단한다.
 - **자동 강제**: `tests/performance/test_perf_regression_guard.py`(`scripts/ops/pre_push_smoke.ps1` 포함, exit 0 아니면 push 금지) — G1 `<script>` 는 기본 `defer`/`type=module`, 렌더 차단 동기 스크립트 금지 · G2 외부 CDN 동기 스크립트 금지(무거운 라이브러리는 사용 시점 lazy 로드, 공용 partial 에 페이지 전용 무거운 JS 금지) · G3 서비스워커 network-first fetch 는 timeout+캐시 폴백(무한 대기 금지) · G4 ERP shell fragment 에서 재실행되는 JS 는 idempotent(전역 listener 는 `window.__*_BOUND` 같은 singleton guard). 규칙 본문·사유: `docs/guides/PERFORMANCE_GUARDRAILS.md`.
 - **쿼리**: JSONB/text `cast(...).ilike` 인덱스 없이 hot path 금지(부분일치=trigram, id=`@>`). N+1 금지(`in_(ids)` 배치), 매 요청 무거운 계산은 캐시. 마이그레이션 CONCURRENTLY+다중 replica 는 세션 레벨 advisory lock.
-- **검증**: 대시보드/리스트/검색/액션 변경은 서버 TTFB 측정 + `EXPLAIN` 으로 Seq Scan 없음 확인. "느리다"는 서버 TTFB 부터 분리 측정. SW 는 실제 Chrome 에서 검증.
+- **검증**: 대시보드/리스트/검색/액션 변경은 서버 TTFB 측정 + `EXPLAIN` 으로 Seq Scan 없음 확인(예외: 한두 글자 검색은 주문 표 검색용 칸 하나를 일부러 훑는다 — 설계서 `docs/specs/2026-12-19-short-term-search_SPEC.md`). "느리다"는 서버 TTFB 부터 분리 측정. SW 는 실제 Chrome 에서 검증.
 - **점검 스킬**: 정본 `.claude/skills/perf-guard/` · `.claude/skills/perf-audit/`(전역 복제 금지). Claude=`/perf-guard`·`/perf-audit`, 그 밖의 도구는 그 SKILL 을 읽거나 `python tools/perf/perf_scan.py` 를 직접 돌린다. 절차·체크리스트 `docs/guides/PERFORMANCE_GUARDRAILS.md` · `ERP_SLOWDOWN_RADAR.md`.
 
 ## 절대 규칙: 문제 수정 정책
