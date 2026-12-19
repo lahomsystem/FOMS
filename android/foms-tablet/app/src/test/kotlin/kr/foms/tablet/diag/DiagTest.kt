@@ -261,6 +261,18 @@ class DiagTest {
 
     /** 0.4.0: 앞 펜 UP 뒤 ms(upms) · 앞 획 끝 점에서 뛴 거리(jump) · 이어 붙였나(stch). 기본값이면 칸이 없다. */
     @Test
+    fun `앱 잉크 요약에 HOVER 사이 기록을 붙여도 서버 규칙에 맞는다`() {
+        PenGap.up(1000L)
+        PenGap.hover(1010L, PenGap.ENTER)
+        PenGap.hover(1100L, PenGap.EXIT)
+        val m = DiagSummary.app(true, 18, 95L, 0.34f, 8, 0f, 0, joined = false, upMs = 282L, jumpPx = 12.2f) +
+            WinTouch.fields() + PenGap.down(1282L)
+        assertServerRules(m)
+        assertEquals(2, m["hv"])
+        assertEquals(182L, m["hvl"])
+    }
+
+    @Test
     fun `앱 잉크 요약에 이어 붙이기 칸을 적는다`() {
         val m = DiagSummary.app(true, 12, 60L, 0.195f, 0, 0f, 0, joined = false,
             gapMs = 35L, upMs = 35L, jumpPx = 6.04f, stitched = true)

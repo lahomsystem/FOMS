@@ -47,8 +47,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import kr.foms.tablet.diag.PenGap
 import kr.foms.tablet.diag.WinTouch
 import kr.foms.tablet.diag.noteEvent
+import kr.foms.tablet.diag.noteHover
 import kr.foms.tablet.ink.ShellInk
 import kr.foms.tablet.update.SelfUpdate
 import org.json.JSONObject
@@ -456,6 +458,11 @@ class ShellActivity : Activity() {
         WinTouch.noteEvent(ev) // 0.3.9: 손날이 어떤 종류로 오는지 펜 기록에 적는다
         if (open) showHiddenMenu()
         return handled
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        PenGap.noteHover(ev) // 0.4.1: 펜 UP ~ 다음 DOWN 사이 HOVER 신호를 센다
+        return super.dispatchGenericMotionEvent(ev)
     }
 
     /** 왼쪽 위 모서리 두드림을 센다. 앞 두드림과 1초 넘게 떨어지면 처음부터. 다섯 번째에 true. */

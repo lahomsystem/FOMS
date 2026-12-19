@@ -22,6 +22,7 @@ import androidx.input.motionprediction.MotionEventPredictor
 import kr.foms.tablet.diag.DiagQueue
 import kr.foms.tablet.diag.WinTouch
 import kr.foms.tablet.diag.DiagSummary
+import kr.foms.tablet.diag.PenGap
 import kr.foms.tablet.pen.PenGate
 import kr.foms.tablet.pen.PenGateStats
 import kr.foms.tablet.pen.PenJoin
@@ -109,6 +110,8 @@ class InkOverlay(
     private var segUpMs = -1L
     private var segJump = -1f
     private var segStitched = false
+    // 0.4.1: 앞 펜 UP 뒤 이번 DOWN 까지 HOVER 신호 기록(PenGap — hv · hvx · hvf · hvl)
+    private var segHover: Map<String, Any> = emptyMap()
     private var segStats = PenGateStats()
 
     // ── 잇기를 기다리는 획 ──
@@ -302,6 +305,7 @@ class InkOverlay(
         segUpMs = if (afterUp) join.upGapMs(startMs) else -1L
         segJump = join.jumpPx(x, y)
         segStitched = false
+        segHover = if (afterUp) PenGap.down(startMs) else emptyMap()
         segStats = gate.stats()
     }
 
@@ -481,6 +485,7 @@ class InkOverlay(
         val verdict = gate.finish()
         lastPenUpMs = upMs
         join.up(upMs)
+        PenGap.up(upMs)
         penPointer = -1
         segTool = null
         if (tool == null) return
@@ -540,6 +545,7 @@ class InkOverlay(
         segTool = null
         lastPenUpMs = nowMs
         join.up(nowMs)
+        PenGap.up(nowMs)
         join.notSaved()
         segWet?.let { wet.cancelStroke(it, null) }
         segWet = null
@@ -688,7 +694,7 @@ class InkOverlay(
             upMs = segUpMs,
             jumpPx = segJump,
             stitched = segStitched,
-        ) + WinTouch.fields()
+        ) + WinTouch.fields() + segHover
     }
 
     private fun round1(v: Float): Float = round(v * 10f) / 10f
