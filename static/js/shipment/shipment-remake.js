@@ -1,8 +1,8 @@
 /**
- * 출고 맨 위 재시공 묶음(설계서 2026-12-16-remake-one-item §출고 · 시안 ShipmentPC 22-47) — 문서 위임 싱글턴.
+ * 출고 맨 위 재시공 띠(시안 https://claude.ai/artifact/75VwsQH2Bhvy9XqiHNXZAB '시안 A · 고른 안') — 문서 위임 싱글턴.
  * 마크업 templates/shipment/partials/remake_board.html · 모양 css/contexts/shipment/remake-board.css.
- * 줄을 누르면 오른쪽 '재방문 잡기' 판이 그 건으로 바뀌고, 시공자 알약을 골라 [저장]하면
- * POST /api/orders/<주문>/remake/visit {date, time, workers} 뒤 화면을 새로 읽는다. 시공팀에는 알림을 보내지 않는다(서버 몫).
+ * 한 건 = 한 줄: 달력으로 날짜 · 오전/오후를 고르고 [시공자 ▾] 작은 창에서 기사님을 골라 [저장]하면
+ * POST /api/orders/<주문>/remake/visit {date, time, workers} 뒤 화면을 새로 읽는다. 시공팀 알림은 서버 몫이다.
  */
 (function () {
   'use strict';
@@ -14,77 +14,41 @@
     else window.alert(msg);
   }
 
-  function safeJsonParse(raw, fallback) {
-    try { var v = JSON.parse(raw || ''); return v == null ? fallback : v; } catch (e) { return fallback; }
+  function chosen(row) {
+    var names = [];
+    row.querySelectorAll('[data-rmk-pill].is-on').forEach(function (p) { names.push(p.getAttribute('data-rmk-pill')); });
+    return names;
   }
 
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-
-  /** '2026-12-19 (토) 오전' · '12/19 오후 2시' → {date:'2026-12-19', time:'오전'}. 날짜를 못 읽으면 null. */
-  function parseWhen(text) {
-    var s = String(text || '').trim();
-    var y, m, d, rest;
-    var full = s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
-    var short = full ? null : s.match(/(\d{1,2})\s*[/.월]\s*(\d{1,2})\s*일?/);
-    if (full) { y = +full[1]; m = +full[2]; d = +full[3]; rest = s.replace(full[0], ''); }
-    else if (short) { y = new Date().getFullYear(); m = +short[1]; d = +short[2]; rest = s.replace(short[0], ''); }
-    else return null;
-    var day = new Date(y, m - 1, d);
-    if (day.getMonth() !== m - 1 || day.getDate() !== d) return null;
-    rest = rest.replace(/\([월화수목금토일]\)/, '').replace(/\s+/g, ' ').trim();
-    return { date: y + '-' + pad(m) + '-' + pad(d), time: rest };
-  }
-
-  function board(node) { return node && node.closest ? node.closest('[data-ship-rmk]') : null; }
-
-  function fillPanel(root, row) {
-    var pills = safeJsonParse(row.getAttribute('data-pills'), []);
-    var chosen = safeJsonParse(row.getAttribute('data-chosen'), []);
-    var first = safeJsonParse(row.getAttribute('data-first'), []);
-    var sub = root.querySelector('[data-rmk-sub]');
-    var date = root.querySelector('[data-rmk-date]');
-    var box = root.querySelector('[data-rmk-pills]');
-    var locked = !!(date && date.disabled);
-    if (sub) sub.textContent = row.getAttribute('data-customer') + ' 고객 · ' + row.getAttribute('data-items') +
-      ' · 재시공 ' + row.getAttribute('data-no') + '회';
-    if (date) { date.value = row.getAttribute('data-when') || ''; date.classList.remove('is-bad'); }
-    if (!box) return;
-    box.textContent = '';
-    pills.forEach(function (name) {
-      var b = document.createElement('button');
-      var on = chosen.indexOf(name) >= 0;
-      b.type = 'button';
-      b.className = 'ship-rmk__pill' + (on ? ' is-on' : '');
-      b.setAttribute('data-rmk-pill', name);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.disabled = locked;
-      b.textContent = name + (first.indexOf(name) >= 0 ? ' (처음 시공)' : '');
-      box.appendChild(b);
+  function closePops(except) {
+    document.querySelectorAll('[data-ship-rmk] [data-rmk-pop]:not([hidden])').forEach(function (pop) {
+      if (pop === except) return;
+      pop.hidden = true;
+      var btn = pop.parentNode && pop.parentNode.querySelector('[data-rmk-wk]');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     });
   }
 
-  function pick(row) {
-    var root = board(row);
-    if (!root) return;
-    root.querySelectorAll('[data-rmk-row].is-picked').forEach(function (r) { r.classList.remove('is-picked'); });
-    row.classList.add('is-picked');
-    root.classList.remove('is-closed');
-    fillPanel(root, row);
+  function syncWorkerButton(row) {
+    var btn = row.querySelector('[data-rmk-wk]');
+    if (!btn) return;
+    var names = chosen(row);
+    btn.textContent = (names.length ? names.join(', ') : '시공자 미정') + ' ▾';
+    btn.classList.toggle('is-none', !names.length);
   }
 
-  async function save(root, btn) {
-    var row = root.querySelector('[data-rmk-row].is-picked');
-    var input = root.querySelector('[data-rmk-date]');
-    if (!row || !input) return;
-    var when = parseWhen(input.value);
-    if (!when) {
+  async function save(row, btn) {
+    var input = row.querySelector('[data-rmk-date]');
+    var time = row.querySelector('[data-rmk-time]');
+    if (!input) return;
+    var day = String(input.value || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
       input.classList.add('is-bad');
       input.focus();
-      toast('재방문 날짜를 2026-12-19 처럼 적어 주세요');
+      toast('달력에서 재방문 날짜를 골라 주세요');
       return;
     }
-    var workers = [];
-    root.querySelectorAll('[data-rmk-pill].is-on').forEach(function (p) { workers.push(p.getAttribute('data-rmk-pill')); });
+    var workers = chosen(row);
     if (!workers.length) { toast('시공자를 한 명 이상 골라 주세요'); return; }
     btn.disabled = true;
     try {
@@ -93,7 +57,7 @@
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest',
                    'Idempotency-Key': 'rmk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) },
-        body: JSON.stringify({ date: when.date, time: when.time, workers: workers })
+        body: JSON.stringify({ date: day, time: time ? time.value : '', workers: workers })
       });
       var data = null;
       try { data = await res.json(); } catch (e) { data = null; }
@@ -113,31 +77,35 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
-    var row = t.closest('[data-rmk-row]');
-    if (row) { pick(row); return; }
-    var pill = t.closest('[data-rmk-pill]');
-    if (pill && !pill.disabled) {
+    var wk = t.closest('[data-ship-rmk] [data-rmk-wk]');
+    if (wk && !wk.disabled) {
+      var pop = wk.parentNode.querySelector('[data-rmk-pop]');
+      closePops(pop);
+      if (pop) {
+        pop.hidden = !pop.hidden;
+        wk.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+      }
+      return;
+    }
+    var pill = t.closest('[data-ship-rmk] [data-rmk-pill]');
+    if (pill) {
       var on = !pill.classList.contains('is-on');
       pill.classList.toggle('is-on', on);
       pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+      syncWorkerButton(pill.closest('[data-rmk-row]'));
       return;
     }
-    var close = t.closest('[data-rmk-close]');
-    if (close) {
-      var root = board(close);
-      if (!root) return;
-      root.classList.add('is-closed');
-      root.querySelectorAll('[data-rmk-row].is-picked').forEach(function (r) { r.classList.remove('is-picked'); });
-      return;
-    }
-    var btn = t.closest('[data-rmk-save]');
-    if (btn && !btn.disabled) save(board(btn), btn);
+    if (!t.closest('[data-rmk-pop]')) closePops(null);
+    var btn = t.closest('[data-ship-rmk] [data-rmk-save]');
+    if (btn && !btn.disabled) save(btn.closest('[data-rmk-row]'), btn);
+  });
+
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.matches && t.matches('[data-ship-rmk] [data-rmk-date]')) t.classList.remove('is-bad');
   });
 
   document.addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Enter' || !ev.target || !ev.target.matches || !ev.target.matches('[data-rmk-date]')) return;
-    var root = board(ev.target);
-    var btn = root && root.querySelector('[data-rmk-save]');
-    if (btn && !btn.disabled) { ev.preventDefault(); save(root, btn); }
+    if (ev.key === 'Escape') closePops(null);
   });
 })();
