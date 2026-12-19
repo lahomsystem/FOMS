@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from foms.services.installer_pay import phone_view
 from foms.services.installer_pay.inquiries import MSG_BAD_LINE, OPEN, InquiryError
+from foms.services.installer_pay.phone_view_lines import _day_lines, _ref_key
 from foms.services.installer_pay.statements import is_month_closed
 from models import InstallerPayInquiry
 
@@ -17,8 +19,6 @@ MSG_DUP_OPEN = "이 줄은 이미 문의하셨습니다. 답을 기다려 주세
 
 def _key(ref: Mapping[str, Any]) -> tuple:
     """줄 가리키기 열쇠 — 문의에 저장된 글자 수 한도(item_name 120자)에 맞춰 같은 잣대로 잰다."""
-    from foms.services.installer_pay.phone_view_lines import _ref_key
-
     return _ref_key({**ref, "item_name": str(ref.get("item_name") or "")[:120]})
 
 
@@ -28,9 +28,6 @@ def _is_month_wide(ref: Mapping[str, Any]) -> bool:
 
 
 def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
-    from foms.services.installer_pay import phone_view
-    from foms.services.installer_pay.phone_view_lines import _day_lines
-
     keys = phone_view.linked_keys(db, name)
     row = phone_view.my_statement(db, user_id, month, keys)
     if row is not None:

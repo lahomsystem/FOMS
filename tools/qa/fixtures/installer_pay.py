@@ -83,9 +83,16 @@ def _seed_phone(ctx: Any) -> None:
 
 
 def _seed_inquiries(ctx: Any) -> None:
-    """기사님 '마루' 의 문의 둘 — 기다림 하나 · 회계가 답한 것 하나(DB 에 바로 넣는다)."""
+    """기사님 '마루' 의 문의 둘 — 기다림 하나 · 회계가 답한 것 하나(DB 에 바로 넣는다).
+
+    시안 비교 시험은 문의 표가 없던 옛 판 나무로도 이 준비물을 띄운다 — 그때는 문의를 넣지 않는다.
+    """
     from foms.services.datetime_kst import now_utc_naive
-    from models import InstallerPayInquiry
+    import models
+
+    InstallerPayInquiry = getattr(models, "InstallerPayInquiry", None)
+    if InstallerPayInquiry is None:
+        return
 
     me, acct = ctx.users["installer"], ctx.users["accounting"]
     line = {"day": f"{MONTHS[0]}-02", "kind": "item", "order_id": None, "item_ref": "", "item_name": "붙박이장", "amount": 11_000}
