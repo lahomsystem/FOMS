@@ -183,3 +183,8 @@ def test_alert_entry_rests_partner_cookie_only_for_that_visit(app):
         assert partner_filter_value(request) == "1"
     with app.test_request_context("/erp/shipment?focus_order=4968&from_alert=1&partner_org=7", headers=cookie):
         assert partner_filter_value(request) == "7"
+    # 생산 첫 화면은 order= 로 짚는다 — 알림으로 오면 같이 쉬고, 표시 없이 오면 거른다(12-19 판정 #55).
+    with app.test_request_context("/erp/production/home?order=4968&from_alert=1", headers=cookie):
+        assert partner_filter_value(request) == ""
+    with app.test_request_context("/erp/production/home?order=4968", headers=cookie):
+        assert partner_filter_value(request) == "1"
