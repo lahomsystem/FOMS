@@ -113,4 +113,16 @@
       if (v && cmp.openViewer) cmp.openViewer(cmp.visitAsOrder(v), 'as', parseInt(btn.getAttribute('data-index') || '0', 10));
     });
   }
+  // 크게 보기 창(completion-viewer.js)의 전역 리스너도 여기서 한 번만 붙인다 — 일은 ns 의 지금 함수(onViewerPop · onViewerSwap)가 맡는다.
+  if (!window.__FOMS_CMP_VIEWER_BOUND) {
+    window.__FOMS_CMP_VIEWER_BOUND = true;
+    window.addEventListener('popstate', function () {
+      var cmp = window.FomsCompletion;
+      if (cmp && cmp.onViewerPop) cmp.onViewerPop();
+    });
+    document.addEventListener('foms:main-content-swapped', function () {
+      var cmp = window.FomsCompletion;
+      if (cmp && cmp.onViewerSwap) cmp.onViewerSwap();
+    });
+  }
 })();
