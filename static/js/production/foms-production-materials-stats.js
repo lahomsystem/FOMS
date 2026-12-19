@@ -64,7 +64,7 @@
     box.appendChild(document.createTextNode(T('입력률') + ' '));
     box.appendChild(el('b', null, c.pct == null ? '\u2014' : c.pct + '%'));
     box.appendChild(document.createTextNode(' ' + (c.total ? T('(도면 {total}장 중 {done}장)', { total: num(c.total), done: num(c.done) })
-      : T('(이 기간에 생산을 마친 주문이 없습니다)'))));
+      : T('(이 기간에 생산을 마친 주문이 없어요)'))));
   }
 
   function kpi(label, value, unit, foot, footCls, valueCls) {
@@ -119,7 +119,7 @@
     tr.appendChild(el('th', null, T('1m 당 합계')));
     tr.appendChild(el('th', null, T('많이 쓴 주문')));
     head.appendChild(tr);
-    if (!d.families.length) { emptyRow(body, d.pinned.length + 5, T('이 기간에 넣은 자재가 없습니다.')); return; }
+    if (!d.families.length) { emptyRow(body, d.pinned.length + 5, T('이 기간에 넣은 자재가 없어요.')); return; }
     d.families.forEach(function (f) {
       var row = el('tr');
       cell(row, T(f.name));
@@ -136,7 +136,7 @@
     var body = $('fmsOverBody');
     body.textContent = '';
     if (!d.over.length) {
-      emptyRow(body, 6, d.families.length ? T('평소보다 많이 쓴 주문이 없습니다.') : T('이 기간에 넣은 자재가 없습니다.'));
+      emptyRow(body, 6, d.families.length ? T('평소보다 많이 쓴 주문이 없어요.') : T('이 기간에 넣은 자재가 없어요.'));
       return;
     }
     d.over.forEach(function (o) {
@@ -157,7 +157,7 @@
     $('fmsModelSub').textContent = T('많이 쓴 순 · {p}', { p: name });
     var body = $('fmsModelBody');
     body.textContent = '';
-    if (!d.models.length) { emptyRow(body, 3, T('이 기간에 넣은 자재가 없습니다.')); return; }
+    if (!d.models.length) { emptyRow(body, 3, T('이 기간에 넣은 자재가 없어요.')); return; }
     d.models.forEach(function (m) {
       var row = el('tr');
       var label = m.pill_kind === 'add' ? T('추가한 자재') : m.pill_kind === 'etc' ? T('기타') : m.pill;
@@ -179,7 +179,7 @@
     drawModels(d, name);
   }
 
-  function fail() { $('fmsCover').textContent = T('불러오지 못했습니다. 다시 눌러 주세요.'); }
+  function fail() { $('fmsCover').textContent = T('불러오지 못했어요. 다시 눌러 주세요.'); }
 
   async function load() {
     var r = range();
