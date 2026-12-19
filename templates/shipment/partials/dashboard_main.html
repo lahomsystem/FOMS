@@ -19,7 +19,7 @@
     (관리자 · 매니저, 출고팀 STAFF)와 같은 사람에게만 단추를 그린다. 건수는 화면이 열린 뒤 static/js/shipment/dayoff-admin.js 가 받아 온다. -#}
 {%- set _dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
     and ((current_user.role or '')|upper in ['ADMIN', 'MANAGER'] or ((current_user.role or '')|upper == 'STAFF' and (current_user.team or '')|upper == 'SHIPMENT'))) -%}
-{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261218n">{% endif %}
+{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261219a">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}

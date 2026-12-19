@@ -6,7 +6,7 @@
   var CHAIN = [
     '/static/js/orders/order-detail-fragment.js?v=20261119s',
     '/static/js/orders/dashboard/erp-dashboard-core.js?v=20261128p',
-    '/static/js/orders/dashboard/erp-dashboard-gateway.js?v=20261120m',
+    '/static/js/orders/dashboard/erp-dashboard-gateway.js?v=20261219a',
     '/static/js/orders/dashboard/erp-dashboard-attachments.js?v=20261120m',
     // 생산·시공 단계 수정본(설계서 2026-11-25 D2) — 보내기 전 확인 · 파일마다 바꿀 도면(작업실 창과 같은 조각)
     '/static/js/drawing/drawing-fix-send.js?v=20261125c',

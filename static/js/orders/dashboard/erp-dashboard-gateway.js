@@ -304,13 +304,10 @@ function drawingActionLabel(action) {
 
           stage.addEventListener('dblclick', () => resetDrawingGatewayViewerTransform());
 
+          const rebaseDrawingGatewayViewerPan = (t) => { __drawingGatewayViewerStartX = t.clientX; __drawingGatewayViewerStartY = t.clientY; __drawingGatewayViewerStartPanX = __drawingGatewayViewerPanX; __drawingGatewayViewerStartPanY = __drawingGatewayViewerPanY; };
           stage.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 1) {
-              __drawingGatewayViewerStartX = e.touches[0].clientX;
-              __drawingGatewayViewerStartY = e.touches[0].clientY;
-              __drawingGatewayViewerStartPanX = __drawingGatewayViewerPanX;
-              __drawingGatewayViewerStartPanY = __drawingGatewayViewerPanY;
-            } else if (e.touches.length === 2) {
+            if (e.touches.length === 1) rebaseDrawingGatewayViewerPan(e.touches[0]);
+            else if (e.touches.length === 2) {
               const t1 = e.touches[0];
               const t2 = e.touches[1];
               __drawingGatewayViewerTouchDistance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -335,6 +332,9 @@ function drawingActionLabel(action) {
               applyDrawingGatewayViewerTransform();
             }
           }, { passive: false });
+
+          // 두 손가락 중 하나를 떼면 남은 손가락으로 기준을 다시 잡아 그림이 튀지 않게 한다.
+          ['touchend', 'touchcancel'].forEach((type) => stage.addEventListener(type, (e) => { if (e.touches.length === 1) rebaseDrawingGatewayViewerPan(e.touches[0]); }, { passive: true }));
         }
 
         function renderGatewayFiles(files, groupKey) {
