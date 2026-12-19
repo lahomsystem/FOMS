@@ -256,6 +256,13 @@ html[data-foms-fs] .layout-global-nav {
   html[data-foms-fs^="0."] textarea {
     font-size: 16px !important;
   }
+  /* 화면 크기(CSS zoom)를 100% 아래로 줄이면 16px 도 눈에는 16px × 배율로 작아져 아이폰이 또 확대한다 —
+     배율로 나눠 눈에 보이는 크기를 16px 로 맞춘다(글자 크기 줄임과 함께 쓴 경우도 이 규칙이 뒤라서 이긴다). */
+  html[data-foms-ui-zoom^="0."] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-foms-ui-zoom^="0."] select,
+  html[data-foms-ui-zoom^="0."] textarea {
+    font-size: calc(16px / var(--foms-ui-zoom, 1)) !important;
+  }
 }
 
 /* 위 막대 안 배지(고정 6/10px 여백) · 네이버 N 표시(15px 그림)도 되돌림을 상쇄한다 — 70% 에서 커지고 150% 에서 작아지던 것. */
