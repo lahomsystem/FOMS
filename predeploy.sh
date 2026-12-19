@@ -22,6 +22,10 @@ echo "[predeploy] Running DB migrations..."
 alembic upgrade head
 echo "[predeploy] Migrations complete."
 
+# 짧은 낱말 검색용 칸 나눠 채우기(searchtext_00 — 묶음마다 커밋, 주문 표를 잠그지 않는다). 늘 exit 0 이고
+# 2분 넘게 걸리면 멈춘다 — 남은 줄은 밤 cron 이 채우고, 다 채워지기 전엔 앱이 옛 검색 조건으로 찾는다.
+python tools/ops/backfill_erp_search_text.py --apply --max-seconds 120 || echo "[predeploy] search text backfill skipped"
+
 # WDPlanner V2 컬럼 보정 (alembic_version 불일치 복구)
 python tools/ops/ensure_schema.py
 echo "[predeploy] Schema ensure complete."

@@ -4,11 +4,13 @@
 
 1. 한 글자 · 두 글자 · 한글 · 숫자 · 영문 · 전화 뒷자리 낱말에서 옛 조건(가지 19개 · 고객 연락처 가지)과 새 조건(칸 하나)이
    같은 주문 번호를 낸다 — ERP 와 비 ERP, 협력사 주문, NULL 칸이 섞인 자료에서.
-2. 주문을 고치면 칸이 따라 바뀐다(DB 가 채우는 칸) — ORM 으로 넣고 고쳐도 PG 오류가 없다.
-3. 칸이 없으면(코드가 마이그레이션보다 먼저 뜬 경우) 옛 길로 가고, ORM 으로 주문을 읽고 써도 죽지 않는다.
-4. 칸 확인은 프로세스마다 한 번(요청마다 쿼리가 늘지 않는다). ``%`` · ``_`` · 줄바꿈 낱말, 세 글자 이상은 옛 길.
+2. 주문을 고치면 칸이 따라 바뀐다(트리거가 채운다) — ORM 으로 넣고 고쳐도 PG 오류가 없다.
+3. 칸이 없거나 · 트리거가 꺼졌거나 · 아직 덜 채워졌으면 옛 길로 가고, ORM 으로 주문을 읽고 써도 죽지 않는다.
+4. 나눠 채우기 도구(``tools/ops/backfill_erp_search_text.py``)가 묶음으로 다 채우고, 두 번 겹쳐 돌지 않는다.
+5. 칸 확인은 프로세스마다 한 번(요청마다 쿼리가 늘지 않는다). ``%`` · ``_`` · 줄바꿈 낱말, 세 글자 이상은 옛 길.
 
-스키마는 ``models`` 의 ``create_all``(칸 없음) 위에 마이그레이션 ``searchtext_00`` 의 DDL 만 얹는다.
+스키마는 ``models`` 의 ``create_all``(칸 없음) 위에 주문을 넣고, 마이그레이션 ``searchtext_00`` 의 DDL(빈 칸 ·
+트리거)을 얹은 뒤 나눠 채우기로 채운다 — 운영에서 일어나는 순서 그대로다.
 ``FOMS_TEST_DATABASE_URL`` 미설정이면 lane 자체가 skip 된다(conftest).
 """
 
@@ -28,11 +30,24 @@ from sqlalchemy.pool import NullPool
 from foms.services import erp_search_text_column as column_mod
 from foms.services.db_url_resolver import PG_SQLALCHEMY_DRIVER
 from foms.services.erp_dashboard_search import erp_order_dashboard_search_predicate
-from models import Order, PartnerOrg, User
+from models import Order, PartnerOrg
 from tests.postgres.conftest import _raw_connect, assert_test_db_name
 from tests.support.search_index_contract import load_migration
+from tools.ops import backfill_erp_search_text as backfill
 
 mig = load_migration("searchtext_00_orders_erp_search_text.py")
+
+
+def _upgrade(conn) -> None:  # noqa: ANN001
+    """마이그레이션 upgrade 와 같은 DDL(빈 칸 · 함수 · 트리거)."""
+    for sql in (mig.add_columns_sql(), mig.create_function_sql(), mig.drop_trigger_sql(), mig.create_trigger_sql()):
+        conn.execute(text(sql))
+
+
+def _downgrade(conn) -> None:  # noqa: ANN001
+    conn.execute(text(mig.drop_trigger_sql()))
+    conn.execute(text(f"DROP FUNCTION IF EXISTS {mig.FUNCTION}()"))
+    conn.execute(text(mig.drop_columns_sql()))
 
 TERMS = [
     "김", "민", "김민", "윤지", "한채", "박", "1", "0", "01", "5", "12", "67", "a", "A", "ab", "k",
@@ -108,7 +123,7 @@ def pg_url(pg_admin_url: URL) -> Iterator[URL]:
 
 @pytest.fixture(scope="module")
 def pg_engine(pg_url: URL) -> Iterator[Engine]:
-    """orders create_all(칸 없음) + 합성 자료 + 마이그레이션 DDL(칸 두 개)."""
+    """orders create_all(칸 없음) + 합성 자료 + 마이그레이션 DDL(빈 칸 · 트리거) + 나눠 채우기."""
     import app  # noqa: F401  (모델 모듈 등록)
     from db import Base
 
@@ -119,7 +134,10 @@ def pg_engine(pg_url: URL) -> Iterator[Engine]:
             insert(PartnerOrg.__table__).values(name="협력사A").returning(PartnerOrg.__table__.c.id)
         ).scalar_one()
         conn.execute(insert(Order.__table__), [_row(i, partner_id) for i in range(1, 241)])
-        conn.execute(text(mig.add_columns_sql()))
+        _upgrade(conn)
+    summary = backfill.run(engine, apply=True, batch=100, pause=0)
+    assert summary["filled"] == 240 and summary["remaining"] == 0, summary
+    with engine.begin() as conn:
         conn.execute(text("ANALYZE orders"))
     try:
         yield engine
@@ -204,7 +222,7 @@ def test_env_flag_off_forces_the_old_path(pg_engine: Engine, monkeypatch: pytest
 
 
 def test_editing_an_order_updates_the_columns_and_the_search(pg_engine: Engine) -> None:
-    """ORM 으로 넣고 고쳐도(GENERATED 칸에 쓰려 들지 않는다) 칸이 따라 바뀌고 새 낱말로 찾아진다."""
+    """ORM 으로 넣고 고쳐도 트리거가 칸을 따라 바꾸고 새 낱말로 찾아진다."""
     with Session(pg_engine) as session:
         order = Order(**{**_row(999, None), "customer_name": "카카", "is_erp_order": True})
         order.structured_data = _sd(999)
@@ -248,7 +266,7 @@ def test_without_the_columns_the_old_path_is_used_and_orders_still_load(
 ) -> None:
     """코드가 마이그레이션보다 먼저 뜬 경우: 칸이 없어도 검색 · 주문 읽기 · 쓰기가 그대로 돈다. 칸이 생기면 (기억이 만료된 뒤) 새 길."""
     with pg_engine.begin() as conn:
-        conn.execute(text(mig.drop_columns_sql()))
+        _downgrade(conn)
     try:
         column_mod.reset_column_check_cache()
         assert column_mod.short_term_column_available() is False
@@ -258,17 +276,83 @@ def test_without_the_columns_the_old_path_is_used_and_orders_still_load(
             order = session.execute(select(Order).limit(1)).scalar_one()
             order.product = "읽고 쓰기"
             session.commit()
-        # 없다는 기억은 몇 분 뒤 만료되어 다시 확인한다.
+        # 마이그레이션이 돌아 빈 칸이 생겨도, 다 채워지기 전에는 옛 길(새 길이면 옛 주문이 빠진다).
         with pg_engine.begin() as conn:
-            conn.execute(text(mig.add_columns_sql()))
-        assert column_mod.short_term_column_available() is False  # 아직 기억 안
+            _upgrade(conn)
         clock = {"now": column_mod.time.monotonic() + column_mod.NEGATIVE_TTL_SECONDS + 1}
         monkeypatch.setattr(column_mod.time, "monotonic", lambda: clock["now"])
+        assert column_mod.short_term_column_available() is False
+        assert backfill.run(pg_engine, apply=True, batch=64, pause=0)["remaining"] == 0
+        assert column_mod.short_term_column_available() is False  # 아직 기억 안
+        clock["now"] += column_mod.NEGATIVE_TTL_SECONDS + 1
         assert column_mod.short_term_column_available() is True
     finally:
         with pg_engine.begin() as conn:
-            conn.execute(text(mig.add_columns_sql()))
+            _upgrade(conn)
+        backfill.run(pg_engine, apply=True, pause=0)
         column_mod.reset_column_check_cache()
+
+
+def _null_one_row(engine: Engine) -> int:
+    """트리거를 잠깐 끄고 주문 한 줄의 칸을 비운다(마이그레이션 직후 · 채우기 전 상태 흉내)."""
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE orders DISABLE TRIGGER {mig.TRIGGER}"))
+        oid = conn.execute(
+            text("UPDATE orders SET erp_search_text = NULL, erp_search_text_contact = NULL "
+                 "WHERE id = (SELECT min(id) FROM orders) RETURNING id")
+        ).scalar_one()
+        conn.execute(text(f"ALTER TABLE orders ENABLE TRIGGER {mig.TRIGGER}"))
+    return oid
+
+
+def test_an_unfilled_row_keeps_the_old_path_until_backfill_finishes(pg_engine: Engine) -> None:
+    """빈 줄이 하나라도 있으면 옛 길. 채우기 도구가 그 줄을 채우면(다음 확인에서) 새 길."""
+    _null_one_row(pg_engine)
+    try:
+        column_mod.reset_column_check_cache()
+        assert column_mod.short_term_column_available() is False
+        dry = backfill.run(pg_engine, apply=False)
+        assert dry["remaining"] == 1 and dry["filled"] == 0
+        done = backfill.run(pg_engine, apply=True, pause=0)
+        assert done["filled"] == 1 and done["remaining"] == 0
+        column_mod.reset_column_check_cache()
+        assert column_mod.short_term_column_available() is True
+    finally:
+        backfill.run(pg_engine, apply=True, pause=0)
+        column_mod.reset_column_check_cache()
+
+
+def test_a_disabled_trigger_keeps_the_old_path(pg_engine: Engine) -> None:
+    """트리거가 꺼져 있으면 새로 저장한 주문이 칸에 안 들어가므로 옛 길."""
+    with pg_engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE orders DISABLE TRIGGER {mig.TRIGGER}"))
+    try:
+        column_mod.reset_column_check_cache()
+        assert column_mod.short_term_column_available() is False
+    finally:
+        with pg_engine.begin() as conn:
+            conn.execute(text(f"ALTER TABLE orders ENABLE TRIGGER {mig.TRIGGER}"))
+        column_mod.reset_column_check_cache()
+
+
+def test_backfill_values_match_what_the_trigger_writes(pg_engine: Engine) -> None:
+    """나눠 채우기 식과 트리거 식이 같은 글을 만든다(같은 함수에서 나온 두 식이 어긋나지 않는다)."""
+    with pg_engine.begin() as conn:
+        before = dict(conn.execute(text("SELECT id, erp_search_text || '|' || erp_search_text_contact FROM orders")).all())
+        conn.execute(text("UPDATE orders SET id = id"))  # 트리거가 다시 쓴다
+        after = dict(conn.execute(text("SELECT id, erp_search_text || '|' || erp_search_text_contact FROM orders")).all())
+    assert before == after
+
+
+def test_backfill_skips_when_another_run_holds_the_lock(pg_engine: Engine) -> None:
+    """배포와 밤 작업이 겹쳐도 한쪽만 돈다."""
+    with pg_engine.connect() as holder:
+        holder.execute(text("SELECT pg_advisory_lock(:k)"), {"k": backfill.ADVISORY_LOCK_KEY})
+        try:
+            assert backfill.run(pg_engine, apply=True)["skipped"] == "another_run_holds_lock"
+        finally:
+            holder.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": backfill.ADVISORY_LOCK_KEY})
+            holder.commit()
 
 
 def test_column_check_runs_once_per_process_not_per_request(pg_engine: Engine) -> None:

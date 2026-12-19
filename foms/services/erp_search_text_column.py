@@ -1,18 +1,20 @@
 """짧은 낱말 검색용 칸(``orders.erp_search_text`` · ``erp_search_text_contact``) 쓰기 도우미.
 
 설계 정본: ``docs/specs/2026-12-19-short-term-search_SPEC.md`` (나). 칸은 마이그레이션 ``searchtext_00`` 이
-DB 가 스스로 채우는 칸(GENERATED ... STORED)으로 만든다. ``models.py`` 에는 선언하지 않는다 — 코드가
-마이그레이션보다 먼저 떠도 주문 화면이 죽지 않아야 해서, ORM 이 주문을 읽고 쓸 때 이 칸을 건드리지 않고
-검색 조건에서만 ``literal_column`` 으로 쓴다.
+빈 칸으로 만들고 트리거가 저장할 때 채운다. 옛 주문은 ``tools/ops/backfill_erp_search_text.py`` 가 나눠 채운다.
+``models.py`` 에는 선언하지 않는다 — 코드가 마이그레이션보다 먼저 떠도 주문 화면이 죽지 않아야 해서, ORM 이
+주문을 읽고 쓸 때 이 칸을 건드리지 않고 검색 조건에서만 ``literal_column`` 으로 쓴다.
 
 새 길을 타는 조건(전부 맞아야 한다):
 
 1. 환경변수 ``FOMS_SEARCH_SHORT_TERM_COLUMN`` 이 꺼져 있지 않다(기본 켜짐, ``0`` · ``false`` · ``off`` 면 옛 길).
 2. PostgreSQL 이다.
-3. 두 칸이 실제로 있다 — 프로세스마다 처음 한 번 확인해 기억한다. 없거나 확인이 실패하면 몇 분 뒤 다시 확인하고
-   그동안은 옛 길. 있다고 확인된 뒤에도 2분마다 다시 본다(칸을 되돌린 경우를 따라가기 위해 — 되돌리기 전에
-   환경변수를 ``0`` 으로 두고 재배포하면 그 2분 동안의 500 도 없다). 확인은 따로 연 연결
-   하나로 하므로 요청마다 쿼리가 늘지 않고, 실패해도 요청 트랜잭션을 망가뜨리지 않는다.
+3. 두 칸과 채우는 트리거가 실제로 있고(트리거가 꺼져 있지 않고), 칸이 빈 주문이 하나도 없다 — 프로세스마다 처음
+   한 번 확인해 기억한다. 아니거나 확인이 실패하면 몇 분 뒤 다시 확인하고 그동안은 옛 길(다 채워지기 전에 새 길을
+   타면 옛 주문이 검색에서 빠진다). 다 채워졌다고 한 번 확인되면 빈 줄 세기는 다시 하지 않는다(트리거가 새 줄을
+   채우므로) — 칸 · 트리거가 있는지만 2분마다 다시 본다(되돌린 경우를 따라가기 위해 — 되돌리기 전에 환경변수를
+   ``0`` 으로 두고 재배포하면 그 2분 동안의 500 도 없다). 확인은 따로 연 연결 하나로 하므로 요청마다 쿼리가
+   늘지 않고, 실패해도 요청 트랜잭션을 망가뜨리지 않는다.
 4. 낱말이 짧다(두 글자 이하) 그리고 ``%`` · ``_`` · ``\\`` · 줄바꿈이 없다(값 사이를 건너 맞는 일을 막는다).
 """
 
@@ -43,12 +45,18 @@ NEGATIVE_TTL_SECONDS = 180.0
 
 _UNSAFE_TERM_CHARS = frozenset("%_\\\n\r")
 _PROBE_SQL = text(
-    "SELECT count(*) FROM pg_attribute "
-    "WHERE attrelid = to_regclass('orders') AND attnum > 0 AND NOT attisdropped "
-    "AND attname IN ('erp_search_text', 'erp_search_text_contact')"
+    "SELECT "
+    "(SELECT count(*) FROM pg_attribute "
+    " WHERE attrelid = to_regclass('orders') AND attnum > 0 AND NOT attisdropped "
+    " AND attname IN ('erp_search_text', 'erp_search_text_contact')), "
+    "EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = to_regclass('orders') "
+    " AND tgname = 'orders_erp_search_text_fill' AND tgenabled <> 'D')"
+)
+_UNFILLED_SQL = text(
+    "SELECT EXISTS (SELECT 1 FROM orders WHERE erp_search_text IS NULL OR erp_search_text_contact IS NULL)"
 )
 
-_state: dict[str, Any] = {"engine": None, "ok": False, "checked_at": None}
+_state: dict[str, Any] = {"engine": None, "ok": False, "filled": False, "checked_at": None}
 _probe_engine_override: Engine | None = None
 
 
@@ -70,21 +78,31 @@ def set_probe_engine(engine: Engine | None) -> None:
 
 def reset_column_check_cache() -> None:
     """시험용: 칸이 있는지 기억한 것을 지운다."""
-    _state.update(engine=None, ok=False, checked_at=None)
+    _state.update(engine=None, ok=False, filled=False, checked_at=None)
 
 
-def _columns_exist(engine: Engine) -> bool:
-    """두 칸이 실제로 있는지 따로 연 연결로 한 번 본다. 실패하면 ``False``(옛 길)."""
+def _columns_ready(engine: Engine, *, known_filled: bool) -> tuple[bool, bool]:
+    """칸 · 트리거가 있고 다 채워졌는지 따로 연 연결로 본다. 돌려주는 값: (새 길 가능, 다 채워짐).
+
+    ``known_filled`` 면 빈 줄 세기(표 한 번 훑기)는 건너뛴다. 실패하면 ``(False, known_filled)``(옛 길).
+    """
     try:
-        with engine.connect() as conn:
-            return int(conn.execute(_PROBE_SQL).scalar() or 0) == 2
+        with engine.connect() as conn, conn.begin():
+            conn.execute(text("SET LOCAL statement_timeout = '5s'"))
+            columns, trigger_on = conn.execute(_PROBE_SQL).one()
+            if int(columns or 0) != 2 or not trigger_on:
+                return False, False
+            if known_filled:
+                return True, True
+            unfilled = bool(conn.execute(_UNFILLED_SQL).scalar())
+            return (not unfilled), (not unfilled)
     except SQLAlchemyError:
         logger.warning("검색용 칸 확인 실패 — 옛 검색 조건으로 간다", exc_info=True)
-        return False
+        return False, known_filled
 
 
 def short_term_column_available() -> bool:
-    """새 길을 탈 수 있는가(환경변수 · PostgreSQL · 칸 있음). 확인 결과는 기억해 둔다."""
+    """새 길을 탈 수 있는가(환경변수 · PostgreSQL · 칸 · 트리거 있음 · 다 채워짐). 확인 결과는 기억해 둔다."""
     if not env_bool(ENV_FLAG, True):
         return False
     engine = _probe_engine()
@@ -95,8 +113,9 @@ def short_term_column_available() -> bool:
     ttl = POSITIVE_TTL_SECONDS if _state["ok"] else NEGATIVE_TTL_SECONDS
     if _state["engine"] is engine and checked_at is not None and now - checked_at < ttl:
         return bool(_state["ok"])
-    ok = _columns_exist(engine)
-    _state.update(engine=engine, ok=ok, checked_at=now)
+    known_filled = bool(_state["filled"]) and _state["engine"] is engine
+    ok, filled = _columns_ready(engine, known_filled=known_filled)
+    _state.update(engine=engine, ok=ok, filled=filled, checked_at=now)
     return ok
 
 
