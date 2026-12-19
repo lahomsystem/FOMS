@@ -101,7 +101,7 @@ def _line(day: str, kind: str, name: str, amount: Any, *, order_id: Any = None, 
         "ref": {"day": day, "kind": kind, "order_id": order_id, "item_name": name,
                 "amount": None if hold else to_int(amount)},
         "kind": kind, "name": name, "won": HOLD_WON if hold else won(amount), "hold": hold,
-        "order_no": order_no(order_id), "units": units, "mates": [], "meta": meta, "inquiry": None,
+        "order_no": order_no(order_id), "units": units, "mates": [], "meta": meta, "inquiry": None, "inquiries": [],
     }
 
 
@@ -124,6 +124,12 @@ def _item_line(day: str, ln: Mapping[str, Any], show_all: bool) -> dict[str, Any
         meta += f" × {out['unit_price']}"
     out["meta"] = meta
     return out
+
+
+def _item_hold_line(day: str, ln: Mapping[str, Any]) -> dict[str, Any]:
+    """분류가 안 돼 금액을 못 정한 시공 줄 — 그날 자수에는 들어 있으니 줄로 보이고, 돈은 사무실이 정한 뒤에 더해진다."""
+    return _line(day, KIND_ITEM, str(ln.get("item_name") or "시공"), None, order_id=ln.get("order_id"),
+                 meta=HOLD_META, hold=True, units=units_text(ln.get("units")))
 
 
 def _short_houses(d: Mapping[str, Any]) -> list[tuple[Any, set]]:
@@ -179,8 +185,12 @@ def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
     day = str(d.get("day") or "")
     rows: list[dict[str, Any]] = []
     for ln in d.get("lines") or []:
-        if isinstance(ln, Mapping) and counted(ln):
+        if not isinstance(ln, Mapping):
+            continue
+        if counted(ln):
             rows.append(_item_line(day, ln, show_all))
+        elif ln.get("counts_for_day", True):   # 하루 자수에 든 줄은 금액을 못 정했어도 '확인 중' 줄로 보인다('시공비 아님' 줄은 자수에도 없다)
+            rows.append(_item_hold_line(day, ln))
     fill = _fill_line(day, d, show_all)
     if fill:
         rows.append(fill)
@@ -238,9 +248,9 @@ def inquiry_cell(inq: Mapping[str, Any], reasons: Mapping[str, str], today: date
 def build_days(person: Mapping[str, Any], *, show_all: bool, inquiries: Iterable[Mapping[str, Any]],
                reasons: Mapping[str, str], today: date, focus_day: Optional[str]) -> tuple[list[dict], dict[str, Any]]:
     """날짜별 칸(최근 날 먼저) · 셈 묶음(채움 · AS · 재시공 금액, AS 건수, 확인 중 줄)."""
-    asked: dict[tuple, Mapping[str, Any]] = {}
+    asked: dict[tuple, list[Mapping[str, Any]]] = {}
     for inq in inquiries:   # 내 문의 — 보낸 차례 거꾸로라 처음 것이 가장 최근
-        asked.setdefault(_ref_key(inq.get("line_ref") or {}), inq)
+        asked.setdefault(_ref_key(inq.get("line_ref") or {}), []).append(inq)
     tally: dict[str, Any] = {"fill": 0, "as": 0, "remake": 0, "as_count": 0, "hold": []}
     out: list[dict[str, Any]] = []
     for d in person.get("days") or []:
@@ -252,9 +262,10 @@ def build_days(person: Mapping[str, Any], *, show_all: bool, inquiries: Iterable
         dd, sub, md = day_parts(d.get("day"))
         total = 0
         for ln in lines:
-            hit = asked.get(_ref_key(ln["ref"]))
-            if hit is not None:
-                ln["inquiry"] = inquiry_cell(hit, reasons, today)
+            hits = asked.get(_ref_key(ln["ref"]))
+            if hits:   # 한 줄에 문의가 여럿이면 보낸 차례대로 모두(옛 답도 남긴다). inquiry 는 가장 최근 것
+                ln["inquiries"] = [inquiry_cell(h, reasons, today) for h in reversed(hits)]
+                ln["inquiry"] = ln["inquiries"][-1]
             if ln["hold"]:
                 tally["hold"].append((ln["kind"], md))
                 continue

@@ -133,7 +133,7 @@
       if (list && !list.hidden) list.scrollIntoView({ block: 'nearest' });
     }
 
-    /** 보낸 줄의 단추 자리에 '문의함' 상자를 둔다. 달 전체 단추는 목록 칸 쪽으로 보낸다. */
+    /** 보낸 줄의 단추 자리에 '문의함' 상자를 둔다(답을 받은 뒤 '다시 문의하기' 도 같다 — 옛 상자 뒤에 새 상자가 선다). 달 전체 단추는 목록 칸 쪽으로 보낸다. */
     function markAsked(btn, inquiry, reasonText) {
       if (btn.hasAttribute('data-ip-month')) {
         markMonthAsked(btn, inquiry, reasonText);
@@ -198,7 +198,8 @@
   function focusAsked(root) {
     var id = root.getAttribute('data-focus-id');
     if (!id) return;
-    var line = root.querySelector('[data-inq-id="' + id.replace(/[^0-9]/g, '') + '"]');
+    var num = id.replace(/[^0-9]/g, '');   // 한 줄에 문의가 여럿이면 data-inq-ids 에 번호가 모두 실려 있다
+    var line = root.querySelector('[data-inq-id="' + num + '"], [data-inq-ids~="' + num + '"]');
     if (!line) return;
     var day = line.closest('details');
     if (day) day.open = true;
