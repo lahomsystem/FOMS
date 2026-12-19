@@ -10,6 +10,7 @@ import datetime as _dt
 from typing import Any, Optional
 
 from foms.services.datetime_kst import format_datetime_kst
+from foms.services.notifications.open_path import mark_alert_entry
 from foms.services.orders.manager_names import manager_label_from_parties
 
 #: 알림 유형(``Notification.notification_type``).
@@ -118,5 +119,6 @@ def build_measure_same_day_payload(
         "manager": _manager(order),
         "added_by": added_by,
         "added_at": format_datetime_kst(added_at) if added_at else None,
-        "order_url": measure_same_day_link(order_id, added_at),
+        # 빨간 창 [실측 카드 열기]는 여는 길을 거치지 않고 바로 가니 알림 표시를 여기서 붙인다(12-19 판정 #60)
+        "order_url": mark_alert_entry(measure_same_day_link(order_id, added_at)),
     }

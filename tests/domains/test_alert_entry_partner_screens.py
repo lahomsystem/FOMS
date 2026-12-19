@@ -9,6 +9,10 @@ from importlib import import_module
 
 import pytest
 
+from db import db_session
+from models import Order
+from foms.services.notifications.measure_same_day import build_measure_same_day_payload
+
 from tests.domains.test_partner_filter_all_tabs import scoped_orders  # noqa: F401 — 같은 가상 주문(두 회사 + 내부)
 
 STAGES = ("MEASURE", "DRAWING", "PRODUCTION", "CONSTRUCTION", "AS_RECEIVED", "COMPLETED")
@@ -80,3 +84,16 @@ def test_mine_only_cookie_still_shows_the_alert_order_in_completion_list(auth_cl
     assert oid not in {row["id"] for row in auth_client.get("/api/orders/completion").get_json()["orders"]}
     rows = auth_client.get(f"/api/orders/completion?focus_order={oid}&from_alert=1").get_json()["orders"]
     assert oid in {row["id"] for row in rows}
+
+
+def test_same_day_measure_popup_button_shows_the_other_company_order(auth_client, scoped_orders, monkeypatch):  # noqa: F811
+    """당일 실측 긴급 추가 빨간 창 [실측 카드 열기]는 소켓의 order_url 로 바로 간다 — 그 주소로도 그 줄이 선다(12-19 판정 #60)."""
+    monkeypatch.setattr(import_module("foms.web.measurement.dashboard"), "get_or_compute_dashboard_slice",
+                        lambda key, ttl, compute, **kw: compute())
+    orgs, ids = scoped_orders
+    auth_client.get(f"/erp/measurement?partner_org={orgs[0]}")  # 회사 0 을 골라 둔다
+    oid = ids[1][STAGES.index("MEASURE")]
+    url = build_measure_same_day_payload(db_session.get(Order, oid), notification_id=1, added_by="시험",
+                                         added_at=None)["order_url"]
+    body = auth_client.get(url, follow_redirects=True).get_data(as_text=True)
+    assert "SCOPE-COMPANY-1-MEASURE" in body, url
