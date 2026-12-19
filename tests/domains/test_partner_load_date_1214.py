@@ -88,14 +88,15 @@ def test_partner_load_date_only_for_partner_regional():
     assert partner_load_date(_order(shipping_scheduled_date=None)) == ""
 
 
-def test_push_text_puts_load_date_under_construction_time():
+def test_push_text_puts_load_date_right_under_construction_date():
+    """상차일은 시공일 바로 아래 줄(2026-12-18 사장님 지시 — 12-14 첫 자리는 시공시간 아래였다)."""
     sd = {
         "parties": {"customer": {"name": "김수연", "phone": "010-0000-0000"}, "orderer": {"name": "라홈"}},
         "site": {"address_full": "부산시"},
         "schedule": {"construction": {"date": "2026-12-21", "time": "오전 9시"}},
     }
     text = build_measure_push_text(sd, load_date="2026-12-19")
-    assert "시공일 : 12월 21일\n시공시간 : 오전 9시\n상차일 : 12월 19일\n주  소 : 부산시" in text
+    assert "시공일 : 12월 21일\n상차일 : 12월 19일\n시공시간 : 오전 9시\n주  소 : 부산시" in text
     # 영발 · 발주 PUSH 도 상차일 줄을 지우지 않는다.
     assert "상차일 : 12월 19일" in slice_for_channel_push(text)
     assert "상차일" not in build_measure_push_text(sd)
@@ -103,10 +104,12 @@ def test_push_text_puts_load_date_under_construction_time():
 
 def test_pc_conversion_text_has_load_date_line_in_same_place():
     js = (_ROOT / "static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
-    i_time = js.index("text = erpAppendConversionTextLine(text, '시공시간', constructionTime);")
+    i_date = js.index("text = erpAppendConversionTextLine(text, '시공일', constructionDate);")
     i_load = js.index("text = erpAppendConversionTextLine(text, '상차일',")
-    i_addr = js.index("text = erpAppendConversionTextLine(text, '주  소', address);")
-    assert i_time < i_load < i_addr
+    i_note = js.index("text = erpAppendConversionTextLine(text, '시공 특이사항',")
+    # 서버 조립기와 같은 자리 — 시공일 바로 다음, 시공 특이사항 앞(2026-12-18)
+    assert i_date < i_load < i_note
+    assert "erpAppendConversionTextLine" not in js[js.index("\n", i_date):i_load]
     assert "shipping_scheduled_date: partnerLoadDate ?? undefined" in js
     for tpl in ("erp_order_tab.html", "erp_order_tab_mobile.html"):
         html = (_ROOT / "templates/orders/partials" / tpl).read_text(encoding="utf-8")

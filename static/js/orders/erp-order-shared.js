@@ -5729,11 +5729,11 @@ function erpGenerateConversionText() {
     text = erpAppendConversionTextLine(text, '고객명', customerName);
     text = erpAppendConversionTextLine(text, '발주사', orderer);
     text = erpAppendConversionTextLine(text, '시공일', constructionDate);
+    // 협력사 지방주문 상차일 — 시공일 바로 아래(서버 미러 channel_measure_message._header_block 과 같은 자리)
+    text = erpAppendConversionTextLine(text, '상차일', formatDateToKorean(erpGetPartnerLoadDate() || ''));
     // 시공 특이사항 → 시공일 바로 아래 (변환·채널톡 PUSH 공통 텍스트)
     text = erpAppendConversionTextLine(text, '시공 특이사항', getVal('erp-construction-note'));
     text = erpAppendConversionTextLine(text, '시공시간', constructionTime);
-    // 협력사 지방주문 상차일(서버 미러 channel_measure_message._header_block 과 같은 자리)
-    text = erpAppendConversionTextLine(text, '상차일', formatDateToKorean(erpGetPartnerLoadDate() || ''));
     text = erpAppendConversionTextLine(text, '주  소', address);
     // 주소 특이사항 → 주소 바로 아래
     text = erpAppendConversionTextLine(text, '주소 특이사항', getVal('erp-address-note'));
