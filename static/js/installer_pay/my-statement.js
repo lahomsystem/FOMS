@@ -93,8 +93,8 @@
       current = null;
     }
 
-    /** 보낸 줄의 단추 자리에 '문의함' 상자를 둔다(시안 screen5 .reply .rq). */
-    function markAsked(btn, inquiry, reasonText) {
+    /** 보낸 문의의 '문의함' 상자(시안 screen5 .reply .rq) — 날짜 줄 · 달 전체가 같은 모양을 쓴다. */
+    function buildReply(inquiry, reasonText) {
       var reply = el('div', 'foms-ip__reply');
       var rq = el('div', 'foms-ip__rq');
       var badge = el('span', 'foms-ip__badge is-check');
@@ -105,8 +105,40 @@
       var text = ' ' + reasonText + (inquiry && inquiry.message ? ' — "' + inquiry.message + '"' : '');
       rq.appendChild(document.createTextNode(text));
       reply.appendChild(rq);
-      if (btn.classList.contains('foms-ip__ask')) {
-        btn.replaceWith(reply);
+      return reply;
+    }
+
+    /** 달 전체 문의를 보낸 뒤 — 목록 칸에 상자를 더하고, 단추 자리는 '답을 기다립니다' 표시로 바꾼다. */
+    function markMonthAsked(btn, inquiry, reasonText) {
+      var list = root.querySelector('[data-ip-month-asks]');
+      var head = root.querySelector('[data-ip-month-head]');
+      if (list) {
+        var ln = el('div', 'foms-ip__ln');
+        if (inquiry && inquiry.id) ln.setAttribute('data-inq-id', String(inquiry.id));
+        ln.appendChild(buildReply(inquiry, reasonText));
+        list.insertBefore(ln, list.firstChild);
+        list.classList.add('foms-ip__card');
+        list.hidden = false;
+        if (head) head.hidden = false;
+      }
+      var wait = el('div', 'foms-ip__reply');
+      wait.setAttribute('data-ip-month-wait', '');
+      var rq = el('div', 'foms-ip__rq');
+      var badge = el('span', 'foms-ip__badge is-check');
+      badge.appendChild(icon('far fa-comment-dots'));
+      badge.appendChild(document.createTextNode('문의함 · 답을 기다립니다'));
+      rq.appendChild(badge);
+      wait.appendChild(rq);
+      btn.replaceWith(wait);
+      if (list && !list.hidden) list.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** 보낸 줄의 단추 자리에 '문의함' 상자를 둔다. 달 전체 단추는 목록 칸 쪽으로 보낸다. */
+    function markAsked(btn, inquiry, reasonText) {
+      if (btn.hasAttribute('data-ip-month')) {
+        markMonthAsked(btn, inquiry, reasonText);
+      } else if (btn.classList.contains('foms-ip__ask')) {
+        btn.replaceWith(buildReply(inquiry, reasonText));
       }
     }
 

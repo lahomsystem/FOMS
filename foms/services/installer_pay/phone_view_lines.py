@@ -210,6 +210,11 @@ def _ref_key(ref: Mapping[str, Any]) -> tuple:
             to_int(order_id) if order_id not in (None, "") else None, str(ref.get("item_name") or ""))
 
 
+def is_month_wide(ref: Mapping[str, Any]) -> bool:
+    """'달 전체' 문의(빠진 날 등)는 가리킬 줄이 없다 — 날짜 줄이 아니라 달 화면 아래에 따로 보인다."""
+    return not ref.get("day") and not ref.get("kind")
+
+
 def _asked_text(stamp: Any, today: date) -> str:
     """``"2031-05-03 14:02"`` → 오늘이면 ``"오늘 14:02"``, 아니면 ``"5/3 14:02"``."""
     text = str(stamp or "")

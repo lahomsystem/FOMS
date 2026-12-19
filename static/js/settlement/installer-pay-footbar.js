@@ -114,7 +114,7 @@
     var bar = el('span', 's-ip-closebar');
     var anyone = (data.people || [])[0] || {}, day = anyone.closed_at ? P.kstDay(anyone.closed_at) : '';
     var people = Number(c.people) || 0, paid = Number(c.paid) || 0, allPaid = people > 0 && paid >= people;
-    add(bar, P.chip(label + ' 마감함 · 기사님 폰에서 볼 수 있습니다', 'ok'));   // 시안 873 — 마감한 날짜는 붙이지 않는다
+    add(bar, P.chip(label + ' 마감함', 'ok'));   // 시안 873 — 마감한 날짜는 붙이지 않는다
     if (paid) bar.appendChild(P.chip(allPaid ? '돈 드림 · ' + lastPaidDay(ctx) : won(people) + '명 중 ' + won(paid) + '명 돈 드림', 'info'));
     var pb = button(allPaid ? '돈 드림 표시함' : '돈 드림 표시', 'paid-all');   // 사장님 답(12-10) — 정산 보는 사람 모두
     pb.disabled = allPaid || !P.unpaidPeople(ctx).length;
@@ -145,7 +145,7 @@
       return;
     }
     if (left) add(msg, el('b', '', '아직 ' + won(left) + '명 남았습니다'), ' 모두 확인해야 마감할 수 있습니다.');
-    else msg.textContent = '모두 확인했습니다. 마감하면 금액을 더 고칠 수 없고, 기사님 폰에 명세서가 열립니다.';
+    else msg.textContent = '모두 확인했습니다. 마감하면 금액을 더 고칠 수 없고, 기사님 폰에도 \'마감\'으로 보입니다.';
     var why = (c.blocked || []).filter(function (b) { return !(left && b.code === 'NOT_CHECKED'); })
       .map(function (b) { return P.blockText(b, data); }).filter(Boolean);
     if (why.length) add(msg, ' ', el('span', 's-ip-why', why.join(' · ')));
