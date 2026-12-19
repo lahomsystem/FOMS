@@ -484,7 +484,11 @@
 /* 사진 줄 맨 앞의 펜 기록 한 장(설계서 2026-12-19 §6-6 · 시안 tablet-pen-final-multi-6 88-90줄) — 딱지는 옆 '수정완료' 딱지와 같은 자리에
    펜 보라(#7c3aed), 칸 테두리 2px 보라, 아래 이름 "펜 기록 · 요청한 사람"(글 #6d28d9 굵게). 누르면 지금 사진과 같이 크게 보기. */
 .dfr-pen-tag {
+    padding: 0.35em 0.65em; /* 시안 85-88줄 .badge 값 그대로 — style-pro-max.css .badge(6px 10px · 600)를 따르면 23px 로 커진다 */
     font-size: calc(10.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: normal;
     z-index: 5;
     background-color: #7c3aed;
 }

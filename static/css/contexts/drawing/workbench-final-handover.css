@@ -100,6 +100,11 @@
 /* 펜 화면 겉틀 — 화면 위를 덮는다(parts.css · pen-record.css 가 안쪽 모양을 맡는다). */
 .dw-fp-host[hidden] { display: none; }
 .dw-fp-host .pp-view { position: fixed; inset: 0; z-index: 1080; }
+/* 펜 굵기 밀대 — 시안 tablet-pen-final-multi-2 34줄은 밀대가 129px(글자 13.33px)이다. 생산 펜 화면은 묶음 120px(밀대 92px)이라 이 겉틀 안에서만 넓힌다.
+   묶음 폭 = 밀대 129 + 틈 4 + 점 24 = 157. 지우개로 바꿔도 머리 줄 단추가 안 움직이게 바깥 묶음 폭도 같이 맞춘다. */
+.dw-fp-host .pp-wkit { min-width: 157px; }
+.dw-fp-host .pp-wsl { width: 157px; }
+.dw-fp-host .pp-wr { font-size: calc(13.3333px * var(--foms-fs, 1)); }
 html.dw-fp-open, html.dw-fp-open body { overflow: hidden; }
 .dw-fh-btn:disabled, .dw-fh-btn[disabled],
 .dw-fh-btn:disabled:hover, .dw-fh-btn[disabled]:hover {

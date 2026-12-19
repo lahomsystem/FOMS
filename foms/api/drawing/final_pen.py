@@ -157,8 +157,7 @@ def api_order_final_pen_put(order_id: int):
             raise pen.FinalPenRefusal("DRAWING_NOT_CURRENT")
         payload, status = perform_drawing_transfer(
             db, order, order_id, user, user.id, note=pen.TRANSFER_NOTE, mode="",
-            files=pen.transfer_files(new_key, number, key),
-            prepare_structured=pen.keep_identity(pen.current_entry(order.structured_data, key), new_key))
+            files=pen.transfer_files(new_key, number, key))   # 신원 · 공장 잇기는 전달 길(최종 도면 올림)이 한 곳에서 한다
     except _Unauthorized:
         db.rollback()
         pen.discard_picture(new_key)

@@ -134,3 +134,5 @@
 .pp-rq__pen[hidden] { display: none; }
 .pp-rq__pen .pp-rq__thumb { width: auto; }
 .pp-rq__pen-cap { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); }
+/* 같은 창 제목 줄 — 시안 5번은 제목(22px)이 높이 32px 인데, 실제는 제목 태그(h2)의 줄 높이 1.2 를 따라 26px 이다. 이 창에서만 1.45 로 맞춘다(22 × 1.45 = 31.9) */
+.foms-prod-home .pp-modal.pp-rq .foms-prod-change-modal__title { line-height: 1.45; }

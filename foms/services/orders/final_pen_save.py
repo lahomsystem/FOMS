@@ -194,6 +194,29 @@ def keep_identity(old_entry: dict[str, Any], new_key: str) -> Callable[[dict[str
     return _prepare
 
 
+def keep_picked_identity(picks: dict[str, str], old_files: list[Any]) -> Callable[[dict[str, Any]], None]:
+    """최종 도면 올림 전체(손 파일 · 펜 저장 공통)의 신원 잇기 — 파일마다 고른 도면(``replace_of``)의 신원 · 공장을 새 줄이 이어받는다.
+
+    Args:
+        picks: ``collect_picks`` 결과 ``{새 key: 바꿀 도면 key 또는 "NEW"}``. ``NEW`` · 지금 목록에 없는 key 는 건너뛴다(더하는 줄은 새 장).
+        old_files: 전달 계산 전의 지금 도면 목록(날 줄).
+    """
+    steps = []
+    for new_key, old_key in picks.items():
+        if old_key == "NEW":
+            continue
+        for entry in old_files:
+            if isinstance(entry, dict) and str(entry.get("key") or "").strip() == old_key:
+                steps.append(keep_identity(copy.deepcopy(entry), new_key))
+                break
+
+    def _prepare(sd: dict[str, Any]) -> None:
+        for step in steps:
+            step(sd)
+
+    return _prepare
+
+
 def discard_picture(key: str) -> None:
     """전달이 거절 · 실패한 뒤 올려 둔 합친 그림을 지운다(실패해도 응답에는 영향 없음 — 남은 고아 파일은 로그로 찾는다)."""
     if not key:
@@ -217,6 +240,7 @@ __all__ = [
     "enabled",
     "is_final_step",
     "keep_identity",
+    "keep_picked_identity",
     "read_ink",
     "sheets",
     "store_final_picture",
