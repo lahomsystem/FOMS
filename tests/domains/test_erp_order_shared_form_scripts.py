@@ -1829,7 +1829,7 @@ def test_measurement_dashboard_consumes_focus_order_deeplink() -> None:
     root = Path(__file__).resolve().parents[2]
     dash = (root / "static/js/measurement/dashboard.js").read_text(encoding="utf-8")
 
-    idx_today = dash.index("todayEl.scrollIntoView")
+    idx_today = dash.index("centerInScroller(todayEl)")
     idx_focus = dash.index("focus_order")
     assert idx_today < idx_focus  # today 스크롤보다 뒤 = 우선권
     assert r"/^\d+$/.test(focusOrder)" in dash

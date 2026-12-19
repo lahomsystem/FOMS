@@ -225,7 +225,21 @@
         const todayEl =
             document.querySelector('[data-measurement-date-chip="' + config.todayDate + '"]') ||
             document.getElementById('date-' + config.todayDate);
-        if (todayEl) todayEl.scrollIntoView({ block: 'center' });
+        // scrollIntoView 는 창 전체를 굴린다. 가장 가까운 굴러가는 부모 칸만 굴려 가운데에 맞춘다.
+        function centerInScroller(el) {
+            for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+                const cs = getComputedStyle(p);
+                const sy = /(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight;
+                const sx = /(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth;
+                if (!sy && !sx) continue;
+                const pr = p.getBoundingClientRect();
+                const r = el.getBoundingClientRect();
+                if (sy) p.scrollTop += r.top - pr.top - (p.clientHeight - r.height) / 2;
+                if (sx) p.scrollLeft += r.left - pr.left - (p.clientWidth - r.width) / 2;
+                return;
+            }
+        }
+        if (todayEl) centerInScroller(todayEl);
 
         // ── 2. 초기 색상 적용 ──
 

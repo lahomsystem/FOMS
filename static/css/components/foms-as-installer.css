@@ -147,7 +147,7 @@
 /* 완결 · 미결 창 */
 .asi-vsheet { position: fixed; inset: 0; z-index: 1040; background: rgba(20, 24, 36, .45); display: flex; align-items: flex-end; }
 .asi-vsheet[hidden] { display: none; }
-.asi-vbox { width: 100%; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 18px 16px calc(16px + var(--foms-safe-area-bottom, 0px)); color: #1f2430; }
+.asi-vbox { width: 100%; max-height: calc(92vh / var(--foms-ui-zoom, 1)); overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 18px 16px calc(16px + var(--foms-safe-area-bottom, 0px)); color: #1f2430; }
 .asi-vbox h3 { margin: 0; font-size: calc(20px * var(--foms-fs, 1)); font-weight: 800; }
 .asi-vbox h3.ok { color: #1f7a45; }
 .asi-vbox h3.ng { color: #b42345; }

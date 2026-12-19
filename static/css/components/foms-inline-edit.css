@@ -39,6 +39,7 @@
 
 .foms-inline-toast.is-visible {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .foms-inline-toast__undo {
