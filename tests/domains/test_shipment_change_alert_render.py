@@ -163,7 +163,8 @@ def test_unacked_change_renders_banner_chip_pointing_at_live_anchor(client):
     body = _dashboard(client)
 
     assert "data-shipment-change-banner" in body
-    assert "현재 목록에서 시공일이 변경된 건" in body
+    assert "시공일 바뀐 건" in body
+    assert "erp-ship-change-banner__n" in body  # 건수 알약(한 줄 띠, 2026-12-19)
     assert f'<span data-shipment-change-count>1</span>건' in body
     assert "배너대상고객" in body
 
@@ -414,9 +415,9 @@ def test_chip_click_replays_landing_flash_even_on_same_hash():
 # 6. 핀 동기 — 손댄 자산의 ?v 가 저장소 전체에서 일치해야 한다
 # --------------------------------------------------------------------------- #
 def test_extras_css_pin_bumped_and_unique():
-    """dashboard-table-extras.css 는 20261215a 로 범프되고(12-15 AS 내용 창 입력 칸 고정) 옛 핀이 남아 있지 않다(2026-11-23 PC 카드 모양 — 칸 세로 선을 인라인에서 옮김)."""
+    """dashboard-table-extras.css 는 20261219a 로 범프되고(12-19 시공일 바뀐 건을 한 줄 띠로 · 12-15 AS 내용 창 입력 칸 고정) 옛 핀이 남아 있지 않다(2026-11-23 PC 카드 모양 — 칸 세로 선을 인라인에서 옮김)."""
     main = _read(DASHBOARD_MAIN)
-    assert "dashboard-table-extras.css') }}?v=20261215a" in main
+    assert "dashboard-table-extras.css') }}?v=20261219a" in main
     assert "dashboard-table-extras.css') }}?v=20260805a" not in main
     # 새 규칙이 실제로 그 시트에 있어야 한다(핀만 올리고 내용이 없으면 배지가 무스타일).
     css = _read(EXTRAS_CSS)
