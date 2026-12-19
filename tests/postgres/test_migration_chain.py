@@ -127,6 +127,11 @@ def migration_chain_url(pg_admin_url: URL) -> Iterator[URL]:
             conn.close()
 
 
+# 모델에 선언하지 않고 DB(트리거)가 채우는 칸 — create_all 에는 없고 마이그레이션 head 에만 있다(migrations/env.py
+# 의 autogenerate 제외와 같은 목록). "create_all 과 같은 꼴" 견주기에서 뺀다.
+_DB_ONLY_COLUMNS = frozenset({("orders", "erp_search_text"), ("orders", "erp_search_text_contact")})
+
+
 def _column_fingerprint(engine) -> dict[tuple[str, str], tuple[str, str, str]]:
     """``{(table, column): (data_type, is_nullable, default)}`` 지문.
 
@@ -135,7 +140,7 @@ def _column_fingerprint(engine) -> dict[tuple[str, str], tuple[str, str, str]]:
 
     Returns:
         public 스키마 전 컬럼의 지문. ``alembic_version`` 은 왕복 중 내용만 바뀌는
-        메타 테이블이라 제외한다.
+        메타 테이블이라, ``_DB_ONLY_COLUMNS`` 는 모델에 없는 칸이라 제외한다.
     """
     with engine.connect() as conn:
         rows = conn.execute(
@@ -146,7 +151,7 @@ def _column_fingerprint(engine) -> dict[tuple[str, str], tuple[str, str, str]]:
                 "WHERE table_schema = 'public' AND table_name <> 'alembic_version'"
             )
         ).all()
-    return {(row[0], row[1]): (row[2], row[3], row[4]) for row in rows}
+    return {(row[0], row[1]): (row[2], row[3], row[4]) for row in rows if (row[0], row[1]) not in _DB_ONLY_COLUMNS}
 
 
 def _index_names(engine) -> set[str]:
