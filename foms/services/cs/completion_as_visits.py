@@ -93,15 +93,20 @@ def can_see_visit(user: Any, order: Any, installer: str) -> bool:
     return bool(is_order_related_to_user(order, user, scope="sales"))
 
 
+def verdict_visit_day(verdict_entry: dict[str, Any]) -> str:
+    """판정 기록이 줄이 될 수 있으면 그 KST 날짜, 아니면 빈 글(판정 값 · 시각을 본다)."""
+    if verdict_entry.get("verdict") not in ("resolved", "unresolved"):
+        return ""
+    return kst_parts(verdict_entry.get("ts"))[0]
+
+
 def build_visit_row(order: Any, sd: dict[str, Any], entries: list[dict[str, Any]], verdict_entry: dict[str, Any],
                     workers: list[str]) -> dict[str, Any] | None:
     """판정 기록 하나 → 완료 탭 한 줄(사진은 나중에 채운다)."""
+    if not verdict_visit_day(verdict_entry):
+        return None
     verdict = verdict_entry.get("verdict")
-    if verdict not in ("resolved", "unresolved"):
-        return None
     day, clock = kst_parts(verdict_entry.get("ts"))
-    if not day:
-        return None
     try:
         round_no = int(verdict_entry.get("round") or 1)
     except (TypeError, ValueError):
@@ -166,7 +171,9 @@ def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = ""
     if focus_order_id:
         q = q.filter(Order.id == focus_order_id)
     slim = q.with_entities(Order.id, Order.structured_data["shipment"]["as_log"]).all()
-    hit_ids = [oid for oid, log in slim if _has_verdict(log)]
+    # 줄이 되는 조건(판정 값 · 날짜 · 기간)은 모두 as_log 안에 있다. 기간에 줄이 생길 주문만 통째로 읽어,
+    # 판정 기록이 해마다 쌓여도 "최근 30일" 화면이 읽는 양이 늘지 않게 한다(2026-12-19).
+    hit_ids = [oid for oid, log in slim if _has_verdict_in_period(log, period, today)]
     if not hit_ids:
         return []
     orders = db.query(Order).filter(Order.id.in_(hit_ids)).all()
@@ -194,12 +201,19 @@ def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = ""
     return rows
 
 
-def _has_verdict(log: Any) -> bool:
-    """JSON 경로 결과(문자열일 수 있다)에 지워지지 않은 판정 기록이 있는지."""
+def _has_verdict_in_period(log: Any, period: str, today: datetime.date) -> bool:
+    """JSON 경로 결과에 그 기간의 줄이 될 판정 기록이 있는지(``load_as_visits`` 의 줄 조건과 같다)."""
     if isinstance(log, str):
         log = _loads(log)
-    return isinstance(log, list) and any(
-        isinstance(e, dict) and e.get("type") == VERDICT_TYPE and not e.get("deleted") for e in log)
+    if not isinstance(log, list):
+        return False
+    for e in log:
+        if not isinstance(e, dict) or e.get("deleted") or e.get("type") != VERDICT_TYPE:
+            continue
+        day = verdict_visit_day(e)
+        if day and _in_period(day, period, today):
+            return True
+    return False
 
 
 def _loads(raw: str) -> Any:
