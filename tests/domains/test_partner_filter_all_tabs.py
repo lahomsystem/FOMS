@@ -102,6 +102,7 @@ def test_as_alert_keeps_its_mark_when_sent_to_the_right_tab(auth_client, scoped_
     orgs, ids = scoped_orders
     row = db_session.get(Order, ids[1][4])  # 다른 회사(1)의 AS 주문을 '완료' 탭 주문으로
     row.status, row.as_completed_date = "AS_COMPLETED", get_today_kst().isoformat()
+    row.as_axis_status = "COMPLETED"  # 완료 탭은 AS 축 칸도 본다(AS-AXIS-01)
     oid = row.id
     db_session.commit()
     auth_client.get(f"/erp/as?partner_org={orgs[0]}")  # 회사 0 을 골라 둔다(쿠키)
@@ -111,6 +112,10 @@ def test_as_alert_keeps_its_mark_when_sent_to_the_right_tab(auth_client, scoped_
         from flask import request
         from foms.services.common.partner_order_filter import partner_filter_value
         assert partner_filter_value(request) == ""  # 다시 보낸 화면에서도 그 한 번은 쿠키를 쉰다
+    body = auth_client.get(sent.location).get_data(as_text=True)
+    assert "SCOPE-COMPANY-1-AS_RECEIVED" in body  # 다시 보낸 완료 탭 화면을 실제로 불러 그 주문이 서는지 잰다(12-19 판정 #60)
+    unmarked = sent.location.replace("&from_alert=1", "").replace("from_alert=1&", "")
+    assert "SCOPE-COMPANY-1-AS_RECEIVED" not in auth_client.get(unmarked).get_data(as_text=True)  # 대조: 표시를 떼면 거른다
     plain = auth_client.get(f"/erp/as?focus_order={oid}")
     assert plain.status_code == 200  # 표시 없는 길은 10-29 설계대로 거른다 — 다른 회사 주문이라 그 탭으로 보내지도 않는다
 
