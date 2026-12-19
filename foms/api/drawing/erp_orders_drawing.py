@@ -27,7 +27,10 @@ from foms.api.notifications import (
     resolve_notification_recipient_user_ids,
     invalidate_badge_cache_for_user_ids,
 )
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
+from foms.services.notifications.realtime_notifications import (
+    emit_erp_notification_to_users,
+    emit_production_drawing_changed,
+)
 from foms.services.notifications.drawing_notice_target import drawing_notice_target
 from foms.services.notifications.facts import make_facts
 from foms.services.notifications.recipients import fan_out_new_notification
@@ -592,6 +595,10 @@ def perform_drawing_transfer(
         db=db,  # 호출자 소유 세션 — get_db() 를 부르면 teardown 이 호출자 인스턴스를 detach 한다.
     )
     db.commit()
+    if hotfix:
+        # 생산 · 시공 단계 주문의 도면이 바로 바뀌었다 — 열려 있는 태블릿 판이 1~2초 안에 새 도면 카드로 바꿔 끼우게 신호만 쏜다
+        # (주문 번호만 · 실패해도 전달은 끝난 일 — emit_production_drawing_changed 는 예외를 올리지 않는다).
+        emit_production_drawing_changed(order_id)
     if fix_result and fix_result.get('remake_to_factory'):
         _notify_remake_to_factory(db, order, actor_uid if actor_uid is not None else user_id)
     # 도메인-스코프: 도면 전달 완료는 workflow.stage를 바꾸지 않고 drawing_status만
@@ -1013,6 +1020,8 @@ def api_order_cancel_transfer(order_id):
                 logger.warning("cancel-transfer notification build failed: %s", _notif_err, exc_info=True)
 
         db.commit()
+        if is_drawing_hotfix_stage(order):  # 생산 · 시공 단계에서 전달을 취소하면 확정 도면이 옛것으로 돌아간다 — 열린 판도 바꿔 끼운다
+            emit_production_drawing_changed(order_id)
         # 도메인-스코프: 도면 전달 취소도 stage 무변경(drawing_status 복원만)
         # → 도면·주문 목록만 무효화.
         from foms.services.common.dashboard_cache import (

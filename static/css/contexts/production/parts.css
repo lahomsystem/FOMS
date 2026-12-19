@@ -105,6 +105,8 @@
 .pp-chg { flex-shrink: 0; font-style: normal; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-danger); }
 .pp-card .fph-dr__pr { -webkit-line-clamp: 1; line-clamp: 1; }
 .pp-replaced { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-danger); } /* 바뀐 도면 = 바뀜 경고(G6) */
+/* "방금 도면 바뀜" 표(parts-live.js — 이 기기 · 크게 보기를 누르면 지움). 서버가 그리는 빨간 '도면 바뀜'(.pp-chg)과 따로 — 남색 바탕 알약 */
+.pp-fresh { align-self: flex-start; margin: 1px 0; padding: 1px 10px; border-radius: 999px; background: var(--fph-need-50); color: var(--fph-need-700); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.5; }
 .pp-by { margin: 1px 0 2px; }
 .fph-parts .fph-by i, .pp-view .fph-by i { font-size: calc(13px * var(--foms-fs, 1)); }
 .fph-parts .fph-wi small { font-size: calc(13px * var(--foms-fs, 1)); }

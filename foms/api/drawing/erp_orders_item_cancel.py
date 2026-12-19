@@ -22,6 +22,8 @@ from db import get_db
 # 같은 패키지의 [수정 시작] · [수정 취소] API(erp_orders_drawing_fix.py)처럼 전달 API 모듈에서 가져온다.
 from foms.api.drawing.erp_orders_drawing import log_access
 from foms.services.audit_message_display import describe_order_action
+from foms.services.notifications.realtime_notifications import emit_production_drawing_changed
+from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
     DASHBOARD_FAMILY_DRAWING,
@@ -175,6 +177,8 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
         logger.warning("[ITEM_CANCEL] production change alert finalize failed", exc_info=True)
 
     order = db.get(Order, order_id)
+    if order is not None and (captured.get("summary") or {}).get("excluded_drawings") and is_drawing_hotfix_stage(order):
+        emit_production_drawing_changed(order_id)  # 확정 도면에서 장이 빠졌다 — 열린 생산 판의 그 카드도 바로 빠진다
     if order is not None:
         invalidate_order_dashboard_families(
             order, extra=(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_PRODUCTION, DASHBOARD_FAMILY_CONSTRUCTION))

@@ -17,11 +17,17 @@ from db import db_session, get_db
 from foms.services.auth.partner_scope import is_partner_user
 from foms.services.notifications.choice_catalog import item_key_for_type, users_who_turned_off
 from foms.services.notifications.muted_teams import is_notification_muted
+from foms.services.production.home_access import can_view_production_home
 from models import User
 
-__all__ = ["emit_erp_notification_to_users", "register_realtime_socketio_handlers", "user_room"]
+__all__ = ["PRODUCTION_DRAWING_EVENT", "PRODUCTION_FLOOR_ROOM", "emit_erp_notification_to_users",
+           "emit_production_drawing_changed", "register_realtime_socketio_handlers", "user_room"]
 
 USER_ROOM_PREFIX = "user_"
+#: 생산 화면을 보는 사람만 드는 방(서버가 정한 이름 하나 — 손님이 방 이름을 고르지 않는다) · 신호 이름.
+PRODUCTION_FLOOR_ROOM = "production_floor"
+PRODUCTION_DRAWING_EVENT = "production_drawing_changed"
+JOIN_PRODUCTION_FLOOR_EVENT = "join_production_floor"
 
 
 def user_room(user_id: Any) -> str:
@@ -60,6 +66,28 @@ def emit_erp_notification_to_users(user_ids: Any, payload: Any = None) -> int:
 
     logger.info("[realtime] erp_notification emit 완료: %d명 (urgent=%s)", sent, data.get("urgent"))
     return sent
+
+
+def emit_production_drawing_changed(order_id: Any) -> bool:
+    """생산 · 시공 단계 주문의 확정 도면이 바뀌었다고 생산 화면을 보는 사람에게 알린다(주문 번호만 — 고객 정보 없음).
+
+    열려 있는 태블릿 판이 이 신호를 받으면 바로 한 번 받아 와서 카드를 새 도면으로 바꾼다. 보내기에 실패해도(소켓 미초기화 ·
+    Redis 끊김) 도면 전달은 이미 끝났으므로 절대 예외를 올리지 않는다 — 못 받은 태블릿은 30초 받아 오기가 맞춘다.
+
+    Returns:
+        보냈으면 True, 못 보냈으면 False.
+    """
+    try:
+        payload = {"order_id": int(order_id)}
+        socketio = current_app.config.get("_SOCKETIO_INSTANCE")
+        if socketio is None:
+            logger.info("[realtime] production_drawing_changed 미전송(소켓 없음) — 30초 받아 오기가 맞춘다 (order=%s)", order_id)
+            return False
+        socketio.emit(PRODUCTION_DRAWING_EVENT, payload, room=PRODUCTION_FLOOR_ROOM)
+        return True
+    except Exception:  # noqa: BLE001 - 보내기 실패가 도면 전달을 깨면 안 된다
+        logger.warning("[realtime] production_drawing_changed 전송 실패 (order=%s)", order_id, exc_info=True)
+        return False
 
 
 def _drop_turned_off(user_ids: Any, notification_type: Any) -> list:
@@ -110,6 +138,18 @@ def register_realtime_socketio_handlers(socketio: Any) -> None:
         if not is_notification_muted(user):  # 시공팀은 개인 알림 방에 넣지 않는다(muted_teams)
             join_room(user_room(user_id))
         emit("connected", {"user_id": user_id, "message": "연결되었습니다."})
+        return None
+
+    @socketio.on(JOIN_PRODUCTION_FLOOR_EVENT)
+    def handle_join_production_floor():
+        """생산 화면을 볼 수 있는 직원만 도면 바뀜 신호 방에 넣는다(방 이름은 서버가 정한다 — 손님이 고르지 않는다)."""
+        user_id = session.get("user_id")
+        user = get_db().query(User).filter(User.id == user_id).first() if user_id else None
+        if user is None or not user.is_active or is_partner_user(user) or not can_view_production_home(user):
+            emit("production_floor", {"joined": False})
+            return None
+        join_room(PRODUCTION_FLOOR_ROOM)
+        emit("production_floor", {"joined": True})
         return None
 
     @socketio.on("disconnect")
