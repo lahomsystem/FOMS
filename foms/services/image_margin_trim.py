@@ -120,7 +120,7 @@ def _encode(image: "Image.Image", fmt: str, original: "Image.Image") -> bytes:
         save_kwargs = {}
         if original.mode == 'P' and 'transparency' in original.info:
             save_kwargs['transparency'] = original.info['transparency']
-        image.save(buffer, format='PNG', optimize=True, **save_kwargs)
+        image.save(buffer, format='PNG', **save_kwargs)
     return buffer.getvalue()
 
 
