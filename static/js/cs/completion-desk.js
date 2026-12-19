@@ -205,7 +205,17 @@
     desk.query = '';
     desk.as = 'all';
     desk.asShown = PAGE;
-    window.addEventListener('resize', function () { if (rootEl.isConnected) fit(rootEl); });
+    // resize 는 한 번만 붙이고, 지금 화면의 뿌리(window.__FOMS_CMP_DESK_ROOT)를 그때그때 쓴다(옛 뿌리를 붙잡지 않음).
+    window.__FOMS_CMP_DESK_ROOT = rootEl;
+    ns.fitDesk = fit;
+    if (!window.__FOMS_CMP_DESK_RESIZE_BOUND) {
+      window.__FOMS_CMP_DESK_RESIZE_BOUND = true;
+      window.addEventListener('resize', function () {
+        var cur = window.__FOMS_CMP_DESK_ROOT;
+        var cmp = window.FomsCompletion;
+        if (cur && cur.isConnected && cmp && cmp.fitDesk) cmp.fitDesk(cur);
+      });
+    }
     rootEl.addEventListener('click', function (event) {
       var calInput = event.target.closest('.foms-cmp-day.is-cal input');
       if (calInput && calInput.showPicker) { try { calInput.showPicker(); } catch (e) { /* 막힌 브라우저는 기본 동작 */ } return; }
