@@ -187,6 +187,7 @@ def test_생산_Blueprint_길은_다섯뿐(app) -> None:
         "erp_production_page.erp_production_print_sheet": "/erp/production/print/<int:order_id>",
         "erp_production_page.erp_production_part_thumb": "/erp/production/parts/thumb/<int:order_id>",
         "erp_production_page.erp_production_materials": "/erp/production/materials",
+        "erp_production_page.erp_production_materials_stats": "/erp/production/materials/stats",
     }
     stray = [r.rule for r in app.url_map.iter_rules()
              if r.rule.startswith((OLD_BOARD, OLD_SHEET))

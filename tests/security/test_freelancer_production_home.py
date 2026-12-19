@@ -101,8 +101,8 @@ _READ_ROUTES = {
     "erp_production_page.erp_production_home": _SCOPED,          # 탭 · 조각 · 판 · 숫자(view=counts) · ?order= (query 검사 + 들머리 거르기)
     "erp_production_page.erp_production_sheet_page": _SCOPED,    # URL 번호 검사 + 핸들러 user_can_read_order
     "erp_production_page.erp_production_print_sheet": _SCOPED,   # 같은 두 겹
-    **{f"erp_production_page.{n}": _DENIED for n in ("erp_production_part_thumb", "erp_production_materials")},    # 도면 카드 작은 그림 · 자재 목록 관리(2026-12-17)
-    **{f"production_materials.api_{n}": _DENIED for n in ("materials_list", "materials_free_names", "order_materials")},  # 자재(2026-12-17)
+    **{f"erp_production_page.{n}": _DENIED for n in ("erp_production_part_thumb", "erp_production_materials", "erp_production_materials_stats")},    # 도면 카드 작은 그림 · 자재 목록 관리(2026-12-17) · 자재 통계(12-19)
+    **{f"production_materials.api_{n}": _DENIED for n in ("materials_list", "materials_free_names", "materials_stats", "order_materials")},  # 자재(2026-12-17)
     "production_part_marks.api_part_marks_since": _DENIED,       # 도면 카드 30초 받아 오기
     "production_part_marks.api_part_mark_cancel_preview": _DENIED,  # [시작 취소] 창 미리 보기(2026-11-27 — 읽기 전용, 문은 카드 쓰기와 같다)
     "production_part_marks.api_part_mark_receivers": _DENIED,    # [담당 바꾸기 ›] 받을 사람 목록(2026-11-28 — 읽기 전용, 반장 · 관리자만)

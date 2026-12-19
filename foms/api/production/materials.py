@@ -5,12 +5,13 @@
 * ``PATCH /api/production/materials/<id>`` — 고치기. 몸에 읽어 온 ``updated_at`` 을 되돌려 보낸다(다르면 409 ``MATERIAL_CHANGED``).
 * ``POST /api/production/materials/reorder`` — 순서 바꾸기 ``{ids: [...]}``.
 * ``GET  /api/production/materials/free-names`` — 공장에서 직접 적은 이름(목록에 없는 것) 모음.
+* ``GET  /api/production/materials/stats?from=YYYY-MM-DD&to=YYYY-MM-DD&factory=0|1|2`` — 자재 통계(§7, 보기만).
 * ``POST /api/production/materials/promote`` — 직접 적은 이름 하나를 목록에 넣기 ``{name, unit, category?, pinned?}``.
 * ``GET  /api/orders/<id>/production/materials`` — 그 주문의 도면 장 목록 + 장마다 기록.
 * ``PUT  /api/orders/<id>/production/materials/<ident>`` — 한 장 통째 저장 ``{lines: [{material_id?, name?, unit?, model_no?, qty}], none: bool}``.
   ``<ident>`` 는 ``sheet:<id>`` · ``file:<key>`` 를 주소 글로 바꾼 것.
 
-스위치(``FOMS_PRODUCTION_MATERIALS``)가 꺼져 있으면 여덟 길 모두 없는 길과 같은 404 다. 쓰기 다섯은 다른 생산 쓰기처럼 before_request 의
+스위치(``FOMS_PRODUCTION_MATERIALS``)가 꺼져 있으면 아홉 길 모두 없는 길과 같은 404 다. 쓰기 다섯은 다른 생산 쓰기처럼 before_request 의
 CSRF · 정책 가드(매니페스트 두 곳 — ``PRODUCTION_EDIT``)가 먼저 건다. 거절 꼴 ``{"success": false, "data": {"code": ...}, "error": 글}``.
 이 모듈은 스위치 · 로그인 · 문 · 몸 읽기 · tx 만 맡는다. 함수 몸은 :mod:`foms.services.production.materials` · ``materials_write``.
 """
@@ -26,6 +27,7 @@ from db import get_db
 from foms.services.production import materials
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.materials import MaterialRefusal
+from foms.services.production.materials_stats import parse_query, stats
 from foms.services.production.materials_write import order_sheets, save_sheet
 from foms.services.production.write_access import can_write_production
 
@@ -134,6 +136,12 @@ def api_materials_reorder():
 def api_materials_free_names():
     """공장에서 직접 적은(목록에 없는) 자재 이름 모음 — 많이 쓴 차례."""
     return _read(lambda db, user: {"names": materials.free_names(db)})
+
+
+@production_materials_bp.route("/production/materials/stats", methods=["GET"])
+def api_materials_stats():
+    """자재 통계(§7) — 기간 · 공장을 골라 위 숫자 칸 · 제품별 1개당 · 많이 쓴 주문 · 모델 번호별 사용량을 한 번에."""
+    return _read(lambda db, user: stats(db, *parse_query(request.args)))
 
 
 @production_materials_bp.route("/production/materials/promote", methods=["POST"])
