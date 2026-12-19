@@ -955,13 +955,18 @@
    마크업 SSOT = templates/shipment/partials/shipment_change_macros.html.
    ============================================================= */
 
+/* 2026-12-19 사장님 시안 A — 큰 상자를 재시공 띠와 같은 높이의 한 줄 띠로 줄였다
+   (제목 · 건수 · 이름표 · 안내를 한 줄에, 많으면 다음 줄로 넘어간다). */
 .erp-ship-change-banner {
-  margin-bottom: 1rem;
-  padding: 12px 14px;
-  border: 1px solid var(--erp-danger, #ef4444);
-  border-left: 5px solid var(--erp-danger-dark, #dc2626);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 0.75rem;
+  padding: 6px 14px;
+  border: 1px solid #fca5a5;
   border-radius: var(--erp-radius-lg, 0.75rem);
-  background: var(--erp-danger-light, #fee2e2);
+  background: #fef2f2;
   color: var(--erp-danger-dark, #dc2626);
 }
 
@@ -969,26 +974,46 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
 }
 
 .erp-ship-change-banner__icon {
   flex: none;
-  font-size: 1.05rem;
+  font-size: calc(14px * var(--foms-fs, 1));
 }
 
 .erp-ship-change-banner__title {
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
   line-height: 1.35;
+  white-space: nowrap;
 }
 
-/* 칩 줄 — 좁은 폭에서도 가로 스크롤 없이 배너 안에서 접힌다(wrap). */
+.erp-ship-change-banner__n {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--erp-danger-dark, #dc2626);
+  color: var(--erp-text-white, #fff);
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 이름표 줄 — 좁은 폭에서도 가로 스크롤 없이 띠 안에서 접힌다(wrap). */
 .erp-ship-change-banner__chips {
   display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  min-width: 0;
+}
+
+.erp-ship-change-banner__hint {
+  margin-left: auto;
+  color: var(--erp-text-muted, #6b7280);
+  font-size: calc(12px * var(--foms-fs, 1));
+  white-space: nowrap;
 }
 
 .erp-ship-change-banner__overflow {
@@ -1003,14 +1028,14 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  padding: 4px 10px;
-  border: 1px solid var(--erp-danger-dark, #dc2626);
+  padding: 1px 10px;
+  border: 1px solid #fca5a5;
   border-radius: 999px;
   background: var(--erp-text-white, #fff);
   color: var(--erp-danger-dark, #dc2626);
-  font-size: 0.86rem;
+  font-size: calc(13px * var(--foms-fs, 1));
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.5;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
