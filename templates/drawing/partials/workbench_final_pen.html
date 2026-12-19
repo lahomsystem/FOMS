@@ -3,7 +3,7 @@
     겉틀 .foms-prod-page 안에 pp-view pp-view--pen 을 두어 생산 펜 화면과 같은 색 · 모양을 받는다. 장 목록은 GET /api/orders/<id>/final-pen.
     인라인 style · 인라인 script 없음 — 제어는 맨 아래에서 받는 static/js/drawing/foms-drawing-final-pen.js(펜 엔진 · 확대 JS · CSS 는 처음 누를 때). -#}
 <div class="dw-fp-host" data-dw-final-pen data-order-id="{{ order.id }}" hidden
-  data-css-parts="{{ url_for('static', filename='css/contexts/production/parts.css') }}?v=20261219a"
+  data-css-parts="{{ url_for('static', filename='css/contexts/production/parts.css') }}?v=20261219b"
   data-css-pen="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261219e"
   data-js-live="{{ url_for('static', filename='js/production/foms-production-pen-live.js') }}?v=20261210a"
   data-js-erase="{{ url_for('static', filename='js/production/foms-production-pen-erase.js') }}?v=20261219c"

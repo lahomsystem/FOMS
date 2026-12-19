@@ -209,7 +209,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     notes = json.loads(html_lib.unescape(re.search(r'data-notes="([^"]*)"', head).group(1)))
     assert [(n["id"], n["by"], n["view_url"]) for n in notes] == [(7, "김재단", NOTE["view_url"])] and 'data-note-id="7"' in head
     assert html.count("data-pp-note-req") == 1 and ">도면팀에 수정 요청</button>" in html and "data-pp-rq-pen hidden" in html
-    assert "foms-production-pen-owners.js?v=20261219a" in html and "data-notes" not in two
+    assert "foms-production-pen-owners.js?v=20261219b" in html and "data-notes" not in two
     for text in ("‹ 닫기", ">원본</button>", ">내 기록 쓰기</button>", ">취소</button>", ">펜</button>", ">형광펜</button>",
                  ">텍스트</button>", ">화살표</button>", ">지우개</button>", ">저장</button>", "쓴 것을 버릴까요?", "저장하지 않은 기록이 사라져요.",
                  ">계속 쓰기</button>", ">버리기</button>"):
@@ -462,7 +462,8 @@ def test_내_기록을_고르면_도면팀에_수정_요청_창에_내_펜_기�
     assert (opened["names"], opened["show"], opened["req"], opened["meta"]) == (["원본", "김재단"], "me", False, "김재단 11/27 16:40")
     assert (orig["show"], orig["req"], orig["src"], orig["meta"]) == ("orig", True, opened["view_url"], None)  # 원본을 고르면 숨김
     assert (mine["show"], mine["req"], mine["src"]) == ("me", False, NOTE["view_url"])
-    assert asked["rq"] == {"open": True, "hidden": False, "img": NOTE["view_url"], "cap": "도면 1 · 김재단 11/27 16:40"}
+    assert asked["rq"] == {"open": True, "hidden": False, "cap": "펜 기록 붙음 · 도면 1 · 김재단 11/27 16:40"}  # 그림은 글 한 줄로 바뀌고 큰 칸이 보인다
+    assert asked["big"] == {"hidden": False, "src": NOTE["view_url"]}  # 위쪽 단추로 열면 펜 기록이 합쳐진 그림을 크게
     assert asked["pen_note"] == {"pen_note": {"note_id": 7}}  # 보낼 때 몸에 붙는 것(drawing-request.js body())
     req = (JS / "foms-production-drawing-request.js").read_text(encoding="utf-8")
     assert "window.FomsPenOwners ? window.FomsPenOwners.penNote(state) : null" in req
@@ -470,7 +471,24 @@ def test_내_기록을_고르면_도면팀에_수정_요청_창에_내_펜_기�
 
 def test_아래_줄_도면_수정_요청은_펜_기록_없이_그대로(client, cohort, monkeypatch, tmp_path) -> None:
     page = _page(client, monkeypatch, tmp_path, first=True)
-    asked = _run(page, [{"do": "open", "no": 1}, {"do": "click", "v": "[data-pp-v-req]"}], rq=True)[-1]
+    out = _run(page, [{"do": "open", "no": 1}, {"do": "click", "v": "[data-pp-v-req]"}], rq=True)
+    asked, opened_src = out[-1], out[0]["view_url"]
     assert (asked["rq"]["open"], asked["rq"]["hidden"], asked["pen_note"]) == (True, True, {})
+    assert asked["big"] == {"hidden": False, "src": opened_src}  # 아래 줄로 열면 원본 그림을 크게
     pen = (JS / "foms-production-pen.js").read_text(encoding="utf-8")
     assert "NOTE_CHANGED: '다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요.'" in pen
+
+
+def test_수정_요청_창에_고른_도면_큰_그림_칸이_있고_고른_도면에_따라_그림이_바뀐다() -> None:
+    tpl = (ROOT / "templates/production/partials/home_parts_overlays.html").read_text(encoding="utf-8")
+    scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
+    css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
+    js = (JS / "foms-production-rq-image.js").read_text(encoding="utf-8")
+    modal = tpl[tpl.index('id="foms-part-request-modal"'):]
+    assert modal.index("data-pp-rq-picks") < modal.index("data-pp-rq-big") < modal.index("data-pp-rq-note")  # 고르기 단추 아래 · 사유 위
+    assert '<div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>' in modal and "data-pp-rq-pen-img" not in tpl
+    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}?v=20261219a" in scripts
+    assert ".pp-rq__big img { display: block; width: 100%; max-height: 40vh; object-fit: contain;" in css and "style=" not in modal.split("data-pp-rq-big")[1][:120]
+    # 도면을 바꿔 누르면 그림도 바뀐다: 펜 기록 그림(FomsPenOwners.penUrl) → 없으면 카드 원본 주소(data-view-url), 못 읽으면 숨김
+    assert "owners.penUrl(st, opt)" in js and "attr(cardOf(st, opt), 'data-view-url')" in js and "img.addEventListener('error', hide)" in js
+    assert "t.closest('[data-pp-rq-no]')" in js and "Promise.resolve().then(render)" in js and "jQuery" not in js and len(js.splitlines()) < 300

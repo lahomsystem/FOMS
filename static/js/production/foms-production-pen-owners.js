@@ -16,7 +16,7 @@
   if (bound.owners === root) { return; }
   bound.owners = root;
 
-  var TEXT = { write: '내 기록 쓰기', edit: '내 기록 고치기', orig: '원본', tag: '생산 기록', label: ' 펜 기록' };
+  var TEXT = { write: '내 기록 쓰기', edit: '내 기록 고치기', orig: '원본', tag: '생산 기록', attached: '펜 기록 붙음' };
   var KEYS = ['data-note-id', 'data-note-v', 'data-note-by', 'data-note-at', 'data-note-url'];
 
   function toArr(list) { return [].slice.call(list || []); }
@@ -150,10 +150,16 @@
     var got = api && typeof api.state === 'function' ? penPick(api.state()) : null;
     box.hidden = !got;
     if (!got) { return; }
-    var img = box.querySelector('[data-pp-rq-pen-img]');
-    var cap = box.querySelector('[data-pp-rq-pen-cap]');
-    if (img) { img.src = got.note.view_url; img.alt = '도면 ' + got.no + ' ' + (got.note.by || '') + TEXT.label; }
-    if (cap) { cap.textContent = '도면 ' + got.no + ' · ' + ((got.note.by || '') + ' ' + (got.note.at || '')).trim(); }
+    var cap = box.querySelector('[data-pp-rq-pen-cap]'); // 그림은 위 큰 칸(rq-image.js) — 여기는 글 한 줄
+    if (cap) { cap.textContent = TEXT.attached + ' · 도면 ' + got.no + ' · ' + ((got.note.by || '') + ' ' + (got.note.at || '')).trim(); }
+  }
+  // 수정 요청 창의 큰 그림(rq-image.js)이 묻는다 — 위쪽 [도면팀에 수정 요청]으로 열었고 그 도면에 내 기록(그림 있는 것)이 있으면 합친 그림 주소
+  function penUrl(st, opt) {
+    if (!st || !opt || !st.opener || !st.opener.hasAttribute || !st.opener.hasAttribute('data-pp-note-req')) { return ''; }
+    var board = window.FomsPartsBoard;
+    var card = cardOf(st.orderId, opt, board && typeof board.current === 'function' ? board.current() : null);
+    var mine = card && owner(seen(card), me());
+    return mine && Number(mine.id) > 0 ? mine.view_url : '';
   }
 
   root.addEventListener('click', function (e) {
@@ -172,5 +178,5 @@
     if (t.closest('[data-pp-v-req]') || t.closest('[data-pp-rq-no]')) { Promise.resolve().then(renderRq); } // 수정 요청 JS 가 창을 그린 뒤
   });
 
-  window.FomsPenOwners = { first: first, src: src, render: render, done: done, penNote: penNote, renderRq: renderRq };
+  window.FomsPenOwners = { first: first, src: src, render: render, done: done, penNote: penNote, renderRq: renderRq, penUrl: penUrl };
 })();

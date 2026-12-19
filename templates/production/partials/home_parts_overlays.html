@@ -36,7 +36,8 @@
 {% if part_board.can_request %}
 {#- [도면 수정 요청] 창(설계서 2026-11-25 §2-4 · §10 · N3) — 위 확인 창과 같은 겉틀. 관리자 · 반장 · 파트 계정에게만(읽기 전용은 창 0).
     고르기 · 사진 칸 · 보내기는 foms-production-drawing-request.js 가 그린다(크게 보기 아래 줄 단추 — 지금 장 카드의 data-pp-req-opts). 사진 칸은 앨범에서도 고르게
-    data-foms-no-capture(공용 photo-capture.js 가 카메라만 강제하는 함정). -#}
+    data-foms-no-capture(공용 photo-capture.js 가 카메라만 강제하는 함정). 고르기 단추 아래 큰 그림 칸(data-pp-rq-big)은 foms-production-rq-image.js 가 채운다 —
+    위쪽 [도면팀에 수정 요청]으로 열고 내 기록이 있으면 펜 기록이 합쳐진 그림, 아니면 원본 · 그림이 없거나 못 읽으면 숨김. -#}
 <div id="foms-part-request-modal" class="foms-prod-change-modal pp-modal pp-rq" data-pp-rq role="dialog" aria-modal="true" aria-labelledby="foms-part-request-title" hidden>
   <div class="foms-prod-change-modal__dialog">
     <div class="foms-prod-change-modal__head">
@@ -46,12 +47,11 @@
     <div class="pp-rq__body">
       <p class="pp-rq__label" id="pp-rq-pick-label">어느 도면인가요?</p>
       <div class="pp-rq__picks" role="group" aria-labelledby="pp-rq-pick-label" data-pp-rq-picks></div>
+      <div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>
       <label class="pp-rq__label" for="pp-rq-note">사유 <span class="pp-rq__must">꼭 적어 주세요</span></label>
       <textarea class="pp-rq__note" id="pp-rq-note" rows="3" data-pp-rq-note></textarea>
-      {% if flag_pen_record %}{#- 내 펜 기록 줄(설계서 2026-12-19 §6-4 · 시안 ⑤) — 위쪽 [도면팀에 수정 요청]으로 열고 고른 도면에 내 기록이 있을 때만(pen-owners.js) -#}
+      {% if flag_pen_record %}{#- 내 펜 기록 줄(설계서 2026-12-19 §6-4 · 시안 ⑤) — 위쪽 [도면팀에 수정 요청]으로 열고 고른 도면에 내 기록이 있을 때만(pen-owners.js). 그림은 위 큰 칸이 보이고 여기는 글 한 줄 -#}
       <div class="pp-rq__pen" data-pp-rq-pen hidden>
-        <span class="pp-rq__label">내 펜 기록이 붙어요</span>
-        <span class="pp-rq__thumb"><img alt="" data-pp-rq-pen-img></span>
         <span class="pp-rq__pen-cap" data-pp-rq-pen-cap{{ no_tr() }}></span>
       </div>{% endif %}
       <div class="pp-rq__photo">

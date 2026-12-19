@@ -179,7 +179,7 @@ img.getBoundingClientRect = () => { // 확대 transform(scale)을 따른다 — 
 const textBox = viewer.querySelector('[data-pp-ptext]');
 if (textBox) { textBox.value = ''; textBox.style = {}; }
 
-['parts-viewer', 'parts-zoom', 'pen-owners'].concat(want.rq ? ['drawing-request'] : []).forEach((n) => runFile('static/js/production/foms-production-' + n + '.js')); // 펜 켬 화면처럼 이름 단추 JS 도(12-19) · want.rq = 수정 요청 창 JS
+['parts-viewer', 'parts-zoom', 'pen-owners'].concat(want.rq ? ['drawing-request', 'rq-image'] : []).forEach((n) => runFile('static/js/production/foms-production-' + n + '.js')); // 펜 켬 화면처럼 이름 단추 JS 도(12-19) · want.rq = 수정 요청 창 JS
 const q =(sel) => viewer.querySelector(sel);
 const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''); const meId = () => String(ctx.FomsPartsBoard.cfg.me_id); const meOr = (v) => (v === meId() ? 'me' : v);
 function pressed(sel) { const n = viewer.querySelectorAll(sel).find((b) => b.getAttribute('aria-pressed') === 'true'); return n || null; }
@@ -220,7 +220,8 @@ function snap(extra) {
     dbg: body.querySelector('[data-pp-pendbg]') ? { hidden: body.querySelector('[data-pp-pendbg]').hidden, text: body.querySelector('[data-pp-pendbg]').textContent } : null,
     loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen, names: viewer.querySelectorAll('[data-pp-show]').map(txt),
     req: q('[data-pp-note-req]') ? q('[data-pp-note-req]').hidden : null, pen_note: ctx.FomsPenOwners && ctx.FomsPartRequest ? ctx.FomsPenOwners.penNote(ctx.FomsPartRequest.state()) : null,
-    rq: ((b) => (b ? { open: !body.querySelector('[data-pp-rq]').hidden, hidden: b.hidden, img: b.querySelector('[data-pp-rq-pen-img]').src || null, cap: txt(b.querySelector('[data-pp-rq-pen-cap]')) } : null))(body.querySelector('[data-pp-rq-pen]')),
+    rq: ((b) => (b ? { open: !body.querySelector('[data-pp-rq]').hidden, hidden: b.hidden, cap: txt(b.querySelector('[data-pp-rq-pen-cap]')) } : null))(body.querySelector('[data-pp-rq-pen]')),
+    big: ((b) => (b ? { hidden: b.hidden, src: b.querySelector('[data-pp-rq-big-img]').getAttribute('src') || null } : null))(body.querySelector('[data-pp-rq-big]')), // 수정 요청 창 큰 그림 칸(rq-image.js)
     card: card ? { v: card.getAttribute('data-note-v'), by: card.getAttribute('data-note-by'), at: card.getAttribute('data-note-at'), url: card.getAttribute('data-note-url'), tag: !!card.querySelector('[data-pp-ptag]'), aria: card.querySelector('[data-pp-open]').getAttribute('aria-label') } : null,
   }, extra || {});
 }
