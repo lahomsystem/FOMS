@@ -13,6 +13,8 @@ from typing import Any, Optional
 import pillow_heif
 from werkzeug.datastructures import FileStorage
 
+from foms.services.files.cpu_offload import run_cpu
+
 logger = logging.getLogger(__name__)
 HEIC_EXTS = frozenset({"heic", "heif"})
 #: 풀었을 때 화소 상한 — 아이폰 48MP 원본도 들어오고, 일부러 부풀린 파일은 막는다.
@@ -45,7 +47,7 @@ def jpeg_if_heic(file: Any) -> tuple[Any, Optional[str]]:
     if ext not in HEIC_EXTS:
         return file, None
     try:
-        data = heic_to_jpeg(file.read())
+        data = run_cpu(heic_to_jpeg, file.read())  # 변환은 web 의 다른 요청을 멈추지 않게 옆 스레드에서
     except ValueError as exc:
         return file, str(exc)
     except Exception:  # noqa: BLE001 - 깨진 HEIC 는 사용자 문구로 돌려주고 기록만 남긴다

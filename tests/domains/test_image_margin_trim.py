@@ -37,6 +37,34 @@ def test_trims_white_border_down_to_content() -> None:
         assert trimmed.size == (200, 150)
 
 
+def test_over_pixel_limit_returns_none_without_load(monkeypatch) -> None:
+    """화소 상한을 넘는 그림은 load() 를 부르지 않고 None(원본 그대로)."""
+    import foms.services.image_margin_trim as mod
+
+    data = _png_bytes(_white_canvas_with_block())
+    monkeypatch.setattr(mod, "MAX_TRIM_PIXELS", 600 * 400 - 1)
+
+    from PIL import PngImagePlugin
+
+    loaded: list[bool] = []
+    real_load = PngImagePlugin.PngImageFile.load
+
+    def _spy(self, *a, **k):
+        loaded.append(True)
+        return real_load(self, *a, **k)
+
+    monkeypatch.setattr(PngImagePlugin.PngImageFile, "load", _spy)
+    assert mod.trim_uniform_margins(data, ext=".png") is None
+    assert loaded == []  # 예외가 삼켜져도 load() 호출 여부는 남는다
+
+
+def test_at_pixel_limit_still_trims(monkeypatch) -> None:
+    import foms.services.image_margin_trim as mod
+
+    monkeypatch.setattr(mod, "MAX_TRIM_PIXELS", 600 * 400)
+    assert mod.trim_uniform_margins(_png_bytes(_white_canvas_with_block()), ext=".png") is not None
+
+
 def test_trims_transparent_border_when_alpha_present() -> None:
     """알파가 있으면 투명 영역을 여백으로 본다(배경색 판정보다 우선)."""
     img = Image.new("RGBA", (500, 500), (0, 0, 0, 0))
