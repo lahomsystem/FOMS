@@ -135,7 +135,8 @@ def _kst_md(value: Any) -> str:
     return f"{int(text[:2])}/{int(text[3:5])}" if len(text) == 5 else ""
 
 
-def _badge(kind: str, month: str, paid_at: Any) -> dict[str, str]:
+def badge(kind: str, month: str, paid_at: Any) -> dict[str, str]:
+    """홈 칸 · 폰 화면 머리 배지 ``{kind, text}``."""
     if kind == "paid":
         md = _kst_md(paid_at)
         return {"kind": kind, "text": f"돈 드림 · {md}" if md else "돈 드림"}
@@ -220,7 +221,7 @@ def _adjustments(person: Mapping[str, Any]) -> list[dict[str, str]]:
 
 def _past(months: list[Mapping[str, Any]], month: str, link: Callable[[str], str]) -> list[dict[str, Any]]:
     return [{"label": f"{int(m['month'][5:7])}월",
-             "badge": _badge("paid" if m["status"] == STATUS_PAID else "closed", m["month"], m.get("paid_at")),
+             "badge": badge("paid" if m["status"] == STATUS_PAID else "closed", m["month"], m.get("paid_at")),
              "net": won(m["net"]), "url": link(m["month"]), "active": m["month"] == month} for m in months]
 
 
@@ -240,7 +241,7 @@ def _hero(person: Mapping[str, Any], state: str, kind: str, month: str, summary:
         sub.append(f"가불 {won(advance)} 뺌")
     if state != STATE_LIVE:
         sub.append(f"{_month_end(month)} 마감")
-    return {"label": label, "badge": _badge(kind, month, person.get("paid_at")), "net": digits(big),
+    return {"label": label, "badge": badge(kind, month, person.get("paid_at")), "net": digits(big),
             "sub": " · ".join(sub),
             "warn": (f"{_month_end(month)} 마감 전이라 숫자가 바뀔 수 있습니다. 시공이 끝나면 다음 날 더해집니다."
                      if state == STATE_LIVE else "")}

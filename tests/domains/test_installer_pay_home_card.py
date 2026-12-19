@@ -61,3 +61,14 @@ def test_셈이_예외를_내도_홈은_200이고_칸만_숨는다(client, monke
     calls = _spy(monkeypatch, boom=True)
     html = _home_with(client, monkeypatch, linked=True)   # _home_with 안에서 200 확인
     assert calls and 'class="fld-paycard"' not in html and "전체 목록으로 보기" in html
+
+
+def test_이번_달_일이_없는_기사님도_칸이_0원으로_보인다(client, monkeypatch) -> None:
+    from foms.services.installer_pay import phone_view
+    monkeypatch.setattr(phone_view, "_live_person", lambda db, month, keys: None)
+    from tests.domains.test_item_construction_screens import _login
+    user = _login(client, role="STAFF", team="CONSTRUCTION")
+    _link(user.id)
+    card = home_card.home_pay_card(db_session, user)
+    assert card is not None and card["net"] == "0"
+    assert card["label"].endswith("지금까지 받으실 돈") and card["badge"] == {"kind": "wait", "text": "셈하는 중"}
