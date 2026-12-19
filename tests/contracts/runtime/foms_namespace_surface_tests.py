@@ -172,7 +172,15 @@ def test_wave8_retired_realtime_notification_compat_modules_absent() -> None:
 
 def test_realtime_notifications_canonical_package_public_api() -> None:
     """Canonical notifications package exports the emit helper + realtime connect handlers (CHAT-DEL-01 이후 소켓 연결 정본)."""
-    expected_public_names = ["emit_erp_notification_to_users", "register_realtime_socketio_handlers", "user_room"]
+    # 12-19 ba0f8f9ef: 도면팀이 보낸 도면을 열린 생산 태블릿 판에 바로 알리는 방 · 이벤트를 더했다.
+    expected_public_names = [
+        "PRODUCTION_DRAWING_EVENT",
+        "PRODUCTION_FLOOR_ROOM",
+        "emit_erp_notification_to_users",
+        "emit_production_drawing_changed",
+        "register_realtime_socketio_handlers",
+        "user_room",
+    ]
     assert pkg_realtime_notifications.__all__ == expected_public_names
 
 
