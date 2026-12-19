@@ -81,7 +81,9 @@
 .pp-sw--blue { --pp-sw: var(--pp-ink-blue); }
 .pp-sw--black { --pp-sw: var(--pp-ink-black); }
 /* 굵기 밀대(12-16 사장님 "밀대 하나" · 1 ~ 9) — 옛 단추 셋 자리(120px) 그대로, 옆 점 = 지금 화면에서 그어질 실제 굵기 */
-.pp-wkit { width: 120px; gap: 4px; }
+.pp-wkit { min-width: 120px; gap: 4px; }
+.pp-wsl { display: inline-flex; align-items: center; gap: 4px; width: 120px; } /* 굵기 밀대 묶음 — 지우개면 숨고 그 자리에 크기 단추 셋(작게 · 보통 · 크게, 12-19 사장님) */
+.pp-wsl[hidden] { display: none; }
 .pp-wr { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--pp-pen); cursor: pointer; touch-action: none; }
 .pp-wdot { flex: 0 0 24px; width: 24px; height: 24px; }
 .pp-wdot circle { fill: var(--pp-pen-fg); }

@@ -178,12 +178,11 @@
       if (o) { n.setAttribute('stroke', o.stroke); n.setAttribute('stroke-width', String(o.strokeWidth)); n.setAttribute('opacity', String(o.opacity || 1)); }
     });
   }
-  function erase(c, e, a) {
-    var hit = fn(document, 'elementFromPoint') ? document.elementFromPoint(e.clientX, e.clientY) : null;
-    var g = hit && fn(hit, 'closest') ? hit.closest('[data-pp-o]') : null;
-    if (!g || !c.layer.contains(g)) { return; }
+  function erase(c, e, a) { // 닿은 것 판정은 pen-erase.js 한 곳(도면 쪽과 같은 함수) — 칸 1px 이 기록 좌표로 얼마인지만 칸 기준으로 준다
+    var p = padPt(c, e), hit = window.FomsPenErase.at(c.s.objs, p[0], p[1], c.s.eraser, c.fw / (rect(c.svg).width || 1));
+    if (!hit.length) { return; }
     if (!a.pushed) { c.x.push(); a.pushed = true; }
-    c.s.objs.splice(Number(g.getAttribute('data-pp-o')), 1);
+    hit.forEach(function (i) { c.s.objs.splice(i, 1); });
     c.x.paint();
   }
   function padDown(e) {
