@@ -48,6 +48,12 @@
       <div class="pp-rq__picks" role="group" aria-labelledby="pp-rq-pick-label" data-pp-rq-picks></div>
       <label class="pp-rq__label" for="pp-rq-note">사유 <span class="pp-rq__must">꼭 적어 주세요</span></label>
       <textarea class="pp-rq__note" id="pp-rq-note" rows="3" data-pp-rq-note></textarea>
+      {% if flag_pen_record %}{#- 내 펜 기록 줄(설계서 2026-12-19 §6-4 · 시안 ⑤) — 위쪽 [도면팀에 수정 요청]으로 열고 고른 도면에 내 기록이 있을 때만(pen-owners.js) -#}
+      <div class="pp-rq__pen" data-pp-rq-pen hidden>
+        <span class="pp-rq__label">내 펜 기록이 붙어요</span>
+        <span class="pp-rq__thumb"><img alt="" data-pp-rq-pen-img></span>
+        <span class="pp-rq__pen-cap" data-pp-rq-pen-cap{{ no_tr() }}></span>
+      </div>{% endif %}
       <div class="pp-rq__photo">
         <span class="pp-rq__label" id="pp-rq-photo-label">사진 (있으면 올려 주세요 · 3장까지)</span>
         <button type="button" class="foms-prod-home__btn pp-rq__add" data-pp-rq-add aria-describedby="pp-rq-photo-label">사진 올리기</button>
@@ -66,8 +72,8 @@
 <div class="pp-view{% if flag_pen_record %} pp-view--pen{% endif %}" data-pp-viewer role="dialog" aria-modal="true" aria-labelledby="foms-part-view-title" hidden>
   {% if flag_pen_record -%}
   {#- 펜 기록 머리 줄(§6-1 · §6-2 · §6-3) — 한 줄 52px, 보는 줄 · 쓰는 줄 · 묻는 줄이 같은 자리를 바꿔 쓴다(위자드 꼴, 사장님 9번 답).
-      보는 줄: [‹ 닫기] · 고객 #주문 · 품목 · 도면 1 · 2 · 3(기록 있으면 보라 점) · 쓴 사람 시각 · [생산 기록 | 원본] · [기록 쓰기]/[기록 고치기] —
-      장 묶음 · 점 · 시각 · 바꾸기는 foms-production-parts-viewer.js 가 카드 data-note-* 로 그린다(그림 주소만 바꾼다).
+      보는 줄: [‹ 닫기] · 고객 #주문 · 품목 · 도면 1 · 2 · 3(기록 있으면 보라 점) · 쓴 사람 시각 · [원본 · 사람 이름…] · [도면팀에 수정 요청] · [내 기록 쓰기]/[내 기록 고치기] —
+      장 묶음 · 점 · 시각은 foms-production-parts-viewer.js, 이름 단추 · 수정 요청 단추는 foms-production-pen-owners.js 가 카드 data-notes 로 그린다(설계서 2026-12-19 §6-3).
       아래 줄(.pp-vbot — ◀ ▶ · 닫기 · 파트 단추)은 보는 상태에서 그대로(12번 답), 쓰는 상태에서만 숨긴다(foms-production-pen.js).
       [기록 쓰기] · 쓰는 줄 · 묻는 줄은 쓰기 문을 지난 사람(판 설정 pen.can_write)에게만 — 누르면 쓰기 JS 넷(live → ink → touch → pen)을 그때 받는다(첫 화면 값 0). -#}
   <header class="pp-pbar" data-pp-pbar>
@@ -78,8 +84,9 @@
       <span class="pp-seg pp-psheets" role="group" aria-label="도면" data-pp-sheets></span>
       <span class="pp-psp"></span>
       <span class="pp-pmeta" data-pp-pmeta hidden></span>
-      <span class="pp-seg" role="group" data-pp-pshow hidden><button type="button" data-pp-show="note" aria-pressed="false">생산 기록</button><button type="button" data-pp-show="orig" aria-pressed="true">원본</button></span>
-      {% if pen_w %}<button type="button" class="pp-pb pp-pb--pri" data-pp-pen-open data-pp-pen-live="{{ url_for('static', filename='js/production/foms-production-pen-live.js') }}?v=20261210a" data-pp-pen-erase="{{ url_for('static', filename='js/production/foms-production-pen-erase.js') }}?v=20261219c" data-pp-pen-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261219c" data-pp-pen-touch="{{ url_for('static', filename='js/production/foms-production-pen-touch.js') }}?v=20261217b" data-pp-pen-mag="{{ url_for('static', filename='js/production/foms-production-pen-mag.js') }}?v=20261219c" data-pp-pen-mag-fwd="{{ url_for('static', filename='js/production/foms-production-pen-mag-fwd.js') }}?v=20261216a" data-pp-pen-js="{{ url_for('static', filename='js/production/foms-production-pen.js') }}?v=20261219c" data-pp-pen-native="{{ url_for('static', filename='js/production/foms-production-pen-native.js') }}?v=20261219b" hidden>기록 쓰기</button>{% endif %}
+      <span class="pp-seg" role="group" aria-label="누구 기록" data-pp-pshow hidden><button type="button" data-pp-show="orig" aria-pressed="true">원본</button></span>
+      {% if part_board.can_request %}<button type="button" class="pp-pb" data-pp-note-req hidden>도면팀에 수정 요청</button>{% endif %}
+      {% if pen_w %}<button type="button" class="pp-pb pp-pb--pri" data-pp-pen-open data-pp-pen-live="{{ url_for('static', filename='js/production/foms-production-pen-live.js') }}?v=20261210a" data-pp-pen-erase="{{ url_for('static', filename='js/production/foms-production-pen-erase.js') }}?v=20261219c" data-pp-pen-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261219c" data-pp-pen-touch="{{ url_for('static', filename='js/production/foms-production-pen-touch.js') }}?v=20261217b" data-pp-pen-mag="{{ url_for('static', filename='js/production/foms-production-pen-mag.js') }}?v=20261219c" data-pp-pen-mag-fwd="{{ url_for('static', filename='js/production/foms-production-pen-mag-fwd.js') }}?v=20261216a" data-pp-pen-js="{{ url_for('static', filename='js/production/foms-production-pen.js') }}?v=20261219d" data-pp-pen-native="{{ url_for('static', filename='js/production/foms-production-pen-native.js') }}?v=20261219b" hidden>내 기록 쓰기</button>{% endif %}
     </div>
     {% if pen_w %}
     <div class="pp-pset" data-pp-pedit hidden>

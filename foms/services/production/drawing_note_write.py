@@ -348,7 +348,7 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     """저장의 세 걸음(잠금 없이 보기 → 잠금 밖에서 합치기 · 올리기 → 잠그고 다시 보기 · 쓰기). 커밋은 API 가 한다.
 
     Returns:
-        ``{"note": {owner_id, version, view_url, by, at}}``.
+        ``{"note": {id, owner_id, version, view_url, by, at}}``(id = 기록 줄 id — 수정 요청 pen_note 가 쓴다).
 
     Raises:
         NoteRefusal: 거절(§6-5). sqlalchemy ``IntegrityError``: 같은 사람의 동시 첫 저장(API 가 409 ``NOTE_CHANGED`` 로 바꾼다).
@@ -394,7 +394,7 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     event = _event_and_audit(db, user, order, SAVED_EVENT, payload,
                              f"도면 {number} · 기록 {len(objects)}개 · {int(row.version)}번째 저장", now)
     _retire_picture(db, user, previous, event.id, now)
-    return {"note": {"owner_id": int(user.id), "version": int(row.version), "view_url": note_view_url(storage_key),
+    return {"note": {"id": int(row.id), "owner_id": int(user.id), "version": int(row.version), "view_url": note_view_url(storage_key),
                      "by": name or "", "at": note_at(now)}}
 
 

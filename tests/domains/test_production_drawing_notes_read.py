@@ -127,7 +127,8 @@ def test_board_cards_carry_note_and_old_twin(app, monkeypatch):
     a, b, c, d = (cards[k] for k in ("orders/7/drawing/a2.png", "orders/7/drawing/b2.png", "orders/7/drawing/c2.png",
                                       "orders/8/drawing/d2.png"))
     owner_id = db_session.query(ProductionDrawingNote.owner_user_id).filter_by(drawing_key="orders/7/drawing/a2.png").scalar()
-    assert a["note"] == {"owner_id": owner_id, "version": 3, "by": "김재단", "at": "11/27 16:40",
+    note_id = db_session.query(ProductionDrawingNote.id).filter_by(drawing_key="orders/7/drawing/a2.png").scalar()
+    assert a["note"] == {"id": note_id, "owner_id": owner_id, "version": 3, "by": "김재단", "at": "11/27 16:40",
                          "view_url": f"/api/files/view/{current.storage_key}"}
     assert a["notes"] == [a["note"]] and a["note_old"] is False
     assert (b["note"], b["notes"], b["note_old"]) == (None, [], True)  # 같은 시트(s-b)의 옛 key 기록

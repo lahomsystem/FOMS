@@ -45,9 +45,11 @@ def note_at(value: Any) -> str:
 
 
 def note_view(head: Any) -> dict[str, Any]:
-    """기록 줄 하나(머리 칸만) → 카드 · 시트가 싣는 ``{owner_id, version, by, at, view_url}``(by = 기록 주인 이름)."""
+    """기록 줄 하나(머리 칸만) → 카드 · 시트가 싣는 ``{id, owner_id, version, by, at, view_url}``(by = 기록 주인 이름).
+
+    id = 기록 줄 id — 생산 화면이 수정 요청 몸 ``pen_note: {note_id}`` 에 싣는다(설계서 2026-12-19 §5-3)."""
     owner = getattr(head, "owner_user_id", None)
-    return {"owner_id": int(owner) if owner is not None else None, "version": int(head.version),
+    return {"id": int(head.id), "owner_id": int(owner) if owner is not None else None, "version": int(head.version),
             "by": getattr(head, "owner_name", None) or head.updated_by_name or "", "at": note_at(head.updated_at),
             "view_url": note_view_url(getattr(head, "storage_key", None))}
 

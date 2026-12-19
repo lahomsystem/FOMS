@@ -187,7 +187,7 @@
       return o.sheet_id ? { sheet_id: o.sheet_id } : { key: o.key };
     });
     var photos = state.photos.filter(function (p) { return p.key; }).map(function (p) { return { key: p.key, filename: p.filename }; });
-    return { targets: targets, note: String(q('[data-pp-rq-note]').value || '').trim(), photos: photos };
+    return Object.assign({ targets: targets, note: String(q('[data-pp-rq-note]').value || '').trim(), photos: photos }, window.FomsPenOwners ? window.FomsPenOwners.penNote(state) : null); // 내 펜 기록(pen-owners.js — 위쪽 [도면팀에 수정 요청]으로 열었을 때만)
   }
   function blockCards(orderId, keys, block) {
     var cards = window.FomsPartsCards || {};

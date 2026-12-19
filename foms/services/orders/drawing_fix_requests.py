@@ -4,7 +4,10 @@
 읽는 꼴 그대로다::
 
     {id, from: "factory", targets, numbers, note, photos, factory, by_user_id, by_name, at, state: open|done|rejected,
-     checked, checked_by_name, checked_at, resolved, done_at, rejected_by_user_id, rejected_by_name, rejected_at, reject_note}
+     checked, checked_by_name, checked_at, resolved, done_at, rejected_by_user_id, rejected_by_name, rejected_at, reject_note,
+     pen?: {key, filename, by, at, drawing_no}}
+
+``pen`` 은 내 펜 기록을 붙여 보낸 요청에만 있다(사진 3장 한도와 따로 — 설계서 2026-12-19 §5-3).
 
 이 모듈은 순수 함수(쿼리 0)다 — 라우트(``foms/api/production/drawing_request.py`` · ``foms/api/drawing/erp_orders_drawing_fix.py``)가
 잠근 주문의 사본(deepcopy)에 부르고 재대입 · ``flag_modified`` 한다.
@@ -209,13 +212,16 @@ def _log(table: dict[str, Any], row: dict[str, Any]) -> None:
 
 
 def add_request(sd: dict[str, Any], picked: list[tuple[int, dict[str, Any]]], *, rid: str, note: str,
-                photos: list[dict[str, str]], user_id: Optional[int], by_name: str, at: str) -> dict[str, Any]:
+                photos: list[dict[str, str]], user_id: Optional[int], by_name: str, at: str,
+                pen: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """공장 요청 한 건을 적는다(열림 — 고른 도면이 바로 막힌다) + ``log`` 에 ``request`` 한 줄.
 
     Args:
         sd: 고칠 사본. picked: ``drawing_fix_marks.resolve_targets`` 값(번호, 확정 도면 항목) — 번호 순.
         rid: :func:`request_id`. note: 사유(빈 글 아님). photos: :func:`photo_rows`.
         user_id · by_name: 누른 사람. at: 누른 때(UTC iso ``…Z``).
+        pen: 붙인 내 펜 기록 복사본 ``{key, filename, by, at, drawing_no}``(``production.request_pen_copy``). 없으면 ``pen`` 칸을
+            만들지 않는다(펜 없는 요청은 지금 모양 그대로) — 사진(``photos``) 3장 한도와 따로 센다.
 
     Returns:
         적은 요청(사본 안의 그 dict). ``factory`` = 고른 첫 도면의 공장(파트 계정은 자기 공장 도면만 고른다).
@@ -226,6 +232,8 @@ def add_request(sd: dict[str, Any], picked: list[tuple[int, dict[str, Any]]], *,
                "factory": sheet_factory(sd, picked[0][1]), "by_user_id": user_id, "by_name": by_name, "at": at,
                "state": REQUEST_OPEN, "checked": False, "checked_by_name": None, "checked_at": None, "resolved": [],
                "done_at": None, "rejected_by_user_id": None, "rejected_by_name": None, "rejected_at": None, "reject_note": None}
+    if pen:
+        request["pen"] = pen
     table = _table(sd)
     table["requests"].append(request)
     _log(table, {"act": LOG_REQUEST, "idents": targets, "numbers": numbers, "requests": [rid], "by_name": by_name, "at": at})

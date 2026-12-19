@@ -373,7 +373,7 @@ def test_save_adds_one_production_picture_and_retires_the_previous(client, stora
     assert (one.category, one.file_type, one.filename, one.user_id, one.deleted_at) == (
         "production", "image", "도면2_생산기록_김재단.png", writer_person.id, None)
     assert one.storage_key.startswith(f"orders/{order_id}/production/") and one.storage_key in storage.objects
-    assert first == {"owner_id": writer_person.id, "version": 1, "view_url": f"/api/files/view/{one.storage_key}", "by": "김재단",
+    assert first == {"id": first["id"], "owner_id": writer_person.id, "version": 1, "view_url": f"/api/files/view/{one.storage_key}", "by": "김재단",
                      "at": first["at"]}
     one_id = one.id
     second = put(client, body(order_id, keys[1], seen=1, objects=[pen(), pen(stroke="#000000", width=9)]))

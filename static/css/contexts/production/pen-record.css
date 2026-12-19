@@ -129,3 +129,8 @@
 .pp-mag-frame.is-drag { fill: rgba(90, 103, 216, .14); }
 .foms-prod-home .pp-mag-over .pp-mag-frame { stroke: var(--pp-pen); stroke-width: 2; }
 .pp-mag-wet { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* 수정 요청 창의 '내 펜 기록이 붙어요' 줄(설계서 2026-12-19 §6-4 · 시안 tablet-pen-final-multi-5 29~31줄) — 작은 그림 꼴은 parts.css .pp-rq__thumb 그대로 */
+.pp-rq__pen { display: flex; align-items: center; gap: 12px; }
+.pp-rq__pen[hidden] { display: none; }
+.pp-rq__pen .pp-rq__thumb { width: auto; }
+.pp-rq__pen-cap { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); }

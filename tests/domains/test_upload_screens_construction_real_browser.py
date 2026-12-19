@@ -87,8 +87,12 @@ def test_construction_dashboard_pc_complete_modal(browser, photos, direct) -> No
 
 # ── ③ 생산 화면 도면 수정 요청 사진(drawing-request) — 크게 보기 아래 [도면 수정 요청] → [사진 올리기] ──
 def _drawing_request_screen(browser, files, replacements=()):
-    lines = (TPL / "production/partials/home_parts_overlays.html").read_text(encoding="utf-8").splitlines()
-    overlay = "\n".join(lines[39:62]).replace("{{ no_tr() }}", "")
+    # 줄 번호 말고 표식으로 자른다 — 창 여는 줄(id="foms-part-request-modal")부터 처음 나오는 맨 앞 '</div>' 까지.
+    # 펜 기록 줄({% if flag_pen_record %} … {% endif %})은 스위치 꺼짐 꼴로 뺀다(2026-12-19 §6-4 — 줄이 밀려 깨졌던 자리).
+    text = (TPL / "production/partials/home_parts_overlays.html").read_text(encoding="utf-8")
+    overlay = re.search(r'^<div id="foms-part-request-modal".*?^</div>$', text, re.S | re.M).group(0)
+    overlay = re.sub(r"\{% if flag_pen_record %\}.*?\{% endif %\}", "", overlay, flags=re.S).replace("{{ no_tr() }}", "")
+    assert "{%" not in overlay and "{#" not in overlay
     assert "data-pp-rq " in overlay and "data-pp-rq-send" in overlay
     body = ('<div data-foms-prod-home><div data-pp-card data-order-id="5" data-no="1">'
             "<span data-pp-req data-pp-req-opts='[{\"no\":1,\"sheet_id\":1}]'></span></div>"

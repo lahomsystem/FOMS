@@ -69,13 +69,19 @@
     lower.endswith('.gif') or lower.endswith('.webp') or lower.endswith('.bmp') or lower.endswith('.svg') or
     lower.endswith('.heic') or lower.endswith('.heif') %}
     {% set is_rev = f.get('is_revision') if f is mapping else False %}
-    <div class="drawing-gateway-thumb-wrap me-2 mb-2 position-relative{% if sf and fkey %} dsf-wrap{% endif %}">
+    {#- 생산이 요청에 붙여 보낸 내 펜 기록(drawing_fix_requests_view _pen_row) — 딱지 · 보라 테두리 · 이름 글(CSS workbench-fix.css .dfr-pen-*) -#}
+    {% set is_pen = f.get('is_pen') if f is mapping else False %}
+    {% set pen_label = (f.get('pen_label') if is_pen else '') or fname %}
+    <div class="drawing-gateway-thumb-wrap me-2 mb-2 position-relative{% if sf and fkey %} dsf-wrap{% endif %}{% if is_pen %} dfr-pen{% endif %}">
+      {% if is_pen %}
+      <span class="badge position-absolute top-0 start-0 m-1 shadow-sm dfr-pen-tag">펜 기록</span>
+      {% endif %}
       {% if is_rev %}
       <span class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-sm"
         style="font-size: 0.65rem; z-index: 5; opacity: 0.9;">수정완료</span>
       {% endif %}
       {% if is_image and view_url %}
-      <div class="drawing-gateway-thumb" data-group-key="{{ group_key }}" data-index="{{ loop.index0 }}"
+      <div class="drawing-gateway-thumb"{% if is_pen %} title="{{ pen_label }} 크게 보기"{% endif %} data-group-key="{{ group_key }}" data-index="{{ loop.index0 }}"
         data-view-url="{{ view_url }}" data-download-url="{{ download_url }}" data-filename="{{ fname }}"
         data-key="{{ fkey }}"
         onclick="openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index))">
@@ -87,7 +93,7 @@
         <i class="fas fa-file"></i>
       </div>
       {% endif %}
-      <div class="small text-truncate mt-1" title="{{ fname }}" style="max-width: 110px;">{{ fname }}</div>
+      <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}" style="max-width: 110px;">{{ pen_label if is_pen else fname }}</div>
       {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
       {% if download_url %}
       <a href="{{ download_url }}" target="_blank" rel="noopener" class="small text-muted">
@@ -1506,7 +1512,7 @@
             {% if revision_requests %}
             {#- 직원 요청 줄 표 "수정 요청 · 영업"(2026-11-26)은 공장 요청 줄 표와 같은 CSS — 생산 · 시공 단계와 공장 요청이 있는 주문은 이미 실려 있다 -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215c">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219a">
             {%- endif %}
             {% for r in revision_requests %}
             {% set review = r.review_check if r.review_check is mapping else {} %}
@@ -1927,7 +1933,7 @@
         {% endif %}
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215c">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219a">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215h" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215e" defer></script>

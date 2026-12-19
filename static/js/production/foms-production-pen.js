@@ -19,7 +19,7 @@
     erase: '닿은 선이나 글은 통째로 지워져요. 크기는 옆에서 고를 수 있어요.', offline: '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.', tag: '생산 기록' };
   var REFUSE = {
     PEN_FORBIDDEN: '펜 기록은 정해진 사람만 쓸 수 있어요.',
-    NOTE_CHANGED: '그사이 다른 사람이 기록을 고쳤어요. 닫고 다시 열어 주세요.', // 서버 글(쓴 사람 이름)이 먼저 — 이것은 글이 없을 때만
+    NOTE_CHANGED: '다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요.', // 서버 글(쓴 사람 이름)이 먼저 — 이것은 글이 없을 때만
     DRAWING_NOT_CURRENT: '도면이 바뀌었어요. [다시 받기]를 눌러 주세요.',
     NOT_AN_IMAGE: '그림 도면에만 적을 수 있어요.',
     NOTE_TOO_LARGE: '기록이 너무 많아요. 조금 지우고 다시 저장해 주세요.',
@@ -112,9 +112,9 @@
   function setNote(card, note) {
     var cards = window.FomsPartsCards && window.FomsPartsCards.find ? window.FomsPartsCards.find(attr(card, 'data-order-id'), attr(card, 'data-key')) : [];
     if (cards.indexOf(card) < 0) { cards.push(card); }
-    var vals = note ? { 'data-note-v': note.version, 'data-note-by': note.by, 'data-note-at': note.at, 'data-note-url': note.view_url } : {};
+    var vals = note ? { 'data-note-id': note.id, 'data-note-v': note.version, 'data-note-by': note.by, 'data-note-at': note.at, 'data-note-url': note.view_url } : {};
     cards.forEach(function (c) {
-      ['data-note-v', 'data-note-by', 'data-note-at', 'data-note-url'].forEach(function (k) {
+      ['data-note-id', 'data-note-v', 'data-note-by', 'data-note-at', 'data-note-url'].forEach(function (k) {
         if (note) { c.setAttribute(k, vals[k] == null ? '' : String(vals[k])); } else { c.removeAttribute(k); }
       });
       var box = c.querySelector('[data-pp-open]');
