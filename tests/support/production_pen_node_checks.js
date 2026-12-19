@@ -162,8 +162,7 @@ const stage = viewer.querySelector('[data-pp-v-zoom]');
 const img = viewer.querySelector('[data-pp-v-img]');
 Object.defineProperty(img, 'src', { get() { return this.getAttribute('src') || ''; }, set(v) { this.setAttribute('src', v); } });
 Object.assign(img, { style: { transform: '' }, complete: true, naturalWidth: natural.w, naturalHeight: natural.h, offsetLeft: 20, offsetTop: 10, offsetWidth: 700, offsetHeight: 500 });
-stage.style = {};
-stage.setPointerCapture = () => {};
+stage.style = {}; stage.setPointerCapture = () => {};
 stage.dispatchEvent = (ev) => { D.dispatch(stage, ev.type, Object.assign({}, ev)); return true; };
 const capFirst = {}; // 진짜 브라우저처럼 무대의 capture 리스너가 먼저 돈다(pen-live.js 가 pen-ink.js 앞에서 캔버스 적중을 끈다 — 12-01 지우개 단추)
 stage.addEventListener = function (t, f, cap) {
