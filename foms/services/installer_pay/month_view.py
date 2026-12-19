@@ -87,14 +87,9 @@ from foms.services.installer_pay.month_extras import (
 )
 from foms.services.installer_pay.names import aliases_from_settings, norm_name
 from foms.services.installer_pay.settings import load_settings
-from foms.services.installer_pay.statements import (
-    add_filled_units,
-    apply_state,
-    closing_block,
-    snapshot_payload,
-    summary_of,
-)
-from foms.services.installer_pay.statements import CLOSED_STATUSES as _CLOSED
+from foms.services.installer_pay.statements import (add_filled_units, apply_state, closing_block, snapshot_payload,
+                                                    summary_of, CLOSED_STATUSES as _CLOSED)
+from foms.services.installer_pay.advances import attach_advances
 from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
 
 __all__ = ["CLOSED_STATUSES", "DistanceReader", "STATUS_FILTERS", "calc_basis", "month_bounds", "month_issues",
@@ -457,8 +452,11 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
         out["people"] = status_filter(out["people"], status)
         return out
 
-    people, checks, readings, notices = _adjusted(db, month, by_month, settings=settings, roster=roster,
-                                                  reader=distance_reader or _default_distance_reader)
+    reader = distance_reader or _default_distance_reader
+    people, checks, readings, notices = _adjusted(db, month, by_month, settings=settings, roster=roster, reader=reader)
+    people = attach_advances(db, month, people, statements_by_month=by_month, settings=settings, canon=roster.canon,
+                             recompute=lambda m: _adjusted(db, m, _statements_by_month(db, m), settings=settings,
+                                                           roster=roster, reader=reader)[0])   # 가불(§3.8)
     for p in people:
         add_filled_units(p)
     apply_state(people, statements, checks, canon=roster.canon)

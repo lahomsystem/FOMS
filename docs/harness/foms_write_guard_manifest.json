@@ -1006,6 +1006,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/quest/status"
     },
+    "installer_pay_api.answer_inquiry": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/inquiries/<int:inquiry_id>"
+    },
     "installer_pay_api.close_month": {
       "mode": "guard",
       "rule": "/api/installer-pay/closings"
@@ -1017,6 +1021,10 @@
     "installer_pay_api.freight_preview": {
       "mode": "guard",
       "rule": "/api/installer-pay/settings/freight-preview"
+    },
+    "installer_pay_api.create_my_inquiry": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/my/inquiries"
     },
     "installer_pay_api.manual_distance": {
       "mode": "guard",

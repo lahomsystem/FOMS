@@ -24,7 +24,7 @@ from models import InstallerPayStatement
 
 __all__ = ["MONTH_SUM_KEYS", "year_months", "year_view"]
 
-#: 달 칸 · 합계 칸에 더하는 돈 칸(받을 돈은 달 화면의 ``pay`` 를 ``net`` 으로 옮긴다).
+#: 달 칸 · 합계 칸에 더하는 돈 칸(받을 돈은 달 화면의 ``pay_after_advance`` — 가불을 뺀 값 — 를 ``net`` 으로 옮긴다).
 MONTH_SUM_KEYS = ("construction", "freight", "extras", "adjustment")
 
 
@@ -48,7 +48,7 @@ def _empty_month(month: str, closed: bool = False) -> dict[str, Any]:
 def _month_row(month: str, view: Mapping[str, Any]) -> dict[str, Any]:
     s = view.get("summary") or {}
     return {"month": month, "closed": bool(view.get("closed")), "total": int(s.get("total") or 0),
-            "net": int(s.get("pay") or 0), **{k: int(s.get(k) or 0) for k in MONTH_SUM_KEYS},
+            "net": int(s.get("pay_after_advance", s.get("pay")) or 0), **{k: int(s.get(k) or 0) for k in MONTH_SUM_KEYS},
             "units_filled": _one_decimal(_units(s.get("units_filled")))}
 
 
@@ -71,7 +71,7 @@ def _add_people(acc: dict[str, dict[str, Any]], month: str, people: list[Mapping
                                    "units_filled": Decimal(0), "months": {}})
         total = int(p.get("total") or 0)
         row["total"] += total
-        row["net"] += int(p.get("pay") or 0)
+        row["net"] += int(p.get("pay_after_advance", p.get("pay")) or 0)   # 가불을 뺀 실지급액(§3.8)
         row["units_filled"] += _units(p.get("units_filled"))
         row["months"][month] = row["months"].get(month, 0) + total
         if p.get("tax_type"):

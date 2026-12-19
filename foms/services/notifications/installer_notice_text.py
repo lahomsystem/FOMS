@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime
 from typing import Any, Iterable, Optional, Tuple
+from urllib.parse import quote
 
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders.construction_dates import all_construction_dates
@@ -25,9 +26,20 @@ PUSH_TYPES = frozenset({TYPE_ASSIGNED, TYPE_DAYOFF_DECIDED})
 #: 시공 첫 화면(폰 · 태블릿 같은 주소). ``?date=YYYY-MM-DD`` 면 그날로 열린다.
 CONSTRUCTION_HOME = "/erp/construction/dashboard"
 
+#: 시공비 문의 — 기사님이 보내면 회계팀 · 관리자에게(화면 알림만), 회계가 답하면 그 기사님에게(푸시까지).
+#: 답 종류만 ``muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES`` 에 든다(``PUSH_TYPES`` 는 시공 첫 화면 글을 쓰는 두 종류라 따로 둔다).
+TYPE_PAY_INQUIRY = "INSTALLER_PAY_INQUIRY"
+TYPE_PAY_ANSWERED = "INSTALLER_PAY_INQUIRY_ANSWERED"
+
+PAY_INQUIRY_TYPES = frozenset({TYPE_PAY_INQUIRY, TYPE_PAY_ANSWERED})
+#: 문의를 받은 회계 화면(정산 → 시공비 탭) · 답을 받은 기사님 화면(내 시공비).
+PAY_DESK_URL = "/erp/settlement?tab=installer-pay"
+PAY_MINE_URL = "/erp/my-installer-pay"
+
 TITLE_ASSIGNED = "시공 배정"
 TITLE_DAYOFF = "휴무 신청 결과"
 TITLE_DONE = "시공 완료"
+TITLE_PAY_ANSWERED = "시공비 문의에 답이 왔습니다"
 
 _WEEKDAYS = "월화수목금토일"
 _ADDRESS_WORDS = 4
@@ -111,6 +123,57 @@ def done_message(customer: str, installer_names: Iterable[str], at: datetime.dat
     names = " · ".join(n for n in (str(x or "").strip() for x in installer_names or ()) if n)
     parts = [_cut(customer, 20), f"{names} 기사님" if names else "", f"{at.month}/{at.day} {at:%H:%M}"]
     return "[시공 완료] " + " · ".join(p for p in parts if p)
+
+
+def _pay_line_head(line_ref: Any, with_order: bool = True) -> str:
+    """문의가 가리키는 줄 — ``12/16 붙박이장 · 주문 1039``(칸이 없으면 그 칸만 뺀다)."""
+    ref = line_ref if isinstance(line_ref, dict) else {}
+    day = _parse_day(ref.get("day"))
+    when = f"{day.month}/{day.day}" if day else ""
+    item = _cut(ref.get("item_name"), 20)
+    first = " ".join(p for p in (when, item) if p)
+    order = f"주문 {int(ref['order_id'])}" if with_order and str(ref.get("order_id") or "").isdigit() else ""
+    return " · ".join(p for p in (first, order) if p)
+
+
+def pay_inquiry_title(worker_name: Any) -> str:
+    """``시공비 문의 · 홍길동 기사님``(이름을 모르면 앞부분만)."""
+    name = _cut(worker_name, 20)
+    return f"시공비 문의 · {name} 기사님" if name else "시공비 문의"
+
+
+def pay_inquiry_message(line_ref: Any, reason_label: Any, message: Any = "") -> str:
+    """``12/16 붙박이장 · 주문 1039 — 자수가 다릅니다``. 기사님이 직접 쓴 글은 길게 싣지 않고 앞부분만 붙인다."""
+    head = _pay_line_head(line_ref)
+    why = _cut(reason_label, 30)
+    note = _cut(message, 40)
+    tail = " — ".join(p for p in (why, note) if p)
+    return " — ".join(p for p in (head, tail) if p) or "시공비 문의가 왔습니다"
+
+
+def pay_answer_message(line_ref: Any) -> str:
+    """``12/16 붙박이장 — 회계팀 답을 확인해 주세요``(줄을 못 읽으면 뒷말만)."""
+    head = _pay_line_head(line_ref, with_order=False)
+    return f"{head} — 회계팀 답을 확인해 주세요" if head else "회계팀 답을 확인해 주세요"
+
+
+def pay_inquiry_url(ntype: str, facts: Any) -> str:
+    """시공비 문의 알림을 누르면 갈 곳 — 사실 칸(달 · 기사님 열쇠 · 문의 번호)만 읽고 표는 읽지 않는다.
+
+    문의는 회계 화면에서 그 달 · 그 기사님 창을 열고 그 문의로, 답은 기사님 내 시공비 화면의 그 달 · 그 문의로 간다.
+    칸이 없는 옛 알림이면 그 화면 첫머리로 보낸다.
+    """
+    data = facts if isinstance(facts, dict) else {}
+    month, key, ask = data.get("month"), data.get("worker_key"), data.get("link_id")
+    ask = ask if isinstance(ask, int) and not isinstance(ask, bool) and ask > 0 else None
+    if ntype == TYPE_PAY_ANSWERED:
+        params = [f"month={month}"] if month else []
+        params += [f"ask={ask}"] if ask else []
+        return f"{PAY_MINE_URL}?{'&'.join(params)}" if params else PAY_MINE_URL
+    params = [f"ip_month={month}"] if month else []
+    params += [f"ip_open={quote(str(key), safe='')}"] if month and key else []
+    params += [f"ip_ask={ask}"] if month and ask else []
+    return f"{PAY_DESK_URL}&{'&'.join(params)}" if params else PAY_DESK_URL
 
 
 def construction_home_link(day_iso: str = "", order_id: Any = None) -> str:

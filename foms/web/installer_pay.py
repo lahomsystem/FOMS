@@ -1,15 +1,16 @@
 """기사님 폰 명세서(``/erp/my-installer-pay``) — 설계서 2026-12-09-installer-pay §5.3 · §5.6.4 ④ · 시안 ⑤.
 
-서버가 다 그린다(스크립트 없음). 마감한 달의 사본(:class:`~models.InstallerPayStatement`)만 읽고, 화면에 보일 칸만
-골라 글로 만든다 — 사본 사전을 템플릿에 통째로 넘기지 않는다(굳힌 셈 설정 ``basis`` · 계정 번호 · 지문 · 입력 번호가
-새지 않게).
+화면 자료는 :func:`phone_view.build` 가 만든 ``view`` 하나만 템플릿에 넘긴다(화면에 보일 칸만 고른 새 사전 — 사본 사전을
+통째로 넘기지 않는다. 굳힌 셈 설정 ``basis`` · 계정 번호 · 지문 · 입력 번호가 새지 않게). 아래 ``_statement_view`` 도우미들은
+옛 명세서 글 셈이고, 지금은 재시공 시험(test_remake_shipment_pay_screen)만 부른다.
 
 누가 보나(설계서 §5.3 472줄 · 724줄):
 - 마감한 달은 사본에 굳힌 ``user_id`` 가 로그인한 계정과 같을 때만 그 사람 명세서가 보인다(§5.2.4 378줄 — 나중에
   설정의 계정을 바꿔도 지난달 명세서가 다른 사람에게 가지 않는다).
 - 지금 시공비 설정 기사님 줄에 계정이 붙어 있지도 않고 굳힌 명세서도 없으면 "아직 계정이 기사님과 이어지지
   않았습니다" 만 보인다. 관리자 · 회계도 같다 — 남의 명세서를 대신 여는 길(``?worker=`` · ``?user_id=``)은 없다.
-- 마감 전 달은 숫자 없이 "아직 마감 전입니다" 만 보인다.
+- 마감 전 달은 그 달 셈(:mod:`live_cache`)에서 나 한 사람 숫자를 보여 준다(2026-12-19 폰 대시보드 설계서 §3.1 —
+  화면 자료는 :mod:`foms.services.installer_pay.phone_view` 가 만들어 ``view`` 로 넘긴다).
 - 협력사 계정은 403.
 
 화면에 보이는 것: 달 · 지급 방식 · 합계(시공비 · AS · 하루 최소 자수 채움 · 운임 · 추가 · 지난달 조정) · 세금(3.3% 는 소득세 ·
@@ -31,17 +32,14 @@ from flask import Blueprint, abort, g, render_template, request, url_for
 from db import get_db
 from foms.services import datetime_kst
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.installer_pay.classify import match_key
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
-from foms.services.installer_pay.names import aliases_from_settings
-from foms.services.installer_pay.settings import SETTINGS_KEY
-from foms.services.installer_pay.statements import CLOSED_STATUSES, STATUS_PAID, add_filled_units, is_month_closed
+from foms.services.installer_pay import phone_view
+from foms.services.installer_pay.settings_phone import linked_names_from_value
+from foms.services.installer_pay.statements import STATUS_PAID, add_filled_units, is_month_closed
 from foms.web.auth import login_required
-from models import InstallerPayStatement, SystemSetting
 
 installer_pay_web_bp = Blueprint("installer_pay_web", __name__, url_prefix="/erp")
 
-RECENT_MONTHS = 6
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _G_LINKED_ATTR = "_installer_pay_linked_worker"
@@ -52,51 +50,20 @@ _TAX_LABELS = {TAX_WITHHOLD: "3.3% 지급", TAX_VAT: "세금계산서", TAX_NONE
 _ADJ_WHAT = {"item": "시공", "as": "AS 방문", "day": "그날 최소 자수 채움 · 운임 · 추가"}
 _KIND_CARRY = "carry"
 
-NOTICE_UNLINKED = "이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요."
-NOTICE_OPEN = "아직 마감 전입니다"
-NOTICE_OPEN_SUB = "사무실에서 이 달을 마감하면 여기에 명세서가 나옵니다."
-NOTICE_EMPTY = "이 달에는 시공비 내역이 없습니다."
-
-
 # --------------------------------------------------------------------------
 # 본인 판정 · 템플릿 전역 함수
 # --------------------------------------------------------------------------
-def _settings_value(db) -> Any:
-    return (db.query(SystemSetting.setting_value)
-            .filter(SystemSetting.setting_key == SETTINGS_KEY).scalar())
+_settings_value = phone_view.settings_value
 
 
 def _linked_keys(db, user_id: int, linked_name: Optional[str]) -> Optional[frozenset[str]]:
-    """지금 이 계정이 붙은 기사님의 이름 · 옛 이름 맞춤 열쇠 묶음. 붙은 기사님이 없으면 None."""
-    if linked_name is None:
-        return None
-    value = _settings_value(db)
-    keys = {match_key(linked_name)}
-    keys.update(match_key(old) for old, now in aliases_from_settings(value).items() if match_key(now) == match_key(linked_name))
-    return frozenset(keys)
-
-
-def _is_mine(worker_key: Any, worker_name: Any, keys: Optional[frozenset[str]]) -> bool:
-    """사본이 지금 붙은 기사님 것인가. 설정에서 떼어진 계정(keys 없음)은 옛 명세서를 그대로 본다(§5.2.4)."""
-    return keys is None or match_key(worker_key) in keys or match_key(worker_name) in keys
+    """지금 이 계정이 붙은 기사님의 이름 · 옛 이름 맞춤 열쇠 묶음(정본 :func:`phone_view.linked_keys`)."""
+    return phone_view.linked_keys(db, linked_name)
 
 
 def _linked_names(db) -> dict[int, str]:
     """지금 시공비 설정에서 계정이 붙은 기사님 — {계정 번호: 이름}. 설정 값 한 칸만 읽는다."""
-    value = _settings_value(db)
-    workers = value.get("workers") if isinstance(value, Mapping) else None
-    names: dict[int, str] = {}
-    for worker in workers if isinstance(workers, list) else []:
-        if not isinstance(worker, Mapping) or worker.get("user_id") in (None, ""):
-            continue
-        name = str(worker.get("name") or "").strip()
-        try:
-            user_id = int(worker.get("user_id"))
-        except (TypeError, ValueError):
-            continue
-        if name:
-            names.setdefault(user_id, name)
-    return names
+    return linked_names_from_value(_settings_value(db))
 
 
 # 서랍 링크는 모든 화면 · 모든 사람에게 그려지므로 화면마다 설정을 읽으면 쿼리가 하나씩 는다(생산 · 시공 화면 쿼리 수
@@ -144,11 +111,6 @@ installer_pay_web_bp.add_app_template_global(is_linked_installer, "is_linked_ins
 # --------------------------------------------------------------------------
 # 화면 글 도우미
 # --------------------------------------------------------------------------
-def _shift_month(month: str, delta: int) -> str:
-    index = int(month[:4]) * 12 + int(month[5:7]) - 1 + delta
-    return f"{index // 12:04d}-{index % 12 + 1:02d}"
-
-
 def _int(value: Any) -> int:
     try:
         return int(value or 0)
@@ -165,10 +127,6 @@ def _signed_won(value: Any) -> str:
     number = _int(value)
     sign = "+" if number > 0 else ("−" if number < 0 else "")
     return f"{sign}{abs(number):,}원"
-
-
-def _month_label(month: str) -> str:
-    return f"{month[:4]}년 {int(month[5:7])}월"
 
 
 def _month_word(month: Any) -> str:
@@ -353,78 +311,35 @@ def _statement_view(row: Any) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------
-# 읽기(본인 것만 — 굳힌 user_id 로 가린다)
-# --------------------------------------------------------------------------
-def _my_months(db, user_id: int, keys: Optional[frozenset[str]] = None) -> list[Any]:
-    """내 마감 명세(최근 달 먼저) — 달 고르기 칸용으로 달 · 상태 · 받을 돈만. 지금 다른 기사님 줄에 붙었으면 옛 줄 사본은 뺀다."""
-    S = InstallerPayStatement
-    rows = (db.query(S.month, S.status, S.net, S.worker_key, S.worker_name)
-            .filter(S.user_id == user_id, S.status.in_(CLOSED_STATUSES))
-            .order_by(S.month.desc()).all())
-    return [r for r in rows if _is_mine(r.worker_key, r.worker_name, keys)][:RECENT_MONTHS]
-
-
-def _my_statement(db, user_id: int, month: str, keys: Optional[frozenset[str]] = None) -> Any:
-    """그 달 내 마감 명세 한 줄(없으면 None). 화면에 쓰는 칸만 읽는다."""
-    S = InstallerPayStatement
-    rows = (db.query(S.worker_name, S.status, S.closed_at, S.paid_at, S.gross, S.tax_income, S.tax_local, S.vat,
-                     S.net, S.tax_type, S.lines, S.worker_key)
-            .filter(S.month == month, S.user_id == user_id, S.status.in_(CLOSED_STATUSES))
-            .order_by(S.id).all())
-    return next((r for r in rows if _is_mine(r.worker_key, r.worker_name, keys)), None)
-
-
-# --------------------------------------------------------------------------
 # 화면
 # --------------------------------------------------------------------------
 @installer_pay_web_bp.route("/my-installer-pay")
 @login_required
 def my_installer_pay():
-    """기사님 한 사람 · 달 하나의 시공비 명세서(기본: 내 마지막 마감 달, 없으면 지난달)."""
+    """기사님 한 사람 · 달 하나의 시공비(기본: 이번 달). 화면 자료는 :func:`phone_view.build` 가 만든다.
+
+    ``?month=YYYY-MM`` 로 달을 고르고, ``&ask=<문의 번호>`` 면 그 문의 줄이 있는 날을 펼친다(내 문의일 때만).
+    """
     user = getattr(g, "current_user", None)
     if user is None or getattr(user, "partner_org_id", None) is not None:
         abort(403)
     db = get_db()
     user_id = int(user.id)
     linked_name = _current_linked_name(fresh=True)
-    keys = _linked_keys(db, user_id, linked_name)
-    months = _my_months(db, user_id, keys)
-    this_month = datetime_kst.get_today_kst().strftime("%Y-%m")
-
-    if linked_name is None and not months:
-        return render_template("installer_pay/my_statement.html", state="unlinked", notice=NOTICE_UNLINKED,
-                               worker_name="", month_label="", prev_url="", next_url="", recent=[], sheet=None)
-
+    keys = phone_view.linked_keys(db, linked_name)
+    months = phone_view.my_months(db, user_id, keys)
+    today = datetime_kst.get_today_kst()
+    this_month = today.strftime("%Y-%m")
     asked = request.args.get("month", "")
-    month = asked if _MONTH_RE.match(asked) and asked <= this_month else (
-        months[0].month if months else _shift_month(this_month, -1))
-
-    row = _my_statement(db, user_id, month, keys)
-    if row is not None:
-        state, notice, sheet = "closed", "", _statement_view(row)
-        worker_name = row.worker_name
-    else:
-        sheet, worker_name = None, linked_name or ""
-        if is_month_closed(db, month):
-            state, notice = "empty", NOTICE_EMPTY
-        else:
-            state, notice = "open", NOTICE_OPEN
+    month = asked if _MONTH_RE.match(asked) and asked <= this_month else this_month
 
     def link(target: str) -> str:
         return url_for("installer_pay_web.my_installer_pay", month=target)
 
-    next_month = _shift_month(month, 1)
-    return render_template(
-        "installer_pay/my_statement.html",
-        state=state,
-        notice=notice,
-        notice_sub=NOTICE_OPEN_SUB if state == "open" else "",
-        worker_name=worker_name,
-        month_label=_month_label(month),
-        prev_url=link(_shift_month(month, -1)),
-        next_url=link(next_month) if next_month <= this_month else "",
-        recent=[{"label": _month_label(m.month), "net": _won(m.net), "paid": m.status == STATUS_PAID,
-                 "status": "돈 드림" if m.status == STATUS_PAID else "돈 드리기 전", "url": link(m.month),
-                 "active": m.month == month} for m in months],
-        sheet=sheet,
-    )
+    unlinked = linked_name is None and not months
+    row = None if unlinked else phone_view.my_statement(db, user_id, month, keys)
+    closed = row is not None or (not unlinked and is_month_closed(db, month))
+    view = phone_view.build(db, user_id=user_id, keys=keys, month=month, this_month=this_month, months=months,
+                            row=row, month_closed=closed, ask=request.args.get("ask"), today=today, link=link,
+                            unlinked=unlinked)
+    return render_template("installer_pay/my_statement.html", view=view)

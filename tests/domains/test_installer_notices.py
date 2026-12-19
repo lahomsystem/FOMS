@@ -154,9 +154,12 @@ def test_알림_글은_정해진_꼴_그대로다() -> None:
 
 
 def test_푸시_허용_종류는_두_파일이_같다() -> None:
-    assert PUSH_ALLOWED_FOR_MUTED_TYPES == PUSH_TYPES == {"INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"}
+    # 시공 첫 화면 글을 쓰는 두 종류 + 시공비 문의 답(글은 push_text 가 쓴다 — 시험은 test_installer_pay_inquiry_notices).
+    assert PUSH_TYPES == {"INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"}
+    assert PUSH_ALLOWED_FOR_MUTED_TYPES == PUSH_TYPES | {"INSTALLER_PAY_INQUIRY_ANSWERED"}
     assert push_exempt(" installer_assigned ") and not push_exempt("CONSTRUCTION_DONE") and not push_exempt(None)
-    for ntype in PUSH_TYPES:
+    assert not push_exempt("INSTALLER_PAY_INQUIRY")  # 문의(기사님 → 회계)는 시공팀에게 갈 일이 없다
+    for ntype in PUSH_ALLOWED_FOR_MUTED_TYPES:
         assert push_sender._should_push(SimpleNamespace(notification_type=ntype, is_urgent=False))
 
 

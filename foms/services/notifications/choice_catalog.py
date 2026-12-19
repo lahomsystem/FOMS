@@ -83,6 +83,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
         _item("shipment_load_changed", "상차 공장 바뀜", "SHIPMENT_LOAD_CHANGED"),
         _item("construction_done", "시공 완료", "CONSTRUCTION_DONE"),
         _item("installer_notices", "시공 배정 · 휴무 결과", "INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"),
+        _item("installer_pay_answer", "시공비 문의 답(회계팀 답이 왔을 때)", "INSTALLER_PAY_INQUIRY_ANSWERED"),
         _item("partner_construction_requested", "협력사 희망 시공일", "PARTNER_CONSTRUCTION_REQUESTED"),
     )),
     ChoiceGroup("remake_as", "재시공 · AS", (
@@ -126,6 +127,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
     ChoiceGroup("admin", "관리", (
         _item("account_requests", "가입 신청 · 비밀번호 재설정 요청", "ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"),
         _item("worker_status", "서버 작업 멈춤 · 복구", "WORKER_STALLED", "WORKER_RECOVERED"),
+        _item("installer_pay_inquiry", "시공비 문의(기사님이 보냈을 때)", "INSTALLER_PAY_INQUIRY"),
     )),
 )
 

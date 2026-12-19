@@ -40,12 +40,12 @@ def _won(value: Any, style: str = "money") -> Any:
 
 
 def _tax_numbers(person: Mapping[str, Any]) -> tuple[int, int, int, Optional[int]]:
-    """(소득세, 지방세, 부가세, 받을 돈). 계산 결과 꼴(``tax_income``)과 마감 사본 꼴(``income``)을 둘 다 읽는다."""
+    """(소득세, 지방세, 부가세, 실지급액 — 가불을 뺀 값). 계산 결과 꼴(``tax_income``)과 마감 사본 꼴(``income``)을 둘 다 읽는다."""
     tax = person.get("tax") if isinstance(person.get("tax"), Mapping) else {}
     income = int(tax.get("tax_income", tax.get("income", 0)) or 0)
     local = int(tax.get("tax_local", tax.get("local", 0)) or 0)
     vat = int(tax.get("vat", 0) or 0)
-    pay = person.get("pay")
+    pay = person.get("pay_after_advance", person.get("pay"))
     return income, local, vat, (None if pay is None else int(pay))
 
 
@@ -145,6 +145,21 @@ def _adjust_rows(person: Mapping[str, Any]) -> list[list[Any]]:
     return rows
 
 
+def _advance_rows(person: Mapping[str, Any]) -> list[list[Any]]:
+    """가불 줄 — 지난달에서 넘어온 가불 · 이 달 가불(빼는 금액이라 음수) · 다음 달로 넘기는 가불. 메모는 비고 칸에."""
+    rows: list[list[Any]] = []
+    if int(person.get("advance_carry_in") or 0):
+        rows.append(["지난달 남은 가불", "", "", "", None, None, _won(-int(person["advance_carry_in"])), ""])
+    for a in person.get("advances") or []:
+        if isinstance(a, Mapping):
+            rows.append(["가불", str(a.get("date") or ""), "", "", None, None, _won(-int(a.get("amount") or 0)),
+                         str(a.get("memo") or "")])
+    if int(person.get("advance_carry_out") or 0):
+        rows.append(["다음 달로 넘기는 가불", "", "", "", None, None, _won(int(person["advance_carry_out"])),
+                     "이 달 실지급액보다 가불이 많아 다음 달에서 뺍니다"])
+    return rows
+
+
 def _sum_rows(person: Mapping[str, Any]) -> list[list[Any]]:
     income, local, vat, pay = _tax_numbers(person)
     tax_type = person.get("tax_type")
@@ -158,6 +173,7 @@ def _sum_rows(person: Mapping[str, Any]) -> list[list[Any]]:
         rows += [["소득세", "", "", "", None, None, _won(income), ""], ["지방세", "", "", "", None, None, _won(local), ""]]
     elif tax_type == "VAT_10":
         rows.append(["부가세", "", "", "", None, None, _won(vat), ""])
+    rows += _advance_rows(person)
     if pay is None:
         rows.append([Cell("실지급액", "bold"), "", "", "", None, None, None, Cell(_NO_TAX_LABEL, "warn")])
     else:

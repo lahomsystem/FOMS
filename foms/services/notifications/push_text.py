@@ -61,6 +61,8 @@ _STATIC: Dict[str, Tuple[str, str]] = {
     "SALES_ORDER_ASSIGNED": ("새 주문 배정", "새 주문이 배정됐습니다. 눌러서 확인해 주세요"),
     # 기사님이 [시공 완료]를 누름 — 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에(설계서 2026-12-17-installer-dayoff-and-notices §3).
     "CONSTRUCTION_DONE": ("시공 완료", "기사님이 시공을 마쳤습니다"),
+    # 회계팀이 시공비 문의에 답함 — 기사님 폰에만. 금액 · 줄 내용은 잠금 화면에 싣지 않는다(설계서 2026-12-19 §3.5).
+    "INSTALLER_PAY_INQUIRY_ANSWERED": ("시공비 문의에 답이 왔습니다", "회계팀이 답을 남겼습니다. 눌러서 확인해 주세요"),
     "SHIPMENT_LOAD_CHANGED": ("상차지 변경", "상차지가 바뀌었습니다. 눌러서 출고 탭을 확인해 주세요"),
     "PRODUCTION_DEFECT_ALERT": ("생산 불량", "불량을 알렸습니다. 눌러서 확인해 주세요"),
     "HAUD_CONSULT_MESSAGE": (

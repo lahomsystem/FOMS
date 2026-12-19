@@ -28,6 +28,7 @@ from db import get_db
 from foms.services.common.dashboard_cache import invalidate_order_dashboard_families
 from foms.services.erp_permissions import can_act_construction, can_edit_shipment
 from foms.services.erp_display import _ensure_dict
+from foms.services.installer_pay import live_cache
 from foms.services.notifications import remake_notice
 from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.orders import remake_service as svc
@@ -130,6 +131,7 @@ def _run(order_id: int, command: str, allowed: Callable[[Any, Order], bool],
                       scope_hash=_hash(f"{command}:{order_id}"), request_hash=_req_hash(body),
                       idempotency_key=_idem(body), **kwargs)
         db.commit()
+        live_cache.drop()   # 재시공 줄은 시공비 달 어디든 들어갈 수 있다
     except svc.RemakeError as exc:
         db.rollback()
         return _fail(exc.status_code, exc.code, exc.message)

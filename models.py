@@ -1819,7 +1819,7 @@ class InstallerPayEntry(Base):
     voided_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT','WORKER','CATEGORY')",
+        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT','WORKER','CATEGORY','ADVANCE')",
                         name='ck_installer_pay_entries_kind'),
         CheckConstraint("override_target IS NULL OR override_target IN ('ITEM','FILL','FREIGHT')",
                         name='ck_installer_pay_entries_target'),
@@ -1960,6 +1960,36 @@ class InstallerDayoffRequest(Base):
                         name='ck_installer_dayoff_requests_status'),
         Index('ix_installer_dayoff_requests_status', 'status'),
         Index('ix_installer_dayoff_requests_user_id', 'user_id'),
+    )
+
+
+class InstallerPayInquiry(Base):
+    """기사님이 시공비 명세서 줄에 대해 사무실에 묻는 문의(설계서 2026-12-19-installer-pay-phone-dashboard §3.4).
+
+    ``worker_key`` 는 서버가 로그인 계정에서 찾은 기사님 이름을 ``norm_name`` 으로 맞춘 값이다(요청 몸에서 받지 않는다).
+    ``line_ref`` 는 날짜 · 주문 · 줄 종류 · 제품 이름 · 보낸 때 금액 — 다시 셈해도 줄을 찾게 남긴다.
+    회계 담당이 답하면 ``DONE`` 이 되고 ``answer`` · ``answered_by`` · ``answered_at`` 이 채워진다.
+    """
+    __tablename__ = 'installer_pay_inquiry'
+
+    id = Column(Integer, primary_key=True)
+    month = Column(String(7), nullable=False)
+    worker_key = Column(String(200), nullable=False)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    line_ref = Column(JSONColumn, nullable=False, default=dict)
+    reason = Column(String(20), nullable=False)
+    message = Column(Text, nullable=True)
+    status = Column(String(8), nullable=False, default='OPEN')
+    answer = Column(Text, nullable=True)
+    answered_by = Column(Integer, ForeignKey('users.id'), nullable=True)
+    answered_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=now_utc_naive)
+
+    __table_args__ = (
+        CheckConstraint("status IN ('OPEN','DONE')", name='ck_installer_pay_inquiry_status'),
+        CheckConstraint("reason IN ('UNITS','MATE','MISSING_DAY','FREIGHT_EXTRA','OTHER')",
+                        name='ck_installer_pay_inquiry_reason'),
+        Index('ix_installer_pay_inquiry_month_worker', 'month', 'worker_key'),
     )
 
 
