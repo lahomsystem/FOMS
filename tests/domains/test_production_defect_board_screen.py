@@ -194,6 +194,23 @@ def test_empty_list_and_pc_rows(client, cohort, board_on):
     assert f'<a class="fpc-nm" href="/erp/production/sheet/{order.id}"><b>강가을</b>' in pc
 
 
+def test_notification_order_param_marks_only_that_orders_rows_pc_and_phone(client, cohort, board_on):
+    """알림이 연 주소 ``?tab=defects&order=<번호>`` — 그 주문 줄에만 is-focus(PC 줄 · 폰 줄 둘 다). 번호가 없거나 다른 주문이면 표시 없음."""
+    admin = make_user("정관리", role="ADMIN")
+    jung = _order("정하늘", 2)
+    kang = _order("강가을", 1)
+    jung_row = _defect(jung.id, _today_at(0, 40), reason="파손")
+    kang_row = _defect(kang.id, _today_at(0, 50), reason="자재 불량")
+    for cookies in (PC, PHONE):
+        body = _list(_page(client, admin, f"{DEFECTS}&order={jung.id}", cookies))
+        marked = re.findall(r'class="[^"]*\bis-focus\b[^"]*" data-foms-defect="(\d+)"', body)
+        assert marked == [str(jung_row)], cookies
+        assert body.count("is-focus") == 1
+        assert f'data-foms-defect="{kang_row}"' in body  # 다른 주문 줄은 그대로 있고 표시만 없다
+        for url in (DEFECTS, f"{DEFECTS}&order=abc", f"{DEFECTS}&order=999999"):  # 음성 대조군
+            assert "is-focus" not in _list(_page(client, admin, url, cookies)), (url, cookies)
+
+
 def test_list_caps_at_three_hundred(client, cohort, board_on):
     order = _order("정하늘", 1)
     base = _today_at(0)

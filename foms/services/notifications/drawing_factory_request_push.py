@@ -38,17 +38,18 @@ def is_factory_request_type(notification_type: Any) -> bool:
 
 
 def factory_request_deep_link(notification_type: Any, order_id: Any) -> str:
-    """누르면 여는 곳 — 요청은 도면 작업실 그 주문 요청사항 칸, 반려는 생산 첫 화면 '바뀐 것' 탭.
+    """누르면 여는 곳 — 요청은 도면 작업실 그 주문 요청사항 칸, 반려는 생산 첫 화면 '바뀐 것' 탭의 그 주문 줄.
 
     Args:
         notification_type: 알림 종류. order_id: 주문 번호(요청 알림에 없으면 도면 작업실 목록).
     """
-    if _norm(notification_type) == REJECTED_TYPE:
-        return PRODUCTION_CHANGES_HREF
     try:
         oid = int(order_id) if order_id else 0
     except (TypeError, ValueError):
         oid = 0
+    if _norm(notification_type) == REJECTED_TYPE:
+        # 생산 첫 화면이 ``order`` 를 읽어 그 주문 줄을 짚는다(templates/production/partials/home_changes.html).
+        return f"{PRODUCTION_CHANGES_HREF}&order={oid}" if oid > 0 else PRODUCTION_CHANGES_HREF
     return f"/erp/drawing-workbench/{oid}?tab=requests" if oid > 0 else "/erp/drawing-workbench"
 
 

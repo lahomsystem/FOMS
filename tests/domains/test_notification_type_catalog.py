@@ -232,7 +232,7 @@ def test_haud_desk_link_stays_on_bell_and_open_goes_inside():
     ("CS", False, f"/edit/{ORDER_ID}?open=erp-order"),
     ("도면", True, f"/erp/drawing-workbench/{ORDER_ID}"),
     ("생산", False, f"/erp/production/home?order={ORDER_ID}"),
-    ("출고", True, "/erp/shipment?date=2026-12-18"),
+    ("출고", True, f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}"),
     ("협력사", False, f"/partner/orders/{ORDER_ID}"),
 ])
 def test_order_screen_by_recipient(who, phone, expected):
@@ -257,9 +257,11 @@ def test_production_change_goes_to_changes_tab_row_for_production():
 def test_shipment_change_uses_fact_new_date_first():
     note = _note("SHIPMENT_ORDER_CHANGED", ORDER_ID)
     note.facts = {"kind": "shipment_date_changed", "date_from": "2026-12-16", "date_to": "2026-12-20"}
-    assert lt.notification_target(note, ORDER_SD, RECIPIENTS["출고"], phone=False).url == "/erp/shipment?date=2026-12-20"
+    assert lt.notification_target(note, ORDER_SD, RECIPIENTS["출고"], phone=False).url == (
+        f"/erp/shipment?date=2026-12-20&focus_order={ORDER_ID}")
     note.facts = None
-    assert lt.notification_target(note, ORDER_SD, RECIPIENTS["출고"], phone=False).url == "/erp/shipment?date=2026-12-18"
+    assert lt.notification_target(note, ORDER_SD, RECIPIENTS["출고"], phone=False).url == (
+        f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}")
 
 
 def test_escalation_follows_source_type_once():
@@ -292,13 +294,13 @@ def test_drawing_transfer_points_at_history_row():
     ("NAVER_AUTO_DISPATCH", "/admin/naver-ingest/triage"),
     ("NAVER_APP_EXPIRY", "/admin/naver-ingest"),
     ("PARTNER_AS_REGISTERED", f"/erp/as?focus_order={ORDER_ID}"),
-    ("PARTNER_CONSTRUCTION_REQUESTED", "/erp/shipment"),
-    ("PARTNER_STATEMENT_DUE", "/erp/partner-statements"),
+    ("PARTNER_CONSTRUCTION_REQUESTED", f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}"),
+    ("PARTNER_STATEMENT_DUE", f"/erp/partner-statements?order={ORDER_ID}"),
     ("ACCOUNT_SIGNUP", "/admin/users"),
-    ("CS_MORNING_REPORT", "/admin/cs-agent"),
-    ("WORKER_STALLED", "/erp/dashboard"),
+    ("CS_MORNING_REPORT", "/erp/dashboard?open_notif=1"),
+    ("WORKER_STALLED", "/erp/dashboard?open_notif=1"),
     ("REMAKE_TO_FACTORY", f"/erp/production/home?order={ORDER_ID}"),
-    ("REMAKE_MADE", "/erp/shipment"),
+    ("REMAKE_MADE", f"/erp/shipment?date=2026-12-18&focus_order={ORDER_ID}&remake=1"),
     ("DRAFT_SENT_NOT_REGISTERED", "/admin/sent-unregistered-drafts"),
     ("FOMS_NOTICE", "/notices"),
 ])

@@ -36,7 +36,7 @@
   var focusOrderParam = datasetFocusOrder || (pageParams.get('focus_order') || '').trim();
   var mineParam = (pageParams.get('mine') || '').trim();
   if (searchQ) apiParams.set('q', searchQ);
-  if (focusOrderParam) apiParams.set('focus_order', focusOrderParam);
+  if (focusOrderParam && !(!searchQ && ns.openPhoneFocus && ns.openPhoneFocus(focusOrderParam, mineParam))) { apiParams.set('focus_order', focusOrderParam); if (pageParams.get('from_alert') === '1') apiParams.set('from_alert', '1'); }  // 폰은 목록 평소대로 + 그 집 사진 창만 바로 연다 · 알림으로 오면 협력사 거르기를 쉰다
   if (mineParam) apiParams.set('mine', mineParam);
 
   /** AS 접수라도 본 시공을 끝냈으면(완료 시각이 있으면) 완료 쪽에도 넣는다 — 시공 사진이 보여야 한다(2026-12-18 사장님). */
@@ -206,7 +206,7 @@
 
   function buildUrl(period) {
     var p = new URLSearchParams(apiParams.toString());
-    if (!searchQ && !focusOrderParam) p.set('period', period);
+    if (!searchQ && !apiParams.has('focus_order')) p.set('period', period);
     if (state.worker) p.set('worker', state.worker);
     if (state.manager) p.set('manager', state.manager);
     return '/api/orders/completion?' + p.toString();

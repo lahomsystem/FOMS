@@ -7,6 +7,7 @@ from flask import g, has_app_context, request, url_for
 from sqlalchemy import true
 
 from db import get_db
+from foms.services.notifications.open_path import is_alert_entry
 from models import Order, PartnerOrg
 
 PARTNER_FILTER_KEY = "partner_org"
@@ -37,7 +38,7 @@ def partner_filter_value(req: Any) -> str:
     시공팀은 쿠키를 보지 않는다(:func:`is_partner_filter_off_for`) — 주소에 적힌 값만 쓴다.
     """
     user = getattr(g, "current_user", None) if has_app_context() else None
-    if is_partner_filter_off_for(user):
+    if is_partner_filter_off_for(user) or is_alert_entry(req.args):  # 알림으로 그 주문을 짚으러 오면 쿠키를 쉰다
         return partner_query_value(req)
     return _normalize(req.args.get(PARTNER_FILTER_KEY, req.cookies.get(PARTNER_FILTER_COOKIE, "")))
 

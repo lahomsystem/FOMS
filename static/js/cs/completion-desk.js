@@ -197,6 +197,27 @@
     if (card && card.offsetParent) card.scrollIntoView({ block: 'center' });
   };
 
+  /**
+   * 폰 · 세로 태블릿(foms-completion-field.css 의 .foms-cmp-phone 이 보이는 구간과 같은 조건)에서 focus_order 로 들어오면,
+   * 목록은 평소대로 두고 그 집의 사진 보기 창(카드를 눌렀을 때 열리는 것)을 바로 연다. 지난주 이전에 끝난 집도 같다.
+   * 닫으면 평소 목록이다. 주문을 못 찾거나 볼 권한이 없으면 창 없이 목록만. 폰이면 true(feed 가 focus_order 를 목록 요청에서 뺀다).
+   */
+  var PHONE_MQ = '(max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))';
+  ns.openPhoneFocus = function (orderId, mine) {
+    if (!window.matchMedia || !window.matchMedia(PHONE_MQ).matches) return false;
+    var p = new URLSearchParams({ focus_order: orderId });
+    if (mine) p.set('mine', mine);
+    if (new URLSearchParams(window.location.search).get('from_alert') === '1') p.set('from_alert', '1');  // 알림으로 오면 협력사 거르기를 쉰다
+    fetch('/api/orders/completion?' + p.toString(), { credentials: 'same-origin' })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        var o = data && data.success && Array.isArray(data.orders) ? data.orders[0] : null;
+        if (o && ns.openViewer) ns.openViewer(o, o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction', 0);
+      })
+      .catch(function (err) { console.error('completion focus load error', err); });
+    return true;
+  };
+
   /** feed 가 화면을 열 때마다 부른다(탭 바꿔 다시 들어오면 새 뿌리 · 새 상태). */
   ns.bindDesk = function (rootEl) {
     desk.day = 'all';

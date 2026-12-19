@@ -11,10 +11,13 @@ PC 둘째 줄 메뉴 · 폰 아래 메뉴(템플릿 전역 ``production_nav_href
 
 from __future__ import annotations
 
+import datetime
 from typing import Any
 
 from flask import g, has_request_context
 
+from foms.services import datetime_kst
+from foms.services.production.defect_board import WINDOW_DAYS
 from foms.services.production.home_access import PRODUCTION_HOME_PATH
 
 PRODUCTION_HOME_ENDPOINT = "erp_production_page.erp_production_home"
@@ -25,6 +28,8 @@ PRODUCTION_CHANGES_HREF = f"{PRODUCTION_HOME_PATH}?tab=changes"
 #: 생산 불량 알림(``PRODUCTION_DEFECT_ALERT``) 폰 알림 · 종 목록이 여는 곳 — 첫 화면 '불량' 탭(설계서 2026-12-01 불량 모아 보기 §5-3).
 #: 탭 이름은 ``defect_board.DEFECTS_TAB`` 과 같은 글(시험이 맞춰 본다 — 이 모듈은 가벼운 import 만 둔다).
 PRODUCTION_DEFECTS_HREF = f"{PRODUCTION_HOME_PATH}?tab=defects"
+#: 주문 하나의 생산 작업 시트(``erp_production_page.erp_production_sheet_page``) — 탭 기간을 넘긴 불량 알림이 연다.
+PRODUCTION_SHEET_PATH = "/erp/production/sheet"
 
 
 def request_user() -> Any:
@@ -47,7 +52,34 @@ def production_order_href(order_id: int, user: Any = None) -> str:
     return f"{PRODUCTION_HOME_PATH}?{HOME_ORDER_PARAM}={int(order_id)}"
 
 
+def production_defect_href(order_id: Any = None, reported_at: Any = None) -> str:
+    """불량 알림이 여는 곳 — '불량' 탭에서 그 주문 줄을 짚는다(``&order=<id>``). 번호가 없으면 탭만.
+
+    '불량' 탭은 최근 14일(``defect_board.WINDOW_DAYS``)만 보인다. 알린 때(``reported_at`` = 알림 만든 시각, UTC naive)가 그보다
+    오래면 탭에 그 줄이 없어 "최근 14일 동안 알린 불량이 없어요"만 뜬다(12-18 판정) — 그때는 그 주문 작업 시트를 연다.
+    """
+    try:
+        oid = int(order_id or 0)
+    except (TypeError, ValueError):
+        oid = 0
+    if oid <= 0:
+        return PRODUCTION_DEFECTS_HREF
+    if reported_at is not None and _before_defect_window(reported_at):
+        return f"{PRODUCTION_SHEET_PATH}/{oid}"
+    return f"{PRODUCTION_DEFECTS_HREF}&{HOME_ORDER_PARAM}={oid}"
+
+
+def _before_defect_window(reported_at: Any) -> bool:
+    """알린 때가 '불량' 탭 기간(한국 시각 오늘 0시에서 13일 전 0시)보다 앞인가 — 탭 목록과 같은 잣대."""
+    if not isinstance(reported_at, datetime.datetime):
+        return False
+    first_day = datetime_kst.get_today_kst() - datetime.timedelta(days=WINDOW_DAYS - 1)
+    start = datetime_kst.to_utc_naive(datetime.datetime.combine(first_day, datetime.time(0, 0)), assume_utc_if_naive=False)
+    return datetime_kst.to_utc_naive(reported_at) < start
+
+
 __all__ = [
+    "production_defect_href",
     "PRODUCTION_CHANGES_HREF",
     "PRODUCTION_DEFECTS_HREF",
     "HOME_ORDER_PARAM",

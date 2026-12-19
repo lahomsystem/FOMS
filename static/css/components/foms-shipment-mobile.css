@@ -708,3 +708,23 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__workflo
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* 알림에서 넘어온 주문 카드 짚기(focus_order) — shipment-change-alert.js 가 .erp-ship-change-flash 를 잠깐 단다(스위치 끈 사람의 예전 카드). */
+.erp-shipment-mobile-v2 .queue-card.erp-ship-change-flash {
+  scroll-margin-top: 72px;
+  outline: 3px solid var(--erp-danger-dark, #dc2626);
+  outline-offset: -3px;
+  animation: erp-ship-card-focus-flash 0.9s ease-out 2;
+}
+
+@keyframes erp-ship-card-focus-flash {
+  from { background: #fecaca; }
+  to { background: var(--foms-surface-base, #fff); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-shipment-mobile-v2 .queue-card.erp-ship-change-flash {
+    animation: none;
+    background: #fee2e2;
+  }
+}

@@ -9,6 +9,7 @@ from sqlalchemy import or_, cast, String, case
 from foms.services.erp_display import _normalize_for_search
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
+from foms.services.notifications.open_path import ALERT_ENTRY_PARAM, is_alert_entry
 from foms.services.erp_permissions import build_mine_sql_filter, can_edit_erp, mine_membership_clause
 from foms.services.erp_display import _ensure_dict, apply_erp_display_fields_to_orders, get_today_kst  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 from foms.services.as_content_safety import sanitize_as_content_html  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
@@ -322,15 +323,14 @@ def erp_as_dashboard():
         if focus_row:
             target_tab = _erp_as_tab_for_order(focus_row)
             if tab != target_tab:
+                alert_mark = {ALERT_ENTRY_PARAM: '1'} if is_alert_entry(request.args) else {}
                 return redirect(url_for(
                     'erp_as_page.erp_as_dashboard',
                     tab=target_tab,
-                    status=status_filter,
-                    billing=billing_filter,
-                    q=search_q,
+                    status=status_filter, billing=billing_filter, q=search_q,
                     sort_dir=(request.args.get('sort_dir') or 'desc').strip().lower(),
                     mine='1' if erp_mine_only else '',
-                    focus_order=focus_order_id,
+                    focus_order=focus_order_id, **alert_mark,  # 알림으로 왔으면 표시를 지닌다(12-19 #56)
                 ))
         filtered_base_query = base_query.filter(Order.id == focus_order_id)
     elif compact_q:

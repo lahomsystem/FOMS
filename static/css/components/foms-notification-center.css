@@ -226,6 +226,7 @@
   font-size: var(--foms-font-size-sm);
   color: var(--foms-text-secondary);
   word-break: break-word;
+  white-space: pre-line; /* 상담 아침 보고 · 약속 기한 넘김처럼 여러 줄 본문이 한 줄로 뭉치지 않게 */
 }
 
 /* ---- 빈/로딩/에러 상태 ----------------------------------------------------- */

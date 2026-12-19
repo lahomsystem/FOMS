@@ -338,7 +338,7 @@ def _special_payload(
         }
     if ntype in INSTALLER_PUSH_TYPES:
         # 시공 배정 · 휴무 결과 — 시공팀은 목록이 안 보여 코드가 만든 알림 글을 그대로 싣는다(installer_notice_text 설명).
-        title, body, link = installer_push_parts(ntype, notif.message, construction_day)
+        title, body, link = installer_push_parts(ntype, notif.message, construction_day, getattr(notif, "order_id", None))
         return {"title": title, "body": body, "tag": f"foms-installer-{notif_id}",
                 "data": {"notification_id": notif_id, "deep_link": link}}
     if is_erp_action_notification_type(ntype):

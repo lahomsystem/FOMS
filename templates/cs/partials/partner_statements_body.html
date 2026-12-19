@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/contexts/cs/partner-statements.css') }}">
 <div class="container-fluid erp-dashboard erp-pro erp-mobile-shell foms-ps"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
-  data-ps-root data-api="/api/partner-statements"
+  data-ps-root data-api="/api/partner-statements"{% if focus_order %} data-ps-focus-order="{{ focus_order }}"{% endif %}
   data-page="{{ url_for('erp_partner_statements_page.erp_partner_statements') }}">
   {% if erp_mobile_v2_enabled %}
     {% set erp_sub_nav_active = 'partner_statements' %}

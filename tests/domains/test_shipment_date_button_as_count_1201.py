@@ -220,7 +220,7 @@ def test_css_widens_buttons_keeps_font_and_uses_as_row_colors() -> None:
     assert ".erp-shipment-mobile-date-chip.has-as { flex: 0 0 auto; }" in mobile
     assert "var(--foms-stage-drawing" in mobile.split(".erp-shipment-mobile-date-chip__as {")[1].split("}")[0]  # 폰 AS 카드 색
     for rel in ("templates/shipment/dashboard.html", "templates/shipment/partials/dashboard_fragment.html"):
-        assert "foms-shipment-mobile.css') }}?v=20261201s" in _read(rel), rel
+        assert "foms-shipment-mobile.css') }}?v=20261218a" in _read(rel), rel
 
 
 def test_partner_shipment_tab_is_untouched() -> None:

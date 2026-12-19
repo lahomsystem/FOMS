@@ -161,6 +161,15 @@ def test_only_cs_team_and_admin(app, priced):
     assert page.status_code == 200 and "data-ps-search" in page.get_data(as_text=True)  # 찾기 칸(사용자 11-04)
 
 
+def test_page_carries_the_notified_order_for_the_row_mark(app):
+    """알림이 연 ``?order=<번호>`` — 서버가 root 에 data-ps-focus-order 를 달아 둔다(JS 가 목록이 그려진 뒤 그 줄을 짚는다). 없거나 잘못되면 없다."""
+    client = _cs(app)
+    assert 'data-ps-focus-order="4321"' in client.get("/erp/partner-statements?order=4321").get_data(as_text=True)
+    for url in ("/erp/partner-statements", "/erp/partner-statements?order=abc", "/erp/partner-statements?order=0",
+                "/erp/partner-statements?order=-5"):
+        assert "data-ps-focus-order" not in client.get(url).get_data(as_text=True), url
+
+
 def test_pending_list_and_bulk_issue_only_complete(app, priced):
     ready = _confirmed_order(app, priced, [_item(lines=[{"key": "r4", "qty": 1}])])
     custom = _confirmed_order(app, priced, [_item(customs=[{"text": "특수 선반"}])], date="2026-11-30")

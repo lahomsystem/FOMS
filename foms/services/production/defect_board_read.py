@@ -235,7 +235,8 @@ def mark_open_defects(db: Any, rows: list[dict[str, Any]], today: datetime.date)
 
 
 def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
-                  partner_org: str, can_act: bool = False, lang: str = KO) -> dict[str, Any]:
+                  partner_org: str, can_act: bool = False, lang: str = KO,
+                  focus_order: int | None = None) -> dict[str, Any]:
     """첫 화면 템플릿 값 ``defect_tab`` — 스위치 꺼짐 None(쿼리 0), '불량' 탭이면 ``{today, view}``, 다른 탭이면 ``{today, view: None}``.
 
     ``can_resolve_defects``(②) = '불량' 탭 + 반장 · 관리자(:func:`~foms.services.production.defect_board.can_resolve`) + 쓰기 단추를 그리는
@@ -251,6 +252,7 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
         partner_org: 협력사 거르기 값.
         can_act: 쓰기 단추를 그리는 화면인지(``production_screen_flags`` 의 ``can_act``).
         lang: 화면 언어(영어면 날 묶음 머리 · 몇 번째 · 역할 글 · 첫 화면 행 글이 영어, 설계서 2026-12-03).
+        focus_order: 주소 ``order=`` — 불량 알림이 짚은 주문. 그 주문의 줄 모두에 ``is-focus`` 를 달아 준다(``view['focus_order']``).
 
     Returns:
         ``{'defect_tab': None | {'today': int, 'view': dict | None}, 'can_resolve_defects': bool}``.
@@ -262,6 +264,7 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
         view = board(db, rows, today, viewer=user, scene=scene, mine_only=mine_only, partner_org=partner_org, lang=lang)
         resolve = bool(can_act and can_resolve(user))
         view["me"] = (getattr(user, "name", None) or "") if resolve else ""
+        view["focus_order"] = int(focus_order) if focus_order else None
         return {"defect_tab": {"today": view["today"], "view": view}, "can_resolve_defects": resolve}
     return {"defect_tab": {"today": today_count(db, today, viewer=user, mine_only=mine_only, partner_org=partner_org),
                            "view": None},
