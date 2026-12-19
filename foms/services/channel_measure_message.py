@@ -268,9 +268,10 @@ def _header_block(sd: dict, load_date: Any = "") -> str:
     )
     construction_date = format_schedule_date_korean(construction.get("date")) or _NO_CONSTRUCTION_DATE
     text = _append_line(text, "시공일", construction_date)
+    # 협력사 지방주문 상차일 — 시공일 바로 아래(2026-12-18 사장님 지시)
+    text = _append_line(text, "상차일", format_schedule_date_korean(_text(load_date)))
     text = _append_line(text, "시공 특이사항", notes["construction_note"])
     text = _append_line(text, "시공시간", _text(construction.get("time")))
-    text = _append_line(text, "상차일", format_schedule_date_korean(_text(load_date)))
     text = _append_line(
         text, "주  소", _text(site.get("address_full")) or _text(site.get("address_main"))
     )
