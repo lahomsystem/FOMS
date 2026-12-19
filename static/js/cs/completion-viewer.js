@@ -94,8 +94,7 @@
     hist.pushed = false;
   }
 
-  // 이 파일은 조각을 갈아 끼울 때마다 다시 실행된다 — 전역 리스너는 한 번만 붙이고,
-  // 일은 ns 에 걸어 둔 지금 처리 함수가 맡는다(옛 실행의 viewer · hist 를 붙잡지 않음).
+  // 이 파일은 조각을 갈 때마다 다시 실행된다 — 전역 리스너는 completion-as-visit.js 가 한 번만 붙이고, 일은 ns 의 지금 함수가 맡는다.
   ns.onViewerPop = function () {
     if (hist.expectPop) { hist.expectPop = false; unkeep(); return; }
     if (viewer) { closeViewer(true); unkeep(); }
@@ -105,17 +104,6 @@
     closeViewer(true);
     document.querySelectorAll('.foms-cmp-sheet').forEach(function (el) { el.remove(); });
   };
-  if (!window.__FOMS_CMP_VIEWER_BOUND) {
-    window.__FOMS_CMP_VIEWER_BOUND = true;
-    window.addEventListener('popstate', function () {
-      var cmp = window.FomsCompletion;
-      if (cmp && cmp.onViewerPop) cmp.onViewerPop();
-    });
-    document.addEventListener('foms:main-content-swapped', function () {
-      var cmp = window.FomsCompletion;
-      if (cmp && cmp.onViewerSwap) cmp.onViewerSwap();
-    });
-  }
 
   function onKey(event) {
     if (!viewer || document.querySelector('#global-image-viewer[aria-hidden="false"]')) return;  // 공통 크게 보기 창이 열려 있으면 그쪽 키
