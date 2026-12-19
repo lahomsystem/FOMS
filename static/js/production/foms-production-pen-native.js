@@ -20,7 +20,8 @@
   // 앱 펜 문턱(앱 0.3.8+ 가 open 의 gate 로 받는다, 옛 앱은 모르는 칸이라 무시). 값을 바꾸면 앱을 다시 깔지 않아도 된다.
   // revive_px = 힘이 빠졌다 다시 누를 때 이 칸 안이면 잇고, 넘으면 끊는다(12-17 0). 12-19 10: 손날 반만 댄 끊김은 3~5칸, 12-17 엉뚱한 선은 수백 칸.
   // stitch_ms · stitch_px = 기기가 끊은 펜 조각 이어 붙이기(앱 0.4.0+, 0=끔). 12-19 올도큐브에서 잼: 끊긴 조각 100ms·55px 안, 따로 쓴 획 145ms 이상.
-  var GATE = { on: 0.09, off: 0.09, confirm: 0.2, revive_px: 10, stitch_ms: 100, stitch_px: 60 };
+  // 12-19 밤 끔: 0.1초·60px 안에 다시 댄 보통 글씨(뗀 시간 11~100ms, 거리 7~45px)까지 한 획으로 붙였다. 펜 HOVER(앱 0.4.1)로 진짜 뗌을 가른 뒤 다시 켠다.
+  var GATE = { on: 0.09, off: 0.09, confirm: 0.2, revive_px: 10, stitch_ms: 0, stitch_px: 0 };
   var st = { ready: false, app: '', cur: null, feeding: false, raf: 0 };
 
   function r1(v) { return Math.round(v * 10) / 10; }
