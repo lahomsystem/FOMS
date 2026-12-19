@@ -1132,7 +1132,7 @@
   }
 }
 
-/* 재시공 알림으로 들어온 묶음 줄 — 고른 줄(is-picked)에 옅은 붉은 테두리를 더한다. */
+/* 재시공 알림으로 들어온 띠 줄 — 그 줄에 옅은 붉은 테두리를 더한다. */
 .ship-rmk__row.erp-ship-focus-mark {
   box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.55);
 }

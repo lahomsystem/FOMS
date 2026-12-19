@@ -1,46 +1,44 @@
-{# 맨 위 재시공 묶음(설계서 2026-12-16-remake-one-item §출고 · 시안 ShipmentPC 22-47). 사장님 결정 "맨 위 재시공 묶음":
-   열린 재시공 건을 모아 보이고 출고가 접수 때부터 재방문 날짜 · 시공자를 잡는다. 공장 상태는 상태 칸에 보여 주기만 한다.
+{# 맨 위 재시공 띠(설계서 2026-12-16-remake-one-item §출고). 2026-12-19 사장님 "재시공 섹션이 너무 커서 화면 절반을 가려"
+   → 시안 https://claude.ai/artifact/75VwsQH2Bhvy9XqiHNXZAB '시안 A · 고른 안' 그대로: 오른쪽 판을 없애고 한 건 = 한 줄.
+   줄 안에서 달력으로 날짜 · 오전/오후를 고르고 [시공자 ▾] 작은 창에서 기사님을 골라 [저장]. 재시공 이유(색 딱지)와 기사님 메모를 함께 보인다.
    자료 foms/services/shipment/remake_board.py · 움직임 static/js/shipment/shipment-remake.js(POST /api/orders/<id>/remake/visit).
    스위치(FOMS_REMAKE_ENABLED)가 꺼졌거나 열린 건이 없으면 remake_board 가 None 이라 아무것도 안 그린다. #}
 {% set rb = remake_board|default(none) %}
 {% if rb %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/remake-board.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/remake-board.css') }}?v=20261219a">
 {% set _rmk_edit = can_edit_shipment and not shipment_freelancer_view|default(false) %}
-{% set first = rb.rows[0] %}
 <section class="ship-rmk" data-ship-rmk aria-label="재시공 재방문 잡기">
-  <div class="ship-rmk__table" role="list">
-    <div class="ship-rmk__head"><span>날짜</span><span>고객 · 품목</span><span>구분</span><span>시공자</span><span>상태</span></div>
-    {% for r in rb.rows %}
-    <button type="button" class="ship-rmk__row{% if loop.first %} is-picked{% endif %}" role="listitem" data-rmk-row
-      data-order="{{ r.order_id }}" data-customer="{{ r.customer }}" data-items="{{ r.items_text }}" data-no="{{ r.no }}"
-      data-when="{{ r.when }}" data-chosen="{{ r.chosen|tojson|forceescape }}" data-pills="{{ r.pills|tojson|forceescape }}"
-      data-first="{{ r.first|tojson|forceescape }}">
-      <span class="{{ '' if r.date_text else 'ship-rmk__undecided' }}">{{ r.date_text or '미정' }}</span>
-      <span><b>{{ r.customer }}</b> · {{ r.items_text }}만</span>
-      <span><span class="ship-rmk__tag">재시공 방문</span></span>
-      <span class="{{ '' if r.workers_text else 'ship-rmk__none' }}">{{ r.workers_text or '미정' }}</span>
-      <span class="ship-rmk__state">{{ r.status_text }}</span>
-    </button>
-    {% endfor %}
+  <div class="ship-rmk__top">
+    <b>재시공</b><span class="ship-rmk__cnt">{{ rb.rows|length }}건</span>
+    <span>{% if rb.undecided %}재방문 날짜 미정 {{ rb.undecided }}건{% else %}모두 날짜 잡힘{% endif %}</span>
   </div>
-  <div class="ship-rmk__panel" data-rmk-panel>
-    <div class="ship-rmk__title">
-      <div class="ship-rmk__h">재방문 잡기</div>
-      <div class="ship-rmk__sub" data-rmk-sub>{{ first.customer }} 고객 · {{ first.items_text }} · 재시공 {{ first.no }}회</div>
-    </div>
-    <label class="ship-rmk__label">재방문 날짜<input type="text" class="ship-rmk__date" data-rmk-date value="{{ first.when }}" placeholder="2026-12-19 오전" autocomplete="off"{% if not _rmk_edit %} disabled{% endif %}></label>
-    <div class="ship-rmk__field">
-      <div class="ship-rmk__label">시공자</div>
-      <div class="ship-rmk__pills" data-rmk-pills>
-        {% for w in first.pills %}<button type="button" class="ship-rmk__pill{% if w in first.chosen %} is-on{% endif %}" data-rmk-pill="{{ w }}" aria-pressed="{{ 'true' if w in first.chosen else 'false' }}"{% if not _rmk_edit %} disabled{% endif %}>{{ w }}{% if w in first.first %} (처음 시공){% endif %}</button>{% endfor %}
+  {% for r in rb.rows %}
+  <div class="ship-rmk__row" data-rmk-row data-order="{{ r.order_id }}">
+    <div class="ship-rmk__who">
+      <div><b>{{ r.customer }}</b> · {{ r.items_text }}만<small>재시공 {{ r.no }}회{% if r.status_text %} · {{ r.status_text }}{% endif %}</small></div>
+      <div class="ship-rmk__why">
+        <span class="ship-rmk__rsn ship-rmk__rsn--{{ r.reason }}">{{ r.reason_text }}</span>
+        {% if r.note %}<span class="ship-rmk__memo" title="{{ r.note }}">{{ r.note }}</span>{% endif %}
       </div>
     </div>
-    <div class="ship-rmk__note">처음 시공한 기사님이 먼저 골라져 있습니다. 저장하면 그 기사님 폰 목록에 "재방문" 카드가 생기고, 새로 넣은 기사님 폰에 알림이 갑니다.</div>
-    <div class="ship-rmk__actions">
-      <button type="button" class="ship-rmk__close" data-rmk-close>닫기</button>
-      <button type="button" class="ship-rmk__save" data-rmk-save{% if not _rmk_edit %} disabled{% endif %}>저장</button>
+    <span class="ship-rmk__dt">
+      <input type="date" class="ship-rmk__date" data-rmk-date value="{{ r.date }}" aria-label="{{ r.customer }} 재방문 날짜"{% if not _rmk_edit %} disabled{% endif %}>
+      <select class="ship-rmk__time" data-rmk-time aria-label="{{ r.customer }} 재방문 시간"{% if not _rmk_edit %} disabled{% endif %}>
+        {% set _t = r.time if r.date else '오전' %}{# 날짜를 아직 안 잡은 건은 시안처럼 '오전'이 먼저 #}
+        {% for t in r.times %}<option value="{{ t }}"{% if t == _t %} selected{% endif %}>{{ t }}</option>{% endfor %}
+        <option value=""{% if not _t %} selected{% endif %}>시간 미정</option>
+      </select>
+    </span>
+    <div class="ship-rmk__wk">
+      <button type="button" class="ship-rmk__wkbtn{% if not r.chosen %} is-none{% endif %}" data-rmk-wk aria-expanded="false"
+        title="처음 시공한 기사님이 먼저 골라져 있습니다. 저장하면 새로 넣은 기사님 폰에 알림이 갑니다."{% if not _rmk_edit %} disabled{% endif %}>{{ r.chosen|join(', ') if r.chosen else '시공자 미정' }} ▾</button>
+      <div class="ship-rmk__pop" data-rmk-pop hidden>
+        {% for w in r.pills %}<button type="button" class="ship-rmk__pill{% if w in r.chosen %} is-on{% endif %}" data-rmk-pill="{{ w }}" aria-pressed="{{ 'true' if w in r.chosen else 'false' }}">{{ w }}{% if w in r.first %}<small>처음</small>{% endif %}</button>{% endfor %}
+      </div>
     </div>
+    <button type="button" class="ship-rmk__save" data-rmk-save{% if not _rmk_edit %} disabled{% endif %}>저장</button>
   </div>
+  {% endfor %}
 </section>
-<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-remake.js') }}?v=20261216a" defer></script>
+<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-remake.js') }}?v=20261219a" defer></script>
 {% endif %}
