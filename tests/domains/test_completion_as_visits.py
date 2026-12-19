@@ -110,3 +110,96 @@ def test_completion_api_carries_as_visits(client, app) -> None:
         assert body["success"] is True
         assert isinstance(body["as_visits"], list)
         assert any(v["order_id"] == order.id and v["verdict"] in ("resolved", "unresolved") for v in body["as_visits"])
+
+
+def _old_load_as_visits(db, user, *, today, period="", query_text=""):
+    """2026-12-19 고치기 전 본문(맞대기용): 판정 기록이 있는 주문을 기간과 상관없이 전부 통째로 읽는다."""
+    from foms.services.erp_display import _ensure_dict
+
+    def has_verdict(log):
+        if isinstance(log, str):
+            log = av._loads(log)
+        return isinstance(log, list) and any(
+            isinstance(e, dict) and e.get("type") == av.VERDICT_TYPE and not e.get("deleted") for e in log)
+
+    q = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.as_axis_status.isnot(None))
+    slim = q.with_entities(Order.id, Order.structured_data["shipment"]["as_log"]).all()
+    hit_ids = [oid for oid, log in slim if has_verdict(log)]
+    if not hit_ids:
+        return []
+    rows = []
+    needle = (query_text or "").strip().lower()
+    for order in db.query(Order).filter(Order.id.in_(hit_ids)).all():
+        sd = _ensure_dict(order.structured_data)
+        entries = av.as_log_entries(sd)
+        workers = [str(w) for w in (sd.get("shipment") or {}).get("construction_workers") or [] if w]
+        for e in entries:
+            if e.get("type") != av.VERDICT_TYPE:
+                continue
+            row = av.build_visit_row(order, sd, entries, e, workers)
+            if not row or not av._in_period(row["visit_date"], period, today):
+                continue
+            if not av.can_see_visit(user, order, row["installer"]):
+                continue
+            if needle and needle not in f"{row['customer_name']} {order.id}".lower():
+                continue
+            rows.append(row)
+    av.attach_photos(db, rows, lambda key: key)
+    for r in rows:
+        r.pop("_completion_ids", None)
+    rows.sort(key=lambda r: (r["visit_date"], r["visit_time"], r["id"]), reverse=True)
+    return rows
+
+
+def _verdict(vid, ts, verdict="resolved", round_no=1, **extra):
+    return {"id": vid, "ts": ts, "by": "사무실", "type": "verdict", "round": round_no, "verdict": verdict, **extra}
+
+
+def test_new_path_matches_old_path_and_skips_out_of_period_orders(app) -> None:
+    """옛 길 · 새 길 줄 목록이 순서까지 같고, 최근 화면은 기간에 줄이 없는 주문을 통째로 읽지 않는다."""
+    from sqlalchemy import event
+
+    with app.app_context():
+        samples = {
+            "최근두회차": _log(),
+            "지난판정": [_verdict("o1", "2025-03-02T03:00:00")],
+            "지운최근판정": [_verdict("d1", "2026-12-14T03:00:00", deleted=True), _verdict("d2", "2025-01-02T03:00:00")],
+            "경계30일": [_verdict("b1", f"{av.feed.recent_cutoff_iso(TODAY)}T01:00:00")],
+            "경계직전": [_verdict("b2", "2026-10-01T01:00:00")],
+            "판정없음": [{"id": "c9", "ts": "2026-12-15T01:00:00", "type": "completion", "round": 1}],
+            "이상한판정값": [_verdict("x1", "2026-12-15T01:00:00", verdict="maybe")],
+            "시각없음": [_verdict("t1", "")],
+            "섞임": [_verdict("m1", "2024-05-05T01:00:00"), _verdict("m2", "2026-12-10T01:00:00", verdict="unresolved", round_no=2)],
+        }
+        orders = {name: _order(f"맞대기{name}", log=log) for name, log in samples.items()}
+        weird = _order("맞대기목록아님", log=[])
+        sd = dict(weird.structured_data)
+        sd["shipment"] = {"as_log": {"not": "a list"}}
+        weird.structured_data = sd
+        db_session.commit()
+        boss = _user("av_cmp_boss", "맞대기AS", as_installer=True)
+        sales = _user("av_cmp_sales", "영업A", role="STAFF", team="SALES")
+
+        for user in (boss, sales):
+            for period in ("recent", "older", ""):
+                for text in ("", "섞임", str(orders["지난판정"].id)):
+                    old = _old_load_as_visits(db_session, user, today=TODAY, period=period, query_text=text)
+                    new = av.load_as_visits(db_session, user, today=TODAY, period=period, query_text=text)
+                    assert new == old, (user.username, period, text)
+
+        full_reads: list[tuple] = []
+
+        def _grab(conn, cursor, statement, params, context, executemany):
+            if "orders.raw_order_text" in statement:  # 주문 줄째 읽기
+                full_reads.append(tuple(params or ()))
+
+        engine = db_session.get_bind()
+        event.listen(engine, "before_cursor_execute", _grab)
+        try:
+            rows = av.load_as_visits(db_session, boss, today=TODAY, period="recent")
+        finally:
+            event.remove(engine, "before_cursor_execute", _grab)
+        want = {orders[n].id for n in ("최근두회차", "경계30일", "섞임")}
+        assert {r["order_id"] for r in rows} == want
+        assert len(full_reads) == 1
+        assert {p for p in full_reads[0] if isinstance(p, int)} == want
