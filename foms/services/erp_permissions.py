@@ -271,8 +271,8 @@ def mine_membership_clause(conds: list[Any], scope_conds: list[Any] | None = Non
         return None
     from sqlalchemy import or_, select, union
     from sqlalchemy.sql.util import ClauseAdapter
-
     from foms.persistence.main.models import Order
+    from foms.services.erp_search_text_column import adaptable_scope_conds
 
     om = Order.__table__.alias("orders_mine")
     adapter = ClauseAdapter(om)
@@ -280,7 +280,7 @@ def mine_membership_clause(conds: list[Any], scope_conds: list[Any] | None = Non
         branches = [select(om.c.id).where(adapter.traverse(cond)) for cond in conds]
         return Order.id.in_(union(*branches))
 
-    scope = [adapter.traverse(s) for s in scope_conds if s is not None]
+    scope = [adapter.traverse(s) for s in adaptable_scope_conds(scope_conds)]
     light = [c for c in conds if not is_doc_scan_mine_cond(c)]
     heavy = [c for c in conds if is_doc_scan_mine_cond(c)]
     parts: list[Any] = []

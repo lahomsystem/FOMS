@@ -80,3 +80,55 @@ def test_erp_order_dashboard_search_predicate_covers_buyer_axis() -> None:
         compile_kwargs={"literal_binds": True}))
     assert "'buyer'" in sql and "'name'" in sql
     assert sql.count("'buyer'") >= 2  # name · phone
+
+
+def test_short_term_pattern_rules() -> None:
+    from foms.services.erp_search_text_column import short_term_pattern
+
+    assert short_term_pattern('%김%') and short_term_pattern('%김민%') and short_term_pattern('%1%')
+    assert not short_term_pattern('%김민준%') and not short_term_pattern('%abc%')
+    for unsafe in ('%a\\%%', '%\n%', '%a_%', '%%%', '%%'):
+        assert not short_term_pattern(unsafe), unsafe
+
+
+def test_short_term_keeps_old_branches_on_sqlite() -> None:
+    """SQLite 에는 칸이 없다 — 짧은 낱말도 지금 가지 그대로."""
+    clause = erp_order_dashboard_search_predicate('%김%', raw_query='김')
+    assert len(clause.clauses) > 10
+    assert "erp_search_text" not in str(clause.compile(compile_kwargs={"literal_binds": True}))
+
+
+def test_short_term_uses_one_column_when_available(monkeypatch) -> None:
+    from foms.services import erp_search_text_column as column_mod
+
+    monkeypatch.setattr(column_mod, "short_term_column_available", lambda: True)
+    full = str(erp_order_dashboard_search_predicate('%김%', raw_query='김').compile(compile_kwargs={"literal_binds": True}))
+    assert "lower(orders.erp_search_text) LIKE" in full and "erp_search_text_contact" not in full
+    contact = str(
+        erp_order_dashboard_search_predicate('%김%', customer_contact_only=True, raw_query='김').compile(
+            compile_kwargs={"literal_binds": True}
+        )
+    )
+    assert "lower(orders.erp_search_text_contact) LIKE" in contact
+    long_clause = erp_order_dashboard_search_predicate('%김민준%', raw_query='김민준')
+    assert len(long_clause.clauses) > 10
+    wide = erp_order_dashboard_search_predicate('%김%', include_structured_data_blob=True, raw_query='김')
+    assert "erp_search_text" not in str(wide.compile(compile_kwargs={"literal_binds": True}))
+
+
+def test_short_term_env_flag_off_forces_old_path(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from foms.services import erp_search_text_column as column_mod
+
+    fake_engine = SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
+    column_mod.set_probe_engine(fake_engine)
+    monkeypatch.setattr(column_mod, "_columns_exist", lambda engine: True)
+    try:
+        on = erp_order_dashboard_search_predicate('%김%', raw_query='김')
+        assert "erp_search_text" in str(on.compile(compile_kwargs={"literal_binds": True}))
+        monkeypatch.setenv(column_mod.ENV_FLAG, "0")
+        off = erp_order_dashboard_search_predicate('%김%', raw_query='김')
+        assert len(off.clauses) > 10
+    finally:
+        column_mod.set_probe_engine(None)
