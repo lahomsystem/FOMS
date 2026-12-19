@@ -149,6 +149,10 @@ def _write(make_job: Callable[[], NoteJob], handler: Callable[[Any, Any, NoteJob
         db.rollback()
         discard_uploads(job)
         return _refused(NoteRefusal("SAVE_FAILED"))
+    except Exception:  # 그 밖의 뜻밖의 예외도 올린 그림이 고아로 남지 않게 지우고, 예외는 그대로 올린다
+        db.rollback()
+        discard_uploads(job)
+        raise
     invalidate_dashboard_families(*ATTACHMENT_DASHBOARD_FAMILIES)  # 첨부 '생산' 분류가 바뀌었다(업로드 · 삭제와 같은 캐시)
     return _ok(data)
 

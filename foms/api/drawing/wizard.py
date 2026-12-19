@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import re
+from functools import partial
 from typing import Callable, Optional
 
 from flask import Blueprint, Response, jsonify, request, session
@@ -56,6 +57,7 @@ from foms.services.orders.drawing_wizard_pending import (
     mark_delete_pending,
     record_pending,
 )
+from foms.services.files.cpu_offload import run_cpu
 from foms.services.image_margin_trim import trim_uniform_margins
 from foms.services.sidefx_outbox import enqueue_side_effect
 from foms.web.auth import login_required, get_user_by_id, log_access
@@ -1117,7 +1119,7 @@ def api_post_drawing_wizard_asset(order_id):
         # 놓으면 서로 겹쳐 잡힌다. 판정이 서지 않으면 원본을 그대로 올린다(fail-open).
         # trim=0 = 사람이 [자르기]로 고른 자리 그대로 올린다(image-crop.js) — 여기서 또 자르면 놓인 자리가 어긋난다.
         upload_source = file
-        trimmed = None if request.form.get('trim') == '0' else trim_uniform_margins(file.read(), ext=ext)
+        trimmed = None if request.form.get('trim') == '0' else run_cpu(partial(trim_uniform_margins, ext=ext), file.read())
         file.seek(0)
         if trimmed is not None:
             upload_source = io.BytesIO(trimmed.data)

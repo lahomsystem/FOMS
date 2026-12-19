@@ -89,11 +89,22 @@ _init_worker_sentry()
 # 목록 작은 그림 작업 본체(Flask 앱 ``foms.platform`` 을 열지 않는 모듈 — 저장소 · 큐 · Pillow 만). 워커 단독 실행 때
 # 저장소 루트가 sys.path 에 먼저 들어가야 하므로 경로 설정 뒤 여기서 연다(함수 안 지연 import 는 레이어 래칫이 막는다).
 from foms.services.files.list_thumb import create_list_thumb  # noqa: E402
+from foms.services.files.part_thumb import (  # noqa: E402
+    RESULT_MISSING,
+    RESULT_STORE_FAILED,
+    create_part_thumb,
+    part_thumb_job_id,
+)
+from foms.services.jobs.queue import release_part_thumb_lock  # noqa: E402
+
+#: 다시 해 볼 만한 결과 — 원본을 못 읽었거나 저장에 실패했다. 그림 자체 문제(너무 큼 · 깨짐)는 다시 해도 같아 제외.
+_PART_THUMB_RETRYABLE = frozenset({RESULT_MISSING, RESULT_STORE_FAILED})
 
 
 __all__ = [
     "create_thumbnail_for_attachment",
     "create_list_thumb_for_key",
+    "create_part_thumb_for_key",
     "convert_heic_attachment",
     "geocode_order_address",
     "process_channeltalk_inbound",
@@ -148,6 +159,26 @@ def create_list_thumb_for_key(storage_key, size=320):
     if not storage_key:
         return None
     return create_list_thumb(str(storage_key), size=int(size))
+
+
+def create_part_thumb_for_key(storage_key):
+    """생산 카드 작은 그림(긴 변 720px · 원본 옆 ``pthumb720_<이름>.jpg``) 만들기(worker 전용).
+
+    판정 · 그리기 · 저장 규칙은 :func:`foms.services.files.part_thumb.create_part_thumb` 가 정본이다.
+    DB 를 쓰지 않는다(이름이 원본 key 에서 계산된다). 저장본이 이미 있으면 건너뛴다.
+    원본을 못 읽었거나 저장에 실패했거나 예외로 끝나면 예약 자물쇠(6시간)를 풀어, 다음에 카드를 열 때 다시 예약되게 한다.
+    """
+    if not storage_key:
+        return None
+    key = str(storage_key)
+    try:
+        result = create_part_thumb(key)
+    except Exception:
+        release_part_thumb_lock(part_thumb_job_id(key))
+        raise
+    if result in _PART_THUMB_RETRYABLE:
+        release_part_thumb_lock(part_thumb_job_id(key))
+    return result
 
 
 def convert_heic_attachment(attachment_id, storage_key):

@@ -111,3 +111,82 @@ def test_prodpen_01_round_trip(migration_chain_url: URL, monkeypatch: pytest.Mon
                 {"t": TABLE}).scalar_one() == "jsonb"
     finally:
         engine.dispose()
+
+
+def test_save_note_holds_no_row_lock_and_no_connection_while_composing(pg_engine, monkeypatch):
+    """설계서 2026-12-19 §6.2 — 합치는 동안 주문 줄 잠금도 DB 연결도 쥐지 않는다(1걸음 뒤 rollback 이 연결을 돌려준다).
+
+    합치기 안에서: ① 다른 연결이 그 주문 줄을 ``FOR UPDATE NOWAIT`` 로 잡을 수 있고 ② 풀에서 빌려 간 연결이 0개.
+    끝나면 3걸음이 버전을 올려 저장한다. 되돌리면 실패: 잠금을 쥔 채 합침(NOWAIT 가 LockNotAvailable) · 연결을 쥔 채 합침.
+    """
+    import io
+    from types import SimpleNamespace
+
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import QueuePool
+
+    from foms.services.production import drawing_note_write as writer
+    from models import User
+
+    key = "orders/1/drawing/a.png"
+    with sessionmaker(bind=pg_engine)() as seed:
+        order_id = _order(seed)
+        user = User(username=f"pen_pg_{order_id}", password="x", role="STAFF", team="PRODUCTION", name="김재단", is_active=True)
+        seed.add(user)
+        order = seed.get(Order, order_id)
+        order.structured_data = {"workflow": {"stage": "PRODUCTION"},
+                                 "drawing_current_files": [{"key": key, "filename": "a.png", "sheet_id": "s"}]}
+        seed.commit()
+        user_id = int(user.id)
+
+    class Store:
+        storage_type = "local"
+        uploaded: list = []
+
+        def read_file_bytes(self, k):
+            return b"raw"
+
+        def upload_file(self, f, name, folder="uploads"):
+            self.uploaded.append(f"{folder}/{name}")
+            return {"success": True, "key": f"{folder}/{name}"}
+
+        def delete_file(self, k):
+            return True
+
+    seen: dict = {}
+    pool_engine = create_engine(pg_engine.url, connect_args={"client_encoding": "utf8"},
+                                poolclass=QueuePool, pool_size=1, max_overflow=0)
+
+    def fake_compose(raw, ink):
+        seen["checked_out"] = pool_engine.pool.checkedout()
+        with pg_engine.connect() as other:  # 다른 연결이 주문 줄을 바로 잡을 수 있어야 한다
+            other.execute(text("SELECT id FROM orders WHERE id = :o FOR UPDATE NOWAIT"), {"o": order_id}).one()
+            other.rollback()
+        seen["lockable"] = True
+        return b"png"
+
+    monkeypatch.setattr(writer, "get_storage", lambda: Store())
+    monkeypatch.setattr(writer, "compose_note_png", fake_compose)
+    monkeypatch.setattr(writer.pen_record, "can_write", lambda u: True)
+    monkeypatch.setattr(writer, "user_can_read_order", lambda u, o: True)
+    monkeypatch.setattr(writer, "is_part_thumb_image", lambda e: True)
+    session = sessionmaker(bind=pool_engine)()
+    job = writer.NoteJob(order_id=order_id, key=key, seen_version=0, objects=[{
+        "type": "pen", "points": [1, 2, 3, 4], "stroke": "#e11d1d", "strokeWidth": 5}], base_w=1478, base_h=1035, ink=b"ink")
+    try:
+        result = writer.save_note(session, SimpleNamespace(id=user_id, name="김재단", username="x"), job)
+        session.commit()
+        assert seen == {"checked_out": 0, "lockable": True}
+        assert result["note"]["version"] == 1
+        with sessionmaker(bind=pg_engine)() as check:
+            assert check.query(ProductionDrawingNote).filter_by(order_id=order_id).one().version == 1
+    finally:
+        session.close()
+        pool_engine.dispose()
+        with pg_engine.begin() as conn:
+            conn.execute(text("DELETE FROM security_logs WHERE target_id = :o AND target_type = 'order'"), {"o": order_id})
+            conn.execute(text("DELETE FROM order_events WHERE order_id = :o"), {"o": order_id})
+            conn.execute(text("DELETE FROM order_attachments WHERE order_id = :o"), {"o": order_id})
+            conn.execute(text("DELETE FROM orders WHERE id = :o"), {"o": order_id})
+            conn.execute(text("DELETE FROM security_principal_versions WHERE user_id = :u"), {"u": user_id})
+            conn.execute(text("DELETE FROM users WHERE id = :u"), {"u": user_id})

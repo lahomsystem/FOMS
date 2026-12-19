@@ -17,6 +17,7 @@ from typing import Any, Optional
 from foms.services import order_attachment_thumbnail
 from foms.services.common.dashboard_cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.files.cpu_offload import run_cpu
 from foms.services.files.heic_convert import HEIC_EXTS, heic_to_jpeg
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.jobs.queue import enqueue_heic_conversion
@@ -91,7 +92,7 @@ def convert_order_attachment_heic(attachment_id: int, storage_key: str, *, db: A
         logger.warning("[heic] 원본을 읽지 못함 attachment=%s key=%s", attachment_id, storage_key)
         return FAILED
     try:
-        jpeg = heic_to_jpeg(data)  # 협력사 사진과 같은 규격(긴 변 1920px · 품질 80) — 공용 함수
+        jpeg = run_cpu(heic_to_jpeg, data)  # 협력사 사진과 같은 규격(긴 변 1920px · 품질 80) — 공용 함수
     except Exception:  # noqa: BLE001 - 깨진 HEIC 는 원본을 그대로 두고 기록만 남긴다
         logger.warning("[heic] 변환 실패 attachment=%s key=%s", attachment_id, storage_key, exc_info=True)
         return FAILED
