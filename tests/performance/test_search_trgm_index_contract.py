@@ -195,11 +195,19 @@ def test_search_text_column_holds_exactly_the_values_the_branches_search() -> No
     ]
 
 
-def test_search_text_migration_is_generated_stored_single_alter() -> None:
-    """한 번의 ALTER TABLE · GENERATED ALWAYS AS ... STORED · 잠금 대기 한도 · downgrade 는 두 칸 지우기."""
+def test_search_text_migration_never_rewrites_the_table() -> None:
+    """빈 칸 추가(표를 다시 쓰지 않는다) · 트리거로 채우기 · 잠금 대기 한도 · downgrade 는 트리거 · 함수 · 두 칸 지우기.
+
+    GENERATED ... STORED 는 표 전체를 잠근 채 다시 써서 배포 중 주문 저장이 멈춘다(2026-12-19 검토) — 다시 쓰지 않는다.
+    """
     sql = SEARCH_TEXT.add_columns_sql()
-    assert sql.count("ALTER TABLE") == 1 and sql.count("GENERATED ALWAYS AS") == 2 and sql.count("STORED") == 2
-    assert "concat_ws" not in sql  # STABLE 이라 generated column 에 못 쓴다
+    assert sql.count("ALTER TABLE") == 1 and sql.count("ADD COLUMN IF NOT EXISTS") == 2
+    assert "GENERATED" not in sql and "DEFAULT" not in sql.upper()
+    fn = SEARCH_TEXT.create_function_sql()
+    assert "NEW.erp_search_text :=" in fn and "NEW.erp_search_text_contact :=" in fn
+    assert "BEFORE INSERT OR UPDATE" in SEARCH_TEXT.create_trigger_sql()
+    batch = SEARCH_TEXT.backfill_batch_sql()
+    assert "LIMIT :batch" in batch and "SKIP LOCKED" in batch
     assert SEARCH_TEXT.LOCK_TIMEOUT and SEARCH_TEXT.down_revision == "notifoff_01"
     drop = SEARCH_TEXT.drop_columns_sql()
     assert "erp_search_text," in drop and drop.endswith("erp_search_text_contact")

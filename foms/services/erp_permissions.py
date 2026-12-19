@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from flask import jsonify, session
 
+from foms.services.erp_search_text_column import adaptable_scope_conds
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter, freelancer_order_related, is_list_freelancer
 from foms.services.orders.order_mutation_policy import normalize_team, team_has_capability
 from foms.services.orders.manager_names import order_manager_match_names
@@ -272,7 +273,6 @@ def mine_membership_clause(conds: list[Any], scope_conds: list[Any] | None = Non
     from sqlalchemy import or_, select, union
     from sqlalchemy.sql.util import ClauseAdapter
     from foms.persistence.main.models import Order
-    from foms.services.erp_search_text_column import adaptable_scope_conds
 
     om = Order.__table__.alias("orders_mine")
     adapter = ClauseAdapter(om)

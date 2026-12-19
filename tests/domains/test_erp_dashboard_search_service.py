@@ -123,7 +123,7 @@ def test_short_term_env_flag_off_forces_old_path(monkeypatch) -> None:
 
     fake_engine = SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
     column_mod.set_probe_engine(fake_engine)
-    monkeypatch.setattr(column_mod, "_columns_exist", lambda engine: True)
+    monkeypatch.setattr(column_mod, "_columns_ready", lambda engine, known_filled: (True, True))
     try:
         on = erp_order_dashboard_search_predicate('%김%', raw_query='김')
         assert "erp_search_text" in str(on.compile(compile_kwargs={"literal_binds": True}))
