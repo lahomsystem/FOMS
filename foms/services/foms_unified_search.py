@@ -348,9 +348,14 @@ def _term_prefilter(db: Session, query: str, scope=None):
     )
 
 
-def _base_orders_query(db: Session, query: str, scope=None):
+def _base_orders_query(
+    db: Session, query: str, scope=None
+) -> tuple[list[Order], list[Order] | None]:
     """
     SQL prefilter 후보를 여러 경로에서 모아 중복 제거한다.
+
+    반환: ``(후보, 가시 필드 ILIKE 로 찾은 ERP 주문)``. 뒤의 것은 초성 쿼리에서만 ``None``
+    이고, 이력 폭 폴백(`_history_style_orders_query`)이 같은 조건을 다시 읽지 않게 한다.
 
     숫자 쿼리가 폰 경로로 단락(short-circuit)되며 주문번호·이름 매치를 버리던
     문제를 막기 위해, id/phone/term 후보를 모두 합집합으로 수집한다.
@@ -378,13 +383,14 @@ def _base_orders_query(db: Session, query: str, scope=None):
                 for order in _active_orders(db, scope).filter(Order.id.in_(ids)).all()
             }
             _extend([by_id[oid] for oid in ids if oid in by_id])
-        return candidates
+        return candidates, None
 
     # 2) 폰 자릿수 인덱스 경로(숫자 4자리도 가운데 자리까지 — _unified_token_clause 참고).
     _extend(_phone_digit_prefilter(db, query, scope))
     # 3) 가시 필드 ILIKE 경로.
-    _extend(_term_prefilter(db, query, scope))
-    return candidates
+    term_rows = _term_prefilter(db, query, scope)
+    _extend(term_rows)
+    return candidates, term_rows
 
 
 def chosung_matching_order_ids(
@@ -423,12 +429,21 @@ def chosung_matching_order_ids(
     return ids
 
 
-def _history_style_orders_query(db: Session, query: str, scope=None) -> list[Order]:
+def _history_style_orders_query(
+    db: Session,
+    query: str,
+    scope=None,
+    erp_rows: list[Order] | None = None,
+) -> list[Order]:
     """
     History dashboard parity: all active orders (legacy 포함) + 가시 필드 술어.
 
     1차 스캔은 ERP 주문만 보므로 레거시 주문은 여기서만 잡힌다. structured_data 전체
     문자열 ILIKE 는 쓰지 않는다(`_history_classify_order_hit` 참고).
+
+    ``erp_rows`` 는 1차 스캔(`_term_prefilter`)이 상한(300건)을 못 채워 끝까지 읽은 ERP 주문이다.
+    그러면 ERP 주문은 다시 찾지 않고 ERP 아닌 주문만 읽어 합친다(결과 · 순서는 같다). 합칠 때
+    정렬은 DB 와 같게 ``created_at`` · ``id`` 내림차순, 빈 ``created_at`` 은 PostgreSQL 처럼 맨 앞이다.
     """
     trimmed = _normalize_for_search(query)
     if not trimmed or is_chosung_query(trimmed):
@@ -437,13 +452,22 @@ def _history_style_orders_query(db: Session, query: str, scope=None) -> list[Ord
     if not tokens:
         return []
 
-    return (
-        _active_orders(db, scope)
-        .filter(and_(*[_unified_token_clause(tok) for tok in tokens]))
-        .order_by(Order.created_at.desc(), Order.id.desc())
+    q = _active_orders(db, scope).filter(and_(*[_unified_token_clause(tok) for tok in tokens]))
+    if erp_rows is not None:
+        q = q.filter(Order.is_erp_order.isnot(True))
+    rows = (
+        q.order_by(Order.created_at.desc(), Order.id.desc())
         .limit(_MAX_HISTORY_FALLBACK_ROWS)
         .all()
     )
+    if erp_rows is None:
+        return rows
+    merged = sorted(
+        [*erp_rows, *rows],
+        key=lambda o: (o.created_at is None, o.created_at or 0, int(o.id)),
+        reverse=True,
+    )
+    return merged[:_MAX_HISTORY_FALLBACK_ROWS]
 
 
 def _order_stage_label(order: Order) -> str:
@@ -598,7 +622,8 @@ def _collect_search_hits(
 
     seen_ids: set[int] = set()
     primary: list[tuple[Order, set[str]]] = []
-    for order in _base_orders_query(db, trimmed, scope):
+    base_rows, term_rows = _base_orders_query(db, trimmed, scope)
+    for order in base_rows:
         if not _visible(order):
             continue
         matched = _classify_order_hit(order, trimmed)
@@ -620,7 +645,11 @@ def _collect_search_hits(
     )
     if not buckets_full:
         fallback: list[tuple[Order, set[str]]] = []
-        for order in _history_style_orders_query(db, trimmed, scope):
+        # 1차가 300건 미만이면 ERP 주문은 이미 다 읽었다 — 폴백은 ERP 아닌 주문만 읽는다.
+        erp_complete = term_rows is not None and len(term_rows) < _MAX_SQL_ROWS
+        for order in _history_style_orders_query(
+            db, trimmed, scope, erp_rows=term_rows if erp_complete else None
+        ):
             if int(order.id) in seen_ids or not _visible(order):
                 continue
             matched = _history_classify_order_hit(order, trimmed)
