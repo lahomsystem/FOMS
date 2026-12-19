@@ -144,7 +144,8 @@ def test_materials_button_shows_on_every_tab_when_on(client, monkeypatch, cookie
     monkeypatch.setenv(materials.SWITCH_ENV, "on")
     for tab in ("date", "mine", "all"):
         html = _html(client, f"{HOME}?tab={tab}")
-        assert html.count("foms-prod-home__mat") == 1, tab
+        assert html.count('foms-prod-home__mat" href="/erp/production/materials"') == 1, tab
+        assert html.count('foms-prod-home__mat" href="/erp/production/materials/stats"') == 1, tab  # 옆의 '자재 통계' 단추(§7)
 
 
 def test_cells_cost_one_query_and_do_not_grow_with_orders(client, monkeypatch):

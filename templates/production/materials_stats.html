@@ -1,0 +1,60 @@
+{% extends "production/layout.html" %}
+{# 생산 자재 통계(보기만) — 설계서 docs/specs/2026-12-17-production-materials_SPEC.md §7, 시안 docs/plans/mockups/2026-12-17-production-materials.html 탭 ③(:284-346).
+   숫자는 foms-production-materials-stats.js 가 API(/api/production/materials/stats)로 읽고 그린다. 인라인 style · script 없음. #}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/materials-stats.css') }}?v=20261219a">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production fms-wrap"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% set erp_sub_nav_active = 'production' %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <section class="fms-page" data-fms-page data-fms-api="{{ url_for('production_materials.api_materials_stats') }}"
+    data-fms-presets="{{ presets | tojson | forceescape }}"{% if prod_lang() == 'en' %} lang="en" data-foms-prod-words="{{ prod_lang_words() }}"{% endif %}>
+    <div class="fms-persona"><b>{{ T('누가 쓰나') }}</b> {{ T('본사 생산 관리 · 구매 담당(PC). 공장에서 넣은 장수를 모아') }} <b>{{ T('제품별로 한 개 만드는 데 판재가 몇 장 드는지') }}</b>, <b>{{ T('모델 번호별로 이번 달 얼마나 썼는지') }}</b>{{ T('를 봅니다. 평소보다 많이 쓴 주문은 빨갛게 표시돼서 재단 실수나 도면 오류를 바로 찾아볼 수 있습니다.') }}</div>
+
+    <div class="fms-hq">
+      <div class="fms-bar">
+        <button type="button" class="fms-sel" data-fms-period="week">{{ T('이번 주') }}</button><button type="button" class="fms-sel on" data-fms-period="month">{{ T('{n}월', n=presets.month.month) }}</button><button type="button" class="fms-sel" data-fms-period="last">{{ T('{n}월', n=presets.last.month) }}</button><button type="button" class="fms-sel" data-fms-period="custom">{{ T('직접 고르기') }}</button>
+        <span class="fms-days" id="fmsDays" hidden><input type="date" class="fms-date" id="fmsFrom" aria-label="from"> ~ <input type="date" class="fms-date" id="fmsTo" aria-label="to"></span>
+        <span class="fms-gap"></span>
+        <button type="button" class="fms-sel on" data-fms-factory="0">{{ T('전체 공장') }}</button><button type="button" class="fms-sel" data-fms-factory="1">{{ T('{n}공장', n=1) }}</button><button type="button" class="fms-sel" data-fms-factory="2">{{ T('{n}공장', n=2) }}</button>
+        <span class="fms-note" id="fmsCover">{{ T('불러오는 중…') }}</span>
+      </div>
+
+      <div class="fms-kpis" id="fmsKpis"></div>
+
+      <div class="fms-panel">
+        <h3>{{ T('제품별 1개당 판재 장수') }} <small id="fmsFamSub"></small></h3>
+        <div class="fms-scroll"><table class="fms-tbl"><thead id="fmsFamHead"></thead><tbody id="fmsFamBody"></tbody></table></div>
+      </div>
+
+      <div class="fms-two">
+        <div class="fms-panel">
+          <h3>{{ T('평소보다 많이 쓴 주문') }} <small>{{ T('같은 제품 평균의 1.3배 넘음') }}</small></h3>
+          <div class="fms-scroll"><table class="fms-tbl">
+            <thead><tr><th>{{ T('주문') }}</th><th class="l">{{ T('제품 · 도면') }}</th><th>{{ T('넣은 장수') }}</th><th>{{ T('평균') }}</th><th>{{ T('차이') }}</th><th class="l">{{ T('넣은 사람') }}</th></tr></thead>
+            <tbody id="fmsOverBody"></tbody>
+          </table></div>
+        </div>
+        <div class="fms-panel">
+          <h3>{{ T('모델 번호별 사용량') }} <small id="fmsModelSub"></small></h3>
+          <div class="fms-scroll"><table class="fms-tbl">
+            <thead><tr><th>{{ T('판재') }}</th><th class="l">{{ T('모델 번호') }}</th><th>{{ T('장수') }}</th></tr></thead>
+            <tbody id="fmsModelBody"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/production/foms-production-lang.js') }}?v=20261209a" defer></script>
+<script src="{{ url_for('static', filename='js/production/foms-production-materials-stats.js') }}?v=20261219a" defer></script>
+{% endblock %}
