@@ -65,7 +65,8 @@
 </a>
 {%- endmacro %}
 
-{# 상단 배너 — 렌더된 행 집합 기준이라(전체 스캔 아님) 문구도 "현재 목록에서" 로 정직하게 쓴다.
+{# 상단 배너 — 렌더된 행 집합 기준이다(전체 스캔 아님). 2026-12-19 사장님이 고른 시안 A 로
+   재시공 띠처럼 한 줄 띠(제목 · 건수 · 이름표 · 안내)로 줄였다.
    count 는 **미확인 변경이 있는 주문 수**(변경 건수가 아니다 — 서비스 계약). 칩 상한 초과분은
    반드시 "외 N건" 으로 밝힌다(조용한 절단 금지). #}
 {% macro render_shipment_change_banner(banner) -%}
@@ -74,7 +75,8 @@
 <div class="erp-ship-change-banner" id="shipment-change-banner" role="alert" data-shipment-change-banner>
   <div class="erp-ship-change-banner__head">
     <i class="fas fa-calendar-day erp-ship-change-banner__icon" aria-hidden="true"></i>
-    <span class="erp-ship-change-banner__title">현재 목록에서 시공일이 변경된 건 <span data-shipment-change-count>{{ b.count }}</span>건</span>
+    <span class="erp-ship-change-banner__title">시공일 바뀐 건</span>
+    <span class="erp-ship-change-banner__n"><span data-shipment-change-count>{{ b.count }}</span>건</span>
   </div>
   <div class="erp-ship-change-banner__chips">
     {% for chip in b.chips %}
@@ -85,6 +87,7 @@
     <span class="erp-ship-change-banner__overflow">외 {{ b.overflow }}건</span>
     {%- endif %}
   </div>
+  <span class="erp-ship-change-banner__hint">누르면 그 주문으로 이동</span>
 </div>
 {%- endif -%}
 {%- endmacro %}
