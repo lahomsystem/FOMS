@@ -123,7 +123,6 @@ def calendar_orders_response():
         defer(Order.lat),
         defer(Order.lng),
         defer(Order.geocode_status),
-        defer(Order.options),
     )
 
     if status_filter and status_filter in STATUS:

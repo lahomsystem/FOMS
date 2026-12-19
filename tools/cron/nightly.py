@@ -96,6 +96,9 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     # 설치 시공비 거리 재기(설계서 2026-12-09-installer-pay 5.2.5). 시공일이 지난달 · 이번 달 · 다음 달인 주문의 주소 가운데 거리 기억이
     # 없거나 RETRY · REFRESH 인 것만 카카오로 잰다(밤 한 번에 150곳 · 15분 상한). 시공비 설정에 본사 좌표가 없으면 아무것도 안 하고 exit 0.
     NightlyStep("installer_pay_distances", "tools/cron/installer_pay_distances.py", ("--apply",)),
+    # 짧은 낱말 검색용 칸 나눠 채우기(설계서 2026-12-19-short-term-search (나)). predeploy 가 다 못 채운 줄만 채운다.
+    # 자동 진행 · 자동 완료가 늘 끝 두 단계여야 해서 그 앞에 둔다. 칸이 없거나 남은 줄이 없으면 아무것도 안 하고 exit 0.
+    NightlyStep("backfill_erp_search_text", "tools/ops/backfill_erp_search_text.py", ("--apply",)),
     # 공장이 ERP 를 안 쓰는 동안 시공일이 이틀 안(지난 날짜 포함)인 생산 주문을 시공 대기로(설계서 2026-12-09-construction-team-
     # flow-without-production). 스위치 env FOMS_AUTO_ADVANCE_PRODUCTION 이 없으면 세기만 하고 exit 0. 자동 완료보다 먼저 돈다.
     NightlyStep("auto_advance_production", "tools/cron/auto_advance_production.py", ("--apply",)),

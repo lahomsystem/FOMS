@@ -36,6 +36,8 @@ from foms.services.notifications.facts import make_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.files.list_thumb_schedule import schedule_list_thumbs
+from foms.services.files.part_thumb_schedule import part_thumb_worker_enabled, schedule_part_thumbs
+from foms.services.production.part_board import is_part_thumb_image
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.erp_policy import (
     can_modify_domain,
@@ -627,6 +629,13 @@ def perform_drawing_transfer(
         schedule_list_thumbs([((nf or {}).get('key') or '').strip() for nf in new_files])
     except Exception:
         log_handled_exception("list thumb schedule after drawing transfer")
+    # 생산 카드 720 작은 그림도 미리 예약(스위치가 켜져 있을 때만 — 꺼져 있으면 옛 길 그대로). 같은 규칙: 실패해도 전달은 그대로.
+    try:
+        if part_thumb_worker_enabled():
+            schedule_part_thumbs([((nf or {}).get('key') or '').strip() for nf in new_files
+                                  if is_part_thumb_image(nf or {})])
+    except Exception:
+        log_handled_exception("part thumb schedule after drawing transfer")
 
     # 커밋 후 Web Push enqueue(P1 유형: DRAWING_TRANSFERRED).
     from foms.services.notifications.push_sender import enqueue_push_for_notification

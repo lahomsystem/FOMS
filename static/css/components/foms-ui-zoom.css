@@ -249,12 +249,31 @@ html[data-foms-fs] .layout-global-nav {
   padding-bottom: calc(12px * var(--foms-fs, 1)) !important;
 }
 
+/* 폰(세로 768px 미만 · 가로 높이 500px 이하)의 입력 칸은 기본 화면에서도 16px 이상으로 둔다(2026-12-19 롤플레잉 실측).
+   폰도 PC 대시보드 거르기 칸을 그대로 쓰는데, dashboard-grid.css 가 992px 아래에서 0.78rem(12.5px) !important 로 줄여
+   누를 때마다 아이폰이 화면을 확대했다. 글자를 키운 경우(--foms-fs > 1)는 키운 크기를 따른다.
+   화면 크기(CSS zoom)를 줄였으면 배율로 나눠 눈에 보이는 크기를 16px 로 맞춘다(이 규칙이 아래 '줄였을 때' 규칙보다 특이도가 높아 같은 셈을 여기서 한다). */
+@media (pointer: coarse) and (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
+  html[lang]:root body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[lang]:root body select,
+  html[lang]:root body textarea {
+    font-size: calc(max(16px, calc(16px * var(--foms-fs, 1))) / var(--foms-ui-zoom, 1)) !important;
+  }
+}
+
 /* 100% 아래로 줄였을 때 터치 기기 입력칸은 16px 를 지킨다 — 16px 미만이면 아이폰이 누를 때 화면을 확대한다. */
 @media (pointer: coarse) {
   html[data-foms-fs^="0."] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   html[data-foms-fs^="0."] select,
   html[data-foms-fs^="0."] textarea {
     font-size: 16px !important;
+  }
+  /* 화면 크기(CSS zoom)를 100% 아래로 줄이면 16px 도 눈에는 16px × 배율로 작아져 아이폰이 또 확대한다 —
+     배율로 나눠 눈에 보이는 크기를 16px 로 맞춘다(글자 크기 줄임과 함께 쓴 경우도 이 규칙이 뒤라서 이긴다). */
+  html[data-foms-ui-zoom^="0."] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-foms-ui-zoom^="0."] select,
+  html[data-foms-ui-zoom^="0."] textarea {
+    font-size: calc(16px / var(--foms-ui-zoom, 1)) !important;
   }
 }
 

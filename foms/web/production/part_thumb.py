@@ -10,20 +10,30 @@
   않는 까닭) 긴 변 720px 로 줄여 원본 옆 ``pthumb720_<이름>.jpg`` 로 R2 에 한 번 저장한다. 그 뒤로는 저장본 바이트.
   로컬 저장소는 비공개 저장을 받지 않으므로(``put_private_bytes``) 매번 만든다(개발용).
 * 응답 ``Cache-Control: private, max-age=2592000, immutable`` — 같은 기기는 장마다 처음 한 번만 서버에 온다.
+* 스위치 ``FOMS_PART_THUMB_WORKER``(기본 꺼짐, 설계서 2026-12-19-image-work-off-web §8): 켜면 저장본이 없을 때 web 이 그림을
+  줄이지 않고 워커에 예약한 뒤 이번만 원본으로 ``no-store`` 302 를 보낸다. 꺼져 있거나 로컬 저장소면 위 길 그대로.
+  이름 · 그리기 · 워커 본체는 ``foms/services/files/part_thumb.py``.
 
 ``blueprint.py`` 의 Blueprint(``erp_production_page``)에 라우트만 더한다 — ``foms/web/production/__init__.py`` 가 import.
 """
 
 from __future__ import annotations
 
-import posixpath
 from typing import Any, Optional
 
-from flask import Response, abort, g, request
+from flask import Response, abort, g, redirect, request
 
 from db import get_db
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.files.list_thumb import render_white_jpeg_thumb
+from foms.services.files.part_thumb import (  # noqa: F401  # 옛 import 자리(시험 · 다른 모듈)를 살리려고 다시 내보낸다
+    PART_THUMB_CACHE_CONTROL,
+    PART_THUMB_LONG_EDGE,
+    PART_THUMB_PREFIX,
+    PART_THUMB_QUALITY,
+    part_thumb_key,
+    render_part_thumb,
+)
+from foms.services.files.part_thumb_schedule import part_thumb_worker_enabled, schedule_part_thumb
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.part_board import is_part_thumb_image
@@ -31,40 +41,6 @@ from foms.services.storage import get_storage
 from foms.web.auth import login_required
 from foms.web.production.blueprint import erp_production_page_bp
 from models import Order
-
-#: 작은 그림 긴 변(px) · JPEG 품질 · 저장 이름 접두.
-PART_THUMB_LONG_EDGE = 720
-PART_THUMB_QUALITY = 85
-PART_THUMB_PREFIX = "pthumb720_"
-#: key 가 올릴 때마다 새 이름이라 내용이 안 바뀐다 — 30일 · 다시 묻지 않음.
-PART_THUMB_CACHE_CONTROL = "private, max-age=2592000, immutable"
-
-
-def part_thumb_key(key: str) -> str:
-    """원본 key → 작은 그림 저장 key(원본 옆 ``pthumb720_<원본 이름>.jpg``).
-
-    원본 이름을 통째로 넣는다(확장자까지) — 같은 폴더의 ``a.png`` 와 ``a.jpg`` 가 한 작은 그림을 나눠 쓰지 않게.
-    """
-    folder, name = posixpath.split(key)
-    thumb = f"{PART_THUMB_PREFIX}{name}.jpg"
-    return posixpath.join(folder, thumb) if folder else thumb
-
-
-def render_part_thumb(raw: bytes) -> bytes:
-    """원본 그림 바이트 → 흰 바탕 · 긴 변 720px · 품질 85 JPEG 바이트.
-
-    그리기는 목록 작은 그림(320px)과 같은 :func:`foms.services.files.list_thumb.render_white_jpeg_thumb`.
-
-    Args:
-        raw: 원본 그림 바이트(PNG 투명 칸 · 팔레트 · EXIF 회전 포함).
-
-    Returns:
-        JPEG 바이트.
-
-    Raises:
-        OSError: 그림으로 읽을 수 없을 때(PIL ``UnidentifiedImageError`` 포함).
-    """
-    return render_white_jpeg_thumb(raw, PART_THUMB_LONG_EDGE, quality=PART_THUMB_QUALITY)
 
 
 def _current_entry(order: Order, key: str) -> Optional[dict[str, Any]]:
@@ -94,6 +70,39 @@ def _thumb_bytes(key: str) -> Optional[bytes]:
     return data
 
 
+def _worker_thumb_response(key: str):
+    """스위치 켜짐: 저장본이 있으면 그 바이트, 없으면 워커에 예약하고 이번만 원본으로 ``no-store`` 302. web 은 그림을 줄이지 않는다.
+
+    로컬 저장소(개발)는 서명 주소가 없어 지금 길(web 이 만듦)로 간다. 원본이 없으면 404.
+    """
+    storage = get_storage()
+    if getattr(storage, 'storage_type', None) not in ('r2', 's3'):
+        data = _thumb_bytes(key)
+        if data is None:
+            abort(404)
+        return _image_response(data)
+    thumb_key = part_thumb_key(key)
+    cached = storage.read_file_bytes(thumb_key) if storage.object_exists(thumb_key) else None
+    if cached:
+        return _image_response(cached)
+    schedule_part_thumb(key)  # 큐가 없거나 막히면 조용히 건너뜀(원본이 계속 나간다)
+    url = storage.get_download_url(key, expires_in=3600)
+    if not url:
+        abort(404)
+    response = redirect(url)
+    response.headers['Cache-Control'] = 'no-store, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    return response
+
+
+def _image_response(data: bytes) -> Response:
+    """작은 그림 바이트 응답(30일 immutable 캐시)."""
+    response = Response(data, mimetype='image/jpeg')
+    response.headers['Cache-Control'] = PART_THUMB_CACHE_CONTROL
+    return response
+
+
 @erp_production_page_bp.route('/production/parts/thumb/<int:order_id>')
 @login_required
 def erp_production_part_thumb(order_id: int):
@@ -113,9 +122,9 @@ def erp_production_part_thumb(order_id: int):
     entry = _current_entry(order, key) if key else None
     if entry is None or not is_part_thumb_image(entry):
         abort(404)
+    if part_thumb_worker_enabled():
+        return _worker_thumb_response(key)
     data = _thumb_bytes(key)
     if data is None:
         abort(404)
-    response = Response(data, mimetype='image/jpeg')
-    response.headers['Cache-Control'] = PART_THUMB_CACHE_CONTROL
-    return response
+    return _image_response(data)

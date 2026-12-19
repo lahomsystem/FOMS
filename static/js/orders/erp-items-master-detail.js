@@ -209,7 +209,14 @@
     applyVisibility();
     renderRail();
     var sel = railListEl()?.querySelector('.rail-item.is-selected');
-    if (sel) sel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    var listBox = railListEl();
+    if (sel && listBox) {
+      // scrollIntoView 는 창 전체를 굴려 화면이 밀린다. 목록 칸만 굴린다.
+      var lr = listBox.getBoundingClientRect();
+      var sr = sel.getBoundingClientRect();
+      var dy = sr.top < lr.top ? sr.top - lr.top : (sr.bottom > lr.bottom ? sr.bottom - lr.bottom : 0);
+      if (dy) listBox.scrollTo({ top: listBox.scrollTop + dy, behavior: 'smooth' });
+    }
   }
 
   function refresh() {

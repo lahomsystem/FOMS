@@ -86,8 +86,8 @@
   align-items: center;
   gap: 8px;
   flex-wrap: nowrap;
-  overflow: visible;
-  padding: 0;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
 }
 .foms-cmp-days__label {
   margin-right: 4px;

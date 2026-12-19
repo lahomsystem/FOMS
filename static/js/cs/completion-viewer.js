@@ -94,15 +94,16 @@
     hist.pushed = false;
   }
 
-  window.addEventListener('popstate', function () {
+  // 이 파일은 조각을 갈 때마다 다시 실행된다 — 전역 리스너는 completion-as-visit.js 가 한 번만 붙이고, 일은 ns 의 지금 함수가 맡는다.
+  ns.onViewerPop = function () {
     if (hist.expectPop) { hist.expectPop = false; unkeep(); return; }
     if (viewer) { closeViewer(true); unkeep(); }
-  });
+  };
   // 셸이 다른 화면으로 바꾸면 몸(body)에 붙인 창 · 작은 창을 함께 치운다(다른 화면엔 이 CSS 가 없다).
-  document.addEventListener('foms:main-content-swapped', function () {
+  ns.onViewerSwap = function () {
     closeViewer(true);
     document.querySelectorAll('.foms-cmp-sheet').forEach(function (el) { el.remove(); });
-  });
+  };
 
   function onKey(event) {
     if (!viewer || document.querySelector('#global-image-viewer[aria-hidden="false"]')) return;  // 공통 크게 보기 창이 열려 있으면 그쪽 키

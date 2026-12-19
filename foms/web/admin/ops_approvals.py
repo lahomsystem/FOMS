@@ -8,6 +8,8 @@ PII0).
 """
 from __future__ import annotations
 
+import uuid
+
 from flask import abort, flash, g, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash
 
@@ -24,6 +26,18 @@ def _mask(value: str | None) -> str:
     if not value:
         return "-"
     return f"{value[:8]}…" if len(value) > 8 else value
+
+
+def _normalize_approval_id(raw: str) -> str:
+    """경로의 approval_id 를 uuid 문자열로 바꾼다. uuid 모양이 아니면 404.
+
+    uuid 칸에 엉뚱한 문자열을 그대로 넣으면 PostgreSQL 이 오류를 내 500 이 되므로
+    DB 에 닿기 전에 걸러낸다.
+    """
+    try:
+        return str(uuid.UUID(str(raw)))
+    except (ValueError, AttributeError, TypeError):
+        abort(404)
 
 
 def _masked_detail(row: OpsApprovalRequest) -> dict:
@@ -50,6 +64,7 @@ def ops_approval_review(approval_id: str):
     GET: masked detail + 재인증 폼. POST: current password 재인증 후 PENDING→APPROVED.
     WRITE-GUARD 공용 가드가 CSRF/Origin 을 이미 검증한다(핸들러 실행 전 차단).
     """
+    approval_id = _normalize_approval_id(approval_id)
     db = get_db()
     row = (
         db.query(OpsApprovalRequest)

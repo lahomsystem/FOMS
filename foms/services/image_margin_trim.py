@@ -31,6 +31,9 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["TrimResult", "trim_uniform_margins", "MIN_SIDE", "MAX_KEEP_RATIO"]
 
+#: 풀기 전에 머리글로 보는 화소 상한(펜 기록이 받는 도면 크기와 같은 4천만). 넘으면 자르지 않고 원본 유지.
+MAX_TRIM_PIXELS = 40_000_000
+
 #: 잘라낸 결과의 최소 한 변(px). 이보다 작아지면 배경 오판으로 보고 원본을 유지한다.
 MIN_SIDE = 32
 
@@ -120,7 +123,7 @@ def _encode(image: "Image.Image", fmt: str, original: "Image.Image") -> bytes:
         save_kwargs = {}
         if original.mode == 'P' and 'transparency' in original.info:
             save_kwargs['transparency'] = original.info['transparency']
-        image.save(buffer, format='PNG', optimize=True, **save_kwargs)
+        image.save(buffer, format='PNG', **save_kwargs)
     return buffer.getvalue()
 
 
@@ -142,6 +145,8 @@ def trim_uniform_margins(data: bytes, *, ext: str) -> Optional[TrimResult]:
         return None
     try:
         with Image.open(io.BytesIO(data)) as image:
+            if image.width * image.height > MAX_TRIM_PIXELS:
+                return None  # 풀면 터질 만큼 큰 그림 — load() 전에 원본 그대로
             image.load()
             original_width, original_height = image.size
             if original_width <= 0 or original_height <= 0:

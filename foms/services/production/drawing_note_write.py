@@ -2,6 +2,10 @@
 
 API(``foms/api/production/drawing_notes.py``)는 스위치 · 로그인 · 몸 읽기 · tx(커밋 · 되감기)만 하고 여기를 부른다.
 
+저장은 세 걸음(설계서 2026-12-19 image-work-off-web §6.2): ① 잠금 없이 먼저 보기(거절이면 바로 답 · 통과하면 rollback 으로 연결 반납)
+② 트랜잭션 밖에서 값 검사 · 원본 읽기 · 합치기(``run_cpu`` 진짜 스레드) · 올리기 ③ 주문 줄을 잠그고 도면 · 버전을 다시 견준 뒤 쓰기.
+아래는 ③이 쓰는 한 tx 의 순서다(§8).
+
 저장 한 tx(§8): 쓰기 문(:func:`~foms.services.production.pen_record.can_write`, 403 ``PEN_FORBIDDEN``) → 주문 줄 잠금(``FOR UPDATE`` —
 같은 주문의 저장 · 지우기를 줄 세운다) → 살아 있는 ERP 주문 · 읽기 범위(아니면 404) → key 가 지금 확정 도면(409
 ``DRAWING_NOT_CURRENT``) · 그림 도면(400 ``NOT_AN_IMAGE``) → 버전 견줌(409 ``NOTE_CHANGED`` — 글의 이름 = 그 기록을 마지막에 고친
@@ -23,12 +27,14 @@ import datetime
 import io
 import json
 import math
+import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.files.cpu_offload import run_cpu
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import user_can_read_order
@@ -57,6 +63,7 @@ MAX_OBJECTS = 20000  # 사실상 끝없이(12-17 사장님 "무한대로 저장"
 MAX_POINTS = 2000  # 한 선의 점(x, y 한 쌍) 수
 MAX_NOTE_BYTES = 8 * 1024 * 1024  # 검사한 기록 원본(빈칸 없는 JSON) 전체
 MAX_TEXT_CHARS = 40
+_YIELD_EVERY = 200  # 객체 이 수마다 한 번 양보
 FONT_SIZE_RANGE = (8, 200)
 COORD_LIMIT = 100_000
 BASE_RANGE = (1, 10_000)
@@ -195,13 +202,18 @@ def clean_objects(objects: Any) -> list[dict[str, Any]]:
     if len(objects) > MAX_OBJECTS:
         raise NoteRefusal("NOTE_TOO_LARGE")
     cleaned = []
-    for obj in objects:
+    size = 2 + (len(objects) - 1)  # 바깥 대괄호 + 객체 사이 쉼표 — 끝에서 한 번에 재지 않고 객체마다 더한다(GIL 을 오래 쥐지 않게)
+    for index, obj in enumerate(objects, 1):
         kind = obj.get("type") if isinstance(obj, dict) else None
         if kind not in _CLEANERS:
             raise NoteRefusal("BAD_REQUEST")
-        cleaned.append(_CLEANERS[kind](obj))
-    if len(json.dumps(cleaned, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) > MAX_NOTE_BYTES:
-        raise NoteRefusal("NOTE_TOO_LARGE")
+        item = _CLEANERS[kind](obj)
+        size += len(json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        if size > MAX_NOTE_BYTES:
+            raise NoteRefusal("NOTE_TOO_LARGE")
+        cleaned.append(item)
+        if index % _YIELD_EVERY == 0:
+            time.sleep(0)  # gevent 로 패치된 web 에서는 다른 요청에 양보, 아니면 아무 일 없음
     return cleaned
 
 
@@ -254,11 +266,21 @@ def compose_note_png(raw: bytes, ink: bytes) -> bytes:
 # --------------------------------------------------------------------------- #
 # tx 몸통
 # --------------------------------------------------------------------------- #
-def _locked_entry(db: Any, user: Any, job: NoteJob) -> tuple[Order, dict[str, Any], int]:
-    """쓰기 문 → 잠금 → 주문 · 확정 도면 · 그림 도면 검사. ``(주문, 확정 도면 항목, 도면 번호)``."""
+def _find_order(db: Any, order_id: int, *, lock: bool) -> Optional[Order]:
+    """주문 한 줄 — ``lock`` 이면 ``FOR UPDATE`` 잠금(최신 행), 아니면 잠금 없이 읽기만."""
+    if lock:
+        return lock_order_row(db, order_id)
+    return db.query(Order).filter(Order.id == order_id).populate_existing().first()
+
+
+def _locked_entry(db: Any, user: Any, job: NoteJob, *, lock: bool = True) -> tuple[Order, dict[str, Any], int]:
+    """쓰기 문 → (잠금) → 주문 · 확정 도면 · 그림 도면 검사. ``(주문, 확정 도면 항목, 도면 번호)``.
+
+    ``lock=False`` 는 저장의 첫 걸음(잠금 없이 미리 보기)이다. 거절 순서와 글은 잠그는 길과 같다.
+    """
     if not pen_record.can_write(user):
         raise NoteRefusal("PEN_FORBIDDEN")
-    order = lock_order_row(db, job.order_id)
+    order = _find_order(db, job.order_id, lock=lock)
     if (order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order
             or not user_can_read_order(user, order)):
         raise NoteRefusal("NOT_FOUND")
@@ -324,7 +346,7 @@ def _store_picture(job: NoteJob, number: int, png: bytes) -> str:
 
 
 def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
-    """저장 한 tx 의 커밋 전까지(모듈 설명의 순서). 커밋은 API 가 한다.
+    """저장의 세 걸음(잠금 없이 보기 → 잠금 밖에서 합치기 · 올리기 → 잠그고 다시 보기 · 쓰기). 커밋은 API 가 한다.
 
     Returns:
         ``{"note": {version, view_url, by, at}}``.
@@ -332,9 +354,11 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     Raises:
         NoteRefusal: 거절(§6-5). sqlalchemy ``IntegrityError``: 동시 첫 저장(API 가 409 ``NOTE_CHANGED`` 로 바꾼다).
     """
-    order, entry, number = _locked_entry(db, user, job)
-    row = _note_row(db, job.order_id, job.key)
-    _compare(row, job.seen_version)
+    # 1걸음 — 잠금 없이 먼저 보기. 거절이면 지금과 같은 답, 통과하면 DB 연결을 풀에 돌려준다(합치는 몇 초 동안 쥐지 않게)
+    _, _, number = _locked_entry(db, user, job, lock=False)
+    _compare(_note_row(db, job.order_id, job.key), job.seen_version)
+    db.rollback()
+    # 2걸음 — 트랜잭션 밖에서 무거운 일(값 검사 · 원본 읽기 · 합치기 · 올리기). DB 를 쓰지 않는다
     objects = clean_objects(job.objects)
     base_w, base_h = clean_base(job.base_w), clean_base(job.base_h)
     if not job.ink:
@@ -342,8 +366,12 @@ def save_note(db: Any, user: Any, job: NoteJob) -> dict[str, Any]:
     raw = get_storage().read_file_bytes(job.key)
     if not raw:
         raise NoteRefusal("SAVE_FAILED")
-    png = compose_note_png(raw, job.ink)
+    png = run_cpu(compose_note_png, raw, job.ink)  # 순수 계산(바이트 → 바이트)만 진짜 스레드에서
     storage_key = _store_picture(job, number, png)
+    # 3걸음 — 잠그고 다시 보기(도면이 그대로인지 · 버전이 그대로인지). 거절이면 올린 그림은 API 가 지운다
+    order, entry, number = _locked_entry(db, user, job)
+    row = _note_row(db, job.order_id, job.key)
+    _compare(row, job.seen_version)
     now, name = now_utc_naive(), actor_name(user)
     picture = OrderAttachment(order_id=order.id, filename=f"도면{number}_생산기록.png", file_type="image", category="production",
                               file_size=len(png), storage_key=storage_key, thumbnail_key=None, user_id=user.id)
