@@ -36,6 +36,7 @@ from tests.support.search_index_contract import (
     SEARCH_TRGM,
     branch_expression,
     branch_index_names,
+    load_migration,
     orders_trgm_index_registry,
     pattern_branches,
 )
@@ -165,3 +166,56 @@ def test_search_module_index_comments_cite_real_trgm_indexes() -> None:
     stale = sorted({name for name in cited if name not in known})
     assert not stale, f"없는 인덱스(또는 btree)를 가리키는 주석: {stale}"
     assert set(NEW_INDEXES) <= set(cited)
+
+
+# --------------------------------------------------------------------------- #
+# SEARCHTEXT-00: 짧은 낱말 검색용 칸 — 칸에 담는 값 = 지금 찾는 가지 (가지를 더하면 칸도 같이 고친다)
+# --------------------------------------------------------------------------- #
+SEARCH_TEXT = load_migration("searchtext_00_orders_erp_search_text.py")
+
+
+def _as_column_part(expression: str) -> str:
+    """검색 가지의 왼쪽 식 → 마이그레이션이 칸에 담는 식 모양(``CAST(.. AS VARCHAR)`` 를 벗기고 괄호로 감싼다)."""
+    if expression.startswith("CAST(") and expression.endswith(" AS VARCHAR)"):
+        inner = expression[len("CAST("):-len(" AS VARCHAR)")]
+        return f"CAST({inner} AS text)" if inner.isidentifier() else f"({inner})"
+    return expression
+
+
+def _branch_parts(**kwargs: Any) -> list[str]:
+    clause = erp_order_dashboard_search_predicate("%abc%", raw_query="abc", **kwargs)
+    return [_as_column_part(branch_expression(b)) for b in pattern_branches(clause)]
+
+
+def test_search_text_column_holds_exactly_the_values_the_branches_search() -> None:
+    """``erp_search_text`` = 기본 가지 19개의 값, ``erp_search_text_contact`` = 고객 연락처 가지의 값(같은 순서)."""
+    assert _branch_parts() == [*SEARCH_TEXT.FLAT_FULL, *SEARCH_TEXT.SD_FULL]
+    assert _branch_parts(customer_contact_only=True) == [
+        *SEARCH_TEXT.FLAT_CONTACT, SEARCH_TEXT.SD_CONTACT_PARTNER, *SEARCH_TEXT.SD_CONTACT,
+    ]
+
+
+def test_search_text_migration_is_generated_stored_single_alter() -> None:
+    """한 번의 ALTER TABLE · GENERATED ALWAYS AS ... STORED · 잠금 대기 한도 · downgrade 는 두 칸 지우기."""
+    sql = SEARCH_TEXT.add_columns_sql()
+    assert sql.count("ALTER TABLE") == 1 and sql.count("GENERATED ALWAYS AS") == 2 and sql.count("STORED") == 2
+    assert "concat_ws" not in sql  # STABLE 이라 generated column 에 못 쓴다
+    assert SEARCH_TEXT.LOCK_TIMEOUT and SEARCH_TEXT.down_revision == "notifoff_01"
+    drop = SEARCH_TEXT.drop_columns_sql()
+    assert "erp_search_text," in drop and drop.endswith("erp_search_text_contact")
+
+
+def test_short_terms_use_one_column_only_when_the_column_is_available(monkeypatch: pytest.MonkeyPatch) -> None:
+    """칸이 있으면 짧은 낱말은 가지 하나, 세 글자 이상 · 위험한 낱말은 가지 19개 그대로."""
+    from foms.services import erp_search_text_column as column_mod
+
+    monkeypatch.setattr(column_mod, "short_term_column_available", lambda: True)
+    short = erp_order_dashboard_search_predicate("%김%", raw_query="김")
+    assert len(pattern_branches(short)) == 1
+    assert "erp_search_text" in str(short.compile(dialect=postgresql.dialect()))
+    contact = erp_order_dashboard_search_predicate("%김%", customer_contact_only=True, raw_query="김")
+    assert "erp_search_text_contact" in str(contact.compile(dialect=postgresql.dialect()))
+    for term in ["abc", "a%", "_", "a\\", "a\nb"]:
+        assert len(pattern_branches(erp_order_dashboard_search_predicate(f"%{term}%", raw_query=term))) == 19, term
+    blob = erp_order_dashboard_search_predicate("%김%", include_structured_data_blob=True, raw_query="김")
+    assert "erp_search_text" not in str(blob.compile(dialect=postgresql.dialect()))

@@ -75,6 +75,9 @@ def _include_name(name, type_, parent_names):
     # autogenerate 가 designer_ 표를 '지울 표'로 내놓지 않게 견주기에서 뺀다.
     if type_ == "table" and name and name.startswith("designer_"):
         return False
+    # 짧은 낱말 검색 칸(searchtext_00)은 DB 가 채우는 칸이라 모델에 선언하지 않는다 — 지울 칸으로 내놓지 않게 뺀다.
+    if type_ == "column" and name in ("erp_search_text", "erp_search_text_contact"):
+        return False
     return True
 
 def _get_database_url() -> str:
