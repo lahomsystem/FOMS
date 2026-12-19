@@ -784,10 +784,13 @@ class ProductionDrawingNote(Base):
                         server_default=func.now())
     created_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
+    # PRODPEN-02(설계서 2026-12-19 §3): 기록 주인 — 한 도면에 사람마다 한 줄. 지움 규칙은 NO ACTION(마이그레이션 ``prodpen_02_per_person``).
+    owner_user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    owner_name = Column(String(120), nullable=True)  # 이름 단추에 쓸 이름 — 저장 때마다 지금 이름으로 고쳐 쓴다.
 
     __table_args__ = (
-        # 장 하나에 한 줄. 앞머리 order_id 라 ``order_id IN (…)`` 읽기 색인도 겸한다.
-        UniqueConstraint('order_id', 'drawing_key', name='uq_production_drawing_notes_order_key'),
+        # 한 도면에 사람마다 한 줄. 앞머리 order_id 라 ``order_id IN (…)`` 읽기 색인도 겸한다.
+        UniqueConstraint('order_id', 'drawing_key', 'owner_user_id', name='uq_production_drawing_notes_order_key_owner'),
     )
 
 

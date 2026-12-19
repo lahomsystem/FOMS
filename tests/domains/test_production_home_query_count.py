@@ -342,10 +342,16 @@ def test_production_home_pen_record_off_adds_nothing_on_adds_one(client, monkeyp
     assert resp_on.status_code == 200 and "&#34;pen&#34;" in resp_on.get_data(as_text=True)
     assert (q_on, notes_on) == (q_off + PEN_EXTRA_QUERIES, 1), f"off={q_off}, on={q_on}"
 
-    for order_id in ids:  # 장마다 기록이 있어도 같은 한 번(N+1 없음)
+    other = User(username="prod_home_qc_pen2", password=generate_password_hash("x"), role="STAFF", team="PRODUCTION",
+                 name="오재단", is_active=True, production_pen_write=True)
+    db_session.add(other)
+    db_session.commit()
+    for order_id in ids:  # 장마다 두 사람 기록이 있어도 같은 한 번(N+1 없음 — 설계서 2026-12-19 §5-2)
         for j in range(2):
-            db_session.add(ProductionDrawingNote(order_id=order_id, drawing_key=f"orders/{order_id - ids[0]}/drawing/a{j}.png",
-                                                 objects=[], base_w=1478, base_h=1040, updated_by_name="김재단"))
+            for owner in (user, other):
+                db_session.add(ProductionDrawingNote(order_id=order_id, drawing_key=f"orders/{order_id - ids[0]}/drawing/a{j}.png",
+                                                     objects=[], base_w=1478, base_h=1040, updated_by_name=owner.name,
+                                                     owner_user_id=owner.id, owner_name=owner.name))
     db_session.commit()
     resp_many, q_many, notes_many = _count_queries_and_notes(lambda: client.get(PART_URL))
     assert resp_many.status_code == 200 and (q_many, notes_many) == (q_on, 1), f"on={q_on}, many={q_many}"

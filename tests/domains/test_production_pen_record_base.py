@@ -1,7 +1,8 @@
 """생산 도면 펜 기록 — 바닥(일꾼 ⓐ): 스위치 · 문 · 계정 칸 둘 · 첨부 분류 '생산' · 표 · 마이그레이션(SQLite 레인).
 
 설계서 ``docs/specs/2026-11-28-production-pen-record_SPEC.md`` §3-1 · §4 · §5 · §9-1 · §9-5 약속 1 · 6(사장님 답 3 · 5 · 13 · 17).
-PG 왕복 · 유일 제약은 ``tests/postgres/test_production_pen_record_pg.py``. 이름은 모두 지어낸 값이다(박반장 · 김재단 · 정하늘).
+PG 왕복 · 유일 제약은 ``tests/postgres/test_production_pen_record_pg.py``, SQLite 마이그레이션 왕복은
+``test_production_pen_record_migration.py``. 이름은 모두 지어낸 값이다(박반장 · 김재단 · 정하늘).
 
 되돌리면 실패: 스위치 기본이 켜짐 · 반장이 칸 없이 씀 · 다른 팀이 칸만 켜고 씀 · 관리자가 칸 없이 씀 · 관리자가 칸을 켜도 비워짐 ·
 스위치 꺼진 화면에서 저장하면 칸이 지워짐 · 다른 팀이 '생산'으로 올림 · '생산'이 '실측'으로 풀림 · 템플릿 플래그가 꺼짐에도 참 ·
@@ -10,21 +11,15 @@ PG 왕복 · 유일 제약은 ``tests/postgres/test_production_pen_record_pg.py`
 """
 from __future__ import annotations
 
-import importlib.util
 import io
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from alembic.config import Config
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
-from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 
-from db import Base, db_session
+from db import db_session
 from foms.api.files.common import ATTACHMENT_CATEGORIES, normalize_attachment_category, resolve_attachment_category
 from foms.services.context_processors import inject_foms_flags
 from foms.services.files.upload_authz import category_upload_allowed, parse_upload_folder, validate_upload_key
@@ -43,7 +38,6 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "migrations" / "versions" / "prodpen_01_pen_record.py"
 SWITCH = pen_record.SWITCH_ENV
 _STRONG_PW = "Abcdef12"
 
@@ -388,23 +382,26 @@ def test_order_category_select_has_production_only_when_switch_is_on(app, monkey
 # --------------------------------------------------------------------------- #
 # 표 production_drawing_notes · 계정 칸 모델
 # --------------------------------------------------------------------------- #
-def _note(order_id: int, **fields) -> ProductionDrawingNote:
-    values = dict(order_id=order_id, drawing_key="orders/1/drawing/a.png", objects=[], base_w=1478, base_h=1040)
+def _note(order_id: int, owner_id: int, **fields) -> ProductionDrawingNote:
+    values = dict(order_id=order_id, drawing_key="orders/1/drawing/a.png", objects=[], base_w=1478, base_h=1040,
+                  owner_user_id=owner_id, owner_name="김재단")
     values.update(fields)
     return ProductionDrawingNote(**values)
 
 
 def test_note_table_defaults_and_unique_per_drawing(app):
     order_id = _order().id
-    db_session.add(_note(order_id, objects=[{"type": "pen", "points": [1, 2, 3, 4], "stroke": "#e11d1d", "strokeWidth": 5}],
+    kim, park = _make_user(team="PRODUCTION"), _make_user(team="PRODUCTION")
+    db_session.add(_note(order_id, kim, objects=[{"type": "pen", "points": [1, 2, 3, 4], "stroke": "#e11d1d", "strokeWidth": 5}],
                          updated_by_name="김재단", drawing_no=2, sheet_id="s1"))
     db_session.commit()
     row = db_session.query(ProductionDrawingNote).filter_by(order_id=order_id).one()
     assert (row.version, row.attachment_id, row.objects[0]["type"]) == (1, None, "pen")
     assert row.created_at is not None and row.updated_at is not None
-    db_session.add(_note(order_id, drawing_key="orders/1/drawing/b.png"))  # 다른 장은 된다
+    db_session.add(_note(order_id, kim, drawing_key="orders/1/drawing/b.png"))  # 다른 장은 된다
+    db_session.add(_note(order_id, park))  # 같은 장에 다른 사람도 된다(PRODPEN-02)
     db_session.commit()
-    db_session.add(_note(order_id))
+    db_session.add(_note(order_id, kim))
     with pytest.raises(IntegrityError, match="UNIQUE|unique"):
         db_session.commit()
     db_session.rollback()
@@ -413,53 +410,15 @@ def test_note_table_defaults_and_unique_per_drawing(app):
 def test_note_table_shape_matches_spec():
     table = ProductionDrawingNote.__table__
     uniques = {c.name: tuple(col.name for col in c.columns) for c in table.constraints if c.name and c.name.startswith("uq_")}
-    assert uniques == {"uq_production_drawing_notes_order_key": ("order_id", "drawing_key")}
+    assert uniques == {"uq_production_drawing_notes_order_key_owner": ("order_id", "drawing_key", "owner_user_id")}
     fks = {fk.parent.name: (fk.column.table.name, (fk.ondelete or "").upper()) for fk in table.foreign_keys}
     assert fks == {"order_id": ("orders", "CASCADE"), "attachment_id": ("order_attachments", "SET NULL"),
-                   "updated_by_user_id": ("users", "SET NULL"), "created_by_user_id": ("users", "SET NULL")}
+                   "updated_by_user_id": ("users", "SET NULL"), "created_by_user_id": ("users", "SET NULL"),
+                   "owner_user_id": ("users", "")}
     assert table.c.objects.nullable is False and table.c.version.nullable is False
+    assert table.c.owner_user_id.nullable is False and table.c.owner_name.nullable is True
     assert ("production_drawing_notes", "order_id", "CASCADE") in _referring_fks()
     _assert_fk_coverage()  # 하드 삭제(삭제 보존)가 이 표를 처리한다
     for column in ("production_pen_write", "production_pen_first"):
         col = User.__table__.c[column]
         assert col.nullable is True and col.server_default is None and col.default is None and col.index is not True
-
-
-# --------------------------------------------------------------------------- #
-# 마이그레이션 prodpen_01_pen_record(SQLite 왕복 — PG 는 tests/postgres)
-# --------------------------------------------------------------------------- #
-def _migration():
-    spec = importlib.util.spec_from_file_location("prodpen_01_unit", MIGRATION)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_migration_is_the_single_head_on_basic_parts():
-    module = _migration()
-    assert (module.revision, module.down_revision) == ("prodpen_01_pen_record", "prodpart_03_basic_parts")
-    script = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini")))
-    heads = script.get_heads()
-    assert len(heads) == 1
-    assert "prodpen_01_pen_record" in {r.revision for r in script.iterate_revisions(heads[0], "base")}
-    assert module.UNIQUE == "uq_production_drawing_notes_order_key" and module.TABLE == ProductionDrawingNote.__tablename__
-
-
-def test_migration_round_trip_on_sqlite():
-    module = _migration()
-    engine = create_engine("sqlite://")
-    with engine.begin() as conn, Operations.context(MigrationContext.configure(conn)):
-        for name in ("users", "orders", "order_attachments"):
-            Base.metadata.tables[name].create(conn)
-        conn.execute(text("ALTER TABLE users DROP COLUMN production_pen_write"))
-        conn.execute(text("ALTER TABLE users DROP COLUMN production_pen_first"))
-        before = {c["name"] for c in inspect(conn).get_columns("users")}
-        module.upgrade()
-        assert {c["name"] for c in inspect(conn).get_columns("users")} == before | {"production_pen_write", "production_pen_first"}
-        model_cols = {c.name for c in ProductionDrawingNote.__table__.columns}
-        assert {c["name"] for c in inspect(conn).get_columns("production_drawing_notes")} == model_cols
-        assert [u["column_names"] for u in inspect(conn).get_unique_constraints("production_drawing_notes")] == [
-            ["order_id", "drawing_key"]]
-        module.downgrade()
-        assert "production_drawing_notes" not in inspect(conn).get_table_names()
-        assert {c["name"] for c in inspect(conn).get_columns("users")} == before
