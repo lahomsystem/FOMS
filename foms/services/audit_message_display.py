@@ -407,6 +407,8 @@ ACTION_LABELS: dict[str, str] = {
     "INSTALLER_PAY_REOPENED": "설치 시공비 마감 풀기",
     "INSTALLER_PAY_PAID": "설치 시공비 돈 드림",
     "INSTALLER_PAY_PAID_UNDONE": "설치 시공비 돈 드림 되돌림",
+    "INSTALLER_PAY_INQUIRY_CREATED": "기사님 시공비 문의",
+    "INSTALLER_PAY_INQUIRY_ANSWERED": "기사님 시공비 문의에 답함",
     "PARTNER_STATEMENT_DRAFT_OPENED": "협력사 명세서 초안 열기",
     "PARTNER_STATEMENT_DRAFT_SAVED": "협력사 명세서 초안 고침",
     "PARTNER_STATEMENT_DRAFT_DISCARDED": "협력사 명세서 초안 지움",

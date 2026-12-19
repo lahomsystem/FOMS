@@ -14,7 +14,9 @@ from typing import Any, Mapping, Optional
 
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
 from foms.services.installer_pay.names import norm_name
-from models import InstallerPayInquiry, User
+from foms.services.installer_pay.settings import SETTINGS_KEY, load_settings
+from foms.services.installer_pay.settings_phone import linked_names_from_value
+from models import InstallerPayInquiry, SystemSetting, User
 
 OPEN, DONE = "OPEN", "DONE"
 REASONS = {
@@ -60,9 +62,9 @@ def valid_month(month: Any) -> bool:
 
 def linked_worker_name(db: Any, user_id: int) -> Optional[str]:
     """계정이 붙은 기사님 이름(시공비 설정을 바로 읽음). 기존 내 시공비 화면과 같은 함수를 쓴다. 없으면 None."""
-    from foms.web.installer_pay import _linked_names  # 화면 쪽 본인 판정과 같은 정본(순환 피하려 늦게 부름)
-
-    return _linked_names(db).get(int(user_id))
+    value = (db.query(SystemSetting.setting_value)
+             .filter(SystemSetting.setting_key == SETTINGS_KEY).scalar())
+    return linked_names_from_value(value).get(int(user_id))
 
 
 def _text(value: Any, limit: int) -> str:
@@ -131,8 +133,6 @@ def _names_by_user(db: Any, ids: set[int]) -> dict[int, str]:
 
 def _worker_names(db: Any) -> dict[str, str]:
     """``{worker_key: 지금 이름}`` — 시공비 설정 기사님 줄."""
-    from foms.services.installer_pay.settings import load_settings
-
     _version, value = load_settings(db)
     out: dict[str, str] = {}
     for worker in value.get("workers") or []:
@@ -145,8 +145,12 @@ def _worker_names(db: Any) -> dict[str, str]:
 # --------------------------------------------------------------------------- #
 # 쓰기 · 읽기
 # --------------------------------------------------------------------------- #
-def create_inquiry(db: Any, *, user: Any, month: Any, line_ref: Any, reason: Any, message: Any) -> Any:
-    """문의 한 건을 만든다(커밋 안 함). 기사님은 계정에서 찾고 요청 값은 쓰지 않는다."""
+def create_inquiry(db: Any, *, user: Any, month: Any, line_ref: Any, reason: Any, message: Any,
+                   check_line: Any = None) -> Any:
+    """문의 한 건을 만든다(커밋 안 함). 기사님은 계정에서 찾고 요청 값은 쓰지 않는다.
+
+    ``check_line`` 은 그 줄이 정말 이 기사님 몫인지 재는 함수(API 가 ``inquiry_lines.assert_my_line`` 을 넘긴다).
+    """
     if not valid_month(month):
         raise InquiryError(MSG_BAD_MONTH)
     name = linked_worker_name(db, int(user.id))
@@ -157,10 +161,9 @@ def create_inquiry(db: Any, *, user: Any, month: Any, line_ref: Any, reason: Any
     text = str(message or "").strip()
     if len(text) > MAX_MESSAGE:
         raise InquiryError(MSG_LONG)
-    from foms.services.installer_pay.inquiry_lines import assert_my_line  # 순환 피하려 늦게 부름
-
     ref = clean_line_ref(line_ref, month)
-    assert_my_line(db, user_id=int(user.id), name=name, month=month, ref=ref)
+    if check_line is not None:
+        check_line(db, user_id=int(user.id), name=name, month=month, ref=ref)
     row = InstallerPayInquiry(month=month, worker_key=norm_name(name), user_id=int(user.id),
                               line_ref=ref, reason=reason, message=text or None,
                               status=OPEN, created_at=now_utc_naive())

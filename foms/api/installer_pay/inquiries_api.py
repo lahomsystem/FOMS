@@ -21,6 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.services.datetime_kst import get_today_kst
+from foms.services.installer_pay import inquiry_lines
 from foms.services.installer_pay.inquiries import (
     MSG_BAD_MONTH,
     MSG_UNLINKED,
@@ -85,7 +86,8 @@ def api_create_my_inquiry():
     db = get_db()
     try:
         row = create_inquiry(db, user=user, month=body.get("month"), line_ref=body.get("line_ref"),
-                             reason=body.get("reason"), message=body.get("message"))
+                             reason=body.get("reason"), message=body.get("message"),
+                             check_line=inquiry_lines.assert_my_line)
         view = inquiry_view(row)
         db.add(SecurityLog(user_id=int(user.id), action="INSTALLER_PAY_INQUIRY_CREATED",
                            target_type="installer_pay_inquiry", target_id=view["id"],

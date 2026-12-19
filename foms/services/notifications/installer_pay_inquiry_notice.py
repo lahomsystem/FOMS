@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 from typing import Any, List
 
+from foms.services.installer_pay.inquiries import REASONS
 from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.installer_notice_text import (
     TITLE_PAY_ANSWERED,
@@ -38,8 +39,6 @@ def _facts(inquiry: Any) -> dict | None:
 
 
 def _reason_label(reason: Any) -> str:
-    from foms.services.installer_pay.inquiries import REASONS  # 늦게 부른다 — 알림 모듈이 정산 모듈에 매이지 않게
-
     return REASONS.get(reason, "")
 
 

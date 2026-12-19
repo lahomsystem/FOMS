@@ -34,6 +34,7 @@ from foms.services import datetime_kst
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay import phone_view
+from foms.services.installer_pay.settings_phone import linked_names_from_value
 from foms.services.installer_pay.statements import STATUS_PAID, add_filled_units, is_month_closed
 from foms.web.auth import login_required
 
@@ -62,20 +63,7 @@ def _linked_keys(db, user_id: int, linked_name: Optional[str]) -> Optional[froze
 
 def _linked_names(db) -> dict[int, str]:
     """지금 시공비 설정에서 계정이 붙은 기사님 — {계정 번호: 이름}. 설정 값 한 칸만 읽는다."""
-    value = _settings_value(db)
-    workers = value.get("workers") if isinstance(value, Mapping) else None
-    names: dict[int, str] = {}
-    for worker in workers if isinstance(workers, list) else []:
-        if not isinstance(worker, Mapping) or worker.get("user_id") in (None, ""):
-            continue
-        name = str(worker.get("name") or "").strip()
-        try:
-            user_id = int(worker.get("user_id"))
-        except (TypeError, ValueError):
-            continue
-        if name:
-            names.setdefault(user_id, name)
-    return names
+    return linked_names_from_value(_settings_value(db))
 
 
 # 서랍 링크는 모든 화면 · 모든 사람에게 그려지므로 화면마다 설정을 읽으면 쿼리가 하나씩 는다(생산 · 시공 화면 쿼리 수

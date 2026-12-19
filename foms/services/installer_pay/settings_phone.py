@@ -75,3 +75,20 @@ def saved_worker_pairs(previous: Any) -> set[tuple[str, int]]:
         except (TypeError, ValueError):
             continue
     return pairs
+
+
+def linked_names_from_value(value: Any) -> dict[int, str]:
+    """시공비 설정 값에서 계정이 붙은 기사님 — {계정 번호: 이름}. 폰 화면 · 문의가 같이 쓰는 정본."""
+    workers = value.get("workers") if isinstance(value, dict) else None
+    names: dict[int, str] = {}
+    for worker in workers if isinstance(workers, list) else []:
+        if not isinstance(worker, dict) or worker.get("user_id") in (None, ""):
+            continue
+        name = str(worker.get("name") or "").strip()
+        try:
+            user_id = int(worker.get("user_id"))
+        except (TypeError, ValueError):
+            continue
+        if name:
+            names.setdefault(user_id, name)
+    return names
