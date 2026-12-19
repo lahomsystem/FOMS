@@ -10,6 +10,18 @@
   
   .erp-pro-header__title {
     font-size: var(--erp-font-size-base);
+    word-break: keep-all;
+  }
+
+  /* 폰에서 오른쪽 단추 묶음(글자 크기 · 주문 생성 · 홈, 약 330px)이 줄지 않아 제목이 한 글자 폭으로 눌려
+     세로로 꺾였다(2026-12-19). 자리가 모자라면 단추 묶음을 제목 아래 줄로 내린다. */
+  .erp-pro-header {
+    flex-wrap: wrap;
+    row-gap: var(--erp-space-sm);
+  }
+
+  .erp-pro-header__actions {
+    flex-wrap: wrap;
   }
   
   .erp-pro-nav {
