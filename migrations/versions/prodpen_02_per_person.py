@@ -1,7 +1,7 @@
 """PRODPEN-02: 생산 도면 펜 기록을 사람마다 한 줄로 — owner_user_id · owner_name 칸 + 유일 제약을 (주문, 도면, 사람)으로
 
 Revision ID: prodpen_02_per_person
-Revises: instpay_02
+Revises: searchtext_00
 Create Date: 2026-12-19
 
 설계 정본: ``docs/specs/2026-12-19-tablet-pen-final-and-per-person-notes_SPEC.md`` §3-1 · §3-2.
@@ -34,7 +34,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = 'prodpen_02_per_person'
-down_revision: Union[str, None] = 'instpay_02'
+down_revision: Union[str, None] = 'searchtext_00'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

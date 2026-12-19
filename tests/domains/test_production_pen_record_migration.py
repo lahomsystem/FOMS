@@ -69,7 +69,7 @@ def test_prodpen_02_round_trip_on_sqlite():
     spec = importlib.util.spec_from_file_location("prodpen_02_unit", ROOT / "migrations" / "versions" / "prodpen_02_per_person.py")
     second = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(second)
-    assert (second.revision, second.down_revision) == ("prodpen_02_per_person", "instpay_02")
+    assert (second.revision, second.down_revision) == ("prodpen_02_per_person", "searchtext_00")
     engine = create_engine("sqlite://")
     with engine.begin() as conn, Operations.context(MigrationContext.configure(conn)):
         # SQLite batch 는 FK 가 가리키는 표를 모두 읽는다 — 이 표 말고는 모델 그대로 만든다.
