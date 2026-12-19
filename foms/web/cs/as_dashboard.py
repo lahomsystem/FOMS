@@ -323,18 +323,14 @@ def erp_as_dashboard():
         if focus_row:
             target_tab = _erp_as_tab_for_order(focus_row)
             if tab != target_tab:
+                alert_mark = {ALERT_ENTRY_PARAM: '1'} if is_alert_entry(request.args) else {}
                 return redirect(url_for(
                     'erp_as_page.erp_as_dashboard',
                     tab=target_tab,
-                    status=status_filter,
-                    billing=billing_filter,
-                    q=search_q,
+                    status=status_filter, billing=billing_filter, q=search_q,
                     sort_dir=(request.args.get('sort_dir') or 'desc').strip().lower(),
                     mine='1' if erp_mine_only else '',
-                    focus_order=focus_order_id,
-                    # 알림으로 온 길이면 맞는 탭으로 다시 보낼 때도 표시를 지닌다 — 빠지면 협력사 거르기가 다시 켜져
-                    # 그 주문이 '데이터가 없습니다.'로 사라진다(12-19 판정 #56).
-                    **({ALERT_ENTRY_PARAM: '1'} if is_alert_entry(request.args) else {}),
+                    focus_order=focus_order_id, **alert_mark,  # 알림으로 왔으면 표시를 지닌다(12-19 #56)
                 ))
         filtered_base_query = base_query.filter(Order.id == focus_order_id)
     elif compact_q:
