@@ -34,17 +34,23 @@
 
   /* 2) 버튼/링크 타깃 ≥44px (헤더 액션·서브 nav 탭·그리드 버튼·행 열기 아이콘).
      대상 클래스는 모두 이미 inline-flex 중앙정렬(02-base/04-buttons) → min-*만 얹는다. */
-  body.erp-mobile-v2-layout .erp-pro-btn,
-  body.erp-mobile-v2-layout .erp-pro-nav-item,
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-pro-btn,
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-pro-nav-item {
+    min-height: var(--foms-touch-target-comfortable);
+  }
   body.erp-mobile-v2-layout .erp-dashboard-workqueue .btn,
   body.erp-mobile-v2-layout .erp-dashboard-workqueue .erp-open-btn-icon {
     min-height: var(--foms-touch-target-comfortable);
   }
   /* 아이콘 전용/정사각 타깃은 폭도 확보. */
-  body.erp-mobile-v2-layout .erp-pro-btn--icon,
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-pro-btn--icon {
+    min-width: var(--foms-touch-target-comfortable);
+  }
   body.erp-mobile-v2-layout .erp-dashboard-workqueue .erp-open-btn-icon {
     min-width: var(--foms-touch-target-comfortable);
   }
+  /* 위 첫 · 셋째 규칙의 html:where(:not(:has(.dw-pc-same))) = 도면 작업실 PC 화면 표식(2026-12-19 §12). 표식이 있으면
+     버튼 · 메뉴 높이를 키우지 않는다. :where 라 특이도는 그대로 — 표식 없는 화면은 지금과 같다. */
 
   /* 3) 필터 입력 44px + 16px(iOS 포커스 확대 방지). 16px는 --foms-font-size-base(1rem).
      그리드 인라인 날짜 입력도 동일 처리(동일 iOS 줌 문제). */

@@ -303,17 +303,18 @@ html[data-foms-fs] .erp-pro-nav {
    시공 · 생산 첫 화면은 자기 파일(tablet-first.css · home.css)이 같은 값으로 덮는다. 레일 화면 크기 손잡이는 foms-tablet-rail.css.
    그림 보기 화살표의 꾸밈은 layout_scripts.html 안 <style> 이 가진다 — 뒤에 실리므로 #global-image-viewer 로 특이도를 올렸다. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-  .foms-fs {
+  /* 도면 작업실(.dw-pc-same: 도면팀 · 관리자 · 스위치 켬)은 PC 크기 그대로라 이 보정에서 물러난다(2026-12-19 사장님 "도면팀 pc화면 그대로"). */
+  html:where(:not(:has(.dw-pc-same))) .foms-fs {
     gap: calc(8px / var(--foms-ui-zoom, 1));
   }
-  .foms-fs__btn,
-  .foms-fs__now {
+  html:where(:not(:has(.dw-pc-same))) .foms-fs__btn,
+  html:where(:not(:has(.dw-pc-same))) .foms-fs__now {
     height: calc(44px / var(--foms-ui-zoom, 1));
   }
-  .foms-fs__btn {
+  html:where(:not(:has(.dw-pc-same))) .foms-fs__btn {
     width: calc(44px / var(--foms-ui-zoom, 1));
   }
-  .foms-fs__now {
+  html:where(:not(:has(.dw-pc-same))) .foms-fs__now {
     min-width: calc(50px / var(--foms-ui-zoom, 1));
   }
   #global-image-viewer .global-viewer-nav {

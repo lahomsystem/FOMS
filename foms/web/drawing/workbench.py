@@ -51,6 +51,7 @@ from foms.services.orders.drawing_key_safety import is_own_order_key
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage, sends_only_other_sheets
 from foms.services.orders.drawing_factory_view import pending_split_text, workbench_factory_view
+from foms.services.drawing.tablet_pc_same import applies as drawing_tablet_pc_same
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
 from foms.services.orders.state_axes import erp_row_is_on_hold, read_main_stage
 from foms.services.partners.schedule_request import pending_request, request_text
@@ -1214,6 +1215,7 @@ def erp_drawing_workbench_dashboard():
             production_tab=production_tab,
             production_hidden=int(_production_blob.get('hidden') or 0),
             board_b4=board_b4,
+            dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면(§12)
         )
     )
     apply_ept_b7_render_headers(
@@ -1974,6 +1976,7 @@ def erp_drawing_workbench_detail(order_id):
         can_cancel_revision_request=can_cancel_revision_request,
         can_cancel_transfer=can_cancel_transfer,
         can_edit_erp=can_edit_erp(current_user),
+        dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면(§12)
         my_id=current_user.id if current_user else 0,
         my_role=current_user.role if current_user else '',
         my_team=current_user.team if current_user else '',

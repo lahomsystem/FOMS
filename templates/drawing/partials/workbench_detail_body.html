@@ -17,7 +17,7 @@
   {% include 'drawing/partials/workbench_mobile_handoff.html' %}
 {% endif %}
 
-<div class="erp-pro dw-legacy-detail{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+<div class="erp-pro dw-legacy-detail{% if dw_pc_same %} dw-pc-same{% endif %}{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
   <header class="erp-pro-header">
     <h1 class="erp-pro-header__title">
       <i class="fas fa-drafting-compass"></i>

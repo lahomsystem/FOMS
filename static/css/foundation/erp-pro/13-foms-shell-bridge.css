@@ -157,11 +157,12 @@
    to foms-split-view.css, not this bridge file.) */
 @supports selector(:has(*)) {
   @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-    body:has(.foms-tablet-rail) .layout-header,
-    body:has(.foms-tablet-rail) .layout-global-nav,
-    body:has(.foms-tablet-rail) .layout-global-nav.layout-global-nav--erp-v2-suppressed,
-    body:has(.foms-tablet-rail) .erp-pro-nav {
+    html:where(:not(:has(.dw-pc-same))) body:has(.foms-tablet-rail) .layout-header,
+    html:where(:not(:has(.dw-pc-same))) body:has(.foms-tablet-rail) .layout-global-nav,
+    html:where(:not(:has(.dw-pc-same))) body:has(.foms-tablet-rail) .layout-global-nav.layout-global-nav--erp-v2-suppressed,
+    html:where(:not(:has(.dw-pc-same))) body:has(.foms-tablet-rail) .erp-pro-nav {
       display: none !important;
     }
+    /* 도면 작업실 PC 화면 표식(dw-pc-same, 설계서 2026-12-19 §12)이 있으면 레일이 빠지므로 위 · 메뉴를 PC 처럼 다시 보인다. */
   }
 }

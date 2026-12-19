@@ -1,6 +1,6 @@
 {% import 'drawing/partials/workbench_dashboard_macros.html' as wb %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
-<div class="erp-pro erp-mobile-shell" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+<div class="erp-pro erp-mobile-shell{% if dw_pc_same %} dw-pc-same{% endif %}" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
     {% include 'partials/shared/erp_mobile_shell.html' %}
   {% endif %}
@@ -426,7 +426,7 @@
      동봉된 tablet-drawing-gallery.js·tablet-drawing-review.js 도 함께 빠지지만 두 스크립트의
      소비처는 이 작업실과 태블릿 시트뿐이라 진입 경로가 없다. #}
   {# 폰(터치 + 992 미만 창)도 작업실을 안 그린다 — 좁은 창은 표시 식(가로 ≥992)에 안 걸린다. 표식 = 창이 992 이상이 되면
-     foms-wide-surface-recover.js 가 다시 받는다(위 PC 카드와 한 개 공유). #}{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}
+     foms-wide-surface-recover.js 가 다시 받는다(위 PC 카드와 한 개 공유). #}{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces and not dw_pc_same %}
     {% include 'drawing/partials/tablet_gallery_body.html' %}
   {% endif %}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}
   {% if erp_mobile_v2_enabled %}

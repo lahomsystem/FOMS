@@ -576,7 +576,7 @@ def test_w16_layout_head_loads_bundle_for_v2_and_v3_cohort() -> None:
     layout_head = _read("templates/partials/shared/layout_head.html")
     idx = layout_head.find("foms-tablet-bundle.css")
     assert idx != -1, "layout_head 에 태블릿 번들 <link> 부재"
-    assert "foms-tablet-bundle.css') }}?v=20261217a" in layout_head
+    assert "foms-tablet-bundle.css') }}?v=20261219a" in layout_head
     # Anchor on the nearest preceding `{% if %}` (the bundle gate) rather than a fixed
     # char window — the gate string grows over time (2026-07-12: +/wdcalculator arm).
     gate_start = layout_head.rfind("{% if", 0, idx)
@@ -722,7 +722,7 @@ def test_dashboard_body_includes_gallery_cohort_gated_with_legacy_wrapper() -> N
     # (pointer: coarse) 로만 표시되므로 마우스 기기엔 서버가 렌더하지 않는다(실측 48.4KB).
     # 폰(터치 + 992 미만 창)도 가로 ≥992 식에 안 걸려 wide_viewport_surfaces 가 더해졌다(2026-11-16).
     assert (
-        "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %} "
+        "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces and not dw_pc_same %} "
         "{% include 'drawing/partials/tablet_gallery_body.html' %}"
     ) in norm
 
