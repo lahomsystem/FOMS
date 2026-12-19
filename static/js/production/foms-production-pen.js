@@ -16,7 +16,7 @@
   var NOTES = '/api/production/drawing-notes';
   var MAX_BYTES = 8000000; // 기록 원본 전체(서버 한도 8MB — 파일 칸으로 보낸다)
   var TEXT = { saved: "저장했어요. 주문 첨부 '생산'에도 들어갔어요.", cleared: '생산 기록을 지웠어요. 원본 도면만 남아요.', saving: '저장 중…', save: '저장',
-    erase: '선이나 글에 대면 그 하나가 통째로 지워져요', offline: '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.', tag: '생산 기록' };
+    erase: '닿은 선이나 글은 통째로 지워져요. 크기는 옆에서 고를 수 있어요.', offline: '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.', tag: '생산 기록' };
   var REFUSE = {
     PEN_FORBIDDEN: '펜 기록은 정해진 사람만 쓸 수 있어요.',
     NOTE_CHANGED: '그사이 다른 사람이 기록을 고쳤어요. 닫고 다시 열어 주세요.', // 서버 글(쓴 사람 이름)이 먼저 — 이것은 글이 없을 때만
@@ -80,7 +80,7 @@
     press(v, 'data-pp-color', ink.get('color'));
     widthShow(v, ink);
     q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'marker'); // 형광펜은 색 · 굵기가 고정
-    q(v, '[data-pp-widths]').classList.toggle('is-off', tool === 'erase' || tool === 'marker');
+    window.FomsPenErase.sync(v, tool, ink.get('eraser')); // 지우개면 굵기 밀대 자리에 크기 단추 셋(pen-erase.js)
     var z = zoom();
     put(q(v, '[data-pp-pen="fit"]'), 'textContent', Math.round(((z && z.state ? z.state().scale : 1) || 1) * 100) + '%');
   }
@@ -204,9 +204,10 @@
       if (!cur || cur.viewer !== v || !t || typeof t.closest !== 'function') { return; }
       var btn = t.closest('[data-pp-pen]');
       var act = btn ? btn.getAttribute('data-pp-pen') : '';
-      var pick = t.closest('[data-pp-tool], [data-pp-color]');
+      var pick = t.closest('[data-pp-tool], [data-pp-color], [data-pp-eraser]');
       if (pick && !cur.busy) {
         if (pick.hasAttribute('data-pp-tool')) { cur.ink.set('tool', pick.getAttribute('data-pp-tool')); }
+        if (pick.hasAttribute('data-pp-eraser')) { cur.ink.set('eraser', pick.getAttribute('data-pp-eraser')); }
         if (pick.hasAttribute('data-pp-color')) { cur.ink.set('color', pick.getAttribute('data-pp-color')); }
         if (pick.getAttribute('data-pp-tool') === 'erase') { say(v, TEXT.erase); }
         sync();

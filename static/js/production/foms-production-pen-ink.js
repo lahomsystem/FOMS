@@ -3,7 +3,7 @@
  * 보기 JS(foms-production-parts-viewer.js)가 [기록 쓰기]를 처음 누를 때 받고(쓰는 동안 그리기 = 그 앞에 받는 foms-production-pen-live.js), 쓰는 상태 JS(foms-production-pen.js)가 create() 로 한 판씩 만든다.
  * 펜 · 마우스 = 쓰기, 손가락(pointerType touch) = 움직이기 · 키우기(foms-production-parts-zoom.js 몫 — 14번 답 "펜으로만").
  * 좌표 = 가로 1478 기준(세로는 그림 비율). rect · clientX 는 보이는 px 라 쓰는 층 rect 와의 비로 바꾼다(화면 크기 배율 · 확대와 상관없다).
- * 층 자리 = 그림의 배치 크기(offset* — 배율 전 CSS px), 확대 transform 은 zoom 파일이 그림과 같이 붙인다. 지우개 = 댄 것 하나 통째로(굵은 투명 선).
+ * 층 자리 = 그림의 배치 크기(offset* — 배율 전 CSS px), 확대 transform 은 zoom 파일이 그림과 같이 붙인다. 지우개 = 크기 원에 닿은 것 통째로(판정 pen-erase.js).
  * 한 개의 꼴(서버 약속 §3-2): pen {type, points, stroke, strokeWidth, opacity?(형광펜 0.4)} · arrow {type, points 넷, stroke, strokeWidth} ·
  * text {type, x, y, text(40자), fill, fontSize}. 받는 값 한도를 여기서도 지킨다: 색 넷 · 굵기 넷 · 2만 개 · 한 선 값 2,000(넘으면 이어서 새 선).
  * PNG 는 화면 밖 캔버스에 펜 기록만 그린다(도면 그림을 안 그려 캔버스가 잠기지 않는다 — 서버가 원본 위에 얹는다). */
@@ -76,7 +76,7 @@
     var stage = opts.stage;
     var img = opts.img;
     var text = opts.text || null;
-    var s = { objs: [], rev: 0, saved: 0, seq: 0, px: 1, hist: [], redo: [], tool: 'pen', color: COLORS[0], width: 5, enabled: false, dead: false,
+    var s = { objs: [], rev: 0, saved: 0, seq: 0, px: 1, hist: [], redo: [], tool: 'pen', color: COLORS[0], width: 5, eraser: window.FomsPenErase ? window.FomsPenErase.load() : 'normal', enabled: false, dead: false,
       active: null, svg: null, lastG: null, base: { w: BASE_W, h: Math.round(BASE_W * 0.7) }, natural: { w: BASE_W, h: 0 }, textAt: null };
     function changed() { if (opts.onChange) { opts.onChange(); } }
     function gate(k, e, a) { var t = window.FomsPenTouch; return t ? t[k](e, a) : 'ok'; } // 닿음 문(foms-production-pen-touch.js — 펜 끝이 닿아 있을 때만)
@@ -150,12 +150,12 @@
     }
 
     // ── 펜 입력 ──
-    function erase(e) {
-      var hit = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(e.clientX, e.clientY) : null;
-      var g = hit && typeof hit.closest === 'function' ? hit.closest('[data-pp-o]') : null;
-      if (!g || !s.svg.contains(g)) { return; }
+    function erase(e) { // 지우개 원에 닿은 것 전부(판정 = pen-erase.js 한 곳) — 한 번 대고 끄는 동안 되돌리기 한 번
+      var r = s.svg.getBoundingClientRect(), k = s.base.w / (r.width || 1);
+      var hit = window.FomsPenErase.at(s.objs, (e.clientX - r.left) * k, (e.clientY - r.top) / (r.height || 1) * s.base.h, s.eraser, k);
+      if (!hit.length) { return; }
       if (!s.active.pushed) { push(); s.active.pushed = true; }
-      s.objs.splice(Number(g.getAttribute('data-pp-o')), 1);
+      hit.forEach(function (i) { s.objs.splice(i, 1); });
       paint();
     }
     function startObj(p) {
@@ -283,7 +283,7 @@
       mount: mount, fit: fit, toPng: toPng, undo: undo, redo: redo, destroy: destroy, commitText: commitText,
       dropText: function () { if (text) { text.value = ''; } commitText(); },
       enable: function (yes) { s.enabled = !!yes; },
-      set: function (k, v) { if ((k === 'tool' && TOOLS.indexOf(v) >= 0) || (k === 'color' && COLORS.indexOf(v) >= 0) || (k === 'width' && okWidth(v))) { commitText(); s[k] = v; } },
+      set: function (k, v) { if ((k === 'tool' && TOOLS.indexOf(v) >= 0) || (k === 'color' && COLORS.indexOf(v) >= 0) || (k === 'width' && okWidth(v)) || (k === 'eraser' && window.FomsPenErase && window.FomsPenErase.has(v))) { commitText(); s[k] = v; if (k === 'eraser') { window.FomsPenErase.save(v); } } },
       get: function (k) { return s[k]; },
       canUndo: function () { return s.hist.length > 0; },
       canRedo: function () { return s.redo.length > 0; },

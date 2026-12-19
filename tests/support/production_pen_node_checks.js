@@ -120,7 +120,7 @@ const ctx = {
   console, JSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isNaN, isFinite, encodeURIComponent, document, FormData, Blob: class { constructor(parts, opts) { this.blob = parts.join(''); this.type = (opts && opts.type) || ''; } }, // 12-17 기록 원본 파일 칸
   Date: { now: () => clock }, location: { search: want.search || '' }, setInterval: (f) => intervals.push(f),
   setTimeout: () => { calls.timers += 1; return calls.timers; }, clearTimeout: () => {},
-  fomsUiZoom: () => want.ui_zoom || 1,
+  fomsUiZoom: () => want.ui_zoom || 1, localStorage: want.storage ? { getItem: (k) => (k in want.storage ? want.storage[k] : null), setItem: (k, v) => { want.storage[k] = v; } } : undefined, // 지우개 크기 저장(있을 때만)
   fomsCsrfToken: () => 'tok-1',
   open: () => null,
   addEventListener(t, f) { (winListeners[t] = winListeners[t] || []).push(f); },
@@ -211,7 +211,7 @@ function snap(extra) {
     redo: q('[data-pp-pen="redo"]') ? q('[data-pp-pen="redo"]').disabled : null,
     tool: pressed('[data-pp-tool]') ? pressed('[data-pp-tool]').getAttribute('data-pp-tool') : null,
     colors_off: q('[data-pp-colors]') ? q('[data-pp-colors]').classList.contains('is-off') : null,
-    widths_off: q('[data-pp-widths]') ? q('[data-pp-widths]').classList.contains('is-off') : null,
+    widths_off: q('[data-pp-widths]') ? q('[data-pp-widths]').classList.contains('is-off') : null, sizes_hidden: q('[data-pp-eraser-sizes]') ? q('[data-pp-eraser-sizes]').hidden : null, slider_hidden: q('[data-pp-width-slider]') ? q('[data-pp-width-slider]').hidden : null, eraser: pressed('[data-pp-eraser]') ? pressed('[data-pp-eraser]').getAttribute('data-pp-eraser') : null, store: want.storage ? Object.assign({}, want.storage) : null,
     toast: toast && !toast.hidden ? txt(toast) : '', title: txt(q('[data-pp-pen-title]')),
     sheets: viewer.querySelectorAll('[data-pp-sheet]').map((b) => ({ text: txt(b), pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label'), dot: !!b.querySelector('.pp-pdot') })),
     meta: q('[data-pp-pmeta]') && !q('[data-pp-pmeta]').hidden ? txt(q('[data-pp-pmeta]')) : null,
@@ -261,7 +261,7 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       extra.prevented = pointer(s.type || 'pen', s.path);
     } else if (s.do === 'width') { // 12-16 굵기 밀대 — 값을 넣고 input 사건
       const r = q('[data-pp-width-range]'); r.value = String(s.v); D.dispatch(r, 'input');
-    } else if (s.do === 'tool' || s.do === 'color') {
+    } else if (s.do === 'tool' || s.do === 'color' || s.do === 'eraser') {
       D.dispatch(q('[data-pp-' + s.do + '="' + s.v + '"]'), 'click');
     } else if (s.do === 'btn') {
       D.dispatch(q('[data-pp-pen="' + s.v + '"]'), 'click');
