@@ -167,3 +167,19 @@ def test_company_switch_drops_previous_split_selection(auth_client, partner_orde
     args = parse_qs(urlsplit(href).query)
     assert args["q"] == ["필터"]
     assert not {"order", "focus_order", "page"} & args.keys()
+
+
+def test_alert_entry_rests_partner_cookie_only_for_that_visit(app):
+    """알림으로 그 주문을 짚으러 오면(from_alert=1 + focus_order) 협력사 쿠키를 쉰다(2026-12-19 사장님 '알림일 때만').
+
+    검색 등 표시 없는 focus_order 는 10-29 설계대로 계속 거르고, 주소에 적은 회사는 그대로 먹는다.
+    """
+    cookie = {"Cookie": "foms_partner_org=1"}
+    with app.test_request_context("/erp/shipment?date=2026-12-16&focus_order=4968&from_alert=1", headers=cookie):
+        assert partner_filter_value(request) == ""
+    with app.test_request_context("/erp/shipment?date=2026-12-16&focus_order=4968", headers=cookie):
+        assert partner_filter_value(request) == "1"
+    with app.test_request_context("/erp/shipment?from_alert=1", headers=cookie):
+        assert partner_filter_value(request) == "1"
+    with app.test_request_context("/erp/shipment?focus_order=4968&from_alert=1&partner_org=7", headers=cookie):
+        assert partner_filter_value(request) == "7"

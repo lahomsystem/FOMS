@@ -207,6 +207,7 @@
     if (!window.matchMedia || !window.matchMedia(PHONE_MQ).matches) return false;
     var p = new URLSearchParams({ focus_order: orderId });
     if (mine) p.set('mine', mine);
+    if (new URLSearchParams(window.location.search).get('from_alert') === '1') p.set('from_alert', '1');  // 알림으로 오면 협력사 거르기를 쉰다
     fetch('/api/orders/completion?' + p.toString(), { credentials: 'same-origin' })
       .then(function (res) { return res.json(); })
       .then(function (data) {
