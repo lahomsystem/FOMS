@@ -131,3 +131,31 @@ def test_revisit_card_shows_last_time_line_size_and_visit_time(app) -> None:
     assert "상부장 2번 (900 × 350) — 다시 만든 것" in html
     assert "지난번: 문짝 색이 도면과 다름 · 사진 2장" in html
     assert ">오전<" in html and ">오후<" not in html  # 시각 칸은 재방문 시각을 먼저 쓴다
+
+
+def test_open_remake_hides_complete_prep_until_revisit_day(app) -> None:
+    """사장님 2026-12-19 "재시공 접수를 했는데 완료준비 버튼이 있는건 좀 이상하지 않나?" → 「재방문 날까지 숨기기」.
+    열린 재시공이 있으면 서버가 완료를 막으므로(REMAKE_OPEN) 보통 카드에는 [완료 준비]를 두지 않는다.
+    재방문 날에는 재방문 카드의 [시공 완료]가 그 자리를 맡는다."""
+    html = _card(app, {**BASE, "remake": OPEN_RM}, flag=True)
+    assert 'data-action="openCompleteGate"' not in html and "완료 준비" not in html
+    later = _card(app, {**BASE, "remake": {**OPEN_RM, "status": "MADE", "visit_date": "2026-12-20"}}, flag=True)
+    assert 'data-action="openCompleteGate"' not in later  # 재방문 날이 따로 잡혀도 그날 전까지는 없다
+    plain = _card(app, {**BASE, "remake": None}, flag=True)
+    assert 'data-action="openCompleteGate"' in plain  # 대조군: 재시공이 없으면 그대로
+    off = _card(app, {**BASE, "remake": OPEN_RM}, flag=False)
+    assert 'data-action="openCompleteGate"' in off  # 대조군: 스위치 꺼짐이면 예전 그대로
+
+
+def test_open_remake_hides_complete_prep_on_site_detail(app) -> None:
+    """현장 상세(카드 몸통을 누르면 열리는 화면)의 [완료 준비]도 첫 화면 카드와 같이 재방문 날까지 감춘다."""
+    from flask import render_template
+
+    def _detail(card: dict, flag: bool) -> str:
+        with app.test_request_context("/erp/construction/dashboard?tab=info"):
+            return render_template("construction/partials/mobile_site_detail.html", site=card,
+                                   flag_remake=flag, can_act_construction=True)
+
+    assert 'data-action="openCompleteGate"' not in _detail({**BASE, "remake": OPEN_RM}, True)
+    assert 'data-action="openCompleteGate"' in _detail({**BASE, "remake": None}, True)  # 대조군: 재시공 없음
+    assert 'data-action="openCompleteGate"' in _detail({**BASE, "remake": OPEN_RM}, False)  # 대조군: 스위치 꺼짐

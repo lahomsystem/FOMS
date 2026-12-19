@@ -122,7 +122,8 @@
   {%- if _can_main %}
     {%- if _phase == 'wait' and not card.start_blocked %}
   <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction"><i class="fas fa-play" aria-hidden="true"></i>시공 시작</button>
-    {%- elif _phase == 'doing' %}
+    {#- 열린 재시공이 있으면 서버가 완료를 막는다(REMAKE_OPEN) — 재방문 날 재방문 카드의 [시공 완료]가 맡는다(사장님 2026-12-19). -#}
+    {%- elif _phase == 'doing' and not _rm %}
   <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate"><i class="fas fa-clipboard-check" aria-hidden="true"></i>완료 준비</button>
     {%- elif _phase == 'done' %}
   <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="reuploadConstructionPhotos"><i class="fas fa-redo" aria-hidden="true"></i>사진 다시 올리기</button>
