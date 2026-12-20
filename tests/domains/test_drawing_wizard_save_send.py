@@ -19,7 +19,7 @@ SEND_JS = (ROOT / "static/js/drawing/save-send.js").read_text(encoding="utf-8")
 
 
 def _config(monkeypatch, *, can_transfer: bool, hotfix: bool, partner_org_id):
-    monkeypatch.setattr(wizard_route, "can_transfer_drawing", lambda user, order: can_transfer)
+    monkeypatch.setattr(wizard_route, "can_send_drawing", lambda user, order: can_transfer)
     monkeypatch.setattr(wizard_route, "is_drawing_hotfix_stage", lambda order: hotfix)
     user = SimpleNamespace(id=7, role="STAFF")
     order = SimpleNamespace(id=1, partner_org_id=partner_org_id)
@@ -39,7 +39,7 @@ def test_save_send_config_plain_order_without_transfer_right(monkeypatch):
 
 
 def test_save_send_config_without_user_is_locked(monkeypatch):
-    monkeypatch.setattr(wizard_route, "can_transfer_drawing", lambda user, order: True)
+    monkeypatch.setattr(wizard_route, "can_send_drawing", lambda user, order: True)
     monkeypatch.setattr(wizard_route, "is_drawing_hotfix_stage", lambda order: False)
     cfg = wizard_route._save_send_config(None, SimpleNamespace(id=1, partner_org_id=None))
     assert cfg["can_transfer"] is False and cfg["user_id"] == 0

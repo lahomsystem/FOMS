@@ -49,7 +49,7 @@ from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
 from foms.services.orders.drawing_key_safety import is_own_order_key
 from foms.services.orders.drawing_fix import unhandled_requests
-from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
+from foms.services.orders.drawing_fix_transfer import can_send_drawing, can_upload_final_drawing
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage, sends_only_other_sheets
 from foms.services.orders.drawing_factory_view import pending_split_text, workbench_factory_view
 from foms.services.drawing.tablet_pc_same import applies as drawing_tablet_pc_same
@@ -1329,7 +1329,7 @@ def _build_workbench_row(
     can_review_perm = bool(is_admin or (can_sales and not is_drawing_team))
     # 전달 권한 = 상세 라우트·서버와 같은 술어(관리자 · 지정 도면 담당, M14-a). 목록 카드와 상세 리본이
     # 같은 주문을 다르게 말하지 않게 막힘(gated)도 상세와 같은 판정으로 넘긴다(2d 리뷰).
-    can_transfer_row = can_transfer_drawing(current_user, o)
+    can_transfer_row = can_transfer_drawing(current_user, o) or can_upload_final_drawing(current_user, o)
     can_confirm_row = bool(can_sales and drawing_status == 'TRANSFERRED')
     transfer_round = drawing_round_info(sd).round  # 회차(Q2) — 수정요청 없는 추가 전달은 같은 회차
     # 미확인 = 영업 요청(반영 체크 전) + 생산팀이 보낸 공장 요청(반영 완료 · 반려 전). 공장 요청은 이력(history)이 아니라 drawing_fix 표에 있다.
@@ -1598,7 +1598,8 @@ def _detail_button_permissions(current_user, order, s_data, drawing_status, late
     # 전달 버튼 = 서버 전달 권한과 같은 술어(관리자 · 지정 도면 담당, M14-a 화면 == 서버).
     # 담당 아닌 도면팀은 버튼 대신 "담당자만 전달할 수 있어요" 한 줄.
     # 생산·시공 단계는 도면팀 누구나 · 관리자(설계서 2026-11-25 §4-1 — 전달 API 와 같은 술어).
-    can_transfer = can_transfer_drawing(current_user, order) or can_fix_production_drawing(current_user, order)
+    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나(사장님 12-20).
+    can_transfer = can_send_drawing(current_user, order)
     # 전달 취소 표시는 도면팀+관리자로 한정(아래 최종 게이트) — 전달 버튼과 별개 축.
     is_transfer_authorized_team = bool(is_admin or is_drawing_team)
     show_transfer_assignee_only_hint = bool(is_drawing_team and not is_admin and not can_transfer)

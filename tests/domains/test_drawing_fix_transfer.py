@@ -72,9 +72,29 @@ def test_construction_waiting_also_open_to_drawing_team_after_warning(client, qu
 
 
 @pytest.mark.parametrize("path", PATHS)
+def test_confirm_stage_final_upload_open_to_any_drawing_team(client, quiet, team, path):
+    """고객컨펌 단계 최종 도면 올리기는 도면팀 누구나 — 담당이 다른 사람이어도 · 없어도(사장님 12-20)."""
+    oid = make_order(stage="CONFIRM", assignees=(team.drawer.id,))
+    none_oid = make_order(stage="CONFIRM", assignees=())
+    login(client, team.other)                                          # 담당 아닌 도면팀
+    for target in (oid, none_oid):
+        res = send(client, path, target, "s1", note="")
+        assert res.status_code == 200, res.get_json()
+        assert bool(_last_transfer(sd_of(target)).get("final_upload")) is True
+    login(client, team.sales)                                          # 영업은 그대로 막힌다(음성 대조군)
+    assert send(client, path, make_order(stage="CONFIRM", assignees=(team.drawer.id,)), "s1").status_code == 403
+
+
+@pytest.mark.parametrize("path", PATHS)
 @pytest.mark.parametrize("stage", ["DRAWING", "CONFIRM"])
 def test_negative_control_other_stages_keep_today_rights(client, quiet, team, path, stage):
     oid = make_order(stage=stage, assignees=(team.drawer.id,))
+    if stage == "CONFIRM":                                             # 최종 도면 단계는 위 시험 — 여기선 담당 길만 본다
+        login(client, team.drawer)
+        res = send(client, path, oid, "s1", note="")
+        assert res.status_code == 200, res.get_json()
+        assert bool(_last_transfer(sd_of(oid)).get("final_upload")) is True
+        return
     login(client, team.other)                                          # 담당 아닌 도면팀
     assert send(client, path, oid, "s1").status_code == 403
     none_oid = make_order(stage=stage, assignees=())
