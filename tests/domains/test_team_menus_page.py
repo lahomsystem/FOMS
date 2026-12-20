@@ -127,6 +127,12 @@ def test_user_list_links_to_the_page(app):
     assert "/admin/team-menus#team-SALES" in html
 
 
+def test_page_carries_clean_url_for_reload(app):
+    """저장 뒤(?saved=) · 막힌 저장(/save) 화면을 새로 고쳐도 안내가 다시 뜨거나 다시 보낼지 묻지 않게, JS 가 주소를 이 값으로 바꾼다."""
+    html = _admin(app).get("/admin/team-menus?saved=SALES").get_data(as_text=True)
+    assert 'data-page-url="/admin/team-menus"' in html
+
+
 # --------------------------------------------------------------------------- #
 # 저장 · 반영 · 감사
 # --------------------------------------------------------------------------- #

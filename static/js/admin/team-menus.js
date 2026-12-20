@@ -1,6 +1,7 @@
 /* 팀 기본 메뉴 화면(설계서 2026-12-20 팀별 메뉴 고르기 7절).
    - 체크를 바꾸면 그 팀 상자의 "11개 중 N개 보임" 을 다시 쓰고, 그 상자의 알림 글을 지운다
    - [처음 값으로] 는 체크만 처음 기본값(4-3)으로 되돌린다(서버에는 아무것도 보내지 않는다)
+   - 저장 뒤 주소(?saved=)나 막힌 저장 주소(/save)를 화면 주소로 바꿔 둔다 — 새로 고침해도 안내가 다시 뜨거나 다시 보낼지 묻지 않게
    저장은 상자마다 따로 된 폼 전송([저장])이 한다. 막힌 줄(disabled)은 체크가 바뀌지 않는다. */
 (function () {
   'use strict';
@@ -61,9 +62,17 @@
     });
   }
 
+  function cleanUrl(root) {
+    var page = root && root.dataset.pageUrl;
+    if (!page || !window.history || !window.history.replaceState) { return; }
+    if (window.location.pathname === page && !window.location.search) { return; }
+    window.history.replaceState(null, '', page + window.location.hash);
+  }
+
   function init() {
     try {
       Array.prototype.forEach.call(document.querySelectorAll('[data-team-menus-root]'), bind);
+      cleanUrl(document.querySelector('[data-team-menus-root]'));
     } catch (err) {
       console.error('team-menus: 초기화 실패', err);
     }
