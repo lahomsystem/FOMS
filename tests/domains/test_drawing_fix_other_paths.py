@@ -154,10 +154,15 @@ def test_tablet_sheet_blocks_like_the_server_when_a_factory_request_is_open(clie
 def test_control_tablet_sheet_in_other_stages_is_unchanged(client, quiet, team, stage):
     oid = make_order(stage=stage, assignees=(team.drawer.id,))
     seed_pending(oid, "s1")
-    login(client, team.other)                                          # 담당 아닌 도면팀 — 지금처럼 "담당자만"
+    login(client, team.other)                                          # 담당 아닌 도면팀
     soup = _sheet(client, oid)
-    assert soup.select_one("[data-foms-drawing-fix-box]") is None and soup.select_one("[data-foms-drawing-transfer]") is None
-    assert "담당자만 전달할 수 있어요" in soup.get_text()
+    assert soup.select_one("[data-foms-drawing-fix-box]") is None
+    if stage == "CONFIRM":                                             # 최종 도면 단계는 도면팀 누구나 보낸다(사장님 12-20)
+        assert soup.select_one("[data-foms-drawing-transfer]") is not None
+        assert "담당자만 전달할 수 있어요" not in soup.get_text()
+    else:                                                              # 도면 단계는 지금처럼 "담당자만"
+        assert soup.select_one("[data-foms-drawing-transfer]") is None
+        assert "담당자만 전달할 수 있어요" in soup.get_text()
     login(client, team.drawer)
     btn = _sheet(client, oid).select_one("[data-foms-drawing-transfer]")
     assert btn is not None and not btn.has_attr("data-foms-drawing-fix")

@@ -86,14 +86,34 @@ def test_switch_off_is_404_for_get_and_put(client, quiet, team, storage, monkeyp
     assert _put(client, oid, key(oid, "s0")).status_code == 404
 
 
-def test_not_assigned_drawer_is_403(client, quiet, team, storage, switch_on):
+def test_sales_is_403(client, quiet, team, storage, switch_on):
+    """도면팀이 아닌 사람(영업)은 최종 도면 단계여도 막힌다(음성 대조군)."""
     oid = make_order(2, stage="CONFIRM", assignees=(team.drawer.id,))
-    login(client, team.other)
+    login(client, team.sales)
     resp = _put(client, oid, key(oid, "s0"))
     body = resp.get_json()
     assert resp.status_code == 403, body
     assert body["success"] is False and body["data"]["code"] == "PEN_FORBIDDEN"
     assert client.get(f"/api/orders/{oid}/final-pen").status_code == 403
+
+
+@pytest.mark.parametrize("assignees", ["drawer", "none"])
+def test_any_drawing_team_saves_final_even_if_not_assignee(client, quiet, team, storage, switch_on, assignees):
+    """최종 도면 단계는 도면팀 누구나 — 담당이 다른 사람이어도 · 없어도 저장된다(사장님 12-20)."""
+    oid = make_order(2, stage="CONFIRM", assignees=(team.drawer.id,) if assignees == "drawer" else ())
+    _seed_originals(storage, oid)
+    login(client, team.other)
+    resp = _put(client, oid, key(oid, "s0"))
+    assert resp.status_code == 200, resp.get_json()
+    assert len(final_upload_keys(sd_of(oid))) == 1
+
+
+def test_not_assigned_drawer_outside_final_step_is_403(client, quiet, team, storage, switch_on):
+    """도면 단계는 지금처럼 담당 몫 — 담당 아닌 도면팀은 403(음성 대조군)."""
+    oid = make_order(2, stage="DRAWING", assignees=(team.drawer.id,))
+    login(client, team.other)
+    resp = _put(client, oid, key(oid, "s0"))
+    assert resp.status_code == 403 and resp.get_json()["data"]["code"] == "PEN_FORBIDDEN"
 
 
 def test_not_final_step_is_409(client, quiet, team, storage, switch_on):

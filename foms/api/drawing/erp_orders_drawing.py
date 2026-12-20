@@ -63,6 +63,7 @@ from foms.services.orders.drawing_fix_transfer import (
     ack_idents,
     apply_fix_writes,
     can_fix_production_drawing,
+    can_upload_final_drawing,
     collect_picks,
     manual_picks,
     precheck,
@@ -324,6 +325,8 @@ def perform_drawing_transfer(
     hotfix = is_drawing_hotfix_stage(order)
     # 그 단계에서는 도면팀 누구나 · 관리자가 보낸다 — 담당 없음이어도(설계서 2026-11-25 §4-1, 사장님 답 4).
     can_fix = can_fix_production_drawing(current_user, order)
+    # 고객컨펌 단계 최종 도면 올리기도 도면팀 누구나 · 관리자 — 담당이 아니어도 · 없어도(사장님 12-20).
+    can_fix = can_fix or can_upload_final_drawing(current_user, order)
     draw_assignee_ids = get_assignee_ids(order, 'DRAWING_DOMAIN')
     if not draw_assignee_ids and not can_fix:
         return {'success': False, 'message': '도면 담당자가 지정되지 않아 전달할 수 없습니다. 먼저 담당자를 지정해주세요.'}, 400

@@ -39,7 +39,9 @@ from foms.services.orders.drawing_transfer_plan import (
     is_manual_file,
     touched_idents,
 )
-from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
+from foms.services.orders.erp_policy_permissions import can_set_sheet_factory, can_transfer_drawing
+from foms.services.orders.final_drawing_gate import is_final_upload
+from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.remake_service import advance_after_drawing_fix
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.order_card_carry import carry_order_card, first_arrival, leftover_order_card
@@ -85,6 +87,28 @@ def can_fix_production_drawing(user: Any, order: Any) -> bool:
         return False
     return can_set_sheet_factory(user)
 
+
+
+def can_upload_final_drawing(user: Any, order: Any) -> bool:
+    """고객컨펌 단계 최종 도면 올리기 권한 — 도면팀 누구나 + 관리자, 담당이 아니어도 · 없어도(사장님 12-20).
+
+    단계 판정은 전달 API 의 최종 도면 올림 판정(``final_drawing_gate.is_final_upload`` — 고객컨펌 · 영업 확정 CONFIRMED ·
+    협력사 아님)과 같은 함수다. 도면 단계의 첫 전달 · 전달 취소는 지금처럼 담당 몫(``can_transfer_drawing``).
+    """
+    if not user or not order:
+        return False
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    if not is_final_upload(order, sd, drawing_status=effective_drawing_status(sd, default="PENDING"), hotfix=False):
+        return False
+    return can_set_sheet_factory(user)
+
+
+def can_send_drawing(user: Any, order: Any) -> bool:
+    """도면 보내기 단추 · 서버 전달이 함께 쓰는 술어 — 지정 담당 · 관리자, 생산 · 시공 단계 수정본, 고객컨펌 단계 최종 도면."""
+    if not user or not order:
+        return False
+    return bool(can_transfer_drawing(user, order) or can_fix_production_drawing(user, order)
+                or can_upload_final_drawing(user, order))
 
 def refusal(status: int, code: str, message: str, **data: Any) -> tuple[dict[str, Any], int]:
     """거절 본문 — ``{success: False, data: {code, …}, error: 글}`` + 지금 화면이 읽는 ``message``(같은 글)."""
@@ -252,7 +276,7 @@ def apply_fix_writes(db: Any, order: Any, sd: dict[str, Any], *, plan: FilePlan,
 
 
 __all__ = [
-    "FACTORY_REQUEST_OPEN", "MESSAGES", "can_fix_production_drawing", "NOTE_REQUIRED", "ORDER_MADE", "PICK_TARGET", "WORKED_DRAWING", "apply_fix_writes",
+    "FACTORY_REQUEST_OPEN", "MESSAGES", "can_fix_production_drawing", "can_send_drawing", "can_upload_final_drawing", "NOTE_REQUIRED", "ORDER_MADE", "PICK_TARGET", "WORKED_DRAWING", "apply_fix_writes",
     "ack_idents", "collect_picks", "expand_hand_parts", "load_marks", "manual_picks", "precheck", "refusal",
     "worked_refusal",
 ]
