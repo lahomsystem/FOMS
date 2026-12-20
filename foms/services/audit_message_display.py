@@ -357,6 +357,7 @@ ACTION_LABELS: dict[str, str] = {
     "LOGIN_LOCKED": "로그인 잠금",
     "IMPERSONATE": "계정 전환(대리 로그인)",
     "USER_UPDATE": "사용자 정보 변경",
+    "TEAM_MENU_UPDATE": "팀 기본 메뉴 변경",
     "USER_APPROVE": "가입 승인",
     "USER_DEACTIVATE": "사용자 비활성화",
     "USER_PASSWORD_RESET": "비밀번호 재설정",
