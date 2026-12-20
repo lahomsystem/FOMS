@@ -17,25 +17,28 @@ from tests.domains.test_production_drawing_notes_api import (  # noqa: F401 — 
 
 
 def test_save_that_loses_during_compose_is_note_changed_and_drops_the_picture(client, storage, switch_on, monkeypatch):
-    """합치는 사이 남이 먼저 저장하면 3걸음의 다시 견줌이 409 로 거절하고, 올린 그림은 바로 지운다(설계서 2026-12-19 §6.3)."""
+    """합치는 사이 같은 사람이 다른 기기에서 먼저 저장하면 3걸음의 다시 견줌이 409 로 거절하고, 올린 그림은 바로 지운다
+    (설계서 2026-12-19 §6.3). 기록은 사람마다 한 줄이라, 남의 저장은 내 줄과 다투지 않는다."""
     order_id, keys = order_with_drawings(storage)
-    _login(client, _person("김재단"))
+    me = _person("김재단")
+    _login(client, me)
     real_compose = writer.compose_note_png
 
     def compose_then_other_saves(raw, ink_bytes):
         out = real_compose(raw, ink_bytes)
         db_session.add(ProductionDrawingNote(order_id=order_id, drawing_key=keys[0], version=1, base_w=1478, base_h=1035,
-                                             objects=[pen()], updated_by_name="오재단"))
-        db_session.commit()  # 합치는 동안 다른 사람이 같은 장을 저장(첫 저장 = 버전 1)
+                                             objects=[pen()], owner_user_id=me.id, owner_name="김재단",
+                                             updated_by_name="김재단"))
+        db_session.commit()  # 합치는 동안 같은 사람이 다른 기기에서 같은 장을 저장(첫 저장 = 버전 1)
         return out
 
     monkeypatch.setattr(writer, "compose_note_png", compose_then_other_saves)
     before = set(storage.objects)
     lost = put(client, body(order_id, keys[0], seen=0))
     assert lost.status_code == 409 and code(lost) == "NOTE_CHANGED"
-    assert lost.get_json()["error"] == "그사이 오재단이 기록을 고쳤어요. 닫고 다시 열어 주세요."
+    assert lost.get_json()["error"] == "다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요."
     assert set(storage.objects) == before and len(storage.deleted) == 1
-    assert pictures(order_id) == [] and note_row(order_id, keys[0]).version == 1
+    assert pictures(order_id) == [] and note_row(order_id, keys[0], me.id).version == 1
 
 
 def test_unexpected_error_in_step_three_drops_the_uploaded_picture(client, storage, switch_on, monkeypatch):

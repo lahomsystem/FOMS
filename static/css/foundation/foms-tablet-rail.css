@@ -49,9 +49,15 @@
        가로 스크롤이 생기지 않는다(전 11개 /erp 레이아웃이 #main-content 를 렌더).
        안내 묶음(.layout-flash, layout_flash.html — "OO님, 환영합니다!" 등)은 #main-content 의
        형제라 이 여백을 못 받아 레일 밑에 깔렸다(2026-11-08 점검) — 같은 72px 를 준다. */
-    body:has(.foms-tablet-rail) #main-content,
-    body:has(.foms-tablet-rail) .layout-flash {
+    html:where(:not(:has(.dw-pc-same))) body:has(.foms-tablet-rail) #main-content,
+    html:where(:not(:has(.dw-pc-same))) body:has(.foms-tablet-rail) .layout-flash {
       padding-left: 72px;
+    }
+
+    /* 도면 작업실 PC 화면 표식(dw-pc-same, 설계서 2026-12-19 §12)이 있으면 레일을 숨긴다 — 위 노출 규칙보다 특이도가
+       높다. 레일은 탭을 옮겨도 남는 바깥 틀에 있어 서버가 쪽마다 넣고 뺄 수 없으니 CSS 로만 끈다. */
+    html:has(.dw-pc-same) .foms-tablet-rail {
+      display: none;
     }
   }
 }

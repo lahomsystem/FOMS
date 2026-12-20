@@ -78,5 +78,5 @@ def test_other_modes_keep_todays_text(mode):
 def test_css_and_pins():
     assert ".dfx-chip.is-dropped" in CSS and ".dfx-chip-drop" in CSS and "style=" not in PICKS.read_text(encoding="utf-8")
     body = (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
-    assert "drawing-fix-picks.js') }}?v=20261215h" in body and "workbench-fix.css') }}?v=20261215c" in body
+    assert "drawing-fix-picks.js') }}?v=20261215h" in body and "workbench-fix.css') }}?v=20261219c" in body
     assert "mode: function ()" in (ROOT / "static/js/drawing/workbench-transfer-fix.js").read_text(encoding="utf-8")

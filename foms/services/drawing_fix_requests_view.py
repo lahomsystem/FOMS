@@ -2,7 +2,8 @@
 
 공장 요청(``drawing_fix.requests``, ``from == "factory"``)을 영업 요청과 같은 목록(요청사항 칸) 맨 위에 새 것부터 그린다
 (``templates/drawing/partials/workbench_fix_requests.html``). 한 줄 = "수정 요청 · 공장" · 시각 · 요청한 사람 · 대상 도면 칩 ·
-"사유: …" · 사진(지금 사진 보기 길 — ``drawing_revision_files.revision_reference_display_rows``) · [반영 완료] · [요청 반려], 반려된 요청은
+"사유: …" · 사진(지금 사진 보기 길 — ``drawing_revision_files.revision_reference_display_rows``, 내 펜 기록을 붙여 온 요청은 맨 앞에 "펜 기록"
+한 칸 — 설계서 2026-12-19 §6-6) · [반영 완료] · [요청 반려], 반려된 요청은
 "반려 · 오도면 · 11/25 16:02 · 사유: …" 기록 줄.
 
 * 상태 표: [반영 완료]를 누른 요청 = "반영 완료"(지금 글 — 초록), 누르지 않은 열린 요청 = "미완료"(지금 글 — 색 있는 표, 회색 아님).
@@ -24,7 +25,7 @@ from foms.services.orders.drawing_fix import REQUEST_OPEN, fix_ident, request_ch
 from foms.services.orders.drawing_fix_requests import STATE_REJECTED, VIA_STAGE_EXIT, left_numbers, reject_body
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.drawing_key_safety import is_own_order_key
-from foms.services.orders.drawing_revision_files import revision_reference_display_rows
+from foms.services.orders.drawing_revision_files import is_revision_reference_key, revision_reference_display_rows
 
 _IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".heic", ".heif")
 
@@ -74,10 +75,27 @@ def _status(request: dict[str, Any]) -> tuple[Optional[str], str, str]:
     return None, "", ""
 
 
+def _pen_row(order_id: int, request: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """요청에 붙은 내 펜 기록(``pen`` 칸)을 사진 칸 한 장으로 — 시안 ⑥. 그림 key 가 이 주문 도면 창구 경로가 아니면 None(칸을 그리지 않는다).
+
+    ``filename`` 은 실제 파일 이름(그림인지 가르는 데 쓴다), 화면에 보일 글은 ``pen_label`` "펜 기록 · 이름".
+    """
+    pen = request.get("pen")
+    key = pen.get("key") if isinstance(pen, dict) else None
+    if not is_revision_reference_key(order_id, key):
+        return None
+    name = str(pen.get("by") or request.get("by_name") or "").strip()
+    return {"key": key, "filename": str(pen.get("filename") or "").strip() or key.rsplit("/", 1)[-1], "is_pen": True,
+            "pen_label": f"펜 기록 · {name}" if name else "펜 기록"}
+
+
 def _row(order_id: int, sd: Any, request: dict[str, Any], current: dict[str, tuple[int, dict[str, Any]]],
          can_fix: bool) -> dict[str, Any]:
     badge, reject_line, closed_line = _status(request)
     photos, hidden = revision_reference_display_rows(order_id, request.get("photos"))
+    pen_row = _pen_row(order_id, request)
+    if pen_row is not None:  # 펜 기록은 사진 줄 맨 앞(같은 크게 보기 묶음의 0번)
+        photos = [pen_row, *photos]
     is_open = request.get("state") == REQUEST_OPEN
     checked_by = " · ".join(p for p in (str(request.get("checked_by_name") or "").strip(), md_hm(request.get("checked_at"))) if p)
     return {
@@ -106,4 +124,14 @@ def factory_requests_view(order: Any, sd: Any, user: Any) -> list[dict[str, Any]
     return list(reversed(rows))
 
 
-__all__ = ["STAGE_CLOSED_TEXT", "factory_requests_view"]
+def mark_focus(rows: list[dict[str, Any]], fix_id: Any) -> bool:
+    """서랍 [작업실에서 열기]가 ``?fix=<요청 번호>`` 로 가리킨 공장 카드에 ``focus`` 표지를 단다. 맞는 카드가 있으면 True(없으면 False — 지금처럼 칸만 연다)."""
+    want = str(fix_id or "").strip()
+    hit = False
+    for row in rows:
+        row["focus"] = bool(want) and row["id"] == want
+        hit = hit or row["focus"]
+    return hit
+
+
+__all__ = ["STAGE_CLOSED_TEXT", "factory_requests_view", "mark_focus"]

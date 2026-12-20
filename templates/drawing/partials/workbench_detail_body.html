@@ -17,7 +17,7 @@
   {% include 'drawing/partials/workbench_mobile_handoff.html' %}
 {% endif %}
 
-<div class="erp-pro dw-legacy-detail{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+<div class="erp-pro dw-legacy-detail{% if dw_pc_same %} dw-pc-same{% endif %}{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
   <header class="erp-pro-header">
     <h1 class="erp-pro-header__title">
       <i class="fas fa-drafting-compass"></i>
@@ -51,7 +51,7 @@
   {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
   {% if remake %}{% include 'drawing/partials/workbench_remake_card.html' %}{% endif %}
 
-  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false) -%}
+  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false) -%}
   {% if files %}
   <div class="d-flex flex-wrap mt-1">
     {% for f in files %}
@@ -69,13 +69,19 @@
     lower.endswith('.gif') or lower.endswith('.webp') or lower.endswith('.bmp') or lower.endswith('.svg') or
     lower.endswith('.heic') or lower.endswith('.heif') %}
     {% set is_rev = f.get('is_revision') if f is mapping else False %}
-    <div class="drawing-gateway-thumb-wrap me-2 mb-2 position-relative{% if sf and fkey %} dsf-wrap{% endif %}">
+    {#- 생산이 요청에 붙여 보낸 내 펜 기록(drawing_fix_requests_view _pen_row) — 딱지 · 보라 테두리 · 이름 글(CSS workbench-fix.css .dfr-pen-*) -#}
+    {% set is_pen = f.get('is_pen') if f is mapping else False %}
+    {% set pen_label = (f.get('pen_label') if is_pen else '') or fname %}
+    <div class="drawing-gateway-thumb-wrap me-2 mb-2 position-relative{% if sf and fkey %} dsf-wrap{% endif %}{% if is_pen %} dfr-pen{% endif %}">
+      {% if is_pen %}
+      <span class="badge position-absolute top-0 start-0 m-1 shadow-sm dfr-pen-tag">펜 기록</span>
+      {% endif %}
       {% if is_rev %}
       <span class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-sm"
         style="font-size: 0.65rem; z-index: 5; opacity: 0.9;">수정완료</span>
       {% endif %}
       {% if is_image and view_url %}
-      <div class="drawing-gateway-thumb" data-group-key="{{ group_key }}" data-index="{{ loop.index0 }}"
+      <div class="drawing-gateway-thumb"{% if is_pen %} title="{{ pen_label }} 크게 보기"{% endif %} data-group-key="{{ group_key }}" data-index="{{ loop.index0 }}"
         data-view-url="{{ view_url }}" data-download-url="{{ download_url }}" data-filename="{{ fname }}"
         data-key="{{ fkey }}"
         onclick="openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index))">
@@ -87,12 +93,17 @@
         <i class="fas fa-file"></i>
       </div>
       {% endif %}
-      <div class="small text-truncate mt-1" title="{{ fname }}" style="max-width: 110px;">{{ fname }}</div>
+      <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}" style="max-width: 110px;">{{ pen_label if is_pen else fname }}</div>
       {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
       {% if download_url %}
+      {#- dl_glyph = 공장 요청 카드만 시안 ⑥ 의 "⤓" 글자(다른 화면은 지금 아이콘 그대로) -#}
+      {% if dl_glyph %}
+      <a href="{{ download_url }}" target="_blank" rel="noopener" class="small dfr-dl" aria-label="내려받기">⤓</a>
+      {% else %}
       <a href="{{ download_url }}" target="_blank" rel="noopener" class="small text-muted">
         <i class="fas fa-download"></i>
       </a>
+      {% endif %}
       {% endif %}
       {# 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 현재 도면 목록에서만, 서버가 허용한 사람 · 상태 · 2장 이상일 때만. #}
       {% if removable and fkey %}
@@ -1000,7 +1011,7 @@
   </style>
 
   {# 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales). #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261215h">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261219b">
   {% set hv = (customer_send|default({})).handover|default({}) %}
   {# 도면팀 칸을 그릴지 — 도면팀(넘길 수 있는 사람)이고 바에 [생산으로 넘기기]가 있을 때만. 결정 바도 이 값을 본다. #}
   {% set hv_cs = customer_send|default({}) %}
@@ -1033,7 +1044,7 @@
           {% if drawing_status == 'CONFIRMED' %}{% set status_badge = 'bg-success' %}{% endif %}
           <span class="badge {{ status_badge }} mt-1">{{ drawing_status_label }}</span>
           {% endif %}
-          <div class="small text-muted mt-1">미확인 요청 {{ unread_count }}건</div>
+          <div class="small text-muted mt-1">미확인 요청 {{ unread_total }}건</div>
         </div>
       </div>
     </div>
@@ -1050,14 +1061,27 @@
       {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ hv.confirmed_by }}{% if hv.confirmed_at %} · {{ hv.confirmed_at }}{% endif %}</span>{% endif %}
     </div>
     {% endif %}
+    {# 도면팀 펜 최종 저장(설계서 2026-12-19 §5, 시안 ① 50-52줄) — 스위치가 꺼지면 지금 글 · 단추 그대로. #}
+    {% set fp_on = drawing_final_pen_on() %}
+    {% if fp_on and hv.uploaded %}
+    <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장 중 {{ hv.uploaded }}장을 최종 도면으로 저장했어요 · 다 저장하면 [생산으로 넘기기]가 켜져요</div>
+    {% elif fp_on %}
+    <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장을 최종 도면으로 저장해 주세요 · 다 저장하면 [생산으로 넘기기]가 켜져요</div>
+    {% else %}
     <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
+    {% endif %}
     <div class="dw-fh-actions">
+      {% if fp_on %}
+      <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--pen" data-handover-pen data-order-id="{{ order.id }}"
+        {% if not (can_transfer and can_open_transfer) %}disabled{% endif %}>펜으로 확인하고 저장</button>
+      {% endif %}
       <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--upload" data-handover-upload
         {% if can_transfer and can_open_transfer %}data-bs-toggle="modal" data-bs-target="#dwTransferModal"{% else %}disabled{% endif %}>최종 도면 올리기</button>
       <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--go" disabled data-bar-key="approve_confirm"
         data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
     </div>
   </div>
+  {% if fp_on and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
   {% else %}
   <div class="dw-fh-card dw-fh-card--ready" data-handover-card data-handover-state="ready">
     <span class="dw-fh-badge dw-fh-badge--ready">생산 넘김 준비됨</span>
@@ -1506,7 +1530,7 @@
             {% if revision_requests %}
             {#- 직원 요청 줄 표 "수정 요청 · 영업"(2026-11-26)은 공장 요청 줄 표와 같은 CSS — 생산 · 시공 단계와 공장 요청이 있는 주문은 이미 실려 있다 -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215c">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">
             {%- endif %}
             {% for r in revision_requests %}
             {% set review = r.review_check if r.review_check is mapping else {} %}
@@ -1927,7 +1951,7 @@
         {% endif %}
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215c">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215h" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215e" defer></script>
@@ -3359,7 +3383,7 @@
         const idSafe = focusEventId.replaceAll(':', '-');
         target = document.getElementById(`event-${idSafe}`) || document.getElementById(`request-${idSafe}`);
       }
-      if (!target) target = document.querySelector('.dw-highlight');
+      if (!target) target = document.querySelector('[data-dfr-focus]') || document.querySelector('.dw-highlight'); // 서랍의 공장 요청(?fix=) 카드가 먼저
       if (!target) return;
       const collapse = target.closest('details.dw-secondary-collapse');
       if (collapse && !collapse.open) collapse.open = true;
@@ -3478,3 +3502,4 @@
 {% if erp_mobile_v2_enabled %}
 <script src="{{ url_for('static', filename='js/foms/drawing-handoff.js') }}?v=20260929g" defer></script>
 {% endif %}
+{% if drawing_request_drawer_on %}{% include 'drawing/partials/workbench_request_drawer.html' %}{% endif %}

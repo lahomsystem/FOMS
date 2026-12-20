@@ -184,6 +184,8 @@ WORDS: dict[str, object] = {
     "선이나 글에 대면 그 하나가 통째로 지워져요": "Touch a line or text to erase it",
     "펜 기록은 정해진 사람만 쓸 수 있어요.": "Only chosen people can write pen notes.",
     "그사이 다른 사람이 기록을 고쳤어요.": "Someone else changed the note just now.", "닫고 다시 열어 주세요.": "Close and open it again.",
+    "다른 곳에서 먼저 저장했어요.": "It was saved somewhere else first.", "내 기록 쓰기": "Write my note", "내 기록 고치기": "Edit my note",
+    "누구 기록": "Whose note", "도면팀에 수정 요청": "Ask drawing team to fix", "내 펜 기록이 붙어요": "My pen note is attached",
     "그림 도면에만 적을 수 있어요.": "You can only write on picture drawings.",
     "기록이 너무 많아요.": "The note is too big.", "조금 지우고 다시 저장해 주세요.": "Erase some and save again.",
     "보낸 값이 올바르지 않아요.": "The sent value is not valid.",

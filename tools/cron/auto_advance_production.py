@@ -5,7 +5,7 @@
 
 * 스위치 env ``FOMS_AUTO_ADVANCE_PRODUCTION=1`` 이 없으면 대상만 세고 exit 0(공장이 ERP 를 쓰기 시작하면 이 env 만 지운다).
 * ``--apply`` 가 없어도 대상만 센다(다른 밤 단계와 같은 계약).
-* 며칠 앞까지 넘길지 env ``FOMS_AUTO_ADVANCE_DAYS``(처음 값 2, 0~14). 시공일이 지난 생산 주문도 넘긴다.
+* 며칠 앞까지 넘길지 env ``FOMS_AUTO_ADVANCE_DAYS``(처음 값 0 = 새벽 2시에 그날 시공분만, 0~14 — 2026-12-10 사장님). 시공일이 지난 생산 주문도 넘긴다.
 * 대상이 ``--max-rows``(200)를 넘으면 하나도 안 바꾸고 exit 3. 행위자 env ``FOMS_AUTO_COMPLETE_ACTOR_ID`` 가 없어도 exit 3.
 * 날짜 나눔 주문(설계서 2026-12-17-split-date-production §6)은 묶음마다 본다 — 시공일이 다가온 묶음에 날짜 완료 표시를 쓰고, 남은 묶음이
   없어질 때만 주문을 넘긴다. 요약 ``dates`` 에 주문 id 별로 ``advanced_date:<날>`` · ``skip_date:<날>:<까닭>`` 이 남는다(나눔 주문이 없으면 이 칸도 없다).
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 SWITCH_ENV = "FOMS_AUTO_ADVANCE_PRODUCTION"
 DAYS_ENV = "FOMS_AUTO_ADVANCE_DAYS"
 ACTOR_ENV = "FOMS_AUTO_COMPLETE_ACTOR_ID"
-DEFAULT_DAYS = 2
+DEFAULT_DAYS = 0
 MAX_DAYS = 14
 DEFAULT_MAX_ROWS = 200
 GUARD_EXIT = 3
@@ -50,7 +50,7 @@ def switch_on(environ: dict[str, str] | None = None) -> bool:
 
 
 def days_ahead(environ: dict[str, str] | None = None) -> int:
-    """며칠 앞까지 넘길지(이상한 값이면 처음 값 2)."""
+    """며칠 앞까지 넘길지(이상한 값이면 처음 값 0)."""
     raw = str((environ if environ is not None else os.environ).get(DAYS_ENV) or "").strip()
     return int(raw) if raw.isdigit() and int(raw) <= MAX_DAYS else DEFAULT_DAYS
 

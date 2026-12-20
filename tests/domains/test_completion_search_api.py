@@ -241,3 +241,114 @@ def test_completion_api_focus_order_outside_browse_window(client, app) -> None:
         orders = resp.get_json()["orders"]
         assert orders[0]["id"] == target_id
         assert orders[0]["customer_name"] == "장성민"
+
+
+# ── 초성 찾기: 옛 길(2,000건 줄째 읽기) ↔ 새 길(필요한 칸만 읽고 맞은 주문만 줄째) 맞대기 ──
+
+def _old_chosung_ids(base, query: str) -> list[int]:
+    """옛 길 그대로: 최신 2,000건을 줄째 읽어 같은 맞춤 함수로 거르고 500건에서 자른다."""
+    from foms.api.cs import dashboard as dash
+
+    candidates = base.order_by(Order.id.desc()).limit(dash._COMPLETION_CHOSUNG_SCAN_LIMIT).all()
+    return [
+        o.id for o in candidates if dash._completion_order_matches_query(o, query)
+    ][: dash._COMPLETION_SEARCH_LIMIT]
+
+
+def _mk_order(name, *, phone="010-2000-0000", address="서울", product="붙박이", manager=None, sd="auto"):
+    if sd == "auto":
+        sd = {"parties": {"customer": {"name": name, "phone": phone}}}
+    order = Order(
+        received_date="2026-01-01",
+        customer_name=name,
+        phone=phone,
+        address=address,
+        product=product,
+        manager_name=manager,
+        status="COMPLETED",
+        is_erp_order=True,
+        structured_data=sd,
+    )
+    db_session.add(order)
+    return order
+
+
+def test_chosung_new_path_matches_old_path_in_ids_and_order(app) -> None:
+    from foms.api.cs import dashboard as dash
+
+    with app.app_context():
+        _mk_order("홍길동")                                             # 이름만
+        _mk_order("김철수", address="가나다동 12")                        # 주소만(ㄱㄴㄷ)
+        _mk_order("박영희", manager="가나다")                            # 담당자만
+        _mk_order("이순신", phone="가나다")                              # 전화 칸 글자
+        _mk_order("가나다라", sd={"parties": {"customer": "문자열"}})      # customer 가 사전 아님
+        _mk_order("가나다마", sd={"parties": {"customer": {"name": 123}}})  # 이름이 글자 아님
+        _mk_order("가나다바", sd={"parties": {"customer": {"name": "사아자", "phone": None}}})
+        _mk_order("가나다사", sd=None)
+        _mk_order("가나다아", sd={"parties": ["x"]})
+        _mk_order("무관한사람", address="부산", product="책장")
+        db_session.commit()
+
+        base = dash._completion_base_query(db_session)
+        for q in ("ㅎㄱㄷ", "ㄱㄴㄷ", "ㅂㅇㅎ", "ㅇㅅㅅ", "ㅅㅇㅈ", "ㅁㄱㅎ", "ㅋㅋㅋ"):
+            new_ids = [o.id for o in dash._load_chosung_matches(base, q)]
+            assert new_ids == _old_chosung_ids(base, q), q
+        assert [o.customer_name for o in dash._load_chosung_matches(base, "ㅎㄱㄷ")] == ["홍길동"]
+        assert len(dash._load_chosung_matches(base, "ㄱㄴㄷ")) >= 4
+
+
+def test_chosung_new_path_caps_at_500_and_keeps_order(app) -> None:
+    from foms.api.cs import dashboard as dash
+
+    with app.app_context():
+        for i in range(520):
+            _mk_order(f"가나다{i}", phone=f"010-3000-{i:04d}")
+        db_session.commit()
+        base = dash._completion_base_query(db_session)
+        new_ids = [o.id for o in dash._load_chosung_matches(base, "ㄱㄴㄷ")]
+        assert len(new_ids) == dash._COMPLETION_SEARCH_LIMIT
+        assert new_ids == _old_chosung_ids(base, "ㄱㄴㄷ")
+        assert new_ids == sorted(new_ids, reverse=True)
+
+
+def test_chosung_new_path_respects_narrowed_base_like_mine_filter(app) -> None:
+    """내 것만 보기·협력사 거르기는 base 에 걸려 있다 — 줄인 base 로도 옛 길과 같아야 한다."""
+    from foms.api.cs import dashboard as dash
+
+    with app.app_context():
+        rows = [_mk_order(f"가나다{i}") for i in range(6)]
+        db_session.commit()
+        mine_ids = [rows[1].id, rows[4].id]
+        base = dash._completion_base_query(db_session).filter(Order.id.in_(mine_ids))
+        new_ids = [o.id for o in dash._load_chosung_matches(base, "ㄱㄴㄷ")]
+        assert new_ids == _old_chosung_ids(base, "ㄱㄴㄷ") == sorted(mine_ids, reverse=True)
+
+
+def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
+    """줄째(structured_data 통째) 읽는 쿼리는 맞은 주문 번호만 건다 — 2,000건 줄째 읽기 금지."""
+    from sqlalchemy import event
+
+    from foms.api.cs import dashboard as dash
+
+    with app.app_context():
+        for i in range(30):
+            _mk_order(f"가나다{i}" if i < 3 else f"마바사{i}")
+        db_session.commit()
+        statements: list[str] = []
+        engine = db_session.get_bind()
+
+        def _grab(conn, cursor, statement, parameters, context, executemany):
+            statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", _grab)
+        try:
+            found = dash._load_completion_orders(db_session, search_q="ㄱㄴㄷ")
+        finally:
+            event.remove(engine, "before_cursor_execute", _grab)
+        assert len(found) == 3
+        order_selects = [s for s in statements if "FROM orders" in s and s.lstrip().upper().startswith("SELECT")]
+        assert len(order_selects) == 2
+        whole = "orders.structured_data AS orders_structured_data"
+        assert whole not in order_selects[0]   # 1번: 맞춰 볼 칸만(parties.customer 가지)
+        assert whole in order_selects[1]       # 2번: 맞은 주문만 줄째
+        assert " IN " in order_selects[1].split("WHERE", 1)[1]

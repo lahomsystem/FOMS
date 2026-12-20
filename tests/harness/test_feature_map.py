@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """`tools/harness/feature_map.py` 계약: 기능 낱말 하나로 라우트 · 템플릿 · 시험이 한 장에 나온다(2026-12-06)."""
 from __future__ import annotations
 

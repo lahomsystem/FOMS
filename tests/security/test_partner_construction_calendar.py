@@ -23,6 +23,8 @@ _TODAY = datetime.date(2026, 11, 1)
 def priced(monkeypatch):
     """출고가 = sd['_price'](시험용) — 실제 식은 우리 달력 시험이 고정한다."""
     monkeypatch.setattr(tower, "erp_shipping_price_from_structured", lambda sd: int(sd.get("_price") or 0) or None)
+    # 금액 읽기는 얇은 문서(TOWER_PRICE_SD_SPEC)만 싣는다 — 시험용 칸도 그 목록에 넣어 준다.
+    monkeypatch.setattr(tower, "TOWER_PRICE_SD_SPEC", {**tower.TOWER_PRICE_SD_SPEC, "_price": None})
 
 
 def _order_on(app, partner_id, dates, price) -> int:

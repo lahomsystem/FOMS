@@ -603,6 +603,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/production/factory-done"
     },
+    "erp_orders_final_pen.api_order_final_pen_put": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/final-pen"
+    },
     "erp_orders_drawing_request.api_production_drawing_request": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/production/drawing-request"
@@ -993,6 +997,10 @@
     "production_pen_log.api_production_pen_log": {
       "mode": "guard",
       "rule": "/api/production/pen-log"
+    },
+    "production_pen_rec.api_production_pen_rec": {
+      "mode": "guard",
+      "rule": "/api/production/pen-rec"
     },
     "quest.api_order_quest_approve": {
       "mode": "guard",

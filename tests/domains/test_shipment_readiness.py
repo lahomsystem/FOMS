@@ -119,7 +119,7 @@ def test_AS_줄과_외주_시공은_배지_없음():
 # --------------------------------------------------------------------------- #
 def test_마감_당일은_늦음_아니고_세부_창만_주황():
     """마감이 오늘(그날 시공 앞 2영업일이 오늘)이면 빠듯 — 목록은 '도면 중', 세부 창 마감 줄만 주황(답 7)."""
-    today = datetime.date(2026, 12, 7)  # Monday
+    today = add_business_days(TODAY, 1)  # 늘 영업일 — 주말 · 휴일에 돌려도 '마감이 오늘'이 성립한다(12-05 토요일에 깨짐)
     day = add_business_days(today, 2)
     order = _order("CONFIRM", day)
     ready = ship_readiness(order, day=_iso(day), today=today)

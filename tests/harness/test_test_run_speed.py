@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """큰 시험 줄 서기 · 문서만 바뀐 푸시의 빠른 길 — 설계서 docs/specs/2026-11-07-test-run-speed_SPEC.md."""
 from __future__ import annotations
 
@@ -51,12 +52,22 @@ def test_docs_only_classification() -> None:
 
 
 def test_docs_reading_tests_are_found_not_listed_by_hand() -> None:
+    """2026-12-20: 바뀐 문서 이름이 시험의 코드 문자열에 나올 때만 고른다(설명 글은 뺀다) — 손으로 적은 목록이 아니다."""
     m = _docs_only_module()
-    found = m.doc_reading_tests(ROOT)
+    texts = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+             for p in (ROOT / "tests").rglob("test_*.py") if "__pycache__" not in p.parts}
+    found = m.doc_name_matches(["docs/AI_STATUS.md"], texts, texts)
     assert "tests/harness/test_hook_log_hygiene.py" in found  # AI_STATUS 상단 4,000자 예산
-    assert "tests/harness/test_test_run_speed.py" in found or len(found) > 50
-    every = [p for p in (ROOT / "tests").rglob("test_*.py") if "__pycache__" not in p.parts]
-    assert len(found) < len(every)  # 전체가 아니라 고른 것
+    assert 0 < len(found) < len(texts) // 20  # 전체가 아니라 몇 개만
+
+
+def test_doc_needles_are_name_path_and_parent_folders_without_the_top_folder() -> None:
+    m = _docs_only_module()
+    assert m.doc_needles("docs/AI_STATUS.md") == ["AI_STATUS.md", "docs/AI_STATUS.md"]
+    assert m.doc_needles("docs/harness/policy/DECISIONS.md") == [
+        "DECISIONS.md", "docs/harness/policy/DECISIONS.md", "docs/harness/policy", "docs/harness"]
+    assert m.doc_needles("README.md") == ["README.md"]
+    assert m.is_doc_path("README.md") and m.is_doc_path("docs/design/a.html") and not m.is_doc_path("foms/a.py")
 
 
 def _smoke_src() -> str:
@@ -108,8 +119,9 @@ def test_smoke_runs_ruff_like_ci_before_pytest() -> None:
 
 def test_smoke_runs_harness_by_default_with_eight_workers() -> None:
     """2026-11-29(설계서 docs/specs/2026-11-29-push-speed_SPEC.md): 하네스가 -Full 에만 있어 AI_STATUS 예산 ·
-    500줄 래칫이 CI 에서야 깨졌다 — 전체 길에서도, 고른 길에서도 돈다(smoke_select 가 늘 넣는다). 일꾼은 8(262 → 203초),
-    FOMS_SMOKE_WORKERS 로 낮춘다."""
+    500줄 래칫이 CI 에서야 깨졌다 — 전체 길에서도, 고른 길에서도 돈다. 일꾼은 8(262 → 203초),
+    FOMS_SMOKE_WORKERS 로 낮춘다. 2026-12-20(docs/specs/2026-12-20-push-smoke-harness-on-demand_SPEC.md): 고른 길에서는
+    하네스를 건드린 푸시만 하네스 전부, 그 밖에는 저장소 지킴 표시를 단 파일(래칫 · AI_STATUS 예산 포함)만 돈다."""
     src = _smoke_src()
     full_path = _full_path(src)
     assert "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile" in full_path
@@ -117,4 +129,7 @@ def test_smoke_runs_harness_by_default_with_eight_workers() -> None:
     assert '$smokeWorkers = if ($env:FOMS_SMOKE_WORKERS) { $env:FOMS_SMOKE_WORKERS } else { "8" }' in src
     assert src.index("$env:PYTEST_XDIST_AUTO_NUM_WORKERS = $smokeWorkers") < src.index("Pytest 전체 스위트")
     select_src = (ROOT / "tools/harness/smoke_select.py").read_text(encoding="utf-8")
-    assert 'ALWAYS_DIRS = ("tests/harness/", "tests/performance/")' in select_src
+    assert 'ALWAYS_DIRS = ("tests/performance/",)' in select_src
+    assert 'HARNESS_TESTS_DIR = "tests/harness/"' in select_src
+    for guard in ("test_file_size_ratchet.py", "test_hook_log_hygiene.py"):
+        assert (ROOT / "tests/harness" / guard).read_text(encoding="utf-8").startswith("# smoke-select: repo-guard\n"), guard

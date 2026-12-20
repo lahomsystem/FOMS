@@ -1,7 +1,9 @@
 """공장 [도면 수정 요청] API(설계서 2026-11-25 N3 · §2-4 · §4-1 · §4-2 · §6, D4) + 요청 사진 올리기.
 
 ``POST /api/orders/<id>/production/drawing-request`` 몸 ``{targets: [{sheet_id} | {key}], note, photos?: [{key, filename}]}``(머리글
-``Idempotency-Key``). 응답 ``{success, data: {request, changed, keys, block, mutation_version}, error}``.
+``Idempotency-Key``). 몸에 ``pen_note: {note_id}`` 를 더하면 내 펜 기록 그림이 요청에 붙는다(설계서 2026-12-19 §5-3 —
+``foms/services/production/request_pen_copy.py``: 남의 기록 403 ``PEN_FORBIDDEN`` · 고른 도면 밖 400 ``BAD_REQUEST`` · 그림 지워짐 409
+``NOTE_CHANGED``, 합친 그림을 ``drawing_gateway/revisions`` 로 복사해 요청 줄 ``pen`` 칸에 싣는다 — 사진 3장 한도와 따로). 없으면 지금과 같다. 응답 ``{success, data: {request, changed, keys, block, mutation_version}, error}``.
 ``POST /api/orders/<id>/production/drawing-request/photo``(multipart ``file``) — 사진 한 장을 영업 수정 요청 참고 파일과 같은 자리
 (``orders/<id>/drawing_gateway/revisions``)에 둔다. 영업 쪽 업로드 길(``drawing-gateway-upload``)은 ``ERP_EDIT``(CS · 영업 + 관리자)라
 생산 계정(반장 · 파트 계정)이 못 지나서 생산 쪽 길을 따로 연다 — 저장 · 검사는 같은 함수(``normalize_revision_files``).
@@ -80,6 +82,7 @@ from foms.services.orders.revision import RevisionError, execute_order_mutation,
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production import floor_alarm
 from foms.services.production.part_card_state import order_block
+from foms.services.production.request_pen_copy import check_pen_note, copy_note_picture, discard_copy, parse_note_id
 from foms.services.storage import get_storage
 from models import Notification, NotificationUserState, Order, OrderEvent
 
@@ -100,6 +103,12 @@ def _fail(status: int, code: str, message: str):
 
 def _actor_name(user: Any) -> str:
     return getattr(user, "name", None) or getattr(user, "username", None) or ""
+
+
+def _drop_copy(made: dict[str, Any]) -> None:
+    """되감긴 요청이 올린 펜 그림 복사본 지우기(복사한 일이 없으면 저장소를 부르지도 않는다)."""
+    if made.get("pen"):
+        discard_copy(get_storage(), made["pen"])
 
 
 def _customer(order: Any, sd: Any) -> str:
@@ -141,6 +150,8 @@ def _record(db: Any, order: Any, user: Any, req: dict[str, Any]) -> Notification
     """이벤트 1 + 감사 1 + 알림 줄 1(받는 사람 state 까지, 같은 tx). 폰 · 실시간 알림은 커밋 뒤(:func:`_announce`)."""
     payload = {"request_id": req["id"], "numbers": req["numbers"], "idents": req["targets"], "by_name": req["by_name"],
                "factory": req["factory"], "photos": len(req["photos"])}
+    if req.get("pen"):  # 내 펜 기록을 붙여 보냄(그림 key 는 싣지 않는다 — 개수 하나처럼 한 칸만)
+        payload["pen"] = 1
     db.add(OrderEvent(order_id=order.id, event_type=REQUEST_EVENT, created_by_user_id=user.id, payload=payload))
     context = order_audit_context(order)
     log_access(describe_order_action(order_id=order.id, action=REQUEST_EVENT, note=numbers_label(req["numbers"]), **context),
@@ -157,13 +168,16 @@ def _record(db: Any, order: Any, user: Any, req: dict[str, Any]) -> Notification
     return notification
 
 
-def _write(db: Any, user: Any, order_id: int, body: Any, idem: Optional[str]) -> dict[str, Any]:
+def _write(db: Any, user: Any, order_id: int, body: Any, idem: Optional[str], made: dict[str, Any]) -> dict[str, Any]:
     """잠근 주문 위에서 판정 → 쓰기(멱등 열쇠가 같으면 다시 쓰지 않음). 커밋 · 되감기는 부르는 쪽.
+
+    ``made`` 는 부르는 쪽이 준 빈 사전 — 쓰기 중 만든 값(``request`` · 복사한 펜 그림 ``pen``)을 담아, 되감기면 부르는 쪽이 복사본을 지운다.
 
     Raises:
         RequestRefusal · FixRefusal: §4-2 거절. LookupError: 주문 없음. RevisionError: 엔진 거절(열쇠 재사용 등).
     """
     note, targets, photos = _parse(order_id, body)
+    note_id = parse_note_id(body)  # 내 펜 기록 붙이기(없으면 None — 지금과 같다)
     order = _locked_order(db, order_id)
     picked = resolve_targets(_ensure_dict(order.structured_data), targets)
     entries = [entry for _no, entry in picked]
@@ -171,19 +185,25 @@ def _write(db: Any, user: Any, order_id: int, body: Any, idem: Optional[str]) ->
         raise RequestRefusal(403, REQUEST_FORBIDDEN, forbidden_message(user, _ensure_dict(order.structured_data), entries))
     rid = request_id(user.id, idem)
     at = now_utc_naive().replace(microsecond=0).isoformat() + "Z"
-    made: dict[str, Any] = {}
 
     def _mutate(_sess: Any, locked: list[Order]) -> dict[int, list[str]]:
         target = locked[0]
         sd = copy.deepcopy(_ensure_dict(target.structured_data))
+        # 내 펜 기록 검사 — 남의 기록 403 · 고른 도면 밖 400 · 그림 지워짐 409(설계서 §5-3). 엔진 콜백 안이라 같은 열쇠로 다시 온
+        # 요청은 여기 오기 전에 영수증으로 돌아간다(그 사이 기록을 다시 저장했어도 처음 요청이 그대로 돌아온다).
+        pen_check = check_pen_note(db, order_id, user, note_id, entries) if note_id is not None else None
         # 이미 막힌 도면이 끼면 거절 — 창 고르기와 같은 판정(도면 판 카드의 막힌 칸), 글은 그 막힘의 지금 글. 엔진 콜백 안이라 같은
         # 열쇠로 다시 온 요청(제가 막은 도면)은 여기 오기 전에 영수증으로 돌아간다.
         for _no, entry in picked:
             block = entry_block(sd, entry)
             if block is not None:
                 raise RequestRefusal(409, REQUEST_BLOCKED, block["why"])
+        pen = None
+        if pen_check is not None:  # 그 순간의 합친 그림을 복사 — 콜백 안이라 같은 열쇠로는 한 번만 복사한다
+            pen = made["pen"] = copy_note_picture(get_storage(), order_id, pen_check[0], pen_check[1],
+                                                  by_name=_actor_name(user), at=at)
         made["request"] = add_request(sd, picked, rid=rid, note=note, photos=photos, user_id=user.id,
-                                      by_name=_actor_name(user), at=at)
+                                      by_name=_actor_name(user), at=at, pen=pen)
         target.structured_data = sd
         flag_modified(target, "structured_data")
         return {order_id: [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]}
@@ -242,21 +262,26 @@ def api_production_drawing_request(order_id: int):
         return _fail(403, REQUEST_FORBIDDEN, MESSAGES[REQUEST_FORBIDDEN])
     idem = (request.headers.get("Idempotency-Key") or "").strip()[:64] or None
     db = get_db()
+    made: dict[str, Any] = {}  # 쓰기 중 만든 값 — 되감기면 복사한 펜 그림을 지운다
     try:
-        result = _write(db, user, order_id, request.get_json(silent=True), idem)
+        result = _write(db, user, order_id, request.get_json(silent=True), idem, made)
         db.commit()
         floor_alarm.flush(db)  # 생산 현장 알람 — 커밋 뒤(자기 커밋 · 예외 없음)
     except (RequestRefusal, FixRefusal) as refusal:
         db.rollback()
+        _drop_copy(made)
         return _fail(refusal.status, refusal.code, refusal.message)
     except LookupError:
         db.rollback()
+        _drop_copy(made)
         return _fail(404, "NOT_FOUND", _NOT_FOUND)
     except RevisionError as exc:
         db.rollback()
+        _drop_copy(made)
         return _fail(exc.status_code, exc.error_code, _SAVE_FAILED)
     except SQLAlchemyError as exc:
         db.rollback()
+        _drop_copy(made)
         logger.exception("[DRAWING_REQUEST] order %s: %s", order_id, exc)
         return _fail(500, "SAVE_FAILED", _SAVE_FAILED)
     if result["notification"] is not None:

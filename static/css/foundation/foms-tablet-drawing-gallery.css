@@ -47,18 +47,18 @@
 
   /* --- 배타: legacy 테이블 은닉 + 갤러리 표시(동일 게이트 결합) --- */
   /* d-none d-lg-block 의 d-lg-block(display:block !important)을 이기려 !important. */
-  body.erp-mobile-v2-layout .foms-drawing-legacy-table {
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .foms-drawing-legacy-table {
     display: none !important;
   }
   /* PC 프로세스 맵·PC 검색 필터 카드도 코호트에서 은닉 — 목업 v8 P3 = 작업실(갤러리)만
      표시. 워크숍이 정렬·D-3·전달대기·검색·KPI·크기토글을 전부 대체하므로 상단의 PC
      프로세스 맵/필터 카드는 중복 크롬. 두 요소 모두 d-lg-block(!important)이라 !important +
      코호트 스코프로 제압(landscape+coarse 밖 PC/폰 무영향). */
-  body.erp-mobile-v2-layout .dw-process-map,
-  body.erp-mobile-v2-layout .erp-drawing-dashboard-desktop-card {
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .dw-process-map,
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-drawing-dashboard-desktop-card {
     display: none !important;
   }
-  body.erp-mobile-v2-layout .foms-drawing-gallery {
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .foms-drawing-gallery {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: var(--foms-space-3);

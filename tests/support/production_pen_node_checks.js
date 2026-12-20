@@ -114,7 +114,7 @@ class FormData {
 }
 function resolveWrite() {
   const r = queue.shift();
-  return r || { ok: true, kind: 'ok', status: 200, data: { success: true, data: { note: { version: 1, view_url: '/api/files/view/orders/1/production/n1.png', by: '김재단', at: '11/28 10:00' } }, error: null }, message: '' };
+  return r || { ok: true, kind: 'ok', status: 200, data: { success: true, data: { note: { id: 11, version: 1, view_url: '/api/files/view/orders/1/production/n1.png', by: '김재단', at: '11/28 10:00' } }, error: null }, message: '' };
 }
 const ctx = {
   console, JSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isNaN, isFinite, encodeURIComponent, document, FormData, Blob: class { constructor(parts, opts) { this.blob = parts.join(''); this.type = (opts && opts.type) || ''; } }, // 12-17 기록 원본 파일 칸
@@ -162,8 +162,7 @@ const stage = viewer.querySelector('[data-pp-v-zoom]');
 const img = viewer.querySelector('[data-pp-v-img]');
 Object.defineProperty(img, 'src', { get() { return this.getAttribute('src') || ''; }, set(v) { this.setAttribute('src', v); } });
 Object.assign(img, { style: { transform: '' }, complete: true, naturalWidth: natural.w, naturalHeight: natural.h, offsetLeft: 20, offsetTop: 10, offsetWidth: 700, offsetHeight: 500 });
-stage.style = {};
-stage.setPointerCapture = () => {};
+stage.style = {}; stage.setPointerCapture = () => {};
 stage.dispatchEvent = (ev) => { D.dispatch(stage, ev.type, Object.assign({}, ev)); return true; };
 const capFirst = {}; // 진짜 브라우저처럼 무대의 capture 리스너가 먼저 돈다(pen-live.js 가 pen-ink.js 앞에서 캔버스 적중을 끈다 — 12-01 지우개 단추)
 stage.addEventListener = function (t, f, cap) {
@@ -179,10 +178,9 @@ img.getBoundingClientRect = () => { // 확대 transform(scale)을 따른다 — 
 const textBox = viewer.querySelector('[data-pp-ptext]');
 if (textBox) { textBox.value = ''; textBox.style = {}; }
 
-['viewer', 'zoom'].forEach((n) => runFile('static/js/production/foms-production-parts-' + n + '.js'));
-
-const q = (sel) => viewer.querySelector(sel);
-const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : '');
+['parts-viewer', 'parts-zoom', 'pen-owners'].concat(want.rq ? ['drawing-request', 'rq-image'] : []).forEach((n) => runFile('static/js/production/foms-production-' + n + '.js')); // 펜 켬 화면처럼 이름 단추 JS 도(12-19) · want.rq = 수정 요청 창 JS
+const q =(sel) => viewer.querySelector(sel);
+const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''); const meId = () => String(ctx.FomsPartsBoard.cfg.me_id); const meOr = (v) => (v === meId() ? 'me' : v);
 function pressed(sel) { const n = viewer.querySelectorAll(sel).find((b) => b.getAttribute('aria-pressed') === 'true'); return n || null; }
 function pathPts(d) { // 선 path d(중점 곡선 — 12-10) → 기록 점 'x,y x,y'(M 첫 점 · Q 조절점 · L 끝 점이 곧 기록 점이다)
   const out = [];
@@ -215,13 +213,15 @@ function snap(extra) {
     toast: toast && !toast.hidden ? txt(toast) : '', title: txt(q('[data-pp-pen-title]')),
     sheets: viewer.querySelectorAll('[data-pp-sheet]').map((b) => ({ text: txt(b), pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label'), dot: !!b.querySelector('.pp-pdot') })),
     meta: q('[data-pp-pmeta]') && !q('[data-pp-pmeta]').hidden ? txt(q('[data-pp-pmeta]')) : null,
-    show: q('[data-pp-pshow]') && !q('[data-pp-pshow]').hidden ? (pressed('[data-pp-show]') || { getAttribute: () => '' }).getAttribute('data-pp-show') : null,
+    show: q('[data-pp-pshow]') && !q('[data-pp-pshow]').hidden ? meOr((pressed('[data-pp-show]') || { getAttribute: () => '' }).getAttribute('data-pp-show')) : null, // 내 기록 = 'me'(12-19 이름 단추)
     write: q('[data-pp-pen-open]') ? { hidden: q('[data-pp-pen-open]').hidden, text: txt(q('[data-pp-pen-open]')) } : null,
     zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, inking: !!(pen && pen.inking()), text_open: textBox ? !textBox.hidden : null,
     dbg: body.querySelector('[data-pp-pendbg]') ? { hidden: body.querySelector('[data-pp-pendbg]').hidden, text: body.querySelector('[data-pp-pendbg]').textContent } : null,
-    loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen,
-    card: card ? { v: card.getAttribute('data-note-v'), by: card.getAttribute('data-note-by'), at: card.getAttribute('data-note-at'),
-      url: card.getAttribute('data-note-url'), tag: !!card.querySelector('[data-pp-ptag]'), aria: card.querySelector('[data-pp-open]').getAttribute('aria-label') } : null,
+    loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen, names: viewer.querySelectorAll('[data-pp-show]').map(txt),
+    req: q('[data-pp-note-req]') ? q('[data-pp-note-req]').hidden : null, pen_note: ctx.FomsPenOwners && ctx.FomsPartRequest ? ctx.FomsPenOwners.penNote(ctx.FomsPartRequest.state()) : null,
+    rq: ((b) => (b ? { open: !body.querySelector('[data-pp-rq]').hidden, hidden: b.hidden, cap: txt(b.querySelector('[data-pp-rq-pen-cap]')) } : null))(body.querySelector('[data-pp-rq-pen]')),
+    big: ((b) => (b ? { hidden: b.hidden, src: b.querySelector('[data-pp-rq-big-img]').getAttribute('src') || null } : null))(body.querySelector('[data-pp-rq-big]')), // 수정 요청 창 큰 그림 칸(rq-image.js)
+    card: card ? { v: card.getAttribute('data-note-v'), by: card.getAttribute('data-note-by'), at: card.getAttribute('data-note-at'), url: card.getAttribute('data-note-url'), tag: !!card.querySelector('[data-pp-ptag]'), aria: card.querySelector('[data-pp-open]').getAttribute('aria-label') } : null,
   }, extra || {});
 }
 function pointer(type, pts) {
@@ -274,8 +274,8 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       (D.docListeners['foms:part-card-updated'] || []).forEach((f) => f({ type: 'foms:part-card-updated' }));
     } else if (s.do === 'escape') {
       (D.docListeners.keydown || []).forEach((f) => f({ type: 'keydown', key: 'Escape' }));
-    } else if (s.do === 'show') {
-      D.dispatch(q('[data-pp-show="' + s.v + '"]'), 'click');
+    } else if (s.do === 'show' || s.do === 'click') { // show v: 'orig' · 'me'(내 기록) · 주인 번호 — click v = 화면 아무 단추 고르개(12-19 [도면팀에 수정 요청])
+      D.dispatch(s.do === 'click' ? body.querySelector(s.v) : q('[data-pp-show="' + (s.v === 'me' ? meId() : s.v) + '"]'), 'click');
     } else if (s.do === 'sheet') {
       D.dispatch(q('[data-pp-sheet="' + s.i + '"]'), 'click');
     } else if (s.do === 'ev') {

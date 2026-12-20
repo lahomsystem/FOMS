@@ -4,10 +4,12 @@
 * 쿼리: 부르는 곳마다 **한 번**(``order_id IN (…)`` — 기록 줄 ⟕ 지금 합친 그림 첨부). 기록 원본 ``objects`` 칸은 읽지 않는다
   (버전 · 쓴 사람 · 시각 · 시트 신원 · 도면 번호 · 첨부 key 만). 스위치(:func:`~foms.services.production.pen_record.enabled`)가
   꺼져 있으면 쿼리 0 이고 판 · 시트 · 첨부 목록 응답이 지금과 같다.
-* 판 카드(약속 1): ``note`` = ``{version, by, at, view_url}`` 또는 None, ``note_old`` = 지금 기록은 없는데 같은 ``sheet_id``(그 장에
+* 사람마다 한 장(설계서 2026-12-19 태블릿 펜 §5-2): 장마다 ``notes`` = 그 장 기록 목록(늦게 저장한 순), ``note`` = 처음 보일
+  기록 — 보는 사람의 기록, 없으면 가장 최근 기록. '생산 기록 먼저 보기'를 끈 사람에게 원본을 먼저 보이는 일은 화면(``pen.first``)이 가른다.
+* 판 카드(약속 1): ``note`` = ``{owner_id, version, by, at, view_url}`` 또는 None, ``note_old`` = 지금 기록은 없는데 같은 ``sheet_id``(그 장에
   시트 신원이 없으면 같은 도면 번호)의 **바뀌기 전 기록**(key 가 지금 확정 도면에 없는 줄)이 있으면 True.
 * 판 설정(약속 2): :func:`pen_config` — 켜짐 = ``{"pen": {on, can_write, first}}``, 꺼짐 = 빈 dict(``pen`` 키가 없다).
-* 작업 시트(약속 3): 장마다 같은 ``note``. '생산 기록 먼저 보기'를 켠 사람에게는 그 장의 큰 그림 주소(``view``)를 합친 그림으로.
+* 작업 시트(약속 3): 장마다 같은 ``note`` · ``notes``. '생산 기록 먼저 보기'를 켠 사람에게는 그 장의 큰 그림 주소(``view``)를 합친 그림으로.
 * 주문 첨부 목록(§5-3): '생산' 분류 그림이 있을 때만 그 주문 기록 줄을 한 번 읽어, 지금 확정 도면에 없는 key 의 기록이 가리키는
   그림에 ``production_old`` · ``production_label`` "생산 · 바뀌기 전"을 싣는다.
 * ``view_url`` = 첨부 · 도면 그림이 쓰는 길 그대로(``/api/files/view/<key>`` — 로그인 + 그 주문 읽기 범위, 지운 표시된 그림은 404).
@@ -43,9 +45,17 @@ def note_at(value: Any) -> str:
 
 
 def note_view(head: Any) -> dict[str, Any]:
-    """기록 줄 하나(머리 칸만) → 카드 · 시트가 싣는 ``{version, by, at, view_url}``."""
-    return {"version": int(head.version), "by": head.updated_by_name or "", "at": note_at(head.updated_at),
+    """기록 줄 하나(머리 칸만) → 카드 · 시트가 싣는 ``{id, owner_id, version, by, at, view_url}``(by = 기록 주인 이름).
+
+    id = 기록 줄 id — 생산 화면이 수정 요청 몸 ``pen_note: {note_id}`` 에 싣는다(설계서 2026-12-19 §5-3)."""
+    owner = getattr(head, "owner_user_id", None)
+    return {"id": int(head.id), "owner_id": int(owner) if owner is not None else None, "version": int(head.version),
+            "by": getattr(head, "owner_name", None) or head.updated_by_name or "", "at": note_at(head.updated_at),
             "view_url": note_view_url(getattr(head, "storage_key", None))}
+
+
+def _latest_first(head: Any) -> tuple[datetime.datetime, int]:
+    return head.updated_at or datetime.datetime.min, int(head.id)
 
 
 def fetch_note_heads(db: Any, order_ids: Iterable[int]) -> list[Any]:
@@ -59,7 +69,8 @@ def fetch_note_heads(db: Any, order_ids: Iterable[int]) -> list[Any]:
     note = ProductionDrawingNote
     return (
         db.query(note.id, note.order_id, note.drawing_key, note.sheet_id, note.drawing_no, note.version,
-                 note.attachment_id, note.updated_by_name, note.updated_at, OrderAttachment.storage_key)
+                 note.attachment_id, note.updated_by_name, note.updated_at, note.owner_user_id, note.owner_name,
+                 OrderAttachment.storage_key)
         .outerjoin(OrderAttachment, OrderAttachment.id == note.attachment_id)
         .filter(note.order_id.in_(ids))
         .all()
@@ -97,8 +108,8 @@ def _is_old_twin(head: Any, entry: dict[str, Any], number: int, current_keys: se
 
 
 def note_fields(index: Optional[NoteIndex], order_id: int, entry: dict[str, Any], number: int,
-                current_keys: set[str]) -> dict[str, Any]:
-    """카드 · 시트 한 장의 ``note`` · ``note_old``(쿼리 0 — 읽은 사전에서).
+                current_keys: set[str], viewer_id: Optional[int] = None) -> dict[str, Any]:
+    """카드 · 시트 한 장의 ``note`` · ``notes`` · ``note_old``(쿼리 0 — 읽은 사전에서).
 
     Args:
         index: :func:`board_notes` 의 사전(None = 스위치 꺼짐).
@@ -106,21 +117,28 @@ def note_fields(index: Optional[NoteIndex], order_id: int, entry: dict[str, Any]
         entry: 지금 확정 도면 항목(``key`` · ``sheet_id``).
         number: 도면 번호(1부터).
         current_keys: 그 주문 지금 확정 도면 key 집합.
+        viewer_id: 보는 사람 id — 그 사람 기록이 있으면 그것이 ``note``(없거나 None 이면 가장 최근 기록).
 
     Returns:
-        ``{"note": {version, by, at, view_url} 또는 None, "note_old": bool}``.
+        ``{"note": 처음 보일 기록 또는 None, "notes": [기록…](늦게 저장한 순), "note_old": bool}`` — 기록 하나는
+        ``{owner_id, version, by, at, view_url}``. 스위치 꺼짐(``index`` None)이면 ``notes`` 없이 지금 꼴 그대로.
     """
-    heads = (index or {}).get(int(order_id), [])
+    if index is None:
+        return {"note": None, "note_old": False}
+    heads = index.get(int(order_id), [])
     key = str(entry.get("key") or "")
-    head = next((h for h in heads if str(h.drawing_key) == key), None)
-    if head is not None:
-        return {"note": note_view(head), "note_old": False}
-    return {"note": None, "note_old": any(_is_old_twin(h, entry, number, current_keys) for h in heads)}
+    mine = sorted((h for h in heads if str(h.drawing_key) == key), key=_latest_first, reverse=True)
+    if mine:
+        notes = [note_view(h) for h in mine]
+        own = next((n for n in notes if viewer_id is not None and n["owner_id"] == int(viewer_id)), None)
+        return {"note": own or notes[0], "notes": notes, "note_old": False}
+    return {"note": None, "notes": [], "note_old": any(_is_old_twin(h, entry, number, current_keys) for h in heads)}
 
 
 def card_note(ctx: dict[str, Any], order_id: int, entry: dict[str, Any], number: int) -> dict[str, Any]:
-    """판 카드 한 장의 ``note`` · ``note_old`` — 판 맥락(``notes`` · ``current_keys``)에서."""
-    return note_fields(ctx.get("notes"), order_id, entry, number, ctx["current_keys"].get(int(order_id), set()))
+    """판 카드 한 장의 ``note`` · ``notes`` · ``note_old`` — 판 맥락(``notes`` · ``current_keys`` · ``user_id``)에서."""
+    return note_fields(ctx.get("notes"), order_id, entry, number, ctx["current_keys"].get(int(order_id), set()),
+                       ctx.get("user_id"))
 
 
 def pen_config(user: Any) -> dict[str, Any]:
@@ -135,7 +153,8 @@ def pen_config(user: Any) -> dict[str, Any]:
 
 
 def attach_sheet_notes(db: Any, order: Any, user: Any, items: list[dict[str, Any]]) -> None:
-    """작업 시트 도면 목록 장마다 ``note``(쿼리 +1 — 켜짐 · 장이 있을 때만). 먼저 보기를 켠 사람은 큰 그림 주소를 합친 그림으로.
+    """작업 시트 도면 목록 장마다 ``note`` · ``notes``(쿼리 +1 — 켜짐 · 장이 있을 때만). 먼저 보기를 켠 사람은 큰 그림 주소를
+    처음 보일 기록(내 기록, 없으면 가장 최근)의 합친 그림으로.
 
     꺼짐이면 장마다 ``note`` None 만 싣는다(쿼리 0 — 템플릿이 그리는 것은 그대로).
 
@@ -154,10 +173,11 @@ def attach_sheet_notes(db: Any, order: Any, user: Any, items: list[dict[str, Any
     index = index_notes(fetch_note_heads(db, [order.id]))
     current = set(numbers)
     first = pen_record.sees_note_first(user)
+    viewer = getattr(user, "id", None)
     for item in items:
         number, entry = numbers.get(str(item.get("key") or ""), (0, {"key": item.get("key")}))
-        fields = note_fields(index, int(order.id), entry, number, current)
-        item["note"] = fields["note"]
+        fields = note_fields(index, int(order.id), entry, number, current, viewer)
+        item["note"], item["notes"] = fields["note"], fields["notes"]
         if first and fields["note"] and fields["note"]["view_url"]:
             item["view"] = fields["note"]["view_url"]
 

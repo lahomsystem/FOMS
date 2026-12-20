@@ -20,16 +20,19 @@ import types
 import os
 from pathlib import Path
 
+_HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _HARNESS_DIR not in sys.path:
+    sys.path.insert(0, _HARNESS_DIR)
+import post_rewrite_hook  # noqa: E402  (옆 모듈 — 위에서 경로를 넣는다)
+
 WT_PREFIX = "foms-s-"
 BRANCH_PREFIX = "session/"
 DEFAULT_PARENT = "c:/tmp" if os.name == "nt" else "/tmp"
 SOFT_LIMIT = 3  # ponytail: 스펙 §2.6 동시 상한 2-3, 초과는 경고만
 USAGE_LOG = os.path.join("docs", "harness", "runtime", "session_worktree_usage.log")
 
-# F1-v4: post-rewrite 훅 — rebase가 재작성한 SHA를 ledger에 자동 승계한다.
-# 훅은 worktree마다가 아니라 공유 git-common-dir(모든 worktree가 공유)에 설치되므로
-# 세션 worktree 어느 것을 만들 때 처음 설치되든 이후 전부에 적용된다.
-POST_REWRITE_HOOK_SENTINEL = "# foms-session-worktree post-rewrite v1"
+# F1-v4: post-rewrite 훅 — rebase가 재작성한 SHA를 ledger에 자동 승계한다(본문 `post_rewrite_hook.py`).
+POST_REWRITE_HOOK_SENTINEL = post_rewrite_hook.SENTINEL
 
 #: --name 허용 문자 — 단일 경로 컴포넌트이자 안전한 git ref 조각.
 #: 경로 구분자·`..`·공백·git ref 금지문자(~^:?*[\)를 전부 배제한다.
@@ -118,87 +121,18 @@ def _ledger() -> types.ModuleType:
 
 
 def _post_rewrite_hook_content() -> str:
-    """post-rewrite 훅 셸 스크립트 내용을 만든다.
-
-    `record_rewrite_ledger.py`의 **절대경로를 프로비저닝 시점에 고정**해 굽는다.
-    훅 실행 시점에 `git rev-parse --show-toplevel`로 다시 찾으면, 재작성이
-    일어난 worktree 자신의 체크아웃에는 그 파일이 없을 수 있다 — 예를 들어
-    이 harness 파일이 추가되기 이전 커밋 기반으로 만들어진 worktree, 또는
-    이 스크립트만 격리해 실행하는 테스트 fixture. 실측: 이 문제로 훅이
-    "No such file or directory"로 조용히 실패하는 것을 확인했다(F1-v4 초판).
-    이 CLI(`session_worktree.py`) 자신은 항상 실제 harness 디렉터리에서
-    실행되므로, 그 `__file__` 기준 절대경로를 쓰면 어느 worktree에서 rebase가
-    일어나든 동일한 실제 스크립트를 가리킨다. `POST_REWRITE_HOOK_SENTINEL`은
-    이 훅이 우리 것임을 표시해 자가치유(§`_ensure_post_rewrite_hook`)를 가능케
-    하고, `|| { ... }`는 python 실행 자체가 실패해도(예: python 미설치) 무로그
-    swallow 없이 harness 로그에 남기고 fail-open한다(FOMS 훅 규칙). 로그 줄에는
-    재작성이 일어난 worktree(`$PWD`)를 함께 적어 어느 창의 rebase였는지 추적한다
-    — 훅은 메인 트리를 포함한 전 worktree가 공유하므로 출처가 없으면 무의미하다.
-    """
-    script = Path(__file__).resolve().parent / "record_rewrite_ledger.py"
-    main_tree = Path(__file__).resolve().parents[2]
-    log_dir = (main_tree / "docs" / "harness" / "runtime").as_posix()
-    log_path = f"{log_dir}/record_rewrite_ledger.log"
-    return (
-        "#!/bin/sh\n"
-        f"{POST_REWRITE_HOOK_SENTINEL}\n"
-        f'python "{script.as_posix()}" "$@" || {{ '
-        f'mkdir -p "{log_dir}" 2>/dev/null; '
-        f'echo "$(date) [$PWD] post-rewrite ledger 승계 실패 (record_rewrite_ledger 실행 불가)" >> "{log_path}" 2>/dev/null; '
-        "exit 0; }\n"
-    )
+    """post-rewrite 훅 내용(본문은 `post_rewrite_hook.content` — 창 열 때 훅이 가볍게 부르도록 뗐다)."""
+    return post_rewrite_hook.content()
 
 
 def _post_rewrite_hook_path(wt: Path) -> Path | None:
     """공유 post-rewrite 훅 파일 경로(git-common-dir 기준). 조회 실패 시 None."""
-    code, common_dir = _git(wt, "rev-parse", "--git-common-dir", check=False)
-    if code != 0 or not common_dir:
-        return None
-    hooks_dir = Path(common_dir)
-    if not hooks_dir.is_absolute():
-        hooks_dir = wt / hooks_dir
-    return hooks_dir / "hooks" / "post-rewrite"
+    return post_rewrite_hook.hook_path(wt)
 
 
 def _ensure_post_rewrite_hook(root: Path) -> None:
-    """공유 post-rewrite 훅을 프로비저닝한다(없으면 생성, sentinel 있으면 자가치유).
-
-    훅은 `git rev-parse --git-common-dir`가 가리키는 모든 worktree 공유 위치에
-    설치한다 — 어느 worktree를 만들 때든 한 번만 설치되면 이후 모든 rebase에
-    적용된다. 파일이 없으면 새로 만들고, 있고 내용이 다르면 두 갈래로
-    나뉜다: **sentinel이 있으면**(=우리가 이전에 설치한 훅, 예를 들어 메인
-    트리 브랜치 체크아웃으로 스크립트가 사라졌다가 돌아온 경우) 최신 내용으로
-    **자가치유(재작성)**하고, **sentinel이 없으면**(타 도구가 설치한 훅일 수
-    있음) **덮어쓰지 않고 경고만** 남긴다.
-
-    파라미터:
-        root: 훅 위치를 조회할 기준 저장소/worktree 경로.
-    반환:
-        없음(부작용: 훅 파일 생성/자가치유 + 실행권한 부여, 필요 시 stderr 경고).
-    """
-    hook_path = _post_rewrite_hook_path(root)
-    if hook_path is None:
-        print("[warn] git-common-dir 조회 실패 — post-rewrite 훅 설치 생략", file=sys.stderr)
-        return
-    hook_content = _post_rewrite_hook_content()
-    if hook_path.exists():
-        existing = hook_path.read_text(encoding="utf-8", errors="replace")
-        if existing == hook_content:
-            return
-        if POST_REWRITE_HOOK_SENTINEL not in existing:
-            print(
-                f"[warn] 기존 post-rewrite 훅 발견({hook_path}) — 덮어쓰지 않음. "
-                "ledger 자동 승계가 필요하면 내용을 수동 병합하세요.",
-                file=sys.stderr,
-            )
-            return
-        # sentinel 있음 = 우리 훅인데 내용이 최신과 다름 — 자가치유(아래 write로 재작성)
-    hook_path.parent.mkdir(parents=True, exist_ok=True)
-    hook_path.write_text(hook_content, encoding="utf-8", newline="\n")
-    try:
-        hook_path.chmod(hook_path.stat().st_mode | 0o111)  # Windows Git은 셔뱅으로 실행하나 실행비트도 부여
-    except OSError:
-        pass
+    """공유 post-rewrite 훅을 프로비저닝한다(본문은 `post_rewrite_hook.ensure`)."""
+    post_rewrite_hook.ensure(root)
 
 
 def _is_safe_name(name: str) -> bool:

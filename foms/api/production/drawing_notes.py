@@ -1,12 +1,15 @@
 """생산 도면 펜 기록 API — 도면에 펜으로 적은 치수 · 메모(설계서 2026-11-28 생산 도면 펜 기록 §8 · §6-5 · 약속 4).
 
-* ``GET /api/production/drawing-notes?order_id=&drawing_key=`` — 쓰기 화면을 열 때 한 번. ``data.note`` =
-  ``{objects, base_w, base_h, version, by, at}`` 또는 null. 문 = 생산 첫 화면을 볼 수 있음(:func:`can_view_production_home`) +
+* ``GET /api/production/drawing-notes?order_id=&drawing_key=[&owner=]`` — 쓰기 화면을 열 때 한 번. ``owner`` 가 없으면 내 기록,
+  있으면 그 사람 기록(보기만). ``data.note`` = ``{owner_id, objects, base_w, base_h, version, by, at}`` 또는 null. 문 = 생산 첫 화면을 볼 수 있음(:func:`can_view_production_home`) +
   그 주문 읽기 범위 + key 가 지금 확정 도면 + 그림 도면.
 * ``PUT /api/production/drawing-notes`` — 저장. ``multipart/form-data``: ``payload``(JSON 글 — ``order_id`` · ``drawing_key`` ·
   ``objects`` · ``base_w`` · ``base_h`` · ``seen_version``(연 순간의 버전, 새 기록이면 0)) + ``ink``(펜 기록만 그린 투명 PNG).
-  ``data.note`` = ``{version, view_url, by, at}``. 문 = :func:`~foms.services.production.pen_record.can_write`.
+  ``data.note`` = ``{owner_id, version, view_url, by, at}``. 문 = :func:`~foms.services.production.pen_record.can_write`.
 * ``DELETE /api/production/drawing-notes`` — 기록 지우기(JSON ``{order_id, drawing_key, seen_version}``). ``data.note`` = null.
+
+저장 · 지우기는 사람마다 한 줄 가운데 **로그인한 사람의 줄만** 다룬다(설계서 2026-12-19 태블릿 펜 §5-1). 몸에 남의 ``owner`` 를
+실으면 403 ``PEN_FORBIDDEN``. 409 ``NOTE_CHANGED`` 는 같은 사람이 다른 태블릿에서 먼저 저장했을 때뿐이다.
 
 스위치(``pen_record.enabled``)가 꺼져 있으면 셋 다 없는 길과 같은 404 다. 거절은 생산 파트 표시 API 와 같은 꼴
 ``{"success": false, "data": {"code": "<코드>"}, "error": "<글>"}``(코드 · 글은 :mod:`~foms.services.production.drawing_note_write`).
@@ -30,12 +33,10 @@ from foms.services.production.drawing_note_write import (
     MAX_INK_BYTES,
     NoteJob,
     NoteRefusal,
-    changed_message,
     delete_note,
     discard_uploads,
     read_note,
     save_note,
-    winner_message,
 )
 from foms.services.production.home_access import can_view_production_home
 
@@ -76,6 +77,11 @@ def _order_id(value: Any) -> int:
     return value
 
 
+def _owner(value: Any) -> Any:
+    """몸 · 물음에 실린 기록 주인(없으면 None = 나). 값이 있으면 주문 번호와 같은 검사."""
+    return None if value is None or value == "" else _order_id(value)
+
+
 def _drawing_key(value: Any) -> str:
     text = value.strip() if isinstance(value, str) else ""
     if not text or len(text) > 500:
@@ -114,7 +120,7 @@ def _put_job() -> NoteJob:
         raise NoteRefusal("NOTE_TOO_LARGE")
     return NoteJob(order_id=_order_id(body.get("order_id")), key=_drawing_key(body.get("drawing_key")),
                    seen_version=_seen_version(body.get("seen_version")), objects=body.get("objects"),
-                   base_w=body.get("base_w"), base_h=body.get("base_h"), ink=ink)
+                   base_w=body.get("base_w"), base_h=body.get("base_h"), ink=ink, owner=_owner(body.get("owner")))
 
 
 def _write(make_job: Callable[[], NoteJob], handler: Callable[[Any, Any, NoteJob], dict[str, Any]]):
@@ -136,15 +142,10 @@ def _write(make_job: Callable[[], NoteJob], handler: Callable[[Any, Any, NoteJob
         db.rollback()
         discard_uploads(job)
         return _refused(refusal)
-    except IntegrityError:  # 같은 장 첫 저장이 동시에 두 번(잠금 없는 레인) — 나중 것은 낡은 화면이다
+    except IntegrityError:  # 같은 사람의 같은 장 첫 저장이 동시에 두 번(잠금 없는 레인) — 나중 것은 낡은 화면이다
         db.rollback()
         discard_uploads(job)
-        try:
-            message = winner_message(db, job.order_id, job.key)
-        except SQLAlchemyError:
-            db.rollback()
-            message = changed_message(None)
-        return _refused(NoteRefusal("NOTE_CHANGED", message))
+        return _refused(NoteRefusal("NOTE_CHANGED"))
     except SQLAlchemyError:
         db.rollback()
         discard_uploads(job)
@@ -159,7 +160,7 @@ def _write(make_job: Callable[[], NoteJob], handler: Callable[[Any, Any, NoteJob
 
 @production_drawing_notes_bp.route("/drawing-notes", methods=["GET"])
 def api_drawing_note_get():
-    """쓰기 화면을 열 때 한 번 — 그 장의 기록 원본(없으면 null). 읽기 전용."""
+    """쓰기 화면을 열 때 한 번 — 그 장의 내 기록(``owner`` 를 주면 그 사람 기록) 원본(없으면 null). 읽기 전용."""
     user = _user()
     if user is None:
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
@@ -169,7 +170,7 @@ def api_drawing_note_get():
     db = get_db()
     try:
         order_id, key = _order_id(request.args.get("order_id")), _drawing_key(request.args.get("drawing_key"))
-        data = read_note(db, user, order_id, key)
+        data = read_note(db, user, order_id, key, _owner(request.args.get("owner")))
     except NoteRefusal as refusal:
         db.rollback()
         return _refused(refusal)
@@ -191,12 +192,12 @@ def _delete_job() -> NoteJob:
     if not isinstance(body, dict):
         raise NoteRefusal("BAD_REQUEST")
     return NoteJob(order_id=_order_id(body.get("order_id")), key=_drawing_key(body.get("drawing_key")),
-                   seen_version=_seen_version(body.get("seen_version")))
+                   seen_version=_seen_version(body.get("seen_version")), owner=_owner(body.get("owner")))
 
 
 @production_drawing_notes_bp.route("/drawing-notes", methods=["DELETE"])
 def api_drawing_note_delete():
-    """기록 지우기 — 화면의 "다 지우고 [저장]". 기록 줄을 지우고 합친 그림도 지운 표시(15번 답 "그림도 지움")."""
+    """내 기록 지우기 — 화면의 "다 지우고 [저장]". 내 줄을 지우고 합친 그림도 지운 표시(15번 답 "그림도 지움")."""
     return _write(_delete_job, lambda db, user, job: delete_note(db, user, job))
 
 

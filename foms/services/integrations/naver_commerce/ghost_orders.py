@@ -51,6 +51,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_kst
+from foms.services.erp_display import manager_display_name
 from foms.services.integrations.naver_commerce.grouping import resolve_group_key
 from foms.services.integrations.naver_commerce.link_mirror import snapshot_from_mirror
 from foms.services.integrations.naver_commerce.mapping import (
@@ -567,15 +568,15 @@ def find_ghost_orders(session, *, limit: int = GHOST_LIST_LIMIT) -> dict[str, An
         # 표시를 푼 주문이 옛 기록 때문에 숨으면 안 된다.
         if repay and read_repay_settled(order):
             continue
-        structured_data = order.structured_data
-        parties = structured_data.get("parties") if isinstance(structured_data, dict) else None
-        manager = parties.get("manager") if isinstance(parties, dict) else None
-        manager_name = manager.get("name") if isinstance(manager, dict) else manager
-        manager_name = str(manager_name or order.manager_name or "").strip()
         views.append({
             "order_id": int(order.id),
             "customer_name": order.customer_name or "",
-            "sales_assignee_name": manager_name,
+            "sales_assignee_name": (
+                manager_display_name(
+                    (order.structured_data or {}).get("parties")
+                    if isinstance(order.structured_data, dict) else None
+                ) or str(order.manager_name or "").strip()
+            ),
             "phone": order.phone or "",
             "status": status,
             "received_date": order.received_date or "",

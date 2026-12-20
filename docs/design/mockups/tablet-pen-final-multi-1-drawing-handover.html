@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>최종 도면 넘기기 칸</title>
+<!-- 도면팀 작업실 상세 — '최종 도면 올리기' 칸(templates/drawing/partials/workbench_detail_body.html 1044~1061줄). 칸 모양은 workbench-final-handover.css 링크 그대로.
+     바뀐 곳: [최종 도면 올리기] 앞에 [펜으로 확인하고 저장], 안내 한 줄 '컨펌받은 도면 3장 중 2장을 최종 도면으로 저장했어요'.
+     만든 날 2026-12-19. 지어낸 이름만 쓴다(박반장 · 김재단 · 최조립 · 김도면, 고객 정하늘). 바깥 스크립트 · 글꼴을 불러오지 않는다. -->
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../static/css/contexts/drawing/workbench-final-handover.css">
+<style>
+html, body { margin: 0; }
+body { width: 1280px; height: 800px; overflow: hidden; font-family: var(--foms-font-sans, 'Malgun Gothic', sans-serif); color: #1d1d1f; }
+body { background: #f1f5f9; }
+/* 상세 머리 카드 — erp-pro-card · card-body py-3 · small text-muted 모양을 손으로 옮김(erp-pro.css · 부트스트랩을 통째로 싣지 않으려고) */
+.mk-page { padding: 20px 24px; }
+.mk-card { margin-bottom: 16px; padding: 16px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.mk-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.mk-muted { margin-top: 4px; font-size: 14px; color: #64748b; }
+.mk-right { text-align: right; }
+.mk-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; margin-left: 8px; border: 1px solid #0d6efd; border-radius: 6px; color: #0d6efd; font-size: 14px; background: #fff; }
+.mk-rest { height: 170px; display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; border-radius: 12px; color: #94a3b8; font-size: 15px; }
+/* ══ 새로 더한 것: [펜으로 확인하고 저장] — 크기는 옆 단추(.dw-fh-btn--lg 52px · 17px)와 같고, 흰 바탕 보라 테두리(올리기 단추 보라 #7c3aed) ══ */
+.dw-fh-btn--pen { background: #fff; border: 2px solid #7c3aed; color: #6d28d9; }
+.dw-fh-btn--pen:hover, .dw-fh-btn--pen:focus { background: #f5f3ff; color: #6d28d9; }
+</style>
+</head>
+<body>
+<div class="mk-page">
+  <div class="mk-card">
+    <div class="mk-row">
+      <div>
+        <div class="dw-fh-head"><span class="dw-fh-head__name">#2418 정하늘</span><span class="dw-fh-badge dw-fh-badge--wait">최종 도면 기다림</span></div>
+        <div class="mk-muted">단계: 도면 · 고객컨펌 완료</div>
+      </div>
+      <div class="mk-right">
+        <div class="dw-fh-head__assignee">도면 담당 · 김도면<span class="mk-icon" aria-hidden="true">✎</span></div>
+        <div class="mk-muted">미확인 요청 0건</div>
+      </div>
+    </div>
+  </div>
+  <div class="dw-fh-card" data-handover-card data-handover-state="wait">
+    <h3 class="dw-fh-card__title">영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요.</h3>
+    <div class="dw-fh-facts">
+      <span><span class="dw-fh-label">메모</span> · 오른쪽 칸 선반 하나 빼기로 했어요</span>
+    </div>
+    <div class="dw-fh-card__hint">컨펌받은 도면 3장 중 2장을 최종 도면으로 저장했어요 · 다 저장하면 [생산으로 넘기기]가 켜져요</div>
+    <div class="dw-fh-actions">
+      <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--pen" data-handover-pen>펜으로 확인하고 저장</button>
+      <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--upload" data-handover-upload>최종 도면 올리기</button>
+      <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--go" disabled>생산으로 넘기기</button>
+    </div>
+  </div>
+  <div class="mk-rest">(아래 주문 변경 이력 · 도면 버전 칸은 지금 화면 그대로)</div>
+</div>
+</body>
+</html>

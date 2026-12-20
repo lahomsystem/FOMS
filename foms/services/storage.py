@@ -415,12 +415,12 @@ class StorageAdapter:
                 return False
 
     def delete_prefix(self, prefix):
-        """``orders/<숫자>/`` 아래 파일을 모두 지우고 지운 수를 돌려준다(주문 완전 삭제용).
+        """``orders/<숫자>/`` · ``diag/pen-rec/<날짜>/`` 아래 파일을 모두 지우고 지운 수를 돌려준다(주문 완전 삭제 · 펜 녹화 보관 정리용).
 
         빈 접두어·다른 모양은 거부한다 — 실수 한 번에 저장소 전체가 지워지지 않게.
         """
-        if not re.fullmatch(r"orders/[0-9]+/", prefix or ""):
-            raise ValueError(f"delete_prefix 는 orders/<숫자>/ 만 받는다: {prefix!r}")
+        if not re.fullmatch(r"orders/[0-9]+/|diag/pen-rec/[0-9]{4}-[0-9]{2}-[0-9]{2}/", prefix or ""):
+            raise ValueError(f"delete_prefix 는 orders/<숫자>/ 와 diag/pen-rec/<날짜>/ 만 받는다: {prefix!r}")
         if self.storage_type in ["r2", "s3"]:
             deleted = 0
             paginator = self.client.get_paginator("list_objects_v2")

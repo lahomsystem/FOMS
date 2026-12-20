@@ -146,6 +146,31 @@ def can_transfer_drawing(user, order) -> bool:
     return uid in assignee_ids
 
 
+def _is_active_internal(user) -> bool:
+    """활성이고 협력사 소속이 아닌 사내 사용자인지."""
+    if not user or getattr(user, "is_active", None) is False:
+        return False
+    return getattr(user, "partner_org_id", None) is None
+
+
+def is_drawing_team_member(user) -> bool:
+    """도면팀 사람인지 — 관리자는 제외한다(설계서 2026-12-19 §12-3).
+
+    도면 능력이 있는 팀(겸직 팀 포함)의 STAFF · MANAGER 만 True. 관리자 · 영업 · 생산 · 협력사 · 비활성은 False.
+    관리자까지 넣어야 하는 곳은 이 함수 결과에 ``role == 'ADMIN'`` 을 따로 더한다.
+
+    Args:
+        user: 사용자 객체(None 허용). ``role`` · ``team`` · ``is_active`` · ``partner_org_id`` 를 읽는다.
+
+    Returns:
+        활성 · 협력사 아님이고 STAFF · MANAGER 이면서 도면 능력 팀이면 True.
+    """
+    if not _is_active_internal(user):
+        return False
+    role = str(getattr(user, "role", None) or "").strip().upper()
+    return role in ("STAFF", "MANAGER") and team_has_capability(getattr(user, "team", None), ("DRAWING",))
+
+
 def can_set_sheet_factory(user) -> bool:
     """도면 장의 공장(1공장 · 2공장) 지정 권한 — 도면팀 누구나 + 관리자(설계서 2026-11-23 §5-1 · C3′). 주문을 받지 않는다.
 
@@ -156,14 +181,12 @@ def can_set_sheet_factory(user) -> bool:
         user: 사용자 객체(None 허용). ``role`` · ``team`` · ``is_active`` · ``partner_org_id`` 를 읽는다.
 
     Returns:
-        활성 · 협력사 아님이고, ``role == 'ADMIN'`` 이거나 STAFF · MANAGER 이면서 도면 능력 팀이면 True. VIEWER · 다른 팀은 False.
+        활성 · 협력사 아님이고, ``role == 'ADMIN'`` 이거나 :func:`is_drawing_team_member` 이면 True. VIEWER · 다른 팀은 False.
     """
-    if not user or getattr(user, "is_active", None) is False or getattr(user, "partner_org_id", None) is not None:
+    if not _is_active_internal(user):
         return False
     role = str(getattr(user, "role", None) or "").strip().upper()
-    if role == "ADMIN":
-        return True
-    return role in ("STAFF", "MANAGER") and team_has_capability(getattr(user, "team", None), ("DRAWING",))
+    return role == "ADMIN" or is_drawing_team_member(user)
 
 
 def has_pending_unchecked_drawing_revision_requests(structured_data: object) -> bool:
