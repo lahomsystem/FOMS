@@ -25,7 +25,7 @@ from tests.support.drawing_tab_send_pc_helpers import _bar, _inject, _order, _pa
 ROOT = Path(__file__).resolve().parents[2]
 DETAIL = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 CSS = "css/contexts/drawing/workbench-final-handover.css"
-CSS_PIN = "20261219b"
+CSS_PIN = "20261220c"
 HANDOVER_NOTE = "넘기면 생산 단계로 바뀌고 영업 담당에게 알림이 가요. 생산 화면에는 이 최종 도면 {n}장만 보여요."
 
 
@@ -141,9 +141,11 @@ def test_wait_card_purple_with_disabled_handover_button(client, monkeypatch, peo
     card = soup.select_one('[data-handover-card][data-handover-state="wait"]')
     assert card is not None and "dw-fh-card" in card["class"] and "dw-fh-card--ready" not in card["class"]
     text = card.get_text(" ", strip=True)
-    assert "영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요." in text
+    # 사장님 12-20 "리스트형으로" — 목록 줄처럼 칸 이름과 값을 한 줄에 둔다.
+    assert [k.get_text(strip=True) for k in card.select(".dw-fh-col__k")] == ["주문", "시공일", "제품", "최종 도면", "도면 담당"]
+    assert card.select_one("[data-handover-count]").get_text(strip=True) == "3/8장"
     assert "메모 · 12/14 오후 카톡으로 도면 6장 확인 받음" in text and "영업 · 김한비 · 12/14 13:07" in text
-    assert "컨펌받은 도면 8장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요" in text
+    assert "다 올리면 [생산으로 넘기기]가 켜져요" in text
     go = card.select_one("[data-customer-approve]")
     assert go.has_attr("disabled") and go.get_text(strip=True) == "생산으로 넘기기" and go["data-order-id"] == str(oid)
     assert card.select_one("[data-handover-upload]").get_text(strip=True) == "최종 도면 올리기"

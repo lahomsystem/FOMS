@@ -32,12 +32,6 @@
 .dwrd-tab-urg { min-width: 28px; padding: 2px 4px; border-radius: 10px; background: var(--dwrd-u-bg); color: var(--dwrd-u-fg); border: 1px solid var(--dwrd-u-bd); font-size: calc(11px * var(--foms-fs, 1)); font-weight: 800; text-align: center; line-height: 1.25; }
 .dwrd-tab-ic { font-size: calc(18px * var(--foms-fs, 1)); }
 .dwrd-tab.is-open { right: var(--dwrd-w); border-right: 1px solid #c7d2fe; }
-/* 손잡이 자리 비우기(사장님 결정 12-20) — 서랍이 들어간 화면은 본문 오른쪽에 손잡이 폭(46px) + 틈(8px)만큼 비운다.
-   손잡이는 화면 오른쪽 끝에 떠 있어서, 비우지 않으면 [목록으로 보기] · 날짜 칸 같은 본문 오른쪽 끝을 덮는다.
-   서랍이 없는 화면에는 .dwrd 가 없어 걸리지 않고, 휴대폰 폭(768 미만)은 서랍이 감춰지므로 비우지 않는다. */
-@media (min-width: 768px) {
-  body:has(.dwrd) #main-content { padding-right: 54px; }
-}
 
 /* 서랍 틀(시안 88-94 · 109-111줄) — 부트스트랩 창(1055) · 가운데 확인 창보다 아래 */
 .dwrd-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: var(--dwrd-w); z-index: 1040; background: #f8fafc; border-left: 1px solid #c7d2fe; box-shadow: -14px 0 32px rgba(15, 23, 42, .16); display: flex; flex-direction: column; }

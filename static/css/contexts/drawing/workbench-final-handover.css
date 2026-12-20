@@ -13,6 +13,13 @@
   font-weight: 700;
   color: #0f172a;
 }
+/* 상세 머리 둘째 줄 — 시공일 · 제품 · 주소(사장님 12-20 "어떤 주문 건인지도 알아야지") */
+.dw-fh-brief {
+  margin-top: 4px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: #334155;
+}
 .dw-fh-head__assignee {
   display: inline-flex;
   align-items: center;
@@ -39,8 +46,8 @@
 .dw-fh-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 28px;
+  gap: 8px;
+  padding: 14px 20px;
   margin-bottom: 16px;
   background: #fff;
   border: 2px solid #8b5cf6;
@@ -48,24 +55,29 @@
 }
 .dw-fh-card__title {
   margin: 0;
-  font-size: calc(24px * var(--foms-fs, 1));
+  font-size: calc(19px * var(--foms-fs, 1));
   font-weight: 700;
   line-height: 1.35;
   color: #0f172a;
 }
+/* 영업 · 메모 · 안내를 한 줄로(사장님 12-20 "카드가 너무 높아") — 회색 상자를 없애고 글만 남긴다. */
+.dw-fh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
 .dw-fh-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
-  padding: 14px 18px;
-  background: #f8fafc;
-  border-radius: 10px;
-  font-size: calc(16px * var(--foms-fs, 1));
-  line-height: 1.55;
+  gap: 4px 16px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1.5;
+  color: #0f172a;
 }
 .dw-fh-label { color: #64748b; }
 .dw-fh-card__hint {
-  font-size: calc(16px * var(--foms-fs, 1));
+  font-size: calc(15px * var(--foms-fs, 1));
   color: #475569;
 }
 .dw-fh-actions {
@@ -149,9 +161,9 @@ html.dw-fp-open, html.dw-fp-open body { overflow: hidden; }
 .dw-fh-btn--go:hover, .dw-fh-btn--go:focus { background: #047857; color: #fff; }
 /* 보라 칸의 두 단추는 52px · 17px(시안 Workbench L36-37) — 꺼진 [생산으로 넘기기]도 같은 크기. 초록 칸 · 넘기기 창은 48px · 16px. */
 .dw-fh-btn.dw-fh-btn--lg {
-  height: 52px;
-  padding: 0 28px;
-  font-size: calc(17px * var(--foms-fs, 1));
+  height: 46px;
+  padding: 0 24px;
+  font-size: calc(16px * var(--foms-fs, 1));
 }
 
 /* [최종 도면 다시 보기] 로 옮겨 온 현재 버전 칸을 잠깐 짚어 준다 */
@@ -379,8 +391,72 @@ html.dw-fp-open, html.dw-fp-open body { overflow: hidden; }
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 10px;  /* 휴대폰 칸은 회색 상자 그대로 */
   font-size: calc(15px * var(--foms-fs, 1));
 }
 .dw-fh-m .dw-fh-card__hint { font-size: calc(15px * var(--foms-fs, 1)); }
 .dw-fh-m .dw-fh-badge { align-self: flex-start; }
 .dw-fh-m .dw-fh-sales-wrap { margin-top: 0; }
+
+/* 목록 줄 하나처럼(사장님 12-20 "버튼과 어떤주문인지를 한 카드에 합쳐 미니멀하게" · "리스트형으로").
+   도면 작업실 목록 줄처럼 칸 이름(작은 회색)과 값을 한 줄에 놓고, 그 아래 한 줄에 영업 · 안내와 단추를 둔다. PC · 태블릿 같음. */
+.dw-fh-card.dw-fh-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 20px;
+}
+.dw-fh-row--ready { border-color: #10b981; }
+.dw-fh-row__cols {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(70px, .6fr) minmax(140px, 1.6fr) minmax(80px, .6fr) minmax(110px, .9fr);
+  gap: 4px 16px;
+  align-items: start;
+}
+.dw-fh-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dw-fh-col__k { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; color: #64748b; }
+.dw-fh-col__v {
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.dw-fh-col--order .dw-fh-col__v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dw-fh-row .dw-fh-head__name { font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; }
+.dw-fh-row .dw-fh-badge { margin-left: 0; }
+.dw-fh-assign {
+  margin-left: 4px;
+  padding: 2px 6px;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  background: #fff;
+  color: #2563eb;
+  cursor: pointer;
+}
+.dw-fh-row__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+}
+.dw-fh-row__note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #334155;
+}
+.dw-fh-row__note .dw-fh-card__hint, .dw-fh-row__note .dw-fh-card__done { font-size: inherit; margin: 0; }
+.dw-fh-row .dw-fh-actions { margin-left: auto; }
+.dw-fh-row .dw-fh-btn { height: 46px; padding: 0 20px; font-size: calc(16px * var(--foms-fs, 1)); }
+@media (max-width: 900px) {
+  .dw-fh-row__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dw-fh-col--order, .dw-fh-col--product { grid-column: 1 / -1; }
+}

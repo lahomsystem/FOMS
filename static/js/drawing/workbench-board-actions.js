@@ -2,7 +2,7 @@
  * 도면 작업실 PC 첫 화면 새 판(B4) — 누르기(시안 drawing-workbench-mockup.html L826-848).
  * 날짜 칸 · 단계 켜고 끄기 · 기준 바꾸기 · 내 할 일만 · 카드 고르기 · 할 일 단추.
  * 도면 담당자 지정 = 기존 담당 지정 창(window.openSingleAssignModal) — 저장하면 그 창이 화면을 다시 읽어 판을 새로 받는다.
- * 그 밖의 단추(생산으로 넘기기 포함)는 상세 화면(작업실)으로 간다. 찾기 칸 Enter = 완료 주문까지 찾는 옛 검색.
+ * 그 밖의 단추(생산으로 넘기기 포함)는 상세 화면(작업실)으로 간다. 찾기는 판 안에서만 한다(12-20 옛 목록 없앰 — Enter 도 옛 표로 가지 않는다).
  */
 (function () {
   'use strict';
@@ -33,6 +33,12 @@
     if (ds.st2) { S.hide[ds.st2] = !S.hide[ds.st2]; R.render(root, ctx); return; }
     if (ds.k) { S.key = ds.k; R.render(root, ctx); return; }
     if (ds.day) { S.day = ds.day; R.render(root, ctx); return; }
+    if (t.hasAttribute('data-b4-prodonly')) {
+      // 생산 중만 보기 — 다른 단계 칸을 끄고 생산 넘어감 칸만 남긴다(단계 단추로 다시 켤 수 있다).
+      Object.keys(D.ST).forEach(function (st) { S.hide[st] = st !== 'PRODUCTION'; });
+      R.render(root, ctx);
+      return;
+    }
     if (t.hasAttribute('data-b3mine')) { S.b3mine = !S.b3mine; R.render(root, ctx); return; }
     if (ds.o4) {
       S.sel = Number(ds.o4);
@@ -64,12 +70,8 @@
     if (!input || !input.hasAttribute || !input.hasAttribute('data-b4-q')) return;
     if (e.key !== 'Enter' || e.isComposing) return;
     e.preventDefault();
-    var q = input.value.trim();
-    if (!q) return;
-    // 옛 검색 — 완료 주문까지 찾는 지금 목록 화면의 검색(?q=)으로 간다.
-    var base = R.safeUrl(ctx.meta.list_url);
-    if (base === '#') return;
-    window.location.href = base + (base.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(q);
+    // 판 안 찾기는 글을 칠 때마다 이미 걸러진다(onInput). Enter 는 자판만 내린다.
+    input.blur();
   }
 
   function onInput(root, ctx, e) {
@@ -108,7 +110,7 @@
       R.render(root, ctx);
       fit(root);
     } catch (err) {
-      say(root, '판을 그리지 못했어요. [목록으로 보기]를 눌러 주세요.');
+      say(root, '판을 그리지 못했어요. 화면을 새로 고쳐 주세요.');
       if (window.console) window.console.error('[drawing-board-b4]', err);
     }
   }

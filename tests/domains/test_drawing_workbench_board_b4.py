@@ -21,7 +21,7 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261220a"
+PIN = "?v=20261220c"
 PIN_DASH = "?v=20261215a"
 
 
@@ -86,12 +86,13 @@ def test_board_frame_text_matches_mockup(app) -> None:
         "대기중 <b", "작업중 <b", "수정 요청됨 <b", "확정 대기 <b", "<small>영업 차례</small>",
         "최종 도면 기다림 <b", "생산 중 <b",
         ">도면 마감일로 보기</button>", ">시공일로 보기</button>",
-        ">목록으로 보기</a>",
         "칸마다 내 일 먼저 → 마감 빠른 순",
         "이 날에 고를 주문이 없어요. 위 날짜 줄에서 다른 날을 눌러 보세요.",
         "위 날짜 줄에서 날을 누르면 그날 주문이 단계별 칸으로 펼쳐져요. 주문을 누르면 오른쪽에 자세한 내용과 할 일 단추가 나와요.",
     ):
         assert text in html, text
+    # 12-20 사장님 "legacy 리스트는 없애" — 판에서 옛 목록으로 가는 단추를 뺐다.
+    assert "목록으로 보기" not in html and "data-b4-list" not in html
     # 단계는 처음에 모두 켠다(사장님 2026-12-16 "기본으로 켜져 있어야" — 12-15 확정 대기 끔을 뒤집음).
     assert 'aria-pressed="false"' not in html.split('aria-label="단계 켜고 끄기"')[1].split('</span>')[0]
     for st in ("WAITING", "IN_PROGRESS", "RETURNED", "TRANSFERRED", "FINAL_WAIT", "PRODUCTION"):
