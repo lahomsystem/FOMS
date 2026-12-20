@@ -21,7 +21,7 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261220b"
+PIN = "?v=20261220c"
 PIN_DASH = "?v=20261215a"
 
 

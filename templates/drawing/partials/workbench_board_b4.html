@@ -3,7 +3,7 @@
    날짜 칸 · 카드 · 숫자는 workbench-board-*.js 가 data-board-rows / data-board-meta 로 채운다.
    맥락 값 board_b4 = {rows_json, meta_json}(foms/web/drawing/workbench_board.py).
    2026-12-16 사장님 결정: '생산 넘김 준비됨' 칩 · 칸을 빼고(최종 도면 기다림 칸 안 표시), '생산 중' 칩은 '생산 넘어감' 칸을 켜고 끈다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261220b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261220c">
 {% if board_b4.remake %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261216r">{% endif %}
 <section class="b4-root b4-frame{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}" aria-label="도면 작업 판"
          data-board-rows="{{ board_b4.rows_json }}" data-board-meta="{{ board_b4.meta_json }}">
@@ -43,6 +43,6 @@
   </div>
   <p class="b4-toast" data-b4-toast aria-live="polite">위 날짜 줄에서 날을 누르면 그날 주문이 단계별 칸으로 펼쳐져요. 주문을 누르면 오른쪽에 자세한 내용과 할 일 단추가 나와요.</p>
 </section>
-<script src="{{ url_for('static', filename='js/drawing/workbench-board-data.js') }}?v=20261220b" defer></script>
-<script src="{{ url_for('static', filename='js/drawing/workbench-board-render.js') }}?v=20261220b" defer></script>
-<script src="{{ url_for('static', filename='js/drawing/workbench-board-actions.js') }}?v=20261220b" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-data.js') }}?v=20261220c" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-render.js') }}?v=20261220c" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-actions.js') }}?v=20261220c" defer></script>
