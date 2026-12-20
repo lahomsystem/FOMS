@@ -64,15 +64,30 @@ def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
 
 
 def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
-    """``@>`` 조건이 판정 기록 없는 주문을 첫 읽기에서 실제로 뺀다(결과가 같아도 읽는 건수가 줄어야 한다)."""
+    """화면이 부르는 그대로(인자 없이) 부를 때, 첫 읽기가 판정 기록 있는 주문만 DB 에서 받아 온다.
+
+    조건 상수만 따로 재면 함수 안 조건이 느슨해져도(예: ``@> '[{}]'``) 통과하므로, 함수가 실제로 보낸
+    첫 쿼리의 받은 줄 수를 잰다(결과가 같아도 읽는 건수가 줄어야 한다).
+    """
     from models import Order
 
     ids = seed_prefilter_samples(pg_session, "PGDROP")
     pg_session.flush()
-    kept = {
-        oid for (oid,) in pg_session.query(Order.id).filter(
-            Order.id.in_(ids.values()),
-            Order.structured_data["shipment"]["as_log"].op("@>")(av._VERDICT_PROBE),
-        )
-    }
-    assert kept == {ids[k] for k in ("deleted", "recent", "older", "rounds", "bad_value")}
+    only_mine = lambda q: q.filter(Order.id.in_(ids.values()))  # noqa: E731
+    counts: list[int] = []
+
+    def grab(conn, cursor, statement, params, context, executemany):
+        counts.append(cursor.rowcount)
+
+    engine = pg_session.get_bind()
+    event.listen(engine, "after_cursor_execute", grab)
+    try:
+        av.load_as_visits(pg_session, ADMIN, today=TODAY, period="", scope_filter=only_mine)
+        first_on = counts[0]
+        counts.clear()
+        av.load_as_visits(pg_session, ADMIN, today=TODAY, period="", scope_filter=only_mine, prefilter=False)
+        first_off = counts[0]
+    finally:
+        event.remove(engine, "after_cursor_execute", grab)
+    assert first_on == len({"deleted", "recent", "older", "rounds", "bad_value"})
+    assert first_off == len(ids) > first_on
