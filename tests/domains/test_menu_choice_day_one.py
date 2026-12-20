@@ -22,8 +22,9 @@ PC 위 메뉴 · 태블릿 · 나눠 보기는 함수를 직접 부른다(템플
 프리랜서 · 협력사(PARTNER)는 이 표 밖이다. 권한(``policy_can``)은 진짜 정책 그대로 쓰고, AS 탭 보임 여부
 (``account_sees_as_tab``)만 두 갈래로 바꿔 끼운다.
 
-나중 단위(판정 함수를 갈아 끼운 뒤)는 ``compute_user_menu_ids`` 를 그대로 불러 "새 결과 == DAY_ONE 에 EXPECTED_DIFFS 를
-적용한 것" 으로 바꿔 쓴다(``expected_after_diffs``).
+지금(단위 2) 상태: 판정 함수 ``visible_menu_ids`` 가 새로 생겼지만 그리는 다섯 자리는 아직 안 바꿨다(단위 3~5). 그래서
+"지금 코드 == ``DAY_ONE``"(그리는 자리) 과 "새 판정 함수 == ``expected_after_diffs()``"(``EXPECTED_DIFFS`` = 켜는 날 달라지는 것)
+두 가지를 함께 본다. 그리는 자리를 새 함수로 갈아 끼운 단위는 앞쪽 시험을 "그리는 자리 == ``expected_after_diffs()``" 로 바꾼다.
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ from unittest.mock import patch
 from flask import g, render_template
 from jinja2 import ChoiceLoader, DictLoader
 
+import foms.services.common.menu_choice as menu_choice
 import foms.services.context_processors as context_processors
 from foms.services.foms_split_view import build_split_side_items, build_tablet_rail_items
 from models import User
@@ -579,15 +581,78 @@ DAY_ONE: dict[tuple[str | None, str, bool], dict[str, frozenset[str]]] = {
     },
 }
 
-#: 켜는 날 달라지는 것을 이름 붙여 적는 칸(설계서 4-2 의 가 · 나 · 다 · 라 · 마 · 바).
-#: 꼴: ``{차이 이름: {열쇠: {자리: (더해지는 id, 빠지는 id)}}}``. 지금은 비워 둔다 —
-#: 판정 함수를 새 것으로 바꾼 뒤 여기에 한 줄씩 적는다(예: "생산팀 폰 · PC 에서 대시보드 · 실측 · 이력이 사라짐").
-EXPECTED_DIFFS: dict[str, dict[tuple[str | None, str, bool], dict[str, tuple[frozenset[str], frozenset[str]]]]] = {}
+_Diff = dict[tuple[str | None, str, bool], dict[str, tuple[frozenset[str], frozenset[str]]]]
+_NO_IDS: frozenset[str] = frozenset()
+
+
+def _diff_of(keys: Iterator[tuple[str | None, str, bool]] | list[tuple[str | None, str, bool]],
+             slots: tuple[str, ...], *, add: frozenset[str] = _NO_IDS, remove: frozenset[str] = _NO_IDS) -> _Diff:
+    """열쇠들 × 자리들에 같은 ``(더함, 뺌)`` 을 적는다(뺌은 그 자리에 실제로 있는 줄만, 더함은 없는 줄만)."""
+    out: _Diff = {}
+    for key in keys:
+        per_slot = {}
+        for slot in slots:
+            now = DAY_ONE[key][slot]
+            added, removed = add - now, remove & now
+            if added or removed:
+                per_slot[slot] = (added, removed)
+        if per_slot:
+            out[key] = per_slot
+    return out
+
+
+def _keys(team: str | None = None, *, role: str | None = None, sees_as: bool | None = None,
+          any_team: bool = False) -> list[tuple[str | None, str, bool]]:
+    return [k for k in DAY_ONE if (any_team or k[0] == team) and (role is None or k[1] == role)
+            and (sees_as is None or k[2] == sees_as)]
+
+
+def _merge(*parts: _Diff) -> _Diff:
+    """같은 열쇠 · 같은 자리에 겹치는 차이는 더함 · 뺌을 합친다."""
+    out: _Diff = {}
+    for part in parts:
+        for key, per_slot in part.items():
+            for slot, (added, removed) in per_slot.items():
+                a0, r0 = out.setdefault(key, {}).get(slot, (_NO_IDS, _NO_IDS))
+                out[key][slot] = (a0 | added, r0 | removed)
+    return out
+
+
+def _settlement_in_tablet() -> _Diff:
+    """마: 정산 · 협력사 명세서가 PC 둘째 줄에 보이는 사람(시공팀 빼고)은 태블릿 · 나눠 보기 왼쪽 줄에도 보인다."""
+    out: _Diff = {}
+    for key, slots in DAY_ONE.items():
+        if key[0] == "CONSTRUCTION":
+            continue
+        extra = slots["pc_sub_nav"] & {"settlement", "partner_statements"}
+        if extra:
+            out.update(_diff_of([key], ("tablet_rail", "split_side"), add=frozenset(extra)))
+    return out
+
+
+#: 켜는 날 달라지는 것을 이름 붙여 적는 칸(설계서 4-2 의 가 · 나 · 다 · 라 · 마 · 바 · 사).
+#: 꼴: ``{차이 이름: {열쇠: {자리: (더해지는 id, 빠지는 id)}}}``. 여기 없는 자리는 켜는 날 그대로다.
+EXPECTED_DIFFS: dict[str, _Diff] = {
+    "가 생산팀 폰 · PC: 대시보드 · 실측 · 이력이 사라짐(여섯 칸으로 맞춤)": _merge(
+        _diff_of(_keys("PRODUCTION"), ("mobile_drawer", "pc_sub_nav"), remove=frozenset({"dashboard", "measurement", "history"})),
+        _diff_of(_keys("PRODUCTION"), ("mobile_primary",), remove=frozenset({"dashboard"})),
+    ),
+    "나 시공팀 PC 둘째 줄: 생산이 사라짐": _diff_of(_keys("CONSTRUCTION"), ("pc_sub_nav",), remove=frozenset({"production"})),
+    "다 시공팀 PC · 태블릿 · 나눠 보기: 이력이 사라짐": _diff_of(
+        _keys("CONSTRUCTION"), ("pc_sub_nav", "tablet_rail", "split_side"), remove=frozenset({"history"})),
+    "라 시공팀 태블릿 · 나눠 보기: AS 가 생김(조건 맞는 사람만)": _diff_of(
+        _keys("CONSTRUCTION", sees_as=True), ("tablet_rail", "split_side"), add=frozenset({"as"})),
+    "마 태블릿 · 나눠 보기 왼쪽 줄에 정산 · 협력사 명세서가 생김(권한 있는 사람만)": _settlement_in_tablet(),
+    "바 생산팀 관리자 태블릿 · 나눠 보기: 아홉 줄이 여섯 줄로": _diff_of(
+        _keys("PRODUCTION", role="ADMIN"), ("tablet_rail", "split_side"), remove=frozenset({"dashboard", "measurement", "history"})),
+    "사 시공팀 관리자 폰 · PC: 정산 · 협력사 명세서가 사라짐": _diff_of(
+        _keys("CONSTRUCTION", role="ADMIN"), ("mobile_drawer", "pc_sub_nav"), remove=frozenset({"settlement", "partner_statements"})),
+}
 
 
 def expected_after_diffs(
     base: dict[tuple[str | None, str, bool], dict[str, frozenset[str]]] | None = None,
-    diffs: dict[str, dict[tuple[str | None, str, bool], dict[str, tuple[frozenset[str], frozenset[str]]]]] | None = None,
+    diffs: dict[str, _Diff] | None = None,
 ) -> dict[tuple[str | None, str, bool], dict[str, frozenset[str]]]:
     """``DAY_ONE`` 에 ``EXPECTED_DIFFS`` 를 적용한 기대표(나중 단위의 "새 결과 == 이 표" 비교용)."""
     table = {key: dict(slots) for key, slots in (DAY_ONE if base is None else base).items()}
@@ -611,7 +676,7 @@ def test_day_one_table_covers_every_user_and_slot() -> None:
 
 def test_menu_ids_today_equal_day_one_table(app) -> None:
     """지금 코드가 다섯 자리에서 내는 메뉴 id 가 못 박은 표와 같다(사용자마다 따로 대조)."""
-    expected = expected_after_diffs()
+    expected = DAY_ONE  # 그리는 자리(단위 3~5 에서 새 판정 함수로 갈아 끼우기 전)는 켜기 전과 똑같다
     actual = compute_all(app)
     wrong = {
         (key, slot): (sorted(actual[key][slot]), sorted(expected[key][slot]))
@@ -641,4 +706,51 @@ def test_expected_after_diffs_applies_additions_and_removals() -> None:
     assert table[key]["mobile_drawer"] == (DAY_ONE[key]["mobile_drawer"] | {"settlement"}) - {"dashboard", "history"}
     assert table[key]["pc_sub_nav"] == DAY_ONE[key]["pc_sub_nav"]
     assert table[("CS", "STAFF", False)] == DAY_ONE[("CS", "STAFF", False)]
-    assert expected_after_diffs() == DAY_ONE  # 지금은 차이 없음
+    assert expected_after_diffs(diffs={}) == DAY_ONE  # 차이를 안 주면 기준표 그대로
+
+
+def test_expected_diffs_touch_only_named_users_and_never_empty() -> None:
+    """차이 표 점검 — 열쇠 · 자리가 실제 있고, 더함은 원래 없던 줄 · 뺌은 원래 있던 줄이다(헛 차이 방지)."""
+    assert len(EXPECTED_DIFFS) == 7
+    for name, per_user in EXPECTED_DIFFS.items():
+        assert per_user, name
+        for key, per_slot in per_user.items():
+            assert key in DAY_ONE, (name, key)
+            for slot, (added, removed) in per_slot.items():
+                assert slot in SLOTS and (added or removed), (name, key, slot)
+                assert not (added & DAY_ONE[key][slot]) and removed <= DAY_ONE[key][slot], (name, key, slot)
+
+
+@contextmanager
+def _visible_for(app: Any, team: str | None, role: str, sees_as: bool, index: int) -> Iterator[tuple[str, ...] | None]:
+    """새 판정 함수 ``visible_menu_ids`` 가 이 사용자에게 내는 값(요청 안, AS 보임 여부만 바꿔 끼움)."""
+    user = _make_user(team, role, index)
+
+    def _sees_as(u: Any, db: Any = None) -> bool:
+        return bool(sees_as) and (getattr(u, "team", None) or "") == "CONSTRUCTION"
+
+    menu_choice.clear_cache()
+    with patch.object(menu_choice, "account_sees_as_tab", _sees_as):
+        with app.test_request_context("/erp/dashboard"):
+            g.current_user = user
+            yield menu_choice.visible_menu_ids(user)
+
+
+def test_new_function_matches_expected_table_for_every_user(app) -> None:
+    """새 판정 함수 ``visible_menu_ids`` 가 서른여섯 사용자 모두에게 '기준표 + 켜는 날 달라지는 것' 과 같은 줄을 낸다.
+
+    폰 서랍 · PC 둘째 줄 · 태블릿 · 나눠 보기 네 자리는 같은 집합이어야 하고, 폰 아래 탭 · PC 위 메뉴는 그 부분집합이다.
+    """
+    expected = expected_after_diffs()
+    wrong: dict[Any, Any] = {}
+    for index, key in enumerate(user_keys()):
+        with _visible_for(app, *key, index) as ids:
+            got = set(ids or ())
+        want = expected[key]
+        for slot in ("mobile_drawer", "pc_sub_nav", "tablet_rail", "split_side"):
+            if got != want[slot]:
+                wrong[(key, slot)] = (sorted(got), sorted(want[slot]))
+        for slot in ("mobile_primary", "pc_top_menu"):
+            if not want[slot] <= got:
+                wrong[(key, slot)] = (sorted(got), sorted(want[slot]))
+    assert wrong == {}

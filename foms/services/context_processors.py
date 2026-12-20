@@ -26,6 +26,7 @@ from foms.services.integrations.naver_commerce.triage_count import get_triage_pe
 from foms.services.common.ept_b7_profile import phase, template_mark
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.release_watch import public_release_id
+from foms.services.common.menu_choice import visible_menu_ids_for_current_user
 from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
 from foms.services.orders.remake_state import enabled as remake_enabled
@@ -477,6 +478,7 @@ def register_context_processors(app) -> None:
     app.jinja_env.globals.update(mark=template_mark, asset_url=asset_url)  # mark=계측 전용 · asset_url=내용 해시 ?v=
     # 이 문서를 그린 릴리스(STALE-TAB-01) — layout_scripts.html 의 새 화면 감시가 서버 값과 견준다.
     app.jinja_env.globals.update(foms_release_id=public_release_id)
+    app.jinja_env.globals.update(foms_visible_menu_ids=visible_menu_ids_for_current_user)  # MENUCHOICE-01 보이는 메뉴(템플릿은 다음 단위부터)
     app.add_template_filter(parse_json_string_filter, "parse_json_string")
     app.add_template_filter(format_datetime_kst, "format_datetime_kst")
     app.add_template_filter(team_label, "team_label")
