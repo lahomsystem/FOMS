@@ -1011,7 +1011,7 @@
   </style>
 
   {# 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales). #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261219b">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261220a">
   {% set hv = (customer_send|default({})).handover|default({}) %}
   {# 도면팀 칸을 그릴지 — 도면팀(넘길 수 있는 사람)이고 바에 [생산으로 넘기기]가 있을 때만. 결정 바도 이 값을 본다. #}
   {% set hv_cs = customer_send|default({}) %}
@@ -1022,6 +1022,7 @@
         <div class="dw-detail-header-left">
           {# 시안 Workbench L19-21: "#번호 고객명" · 넘김 배지(있으면 도면 상태 배지 대신) · 오른쪽 도면 담당. #}
           <div class="dw-fh-head"><span class="dw-fh-head__name">#{{ order.id }} {{ customer_name }}</span>{% if hv.show %}<span class="dw-fh-badge dw-fh-badge--{{ 'ready' if hv.ready else 'wait' }}" data-handover-badge>{{ '생산 넘김 준비됨' if hv.ready else '최종 도면 기다림' }}</span>{% endif %}</div>
+          {% if order_brief %}<div class="dw-fh-brief" data-order-brief>{{ order_brief }}</div>{% endif %}
           <div class="small text-muted mt-1">
             단계: {{ stage }} · 주문 담당: {{ manager_name }}
             {%- if production_sheet_url %}
@@ -1055,10 +1056,11 @@
   {% if not hv.ready %}
   <div class="dw-fh-card" data-handover-card data-handover-state="wait">
     <h3 class="dw-fh-card__title">영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요.</h3>
+    <div class="dw-fh-meta">
     {% if hv.note or hv.confirmed_by or hv.confirmed_at %}
     <div class="dw-fh-facts">
       {% if hv.note %}<span><span class="dw-fh-label">메모</span> · {{ hv.note }}</span>{% endif %}
-      {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ hv.confirmed_by }}{% if hv.confirmed_at %} · {{ hv.confirmed_at }}{% endif %}</span>{% endif %}
+      {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ [hv.confirmed_by, hv.confirmed_at]|select|join(' · ') }}</span>{% endif %}
     </div>
     {% endif %}
     {# 도면팀 펜 최종 저장(설계서 2026-12-19 §5, 시안 ① 50-52줄) — 스위치가 꺼지면 지금 글 · 단추 그대로. #}
@@ -1070,6 +1072,7 @@
     {% else %}
     <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
     {% endif %}
+    </div>
     <div class="dw-fh-actions">
       {% if fp_on %}
       <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--pen" data-handover-pen data-order-id="{{ order.id }}"
