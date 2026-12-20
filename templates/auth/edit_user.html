@@ -36,6 +36,7 @@
 
 {% block styles %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/admin/user-notif-choice.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/admin/user-menu-choice.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -88,6 +89,8 @@
                     {% endfor %}
                 </select>
                 <div class="form-text">사용자의 소속 팀을 선택합니다.</div>
+                {# 팀을 바꾸면 따로 고른 보이는 메뉴를 지운다는 안내 — 이 사람의 보이는 메뉴가 팀 기본값과 다를 때만(user-menu-choice.js 가 켜고 끈다) #}
+                <div class="form-text foms-menu-choice__team-note" data-menu-team-note{% if not menu_differs %} hidden{% endif %}>팀을 바꾸면 이 사람이 따로 고른 메뉴는 지워지고 새 팀 기본 메뉴를 따릅니다.</div>
             </div>
             {# 생산 파트 여럿(설계서 2026-11-23 §8-6, P2) — 체크칸 넷(user_parts = 행에 적힌 파트들). 지금 글(칸 이름 · 아래 안내)은
                그대로, 둘째 안내만 새 글 #}
@@ -204,6 +207,36 @@
                 </div>
                 {% endfor %}
             </fieldset>
+            {# 보이는 메뉴(설계서 2026-12-20 팀별 메뉴 고르기 6 · 7-2절, 시안 docs/plans/mockups/2026-12-20-team-menu-choice.html '사용자 수정'). 줄마다 체크 = 보임.
+               저장은 숨은 칸 menu_form_present 가 있을 때만 이 칸을 다룬다. menu_rows = 열한 줄의 모습(못 고르는 줄은 꺼짐 · 체크 없음), menu_default_ids = 이 팀 기본값 가운데
+               이 사람이 고를 수 있는 줄. 동작은 static/js/admin/user-menu-choice.js. #}
+            <fieldset class="mb-3 foms-menu-choice" data-menu-choice data-menu-default='{{ menu_default_ids|tojson }}' data-menu-total="{{ menu_total }}">
+                <input type="hidden" name="menu_form_present" value="1">
+                <legend class="form-label fs-6 mb-1 foms-menu-choice__legend"><span>보이는 메뉴</span><span class="foms-menu-choice__count" data-menu-count>{{ menu_total }}개 중 {{ menu_shown }}개 보임</span></legend>
+                <div class="form-text">{% if menu_team_name == '팀 없음' %}팀이 없는 사람의{% else %}{{ menu_team_name }}{% endif %} 기본 메뉴를 따릅니다. 이 사람만 다르게 하려면 아래에서 고칩니다.</div>
+                <div class="form-text mb-2">메뉴에서만 숨깁니다. 주소를 직접 열면 지금처럼 열립니다.</div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-menu-reset>팀 기본값으로</button>
+                </div>
+                <div class="alert alert-danger alert-dismissible foms-menu-choice__zero" role="alert" data-menu-zero hidden>
+                    보이는 메뉴를 하나 이상 남겨 주세요.
+                    <button type="button" class="btn-close" data-menu-zero-close aria-label="닫기"></button>
+                </div>
+                <div class="foms-menu-choice__rows">
+                    {% for row in menu_rows %}
+                    <div class="foms-menu-choice__row{% if not row.selectable %} is-off{% endif %}">
+                        <label class="foms-menu-choice__label" for="menu_on_{{ row.id }}">
+                            <input class="form-check-input" type="checkbox" id="menu_on_{{ row.id }}" name="menu_on" value="{{ row.id }}" data-menu-item="{{ row.id }}"{% if row.checked %} checked{% endif %}{% if not row.selectable %} disabled{% endif %}>
+                            <span>
+                                <span class="foms-menu-choice__name">{{ row.label }}</span>
+                                {% if row.note %}<span class="foms-menu-choice__note foms-menu-choice__note--{{ row.note_color }}">{{ row.note }}</span>{% endif %}
+                            </span>
+                        </label>
+                        <span class="foms-menu-choice__mark{% if row.mark %} foms-menu-choice__mark--{{ 'plus' if row.mark == 'plus' else 'minus' }}{% endif %}" data-menu-mark{% if not row.mark %} hidden{% endif %}>{% if row.mark == 'plus' %}이 사람만 보임{% elif row.mark == 'minus' %}이 사람만 숨김{% endif %}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
             <hr>
             <h6 class="mb-3">비밀번호 변경 (선택 사항)</h6>
             <div class="mb-3">
@@ -225,4 +258,5 @@
 
 {% block scripts %}
 <script src="{{ asset_url('js/admin/user-notif-choice.js') }}" defer></script>
+<script src="{{ asset_url('js/admin/user-menu-choice.js') }}" defer></script>
 {% endblock %}
