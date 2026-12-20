@@ -488,6 +488,8 @@
   }
   .ship-ph.is-drawer .ship-ph-dim { opacity: 1; pointer-events: auto; }
   .ship-ph.is-drawer .ship-ph-drw { transform: none; visibility: visible; transition: transform 240ms ease; }
+  /* 아래로 끌어 닫기(2026-12-20) — phone-ship-sheet.js 가 손가락 따라 --ship-ph-drag 를 바꾼다. 놓으면 제자리로 돌아오거나 닫힌다. */
+  .ship-ph.is-drawer .ship-ph-drw.is-dragging { transform: translateY(var(--ship-ph-drag, 0px)); transition: none; }
   .ship-ph-drw__grab { flex: 0 0 auto; width: 40px; height: 5px; margin: 8px auto 2px; border-radius: 3px; background: var(--ph-line2); }
   .ship-ph-drw__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .ship-ph-drw__msg { margin: 0; padding: 28px 16px; color: var(--ph-t2); font-size: calc(15px * var(--foms-fs, 1)); text-align: center; }

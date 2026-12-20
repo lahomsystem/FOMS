@@ -204,6 +204,51 @@
     if (e.key === 'Tab') trapTab(e, root);
   });
 
+  // 아래로 끌어 닫기(사장님 2026-12-20 '둘 다 고쳐' — 창을 끌어도 안 닫혀 멈춘 듯 보였다). 시공 완료 창과 같은 손짓.
+  // 창 안이 맨 위일 때만 끈다 — 창 안을 내려 둔 채 끌면 원래대로 창 안이 움직인다. 입력 칸에서 시작한 손짓은 두고,
+  // 옆으로 미는 손짓(날짜 칩 · 표)도 두며, 위에 다른 서랍이 떠 있으면 그 서랍 몫이다.
+  var DRAG_CLOSE_PX = 90;
+  var drag = null;
+  document.addEventListener('touchstart', function (ev) {
+    drag = null;
+    var t = ev.target;
+    if (ev.touches.length !== 1 || !t || !t.closest) return;
+    var drawer = t.closest('[data-ship-ph-drawer]');
+    var root = rootOf(drawer);
+    if (!drawer || !root || !root.classList.contains('is-drawer')) return;
+    if (t.closest('input, textarea, select') || document.querySelector('.offcanvas.show, .modal.show')) return;
+    var scroller = t.closest('.ship-ph-sheet__scroll');
+    if (scroller && scroller.scrollTop > 0) return;
+    drag = { root: root, drawer: drawer, x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, t0: Date.now(), dy: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (ev) {
+    if (!drag || ev.touches.length !== 1) return;
+    var dy = ev.touches[0].clientY - drag.y0;
+    if (!drag.on) {
+      var dx = Math.abs(ev.touches[0].clientX - drag.x0);
+      if (dy < 8 || dx > dy) {
+        if (dy < -4 || dx > 8) drag = null;  // 위로 올리거나 옆으로 밀면 창 안 스크롤에 맡긴다
+        return;
+      }
+      drag.on = true;
+      drag.drawer.classList.add('is-dragging');
+    }
+    drag.dy = Math.max(0, dy);
+    drag.drawer.style.setProperty('--ship-ph-drag', drag.dy + 'px');
+    if (ev.cancelable) ev.preventDefault();  // 창 뒤 화면이 같이 끌리거나 새로 고침되지 않게
+  }, { passive: false });
+  function endDrag() {
+    var d = drag;
+    drag = null;
+    if (!d || !d.on) return;
+    var fast = d.dy > 40 && d.dy / Math.max(1, Date.now() - d.t0) > 0.6;
+    d.drawer.classList.remove('is-dragging');
+    d.drawer.style.removeProperty('--ship-ph-drag');
+    if (d.dy >= DRAG_CLOSE_PX || fast) close(d.root);
+  }
+  document.addEventListener('touchend', endDrag, { passive: true });
+  document.addEventListener('touchcancel', endDrag, { passive: true });
+
   // 저장 스크립트는 수정 서랍을 닫으면서 알린다 — 서랍이 다 닫힌 뒤(가림막이 걷힌 뒤) 화면을 바꾼다.
   document.addEventListener('foms:ship-phone-edit-saved', function () {
     var sheet = document.getElementById('erp-shipment-mobile-edit-sheet');
