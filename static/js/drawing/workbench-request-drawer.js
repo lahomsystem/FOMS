@@ -183,6 +183,7 @@
         if (!data || !data.success || !data.data) return null;
         S.items = Array.isArray(data.data.items) ? data.data.items : [];
         S.today = data.data.today || '';
+        S.watch = !!data.data.watch;  // 관리자 보기 = 도면팀이 받은 알림 — 관리자가 열어도 읽음을 적지 않는다
         render();
         emit(reason || 'load');
         return S.items;
@@ -215,7 +216,7 @@
   async function openItem(id) {
     var it = S.items.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!it) return;
-    if (it.unseen) {
+    if (it.unseen && !S.watch) {
       // 합쳐진 줄(처음 알림 + 고침 알림 · 취소로 감춘 알림)은 알림이 여럿이다 — 읽음 길은 하나씩만 받아서 모두 적는다
       var ids = Array.isArray(it.note_ids) && it.note_ids.length ? it.note_ids : [it.id];
       var W = window.FOMSNotificationWrite, okAll = true;
