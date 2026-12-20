@@ -7,7 +7,7 @@
 
 {% block content %}
 {# 설계서 docs/specs/2026-12-20-team-menu-choice_SPEC.md 7절 · 시안 docs/plans/mockups/2026-12-20-team-menu-choice.html 팀 기본 메뉴 화면 #}
-<div class="container mt-4 foms-team-menus" data-team-menus-root>
+<div class="container mt-4 foms-team-menus" data-team-menus-root data-page-url="{{ url_for('team_menus.team_menus_page') }}">
     <h2 class="foms-team-menus__title">팀 기본 메뉴</h2>
     <p class="foms-team-menus__lead">팀마다 보여 줄 메뉴를 고릅니다. 그 팀 사람 모두에게 적용됩니다. 한 사람만 다르게 하려면 사용자 수정 화면의 '보이는 메뉴'에서 고칩니다.</p>
     <div class="form-text">메뉴에서만 숨깁니다. 주소를 직접 열면 지금처럼 열립니다.</div>
