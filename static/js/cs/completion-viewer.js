@@ -11,10 +11,7 @@
   var NEXT_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   var viewer = null;
 
-  function toast(text) {
-    if (typeof window.fomsShowToast === 'function') window.fomsShowToast(text);
-    else window.alert(text);
-  }
+  function toast(text) { if (typeof window.fomsShowToast === 'function') window.fomsShowToast(text); else window.alert(text); }
 
   function isAndroid() { return /android/i.test(navigator.userAgent || ''); }
 
@@ -24,9 +21,7 @@
   }
 
   /** 중간 크기(긴 변 640px) 주소 — 원본(평균 2.4MB)을 기다리지 않고 먼저 띄운다. 작은 그림 길이 없으면 원본 그대로. */
-  function midUrl(small) {
-    return small ? small + (small.indexOf('?') === -1 ? '?' : '&') + 'w=640' : '';
-  }
+  function midUrl(small) { return small ? small + (small.indexOf('?') === -1 ? '?' : '&') + 'w=640' : ''; }
 
   /** 지금 보는 사진의 원본을 뒤에서 받아, 다 오면 조용히 바꿔 끼운다. 받은 원본은 다시 열 때 그대로 쓴다. */
   function loadFull(entry) {
@@ -97,20 +92,11 @@
   // 이 파일은 조각을 갈 때마다 다시 실행된다 — 전역 리스너는 completion-as-visit.js 가 한 번만 붙이고, 일은 ns 의 지금 함수가 맡는다.
   ns.onViewerPop = function () {
     if (hist.expectPop) { hist.expectPop = false; unkeep(); return; }
-    // 위에 공통 크게 보기 창이 떠 있으면 '뒤로'는 그 창부터 닫는다. 아래 창은 그대로 두고 기록을 다시 쌓아
-    // 다음 '뒤로'가 아래 창을 닫게 한다(사장님 2026-12-20 '둘 다 고쳐' — 큰 사진이 남아 화면이 멈춘 듯 보였다).
-    if (viewer && globalViewerOpen()) {
-      window.GlobalImageViewer.close();
-      hist.pushed = false;
-      pushViewerState();
-      return;
-    }
+    // 큰 사진(공통 크게 보기)이 떠 있으면 '뒤로'는 그것만 닫고 기록을 다시 쌓아, 다음 '뒤로'가 사진 창을 닫게 한다(사장님 2026-12-20 '둘 다 고쳐').
+    if (viewer && bigOpen()) { window.GlobalImageViewer.close(); hist.pushed = false; pushViewerState(); return; }
     if (viewer) { closeViewer(true); unkeep(); }
   };
-  function globalViewerOpen() {
-    return !!(window.GlobalImageViewer && window.GlobalImageViewer.close &&
-      document.querySelector('#global-image-viewer[aria-hidden="false"]'));
-  }
+  function bigOpen() { return !!(window.GlobalImageViewer && document.querySelector('#global-image-viewer[aria-hidden="false"]')); }
   // 셸이 다른 화면으로 바꾸면 몸(body)에 붙인 창 · 작은 창을 함께 치운다(다른 화면엔 이 CSS 가 없다).
   ns.onViewerSwap = function () {
     closeViewer(true);
@@ -118,7 +104,7 @@
   };
 
   function onKey(event) {
-    if (!viewer || document.querySelector('#global-image-viewer[aria-hidden="false"]')) return;  // 공통 크게 보기 창이 열려 있으면 그쪽 키
+    if (!viewer || bigOpen()) return;  // 공통 크게 보기 창이 열려 있으면 그쪽 키
     if (event.key === 'Escape') closeViewer();
     else if (event.key === 'ArrowLeft') step(-1);
     else if (event.key === 'ArrowRight') step(1);
