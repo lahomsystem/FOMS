@@ -399,28 +399,64 @@ html.dw-fp-open, html.dw-fp-open body { overflow: hidden; }
 .dw-fh-m .dw-fh-badge { align-self: flex-start; }
 .dw-fh-m .dw-fh-sales-wrap { margin-top: 0; }
 
-/* 머리 카드와 한 몸(사장님 12-20 "버튼과 어떤주문인지를 한 카드에 합쳐 미니멀하게").
-   카드 테두리가 보라(기다림) · 초록(준비됨)이 되고, 안쪽 칸은 가는 줄 하나로만 나눈다. 단추는 글 오른쪽에 둔다. */
-.erp-pro-card.dw-fh-merged--wait { border: 2px solid #8b5cf6; }
-.erp-pro-card.dw-fh-merged--ready { border: 2px solid #10b981; }
-.dw-fh-merged .dw-fh-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 16px;
-  margin: 12px 0 0;
-  padding: 12px 0 0;
-  background: transparent;
-  border: 0;
-  border-top: 1px solid #e2e8f0;
-  border-radius: 0;
+/* 목록 줄 하나처럼(사장님 12-20 "버튼과 어떤주문인지를 한 카드에 합쳐 미니멀하게" · "리스트형으로").
+   도면 작업실 목록 줄처럼 칸 이름(작은 회색)과 값을 한 줄에 놓고, 그 아래 한 줄에 영업 · 안내와 단추를 둔다. PC · 태블릿 같음. */
+.dw-fh-card.dw-fh-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 20px;
 }
-.dw-fh-merged .dw-fh-card__title { grid-column: 1; font-size: calc(17px * var(--foms-fs, 1)); }
-.dw-fh-merged .dw-fh-meta { grid-column: 1; }
-.dw-fh-merged .dw-fh-card .dw-fh-actions { grid-column: 2; grid-row: 1 / span 2; }
-.dw-fh-merged .dw-fh-card--ready { display: flex; }
-.dw-fh-merged .dw-fh-card--ready > .dw-fh-badge { display: none; } /* 머리 줄에 같은 배지가 이미 있다 */
-@media (max-width: 1100px) {
-  .dw-fh-merged .dw-fh-card { grid-template-columns: minmax(0, 1fr); }
-  .dw-fh-merged .dw-fh-card .dw-fh-actions { grid-column: 1; grid-row: auto; }
+.dw-fh-row--ready { border-color: #10b981; }
+.dw-fh-row__cols {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(70px, .6fr) minmax(140px, 1.6fr) minmax(80px, .6fr) minmax(110px, .9fr);
+  gap: 4px 16px;
+  align-items: start;
+}
+.dw-fh-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dw-fh-col__k { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; color: #64748b; }
+.dw-fh-col__v {
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.dw-fh-col--order .dw-fh-col__v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dw-fh-row .dw-fh-head__name { font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; }
+.dw-fh-row .dw-fh-badge { margin-left: 0; }
+.dw-fh-assign {
+  margin-left: 4px;
+  padding: 2px 6px;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  background: #fff;
+  color: #2563eb;
+  cursor: pointer;
+}
+.dw-fh-row__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+}
+.dw-fh-row__note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #334155;
+}
+.dw-fh-row__note .dw-fh-card__hint, .dw-fh-row__note .dw-fh-card__done { font-size: inherit; margin: 0; }
+.dw-fh-row .dw-fh-actions { margin-left: auto; }
+.dw-fh-row .dw-fh-btn { height: 46px; padding: 0 20px; font-size: calc(16px * var(--foms-fs, 1)); }
+@media (max-width: 900px) {
+  .dw-fh-row__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dw-fh-col--order, .dw-fh-col--product { grid-column: 1 / -1; }
 }

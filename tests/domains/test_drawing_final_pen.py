@@ -245,7 +245,7 @@ def test_switch_off_screen_has_no_pen_markup(client, monkeypatch, people):
     assert soup.select("[data-handover-pen]") == [] and soup.select("[data-dw-final-pen]") == []
     assert "foms-drawing-final-pen.js" not in str(soup)
     card = soup.select_one('[data-handover-card][data-handover-state="wait"]')
-    assert "컨펌받은 도면 3장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요" in card.get_text(" ", strip=True)
+    assert "다 올리면 [생산으로 넘기기]가 켜져요" in card.get_text(" ", strip=True)
 
 
 def test_p1_mockup_wait_card_pen_button_first(client, monkeypatch, people):
@@ -258,7 +258,7 @@ def test_p1_mockup_wait_card_pen_button_first(client, monkeypatch, people):
     pen = buttons[0]
     assert pen.has_attr("data-handover-pen") and pen["data-order-id"] == str(oid) and "dw-fh-btn--pen" in pen["class"]
     assert buttons[2].has_attr("disabled")
-    assert "컨펌받은 도면 3장을 최종 도면으로 저장해 주세요 · 다 저장하면 [생산으로 넘기기]가 켜져요" in card.get_text(" ", strip=True)
+    assert "다 저장하면 [생산으로 넘기기]가 켜져요" in card.get_text(" ", strip=True)
     host = soup.select_one(f'[data-dw-final-pen][data-order-id="{oid}"]')
     assert host is not None and host.has_attr("hidden")
 

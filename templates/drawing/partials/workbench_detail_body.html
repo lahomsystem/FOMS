@@ -1011,19 +1011,64 @@
   </style>
 
   {# 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales). #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261220b">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261220c">
   {% set hv = (customer_send|default({})).handover|default({}) %}
   {# 도면팀 칸을 그릴지 — 도면팀(넘길 수 있는 사람)이고 바에 [생산으로 넘기기]가 있을 때만. 결정 바도 이 값을 본다. #}
   {% set hv_cs = customer_send|default({}) %}
   {% set hv_card = hv.show and hv_cs.can_approve_after_confirm and 'approve_confirm' in (hv_cs.bar|default([])|map(attribute='key')|list) %}
-  {# 사장님 12-20 "버튼과 어떤주문인지를 한 카드에 합쳐 미니멀하게" — 도면팀 칸을 머리 카드 안으로 넣는다. #}
-  <div class="erp-pro-card mb-3{% if hv_card %} dw-fh-merged dw-fh-merged--{{ 'ready' if hv.ready else 'wait' }}{% endif %}" style="overflow: visible;">
+  {% if hv_card %}
+  {# 사장님 12-20 "버튼과 어떤주문인지를 한 카드에 합쳐 미니멀하게" · "리스트형으로" — 도면팀 칸은 목록 줄 하나처럼
+     주문 · 시공일 · 제품 · 최종 도면 · 도면 담당 칸을 한 줄에 두고, 그 아래 오른쪽에 단추를 둔다(PC · 태블릿 같음).
+     단추는 전역 .btn(!important) 모양을 받지 않게 btn 클래스를 붙이지 않는다. #}
+  {% set fp_on = drawing_final_pen_on() %}
+  <div class="erp-pro-card mb-3 dw-fh-card dw-fh-row{{ ' dw-fh-card--ready dw-fh-row--ready' if hv.ready else ' dw-fh-row--wait' }}"
+    data-handover-card data-handover-state="{{ 'ready' if hv.ready else 'wait' }}">
+    <div class="dw-fh-row__cols">
+      <div class="dw-fh-col dw-fh-col--order"><span class="dw-fh-col__k">주문</span>
+        <span class="dw-fh-col__v"><span class="dw-fh-head__name">#{{ order.id }} {{ customer_name }}</span>
+          <span class="dw-fh-badge dw-fh-badge--{{ 'ready' if hv.ready else 'wait' }}" data-handover-badge>{{ '생산 넘김 준비됨' if hv.ready else '최종 도면 기다림' }}</span></span></div>
+      <div class="dw-fh-col"><span class="dw-fh-col__k">시공일</span><span class="dw-fh-col__v">{{ order_brief.when or '미정' }}</span></div>
+      <div class="dw-fh-col dw-fh-col--product"><span class="dw-fh-col__k">제품</span><span class="dw-fh-col__v" title="{{ order_brief.address }}">{{ order_brief.product or '-' }}</span></div>
+      <div class="dw-fh-col"><span class="dw-fh-col__k">최종 도면</span><span class="dw-fh-col__v" data-handover-count>{{ hv.total if hv.ready else (hv.uploaded or 0) }}/{{ hv.total }}장</span></div>
+      <div class="dw-fh-col"><span class="dw-fh-col__k">도면 담당</span>
+        <span class="dw-fh-col__v">{{ '미정' if assignee_text == '미지정' else assignee_text }}
+          <button type="button" class="dw-fh-assign" onclick="openDetailAssignModal()" title="담당자 변경" aria-label="담당자 변경"><i class="fas fa-user-edit"></i></button></span></div>
+    </div>
+    <div class="dw-fh-row__foot">
+      <div class="dw-fh-row__note">
+        {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ [hv.confirmed_by, hv.confirmed_at]|select|join(' · ') }}</span>{% endif %}
+        {% if hv.note %}<span><span class="dw-fh-label">메모</span> · {{ hv.note }}</span>{% endif %}
+        {% if unread_total %}<span>미확인 요청 {{ unread_total }}건</span>{% endif %}
+        {% if hv.ready %}<span class="dw-fh-card__done">최종 도면 {{ hv.total }}장을 다 올렸어요.</span>
+        {% elif fp_on %}<span class="dw-fh-card__hint">다 저장하면 [생산으로 넘기기]가 켜져요</span>
+        {% else %}<span class="dw-fh-card__hint">다 올리면 [생산으로 넘기기]가 켜져요</span>{% endif %}
+      </div>
+      <div class="dw-fh-actions">
+        {% if hv.ready %}
+        <a href="#dw-current-version" class="dw-fh-btn dw-fh-btn--review" data-handover-review>최종 도면 다시 보기</a>
+        <button type="button" class="dw-fh-btn dw-fh-btn--go" data-bar-key="approve_confirm"
+          data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
+        {% else %}
+        {% if fp_on %}
+        <button type="button" class="dw-fh-btn dw-fh-btn--pen" data-handover-pen data-order-id="{{ order.id }}"
+          {% if not (can_transfer and can_open_transfer) %}disabled{% endif %}>펜으로 확인하고 저장</button>
+        {% endif %}
+        <button type="button" class="dw-fh-btn dw-fh-btn--upload" data-handover-upload
+          {% if can_transfer and can_open_transfer %}data-bs-toggle="modal" data-bs-target="#dwTransferModal"{% else %}disabled{% endif %}>최종 도면 올리기</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--go" disabled data-bar-key="approve_confirm"
+          data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="erp-pro-card mb-3" style="overflow: visible;">
     <div class="card-body py-3" style="overflow: visible;">
       <div class="dw-detail-header-row">
         <div class="dw-detail-header-left">
           {# 시안 Workbench L19-21: "#번호 고객명" · 넘김 배지(있으면 도면 상태 배지 대신) · 오른쪽 도면 담당. #}
           <div class="dw-fh-head"><span class="dw-fh-head__name">#{{ order.id }} {{ customer_name }}</span>{% if hv.show %}<span class="dw-fh-badge dw-fh-badge--{{ 'ready' if hv.ready else 'wait' }}" data-handover-badge>{{ '생산 넘김 준비됨' if hv.ready else '최종 도면 기다림' }}</span>{% endif %}</div>
-          {% if order_brief %}<div class="dw-fh-brief" data-order-brief>{{ order_brief }}</div>{% endif %}
+          {% if order_brief %}<div class="dw-fh-brief" data-order-brief>{{ order_brief.text }}</div>{% endif %}
           <div class="small text-muted mt-1">
             단계: {{ stage }} · 주문 담당: {{ manager_name }}
             {%- if production_sheet_url %}
@@ -1049,54 +1094,9 @@
           <div class="small text-muted mt-1">미확인 요청 {{ unread_total }}건</div>
         </div>
       </div>
-      {% if hv_card %}
-      {# 도면팀 칸(시안 Workbench L22-49) — 상세 머리 바로 아래. 최종 도면을 다 올리기 전엔 [생산으로 넘기기]가 꺼져 있다.
-         경로는 보이지 않는다(사장님). 단추는 전역 .btn(!important) 모양을 받지 않게 btn 클래스를 붙이지 않는다. #}
-      {% if not hv.ready %}
-      <div class="dw-fh-card" data-handover-card data-handover-state="wait">
-        <h3 class="dw-fh-card__title">영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요.</h3>
-        <div class="dw-fh-meta">
-        {% if hv.note or hv.confirmed_by or hv.confirmed_at %}
-        <div class="dw-fh-facts">
-          {% if hv.note %}<span><span class="dw-fh-label">메모</span> · {{ hv.note }}</span>{% endif %}
-          {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ [hv.confirmed_by, hv.confirmed_at]|select|join(' · ') }}</span>{% endif %}
-        </div>
-        {% endif %}
-        {# 도면팀 펜 최종 저장(설계서 2026-12-19 §5, 시안 ① 50-52줄) — 스위치가 꺼지면 지금 글 · 단추 그대로. #}
-        {% set fp_on = drawing_final_pen_on() %}
-        {% if fp_on and hv.uploaded %}
-        <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장 중 {{ hv.uploaded }}장을 최종 도면으로 저장했어요 · 다 저장하면 [생산으로 넘기기]가 켜져요</div>
-        {% elif fp_on %}
-        <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장을 최종 도면으로 저장해 주세요 · 다 저장하면 [생산으로 넘기기]가 켜져요</div>
-        {% else %}
-        <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
-        {% endif %}
-        </div>
-        <div class="dw-fh-actions">
-          {% if fp_on %}
-          <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--pen" data-handover-pen data-order-id="{{ order.id }}"
-            {% if not (can_transfer and can_open_transfer) %}disabled{% endif %}>펜으로 확인하고 저장</button>
-          {% endif %}
-          <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--upload" data-handover-upload
-            {% if can_transfer and can_open_transfer %}data-bs-toggle="modal" data-bs-target="#dwTransferModal"{% else %}disabled{% endif %}>최종 도면 올리기</button>
-          <button type="button" class="dw-fh-btn dw-fh-btn--lg dw-fh-btn--go" disabled data-bar-key="approve_confirm"
-            data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
-        </div>
-      </div>
-      {% else %}
-      <div class="dw-fh-card dw-fh-card--ready" data-handover-card data-handover-state="ready">
-        <span class="dw-fh-badge dw-fh-badge--ready">생산 넘김 준비됨</span>
-        <span class="dw-fh-card__done">최종 도면 {{ hv.total }}장을 다 올렸어요.</span>
-        <div class="dw-fh-actions">
-          <a href="#dw-current-version" class="dw-fh-btn dw-fh-btn--review" data-handover-review>최종 도면 다시 보기</a>
-          <button type="button" class="dw-fh-btn dw-fh-btn--go" data-bar-key="approve_confirm"
-            data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
-        </div>
-      </div>
-      {% endif %}
-      {% endif %}
     </div>
   </div>
+  {% endif %}
   {% if hv_card and not hv.ready and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
 
   {% if order_change_events %}

@@ -878,16 +878,21 @@ def _row_latest_fields(
     }
 
 
-def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> str:
-    """상세 머리 둘째 줄 — 시공일 · 제품 · 주소(사장님 12-20 "어떤 주문 건인지도 알아야지")."""
+def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> dict[str, str]:
+    """상세 머리의 주문 정보 — 시공일 · 제품 · 주소(사장님 12-20 "어떤 주문 건인지도 알아야지").
+
+    도면팀 칸은 목록 줄처럼 칸마다 따로 보이고(사장님 12-20 "리스트형으로"), 그 밖은 text 한 줄로 보인다.
+    """
     names = [str((it.get('product_name') or '').strip()) for it in active_items(sd)
              if isinstance(it, dict) and (it.get('product_name') or '').strip()]
     product = (names[0] + (f' 외 {len(names) - 1}' if len(names) > 1 else '')) if names else ''
     when = _resolve_construction_date_display(o, sd)
     if len(when) == 10 and when[4] == '-':  # 2026-12-24 → 12/24(목록 줄과 같은 짧은 꼴)
         when = f'{int(when[5:7])}/{int(when[8:10])}'
-    parts = [f'시공 {when}' if when else '시공일 미정', product, str(getattr(o, 'address', '') or '').strip()]
-    return ' · '.join(p for p in parts if p)
+    address = str(getattr(o, 'address', '') or '').strip()
+    parts = [f'시공 {when}' if when else '시공일 미정', product, address]
+    return {'when': when, 'product': product, 'address': address,
+            'text': ' · '.join(p for p in parts if p)}
 
 
 def _row_summary_fields(
