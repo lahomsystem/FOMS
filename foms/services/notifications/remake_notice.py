@@ -3,6 +3,7 @@
 - 접수 → 채널톡 도면방 + 주문 담당 개인방(고객 이름 · 장 이름만), 출고팀 + 관리자 ERP 알림.
 - 공장으로 넘어감 → 생산 반장 ERP 알림(관리자가 반장으로 체크한 생산팀 계정).
 - 제작 완료 → 출고팀 + 관리자 ERP 알림(사장님 답 "출고팀 + 관리자 둘 다").
+- 잘못 접수해 취소 → 접수 글을 받은 도면방 + 주문 담당 개인방(2026-12-21).
 - 시공팀에게는 아무것도 보내지 않는다. 관리자라도 팀이 시공팀이면 안 받는다 — 알림 함 · 푸시는 기존 규칙
   (``muted_teams``)이 빼고, 화면에 바로 띄우는 실시간 알림도 여기서 같은 규칙으로 뺀다.
 
@@ -104,6 +105,11 @@ def _push(db: Any, rows: List[Notification]) -> None:
                                                       "title": row.title, "message": row.message})
         except Exception:  # noqa: BLE001
             logger.warning("[REMAKE_NOTICE] push failed (notification %s)", getattr(row, "id", None), exc_info=True)
+
+
+def notify_cancelled(db: Any, order: Any, *, no: int, items: Iterable[str]) -> None:
+    """잘못 접수한 재시공을 취소했다 — 접수 글을 받은 도면방 · 담당 개인방에만 알린다(ERP 알림은 없다)."""
+    _room(db, order, message_text(order, no=no, items=list(items or ()), what="잘못 접수해 취소했습니다"))
 
 
 def _room(db: Any, order: Any, text: str) -> None:
