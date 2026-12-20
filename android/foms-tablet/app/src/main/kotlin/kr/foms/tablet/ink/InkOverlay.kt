@@ -31,6 +31,8 @@ import kr.foms.tablet.pen.PenStrokeVerdict
 import kr.foms.tablet.pen.PenTool
 import kr.foms.tablet.pen.Smoother
 import kr.foms.tablet.pen.WetClose
+import kr.foms.tablet.rec.Rec
+import kr.foms.tablet.rec.RecFormat
 import kr.foms.tablet.pen.Stitch
 import kr.foms.tablet.pen.Stitcher
 import org.json.JSONArray
@@ -161,10 +163,12 @@ class InkOverlay(
             MotionEvent.ACTION_DOWN -> {
                 penPointer = -1
                 route = firstRoute(ev)
+                Rec.mark(RecFormat.MK_ROUTE, route.ordinal, ev.getToolType(0))
             }
             MotionEvent.ACTION_POINTER_DOWN -> if (route != Route.INK && canInk(ev, ev.actionIndex)) {
                 if (route == Route.WEB) cancelWeb(ev)
                 route = Route.INK
+                Rec.mark(RecFormat.MK_ROUTE, route.ordinal, ev.getToolType(ev.actionIndex))
             }
         }
         val handled = when (route) {
@@ -231,7 +235,10 @@ class InkOverlay(
             }
             MotionEvent.ACTION_MOVE -> {
                 val i = if (penPointer >= 0) ev.findPointerIndex(penPointer) else -1
-                if (i < 0) return
+                if (i < 0) {
+                    if (penPointer >= 0) Rec.mark(RecFormat.MK_PEN_LOST, penPointer, ev.pointerCount)
+                    return
+                }
                 for (h in 0 until ev.historySize) {
                     takeSample(sampleOf(ev, i, ev.getHistoricalEventTime(h), ev.getHistoricalX(i, h), ev.getHistoricalY(i, h), ev.getHistoricalPressure(i, h)))
                 }
@@ -268,6 +275,7 @@ class InkOverlay(
         if (tool.draws && join.canJoin(ev.eventTime, x, y, tool, gate.config.stitchMs, gate.config.stitchPx)) {
             segStitched = true
             gate.continueLine()
+            Rec.mark(RecFormat.MK_JOIN, (segJump * 10f).toInt(), segUpMs.toInt())
         }
         WinTouch.begin(ev.eventTime) // 0.3.9: 펜을 댄 동안 창 전체에 닿은 포인터
         segPalm = (0 until ev.pointerCount).count { it != i && !isPen(ev.getToolType(it)) }
@@ -307,6 +315,7 @@ class InkOverlay(
         segStitched = false
         segHover = if (afterUp) PenGap.down(startMs) else emptyMap()
         segStats = gate.stats()
+        Rec.mark(RecFormat.MK_SEG_START, if (afterUp) 1 else 0, if (segGapMs < 0) -1 else minOf(segGapMs, 600000L).toInt())
     }
 
     /** 표본 하나를 PenGate 에 넣고, 그려도 된다고 한 점을 젖은 선 · feed 로 보낸다. */
@@ -329,6 +338,7 @@ class InkOverlay(
         if (out.isEmpty()) return
         if (!segAlive) {
             segAlive = true
+            Rec.mark(RecFormat.MK_ALIVE, segN, (s.pressure * 1000f).toInt())
             val anchor = if (segStitched) join.end else null
             if (anchor != null) {
                 // 이어 붙인 조각은 앞 획 마지막으로 그린 점에서 시작한다(틈 없이). 다듬기 창에도 넣어 첫 점들이 그 점에서 부드럽게 이어진다.
@@ -449,6 +459,7 @@ class InkOverlay(
      */
     private fun cutSegment(tool: InkTool, s: PenSample): Boolean {
         if (tool.name == "text") return false
+        Rec.mark(RecFormat.MK_CUT, segN, (s.pressure * 1000f).toInt())
         if (tool.draws) {
             saveDrawn(tool, segLastMs, cut = true)
             // 끊은 앞 획은 기다리지 않고 바로 보낸다 — 획 잇기가 켜져 있어도 새 조각이 도로 붙지 않게.
@@ -456,6 +467,7 @@ class InkOverlay(
             sendHeld()
         } else {
             segEnd?.let { sendFeed("up", it) }
+            Rec.mark(RecFormat.MK_SAVE, segN, 5)
             DiagQueue.add(summary(true, false, cut = true))
         }
         segWet = null
@@ -473,6 +485,7 @@ class InkOverlay(
         val end = checkNotNull(segEnd)
         join.saved(end.x, end.y, tool)
         val joined = stitcher.onSaved(end.x, end.y, endMs)
+        Rec.mark(RecFormat.MK_SAVE, segN, (if (cut) 1 else 0) or (if (joined) 2 else 0))
         if (!joined) dropHeldIfAny()
         heldPts += segPts
         segWet?.let { heldWet += it }
@@ -501,9 +514,11 @@ class InkOverlay(
                 }
             } else {
                 segEnd?.let { sendFeed("up", it) }
+                Rec.mark(RecFormat.MK_SAVE, segN, 4)
                 DiagQueue.add(summary(true, false))
             }
         } else {
+            Rec.mark(RecFormat.MK_DROP, segN, (segPmax * 1000f).toInt())
             if (tool.draws) stitcher.onDropped() else if (segFeedDown) segEnd?.let { sendFeed("up", it) }
             DiagQueue.add(summary(false, false))
             checkDue()
@@ -550,6 +565,7 @@ class InkOverlay(
         segWet?.let { wet.cancelStroke(it, null) }
         segWet = null
         if (tool == null) return
+        Rec.mark(RecFormat.MK_CANCEL, segN, minOf(maxOf(nowMs - segFirstMs, 0L), Int.MAX_VALUE.toLong()).toInt())
         if (tool.draws) stitcher.onDropped() else if (segFeedDown) segEnd?.let { sendFeed("up", it) }
         DiagQueue.add(summary(false, false, canceled = true))
         checkDue()
@@ -590,6 +606,7 @@ class InkOverlay(
         val pts = JSONArray()
         for (p in heldPts) pts.put(JSONArray().put(p[0].toDouble()).put(p[1].toDouble()))
         bridge.send(JSONObject().put("t", "stroke").put("id", id).put("pts", pts))
+        Rec.mark(RecFormat.MK_SEND, id.toInt(), heldPts.size)
         val timeout = Runnable { onAckTimeout(id) }
         awaiting[id] = Sent(heldWet.toList(), heldDiag.toList(), timeout)
         postDelayed(timeout, ACK_TIMEOUT_MS)
@@ -600,6 +617,7 @@ class InkOverlay(
 
     override fun onAck(id: Long) {
         val s = awaiting.remove(id) ?: return
+        Rec.mark(RecFormat.MK_ACK, id.toInt(), 1)
         removeCallbacks(s.timeout)
         removeWet(s.wet)
         s.diag.forEach { DiagQueue.add(it) }
@@ -607,6 +625,7 @@ class InkOverlay(
 
     private fun onAckTimeout(id: Long) {
         val s = awaiting.remove(id) ?: return
+        Rec.mark(RecFormat.MK_ACK, id.toInt(), 0)
         removeWet(s.wet)
         s.diag.forEach { DiagQueue.add(it + ("ack" to 0)) }
     }
@@ -630,6 +649,7 @@ class InkOverlay(
     override fun onClosed() {
         removeCallbacks(dueRunnable)
         if (segTool != null) {
+            Rec.mark(RecFormat.MK_OPEN_CLEARED, segN, penPointer)
             gate.cancel()
             segTool = null
         }

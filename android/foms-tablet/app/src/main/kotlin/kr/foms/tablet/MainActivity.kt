@@ -23,6 +23,7 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import kr.foms.tablet.diag.WinTouch
+import kr.foms.tablet.rec.Rec
 import kr.foms.tablet.diag.noteEvent
 import kr.foms.tablet.diag.DiagQueue
 import kr.foms.tablet.diag.DiagSummary
@@ -89,9 +90,15 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        Rec.touch(ev) // 0.4.2: 펜 점 단위 녹화는 진단 화면에서도 적는다
         val handled = super.dispatchTouchEvent(ev)
         WinTouch.noteEvent(ev) // 0.3.9: 진단 화면도 창 전체 포인터를 적는다
         return handled
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        Rec.generic(ev) // 0.4.2: 펜 뜸(HOVER)도 적는다
+        return super.dispatchGenericMotionEvent(ev)
     }
 
     override fun onResume() {

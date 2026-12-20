@@ -56,6 +56,23 @@ tool 값: `pen` · `marker` · `arrow` · `eraser` · `text`(웹 pen-ink.js 의 
 - 앞 획 없이 새로 그은 획은 예전 규칙 그대로라, 최대 0.11 짜리 뜬 펜 선은 여전히 버린다.
 - 기본은 꺼짐이다. 기기에서 upms · jump(아래 요약)를 재 본 뒤 웹이 켠다.
 
+## 펜 점 단위 녹화 rec (0.4.2, `rec/`)
+ready 에 `rec:1` 이 있으면 앱이 녹화를 안다. 설계서 docs/specs/2026-12-20-tablet-pen-raw-recording_SPEC.md. 잉크 화면(open)이 닫혀 있어도 동작한다.
+
+| 방향 | 메시지 | 뜻 |
+|---|---|---|
+| 웹→앱 | `{t:'rec',op:'start',max_s}` | 켠다(기본 120초 · 한도 300초). 이미 켜져 있으면 무시하고 state 만 다시 보낸다 |
+| 웹→앱 | `{t:'rec',op:'step',n}` | 띠의 [다음] 표시 1..9 (M 줄 코드 20) |
+| 웹→앱 | `{t:'rec',op:'stop'}` | 멈춘다 |
+| 웹→앱 | `{t:'rec',op:'pull',seq}` | 조각 하나를 달라 |
+| 웹→앱 | `{t:'rec',op:'drop'}` | 조각을 지운다 |
+| 앱→웹 | `{t:'rec',op:'state',on,sid,rows,ms,chunks,why}` | 켤 때 · 멈출 때 · 켜진 동안 1초마다 · 조각이 다 만들어졌을 때 |
+| 앱→웹 | `{t:'rec',op:'chunk',sid,seq,total,rows,gz}` | gz = gzip → base64(줄바꿈 없음). rows = 그 조각 글의 줄 수(첫 조각은 H 줄 포함) |
+| 앱→웹 | `{t:'rec',op:'err',code}` | 예: `no_chunk` |
+
+멈춘 까닭 why: `user` · `time` · `full`. 줄 칸(E · P · M)과 M 코드 표는 `rec/RecFormat.kt` 머리 주석이 정본이다.
+조각은 메모리에만 있다(앱이 죽으면 사라진다). 진단 화면(MainActivity)에서도 같은 고리로 적는다.
+
 ## 앱이 펜을 가로채는 조건
 open 이고 lock 이 아니며, 사건에 STYLUS/ERASER 포인터가 있고 그 DOWN 위치가 rect 안일 때(clip 이 오면 clip 안이기도 해야 한다 — 0.3.7 부터, 확대한 그림이 위 메뉴를 덮어도 메뉴는 웹이 받는다). 손가락만 있으면 통째로 WebView(두 손가락 확대 · 이동 그대로). 펜이 떠난 지 0.6초 안의 손가락과 touchMajor 가 큰 손바닥은 버린다.
 

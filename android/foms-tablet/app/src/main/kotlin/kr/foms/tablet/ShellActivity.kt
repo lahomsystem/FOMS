@@ -52,6 +52,7 @@ import kr.foms.tablet.diag.WinTouch
 import kr.foms.tablet.diag.noteEvent
 import kr.foms.tablet.diag.noteHover
 import kr.foms.tablet.ink.ShellInk
+import kr.foms.tablet.rec.Rec
 import kr.foms.tablet.update.SelfUpdate
 import org.json.JSONObject
 import java.io.File
@@ -453,7 +454,8 @@ class ShellActivity : Activity() {
     // ── 숨은 메뉴 ────────────────────────────────────────────────────────────────
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        val open = ev.actionMasked == MotionEvent.ACTION_DOWN && countCornerTap(ev)
+        Rec.touch(ev) // 0.4.2: 펜 점 단위 녹화(꺼져 있으면 불린 하나 읽기뿐). super 가 사건을 바꾸기 전에 적는다
+        val open =ev.actionMasked == MotionEvent.ACTION_DOWN && countCornerTap(ev)
         val handled = super.dispatchTouchEvent(ev)
         WinTouch.noteEvent(ev) // 0.3.9: 손날이 어떤 종류로 오는지 펜 기록에 적는다
         if (open) showHiddenMenu()
@@ -461,6 +463,7 @@ class ShellActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        Rec.generic(ev) // 0.4.2: 펜 점 단위 녹화
         PenGap.noteHover(ev) // 0.4.1: 펜 UP ~ 다음 DOWN 사이 HOVER 신호를 센다
         return super.dispatchGenericMotionEvent(ev)
     }
