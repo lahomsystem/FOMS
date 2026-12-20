@@ -1,13 +1,24 @@
 """Completion dashboard API: search q + focus_order must not depend on browse window."""
 
+import json
 from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.whole_document_sql import assert_thin_read, capture_reads, whole_document_refs
 from tests.support.whole_document_sql import self_check as _whole_document_self_check
-from tests.support.whole_document_sql import whole_document_refs
+
+# 초성 찾기 1번 읽기 허용 목록(SQLite 꼴) — 맞춰 볼 칸 일곱과 parties.customer 가지 하나.
+CHOSUNG_FIRST_READ_COLUMNS = [
+    "orders.id AS orders_id", "orders.customer_name AS orders_customer_name", "orders.phone AS orders_phone",
+    "orders.erp_phone_digits AS orders_erp_phone_digits", "orders.product AS orders_product",
+    "orders.address AS orders_address", "orders.manager_name AS orders_manager_name",
+    "JSON_QUOTE(JSON_EXTRACT(JSON_QUOTE(JSON_EXTRACT(orders.structured_data, ?)), ?)) AS customer_branch",
+]
+CHOSUNG_FIRST_READ_NAMES = ["orders_id", "orders_customer_name", "orders_phone", "orders_erp_phone_digits",
+                            "orders_product", "orders_address", "orders_manager_name", "customer_branch"]
 
 
 def _login(client, username: str = "completion_search_user") -> None:
@@ -336,26 +347,26 @@ def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
         for i in range(30):
             _mk_order(f"가나다{i}" if i < 3 else f"마바사{i}")
         db_session.commit()
-        statements: list[str] = []
-        engine = db_session.get_bind()
-
-        def _grab(conn, cursor, statement, parameters, context, executemany):
-            statements.append(statement)
-
-        event.listen(engine, "before_cursor_execute", _grab)
-        try:
-            found = dash._load_completion_orders(db_session, search_q="ㄱㄴㄷ")
-        finally:
-            event.remove(engine, "before_cursor_execute", _grab)
+        found, reads = capture_reads(db_session.get_bind(),
+                                     lambda: dash._load_completion_orders(db_session, search_q="ㄱㄴㄷ"))
         assert len(found) == 3
-        order_selects = [s for s in statements if "FROM orders" in s and s.lstrip().upper().startswith("SELECT")]
+        order_selects = [r for r in reads if "FROM orders" in r.sql and r.sql.lstrip().upper().startswith("SELECT")]
         assert len(order_selects) == 2
-        # 1번: 맞춰 볼 칸만(parties.customer 가지). 통째 문서를 다른 이름 · 함수로 감싸 실어도 잡는다.
-        assert whole_document_refs(order_selects[0]) == [], order_selects[0]
-        assert whole_document_refs(order_selects[1])   # 2번: 맞은 주문만 줄째
-        assert " IN " in order_selects[1].split("WHERE", 1)[1]
+        # 1번: 허용 목록 그대로 — 맞춰 볼 칸 일곱과 parties.customer 가지 하나. 칸을 하나라도 더 싣거나
+        # 경로를 바꾸면 깨지고, 받은 값도 그 칸 값뿐이다.
+        first = order_selects[0]
+        assert_thin_read(first, columns=CHOSUNG_FIRST_READ_COLUMNS, binds=['$."parties"', '$."customer"'],
+                         names=CHOSUNG_FIRST_READ_NAMES)
+        assert len(first.rows) == 30
+        for row in first.rows:
+            order = db_session.get(Order, row[0])
+            assert row[1:7] == (order.customer_name, order.phone, order.erp_phone_digits, order.product,
+                                order.address, order.manager_name)
+            assert json.loads(row[7]) == order.structured_data["parties"]["customer"]
+        assert whole_document_refs(order_selects[1].sql)   # 2번: 맞은 주문만 줄째
+        assert " IN " in order_selects[1].sql.split("WHERE", 1)[1]
 
 
 def test_whole_document_detector_catches_renamed_and_wrapped_columns() -> None:
-    """통째 문서 찾기 도우미 자체 확인 — 이름을 바꾸거나 함수로 감싸 실어도 잡는다."""
+    """얇은 읽기 허용 목록 도우미 자체 확인 — 정해 둔 칸만 통과하고, 통째 문서를 어떤 꼴로 실어도 막는다."""
     _whole_document_self_check()

@@ -15,17 +15,33 @@ from __future__ import annotations
 import json
 
 import pytest
-from sqlalchemy import event, select
+import copy
+
+from sqlalchemy import event, insert, select
 
 import foms.services.orders.dashboard_control_tower as ct
 from foms.services import settlement_source as ss
-from models import Order
+from models import Order, OrderScheduleDate
 from tests.domains.tower_price_helpers import (
     DATE_SETS,
+    MONTH,
+    PUSH_VARIANTS,
+    TOWER_SHAPES,
     old_construction_amount_parts,
     seed_tower_orders,
 )
-from tests.support.whole_document_sql import whole_document_refs
+from tests.support.whole_document_sql import (
+    capture_reads,
+    from_subquery_select_list,
+    select_list,
+    whole_document_refs,
+)
+
+# 금액 읽기 허용 목록 — (날짜, 주문 번호) 짝 · 주문별 시공일 · 얇은 문서 안쪽 원본.
+PAIR_READ_COLUMNS = ["order_schedule_dates.date AS order_schedule_dates_date", "orders.id AS orders_id"]
+DATES_READ_COLUMNS = ["DISTINCT order_schedule_dates.order_id AS order_schedule_dates_order_id",
+                      "order_schedule_dates.date AS order_schedule_dates_date"]
+THIN_INNER_COLUMNS = ["orders.id AS id", "orders.structured_data #> '{}'::text[] AS sd"]
 
 
 @pytest.fixture
@@ -87,11 +103,59 @@ def test_amount_reads_never_select_the_document_body(sql_projection, pg_engine):
     assert len(others) == 3
     thin = [sql for sql in seen if "JSON_OBJECT(" in sql]
     assert len(thin) == 1 and thin[0] in others, "얇은 문서 읽기는 한 번"
-    assert thin[0].count("#> '{}'") == 1 and "OFFSET" in thin[0].upper()
-    # 통째 문서가 들어가는 자리는 얇은 문서의 안쪽 원본(``#> '{}' AS sd``) 하나뿐이다. 이름을 바꾸거나
-    # 함수로 감싸(``coalesce(orders.structured_data, …) AS full``) 한 칸 더 실어도 여기서 깨진다.
-    refs = [ref for sql in others for ref in whole_document_refs(sql)]
-    assert len(refs) == 1 and "#> '{}'" in refs[0] and refs[0] in thin[0], refs
+    # 허용 목록 — 금액 읽기 셋은 정해 둔 칸만 싣는다. 이름을 바꾸든 함수 · 바인드로 감싸든
+    # 칸을 하나라도 더 실으면 여기서 깨진다(얇은 문서 원본 ``#> '{}' AS sd`` 는 하위 질의 안에서만 쓴다).
+    assert [select_list(sql) for sql in others if sql is not thin[0]] == [PAIR_READ_COLUMNS, DATES_READ_COLUMNS]
+    assert_thin_document_read(thin[0])
+
+
+def assert_thin_document_read(sql):
+    """얇은 문서 읽기 허용 목록 — 바깥은 번호 · 얇은 문서 두 칸, 안쪽 하위 질의는 번호 · 원본 두 칸뿐이다."""
+    outer = select_list(sql)
+    assert len(outer) == 2 and outer[0] == "settle_src.id" and outer[1].endswith(" AS structured_data"), outer
+    assert from_subquery_select_list(sql) == THIN_INNER_COLUMNS
+    assert sql.count("#> '{}'") == 1 and "OFFSET" in sql.upper()
+
+
+def _seed_many_orders(session, count):
+    """주문 ``count`` 건(표본 문서를 돌려 가며)과 이달 시공일 줄을 한 번에 넣는다(운영 한 달 333건보다 많게)."""
+    shapes = [sd for sd in TOWER_SHAPES.values() if isinstance(sd, dict)]
+    pushes = list(PUSH_VARIANTS.values())
+    values = []
+    for i in range(count):
+        doc = copy.deepcopy(shapes[i % len(shapes)])
+        doc.update(copy.deepcopy(pushes[i % len(pushes)]))
+        doc["memo_long"] = "긴 메모 " * 200  # 금액과 상관없는 무거운 가지 — 얇은 문서에 실리면 안 된다
+        values.append({"received_date": "2026-11-01", "customer_name": f"TWR-many-{i}", "phone": "010-0000-0000",
+                       "address": "서울", "product": "붙박이장", "status": "PRODUCTION",
+                       "erp_stage_code": "PRODUCTION", "is_erp_order": True, "structured_data": doc})
+    ids = list(session.scalars(insert(Order).returning(Order.id), values))
+    session.execute(insert(OrderScheduleDate), [
+        {"order_id": oid, "kind": "construction", "date": MONTH[i % len(MONTH)], "source": "beta_schedule"}
+        for i, oid in enumerate(ids)])
+    session.flush()
+    return ids
+
+
+def test_many_orders_still_read_thin_documents_once(sql_projection):
+    """주문이 수백 건(400)이어도 얇은 문서 읽기 한 번 — 많을 때만 통째로 읽고 파이썬에서 깎는 길을 막는다.
+
+    받은 문서는 파이썬 정본과 같고, 무거운 가지(``memo_long``)는 DB 가 돌려준 값 어디에도 없다.
+    """
+    session = sql_projection
+    ids = _seed_many_orders(session, 400)
+    base = ct._tower_base_query(session, None)
+    full = dict(session.execute(select(Order.id, Order.structured_data).where(Order.id.in_(ids))).all())
+    docs, reads = capture_reads(session.get_bind(), lambda: ct._thin_price_documents(base, ids))
+    assert len(reads) == 1, [r.sql[:120] for r in reads]
+    assert_thin_document_read(reads[0].sql)
+    assert reads[0].names == ["id", "structured_data"] and len(reads[0].rows) == 400
+    for oid, doc in reads[0].rows:
+        assert doc == ss.project_settlement_sd(full[oid], ct.TOWER_PRICE_SD_SPEC), oid
+        assert "memo_long" not in json.dumps(doc, ensure_ascii=False)
+    assert docs == dict(reads[0].rows)
+    month = ct._construction_amount_parts(base, MONTH)
+    assert month[1] > 0 and month == old_construction_amount_parts(base, MONTH)
 
 
 def test_thin_price_documents_are_exactly_the_projection(sql_projection):
@@ -99,7 +163,11 @@ def test_thin_price_documents_are_exactly_the_projection(sql_projection):
     session = sql_projection
     ids = seed_tower_orders(session)
     full = dict(session.execute(select(Order.id, Order.structured_data).where(Order.id.in_(ids))).all())
-    thin = ct._thin_price_documents(ct._tower_base_query(session, None), ids)
+    thin, reads = capture_reads(session.get_bind(),
+                                lambda: ct._thin_price_documents(ct._tower_base_query(session, None), ids))
+    assert len(reads) == 1 and reads[0].names == ["id", "structured_data"], [r.names for r in reads]
+    assert_thin_document_read(reads[0].sql)
+    assert dict(reads[0].rows) == thin
     assert set(thin) == set(ids)
     for oid, doc in thin.items():
         assert doc == ss.project_settlement_sd(full[oid], ct.TOWER_PRICE_SD_SPEC), oid

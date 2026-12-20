@@ -275,3 +275,30 @@ def test_prefilter_condition_is_not_narrower_than_python_rule(app) -> None:
             log = db_session.get(Order, oid).structured_data["shipment"]["as_log"]
             assert isinstance(log, list) and any(isinstance(e, dict) and e.get("type") == "verdict" for e in log)
         assert ids  # 표본이 비지 않았다
+
+
+def test_first_read_is_only_the_as_log_branch(app) -> None:
+    """첫 읽기는 허용 목록 그대로다 — 주문 번호와 as_log 가지 하나, 받은 값도 그 가지뿐이다.
+
+    칸을 하나라도 더 싣거나(표 이름 없는 칸 · 다른 이름 · 함수로 감싼 문서) 경로를 바꾸면(shipment 통째)
+    깨진다. AS 담당 계정 · 일반 직원 모두 같은 첫 읽기를 낸다.
+    """
+    import json
+
+    from tests.support.whole_document_sql import assert_thin_read, capture_reads
+
+    with app.app_context():
+        ids = seed_prefilter_samples(db_session, "FR")
+        db_session.commit()
+        logs = {oid: db_session.get(Order, oid).structured_data["shipment"]["as_log"] for oid in ids.values()}
+        boss = _user("av_fr_boss", "첫읽기AS", as_installer=True)
+        staff = _user("av_fr_staff", "김대수", role="STAFF", team="CS")
+        for user in (boss, staff):
+            _, reads = capture_reads(db_session.get_bind(),
+                                     lambda: av.load_as_visits(db_session, user, today=TODAY, period=""))
+            first = reads[0]
+            as_log_col = "JSON_QUOTE(JSON_EXTRACT(JSON_QUOTE(JSON_EXTRACT(orders.structured_data, ?)), ?)) AS anon_1"
+            assert_thin_read(first, columns=["orders.id AS orders_id", as_log_col],
+                             binds=['$."shipment"', '$."as_log"'], names=["orders_id", "anon_1"])
+            got = {oid: json.loads(raw) for oid, raw in first.rows}
+            assert got == logs, user.username

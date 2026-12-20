@@ -6,12 +6,20 @@ SQLite 시험은 ``structured_data["parties"]["customer"]`` 가 JSON 글자로 �
 """
 from __future__ import annotations
 
-from sqlalchemy import event
-
 from foms.api.cs import dashboard as dash
 from foms.services.cs.completion_chosung_scan import completion_order_matches_query, load_chosung_matches
 from models import Order
-from tests.support.whole_document_sql import whole_document_refs
+from tests.support.whole_document_sql import assert_thin_read, capture_reads, whole_document_refs
+
+# 1번 읽기 허용 목록 — 맞춰 볼 칸 일곱과 parties.customer 가지 하나.
+FIRST_READ_COLUMNS = [
+    "orders.id AS orders_id", "orders.customer_name AS orders_customer_name", "orders.phone AS orders_phone",
+    "orders.erp_phone_digits AS orders_erp_phone_digits", "orders.product AS orders_product",
+    "orders.address AS orders_address", "orders.manager_name AS orders_manager_name",
+    "(orders.structured_data -> %(structured_data_1)s) -> %(param_1)s AS customer_branch",
+]
+FIRST_READ_NAMES = ["orders_id", "orders_customer_name", "orders_phone", "orders_erp_phone_digits",
+                    "orders_product", "orders_address", "orders_manager_name", "customer_branch"]
 
 
 def _mk(session, name, *, phone="010-2000-0000", address="서울", product="붙박이", manager=None, sd="auto"):
@@ -47,23 +55,28 @@ def test_chosung_new_path_matches_old_path_on_postgres(pg_session):
     assert [o.customer_name for o in load_chosung_matches(base, "ㅅㅇㅈ")] == ["다른이름"]
 
 
+def _branch(sd):
+    """PostgreSQL ``(sd -> 'parties') -> 'customer'`` 와 같은 값 — 객체가 아니면 NULL."""
+    parties = sd.get("parties") if isinstance(sd, dict) else None
+    return parties.get("customer") if isinstance(parties, dict) else None
+
+
 def test_chosung_first_read_never_carries_the_whole_document(pg_session):
-    """1번 읽기(최신 2,000건)는 문서 통째를 어떤 이름 · 어떤 함수로도 싣지 않는다. 2번 읽기만 줄째다."""
-    _mk(pg_session, "홍길동")
-    _mk(pg_session, "무관한사람", address="부산", product="책장")
+    """1번 읽기(최신 2,000건)는 허용 목록 그대로다 — 정해 둔 칸 · 경로만, DB 가 돌려준 값도 그 칸 값뿐이다.
+
+    칸 목록 글자 · 경로 바인드 값 · 돌려받은 칸 이름을 맞대고, 받은 줄을 표본에서 계산한 줄과 맞댄다.
+    통째 문서를 어떤 이름 · 함수 · 바인드로 한 칸 더 싣거나 경로를 바꾸면 깨진다. 2번 읽기만 줄째다.
+    """
+    made = [_mk(pg_session, "홍길동"), _mk(pg_session, "무관한사람", address="부산", product="책장"),
+            _mk(pg_session, "가나다라", sd={"parties": {"customer": "문자열"}}),
+            _mk(pg_session, "가나다사", sd=None), _mk(pg_session, "가나다아", sd={"parties": ["x"]})]
     pg_session.flush()
-    seen: list[str] = []
-
-    def grab(conn, cursor, statement, *args):
-        seen.append(statement)
-
-    engine = pg_session.get_bind()
-    event.listen(engine, "before_cursor_execute", grab)
-    try:
-        found = load_chosung_matches(dash._completion_base_query(pg_session), "ㅎㄱㄷ")
-    finally:
-        event.remove(engine, "before_cursor_execute", grab)
+    found, reads = capture_reads(pg_session.get_bind(),
+                                 lambda: load_chosung_matches(dash._completion_base_query(pg_session), "ㅎㄱㄷ"))
     assert [o.customer_name for o in found] == ["홍길동"]
-    assert len(seen) == 2, seen
-    assert "->" in seen[0] and whole_document_refs(seen[0]) == [], seen[0]
-    assert whole_document_refs(seen[1]) and " IN " in seen[1].split("WHERE", 1)[1]
+    assert len(reads) == 2, [r.sql for r in reads]
+    assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=["parties", "customer"], names=FIRST_READ_NAMES)
+    want = [(o.id, o.customer_name, o.phone, o.erp_phone_digits, o.product, o.address, o.manager_name,
+             _branch(o.structured_data)) for o in sorted(made, key=lambda o: o.id, reverse=True)]
+    assert reads[0].rows == want
+    assert whole_document_refs(reads[1].sql) and " IN " in reads[1].sql.split("WHERE", 1)[1]

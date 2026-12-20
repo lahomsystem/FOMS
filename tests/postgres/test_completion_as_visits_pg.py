@@ -9,14 +9,24 @@ from __future__ import annotations
 import datetime
 from types import SimpleNamespace
 
-from sqlalchemy import event
-
 from foms.services.cs import completion_as_visits as av
 from tests.domains.test_completion_as_visits import seed_prefilter_samples
-from tests.support.whole_document_sql import whole_document_refs
+from tests.support.whole_document_sql import (
+    assert_thin_read,
+    capture_reads,
+    select_list,
+    whole_document_refs,
+)
 
 TODAY = datetime.date(2026, 12, 16)
 ADMIN = SimpleNamespace(as_installer=True, name="관리자", username="pg_admin")
+# AS 담당이 아닌 일반 직원(기사 본인) — 화면은 누가 부르든 같은 첫 읽기를 내야 한다.
+STAFF = SimpleNamespace(as_installer=False, name="김대수", username="pg_kim", role="STAFF", team="CS", id=None)
+# 첫 읽기 허용 목록 — 주문 번호와 as_log 가지 하나. 칸을 하나라도 더 싣거나 경로가 바뀌면 깨진다.
+FIRST_READ_COLUMNS = ["orders.id AS orders_id",
+                      "(orders.structured_data -> %(structured_data_1)s) -> %(param_1)s AS anon_1"]
+FIRST_READ_BINDS = ["shipment", "as_log"]
+FIRST_READ_NAMES = ["orders_id", "anon_1"]
 
 
 def _ids(rows):
@@ -39,24 +49,12 @@ def test_verdict_prefilter_gives_same_lines_in_same_order(pg_session):
 
 def _capture(pg_session, call):
     """``call()`` 동안 나간 SQL 문장과, 문장마다 DB 가 돌려준 줄 수를 모은다."""
-    statements: list[str] = []
-    counts: list[int] = []
+    _, reads = capture_reads(pg_session.get_bind(), call)
+    return [r.sql for r in reads], [r.rowcount for r in reads]
 
-    def before(conn, cursor, statement, *args):
-        statements.append(statement)
 
-    def after(conn, cursor, statement, params, context, executemany):
-        counts.append(cursor.rowcount)
-
-    engine = pg_session.get_bind()
-    event.listen(engine, "before_cursor_execute", before)
-    event.listen(engine, "after_cursor_execute", after)
-    try:
-        call()
-    finally:
-        event.remove(engine, "before_cursor_execute", before)
-        event.remove(engine, "after_cursor_execute", after)
-    return statements, counts
+def _has_verdict_record(log) -> bool:
+    return isinstance(log, list) and any(isinstance(e, dict) and e.get("type") == "verdict" for e in log)
 
 
 def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
@@ -81,8 +79,38 @@ def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
     assert len(off) == 2, off
     assert "@>" in on[0] and not any("@>" in sql for sql in off)
     for first in (on[0], off[0]):
-        assert "->" in first and whole_document_refs(first) == [], first
+        assert select_list(first) == FIRST_READ_COLUMNS, first
     assert whole_document_refs(on[1]) and whole_document_refs(off[1])
+
+
+def test_first_read_is_only_the_verdict_as_log_for_every_caller(pg_session):
+    """화면 그대로(범위 거르기 없음 · 미리 거르기 기본값) 누가 불러도 첫 읽기는 허용 목록 그대로다.
+
+    칸 목록 글자 · 경로 바인드 값 · 돌려받은 칸이 정해 둔 그대로이고, DB 가 실제로 돌려준 값이
+    판정 기록 든 주문의 as_log 와 정확히 같다(통째 문서 · shipment 가지 · 판정 없는 주문이 섞이면 깨진다).
+    시험 DB 는 시험마다 거래를 되돌리는 새 DB 라, 범위 거르기 없이 불러도 이 표본만 보인다.
+    """
+    ids = seed_prefilter_samples(pg_session, "PGALL")
+    pg_session.flush()
+    from models import Order
+
+    logs = {oid: pg_session.get(Order, oid).structured_data["shipment"]["as_log"] for oid in ids.values()}
+    with_verdict = {oid for oid, log in logs.items() if _has_verdict_record(log)}
+    assert len(with_verdict) == 5 and len(ids) - len(with_verdict) >= 5
+    cases = [dict(period=""), dict(period="recent"), dict(period="older"), dict(period="", query_text="PGALL-rounds"),
+             dict(period="recent", query_text="없는 이름"), dict(period="", focus_order_id=ids["rounds"]),
+             dict(period="older", focus_order_id=ids["memo_only"])]
+    for user in (ADMIN, STAFF):
+        for kwargs in cases:
+            _, reads = capture_reads(pg_session.get_bind(),
+                                     lambda: av.load_as_visits(pg_session, user, today=TODAY, **kwargs))
+            first = reads[0]
+            assert_thin_read(first, columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
+            focus = kwargs.get("focus_order_id")
+            want = {oid for oid in with_verdict if not focus or oid == focus}
+            got = dict(first.rows)
+            assert set(got) == want, (user.username, kwargs, sorted(got), sorted(want))
+            assert all(got[oid] == logs[oid] for oid in got), (user.username, kwargs)
 
 
 def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
