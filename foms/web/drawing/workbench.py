@@ -878,6 +878,18 @@ def _row_latest_fields(
     }
 
 
+def _detail_order_brief(o: Any, sd: Mapping[str, Any]) -> str:
+    """상세 머리 둘째 줄 — 시공일 · 제품 · 주소(사장님 12-20 "어떤 주문 건인지도 알아야지")."""
+    names = [str((it.get('product_name') or '').strip()) for it in active_items(sd)
+             if isinstance(it, dict) and (it.get('product_name') or '').strip()]
+    product = (names[0] + (f' 외 {len(names) - 1}' if len(names) > 1 else '')) if names else ''
+    when = _resolve_construction_date_display(o, sd)
+    if len(when) == 10 and when[4] == '-':  # 2026-12-24 → 12/24(목록 줄과 같은 짧은 꼴)
+        when = f'{int(when[5:7])}/{int(when[8:10])}'
+    parts = [f'시공 {when}' if when else '시공일 미정', product, str(getattr(o, 'address', '') or '').strip()]
+    return ' · '.join(p for p in parts if p)
+
+
 def _row_summary_fields(
     o: Any,
     sd: Mapping[str, Any],
@@ -1942,6 +1954,7 @@ def erp_drawing_workbench_detail(order_id):
         drawing_status_label=status_label,
         next_action=next_action,
         customer_name=customer_name,
+        order_brief=_detail_order_brief(order, s_data),
         manager_name=manager_name,
         assignee_text=assignee_text,
         drawing_files=drawing_files,
