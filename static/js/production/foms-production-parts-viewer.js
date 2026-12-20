@@ -229,7 +229,7 @@
     var card = state.list[state.index];
     if (!card || btn.disabled) { return; }
     btn.disabled = true;
-    bound.penLoad = window.FomsPen ? Promise.resolve() : bound.penLoad || ['data-pp-pen-live', 'data-pp-pen-erase', 'data-pp-pen-ink', 'data-pp-pen-touch', 'data-pp-pen-mag', 'data-pp-pen-mag-fwd', 'data-pp-pen-js'].reduce(function (p, k) { return p.then(function () { return addScript(btn.getAttribute(k)); }); }, Promise.resolve());
+    bound.penLoad = window.FomsPen ? Promise.resolve() : bound.penLoad || ['data-pp-pen-live', 'data-pp-pen-erase', 'data-pp-pen-white', 'data-pp-pen-ink', 'data-pp-pen-touch', 'data-pp-pen-mag', 'data-pp-pen-mag-fwd', 'data-pp-pen-js'].reduce(function (p, k) { return p.then(function () { return addScript(btn.getAttribute(k)); }); }, Promise.resolve());
     bound.penLoad.then(function () {
       btn.disabled = false;
       if (!window.FomsPen || viewer.hidden || state.list[state.index] !== card) { return; } // 받는 사이 닫거나 장을 넘김

@@ -43,8 +43,8 @@ def test_markup_button_after_tools_and_pad_starts_off():
         assert word in pad
     assert 'data-pp-mag-zoom="3" aria-pressed="true"' in pad and 'data-pp-mag-zoom="2" aria-pressed="false"' in pad
     assert t.index("<section class=\"pp-mag\"") > t.rindex("{% if pen_w %}")  # 쓰기 문을 지난 사람만(꺼짐이면 바이트 그대로)
-    assert "foms-production-pen-mag.js') }}?v=20261219c" in t and "foms-production-pen-native.js') }}?v=20261220a" in t
-    assert "foms-production-pen-mag-fwd.js') }}?v=20261216a" in t  # 12-16 c: 칸에서 쓴 화살표 · 글을 칸에서도(pen-mag-fwd.js)
+    assert "foms-production-pen-mag.js') }}?v=20261220w" in t and "foms-production-pen-native.js') }}?v=20261220w" in t
+    assert "foms-production-pen-mag-fwd.js') }}?v=20261220w" in t  # 12-20 w: 칸에서 그린 흰 네모도 · 12-16 c: 칸에서 쓴 화살표 · 글을 칸에서도(pen-mag-fwd.js)
 
 
 def test_viewer_loads_mag_between_touch_and_pen():
@@ -149,7 +149,7 @@ def test_mag_off_gives_no_view_and_plain_width(tmp_path):
 def test_thin_rule_matches_server():
     def thin(w: float, z: int) -> float:  # pen-mag.js thin 과 같은 셈
         return max(0.2, round(w / z * 20) / 20)
-    assert [thin(24, z) for z in (2, 3, 4)] == [12, 8, 6]  # 형광펜(서버 HIGHLIGHT_WIDTHS 24 · 12 · 8 · 6)
+    assert [thin(24, z) for z in (2, 3, 4)] == [12, 8, 6]  # 형광펜 기본 24 ÷ 배율(서버는 0.2 ~ 40 · 0.05 칸)
     assert thin(5, 3) == 1.65 and thin(1, 4) == 0.25 and thin(0.5, 4) == 0.2
     assert "Math.max(0.2, Math.round(w / c.zoom * 20) / 20)" in _read(MAG)
 

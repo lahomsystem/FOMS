@@ -23,7 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_live_checks.js"
-FILES = ["static/js/production/foms-production-pen-live.js", "static/js/production/foms-production-pen-erase.js", "static/js/production/foms-production-pen-ink.js"]
+FILES = ["static/js/production/foms-production-pen-live.js", "static/js/production/foms-production-pen-erase.js",
+         "static/js/production/foms-production-pen-white.js", "static/js/production/foms-production-pen-ink.js"]  # 12-20 화이트(pen-white.js)는 ink 앞
 # 저장되는 값 지문(DATA_KEYS) — 곡선 바꾸기 바로 앞 코드(3d120bcd7 의 pen-live.js · pen-ink.js)로 같은 STEPS 를 돌려 얻었다. 값이 한 글자라도 바뀌면 깨진다.
 OLD_DATA_DIGEST = "ace07b0f51ab57261c4870d7493e3220a578bdaf3fcf386d53ce92ff461d98af"
 # 그리기까지 넣은 지문(VALUE_KEYS — SVG path · PNG 그리기 줄) — 12-10 중점 곡선 코드로 얻었다. 그리는 법이 바뀌면 깨진다.

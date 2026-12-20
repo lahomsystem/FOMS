@@ -5,7 +5,7 @@
  * 좌표 = 가로 1478 기준(세로는 그림 비율). rect · clientX 는 보이는 px 라 쓰는 층 rect 와의 비로 바꾼다(화면 크기 배율 · 확대와 상관없다).
  * 층 자리 = 그림의 배치 크기(offset* — 배율 전 CSS px), 확대 transform 은 zoom 파일이 그림과 같이 붙인다. 지우개 = 크기 원에 닿은 것 통째로(판정 pen-erase.js).
  * 한 개의 꼴(서버 약속 §3-2): pen {type, points, stroke, strokeWidth, opacity?(형광펜 0.4)} · arrow {type, points 넷, stroke, strokeWidth} ·
- * text {type, x, y, text(40자), fill, fontSize}. 받는 값 한도를 여기서도 지킨다: 색 넷 · 굵기 넷 · 2만 개 · 한 선 값 2,000(넘으면 이어서 새 선).
+ * text {type, x, y, text(40자), fill, fontSize} · rect {type, x, y, w, h, fill}(화이트 네모 — 형광 색 · 굵기 · 화이트는 pen-white.js). 한도: 2만 개 · 한 선 값 2,000(넘으면 이어서 새 선).
  * PNG 는 화면 밖 캔버스에 펜 기록만 그린다(도면 그림을 안 그려 캔버스가 잠기지 않는다 — 서버가 원본 위에 얹는다). */
 (function () {
   'use strict';
@@ -15,8 +15,8 @@
   var BASE_W = 1478;
   var COLORS = ['#e11d1d', '#1c62d6', '#000000'];
   var WIDTH = { min: 1, max: 9, step: 0.5 }; function okWidth(v) { return typeof v === 'number' && isFinite(v) && v >= 0.2 && v <= WIDTH.max && Math.abs(v * 20 - Math.round(v * 20)) < 1e-6; } // 펜 굵기 밀대(12-16 사장님 "밀대 하나" · "가장 가늘게 1") — 서버 drawing_note_write._width 와 같은 범위(받는 쪽 0.2 ~ 9 · 0.05 칸, 밀대는 WIDTH 1 ~ 9)
-  var MARKER = { stroke: '#ffd400', strokeWidth: 24, opacity: 0.4 };
-  var TOOLS = ['pen', 'marker', 'text', 'arrow', 'erase'];
+  var W = null; // pen-white.js(형광펜 색 · 굵기, 화이트 붓 · 네모) — create 때 잡는다(받는 차례 = 이 파일 앞)
+  var TOOLS = ['pen', 'marker', 'text', 'arrow', 'erase', 'white'];
   var MAX_OBJS = 20000;
   var MAX_NUMS = 2000; // 한 선의 points 값 개수 — 서버 한도(한 선 2,000점) 안에서 끊고 이어서 새 선
   var MAX_TEXT = 40;
@@ -46,7 +46,7 @@
   function valid(o) { // 받은 기록(GET) 중 그릴 수 있는 꼴만(값 한도는 서버가 이미 본 것)
     if (!o || typeof o !== 'object') { return false; }
     if (o.type === 'text') { return typeof o.text === 'string' && isFinite(o.x) && isFinite(o.y); }
-    return (o.type === 'pen' || o.type === 'arrow') && Array.isArray(o.points) && o.points.length >= 4;
+    return o.type === 'rect' ? !!W && W.ok(o) : (o.type === 'pen' || o.type === 'arrow') && Array.isArray(o.points) && o.points.length >= 4;
   }
   function trace(g, pts, k, line) { // 캔버스 길 — 선은 화면 SVG 와 같은 중점 곡선(pen-live.js trace), 화살촉만 곧은 선
     g.beginPath();
@@ -56,7 +56,7 @@
   function stroke2d(g, o, k) { // 투명 PNG 한 개
     g.save();
     g.globalAlpha = o.opacity || 1;
-    if (o.type === 'text') {
+    if (o.type === 'rect') { W.fill2d(g, o, k); } else if (o.type === 'text') {
       g.fillStyle = o.fill;
       g.font = '700 ' + (o.fontSize * k) + 'px ' + FAMILY;
       g.fillText(o.text, o.x * k, o.y * k);
@@ -73,11 +73,11 @@
   }
 
   function create(opts) {
-    var stage = opts.stage;
+    W = window.FomsPenWhite; var stage = opts.stage;
     var img = opts.img;
     var text = opts.text || null;
     var s = { objs: [], rev: 0, saved: 0, seq: 0, px: 1, hist: [], redo: [], tool: 'pen', color: COLORS[0], width: 5, eraser: window.FomsPenErase ? window.FomsPenErase.load() : 'normal', enabled: false, dead: false,
-      active: null, svg: null, lastG: null, base: { w: BASE_W, h: Math.round(BASE_W * 0.7) }, natural: { w: BASE_W, h: 0 }, textAt: null };
+      active: null, svg: null, lastG: null, base: { w: BASE_W, h: Math.round(BASE_W * 0.7) }, natural: { w: BASE_W, h: 0 }, textAt: null }; W.init(s);
     function changed() { if (opts.onChange) { opts.onChange(); } }
     function gate(k, e, a) { var t = window.FomsPenTouch; return t ? t[k](e, a) : 'ok'; } // 닿음 문(foms-production-pen-touch.js — 펜 끝이 닿아 있을 때만)
     function rub(e) { var t = window.FomsPenTouch; return !!(t && t.rub && t.rub(e)); } // 펜 지우개 단추로 닿음 — 그 닿음 하나만 지우개(고른 도구 · 단추 꼴 그대로)
@@ -85,6 +85,7 @@
     // ── 그리기 ──
     function draw(o, i) {
       var g = svgEl('g', { 'data-pp-o': i });
+      if (o.type === 'rect') { g.appendChild(W.svg(o, svgEl)); return g; } // 화이트 네모(pen-white.js)
       if (o.type === 'text') {
         var t = g.appendChild(svgEl('text', { x: o.x, y: o.y, fill: o.fill, 'font-size': o.fontSize, 'font-weight': 700, 'font-family': FAMILY }));
         t.textContent = o.text;
@@ -160,7 +161,7 @@
     }
     function startObj(p) {
       if (s.tool === 'arrow') { return { type: 'arrow', points: [p[0], p[1], p[0], p[1]], stroke: s.color, strokeWidth: s.width }; }
-      if (s.tool === 'marker') { return { type: 'pen', points: [p[0], p[1]], stroke: MARKER.stroke, strokeWidth: MARKER.strokeWidth, opacity: MARKER.opacity }; }
+      if (s.tool === 'marker' || s.tool === 'white') { return W.start(s, p); } // 형광펜 · 화이트(pen-white.js)
       return { type: 'pen', points: [p[0], p[1]], stroke: s.color, strokeWidth: s.width };
     }
     function down(e) {
@@ -177,7 +178,7 @@
       push();
       s.active.obj = startObj(p);
       s.objs.push(s.active.obj);
-      live.begin(s.active); // 쓰는 동안은 캔버스에만(pen-live.js) — SVG 는 뗄 때
+      if (s.active.obj.type === 'rect') { paint(); } else { live.begin(s.active); } // 쓰는 동안은 캔버스에만(pen-live.js) — SVG 는 뗄 때. 화이트 네모는 SVG 네모 하나를 고친다
     }
     function addPoint(a, p) {
       var pts = a.obj.points;
@@ -200,13 +201,8 @@
       e.preventDefault();
       if (a.tool === 'erase') { erase(e); return; }
       if (!a.obj) { return; }
-      if (a.obj.type === 'arrow') {
-        var q = pt(e);
-        a.obj.points[2] = q[0];
-        a.obj.points[3] = q[1];
-        live.move(a, e);
-        return;
-      }
+      if (a.obj.type === 'rect') { W.drag(a.obj, a.at, pt(e), s.lastG); return; } // 화이트 네모 — 누른 자리 ~ 지금 자리
+      if (a.obj.type === 'arrow') { var q = pt(e); a.obj.points[2] = q[0]; a.obj.points[3] = q[1]; live.move(a, e); return; }
       var list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       (list.length ? list : [e]).forEach(function (ev) { addPoint(a, pt(ev)); });
       live.move(a, e); // 점이 안 늘어도 — 지난 예측 꼬리를 지운다(꺾는 자리에 꼬리가 남지 않게)
@@ -218,8 +214,8 @@
       if (a.tool === 'text') { if (e.type === 'pointerup') { openText(a); } return; }
       var o = a.obj;
       if (o && o.type === 'pen' && o.points.length === 2) { o.points.push(r1(o.points[0] + 0.5), r1(o.points[1] + 0.5)); } // 콕 찍은 점
-      if (o && o.type === 'arrow' && Math.abs(o.points[2] - o.points[0]) + Math.abs(o.points[3] - o.points[1]) < 16) {
-        back(s.hist.pop() || []); // 너무 짧은 화살표는 버린다
+      if (W.small(o) || (o && o.type === 'arrow' && Math.abs(o.points[2] - o.points[0]) + Math.abs(o.points[3] - o.points[1]) < 16)) {
+        back(s.hist.pop() || []); // 너무 짧은 화살표 · 너무 작은 네모는 버린다
       }
       live.end(a);
     }
@@ -283,8 +279,8 @@
       mount: mount, fit: fit, toPng: toPng, undo: undo, redo: redo, destroy: destroy, commitText: commitText,
       dropText: function () { if (text) { text.value = ''; } commitText(); },
       enable: function (yes) { s.enabled = !!yes; },
-      set: function (k, v) { if ((k === 'tool' && TOOLS.indexOf(v) >= 0) || (k === 'color' && COLORS.indexOf(v) >= 0) || (k === 'width' && okWidth(v)) || (k === 'eraser' && window.FomsPenErase && window.FomsPenErase.has(v))) { commitText(); s[k] = v; if (k === 'eraser') { window.FomsPenErase.save(v); } } },
-      get: function (k) { return s[k]; },
+      set: function (k, v) { if (W.set(s, k, v)) { commitText(); return; } if ((k === 'tool' && TOOLS.indexOf(v) >= 0) || (k === 'color' && COLORS.indexOf(v) >= 0) || (k === 'width' && okWidth(v)) || (k === 'eraser' && window.FomsPenErase && window.FomsPenErase.has(v))) { commitText(); s[k] = v; if (k === 'eraser') { window.FomsPenErase.save(v); } } },
+      get: function (k) { return W.get(s, k); },
       canUndo: function () { return s.hist.length > 0; },
       canRedo: function () { return s.redo.length > 0; },
       dirty: function () { return s.rev !== s.saved; },

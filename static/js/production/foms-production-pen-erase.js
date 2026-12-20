@@ -2,7 +2,7 @@
  * 보기 JS(foms-production-parts-viewer.js)가 [기록 쓰기]를 처음 누를 때 foms-production-pen-ink.js 보다 먼저 받는다.
  * 쓰는 판(pen-ink.js) 과 돋보기 판(pen-mag.js) 이 같은 판정(at)을 부른다 — 두 벌 만들지 않는다.
  * 크기 = 화면에 보이는 반지름 CSS px(작게 6 · 보통 16 · 크게 32). 화면 확대와 상관없이 손끝 느낌이 같도록 기록 좌표로 바꿔 쓴다.
- * 판정은 기하 — 지우개 원이 선(펜 · 형광펜 · 화살표 = 선분 거리 ≤ 반지름 + 굵기 반) 이나 글 상자에 닿으면 그 하나를 통째로 지운다.
+ * 판정은 기하 — 지우개 원이 선(펜 · 형광펜 · 화살표 · 화이트 붓 = 선분 거리 ≤ 반지름 + 굵기 반) 이나 글 상자 · 화이트 네모에 닿으면 그 하나를 통째로 지운다.
  * 고른 크기는 이 기기에만 남긴다(localStorage — 못 쓰면 보통). */
 (function () {
   'use strict';
@@ -44,19 +44,20 @@
     for (var i = objs.length - 1; i >= 0; i -= 1) {
       var o = objs[i];
       if (!o) { continue; }
-      if (o.type === 'text' ? touchText(o, x, y, r) : touchLine(o.points || [], (o.points || []).length, x, y, r + (o.strokeWidth || 0) / 2)) { out.push(i); }
+      if (o.type === 'rect' ? !!window.FomsPenWhite && window.FomsPenWhite.hit(o, x, y, r) : o.type === 'text' ? touchText(o, x, y, r) : touchLine(o.points || [], (o.points || []).length, x, y, r + (o.strokeWidth || 0) / 2)) { out.push(i); }
     }
     return out;
   }
   // k = 화면 1px 이 기록 좌표로 얼마 · key = 크기 이름
   function at(objs, x, y, key, k) { return hits(objs, x, y, SIZES[has(key) ? key : 'normal'] * k); }
-  // 도구 줄 맞추기 — 지우개면 크기 단추 셋을 보이고 굵기 밀대를 숨긴다. 형광펜은 굵기를 못 고른다(흐리게)
-  function sync(v, tool, key) {
+  // 도구 줄 맞추기 — 지우개면 크기 단추 셋을 보이고 굵기 밀대를 숨긴다. 형광펜 색 · 화이트 붓/네모 · 밀대 범위는 pen-white.js(mode = 화이트 붓 · 네모)
+  function sync(v, tool, key, mode) {
     var q = function (s) { return v.querySelector(s); };
     var sizes = q('[data-pp-eraser-sizes]'), slider = q('[data-pp-width-slider]'), box = q('[data-pp-widths]');
     if (sizes) { sizes.hidden = tool !== 'erase'; }
     if (slider) { slider.hidden = tool === 'erase'; }
-    if (box) { box.classList.toggle('is-off', tool === 'marker'); }
+    if (box) { box.classList.remove('is-off'); } // 12-20 형광펜도 굵기를 고른다
+    if (window.FomsPenWhite) { window.FomsPenWhite.sync(v, tool, mode); }
     Array.prototype.forEach.call(v.querySelectorAll('[data-pp-eraser]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pp-eraser') === key ? 'true' : 'false'); });
   }
 

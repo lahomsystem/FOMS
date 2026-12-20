@@ -18,6 +18,7 @@
   --pp-ink-red: #e11d1d;
   --pp-ink-blue: #1c62d6;
   --pp-ink-black: #000000;
+  --pp-hl-yellow: #ffd400; --pp-hl-green: #22e06b; --pp-hl-pink: #ff5fb4; /* 형광펜 세 색(12-20) — pen-white.js MARKERS 와 같은 값 */
 }
 
 /* ── 카드 · 작업 시트 작은 그림 딱지 "생산 기록"(§6-4) ── */
@@ -80,10 +81,16 @@
 .pp-sw--red { --pp-sw: var(--pp-ink-red); }
 .pp-sw--blue { --pp-sw: var(--pp-ink-blue); }
 .pp-sw--black { --pp-sw: var(--pp-ink-black); }
+.pp-sw[hidden] { display: none; } /* 형광펜 세 색(12-20 사장님 답 "노랑 · 초록 · 분홍") — 형광펜일 때만 빨강 · 파랑 · 검정 자리에(pen-white.js) */
+.pp-sw--hl-yellow { --pp-sw: var(--pp-hl-yellow); }
+.pp-sw--hl-green { --pp-sw: var(--pp-hl-green); }
+.pp-sw--hl-pink { --pp-sw: var(--pp-hl-pink); }
 /* 굵기 밀대(12-16 사장님 "밀대 하나" · 1 ~ 9) — 옛 단추 셋 자리(120px) 그대로, 옆 점 = 지금 화면에서 그어질 실제 굵기 */
 .pp-wkit { min-width: 120px; gap: 4px; }
 .pp-wsl { display: inline-flex; align-items: center; gap: 4px; width: 120px; } /* 굵기 밀대 묶음 — 지우개면 숨고 그 자리에 크기 단추 셋(작게 · 보통 · 크게, 12-19 사장님) */
 .pp-wsl[hidden] { display: none; }
+/* 화이트 붓이면 [붓 · 네모]가 밀대 옆에 붙는다 — 도면팀 화면(157px)도 생산 폭 120px 로 줄여 태블릿 1280 폭 머리 줄 한 줄을 지킨다(12-20) */
+.pp-wkit:has(> [data-pp-white-modes]:not([hidden])) .pp-wsl { width: 120px; }
 .pp-wr { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--pp-pen); cursor: pointer; touch-action: none; }
 .pp-wdot { flex: 0 0 24px; width: 24px; height: 24px; }
 .pp-wdot circle { fill: var(--pp-pen-fg); }

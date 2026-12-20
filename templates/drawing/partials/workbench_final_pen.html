@@ -4,14 +4,15 @@
     인라인 style · 인라인 script 없음 — 제어는 맨 아래에서 받는 static/js/drawing/foms-drawing-final-pen.js(펜 엔진 · 확대 JS · CSS 는 처음 누를 때). -#}
 <div class="dw-fp-host" data-dw-final-pen data-order-id="{{ order.id }}" hidden
   data-css-parts="{{ url_for('static', filename='css/contexts/production/parts.css') }}?v=20261219b"
-  data-css-pen="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261220a"
+  data-css-pen="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261220w"
   data-js-live="{{ url_for('static', filename='js/production/foms-production-pen-live.js') }}?v=20261210a"
-  data-js-erase="{{ url_for('static', filename='js/production/foms-production-pen-erase.js') }}?v=20261219c"
-  data-js-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261219c"
+  data-js-erase="{{ url_for('static', filename='js/production/foms-production-pen-erase.js') }}?v=20261220w"
+  data-js-white="{{ url_for('static', filename='js/production/foms-production-pen-white.js') }}?v=20261220w"
+  data-js-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261220w"
   data-js-touch="{{ url_for('static', filename='js/production/foms-production-pen-touch.js') }}?v=20261217b"
-  data-js-mag="{{ url_for('static', filename='js/production/foms-production-pen-mag.js') }}?v=20261219c"
-  data-js-mag-fwd="{{ url_for('static', filename='js/production/foms-production-pen-mag-fwd.js') }}?v=20261216a"
-  data-js-native="{{ url_for('static', filename='js/production/foms-production-pen-native.js') }}?v=20261220a"
+  data-js-mag="{{ url_for('static', filename='js/production/foms-production-pen-mag.js') }}?v=20261220w"
+  data-js-mag-fwd="{{ url_for('static', filename='js/production/foms-production-pen-mag-fwd.js') }}?v=20261220w"
+  data-js-native="{{ url_for('static', filename='js/production/foms-production-pen-native.js') }}?v=20261220w"
   data-js-zoom="{{ url_for('static', filename='js/drawing/foms-drawing-final-pen-zoom.js') }}?v=20261219a">
 <div class="foms-prod-page">
 <div class="pp-view pp-view--pen is-pen-edit" role="dialog" aria-modal="true" aria-label="최종 도면 확인" data-pp-viewer>
@@ -21,12 +22,12 @@
       <span class="pp-pttl">최종 확인</span>
       <span class="pp-seg pp-psheets" role="group" aria-label="도면" data-dw-fp-sheets></span>
       <span class="pp-psp"></span>
-      <span class="pp-seg" role="group" data-pp-tools><button type="button" data-pp-tool="pen" aria-pressed="true">펜</button><button type="button" data-pp-tool="marker" aria-pressed="false">형광펜</button><button type="button" data-pp-tool="text" aria-pressed="false">텍스트</button><button type="button" data-pp-tool="arrow" aria-pressed="false">화살표</button><button type="button" data-pp-tool="erase" aria-pressed="false">지우개</button></span>
+      <span class="pp-seg" role="group" data-pp-tools><button type="button" data-pp-tool="pen" aria-pressed="true">펜</button><button type="button" data-pp-tool="marker" aria-pressed="false">형광펜</button><button type="button" data-pp-tool="text" aria-pressed="false">텍스트</button><button type="button" data-pp-tool="arrow" aria-pressed="false">화살표</button><button type="button" data-pp-tool="erase" aria-pressed="false">지우개</button><button type="button" data-pp-tool="white" aria-pressed="false">화이트</button></span>
       <button type="button" class="pp-pb pp-mag-tog" data-pp-mag-toggle aria-pressed="false">돋보기</button>
       <button type="button" class="pp-pb pp-pb--icon" data-pp-pen="undo" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
       <button type="button" class="pp-pb pp-pb--icon" data-pp-pen="redo" aria-label="다시 하기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
-      <span class="pp-pkit" data-pp-colors><button type="button" class="pp-sw pp-sw--red" data-pp-color="#e11d1d" aria-label="빨강" aria-pressed="true"></button><button type="button" class="pp-sw pp-sw--blue" data-pp-color="#1c62d6" aria-label="파랑" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--black" data-pp-color="#000000" aria-label="검정" aria-pressed="false"></button></span>
-      <span class="pp-pkit pp-wkit" data-pp-widths><span class="pp-wsl" data-pp-width-slider><input type="range" class="pp-wr" data-pp-width-range min="1" max="9" step="0.5" value="5" aria-label="펜 굵기"><svg class="pp-wdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" data-pp-width-dot></circle></svg></span><span class="pp-seg" role="group" aria-label="지우개 크기" data-pp-eraser-sizes hidden><button type="button" data-pp-eraser="small" aria-pressed="false">작게</button><button type="button" data-pp-eraser="normal" aria-pressed="true">보통</button><button type="button" data-pp-eraser="large" aria-pressed="false">크게</button></span></span>
+      <span class="pp-pkit" data-pp-colors><button type="button" class="pp-sw pp-sw--red" data-pp-color="#e11d1d" aria-label="빨강" aria-pressed="true"></button><button type="button" class="pp-sw pp-sw--blue" data-pp-color="#1c62d6" aria-label="파랑" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--black" data-pp-color="#000000" aria-label="검정" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--hl-yellow" data-pp-color="#ffd400" aria-label="노랑" aria-pressed="false" hidden></button><button type="button" class="pp-sw pp-sw--hl-green" data-pp-color="#22e06b" aria-label="초록" aria-pressed="false" hidden></button><button type="button" class="pp-sw pp-sw--hl-pink" data-pp-color="#ff5fb4" aria-label="분홍" aria-pressed="false" hidden></button></span>
+      <span class="pp-pkit pp-wkit" data-pp-widths><span class="pp-wsl" data-pp-width-slider><input type="range" class="pp-wr" data-pp-width-range min="1" max="9" step="0.5" value="5" aria-label="펜 굵기"><svg class="pp-wdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" data-pp-width-dot></circle></svg></span><span class="pp-seg" role="group" aria-label="지우개 크기" data-pp-eraser-sizes hidden><button type="button" data-pp-eraser="small" aria-pressed="false">작게</button><button type="button" data-pp-eraser="normal" aria-pressed="true">보통</button><button type="button" data-pp-eraser="large" aria-pressed="false">크게</button></span><span class="pp-seg" role="group" aria-label="화이트" data-pp-white-modes hidden><button type="button" data-pp-wmode="brush" aria-pressed="true">붓</button><button type="button" data-pp-wmode="rect" aria-pressed="false">네모</button></span></span>
       <span class="pp-psp"></span>
       <button type="button" class="pp-pb" data-pp-pen="fit">100%</button>
       <button type="button" class="pp-pb pp-pb--pri" data-pp-pen="save" disabled>최종 도면으로 저장</button>
@@ -53,4 +54,4 @@
 </div>
 </div>
 </div>
-<script src="{{ url_for('static', filename='js/drawing/foms-drawing-final-pen.js') }}?v=20261219b" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/foms-drawing-final-pen.js') }}?v=20261220w" defer></script>
