@@ -203,3 +203,72 @@ def test_new_path_matches_old_path_and_skips_out_of_period_orders(app) -> None:
         assert {r["order_id"] for r in rows} == want
         assert len(full_reads) == 1
         assert {p for p in full_reads[0] if isinstance(p, int)} == want
+
+
+def _verdict(vid, ts, verdict="resolved", round_no=1, **extra):
+    return {"id": vid, "ts": ts, "by": "사무실", "type": "verdict", "round": round_no, "verdict": verdict, "text": "", **extra}
+
+
+def seed_prefilter_samples(session, tag):
+    """옛 길 · 새 길 맞대기용 표본 — 판정 없음 · 지운 판정 · 30일 안팎 · 회차 여러 번 · 목록 아닌 as_log."""
+    shapes = {
+        "none": [{"id": "c1", "ts": "2026-12-15T10:00:00", "type": "completion", "round": 1}],
+        "deleted": [_verdict("d1", "2026-12-15T10:00:00", deleted=True)],
+        "recent": [_verdict("r1", "2026-12-15T10:00:00")],
+        "older": [_verdict("o1", "2026-10-01T10:00:00")],
+        "rounds": [_verdict("m1", "2026-12-10T10:00:00", "unresolved", 1), _verdict("m2", "2026-12-14T10:00:00", "resolved", 2),
+                   _verdict("m3", "2026-09-01T10:00:00", "resolved", 3)],
+        "bad_value": [_verdict("b1", "2026-12-15T10:00:00", verdict="maybe")],
+        "not_list": {"type": "verdict"},
+        "text_log": "verdict",
+        "empty": [],
+    }
+    ids = {}
+    for key, log in shapes.items():
+        order = Order(received_date="2026-12-01", customer_name=f"{tag}-{key}", phone="010-1111-2222", address="Suwon",
+                      product="붙박이", status="AS_COMPLETED", is_erp_order=True, as_axis_status="resolved",
+                      structured_data={"parties": {"customer": {"name": f"{tag}-{key}"}},
+                                       "shipment": {"as_log": log, "construction_workers": ["김대수"]}})
+        session.add(order)
+        session.flush()
+        ids[key] = order.id
+    return ids
+
+
+def _line_ids(rows):
+    return [r["id"] for r in rows]
+
+
+def test_prefilter_on_off_same_lines(app) -> None:
+    """미리 거르는 길과 안 거르는 길의 줄 목록이 순서까지 같다(기간 · 찾는 말 · 주문 하나만 보기 포함)."""
+    with app.app_context():
+        ids = seed_prefilter_samples(db_session, "PF")
+        db_session.commit()
+        admin = _user("av_pf_admin", "관리자PF", as_installer=True)
+        cases = [dict(period=""), dict(period="recent"), dict(period="older"), dict(period="", query_text="PF-rounds"),
+                 dict(period="", focus_order_id=ids["rounds"]), dict(period="", focus_order_id=ids["not_list"])]
+        for kwargs in cases:
+            new = av.load_as_visits(db_session, admin, today=TODAY, prefilter=True, **kwargs)
+            old = av.load_as_visits(db_session, admin, today=TODAY, prefilter=False, **kwargs)
+            assert _line_ids(new) == _line_ids(old), kwargs
+        everything = av.load_as_visits(db_session, admin, today=TODAY, period="")
+        by_order = {}
+        for r in everything:
+            by_order.setdefault(r["order_id"], []).append(r["round"])
+        assert sorted(by_order[ids["rounds"]]) == [1, 2, 3]
+        assert ids["recent"] in by_order and ids["older"] in by_order
+        for key in ("none", "deleted", "bad_value", "not_list", "text_log", "empty"):
+            assert ids[key] not in by_order, key
+
+
+def test_prefilter_condition_is_not_narrower_than_python_rule(app) -> None:
+    """DB 조건(as_log 가 목록이고 type 이 정확히 verdict 인 기록이 있다)은 줄이 생기는 주문을 하나도 빠뜨리지 않는다."""
+    with app.app_context():
+        ids = seed_prefilter_samples(db_session, "PN")
+        db_session.commit()
+        admin = _user("av_pn_admin", "관리자PN", as_installer=True)
+        rows = av.load_as_visits(db_session, admin, today=TODAY, period="", prefilter=False)
+        for oid in {r["order_id"] for r in rows}:
+            log = db_session.get(Order, oid).structured_data["shipment"]["as_log"]
+            assert isinstance(log, list) and any(isinstance(e, dict) and e.get("type") == "verdict" for e in log)
+        assert ids  # 표본이 비지 않았다

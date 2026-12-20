@@ -11,6 +11,9 @@ import json
 import logging
 from typing import Any
 
+from sqlalchemy import literal
+from sqlalchemy.dialects.postgresql import JSONB
+
 from foms.services.as_content_safety import as_content_html_to_text, combined_as_content_text
 from foms.services.cs import completion_feed as feed
 from foms.services.datetime_kst import format_datetime_kst
@@ -25,6 +28,7 @@ logger = logging.getLogger(__name__)
 VERDICT_TYPE = "verdict"
 COMPLETION_TYPE = "completion"
 MAX_PHOTOS_PER_VISIT = 12
+_VERDICT_PROBE = literal([{"type": VERDICT_TYPE}], type_=JSONB)  # as_log 안에 판정 기록이 있는지 묻는 조각
 
 
 def as_log_entries(sd: dict[str, Any]) -> list[dict[str, Any]]:
@@ -163,13 +167,18 @@ def attach_photos(db: Any, rows: list[dict[str, Any]], view_url: Any) -> None:
 
 
 def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = "", scope_filter: Any = None,
-                   focus_order_id: int | None = None, query_text: str = "", view_url: Any = None) -> list[dict[str, Any]]:
+                   focus_order_id: int | None = None, query_text: str = "", view_url: Any = None,
+                   prefilter: bool = True) -> list[dict[str, Any]]:
     """기간 안의 AS 판정 기록을 줄로 만든다(날짜 늦은 순). ``scope_filter(query)`` 는 사람 · 협력사 범위."""
     q = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.as_axis_status.isnot(None))
     if scope_filter is not None:
         q = scope_filter(q)
     if focus_order_id:
         q = q.filter(Order.id == focus_order_id)
+    if prefilter and db.get_bind().dialect.name == "postgresql":
+        # 판정 기록이 든 주문만 DB 가 먼저 거른다. 느슨한 조건이다 — 지운 기록 · 판정 값 · 날짜 · 기간은
+        # 아래 파이썬 판정이 그대로 맡는다(줄이 되려면 type 이 정확히 "verdict" 인 기록이 있어야 하므로 더 좁지 않다).
+        q = q.filter(Order.structured_data["shipment"]["as_log"].op("@>")(_VERDICT_PROBE))
     slim = q.with_entities(Order.id, Order.structured_data["shipment"]["as_log"]).all()
     # 줄이 되는 조건(판정 값 · 날짜 · 기간)은 모두 as_log 안에 있다. 기간에 줄이 생길 주문만 통째로 읽어,
     # 판정 기록이 해마다 쌓여도 "최근 30일" 화면이 읽는 양이 늘지 않게 한다(2026-12-19).

@@ -27,6 +27,12 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 from foms.services.cs import completion_as_visits as as_visits_svc
 from foms.services.cs import completion_feed as feed
+from foms.services.cs.completion_chosung_scan import (  # noqa: F401 — 재내보내기
+    COMPLETION_CHOSUNG_SCAN_LIMIT as _COMPLETION_CHOSUNG_SCAN_LIMIT,
+    COMPLETION_SEARCH_LIMIT as _COMPLETION_SEARCH_LIMIT,
+    completion_order_matches_query as _completion_order_matches_query,
+    load_chosung_matches as _load_chosung_matches,
+)
 from foms.services.datetime_kst import get_today_kst
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.erp_permissions import (
@@ -35,13 +41,7 @@ from foms.services.erp_permissions import (
     mine_membership_clause,
 )
 from foms.services.erp_policy import ORDER_SETTLEMENT_ALERT_TARGET_STATUSES
-from foms.services.foms_unified_search import (
-    _matches_phone,
-    _order_customer_name,
-    _order_phone,
-    is_chosung_query,
-    matches_query,
-)
+from foms.services.foms_unified_search import is_chosung_query
 from foms.services.request_utils import get_search_query_arg
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.files.list_thumb import list_thumb_url
@@ -62,9 +62,7 @@ COMPLETION_PHOTO_CATEGORIES = (CONSTRUCTION_CATEGORY, AS_CATEGORY)
 # 무검색 브라우즈: 최근 N건만 (성능·리뷰 큐 UX)
 _COMPLETION_BROWSE_LIMIT = 200
 # 검색(q) 결과 상한 — SQL 필터 후 cap (창 밖 누락 없음, 동명 다수만 제한)
-_COMPLETION_SEARCH_LIMIT = 500
-# 초성 검색: Python 스캔 상한 (completion 전체가 이보다 크면 별도 인덱스 필요)
-_COMPLETION_CHOSUNG_SCAN_LIMIT = 2000
+# 초성 검색의 훑기 상한과 맞춤 규칙은 `foms/services/cs/completion_chosung_scan.py`.
 
 
 def _apply_mine_filter(query, user, *, mine_only: bool):
@@ -117,18 +115,6 @@ def _completion_base_query(db):
     )
 
 
-def _completion_order_matches_query(order: Order, query: str) -> bool:
-    """Python-side match for chosung and post-filter parity with unified search."""
-    if matches_query(_order_customer_name(order), query):
-        return True
-    if _matches_phone(_order_phone(order), order.erp_phone_digits, query):
-        return True
-    for field in (str(order.id), order.product, order.address, order.manager_name):
-        if matches_query(field, query):
-            return True
-    return False
-
-
 def _load_completion_orders(
     db,
     *,
@@ -165,15 +151,7 @@ def _load_completion_orders(
 
     if trimmed_q:
         if is_chosung_query(trimmed_q):
-            candidates = (
-                base.order_by(Order.id.desc())
-                .limit(_COMPLETION_CHOSUNG_SCAN_LIMIT)
-                .all()
-            )
-            orders = [
-                order for order in candidates
-                if _completion_order_matches_query(order, trimmed_q)
-            ][: _COMPLETION_SEARCH_LIMIT]
+            orders = _load_chosung_matches(base, trimmed_q)
         else:
             # 낱말마다 AND(어순 무관) — 공백만 지운 한 덩어리는 "용인시 수지구" 를 늘 0건으로
             # 만들었다(2026-09-29). 낱말 규칙은 통합 검색과 같다(search_query_tokens).
