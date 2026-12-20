@@ -97,8 +97,20 @@
   // 이 파일은 조각을 갈 때마다 다시 실행된다 — 전역 리스너는 completion-as-visit.js 가 한 번만 붙이고, 일은 ns 의 지금 함수가 맡는다.
   ns.onViewerPop = function () {
     if (hist.expectPop) { hist.expectPop = false; unkeep(); return; }
+    // 위에 공통 크게 보기 창이 떠 있으면 '뒤로'는 그 창부터 닫는다. 아래 창은 그대로 두고 기록을 다시 쌓아
+    // 다음 '뒤로'가 아래 창을 닫게 한다(사장님 2026-12-20 '둘 다 고쳐' — 큰 사진이 남아 화면이 멈춘 듯 보였다).
+    if (viewer && globalViewerOpen()) {
+      window.GlobalImageViewer.close();
+      hist.pushed = false;
+      pushViewerState();
+      return;
+    }
     if (viewer) { closeViewer(true); unkeep(); }
   };
+  function globalViewerOpen() {
+    return !!(window.GlobalImageViewer && window.GlobalImageViewer.close &&
+      document.querySelector('#global-image-viewer[aria-hidden="false"]'));
+  }
   // 셸이 다른 화면으로 바꾸면 몸(body)에 붙인 창 · 작은 창을 함께 치운다(다른 화면엔 이 CSS 가 없다).
   ns.onViewerSwap = function () {
     closeViewer(true);
