@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 r"""함수 길이 래칫 계약 (코드 정리 1단계 — docs/specs/2026-12-06-code-cleanup_SPEC.md).
 
 100줄을 넘는 파이썬 함수는 읽기도 시험하기도 어렵다. 이 계약은 그 규칙을 **동결 래칫**으로

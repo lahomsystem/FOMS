@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """런타임 로그 위생 회귀 테스트.
 
 커버:

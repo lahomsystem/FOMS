@@ -10,6 +10,20 @@
 
 ---
 
+### [2026-12-17] 휴대폰 알림 글에 무슨 일인지까지 싣고, 누르면 그 일 화면으로 — 09-30 "고객 이름 · 주문번호만"을 넓힘
+- **키워드**: Web Push, push_text, type_catalog, notifications.facts, link_target, /erp/notifications/<id>/open, 잠금화면, 겹침 줄이기, push_overlap, 긴급 [주문 열기]
+- **결정**: ① 알림 row 에 정해진 종류 · 정해진 항목만 담는 `facts` 칸을 두고(날짜 · 도면 장 번호 · 바뀐 항목 이름 · 개수 · 직원 이름 20자), 잠금 화면 글은 이것으로 "무슨 일 · 고객"을 쓴다. 주소 · 사유 · 메모 같은 자유 글은 계속 싣지 않는다. ② 누를 곳은 저장하지 않고 `/erp/notifications/<id>/open` 이 누르는 순간 폰/PC 와 받는 팀을 보고 정한다(같은 사이트 경로만). ③ 같은 사람 · 같은 주문 · 같은 묶음 · 2분 안 알림은 앞선 것만 울리고(긴급 제외) 나머지는 `push_overlap_skipped` 로 남긴다. ④ 생산 주문 변경(시공일 · 품목 취소 · 주문 취소)은 생산팀 + 담당 영업, 도면 바뀜은 생산팀만, 도면팀 "바로 반영"은 종 목록에만 둔다. ⑤ 긴급 알림 빨간 창에 [주문 열기].
+- **이유**: 사장님 요청(2026-12-17) — 알림 글이 "확인이 필요한 새 알림" 처럼 두루뭉술하고 눌러도 엉뚱한 화면으로 갔다. 잠금 화면에 날짜 · 도면 번호 · 항목 이름 · 직원 이름이 보이는 것은 사장님이 질문 창에서 "둘 다 함"으로 감수했다.
+- **영향**: 설계서 `docs/specs/2026-12-17-notification-text-and-link_SPEC.md`, `foms/services/notifications/{facts,link_target,type_catalog,push_text,push_overlap,push_sender}.py`, `foms/web/notification_open.py`, 마이그레이션 `notiffacts_01`.
+
+### [2026-12-11] 시안 그대로 · 처음 지시 지키기 — 글로 부탁하지 않고 작업 카드와 훅으로 막는다
+- **결정**: ① 저장소 파일을 처음 고칠 때 가벼운 작업 카드가 저절로 열리고, 사장님 글은 받는 즉시 장부에 적는다. 큰 일 사유(spec · planner · new-screen · screens≥3 · files≥10 · mockup)가 서면 원문 · 시안 칸 · 목표 기준이 없는 고치기를 막는다. ② 판정은 만든 쪽이 아니라 판정 일꾼(`mockup-judge`, 고치기 도구 없음)만 하고, 훅이 그 보고를 카드에 옮긴다. ③ 압축 · 새 창 뒤에는 원문을 출처 문장과 함께 다시 넣는다. ④ 처음엔 `log` 로 돌리고, 7일 뒤 헛막음이 20% 아래면 `enforce` 로 바꾼다. ⑤ 한자 규칙은 "한자 글자는 쓰지 않는다 — 한자말은 쓴다"로 고친다. ⑥ 브라우저는 시안 비교 · 시험은 Playwright, 진짜 브라우저 문제 · 바깥 조사는 Aside 로 나눈다. ⑦ 포콕 스킬은 통째로 깔지 않고 네 가지만 우리 식으로 들인다.
+- **왜**: 큰 작업 결과가 처음 설계 · 시안과 달라지고, 구현 중에 처음 지시를 잊고, 결과 수준이 떨어졌다. 글로 된 규칙은 압축 · 일꾼 넘김에서 새고, 만든 쪽이 스스로 매기면 늘 후하게 나온다(바깥 근거 §1.4).
+- **사장님 결정(글자 그대로)**: 2026-12-11 "등급제를 폐기" · "늘 열고, 큰 일이면 더 검사 (추천)" · "6판 고치고 바로 만들기 (추천)" · "aside가 더 직접 컨트롤 할 수 있는 범위가 넓을텐데?" · 한자는 한문 글자만 쓰지 말라는 뜻(한자말은 써도 됨).
+- **되돌리기**: `docs/harness/policy/order_gate.json` 의 방식을 `off` 로(훅은 남고 아무것도 안 함), 또는 U20 훅 등록 커밋 revert.
+- **영향**: `.claude/hooks/orderkeep/*`, `.claude/hooks/order_hook.py`, `.claude/agents/{fixer,reviewer,planner,mockup-judge}.md`, `tools/harness/{task_card*,order_*,promote_open_card}.py`, `tools/qa/*`, `CLAUDE.md`, `AGENTS.md`, `docs/design/mockups/README.md`. 정본 `docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md`
+- **키워드**: orderkeep, task_card, mockup-judge, mockup_compare, order_gate, hanja, aside-browser, pocock
+
 ### [2026-12-09] 푸시 전 smoke 를 바뀐 파일로 고르는 가벼운 방식으로 되돌리고, 올리기에 줄을 세운다 — 09-22 "타깃 목록 없앰"을 뒤집음
 - **결정**: ① `pre_push_smoke.ps1` 기본을 바뀐 파일 이름이 나오는 시험만 고르는 방식(`tools/harness/smoke_select.py`)으로 바꾼다. 넓게 닿는 파일이거나 고를 수 없으면 전체로 돈다. ruff 를 새로 넣었다. `-Full` · `FOMS_SMOKE_FULL=1` 이면 예전 전체다. ② 새 명령 `python tools/harness/deploy_push.py` 가 받기 · 맞추기 · 섞임 검사 · push 만 잠금 안에서 한 창씩 하고, 거절되면 두 번 다시 시도한다. ③ ci · harness-ci · postgres-lane 은 deploy 에서 커밋마다 끝까지 돈다(묶음에 sha). perf-gate 취소는 `ci_watch` 가 뒤 커밋 것으로 대신 본다.
 - **왜**: 여러 창이 deploy 에 올리며 거절당하고 CI 가 취소돼 한 번 올리는 데 11~20분이 걸렸다. 09-22 에 목록을 없앤 까닭은 손으로 고른 목록이 낡아서 못 잡았기 때문인데, 이번에는 바뀐 파일에서 기계가 고른다. 지난 빨간불 30건에 견줘 보니 커밋이 직접 낸 빨간불 16건을 모두 잡았고, 놓친 4건은 날짜 · 흔들림 시험이었다.

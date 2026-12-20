@@ -63,11 +63,14 @@ def _picture(order: Order, key: str, *, deleted: bool = False) -> OrderAttachmen
 
 
 def _note(order: Order, key: str, *, sheet: str | None, no: int, attachment: OrderAttachment | None = None,
-          version: int = 1, by: str = "김재단") -> None:
+          version: int = 1, by: str = "김재단", owner: User | None = None,
+          at: datetime.datetime = datetime.datetime(2026, 11, 27, 7, 40)) -> None:
+    """기록 한 줄 — 주인(``owner``)을 안 주면 ``by`` 이름의 생산팀 직원을 새로 만들어 주인으로(사람마다 한 줄)."""
+    owner = owner or _user(by)
     db_session.add(ProductionDrawingNote(order_id=order.id, drawing_key=key, sheet_id=sheet, drawing_no=no, objects=[{"type": "pen"}],
                                          base_w=1478, base_h=1040, version=version, updated_by_name=by,
-                                         attachment_id=attachment.id if attachment else None,
-                                         updated_at=datetime.datetime(2026, 11, 27, 7, 40)))
+                                         owner_user_id=owner.id, owner_name=by,
+                                         attachment_id=attachment.id if attachment else None, updated_at=at))
     db_session.commit()
 
 
@@ -123,9 +126,12 @@ def test_board_cards_carry_note_and_old_twin(app, monkeypatch):
     assert reads_on == 1  # 켬 = 판 한 번에 한 번
     a, b, c, d = (cards[k] for k in ("orders/7/drawing/a2.png", "orders/7/drawing/b2.png", "orders/7/drawing/c2.png",
                                       "orders/8/drawing/d2.png"))
-    assert a["note"] == {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": f"/api/files/view/{current.storage_key}"}
-    assert a["note_old"] is False
-    assert (b["note"], b["note_old"]) == (None, True)  # 같은 시트(s-b)의 옛 key 기록
+    owner_id = db_session.query(ProductionDrawingNote.owner_user_id).filter_by(drawing_key="orders/7/drawing/a2.png").scalar()
+    note_id = db_session.query(ProductionDrawingNote.id).filter_by(drawing_key="orders/7/drawing/a2.png").scalar()
+    assert a["note"] == {"id": note_id, "owner_id": owner_id, "version": 3, "by": "김재단", "at": "11/27 16:40",
+                         "view_url": f"/api/files/view/{current.storage_key}"}
+    assert a["notes"] == [a["note"]] and a["note_old"] is False
+    assert (b["note"], b["notes"], b["note_old"]) == (None, [], True)  # 같은 시트(s-b)의 옛 key 기록
     assert (c["note"], c["note_old"]) == (None, True)  # 시트 없는 장 = 같은 번호(3)
     assert (d["note"], d["note_old"]) == (None, False)  # 대조군: 다른 시트(s-x)의 옛 1번 기록은 아니다
 
@@ -186,6 +192,28 @@ def test_sheet_page_shows_composed_picture_first_for_first_viewer(app, client, m
         sess["user_id"], sess["username"], sess["role"] = viewer.id, viewer.username, viewer.role
     html = client.get(f"/erp/production/sheet/{order_id}").get_data(as_text=True)
     assert f'data-foms-sheet-dwg-main src="{composed}"' in html
+
+
+def test_two_people_on_one_sheet_list_latest_first_and_show_mine_first(app, monkeypatch):
+    """사람마다 한 장(설계서 2026-12-19 §5-2) — 카드 · 시트 모두 목록은 늦게 저장한 순, 처음 보일 기록은 내 것 → 없으면 가장 최근."""
+    monkeypatch.setenv(SWITCH, "on")
+    key = "orders/11/drawing/a.png"
+    order = _order("정하늘", [{"key": key, "filename": "a.png", "sheet_id": "s1"}])
+    kim, oh, park = _user("김재단", first=True), _user("오재단", first=True), _user("박반장", first=True)
+    kim_pic = _picture(order, f"orders/{order.id}/production/kim.png")
+    oh_pic = _picture(order, f"orders/{order.id}/production/oh.png")
+    _note(order, key, sheet="s1", no=1, attachment=kim_pic, by="김재단", owner=kim, at=datetime.datetime(2026, 11, 27, 7, 40))
+    _note(order, key, sheet="s1", no=1, attachment=oh_pic, by="오재단", owner=oh, at=datetime.datetime(2026, 11, 27, 8, 5))
+    card, reads = _counting(lambda: _cards(kim)[key])
+    assert reads == 1  # 두 사람 기록이어도 판 한 번에 한 번
+    assert [(n["owner_id"], n["by"], n["at"]) for n in card["notes"]] == [(oh.id, "오재단", "11/27 17:05"), (kim.id, "김재단", "11/27 16:40")]
+    assert card["note"]["owner_id"] == kim.id  # 내 기록이 먼저(가장 최근이 아니어도)
+    assert _cards(park)[key]["note"]["owner_id"] == oh.id  # 내 기록 없음 → 가장 최근
+    sheet = build_production_sheet_view(db_session, order, kim, full=True, notes=True)["drawing_files"][0]
+    assert [n["by"] for n in sheet["notes"]] == ["오재단", "김재단"]
+    assert sheet["view"] == f"/api/files/view/{kim_pic.storage_key}"  # 먼저 보기 = 내 기록 그림
+    sheet_park = build_production_sheet_view(db_session, order, park, full=True, notes=True)["drawing_files"][0]
+    assert sheet_park["view"] == f"/api/files/view/{oh_pic.storage_key}"
 
 
 # --------------------------------------------------------------------------- #

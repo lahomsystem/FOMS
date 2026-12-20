@@ -20,7 +20,7 @@ def _load_session_start():
     saved = sys.modules.get("shared_utils")
     sys.path.insert(0, str(HOOKS))
     try:
-        spec = importlib.util.spec_from_file_location("session_start_stale_ut", HOOKS / "session_start.py")
+        spec = importlib.util.spec_from_file_location("session_start_stale_ut", HOOKS / "session_start_drift.py")
         assert spec and spec.loader
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
@@ -107,7 +107,65 @@ def test_non_repository_is_silent(tmp_path: Path) -> None:
     assert HOOK._main_checkout_stale_note(str(tmp_path)) == ("", "")
 
 
-def test_session_start_emits_user_visible_system_message() -> None:
-    source = (HOOKS / "session_start.py").read_text(encoding="utf-8")
-    assert 'output["systemMessage"] = user_warning' in source
+def test_drift_hook_runs_drift_before_stale_and_hands_user_text_to_model() -> None:
+    source = (HOOKS / "session_start_drift.py").read_text(encoding="utf-8")
     assert source.index("drift = _deploy_drift_note()") < source.index("_main_checkout_stale_note(os.path")
+    assert "사용자에게 이 말로 알려라" in source and "systemMessage" not in source.split('"""', 2)[2]
+
+
+def test_settings_registers_drift_hook_as_async_on_startup_resume() -> None:
+    import json
+
+    data = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    found = [
+        (entry["matcher"], hook)
+        for entry in data["hooks"]["SessionStart"]
+        for hook in entry["hooks"]
+        if "session_start_drift.py" in hook["command"]
+    ]
+    assert len(found) == 1
+    matcher, hook = found[0]
+    assert matcher == "startup|resume" and hook["async"] is True and hook["timeout"] == 120
+
+
+def test_session_start_no_longer_waits_for_deploy_drift() -> None:
+    source = (HOOKS / "session_start.py").read_text(encoding="utf-8")
+    assert "check_deploy_drift" not in source
+    assert "_deploy_drift_note" not in source and "_main_checkout_stale_note" not in source
+
+
+def _run_main(monkeypatch, capsys, payload: dict):
+    monkeypatch.setattr(HOOK, "read_stdin_json", lambda: payload)
+    with pytest.raises(SystemExit) as ex:
+        HOOK.main()
+    assert ex.value.code == 0
+    return capsys.readouterr().out
+
+
+def test_compact_source_writes_nothing_and_skips_checks(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(HOOK.subprocess, "run", lambda *a, **k: pytest.fail("compact 에서는 아무것도 부르지 않는다"))
+    assert _run_main(monkeypatch, capsys, {"source": "compact"}) == ""
+
+
+def test_drift_exit_1_puts_drift_and_user_sentence_into_additional_context(monkeypatch, capsys) -> None:
+    import json
+
+    class _Proc:
+        returncode = 1
+        stdout = "web: abc123 미배포\n"
+        stderr = ""
+
+    monkeypatch.setattr(HOOK.subprocess, "run", lambda *a, **k: _Proc())
+    monkeypatch.setattr(HOOK, "_main_checkout_stale_note", lambda root: ("[MAIN-STALE] 모델용", "메인 폴더가 뒤처져 있어요"))
+    out = json.loads(_run_main(monkeypatch, capsys, {"source": "startup"}))
+    assert set(out) == {"hookSpecificOutput"}
+    ctx = out["hookSpecificOutput"]["additionalContext"]
+    assert out["hookSpecificOutput"]["hookEventName"] == "SessionStart"
+    assert "[DEPLOY-DRIFT]" in ctx and "[MAIN-STALE]" in ctx
+    assert "사용자에게 이 말로 알려라: 메인 폴더가 뒤처져 있어요" in ctx
+
+
+def test_nothing_to_report_writes_nothing(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(HOOK, "_deploy_drift_note", lambda: "")
+    monkeypatch.setattr(HOOK, "_main_checkout_stale_note", lambda root: ("", ""))
+    assert _run_main(monkeypatch, capsys, {"source": "resume"}) == ""

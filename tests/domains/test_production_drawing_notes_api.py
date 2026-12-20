@@ -2,7 +2,8 @@
 
 문 넷(스위치 꺼짐 404 · 칸 꺼진 반장 403 · 다른 팀 403 · 켠 사람 200) · 버전 견줌 409 · 동시 첫 저장 · 바뀐 도면 409 · 그림 아닌 도면 400 ·
 큰 기록 413 · 저장 뒤 첨부 한 줄 + 앞 그림 지운 표시 · 지우기 · 이벤트 payload · 합친 그림(원본 크기 · 흰 바탕 · 빈 칸이 검정 아님).
-판 · 시트 · 첨부 목록 읽기와 바뀌기 전 판정은 ``test_production_drawing_notes_read.py``, 쿼리 수는 ``test_production_home_query_count.py``.
+판 · 시트 · 첨부 목록 읽기와 바뀌기 전 판정은 ``test_production_drawing_notes_read.py``, 쿼리 수는 ``test_production_home_query_count.py``,
+사람마다 한 장(두 사람 저장 · 남의 줄 403 · 장마다 목록)은 ``test_production_drawing_notes_per_person.py``(설계서 2026-12-19 §9 2단계).
 
 되돌리면 실패: 스위치 꺼짐에 저장됨 · 반장이 칸 없이 씀 · 낡은 버전이 덮어씀 · 동시 첫 저장이 500 · 옛 key 에 씀 · PDF 에 씀 ·
 301개 · 2,001점 · 400KB 를 받음 · 앞 그림이 남음 · 지운 뒤 그림이 남음 · 이벤트에 기록 원본이 실림 · 투명 칸이 검정.
@@ -153,9 +154,13 @@ def code(resp) -> str:
     return ((resp.get_json() or {}).get("data") or {}).get("code")
 
 
-def note_row(order_id: int, key: str):
+def note_row(order_id: int, key: str, owner_id: int | None = None):
+    """그 장의 기록 줄 — ``owner_id`` 를 주면 그 사람 줄(사람마다 한 줄), 안 주면 그 장에 줄이 하나뿐일 때."""
     db_session.expire_all()
-    return db_session.query(ProductionDrawingNote).filter_by(order_id=order_id, drawing_key=key).one_or_none()
+    query = db_session.query(ProductionDrawingNote).filter_by(order_id=order_id, drawing_key=key)
+    if owner_id is not None:
+        query = query.filter_by(owner_user_id=owner_id)
+    return query.one_or_none()
 
 
 def pictures(order_id: int) -> list[OrderAttachment]:
@@ -207,15 +212,18 @@ def test_admin_needs_the_box_and_policy_guard_lets_box_holders_through(client, s
 
 def test_read_door_is_production_home_viewers(client, storage, switch_on):
     order_id, keys = order_with_drawings(storage)
-    _login(client, _person("김재단"))
+    writer_person = _person("김재단")
+    _login(client, writer_person)
     assert put(client, body(order_id, keys[0])).status_code == 200
     _login(client, _person("한검수", team="CS", write=None))  # 보기 팀(CS) 직원은 쓰기 칸 없이도 읽는다
-    got = client.get(f"{URL}?order_id={order_id}&drawing_key={keys[0]}")
+    assert client.get(f"{URL}?order_id={order_id}&drawing_key={keys[0]}").get_json()["data"] == {"note": None}  # 내 기록은 없다
+    got = client.get(f"{URL}?order_id={order_id}&drawing_key={keys[0]}&owner={writer_person.id}")
     assert got.status_code == 200 and got.headers["Cache-Control"] == "private, no-store"
     note = got.get_json()["data"]["note"]
     assert note["objects"] == [pen()] and (note["base_w"], note["base_h"], note["version"], note["by"]) == (1478, 1035, 1, "김재단")
-    assert note["at"] and set(note) == {"objects", "base_w", "base_h", "version", "by", "at"}
-    other = client.get(f"{URL}?order_id={order_id}&drawing_key={keys[1]}")
+    assert note["at"] and set(note) == {"owner_id", "objects", "base_w", "base_h", "version", "by", "at"}
+    assert note["owner_id"] == writer_person.id
+    other = client.get(f"{URL}?order_id={order_id}&drawing_key={keys[1]}&owner={writer_person.id}")
     assert other.get_json()["data"] == {"note": None}
     _login(client, _person("윤봄", team="NOPE", write=None))  # 생산 첫 화면을 못 보는 팀 글자
     denied = client.get(f"{URL}?order_id={order_id}&drawing_key={keys[0]}")
@@ -226,22 +234,10 @@ def test_read_door_is_production_home_viewers(client, storage, switch_on):
 
 
 # --------------------------------------------------------------------------- #
-# 버전 견줌 · 동시 첫 저장
+# 동시 첫 저장(버전 견줌 409 는 test_production_drawing_notes_per_person.py)
 # --------------------------------------------------------------------------- #
-def test_stale_version_gets_note_changed_with_last_writer_name(client, storage, switch_on):
-    order_id, keys = order_with_drawings(storage)
-    _login(client, _person("김재단"))
-    assert put(client, body(order_id, keys[0])).status_code == 200
-    _login(client, _person("오재단"))
-    stale = put(client, body(order_id, keys[0], seen=0, objects=[pen(stroke="#1c62d6")]))
-    assert stale.status_code == 409 and stale.get_json()["error"] == "그사이 김재단이 기록을 고쳤어요. 닫고 다시 열어 주세요."
-    assert note_row(order_id, keys[0]).objects == [pen()] and len(pictures(order_id)) == 1
-    fresh = put(client, body(order_id, keys[0], seen=1, objects=[pen(stroke="#1c62d6")]))
-    assert fresh.status_code == 200 and fresh.get_json()["data"]["note"]["version"] == 2
-    _login(client, _person("한검수"))
-    again = put(client, body(order_id, keys[0], seen=1))
-    assert again.get_json()["error"] == "그사이 오재단이 기록을 고쳤어요. 닫고 다시 열어 주세요."  # 이름 = 마지막에 고친 사람
-    assert put(client, body(order_id, keys[1], seen=3)).status_code == 409  # 없는 기록인데 본 버전이 있음
+#: 409 NOTE_CHANGED 글 — 내 줄끼리만 견주니 부딪히는 쪽은 같은 사람의 다른 태블릿(두 태블릿 시험은 사람별 파일).
+CHANGED = "다른 곳에서 먼저 저장했어요. 닫고 다시 열어 주세요."
 
 
 def test_concurrent_first_save_is_note_changed_and_drops_the_new_picture(client, storage, switch_on, monkeypatch):
@@ -249,11 +245,11 @@ def test_concurrent_first_save_is_note_changed_and_drops_the_new_picture(client,
     _login(client, _person("김재단"))
     assert put(client, body(order_id, keys[0])).status_code == 200
     stored = set(storage.objects)
-    monkeypatch.setattr(writer, "_note_row", lambda db, oid, key: None)  # 잠금 없는 레인 — 버전 견줌 뒤 남이 먼저 넣은 꼴
-    _login(client, _person("오재단"))
+    # 잠금 없는 레인 — 버전 견줌 뒤 같은 사람의 다른 태블릿이 먼저 넣은 꼴
+    monkeypatch.setattr(writer, "_note_row", lambda db, oid, key, owner: None)
     lost = put(client, body(order_id, keys[0], seen=0))
     assert lost.status_code == 409 and code(lost) == "NOTE_CHANGED"
-    assert lost.get_json()["error"] == "그사이 김재단이 기록을 고쳤어요. 닫고 다시 열어 주세요."
+    assert lost.get_json()["error"] == CHANGED
     assert set(storage.objects) == stored and len(storage.deleted) == 1  # 올린 새 그림은 바로 지웠다
     assert len(pictures(order_id)) == 1 and note_row(order_id, keys[0]).version == 1
 
@@ -375,15 +371,16 @@ def test_save_adds_one_production_picture_and_retires_the_previous(client, stora
     first = put(client, body(order_id, keys[1])).get_json()["data"]["note"]
     [one] = pictures(order_id)
     assert (one.category, one.file_type, one.filename, one.user_id, one.deleted_at) == (
-        "production", "image", "도면2_생산기록.png", writer_person.id, None)
+        "production", "image", "도면2_생산기록_김재단.png", writer_person.id, None)
     assert one.storage_key.startswith(f"orders/{order_id}/production/") and one.storage_key in storage.objects
-    assert first == {"version": 1, "view_url": f"/api/files/view/{one.storage_key}", "by": "김재단", "at": first["at"]}
+    assert first == {"id": first["id"], "owner_id": writer_person.id, "version": 1, "view_url": f"/api/files/view/{one.storage_key}", "by": "김재단",
+                     "at": first["at"]}
     one_id = one.id
     second = put(client, body(order_id, keys[1], seen=1, objects=[pen(), pen(stroke="#000000", width=9)]))
     assert second.status_code == 200
     old, new = pictures(order_id)
     assert old.id == one_id and old.deleted_at is not None and old.deleted_by_user_id == writer_person.id
-    assert new.deleted_at is None and new.filename == "도면2_생산기록.png"
+    assert new.deleted_at is None and new.filename == "도면2_생산기록_김재단.png"
     row = note_row(order_id, keys[1])
     assert (row.version, row.attachment_id, row.drawing_no, row.sheet_id, row.updated_by_name) == (2, new.id, 2, "sheet-b", "김재단")
     purge = db_session.query(DomainSideEffectOutbox).filter_by(effect_type="STORAGE_DELETE").all()
@@ -404,11 +401,14 @@ def test_events_and_audit_carry_no_note_body(client, storage, switch_on):
     events = db_session.query(OrderEvent).filter(OrderEvent.order_id == order_id,
                                                  OrderEvent.event_type.like("PRODUCTION_DRAWING_NOTE_%")).order_by(OrderEvent.id).all()
     pics = pictures(order_id)
+    own = {"owner_user_id": person.id}
     assert [(e.event_type, e.payload) for e in events] == [
-        ("PRODUCTION_DRAWING_NOTE_SAVED", {"drawing_key": keys[0], "drawing_no": 1, "version": 1, "count": 2, "attachment_id": pics[0].id}),
-        ("PRODUCTION_DRAWING_NOTE_SAVED", {"drawing_key": keys[0], "drawing_no": 1, "version": 2, "count": 1, "attachment_id": pics[1].id}),
+        ("PRODUCTION_DRAWING_NOTE_SAVED", {"drawing_key": keys[0], "drawing_no": 1, "version": 1, "count": 2, "attachment_id": pics[0].id,
+                                           **own}),
+        ("PRODUCTION_DRAWING_NOTE_SAVED", {"drawing_key": keys[0], "drawing_no": 1, "version": 2, "count": 1, "attachment_id": pics[1].id,
+                                           **own}),
         ("PRODUCTION_DRAWING_NOTE_DELETED", {"drawing_key": keys[0], "drawing_no": 1, "version": 2, "count": 1,
-                                             "attachment_id": pics[1].id}),
+                                             "attachment_id": pics[1].id, **own}),
     ]
     assert all(e.created_by_user_id == person.id for e in events)
     logs = db_session.query(SecurityLog).filter(SecurityLog.action.like("PRODUCTION_DRAWING_NOTE_%")).order_by(SecurityLog.id).all()

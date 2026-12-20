@@ -172,8 +172,8 @@
     var mine = picks.filter(function (p) { return p.slice(0, 7) === ym; }).length;
     var total = cnt.approved + cnt.waiting + mine;
     el.querySelector('[data-fdo-sum]').innerHTML = picks.length
-      ? '고른 날 <b>' + picks.map(D.md).join(', ') + '</b><br>이번 달 휴무: 받은 휴무 ' + cnt.approved + '번 + 아직 안 받은 신청 '
-        + cnt.waiting + '번 + 이번 신청 ' + mine + '번 = <b>' + total + '번</b>'
+      ? '고른 날 <b>' + picks.map(D.md).join(', ') + '</b><br>이번 달 휴무: 받은\u00a0휴무\u00a0' + cnt.approved + '번 + 아직\u00a0안\u00a0받은\u00a0신청\u00a0'
+        + cnt.waiting + '번 + 이번\u00a0신청\u00a0' + mine + '번 = <b>' + total + '번</b>'
       : '쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.';
     el.querySelector('[data-fdo-warn]').hidden = total < 4;
     // 합계 줄('이번 신청 2번')이 폰 너비 372~396px 에서 띄어쓰기 자리로 갈리지 않게 '+' · '=' 옆이 아닌 빈칸을 붙인다(12-18)

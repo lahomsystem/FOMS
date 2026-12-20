@@ -1,0 +1,27 @@
+{
+  "session_id": "{SID}",
+  "transcript_path": "{REPO}/t.jsonl",
+  "cwd": "{REPO}",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "prompt_id": "p-1",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Write",
+  "tool_use_id": "toolu_01BXfzoHwo2Nbgt9nSBTvrYw",
+  "duration_ms": 12,
+  "tool_input": {
+    "file_path": "{REPO}/ok_a.txt",
+    "content": "y"
+  },
+  "tool_response": {
+    "type": "create",
+    "filePath": "{REPO}/ok_a.txt",
+    "content": "y",
+    "structuredPatch": [],
+    "originalFile": null,
+    "userModified": false
+  }
+}

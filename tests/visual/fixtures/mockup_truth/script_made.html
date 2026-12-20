@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>스크립트 시안</title></head>
+<body>
+<h2>스크립트가 만든 화면</h2>
+<div id="box"></div>
+<script>
+const box = document.getElementById('box');
+box.innerHTML = '<button>유일한 단추</button><button>겹치는 단추</button>';
+const a = document.createElement('p');
+a.textContent = '겹치는 단추';
+document.body.appendChild(a);
+</script>
+</body>
+</html>

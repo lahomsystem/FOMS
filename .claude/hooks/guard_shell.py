@@ -18,6 +18,47 @@ import sys
 _dir = os.path.dirname(os.path.abspath(__file__))
 if _dir not in sys.path:
     sys.path.insert(0, _dir)
+#: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
+_EARLY: dict | None = None
+_RECORDED_ACTION_WORDS = ("commit", "cherry-pick", "revert", "merge")
+#: `git status` 미리 띄우기를 이미 했는가(아래 불러오기 앞에서 한 번만 한다).
+_PREFETCHED = False
+
+
+def _orderkeep_prefetch(payload: dict) -> None:
+    """일 지키기 앞 기록이 쓸 `git status` 를 판정 앞에서 먼저 띄운다(12-14 훅 빠르게). 판정 모듈을 불러오기 전에
+    부른다 — 불러오는 동안 git 이 돈다(12-16). 깨져도 판정은 그대로 간다."""
+    global _PREFETCHED
+    _PREFETCHED = True
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        order_hook.prefetch("bash_pre", payload)
+    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+        from shared_utils import hook_log  # type: ignore[import-not-found]
+
+        hook_log(f"order_hook 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("FOMS_ORDER_DEFER", "1")  # 훅으로 돌 때만 셸 뒤 git 을 미룬다(`orderkeep/status.py`)
+    try:
+        import bash_fast  # type: ignore[import-not-found]
+
+        _EARLY = bash_fast.early("bash_pre")
+        if _EARLY is None:  # 읽기 명령 — 시간만 적고 끝(2026-12-15 사장님 결정)
+            sys.exit(0)
+    except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로(stdin 을 아직 안 읽었으면 main 이 읽는다)
+        pass
+    try:  # 입력 꼴이 틀리면 여기서 죽지 말고 `main` 이 예전처럼 판정한다(판정 불가 → ask)
+        _early_cmd = (_EARLY.get("tool_input") or {}).get("command", "") if isinstance(_EARLY, dict) else ""
+    except Exception:  # noqa: BLE001
+        _early_cmd = ""
+    if _early_cmd:
+        try:
+            _orderkeep_prefetch(_EARLY)
+        except BaseException:  # noqa: BLE001 — 기록마저 깨지면 `main` 이 예전 자리에서 다시 한다
+            _PREFETCHED = False
 from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
     find_key_recursive,
     get_project_root,
@@ -66,7 +107,9 @@ def _note_pre_head(project_root: str, session_id: str, command: str, payload_cwd
     PostToolUse 기록 훅(record_commit_ledger)이 그 뒤에 생긴 reflog 줄만 이 세션 커밋으로 적는다.
     실패는 안전장치 판정과 무관하므로 삼키되 기록으로 남긴다(묵시적 삼킴 금지).
     """
-    if "git" not in command.lower():  # git 명령이 아니면 pre_command_head 를 불러오지도 않는다
+    low = command.lower()
+    # git 이 없거나 커밋류 동작 이름(`record_git_commit_ledger` 와 같다 — 시험이 맞춰 본다)이 없으면 pre_command_head 를 불러오지도 않는다
+    if "git" not in low or not any(word in low for word in _RECORDED_ACTION_WORDS):
         return
     try:
         _use_harness_dir(project_root)
@@ -94,62 +137,88 @@ def _log_command(project_root: str, decision: str, label: str, command: str) -> 
         hook_log(f"SHELL_GUARD_LOG 기록 실패: {exc}", tag="guard_shell")
 
 
-def _emit(decision: str, label: str, command: str) -> None:
-    """PreToolUse 신스키마로 판정 결과를 출력한다."""
+def _output(decision: str, label: str, command: str) -> dict:
+    """PreToolUse 신스키마 판정 출력을 만든다."""
     reason = f"[{'차단' if decision == 'deny' else '확인'}] {label}: {command[:100]}"
-    write_stdout_json(
-        {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": decision,
-                "permissionDecisionReason": reason,
-            }
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": decision,
+            "permissionDecisionReason": reason,
         }
+    }
+
+
+def _decide(payload: dict, command: str) -> dict | None:
+    """기존 안전장치 판정. allow 면 None, ask/deny 면 기록을 남기고 출력을 돌려준다."""
+    project_root = get_project_root()
+    session_id = find_key_recursive(
+        payload,
+        ["session_id", "sessionId", "conversation_id", "conversationId", "id"],
+        default="unknown",
     )
-
-
-def main() -> None:
-    """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다."""
-    command = ""
+    # 훅은 메인 체크아웃에서 돌지만 명령은 워크트리에서 돌 수 있다 — payload cwd 를 넘겨
+    # push 범위를 실제 저장소로 판정한다(설계서 2026-11-02 push-guard-effective-repo F1).
+    payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+    _note_pre_head(project_root, session_id, command, payload_cwd)
+    classify_command = _load_classifier(project_root)
     try:
-        payload = read_stdin_json()
+        decision, label = classify_command(
+            command, project_root=project_root, session_id=session_id, cwd=payload_cwd
+        )
+    except TypeError:  # cwd 인자를 모르는 옛 guard_policy(메인 체크아웃이 뒤처진 경우)
+        decision, label = classify_command(
+            command, project_root=project_root, session_id=session_id
+        )
+
+    if decision == "allow":
+        return None
+
+    normalized = " ".join(str(command).split())
+    _log_command(project_root, decision, label, normalized)
+    return _output(decision, label, normalized)
+
+
+def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
+    """일 지키기 Bash 앞 장치(`order_hook` 의 `bash_pre`: 고친 파일 앞 기록 · 운영 올리기 감시)를 부르고
+    기존 판정 뒤에 합친다. 기존 판정이 먼저라 기존이 막거나 물으면 그대로 남는다. 불러오기부터 깨져도
+    기존 판정을 그대로 돌려준다(설계서 [W])."""
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        return order_hook.attach("bash_pre", payload, existing)
+    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+        hook_log(f"order_hook bash_pre 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
+        return existing
+
+
+def main(preloaded: dict | None = None) -> None:
+    """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다.
+
+    `preloaded` — 읽기 명령 빠른 길이 이미 읽은 입력(읽기 명령이 아니라 예전 길로 넘어온 것).
+    """
+    command = ""
+    payload: dict = {}
+    existing: dict | None = None
+    try:
+        payload = read_stdin_json() if preloaded is None else preloaded
         command = (payload.get("tool_input") or {}).get("command", "")
         if not command:
             return
-
-        project_root = get_project_root()
-        session_id = find_key_recursive(
-            payload,
-            ["session_id", "sessionId", "conversation_id", "conversationId", "id"],
-            default="unknown",
-        )
-        # 훅은 메인 체크아웃에서 돌지만 명령은 워크트리에서 돌 수 있다 — payload cwd 를 넘겨
-        # push 범위를 실제 저장소로 판정한다(설계서 2026-11-02 push-guard-effective-repo F1).
-        payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
-        _note_pre_head(project_root, session_id, command, payload_cwd)
-        classify_command = _load_classifier(project_root)
-        try:
-            decision, label = classify_command(
-                command, project_root=project_root, session_id=session_id, cwd=payload_cwd
-            )
-        except TypeError:  # cwd 인자를 모르는 옛 guard_policy(메인 체크아웃이 뒤처진 경우)
-            decision, label = classify_command(
-                command, project_root=project_root, session_id=session_id
-            )
-
-        if decision == "allow":
-            return
-
-        normalized = " ".join(str(command).split())
-        _log_command(project_root, decision, label, normalized)
-        _emit(decision, label, normalized)
+        if not (_PREFETCHED and preloaded is not None):
+            _orderkeep_prefetch(payload)
+        existing = _decide(payload, command)
     except Exception as exc:  # noqa: BLE001 - 판정 불가는 확인으로 닫는다(SEC-13)
         hook_log(f"guard_shell 예외 → ask: {exc}", tag="guard_shell")
-        try:
-            _emit("ask", "가드 오류 — 확인 필요", " ".join(str(command).split()))
-        except Exception as emit_exc:  # noqa: BLE001 - 출력조차 실패하면 기록만
-            hook_log(f"guard_shell ask 출력 실패: {emit_exc}", tag="guard_shell")
+        existing = _output("ask", "가드 오류 — 확인 필요", " ".join(str(command).split()))
+    out = _with_orderkeep(payload, existing) if isinstance(payload, dict) and payload else existing
+    if not isinstance(out, dict) or not out:
+        return
+    try:
+        write_stdout_json(out)
+    except Exception as emit_exc:  # noqa: BLE001 - 출력조차 실패하면 기록만
+        hook_log(f"guard_shell ask 출력 실패: {emit_exc}", tag="guard_shell")
 
 
 if __name__ == "__main__":
-    main()
+    main(_EARLY)

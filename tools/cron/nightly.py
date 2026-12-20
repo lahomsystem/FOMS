@@ -99,7 +99,7 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     # 짧은 낱말 검색용 칸 나눠 채우기(설계서 2026-12-19-short-term-search (나)). predeploy 가 다 못 채운 줄만 채운다.
     # 자동 진행 · 자동 완료가 늘 끝 두 단계여야 해서 그 앞에 둔다. 칸이 없거나 남은 줄이 없으면 아무것도 안 하고 exit 0.
     NightlyStep("backfill_erp_search_text", "tools/ops/backfill_erp_search_text.py", ("--apply",)),
-    # 공장이 ERP 를 안 쓰는 동안 시공일이 이틀 안(지난 날짜 포함)인 생산 주문을 시공 대기로(설계서 2026-12-09-construction-team-
+    # 공장이 ERP 를 안 쓰는 동안 새벽 2시에 시공일이 오늘(지난 날짜 포함)인 생산 주문을 시공 대기로(설계서 2026-12-09-construction-team-
     # flow-without-production). 스위치 env FOMS_AUTO_ADVANCE_PRODUCTION 이 없으면 세기만 하고 exit 0. 자동 완료보다 먼저 돈다.
     NightlyStep("auto_advance_production", "tools/cron/auto_advance_production.py", ("--apply",)),
     # 시공일이 여유 날짜(env FOMS_AUTO_COMPLETE_GRACE_DAYS, 처음 값 7) 넘게 지난 미완료 ERP 주문 완료(설계서 2026-11-23-daily-backlog-

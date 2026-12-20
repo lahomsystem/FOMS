@@ -159,6 +159,10 @@
       "reason": "펜 진단 로그 — ?pendebug=1 주소에서만 획 요약 숫자를 서버 로그(foms.pen)로 남긴다. DB 를 바꾸지 않고 주문·도면 데이터에 손대지 않는다."
     },
     {
+      "key": "foms/api/production/pen_rec.py::api_production_pen_rec",
+      "reason": "펜 점 단위 녹화 — 정해 둔 계정이 보낸 조각을 검사해 R2 비공개 diag/pen-rec/ 에 두고 30일 뒤 지운다. DB 를 바꾸지 않고 주문·도면 데이터에 손대지 않는다."
+    },
+    {
       "key": "foms/api/production/materials.py::api_materials_create",
       "reason": "자재 새로 넣기 — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
     },

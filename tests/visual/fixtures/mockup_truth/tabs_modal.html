@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>탭과 창 시안</title>
+<style>[hidden]{display:none!important}</style></head>
+<body>
+<nav role="tablist">
+  <button role="tab" data-tab="1">첫째 화면</button>
+  <button role="tab" data-tab="2">둘째 창</button>
+</nav>
+<section id="v1"><h3>첫째 화면 제목</h3></section>
+<div id="dlg" hidden>
+  <div role="dialog">
+    <h3>창 제목</h3>
+    <label for="memo">메모</label><textarea id="memo" placeholder="여기에 적기"></textarea>
+    <footer><button>취소</button><button id="ok">창 확인</button></footer>
+  </div>
+</div>
+<script>
+document.querySelector('[data-tab="2"]').addEventListener('click', () => { document.getElementById('dlg').hidden = false; });
+</script>
+</body>
+</html>

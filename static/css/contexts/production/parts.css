@@ -505,6 +505,9 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 .pp-rq__thumb { width: 104px; display: flex; flex-direction: column; gap: 2px; }
 .pp-rq__thumb img { display: block; width: 104px; height: 78px; object-fit: cover; border: 1px solid var(--fph-line); border-radius: 8px; background: #fff; }
 .pp-rq__thumb.is-wait img { opacity: .55; }
+.pp-rq__big { flex: 0 0 auto; border: 1px solid var(--fph-line); border-radius: 8px; background: #fff; overflow: hidden; } /* 고른 도면 크게(창 너비만큼) — 창 몸통이 굴러가니 높이만 40vh */
+.pp-rq__big[hidden] { display: none; }
+.pp-rq__big img { display: block; width: 100%; max-height: 40vh; object-fit: contain; background: #fff; }
 .pp-rq__thumb small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--foms-fs, 1)); color: var(--fph-text2); }
 
 /* ── 가로 터치 태블릿 누름 칸 · 틈(설계서 2026-11-23 §10 M4 · F3 · F4) — 화면 크기 80% 에서도 보이는 44px · 이웃 틈 8px.

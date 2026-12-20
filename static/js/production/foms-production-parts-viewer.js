@@ -127,8 +127,8 @@
   function noted(card) { return !!(card && card.hasAttribute('data-note-v')); } // ── 펜 기록 머리 줄(스위치 꺼짐이면 pbar 가 없어 아무 일 없음) ──
   function viewable(card) { return noted(card) && !!card.getAttribute('data-note-url'); } // 합친 그림만 첨부에서 지워지면 주소가 빈 글 — 원본만
   function penEditing() { var p = window.FomsPen; return !!(p && p.editing && p.editing(viewer)); }
-  function pickShow() { state.show = pen.first && viewable(state.list[state.index]) ? 'note' : 'orig'; }
-  function srcOf(card) { return card.getAttribute(state.show === 'note' && viewable(card) ? 'data-note-url' : 'data-view-url') || ''; }
+  function pickShow() { var o = window.FomsPenOwners; state.show = o ? o.first(state.list[state.index], pen) : pen.first && viewable(state.list[state.index]) ? 'note' : 'orig'; } // 이름 단추(pen-owners.js) — 없으면 옛 [생산 기록 | 원본]
+  function srcOf(card) { var o = window.FomsPenOwners; return (o ? o.src(card, state.show) : card.getAttribute(state.show === 'note' && viewable(card) ? 'data-note-url' : 'data-view-url')) || ''; }
   function make(tag, attrs, text) {
     var n = document.createElement(tag);
     Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
@@ -154,7 +154,7 @@
     meta.textContent = note ? ((card.getAttribute('data-note-by') || '') + ' ' + (card.getAttribute('data-note-at') || '')).trim() : old ? OLD_TEXT : '';
     pbar.querySelector('[data-pp-pshow]').hidden = !viewable(card);
     toArr(pbar.querySelectorAll('[data-pp-show]')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pp-show') === state.show)); });
-    if (write) { write.hidden = !isImage; write.textContent = note ? '기록 고치기' : '기록 쓰기'; }
+    if (window.FomsPenOwners) { window.FomsPenOwners.render(pbar, card, state.show, isImage); } else if (write) { write.hidden = !isImage; write.textContent = note ? '기록 고치기' : '기록 쓰기'; }
   }
   function render() {
     var card = state.list[state.index];
@@ -233,7 +233,7 @@
     bound.penLoad.then(function () {
       btn.disabled = false;
       if (!window.FomsPen || viewer.hidden || state.list[state.index] !== card) { return; } // 받는 사이 닫거나 장을 넘김
-      window.FomsPen.start({ viewer: viewer, img: vImg, card: card, done: function (show) { if (show) { state.show = show; } render(); } });
+      window.FomsPen.start({ viewer: viewer, img: vImg, card: card, done: function (show) { var o = window.FomsPenOwners; state.show = o ? o.done(card, show, state.show) : show || state.show; render(); } });
     }, function () { bound.penLoad = null; btn.disabled = false; });
   }
   function proxy(btn) {

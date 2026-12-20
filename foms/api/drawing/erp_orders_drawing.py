@@ -76,6 +76,7 @@ from foms.services.orders.final_drawing_gate import (
     is_final_upload,
     is_final_upload_entry,
 )
+from foms.services.orders.final_pen_save import keep_picked_identity
 from foms.services.orders.drawing_key_safety import history_referenced_keys, split_deletable_keys
 from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_since_latest_transfer
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
@@ -456,6 +457,8 @@ def perform_drawing_transfer(
         _apply_hotfix_confirm(s_data, now_str=now_str, user_id=user_id, user_name=user_name)
     if prepare_structured is not None:
         prepare_structured(s_data)
+    if final_upload and not hotfix:   # 손 파일로 최종 도면을 바꿔도 그 장의 신원 · 공장 지정을 이어받는다(펜 저장과 같은 길)
+        keep_picked_identity(picks, old_files)(s_data)
     fix_result = None
     if hotfix:
         # 같은 사본에서 — 고치는 중 풀림 · 파일 이어받기 · 손 처리 풀기(생산) · 패킹 줄 체크 풀기(설계서 2026-11-25 §3-4 ~ §3-7).

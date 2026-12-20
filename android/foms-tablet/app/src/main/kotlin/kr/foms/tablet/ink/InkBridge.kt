@@ -4,7 +4,11 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.SystemClock
 import android.webkit.WebView
+import androidx.core.content.pm.PackageInfoCompat
 import kr.foms.tablet.ShellConfig
+import kr.foms.tablet.rec.Rec
+import kr.foms.tablet.rec.RecFormat
+import kr.foms.tablet.rec.RecMeta
 import kr.foms.tablet.diag.DiagJson
 import kr.foms.tablet.diag.DiagQueue
 import kr.foms.tablet.pen.PenGateConfig
@@ -80,9 +84,13 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
         when (o.optString("t")) {
             "hello" -> if (o.optInt("proto", -1) == PROTO) {
                 ready = true
-                send(JSONObject().put("t", "ready").put("proto", PROTO).put("app", appVersion))
+                send(JSONObject().put("t", "ready").put("proto", PROTO).put("app", appVersion).put("rec", REC_PROTO))
                 startDiag()
+                kickRecTick() // 녹화 중에 페이지가 다시 열렸으면 1초 상태 알림을 이어 간다
+                // 꺼져 있는데 못 보낸 조각이 남아 있으면(페이지가 다시 열림) 웹이 보내 가도록 알린다
+                if (!Rec.on && Rec.state().chunks > 0) sendRecState()
             }
+            "rec" -> if (ready) onRec(o) // 쓰기 화면이 닫혀 있어도 받는다(diag 와 같다)
             "open" -> {
                 readRect(o)
                 baseW = o.optDouble("base_w", 0.0).toFloat()
@@ -146,7 +154,7 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
     }
 
     /**
-     * open 의 gate {on, off, confirm, revive_px}. 빠진 칸은 앱 기본값, 숫자가 아니거나 규칙에 어긋나면 통째로 기본값.
+     * open 의 gate {on, off, confirm, revive_px, stitch_ms, stitch_px(0.4.0)}. 빠진 칸은 앱 기본값, 숫자가 아니거나 규칙에 어긋나면 통째로 기본값.
      * 옛 웹(gate 없음)도 기본값이다.
      */
     private fun readGate(o: JSONObject): PenGateConfig {
@@ -156,7 +164,9 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
             val v = g.opt(key)
             return if (v is Number) v.toDouble() else Double.POSITIVE_INFINITY // 숫자가 아니면 기본값으로 돌린다
         }
-        return PenGateConfig.fromWeb(num("on"), num("off"), num("confirm"), num("revive_px"))
+        return PenGateConfig.fromWeb(
+            num("on"), num("off"), num("confirm"), num("revive_px"), num("stitch_ms"), num("stitch_px"),
+        )
     }
 
     private fun readTool(o: JSONObject) {
@@ -225,9 +235,92 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
         pumpPosted = false
     }
 
+    // ── rec: 펜 점 단위 녹화(0.4.2, 설계서 2026-12-20-tablet-pen-raw-recording) ─────────────────
+
+    private val recListener = object : Rec.Listener {
+        override fun onStopped() {
+            webView.post { sendRecState() }
+        }
+
+        override fun onChunksReady() {
+            webView.post { sendRecState() }
+        }
+    }
+
+    init {
+        Rec.listener = recListener // 위에서 recListener 가 만들어진 뒤여야 한다(선언 순서대로 초기화)
+    }
+
+    private var recTickPosted = false
+    private val recTick = Runnable {
+        recTickPosted = false
+        if (Rec.on) {
+            Rec.tick()
+            if (Rec.on) sendRecState() // 방금 시간이 다 돼 멈췄으면 멈춤 알림은 recListener 가 보낸다
+        }
+        kickRecTick()
+    }
+
+    private fun kickRecTick() {
+        if (recTickPosted || !Rec.on) return
+        recTickPosted = true
+        webView.postDelayed(recTick, REC_STATE_MS)
+    }
+
+    private fun onRec(o: JSONObject) {
+        when (o.optString("op")) {
+            "start" -> {
+                Rec.start(o.optInt("max_s", RecFormat.DEFAULT_MAX_S), recMeta())
+                sendRecState()
+                kickRecTick()
+            }
+            "step" -> Rec.step(o.optInt("n", 0))
+            "stop" -> {
+                val wasOn = Rec.on
+                Rec.stop() // 켜져 있었다면 멈춤 알림은 recListener 가 보낸다
+                if (!wasOn) sendRecState()
+            }
+            "pull" -> {
+                val c = Rec.pull(o.optInt("seq", -1))
+                if (c == null) {
+                    send(JSONObject().put("t", "rec").put("op", "err").put("code", "no_chunk"))
+                } else {
+                    send(
+                        JSONObject().put("t", "rec").put("op", "chunk").put("sid", c.sid).put("seq", c.seq)
+                            .put("total", c.total).put("rows", c.rows).put("gz", c.gz),
+                    )
+                }
+            }
+            "drop" -> Rec.drop()
+        }
+    }
+
+    private fun sendRecState() {
+        if (!ready) return
+        val s = Rec.state()
+        send(
+            JSONObject().put("t", "rec").put("op", "state").put("on", s.on).put("sid", s.sid).put("rows", s.rows)
+                .put("ms", s.ms).put("chunks", s.chunks).put("why", s.why),
+        )
+    }
+
+    private fun recMeta(): RecMeta {
+        val dm = webView.resources.displayMetrics
+        val code = try {
+            val ctx = webView.context
+            PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0))
+        } catch (e: Exception) {
+            0L
+        }
+        return RecMeta(code, dm.widthPixels, dm.heightPixels, Math.round(dm.density * 1000f))
+    }
+
     /** 화면이 없어질 때(onDestroy). */
     fun detach() {
         stopDiag()
+        webView.removeCallbacks(recTick)
+        recTickPosted = false
+        if (Rec.listener === recListener) Rec.listener = null
         ready = false
         open = false
         lock = false
@@ -235,6 +328,9 @@ class InkBridge(private val webView: WebView, private val appVersion: String) {
 
     companion object {
         const val PROTO = 1
+        /** ready 에 실어 보내는 녹화 다리 버전(0.4.2 부터). 웹은 이 값이 없으면 녹화 띠를 안 보인다. */
+        const val REC_PROTO = 1
+        const val REC_STATE_MS = 1000L
         const val MARKER_COLOR = "#ffd400"
         const val MARKER_WIDTH = 24.0
         const val MARKER_ALPHA = 0.4

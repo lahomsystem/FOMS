@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """하네스 드리프트 가드 (ablation v2 적용, 2026-09-10).
 
 ablation 판정이 플러그인 업데이트·메모리 증식·규칙 복제로 되돌아가는 것을

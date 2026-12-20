@@ -10,7 +10,7 @@ from importlib import import_module
 import pytest
 
 from db import db_session
-from models import Order
+from models import Notification, NotificationUserState, Order, User
 from foms.services.notifications.measure_same_day import build_measure_same_day_payload
 
 from tests.domains.test_partner_filter_all_tabs import scoped_orders  # noqa: F401 — 같은 가상 주문(두 회사 + 내부)
@@ -97,3 +97,24 @@ def test_same_day_measure_popup_button_shows_the_other_company_order(auth_client
                                          added_at=None)["order_url"]
     body = auth_client.get(url, follow_redirects=True).get_data(as_text=True)
     assert "SCOPE-COMPANY-1-MEASURE" in body, url
+
+
+@pytest.mark.parametrize("ua", ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile"])
+def test_bell_open_route_carries_the_mark_and_the_other_company_order_shows(auth_client, scoped_orders, monkeypatch, ua):  # noqa: F811
+    """폰 알림 · 알림 창이 지나는 여는 길(/erp/notifications/<id>/open)을 실제로 불러 끝 화면까지 잰다(12-19 판정 #61)."""
+    monkeypatch.setattr(import_module("foms.web.shipment.dashboard"), "get_or_compute_dashboard_slice",
+                        lambda key, ttl, compute, **kw: compute())
+    orgs, ids = scoped_orders
+    auth_client.get(f"/erp/shipment?partner_org={orgs[0]}")  # 회사 0 을 골라 둔다
+    oid = ids[1][STAGES.index("CONSTRUCTION")]
+    admin = db_session.query(User).filter_by(username="testadmin").one()
+    note = Notification(notification_type="SHIPMENT_ORDER_CHANGED", order_id=oid, title="출고 변경", message="시험")
+    db_session.add(note)
+    db_session.flush()
+    db_session.add(NotificationUserState(notification_id=note.id, user_id=admin.id, recipient_source="TEST"))
+    db_session.commit()
+    res = auth_client.get(f"/erp/notifications/{note.id}/open", headers={"User-Agent": ua})
+    where = res.headers["Location"]
+    assert f"focus_order={oid}" in where and "from_alert=1" in where, where
+    body = auth_client.get(where, headers={"User-Agent": ua}, follow_redirects=True).get_data(as_text=True)
+    assert "SCOPE-COMPANY-1-CONSTRUCTION" in body, where

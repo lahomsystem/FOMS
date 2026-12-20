@@ -257,7 +257,7 @@ def test_안_쓰는_규칙_화면_높이_틀_인라인_style() -> None:
     assert "padding-left: 0 !important" in _rule(pro, "body[data-foms-layout-frame] .container-fluid.foms-layout-frame")
     head = _read("templates/partials/shared/layout_head.html")
     pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert pin == "20261219b"  # 12-19 폰 머리 줄 제목 세로 꺾임(06-mobile-print-utilities 줄바꿈)을 고치며 올림 · 12-18 서랍 휴무 줄 둥글기·높이·🌙를 시안에 맞추며 다시 올림 · 12-18 시공팀 서랍 휴무 신청 한 줄(10-erp-mobile-v2-shell)을 더하며 올림 · 12-17 AS 첨부 사진·도면 단추(ASKIND-01)를 더하며 올림 · 12-09 사용자 관리 팀 묶음 머리 줄을 더하며 올림 · 12-06 지방 보냄 표시 줄 ·  보류 표(11-29) · 생산 '불량' 표(12-02 ⑤) · 그 표의 누르는 칸(답 202)을 더하며 올림 — 부르는 곳(공용 머리 · 협력사 틀) 모두 같은 값
+    assert pin == "20261219b"  # 12-19 폰 머리 줄 제목 세로 꺾임(06-mobile-print-utilities 줄바꿈)을 고치며 올림 · 12-19 도면팀 태블릿 = PC 화면(머리 줄 · 메뉴가 레일과 같이 숨지 않게 13-foms-shell-bridge 를 고치며 올림) · 12-18 서랍 휴무 줄 둥글기·높이·🌙를 시안에 맞추며 다시 올림 · 12-18 시공팀 서랍 휴무 신청 한 줄(10-erp-mobile-v2-shell)을 더하며 올림 · 12-17 AS 첨부 사진·도면 단추(ASKIND-01)를 더하며 올림 · 12-09 사용자 관리 팀 묶음 머리 줄을 더하며 올림 · 12-06 지방 보냄 표시 줄 ·  보류 표(11-29) · 생산 '불량' 표(12-02 ⑤) · 그 표의 누르는 칸(답 202)을 더하며 올림 — 부르는 곳(공용 머리 · 협력사 틀) 모두 같은 값
     assert f"erp-pro.css') }}}}?v={pin}" in _read("templates/partner/layout.html")
 
 

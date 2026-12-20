@@ -48,9 +48,11 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
 from foms.services.orders.drawing_key_safety import is_own_order_key
+from foms.services.orders.drawing_fix import unhandled_requests
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage, sends_only_other_sheets
 from foms.services.orders.drawing_factory_view import pending_split_text, workbench_factory_view
+from foms.services.drawing.tablet_pc_same import applies as drawing_tablet_pc_same
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
 from foms.services.orders.state_axes import erp_row_is_on_hold, read_main_stage
 from foms.services.partners.schedule_request import pending_request, request_text
@@ -99,7 +101,7 @@ from foms.services.drawing_workbench_production import (
     production_sort_key,
 )
 from foms.services.datetime_kst import get_today_kst
-from foms.services.drawing_fix_requests_view import factory_requests_view
+from foms.services.drawing_fix_requests_view import factory_requests_view, mark_focus
 from foms.services.production.home_access import can_view_production_home
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, record_phase
@@ -1214,6 +1216,7 @@ def erp_drawing_workbench_dashboard():
             production_tab=production_tab,
             production_hidden=int(_production_blob.get('hidden') or 0),
             board_b4=board_b4,
+            dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면(§12)
         )
     )
     apply_ept_b7_render_headers(
@@ -1312,7 +1315,8 @@ def _build_workbench_row(
     can_transfer_row = can_transfer_drawing(current_user, o)
     can_confirm_row = bool(can_sales and drawing_status == 'TRANSFERRED')
     transfer_round = drawing_round_info(sd).round  # 회차(Q2) — 수정요청 없는 추가 전달은 같은 회차
-    unchecked_requests = _unchecked_revision_request_count(history)
+    # 미확인 = 영업 요청(반영 체크 전) + 생산팀이 보낸 공장 요청(반영 완료 · 반려 전). 공장 요청은 이력(history)이 아니라 drawing_fix 표에 있다.
+    unchecked_requests = _unchecked_revision_request_count(history) + len(unhandled_requests(sd))
     gated_row = bool(drawing_status == 'RETURNED' and has_pending_unchecked_drawing_revision_requests(sd))
     my_todo = (
         (drawing_status in ('PENDING', 'RETURNED') and is_drawing_assignee)
@@ -1789,6 +1793,7 @@ def erp_drawing_workbench_detail(order_id):
         review = review_raw if isinstance(review_raw, dict) else {}
         if not bool(review.get('checked')):
             unread_count += 1
+    unread_total = unread_count + len(unhandled_requests(s_data))  # 머리 줄 · 체크리스트용(공장 요청 포함). unread_count 는 영업 요청만(모바일 막힘 글이 쓴다)
     transfer_events = [h for h in history if h.get('action') == 'TRANSFER']
     latest_transfer = transfer_events[-1] if transfer_events else None
     prev_transfer = transfer_events[-2] if len(transfer_events) > 1 else None
@@ -1817,7 +1822,10 @@ def erp_drawing_workbench_detail(order_id):
     # 알림 착지(`?tab=requests` — 웹푸시·실시간 창)는 어느 요청인지 안 싣는다. 그 뜻은 "수정요청을 봐라"
     # 이므로 가장 최근 미체크 요청을 강조한다(원장 M14-c). 명시 강조(event_id·target_no)가 있으면 그것만.
     requests_tab_landing = active_tab == 'requests'
-    if requests_tab_landing and not any(h.get('is_highlight') for h in revision_requests):
+    # 서랍의 공장 요청 줄은 `?fix=<요청 번호>` 를 싣는다 — 그 공장 카드가 맞으면 영업 요청 강조는 켜지 않는다(공장 카드 쪽이 강조).
+    factory_requests = factory_requests_view(order, s_data, current_user)
+    fix_focused = mark_focus(factory_requests, request.args.get('fix'))
+    if requests_tab_landing and not fix_focused and not any(h.get('is_highlight') for h in revision_requests):
         first_unchecked = next(
             (h for h in revision_requests
              if not bool((h.get('review_check') if isinstance(h.get('review_check'), dict) else {}).get('checked'))),
@@ -1850,7 +1858,7 @@ def erp_drawing_workbench_detail(order_id):
     checklist = [
         {'label': '도면 담당자 지정', 'ok': has_assignee},
         {'label': '최신 전달본 확인', 'ok': bool(drawing_files)},
-        {'label': '요청사항 확인', 'ok': unread_count == 0},
+        {'label': '요청사항 확인', 'ok': unread_total == 0},
     ]
     transfer_round = drawing_round_info(s_data).round  # 회차(Q2)
     (
@@ -1946,6 +1954,7 @@ def erp_drawing_workbench_detail(order_id):
         highlight_event_id=highlight_event_id,
         highlight_target_no=highlight_target_no,
         unread_count=unread_count,
+        unread_total=unread_total,
         order_change_pending=order_change_pending,
         latest_order_change_note=latest_order_change_note,
         order_change_events=order_change_events,
@@ -1974,6 +1983,7 @@ def erp_drawing_workbench_detail(order_id):
         can_cancel_revision_request=can_cancel_revision_request,
         can_cancel_transfer=can_cancel_transfer,
         can_edit_erp=can_edit_erp(current_user),
+        dw_pc_same=drawing_tablet_pc_same(current_user),  # 도면팀 · 관리자 태블릿 = PC 화면(§12)
         my_id=current_user.id if current_user else 0,
         my_role=current_user.role if current_user else '',
         my_team=current_user.team if current_user else '',
@@ -1987,7 +1997,7 @@ def erp_drawing_workbench_detail(order_id):
         sheet_factory_send=pending_split_text(drawing_pending, sheet_factory['by_sheet']) if sheet_factory else '',
         fix_progress=fix_progress,
         # 요청사항 칸 공장 요청 줄 · [반영 완료] · [요청 반려](설계서 2026-11-25 §2-2, D4) — 조회 0, 공장 요청이 없으면 빈 목록.
-        factory_requests=factory_requests_view(order, s_data, current_user),
+        factory_requests=factory_requests,
         production_sheet_url=production_sheet_url,
         # 완료 주문 AS 도면 카드·맨 위 단추(설계서 2026-11-11-as-drawing-after-completion §6.1) — 조회 0.
         as_drawing=as_drawing_detail,

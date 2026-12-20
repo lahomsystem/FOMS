@@ -123,14 +123,22 @@
     return (d ? D.md(d) : '') + (S.day === c.todayIso ? ' 오늘' : '') + tail;
   }
 
+  // 확정 대기 = 영업 차례 → 영업 담당을 강조 색으로(시공일 보기에서는 마감 글을 뺀다, 사장님 2026-12-20).
+  function l2Head(S, r, done) {
+    var when = S.key === 'dl' || done ? cdText(r) : '';
+    if (r.st === 'TRANSFERRED') {
+      return '<span class="b4-sales">영업 ' + (r.sales ? esc(r.sales) : '미지정') + '</span>' + (when ? ' · ' + when : '');
+    }
+    return when || '마감 ' + (r.dlD ? D.md(r.dlD) : '-');
+  }
+
   function cardHtml(S, r) {
     var done = D.isDone(r);
     return '<button type="button" class="b4-card' + (r.mine ? ' mine' : '') + (done ? ' done' : '') + '" data-o4="' + Number(r.id) + '" aria-pressed="' + (S.sel === r.id) + '">'
       + '<span class="l1"><span class="nm">' + esc(r.c) + '</span><span class="muted">#' + Number(r.id) + '</span>'
       + (r.st === 'READY' ? '<span class="tag t-rdy">넘길 준비 됨</span>' : '')
       + (r.mine ? '<span class="tag b3-tag-me">내 일</span>' : '') + flags(r) + '</span>'
-      + '<span class="l2">' + (S.key === 'dl' || done ? cdText(r) : '마감 ' + (r.dlD ? D.md(r.dlD) : '-'))
-      + ' · 도면 ' + (r.dr ? esc(r.dr) : '미지정') + '</span></button>';
+      + '<span class="l2">' + l2Head(S, r, done) + ' · 도면 ' + (r.dr ? esc(r.dr) : '미지정') + '</span></button>';
   }
 
   function boardHtml(S, list) {
