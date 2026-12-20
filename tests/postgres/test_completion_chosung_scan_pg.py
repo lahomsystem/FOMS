@@ -6,9 +6,12 @@ SQLite 시험은 ``structured_data["parties"]["customer"]`` 가 JSON 글자로 �
 """
 from __future__ import annotations
 
+from sqlalchemy import event
+
 from foms.api.cs import dashboard as dash
 from foms.services.cs.completion_chosung_scan import completion_order_matches_query, load_chosung_matches
 from models import Order
+from tests.support.whole_document_sql import whole_document_refs
 
 
 def _mk(session, name, *, phone="010-2000-0000", address="서울", product="붙박이", manager=None, sd="auto"):
@@ -42,3 +45,25 @@ def test_chosung_new_path_matches_old_path_on_postgres(pg_session):
     for q in ("ㅎㄱㄷ", "ㄱㄴㄷ", "ㅂㅇㅎ", "ㅇㅅㅅ", "ㅅㅇㅈ", "ㄷㄹㅇㄹ", "ㅋㅋㅋ"):
         assert [o.id for o in load_chosung_matches(base, q)] == _old_ids(base, q), q
     assert [o.customer_name for o in load_chosung_matches(base, "ㅅㅇㅈ")] == ["다른이름"]
+
+
+def test_chosung_first_read_never_carries_the_whole_document(pg_session):
+    """1번 읽기(최신 2,000건)는 문서 통째를 어떤 이름 · 어떤 함수로도 싣지 않는다. 2번 읽기만 줄째다."""
+    _mk(pg_session, "홍길동")
+    _mk(pg_session, "무관한사람", address="부산", product="책장")
+    pg_session.flush()
+    seen: list[str] = []
+
+    def grab(conn, cursor, statement, *args):
+        seen.append(statement)
+
+    engine = pg_session.get_bind()
+    event.listen(engine, "before_cursor_execute", grab)
+    try:
+        found = load_chosung_matches(dash._completion_base_query(pg_session), "ㅎㄱㄷ")
+    finally:
+        event.remove(engine, "before_cursor_execute", grab)
+    assert [o.customer_name for o in found] == ["홍길동"]
+    assert len(seen) == 2, seen
+    assert "->" in seen[0] and whole_document_refs(seen[0]) == [], seen[0]
+    assert whole_document_refs(seen[1]) and " IN " in seen[1].split("WHERE", 1)[1]

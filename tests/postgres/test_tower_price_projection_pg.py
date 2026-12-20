@@ -13,7 +13,6 @@ SQLite 레인(``tests/domains/test_tower_price_projection.py``)은 얇은 문서
 from __future__ import annotations
 
 import json
-import re
 
 import pytest
 from sqlalchemy import event, select
@@ -26,6 +25,7 @@ from tests.domains.tower_price_helpers import (
     old_construction_amount_parts,
     seed_tower_orders,
 )
+from tests.support.whole_document_sql import whole_document_refs
 
 
 @pytest.fixture
@@ -80,13 +80,26 @@ def test_amount_reads_never_select_the_document_body(sql_projection, pg_engine):
         event.remove(pg_engine, "before_cursor_execute", _record)
 
     assert len(seen) == 4, seen
-    body = re.compile(r"orders\.structured_data\s+AS\b", re.IGNORECASE)
     # 희망 시공일 읽기(바꾸지 않은 길 — 운영 11건)는 희망일 칸을 읽으려고 문서를 싣는다.
     # 마지막 쿼리가 그 읽기다(앞의 셋이 금액 읽기).
     wish_sql, others = seen[-1], seen[:-1]
-    assert body.search(wish_sql), "희망 시공일 읽기는 바꾸지 않았으니 문서를 싣는다"
+    assert whole_document_refs(wish_sql), "희망 시공일 읽기는 바꾸지 않았으니 문서를 싣는다"
     assert len(others) == 3
-    assert not [sql for sql in others if body.search(sql)], "금액 읽기가 문서 본문을 실었다"
     thin = [sql for sql in seen if "JSON_OBJECT(" in sql]
-    assert len(thin) == 1, "얇은 문서 읽기는 한 번"
+    assert len(thin) == 1 and thin[0] in others, "얇은 문서 읽기는 한 번"
     assert thin[0].count("#> '{}'") == 1 and "OFFSET" in thin[0].upper()
+    # 통째 문서가 들어가는 자리는 얇은 문서의 안쪽 원본(``#> '{}' AS sd``) 하나뿐이다. 이름을 바꾸거나
+    # 함수로 감싸(``coalesce(orders.structured_data, …) AS full``) 한 칸 더 실어도 여기서 깨진다.
+    refs = [ref for sql in others for ref in whole_document_refs(sql)]
+    assert len(refs) == 1 and "#> '{}'" in refs[0] and refs[0] in thin[0], refs
+
+
+def test_thin_price_documents_are_exactly_the_projection(sql_projection):
+    """금액 함수가 받는 얇은 문서(``_thin_price_documents``) == 파이썬 정본 — 통째 문서가 새어 들지 않는다."""
+    session = sql_projection
+    ids = seed_tower_orders(session)
+    full = dict(session.execute(select(Order.id, Order.structured_data).where(Order.id.in_(ids))).all())
+    thin = ct._thin_price_documents(ct._tower_base_query(session, None), ids)
+    assert set(thin) == set(ids)
+    for oid, doc in thin.items():
+        assert doc == ss.project_settlement_sd(full[oid], ct.TOWER_PRICE_SD_SPEC), oid

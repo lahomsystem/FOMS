@@ -6,6 +6,8 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.whole_document_sql import self_check as _whole_document_self_check
+from tests.support.whole_document_sql import whole_document_refs
 
 
 def _login(client, username: str = "completion_search_user") -> None:
@@ -348,7 +350,12 @@ def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
         assert len(found) == 3
         order_selects = [s for s in statements if "FROM orders" in s and s.lstrip().upper().startswith("SELECT")]
         assert len(order_selects) == 2
-        whole = "orders.structured_data AS orders_structured_data"
-        assert whole not in order_selects[0]   # 1번: 맞춰 볼 칸만(parties.customer 가지)
-        assert whole in order_selects[1]       # 2번: 맞은 주문만 줄째
+        # 1번: 맞춰 볼 칸만(parties.customer 가지). 통째 문서를 다른 이름 · 함수로 감싸 실어도 잡는다.
+        assert whole_document_refs(order_selects[0]) == [], order_selects[0]
+        assert whole_document_refs(order_selects[1])   # 2번: 맞은 주문만 줄째
         assert " IN " in order_selects[1].split("WHERE", 1)[1]
+
+
+def test_whole_document_detector_catches_renamed_and_wrapped_columns() -> None:
+    """통째 문서 찾기 도우미 자체 확인 — 이름을 바꾸거나 함수로 감싸 실어도 잡는다."""
+    _whole_document_self_check()

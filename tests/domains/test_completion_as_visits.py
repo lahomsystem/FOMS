@@ -219,6 +219,9 @@ def seed_prefilter_samples(session, tag):
         "rounds": [_verdict("m1", "2026-12-10T10:00:00", "unresolved", 1), _verdict("m2", "2026-12-14T10:00:00", "resolved", 2),
                    _verdict("m3", "2026-09-01T10:00:00", "resolved", 3)],
         "bad_value": [_verdict("b1", "2026-12-15T10:00:00", verdict="maybe")],
+        # 판정 말고 다른 기록만 있는 주문 — 미리 거르기가 판정 말고 다른 type 까지 받아들이면(느슨해지면) 걸린다.
+        "memo_only": [{"id": "n1", "ts": "2026-12-15T10:00:00", "type": "memo", "text": "메모"}],
+        "reception_only": [{"id": "a1", "ts": "2026-12-15T10:00:00", "type": "reception", "text": "접수"}],
         "not_list": {"type": "verdict"},
         "text_log": "verdict",
         "empty": [],
@@ -257,7 +260,7 @@ def test_prefilter_on_off_same_lines(app) -> None:
             by_order.setdefault(r["order_id"], []).append(r["round"])
         assert sorted(by_order[ids["rounds"]]) == [1, 2, 3]
         assert ids["recent"] in by_order and ids["older"] in by_order
-        for key in ("none", "deleted", "bad_value", "not_list", "text_log", "empty"):
+        for key in ("none", "deleted", "bad_value", "not_list", "text_log", "empty", "memo_only", "reception_only"):
             assert ids[key] not in by_order, key
 
 
