@@ -73,6 +73,13 @@ from foms.services.construction.as_installer import (
     as_installer_for_team,
     stored_as_installer,
 )
+from foms.web.auth.menu_choice_form import (
+    TEAM_CHANGED_MESSAGE as MENU_TEAM_CHANGED_MESSAGE,
+    audit_text as menu_audit_text,
+    edit_context as menu_edit_context,
+    menu_choice_from_form,
+    stored_value as menu_stored_value,
+)
 from foms.services.post_auth_navigation import (
     is_production_home_user,
     production_home_url,
@@ -169,12 +176,13 @@ def log_access(action_message, user_id=None, additional_data=None, auto_commit=T
 _AUDITED_USER_FIELDS = ('username', 'role', 'team', 'is_active', 'sender_phone',
                         'channel_drawing_group_id', 'production_parts', 'production_lead', 'production_factory',
                         'production_pen_write', 'production_pen_first', 'production_lang', 'as_installer',
-                        'notification_off')
+                        'notification_off', 'menu_choice')
 #: 감사 글에서 사람 말로 적는 칸(그 밖 칸은 ``field from→to`` 그대로). 공장은 설계서 2026-11-23 §6-2 · §8-6, 펜 기록 둘은 2026-11-28 §4-2,
 #: 생산 화면 언어는 2026-12-03 영어 보기 §4-5(감사 글은 늘 한글 — '한글 → 영어').
 _AUDIT_FIELD_LABELS = {'production_parts': '생산 파트', 'production_lead': '반장', 'production_factory': '공장',
                        'production_pen_write': '펜 기록 쓰기', 'production_pen_first': '생산 기록 먼저 보기',
-                       'production_lang': '생산 화면 언어', 'as_installer': 'AS 담당', 'notification_off': '받을 알림'}
+                       'production_lang': '생산 화면 언어', 'as_installer': 'AS 담당', 'notification_off': '받을 알림',
+                       'menu_choice': '보이는 메뉴'}
 #: 펜 기록 칸 둘(체크칸 이름 = 사용자 칸 이름). 켬 · 끔으로 감사한다(NULL = 끔 — 헛바뀜 없게).
 _PEN_FIELDS = ('production_pen_write', 'production_pen_first')
 
@@ -198,6 +206,7 @@ def _user_audit_snapshot(user):
         snapshot[field] = getattr(user, field, None) is True
     snapshot['production_lang'] = stored_lang(user)  # 'en' 또는 None(= 한글 — 'ko' · 모르는 값도 한글이라 헛바뀜 없게)
     snapshot['notification_off'] = sorted(read_notif_off(user)) or None  # 끈 줄 이름 목록(None = 다 받음 — 빈 목록과 같게)
+    snapshot['menu_choice'] = menu_stored_value(user)  # 따로 고른 줄(None = 팀 기본값 그대로 — 빈 칸과 같게)
     return snapshot
 
 
@@ -218,6 +227,8 @@ def _format_audit_value(value, field=None):
         return '영어' if value == LANG_EN else '한글'
     if field == 'notification_off':  # "받을 알림 모두 받음 → 끈 알림 3개" (끈 줄 이름 목록은 보안 기록 detail 에 그대로)
         return f'끈 알림 {len(value)}개' if value else '모두 받음'
+    if field == 'menu_choice':  # "보이는 메뉴 팀 기본값 그대로 → 더함: 이력 / 뺌: 대시보드 · 실측"
+        return menu_audit_text(value)
     if value is None or value == '' or value == []:
         return '미지정'
     if field == 'production_parts':
@@ -870,12 +881,13 @@ def _render_add_user_form() -> str:
                            production_parts=PRODUCTION_PART_DEFS, factory_labels=FACTORY_LABELS)
 
 
-def _render_edit_user_form(db: Any, user: User, notification_off: Any = None) -> str:
+def _render_edit_user_form(db: Any, user: User, notification_off: Any = None, menu_on: Any = None) -> str:
     """관리자 사용자 수정 화면을 그린다(마지막 관리자 판정용 관리자 수 · 생산 파트 목록 · 받을 알림 목록 포함).
 
     :param db: 요청 DB 세션.
     :param user: 고칠 :class:`~models.User`.
     :param notification_off: 저장을 막고 다시 그릴 때 관리자가 방금 고른 끈 줄 이름들(없으면 저장된 값).
+    :param menu_on: 저장을 막고 다시 그릴 때 관리자가 방금 켠 '보이는 메뉴' 줄 id 들(없으면 저장된 값).
     :return: ``auth/edit_user.html`` 응답 글.
     """
     shown_off = read_notif_off(user) if notification_off is None else frozenset(notification_off)
@@ -883,6 +895,7 @@ def _render_edit_user_form(db: Any, user: User, notification_off: Any = None) ->
                            production_parts=PRODUCTION_PART_DEFS, user_parts=stored_production_parts(user),
                            factory_labels=FACTORY_LABELS, user_factory=stored_production_factory(user),
                            notification_groups=NOTIF_GROUPS, notification_off=shown_off,
+                           **menu_edit_context(user, TEAMS, None if menu_on is None else frozenset(menu_on)),
                            count_admin=db.query(User).filter(User.role == 'ADMIN').count())
 
 
@@ -1129,6 +1142,13 @@ def edit_user(user_id):
             flash(notif_error, 'error')
             return _render_edit_user_form(db, user, notification_off=notif_off or ())
 
+        # 보이는 메뉴(설계서 2026-12-20 팀별 메뉴 고르기 6절): 하나도 안 남기면 다른 칸을 하나도 저장하지 않고 되묻는다.
+        menu_present, menu_value, menu_error, menu_chosen, menu_team_changed = menu_choice_from_form(
+            request.form, user, role=role, team=team, is_active=is_active, as_installer=_as_installer_from_form(team))
+        if menu_error:
+            flash(menu_error, 'error')
+            return _render_edit_user_form(db, user, menu_on=menu_chosen)
+
         # 관리자만 사용자 아이디(username) 변경 가능
         if new_username and new_username != user.username:
             if len(new_username) < 2 or len(new_username) > 64:
@@ -1183,6 +1203,8 @@ def edit_user(user_id):
             user.production_lang = _production_lang_from_form(user)  # 생산 화면 언어(칸이 화면에 없으면 지금 값 — 2026-12-03 §4-5)
             if notif_present:  # 받을 알림 칸이 화면에 있었을 때만(없는 옛 폼은 지금 값을 지킨다)
                 user.notification_off = notif_off
+            if menu_present:  # 보이는 메뉴 칸이 화면에 있었을 때만(팀을 바꿨으면 비운다 — 세션은 위 팀 바뀜 판정이 끊는다)
+                user.menu_choice = menu_value
             user.is_active = is_active
             # SHARE-SMS(D2): 개인 발신번호 — 숫자만 격납(하이픈 제거), 빈 값은 NULL(대표번호 폴백).
             sender_phone_raw = (request.form.get('sender_phone') or '').strip()
@@ -1230,6 +1252,8 @@ def edit_user(user_id):
                            target_type='user', target_id=user_id)
 
             flash('사용자 정보가 성공적으로 업데이트되었습니다.', 'success')
+            if menu_team_changed and audit_before['menu_choice'] is not None:
+                flash(MENU_TEAM_CHANGED_MESSAGE, 'info')
             if moved_note:
                 flash(moved_note, 'info')
             return redirect(url_for('auth.user_list'))
