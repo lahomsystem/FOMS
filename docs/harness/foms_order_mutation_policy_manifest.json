@@ -1235,6 +1235,11 @@
       "policy_id": "ACCOUNT_SELF",
       "rule": "/api/production/pen-log"
     },
+    "production_pen_rec.api_production_pen_rec": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/production/pen-rec"
+    },
     "quest.api_order_quest_approve": {
       "mode": "guard",
       "policy_id": "STAFF_MUTATION",

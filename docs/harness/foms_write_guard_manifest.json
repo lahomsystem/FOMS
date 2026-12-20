@@ -998,6 +998,10 @@
       "mode": "guard",
       "rule": "/api/production/pen-log"
     },
+    "production_pen_rec.api_production_pen_rec": {
+      "mode": "guard",
+      "rule": "/api/production/pen-rec"
+    },
     "quest.api_order_quest_approve": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/quest/approve"

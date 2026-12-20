@@ -39,3 +39,19 @@ A 앱 녹화기(fixer high) · B 서버(fixer medium) · C 웹 띠(fixer medium)
 
 ## 확인 못 한 것
 올도큐브 거리 · 기울기 축 여부, 22칸 실물 압축률, R2 가 스테이징 · 운영 web 에 붙어 있는지와 지우기 권한, 0.4.2 를 한 대에만 까는 법(tablet-version.json 은 13대 모두에 뜸 — 녹화는 기본 꺼짐이라 다른 태블릿엔 영향 없음), 메모 앱이 어떻게 그리는지.
+
+## 약속(세 일꾼이 같이 지킨다 — 12-20 총괄 확정)
+**다리(proto 1 그대로, 모르는 t 는 양쪽 다 무시)**
+- 앱 → 웹 `ready` 에 `rec: 1` 을 더한다(0.4.2 부터). 웹은 `rec` 이 없으면 녹화 띠를 아예 안 보인다.
+- 웹 → 앱 `{t:'rec', op:'start', max_s:120}` · `{t:'rec', op:'step', n:1..9}`(띠의 [다음] — 앱은 M 줄로 적기만) · `{t:'rec', op:'stop'}` · `{t:'rec', op:'pull', seq:k}` · `{t:'rec', op:'drop'}`(다 보낸 뒤 앱 캐시 지움).
+- 앱 → 웹 `{t:'rec', op:'state', on:bool, sid:'[a-z0-9]{12}', rows:n, ms:n, chunks:n, why:'user'|'time'|'full'|''}` — 시작 · 멈춤 · 1초마다(켜져 있을 때). 멈춘 뒤 조각이 준비되면 chunks>0 으로 한 번 더.
+- 앱 → 웹 `{t:'rec', op:'chunk', sid, seq, total, rows, gz:'<base64>'}` — pull 한 번에 하나. 없는 seq 면 `{t:'rec', op:'err', code:'no_chunk'}`.
+- 쓰기 화면이 안 열려 있어도(close 뒤에도) rec 는 받는다(diag 와 같음). 녹화는 앱 어디서 쓰든(진단 화면 포함) 다 적는다.
+
+**조각 안 글(gunzip 뒤) — 줄마다 `^[A-Z](,-?[0-9]{1,12}){0,40}$`, 줄 끝 `\n`, 글자 · 따옴표 · 소수점 없음**
+- 첫 조각 첫 줄 `H,1,<app versionCode>,<시작 epoch ms>,<화면 w px>,<화면 h px>,<density×1000>`. 줄 종류 E(사건) · P(포인터 표본) · M(판단 · 차례 표시)는 앱 일꾼이 정하고 앱 코드 맨 위 주석과 `RecFormat.kt` 에 칸 이름을 적는다(D 일꾼이 읽는다).
+
+**서버**
+- `GET /api/production/pen-rec/state` → `{success, data:{allowed:bool, until:'2027-01-31'}}`. allowed = 로그인 · 생산 첫 화면 볼 수 있음 · 계정 번호가 환경변수 `FOMS_PEN_REC_USER_IDS`(쉼표 목록, 비면 아무도 안 됨) 안 · 오늘(KST) ≤ 2027-01-31.
+- `POST /api/production/pen-rec` 몸 JSON `{sid, seq:0..39, total:1..40, rows:int, dev:'[a-z0-9_.-]{1,24}', gz:'<base64>'}`. allowed 아니면 403 `NOT_ALLOWED`. 검사 실패 400 `BAD_REC`(아무것도 안 씀). 풀린 크기 1MiB 넘으면 400. 몸 160KiB(request_limits). 계정당 1분 60번.
+- 통과하면 받은 gz 바이트 그대로 R2 비공개 `diag/pen-rec/<KST 날짜>/<계정 번호>-<sid>/<seq 3자리>.csv.gz`. 첫 조각(seq 0)일 때 `diag/pen-rec/` 아래 30일 지난 날짜 폴더를 지운다(실패해도 받기는 성공). 응답 `{success:true, data:{seq}}`. 로그 한 줄 `foms_pen_rec` (계정 · sid · seq · 줄 수 · 바이트).

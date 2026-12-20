@@ -187,6 +187,16 @@
       try { Promise.resolve(call('/api/production/pen-log', { method: 'POST', credentials: 'same-origin', headers: h, body: body })).catch(function () {}); } catch (e) { /* 진단일 뿐 */ }
     }
   }
+  function rec(m) { // 펜 녹화 띠(pen-rec.js, 12-20) — 앱이 rec 를 알릴 때 처음 한 번 받아 오고, rec 글은 post 와 함께 넘긴다
+    var R = window.FomsPenRec;
+    var b = document.querySelector('[data-pp-pen-rec]');
+    if (R) { R.recv(m, post); return; }
+    if (st.recLoad || !b) { return; }
+    st.recLoad = document.createElement('script');
+    st.recLoad.src = b.getAttribute('data-pp-pen-rec');
+    st.recLoad.onload = function () { if (window.FomsPenRec) { window.FomsPenRec.recv(m, post); } };
+    document.head.appendChild(st.recLoad);
+  }
   function recv(m) {
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
     if (!m || typeof m !== 'object') { return; }
@@ -194,9 +204,11 @@
       if (m.proto !== PROTO) { return; }
       st.ready = true;
       st.app = m.app;
+      if (m.rec) { rec(m); }
       if (st.cur) { sync(st.cur); run(); }
       return;
     }
+    if (m.t === 'rec') { rec(m); return; } // 쓰기 화면이 안 열려 있어도(close 뒤에도)
     if (m.t === 'diag') { diag(m); return; } // 쓰기 화면이 안 열려 있어도(앱 진단 화면)
     if (!st.ready) { return; }
     var c = st.cur;

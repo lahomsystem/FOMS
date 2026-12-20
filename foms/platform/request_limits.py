@@ -79,6 +79,8 @@ _NOTICE_IMAGE_CAP = 15 * _MIB + 256 * _KIB
 _PEN_NOTE_CAP = 23 * _MIB + 256 * _KIB
 #   - production pen log          : ``pen_log.py`` 펜 진단 로그 — 획 20개 묶음
 _PEN_LOG_CAP = 32 * _KIB
+#   - production pen rec          : ``pen_rec.py`` 펜 점 단위 녹화 조각(gzip + base64)
+_PEN_REC_CAP = 160 * _KIB
 
 #   - orderer logo (출고 설정)    : ``orderer_logos.py`` ``MAX_LOGO_BYTES`` 2 MiB
 _ORDERER_LOGO_CAP = 2 * _MIB + 256 * _KIB
@@ -151,6 +153,7 @@ _MANIFEST: tuple[BodyCap, ...] = (
     BodyCap(r"^/api/production/pen-log$", _PEN_LOG_CAP, 0, "pen_log"),
     # 도면팀 펜 최종 저장(설계서 2026-12-19 태블릿 펜 §5 — 펜 기록 투명 PNG 한 장 + 작은 글). 생산 펜 기록과 같은 캡.
     BodyCap(r"^/api/orders/\d+/final-pen$", _PEN_NOTE_CAP, 2, "final_pen"),
+    BodyCap(r"^/api/production/pen-rec$", _PEN_REC_CAP, 0, "pen_rec"),
 )
 
 # Presigned / direct-upload surfaces: the file bytes go browser -> R2/S3, only a
