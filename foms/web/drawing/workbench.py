@@ -48,6 +48,7 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
 from foms.services.orders.drawing_key_safety import is_own_order_key
+from foms.services.orders.drawing_fix import unhandled_requests
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage, sends_only_other_sheets
 from foms.services.orders.drawing_factory_view import pending_split_text, workbench_factory_view
@@ -1314,7 +1315,8 @@ def _build_workbench_row(
     can_transfer_row = can_transfer_drawing(current_user, o)
     can_confirm_row = bool(can_sales and drawing_status == 'TRANSFERRED')
     transfer_round = drawing_round_info(sd).round  # 회차(Q2) — 수정요청 없는 추가 전달은 같은 회차
-    unchecked_requests = _unchecked_revision_request_count(history)
+    # 미확인 = 영업 요청(반영 체크 전) + 생산팀이 보낸 공장 요청(반영 완료 · 반려 전). 공장 요청은 이력(history)이 아니라 drawing_fix 표에 있다.
+    unchecked_requests = _unchecked_revision_request_count(history) + len(unhandled_requests(sd))
     gated_row = bool(drawing_status == 'RETURNED' and has_pending_unchecked_drawing_revision_requests(sd))
     my_todo = (
         (drawing_status in ('PENDING', 'RETURNED') and is_drawing_assignee)
@@ -1791,6 +1793,7 @@ def erp_drawing_workbench_detail(order_id):
         review = review_raw if isinstance(review_raw, dict) else {}
         if not bool(review.get('checked')):
             unread_count += 1
+    unread_total = unread_count + len(unhandled_requests(s_data))  # 머리 줄 · 체크리스트용(공장 요청 포함). unread_count 는 영업 요청만(모바일 막힘 글이 쓴다)
     transfer_events = [h for h in history if h.get('action') == 'TRANSFER']
     latest_transfer = transfer_events[-1] if transfer_events else None
     prev_transfer = transfer_events[-2] if len(transfer_events) > 1 else None
@@ -1852,7 +1855,7 @@ def erp_drawing_workbench_detail(order_id):
     checklist = [
         {'label': '도면 담당자 지정', 'ok': has_assignee},
         {'label': '최신 전달본 확인', 'ok': bool(drawing_files)},
-        {'label': '요청사항 확인', 'ok': unread_count == 0},
+        {'label': '요청사항 확인', 'ok': unread_total == 0},
     ]
     transfer_round = drawing_round_info(s_data).round  # 회차(Q2)
     (
@@ -1948,6 +1951,7 @@ def erp_drawing_workbench_detail(order_id):
         highlight_event_id=highlight_event_id,
         highlight_target_no=highlight_target_no,
         unread_count=unread_count,
+        unread_total=unread_total,
         order_change_pending=order_change_pending,
         latest_order_change_note=latest_order_change_note,
         order_change_events=order_change_events,

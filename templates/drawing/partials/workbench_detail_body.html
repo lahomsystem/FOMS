@@ -51,7 +51,7 @@
   {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
   {% if remake %}{% include 'drawing/partials/workbench_remake_card.html' %}{% endif %}
 
-  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false) -%}
+  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false) -%}
   {% if files %}
   <div class="d-flex flex-wrap mt-1">
     {% for f in files %}
@@ -96,9 +96,14 @@
       <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}" style="max-width: 110px;">{{ pen_label if is_pen else fname }}</div>
       {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
       {% if download_url %}
+      {#- dl_glyph = 공장 요청 카드만 시안 ⑥ 의 "⤓" 글자(다른 화면은 지금 아이콘 그대로) -#}
+      {% if dl_glyph %}
+      <a href="{{ download_url }}" target="_blank" rel="noopener" class="small dfr-dl" aria-label="내려받기">⤓</a>
+      {% else %}
       <a href="{{ download_url }}" target="_blank" rel="noopener" class="small text-muted">
         <i class="fas fa-download"></i>
       </a>
+      {% endif %}
       {% endif %}
       {# 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 현재 도면 목록에서만, 서버가 허용한 사람 · 상태 · 2장 이상일 때만. #}
       {% if removable and fkey %}
@@ -1039,7 +1044,7 @@
           {% if drawing_status == 'CONFIRMED' %}{% set status_badge = 'bg-success' %}{% endif %}
           <span class="badge {{ status_badge }} mt-1">{{ drawing_status_label }}</span>
           {% endif %}
-          <div class="small text-muted mt-1">미확인 요청 {{ unread_count }}건</div>
+          <div class="small text-muted mt-1">미확인 요청 {{ unread_total }}건</div>
         </div>
       </div>
     </div>
@@ -1525,7 +1530,7 @@
             {% if revision_requests %}
             {#- 직원 요청 줄 표 "수정 요청 · 영업"(2026-11-26)은 공장 요청 줄 표와 같은 CSS — 생산 · 시공 단계와 공장 요청이 있는 주문은 이미 실려 있다 -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219b">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">
             {%- endif %}
             {% for r in revision_requests %}
             {% set review = r.review_check if r.review_check is mapping else {} %}
@@ -1946,7 +1951,7 @@
         {% endif %}
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219b">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215h" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215e" defer></script>
