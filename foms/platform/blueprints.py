@@ -478,6 +478,12 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(erp_orders_final_pen_bp)
 
+    # --- Lane: 도면팀 받은 요청 서랍(JSON — GET /erp/api/drawing-workbench/request-drawer, 설계서 2026-12-20-drawing-request-drawer
+    # §3-3). 스위치 FOMS_DRAWING_REQUEST_DRAWER 가 꺼지면 404. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.drawing.request_drawer import drawing_request_drawer_bp
+
+    app.register_blueprint(drawing_request_drawer_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,

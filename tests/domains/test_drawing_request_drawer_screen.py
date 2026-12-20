@@ -1,0 +1,189 @@
+"""도면 작업실 "요청 · 알림" 서랍 화면(설계서 2026-12-20-drawing-request-drawer §2 · §6 · §10).
+
+A. 렌더 — 스위치 켬 + 도면팀 · 관리자면 목록 · 상세 두 화면에 서랍 뿌리가 붙는다. 스위치 끔 · 영업은 붙지 않는다(음성 대조).
+B. 자산 — 핀 · font-size 는 전부 calc(Npx * var(--foms-fs, 1)) · 인라인 style 없음 · JS 각 300줄 안 · node --check.
+C. node — 정렬 · 묶음(긴급 → 시공일 지남 → 시공일별 → 미정) · 숫자 · D-day 글 · 카드 글(AS 딱지 · 펜 · sub).
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from foms.services.drawing import request_drawer
+from tests.support.drawing_fix_transfer_seed import login, make_order, make_user
+from tests.support.js_source_helpers import node_eval
+
+ROOT = Path(__file__).resolve().parents[2]
+PARTIAL = ROOT / "templates" / "drawing" / "partials" / "workbench_request_drawer.html"
+CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-drawer.css"
+JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
+LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
+PIN = "?v=20261220b"
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+
+
+# --------------------------------------------------------------------------- A. 렌더
+def _html(client, user, path, monkeypatch, *, switch: bool) -> str:
+    if switch:
+        monkeypatch.setenv(request_drawer.SWITCH_ENV, "1")
+    else:
+        monkeypatch.delenv(request_drawer.SWITCH_ENV, raising=False)
+    login(client, user)
+    resp = client.get(path)
+    assert resp.status_code == 200, (path, resp.status_code)
+    return resp.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("who", ["drawing", "admin"])
+def test_drawer_on_for_drawing_team_and_admin(client, monkeypatch, who):
+    user = make_user("김도면", team="DRAWING") if who == "drawing" else make_user("한관리", team=None, role="ADMIN")
+    oid = make_order(2, stage="DRAWING")
+    for path in ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}"):
+        html = _html(client, user, path, monkeypatch, switch=True)
+        assert html.count("data-dwrd-root") == 1, path
+        assert f"workbench-request-drawer.css{PIN}" in html and f"workbench-request-drawer.js{PIN}" in html
+        assert f"workbench-request-drawer-live.js{PIN}" in html
+
+
+def test_drawer_off_when_switch_off_or_sales(client, monkeypatch):
+    drawer, sales = make_user("김도면", team="DRAWING"), make_user("이영업", team="SALES")
+    oid = make_order(2, stage="DRAWING")
+    for path in ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}"):
+        assert "data-dwrd-root" not in _html(client, drawer, path, monkeypatch, switch=False), path
+    resp_paths = ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}")
+    for path in resp_paths:
+        monkeypatch.setenv(request_drawer.SWITCH_ENV, "1")
+        login(client, sales)
+        resp = client.get(path)
+        assert "data-dwrd-root" not in resp.get_data(as_text=True), path
+
+
+# --------------------------------------------------------------------------- B. 자산
+def test_partial_pins_and_no_inline_style():
+    src = PARTIAL.read_text(encoding="utf-8")
+    for name in ("css/contexts/drawing/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
+                 "js/drawing/workbench-request-drawer-live.js"):
+        assert f"{name}') }}}}{PIN}" in src, name
+    assert not re.search(r"\sstyle\s*=", src)
+    for js in (JS, LIVE):
+        text = js.read_text(encoding="utf-8")
+        assert not re.search(r"style\s*=\s*\\?[\"']", text), js.name
+        assert ".style." not in text, js.name
+
+
+def test_css_font_sizes_scale_with_tab_zoom():
+    css = CSS.read_text(encoding="utf-8")
+    sizes = re.findall(r"font-size\s*:\s*([^;}]+)", css)
+    assert sizes, "font-size 가 하나도 없다"
+    bad = [s for s in sizes if not re.fullmatch(r"calc\(\d+(\.\d+)?px \* var\(--foms-fs, 1\)\)", s.strip())]
+    assert bad == []
+    assert "767.98px" in css and "991.98px" not in css and "--foms-ui-zoom" in css  # 휴대폰만 감춤 — 태블릿 세로는 보임
+
+
+def test_js_under_300_lines():
+    for js in (JS, LIVE):
+        assert len(js.read_text(encoding="utf-8").splitlines()) <= 300, js.name
+
+
+def test_drawer_js_contracts_for_reload_reason_write_header_and_note_ids():
+    js = JS.read_text(encoding="utf-8")
+    assert "767.98px" in js and "matchMedia" in js  # 감춘 폭에서는 받아 오지 않는다
+    assert "againReason" in js and "reload(why)" in js and "reload(reason); }" not in js  # 다시 받을 때 처음 이유가 아닌 담아 둔 이유
+    assert "'X-FOMS-Notification-Write': '1'" in js  # 공용 도우미가 없을 때 대체 POST 도 같은 머리
+    assert "it.note_ids" in js and "typeof it.dday === 'number'" in js
+
+
+@needs_node
+def test_node_check():
+    for js in (JS, LIVE):
+        subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, timeout=60)
+
+
+# --------------------------------------------------------------------------- C. node
+TODAY = "2026-12-20"
+
+
+def _it(i, **kw):
+    base = {"id": i, "src": "factory", "title": "공장 수정 요청", "status": "open", "unseen": False, "mine": False,
+            "urgent": False, "order_id": 100 + i, "customer": "정하늘", "who": "김재단", "at_text": "12/20 09:00",
+            "at": f"2026-12-20T0{i % 10}:00:00Z", "due": "", "late": False, "target": "", "text": "상판 깊이",
+            "sub": None, "pen": None, "open_url": f"/erp/drawing-workbench/{100 + i}?tab=requests"}
+    base.update(kw)
+    return base
+
+
+ITEMS = [
+    _it(1, due="2026-12-23"),
+    _it(2, due="2026-12-21", at="2026-12-20T01:00:00Z"),
+    _it(3, due="2026-12-21", at="2026-12-20T05:00:00Z"),
+    _it(4, due=""),
+    _it(5, src="urgent", title="긴급 호출", status="new", urgent=True, unseen=True, due="2026-12-28"),
+    _it(6, due="2026-12-18", late=True),
+    _it(7, src="urgent", title="긴급 호출", status="seen", urgent=False, due="2026-12-22"),
+    _it(8, src="sales", due="2026-12-17", late=True, status="done"),
+]
+ALL = {"src": "all", "unseen": False, "open": False, "mine": False}
+
+
+@needs_node
+def test_groups_order_urgent_late_due_none():
+    got = node_eval(JS, "v.groups(data, {src:'all',unseen:false,open:false,mine:false})"
+                        ".map(g => [g.kind, g.due || '', g.items.map(i => i.id)])", ITEMS)
+    assert got == [
+        ["urgent", "", [5]],
+        ["late", "", [6]],  # 지난 것 중 반영 끝난 8번은 빠진다
+        ["due", "2026-12-21", [3, 2]],  # 같은 날은 받은 시각 새것부터
+        ["due", "2026-12-22", [7]],  # 확인한 긴급 호출은 시공일 목록으로 내려온다
+        ["due", "2026-12-23", [1]],
+        ["none", "", [4]],
+    ]
+
+
+@needs_node
+def test_filters_and_counts():
+    items = ITEMS + [_it(9, src="as", unseen=True, mine=True, due="2026-12-24"),
+                     _it(10, src="partner", unseen=True, status="done", due="2026-12-24")]
+    ids = node_eval(JS, "[v.groups(data, {src:'as',unseen:false,open:false,mine:false}),"
+                        " v.groups(data, {src:'all',unseen:true,open:true,mine:false}),"
+                        " v.groups(data, {src:'urgent',unseen:false,open:false,mine:false}),"
+                        " v.groups(data, {src:'all',unseen:false,open:false,mine:true})]"
+                        ".map(gs => gs.flatMap(g => g.items.map(i => i.id)))", items)
+    assert ids == [[9], [5, 9], [5], [9]]
+    c = node_eval(JS, "v.counts(data)", items)
+    assert (c["unseen"], c["urgent"], c["open"]) == (3, 1, 7)
+    assert c["chips"]["all"] == 3 and c["chips"]["urgent"] == 1 and c["chips"]["as"] == 1
+    assert c["chips"]["partner"] == 1 and c["chips"]["factory"] == 0
+
+
+@needs_node
+def test_due_label_and_fresh_request():
+    got = node_eval(JS, "[v.dueLabel({due:'2026-12-21'}, data), v.dueLabel({due:'2026-12-20'}, data),"
+                        " v.dueLabel({due:'2026-12-18'}, data), v.dueLabel({due:'2026-12-24', dday:3}, data)]", TODAY)
+    assert got == ["시공 12/21(월) · D-1", "시공 12/20(일) · 오늘", "시공 12/18(금) · 2일 지남", "시공 12/24(목) · D-3"]
+    fresh = node_eval(JS, "[v.isFreshRequest({src:'factory',unseen:true,id:9}, 5), v.isFreshRequest({src:'factory',unseen:true,id:5}, 5),"
+                          " v.isFreshRequest({src:'deadline',unseen:true,id:9}, 5), v.isFreshRequest({src:'sales',unseen:false,id:9}, 5)]")
+    assert fresh == [True, False, False, False]
+
+
+@needs_node
+def test_list_html_card_parts():
+    items = [_it(1, src="as", title="AS 도면 요청", due="2026-12-21", unseen=True),
+             _it(2, due="2026-12-21", sub=["note", "반려했어요"], target="도면 2",
+                 pen={"url": "/p/full.png", "thumb": "/p/t.png", "by": "김재단"}),
+             _it(3, due="2026-12-21", sub=["ok", "반영 완료"], text="<b>꺾쇠</b>"),
+             _it(4, src="urgent", title="긴급 호출", status="new", urgent=True, unseen=True, due="2026-12-19")]
+    html = node_eval(JS, "v.listHtml(data, {src:'all',unseen:false,open:false,mine:false}, '2026-12-20')", items)
+    assert html.index("dwrd-urgent-box") < html.index("시공 12/21(월) · D-1")
+    assert "⚠ 긴급 1건 — 먼저 봐 주세요" in html and "시공 12/19(토) · 1일 지남" in html
+    assert '<span class="dwrd-src dwrd-src--as">AS</span>' in html
+    assert 'dwrd-it-sub is-note">반려했어요' in html and 'dwrd-it-sub is-ok">반영 완료' in html
+    assert '<span class="dwrd-target">대상: 도면 2</span>' in html
+    assert 'href="/p/full.png"' in html and 'src="/p/t.png"' in html and "펜 기록 · 김재단" in html
+    assert "&lt;b&gt;꺾쇠&lt;/b&gt;" in html and "<b>꺾쇠</b>" not in html
+    assert html.count('data-dwrd-open="') == 4 and "작업실에서 열기 →" in html
+    empty = node_eval(JS, "v.listHtml([], {src:'all',unseen:false,open:false,mine:false}, '2026-12-20')")
+    assert empty == '<div class="dwrd-empty">볼 요청 · 알림이 없어요.</div>'

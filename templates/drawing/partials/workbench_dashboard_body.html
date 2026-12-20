@@ -481,3 +481,4 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/drawing/workbench-dashboard.js') }}?v=20261215a" defer></script>
+{% if drawing_request_drawer_on %}{% include 'drawing/partials/workbench_request_drawer.html' %}{% endif %}

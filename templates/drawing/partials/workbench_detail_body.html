@@ -3502,3 +3502,4 @@
 {% if erp_mobile_v2_enabled %}
 <script src="{{ url_for('static', filename='js/foms/drawing-handoff.js') }}?v=20260929g" defer></script>
 {% endif %}
+{% if drawing_request_drawer_on %}{% include 'drawing/partials/workbench_request_drawer.html' %}{% endif %}
