@@ -110,6 +110,7 @@ _READ_ROUTES = {
     "production_part_marks.api_part_history": _DENIED,           # 바뀐 기록
     "production_alarms.api_production_alarms_pending": _DENIED,  # 생산 현장 알람 다시 받기(2026-11-28 — 받는 사람 문이 프리랜서를 뺀다)
     "production_drawing_notes.api_drawing_note_get": _DENIED,   # 펜 기록 열기(2026-11-28 — 생산 화면 목록 문과 같다)
+    "production_pen_rec.api_production_pen_rec_state": _DENIED,  # 펜 녹화 띠를 보일지(2026-12-20 — 허락 계정만, 켜진 프리랜서는 문지기가 막는다)
 }
 #: 다음 조각이 라우트째 지우는 길 — 지워진 뒤 표에만 남아도 된다(없는 길도 문지기 기본 거부다).
 #: 옛 보드 · 옛 옆 시트 라우트와 공정 읽기 GET(설계서 §6-3)은 2026-11-27 지웠다(표에서도 뺐다). 지금 지우는 중인 길은 없다.
@@ -345,6 +346,7 @@ _WRITE_ROUTES = {
     "erp_orders_production_defects.api_production_defect_resolve": _DENIED,  # '불량' 탭 [처리했어요] · [처리 취소](2026-12-01 ② — 반장 · 관리자만)
     "production_lang.api_production_lang": _DENIED,  # 생산 화면 언어 [한 | EN] 본인 저장(2026-12-03 — 켜진 프리랜서는 문지기가 막고 단추도 없다)
     "production_pen_log.api_production_pen_log": _DENIED,  # 펜 진단 로그 받기(2026-12-10 — ?pendebug=1 태블릿만, 켜진 프리랜서는 문지기가 막는다)
+    "production_pen_rec.api_production_pen_rec": _DENIED,  # 펜 녹화 조각 받기(2026-12-20 — 허락 계정만, 켜진 프리랜서는 문지기가 막는다)
 }
 
 

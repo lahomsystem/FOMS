@@ -23,7 +23,7 @@ def test_다리는_rec_글과_ready_의_rec_를_넘기고_300줄_안이다() -> 
 
 
 def test_띠_글과_다리_약속_글이_있다() -> None:
-    for text in ("펜 녹화", "펜 녹화 중", "다음", "멈춤", "보내는 중 ", "다 보냈습니다", "못 보냈습니다", "다시 보내기",
+    for text in ("펜 녹화", "펜 녹화 중", "다음", "멈춤", "보내는 중 ", "다 보냈어요", "못 보냈어요", "다시 보내기",
                  "손날을 완전히 붙이고 가로줄 10줄", "손날을 떼고 짧고 빠르게 10번", "가구 도면"):
         assert text in REC, text
     for frag in ("op: 'start'", "max_s: 120", "op: 'step'", "op: 'stop'", "op: 'pull'", "op: 'drop'", "/api/production/pen-rec/state", "'/api/production/pen-rec'", "dev: 'tablet'", "TRIES = 3"):

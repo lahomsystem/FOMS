@@ -130,7 +130,7 @@
     return call('/api/production/pen-rec', { method: 'POST', body: body }).then(function (r) {
       if (r.ok && r.data && r.data.success === true) { return; }
       var s = r.status;
-      if (s === 400 || s === 403 || s === 413) { throw fail('upload', true, s === 413 ? '너무 큽니다' : s === 403 ? '권한이 없습니다' : '내용이 맞지 않습니다'); }
+      if (s === 400 || s === 403 || s === 413) { throw fail('upload', true, s === 413 ? '너무 커요' : s === 403 ? '권한이 없어요' : '내용이 맞지 않아요'); }
       throw fail('upload', false);
     });
   }
@@ -154,15 +154,15 @@
     };
     step().then(function () {
       st.sending = false;
-      st.msg = '다 보냈습니다';
+      st.msg = '다 보냈어요';
       post({ t: 'rec', op: 'drop' });
       st.chunks = 0;
       draw();
     }, function (e) {
       st.sending = false;
-      if (e && e.code === 'no_chunk') { st.failed = false; st.chunks = 0; st.sid = ''; st.msg = '앱에 남은 녹화가 없습니다'; draw(); return; }
+      if (e && e.code === 'no_chunk') { st.failed = false; st.chunks = 0; st.sid = ''; st.msg = '앱에 남은 녹화가 없어요'; draw(); return; }
       st.failed = true;
-      st.msg = '못 보냈습니다' + (e && e.why ? ' (' + e.why + ')' : '');
+      st.msg = '못 보냈어요' + (e && e.why ? ' (' + e.why + ')' : '');
       draw();
     });
   }
@@ -177,8 +177,8 @@
     if (!st.on) {
       if (st.stopping) { st.stopping = false; window.clearTimeout(st.stopTimer); if (st.msg === '정리하는 중') { st.msg = ''; } }
       st.chunks = Number(m.chunks) || 0;
-      if (wasOn && m.why === 'time') { st.msg = '시간이 다 되어 멈췄습니다'; } else if (wasOn && m.why === 'full') { st.msg = '기록이 가득 차 멈췄습니다'; }
-      if (st.chunks > 0 && !st.sending && !st.failed && st.msg !== '다 보냈습니다') { draw(); send(false); return; }
+      if (wasOn && m.why === 'time') { st.msg = '시간이 다 돼서 멈췄어요'; } else if (wasOn && m.why === 'full') { st.msg = '기록이 가득 차서 멈췄어요'; }
+      if (st.chunks > 0 && !st.sending && !st.failed && st.msg !== '다 보냈어요') { draw(); send(false); return; }
     }
     draw();
   }
