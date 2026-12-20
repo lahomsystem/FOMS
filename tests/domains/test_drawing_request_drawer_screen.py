@@ -23,6 +23,7 @@ CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-draw
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
 PIN = "?v=20261220d"
+CSS_PIN = "?v=20261220e"  # 손잡이 자리 비우기를 뺀 판(12-20 사장님 "공백만 없애라고")
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
@@ -45,7 +46,7 @@ def test_drawer_on_for_drawing_team_and_admin(client, monkeypatch, who):
     for path in ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}"):
         html = _html(client, user, path, monkeypatch, switch=True)
         assert html.count("data-dwrd-root") == 1, path
-        assert f"workbench-request-drawer.css{PIN}" in html and f"workbench-request-drawer.js{PIN}" in html
+        assert f"workbench-request-drawer.css{CSS_PIN}" in html and f"workbench-request-drawer.js{PIN}" in html
         assert f"workbench-request-drawer-live.js{PIN}" in html
 
 
@@ -65,8 +66,8 @@ def test_drawer_off_when_switch_off_or_sales(client, monkeypatch):
 # --------------------------------------------------------------------------- B. 자산
 def test_partial_pins_and_no_inline_style():
     src = PARTIAL.read_text(encoding="utf-8")
-    for name in ("css/contexts/drawing/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
-                 "js/drawing/workbench-request-drawer-live.js"):
+    assert f"css/contexts/drawing/workbench-request-drawer.css') }}}}{CSS_PIN}" in src
+    for name in ("js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js"):
         assert f"{name}') }}}}{PIN}" in src, name
     assert not re.search(r"\sstyle\s*=", src)
     for js in (JS, LIVE):
@@ -84,15 +85,10 @@ def test_css_font_sizes_scale_with_tab_zoom():
     assert "767.98px" in css and "991.98px" not in css and "--foms-ui-zoom" in css  # 휴대폰만 감춤 — 태블릿 세로는 보임
 
 
-def test_css_leaves_room_for_handle_only_on_drawer_screens_and_wide_viewports():
-    """손잡이(46px) 자리 비우기 — 서랍이 있는 화면의 본문에만, 휴대폰 폭(768 미만)에는 없다."""
+def test_css_does_not_reserve_room_for_handle():
+    """12-20 사장님 "공백만 없애라고" — 손잡이 폭만큼 본문 오른쪽을 비우던 여백을 뺐다. 손잡이는 본문 위에 그대로 뜬다."""
     css = CSS.read_text(encoding="utf-8")
-    handle = int(re.search(r"\.dwrd-tab \{[^}]*?width: (\d+)px", css).group(1))
-    m = re.search(r"@media \(min-width: 768px\) \{\s*body:has\(\.dwrd\) #main-content \{ padding-right: (\d+)px; \}\s*\}", css)
-    assert m, "본문 오른쪽 여백 규칙이 없다"
-    assert int(m.group(1)) > handle, "여백이 손잡이 폭보다 커야 한다"
-    outside = css.replace(m.group(0), "")
-    assert "#main-content" not in outside, "미디어 바깥에 본문 여백을 두지 않는다"
+    assert "#main-content" not in css and "padding-right: 54px" not in css
     assert re.search(r"@media \(max-width: 767\.98px\) \{\s*\.dwrd \{ display: none", css)  # 휴대폰 폭은 서랍 자체를 감춘다
 
 
