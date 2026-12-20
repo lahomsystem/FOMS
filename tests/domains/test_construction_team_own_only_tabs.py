@@ -83,10 +83,18 @@ def test_history_screen_closed_for_installer(client, app) -> None:
         assert "/erp/construction" in resp.headers["Location"]
 
 
-def test_history_tab_gone_from_installer_menus() -> None:
+def test_history_tab_gone_from_installer_menus(app) -> None:
     shell = (ROOT / "templates/partials/shared/erp_mobile_shell.html").read_text(encoding="utf-8")
-    assert "{% set _primary_ids = ['shipment', 'construction', 'completion'] %}" in shell
-    assert "{% set _allowed_ids = ['shipment', 'construction', 'completion'] %}" in shell
+    # 폰 셸은 팀 이름으로 거르지 않고 보이는 메뉴 함수(menu_choice)가 정한다 — 시공팀이 고를 수 없는 줄(이력 포함)은 거기서 막힌다.
+    assert "{% set _primary_ids = ['shipment', 'construction', 'as', 'completion'] %}" in shell
+    assert "foms_visible_menu_ids()" in shell
+    from unittest.mock import patch
+
+    from foms.services.common.menu_choice import allowed_menu_ids
+
+    team_user = User(id=900001, username="own_only_history_gone", role="STAFF", team="CONSTRUCTION", is_active=True)
+    with app.app_context(), patch("foms.services.common.menu_choice.account_sees_as_tab", return_value=True):
+        assert "history" not in allowed_menu_ids(team_user)
     ctx = (ROOT / "foms/services/context_processors.py").read_text(encoding="utf-8")
     block = ctx.split("def inject_menu", 1)[1].split("def inject_foms_flags", 1)[0]
     assert "erp_history.history_dashboard" not in block
