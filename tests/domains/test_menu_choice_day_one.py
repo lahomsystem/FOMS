@@ -151,7 +151,9 @@ def compute_user_menu_ids(app: Any, team: str | None, role: str, sees_as: bool, 
     def _sees_as(u: Any, db: Any = None) -> bool:
         return bool(sees_as) and (getattr(u, "team", None) or "") == "CONSTRUCTION"
 
-    with patch.object(context_processors, "account_sees_as_tab", _sees_as):
+    menu_choice.clear_cache()
+    with patch.object(context_processors, "account_sees_as_tab", _sees_as), \
+            patch.object(menu_choice, "account_sees_as_tab", _sees_as):  # 폰 셸은 새 판정 함수가 그린다(단위 3)
         with app.test_request_context("/erp/dashboard"):
             g.current_user = user
             drawer, primary = _render_mobile(app)
@@ -676,7 +678,12 @@ def test_day_one_table_covers_every_user_and_slot() -> None:
 
 def test_menu_ids_today_equal_day_one_table(app) -> None:
     """지금 코드가 다섯 자리에서 내는 메뉴 id 가 못 박은 표와 같다(사용자마다 따로 대조)."""
-    expected = DAY_ONE  # 그리는 자리(단위 3~5 에서 새 판정 함수로 갈아 끼우기 전)는 켜기 전과 똑같다
+    # 그리는 자리 가운데 새 판정 함수로 갈아 끼운 자리(폰 셸 — 단위 3)는 "기준표 + 켜는 날 달라지는 것", 아직 안 갈아 끼운 자리는 켜기 전 그대로.
+    switched = ("mobile_drawer", "mobile_primary", "pc_sub_nav", "pc_top_menu")  # PC 둘째 줄 · PC 위 메뉴는 단위 4
+    after = expected_after_diffs()
+    rails = ("tablet_rail", "split_side")  # 태블릿 · 나눠 보기 왼쪽 줄도 새 판정 함수로 갈아 끼웠다(단위 5)
+    expected = {key: {slot: (after if slot in switched or slot in rails else DAY_ONE)[key][slot] for slot in SLOTS}
+                for key in DAY_ONE}
     actual = compute_all(app)
     wrong = {
         (key, slot): (sorted(actual[key][slot]), sorted(expected[key][slot]))
@@ -693,8 +700,8 @@ def test_measuring_function_reacts_to_user_and_as_flag(app) -> None:
     other = compute_user_menu_ids(app, "CS", "STAFF", False)
     for slot in ("mobile_drawer", "mobile_primary", "pc_sub_nav", "pc_top_menu"):
         assert "as" not in plain[slot] and "as" in with_as[slot], slot
-    for slot in ("tablet_rail", "split_side"):  # 태블릿 왼쪽 줄은 지금 시공팀 AS 칸이 없다(설계서 4-2 라)
-        assert plain[slot] == with_as[slot] and "as" not in plain[slot], slot
+    for slot in ("tablet_rail", "split_side"):  # 태블릿 왼쪽 줄도 이제 AS 조건 맞는 시공팀에게 AS 칸이 있다(설계서 4-2 라)
+        assert "as" not in plain[slot] and "as" in with_as[slot], slot
     assert plain != other and len(other["mobile_drawer"]) > len(plain["mobile_drawer"])
     assert compute_user_menu_ids(app, "ACCOUNTING", "STAFF", False)["pc_sub_nav"] > other["pc_sub_nav"]  # 정산 권한
 
