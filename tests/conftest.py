@@ -324,6 +324,10 @@ def _reset_db_derived_process_caches() -> None:
     from foms.web.installer_pay import reset_linked_cache_for_tests
 
     reset_linked_cache_for_tests()
+    # 팀 기본 메뉴(30초 캐시, 열쇠 없음) — 앞 테스트가 저장한 값이 뒤 테스트에 실리지 않게 비운다.
+    from foms.services.common.menu_choice import clear_cache as clear_menu_choice_cache
+
+    clear_menu_choice_cache()
 
 
 @pytest.fixture(scope="session")

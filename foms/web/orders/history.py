@@ -24,6 +24,7 @@ from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter, is_list_freelancer
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 from foms.services.common.erp_navigation_contract import ERP_SHELL_FRAGMENT_QUERY_PARAM
+from foms.services.common.menu_choice import team_defaults_fingerprint
 from foms.services.common.erp_shell_http import (
     apply_erp_shell_fragment_headers,
     shell_marker_args,
@@ -149,8 +150,10 @@ def _observe_fragment_version(response, user, mine_only: bool) -> None:
         return
     # Namespace the key by the effective scope, including cookie-only selections.
     partner_scope = partner_filter_value(request)
+    # 팀 기본 메뉴가 바뀌면 키도 바뀐다(MENUCHOICE-01 설계서 13-1) — 사람별 고른 메뉴는 users 표 버전이 이미 잡는다.
+    route_id = f"{_HISTORY_ROUTE_ID}:menu:{team_defaults_fingerprint()}"
     key = build_fragment_version_key(
-        route_id=f"{_HISTORY_ROUTE_ID}:partner:{partner_scope}" if partner_scope else _HISTORY_ROUTE_ID,
+        route_id=f"{route_id}:partner:{partner_scope}" if partner_scope else route_id,
         req=request,
         user=user,
         tables=_HISTORY_KEY_TABLES,
