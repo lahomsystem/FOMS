@@ -1,6 +1,6 @@
 # 문서를 고친 푸시의 시험 좁히기 (2026-12-20)
 
-상태: 승인 기다림
+상태: 만듦(2026-12-20)
 질문 창 답(2026-12-20): "좁히기 (추천)"
 관련: docs/specs/2026-12-20-push-smoke-harness-on-demand_SPEC.md(하네스 시험 표지 방식), tools/harness/smoke_docs_only.py, tools/harness/smoke_select.py.
 

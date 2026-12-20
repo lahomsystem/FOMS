@@ -52,12 +52,22 @@ def test_docs_only_classification() -> None:
 
 
 def test_docs_reading_tests_are_found_not_listed_by_hand() -> None:
+    """2026-12-20: 바뀐 문서 이름이 시험의 코드 문자열에 나올 때만 고른다(설명 글은 뺀다) — 손으로 적은 목록이 아니다."""
     m = _docs_only_module()
-    found = m.doc_reading_tests(ROOT)
+    texts = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+             for p in (ROOT / "tests").rglob("test_*.py") if "__pycache__" not in p.parts}
+    found = m.doc_name_matches(["docs/AI_STATUS.md"], texts, texts)
     assert "tests/harness/test_hook_log_hygiene.py" in found  # AI_STATUS 상단 4,000자 예산
-    assert "tests/harness/test_test_run_speed.py" in found or len(found) > 50
-    every = [p for p in (ROOT / "tests").rglob("test_*.py") if "__pycache__" not in p.parts]
-    assert len(found) < len(every)  # 전체가 아니라 고른 것
+    assert 0 < len(found) < len(texts) // 20  # 전체가 아니라 몇 개만
+
+
+def test_doc_needles_are_name_path_and_parent_folders_without_the_top_folder() -> None:
+    m = _docs_only_module()
+    assert m.doc_needles("docs/AI_STATUS.md") == ["AI_STATUS.md", "docs/AI_STATUS.md"]
+    assert m.doc_needles("docs/harness/policy/DECISIONS.md") == [
+        "DECISIONS.md", "docs/harness/policy/DECISIONS.md", "docs/harness/policy", "docs/harness"]
+    assert m.doc_needles("README.md") == ["README.md"]
+    assert m.is_doc_path("README.md") and m.is_doc_path("docs/design/a.html") and not m.is_doc_path("foms/a.py")
 
 
 def _smoke_src() -> str:

@@ -242,11 +242,14 @@ def test_docs_only_push_runs_only_the_doc_reading_tests(tmp_path):
 
 
 def test_docs_html_mockup_is_a_doc_not_an_unmatched_file(tmp_path):
-    """docs/ 아래 시안 html 은 앱이 읽지 않는 문서다 — 이름이 안 나와도 전체로 돌지 않고 문서 길을 탄다(2026-12-09)."""
-    extra = {"tests/domains/test_reads_docs.py": "p = ROOT / 'docs/guides/X.md'\n"}
+    """docs/ 아래 시안 html 은 앱이 읽지 않는 문서다 — 이름이 안 나와도 전체로 돌지 않고 문서 길을 탄다(2026-12-09).
+    문서 길은 이름 맞추기라 다른 문서를 읽는 시험은 붙지 않고, 그 시안 이름이 코드에 나오는 시험만 붙는다(2026-12-20)."""
+    extra = {"tests/domains/test_reads_docs.py": "p = ROOT / 'docs/guides/X.md'\n",
+             "tests/domains/test_reads_mockup.py": "p = 'docs/design/mockups/new_screen.html'\n"}
     res = pick(tmp_path, ["foms/services/orders/order_calc.py", "docs/design/mockups/new_screen.html"], extra)
     assert res.get("full") is not True
-    assert "tests/domains/test_reads_docs.py" in res["tests"]
+    assert "tests/domains/test_reads_mockup.py" in res["tests"]
+    assert "tests/domains/test_reads_docs.py" not in res["tests"]
 
 
 def test_visual_tests_only_when_templates_or_static_change(tmp_path):

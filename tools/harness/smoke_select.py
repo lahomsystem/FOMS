@@ -16,7 +16,10 @@
   - 템플릿 · JS · CSS 따위는 파일 이름이 나오는 시험. 템플릿은 그것을 부르는 .py 소스의 이름도 한 번 더 보고,
     부분 템플릿(`_x.html`)은 넣어 쓰는 부모 템플릿 이름도 한 단계 더 본다. 그래도 0건이면 전체로.
   - toml · ini · cfg · .env.example · perf_budgets.json · tests/ 아래 시험이 아닌 파일은 넓게 닿는 파일 = 전체로.
-  - .md 문서는 smoke_docs_only 가 고르는 시험. tests/visual 은 templates/ · static/ 이 바뀌었을 때만.
+  - 문서(.md · docs/ 아래)는 doc-guard 표지(`# smoke-select: doc-guard`)를 단 시험은 늘, 나머지는 문서 이름 · 경로 ·
+    상위 폴더 경로가 시험의 코드 문자열(설명 글 · 주석 뺌)에 나올 때만(smoke_docs_only.py). tests/harness 는 표지 단 것만.
+    docs/harness 의 .md 는 하네스를 건드린 푸시다. 문서만 바뀐 푸시는 성능 · 저장소 훑는 시험을 붙이지 않는다.
+    tests/visual 은 templates/ · static/ 이 바뀌었을 때만.
   - 시험 목록은 손으로 적지 않는다 — 매번 tests/ 소스에서 찾는다(2026-09-22 교훈).
 푸시 뒤 CI 는 여전히 전체를 돈다.
 """
@@ -76,8 +79,19 @@ ALWAYS_DIRS = ("tests/performance/",)
 HARNESS_TESTS_DIR = "tests/harness/"
 HARNESS_TRIGGERS = (".claude/", "tools/harness/", "tests/harness/", "scripts/ops/", ".github/", "docs/harness/")
 HARNESS_TRIGGER_FILES = {"CLAUDE.md", "AGENTS.md", ".mcp.json"}
+# 표지는 파일 맨 위 주석 줄(빈 줄 · 다른 주석 줄 사이에 차례로 여럿 가능)일 때만 센다 — 설명 글 · 문자열 속 글자는 아니다.
+GUARD_TAG_HEAD = r"\A(?:[ \t]*(?:#[^\n]*)?\n)*?"
+
+
+def _tag_line(tag: str) -> re.Pattern[str]:
+    return re.compile(GUARD_TAG_HEAD + re.escape(tag) + r"[ \t\r]*$", re.MULTILINE)
+
+
 REPO_GUARD_TAG = "# smoke-select: repo-guard"
-REPO_GUARD_LINE = re.compile(r"^" + re.escape(REPO_GUARD_TAG) + r"\s*$", re.MULTILINE)  # 줄 맨 앞 주석만(글 속 문자열은 아님)
+REPO_GUARD_LINE = _tag_line(REPO_GUARD_TAG)
+# 문서 지킴 표지(2026-12-20, docs/specs/2026-12-20-push-smoke-doc-tests-narrow_SPEC.md): 문서가 바뀐 푸시에서 늘 돈다.
+DOC_GUARD_TAG = "# smoke-select: doc-guard"
+DOC_GUARD_LINE = _tag_line(DOC_GUARD_TAG)
 VISUAL_DIR = "tests/visual/"
 VISUAL_TRIGGERS = ("templates/", "static/")
 TEMPLATE_EXTS = {".html", ".htm", ".jinja", ".jinja2", ".j2"}
@@ -220,12 +234,37 @@ def _is_test_file(rel: str) -> bool:
     return rel.startswith("tests/") and Path(rel).name.startswith("test_") and rel.endswith(".py")
 
 
+def _doc_tests(pool: TestPool, docs, doc_paths: list[str]) -> dict[str, str]:
+    """바뀐 문서가 닿는 시험: doc-guard 표지를 단 것은 늘, 나머지는 문서 이름 · 경로가 코드 문자열에 나올 때만.
+
+    tests/harness 는 repo-guard · doc-guard 표지를 단 것만 이름 맞추기 대상이다(임시 폴더의 가짜 경로에 걸리지 않게).
+    """
+    tagged = {p for p in pool.name_matchable() if DOC_GUARD_LINE.search(pool.texts[p])}
+    guard = {p for p in pool.name_matchable() if REPO_GUARD_LINE.search(pool.texts[p]) or p in tagged}
+    eligible = [p for p in pool.name_matchable() if not p.startswith(HARNESS_TESTS_DIR) or p in guard]
+    found = {t: "문서 지킴 표지(doc-guard)" for t in sorted(tagged)}
+    for test, doc in docs.doc_name_matches(doc_paths, pool.texts, eligible).items():
+        found.setdefault(test, f"{doc} 이름이 시험 글에 나옴")
+    return found
+
+
 def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None) -> dict:
     """바뀐 파일 목록으로 시험을 고른다. 되돌아가야 하면 {'full': True, 'reason': ...}."""
     try:
         return _select(changed, root, durations)
     except Fallback as exc:
         return {"full": True, "reason": str(exc), "tests": []}
+
+
+def _always_picks(pool: TestPool, paths: list[str]) -> list[tuple[list[str], str]]:
+    """문서만 바뀐 푸시가 아닐 때 늘 넣는 시험 묶음(성능 · 하네스 · 저장소를 훑는 시험)과 까닭."""
+    harness = [p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR)]
+    if touches_harness(paths):
+        harness_pick = (harness, "하네스를 건드려서 하네스 시험 전부")
+    else:
+        harness_pick = ([p for p in harness if REPO_GUARD_LINE.search(pool.texts[p])], "하네스 시험은 저장소 지킴만")
+    scanning = [p for p in pool.name_matchable() if not p.startswith(HARNESS_TESTS_DIR) and REPO_SCAN.search(pool.texts[p])]
+    return [([p for p in pool.texts if p.startswith(ALWAYS_DIRS)], "성능 시험은 늘"), harness_pick, (scanning, "저장소를 훑는 시험은 늘")]
 
 
 def _select(changed: list[str], root: Path, durations: dict[str, float] | None) -> dict:
@@ -250,21 +289,20 @@ def _select(changed: list[str], root: Path, durations: dict[str, float] | None) 
     docs = _docs_module()
     unmatched: list[str] = []
     unmatched_other: list[str] = []
+    doc_paths = [p for p in paths if docs.is_doc_path(p) and not p.endswith(".py")]
+    if doc_paths:
+        for test, why in _doc_tests(pool, docs, doc_paths).items():
+            chosen.setdefault(test, why)
     if docs.is_docs_only(paths):
-        # 문서만 바뀐 푸시의 빠른 길(2026-11-07) — 문서를 읽는 시험만. 늘 넣는 것도 붙이지 않는다.
-        add(docs.doc_reading_tests(root), "문서만 바뀜 — 문서를 읽는 시험")
+        # 문서만 바뀐 푸시의 빠른 길(2026-11-07 · 좁히기 2026-12-20) — 문서가 닿는 시험만. 늘 넣는 것도 붙이지 않는다.
+        if touches_harness(paths):  # docs/harness 의 .md 는 하네스를 건드린 푸시다
+            add([p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR)], "하네스를 건드려서 하네스 시험 전부")
         if not chosen:
-            raise Fallback("문서를 읽는 시험을 못 찾았다")
+            raise Fallback("문서가 닿는 시험을 못 찾았다")
         paths = []
     else:
-        add([p for p in pool.texts if p.startswith(ALWAYS_DIRS)], "성능 시험은 늘")
-        if touches_harness(paths):
-            add([p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR)], "하네스를 건드려서 하네스 시험 전부")
-        else:
-            add([p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR) and REPO_GUARD_LINE.search(pool.texts[p])],
-                "하네스 시험은 저장소 지킴만")
-        add([p for p in pool.name_matchable() if not p.startswith(HARNESS_TESTS_DIR) and REPO_SCAN.search(pool.texts[p])],
-            "저장소를 훑는 시험은 늘")
+        for tests, why in _always_picks(pool, paths):
+            add(tests, why)
     for p in paths:
         ext = Path(p).suffix.lower()
         if _is_test_file(p):
@@ -279,9 +317,8 @@ def _select(changed: list[str], root: Path, durations: dict[str, float] | None) 
                 unmatched.append(p)
             add(hits, f"{p} 이름이 나옴")
             continue
-        is_doc = ext == ".md" or p.startswith("docs/")  # docs/ 아래 시안 html 등도 문서 — 앱이 읽지 않는다
-        if is_doc:
-            add(docs.doc_reading_tests(root), "문서를 읽는 시험")
+        if p in doc_paths:  # 문서는 위에서 이름 · 경로로 골랐다 — 앱이 읽지 않는 시안 html 도 같다. 이름 0건이어도 전체로 안 돈다
+            continue
         base = Path(p).name
         hits = set(pool.mentioning_name(base))
         add(hits, f"{base} 이름이 나옴")
@@ -300,7 +337,7 @@ def _select(changed: list[str], root: Path, durations: dict[str, float] | None) 
                     src_hits = pool.mentioning_module(src)
                     hits |= src_hits
                     add(src_hits, f"{name} 를 부르는 {src} 의 시험")
-        if not hits and not is_doc and not p.startswith(VISUAL_DIR):
+        if not hits and not p.startswith(VISUAL_DIR):
             unmatched_other.append(p)
     if unmatched:
         raise Fallback("어떤 시험에도 이름이 안 나오는 파이썬 소스: " + ", ".join(unmatched[:5]) + (" 외" if len(unmatched) > 5 else ""))
@@ -319,7 +356,7 @@ def _select(changed: list[str], root: Path, durations: dict[str, float] | None) 
         raise Fallback(f"출력 명령 줄이 {MAX_COMMAND_CHARS}자 초과")
     reasons: dict[str, int] = {}
     for why in chosen.values():
-        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "문서만")) else "바뀐 파일 이름이 나옴"
+        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "문서")) else "바뀐 파일 이름이 나옴"
         reasons[key] = reasons.get(key, 0) + 1
     return {
         "full": False, "reason": "", "tests": picked, "changed": n_changed, "pool": len(pool.texts),
