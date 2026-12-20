@@ -14,7 +14,7 @@ CSS = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encodin
 
 def test_녹화_JS_는_기록_쓰기_단추_옆에서_핀과_함께_받는다() -> None:
     assert "foms-production-pen-rec.js') }}?v=20261220a" in TPL and "data-pp-pen-rec=" in TPL
-    assert "foms-production-pen-native.js') }}?v=20261220a" in TPL
+    assert "foms-production-pen-native.js') }}?v=20261220w" in TPL
 
 
 def test_다리는_rec_글과_ready_의_rec_를_넘기고_300줄_안이다() -> None:

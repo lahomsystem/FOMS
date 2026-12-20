@@ -78,9 +78,9 @@
     put(q(v, '[data-pp-pen="cancel"]'), 'disabled', cur.busy);
     press(v, 'data-pp-tool', tool);
     press(v, 'data-pp-color', ink.get('color'));
+    q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'white'); // 형광펜은 색 단추 자리에 형광 세 색(pen-white.js)
+    window.FomsPenErase.sync(v, tool, ink.get('eraser'), ink.get('wmode')); // 지우개면 굵기 밀대 자리에 크기 단추 셋 · 화이트면 붓 · 네모(밀대 범위가 먼저 바뀌게 widthShow 앞)
     widthShow(v, ink);
-    q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'marker'); // 형광펜은 색 · 굵기가 고정
-    window.FomsPenErase.sync(v, tool, ink.get('eraser')); // 지우개면 굵기 밀대 자리에 크기 단추 셋(pen-erase.js)
     var z = zoom();
     put(q(v, '[data-pp-pen="fit"]'), 'textContent', Math.round(((z && z.state ? z.state().scale : 1) || 1) * 100) + '%');
   }
@@ -204,11 +204,12 @@
       if (!cur || cur.viewer !== v || !t || typeof t.closest !== 'function') { return; }
       var btn = t.closest('[data-pp-pen]');
       var act = btn ? btn.getAttribute('data-pp-pen') : '';
-      var pick = t.closest('[data-pp-tool], [data-pp-color], [data-pp-eraser]');
+      var pick = t.closest('[data-pp-tool], [data-pp-color], [data-pp-eraser], [data-pp-wmode]');
       if (pick && !cur.busy) {
         if (pick.hasAttribute('data-pp-tool')) { cur.ink.set('tool', pick.getAttribute('data-pp-tool')); }
         if (pick.hasAttribute('data-pp-eraser')) { cur.ink.set('eraser', pick.getAttribute('data-pp-eraser')); }
         if (pick.hasAttribute('data-pp-color')) { cur.ink.set('color', pick.getAttribute('data-pp-color')); }
+        if (pick.hasAttribute('data-pp-wmode')) { cur.ink.set('wmode', pick.getAttribute('data-pp-wmode')); } // 화이트 붓 · 네모
         if (pick.getAttribute('data-pp-tool') === 'erase') { say(v, TEXT.erase); }
         sync();
         return;

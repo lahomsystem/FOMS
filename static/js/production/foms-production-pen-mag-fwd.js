@@ -33,7 +33,7 @@
     after: function (c, e, type, id) {
       var a = c && c.s ? c.s.active : null, mine = !!a && a.id === id;
       if (!c) { return; }
-      wetArrow(c, mine && a.obj && a.obj.type === 'arrow' ? a.obj : null);
+      wetArrow(c, mine && a.obj && (a.obj.type === 'arrow' || a.obj.type === 'rect') ? a.obj : null); // 화이트 네모도 끄는 동안 칸에
       if (mine && a.tool === 'text' && type === 'pointerdown') { a.x = e.clientX; a.y = e.clientY; } // 글 칸 자리 = 칸에서 찍은 자리
       if (type === 'pointerup') { fitText(c); }
     }
