@@ -47,9 +47,12 @@ def _read(rel: str) -> str:
 # 메뉴 · 주문 링크 · 레일 = 첫 화면
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("user", EVERYONE, ids=lambda u: "none" if u is None else f"{u.role}-{u.team}-{u.partner_org_id}")
-def test_어느_계정이든_메뉴_생산과_주문_링크는_첫_화면(user) -> None:
+def test_어느_계정이든_메뉴_생산과_주문_링크는_첫_화면(user, monkeypatch) -> None:
+    from foms.services.common import menu_choice
     from foms.services.foms_split_view import build_split_side_items, build_tablet_rail_items
 
+    # 시공팀 레일의 AS 줄은 DB 를 보고 정한다 — 이 시험은 주소만 보므로 닫힌 쪽으로 고정한다.
+    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: False)
     assert production_nav_href(user) == PRODUCTION_HOME_PATH
     assert production_order_link(12, user) == (PRODUCTION_HOME_ENDPOINT, {"order": 12})
     assert production_order_href(12, user) == f"{PRODUCTION_HOME_PATH}?order=12"

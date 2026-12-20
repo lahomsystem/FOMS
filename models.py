@@ -2114,6 +2114,10 @@ class User(Base):
     # NULL · 빈 목록 = 다 받는다. 켠 목록이 아니라 끈 목록이라 새 알림 종류는 손대지 않아도 켜진 채로 간다. 기본값 · 색인 · 채우기 없음.
     # 읽고 쓰는 쪽은 foms.services.notifications.choice_catalog(read_off · normalize_off · users_who_turned_off).
     notification_off = Column(JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), 'postgresql'), nullable=True)
+    # MENUCHOICE-01(설계서 2026-12-20 팀별 · 사람별 보이는 메뉴 고르기 §6): 이 사람이 팀 기본 메뉴에 따로 더한 줄과 뺀 줄 —
+    # {"add": [메뉴 줄 id], "remove": [메뉴 줄 id]}. NULL = 팀 기본 메뉴 그대로(고른 게 팀 기본값과 같으면 비운다). 팀을 바꾸면 비운다.
+    # 기본값 · 색인 · 채우기 없음. 읽고 쓰는 쪽은 foms.services.common.menu_choice(read_choice · normalize_choice · visible_menu_ids).
+    menu_choice = Column(JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), 'postgresql'), nullable=True)
     # PARTNER-01: 협력사 계정의 소속. NULL = 우리 직원(ck_users_partner_role_org 가 role 과 맞춘다).
     partner_org_id = Column(Integer, ForeignKey('partner_orgs.id', name='fk_users_partner_org_id_partner_orgs'), nullable=True, index=True)
     # SESSION-REVOKE-01: 세션 세대 번호(비밀번호·역할 변경 때 +1 → 모든 세션 끊김)와

@@ -324,6 +324,10 @@ def _reset_db_derived_process_caches() -> None:
     from foms.web.installer_pay import reset_linked_cache_for_tests
 
     reset_linked_cache_for_tests()
+    # 팀 기본 메뉴(30초 캐시, 열쇠 없음) — 앞 테스트가 저장한 값이 뒤 테스트에 실리지 않게 비운다.
+    from foms.services.common.menu_choice import clear_cache as clear_menu_choice_cache
+
+    clear_menu_choice_cache()
 
 
 @pytest.fixture(scope="session")
@@ -348,6 +352,26 @@ def _schema():
         engine=engine,
     )
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_team_menu_defaults(request):
+    """팀 기본 메뉴(``team_menu_defaults`` 줄 + 30초 기억)가 시험 사이로 새지 않게 한다.
+
+    ``app`` 을 안 쓰는 순수 함수 시험은 DB 를 비우지 않으므로, 앞 시험이 저장한 줄(또는 30초 기억)을 그대로 읽는다.
+    시작 · 끝마다 기억을 비우고, 스키마를 쓴 시험이면 끝에 그 줄도 지운다.
+    """
+    from foms.services.common.menu_choice import SETTINGS_KEY, clear_cache
+    from models import SystemSetting
+
+    clear_cache()
+    yield
+    clear_cache()
+    if "_schema" in request.fixturenames:
+        db_session.remove()
+        with engine.begin() as conn:
+            conn.execute(SystemSetting.__table__.delete().where(SystemSetting.setting_key == SETTINGS_KEY))
+        db_session.remove()
 
 
 @pytest.fixture

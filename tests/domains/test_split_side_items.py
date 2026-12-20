@@ -3,7 +3,7 @@
 Locks the ``build_split_side_items`` builder behaviour (Spec
 docs/plans/2026-07-10-tablet-shell-t0-implementation-spec.md, T1a):
 - non-construction users → 9 ERP primary stages + calculator (10 items),
-- CONSTRUCTION team → shipment/construction/completion/history only (4, no calc),
+- CONSTRUCTION team → shipment/construction/completion only (3, no calc; AS when its tab is open),
 - href/label parity with the erp_navigation_contract SSOT,
 - active highlighting for the current tab.
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from foms.services.common import menu_choice
 from foms.services.common.erp_navigation_contract import ERP_PRIMARY_NAV_PATHS
 from foms.services.foms_split_view import build_split_side_items
 
@@ -56,15 +57,33 @@ def test_none_user_defaults_to_full_menu() -> None:
     assert [it["id"] for it in items] == _EXPECTED_FULL_IDS
 
 
-def test_construction_team_gets_four_stages_no_calculator() -> None:
+def test_construction_team_gets_three_stages_no_calculator(monkeypatch) -> None:
+    """시공팀: 출고 · 시공 · 완료(설계서 2026-12-20-team-menu-choice 4-2 다 — 이력은 빠졌다), 계산기 없음."""
+    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: False)
     items = build_split_side_items(_user(team="CONSTRUCTION"))
-    assert [it["id"] for it in items] == [
-        "shipment",
-        "construction",
-        "completion",
-        "history",
-    ]
+    assert [it["id"] for it in items] == ["shipment", "construction", "completion"]
     assert all(it["id"] != "calculator" for it in items)
+
+
+def test_construction_team_with_open_as_gets_as_stage(monkeypatch) -> None:
+    """시공팀이 AS 탭을 볼 조건이 맞으면 AS 칸이 생긴다(설계서 4-2 라)."""
+    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: True)
+    items = build_split_side_items(_user(team="CONSTRUCTION"))
+    assert [it["id"] for it in items] == ["shipment", "as", "construction", "completion"]
+
+
+def test_settlement_rows_follow_permission_and_reuse_phone_icons(monkeypatch) -> None:
+    """정산 · 협력사 명세서는 권한이 있는 사람에게만, 폰 더보기와 같은 그림으로 열한 줄 차례 끝에 선다(설계서 4-2 마)."""
+    monkeypatch.setattr(menu_choice, "user_can", lambda policy, user: True)
+    items = build_split_side_items(_user(team="ACCOUNTING"))
+    assert [it["id"] for it in items] == [*_EXPECTED_FULL_IDS[:-1], "settlement", "partner_statements", "calculator"]
+    by_id = {it["id"]: it for it in items}
+    assert (by_id["settlement"]["label"], by_id["settlement"]["icon"], by_id["settlement"]["href"]) == (
+        "정산", "fas fa-coins", "/erp/settlement")
+    assert (by_id["partner_statements"]["label"], by_id["partner_statements"]["icon"],
+            by_id["partner_statements"]["href"]) == ("협력사 명세서", "fas fa-file-invoice", "/erp/partner-statements")
+    monkeypatch.setattr(menu_choice, "user_can", lambda policy, user: False)
+    assert [it["id"] for it in build_split_side_items(_user(team="ACCOUNTING"))] == _EXPECTED_FULL_IDS
 
 
 def test_hrefs_and_labels_match_ssot() -> None:

@@ -88,11 +88,12 @@ def _nav_production_hrefs(html: str) -> list[str]:
 
 @pytest.mark.parametrize("team", ["CS", "SALES", "PRODUCTION", "DRAWING", "SHIPMENT", "CONSTRUCTION"])
 def test_pc_sub_nav_production_points_to_home(client, team):
-    """PC 둘째 줄 메뉴의 생산 = 첫 화면. 시공팀도 생산 칸이 있다(§13 결정 5)."""
+    """PC 둘째 줄 메뉴의 생산 = 첫 화면. 시공팀은 생산 칸이 없다(2026-12-20 보이는 메뉴 설계서 §4-2 나 — 11-21 결정 5 의 메뉴 부분을 대신함)."""
     user = make_user(f"nav_{team.lower()}", "STAFF", team)
     login(client, user)
     html = client.get("/erp/shipment").get_data(as_text=True)
-    assert _nav_production_hrefs(html) == [PRODUCTION_HOME_PATH], team
+    expected = [] if team == "CONSTRUCTION" else [PRODUCTION_HOME_PATH]
+    assert _nav_production_hrefs(html) == expected, team
 
 
 def test_pc_sub_nav_teamless_staff_points_to_home(client):

@@ -12,24 +12,14 @@ from foms.services.common.erp_navigation_contract import (
     ERP_PRIMARY_NAV_PATHS,
     ERP_TAB_IDS,
 )
+from foms.services.common.menu_choice import MENU_IDS, MENU_LABELS, visible_menu_ids
 from foms.services.erp_mobile_order_display import resolve_queue_card_schedule
 from foms.services.production.nav_target import production_nav_href
 
-# Rail labels/icons mirror the erp_mobile_shell.html nav catalog (short rail
-# labels); the path/id ordering is the erp_navigation_contract SSOT (parallel
-# ERP_PRIMARY_NAV_PATHS × ERP_TAB_IDS tuples). No policy is duplicated: this only
-# adds presentation (label + Font Awesome icon) keyed by the contract tab id.
-_RAIL_LABELS: dict[str, str] = {
-    "dashboard": "대시보드",
-    "measurement": "실측",
-    "drawing_workbench": "도면",
-    "production": "생산",
-    "shipment": "출고",
-    "as": "AS",
-    "construction": "시공",
-    "completion": "완료",
-    "history": "이력",
-}
+# Rail icons mirror the erp_mobile_shell.html / erp_sub_nav.html nav catalog; the path/id ordering of the nine
+# stages is the erp_navigation_contract SSOT (parallel ERP_PRIMARY_NAV_PATHS × ERP_TAB_IDS tuples). Labels and the
+# eleven-row order (nine stages + 정산 · 협력사 명세서) come from ``menu_choice`` (설계서 2026-12-20-team-menu-choice
+# 3절) — this module only adds presentation (Font Awesome icon + href) keyed by the menu id.
 _RAIL_ICONS: dict[str, str] = {
     "dashboard": "fas fa-layer-group",
     "measurement": "fas fa-ruler-combined",
@@ -40,18 +30,16 @@ _RAIL_ICONS: dict[str, str] = {
     "construction": "fas fa-hammer",
     "completion": "fas fa-clipboard-check",
     "history": "fas fa-history",
+    # 정산 · 협력사 명세서 — 폰 더보기(erp_mobile_shell.html) · PC 둘째 줄(erp_sub_nav.html)이 쓰는 그림 그대로.
+    "settlement": "fas fa-coins",
+    "partner_statements": "fas fa-file-invoice",
 }
-# CONSTRUCTION team sees only these stages (mirrors erp_mobile_shell/erp_sub_nav
-# _allowed_ids for CONSTRUCTION) and no calculator.
-_CONSTRUCTION_RAIL_IDS: frozenset[str] = frozenset(
-    {"shipment", "construction", "completion", "history"}
-)
-#: 생산팀 계정 태블릿 레일(2026-11-27 사장님 결정): 장갑 낀 손의 잘못 누름을 막으려 이 여섯만 보인다(차례는 계약 차례 그대로).
-#: 완료는 2026-12-18 사장님 지시로 더했다. 빠진 화면은 주소로 열면 그대로 열린다 — 메뉴 칸만 숨긴다.
-#: 폰 아래 메뉴 · 더보기 · PC 메뉴는 이 값을 쓰지 않는다.
-_PRODUCTION_RAIL_IDS: frozenset[str] = frozenset(
-    {"drawing_workbench", "production", "shipment", "as", "construction", "completion"}
-)
+#: 계약 경로(아홉 줄) + 정산 · 협력사 명세서 주소(라우트 ``/erp/settlement`` · ``/erp/partner-statements``).
+_RAIL_PATHS: dict[str, str] = {
+    **dict(zip(ERP_TAB_IDS, ERP_PRIMARY_NAV_PATHS)),
+    "settlement": "/erp/settlement",
+    "partner_statements": "/erp/partner-statements",
+}
 #: 생산 탭의 모든 화면(보드 · 첫 화면 · 전체 화면 시트 · 인쇄)이 이 아래에 있다 — 레일 강조 판정 접두어.
 _PRODUCTION_RAIL_PREFIX = "/erp/production"
 _CALCULATOR_ITEM: dict[str, str] = {
@@ -152,13 +140,12 @@ def _freelancer_item_active(item: dict[str, Any], active_id: str) -> bool:
 def build_split_side_items(user: Any = None, *, active_id: str = "dashboard") -> list[dict[str, Any]]:
     """Build permission-scoped side-rail items for the tablet split shell.
 
-    Non-construction users get all nine ERP primary stages (dashboard→history,
-    ordered per ``erp_navigation_contract``) plus the calculator; CONSTRUCTION-team
-    users get only shipment/construction/completion/history and no calculator —
-    reusing the same permission branch as erp_mobile_shell/erp_sub_nav.
+    어느 줄이 보이는지는 팀 · 사람별 메뉴 판정 하나(:func:`menu_choice.visible_menu_ids`)가 정한다 — 폰 · PC 메뉴와 같은 함수다.
+    줄 차례는 그 함수가 주는 정본 차례(대시보드 → 이력 → 정산 → 협력사 명세서)이고, 계산기는 열한 줄 밖이라 지금 조건 그대로
+    (시공팀 · 생산팀 계정에는 없음)다. 사용자가 ``None`` 이거나 협력사 계정이면 판정 함수 밖이라 아홉 줄 전부.
 
     Args:
-        user: Current user; needs a ``team`` attribute. ``None`` → full menu.
+        user: Current user. ``None`` → full menu.
         active_id: Tab id to highlight as the current tab.
 
     Returns:
@@ -171,26 +158,24 @@ def build_split_side_items(user: Any = None, *, active_id: str = "dashboard") ->
              "active": _freelancer_item_active(it, active_id)}
             for it in freelancer_menu_items()
         ]
-    construction = _is_construction_team(user)
-    production_team = _is_production_team(user)
+    visible = visible_menu_ids(user)
+    menu_ids = ERP_TAB_IDS if visible is None else visible
     items: list[dict[str, Any]] = []
-    for path, tab_id in zip(ERP_PRIMARY_NAV_PATHS, ERP_TAB_IDS):
-        if construction and tab_id not in _CONSTRUCTION_RAIL_IDS:
-            continue
-        if production_team and tab_id not in _PRODUCTION_RAIL_IDS:
+    for menu_id in MENU_IDS:
+        if menu_id not in menu_ids:
             continue
         items.append(
             {
-                "id": tab_id,
-                "label": _RAIL_LABELS[tab_id],
-                "icon": _RAIL_ICONS[tab_id],
+                "id": menu_id,
+                "label": MENU_LABELS[menu_id],
+                "icon": _RAIL_ICONS[menu_id],
                 # 생산 칸(설계서 2026-11-21-production-pc-viewer §9-4): 누구든 첫 화면(2026-11-27 옛 보드 없앰).
                 # PC 메뉴 · 폰 메뉴와 같은 한 함수.
-                "href": production_nav_href(user) if tab_id == "production" else path,
-                "active": tab_id == active_id,
+                "href": production_nav_href(user) if menu_id == "production" else _RAIL_PATHS[menu_id],
+                "active": menu_id == active_id,
             }
         )
-    if not construction and not production_team:
+    if not _is_construction_team(user) and not _is_production_team(user):
         items.append({**_CALCULATOR_ITEM, "active": active_id == "calculator"})
     return items
 
@@ -198,7 +183,7 @@ def build_split_side_items(user: Any = None, *, active_id: str = "dashboard") ->
 def resolve_tablet_rail_active_id(path: str) -> str:
     """Resolve the active rail tab id for a request path (longest segment-prefix match).
 
-    Matches ``path`` against ``ERP_PRIMARY_NAV_PATHS`` on segment boundaries (so
+    Matches ``path`` against ``_RAIL_PATHS`` (``ERP_PRIMARY_NAV_PATHS`` + 정산 · 협력사 명세서) on segment boundaries (so
     ``/erp/measurement/42`` maps to ``measurement`` but a hypothetical ``/erp/ashley``
     does NOT falsely match ``/erp/as``) and returns the id of the longest matching
     prefix. The calculator lives OUTSIDE the ERP nav contract (at ``/wdcalculator``),
@@ -211,7 +196,8 @@ def resolve_tablet_rail_active_id(path: str) -> str:
         path: Current request path (e.g. ``request.path``).
 
     Returns:
-        The matching ``ERP_TAB_IDS`` entry, ``"calculator"`` for the calculator page,
+        The matching rail tab id (``ERP_TAB_IDS`` entry, ``settlement`` or
+        ``partner_statements``), ``"calculator"`` for the calculator page,
         or ``""`` when nothing matches.
     """
     normalized = (path or "").rstrip("/")
@@ -225,7 +211,7 @@ def resolve_tablet_rail_active_id(path: str) -> str:
         return "production"
     best_id = ""
     best_len = -1
-    for nav_path, tab_id in zip(ERP_PRIMARY_NAV_PATHS, ERP_TAB_IDS):
+    for tab_id, nav_path in _RAIL_PATHS.items():  # 아홉 줄 + 정산 · 협력사 명세서(레일 칸이 있는 열한 줄 전부)
         prefix = nav_path.rstrip("/")
         if normalized == prefix or normalized.startswith(prefix + "/"):
             if len(prefix) > best_len:

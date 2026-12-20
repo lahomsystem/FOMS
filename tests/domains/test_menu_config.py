@@ -95,6 +95,9 @@ def test_inject_menu_limits_construction_team_navigation(monkeypatch) -> None:
         }[endpoint],
     )
 
+    # 시공팀 위 메뉴는 판정 함수(visible_menu_ids)가 정한다 — 여기서는 판정 값만 끼워 넣어 그리는 쪽을 본다.
+    monkeypatch.setattr(context_processors, "visible_menu_ids_for_current_user",
+                        lambda: ("shipment", "construction", "completion"))
     with app.test_request_context("/"):
         g.current_user = SimpleNamespace(team="CONSTRUCTION")
         injected = context_processors.inject_menu()

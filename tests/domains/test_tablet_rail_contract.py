@@ -208,6 +208,15 @@ def test_resolve_active_id_maps_paths() -> None:
     assert resolve_tablet_rail_active_id("/erp/dashboard") == "dashboard"
 
 
+def test_resolve_active_id_knows_settlement_and_partner_statements() -> None:
+    """레일 칸이 있는 정산 · 협력사 명세서도 길을 알아본다(없으면 그 화면에서 강조가 빈다)."""
+    assert resolve_tablet_rail_active_id("/erp/settlement") == "settlement"
+    assert resolve_tablet_rail_active_id("/erp/settlement/") == "settlement"
+    assert resolve_tablet_rail_active_id("/erp/partner-statements") == "partner_statements"
+    assert resolve_tablet_rail_active_id("/erp/partner-statements/12") == "partner_statements"
+    assert resolve_tablet_rail_active_id("/erp/settlementx") == ""
+
+
 def test_resolve_active_id_matches_on_segment_boundary() -> None:
     """Sub-paths match the parent tab; a name that merely shares a string prefix does
     NOT falsely match (e.g. /erp/ashley must not resolve to ``as``)."""
@@ -300,9 +309,13 @@ def test_레일_규칙은_첫_화면_문지기와_한_곳() -> None:
     assert home_access.PRODUCTION_HOME_PATH == _HOME
 
 
-def test_시공팀_레일에는_생산_단추가_없다() -> None:
+def test_시공팀_레일에는_생산_단추가_없다(monkeypatch) -> None:
+    """이력은 시공팀 메뉴에서 빠졌다(설계서 2026-12-20-team-menu-choice 4-2 다)."""
+    from foms.services.common import menu_choice
+
+    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: False)
     items = build_tablet_rail_items(SimpleNamespace(team="CONSTRUCTION", role="STAFF"), "/erp/shipment")
-    assert [it["id"] for it in items] == ["shipment", "construction", "completion", "history"]
+    assert [it["id"] for it in items] == ["shipment", "construction", "completion"]
 
 
 def test_첫_화면과_전체_화면_시트도_생산이_강조된다() -> None:
