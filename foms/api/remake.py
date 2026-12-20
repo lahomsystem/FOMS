@@ -9,6 +9,7 @@
 | ``GET  /api/orders/<id>/remake/form`` | 시공 권한(배정은 정책 CONSTRUCTION_ASSIGNED) |
 | ``POST /api/orders/<id>/remake/photos`` | 같음 — 올린 시공 첨부 번호를 확인만 한다(쓰기 없음) |
 | ``POST /api/orders/<id>/remake`` | 같음 — [재시공 접수] |
+| ``POST /api/orders/<id>/remake/cancel`` | 같음 — 잘못 접수한 건 취소(도면팀이 정하기 전만) |
 | ``POST /api/orders/<id>/remake/decide`` | 도면팀 [수정 시작] 권한 |
 | ``POST /api/orders/<id>/remake/make`` | 생산 쓰기 권한 |
 | ``POST /api/orders/<id>/remake/visit`` | 출고 쓰기 권한 |
@@ -264,6 +265,33 @@ def api_remake_register(order_id: int):
                 actor_name=str(getattr(user, "name", "") or ""), item_refs=[str(r) for r in refs],
                 reason=str(body.get("reason") or ""), note=str(body.get("note") or ""), photo_ids=ids,
                 rest_installed=bool(body.get("rest_installed", True)))
+
+
+def _cancelled(user: Any, order: Order, before: dict) -> None:
+    if before:
+        remake_notice.notify_cancelled(get_db(), order, no=int(before.get("no") or 0),
+                                       items=[i.get("name") for i in before.get("items") or [] if isinstance(i, dict)])
+
+
+@remake_api_bp.route("/api/orders/<int:order_id>/remake/cancel", methods=["POST"])
+def api_remake_cancel(order_id: int):
+    """잘못 접수한 [재시공 접수] 취소(사장님 2026-12-21 "재시공 접수 취소 및 as접수 할 수 있게").
+
+    도면팀이 아직 안 정한 건(접수됨)만 받는다 — 도면 고치기 · 공장이 시작한 건은 409(사무실이 정리한다).
+    취소하면 접수 때 닫은 방문 줄이 되살아나고, 화면은 이어서 [AS 접수] 창을 연다.
+    """
+    user = getattr(g, "current_user", None)
+    if user is None:
+        return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
+    order = _live_order(get_db(), order_id)
+    if order is not None:
+        cycle = rs.open_cycle(_ensure_dict(order.structured_data))
+        if cycle is None:
+            return _fail(409, "REMAKE_NOT_OPEN", "취소할 재시공 접수가 없습니다. 화면을 새로 고쳐 주세요.")
+        if cycle.get("status") != rs.RECEIVED:
+            return _fail(409, "REMAKE_DECIDED", "도면팀이 이미 처리를 시작해 여기서 취소할 수 없습니다. 사무실에 말해 주세요.")
+    note = str(_body().get("note") or "잘못 접수 — AS 로 다시 접수").strip()
+    return _run(order_id, "REMAKE_CANCEL", _installer, svc.cancel_remake, after=_cancelled, note=note)
 
 
 def _decided(user: Any, order: Order, view: dict) -> Optional[str]:

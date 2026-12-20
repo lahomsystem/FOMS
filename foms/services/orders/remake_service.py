@@ -180,6 +180,31 @@ def _close_visit(sess: Session, order: Order, sd: Dict[str, Any], *, rest_instal
     return attempt_id
 
 
+def _reopen_visit(sess: Session, order: Order, sd: Dict[str, Any], cycle: Dict[str, Any]) -> Optional[str]:
+    """접수 때 닫은 방문 줄을 되살린다(:func:`_close_visit` 의 거꾸로). 지금 방문 줄이 따로 있으면 그대로 둔다."""
+    reg = next((t for t in cycle.get("transitions") or []
+                if isinstance(t, dict) and t.get("command") == "REMAKE_REGISTER"), None)
+    attempt_id = ((reg or {}).get("payload") or {}).get("attempt_id")
+    if not attempt_id:
+        return None
+    current = (sess.query(OrderConstructionAttempt)
+               .filter(OrderConstructionAttempt.order_id == order.id,
+                       OrderConstructionAttempt.is_current.is_(True))
+               .first())
+    attempt = sess.get(OrderConstructionAttempt, attempt_id)
+    if current is not None or attempt is None or attempt.order_id != order.id:
+        return None
+    attempt.status = "IN_PROGRESS"
+    attempt.is_current = True
+    attempt.fail_reason = None
+    attempt.fail_detail = None
+    construction = sd.get("construction") if isinstance(sd.get("construction"), dict) else {}
+    construction["evidence"] = copy.deepcopy(attempt.evidence) if isinstance(attempt.evidence, dict) else {
+        "before": [], "after": []}
+    sd["construction"] = construction
+    return str(attempt.id)
+
+
 def _run(session: Session, *, order_id: int, actor_user_id: int, policy_id: str, event_type: str,
          apply: Callable[[Session, Dict[str, Any], Order], Dict[str, Any]], scope_hash: str,
          request_hash: str, idempotency_key: Optional[str] = None,
@@ -366,13 +391,20 @@ def set_remake_pay(session: Session, *, order_id: int, actor_user_id: int, actor
 def cancel_remake(session: Session, *, order_id: int, actor_user_id: int, note: str = "", scope_hash: str,
                   request_hash: str, idempotency_key: Optional[str] = None,
                   now: Optional[datetime.datetime] = None) -> MutationResult:
-    """잘못 접수한 건 취소(관리자용 서비스 함수만 — 1차 화면 단추 없음, 설계서 §7-4)."""
+    """잘못 접수한 건 취소. 도면팀이 아직 안 정한 건(RECEIVED)이면 접수 때 닫은 방문 줄도 되돌린다.
+
+    사장님 2026-12-21 "재시공 접수 취소 및 as접수 할 수 있게": 기사님이 AS 를 재시공으로 잘못 접수한 집은 취소한 뒤
+    바로 AS 를 접수한다. 접수가 닫았던 방문 줄(완료 사진 · 서명)을 되살려야 AS 접수의 시공 끝 처리가 그 사진으로 닫는다.
+    """
     now = now or now_utc_naive()
 
     def _apply(sess: Session, sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
         cycle = _need_open(sd)
-        _push(cycle, "REMAKE_CANCEL", rs.CANCELLED, {"note": str(note or "")[:200]}, actor_user_id, now)
-        return {"cycle_id": cycle["cycle_id"]}
+        restored = _reopen_visit(sess, order, sd, cycle) if cycle.get("status") == rs.RECEIVED else None
+        _push(cycle, "REMAKE_CANCEL", rs.CANCELLED, {"note": str(note or "")[:200], "restored_attempt_id": restored},
+              actor_user_id, now)
+        cycle["closed_at"] = now.isoformat()
+        return {"cycle_id": cycle["cycle_id"], "restored_attempt_id": restored}
 
     return _run(session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_CANCEL,
                 event_type="REMAKE_CANCELLED", apply=_apply, scope_hash=scope_hash,
