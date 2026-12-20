@@ -166,12 +166,24 @@
   .b4-root .b4-strip .b3-tile { min-width: 76px; padding: 8px 7px; }
   .b4-root .b4-sep { width: 18px; }
 }
+/* 가로 태블릿(1280) · 작은 PC: 상세 칸은 오른쪽에 두고 판과 칸을 좁힌다(12-20 "테블릿에 UI 최적화") */
 @media (max-width: 1400px) {
+  .b4-root .b4-main { grid-template-columns: minmax(0, 1fr) 300px; }
+  .b4-root .b4-board { grid-auto-columns: minmax(140px, 1fr); gap: 6px; padding: 0 10px 12px; }
+  .b4-root .b4-bh { padding: 8px 10px; }
+  .b4-root .b4-pane { padding: 14px 14px 16px; }
+  .b4-root .b4-pane dl { grid-template-columns: 5.5em 1fr; }
+  .b4-root .b4-strip .b3-tile { min-width: 64px; padding: 6px 5px; }
+  .b4-root .b4-strip .b3-tile.side .b3-th { font-size: calc(13px * var(--foms-fs, 1)); white-space: nowrap; }
+  /* 요청 손잡이가 날짜 줄 · [시공일로 보기]를 덮지 않게 아래로 내리고, 그 자리만 상세 칸 안쪽을 비운다 */
+  body:has(.b4-root) .dwrd-tab:not(.is-open) { top: auto; bottom: 72px; transform: none; }
+  body:has(.dwrd) .b4-root .b4-pane { padding-right: 54px; }
+}
+@media (max-width: 1000px) {
   .b4-root .b4-main { grid-template-columns: 1fr; height: auto; }
   .b4-root .b4-left { border-right: 0; }
   .b4-root .b4-board { max-height: 70vh; }
   .b4-root .b4-pane { border-left: 0; border-top: 1px solid var(--line); }
-  .b4-root .b4-strip .b3-tile { min-width: 64px; padding: 6px 5px; }
 }
 @media (max-width: 760px) {
   .b4-root .b4-top input { width: 100%; }

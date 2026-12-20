@@ -108,7 +108,7 @@
       R.render(root, ctx);
       fit(root);
     } catch (err) {
-      say(root, '판을 그리지 못했어요. [목록으로 보기]를 눌러 주세요.');
+      say(root, '판을 그리지 못했어요. 화면을 새로 고쳐 주세요.');
       if (window.console) window.console.error('[drawing-board-b4]', err);
     }
   }
