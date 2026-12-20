@@ -57,3 +57,18 @@ def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
         assert len(statements) == new_count
     finally:
         event.remove(engine, "before_cursor_execute", grab)
+
+
+def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
+    """``@>`` 조건이 판정 기록 없는 주문을 첫 읽기에서 실제로 뺀다(결과가 같아도 읽는 건수가 줄어야 한다)."""
+    from models import Order
+
+    ids = seed_prefilter_samples(pg_session, "PGDROP")
+    pg_session.flush()
+    kept = {
+        oid for (oid,) in pg_session.query(Order.id).filter(
+            Order.id.in_(ids.values()),
+            Order.structured_data["shipment"]["as_log"].op("@>")(av._VERDICT_PROBE),
+        )
+    }
+    assert kept == {ids[k] for k in ("deleted", "recent", "older", "rounds", "bad_value")}
