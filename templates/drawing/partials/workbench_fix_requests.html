@@ -12,7 +12,7 @@
 {%- endif %}
 <div class="dfr" data-dfr data-order-id="{{ order.id }}">
   {%- for r in factory_requests %}
-  <div class="border rounded p-2 mb-2 bg-white dfr-row" id="factory-request-{{ r.id }}" data-dfr-row data-request-id="{{ r.id }}">
+  <div class="border rounded p-2 mb-2 bg-white dfr-row{% if r.focus %} dw-highlight{% endif %}" id="factory-request-{{ r.id }}" data-dfr-row data-request-id="{{ r.id }}"{% if r.focus %} data-dfr-focus{% endif %}>
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
       <div class="small text-muted"><span class="dwp-req dfr-src">수정 요청 · 공장</span> {{ r.at_text }}{% if r.by_name %} · {{ r.by_name }}{% endif %}</div>
       {%- if r.badge == 'checked' %}

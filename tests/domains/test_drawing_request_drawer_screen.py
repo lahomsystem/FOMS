@@ -22,7 +22,7 @@ PARTIAL = ROOT / "templates" / "drawing" / "partials" / "workbench_request_drawe
 CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-drawer.css"
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
-PIN = "?v=20261220b"
+PIN = "?v=20261220d"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
@@ -84,9 +84,34 @@ def test_css_font_sizes_scale_with_tab_zoom():
     assert "767.98px" in css and "991.98px" not in css and "--foms-ui-zoom" in css  # 휴대폰만 감춤 — 태블릿 세로는 보임
 
 
+def test_css_leaves_room_for_handle_only_on_drawer_screens_and_wide_viewports():
+    """손잡이(46px) 자리 비우기 — 서랍이 있는 화면의 본문에만, 휴대폰 폭(768 미만)에는 없다."""
+    css = CSS.read_text(encoding="utf-8")
+    handle = int(re.search(r"\.dwrd-tab \{[^}]*?width: (\d+)px", css).group(1))
+    m = re.search(r"@media \(min-width: 768px\) \{\s*body:has\(\.dwrd\) #main-content \{ padding-right: (\d+)px; \}\s*\}", css)
+    assert m, "본문 오른쪽 여백 규칙이 없다"
+    assert int(m.group(1)) > handle, "여백이 손잡이 폭보다 커야 한다"
+    outside = css.replace(m.group(0), "")
+    assert "#main-content" not in outside, "미디어 바깥에 본문 여백을 두지 않는다"
+    assert re.search(r"@media \(max-width: 767\.98px\) \{\s*\.dwrd \{ display: none", css)  # 휴대폰 폭은 서랍 자체를 감춘다
+
+
 def test_js_under_300_lines():
     for js in (JS, LIVE):
         assert len(js.read_text(encoding="utf-8").splitlines()) <= 300, js.name
+
+
+def test_flash_survives_redraw_and_badge_reload_skipped_after_socket():
+    """결함: 소켓 신호로 켠 반짝임이 0.13초 뒤 종 숫자 때문에 다시 받아 오며 지워졌다. 줄 번호 · 끝 시각을 상태에 두고 다시 그릴 때 이어 붙인다."""
+    js, live = JS.read_text(encoding="utf-8"), LIVE.read_text(encoding="utf-8")
+    assert "flashId: ''" in js and "flashEnd: 0" in js and "FLASH_MS = 2400" in js  # 1.2초 × 2번
+    assert "S.flashEnd = Date.now() + FLASH_MS" in js
+    body = js.index("[data-dwrd-body]').innerHTML = listHtml")
+    assert "paintFlash();" in js[body:body + 120]  # 목록을 다시 그린 바로 뒤에 반짝임을 다시 붙인다
+    assert "S.flashEnd - Date.now()" in js and "left > 0" in js  # 끝나지 않은 줄에만(남은 시간만큼)
+    assert "socketAt" in live and "BADGE_SKIP_MS = 2000" in live
+    assert "Date.now() - socketAt > BADGE_SKIP_MS) pull('badge')" in live  # 소켓 직후 2초 안의 종 숫자 다시 받기는 건너뜀
+    assert "pull('socket')" in live and "pull('visible')" in live and "pull('socket-connect')" in live  # 다른 다시 받기는 그대로
 
 
 def test_drawer_js_contracts_for_reload_reason_write_header_and_note_ids():
@@ -187,3 +212,32 @@ def test_list_html_card_parts():
     assert html.count('data-dwrd-open="') == 4 and "작업실에서 열기 →" in html
     empty = node_eval(JS, "v.listHtml([], {src:'all',unseen:false,open:false,mine:false}, '2026-12-20')")
     assert empty == '<div class="dwrd-empty">볼 요청 · 알림이 없어요.</div>'
+
+
+# --------------------------------------------------------------------------- D. 공장 요청 줄 → 작업실 공장 카드 강조
+def _factory_page(client, monkeypatch, query: str) -> str:
+    sd_req = {"id": "fr_x1", "from": "factory", "targets": ["sheet:s0"], "numbers": [1], "note": "상판 깊이", "photos": [],
+              "by_user_id": 1, "by_name": "김재단", "at": "2026-12-20T01:00:00Z", "state": "open"}
+    oid = make_order(2, stage="PRODUCTION", extra={"drawing_fix": {"requests": [sd_req, {**sd_req, "id": "fr_x2"}]}})
+    return _html(client, make_user("김도면", team="DRAWING"), f"/erp/drawing-workbench/{oid}{query}", monkeypatch, switch=True)
+
+
+def _card_tag(html: str, rid: str) -> str:
+    """공장 카드 한 장의 여는 태그."""
+    at = html.index(f'id="factory-request-{rid}"')
+    return html[html.rindex("<div", 0, at):html.index(">", at) + 1]
+
+
+def test_factory_card_is_focused_by_fix_query(client, monkeypatch):
+    html = _factory_page(client, monkeypatch, "?tab=requests&fix=fr_x2")
+    focused, other = _card_tag(html, "fr_x2"), _card_tag(html, "fr_x1")
+    assert "dw-highlight" in focused and " data-dfr-focus" in focused  # 영업 요청과 같은 강조 class + 표지
+    assert "dw-highlight" not in other and "data-dfr-focus" not in other
+    assert "document.querySelector('[data-dfr-focus]')" in html  # 도착하면 그 카드로 스크롤(영업 강조 코드를 넓힘)
+
+
+def test_factory_card_not_focused_without_or_with_unknown_fix(client, monkeypatch):
+    for query in ("?tab=requests", "?tab=requests&fix=nope"):  # 번호 없음 · 모르는 번호 = 지금처럼 칸만 연다
+        html = _factory_page(client, monkeypatch, query)
+        for rid in ("fr_x1", "fr_x2"):
+            assert "data-dfr-focus" not in _card_tag(html, rid) and "dw-highlight" not in _card_tag(html, rid), (query, rid)

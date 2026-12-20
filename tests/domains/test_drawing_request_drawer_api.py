@@ -164,7 +164,10 @@ def test_pairing_states_and_negative_controls(client, on, people):
     it = items[n_open]
     assert (it["src"], it["status"], it["urgent"], it["mine"], it["target"]) == ("factory", "open", True, True, "도면 2")
     assert it["pen"]["url"] == f"/api/files/view/{pen_key}" and it["pen"]["by"] == "김재단"
-    assert it["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests" and it["who"] == "김재단"
+    assert it["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests&fix=r1" and it["who"] == "김재단"  # 공장 요청 = 요청 번호를 싣는다
+    assert items[n_checked]["open_url"].endswith("?tab=requests&fix=r2")
+    assert items[n_edit]["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests"  # 영업 요청은 지금 그대로(음성 대조)
+    assert items[n_wrong_by]["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests"  # 짝 못 찾은 공장 알림 = 번호 없이 칸만
     assert it["text"] == "상판 깊이" and it["customer"] == "정하늘" and it["at"].endswith("Z") and it["unseen"] is True
 
     it = items[n_checked]
@@ -357,3 +360,14 @@ def test_merged_line_is_seen_only_when_all_notes_read(client, on, people):
     _note(me.id, oid, "DRAWING_REVISION", 300.4, sales, title="도면 수정 요청", read=True)
     edit = _note(me.id, oid, "DRAWING_REVISION", 350.6, sales, title="도면 수정요청 고침", read=True)
     assert _by_id(_get(client, me)[1]["data"]["items"])[edit]["unseen"] is False
+
+
+# --------------------------------------------------------------------------- F. 열기 주소(공장 요청 번호)
+def test_open_url_carries_factory_request_id_only_for_factory_rows():
+    from foms.services.drawing.request_drawer_rows import _open_url
+
+    base = "/erp/drawing-workbench/7?tab=requests"
+    assert _open_url(7, "factory", {"req": {"id": "ab12"}}) == base + "&fix=ab12"
+    assert _open_url(7, "factory", {"req": {"id": "a b&c"}}) == base + "&fix=a%20b%26c"  # 주소에 안전하게
+    assert _open_url(7, "factory", {"req": {}}) == base and _open_url(7, "factory", None) == base  # 번호 없음 = 칸만
+    assert _open_url(7, "sales", {"req": {"id": "ab12"}}) == base and _open_url(7, "partner", None) == base  # 영업 · 협력사는 그대로

@@ -130,7 +130,8 @@
   }
 
   // ---------------------------------------------------------------- 화면(브라우저에서만)
-  var S = { items: [], today: '', src: 'all', unseen: false, open: false, mine: false, isOpen: false, inFlight: null, again: false, againReason: '' };
+  var S = { items: [], today: '', src: 'all', unseen: false, open: false, mine: false, isOpen: false, inFlight: null, again: false, againReason: '', flashId: '', flashEnd: 0 };
+  var FLASH_MS = 2400; // 반짝임 1.2초 × 2번(CSS .dwrd-it.is-flash 와 같은 값)
   var NARROW = '(max-width: 767.98px)'; // 휴대폰 폭 — 서랍을 감추는 폭(CSS 와 같은 값). 태블릿 세로(800px)는 PC 화면이라 보인다
   function q(sel) { return document.querySelector(sel); }
   function rootEl() { return q('[data-dwrd-root]'); }
@@ -155,6 +156,7 @@
         '" aria-pressed="' + (S.src === k) + '">' + (k === 'all' ? '전체' : SRC[k]) + (n ? '<i>' + n + '</i>' : '') + '</button>';
     }).join('');
     r.querySelector('[data-dwrd-body]').innerHTML = listHtml(S.items, S, S.today);
+    paintFlash();
   }
 
   function setOpen(on) { S.isOpen = !!on; render(); }
@@ -194,11 +196,20 @@
     return S.inFlight;
   }
 
-  function flash(id) {
-    var el = q('[data-dwrd-item="' + String(id).replace(/[^0-9]/g, '') + '"]');
-    if (!el) return;
+  // 반짝임 — 목록을 다시 그려도(종 숫자 변화로 또 받아 올 때 등) 끝 시각 전이면 같은 줄에 다시 붙이고, 남은 시간만큼만 둔다
+  function paintFlash() {
+    var left = S.flashEnd - Date.now();
+    var el = S.flashId && left > 0 ? q('[data-dwrd-item="' + S.flashId + '"]') : null;
+    if (!el) return null;
     el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
-    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    window.setTimeout(function () { if (Date.now() >= S.flashEnd - 30) el.classList.remove('is-flash'); }, left);
+    return el;
+  }
+
+  function flash(id) {
+    S.flashId = String(id).replace(/[^0-9]/g, ''); S.flashEnd = Date.now() + FLASH_MS;
+    var el = paintFlash();
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
   }
 
   async function openItem(id) {

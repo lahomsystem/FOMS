@@ -124,4 +124,14 @@ def factory_requests_view(order: Any, sd: Any, user: Any) -> list[dict[str, Any]
     return list(reversed(rows))
 
 
-__all__ = ["STAGE_CLOSED_TEXT", "factory_requests_view"]
+def mark_focus(rows: list[dict[str, Any]], fix_id: Any) -> bool:
+    """서랍 [작업실에서 열기]가 ``?fix=<요청 번호>`` 로 가리킨 공장 카드에 ``focus`` 표지를 단다. 맞는 카드가 있으면 True(없으면 False — 지금처럼 칸만 연다)."""
+    want = str(fix_id or "").strip()
+    hit = False
+    for row in rows:
+        row["focus"] = bool(want) and row["id"] == want
+        hit = hit or row["focus"]
+    return hit
+
+
+__all__ = ["STAGE_CLOSED_TEXT", "factory_requests_view", "mark_focus"]

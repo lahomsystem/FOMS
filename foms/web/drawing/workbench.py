@@ -101,7 +101,7 @@ from foms.services.drawing_workbench_production import (
     production_sort_key,
 )
 from foms.services.datetime_kst import get_today_kst
-from foms.services.drawing_fix_requests_view import factory_requests_view
+from foms.services.drawing_fix_requests_view import factory_requests_view, mark_focus
 from foms.services.production.home_access import can_view_production_home
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, record_phase
@@ -1822,7 +1822,10 @@ def erp_drawing_workbench_detail(order_id):
     # 알림 착지(`?tab=requests` — 웹푸시·실시간 창)는 어느 요청인지 안 싣는다. 그 뜻은 "수정요청을 봐라"
     # 이므로 가장 최근 미체크 요청을 강조한다(원장 M14-c). 명시 강조(event_id·target_no)가 있으면 그것만.
     requests_tab_landing = active_tab == 'requests'
-    if requests_tab_landing and not any(h.get('is_highlight') for h in revision_requests):
+    # 서랍의 공장 요청 줄은 `?fix=<요청 번호>` 를 싣는다 — 그 공장 카드가 맞으면 영업 요청 강조는 켜지 않는다(공장 카드 쪽이 강조).
+    factory_requests = factory_requests_view(order, s_data, current_user)
+    fix_focused = mark_focus(factory_requests, request.args.get('fix'))
+    if requests_tab_landing and not fix_focused and not any(h.get('is_highlight') for h in revision_requests):
         first_unchecked = next(
             (h for h in revision_requests
              if not bool((h.get('review_check') if isinstance(h.get('review_check'), dict) else {}).get('checked'))),
@@ -1994,7 +1997,7 @@ def erp_drawing_workbench_detail(order_id):
         sheet_factory_send=pending_split_text(drawing_pending, sheet_factory['by_sheet']) if sheet_factory else '',
         fix_progress=fix_progress,
         # 요청사항 칸 공장 요청 줄 · [반영 완료] · [요청 반려](설계서 2026-11-25 §2-2, D4) — 조회 0, 공장 요청이 없으면 빈 목록.
-        factory_requests=factory_requests_view(order, s_data, current_user),
+        factory_requests=factory_requests,
         production_sheet_url=production_sheet_url,
         # 완료 주문 AS 도면 카드·맨 위 단추(설계서 2026-11-11-as-drawing-after-completion §6.1) — 조회 0.
         as_drawing=as_drawing_detail,

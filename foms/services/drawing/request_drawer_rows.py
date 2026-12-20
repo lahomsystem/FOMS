@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime
 from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Optional
+from urllib.parse import quote
 
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import md_hm, parse_datetime_utc
@@ -347,5 +348,12 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
         "at_text": md_hm(n.get("created_at")), "at": _iso_z(n.get("created_at")),
         "due": due, "dday": _dday(due, today), "late": False, "target": state["target"], "text": state["text"], "sub": state["sub"],
         "pen": state["pen"],
-        "open_url": f"/erp/drawing-workbench/{oid}?tab=requests" if oid is not None else open_url_of(n),
+        "open_url": _open_url(oid, src, cand) if oid is not None else open_url_of(n),
     }
+
+
+def _open_url(oid: Any, src: str, cand: Optional[Mapping[str, Any]]) -> str:
+    """작업실 상세 주소. 공장 요청 줄은 그 요청 번호를 ``&fix=`` 로 실어 작업실이 그 공장 카드로 스크롤 · 강조하게 한다(번호 없으면 칸만 연다)."""
+    url = f"/erp/drawing-workbench/{oid}?tab=requests"
+    fix_id = str(cand["req"].get("id") or "").strip() if cand and src == "factory" else ""
+    return f"{url}&fix={quote(fix_id, safe='')}" if fix_id else url

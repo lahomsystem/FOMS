@@ -3383,7 +3383,7 @@
         const idSafe = focusEventId.replaceAll(':', '-');
         target = document.getElementById(`event-${idSafe}`) || document.getElementById(`request-${idSafe}`);
       }
-      if (!target) target = document.querySelector('.dw-highlight');
+      if (!target) target = document.querySelector('[data-dfr-focus]') || document.querySelector('.dw-highlight'); // 서랍의 공장 요청(?fix=) 카드가 먼저
       if (!target) return;
       const collapse = target.closest('details.dw-secondary-collapse');
       if (collapse && !collapse.open) collapse.open = true;

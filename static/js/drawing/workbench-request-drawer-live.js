@@ -14,6 +14,8 @@
   var bound = null;
   var badgeCount = null;
   var tries = 0;
+  var socketAt = 0; // 소켓 신호로 마지막에 받아 온 시각
+  var BADGE_SKIP_MS = 2000; // 소켓으로 받아 온 직후 종 숫자 변화는 같은 일이라 또 받아 오지 않는다(반짝임이 지워지는 일을 막는다)
 
   function api() { return window.FOMSRequestDrawer; }
   function hasRoot() { return !!document.querySelector('[data-dwrd-root]:not([hidden])'); }
@@ -26,6 +28,7 @@
   function onLoaded(e) {
     var A = api(), d = (e && e.detail) || {}, items = d.items || [];
     if (!A) return;
+    if (d.reason === 'socket') socketAt = Date.now();
     if (lastId === null) { lastId = maxId(items); if (d.reason !== 'socket') return; }
     var fresh = items.filter(function (it) { return A.isFreshRequest(it, lastId); });
     if (d.reason === 'socket' && !fresh.length) {
@@ -46,6 +49,7 @@
   function onNote(data) {
     var type = data && data.notification_type;
     if (!type || !TYPES[type] || !hasRoot()) return;
+    socketAt = Date.now();
     pull('socket');
   }
 
@@ -75,7 +79,7 @@
     B.subscribe('drawing-request-drawer', function (count) {
       var prev = badgeCount;
       badgeCount = count;
-      if (prev !== null && prev !== count) pull('badge');
+      if (prev !== null && prev !== count && Date.now() - socketAt > BADGE_SKIP_MS) pull('badge');
     });
   }
 
