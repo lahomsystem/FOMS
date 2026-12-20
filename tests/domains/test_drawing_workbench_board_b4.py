@@ -21,7 +21,7 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261220c"
+PIN = "?v=20261220d"
 PIN_DASH = "?v=20261215a"
 
 
@@ -199,3 +199,10 @@ def test_default_view_is_construction_day():
     board = (ROOT / "templates/drawing/partials/workbench_board_b4.html").read_text(encoding="utf-8")
     assert 'data-k="cd" aria-pressed="true"' in board
     assert 'data-k="dl" aria-pressed="false"' in board
+
+
+def test_tablet_keeps_no_blank_room_for_request_handle():
+    """12-20 사장님 "테블릿에서도 요청알람서랍 부분 공백제거해" — 손잡이 자리로 상세 칸 오른쪽을 비우지 않는다."""
+    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/drawing/workbench-board-b4.css").read_text(encoding="utf-8")
+    assert "padding-right: 54px" not in css
+    assert "body:has(.b4-root) .dwrd-tab:not(.is-open) { top: auto; bottom: 72px; transform: none; }" in css
