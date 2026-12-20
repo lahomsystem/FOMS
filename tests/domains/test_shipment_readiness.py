@@ -228,7 +228,7 @@ def test_attach_는_줄_날짜와_외주_판정을_쓴다():
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("extra,key", [
     ({"drawing_status": "TRANSFERRED"}, "sales_check"),
-    ({"drawing_status": "CONFIRMED"}, "customer"),
+    ({"drawing_status": "CONFIRMED"}, "final"),
     ({"drawing_assignees": []}, "no_owner"),
     ({"drawing_status": "RETURNED"}, "fixing"),
     ({"drawing_status": "IN_PROGRESS"}, "drawing"),
@@ -241,7 +241,7 @@ def test_까닭_다섯은_생산_화면_글(extra, key):
     assert blocker["key"] == key
     ready = ship_readiness(order, day=_iso(CALM_DAY), today=TODAY)
     lines = {ln["k"]: ln for ln in ready_detail(order, [], False, today=TODAY, ready=ready)["lines"]}
-    expected = blocker["label"] + (" · 가짜도면" if key == "drawing" else "")
+    expected = blocker["label"] + (" · 가짜도면" if key in ("drawing", "final") else "")  # 도면팀 차례면 도면 담당 이름
     assert lines["까닭"]["v"] == expected
     if key == "no_owner":
         assert lines["까닭"]["v"] == "도면 담당 없음"  # 답 9 — 생산 화면 글 그대로
@@ -268,10 +268,10 @@ def test_실측_전과_마감_글은_생산_화면과_같다():
 
 
 def test_내가_할_일은_그_주문_영업에게만():
-    order = _order("CONFIRM", CALM_DAY, drawing_status="CONFIRMED")
+    order = _order("CONFIRM", CALM_DAY, drawing_status="TRANSFERRED")
     ready = ship_readiness(order, day=None, today=TODAY)
     mine = {ln["k"]: ln for ln in ready_detail(order, [], False, today=TODAY, ready=ready, mine=True)["lines"]}
-    assert mine["내가 할 일"] == {"k": "내가 할 일", "v": "고객에게 도면 컨펌을 받아 주세요", "mod": "todo"}
+    assert mine["내가 할 일"] == {"k": "내가 할 일", "v": "도면을 확인해 주세요", "mod": "todo"}
     others = {ln["k"] for ln in ready_detail(order, [], False, today=TODAY, ready=ready, mine=False)["lines"]}
     assert "내가 할 일" not in others
 
@@ -350,3 +350,12 @@ def test_판정은_쿼리_0(app):
         finally:
             event.remove(engine, "before_cursor_execute", _before)
             db_session.rollback()
+
+
+def test_고객컨펌_끝난_주문은_최종_도면_기다림_영업_할_일_없음():
+    # 사장님 12-20: 영업이 [고객컨펌 완료]를 누른 주문(CONFIRMED)은 고객이 아니라 도면팀 최종 도면을 기다린다.
+    order = _order("CONFIRM", CALM_DAY, drawing_status="CONFIRMED")
+    ready = ship_readiness(order, day=None, today=TODAY)
+    mine = {ln["k"]: ln for ln in ready_detail(order, [], False, today=TODAY, ready=ready, mine=True)["lines"]}
+    assert mine["까닭"]["v"].startswith("최종 도면 기다림")
+    assert mine["내가 할 일"]["v"] == "없어요"

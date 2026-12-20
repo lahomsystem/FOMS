@@ -87,8 +87,8 @@ def test_줄_글_x_n_과_가장_급한_상태() -> None:
 @pytest.mark.parametrize(("sd", "key", "label"), [
     ({"drawing_status": "TRANSFERRED"}, "sales_check", "영업 확인 기다림"),  # 담당과 상관없음
     ({"drawing_status": "TRANSFERRED", "drawing_assignees": [{"id": 7, "name": "장미래"}]}, "sales_check", "영업 확인 기다림"),
-    ({"drawing_status": "CONFIRMED"}, "customer", "고객 컨펌 기다림"),
-    ({"drawing_status": "DONE", "drawing_assignees": [{"id": 7, "name": "장미래"}]}, "customer", "고객 컨펌 기다림"),
+    ({"drawing_status": "CONFIRMED"}, "final", "최종 도면 기다림"),
+    ({"drawing_status": "DONE", "drawing_assignees": [{"id": 7, "name": "장미래"}]}, "final", "최종 도면 기다림"),
     ({"drawing_status": "RETURNED"}, "no_owner", "도면 담당 없음"),  # 고치는 중이라도 담당이 없으면 도면 담당 없음
     ({"drawing_status": "PENDING"}, "no_owner", "도면 담당 없음"),
     ({}, "no_owner", "도면 담당 없음"),
@@ -104,10 +104,10 @@ def test_막힌_까닭_다섯(sd: dict, key: str, label: str) -> None:
 
 
 def test_단계는_까닭을_바꾸지_않는다() -> None:
-    # 도면 단계 + CONFIRMED(단계 유지 수령 확정) = 고객 컨펌 기다림, 고객컨펌 단계 + PENDING(옛 주문) = 담당 있음/없음에 따라 5 · 3
+    # 도면 단계 + CONFIRMED(단계 유지 수령 확정) = 최종 도면 기다림, 고객컨펌 단계 + PENDING(옛 주문) = 담당 있음/없음에 따라 5 · 3
     stage_drawing = {"workflow": {"stage": "DRAWING"}, "drawing_status": "CONFIRMED"}
     stage_confirm = {"workflow": {"stage": "CONFIRM"}, "drawing_status": "PENDING"}
-    assert da.drawing_blocker(stage_drawing)["label"] == "고객 컨펌 기다림"
+    assert da.drawing_blocker(stage_drawing)["label"] == "최종 도면 기다림"
     assert da.drawing_blocker(stage_confirm)["label"] == "도면 담당 없음"
     assert da.drawing_blocker({**stage_confirm, "drawing_assignees": [{"name": "장미래"}]})["label"] == "도면 그리는 중"
     assert da.drawing_blocker(None)["label"] == "도면 담당 없음"

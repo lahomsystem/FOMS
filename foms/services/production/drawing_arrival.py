@@ -35,7 +35,7 @@ _URGENCY = {LATE: 0, SOON: 1, CALM: 2}
 #: 막힌 까닭(§4-4) — 열쇠 → 화면 글. ``none`` 은 '담당 없음'(빨강)만.
 BLOCKER_LABELS: dict[str, str] = {
     'sales_check': '영업 확인 기다림',
-    'customer': '고객 컨펌 기다림',
+    'final': '최종 도면 기다림',  # 영업이 고객컨펌 완료(CONFIRMED) 뒤 — 도면팀 최종 도면 차례(사장님 12-20)
     'no_owner': '도면 담당 없음',
     'fixing': '도면 수정 중',
     'drawing': '도면 그리는 중',
@@ -159,7 +159,7 @@ def drawing_blocker(sd: Any) -> dict[str, Any]:
     if status == 'TRANSFERRED':
         key = 'sales_check'
     elif status in ('CONFIRMED', 'DONE'):
-        key = 'customer'
+        key = 'final'
     elif not _has_drawing_owner(sd, _assignee_names(sd)):
         key = 'no_owner'
     elif status == 'RETURNED':
