@@ -312,14 +312,14 @@ def test_free_widths_saved(client, storage, switch_on, width):
 
 @pytest.mark.parametrize("bad", [
     [],                                                                         # 빈 기록(지우기는 DELETE)
-    [{"type": "rect", "points": [1, 2, 3, 4]}],                                 # 종류 셋 밖
-    [pen(stroke="#00ff00")],                                                    # 색 넷 밖
+    [{"type": "rect", "points": [1, 2, 3, 4]}],                                 # 흰 네모는 x · y · w · h(12-20)
+    [pen(stroke="#00ff00")],                                                    # 정한 색 밖
     [pen(width=0.15)],                                                          # 굵기 0.2 ~ 9 밖(돋보기 칸)
     [pen(width=9.5)],                                                           # 굵기 0.2 ~ 9 밖
     [pen(width=0.23)],                                                          # 0.05 칸 아님
     [pen(width=True)],                                                          # 참거짓은 숫자 아님
     [{"type": "arrow", "points": [1, 2, 3, 4], "stroke": RED, "strokeWidth": 10}],  # 화살표도 0.2 ~ 9
-    [pen(stroke="#ffd400", width=5)],                                           # 형광펜은 24 · 12 · 8 · 6 만(24 ÷ 배율)
+    [pen(stroke="#ffd400", width=41)],                                          # 형광펜은 0.2 ~ 40(12-20 밀대)
     [pen(stroke="#ffd400", width=24, opacity=0.9)],                             # 형광펜은 0.4 만
     [pen(points=[1, 2, 3])],                                                    # x, y 짝이 안 맞음
     [pen(points=[1, "2"])],                                                     # 숫자 아님

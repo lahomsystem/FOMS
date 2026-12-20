@@ -460,3 +460,15 @@ html.dw-fp-open, html.dw-fp-open body { overflow: hidden; }
   .dw-fh-row__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dw-fh-col--order, .dw-fh-col--product { grid-column: 1 / -1; }
 }
+/* 가로 태블릿(1280): 화이트 단추가 늘어 제목 · 도면 단추가 가려지지 않게 간격만 좁힌다(12-20). 제목은 줄지 않는다. */
+@media (max-width: 1400px) {
+  .dw-fp-host .pp-pset { gap: 4px; }
+  .dw-fp-host .pp-pttl { flex-shrink: 0; }
+  .dw-fp-host .pp-seg button { padding: 0 8px; }
+  .dw-fp-host .pp-wkit { min-width: 0; }
+  .dw-fp-host .pp-wsl, .dw-fp-host .pp-wkit:has(> [data-pp-white-modes]:not([hidden])) .pp-wsl { width: 100px; }
+  /* 화이트일 때 안 쓰는 색 셋 빈자리를 거둬 [도면 3]까지 보이게 — 왼쪽 도구 단추는 안 움직인다 */
+  .dw-fp-host .pp-pset:has([data-pp-white-modes]:not([hidden])) [data-pp-colors] { display: none; }
+  /* 도구 단추는 도면 단추 바로 뒤에 붙여 둔다 — 도구를 바꿔도 단추 자리가 안 움직인다 */
+  .dw-fp-host .pp-psheets + .pp-psp { flex: 0 0 8px; }
+}

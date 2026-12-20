@@ -19,7 +19,7 @@
     NOT_FINAL_STEP: '지금은 최종 도면을 저장하는 단계가 아니에요. 화면을 새로 읽어 주세요.', NOTE_CHANGED: '다른 곳에서 도면이 바뀌었어요. 화면을 새로 읽어 주세요.',
     DRAWING_NOT_CURRENT: '도면이 바뀌었어요. 화면을 새로 읽어 주세요.', NOT_AN_IMAGE: TEXT.pdf, BAD_REQUEST: '보낸 값이 올바르지 않아요.',
     NOTE_TOO_LARGE: '기록이 너무 많아요. 조금 지우고 다시 저장해 주세요.', SAVE_FAILED: '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
-  var JS_KEYS = ['data-js-live', 'data-js-erase', 'data-js-ink', 'data-js-touch', 'data-js-mag', 'data-js-mag-fwd', 'data-js-native', 'data-js-zoom'];
+  var JS_KEYS = ['data-js-live', 'data-js-erase', 'data-js-white', 'data-js-ink', 'data-js-touch', 'data-js-mag', 'data-js-mag-fwd', 'data-js-native', 'data-js-zoom'];
   var cur = null; // {host, v, img, order, sheets, idx, ink, busy, ready, seen, drafts: {장 번호: 저장 안 한 기록}}
   var loading = null;
   var toastTimer = 0;
@@ -96,10 +96,10 @@
     put(q(v, '[data-pp-pen="cancel"]'), 'disabled', cur.busy);
     press('data-pp-tool', tool);
     press('data-pp-color', ink.get('color'));
+    q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'white'); // 형광펜은 색 단추 자리에 형광 세 색(pen-white.js)
+    if (window.FomsPenErase) { window.FomsPenErase.sync(v, tool, ink.get('eraser'), ink.get('wmode')); } // 밀대 범위가 먼저 바뀌게 값 앞
     var range = q(v, '[data-pp-width-range]');
     if (range && String(range.value) !== String(ink.get('width'))) { range.value = String(ink.get('width')); }
-    q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'marker');
-    if (window.FomsPenErase) { window.FomsPenErase.sync(v, tool, ink.get('eraser')); }
   }
   function drawSheets() { // [도면 1 · 도면 2 · 도면 3] — 저장한 장에는 점
     var box = q(cur.v, '[data-dw-fp-sheets]');
@@ -226,11 +226,12 @@
       if (!cur || cur.host !== host || !t || typeof t.closest !== 'function') { return; }
       var sheetBtn = t.closest('[data-dw-fp-sheet]');
       if (sheetBtn) { pick(Number(sheetBtn.getAttribute('data-dw-fp-sheet'))); return; }
-      var choose = t.closest('[data-pp-tool], [data-pp-color], [data-pp-eraser]');
+      var choose = t.closest('[data-pp-tool], [data-pp-color], [data-pp-eraser], [data-pp-wmode]');
       if (choose && cur.ink && !cur.busy) {
         if (choose.hasAttribute('data-pp-tool')) { cur.ink.set('tool', choose.getAttribute('data-pp-tool')); }
         if (choose.hasAttribute('data-pp-eraser')) { cur.ink.set('eraser', choose.getAttribute('data-pp-eraser')); }
         if (choose.hasAttribute('data-pp-color')) { cur.ink.set('color', choose.getAttribute('data-pp-color')); }
+        if (choose.hasAttribute('data-pp-wmode')) { cur.ink.set('wmode', choose.getAttribute('data-pp-wmode')); } // 화이트 붓 · 네모
         if (choose.getAttribute('data-pp-tool') === 'erase') { say(TEXT.erase); }
         sync();
         return;

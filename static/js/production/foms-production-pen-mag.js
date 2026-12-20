@@ -1,7 +1,7 @@
 /* 생산 도면 펜 기록 — 돋보기 쓰기 칸(12-16 시안 docs/design/mockups/tablet-pen-magnifier.html 2안 '오른쪽에 크게 쓰기').
  * 도면 위 점선 틀 자리를 오른쪽 칸에 2 · 3 · 4배로 크게 보이고, 칸에 크게 쓴 획은 도면에 작게 들어간다 — 굵기도 배율만큼 가늘게(사장님 답).
  * 화면을 열 때마다 꺼진 채로 열고 켤 때마다 3배 — 이 기기에 아무것도 적어 두지 않는다(사장님 답). pen-ink.js create 를 감싸 판마다 붙는다.
- * 칸에서 펜 · 형광펜 · 지우개는 칸에서 바로, 화살표 · 텍스트는 같은 그림 자리의 도면 쪽 펜 사건으로 넘긴다(칸에도 보이게는 pen-mag-fwd.js). 손가락은 칸에서 긋지 않는다.
+ * 칸에서 펜 · 형광펜 · 화이트 붓 · 지우개는 칸에서 바로, 화살표 · 텍스트 · 화이트 네모는 같은 그림 자리의 도면 쪽 펜 사건으로 넘긴다(칸에도 보이게는 pen-mag-fwd.js). 손가락은 칸에서 긋지 않는다.
  * 점선 틀은 손가락 · 펜 · 마우스로 끈다(놓은 자리 = 줄 바꿈의 왼쪽 시작). 틀은 화면에만 — 저장 기록 · PNG 에 안 들어간다.
  * 태블릿 앱(pen-native.js)은 view() 로 칸 자리를 받아 칸 안에서 펜을 받고, width() 로 가늘게 한 굵기를 쓴다. */
 (function () {
@@ -189,7 +189,7 @@
     var c = cur, s = c && c.s;
     if (!c || !c.on || locked(c) || s.active || e.pointerType === 'touch' || (e.button > 0 && !rub(e))) { return; } // 손가락은 칸에서 긋지 않는다
     var tool = rub(e) ? 'erase' : s.tool;
-    if (tool === 'arrow' || tool === 'text') { c.pass = e.pointerId; grab(c.box, e.pointerId); forward(c, e); return; }
+    if (tool === 'arrow' || tool === 'text' || (tool === 'white' && s.wmode === 'rect')) { c.pass = e.pointerId; grab(c.box, e.pointerId); forward(c, e); return; }
     if (!e.magStart && gate('down', e) !== 'ok') { return; } // magStart = 살살 대고 시작해 move 에서 선을 여는 길(padMove)
     e.preventDefault(); c.ink.commitText(); grab(c.box, e.pointerId);
     s.active = { id: e.pointerId, tool: tool, pushed: false, mag: true };

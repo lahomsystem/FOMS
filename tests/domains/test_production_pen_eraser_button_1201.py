@@ -84,7 +84,7 @@ def test_형광펜_텍스트_화살표를_골라도_지우개_단추면_지우�
     _a, _b, _c, _t, by_text, _r, by_arrow, _m, by_marker = out[2:]
     assert _pts(by_text) == [B, C] and by_text["text_open"] is False and by_text["tool"] == "text"  # 글 칸이 안 열린다
     assert _pts(by_arrow) == [C] and by_arrow["tool"] == "arrow"  # 화살표가 안 생긴다
-    assert by_marker["objs"] == [] and by_marker["tool"] == "marker" and by_marker["colors_off"] is True
+    assert by_marker["objs"] == [] and by_marker["tool"] == "marker" and by_marker["colors_off"] is False  # 12-20 형광펜도 색을 고른다
 
 
 def test_뜬_채_지우개_값은_아무_일_없고_pointerdown_없이_지우개로_닿으면_그때부터_지운다(client, cohort, monkeypatch, tmp_path) -> None:

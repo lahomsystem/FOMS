@@ -51,12 +51,13 @@
   }
   function dpr() { return Number(window.devicePixelRatio) || 1; }
   function mag() { var M = window.FomsPenMag; return M && typeof M.view === 'function' ? M.view() : null; } // 돋보기 칸 자리(꺼져 있으면 null)
-  function toolOf(c) { // 앱 젖은 선 모양 — 형광펜은 pen-ink.js 의 형광펜 꼴 그대로(startObj)
+  function toolOf(c) { // 앱 젖은 선 모양 — 형광펜 · 화이트는 pen-ink.js 꼴 그대로(startObj). 화이트 붓 = 흰 펜, 네모 = 화살표처럼 feed(앱은 두 이름을 모른다)
     var s = c.x.s;
-    var o = s.tool === 'marker' ? c.x.startObj([0, 0]) : null;
-    var w = o ? o.strokeWidth : s.width;
+    var o = s.tool === 'marker' || s.tool === 'white' ? c.x.startObj([0, 0]) : null;
+    var w = o && o.strokeWidth ? o.strokeWidth : s.width;
     if (mag()) { w = window.FomsPenMag.width(w); } // 칸에서 쓰면 굵기 ÷배율
-    return { tool: s.tool === 'erase' ? 'eraser' : s.tool, color: o ? o.stroke : s.color, width: w, alpha: o ? o.opacity : 1 };
+    var t = s.tool === 'white' ? (o.type === 'rect' ? 'arrow' : 'pen') : s.tool;
+    return { tool: t === 'erase' ? 'eraser' : t, color: o ? o.stroke || o.fill : s.color, width: w, alpha: o ? o.opacity || 1 : 1 };
   }
   function opened(c) {
     var s = c.x.s;
@@ -115,7 +116,7 @@
     if (x.full()) { return; } // 300개 — 한도 글은 pen.js onLimit
     x.push();
     var keep = s.tool;
-    if (keep !== 'marker') { s.tool = 'pen'; }
+    if (keep !== 'marker' && !(keep === 'white' && s.wmode !== 'rect')) { s.tool = 'pen'; } // 형광펜 · 화이트 붓은 그 꼴 그대로
     var a = { obj: x.startObj(pts[0]) };
     s.tool = keep;
     if (v) { a.obj.strokeWidth = window.FomsPenMag.width(a.obj.strokeWidth); }

@@ -56,10 +56,14 @@ DELETED_EVENT = "PRODUCTION_DRAWING_NOTE_DELETED"
 STORAGE_DELETE = "STORAGE_DELETE"
 
 #: 받는 값(§3-2 — 위자드 저장 꼴과 칸 이름이 같다).
-NOTE_TYPES = ("pen", "arrow", "text")
+NOTE_TYPES = ("pen", "arrow", "text", "rect")
 INK_COLORS = ("#e11d1d", "#1c62d6", "#000000")
-HIGHLIGHT_COLOR, HIGHLIGHT_WIDTH, HIGHLIGHT_OPACITY = "#ffd400", 24, 0.4
-HIGHLIGHT_WIDTHS = (24, 12, 8, 6)  # 형광펜 24 와 돋보기 칸 2 · 3 · 4배(24 ÷ 배율, 12-16 사장님 "배율만큼 가늘게")
+# 형광펜 노랑 · 초록 · 분홍(12-20 질문 창 답) — 노랑은 옛 기록 색 그대로. 굵기는 밀대 8 ~ 40, 돋보기 칸은 ÷ 배율(0.05 칸 · 최소 0.2)
+HIGHLIGHT_COLORS = ("#ffd400", "#22e06b", "#ff5fb4")
+HIGHLIGHT_COLOR, HIGHLIGHT_WIDTH, HIGHLIGHT_OPACITY = HIGHLIGHT_COLORS[0], 24, 0.4
+HIGHLIGHT_WIDTH_MAX = 40
+# 화이트(12-20 "두 가지 다") — 붓 = 흰 불투명 선(밀대 4 ~ 60), 네모 = 흰색으로 꽉 채운 {type:'rect'}
+WHITE_COLOR, WHITE_WIDTH_MAX = "#ffffff", 60
 # 펜 · 화살표 굵기: 1 ~ 9 를 0.5 씩(12-16 사장님 "밀대 하나" · "가장 가늘게 1" — 옛 단추 3 · 5 · 9 도 이 안)
 STROKE_WIDTH_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_STEP = 0.2, 9, 0.05
 MAX_OBJECTS = 20000  # 사실상 끝없이(12-17 사장님 "무한대로 저장") — 기록 원본 8MB 가 진짜 막이다
@@ -138,10 +142,11 @@ def _choice(value: Any, allowed: tuple) -> Any:
     raise NoteRefusal("BAD_REQUEST")
 
 
-def _width(value: Any) -> Any:
-    """펜 · 화살표 굵기 — 0.2 ~ 9 사이 0.05 칸 값만(돋보기 칸은 굵기 ÷ 배율로 기록). 정수면 정수로 돌려준다(옛 기록 3 · 5 · 9 와 같은 꼴)."""
+def _width(value: Any, top: float = STROKE_WIDTH_MAX) -> Any:
+    """굵기 — 0.2 ~ ``top``(펜 · 화살표 9 · 형광펜 40 · 화이트 60) 사이 0.05 칸 값만(돋보기 칸은 굵기 ÷ 배율로 기록).
+    정수면 정수로 돌려준다(옛 기록 3 · 5 · 9 와 같은 꼴)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
-            or not STROKE_WIDTH_MIN <= value <= STROKE_WIDTH_MAX:
+            or not STROKE_WIDTH_MIN <= value <= top:
         raise NoteRefusal("BAD_REQUEST")
     steps = value / STROKE_WIDTH_STEP
     if abs(steps - round(steps)) > 1e-6:
@@ -161,18 +166,18 @@ def _points(value: Any, *, exact: Optional[int] = None) -> list:
 
 
 def _pen(obj: dict[str, Any]) -> dict[str, Any]:
-    """펜 · 형광펜 — 형광펜은 색 ``#ffd400`` · 굵기 24 · 투명 0.4 로만(§6-3 '형광펜은 굵기도 고정')."""
-    stroke = _choice(obj.get("stroke"), (*INK_COLORS, HIGHLIGHT_COLOR))
+    """펜 · 형광펜 · 화이트 붓 — 형광펜은 세 색 · 굵기 0.2 ~ 40 · 투명 0.4 로만, 화이트 붓은 흰색 · 굵기 0.2 ~ 60 · 불투명."""
+    stroke = _choice(obj.get("stroke"), (*INK_COLORS, *HIGHLIGHT_COLORS, WHITE_COLOR))
     out = {"type": "pen", "points": _points(obj.get("points")), "stroke": stroke}
     opacity = obj.get("opacity")
-    if stroke == HIGHLIGHT_COLOR:
-        out["strokeWidth"] = _choice(obj.get("strokeWidth"), HIGHLIGHT_WIDTHS)
+    if stroke in HIGHLIGHT_COLORS:
+        out["strokeWidth"] = _width(obj.get("strokeWidth"), HIGHLIGHT_WIDTH_MAX)
         if opacity is not None and (isinstance(opacity, bool) or not isinstance(opacity, (int, float))
                                     or abs(opacity - HIGHLIGHT_OPACITY) > 1e-6):
             raise NoteRefusal("BAD_REQUEST")
         out["opacity"] = HIGHLIGHT_OPACITY
         return out
-    out["strokeWidth"] = _width(obj.get("strokeWidth"))
+    out["strokeWidth"] = _width(obj.get("strokeWidth"), WHITE_WIDTH_MAX if stroke == WHITE_COLOR else STROKE_WIDTH_MAX)
     if opacity is not None and (isinstance(opacity, bool) or opacity != 1):
         raise NoteRefusal("BAD_REQUEST")
     return out
@@ -192,11 +197,20 @@ def _text(obj: dict[str, Any]) -> dict[str, Any]:
             "fill": _choice(obj.get("fill"), INK_COLORS), "fontSize": size}
 
 
-_CLEANERS = {"pen": _pen, "arrow": _arrow, "text": _text}
+def _rect(obj: dict[str, Any]) -> dict[str, Any]:
+    """화이트 네모 — 왼쪽 위 x · y 와 0 보다 큰 너비 · 높이, 색은 흰색만."""
+    w, h = _number(obj.get("w")), _number(obj.get("h"))
+    if w <= 0 or h <= 0:
+        raise NoteRefusal("BAD_REQUEST")
+    return {"type": "rect", "x": _number(obj.get("x")), "y": _number(obj.get("y")), "w": w, "h": h,
+            "fill": _choice(obj.get("fill"), (WHITE_COLOR,))}
+
+
+_CLEANERS = {"pen": _pen, "arrow": _arrow, "text": _text, "rect": _rect}
 
 
 def clean_objects(objects: Any) -> list[dict[str, Any]]:
-    """기록 원본 검사 — 종류 셋 · 색 넷 · 굵기 넷만 받고, 정한 칸만 남긴 새 목록을 돌려준다(모르는 칸은 버린다).
+    """기록 원본 검사 — 종류 넷(펜 · 화살표 · 글 · 흰 네모)과 정한 색 · 굵기만 받고, 정한 칸만 남긴 새 목록을 돌려준다(모르는 칸은 버린다).
 
     Raises:
         NoteRefusal: 꼴이 틀림 · 빈 목록 400 ``BAD_REQUEST``, 300개 · 한 선 2,000점 · 전체 400KB 를 넘음 413 ``NOTE_TOO_LARGE``.

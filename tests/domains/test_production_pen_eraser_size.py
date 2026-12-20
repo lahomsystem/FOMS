@@ -72,7 +72,7 @@ def test_지우개를_고르면_크기_단추가_뜨고_밀대는_숨는다(clie
     assert (start["sizes_hidden"], start["slider_hidden"]) == (True, False)
     assert (erase["sizes_hidden"], erase["slider_hidden"], erase["widths_off"], erase["eraser"]) == (False, True, False, "normal")  # 보통이 기본
     assert (big["eraser"], big["store"]) == ("large", {STORE: "large"})  # 고른 크기를 기기에 남긴다
-    assert (marker["sizes_hidden"], marker["slider_hidden"], marker["widths_off"]) == (True, False, True)  # 형광펜 = 밀대 자리만 비움
+    assert (marker["sizes_hidden"], marker["slider_hidden"], marker["widths_off"]) == (True, False, False)  # 12-20 형광펜도 밀대로 굵기를 고른다
     assert (pen["sizes_hidden"], pen["slider_hidden"], pen["widths_off"]) == (True, False, False)
     assert erase["toast"] == "닿은 선이나 글은 통째로 지워져요. 크기는 옆에서 고를 수 있어요."
 
@@ -142,5 +142,5 @@ def test_표시_세_단추는_기존_단추_꼴이고_인라인_스타일이_없
     assert "hidden" in row.split(">")[0] and "style=" not in row and 'class="pp-seg"' in TPL[TPL.index("data-pp-eraser-sizes") - 80:TPL.index("data-pp-eraser-sizes")]
     css = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encoding="utf-8")
     assert ".pp-wsl[hidden] { display: none; }" in css
-    assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}?v=20261219c" in TPL
-    assert "pen-native.js') }}?v=20261220a" in TPL  # 12-19 밤 이어 붙이기 끔
+    assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}?v=20261220w" in TPL
+    assert "pen-native.js') }}?v=20261220w" in TPL  # 12-20 w: 화이트 붓 · 네모 다리 · 12-19 밤 이어 붙이기 끔
