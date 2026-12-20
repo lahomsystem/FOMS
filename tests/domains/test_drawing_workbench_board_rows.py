@@ -259,12 +259,35 @@ def test_route_switch_on_builds_six_states(client, app, monkeypatch):
     assert meta["role"] == "DRAWING" and meta["list_url"].endswith("list=1") and "status=PRODUCTION" in meta["production_url"]
 
 
-@pytest.mark.parametrize("query", ["?list=1", "?status=RETURNED", "?q=%EC%83%88%ED%8C%90", "?page=2"])
+@pytest.mark.parametrize("query", ["?status=RETURNED", "?q=%EC%83%88%ED%8C%90", "?page=2"])
 def test_route_list_requests_keep_old_list(client, app, monkeypatch, query):
     uid = login_new_user(client, "b4_list_" + "".join(ch for ch in query if ch.isalnum())[:8], role="STAFF", team="DRAWING")
     _switch_on(monkeypatch, uid)
     _seed(1)
     assert _get(client, app, query) is None
+
+
+def test_route_list_flag_alone_shows_board(client, app, monkeypatch):
+    """12-20 사장님 "legacy 리스트는 없애" — ?list=1 만으로는 옛 목록을 열지 않고 새 판을 그린다."""
+    uid = login_new_user(client, "b4_listflag", role="STAFF", team="DRAWING")
+    _switch_on(monkeypatch, uid)
+    _seed(1)
+    assert _get(client, app, "?list=1") is not None
+
+
+@pytest.mark.parametrize("who", ["drawing", "admin"])
+def test_route_tablet_landscape_gets_board_for_pc_same_viewers(client, app, monkeypatch, who):
+    """12-20 사장님 "테블릿도 이 화면을 띄우라고" — 도면팀 · 관리자(태블릿 PC 화면 스위치 켬)는 태블릿 가로에서도 새 판."""
+    uid = login_new_user(client, "b4_tabpc_" + who, role="ADMIN" if who == "admin" else "STAFF",
+                         team=None if who == "admin" else "DRAWING")
+    _switch_on(monkeypatch, uid)
+    monkeypatch.setenv("FOMS_DRAWING_TABLET_PC", "on")
+    _seed(1)
+    client.set_cookie("foms_ptr", "coarse")
+    client.set_cookie("foms_vw", "wide")
+    assert _get(client, app) is not None
+    client.set_cookie("foms_vw", "narrow")  # 폰 폭은 그대로 뺀다
+    assert _get(client, app) is None
 
 
 def test_route_tablet_landscape_gets_no_board(client, app, monkeypatch):

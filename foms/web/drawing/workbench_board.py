@@ -27,6 +27,7 @@ from typing import Any, Iterable, Mapping
 
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
+from foms.services.drawing import tablet_pc_same
 from foms.services.drawing_workbench_read_model import (
     PRODUCTION_TAB_STAGE_CODES,
     fetch_board_production_rows,
@@ -61,8 +62,9 @@ ST_PRODUCTION = "PRODUCTION"
 #: 옛 목록으로 가는 주소 인자 — ``?list=1``.
 LIST_ARG = "list"
 #: 이 인자 가운데 하나라도 값이 있으면 옛 목록(칸 · 검색 · 쪽 · 필터를 고른 요청). ``view``(셸 조각) · ``mine`` 은 첫 화면 그대로.
+#: ``?list=1`` 만으로는 옛 목록을 열지 않는다(12-20 사장님 "legacy 리스트는 없애" — [목록으로 보기] 단추도 뺐다).
 _LIST_SHAPING_ARGS = (
-    LIST_ARG, "status", "q", "search", "page", "sort", "focus_order", "unread", "due_today", "overdue",
+    "status", "q", "search", "page", "sort", "focus_order", "unread", "due_today", "overdue",
     "dday3", "pending", "include_confirmed", "assignee",
 )
 
@@ -72,12 +74,18 @@ ROLE_SALES = "SALES"
 ROLE_OTHER = "OTHER"
 
 
-def wants_board_b4(req: Any) -> bool:
-    """이 요청이 PC 첫 화면인가 — 목록을 고르는 인자가 없고, 폰 · 태블릿 가로 화면이 아니다(쿠키만 읽음)."""
+def wants_board_b4(req: Any, user: Any = None) -> bool:
+    """이 요청이 PC 첫 화면인가 — 목록을 고르는 인자가 없고, 폰 · 태블릿 가로 화면이 아니다(쿠키만 읽음).
+
+    도면 작업실 PC 화면 대상(도면팀 · 관리자, ``tablet_pc_same``)은 태블릿 가로에서도 PC 날짜 판을 본다
+    (12-20 사장님 "테블릿도 이 화면을 띄우라고 > 테블릿에 UI 최적화 해서"). 폰 폭(좁은 창)은 그대로 뺀다.
+    """
     args = getattr(req, "args", None) or {}
     if any(str(args.get(name) or "").strip() for name in _LIST_SHAPING_ARGS):
         return False
-    return wants_desktop_queue_surfaces(req) and wants_wide_viewport_surfaces(req)
+    if not wants_wide_viewport_surfaces(req):
+        return False
+    return wants_desktop_queue_surfaces(req) or tablet_pc_same.applies(user)
 
 
 def viewer_role(user: Any) -> str:
@@ -301,7 +309,7 @@ def board_b4_for_request(
     """
     if not is_drawing_board_b4_enabled(getattr(user, "id", None) if user else None):
         return None
-    if not wants_board_b4(req):
+    if not wants_board_b4(req, user):
         return None
     from flask import url_for
 
