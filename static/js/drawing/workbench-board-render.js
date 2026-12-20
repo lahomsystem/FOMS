@@ -66,7 +66,7 @@
     if (r.free && meta.can_assign) {
       return '<button type="button" class="act wait" data-assign="' + id + '">도면 담당자 지정</button>';
     }
-    if (r.mine) {
+    if (r.mine || r.act) {  // act = 최종 도면 · 생산 넘기기는 도면팀 누구나(12-20)
       var s = D.ST[r.st];
       var label = s.btn;
       if (r.st === 'RETURNED' && !r.u) label = '도면 전달';
