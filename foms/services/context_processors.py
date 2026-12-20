@@ -26,7 +26,7 @@ from foms.services.integrations.naver_commerce.triage_count import get_triage_pe
 from foms.services.common.ept_b7_profile import phase, template_mark
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.release_watch import public_release_id
-from foms.services.common.menu_choice import visible_menu_ids_for_current_user
+from foms.services.common.menu_choice import MENU_LABELS, visible_menu_ids_for_current_user
 from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
 from foms.services.orders.remake_state import enabled as remake_enabled
@@ -320,35 +320,26 @@ def utility_processor() -> dict[str, Any]:
     }
 
 
+#: 시공팀 PC 위 메뉴에 오를 수 있는 주문 탭의 주소(시공팀이 고를 수 없는 줄은 판정 함수가 이미 걸러 이 표에 없다).
+_CONSTRUCTION_TOP_ENDPOINTS = {
+    "production": "erp_production_page.erp_production_home",
+    "shipment": "erp_shipment_page.erp_shipment_dashboard",
+    "as": "erp_as_page.erp_as_dashboard",
+    "construction": "erp_construction_page.erp_construction_dashboard",
+    "completion": "erp_completion_page.erp_completion_dashboard",
+}
+
+
 def inject_menu() -> dict[str, Any]:
-    """Inject menu config, narrowing the construction-team navigation."""
+    """Inject menu config; the construction team's order tabs come from visible_menu_ids (MENUCHOICE-01)."""
     menu = load_menu_config()
     if isinstance(menu, dict):
         user = getattr(g, "current_user", None)
         if user and getattr(user, "team", None) == "CONSTRUCTION":
             menu = dict(menu)
-            menu["main_menu"] = [
-                {
-                    "id": "shipment",
-                    "name": "출고",
-                    "url": url_for("erp_shipment_page.erp_shipment_dashboard"),
-                },
-                {
-                    "id": "construction",
-                    "name": "시공",
-                    "url": url_for("erp_construction_page.erp_construction_dashboard"),
-                },
-                {
-                    "id": "completion",
-                    "name": "완료",
-                    "url": url_for("erp_completion_page.erp_completion_dashboard"),
-                },
-                # 이력은 없다 — 시공과 상관없는 화면(2026-12-12 사장님 지시).
-            ]
-            if account_sees_as_tab(user):  # AS 담당 · 본인 AS 가 걸린 기사님은 AS 탭도 본다(ASINST-01 · 12-17)
-                menu["main_menu"].append(
-                    {"id": "as", "name": "AS", "url": url_for("erp_as_page.erp_as_dashboard")}
-                )
+            ids = [i for i in (visible_menu_ids_for_current_user() or ()) if i in _CONSTRUCTION_TOP_ENDPOINTS]
+            ids.sort(key=lambda i: i == "as")  # AS 는 맨 끝에 둔다(켜는 날 차례 불변; 안정 정렬)
+            menu["main_menu"] = [{"id": i, "name": MENU_LABELS[i], "url": url_for(_CONSTRUCTION_TOP_ENDPOINTS[i])} for i in ids]
     return {"menu": menu}
 
 
