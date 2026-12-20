@@ -54,7 +54,7 @@ def _page_scrolls(cdp, page) -> bool:
 
 @pytest.fixture(scope="module")
 def phone():
-    pytest.importorskip("tools.qa.fixtures")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
+    pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다 — fixtures 폴더만 넘어가도 속지 않게 실제로 쓰는 모듈로 잰다
     from tools.qa import mockup_extract as mx
     from tools.qa.fixtures import FixtureServer
     from tools.qa.mockup_compare import OUTSIDE, _outside, login
