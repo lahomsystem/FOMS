@@ -291,6 +291,8 @@ def test_note_failure_does_not_change_guard_decision(monkeypatch, capsys) -> Non
     )
     guard._note_pre_head(str(REPO_ROOT), SID, "git commit -m x", str(REPO_ROOT))
     assert logged and "적기 실패" in logged[0]
+    # main() 은 shared_utils 를 늦게 가져온다(5460e9a2d) — 실제 훅처럼 훅 폴더를 경로에 둔다(파일 하나만 돌려도 통과하게).
+    monkeypatch.syspath_prepend(str(HOOKS))
     guard.main()
     assert capsys.readouterr().out == ""  # 통과는 무출력
 
