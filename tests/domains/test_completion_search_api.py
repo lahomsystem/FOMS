@@ -339,7 +339,6 @@ def test_chosung_new_path_respects_narrowed_base_like_mine_filter(app) -> None:
 
 def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
     """줄째(structured_data 통째) 읽는 쿼리는 맞은 주문 번호만 건다 — 2,000건 줄째 읽기 금지."""
-    from sqlalchemy import event
 
     from foms.api.cs import dashboard as dash
 
