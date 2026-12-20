@@ -397,15 +397,17 @@ def test_missing_folder_is_skipped_quietly(tree_env):
 
 
 def test_unexpected_error_at_call_keeps_judge_call(tree_env, monkeypatch):
-    """부를 때 지문에서 뜻밖의 예외가 나도 `judge_call` 줄은 적히고(지문만 빠짐) 판정도 적힌다."""
+    """부를 때 지문에서 뜻밖의 예외가 나도 `judge_call` 줄은 적힌다. 기준 없는 칸이 남아 판정은 통과로 치지
+    않고 '확실치 않음'으로 버린다(2026-12-20 검토 — 예전에는 지문 칸이 빠진 채 그대로 적혔다)."""
     tree_env.allow_errors = True
     with monkeypatch.context() as m:
         m.setattr(tree_wait, "pick_roots", _boom)
         pre = _pre(tree_env)
-    assert "tree_wait" not in state_rows("judge_call")[-1]
+    wait = state_rows("judge_call")[-1]["tree_wait"]
+    assert wait["dir"] == "" and wait["failed"] == "PermissionError" and wait["roots"]
     assert any("PermissionError" in r.get("err", "") for r in error_rows())
     _post(tree_env, pre)
-    assert _written()
+    assert not _written()
 
 
 def test_mkstemp_failure_is_tree_print_error(tree_env, monkeypatch):
