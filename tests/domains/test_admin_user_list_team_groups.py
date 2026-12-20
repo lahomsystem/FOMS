@@ -38,7 +38,7 @@ def test_inactive_account_hidden(html):
 
 
 def test_team_header_rows_in_team_order_with_counts(html):
-    heads = re.findall(r'erp-userlist-teamhead">\s*<th[^>]*>([^<]+)</th>', html)
+    heads = re.findall(r'erp-userlist-teamhead">\s*<th[^>]*>([^<]+)(?:<a[^>]*>[^<]*</a>\s*)?</th>', html)
     heads = [h.strip() for h in heads]
     assert "영업팀 · 1명" in heads and "생산팀 · 2명" in heads and heads[-1] == "팀 없음 · 1명"
     assert heads.index("영업팀 · 1명") < heads.index("생산팀 · 2명")
