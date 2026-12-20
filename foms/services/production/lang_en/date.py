@@ -37,7 +37,7 @@ WORDS: dict[str, object] = {
     "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "Install: not set", "함": "done", "지남": "passed",
     "주문 취소": "Order cancelled", "{md} 취소": "Cancelled {md}", "{part}까지 함": "Done up to {part}",
     # ── 기다림 칸 막힌 까닭(drawing_arrival.BLOCKER_LABELS — '도면 수정 중'은 common) ──
-    "영업 확인 기다림": "Waiting for sales check", "고객 컨펌 기다림": "Waiting for customer confirm",
+    "영업 확인 기다림": "Waiting for sales check", "최종 도면 기다림": "Waiting for final drawing",
     "도면 담당 없음": "No drawing owner", "도면 그리는 중": "Drawing being made",
 }
 

@@ -192,7 +192,7 @@ def attach_ship_readiness(rows: list[Any], *, today: datetime.date, target_date:
 # 세부 창 덧붙임(PC 오른쪽 창 '준비' 칸 — 표 읽기는 라우트가 한다)
 # --------------------------------------------------------------------------- #
 #: 도면 중 '내가 할 일'(그 주문 영업에게만 — 목업 글 그대로). 그 밖 까닭은 '없어요'.
-_TODO = {'customer': '고객에게 도면 컨펌을 받아 주세요', 'sales_check': '도면을 확인해 주세요'}
+_TODO = {'sales_check': '도면을 확인해 주세요'}
 _PROC_WORDS = {'done': '완료', 'doing': '작업 중', 'todo': '미완료'}
 
 
@@ -216,7 +216,7 @@ def _draw_lines(order: Any, sd: dict[str, Any], today: datetime.date, pre: bool,
     """도면 중 — 까닭(생산 화면 글 · 실측 전) · 마감(생산 화면 글, 지남 빨강 · 빠듯 주황 — 실측 전은 색 없음) · 내가 할 일."""
     blocker = {'key': 'measure', 'label': PRE_MEASURE_LABEL} if pre else drawing_blocker(sd)
     why = blocker['label']
-    names = drawing_people(sd, None)['drawing'] if blocker['key'] == 'drawing' else []
+    names = drawing_people(sd, None)['drawing'] if blocker['key'] in ('drawing', 'final') else []
     lines = [_line('까닭', why + (' · ' + ', '.join(names) if names else ''))]
     due = ship_due(order, today)
     if due is None:
