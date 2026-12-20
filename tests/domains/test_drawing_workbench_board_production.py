@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/workbench_board_data_node_checks.js"
 DATA_JS = "static/js/drawing/workbench-board-data.js"
 RENDER_JS = "static/js/drawing/workbench-board-render.js"
+ACTIONS_JS = "static/js/drawing/workbench-board-actions.js"
 CSS = "static/css/contexts/drawing/workbench-board-b4.css"
 
 META = {
@@ -174,8 +175,13 @@ def test_production_card_and_pane_in_source():
     assert "PRODUCTION: { k: 'pro', label: '생산 넘어감', who: '생산 차례 · 도면팀 일 끝', team: false" in data
     render = _read(RENDER_JS)
     assert "(done ? ' done' : '')" in render
-    for text in ("'<dt>생산 넘긴 날</dt><dd>'", "생산 중 주문 모두 보기", "esc(safeUrl(meta.production_url))"):
+    for text in ("'<dt>생산 넘긴 날</dt><dd>'", "data-b4-prodonly>생산 중 주문만 보기</button>"):
         assert text in render, text
+    # 12-20 옛 목록 없앰: 생산 중 모아 보기 · 찾기 Enter 가 옛 표(?status= · ?list=1&q=)로 가지 않는다.
+    assert "생산 중 주문 모두 보기" not in render and "meta.production_url" not in render
+    actions = _read(ACTIONS_JS)
+    assert "Object.keys(D.ST).forEach(function (st) { S.hide[st] = st !== 'PRODUCTION'; });" in actions
+    assert "list_url" not in actions and "input.blur();" in actions
     css = _read(CSS)
     rule = css.split(".b4-root .b4-card.done {", 1)[1].split("}", 1)[0]
     assert "opacity" not in rule and "color:" not in rule.replace("background", "")   # 흐린 바탕 · 글자 대비 그대로

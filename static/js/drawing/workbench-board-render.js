@@ -164,7 +164,7 @@
       + '<dt>영업</dt><dd>' + (r.sales ? esc(r.sales) : '-') + '</dd>'
       + (ho ? '<dt>생산 넘긴 날</dt><dd>' + D.md(ho) + '</dd>' : '')
       + '</dl>' + actHtml(r, meta)
-      + '<a class="plink" href="' + esc(safeUrl(meta.production_url)) + '">생산 중 주문 모두 보기</a>'
+      + '<button type="button" class="plink" data-b4-prodonly>생산 중 주문만 보기</button>'
       + '<p class="dmsg" data-b4-dmsg aria-live="polite"></p>';
   }
 
@@ -200,8 +200,6 @@
       b.textContent = st === 'PRODUCTION' ? String(Number(meta.production_count) || 0) : String(c.counts[st] || 0);
     });
     root.querySelectorAll('.seg [data-k]').forEach(function (b) { setPressed(b, b.getAttribute('data-k') === S.key); });
-    var listLink = root.querySelector('[data-b4-list]');
-    if (listLink) listLink.setAttribute('href', safeUrl(meta.list_url));
 
     var strip = root.querySelector('[data-b4-strip]');
     if (strip) strip.innerHTML = stripHtml(S, c);
