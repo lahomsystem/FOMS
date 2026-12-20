@@ -22,7 +22,7 @@ PARTIAL = ROOT / "templates" / "drawing" / "partials" / "workbench_request_drawe
 CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-drawer.css"
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
-PIN = "?v=20261220x"
+PIN = "?v=20261221a"
 CSS_PIN = "?v=20261220e"  # 손잡이 자리 비우기를 뺀 판(12-20 사장님 "공백만 없애라고")
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
