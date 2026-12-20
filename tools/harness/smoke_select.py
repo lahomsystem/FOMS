@@ -9,7 +9,9 @@
   - `--json` 이면 같은 내용을 JSON 한 덩어리로 낸다(exit 코드는 같다).
 
 고르는 규칙(바뀐 파일 = `git diff <ref>...HEAD` + 아직 커밋 안 한 변경 + 새 파일):
-  - 늘 넣는다: tests/harness · tests/performance · 저장소를 훑는 시험(rglob · os.walk · ls-files · glob( 따위).
+  - 늘 넣는다: tests/performance · 저장소를 훑는 시험(rglob · os.walk · ls-files · glob( 따위, tests/harness 밖).
+  - tests/harness 는 하네스(.claude/ · tools/harness/ · tests/harness/ · scripts/ops/ · docs/harness/ · CLAUDE.md ·
+    AGENTS.md · .mcp.json)를 건드린 푸시에서만 전부, 그 밖에는 머리에 `# smoke-select: repo-guard` 를 단 파일만.
   - 바뀐 시험 파일 자신. 바뀐 .py 소스는 모듈 이름이 글자로 나오는 시험(흔한 이름은 점 경로와 함께).
   - 템플릿 · JS · CSS 따위는 파일 이름이 나오는 시험. 템플릿은 그것을 부르는 .py 소스의 이름도 한 번 더 보고,
     부분 템플릿(`_x.html`)은 넣어 쓰는 부모 템플릿 이름도 한 단계 더 본다. 그래도 0건이면 전체로.
@@ -68,7 +70,14 @@ COMMON_STEMS = {
 
 # 저장소를 훑는 시험 — 소스에 이런 글자가 있으면 어느 파일이 바뀌어도 매번 돌린다.
 REPO_SCAN = re.compile(r"rglob|os\.walk|ls-files|glob\(|iterdir|scandir|listdir|git grep")
-ALWAYS_DIRS = ("tests/harness/", "tests/performance/")
+ALWAYS_DIRS = ("tests/performance/",)
+# 하네스 시험은 하네스를 건드린 푸시에서만 전부 돈다(2026-12-20, docs/specs/2026-12-20-push-smoke-harness-on-demand_SPEC.md).
+# 그 밖의 푸시에서는 실제 저장소를 읽고 판정하는 파일(머리에 REPO_GUARD_TAG 를 단 것)만 돈다. 나머지는 CI harness-ci 가 돈다.
+HARNESS_TESTS_DIR = "tests/harness/"
+HARNESS_TRIGGERS = (".claude/", "tools/harness/", "tests/harness/", "scripts/ops/", ".github/", "docs/harness/")
+HARNESS_TRIGGER_FILES = {"CLAUDE.md", "AGENTS.md", ".mcp.json"}
+REPO_GUARD_TAG = "# smoke-select: repo-guard"
+REPO_GUARD_LINE = re.compile(r"^" + re.escape(REPO_GUARD_TAG) + r"\s*$", re.MULTILINE)  # 줄 맨 앞 주석만(글 속 문자열은 아님)
 VISUAL_DIR = "tests/visual/"
 VISUAL_TRIGGERS = ("templates/", "static/")
 TEMPLATE_EXTS = {".html", ".htm", ".jinja", ".jinja2", ".j2"}
@@ -202,6 +211,11 @@ def _templates_mentioning(root: Path, basename: str) -> list[str]:
     return found
 
 
+def touches_harness(paths: list[str]) -> bool:
+    """바뀐 파일 가운데 하나라도 하네스(훅 · 푸시 도구 · 하네스 시험 · CI 설정 · 규칙 문서)면 True."""
+    return any(p.startswith(HARNESS_TRIGGERS) or p in HARNESS_TRIGGER_FILES for p in paths)
+
+
 def _is_test_file(rel: str) -> bool:
     return rel.startswith("tests/") and Path(rel).name.startswith("test_") and rel.endswith(".py")
 
@@ -243,8 +257,14 @@ def _select(changed: list[str], root: Path, durations: dict[str, float] | None) 
             raise Fallback("문서를 읽는 시험을 못 찾았다")
         paths = []
     else:
-        add([p for p in pool.texts if p.startswith(ALWAYS_DIRS)], "하네스 · 성능 시험은 늘")
-        add([p for p in pool.name_matchable() if REPO_SCAN.search(pool.texts[p])], "저장소를 훑는 시험은 늘")
+        add([p for p in pool.texts if p.startswith(ALWAYS_DIRS)], "성능 시험은 늘")
+        if touches_harness(paths):
+            add([p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR)], "하네스를 건드려서 하네스 시험 전부")
+        else:
+            add([p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR) and REPO_GUARD_LINE.search(pool.texts[p])],
+                "하네스 시험은 저장소 지킴만")
+        add([p for p in pool.name_matchable() if not p.startswith(HARNESS_TESTS_DIR) and REPO_SCAN.search(pool.texts[p])],
+            "저장소를 훑는 시험은 늘")
     for p in paths:
         ext = Path(p).suffix.lower()
         if _is_test_file(p):
@@ -299,7 +319,7 @@ def _select(changed: list[str], root: Path, durations: dict[str, float] | None) 
         raise Fallback(f"출력 명령 줄이 {MAX_COMMAND_CHARS}자 초과")
     reasons: dict[str, int] = {}
     for why in chosen.values():
-        key = why if why.startswith(("하네스", "저장소를", "바뀐 시험", "문서만")) else "바뀐 파일 이름이 나옴"
+        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "문서만")) else "바뀐 파일 이름이 나옴"
         reasons[key] = reasons.get(key, 0) + 1
     return {
         "full": False, "reason": "", "tests": picked, "changed": n_changed, "pool": len(pool.texts),

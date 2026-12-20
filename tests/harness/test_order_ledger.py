@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """장부 공통(order_ledger) 시험 — 설계서 §3.1 · §3.3 · [A] 원문 대조 규칙."""
 
 from __future__ import annotations

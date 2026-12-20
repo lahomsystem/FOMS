@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """가벼운 푸시 전 시험 — tools/harness/smoke_select.py 의 고르기 · 되돌아가기 규칙.
 
 설계서: docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2. 임시 저장소(파일 몇 개)에 주입해서 규칙마다 하나씩 본다.
@@ -120,12 +121,62 @@ def test_full_when_git_fails(tmp_path, capsys):
 
 
 # --- 고르기 규칙: 하나씩 -------------------------------------------------------------------
-def test_always_includes_harness_performance_and_repo_scanning_tests(tmp_path):
+def test_always_includes_performance_and_repo_scanning_tests(tmp_path):
     res = pick(tmp_path, ["foms/services/orders/order_calc.py"])
     assert not res["full"], res["reason"]
-    assert "tests/harness/test_h.py" in res["tests"]
     assert "tests/performance/test_p.py" in res["tests"]
     assert "tests/domains/test_scan.py" in res["tests"]  # rglob 로 저장소를 훑는다
+
+
+# --- 하네스 시험은 하네스를 건드릴 때만(2026-12-20, docs/specs/2026-12-20-push-smoke-harness-on-demand_SPEC.md) ---
+HARNESS_TREE = {
+    "tests/harness/test_guard.py": "# smoke-select: repo-guard\ndef test_g(): pass\n",
+    "tests/harness/test_tool_scan.py": "def test_t(tmp_path): list(tmp_path.iterdir())\n",  # 임시 폴더를 훑는 하네스 시험
+}
+
+
+def test_app_only_push_runs_only_repo_guard_harness_tests(tmp_path):
+    res = pick(tmp_path, ["foms/services/orders/order_calc.py"], HARNESS_TREE)
+    assert not res["full"], res["reason"]
+    assert "tests/harness/test_guard.py" in res["tests"]
+    assert "tests/harness/test_h.py" not in res["tests"]
+    assert "tests/harness/test_tool_scan.py" not in res["tests"]  # iterdir 가 있어도 '저장소를 훑는' 규칙에 안 걸린다
+
+
+def test_repo_guard_tag_counts_only_as_its_own_comment_line(tmp_path):
+    quoted = {"tests/harness/test_quotes_tag.py": 'TEXT = "# smoke-select: repo-guard"\ndef test_q(): pass\n'}
+    res = pick(tmp_path, ["foms/services/orders/order_calc.py"], {**HARNESS_TREE, **quoted})
+    assert "tests/harness/test_quotes_tag.py" not in res["tests"]
+
+
+@pytest.mark.parametrize("path", [
+    ".claude/hooks/order_hook.py", "tools/harness/deploy_push.py", "tests/harness/test_h.py",
+    "scripts/ops/pre_push_smoke.ps1", "docs/harness/policy/DECISIONS.md", "CLAUDE.md", "AGENTS.md", ".mcp.json",
+])
+def test_harness_paths_trigger_every_harness_test(path):
+    assert sel.touches_harness(["foms/services/orders/order_calc.py", path])
+
+
+@pytest.mark.parametrize("path", ["foms/services/orders/order_calc.py", "docs/AI_STATUS.md", "static/js/a.js",
+                                  "tests/domains/test_orders.py", "docs/specs/x_SPEC.md", "tools/ops/check.py"])
+def test_app_paths_do_not_trigger_harness_tests(path):
+    assert not sel.touches_harness([path])
+
+
+def test_harness_push_runs_every_harness_test(tmp_path):
+    res = pick(tmp_path, ["foms/services/orders/order_calc.py", "tests/harness/test_h.py"], HARNESS_TREE)
+    assert not res["full"], res["reason"]
+    for t in ("tests/harness/test_h.py", "tests/harness/test_guard.py", "tests/harness/test_tool_scan.py"):
+        assert t in res["tests"]
+
+
+def test_real_repo_app_push_keeps_the_ratchet_and_status_budget_guards():
+    """11-29 에 CI 에서야 깨졌던 두 가지(500줄 래칫 · AI_STATUS 4,000자)는 앱만 바꾼 푸시에서도 돈다."""
+    res = sel.select(["foms/services/channel_measure_message.py"], ROOT)
+    assert not res["full"], res["reason"]
+    for t in ("tests/harness/test_file_size_ratchet.py", "tests/harness/test_hook_log_hygiene.py"):
+        assert t in res["tests"], t
+    assert "tests/harness/test_session_worktree.py" not in res["tests"]  # 임시 폴더에서 도구만 시험한다
 
 
 def test_picks_tests_that_name_the_changed_module_and_not_others(tmp_path):
@@ -245,7 +296,7 @@ def test_cli_protocol_selected_paths_are_plain_lines(capsys):
     assert "tests/harness/test_test_run_speed.py" in lines
 
 
-def test_the_real_repo_always_picks_harness_and_performance_dirs():
+def test_the_real_repo_harness_push_picks_harness_and_performance_dirs():
     res = sel.select(["tools/harness/smoke_docs_only.py"], ROOT)
     assert not res["full"], res["reason"]
     for d in ("tests/harness/", "tests/performance/"):

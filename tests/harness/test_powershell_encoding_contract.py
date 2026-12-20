@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """PowerShell 스크립트 인코딩 계약 (PS-ENC-01).
 
 Windows PowerShell 5.1은 BOM 없는 `.ps1`을 ANSI 코드페이지(ko-KR 환경에서는

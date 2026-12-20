@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """큰 시험 줄 서기 · 문서만 바뀐 푸시의 빠른 길 — 설계서 docs/specs/2026-11-07-test-run-speed_SPEC.md."""
 from __future__ import annotations
 
@@ -108,8 +109,9 @@ def test_smoke_runs_ruff_like_ci_before_pytest() -> None:
 
 def test_smoke_runs_harness_by_default_with_eight_workers() -> None:
     """2026-11-29(설계서 docs/specs/2026-11-29-push-speed_SPEC.md): 하네스가 -Full 에만 있어 AI_STATUS 예산 ·
-    500줄 래칫이 CI 에서야 깨졌다 — 전체 길에서도, 고른 길에서도 돈다(smoke_select 가 늘 넣는다). 일꾼은 8(262 → 203초),
-    FOMS_SMOKE_WORKERS 로 낮춘다."""
+    500줄 래칫이 CI 에서야 깨졌다 — 전체 길에서도, 고른 길에서도 돈다. 일꾼은 8(262 → 203초),
+    FOMS_SMOKE_WORKERS 로 낮춘다. 2026-12-20(docs/specs/2026-12-20-push-smoke-harness-on-demand_SPEC.md): 고른 길에서는
+    하네스를 건드린 푸시만 하네스 전부, 그 밖에는 저장소 지킴 표시를 단 파일(래칫 · AI_STATUS 예산 포함)만 돈다."""
     src = _smoke_src()
     full_path = _full_path(src)
     assert "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile" in full_path
@@ -117,4 +119,7 @@ def test_smoke_runs_harness_by_default_with_eight_workers() -> None:
     assert '$smokeWorkers = if ($env:FOMS_SMOKE_WORKERS) { $env:FOMS_SMOKE_WORKERS } else { "8" }' in src
     assert src.index("$env:PYTEST_XDIST_AUTO_NUM_WORKERS = $smokeWorkers") < src.index("Pytest 전체 스위트")
     select_src = (ROOT / "tools/harness/smoke_select.py").read_text(encoding="utf-8")
-    assert 'ALWAYS_DIRS = ("tests/harness/", "tests/performance/")' in select_src
+    assert 'ALWAYS_DIRS = ("tests/performance/",)' in select_src
+    assert 'HARNESS_TESTS_DIR = "tests/harness/"' in select_src
+    for guard in ("test_file_size_ratchet.py", "test_hook_log_hygiene.py"):
+        assert (ROOT / "tests/harness" / guard).read_text(encoding="utf-8").startswith("# smoke-select: repo-guard\n"), guard

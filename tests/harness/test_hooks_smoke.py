@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 """Smoke tests for Claude hook wiring and the APP_OK import contract."""
 
 from __future__ import annotations

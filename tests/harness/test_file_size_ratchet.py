@@ -1,3 +1,4 @@
+# smoke-select: repo-guard
 r"""파일 크기 래칫 계약 (검토 보고서 ④ '지금' 2번 · T2 ①).
 
 CLAUDE.md 의 "함수 50줄 이하 / 인라인 script 300줄 초과 시 분리 / 템플릿 800줄 초과 시
