@@ -184,7 +184,7 @@ def test_json_carries_customer_name_as_is():
     assert row["c"] == name and row["sales"] == "강민경" and row["dr"] == "김한비, 고윤형"
     assert row["url"] == "/erp/drawing-workbench/1"
     assert set(row) == {"id", "c", "sales", "dr", "st", "as", "day", "sk", "bd", "dl", "late", "r", "f", "u", "chg",
-                        "pend", "mine", "url"}
+                        "pend", "mine", "act", "url"}
 
 
 # ---- 라우트 · 스위치 ----

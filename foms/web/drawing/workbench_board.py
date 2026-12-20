@@ -41,7 +41,7 @@ from foms.services.feature_flags import (
 from foms.services.notifications.remake_notice import _customer
 from foms.services.orders import remake_state
 from foms.services.orders.as_schedule_link import read_as_visit_date
-from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
+from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing, can_upload_final_drawing
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.order_mutation_policy import normalize_team
@@ -173,6 +173,8 @@ def board_row(row: Mapping[str, Any], order: Any, *, user: Any, role: str, today
         "chg": bool(row.get("order_change_pending")),
         "pend": int(row.get("pending_count") or 0),
         "mine": _is_mine(order, user, role),
+        # 최종 도면 올리기 · 생산 넘기기는 도면팀 누구나 · 관리자 — 담당이 아니어도 단추를 보인다(사장님 12-20).
+        "act": bool(st in ("FINAL_WAIT", "READY") and can_upload_final_drawing(user, order)),
         "url": detail_url,
     }
 
