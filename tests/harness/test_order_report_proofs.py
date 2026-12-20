@@ -153,7 +153,7 @@ def _hook_templates() -> tuple[set[str], set[str]]:
     import re
     hooks = Path(rep.__file__).resolve().parents[2] / ".claude" / "hooks" / "orderkeep"
     trees = {f: ast.parse((hooks / f"{f}.py").read_text(encoding="utf-8")) for f in
-             ("judge", "judge_plan", "judge_tree", "judge_stop", "tree_print")}
+             ("judge", "judge_plan", "judge_tree", "judge_stop", "tree_print", "tree_wait")}
     names: dict[str, dict[str, list[ast.expr]]] = {}
     for f, tree in trees.items():
         found: dict[str, list[ast.expr]] = {}

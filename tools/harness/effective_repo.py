@@ -91,6 +91,17 @@ def resolve_repo_root(raw: str | None, *, base: str | None, reference_root: str 
     return top
 
 
+def plain_shell_repo(command: str, payload_cwd: str | None, project_root: str) -> str | None:
+    """커밋류 git 동작이 없는 Bash 명령이 도는 저장소 루트 — 명령이 처음 `cd` · `pushd` 한 폴더(없으면 훅 입력 cwd).
+
+    `pre_command_head.shell_repo` 의 "동작 없음" 갈래다. 커밋을 만들 수 없는 명령은 이쪽만 불러 `pre_command_head` 를
+    불러오지 않는다(12-20 훅 빠르게 — 그 모듈과 딸린 것을 읽는 데 20ms 가 들었다).
+    """
+    from guard_policy import first_cd_dir  # type: ignore[import-not-found]
+
+    return resolve_repo_root(first_cd_dir(command), base=payload_cwd or project_root, reference_root=project_root)
+
+
 def same_repo(a: str, b: str) -> bool:
     """두 루트가 같은 폴더인지(대소문자·구분자 무시)."""
     return _same_path(a, b)

@@ -22,7 +22,7 @@ from order_replay_support import (  # noqa: F401 — env · repo_template 은 py
     state_rows,
 )
 
-from orderkeep import edits, tree_print
+from orderkeep import edits, tree_print, tree_wait
 
 tree_env = base.tree_env
 wt_env = base.wt_env
@@ -87,35 +87,30 @@ def test_second_window_main_edit_makes_card_solo(wt_env):
 
 
 def test_second_window_edit_outside_range_is_not_counted(wt_env):
-    """둘째 창의 메인 `edit` 줄이라도 카드 범위 밖(붙기 전)이면 섞지 않는다 — 작업 폴더 창 그대로 적는다."""
+    """둘째 창의 메인 `edit` 줄이라도 카드 범위 밖(붙기 전)이면 섞지 않는다 — 작업 폴더 창 그대로 적고, 메인은
+    이 카드가 고친 곳이 아니라 재지도 않는다(5번)."""
     _second_window_main_edit(wt_env, inside=False)
     pre = _pre(wt_env)
-    assert _mode() == "overlap"
+    assert _mode() == "overlap" and base._measured() == {wt_env.wt.resolve()}
     _calc_main(wt_env)
     _post(wt_env, pre)
-    assert _written() and len(_main_moved()) == 1
+    assert _written() and _main_moved() == []
 
 
 # ---------------------------------------------------------------- 뿌리는 한 번만 · 한 예산 안에서 찾는다
 
-def test_work_root_failure_looked_up_once_within_budget(tree_env, monkeypatch):
-    """cwd 의 작업 폴더를 못 찾으면 git 은 한 번만 부르고 고장 줄도 한 줄, 그 git 도 부를 때 예산 안에서 돈다."""
-    tree_env.allow_errors = True
-    monkeypatch.setattr(tree_print, "BUDGET_SEC", 3.0)
-    real, seen = tree_print._git, []
-
-    def _broken(root, args, *a, **k):
-        if args == ["rev-parse", "--show-toplevel"]:
-            seen.append(k.get("timeout", a[1] if len(a) > 1 else tree_print.GIT_TIMEOUT))
-            raise tree_print.TreePrintError("git rev-parse: 시간 넘김")
-        return real(root, args, *a, **k)
-
-    monkeypatch.setattr(tree_print, "_git", _broken)
+def test_call_runs_no_git_and_does_not_wait(tree_env, monkeypatch):
+    """부를 때(brief)는 git 을 한 번도 띄우지 않는다 — cwd 의 작업 폴더도 `.git` 을 거슬러 찾고(하위 폴더면 뿌리로
+    올림), 기준은 떨어진 프로세스에 맡긴 채 기다리지 않는다(4번)."""
+    launched: list = []
+    monkeypatch.setattr(tree_print, "_git", base._boom)
+    monkeypatch.setattr(tree_print.subprocess, "run", base._boom)  # 같은 `subprocess` 모듈 — 어느 길로도 못 띄운다
+    monkeypatch.setattr(tree_wait, "launch", lambda d: launched.append(d) or True)
     tree_env.cwd = tree_env.repo / "tools"
     _pre(tree_env)
-    assert len(seen) == 1 and 0 < seen[0] <= 3.0
-    assert len([r for r in error_rows() if "부른 자리의 작업 폴더를 찾지 못함" in r.get("err", "")]) == 1
-    assert state_rows("judge_call")[-1]["tree"]  # 메인은 그대로 잰다
+    wait = state_rows("judge_call")[-1]["tree_wait"]
+    assert base._measured() == {tree_env.repo.resolve()} and launched == [base.Path(wait["dir"])]
+    assert not (launched[0] / "result.json").exists() and error_rows() == []
 
 
 def test_main_lookup_keeps_failing_still_records_tree(tree_env, monkeypatch):
@@ -126,8 +121,8 @@ def test_main_lookup_keeps_failing_still_records_tree(tree_env, monkeypatch):
         raise RuntimeError("메인을 못 찾음")
 
     monkeypatch.setattr(edits, "project_root", _always)
-    out = tree_print.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
-    assert set(out) == {"tree"} and base._keys(out["tree"]) == {tree_env.repo.resolve()}
+    out = tree_wait.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
+    assert set(out) == {"tree_wait"} and base._keys(out["tree_wait"]["roots"]) == {tree_env.repo.resolve()}
     assert len([r for r in error_rows() if "메인 뿌리를 찾지 못함: RuntimeError" in r.get("err", "")]) == 1
 
 

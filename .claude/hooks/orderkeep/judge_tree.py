@@ -1,6 +1,7 @@
 """판정 중 작업 폴더 지문이 바뀌었는지 따져 버릴 까닭 글을 만든다(설계서 [E1], `tree_print.py`).
 
-`judge.py` 가 500줄 래칫에 닿아 나눴다. 지문 견주기는 `tree_print.compare` 가 하고, 이 파일은 그 결과로
+`judge.py` 가 500줄 래칫에 닿아 나눴다. 지문 견주기는 `tree_wait.compare`(12-20 부터 — 옛 `tree` 칸은
+`tree_print.compare`)가 하고, 이 파일은 그 결과로
 버릴지(`TreeSkip`) · 적은 뒤 남길 까닭 글(메인이 바뀌었지만 안 겹침 · 겹침을 못 따짐)만 가른다.
 `judge.py` 가 이 이름들을 그대로 다시 내보낸다.
 """
@@ -10,7 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from . import tree_print
+from . import tree_print, tree_wait
 from .judge_plan import Skip
 
 # {where} 는 버린 폴더 이름(메인 폴더 · 작업 폴더 · 메인 폴더와 작업 폴더 — `check_tree` 가 고른다). {roots} 는
@@ -26,6 +27,9 @@ MSG_MAIN_MOVED = ("판정하는 동안 메인 폴더({roots})의 파일이 바�
                   "겹치지 않아, 판정은 그대로 카드에 적었습니다")
 MSG_MAIN_UNSURE = ("판정하는 동안 메인 폴더({roots})의 파일이 바뀌었는데 이 카드에서 고친 파일이나 잣대 · 시안 파일과 "
                    "겹치는지 따져 보지 못했지만, 판정은 그대로 카드에 적었습니다")
+# 부를 때 기준이 덜 떴거나 뜨다 실패했거나, 적을 때 견주지 못했을 때(`tree_wait.compare` 의 넷째 값) — 통과로 치지 않는다.
+MSG_TREE_UNSURE = ("판정하는 동안 파일이 바뀌었는지 확인하지 못해({roots}) 판정이 확실치 않습니다. 카드에 적지 않았으니 "
+                   "판정 일꾼을 다시 불러 주세요")
 PATHS_SHOWN = 3  # 폴더 묶음마다 보여 줄 바뀐 파일 수(넘치면 "외 N개")
 
 
@@ -72,8 +76,12 @@ def check_tree(call: dict[str, Any], rows: list[dict[str, Any]], sid: str | None
     있다고 덧붙인다(`MSG_TREE_MAIN`). 일하는 곳은 부를 때 적어 둔 값만 쓰고 지금 cwd 는 보지 않는다. git 을
     부르므로 카드 장부 잠금 밖에서 잰다. 지금 못 뜬 저장소는 버리는 까닭이 아니라 `hook_errors.jsonl` 에 남는다.
     """
-    drop, quiet, unsure = tree_print.compare(call.get("tree"), call.get("tree_main"), rows, device, sid,
-                                             call.get("tree_main_mode"))
+    missing: list[str] = []
+    if call.get("tree_wait"):  # 12-20 부터 — 기준은 떨어진 프로세스가 떴다(`tree_wait.py`)
+        drop, quiet, unsure, missing = tree_wait.compare(call, rows, device, sid)
+    else:  # 그 앞에 적힌 `tree` 칸
+        drop, quiet, unsure = tree_print.compare(call.get("tree"), call.get("tree_main"), rows, device, sid,
+                                                 call.get("tree_main_mode"))
     if drop:
         main = tree_print._key(str(call.get("tree_main"))) if call.get("tree_main") else None
         hit = sum(tree_print._key(root) == main for root in drop)
@@ -81,5 +89,7 @@ def check_tree(call: dict[str, Any], rows: list[dict[str, Any]], sid: str | None
         msg = MSG_TREE_MAIN if hit and call.get("tree_main_mode") == "solo" else MSG_TREE
         raise TreeSkip(msg.format(where=where, roots=_roots_text(drop, main), paths=_paths_text(drop, main),
                                   who="" if hit == len(drop) else "메인 폴더는 "))
+    if missing:
+        raise TreeSkip(MSG_TREE_UNSURE.format(roots="지문을 다 뜨지 못한 폴더: " + shown_roots(missing)))
     return [msg.format(roots=shown_roots(roots)) for msg, roots in ((MSG_MAIN_MOVED, quiet), (MSG_MAIN_UNSURE, unsure))
             if roots]

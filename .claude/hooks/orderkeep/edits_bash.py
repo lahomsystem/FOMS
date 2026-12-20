@@ -29,6 +29,9 @@ ol = core.ol
 tcsl = core.tcsl
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+#: 원장에 적는 git 동작의 이름(`record_git_commit_ledger._GIT_ACTION_RE` 와 같다 — 시험이 맞춰 본다). 이 글자가 하나도 없는
+#: 명령은 커밋을 만들 수 없으니 `pre_command_head` 를 불러오지 않는다(12-20).
+RECORDED_ACTION_WORDS = ("commit", "cherry-pick", "revert", "merge")
 
 
 # ---------------------------------------------------------------- 작은 도우미
@@ -71,9 +74,15 @@ def repo_for(sid: str, command: str, cwd: str | None, project: str) -> str | Non
     key = folder_key(command, cwd, project)
     if key in roots:
         return roots[key]
-    from pre_command_head import shell_repo
+    low = command.lower()
+    if any(word in low for word in RECORDED_ACTION_WORDS):  # 커밋을 만들 수 있는 명령만 무거운 쪽을 부른다
+        from pre_command_head import shell_repo
 
-    root = shell_repo(command, cwd, project)
+        root = shell_repo(command, cwd, project)
+    else:
+        from effective_repo import plain_shell_repo
+
+        root = plain_shell_repo(command, cwd, project)
     roots[key] = root
     core.dump_json(path, roots)
     return root
@@ -99,12 +108,20 @@ def watched_rel(rel: str) -> bool:
             or (rel.startswith("_sessions/") and rel.endswith("/" + tcsl.PENDING_NAME)) or "/compare/" in rel)
 
 
-def tasks_snapshot() -> dict[str, list[int]]:
+def tasks_snapshot(skip_closed: bool = False) -> dict[str, list[int]]:
     """`tasks/` 아래 감시할 파일(`watched_rel`)의 크기 · 고친 시각. 비교 사진과 앞 기록 폴더는 뺀다.
 
-    `os.walk` 와 같은 결과 · 같은 순서를 더 빨리 낸다(`tasks_walk`, 12-18 — 비교 보고서 폴더가 늘어 훅이 느려졌다)."""
+    `skip_closed` 이면 닫힌 카드 폴더로는 내려가지 않는다(12-20: 닫힌 카드 하나의 비교 보고서가 799개라 명령마다
+    75~110ms 가 들었다. 닫힌 카드는 판정에 쓰지 않는다). 훅은 이 길로 부른다. 안 주면 `os.walk` 와 같은 결과 ·
+    같은 순서를 낸다(`tasks_walk`, 12-18)."""
     from .tasks_walk import snapshot
-    return snapshot(str(ol.tasks_root()), watched_rel, IMAGE_EXT)
+    return snapshot(str(ol.tasks_root()), watched_rel, IMAGE_EXT, skip_closed)
+
+
+def _left_out(rel: str) -> bool:
+    """사진에서 빠졌지만 파일은 그대로 있다 — 명령이 도는 사이 카드가 닫혀 닫힌 카드 폴더를 건너뛴 것이지 장부가
+    없어진 게 아니다(파일 자리에 폴더가 들어선 것은 파일이 아니라서 여기에 걸리지 않는다)."""
+    return (ol.tasks_root() / rel).is_file()
 
 
 # ---------------------------------------------------------------- 앞
@@ -201,7 +218,7 @@ def _bash_pre_card(sid: str, tid: str, card: str, project: Any, command: str, cw
     if not cached:
         prefetch_status(repo)  # 이미 띄운 것이 있으면 그대로 둔다 — git 이 도는 동안 장부 사진 · 남겨 둔 tamper 를 잰다
     early = {"pending_n": edits_tamper.pending_count(sid), "pending_sig": edits_tamper.pending_sig(sid),
-             "tasks": tasks_snapshot()}
+             "tasks": tasks_snapshot(True)}
     status = git_status(repo, watch) if repo and not cached else []
     if repo and not cached and defer_on() and not isinstance(status, StatusFailed):
         edits_defer.remember(sid, repo, t0_ns, status)
@@ -292,7 +309,7 @@ def _findings(pre: dict[str, list[int]], now: dict[str, list[int]]) -> dict[str,
     ledgers: set[str] = set()
     for rel, st in pre.items():
         cur = now.get(rel)
-        if cur == st:
+        if cur == st or (cur is None and _left_out(rel)):
             continue
         head = f"_heads/{rel}.head"
         if is_ledger_rel(rel, head in pre or head in now):  # 사슬 없는 기록 파일(옛 `hook_ms.jsonl`)은 장부가 아니다
@@ -329,7 +346,7 @@ def watch_ledgers(sid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
     from . import edits_tamper as et
 
     rows: list[dict[str, Any]] = et.flush(sid, rec.get("card"), rec) + et.watch_card_file(sid, rec)
-    now = tasks_snapshot()
+    now = tasks_snapshot(True)
     rec["tasks"] = seen = dict(rec.get("tasks") or {})
     for rel, why in _findings(dict(seen), now).items():
         card = _card_for(rel, sid)
@@ -384,7 +401,7 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool,
         rec["bg"] = True
         if bg_task_id:
             rec["bg_task_id"] = str(bg_task_id)
-        rec["tasks"] = tasks_snapshot()
+        rec["tasks"] = tasks_snapshot(True)
         core.dump_json(path, rec)
     return rows
 

@@ -22,13 +22,13 @@ from order_replay_support import (  # noqa: F401 — env · repo_template 은 py
     state_rows,
 )
 
-from orderkeep import edits, judge, tree_print
+from orderkeep import edits, judge, tree_print, tree_wait
 
 tree_env = base.tree_env
 wt_env = base.wt_env
 _git, _commit, _pre, _post = base._git, base._commit, base._pre, base._post
-_context, _dropped_root, _written, _keys, _main_moved = (
-    base._context, base._dropped_root, base._written, base._keys, base._main_moved)
+_context, _dropped_root, _written, _keys, _main_moved, _measured = (
+    base._context, base._dropped_root, base._written, base._keys, base._main_moved, base._measured)
 
 
 def _row(kind: str, root, path: str, tid: str) -> None:
@@ -61,6 +61,7 @@ def test_main_shell_row_does_not_make_main_window(wt_env):
 def test_worktree_edit_row_is_not_main_overlap(wt_env):
     """워크트리에서 고친 `tools/calc.py`(뿌리가 워크트리인 줄)는 메인의 같은 상대 경로와 겹침이 아니다."""
     _row("edit", wt_env.wt, "tools/calc.py", "toolu_wt1")
+    base._watch((wt_env.repo / "static" / "big3.css").as_posix())  # 메인도 재게 한다(겹침을 실제로 따지게)
     pre = _pre(wt_env)
     (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")  # 다른 창이 메인에서 고침
     _post(wt_env, pre)
@@ -158,7 +159,7 @@ def test_card_ledger_root_is_measured(tree_env):
     _row("edit", other, "tools/calc.py", "toolu_o1")
     _row("shell", other, "tools/calc.py", "toolu_o2")  # 같은 뿌리는 한 번만 잰다
     pre = _pre(tree_env)
-    assert _keys(state_rows("judge_call")[-1]["tree"]) == {tree_env.repo.resolve(), other.resolve()}
+    assert _measured() == {tree_env.repo.resolve(), other.resolve()}
     (other / "tools" / "calc.py").write_text("X = 4\n", encoding="utf-8")
     assert _dropped_root(_post(tree_env, pre)) == other.resolve() and not _written()
 
@@ -166,19 +167,18 @@ def test_card_ledger_root_is_measured(tree_env):
 def test_card_ledger_missing_root_is_skipped_quietly(tree_env):
     _row("edit", tree_env.tmp / "gone", "tools/calc.py", "toolu_g1")
     _pre(tree_env)
-    assert _keys(state_rows("judge_call")[-1]["tree"]) == {tree_env.repo.resolve()}
+    assert _measured() == {tree_env.repo.resolve()}
     assert error_rows() == []
 
 
-def test_broken_roots_json_is_logged(tree_env):
-    """`roots.json` 이 없으면 조용히, 깨졌으면 고장 줄을 남기고 나머지 저장소는 잰다."""
-    tree_env.allow_errors = True
+def test_broken_roots_json_is_not_read(tree_env):
+    """부를 때는 `roots.json` 을 읽지 않는다(5번) — 깨져 있어도 고장 줄 없이 고친 저장소만 잰다."""
     sdir = edits.session_dir(SID)
     sdir.mkdir(parents=True, exist_ok=True)
     (sdir / "roots.json").write_text("{깨짐", encoding="utf-8")
     _pre(tree_env)
-    assert _keys(state_rows("judge_call")[-1]["tree"]) == {tree_env.repo.resolve()}
-    assert any("roots.json" in r.get("err", "") for r in error_rows())
+    assert _measured() == {tree_env.repo.resolve()}
+    assert error_rows() == []
 
 
 # ---------------------------------------------------------------- 못 따진 경우 · 버린 까닭 글
@@ -188,12 +188,12 @@ def _prune(repo) -> None:
     _git(repo, "prune", "--expire=now")
 
 
-def test_main_overlap_unknown_is_written_and_logged_apart(wt_env):
-    """메인 지문이 바뀌었는데 옛 트리가 치워져 겹침을 못 따지면 — 적고, gate_log 에 '겹침을 못 따짐'으로 남긴다."""
+def test_main_overlap_unknown_is_written_and_logged_apart(wt_env, monkeypatch):
+    """메인이 바뀌었는데 겹침을 못 따지면 — 적고, gate_log 에 '겹침을 못 따짐'으로 남긴다."""
     wt_env.allow_errors = True
-    (wt_env.repo / "wip.txt").write_text("커밋 안 한 글\n", encoding="utf-8")  # 지문 트리가 HEAD 와 달라진다
+    base._watch((wt_env.repo / "static" / "big3.css").as_posix())  # 메인도 재게 한다
     pre = _pre(wt_env)
-    _prune(wt_env.repo)
+    monkeypatch.setattr(tree_print, "mine_paths", base._boom)
     (wt_env.repo / "static" / "big0.css").write_text("y\n", encoding="utf-8")
     _post(wt_env, pre)
     assert _written()
@@ -224,8 +224,9 @@ def test_main_dropped_message_names_overlap(wt_env):
     assert "바뀐 파일: static/big2.css." in text and "calc.py" not in text
 
 
-def test_solo_drop_without_paths_still_drops(wt_env):
-    """혼자 쓰는 작업 폴더에서 바뀐 경로를 못 뽑아도(옛 트리가 치워짐) 버린다 — 경로만 빠진다."""
+def test_solo_drop_without_paths_still_drops(wt_env, monkeypatch):
+    """옛 `tree` 칸 — 혼자 쓰는 작업 폴더에서 바뀐 경로를 못 뽑아도(옛 트리가 치워짐) 버린다 — 경로만 빠진다."""
+    monkeypatch.setattr(tree_wait, "call_fields", tree_print.call_fields)  # 앞 훅이 옛 `tree` 칸을 적게 한다
     (wt_env.wt / "wip.txt").write_text("커밋 안 한 글\n", encoding="utf-8")
     pre = _pre(wt_env)
     _prune(wt_env.repo)
@@ -241,7 +242,7 @@ def test_shell_commit_row_root_is_not_measured(tree_env):
     ol.append(edits.session_dir(SID) / "edits.jsonl", "shell-commit", "t", path="tools/calc.py", root=other.as_posix(),
               sha="s", commit="c", existed=True, tool_use_id="toolu_k1")
     _pre(tree_env)
-    assert _keys(state_rows("judge_call")[-1]["tree"]) == {tree_env.repo.resolve()}
+    assert _measured() == {tree_env.repo.resolve()}
 
 
 def test_switch_off_after_call_writes_without_comparing(wt_env, monkeypatch):
@@ -255,13 +256,11 @@ def test_switch_off_after_call_writes_without_comparing(wt_env, monkeypatch):
     def _boom(*_a, **_k):
         raise AssertionError("꺼졌는데 지문을 뜸")
 
-    monkeypatch.setattr(tree_print, "measure", _boom)  # 꺼졌으면 다시 재러 가지도 않는다
-    assert _pre_tree() and tree_print.compare(_pre_tree(), None, [], "judge", SID) == ({}, [], [])
+    monkeypatch.setattr(tree_wait, "changed_since", _boom)  # 꺼졌으면 다시 재러 가지도 않는다
+    monkeypatch.setattr(tree_wait, "_result", _boom)
+    call = state_rows("judge_call")[-1]
+    assert call["tree_wait"] and tree_wait.compare(call, [], "judge", SID) == ({}, [], [], [])
     assert error_rows() == []  # 재러 갔다가 막혀 고장 줄을 남기지도 않는다
-
-
-def _pre_tree() -> dict:
-    return state_rows("judge_call")[-1]["tree"]
 
 
 def test_card_ledger_read_failure_is_logged(tree_env, monkeypatch):
@@ -294,24 +293,24 @@ def test_main_window_unrelated_shell_edit_is_dropped(tree_env):
 
 
 def test_worktree_window_same_main_edit_is_written(wt_env):
-    """작업 폴더에서 일하는 창이면 같은 고침(메인의 상관없는 파일)은 겹치지 않으니 적는다."""
+    """작업 폴더에서 일하는 창이면 같은 고침(메인의 상관없는 파일)은 겹치지 않으니 적는다 — 메인은 재지도 않는다."""
     pre = _pre(wt_env)
-    assert _mode() == "overlap"
+    assert _mode() == "overlap" and _measured() == {wt_env.wt.resolve()}
     (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
     _post(wt_env, pre)
-    assert _written() and len(_main_moved()) == 1
+    assert _written() and _main_moved() == []
 
 
 def test_old_judge_call_without_mode_uses_overlap(tree_env, monkeypatch):
     """`tree_main_mode` 칸이 없는 옛 `judge_call` 은 메인에서 불렀어도 지금처럼 겹칠 때만 버린다."""
-    real = tree_print.call_fields
+    real = tree_print.call_fields  # 옛 `tree` 칸 길(그 앞의 옛 줄에는 이 칸도 없다)
 
     def _old(*a, **k):
         out = real(*a, **k)
         out.pop("tree_main_mode", None)
         return out
 
-    monkeypatch.setattr(tree_print, "call_fields", _old)
+    monkeypatch.setattr(tree_wait, "call_fields", _old)
     pre = _pre(tree_env)
     assert "tree_main" in state_rows("judge_call")[-1] and _mode() is None
     (tree_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
@@ -330,6 +329,7 @@ def test_write_uses_mode_from_call_not_current_cwd(tree_env):
 
 def test_write_in_main_after_worktree_call_keeps_overlap(wt_env):
     """작업 폴더에서 불렀으면 메인 자리로 적어도 겹침 규칙 그대로 — 상관없는 메인 고침은 적는다."""
+    base._watch((wt_env.repo / "static" / "big3.css").as_posix())  # 메인도 재게 한다(겹침을 실제로 따지게)
     pre = _pre(wt_env)
     (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
     _post(wt_env, {**pre, "cwd": str(wt_env.repo)})
@@ -345,6 +345,7 @@ def _calc_main(env) -> None:
 def test_worktree_rows_with_main_cwd_stay_overlap(wt_env):
     """작업 폴더에서만 고친 창이 메인 자리(cwd)에서 불러도 작업 폴더 창 — 상관없는 메인 고침은 적는다."""
     wt_env.cwd = wt_env.repo
+    base._watch((wt_env.repo / "static" / "big3.css").as_posix())  # 메인도 재게 한다(겹침을 실제로 따지게)
     pre = _pre(wt_env)
     assert _mode() == "overlap"
     _calc_main(wt_env)
@@ -409,16 +410,16 @@ def test_main_lookup_error_is_logged_and_contained(tree_env, monkeypatch):
         return real(payload)
 
     monkeypatch.setattr(edits, "project_root", _once)
-    out = tree_print.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
-    assert out["tree"] and "tree_main" not in out and "tree_main_mode" not in out
+    out = tree_wait.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
+    assert out["tree_wait"]["roots"] and "tree_main" not in out and "tree_main_mode" not in out
     assert any("메인 뿌리를 찾지 못함: RuntimeError" in r.get("err", "") for r in error_rows())
 
 
 def test_main_missing_writes_tree_only(tree_env, monkeypatch):
     """메인 뿌리를 못 찾으면(None) 지문만 적고 메인 칸 · 일하는 곳 칸은 적지 않는다."""
     monkeypatch.setattr(edits, "project_root", lambda _p: None)
-    out = tree_print.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
-    assert set(out) == {"tree"} and _keys(out["tree"]) == {tree_env.repo.resolve()}
+    out = tree_wait.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
+    assert set(out) == {"tree_wait"} and _keys(out["tree_wait"]["roots"]) == {tree_env.repo.resolve()}
 
 
 def test_work_root_git_failure_is_logged_only_inside_git(tree_env, monkeypatch):

@@ -13,11 +13,10 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 import time
 
 from atomic_replace import replace_with_retry
-from effective_repo import _git, _same_path, resolve_repo_root, target_dir
+from effective_repo import _git, _same_path, plain_shell_repo, resolve_repo_root, target_dir
 from paths import HARNESS_RUNTIME_DIR
 from record_git_commit_ledger import recorded_git_actions
 
@@ -57,11 +56,7 @@ def shell_repo(command: str, payload_cwd: str | None, project_root: str) -> str 
     actions = recorded_git_actions(command)
     if actions:
         return command_repo(command, actions, payload_cwd, project_root)
-    from guard_policy import first_cd_dir  # type: ignore[import-not-found]
-
-    return resolve_repo_root(
-        first_cd_dir(command), base=payload_cwd or project_root, reference_root=project_root
-    )
+    return plain_shell_repo(command, payload_cwd, project_root)
 
 
 def _git_many(jobs: list[tuple[str, tuple[str, ...]]]) -> list[str | None]:
@@ -174,6 +169,8 @@ def note_command_start(
     actions = recorded_git_actions(command)
     if not actions:
         return False
+    import tempfile  # 적을 때만 쓴다 — 맨 위에서 읽으면 이 모듈을 부르는 훅마다 9ms 가 더 든다
+
     repo_root, head = _repo_and_head(command, actions, payload_cwd, project_root)
     if repo_root is None or head is None:
         return False

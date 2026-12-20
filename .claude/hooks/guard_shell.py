@@ -20,6 +20,7 @@ if _dir not in sys.path:
     sys.path.insert(0, _dir)
 #: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
 _EARLY: dict | None = None
+_RECORDED_ACTION_WORDS = ("commit", "cherry-pick", "revert", "merge")
 #: `git status` 미리 띄우기를 이미 했는가(아래 불러오기 앞에서 한 번만 한다).
 _PREFETCHED = False
 
@@ -106,7 +107,9 @@ def _note_pre_head(project_root: str, session_id: str, command: str, payload_cwd
     PostToolUse 기록 훅(record_commit_ledger)이 그 뒤에 생긴 reflog 줄만 이 세션 커밋으로 적는다.
     실패는 안전장치 판정과 무관하므로 삼키되 기록으로 남긴다(묵시적 삼킴 금지).
     """
-    if "git" not in command.lower():  # git 명령이 아니면 pre_command_head 를 불러오지도 않는다
+    low = command.lower()
+    # git 이 없거나 커밋류 동작 이름(`record_git_commit_ledger` 와 같다 — 시험이 맞춰 본다)이 없으면 pre_command_head 를 불러오지도 않는다
+    if "git" not in low or not any(word in low for word in _RECORDED_ACTION_WORDS):
         return
     try:
         _use_harness_dir(project_root)

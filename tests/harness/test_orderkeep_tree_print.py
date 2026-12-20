@@ -1,14 +1,12 @@
-"""판정하는 동안 셸로 고친 파일을 작업 폴더 지문으로 잡는지 — 설계서 [E1], `tree_print.py`.
+"""판정하는 동안 셸로 고친 파일을 작업 폴더 지문으로 잡는지 — 설계서 [E1], `tree_wait.py` · `tree_bg.py`.
 
-고친 파일 장부(`edit` · `shell` 줄)는 Edit · Write 와 화면 · 잣대 파일만 본다. 그 밖의 `.py` · `.md` 를 셸로
-고치면 놓치던 빈틈을, 판정을 부를 때와 적을 때의 지문(`git add -A` → `git write-tree`, 임시 index)으로 막는다.
-임시 git 저장소(`order_replay_support.env`)에서 앞 훅(brief) → 고침 → 뒤 훅(judge)을 그대로 돌린다.
+고친 파일 장부가 못 보는 셸 고침을, 부를 때 뜬 기준 index 와 적을 때의 `git status` 로 막는다. 임시 git
+저장소(`order_replay_support.env`)에서 앞 훅(brief) → 고침 → 뒤 훅(judge)을 그대로 돌리고, 기준은 떨어진
+프로세스 대신 이 자리에서 바로 뜬다(`inline_launch`). 미룬 뒤의 경쟁 · 덜 뜬 기준은 `test_orderkeep_tree_wait.py`.
 
-버리는 규칙: 이 창이 혼자 쓰는 작업 폴더(워크트리 · `roots.json` 저장소)는 지문이 다르면 버린다. 메인
-checkout 은 일하는 곳을 따른다 — 이 카드의 고친 줄이 메인에 있으면(`tree_env`) 메인도 지문이 다르면 버리고,
-고친 줄이 모두 워크트리에 있으면(`wt_env`) 바뀐 경로가 잣대 · 시안 파일과 겹칠 때만 버린다.
+버리는 규칙: 이 카드가 고친 작업 폴더는 바뀌면 버린다. 메인은 일하는 곳을 따른다 — 고친 줄이 메인에 있으면
+(`tree_env`) 바뀌면 버리고, 고친 줄이 모두 워크트리에 있으면(`wt_env`) 잣대 · 시안과 겹칠 때만 버린다.
 """
-
 from __future__ import annotations
 
 import json
@@ -39,7 +37,7 @@ from order_replay_support import (  # noqa: F401 — env · repo_template 은 py
     verdict,
 )
 
-from orderkeep import edits, judge, tree_print
+from orderkeep import edits, judge, tree_bg, tree_print, tree_wait
 
 AGENT = "a1b2c3d4e5f6a7b8c"
 TID = "toolu_tree1"
@@ -56,9 +54,17 @@ def _commit(repo: Path, msg: str = "준비") -> None:
     _git(repo, "commit", "-q", "-m", msg)
 
 
+def inline_launch(job_dir) -> bool:
+    """기준을 떨어진 프로세스 대신 이 자리에서 바로 뜬다(`tree_wait.launch` 갈아 끼우기)."""
+    tree_bg.run(job_dir)
+    return True
+
+
 def _repo_files(env) -> None:
-    """지문을 켜고 커밋할 `tools/calc.py` 와 `*.log` 무시 규칙을 둔다."""
+    """지문을 켜고(기준은 이 자리에서 바로 뜬다) 커밋할 `tools/calc.py` 와 `*.log` 무시 규칙을 둔다."""
     env.mp.delenv(tree_print.SWITCH_ENV, raising=False)
+    env.mp.setattr(tree_wait, "launch", inline_launch)
+    env.mp.setattr(tree_wait, "LATE_MARGIN_NS", 0)  # 부르기 바로 앞(같은 0.1초 안)의 준비 고침을 '판정 중'으로 치지 않게
     env.mp.setenv("GIT_CEILING_DIRECTORIES", str(env.tmp))  # git 이 아닌 폴더가 바깥 저장소로 잡히지 않게
     (env.repo / "tools").mkdir()
     (env.repo / "tools" / "calc.py").write_text("X = 1\n", encoding="utf-8")
@@ -140,6 +146,11 @@ def _keys(tree: dict) -> set[Path]:
     return {Path(r).resolve() for r in tree}
 
 
+def _measured() -> set[Path]:
+    """마지막 `judge_call` 이 기준을 뜨게 한 저장소들(`tree_wait.roots`)."""
+    return _keys(state_rows("judge_call")[-1]["tree_wait"]["roots"])
+
+
 def _main_moved() -> list[dict]:
     return [r for r in gate_rows() if r.get("rule") == "judge-tree-main"]
 
@@ -151,19 +162,25 @@ def _boom(*_a, **_k):
 # ---------------------------------------------------------------- 부를 때 적는 지문
 
 def test_judge_call_records_tree_of_repo(tree_env):
+    """부를 때는 부른 시각과 잴 저장소만 적고, 기준(index 사본 · `late`)은 `tree_bg` 가 그 폴더에 떠 둔다."""
     _pre(tree_env)
     row = state_rows("judge_call")[-1]
-    assert len(row["tree"]) == 1  # cwd 의 작업 폴더와 메인 checkout 이 같은 곳이면 한 번만 잰다
-    (root, sha), = row["tree"].items()
-    assert Path(root).resolve() == tree_env.repo.resolve() and len(sha) == 40
-    assert Path(row["tree_main"]).resolve() == tree_env.repo.resolve()
+    wait = row["tree_wait"]
+    assert len(wait["roots"]) == 1  # 고친 줄의 뿌리와 메인 checkout 이 같은 곳이면 한 번만 잰다
+    assert Path(wait["roots"][0]).resolve() == tree_env.repo.resolve() and "tree" not in row
+    job = json.loads((Path(wait["dir"]) / tree_bg.JOB).read_text(encoding="utf-8"))
+    assert job["t_ns"] == wait["t_ns"] and job["since_ns"] == wait["t_ns"] and job["roots"] == wait["roots"]
+    got = json.loads((Path(wait["dir"]) / tree_bg.RESULT).read_text(encoding="utf-8"))["roots"][wait["roots"][0]]
+    assert got["ok"] and Path(got["idx"]).is_file() and got["late"] == []
+    assert Path(row["tree_main"]).resolve() == tree_env.repo.resolve() and row["tree_main_mode"] == "solo"
 
 
-def test_worktree_call_measures_worktree_and_main(wt_env):
-    """워크트리에서 부르면 그 워크트리와 메인을 함께 재고, 메인 자리를 `tree_main` 에 적는다."""
+def test_worktree_call_measures_only_worktree(wt_env):
+    """워크트리에서만 고친 카드는 그 워크트리만 잰다 — 메인은 고친 줄 · 잣대 · 시안이 없어 버릴 일이 없다(5번).
+    메인 자리는 `tree_main` 에 그대로 적는다."""
     _pre(wt_env)
     row = state_rows("judge_call")[-1]
-    assert _keys(row["tree"]) == {wt_env.wt.resolve(), wt_env.repo.resolve()}
+    assert _measured() == {wt_env.wt.resolve()} and row["tree_main_mode"] == "overlap"
     assert Path(row["tree_main"]).resolve() == wt_env.repo.resolve()
 
 
@@ -215,9 +232,9 @@ def test_untouched_repo_is_written(wt_env):
     assert _written() and error_rows() == [] and _main_moved() == []
 
 
-def test_shell_roots_repo_edit_is_dropped(tree_env):
-    """셸 감시가 `roots.json` 에 적어 둔 다른 저장소도 재고, 거기서 고치면 버린다."""
-    third = tree_env.tmp / "third"
+def _third(env) -> Path:
+    """셸 감시가 `roots.json` 에 적어 둔 다른 저장소 하나."""
+    third = env.tmp / "third"
     third.mkdir()
     _git(third, "init", "-q", "-b", "main")
     (third / "a.py").write_text("A = 1\n", encoding="utf-8")
@@ -225,10 +242,15 @@ def test_shell_roots_repo_edit_is_dropped(tree_env):
     sdir = edits.session_dir(SID)
     sdir.mkdir(parents=True, exist_ok=True)
     (sdir / "roots.json").write_text(json.dumps({"cd third": str(third), "없음": None}), encoding="utf-8")
-    pre = _pre(tree_env)
-    assert third.resolve() in _keys(state_rows("judge_call")[-1]["tree"])
-    (third / "a.py").write_text("A = 2\n", encoding="utf-8")
-    assert _dropped_root(_post(tree_env, pre)) == third.resolve() and not _written()
+    return third
+
+
+def test_shell_roots_repo_without_card_row_is_not_measured(tree_env):
+    """셸 감시가 본 저장소(`roots.json`)라도 이 카드가 거기서 고친 줄이 없으면 재지 않는다(5번)."""
+    third = _third(tree_env)
+    _pre(tree_env)
+    assert _measured() == {tree_env.repo.resolve()}
+    assert third.resolve() not in _measured()
 
 
 # ---------------------------------------------------------------- 메인 checkout — 일하는 곳 따라
@@ -250,7 +272,9 @@ def test_worktree_window_main_overlap_is_dropped(wt_env):
 
 
 def test_main_edit_not_overlapping_is_written_and_logged(wt_env):
-    """작업 폴더에서 일하는 창 — 다른 창이 메인의 상관없는 파일을 고치면 판정을 적고 gate_log 에 한 줄 남긴다."""
+    """작업 폴더에서 일하는 창 — 다른 창이 메인의 상관없는 파일을 고치면 판정을 적고 gate_log 에 한 줄 남긴다.
+    메인 안 잣대(`big3.css`)가 있어 메인도 잰다."""
+    _watch((wt_env.repo / "static" / "big3.css").as_posix())
     pre = _pre(wt_env)
     (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
     _post(wt_env, pre)
@@ -261,11 +285,12 @@ def test_main_edit_not_overlapping_is_written_and_logged(wt_env):
 
 
 def test_worktree_window_other_window_main_edit_is_written(wt_env):
-    """이 창은 워크트리에서 일하는데 다른 창이 메인에 새 글을 쓰면 — 버리지 않는다(12-12 고친 결함)."""
+    """이 창은 워크트리에서 일하는데 다른 창이 메인에 새 글을 쓰면 — 버리지 않는다(12-12 고친 결함).
+    메인은 이 카드가 고친 곳이 아니라 재지도 않는다(5번)."""
     pre = _pre(wt_env)
     (wt_env.repo / "other_window_note.md").write_text("다른 창이 메인에 쓴 글\n", encoding="utf-8")
     _post(wt_env, pre)
-    assert _written() and len(_main_moved()) == 1
+    assert _written() and _main_moved() == [] and wt_env.repo.resolve() not in _measured()
 
 
 def test_shell_commit_row_is_not_overlap(wt_env):
@@ -275,6 +300,7 @@ def test_shell_commit_row_is_not_overlap(wt_env):
     _commit(wt_env.repo)
     ol.append(edits.session_dir(SID) / "edits.jsonl", "shell-commit", "t", path="docs/shared.md",
               root=wt_env.repo.as_posix(), sha="s", commit="c", existed=True, tool_use_id="toolu_c")
+    _watch((wt_env.repo / "static" / "big3.css").as_posix())  # 메인도 재게 한다(겹침을 실제로 따지게)
     pre = _pre(wt_env)
     (wt_env.repo / "docs" / "shared.md").write_text("다른 창이 고침\n", encoding="utf-8")
     _post(wt_env, pre)
@@ -362,18 +388,6 @@ def test_worktree_tracked_ignored_file_edit_is_caught(wt_env):
 
 # ---------------------------------------------------------------- 못 뜬 저장소 · 없는 폴더 · 예외
 
-def test_unmeasurable_repo_is_skipped_and_logged_not_dropped(tree_env):
-    """git 이 아닌 폴더처럼 지금 못 뜬 저장소는 버리는 까닭이 아니라 고장 줄로 남고, 판정은 적힌다."""
-    tree_env.allow_errors = True
-    pre = _pre(tree_env)
-    call = state_rows("judge_call")[-1]
-    plain = tree_env.tmp / "plain"
-    plain.mkdir()
-    assert tree_print.changed({str(plain): "0" * 40, **call["tree"]}, "judge") == []
-    assert any(str(plain) in r.get("err", "") for r in error_rows())
-    _post(tree_env, pre)
-    assert _written()
-
 
 def test_missing_folder_is_skipped_quietly(tree_env):
     gone = str(tree_env.tmp / "gone")
@@ -386,22 +400,12 @@ def test_unexpected_error_at_call_keeps_judge_call(tree_env, monkeypatch):
     """부를 때 지문에서 뜻밖의 예외가 나도 `judge_call` 줄은 적히고(지문만 빠짐) 판정도 적힌다."""
     tree_env.allow_errors = True
     with monkeypatch.context() as m:
-        m.setattr(tree_print, "fingerprint", _boom)
+        m.setattr(tree_wait, "pick_roots", _boom)
         pre = _pre(tree_env)
-    assert "tree" not in state_rows("judge_call")[-1]
+    assert "tree_wait" not in state_rows("judge_call")[-1]
     assert any("PermissionError" in r.get("err", "") for r in error_rows())
     _post(tree_env, pre)
     assert _written()
-
-
-def test_unexpected_error_at_write_still_writes(wt_env, monkeypatch):
-    """적을 때 지문에서 뜻밖의 예외가 나도 판정이 사라지지 않는다(고장 줄만 남는다)."""
-    wt_env.allow_errors = True
-    pre = _pre(wt_env)
-    monkeypatch.setattr(tree_print, "fingerprint", _boom)
-    _post(wt_env, pre)
-    assert _written()
-    assert any("PermissionError" in r.get("err", "") for r in error_rows())
 
 
 def test_mkstemp_failure_is_tree_print_error(tree_env, monkeypatch):
@@ -431,8 +435,9 @@ def test_git_failure_keeps_stderr_tail(monkeypatch):
 
 def test_switch_off_measures_nothing(tree_env, monkeypatch):
     monkeypatch.setenv(tree_print.SWITCH_ENV, "off")
+    monkeypatch.setattr(tree_wait, "launch", _boom)
     _pre(tree_env)
-    assert "tree" not in state_rows("judge_call")[-1]
+    assert "tree_wait" not in state_rows("judge_call")[-1] and "tree" not in state_rows("judge_call")[-1]
     assert tree_print.changed({str(tree_env.repo): "0" * 40}, "judge") == []
 
 

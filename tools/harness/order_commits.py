@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import bisect
+import json
 import subprocess
 import time
 from datetime import datetime, timedelta
@@ -284,6 +285,39 @@ def _made_dir(src: str, sha: str, made: dict[str, str]) -> str:
     return where if where and Path(where).is_dir() else src
 
 
+def _moved_unchecked(path: Path) -> _ShaSet:
+    """옮긴 커밋(`shell-commit` · `commit-skip` 줄의 commit 칸)을 사슬 검사 없이 줄 글자에서 바로 줍는다.
+
+    장부가 커져도(2MB) 사슬을 따라 지문을 다시 재지 않고, 해당 줄만 읽는다. 못 읽은 줄은 건너뛴다 — 모자라게 주우면
+    새 커밋이 있다고 보게 되어 지금 길(`ol.read`)로 가므로 틀려도 안전한 쪽으로만 틀린다."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return _ShaSet([])
+    rows: list[dict] = []
+    for line in data.split(b"\n"):
+        if b"shell-commit" in line or b"commit-skip" in line:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict):
+                rows.append(row)
+    return _ShaSet(_moved(rows))
+
+
+def _nothing_new(path: Path, roots: list[str], session: str) -> bool:
+    """이 창의 커밋 원장에 오른 커밋이 모두 이미 옮겨졌는가 — 그러면 `sync_commits` 가 할 일이 없다.
+
+    Bash 뒤 훅은 git 명령마다 부르는데 대부분 새 커밋이 없다. 그때는 장부 사슬 검사(`ol.read`, 2MB 에 83ms)를 건너뛴다
+    (12-20 훅 빠르게). 새 커밋이 하나라도 있으면 False 를 내어 지금 길을 그대로 탄다."""
+    shas = [sha for root in roots for sha in scl.session_shas(root, session)]
+    if not shas:
+        return True
+    moved = _moved_unchecked(path)
+    return all(sha in moved for sha in shas)
+
+
 def sync_commits(project_root: str | Path, session: str | None,
                  budget_sec: float | None = None) -> list[dict]:
     """이 창이 만든 커밋 가운데 아직 안 옮긴 것을 장부로 옮기고, 새로 적은 줄을 돌려준다.
@@ -311,6 +345,9 @@ def sync_commits(project_root: str | Path, session: str | None,
     if not session:
         return []
     path = edits_path(session)
+    roots = ledger_roots(project_root)  # 한 번만 부른다 — 두 번 부르면 결과가 달라 KeyError 가 날 수 있다
+    if _nothing_new(path, roots, session):
+        return []
     edits = ol.read(path) if path.is_file() else []
     done = _ShaSet(_moved(edits))
     start = session_start(session, edits)
@@ -318,7 +355,6 @@ def sync_commits(project_root: str | Path, session: str | None,
     planned: list[tuple[str, dict]] = []
     wanted: dict[str, list[str]] = {}  # 저장소 → git 으로 지문을 잴 blob
     local: dict[tuple[str, str], str] = {}  # (저장소, blob) → 작업 폴더 파일로 잰 지문(`tree_digest`)
-    roots = ledger_roots(project_root)  # 한 번만 부른다 — 두 번 부르면 결과가 달라 KeyError 가 날 수 있다
     pending = ((root, sha) for root in roots for sha in scl.session_shas(root, session))
     made = {root: scl.made_in(root, session) for root in roots}
     for src, sha in pending:

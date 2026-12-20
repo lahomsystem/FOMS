@@ -27,7 +27,7 @@ from order_replay_support import (  # noqa: F401 — env · repo_template 은 py
     state_rows,
 )
 
-from orderkeep import edits, judge, tree_print
+from orderkeep import edits, judge, tree_print, tree_wait
 
 ol = edits.ol
 
@@ -41,86 +41,33 @@ def _call() -> dict:
     return state_rows("judge_call")[-1]
 
 
-# ---------------------------------------------------------------- 뿌리 찾기와 지문 뜨기는 한 예산(20초)
+# ---------------------------------------------------------------- 적을 때 견주기는 한 예산(20초) 안
 
-class _Clock:
-    """`tree_print.time` 자리 — git 이 준 시간을 다 쓴 것처럼 시계를 민다."""
+def test_record_status_gets_only_remaining_budget(wt_env, monkeypatch):
+    """적을 때 저장소마다의 `git status` 는 `GIT_TIMEOUT` 과 남은 예산 가운데 작은 것만 받는다."""
+    _call_pre = _pre(wt_env)
+    given: list[float] = []
+    real = subprocess.run
 
-    def __init__(self) -> None:
-        self.now = 1000.0
+    def spy(*a, **k):
+        given.append(k["timeout"])
+        return real(*a, **k)
 
-    def monotonic(self) -> float:
-        return self.now
-
-
-def _slow_git(monkeypatch, fail: bool) -> list[float]:
-    """git 마다 받은 시간을 다 쓰고(가짜 시계), `fail` 이면 그 뒤 실패한다. 받은 시간 목록을 돌려준다."""
-    clock, real, given = _Clock(), tree_print._git, []
-    monkeypatch.setattr(tree_print, "time", clock)
-
-    def _slow(root, args, env=None, timeout=tree_print.GIT_TIMEOUT):
-        if timeout <= 0:
-            raise tree_print.TreePrintError("남은 시간 없음")
-        given.append(timeout)
-        clock.now += timeout
-        if fail:
-            raise tree_print.TreePrintError(f"git {args[0]}: 시간 넘김")
-        return real(root, args, env, timeout=tree_print.GIT_TIMEOUT)
-
-    monkeypatch.setattr(tree_print, "_git", _slow)
-    return given
+    monkeypatch.setattr(tree_wait.subprocess, "run", spy)
+    monkeypatch.setattr(tree_print, "BUDGET_SEC", 3.0)
+    _post(wt_env, _call_pre)
+    assert len(given) == 1 and 0 < given[0] <= 3.0 and _written()
 
 
-@pytest.mark.parametrize("fail", [True, False], ids=["git-fails", "git-ok"])
-def test_call_lookup_and_fingerprint_share_one_budget(wt_env, monkeypatch, fail):
-    """부를 때 cwd 뿌리 찾기(8초)와 지문 뜨기가 같은 20초를 쓴다 — git 에 준 시간의 합이 예산을 넘지 않는다."""
-    wt_env.allow_errors = True
-    given = _slow_git(monkeypatch, fail)
-    _pre(wt_env)
-    assert len(given) >= 2 and sum(given) <= tree_print.BUDGET_SEC + 1e-6
-    assert state_rows("judge_call")  # 예산을 다 써도 줄은 적힌다
-
-
-def test_record_compare_stays_within_budget(wt_env, monkeypatch):
-    """적을 때 지문 다시 뜨기 · 바뀐 경로 따지기도 git 에 준 시간의 합이 20초를 넘지 않는다."""
+def test_record_with_spent_budget_is_unsure(wt_env, monkeypatch):
+    """예산을 다 썼으면 git 을 부르지 않고 '확실치 않음'으로 버린다(통과로 치지 않는다)."""
     wt_env.allow_errors = True
     pre = _pre(wt_env)
-    (wt_env.repo / "tools" / "calc.py").write_text("X = 5\n", encoding="utf-8")
-    (wt_env.wt / "tools" / "calc.py").write_text("X = 6\n", encoding="utf-8")
-    given = _slow_git(monkeypatch, False)
-    _post(wt_env, pre)
-    assert given and sum(given) <= tree_print.BUDGET_SEC + 1e-6
-
-
-def test_record_overlap_gets_remaining_budget(wt_env, monkeypatch):
-    """적을 때 메인 겹침 따지기(diff-tree)도 같은 20초 예산의 남은 시간만 받는다 — git 마다 3.5초씩 쓰는 시계로
-    지문 뜨기가 예산을 다 쓰지 않게 해, 겹침 따지기까지 실제로 가서 받은 시간이 남은 예산인지 본다(12-18 지문 git 이
-    저장소마다 둘로 줄어 3.5초씩 — 두 저장소 넷이 14초를 쓰고 겹침 따지기는 남은 6초를 받는다)."""
-    pre = _pre(wt_env)
-    (wt_env.repo / "tools" / "calc.py").write_text("X = 5\n", encoding="utf-8")  # 메인만 바뀜 → 겹침을 따진다
-    clock, real, given, deadlines = _Clock(), tree_print._git, [], []
-    start = clock.now
-    monkeypatch.setattr(tree_print, "time", clock)
-
-    def _git(root, args, env=None, timeout=tree_print.GIT_TIMEOUT):
-        given.append((args[0], timeout, clock.now))
-        clock.now += 3.5
-        return real(root, args, env, timeout=tree_print.GIT_TIMEOUT)
-
-    real_overlap = tree_print.overlap
-
-    def _spy(*a, **k):
-        deadlines.append(a[6] if len(a) > 6 else k.get("deadline"))
-        return real_overlap(*a, **k)
-
-    monkeypatch.setattr(tree_print, "_git", _git)
-    monkeypatch.setattr(tree_print, "overlap", _spy)
-    _post(wt_env, pre)
-    assert deadlines == [start + tree_print.BUDGET_SEC]
-    diff = [(t, at) for name, t, at in given if name == "diff-tree"]
-    assert len(diff) == 1 and diff[0][0] < tree_print.GIT_TIMEOUT  # 남은 예산이 8초보다 적을 때 부른다
-    assert diff[0][0] == pytest.approx(start + tree_print.BUDGET_SEC - diff[0][1])
-    assert _written()
+    monkeypatch.setattr(tree_wait.subprocess, "run", base._boom)
+    monkeypatch.setattr(tree_print, "BUDGET_SEC", -1.0)
+    text = _context(_post(wt_env, pre))
+    assert not _written() and "확실치 않습니다" in text
+    assert any("시간 상한" in r.get("err", "") for r in error_rows())
 
 
 # ---------------------------------------------------------------- 메인 창인데 작업 폴더만 바뀜
@@ -148,7 +95,7 @@ def test_card_shell_row_root_is_measured(wt_env):
                        capture_output=True)
     more._row("shell", side, "x.md", "toolu_s9")
     _pre(wt_env)
-    assert side.resolve() in base._keys(_call()["tree"])
+    assert side.resolve() in base._measured()
 
 
 # ---------------------------------------------------------------- 일하는 곳: 부른 창 `edit` → `shell` 줄 → (자기 줄 없으면) cwd → 다른 창 메인 `edit` 줄
@@ -264,25 +211,20 @@ def test_caller_without_rows_in_main_beats_other_window_worktree_edit(env):
 
 # ---------------------------------------------------------------- cwd 뿌리 찾다 뜻밖의 예외 — 나머지로 잰다
 
-@pytest.mark.parametrize("where", ["git", "inside"])
-def test_work_root_unexpected_error_keeps_other_roots(tree_env, monkeypatch, where):
-    """cwd 뿌리를 찾다 `TreePrintError` 가 아닌 예외가 나도 고장 줄 한 줄만 남기고 메인 지문은 뜬다."""
+def test_work_root_unexpected_error_keeps_other_roots(tree_env, monkeypatch):
+    """cwd 뿌리를 찾다 어떤 예외가 나도 고장 줄 한 줄만 남기고 카드가 고친 메인은 잰다."""
     tree_env.allow_errors = True
-    real = tree_print._git
+    real = edits._work_root_of
 
-    def _broken(root, args, *a, **k):
-        if args == ["rev-parse", "--show-toplevel"]:
-            if where == "git":
-                raise PermissionError(13, "액세스가 거부되었습니다")
-            raise tree_print.TreePrintError("git rev-parse 실패")
-        return real(root, args, *a, **k)
+    def _broken(path):
+        if sys._getframe(1).f_code.co_name == "_top":
+            raise PermissionError(13, "액세스가 거부되었습니다")
+        return real(path)
 
-    monkeypatch.setattr(tree_print, "_git", _broken)
-    if where == "inside":
-        monkeypatch.setattr(tree_print, "_inside_git", base._boom)
+    monkeypatch.setattr(edits, "_work_root_of", _broken)
     tree_env.cwd = tree_env.repo / "tools"
     _pre(tree_env)
-    assert tree_env.repo.resolve() in base._keys(_call()["tree"])
+    assert tree_env.repo.resolve() in base._measured()
     stopped = [r for r in error_rows() if "부른 자리의 작업 폴더를 찾다 멈춤" in r.get("err", "")]
     assert len(stopped) == 1 and "PermissionError" in stopped[0]["err"]
 
@@ -369,7 +311,7 @@ def test_auto_items_root_failure_still_writes_judge_call(tree_env, monkeypatch):
 
     monkeypatch.setattr(edits, "project_root", _fails_in_judge_call)
     _pre(tree_env)
-    assert _call()["tagged"] and _call()["tree"]
+    assert _call()["tagged"] and _call()["tree_wait"]["roots"]
     assert [r for r in error_rows() if "판정 전 자동 항목을 적지 못함: RuntimeError" in r.get("err", "")]
 
 
