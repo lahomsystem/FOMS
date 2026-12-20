@@ -56,6 +56,18 @@ def test_amount_reads_only_listed_fields_with_negative_control():
         assert uncovered_reads(ops, dropped), f"{path} 를 빼도 시험이 안 깨진다 — 표본이 그 칸을 안 읽는다"
 
 
+def test_amount_spec_is_exactly_the_listed_fields():
+    """목록이 넓어져도 깨진다 — 금액에 쓰지 않는 가지(출고 정보 등)를 더하면 얇은 문서가 다시 두꺼워진다."""
+    assert ct.TOWER_PRICE_SD_SPEC == {
+        "items": {ss.ARRAY_ITEMS: {"price": None}},
+        "totals": None,
+        "payment": None,
+        "payments": None,
+        "channeltalk_push": {"pushed": None},
+        "channeltalk_push_drawing": {"pushed": None},
+    }
+
+
 def _seed(app) -> None:
     seed_tower_orders(db_session)
     db_session.commit()
