@@ -22,7 +22,7 @@ PARTIAL = ROOT / "templates" / "drawing" / "partials" / "workbench_request_drawe
 CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-drawer.css"
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
-PIN = "?v=20261220d"
+PIN = "?v=20261220x"
 CSS_PIN = "?v=20261220e"  # 손잡이 자리 비우기를 뺀 판(12-20 사장님 "공백만 없애라고")
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
@@ -237,3 +237,11 @@ def test_factory_card_not_focused_without_or_with_unknown_fix(client, monkeypatc
         html = _factory_page(client, monkeypatch, query)
         for rid in ("fr_x1", "fr_x2"):
             assert "data-dfr-focus" not in _card_tag(html, rid) and "dw-highlight" not in _card_tag(html, rid), (query, rid)
+
+
+def test_outside_click_closes_drawer_1220():
+    """서랍 바깥 빈 곳을 누르면 닫힌다(사장님 12-20). 떨어져 나간 조각은 바깥으로 치지 않는다."""
+    from pathlib import Path
+
+    src = Path("static/js/drawing/workbench-request-drawer.js").read_text(encoding="utf-8")
+    assert "if (S.isOpen && document.contains(t)) setOpen(false);" in src

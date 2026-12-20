@@ -235,7 +235,9 @@
 
   function onClick(e) {
     var t = e.target;
-    if (!t || !t.closest || !t.closest('[data-dwrd-root]')) return;
+    if (!t || !t.closest) return;
+    // 서랍 바깥 빈 곳을 누르면 닫는다(사장님 12-20). 그리다 떨어져 나간 글자 조각은 바깥으로 치지 않는다.
+    if (!t.closest('[data-dwrd-root]')) { if (S.isOpen && document.contains(t)) setOpen(false); return; }
     if (t.closest('[data-dwrd-tab]')) { setOpen(!S.isOpen); return; }
     if (t.closest('[data-dwrd-close]')) { setOpen(false); return; }
     var chip = t.closest('[data-dwrd-src]');
