@@ -112,6 +112,35 @@ def test_completion_api_carries_as_visits(client, app) -> None:
         assert any(v["order_id"] == order.id and v["verdict"] in ("resolved", "unresolved") for v in body["as_visits"])
 
 
+def test_completion_api_passes_what_the_pg_test_passes(client, app, monkeypatch) -> None:
+    """화면이 넘기는 인자 — 진짜 계정 행 · ``view_url`` · 미리 거르기 기본값(넘기지 않음).
+
+    PG 시험(``tests/postgres/test_completion_as_visits_pg.py`` 의 화면 인자 시험)이 이 인자 그대로 부른다.
+    화면이 넘기는 것이 바뀌면 여기서 깨져, PG 시험도 같이 바꾸게 한다.
+    """
+    from foms.api.cs import dashboard as dash
+
+    calls = []
+    real = av.load_as_visits
+
+    def spy(db, user, **kwargs):
+        calls.append((user, kwargs))
+        return real(db, user, **kwargs)
+
+    monkeypatch.setattr(dash.as_visits_svc, "load_as_visits", spy)
+    with app.app_context():
+        _order("인자고객")
+        _user("av_args", "인자관리자", as_installer=True)
+        client.post("/login", data={"username": "av_args", "password": "x"}, follow_redirects=True)
+        assert client.get("/api/orders/completion?period=recent&q=인자").get_json()["success"] is True
+    assert len(calls) == 1
+    user, kwargs = calls[0]
+    assert isinstance(user, User) and user.username == "av_args"
+    assert kwargs["view_url"] is dash._att_view_url
+    assert "prefilter" not in kwargs
+    assert set(kwargs) == {"today", "period", "scope_filter", "focus_order_id", "query_text", "view_url"}
+
+
 def _old_load_as_visits(db, user, *, today, period="", query_text=""):
     """2026-12-19 고치기 전 본문(맞대기용): 판정 기록이 있는 주문을 기간과 상관없이 전부 통째로 읽는다."""
     from foms.services.erp_display import _ensure_dict

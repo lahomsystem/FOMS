@@ -145,3 +145,84 @@ def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
                                                                 scope_filter=only_mine, prefilter=False, **kwargs))
         assert on[0] == want_on, (kwargs, on[0])
         assert off[0] == want_off, (kwargs, off[0])
+
+
+# 표본에서 따로 셈한 줄 — (표본 이름, 판정 기록 id), 날짜 늦은 순. 오늘 12-16 기준 최근 30일 = 11-16 부터.
+# recent r1 12-15 · rounds m2 12-14 · rounds m1 12-10 · older o1 10-01 · rounds m3 09-01.
+# 지운 판정 · 판정 값이 이상한 기록 · 판정 없는 주문은 줄이 되지 않는다.
+EXPECTED_LINES = {
+    "": [("recent", "r1"), ("rounds", "m2"), ("rounds", "m1"), ("older", "o1"), ("rounds", "m3")],
+    "recent": [("recent", "r1"), ("rounds", "m2"), ("rounds", "m1")],
+    "older": [("older", "o1"), ("rounds", "m3")],
+}
+# 판정(type == "verdict") 기록이 하나라도 든 표본 — 미리 거르기가 DB 에서 받아 와야 하는 주문.
+WITH_VERDICT_KEYS = {"deleted", "recent", "older", "rounds", "bad_value"}
+
+
+def _real_user(session, username, name, *, as_installer, role):
+    """화면이 넘기는 것과 같은 진짜 계정 행(``models.User``)."""
+    from werkzeug.security import generate_password_hash
+
+    from models import User
+
+    user = User(username=username, password=generate_password_hash("x"), role=role, team="CS", name=name)
+    user.as_installer = as_installer
+    session.add(user)
+    session.flush()
+    return user
+
+
+def _order_ids_of(read):
+    """줄째 읽기가 DB 에서 실제로 받아 온 주문 번호들."""
+    assert read.names and read.rows is not None, read.sql
+    pos = read.names.index("orders_id")
+    return sorted(r[pos] for r in read.rows)
+
+
+def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
+    """화면(foms/api/cs/dashboard.py)이 넘기는 그대로 — 진짜 계정 행 · ``view_url`` · 범위 거르기 · 기본값 미리 거르기.
+
+    1. 첫 읽기는 허용 목록 그대로이고, DB 가 돌려준 주문은 판정 기록 든 주문뿐이다(미리 거르기가 걸렸다).
+    2. 두 번째(줄째) 읽기는 표본에서 따로 셈한 "그 기간에 줄이 생기는 주문" 번호만 받아 온다 —
+       기간 · 범위 · 주문 하나 보기를 무시하거나 판정 든 주문을 다 읽으면 깨진다. 줄이 없으면 두 번째 읽기도 없다.
+    3. 돌려준 줄은 켬 · 끔 맞대기가 아니라 표본에서 따로 셈한 줄과 순서까지 같다.
+    """
+    from foms.api.cs import dashboard as dash
+    from models import Order
+
+    ids = seed_prefilter_samples(pg_session, "PGSCR")
+    boss = _real_user(pg_session, "pg_scr_boss", "관리자", as_installer=True, role="ADMIN")
+    kim = _real_user(pg_session, "pg_scr_kim", "김대수", as_installer=False, role="STAFF")
+    stranger = _real_user(pg_session, "pg_scr_other", "남남", as_installer=False, role="STAFF")
+    pg_session.flush()
+    verdict_ids = {ids[k] for k in WITH_VERDICT_KEYS}
+    only_mine = lambda q: q.filter(Order.id.in_(ids.values()))  # noqa: E731
+    only_two = lambda q: q.filter(Order.id.in_([ids["recent"], ids["older"], ids["memo_only"]]))  # noqa: E731
+    scopes = {"범위 없음": (None, set(ids.values())), "내 표본": (only_mine, set(ids.values())),
+              "둘만": (only_two, {ids["recent"], ids["older"], ids["memo_only"]})}
+    cases = [dict(period=""), dict(period="recent"), dict(period="older"),
+             dict(period="", query_text="PGSCR-rounds"), dict(period="recent", query_text="없는 이름"),
+             dict(period="", focus_order_id=ids["rounds"]), dict(period="recent", focus_order_id=ids["older"]),
+             dict(period="older", focus_order_id=ids["memo_only"])]
+    for user, sees_lines in ((boss, True), (kim, True), (stranger, False)):
+        for scope_name, (scope, visible) in scopes.items():
+            for kwargs in cases:
+                label = (user.username, scope_name, kwargs)
+                focus = kwargs.get("focus_order_id")
+                in_scope = {oid for oid in visible if not focus or oid == focus}
+                lines = [(k, v) for k, v in EXPECTED_LINES[kwargs["period"]] if ids[k] in in_scope]
+                hit_orders = sorted({ids[k] for k, _v in lines})
+                needle = kwargs.get("query_text", "")
+                want_lines = [f"asv-{ids[k]}-{v}" for k, v in lines
+                              if sees_lines and (not needle or needle.lower() in f"pgscr-{k} {ids[k]}")]
+                rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(
+                    pg_session, user, today=TODAY, scope_filter=scope, view_url=dash._att_view_url, **kwargs))
+                assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
+                assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids & in_scope), label
+                if hit_orders:
+                    assert len(reads) == 2, (label, [r.sql for r in reads])
+                    assert whole_document_refs(reads[1].sql), label
+                    assert _order_ids_of(reads[1]) == hit_orders, label
+                else:
+                    assert len(reads) == 1, (label, [r.sql for r in reads])
+                assert _ids(rows) == want_lines, label

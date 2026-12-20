@@ -79,4 +79,52 @@ def test_chosung_first_read_never_carries_the_whole_document(pg_session):
     want = [(o.id, o.customer_name, o.phone, o.erp_phone_digits, o.product, o.address, o.manager_name,
              _branch(o.structured_data)) for o in sorted(made, key=lambda o: o.id, reverse=True)]
     assert reads[0].rows == want
-    assert whole_document_refs(reads[1].sql) and " IN " in reads[1].sql.split("WHERE", 1)[1]
+    assert whole_document_refs(reads[1].sql) and _order_ids_of(reads[1]) == [o.id for o in found]
+
+
+def _order_ids_of(read):
+    """줄째 읽기가 DB 에서 실제로 받아 온 주문 번호들(받은 차례 그대로)."""
+    assert read.names and read.rows is not None, read.sql
+    pos = read.names.index("orders_id")
+    return [r[pos] for r in read.rows]
+
+
+def test_screen_search_reads_whole_rows_only_for_matched_orders_any_length(pg_session):
+    """화면 길(``_load_completion_orders``)로 초성 1~5자를 찾을 때마다 읽기 둘 — 얇은 1번 · 맞은 주문만 2번.
+
+    2번 읽기가 DB 에서 받아 온 주문 번호는 표본에서 따로 정한 "맞는 주문"과 정확히 같다. 훑은 주문을
+    다 줄째 읽거나(결과만 나중에 깎아도) 초성이 길 때 옛 길(2,000건 통째)로 돌아가면 깨진다.
+    """
+    want_names = {
+        "ㄱ": None,  # 한 자는 맞는 주문이 많다 — 옛 길(통째 읽고 같은 맞춤 함수)로 따로 셈한다
+        "ㄱㄴ": None,
+        "ㄱㄴㄷ": ["가나다라마", "가나다라", "가나다"],
+        "ㄱㄴㄷㄹ": ["가나다라마", "가나다라"],
+        "ㄱㄴㄷㄹㅁ": ["가나다라마"],
+        "ㅎㄱㄷㅅㅇ": [],
+        "ㅋㅋㅋㅋ": [],
+    }
+    for name in ("가나다", "가나다라", "가나다라마", "홍길동"):
+        _mk(pg_session, name, address="부산", product="책장")
+    for i in range(20):
+        _mk(pg_session, f"마바사{i}", address="부산", product="책장")
+    pg_session.flush()
+    base = dash._completion_base_query(pg_session)
+    by_id = {o.id: o.customer_name for o in base.all()}
+    for q, names in want_names.items():
+        want = _old_ids(base, q) if names is None else [i for i in sorted(by_id, reverse=True) if by_id[i] in names]
+        if names is None:
+            assert 0 < len(want) < len(by_id), (q, want)
+        found, reads = capture_reads(pg_session.get_bind(),
+                                     lambda: dash._load_completion_orders(pg_session, search_q=q))
+        assert [o.id for o in found] == want, q
+        order_reads = [r for r in reads if r.names is not None]
+        assert_thin_read(order_reads[0], columns=FIRST_READ_COLUMNS, binds=["parties", "customer"],
+                         names=FIRST_READ_NAMES)
+        assert len(order_reads[0].rows) == len(by_id), q
+        if want:
+            assert len(order_reads) == 2, (q, [r.sql[:120] for r in order_reads])
+            assert whole_document_refs(order_reads[1].sql), q
+            assert sorted(_order_ids_of(order_reads[1])) == sorted(want), q
+        else:
+            assert len(order_reads) == 1, (q, [r.sql[:120] for r in order_reads])

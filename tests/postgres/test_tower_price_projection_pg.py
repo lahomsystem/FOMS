@@ -154,8 +154,26 @@ def test_many_orders_still_read_thin_documents_once(sql_projection):
         assert doc == ss.project_settlement_sd(full[oid], ct.TOWER_PRICE_SD_SPEC), oid
         assert "memo_long" not in json.dumps(doc, ensure_ascii=False)
     assert docs == dict(reads[0].rows)
-    month = ct._construction_amount_parts(base, MONTH)
+    # 금액 함수 자체도 400건에서 같은 길로 읽는다 — 함수가 부른 읽기를 모두 잡아 허용 목록으로 본다.
+    month, amount_reads = capture_reads(session.get_bind(), lambda: ct._construction_amount_parts(base, MONTH))
     assert month[1] > 0 and month == old_construction_amount_parts(base, MONTH)
+    assert_amount_reads_allowed(amount_reads, thin_ids=sorted(ids))
+
+
+def assert_amount_reads_allowed(reads, *, thin_ids):
+    """금액 함수가 낸 읽기 넷이 허용 목록 그대로다 — 짝 · 얇은 문서 · 시공일 · 희망 시공일.
+
+    얇은 문서 읽기는 한 번이고 ``thin_ids`` 주문을 모두 얇게 받는다. 문서를 통째로 싣는 읽기는
+    희망 시공일 읽기(바꾸지 않은 길) 하나뿐이고, 이 표본에서는 한 줄도 받아 오지 않는다.
+    """
+    assert len(reads) == 4, [r.sql[:120] for r in reads]
+    pair, thin, dates, wish = reads
+    assert select_list(pair.sql) == PAIR_READ_COLUMNS
+    assert_thin_document_read(thin.sql)
+    assert thin.names == ["id", "structured_data"] and sorted(r[0] for r in thin.rows) == thin_ids
+    assert all("memo_long" not in json.dumps(doc, ensure_ascii=False) for _oid, doc in thin.rows)
+    assert select_list(dates.sql) == DATES_READ_COLUMNS
+    assert whole_document_refs(wish.sql) and wish.rows == []
 
 
 def test_thin_price_documents_are_exactly_the_projection(sql_projection):

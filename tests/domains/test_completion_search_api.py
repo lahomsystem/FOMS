@@ -363,7 +363,11 @@ def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
                                 order.address, order.manager_name)
             assert json.loads(row[7]) == order.structured_data["parties"]["customer"]
         assert whole_document_refs(order_selects[1].sql)   # 2번: 맞은 주문만 줄째
-        assert " IN " in order_selects[1].sql.split("WHERE", 1)[1]
+        # DB 가 2번 읽기에서 실제로 돌려준 주문이 맞은 셋뿐이다(훑은 30건을 줄째 읽고 나중에 깎아도 깨진다).
+        second = order_selects[1]
+        got_ids = sorted(row[second.names.index("orders_id")] for row in second.rows)
+        assert got_ids == sorted(o.id for o in found)
+        assert sorted(db_session.get(Order, i).customer_name for i in got_ids) == ["가나다0", "가나다1", "가나다2"]
 
 
 def test_whole_document_detector_catches_renamed_and_wrapped_columns() -> None:
