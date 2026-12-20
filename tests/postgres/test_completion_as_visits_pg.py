@@ -37,7 +37,11 @@ def test_verdict_prefilter_gives_same_lines_in_same_order(pg_session):
 
 
 def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
-    """PostgreSQL 에서는 첫 읽기에 ``@>`` 조건이 실제로 붙고, 쿼리 수는 그대로다."""
+    """PostgreSQL 에서는 첫 읽기에 ``@>`` 조건이 실제로 붙고, 쿼리 수는 그대로다.
+
+    화면(foms/api/cs/dashboard.py)은 ``prefilter`` 를 넘기지 않고 기본값에 기댄다. 그래서 켜진 쪽도
+    인자 없이 불러, 기본값이 꺼지면 이 시험이 깨지게 한다.
+    """
     seed_prefilter_samples(pg_session, "PGQ")
     pg_session.flush()
     statements: list[str] = []
@@ -48,7 +52,7 @@ def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
     engine = pg_session.get_bind()
     event.listen(engine, "before_cursor_execute", grab)
     try:
-        av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent", prefilter=True)
+        av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent")
         new_count = len(statements)
         assert any("@>" in s for s in statements)
         statements.clear()
