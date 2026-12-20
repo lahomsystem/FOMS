@@ -116,7 +116,7 @@ def test_sales_403_and_drawing_admin_200(client, on, people):
     assert _get(client, people.admin)[0] == 200
     status, body = _get(client, people.me)
     assert status == 200 and body["success"] is True and body["error"] is None
-    assert body["data"] == {"today": get_today_kst().isoformat(), "items": []}
+    assert body["data"] == {"today": get_today_kst().isoformat(), "watch": False, "items": []}
 
 
 def test_applies_refuses_partner_and_inactive(on):
@@ -391,3 +391,53 @@ def test_sales_and_partner_rows_open_their_own_request_card():
         url = _open_url(7, src, cand)
         assert parse_qs(urlparse(url).query)["event_id"] == [cand["event_key"]]
     assert "event_id" not in _open_url(7, "as", reqs[0])  # 다른 줄은 그대로
+
+
+# --------------------------------------------------------------------------- F. 관리자 보기(사장님 12-21)
+def test_admin_sees_team_notes_once_without_own_state(client, on, people):
+    """관리자는 받은 도면 알림이 없어도 도면팀이 받은 알림을 한 번씩 본다 — 둘이 받은 알림도 한 줄."""
+    me, other, maker = people.me, people.other, people.maker
+    oid = make_order(2, assignees=[me.id])
+    _set_sd(oid, drawing_fix={"requests": [_factory_req("w1", maker, 100)]})
+    both_a = _note(me.id, oid, "ERP_ORDER_CHANGED", 400, people.sales, title="주문 내용 변경")
+    db_session.add(NotificationUserState(notification_id=both_a, user_id=other.id, recipient_source="TEAM",
+                                         read_at=_at(460)))
+    db_session.commit()
+    only_other = _note(other.id, oid, "DRAWING_FACTORY_REQUEST", 100.2, maker)
+    sales_only = _note(people.sales.id, oid, "ERP_ORDER_CHANGED", 500, people.sales)  # 음성 대조군: 도면팀 아닌 사람만 받음
+
+    status, body = _get(client, people.admin)
+    assert status == 200 and body["data"]["watch"] is True
+    items = _by_id(body["data"]["items"])
+    assert both_a in items and only_other in items and sales_only not in items
+    assert items[both_a]["unseen"] is False  # 도면팀 누가 읽었으면 읽은 것
+    assert items[only_other]["unseen"] is True
+    assert len([i for i in body["data"]["items"] if i["id"] == both_a]) == 1
+    # 관리자가 봐도 도면팀 읽음 상태는 그대로 · 관리자 몫 상태 줄은 생기지 않는다
+    assert db_session.query(NotificationUserState).filter_by(user_id=people.admin.id).count() == 0
+
+
+def test_drawing_member_still_sees_only_own_notes(client, on, people):
+    """음성 대조군 — 도면팀은 지금처럼 자기가 받은 것만(watch 거짓)."""
+    oid = make_order(2, assignees=[people.me.id])
+    theirs = _note(people.other.id, oid, "ERP_ORDER_CHANGED", 300, people.sales)
+    body = _get(client, people.me)[1]
+    assert body["data"]["watch"] is False and theirs not in _by_id(body["data"]["items"])
+
+
+def test_js_skips_read_marking_in_admin_view():
+    from pathlib import Path
+
+    src = Path("static/js/drawing/workbench-request-drawer.js").read_text(encoding="utf-8")
+    assert "S.watch = !!data.data.watch;" in src and "if (it.unseen && !S.watch) {" in src
+
+
+def test_admin_view_merges_per_person_twin_notes(client, on, people):
+    """마감 알림처럼 사람마다 따로 만든 같은 알림은 관리자 보기에서 한 줄. 다른 주문은 따로(음성 대조군)."""
+    oid = make_order(2, assignees=[people.me.id])
+    oid2 = make_order(2, assignees=[people.me.id])
+    a = _note(people.me.id, oid, "DRAWING_HANDOFF_DUE", 600.0, title="아직 생산으로 안 넘긴 주문")
+    b = _note(people.other.id, oid, "DRAWING_HANDOFF_DUE", 600.1, title="아직 생산으로 안 넘긴 주문")
+    c = _note(people.other.id, oid2, "DRAWING_HANDOFF_DUE", 600.1, title="아직 생산으로 안 넘긴 주문")
+    ids = {i["id"] for i in _get(client, people.admin)[1]["data"]["items"]}
+    assert len(ids & {a, b}) == 1 and c in ids
