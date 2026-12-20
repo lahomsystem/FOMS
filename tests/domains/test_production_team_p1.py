@@ -86,7 +86,8 @@ def test_생산팀_세로_하단_탭은_생산이_첫_칸이고_생산_홈으로
     _enable_v2(monkeypatch, user.id)
     html = client.get("/erp/production/home").get_data(as_text=True)
     ids, hrefs = _bottom_nav(html)
-    assert ids == ["production", "shipment", "construction", "dashboard"]
+    # 대시보드는 생산팀 기본 메뉴에서 빠졌다(2026-12-20 보이는 메뉴 설계서 §4-2 가 — 폰도 태블릿처럼 여섯 칸)
+    assert ids == ["production", "shipment", "construction"]
     assert hrefs[0].endswith("/erp/production/home")
 
 

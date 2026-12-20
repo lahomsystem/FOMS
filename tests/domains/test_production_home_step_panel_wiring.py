@@ -170,6 +170,7 @@ def test_판_하나_조각_쿼리_수는_주문이_늘어도_같고_다_그린_�
         add_order(f"많은{i}", i % 5, done=("cut",) if i % 3 == 0 else (), pngs=3)
     resp, big = _count(lambda: client.get(url))
     assert resp.status_code == 200 and resp.get_data(as_text=True).count('data-foms-step-pane="') == 1
+    assert client.get(HOME + "?tab=steps").status_code == 200  # warmup — 처음 한 번은 30초 기억(팀 기본 메뉴 · 시공 단가 설정)을 채우느라 한 줄씩 더 읽는다
     _, full = _count(lambda: client.get(HOME + "?tab=steps"))
     assert big - small <= STEPS_ALLOWED_DELTA and big <= full <= STEPS_ABS_QUERY_CAP, (small, big, full)
 
