@@ -21,6 +21,7 @@
     }
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/user-list-mobile.css') }}?v=20261218b">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/admin/team-menus.css') }}">
 {% if production_part_labels and '공장' in (production_part_labels.values() | join(' ')) %}
 {# 공장 칩(2공장 계정이 있을 때만 — 없으면 이 화면 바이트 그대로, 사장님 2026-11-24 식별성) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-factory-chip.css') }}?v=20261124b">{% endif %}
 {% endblock %}
@@ -29,9 +30,12 @@
 <div class="container mt-4 erp-userlist">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>사용자 목록</h2>
-        <a href="{{ url_for('auth.add_user') }}" class="btn btn-primary">
-            <i class="fas fa-user-plus"></i> 새 사용자 추가
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('team_menus.team_menus_page') }}" class="btn btn-outline-secondary erp-userlist-teammenu-btn">팀 기본 메뉴</a>
+            <a href="{{ url_for('auth.add_user') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i> 새 사용자 추가
+            </a>
+        </div>
     </div>
 
     {# PASSWORD-POLICY-01: legacy 상태 요약·필터(상태만 노출, hash/평문 없음). #}
@@ -199,7 +203,7 @@
                     <tbody>
                         {% for team_key, team_name, team_users in user_groups %}
                         <tr class="erp-userlist-teamhead">
-                            <th colspan="10" scope="colgroup">{{ team_name }} · {{ team_users|length }}명</th>
+                            <th colspan="10" scope="colgroup">{{ team_name }} · {{ team_users|length }}명 <a class="erp-userlist-teammenu-link" href="{{ url_for('team_menus.team_menus_page') }}#team-{{ team_key or '_NONE' }}">메뉴 고르기</a></th>
                         </tr>
                         {% for user in team_users %}
                         <tr>

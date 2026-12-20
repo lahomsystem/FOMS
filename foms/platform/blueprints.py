@@ -33,6 +33,9 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     # --- Lane: Auth (also supplies get_user_by_id binding) ---
     app.register_blueprint(auth_bp)
 
+    from foms.web.auth.team_menus import team_menus_bp  # 팀 기본 메뉴(관리자)
+    app.register_blueprint(team_menus_bp)
+
     from foms.platform.erp_blueprint import erp_bp
 
     # --- Lane: ERP hub / shell ---
