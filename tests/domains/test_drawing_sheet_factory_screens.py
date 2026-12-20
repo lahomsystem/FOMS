@@ -93,7 +93,7 @@ def test_split_text_counts_sheets_and_uploads_and_pending_line():
     ("PRODUCTION", "MANAGER", False), ("SALES", "STAFF", False), ("CS", "STAFF", False), ("DRAWING", "VIEWER", False),
 ])
 def test_save_send_config_carries_factory_right(monkeypatch, team, role, ok):
-    monkeypatch.setattr(wizard_route, "can_transfer_drawing", lambda user, order: False)
+    monkeypatch.setattr(wizard_route, "can_send_drawing", lambda user, order: False)
     monkeypatch.setattr(wizard_route, "is_drawing_hotfix_stage", lambda order: False)
     user = SimpleNamespace(id=3, role=role, team=team, is_active=True, partner_org_id=None)
     cfg = wizard_route._save_send_config(user, SimpleNamespace(id=1, partner_org_id=None))

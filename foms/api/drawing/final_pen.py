@@ -6,7 +6,7 @@
   ``perform_drawing_transfer`` · ``replace_of`` — 이력 ``final_upload`` · ``previous_current_files`` 에 원본).
   ``data`` = ``{handover: {total, uploaded, missing, ready}, current_key}``.
 
-문 = 로그인 → 주문(없으면 404) → :func:`~foms.services.erp_policy.can_transfer_drawing`(관리자 · 지정 도면 담당, 아니면 403)
+문 = 로그인 → 주문(없으면 404) → :func:`~foms.services.orders.drawing_fix_transfer.can_send_drawing`(관리자 · 지정 도면 담당 · 최종 도면 단계면 도면팀 누구나, 아니면 403)
 → 단계(409) → 지금 도면(409) → 그림(400). 스위치(``final_pen_save.enabled``)가 꺼져 있으면 둘 다 없는 길과 같은 404 다.
 GET 은 행을 잠그지 않는다. PUT 은 원본 읽기 · 합치기 · 올리기를 잠그기 **전에** 하고, 잠근 뒤 주문 버전(``mutation_version``)이
 그새 바뀌었으면 409 ``NOTE_CHANGED`` · 그 장이 지금 도면이 아니면 409 ``DRAWING_NOT_CURRENT`` 로 거절하고 올린 그림을 지운다.
@@ -23,7 +23,7 @@ from flask import Blueprint, abort, g, jsonify, request
 
 from db import get_db
 from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
-from foms.services.erp_policy import can_transfer_drawing
+from foms.services.orders.drawing_fix_transfer import can_send_drawing
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders import final_pen_save as pen
 from foms.services.orders.final_drawing_gate import final_drawing_progress
@@ -63,7 +63,7 @@ def _gate(db: Any, order_id: int, *, lock: bool) -> tuple[Any, Any]:
     order = lock_order_row(db, order_id) if lock else db.get(Order, order_id, populate_existing=True)
     if order is None:
         raise pen.FinalPenRefusal("NOT_FOUND")
-    if not can_transfer_drawing(user, order):
+    if not can_send_drawing(user, order):  # 최종 도면 단계는 도면팀 누구나 · 관리자(사장님 12-20)
         raise pen.FinalPenRefusal("PEN_FORBIDDEN")
     return user, order
 

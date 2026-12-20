@@ -23,7 +23,7 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.drawing_fix import unhandled_requests
-from foms.services.orders.drawing_fix_transfer import FACTORY_REQUEST_OPEN, MESSAGES, can_fix_production_drawing
+from foms.services.orders.drawing_fix_transfer import FACTORY_REQUEST_OPEN, MESSAGES, can_send_drawing
 from foms.services.orders.drawing_transfer import (
     is_drawing_hotfix_stage,
     materialize_pending_snapshot,
@@ -32,10 +32,7 @@ from foms.services.orders.drawing_transfer import (
     replace_same_sheet_files,
 )
 from foms.services.orders.drawing_transfer_plan import changed_line, changed_numbers, plan_transfer_files
-from foms.services.erp_policy import (
-    can_transfer_drawing,
-    has_pending_unchecked_drawing_revision_requests,
-)
+from foms.services.erp_policy import has_pending_unchecked_drawing_revision_requests
 from foms.services.drawing_wizard_defaults import build_wizard_defaults
 from foms.web.drawing.workbench import (
     erp_drawing_workbench_bp,
@@ -224,7 +221,7 @@ def erp_drawing_workbench_tablet_sheet(order_id: int) -> Any:
     # '시트 전달'(마법사 transfer-pending → perform_drawing_transfer)은 서버 전달 권한과 같은
     # 술어를 쓴다(관리자 · 지정 도면 담당, M14-a 화면 == 서버 — 생산·시공 단계는 도면팀 누구나, 설계서 2026-11-25 §4-1).
     # 담당 아닌 도면팀은 이유 한 줄.
-    can_transfer = can_transfer_drawing(current_user, order) or can_fix_production_drawing(current_user, order)
+    can_transfer = can_send_drawing(current_user, order)  # 고객컨펌 단계 최종 도면도 도면팀 누구나(12-20)
     # 생산·시공 단계는 메모 꼭 적기 · '바뀐 도면' 줄 · 보내기 전 확인을 거친다(D2 · M) — 막는 까닭도 서버 전달과 같은 판정.
     fix = _hotfix_sheet_view(order, sd) if (can_transfer and is_drawing_hotfix_stage(order)) else None
     show_transfer_assignee_only_hint = bool(
