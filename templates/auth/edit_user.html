@@ -210,7 +210,7 @@
             {# 보이는 메뉴(설계서 2026-12-20 팀별 메뉴 고르기 6 · 7-2절, 시안 docs/plans/mockups/2026-12-20-team-menu-choice.html '사용자 수정'). 줄마다 체크 = 보임.
                저장은 숨은 칸 menu_form_present 가 있을 때만 이 칸을 다룬다. menu_rows = 열한 줄의 모습(못 고르는 줄은 꺼짐 · 체크 없음), menu_default_ids = 이 팀 기본값 가운데
                이 사람이 고를 수 있는 줄. 동작은 static/js/admin/user-menu-choice.js. #}
-            <fieldset class="mb-3 foms-menu-choice" data-menu-choice data-menu-default='{{ menu_default_ids|tojson }}' data-menu-total="{{ menu_total }}">
+            <fieldset class="mb-3 foms-menu-choice" data-menu-choice data-menu-default='{{ menu_default_ids|tojson }}' data-menu-conditional='{{ menu_conditional|tojson }}' data-menu-total="{{ menu_total }}">
                 <input type="hidden" name="menu_form_present" value="1">
                 <legend class="form-label fs-6 mb-1 foms-menu-choice__legend"><span>보이는 메뉴</span><span class="foms-menu-choice__count" data-menu-count>{{ menu_total }}개 중 {{ menu_shown }}개 보임</span></legend>
                 <div class="form-text">{% if menu_team_name == '팀 없음' %}팀이 없는 사람의{% else %}{{ menu_team_name }}{% endif %} 기본 메뉴를 따릅니다. 이 사람만 다르게 하려면 아래에서 고칩니다.</div>

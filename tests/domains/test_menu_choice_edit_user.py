@@ -226,3 +226,52 @@ def test_audit_snapshot_carries_the_choice():
     target.menu_choice = {"add": [], "remove": []}  # 차이 없는 빈 값은 칸 비움과 같게 본다
     db_session.commit()
     assert _user_audit_snapshot(_user(uid))["menu_choice"] is None
+
+
+def test_saving_keeps_entries_for_rows_that_are_not_selectable_right_now(app):
+    """지금 못 고르는 줄(권한 없음)은 화면에 체크칸이 없다. 거기 이미 적힌 더함 · 뺌은 다른 줄을 고쳐 저장해도 남는다."""
+    admin = _admin_client(app)
+    uid = _sales()  # 직원은 정산 · 거래명세서 권한이 없어 두 줄을 못 고른다
+    target = _user(uid)
+    target.menu_choice = {"add": ["settlement"], "remove": ["history"]}
+    db_session.commit()
+    resp = _edit(admin, uid, menu_form_present="1", menu_on=_except("history", "dashboard"))  # 대시보드를 새로 뺌
+    assert resp.status_code == 302, resp.get_data(as_text=True)[:400]
+    saved = _user(uid).menu_choice
+    assert saved["add"] == ["settlement"], saved  # 못 고르는 줄의 더함이 지워지지 않았다
+    assert sorted(saved["remove"]) == ["dashboard", "history"], saved
+
+
+def test_saving_keeps_unselectable_remove_entry_too(app):
+    admin = _admin_client(app)
+    uid = _make_user(team="CONSTRUCTION")  # AS 담당이 아니라 AS 줄을 못 고른다
+    target = _user(uid)
+    target.menu_choice = {"add": [], "remove": ["as"]}
+    db_session.commit()
+    resp = _edit(admin, uid, menu_form_present="1", menu_on=["dashboard", "history", "construction", "completion"])
+    assert resp.status_code == 302, resp.get_data(as_text=True)[:400]
+    saved = _user(uid).menu_choice
+    assert "as" in saved["remove"] and "shipment" in saved["remove"], saved
+
+
+def test_construction_as_alone_is_zero_rows_for_the_person_form(app):
+    """시공팀 AS 줄은 때에 따라 보이는 줄이라 그것만 켜져 있으면 하나도 안 남긴 것으로 센다(설계서 8절)."""
+    admin = _admin_client(app)
+    uid = _make_user(team="CONSTRUCTION")
+    target = _user(uid)
+    target.as_installer = True  # AS 줄을 고를 수 있는 사람
+    db_session.commit()
+    resp = _edit(admin, uid, name="바뀌면 안 됨", menu_form_present="1", menu_on=["as"], as_installer="on")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert "보이는 메뉴를 하나 이상 남겨 주세요." in html
+    assert _user(uid).name != "바뀌면 안 됨"
+    resp = _edit(admin, uid, menu_form_present="1", menu_on=["as", "construction"], as_installer="on")
+    assert resp.status_code == 302  # AS 말고 다른 줄이 하나라도 남으면 저장된다
+
+
+def test_edit_page_tells_the_script_which_rows_do_not_count(app):
+    admin = _admin_client(app)
+    construction = _make_user(team="CONSTRUCTION")
+    assert "data-menu-conditional='[&#34;as&#34;]'" in _page(admin, construction) or "data-menu-conditional='[\"as\"]'" in _page(admin, construction)
+    assert "data-menu-conditional='[]'" in _page(admin, _sales())

@@ -3,7 +3,7 @@
    - 팀 기본값과 다른 줄 끝에 "이 사람만 보임" · "이 사람만 숨김" 표시
    - 팀 칸 아래 "팀을 바꾸면 …지워집니다" 안내: 한 줄이라도 팀 기본값과 다를 때만
    - [팀 기본값으로]: 체크를 팀 기본값으로 되돌림(저장은 따로 누른다)
-   - 저장 단추: 보이는 줄이 0개면 보내지 않고 칸 안에 안내를 띄운다
+   - 저장 단추: 보이는 줄이 0개면 보내지 않고 칸 안에 안내를 띄운다(때에 따라 보이는 줄 — 시공팀 AS — 은 세지 않는다. 서버 검사와 같다)
    저장되는 것은 줄 체크(name="menu_on")뿐이고, 더함 · 뺌 계산은 서버가 한다. 팀 기본값은 data-menu-default(JSON)로 받는다. */
 (function () {
   'use strict';
@@ -34,6 +34,7 @@
     root.dataset[BOUND_FLAG] = '1';
 
     var defaults = safeJsonParse(root.getAttribute('data-menu-default'), []);
+    var conditional = safeJsonParse(root.getAttribute('data-menu-conditional'), []);
     var total = parseInt(root.getAttribute('data-menu-total'), 10) || 0;
     var form = root.closest ? root.closest('form') : null;
     var teamNote = document.querySelector('[data-menu-team-note]');
@@ -59,6 +60,12 @@
 
     function shownCount() {
       return boxes(root).filter(function (box) { return selectable(box) && box.checked; }).length;
+    }
+
+    function countableCount() {
+      return boxes(root).filter(function (box) {
+        return selectable(box) && box.checked && conditional.indexOf(box.getAttribute('data-menu-item')) === -1;
+      }).length;
     }
 
     function refresh() {
@@ -112,7 +119,7 @@
     if (form) {
       form.addEventListener('submit', function (event) {
         try {
-          if (shownCount() === 0 && zero) {
+          if (countableCount() === 0 && zero) {
             event.preventDefault();
             zero.hidden = false;
             if (zero.scrollIntoView) { zero.scrollIntoView({ block: 'center' }); }
