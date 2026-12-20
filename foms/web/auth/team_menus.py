@@ -17,16 +17,19 @@ from db import get_db
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common import menu_choice
 from foms.services.common.menu_choice import (
+    CONFLICT_MESSAGE,
     MENU_IDS,
     MENU_LABELS,
     NO_TEAM,
     MenuChoiceError,
     allowed_menu_ids,
+    countable_menu_ids,
     first_default_ids,
     read_choice,
     save_team_defaults,
     team_defaults_snapshot,
     team_key_of,
+    version_matches,
 )
 from foms.services.security.account_requests import APPROVAL_ACTIVE, APPROVAL_PENDING
 from foms.web.auth.routes import TEAMS, log_access, login_required, role_required
@@ -85,9 +88,7 @@ def _someone_left_empty(team_key: str, members: list[User], visible: set[str]) -
             continue
         if is_list_freelancer(user):
             continue
-        allowed = set(allowed_menu_ids(user))
-        if team_key == "CONSTRUCTION":
-            allowed.discard("as")
+        allowed = countable_menu_ids(team_key, allowed_menu_ids(user))
         choice = read_choice(user)
         if not (((visible | choice.add) - choice.remove) & allowed):
             return user
@@ -192,8 +193,21 @@ def team_menus_save():
         overrides = {team_key: {"checked": shown, "message": {"kind": "error", "text": message}}}
         return _render(db, overrides=overrides, status=status)
 
+    def conflict(message: str):
+        """그사이 다른 사람이 저장했다 — 이 팀 상자도 저장된 값 · 새 version 으로 다시 그린다.
+
+        방금 고른 체크를 새 version 과 함께 되돌려 주면 [저장] 을 한 번 더 눌렀을 때 남의 저장을 말없이 덮는다.
+        """
+        if wants_json:
+            return _json_error(message, 409)
+        menu_choice.clear_cache()
+        overrides = {team_key: {"message": {"kind": "error", "text": message}}}
+        return _render(db, overrides=overrides, status=409)
+
     menu_choice.clear_cache()
-    if not shown:
+    if not version_matches(base_version, team_defaults_snapshot()[0]):  # 검사 앞서 한 번 더 — 낡은 화면의 체크가 새 version 으로 돌아가지 않게
+        return conflict(CONFLICT_MESSAGE)
+    if not countable_menu_ids(team_key, shown):  # 시공팀 AS 는 때에 따라 보이는 줄이라 세지 않는다(설계서 8절)
         return fail(_ZERO_MSG, 400)
     left_empty = _someone_left_empty(team_key, _members(db), shown)
     if left_empty is not None:
@@ -226,6 +240,8 @@ def team_menus_save():
     except MenuChoiceError as exc:
         db.rollback()
         menu_choice.clear_cache()
+        if exc.status == 409:
+            return conflict(str(exc))
         return fail(str(exc), exc.status)
     menu_choice.clear_cache()
     if wants_json:

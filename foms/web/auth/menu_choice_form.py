@@ -77,13 +77,20 @@ def menu_choice_from_form(form: Mapping[str, Any], user: Any, *, role: Optional[
     saving = _saving_user(user, role, team, is_active, as_installer)
     selectable = mc.allowed_menu_ids(saving)
     turned_on &= selectable  # 못 고르는 줄은 값이 와도 무시한다
-    if not turned_on:
+    team_key = mc.team_key_of(saving)
+    if not mc.countable_menu_ids(team_key, turned_on):  # 때에 따라 보이는 줄(시공팀 AS)만 남아도 0개로 친다(설계서 8절)
         return True, None, ZERO_MESSAGE, turned_on, False
-    default = set(mc.team_default_ids(mc.team_key_of(saving)))
+    default = set(mc.team_default_ids(team_key))
     team_hidden = set(MENU_IDS) - default
     add = turned_on - default
     remove = (default & selectable) - turned_on
-    return True, mc.normalize_choice(add, remove, team_hidden=team_hidden), None, turned_on, False
+    value = mc.normalize_choice(add, remove, team_hidden=team_hidden)
+    # 지금 못 고르는 줄(AS 가 안 보이는 때의 시공팀 AS · 권한이 잠깐 빠진 정산 등)은 화면에 체크칸이 없다. 거기 이미 적힌 더함 · 뺌은 그대로 둔다.
+    kept = mc.read_choice(user)
+    kept_add, kept_remove = kept.add - selectable, kept.remove - selectable
+    if kept_add or kept_remove:
+        value = mc.normalize_choice(set((value or {}).get("add", ())) | kept_add, set((value or {}).get("remove", ())) | kept_remove)
+    return True, value, None, turned_on, False
 
 
 def _row_note(menu_id: str, team_key: str, selectable: bool, locked_ids: Any) -> tuple[str, str]:
@@ -103,7 +110,7 @@ def edit_context(user: Any, teams: Mapping[str, str], chosen: Optional[frozenset
     :param user: 고칠 사용자 행.
     :param teams: 팀 열쇠 → 팀 이름.
     :param chosen: 저장을 막고 다시 그릴 때 관리자가 방금 켠 줄(없으면 저장된 값에서 센다).
-    :return: ``menu_rows``(줄마다 dict) · ``menu_team_name`` · ``menu_default_ids`` · ``menu_total`` · ``menu_shown`` · ``menu_differs``.
+    :return: ``menu_rows``(줄마다 dict) · ``menu_team_name`` · ``menu_default_ids`` · ``menu_total`` · ``menu_shown`` · ``menu_differs`` · ``menu_conditional``.
     """
     mc = _mc()
     MENU_IDS = mc.MENU_IDS
@@ -132,4 +139,6 @@ def edit_context(user: Any, teams: Mapping[str, str], chosen: Optional[frozenset
         "menu_total": len(MENU_IDS),
         "menu_shown": sum(1 for row in rows if row["checked"]),
         "menu_differs": differs,
+        # "하나 이상" 검사에서 세지 않는 줄(때에 따라 보이는 줄) — 화면 스크립트가 같은 검사를 한다.
+        "menu_conditional": [menu_id for menu_id in MENU_IDS if menu_id not in mc.countable_menu_ids(team_key, MENU_IDS)],
     }

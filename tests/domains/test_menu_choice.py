@@ -64,7 +64,7 @@ def test_canonical_ids_labels_and_first_defaults() -> None:
 
 def test_team_key_of_uses_exact_known_team_else_none_bucket() -> None:
     assert mc.team_key_of(_user("CONSTRUCTION")) == "CONSTRUCTION"
-    assert mc.team_key_of(_user(" CS ")) == "CS"
+    assert mc.team_key_of(_user(" CS ")) == mc.NO_TEAM  # 빈칸을 떼지 않는다 — 템플릿 · inject_menu · 사용자 목록이 날것으로 견준다
     assert mc.team_key_of(_user(None)) == mc.NO_TEAM
     assert mc.team_key_of(_user("옛팀")) == mc.NO_TEAM
     assert mc.team_key_of(_user("cs")) == mc.NO_TEAM  # 대소문자까지 사용자 목록 화면과 같게
@@ -250,6 +250,17 @@ def test_memo_is_per_person_and_follows_team_default_version(app) -> None:
             assert "measurement" not in mc.visible_menu_ids(one)
 
 
+def test_memo_does_not_carry_over_when_only_the_role_differs(app) -> None:
+    """같은 id 의 다른 사용자 객체(전환 · 시험)가 역할만 다르면 권한이 달라지므로 앞 판정을 물려받지 않는다."""
+    staff, admin = _user("CS", "STAFF", uid=910021), _user("CS", "ADMIN", uid=910021)
+    only_admin = lambda name, user: user.role == "ADMIN"  # noqa: E731 — 정산 · 명세서 권한이 관리자에게만 있다고 친다
+    with patch.object(mc, "account_sees_as_tab", lambda u, db=None: False), patch.object(mc, "user_can", only_admin):
+        with app.test_request_context("/erp/dashboard"):
+            assert "settlement" not in mc.visible_menu_ids(staff)
+            assert "settlement" in mc.visible_menu_ids(admin)  # 역할이 다르니 다시 센다
+            assert "settlement" not in mc.visible_menu_ids(staff)
+
+
 def test_no_request_context_still_computes(app) -> None:
     with patch.object(mc, "account_sees_as_tab", lambda u, db=None: False):
         assert "dashboard" in mc.visible_menu_ids(_user("CS", "STAFF"))
@@ -291,6 +302,17 @@ def test_save_team_defaults_conflict_is_409(app) -> None:
             mc.save_team_defaults(db_session, {"CS": ["history"]}, base_version=stale)
         assert err.value.status == 409 and "다른 사람이 팀 기본 메뉴를 저장" in str(err.value)
     db_session.rollback()
+
+
+def test_first_ever_concurrent_save_is_a_409_not_an_integrity_error(app) -> None:
+    """줄이 아직 없어 FOR UPDATE 가 아무것도 못 잡은 채 둘이 처음 저장 — 늦은 쪽 INSERT 가 겹쳐도 500 이 아니라 409."""
+    _store(_hidden(CS=["history"]))  # 다른 쪽이 먼저 줄을 만들었다
+    with patch.object(mc, "_row", lambda db, *, lock=False: None):  # 늦은 쪽 눈에는 줄이 없다
+        with pytest.raises(mc.MenuChoiceError) as err:
+            mc.save_team_defaults(db_session, {"SALES": ["as"]}, base_version=0)
+    assert err.value.status == 409 and mc.CONFLICT_MESSAGE in str(err.value)
+    version, snap = mc.team_defaults_snapshot()  # 세션이 되돌려져 쓸 수 있는 상태이고, 먼저 저장된 값이 그대로다
+    assert version == 1 and snap["CS"] == ("history",) and snap["SALES"] == ()
 
 
 def test_save_team_defaults_rejects_unknown_team_id_and_shape(app) -> None:
@@ -335,11 +357,26 @@ def test_read_failure_uses_first_defaults_and_is_not_cached(app) -> None:
     assert mc._STATE is None  # 다음에 다시 읽는다
 
 
-def test_rollback_clears_defaults_cache(app) -> None:
+def test_rollback_clears_defaults_cache_only_for_a_session_that_wrote_the_row(app) -> None:
     _store(_hidden(CS=["history"]))
     mc.team_defaults_fingerprint()
     assert mc._STATE is not None
-    db_session.rollback()
+    db_session.rollback()  # 팀 기본값 줄을 안 건드린 세션의 되돌림 — 30초 기억은 그대로
+    assert mc._STATE is not None
+    db_session.query(SystemSetting).filter_by(setting_key=mc.SETTINGS_KEY).one().setting_value = _hidden(CS=[])
+    mc._STATE = mc._read_state(mc.time.monotonic())
+    db_session.rollback()  # (쓰던 줄이 기억에 다시 들어간 채) 팀 기본값 줄을 건드린 세션이 되돌려졌다 — 기억을 비운다
+    assert mc._STATE is None
+    mc.team_defaults_fingerprint()
+    db_session.rollback()  # 표지는 한 번 쓰면 내려간다
+    assert mc._STATE is not None
+
+
+def test_commit_of_a_written_session_clears_defaults_cache_again(app) -> None:
+    _store(_hidden(CS=["history"]))
+    db_session.query(SystemSetting).filter_by(setting_key=mc.SETTINGS_KEY).one().setting_value = _hidden(CS=[])
+    mc._STATE = mc._read_state(mc.time.monotonic())  # 커밋 전에 다른 요청이 옛 값을 다시 들고 있는 모습
+    db_session.commit()
     assert mc._STATE is None
 
 

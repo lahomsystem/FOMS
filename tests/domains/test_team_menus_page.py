@@ -263,11 +263,57 @@ def test_construction_locked_rows_are_forced_hidden(app):
     assert only_locked.status_code == 400 and _ZERO in only_locked.get_data(as_text=True)
 
 
-def test_error_render_keeps_the_choice_that_was_just_made(app):
+def _box(resp, team: str) -> str:
+    return resp.get_data(as_text=True).split(f'id="team-{team}"', 1)[1].split("</form>", 1)[0]
+
+
+def _is_checked(box: str, menu_id: str) -> bool:
+    row = box.split(f'value="{menu_id}"', 1)[1].split("</label>", 1)[0]
+    return "checked" in row.split(">", 1)[0]
+
+
+def test_conflict_render_shows_stored_values_and_new_version(app):
+    """낡은 화면으로 저장하면 409 — 다시 그린 상자는 저장된 값과 새 version 이어야 한다(내 체크 + 새 version 이면 두 번째 [저장] 이 남의 저장을 덮는다)."""
+    admin = _admin(app)
+    _save(admin, "SALES", _all_but("history"))                                   # 다른 관리자가 먼저 저장(version 1)
+    resp = _save(admin, "SALES", _all_but("production"), version=0)               # 낡은 화면(version 0)의 저장
+    assert resp.status_code == 409 and _CONFLICT in html_lib.unescape(resp.get_data(as_text=True))
+    box = _box(resp, "SALES")
+    assert 'name="base_version" value="1"' in box
+    assert "11개 중 10개 보임" in box
+    assert _is_checked(box, "production") and not _is_checked(box, "history")     # 저장된 값(이력만 숨김)이지 내 체크가 아니다
+    # 새로 그려진 상자를 그대로 한 번 더 저장해도 먼저 저장한 값이 그대로다.
+    again = _save(admin, "SALES", [m for m in MENU_IDS if _is_checked(box, m)], version=1)
+    assert again.status_code == 302
+    menu_choice.clear_cache()
+    assert team_defaults_snapshot()[1]["SALES"] == ("history",)
+
+
+def test_stale_version_is_a_conflict_even_when_the_choice_is_also_refused(app):
+    """낡은 화면 + 0개 선택이어도 거절 이유는 충돌이다(0개 안내 뒤 새 version 이 붙으면 같은 덮어쓰기가 난다)."""
     admin = _admin(app)
     _save(admin, "SALES", _all_but("history"))
-    resp = _save(admin, "SALES", _all_but("production"), version=0)
-    box = resp.get_data(as_text=True).split('id="team-SALES"', 1)[1].split("</form>", 1)[0]
-    assert "11개 중 10개 보임" in box
-    row = box.split('value="production"', 1)[1].split("</label>", 1)[0]
-    assert "checked" not in row.split(">", 1)[0]
+    resp = _save(admin, "SALES", [], version=0)
+    assert resp.status_code == 409 and _CONFLICT in html_lib.unescape(resp.get_data(as_text=True))
+    assert _is_checked(_box(resp, "SALES"), "production") and not _is_checked(_box(resp, "SALES"), "history")
+
+
+def test_refusal_render_keeps_the_choice_when_version_is_current(app):
+    admin = _admin(app)
+    keep_only_history = {"add": [], "remove": _all_but("history")}
+    _make_user(team="SALES", menu_choice_value=keep_only_history)
+    _save(admin, "DRAWING", _all_but("completion"))                                # version 1
+    resp = _save(admin, "SALES", _all_but("history"), version=1)                   # 그 사람이 0개가 된다 → 거절
+    assert resp.status_code == 400
+    box = _box(resp, "SALES")
+    assert 'name="base_version" value="1"' in box and not _is_checked(box, "history") and _is_checked(box, "production")
+
+
+def test_construction_as_alone_does_not_count_as_a_visible_menu(app):
+    """시공팀 AS 는 때에 따라 보이는 줄이라 '하나 이상' 에 세지 않는다(설계서 8절)."""
+    admin = _admin(app)
+    resp = _save(admin, "CONSTRUCTION", ["as"])
+    assert resp.status_code == 400 and _ZERO in resp.get_data(as_text=True)
+    db_session.remove()
+    assert db_session.query(SystemSetting).filter_by(setting_key=menu_choice.SETTINGS_KEY).count() == 0
+    assert _save(admin, "CONSTRUCTION", ["as", "shipment"]).status_code == 302

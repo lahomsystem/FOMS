@@ -183,7 +183,7 @@ def build_split_side_items(user: Any = None, *, active_id: str = "dashboard") ->
 def resolve_tablet_rail_active_id(path: str) -> str:
     """Resolve the active rail tab id for a request path (longest segment-prefix match).
 
-    Matches ``path`` against ``ERP_PRIMARY_NAV_PATHS`` on segment boundaries (so
+    Matches ``path`` against ``_RAIL_PATHS`` (``ERP_PRIMARY_NAV_PATHS`` + 정산 · 협력사 명세서) on segment boundaries (so
     ``/erp/measurement/42`` maps to ``measurement`` but a hypothetical ``/erp/ashley``
     does NOT falsely match ``/erp/as``) and returns the id of the longest matching
     prefix. The calculator lives OUTSIDE the ERP nav contract (at ``/wdcalculator``),
@@ -196,7 +196,8 @@ def resolve_tablet_rail_active_id(path: str) -> str:
         path: Current request path (e.g. ``request.path``).
 
     Returns:
-        The matching ``ERP_TAB_IDS`` entry, ``"calculator"`` for the calculator page,
+        The matching rail tab id (``ERP_TAB_IDS`` entry, ``settlement`` or
+        ``partner_statements``), ``"calculator"`` for the calculator page,
         or ``""`` when nothing matches.
     """
     normalized = (path or "").rstrip("/")
@@ -210,7 +211,7 @@ def resolve_tablet_rail_active_id(path: str) -> str:
         return "production"
     best_id = ""
     best_len = -1
-    for nav_path, tab_id in zip(ERP_PRIMARY_NAV_PATHS, ERP_TAB_IDS):
+    for tab_id, nav_path in _RAIL_PATHS.items():  # 아홉 줄 + 정산 · 협력사 명세서(레일 칸이 있는 열한 줄 전부)
         prefix = nav_path.rstrip("/")
         if normalized == prefix or normalized.startswith(prefix + "/"):
             if len(prefix) > best_len:

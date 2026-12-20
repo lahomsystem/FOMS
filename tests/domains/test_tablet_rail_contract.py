@@ -208,6 +208,15 @@ def test_resolve_active_id_maps_paths() -> None:
     assert resolve_tablet_rail_active_id("/erp/dashboard") == "dashboard"
 
 
+def test_resolve_active_id_knows_settlement_and_partner_statements() -> None:
+    """레일 칸이 있는 정산 · 협력사 명세서도 길을 알아본다(없으면 그 화면에서 강조가 빈다)."""
+    assert resolve_tablet_rail_active_id("/erp/settlement") == "settlement"
+    assert resolve_tablet_rail_active_id("/erp/settlement/") == "settlement"
+    assert resolve_tablet_rail_active_id("/erp/partner-statements") == "partner_statements"
+    assert resolve_tablet_rail_active_id("/erp/partner-statements/12") == "partner_statements"
+    assert resolve_tablet_rail_active_id("/erp/settlementx") == ""
+
+
 def test_resolve_active_id_matches_on_segment_boundary() -> None:
     """Sub-paths match the parent tab; a name that merely shares a string prefix does
     NOT falsely match (e.g. /erp/ashley must not resolve to ``as``)."""

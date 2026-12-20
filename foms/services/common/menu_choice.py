@@ -23,7 +23,8 @@ from typing import Any, NamedTuple, Optional
 
 from flask import g, has_request_context
 from sqlalchemy import event
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import object_session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.persistence.main.db import db_session
@@ -33,6 +34,7 @@ from foms.services.orders.order_mutation_policy import user_can
 from models import SystemSetting
 
 __all__ = [
+    "CONFLICT_MESSAGE",
     "FIRST_TEAM_HIDDEN",
     "MENU_IDS",
     "MENU_LABELS",
@@ -44,6 +46,7 @@ __all__ = [
     "TEAM_KEYS",
     "allowed_menu_ids",
     "clear_cache",
+    "countable_menu_ids",
     "first_default_ids",
     "normalize_choice",
     "read_choice",
@@ -52,6 +55,7 @@ __all__ = [
     "team_defaults_fingerprint",
     "team_defaults_snapshot",
     "team_key_of",
+    "version_matches",
     "visible_menu_ids",
     "visible_menu_ids_for_current_user",
 ]
@@ -104,6 +108,9 @@ FIRST_TEAM_HIDDEN: dict[str, tuple[str, ...]] = {
 _CONSTRUCTION_LOCKED: frozenset[str] = frozenset(
     {"dashboard", "measurement", "drawing_workbench", "history", "settlement", "partner_statements"})
 
+#: 때에 따라 보이는 줄(팀별) — 시공팀 AS. "보이는 메뉴가 하나 이상" 검사에서는 없는 것으로 친다(설계서 8절).
+_CONDITIONAL_IDS: dict[str, frozenset[str]] = {"CONSTRUCTION": frozenset({"as"})}
+
 _MENU_ID_SET: frozenset[str] = frozenset(MENU_IDS)
 _TTL_SEC = 30.0
 #: ``(만료 시각, {팀: 안 보이는 줄}, 저장 줄 version)`` — 없으면 아직 안 읽음.
@@ -143,9 +150,18 @@ def _known(value: Any) -> frozenset[str]:
 # 팀 열쇠 · 처음 기본값
 # --------------------------------------------------------------------------
 def team_key_of(user: Any) -> str:
-    """사용자 목록 화면이 묶는 방식 그대로 — ``user.team`` 이 아는 팀이면 그 팀, 아니면 :data:`NO_TEAM`."""
-    team = str(getattr(user, "team", None) or "").strip()
+    """사용자 목록 화면이 묶는 방식 그대로 — ``user.team`` 이 아는 팀이면 그 팀, 아니면 :data:`NO_TEAM`.
+
+    글자를 다듬지 않는다(앞뒤 빈칸 · 대소문자 그대로 견준다). 템플릿 · ``inject_menu`` · 시공팀 판정 · 사용자 목록이 모두 날것으로 견주므로,
+    여기서만 빈칸을 떼면 같은 사람이 화면마다 다른 팀이 된다.
+    """
+    team = str(getattr(user, "team", None) or "")
     return team if team in TEAM_KEYS else NO_TEAM
+
+
+def countable_menu_ids(team_key: str, ids: Iterable[str]) -> frozenset[str]:
+    """"보이는 메뉴가 하나 이상" 검사에서 세는 줄 — 때에 따라 보이는 줄(시공팀 AS)은 뺀다."""
+    return frozenset(ids) - _CONDITIONAL_IDS.get(team_key, frozenset())
 
 
 def first_default_ids(team_key: str) -> tuple[str, ...]:
@@ -230,24 +246,45 @@ def _is_defaults_row(target: Any) -> bool:
     return getattr(target, "setting_key", None) == SETTINGS_KEY
 
 
+#: 세션이 팀 기본값 줄을 건드렸다는 표지(``session.info`` 열쇠) — 그 세션이 되돌려질 때만 기억을 비운다.
+_WROTE_KEY = "menu_choice_wrote_defaults"
+
+
+def _mark_written(target: Any) -> None:
+    session = object_session(target)
+    if session is not None:
+        session.info[_WROTE_KEY] = True
+
+
 def _on_row_written(mapper, connection, target) -> None:  # noqa: ARG001 - SQLAlchemy 서명
     if _is_defaults_row(target):
+        _mark_written(target)
         clear_cache()
 
 
 def _on_value_changed(target, *_args) -> None:
     if _is_defaults_row(target):
+        _mark_written(target)
+        clear_cache()
+
+
+def _on_session_commit(session) -> None:
+    """커밋이 끝나면 한 번 더 비운다(쓰는 중에 다른 요청이 옛 값을 다시 들고 있었을 수 있다). 표지는 내린다."""
+    if session.info.pop(_WROTE_KEY, False):
         clear_cache()
 
 
 def _on_session_rollback(session, previous_transaction=None) -> None:  # noqa: ARG001
-    clear_cache()
+    """팀 기본값 줄을 건드린 세션이 되돌려질 때만 비운다 — 관계없는 세션의 되돌림은 30초 기억을 건드리지 않는다."""
+    if session.info.pop(_WROTE_KEY, False):
+        clear_cache()
 
 
 for _row_event in ("after_insert", "after_update", "after_delete"):
     event.listen(SystemSetting, _row_event, _on_row_written)
 event.listen(SystemSetting.setting_value, "set", _on_value_changed)
 event.listen(SystemSetting.setting_value, "modified", _on_value_changed)
+event.listen(db_session, "after_commit", _on_session_commit)
 event.listen(db_session, "after_soft_rollback", _on_session_rollback)
 
 
@@ -302,9 +339,14 @@ def allowed_menu_ids(user: Any) -> frozenset[str]:
 
 
 def _choice_signature(user: Any, team_key: str) -> tuple[Any, ...]:
-    """요청 기억이 아직 맞는지 가리는 표 — 같은 사람이어도 팀 · 고른 줄 · 팀 기본값 version 이 달라지면 다시 센다."""
+    """요청 기억이 아직 맞는지 가리는 표 — 같은 사람이어도 팀 · 역할 · 권한을 가르는 칸 · 고른 줄 · 팀 기본값 version 이 달라지면 다시 센다.
+
+    ``allowed_menu_ids`` 가 읽는 칸(팀 글 · 역할 · 켜짐 여부 · AS 담당)을 모두 넣는다. 같은 id 의 다른 사용자 객체(전환 · 시험)가 앞 판정을 물려받지 않게.
+    """
     raw = getattr(user, "menu_choice", None)
-    return team_key, json.dumps(raw, sort_keys=True, ensure_ascii=False, default=str), team_defaults_fingerprint()
+    return (team_key, getattr(user, "team", None), getattr(user, "role", None), getattr(user, "is_active", None),
+            getattr(user, "as_installer", None),
+            json.dumps(raw, sort_keys=True, ensure_ascii=False, default=str), team_defaults_fingerprint())
 
 
 def _compute_visible(user: Any, team_key: str) -> tuple[str, ...]:
@@ -369,6 +411,19 @@ def _clean_hidden(hidden_by_team: Mapping[str, Iterable[str]]) -> dict[str, list
     return out
 
 
+CONFLICT_MESSAGE = "그사이 다른 사람이 팀 기본 메뉴를 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
+
+
+def version_matches(base_version: Any, current: int) -> bool:
+    """화면이 읽을 때 본 version 이 지금 저장 줄의 version 과 같은지(숫자가 아니거나 참거짓 값이면 다르다)."""
+    if isinstance(base_version, bool):
+        return False
+    try:
+        return int(base_version) == int(current)
+    except (TypeError, ValueError):
+        return False
+
+
 def save_team_defaults(db: Any, hidden_by_team: Mapping[str, Iterable[str]], *,
                        base_version: Any) -> tuple[int, dict[str, Any]]:
     """팀 기본값을 저장한다 → ``(새 version, 저장한 값)``. 커밋은 부르는 쪽.
@@ -379,12 +434,8 @@ def save_team_defaults(db: Any, hidden_by_team: Mapping[str, Iterable[str]], *,
     cleaned = _clean_hidden(hidden_by_team)
     row = _row(db, lock=True)
     current = int(row.version or 1) if row is not None else 0
-    try:
-        base = None if isinstance(base_version, bool) else int(base_version)
-    except (TypeError, ValueError):
-        base = None
-    if base is None or base != current:
-        raise MenuChoiceError("그사이 다른 사람이 팀 기본 메뉴를 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
+    if not version_matches(base_version, current):
+        raise MenuChoiceError(CONFLICT_MESSAGE, 409)
     teams = {team: {"hidden": list(_ordered(hidden))}
              for team, hidden in _parse_defaults(row.setting_value if row else None).items()}
     teams.update({team: {"hidden": hidden} for team, hidden in cleaned.items()})
@@ -396,6 +447,12 @@ def save_team_defaults(db: Any, hidden_by_team: Mapping[str, Iterable[str]], *,
         row.version = current + 1
     row.setting_value = value
     flag_modified(row, "setting_value")
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        # 줄이 아직 없을 때 둘이 동시에 처음 저장하면 FOR UPDATE 가 잡을 줄이 없어 둘 다 여기까지 온다 — 늦은 쪽은 version 이 어긋난 것과 같다.
+        db.rollback()
+        clear_cache()
+        raise MenuChoiceError(CONFLICT_MESSAGE, 409) from exc
     clear_cache()
     return int(row.version), value
