@@ -166,7 +166,7 @@ def test_pairing_states_and_negative_controls(client, on, people):
     assert it["pen"]["url"] == f"/api/files/view/{pen_key}" and it["pen"]["by"] == "김재단"
     assert it["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests&fix=r1" and it["who"] == "김재단"  # 공장 요청 = 요청 번호를 싣는다
     assert items[n_checked]["open_url"].endswith("?tab=requests&fix=r2")
-    assert items[n_edit]["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests"  # 영업 요청은 지금 그대로(음성 대조)
+    assert items[n_edit]["open_url"].startswith(f"/erp/drawing-workbench/{oid}?tab=requests&event_id=0%3AREQUEST_REVISION%3A")  # 영업 요청 = 이력 열쇠
     assert items[n_wrong_by]["open_url"] == f"/erp/drawing-workbench/{oid}?tab=requests"  # 짝 못 찾은 공장 알림 = 번호 없이 칸만
     assert it["text"] == "상판 깊이" and it["customer"] == "정하늘" and it["at"].endswith("Z") and it["unseen"] is True
 
@@ -370,4 +370,24 @@ def test_open_url_carries_factory_request_id_only_for_factory_rows():
     assert _open_url(7, "factory", {"req": {"id": "ab12"}}) == base + "&fix=ab12"
     assert _open_url(7, "factory", {"req": {"id": "a b&c"}}) == base + "&fix=a%20b%26c"  # 주소에 안전하게
     assert _open_url(7, "factory", {"req": {}}) == base and _open_url(7, "factory", None) == base  # 번호 없음 = 칸만
-    assert _open_url(7, "sales", {"req": {"id": "ab12"}}) == base and _open_url(7, "partner", None) == base  # 영업 · 협력사는 그대로
+    assert _open_url(7, "sales", {"req": {"id": "ab12"}}) == base and _open_url(7, "partner", None) == base  # 열쇠 없는 영업 · 협력사는 칸만
+
+
+def test_sales_and_partner_rows_open_their_own_request_card():
+    """영업 · 협력사 요청 줄은 작업실 상세의 이력 열쇠를 ``&event_id=`` 로 싣는다 — 작업실이 만드는 열쇠와 글자까지 같아야 그 카드로 간다."""
+    from foms.services.drawing.request_drawer_rows import _open_url, _sales_requests
+    from foms.web.drawing.workbench import _build_detail_history
+
+    history = [
+        {"action": "TRANSFER", "transferred_at": "2026-12-19T01:00:00Z", "by_user_id": 5, "files": []},
+        {"action": "REQUEST_REVISION", "at": "2026-12-19T02:00:00Z", "by_user_id": 9, "partner_org_id": 3, "note": "가"},
+        {"action": "REQUEST_REVISION", "at": "2026-12-19T03:00:00Z", "by_user_id": 7, "note": "나"},
+    ]
+    reqs, _ = _sales_requests(7, {"history": history})
+    page_keys = [h["event_key"] for h in _build_detail_history(7, history, []) if h["action"] == "REQUEST_REVISION"]
+    assert [r["event_key"] for r in reqs] == page_keys
+    from urllib.parse import parse_qs, urlparse
+    for src, cand in (("partner", reqs[0]), ("sales", reqs[1])):
+        url = _open_url(7, src, cand)
+        assert parse_qs(urlparse(url).query)["event_id"] == [cand["event_key"]]
+    assert "event_id" not in _open_url(7, "as", reqs[0])  # 다른 줄은 그대로

@@ -91,12 +91,12 @@ def _factory_requests(oid: int, order: Mapping[str, Any]) -> list[dict[str, Any]
 def _sales_requests(oid: int, order: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """(요청 — 살아 있는 것 + 취소된 것, 취소 기록)."""
     requests, cancels = [], []
-    for h in order.get("history") or []:
+    for idx, h in enumerate(order.get("history") or []):
         if not isinstance(h, dict):
             continue
         if h.get("action") == "REQUEST_REVISION":
             requests.append({"kind": "sales", "order_id": oid, "by": _int(h.get("by_user_id")), "t": _ts(h.get("at")),
-                             "req": h, "cancelled": False})
+                             "req": h, "cancelled": False, "event_key": _event_key(idx, h)})
         elif h.get("action") == "REVISION_CANCELLED":
             cancel = {"kind": "cancel", "order_id": oid, "by": _int(h.get("by_user_id")), "t": _ts(h.get("at")), "req": h}
             cancels.append(cancel)
@@ -105,6 +105,12 @@ def _sales_requests(oid: int, order: Mapping[str, Any]) -> tuple[list[dict[str, 
                 requests.append({"kind": "sales", "order_id": oid, "by": _int(inner.get("by_user_id")),
                                  "t": _ts(inner.get("at")), "req": inner, "cancelled": True, "cancel": cancel})
     return requests, cancels
+
+
+def _event_key(idx: int, h: Mapping[str, Any]) -> str:
+    """작업실 상세의 이력 줄 열쇠(``workbench._build_detail_history`` 와 같은 꼴) — ``?event_id=`` 로 그 요청 카드를 강조한다."""
+    at = str(h.get("transferred_at") or h.get("at") or h.get("updated_at") or "").strip()
+    return f"{idx}:{str(h.get('action') or '').strip()}:{at}:{h.get('by_user_id') or ''}"
 
 
 def _is_edit_note(note: Mapping[str, Any]) -> bool:
@@ -353,7 +359,11 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
 
 
 def _open_url(oid: Any, src: str, cand: Optional[Mapping[str, Any]]) -> str:
-    """작업실 상세 주소. 공장 요청 줄은 그 요청 번호를 ``&fix=`` 로 실어 작업실이 그 공장 카드로 스크롤 · 강조하게 한다(번호 없으면 칸만 연다)."""
+    """작업실 상세 주소. 공장 요청 줄은 요청 번호를 ``&fix=``, 영업 · 협력사 요청 줄은 이력 열쇠를 ``&event_id=`` 로 실어
+    작업실이 그 카드로 스크롤 · 강조하게 한다(못 찾으면 칸만 연다)."""
     url = f"/erp/drawing-workbench/{oid}?tab=requests"
     fix_id = str(cand["req"].get("id") or "").strip() if cand and src == "factory" else ""
-    return f"{url}&fix={quote(fix_id, safe='')}" if fix_id else url
+    if fix_id:
+        return f"{url}&fix={quote(fix_id, safe='')}"
+    event_key = (cand or {}).get("event_key") if src in ("sales", "partner") else None
+    return f"{url}&event_id={quote(event_key, safe='')}" if event_key else url
