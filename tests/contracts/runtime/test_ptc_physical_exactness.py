@@ -119,6 +119,8 @@ _PTC_FOMS_SERVICES_COMMON_ALLOWLIST: frozenset[str] = frozenset(
         # PERF P3-6: jsonb 투영 공용 조각(네이버 처리 목록·정산 모집단이 같이 쓴다)
         "jsonb_projection.py",
         "map_generator.py",
+        # 2026-12-20: 팀 · 사람별 보이는 메뉴 판정(설계서 2026-12-20-team-menu-choice)
+        "menu_choice.py",
         # HB-S1: 테이블 단위 쓰기 버전 카운터(세션 훅 신호원, 읽는 쪽은 S2)
         "table_version_counter.py",
         # TEMPLATE-WARM-01: 부팅 때 무거운 Jinja 템플릿 선컴파일(배포 직후 첫 방문자 몫)
