@@ -23,6 +23,14 @@ def current_as_content_text(sd: dict[str, Any]) -> str:
     if memo_text:
         return memo_text
 
+    return as_reception_text(sd)
+
+
+def as_reception_text(sd: dict[str, Any]) -> str:
+    """지금 AS 건의 접수 내용(= AS 사유)만 — 메모는 빼고 접수 → 옛 ``shipment.as_content`` 순.
+
+    메모에는 입금 · 금액 같은 사무실 글이 섞여서, 생산 날짜 장의 'AS' 묶음 사유 칸은 이것을 쓴다(2026-12-21).
+    """
     reception = current_reception_entry(sd) or {}
     reception_text = as_content_html_to_text(reception.get("text"), already_sanitized=True)
     if reception_text:

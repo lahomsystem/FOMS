@@ -29,7 +29,7 @@ from foms.services.construction.as_visit_drawings import as_drawing_items, offic
 from foms.services.construction_read_model import CONSTRUCTION_ALL_STAGE_CODES
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders import remake_state as rs
-from foms.services.orders.as_content_text import current_as_content_text
+from foms.services.orders.as_content_text import as_reception_text
 from foms.services.orders.schedule_row_kind import (
     AS_ORDER_STATUSES, SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status,
 )
@@ -153,10 +153,10 @@ def _remake_row(order: Order, day: datetime.date, today: datetime.date, lang: st
 
 
 def _as_row(order: Order, day: datetime.date, today: datetime.date) -> dict[str, Any]:
-    """AS 줄 — 품목 = 그날 품목, 사유 = AS 내용(``as_row`` 와 같은 글)."""
+    """AS 줄 — 품목 = 그날 품목, 사유 = AS 접수 내용(메모는 금액 · 입금 글이 섞여 뺀다)."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     label = _production_product_label(visible_items_for_dates(order, day.isoformat())) or str(order.product or "").strip()
-    text = " ".join(str(current_as_content_text(sd) or "").split())
+    text = " ".join(str(as_reception_text(sd) or "").split())
     if len(text) > _WHY_CAP:
         text = text[:_WHY_CAP].rstrip() + "…"
     row = _base(order, day, today, AS_VIEW, label, [{"t": text, "raw": True}] if text else [])
