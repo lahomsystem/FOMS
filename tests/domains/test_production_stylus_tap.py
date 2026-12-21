@@ -22,7 +22,7 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261209a"
+PIN = "20261221a"
 TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
 LANG_TAG = '<script src="/static/js/production/foms-production-lang.js?v=20261209a" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
 
@@ -183,3 +183,19 @@ def test_공장_태블릿_펜_꼴_뗀_뒤_약한_필압으로_멀어져도_찍�
         assert out[c["name"]]["before_up"] == {c["target"]: 1}  # 필압이 약해진 때 바로(up 을 기다리지 않는다)
         assert out[c["name"]]["counts"]["move"] == 0 and out[c["name"]]["counts"]["early"] == 1
     assert _run(cases, load=False)["drift"]["fired"] == {}  # 옛 코드(브라우저 click 없음)는 안 찍힌다
+
+
+def test_저장_뒤_보기_칸_단추도_공장_펜으로_눌린다_끌기로_뺏기지_않는다_1221():
+    """12-21 사장님 "도면 펜으로 수정 후 이 버튼이 바로 안 눌러 져" · "펜으로 안 눌러지네" — 보기 칸([도면팀에 수정 요청] ·
+    [도면 수정 요청])은 끌기가 되는 자리라, 떠서 온 펜이 흔들리면 브라우저가 끌기로 가져갔다(pointercancel 뒤 pointermove 없음)."""
+    cases = [
+        {"name": "view_take", "scene": "cards", "target": "take", "slop": True, "down": 0.07, "drift": 60},
+        {"name": "view_open_float", "scene": "cards", "target": "open", "slop": True, "float": [20, 6], "down": 0.07, "drift": 50},
+    ]
+    out = _run(cases, search="?pendebug=1")
+    for c in cases:
+        assert out[c["name"]]["fired"] == {c["target"]: 1}, (c["name"], out[c["name"]]["fired"], out[c["name"]]["counts"])
+    old = _run(cases, load=False)
+    assert all(old[c["name"]]["fired"] == {} for c in cases)  # 옛 코드는 끌기로 뺏겨 안 눌렸다(회귀 기준)
+    finger = _run([{"name": "finger", "scene": "cards", "target": "take", "way": "touch", "slop": True, "jitter": 30}])
+    assert finger["finger"]["fired"] == {}  # 손가락 끌기는 막지 않는다(손가락은 그대로 밀린다)

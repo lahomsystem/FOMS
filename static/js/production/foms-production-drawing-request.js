@@ -280,7 +280,7 @@
     var pick = t.closest('[data-pp-rq-no]');
     if (pick) {
       var no = Number(pick.getAttribute('data-pp-rq-no'));
-      state.picked[no] = state.opts.length === 1 || !state.picked[no]; // 한 장뿐이면 눌러도 안 풀린다(풀면 "수정할 도면을 골라 주세요."만 떴다)
+      state.picked = {}; state.picked[no] = true; // 누른 한 장만 골라진다(12-21 사장님 "2장 다 선택 되는 버그" · 시안 ⑤) — 눌러도 안 풀려 "수정할 도면을 골라 주세요."로 막히지 않는다
       renderPicks();
       showError('');
       return;

@@ -62,7 +62,9 @@ def test_board_request_dialog_end_to_end(client, cohort, tmp_path):
                                     "uploads": ["413", photo("a.jpg"), photo("b.jpg")]})
     assert out["opened"] is True and out["who"].endswith(f"#{seed.id}")
     assert out["picks"] == [["도면 1", "false"], ["도면 2", "true"], ["도면 3", "false"]]   # 누른 장 미리 · 자기 공장 장만
-    assert out["noNote"] == "사유를 적어 주세요." and out["noPick"] == "수정할 도면을 골라 주세요." and out["callsBeforePick"] == 0
+    assert out["noNote"] == "사유를 적어 주세요." and out["callsBeforePick"] == 0
+    assert out["samePick"] == [["도면 1", "false"], ["도면 2", "true"], ["도면 3", "false"]]   # 다시 눌러도 안 풀림
+    assert out["switched"] == [["도면 1", "true"], ["도면 2", "false"], ["도면 3", "false"]]   # 누른 한 장만(12-21)
     assert out["tooMany"] == "사진은 3장까지 올릴 수 있어요." and out["sendDisabledWhileUploading"] is True
     assert out["tooBig"] == "사진이 너무 커요. 크기를 줄여 올려 주세요." and out["thumbsAfterBig"] == 0   # 413 = 지금 글, 창은 안 죽음
     assert out["thumbs"] == 2 and len(out["uploadCalls"]) == 2
@@ -107,3 +109,11 @@ def test_workbench_check_and_reject_dialog(client, tmp_path):
         (f"/api/orders/{oid}/drawing/fix/requests/fr_w1/reject", {"note": "실측과 같아요"}),
         (f"/api/orders/{oid}/drawing/fix/requests/fr_w1/check", {"checked": True}),
     ]
+
+
+def test_rq_pick_selects_only_the_tapped_sheet_1221():
+    """12-21 사장님 "수정 화면에서 도면이 2장이 있으면 2장 다 선택 되는 버그" — 누른 한 장만 골라진다(시안 ⑤)."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[2] / "static" / "js" / "production" / "foms-production-drawing-request.js").read_text(encoding="utf-8")
+    assert "state.picked = {}; state.picked[no] = true;" in js
+    assert "!state.picked[no]" not in js

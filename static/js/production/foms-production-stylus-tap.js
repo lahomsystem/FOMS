@@ -126,6 +126,13 @@
   function onCancel(e) { // 브라우저가 끌기로 가져갔다 — 뗀 자리는 touchend 로 본다(펜도 터치 사건을 낸다)
     if (cand && e.pointerId === cand.id) { cand.cancelled = true; press(cand.el, false); }
   }
+  function onTouchStart(e) { // 12-21 저장 뒤 단추가 펜으로 안 눌림 — 보기 칸은 끌기가 되는 자리라, 떠서 온 펜이 몇 px 흔들리면 브라우저가 끌기로
+    // 가져가(pointercancel) 필압 길이 끊겼다. 펜이 단추를 잡은 누름이면 끌기를 막아 pointermove · pointerup 이 끝까지 오게 한다(손가락 · 손바닥은 그대로)
+    if (!cand || cand.cancelled || !e.cancelable) { return; }
+    var t = e.changedTouches && e.changedTouches[0];
+    if (t && t.touchType && t.touchType !== 'stylus') { return; }
+    e.preventDefault();
+  }
   function onTouchEnd(e) {
     if (!cand || !cand.cancelled) { return; }
     var t = e.changedTouches && e.changedTouches[0];
@@ -150,6 +157,7 @@
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onCancel);
+    document.addEventListener('touchstart', onTouchStart, { passive: false });
     document.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('contextmenu', onMenu);
     document.addEventListener('keydown', function () { guard = null; });
