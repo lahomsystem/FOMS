@@ -5,6 +5,7 @@ erp.py에서 분리 (Phase 4-2). shipment 대시보드·설정 페이지·API에
 from __future__ import annotations
 
 import json
+import logging
 import os
 
 from flask import g, has_request_context
@@ -33,6 +34,8 @@ __all__ = [
     "save_erp_shipment_settings",
 ]
 
+
+logger = logging.getLogger(__name__)
 
 ERP_SHIPMENT_SETTINGS_KEY = 'erp_shipment_settings'
 ERP_SHIPMENT_SETTINGS_PATH = os.path.join('data', 'erp_shipment_settings.json')
@@ -404,5 +407,6 @@ def orderer_select_options() -> list[str]:
     try:
         settings = load_erp_shipment_settings() or {}
     except Exception:  # noqa: BLE001 - 선택지 때문에 주문 화면이 깨지면 안 된다
+        logger.warning('발주사 선택지 조회 실패 — 기본 선택지로 그린다', exc_info=True)
         settings = {}
     return normalize_orderer_options(settings.get('orderer_options'))
