@@ -122,7 +122,7 @@ def _item_line(day: str, ln: Mapping[str, Any], show_all: bool) -> dict[str, Any
     if show_all and ln.get("unit_price") is not None and not edited and mine:   # 고친 줄은 금액만(지금 명세서와 같음)
         out["unit_price"] = won(ln.get("unit_price"))
         meta += f" × {out['unit_price']}"
-    out["meta"] = meta
+    out["meta"] = meta + (" · 재시공이라 절반" if ln.get("remake_half") else "")
     return out
 
 
