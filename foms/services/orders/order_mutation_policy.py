@@ -238,6 +238,9 @@ POLICY_REGISTRY: dict[str, Policy] = {
     # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08-drawing-remove-one-before-confirm, 사장님 승인): 도면팀 · 영업 · 관리자(ADMIN · MANAGER).
     "DRAWING_REMOVE_ONE": _p("DRAWING_REMOVE_ONE", teams=("DRAWING", "SALES"),
                              description="컨펌 전 도면 한 장 빼기(drawing/files/remove) — DRAWING/SALES team-wide + ADMIN/MANAGER(2026-12-08)."),
+    # 고객컨펌 완료(사장님 지시 2026-12-21): 도면팀은 담당이 아니어도 모든 주문에서 할 수 있다. 세부 판정은 핸들러.
+    "DRAWING_RECEIPT": _p("DRAWING_RECEIPT", teams=("CS", "SALES", "DRAWING"),
+                          description="고객컨펌 완료(confirm-drawing-receipt) — CS/SALES/DRAWING team-wide + ADMIN/MANAGER(2026-12-21)."),
 
     # --- 출고/물류 (§2.1 line 165, STAFF/SHIPMENT) --------------------------
     "SHIPMENT_EDIT": _p("SHIPMENT_EDIT", teams=("CS", "SALES", "SHIPMENT"),

@@ -15,6 +15,7 @@ from models import Order, OrderAssignment, User
 from tests.support.session_login import login_user as _login
 from functools import partial
 from tests.support.users import create_user
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _make_user = partial(create_user, password="pass", role="STAFF", team="SALES")
 
@@ -205,3 +206,28 @@ def test_대조군_생산팀은_여전히_403(client):
     assert res.status_code == 403
     db_session.expire_all()
     assert db_session.get(Order, order_id).structured_data["drawing_status"] == "TRANSFERRED"
+
+
+
+def test_정책_가드를_켜도_도면팀은_고객컨펌_완료_200(client, policy_on):
+    """운영처럼 정책 가드를 켠다 — 예전엔 길 표가 ERP_EDIT(CS · 영업만)라 '이 작업 권한이 없는 팀입니다.' 로 막혔다."""
+    owner = _make_user("f9_owner_pol")
+    drawer = _make_user("f9_drawer_pol", team="DRAWING", name="도면팀원2")
+    order_id = _create_owned_order(owner)
+
+    _login(client, drawer)
+    res = _confirm(client, order_id)
+    assert res.status_code == 200, res.get_json()
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).structured_data["drawing_status"] == "CONFIRMED"
+
+
+def test_정책_가드를_켜도_대조군_생산팀은_403(client, policy_on):
+    owner = _make_user("f9_owner_pol2")
+    worker = _make_user("f9_prod_pol", team="PRODUCTION", name="생산팀원2")
+    order_id = _create_owned_order(owner)
+
+    _login(client, worker)
+    denied = _confirm(client, order_id)
+    assert denied.status_code == 403
+    assert denied.headers.get("X-Auth-Policy") == "denied"
