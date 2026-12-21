@@ -572,7 +572,7 @@
     },
     "erp_orders_draftsman.api_order_confirm_drawing_receipt": {
       "mode": "guard",
-      "policy_id": "ERP_EDIT",
+      "policy_id": "DRAWING_RECEIPT",
       "rule": "/api/orders/<int:order_id>/confirm-drawing-receipt"
     },
     "erp_orders_draftsman.api_orders_batch_assign_draftsman": {
