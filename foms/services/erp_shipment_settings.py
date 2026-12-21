@@ -228,6 +228,8 @@ def _project_loaded_settings(data):
         'construction_time': legacy.get('construction_time', []),
         'drawing_manager': legacy.get('drawing_manager', []),
         'drawing_manager_en': normalize_drawing_manager_en(legacy.get('drawing_manager_en', {})),
+        # 도면 담당 전화(사장님 2026-12-21) — {이름: 번호}. 시공팀 폰 세부 창 '도면 담당' 전화 걸기.
+        'drawing_manager_phone': dict(legacy.get('drawing_manager_phone') or {}),
         'measurement_manager': normalize_measurement_managers(legacy.get('measurement_manager', [])),
         'construction_workers': normalize_erp_shipment_workers(legacy.get('construction_workers', [])),
         # AS 기사 — 출고 스케줄 AS 줄 이름판 · AS 탭 고르기 목록(시공자와 따로, 자수 · 인원 계산에는 안 든다).
@@ -311,6 +313,7 @@ def load_erp_shipment_settings():
         'construction_time': [],
         'drawing_manager': [],
         'drawing_manager_en': {},
+        'drawing_manager_phone': {},
         'measurement_manager': [],
         'construction_workers': [],
         'separate_installers': [],

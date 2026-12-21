@@ -50,6 +50,7 @@
             <li class="list-group-item d-flex gap-2 align-items-center px-0 drawing-manager-row">
               <input type="text" class="form-control form-control-sm setting-input setting-dm-name" data-key="drawing_manager" value="{{ v }}" placeholder="도면담당자">
               <input type="text" class="form-control form-control-sm setting-dm-en" value="{{ (settings.drawing_manager_en or {}).get(v, '') }}" placeholder="영문 이름 (DREW 표기)">
+              <input type="text" class="form-control form-control-sm setting-dm-phone" value="{{ (settings.drawing_manager_phone or {}).get(v, '') }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
               <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
             </li>
             {% endfor %}
@@ -247,7 +248,8 @@
         var enInp = li.querySelector('.setting-dm-en');
         var nameVal = nameInp ? nameInp.value.trim() : '';
         if (!nameVal) return;
-        out.drawing_managers.push({ name: nameVal, english_name: enInp ? enInp.value.trim() : '' });
+        var dmPhoneInp = li.querySelector('.setting-dm-phone');
+        out.drawing_managers.push({ name: nameVal, english_name: enInp ? enInp.value.trim() : '', phone: dmPhoneInp ? dmPhoneInp.value.trim() : '' });
       });
     }
     var mmUl = document.getElementById('list-measurement_manager');
@@ -364,6 +366,7 @@
         li.className = 'list-group-item d-flex gap-2 align-items-center px-0 drawing-manager-row';
         li.innerHTML = '<input type="text" class="form-control form-control-sm setting-input setting-dm-name" data-key="drawing_manager" value="" placeholder="도면담당자">' +
           '<input type="text" class="form-control form-control-sm setting-dm-en" value="" placeholder="영문 이름 (DREW 표기)">' +
+          '<input type="text" class="form-control form-control-sm setting-dm-phone" value="" placeholder="전화번호" inputmode="tel" autocomplete="tel">' +
           '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
       } else if (key === 'separate_installers') {
         li.className = 'list-group-item d-flex gap-2 align-items-center px-0 separate-installer-row';
