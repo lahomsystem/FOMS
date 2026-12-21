@@ -58,7 +58,7 @@ from typing import Any
 
 from flask import Blueprint, g, jsonify
 
-from db import get_db
+from db import get_db, relax_statement_timeout
 from foms.services.orders.audit_as_axis_drift import audit_session
 from foms.services.orders.erp_flat_audit import AMBIGUOUS, SAFE, AuditReport, audit_orders
 
@@ -150,6 +150,9 @@ def drift_audit() -> tuple[Any, int]:
         return jsonify({"success": False, "error": "forbidden"}), 403
 
     session = get_db()
+    # 주문 전체를 두 번 훑어 web 실행 상한(start.sh, 60초)을 넘을 수 있다 — 이 트랜잭션만 상한을 푼다.
+    # 바로 아래 rollback 이 트랜잭션을 닫으면 원래 상한으로 돌아간다.
+    relax_statement_timeout(session)
     started = time.perf_counter()
     as_axis = _as_axis_summary(session)
     erp_flat = _erp_flat_summary(session)

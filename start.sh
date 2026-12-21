@@ -24,5 +24,11 @@ if [ "$USE_RQ_WORKER" = "1" ]; then
   # 설계서: docs/specs/2026-09-29-worker-loop-supervisor-spec.md
   exec python tools/ops/worker_supervisor.py
 else
+  # web DB 연결 상한(db.py 가 PostgreSQL options 로 넘긴다). 이미 env 에 있으면 그 값, 없으면
+  # 쿼리 한 번 60초 · 트랜잭션을 연 채 쉬는 시간 5분. 0 이면 끈다. web 갈래에서만 준다 — WORKER · SIDEFX ·
+  # cron · predeploy 는 오래 걸리는 일이 있어 상한을 두지 않는다.
+  # 설계서: docs/specs/2026-12-21-railway-risk-three-bundles_SPEC.md 3.1
+  export FOMS_DB_STATEMENT_TIMEOUT_MS="${FOMS_DB_STATEMENT_TIMEOUT_MS:-60000}"
+  export FOMS_DB_IDLE_IN_TX_TIMEOUT_MS="${FOMS_DB_IDLE_IN_TX_TIMEOUT_MS:-300000}"
   exec gunicorn -k gevent -w 2 --timeout 120 --graceful-timeout 30 --keep-alive 5 --access-logfile - --bind "0.0.0.0:${PORT:-8080}" app:app
 fi

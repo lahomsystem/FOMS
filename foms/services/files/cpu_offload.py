@@ -21,6 +21,7 @@ T = TypeVar("T")
 _POOL_SIZE = 1
 _pool: Any = None
 _pool_lock = threading.Lock()
+_named_pools: dict[str, Any] = {}
 
 
 def _offload_enabled() -> bool:
@@ -45,6 +46,31 @@ def _get_pool() -> Any:
                 # hub.threadpool(DNS 등에 쓰임)과 따로 둔다.
                 _pool = ThreadPool(_POOL_SIZE)
     return _pool
+
+
+def _get_named_pool(name: str) -> Any:
+    """이름 붙은 전용 풀(스레드 하나)을 처음 부를 때 만든다. 공용 풀과 줄을 같이 서지 않는다."""
+    pool = _named_pools.get(name)
+    if pool is None:
+        with _pool_lock:
+            pool = _named_pools.get(name)
+            if pool is None:
+                from gevent.threadpool import ThreadPool
+
+                pool = ThreadPool(_POOL_SIZE)
+                _named_pools[name] = pool
+    return pool
+
+
+def run_cpu_dedicated(name: str, fn: Callable[..., T], *args: Any) -> T:
+    """:func:`run_cpu` 와 같되 ``name`` 전용 풀에서 돌린다.
+
+    오래 걸리는 일(공유 합본 그림)이 펜 메모 · HEIC 변환 · 도면 자르기와 한 스레드를 나눠 쓰며
+    그들을 줄 세우지 않게 한다. 패치되지 않았거나 끄면 그 자리에서 부른다.
+    """
+    if not _offload_enabled() or not _threading_is_gevent_patched():
+        return fn(*args)
+    return _unwrap(_get_named_pool(name).spawn(_capture, fn, *args).get())
 
 
 def run_cpu(fn: Callable[..., T], *args: Any) -> T:
