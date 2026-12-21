@@ -37,9 +37,12 @@ def _payload() -> dict:
             "address": "", "phone": "", "remaining_summary": "", "as_content_text": "문짝 수평", "signature": None, "as_visit_date": ""}
     orders = [
         dict(base, id=6510, status="AS_RECEIVED", customer_name="시공뒤AS", construction_iso="2026-12-17", completed_at="2026-12-17 18:25",
-             this_week=True, construction_photos=[_photo(i, "construction") for i in range(1, 10)], photo_count=9, as_photo_count=0),
+             this_week=True, as_visit_date="2026-12-18", construction_photos=[_photo(i, "construction") for i in range(1, 10)], photo_count=9, as_photo_count=0),
         dict(base, id=6300, status="AS_RECEIVED", customer_name="시공전AS", construction_iso="2026-12-10", completed_at="",
              this_week=False, as_visit_date="2026-12-20", construction_photos=[_photo(30, "as")], photo_count=0, as_photo_count=1),
+        # 대조군(12-21 사장님 "그날 방문한 AS 만"): 방문일이 안 잡힌 AS 는 완료 탭 AS 칸에 없다(AS 탭에서만 본다)
+        dict(base, id=6400, status="AS_RECEIVED", customer_name="날짜미정AS", construction_iso="2026-12-11", completed_at="",
+             this_week=False, construction_photos=[], photo_count=0, as_photo_count=0),
     ]
     return {"success": True, "orders": orders, "as_visits": [],
             "data": {"view": "boss", "today": "2026-12-18", "week": {"total": 1, "done": 0, "as": 1, "left": 0, "label": ""},
@@ -81,7 +84,7 @@ def test_as_after_done_shows_construction_photos_in_real_browser() -> None:
         queue_ids = page.eval_on_selector_all("[data-cmp-queue] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
         as_ids = page.eval_on_selector_all("[data-cmp-asbox] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
         assert "6510" not in queue_ids and "6300" not in queue_ids  # AS 접수 집은 완료 칸에 없다
-        assert as_ids == ["6510", "6300"]
+        assert as_ids == ["6510", "6300"]  # 이번 주 방문 건만, 날짜 미정 6400 은 빠진다
 
         page.click("[data-cmp-asbox] [data-cmp-pick='6510']")
         detail = page.inner_text("[data-cmp-detail]")
