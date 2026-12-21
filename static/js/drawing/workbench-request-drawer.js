@@ -12,7 +12,7 @@
   'use strict';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', deadline: '마감' };
-  var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as', 'deadline'];
+  var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as']; // 마감 알림은 서랍에서 뺐다(사장님 12-21)
   var ST = { open: '미완료', done: '반영 완료', cancel: '요청 취소됨', 'new': '확인 전', seen: '확인함' };
   var REQ_SRC = { factory: 1, sales: 1, partner: 1 };
 

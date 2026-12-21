@@ -37,7 +37,9 @@ T_CONFIRMED = "DRAWING_CUSTOMER_CONFIRMED"
 T_ORDER_CHANGED = "ERP_ORDER_CHANGED"
 T_AS = ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION")
 T_DEADLINE = ("DRAWING_DEADLINE_DUE", "DRAWING_HANDOFF_DUE")
-TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, T_CONFIRMED, T_ORDER_CHANGED, *T_AS, *T_DEADLINE)
+#: 서랍이 읽는 알림 — 요청만(사장님 12-21 "주문 내용 변경 이런 잡스러운건 다 빼고, 수정 요청 등만" → 긴급 · AS 도 남김).
+#: 주문 내용 변경(T_ORDER_CHANGED) · 고객컨펌 완료(T_CONFIRMED) · 마감(T_DEADLINE)은 읽지 않는다.
+TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS)
 
 #: 주문 기록에서 읽는 JSONB 조각(쿼리 2 — 통째로 읽지 않는다).
 SD_PIECES: tuple[str, ...] = ("drawing_transfer_history", DRAWING_FIX_KEY, "assignments", "drawing_assignees",
