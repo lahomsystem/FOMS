@@ -142,5 +142,35 @@ def test_표시_세_단추는_기존_단추_꼴이고_인라인_스타일이_없
     assert "hidden" in row.split(">")[0] and "style=" not in row and 'class="pp-seg"' in TPL[TPL.index("data-pp-eraser-sizes") - 80:TPL.index("data-pp-eraser-sizes")]
     css = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encoding="utf-8")
     assert ".pp-wsl[hidden] { display: none; }" in css
-    assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}?v=20261220w" in TPL
+    assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}?v=20261222a" in TPL
     assert "pen-native.js') }}?v=20261220w" in TPL  # 12-20 w: 화이트 붓 · 네모 다리 · 12-19 밤 이어 붙이기 끔
+
+
+NODE_WIDTH = r"""
+var fs = require('fs');
+global.window = global; global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
+eval(fs.readFileSync(process.argv[2], 'utf8'));
+function el(a) { return { a: a || {}, value: '1', getAttribute: function (k) { return k in this.a ? this.a[k] : null; }, setAttribute: function (k, v) { this.a[k] = String(v); } }; }
+var range = el(), dot = el({ r: '2.5' }), v = { querySelector: function (s) { return s === '[data-pp-width-range]' ? range : s === '[data-pp-width-dot]' ? dot : null; } };
+var W = { pen: 8, marker: 20, white: 40 }, tool = 'pen';
+var ink = { get: function (k) { return k === 'width' ? W[tool] : tool; }, base: function () { return { w: 1000, h: 700 }; },
+  native: function () { return { s: { svg: { getBoundingClientRect: function () { return { width: 500 }; } } } }; } };
+var out = {};
+['pen', 'marker', 'white'].forEach(function (t) { tool = t; window.FomsPenErase.width(v, ink); out[t] = [dot.a.r, range.value]; });
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+def test_굵기_점이_도구마다_그_굵기를_따라간다(tmp_path) -> None:
+    """생산 펜 · 도면팀 펜이 같이 부르는 width() — 점 반지름 = 굵기 × 화면 배율(0.5) ÷ 2, 밀대 값도 맞춘다(12 상한)."""
+    script = tmp_path / "width_unit.js"
+    script.write_text(NODE_WIDTH, encoding="utf-8")
+    res = subprocess.run(["node", str(script), str(JS / "foms-production-pen-erase.js")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(res.stdout.strip().splitlines()[-1]) == {"pen": ["2", "8"], "marker": ["5", "20"], "white": ["10", "40"]}
+
+
+def test_도면팀_펜_화면도_같은_점_갱신을_부른다() -> None:
+    final = (ROOT / "static/js/drawing/foms-drawing-final-pen.js").read_text(encoding="utf-8")
+    assert "FomsPenErase.width(v, ink)" in final and "FomsPenErase.width(v, ink)" in (JS / "foms-production-pen.js").read_text(encoding="utf-8")

@@ -51,13 +51,7 @@
   }
   function put(el, k, val) { if (el && el[k] !== val) { el[k] = val; } } // 값이 달라질 때만 쓴다(펜을 뗄 때마다 sync — 같은 값 쓰기도 화면을 다시 그리게 한다)
   // 굵기 밀대(12-16 사장님 "밀대 하나") — 밀대 값 · 옆 점 반지름(= 지금 화면에서 그어질 실제 굵기 ÷ 2)을 맞춘다
-  function widthShow(v, ink) {
-    var w = ink.get('width'), range = q(v, '[data-pp-width-range]'), dot = q(v, '[data-pp-width-dot]'), svg = ink.native().s.svg;
-    if (range && String(range.value) !== String(w)) { range.value = String(w); }
-    var rw = svg && svg.getBoundingClientRect ? svg.getBoundingClientRect().width : 0;
-    var r = String(Math.round(Math.max(0.5, Math.min(12, w * (rw > 0 ? rw / ink.base().w : 1) / 2)) * 100) / 100);
-    if (dot && dot.getAttribute('r') !== r) { dot.setAttribute('r', r); }
-  }
+  function widthShow(v, ink) { window.FomsPenErase.width(v, ink); } // 본문은 pen-erase.js(도면팀 펜과 같이 쓴다)
   function press(box, name, value) {
     toArr(box.querySelectorAll('[' + name + ']')).forEach(function (b) {
       var on = String(b.getAttribute(name) === String(value));

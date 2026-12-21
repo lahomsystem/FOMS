@@ -61,5 +61,15 @@
     Array.prototype.forEach.call(v.querySelectorAll('[data-pp-eraser]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pp-eraser') === key ? 'true' : 'false'); });
   }
 
-  window.FomsPenErase = { SIZES: SIZES, has: has, load: load, save: save, hits: hits, at: at, sync: sync };
+  // 굵기 밀대(12-16 "밀대 하나") — 밀대 값 · 옆 점 반지름(= 지금 화면에서 그어질 실제 굵기 ÷ 2)을 맞춘다. 생산 펜 · 도면팀 펜이 같이 부른다(도구를 바꿀 때도 sync 가 부른다)
+  function width(v, ink) {
+    var w = ink.get('width'), range = v.querySelector('[data-pp-width-range]'), dot = v.querySelector('[data-pp-width-dot]');
+    var nat = ink.native ? ink.native() : null, svg = nat && nat.s ? nat.s.svg : null;
+    if (range && String(range.value) !== String(w)) { range.value = String(w); }
+    var rw = svg && svg.getBoundingClientRect ? svg.getBoundingClientRect().width : 0;
+    var r = String(Math.round(Math.max(0.5, Math.min(12, w * (rw > 0 ? rw / ink.base().w : 1) / 2)) * 100) / 100);
+    if (dot && dot.getAttribute('r') !== r) { dot.setAttribute('r', r); }
+  }
+
+  window.FomsPenErase = { SIZES: SIZES, has: has, load: load, save: save, hits: hits, at: at, sync: sync, width: width };
 })();

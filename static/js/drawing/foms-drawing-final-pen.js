@@ -98,8 +98,7 @@
     press('data-pp-color', ink.get('color'));
     q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'white'); // 형광펜은 색 단추 자리에 형광 세 색(pen-white.js)
     if (window.FomsPenErase) { window.FomsPenErase.sync(v, tool, ink.get('eraser'), ink.get('wmode')); } // 밀대 범위가 먼저 바뀌게 값 앞
-    var range = q(v, '[data-pp-width-range]');
-    if (range && String(range.value) !== String(ink.get('width'))) { range.value = String(ink.get('width')); }
+    if (window.FomsPenErase) { window.FomsPenErase.width(v, ink); } // 밀대 값 · 옆 점 크기(생산 펜과 같은 길)
   }
   function drawSheets() { // [도면 1 · 도면 2 · 도면 3] — 저장한 장에는 점
     var box = q(cur.v, '[data-dw-fp-sheets]');
