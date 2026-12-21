@@ -7,12 +7,13 @@
 startCommand = "sh start.sh"
 
 # 마이그레이션을 배포당 1회 실행(replica 부팅 경로에서 분리) → cold-start 직렬화 제거.
-# predeploy.sh는 USE_RQ_WORKER=1(worker)이면 스스로 스킵하므로 공유 config로 안전.
+# 이 파일은 web 서비스만 쓴다. worker · sidefx · cron 은 각자 railway-*.toml 에서
+# `sh predeploy.sh wait <이름>` 으로 스키마가 올라올 때까지만 기다린다.
 # 상세: predeploy.sh, start.sh 주석.
 preDeployCommand = "sh predeploy.sh"
 
 # 주의: healthcheckPath는 이 공유 railway.toml에 넣지 않는다.
-# worker/cron 서비스도 이 파일을 상속받는데 HTTP 서버가 없어 healthcheck가
-# 영구 실패 → 배포가 블록된다. 따라서 healthcheckPath="/healthz"는
-# web 서비스(FOMS-DEV=FOMS, FOMS-PRODUCTION=web)에만 대시보드에서 설정한다.
+# 다른 서비스(worker · sidefx · cron)는 각자 railway-*.toml 을 쓰므로 이 파일을 상속하지
+# 않는다. 그래도 healthcheckPath="/healthz"는 web 서비스(FOMS-DEV=FOMS,
+# FOMS-PRODUCTION=web)에만 대시보드에서 설정한다.
 # (Service > Settings > Deploy > Health Check Path)

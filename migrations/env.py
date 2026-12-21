@@ -65,6 +65,7 @@ sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), '..'
 from db import Base
 from models import Order, User, AccessLog, SecurityLog, OrderDraft
 from foms.services.db_url_resolver import sqlalchemy_url
+from migrations.ddl_helpers import acquire_advisory_lock, migration_connect_args
 target_metadata = Base.metadata
 
 _POSTGRES_ALEMBIC_LOCK_ID = 782364901234567890
@@ -124,12 +125,17 @@ def run_migrations_online() -> None:
 
     """
     # env 기반 URL을 alembic config에 주입 (Railway 대응)
-    config.set_main_option("sqlalchemy.url", _get_database_url())
+    url = _get_database_url()
+    config.set_main_option("sqlalchemy.url", url)
 
+    # PostgreSQL 이면 연결 options 로 lock_timeout · statement_timeout 을 준다(0 이면 안 준다).
+    # SET 과 달리 트랜잭션이 되돌려져도 남고, ddl_helpers 의 RESET 기준값이 된다(설계서 2.3).
+    # 주소에 ?options= 가 있으면 덮지 않고 합친다(주소 쪽이 이긴다, db.apply_session_limits 와 같은 규칙).
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=migration_connect_args(url),
     )
 
     with connectable.connect() as connection:
@@ -139,28 +145,31 @@ def run_migrations_online() -> None:
         # 주의: 과거 pg_advisory_xact_lock(트랜잭션 레벨)은 CONCURRENTLY 마이그레이션이
         # 내부에서 COMMIT(_run_concurrently)을 실행하는 순간 즉시 해제되어, 이후 인덱스
         # 빌드가 락 없이 replica 간 레이스를 일으켜 INVALID 인덱스를 남겼다.
-        # 세션 레벨(pg_advisory_lock)은 내부 COMMIT을 넘어 유지되므로 upgrade 전체를
-        # 한 replica로 직렬화한다. 명시적 unlock(+연결 종료)으로 해제한다.
+        # 세션 레벨은 내부 COMMIT을 넘어 유지되므로 upgrade 전체를 한 replica로 직렬화한다.
+        # 끝없이 기다리지 않게 pg_try_advisory_lock 을 2초마다 시도하고(로그는 30초마다), 상한
+        # (FOMS_ALEMBIC_LOCK_WAIT_SECONDS, 기본 600초)을 넘으면 쥔 쪽 pid · 나이를 찍고 실패한다.
         if is_postgres:
             print("[ALEMBIC] Waiting for PostgreSQL migration advisory lock (session-level)...")
-            connection.execute(
-                text("SELECT pg_advisory_lock(:lock_id)"),
-                {"lock_id": _POSTGRES_ALEMBIC_LOCK_ID},
-            )
-            connection.commit()  # 락 획득 구문의 암묵 트랜잭션 종료(세션 락은 유지됨)
+            acquire_advisory_lock(connection, _POSTGRES_ALEMBIC_LOCK_ID)
             print("[ALEMBIC] PostgreSQL migration advisory lock acquired.")
 
         try:
+            # 마이그레이션마다 따로 커밋한다 — 한 마이그레이션의 SET LOCAL 이 뒤 것에 새지 않고,
+            # 뒤 것이 실패해도 앞서 끝난 것은 남아 다시 올릴 때 멈춘 데서 이어 간다.
             context.configure(
                 connection=connection,
                 target_metadata=target_metadata,
                 include_name=_include_name,
+                transaction_per_migration=True,
             )
 
             with context.begin_transaction():
                 context.run_migrations()
         finally:
             if is_postgres:
+                # 실패한 트랜잭션이 열려 있으면 unlock 이 InFailedSqlTransaction 으로 죽어 본래 오류를 가린다.
+                if connection.in_transaction():
+                    connection.rollback()
                 connection.execute(
                     text("SELECT pg_advisory_unlock(:lock_id)"),
                     {"lock_id": _POSTGRES_ALEMBIC_LOCK_ID},
