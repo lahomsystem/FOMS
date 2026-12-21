@@ -27,11 +27,15 @@ def test_get_routing_group_id_blocks_retired_group(monkeypatch) -> None:
         raise AssertionError("retired ChannelTalk group should be blocked")
 
 
-def test_get_routing_group_id_falls_back_to_production_groups(monkeypatch) -> None:
+def test_get_routing_group_id_has_no_default_groups(monkeypatch) -> None:
     monkeypatch.delenv("CHANNEL_GROUP_DRAWING", raising=False)
     monkeypatch.delenv("CHANNEL_GROUP_MEASUREMENT", raising=False)
-    assert channel_policy.get_routing_group_id("manual", {"push_kind": "drawing"}) == "229625"
-    assert channel_policy.get_routing_group_id("manual", {"push_kind": "measurement"}) == "209990"
+    for kind in ("drawing", "measurement"):
+        try:
+            channel_policy.get_routing_group_id("manual", {"push_kind": kind})
+        except channel_policy.ChannelGroupUnconfiguredError:
+            continue
+        raise AssertionError("방 번호가 없으면 오류여야 한다")
 
 
 def test_get_routing_group_id_routes_measure_room_to_own_group(monkeypatch) -> None:
@@ -41,7 +45,12 @@ def test_get_routing_group_id_routes_measure_room_to_own_group(monkeypatch) -> N
     assert channel_policy.get_routing_group_id("manual", {"push_kind": "measure_room"}) == "room-grp"
 
     monkeypatch.delenv("CHANNEL_GROUP_MEASURE_ROOM", raising=False)
-    assert channel_policy.get_routing_group_id("manual", {"push_kind": "measure_room"}) == "229923"
+    try:
+        channel_policy.get_routing_group_id("manual", {"push_kind": "measure_room"})
+    except channel_policy.ChannelGroupUnconfiguredError:
+        pass
+    else:
+        raise AssertionError("방 번호가 없으면 오류여야 한다")
 
 
 def test_dispatch_order_event_returns_failure_when_group_missing(monkeypatch) -> None:

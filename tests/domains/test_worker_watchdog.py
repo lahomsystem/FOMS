@@ -22,6 +22,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
+import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -349,10 +350,12 @@ def test_watchdog_runs_in_sidefx_not_in_the_worker_container():
     )
 
 
-def test_watchdog_is_gated_off_by_default():
-    """다른 루프와 같은 규율 — 기본 off, env 로 켠다."""
+def test_watchdog_is_on_by_default_and_only_zero_turns_it_off():
+    """기본 켬 — ``0`` 이어야 꺼진다(2026-12-21 · 꺼진 채 잊히던 빈틈)."""
     saved = os.environ.pop(worker_watchdog.ENABLED_ENV, None)
     try:
+        assert worker_watchdog.is_enabled() is True
+        os.environ[worker_watchdog.ENABLED_ENV] = "0"
         assert worker_watchdog.is_enabled() is False
         os.environ[worker_watchdog.ENABLED_ENV] = "1"
         assert worker_watchdog.is_enabled() is True
@@ -360,6 +363,92 @@ def test_watchdog_is_gated_off_by_default():
         os.environ.pop(worker_watchdog.ENABLED_ENV, None)
         if saved is not None:
             os.environ[worker_watchdog.ENABLED_ENV] = saved
+
+
+def test_watched_kinds_are_exactly_the_registry_worker_kinds():
+    """감시 목록 = 등록부에서 service=worker 인 종류 전부(손으로 적은 목록이 4종을 빠뜨렸다)."""
+    from foms.services.sidefx_worker import WORKER_KIND_SPECS
+
+    expected = {k for k, spec in WORKER_KIND_SPECS.items() if spec.service == "worker"}
+    assert set(worker_watchdog.WATCHED_KINDS) == expected
+    assert len(worker_watchdog.WATCHED_KINDS) == len(expected)
+    for kind in ("CS_LOOP", "CS_REALTIME", "CS_IMAGE_READ", "SHARE_CONSULT_SMS"):
+        assert kind in worker_watchdog.WATCHED_KINDS
+    assert "NIGHTLY_CRON" not in worker_watchdog.WATCHED_KINDS
+
+
+# --------------------------------------------------------------------------- #
+# 폐기 문턱 — 예전에 돌다 꺼진 루프의 묵은 행이 "멈춤" 에 붙어 진짜 멈춤을 가리지 않는다
+# --------------------------------------------------------------------------- #
+_DAY = 24 * 3600
+
+
+@pytest.fixture
+def _retired_env(monkeypatch):
+    monkeypatch.delenv(worker_watchdog.RETIRED_AFTER_ENV, raising=False)
+    worker_watchdog._LOGGED_RETIRED.clear()
+    yield monkeypatch
+    worker_watchdog._LOGGED_RETIRED.clear()
+
+
+def test_core_kinds_are_the_original_six_and_all_watched():
+    assert set(worker_watchdog.CORE_WATCHED_KINDS) == {
+        "RQ_WORKER", "NAVER_ORDER_SYNC", "NAVER_AUTO_DISPATCH", "NAVER_SETTLE_SYNC",
+        "NOTIFICATION_ESCALATION", "GEOCODE_SWEEP"}
+    assert set(worker_watchdog.CORE_WATCHED_KINDS) <= set(worker_watchdog.WATCHED_KINDS)
+
+
+def test_long_dead_non_core_loop_is_retired_not_stalled_and_logged_once(app, _retired_env, caplog):
+    """8일 넘게 소식 없는 CS_LOOP 는 꺼진 루프다 — 멈춤이 아니고, 로그는 한 번만."""
+    _beat("CS_LOOP", age_seconds=8 * _DAY)
+    with caplog.at_level("WARNING", logger=worker_watchdog.logger.name):
+        first = worker_watchdog.evaluate_worker_health(db_session, now=_NOW)
+        second = worker_watchdog.evaluate_worker_health(db_session, now=_NOW)
+    assert first["stalled"] is False and first["stale_kinds"] == []
+    assert first["retired_kinds"] == ["CS_LOOP"] == second["retired_kinds"]
+    assert len([r for r in caplog.records if "CS_LOOP" in r.getMessage()]) == 1
+
+
+def test_recently_stopped_non_core_loop_is_still_stalled(app, _retired_env):
+    """대조군 — 문턱(7일) 안에서 멎은 새 루프는 여전히 멈춤이다."""
+    _beat("CS_LOOP", age_seconds=1 * _DAY)
+    health = worker_watchdog.evaluate_worker_health(db_session, now=_NOW)
+    assert health["stalled"] is True and health["stale_kinds"] == ["CS_LOOP"]
+    assert health["retired_kinds"] == []
+
+
+def test_core_kind_is_never_retired_however_old(app, _retired_env):
+    """원래 감시하던 여섯은 30일이 묵어도 엄격하게 멈춤으로 센다."""
+    for kind in worker_watchdog.CORE_WATCHED_KINDS:
+        _beat(kind, age_seconds=30 * _DAY)
+    health = worker_watchdog.evaluate_worker_health(db_session, now=_NOW)
+    assert health["stalled"] is True
+    assert set(health["stale_kinds"]) == set(worker_watchdog.CORE_WATCHED_KINDS)
+    assert health["retired_kinds"] == []
+
+
+def test_retired_row_does_not_mask_a_real_stall_transition(app, _retired_env):
+    """묵은 행이 있어도 진짜 멈춤은 정상→멈춤 전이로 알린다(묵은 행 때문에 늘 멈춤이면 전이가 없다)."""
+    _admin()
+    _beat("CS_LOOP", age_seconds=20 * _DAY)
+    _beat(WORKER_KIND_RQ_WORKER, age_seconds=10)
+    first = worker_watchdog.run_watchdog_once(db_session, now=_NOW)
+    assert first["health"]["stalled"] is False and first["changed"] is False
+    _beat(WORKER_KIND_RQ_WORKER, age_seconds=_BUDGET + 600)
+    second = worker_watchdog.run_watchdog_once(db_session, now=_NOW)
+    assert second["health"]["stale_kinds"] == [WORKER_KIND_RQ_WORKER]
+    assert second["changed"] is True and second["notification_id"] is not None
+
+
+def test_retired_after_env_changes_the_threshold_and_bad_values_fall_back(app, _retired_env):
+    _beat("CS_LOOP", age_seconds=2 * 3600)  # 등록부 예산 2700초 밖, 기본 문턱(7일) 안
+    assert worker_watchdog.evaluate_worker_health(db_session, now=_NOW)["stale_kinds"] == ["CS_LOOP"]
+    _retired_env.setenv(worker_watchdog.RETIRED_AFTER_ENV, "3600")
+    health = worker_watchdog.evaluate_worker_health(db_session, now=_NOW)
+    assert health["stale_kinds"] == [] and health["retired_kinds"] == ["CS_LOOP"]
+    for bad in ("abc", "0", "-5", ""):
+        _retired_env.setenv(worker_watchdog.RETIRED_AFTER_ENV, bad)
+        assert worker_watchdog.retired_after_seconds() == worker_watchdog.DEFAULT_RETIRED_AFTER_SECONDS
 
 
 def test_push_does_not_go_through_the_queue():

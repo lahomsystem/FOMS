@@ -10,9 +10,35 @@ from __future__ import annotations
 import logging
 import subprocess
 import sys
+import types
+from datetime import datetime
+
+import pytest
 
 from tools.cron import nightly
 from tools.cron.nightly import NIGHTLY_STEPS, NightlyStep, main
+
+
+@pytest.fixture(autouse=True)
+def _fake_side_channels(monkeypatch):
+    """하트비트 · 스키마 확인 · Sentry 는 전부 가짜 — DB 도 바깥도 건드리지 않는다."""
+    rec = types.SimpleNamespace(heartbeats=[], sentry=[], flushes=0, schema_ok=True, heartbeat_error=None)
+
+    def _hb(phase, failed, step_count, duration, started_at=None):
+        if rec.heartbeat_error:
+            raise rec.heartbeat_error
+        rec.heartbeats.append({"phase": phase, "failed_steps": list(failed), "step_count": step_count,
+                               "duration_seconds": duration, "started_at": started_at})
+
+    monkeypatch.setattr(nightly, "write_heartbeat", _hb)
+    monkeypatch.setattr(nightly, "check_schema", lambda *a, **k: rec.schema_ok)
+    monkeypatch.setattr(nightly, "report_sentry", lambda m: rec.sentry.append(m))
+    monkeypatch.setattr(nightly, "flush_sentry", lambda: setattr(rec, "flushes", rec.flushes + 1))
+    return rec
+
+
+_REAL_CHECK_SCHEMA = nightly.check_schema
+_REAL_WRITE_HEARTBEAT = nightly.write_heartbeat
 
 
 class _FakeRunner:
@@ -102,3 +128,83 @@ def test_nightly_modules_import_without_the_flask_app() -> None:
         done = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=120)
         assert done.returncode == 0, f"{module}: {done.stderr[-800:]}"
+
+
+def test_failed_step_reports_sentry_once_and_names_it_in_final_heartbeat(_fake_side_channels) -> None:
+    rec = _fake_side_channels
+    assert main(runner=_FakeRunner({"purge_audit_logs.py": 3})) == 1
+    assert len(rec.sentry) == 1 and "purge_audit_logs" in rec.sentry[0] and "rc=3" in rec.sentry[0]
+    assert [h["phase"] for h in rec.heartbeats] == ["running", "done"]
+    assert rec.heartbeats[-1]["failed_steps"] == ["purge_audit_logs"]
+    assert rec.heartbeats[-1]["step_count"] == len(NIGHTLY_STEPS)
+    assert rec.heartbeats[0]["duration_seconds"] is None
+    assert rec.flushes == 1
+
+
+def test_all_success_sends_no_sentry(_fake_side_channels) -> None:
+    rec = _fake_side_channels
+    assert main(runner=_FakeRunner()) == 0
+    assert rec.sentry == []
+    assert rec.heartbeats[-1]["failed_steps"] == []
+    assert rec.flushes == 1
+
+
+def test_heartbeat_write_failure_does_not_stop_steps(_fake_side_channels) -> None:
+    rec = _fake_side_channels
+    rec.heartbeat_error = RuntimeError("db down")
+    runner = _FakeRunner()
+    assert main(runner=runner) == 0
+    assert len(runner.calls) == len(NIGHTLY_STEPS)
+    assert len(rec.sentry) == 2  # 시작 · 끝 하트비트 쓰기 실패
+
+
+def test_schema_behind_runs_no_step_and_fails(_fake_side_channels) -> None:
+    rec = _fake_side_channels
+    rec.schema_ok = False
+    runner = _FakeRunner()
+    assert main(runner=runner) == 1
+    assert runner.calls == []
+    assert rec.heartbeats[-1]["phase"] == "done"
+    assert rec.heartbeats[-1]["failed_steps"] == ["schema_wait"]
+    assert len(rec.sentry) == 1
+    assert rec.flushes == 1
+
+
+def test_running_heartbeat_carries_started_at_and_done_keeps_it(_fake_side_channels) -> None:
+    """시작 시각(ISO UTC)을 running 에 싣고 done 에도 그대로 둔다 — 신선도를 시작 시각부터 재기 위해서."""
+    rec = _fake_side_channels
+    assert main(runner=_FakeRunner()) == 0
+    first, last = rec.heartbeats[0], rec.heartbeats[-1]
+    assert first["started_at"] and first["started_at"] == last["started_at"]
+    parsed = datetime.fromisoformat(first["started_at"])
+    assert parsed.tzinfo is not None and parsed.utcoffset().total_seconds() == 0
+
+
+def test_schema_behind_done_heartbeat_keeps_started_at(_fake_side_channels) -> None:
+    rec = _fake_side_channels
+    rec.schema_ok = False
+    assert main(runner=_FakeRunner()) == 1
+    assert rec.heartbeats[0]["started_at"] == rec.heartbeats[-1]["started_at"] is not None
+
+
+def test_write_heartbeat_puts_started_at_in_payload(monkeypatch) -> None:
+    """실제 write_heartbeat 가 started_at 을 metadata 에 싣는다(DB 대신 upsert_heartbeat 가로채기)."""
+    import db
+    import foms.services.sidefx_worker as sw
+
+    seen: dict = {}
+    monkeypatch.setattr(db, "engine", object())
+    monkeypatch.setattr(sw, "upsert_heartbeat", lambda engine, kind, metadata=None, **kw: seen.update(
+        kind=kind, metadata=metadata))
+    _REAL_WRITE_HEARTBEAT("done", [], 7, 120, started_at="2026-12-20T17:00:00+00:00")
+    assert seen["kind"] == "NIGHTLY_CRON"
+    assert seen["metadata"]["started_at"] == "2026-12-20T17:00:00+00:00"
+    assert seen["metadata"]["phase"] == "done"
+
+
+def test_check_schema_uses_exit_code_of_wait_for_schema() -> None:
+    runner = _FakeRunner()
+    assert _REAL_CHECK_SCHEMA(runner) is True
+    cmd = runner.calls[0][0]
+    assert cmd[1].replace("\\", "/").endswith("tools/ops/wait_for_schema.py") and "--timeout" in cmd
+    assert _REAL_CHECK_SCHEMA(_FakeRunner({"wait_for_schema.py": 1})) is False

@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import html
+import logging
 import os
 from typing import Any, Dict, List
+
+from foms.platform.base_url import get_base_url
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "DEDUPE_WINDOWS",
@@ -25,7 +30,11 @@ RETIRED_CHANNEL_GROUP_IDS = frozenset({"554075"})
 MAX_MANUAL_ATTACHMENTS = 20
 
 
-class ChannelGroupRetiredError(RuntimeError):
+class ChannelGroupBlockedError(RuntimeError):
+    """채널톡 방으로 보낼 수 없을 때의 공통 부모(닫은 방 · 방 번호 미설정). 부르는 쪽은 '안 보냄 + 기록'으로 받는다."""
+
+
+class ChannelGroupRetiredError(ChannelGroupBlockedError):
     """Raised when a ChannelTalk push targets a retired team-chat group."""
 
     def __init__(self, group_id: str) -> None:
@@ -33,13 +42,34 @@ class ChannelGroupRetiredError(RuntimeError):
         super().__init__(f"ChannelTalk group {group_id} is retired")
 
 
+class ChannelGroupUnconfiguredError(ChannelGroupBlockedError):
+    """방 번호 환경변수가 없거나 비어 있다. 코드에 기본 방 번호를 두지 않는다(서비스마다 env 가 다르다)."""
+
+    def __init__(self, env_name: str) -> None:
+        self.env_name = env_name
+        self.group_id = ""
+        super().__init__(f"ChannelTalk group env {env_name} is not set")
+
+
+def _group_from_env(env_name: str) -> str:
+    """방 번호 환경변수를 읽는다. 없거나 비어 있으면 :class:`ChannelGroupUnconfiguredError`."""
+    value = (os.environ.get(env_name) or "").strip()
+    if not value:
+        raise ChannelGroupUnconfiguredError(env_name)
+    return value
+
+
 def is_retired_channel_group_id(group_id: Any) -> bool:
     """Return whether outbound push to ``group_id`` has been retired."""
     return str(group_id or "").strip() in RETIRED_CHANNEL_GROUP_IDS
 
 
-def _build_order_detail_link(order_id: Any) -> str:
-    erp_url = os.environ.get("FOMS_BASE_URL", "https://lahom-dev.up.railway.app").rstrip("/")
+def _build_order_detail_link(order_id: Any) -> str | None:
+    """주문 보기 주소. 서버 주소(FOMS_BASE_URL)가 없으면 ``None`` — 링크 줄을 빼고 보낸다."""
+    erp_url = get_base_url()
+    if not erp_url:
+        logger.warning("[채널톡] FOMS_BASE_URL 없음 — 주문 보기 링크를 뺀다 order=%s", order_id)
+        return None
     fallback = f"{erp_url}/edit/{order_id}?open=erp-order"
     try:
         return f"{erp_url}/erp/orders/{int(order_id)}/mobile"
@@ -119,12 +149,13 @@ def build_message_blocks(event_type: str, data: Dict[str, Any]) -> list[dict[str
     change_note = str(data.get("change_note") or "").strip() if data.get("is_retry") else ""
     lines = _manual_push_body_lines(user_message, change_note or None)
     blocks = _paragraph_blocks(lines)
-    blocks.append(
-        {
-            "type": "text",
-            "value": f"🔗 <link type=\"url\" value=\"{html.escape(detail_url, quote=True)}\">주문 보기</link>",
-        }
-    )
+    if detail_url:
+        blocks.append(
+            {
+                "type": "text",
+                "value": f"🔗 <link type=\"url\" value=\"{html.escape(detail_url, quote=True)}\">주문 보기</link>",
+            }
+        )
     return blocks
 
 
@@ -132,20 +163,14 @@ def get_routing_group_id(event_type: str, order_info: Dict[str, Any] = None) -> 
     """Return the ChannelTalk group id for a manual ERP push.
 
     Routing branches on ``push_kind``:
-        - ``drawing`` (발주 PUSH): 도면 그룹(``CHANNEL_GROUP_DRAWING``,
-          미설정 시 운영 그룹 229625로 폴백).
-        - ``estimate`` (견적서 PUSH): 견적서 그룹(``CHANNEL_GROUP_ESTIMATE``,
-          미설정 시 운영 그룹 230395로 폴백).
-        - ``as`` (AS PUSH): AS 그룹(``CHANNEL_GROUP_AS``,
-          미설정 시 운영 그룹 230351로 폴백).
-        - ``measure_room`` (실측 PUSH): 실측 그룹(``CHANNEL_GROUP_MEASURE_ROOM``,
-          미설정 시 운영 그룹 229923으로 폴백).
-        - ``drawing_room`` (도면방 PUSH): 도면방 그룹(``CHANNEL_GROUP_DRAWING_ROOM``,
-          미설정 시 운영 그룹 230331로 폴백).
+        - ``drawing`` (발주 PUSH): 도면 그룹(``CHANNEL_GROUP_DRAWING``).
+        - ``estimate`` (견적서 PUSH): 견적서 그룹(``CHANNEL_GROUP_ESTIMATE``).
+        - ``as`` (AS PUSH): AS 그룹(``CHANNEL_GROUP_AS``).
+        - ``measure_room`` (실측 PUSH): 실측 그룹(``CHANNEL_GROUP_MEASURE_ROOM``).
+        - ``drawing_room`` (도면방 PUSH): 도면방 그룹(``CHANNEL_GROUP_DRAWING_ROOM``).
         - ``urgent_measure`` (당일 실측 긴급 자동 알림): 긴급방(``CHANNEL_GROUP_URGENT_MEASURE``,
-          미설정 시 209989로 폴백 · 빈 문자열이면 빈 문자열 그대로 = 채널톡 길 끔).
-        - 그 외(영발 PUSH, 기본): 영발 그룹(``CHANNEL_GROUP_MEASUREMENT``,
-          미설정 시 운영 그룹 209990으로 폴백).
+          없거나 비면 빈 문자열 = 채널톡 길 끔).
+        - 그 외(영발 PUSH, 기본): 영발 그룹(``CHANNEL_GROUP_MEASUREMENT``).
 
     Args:
         event_type: 항상 ``manual``.
@@ -154,25 +179,29 @@ def get_routing_group_id(event_type: str, order_info: Dict[str, Any] = None) -> 
     Returns:
         ChannelTalk 그룹 id 문자열.
 
+    각 방 번호는 환경변수에서만 읽는다(코드에 기본값 없음).
+
     Raises:
+        ChannelGroupUnconfiguredError: 방 번호 환경변수가 없거나 비었다(긴급방 제외).
         ChannelGroupRetiredError: resolved group id is explicitly retired.
     """
     _ = event_type
     push_kind = (order_info or {}).get("push_kind", "measurement")
     if push_kind == "drawing":
-        group_id = os.environ.get("CHANNEL_GROUP_DRAWING", "229625")
+        group_id = _group_from_env("CHANNEL_GROUP_DRAWING")
     elif push_kind == "estimate":
-        group_id = os.environ.get("CHANNEL_GROUP_ESTIMATE", "230395")
+        group_id = _group_from_env("CHANNEL_GROUP_ESTIMATE")
     elif push_kind == "as":
-        group_id = os.environ.get("CHANNEL_GROUP_AS", "230351")
+        group_id = _group_from_env("CHANNEL_GROUP_AS")
     elif push_kind == "measure_room":
-        group_id = os.environ.get("CHANNEL_GROUP_MEASURE_ROOM", "229923")
+        group_id = _group_from_env("CHANNEL_GROUP_MEASURE_ROOM")
     elif push_kind == "drawing_room":
-        group_id = os.environ.get("CHANNEL_GROUP_DRAWING_ROOM", "230331")
+        group_id = _group_from_env("CHANNEL_GROUP_DRAWING_ROOM")
     elif push_kind == "urgent_measure":
-        group_id = os.environ.get("CHANNEL_GROUP_URGENT_MEASURE", "209989")
+        # 긴급방만 '비워 두면 채널톡 길 끔'(부르는 쪽이 빈 값을 보고 건너뜀)이라 오류 대신 빈 문자열을 돌려준다.
+        group_id = (os.environ.get("CHANNEL_GROUP_URGENT_MEASURE") or "").strip()
     else:
-        group_id = os.environ.get("CHANNEL_GROUP_MEASUREMENT", "209990")
+        group_id = _group_from_env("CHANNEL_GROUP_MEASUREMENT")
 
     if is_retired_channel_group_id(group_id):
         raise ChannelGroupRetiredError(str(group_id).strip())
@@ -186,7 +215,7 @@ def build_message_template(event_type: str, data: Dict[str, Any]) -> str:
 
     order_id = data.get("order_id", "?")
     detail_url = data.get("detail_url") or _build_order_detail_link(order_id)
-    link_str = f"🔗 주문 상세 보기: {detail_url}"
+    link_str = f"🔗 주문 상세 보기: {detail_url}" if detail_url else ""
     user_message = str(data.get("text", "")).strip()
     change_note = str(data.get("change_note") or "").strip() if data.get("is_retry") else ""
     body_lines = _manual_push_body_lines(user_message, change_note or None)
@@ -202,7 +231,7 @@ def build_message_template(event_type: str, data: Dict[str, Any]) -> str:
     if paragraph:
         paragraphs.append("\n".join(paragraph))
     body = "\n\n".join(paragraphs)
-    return f"{body}\n\n{link_str}" if body else link_str
+    return "\n\n".join(part for part in (body, link_str) if part)
 
 
 def apply_attachment_policy(files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

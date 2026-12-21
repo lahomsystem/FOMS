@@ -1,6 +1,6 @@
 """당일 실측 긴급 알림 — SIDEFX ``MEAS_SAME_DAY_ALERT`` 채널톡 handler 계약.
 
-* 성공이면 긴급방(기본 209989)에 봇 ``FOMS긴급`` 으로 1회 보내고 이력을 남긴다.
+* 성공이면 긴급방(CHANNEL_GROUP_URGENT_MEASURE)에 봇 ``FOMS긴급`` 으로 1회 보내고 이력을 남긴다.
 * 같은 멱등키로 다시 돌면 보내지 않는다(worker 재배달·수동 재처리).
 * 그룹 끔(빈 문자열)·채널톡 미설정·날짜 지남·실측일에서 오늘이 빠짐은 보내지 않고 정상 반환
   (worker 가 DONE 으로 닫는다 — 당일 알림을 몇 시간 뒤 재시도하는 것은 해롭다).
@@ -51,7 +51,7 @@ def channel(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
     monkeypatch.setattr(channel_client, "send_group_message", _send)
     monkeypatch.setattr(channel_client, "is_configured", lambda: True)
-    monkeypatch.delenv("CHANNEL_GROUP_URGENT_MEASURE", raising=False)
+    monkeypatch.setenv("CHANNEL_GROUP_URGENT_MEASURE", "urgent-grp")  # 기본 방 번호는 코드에 없다
     return state
 
 
@@ -114,7 +114,7 @@ def test_success_sends_once_and_records_history(app, fixed_today, channel):
 
     assert len(channel["calls"]) == 1
     call = channel["calls"][0]
-    assert call["group_id"] == "209989"
+    assert call["group_id"] == "urgent-grp"
     assert call["bot_name"] == "FOMS긴급"
     assert call["text"] == "[긴급 실측] 오늘 15시 30분 · 채널 고객 · 서울 송파구 · 담당 박담당"
     assert any("주문 보기" in b.get("value", "") for b in call["blocks"])

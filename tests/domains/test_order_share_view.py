@@ -22,6 +22,7 @@ from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import AccessLog, Order, OrderAttachment, OrderShareToken
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.rate_limit_test_env import reset_limiter
 
 
 class FakeR2Storage:
@@ -61,6 +62,14 @@ def _audit_isolation():
     audit_writer.reset_dedupe_cache()
     yield
     audit_writer.reset_dedupe_cache()
+
+
+@pytest.fixture(autouse=True)
+def _limiter_isolation(app):
+    # 합본 사진 길은 토큰 · 손님 주소 한도를 따로 센다(foms/services/rate_limit.py) — 시험끼리 묶음이 새지 않게 비운다.
+    reset_limiter(app)
+    yield
+    reset_limiter(app)
 
 
 

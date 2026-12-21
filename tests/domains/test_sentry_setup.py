@@ -113,6 +113,7 @@ def test_init_sentry_passes_expected_options(clean_env):
     assert captured["dsn"] == "https://public@example.invalid/1"
     assert captured["send_default_pii"] is False
     assert captured["include_local_variables"] is False  # 지역 변수(손님 정보가 들 수 있음)를 싣지 않는다
+    assert captured["max_request_body_size"] == "never"  # 요청 본문(손님 이름 · 전화)도 싣지 않는다
     assert captured["traces_sample_rate"] == 0
     assert captured["before_send"] is _scrub_event
     assert captured["environment"] == "staging"

@@ -32,6 +32,17 @@ PC_SWITCH_RATE_LIMIT_ENV = "FOMS_CS_PC_SWITCH_RATE_LIMIT"
 DEFAULT_PC_SWITCH_RATE_LIMIT = "30 per minute"
 PC_SWITCH_ENDPOINT = "cs_agent_pc.cs_agent_pc_switch"
 
+#: 공유 합본 사진 길(``GET /s/<토큰>/drawings-sheet.png``) 전용 한도. 비로그인 길이라 기본 한도의 묶음(세션 쿠키
+#: hash)은 쿠키를 갈아 끼우면 끝없이 새로 생긴다 — 합본은 원본 수십 MB 를 읽고 그림을 줄이는 무거운 길이라 그 구멍이
+#: 곧 web 메모리 · CPU 구멍이다. 그래서 **토큰** 묶음과 **손님 주소** 묶음 둘로 센다(둘 다 넘지 않아야 통과).
+#: 고객 한 명이 사진을 몇 번 다시 여는 정도는 토큰 분당 10 안에 들고, 주소 묶음은 매장 · 통신사 공용 주소에
+#: 여러 고객이 겹쳐도 넉넉하게 둔다. env 로 여는 까닭은 로그인 한도와 같다.
+SHARE_SHEET_RATE_LIMIT_ENV = "FOMS_SHARE_SHEET_RATE_LIMIT"
+DEFAULT_SHARE_SHEET_RATE_LIMIT = "10 per minute;100 per hour"
+SHARE_SHEET_IP_RATE_LIMIT_ENV = "FOMS_SHARE_SHEET_IP_RATE_LIMIT"
+DEFAULT_SHARE_SHEET_IP_RATE_LIMIT = "30 per minute;300 per hour"
+SHARE_SHEET_ENDPOINT = "share_view.download_shared_drawings_sheet"
+
 #: 로그인 성공 응답의 상태 코드. 성공은 302(홈/next 로 리다이렉트), 실패는 폼 재렌더(200)
 #: 또는 잠금(429)이다.
 _LOGIN_SUCCESS_STATUS = 302
@@ -211,6 +222,44 @@ def _bind_pc_switch_rate_limit(app: Any, limiter: Any) -> None:
     app.view_functions[PC_SWITCH_ENDPOINT] = limiter.limit(limit_value, key_func=get_remote_address)(view)
 
 
+def share_sheet_token_rate_key() -> str:
+    """합본 사진 한도의 토큰 묶음 — URL 의 공유 토큰 hash 로 센다(토큰 원문은 저장소에 남기지 않는다).
+
+    :return: ``share-sheet-tok:<hash>``. 토큰이 없으면(라우트 밖) 손님 주소 묶음.
+    """
+    token = str((request.view_args or {}).get("token") or "")
+    if not token:
+        return f"share-sheet-tok:none:{get_remote_address()}"
+    return "share-sheet-tok:" + hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+
+
+def share_sheet_ip_rate_key() -> str:
+    """합본 사진 한도의 주소 묶음 — ProxyFix 가 고친 손님 주소로만 센다(쿠키 · 원시 XFF 무시).
+
+    :return: ``share-sheet-ip:<주소>``.
+    """
+    return f"share-sheet-ip:{get_remote_address()}"
+
+
+def _bind_share_sheet_rate_limit(app: Any, limiter: Any) -> None:
+    """공유 합본 사진 길에 토큰 · 손님 주소 두 묶음 한도를 건다(기본 한도를 대신한다).
+
+    로그인 한도와 같은 관례다(블루프린트 등록이 끝난 뒤 ``app.view_functions`` 를 감싼다).
+
+    :param app: 블루프린트 등록이 끝난 Flask 앱.
+    :param limiter: 초기화된 limiter.
+    :return: 없음.
+    """
+    view = app.view_functions.get(SHARE_SHEET_ENDPOINT)
+    if view is None:
+        return
+    token_limit = (os.environ.get(SHARE_SHEET_RATE_LIMIT_ENV) or "").strip() or DEFAULT_SHARE_SHEET_RATE_LIMIT
+    ip_limit = (os.environ.get(SHARE_SHEET_IP_RATE_LIMIT_ENV) or "").strip() or DEFAULT_SHARE_SHEET_IP_RATE_LIMIT
+    limited = limiter.limit(token_limit, key_func=share_sheet_token_rate_key)(view)
+    limited = limiter.limit(ip_limit, key_func=share_sheet_ip_rate_key)(limited)
+    app.view_functions[SHARE_SHEET_ENDPOINT] = limited
+
+
 #: Railway 라이브니스 프로브 endpoint — 공용 한도에서 뺀다(:func:`_exempt_liveness_probe`).
 HEALTHZ_ENDPOINT = "health.healthz"
 
@@ -276,6 +325,7 @@ def init_limiter(app: Any) -> Limiter:
     _report_limiter_storage(storage_scheme)
     _bind_login_rate_limit(app, limiter)
     _bind_pc_switch_rate_limit(app, limiter)
+    _bind_share_sheet_rate_limit(app, limiter)
     _exempt_liveness_probe(app, limiter)
     return limiter
 

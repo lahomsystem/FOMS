@@ -25,6 +25,7 @@ from typing import Any, Optional
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.sidefx_worker import (
+    SERVICE_WORKER,
     WORKER_KIND_GEOCODE_SWEEP,
     WORKER_KIND_NAVER_AUTO_DISPATCH,
     WORKER_KIND_NAVER_ORDER_SYNC,
@@ -33,15 +34,23 @@ from foms.services.sidefx_worker import (
     WORKER_KIND_RQ_WORKER,
     _declared_interval,
     effective_heartbeat_budget,
+    kinds_for_service,
 )
 from models import Notification, SideEffectWorkerHeartbeat, SystemSetting
 
 logger = logging.getLogger(__name__)
 
-#: WORKER 컨테이너 소속 루프. 이 컨테이너가 죽으면 **여섯이 함께** 멎는다 — 그래서 한 kind 만
-#: 보지 않고 묶어서 본다. SIDEFX 소속(DELIVERY/EXPIRY_SCAN/RETENTION)은 감시자 자신이 사는
-#: 컨테이너라 여기 넣지 않는다(자기가 죽으면 어차피 아무 말도 못 한다).
-WATCHED_KINDS: tuple[str, ...] = (
+#: WORKER 컨테이너 소속 루프 전부 — 등록부(:data:`~foms.services.sidefx_worker.WORKER_KIND_SPECS`)의
+#: ``service="worker"`` 표시에서 뽑는다. 손으로 적던 시절 4종이 빠졌다(새 루프를 등록해도 감시
+#: 목록에 안 넣었다). 이 컨테이너가 죽으면 이들이 **함께** 멎는다 — 그래서 묶어서 본다.
+#: SIDEFX 소속(DELIVERY/EXPIRY_SCAN/RETENTION)은 감시자 자신이 사는 컨테이너라, 밤 작업(cron)은
+#: 하루 한 번이라 이 1분 감시 대상이 아니다(밤 작업은 하트비트 조회 ops 가 본다).
+WATCHED_KINDS: tuple[str, ...] = kinds_for_service(SERVICE_WORKER)
+
+#: 원래부터 감시하던 여섯 종류. 이들은 하트비트가 아무리 묵어도 "꺼진 루프" 로 빼지 않고 늘 엄격하게
+#: 본다(멎은 것을 놓치면 안 되는 핵심 루프). 목록이 열 종류로 늘 때 뒤에 붙은 나머지(SHARE_CONSULT_SMS ·
+#: CS_LOOP · CS_REALTIME · CS_IMAGE_READ)만 폐기 문턱을 적용한다.
+CORE_WATCHED_KINDS: tuple[str, ...] = (
     WORKER_KIND_RQ_WORKER,
     WORKER_KIND_NAVER_ORDER_SYNC,
     WORKER_KIND_NAVER_AUTO_DISPATCH,
@@ -49,6 +58,15 @@ WATCHED_KINDS: tuple[str, ...] = (
     WORKER_KIND_NOTIFICATION_ESCALATION,
     WORKER_KIND_GEOCODE_SWEEP,
 )
+
+#: 폐기 문턱(초). 핵심 여섯 밖의 루프가 이보다 오래 하트비트를 안 남겼으면 예전에 돌다 꺼진 것으로 보고
+#: 멈춤 판정에서 뺀다. 묵은 행이 늘 stale 로 세어져 "멈춤" 상태에 붙어 있으면, 상태가 바뀔 때만 알리는
+#: 이 감시가 진짜 멈춤(전이 없음)을 놓친다. 기본 7일.
+RETIRED_AFTER_ENV = "FOMS_WORKER_WATCHDOG_RETIRED_AFTER_SECONDS"
+DEFAULT_RETIRED_AFTER_SECONDS = 7 * 24 * 3600
+
+#: 이 프로세스가 이미 로그에 남긴 폐기 종류 — 1분마다 같은 줄을 찍지 않는다.
+_LOGGED_RETIRED: set[str] = set()
 
 #: 마지막으로 알린 상태를 담는 SystemSetting 키. 이 값이 있어야 **전이에서만** 알린다.
 SETTING_KEY = "worker_watchdog_state"
@@ -64,18 +82,28 @@ NOTIFICATION_TYPE = "WORKER_STALLED"
 #: 그 배너가 거짓인 채 남지 않는다.
 NOTIFICATION_TYPE_RECOVERED = "WORKER_RECOVERED"
 
-#: 게이트 env. 다른 루프와 같은 규율 — 기본은 off 로 두고 운영에서 켠다.
+#: 게이트 env. 기본은 **켬** — ``0`` 같은 끄는 값을 줘야 꺼진다(2026-12-21 · 꺼져 있던 동안
+#: 켜는 것을 잊은 것이 빈틈이었다).
 ENABLED_ENV = "FOMS_WORKER_WATCHDOG_ENABLED"
 
-_TRUTHY = frozenset({"1", "true", "yes", "on"})
+_FALSY = frozenset({"0", "false", "no", "off"})
 
 _TITLE_STALLED = "자동 처리가 멈췄습니다"
 _TITLE_RECOVERED = "자동 처리가 다시 시작됐습니다"
 
 
 def is_enabled() -> bool:
-    """감시자가 켜져 있는가(기본 off)."""
-    return (os.environ.get(ENABLED_ENV) or "").strip().lower() in _TRUTHY
+    """감시자가 켜져 있는가(기본 켬 — ``FOMS_WORKER_WATCHDOG_ENABLED=0`` 이어야 꺼진다)."""
+    return (os.environ.get(ENABLED_ENV) or "").strip().lower() not in _FALSY
+
+
+def retired_after_seconds() -> int:
+    """폐기 문턱(초). env 가 없거나 숫자가 아니거나 0 이하면 기본 7일."""
+    try:
+        value = int((os.environ.get(RETIRED_AFTER_ENV) or "").strip())
+    except ValueError:
+        return DEFAULT_RETIRED_AFTER_SECONDS
+    return value if value > 0 else DEFAULT_RETIRED_AFTER_SECONDS
 
 
 def evaluate_worker_health(session: Any, *,
@@ -90,13 +118,19 @@ def evaluate_worker_health(session: Any, *,
         session: SQLAlchemy 세션.
         now: 판정 기준 시각(UTC naive). 생략하면 지금.
 
+    핵심 여섯 종류(:data:`CORE_WATCHED_KINDS`) 밖의 루프는 하트비트가 폐기 문턱(:func:`retired_after_seconds`)
+    보다 오래 묵었으면 꺼진 루프로 보고 멈춤 판정에서 뺀다(``retired_kinds`` 에 싣고 로그에 한 번 남긴다).
+
     Returns:
-        ``{"stalled": bool, "stale_kinds": [...], "ages": {kind: seconds}, "checked_at": iso}``.
+        ``{"stalled": bool, "stale_kinds": [...], "retired_kinds": [...], "ages": {kind: seconds},
+        "checked_at": iso}``.
     """
     now = now or now_utc_naive()
     rows = {hb.worker_kind: hb for hb in session.query(SideEffectWorkerHeartbeat).all()}
     ages: dict[str, int] = {}
     stale: list[str] = []
+    retired: list[str] = []
+    retired_after = retired_after_seconds()
     for kind in WATCHED_KINDS:
         hb = rows.get(kind)
         if hb is None or hb.last_heartbeat_at is None:
@@ -104,9 +138,16 @@ def evaluate_worker_health(session: Any, *,
         age = max(0, int((now - hb.last_heartbeat_at).total_seconds()))
         ages[kind] = age
         if age >= effective_heartbeat_budget(kind, _declared_interval(hb.metadata_json)):
+            if kind not in CORE_WATCHED_KINDS and age >= retired_after:
+                retired.append(kind)
+                if kind not in _LOGGED_RETIRED:
+                    _LOGGED_RETIRED.add(kind)
+                    logger.warning("[worker-watchdog] %s 하트비트가 %d초째 없어 꺼진 루프로 보고 감시에서 뺍니다"
+                                   "(폐기 문턱 %d초 · %s)", kind, age, retired_after, RETIRED_AFTER_ENV)
+                continue
             stale.append(kind)
-    return {"stalled": bool(stale), "stale_kinds": stale, "ages": ages,
-            "checked_at": now.isoformat()}
+    return {"stalled": bool(stale), "stale_kinds": stale, "retired_kinds": retired,
+            "ages": ages, "checked_at": now.isoformat()}
 
 
 def _read_state(session: Any) -> dict:

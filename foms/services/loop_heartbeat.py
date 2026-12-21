@@ -34,6 +34,49 @@ _FALLBACK_LOGGER = logging.getLogger("loop_heartbeat")
 #: 두 값이 갈리면 tests/domains/test_loop_heartbeat_wiring.py 가 빨강이 된다.
 SENTRY_DSN_ENV = "SENTRY_DSN"
 
+#: 감독자(``tools/ops/worker_supervisor.py`` 의 ``ALIVE_DIR_ENV``)가 자식에게 넘기는 "살아 있음" 파일 폴더.
+#: 감독자는 앱을 import 하지 않으므로 양쪽에 같은 글자를 적고, 같음을
+#: tests/contracts/runtime/test_worker_supervisor_contract.py 가 지킨다.
+ALIVE_DIR_ENV = "FOMS_WORKER_ALIVE_DIR"
+_alive_warned = False
+
+
+def alive_file_path(directory: str, worker_kind: str, pid: Optional[int] = None) -> str:
+    """"살아 있음" 파일 경로 — ``<폴더>/<pid>.<worker_kind>``. 감독자는 pid 로 자기 자식 파일을 찾는다."""
+    return os.path.join(directory, f"{os.getpid() if pid is None else pid}.{worker_kind}")
+
+
+def touch_alive_file(
+    worker_kind: str,
+    metadata: Optional[dict[str, Any]] = None,
+    *,
+    logger: Optional[logging.Logger] = None,
+) -> bool:
+    """감독자가 볼 "살아 있음" 파일을 지금 시각으로 다시 쓴다. 폴더 env 가 없으면 아무것도 안 한다.
+
+    감독자는 DB 를 열지 않고 이 파일의 수정 시각만 보고 매달린 자식을 찾는다. 파일 내용은 루프가
+    신고한 tick 간격(``metadata['interval_seconds']``, 없으면 빈 글)이다 — 감독자가 DB 감시와 같은
+    예산(``effective_heartbeat_budget``)을 잡게 한다.
+
+    Returns:
+        파일을 썼으면 True. env 가 없거나 쓰기에 실패하면 False(실패 경고는 프로세스당 한 번만).
+    """
+    global _alive_warned
+    directory = (os.environ.get(ALIVE_DIR_ENV) or "").strip()
+    if not directory:
+        return False
+    interval = metadata.get("interval_seconds") if isinstance(metadata, dict) else None
+    try:
+        with open(alive_file_path(directory, worker_kind), "w", encoding="ascii") as handle:
+            handle.write("" if interval is None else str(interval))
+        return True
+    except (OSError, ValueError):
+        if not _alive_warned:
+            _alive_warned = True
+            (logger or _FALLBACK_LOGGER).warning("alive file write failed worker_kind=%s", worker_kind,
+                                                 exc_info=True)
+        return False
+
 
 def init_sentry_once(logger: Optional[logging.Logger] = None) -> bool:
     """``app.py`` 를 안 거치는 워커 프로세스에 Sentry 를 붙인다.
@@ -148,6 +191,8 @@ def emit_heartbeat(
         기록에 성공했으면 True, 실패했으면 False(경고 로그 + Sentry 이벤트를 남긴 뒤).
     """
     log = logger or _FALLBACK_LOGGER
+    # DB 쓰기보다 먼저 — DB 가 멎어도 "프로세스는 돈다" 는 감독자에게 보여야 한다(DB 장애로 루프를 죽이면 안 된다).
+    touch_alive_file(worker_kind, metadata, logger=log)
     try:
         upsert_heartbeat(engine, worker_kind, metadata=metadata,
                          oldest_lag_seconds=oldest_lag_seconds)

@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime
 
 from werkzeug.utils import secure_filename
+from foms.services.railway_env import is_railway
 from foms.services.error_logging import log_handled_exception
 
 # 클라우드 스토리지 사용 시에만 import
@@ -59,11 +60,10 @@ class StorageAdapter:
 
         if self.storage_type in ["r2", "s3"]:
             if not BOTO3_AVAILABLE:
+                self._refuse_local_on_railway("boto3 가 설치되어 있지 않습니다.")
                 print("[WARNING] boto3가 설치되지 않았습니다. 로컬 저장소로 폴백합니다.")
                 print("[INFO] 클라우드 스토리지를 사용하려면: pip install boto3")
-                self.storage_type = "local"
-                self.upload_folder = os.getenv("UPLOAD_FOLDER", "static/uploads")
-                os.makedirs(self.upload_folder, exist_ok=True)
+                self._use_local_folder()
                 return
 
             # 클라우드 스토리지 설정
@@ -91,11 +91,10 @@ class StorageAdapter:
                     if not self.bucket_name:
                         missing.append("R2_BUCKET_NAME")
 
+                    self._refuse_local_on_railway(f"빠진 환경 변수: {', '.join(missing)}.")
                     print(f"[WARNING] R2 환경 변수가 누락되었습니다: {', '.join(missing)}")
                     print("[INFO] 로컬 저장소로 폴백합니다.")
-                    self.storage_type = "local"
-                    self.upload_folder = os.getenv("UPLOAD_FOLDER", "static/uploads")
-                    os.makedirs(self.upload_folder, exist_ok=True)
+                    self._use_local_folder()
                     return
             else:
                 # AWS S3 설정
@@ -107,10 +106,11 @@ class StorageAdapter:
 
                 # S3 설정 검증
                 if not all([self.access_key_id, self.secret_access_key, self.bucket_name]):
+                    self._refuse_local_on_railway(
+                        "빠진 환경 변수: AWS_ACCESS_KEY_ID · AWS_SECRET_ACCESS_KEY · S3_BUCKET_NAME 중 일부."
+                    )
                     print("[WARNING] S3 환경 변수가 누락되었습니다. 로컬 저장소로 폴백합니다.")
-                    self.storage_type = "local"
-                    self.upload_folder = os.getenv("UPLOAD_FOLDER", "static/uploads")
-                    os.makedirs(self.upload_folder, exist_ok=True)
+                    self._use_local_folder()
                     return
 
             # S3 클라이언트 초기화 (R2는 S3 API 호환). 타임아웃으로 장시간 대기 방지.
@@ -139,15 +139,33 @@ class StorageAdapter:
                     print(f"[INFO] [OK] {self.storage_type.upper()} 스토리지가 활성화되었습니다.")
             except Exception as e:
                 print(f"[ERROR] 클라우드 스토리지 초기화 실패: {e}")
+                self._refuse_local_on_railway(f"클라이언트를 만들지 못했습니다({type(e).__name__}).")
                 print("[INFO] 로컬 저장소로 폴백합니다.")
-                self.storage_type = "local"
-                self.upload_folder = os.getenv("UPLOAD_FOLDER", "static/uploads")
-                os.makedirs(self.upload_folder, exist_ok=True)
+                self._use_local_folder()
         else:
             # 로컬 저장소 (개발용)
             self.upload_folder = os.getenv("UPLOAD_FOLDER", "static/uploads")
             os.makedirs(self.upload_folder, exist_ok=True)
             print(f"[INFO] 로컬 저장소를 사용합니다: {self.upload_folder}")
+
+    def _use_local_folder(self) -> None:
+        """로컬 저장소로 넘어간다(Railway 위에서는 앞의 _refuse_local_on_railway 가 먼저 막는다)."""
+        self.storage_type = "local"
+        self.upload_folder = os.getenv("UPLOAD_FOLDER", "static/uploads")
+        os.makedirs(self.upload_folder, exist_ok=True)
+
+    @staticmethod
+    def _refuse_local_on_railway(reason: str) -> None:
+        """Railway 위에서는 재배포 때 파일이 사라지는 local 로 조용히 넘어가지 않고 RuntimeError 를 낸다.
+
+        저장소는 처음 쓸 때 만들어지므로 그 첫 요청이 실패한다(값은 찍지 않고 이름만).
+        ``FOMS_ALLOW_LOCAL_STORAGE=1`` 이면 일부러 local 을 쓰는 것으로 보고 통과한다.
+        """
+        if is_railway() and os.getenv("FOMS_ALLOW_LOCAL_STORAGE") != "1":
+            raise RuntimeError(
+                f"Railway 에서 클라우드 저장소를 쓸 수 없어 저장소를 열지 못했습니다. {reason} "
+                "(일부러 로컬 저장소를 쓰려면 FOMS_ALLOW_LOCAL_STORAGE=1)"
+            )
 
     def _detect_storage_type(self):
         """
@@ -170,15 +188,7 @@ class StorageAdapter:
                 return "s3"
 
         # 2. Railway 환경 감지
-        is_railway = any(
-            [
-                os.getenv("RAILWAY_ENVIRONMENT"),
-                os.getenv("RAILWAY_SERVICE_NAME"),
-                os.getenv("RAILWAY_PROJECT_ID"),
-            ]
-        )
-
-        if is_railway:
+        if is_railway():
             # Railway 환경에서 R2 환경 변수 확인
             r2_account_id = os.getenv("R2_ACCOUNT_ID")
             r2_endpoint = os.getenv("R2_ENDPOINT")
@@ -194,7 +204,7 @@ class StorageAdapter:
             else:
                 # Railway 환경이지만 R2 환경 변수가 없음
                 missing = []
-                if not r2_account_id:
+                if not (r2_account_id or r2_endpoint):
                     missing.append("R2_ACCOUNT_ID")
                 if not r2_access_key:
                     missing.append("R2_ACCESS_KEY_ID")
@@ -203,6 +213,7 @@ class StorageAdapter:
                 if not r2_bucket:
                     missing.append("R2_BUCKET_NAME")
 
+                self._refuse_local_on_railway(f"빠진 환경 변수: {', '.join(missing)}.")
                 print("[WARNING] [RAILWAY] Railway 환경이지만 R2 환경 변수가 설정되지 않았습니다.")
                 print(f"[WARNING] 누락된 환경 변수: {', '.join(missing)}")
                 print("[WARNING] 로컬 저장소를 사용합니다. (재배포 시 파일이 삭제될 수 있음)")

@@ -1,10 +1,12 @@
 """도면방 채널톡 PUSH(push_kind='drawing_room') 계약 테스트.
 
-발주 PUSH(``drawing``, 그룹 229625)와 **다른 방**(도면방 230331)이고, 보내는 파일도 다르다:
+발주 PUSH(``drawing``)와 **다른 방**(도면방)이고, 보내는 파일도 다르다:
 category='drawing' 첨부 전량이 아니라 ``structured_data['drawing_current_files']`` 의
 **현재 전달본**과의 교집합만 나간다(옛 전달본 혼입 차단). 이력 키도 분리한다 —
 발주 PUSH 를 보냈다고 도면방 PUSH 가 재전송으로 취급되면 안 된다.
 """
+
+import pytest
 
 import foms.api.channel.channel_integration as channel_integration
 import foms.services.channel_policy as channel_policy
@@ -90,17 +92,16 @@ def _order_with_drawings(current_names, attachment_names, *, structured_extra=No
     return order
 
 
-def test_drawing_room_routes_to_group_env_with_230331_fallback(monkeypatch):
-    """도면방 라우팅: 환경변수 우선, 미설정 시 운영 그룹 230331 폴백."""
+def test_drawing_room_routes_to_group_env_and_errors_when_unset(monkeypatch):
+    """도면방 라우팅: 환경변수 값 그대로, 미설정이면 오류(기본 방 번호 없음)."""
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING_ROOM", "group-from-env")
     assert channel_policy.get_routing_group_id(
         "manual", {"push_kind": "drawing_room"}
     ) == "group-from-env"
 
     monkeypatch.delenv("CHANNEL_GROUP_DRAWING_ROOM", raising=False)
-    assert channel_policy.get_routing_group_id(
-        "manual", {"push_kind": "drawing_room"}
-    ) == "230331"
+    with pytest.raises(channel_policy.ChannelGroupUnconfiguredError):
+        channel_policy.get_routing_group_id("manual", {"push_kind": "drawing_room"})
 
 
 def test_drawing_room_sends_only_current_transfer_in_transfer_order(client, monkeypatch):

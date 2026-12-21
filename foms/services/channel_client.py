@@ -11,6 +11,7 @@ from typing import Any
 
 import requests
 
+from foms.platform.base_url import get_base_url
 from foms.services import channel_token_cache
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,7 @@ CHANNEL_ID = os.environ.get("CHANNEL_ID", "")
 CHANNEL_GROUP_MEASUREMENT = os.environ.get("CHANNEL_GROUP_MEASUREMENT", "")
 CHANNEL_GROUP_CONSTRUCTION = os.environ.get("CHANNEL_GROUP_CONSTRUCTION", "")
 CHANNEL_GROUP_GENERAL = os.environ.get("CHANNEL_GROUP_GENERAL", "")
-FOMS_BASE_URL = os.environ.get("FOMS_BASE_URL", "https://lahom-production.up.railway.app")
+FOMS_BASE_URL = get_base_url()  # 기본값 없음 — 없으면 None (옛 이름 호환용, 새 코드는 get_base_url())
 
 __all__ = [
     "CHANNEL_APP_SECRET", "CHANNEL_ID", "CHANNEL_GROUP_MEASUREMENT", "CHANNEL_GROUP_CONSTRUCTION", "CHANNEL_GROUP_GENERAL",

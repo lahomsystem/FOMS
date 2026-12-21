@@ -61,6 +61,15 @@ WORKER_KIND_CS_LOOP = "CS_LOOP"
 WORKER_KIND_CS_REALTIME = "CS_REALTIME"
 # AI 상담팀원 그림 미리 읽기(설계서 17.11 (b)) — 빠른 길과 따로 도는 2초 차례라 kind 를 따로 둔다(9.2).
 WORKER_KIND_CS_IMAGE_READ = "CS_IMAGE_READ"
+# 밤 작업(Railway FOMS-cron 이 하루 한 번 돈다 · 설계서 2026-12-21-railway-risk-three-bundles 1.3).
+# 루프가 아니라 하루 한 번이라 신선도 예산이 25시간이고, 간격은 신고하지 않는다.
+WORKER_KIND_NIGHTLY_CRON = "NIGHTLY_CRON"
+
+# 종류가 어느 Railway 서비스에서 도는가. 정지 감시(worker_watchdog)가 이 표시로 감시 목록을 뽑는다.
+SERVICE_WORKER = "worker"
+SERVICE_SIDEFX = "sidefx"
+SERVICE_CRON = "cron"
+SERVICES = (SERVICE_WORKER, SERVICE_SIDEFX, SERVICE_CRON)
 
 
 @dataclass(frozen=True)
@@ -73,12 +82,15 @@ class WorkerKindSpec:
         scan_lag_limit: ``oldest_lag_seconds`` 한도(초). ``None`` 이면 그 검사를 안 한다
             (scan 루프가 아닌 kind — 하트비트 신선도만 본다).
         outbox_scoped: outbox 표(PENDING lag·DEAD)를 함께 판정해야 하는 kind 인지.
+        service: 이 kind 가 도는 서비스(``worker``/``sidefx``/``cron``). 새 kind 를 등록하며
+            안 달면 시험이 빨개진다 — 정지 감시 목록이 이 표시에서 나오기 때문이다.
     """
 
     kind: str
     max_heartbeat_age: int
     scan_lag_limit: Optional[int] = None
     outbox_scoped: bool = False
+    service: Optional[str] = None
 
 
 # kind 등록부. outbox 3종의 임계는 CLI flag 가 정본이라 여기 값은 그 기본값과 같게 둔다
@@ -86,41 +98,72 @@ class WorkerKindSpec:
 # 근거로 예산을 갖는다 — 두 루프 다 tick 60초라 3틱(180초)을 죽음의 기준으로 삼는다.
 WORKER_KIND_SPECS: dict[str, "WorkerKindSpec"] = {
     WORKER_KIND_DELIVERY: WorkerKindSpec(
-        WORKER_KIND_DELIVERY, max_heartbeat_age=30, outbox_scoped=True),
+        WORKER_KIND_DELIVERY, max_heartbeat_age=30, outbox_scoped=True, service=SERVICE_SIDEFX),
     WORKER_KIND_EXPIRY_SCAN: WorkerKindSpec(
-        WORKER_KIND_EXPIRY_SCAN, max_heartbeat_age=30, scan_lag_limit=360, outbox_scoped=True),
+        WORKER_KIND_EXPIRY_SCAN, max_heartbeat_age=30, scan_lag_limit=360, outbox_scoped=True, service=SERVICE_SIDEFX),
     WORKER_KIND_RETENTION: WorkerKindSpec(
-        WORKER_KIND_RETENTION, max_heartbeat_age=30, scan_lag_limit=90000, outbox_scoped=True),
+        WORKER_KIND_RETENTION, max_heartbeat_age=30, scan_lag_limit=90000, outbox_scoped=True, service=SERVICE_SIDEFX),
     WORKER_KIND_NAVER_AUTO_DISPATCH: WorkerKindSpec(
-        WORKER_KIND_NAVER_AUTO_DISPATCH, max_heartbeat_age=180),
+        WORKER_KIND_NAVER_AUTO_DISPATCH, max_heartbeat_age=180, service=SERVICE_WORKER),
     WORKER_KIND_GEOCODE_SWEEP: WorkerKindSpec(
-        WORKER_KIND_GEOCODE_SWEEP, max_heartbeat_age=180),
+        WORKER_KIND_GEOCODE_SWEEP, max_heartbeat_age=180, service=SERVICE_WORKER),
     WORKER_KIND_NOTIFICATION_ESCALATION: WorkerKindSpec(
-        WORKER_KIND_NOTIFICATION_ESCALATION, max_heartbeat_age=180),
+        WORKER_KIND_NOTIFICATION_ESCALATION, max_heartbeat_age=180, service=SERVICE_WORKER),
     # 수집 루프는 기본 간격이 300초(네이버 HTTP 쿼터 때문에 더 못 줄인다) → 3틱.
     WORKER_KIND_NAVER_ORDER_SYNC: WorkerKindSpec(
-        WORKER_KIND_NAVER_ORDER_SYNC, max_heartbeat_age=900),
+        WORKER_KIND_NAVER_ORDER_SYNC, max_heartbeat_age=900, service=SERVICE_WORKER),
     WORKER_KIND_NAVER_SETTLE_SYNC: WorkerKindSpec(
-        WORKER_KIND_NAVER_SETTLE_SYNC, max_heartbeat_age=180),
+        WORKER_KIND_NAVER_SETTLE_SYNC, max_heartbeat_age=180, service=SERVICE_WORKER),
     # rq worker 는 놀 때 dequeue 블로킹이 405초(worker_ttl 420 - 15)라 그 주기로만
     # 하트비트를 남기고, 그 405 를 metadata 로 신고한다. 여기 900 은 신고가 없을 때의
     # 바닥값이고 실제 예산은 effective_heartbeat_budget 이 max(900, 405 x 3) = 1215초로
     # 잡는다 — 정지 감지가 15분에서 20분 15초로 넓어지는 것을 규칙 한 벌의 대가로 받는다.
     WORKER_KIND_RQ_WORKER: WorkerKindSpec(
-        WORKER_KIND_RQ_WORKER, max_heartbeat_age=900),
+        WORKER_KIND_RQ_WORKER, max_heartbeat_age=900, service=SERVICE_WORKER),
     # '상담 먼저' 카톡 실패 → 링크 문자(tick 60초) → 3틱.
     WORKER_KIND_SHARE_CONSULT_SMS: WorkerKindSpec(
-        WORKER_KIND_SHARE_CONSULT_SMS, max_heartbeat_age=180),
+        WORKER_KIND_SHARE_CONSULT_SMS, max_heartbeat_age=180, service=SERVICE_WORKER),
     # AI 상담팀원 감시 루프(바퀴 간격 900초 — 플랜 C1-3) → 3틱. 바퀴는 그 간격을 metadata 로 신고한다.
     WORKER_KIND_CS_LOOP: WorkerKindSpec(
-        WORKER_KIND_CS_LOOP, max_heartbeat_age=2700),
+        WORKER_KIND_CS_LOOP, max_heartbeat_age=2700, service=SERVICE_WORKER),
     # AI 상담팀원 빠른 길(차례 5초 · 하트비트는 30초마다 — 두뇌가 든 차례는 시간 상한만큼 길어진다) → 넉넉히 300초.
     WORKER_KIND_CS_REALTIME: WorkerKindSpec(
-        WORKER_KIND_CS_REALTIME, max_heartbeat_age=300),
+        WORKER_KIND_CS_REALTIME, max_heartbeat_age=300, service=SERVICE_WORKER),
     # AI 상담팀원 그림 미리 읽기(차례 2초 · 하트비트 30초 — 읽기가 든 차례는 시간 상한만큼 길어진다) → 넉넉히 300초.
     WORKER_KIND_CS_IMAGE_READ: WorkerKindSpec(
-        WORKER_KIND_CS_IMAGE_READ, max_heartbeat_age=300),
+        WORKER_KIND_CS_IMAGE_READ, max_heartbeat_age=300, service=SERVICE_WORKER),
+    # 밤 작업: 하루 한 번(시작 하트비트 → 끝 하트비트). 나이는 payload 의 started_at(시작 시각)부터 잰다
+    # (heartbeat_age_seconds) — 정상일 때 03:50 점검에 약 1시간 50분, 거른 날 약 25시간 50분으로 갈린다.
+    # 25시간 = 90000초. 간격은 신고하지 않는다.
+    WORKER_KIND_NIGHTLY_CRON: WorkerKindSpec(
+        WORKER_KIND_NIGHTLY_CRON, max_heartbeat_age=90000, service=SERVICE_CRON),
 }
+
+
+# 밤 작업 하트비트 payload(``metadata_json``) 모양 — 쓰는 쪽(tools/cron/nightly.py)과 읽는 쪽
+# (foms/api/ops_worker_heartbeat.py)이 이 이름을 함께 쓴다. 손님 정보는 싣지 않는다.
+#   {"phase": "running" | "done", "failed_steps": [단계 이름, ...],
+#    "step_count": 돌린 단계 수, "duration_seconds": 걸린 시간(running 이면 None)}
+NIGHTLY_PHASE_RUNNING = "running"
+NIGHTLY_PHASE_DONE = "done"
+#: running 으로 이만큼(90분) 넘게 묵으면 "안 끝남"으로 본다.
+NIGHTLY_RUNNING_LIMIT_SECONDS = 5400
+#: payload 의 시작 시각(ISO UTC). running 때 싣고 done 때도 유지한다 — 밤 작업 신선도는 이 시각부터 잰다.
+NIGHTLY_STARTED_AT_KEY = "started_at"
+
+
+def kinds_for_service(service: str) -> tuple[str, ...]:
+    """등록부에서 그 서비스 것으로 표시된 kind 전부(등록 순서).
+
+    Args:
+        service: :data:`SERVICES` 중 하나.
+
+    Raises:
+        ValueError: 모르는 서비스 이름(오타가 빈 목록 = 아무것도 안 봄으로 바뀌지 않게).
+    """
+    if service not in SERVICES:
+        raise ValueError(f"unknown service: {service}")
+    return tuple(k for k, spec in WORKER_KIND_SPECS.items() if spec.service == service)
 
 DEFAULT_LEASE_SECONDS = 60
 DEFAULT_MAX_ATTEMPTS = 10
@@ -722,6 +765,37 @@ def _declared_interval(metadata: Optional[dict]) -> Optional[int]:
     return value if value > 0 else None
 
 
+def _nightly_started_at(metadata: Any) -> Optional[datetime.datetime]:
+    """밤 작업 payload 의 ``started_at`` 을 UTC naive 시각으로. 없거나 해석 불가면 ``None``."""
+    raw = metadata.get(NIGHTLY_STARTED_AT_KEY) if isinstance(metadata, dict) else None
+    if not isinstance(raw, str):
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return parsed
+
+
+def heartbeat_age_seconds(
+    kind: str, last_heartbeat_at: datetime.datetime, metadata: Any, now: datetime.datetime
+) -> int:
+    """하트비트 나이(초) — 신선도 판정이 읽는 값.
+
+    밤 작업은 끝(done) 하트비트를 쓴 시각이 아니라 시작 시각(``started_at``)부터 잰다. 끝 시각으로 재면
+    전날 50분 넘게 걸린 작업이 오늘 안 돌아도 03:50 점검(UTC 18:50)에 90000초 안이라 초록으로 나온다.
+    ``started_at`` 이 없거나 마지막 하트비트보다 뒤면 예전대로 마지막 하트비트부터 잰다.
+    """
+    since = last_heartbeat_at
+    if kind == WORKER_KIND_NIGHTLY_CRON:
+        started = _nightly_started_at(metadata)
+        if started is not None and started <= last_heartbeat_at:
+            since = started
+    return max(0, int((now - since).total_seconds()))
+
+
 def collect_readiness_observations(
     session: Session, *, now: Optional[datetime.datetime] = None
 ) -> dict:
@@ -736,12 +810,16 @@ def collect_readiness_observations(
     heartbeats: dict[str, dict] = {}
     for hb in session.query(SideEffectWorkerHeartbeat).all():
         heartbeats[hb.worker_kind] = {
-            "age_seconds": max(0, int((now - hb.last_heartbeat_at).total_seconds())),
+            "age_seconds": heartbeat_age_seconds(
+                hb.worker_kind, hb.last_heartbeat_at, hb.metadata_json, now),
             "oldest_lag_seconds": hb.oldest_lag_seconds,
             # 루프가 자기 tick 간격을 신고하면 그것으로 예산을 잡는다(env 로 간격을 바꿔도
             # 판정이 따라온다). 신고가 없으면 등록부 기본값을 쓴다.
             "interval_seconds": _declared_interval(hb.metadata_json),
         }
+        if hb.worker_kind == WORKER_KIND_NIGHTLY_CRON:  # 밤 작업만 payload 를 판정에 쓴다
+            heartbeats[hb.worker_kind]["metadata"] = (
+                hb.metadata_json if isinstance(hb.metadata_json, dict) else {})
     return {
         "now": now.isoformat(),
         "heartbeats": heartbeats,

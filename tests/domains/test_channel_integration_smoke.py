@@ -2,6 +2,8 @@
 
 import io
 
+import pytest
+
 import foms.api.channel.channel_integration as channel_integration
 import foms.services.channel_policy as channel_policy
 from db import db_session
@@ -596,9 +598,10 @@ def test_push_manual_as_kind_rejects_order_without_as_content(client, monkeypatc
 
 
 def test_routing_group_as_kind_uses_as_env(monkeypatch):
-    """push_kind='as'는 CHANNEL_GROUP_AS(미설정 시 230351)로 라우팅된다."""
+    """push_kind='as'는 CHANNEL_GROUP_AS 로 라우팅된다(미설정이면 오류 — 기본 방 번호 없음)."""
     monkeypatch.delenv("CHANNEL_GROUP_AS", raising=False)
-    assert channel_policy.get_routing_group_id("manual", {"push_kind": "as"}) == "230351"
+    with pytest.raises(channel_policy.ChannelGroupUnconfiguredError):
+        channel_policy.get_routing_group_id("manual", {"push_kind": "as"})
 
     monkeypatch.setenv("CHANNEL_GROUP_AS", "group-as")
     assert channel_policy.get_routing_group_id("manual", {"push_kind": "as"}) == "group-as"
@@ -706,9 +709,10 @@ def test_push_manual_resend_stores_change_log_and_dispatches_note(client, monkey
     assert log[0]["message_id"] == "msg-resend-1"
 
 def test_routing_group_estimate_kind_uses_estimate_env(monkeypatch):
-    """push_kind='estimate'는 CHANNEL_GROUP_ESTIMATE(미설정 시 230395)로 라우팅된다."""
+    """push_kind='estimate'는 CHANNEL_GROUP_ESTIMATE(미설정이면 오류)로 라우팅된다."""
     monkeypatch.delenv("CHANNEL_GROUP_ESTIMATE", raising=False)
-    assert channel_policy.get_routing_group_id("manual", {"push_kind": "estimate"}) == "230395"
+    with pytest.raises(channel_policy.ChannelGroupUnconfiguredError):
+        channel_policy.get_routing_group_id("manual", {"push_kind": "estimate"})
 
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
     assert channel_policy.get_routing_group_id("manual", {"push_kind": "estimate"}) == "group-estimate"
