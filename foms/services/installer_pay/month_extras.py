@@ -4,11 +4,13 @@
 는 정해 둔 칸만 읽는다)은 바꾸지 않는다 — 여기서는 이미 셈한 값을 모아 보이기만 한다.
 
 - 줄 · AS 줄: ``customer_name`` · ``address``(폰 명세서 · 엑셀은 읽지 않는다), ``total``(그 줄 시공비 + 추가 + 운임),
-  ``extra_entry_ids``(``total`` 에 넣은 추가 기록). 제품 줄은 ``override_record``(직접 고친 기록, 없으면 None).
+  ``extra_entry_ids``(``total`` 에 넣은 추가 기록). 제품 줄은 ``override_record``(직접 고친 기록, 없으면 None) ·
+  ``worker_pick_record``(시공자 바꾼 기록) · ``category_pick_record``(분류 정한 기록), AS 줄은 ``record``(AS 확정 기록).
 - 날: ``total``(그날 합계에 드는 돈 — 사람 합계의 시공비 · 추가 · 운임과 같은 규칙), ``fill_override_record`` ·
   ``freight_override_record``, ``extras[]`` 마다 ``label`` · ``qty`` · ``created_by`` · ``created_at``.
 - 고친 기록 · 추가 기록의 꼴: ``{"reason", "created_by", "created_at"}`` — 누른 사람 이름, 한국 시각 ``YYYY-MM-DD HH:MM``.
 - 사람: ``cleared[]`` — 시공자 칸에 그 사람이 적혔는데 담당자가 시공자를 지워 시공비에서 뺀 품목(되돌리기용, 지문 밖).
+  각 품목에는 ``record``(뺀 기록)가 붙는다. 기록은 줄 입력 종류를 가리지 않고 그 달 무효 아닌 입력 전부에서 읽는다(:func:`entry_meta`).
 
 줄 ``total`` 나누기(시안 내역 창과 같다): 그날 첫 줄(제품 줄이 있으면 첫 제품 줄, 없으면 첫 AS 줄)이 5자 채움 · 운임과
 어느 줄에도 못 붙는 추가를 맡는다. 추가는 주문 · 품목이 맞는 줄, 주문만 맞으면 그 주문의 첫 줄에 붙는다. 그날 줄
@@ -144,17 +146,22 @@ def _with_records(d: Mapping[str, Any], meta: EntryMeta) -> dict[str, Any]:
         return {**x, "label": m.get("label", ""), "qty": m.get("qty"), "created_by": m.get("created_by", ""),
                 "created_at": m.get("created_at", "")}
 
+    def line(ln: Mapping[str, Any]) -> dict[str, Any]:
+        return {**ln, "override_record": _record(meta, ln.get("override_entry_id")),
+                "worker_pick_record": _record(meta, ln.get("worker_pick_entry_id")),
+                "category_pick_record": _record(meta, ln.get("category_pick_entry_id"))}
+
     return {**d, "extras": [extra(x) for x in d.get("extras") or []],
-            "lines": [{**ln, "override_record": _record(meta, ln.get("override_entry_id"))}
-                      for ln in d.get("lines") or []],
+            "lines": [line(ln) for ln in d.get("lines") or []],
+            "as_lines": [{**a, "record": _record(meta, a.get("entry_id"))} for a in d.get("as_lines") or []],
             "fill_override_record": _record(meta, d.get("fill_entry_id")),
             "freight_override_record": _record(meta, d.get("freight_entry_id"))}
 
 
-def _cleared_dict(c: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
+def _cleared_dict(c: Any, info: Mapping[int, Mapping[str, str]], meta: EntryMeta) -> dict[str, Any]:
     return {"day": c.day, "order_id": c.order_id, "item_ref": c.item_ref, "item_name": c.item_name,
             "item_units": c.item_units, "workers": list(c.workers), "entry_id": c.entry_id,
-            **info.get(c.order_id, NO_CUSTOMER)}
+            "record": _record(meta, c.entry_id), **info.get(c.order_id, NO_CUSTOMER)}
 
 
 def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: Iterable[Any] = (),
@@ -171,7 +178,7 @@ def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: I
         p["days"] = [{**_with_totals(_with_records(d, meta)),
                       "pending": pending_dicts(by_day.get((wk, d.get("day")), []), info or {}, NO_CUSTOMER)}
                      for d in p.get("days") or []]
-        p["cleared"] = [_cleared_dict(c, info or {}) for c in cleared
+        p["cleared"] = [_cleared_dict(c, info or {}, meta) for c in cleared
                         if p.get("worker_key") in {norm_name(n) for n in c.workers}]
     mark_co_workers(people)
 
@@ -211,6 +218,10 @@ def _missing_entry_ids(people: list[Mapping[str, Any]]) -> set[int]:
         for d in p.get("days") or []:
             ids |= {x.get("entry_id") for x in d.get("extras") or [] if "label" not in x}
             ids |= {ln.get("override_entry_id") for ln in d.get("lines") or [] if "override_record" not in ln}
+            for ln in d.get("lines") or []:
+                if "worker_pick_record" not in ln:
+                    ids |= {ln.get("worker_pick_entry_id"), ln.get("category_pick_entry_id")}
+            ids |= {a.get("entry_id") for a in d.get("as_lines") or [] if "record" not in a}
             if "fill_override_record" not in d:
                 ids |= {d.get("fill_entry_id"), d.get("freight_entry_id")}
     ids.discard(None)
@@ -243,7 +254,7 @@ def fill_snapshot(db: Any, people: list[dict[str, Any]], settings: Mapping[str, 
                  "as_lines": [filled(a) for a in d.get("as_lines") or []]}
             made = _with_records(d, meta)
             d = {**made, **d, "extras": keep(d.get("extras") or [], made["extras"]),
-                 "lines": keep(d["lines"], made["lines"])}
+                 "lines": keep(d["lines"], made["lines"]), "as_lines": keep(d["as_lines"], made["as_lines"])}
             if "total" not in d:
                 d = _with_totals(d)
             days.append(d)

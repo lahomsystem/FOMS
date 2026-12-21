@@ -126,7 +126,7 @@
       var rate = mode() === 'RATE_UNITS', amt = preview();
       if (f.rateWrap) f.rateWrap.hidden = !rate;
       f.amountWrap.hidden = rate;
-      var per = perPerson(f), ppl = f.people.value.trim() || '1';
+      var per = f.units ? perPerson(f) : NaN, ppl = f.people ? f.people.value.trim() || '1' : '1';   // 나눌 사람 칸은 품목 창에만 — 운임 · 채움 창은 없다
       if (f.calc) f.calc.textContent = (f.units.value.trim() || '0') + '자' + (ppl === '1' ? '' : ' ÷ ' + ppl + '명 = ' + (isFinite(per) ? P.unitsExact(per) + '자' : '—'))
         + ' × ' + won(P.parseWon(f.rate.value) || 0) + '원 = ' + (isFinite(amt) ? won(amt) + '원' : '—');
       f.newAmt.textContent = isFinite(amt) ? won(amt) + '원' : '—';

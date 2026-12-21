@@ -72,6 +72,7 @@
     if (checks.length) c.appendChild(chipRow(checks));
     if (a.as_content) add(c, el('div', 's-ipp-small s-ipp-ascontent', 'AS 내용 ' + a.as_content));
     if (a.slot_worker) add(c, small('슬롯 담당 ' + a.slot_worker));
+    if (P.editedNote) add(c, P.editedNote([{ rec: a.record, what: a.absent ? '안 갔음 확정' : 'AS 확정' }]));   // 확정한 사람 · 시각
     var row = el('div', 's-ipp-pickrow');
     if (a.installer_fault && !a.fault_own) row.appendChild(P.chip('시공 잘못 건', 'bad', '시공 잘못으로 표시된 AS 건입니다. 다른 기사님이 대신 갔으면 시공비를 드립니다.'));
     if (a.cycle_id && P.canWrite(ctx)) row.appendChild(faultButton(ctx, a));
