@@ -11,6 +11,7 @@ from typing import Any, Optional
 
 from foms.services.orders.regional_auto_share import TRANSFER_UPLOAD_FIELD, after_drawing_upload, is_transfer_upload
 from foms.services.orders.as_drawing import drawing_starter_may_upload_as_photo
+from foms.services.orders.as_upload_anchor import lock_as_upload_anchor
 from foms.services.error_logging import log_handled_exception
 
 from flask import has_request_context, jsonify, request, session
@@ -378,6 +379,17 @@ def api_order_attachments_list(order_id):
         return jsonify({"success": False, "message": str(e)}), 500
 
 
+def _discard_uploaded_files(storage: Any, keys: list) -> None:
+    """DB 에 적지 못한 올린 파일을 지운다. 지우기가 실패해도 기록만 남기고 넘어간다."""
+    for key in keys:
+        if not key:
+            continue
+        try:
+            storage.delete_file(key)
+        except Exception:
+            log_handled_exception(f"order_routes 올린 파일 지우기 실패: {key}")
+
+
 @attachments_bp.route("/orders/<int:order_id>/attachments", methods=["POST"])
 @login_required
 def api_order_attachments_upload(order_id):
@@ -443,23 +455,15 @@ def api_order_attachments_upload(order_id):
         )
         if not ok_log:
             return jsonify({"success": False, "message": log_err}), 400
-        ok_sort, sort_order, sort_err = resolve_as_sort_order(
+        ok_sort, _sort_probe, sort_err = resolve_as_sort_order(
             db, order_id, category, as_log_id, request.form.get("sort_order")
         )
         if not ok_sort:
             return jsonify({"success": False, "message": sort_err}), 400
 
         storage = get_storage()
-        # M10: 도면은 도면 폴더에 둔다 — 전달 필터(drawing_transfer._is_drawing_key)가
-        # attachments/ 를 도면으로 보지 않아 전달 창에서 올린 도면이 전달에서 빠졌다.
-        # 썸네일도 같은 folder 를 쓴다.
-        folder = f"orders/{order_id}/drawing" if category == "drawing" else f"orders/{order_id}/attachments"
-        result = storage.upload_file(file, file.filename, folder)
-        if not result.get("success"):
-            return jsonify({"success": False, "message": "파일 업로드 실패: " + result.get("message", "알 수 없는 오류")}), 500
-
-        storage_key = result.get("key")
         filename = file.filename
+        # 올리기 전에 형식부터 가른다 — 올린 뒤에 걸러 내면 R2 에 주인 없는 파일이 남는다.
         file_type = storage.get_file_type(filename)
         if category == "drawing":
             if file_type not in ["image", "video", "file"]:
@@ -467,6 +471,19 @@ def api_order_attachments_upload(order_id):
         elif file_type not in ["image", "video"]:
             return jsonify({"success": False, "message": "이미지/동영상만 업로드 가능합니다."}), 400
 
+        # 연결 놓기: 읽기 · 검증을 끝낸 트랜잭션을 닫고 R2 를 부른다(AS 앵커 기록도 여기서 확정).
+        # 주문 · 순서 번호는 올린 뒤 새 트랜잭션에서 다시 읽는다.
+        db.commit()
+
+        # M10: 도면은 도면 폴더에 둔다 — 전달 필터(drawing_transfer._is_drawing_key)가
+        # attachments/ 를 도면으로 보지 않아 전달 창에서 올린 도면이 전달에서 빠졌다.
+        # 썸네일도 같은 folder 를 쓴다.
+        folder = f"orders/{order_id}/drawing" if category == "drawing" else f"orders/{order_id}/attachments"
+        result = storage.upload_file(file, filename, folder)
+        if not result.get("success"):
+            return jsonify({"success": False, "message": "파일 업로드 실패: " + result.get("message", "알 수 없는 오류")}), 500
+
+        storage_key = result.get("key")
         thumbnail_key = None
         try:
             if file_type == "image" and hasattr(storage, "_generate_thumbnail") and not ASYNC_ATTACHMENT_THUMBNAIL:
@@ -478,23 +495,45 @@ def api_order_attachments_upload(order_id):
         except Exception:
             thumbnail_key = None
 
-        attachment = OrderAttachment(
-            order_id=order_id,
-            filename=filename,
-            file_type=file_type,
-            category=category,
-            item_index=item_index,
-            as_log_id=as_log_id,
-            sort_order=sort_order,
-            as_kind=parse_as_kind(request.form.get("as_kind"), category),
-            file_size=file_size,
-            storage_key=storage_key,
-            thumbnail_key=thumbnail_key,
-            user_id=session.get("user_id"),
-        )
-        db.add(attachment)
-        emit_attachment_event(db, attachment, ATTACHMENT_ADDED)
-        db.commit()
+        # 새 트랜잭션: 주문과 순서 번호를 다시 읽어 적는다. 적다가 실패하면 올린 파일을 지운다.
+        try:
+            order = db.query(Order).filter(Order.id == order_id).first()  # perf-ok: 요청 하나에 한 번 다시 읽음(반복문 아님)
+            if not order:
+                _discard_uploaded_files(storage, [storage_key, thumbnail_key])
+                return jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404
+            if category == "as":
+                # 첫 commit 으로 풀린 주문 단위 잠금을 다시 잡은 뒤 번호를 센다(같은 키 — 두 장이 같은 번호를 받지 않게).
+                lock_as_upload_anchor(db, order_id)
+            ok_sort, sort_order, sort_err = resolve_as_sort_order(
+                db, order_id, category, as_log_id, request.form.get("sort_order")
+            )
+            if not ok_sort:
+                _discard_uploaded_files(storage, [storage_key, thumbnail_key])
+                return jsonify({"success": False, "message": sort_err}), 400
+            attachment = OrderAttachment(
+                order_id=order_id,
+                filename=filename,
+                file_type=file_type,
+                category=category,
+                item_index=item_index,
+                as_log_id=as_log_id,
+                sort_order=sort_order,
+                as_kind=parse_as_kind(request.form.get("as_kind"), category),
+                file_size=file_size,
+                storage_key=storage_key,
+                thumbnail_key=thumbnail_key,
+                user_id=session.get("user_id"),
+            )
+            db.add(attachment)
+            emit_attachment_event(db, attachment, ATTACHMENT_ADDED)
+            db.commit()
+        except Exception:
+            try:
+                db.rollback()
+            except Exception:
+                log_handled_exception("order_routes rollback")
+            _discard_uploaded_files(storage, [storage_key, thumbnail_key])
+            raise
         if category == "drawing":
             # 도면팀 넘기기 창 업로드는 표지로 걸러 낸다. 직접 올린 도면만 관리자에게 묻는다(예외는 삼킴).
             if not is_transfer_upload(request.form.get(TRANSFER_UPLOAD_FIELD)):

@@ -1,7 +1,8 @@
+import logging
 import os
 from typing import Any
 from flask import g
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import scoped_session, sessionmaker, declarative_base
 
 from foms.services.db_url_resolver import (
@@ -18,6 +19,64 @@ def _resolve_database_target():
     return sqlalchemy_url(
         os.getenv('DATABASE_URL') or 'postgresql://postgres:lahom@localhost/furniture_orders'
     )
+
+
+#: 연결 상한 env → PostgreSQL 설정 이름. 처음 값은 start.sh web 갈래에서만 준다
+#: (WORKER · SIDEFX · cron · predeploy · 손 스크립트는 env 가 없어 지금처럼 상한 없음).
+#: 설계서 docs/specs/2026-12-21-railway-risk-three-bundles_SPEC.md 3.1.
+_SESSION_LIMIT_ENVS = (
+    ('FOMS_DB_STATEMENT_TIMEOUT_MS', 'statement_timeout'),
+    ('FOMS_DB_IDLE_IN_TX_TIMEOUT_MS', 'idle_in_transaction_session_timeout'),
+)
+
+
+def _session_limit_options(env) -> str:
+    """env 의 연결 상한을 libpq ``options`` 글자(``-c 이름=값``)로 만든다. 없거나 0 이면 빈 글자."""
+    parts = []
+    for env_name, guc in _SESSION_LIMIT_ENVS:
+        raw = (env.get(env_name) or '').strip()
+        if not raw:
+            continue
+        if not raw.isdigit():
+            # 오타 하나로 web 이 안 뜨는 것보다 상한 없이 뜨는 쪽이 낫다 — 대신 로그에 남긴다.
+            logging.getLogger(__name__).warning('[db] %s=%r 는 0 이상의 정수가 아니라 무시합니다', env_name, raw)
+            continue
+        if int(raw) == 0:
+            continue
+        parts.append(f'-c {guc}={int(raw)}')
+    return ' '.join(parts)
+
+
+def apply_session_limits(connect_kw: dict[str, Any], env=None) -> dict[str, Any]:
+    """연결 인자에 상한 ``options`` 와 ``application_name`` 을 더한 새 dict 를 돌려준다.
+
+    - 상한 env 가 없거나 0 이면 ``options`` 는 손대지 않는다.
+    - 주소에 ``options`` 가 이미 있으면 상한을 앞에, 주소 쪽을 뒤에 둔다 — 같은 설정이
+      겹치면 PostgreSQL 은 뒤의 ``-c`` 를 쓰므로 주소 쪽이 이긴다.
+    - ``application_name`` 은 ``RAILWAY_SERVICE_NAME`` 이 있을 때만, 주소에 없을 때만 단다.
+    """
+    env = os.environ if env is None else env
+    kw = dict(connect_kw)
+    limits = _session_limit_options(env)
+    if limits:
+        url_options = (kw.get('options') or '').strip()
+        kw['options'] = f'{limits} {url_options}' if url_options else limits
+    service = (env.get('RAILWAY_SERVICE_NAME') or '').strip()
+    if service and not kw.get('application_name'):
+        kw['application_name'] = service
+    return kw
+
+
+
+def relax_statement_timeout(session) -> None:
+    """이 트랜잭션 하나만 실행 상한(``statement_timeout``)을 푼다 — 주문 전체를 훑는 관리자 손잡이용.
+
+    ``SET LOCAL`` 이라 트랜잭션이 끝나면(commit · rollback) 연결의 원래 상한으로 돌아간다.
+    트랜잭션이 없으면 SQLAlchemy 가 새로 연다. PostgreSQL 이 아니면(SQLite 시험) 아무것도 안 한다.
+    """
+    if session.get_bind().dialect.name != 'postgresql':
+        return
+    session.execute(text('SET LOCAL statement_timeout = 0'))
 
 
 DB_URL = _resolve_database_target()
@@ -40,7 +99,7 @@ if 'sqlite' not in _db_url_str:
 if 'sqlite' in _db_url_str:
     engine = create_engine(DB_URL, **engine_args)
 elif _db_url_str.startswith('postgresql'):
-    _pg_connect_kw = postgresql_connect_kwargs_from_url(_db_url_str)
+    _pg_connect_kw = apply_session_limits(postgresql_connect_kwargs_from_url(_db_url_str))
 
     def _postgresql_creator():
         return postgres_dbapi_connect(_pg_connect_kw)
