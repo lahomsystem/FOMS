@@ -23,6 +23,7 @@ JS_FILES = (
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
 PIN = "?v=20261220x"
 PIN_DASH = "?v=20261215a"
+PIN_CSS = "?v=20261221a"  # 끝난 주문 찾기 칸 CSS(12-21)
 
 
 def _read(rel: str) -> str:
@@ -123,7 +124,7 @@ def test_no_inline_style_in_new_files() -> None:
 
 def test_pins_and_defer() -> None:
     board = _read(BOARD)
-    assert f"workbench-board-b4.css') }}}}{PIN}" in board
+    assert f"workbench-board-b4.css') }}}}{PIN_CSS}" in board
     for rel in JS_FILES:
         name = rel.rsplit("/", 1)[1]
         m = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", board)

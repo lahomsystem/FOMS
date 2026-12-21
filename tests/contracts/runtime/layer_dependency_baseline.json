@@ -184,6 +184,7 @@
     "foms/platform/blueprints.py::foms.api.cs_agent_pc",
     "foms/platform/blueprints.py::foms.api.cs_agent_send",
     "foms/platform/blueprints.py::foms.api.drawing",
+    "foms/platform/blueprints.py::foms.api.drawing.as_search",
     "foms/platform/blueprints.py::foms.api.drawing.final_pen",
     "foms/platform/blueprints.py::foms.api.drawing.request_drawer",
     "foms/platform/blueprints.py::foms.api.drawing_agent",

@@ -3,14 +3,17 @@
    날짜 칸 · 카드 · 숫자는 workbench-board-*.js 가 data-board-rows / data-board-meta 로 채운다.
    맥락 값 board_b4 = {rows_json, meta_json}(foms/web/drawing/workbench_board.py).
    2026-12-16 사장님 결정: '생산 넘김 준비됨' 칩 · 칸을 빼고(최종 도면 기다림 칸 안 표시), '생산 중' 칩은 '생산 넘어감' 칸을 켜고 끈다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261220x">
-{% if board_b4.remake %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261216r">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261221a">
+{% if board_b4.remake %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261221r">{% endif %}
 <section class="b4-root b4-frame{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}" aria-label="도면 작업 판"
          data-board-rows="{{ board_b4.rows_json }}" data-board-meta="{{ board_b4.meta_json }}">
   <div class="b4-top">
     <span class="name">도면 작업실</span>
     <button type="button" class="tog" data-b4-mine aria-pressed="false">내 할 일만</button>
-    <input type="search" data-b4-q placeholder="고객 · 주문번호 찾기" aria-label="고객 · 주문번호 찾기" autocomplete="off">
+    <div class="b4-qwrap">
+      <input type="search" data-b4-q placeholder="고객 · 주문번호 찾기" aria-label="고객 · 주문번호 찾기" autocomplete="off">
+      <div class="b4-as" data-b4-as hidden aria-live="polite" aria-label="끝난 주문에서 찾은 결과"></div>
+    </div>
     <span class="stg" aria-label="단계 켜고 끄기">
       <button type="button" class="b2-st st-wait" data-st2="WAITING" aria-pressed="true">대기중 <b data-b4-n="WAITING">0</b></button>
       <button type="button" class="b2-st st-prog" data-st2="IN_PROGRESS" aria-pressed="true">작업중 <b data-b4-n="IN_PROGRESS">0</b></button>
@@ -18,7 +21,14 @@
       <button type="button" class="b2-st st-tra" data-st2="TRANSFERRED" aria-pressed="true">확정 대기 <b data-b4-n="TRANSFERRED">0</b><small>영업 차례</small></button>
       <button type="button" class="b2-st st-fin" data-st2="FINAL_WAIT" aria-pressed="true">최종 도면 기다림 <b data-b4-n="FINAL_WAIT">0</b></button>
       <button type="button" class="b2-st st-pro b4-prod" data-st2="PRODUCTION" aria-pressed="true">생산 중 <b data-b4-n="PRODUCTION">0</b></button>
-      {% if board_b4.remake %}{# 재시공 접수 칩(설계서 2026-12-16-remake-one-item §6, 시안 DrawingQueue 21-24줄) — 1건 이상일 때만, 누르면 가장 먼저 받은 주문 #}
+      {% if board_b4.remake and board_b4.remake.count > 1 %}{# 재시공 접수 칩(설계서 2026-12-16-remake-one-item §6, 시안 DrawingQueue 21-24줄) — 2건 이상이면 눌러서 주문을 고른다(12-21) #}
+      <details class="b4-remake-dd" data-b4-remake>
+        <summary class="b2-st b4-remake">재시공 접수 <b>{{ board_b4.remake.count }}</b></summary>
+        <div class="b4-remake-list">
+          {% for it in board_b4.remake["items"] %}<a class="b4-remake-it" href="{{ it.href }}">{{ it.customer or '이름 없음' }} <span>#{{ it.id }}</span></a>{% endfor %}
+        </div>
+      </details>
+      {% elif board_b4.remake %}{# 1건이면 바로 그 주문 #}
       <a class="b2-st b4-remake" href="{{ board_b4.remake.href }}" data-b4-remake>재시공 접수 <b>{{ board_b4.remake.count }}</b></a>
       {% endif %}
     </span>
@@ -46,3 +56,4 @@
 <script src="{{ url_for('static', filename='js/drawing/workbench-board-data.js') }}?v=20261220x" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-board-render.js') }}?v=20261220x" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-board-actions.js') }}?v=20261220x" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-as-search.js') }}?v=20261221a" defer></script>

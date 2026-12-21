@@ -4,6 +4,14 @@
 
 /* 첫 화면(B4 판) 칩 — 단계 칩 줄(.b2-st)과 같은 틀에 재시공 색만 */
 .b4-root .b2-st.b4-remake { --s: #d9573b; --b: #ffe3dc; --t: #a12f17; }
+/* 2건 이상 — 칩을 누르면 아래로 주문 목록이 펼쳐진다(12-21) */
+.b4-root .b4-remake-dd { position: relative; display: inline-flex; }
+.b4-root .b4-remake-dd > summary { list-style: none; cursor: pointer; }
+.b4-root .b4-remake-dd > summary::-webkit-details-marker { display: none; }
+.b4-root .b4-remake-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 200px; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: #ffffff; border: 1px solid #d9573b; border-radius: 12px; box-shadow: 0 8px 24px rgba(161, 47, 23, 0.16); }
+.b4-root .b4-remake-it { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #2e2a44; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.b4-root .b4-remake-it span { color: #a12f17; font-weight: 500; }
+.b4-root .b4-remake-it:hover, .b4-root .b4-remake-it:focus-visible { background: #ffe3dc; }
 
 /* 상세 카드 */
 .rmk-wrap { display: flex; gap: 20px; margin: 16px 0; color: #2e2a44; }
