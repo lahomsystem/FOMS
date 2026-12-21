@@ -45,11 +45,11 @@
   function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
   ns.isDone = isDone; ns.isAsOpen = isAsOpen;
 
-  /** 끝난 날(목록 날짜 · 정렬): AS 끝은 AS 끝난 날, 그 밖은 완료 누른 날 → 없으면 시공일. */
+  /** 끝난 날(목록 날짜 · 정렬): AS 끝은 AS 끝난 날, 그 밖은 시공일 → 없으면 완료 누른 날(사장님 2026-12-21 "업로드 일자가 아닌 시공일 기준"). */
   function doneIso(o) {
     if (o._visit) return o.visit_date;
     if (o.status === 'AS_COMPLETED' && o.as_completed_date) return String(o.as_completed_date).slice(0, 10);
-    return (o.completed_at || '').slice(0, 10) || o.construction_iso || '';
+    return String(o.construction_iso || '').slice(0, 10) || (o.completed_at || '').slice(0, 10);
   }
   ns.doneIso = doneIso;
   function doneToday(o) { return isDone(o) && doneIso(o) === state.today; }
