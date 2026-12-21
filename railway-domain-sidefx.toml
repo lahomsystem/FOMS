@@ -12,3 +12,4 @@ builder = "nixpacks"
 
 [deploy]
 startCommand = "python tools/ops/run_domain_side_effect_outbox.py --loop --interval 5 --expiry-scan-interval 300 --retention-scan-interval 86400"
+preDeployCommand = "sh predeploy.sh wait sidefx"

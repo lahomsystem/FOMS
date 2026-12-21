@@ -64,7 +64,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
   db.commit()
   ```
 - **Frontend**: 인라인 스타일 금지 → `static/css/foundation/erp-pro.css` 체계(ratchet 테스트 `tests/harness/test_harness_drift_guard.py` 가 개수 증가를 막는다). jQuery 금지 → `querySelector`·`fetch()`(try/catch + `data.success` 검증 필수). 인라인 script 300줄 초과 시 `.js` 분리, 템플릿 800줄 초과 시 partial 분리. Jinja2→JS 데이터는 `JSON.parse('{{ x|tojson }}')` 금지 → `data-*` 속성 + `safeJsonParse`.
-- **Database**: PostgreSQL 15+, SQLAlchemy 2.0 ORM, Alembic. 마이그레이션은 autogenerate 후 수동 검토 + `downgrade()` 포함.
+- **Database**: PostgreSQL 15+, SQLAlchemy 2.0 ORM, Alembic. 마이그레이션은 autogenerate 후 수동 검토 + `downgrade()` 포함. 칸 · 표 지우기 · 이름 바꾸기 · NOT NULL 은 두 번에 나눠 낸다 — 먼저 그 칸을 안 쓰는 코드, 다음 배포에 스키마(`tests/contracts/runtime/test_migration_backward_compat.py` 가 강제, 예외는 `# compat: old-code-safe — <까닭>`). CONCURRENTLY 는 `migrations/ddl_helpers.py` 의 `run_concurrently` · `unbounded_autocommit_block` 으로만 낸다. 리비전은 하나씩 따로 커밋되므로 중간에 실패해도 앞 리비전은 DB 에 남는다 — 되돌리는 배포에서도 이미 올라간 리비전 파일은 지우지 말고, autocommit 문은 두 번 돌려도 같은 결과가 나오게 쓴다.
 
 ## 푸시 전 로컬 검증 (deploy/main)
 

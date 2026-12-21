@@ -20,4 +20,5 @@ builder = "nixpacks"
 
 [deploy]
 startCommand = "python tools/cron/nightly.py"
+preDeployCommand = "sh predeploy.sh wait cron"
 cronSchedule = "0 17 * * *"  # UTC 17:00 = KST 02:00
