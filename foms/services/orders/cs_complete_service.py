@@ -269,6 +269,10 @@ def _close_logistics_on_complete(db: Any, order: Order, actor_id: Any) -> None:
     )
 
 
+#: 정리 스크립트(tools/ops/close_completed_logistics.py)가 부르는 공개 이름.
+close_logistics_on_complete = _close_logistics_on_complete
+
+
 def _validate_regional_replay(result: Any, order_id: int) -> None:
     """재전송 결과의 주문번호를 확인한다. 다른 주문이면 충돌 예외를 발생시킨다."""
     if result.replayed and not any(
@@ -343,6 +347,7 @@ def complete_order_as_cs(
 
 __all__ = [
     "apply_cs_complete_side_effects",
+    "close_logistics_on_complete",
     "complete_order_as_cs",
     "cs_gate_code",
     "cs_complete_replay",

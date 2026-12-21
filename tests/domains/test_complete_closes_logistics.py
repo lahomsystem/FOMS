@@ -73,3 +73,26 @@ def test_blocked_completion_keeps_schedule_mark(client) -> None:
     saved = _reload(oid)
     assert saved.status == "SCHEDULED" and read_logistics(saved) == "SCHEDULED"
     assert "LOGISTICS_STATUS_CHANGED" not in _events(oid)
+
+
+def test_cleanup_script_closes_only_completed_stuck_orders() -> None:
+    """정리 스크립트: 완료 + 물류 겹 남은 주문만 닫고, 진행 중인 집의 '설치예정'은 그대로 둔다."""
+    from tools.ops import close_completed_logistics as script
+
+    actor = _user(role="ADMIN", team="CS")
+    done = _order("COMPLETED")
+    _stuck(done, "SCHEDULED")
+    active = _order("PRODUCTION")
+    _stuck(active, "SCHEDULED")
+
+    preview = script.run(db_session, apply=False)
+    assert [r["order_id"] for r in preview["rows"]] == [done] and preview["closed"] == []
+    assert _reload(done).status == "SCHEDULED"
+
+    result = script.run(db_session, apply=True, actor_user_id=actor.id, order_id=done)
+    assert result["closed"] == [done] and result["failed"] == []
+    saved = _reload(done)
+    assert (saved.status, read_logistics(saved)) == ("COMPLETED", "NONE")
+    assert _events(done).count("LOGISTICS_STATUS_CHANGED") == 1
+    assert _reload(active).status == "SCHEDULED"
+    assert script.run(db_session, apply=False)["rows"] == []
