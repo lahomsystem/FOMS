@@ -15,8 +15,16 @@ from typing import Any
 
 __all__ = ["is_blank_draft_data"]
 
-#: 1단계 발주사 숨은 기본값(``templates/orders/wizard/step1_basic.html``).
+#: 1단계 발주사 숨은 기본값 = 출고 설정 발주사 목록 첫 이름(``templates/orders/wizard/step1_basic.html``).
+#: 목록을 못 읽으면 예전 기본 "라홈" 으로 본다.
 _DEFAULT_ORDERER = "라홈"
+
+
+def _default_orderer() -> str:
+    from foms.services.erp_shipment_settings import orderer_select_options
+
+    names = orderer_select_options()
+    return names[0] if names else _DEFAULT_ORDERER
 #: 2단계 제품 카드 글자 칸 기본값(``templates/orders/wizard/step2_products.html``).
 _DEFAULT_ITEM_TEXT = "상담"
 _ITEM_TEXT_DEFAULT_KEYS = frozenset({"internal", "color", "handle", "option_detail", "misc"})
@@ -72,7 +80,7 @@ def is_blank_draft_data(data: Any, *, today_kst: str) -> bool:
     if not isinstance(data, dict):
         return not _has_value(data)
     for key, value in data.items():
-        if key == "orderer" and isinstance(value, str) and value.strip() == _DEFAULT_ORDERER:
+        if key == "orderer" and isinstance(value, str) and value.strip() == _default_orderer():
             continue
         if key == "received_date" and isinstance(value, str) and value.strip() == today_kst:
             continue
