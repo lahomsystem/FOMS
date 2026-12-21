@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from db import db_session
 from models import Order, OrderScheduleDate
-from foms.services.shipment.excel_export import HEAD, build_shipment_xlsx, day_label, export_file_names
+from foms.services.shipment.ship_list_download import HEAD, build_shipment_xlsx, day_label, export_file_names
 from tests.support.session_login import login_admin_user
 
 _login = partial(login_admin_user, username="ship_xlsx_admin", name="Ship Xlsx Admin")
