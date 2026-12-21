@@ -22,7 +22,7 @@ PARTIAL = ROOT / "templates" / "drawing" / "partials" / "workbench_request_drawe
 CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-drawer.css"
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
-PIN = "?v=20261221b"
+PIN = "?v=20261221c"
 CSS_PIN = "?v=20261220e"  # 손잡이 자리 비우기를 뺀 판(12-20 사장님 "공백만 없애라고")
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
@@ -175,9 +175,24 @@ def test_filters_and_counts():
                         ".map(gs => gs.flatMap(g => g.items.map(i => i.id)))", items)
     assert ids == [[9], [5, 9], [5], [9]]
     c = node_eval(JS, "v.counts(data)", items)
-    assert (c["unseen"], c["urgent"], c["open"]) == (3, 1, 7)
-    assert c["chips"]["all"] == 3 and c["chips"]["urgent"] == 1 and c["chips"]["as"] == 1
-    assert c["chips"]["partner"] == 1 and c["chips"]["factory"] == 0
+    # 끝난 요청(10번 협력사 반영 완료)은 탭 숫자 · 협력사 칩에 넣지 않고 '끝남' 칩에만 센다(사장님 12-21)
+    assert (c["unseen"], c["urgent"], c["open"]) == (2, 1, 7)
+    assert c["chips"]["all"] == 2 and c["chips"]["urgent"] == 1 and c["chips"]["as"] == 1
+    assert c["chips"]["partner"] == 0 and c["chips"]["factory"] == 0 and c["chips"]["done"] == 1
+
+
+@needs_node
+def test_finished_requests_only_under_done_chip():
+    """사장님 12-21 "반영 완료 된건 빼야지 · 따로 놔두던지" — 반영 완료 · 취소 · 반려는 기본 목록에서 빠지고 '끝남' 칩에만 보인다."""
+    items = [_it(1, due="2026-12-23"), _it(2, src="sales", status="done", due="2026-12-23"),
+             _it(3, src="partner", status="cancel", due="2026-12-24"), _it(4, status="", due="2026-12-24"),
+             _it(5, src="as", status="done", due="2026-12-24")]
+    ids = node_eval(JS, "[v.groups(data, {src:'all',unseen:false,open:false,mine:false}),"
+                        " v.groups(data, {src:'done',unseen:false,open:false,mine:false}),"
+                        " v.groups(data, {src:'sales',unseen:false,open:false,mine:false})]"
+                        ".map(gs => gs.flatMap(g => g.items.map(i => i.id)))", items)
+    assert ids[0] == [1] and ids[2] == []
+    assert sorted(ids[1]) == [2, 3, 4, 5]
 
 
 @needs_node

@@ -345,16 +345,19 @@ REMAKE_FIX_FALLBACK_REASON = "drawing"
 
 
 def remake_chip(orders_query: Any, detail_url: str) -> dict[str, Any] | None:
-    """칩 "재시공 접수 N" — 도면팀이 아직 길을 안 고른(RECEIVED) 주문 수와 가장 먼저 받은 주문 주소. 0건 · 스위치 꺼짐이면 None."""
+    """칩 "재시공 접수 N" — 도면팀이 아직 길을 안 고른(RECEIVED) 주문 수 · 가장 먼저 받은 주문 주소 · 주문 목록.
+    2건 이상이면 칩을 눌러 목록에서 고른다(12-21 사장님 "재시공 2건인데 들어가보면 1건"). 0건 · 스위치 꺼짐이면 None."""
     from models import Order
 
     if orders_query is None or not remake_state.enabled():
         return None
-    ids = [int(r[0]) for r in orders_query.filter(Order.remake_status == remake_state.RECEIVED)
-           .with_entities(Order.id).order_by(Order.id).limit(100).all()]
-    if not ids:
+    rows = (orders_query.filter(Order.remake_status == remake_state.RECEIVED)
+            .with_entities(Order.id, Order.customer_name).order_by(Order.id).limit(100).all())
+    if not rows:
         return None
-    return {"count": len(ids), "href": detail_url.replace("{id}", str(ids[0]))}
+    items = [{"id": int(r[0]), "customer": str(r[1] or "").strip(), "href": detail_url.replace("{id}", str(int(r[0])))}
+             for r in rows]
+    return {"count": len(items), "href": items[0]["href"], "items": items}
 
 
 def _remake_photos(db: Any, order_id: int, photo_ids: list[Any]) -> list[dict[str, str]]:

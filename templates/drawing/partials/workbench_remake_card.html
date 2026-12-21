@@ -1,7 +1,7 @@
 {# 재시공 접수 카드 — 설계서 docs/specs/2026-12-16-remake-one-item_SPEC.md §6, 시안 DrawingQueue.dc.html 25-54줄.
    값은 workbench_board.remake_card_view(스위치가 꺼지면 None → 이 조각을 그리지 않는다).
    두 단추 동작은 static/js/drawing/workbench-remake.js(POST /api/orders/<id>/remake/decide). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261216r">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261221r">
 {% set rm = remake %}
 <section class="rmk-wrap" id="rmk-card" aria-label="재시공 접수"
   data-order-id="{{ order.id }}" data-fix-reason="{{ rm.fix_reason }}"

@@ -12,7 +12,7 @@
   'use strict';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', deadline: '마감' };
-  var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as']; // 마감 알림은 서랍에서 뺐다(사장님 12-21)
+  var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as', 'done']; // 마감 알림은 뺐고, 끝난 요청은 '끝남' 칩에만(사장님 12-21)
   var ST = { open: '미완료', done: '반영 완료', cancel: '요청 취소됨', 'new': '확인 전', seen: '확인함' };
   var REQ_SRC = { factory: 1, sales: 1, partner: 1 };
 
@@ -23,6 +23,8 @@
   }
   function dayMs(ymd) { var p = String(ymd || '').split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
   function unfinished(it) { return it.status === 'open' || it.status === 'new'; }
+  // 반영 완료 · 요청 취소됨 · 반려(상태 글 없음) = 끝난 요청 — 기본 목록에서 빼고 '끝남' 칩에서만 본다
+  function finished(it) { return it.status === 'done' || it.status === 'cancel' || it.status === ''; }
   function isLate(it) { return !!it.late && unfinished(it); }
 
   // "시공 12/21(월) · D-1" — 서버가 영업일 D-day(dday)를 주면 그 숫자를, 없으면 달력 날 수를 쓴다.
@@ -45,8 +47,9 @@
   }
 
   function visible(it, st) {
+    if ((st.src === 'done') !== finished(it)) return false;
     if (st.src === 'urgent' && !it.urgent) return false;
-    if (st.src !== 'all' && st.src !== 'urgent' && it.src !== st.src) return false;
+    if (st.src !== 'all' && st.src !== 'urgent' && st.src !== 'done' && it.src !== st.src) return false;
     if (st.unseen && !it.unseen) return false;
     if (st.open && !unfinished(it)) return false;
     if (st.mine && !it.mine) return false;
@@ -79,6 +82,7 @@
     items.forEach(function (it) {
       if (unfinished(it)) c.open += 1;
       if (!it.unseen) return;
+      if (finished(it)) { c.chips.done += 1; return; } // 끝난 요청은 탭 숫자에 넣지 않는다
       c.unseen += 1;
       c.chips.all += 1;
       if (it.urgent) { c.urgent += 1; c.chips.urgent += 1; }
@@ -153,7 +157,7 @@
     r.querySelector('[data-dwrd-chips]').innerHTML = CHIPS.map(function (k) {
       var n = c.chips[k];
       return '<button type="button" class="dwrd-chip' + (k === 'urgent' ? ' dwrd-chip--urgent' : '') + '" data-dwrd-src="' + k +
-        '" aria-pressed="' + (S.src === k) + '">' + (k === 'all' ? '전체' : SRC[k]) + (n ? '<i>' + n + '</i>' : '') + '</button>';
+        '" aria-pressed="' + (S.src === k) + '">' + (k === 'all' ? '전체' : k === 'done' ? '끝남' : SRC[k]) + (n ? '<i>' + n + '</i>' : '') + '</button>';
     }).join('');
     r.querySelector('[data-dwrd-body]').innerHTML = listHtml(S.items, S, S.today);
     paintFlash();
@@ -280,7 +284,7 @@
   }
 
   return {
-    esc: esc, dueLabel: dueLabel, byDue: byDue, visible: visible, groups: groups, counts: counts,
+    esc: esc, finished: finished, dueLabel: dueLabel, byDue: byDue, visible: visible, groups: groups, counts: counts,
     isFreshRequest: isFreshRequest, listHtml: listHtml,
     boot: boot, reload: reload, open: function () { setOpen(true); }, close: function () { setOpen(false); },
     isOpen: function () { return S.isOpen; }, flash: flash, items: function () { return S.items; }

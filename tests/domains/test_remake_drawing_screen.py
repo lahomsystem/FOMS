@@ -49,7 +49,9 @@ def test_chip_counts_only_received(client) -> None:
         _register(client, oid)
     _post(client, fixing, "/decide", {"route": "fix"})
     chip = remake_chip(_erp_orders(), DETAIL)
-    assert chip == {"count": 2, "href": f"/x/{first}"}
+    assert chip["count"] == 2 and chip["href"] == f"/x/{first}"
+    assert [it["id"] for it in chip["items"]] == [first, second]  # 두 주문 모두 목록에 — 칩 숫자와 같다(12-21)
+    assert chip["items"][1]["href"] == f"/x/{second}"
 
 
 def test_chip_is_none_when_switch_off(client, monkeypatch) -> None:
@@ -69,6 +71,11 @@ def test_board_shows_chip_only_with_switch(client, monkeypatch) -> None:
     html = client.get("/erp/drawing-workbench").get_data(as_text=True)
     assert "data-b4-remake" in html and "재시공 접수 <b>1</b>" in html
     assert f"/erp/drawing-workbench/{oid}" in html and "workbench-remake.css" in html
+    oid2 = _order()
+    _register(client, oid2)
+    two = client.get("/erp/drawing-workbench").get_data(as_text=True)
+    assert "재시공 접수 <b>2</b>" in two and "b4-remake-dd" in two  # 2건이면 눌러서 고르는 목록
+    assert f"/erp/drawing-workbench/{oid}" in two and f"/erp/drawing-workbench/{oid2}" in two
     monkeypatch.setenv(rs.FLAG, "false")
     off = client.get("/erp/drawing-workbench").get_data(as_text=True)
     assert "data-b4-remake" not in off and "workbench-remake.css" not in off
