@@ -32,6 +32,7 @@ from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.construction_schedule import one_day_move_applies
 from foms.services.orders.item_construction_done import blocked_message
 from foms.services.orders.items_construction_gate import items_gate_blocks_locked
+from foms.services.orders.logistics_overlay import close_logistics_before_main
 from foms.services.orders.status_constants import STATUS
 from foms.services.erp_order_deeplink import resolve_edit_return_back_endpoint
 from foms.services.orders.regional_missing_orders import MISSING_ORDERS_EDIT_RETURN_URL, MISSING_ORDERS_RETURN_TO
@@ -723,6 +724,9 @@ def edit_order(order_id):
                 options_data_json_to_save=options_data_json_to_save,
             )
 
+            if 'status' in changes:
+                # 본 단계로 바꿀 때는 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 '설치예정'이 되살아난다(2026-12-21).
+                close_logistics_before_main(db, order, status, actor_id=session.get('user_id'))
             setattr(order, 'received_date', received_date)
             setattr(order, 'received_time', received_time)
             setattr(order, 'customer_name', customer_name)

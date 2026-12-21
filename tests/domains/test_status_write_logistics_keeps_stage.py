@@ -5,8 +5,9 @@ legacy 길(`_sync_erp_stage`)에서 `workflow.stage` · `erp_stage_code` 를 그
 (`state_axes.LEGACY_STATUS_ALIAS`) 덮인 주문이 생산 화면 · 도면 작업실 · 단계 칩에서 빠지고 출고 화면에만 남았다(출고 1 ↔ 생산 0).
 칸 고치기 길(`update_order_field`)은 이미 지켰다.
 
-고친 뒤: '보류'(답 82) · AS 세 값과 같이 사건(STAGE_CHANGED, stage_write_skipped=True)은 남기고 단계 쓰기만 건너뛴다. 세 쓰기 길이
-같은 집합 하나(`STATUS_WRITE_PRESERVE_WORKFLOW_STAGE`)를 쓴다. 대조군: 본공정 단계 값은 지금처럼 단계를 옮긴다 · 삭제됨은 범위 밖.
+고친 뒤: 세 쓰기 길이 같은 집합 하나(`STATUS_WRITE_PRESERVE_WORKFLOW_STAGE`)를 쓰고 단계 칸은 건드리지 않는다. 대조군: 본공정
+단계 값은 지금처럼 단계를 옮긴다 · 삭제됨은 범위 밖. 2026-12-21(설계서 board-logistics-transition)부터 물류 값은 정식 전환
+(LOGISTICS_STATUS_CHANGED)으로 남고, 본 단계를 다시 쓰면 물류 표시가 먼저 닫힌다.
 이름은 지어낸 값이다.
 """
 
@@ -74,9 +75,9 @@ def _saved(order_id: int) -> Order:
     return db_session.get(Order, order_id)
 
 
-def _stage_events(order_id: int) -> list[dict]:
+def _stage_events(order_id: int, kind: str = "STAGE_CHANGED") -> list[dict]:
     rows = (db_session.query(OrderEvent)
-            .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == "STAGE_CHANGED")
+            .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == kind)
             .order_by(OrderEvent.id).all())
     return [dict(row.payload or {}) for row in rows]
 
@@ -93,7 +94,7 @@ def test_preserve_set_is_every_non_main_status_but_deleted():
 @pytest.mark.parametrize("mode", ["single", "bulk"])
 @pytest.mark.parametrize("code", LOGISTICS)
 def test_logistics_status_keeps_stage_and_stays_on_production_home(client, mode, code):
-    """물류 값 → 상태는 바뀌고 단계 칸은 그대로 · 사건 한 줄(stage_write_skipped) · 생산 화면에 남는다 → 지금 단계를 다시 쓰면 풀린다."""
+    """물류 값 → 상태는 바뀌고 단계 칸은 그대로 · 물류 전환 기록 한 줄 · 생산 화면에 남는다 → 지금 단계를 다시 쓰면 풀린다."""
     reader_id = _user(f"r_{mode}_{code}", team="PRODUCTION").id  # 요청 뒤에는 세션이 닫혀 객체를 못 읽는다
     _login(client, _user(f"w_{mode}_{code}"))
     order_id = _order("PRODUCTION")
@@ -104,10 +105,10 @@ def test_logistics_status_keeps_stage_and_stays_on_production_home(client, mode,
     assert saved.status == code
     assert saved.structured_data["workflow"]["stage"] == "PRODUCTION", "물류 값이 단계 칸을 덮으면 생산 화면에서 빠진다"
     assert saved.erp_stage_code == "PRODUCTION"
-    events = _stage_events(order_id)
+    assert _stage_events(order_id) == [], "물류 값은 단계 사건이 아니라 물류 전환으로 남는다(2026-12-21)"
+    events = _stage_events(order_id, "LOGISTICS_STATUS_CHANGED")
     assert len(events) == 1
-    assert (events[0]["from"], events[0]["to"], events[0]["stage_write_skipped"]) == ("PRODUCTION", code, True)
-    assert events[0]["bulk"] is (mode == "bulk")
+    assert (events[0]["from"], events[0]["to"]) == ("NONE", code)
     axes = read_state_axes(saved)
     assert (axes.main, axes.logistics) == ("PRODUCTION", code)
     rows, _stats = build_production_home(db_session, db_session.get(User, reader_id))
@@ -122,10 +123,10 @@ def test_logistics_status_keeps_stage_and_stays_on_production_home(client, mode,
 
 @pytest.mark.parametrize("mode", ["single", "bulk"])
 def test_control_main_stage_value_still_moves_stage_on_the_same_path(client, mode):
-    """대조군(고치기 전 · 뒤 같음) — 같은 legacy 길(물류 표시가 있는 주문)에서 본공정 단계 값은 지금처럼 단계를 옮긴다."""
+    """대조군 — 물류 표시가 있는 주문에서도 본공정 단계 값은 단계를 옮긴다(2026-12-21 부터 표시를 먼저 닫고 정식 전환)."""
     _login(client, _user(f"ctl_{mode}"))
     order_id = _order("MEASURE")
-    _saved(order_id).status = "SCHEDULED"  # 물류 표시(상태 칸만) — canonical 길이 아니라 legacy 길을 탄다
+    _saved(order_id).status = "SCHEDULED"  # 물류 표시(상태 칸만 — 옛 데이터 꼴)
     db_session.commit()
 
     resp = _write(client, mode, order_id, "DRAWING")
@@ -133,7 +134,11 @@ def test_control_main_stage_value_still_moves_stage_on_the_same_path(client, mod
     moved = _saved(order_id)
     assert (moved.status, moved.structured_data["workflow"]["stage"], moved.erp_stage_code) == ("DRAWING",) * 3
     events = _stage_events(order_id)
-    assert (events[-1]["from"], events[-1]["to"], events[-1]["stage_write_skipped"]) == ("MEASURE", "DRAWING", False)
+    assert (events[-1]["from"], events[-1]["to"]) == ("MEASURE", "DRAWING")
+    assert not events[-1].get("stage_write_skipped")
+    assert read_state_axes(moved).logistics == "NONE"
+    closed = _stage_events(order_id, "LOGISTICS_STATUS_CHANGED")
+    assert [(e["from"], e["to"]) for e in closed] == [("SCHEDULED", "NONE")]
 
 
 def test_field_update_path_keeps_stage_for_logistics_too(client):

@@ -514,6 +514,9 @@ _SHIPMENT_SERVER_OWNED_KEYS = (
     # 제품별 상차지(2026-12-07 상차지 정하기) — 출고 저장 API(/api/erp/shipment/update)만 쓴다. 같은 까닭(옛 사본 되싣기).
     # 도장(load_changed)도 같이 지킨다 — 폼이 옛 도장을 되실으면 이미 돌아온 바뀜이 살아난다.
     'item_load', 'load_changed', 'load_chain',
+    # 물류 표시(설계서 2026-12-21-board-logistics-transition) — 보드 체크 · 본 단계 변경의 정식 전환만 쓴다.
+    # 폼이 옛 사본을 되실으면 방금 닫은 '설치예정'이 되살아난다.
+    'logistics_status',
 )
 
 
