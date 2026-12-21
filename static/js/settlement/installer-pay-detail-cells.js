@@ -196,7 +196,7 @@
   function extraCell(ctx, p, d, list, target) {
     var c = td();
     list.forEach(function (x) {
-      var line = el('span', 's-ipp-xline', (x.label || '추가 금액') + (x.qty != null && x.qty !== '' ? ' ×' + Number(x.qty) : '') + ' · ' + won(x.amount));
+      var line = el('span', 's-ipp-xline', (x.label || '추가 금액') + (x.qty != null && x.qty !== '' ? ' ×' + Number(x.qty) : '') + (x.order_id && target && x.order_id !== target.order_id ? ' · 주문 #' + x.order_id : '') + ' · ' + won(x.amount));   // 다른 주문이면 번호
       if (P.canWrite(ctx) && x.entry_id) add(line, ' ', removeButton(ctx, p, d, x));
       c.appendChild(line);
     });

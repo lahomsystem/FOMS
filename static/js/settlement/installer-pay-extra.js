@@ -64,15 +64,20 @@
     return add(el('span', 's-ip-stepper'), minus, input, plus);
   }
 
-  /** target(선택) = {order_id, item_ref, item_name} — 내역 표의 줄에서 열면 그 주문 · 품목을 싣는다. */
+  /**
+   * target(선택) = {order_id, item_ref, item_name} — 내역 표의 줄에서 열면 그 주문 · 품목을 싣는다.
+   * day 가 없으면(머리 줄 [추가 금액 넣기]) 날짜 칸을 띄워 고르게 한다 — 줄이 없는 날(ERP 쓰기 전 건)에도 넣는다.
+   */
   P.openExtra = async function (ctx, person, day, target) {
-    var at = target || {}, cat;
+    var at = target || {}, cat, pick = !day;
+    var span = pick && typeof P.dayRange === 'function' ? P.dayRange(typeof P.closeMonth === 'function' ? P.closeMonth(ctx) : ctx.state.month) : null;
+    if (pick) day = span ? span.start : String(ctx.state.month || '') + '-01';
     try {
       cat = await P.loadCatalog(ctx, day);
     } catch (err) {
       cat = { extras: [], as_items: [] };   // 설정을 못 읽어도 '직접 적기'는 된다
     }
-    var f = {}, done = lineExtras(dayExtras(person, day), at);
+    var f = {}, done = pick ? [] : lineExtras(dayExtras(person, day), at);
     function picked() { return f.item.value === 'own' ? null : cat.extras[Number(f.item.value)]; }
     function sync() {
       var x = picked(), fixed = !!x && !x.free_amount;
@@ -91,7 +96,7 @@
     }
     P.openDialog(ctx, {
       title: '추가 금액 넣기',
-      sub: [{ b: P.shortDay(day) + '(' + P.weekday(day) + ')', t: at.order_id ? [' #' + at.order_id, at.customer_name, at.item_name].filter(Boolean).join(' · ').replace(/^ #/, ' · #') : '' }, '시공자 ' + person.worker],
+      sub: pick ? ['시공자 ' + person.worker + ' · 내역에 줄이 없는 날에도 넣습니다'] : [{ b: P.shortDay(day) + '(' + P.weekday(day) + ')', t: at.order_id ? [' #' + at.order_id, at.customer_name, at.item_name].filter(Boolean).join(' · ').replace(/^ #/, ' · #') : '' }, '시공자 ' + person.worker],
       okText: '추가 금액 넣기',
       build: function (body) {
         f.item = el('select', 's-ip-in s-ip-in--text');
@@ -112,14 +117,18 @@
         log.appendChild(el('li', 's-ip-logbox-gap', '새로 넣으면 넣은 사람과 시각이 함께 남습니다.'));
         f.orderRow = P.field('주문 번호 (선택)', f.order);
         f.orderRow.hidden = !!at.order_id;   // 줄에서 열면 주문이 이미 정해져 있다
+        f.date = P.input('date', day, '');
+        if (span) { f.date.min = span.min; f.date.max = span.max; }
+        if (pick) body.appendChild(P.field('날짜', f.date));
         add(body, P.field('항목', f.item), f.rows.qty,
           add(el('div', 's-ip-amtbox'), el('span', 's-ip-amtbox-l', '금액'), f.calc, f.total),
-          f.rows.amount, f.orderRow, P.field('메모', f.memo), log);
+          f.rows.amount, f.orderRow, P.field('메모', f.memo), pick ? null : log);
       },
       onInput: sync,
       onOk: async function () {
         var x = picked();
-        var payload = { kind: 'EXTRA', work_date: day, worker_name: person.worker, reason: f.memo.value.trim() || null };
+        if (pick && !/^\d{4}-\d{2}-\d{2}$/.test(f.date.value)) throw new Error('날짜를 골라 주세요.');
+        var payload = { kind: 'EXTRA', work_date: pick ? f.date.value : day, worker_name: person.worker, reason: f.memo.value.trim() || null };
         var oid = P.parseWon(f.order.value);
         if (Number.isNaN(oid)) throw new Error('주문 번호는 숫자로 적어 주세요.');
         if (oid !== null) payload.order_id = oid;
@@ -145,30 +154,19 @@
     });
   };
 
-  /** 하루 칸 아래 '추가 금액' 줄들 + [추가 금액] 단추. 마감한 달이면 단추 없이 줄만. */
-  P.extraBlock = function (ctx, person, day) {
-    var box = el('div', 's-ip-extras');
-    (day.extras || []).forEach(function (x) {
-      var line = el('span', 's-ip-extra');
-      add(line, P.chip('추가 금액', 'org'), ' ' + won(x.amount) + '원' + (x.order_id ? ' (주문 #' + x.order_id + ')' : '') + ' ');
-      if (x.entry_id) {
-        var b = el('button', 's-ops-btn s-ops-btn--xs', '빼기');
-        b.type = 'button';
-        b.addEventListener('click', function () {
-          P.askReason(ctx, {
-            title: '추가 금액 빼기', sub: person.worker + ' · ' + P.shortDay(day.day) + ' · ' + won(x.amount) + '원', okText: '빼기',
-            run: function (reason) { return P.request('POST', ctx.urls.entries + '/' + x.entry_id + '/void', { reason: reason }); },
-          });
-        });
-        line.appendChild(b);
-      }
-      box.appendChild(line);
-    });
-    var add1 = el('button', 's-ops-btn s-ops-btn--xs', '+ 추가 금액');
-    add1.type = 'button';
-    add1.addEventListener('click', function () { P.openExtra(ctx, person, day.day); });
-    box.appendChild(add1);
-    return box;
+  /** 기사님 내역 머리 줄의 [추가 금액 넣기] — [가불 적기] 바로 뒤. 내역에 줄이 없는 날 · 주문도 날짜 · 주문 번호를 적어 넣는다. */
+  P.extraHead = function (ctx, p, panel) {
+    var push = panel.querySelector('.s-ipp-ph3 .s-ipp-push');
+    if (!push) return;
+    [].slice.call(push.querySelectorAll('.s-ipx-open')).forEach(function (n) { n.remove(); });
+    var b = el('button', 's-ipp-btn s-ipx-open'), i = el('i', 'fas fa-plus');
+    i.setAttribute('aria-hidden', 'true');
+    b.type = 'button';
+    add(b, i, ' 추가 금액 넣기');
+    if (P.canWrite(ctx)) b.addEventListener('click', function () { P.openExtra(ctx, p, null); });
+    else { b.disabled = true; b.title = '마감한 달은 넣을 수 없습니다.'; }
+    var adv = push.querySelector('.s-ipa-open');
+    push.insertBefore(b, adv ? adv.nextSibling : push.firstChild);
   };
 
   P.extra = true;
