@@ -67,6 +67,7 @@ _ALLOWED_FIELDS = frozenset(
         "construction_workers",
         "as_technicians",
         "separate_installers",
+        "orderer_options",
     }
 )
 
@@ -77,6 +78,8 @@ _MAX_SITE_EXTRA = 100
 #: AS 기사(이름만 — AS 는 자수를 세지 않는다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.2).
 _MAX_AS_TECHNICIANS = 100
 _MAX_CONSTRUCTION_WORKERS = 100
+#: 발주사 선택지(주문 화면 발주사 칸 · 태블릿 실측 발주사 칸 — 이름만).
+_MAX_ORDERER_OPTIONS = 50
 _MAX_WORKER_NAME_LEN = 200
 #: 별도 시공(이름 + 종류 — 우리 시공팀이 안 가는 시공. 설계서 2026-12-03-separate-install-count §5).
 _MAX_SEPARATE_INSTALLERS = 50
@@ -499,6 +502,12 @@ def validate_reference_payload(payload: Any) -> dict[str, Any]:
             payload["as_technicians"],
             field="as_technicians", max_items=_MAX_AS_TECHNICIANS, max_len=200,
         )
+    # 발주사 선택지도 같은 규칙 — key 가 있을 때만 싣는다(빈 목록이면 읽을 때 기본 선택지로 돌아간다).
+    if "orderer_options" in payload:
+        canonical["orderer_options"] = _trimmed_string_list(
+            payload["orderer_options"],
+            field="orderer_options", max_items=_MAX_ORDERER_OPTIONS, max_len=40,
+        )
     # 별도 시공도 같은 규칙 — key 가 있을 때만 싣는다(없으면 기존 값 보존, 비우려면 빈 리스트).
     if "separate_installers" in payload:
         canonical["separate_installers"] = _validate_separate_installers(payload["separate_installers"])
@@ -543,6 +552,7 @@ def project_to_legacy_shape(raw: Any) -> dict[str, Any]:
         "construction_workers": data.get("construction_workers", []),
         "as_technicians": data.get("as_technicians", []),
         "separate_installers": data.get("separate_installers", []),
+        "orderer_options": data.get("orderer_options", []),
         "site_extra": data.get("site_extra", []),
     }
 
