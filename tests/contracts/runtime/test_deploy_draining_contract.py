@@ -24,6 +24,8 @@ def test_draining_longer_than_gunicorn_graceful():
     deploy = tomllib.loads((ROOT / "railway.toml").read_text(encoding="utf-8"))["deploy"]
     draining = int(deploy.get("drainingSeconds", 0))
     assert draining >= 60, "drainingSeconds 가 없거나 짧으면 배포 때 진행 중 요청이 끊긴다"
+    # 헬스체크 세 번 실패(≈100초)면 옛 컨테이너가 재시작돼 진행 중 요청이 502 로 끊긴다.
+    assert draining <= 90, "drainingSeconds 가 길면 드레인 중 헬스체크 실패로 옛 컨테이너가 다시 켜진다"
     for path in ("start.sh", "Procfile"):
         graceful = _graceful(path)
         assert 30 <= graceful < draining, f"{path} graceful={graceful} draining={draining}"
