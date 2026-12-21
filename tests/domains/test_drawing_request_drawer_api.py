@@ -189,7 +189,7 @@ def test_pairing_states_and_negative_controls(client, on, people):
     assert items[n_other_order]["mine"] is False
     assert items[n_orphan]["status"] == "seen" and items[n_orphan]["unseen"] is False
 
-    assert items[n_confirmed]["status"] == "open"  # 아직 고객컨펌 단계
+    assert n_confirmed not in items  # 고객컨펌 완료 알림은 서랍에서 뺐다(사장님 12-21 "수정 요청 등만")
     assert [i["id"] for i in body["data"]["items"]] == sorted(items, key=lambda k: (items[k]["at"], k), reverse=True)
 
 
@@ -327,7 +327,7 @@ def test_dday_counts_business_days_like_the_workbench_list(client, on, people):
     # 화면으로 나가는 값도 작업실 목록이 쓰는 함수와 같다
     me = people.me
     oid = make_order(4, assignees=[me.id])
-    nid = _note(me.id, oid, "DRAWING_DEADLINE_DUE", 30)
+    nid = _note(me.id, oid, "URGENT_MENTION", 30)
     it = _by_id(_get(client, me)[1]["data"]["items"])[nid]
     assert it["dday"] == business_days_until(it["due"], today=get_today_kst())
 
@@ -399,12 +399,12 @@ def test_admin_sees_team_notes_once_without_own_state(client, on, people):
     me, other, maker = people.me, people.other, people.maker
     oid = make_order(2, assignees=[me.id])
     _set_sd(oid, drawing_fix={"requests": [_factory_req("w1", maker, 100)]})
-    both_a = _note(me.id, oid, "ERP_ORDER_CHANGED", 400, people.sales, title="주문 내용 변경")
+    both_a = _note(me.id, oid, "URGENT_MENTION", 400, people.sales, title="긴급")
     db_session.add(NotificationUserState(notification_id=both_a, user_id=other.id, recipient_source="TEAM",
                                          read_at=_at(460)))
     db_session.commit()
     only_other = _note(other.id, oid, "DRAWING_FACTORY_REQUEST", 100.2, maker)
-    sales_only = _note(people.sales.id, oid, "ERP_ORDER_CHANGED", 500, people.sales)  # 음성 대조군: 도면팀 아닌 사람만 받음
+    sales_only = _note(people.sales.id, oid, "URGENT_MENTION", 500, people.sales)  # 음성 대조군: 도면팀 아닌 사람만 받음
 
     status, body = _get(client, people.admin)
     assert status == 200 and body["data"]["watch"] is True
@@ -420,7 +420,7 @@ def test_admin_sees_team_notes_once_without_own_state(client, on, people):
 def test_drawing_member_still_sees_only_own_notes(client, on, people):
     """음성 대조군 — 도면팀은 지금처럼 자기가 받은 것만(watch 거짓)."""
     oid = make_order(2, assignees=[people.me.id])
-    theirs = _note(people.other.id, oid, "ERP_ORDER_CHANGED", 300, people.sales)
+    theirs = _note(people.other.id, oid, "URGENT_MENTION", 300, people.sales)
     body = _get(client, people.me)[1]
     assert body["data"]["watch"] is False and theirs not in _by_id(body["data"]["items"])
 
@@ -433,11 +433,32 @@ def test_js_skips_read_marking_in_admin_view():
 
 
 def test_admin_view_merges_per_person_twin_notes(client, on, people):
-    """마감 알림처럼 사람마다 따로 만든 같은 알림은 관리자 보기에서 한 줄. 다른 주문은 따로(음성 대조군)."""
+    """사람마다 따로 만든 같은 알림은 관리자 보기에서 한 줄. 다른 주문은 따로(음성 대조군)."""
     oid = make_order(2, assignees=[people.me.id])
     oid2 = make_order(2, assignees=[people.me.id])
-    a = _note(people.me.id, oid, "DRAWING_HANDOFF_DUE", 600.0, title="아직 생산으로 안 넘긴 주문")
-    b = _note(people.other.id, oid, "DRAWING_HANDOFF_DUE", 600.1, title="아직 생산으로 안 넘긴 주문")
-    c = _note(people.other.id, oid2, "DRAWING_HANDOFF_DUE", 600.1, title="아직 생산으로 안 넘긴 주문")
+    a = _note(people.me.id, oid, "URGENT_MENTION", 600.0, title="긴급 호출")
+    b = _note(people.other.id, oid, "URGENT_MENTION", 600.1, title="긴급 호출")
+    c = _note(people.other.id, oid2, "URGENT_MENTION", 600.1, title="긴급 호출")
     ids = {i["id"] for i in _get(client, people.admin)[1]["data"]["items"]}
     assert len(ids & {a, b}) == 1 and c in ids
+
+
+# --------------------------------------------------------------------------- G. 요청만(사장님 12-21)
+def test_drawer_shows_requests_only_not_order_changes_confirms_or_deadlines(client, on, people):
+    """사장님 12-21 "주문 내용 변경 이런 잡스러운건 다 빼고, 수정 요청 등만" — 긴급 · AS 는 남긴다."""
+    me = people.me
+    oid = make_order(2, assignees=[me.id])
+    gone = [_note(me.id, oid, t, 100 + i, people.sales) for i, t in enumerate(
+        ("ERP_ORDER_CHANGED", "DRAWING_CUSTOMER_CONFIRMED", "DRAWING_DEADLINE_DUE", "DRAWING_HANDOFF_DUE"))]
+    kept = [_note(me.id, oid, t, 200 + i, people.sales) for i, t in enumerate(
+        ("URGENT_MENTION", "DRAWING_REVISION", "AS_DRAWING_REQUEST", "DRAWING_FACTORY_REQUEST"))]
+    ids = {i["id"] for i in _get(client, me)[1]["data"]["items"]}
+    assert not ids & set(gone)
+    assert set(kept) <= ids  # 음성 대조군 — 요청 알림은 그대로 보인다
+
+
+def test_js_has_no_deadline_chip():
+    from pathlib import Path
+
+    src = Path("static/js/drawing/workbench-request-drawer.js").read_text(encoding="utf-8")
+    assert "var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as'];" in src
