@@ -134,7 +134,8 @@ def _people(card: dict[str, Any], sd: dict[str, Any], shipment: dict[str, Any], 
         'manager': manager if manager not in (None, '', '-') else '',
         'manager_tel': ''.join(ch for ch in str(card.get('manager_phone') or '') if ch.isdigit()),
         'drawing_managers': _names(shipment, 'drawing_managers', 'drawing_manager'),
-        'drawing_tels': _drawing_tels(),  # {이름: 전화 숫자} — 도면 담당 이름을 누르면 전화(사장님 2026-12-21)
+        'drawing_tels': _drawing_tels(),  # {이름: 전화 숫자} — 도면 · 시공 담당 이름을 누르면 전화(사장님 2026-12-21)
+        'worker_tels': _worker_tels(),
         'workers': workers,  # 시공자 고르기 단추가 그대로 받는 전체 목록
         'workers_ours': ours,  # 화면 글 — 우리 시공자만, 외주 시공 이름은 끝에 따로(사장님 2026-12-11)
         'workers_out': outsource,
@@ -146,6 +147,13 @@ def _drawing_tels() -> dict[str, str]:
     """출고 설정 도면담당자 전화 — {이름: 숫자만}. 설정은 요청당 한 번만 읽는다(요청 캐시)."""
     phones = load_erp_shipment_settings().get('drawing_manager_phone') or {}
     return {n: d for n, d in ((n, ''.join(ch for ch in str(v) if ch.isdigit())) for n, v in phones.items()) if d}
+
+
+def _worker_tels() -> dict[str, str]:
+    """출고 설정 시공자 전화 — {이름: 숫자만}(요청 캐시)."""
+    rows = load_erp_shipment_settings().get('construction_workers') or []
+    pairs = ((r.get('name'), ''.join(ch for ch in str(r.get('phone') or '') if ch.isdigit())) for r in rows if isinstance(r, dict))
+    return {n: d for n, d in pairs if n and d}
 
 
 def _packing(sd: dict[str, Any]) -> dict[str, Any]:
