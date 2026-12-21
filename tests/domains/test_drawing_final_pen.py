@@ -284,6 +284,24 @@ def test_p1_mockup_wait_card_pen_button_first(client, monkeypatch, people):
     assert host is not None and host.has_attr("hidden")
 
 
+def test_ready_card_keeps_pen_button_and_host(client, monkeypatch, people):
+    """12-21 핫픽스 — 다 저장한 뒤에도 [펜으로 확인하고 저장]으로 다시 열어 고친다(펜 화면 틀도 함께 그린다)."""
+    from foms.services.orders.drawing_handover_view import empty_handover_view
+
+    monkeypatch.setenv("FOMS_DRAWING_FINAL_PEN", "1")
+    oid = _order(people["drafter"]["id"], status="CONFIRMED", stage="CONFIRM", files=3)
+    hv = empty_handover_view()
+    hv.update(show=True, state="ready", ready=True, total=3, uploaded=3, missing=0)
+    _inject(monkeypatch, {"bar": _bar("approve_confirm"), "can_approve_after_confirm": True, "handover": hv})
+    soup = _page(client, people["drafter"], oid)
+    card = soup.select_one('[data-handover-card][data-handover-state="ready"]')
+    labels = [b.get_text(strip=True) for b in card.select(".dw-fh-actions > *")]
+    assert labels == ["최종 도면 다시 보기", "펜으로 확인하고 저장", "최종 도면 올리기", "생산으로 넘기기"]
+    assert not card.select_one("[data-handover-pen]").has_attr("disabled")
+    assert not card.select_one("[data-customer-approve]").has_attr("disabled")
+    assert soup.select_one(f'[data-dw-final-pen][data-order-id="{oid}"]') is not None
+
+
 def test_p2_mockup_pen_bar_order_and_no_inline_style():
     """시안 ② 22-41줄 — 머리 줄: 취소 · 최종 확인 · 도면 단추 · 도구 · 돋보기 · 되돌리기 · 다시 하기 · 색 · 굵기 · 배율 · [최종 도면으로 저장]."""
     text = PEN_PARTIAL.read_text(encoding="utf-8")
