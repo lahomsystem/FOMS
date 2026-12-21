@@ -1,15 +1,15 @@
 /**
  * 완료 탭 — 재시공 칸(사장님 2026-12-21 "AS, 재시공 등 완전 완료가 아닌 건 별도 탭으로 나눠 줘").
  * 서버가 재시공이 열린 집을 줄마다 ``remake``({status, label, items_text, visit_date, visit_label})로 실어 준다.
- * 시공 기사 · 영업은 [재시공] 탭과 첫 탭([오늘] · [이번 주]) 아래에, 관리자는 AS 묶음 아래에 그린다.
+ * 시공 기사 · 영업은 [재시공] 탭과 첫 탭([오늘] · [이번 주]) 아래에, 관리자 폰은 AS 묶음 위에, PC 는 오른쪽 칸 [재시공] 단추로 보인다.
  * completion-cards.js 다음, completion-feed.js 앞에 실린다(feed 가 ns.remakeList · ns.remakeHtml 을 부른다).
  */
 (function () {
   'use strict';
   var ns = window.FomsCompletion = window.FomsCompletion || {};
 
-  function chip(o) { return '<span class="foms-cmp-chip is-remake">재시공 · ' + ns.esc(o.remake.label) + '</span>'; }
-  function when(o) { return o.remake.visit_label ? o.remake.visit_label + ' 재방문' : '재방문 날짜 미정'; }
+  var chip = ns.remakeChip = function (o) { return '<span class="foms-cmp-chip is-remake">재시공 · ' + ns.esc(o.remake.label) + '</span>'; };
+  var when = ns.remakeWhen = function (o) { return o.remake.visit_label ? o.remake.visit_label + ' 재방문' : '재방문 날짜 미정'; };
 
   /** 재시공이 열린 집 — 재방문 날이 빠른 순서, 날짜 없는 집은 뒤로. */
   ns.remakeList = function () {
