@@ -54,8 +54,10 @@ def test_idle_in_transaction_timeout_closes_connection(pg_admin_url) -> None:
         assert conn.execute("SHOW idle_in_transaction_session_timeout").fetchone()[0] == "200ms"
         conn.execute("SELECT 1")  # 자동 커밋이 아니라 트랜잭션이 열린 채 남는다
         time.sleep(1.0)
-        with pytest.raises(psycopg.OperationalError):
+        # PG16 은 25P03(IdleInTransactionSessionTimeout)을 먼저 돌려주고, PG17 은 끊긴 연결로 OperationalError 를 낸다.
+        with pytest.raises((psycopg.OperationalError, psycopg.errors.IdleInTransactionSessionTimeout)):
             conn.execute("SELECT 1")
+        assert conn.closed or conn.broken
     finally:
         conn.close()
 
