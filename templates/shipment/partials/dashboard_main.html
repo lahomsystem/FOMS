@@ -49,6 +49,12 @@
         <i class="fas fa-file-image"></i>
         <span class="d-none d-md-inline">이미지 저장</span>
       </button>
+      {% if ship_xlsx_url is defined and ship_xlsx_url %}{# 엑셀 저장(사장님 2026-12-21) — 일자 · 대리점 · 현장 주소 · 고객 연락처, 화면 표 순서 그대로. #}
+      <a id="btn-export-xlsx" class="erp-pro-btn erp-pro-btn--secondary me-2" href="{{ ship_xlsx_url }}" download title="지금 보는 날짜의 출고 목록을 엑셀로 저장">
+        <i class="fas fa-file-excel"></i>
+        <span class="d-none d-md-inline">엑셀 저장</span>
+      </a>
+      {% endif %}
       {% if not is_construction_team and not shipment_freelancer_view %}
       <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_shipment.erp_shipment_settings') }}">
         <i class="fas fa-cog"></i>

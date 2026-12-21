@@ -22,7 +22,7 @@ SHEET_NAME_MAX = 31
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 #: 모양 이름 → ``cellXfs`` 번호. 0 은 기본.
-STYLES = {"plain": 0, "bold": 1, "money": 2, "money_bold": 3, "head": 4, "units": 5, "warn": 6, "title": 7}
+STYLES = {"plain": 0, "bold": 1, "money": 2, "money_bold": 3, "head": 4, "units": 5, "warn": 6, "title": 7, "wrap": 8}
 
 _NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 _REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -111,7 +111,10 @@ def _styles_xml() -> str:
     xf = '<xf numFmtId="{n}" fontId="{f}" fillId="{fill}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>'
     xfs = [xf.format(n=0, f=0, fill=0), xf.format(n=0, f=1, fill=0), xf.format(n=3, f=0, fill=0),
            xf.format(n=3, f=1, fill=0), xf.format(n=0, f=1, fill=2), xf.format(n=164, f=0, fill=0),
-           xf.format(n=0, f=2, fill=0), xf.format(n=0, f=1, fill=0)]
+           xf.format(n=0, f=2, fill=0), xf.format(n=0, f=1, fill=0),
+           # 8 = 줄 바꿈(칸 안 "\n" 을 두 줄로 — 출고 엑셀 고객 연락처)
+           '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">'
+           '<alignment wrapText="1" vertical="center"/></xf>']
     return (f'{_HEAD}<styleSheet xmlns="{_NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0#"/></numFmts>'
             f'{fonts}{fills}{borders}<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'
             f'</cellStyleXfs><cellXfs count="{len(xfs)}">{"".join(xfs)}</cellXfs>'
