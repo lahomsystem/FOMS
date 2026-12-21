@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.services.erp_shipment_settings import orderer_select_options
+
 __all__ = ["is_blank_draft_data"]
 
 #: 1단계 발주사 숨은 기본값 = 출고 설정 발주사 목록 첫 이름(``templates/orders/wizard/step1_basic.html``).
@@ -21,8 +23,6 @@ _DEFAULT_ORDERER = "라홈"
 
 
 def _default_orderer() -> str:
-    from foms.services.erp_shipment_settings import orderer_select_options
-
     names = orderer_select_options()
     return names[0] if names else _DEFAULT_ORDERER
 #: 2단계 제품 카드 글자 칸 기본값(``templates/orders/wizard/step2_products.html``).
