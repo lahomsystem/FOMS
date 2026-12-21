@@ -71,7 +71,9 @@
       var label = s.btn;
       if (r.st === 'RETURNED' && !r.u) label = '도면 전달';
       if (r.st === 'IN_PROGRESS' && r.as) label = 'AS 도면 전달';
-      return '<a class="act ' + s.cls + '" href="' + url + '" data-a="' + id + '">' + label + '</a>';
+      var fix = r.st === 'READY'  // 다 올린 뒤에도 고칠 길(12-21 핫픽스) — 작업실의 펜 · 올리기 단추로 간다.
+        ? '<a class="act ghost" href="' + url + '" data-a="' + id + '" data-fix-final>최종 도면 고치기</a>' : '';
+      return '<a class="act ' + s.cls + '" href="' + url + '" data-a="' + id + '">' + label + '</a>' + fix;
     }
     return '<a class="act ghost" href="' + url + '" data-a="' + id + '">작업 열기</a>';
   }
