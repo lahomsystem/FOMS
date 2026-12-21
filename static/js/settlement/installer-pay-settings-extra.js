@@ -155,11 +155,24 @@
     if (P.TAX_NOTES[t]) return P.TAX_NOTES[t];
     return t === 'NONE' ? '세금을 떼지도 더하지도 않고 합계를 그대로 지급합니다.' : '지급 방식을 고르면 계산 방법이 여기 나옵니다.';
   }
-  function workerRow(w) {
+  // 로그인 계정 칸 — 시공팀 계정만. 안 이은 줄은 이름이 똑같은 계정이 하나뿐이면 골라 두고, 저장해야 이어진다.
+  function accountPick(w, used) {
+    var accts = P.ipAccounts || [], sel = el('select', 's-ip-set-acct'), uid = w.user_id, auto = false;
+    sel.setAttribute('data-ip-uid-pick', '1'); sel.setAttribute('aria-label', w.name + ' 기사님 로그인 계정');
+    if (uid == null) {
+      var same = accts.filter(function (a) { return a.name === w.name && !used[a.id]; });
+      if (same.length === 1) { uid = same[0].id; auto = true; used[uid] = 1; }
+    }
+    var opt = function (v, t) { var o = el('option', '', t); o.value = v; o.selected = String(uid) === v; sel.appendChild(o); };
+    opt('null', '계정 잇지 않음');
+    accts.forEach(function (a) { opt(String(a.id), a.name + ' (' + a.username + ')'); });
+    if (uid != null && !accts.some(function (a) { return a.id === uid; })) opt(String(uid), '지금 시공팀이 아닌 계정');
+    return add(el('div', 's-ip-set-acctwrap'), sel, auto ? el('span', 's-ip-set-acct-hint', '이름이 같아 골라 두었습니다. 저장해야 이어집니다.') : null);
+  }
+  function workerRow(w, used) {
     var s = S(), tr = el('tr'); tr.setAttribute('data-ip-worker', w.name);
-    if (w.user_id != null) tr.setAttribute('data-ip-uid', String(w.user_id));
     if (w.known) tr.setAttribute('data-ip-known', '1');
-    var name = add(el('td', 'nm'), el('b', '', w.name), w.user_id != null ? P.chip('계정 연결됨', 'ok') : null);
+    var name = add(el('td', 'nm'), el('b', '', w.name), w.user_id != null ? P.chip('계정 연결됨', 'ok') : null, accountPick(w, used));
     var radios = el('span', 's-ip-set-radios'), group = 'foms-settle-ip-pay-' + (radioSeq += 1);
     PAY_CHOICES.forEach(function (c) {
       var l = el('label', ''), rd = el('input');
@@ -171,9 +184,10 @@
   }
 
   P.buildWorkersBox = function (settings, names) {
-    var s = S(), box = s.box('기사님별 지급 방식', '기사님 이름은 출고 설정에서 가져옵니다. 여기서는 지급 방식과 지역 운임표를 정합니다. 출고 설정에 없는 이름은 확인 필요로 나옵니다.', 's-ip-set-box--wide');
-    var t = s.table(['기사님', '지급 방식', '계산'], 'data-ip-workers'), known = {};
-    var put = function (w) { t.body.appendChild(workerRow(w)); if (P.regionRow) t.body.appendChild(P.regionRow(w)); };   // 지역 운임표 줄은 기사님 줄 바로 아래
+    var s = S(), box = s.box('기사님별 지급 방식', '기사님 이름은 출고 설정에서 가져옵니다. 여기서는 로그인 계정, 지급 방식, 지역 운임표를 정합니다. 계정을 이은 기사님만 폰에서 내 시공비를 볼 수 있습니다. 출고 설정에 없는 이름은 확인 필요로 나옵니다.', 's-ip-set-box--wide');
+    var t = s.table(['기사님 · 로그인 계정', '지급 방식', '계산'], 'data-ip-workers'), known = {}, used = {};
+    (settings.workers || []).forEach(function (w) { if (w.user_id != null) used[w.user_id] = 1; });
+    var put = function (w) { t.body.appendChild(workerRow(w, used)); if (P.regionRow) t.body.appendChild(P.regionRow(w)); };   // 지역 운임표 줄은 기사님 줄 바로 아래
     (settings.workers || []).forEach(function (w) { known[w.name] = 1; put(Object.assign({ known: true }, w)); });
     names.forEach(function (n) { if (!known[n]) put({ name: n, aliases: [], tax_type: null, user_id: null }); });
     if (!t.body.children.length) {
@@ -238,9 +252,9 @@
     q('[data-ip-worker]').forEach(function (r) {
       var name = r.getAttribute('data-ip-worker'), pick = r.querySelector('input[type=radio]:checked');
       var aliases = (saved[name] || []).slice();
-      var uid = r.getAttribute('data-ip-uid');
+      var pickU = r.querySelector('[data-ip-uid-pick]'), uid = pickU && pickU.value !== 'null' ? pickU.value : '';
       var regions = P.collectRegions ? P.collectRegions(r) : [];   // 지역 운임표(없으면 빈 목록 = 거리 운임)
-      if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !aliases.length && !regions.length) return;   // 건드리지 않은 새 이름은 저장하지 않는다
+      if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !uid && !aliases.length && !regions.length) return;   // 건드리지 않은 새 이름은 저장하지 않는다
       workers.push({ name: name, aliases: aliases, tax_type: pick && pick.value ? pick.value : null, user_id: uid ? parseInt(uid, 10) : null,
         freight_regions: regions });
     });
