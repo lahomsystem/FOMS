@@ -53,7 +53,7 @@ def _remake_sd(reason="make", note="식탁 다리가 흔들려요", status="MAKI
 @pytest.fixture
 def revisit_env(monkeypatch):
     monkeypatch.setenv("FOMS_REMAKE_ENABLED", "1")
-    monkeypatch.setattr(rr, "current_as_content_text", lambda sd: "  소파 다리   파손\n접수 ")
+    monkeypatch.setattr(rr, "as_reception_text", lambda sd: "  소파 다리   파손\n접수 ")
     return monkeypatch
 
 
@@ -121,7 +121,7 @@ def test_same_day_as_and_remake_counted_once(revisit_env):
 def test_switch_off_means_no_remake(monkeypatch):
     """재시공 스위치(FOMS_REMAKE_ENABLED)가 꺼져 있으면 재시공 줄 0 — AS 줄은 그대로."""
     monkeypatch.delenv("FOMS_REMAKE_ENABLED", raising=False)
-    monkeypatch.setattr(rr, "current_as_content_text", lambda sd: "내용")
+    monkeypatch.setattr(rr, "as_reception_text", lambda sd: "내용")
     remake, asv = _orders()
     rows = _rows([remake, asv])
     assert [r["home_view"] for r in rows] == ["asvisit"]
@@ -209,3 +209,13 @@ def test_same_day_twice_in_schedule_is_one_row(revisit_env):
     """같은 날 재방문 일정 줄이 둘이어도(화면 확인에서 줄이 두 번 나왔다) 한 줄 · 한 건."""
     o = _order(1, status="CONSTRUCTION", stage="시공", visits=[KEY, KEY], remake=_remake_sd(), installers=False)
     assert len(_rows([o])) == 1
+
+
+def test_as_reason_skips_money_memo():
+    """AS 사유 칸은 접수 내용만 — 입금 · 금액 메모가 생산 화면에 새지 않는다(운영 #6033, 2026-12-21)."""
+    from foms.services.orders.as_content_text import as_reception_text, current_as_content_text
+
+    sd = {"shipment": {"as_content": "상부장 도어 처짐", "as_log": [
+        {"type": "memo", "text": "12/18 유상 AS비용 300,000원 입금 완료", "at": "2026-12-18T10:00:00"}]}}
+    assert "300,000" in current_as_content_text(sd)  # 출고 화면은 그대로 최신 메모
+    assert as_reception_text(sd) == "상부장 도어 처짐"
