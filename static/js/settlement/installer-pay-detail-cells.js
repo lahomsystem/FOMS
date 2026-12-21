@@ -128,7 +128,7 @@
     var n = Number(l.share) > 0 ? Math.round(Number(l.item_units) / Number(l.share)) : 1;   // share = 품목 자수 ÷ 함께한 사람 수
     if (n > 1) add(c, el('span', 's-ipp-small s-ipp-split', P.unitsExact(l.item_units) + '자를 ' + n + '명이 나눔'));   // 나누기 전 자수도 같이(12-15 사장님) · 혼자면 안 쓴다
     // 크기별 값(공틀도어 · 냉장고장 리폼 · 이전 시공 · 홈바장 5자 미만)은 1자 단가 대신 셈한 근거를 보인다
-    add(c, small(l.price_label || (l.unit_price == null ? '1자 단가 없음' : '× ' + won(l.unit_price))));
+    add(c, small((l.price_label || (l.unit_price == null ? '1자 단가 없음' : '× ' + won(l.unit_price))) + (l.remake_half ? ' · 재시공이라 절반' : '')));
     return c;
   }
 

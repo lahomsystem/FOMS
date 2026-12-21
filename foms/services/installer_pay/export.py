@@ -22,6 +22,7 @@ TAX_LABELS = {"WITHHOLD_3_3": "3.3% 공제 드림", "VAT_10": "세금계산서(�
 _NO_TAX_LABEL = "지급 방식 없음"
 _EXCLUDED = "확인 필요(합계 제외)"
 _EDITED = "직접 고침"
+REMAKE_HALF = "재시공이라 절반"
 _PERSON_WIDTHS = (12, 12, 10, 24, 8, 12, 14, 36)
 _ALL_WIDTHS = (16, 20, 14, 14, 14, 14, 14, 14, 14, 12)
 _PERSON_HEAD = ("구분", "날짜", "주문", "제품", "자수", "1자 단가", "금액", "비고")
@@ -58,6 +59,8 @@ def _line_note(line: Mapping[str, Any]) -> tuple[str, bool]:
         parts.append(_EDITED + (f"(자동 {int(auto):,}원)" if auto is not None else ""))
     if line.get("date_fallback"):
         parts.append("시공일을 대신 잡음")
+    if line.get("remake_half"):
+        parts.append(REMAKE_HALF)
     excluded = bool(checks) or line.get("amount") is None
     if excluded:
         parts.append(_EXCLUDED + (": " + ", ".join(checks) if checks else ""))

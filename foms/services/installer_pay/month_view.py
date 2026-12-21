@@ -221,7 +221,7 @@ def _line_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, An
         # 이 한 건만 정한 시공자 · 분류(줄 입력 WORKER · CATEGORY) — 되돌리기는 그 번호를 void 한다.
         "workers_picked": line.workers_picked, "worker_pick_entry_id": line.worker_pick_entry_id,
         "category_picked": line.category_picked, "category_pick_entry_id": line.category_pick_entry_id,
-        **info.get(line.order_id, NO_CUSTOMER),
+        "remake_half": line.remake_half, **info.get(line.order_id, NO_CUSTOMER),
     }
 
 

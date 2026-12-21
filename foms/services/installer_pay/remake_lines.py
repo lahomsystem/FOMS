@@ -2,7 +2,8 @@
 
 재방문은 AS 회차가 아니라 따로 된 '재시공' 줄로 기사님 내역 목록에 들어간다.
 
-- 처음 시공비 · 처음 시공자는 건드리지 않는다(품목 줄은 처음 시공일 · 본 시공자 그대로).
+- 처음 시공일 · 처음 시공자는 그대로 두되, 재시공으로 접수된 품목은 그날 시공비를 절반만 센다(사장님 2026-12-21
+  "재시공 1건의 경우 원 시공비의 절반을 정산"). 줄 · 자수는 그날 내역에 다 보인다. 취소된 접수는 다시 전액.
 - 금액은 출고 · 정산 담당이 [정하기]로 넣은 ``pay.amount`` 가 있을 때만 합계에 든다. 정하기 전 줄은 0원으로 보이기만 한다.
 - 운임(그날 다녀온 곳)에는 정하기와 상관없이 든다.
 - 한 건에 시공자가 여럿이면 금액은 첫 시공자(명단에 있는 첫 사람 = ``payer``) 줄에만 싣는다. 금액 칸 · [정하기]도
@@ -38,6 +39,27 @@ def _first(c: Mapping[str, Any], order_dates: Iterable[str] = ()) -> tuple[str, 
 
 def _refs(c: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(str(i.get("ref") or i.get("uid") or "") for i in (c.get("items") or []) if isinstance(i, Mapping))
+
+
+def remake_item_keys(sd: Any) -> frozenset[str]:
+    """취소 안 된 재시공 회차의 품목 열쇠 — uid 가 있으면 ``uid:…``, 없으면 ``ref:…``. 스위치가 꺼지면 빈 묶음."""
+    if not enabled():
+        return frozenset()
+    remake = sd.get("remake") if isinstance(sd, Mapping) else None
+    cycles = remake.get("cycles") if isinstance(remake, Mapping) else None
+    out: set[str] = set()
+    for c in cycles if isinstance(cycles, list) else []:
+        if not isinstance(c, Mapping) or c.get("status") == _CLOSED_OUT:
+            continue
+        for i in c.get("items") or []:
+            if isinstance(i, Mapping) and (i.get("uid") or i.get("ref") not in (None, "")):
+                out.add(f"uid:{i['uid']}" if i.get("uid") else f"ref:{i['ref']}")
+    return frozenset(out)
+
+
+def is_remake_item(keys: frozenset[str], uid: Any, ref: Any) -> bool:
+    """이 품목이 재시공 접수 품목인가 — uid 로 먼저, 없으면 ref 로 맞춘다."""
+    return bool(keys) and ((bool(uid) and f"uid:{uid}" in keys) or f"ref:{ref}" in keys)
 
 
 def remake_open_info(sd: Any) -> dict[str, Any]:

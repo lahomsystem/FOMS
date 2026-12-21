@@ -38,7 +38,7 @@ from foms.services.installer_pay.as_cases import (
     with_case,
 )
 from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
-from foms.services.installer_pay.remake_lines import add_remake
+from foms.services.installer_pay.remake_lines import add_remake, is_remake_item
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
 from foms.services.installer_pay.sized import sized_price
 from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에서 lines 이름으로 부른다)
@@ -349,6 +349,8 @@ class _Builder:
         price: Optional[int] = None
         auto: Optional[int] = None
         price_label: Optional[str] = None
+        half = is_remake_item(order.remake_items, item.uid, item.ref)   # 재시공 품목은 처음 시공비 절반(12-21)
+        part = Fraction(1, 2) if half else Fraction(1)
         if category is None:
             checks.append(REASON_NO_CATEGORY)
         elif category == CATEGORY_NOT_INSTALL:
@@ -363,11 +365,11 @@ class _Builder:
                 if sized.reason is not None or units <= 0:
                     checks.append(sized.reason or REASON_NO_RATE)
                 else:
-                    auto, price_label = round_won(sized.amount * share / units), sized.label
+                    auto, price_label = round_won(sized.amount * share * part / units), sized.label
             elif price is None:
                 checks.append(REASON_NO_RATE)
             else:
-                auto = round_won(share * price)
+                auto = round_won(share * price * part)
         checks.extend(name_reasons)
         clash = (day, norm_name(name), order.order_id, item.ref) in self.override_clash
         applied = ov is not None and not clash and self.same_item(ov, item)
@@ -390,7 +392,7 @@ class _Builder:
             workers_picked=wpick is not None, worker_pick_entry_id=wpick.entry_id if wpick is not None else None,
             category_picked=cpick is not None,
             category_pick_entry_id=cpick.entry_id if cpick is not None else cstale,
-            price_label=price_label if amount == auto and not checks else None,
+            price_label=price_label if amount == auto and not checks else None, remake_half=half,
         ))
 
     # AS 줄 ----------------------------------------------------
