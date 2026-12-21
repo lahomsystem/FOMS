@@ -22,11 +22,17 @@ import uuid
 from typing import Any, Callable, Dict, List, Optional
 
 from flask import Blueprint, g, jsonify, make_response, render_template, request, session
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+from foms.platform.db_lock_timeout import (
+    SAVE_FAILED_MESSAGE,
+    is_lock_wait_timeout,
+    lock_wait_timeout_payload,
+)
 from foms.services.orders.remake_state import remake_block_body
 from foms.services.orders.construction_finish_service import close_before_as_register
 from foms.services.orders.order_action_audit import build_order_action_audit
@@ -1352,6 +1358,13 @@ def api_as_upload_anchor(order_id: int):
         as_log_id = ensure_as_upload_anchor_on_order(db, order, user)
     except (ValueError, RevisionError) as exc:
         return _as_error_response(db, exc)
+    except DBAPIError as exc:
+        db.rollback()
+        if is_lock_wait_timeout(exc):
+            logger.warning("AS upload anchor lock wait timeout (order_id=%s)", order_id, exc_info=True)
+            return jsonify(lock_wait_timeout_payload()), 503
+        logger.exception("AS upload anchor failed (order_id=%s)", order_id)
+        return jsonify({"success": False, "message": SAVE_FAILED_MESSAGE}), 500
     _audit_as(order, "AS_UPLOAD_ANCHOR", user_id, extra={"as_log_id": as_log_id})
     db.commit()
     next_sort = next_attachment_sort_order(db, order_id, as_log_id)

@@ -6,6 +6,7 @@ ATTACH-LIFE-01(T4): 첨부 삭제는 **hard delete + R2 즉시삭제**가 아니
 """
 
 import datetime
+import logging
 import os
 from typing import Any, Optional
 
@@ -22,6 +23,11 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.api.files.blueprint import (
     ASYNC_ATTACHMENT_THUMBNAIL,
     attachments_bp,
+)
+from foms.platform.db_lock_timeout import (
+    SAVE_FAILED_MESSAGE,
+    is_lock_wait_timeout,
+    lock_wait_timeout_payload,
 )
 from foms.api.files.common import (
     DRAWING_ATTACHMENT_EXTRA_EXTENSIONS,
@@ -67,6 +73,8 @@ from foms.services.sidefx_outbox import enqueue_side_effect
 from foms.services.storage import get_storage
 from foms.services.storage_delete_handler import SKIPPED_STILL_REFERENCED
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent
+
+logger = logging.getLogger(__name__)
 
 #: 첨부 수명주기 이벤트 타입(라벨은 foms/services/order_event_display.py 소유).
 ATTACHMENT_ADDED = "ATTACHMENT_ADDED"
@@ -556,8 +564,12 @@ def api_order_attachments_upload(order_id):
             db.rollback()
         except Exception:
             log_handled_exception("order_routes rollback")
+        if is_lock_wait_timeout(e):
+            logger.warning("order attachment upload lock wait timeout (order_id=%s)", order_id, exc_info=True)
+            return jsonify(lock_wait_timeout_payload()), 503
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        # error 칸도 채운다 — 업로드 프런트는 error 가 있는 본문만 화면에 살린다.
+        return jsonify({"success": False, "error": SAVE_FAILED_MESSAGE, "message": SAVE_FAILED_MESSAGE}), 500
 
 
 def _parse_patch_as_kind(raw) -> tuple:
