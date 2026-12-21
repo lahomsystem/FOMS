@@ -26,6 +26,12 @@
   나눠 앱을 import 하느라 새 rq 준비가 p50 20초 걸려 그 사이 큐를 처리하는 프로세스가 0개였다
   (2026-10-01 운영 실측 30일 157회, 합계 44분). 값 0 이면 예전처럼 모두 동시에 켠다. 한 번 열린
   문은 다시 닫지 않는다 — 운행 중 rq 재시작이 다른 루프를 멈추지 않는다.
+- 매달린 자식(설계서 ``docs/specs/2026-12-21-railway-risk-three-bundles_SPEC.md`` 3.5 ③): 죽지 않고 멈춘
+  자식은 위 재시작 규칙에 안 걸린다. 자식의 ``emit_heartbeat`` 가 ``ALIVE_DIR_ENV`` 폴더에
+  ``<pid>.<worker_kind>`` 파일을 tick 마다 다시 쓰고, 감독자는 그 파일이 ``max(예산 × 2, 600초)``
+  넘게 묵으면 ``FOMS_SUPERVISOR_STALL_ACTION`` 대로 한다 — ``log``(기본: 기록 + Sentry, 같은 자식엔 한
+  번) | ``kill``(TERM → 정지 기한 뒤 KILL, 다시 띄우기는 위 규칙) | ``off``. 파일을 한 번도 안 쓴 자식은
+  판단할 근거가 없어 보지 않는다. 감독자는 DB 를 열지 않는다(예산은 등록부를 import 해 읽는다).
 """
 from __future__ import annotations
 
@@ -41,6 +47,12 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Optional, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# 멈춤 감시 모듈(같은 폴더) — 경로로 직접 실행하거나 시험이 경로로 불러와도 찾도록 폴더를 sys.path 에 둔다.
+sys.path[:0] = [p for p in [str(Path(__file__).resolve().parent)] if p not in sys.path]
+from worker_stall_watch import (  # noqa: E402,F401 - 일부는 다시 내보내기(시험이 이 모듈 이름으로 쓴다)
+    ALIVE_DIR_ENV, DEFAULT_STALL_ACTION, FALLBACK_STALL_BUDGET_SECONDS, STALL_ACTION_ENV, STALL_ACTIONS,
+    StallWatchMixin, _ensure_repo_on_path, prepare_alive_dir, report_stall_to_sentry, stall_action_from_env,
+)
 
 BACKOFF_START_SECONDS = 5
 BACKOFF_MAX_SECONDS = 60
@@ -185,6 +197,9 @@ class _Slot:
     started_at: float = 0.0
     next_start: float = 0.0
     backoff: int = BACKOFF_START_SECONDS
+    started_wall: float = 0.0  # 파일 수정 시각과 견줄 벽시계 시작 시각
+    stall_alerted_pid: Optional[int] = None  # 이 pid 엔 이미 알렸다(log 반복 억제)
+    kill_deadline: Optional[float] = None  # kill: TERM 을 보냈고, 이 시각까지 안 끝나면 KILL
 
 
 def next_backoff(previous: int, ran_seconds: float) -> int:
@@ -194,7 +209,7 @@ def next_backoff(previous: int, ran_seconds: float) -> int:
     return min(previous * 2, BACKOFF_MAX_SECONDS)
 
 
-class Supervisor:
+class Supervisor(StallWatchMixin):
     """작업들을 켜고, 끝나면 대기 뒤 다시 켜고, 정지 신호에 모두 정리한다."""
 
     def __init__(
@@ -209,12 +224,23 @@ class Supervisor:
         reap_orphans: Optional[bool] = None,
         defer_seconds: float = 0.0,
         ready_probe: Optional[Callable[[], bool]] = None,
+        stall_action: str = "off",
+        alive_dir: Optional[str] = None,
+        wall_clock: Callable[[], float] = time.time,
+        stall_budget: Optional[Callable[[str, Optional[int]], float]] = None,
+        alert: Optional[Callable[[str], None]] = None,
     ) -> None:
         """
         Args:
             defer_seconds: 부팅 때 ``deferred`` 작업을 붙잡아 둘 최대 초. 0 이하면 처음부터 연다.
             ready_probe: 큐 소비자가 준비됐는지 묻는 함수. 참이면 기한 전이라도 연다.
                 없으면 기한만 본다.
+            stall_action: 매달린 자식 처리(``log``/``kill``/``off``). 생성자 기본은 ``off`` —
+                운영 기본값(``log``)은 :func:`main` 이 env 에서 고른다.
+            alive_dir: 자식의 "살아 있음" 파일 폴더. 없으면 멈춤 감시를 하지 않는다.
+            wall_clock: 파일 수정 시각과 견줄 벽시계.
+            stall_budget: ``(worker_kind, 신고 간격) -> 예산 초``. 없으면 등록부를 읽는다.
+            alert: 멈춤을 Sentry 로 올리는 함수. 없으면 :func:`report_stall_to_sentry`.
         """
         self.slots = [_Slot(job) for job in jobs]
         self._spawn = spawn or self._default_spawn
@@ -228,6 +254,12 @@ class Supervisor:
         self._ready_probe = ready_probe
         self._boot_at: Optional[float] = None
         self._gate_open = False
+        self._stall_action = stall_action if stall_action in STALL_ACTIONS else DEFAULT_STALL_ACTION
+        self._alive_dir = alive_dir
+        self._wall = wall_clock
+        self._stall_budget = stall_budget or registry_stall_budget
+        self._alert = alert or report_stall_to_sentry
+        self._next_stall_check: Optional[float] = None
 
     @staticmethod
     def _default_spawn(argv: Sequence[str]) -> subprocess.Popen:
@@ -259,7 +291,10 @@ class Supervisor:
             slot.backoff = next_backoff(slot.backoff, ran)
             self._log(f"[supervisor] {slot.job.name} exited rc={rc} after {int(ran)}s "
                       f"- restarting in {slot.backoff}s")
+            self._forget_alive_files(getattr(slot.proc, "pid", None))
             slot.proc, slot.phase, slot.next_start = None, "idle", now + slot.backoff
+            slot.kill_deadline = None
+        self._watch_stalls(now)
 
     def _boot_gate_open(self, now: float) -> bool:
         """부팅 문 — 미룬 작업을 켜도 되는가. 한 번 열리면 다시 닫지 않는다."""
@@ -299,6 +334,7 @@ class Supervisor:
 
     def _launch_main(self, slot: _Slot, now: float) -> None:
         slot.proc, slot.phase, slot.started_at = self._spawn(slot.job.argv), "main", now
+        slot.started_wall = self._wall()
         self._log(f"[supervisor] start {slot.job.name} pid={getattr(slot.proc, 'pid', '?')}")
 
     def _reap_orphans(self) -> None:
@@ -383,6 +419,34 @@ def prepare_ready_file(env: Any) -> str:
     return path
 
 
+_REGISTRY_BUDGET: Any = None  # 처음 한 번만 import 한다 — 함수, 또는 실패하면 False
+
+
+def registry_stall_budget(kind: str, declared_interval: Optional[int]) -> float:
+    """worker_kind 의 신선도 예산(초) — ``foms.services.sidefx_worker.effective_heartbeat_budget``(DB 감시와 같은 정본).
+
+    파일이 바닥(600초)보다 묵었을 때만 불리므로 평소엔 import 하지 않는다. import 자체가 안 되거나
+    등록부에 없는 종류면 :data:`FALLBACK_STALL_BUDGET_SECONDS`. DB 는 열지 않는다(함수가 표만 읽는다).
+    """
+    global _REGISTRY_BUDGET
+    if _REGISTRY_BUDGET is None:
+        try:
+            _ensure_repo_on_path()
+            from foms.services.sidefx_worker import effective_heartbeat_budget
+
+            _REGISTRY_BUDGET = effective_heartbeat_budget
+        except Exception as exc:  # noqa: BLE001 - 등록부를 못 읽어도 감독자는 돈다
+            print(f"[supervisor] stall budget registry unavailable: {type(exc).__name__} - using "
+                  f"{FALLBACK_STALL_BUDGET_SECONDS:g}s", flush=True)
+            _REGISTRY_BUDGET = False
+    if _REGISTRY_BUDGET is False:
+        return FALLBACK_STALL_BUDGET_SECONDS
+    try:
+        return float(_REGISTRY_BUDGET(kind, declared_interval))
+    except Exception:  # noqa: BLE001 - 모르는 종류(KeyError) 등
+        return FALLBACK_STALL_BUDGET_SECONDS
+
+
 def release_interrupted_evals(python: str = sys.executable, run: Callable[..., Any] = subprocess.run) -> bool:
     """컨테이너가 켜질 때 한 번, 큐 소비자를 켜기 **전에** 끊긴 상담 AI 시험 줄을 '멈춤'으로 바꾼다.
 
@@ -419,9 +483,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     # 자식은 Popen 기본값대로 이 프로세스의 env 를 물려받는다.
     os.environ.setdefault(TEMPLATE_WARM_SKIP_ENV, "1")
     ready_file = prepare_ready_file(os.environ)
+    stall_action = stall_action_from_env(os.environ)
+    alive_dir = prepare_alive_dir(os.environ) if stall_action != "off" else None
     release_interrupted_evals()  # 컨테이너 시작 때 한 번 — 큐 소비자가 아직 없어 끊긴 시험 줄만 남아 있다
     supervisor = Supervisor(jobs, stop_grace=grace, defer_seconds=defer,
-                            ready_probe=lambda: os.path.exists(ready_file))
+                            ready_probe=lambda: os.path.exists(ready_file),
+                            stall_action=stall_action, alive_dir=alive_dir)
     signal.signal(signal.SIGTERM, supervisor.request_stop)
     signal.signal(signal.SIGINT, supervisor.request_stop)
     return supervisor.run()

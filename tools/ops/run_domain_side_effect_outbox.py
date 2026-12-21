@@ -183,7 +183,7 @@ def _run_watchdog(engine: Engine) -> None:
 
     **여기서 도는 이유**: 감시자가 WORKER 안에 있으면 워커가 죽을 때 같이 죽는다
     (2026-09-08 사고에서 11분 동안 아무도 몰랐다). 이 프로세스는 별도 컨테이너다.
-    기본은 off — ``FOMS_WORKER_WATCHDOG_ENABLED=1`` 로 켠다.
+    기본은 켬 — ``FOMS_WORKER_WATCHDOG_ENABLED=0`` 으로만 끈다.
     """
     if not watchdog_is_enabled():
         return
