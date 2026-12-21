@@ -25,7 +25,7 @@
 
   function groupKey(type) { return GROUP_ORDER.indexOf(type) >= 0 ? type : 'UNSET'; }
   function nameOf(p) { return p.worker != null ? String(p.worker) : String(p.name || ''); }
-  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; } function byName(a, b) { return nameOf(a).localeCompare(nameOf(b), 'ko'); }
   /** 그 사람이 간 고객 가운데 이름에 q 가 든 고객이 있는가(달 · 일 보기 — 연 보기는 날이 없어 시공자 이름만). */
   function hasCustomer(p, q) {
     return (p.days || []).some(function (d) { return (d.lines || []).concat(d.as_lines || []).some(function (l) { return String(l.customer_name || '').indexOf(q) >= 0; }); });
@@ -193,7 +193,7 @@
     var groups = (full && data.summary.groups) || {};
     GROUP_ORDER.forEach(function (key) {
       var g = list.filter(function (p) { return groupKey(p.tax_type) === key; })
-        .sort(function (a, b) { return P.ipMoney(ctx, b).total - P.ipMoney(ctx, a).total; });
+        .sort(byName);   // 가나다 순으로 고정(12-21 사장님) — 금액이 바뀌어도 자리가 안 움직인다
       if (!g.length) return;
       rows.appendChild(groupHead(ctx, key, g.length, g, MONTH_COLS));   // 확인 끝 n/m 도 걸러진 사람만 센다
       g.forEach(function (p) { st.order.push(p.worker_key); rows.appendChild(personRow(ctx, p)); });
@@ -275,7 +275,7 @@
     if (!list.length) { emptyRow(rows, all.length ? '조건에 맞는 시공자가 없습니다.' : '이 해에는 시공 내역이 없습니다.', YEAR_COLS); return; }
     GROUP_ORDER.forEach(function (key) {
       var g = list.filter(function (p) { return groupKey(p.pay_type) === key; })
-        .sort(function (a, b) { return num(b.total) - num(a.total); });
+        .sort(byName);
       if (!g.length) return;
       rows.appendChild(groupHead(ctx, key, g.length, null, YEAR_COLS));
       g.forEach(function (p) {

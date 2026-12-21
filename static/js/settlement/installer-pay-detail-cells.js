@@ -58,12 +58,12 @@
   }
 
   /** 직접 고친 금액 밑: 원래 금액(줄 그음) · '직접 고침' 알약 · [자동으로 되돌리기]. 시공비 · 운임 · 5자 채움이 같은 모양. */
-  function overridden(ctx, p, day, auto, entryId, what) {
+  function overridden(ctx, p, day, auto, entryId, what, rec, verb) {
     var box = el('span', 's-ipp-ovr');
     var was = small('');
     add(was, el('s', '', won(auto)), ' 원래 금액');
     var tip = what + '을 직접 고쳤습니다. 자동으로 셈한 금액은 ' + (auto == null ? '없음' : won(auto) + '원') + '입니다.';
-    add(box, was, add(el('span', 's-ipp-ovrrow'), P.chip('직접 고침', 'edit', tip)));
+    add(box, was, add(el('span', 's-ipp-ovrrow'), P.chip('직접 고침', 'edit', tip)), P.editedNote && P.editedNote([{ rec: rec, what: verb }]));   // 고친 사람 · 시각(installer-pay-detail-edited.js)
     if (P.canWrite(ctx) && entryId) box.appendChild(undoButton(ctx, p, day, entryId, what));
     return box;
   }
@@ -153,7 +153,7 @@
     }
     add(box, chipButton(ctx, make, min + '까지 +' + shortUnits(d) + '자', '눌러서 ' + min + ' 채움 금액을 고칩니다'),
       small('+ ' + won(d.fill) + '원' + (d.fill_overridden ? '' : ' · 그날 평균 단가')));
-    if (d.fill_overridden) box.appendChild(overridden(ctx, p, d.day, d.fill_auto, d.fill_entry_id, min + ' 채움'));
+    if (d.fill_overridden) box.appendChild(overridden(ctx, p, d.day, d.fill_auto, d.fill_entry_id, min + ' 채움', d.fill_override_record, min + ' 채움 고침'));
     return box;
   }
 
@@ -161,7 +161,7 @@
     var c = td('s-ipp-num'), l = r.l;
     if (r.kind === 'line') {
       c.appendChild(money(ctx, function () { return P.lineFixButton(ctx, p, d.day, l); }, l.amount, '시공비 직접 고치기'));
-      if (l.overridden) c.appendChild(overridden(ctx, p, d.day, l.auto_amount, l.override_entry_id, '이 줄 시공비')); if (P.remakeKeep) P.remakeKeep(c, p, d.day, l);
+      if (l.overridden) c.appendChild(overridden(ctx, p, d.day, l.auto_amount, l.override_entry_id, '이 줄 시공비', l.override_record, P.lineEditVerb && P.lineEditVerb(l))); if (P.remakeKeep) P.remakeKeep(c, p, d.day, l);
     } else if (r.kind === 'as' || r.kind === 'remake') {   // 재시공 줄은 금액 칸 + [정하기](installer-pay-detail-remake.js)
       c.appendChild(r.kind === 'remake' ? P.remakeMoney(ctx, p, d, l) : asMoney(ctx, d, l));
     }
@@ -237,7 +237,7 @@
       c.appendChild(money(ctx, make, d.freight, '운임 직접 고치기'));
     }
     if (d.far_km != null || d.freight_region) add(c, freightNote(ctx, d));
-    if (d.freight_overridden) c.appendChild(overridden(ctx, p, d.day, d.freight_auto, d.freight_entry_id, '하루 운임'));
+    if (d.freight_overridden) c.appendChild(overridden(ctx, p, d.day, d.freight_auto, d.freight_entry_id, '하루 운임', d.freight_override_record, '운임 고침'));
     return c;
   }
 

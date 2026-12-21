@@ -81,6 +81,9 @@
 .foms-settle .s-ipp-col7 { width: 140px; }
 .foms-settle .s-ipp-col8 { width: 82px; }
 .foms-settle .s-ipp-small { display: block; font-size: calc(13px * var(--s-fs, 1)); color: var(--foms-color-neutral-600, #4b525d); }
+/* 회계팀이 고친 줄 밑의 '누가 · 언제 · 무엇을' 작은 글 한 줄(installer-pay-detail-edited.js) */
+.foms-settle .s-ipp-edited { display: block; margin-top: 2px; font-size: calc(13px * var(--s-fs, 1)); color: var(--foms-color-neutral-600, #4b525d); }
+.foms-settle .s-ipp-edited-row { display: block; }
 /* 자수 칸 '13.3자를 2명이 나눔' — 한 줄로(칸이 좁아도 꺾지 않음) · 보라 글자로 단가 줄과 갈라 보인다(12-15 사장님) */
 .foms-settle .s-ipp-det .s-ipp-split { white-space: nowrap; overflow-wrap: normal; color: #6d28d9; font-weight: 600; }
 .foms-settle .s-ipp-oid { display: block; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
