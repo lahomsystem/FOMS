@@ -8,8 +8,7 @@
   'use strict';
   var ns = window.FomsCompletion = window.FomsCompletion || {};
 
-  function esc(v) { return ns.esc ? ns.esc(v) : String(v == null ? '' : v); }
-  function chip(o) { return '<span class="foms-cmp-chip is-remake">재시공 · ' + esc(o.remake.label) + '</span>'; }
+  function chip(o) { return '<span class="foms-cmp-chip is-remake">재시공 · ' + ns.esc(o.remake.label) + '</span>'; }
   function when(o) { return o.remake.visit_label ? o.remake.visit_label + ' 재방문' : '재방문 날짜 미정'; }
 
   /** 재시공이 열린 집 — 재방문 날이 빠른 순서, 날짜 없는 집은 뒤로. */
@@ -27,11 +26,11 @@
     var worker = ns.firstWorker ? ns.firstWorker(o) : '';
     var parts = [o.remake.items_text, worker ? '시공 기사 ' + worker : ''].filter(Boolean);
     return '<article class="foms-cmp-card is-remake is-tight" data-order-id="' + o.id + '" data-cmp-view="' + o.id + '" data-kind="construction" data-index="0">' +
-      '<div class="foms-cmp-card__top"><span class="foms-cmp-card__when">' + esc(when(o)) + '</span>' + chip(o) +
+      '<div class="foms-cmp-card__top"><span class="foms-cmp-card__when">' + ns.esc(when(o)) + '</span>' + chip(o) +
       '<span class="foms-cmp-card__no">#' + o.id + '</span></div>' +
-      '<strong class="foms-cmp-card__name">' + esc(o.customer_name) + '</strong>' +
-      (o.address ? '<div class="foms-cmp-card__sub">' + esc(o.address) + '</div>' : '') +
-      (parts.length ? '<div class="foms-cmp-card__sub foms-cmp-card__sub--flat">' + esc(parts.join(' · ')) + '</div>' : '') +
+      '<strong class="foms-cmp-card__name">' + ns.esc(o.customer_name) + '</strong>' +
+      (o.address ? '<div class="foms-cmp-card__sub">' + ns.esc(o.address) + '</div>' : '') +
+      (parts.length ? '<div class="foms-cmp-card__sub foms-cmp-card__sub--flat">' + ns.esc(parts.join(' · ')) + '</div>' : '') +
       '</article>';
   }
 
