@@ -38,6 +38,7 @@ from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/drawing/foms-drawing-final-pen.js"
 ZOOM_JS = ROOT / "static/js/drawing/foms-drawing-final-pen-zoom.js"
+NOTE_JS = ROOT / "static/js/drawing/foms-drawing-final-pen-note.js"
 PEN_PARTIAL = ROOT / "templates/drawing/partials/workbench_final_pen.html"
 
 
@@ -393,7 +394,8 @@ _NODE_SHEETS = _FAKE_DOM + r"""
       commitText() {}, destroy() {}, inking: () => false, dirty: () => false, objects: () => JSON.parse(JSON.stringify(ink.objs)),
       mount(list) { ink.objs = list.slice(); out.mounts.push(list.length); return Promise.resolve(true); } };
     box.lastInk = ink; return ink; } };
-  vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), box); // 확대 먼저(엔진과 같이 받은 꼴)
+  vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), box); // 확대 · 기록 먼저(엔진과 같이 받은 꼴)
+  vm.runInContext(fs.readFileSync(process.argv[3], 'utf8'), box);
   vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), box);
   const sheet = i => t.v.querySelector('[data-dw-fp-sheet="' + i + '"]');
   const pask = t.v.querySelector('[data-pp-pask]'), pen = (k) => t.host.fire('click', { target: t.v.querySelector('[data-pp-pen="' + k + '"]') });
@@ -434,7 +436,7 @@ def test_zoom_button_shows_scale_and_resets():
 
 def test_switching_sheets_keeps_unsaved_ink_without_asking():
     """장을 바꿀 때 묻지 않고, 돌아오면 쓴 것이 다시 보인다. [취소]는 생산 펜처럼 쓴 것이 있으면 묻고, 없으면 바로 닫는다."""
-    got = _node(_NODE_SHEETS, JS, ZOOM_JS)
+    got = _node(_NODE_SHEETS, JS, ZOOM_JS, NOTE_JS)
     assert got["askAfterSwitch"] is False and got["onSheet2"] == 0
     assert got["backOnSheet1"] == [{"type": "pen", "points": [1, 2, 3, 4], "stroke": "#e11d48", "strokeWidth": 3}]
     assert got["askOnCancel"] is True and got["openAfterAsk"] is True and got["keepHidesAsk"] is True

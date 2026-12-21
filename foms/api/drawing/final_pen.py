@@ -1,10 +1,13 @@
 """도면팀 펜 최종 저장 API(설계서 2026-12-19 태블릿 펜 §5 · §9 5단계).
 
-* ``GET /api/orders/<id>/final-pen`` — 펜 화면을 처음 열 때 한 번. ``data.sheets`` = ``[{n, key, url, is_image, saved}]``.
-* ``PUT /api/orders/<id>/final-pen`` — 저장. ``multipart/form-data``: ``payload``(JSON 글 ``{key, seen_key}`` — 폼 칸 또는 파일 칸)
-  + ``ink``(펜 기록만 그린 투명 PNG). 원본 + 펜 기록을 합친 그림을 그 장 자리에 최종 도면으로 바꿔 끼운다(전달 길
-  ``perform_drawing_transfer`` · ``replace_of`` — 이력 ``final_upload`` · ``previous_current_files`` 에 원본).
-  ``data`` = ``{handover: {total, uploaded, missing, ready}, current_key}``.
+* ``GET /api/orders/<id>/final-pen`` — 펜 화면을 처음 열 때 한 번. ``data.sheets`` = ``[{n, key, url, is_image, saved, pen[, base_url]}]``.
+* ``GET /api/orders/<id>/final-pen?key=<장 key>`` — 펜으로 저장한 장(``pen``)을 열 때 그 장 하나. ``data.note`` = 전에 쓴 기록
+  ``{objects, base_w, base_h}``(표시 없는 장이면 null). 화면은 ``base_url``(처음 원본) 위에 이 기록을 다시 얹는다(사장님 12-21).
+* ``PUT /api/orders/<id>/final-pen`` — 저장. ``multipart/form-data``: ``payload``(JSON 글 ``{key, seen_key, objects, base_w, base_h}``
+  — 폼 칸 또는 파일 칸) + ``ink``(펜 기록만 그린 투명 PNG). 바탕(펜 표시가 있는 장은 처음 원본, 없으면 그 장) + 펜 기록을 합친 그림을
+  그 장 자리에 최종 도면으로 바꿔 끼우고(전달 길 ``perform_drawing_transfer`` · ``replace_of`` — 이력 ``final_upload`` ·
+  ``previous_current_files`` 에 원본), 기록 원본은 옆 JSON 으로 올려 새 줄에 표시(``pen_base_key`` · ``pen_note_key``)를 단다.
+  ``objects`` 가 없는 몸(옛 화면)은 지금처럼 합친 그림만 — 표시 없음. ``data`` = ``{handover: {total, uploaded, missing, ready}, current_key}``.
 
 문 = 로그인 → 주문(없으면 404) → :func:`~foms.services.orders.drawing_fix_transfer.can_send_drawing`(관리자 · 지정 도면 담당 · 최종 도면 단계면 도면팀 누구나, 아니면 403)
 → 단계(409) → 지금 도면(409) → 그림(400). 스위치(``final_pen_save.enabled``)가 꺼져 있으면 둘 다 없는 길과 같은 404 다.
@@ -35,8 +38,8 @@ erp_orders_final_pen_bp = Blueprint("erp_orders_final_pen", __name__, url_prefix
 #: 템플릿이 스위치를 읽는 이름 — 기다림 칸의 펜 단추 · 안내 글 · 펜 화면 조각이 이 값을 본다.
 erp_orders_final_pen_bp.add_app_template_global(pen.enabled, "drawing_final_pen_on")
 
-#: ``payload`` 글 상한(``{key, seen_key}`` 뿐이라 넉넉히 잡아도 작다).
-MAX_PAYLOAD_CHARS = 4_000
+#: ``payload`` 글 상한(검사 전 — 기록 원본 8MB 는 검사가 따로 잰다, 생산 펜과 같은 값). 넘으면 413.
+MAX_PAYLOAD_CHARS = 12_000_000
 
 
 def _ok(data: dict[str, Any]):
@@ -99,11 +102,13 @@ def _payload() -> dict[str, Any]:
     payload_file = request.files.get("payload")
     if raw is None and payload_file is not None:
         try:
-            raw = payload_file.read(MAX_PAYLOAD_CHARS + 1).decode("utf-8")
+            raw = payload_file.read(MAX_PAYLOAD_CHARS * 4 + 1).decode("utf-8")
         except UnicodeDecodeError:
             raise pen.FinalPenRefusal("BAD_REQUEST") from None
-    if not isinstance(raw, str) or not raw or len(raw) > MAX_PAYLOAD_CHARS:
+    if not isinstance(raw, str) or not raw:
         raise pen.FinalPenRefusal("BAD_REQUEST")
+    if len(raw) > MAX_PAYLOAD_CHARS:
+        raise pen.FinalPenRefusal("NOTE_TOO_LARGE")
     try:
         body = json.loads(raw)
     except ValueError:
@@ -115,13 +120,17 @@ def _payload() -> dict[str, Any]:
 
 @erp_orders_final_pen_bp.route("/<int:order_id>/final-pen", methods=["GET"])
 def api_order_final_pen_get(order_id: int):
-    """펜 화면 장 목록(읽기만)."""
+    """펜 화면 장 목록 · ``?key=`` 면 그 장의 전에 쓴 기록(읽기만)."""
     db = get_db()
     try:
         _user, order = _gate(db, order_id, lock=False)  # 읽기만 — 행 잠금을 쥐지 않는다
         if not pen.is_final_step(order):
             raise pen.FinalPenRefusal("NOT_FINAL_STEP")
-        data = {"sheets": pen.sheets(order)}
+        sheet_key = request.args.get("key")
+        if sheet_key is not None:
+            data = {"note": pen.read_note(order, pen.clean_key(sheet_key))}
+        else:
+            data = {"sheets": pen.sheets(order)}
     except _Unauthorized:
         db.rollback()
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
@@ -139,17 +148,26 @@ def api_order_final_pen_put(order_id: int):
         abort(404)
     db = get_db()
     new_key = ""
+    uploaded: list[str] = []  # 이 요청이 올린 합친 그림 · 기록 JSON — 거절 · 실패면 같이 지운다
     try:
         user, order = _gate(db, order_id, lock=False)
         body = _payload()
         key = pen.clean_key(body.get("key"))
         seen = body.get("seen_key")
         number = pen.check_sheet(order, key, seen.strip() if isinstance(seen, str) else "")
+        note = pen.clean_note(body)
+        base = pen.base_of(order, key) if note is not None else key  # 다시 고친 장은 처음 원본 위에 다시 합친다
         ink_file = request.files.get("ink")
         ink = pen.read_ink(ink_file.read(MAX_INK_BYTES + 1) if ink_file is not None else b"")
         version = order.mutation_version
         db.rollback()  # 읽기 끝 — 원본 읽기 · 합치기 · 올리기(수백 ms ~ 수 초)는 행 잠금 밖에서 한다
-        new_key = pen.store_final_picture(order_id, key, number, ink)
+        new_key = pen.store_final_picture(order_id, base, number, ink)
+        uploaded.append(new_key)
+        mark = None
+        if note is not None:
+            note_key = pen.store_note(order_id, number, new_key, base, note)
+            uploaded.append(note_key)
+            mark = pen.mark_pen(new_key, base, note_key)
         user, order = _gate(db, order_id, lock=True)
         if order.mutation_version != version:  # 올리는 사이 누가 이 주문을 고쳤다 — 그 위에 덮지 않는다
             raise pen.FinalPenRefusal("NOTE_CHANGED")
@@ -157,14 +175,15 @@ def api_order_final_pen_put(order_id: int):
             raise pen.FinalPenRefusal("DRAWING_NOT_CURRENT")
         payload, status = perform_drawing_transfer(
             db, order, order_id, user, user.id, note=pen.TRANSFER_NOTE, mode="",
-            files=pen.transfer_files(new_key, number, key))   # 신원 · 공장 잇기는 전달 길(최종 도면 올림)이 한 곳에서 한다
+            files=pen.transfer_files(new_key, number, key),   # 신원 · 공장 잇기는 전달 길(최종 도면 올림)이 한 곳에서 한다
+            prepare_structured=mark)                          # 펜 표시는 같은 쓰기에 싣는다
     except _Unauthorized:
         db.rollback()
-        pen.discard_picture(new_key)
+        pen.discard_picture(*uploaded)
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
     except pen.FinalPenRefusal as refusal:
         db.rollback()
-        pen.discard_picture(new_key)
+        pen.discard_picture(*uploaded)
         return _refused(refusal)
     except Exception:  # noqa: BLE001 - 전달 길의 예기치 못한 실패 — 커밋 전이면 되감고 올린 그림을 지운다
         db.rollback()
@@ -173,11 +192,11 @@ def api_order_final_pen_put(order_id: int):
         if state == "saved":  # 커밋은 끝났고 뒷일(알림 · 캐시)만 실패 — 최종 도면이 된 파일을 지우면 안 된다
             return _ok({"handover": handover, "current_key": new_key})
         if state == "not_saved":
-            pen.discard_picture(new_key)
+            pen.discard_picture(*uploaded)
         return _refused(pen.FinalPenRefusal("SAVE_FAILED"))
     if not payload.get("success"):
         db.rollback()
-        pen.discard_picture(new_key)
+        pen.discard_picture(*uploaded)
         return _fail(status, str(payload.get("error") or payload.get("code") or "TRANSFER_REFUSED"),
                      str(payload.get("message") or pen.MESSAGES["SAVE_FAILED"]))
     return _ok({"handover": final_drawing_progress(order.structured_data), "current_key": new_key})
