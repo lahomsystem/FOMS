@@ -492,6 +492,10 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(drawing_request_drawer_bp)
 
+    # --- Lane: 도면 작업실 보드 검색 — 끝난 주문 찾기(GET /erp/api/drawing-workbench/as-search, 읽기 전용 · 뒤에만 덧붙임)
+    from foms.api.drawing.as_search import drawing_as_search_bp
+    app.register_blueprint(drawing_as_search_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,
