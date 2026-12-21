@@ -81,7 +81,7 @@
     ["협력사 시공", "협력사"],
   ];
   // 발주사 선택지 — 출고 설정 '발주사' 목록(tablet_split_body.html data-orderer-options). 못 읽으면 기본 넷.
-  var ORDERER_DEFAULT_NAMES = ["라홈", "하우드", "숨고", "AHWI"];
+  var ORDERER_DEFAULT_NAMES = ["라홈", "하우드", "숨고", "AHWI", "최진호"];
   function ordererSelectOptions() {
     var names = null;
     try {

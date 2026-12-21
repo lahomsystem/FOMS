@@ -79,7 +79,7 @@ def test_order_tab_pc_and_mobile_list_active_freelancer_names(app, monkeypatch):
     selects = _options(html, "erp-orderer-select")
     assert len(selects) == 2, "PC 와 모바일 주문 탭 둘 다 그려져야 한다"
     for values in selects:
-        assert values == ["라홈", "하우드", "숨고", "AHWI", ACTIVE]
+        assert values == ["라홈", "하우드", "숨고", "AHWI", "최진호", ACTIVE]
     assert SLEEPING not in html
 
 
@@ -91,7 +91,7 @@ def test_order_tab_without_freelancers_keeps_three_options(app):
     html = client.get(f"/edit/{_order()}").get_data(as_text=True)
 
     selects = _options(html, "erp-orderer-select")
-    assert selects and all(values == ["라홈", "하우드", "숨고", "AHWI"] for values in selects)
+    assert selects and all(values == ["라홈", "하우드", "숨고", "AHWI", "최진호"] for values in selects)
 
 
 def test_wizard_step1_lists_active_freelancer_before_custom(app):
@@ -101,7 +101,7 @@ def test_wizard_step1_lists_active_freelancer_before_custom(app):
         g.current_user = None
         html = render_template("orders/wizard/step1_basic.html", today="2030-01-01")
 
-    assert _options(html, "wiz-orderer-mode") == [["라홈", "하우드", "숨고", "AHWI", ACTIVE, "__custom__"]]
+    assert _options(html, "wiz-orderer-mode") == [["라홈", "하우드", "숨고", "AHWI", "최진호", ACTIVE, "__custom__"]]
 
 
 def test_load_path_matches_any_existing_option():
