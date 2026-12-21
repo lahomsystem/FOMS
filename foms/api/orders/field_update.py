@@ -15,6 +15,12 @@ from foms.web.auth import get_user_by_id, log_access
 from foms.services.audit_message_display import describe_field_change
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.status_constants import STATUS, is_logistics_board_status
+from foms.api.orders.status_logistics import (
+    apply_canonical_logistics,
+    close_logistics_or_error,
+    completed_logistics_response,
+    should_canonicalize_logistics_status,
+)
 from foms.services.orders.order_mutation_policy import user_can
 from foms.services.production.complete_move import production_complete_move_block
 from db import get_db
@@ -917,12 +923,6 @@ def update_order_field_from_payload(
             from foms.api.orders.status import (
                 apply_canonical_main_stage,
                 should_canonicalize_main_status,
-            )
-            from foms.api.orders.status_logistics import (
-                apply_canonical_logistics,
-                close_logistics_or_error,
-                completed_logistics_response,
-                should_canonicalize_logistics_status,
             )
 
             # 보드 체크리스트의 물류 값(설계서 2026-12-21-board-logistics-transition): 완료된 주문은 막고
