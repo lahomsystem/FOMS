@@ -327,6 +327,50 @@ def _reopen_completed_stage_quest(
     return to_code
 
 
+def _reopen_confirmed_drawing(
+    sd: dict[str, Any], *, reason: str, user_id: Any, user_name: str, at: str
+) -> bool:
+    """도면 단계(또는 그 앞)로 되돌릴 때 확정(CONFIRMED) 도면을 '수정 요청됨'(RETURNED)으로 연다(regress 전용).
+
+    확정 그대로 두면 '도면 단계 + 도면 확정' 이라 도면 작업실 기본 목록이 확정 주문으로 보고 빼 버려
+    도면팀 눈에서 사라진다(2026-12-22 운영 #6060 — 생산까지 간 주문을 고치려고 도면으로 되돌렸는데 안 보임).
+    영업 [수정 요청] 과 같은 모양(``drawing_status=RETURNED`` + 이력 ``REQUEST_REVISION``)으로 남겨
+    도면팀이 고쳐 [반영 완료] 뒤 다시 전달 → 영업 받음 → 고객컨펌 → 생산의 평소 흐름을 그대로 타게 한다.
+
+    ``sd`` 는 셸 복사본 — 이력 리스트는 새로 만들어 재대입한다(원본 제자리 수정 금지).
+
+    :returns: 열었으면 True.
+    """
+    from foms.services.orders.drawing_gate_followups import invalidate_customer_confirmation
+
+    if effective_drawing_status(sd) != "CONFIRMED":
+        return False
+    sd["drawing_status"] = "RETURNED"
+    drawing = sd.get("drawing")
+    if isinstance(drawing, dict) and str(drawing.get("status") or "").strip():
+        sd["drawing"] = {**drawing, "status": "RETURNED"}
+    history = list(sd.get("drawing_transfer_history") or [])
+    entry = {
+        "action": "REQUEST_REVISION",
+        "by_user_id": user_id,
+        "by_user_name": user_name or "",
+        "at": at.replace("T", " ")[:19],
+        "note": f"관리자가 도면 단계로 되돌림 — {reason}",
+        "files": [],
+        "files_count": 0,
+        "target_drawing_keys": None,
+        "target_drawing_numbers": None,
+        "target_drawing_key": None,
+        "target_drawing_number": None,
+        "target_idents": None,
+        "stage_override": True,
+    }
+    history.append(entry)
+    invalidate_customer_confirmation(sd, entry)
+    sd["drawing_transfer_history"] = history
+    return True
+
+
 def apply_stage_override(
     *,
     order: Order,
@@ -349,7 +393,8 @@ def apply_stage_override(
     _handle_stage_transition 부수효과는 호출하지 않는다. 단, regress 는 되돌아간 단계의
     COMPLETED quest 1건을 OPEN 으로 돌린다(:func:`_reopen_completed_stage_quest`) — 그대로 두면
     승인 버튼 없는 완료 배지만 남아 막다른 길이 된다. advance/skip/jump 는 quest 를 건드리지 않는다.
-    drawing_transfer_history 등 운영 JSON은 건드리지 않는다. 예외 하나: regress 로 생산 단계 또는 그 앞으로 가면 공장 완료 표지
+    drawing_transfer_history 등 운영 JSON은 건드리지 않는다. 예외 둘: 도면 단계 또는 그 앞으로 되돌리면 확정 도면을
+    '수정 요청됨'으로 연다(:func:`_reopen_confirmed_drawing` · payload ``drawing_reopened``). 그리고 regress 로 생산 단계 또는 그 앞으로 가면 공장 완료 표지
     (``production.factory_done`` — 설계서 2026-11-23 §4-14)를 지운다(payload ``factories_reopened``). 남겨 두면 생산으로 돌아왔는데
     모든 공장이 '완료'라 [제작 완료] · 공장 완료 단추가 안 나오는 막다른 길이 된다. 앞으로 가는 변경은 건드리지 않는다.
 
@@ -397,6 +442,7 @@ def apply_stage_override(
     drawing_warning = stage_override_drawing_warning(sd_before, to_code)
     quest_reopened: Optional[str] = None
     factories_reopened: list[int] = []
+    drawing_reopened = False
 
     if not overlay_kept:
         order.status = to_code
@@ -428,6 +474,10 @@ def apply_stage_override(
             if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["PRODUCTION"]:
                 factories_reopened = clear_factory_marks(sd)  # production 은 사본으로 바꿔 끼운다(원래 값 그대로)
                 clear_date_done(sd)  # 날짜 나눔 주문의 날짜 완료 표시도 지운다 — 남겨 두면 밤 자동 넘김이 다 끝난 주문으로 본다
+            if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["DRAWING"]:
+                drawing_reopened = _reopen_confirmed_drawing(
+                    sd, reason=reason_clean, user_id=user_id, user_name=user_name, at=stage_changed_at,
+                )
         sd["workflow"] = workflow
         order.structured_data = sd
         flag_modified(order, "structured_data")
@@ -452,6 +502,8 @@ def apply_stage_override(
         payload["items_closed"] = items_closed
     if factories_reopened:
         payload["factories_reopened"] = factories_reopened
+    if drawing_reopened:
+        payload["drawing_reopened"] = True
     db.add(
         OrderEvent(
             order_id=order.id,
