@@ -61,6 +61,7 @@ from foms.services.construction_read_model import (
     list_sort_for_stage,
     paginate_construction_orders,
 )
+from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.phone_home import build_day_cards, build_phone_home
 from foms.services.installer_pay.home_card import home_pay_card
 from foms.services.construction.my_drawings import other_people_drawing_views
@@ -117,7 +118,9 @@ def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
     as_only = as_hides_main_flow(focus)
     # 협력사 희망일 줄인가 — 첫 화면 줄과 같은 판정(우리 시공일 줄이 없고 희망일이 그 날). 쿼리 1번.
     wish = bool(day) and not as_only and pending_request_ids_by_date(db.query(Order).filter(Order.id == focus.id), [day]).get(focus.id) == day
-    site = build_day_cards([_DayRow(focus, day, has_cons=not as_only, has_as=as_only, is_wish=wish)], day=day)[0]
+    row = _DayRow(focus, day, has_cons=not as_only, has_as=as_only, is_wish=wish)
+    site = build_day_cards([row], day=day)[0]
+    attach_as_drawings(db, [site], [row])  # AS 방문 상세 — 도면 탭 맨 앞에 AS 도면(쿼리 많아야 1번)
     site["day"] = day  # 시공팀 도면 거르기가 보는 날
     return site if site.get("stage") else None
 
@@ -369,9 +372,9 @@ def erp_construction_dashboard():
     if cons_phone.get("site"):  # 현장 상세 도면 탭 — 위에서 실은 전달본 도면 미리보기(시공팀은 도면만)
         _focus_row = next((r for r in enriched if r.get("id") == cons_phone["site"]["id"]), {})
         _hidden = cons_phone.get("site_hidden_views") or set()
-        cons_phone["site_drawings"] = [{"url": it["view"], "thumb": it["thumb"], "title": it["label"]}
-                                       for it in (_focus_row.get("attachment_preview_items") or [])
-                                       if it["view"] not in _hidden]
+        cons_phone["site_drawings"] = list(cons_phone["site"].get("as_drawings") or []) + [  # AS 방문 집은 AS 도면이 맨 앞
+            {"url": it["view"], "thumb": it["thumb"], "title": it["label"]}
+            for it in (_focus_row.get("attachment_preview_items") or []) if it["view"] not in _hidden]
     # detail_payload eager 조립 제거: 템플릿 preload가 lazy fetch(/api/orders/<id>/
     # detail-payload)로 전환되어 이 서버측 계산은 미사용이다(매 요청 50행 낭비 + fragment 174KB).
 
