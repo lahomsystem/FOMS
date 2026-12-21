@@ -1,6 +1,6 @@
 """재시공 알림(설계서 2026-12-16 재시공 §4 알림, 사장님 지시 "시공팀은 알람을 안 받게 하자").
 
-- 접수 → 채널톡 도면방 + 주문 담당 개인방(고객 이름 · 장 이름만), 출고팀 + 관리자 ERP 알림.
+- 접수 → 채널톡 도면방 + 주문 담당 개인방(고객 이름 · 장 이름만), 출고팀 + 관리자 · 도면팀 ERP 알림.
 - 공장으로 넘어감 → 생산 반장 ERP 알림(관리자가 반장으로 체크한 생산팀 계정).
 - 제작 완료 → 출고팀 + 관리자 ERP 알림(사장님 답 "출고팀 + 관리자 둘 다").
 - 잘못 접수해 취소 → 접수 글을 받은 도면방 + 주문 담당 개인방(2026-12-21).
@@ -30,6 +30,7 @@ TYPE_MADE = "REMAKE_MADE"
 #: 시공팀은 어떤 재시공 알림도 받지 않는다(사장님 지시).
 EXCLUDED_TEAM = "CONSTRUCTION"
 _SHIPMENT_TEAM = "SHIPMENT"
+_DRAWING_TEAM = "DRAWING"
 _ADMIN_ROLE = "ADMIN"
 
 
@@ -63,7 +64,10 @@ def _rows(db: Any, order: Any, kind: str, text: str, actor_user_id: Any) -> List
     if kind == TYPE_TO_FACTORY:
         return [Notification(target_type="USER", target_user_id=uid, **common) for uid in _lead_ids(db)]
     # 한 줄에 팀 · 역할을 함께 실어 출고팀이면서 관리자인 사람도 한 번만 받는다.
-    return [Notification(target_type="ORDER", target_team=_SHIPMENT_TEAM, target_role=_ADMIN_ROLE, **common)]
+    rows = [Notification(target_type="ORDER", target_team=_SHIPMENT_TEAM, target_role=_ADMIN_ROLE, **common)]
+    if kind == TYPE_REGISTERED:  # 도면팀도 ERP 알림으로 받는다 — 요청 서랍 '재시공' 칩(사장님 12-21)
+        rows.append(Notification(target_type="ORDER", target_team=_DRAWING_TEAM, **common))
+    return rows
 
 
 def notify(db: Any, order: Any, kind: str, *, no: int, items: Iterable[str], actor_user_id: Any = None) -> int:

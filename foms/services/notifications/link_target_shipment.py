@@ -33,8 +33,8 @@ def add_focus(url: str, oid: Optional[int]) -> str:
     return f"{url}{'&' if '?' in url else '?'}focus_order={int(oid)}"
 
 
-def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = False) -> Optional[str]:
-    """재시공 알림(출고팀 · 관리자) — 번호를 모르면 출고 탭 그대로.
+def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = False, team: str = "") -> Optional[str]:
+    """재시공 알림(출고팀 · 관리자) — 번호를 모르면 출고 탭 그대로. 도면팀은 작업실 상세의 재시공 카드로(12-21).
 
     PC: 출고 탭 맨 위 재시공 묶음에서 그 주문 줄을 고르게 한다(``remake=1``). 묶음은 아직 안 끝난 재시공만 담으므로
     재방문을 마친 뒤 옛 알림을 누르면 묶음에 그 주문이 없다 — 그래서 시공일(``date=``)도 함께 실어, 묶음에 없으면
@@ -46,6 +46,8 @@ def remake_board_url(oid: Optional[int], order_sd: Any = None, *, phone: bool = 
     """
     if not oid:
         return SHIPMENT_URL
+    if team == "DRAWING":
+        return f"/erp/drawing-workbench/{int(oid)}"
     visit_day = remake_visit_day(order_sd)
     if visit_day:
         day_link = f"{SHIPMENT_URL}?date={visit_day}"
