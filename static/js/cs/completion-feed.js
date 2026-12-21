@@ -183,7 +183,7 @@
       var sub = [ns.dayWord(doneIso(o)), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip">AS 끝 · 사진 ' + ((o.photo_count || 0) + (o.as_photo_count || 0)) + '</span>', 'construction');
     }));
-    html += ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, 'gap');
+    html += (ns.remakeHtml ? ns.remakeHtml('boss') : '') + ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, 'gap');
     html += asRows.length ? listBox(asRows.join(''), 'is-as-top is-boss') : empty('AS 가 없습니다');
     return html;
   }
@@ -192,7 +192,7 @@
     renderTabs();
     renderRing();
     var box = document.getElementById('erp-completion-list');
-    if (box) box.innerHTML = (view === 'boss' ? bossHtml() : view === 'sales' ? salesHtml() : fieldHtml()) + (ns.remakeHtml ? ns.remakeHtml(view, state.tab) : '');
+    if (box) box.innerHTML = (view === 'boss' ? bossHtml() : view === 'sales' ? salesHtml() : fieldHtml()) + (view !== 'boss' && ns.remakeHtml ? ns.remakeHtml(view, state.tab) : '');
     var more = el('[data-cmp-more]');
     if (more) more.hidden = view === 'boss' || state.olderLoaded || (view === 'sales' && state.tab !== 'done') || state.tab === 'as' || state.tab === 'remake' || !!searchQ;
   }
