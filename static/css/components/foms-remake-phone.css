@@ -33,6 +33,12 @@
     line-height: 1.4;
   }
 
+  /* ── 열린 AS 띠(사장님 2026-12-21) — AS 배지와 같은 분홍 ── */
+  .erp-construction-mobile-v2 .fld-rm-strip--as {
+    background: var(--fld-alert-soft, #ffe3e3);
+    color: var(--fld-alert-text, #a3262a);
+  }
+
   /* ── 재방문 카드 ── */
   .erp-construction-mobile-v2 .fld-rv {
     display: flex;
