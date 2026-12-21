@@ -11,7 +11,7 @@ from foms.services.error_logging import log_handled_exception
 import datetime
 
 from flask import Blueprint, jsonify, request, session
-from sqlalchemy import and_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, login_required
@@ -107,13 +107,13 @@ def _att_download_url(storage_key):
 
 
 def _completion_base_query(db):
-    """Active ERP completion-queue orders (CS / COMPLETED / AS_*)."""
+    """Active ERP completion-queue orders (CS / COMPLETED / AS_*) + 재시공이 열린 주문(단계와 상관없이)."""
     return (
         db.query(Order)
         .filter(
             Order.active_filter(),
             Order.is_erp_order.is_(True),
-            Order.status.in_(COMPLETION_LIST_STATUSES),
+            or_(Order.status.in_(COMPLETION_LIST_STATUSES), feed.remake_open_clause()),
         )
     )
 
