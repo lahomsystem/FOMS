@@ -1,6 +1,11 @@
 """Direct-upload endpoints for order attachments."""
 
 from flask import jsonify, request, session
+from foms.platform.db_lock_timeout import (
+    SAVE_FAILED_MESSAGE,
+    is_lock_wait_timeout,
+    lock_wait_timeout_payload,
+)
 from foms.services.orders.regional_auto_share import TRANSFER_UPLOAD_FIELD, after_drawing_upload, is_transfer_upload
 from foms.services.error_logging import log_handled_exception
 
@@ -331,8 +336,11 @@ def api_order_attachments_complete(order_id):
             db.rollback()
         except Exception:
             log_handled_exception("direct_upload rollback")
+        if is_lock_wait_timeout(e):
+            log_handled_exception("direct_upload lock wait timeout")
+            return jsonify(lock_wait_timeout_payload()), 503
         log_handled_exception()
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "error": SAVE_FAILED_MESSAGE, "message": SAVE_FAILED_MESSAGE}), 500
 
 
 __all__ = [

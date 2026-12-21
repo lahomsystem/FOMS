@@ -22,6 +22,11 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import get_db
 from models import Order, OrderEvent, User
+from foms.platform.db_lock_timeout import (
+    SAVE_FAILED_MESSAGE,
+    is_lock_wait_timeout,
+    lock_wait_timeout_payload,
+)
 from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_CUSTOMER,
     ERP_DRAFT_PLACEHOLDER_PHONE,
@@ -2131,8 +2136,11 @@ def api_erp_create_draft():
             db.rollback()
         except Exception as rb_err:
             logger.warning("draft create: rollback failed: %s", rb_err, exc_info=True)
-        logger.warning("[ERP_ORDER] draft create error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        if is_lock_wait_timeout(e):
+            logger.warning("[ERP_ORDER] draft create lock wait timeout: %s", e, exc_info=True)
+            return jsonify(lock_wait_timeout_payload()), 503
+        logger.exception("[ERP_ORDER] draft create error")
+        return jsonify({'success': False, 'message': SAVE_FAILED_MESSAGE}), 500
 
 
 def _lock_draft_row(db: Session, order_id: int) -> Optional[Order]:
@@ -2480,8 +2488,11 @@ def api_erp_draft_autosave():
             db.rollback()
         except Exception as rb_err:
             logger.warning("draft autosave: rollback failed: %s", rb_err, exc_info=True)
-        logger.warning("[ERP_ORDER] draft autosave error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': str(e)}), 500
+        if is_lock_wait_timeout(e):
+            logger.warning("[ERP_ORDER] draft autosave lock wait timeout: %s", e, exc_info=True)
+            return jsonify(lock_wait_timeout_payload()), 503
+        logger.exception("[ERP_ORDER] draft autosave error")
+        return jsonify({'success': False, 'message': SAVE_FAILED_MESSAGE}), 500
 
 
 @erp_orders_structured_bp.route('/orders/erp/draft', methods=['GET'])
