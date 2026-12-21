@@ -468,3 +468,19 @@ def test_zoom_js_follows_production_feel():
     assert "ink.style.transform = img.style.transform" in js and "Math.round(s.scale * 100) + '%'" in js
     assert "data-js-zoom" in PEN_PARTIAL.read_text(encoding="utf-8")
     assert "cur.next" not in JS.read_text(encoding="utf-8")
+
+
+def test_p1_mockup_hint_after_some_saved_1221(client, monkeypatch, people):
+    """12-21 사장님 "목록 줄 + 안내 글만 더하기" — 시안 ① 48줄 안내 글(몇 장 저장했는지)을 목록 줄 아래에."""
+    from foms.services.orders.drawing_handover_view import empty_handover_view
+
+    monkeypatch.setenv("FOMS_DRAWING_FINAL_PEN", "1")
+    oid = _order(people["drafter"]["id"], status="CONFIRMED", stage="CONFIRM", files=3)
+    hv = empty_handover_view()
+    hv.update(show=True, state="wait", total=3, uploaded=2, missing=1, message="최종 도면을 아직 다 올리지 않았어요.")
+    _inject(monkeypatch, {"bar": _bar("approve_confirm", tone={"approve_confirm": "disabled"}),
+                          "can_approve_after_confirm": True, "handover": hv})
+    card = _page(client, people["drafter"], oid).select_one('[data-handover-card][data-handover-state="wait"]')
+    hint = card.select_one("[data-handover-hint]")
+    assert hint is not None
+    assert hint.get_text(strip=True) == "컨펌받은 도면 3장 중 2장을 최종 도면으로 저장했어요 · 다 저장하면 [생산으로 넘기기]가 켜져요"

@@ -1040,6 +1040,7 @@
         {% if hv.note %}<span><span class="dw-fh-label">메모</span> · {{ hv.note }}</span>{% endif %}
         {% if unread_total %}<span>미확인 요청 {{ unread_total }}건</span>{% endif %}
         {% if hv.ready %}<span class="dw-fh-card__done">최종 도면 {{ hv.total }}장을 다 올렸어요.</span>
+        {% elif fp_on and hv.uploaded %}<span class="dw-fh-card__hint" data-handover-hint>컨펌받은 도면 {{ hv.total }}장 중 {{ hv.uploaded }}장을 최종 도면으로 저장했어요 · 다 저장하면 [생산으로 넘기기]가 켜져요</span>{# 12-21 사장님 "목록 줄 + 안내 글만 더하기" — 시안 ① 48줄 #}
         {% elif fp_on %}<span class="dw-fh-card__hint">다 저장하면 [생산으로 넘기기]가 켜져요</span>
         {% else %}<span class="dw-fh-card__hint">다 올리면 [생산으로 넘기기]가 켜져요</span>{% endif %}
       </div>
