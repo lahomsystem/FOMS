@@ -2,8 +2,9 @@
 
 사장님 원문: "조선영은 AS 항목만 표기 돼. 이 같은 경우는 원래 완료 시공 사진도 보여 줘야지".
 주문 6510 은 12-17 시공을 끝내고(사진 9장 · 사인) AS 접수가 됐는데, 화면이 상태만 보고 AS 칸에만 넣었다.
-이제 완료 시각(completed_at)이 있으면 완료 칸에도 넣고, 완료 칸에서 고르면 시공 사진을 그린다.
-시공 전에 접수된 AS(완료 시각 없음)는 예전처럼 AS 칸에만 있다(대조군).
+2026-12-21 사장님 "AS, 재시공 등 완전 완료가 아닌 건 별도 탭으로" + 질문 창 "관리자 · PC 에서도 빼" —
+AS 접수 집은 어느 화면에서도 완료(끝남) 칸에 넣지 않고, AS 칸에서 고르면 완료 시각(completed_at)이 있을 때
+AS 사진 아래에 시공 사진도 그린다. 시공 전에 접수된 AS(완료 시각 없음)는 시공 사진 칸이 없다(대조군).
 진짜 크롬 시험은 브라우저가 없는 주 CI 에서 건너뛴다.
 """
 from __future__ import annotations
@@ -20,9 +21,7 @@ SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-desk.js"
 
 def test_feed_counts_finished_construction_before_as_as_done() -> None:
     src = (JS / "completion-feed.js").read_text(encoding="utf-8")
-    assert "o.status === 'AS_RECEIVED' && !!o.completed_at" in src
-    # 2026-12-21 사장님 "AS, 재시공 등 완전 완료가 아닌 건 별도 탭으로" — [끝남] 탭(isDone)은 AS · 재시공을 빼고,
-    # 관리자 · PC 완료 칸(mainFinished)은 위 규칙 그대로 시공 사진을 보인다.
+    assert "function mainFinished(o) { return !o.remake && (o.status === 'COMPLETED' || o.status === 'CS'); }" in src
     assert "function isDone(o) { return !!DONE[o.status] && !o.remake; }" in src
     assert len(src.splitlines()) <= 300
 
@@ -78,23 +77,22 @@ def test_as_after_done_shows_construction_photos_in_real_browser() -> None:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("**/*", handle)
         page.goto("http://qa.local/page")
-        page.wait_for_selector("[data-cmp-queue] [data-cmp-pick]")
+        page.wait_for_selector("[data-cmp-asbox] [data-cmp-pick]")
         queue_ids = page.eval_on_selector_all("[data-cmp-queue] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
         as_ids = page.eval_on_selector_all("[data-cmp-asbox] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
-        assert queue_ids == ["6510"]  # 시공 전 AS(6300)는 완료 칸에 없다
-        assert as_ids == ["6510", "6300"]  # AS 칸은 그대로
-
-        page.click("[data-cmp-queue] [data-cmp-pick='6510']")
-        assert "시공 사진 9장" in page.inner_text("[data-cmp-detail]")
-        assert page.locator("[data-cmp-detail] .foms-cmp-thumb[data-kind='construction']").count() == 9
-        assert page.locator(".foms-cmp-qrow.is-active").count() == 1
+        assert "6510" not in queue_ids and "6300" not in queue_ids  # AS 접수 집은 완료 칸에 없다
+        assert as_ids == ["6510", "6300"]
 
         page.click("[data-cmp-asbox] [data-cmp-pick='6510']")
         detail = page.inner_text("[data-cmp-detail]")
-        assert "AS 사진 0장" in detail and "문짝 수평" in detail
+        assert "AS 사진 0장" in detail and "문짝 수평" in detail and "시공 사진 9장" in detail
+        assert page.locator("[data-cmp-detail] .foms-cmp-thumb[data-kind='construction']").count() == 9
         assert "is-as" in (page.get_attribute("[data-cmp-detail]", "class") or "")
 
+        page.click("[data-cmp-asbox] [data-cmp-pick='6300']")  # 대조군: 시공 전 AS 는 시공 사진 칸이 없다
+        assert "시공 사진" not in page.inner_text("[data-cmp-detail]")
+
         phone_done = page.eval_on_selector_all("#erp-completion-list .is-done-top [data-cmp-view]", "els => els.map(e => e.dataset.cmpView + ':' + e.dataset.kind)")
-        assert phone_done == ["6510:construction"]
+        assert phone_done == []
         assert errors == []
         browser.close()
