@@ -143,7 +143,7 @@ def _with_totals(d: Mapping[str, Any]) -> dict[str, Any]:
 def _with_records(d: Mapping[str, Any], meta: EntryMeta) -> dict[str, Any]:
     def extra(x: Mapping[str, Any]) -> dict[str, Any]:
         m = meta.get(x.get("entry_id")) or {}
-        return {**x, "label": m.get("label", ""), "qty": m.get("qty"), "created_by": m.get("created_by", ""),
+        return {**x, "label": m.get("label", ""), "qty": m.get("qty"), "reason": m.get("reason", ""), "created_by": m.get("created_by", ""),
                 "created_at": m.get("created_at", "")}
 
     def line(ln: Mapping[str, Any]) -> dict[str, Any]:
