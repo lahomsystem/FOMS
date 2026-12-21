@@ -128,6 +128,27 @@ def test_recent_30_days_and_older_split(client, app):
         assert old.id in older_ids and recent.id not in older_ids and old_as.id not in older_ids
 
 
+def test_period_list_is_cut_by_construction_date_not_order_number(client, app, monkeypatch):
+    """운영 12-21: 최근 30일 343건 · 200건 캡 · 주문 번호순 → 번호가 앞선 어제 완료 집 셋이 목록에서 빠졌다."""
+    from foms.api.cs import dashboard as cmp_api
+
+    with app.app_context():
+        _user("cmp_boss_cap", role="ADMIN", team="CS", name="가짜관리자캡")
+        late_done = _order("가상고객어제시공", days_ago=1)  # 번호는 앞서지만 시공일은 최근
+        early = [_order(f"가상고객이른{i}", days_ago=20) for i in range(3)]  # 번호는 뒤지만 시공일은 이름
+        old_late = _order("가상고객지난최근쪽", days_ago=40)
+        old_early = [_order(f"가상고객지난이른{i}", days_ago=90) for i in range(3)]
+        db_session.commit()
+        _login(client, "cmp_boss_cap")
+        monkeypatch.setattr(cmp_api, "_COMPLETION_RECENT_LIMIT", 2)
+        monkeypatch.setattr(cmp_api, "_COMPLETION_BROWSE_LIMIT", 2)
+        recent_ids = _ids(client, period="recent")
+        older_ids = _ids(client, period="older")
+        # 시공일 최근순으로 자르므로 시공일이 가장 늦은 집이 늘 남는다(같은 날이면 번호 큰 쪽).
+        assert recent_ids == {late_done.id, early[-1].id}
+        assert older_ids == {old_late.id, old_early[-1].id}
+
+
 def test_completion_note_comes_from_construction_attempt(client, app):
     with app.app_context():
         _user("cmp_boss3", role="ADMIN", team="CS", name="가짜관리자셋")

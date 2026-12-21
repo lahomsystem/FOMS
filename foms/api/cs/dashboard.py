@@ -61,6 +61,9 @@ AS_CATEGORY = "as"
 COMPLETION_PHOTO_CATEGORIES = (CONSTRUCTION_CATEGORY, AS_CATEGORY)
 # 무검색 브라우즈: 최근 N건만 (성능·리뷰 큐 UX)
 _COMPLETION_BROWSE_LIMIT = 200
+# 완료 탭 최근 30일(period=recent): 기간이 이미 범위를 묶으니 200건 캡을 쓰지 않는다. 운영 12-21 실측 343건 —
+# 200건 캡 + 주문 번호순이라 번호가 앞선 12-18 · 12-19 완료 집(6086 · 6130 · 6143)이 목록에서 통째로 빠졌다.
+_COMPLETION_RECENT_LIMIT = 1000
 # 검색(q) 결과 상한 — SQL 필터 후 cap (창 밖 누락 없음, 동명 다수만 제한)
 # 초성 검색의 훑기 상한과 맞춤 규칙은 `foms/services/cs/completion_chosung_scan.py`.
 
@@ -171,11 +174,18 @@ def _load_completion_orders(
     else:
         if period in ("recent", "older"):
             base = feed.apply_period(base, older=period == "older", today=today or get_today_kst())
-        orders = (
-            base.order_by(Order.id.desc())
-            .limit(_COMPLETION_BROWSE_LIMIT)
-            .all()
-        )
+            # 기간 목록은 시공일 최근순으로 자른다 — 주문 번호순이면 늦게 시공한 옛 번호 주문이 캡 밖으로 밀린다.
+            orders = (
+                base.order_by(Order.erp_construction_date.desc().nullslast(), Order.id.desc())
+                .limit(_COMPLETION_RECENT_LIMIT if period == "recent" else _COMPLETION_BROWSE_LIMIT)
+                .all()
+            )
+        else:
+            orders = (
+                base.order_by(Order.id.desc())
+                .limit(_COMPLETION_BROWSE_LIMIT)
+                .all()
+            )
 
     if mine_only:
         orders = [
