@@ -112,7 +112,7 @@ def _orders(db: Any, order_ids: set[int]) -> dict[int, dict[str, Any]]:
          .filter(Order.id.in_(sorted(order_ids))))
     out: dict[int, dict[str, Any]] = {}
     for row in q.all():
-        oid, due, stage, customer, partner_org_id, status, deleted_at, history, fix, assignments, assignees, as_block = row
+        oid, due, stage, customer, partner_org_id, status, deleted_at, history, fix, assignments, assignees, as_block, remake = row
         if deleted_at is not None or status == "DELETED":
             continue
         out[int(oid)] = {"customer": customer, "due": due, "stage": stage, "partner_org_id": partner_org_id,
@@ -120,7 +120,8 @@ def _orders(db: Any, order_ids: set[int]) -> dict[int, dict[str, Any]]:
                          "fix": fix if isinstance(fix, dict) else {},
                          "assignments": assignments if isinstance(assignments, dict) else {},
                          "drawing_assignees": assignees if isinstance(assignees, list) else [],
-                         "as_drawing": as_block if isinstance(as_block, dict) else {}}
+                         "as_drawing": as_block if isinstance(as_block, dict) else {},
+                         "remake": remake if isinstance(remake, dict) else {}}
     return out
 
 

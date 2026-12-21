@@ -411,7 +411,7 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
         if team == "PRODUCTION" or n_type == "REMAKE_TO_FACTORY":
             return production_order_href(oid) if oid else PRODUCTION_HOME_PATH
         # PC: 출고 탭 맨 위 재시공 묶음에서 그 주문 줄 · 폰: 묶음이 없어 그 주문 시공일 출고표의 그 줄(날짜 없으면 폰 주문 상세)
-        return _remake_board_url(oid, order_sd, phone=phone) or f"/erp/orders/{int(oid)}/mobile"
+        return _remake_board_url(oid, order_sd, phone=phone, team=team) or f"/erp/orders/{int(oid)}/mobile"
     if n_type in _NAVER_TRIAGE_TYPES:
         return _naver_triage_url(n_type, facts)
     if n_type == "NAVER_APP_EXPIRY":

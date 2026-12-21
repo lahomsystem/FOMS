@@ -204,7 +204,7 @@ def test_factory_request_rejected_bell_and_template_read_the_same_query(app):
 
 
 @pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
-@pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고", "도면"])
+@pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고"])
 def test_remake_alert_names_the_order_in_shipment_remake_board(app, ntype, who):
     """PC: 주문 번호가 있으면 출고 탭에 그 주문을 알린다(remake=1 은 묶음에서 고르라는 표). 종 목록 = 여는 길.
 
@@ -259,7 +259,7 @@ def test_shipment_focus_falls_back_to_that_day_row_when_remake_is_not_in_board()
 
 
 @pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
-@pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고", "도면"])
+@pytest.mark.parametrize("who", ["영업", "CS", "관리자", "출고"])
 def test_remake_alert_on_phone_opens_that_day_row_not_missing_board(app, ntype, who):
     """폰 출고 화면에는 재시공 묶음이 없다(ship_omit_pc_table) — 그 주문 시공일 출고표의 그 줄로(12-18 "그 주문 날짜 출고표")."""
     url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS[who], True)
@@ -272,6 +272,14 @@ def test_remake_alert_on_phone_without_construction_day_opens_that_order(app, wh
     """시공일이 아직 없으면 날짜 없는 출고표(오늘 '이 날은 출고가 없어요') 대신 폰 주문 상세(출고팀도)."""
     url = _both(_note("REMAKE_MADE", ORDER_ID), {}, RECIPIENTS[who], True)
     assert url == f"/erp/orders/{ORDER_ID}/mobile" and _route_ok(app, url)
+
+
+@pytest.mark.parametrize("phone", [True, False])
+@pytest.mark.parametrize("ntype", ["REMAKE_REGISTERED", "REMAKE_MADE"])
+def test_remake_alert_for_drawing_team_opens_workbench_remake_card(app, ntype, phone):
+    """도면팀은 재시공 접수를 요청 서랍으로 받는다(사장님 12-21) — 출고표가 아니라 작업실 상세의 재시공 카드로."""
+    url = _both(_note(ntype, ORDER_ID), ORDER_SD, RECIPIENTS["도면"], phone)
+    assert url == f"/erp/drawing-workbench/{ORDER_ID}" and _route_ok(app, url)
 
 
 def test_remake_board_is_not_drawn_on_phone_shipment():
