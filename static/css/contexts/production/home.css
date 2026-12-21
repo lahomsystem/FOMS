@@ -1153,6 +1153,25 @@
 .fph-wi.is-notice > small { flex: 1 1 7em; color: var(--fph-text2); } /* 번호 · 품목이 좁은 칸(폰)에서 0 폭으로 줄지 않고 다음 줄로 넘어간다 */
 .fpc-r.is-notice .fpc-st b { color: var(--fph-text); }
 .fph-pane__g.is-notice { margin-top: 10px; color: var(--fph-text); }
+/* 사장님 2026-12-21: 출고 탭이 그날 시공으로 세는 '재시공'(막힘 갈색) · 'AS'(보라 — AS 제작 머리와 같은 값) 묶음. 줄은 링크라 누르면 작업 시트 */
+.fph-pane__g.is-remake, .fph-pane__g.is-asvisit { margin-top: 10px; padding-top: 8px; border-top: 2px solid; }
+.fph-pane__g.is-remake { color: #7c2d12; border-top-color: #7c2d12; }
+.fph-pane__g.is-asvisit { color: #7c3aed; border-top-color: #7c3aed; }
+.fpc-r.is-remake .fpc-st b { color: #7c2d12; }
+.fpc-r.is-asvisit .fpc-st b { color: #7c3aed; }
+.fph-wi.is-remake > small, .fph-wi.is-asvisit > small { flex: 1 1 7em; color: var(--fph-text2); } /* 번호 · 품목이 좁은 칸(폰)에서 다음 줄로 넘어간다 */
+/* 재시공 · AS 줄 안쪽: 이름 · 품목 링크(작업 시트)는 줄 칸에 그대로 녹이고, 도면 칸(fph_rvdw)은 상태 글 + 장마다 새 창 링크 */
+.fph-rv__go { display: contents; color: inherit; text-decoration: none; }
+.fph-rvdw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+.fph-rvdw > b { padding: 0 6px; border-radius: 5px; border: 1px solid currentColor; }
+.fph-rvdw.is-fix > b { background: #fff7ed; color: #7c2d12; border-color: #fb923c; }
+.fph-rvdw.is-wait > b { background: #fffbeb; color: #68550d; border-color: #fcd34d; }
+.fph-rvdw.is-fixed > b, .fph-rvdw.is-keep > b { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; }
+.fph-rvdw.is-has > b { background: #f3f4ff; color: #3a4490; border-color: #c5c9ff; }
+.fph-rvdw.is-none > b { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+.fph-rvdw > a { color: var(--fph-brand); text-decoration: underline; }
+.fph-rvdw > small { color: var(--fph-text3); font-weight: 700; }
+a.fpc-who { color: inherit; text-decoration: none; }
 
 /* ── 별도 시공(설계서 2026-12-03-separate-install-count §8 · §9 — ④ 생산 탭, home_date_macros.fph_sep · fph_head · fph_notice ·
    home_pc_macros._who · pc_notice): 종류 배지 = 출고 화면(static/css/contexts/shipment/separate-install.css .ship-sep-kb)과 같은 색 —

@@ -143,6 +143,26 @@
 <div class="fph-wg">{% for r in d.notice_rows %}{{ fph_notice(r) }}{% endfor %}</div>
 {%- endif %}
 {% endmacro %}
+{# '재시공' · 'AS' 줄(r.home_view 'remake' · 'asvisit' — foms/services/production/revisit_rows.py, 사장님 2026-12-21 "다 넣는데, 사유를 다 넣어 줘야지 재시공,
+   As 는 별도 섹션으로 나눠 줘"): 출고 탭이 그날 시공으로 세지만 만들 것이 아닌 주문. 시공일 표 · 이름 · 번호 · 품목 + 둘째 줄 사유(r.why — 조각마다
+   raw 면 사람이 적은 글이라 바꾸지 않는다). 이름 · 품목을 누르면 작업 시트, 도면 링크는 그 장을 새 창으로. 숫자 · 막대에는 안 든다(출고 · 띠 전체에만). #}
+{# 도면 칸(r.dw — 사장님 2026-12-21 "재시공 및 as는 각 각 재시공, as 도면이 따로 들어가야 돼 · 재시공은 도면을 수정 해야 되는게 있고, 수정 필요 없는게 있어"):
+   상태 글(재시공 = 도면팀 확인 전 · 도면 수정 필요 · 고친 도면 · 도면 수정 없음 / AS = AS 도면 · AS 도면 없음) + 장마다 새 창 링크(앞 3장, 나머지 '외 n장'). #}
+{% macro fph_rvdw(r) %}{% set dw = r.dw %}<span class="fph-rvdw is-{{ dw.state }}"><b>{{ T(dw.label) }}</b>{% for f in dw.files[:3] %}<a href="{{ f.url }}" target="_blank" rel="noopener" data-foms-home-revisit-dw>{{ T('AS 도면 {n}', n=loop.index) if r.home_view == 'asvisit' else T('도면 {n}', n=loop.index) }}</a>{% endfor %}{% if dw.files | length > 3 %}<small>{{ T('외 {n}장', n=dw.files | length - 3) }}</small>{% endif %}</span>{% endmacro %}
+{% macro fph_revisit(r) %}
+<div class="fph-wi has-why is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b>{{ fph_sep(r) }}<small{{ no_tr() }}>#{{ r.id }} · {{ r.v3_product_label }}</small></a>{{ fph_rvdw(r) }}<span class="fph-wi__why">{% for w in r.why %}{% if not loop.first %} · {% endif %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></div>
+{% endmacro %}
+{# '재시공' 묶음 · 'AS' 묶음(d = 날짜 묶음 한 장의 remake_rows · as_rows) — 제작 완료 뒤, '시공만' 묶음 앞. #}
+{% macro fph_revisit_groups(d) %}
+{%- if d.remake_rows %}
+<h3 class="fph-pane__g is-remake">{{ T('재시공') }} {{ d.remake_rows | length }}</h3>
+<div class="fph-wg">{% for r in d.remake_rows %}{{ fph_revisit(r) }}{% endfor %}</div>
+{%- endif %}
+{%- if d.as_rows %}
+<h3 class="fph-pane__g is-asvisit">{{ T('AS') }} {{ d.as_rows | length }}</h3>
+<div class="fph-wg">{% for r in d.as_rows %}{{ fph_revisit(r) }}{% endfor %}</div>
+{%- endif %}
+{% endmacro %}
 {# 취소 줄(r.home_view 'cancel' — foms/services/production/cancel_rows.py, 사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서
    취소임을 확인 할 수 있는 UI" · 시안 "가."): 취소 전 놓였을 장 맨 아래 '취소' 묶음의 흐린 작은 칸. 링크 · 단추가 아니다(누름 꼴 없음 —
    home.css .is-cancel). 시공일 표 · 빨간 '주문 취소' 표 · 이름(줄 그음) · 번호 · 품목 · 상차 표 + 둘째 줄 '12/1 취소 · 엣지까지 함'. #}

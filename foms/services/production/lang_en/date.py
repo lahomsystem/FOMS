@@ -32,6 +32,13 @@ WORDS: dict[str, object] = {
     "작업": "work", "{n}건": ("{n} order", "{n} orders"), "시공 대기": "Waiting for install",
     "지방 상차": "Loading", "AS 제작": "AS jobs",
     "시공만": "Install only", "만들지 않아요": "Do not make",
+    "AS": "AS",  # '재시공' · 'AS' 묶음 머리(재시공은 remake.py) — 출고 탭이 그날 시공으로 세는 줄(사장님 2026-12-21)
+    # 재시공 줄 사유의 지금 상태 글(shipment/remake_board._STATUS_WORDS — '제작 완료'는 common)
+    "접수": "Received", "도면 고치는 중": "Drawing being fixed", "공장으로 넘어감": "Sent to factory", "만드는 중": "Making",
+    # 재시공 · AS 줄 도면 칸(revisit_rows.remake_drawing · as_drawing — 사장님 2026-12-21 "재시공, as 도면이 따로 들어가야 돼")
+    "도면팀 확인 전": "Drawing team not checked", "도면 수정 필요": "Drawing needs fix", "고친 도면": "Fixed drawing",
+    "도면 수정 없음": "No drawing change", "AS 도면": "AS drawing", "AS 도면 없음": "No AS drawing", "AS 도면 {n}": "AS drawing {n}",
+    "외 {n}장": "+{n} more", "도면 {n}": "Drawing {n}",
     # ── 줄 · 칸 ─────────────────────────────────────────────────────
     # 시공일이 없는 주문(날짜 줄 표 · 카드 · PC 시공일 칸 · 작업 시트 머리) — 사장님 답 261 "\"Install: not set\"" (다른 '미정' = To do 그대로)
     "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "Install: not set", "함": "done", "지남": "passed",
