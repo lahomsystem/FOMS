@@ -61,6 +61,7 @@ def stub_solapi(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
 def stub_channel(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     """채널톡 설정을 켜고 전송 호출을 가로챈다."""
     calls: list[dict] = []
+    monkeypatch.setenv("CHANNEL_GROUP_MEASURE_ROOM", "room-1")  # 방 번호 기본값은 코드에 없다
 
     def _fake(**kwargs) -> dict:
         calls.append(kwargs)
@@ -374,6 +375,7 @@ def test_channel_push_preview_counts_files(client, app, wizard_enabled, stub_cha
 
 def test_channel_push_failure_leaves_no_history(client, app, wizard_enabled, monkeypatch):
     """전송이 안 됐으면 이력을 남기지 않는다(가짜 발송 흔적 금지)."""
+    monkeypatch.setenv("CHANNEL_GROUP_MEASURE_ROOM", "room-1")
     uid = _login(client, "draft_push_fail")
     draft_id = _make_draft(uid, "new.push-fail")
 

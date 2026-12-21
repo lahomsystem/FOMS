@@ -27,6 +27,7 @@ from foms.services.channel_measure_message import build_measure_push_text
 from foms.services.channel_policy import (
     MAX_MANUAL_ATTACHMENTS,
     ChannelGroupRetiredError,
+    ChannelGroupUnconfiguredError,
     get_routing_group_id,
     # 줄바꿈 규약(빈 줄 = nbsp 블록)의 SSOT. 채널톡은 블록 value 를 HTML 로 읽어 raw
     # 개행을 접으므로 "한 줄 = 한 블록"이 아니면 본문이 뭉개진다. 여기서 다시 구현하면
@@ -150,6 +151,9 @@ def _resolve_group_id() -> tuple[str | None, str | None]:
     """
     try:
         group_id = get_routing_group_id("manual", {"push_kind": PUSH_KIND_MEASURE_ROOM})
+    except ChannelGroupUnconfiguredError as exc:
+        logger.warning("초안 실측 PUSH 안 보냄: 방 번호 미설정 (env=%s)", exc.env_name)
+        return None, "group_missing"
     except ChannelGroupRetiredError as exc:
         logger.info("초안 실측 PUSH 차단: retired group (group_id=%s)", exc.group_id)
         return None, "group_retired"
