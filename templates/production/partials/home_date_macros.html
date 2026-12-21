@@ -79,7 +79,7 @@
 {# 장 머리 건수 글(d.ship_head_parts — production_home_days.ship_head_parts): '출고 11 · 상차 1 · 별도 3', '별도 3'만 청록(사장님 답 "별도로 합치기").
    날짜 장(태블릿 · PC) · 도면 카드 판 머리가 같이 쓴다. 상차 · 별도가 없는 장은 지금처럼 '출고 9건' 글 그대로. #}
 {% macro fph_head(d) -%}
-{%- for p in d.ship_head_parts %}{% if not loop.first %} · {% endif %}{% if p.k %}<span class="fph-sep-n">{{ p.w }}</span>{% else %}{{ p.w }}{% endif %}{% else %}{{ d.ship_head }}{% endfor -%}
+{%- for p in d.ship_head_parts %}{% if not loop.first %} · {% endif %}{% if p.k %}<span class="{{ 'fph-as-n' if p.k == 'as' else 'fph-sep-n' }}">{{ p.w }}</span>{% else %}{{ p.w }}{% endif %}{% else %}{{ d.ship_head }}{% endfor -%}
 {%- endmacro %}
 {# 영어 보기: 날짜 줄 글은 서버가 모두 영어로 짓는다(lang_date) — 줄 통째에 사람 글 표지(no_tr — 영어에서만 translate="no")를 달아 화면 글 바꾸기가
    손님 · 담당 · 품목 이름을 건드리지 않게 한다(사람이 적은 글은 한글 그대로, 설계서 §2-2). 줄 안 이름 칸 표지는 같은 칸이 다른 화면에 설 때 몫. #}
