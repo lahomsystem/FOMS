@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import io
 from datetime import date
-from types import SimpleNamespace
 
 import pytest
 from werkzeug.security import generate_password_hash
