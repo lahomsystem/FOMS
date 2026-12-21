@@ -16,6 +16,7 @@ from flask import Blueprint, g, has_request_context, request, jsonify, session
 
 logger = logging.getLogger(__name__)
 from sqlalchemy import exists, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, object_session
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -156,6 +157,10 @@ def _lock_draft_token_if_supported(db: Session, draft_token: str) -> None:
                 text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
                 {'lock_key': f'erp-draft:{draft_token}'},
             )
+    except DBAPIError as e:
+        # 잠금 대기가 상한(57014)에 끊기면 트랜잭션이 이미 망가졌다 — 삼키면 다음 쿼리가 엉뚱한 오류로 죽는다.
+        logger.warning("draft token lock failed: %s", e, exc_info=True)
+        raise
     except Exception as e:
         logger.warning("draft token lock failed: %s", e, exc_info=True)
 
