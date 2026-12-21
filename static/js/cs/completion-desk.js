@@ -17,13 +17,13 @@
   /** 찾는 말이 있으면 날짜와 상관없이 불러온 완료 전부에서 찾는다. */
   function deskDone() {
     if (!desk.query.trim()) return ns.mainDone(desk.day);
-    return ns.withVisits(ns.doneList().filter(function (o) { return o.status !== 'AS_COMPLETED'; })).filter(matches);
+    return ns.mainDone('').filter(matches);
   }
-  /** AS 칸 = 고른 날에 방문이 잡혔거나 그날 끝낸 AS 만(사장님 12-21 "그날 방문한 AS 만"). 날짜 미정 AS 는 AS 탭에서 본다.
+  /** AS 칸 = 고른 날에 방문이 잡혔거나 그날 끝낸 AS, 방문 날짜가 없으면 접수한 날(사장님 12-22 "접수한 날에 보여" — '방문 날짜 미정'). 방문일이 생기면 그 날로 옮겨 간다.
    *  찾는 말이 있으면 완료 칸처럼 날짜와 상관없이 찾는다. */
   function deskAs() {
     var q = !!desk.query.trim();
-    var open = ns.asOpenList().filter(function (o) { return q || ns.isoInDay(o.as_visit_date ? String(o.as_visit_date).slice(0, 10) : '', desk.day); });
+    var open = ns.asOpenList().filter(function (o) { return q || ns.isoInDay(ns.asDayIso(o), desk.day); });
     var done = ns.doneList().filter(function (o) { return o.status === 'AS_COMPLETED' && (q || ns.isoInDay(ns.doneIso(o), desk.day)); });
     return open.concat(done).filter(matches);
   }
@@ -57,7 +57,7 @@
     return '<button type="button" class="foms-cmp-qrow' + (asRow ? ' is-as' : '') + (active ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-cmp-kind="' + (kind || kindOf(o)) + '" data-order-id="' + o.id + '">' +
       '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(o.customer_name) + '</strong> <span>#' + o.id + '</span></span>' +
       '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o, kind)) + '</span></span>' +
-      (o.remake ? ns.remakeChip(o) : kind === 'construction' ? ns.photoChip(o.photo_count || 0) : chipFor(o)) + '</button>';
+      (o.remake ? ns.remakeChip(o) : kind === 'construction' ? ns.photoChip(o.photo_count || 0) + ns.asBadge(o) : chipFor(o)) + '</button>';
   }
 
   var HEAD = function (title, count) { return '<div class="foms-cmp-qhead"><h2>' + title + '</h2><span>' + ns.esc(count) + '</span></div>'; };
@@ -93,7 +93,7 @@
     var photos = ns.buildPhotos(o, kind);
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
     var chip = isAs ? '<span class="foms-cmp-chip is-alert">AS 접수</span>'
-      : '<span class="foms-cmp-chip">' + (o.status === 'AS_RECEIVED' ? 'AS 접수' : o.status === 'AS_COMPLETED' ? 'AS 끝' : '완료') + '</span>';
+      : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
     var grid = gridHtml(o, kind, photos);
     // 시공을 끝낸 뒤 AS 접수된 집은 [끝남]에 없으니(사장님 12-21) AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
     var donePhotos = isAs && o.completed_at ? ns.buildPhotos(o, 'construction') : [];

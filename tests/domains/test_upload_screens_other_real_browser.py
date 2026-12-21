@@ -176,7 +176,7 @@ def test_completion_more_photos(browser, photos, direct) -> None:
         page.wait_for_selector('[data-cmp-upload="5"]', state="attached", timeout=10000)
         _pick(page, '[data-cmp-upload="5"]', photos)
 
-    scripts = [_UP, ("cs/completion-cards.js", False), ("cs/completion-as-visit.js", False), ("cs/completion-desk.js", False),
+    scripts = [_UP, ("cs/completion-cards.js", False), ("cs/completion-as-visit.js", False), ("cs/completion-day-rows.js", False), ("cs/completion-desk.js", False),
                ("cs/completion-viewer.js", False), ("cs/completion-settle.js", False), ("cs/completion-feed.js", False)]
     _check(_run_screen(browser, body, scripts, drive, api=api))
 

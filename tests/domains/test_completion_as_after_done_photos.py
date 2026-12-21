@@ -16,12 +16,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/cs"
-SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-desk.js", "completion-viewer.js", "completion-remake.js", "completion-feed.js"]
+SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-day-rows.js", "completion-desk.js", "completion-viewer.js", "completion-remake.js", "completion-feed.js"]
 
 
 def test_feed_counts_finished_construction_before_as_as_done() -> None:
     src = (JS / "completion-feed.js").read_text(encoding="utf-8")
-    assert "function mainFinished(o) { return !o.remake && (o.status === 'COMPLETED' || o.status === 'CS'); }" in src
+    assert "function mainFinished(o) { return ns.hasMain(o); }" in src  # 12-22: 시공 뒤 AS 접수 집도 본 시공일 줄(끝남 숫자는 isDone 만)
     assert "function isDone(o) { return !!DONE[o.status] && !o.remake; }" in src
     assert len(src.splitlines()) <= 300
 
@@ -83,8 +83,8 @@ def test_as_after_done_shows_construction_photos_in_real_browser() -> None:
         page.wait_for_selector("[data-cmp-asbox] [data-cmp-pick]")
         queue_ids = page.eval_on_selector_all("[data-cmp-queue] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
         as_ids = page.eval_on_selector_all("[data-cmp-asbox] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
-        assert "6510" not in queue_ids and "6300" not in queue_ids  # AS 접수 집은 완료 칸에 없다
-        assert as_ids == ["6510", "6300"]  # 이번 주 방문 건만, 날짜 미정 6400 은 빠진다
+        assert "6510" in queue_ids and "6300" not in queue_ids  # 12-22: 시공 뒤 AS 접수 집은 본 시공일 줄로 보인다. 시공 전 AS(대조군)는 없다
+        assert as_ids == ["6510", "6300"]  # 이번 주 방문 건만(6400 은 접수한 날이 없는 대조군이라 빠진다)
 
         page.click("[data-cmp-asbox] [data-cmp-pick='6510']")
         detail = page.inner_text("[data-cmp-detail]")
@@ -96,6 +96,6 @@ def test_as_after_done_shows_construction_photos_in_real_browser() -> None:
         assert "시공 사진" not in page.inner_text("[data-cmp-detail]")
 
         phone_done = page.eval_on_selector_all("#erp-completion-list .is-done-top [data-cmp-view]", "els => els.map(e => e.dataset.cmpView + ':' + e.dataset.kind)")
-        assert phone_done == []
+        assert phone_done == ["6510:construction"]  # 관리자 폰 완료에도 본 시공일 줄(시공 사진)로 보인다(12-22)
         assert errors == []
         browser.close()
