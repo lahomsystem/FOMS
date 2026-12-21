@@ -40,7 +40,7 @@ from foms.services.construction.tablet_first import (
 )
 from foms.services.construction_read_model import CONSTRUCTION_DONE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
-from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
+from foms.services.orders.as_open_label import open_as_label
 from foms.services.orders.construction_dates import attach_remaining_construction_notes
 from foms.services.orders.item_construction_view import annotate_split_rows, done_item_uids
 from foms.services.orders.schedule_row_kind import kind_pair_case
@@ -52,9 +52,6 @@ from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment.phone_rows import day_worker_names
 from foms.services.construction.day_absent import absent_pairs
 from models import Order, OrderScheduleDate
-
-#: 열린 AS 상태 → 카드 띠 글.
-_AS_OPEN_LABEL = {AS_RECEIVED: "AS 접수", AS_IN_PROGRESS: "AS 처리 중"}
 
 __all__ = [
     "AFTER_PHOTOS_REQUIRED",
@@ -171,7 +168,7 @@ def _raw_card(row: Any) -> dict:
     workers, outsource = split_outsource(day_names, sep_map)
     customer = (sd.get("parties") or {}).get("customer") or {}
     phone = str(customer.get("phone") or getattr(row, "phone", "") or "").strip()
-    as_label = _AS_OPEN_LABEL.get(cycle_status(current_cycle(sd)), "")
+    as_label = open_as_label(sd)
     return {
         **view,
         "phone": phone if phone and phone != "-" else "",
