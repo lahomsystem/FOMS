@@ -50,11 +50,11 @@ def test_predeploy_sh_has_no_bare_alembic_and_wait_branch_has_no_migration() -> 
     assert "wait_for_schema.py" in wait_branch
     assert "preflight_env.py" in wait_branch
     assert "run_migrations" not in wait_branch and "alembic" not in wait_branch
-    # 인자 없이 불렸는데 worker(USE_RQ_WORKER=1)면 마이그레이션 전에 크게 실패해야 한다.
-    guard, _, after = code.split('if [ "$1" = "wait" ]; then', 1)[1].split("\nfi\n", 1)[1].partition("\nfi\n")
+    # 인자 없이 불렸는데 worker(USE_RQ_WORKER=1)면 마이그레이션 없이 wait worker 로 돌려야 한다
+    # (대시보드 Config Path 가 비어 web 용 railway.toml 을 읽는 worker — 막으면 옛 배포에 묶인다).
+    guard = code.split('if [ "$1" = "wait" ]; then', 1)[0]
     assert '[ "${USE_RQ_WORKER:-}" = "1" ]' in guard
-    assert "exit 1" in guard and "RAILWAY_SERVICE_NAME" in guard
-    assert "run_migrations" not in guard
-    assert "USE_RQ_WORKER" not in after
-    assert code.index("USE_RQ_WORKER") < code.index("run_migrations.py")
+    assert "set -- wait worker" in guard and "RAILWAY_SERVICE_NAME" in guard
+    assert "run_migrations" not in guard and "exit 1" not in guard
+    assert code.index("set -- wait worker") < code.index('if [ "$1" = "wait" ]; then')
     assert "\r" not in text and text.startswith("#!/bin/sh\n")
