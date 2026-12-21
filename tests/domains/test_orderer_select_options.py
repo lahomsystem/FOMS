@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS = ["라홈", "하우드", "숨고", "AHWI"]
+DEFAULTS = ["라홈", "하우드", "숨고", "AHWI", "최진호"]
 
 
 def _read(rel: str) -> str:
@@ -69,3 +69,95 @@ def test_saved_list_reaches_the_order_screen(app) -> None:
     assert _options(html, "erp-orderer-select")[0] == ["하우드", "AHWI", "가짜발주사"]
     settings_html = client.get("/erp/shipment-settings").get_data(as_text=True)
     assert 'value="가짜발주사"' in settings_html
+
+
+def test_settings_card_add_remove_save_in_real_browser(app) -> None:
+    """진짜 크롬에서 출고 설정 '발주사' 카드의 추가 · × · 저장 단추를 누르면 그 목록이 저장되고 주문 화면에 나온다."""
+    import json
+    import re
+
+    sync_api = pytest.importorskip("playwright.sync_api")
+    from tests.domains.test_auth_finance import _login, _make_user
+    from tests.domains.test_orderer_freelancer_option import _options, _order
+
+    client = app.test_client()
+    _login(client, _make_user("ADMIN", None))
+    page_html = client.get("/erp/shipment-settings").get_data(as_text=True)
+    page_html = re.sub(r"<script[^>]*src=[^>]*></script>", "", page_html)      # 바깥 스크립트 없이 카드 스크립트만
+    posted: list[dict] = []
+
+    with sync_api.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as exc:  # 브라우저가 깔리지 않은 곳(주 CI)
+            pytest.skip(f"크롬 없음: {exc}")
+        page = browser.new_context(service_workers="block").new_page()
+
+        def _serve(route):
+            req = route.request
+            path = req.url.split("?")[0]
+            if path.endswith("/api/erp/shipment-settings") and req.method == "POST":
+                body = json.loads(req.post_data or "{}")
+                posted.append(body)
+                resp = client.post("/api/erp/shipment-settings", json=body,
+                                   headers={"If-Match": req.headers.get("if-match", "")})
+                return route.fulfill(status=resp.status_code, body=resp.get_data(as_text=True),
+                                     content_type="application/json")
+            if path.endswith("/erp/shipment-settings"):
+                return route.fulfill(body=page_html, content_type="text/html; charset=utf-8")
+            return route.fulfill(status=404, body="")
+
+        page.route("**/*", _serve)
+        page.goto("http://foms.test/erp/shipment-settings")
+        card = "#list-orderer_options"
+        assert page.eval_on_selector_all(f"{card} input", "els => els.map(e => e.value)") == DEFAULTS
+        page.locator(f"{card} li", has=page.locator('input[value="숨고"]')).locator(".btn-remove-setting").click()
+        page.click('.btn-add-setting[data-key="orderer_options"]')
+        page.locator(f"{card} input").last.fill("가짜발주사")
+        page.click("#btn-save-settings")
+        page.wait_for_function("document.getElementById('save-status').textContent === '저장되었습니다.'")
+        browser.close()
+
+    assert posted[0]["orderer_options"] == ["라홈", "하우드", "AHWI", "최진호", "가짜발주사"]
+    html = client.get(f"/edit/{_order()}").get_data(as_text=True)
+    assert _options(html, "erp-orderer-select")[0] == ["라홈", "하우드", "AHWI", "최진호", "가짜발주사"]
+
+
+def test_removing_a_freelancer_name_from_the_list_removes_it_from_the_order_screen(app) -> None:
+    """프리랜서로 켜 둔 최진호도 목록에서 빼면 발주사 칸에서 빠진다(2026-12-21 사장님 답 '목록에 있는 것만 보이기')."""
+    from tests.domains.test_auth_finance import _login, _make_user
+    from tests.domains.test_orderer_freelancer_option import _freelancer, _options, _order
+
+    _freelancer("최진호")
+    client = app.test_client()
+    _login(client, _make_user("ADMIN", None))
+    order_id = _order()
+    assert _options(client.get(f"/edit/{order_id}").get_data(as_text=True), "erp-orderer-select")[0] == DEFAULTS
+    version = client.get("/api/erp/shipment-settings").get_json()["version"]
+    saved = client.post("/api/erp/shipment-settings",
+                        json={"orderer_options": ["라홈", "하우드", "숨고", "AHWI"], "settings_version": version})
+    assert saved.status_code == 200, saved.get_data(as_text=True)
+    html = client.get(f"/edit/{order_id}").get_data(as_text=True)
+    assert all(values == ["라홈", "하우드", "숨고", "AHWI"] for values in _options(html, "erp-orderer-select"))
+
+
+def test_wizard_default_and_blank_draft_follow_first_name(app) -> None:
+    """라홈을 빼거나 뒤로 옮기면 새 주문 첫 발주사(숨은 값)와 '빈 초안' 판정도 목록 첫 이름을 따른다."""
+    import re
+
+    from flask import g, render_template
+
+    from foms.services.order_draft_blank import is_blank_draft_data
+    from tests.domains.test_auth_finance import _login, _make_user
+
+    client = app.test_client()
+    _login(client, _make_user("ADMIN", None))
+    version = client.get("/api/erp/shipment-settings").get_json()["version"]
+    assert client.post("/api/erp/shipment-settings",
+                       json={"orderer_options": ["하우드", "AHWI"], "settings_version": version}).status_code == 200
+    with app.test_request_context("/"):
+        g.current_user = None
+        html = render_template("orders/wizard/step1_basic.html", today="2030-01-01")
+        assert re.search(r'id="wiz-orderer" name="orderer" data-wizard-field value="하우드"', html)
+        assert is_blank_draft_data({"orderer": "하우드"}, today_kst="2030-01-01") is True
+        assert is_blank_draft_data({"orderer": "라홈"}, today_kst="2030-01-01") is False
