@@ -30,5 +30,5 @@ else
   # 설계서: docs/specs/2026-12-21-railway-risk-three-bundles_SPEC.md 3.1
   export FOMS_DB_STATEMENT_TIMEOUT_MS="${FOMS_DB_STATEMENT_TIMEOUT_MS:-60000}"
   export FOMS_DB_IDLE_IN_TX_TIMEOUT_MS="${FOMS_DB_IDLE_IN_TX_TIMEOUT_MS:-300000}"
-  exec gunicorn -k gevent -w 2 --timeout 120 --graceful-timeout 30 --keep-alive 5 --access-logfile - --bind "0.0.0.0:${PORT:-8080}" app:app
+  exec gunicorn -k gevent -w 2 --timeout 120 --graceful-timeout 110 --keep-alive 5 --access-logfile - --bind "0.0.0.0:${PORT:-8080}" app:app
 fi
