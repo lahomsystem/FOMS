@@ -390,7 +390,7 @@ ERP Order mobile-v2 tab pane.
                                 </label>
                             </div>
                             <select class="foms-select" id="erp-orderer-select">
-                                {# 선택지는 출고 설정 '발주사' 목록(기본 라홈 · 하우드 · 숨고 · AHWI — foms/services/erp_shipment_settings.py). #}
+                                {# 선택지는 출고 설정 '발주사' 목록(기본 라홈 · 하우드 · 숨고 · AHWI · 최진호 — foms/services/erp_shipment_settings.py). #}
                                 {% set orderer_opts = foms_orderer_select_options() %}
                                 {% for o_name in orderer_opts %}<option value="{{ o_name }}">{{ o_name }}</option>{% endfor %}
                                 {# FCOMM-01 D3: 켜진 프리랜서 맞출 이름 — 고르면 그 프리랜서 개인영업 주문(foms/web/sales_commission.py). #}

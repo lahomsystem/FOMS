@@ -170,8 +170,8 @@ def normalize_as_technicians(names):
     return out
 
 
-#: 발주사 선택지 기본값 — 출고 설정에서 한 번도 안 고쳤거나 다 지웠을 때 쓴다(2026-12-21 사장님: 있던 것 + AHWI).
-DEFAULT_ORDERER_OPTIONS: tuple[str, ...] = ("라홈", "하우드", "숨고", "AHWI")
+#: 발주사 선택지 기본값 — 출고 설정에서 한 번도 안 고쳤거나 다 지웠을 때 쓴다(2026-12-21 사장님: 있던 것(최진호 포함) + AHWI).
+DEFAULT_ORDERER_OPTIONS: tuple[str, ...] = ("라홈", "하우드", "숨고", "AHWI", "최진호")
 
 
 def normalize_orderer_options(names):
@@ -399,7 +399,7 @@ def save_erp_shipment_settings(settings):
 
 
 def orderer_select_options() -> list[str]:
-    """발주사 칸 선택지 — 출고 설정 '발주사' 목록(없으면 기본 라홈 · 하우드 · 숨고 · AHWI). 템플릿 전역으로 쓴다.
+    """발주사 칸 선택지 — 출고 설정 '발주사' 목록(없으면 기본 라홈 · 하우드 · 숨고 · AHWI · 최진호). 템플릿 전역으로 쓴다.
 
     Returns:
         이름 목록. 설정을 못 읽으면 기본 선택지.

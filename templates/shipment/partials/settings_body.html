@@ -7,7 +7,7 @@
       </a>
     </div>
   </div>
-  <p class="text-muted small mb-3">출고 대시보드에서 참조할 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자)을 관리합니다.</p>
+  <p class="text-muted small mb-3">출고 대시보드와 주문 화면에서 쓰는 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자·발주사)을 관리합니다.</p>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261218b">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261219a">
 
@@ -97,7 +97,7 @@
       <div class="card shadow-sm">
         <div class="card-header bg-white fw-bold"><i class="fas fa-building me-2"></i>발주사</div>
         <div class="card-body">
-          <p class="text-muted small mb-2">주문의 발주사 칸에서 고를 수 있는 이름이에요. 목록을 다 지우면 기본 이름(라홈 · 하우드 · 숨고 · AHWI)으로 돌아가요.</p>
+          <p class="text-muted small mb-2">주문의 발주사 칸에서 고를 수 있는 이름입니다. 목록을 다 지우면 기본 이름(라홈 · 하우드 · 숨고 · AHWI · 최진호)으로 돌아갑니다. 프리랜서로 켜 둔 이름은 이 목록에 없어도 발주사 칸 끝에 붙습니다.</p>
           <ul id="list-orderer_options" class="list-group list-group-flush mb-2">
             {% for v in (settings.orderer_options or []) %}
             <li class="list-group-item d-flex gap-2 align-items-center px-0">
