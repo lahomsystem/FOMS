@@ -1900,6 +1900,11 @@
       "policy_id": "CONSTRUCTION_ASSIGNED",
       "rule": "/api/orders/<int:order_id>/remake"
     },
+    "remake_api.api_remake_cancel": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/remake/cancel"
+    },
     "remake_api.api_remake_decide": {
       "mode": "guard",
       "policy_id": "DRAWING_TEAM",
