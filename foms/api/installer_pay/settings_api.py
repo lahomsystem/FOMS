@@ -1,6 +1,6 @@
 """설치 시공비 — 설정 · 운임 미리 셈 · 거리 다시 재기(설계서 §5.3.2 · §5.2.2 · §5.2.5).
 
-- ``GET /settings`` → ``{version, settings}``
+- ``GET /settings`` → ``{version, settings, accounts}`` — accounts = 이을 수 있는 시공팀 계정 ``[{id, name, username}]``
 - ``PUT /settings`` ``{base_version, settings}`` → ``{version, settings}``. 그사이 다른 사람이 저장했으면 409.
   기준 주소가 있는데 좌표가 비었으면(화면은 주소를 고치면 좌표를 비워 보낸다) 저장 전에 카카오로 좌표를 찾아 채운다.
   못 찾으면 400 — 좌표 없는 본사로 저장하면 운임 셈이 조용히 멈추기 때문이다(§5.1.4).
@@ -24,6 +24,7 @@ from foms.services.installer_pay import live_cache
 from foms.services.installer_pay.distance import measure_now, origin_from_settings
 from foms.services.installer_pay.freight import freight_for_km
 from foms.services.installer_pay.settings import InstallerPaySettingsError, load_settings, save_settings
+from foms.services.installer_pay.settings_phone import worker_account_choices
 from models import InstallerPayDistance, Order, SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -79,8 +80,9 @@ def api_get_settings():
         return denied
     db = get_db()
     version, settings = load_settings(db)
+    accounts = worker_account_choices(db)   # 기사님 줄 '로그인 계정' 칸 — 시공팀 계정만
     db.rollback()
-    return ok({"version": version, "settings": settings})
+    return ok({"version": version, "settings": settings, "accounts": accounts})
 
 
 @installer_pay_api_bp.route("/settings", methods=["PUT"], endpoint="save_settings")
