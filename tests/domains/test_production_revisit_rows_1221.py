@@ -12,7 +12,7 @@ import pytest
 
 from foms.services.production import revisit_rows as rr
 from foms.services.production.lang import EN
-from foms.services.production.lang_date import localize_date, localize_pane_rows
+from foms.services.production.lang_date import localize_date
 from foms.services.production_home_days import production_home_days
 from foms.services.production.revisit_rows import build_revisit_rows
 from models import Order, OrderScheduleDate
