@@ -49,6 +49,7 @@ from foms.services.orders.admin_override import (
 from foms.services.orders.items_construction_gate import (
     ItemsConstructionOpen, items_gate_blocks, items_open_bulk_body, items_open_response, order_stage,
 )
+from foms.services.orders.logistics_overlay import close_logistics_before_main
 from foms.services.orders.stage_override import (
     AS_OVERLAY_BLOCK_MESSAGE,
     OVERRIDE_ALLOWED_ROLES,
@@ -129,16 +130,10 @@ def stage_override_response(order_id: int):
         captured: dict[str, Any] = {}
 
         def _mutate(sess: Session, orders: List[Order]) -> Mapping[int, List[str]]:
-            """FOR UPDATE 락 아래에서 단계 override 를 적용한다(from 은 lock 아래 재확인).
-
-            Args:
-                sess: REV-00 이 lock 을 잡은 세션.
-                orders: 잠긴 Order 목록(단건).
-
-            Returns:
-                order_id → 무효화할 cache family 목록(main stage 전이).
-            """
+            """FOR UPDATE 락 아래(REV-00 세션 · 잠긴 단건)에서 단계 override 를 적용하고 order_id → 무효화할 cache family 를 돌려준다."""
             o = orders[0]
+            # 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 다음 계산에서 '설치예정'이 되살아난다(2026-12-21).
+            close_logistics_before_main(sess, o, to_stage, actor_id=user_id)
             payload = apply_stage_override(
                 order=o,
                 to_stage=to_stage,
@@ -317,6 +312,7 @@ def _apply_locked_overrides(
     families: dict[int, list[str]] = {}
     results: list[dict[str, Any]] = []
     for order in orders:
+        close_logistics_before_main(sess, order, to_stage, actor_id=user_id)  # 단건과 같은 규칙(2026-12-21)
         payload = apply_stage_override(
             order=order, to_stage=to_stage, reason=reason, user_id=user_id, db=sess,
             close_remaining_items=close_items, user_name=user_name,

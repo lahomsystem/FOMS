@@ -16,8 +16,6 @@ STATE-AS-01/DELETE-CORE-00 소관이라 이 배치는 무접근이고, legacy_st
 
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any, Callable
 
 from flask import current_app, jsonify, request, session
@@ -56,12 +54,24 @@ from foms.services.orders.stage_override import (
 from foms.services.production.complete_move import production_complete_move_block
 from foms.services.orders.order_transition_service import (
     COMMAND_REGISTRY,
-    StageConflictError,
     TransitionCommand,
     TransitionError,
     transition_order,
 )
 from foms.services.orders.revision import RevisionError
+from foms.api.orders.status_common import (
+    _idempotency_key,
+    _request_hash,
+    _scope_hash,
+    _transition_error_response,
+)
+from foms.api.orders.status_logistics import (
+    apply_canonical_logistics,
+    close_logistics_or_error,
+    completed_logistics_block,
+    completed_logistics_response,
+    should_canonicalize_logistics_status,
+)
 from foms.services.orders.admin_override import (
     GATE_STEPS_INCOMPLETE,
     admin_override_error,
@@ -158,35 +168,6 @@ def _single_audit(order, old_status, new_status, user_id) -> None:
         detail={"field": "status", "before": old_status, "after": new_status,
                 **context},
     )
-
-
-def _idempotency_key(body: dict[str, Any]) -> str | None:
-    """요청 idempotency key(헤더 우선, body fallback, ≤64자). 없으면 None(중복제거 안 함)."""
-    key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
-    key = str(key).strip() if key is not None else ""
-    return key[:64] if key else None
-
-
-def _scope_hash(command_id: str, order_id: int) -> str:
-    """전이 scope 의 sha256 hex(receipt 저장용)."""
-    return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
-
-
-def _request_hash(body: dict[str, Any]) -> str:
-    """요청 payload 의 sha256 hex(same-key/different-hash 감지용)."""
-    canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def _transition_error_response(exc: Exception):
-    """전이 엔진/REV helper 예외를 route JSON 오류로 매핑(stage 불일치는 INVALID_STAGE)."""
-    code = (
-        "INVALID_STAGE"
-        if isinstance(exc, StageConflictError)
-        else getattr(exc, "error_code", "TRANSITION_ERROR")
-    )
-    status = getattr(exc, "status_code", 409)
-    return jsonify({"success": False, "code": code, "message": str(exc)}), status
 
 
 def should_canonicalize_main_status(order: Order, new_status: str) -> bool:
@@ -433,8 +414,24 @@ def update_order_status_response(
                 "status_display": STATUS.get(new_status, new_status),
             })
 
+        # 완료된 주문에 물류 값을 다시 찍지 않는다 — 완료 탭에서 또 빠진다(사장님 답 2026-12-21 ①).
+        blocked = completed_logistics_response(order, new_status)
+        if blocked is not None:
+            return blocked
+        # 본 단계 쓰기 앞에서 물류 표시를 닫는다 — 남기면 다음 계산에서 '설치예정'이 되살아난다.
+        err = close_logistics_or_error(db, order, new_status, actor_user_id=user_id)
+        if err is not None:
+            return err
+
         as_kept = ""
-        if should_canonicalize_main_status(order, new_status):
+        if should_canonicalize_logistics_status(order, new_status):
+            # 물류 값(보드 체크 · 해제) → 정식 전환(주문 기록 · 같은 값이면 아무것도 안 함).
+            err = apply_canonical_logistics(
+                db, order, new_status, actor_user_id=user_id, body=data,
+            )
+            if err is not None:
+                return err
+        elif should_canonicalize_main_status(order, new_status):
             # 순수 메인 파이프라인 전이 → canonical 엔진 경유(direct stage 배정 없음).
             err = apply_canonical_main_stage(
                 db, order, normalize_main_stage(new_status),
@@ -635,6 +632,8 @@ def bulk_update_order_status_response(
         as_overlay_kept: list[int] = []
         # 남은 제품 시공이 있어 CS · 완료로 넘기지 않은 주문(2단계 7절 — 뚫기와 무관하게 건너뛴다).
         blocked_items_construction_open: list[int] = []
+        # 이미 완료된 주문에 물류 값을 다시 찍으려 한 건(사장님 답 2026-12-21 ① — 그 건만 실패).
+        blocked_completed: list[int] = []
 
         valid_ids = []
         for order_id in order_ids:
@@ -671,6 +670,9 @@ def bulk_update_order_status_response(
                 # AS 접수/완료를 비AS 상태로 일괄 변경하면 AS 대시보드에서 통째로 사라진다
                 # (2026-08-14 사고). 일괄 경로는 기본 제외하고 include_as 로만 명시 포함.
                 blocked_as_orders.append({"order_id": int(order.id), "status": overlay})
+                continue
+            if completed_logistics_block(order, new_status) is not None:
+                blocked_completed.append(int(order.id))
                 continue
             from_stage = current_stage_for_order(order)
             if items_gate_blocks_locked(db, order, new_status):  # 잠근 최신 값 · 지금 단계로(E2-5)
@@ -717,6 +719,22 @@ def bulk_update_order_status_response(
                     route="orders.bulk_update_order_status", axis="MAIN",
                     from_value=from_stage, to_value=new_status, bulk=True,
                 )
+                _bulk_audit(order, old_status, new_status, user_id)
+                updated += 1
+                continue
+
+            # 본 단계 쓰기 앞에서 물류 표시를 닫는다(단건과 같은 규칙). 실패는 세션을 되감았다 — 전체 중단.
+            err = close_logistics_or_error(db, order, new_status, actor_user_id=user_id)
+            if err is not None:
+                return err
+            if should_canonicalize_logistics_status(order, new_status):
+                # 물류 값 → 정식 전환(일괄은 키를 나눠 쓰지 않는다 · 같은 값이면 아무것도 안 함).
+                err = apply_canonical_logistics(
+                    db, order, new_status, actor_user_id=user_id,
+                    body={"order_id": order.id, "status": new_status}, use_request_key=False,
+                )
+                if err is not None:
+                    return err
                 _bulk_audit(order, old_status, new_status, user_id)
                 updated += 1
                 continue
@@ -770,7 +788,7 @@ def bulk_update_order_status_response(
         success = updated > 0 or not (
             blocked_override_required or blocked_as_orders or blocked_command_required
             or blocked_unpromoted_draft or blocked_steps_incomplete
-            or blocked_items_construction_open
+            or blocked_items_construction_open or blocked_completed
         )
         message = None
         if blocked_override_required and updated == 0:
@@ -811,6 +829,9 @@ def bulk_update_order_status_response(
                 f"{len(blocked_items_construction_open)}건은 남은 제품 시공이 있어 바꾸지 않았습니다."
             )
             message = f"{message} {items_note}" if message else items_note
+        if blocked_completed:
+            done_note = f"{len(blocked_completed)}건은 이미 완료된 주문이라 바꾸지 않았습니다."
+            message = f"{message} {done_note}" if message else done_note
         if as_overlay_kept:
             kept_note = f"AS 접수 중인 {len(as_overlay_kept)}건은 단계만 바꿨습니다. AS 표시는 그대로 남습니다."
             message = f"{message} {kept_note}" if message else kept_note
@@ -826,13 +847,14 @@ def bulk_update_order_status_response(
             "blocked_unpromoted_draft": blocked_unpromoted_draft,
             "blocked_steps_incomplete": blocked_steps_incomplete,
             "blocked_items_construction_open": blocked_items_construction_open,
+            "blocked_completed": blocked_completed,
             "as_overlay_kept": as_overlay_kept,
         }
         if message:
             payload["message"] = message
         status_code = 200 if success else 403
         if (not success and (blocked_command_required or blocked_unpromoted_draft or blocked_steps_incomplete
-                             or blocked_items_construction_open)
+                             or blocked_items_construction_open or blocked_completed)
                 and not blocked_override_required):
             status_code = 409  # 경로 충돌 · 업무 전제지 권한 문제가 아니다(전용 버튼·승격 전 초안·검수 전·남은 제품)
         return jsonify(payload), status_code
@@ -848,8 +870,10 @@ def bulk_update_order_status_response(
 
 
 __all__ = [
+    "apply_canonical_logistics",
     "apply_canonical_main_stage",
     "bulk_update_order_status_response",
+    "should_canonicalize_logistics_status",
     "should_canonicalize_main_status",
     "update_order_status_response",
 ]

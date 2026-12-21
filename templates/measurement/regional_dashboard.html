@@ -1438,7 +1438,8 @@ document.addEventListener('DOMContentLoaded', function() {
      */
     function syncStatusToShippingDate(orderId, shippingDate, input) {
         const row = input && input.closest ? input.closest('tr') : null;
-        if (row && row.classList.contains('as-order-row')) {
+        // 완료된 주문 칸은 상차일만 고친다 — 서버가 완료 주문에 물류 값을 다시 찍는 쓰기를 막는다(2026-12-21).
+        if (row && (row.classList.contains('as-order-row') || row.closest('#section-completed'))) {
             setTimeout(() => location.reload(), 500);
             return;
         }
