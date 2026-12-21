@@ -67,3 +67,46 @@ def test_출고_설정_도면담당자_줄에_전화번호_칸() -> None:
     src = _SETTINGS.read_text(encoding="utf-8")
     assert src.count("setting-dm-phone") == 3  # 저장된 줄 · 새 줄 · 저장할 때 읽기
     assert "phone: dmPhoneInp ? dmPhoneInp.value.trim() : ''" in src
+
+
+# --- 시공자 전화(같은 날 이어서 — '시공자 이름도 눌러 전화') ---------------------------------------------------
+def test_시공자_저장은_전화를_남기고_없으면_옛_모양() -> None:
+    got = ref._validate_construction_workers([
+        {"name": "가짜기사", "capacity": 3, "off_dates": [], "phone": "010-3333-4444"},
+        {"name": "가짜보조", "capacity": 2, "off_dates": []},  # 대조군 — 번호 없음
+    ])
+    assert got[0]["phone"] == "010-3333-4444"
+    assert got[1] == {"name": "가짜보조", "capacity": 2, "off_dates": []}
+    with pytest.raises(ref.ShipmentReferenceSchemaError):
+        ref._validate_construction_workers([{"name": "가짜기사", "phone": "1" * 51}])
+
+
+def test_시공자_읽기_정규화도_전화를_남긴다() -> None:
+    from foms.services.erp_shipment_settings import normalize_erp_shipment_workers
+    got = normalize_erp_shipment_workers([{"name": "가짜기사", "capacity": 3, "phone": "010-3333-4444"}, {"name": "가짜보조"}])
+    assert got[0]["phone"] == "010-3333-4444" and "phone" not in got[1]
+
+
+def test_폰_세부_창_시공자_전화는_숫자만(monkeypatch) -> None:
+    monkeypatch.setattr(phone_sheet, "load_erp_shipment_settings", lambda: {"construction_workers": [
+        {"name": "가짜기사", "phone": "010-3333-4444"}, {"name": "가짜보조"}]})
+    assert phone_sheet._worker_tels() == {"가짜기사": "01033334444"}
+
+
+def _worker_line() -> str:
+    return next(ln for ln in _SHEET.read_text(encoding="utf-8").splitlines() if "<span>시공<b" in ln)
+
+
+def test_시공자_이름을_누르면_전화_외주는_글자만(app) -> None:
+    tpl = app.jinja_env.from_string(_worker_line())
+    html = tpl.render(_p={"workers_ours": ["가짜기사", "가짜보조"], "workers_out": ["가짜외주"],
+                          "worker_tels": {"가짜기사": "01033334444", "가짜외주": "01099999999"}})
+    assert '<a href="tel:01033334444">가짜기사</a>, 가짜보조 · 외주 가짜외주' in html
+    assert "01099999999" not in html
+    assert "미정" in tpl.render(_p={"workers_ours": [], "workers_out": [], "worker_tels": {}})
+
+
+def test_출고_설정_시공자_줄에_전화번호_칸() -> None:
+    src = _SETTINGS.read_text(encoding="utf-8")
+    assert src.count("setting-worker-phone") == 3
+    assert "phone: wPhoneInp ? wPhoneInp.value.trim() : ''" in src

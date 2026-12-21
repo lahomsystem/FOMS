@@ -98,7 +98,12 @@
   color: #0D6EFD;
 }
 
-/* 시안 154줄 .wbox .nm span — 이름 · 자수 · × 를 회색 둥근 칸으로 */
+/* 시안 154줄 .wbox .nm span — 이름 · 자수 · × 를 회색 둥근 칸으로. 전화번호 칸(2026-12-21)도 같은 모양 */
+.worker-row-compact .setting-worker-phone {
+  height: 28px;
+}
+
+.worker-row-compact .setting-worker-phone,
 .worker-row-compact .worker-top input,
 .worker-row-compact .worker-top .btn-remove-setting {
   background: #EEF0F4;

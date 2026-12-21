@@ -111,7 +111,7 @@ def normalize_drawing_manager_en(
 
 
 def normalize_erp_shipment_workers(workers):
-    """출고 설정 시공자 목록 정규화 (name, capacity, off_dates)."""
+    """출고 설정 시공자 목록 정규화 (name, capacity, off_dates, phone 은 있을 때만)."""
     normalized = []
     if not isinstance(workers, list):
         return normalized
@@ -139,13 +139,17 @@ def normalize_erp_shipment_workers(workers):
             name = str(w).strip()
             capacity = DEFAULT_ERP_WORKER_CAPACITY
             off_dates = []
+        phone = str(w.get('phone') or '').strip() if isinstance(w, dict) else ''
 
         if name:
-            normalized.append({
+            row = {
                 'name': name,
                 'capacity': capacity,
                 'off_dates': off_dates,
-            })
+            }
+            if phone:  # 시공자 전화(사장님 2026-12-21) — 있을 때만 칸을 둔다(옛 저장값 그대로).
+                row['phone'] = phone
+            normalized.append(row)
     return normalized
 
 

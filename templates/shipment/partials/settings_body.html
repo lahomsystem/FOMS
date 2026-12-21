@@ -8,7 +8,7 @@
     </div>
   </div>
   <p class="text-muted small mb-3">출고 대시보드와 주문 화면에서 쓰는 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자·발주사)을 관리합니다.</p>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261218b">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261221a">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261219a">
 
   <ul class="nav nav-tabs mb-3" id="shipmentSettingsTabs" role="tablist">
@@ -127,10 +127,12 @@
                   {% set worker_name = v.get('name') or '' %}
                   {% set worker_capacity = v.get('capacity') %}
                   {% set worker_off_dates = v.get('off_dates') or [] %}
+                  {% set worker_phone = v.get('phone') or '' %}
                 {% else %}
                   {% set worker_name = v|string %}
                   {% set worker_capacity = none %}
                   {% set worker_off_dates = [] %}
+                  {% set worker_phone = '' %}
                 {% endif %}
                 <li class="list-group-item">
                   <div class="worker-row-compact">
@@ -139,6 +141,7 @@
                       <input type="number" class="form-control form-control-sm setting-worker-capacity" value="{% if worker_capacity is not none %}{{ worker_capacity }}{% endif %}" placeholder="자수" min="0" step="1">
                       <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
                     </div>
+                    <input type="text" class="form-control form-control-sm setting-worker-phone" value="{{ worker_phone }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
                     <input type="hidden" class="setting-worker-off-dates" value="{{ worker_off_dates|join(', ') }}">
                     <div class="worker-calendar-panel d-flex flex-column gap-1">
                       <div class="worker-cal-toolbar">
@@ -280,10 +283,12 @@
         // 빈 값/비수는 null 로 보내고 서버가 기본 자수로 떨어뜨린다(DEFAULT_ERP_WORKER_CAPACITY).
         var capVal = capRaw === '' ? null : parseInt(capRaw, 10);
         if (isNaN(capVal)) capVal = null;
+        var wPhoneInp = li.querySelector('.setting-worker-phone');
         out.construction_workers.push({
           name: nameVal,
           capacity: capVal,
-          off_dates: parseOffDates(offInp ? offInp.value : '')
+          off_dates: parseOffDates(offInp ? offInp.value : ''),
+          phone: wPhoneInp ? wPhoneInp.value.trim() : ''
         });
       });
     }
@@ -345,6 +350,7 @@
           '<input type="number" class="form-control form-control-sm setting-worker-capacity" value="" placeholder="자수" min="0" step="1">' +
           '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>' +
           '</div>' +
+          '<input type="text" class="form-control form-control-sm setting-worker-phone" value="" placeholder="전화번호" inputmode="tel" autocomplete="tel">' +
           '<input type="hidden" class="setting-worker-off-dates" value="">' +
           '<div class="worker-calendar-panel d-flex flex-column gap-1">' +
           '<div class="worker-cal-toolbar">' +
