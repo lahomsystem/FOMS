@@ -399,9 +399,6 @@ def apply_stage_override(
     factories_reopened: list[int] = []
 
     if not overlay_kept:
-        # 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 다음 계산에서 '설치예정'이 되살아난다(2026-12-21).
-        from foms.services.orders.logistics_overlay import close_logistics_before_main  # 순환 import 피함
-        close_logistics_before_main(db, order, to_code, actor_id=user_id)
         order.status = to_code
 
     if is_erp_order_record(order):

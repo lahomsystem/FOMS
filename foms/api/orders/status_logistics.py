@@ -13,6 +13,12 @@ from typing import Any
 
 from flask import jsonify
 
+from foms.api.orders.status_common import (
+    _idempotency_key,
+    _request_hash,
+    _scope_hash,
+    _transition_error_response,
+)
 from foms.services.orders.logistics_overlay import (
     close_logistics_before_main,
     completed_logistics_block,
@@ -21,13 +27,6 @@ from foms.services.orders.logistics_overlay import (
 from foms.services.orders.order_transition_service import TransitionError, transition_order
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.state_axes import read_logistics
-
-
-def _status_helpers():
-    """``status.py`` 의 요청 도우미(순환 import 를 피해 늦게 싣는다)."""
-    from foms.api.orders import status as status_module
-
-    return status_module
 
 
 def apply_canonical_logistics(
@@ -60,10 +59,9 @@ def apply_canonical_logistics(
     current = read_logistics(order)
     if current == target:
         return None
-    helpers = _status_helpers()
     key = idempotency_key
     if key is None and use_request_key:
-        key = helpers._idempotency_key(body)
+        key = _idempotency_key(body)
     try:
         transition_order(
             db,
@@ -72,13 +70,13 @@ def apply_canonical_logistics(
             actor_user_id=actor_user_id,
             expected_from=current,
             target_value=target,
-            scope_hash=helpers._scope_hash("SET_LOGISTICS_STATUS", order.id),
-            request_hash=helpers._request_hash(body),
+            scope_hash=_scope_hash("SET_LOGISTICS_STATUS", order.id),
+            request_hash=_request_hash(body),
             idempotency_key=key,
         )
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return helpers._transition_error_response(exc)
+        return _transition_error_response(exc)
     return None
 
 
@@ -88,7 +86,7 @@ def close_logistics_or_error(db: Any, order: Any, new_status: Any, *, actor_user
         close_logistics_before_main(db, order, new_status, actor_id=actor_user_id)
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _status_helpers()._transition_error_response(exc)
+        return _transition_error_response(exc)
     return None
 
 
