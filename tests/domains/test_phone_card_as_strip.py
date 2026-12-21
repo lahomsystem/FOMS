@@ -6,8 +6,10 @@
 """
 from __future__ import annotations
 
-from foms.services.construction import phone_home
+from flask import render_template
+
 from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED
+from foms.services.orders.as_open_label import AS_OPEN_LABEL, open_as_label
 
 TEMPLATE = "construction/partials/mobile_site_card.html"
 DONE = {"id": 6458, "customer": "가나다", "day": "2026-12-18", "drawing_missing": False, "phase": "done",
@@ -21,7 +23,8 @@ def _card(app, card: dict, *, compact: bool = False, flag: bool = True) -> str:
 
 
 def test_open_as_labels() -> None:
-    assert phone_home._AS_OPEN_LABEL == {AS_RECEIVED: "AS 접수", AS_IN_PROGRESS: "AS 처리 중"}
+    assert AS_OPEN_LABEL == {AS_RECEIVED: "AS 접수", AS_IN_PROGRESS: "AS 처리 중"}
+    assert open_as_label(None) == "" and open_as_label({}) == ""  # 대조군: AS 없음
 
 
 def test_done_card_with_open_as_shows_strip(app) -> None:
@@ -38,3 +41,15 @@ def test_no_strip_without_open_as_or_on_as_visit_or_compact(app) -> None:
     rm = {"no": 1, "status": "RECEIVED", "visit_date": "", "items": ["문짝"]}
     both = _card(app, {**DONE, "phase": "doing", "remake": rm, "as_open": True, "as_label": "AS 접수"})
     assert "재시공 접수" in both and "data-fld-as-strip" not in both
+
+
+def test_site_detail_shows_same_strip(app) -> None:
+    """현장 상세(카드를 누르면 열리는 화면)도 같은 띠 — 운영 #6458 상세가 '시공완료' 배지만 보였다."""
+    def _detail(site: dict) -> str:
+        with app.test_request_context("/erp/construction/dashboard?tab=drawing"):
+            return render_template("construction/partials/mobile_site_detail.html", site=site,
+                                   flag_remake=True, can_act_construction=True)
+
+    assert "주문 상태: 시공 완료 · AS 접수" in _detail({**DONE, "as_open": True, "as_label": "AS 접수"})
+    assert "data-fld-as-strip" not in _detail({**DONE, "as_open": False, "as_label": ""})
+    assert "data-fld-as-strip" not in _detail({**DONE, "as_visit": True, "as_open": True, "as_label": "AS 접수"})
