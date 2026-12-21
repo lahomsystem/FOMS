@@ -90,6 +90,8 @@
     <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
     {%- if card.is_wish %}<span class="fld-card__wish" data-cons-wish>협력사 희망</span>{% endif %}
     <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ card.phase_label }}</span>
+    {#- 작은 줄은 띠 자리가 없어 배지 옆에 AS 표시(사장님 2026-12-21 "작은 줄에도 AS 표시"). -#}
+    {%- if compact and card.as_label and not card.as_visit %}<span class="fld-badge fld-badge--alert" data-fld-as-chip>{{ card.as_label }}</span>{% endif %}
     <span class="fld-card__no">#{{ _id }}</span>
   </div>
   <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>
