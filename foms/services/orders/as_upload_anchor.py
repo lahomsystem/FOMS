@@ -11,6 +11,7 @@ import logging
 from typing import Any
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from foms.services.attachment_sort import attachment_sort_key, next_attachment_sort_order
 from foms.services.datetime_kst import now_utc_naive
@@ -121,6 +122,10 @@ def lock_as_upload_anchor(db: Any, order_id: int) -> None:
             text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
             {"k": f"as-upload-anchor:{int(order_id)}"},
         )
+    except DBAPIError:
+        # 잠금 대기가 상한(57014)에 끊기면 트랜잭션이 이미 망가졌다 — 삼키지 않고 호출부로 올린다.
+        logger.warning("as-upload-anchor lock failed (order_id=%s)", order_id, exc_info=True)
+        raise
     except Exception:
         logger.warning("as-upload-anchor lock failed (order_id=%s)", order_id, exc_info=True)
 

@@ -191,6 +191,16 @@ def resolve_body_cap(path: str) -> BodyCap | None:
     return _NORMAL_CAP_ENTRY
 
 
+def is_upload_surface(path: str) -> bool:
+    """파일을 받는 칸인지 — 매니페스트에서 파일 수를 1 이상으로 적어 둔 길만 참이다.
+
+    ``normal`` · ``login`` · ``telemetry`` 와 파일 0 인 작은 JSON 칸(펜 로그 · 펜 녹화), 그리고
+    브라우저가 R2 로 바로 올리는 길(제외 목록)은 거짓이다. 본문이 큰 업로드만 골라 낼 때 쓴다.
+    """
+    cap = resolve_body_cap(path)
+    return cap is not None and cap.max_files > 0
+
+
 def _read_urlencoded_within_cap(stream: Any, content_length: int | None, cap: int) -> io.BytesIO:
     """Read a urlencoded form body into memory, refusing anything over ``cap`` bytes.
 

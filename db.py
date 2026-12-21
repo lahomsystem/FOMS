@@ -163,3 +163,39 @@ def release_request_db_session(e=None):
         return
     if db_session.registry.has():
         db_session.rollback()
+
+
+_UPLOAD_BODY_METHODS = frozenset({'POST', 'PUT', 'PATCH'})
+
+
+def release_tx_before_upload_body():
+    """파일 올리기는 본문을 다 받은 뒤에야 DB 연결을 쓰게, 먼저 트랜잭션을 닫고 본문을 읽는다.
+
+    ``_set_current_user`` 가 사용자를 읽는 순간 트랜잭션이 열린다. 업로드 본문은 그 뒤 처리기가
+    ``request.files`` 에 처음 손댈 때야 소켓에서 읽히므로, 느린 회선이면 그 시간 내내 연결이
+    ``idle in transaction`` 으로 붙잡힌다(web 은 300초에서 끊긴다). 그래서 이 훅이 맨 뒤 앞단 훅으로 돌며
+    (권한 · CSRF · 정책 가드를 다 지난 뒤) 연 트랜잭션을 ``rollback`` 으로 닫고 곧바로 본문을 읽는다.
+    다음 DB 접근은 본문을 다 읽은 뒤에 새 트랜잭션으로 열린다(``g.current_user`` 는 만료돼 그때 다시 읽힌다).
+
+    아래는 모두 아무것도 하지 않는다 — 쓰기 메서드 · ``multipart/form-data`` · 로그인한 사람 · 파일 칸
+    (``request_limits.is_upload_surface``)이 아닐 때, 세션에 바뀐 객체가 있을 때, 요청 시작 전부터 열려 있던
+    트랜잭션이거나 시작 상태를 모를 때(``release_request_db_session`` 과 같은 규칙). 로그인 안 한 사람의
+    업로드는 본문을 받아 주지 않는다.
+    """
+    from flask import request
+
+    from foms.platform.request_limits import is_upload_surface
+
+    if request.method not in _UPLOAD_BODY_METHODS or request.mimetype != 'multipart/form-data':
+        return None
+    if g.get('current_user') is None or not is_upload_surface(request.path or ''):
+        return None
+    if g.get('_db_tx_open_at_start', True) or not db_session.registry.has():
+        return None
+    session = db_session()
+    if session.dirty or session.new or session.deleted:
+        return None
+    if session.in_transaction():
+        session.rollback()
+    request.files  # noqa: B018  # 본문을 여기서 다 읽는다 — 파싱 결과는 요청에 붙어 처리기가 그대로 쓴다
+    return None
