@@ -37,7 +37,10 @@ def test_done_card_with_open_as_shows_strip(app) -> None:
 def test_no_strip_without_open_as_or_on_as_visit_or_compact(app) -> None:
     assert "data-fld-as-strip" not in _card(app, {**DONE, "as_open": False, "as_label": ""})
     assert "data-fld-as-strip" not in _card(app, {**DONE, "as_visit": True, "as_open": True, "as_label": "AS 접수"})
-    assert "data-fld-as-strip" not in _card(app, {**DONE, "as_open": True, "as_label": "AS 접수"}, compact=True)
+    small = _card(app, {**DONE, "as_open": True, "as_label": "AS 접수"}, compact=True)
+    assert "data-fld-as-strip" not in small and "data-fld-as-chip" in small  # 작은 줄은 배지 옆 표시
+    assert "data-fld-as-chip" not in _card(app, {**DONE, "as_open": False, "as_label": ""}, compact=True)
+    assert "data-fld-as-chip" not in _card(app, {**DONE, "as_open": True, "as_label": "AS 접수"})  # 큰 카드는 띠만
     rm = {"no": 1, "status": "RECEIVED", "visit_date": "", "items": ["문짝"]}
     both = _card(app, {**DONE, "phase": "doing", "remake": rm, "as_open": True, "as_label": "AS 접수"})
     assert "재시공 접수" in both and "data-fld-as-strip" not in both
