@@ -36,7 +36,7 @@ from foms.services.orders.team_labels import team_label
 from foms.services.production.screen_flags import production_template_flags
 from foms.persistence.main.db import get_db
 from foms.persistence.main.models import User
-from foms.services.erp_shipment_settings import load_erp_shipment_settings
+from foms.services.erp_shipment_settings import load_erp_shipment_settings, orderer_select_options
 from foms.services.menu_config import load_menu_config
 
 __all__ = [
@@ -317,6 +317,7 @@ def utility_processor() -> dict[str, Any]:
     return {
         "parse_json_string": parse_json_string,
         "foms_manager_name_options": manager_name_options,
+        "foms_orderer_select_options": orderer_select_options,
     }
 
 

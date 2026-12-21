@@ -80,11 +80,21 @@
     ["하우드 시공", "하우드"],
     ["협력사 시공", "협력사"],
   ];
-  var ORDERER_SELECT_OPTIONS = [
-    ["라홈", "라홈"],
-    ["하우드", "하우드"],
-    ["숨고", "숨고"],
-  ];
+  // 발주사 선택지 — 출고 설정 '발주사' 목록(tablet_split_body.html data-orderer-options). 못 읽으면 기본 넷.
+  var ORDERER_DEFAULT_NAMES = ["라홈", "하우드", "숨고", "AHWI"];
+  function ordererSelectOptions() {
+    var names = null;
+    try {
+      var host = document.querySelector("[data-orderer-options]");
+      names = host ? JSON.parse(host.getAttribute("data-orderer-options") || "null") : null;
+    } catch (e) {
+      names = null;
+    }
+    if (!Array.isArray(names) || !names.length) names = ORDERER_DEFAULT_NAMES;
+    return names.map(function (n) {
+      return [String(n), String(n)];
+    });
+  }
   var TIME_SELECT_OPTIONS = [
     ["", "시간 선택"],
     ["오전", "오전"],
@@ -1124,7 +1134,7 @@
       (direct ? " hidden" : "") +
       '><label class="foms-tmf__flabel">발주사</label>' +
       '<select class="foms-tmf__finput" data-tmf-field="orderer_select">' +
-      ORDERER_SELECT_OPTIONS.map(function (o) {
+      ordererSelectOptions().map(function (o) {
         var sel = String(o[0]) === String(selectVal) ? " selected" : "";
         return '<option value="' + escapeHtml(o[0]) + '"' + sel + ">" + escapeHtml(o[1]) + "</option>";
       }).join("") +
@@ -2433,7 +2443,7 @@
             balance_method: payment.balance_method || null,
             balance_method_text: payment.balance_method_text || null,
           },
-          ordererDirect: !(ordererName === "" || ordererName === "라홈" || ordererName === "하우드" || ordererName === "숨고"),
+          ordererDirect: !(ordererName === "" || ordererSelectOptions().some(function (o) { return o[0] === ordererName; })),
           activeItem: 0,
           activeTab: "order",
           convText: "", // 변환 텍스트 미리보기 — [변환 텍스트 생성] 클릭 전까지 빈 값.

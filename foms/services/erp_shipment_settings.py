@@ -25,6 +25,9 @@ __all__ = [
     "SEPARATE_KIND_OUTSOURCE",
     "SEPARATE_INSTALLER_KINDS",
     "normalize_separate_installers",
+    "DEFAULT_ORDERER_OPTIONS",
+    "normalize_orderer_options",
+    "orderer_select_options",
     "load_erp_shipment_settings",
     "current_separate_map",
     "save_erp_shipment_settings",
@@ -164,6 +167,19 @@ def normalize_as_technicians(names):
     return out
 
 
+#: 발주사 선택지 기본값 — 출고 설정에서 한 번도 안 고쳤거나 다 지웠을 때 쓴다(2026-12-21 사장님: 있던 것 + AHWI).
+DEFAULT_ORDERER_OPTIONS: tuple[str, ...] = ("라홈", "하우드", "숨고", "AHWI")
+
+
+def normalize_orderer_options(names):
+    """발주사 선택지 정규화 — 이름 목록(앞뒤 공백 제거 · 빈 값 · 중복 버림, 순서 유지).
+
+    비어 있으면(저장한 적 없음 · 다 지움) :data:`DEFAULT_ORDERER_OPTIONS` 를 돌려준다 — 발주사 칸이 빈 선택지가 되면
+    새 주문의 발주사가 빈 값으로 저장되기 때문이다.
+    """
+    return normalize_as_technicians(names) or list(DEFAULT_ORDERER_OPTIONS)
+
+
 def normalize_separate_installers(entries: object) -> list[dict[str, str]]:
     """출고 설정 '별도 시공' 상자 정규화 — ``[{name, kind}]``(설계서 2026-12-03-separate-install-count §5).
 
@@ -215,6 +231,8 @@ def _project_loaded_settings(data):
         'as_technicians': normalize_as_technicians(legacy.get('as_technicians', [])),
         # 별도 시공 — 우리 시공팀이 안 가는 이름(협력사 지방 시공 · 외주 시공). 옛 저장값(칸 없음)은 빈 목록.
         'separate_installers': normalize_separate_installers(legacy.get('separate_installers', [])),
+        # 발주사 선택지 — 주문 화면 · 태블릿 실측 발주사 칸(켜진 프리랜서 이름은 주문 화면이 따로 붙인다).
+        'orderer_options': normalize_orderer_options(legacy.get('orderer_options', [])),
         'site_extra': legacy.get('site_extra', []),
     }
 
@@ -293,6 +311,7 @@ def load_erp_shipment_settings():
         'measurement_manager': [],
         'construction_workers': [],
         'separate_installers': [],
+        'orderer_options': list(DEFAULT_ORDERER_OPTIONS),
         'site_extra': []
     }
     if cached_raw is _NO_SAVED_SETTINGS:
@@ -374,3 +393,16 @@ def save_erp_shipment_settings(settings):
         db_session.rollback()
         print(f"Error saving ERP shipment settings to DB: {e}")
         return False
+
+
+def orderer_select_options() -> list[str]:
+    """발주사 칸 선택지 — 출고 설정 '발주사' 목록(없으면 기본 라홈 · 하우드 · 숨고 · AHWI). 템플릿 전역으로 쓴다.
+
+    Returns:
+        이름 목록. 설정을 못 읽으면 기본 선택지.
+    """
+    try:
+        settings = load_erp_shipment_settings() or {}
+    except Exception:  # noqa: BLE001 - 선택지 때문에 주문 화면이 깨지면 안 된다
+        settings = {}
+    return normalize_orderer_options(settings.get('orderer_options'))
