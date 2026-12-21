@@ -13,7 +13,13 @@ from flask_compress import Compress
 from whitenoise import WhiteNoise
 
 from foms.services.files.storage_paths import UPLOAD_FOLDER
-from db import close_db, engine as main_db_engine, mark_request_db_state, release_request_db_session
+from db import (
+    close_db,
+    engine as main_db_engine,
+    mark_request_db_state,
+    release_request_db_session,
+    release_tx_before_upload_body,
+)
 from wdcalculator_db import close_wdcalculator_db
 
 from .blueprints import register_blueprints
@@ -304,6 +310,10 @@ def build_app(*, socketio_available: bool) -> AppFactoryResult:
     # AUTH-01: §2.1 권한 정책 before_request 가드 + policy_can template helper.
     # (URL-map manifest 부재 시 loud fail — startup 차단.)
     register_order_mutation_policy(app)
+
+    # 파일 올리기는 권한 · CSRF · 정책 가드를 다 지난 뒤(= 앱 단위 before_request 맨 끝)에 연 트랜잭션을 닫고 본문을 읽는다.
+    # 느린 회선의 업로드가 DB 연결을 'idle in transaction' 으로 붙잡지 않게 한다. 반드시 위 가드 등록 뒤여야 한다.
+    app.before_request(release_tx_before_upload_body)
 
     # TEMPLATE-WARM-01: 무거운 템플릿을 미리 컴파일한다. Jinja 는 프로세스마다 첫 렌더에서
     # 한 번 컴파일하므로, 재배포 직후 각 프로세스의 **첫 방문자**가 그 값을 혼자 치른다
