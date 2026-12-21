@@ -9,6 +9,8 @@
 * 대상이 ``--max-rows``(200)를 넘으면 하나도 안 바꾸고 exit 3. 행위자 env ``FOMS_AUTO_COMPLETE_ACTOR_ID`` 가 없어도 exit 3.
 * 날짜 나눔 주문(설계서 2026-12-17-split-date-production §6)은 묶음마다 본다 — 시공일이 다가온 묶음에 날짜 완료 표시를 쓰고, 남은 묶음이
   없어질 때만 주문을 넘긴다. 요약 ``dates`` 에 주문 id 별로 ``advanced_date:<날>`` · ``skip_date:<날>:<까닭>`` 이 남는다(나눔 주문이 없으면 이 칸도 없다).
+* 시공일이 됐는데 아직 도면 · 컨펌 단계인 주문도 시공으로 옮긴다(2026-12-22 사장님 — 기사님 폰에 안 보여 완료를 못 함).
+  관리자 [단계 강제 변경]과 같은 길이고 본문은 :mod:`foms.services.production.auto_advance_early`. 요약 ``early_moved`` · ``early_skipped``.
 * 주문마다 따로 커밋한다 — 한 건이 실패해도 나머지는 넘어간다(실패 수가 있으면 exit 1).
 * Flask 앱은 불러오지 않는다(앱 초기화가 Railway Heartbeat 시간 초과를 부른다 — expire_brain_proposals.py 와 같은 길).
 
@@ -83,15 +85,19 @@ def run(session: Any, *, apply: bool, environ: dict[str, str] | None = None,
 
     today = today or get_today_kst()
     days = days_ahead(environ)
+    from foms.services.production.auto_advance_early import early_candidate_ids
+
     ids = candidate_ids(session, today=today, days_ahead=days)
+    early = early_candidate_ids(session, today=today, days_ahead=days)
     session.rollback()  # 읽기 트랜잭션을 닫는다
     on = switch_on(environ)
     out: dict[str, Any] = {"today": today.isoformat(), "days_ahead": days, "switch": on,
-                           "candidates": len(ids), "advanced": [], "skipped": {}, "failed": []}
-    if not apply or not on or not ids:
+                           "candidates": len(ids), "advanced": [], "skipped": {}, "failed": [],
+                           "early_candidates": len(early), "early_moved": [], "early_skipped": {}}
+    if not apply or not on or not (ids or early):
         return 0, out
-    if len(ids) > max_rows:
-        out["error"] = f"대상 {len(ids)}건 > 상한 {max_rows} — 아무것도 안 바꿈"
+    if len(ids) + len(early) > max_rows:
+        out["error"] = f"대상 {len(ids) + len(early)}건 > 상한 {max_rows} — 아무것도 안 바꿈"
         return GUARD_EXIT, out
     uid = actor_id(environ)
     user = session.get(User, uid) if uid is not None else None
@@ -123,7 +129,29 @@ def run(session: Any, *, apply: bool, environ: dict[str, str] | None = None,
     if dates:
         out["dates"] = dates
     out["batch"] = batch
+    _move_early(session, early, user, batch, out)
     return (1 if out["failed"] else 0), out
+
+
+def _move_early(session: Any, ids: list[int], user: Any, batch: str, out: dict[str, Any]) -> None:
+    """시공일이 됐는데 도면 · 컨펌 단계인 주문을 시공으로 옮긴다(2026-12-22 사장님). 주문마다 따로 커밋한다."""
+    from foms.services.production.auto_advance_early import MOVED, move_early_one
+
+    skipped: Counter[str] = Counter()
+    for oid in ids:
+        try:
+            result = move_early_one(session, oid, user, batch=batch)
+            if result == MOVED:
+                session.commit()
+                out["early_moved"].append(oid)
+            else:
+                session.rollback()
+                skipped[result] += 1
+        except Exception as exc:  # noqa: BLE001 - 한 건 실패가 나머지를 막지 않게(까닭은 로그에)
+            session.rollback()
+            logger.exception("auto_advance_production 앞 단계 주문 %s 실패", oid)
+            out["failed"].append({"id": oid, "error": type(exc).__name__, "early": True})
+    out["early_skipped"] = dict(skipped)
 
 
 def main(argv: list[str] | None = None) -> int:
