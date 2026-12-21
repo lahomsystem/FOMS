@@ -150,6 +150,13 @@ def build_customer_send_bar(
         # 도면팀 — 고객컨펌 뒤 최종 도면을 올리고 생산으로 넘긴다(2026-12-15 사장님).
         items = [_item("approve_confirm")]
         _assign_slots(items, "approve_confirm", drawing_mobile_buttons)
+    elif can_confirm_receipt and (drawing_status or "").upper() == "TRANSFERRED":
+        # 도면팀 — 모든 주문의 고객컨펌 완료(2026-12-21 사장님). 보내기 · 수정 요청은 영업 몫이라 빼고 이것만.
+        # 모바일 바는 도면 쪽 버튼 + 긴급 한 칸을 먼저 두고, 자리가 없으면 [더 보기]로 보낸다(바 3칸).
+        key = "ok" if sent_this_round else "ok_no_customer"
+        items = [_item(key)]
+        room = MOBILE_BAR_MAIN_SLOTS - 1 - max(0, int(drawing_mobile_buttons or 0))
+        items[0]["slot"] = "main" if room > 0 else "more"
     elif can_edit_revision and (drawing_status or "").upper() == "RETURNED":
         # 담당이 바뀌어 영업 쪽이 아닌 요청자 본인 — 서버·미리 채움과 같은 조건(요청 고치기만).
         items = [_item("edit_revision")]

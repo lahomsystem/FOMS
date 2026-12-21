@@ -134,7 +134,8 @@ def test_drawing_team_sees_status_line_and_pc_urgent_call_only(client, monkeypat
     _inject(monkeypatch, {"bar": _bar("urgent_call"), "status_line": "영업 → 고객 · 1차 보냄 11:52 알림톡 · 링크 열림 1번",
                           "views": 1})
     soup = _page(client, people["drafter"], oid)
-    assert _bar_keys(soup) == ["urgent_call"]  # 영업 버튼 0개
+    # 2026-12-21 사장님: 도면팀도 모든 주문의 고객컨펌 완료 — 영업의 보내기 · 수정 요청은 여전히 없다.
+    assert _bar_keys(soup) == ["ok_no_customer", "urgent_call"]  # 영업 보내기 · 수정 요청 0개
     line = soup.select_one("[data-customer-send-status]").get_text()
     assert "영업 → 고객" in line and "직원이 연 것도 셀 수 있어요" in line
     urgent = _pc(soup).select_one('[data-bar-key="urgent_call"]')

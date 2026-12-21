@@ -180,3 +180,28 @@ def test_add_폼으로_STAFF_가_만든_ERP_주문도_owner_가_수령_확정_20
     assert res.status_code == 200, res.get_json()
     db_session.expire_all()
     assert db_session.get(Order, order_id).structured_data["drawing_status"] == "CONFIRMED"
+
+
+def test_도면팀은_담당이_아니어도_모든_주문_고객컨펌_완료_200(client):
+    """2026-12-21 사장님: 도면팀은 모든 주문건에 최종 고객 컨펌을 할 수 있다(ERP 수정 문은 그대로)."""
+    owner = _make_user("f9_owner_dw")
+    drawer = _make_user("f9_drawer", team="DRAWING", name="도면팀원")
+    order_id = _create_owned_order(owner)
+
+    _login(client, drawer)
+    res = _confirm(client, order_id)
+    assert res.status_code == 200, res.get_json()
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).structured_data["drawing_status"] == "CONFIRMED"
+
+
+def test_대조군_생산팀은_여전히_403(client):
+    owner = _make_user("f9_owner_pr")
+    worker = _make_user("f9_prod", team="PRODUCTION", name="생산팀원")
+    order_id = _create_owned_order(owner)
+
+    _login(client, worker)
+    res = _confirm(client, order_id)
+    assert res.status_code == 403
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).structured_data["drawing_status"] == "TRANSFERRED"

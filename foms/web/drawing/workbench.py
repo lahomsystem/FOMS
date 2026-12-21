@@ -1612,8 +1612,9 @@ def _detail_button_permissions(current_user, order, s_data, drawing_status, late
     can_sales_domain = _can_modify_sales_domain(current_user, order, s_data, False, None)
     # 수정요청/수령확정=영업측 전용(도면팀에는 안 보임). 관리자는 예외로 무조건 통과.
     can_request_revision = bool(is_admin or (can_sales_domain and not is_drawing_team))
+    # 고객컨펌 완료는 도면팀도 모든 주문에서 한다(2026-12-21 사장님 — 서버 판정과 같은 잣대).
     can_confirm_receipt = bool(
-        (is_admin or (can_sales_domain and not is_drawing_team))
+        (is_admin or is_drawing_team or (can_sales_domain and not is_drawing_team))
         and drawing_status == 'TRANSFERRED'
     )
     # 수정요청 취소=영업측 전용(전달취소의 대칭축). 상태 게이트(RETURNED)는 템플릿에서 처리.
