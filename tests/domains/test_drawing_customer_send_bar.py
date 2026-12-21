@@ -167,17 +167,42 @@ def test_bar_pure_function_approve_confirm_sides():
     assert [b["key"] for b in admin] == ["rev_post", "send", "approve_confirm"]
 
 
+def test_bar_transferred_drawing_team_gets_customer_ok(app, client, ata):
+    """2026-12-21 사장님: 도면팀도 모든 주문의 고객컨펌 완료 — 보내기 · 수정 요청 없이 그 단추만."""
+    _login(client, _user("bar_dw", role="STAFF", team="DRAWING", name="도면팀원"))
+    oid = _order()
+    cs = _cs(app, client, oid)
+    assert _keys(cs)[0] == "ok_no_customer"
+    assert not {"send", "resend", "rev_sales", "rev_customer"} & set(_keys(cs))
+    _assert_bar_shape(cs)
+
+
+def test_bar_pure_function_drawing_team_customer_ok():
+    common = dict(
+        drawing_status="TRANSFERRED", stage_code="DRAWING", sales_side=False, can_send=False,
+        can_cancel_revision=False, can_edit_revision=False, can_approve_after_confirm=False,
+        show_urgent_call=False, drawing_mobile_buttons=0,
+    )
+    sent = build_customer_send_bar(sent_this_round=True, can_confirm_receipt=True, **common)
+    assert [b["key"] for b in sent] == ["ok"]
+    unsent = build_customer_send_bar(sent_this_round=False, can_confirm_receipt=True, **common)
+    assert [b["key"] for b in unsent] == ["ok_no_customer"]
+    # 대조군: 권한이 없으면 단추가 없다.
+    assert build_customer_send_bar(sent_this_round=False, can_confirm_receipt=False, **common) == []
+
+
 def test_bar_confirmed_other_stage(app, client):
     _login(client, _user("bar_f"))
     oid = _order(drawing_status="CONFIRMED", stage="PRODUCTION")
     assert _keys(_cs(app, client, oid)) == ["rev_post", "send", "production"]
 
 
-def test_bar_drawing_team_gets_only_urgent_call(app, client):
+def test_bar_drawing_team_gets_customer_ok_and_urgent_call(app, client):
     _login(client, _user("bar_g", role="STAFF", team="DRAWING", name="도면팀원"))
     oid = _order()
     cs = _cs(app, client, oid)
-    assert _keys(cs) == ["urgent_call"]
+    # 2026-12-21 사장님: 도면팀도 모든 주문의 고객컨펌 완료 — 영업의 보내기 · 수정 요청은 여전히 없다.
+    assert _keys(cs) == ["ok_no_customer", "urgent_call"]
     assert cs["status_line"] == "영업 → 고객 · 1차 아직 안 보냄"
     assert cs["turn_hint"] == ""
 

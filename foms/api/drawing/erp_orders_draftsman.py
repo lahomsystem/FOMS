@@ -3,6 +3,7 @@ ERP 주문 도면 담당자 지정/확정 API. (Phase 4-5e)
 erp.py에서 분리: assign-draftsman, batch-assign-draftsman, confirm-drawing-receipt.
 """
 import copy
+from functools import wraps
 from foms.services.error_logging import log_handled_exception
 
 from flask import Blueprint, request, jsonify, session
@@ -15,10 +16,10 @@ from models import Order, User, OrderEvent
 from foms.web.auth import login_required, get_user_by_id, log_access
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.services.erp_permissions import erp_edit_required
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import can_modify_domain
-from foms.api.drawing.draftsman_receipt_authz import can_confirm_drawing_receipt
+from foms.api.drawing.draftsman_receipt_authz import can_confirm_drawing_receipt, is_drawing_team_user
+from foms.services.erp_permissions import can_edit_erp
 from foms.services.orders.drawing_confirm_partial import PartialConfirmError, plan_partial_confirm
 from foms.services.orders.drawing_receipt_command import (
     advance_receipt_stage,
@@ -345,9 +346,20 @@ def assign_draftsman_from_payload(order_id, data, user_id):
         return jsonify({'success': False, 'message': str(e)}), 500
 
 
+def receipt_edit_required(f):
+    """고객컨펌 완료의 문 — ERP 수정 권한에 도면팀을 더한다(12-21 사장님). 팀 목록을 넓히면 주문 수정 전체가 열린다."""
+    @wraps(f)
+    def wrapped(*args, **kwargs):
+        user = get_user_by_id(session.get('user_id'))
+        if not (user and (can_edit_erp(user) or is_drawing_team_user(user))):
+            return jsonify({'success': False, 'message': '고객컨펌 완료 권한이 없습니다. (관리자, 영업, CS, 도면팀만 할 수 있습니다)'}), 403
+        return f(*args, **kwargs)
+    return wrapped
+
+
 @erp_orders_draftsman_bp.route('/<int:order_id>/confirm-drawing-receipt', methods=['POST'])
 @login_required
-@erp_edit_required
+@receipt_edit_required
 def api_order_confirm_drawing_receipt(order_id):
     """고객컨펌 완료 (영업/담당자) -> 다음 단계(고객컨펌 등)로 자동 이동"""
     db = None
@@ -395,7 +407,7 @@ def api_order_confirm_drawing_receipt(order_id):
         )
 
         if not can_confirm_receipt:
-            msg = '고객컨펌 완료는 지정된 영업 담당자만 할 수 있습니다.'
+            msg = '고객컨펌 완료는 지정된 영업 담당자나 도면팀만 할 수 있습니다.'
             if current_user.role == 'MANAGER':
                 msg += ' (긴급 오버라이드가 필요합니다.)'
             return jsonify({'success': False, 'message': msg}), 403

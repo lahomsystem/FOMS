@@ -10,6 +10,7 @@ from foms.services.erp_display import manager_display_name
 from foms.services.erp_policy import can_modify_domain, get_assignee_ids
 from foms.services.orders.assignment import active_assignee_ids
 from foms.services.orders.manager_names import order_manager_match_names
+from foms.services.orders.order_mutation_policy import team_has_capability
 
 
 def _manager_names(order: Any, s_data: Any) -> set:
@@ -34,6 +35,11 @@ def _manager_names(order: Any, s_data: Any) -> set:
     return names
 
 
+def is_drawing_team_user(user: Any) -> bool:
+    """도면팀(별칭 팀 포함)인가 — 고객컨펌 완료 라우트의 문과 판정이 함께 쓴다."""
+    return bool(user is not None and team_has_capability(getattr(user, 'team', None), ("DRAWING",)))
+
+
 def can_confirm_drawing_receipt(
     db: Any, order: Any, user: Any, s_data: Any, *,
     emergency_override: Any = False, override_reason: Any = '',
@@ -51,6 +57,9 @@ def can_confirm_drawing_receipt(
     Returns:
         확정할 수 있으면 True.
     """
+    # 도면팀은 담당이 아니어도 모든 주문의 고객컨펌 완료를 할 수 있다(2026-12-21 사장님).
+    if is_drawing_team_user(user):
+        return True
     if can_modify_domain(user, order, 'SALES_DOMAIN', emergency_override, override_reason):
         return True
 
@@ -68,4 +77,4 @@ def can_confirm_drawing_receipt(
     return user_name in names or user_username in names
 
 
-__all__ = ["can_confirm_drawing_receipt"]
+__all__ = ["can_confirm_drawing_receipt", "is_drawing_team_user"]
