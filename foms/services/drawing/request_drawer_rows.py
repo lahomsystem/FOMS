@@ -18,7 +18,7 @@ from urllib.parse import quote
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.files.list_thumb import list_thumb_url
-from foms.services.orders import as_drawing
+from foms.services.orders import as_drawing, remake_state
 from foms.services.orders.confirm_drawing_gate import normalize_stage_code
 from foms.services.orders.drawing_factory import DRAWING_FIX_KEY
 from foms.services.orders.drawing_fix import REQUEST_OPEN, request_checked
@@ -37,17 +37,20 @@ T_CONFIRMED = "DRAWING_CUSTOMER_CONFIRMED"
 T_ORDER_CHANGED = "ERP_ORDER_CHANGED"
 T_AS = ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION")
 T_DEADLINE = ("DRAWING_DEADLINE_DUE", "DRAWING_HANDOFF_DUE")
+T_REMAKE = "REMAKE_REGISTERED"  # 재시공 접수(사장님 12-21 "요청 알림에 재시공건도 받을 수 있게")
 #: 서랍이 읽는 알림 — 요청만(사장님 12-21 "주문 내용 변경 이런 잡스러운건 다 빼고, 수정 요청 등만" → 긴급 · AS 도 남김).
 #: 주문 내용 변경(T_ORDER_CHANGED) · 고객컨펌 완료(T_CONFIRMED) · 마감(T_DEADLINE)은 읽지 않는다.
-TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS)
+TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS, T_REMAKE)
 
 #: 주문 기록에서 읽는 JSONB 조각(쿼리 2 — 통째로 읽지 않는다).
 SD_PIECES: tuple[str, ...] = ("drawing_transfer_history", DRAWING_FIX_KEY, "assignments", "drawing_assignees",
-                              as_drawing.AS_DRAWING_KEY)
+                              as_drawing.AS_DRAWING_KEY, "remake")
 
 PARTNER_TAIL = "(협력사)"
 _AS_OPEN = (as_drawing.STATUS_WAITING, as_drawing.STATUS_IN_PROGRESS, as_drawing.STATUS_RETURNED)
 _UNFINISHED = ("open", "new")
+#: 재시공에서 도면팀 몫이 남은 상태(작업실 상세의 재시공 카드가 뜨는 상태와 같다 — workbench_board.remake_card_view).
+_REMAKE_OPEN = (remake_state.RECEIVED, remake_state.DRAWING_FIX)
 
 
 def _ts(value: Any) -> Optional[float]:
@@ -322,6 +325,10 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
         src = "as"
         status, memo = _as_status(order or {})
         state.update(status=status, text=memo or state["text"])
+    elif kind == T_REMAKE:
+        src = "remake"
+        cycle = remake_state.open_cycle({"remake": (order or {}).get("remake")}) or {}
+        state["status"] = "open" if cycle.get("status") in _REMAKE_OPEN else "done"
     elif kind == T_FACTORY:
         src = "factory"
         if cand:
@@ -345,6 +352,8 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
     oid = n.get("order_id")
     status = state["status"]
     due = _due(order)
+    if src == "remake":  # 처음 시공일은 이미 지났다 — 재방문 날(없으면 날 없음)로 본다
+        due = remake_state.visit_date(remake_state.open_cycle({"remake": (order or {}).get("remake")})) or ""
     return {
         "id": n["id"], "src": src, "title": str(n.get("title") or ""), "status": status,
         "note_ids": sorted({int(m["id"]) for m in group} | {int(n["id"])}),
@@ -363,6 +372,8 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
 def _open_url(oid: Any, src: str, cand: Optional[Mapping[str, Any]]) -> str:
     """작업실 상세 주소. 공장 요청 줄은 요청 번호를 ``&fix=``, 영업 · 협력사 요청 줄은 이력 열쇠를 ``&event_id=`` 로 실어
     작업실이 그 카드로 스크롤 · 강조하게 한다(못 찾으면 칸만 연다)."""
+    if src == "remake":
+        return f"/erp/drawing-workbench/{oid}"  # 재시공 카드는 상세 첫 화면에 있다
     url = f"/erp/drawing-workbench/{oid}?tab=requests"
     fix_id = str(cand["req"].get("id") or "").strip() if cand and src == "factory" else ""
     if fix_id:

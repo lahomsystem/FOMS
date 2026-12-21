@@ -13,6 +13,7 @@
   --dwrd-p-bg: #dcfce7; --dwrd-p-bd: #4ade80; --dwrd-p-fg: #15803d;
   --dwrd-a-bg: #fce7f3; --dwrd-a-bd: #f472b6; --dwrd-a-fg: #be185d;
   --dwrd-d-bg: #fef9c3; --dwrd-d-bd: #facc15; --dwrd-d-fg: #854d0e;
+  --dwrd-r-bg: #e0e7ff; --dwrd-r-bd: #818cf8; --dwrd-r-fg: #4338ca; /* 재시공(12-21, 시안 밖 — 남은 색 남색) */
   --dwrd-pen: #7c3aed;
   --dwrd-w: clamp(420px, calc(34vw / var(--foms-ui-zoom, 1)), 500px); /* 시안 89줄 */
   --dwrd-pad: 16px;
@@ -83,6 +84,7 @@
 .dwrd-src--partner { background: var(--dwrd-p-bg); border-color: var(--dwrd-p-bd); color: var(--dwrd-p-fg); }
 .dwrd-src--as { background: var(--dwrd-a-bg); border-color: var(--dwrd-a-bd); color: var(--dwrd-a-fg); }
 .dwrd-src--deadline { background: var(--dwrd-d-bg); border-color: var(--dwrd-d-bd); color: var(--dwrd-d-fg); }
+.dwrd-src--remake { background: var(--dwrd-r-bg); border-color: var(--dwrd-r-bd); color: var(--dwrd-r-fg); }
 .dwrd-it-title { font-size: calc(14.5px * var(--foms-fs, 1)); font-weight: 600; }
 .dwrd-it-st { margin-left: auto; }
 .dwrd-st { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 800; border: 1px solid; white-space: nowrap; }

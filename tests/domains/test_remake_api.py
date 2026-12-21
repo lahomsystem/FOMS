@@ -275,3 +275,31 @@ def test_nightly_auto_complete_skips_open_remake() -> None:
     assert classify_row(row)[:2] == (None, REMAKE_OPEN_REASON)
     row["remake_status"] = None
     assert classify_row(row)[1] != REMAKE_OPEN_REASON
+
+
+# ── 알림: 접수는 도면팀도 ERP 알림으로 받는다(사장님 12-21 "요청 알림에 재시공건도") ──────────
+def test_register_notice_reaches_drawing_team_but_not_construction(client) -> None:
+    from models import Notification, NotificationUserState
+
+    drawer = User(username="remake-drawer", password=generate_password_hash("pw"), role="STAFF", team="DRAWING",
+                  name="가짜도면", is_active=True)
+    installer = User(username="remake-installer", password=generate_password_hash("pw"), role="STAFF",
+                     team="CONSTRUCTION", name="가짜시공", is_active=True)
+    db_session.add_all([drawer, installer])
+    db_session.commit()
+    drawer_id, installer_id = drawer.id, installer.id
+    _login(client)
+    oid = _order()
+    assert _register(client, oid).status_code == 200
+
+    def _got(uid: int, kind: str) -> bool:
+        return (db_session.query(NotificationUserState).join(Notification, Notification.id == NotificationUserState.notification_id)
+                .filter(NotificationUserState.user_id == uid, Notification.order_id == oid,
+                        Notification.notification_type == kind).count() > 0)
+
+    assert _got(drawer_id, "REMAKE_REGISTERED")
+    assert not _got(installer_id, "REMAKE_REGISTERED")  # 대조군 — 시공팀은 여전히 안 받는다
+    _post(client, oid, "/decide", {"route": "factory"})
+    _post(client, oid, "/make", {"step": "start"})
+    _post(client, oid, "/make", {"step": "done"})
+    assert not _got(drawer_id, "REMAKE_MADE")  # 도면팀은 접수만 받는다

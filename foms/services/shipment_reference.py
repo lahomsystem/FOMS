@@ -9,7 +9,7 @@ lock(If-Match/version) + collection receipt/idempotency + audit(SecurityLog)를 
 **exact list schema** (임의 필드 거부):
 
 * ``construction_time``      — 최대 50개, trim string 1..50
-* ``drawing_managers``       — 최대 100개, ``{name:1..100, english_name:0..100}``
+* ``drawing_managers``       — 최대 100개, ``{name:1..100, english_name:0..100, phone:0..50(있을 때만)}``
 * ``measurement_managers``   — 최대 100개, ``{name:1..100, phone:0..50, sort_order:int 0..9999}``
 * ``site_extra``             — 최대 100개, trim string 1..500
 * ``construction_workers``   — 최대 100개, ``{name:1..200, capacity:int>=0, off_dates:[str]}``
@@ -169,14 +169,23 @@ def normalize_drawing_managers(raw: Any) -> list[dict[str, str]]:
         if isinstance(entry, dict):
             name = str(entry.get("name") or "").strip()
             english = str(entry.get("english_name") or entry.get("name_en") or "").strip()
+            phone = str(entry.get("phone") or "").strip()
         else:
             name = str(entry).strip()
-            english = ""
+            english = phone = ""
         if not name or name in seen:
             continue
         seen.add(name)
-        out.append({"name": name, "english_name": english})
+        out.append(_dm_entry(name, english, phone))
     return out
+
+
+def _dm_entry(name: str, english: str, phone: str) -> dict[str, str]:
+    """도면 담당 한 줄 — 전화번호(사장님 2026-12-21 '도면팀 설정에 전화 번호')는 있을 때만 칸을 둔다(옛 저장값 그대로)."""
+    row = {"name": name, "english_name": english}
+    if phone:
+        row["phone"] = phone
+    return row
 
 
 def backfill_drawing_managers_from_legacy(
@@ -248,17 +257,18 @@ def _validate_drawing_managers(raw: Any) -> list[dict[str, str]]:
         if isinstance(entry, dict):
             name = str(entry.get("name") or "").strip()
             english = str(entry.get("english_name") or entry.get("name_en") or "").strip()
+            phone = str(entry.get("phone") or "").strip()
         else:
             name = str(entry).strip()
-            english = ""
+            english = phone = ""
         if not name:
             continue
-        if len(name) > 100 or len(english) > 100:
-            raise ShipmentReferenceSchemaError("drawing manager 이름/영문명은 100자 이하여야 합니다.")
+        if len(name) > 100 or len(english) > 100 or len(phone) > 50:
+            raise ShipmentReferenceSchemaError("drawing manager 이름/영문명은 100자, 전화번호는 50자 이하여야 합니다.")
         if name in seen:
             raise ShipmentReferenceDuplicateError(f"drawing_managers에 중복 이름이 있습니다: {name}")
         seen.add(name)
-        out.append({"name": name, "english_name": english})
+        out.append(_dm_entry(name, english, phone))
     return out
 
 
@@ -541,6 +551,7 @@ def project_to_legacy_shape(raw: Any) -> dict[str, Any]:
         )
     drawing_manager = [m["name"] for m in managers]
     drawing_manager_en = {m["name"]: m["english_name"] for m in managers if m["english_name"]}
+    drawing_manager_phone = {m["name"]: m["phone"] for m in managers if m.get("phone")}
     measurement = data.get("measurement_managers")
     if not isinstance(measurement, list):
         measurement = data.get("measurement_manager", [])
@@ -548,6 +559,7 @@ def project_to_legacy_shape(raw: Any) -> dict[str, Any]:
         "construction_time": data.get("construction_time", []),
         "drawing_manager": drawing_manager,
         "drawing_manager_en": drawing_manager_en,
+        "drawing_manager_phone": drawing_manager_phone,
         "measurement_manager": measurement,
         "construction_workers": data.get("construction_workers", []),
         "as_technicians": data.get("as_technicians", []),

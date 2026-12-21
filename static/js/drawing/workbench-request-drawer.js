@@ -11,10 +11,10 @@
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-  var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', deadline: '마감' };
-  var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as', 'done']; // 마감 알림은 뺐고, 끝난 요청은 '끝남' 칩에만(사장님 12-21)
+  var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', remake: '재시공', deadline: '마감' };
+  var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as', 'remake', 'done']; // 마감 알림은 뺐고, 끝난 요청은 '끝남' 칩에만(사장님 12-21)
   var ST = { open: '미완료', done: '반영 완료', cancel: '요청 취소됨', 'new': '확인 전', seen: '확인함' };
-  var REQ_SRC = { factory: 1, sales: 1, partner: 1 };
+  var REQ_SRC = { factory: 1, sales: 1, partner: 1, remake: 1 };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
