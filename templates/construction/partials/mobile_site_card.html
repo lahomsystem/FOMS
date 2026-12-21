@@ -4,6 +4,7 @@
     자재 확인 단추 = 옛 오늘 배차 히어로(mobile_queue.html)와 같은 속성. 시트 · 스크립트는 mobile_home.html 이 한 번만 싣는다.
     카드 뿌리 단계 클래스 fld-card--{wait|doing|done|production}(+ AS 방문이면 fld-card--alert) — 윗변 색 띠가 이 클래스를 읽는다.
     도면 단추는 장수를 적지 않는다 — 장수는 첨부 쿼리를 하나 더 내야 하고 현장 상세 도면 탭(구조 파일 + 첨부)과 수가 어긋날 수 있다.
+    AS 방문 카드에 AS 도면(사무실이 올린 것 · 도면팀 차수)이 있으면 단추 글이 'AS 도면 1'(as_visit_drawings — 상세 도면 탭 맨 앞에 그 도면).
     최근 2주 안에 바로 반영으로 도면이 바뀐 집은 단추 글이 '도면 바뀜 · 12/15'(drawing_glance)이고 노랑 바탕(fld-btn--changed)이다.
     고객컨펌에 머문 채 시공일이 코앞인 집은 단계 글 '도면 대기'(phase=production 처럼 시공 시작을 막는다).
     can  = 시공 단추 권한(can_act_construction 이 있으면 그것, 없으면 can_edit_erp — mobile_site_detail.html 과 같은 기준).
@@ -124,7 +125,8 @@
     {%- else %}
     <span class="fld-btn" aria-disabled="true"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</span>
     {%- endif %}
-    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"><i class="fas fa-file-image" aria-hidden="true"></i>{% if card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{% set _dt = (card.drawing_text or '')|string %}{% set _dp = _dt.split(' · ', 1) %}<span class="fld-btn__two">{{ _dp[0] }}{% if _dp|length > 1 %}<small>{{ _dp[1] }}</small>{% endif %}</span>{% else %}도면{% endif %}</a>
+    {%- set _as_dw = card.as_drawing_count|default(0) if card.as_visit else 0 %}
+    <a class="fld-btn{% if card.drawing_changed and not card.drawing_missing and not _as_dw %} fld-btn--changed{% endif %}" href="{{ _drawing_href }}"{% if _as_dw %} data-fld-as-drawing{% endif %}><i class="fas fa-file-image" aria-hidden="true"></i>{% if _as_dw %}AS 도면 {{ _as_dw }}{% elif card.drawing_missing %}도면 없음{% elif card.drawing_changed %}{% set _dt = (card.drawing_text or '')|string %}{% set _dp = _dt.split(' · ', 1) %}<span class="fld-btn__two">{{ _dp[0] }}{% if _dp|length > 1 %}<small>{{ _dp[1] }}</small>{% endif %}</span>{% else %}도면{% endif %}</a>
   </div>
   {%- if _can_main %}
     {%- if _phase == 'wait' and not card.start_blocked %}
