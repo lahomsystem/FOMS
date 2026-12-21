@@ -56,8 +56,8 @@ def localize_bucket(bucket: dict[str, Any], today: datetime.date) -> None:
     bucket.update(label=words['label'], sub=words['sub'], title=words['title'])
     if bucket.get('note'):
         bucket['note'] = words['note']
-    bucket['ship_head'] = ship_head_text(bucket['ship'], bucket['load'], bucket['sep'], EN)
-    bucket['ship_head_parts'] = ship_head_parts(bucket['ship'], bucket['load'], bucket['sep'], EN)
+    bucket['ship_head'] = ship_head_text(bucket['ship'], bucket['load'], bucket['sep'], EN, as_n=bucket.get('as_visit', 0))
+    bucket['ship_head_parts'] = ship_head_parts(bucket['ship'], bucket['load'], bucket['sep'], EN, as_n=bucket.get('as_visit', 0))
     rows = [r for group in ('wait_rows', 'make_rows', 'elsewhere_rows', 'done_rows') for r in bucket.get(group) or []]
     bucket['arrival'] = arrival_line(rows, today, EN)
     if bucket.get('wait_head'):

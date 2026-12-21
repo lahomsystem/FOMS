@@ -1183,6 +1183,7 @@ a.fpc-who { color: inherit; text-decoration: none; }
 .fph-kb[data-sep-kind="outsource"] { background: #ece6fd; color: #4c1d95; border-color: #b9a5f5; }
 .fph-dr__ln > .fph-kb { align-self: center; }
 .fph-sd__ld .is-sep, .fph-sep-n { color: #0f766e; font-weight: 800; }
+.fph-sd__ld .is-as, .fph-as-n { color: #7c3aed; font-weight: 800; } /* 'AS 7' — 출고 탭 날짜 단추와 같은 AS 방문 수(12-22 시안 ③), AS 묶음과 같은 보라 */
 .fph-wi__out { flex-shrink: 0; font-weight: 800; color: var(--fph-text); }
 .fpc-r.is-notice .fpc-st--out b { overflow-wrap: anywhere; }
 

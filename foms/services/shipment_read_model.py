@@ -32,8 +32,8 @@ from foms.services.shipment_dashboard_helpers import (
 logger = logging.getLogger(__name__)
 
 
-def _as_row_days(order, panel_days):
-    """이 주문이 출고 표에 AS 줄로 그려지는 날(패널 창 안).
+def as_row_days(order, panel_days):
+    """이 주문이 출고 표에 AS 줄로 그려지는 날(패널 창 안) — 날짜 단추 'AS n' · 생산 첫 화면 'AS' 묶음 방문 줄(revisit_rows)이 같이 쓴다.
 
     표와 같은 판정이다 — 그날 줄은 시공일 ∪ AS 방문일에서 뜨고(``extract_dashboard_target_dates``),
     종류는 ``attach_shipment_row_kinds`` 처럼 ``row_kind(..., stages=SHIPMENT_OPEN_STAGE_CODES)`` 로 정한다.
@@ -78,7 +78,7 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
                   for i in range((range_end - range_start).days + 1)}
     for order in panel_orders:
         if is_as_status(order):
-            for day in _as_row_days(order, panel_days):
+            for day in as_row_days(order, panel_days):
                 ac[day] = ac.get(day, 0) + 1
         # 본 흐름이 닫힌 AS 주문의 시공일 줄은 AS 줄이라 세지 않는다. 아직 만들기 전이거나 본 흐름이 열려 있으면
         # (도면 · 컨펌 · 생산 · 시공) 남은 시공으로 센다 — 생산 첫 화면이 세는 단계와 같다(사장님 2026-12-01 "출고도 세기").

@@ -59,11 +59,13 @@ def build_production_orders_query(
     erp_mine_only: bool,
     partner_org: str = '',
     stage_codes: tuple[str, ...] | None = None,
+    stage_or: Any = None,
 ) -> Query:
     """필터를 적용한 생산 대시보드용 ERP Order 쿼리(정렬 전).
 
     ``stage_codes`` 는 생산팀 첫 화면(설계서 §12)만 넓혀 쓴다(도면 단계 포함). None 이면 칸반과
-    같은 ``PRODUCTION_BASE_STAGE_CODES`` — 기존 호출은 바뀌지 않는다.
+    같은 ``PRODUCTION_BASE_STAGE_CODES`` — 기존 호출은 바뀌지 않는다. ``stage_or`` 는 단계와 상관없이 들일 조건
+    (생산 첫 화면 AS 줄 — 출고 탭처럼 상태만 본다, 2026-12-22: 단계 칸이 빈 AS 접수 주문이 빠졌다).
 
     단계 필터는 flat 컬럼 ``Order.erp_stage_code``(index=True)를 직접 참조한다.
     JSONB path cast(``structured_data['workflow']['stage']``, 인덱스 없음)를 제거해
@@ -74,7 +76,8 @@ def build_production_orders_query(
     _q = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True))
     if partner_org:
         _q = _q.filter(partner_order_clause(partner_org))
-    _q = _q.filter(Order.erp_stage_code.in_(list(stage_codes or PRODUCTION_BASE_STAGE_CODES)))
+    stage = Order.erp_stage_code.in_(list(stage_codes or PRODUCTION_BASE_STAGE_CODES))
+    _q = _q.filter(stage if stage_or is None else or_(stage, stage_or))
 
     if f_stage:
         run = current_production_run_exists()
