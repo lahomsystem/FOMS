@@ -51,6 +51,7 @@
         var res = await P.request('GET', ctx.urls.settings);
         if (!isOpen()) return;
         loaded = res.data;
+        P.ipAccounts = loaded.accounts || [];   // 기사님 줄 '로그인 계정' 칸(시공팀 계정만)
         P.buildSettingsForm(ctx, n.body, loaded.settings || {}, ctx.state.names || []);
         if (!keepMsg) say('');
       } catch (err) {

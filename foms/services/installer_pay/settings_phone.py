@@ -92,3 +92,16 @@ def linked_names_from_value(value: Any) -> dict[int, str]:
         if name:
             names.setdefault(user_id, name)
     return names
+
+
+def worker_account_choices(db) -> list[dict[str, Any]]:
+    """설정 화면 '로그인 계정' 칸 목록 — 사용 중인 시공팀 계정만, 이름순. ``[{id, name, username}]``."""
+    from sqlalchemy import func
+
+    from models import User
+
+    rows = (db.query(User.id, User.name, User.username)
+            .filter(User.is_active.is_(True), func.lower(func.trim(User.team)) == WORKER_ACCOUNT_TEAM)
+            .all())
+    out = [{"id": int(uid), "name": str(name or "").strip(), "username": str(username or "")} for uid, name, username in rows]
+    return sorted(out, key=lambda a: (a["name"], a["username"]))
