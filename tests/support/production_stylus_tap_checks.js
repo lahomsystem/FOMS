@@ -122,19 +122,26 @@ function run(c) {
   // 공장 태블릿 펜 꼴(11-29 진단 사진): c.down = 누름 필압 · c.float = 누르기 전 뜬 채(약한 필압) 온 누름 자리 [dx, dy] · c.drift = 뗀 뒤 약한 필압(0.01)으로 멀어지는 거리
   const d0 = c.float ? [p0[0] + c.float[0], p0[1] + c.float[1]] : p0;
   W.dispatch(c.float ? W.doc.elementFromPoint(d0[0], d0[1]) || tgt : tgt, 'pointerdown', Object.assign({ clientX: d0[0], clientY: d0[1] }, base, c.float ? { pressure: 0.02 } : c.down ? { pressure: c.down } : {}));
+  // 12-21 c.slop = 끌기가 되는 자리(보기 칸 단추) — touchstart 를 아무도 막지 않으면 브라우저가 첫 흔들림에 끌기로 가져간다(pointercancel, 그 뒤 pointermove 없음)
+  const ts = W.dispatch(tgt, 'touchstart', { cancelable: true, changedTouches: [{ clientX: d0[0], clientY: d0[1], touchType: way === 'pen' ? 'stylus' : 'direct' }], touches: [] });
+  const taken = !!(c.slop && !ts.defaultPrevented);
+  if (taken) { W.dispatch(tgt, 'pointercancel', Object.assign({ clientX: d0[0], clientY: d0[1] }, base, { buttons: 0 })); }
   if (c.down) { base.pressure = c.down; }
   const dur = c.dur || 80;
   if (c.palm) { const pl = S.els.img || W.body; W.dispatch(pl, 'pointerdown', { clientX: 600, clientY: 500, pointerId: 9, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }); } // 손날
   pts.forEach((p, i) => {
     W.tick(dur / (pts.length + 1));
     const zero = c.pressure0 && i === pts.length - 1;
+    if (taken) { return; }
     W.dispatch(way === 'mouse' ? W.doc.elementFromPoint(p[0], p[1]) : tgt, 'pointermove', Object.assign({ clientX: p[0], clientY: p[1] }, base, zero ? { pressure: 0 } : {}));
   });
   W.tick(dur / (pts.length + 1));
-  if (c.drift) { for (let i = 1; i <= 6; i += 1) { W.tick(8); const q = [p0[0] + c.drift * i / 6, p0[1] + c.drift * i / 12]; pts.push(q); W.dispatch(tgt, 'pointermove', Object.assign({ clientX: q[0], clientY: q[1] }, base, { pressure: 0.01 })); } }
+  if (c.drift) { for (let i = 1; i <= 6; i += 1) { W.tick(8); const q = [p0[0] + c.drift * i / 6, p0[1] + c.drift * i / 12]; pts.push(q); if (!taken) { W.dispatch(tgt, 'pointermove', Object.assign({ clientX: q[0], clientY: q[1] }, base, { pressure: 0.01 })); } } }
   const last = pts[pts.length - 1];
   const fired1 = Object.assign({}, S.fired);
-  if (c.cancel) {
+  if (taken) {
+    W.dispatch(tgt, 'touchend', { changedTouches: [{ clientX: last[0], clientY: last[1] }], touches: [] });
+  } else if (c.cancel) {
     W.dispatch(tgt, 'pointercancel', Object.assign({ clientX: last[0], clientY: last[1] }, base, { buttons: 0 }));
     W.dispatch(tgt, 'touchend', { changedTouches: [{ clientX: last[0], clientY: last[1] }], touches: [] });
   } else {

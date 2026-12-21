@@ -86,12 +86,12 @@ const out = {};
   send();
   out.noNote = err();
   click(q('[data-pp-rq-picks]').children.find((b) => b.getAttribute('aria-pressed') === 'true'));
+  out.samePick = picks();                  // 12-21 골라진 장을 다시 눌러도 안 풀린다
   q('[data-pp-rq-note]').value = '측판 길이가 실측과 달라요';
-  send();
-  out.noPick = err();
   out.callsBeforePick = calls.length;
   const first = q('[data-pp-rq-picks]').children[0];
   click(first);
+  out.switched = picks();                  // 12-21 다른 장을 누르면 그 한 장만(사장님 "2장 다 선택 되는 버그")
   window_onFiles([{ name: 'a.jpg' }, { name: 'b.jpg' }, { name: 'c.jpg' }, { name: 'd.jpg' }]);
   out.tooMany = err();
   window_onFiles([{ name: 'huge.jpg' }]);   // 몸 상한 413(success 칸 없는 답)
