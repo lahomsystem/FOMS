@@ -88,11 +88,10 @@
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
     var chip = isAs ? '<span class="foms-cmp-chip is-alert">AS 접수</span>'
       : '<span class="foms-cmp-chip">' + (o.status === 'AS_COMPLETED' ? 'AS 끝' : '완료') + '</span>';
-    var grid = photos.length ? '<div class="foms-cmp-thumbs">' + photos.map(function (p, i) {
-      var inner = ns.isVideo(p) ? '<span class="foms-cmp-thumb__play" aria-hidden="true">&#9654;</span>'
-        : '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy">';
-      return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="' + kind + '" data-index="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' + inner + '</button>';
-    }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
+    var grid = gridHtml(o, kind, photos);
+    // 시공을 끝낸 뒤 AS 접수된 집은 [끝남]에 없으니(사장님 12-21) AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
+    var donePhotos = isAs && o.completed_at ? ns.buildPhotos(o, 'construction') : [];
+    var doneBlock = donePhotos.length ? '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">시공 사진 ' + donePhotos.length + '장 <span>· 누르면 화면 가득 크게</span></div>' + gridHtml(o, 'construction', donePhotos) + '</div>' : '';
     var sig = !isAs && o.signature && o.signature.view_url ? o.signature : null;
     var signBlock = isAs ? '' : '<div class="foms-cmp-signcell"><div class="foms-cmp-signcell__title">고객 사인</div>' + (sig
       ? '<button type="button" class="foms-cmp-signbox is-sign" data-cmp-view="' + o.id + '" data-kind="construction" data-index="' + photos.length + '" aria-label="고객 사인 크게 보기"><img src="' + ns.attr(sig.small_url || sig.view_url) + '" alt="" loading="lazy"></button>'
@@ -103,11 +102,18 @@
       '<span class="foms-cmp-detail__no">#' + o.id + '</span>' +
       '<a class="foms-cmp-detail__open" href="/edit/' + o.id + '?open=erp-order">주문 자세히 열기</a></div>' +
       '<dl class="foms-cmp-facts">' + factsHtml(o, dateIso, isAs) + '</dl>' +
-      '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">' + (isAs ? 'AS 사진 ' : '시공 사진 ') + photos.length + '장 <span>· 누르면 화면 가득 크게</span></div>' + grid + '</div>' +
+      '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">' + (isAs ? 'AS 사진 ' : '시공 사진 ') + photos.length + '장 <span>· 누르면 화면 가득 크게</span></div>' + grid + '</div>' + doneBlock +
       '<div class="foms-cmp-memos' + (isAs ? ' is-two' : '') + '">' + signBlock +
       (isAs ? memo('고칠 것', ns.asText(o), '적힌 내용이 없습니다') : memo('기사님이 남긴 말', o.completion_note, '없음')) +
       memo('못 끝낸 것', o.remaining_summary, '없음') + '</div>' +
       '<div class="foms-cmp-detail__actions">' + actions + '</div>';
+  }
+  function gridHtml(o, kind, photos) {
+    return photos.length ? '<div class="foms-cmp-thumbs">' + photos.map(function (p, i) {
+      var inner = ns.isVideo(p) ? '<span class="foms-cmp-thumb__play" aria-hidden="true">&#9654;</span>'
+        : '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy">';
+      return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="' + kind + '" data-index="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' + inner + '</button>';
+    }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
   }
   function factsHtml(o, dateIso, isAs) {
     var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], ['시공 기사', (o.workers || []).join(' · ') || '미정'],

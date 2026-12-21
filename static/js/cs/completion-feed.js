@@ -40,7 +40,7 @@
   if (mineParam) apiParams.set('mine', mineParam);
 
   /** 관리자 · PC 완료 칸은 시공 뒤 AS 접수도 넣어 시공 사진을 보인다(12-18). [끝남] 탭은 AS · 재시공이 열린 집을 뺀다(12-21 사장님). */
-  function mainFinished(o) { return !o.remake && (o.status === 'COMPLETED' || o.status === 'CS' || (o.status === 'AS_RECEIVED' && !!o.completed_at)); }
+  function mainFinished(o) { return !o.remake && (o.status === 'COMPLETED' || o.status === 'CS'); }  // AS 접수 집은 끝남이 아니다(사장님 12-21)
   function isDone(o) { return !!DONE[o.status] && !o.remake; }
   function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
   ns.isDone = isDone; ns.isAsOpen = isAsOpen;
@@ -52,7 +52,7 @@
     return String(o.construction_iso || '').slice(0, 10) || (o.completed_at || '').slice(0, 10);
   }
   ns.doneIso = doneIso;
-  function doneToday(o) { return (isDone(o) || mainFinished(o)) && doneIso(o) === state.today; }
+  function doneToday(o) { return (isDone(o) || mainFinished(o) || (isAsOpen(o) && !!o.completed_at)) && doneIso(o) === state.today; }
   ns.dayWord = function (iso) {
     if (!iso) return '-';
     if (iso === state.today) return '오늘';
