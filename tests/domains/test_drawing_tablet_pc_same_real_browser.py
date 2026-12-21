@@ -35,6 +35,18 @@ LAYOUT = """() => { const box = e => { const b = e.getBoundingClientRect(); retu
     buttons: card ? [...card.querySelectorAll('.dw-fh-btn')].filter(e => e.checkVisibility()).map(e => [e.innerText.trim(), ...box(e)]) : [],
     thumbs: [...document.querySelectorAll('.drawing-gateway-thumb')].filter(e => e.checkVisibility()).map(box),
   }; }"""
+LIST = """() => { const q = s => [...document.querySelectorAll(s)], on = e => e.checkVisibility() && e.getBoundingClientRect().width > 0;
+  const box = e => { const b = e.getBoundingClientRect(); return [b.width, b.height]; };
+  const area = s => q(s).filter(on).length > 0;
+  return {
+    areas: {map: area('.dw-process-map'), filter: area('.erp-pro-filter-form'), table: area('.erp-drawing-workbench-table-wrap table'),
+            header: area('.erp-pro-header__actions')},
+    heads: q('.erp-drawing-workbench-table-wrap thead th').filter(on).map(e => e.innerText.trim()),
+    rowFonts: q('.erp-drawing-workbench-table-wrap tbody tr:first-child td').map(e => parseFloat(getComputedStyle(e).fontSize)),
+    mapFont: q('.dw-process-map .erp-pro-pipeline__stage').filter(on).map(e => parseFloat(getComputedStyle(e).fontSize)),
+    buttons: q('.erp-pro-header__actions a, .erp-pro-header__actions button, .erp-pro-filter-actions .erp-pro-btn').filter(on)
+      .map(e => [e.innerText.trim(), parseFloat(getComputedStyle(e).fontSize), ...box(e)]),
+  }; }"""
 
 
 def _order_id(srv) -> int:
@@ -72,6 +84,24 @@ def _check_tablet_pc_same(page, urls: list[str], who: str) -> None:
         assert rail == [True], f"{who} 태블릿 {url}: 왼쪽 레일이 보여야 한다 {rail}"
 
 
+def _close(a, b, tol: float) -> bool:
+    return len(a) == len(b) and all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def _check_list_same(tablet, pc, who: str) -> None:
+    """같은 계정이 태블릿과 PC 에서 연 목록 화면이 같은 모양인지(칸이 하나도 안 잡히면 헛시험이라 먼저 막는다)."""
+    assert all(pc["areas"].values()), f"{who} PC 목록: 주요 영역이 보여야 잴 수 있다 {pc['areas']}"
+    assert pc["heads"] and pc["rowFonts"] and pc["mapFont"] and len(pc["buttons"]) >= 3, f"{who} PC 목록: 잴 칸이 비었다 {pc}"
+    assert tablet["areas"] == pc["areas"], f"{who} 목록 영역: 태블릿 {tablet['areas']} / PC {pc['areas']}"
+    assert tablet["heads"] == pc["heads"], f"{who} 목록 표 열 이름: 태블릿 {tablet['heads']} / PC {pc['heads']}"
+    assert _close(tablet["rowFonts"], pc["rowFonts"], 0.5), f"{who} 목록 표 첫 줄 글자: 태블릿 {tablet['rowFonts']} / PC {pc['rowFonts']}"
+    assert _close(tablet["mapFont"], pc["mapFont"], 0.5), f"{who} 프로세스 맵 글자: 태블릿 {tablet['mapFont']} / PC {pc['mapFont']}"
+    tb, pb = tablet["buttons"], pc["buttons"]
+    assert [b[0] for b in tb] == [b[0] for b in pb], f"{who} 목록 단추: 태블릿 {tb} / PC {pb}"
+    assert _close([b[1] for b in tb], [b[1] for b in pb], 0.5), f"{who} 단추 글자 크기: 태블릿 {tb} / PC {pb}"
+    assert _close([v for b in tb for v in b[2:]], [v for b in pb for v in b[2:]], 1), f"{who} 단추 크기: 태블릿 {tb} / PC {pb}"
+
+
 def test_drawing_team_and_admin_tablet_hide_pc_header_and_match_pc_layout() -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
     from tools.qa import mockup_extract as mx
@@ -98,7 +128,11 @@ def test_drawing_team_and_admin_tablet_hide_pc_header_and_match_pc_layout() -> N
             tablet = session("tablet", "drafter")
             _check_tablet_pc_same(tablet, [listing, detail], "도면팀")
             tablet_layout = tablet.evaluate(LAYOUT)
-            _check_tablet_pc_same(session("tablet", "admin"), [listing, detail], "관리자")
+            admin_tablet = session("tablet", "admin")
+            _check_tablet_pc_same(admin_tablet, [listing, detail], "관리자")
+            _open(tablet, listing)
+            _open(admin_tablet, listing)
+            tablet_list, admin_tablet_list = tablet.evaluate(LIST), admin_tablet.evaluate(LIST)
 
             # 영업 태블릿(음성 대조) — PC 화면 표식 없음 · 태블릿 모양 썸네일 그대로
             sales = session("tablet", "sales")
@@ -125,6 +159,12 @@ def test_drawing_team_and_admin_tablet_hide_pc_header_and_match_pc_layout() -> N
                 (tablet_layout["thumbs"], pc_layout["thumbs"])
             assert sales_thumbs and sales_thumbs != pc_layout["thumbs"], \
                 f"대조: 영업 태블릿 썸네일은 태블릿 크기라 PC 와 달라야 잰 값이 뜻이 있다 {sales_thumbs}"
+            # 목록 화면 — 같은 계정의 PC 와 태블릿이 같은 모양
+            _open(pc, listing)
+            _check_list_same(tablet_list, pc.evaluate(LIST), "도면팀")
+            admin_pc = session("pc", "admin")
+            _open(admin_pc, listing)
+            _check_list_same(admin_tablet_list, admin_pc.evaluate(LIST), "관리자")
             assert srv.egress_requests() == []
         finally:
             srv.stop()
