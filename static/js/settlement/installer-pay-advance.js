@@ -214,6 +214,7 @@
     paint(ctx, p);
   };
 
+  P.dayRange = dayRange;   // 추가 금액 창(installer-pay-extra.js)의 날짜 칸도 같은 범위를 쓴다
   P.advance = true;
   if (typeof P.mountAll === 'function') P.mountAll();
 })();
