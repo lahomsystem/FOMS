@@ -19,6 +19,7 @@ from foms.services.orders.estimate_defaults import (
 )
 from foms.services.orders.state_axes import open_as_outranks_main_status_write
 from foms.services.orders.items_construction_gate import items_gate_blocks_locked
+from foms.services.orders.logistics_overlay import close_logistics_before_main
 from foms.services.orders.status_constants import STATUS
 from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
@@ -659,6 +660,8 @@ def bulk_action():
                         items_open_count += 1
                         continue
                     if order is not None and old_status_val != new_status:
+                        # 본 단계로 바꿀 때는 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 '설치예정'이 되살아난다(2026-12-21).
+                        close_logistics_before_main(db, order, new_status, actor_id=current_user_id)
                         setattr(order, 'status', new_status)
                         # AS 접수(AS_RECEIVED)로 바꿀 때도 scheduled_date(AS 방문일) 자동 입력하지 않음
                         bulk_context = order_audit_context(order)

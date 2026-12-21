@@ -918,8 +918,30 @@ def update_order_field_from_payload(
                 apply_canonical_main_stage,
                 should_canonicalize_main_status,
             )
+            from foms.api.orders.status_logistics import (
+                apply_canonical_logistics,
+                close_logistics_or_error,
+                completed_logistics_response,
+                should_canonicalize_logistics_status,
+            )
 
-            if should_canonicalize_main_status(order, value):
+            # 보드 체크리스트의 물류 값(설계서 2026-12-21-board-logistics-transition): 완료된 주문은 막고
+            # (사장님 답 ①), 그 밖에는 상태 칸에 바로 쓰지 않고 정식 전환으로 남긴다(같은 값이면 아무것도 안 함).
+            # 본 단계 쓰기 앞에서는 남은 물류 표시를 먼저 닫는다 — 남기면 '설치예정'이 되살아난다.
+            blocked = completed_logistics_response(order, value)
+            if blocked is not None:
+                return blocked
+            err = close_logistics_or_error(db, order, value, actor_user_id=getattr(user, "id", None))
+            if err is not None:
+                return err
+            if should_canonicalize_logistics_status(order, value):
+                err = apply_canonical_logistics(
+                    db, order, value, actor_user_id=getattr(user, "id", None), body=data,
+                )
+                if err is not None:
+                    return err
+                status_transitioned = True
+            elif should_canonicalize_main_status(order, value):
                 err = apply_canonical_main_stage(
                     db, order, normalize_main_stage(value),
                     actor_user_id=getattr(user, "id", None), body=data,
