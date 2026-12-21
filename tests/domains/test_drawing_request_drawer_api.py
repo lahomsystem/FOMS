@@ -461,4 +461,4 @@ def test_js_has_no_deadline_chip():
     from pathlib import Path
 
     src = Path("static/js/drawing/workbench-request-drawer.js").read_text(encoding="utf-8")
-    assert "var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as'];" in src
+    assert "var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as', 'done'];" in src
