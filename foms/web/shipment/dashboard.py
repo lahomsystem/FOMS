@@ -1,5 +1,6 @@
 """ERP 출고 대시보드 (ERP-SLIM-7; canonical, SFC-B11B). /erp/shipment."""
 import time
+from urllib.parse import quote
 from flask import Blueprint, abort, make_response, render_template, request, url_for, g
 from db import get_db
 from models import Order
@@ -40,6 +41,7 @@ from foms.services.shipment_dashboard_helpers import (
     visible_spec_units,
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+from foms.services.shipment.ship_list_download import build_shipment_xlsx, export_file_names
 from foms.services.shipment.day_load import day_load_lines
 from foms.services.shipment.item_load import item_load_lines, load_places
 from foms.services.shipment.separate_install import (
@@ -1010,9 +1012,6 @@ def erp_shipment_dashboard():
 
 def _shipment_xlsx_response(rows: list, day: str | None, span: tuple | None, pending_days: dict):
     """출고 엑셀 응답. 기간 보기면 줄마다 기간 안 첫 일정 날(협력사 확정 대기 줄은 희망일)."""
-    from urllib.parse import quote
-    from foms.services.shipment.excel_export import build_shipment_xlsx, export_file_names
-
     def _day_of(order) -> str:
         if day:
             return day
