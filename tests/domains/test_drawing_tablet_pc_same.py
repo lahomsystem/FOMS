@@ -191,11 +191,12 @@ def test_detail_css_every_rule_steps_back():
     assert len(sels) == 5 and all(GUARD in s for s in sels), sels
 
 
-def test_rail_css_hides_under_marker_and_push_steps_back():
+def test_rail_stays_for_marker_like_other_tabs():
+    """12-21 사장님 "다른 탭과 마찬가지로 PC bar는 빼" — 도면 작업실도 레일을 쓰고 본문을 72px 밀어 둔다."""
     css = (CSS / "foms-tablet-rail.css").read_text(encoding="utf-8")
-    assert "html:has(.dw-pc-same) .foms-tablet-rail" in css
+    assert "html:has(.dw-pc-same) .foms-tablet-rail" not in css
     pushes = [s for s in _selectors(css) if "#main-content" in s or ".layout-flash" in s]
-    assert pushes and all(GUARD in s for s in pushes), pushes
+    assert pushes and not any(GUARD in s for s in pushes), pushes
 
 
 def test_landscape_css_only_button_and_nav_height_step_back():
@@ -207,10 +208,13 @@ def test_landscape_css_only_button_and_nav_height_step_back():
         assert hits and all(GUARD in s for s in hits), (tail, hits)
 
 
-def test_shell_bridge_keeps_header_and_nav_for_marker():
+def test_shell_bridge_hides_pc_header_and_nav_for_marker_too():
+    """도면 작업실(표식 있음)도 태블릿 가로에서 PC 머리 줄 · 위 메뉴 · 탭 줄을 숨긴다(12-21)."""
     css = (CSS / "erp-pro" / "13-foms-shell-bridge.css").read_text(encoding="utf-8")
-    hides = [s for s in _selectors(css) if s.startswith("html:where") or "body:has(.foms-tablet-rail)" in s]
-    assert hides and all(GUARD in s for s in hides), hides
+    hides = [s for s in _selectors(css) if "body:has(.foms-tablet-rail)" in s]
+    for tail in (".layout-header", ".layout-global-nav", ".erp-pro-nav"):
+        assert any(s.endswith(tail) for s in hides), tail
+    assert not any(GUARD in s for s in hides), hides
 
 
 def test_guard_is_zero_specificity_wrapper():
