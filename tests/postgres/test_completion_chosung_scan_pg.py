@@ -9,6 +9,7 @@ from __future__ import annotations
 from foms.api.cs import dashboard as dash
 from foms.services.cs.completion_chosung_scan import completion_order_matches_query, load_chosung_matches
 from models import Order
+from tests.domains.test_completion_search_api import CHOSUNG_SPECIAL, CHOSUNG_WINDOW, seed_chosung_window
 from tests.support.whole_document_sql import assert_thin_read, capture_reads, whole_document_refs
 
 # 1번 읽기 허용 목록 — 맞춰 볼 칸 일곱과 parties.customer 가지 하나.
@@ -128,3 +129,32 @@ def test_screen_search_reads_whole_rows_only_for_matched_orders_any_length(pg_se
             assert sorted(_order_ids_of(order_reads[1])) == sorted(want), q
         else:
             assert len(order_reads) == 1, (q, [r.sql[:120] for r in order_reads])
+
+
+def test_chosung_scan_window_cap_and_second_read_with_thousands_of_orders_pg(pg_session):
+    """주문 2,060건 — 첫 읽기는 최신 2,000건만, 결과는 맞은 최신 500건, 줄째 읽기는 그 번호만(PostgreSQL).
+
+    창 밖 60건(번호 낮은 쪽)은 이름이 맞아도 읽지도 돌려주지도 않는다. 맞은 주문이 600건이어도 500건에서 끊고,
+    다섯 건뿐이면 줄째 읽기도 그 다섯 건이다(훑은 2,000건을 줄째 읽으면 깨진다).
+    """
+    named = seed_chosung_window(pg_session)
+    assert len(named) == 2060
+    in_window = sorted(named)[-CHOSUNG_WINDOW:]
+    base = dash._completion_base_query(pg_session)
+    cases = {
+        "ㄱㄴㄷ": [i for i in sorted(in_window, reverse=True) if named[i].startswith("가나다")][:500],
+        "ㅎㄱㄷ": [i for i in sorted(in_window, reverse=True) if named[i] == "홍길동"],
+    }
+    assert len(cases["ㄱㄴㄷ"]) == 500 and len(cases["ㅎㄱㄷ"]) == len(CHOSUNG_SPECIAL)
+    for q, want in cases.items():
+        found, reads = capture_reads(pg_session.get_bind(),
+                                     lambda: dash._load_completion_orders(pg_session, search_q=q))
+        order_reads = [r for r in reads if r.names is not None]
+        assert len(order_reads) == 2, (q, [r.sql[:100] for r in order_reads])
+        first, second = order_reads
+        assert_thin_read(first, columns=FIRST_READ_COLUMNS, binds=["parties", "customer"], names=FIRST_READ_NAMES)
+        assert len(first.rows) == CHOSUNG_WINDOW, q
+        assert sorted(row[0] for row in first.rows) == in_window, q
+        assert [o.id for o in found] == want == _old_ids(base, q), q
+        assert whole_document_refs(second.sql), q
+        assert sorted(_order_ids_of(second)) == sorted(want), q

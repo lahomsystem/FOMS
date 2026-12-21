@@ -27,8 +27,11 @@ from tests.domains.tower_price_helpers import (
     MONTH,
     PUSH_VARIANTS,
     TOWER_SHAPES,
+    assert_amount_reads_in_range,
+    expected_amount_reads,
     old_construction_amount_parts,
     seed_tower_orders,
+    seed_tower_outsiders,
 )
 from tests.support.whole_document_sql import (
     capture_reads,
@@ -144,6 +147,8 @@ def test_many_orders_still_read_thin_documents_once(sql_projection):
     """
     session = sql_projection
     ids = _seed_many_orders(session, 400)
+    outsiders = seed_tower_outsiders(session)  # 같은 표에 든 범위 밖 주문 — 읽는 줄에 한 건도 섞이면 안 된다
+    assert sum(len(v) for v in outsiders.values()) == 9
     base = ct._tower_base_query(session, None)
     full = dict(session.execute(select(Order.id, Order.structured_data).where(Order.id.in_(ids))).all())
     docs, reads = capture_reads(session.get_bind(), lambda: ct._thin_price_documents(base, ids))
@@ -158,6 +163,13 @@ def test_many_orders_still_read_thin_documents_once(sql_projection):
     month, amount_reads = capture_reads(session.get_bind(), lambda: ct._construction_amount_parts(base, MONTH))
     assert month[1] > 0 and month == old_construction_amount_parts(base, MONTH)
     assert_amount_reads_allowed(amount_reads, thin_ids=sorted(ids))
+    pairs, thin_ids, dates = expected_amount_reads(session, ids, MONTH)
+    assert len(pairs) == 400 and thin_ids == sorted(ids)
+    assert_amount_reads_in_range(amount_reads, pairs, thin_ids, dates)
+    # 얇은 문서 읽기를 번호 일부로 부르면 그 번호만 받는다(표에는 밖 주문이 더 있다).
+    part = sorted(ids)[:37]
+    got, part_reads = capture_reads(session.get_bind(), lambda: ct._thin_price_documents(base, part))
+    assert sorted(got) == part and sorted(r[0] for r in part_reads[0].rows) == part
 
 
 def assert_amount_reads_allowed(reads, *, thin_ids):
@@ -189,3 +201,23 @@ def test_thin_price_documents_are_exactly_the_projection(sql_projection):
     assert set(thin) == set(ids)
     for oid, doc in thin.items():
         assert doc == ss.project_settlement_sd(full[oid], ct.TOWER_PRICE_SD_SPEC), oid
+
+
+def test_reads_stay_inside_the_dates_and_orders_asked_for_pg(sql_projection):
+    """범위 밖 주문을 함께 심어도 PostgreSQL 에서 읽은 줄 · 주문 번호가 읽어야 하는 것 그대로다.
+
+    SQLite 쪽(``test_tower_price_projection.py``)과 같은 맞대기를 진짜 SQL 로 한 번 더 한다 — 짝 읽기 ·
+    얇은 문서 읽기 · 시공일 읽기가 받아 온 줄을 시험 쪽에서 따로 센 값과 비교한다.
+    """
+    session = sql_projection
+    ids = seed_tower_orders(session)
+    seed_tower_outsiders(session)
+    base = ct._tower_base_query(session, None)
+    for label, dates in DATE_SETS.items():
+        pairs, thin_ids, month_dates = expected_amount_reads(session, ids, dates)
+        got, reads = capture_reads(session.get_bind(), lambda: ct._construction_amount_parts(base, dates))
+        assert got == old_construction_amount_parts(base, dates), label
+        assert_amount_reads_in_range(reads, pairs, thin_ids, month_dates)
+    subset = sorted(ids)[:5]
+    assert set(ct._thin_price_documents(base, subset)) == set(subset)
+    assert set(ct._construction_dates_of(base, [subset[0]])) == {subset[0]}

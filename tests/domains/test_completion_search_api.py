@@ -370,6 +370,79 @@ def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
         assert sorted(db_session.get(Order, i).customer_name for i in got_ids) == ["가나다0", "가나다1", "가나다2"]
 
 
+CHOSUNG_OUTSIDE = 60      # 가장 오래된(번호 낮은) 주문 — 훑는 최신 2,000건 창 밖
+CHOSUNG_WINDOW = 2000     # 창 안 주문 수(= COMPLETION_CHOSUNG_SCAN_LIMIT)
+CHOSUNG_SPECIAL = (7, 507, 1007, 1507, 1999)   # 창 안에서 "홍길동" 인 다섯 건(창 안 순번)
+
+
+def seed_chosung_window(session) -> dict[int, str]:
+    """초성 찾기 한계를 재는 표본 2,060건 — ``{주문 번호: 이름}``(번호 낮은 순).
+
+    가장 오래된 60건은 훑는 창(최신 2,000건) 밖이라 "가나다외N"(맞는 이름) 또는 "홍길동"(맞는 이름)이다.
+    창 안 2,000건 중 600건은 "가나다N"(ㄱㄴㄷ 에 맞음 — 상한 500건을 넘는다), 다섯 건은 "홍길동", 나머지는 안 맞는
+    "마바사N" 이다. 훑는 건수 · 맞은 건수 상한 · 줄째 읽기 번호를 맞대는 시험이 쓴다.
+    """
+    from sqlalchemy import insert
+
+    names: list[str] = []
+    for n in range(CHOSUNG_OUTSIDE):
+        names.append("홍길동" if n in (3, 40) else f"가나다외{n}")
+    for i in range(CHOSUNG_WINDOW):
+        if i in CHOSUNG_SPECIAL:
+            names.append("홍길동")
+        elif i % 10 < 3:
+            names.append(f"가나다{i}")
+        else:
+            names.append(f"마바사{i}")
+    rows = [
+        dict(received_date="2026-01-01", customer_name=name, phone="010-2000-0000", address="부산", product="책장",
+             status="COMPLETED", is_erp_order=True,
+             structured_data={"parties": {"customer": {"name": name, "phone": "010-2000-0000"}}})
+        for name in names
+    ]
+    session.execute(insert(Order), rows)
+    session.flush()
+    return {oid: name for oid, name in session.query(Order.id, Order.customer_name).order_by(Order.id).all()}
+
+
+def _order_selects(reads):
+    return [r for r in reads if "FROM orders" in r.sql and r.sql.lstrip().upper().startswith("SELECT")]
+
+
+def test_chosung_scan_window_cap_and_second_read_with_thousands_of_orders(app) -> None:
+    """주문이 2,060건일 때 — 첫 읽기는 최신 2,000건만, 결과는 맞은 최신 500건, 줄째 읽기는 그 번호만.
+
+    첫 읽기 번호가 정확히 최신 2,000건(창 밖 60건 제외)이고, 맞은 주문이 600건이어도 결과 · 줄째 읽기 번호는 가장 새 500건이다.
+    맞은 주문이 다섯 건뿐이면 줄째 읽기도 그 다섯 건만이다(훑은 주문이 30건을 넘어도 전부 줄째 읽지 않는다).
+    """
+    from foms.api.cs import dashboard as dash
+
+    with app.app_context():
+        named = seed_chosung_window(db_session)
+        db_session.commit()
+        assert len(named) == CHOSUNG_OUTSIDE + CHOSUNG_WINDOW
+        in_window = sorted(named)[-CHOSUNG_WINDOW:]
+        base = dash._completion_base_query(db_session)
+        cases = {
+            "ㄱㄴㄷ": [i for i in sorted(in_window, reverse=True) if named[i].startswith("가나다")][:500],
+            "ㅎㄱㄷ": [i for i in sorted(in_window, reverse=True) if named[i] == "홍길동"],
+        }
+        assert len(cases["ㄱㄴㄷ"]) == 500 and len(cases["ㅎㄱㄷ"]) == len(CHOSUNG_SPECIAL)
+        for q, want in cases.items():
+            found, reads = capture_reads(db_session.get_bind(),
+                                         lambda: dash._load_completion_orders(db_session, search_q=q))
+            selects = _order_selects(reads)
+            assert len(selects) == 2, (q, [r.sql[:100] for r in selects])
+            first, second = selects
+            assert_thin_read(first, columns=CHOSUNG_FIRST_READ_COLUMNS, binds=['$."parties"', '$."customer"'],
+                             names=CHOSUNG_FIRST_READ_NAMES)
+            assert len(first.rows) == CHOSUNG_WINDOW, q
+            assert sorted(row[0] for row in first.rows) == in_window, q
+            assert [o.id for o in found] == want == _old_chosung_ids(base, q), q
+            assert whole_document_refs(second.sql), q
+            assert sorted(row[second.names.index("orders_id")] for row in second.rows) == sorted(want), q
+
+
 def test_whole_document_detector_catches_renamed_and_wrapped_columns() -> None:
     """얇은 읽기 허용 목록 도우미 자체 확인 — 정해 둔 칸만 통과하고, 통째 문서를 어떤 꼴로 실어도 막는다."""
     _whole_document_self_check()

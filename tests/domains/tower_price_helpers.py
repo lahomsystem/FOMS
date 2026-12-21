@@ -7,6 +7,7 @@ SQLite 레인(``tests/domains/test_tower_price_projection.py``)과 PG 레인
 from __future__ import annotations
 
 import copy
+import datetime
 import uuid
 from typing import Any
 
@@ -87,6 +88,52 @@ def seed_tower_orders(session: Any) -> list[int]:
     return ids
 
 
+#: 읽기 범위 밖 주문의 시공일(2026-11 밖) — 달력이 읽는 날짜에 들지 않는다.
+OUTSIDER_DATES: tuple[str, ...] = ("2026-09-15", "2026-10-05", "2027-01-10")
+
+
+def seed_tower_outsiders(session: Any) -> dict[str, list[int]]:
+    """달력이 읽으면 안 되는 주문 — 시공일이 다른 달 · 지운 주문 · ERP 아닌 주문 · 오래 전 완료 · 시공일 없음 · 실측만.
+
+    모두 출고가가 든 문서와 발주 보냄 표시를 가졌다. 읽기 범위를 넓히는 잘못(날짜 · 주문 번호 · 범위 조건을
+    빼는 것)이 생기면 읽은 줄 · 읽은 주문 번호에 이 주문들이 섞여 나와 시험이 걸린다(flush 만, 커밋은 호출자).
+
+    Returns:
+        {갈래: 주문 번호 목록}. 갈래 이름: 다른달 · 지움 · ERP아님 · 오래전완료 · 일정없음 · 실측만.
+    """
+    def doc(i: int) -> dict[str, Any]:
+        return {"items": [{"product_name": "붙박이장", "price": 3_000_000 + i * 10_000}],
+                "totals": {"items_total": 3_000_000 + i * 10_000},
+                "channeltalk_push_drawing": {"pushed": True, "sent_at": "2026-11-02T01:00:00+00:00"}}
+
+    made: dict[str, list[int]] = {}
+    serial = 0
+
+    def make(kind: str, dates: tuple[str, ...], date_kind: str = "construction", **attrs: Any) -> None:
+        nonlocal serial
+        values = _order_values(f"TWR-밖-{kind}-{serial}", doc(serial))
+        values.update(attrs)
+        order = Order(**values)
+        session.add(order)
+        session.flush()
+        for date in dates:
+            session.add(OrderScheduleDate(order_id=order.id, kind=date_kind, date=date, source="beta_schedule"))
+        made.setdefault(kind, []).append(order.id)
+        serial += 1
+
+    for date in OUTSIDER_DATES:
+        make("다른달", (date,))
+    make("다른달", OUTSIDER_DATES[:2])
+    make("지움", ("2026-11-03", "2026-11-04"), status="DELETED", deleted_at="2026-11-20 00:00:00")
+    make("ERP아님", ("2026-11-03", "2026-11-10"), is_erp_order=False)
+    make("오래전완료", ("2026-11-04",), status="COMPLETED", erp_stage_code="COMPLETED",
+         erp_stage_updated_at=datetime.datetime(2020, 1, 1))
+    make("일정없음", ())
+    make("실측만", ("2026-11-05", "2026-11-06"), date_kind="measurement")
+    session.flush()
+    return made
+
+
 def _seed_wish_order(session: Any) -> int:
     """협력사 희망 시공일 주문 — 우리 시공일 줄이 없고 희망일만 있다(문서 통째 읽기 길)."""
     org = PartnerOrg(name=f"시험가구-{uuid.uuid4().hex[:8]}")
@@ -133,6 +180,33 @@ def old_construction_amount_parts(base: Any, date_strs: list[str]) -> tuple[dict
         by_date[date_str] = by_date.get(date_str, 0) + (erp_shipping_price_from_structured(_ensure_dict(sd)) or 0)
     drawing_total = sum(price_of[order_id] for order_id in drawing_ids)
     return by_date, sum(by_date.values()), pushed_by, drawing_total
+
+
+def expected_amount_reads(session: Any, order_ids: list[int], date_strs: list[str]) -> tuple[list, list, list]:
+    """금액 함수가 읽어야 하는 줄을 시험 쪽에서 따로 센다 — (날짜, 번호) 짝 · 얇은 문서 번호 · (번호, 시공일) 줄.
+
+    ``order_ids`` 는 이 시험이 "읽혀야 하는 쪽"으로 심은 주문뿐이다(밖 주문을 넣지 않는다). 함수가 쓰는 길
+    (``ct`` 의 읽기)을 거치지 않고 일정 표를 직접 읽어 센다.
+    """
+    schedule = session.query(OrderScheduleDate.date, OrderScheduleDate.order_id).filter(
+        OrderScheduleDate.kind == "construction", OrderScheduleDate.order_id.in_(order_ids)).all()
+    pairs = sorted((str(d), int(o)) for d, o in schedule if d in date_strs)
+    thin_ids = sorted({o for _d, o in pairs})
+    dates = sorted({(int(o), str(d)) for d, o in schedule if int(o) in thin_ids})
+    return pairs, thin_ids, dates
+
+
+def assert_amount_reads_in_range(reads: list[Any], pairs: list, thin_ids: list, dates: list) -> None:
+    """금액 함수가 낸 읽기가 줄 단위로 기대와 같다 — 범위 밖 날짜 · 주문이 한 줄도 섞이지 않는다.
+
+    ``reads`` 는 ``capture_reads`` 가 모은 것. 짝이 없으면 읽기는 둘(짝 · 희망 시공일)뿐이고,
+    있으면 넷(짝 · 얇은 문서 · 시공일 · 희망 시공일)이다. 읽은 줄(받은 값)을 맞대 본다.
+    """
+    assert len(reads) == (4 if pairs else 2), [r.sql[:100] for r in reads]
+    assert sorted((str(d), int(o)) for d, o in reads[0].rows) == pairs
+    if pairs:
+        assert sorted(int(r[0]) for r in reads[1].rows) == thin_ids
+        assert sorted((int(o), str(d)) for o, d in reads[2].rows) == dates
 
 
 #: 맞대기에 쓰는 날짜 묶음 — 한 달 전부 · 한 주 · 하루 · 시공이 없는 날.

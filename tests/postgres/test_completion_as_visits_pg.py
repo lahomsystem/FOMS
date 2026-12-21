@@ -10,7 +10,7 @@ import datetime
 from types import SimpleNamespace
 
 from foms.services.cs import completion_as_visits as av
-from tests.domains.test_completion_as_visits import seed_prefilter_samples
+from tests.domains.test_completion_as_visits import _verdict, seed_out_of_scope_as_orders, seed_prefilter_samples
 from tests.support.whole_document_sql import (
     assert_thin_read,
     capture_reads,
@@ -91,6 +91,8 @@ def test_first_read_is_only_the_verdict_as_log_for_every_caller(pg_session):
     시험 DB 는 시험마다 거래를 되돌리는 새 DB 라, 범위 거르기 없이 불러도 이 표본만 보인다.
     """
     ids = seed_prefilter_samples(pg_session, "PGALL")
+    # 범위 밖 주문(AS 판정 없음 · 지움 · ERP 아님 · 초안)도 최근 판정을 든 채 함께 있다 — 첫 읽기에 섞이면 깨진다.
+    outside = seed_out_of_scope_as_orders(pg_session, "PGALL")
     pg_session.flush()
     from models import Order
 
@@ -110,6 +112,7 @@ def test_first_read_is_only_the_verdict_as_log_for_every_caller(pg_session):
             want = {oid for oid in with_verdict if not focus or oid == focus}
             got = dict(first.rows)
             assert set(got) == want, (user.username, kwargs, sorted(got), sorted(want))
+            assert not set(got) & set(outside.values()), (user.username, kwargs)
             assert all(got[oid] == logs[oid] for oid in got), (user.username, kwargs)
 
 
@@ -191,6 +194,7 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
     from models import Order
 
     ids = seed_prefilter_samples(pg_session, "PGSCR")
+    outside = set(seed_out_of_scope_as_orders(pg_session, "PGSCR").values())
     boss = _real_user(pg_session, "pg_scr_boss", "관리자", as_installer=True, role="ADMIN")
     kim = _real_user(pg_session, "pg_scr_kim", "김대수", as_installer=False, role="STAFF")
     stranger = _real_user(pg_session, "pg_scr_other", "남남", as_installer=False, role="STAFF")
@@ -219,10 +223,59 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
                     pg_session, user, today=TODAY, scope_filter=scope, view_url=dash._att_view_url, **kwargs))
                 assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
                 assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids & in_scope), label
+                assert not outside & {oid for oid, _log in reads[0].rows}, label
                 if hit_orders:
                     assert len(reads) == 2, (label, [r.sql for r in reads])
                     assert whole_document_refs(reads[1].sql), label
                     assert _order_ids_of(reads[1]) == hit_orders, label
+                    assert not outside & set(_order_ids_of(reads[1])), label
                 else:
                     assert len(reads) == 1, (label, [r.sql for r in reads])
                 assert _ids(rows) == want_lines, label
+
+
+def seed_old_verdict_orders(session, tag, count):
+    """지난 판정(2026-09~10 — 오늘 12-16 기준 30일 밖)만 든 주문 ``count`` 건. 판정 든 주문 수를 5건 넘게 늘리는 용도."""
+    from models import Order
+
+    ids = []
+    for n in range(count):
+        order = Order(received_date="2026-08-01", customer_name=f"{tag}-old-{n}", phone="010-1111-2222", address="Suwon",
+                      product="붙박이", status="AS_COMPLETED", is_erp_order=True, as_axis_status="resolved",
+                      structured_data={"parties": {"customer": {"name": f"{tag}-old-{n}"}},
+                                       "shipment": {"as_log": [_verdict(f"w{n}", f"2026-10-0{1 + n % 9}T10:00:00")],
+                                                    "construction_workers": ["김대수"]}})
+        session.add(order)
+        session.flush()
+        ids.append(order.id)
+    return ids
+
+
+def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_session):
+    """판정 든 주문이 5건을 훨씬 넘어도(운영은 20건 이상) 줄째 읽기는 그 기간에 줄이 생기는 주문만 받아 온다.
+
+    표본(판정 든 주문 5건)에 지난 판정만 든 주문 30건을 더한다. 화면 인자 그대로(범위 거르기 없음 · 기본 미리 거르기)
+    기간마다 첫 읽기가 판정 든 주문 전부(35건)를 받고, 두 번째 읽기는 기간에 줄이 생기는 주문 번호와 정확히 같아야 한다 —
+    "판정 든 주문이 많으면 기간 무관 전부 줄째 읽기"로 바뀌면 최근 화면에서 깨진다.
+    """
+    from foms.api.cs import dashboard as dash
+
+    ids = seed_prefilter_samples(pg_session, "PGBIG")
+    seed_out_of_scope_as_orders(pg_session, "PGBIG")
+    olds = seed_old_verdict_orders(pg_session, "PGBIG", 30)
+    boss = _real_user(pg_session, "pg_big_boss", "관리자", as_installer=True, role="ADMIN")
+    pg_session.flush()
+    verdict_ids = {ids[k] for k in WITH_VERDICT_KEYS} | set(olds)
+    assert len(verdict_ids) == 35
+    hit = {"": {ids["recent"], ids["older"], ids["rounds"]} | set(olds),
+           "recent": {ids["recent"], ids["rounds"]},
+           "older": {ids["older"], ids["rounds"]} | set(olds)}
+    for period, hit_orders in hit.items():
+        rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(
+            pg_session, boss, today=TODAY, period=period, view_url=dash._att_view_url))
+        assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
+        assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids), period
+        assert len(reads) == 2, (period, [r.sql for r in reads])
+        assert whole_document_refs(reads[1].sql), period
+        assert _order_ids_of(reads[1]) == sorted(hit_orders), period
+        assert {r["order_id"] for r in rows} == hit_orders, period

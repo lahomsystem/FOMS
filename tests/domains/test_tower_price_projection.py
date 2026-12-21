@@ -23,11 +23,15 @@ from tests.domains.tower_price_helpers import (
     PUSH_VARIANTS,
     TOWER_SHAPES,
     WISH_DATE,
+    assert_amount_reads_in_range,
+    expected_amount_reads,
     old_construction_amount_parts,
     seed_tower_orders,
+    seed_tower_outsiders,
 )
 from tests.services.integrations.naver_list_snapshot_helpers import traced
 from tests.support.query_count import count_queries
+from tests.support.whole_document_sql import capture_reads
 
 
 def _consume(sd) -> None:
@@ -135,3 +139,33 @@ def test_no_pairs_means_the_session_is_never_touched():
             return []
 
     assert ct._construction_amount_parts(_NoSessionQuery(), ["2026-11-03"]) == ({}, 0, {}, 0)
+
+
+def test_reads_stay_inside_the_dates_and_orders_asked_for(app):
+    """범위 밖 주문(다른 달 · 지운 주문 · ERP 아님 · 오래 전 완료 · 일정 없음 · 실측만)을 함께 심어도
+    금액 함수가 읽은 줄 · 주문 번호는 읽어야 하는 것 그대로다.
+
+    읽은 줄(날짜 짝 · 얇은 문서 번호 · 주문별 시공일)을 시험 쪽에서 따로 센 값과 맞댄다. 날짜 조건 · 주문 번호
+    조건 · 범위 조건을 하나라도 빼면(결과 금액은 나중에 깎아도 같다) 밖 주문이 읽은 줄에 섞여 깨진다.
+    """
+    ids = seed_tower_orders(db_session)
+    outsiders = seed_tower_outsiders(db_session)
+    db_session.commit()
+    assert {k: len(v) for k, v in outsiders.items()} == {"다른달": 4, "지움": 1, "ERP아님": 1, "오래전완료": 1,
+                                                       "일정없음": 1, "실측만": 1}
+    base = ct._tower_base_query(db_session, None)
+    engine = db_session.get_bind()
+    for label, dates in DATE_SETS.items():
+        pairs, thin_ids, month_dates = expected_amount_reads(db_session, ids, dates)
+        if label in ("한 달", "한 주", "하루", "달 걸침"):
+            assert pairs, f"{label}: 읽힐 줄이 있어야 맞대기가 뜻이 있다"
+        got, reads = capture_reads(engine, lambda: ct._construction_amount_parts(base, dates))
+        assert got == old_construction_amount_parts(base, dates), label
+        assert_amount_reads_in_range(reads, pairs, thin_ids, month_dates)
+    # 두 보조 읽기도 따로 부르면 부른 번호만 돌려준다(밖 주문이 얼마가 있든).
+    subset = sorted(ids)[:5]
+    assert set(ct._thin_price_documents(base, subset)) == set(subset)
+    assert set(ct._thin_price_documents(base, [])) == set()
+    assert set(ct._construction_dates_of(base, subset)) <= set(subset)
+    only = ct._construction_dates_of(base, [subset[0]])
+    assert set(only) == {subset[0]}
