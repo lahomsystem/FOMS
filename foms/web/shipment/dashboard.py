@@ -927,6 +927,13 @@ def erp_shipment_dashboard():
         if _is_installer(current_user):  # 기사님 목록 줄엔 외주 시공 표시를 뺀다(세부 창은 그대로 — 사장님 2026-12-11)
             hide_outsource(ship_phone)
 
+    # 엑셀 내려받기(사장님 2026-12-21) — 화면 출고 표와 같은 줄 · 같은 순서로 일자 · 대리점 · 현장 주소 · 고객 연락처.
+    if request.args.get('export') == 'xlsx':
+        return _shipment_xlsx_response(
+            _pc_card_rows or rows, selected_date if use_single_day else None,
+            (date_from, date_to) if use_range else None, dict(_row_pending),
+        )
+
     # 협력사 희망일 판은 회사 전체 확정 대기 협력사 주문 · 최근 정한 기록 · 회사 잔여 용량을 싣는다 — 프리랜서는 끈다.
     # 내 주문이 확정 대기면 위 목록 줄(partner_request_text)에 그대로 보인다.
     # 판은 PC 표면(.erp-shipment-desktop-shell) 안 · 태블릿 위 줄 단추에만 있다 — 폰(PC 표 생략)엔 만들지 않는다.
@@ -978,6 +985,13 @@ def erp_shipment_dashboard():
         # 폰 PC 표 생략 · 늦게 받기(위 판정) — 자리표 주소와 [AS 추천] 줄 키.
         ship_omit_pc_table=ship_omit_pc_table,
         ship_pc_table_src=ship_pc_table_src,
+        # [엑셀 저장] — 지금 보는 날짜 · 검색 그대로 받는다(셸 조각 · 표 조각 표식은 뺀다).
+        ship_xlsx_url=url_for(
+            'erp_shipment_page.erp_shipment_dashboard',
+            **{k: v for k, v in request.args.items(multi=False)
+               if k not in ('ship_pc_table', 'foms_shell', 'view', 'export')},
+            export='xlsx',
+        ),
         ship_as_rec_rows=ship_as_rec_rows,
         # PC 출고표 '준비' 칸(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만) — 줄마다 r.ship_ready.
         ship_ready_col=ship_ready_col,
@@ -991,6 +1005,31 @@ def erp_shipment_dashboard():
     response = make_response(_body)
     apply_erp_shell_fragment_headers(response, request)
     apply_ept_b7_render_headers(response, route_id="erp_shipment_dashboard", render_ms=_render_ms)
+    return response
+
+
+def _shipment_xlsx_response(rows: list, day: str | None, span: tuple | None, pending_days: dict):
+    """출고 엑셀 응답. 기간 보기면 줄마다 기간 안 첫 일정 날(협력사 확정 대기 줄은 희망일)."""
+    from urllib.parse import quote
+    from foms.services.shipment.excel_export import build_shipment_xlsx, export_file_names
+
+    def _day_of(order) -> str:
+        if day:
+            return day
+        lo, hi = span or ('', '')
+        dates = sorted(str(d) for d in extract_dashboard_target_dates(order) if lo <= str(d) <= hi)
+        return dates[0] if dates else str(pending_days.get(order, '') or lo)
+
+    if day:
+        korean, ascii_name = export_file_names(day)
+    else:
+        korean, ascii_name = export_file_names(*(span or ('', '')))
+    response = make_response(build_shipment_xlsx(rows, _day_of))
+    response.mimetype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    response.headers['Content-Disposition'] = (
+        f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(korean, safe='')}"
+    )
+    response.headers['Cache-Control'] = 'private, no-store'
     return response
 
 
