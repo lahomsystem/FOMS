@@ -449,11 +449,11 @@ def test_query_counts_mine_date_crew_parts_and_counts_view(client, cohort):
     # 태블릿 날짜 탭 = 반장과 같은 줄 목록(2026-11-29) — 판 · 아침 칩이 없어 하나 적고, 표시 줄은 칸 아래 이름(넓힌 한 번) 하나
     assert date_tablet == board_tablet - 1 and marks_tablet == 1
     mine, marks_mine = _q(client, kim, HOME + "?tab=mine", TABLET)
-    assert mine == board_tablet - 1 and marks_mine == 1  # = 판 − 아침 칩(내 공정 탭에는 칩이 없다), 표시 줄 한 번
+    assert mine == board_tablet - 2 and marks_mine == 1  # = 판 − 아침 칩 − 재시공 · AS 묶음 읽기(12-21; 내 공정 탭에는 둘 다 없다), 표시 줄 한 번
     admin = make_user("관리자", team="CS", role="ADMIN")
     parts, marks_parts = _q(client, admin, HOME + "?tab=parts&part=cut", TABLET)
     crew, marks_crew = _q(client, admin, HOME + "?tab=crew", TABLET)
-    assert crew == parts and marks_crew == marks_parts == 1
+    assert crew == parts - 1 and marks_crew == marks_parts == 1  # 공정 탭은 날 장을 그려 재시공 · AS 묶음 읽기 +1(12-21), 반장 탭은 날 장이 없다
     counts_tablet, _m1 = _q(client, kim, HOME + "?view=counts", TABLET)
     counts_phone, _m0 = _q(client, kim, HOME + "?view=counts", PHONE)
     assert counts_tablet == counts_phone + 1  # 숫자 길만 문 안 +1(표시 줄 한 번)

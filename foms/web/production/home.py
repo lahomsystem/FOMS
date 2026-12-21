@@ -46,6 +46,7 @@ from foms.services.production.part_screen import morning_chip
 from foms.services.production.pc_view import attach_late_rows, attach_pc_inbox, attach_pc_rows, pc_due, production_screen_flags
 from foms.services.production.pre_measure import pre_measure_rows
 from foms.services.production.remake_rows import remake_screen
+from foms.services.production.revisit_rows import read_revisit_rows
 from foms.services.production.ship_dates import ship_fields, wish_text
 from foms.services.production.sync_blocks import DONE_BLOCK
 from foms.services.production.cancel_rows import cancel_rows
@@ -372,13 +373,12 @@ def erp_production_home():
         return _step_panel_response(db, tab, surface, rows, flags, user)  # '내 공정' 판 하나(누른 줄) — 행 읽기 뒤 [끝] 확인 창 자료만 +1
     attach_material_cells(db, rows + pre, tab=tab, pc_view=flags['pc_view'], user=user)  # 카드 자재 칸(스위치 켬 · 날짜 탭만) — 쿼리 +1, 꺼짐 0
     scene = _factory_scene(user, rows, flags['pc_view'])  # 2공장 칸(켜졌을 때만) — 날짜 묶기 전에 단다
-    past_hidden = stats['past_hidden']
-    # 취소된 주문(묘비 후보, 쿼리 1) — 날짜 장 '취소' 묶음(사장님 2026-12-01 "가.")과 아래 '바뀐 것' 묘비가 같은 한 번을 쓴다. 날 조각은 날짜 탭만.
+    past_hidden = stats['past_hidden']  # 아래 gone = 취소된 주문(묘비 후보, 쿼리 1) — 날짜 장 '취소' 묶음(12-01 "가.") · '바뀐 것' 묘비가 같은 한 번, 날 조각은 날짜 탭만
     gone = production_tombstone_orders(db, user, production_home_mine_only(user), partner_org) if not day_view or tab == 'date' else []
-    # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐 — 나머지 날은 누를 때 조각으로(11-14).
-    # 주소 order= (옛 focus_order=)는 그 주문의 날 장을 고르고 줄에 테두리를 친다(바로가기 · 알림 · 검색, §9-10).
+    # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐(11-14). 주소 order= 는 그 주문의 날 장 · 테두리(§9-10).
     days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre, out_rows=out_rows,
                                  cancel_rows=cancel_rows(gone, today, pc=flags['pc_view'], lang=lang),
+                                 revisit_rows=read_revisit_rows(db, user, today, partner_org=partner_org, lang=lang),  # 재시공 · AS 묶음(12-21) — 쿼리 +1
                                  focus_order=parse_step_order(request.args.get('order') or request.args.get('focus_order')))
             if tab in ('date', 'parts') else None)
     pane = selected_day_pane(days) if days is not None else None

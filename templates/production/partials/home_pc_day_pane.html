@@ -5,7 +5,7 @@
    만들 것 줄은 수정 제작 중이면 품목 칸 맨 앞에 '수정 제작' 표(rework=True — 태블릿 · 폰 날짜 줄 fph_row 와 같은 표, 사장님 2026-12-02 답 201).
    품목 하나만 확정 뒤 취소된 주문은 만들 것 줄 · 기다림 · 제작 완료 작은 줄 모두 품목 칸 맨 앞에 '화장대 취소' 표(cancel — 사장님 2026-12-02 답 218).
    도면 카드 판 · [도면 카드로 보기]는 태블릿 전용이라 없다. #}
-{% from 'production/partials/home_pc_macros.html' import pc_row, pc_mini, pc_notice, pc_cancel %}
+{% from 'production/partials/home_pc_macros.html' import pc_row, pc_mini, pc_notice, pc_cancel, pc_revisit %}
 {% from 'production/partials/home_date_macros.html' import fph_wait_head, fph_head %}
 {% filter tr_html %}<section class="fph-pane fpc-pane" data-foms-home-daypane="{{ d.key }}">
   <h2 class="fph-pane__h">{{ d.title }} <small>{{ fph_head(d) }} · 만들 것 {{ d.make }}{% if d.cancel_rows %} · <span class="fph-cx">취소 {{ d.cancel_rows | length }}</span>{% endif %}{% if d.arrival %} · <span class="fph-dwst is-{{ d.arrival.state }}">{{ d.arrival.pane }}</span>{% endif %}{% if d.note %} · {{ d.note }}{% endif %}</small></h2>
@@ -26,6 +26,14 @@
   {% if d.done_rows %}
   <h3 class="fph-pane__g">제작 완료 {{ d.done_rows | length }} <small>시공 대기</small></h3>
   {% for r in d.done_rows %}{{ pc_mini(r, cancel=True) }}{% endfor %}
+  {% endif %}
+  {% if d.remake_rows %}{# 출고 탭이 그날 시공으로 세는 재시공 재방문(사장님 2026-12-21 "재시공, As 는 별도 섹션으로") #}
+  <h3 class="fph-pane__g is-remake">재시공 {{ d.remake_rows | length }}</h3>
+  {% for r in d.remake_rows %}{{ pc_revisit(r) }}{% endfor %}
+  {% endif %}
+  {% if d.as_rows %}
+  <h3 class="fph-pane__g is-asvisit">AS {{ d.as_rows | length }}</h3>
+  {% for r in d.as_rows %}{{ pc_revisit(r) }}{% endfor %}
   {% endif %}
   {% if d.notice_rows %}{# '시공만' 알림 줄(사장님 2026-11-29 — 상차일 장에 선 지방 주문의 다른 시공일) #}
   <h3 class="fph-pane__g is-notice">시공만 {{ d.notice_rows | length }}</h3>

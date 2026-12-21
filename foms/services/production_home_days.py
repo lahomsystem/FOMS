@@ -147,6 +147,7 @@ def _md(day: datetime.date) -> str:
 
 
 def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str, Any]], today: datetime.date,
+                 remake_rows: list[dict[str, Any]] | None = None, as_rows: list[dict[str, Any]] | None = None,
                  **flags: Any) -> dict[str, Any]:
     """띠 한 줄 + 오른쪽 한 장. 막대는 SVG 가로 100 기준 좌표(x, w) — 템플릿에 인라인 style 을 쓰지 않으려고.
 
@@ -156,7 +157,9 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     """
     notice_rows = [r for r in rows if r.get('home_view') == NOTICE_VIEW]  # '시공만' 알림 줄 — 할 일이 아니라 막대 · 도면 글 밖
     rows = [r for r in rows if r.get('home_view') != NOTICE_VIEW]
-    total = len(rows) + len(notice_rows)  # 그 날에 선 줄 수 — 빈 날('없음' · '이 날은 출고가 없어요') 판정 · 처음 여는 장 고르기만
+    remake_rows, as_rows = remake_rows or [], as_rows or []
+    extra = len(remake_rows) + len(as_rows)  # '재시공' · 'AS' 묶음 줄 — 출고 탭이 그날 시공으로 세는 것(출고 · 띠 전체 · 빈 날 판정에만 든다)
+    total = len(rows) + len(notice_rows) + extra  # 그 날에 선 줄 수 — 빈 날('없음' · '이 날은 출고가 없어요') 판정 · 처음 여는 장 고르기만
     # "실측 전" 줄(home_pre)은 건수 · 도면 x/n 에는 세되 막대 조각(안 온 도면 = 빨강)에서는 뺀다 — 사장님 2026-12-01 답 110
     # "실측 전 줄은 빨강에서 빼기"(만들 주문이 늦었을 때만 빨강). 기다림 묶음 머리 마감 글도 그 줄뿐이면 안 쓴다(아래).
     # 그 줄뿐인 날은 막대가 비어 주문이 없는 날처럼 보였다 → 연한 조각 하나(PRE_SEG — 사장님 2026-12-02 답 201, 빨강 · 마감 경고 밖 그대로)
@@ -178,14 +181,18 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     sep_rows = [r for r in rows if r.get('sep')]
     load, sep = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD), len(notice_rows) + len(sep_rows)
     ship = len(rows) - load - sum(1 for r in sep_rows if r.get('ship_kind') != SHIP_LOAD)
+    # 재시공 · AS 줄은 출고에 더한다(12/22 출고 탭 17 = 생산 15 + 재시공 1 + AS 1). 별도 시공으로 판정된 AS 줄(sep_count)은 출고 대신 별도로 센다.
+    sep_extra = sum(1 for r in as_rows if r.get('sep_count'))
+    ship, sep = ship + extra - sep_extra, sep + sep_extra
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
-        'load': load, 'sep': sep, 'ship': ship, 'whole': len(rows),
+        'load': load, 'sep': sep, 'ship': ship, 'whole': len(rows) + extra,
         'tags': [{'w': word, 'n': n, 'k': kind} for word, n, kind in ((SHIP_LOAD, load, ''), (SEP_WORD, sep, SEP_KIND)) if n],
         'ship_head': ship_head_text(ship, load, sep), 'ship_head_parts': ship_head_parts(ship, load, sep),
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
+        'remake_rows': remake_rows, 'as_rows': as_rows,
         'is_today': False, 'is_weekend': False, 'show_day': False, 'note': '', 'hidden': 0,
         'arrival': arrival_line(rows, today), 'wait_head': None,
     }
@@ -270,10 +277,22 @@ def _notice_base(row: dict[str, Any], day: datetime.date, today: datetime.date, 
     return notice
 
 
+def _place_revisits(revisit_rows: list[dict[str, Any]] | None, by_key: dict[str, list[dict[str, Any]]],
+                    today: datetime.date) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """재시공 · AS 줄을 장 열쇠별 ``{'remake': [...], 'asvisit': [...]}`` 로 — 그날 장만, 그 장에 같은 주문 줄이 이미 있으면 뺀다."""
+    visits: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for row in revisit_rows or []:
+        key, view = row['build_day'].isoformat(), row['home_view']
+        if pane_key(row['build_day'], today) == key and all(r.get('id') != row['id'] for r in by_key.get(key, [])):
+            visits.setdefault(key, {'remake': [], 'asvisit': []})[view].append(row)
+    return visits
+
+
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
     cancel_rows: list[dict[str, Any]] | None = None, out_rows: list[dict[str, Any]] | None = None,
+    revisit_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체 · 상차 N 포함 · 별도 N) + 오른쪽 고른 날.
 
@@ -304,6 +323,9 @@ def production_home_days(
     ``cancel_rows`` = 생산으로 넘어온 뒤 취소된 주문(:mod:`foms.services.production.cancel_rows`, 사장님 2026-12-01 "가.") — 취소 전 놓였을
     장마다(같은 :func:`pane_slots`, 여러 날 장 · 출고일 없음 장 포함) 맨 아래 '취소' 묶음(장의 ``cancel_rows``) + 띠 숫자 아래 '취소 N'.
     어떤 숫자 · 막대 · 처음 여는 장 고르기에도 안 든다.
+
+    ``revisit_rows`` = 출고 탭이 그날 시공으로 세는 '재시공' · 'AS' 줄(:mod:`foms.services.production.revisit_rows`, 12-21) — 그날 장의 두 묶음
+    (:func:`_place_revisits`). 장 머리 '출고' · 띠 전체 · 빈 날 판정에만 들고, 만들 것 · 막대 · 도면 x/n · 기다림에는 안 든다.
     """
     today = today or get_today_kst()
     focus_row = next((r for r in rows if r.get('id') == focus_order), None) if focus_order is not None else None
@@ -334,10 +356,13 @@ def production_home_days(
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}
 
+    visits = _place_revisits(revisit_rows, by_key, today)
     def _bucket(key: str, **flags: Any) -> dict[str, Any]:  # 글(label · sub · title · note)은 bucket_words 한 곳 — 영어 그림이 같은 함수를 쓴다
         words = bucket_words(key, today, past_hidden=past_hidden)
         note = {'note': words['note']} if words['note'] else {}
-        return _home_bucket(key, words['label'], words['sub'], words['title'], by_key.get(key, []), today, **flags, **note)
+        mine = visits.get(key) or {}
+        return _home_bucket(key, words['label'], words['sub'], words['title'], by_key.get(key, []), today,
+                            remake_rows=mine.get('remake'), as_rows=mine.get('asvisit'), **flags, **note)
 
     strip = [_bucket(PANE_RECENT, show_day=True)]
     for offset in range(1, PRODUCTION_HOME_STRIP_DAYS + 1):
