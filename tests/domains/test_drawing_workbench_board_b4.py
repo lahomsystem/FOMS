@@ -21,9 +21,9 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261220x"
+PIN = "?v=20261221h"
 PIN_DASH = "?v=20261215a"
-PIN_CSS = "?v=20261221a"  # 끝난 주문 찾기 칸 CSS(12-21)
+PIN_CSS = "?v=20261221h"  # 다 올린 칸 [최종 도면 고치기](12-21)
 
 
 def _read(rel: str) -> str:
@@ -208,3 +208,11 @@ def test_tablet_keeps_no_blank_room_for_request_handle():
     assert "padding-right: 54px" not in css
     # 12-20 "요청 알람버튼이 최하단근처에 있는데, 중간으로 옮겨" — 태블릿도 PC 와 같은 세로 가운데 자리(서랍 CSS 기본값).
     assert ".dwrd-tab" not in css
+
+
+def test_ready_pane_has_fix_final_link_besides_handover():
+    """12-21 핫픽스: 최종 도면을 다 올린(READY) 칸에도 [최종 도면 고치기] — 작업실의 펜 · 올리기로 간다."""
+    js = _read("static/js/drawing/workbench-board-render.js")
+    assert "r.st === 'READY'" in js and "최종 도면 고치기" in js and "data-fix-final" in js
+    css = _read(CSS)
+    assert ".b4-root .b4-pane .act + .act { margin-top: 8px; }" in css
