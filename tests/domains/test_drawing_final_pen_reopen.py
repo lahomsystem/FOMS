@@ -183,7 +183,7 @@ _NODE_REOPEN = _FAKE_DOM + r"""
   box.fetch = (u) => Promise.resolve({ json: () => Promise.resolve(u.indexOf('?key=') > 0
     ? (fail ? { success: false } : { success: true, data: { note: { objects: [{ type: 'pen' }], base_w: 1478, base_h: 900 } } })
     : { success: true, data: { sheets: [{ n: 1, key: 'merged', url: 'merged.png', base_url: 'orig.png', pen: true, is_image: true, saved: true }] } }) });
-  box.FomsPenErase = { sync() {} };
+  box.FomsPenErase = { sync() {}, width() {} };
   box.FomsPenInk = { create() {
     const ink = { objs: [], get: k => (k === 'tool' ? 'pen' : 1), set() {}, canUndo: () => false, canRedo: () => false, enable() {}, fit() {},
       commitText() {}, destroy() {}, inking: () => false, dirty: () => false, objects: () => ink.objs, base: () => ({ w: 1478, h: 900 }),

@@ -406,7 +406,7 @@ _NODE_SHEETS = _FAKE_DOM + r"""
   const t = tree(), box = sandbox(t.doc), out = { mounts: [] };
   box.fetch = () => Promise.resolve({ json: () => Promise.resolve({ success: true, data: { sheets: [
     { n: 1, key: 'k1', url: 'a.png', is_image: true, saved: false }, { n: 2, key: 'k2', url: 'b.png', is_image: true, saved: false }] } }) });
-  box.FomsPenErase = { sync() {} };
+  box.FomsPenErase = { sync() {}, width() {} };
   box.FomsPenInk = { create() {
     const ink = { objs: [], get: k => (k === 'tool' ? 'pen' : 1), set() {}, canUndo: () => false, canRedo: () => false, enable() {}, fit() {},
       commitText() {}, destroy() {}, inking: () => false, dirty: () => false, objects: () => JSON.parse(JSON.stringify(ink.objs)),
