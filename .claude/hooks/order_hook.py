@@ -318,11 +318,12 @@ def _drop_early() -> None:
 def _note_time(name: str, payload: dict[str, Any], started: float) -> None:
     """이번 사건에 걸린 시간을 남긴다. Bash 사건이면 명령에 `git` 이 들었는지도 함께 적는다."""
     try:
-        git = None
+        git, command = None, None
         if name.startswith("bash_"):
-            git = "git" in str((payload.get("tool_input") or {}).get("command", "")).lower()
+            command = str((payload.get("tool_input") or {}).get("command", ""))
+            git = "git" in command.lower()
         hook_timing.record(ol.tasks_root() / "_log", name, payload.get("session_id"),
-                           (time.perf_counter() - started) * 1000, git)
+                           (time.perf_counter() - started) * 1000, git, command=command)
     except Exception:  # noqa: BLE001 — 시간 적기가 훅을 깨면 안 된다
         pass
 

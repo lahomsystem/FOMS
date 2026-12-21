@@ -291,7 +291,7 @@ def note_fast(hook: str, payload: dict[str, Any], command: str) -> None:
             if ol.mode() == "off":
                 return
             hook_timing.record(ol.tasks_root() / "_log", hook, sid, (time.perf_counter() - _STARTED) * 1000,
-                               "git" in command.lower(), fast=True)
+                               "git" in command.lower(), fast=True, command=command)
     except Exception:  # noqa: BLE001 — 시간 적기가 훅을 깨면 안 된다
         pass
 

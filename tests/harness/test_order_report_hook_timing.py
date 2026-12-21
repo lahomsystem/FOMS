@@ -156,3 +156,20 @@ def test_session_attached_to_big_card_counts_even_without_its_gate_rows(env):
               starts={"owner": 1, "edits": 1, "state": 1})
     timed("edit_pre", 950, session="sess-b")
     assert rep.report(7, "log")[1] == 1
+
+
+# ---------------------------------------------------------------- 어떤 git 명령이었는지(12-21)
+
+def test_git_verbs_reads_subcommands_in_order():
+    assert hook_timing.git_verbs("cd x && git -C /c/a rebase -q origin/deploy && git push") == ["rebase", "push"]
+    assert hook_timing.git_verbs("git --no-pager log -1; git status; git log") == ["log", "status"]
+    assert hook_timing.git_verbs("grep -rn gitignore .") == []
+    assert hook_timing.git_verbs(None) == []
+
+
+def test_dispatcher_writes_git_verbs_only_for_git_commands(env, monkeypatch):
+    monkeypatch.setitem(order_hook.HOOKS, "bash_post", (("edits", lambda p: None),))
+    order_hook.run("bash_post", {"session_id": SID, "tool_input": {"command": "git commit -F m.txt && git push"}})
+    order_hook.run("bash_post", {"session_id": SID, "tool_input": {"command": "ls"}})
+    order_hook.run("judge", {"session_id": SID})
+    assert [r.get("verbs") for r in timing_rows()] == [["commit", "push"], None, None]

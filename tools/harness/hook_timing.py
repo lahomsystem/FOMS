@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 FILE_NAME = "hook_ms.log"
+# `git -C 폴더 commit …` 의 `commit` 처럼 git 바로 뒤 첫 낱말(앞에 붙는 -C · -c 값과 --옵션은 건너뛴다).
+_GIT_VERB = re.compile(r"(?:^|[\s;&|(`'\"])git(?:\s+-[cC]\s+\S+|\s+--[\w-]+(?:=\S+)?)*\s+([a-z][a-z-]*)")
 _KST = timezone(timedelta(hours=9))
 _EPOCH_DIFF = 11644473600  # 1601-01-01 → 1970-01-01 초
 
@@ -62,11 +65,21 @@ def _quiet(message: str) -> None:
         pass
 
 
+def git_verbs(command: Any) -> list[str]:
+    """명령에 든 git 하위 명령(commit · rebase · log …)을 나온 차례로, 겹치지 않게 넷까지."""
+    found: list[str] = []
+    for m in _GIT_VERB.finditer(str(command or "")):
+        if m.group(1) not in found:
+            found.append(m.group(1))
+    return found[:4]
+
+
 def record(log_dir: Path, hook: str, session: Any, run_ms: float, git: bool | None = None,
-           fast: bool = False) -> None:
+           fast: bool = False, command: str | None = None) -> None:
     """사건 한 건의 걸린 시간을 한 줄 덧붙인다. 어떤 일이 있어도 예외를 내지 않는다.
 
     `fast` — 읽기 명령이라 장부를 열지 않고 끝난 셸 명령 훅(`.claude/hooks/bash_fast.py`)이면 참으로 적는다.
+    `command` — 셸 명령이면 그 글. git 하위 명령만 `verbs` 칸에 적는다(어떤 git 명령이 느린지 가르려고, 12-21).
     """
     try:
         age = process_age_ms()
@@ -77,6 +90,9 @@ def record(log_dir: Path, hook: str, session: Any, run_ms: float, git: bool | No
             row["git"] = git
         if fast:
             row["fast"] = True
+        verbs = git_verbs(command) if git and command else []
+        if verbs:
+            row["verbs"] = verbs
         log_dir.mkdir(parents=True, exist_ok=True)
         with open(log_dir / FILE_NAME, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
