@@ -33,5 +33,5 @@ def test_feed_keeps_normal_list_on_phone_and_focus_only_on_desk() -> None:
 def test_completion_scripts_pins_bumped_and_feed_stays_under_ratchet() -> None:
     scripts = _read("templates/cs/partials/completion_scripts.html")
     assert "completion-desk.js') }}?v=20261219b" in scripts
-    assert "completion-feed.js') }}?v=20261219a" in scripts
+    assert "completion-feed.js') }}?v=20261221a" in scripts
     assert len(_read("static/js/cs/completion-feed.js").splitlines()) < 300  # 파일 크기 래칫(300줄 이상은 새 큰 파일)
