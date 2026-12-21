@@ -156,7 +156,9 @@ def _apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: A
 
     CS 완료 · 지방 완료 · 시공 끝 완료(:mod:`construction_finish_service`)가 같이 쓴다. ``note`` 를 주면
     진행 기록 · 감사 글로 그 글을 남기고, 없으면 지금처럼 경로에 맞는 글을 고른다.
+    완료로 가는 모든 길(CS · 지방 · 시공 완료 · 시공 끝)이 이 함수를 거치므로 물류 겹도 여기서 닫는다.
     """
+    _close_logistics_on_complete(db, order, user_id)
     attempt = (
         db.query(OrderConstructionAttempt)
         .filter(
@@ -250,8 +252,13 @@ def _completion_gate(db: Any, order: Order, actor_id: Any, idem_key: Optional[st
     return None
 
 
-def _finish_regional_logistics(db: Any, order: Order, actor_id: Any) -> None:
-    """지방 완료의 설치예정 물류 축을 정식 전이로 종료한다. 호출자 트랜잭션을 공유한다."""
+def _close_logistics_on_complete(db: Any, order: Order, actor_id: Any) -> None:
+    """완료된 주문의 '설치예정 · 출고 대기' 물류 겹을 정식 전이로 닫는다. 호출자 트랜잭션을 공유한다.
+
+    물류 겹이 남으면 상태 칸이 '완료' 대신 그 값으로 계산돼 완료 탭에서 빠진다(6367, 설계서
+    2026-12-21-close-logistics-on-complete). 옛 보드 체크리스트는 상태 칸에만 SCHEDULED 를 써서
+    ``logistics_status`` 가 비어도 옛 글로 읽히므로, 지방이든 아니든 모든 완료에서 닫는다.
+    """
     current = read_logistics(order)
     if current == "NONE":
         return
@@ -324,8 +331,6 @@ def complete_order_as_cs(
         if regional:
             _validate_regional_replay(result, order_id)
         if not result.replayed:
-            if regional:
-                _finish_regional_logistics(db, order, actor_user_id)
             _apply_cs_complete_side_effects(db, order, actor_user, actor_user_id)
             # 재시공 문은 관리자 뚫기로만 여기까지 온다 — 완료된 주문에 열린 건이 남지 않게 같은 거래에서 닫는다.
             close_remake_on_forced_complete(order, actor_user_id=actor_user_id)
