@@ -121,3 +121,43 @@ def test_settings_card_add_remove_save_in_real_browser(app) -> None:
     assert posted[0]["orderer_options"] == ["라홈", "하우드", "AHWI", "최진호", "가짜발주사"]
     html = client.get(f"/edit/{_order()}").get_data(as_text=True)
     assert _options(html, "erp-orderer-select")[0] == ["라홈", "하우드", "AHWI", "최진호", "가짜발주사"]
+
+
+def test_removing_a_freelancer_name_from_the_list_removes_it_from_the_order_screen(app) -> None:
+    """프리랜서로 켜 둔 최진호도 목록에서 빼면 발주사 칸에서 빠진다(2026-12-21 사장님 답 '목록에 있는 것만 보이기')."""
+    from tests.domains.test_auth_finance import _login, _make_user
+    from tests.domains.test_orderer_freelancer_option import _freelancer, _options, _order
+
+    _freelancer("최진호")
+    client = app.test_client()
+    _login(client, _make_user("ADMIN", None))
+    order_id = _order()
+    assert _options(client.get(f"/edit/{order_id}").get_data(as_text=True), "erp-orderer-select")[0] == DEFAULTS
+    version = client.get("/api/erp/shipment-settings").get_json()["version"]
+    saved = client.post("/api/erp/shipment-settings",
+                        json={"orderer_options": ["라홈", "하우드", "숨고", "AHWI"], "settings_version": version})
+    assert saved.status_code == 200, saved.get_data(as_text=True)
+    html = client.get(f"/edit/{order_id}").get_data(as_text=True)
+    assert all(values == ["라홈", "하우드", "숨고", "AHWI"] for values in _options(html, "erp-orderer-select"))
+
+
+def test_wizard_default_and_blank_draft_follow_first_name(app) -> None:
+    """라홈을 빼거나 뒤로 옮기면 새 주문 첫 발주사(숨은 값)와 '빈 초안' 판정도 목록 첫 이름을 따른다."""
+    import re
+
+    from flask import g, render_template
+
+    from foms.services.order_draft_blank import is_blank_draft_data
+    from tests.domains.test_auth_finance import _login, _make_user
+
+    client = app.test_client()
+    _login(client, _make_user("ADMIN", None))
+    version = client.get("/api/erp/shipment-settings").get_json()["version"]
+    assert client.post("/api/erp/shipment-settings",
+                       json={"orderer_options": ["하우드", "AHWI"], "settings_version": version}).status_code == 200
+    with app.test_request_context("/"):
+        g.current_user = None
+        html = render_template("orders/wizard/step1_basic.html", today="2030-01-01")
+        assert re.search(r'id="wiz-orderer" name="orderer" data-wizard-field value="하우드"', html)
+        assert is_blank_draft_data({"orderer": "하우드"}, today_kst="2030-01-01") is True
+        assert is_blank_draft_data({"orderer": "라홈"}, today_kst="2030-01-01") is False

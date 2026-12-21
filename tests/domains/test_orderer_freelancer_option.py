@@ -66,7 +66,7 @@ def _options(html: str, select_id: str) -> list[list[str]]:
 # --------------------------------------------------------------------------
 # 발주사 선택지
 # --------------------------------------------------------------------------
-def test_order_tab_pc_and_mobile_list_active_freelancer_names(app, monkeypatch):
+def test_order_tab_pc_and_mobile_list_only_setting_names_not_freelancers(app, monkeypatch):
     _freelancer(ACTIVE)
     _freelancer(SLEEPING, active=False)
     viewer = _make_user("ADMIN", None)
@@ -79,7 +79,7 @@ def test_order_tab_pc_and_mobile_list_active_freelancer_names(app, monkeypatch):
     selects = _options(html, "erp-orderer-select")
     assert len(selects) == 2, "PC 와 모바일 주문 탭 둘 다 그려져야 한다"
     for values in selects:
-        assert values == ["라홈", "하우드", "숨고", "AHWI", "최진호", ACTIVE]
+        assert values == ["라홈", "하우드", "숨고", "AHWI", "최진호"]   # 켜진 프리랜서도 목록에 없으면 안 붙는다(12-21)
     assert SLEEPING not in html
 
 
@@ -94,14 +94,14 @@ def test_order_tab_without_freelancers_keeps_three_options(app):
     assert selects and all(values == ["라홈", "하우드", "숨고", "AHWI", "최진호"] for values in selects)
 
 
-def test_wizard_step1_lists_active_freelancer_before_custom(app):
+def test_wizard_step1_lists_only_setting_names_before_custom(app):
     _freelancer(ACTIVE)
     _freelancer(SLEEPING, active=False)
     with app.test_request_context("/"):
         g.current_user = None
         html = render_template("orders/wizard/step1_basic.html", today="2030-01-01")
 
-    assert _options(html, "wiz-orderer-mode") == [["라홈", "하우드", "숨고", "AHWI", "최진호", ACTIVE, "__custom__"]]
+    assert _options(html, "wiz-orderer-mode") == [["라홈", "하우드", "숨고", "AHWI", "최진호", "__custom__"]]
 
 
 def test_load_path_matches_any_existing_option():
