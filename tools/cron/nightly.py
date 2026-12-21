@@ -20,6 +20,7 @@ import logging
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
@@ -124,10 +125,120 @@ def run_step(step: NightlyStep, runner: Runner = subprocess.run) -> int:
     return completed.returncode
 
 
+WORKER_KIND = "NIGHTLY_CRON"
+SCHEMA_WAIT_STEP = "schema_wait"
+SCHEMA_WAIT_TIMEOUT_SECONDS = 600
+SENTRY_FLUSH_SECONDS = 5
+
+
+def _sys_path_ready() -> None:
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+
+
+def write_heartbeat(
+    phase: str,
+    failed_steps: Sequence[str],
+    step_count: int,
+    duration_seconds: int | None,
+    started_at: str | None = None,
+) -> None:
+    """밤 작업 하트비트를 쓴다. 실패는 호출한 쪽이 잡는다(단계는 계속 돈다).
+
+    ``started_at``(ISO UTC)은 running 때 싣고 done 때도 그대로 유지한다 — 신선도를 끝낸 시각이 아니라
+    시작한 시각으로 재야, 전날 오래 걸린 작업이 오늘 안 돈 것을 가리지 않는다.
+    """
+    _sys_path_ready()
+    from db import engine
+    from foms.services.sidefx_worker import upsert_heartbeat
+
+    upsert_heartbeat(
+        engine,
+        WORKER_KIND,
+        metadata={
+            "phase": phase,
+            "failed_steps": list(failed_steps),
+            "step_count": step_count,
+            "duration_seconds": duration_seconds,
+            "started_at": started_at,
+        },
+    )
+
+
+def check_schema(runner: Runner = subprocess.run) -> bool:
+    """wait_for_schema 를 자식 프로세스로 돌려 최신이면 True."""
+    command = [
+        sys.executable,
+        str(REPO_ROOT / "tools/ops/wait_for_schema.py"),
+        "--timeout",
+        str(SCHEMA_WAIT_TIMEOUT_SECONDS),
+    ]
+    try:
+        completed = runner(command, cwd=REPO_ROOT, timeout=SCHEMA_WAIT_TIMEOUT_SECONDS + 60, check=False)
+    except (subprocess.TimeoutExpired, OSError):
+        logger.exception("[nightly] schema check could not finish")
+        return False
+    return completed.returncode == 0
+
+
+def report_sentry(message: str) -> None:
+    """Sentry 에 메시지 한 건. 보고 배선이 본 작업을 막으면 안 된다."""
+    try:
+        _sys_path_ready()
+        from foms.services.loop_heartbeat import capture_exception
+
+        capture_exception(message)
+    except Exception:  # noqa: BLE001
+        logger.warning("[nightly] sentry report failed", exc_info=True)
+
+
+def flush_sentry() -> None:
+    try:
+        import sentry_sdk
+
+        sentry_sdk.flush(timeout=SENTRY_FLUSH_SECONDS)
+    except Exception:  # noqa: BLE001
+        logger.warning("[nightly] sentry flush failed", exc_info=True)
+
+
+def _safe_heartbeat(
+    phase: str,
+    failed: Sequence[str],
+    step_count: int,
+    duration: int | None,
+    started_at: str | None = None,
+) -> None:
+    try:
+        write_heartbeat(phase, failed, step_count, duration, started_at=started_at)
+    except Exception:  # noqa: BLE001 - 하트비트가 밤 작업을 막으면 안 된다
+        logger.warning("[nightly] heartbeat write failed phase=%s", phase, exc_info=True)
+        report_sentry(f"nightly heartbeat write failed phase={phase}")
+
+
 def main(steps: Sequence[NightlyStep] = NIGHTLY_STEPS, runner: Runner = subprocess.run) -> int:
     """Run every step in order; one summary line per step, exit 1 if any step failed."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    _sys_path_ready()
+    try:
+        from foms.services.loop_heartbeat import init_sentry_once
+
+        init_sentry_once()
+    except Exception:  # noqa: BLE001
+        logger.warning("[nightly] sentry init failed", exc_info=True)
+    overall_started = time.monotonic()
+    started_at = datetime.now(timezone.utc).isoformat()
+    _safe_heartbeat("running", [], len(steps), None, started_at)
+
     failed: list[str] = []
+    codes: dict[str, int] = {}
+    if not check_schema():
+        failed.append(SCHEMA_WAIT_STEP)
+        logger.error("[nightly] schema not ready — no step was run")
+        _safe_heartbeat("done", failed, len(steps), int(time.monotonic() - overall_started), started_at)
+        report_sentry("nightly failed: schema_wait")
+        flush_sentry()
+        return 1
+
     for step in steps:
         started = time.monotonic()
         code = run_step(step, runner)
@@ -135,8 +246,14 @@ def main(steps: Sequence[NightlyStep] = NIGHTLY_STEPS, runner: Runner = subproce
             "[nightly] step=%s rc=%d elapsed=%.1fs", step.name, code, time.monotonic() - started
         )
         if code != 0:
-            failed.append(step.name)
+            failed.append(f"{step.name}")
+            codes[step.name] = code
     logger.info("[nightly] done steps=%d failed=%s", len(steps), ",".join(failed) or "none")
+    _safe_heartbeat("done", failed, len(steps), int(time.monotonic() - overall_started), started_at)
+    if failed:
+        detail = ", ".join(f"{name}(rc={codes[name]})" for name in failed)
+        report_sentry(f"nightly failed steps: {detail}")
+    flush_sentry()
     return 1 if failed else 0
 
 

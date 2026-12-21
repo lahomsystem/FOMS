@@ -99,6 +99,15 @@ def render_summary(report: dict[str, Any]) -> str:
         mark = "OK" if row["ready"] else f"**{row['reason'].upper()}**"
         lines.append(f"| `{kind}` | {age} | {interval} | {row['limit_seconds']} | "
                      f"{'Y' if row['required'] else '-'} | {mark} |")
+    night = (report.get("kinds") or {}).get("NIGHTLY_CRON")
+    if night:
+        if night.get("age_seconds") is None:
+            lines += ["", "밤 작업: 기록 없음(아직 한 번도 안 돌았거나 하트비트를 못 썼다)"]
+        else:
+            failed = night.get("failed_steps") or []
+            phase = "도는 중" if night.get("phase") == "running" else "끝남"
+            lines += ["", f"밤 작업: {night['age_seconds'] // 60}분 전 {phase} · 실패한 단계 "
+                          + (", ".join(f"`{x}`" for x in failed) if failed else "없음")]
     unknown = report.get("unknown_kinds") or []
     if unknown:
         lines += ["", f"판정 불가 kind: {', '.join('`%s`' % k for k in unknown)} "

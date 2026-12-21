@@ -15,17 +15,21 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import types
 from typing import Any
 
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.ops_worker_heartbeat import summarize_heartbeats
+from foms.services import sidefx_worker
 from foms.services.sidefx_worker import (
     WORKER_KIND_DELIVERY,
     WORKER_KIND_EXPIRY_SCAN,
     WORKER_KIND_GEOCODE_SWEEP,
     WORKER_KIND_NAVER_ORDER_SYNC,
+    WORKER_KIND_NIGHTLY_CRON,
     WORKER_KIND_RETENTION,
     WORKER_KINDS,
 )
@@ -40,8 +44,17 @@ def _obs(**heartbeats: Any) -> dict[str, Any]:
 
 
 def _healthy_outbox() -> dict[str, Any]:
-    """outbox 3종이 모두 신선한 관측치 조각."""
-    return {k: {"age_seconds": 5, "oldest_lag_seconds": 1} for k in WORKER_KINDS}
+    """outbox 3종과 밤 작업이 모두 신선한 관측치 조각(밤 작업은 어젯밤에 깨끗이 끝남)."""
+    hb: dict[str, Any] = {k: {"age_seconds": 5, "oldest_lag_seconds": 1} for k in WORKER_KINDS}
+    hb[WORKER_KIND_NIGHTLY_CRON] = _nightly()
+    return hb
+
+
+def _nightly(age: int = 3600, **meta: Any) -> dict[str, Any]:
+    """밤 작업 관측치 한 줄. 기본은 1시간 전에 실패 없이 끝남."""
+    payload = {"phase": "done", "failed_steps": [], "step_count": 7, "duration_seconds": 400}
+    payload.update(meta)
+    return {"age_seconds": age, "oldest_lag_seconds": None, "metadata": payload}
 
 
 # --------------------------------------------------------------------------- #
@@ -155,7 +168,8 @@ def test_unknown_kind_is_reported_not_swallowed():
 
 def test_expiry_and_retention_are_required_too():
     """필수 kind 는 delivery 하나가 아니다 — 세 개 전부가 fail-closed 대상이다."""
-    hb = {WORKER_KIND_DELIVERY: {"age_seconds": 5, "oldest_lag_seconds": 1}}
+    hb = {WORKER_KIND_DELIVERY: {"age_seconds": 5, "oldest_lag_seconds": 1},
+          WORKER_KIND_NIGHTLY_CRON: _nightly()}
     summary = summarize_heartbeats(_obs(**hb))
     assert set(summary["not_ready"]) == {WORKER_KIND_EXPIRY_SCAN, WORKER_KIND_RETENTION}
 
@@ -217,3 +231,135 @@ def test_an_unjudgeable_kind_blocks_the_verdict():
 
     assert summary["unknown_kinds"] == ["SOME_NEW_LOOP"]
     assert summary["ready"] is False, "판정할 수 없는 신호를 초록으로 넘겼다"
+
+
+# --------------------------------------------------------------------------- #
+# 5. 밤 작업 축 (설계서 2026-12-21 1.6)
+# --------------------------------------------------------------------------- #
+def _without_nightly() -> dict[str, Any]:
+    hb = _healthy_outbox()
+    del hb[WORKER_KIND_NIGHTLY_CRON]
+    return hb
+
+
+def test_nightly_missing_row_is_not_ready():
+    """밤 작업 행이 없으면 not-ready — 안 돈 날을 잡는다."""
+    summary = summarize_heartbeats(_obs(**_without_nightly()))
+    assert summary["ready"] is False
+    assert WORKER_KIND_NIGHTLY_CRON in summary["not_ready"]
+    assert any(f["kind"] == WORKER_KIND_NIGHTLY_CRON for f in summary["failures"])
+
+
+def test_nightly_silent_over_25_hours_is_not_ready():
+    hb = _healthy_outbox()
+    hb[WORKER_KIND_NIGHTLY_CRON] = _nightly(age=25 * 3600 + 1)
+    summary = summarize_heartbeats(_obs(**hb))
+    assert summary["ready"] is False
+    assert summary["kinds"][WORKER_KIND_NIGHTLY_CRON]["reason"] == "stale"
+    assert any(f["check"] == "heartbeat_fresh" and f["kind"] == WORKER_KIND_NIGHTLY_CRON
+               for f in summary["failures"])
+
+
+def test_nightly_failed_step_is_not_ready_and_named():
+    hb = _healthy_outbox()
+    hb[WORKER_KIND_NIGHTLY_CRON] = _nightly(failed_steps=["purge_cs_edit_photos"])
+    summary = summarize_heartbeats(_obs(**hb))
+    assert summary["ready"] is False
+    assert WORKER_KIND_NIGHTLY_CRON in summary["not_ready"]
+    assert any("purge_cs_edit_photos" in str(f["detail"]) for f in summary["failures"])
+
+
+def test_nightly_running_over_90_minutes_is_not_ready():
+    hb = _healthy_outbox()
+    hb[WORKER_KIND_NIGHTLY_CRON] = _nightly(age=90 * 60 + 1, phase="running",
+                                            duration_seconds=None)
+    summary = summarize_heartbeats(_obs(**hb))
+    assert summary["ready"] is False
+    assert any(f["check"] == "nightly_running_too_long" for f in summary["failures"])
+
+
+def test_nightly_running_under_90_minutes_is_still_ready():
+    """음성 대조군 — 돌기 시작한 지 얼마 안 됐으면 빨갛지 않다."""
+    hb = _healthy_outbox()
+    hb[WORKER_KIND_NIGHTLY_CRON] = _nightly(age=600, phase="running", duration_seconds=None)
+    summary = summarize_heartbeats(_obs(**hb))
+    assert summary["ready"] is True
+    assert summary["failures"] == []
+
+
+def test_nightly_clean_run_is_ready():
+    """정상 대조군 — 어젯밤 깨끗이 끝났으면 ready."""
+    summary = summarize_heartbeats(_obs(**_healthy_outbox()))
+    assert summary["ready"] is True
+    assert summary["kinds"][WORKER_KIND_NIGHTLY_CRON]["failed_steps"] == []
+
+
+# --------------------------------------------------------------------------- #
+# 6. 밤 작업 신선도는 시작 시각(started_at)부터 잰다
+#
+# 끝(done) 하트비트를 쓴 시각으로 재면, 전날 50분 넘게 걸린 작업이 오늘 안 돌아도 03:50 점검
+# (UTC 18:50)에 90000초 안이라 초록으로 나왔다.
+# --------------------------------------------------------------------------- #
+_CHECK_AT = dt.datetime(2026, 12, 21, 18, 50)  # 점검 시각(UTC naive)
+
+
+def _observe_nightly(monkeypatch, *, last_heartbeat_at, metadata):
+    """DB 없이 collect_readiness_observations 를 돌려 밤 작업 한 줄을 판정한다."""
+    row = types.SimpleNamespace(worker_kind=WORKER_KIND_NIGHTLY_CRON, last_heartbeat_at=last_heartbeat_at,
+                                oldest_lag_seconds=None, metadata_json=metadata)
+
+    class _Session:
+        def query(self, *_a):
+            return types.SimpleNamespace(all=lambda: [row])
+
+    monkeypatch.setattr(sidefx_worker, "oldest_pending_lag_seconds", lambda *_a, **_k: None)
+    monkeypatch.setattr(sidefx_worker, "dead_count", lambda *_a, **_k: 0)
+    obs = sidefx_worker.collect_readiness_observations(_Session(), now=_CHECK_AT)
+    return summarize_heartbeats(obs)["kinds"][WORKER_KIND_NIGHTLY_CRON], obs
+
+
+def _payload(started_at):
+    payload = {"phase": "done", "failed_steps": [], "step_count": 7, "duration_seconds": 3600}
+    if started_at is not None:
+        payload["started_at"] = started_at
+    return payload
+
+
+def test_nightly_took_60_minutes_yesterday_and_did_not_run_today_is_red(monkeypatch):
+    """전날 02:00 KST 에 시작해 60분 걸려 끝났고 오늘은 안 돌았다 — 점검 시각에 빨강이어야 한다."""
+    started = dt.datetime(2026, 12, 20, 17, 0)
+    done = started + dt.timedelta(minutes=60)
+    entry, _ = _observe_nightly(monkeypatch, last_heartbeat_at=done,
+                                metadata=_payload(started.replace(tzinfo=dt.timezone.utc).isoformat()))
+    assert entry["age_seconds"] == 25 * 3600 + 50 * 60
+    assert entry["ready"] is False and entry["reason"] == "stale"
+
+
+def test_same_row_without_started_at_still_judged_from_last_heartbeat(monkeypatch):
+    """대조군 — started_at 이 없는 옛 행은 예전대로 끝 하트비트부터 잰다(지금까지의 동작 그대로)."""
+    done = dt.datetime(2026, 12, 20, 18, 0)
+    entry, _ = _observe_nightly(monkeypatch, last_heartbeat_at=done, metadata=_payload(None))
+    assert entry["age_seconds"] == 24 * 3600 + 50 * 60
+    assert entry["ready"] is True
+
+
+def test_nightly_that_ran_today_is_green_with_started_at(monkeypatch):
+    """음성 대조군 — 오늘 02:00 KST 에 시작해 끝났으면 started_at 이 있어도 초록이다."""
+    started = dt.datetime(2026, 12, 21, 17, 0)
+    entry, _ = _observe_nightly(monkeypatch, last_heartbeat_at=started + dt.timedelta(minutes=30),
+                                metadata=_payload(started.isoformat() + "Z"))
+    assert entry["age_seconds"] == 1 * 3600 + 50 * 60
+    assert entry["ready"] is True
+
+
+def test_nightly_unparseable_or_later_started_at_falls_back_to_last_heartbeat(monkeypatch):
+    done = dt.datetime(2026, 12, 21, 18, 0)
+    for bad in ("not-a-date", 12345, "2026-12-21T19:00:00+00:00"):
+        entry, _ = _observe_nightly(monkeypatch, last_heartbeat_at=done, metadata=_payload(bad))
+        assert entry["age_seconds"] == 50 * 60
+
+
+def test_started_at_is_only_used_for_the_nightly_kind():
+    done = dt.datetime(2026, 12, 21, 18, 0)
+    meta = {"started_at": "2026-12-01T00:00:00+00:00"}
+    assert sidefx_worker.heartbeat_age_seconds(WORKER_KIND_DELIVERY, done, meta, _CHECK_AT) == 50 * 60

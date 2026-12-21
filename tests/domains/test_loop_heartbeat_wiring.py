@@ -196,6 +196,32 @@ def test_helper_swallows_failure_but_leaves_a_warning_and_a_sentry_event(monkeyp
     assert captured == [True], "Sentry 로 안 갔다"
 
 
+def test_helper_touches_the_alive_file_even_when_the_db_write_fails(monkeypatch, tmp_path):
+    """감독자의 멈춤 감시(설계서 2026-12-21 3.5 ③) — DB 가 멎어도 "프로세스는 돈다" 는 보여야 한다."""
+    def _boom(*args, **kwargs):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(loop_heartbeat, "upsert_heartbeat", _boom)
+    monkeypatch.setattr(loop_heartbeat, "capture_exception", lambda *a, **k: None)
+    monkeypatch.setenv(loop_heartbeat.ALIVE_DIR_ENV, str(tmp_path))
+
+    assert loop_heartbeat.emit_heartbeat(engine, "CS_LOOP", metadata={"interval_seconds": 900}) is False
+    alive = pathlib.Path(loop_heartbeat.alive_file_path(str(tmp_path), "CS_LOOP"))
+    assert alive.exists(), "DB 쓰기 실패에 '살아 있음' 파일까지 안 남았다"
+    assert alive.read_text(encoding="ascii") == "900", "감독자가 신고 간격으로 예산을 잡는다"
+
+
+def test_helper_writes_no_alive_file_without_the_supervisor_env(monkeypatch, tmp_path):
+    """음성 대조군 — 감독자 밖(web · 시험 · cron)에서는 아무 파일도 만들지 않는다."""
+    monkeypatch.setattr(loop_heartbeat, "upsert_heartbeat", lambda *a, **k: None)
+    monkeypatch.delenv(loop_heartbeat.ALIVE_DIR_ENV, raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    assert loop_heartbeat.emit_heartbeat(engine, "CS_LOOP") is True
+    assert loop_heartbeat.touch_alive_file("CS_LOOP") is False
+    assert list(tmp_path.iterdir()) == []
+
+
 # --------------------------------------------------------------------------- #
 # 3. 루프 3종 — 스윕이 터진 tick 도 하트비트를 남긴다
 # --------------------------------------------------------------------------- #
@@ -450,3 +476,20 @@ def test_rq_worker_class_wraps_rq_heartbeat():
     runner = _load(_RQ_RUNNER)
     order = runner.HeartbeatWorker.__mro__
     assert order.index(runner.HeartbeatWorkerMixin) < order.index(runner.Worker)
+
+
+def test_nightly_cron_kind_is_registered_with_a_25_hour_budget():
+    """밤 작업 종류가 등록부에 있고, 예산은 25시간 · 간격 신고 없음 · cron 표시."""
+    spec = WORKER_KIND_SPECS[sidefx_worker.WORKER_KIND_NIGHTLY_CRON]
+    assert sidefx_worker.WORKER_KIND_NIGHTLY_CRON == "NIGHTLY_CRON"
+    assert spec.max_heartbeat_age == 90000
+    assert spec.service == sidefx_worker.SERVICE_CRON
+    assert spec.scan_lag_limit is None and spec.outbox_scoped is False
+
+
+def test_every_registered_kind_names_its_service():
+    """새 종류를 등록하며 "어느 서비스 것인가" 를 안 달면 빨개진다 — 정지 감시 목록이 이 표시에서 나온다."""
+    for kind, spec in WORKER_KIND_SPECS.items():
+        assert spec.service in sidefx_worker.SERVICES, (
+            f"{kind} 에 service 표시(worker/sidefx/cron)가 없다 — 정지 감시가 못 본다")
+    assert set(sidefx_worker.kinds_for_service("sidefx")) == set(sidefx_worker.WORKER_KINDS)
