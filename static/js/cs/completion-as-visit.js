@@ -21,14 +21,15 @@
     var d = new Date(today + 'T00:00:00');
     return ns.shiftIso(today, -((d.getDay() + 6) % 7));
   }
-  /** day: 'all' = 이번 주(월~일), 날짜 = 그날, 빈 값 = 불러온 전부. */
+  /** 날짜 iso 가 고른 날에 드는가 — day: 'all' = 이번 주(월~일), 날짜 = 그날, 빈 값 = 언제든. */
+  ns.isoInDay = function (iso, day) {
+    if (!day) return true;
+    if (!iso) return false;
+    var start = weekStart((ns.state || {}).today);
+    return day === 'all' ? iso >= start && iso <= ns.shiftIso(start, 6) : iso === day;
+  };
   function visitsOn(day) {
-    var today = (ns.state || {}).today;
-    return ns.visitList().filter(function (v) {
-      if (!day) return true;
-      if (day === 'all') return v.visit_date >= weekStart(today) && v.visit_date <= ns.shiftIso(weekStart(today), 6);
-      return v.visit_date === day;
-    });
+    return ns.visitList().filter(function (v) { return ns.isoInDay(v.visit_date, day); });
   }
   ns.visitCount = function (iso) { return visitsOn(iso).length; };
   /** 시공 줄 묶음에 AS 방문 줄을 합쳐 끝난 날 늦은 순으로 놓는다(같은 날은 시공 줄이 먼저). */
