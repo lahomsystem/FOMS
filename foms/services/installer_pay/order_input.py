@@ -10,7 +10,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from foms.services.installer_pay.as_cases import as_cases_from_structured
 from foms.services.installer_pay.line_types import ItemIn, OrderIn
 from foms.services.installer_pay.names import norm_name
-from foms.services.installer_pay.remake_lines import remake_visits_from
+from foms.services.installer_pay.remake_lines import remake_item_keys, remake_visits_from
 from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.shipment.item_workers import clean_names, day_item_names, order_names, stored_map
@@ -169,4 +169,4 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
                    workers_changed=changed,
                    main_workers=() if changed else tuple(main_names(sd)),
                    as_cases=as_cases_from_structured(sd, str(status or "")),
-                   remake_visits=remake_visits_from(sd, order_dates or fallback))
+                   remake_visits=remake_visits_from(sd, order_dates or fallback), remake_items=remake_item_keys(sd))

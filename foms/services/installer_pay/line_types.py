@@ -127,6 +127,7 @@ class OrderIn:
     main_workers: tuple[str, ...] = ()              # 본 시공자 칸(``shipment.main_installers``, 없고 칸을 안 비웠으면 지금 칸) — 칸이 바뀐 옛 주문은 비움
     as_cases: tuple["AsCase", ...] = ()             # AS 건 표(AS 상태 주문만 — :mod:`as_cases`)
     remake_visits: tuple["RemakeVisit", ...] = ()   # 재시공 재방문(취소 건 뺌 — :mod:`remake_lines`)
+    remake_items: frozenset[str] = frozenset()      # 재시공으로 접수된 품목 열쇠('uid:…' · 'ref:…') — 처음 시공비 절반
 
 
 @dataclass(frozen=True)
@@ -295,6 +296,7 @@ class ProductLine:
     category_picked: bool = False
     category_pick_entry_id: Optional[int] = None
     price_label: Optional[str] = None         # 크기별 값으로 셈했으면 그 근거 글('가로 1800 · 기본 + 1자')
+    remake_half: bool = False                 # 재시공 품목 — 처음 시공한 날 시공비는 절반(사장님 12-21, :mod:`remake_lines`)
 
     @property
     def countable(self) -> bool:
