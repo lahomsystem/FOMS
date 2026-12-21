@@ -51,6 +51,7 @@ from foms.services.channel_dispatch import dispatch_order_event
 from foms.services.channel_policy import (
     MAX_MANUAL_ATTACHMENTS,
     ChannelGroupRetiredError,
+    ChannelGroupUnconfiguredError,
     get_routing_group_id,
 )
 from foms.services.orders.revision import execute_order_mutation
@@ -540,6 +541,10 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
 
         try:
             group_id = get_routing_group_id('manual', {'push_kind': push_kind})
+        except ChannelGroupUnconfiguredError as exc:
+            msg = f'{exc.env_name} 환경변수가 설정되지 않았습니다.'
+            logger.warning("[채널톡 수동푸쉬] 방 번호 미설정 — 안 보냄 (env=%s, push_kind=%s)", exc.env_name, push_kind)
+            return {'success': False, 'message': msg, 'error': msg}, 503
         except ChannelGroupRetiredError as exc:
             logger.info("[채널톡 수동푸쉬] retired group blocked (group_id=%s, push_kind=%s)", exc.group_id, push_kind)
             return {
@@ -857,11 +862,11 @@ def api_channel_push_manual():
     ERP Beta 수동 채널톡 푸쉬.
 
     push_kind에 따라 변환 텍스트 + 해당 분류 첨부파일만 채널톡 그룹으로 전송합니다.
-        - measurement(영발 PUSH): 실측 첨부 → 영발 그룹(209990)
-        - measure_room(실측 PUSH): 실측 첨부 → 실측 그룹(229923)
+        - measurement(영발 PUSH): 실측 첨부 → 영발 그룹(CHANNEL_GROUP_MEASUREMENT)
+        - measure_room(실측 PUSH): 실측 첨부 → 실측 그룹(CHANNEL_GROUP_MEASURE_ROOM)
         - drawing(발주 PUSH): 도면 첨부 → 도면 그룹(229625)
         - as(AS PUSH): AS 첨부 → AS 그룹(230351)
-        - drawing_room(도면방 PUSH): 현재 전달본 도면 → 도면방 그룹(230331),
+        - drawing_room(도면방 PUSH): 현재 전달본 도면 → 도면방 그룹(CHANNEL_GROUP_DRAWING_ROOM),
           본문·첨부 모두 서버 조립
 
     Request JSON:
@@ -1097,7 +1102,7 @@ def api_channel_push_estimate():
     견적서 미리보기는 라이브 폼 데이터(수동행·컬럼폭 포함)로 클라이언트가 html2canvas로
     렌더하므로 서버 재현이 불가능하다. 따라서 클라이언트가 캡처한 PNG를 multipart로 업로드받아
     스토리지(R2/S3)에 저장하고, 그 presigned URL을 첨부로 견적서 그룹(push_kind='estimate',
-    CHANNEL_GROUP_ESTIMATE, 미설정 시 230395)으로 전송한다.
+    CHANNEL_GROUP_ESTIMATE, 미설정이면 안 보냄)으로 전송한다.
 
     Request (multipart/form-data):
         order_id (int): 주문 ID
@@ -1140,6 +1145,10 @@ def api_channel_push_estimate():
 
         try:
             group_id = get_routing_group_id('manual', {'push_kind': 'estimate'})
+        except ChannelGroupUnconfiguredError as exc:
+            msg = f'{exc.env_name} 환경변수가 설정되지 않았습니다.'
+            logger.warning("[채널톡 견적서푸쉬] 방 번호 미설정 — 안 보냄 (env=%s)", exc.env_name)
+            return jsonify({'success': False, 'message': msg, 'error': msg}), 503
         except ChannelGroupRetiredError as exc:
             logger.info("[채널톡 견적서푸쉬] retired group blocked (group_id=%s)", exc.group_id)
             return jsonify({

@@ -44,6 +44,8 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 _db_url = os.environ.get("DATABASE_URL", "").strip()
 assert_not_postgresql(_db_url, context="pytest session (tests/conftest.py)")
 os.environ["SECRET_KEY"] = "test-secret-key"
+# 서버 주소는 코드에 기본값이 없다 — 시험은 가짜 주소를 깐다(없는 경우 시험은 monkeypatch.delenv).
+os.environ.setdefault("FOMS_BASE_URL", "https://foms.test")
 
 from sqlalchemy import text
 

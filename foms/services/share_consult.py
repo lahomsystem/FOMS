@@ -22,13 +22,13 @@ import datetime
 import hashlib
 import hmac
 import logging
-import os
 import re
 import secrets
 from typing import Any, NamedTuple, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.platform.base_url import get_base_url
 from foms.services import channel_client
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as share_service
@@ -192,9 +192,19 @@ def _revoked_by_staff(session, request_event: OrderEvent) -> bool:
             .count() > 0)
 
 
+class BaseUrlMissingError(RuntimeError):
+    """서버 주소(FOMS_BASE_URL)가 없어 고객 링크를 만들 수 없다."""
+
+
 def _public_url(token: str) -> str:
-    """고객 열람 주소(``/s/<토큰>``). 웹 요청 밖(워커)이라 url_for 대신 기준 주소로 만든다."""
-    base = os.environ.get("FOMS_BASE_URL", "https://lahom-production.up.railway.app").rstrip("/")
+    """고객 열람 주소(``/s/<토큰>``). 웹 요청 밖(워커)이라 url_for 대신 기준 주소로 만든다.
+
+    Raises:
+        BaseUrlMissingError: ``FOMS_BASE_URL`` 이 없다(코드에 기본 주소를 두지 않는다).
+    """
+    base = get_base_url()
+    if not base:
+        raise BaseUrlMissingError("FOMS_BASE_URL is not set")
     return f"{base}/s/{token}"
 
 
@@ -275,7 +285,10 @@ def _send_link_message(brand: str, user_chat_id: str, message: LinkMessage,
 
 
 def _order_url(order_id: int) -> str:
-    base = os.environ.get("FOMS_BASE_URL", "https://lahom-production.up.railway.app").rstrip("/")
+    """담당자 메모에 붙이는 주문 주소. 서버 주소가 없으면 링크 대신 주문 번호만 적는다."""
+    base = get_base_url()
+    if not base:
+        return f"(서버 주소 미설정 — 주문 {int(order_id)})"
     return f"{base}/erp/orders/{int(order_id)}"
 
 
@@ -353,6 +366,14 @@ def handle_user_chat_message(session, payload: dict[str, Any],
                             f"더 필요하면 담당자가 직접 보내 주세요.\n{_order_url(order.id)}", channel_id)
         return "limit"
 
+    if not get_base_url():
+        # 고객에게 갈 링크를 만들 수 없다 — 링크 글을 보내지 않고 기록만 남긴다(횟수도 쓰지 않는다).
+        session.rollback()
+        logger.error("[상담 먼저] FOMS_BASE_URL 없음 — 링크 글을 보내지 않음 order=%s chat=%s",
+                     order.id, user_chat_id)
+        _note(user_chat_id, f"[FOMS 자동] 서버 주소 설정이 없어 링크를 못 만들었어요. "
+                            f"담당자가 직접 보내 주세요.\n{_order_url(order.id)}", channel_id)
+        return "send_failed"
     try:
         links = _issue_links(session, order, str(consult.get("docs") or "drawing"))
     except share_service.SnapshotTooLargeError:

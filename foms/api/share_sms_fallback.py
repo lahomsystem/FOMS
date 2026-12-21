@@ -20,6 +20,7 @@ from typing import Any, Callable, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.api import share as share_api
+from foms.platform.base_url import get_base_url
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as share_service
 from foms.services import share_consult
@@ -89,6 +90,9 @@ def _send_link_sms(session, event: OrderEvent, now: datetime.datetime) -> dict[s
     if not from_phone:
         return {"status": "skipped", "reason": "not_configured"}
 
+    if not get_base_url():
+        # 서버 주소가 없으면 고객 링크를 만들 수 없다 — 링크 문자는 보내지 않고 건너뜀으로 남긴다.
+        return {"status": "skipped", "reason": "base_url_missing"}
     kind = str(payload.get("kind") or "drawing")
     try:
         snapshot = (share_service.build_estimate_snapshot(order)
