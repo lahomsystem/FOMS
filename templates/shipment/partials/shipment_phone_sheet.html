@@ -50,8 +50,8 @@
         <span>영업<b>{% if _p.manager and _p.manager_tel %}<a href="tel:{{ _p.manager_tel }}">{{ _p.manager }}</a>{% else %}{{ _p.manager or '-' }}{% endif %}</b></span>
         {#- 도면 담당 이름을 누르면 전화(출고 설정 도면담당자 전화번호 — 사장님 2026-12-21). 번호가 없으면 글자만. -#}
         <span>도면<b>{% for _dn in _p.drawing_managers %}{% if _p.drawing_tels.get(_dn) %}<a href="tel:{{ _p.drawing_tels[_dn] }}">{{ _dn }}</a>{% else %}{{ _dn }}{% endif %}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</b></span>
-        {#- 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시'). 고르기 단추는 전체 목록(_p.workers) 그대로. -#}
-        <span>시공<b{% if not (_p.workers_ours or _p.workers_out) %} class="is-miss"{% endif %}>{% if _p.workers_ours or _p.workers_out %}{{ _p.workers_ours|join(', ') }}{% if _p.workers_out %}{{ ' · ' if _p.workers_ours }}외주 {{ _p.workers_out|join(', ') }}{% endif %}{% else %}미정{% endif %}</b></span>
+        {#- 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시'). 고르기 단추는 전체 목록(_p.workers) 그대로. 우리 시공자 이름은 출고 설정 전화가 있으면 눌러 전화(2026-12-21). -#}
+        <span>시공<b{% if not (_p.workers_ours or _p.workers_out) %} class="is-miss"{% endif %}>{% if _p.workers_ours or _p.workers_out %}{% for _wn in _p.workers_ours %}{% if _p.worker_tels.get(_wn) %}<a href="tel:{{ _p.worker_tels[_wn] }}">{{ _wn }}</a>{% else %}{{ _wn }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% if _p.workers_out %}{{ ' · ' if _p.workers_ours }}외주 {{ _p.workers_out|join(', ') }}{% endif %}{% else %}미정{% endif %}</b></span>
         {%- if phone_assign %}
         {#- 시공자 고르기 — PC · 태블릿 이름판(tablet-ship-assign.js)을 폰에서는 아래에서 올라오는 시트로. 사람 목록 · 권한은 화면 뿌리(data-ship-people · data-ship-can-assign). 제품이 둘 이상이면 제품마다 단추. -#}
         {#- 본 시공자 줄(AS 받은 끝난 주문의 시공 줄)은 data-ship-main-row — 저장이 본 시공자 칸만 고친다(main_row, 사장님 2026-12-17). -#}

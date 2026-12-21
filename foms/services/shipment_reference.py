@@ -332,14 +332,20 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
             raise ShipmentReferenceSchemaError(
                 f"시공자 이름은 {_MAX_WORKER_NAME_LEN}자 이하여야 합니다."
             )
+        phone = str((entry.get("phone") if is_dict else "") or "").strip()
+        if len(phone) > 50:
+            raise ShipmentReferenceSchemaError("시공자 전화번호는 50자 이하여야 합니다.")
         if name in seen:
             continue
         seen.add(name)
-        out.append({
+        row: dict[str, Any] = {
             "name": name,
             "capacity": _coerce_worker_capacity(entry.get("capacity") if is_dict else None),
             "off_dates": _normalize_off_dates(entry.get("off_dates") if is_dict else None),
-        })
+        }
+        if phone:  # 시공자 전화(사장님 2026-12-21) — 있을 때만
+            row["phone"] = phone
+        out.append(row)
     return out
 
 
