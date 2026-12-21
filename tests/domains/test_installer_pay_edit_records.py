@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from foms.services.installer_pay.days import DayOverride, compute_days, person_totals
+from foms.services.installer_pay.days import DayOverride, Extra, compute_days, person_totals
 from foms.services.installer_pay.item_picks import CategoryPick, WorkerPick
 from foms.services.installer_pay.lines import AsConfirm, LineOverride, build_lines
 from foms.services.installer_pay.month_extras import _missing_entry_ids, decorate_people
@@ -80,6 +80,17 @@ def test_day_fill_and_freight_overrides_keep_their_records():
     decorate_people(people, _meta(7, 8))
     [day] = people[0]["days"]
     assert day["fill_override_record"] == _record(7) and day["freight_override_record"] == _record(8)
+
+
+def test_extra_carries_its_memo_to_the_screen():
+    """추가 금액에 적은 메모(까닭)가 내역 줄에 보이도록 화면으로 넘어간다(사장님 12-21)."""
+    lines = build_lines(M, [od(1, it("a", 1, ("김일",)))], roster=ROSTER, config=CONFIG)
+    days, _ = compute_days(lines, config=CONFIG, distances_m={1: 10_000},
+                           extras=[Extra(D, "김일", 1, None, amount=50_000, entry_id=6)])
+    people = _people_rows(lines, days, person_totals(lines, days, workers=CONFIG["workers"]), {})
+    decorate_people(people, _meta(6))
+    [extra] = people[0]["days"][0]["extras"]
+    assert extra["reason"] == "까닭6" and extra["amount"] == 50_000
 
 
 def test_old_closed_copy_asks_for_the_new_entry_ids():
