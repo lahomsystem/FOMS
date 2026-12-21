@@ -15,13 +15,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/cs"
-SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-desk.js", "completion-viewer.js", "completion-feed.js"]
+SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-desk.js", "completion-viewer.js", "completion-remake.js", "completion-feed.js"]
 
 
 def test_feed_counts_finished_construction_before_as_as_done() -> None:
     src = (JS / "completion-feed.js").read_text(encoding="utf-8")
     assert "o.status === 'AS_RECEIVED' && !!o.completed_at" in src
-    assert "function isDone(o) { return !!DONE[o.status] || mainFinished(o); }" in src
+    # 2026-12-21 사장님 "AS, 재시공 등 완전 완료가 아닌 건 별도 탭으로" — [끝남] 탭(isDone)은 AS · 재시공을 빼고,
+    # 관리자 · PC 완료 칸(mainFinished)은 위 규칙 그대로 시공 사진을 보인다.
+    assert "function isDone(o) { return !!DONE[o.status] && !o.remake; }" in src
     assert len(src.splitlines()) <= 300
 
 

@@ -39,9 +39,9 @@
   if (focusOrderParam && !(!searchQ && ns.openPhoneFocus && ns.openPhoneFocus(focusOrderParam, mineParam))) { apiParams.set('focus_order', focusOrderParam); if (pageParams.get('from_alert') === '1') apiParams.set('from_alert', '1'); }  // 폰은 목록 평소대로 + 그 집 사진 창만 바로 연다 · 알림으로 오면 협력사 거르기를 쉰다
   if (mineParam) apiParams.set('mine', mineParam);
 
-  /** AS 접수라도 본 시공을 끝냈으면(완료 시각이 있으면) 완료 쪽에도 넣는다 — 시공 사진이 보여야 한다(2026-12-18 사장님). */
-  function mainFinished(o) { return o.status === 'COMPLETED' || o.status === 'CS' || (o.status === 'AS_RECEIVED' && !!o.completed_at); }
-  function isDone(o) { return !!DONE[o.status] || mainFinished(o); }
+  /** 관리자 · PC 완료 칸은 시공 뒤 AS 접수도 넣어 시공 사진을 보인다(12-18). [끝남] 탭은 AS · 재시공이 열린 집을 뺀다(12-21 사장님). */
+  function mainFinished(o) { return !o.remake && (o.status === 'COMPLETED' || o.status === 'CS' || (o.status === 'AS_RECEIVED' && !!o.completed_at)); }
+  function isDone(o) { return !!DONE[o.status] && !o.remake; }
   function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
   ns.isDone = isDone; ns.isAsOpen = isAsOpen;
 
@@ -52,7 +52,7 @@
     return String(o.construction_iso || '').slice(0, 10) || (o.completed_at || '').slice(0, 10);
   }
   ns.doneIso = doneIso;
-  function doneToday(o) { return isDone(o) && doneIso(o) === state.today; }
+  function doneToday(o) { return (isDone(o) || mainFinished(o)) && doneIso(o) === state.today; }
   ns.dayWord = function (iso) {
     if (!iso) return '-';
     if (iso === state.today) return '오늘';
@@ -95,7 +95,7 @@
     var firstCount = view === 'sales'
       ? state.orders.filter(function (o) { return isDone(o) && o.this_week; }).length
       : state.orders.filter(doneToday).length;
-    var counts = { today: firstCount, week: firstCount, as: ns.asOpenList().length, done: ns.doneList().length };
+    var counts = { today: firstCount, week: firstCount, as: ns.asOpenList().length, remake: ns.remakeList ? ns.remakeList().length : 0, done: ns.doneList().length };
     box.querySelectorAll('[data-tab]').forEach(function (btn) {
       var key = btn.getAttribute('data-tab');
       var num = btn.querySelector('.foms-cmp-tab__num');
@@ -192,9 +192,9 @@
     renderTabs();
     renderRing();
     var box = document.getElementById('erp-completion-list');
-    if (box) box.innerHTML = view === 'boss' ? bossHtml() : view === 'sales' ? salesHtml() : fieldHtml();
+    if (box) box.innerHTML = (view === 'boss' ? bossHtml() : view === 'sales' ? salesHtml() : fieldHtml()) + (ns.remakeHtml ? ns.remakeHtml(view, state.tab) : '');
     var more = el('[data-cmp-more]');
-    if (more) more.hidden = view === 'boss' || state.olderLoaded || (view === 'sales' && state.tab !== 'done') || state.tab === 'as' || !!searchQ;
+    if (more) more.hidden = view === 'boss' || state.olderLoaded || (view === 'sales' && state.tab !== 'done') || state.tab === 'as' || state.tab === 'remake' || !!searchQ;
   }
 
   function renderAll() {

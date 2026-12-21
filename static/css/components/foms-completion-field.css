@@ -26,6 +26,9 @@
   --cmp-alert-ink: #9e1a60;
   --cmp-alert-box: #fff3f5;
   --cmp-wait: #6fa3ee;
+  --cmp-remake: #f5a524;
+  --cmp-remake-soft: #ffe6bf;
+  --cmp-remake-ink: #8a4b00;
   --cmp-shadow: 0 1px 2px rgba(76, 62, 140, 0.06), 0 6px 18px rgba(76, 62, 140, 0.07);
   color: var(--cmp-ink);
   letter-spacing: -0.01em;
@@ -172,7 +175,7 @@
 /* 고르는 띠: 시안 ① 33-42 */
 .foms-cmp-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 8px;
   border-radius: 22px;
@@ -210,6 +213,7 @@
 }
 .foms-cmp-tab[data-tab='as'] .foms-cmp-tab__dot { background: var(--cmp-alert); }
 .foms-cmp-tab[data-tab='done'] .foms-cmp-tab__dot { background: var(--cmp-done); }
+.foms-cmp-tab[data-tab='remake'] .foms-cmp-tab__dot { background: var(--cmp-remake); }
 .foms-cmp-tab.is-active {
   background: var(--cmp-primary);
   color: #ffffff;
@@ -330,6 +334,7 @@ body.erp-mobile-v2-layout .foms-cmp .foms-mobile-queue-list,
   min-width: 0;
 }
 .foms-cmp-card.is-as { box-shadow: inset 0 4px 0 var(--cmp-alert), var(--cmp-shadow); }
+.foms-cmp-card.is-remake { box-shadow: inset 0 4px 0 var(--cmp-remake), var(--cmp-shadow); }
 .foms-cmp-card.is-tight { gap: 8px; }
 .foms-cmp-card__top {
   display: flex;
@@ -390,6 +395,11 @@ body.erp-mobile-v2-layout .foms-cmp .foms-mobile-queue-list,
 .foms-cmp-chip.is-alert {
   background: var(--cmp-alert-soft);
   color: var(--cmp-alert-ink);
+}
+/* 재시공 칩 — 주황 파스텔(AS 분홍 · 끝남 초록과 갈라 보이게, 2026-12-21) */
+.foms-cmp-chip.is-remake {
+  background: var(--cmp-remake-soft);
+  color: var(--cmp-remake-ink);
 }
 
 .foms-cmp-thumbs {
@@ -511,6 +521,7 @@ body.erp-mobile-v2-layout .foms-cmp .foms-mobile-queue-list,
 }
 .foms-cmp-list.is-done-top { box-shadow: inset 0 4px 0 var(--cmp-done), var(--cmp-shadow); padding-top: 4px; }
 .foms-cmp-list.is-as-top { box-shadow: inset 0 4px 0 var(--cmp-alert), var(--cmp-shadow); padding-top: 4px; }
+.foms-cmp-list.is-remake-top { box-shadow: inset 0 4px 0 var(--cmp-remake), var(--cmp-shadow); padding-top: 4px; }
 .foms-cmp-row {
   display: flex;
   align-items: center;

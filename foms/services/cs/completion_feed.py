@@ -9,12 +9,13 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable
 
-from sqlalchemy import or_
+from sqlalchemy import false, or_
 
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.as_schedule_link import read_as_visit_date
+from foms.services.orders import remake_state as rs
 from foms.services.orders.item_construction_done import remaining_summary
 from foms.services.shipment.main_installers import has_main, main_names
 from models import Order, OrderConstructionAttempt
@@ -30,6 +31,14 @@ RECENT_DAYS = 30
 # 이번 주 집계 — 끝남 · AS · 남음 갈래(시안 ① 44-65, ⑤ 고리).
 DONE_STATUSES = frozenset({"CS", "COMPLETED", "AS_COMPLETED"})
 AS_OPEN_STATUSES = frozenset({"AS_RECEIVED"})
+# 재시공 칸 상태 말 — 기사님 폰 카드(construction/partials/mobile_site_card.html)와 같은 말.
+REMAKE_STATUS_WORDS = {
+    rs.RECEIVED: "접수",
+    rs.DRAWING_FIX: "도면 고치는 중",
+    rs.TO_FACTORY: "제작 대기",
+    rs.MAKING: "제작 중",
+    rs.MADE: "제작 완료",
+}
 _WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
 
 
@@ -60,17 +69,46 @@ def recent_cutoff_iso(today: datetime.date) -> str:
 def apply_period(query: Any, *, older: bool, today: datetime.date) -> Any:
     """최근 30일(기본) 또는 그보다 지난 것(``older``)으로 거른다.
 
-    기준은 시공일(``erp_construction_date``, 색인)이다. 가야 할 AS(``AS_RECEIVED``)는 시공일과
-    상관없이 늘 최근 쪽에 보인다 — 지난달 시공한 집 AS 가 목록에서 빠지면 안 된다.
+    기준은 시공일(``erp_construction_date``, 색인)이다. 가야 할 AS(``AS_RECEIVED``)와 열린 재시공은
+    시공일과 상관없이 늘 최근 쪽에 보인다 — 지난달 시공한 집 AS · 재시공이 목록에서 빠지면 안 된다.
     """
     cutoff = recent_cutoff_iso(today)
     as_open = Order.status.in_(tuple(AS_OPEN_STATUSES))
+    remake_open = remake_open_clause()
     if older:
         return query.filter(
             ~as_open,
+            ~remake_open,
             or_(Order.erp_construction_date.is_(None), Order.erp_construction_date < cutoff),
         )
-    return query.filter(or_(as_open, Order.erp_construction_date >= cutoff))
+    return query.filter(or_(as_open, remake_open, Order.erp_construction_date >= cutoff))
+
+
+def remake_open_clause() -> Any:
+    """재시공이 열린 주문 조건 — 평면 칸(``remake_status``, 부분 색인)은 열린 값일 때만 채워진다.
+
+    재시공 스위치가 꺼져 있으면 아무 주문도 고르지 않는다(완료 탭에 재시공 칸을 싣지 않는다).
+    """
+    if not rs.enabled():
+        return false()
+    return Order.remake_status.isnot(None)
+
+
+def remake_view(sd: Any, today: datetime.date) -> dict | None:
+    """완료 탭 재시공 칸 — 열린 재시공이 없거나 스위치가 꺼졌으면 None."""
+    card = rs.card_view(sd)
+    if not card:
+        return None
+    status = card.get("status") or ""
+    visit = card.get("visit_date") or ""
+    items = [str(name).strip() for name in (card.get("items") or []) if str(name or "").strip()]
+    return {
+        "status": status,
+        "label": REMAKE_STATUS_WORDS.get(status, "접수"),
+        "items_text": " · ".join(items),
+        "visit_date": visit,
+        "visit_label": day_label(visit, today) if visit else "",
+    }
 
 
 def week_range(today: datetime.date) -> tuple[datetime.date, datetime.date]:
@@ -138,7 +176,7 @@ def worker_names(sd: dict) -> list[str]:
 
 
 def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: datetime.date) -> dict:
-    """목록 한 줄에 더하는 칸(주소 · 전화 · 기사 · 완료 시각 · AS 날짜 · 못 끝낸 것)."""
+    """목록 한 줄에 더하는 칸(주소 · 전화 · 기사 · 완료 시각 · AS 날짜 · 못 끝낸 것 · 재시공)."""
     sd = _ensure_dict(sd)
     site = sd.get("site") or {}
     address = site.get("address_full") or site.get("address") or getattr(order, "address", None) or ""
@@ -161,6 +199,7 @@ def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: dat
         "as_visit_date": as_visit,
         "as_visit_label": day_label(as_visit, today) if as_visit else "",
         "this_week": _in_week(construction_iso, today),
+        "remake": remake_view(sd, today),
     }
 
 
@@ -222,6 +261,7 @@ __all__ = [
     "AS_OPEN_STATUSES",
     "DONE_STATUSES",
     "RECENT_DAYS",
+    "REMAKE_STATUS_WORDS",
     "VIEW_BOSS",
     "VIEW_FIELD",
     "VIEW_SALES",
@@ -232,6 +272,8 @@ __all__ = [
     "latest_attempts",
     "people_options",
     "recent_cutoff_iso",
+    "remake_open_clause",
+    "remake_view",
     "row_extras",
     "view_forces_mine",
     "week_range",

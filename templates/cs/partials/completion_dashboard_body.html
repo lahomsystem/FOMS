@@ -59,7 +59,7 @@
       </div>
       {% else %}
       <div class="foms-cmp-tabs" data-cmp-tabs>
-        {% set cmp_tabs = [('week', '이번 주'), ('as', 'AS'), ('done', '끝남')] if cmp_view == 'sales' else [('today', '오늘'), ('done', '끝남'), ('as', 'AS')] %}
+        {% set cmp_tabs = [('week', '이번 주'), ('as', 'AS'), ('remake', '재시공'), ('done', '끝남')] if cmp_view == 'sales' else [('today', '오늘'), ('done', '끝남'), ('as', 'AS'), ('remake', '재시공')] %}
         {% for key, label in cmp_tabs %}
         <button type="button" class="foms-cmp-tab{{ ' is-active' if loop.first else '' }}" data-tab="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
           <span class="foms-cmp-tab__label">{{ label }}</span>
