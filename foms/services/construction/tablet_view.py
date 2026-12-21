@@ -23,6 +23,7 @@ from foms.services.construction.drawing_glance import drawing_glance
 from foms.services.construction_dashboard_display import DRAWING_WAIT_LABEL, MEASURE_WAIT_LABEL
 from foms.services.construction.tablet_first import (
     DAY_ROWS_CAP,
+    REMAKE_KIND,
     fetch_day_orders,
     fetch_undated_orders,
     parse_day,
@@ -32,6 +33,7 @@ from foms.services.construction.tablet_first import (
 )
 from foms.services.construction.tablet_first_cells import _time_fields
 from foms.services.datetime_kst import get_today_kst
+from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR, ROW_IS_AS_ATTR, as_hides_main_flow, is_as_status
 from models import OrderScheduleDate
 
@@ -87,6 +89,21 @@ def resolve_focus_day(db: Any, order_id: int, today: datetime.date | None = None
         if visits:
             return visits[0]
     return upcoming[0] if upcoming else days[-1]
+
+
+def day_row_kinds(db: Any, order_id: int, day: str) -> tuple[bool, bool] | None:
+    """그날 그 집 줄 종류 ``(시공 줄, AS 방문 줄)`` — 첫 화면 짝 규칙(``_day_pairs``)과 같은 기준(쿼리 1).
+
+    상세가 주문 상태(``as_hides_main_flow``)만 보고 줄 종류를 정하면, 본 흐름이 열린 AS 접수 집(#2208)의
+    AS 방문 날 상세가 시공 줄로 만들어져 단계가 비고 빈 화면이 떴다(2026-12-21). 그날 줄이 없으면 None.
+    """
+    if not day:
+        return None
+    kinds = {str(k) for (k,) in db.execute(select(OrderScheduleDate.kind).where(
+        OrderScheduleDate.order_id == order_id, OrderScheduleDate.date == day)).all()}
+    cons_kinds = {"construction", REMAKE_KIND} if remake_enabled() else {"construction"}
+    has_cons, has_as = bool(kinds & cons_kinds), "as_visit" in kinds
+    return (has_cons, has_as) if (has_cons or has_as) else None
 
 
 def build_detail(db: Any, *, focus: Any, user: Any, mine_only: bool, partner_org: str,
