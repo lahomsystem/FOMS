@@ -136,6 +136,17 @@ def _drafter_page(client, monkeypatch, people, hv: dict):
     return oid, _page(client, people["drafter"], oid)
 
 
+def test_ready_card_keeps_upload_button_to_fix_after_all_uploaded(client, monkeypatch, people):
+    """12-21 핫픽스 — 다 올린 뒤에도 [최종 도면 올리기]가 남아 고칠 수 있다(전엔 사라져 잠긴 것처럼 보였다)."""
+    oid, soup = _drafter_page(client, monkeypatch, people, _ready())
+    card = soup.select_one('[data-handover-card][data-handover-state="ready"]')
+    labels = [b.get_text(strip=True) for b in card.select(".dw-fh-actions > *")]
+    assert labels[0] == "최종 도면 다시 보기" and labels[-1] == "생산으로 넘기기" and "최종 도면 올리기" in labels
+    up = card.select_one("[data-handover-upload]")
+    assert not up.has_attr("disabled") and up["data-bs-target"] == "#dwTransferModal"
+    assert soup.select_one("#dwTransferModal") is not None
+
+
 def test_wait_card_purple_with_disabled_handover_button(client, monkeypatch, people):
     oid, soup = _drafter_page(client, monkeypatch, people, _hv())
     card = soup.select_one('[data-handover-card][data-handover-state="wait"]')

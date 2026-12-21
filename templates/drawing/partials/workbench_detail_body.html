@@ -1044,20 +1044,18 @@
         {% else %}<span class="dw-fh-card__hint">다 올리면 [생산으로 넘기기]가 켜져요</span>{% endif %}
       </div>
       <div class="dw-fh-actions">
+        {# 다 올린 뒤에도 고칠 수 있게 펜 · 올리기 단추를 남긴다(12-21 핫픽스 — 다 올리면 두 단추가 사라져 고칠 길이 없었다). #}
         {% if hv.ready %}
         <a href="#dw-current-version" class="dw-fh-btn dw-fh-btn--review" data-handover-review>최종 도면 다시 보기</a>
-        <button type="button" class="dw-fh-btn dw-fh-btn--go" data-bar-key="approve_confirm"
-          data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
-        {% else %}
+        {% endif %}
         {% if fp_on %}
         <button type="button" class="dw-fh-btn dw-fh-btn--pen" data-handover-pen data-order-id="{{ order.id }}"
           {% if not (can_transfer and can_open_transfer) %}disabled{% endif %}>펜으로 확인하고 저장</button>
         {% endif %}
         <button type="button" class="dw-fh-btn dw-fh-btn--upload" data-handover-upload
           {% if can_transfer and can_open_transfer %}data-bs-toggle="modal" data-bs-target="#dwTransferModal"{% else %}disabled{% endif %}>최종 도면 올리기</button>
-        <button type="button" class="dw-fh-btn dw-fh-btn--go" disabled data-bar-key="approve_confirm"
+        <button type="button" class="dw-fh-btn dw-fh-btn--go"{% if not hv.ready %} disabled{% endif %} data-bar-key="approve_confirm"
           data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
-        {% endif %}
       </div>
     </div>
   </div>
@@ -1097,7 +1095,7 @@
     </div>
   </div>
   {% endif %}
-  {% if hv_card and not hv.ready and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
+  {% if hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
 
   {% if order_change_events %}
   <section class="dw-order-change-feed" id="dwOrderChangeFeed" aria-label="ERP 주문 변경 이력">
