@@ -207,13 +207,13 @@ def test_regional_completion_rolls_back_all_axes_on_followup_failure(client, mon
     user = _make_user("regional_atomic")
     _login(client, user)
     oid = _regional().id
-    finish = service._finish_regional_logistics
+    finish = service._close_logistics_on_complete
 
     def fail_after_logistics(db, order, actor_id):
         finish(db, order, actor_id)
         raise RevisionError("rollback check")
 
-    monkeypatch.setattr(service, "_finish_regional_logistics", fail_after_logistics)
+    monkeypatch.setattr(service, "_close_logistics_on_complete", fail_after_logistics)
     response = client.post(f"/api/orders/{oid}/cs/complete", json={})
     assert response.status_code == 409
     db_session.expire_all()
