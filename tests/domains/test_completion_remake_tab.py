@@ -149,3 +149,15 @@ def test_done_tab_leaves_out_open_as_and_remake() -> None:
     assert "foms-cmp-chip is-remake" in remake and "진행 중인 재시공이 없습니다" in remake
     css = (ROOT / "static/css/components/foms-completion-field.css").read_text(encoding="utf-8")
     assert ".foms-cmp-chip.is-remake" in css and "repeat(4, minmax(0, 1fr))" in css
+
+
+def test_remake_visible_on_pc_and_above_as_for_boss() -> None:
+    """사장님 12-21 운영 확인: PC 완료 화면에 재시공이 없었고, 관리자 폰은 AS 58건 맨 아래에 묻혔다."""
+    desk = (ROOT / "static/js/cs/completion-desk.js").read_text(encoding="utf-8")
+    assert "['remake', '재시공', asFilter(all, 'remake').length]" in desk
+    assert "if (key === 'remake') return (ns.remakeList ? ns.remakeList() : []).filter(matches);" in desk
+    assert "o.remake ? ns.remakeChip(o)" in desk and len(desk.splitlines()) < 300
+    feed = (ROOT / "static/js/cs/completion-feed.js").read_text(encoding="utf-8")
+    boss = feed[feed.index("function bossHtml()"):feed.index("function renderPhone()")]
+    assert boss.index("ns.remakeHtml('boss')") < boss.index("ns.secHead('AS'")
+    assert "(view !== 'boss' && ns.remakeHtml ? ns.remakeHtml(view, state.tab) : '')" in feed

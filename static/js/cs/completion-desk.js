@@ -19,14 +19,18 @@
     if (!desk.query.trim()) return ns.mainDone(desk.day);
     return ns.withVisits(ns.doneList().filter(function (o) { return o.status !== 'AS_COMPLETED'; })).filter(matches);
   }
-  function deskAs() { return ns.asOpenList().concat(ns.asDoneWeek()).filter(matches); }
-  /** AS 칸 걸러 보기: 날짜 미정 = 접수인데 방문 날짜가 없는 것, 방문 잡힘 = 방문 날짜가 있는 것. 끝난 AS 는 전체에만 보인다. */
+  /** AS 칸 = 고른 날에 방문이 잡혔거나 그날 끝낸 AS 만(사장님 12-21 "그날 방문한 AS 만"). 날짜 미정 AS 는 AS 탭에서 본다.
+   *  찾는 말이 있으면 완료 칸처럼 날짜와 상관없이 찾는다. */
+  function deskAs() {
+    var q = !!desk.query.trim();
+    var open = ns.asOpenList().filter(function (o) { return q || ns.isoInDay(o.as_visit_date ? String(o.as_visit_date).slice(0, 10) : '', desk.day); });
+    var done = ns.doneList().filter(function (o) { return o.status === 'AS_COMPLETED' && (q || ns.isoInDay(ns.doneIso(o), desk.day)); });
+    return open.concat(done).filter(matches);
+  }
+  /** AS 칸 걸러 보기: 방문 잡힘 = 아직 안 끝난 AS. 끝난 AS 는 전체에만 보인다. */
   function asFilter(rows, key) {
-    return rows.filter(function (o) {
-      if (key === 'none') return o.status === 'AS_RECEIVED' && !o.as_visit_date;
-      if (key === 'set') return o.status === 'AS_RECEIVED' && !!o.as_visit_date;
-      return true;
-    });
+    if (key === 'remake') return (ns.remakeList ? ns.remakeList() : []).filter(matches);  // 재시공 = 따로 묶음(사장님 12-21)
+    return rows.filter(function (o) { return key !== 'set' || o.status === 'AS_RECEIVED'; });
   }
 
   function chipFor(o) {
@@ -37,6 +41,7 @@
 
   function subFor(o, kind) {
     var worker = ns.firstWorker(o) || '기사 미정';
+    if (o.remake) return ns.remakeWhen(o) + ' · ' + worker;
     if (kind === 'construction') return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
     if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + worker;
     if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + worker;
@@ -52,7 +57,7 @@
     return '<button type="button" class="foms-cmp-qrow' + (asRow ? ' is-as' : '') + (active ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-cmp-kind="' + (kind || kindOf(o)) + '" data-order-id="' + o.id + '">' +
       '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(o.customer_name) + '</strong> <span>#' + o.id + '</span></span>' +
       '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o, kind)) + '</span></span>' +
-      (kind === 'construction' ? ns.photoChip(o.photo_count || 0) : chipFor(o)) + '</button>';
+      (o.remake ? ns.remakeChip(o) : kind === 'construction' ? ns.photoChip(o.photo_count || 0) : chipFor(o)) + '</button>';
   }
 
   var HEAD = function (title, count) { return '<div class="foms-cmp-qhead"><h2>' + title + '</h2><span>' + ns.esc(count) + '</span></div>'; };
@@ -64,14 +69,15 @@
 
   function asHtml(all) {
     var open = all.filter(function (o) { return o.status === 'AS_RECEIVED'; });
-    var tabs = [['all', '전체', all.length], ['none', '날짜 미정', asFilter(all, 'none').length], ['set', '방문 잡힘', asFilter(all, 'set').length]];
+    var tabs = [['all', '전체', all.length], ['set', '방문 잡힘', asFilter(all, 'set').length], ['remake', '재시공', asFilter(all, 'remake').length]];
+    var rm = desk.as === 'remake';
     var rows = asFilter(all, desk.as);
     var more = rows.length - desk.asShown;
-    return '<div class="foms-cmp-qhead is-as-head"><div class="foms-cmp-qhead__line"><h2>AS</h2><span>접수 ' + open.length + ' · 끝 ' + (all.length - open.length) + '</span></div>' +
+    return '<div class="foms-cmp-qhead is-as-head"><div class="foms-cmp-qhead__line"><h2>' + (rm ? '재시공' : 'AS') + '</h2><span>' + (rm ? '진행 ' + rows.length : '접수 ' + open.length + ' · 끝 ' + (all.length - open.length)) + '</span></div>' +
       '<div class="foms-cmp-aschips">' + tabs.map(function (t) {
         return '<button type="button" class="foms-cmp-aschip" data-cmp-asfilter="' + t[0] + '" aria-pressed="' + (t[0] === desk.as) + '">' + t[1] + ' ' + t[2] + '</button>';
       }).join('') + '</div></div><div class="foms-cmp-scroll">' +
-      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o); }).join('') : '<p class="foms-cmp-empty">AS 가 없습니다</p>') +
+      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o); }).join('') : '<p class="foms-cmp-empty">' + (rm ? '진행 중인 재시공이 없습니다' : desk.day === 'all' ? '이번 주 AS 가 없습니다' : '이날 AS 가 없습니다') + '</p>') +
       '<div class="foms-cmp-more-wrap"><button type="button" class="foms-cmp-more-btn" data-cmp-asmore' + (more > 0 ? '' : ' disabled') + '>' + (more > 0 ? more + '건 더 보기' : '다 봤습니다') + '</button></div></div>';
   }
 
