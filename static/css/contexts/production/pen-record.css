@@ -94,6 +94,15 @@
 .pp-wr { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--pp-pen); cursor: pointer; touch-action: none; }
 .pp-wdot { flex: 0 0 24px; width: 24px; height: 24px; }
 .pp-wdot circle { fill: var(--pp-pen-fg); }
+/* 세로 태블릿(폭 1219 이하) — 도구 · 색 · 굵기 · 저장이 한 줄에 안 들어가 옆으로 잘리던 쓰는 줄만 두 줄로 꺾는다(12-21).
+   단추 글자 · 크기는 그대로. 도구를 바꿔도 그림 칸이 아래위로 안 뛰게 머리 줄 키는 두 줄(96px)로 고정한다.
+   폭 1220 이상(가로 1280 포함) · 보는 줄 · 묻는 줄은 안 바뀐다. 돋보기 칸(.pp-mag) · 안내 글(.pp-ptoast)은 늘어난 머리 줄 아래로 내린다. */
+@media (max-width: 1219px) {
+  .foms-prod-home .pp-pbar:has(> [data-pp-pedit]:not([hidden])) { flex: 0 0 auto; height: auto; min-height: 96px; padding-top: 4px; padding-bottom: 3px; overflow: visible; }
+  .foms-prod-home .pp-pbar > [data-pp-pedit] { height: auto; flex-wrap: wrap; row-gap: 0; align-content: center; }
+  .foms-prod-home .pp-pbar:has(> [data-pp-pedit]:not([hidden])) ~ .pp-ptoast { top: 114px; }
+  .foms-prod-home .pp-pbar:has(> [data-pp-pedit]:not([hidden])) ~ .pp-mag { top: 96px; }
+}
 
 /* ── 쓰는 상태(§6-3) — 아래 줄은 숨고(JS hidden) 그림 칸이 머리 줄 아래를 다 쓴다. 쓰는 층(SVG)은 그림과 같은 자리 · 같은 확대 ── */
 .pp-view--pen .pp-vimg { position: relative; }
