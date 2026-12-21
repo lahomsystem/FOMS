@@ -50,12 +50,12 @@ def test_empty_bar_returned_draws_legacy_cancel_revision(client, monkeypatch, pe
     assert soup.select_one("#btn-confirm-receipt") is None
 
 
-def test_empty_bar_drawing_team_gets_no_legacy_sales_buttons(client, monkeypatch, people):
-    """대조군: 도면팀은 옛 블록 조건(영업 쪽)이 거짓이라 대체 버튼도 없다."""
+def test_empty_bar_drawing_team_gets_only_legacy_customer_ok(client, monkeypatch, people):
+    """도면팀은 옛 블록 대체로 고객컨펌 완료만 받는다(2026-12-21 사장님) — 수정 요청 취소 같은 영업 버튼은 없다."""
     oid = _order(people["drafter"]["id"])
     _inject(monkeypatch, {})
     soup = _page(client, people["drafter"], oid)
-    assert _legacy(soup) == [] and soup.select_one("#btn-confirm-receipt") is None
+    assert _legacy(soup) == ["ok_no_customer"] and soup.select_one("#btn-confirm-receipt") is not None
 
 
 def test_bar_with_sales_keys_never_adds_legacy(client, monkeypatch, people):
@@ -114,12 +114,12 @@ def test_integration_sales_transferred_not_sent(client, people):
 
 @pytest.mark.skipif(not _S1_MERGED, reason="S1 읽기 모델(build_customer_send_view)이 아직 합쳐지지 않았다")
 def test_integration_drawing_team_status_line_not_sent_without_steps(client, people):
-    """S1 합친 뒤 기대값: 도면팀도 '영업 → 고객 · 1차 아직 안 보냄' 한 줄은 보고, 영업용 회차 기록 줄은 안 본다."""
+    """도면팀도 '영업 → 고객 · 1차 아직 안 보냄' 한 줄을 본다. 고객컨펌 완료를 할 수 있어 회차 줄도 본다(12-21)."""
     oid = _order(people["drafter"]["id"])
     soup = _page(client, people["drafter"], oid)
     line = soup.select_one("[data-customer-send-status]")
     assert line is not None and "아직 안 보냄" in line.get_text()
-    assert soup.select_one("[data-customer-send-steps]") is None
+    assert soup.select_one("[data-customer-send-steps]") is not None
 
 
 @pytest.mark.skipif(not _S1_MERGED, reason="S1 읽기 모델(build_customer_send_view)이 아직 합쳐지지 않았다")
@@ -136,4 +136,6 @@ def test_integration_returned_has_no_send(client, people):
 def test_integration_drawing_team_gets_no_sales_buttons(client, people):
     oid = _order(people["drafter"]["id"])
     keys = _bar_keys(_page(client, people["drafter"], oid))
-    assert not (set(keys) & _SALES_KEYS)
+    # 2026-12-21 사장님: 도면팀도 모든 주문의 고객컨펌 완료 — 영업의 보내기 · 수정 요청은 여전히 없다.
+    assert not (set(keys) & (_SALES_KEYS - {"ok", "ok_no_customer"}))
+    assert "ok_no_customer" in keys

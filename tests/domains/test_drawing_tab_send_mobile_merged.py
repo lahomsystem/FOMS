@@ -99,7 +99,8 @@ def test_drawing_team_real_bar_draws_only_fixed_urgent(client, monkeypatch):
     p = _people()
     oid = _status._order(assignees=[p["drafter"]["id"]])
     _, handoff = _mobile(client, monkeypatch, p["drafter"], oid)
-    assert mobile_bar_keys(handoff) == []
+    # 2026-12-21 사장님: 도면팀도 모든 주문의 고객컨펌 완료 — 영업의 보내기 · 수정 요청은 여전히 없다.
+    assert mobile_bar_keys(handoff) == ["ok_no_customer"]
     _assert_urgent_rule(handoff, sent=False)
 
 
