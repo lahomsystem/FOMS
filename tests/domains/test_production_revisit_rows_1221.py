@@ -1,0 +1,211 @@
+"""생산 첫 화면 날짜 탭 — 재시공 · AS 묶음(사장님 2026-12-21 "다 넣는데, 사유를 다 넣어 줘야지 재시공, As 는 별도 섹션으로 나눠 줘").
+
+운영 실측 12/22 장: 출고 탭 17 · 생산 장 머리 '출고 15 · 별도 1'. 차이 둘 = 재시공 재방문일(#6507) · 생산 단계 밖 AS 시공일(#6187).
+장 머리 '출고' · 띠 '전체'에는 더하고, 만들 것 · 막대 · 도면 x/n · 기다림에는 넣지 않는다. 이름은 지어낸 값이다.
+"""
+from __future__ import annotations
+
+import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from foms.services.production import revisit_rows as rr
+from foms.services.production.lang import EN
+from foms.services.production.lang_date import localize_date
+from foms.services.production_home_days import production_home_days
+from foms.services.production.revisit_rows import build_revisit_rows
+from models import Order, OrderScheduleDate
+
+TODAY = datetime.date(2026, 12, 21)
+DAY = datetime.date(2026, 12, 22)
+KEY = DAY.isoformat()
+
+
+def _prod_row(rid: int, *, sep: bool = False) -> dict:
+    """12/22 만들 것 줄(생산 단계) 하나 — 장이 읽는 칸만."""
+    row = {"id": rid, "home_view": "make", "home_stage": "재단", "ship_days": [DAY], "ship_due": DAY, "build_day": DAY,
+           "ship_kind": "시공", "structured_data": {}, "home_steps": [], "customer_name": f"손님{rid}", "v3_product_label": "장롱"}
+    if sep:
+        row["sep"] = {"badges": [{"k": "partner", "w": "협력사 시공"}]}
+    return row
+
+
+def _plain_rows() -> list[dict]:
+    return [_prod_row(100 + i) for i in range(15)] + [_prod_row(200, sep=True)]
+
+
+def _order(oid: int, *, status: str, stage: str, construction=(), visits=(), remake=None, installers=True) -> Order:
+    order = Order(id=oid, customer_name=f"손님{oid}", product="소파", status=status, erp_stage_code=stage)
+    order.structured_data = {"remake": remake} if remake else {}
+    if installers:  # 본 시공자 칸이 적힌 AS 주문은 날짜로 가른다 — 출고 탭이 시공으로 세는 운영 #6187 꼴
+        order.structured_data["shipment"] = {"main_installers": ["고동일"]}
+    order.schedule_dates = ([OrderScheduleDate(kind="construction", date=d) for d in construction]
+                            + [OrderScheduleDate(kind="remake_visit", date=d) for d in visits])
+    return order
+
+
+def _remake_sd(reason="make", note="식탁 다리가 흔들려요", status="MAKING") -> dict:
+    return {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1", "status": status, "reason": reason, "note": note,
+                                                  "items": [{"name": "식탁"}]}]}
+
+
+@pytest.fixture
+def revisit_env(monkeypatch):
+    monkeypatch.setenv("FOMS_REMAKE_ENABLED", "1")
+    monkeypatch.setattr(rr, "current_as_content_text", lambda sd: "  소파 다리   파손\n접수 ")
+    return monkeypatch
+
+
+def _rows(orders, **kw):
+    return build_revisit_rows(orders, TODAY, sep_map={}, **kw)
+
+
+def _orders():
+    remake = _order(6507, status="ORDER_RECEIVED", stage="COMPLETED", visits=[KEY], remake=_remake_sd())
+    asv = _order(6187, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY])
+    return remake, asv
+
+
+def _days(rows, revisit):
+    return production_home_days(rows, TODAY, KEY, revisit_rows=revisit)
+
+
+def _pane(days):
+    return next(b for b in days["strip"] if b["key"] == KEY)
+
+
+def test_pane_head_adds_remake_and_as(revisit_env):
+    """12/22 꼴: 생산 15 + 별도 1 → 재시공 1 + AS 1 을 더해 '출고 17 · 별도 1'. 만들 것은 그대로."""
+    base = _pane(_days(_plain_rows(), None))
+    assert base["ship_head"].startswith("출고 15") and "별도 1" in base["ship_head"]
+    remake, asv = _orders()
+    revisit = _rows([remake, asv])
+    pane = _pane(_days(_plain_rows(), revisit))
+    assert "출고 17" in pane["ship_head"] and "별도 1" in pane["ship_head"], pane["ship_head"]
+    assert pane["ship"] == base["ship"] + 2 and pane["sep"] == base["sep"]
+    assert pane["whole"] == base["whole"] + 2 and pane["total"] == base["total"] + 2
+    assert pane["make"] == base["make"] and pane["segs"] == base["segs"] and pane["bar_rows"] == base["bar_rows"]
+    assert pane["arrival"] == base["arrival"] and len(pane["wait_rows"]) == len(base["wait_rows"])
+    assert [r["id"] for r in pane["remake_rows"]] == [6507] and [r["id"] for r in pane["as_rows"]] == [6187]
+
+
+def test_lines_carry_reasons(revisit_env):
+    """줄마다 사유 — 재시공은 까닭 · 적은 글 · 지금 상태, AS 는 AS 내용 글."""
+    remake, asv = _orders()
+    rows = {r["home_view"]: r for r in _rows([remake, asv])}
+    assert [w["t"] for w in rows["remake"]["why"]] == ["제작 잘못", "식탁 다리가 흔들려요", "만드는 중"]
+    assert [w["raw"] for w in rows["remake"]["why"]] == [False, True, False]
+    assert rows["remake"]["v3_product_label"] == "식탁" and rows["remake"]["customer_name"] == "손님6507"
+    assert [w["t"] for w in rows["asvisit"]["why"]] == ["소파 다리 파손 접수"]
+    assert rows["asvisit"]["id"] == 6187 and rows["asvisit"]["day_label"]
+
+
+def test_remake_visit_on_construction_day_counts_once(revisit_env):
+    """재방문 날 = 그 주문의 생산 줄이 이미 그 장에 있으면(시공일과 같은 날) 새 묶음에 또 넣지 않는다."""
+    remake, asv = _orders()
+    rows = _plain_rows() + [_prod_row(6507)]
+    base = _pane(_days(rows, None))
+    pane = _pane(_days(rows, _rows([remake, asv])))
+    assert pane["remake_rows"] == [] and [r["id"] for r in pane["as_rows"]] == [6187]
+    assert pane["ship"] == base["ship"] + 1
+
+
+def test_same_day_as_and_remake_counted_once(revisit_env):
+    """같은 날 AS 줄로 센 주문은 재시공 줄로 또 세지 않는다."""
+    both = _order(7001, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY], visits=[KEY], remake=_remake_sd())
+    rows = _rows([both])
+    assert [r["home_view"] for r in rows] == ["asvisit"]
+
+
+def test_switch_off_means_no_remake(monkeypatch):
+    """재시공 스위치(FOMS_REMAKE_ENABLED)가 꺼져 있으면 재시공 줄 0 — AS 줄은 그대로."""
+    monkeypatch.delenv("FOMS_REMAKE_ENABLED", raising=False)
+    monkeypatch.setattr(rr, "current_as_content_text", lambda sd: "내용")
+    remake, asv = _orders()
+    rows = _rows([remake, asv])
+    assert [r["home_view"] for r in rows] == ["asvisit"]
+
+
+def test_separate_as_counts_as_sep_not_ship(revisit_env):
+    """별도 시공으로 판정된 AS 줄(sep_count)은 출고가 아니라 '별도'로 센다."""
+    base = _pane(_days(_plain_rows(), None))
+    remake, asv = _orders()
+    revisit = _rows([remake, asv])
+    for r in revisit:
+        r["sep_count"] = r["home_view"] == "asvisit"
+    pane = _pane(_days(_plain_rows(), revisit))
+    assert pane["ship"] == base["ship"] + 1 and pane["sep"] == base["sep"] + 1
+    assert pane["whole"] == base["whole"] + 2
+
+
+def test_days_outside_pane_and_closed_flow_skipped(revisit_env):
+    """내일보다 앞 · 띠 밖 날짜는 안 세고, 본 흐름이 닫힌 옛 AS(출고 탭이 건너뜀)는 줄이 없다."""
+    past = _order(7100, status="AS_RECEIVED", stage="COMPLETED", construction=[TODAY.isoformat()])
+    closed = _order(7101, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY], installers=False)
+    far = _order(7102, status="AS_RECEIVED", stage="COMPLETED", construction=["2027-03-01"])
+    assert _rows([past, closed, far]) == []
+
+
+def test_empty_day_with_only_revisit_not_empty(revisit_env):
+    """재시공 줄만 있는 날도 '이 날은 출고가 없어요'로 비지 않는다(total 에 든다)."""
+    remake, _asv = _orders()
+    pane = _pane(production_home_days([], TODAY, KEY, revisit_rows=_rows([remake])))
+    assert pane["total"] == 1 and pane["make"] == 0 and "출고 1" in pane["ship_head"]
+
+
+def test_english_view_keeps_numbers_and_rows(revisit_env):
+    """영어 보기: 장 머리 숫자가 한글과 같고 새 줄도 깨지지 않는다(낱말 · 이름은 그대로)."""
+    remake, asv = _orders()
+    days = _days(_plain_rows(), _rows([remake, asv], lang=EN))
+    pane = _pane(days)
+    localize_date(days, pane, None, TODAY)
+    assert pane["ship_head"] == "Shipping 17 · Separate 1", pane["ship_head"]
+    remake_row = pane["remake_rows"][0]
+    assert [w["t"] for w in remake_row["why"]] == ["Factory error", "식탁 다리가 흔들려요", "Making"]  # 적은 글은 그대로
+
+
+# --------------------------------------------------------------------------- #
+# 도면 칸(사장님 2026-12-21 "재시공 및 as는 각 각 재시공, as 도면이 따로 들어가야 돼
+# 재시공은 도면이 도면을 수정 해야 되는게 있고, 수정 필요 없는게 있어")
+# --------------------------------------------------------------------------- #
+_FINAL = {"drawing_current_files": [{"key": "dw/a.png"}, {"key": "dw/b.png"}]}
+
+
+@pytest.mark.parametrize("route,status,state,label,n", [
+    (None, "RECEIVED", "wait", "도면팀 확인 전", 0),
+    ("fix", "DRAWING_FIX", "fix", "도면 수정 필요", 0),  # 고치는 중 — 옛 도면을 걸지 않는다
+    ("fix", "TO_FACTORY", "fixed", "고친 도면", 2),
+    ("factory", "MAKING", "keep", "도면 수정 없음", 2),
+])
+def test_remake_drawing_four_ways(route, status, state, label, n):
+    dw = rr.remake_drawing(dict(_FINAL), {"route": route, "status": status})
+    assert (dw["state"], dw["label"], len(dw["files"])) == (state, label, n)
+    assert all(f["url"].startswith("/api/files/view/dw/") for f in dw["files"])
+
+
+def test_as_drawing_rounds_and_none():
+    sd = {"as_drawing": {"rounds": [{"no": 1, "status": "DONE", "files": [{"key": "as/1.png"}]},
+                                    {"no": 2, "status": "CANCELLED", "files": [{"key": "as/x.png"}]}]}}
+    dw = rr.as_drawing(sd, None)
+    assert dw["state"] == "has" and [f["url"] for f in dw["files"]] == ["/api/files/view/as/1.png"]
+    office = [SimpleNamespace(storage_key="as/office.png", thumbnail_key=None)]
+    assert rr.as_drawing({}, office)["files"][0]["url"] == "/api/files/view/as/office.png"
+    assert rr.as_drawing({}, None) == {"state": "none", "label": "AS 도면 없음", "files": []}
+
+
+def test_rows_carry_their_own_drawing(revisit_env):
+    remake = _remake_sd(status="TO_FACTORY")
+    remake["cycles"][0]["route"] = "factory"
+    o1 = _order(1, status="CONSTRUCTION", stage="시공", visits=[KEY], remake=remake, installers=False)
+    o1.structured_data.update(_FINAL)
+    o2 = _order(2, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY])
+    rows = {r["home_view"]: r for r in _rows([o1, o2])}
+    assert rows["remake"]["dw"]["label"] == "도면 수정 없음" and len(rows["remake"]["dw"]["files"]) == 2
+    assert rows["asvisit"]["dw"]["label"] == "AS 도면 없음"
+
+
+def test_same_day_twice_in_schedule_is_one_row(revisit_env):
+    """같은 날 재방문 일정 줄이 둘이어도(화면 확인에서 줄이 두 번 나왔다) 한 줄 · 한 건."""
+    o = _order(1, status="CONSTRUCTION", stage="시공", visits=[KEY, KEY], remake=_remake_sd(), installers=False)
+    assert len(_rows([o])) == 1

@@ -180,5 +180,5 @@ def test_query_counts_stay_with_finished_orders_on_screen(client, cohort, crew):
         _to_construction(order.id)
     after = {name: _q(client, who, url, cookies) for name, (who, url, cookies) in screens.items()}
     assert after == before  # (전체 SQL 수, 표시 줄 표 SQL 수) 탭마다 그대로
-    assert after["mine"][1] == 1 and after["mine"][0] == after["board"][0] - 1  # 표시 줄 한 번 · 판(도면 카드 화면) − 아침 칩
+    assert after["mine"][1] == 1 and after["mine"][0] == after["board"][0] - 2  # 표시 줄 한 번 · 판(도면 카드 화면) − 아침 칩 − 재시공 · AS 묶음 읽기(12-21, 내 공정 탭엔 없다)
     assert len(_ctx(client, kim, MINE)["my_steps"]["done"]) == 2  # 그 한 번에 제작 완료 주문 둘이 실려 왔다
