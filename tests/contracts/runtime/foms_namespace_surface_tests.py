@@ -1246,8 +1246,9 @@ def test_erp_api_modules_use_canonical_erp_permissions_imports() -> None:
         "foms.api.cs.complete": {
             "erp_edit_required": namespaced_erp_permissions.erp_edit_required,
         },
+        # 고객컨펌 완료 문은 ERP 수정 권한에 도면팀을 더한 자기 데코레이터를 쓴다(2026-12-21) — can_edit_erp 를 같은 곳에서 받는다.
         "foms.api.drawing.erp_orders_draftsman": {
-            "erp_edit_required": namespaced_erp_permissions.erp_edit_required,
+            "can_edit_erp": namespaced_erp_permissions.can_edit_erp,
         },
         "foms.api.drawing.erp_orders_drawing": {
             "erp_edit_required": namespaced_erp_permissions.erp_edit_required,
