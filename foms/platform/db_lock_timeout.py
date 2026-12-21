@@ -29,7 +29,7 @@ def is_lock_wait_timeout(exc: BaseException | None) -> bool:
         exc: 잡은 예외.
 
     Returns:
-        DBAPIError 이고 sqlstate 가 55P03 · 57014 이면 True.
+        DBAPIError 이고 PG 오류 코드가 55P03 · 57014 이면 True.
     """
     seen = 0
     current = exc
