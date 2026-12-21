@@ -53,6 +53,9 @@ from foms.services.shipment.phone_rows import day_worker_names
 from foms.services.construction.day_absent import absent_pairs
 from models import Order, OrderScheduleDate
 
+#: 열린 AS 상태 → 카드 띠 글.
+_AS_OPEN_LABEL = {AS_RECEIVED: "AS 접수", AS_IN_PROGRESS: "AS 처리 중"}
+
 __all__ = [
     "AFTER_PHOTOS_REQUIRED",
     "COMPACT_OVER",
@@ -168,6 +171,7 @@ def _raw_card(row: Any) -> dict:
     workers, outsource = split_outsource(day_names, sep_map)
     customer = (sd.get("parties") or {}).get("customer") or {}
     phone = str(customer.get("phone") or getattr(row, "phone", "") or "").strip()
+    as_label = _AS_OPEN_LABEL.get(cycle_status(current_cycle(sd)), "")
     return {
         **view,
         "phone": phone if phone and phone != "-" else "",
@@ -184,7 +188,9 @@ def _raw_card(row: Any) -> dict:
         "day_label": date_label(row.day) if getattr(row, "day", "") else "",
         "as_received_done": bool(str(getattr(row, "as_received_date", None) or "").strip()),
         # 지금 AS 건이 열려 있나(접수 · 진행) — 열린 AS 에는 다시 접수할 수 없다(서버 409). 단추가 창을 열기 전에 알린다.
-        "as_open": cycle_status(current_cycle(sd)) in (AS_RECEIVED, AS_IN_PROGRESS),
+        "as_open": as_label != "",
+        # 열린 AS 를 카드 띠로 따로 적는다(사장님 2026-12-21 "as접수인데 따로 표기해줘야지").
+        "as_label": as_label,
         "packing_split": bool(packing_glance(sd)),
         "remake": remake_card_view(sd),   # 열린 재시공 건(회차 · 상태 · 재방문 날 · 장 이름), 없으면 None
         "day_done": False,
