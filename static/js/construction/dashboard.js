@@ -783,7 +783,7 @@
       const listRes = await fetch(`/api/orders/${orderId}/attachments?category=construction`);
       const listData = await listRes.json();
       if (listData.success && listData.attachments && listData.attachments.length > 0) {
-        const toDelete = listData.attachments.filter(function (a) { return a && a.id && attachmentCanDelete(a); });
+        const toDelete = listData.attachments.filter(function (a) { return a && a.id && !a.is_signature && attachmentCanDelete(a); });
         const deleteResults = await Promise.all(toDelete.map(function (att) {
           return fetch('/api/orders/' + orderId + '/attachments/' + att.id, { method: 'DELETE' });
         }));

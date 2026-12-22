@@ -14,7 +14,7 @@ from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.as_installer_done import installer_done_entry
 from models import OrderAttachment, OrderConstructionAttempt
 
-__all__ = ["build_done_photos"]
+__all__ = ["build_done_photos", "mark_signatures"]
 
 
 def _ids(evidence: Any, key: str) -> set[int]:
@@ -29,6 +29,23 @@ def _view(att: Any) -> dict:
             "thumb_url": "" if is_video else (list_thumb_url(key) or "")}
 
 
+def _evidences(db: Any, order: Any) -> list[dict]:
+    """지금 증빙 + 지난 방문에 봉인된 증빙(나눠 시공 · 재방문). 쿼리 1번."""
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    sealed = db.execute(select(OrderConstructionAttempt.evidence)
+                        .where(OrderConstructionAttempt.order_id == order.id)).scalars()
+    construction = sd.get("construction")
+    live = construction.get("evidence") if isinstance(construction, dict) else None
+    return [ev for ev in (live, *sealed) if isinstance(ev, dict)]
+
+
+def mark_signatures(db: Any, order: Any, items: list[dict]) -> None:
+    """시공 첨부 목록 줄마다 고객 서명인지(``is_signature``) 적는다 — [사진 다시 올리기]가 서명은 지우지 않게(12-22)."""
+    signatures = {ev.get("signature_att_id") for ev in _evidences(db, order)} if items else set()
+    for item in items:
+        item["is_signature"] = item.get("id") in signatures
+
+
 def build_done_photos(db: Any, order: Any) -> list[dict]:
     """'시공완료' 상세의 사진 묶음 ``[{label, photos}]`` — 빈 묶음은 뺀다. 쿼리 2번.
 
@@ -37,14 +54,9 @@ def build_done_photos(db: Any, order: Any) -> list[dict]:
         order: 현장 주문(읽기만 한다).
     """
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    # 나눠 시공 · 재방문 주문은 지난 방문 증빙이 시공 차수에 봉인돼 있다.
-    sealed = db.execute(select(OrderConstructionAttempt.evidence)
-                        .where(OrderConstructionAttempt.order_id == order.id)).scalars()
-    construction = sd.get("construction")
-    live = construction.get("evidence") if isinstance(construction, dict) else None
-    evidences = [live, *sealed]
+    evidences = _evidences(db, order)
     before = set().union(*(_ids(ev, "before") for ev in evidences))
-    signatures = {ev.get("signature_att_id") for ev in evidences if isinstance(ev, dict)}
+    signatures = {ev.get("signature_att_id") for ev in evidences}
 
     as_log_id = str((installer_done_entry(sd, current_cycle(sd)) or {}).get("id") or "")
     wanted = OrderAttachment.category == "construction"

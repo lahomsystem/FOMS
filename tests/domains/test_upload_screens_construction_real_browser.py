@@ -75,6 +75,23 @@ def test_construction_dashboard_phone_reupload(browser, photos, direct) -> None:
     _check(_run_screen(browser, _dashboard_body(direct), [_UP, ("construction/dashboard.js", False)], drive, api=_DASH_API))
 
 
+def test_phone_reupload_keeps_customer_signature(browser, photos) -> None:
+    """[사진 다시 올리기]는 옛 사진만 지우고 고객 서명은 남긴다(2026-12-22)."""
+    deleted: list[str] = []
+
+    def drive(page):
+        page.on("request", lambda r: deleted.append(r.url.rsplit("/", 1)[1]) if r.method == "DELETE" else None)
+        page.click("#btn-reupload")
+        page.set_input_files("#erp-cons-reupload-input", photos)
+        page.click("#erp-cons-reupload-btn", force=True)
+
+    rows = [{"id": 11, "can_delete": True, "is_signature": False}, {"id": 12, "can_delete": True, "is_signature": True},
+            {"id": 13, "can_delete": True}]
+    api = [("GET", r"/api/orders/5/attachments$", {"success": True, "attachments": rows})]
+    _check(_run_screen(browser, _dashboard_body(True), [_UP, ("construction/dashboard.js", False)], drive, api=api))
+    assert sorted(deleted) == ["11", "13"]
+
+
 @pytest.mark.parametrize("direct", _DIRECT, ids=_DIRECT_IDS)
 def test_construction_dashboard_pc_complete_modal(browser, photos, direct) -> None:
     def drive(page):
