@@ -1171,6 +1171,21 @@
 .fph-rvdw.is-none > b { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
 .fph-rvdw > a { color: var(--fph-brand); text-decoration: underline; }
 .fph-rvdw > small { color: var(--fph-text3); font-weight: 700; }
+/* 사장님 2026-12-22 "AS도 생산에서 만들거나 자재를 챙겨야 되니깐 완료 버튼 하나는 만들어": 'AS' 줄 아래 왼쪽 [AS 생산 완료](보라 — AS 묶음 머리와 같은 값) ·
+   한 뒤 '✓ 생산 완료 · 누가 · 언제' + [취소](home_date_macros.fph_asdone · foms-production-as-done.js). PC 줄은 넓은 창(grid)이든 접힌 창(flex)이든 줄 아래 한 줄 */
+.fph-asdone{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:800;font-size:calc(16px * var(--foms-fs, 1));white-space:nowrap;cursor:pointer}
+.fph-asdone svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3}
+.fph-asok{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:calc(15px * var(--foms-fs, 1))}
+.fph-asok b{color:#047857;background:#d1fae5;border-radius:8px;padding:6px 10px;font-weight:800}
+.fph-asok small{color:#475569}
+.fph-asok button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700}
+.fph-asdone-cell{display:flex;align-items:center;margin-top:8px;width:max-content}
+.fph-wi .fph-asdone-cell{flex:0 0 100%;grid-column:1/-1;width:auto;max-width:100%;min-width:0;margin:4px 0 0}
+.fph-wi .fph-asok{flex-wrap:wrap;gap:4px 8px;min-width:0}
+/* 이름 링크 덮개(pc.css .fpc-nm::after)가 줄 전체를 덮는다 — 그 위로 올려야 단추 · 도면 링크가 눌린다 */
+.fpc-r .fph-asdone-cell{grid-column:1/-1;flex:0 0 auto;margin:4px 0 0 2px;position:relative;z-index:1}
+.fpc-r .fph-rvdw > a{position:relative;z-index:1}
+.fph-asdone:disabled, .fph-asok button:disabled { opacity: .6; cursor: progress; }
 a.fpc-who { color: inherit; text-decoration: none; }
 
 /* ── 별도 시공(설계서 2026-12-03-separate-install-count §8 · §9 — ④ 생산 탭, home_date_macros.fph_sep · fph_head · fph_notice ·

@@ -3,6 +3,7 @@
 from foms.api.production.orders import erp_orders_production_bp
 from foms.api.production.factory_done import erp_orders_factory_done_bp  # 공장마다 제작 완료(2026-11-23 §4-14)
 from foms.api.production.date_done import erp_orders_date_done_bp  # 나눠 시공 날짜별 제작 완료(2026-12-17 §9)
+from foms.api.production.as_done import erp_orders_as_done_bp  # 생산 탭 AS 줄 [AS 생산 완료] · [취소](2026-12-22)
 from foms.api.production.drawing_request import erp_orders_drawing_request_bp  # 공장 [도면 수정 요청](2026-11-25 N3, D4)
 from foms.api.production.alarms import production_alarms_bp  # 생산 현장 알람 다시 받기(2026-11-28 §4-4 · 약속 7)
 from foms.api.production.drawing_notes import production_drawing_notes_bp  # 생산 도면 펜 기록(2026-11-28 펜 기록 §8)
@@ -22,7 +23,8 @@ from foms.api.production.lang_reply import register as _register_reply_lang  # n
 _register_reply_lang(erp_orders_production_bp, erp_orders_production_defects_bp, erp_orders_factory_done_bp,
                      production_part_marks_bp, erp_orders_drawing_request_bp, production_drawing_notes_bp)
 
-__all__ = ["erp_orders_date_done_bp", "erp_orders_drawing_request_bp", "erp_orders_factory_done_bp", "erp_orders_production_bp",
+__all__ = ["erp_orders_as_done_bp", "erp_orders_date_done_bp", "erp_orders_drawing_request_bp", "erp_orders_factory_done_bp",
+           "erp_orders_production_bp",
            "erp_orders_production_defects_bp", "production_alarms_bp", "production_drawing_notes_bp", "production_lang_bp",
            "production_materials_bp", "production_part_marks_bp", "production_pen_log_bp",
            "production_pen_rec_bp"]
