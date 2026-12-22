@@ -17,7 +17,7 @@
 - **바꾼 앞선 결정**: 2026-12-02 "지킬 것"의 `checkout --` · DB 쓰기를 위 두 꼴만 푼다. `docs/specs/2026-12-09-prod-readonly-probe_SPEC.md` 5절이 미룬 둘을 다룬다.
 - **지킬 것**: 운영에 닿는 명령의 물음은 그대로다. 세션 폴더에서도 `reset --hard` 는 묻는다. `git stash pop` 은 한 주 뒤 다시 세어 정한다.
 - **되돌리기**: 단위마다 커밋이 따로라 하나씩 revert 한다. post-commit 은 `.git/hooks/post-commit` 도 지운다. 설정 파일은 사본을 뜬 뒤 되돌린다.
-- **영향**: `tools/harness/{deploy_push,rebase_keep,pre_command_head,record_git_commit_ledger,session_commit_ledger,post_rewrite_hook,record_post_commit,session_worktree,guard_policy,shared_checkout_policy,narrow_allow_policy}.py`, `.gitignore`, `AGENTS.md` · 설계서 `docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md`
+- **영향**: `tools/harness/{deploy_push,deploy_push_scope,rebase_keep,rebase_keep_copy,rebase_keep_notice,pre_command_head,record_git_commit_ledger,commit_claim_limit,session_commit_ledger,broken_ledger,post_rewrite_hook,record_post_commit,session_worktree,guard_policy,shared_checkout_policy,narrow_allow_policy}.py`, `.gitignore`, `AGENTS.md` · 설계서 `docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md`
 - **키워드**: deploy_push, rebase abort, rebase-keep, post-commit, 커밋 원장, settings.local.json, guard_policy, stash drop, checkout --, CREATE DATABASE, 헛물음
 
 ### [2026-12-22] Claude 5.6 하네스 검토 뒤 정한 것 — 등급 표시를 지우고, 핫픽스 표시를 넓히고, 일 지키기를 다시 짓는다

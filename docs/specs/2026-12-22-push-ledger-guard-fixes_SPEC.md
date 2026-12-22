@@ -133,7 +133,7 @@
 
 **되돌리는 법**: (가)와 (나)를 커밋 둘로 나눠 따로 revert 할 수 있게 한다. (나)를 되돌릴 때는 `.git/hooks/post-commit` 파일도 지운다. 안 지우면 커밋은 되지만 로그가 쌓인다.
 
-**고칠 양**: (가) 코드 약 20줄 · 시험 약 50줄. (나) 코드 약 170줄 · 시험 약 180줄. 커밋 한 번에 약 0.19초가 더 걸린다(만든 뒤 임시 저장소의 메인 폴더에서 다섯 번씩 두 차례 잰 중앙값: 훅 없음 0.11~0.12초 → 있음 0.30~0.31초. 처음 어림은 0.16초였다). rebase 때도 커밋마다 불리므로, 훅 첫머리에서 `rebase` 줄이면 파이썬을 띄우지 않고 끝낸다.
+**고칠 양**: (가) 코드 약 20줄 · 시험 약 50줄. (나) 코드 약 170줄 · 시험 약 180줄. 커밋 한 번에 0.2~0.3초쯤 더 걸린다(만든 뒤 잰 중앙값. 임시 저장소의 메인 폴더: 훅 없음 0.12~0.16초 → 있음 0.34~0.37초. 작업 폴더 · 실제 크기 원장: 0.17~0.22초 → 0.38~0.55초. 처음 어림은 0.16초였다). cherry-pick 20개를 한꺼번에 하면 1.1초가 5.2초가 된다. rebase 때도 커밋마다 불리므로, 훅 첫머리에서 `rebase` 줄이면 파이썬을 띄우지 않고 끝낸다.
 
 ### 2.3 ③ `.claude/settings.local.json` 이 늘 고쳐진 채 추적된다
 
@@ -333,7 +333,7 @@ B 는 임시 저장소에서 막히는 것을 확인했으므로 A 를 고른다
 - **바꾼 앞선 결정**: 2026-12-02 "지킬 것"의 `checkout --` · DB 쓰기를 위 두 꼴만 푼다. `docs/specs/2026-12-09-prod-readonly-probe_SPEC.md` 5절이 미룬 둘을 다룬다.
 - **지킬 것**: 운영에 닿는 명령의 물음은 그대로다. 세션 폴더에서도 `reset --hard` 는 묻는다. `git stash pop` 은 한 주 뒤 다시 세어 정한다.
 - **되돌리기**: 단위마다 커밋이 따로라 하나씩 revert 한다. post-commit 은 `.git/hooks/post-commit` 도 지운다. 설정 파일은 사본을 뜬 뒤 되돌린다.
-- **영향**: `tools/harness/{deploy_push,rebase_keep,pre_command_head,record_git_commit_ledger,session_commit_ledger,post_rewrite_hook,record_post_commit,session_worktree,guard_policy,shared_checkout_policy,narrow_allow_policy}.py`, `.gitignore`, `AGENTS.md` · 설계서 `docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md`
+- **영향**: `tools/harness/{deploy_push,deploy_push_scope,rebase_keep,rebase_keep_copy,rebase_keep_notice,pre_command_head,record_git_commit_ledger,commit_claim_limit,session_commit_ledger,broken_ledger,post_rewrite_hook,record_post_commit,session_worktree,guard_policy,shared_checkout_policy,narrow_allow_policy}.py`, `.gitignore`, `AGENTS.md` · 설계서 `docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md`
 - **키워드**: deploy_push, rebase abort, rebase-keep, post-commit, 커밋 원장, settings.local.json, guard_policy, stash drop, checkout --, CREATE DATABASE, 헛물음
 ```
 
@@ -341,20 +341,23 @@ B 는 임시 저장소에서 막히는 것을 확인했으므로 A 를 고른다
 
 검토 지적 전량과 처리 결과는 `docs/plans/2026-12-22-push-ledger-guard-fixes-review-ledger.md` 에 있다. 위 2절의 글과 실제 코드가 다른 곳만 여기에 적는다.
 
-**① 푸시 되돌리기 (`rebase_keep.py` 약 300줄 → 490줄)**
+**① 푸시 되돌리기 (모듈 셋: `rebase_keep.py` 세기 · 되돌리기, `rebase_keep_copy.py` 사본 뜨기, `rebase_keep_notice.py` 알림 글)**
 
 - 추적 파일만이 아니라 **되돌릴 때 덮일 추적 밖 파일**(`.gitignore` 에 걸리는 것 포함)도 사본을 뜨고 알린다. 처음 커밋은 추적하는데 deploy 에서 추적을 뺀 파일(③의 설정 파일이 바로 이 꼴)이 말없이 덮이던 것을 막는다.
-- 사본은 한 번만 뜨지 않는다. 잠금(`index.lock`)을 기다릴 때마다 되돌리기 직전에 다시 뜬다.
-- 잠금이 끝내 안 풀리면 `rebase --abort` 로 넘어가지 않는다. 멈춘 채로 두고 남은 명령을 알림에 적는다. `--abort` 는 `reset --merge` 가 잠금 아닌 까닭으로 거절될 때만 쓴다.
-- 멈춘 사이 다른 창이 한 커밋이 폴더에서 빠지면 그 번호와 되살리는 명령(`git cherry-pick`)을 알린다.
+- 사본은 한 번만 뜨지 않는다. 폴더를 바꾸는 명령(`reset --merge` · `rebase --abort`)을 부를 때마다 바로 앞에서 다시 뜬다. **한 번 뜬 사본은 덮지 않는다.** 글이 달라졌으면 그 안의 `_v2/` · `_v3/` … 에 따로 남긴다. 실패한 `reset --merge` 가 폴더를 반쯤 바꿔 놓은 뒤 다시 뜬 사본이 다른 창의 글을 덮던 것을 막는다.
+- 되돌리기 직전에 rebase 가 멈춘 그대로인지 본다. 다른 창이 이어 갔거나 커밋했으면 손대지 않고 알린다.
+- "폴더에 그대로 있습니다"는 지금 폴더의 글을 맨 처음 사본과 견줘 같을 때만 쓴다.
+- 잠금이 끝내 안 풀리면 `rebase --abort` 로 넘어가지 않는다. 멈춘 채로 두고 남은 명령을 알림에 적는다. `--abort` 는 `reset --merge` 가 잠금 아닌 까닭으로 거절될 때만 쓴다. 그것까지 막히면 막은 파일과 할 명령을 적고, `git rebase --abort` 는 쓰지 말라고 알린다.
+- 멈춘 사이 다른 창이 한 커밋이 폴더에서 빠지면 그 번호와 되살리는 명령(`git cherry-pick`)을 알린다. 거꾸로 맞추기를 시작할 즈음 다른 창의 커밋이 가지 끝에 얹혔으면 되돌리기는 끝난 것으로 보고, 그 커밋은 그대로 두라고 알린다.
 - 다른 창이 먼저 시작한 rebase 는 되돌리지 않고 알리기만 한다(exit 2). `git rebase --no-autostash` 로 못 박았다.
 
 **② 커밋 원장**
 
 - 2.2절 "그 밖에 할 일" 3번과 다르다. `post-commit` 이 깔려 있어도 **명령 뒤 훅이 명령 전 HEAD 뒤의 기록을 모두 훑어** 빠진 커밋을 메운다. 창 번호가 없거나 파이썬을 못 찾아 훅이 못 적은 커밋이 영영 빠지던 것을 막는다. 남의 것으로 이미 적힌 커밋은 건너뛰고, rebase 도중의 줄은 뺀다. 명령 전 HEAD 를 모를 때만 merge 와 `cherry-pick --ff` 만 적는다.
-- 아무 데도 안 적힌 커밋이 있으면 다른 창의 `post-commit` 이 적는 중일 수 있어 0.25초씩 네 번까지 기다린 뒤 내 것으로 적는다.
-- 두 창이 같은 폴더에서 3초 안에 잇달아 커밋해 누구 것인지 알 수 없으면 `post-commit` 은 적지 않고 명령 뒤 훅에 맡긴다.
-- 원장을 못 읽었을 때 빈 원장으로 덮어쓰지 않는다. 파일이 없을 때만 빈 원장이고, 1초쯤 다시 읽어도 안 되면 쓰지 않고 `session_commit_ledger.log` 에 남긴다.
+- 아무 데도 안 적힌 커밋이 있으면 다른 창의 `post-commit` 이 적는 중일 수 있어 0.25초씩 네 번까지 기다린다. 그래도 남은 것은 다음을 지켜 적는다(`commit_claim_limit.py`): 화면에 `[가지 번호]` 로 찍힌 커밋은 늘 내 것이다. 그 뒤의 커밋이 다른 창 것이면 적지 않는다. 남은 커밋이 명령에 적힌 커밋 수보다 많으면 하나도 적지 않고 로그에 남긴다. revert · 반복문 · cherry-pick 은 수를 셀 수 없어 한도가 없다.
+- 두 창이 같은 폴더에서 3초 안에 잇달아 커밋해 누구 것인지 알 수 없으면 `post-commit` 은 0.8초까지 원장을 다시 읽어 보고, 그래도 모르면 적지 않고 명령 뒤 훅에 맡긴다. 두 창이 조용한 커밋(`-q`)을 거의 동시에 하면 둘 다 안 적혀 푸시가 멈출 수 있다. 남의 커밋을 내 것으로 적는 것보다 낫다고 보고 고른 쪽이다. 푸시가 멈출 때 로그를 먼저 보라고 알린다.
+- 원장을 못 읽었을 때 빈 원장으로 덮어쓰지 않는다. 파일이 없을 때만 빈 원장이다. 1초쯤 다시 읽어도 열리지 않으면 쓰지 않고 `session_commit_ledger.log` 에 남긴다. 열리는데 내용이 깨졌으면 `session_commit_ledger.json.broken-<때>` 로 옮겨 두고(가장 새 것 다섯 개만) 새로 적는다.
+- 작업 폴더에서 연 창의 커밋도 진짜 메인 폴더 원장에 적는다. 원장 하나를 못 써도 나머지에는 적는다.
 - 훅 셸은 파이썬 말고 아무것도 띄우지 않는다(표시 줄 `v2`). HEAD 기록 읽기와 amend 가르기는 `record_post_commit.py` 가 한다.
 
 **④⑤ 가드**
