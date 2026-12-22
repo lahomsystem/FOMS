@@ -22,11 +22,12 @@ TODAY = datetime.date(2026, 12, 16)
 ADMIN = SimpleNamespace(as_installer=True, name="관리자", username="pg_admin")
 # AS 담당이 아닌 일반 직원(기사 본인) — 화면은 누가 부르든 같은 첫 읽기를 내야 한다.
 STAFF = SimpleNamespace(as_installer=False, name="김대수", username="pg_kim", role="STAFF", team="CS", id=None)
-# 첫 읽기 허용 목록 — 주문 번호와 as_log 가지 하나. 칸을 하나라도 더 싣거나 경로가 바뀌면 깨진다.
-FIRST_READ_COLUMNS = ["orders.id AS orders_id",
-                      "(orders.structured_data -> %(structured_data_1)s) -> %(param_1)s AS anon_1"]
-FIRST_READ_BINDS = ["shipment", "as_log"]
-FIRST_READ_NAMES = ["orders_id", "anon_1"]
+# 첫 읽기 허용 목록 — 주문 번호 · 상태, as_log 와 AS 차수 목록 두 가지. 칸을 하나라도 더 싣거나 경로가 바뀌면 깨진다.
+FIRST_READ_COLUMNS = ["orders.id AS orders_id", "orders.status AS orders_status",
+                      "(orders.structured_data -> %(structured_data_1)s) -> %(param_1)s AS anon_1",
+                      "(orders.structured_data -> %(structured_data_2)s) -> %(param_2)s AS anon_2"]
+FIRST_READ_BINDS = ["shipment", "as_log", "as_lifecycle", "cycles"]
+FIRST_READ_NAMES = ["orders_id", "orders_status", "anon_1", "anon_2"]
 
 
 def _ids(rows):
@@ -117,7 +118,7 @@ def test_first_read_is_only_the_verdict_as_log_for_every_caller(pg_session):
             assert_thin_read(first, columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
             focus = kwargs.get("focus_order_id")
             want = {oid for oid in with_verdict if not focus or oid == focus}
-            got = dict(first.rows)
+            got = {row[0]: row[2] for row in first.rows}
             assert set(got) == want, (user.username, kwargs, sorted(got), sorted(want))
             assert not set(got) & set(outside.values()), (user.username, kwargs)
             assert all(got[oid] == logs[oid] for oid in got), (user.username, kwargs)
@@ -170,13 +171,13 @@ EXPECTED_LINES = {
 WITH_VERDICT_KEYS = {"none", "deleted", "recent", "older", "rounds", "bad_value"}
 
 
-def _real_user(session, username, name, *, as_installer, role):
+def _real_user(session, username, name, *, as_installer, role, team="CS"):
     """화면이 넘기는 것과 같은 진짜 계정 행(``models.User``)."""
     from werkzeug.security import generate_password_hash
 
     from models import User
 
-    user = User(username=username, password=generate_password_hash("x"), role=role, team="CS", name=name)
+    user = User(username=username, password=generate_password_hash("x"), role=role, team=team, name=name)
     user.as_installer = as_installer
     session.add(user)
     session.flush()
@@ -190,7 +191,7 @@ def _order_ids_of(read):
     return sorted(r[pos] for r in read.rows)
 
 
-def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
+def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session, monkeypatch):
     """화면(foms/api/cs/dashboard.py)이 넘기는 그대로 — 진짜 계정 행 · ``view_url`` · 범위 거르기 · 기본값 미리 거르기.
 
     1. 첫 읽기는 허용 목록 그대로이고, DB 가 돌려준 주문은 판정 기록 든 주문뿐이다(미리 거르기가 걸렸다).
@@ -202,11 +203,13 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
     from foms.api.cs import dashboard as dash
     from models import Order
 
+    # 영업 계정이면 프리랜서 설정을 따로 읽는다(요청 안에서는 한 번). 여기서 셀 읽기가 아니라 시험 밖 DB 를 부르므로 끈다.
+    monkeypatch.setattr("foms.services.erp_permissions.is_list_freelancer", lambda _user: False)
     ids = seed_prefilter_samples(pg_session, "PGSCR")
     outside = set(seed_out_of_scope_as_orders(pg_session, "PGSCR").values())
     boss = _real_user(pg_session, "pg_scr_boss", "관리자", as_installer=True, role="ADMIN")
     kim = _real_user(pg_session, "pg_scr_kim", "김대수", as_installer=False, role="STAFF")
-    stranger = _real_user(pg_session, "pg_scr_other", "남남", as_installer=False, role="STAFF")
+    stranger = _real_user(pg_session, "pg_scr_other", "남남", as_installer=False, role="STAFF", team="SALES")
     pg_session.flush()
     verdict_ids = {ids[k] for k in WITH_VERDICT_KEYS}
     only_mine = lambda q: q.filter(Order.id.in_(ids.values()))  # noqa: E731
@@ -231,8 +234,8 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
                 rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(
                     pg_session, user, today=TODAY, scope_filter=scope, view_url=dash._att_view_url, **kwargs))
                 assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
-                assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids & in_scope), label
-                assert not outside & {oid for oid, _log in reads[0].rows}, label
+                assert sorted(row[0] for row in reads[0].rows) == sorted(verdict_ids & in_scope), label
+                assert not outside & {row[0] for row in reads[0].rows}, label
                 if hit_orders:
                     # 사진 읽기는 완료 기록 줄(none)이 이 사람 화면에 실제로 남을 때만 한 번 — 못 보는 줄 때문에 읽지 않는다.
                     photo_reads = 1 if f"asv-{ids['none']}-c1" in want_lines else 0
@@ -286,7 +289,7 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
         rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(
             pg_session, boss, today=TODAY, period=period, view_url=dash._att_view_url))
         assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
-        assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids), period
+        assert sorted(row[0] for row in reads[0].rows) == sorted(verdict_ids), period
         # 완료 기록 줄(none)이 있는 기간만 사진을 묶음으로 한 번 더 읽는다(주문이 많아도 한 번).
         photo_reads = 1 if ids["none"] in hit_orders else 0
         assert len(reads) == 2 + photo_reads, (period, [r.sql for r in reads])
@@ -294,3 +297,16 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
         assert whole_document_refs(reads[1].sql), period
         assert _order_ids_of(reads[1]) == sorted(hit_orders), period
         assert {r["order_id"] for r in rows} == hit_orders, period
+
+
+def test_office_completed_cycle_passes_the_db_filter(pg_session):
+    """사무실이 완료일만 적어 끝낸 AS 는 as_log 가 비어 있다 — 그래도 DB 거르기를 지나 완료한 날에 줄이 된다."""
+    from tests.domains.test_completion_as_cycle_done_rows import add_cycle_order
+
+    done = add_cycle_order(pg_session, "PG차수완료")
+    never = add_cycle_order(pg_session, "PG차수열림", only_open=True)
+    pg_session.flush()
+    for prefilter in (True, False):
+        rows = av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent", prefilter=prefilter)
+        mine = [(r["order_id"], r["visit_date"], r["installer"]) for r in rows if r["order_id"] in (done.id, never.id)]
+        assert mine == [(done.id, "2026-12-10", "가짜이기복")], prefilter

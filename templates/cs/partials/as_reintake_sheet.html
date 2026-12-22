@@ -48,6 +48,12 @@
     </label>
 
     {% if can_edit_erp|default(false) %}
+    <label class="erp-as-reintake-sheet__field" for="erp-as-reintake-worker">
+      <span class="erp-as-reintake-sheet__label">AS 기사</span>
+      <input type="text" id="erp-as-reintake-worker" class="erp-as-reintake-sheet__amount-input" data-as-reintake-worker
+        list="datalist-construction-workers" autocomplete="off" lang="ko" placeholder="미정">
+      <span class="erp-as-reintake-sheet__hint">안 고르면 미정으로 둡니다.</span>
+    </label>
     <label class="erp-as-reintake-sheet__check" for="erp-as-reintake-fault">
       <input type="checkbox" id="erp-as-reintake-fault" data-as-reintake-fault>
       <span class="erp-as-reintake-sheet__check-text">
