@@ -28,6 +28,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+from foms.services.construction.undo import as_register_hook, capture
 from foms.platform.db_lock_timeout import (
     SAVE_FAILED_MESSAGE,
     is_lock_wait_timeout,
@@ -598,12 +599,23 @@ def api_as_register(order_id):
     # 시공이 남은 단계에서 받은 접수는 시공자 칸을 그대로 둔다(옛 규칙 그대로) — 닫기 전에 판정해 넘긴다.
     # 닫은 뒤에 판정하면 단계가 완료라 시공자 칸이 비고, 시공 기사가 완료 탭 · 내 주문에서 자기 주문을 못 본다.
     keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))
+    undo_order, undo_before = _undo_before(order_id, data, construction)
     closed = construction and close_before_as_register(get_db(), order_id, user)
     result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
         keep_workers=bool(keep_workers),
+        undo_hook=as_register_hook(get_db(), undo_order, undo_before, user_id=session.get("user_id"),
+                                   closed=bool(closed)) if undo_before else None,
     )
     return _with_construction_push(order_id, result, user, closed)
+
+
+def _undo_before(order_id, data, construction):
+    """시공 탭에서 한 접수면 [AS 접수 취소]에 쓸 앞 값을 떠 둔다. 반환 ``(order, before)`` 또는 ``(None, None)``."""
+    if not construction and data.get("source_screen") != "erp_construction_dashboard":
+        return None, None
+    order = get_db().get(Order, order_id)
+    return (order, capture(get_db(), order)) if order is not None else (None, None)
 
 
 def _with_construction_push(order_id, result, user, closed=False):
@@ -639,7 +651,7 @@ def drawing_request_round(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
                               actor_label=None, system_text="AS 접수됨", reception_extra=None,
-                              keep_workers=False):
+                              keep_workers=False, undo_hook=None):
     """AS 접수 본체 — 접수 API 와 도면팀 AS 도면 시작(``/drawing/as/start``)이 같이 부른다.
 
     권한은 부르는 쪽이 먼저 판정한다(접수 API = ``erp_construction_edit_required``, AS 도면 시작 =
@@ -657,6 +669,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
             설계서 docs/specs/2026-11-13-partner-as-intake-edit-push_SPEC.md §4.
         keep_workers: 새 건 접수에서도 시공자 칸을 비우지 않는다(시공팀 접수 — 접수 앞에서 시공을 끝내 완료로
             닫은 주문의 시공자 이름을 남긴다. :func:`clears_workers_on_register` 의 ``keep``).
+        undo_hook: 새 건일 때 접수와 같은 거래에서 부르는 ``hook(sd)``(시공 탭 [AS 접수 취소] 기록).
 
     Returns:
         Flask 응답(라우트가 그대로 돌려준다).
@@ -877,6 +890,8 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
             # hook 진입 시점에 새 건이 이미 발급돼 있어 current_cycle 이 그 건이다.
             set_fault(current_cycle(sd), True, by=user_id, at=now.isoformat())
         _record_as_ledger(before_sd, _register_ledger_after(sd))
+        if undo_hook is not None:
+            undo_hook(sd)
 
     def _apply_reregistration(sd: Dict[str, Any], locked: Order) -> None:
         """열린 cycle 이 있는 재접수: 새 cycle 없이 접수 기록만 갱신한다.

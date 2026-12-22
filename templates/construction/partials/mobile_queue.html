@@ -133,7 +133,11 @@
             {% endif %}
           {% endif %}
         {% endif %}
-        {{ render_queue_card_v2(o, can_edit_erp|default(false), task_action, '--construction', o.stage_text or o.stage, task_actions=task_actions) }}
+        {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+        {% set undo_slot %}{% if _can_cons and o.undo %}
+        <button type="button" class="foms-btn foms-btn--secondary foms-btn--sm" data-cons-undo="{{ o.id }}" data-undo-id="{{ o.undo.id }}" data-undo-action="{{ o.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i> {{ o.undo.label }}</button>
+        {% endif %}{% endset %}
+        {{ render_queue_card_v2(o, can_edit_erp|default(false), task_action, '--construction', o.stage_text or o.stage, task_actions=task_actions, aux_slot=undo_slot) }}
       {% endfor %}
     </div>
     {{ render_mobile_pager(_mq_base, _mq_ctx|join('&'), page, total_pages) }}

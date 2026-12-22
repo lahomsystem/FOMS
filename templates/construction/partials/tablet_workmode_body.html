@@ -153,6 +153,8 @@
         {# 열린 재시공이 있으면 서버가 [시공 불가] · [AS 접수] 를 막고, 완료는 재방문 날부터 받는다(폰 카드와 같은 규칙). #}
         {% set _rm = o.remake if (flag_remake|default(false) and o.stage in ('시공대기', '시공중')) else none %}
         <div class="foms-cwork-actionbar">
+          {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+          {% if _can_cons and o.undo %}<button type="button" class="foms-cwork-btn foms-cwork-btn--ghost" data-cons-undo="{{ o.id }}" data-undo-id="{{ o.undo.id }}" data-undo-action="{{ o.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i> {{ o.undo.label }}</button>{% endif %}
           {% if o.stage in ('생산중', 'AS 방문', '도면 대기', '실측 대기') %}
             {# 생산 단계 = '아직 생산 중이에요 · 조립까지 끝남', AS 방문 집 = 'AS 방문 집이에요'(시공 API 로 단계를 바꾸지 않는다, §13.10). #}
             <p class="foms-cwork-note" data-cwork-note>{{ o.tablet_note or '아직 생산 중이에요' }}</p>

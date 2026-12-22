@@ -81,7 +81,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
     ChoiceGroup("shipment", "출고 · 시공", (
         _item("shipment_order_changed", "출고 시공일 변경", "SHIPMENT_ORDER_CHANGED"),
         _item("shipment_load_changed", "상차 공장 바뀜", "SHIPMENT_LOAD_CHANGED"),
-        _item("construction_done", "시공 완료", "CONSTRUCTION_DONE"),
+        _item("construction_done", "시공 완료 · 취소", "CONSTRUCTION_DONE", "CONSTRUCTION_UNDONE"),
         _item("installer_notices", "시공 배정 · 휴무 결과", "INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"),
         _item("installer_pay_answer", "시공비 문의 답(회계팀 답이 왔을 때)", "INSTALLER_PAY_INQUIRY_ANSWERED"),
         _item("partner_construction_requested", "협력사 희망 시공일", "PARTNER_CONSTRUCTION_REQUESTED"),
@@ -135,7 +135,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
 #: 협력사 직원만 받는 알림 — 이 화면에서 고르지 않는다(협력사 관리 화면 몫, 설계서 §4 '빠지는 것').
 PARTNER_ONLY_TYPES = frozenset({
     "PARTNER_NOTICE", "PARTNER_DRAWING_READY", "PARTNER_CONSTRUCTION_DATE", "PARTNER_AS_VISIT",
-    "PARTNER_CONSTRUCTION_DONE",
+    "PARTNER_CONSTRUCTION_DONE", "PARTNER_CONSTRUCTION_UNDONE",
 })
 
 #: 마지막 한 명은 끌 수 없는 관리 줄(사장님 답 2026-12-18 #2) — 켜 둔 활성 관리자가 한 명은 남아야 한다.

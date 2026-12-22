@@ -667,6 +667,10 @@
     content: "\f49e";
   }
 
+  .erp-construction-mobile-v2 .fld-card__sub button[data-cons-undo]::before {
+    content: "\f2ea";
+  }
+
   .erp-construction-mobile-v2 .fld-card__sub button[data-action="constructionFail"]::before {
     content: "\f071";
   }

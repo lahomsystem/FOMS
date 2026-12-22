@@ -60,6 +60,9 @@
     <button type="button" class="fld-rv__btn fld-rv__btn--main erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate">시공 완료</button>
     {%- endif %}
   </div>
+  {%- if can and card.undo %}
+  <div class="fld-card__sub"><button type="button" data-cons-undo="{{ card.id }}" data-undo-id="{{ card.undo.id }}" data-undo-action="{{ card.undo.action }}">{{ card.undo.label }}</button></div>
+  {%- endif %}
 </article>
 {%- endmacro -%}
 {%- macro site_card(card, can=false, compact=false) -%}
@@ -144,7 +147,9 @@
   {%- elif can and card.as_visit and not _as_fin %}
   <a class="fld-card__main" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None, tab='done') }}" data-fld-as-done-go><i class="fas fa-clipboard-check" aria-hidden="true"></i>AS 처리 완료</a>
   {%- endif %}
-  {%- if _pack or _fail_btn or _as_btn or _rm_undo %}
+  {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js) — 글자는 서버가 정한다. -#}
+  {%- set _undo = can and card.undo %}
+  {%- if _pack or _fail_btn or _as_btn or _rm_undo or _undo %}
   <div class="fld-card__sub">
     {%- if _pack %}
     <button type="button" class="fld-card__pack" {% if card.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ card.customer }} 자재 확인">자재 확인</button>
@@ -158,6 +163,9 @@
     <button type="button" data-remake-cancel="{{ _id }}">재시공 취소 · AS 접수</button>
     {%- elif _as_btn %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done and not card.as_completed else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done and not card.as_completed else 'AS 접수' }}</button>
+    {%- endif %}
+    {%- if _undo %}
+    <button type="button" data-cons-undo="{{ card.id }}" data-undo-id="{{ card.undo.id }}" data-undo-action="{{ card.undo.action }}">{{ card.undo.label }}</button>
     {%- endif %}
   </div>
   {%- endif %}

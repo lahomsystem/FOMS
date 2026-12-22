@@ -289,6 +289,12 @@
       "classification": "CANONICAL",
       "owner": "STATE-PROD-01",
       "reason": "생산 탭 AS 줄 [AS 생산 완료] · [취소](사장님 2026-12-22) — AS 기록에 production 한 줄을 쌓는다. deepcopy 사본 재대입 · flag_modified 는 REV-00 execute_order_mutation 콜백 안에서만 한다(행 잠금 · 버전 +1 · 영수증). 지금 상태와 같으면 콜백을 부르지 않는다."
+    },
+    {
+      "path": "foms/services/construction/undo.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 탭 처리 취소(설계서 2026-12-22-construction-undo) — undo_last 는 REV-00 execute_order_mutation(STATE_CONSTRUCTION_UNDO 정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 고친다. record 는 시공 시작 · 끝 · 불가 단추의 REV-00 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. 둘 다 structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
     }
   ]
 }

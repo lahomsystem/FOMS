@@ -26,6 +26,7 @@ from foms.api.construction.orders import (
     _request_hash,
     _scope_hash,
 )
+from foms.services.construction import undo as undo_log
 from foms.services.orders.construction_visit import VISITED_STATUS, split_flow_active
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.orders.state_axes import read_main_stage
@@ -104,6 +105,7 @@ def visit_fail_response(db: Any, order_id: int, *, data: dict[str, Any], user: A
         # 잠근 최신 행으로 다시 본다 — 그사이 [제작 완료] · 다른 창의 [시공 불가] · 완료가 커밋됐으면 쓰지 않는다.
         if not _production_split(o) or _current_attempt(sess, o.id) is None:
             raise _VisitNotOpen()
+        before = undo_log.capture(sess, o)
         stage = read_main_stage(o) or "PRODUCTION"
         attempt_id = _apply_fail_side_effects(sess, o, user, user_id, reason, detail, reschedule_date,
                                               keep_stage=stage)
@@ -113,6 +115,7 @@ def visit_fail_response(db: Any, order_id: int, *, data: dict[str, Any], user: A
                      "reason": f"{reason_label}: {detail}" if detail else reason_label},
             created_by_user_id=user_id,
         ))
+        undo_log.record(sess, o, before, action=undo_log.FAIL, user_id=user_id)
         captured.update(attempt_id=attempt_id, stage=stage)
         return {o.id: [f"ORDER_DETAIL:{o.id}", "ORDERS_INDEX"]}
 

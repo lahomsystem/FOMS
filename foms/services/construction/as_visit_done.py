@@ -10,7 +10,7 @@
 * ``done_office`` — 사무실이 끝낸 건(기사 완료 표시가 없다). 배지 · 완료일만 보이고 단추는 없다.
   표시가 풀린 옛 기사 완료 줄은 이 건의 글이 아니므로 이름 · 글을 싣지 않는다.
 
-기사 완료 건도 쓴 날(KST)이 지나면 사진은 빼고 배지 · 날짜 · 처리 내용만 싣는다.
+기사 완료 건은 날이 지나도 완결 사진까지 싣는다(고치기 · 취소만 그날 — 사장님 2026-12-22).
 접수 글 · 처리 내용은 정리된 HTML 로 저장돼 있어 글로 바꿔 싣는다(템플릿이 한 번 더 이스케이프해도 ``&amp;amp;`` 가 안 되게).
 """
 from __future__ import annotations
@@ -135,11 +135,10 @@ def build_as_done_view(order: Any, user: Any, today: str, attachments: list[Any]
         return view
     log_id = str(entry.get("id") or "")
     can_modify = can_modify_installer_done(sd, user, today)
-    photos: list[dict] = []
-    if cycle.get("completed_date") == today:  # 쓴 날이 지나면 사진은 싣지 않는다(사장님 답 "완료 표시만") — 첨부도 읽지 않는다
-        if attachments is None and db is not None and log_id:
-            attachments = _load_attachments(db, order.id, log_id)
-        photos = _photo_views(attachments or [], log_id)
+    # 완결 사진은 다음 날에도 보인다(사장님 2026-12-22 "다음 날에도 보이기").
+    if attachments is None and db is not None and log_id:
+        attachments = _load_attachments(db, order.id, log_id)
+    photos = _photo_views(attachments or [], log_id)
     view["state"] = STATE_DONE_INSTALLER
     view["done"] = {"log_id": log_id, "date_label": date_label, "by": str(entry.get("by") or "").strip(),
                     "text": _plain(entry.get("text")), "photos": photos}

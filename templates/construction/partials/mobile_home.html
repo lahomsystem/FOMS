@@ -79,6 +79,12 @@
   <p class="fld-dayline"><span>이 날은 시공이 없습니다.</span></p>
   {%- endif %}
 
+  {#- 오늘 [시공 불가]를 눌러 다른 날로 옮긴 집 — 잘못 눌렀으면 여기서 되돌린다(2026-12-22). -#}
+  {%- for f in (cons_phone.failed_today or []) if _can %}
+  <p class="fld-dayline" data-cons-failed="{{ f.id }}"><a href="{{ url_for(_self, focus_order=f.id) }}">{{ f.customer }}</a><span>오늘 시공 불가로 처리했습니다.</span></p>
+  <div class="fld-card__sub"><button type="button" data-cons-undo="{{ f.id }}" data-undo-id="{{ f.undo.id }}" data-undo-action="{{ f.undo.action }}">{{ f.undo.label }}</button></div>
+  {%- endfor %}
+
   {%- if _h.more %}
   <a class="fld-more" href="{{ url_for(_self, view='list', sort='construction_date') }}">이 날 시공이 {{ _h.hidden }}곳 더 있습니다. 전체 목록에서 보세요</a>
   {%- endif %}

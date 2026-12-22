@@ -36,6 +36,7 @@ from foms.services.orders.gate_helpers import idempotency_receipt_exists as _ide
 from foms.services.erp_display import _ensure_dict
 from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
+from foms.services.construction import undo as undo_log
 from db import get_db
 from foms.services.erp_permissions import erp_construction_edit_required
 from foms.services.erp_sync_columns import sync_erp_flat_columns
@@ -240,6 +241,7 @@ def api_construction_start(order_id):
 
         def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
             o = orders[0]
+            before = undo_log.capture(sess, o)
             now = now_utc_naive()
             sd = copy.deepcopy(_ensure_dict(o.structured_data))
             # 이전 attempt evidence 격리: live 블록을 새 attempt 기준으로 초기화.
@@ -247,7 +249,7 @@ def api_construction_start(order_id):
             if not isinstance(construction, dict):
                 construction = {}
                 sd["construction"] = construction
-            construction["evidence"] = _fresh_evidence()
+            construction["evidence"] = undo_log.start_evidence(construction, _fresh_evidence())
             wf = sd.get("workflow") or {}
             hist = wf.get("history") or []
             hist.append({"stage": "PRODUCTION" if production_visit else "CONSTRUCTION",
@@ -270,6 +272,7 @@ def api_construction_start(order_id):
                          "action": "CONSTRUCTION_STARTED"},
                 created_by_user_id=user_id,
             ))
+            undo_log.record(sess, o, before, action=undo_log.START, user_id=user_id, attempt_id=attempt.id)
             captured["attempt_id"] = attempt.id
             return {o.id: []}
 
@@ -414,6 +417,7 @@ def api_construction_complete(order_id):
                     return finish_gate_response(gate)
                 punched.append(gate)
 
+        before = undo_log.capture(db, order)
         try:
             result = transition_order(
                 db, command_id="CONSTRUCTION_COMPLETE", order_id=order_id,
@@ -430,6 +434,7 @@ def api_construction_complete(order_id):
         if not result.replayed:
             _apply_complete_side_effects(db, order, user, user_id, completion_note)
             close_remake_on_complete(order, actor_user_id=user_id)
+            undo_log.record(db, order, before, action=undo_log.COMPLETE, user_id=user_id)
         if override is not None and punched:
             record_admin_override_event(
                 db, order, override=override, gates=punched,
@@ -742,6 +747,7 @@ def api_construction_fail(order_id):
                 db, order_id, data=data, user=user, user_id=user_id, reason=reason, detail=detail,
                 reschedule_date=reschedule_date)
 
+        before = undo_log.capture(db, order)
         try:
             result = transition_order(
                 db, command_id="CONSTRUCTION_REWORK", order_id=order_id,
@@ -760,6 +766,7 @@ def api_construction_fail(order_id):
         if not result.replayed:
             attempt_id = _apply_fail_side_effects(
                 db, order, user, user_id, reason, detail, reschedule_date)
+            undo_log.record(db, order, before, action=undo_log.FAIL, user_id=user_id)
             _audit_construction(
                 order, "CONSTRUCTION_REWORK_REQUESTED", user_id,
                 note=reason_label,

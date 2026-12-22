@@ -20,6 +20,7 @@ from foms.services.orders.remake_state import open_cycle
 TYPE_ASSIGNED = "INSTALLER_ASSIGNED"
 TYPE_DAYOFF_DECIDED = "INSTALLER_DAYOFF_DECIDED"
 TYPE_DONE = "CONSTRUCTION_DONE"
+TYPE_UNDONE = "CONSTRUCTION_UNDONE"
 #: 시공팀에게 푸시로 가는 두 종류(``muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES`` 와 같다 — 시험이 맞춰 본다).
 PUSH_TYPES = frozenset({TYPE_ASSIGNED, TYPE_DAYOFF_DECIDED})
 
@@ -39,6 +40,7 @@ PAY_MINE_URL = "/erp/my-installer-pay"
 TITLE_ASSIGNED = "시공 배정"
 TITLE_DAYOFF = "휴무 신청 결과"
 TITLE_DONE = "시공 완료"
+TITLE_UNDONE = "시공 완료 취소"
 TITLE_PAY_ANSWERED = "시공비 문의에 답이 왔습니다"
 
 _WEEKDAYS = "월화수목금토일"
@@ -123,6 +125,13 @@ def done_message(customer: str, installer_names: Iterable[str], at: datetime.dat
     names = " · ".join(n for n in (str(x or "").strip() for x in installer_names or ()) if n)
     parts = [_cut(customer, 20), f"{names} 기사님" if names else "", f"{at.month}/{at.day} {at:%H:%M}"]
     return "[시공 완료] " + " · ".join(p for p in parts if p)
+
+
+def undone_message(customer: str, who: str, at: datetime.datetime) -> str:
+    """``[시공 완료 취소] 홍길동 · 박준호 님이 취소했습니다 · 12/22 15:40``."""
+    name = str(who or "").strip()
+    parts = [_cut(customer, 20), f"{name} 님이 취소했습니다" if name else "취소했습니다", f"{at.month}/{at.day} {at:%H:%M}"]
+    return "[시공 완료 취소] " + " · ".join(p for p in parts if p)
 
 
 def _pay_line_head(line_ref: Any, with_order: bool = True) -> str:
