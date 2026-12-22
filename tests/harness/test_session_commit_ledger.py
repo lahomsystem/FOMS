@@ -1,9 +1,12 @@
 """session_commit_ledger 단위 테스트."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -172,6 +175,30 @@ def _wait_for(done, seconds: float = 60) -> None:
     while not done():
         assert time.monotonic() < limit, "기다리다 시간이 다 됐다"
         time.sleep(0.01)
+
+
+def test_lock_name_stays_the_same_while_the_ledger_is_replaced(tmp_path) -> None:
+    """원장을 바꿔치기하는 순간에도 잠금 이름이 하나여야 두 창이 같은 잠금을 기다린다."""
+    ledger = _load()
+    path = Path(ledger.ledger_path(str(tmp_path)))
+    path.parent.mkdir(parents=True)
+    done = threading.Event()
+
+    def replace_over_and_over() -> None:
+        while not done.is_set():
+            with contextlib.suppress(OSError):
+                path.with_suffix(".tmp").write_text("{}", encoding="utf-8")
+                os.replace(path.with_suffix(".tmp"), path)
+                path.unlink()
+
+    writer = threading.Thread(target=replace_over_and_over)
+    writer.start()
+    try:
+        names = {ledger._mutex_name(str(path)) for _ in range(3000)}
+    finally:
+        done.set()
+        writer.join()
+    assert len(names) == 1
 
 
 def test_many_processes_writing_at_once_lose_nothing(tmp_path) -> None:

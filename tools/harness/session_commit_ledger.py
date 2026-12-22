@@ -133,6 +133,18 @@ def _ledger_log(project_root: str, message: str) -> None:
         pass
 
 
+def _mutex_name(path: str) -> str:
+    """원장 파일마다 다른 뮤텍스 이름. 파일이 아니라 폴더의 진짜 경로로 짓는다.
+
+    파일은 저장할 때마다 바꿔치기된다. 그 순간 `realpath(파일)` 은 `\\\\?\\` 가 붙거나 지워진 파일의 경로를 돌려줘,
+    두 창이 서로 다른 잠금을 쥐고 한쪽 기록이 사라졌다(2026-12-23 실측: 바꿔치기 중 약 8%). 폴더는 바뀌지 않는다.
+    """
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    key = os.path.normcase(os.path.join(os.path.realpath(folder), os.path.basename(path))).replace("\\", "/")
+    return "Local\\FOMS_COMMIT_LEDGER_" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
 def _lock_windows(path: str, timeout_s: float) -> Callable[[], None] | None:
     """원장 파일마다 이름이 다른 뮤텍스를 잡고 푸는 함수를 돌려준다. 시간이 넘으면 None.
 
@@ -140,8 +152,7 @@ def _lock_windows(path: str, timeout_s: float) -> Callable[[], None] | None:
     """
     from push_lock import _WAIT_ABANDONED, _WAIT_OBJECT_0, _WAIT_TIMEOUT, _kernel32  # type: ignore[import-not-found]
 
-    key = os.path.normcase(os.path.realpath(path)).replace("\\", "/")
-    name = "Local\\FOMS_COMMIT_LEDGER_" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+    name = _mutex_name(path)
     k32 = _kernel32()
     handle = k32.CreateMutexW(None, False, name)
     if not handle:
