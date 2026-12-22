@@ -554,7 +554,7 @@
 .fph-dr.is-focus, .fph-wi.is-focus, .fph-al.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
 .fph-dr.is-chg { border-color: var(--fph-danger); }
 /* 누른 느낌 · 여는 중(사장님 2026-12-22 "한번에 잘 눌러지지가 않아") — 손을 대는 순간 바탕이 바뀌고, 작업 시트가 뜰 때까지 남는다(foms-production-row-return.js) */
-.fph-dr:active, .fph-dr.is-opening, a.fph-wi:active, .fph-wi:has(> .fph-rv__go:active), .fph-wi.is-opening, .fph-qr.is-opening, .fph-nx.is-opening, .foms-prod-home__job:active, .foms-prod-home__job.is-opening { background: var(--fph-brand-50); border-color: var(--fph-brand); box-shadow: 0 0 0 3px var(--fph-brand); }
+.fph-dr:not([data-foms-home-revisit]):active, .fph-dr:has(> .fph-rv__go:active), .fph-dr.is-opening, a.fph-wi:active, .fph-wi:has(> .fph-rv__go:active), .fph-wi.is-opening, .fph-qr.is-opening, .fph-nx.is-opening, .foms-prod-home__job:active, .foms-prod-home__job.is-opening { background: var(--fph-brand-50); border-color: var(--fph-brand); box-shadow: 0 0 0 3px var(--fph-brand); }
 .fpc-r.is-opening { background: var(--fph-brand-50); }
 .fph-dr, a.fph-wi, .fph-rv__go { touch-action: manipulation; }
 .fph-dr__sg { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 6px; border-right: 1px solid var(--fph-line); text-align: center; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.15; color: var(--fph-brand-dark); }
@@ -945,6 +945,11 @@
   .fph-dr__who { padding: 8px 0 2px; }
   .fph-dr__steps { grid-column: 2; }
   .fph-dr__dw { display: none; }
+  .fph-dr.is-asvisit .fph-dr__sg { grid-row: 1 / 4; }
+  .fph-dr.is-asvisit .fph-dr__dw { display: block; grid-column: 2; margin-top: 6px; text-align: left; } /* 폰: AS 도면은 단추 아래 줄에 */
+  .fph-dr .fph-rvdw { justify-content: flex-start; }
+  .fph-dr .fph-asdone-cell, .fph-dr .fph-asok { flex-wrap: wrap; justify-content: flex-start; min-width: 0; max-width: 100%; white-space: normal; }
+  .fph-dr.is-asvisit .fph-dr__steps { min-width: 0; }
   /* 공정 세 칸(R6 · 엣지는 보기만 2026-12-10): 줄 칸 폭을 셋으로 똑같이 나눈다 — 위아래 줄 열이 맞고 넘치는 이름만 말줄임(머리 공정 이름도 같은 셋) */
   .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { width: auto; min-width: 0; }
@@ -1167,9 +1172,15 @@
 /* 재시공 · AS 줄 안쪽: 이름 · 품목 링크(작업 시트)는 줄 칸에 그대로 녹이고, 도면 칸(fph_rvdw)은 상태 글 + 장마다 새 창 링크 */
 .fph-rv__go { display: contents; color: inherit; text-decoration: none; }
 /* 링크가 글자만 감싸 빈 자리 · 사유 글을 누르면 안 열렸다(12-22 "한번에 잘 눌러지지가 않아") — 덮개로 카드 전체가 링크, 도면 링크 · 완료 칸은 그 위 */
-.fph-wi[data-foms-home-revisit] { position: relative; }
+.fph-wi[data-foms-home-revisit], .fph-dr[data-foms-home-revisit] { position: relative; }
 .fph-rv__go::after { content: ""; position: absolute; inset: 0; border-radius: 9px; }
-.fph-wi .fph-rvdw > a, .fph-wi .fph-asdone-cell > * { position: relative; z-index: 1; }
+.fph-wi .fph-rvdw > a, .fph-wi .fph-asdone-cell > *, .fph-dr .fph-rvdw > a, .fph-dr .fph-asdone-cell > * { position: relative; z-index: 1; }
+/* 'AS' 줄(사장님 2026-12-22 "생산>as도 일반 주문 건 처럼 리스트 형태로 해") — 만들 것 줄과 같은 칸. 사유는 줄이지 않고 다 보인다 */
+.fph-dr.is-asvisit .fph-dr__sg { color: #7c3aed; }
+.fph-dr__why { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-wait-700); overflow-wrap: anywhere; }
+.fph-dr .fph-asdone-cell { margin: 0; width: auto; }
+.fph-dr .fph-rvdw { justify-content: flex-end; }
+.fph-dr .fph-rvdw > a { padding: 6px 0; }
 .fph-rvdw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
 .fph-rvdw > b { padding: 0 6px; border-radius: 5px; border: 1px solid currentColor; }
 .fph-rvdw.is-fix > b { background: #fff7ed; color: #7c2d12; border-color: #fb923c; }
