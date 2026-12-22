@@ -11,7 +11,7 @@ import datetime
 from typing import Any, Mapping
 
 from foms.services.files.list_thumb import list_thumb_url
-from foms.services.orders.as_content_text import as_reception_text
+from foms.services.orders.as_content_text import as_factory_text
 from foms.services.orders.as_drawing import as_drawing_files
 from foms.services.orders.schedule_row_kind import SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status
 from foms.services.production.ship_dates import due_day
@@ -34,7 +34,7 @@ def as_sheet_fields(order: Any, sd: Mapping, office_atts: list | None = None) ->
     """
     if not is_as_status(order):
         return {'is_as': False, 'as_content': '', 'as_drawing_count': 0}
-    content = as_reception_text(sd if isinstance(sd, dict) else dict(sd or {}))  # 접수 내용 — 메모는 입금 · 금액 글이 섞여 공장에 안 보인다(12-22 시안 ①)
+    content = as_factory_text(sd if isinstance(sd, dict) else dict(sd or {}))  # 첫 화면 AS 줄 사유와 같은 글 — 접수 내용, 비었으면 돈 글 뺀 메모(12-22)
     return {'is_as': True, 'as_content': content or '', 'as_drawing_count': len(office_atts or []) + len(as_drawing_files(sd))}
 
 
