@@ -47,7 +47,7 @@ _WEEKDAYS = "월화수목금토일"
 
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
 _TAX_LABELS = {TAX_WITHHOLD: "3.3% 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}   # 시안 ⑤ 머리 띠 글 그대로
-_ADJ_WHAT = {"item": "시공", "as": "AS 방문", "day": "그날 최소 자수 채움 · 운임 · 추가"}
+_ADJ_WHAT = {"item": "시공", "manual": "직접 넣은 줄", "as": "AS 방문", "day": "그날 최소 자수 채움 · 운임 · 추가"}
 _KIND_CARRY = "carry"
 
 # --------------------------------------------------------------------------

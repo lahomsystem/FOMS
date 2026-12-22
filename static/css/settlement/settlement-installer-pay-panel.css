@@ -240,3 +240,20 @@
 .foms-settle .s-ipt-row.s-ipt-c6:not(.is-warn):not(.s-ipq-hl) td { background: #fefae8; }
 .foms-settle .s-ipt-row.s-ipt-c7:not(.is-warn):not(.s-ipq-hl) td { background: #f1f2fe; }
 .foms-settle .s-ipt-row.s-ipt-c8:not(.is-warn):not(.s-ipq-hl) td { background: #fbeffd; }
+
+/* ── 직접 넣는 줄(installer-pay-detail-manual.js) — 저장된 줄 · 고치는 줄 · 표 맨 아래 입력 줄 ───────── */
+.foms-settle .s-ip-chip--manual { background: #d6f0fb; color: #0b4f71; border-color: #8cc9e6; }
+.foms-settle .s-ipm-row td { background: #f3fafe; }
+.foms-settle .s-ipm-btns { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.foms-settle .s-ipm-form td { background: #e9f6fd; border-bottom: 0; }
+.foms-settle .s-ipm-form.is-new td { border-top: 2px solid #8cc9e6; }
+.foms-settle .s-ipm-form .s-ip-in { width: 100%; height: 38px; box-sizing: border-box; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ipm-form select.s-ip-in { max-width: 160px; }
+.foms-settle .s-ipm-form [data-ipm="order"] { text-align: left; }
+.foms-settle .s-ipm-who { margin-top: 4px; }
+.foms-settle .s-ipm-act { text-align: right; }
+.foms-settle .s-ipm-save { justify-content: center; margin-bottom: 4px; padding: 0 10px; white-space: nowrap; }
+.foms-settle .s-ipm-save + .s-ipm-save { margin-left: 6px; }
+.foms-settle .s-ipm-note td { padding-top: 0; background: #e9f6fd; }
+.foms-settle .s-ipp-det .s-ipm-bad { font-size: calc(14px * var(--s-fs, 1)); color: #8e1b1b; font-weight: 700; }
+.foms-settle .s-ipa-tbl .s-ipp-col1 { width: 110px; }

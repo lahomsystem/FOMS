@@ -20,10 +20,10 @@ from werkzeug.security import generate_password_hash
 
 from models import Order, User
 from tests.postgres._helpers import ddl_conn, run_migration, time_suffix  # noqa: F401  (fixture)
+from tests.postgres._installer_pay_chain import chain_from, downgrade_chain, upgrade_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "instpay_01_entry_pick_kinds.py"
-NEXT_MIGRATION = ROOT / "migrations" / "versions" / "instpay_02_installer_pay_inquiry.py"
 TABLE = "installer_pay_entries"
 
 
@@ -44,15 +44,14 @@ def _shape(conn) -> tuple[dict, dict]:
 
 
 def test_the_migration_round_trip_restores_the_create_all_shape(ddl_conn):  # noqa: F811
-    module = _load_migration()
+    chain = chain_from(1)  # 뒤 마이그레이션도 종류 제약을 넓히므로 끝까지 내렸다가 끝까지 올린다
+    module = chain[0]
     before = _shape(ddl_conn)
-    run_migration(ddl_conn, module.downgrade)
+    downgrade_chain(ddl_conn, chain)
     down = _shape(ddl_conn)
-    run_migration(ddl_conn, module.upgrade)
-    # 뒤 마이그레이션 instpay_02 가 종류 제약에 ADVANCE 를 더한다 — 모델(create_all)과 견주려면 그 단계까지 올린다.
-    nxt = _load_migration(NEXT_MIGRATION, "instpay_02_pg")
+    upgrade_chain(ddl_conn, chain[:1])
     assert "'ADVANCE'" not in _shape(ddl_conn)[0][module.KIND_CHECK]
-    run_migration(ddl_conn, lambda: nxt._swap_kind_check(nxt.NEW_KINDS))
+    upgrade_chain(ddl_conn, chain[1:])
     after = _shape(ddl_conn)
 
     picks = {name for name, _cols, _where in module.UNIQUE_INDEXES}

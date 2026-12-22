@@ -32,6 +32,7 @@ from foms.services.installer_pay.lines import (
     LinesResult,
     round_won,
 )
+from foms.services.installer_pay.manual_lines import fixed_money
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.sized import house_fill
 
@@ -467,10 +468,9 @@ def person_totals(lines: LinesResult, days: Iterable[DayResult], *,
             p.construction += line.amount
         else:
             p.checks.extend(line.checks)
-    for line in lines.remake_lines:   # 재시공 줄 — 정한 금액만 합계에 든다(운임은 days 에서 이미 셈)
-        p = person(line.worker)
-        if line.decided:
-            p.construction += int(line.amount)
+    for name, work, freight in fixed_money(lines):   # 재시공(정한 금액만) · 직접 넣은 줄
+        p = person(name)
+        p.construction, p.freight = p.construction + work, p.freight + freight
     for day in days:
         p = person(day.worker)
         if day.fill is not None:

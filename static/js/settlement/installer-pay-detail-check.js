@@ -89,9 +89,9 @@
     return all ? el('span', 's-ipp-meta s-ipt-count' + (on === all ? ' is-all' : ''), '체크 ' + on + '/' + all + '줄') : null;
   };
 
-  /** 내역 표 맨 앞에 체크 칸을 넣는다. 다른 파일이 끼운 줄(문의 · 가불 · 지운 품목)도 칸 수를 맞춘다. */
+  /** 내역 표 맨 앞에 체크 칸을 넣는다. 다른 파일이 끼운 줄(문의 · 가불 · 직접 넣은 줄 · 지운 품목)도 칸 수를 맞춘다. */
   P.tickPanel = function (ctx, p, panel) {
-    var tbl = panel.querySelector('table.s-ipp-det:not(.s-ipa-tbl)');
+    var tbl = panel.querySelector('table.s-ipp-det:not(.s-ipa-tbl):not(.s-ipp-adjtbl)');
     if (!tbl || tbl.getAttribute('data-ipt') === '1') return;
     tbl.setAttribute('data-ipt', '1');
     var cg = tbl.querySelector('colgroup'), hr = tbl.querySelector('thead tr'), tbody = tbl.querySelector('tbody');
@@ -102,6 +102,7 @@
       var t = tr.ipTick;
       if (t) tr.insertBefore(tickCell(ctx, p, t.d, t.l, tr), tr.firstChild);
       else if (tr.cells.length === 1) tr.cells[0].colSpan = ncol;
+      else if (tr.ipWide) tr.cells[0].colSpan = 2;   // 직접 넣는 입력 줄 — 날짜 칸이 체크 자리까지 쓴다
       else tr.insertBefore(el('td', 's-ipt-cell'), tr.firstChild);
     });
   };

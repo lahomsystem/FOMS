@@ -141,7 +141,8 @@
 
   function dayParts(d) {
     var asSum = (d.as_lines || []).reduce(function (s, a) { return s + (a.absent || (a.checks || []).length ? 0 : Number(a.amount || 0)); }, 0);
-    return { work: Number(d.product_amount || 0) + Number(d.fill || 0) + asSum, fr: Number(d.freight || 0), extra: Number(d.extras_total || 0) };
+    var own = function (key) { return P.manualSum ? P.manualSum(d, key) : 0; };   // 직접 넣은 줄(installer-pay-detail-manual.js)
+    return { work: Number(d.product_amount || 0) + Number(d.fill || 0) + asSum + own('work'), fr: Number(d.freight || 0) + own('freight'), extra: Number(d.extras_total || 0) };
   }
 
   function partsTip(title, o) {

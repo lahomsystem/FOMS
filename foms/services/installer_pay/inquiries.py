@@ -26,7 +26,7 @@ REASONS = {
     "FREIGHT_EXTRA": "운임 · 추가 금액이 다릅니다",
     "OTHER": "그 밖에 궁금합니다",
 }
-LINE_KINDS = ("item", "fill", "as", "remake", "freight", "extra")
+LINE_KINDS = ("item", "fill", "as", "remake", "manual", "freight", "extra")
 MAX_MESSAGE = 500
 MAX_ANSWER = 1000
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
