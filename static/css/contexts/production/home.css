@@ -554,7 +554,7 @@
 .fph-dr.is-focus, .fph-wi.is-focus, .fph-al.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
 .fph-dr.is-chg { border-color: var(--fph-danger); }
 /* 누른 느낌 · 여는 중(사장님 2026-12-22 "한번에 잘 눌러지지가 않아") — 손을 대는 순간 바탕이 바뀌고, 작업 시트가 뜰 때까지 남는다(foms-production-row-return.js) */
-.fph-dr:active, .fph-dr.is-opening, a.fph-wi:active, .fph-wi.is-opening, .fph-qr.is-opening, .fph-nx.is-opening, .foms-prod-home__job:active, .foms-prod-home__job.is-opening { background: var(--fph-brand-50); border-color: var(--fph-brand); box-shadow: 0 0 0 3px var(--fph-brand); }
+.fph-dr:active, .fph-dr.is-opening, a.fph-wi:active, .fph-wi:has(> .fph-rv__go:active), .fph-wi.is-opening, .fph-qr.is-opening, .fph-nx.is-opening, .foms-prod-home__job:active, .foms-prod-home__job.is-opening { background: var(--fph-brand-50); border-color: var(--fph-brand); box-shadow: 0 0 0 3px var(--fph-brand); }
 .fpc-r.is-opening { background: var(--fph-brand-50); }
 .fph-dr, a.fph-wi, .fph-rv__go { touch-action: manipulation; }
 .fph-dr__sg { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 6px; border-right: 1px solid var(--fph-line); text-align: center; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.15; color: var(--fph-brand-dark); }
@@ -1166,6 +1166,10 @@
 .fph-wi.is-remake > small, .fph-wi.is-asvisit > small { flex: 1 1 7em; color: var(--fph-text2); } /* 번호 · 품목이 좁은 칸(폰)에서 다음 줄로 넘어간다 */
 /* 재시공 · AS 줄 안쪽: 이름 · 품목 링크(작업 시트)는 줄 칸에 그대로 녹이고, 도면 칸(fph_rvdw)은 상태 글 + 장마다 새 창 링크 */
 .fph-rv__go { display: contents; color: inherit; text-decoration: none; }
+/* 링크가 글자만 감싸 빈 자리 · 사유 글을 누르면 안 열렸다(12-22 "한번에 잘 눌러지지가 않아") — 덮개로 카드 전체가 링크, 도면 링크 · 완료 칸은 그 위 */
+.fph-wi[data-foms-home-revisit] { position: relative; }
+.fph-rv__go::after { content: ""; position: absolute; inset: 0; border-radius: 9px; }
+.fph-wi .fph-rvdw > a, .fph-wi .fph-asdone-cell > * { position: relative; z-index: 1; }
 .fph-rvdw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
 .fph-rvdw > b { padding: 0 6px; border-radius: 5px; border: 1px solid currentColor; }
 .fph-rvdw.is-fix > b { background: #fff7ed; color: #7c2d12; border-color: #fb923c; }

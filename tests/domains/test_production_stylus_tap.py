@@ -22,7 +22,7 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261221a"
+PIN = "20261222a"
 TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
 LANG_TAG = '<script src="/static/js/production/foms-production-lang.js?v=20261209a" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
 
@@ -50,6 +50,18 @@ NO_CLICK = [
     {"name": "gap_between_tools", "scene": "edit", "target": "pen", "at": [59, 26]},  # 펜 · 형광펜 사이 2px 틈 → 가까운 단추
     {"name": "gap_below_color", "scene": "edit", "target": "blue", "at": [190, 50]},  # 머리 줄 아래 4px 틈(무대 위가 아니다)
 ]
+
+
+def test_재시공_AS_카드는_빈_곳을_펜으로_찍어도_열리고_도면_링크는_따로다():
+    """사장님 2026-12-22 "각 주문건 list가 테블릿에서 한번에 잘 눌러지지가 않아" — 링크 상자가 0 이라 펜 찍기를 버렸다."""
+    out = _run([{"name": "blank", "scene": "revisit", "target": "goCover", "at": [60, 170], "jitter": 5},
+                {"name": "drawing", "scene": "revisit", "target": "dw", "jitter": 5}])
+    assert out["blank"]["fired"] == {"go": 1}
+    assert out["drawing"]["fired"] == {"dw": 1}
+    css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
+    assert ".fph-wi[data-foms-home-revisit] { position: relative; }" in css
+    assert '.fph-rv__go::after { content: ""; position: absolute; inset: 0;' in css
+    assert ".fph-wi .fph-rvdw > a, .fph-wi .fph-asdone-cell > * { position: relative; z-index: 1; }" in css
 
 
 def test_떨림_펜_찍기는_click_없이도_한_번_먹힌다():

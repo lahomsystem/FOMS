@@ -35,7 +35,7 @@
     return el;
   }
   function gapTo(el, x, y) { // 점과 단추 상자 사이 거리(안이면 0)
-    var r = el.getBoundingClientRect();
+    var r = (el.classList && el.classList.contains('fph-rv__go') && el.parentElement || el).getBoundingClientRect(); // 재시공 · AS 카드 링크는 제 상자가 없다(display: contents) — 카드로 잰다
     if (!r.width || !r.height) { return Infinity; }
     var dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
     var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
