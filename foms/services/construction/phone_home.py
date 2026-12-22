@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import and_, case, distinct, func, select, union_all
 
 from foms.services.common.business_calendar import get_holidays_kr
+from foms.services.construction.as_late_day import is_as_day_after_construction
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.orders.remake_state import card_view as remake_card_view, enabled as remake_enabled
 from foms.services.construction.tablet_first import (
@@ -206,6 +207,18 @@ def _raw_card(row: Any) -> dict:
     }
 
 
+def _mark_as_day(card: dict, day: str) -> None:
+    """시공을 마친 뒤 AS 로 다시 가는 날 카드를 'AS 방문'으로 바꾼다(운영 #6187, 사장님 2026-12-22).
+
+    시공 줄로 잡힌 날이라 '시공완료' 카드로 뜨면 AS 를 끝낼 단추가 없다. 재시공 재방문 날은 재방문 카드가 맡는다.
+    """
+    remake = card.get("remake") or {}
+    if card.get("stage") != "시공완료" or str(remake.get("visit_date") or "")[:10] == day:
+        return
+    if is_as_day_after_construction(card.get("structured_data"), day):
+        card.update(stage="AS 방문", as_visit=True, done=False, units=0.0)
+
+
 def _settle_phase(card: dict) -> None:
     """``annotate_split_rows`` 뒤 표시 단계를 단계 열쇠로 — 그날 몫이 끝난 나눠 시공 집은 완료로 센다."""
     stage = card.get("stage") or ""
@@ -240,6 +253,7 @@ def build_day_cards(rows: list[Any], *, day: str, today: datetime.date | None = 
     annotate_split_rows(cards, visit_date=day)
     attach_remaining_construction_notes(cards, today=today)
     for card in cards:
+        _mark_as_day(card, day)
         _settle_phase(card)
     return cards
 

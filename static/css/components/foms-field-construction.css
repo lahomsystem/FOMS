@@ -1447,6 +1447,55 @@
     display: none;
   }
 
+  /* 'AS가 더 남았습니다' 고르기 — 고른 쪽은 앱 기본색 테두리 + 옅은 바탕. */
+  .erp-construction-mobile-v2 .fld-asleft__pick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--fld-s2);
+    margin: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-asleft__pick legend {
+    float: left;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-asleft__opt {
+    display: flex;
+    align-items: center;
+    gap: var(--fld-s2);
+    min-height: 48px;
+    padding: 6px 12px;
+    border: 1.5px solid var(--fld-line-strong);
+    border-radius: var(--fld-r-m);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.3;
+    word-break: keep-all;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-asleft__opt input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--fld-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-asleft__opt:has(input:checked) {
+    border-color: var(--fld-action);
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-asleft__opt:has(input:focus-visible) {
+    outline: 3px solid var(--fld-focus);
+    outline-offset: 2px;
+  }
+
   /* 취소 창(시안 ⑦): 앱 안 창. 바탕은 어두운 막, 가운데 둥근 상자, 단추는 오른쪽. */
   .erp-construction-mobile-v2 .fld-asdone__dim {
     position: fixed;
