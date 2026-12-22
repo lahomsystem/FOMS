@@ -41,6 +41,7 @@ from foms.services.construction.tablet_first import (
 )
 from foms.services.construction_read_model import CONSTRUCTION_DONE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
+from foms.services.orders.as_cycle_service import AS_COMPLETED, current_cycle, cycle_status
 from foms.services.orders.as_open_label import open_as_label
 from foms.services.orders.construction_dates import attach_remaining_construction_notes
 from foms.services.orders.item_construction_view import annotate_split_rows, done_item_uids
@@ -150,6 +151,11 @@ def _day_items_done(row: Any, sd: dict) -> bool:
     return bool(items) and all(item_uid_of(it) in done for it in items)
 
 
+def as_cycle_completed(sd: dict) -> bool:
+    """지금 AS 건이 끝났나(COMPLETED). AS 건이 없거나 열려 있으면 거짓."""
+    return cycle_status(current_cycle(sd or {})) == AS_COMPLETED
+
+
 def _raw_card(row: Any) -> dict:
     """카드 하나의 값 — ``build_row_view`` 칸 전부 + 폰 카드 칸. 단계는 ``build_day_cards`` 가 마저 정한다.
 
@@ -189,6 +195,9 @@ def _raw_card(row: Any) -> dict:
         "as_open": as_label != "",
         # 열린 AS 를 카드 띠로 따로 적는다(사장님 2026-12-21 "as접수인데 따로 표기해줘야지").
         "as_label": as_label,
+        # AS 건이 끝났나 — AS 방문 카드는 [AS 처리 완료] 대신 'AS 완료' 배지를 단다(사장님 2026-12-22 "AS 건도 시공탭에서 완료").
+        # AS 건이 아예 없는 AS 방문은 열린 것으로 본다(현장 상세 build_as_done_view 와 같은 기준).
+        "as_completed": as_cycle_completed(sd),
         "packing_split": bool(packing_glance(sd)),
         "remake": remake_card_view(sd),   # 열린 재시공 건(회차 · 상태 · 재방문 날 · 장 이름), 없으면 None
         "day_done": False,
