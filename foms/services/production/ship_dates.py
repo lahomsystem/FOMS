@@ -254,6 +254,24 @@ def pane_slots(row: dict[str, Any], today: datetime.date) -> list[tuple[str, Opt
     return slots or [(PANE_NONE, None)]
 
 
+def more_slots(row: dict[str, Any], today: datetime.date) -> list[tuple[str, datetime.date, bool]]:
+    """:func:`pane_slots` 가 안 세운 나머지 출고일 ``[(장 열쇠, 날, 그 장에 이미 선 주문인가)]`` — '지난 7일' · '그 뒤' 장만.
+
+    사장님 2026-12-22 "출고 탭과 똑같이 세기": 두 장도 출고 탭처럼 시공하는 날마다 한 줄씩 센다(2026-11-25 '내일부터만'을 두 장에서만
+    바꿨다). 띠 날짜 장 · 지난 출고일 장 · 첫 장(바로 가기 · 카드 자리)은 그대로다. 날짜 나눔 행은 이미 날마다 서서 더할 것이 없다.
+    """
+    if row.get('date_groups'):
+        return []
+    first = pane_slots(row, today)
+    seen, out = {key for key, _day in first}, []
+    for day in sorted(set(row_ship_days(row))):
+        key = pane_key(day, today)
+        if key in (PANE_RECENT, PANE_LATER) and (key, day) not in first:
+            out.append((key, day, key in seen))
+            seen.add(key)
+    return out
+
+
 def _build_on(start: str, end: str | None = None) -> Any:
     """일정 표(출고 화면과 같은 표)에 ``start`` ~ ``end``(없으면 끝 없음) 시공일 줄이 있는 주문(EXISTS — 쿼리 수는 그대로)."""
     on = [OrderScheduleDate.kind == 'construction', OrderScheduleDate.date >= start]
@@ -366,7 +384,7 @@ def kind_word(kind: Any) -> str:
 __all__ = [
     'PAST_DAYS', 'PRE_MEASURE_STAGES', 'STRIP_DAYS', 'pre_measure_condition', 'SHIP_BUILD', 'SHIP_LOAD', 'SHIP_WISH', 'build_day',
     'build_only_days', 'due_day', 'kind_word', 'live_condition',
-    'loaded_build_days', 'loading_day', 'on_loading', 'on_loading_condition',
+    'loaded_build_days', 'loading_day', 'more_slots', 'on_loading', 'on_loading_condition',
     'order_ship_dates', 'pane_key', 'pane_slots', 'placed_days', 'row_due', 'row_ship_days', 'ship_dates', 'ship_fields',
     'WISH_HEAD', 'window_condition', 'wish_text',
 ]

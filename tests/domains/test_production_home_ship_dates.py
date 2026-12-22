@@ -127,11 +127,11 @@ def test_B_남은_날마다_서고_남은_날이_없으면_가장_늦은_지난_
     days = production_home_days(rows, TODAY)
     by = {p["key"]: p for p in days["panes"]}
     placed = {key: _ids(p) for key, p in by.items() if p["total"]}
-    assert placed == {"2026-11-26": [6, 4], "2026-11-27": [1], "2026-11-30": [1], "later": [1], "recent": [2],
+    assert placed == {"2026-11-26": [6, 4], "2026-11-27": [1], "2026-11-30": [1], "later": [1, 1], "recent": [1, 2, 2, 4],
                       "past": [3], "none": [5]}
-    assert by["later"]["total"] == 1  # 그 뒤 장에 남은 날이 둘이어도 한 번
-    # 머리 '전체 N건'(주문 수)은 주문을 한 번만 센다 — 장 숫자 합(8)과 다르다
-    assert production_home_counts(rows)["all"] == 6 and sum(p["total"] for p in days["panes"]) == 8
+    assert by["later"]["total"] == 2  # 출고 탭처럼 시공하는 날마다 한 줄(사장님 2026-12-22)
+    # 머리 '전체 N건'(주문 수)은 주문을 한 번만 센다 — 장 숫자 합(12)과 다르다
+    assert production_home_counts(rows)["all"] == 6 and sum(p["total"] for p in days["panes"]) == 12
     assert days["selected"] == "2026-11-26"  # 처음 여는 장 = 내일
     assert [placed_days(r["ship_days"], TODAY) for r in rows[:2]] == [
         [D(2026, 11, 27), D(2026, 11, 30), D(2026, 12, 20), D(2026, 12, 25)], [D(2026, 11, 25)]]
@@ -343,11 +343,12 @@ def test_E_띠_글과_상차_희망일_표_보통_주문은_그대로(client) ->
     assert re.search(rf'<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>{_md(7)}</b></span><b class="fph-wi__nm">희망가짜</b>'
                      r'<small>[^<]*</small><span class="fph-wi__why">', wish)
     assert "data-foms-home-ship" not in wish and "시공일 없음" not in wish
-    # 시공일 둘(하나 지남) → 남은 날 장에만, 표는 남은 시공일
+    # 시공일 둘(하나 지남) → 남은 날 장에는 남은 시공일로
     two_pane = _pane(client.get(HOME + f"?day={_iso(4)}&view=day").get_data(as_text=True), _iso(4))
     assert "data-foms-home-ship" not in _row_html(two_pane, orders["two"].id)
     recent = _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
-    assert f"/{orders['two'].id}\"" not in recent and f"/{today_order.id}\"" in recent  # 오늘 출고 = 지난 7일 장
+    # 지난 7일 장은 출고 탭처럼 지난 시공일에도 한 줄(사장님 2026-12-22 "출고 탭과 똑같이 세기"), 오늘 출고도 이 장
+    assert recent.count(f'data-foms-home-dayrow="{orders["two"].id}"') == 1 and f"/{today_order.id}\"" in recent
     # 지방인데 상차 예정일이 없으면 시공일 장, 표 없음
     noload = _row_html(_pane(client.get(HOME + f"?day={_iso(5)}&view=day").get_data(as_text=True), _iso(5)),
                        orders["noload"].id)
@@ -388,7 +389,7 @@ def _cell(html: str, oid: int) -> str:
 
 
 def test_D_오늘과_앞날_시공_주문은_앞날로_판정_장_늦음_PC_칸_찾기(client) -> None:
-    """[오늘, +5] 주문은 +5 장에만 서고, +5 로 판정한다 — 시공일 표 · 늦음 · PC 칸 · 찾기 묶음이 +5 하나만 시공인 주문과 같다."""
+    """[오늘, +5] 주문은 +5 로 판정한다 — +5 장의 시공일 표 · 늦음 · PC 칸 · 찾기 묶음이 +5 하나만 시공인 주문과 같다."""
     user = _login(client, role="ADMIN", team="CS")
     two = _order("오늘닷새가짜", f"{_iso(0)}, {_iso(5)}")
     one = _order("닷새만가짜", _iso(5))
@@ -405,7 +406,9 @@ def test_D_오늘과_앞날_시공_주문은_앞날로_판정_장_늦음_PC_칸_
     pane = _pane(client.get(HOME + f"?day={_iso(5)}&view=day").get_data(as_text=True), _iso(5))
     due = re.compile(r'<span class="fph-due[^"]*" data-foms-home-due>.*?</span>')
     assert due.search(_row_html(pane, two.id)).group(0) == due.search(_row_html(pane, one.id)).group(0)
-    assert f"/{two.id}\"" not in _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
+    # 지난 7일 장에는 오늘 시공 몫으로 한 줄(2026-12-22 출고 탭과 똑같이) — +5 하나뿐인 주문은 서지 않는다
+    recent = _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
+    assert recent.count(f'data-foms-home-dayrow="{two.id}"') == 1 and f"/{one.id}\"" not in recent
     # PC: ① 칸 · 늦음 줄 · 줄 꼴이 +5 하나뿐인 주문과 같고, 다른 시공일은 '외 1'
     for k, v in PC.items():
         client.set_cookie(k, v, domain="localhost")
