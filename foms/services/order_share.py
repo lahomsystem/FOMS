@@ -18,7 +18,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
-from models import OrderShareToken
+from models import Order, OrderShareToken
 
 #: 공유 링크 종류. ``bundle`` 은 도면과 계약서를 한 링크에서 함께 보여준다 — 고객에게
 #: 링크 두 개를 보내지 않으려고 만든 종류다(사용자 결정 2026-08-25). 견적 동결 규칙은
@@ -76,7 +76,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode('utf-8')).hexdigest()
 
 
-def build_estimate_snapshot(order: 'Order') -> dict[str, Any]:
+def build_estimate_snapshot(order: Order) -> dict[str, Any]:
     """견적 공유용 **동결 스냅샷**을 화이트리스트로 구성한다(D5·D6).
 
     렌더 SSOT(:func:`extract_estimate_data_from_order`)에서 허용 필드만 **새 dict 로

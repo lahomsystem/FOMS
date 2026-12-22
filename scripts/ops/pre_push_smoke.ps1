@@ -238,7 +238,7 @@ if (Test-Path $ssotPath) {
 
 # ruff(2026-12-09) — CI(.github/workflows/ci.yml 의 "Run ruff" 스텝)와 같은 명령 · 같은 범위(`python -m ruff check .`, 설정 ruff.toml).
 # 판은 requirements-dev.txt 에 고정돼 있다. 없으면 `pip install -r requirements-dev.txt`.
-Invoke-SmokeStep -Name "ruff (안 쓰는 import · 변수, CI 와 같은 명령)" -Action {
+Invoke-SmokeStep -Name "ruff (안 쓰는 코드 · 없는 이름, CI 와 같은 명령)" -Action {
     try {
         Invoke-PythonCommand "-m ruff --version"
     } catch {
