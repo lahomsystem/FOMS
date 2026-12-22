@@ -1,0 +1,177 @@
+"""전달 창의 '기존 유지'와 바로 반영 때 공장 고르기를 진짜 크롬으로 끝까지 누른다(작업 카드 w-1222-c8bf3ede #6).
+
+서버 시험(test_final_upload_keep_current · test_drawing_hotfix_factory)은 요청을 직접 보내므로, 화면에서 선택지가 사라지거나
+고른 공장이 요청에 실리지 않아도 통과했다. 여기서는 도면팀 계정으로 화면을 눌러 보낸 뒤 DB 에 남은 값을 잰다.
+
+- 고객컨펌 주문: [최종 도면 올리기] → '기존 유지' → 파일 없이 0/3장이 3/3장이 되고 지금 도면은 그대로다.
+- 시공 단계 주문: 작업실 전달 창에서 새 파일을 2공장으로 골라 보내면 2공장으로 저장되고 단계는 그대로다.
+- 시공 단계 주문: 마법사 저장 창에서 2공장으로 보낸 뒤 화면을 새로 열지 않고 또 보내도 2공장이 유지된다.
+
+로컬 준비물 서버(파일 SQLite · 로컬 저장소)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+sync_api = pytest.importorskip("playwright.sync_api")
+
+COUNT = "() => (document.querySelector('[data-handover-card] [data-handover-count]') || {}).innerText || null"
+
+
+def _db(srv) -> str:
+    return str(Path(srv.egress_log).parent / "qa.db")
+
+
+def _order_sd(srv, oid: int) -> dict:
+    con = sqlite3.connect(_db(srv))
+    try:
+        return json.loads(con.execute("SELECT structured_data FROM orders WHERE id = ?", (oid,)).fetchone()[0])
+    finally:
+        con.close()
+
+
+def _to_construction(srv, oid: int) -> None:
+    """같은 주문을 시공 단계로 옮기고 마법사 시트 셋을 심는다(공장은 모두 1공장)."""
+    sd = _order_sd(srv, oid)
+    sd["workflow"]["stage"] = "CONSTRUCTION"
+    sd.pop("drawing_factory", None)
+    line = {"id": "o1", "type": "line", "pts": [0, 0, 300, 200]}
+    sd["drawing_wizard"] = {"v": 1, "pending": {}, "sheets": [
+        {"id": f"s{j}", "name": f"시트{j}", "form": {}, "objects": [line]} for j in range(3)]}
+    con = sqlite3.connect(_db(srv), timeout=10)
+    try:
+        con.execute("UPDATE orders SET structured_data = ?, status = 'CONSTRUCTION', erp_stage_code = 'CONSTRUCTION'"
+                    " WHERE id = ?", (json.dumps(sd), oid))
+        con.commit()
+    finally:
+        con.close()
+
+
+def _send(page, button: str) -> dict:
+    """보내기 단추를 누르고, 되묻는 창이 뜨면 [그래도 보내기]까지 눌러 성공한 요청의 몸을 돌려준다."""
+    done: list = []
+
+    def seen(resp) -> None:
+        if "/transfer-drawing" in resp.url and resp.request.method == "POST":
+            done.append(resp)
+
+    page.on("response", seen)
+    try:
+        page.click(button)
+        again = page.locator("button:visible", has_text="그래도 보내기")
+        for _ in range(60):
+            if done and done[-1].ok:
+                break
+            if again.count():
+                again.last.click()
+            page.wait_for_timeout(250)
+    finally:
+        page.remove_listener("response", seen)
+    assert done, "보내기 요청이 나가야 한다"
+    assert done[-1].ok, done[-1].text()[:300]
+    return json.loads(done[-1].request.post_data)
+
+
+def _keep_current(page, srv, oid: int, detail: str) -> None:
+    before = _order_sd(srv, oid)
+    page.goto(detail)
+    page.wait_for_load_state("networkidle")
+    assert page.evaluate(COUNT) == "0/3장"
+    page.click("[data-handover-card] [data-handover-upload]")
+    page.wait_for_selector("#dwTransferModal.show")
+    option = page.locator('#dw-transfer-mode option[value="KEEP"]')
+    assert option.inner_text().strip() == "기존 유지"
+    page.select_option("#dw-transfer-mode", "KEEP")
+    assert not page.locator("#dw-transfer-dropzone").is_visible(), "'기존 유지'는 파일을 받지 않는다"
+    body = _send(page, "#btn-submit-transfer")
+    assert body["keep_current"] is True and body["files"] == [], body
+
+    after = _order_sd(srv, oid)
+    assert after["drawing_current_files"] == before["drawing_current_files"]
+    assert after["drawing_transfer_history"][-1]["final_upload"] is True
+    page.goto(detail)
+    page.wait_for_load_state("networkidle")
+    assert page.evaluate(COUNT) == "3/3장"
+
+
+def _workbench_factory(page, srv, oid: int, detail: str, png: Path) -> None:
+    _to_construction(srv, oid)
+    page.goto(detail)
+    page.wait_for_load_state("networkidle")
+    page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
+    page.wait_for_selector("#dwTransferModal.show")
+    page.set_input_files("#dw-transfer-files", str(png))
+    page.locator('[data-hfp-file-rows] [data-fac="2"]').first.click()
+    page.locator("[data-dfx-pick-rows] button, [data-dfx-pick-rows] label", has_text="새 도면").first.click()
+    page.fill("#dw-transfer-note", "2공장으로 옮김")
+    body = _send(page, "#btn-submit-transfer")
+
+    after = _order_sd(srv, oid)
+    new_key = after["drawing_current_files"][-1]["key"]
+    assert {"key": new_key, "factory": 2} in body["sheet_factories"], body
+    assert after["drawing_factory"]["files"] == {new_key: 2}
+    assert after["workflow"]["stage"] == "CONSTRUCTION"
+
+
+def _wizard_factory(page, srv, oid: int, detail: str) -> None:
+    _to_construction(srv, oid)
+    page.goto(f"{detail}/wizard")
+    page.wait_for_load_state("networkidle")
+    for pick in ("2", None):  # 두 번째는 아무것도 안 고르고 이어서 또 보낸다
+        page.click("#dws-btn-save")
+        send = page.locator('[data-savesend="send"]')
+        send.wait_for()
+        if not send.is_checked():
+            send.check()
+        page.locator("#dws-savesend .hfp-row").first.wait_for()
+        if pick:
+            page.locator(f'#dws-savesend [data-fac="{pick}"]').first.click()
+        assert page.locator('#dws-savesend [data-fac="2"]').first.get_attribute("aria-pressed") == "true"
+        page.fill("[data-savesend-note]", "공장 확인")
+        _send(page, "[data-savesend-go]")
+        page.locator("#dws-savesend").wait_for(state="hidden")
+        after = _order_sd(srv, oid)
+        assert after["drawing_factory"]["sheets"] == {"s0": 2}, after["drawing_factory"]
+        assert after["workflow"]["stage"] == "CONSTRUCTION"
+
+
+def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path) -> None:
+    pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
+    from PIL import Image
+
+    from tools.qa.fixtures import FixtureServer
+    from tools.qa.mockup_compare import OUTSIDE, _outside, login
+
+    png = tmp_path / "새도면.png"
+    Image.new("RGB", (600, 400), "white").save(png)
+    with sync_api.sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except Exception as exc:  # 주 CI 는 브라우저가 없다
+            pytest.skip(f"크롬 없음: {exc}")
+        srv = FixtureServer("drawing_final_pen").start()
+        try:
+            log = Path(srv.log_path).read_text(encoding="utf-8")
+            oid = int(re.search(r"SEEDED drawing_final_pen order=(\d+)", log).group(1))
+            detail = f"{srv.base_url}/erp/drawing-workbench/{oid}"
+            ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, service_workers="block")
+            ctx.route(OUTSIDE, _outside)
+            page = ctx.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("dialog", lambda d: d.accept())
+            login(page, srv.base_url, *srv.login_for("drafter"))
+
+            _keep_current(page, srv, oid, detail)
+            _workbench_factory(page, srv, oid, detail, png)
+            _wizard_factory(page, srv, oid, detail)
+            assert errors == []
+            assert srv.egress_requests() == []
+        finally:
+            srv.stop()
+            browser.close()
