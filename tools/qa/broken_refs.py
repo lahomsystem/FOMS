@@ -33,34 +33,18 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
+# 진입점을 켜 보는 부분은 배포 직전 검사와 함께 쓴다. --root 로 준 폴더의 tools 와 섞이지 않게 파일 이름으로 부른다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
+from start_check import entry_points, start_one  # noqa: E402
+
+sys.path.pop(0)
+
 PRODUCT = ("foms", "tools/ops", "tools/cron", "scripts/maintenance")
 ROOT_FILES = ("app.py", "db.py", "models.py", "run.py", "wdcalculator_db.py", "wdcalculator_models.py")
 OURS = {"foms", "tools", "scripts", "app", "db", "models", "wdcalculator_db", "wdcalculator_models"}
 DOTTED = re.compile(r"foms\.(\w+)((?:\.[A-Za-z_]\w*)+)(?::([A-Za-z_]\w*))?")
 ENDPOINT = re.compile(r"[A-Za-z_]\w*\.[A-Za-z_]\w*")
-# 이름을 글자로 받아 다른 프로세스가 부르는 모듈. 새 프로세스에서 맨 먼저 불려도 깨지지 않아야 한다.
-CALLED_BY_TEXT = ("foms.services.jobs.tasks", "foms.services.notifications.push_sender", "foms.services.ai_staff.evals_run")
 Found = tuple[int, list[str]]  # (본 것의 수, 끊어진 곳)
-
-# 새 프로세스에서 도는 토막: 파일을 읽어 들이고(main 은 돌리지 않는다), 함수 안 import 를 적힌 차례대로 해 본다.
-ENTRY = """
-import ast, importlib, importlib.util, os, sys
-root, target = sys.argv[1:3]
-os.chdir(root); sys.path.insert(0, root)
-if target.endswith('.py'):
-    sys.path.insert(1, os.path.dirname(os.path.join(root, target)))
-    spec = importlib.util.spec_from_file_location('entry_under_check', target)
-    module = importlib.util.module_from_spec(spec); sys.modules['entry_under_check'] = module
-    spec.loader.exec_module(module); path = target
-else:
-    module = importlib.import_module(target); path = module.__file__
-tree = ast.parse(open(path, encoding='utf-8').read())
-nodes = [n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) and n.col_offset]
-for node in sorted(nodes, key=lambda n: n.lineno):
-    names = {'__package__': getattr(module, '__package__', None) or '', '__name__': module.__name__}
-    exec(compile(ast.Module([node], []), f'{path}:{node.lineno}', 'exec'), names)
-os._exit(0)  # 다 읽었으면 여기서 끝낸다. 윈도우에서는 바깥 라이브러리가 정리하다 죽는 일이 가끔 있다.
-"""
 
 # node 한 번으로 화면 JS 를 모두 읽는 토막. 이름에 .esm. 이 든 바깥 라이브러리만 모듈 문법으로 읽는다.
 READ_JS = """
@@ -82,29 +66,6 @@ def product_files(root: Path) -> list[Path]:
     for folder in PRODUCT:
         files += sorted((root / folder).rglob("*.py"))
     return files
-
-
-def entry_points(root: Path) -> list[str]:
-    """서비스가 켜질 때 부르는 파일과, 글자로 불리는 모듈."""
-    listed = ["app.py", "tools/ops/worker_supervisor.py", "tools/ops/run_domain_side_effect_outbox.py", "tools/cron/nightly.py"]
-    for text_file in ("tools/ops/worker_supervisor.py", "tools/cron/nightly.py", "start.sh", "predeploy.sh"):
-        code = "\n".join(line.split("#")[0] for line in (root / text_file).read_text(encoding="utf-8").splitlines())
-        listed += re.findall(r"(?:tools|scripts)/[\w/]+\.py", code)
-    return [*dict.fromkeys(listed), *CALLED_BY_TEXT]
-
-
-def start_one(root: Path, target: str) -> str | None:
-    """진입점 하나를 새 프로세스에서 읽어 들인다. 깨지면 까닭을 돌려준다."""
-    for _ in range(3):  # 윈도우에서 가끔 아무 말 없이 죽는다. 그때만 다시 켠다(진짜 고장은 늘 말을 남긴다)
-        done = subprocess.run([sys.executable, "-X", "utf8", "-c", ENTRY, str(root), target], capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=180, cwd=root)
-        if done.returncode == 0 or done.stderr.strip():
-            break
-    if done.returncode == 0:
-        return None
-    said = done.stderr.strip().splitlines() or [f"아무 말 없이 멈췄습니다(종료 코드 {done.returncode})"]
-    where = [line.strip() for line in said if line.strip().startswith('File "')]
-    return f"{target}: {said[-1]}  ← {where[-1] if where else ''}"
 
 
 def resolves(dotted: str) -> bool:
@@ -330,7 +291,7 @@ def main() -> int:
             results["앱 켜기"] = (1, [f"앱이 켜지지 않습니다 — {type(error).__name__}: {error}"])
         results["css · JS 가 부르는 파일"] = check_static(root)
         results["화면 JS 문법"] = check_js(root)
-        results["새 프로세스에서 켜 본 진입점"] = (len(entries), [found for w in waiting if (found := w.result())])
+        results["새 프로세스에서 켜 본 진입점"] = (len(entries), [found[1] for w in waiting if (found := w.result())])
     for title, (seen, bad) in results.items():
         state = f"끊어진 곳 {len(bad)}개" if bad else "이상 없음" if seen else "본 것이 없음"
         print(f"{state}  {title} ({seen:,}개)")

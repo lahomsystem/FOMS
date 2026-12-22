@@ -49,6 +49,8 @@ def test_predeploy_sh_has_no_bare_alembic_and_wait_branch_has_no_migration() -> 
     wait_branch = code.split('if [ "$1" = "wait" ]; then', 1)[1].split("\nfi", 1)[0]
     assert "wait_for_schema.py" in wait_branch
     assert "preflight_env.py" in wait_branch
+    # 앱은 스키마가 맞아야 켜진다 — 켜 보기는 반드시 기다린 뒤에 한다.
+    assert wait_branch.index("wait_for_schema.py") < wait_branch.index('start_check.py "$service"')
     assert "run_migrations" not in wait_branch and "alembic" not in wait_branch
     # 인자 없이 불렸는데 worker(USE_RQ_WORKER=1)면 마이그레이션 없이 wait worker 로 돌려야 한다
     # (대시보드 Config Path 가 비어 web 용 railway.toml 을 읽는 worker — 막으면 옛 배포에 묶인다).
