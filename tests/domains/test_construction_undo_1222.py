@@ -19,7 +19,7 @@ from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.state_axes import read_as_status, read_logistics, read_main_stage
 from foms.services.partners.history import _event_lines
-from models import InstallerPayStatement, Order, OrderConstructionAttempt, OrderEvent, SecurityLog, User
+from models import InstallerPayStatement, Order, OrderEvent, SecurityLog, User
 from tests.domains.test_item_construction_done_api import (  # noqa: F401 - visit_history 는 픽스처
     UID_A, _attempts, _complete, _fresh, _login, _make_order, _seed_evidence, _start, visit_history)
 
