@@ -1,6 +1,6 @@
 """지금 AS 건의 내용 글(평문) — 최신 메모 → 접수 내용 → 옛 ``shipment.as_content`` 순.
 
-출고 화면(``shipment_dashboard_display``)은 메모부터(current_as_content_text), 생산 화면(``production.as_row`` · ``as_sheet``)은 접수 내용만(as_reception_text), 생산 첫 화면 AS 줄(``revisit_rows``)은 접수 → 돈 글 뺀 메모(as_factory_text)를 쓴다.
+출고 화면(``shipment_dashboard_display``)은 메모부터(current_as_content_text), 생산 줄(``production.as_row``)은 접수 내용만(as_reception_text), 생산 첫 화면 AS 줄(``revisit_rows``) · 작업 시트(``as_sheet``)는 접수 → 돈 글 뺀 메모(as_factory_text)를 쓴다.
 가벼운 모듈만 가져온다 — 생산 읽기 모델이 함수 안 불러오기 없이 가져올 수 있게(2026-12-07 출고 표시 모듈에서 옮김).
 """
 from __future__ import annotations
