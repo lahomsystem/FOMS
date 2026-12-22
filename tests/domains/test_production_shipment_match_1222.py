@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import datetime
 import re
+from pathlib import Path
 
 import pytest
 from db import db_session
@@ -117,12 +118,13 @@ def test_past_week_and_later_panes_equal_shipment_tab(client, cookies, key, days
     """날짜 띠 밖(지난 7일 · 그 뒤)도 같은 건수 — 재시공이 이 두 장에서 빠져 출고 탭보다 적었다(12-22 판정)."""
     remakes = [_remake(("remake_visit", n)) for n in days]
     for n in days:
+        _plain(n)  # 보통 주문도 이 두 장에서 빠지면 안 된다
         _as(("construction", n))
         _as(("as_visit", n), ship=False)
     first, last = (datetime.date.fromisoformat(_day(n)) for n in (days[0], days[-1]))
     agg = compute_shipment_panel_aggregates(db_session.query(Order).all(), first, last, {}, separate_map={})
     want = tuple(sum(agg[k].values()) for k in ("construction_counts", "as_visit_counts"))
-    assert want == (2 * len(days), len(days)), want  # 시험 준비물이 맞는지
+    assert want == (3 * len(days), len(days)), want  # 시험 준비물이 맞는지
     login(client, factory_user("박반장", lead=True))
     pane = _pane(_html(client, cookies, key), key)
     assert (_count(pane, "출고"), _count(pane, "AS")) == want
@@ -153,3 +155,24 @@ def test_remake_and_as_sections_show_reason_and_own_drawing(client, cookies):
         assert label in row(oid) and f'href="/api/files/view/{key}"' in row(oid) and "AS 도면" not in row(oid)
     assert "소파 다리 파손" in row(with_dw) and 'href="/api/files/view/as/office.png"' in row(with_dw)
     assert "소파 다리 파손" in row(without) and "AS 도면 없음" in row(without) and "/api/files/view/" not in row(without)
+
+
+@pytest.mark.parametrize("cookies", [TABLET, PC], ids=["tablet", "pc"])
+def test_reason_lines_stay_apart_and_money_never_shows(client, cookies):
+    """사장님 2026-12-22 "as내역글이 다 붙어서 가독성이 떨어져" — 적은 줄마다 제 칸, 사이에 ' · ' 로 이어 붙이지 않는다. 돈 글은 접수 · 재시공 글에서도 빠진다."""
+    asv = _extra("AS_RECEIVED", {"shipment": {"as_content": "서랍 레일 교체, 유상 AS비용 50,000원 입금 완료<br>도어 간격 편차<br>문짝 처짐 유상 5만원"}}, ("as_visit", 1))
+    cycle = {"cycle_id": "c1", "status": "TO_FACTORY", "route": "factory", "reason": "make", "note": "상판 교체, 유상 70,000원 입금", "items": [{"name": "식탁"}]}
+    remake = _extra("ORDER_RECEIVED", {"remake": {"current_cycle_id": "c1", "cycles": [cycle]}}, ("remake_visit", 1))
+    login(client, factory_user("박반장", lead=True))
+    pane = _pane(_html(client, cookies, _day(1)), _day(1))
+    rows = {oid: pane.split(f'data-foms-home-revisit="{oid}"', 1)[1].split("data-foms-home-revisit=", 1)[0] for oid in (asv, remake)}
+    for text in ("서랍 레일 교체", "도어 간격 편차", "문짝 처짐"):
+        assert re.search(rf"<span[^>]*>{text}</span>", rows[asv]), text
+    assert re.search(r"<span[^>]*>상판 교체</span>", rows[remake])
+    assert not re.search(r"</span> · <span", rows[asv] + rows[remake])
+    assert not re.search(r"입금|비용|유상|만원|0원", rows[asv] + rows[remake])
+
+
+def test_reason_line_css_puts_each_line_on_its_own_row():
+    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
+    assert re.search(r"\.fph-dr__why > span \{ display: block; \}", css)
