@@ -233,6 +233,7 @@ def test_morning_report_once_per_business_day_without_customer_text(app):
     assert "[라홈] 3일+ 1 · 약속 넘김 0 · 답 필요 1 · 약속 기한 전 0" in note.message
     assert "[하우드] 3일+ 0 · 약속 넘김 0 · 답 필요 0 · 약속 기한 전 1" in note.message
     assert "https://desk.channel.io/#/channels/201824/user_chats/uc-1" in note.message
+    assert "상담 열기 https://" in note.message and "상담 uc-" not in note.message  # 번호 대신 '상담 열기'
     assert "'내일' 약속(채팅) · 기한 11-02 18:00" in note.message and "[마지막 정상 바퀴] 없음" in note.message
     assert note.message.index("uc-1") < note.message.index("uc-2") < note.message.index("uc-3")  # 우선순위 순
     assert not any(mark in note.title + note.message for mark in MARKS)
