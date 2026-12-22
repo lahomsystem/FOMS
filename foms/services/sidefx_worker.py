@@ -27,7 +27,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Sequence
 
-from sqlalchemy import create_engine, func, text
+from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -353,13 +353,76 @@ def claim_batch(
     return rows
 
 
+def renew_lease_batch(
+    session: Session,
+    row_ids: Sequence[int],
+    *,
+    lease_token: str,
+    lease_seconds: int = DEFAULT_LEASE_SECONDS,
+    now: Optional[datetime.datetime] = None,
+) -> set[int]:
+    """아직 내 lease 인 행의 lease 만 연장하고, 연장된 행 id 집합을 돌려준다.
+
+    ``status=PROCESSING`` · ``lease_token`` 이 내 것 · ``lease_expires_at`` 이 아직 안 지난 행만
+    바뀐다. 만료 회수나 다른 worker 가 가져간 행은 0건으로 빠진다 — 그 행은 보내면 안 된다
+    (같은 알림을 두 번 보낸다). **commit 은 caller 소유** — 보내기 전에 commit 해야 연장이 다른
+    worker 에게 보이고, handler I/O 동안 행 잠금이 남지 않는다.
+    """
+    if not row_ids:
+        return set()
+    now = now or now_utc_naive()
+    stmt = (
+        update(DomainSideEffectOutbox)
+        .where(
+            DomainSideEffectOutbox.id.in_(list(row_ids)),
+            DomainSideEffectOutbox.status == "PROCESSING",
+            DomainSideEffectOutbox.lease_token == lease_token,
+            DomainSideEffectOutbox.lease_expires_at > now,
+        )
+        .values(lease_expires_at=now + datetime.timedelta(seconds=lease_seconds))
+        .returning(DomainSideEffectOutbox.id)
+        .execution_options(synchronize_session=False)
+    )
+    return {rid for (rid,) in session.execute(stmt).all()}
+
+
+def holds_lease(
+    session: Session, row: DomainSideEffectOutbox, lease_token: Optional[str]
+) -> bool:
+    """DB 의 지금 값이 아직 PROCESSING + 내 ``lease_token`` 인지(행 잠금 포함) 확인한다.
+
+    ``lease_token`` 이 None 이면 확인하지 않는다(회수 같은 lease 주인이 없는 호출).
+    ORM 객체를 새로고침하지 않고 칸만 읽어, handler 가 같은 세션에 남긴 변경을 지우지 않는다.
+    """
+    if lease_token is None:
+        return True
+    current = session.execute(
+        select(DomainSideEffectOutbox.status, DomainSideEffectOutbox.lease_token)
+        .where(DomainSideEffectOutbox.id == row.id)
+        .with_for_update()
+    ).one_or_none()
+    return (
+        current is not None
+        and current[0] == "PROCESSING"
+        and str(current[1] or "").lower() == str(lease_token).lower()
+    )
+
+
 def finalize_success(
     session: Session,
     row: DomainSideEffectOutbox,
     *,
+    lease_token: Optional[str] = None,
     now: Optional[datetime.datetime] = None,
-) -> None:
-    """handler 성공 → DONE 전이(lease 해제, completed_at 기록). caller 가 commit."""
+) -> bool:
+    """handler 성공 → DONE 전이(lease 해제, completed_at 기록). caller 가 commit.
+
+    ``lease_token`` 을 주면 그 행이 아직 내 lease 일 때만 바꾼다. 남의 lease 로 넘어갔으면
+    아무것도 바꾸지 않고 로그만 남긴 뒤 False 를 돌려준다.
+    """
+    if not holds_lease(session, row, lease_token):
+        _LOGGER.warning("[sidefx] finalize_success skipped: lease lost id=%s", row.id)
+        return False
     now = now or now_utc_naive()
     row.status = "DONE"
     row.completed_at = now
@@ -367,6 +430,7 @@ def finalize_success(
     row.lease_owner_hash = None
     row.lease_token = None
     row.lease_expires_at = None
+    return True
 
 
 def finalize_failure(
@@ -377,15 +441,20 @@ def finalize_failure(
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     backoff_base: int = DEFAULT_BACKOFF_BASE_SECONDS,
     backoff_cap: int = DEFAULT_BACKOFF_CAP_SECONDS,
+    lease_token: Optional[str] = None,
     now: Optional[datetime.datetime] = None,
 ) -> str:
     """handler 실패 → attempts 소진이면 DEAD, 아니면 backoff 후 PENDING 재시도.
 
     attempts 는 claim 시점에 이미 증가했으므로 여기서는 그 값으로 판정만 한다.
+    ``lease_token`` 을 주면 그 행이 아직 내 lease 일 때만 바꾼다(아니면 로그만 남기고 "LOST").
 
     Returns:
-        전이한 최종 상태 문자열("DEAD" 또는 "PENDING").
+        전이한 최종 상태 문자열("DEAD" 또는 "PENDING"), lease 를 잃었으면 "LOST".
     """
+    if not holds_lease(session, row, lease_token):
+        _LOGGER.warning("[sidefx] finalize_failure skipped: lease lost id=%s", row.id)
+        return "LOST"
     now = now or now_utc_naive()
     row.last_error = (error or "")[:2000]
     row.lease_owner_hash = None
@@ -424,14 +493,16 @@ def run_delivery_once(
     lock 밖에서 수행). handler 성공은 DONE, 실패/NoHandler 는 backoff PENDING 또는 DEAD.
 
     Returns:
-        ``{"claimed", "done", "retried", "dead"}`` 카운트.
+        ``{"claimed", "done", "retried", "dead", "lost"}`` 카운트(``lost`` = 보내기 전/뒤에
+        lease 가 남에게 넘어간 것을 확인해 상태를 바꾸지 않은 행).
     """
     session_local = sessionmaker(bind=engine)
     claimed_ids: list[int] = []
+    lease_token = lease_token_fn()
     s = session_local()
     try:
         claimed = claim_batch(
-            s, owner_hash=owner_hash, lease_token=lease_token_fn(),
+            s, owner_hash=owner_hash, lease_token=lease_token,
             lease_seconds=lease_seconds, batch_size=batch_size, now=now_fn(),
         )
         claimed_ids = [r.id for r in claimed]
@@ -439,10 +510,22 @@ def run_delivery_once(
     finally:
         s.close()
 
-    result = {"claimed": len(claimed_ids), "done": 0, "retried": 0, "dead": 0}
-    for row_id in claimed_ids:
+    result = {"claimed": len(claimed_ids), "done": 0, "retried": 0, "dead": 0, "lost": 0}
+    for idx, row_id in enumerate(claimed_ids):
         s = session_local()
         try:
+            # 보내기 직전에 내 lease 가 아직 유효한지 다시 본다(배포가 겹쳐 새 컨테이너가 만료 lease 를
+            # 회수했다면 같은 알림을 두 번 보내게 된다). 남은 묶음의 lease 도 함께 늘려 느린 묶음이
+            # 중간에 만료되지 않게 한다. 내 것이 아니면 이 행은 보내지 않고 건너뛴다.
+            still_mine = renew_lease_batch(
+                s, claimed_ids[idx:], lease_token=lease_token,
+                lease_seconds=lease_seconds, now=now_fn(),
+            )
+            s.commit()  # 연장을 확정하고 잠금을 푼다(handler I/O 는 lock 밖)
+            if row_id not in still_mine:
+                _LOGGER.warning("[sidefx] lease lost before send, skipped id=%s", row_id)
+                result["lost"] += 1
+                continue
             row = s.get(DomainSideEffectOutbox, row_id)
             if row is None or row.status != "PROCESSING":
                 continue
@@ -455,12 +538,15 @@ def run_delivery_once(
                 )
                 outcome = finalize_failure(
                     s, row, error=repr(exc), max_attempts=max_attempts,
-                    backoff_base=backoff_base, backoff_cap=backoff_cap, now=now_fn(),
+                    backoff_base=backoff_base, backoff_cap=backoff_cap,
+                    lease_token=lease_token, now=now_fn(),
                 )
-                result["dead" if outcome == "DEAD" else "retried"] += 1
+                result["lost" if outcome == "LOST" else "dead" if outcome == "DEAD" else "retried"] += 1
             else:
-                finalize_success(s, row, now=now_fn())
-                result["done"] += 1
+                if finalize_success(s, row, lease_token=lease_token, now=now_fn()):
+                    result["done"] += 1
+                else:
+                    result["lost"] += 1
             s.commit()
         finally:
             s.close()
