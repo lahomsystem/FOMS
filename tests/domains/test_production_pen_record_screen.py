@@ -485,6 +485,15 @@ def test_남의_펜_기록도_이름_단추로_골라_보고_수정_요청_단�
     assert (mine["show"], mine["src"], mine["req"]) == ("me", NOTE["view_url"], False)
 
 
+def test_펜_권한이_없는_생산팀도_남의_펜_기록을_이름으로_골라_본다(client, cohort, monkeypatch, tmp_path) -> None:
+    """원문 "나머지 생산팀은 각 각 저장된 도면을 서로 볼 수" — 쓰기 권한이 없는 사람(나머지 생산팀)이 보는 쪽이다(판정 #69 반례)."""
+    page = _page(client, monkeypatch, tmp_path, can_write=False, others=(OTHER,))
+    out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}], rq=True)
+    opened, other = out
+    assert opened["names"] == ["원본", "박반장", "김재단"]
+    assert (other["src"], other["meta"], other["req"]) == (OTHER["view_url"], "박반장 11/27 17:05", True)
+
+
 def test_아래_줄_도면_수정_요청은_펜_기록_없이_그대로(client, cohort, monkeypatch, tmp_path) -> None:
     page = _page(client, monkeypatch, tmp_path, first=True)
     out = _run(page, [{"do": "open", "no": 1}, {"do": "click", "v": "[data-pp-v-req]"}], rq=True)
