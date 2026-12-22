@@ -12,7 +12,8 @@ HEAD reflog 줄로 무엇을 했는지 가른다.
   - amend · rebase · 그 밖의 모르는 줄 → 적지 않는다. amend 와 rebase 는 `record_rewrite_ledger.py` 가 잇는다.
 
 git 은 이 훅에 커밋 번호를 알려 주지 않아 HEAD reflog 맨 윗줄을 내 커밋으로 본다. 이 스크립트가 뜨는 사이 같은 폴더에서
-다른 창이 커밋하면 맨 윗줄이 남의 것일 수 있다. 그럴 낌새가 보이면(`_unowned_neighbour`) 적지 않는다.
+다른 창이 커밋하면 맨 윗줄이 남의 것일 수 있다. 그럴 낌새가 보이면(`_unowned_neighbour`) 1초 안쪽으로 원장을 다시 읽어
+보고, 그 사이 이웃 커밋이 다른 창 것으로 적히면 내 커밋을 적는다. 끝까지 알 수 없으면 적지 않는다.
 
 누구 커밋인지는 환경변수 `CLAUDE_CODE_SESSION_ID` 로 안다. 없으면 적지 않고 로그만 남긴다. 여기서 적지 못한 커밋은
 명령이 끝난 뒤 Claude 의 명령 뒤 훅(`record_git_commit_ledger.record_head_commit`)이 메운다. 커밋을 막지 않도록
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -34,6 +36,9 @@ _FF_PICK = "cherry-pick: fast-forward"
 #: 맨 윗줄보다 이만큼(초) 안에 앞서 생긴 줄까지 "거의 동시에 한 커밋"으로 본다.
 NEIGHBOUR_SECONDS = 3
 _NEIGHBOUR_ROWS = 20
+#: 어느 것이 내 커밋인지 헷갈릴 때 원장을 다시 읽는 횟수와 간격(초). 합쳐 0.8초다. 헷갈리지 않으면 한 번도 쉬지 않는다.
+_CONFUSED_WAITS = 8
+_CONFUSED_WAIT_SECONDS = 0.1
 #: git 이 훅에 걸어 주는 값. 두면 메인 폴더를 찾는 git 까지 이것을 따르므로 치운다(훅의 현재 폴더가 작업 폴더 맨 위다).
 _GIT_LOCATION_ENV = ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX")
 
@@ -90,12 +95,17 @@ def record(top: str, session_id: str, rows: list[tuple[str, str, str]]) -> None:
         return
     main_tree = post_rewrite_hook.main_tree(Path(top))
     main_root = str(main_tree) if main_tree else None
-    ledgers = [load_ledger(root) for root in _ledger_roots(top, main_root)]
-    owners = [owner for owner in (owner_of(ledger, sha) for ledger in ledgers) if owner]
-    if any(owner[0] != session_id for owner in owners):
-        _log(f"{sha[:10]} 는 이미 다른 창의 것으로 적혀 있어 그대로 두었습니다. 내 커밋은 명령 뒤 훅이 적습니다.")
-        return
-    neighbour = _unowned_neighbour(rows, ledgers)
+    roots = _ledger_roots(top, main_root)
+    for waits_left in range(_CONFUSED_WAITS, -1, -1):
+        ledgers = [load_ledger(root) for root in roots]
+        owners = [owner for owner in (owner_of(ledger, sha) for ledger in ledgers) if owner]
+        if any(owner[0] != session_id for owner in owners):
+            _log(f"{sha[:10]} 는 이미 다른 창의 것으로 적혀 있어 그대로 두었습니다. 내 커밋은 명령 뒤 훅이 적습니다.")
+            return
+        neighbour = _unowned_neighbour(rows, ledgers)
+        if not neighbour or not waits_left:
+            break
+        time.sleep(_CONFUSED_WAIT_SECONDS)  # 이웃 커밋을 만든 창의 훅이 적는 중일 수 있다
     if neighbour:
         _log(
             f"{sha[:10]} 와 {neighbour[:10]} 가 거의 동시에 생겨 어느 것이 이 창의 커밋인지 알 수 없습니다. "

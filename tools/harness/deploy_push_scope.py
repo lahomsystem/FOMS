@@ -232,6 +232,8 @@ def _classify_once(
             f"deploy 푸시 타 세션 커밋 포함({len(foreign)}/{len(shas)}: {preview}) "
             f"— 전체 포함 승인 또는 자기 몫만: "
             f"python tools/harness/push_own_session_commits.py --session-id {sid}"
+            " — 이 창이 만든 커밋이 섞여 있다면 두 창이 거의 동시에 커밋해 원장에 적지 못한 것일 수 있다. "
+            "그때 자기 몫만 올리면 그 커밋이 빠지니 docs/harness/runtime/session_commit_ledger.log 를 먼저 본다"
         ),
     )
 

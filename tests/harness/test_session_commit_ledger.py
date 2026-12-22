@@ -271,20 +271,7 @@ def _ledger_log_text(root: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
-@pytest.mark.parametrize("content", [b'{"sessions": {"x": ', b"", b"[]", b'{"sessions": []}', b"\xff\xfe\xff"],
-                         ids=["cut", "empty", "list", "bad-shape", "bad-bytes"])
-@pytest.mark.parametrize("writer", WRITERS)
-def test_broken_ledger_is_left_as_it_is(full_ledger, monkeypatch, writer, content) -> None:
-    """끝내 못 읽으면 쓰지 않고 로그만 남긴다. 합쳐 2초 안에 포기한다."""
-    waits: list[float] = []
-    monkeypatch.setattr(scl.time, "sleep", waits.append)
-    _ledger_file(full_ledger).write_bytes(content)
-    WRITERS[writer](str(full_ledger))
-    assert _ledger_file(full_ledger).read_bytes() == content
-    assert "적지 않았습니다" in _ledger_log_text(full_ledger)
-    assert 0 < sum(waits) <= 2
-
-
+# 끝까지 내용이 깨져 있는 원장은 옆으로 옮겨 두고 새로 적는다(2026-12-22) — 그 시험은 test_ledger_second_review.py 에 있다.
 @pytest.mark.parametrize("writer", WRITERS)
 def test_ledger_unreadable_for_a_moment_loses_nothing(full_ledger, monkeypatch, writer) -> None:
     """잠깐 못 읽다가 풀리면 앞의 기록을 그대로 둔 채 적는다."""

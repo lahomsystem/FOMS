@@ -5,7 +5,9 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 
+import commit_claim_limit
 import git_dirs
 import post_rewrite_hook
 from effective_repo import _git
@@ -355,25 +357,36 @@ def _sort_by_owner(
 def write_ledgers(
     project_root: str, main_root: str | None, session_id: str | None, made: list[str], imported: list[str]
 ) -> bool:
-    """커밋한 폴더와 메인 두 원장에 적는다 — 명령 뒤 훅과 `post-commit` 훅이 함께 쓴다. 모두 적혔으면 True."""
-    from session_commit_ledger import append_commit, append_imported  # type: ignore[import-not-found]
+    """커밋한 폴더와 메인의 원장에 적는다 — 명령 뒤 훅과 `post-commit` 훅이 함께 쓴다. 모두 적혔으면 True.
+
+    원장마다 한 번 읽고 한 번 저장한다. 한 원장에서 오류가 나도 그 원장 로그에 남기고 나머지 원장은 마저 적는다.
+    """
+    import session_commit_ledger as ledger  # type: ignore[import-not-found]
 
     written = True
     for root in _ledger_roots(project_root, main_root):
-        for sha in made:
-            written = append_commit(root, session_id, sha, made_in=project_root) and written
-        for sha in imported:
-            written = append_imported(root, session_id, sha) and written
+        try:
+            done = ledger.append_many(root, session_id, made, imported, made_in=project_root)
+        except Exception as exc:  # noqa: BLE001 - 원장 하나가 고장 나도 다른 원장은 적는다
+            shas = " · ".join(sha[:10] for sha in [*made, *imported])
+            ledger._ledger_log(root, f"{shas} 를 이 원장에 적지 못했습니다({type(exc).__name__}: {exc}).")
+            done = False
+        written = done and written
     return written
 
 
 def _ledger_roots(project_root: str, main_root: str | None) -> list[str]:
-    """적을 폴더들 — 커밋한 폴더, 그리고 다르면 메인."""
-    if main_root and os.path.normcase(os.path.abspath(main_root)) != os.path.normcase(
-        os.path.abspath(project_root)
-    ):
-        return [project_root, main_root]
-    return [project_root]
+    """적을 폴더들 — 커밋한 폴더, 그 저장소의 진짜 메인 폴더, 부른 쪽이 메인이라고 넘긴 폴더(같은 폴더는 한 번만).
+
+    작업 폴더에서 연 창은 자기 폴더를 메인이라고 넘긴다. 그것만 믿으면 메인 원장이 비어, 메인에서 푸시 · 승격 도구를
+    돌릴 때 그 창의 커밋을 찾지 못한다(2026-12-22 다시 검토). 진짜 메인은 `.git` 을 읽어 찾는다.
+    """
+    real_main = post_rewrite_hook.main_tree(Path(project_root))
+    seen: dict[str, str] = {}
+    for root in (project_root, str(real_main) if real_main else None, main_root):
+        if root:
+            seen.setdefault(os.path.normcase(os.path.realpath(root)), root)
+    return list(seen.values())
 
 
 def record_head_commit(
@@ -397,8 +410,9 @@ def record_head_commit(
 
     git `post-commit` 훅이 깔려 있어도 다시 훑는다. 창 번호가 없거나 파이썬을 못 찾으면 그 훅이 적지 못하는데, 여기서
     메우지 않으면 그 커밋은 영영 빠진다(2026-12-22 검토). 이미 적힌 것은 건너뛰고, 아무 데도 없는 것이 있으면 다른
-    창의 훅이 적는 중일 수 있으니 1초까지 기다려 본 뒤 내 것으로 적는다. ``pre_head`` 를 모르면 어디부터 볼지 알 수
-    없으므로 git 이 그 훅을 부르지 않는 동작(부딪히지 않은 merge · `cherry-pick --ff`)만 적는다.
+    창의 훅이 적는 중일 수 있으니 1초까지 기다려 본다. 그래도 주인이 없으면 이 창 것이 분명한 것만 적는다
+    (`commit_claim_limit` — 이 명령이 만들 수 있는 수보다 많으면 하나도 적지 않는다). ``pre_head`` 를 모르면 어디부터
+    볼지 알 수 없으므로 git 이 그 훅을 부르지 않는 동작(부딪히지 않은 merge · `cherry-pick --ff`)만 적는다.
     """
     actions = recorded_git_actions(command)
     if not actions:
@@ -410,6 +424,7 @@ def record_head_commit(
 
     reflog = _head_reflog(project_root)  # 한 훅 실행에서 한 번만 읽는다
     since = _rows_since(reflog, pre_head) if pre_head is not None and reflog is not None else None
+    scanned = reflog is not None and since is not None
     if reflog is not None and since is not None:
         found = _scan(reflog, since, actions, hooked)
     else:
@@ -423,6 +438,11 @@ def record_head_commit(
         if not lone or not waits_left:
             break
         time.sleep(_OWNER_WAIT_SECONDS)
+    if hooked and scanned and reflog is not None and (made or imported):
+        budget = commit_claim_limit.action_budget(command, _GIT_ACTION_RE)
+        made, imported = commit_claim_limit.keep_certain(
+            project_root, session_id, roots, budget, output, found, reflog, (made, imported), _FF_PICK
+        )
     if not made and not imported:
         return False
     return write_ledgers(project_root, main_root, session_id, made, imported)
