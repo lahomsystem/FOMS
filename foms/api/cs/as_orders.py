@@ -103,6 +103,7 @@ from foms.services.orders.as_log import (
 )
 from foms.services.orders.as_upload_anchor import (
     append_as_upload_park,
+    bind_reception_attachments,
     carry_over_reception_attachments,
     lock_as_upload_anchor,
     peek_as_upload_anchor,
@@ -841,12 +842,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
                 db, order, sd, rec_id,
                 deleted_by=(user.name if user else "") or "시스템",
             )
-        rec_id = str(captured_register.get("reception_log_id") or "")
-        if rec_id:
-            promote_parked_as_attachments(
-                db, order, sd, rec_id,
-                deleted_by=(user.name if user else "") or "시스템",
-            )
+            # 화면이 접수 직전에 올린 사진(끝난 AS 뒤 다시 접수면 옛 접수 줄에 붙어 있다)을 새 줄로.
+            bind_reception_attachments(
+                db, order, rec_id, data.get("reception_attachment_ids"), user_id=user_id)
         if drawing_round is not None:
             captured_register["as_drawing"] = _open_drawing_round_on_register(
                 sd, drawing_round, user, as_stage=as_stage)

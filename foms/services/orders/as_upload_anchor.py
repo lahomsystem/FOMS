@@ -26,6 +26,7 @@ __all__ = [
     "AS_UPLOAD_PARK_FLAG",
     "AS_UPLOAD_PARK_TEXT",
     "append_as_upload_park",
+    "bind_reception_attachments",
     "carry_over_reception_attachments",
     "lock_as_upload_anchor",
     "peek_as_upload_anchor",
@@ -212,6 +213,45 @@ def promote_parked_as_attachments(
         attachment.as_log_id = target
         attachment.sort_order = next_sort + index
     _soft_delete_park_memos(sd, park_ids, deleted_by)
+    return len(rows)
+
+
+def bind_reception_attachments(db: Any, order: Any, reception_log_id: str, attachment_ids: Any, *, user_id: Any) -> int:
+    """접수 창에서 방금 올린 사진을 새 접수 줄로 옮긴다.
+
+    끝난 AS 뒤 다시 접수할 때 먼저 올린 사진은 옛 접수 줄에 붙는다(회차는 접수만으로 오르지 않는다).
+    화면이 넘긴 id 가운데 이 주문의 AS 첨부이면서 **그 사람이 올린 것**만 옮긴다 — 나머지는 조용히 뺀다.
+
+    Args:
+        attachment_ids: 요청 본문의 id 목록(목록이 아니거나 숫자가 아닌 값은 무시).
+        user_id: 접수하는 사람 id.
+
+    Returns:
+        옮긴 첨부 수.
+    """
+    target = str(reception_log_id or "").strip()
+    raw = attachment_ids if isinstance(attachment_ids, list) else []
+    ids = [i for i in raw[:100] if isinstance(i, int) and not isinstance(i, bool)]
+    if not target or not ids or user_id is None:
+        return 0
+
+    from models import OrderAttachment
+
+    rows = (
+        db.query(OrderAttachment)
+        .filter(
+            OrderAttachment.order_id == order.id,
+            OrderAttachment.category == "as",
+            OrderAttachment.user_id == user_id,
+            OrderAttachment.id.in_(ids),
+        )
+        .all()
+    )
+    rows = sorted((r for r in rows if r.as_log_id != target), key=lambda r: ids.index(r.id))
+    next_sort = next_attachment_sort_order(db, order.id, target)
+    for index, attachment in enumerate(rows):
+        attachment.as_log_id = target
+        attachment.sort_order = next_sort + index
     return len(rows)
 
 

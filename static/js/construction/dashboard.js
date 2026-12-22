@@ -876,7 +876,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           as_content: asContent,
-          source_screen: 'erp_construction_dashboard'
+          source_screen: 'erp_construction_dashboard',
+          reception_attachment_ids: (result.results || []).map(function (r) { return r && r.attachment && r.attachment.id; }).filter(Boolean)
         })
       });
       const registerData = await registerRes.json();

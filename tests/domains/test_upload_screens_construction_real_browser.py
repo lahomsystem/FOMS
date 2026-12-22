@@ -211,3 +211,50 @@ def test_negative_remake_report_original_is_caught(browser, photos) -> None:
             "    return { ids: [], failed: 0 };\n")]
     with pytest.raises(AssertionError, match="그대로 나갔다"):
         _check(_remake_screen(browser, photos, replacements=bad))
+
+
+# ── ⑪ 폰 시공 탭 'AS가 더 남았습니다'(foms-as-left) — 완료 → 처리 사진 → 남은 곳 사진 → 다시 접수 ──
+def test_construction_as_left_photos_and_retry(browser, photos) -> None:
+    """접수가 한 번 실패해도 다시 누르면 접수만 다시 한다(완료 · 사진은 한 번씩). 접수에 남은 곳 사진 id 가 실린다."""
+    site = {"id": 5, "as_done": {"state": "open", "can_complete": True, "reception": {"text": "", "by": ""}, "done": None}}
+    body = ('<div data-fld-detail>' + _render("construction/partials/mobile_as_done.html", site=site)
+            + '<button type="button" data-asdone-act="submit" disabled>AS 처리 완료</button>'
+              '<button type="button" data-asleft-submit data-back="/screen?back=1" hidden disabled>다시 AS 접수</button></div>')
+    calls: list[tuple[str, dict]] = []
+
+    def finish(req):
+        calls.append(("done", req.post_data_json))
+        return {"success": True, "data": {"log_id": "al_9"}}
+
+    def register(req):
+        calls.append(("register", req.post_data_json))
+        return {"success": len([c for c in calls if c[0] == "register"]) > 1, "error": "잠시 뒤 다시"}
+
+    def drive(page):
+        new, left = '[data-asdone-form="new"] ', '[data-asdone-form="left"] '
+        again = page.locator("[data-asleft-submit]")
+        assert not page.is_visible(left + "[data-asdone-text]") and not again.is_visible()  # 처음은 '다 끝났습니다'
+        page.fill(new + "[data-asdone-text]", "경첩 갈았습니다")
+        assert page.locator('[data-asdone-act="submit"]').is_enabled()
+        page.check('[data-asleft-pick][value="left"]')
+        assert again.is_visible() and again.is_disabled() and not page.is_visible('[data-asdone-act="submit"]')
+        page.fill(left + "[data-asdone-text]", "서랍 레일이 휘었습니다")
+        page.set_input_files(new + "[data-asdone-file]", photos[:1])
+        page.set_input_files(left + "[data-asdone-file]", photos[1:])
+        again.click()
+        page.wait_for_selector("[data-asdone-msg]:not([hidden])", timeout=40000)
+        assert "다시 접수하지 못했습니다" in page.inner_text("[data-asdone-msg]")
+        assert page.locator(".fld-asdone__x").count() == 0 and page.is_disabled('[data-asleft-pick][value="done"]')
+        again.click()
+        page.wait_for_url("**/screen?back=1", timeout=15000)
+
+    api = [("POST", r"/as/installer-done$", finish), ("POST", r"/as/register$", register)]
+    scripts = [_UP, ("construction/foms-as-done.js", False), ("construction/foms-as-left.js", False)]
+    sent = _run_screen(browser, body, scripts, drive, api=api)
+    _check(sent)
+    assert [c[0] for c in calls] == ["done", "register", "register"]
+    first, second = calls[1][1], calls[2][1]
+    assert first["as_content"] == "서랍 레일이 휘었습니다" and len(first["reception_attachment_ids"]) == 2
+    assert first["idempotency_key"] == second["idempotency_key"]
+    binds = [b.decode("utf-8", "ignore") for u, b in sent if u.endswith("/attachments/complete")]
+    assert len(binds) == 3 and len([b for b in binds if '"as_log_id":"al_9"' in b]) == 1

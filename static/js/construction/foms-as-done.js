@@ -52,8 +52,8 @@
   }
 
   function actBtnFor(root, form) {
-    var kind = form.getAttribute('data-asdone-form');
-    return root.querySelector('[data-asdone-act="' + (kind === 'edit' ? 'save' : 'submit') + '"]');
+    var act = { edit: 'save', new: 'submit' }[form.getAttribute('data-asdone-form')]; // 'left' 단추는 foms-as-left.js 가 맡는다
+    return act ? root.querySelector('[data-asdone-act="' + act + '"]') : null;
   }
 
   function refresh(form) {
@@ -278,8 +278,7 @@
     if (ev.key !== 'Tab') return;
     // 창이 열려 있는 동안 Tab 이 창 밖으로 나가지 않게 가둔다.
     var items = Array.prototype.filter.call(dim.querySelectorAll('button:not([disabled])'), function (b) { return !b.hidden; });
-    var first = items[0];
-    var last = items[items.length - 1] || first;
+    var first = items[0], last = items[items.length - 1] || first;
     var cur = document.activeElement;
     if (!dim.contains(cur)) { ev.preventDefault(); first.focus(); }
     else if (ev.shiftKey && cur === first) { ev.preventDefault(); last.focus(); }
@@ -287,6 +286,7 @@
   });
 
   function init() {
+    window.fomsAsDone = { api: api, errText: errText, stateOf: stateOf, refresh: refresh, showMsg: showMsg };
     document.querySelectorAll('[data-asdone-form]').forEach(refresh);
     var root = document.querySelector('[data-fld-detail]');
     var note = '';
