@@ -313,6 +313,7 @@ def erp_construction_dashboard():
                 cons_phone["hide_fab"] = True
             elif cons_phone["site"] and cons_phone["site"].get("phase") == "done":  # 시공완료 — 올린 사진(12-22)
                 cons_phone["site"]["done_photos"] = build_done_photos(db, orders[0])
+                cons_phone["hide_fab"] = True  # 떠 있는 + 단추가 [사진 다시 올리기]를 가린다
             if cons_phone["site"] and getattr(user, "team", None) == "CONSTRUCTION":  # 시공팀은 그날 내 품목 도면만(12-14)
                 cons_phone["site_hidden_views"] = other_people_drawing_views(orders[0], user, cons_phone["site"].get("day") or "")
 
