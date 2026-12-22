@@ -29,3 +29,11 @@ def test_draining_longer_than_gunicorn_graceful():
     for path in ("start.sh", "Procfile"):
         graceful = _graceful(path)
         assert 30 <= graceful < draining, f"{path} graceful={graceful} draining={draining}"
+
+
+def test_predeploy_runs_no_out_of_chain_ddl():
+    """alembic 밖에서 ALTER 하던 ensure_schema.py 는 2026-12-22 걷어 냈다 — 다시 부르지 않는다."""
+    text = (ROOT / "predeploy.sh").read_text(encoding="utf-8")
+    calls = [ln for ln in text.splitlines() if "ensure_schema" in ln and not ln.lstrip().startswith("#")]
+    assert calls == []
+    assert not (ROOT / "tools" / "ops" / "ensure_schema.py").exists()
