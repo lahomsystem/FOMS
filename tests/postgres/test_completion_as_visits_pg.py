@@ -53,6 +53,11 @@ def _capture(pg_session, call):
     return [r.sql for r in reads], [r.rowcount for r in reads]
 
 
+def _is_photo_read(sql) -> bool:
+    """AS 사진(첨부) 읽기인가 — 완료 기록에 묶인 줄이 있을 때만 묶음으로 한 번 나간다."""
+    return "FROM order_attachments" in sql
+
+
 def _has_verdict_record(log) -> bool:
     return isinstance(log, list) and any(isinstance(e, dict) and e.get("type") in ("verdict", "completion") for e in log)
 
@@ -74,9 +79,11 @@ def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
                                                            scope_filter=only_mine))
     off, _ = _capture(pg_session, lambda: av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent",
                                                             scope_filter=only_mine, prefilter=False))
-    # 1번: as_log 가지만 받는 첫 읽기 · 2번: 기간에 줄이 생기는 주문만 줄째 읽기(사진 붙은 회차가 없어 사진 읽기는 없다).
-    assert len(on) == 2, on
-    assert len(off) == 2, off
+    # 1번: as_log 가지만 받는 첫 읽기 · 2번: 기간에 줄이 생기는 주문만 줄째 읽기.
+    # 3번: 판정 없이 [AS 처리 완료]로 끝낸 방문(none)의 사진 — 줄마다가 아니라 묶음으로 한 번만 읽는다.
+    assert len(on) == 3, on
+    assert len(off) == 3, off
+    assert _is_photo_read(on[2]) and _is_photo_read(off[2])
     assert "@>" in on[0] and not any("@>" in sql for sql in off)
     for first in (on[0], off[0]):
         assert select_list(first) == FIRST_READ_COLUMNS, first
@@ -189,6 +196,7 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
     1. 첫 읽기는 허용 목록 그대로이고, DB 가 돌려준 주문은 판정 기록 든 주문뿐이다(미리 거르기가 걸렸다).
     2. 두 번째(줄째) 읽기는 표본에서 따로 셈한 "그 기간에 줄이 생기는 주문" 번호만 받아 온다 —
        기간 · 범위 · 주문 하나 보기를 무시하거나 판정 든 주문을 다 읽으면 깨진다. 줄이 없으면 두 번째 읽기도 없다.
+       그 뒤에는 완료 기록 줄이 보일 때의 사진 읽기 한 번만 허용한다.
     3. 돌려준 줄은 켬 · 끔 맞대기가 아니라 표본에서 따로 셈한 줄과 순서까지 같다.
     """
     from foms.api.cs import dashboard as dash
@@ -226,7 +234,10 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session):
                 assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids & in_scope), label
                 assert not outside & {oid for oid, _log in reads[0].rows}, label
                 if hit_orders:
-                    assert len(reads) == 2, (label, [r.sql for r in reads])
+                    # 사진 읽기는 완료 기록 줄(none)이 이 사람 화면에 실제로 남을 때만 한 번 — 못 보는 줄 때문에 읽지 않는다.
+                    photo_reads = 1 if f"asv-{ids['none']}-c1" in want_lines else 0
+                    assert len(reads) == 2 + photo_reads, (label, [r.sql for r in reads])
+                    assert all(_is_photo_read(r.sql) for r in reads[2:]), label
                     assert whole_document_refs(reads[1].sql), label
                     assert _order_ids_of(reads[1]) == hit_orders, label
                     assert not outside & set(_order_ids_of(reads[1])), label
@@ -276,7 +287,10 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
             pg_session, boss, today=TODAY, period=period, view_url=dash._att_view_url))
         assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
         assert sorted(oid for oid, _log in reads[0].rows) == sorted(verdict_ids), period
-        assert len(reads) == 2, (period, [r.sql for r in reads])
+        # 완료 기록 줄(none)이 있는 기간만 사진을 묶음으로 한 번 더 읽는다(주문이 많아도 한 번).
+        photo_reads = 1 if ids["none"] in hit_orders else 0
+        assert len(reads) == 2 + photo_reads, (period, [r.sql for r in reads])
+        assert all(_is_photo_read(r.sql) for r in reads[2:]), period
         assert whole_document_refs(reads[1].sql), period
         assert _order_ids_of(reads[1]) == sorted(hit_orders), period
         assert {r["order_id"] for r in rows} == hit_orders, period
