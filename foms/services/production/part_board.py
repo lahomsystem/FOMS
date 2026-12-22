@@ -382,8 +382,8 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
         파트 계정 판은 내가 담았거나 같이 작업하는 카드(``mine_row``)를 뺀다 — 그 카드는 '내 공정' 탭에 모인다(설계서
         2026-11-28-production-my-steps-flow 답 2 · 19). 뺀 수 = ``mine_out``, 칸 숫자 · 200장 캡은 뺀 뒤 기준. 반장 · 관리자 · 읽기 전용은 0.
     """
-    cards: list[dict[str, Any]] = []
-    elsewhere: list[dict[str, Any]] = []
+    pane = {**pane, **{k: [r for r in pane.get(k) or [] if not r.get("again")] for k in ("make_rows", "elsewhere_rows", "wait_rows", "done_rows")}}  # 여러 날 주문도 카드는 한 번
+    cards, elsewhere = [], []
     no_drawing: list[dict[str, Any]] = []
     mine_out = order_cards = 0
     # 2공장(§4-13): 남의 공장 장만 있는 줄(elsewhere_rows)도 카드로 — 남의 공장 카드는 판 뒤 묶음(누름 없음 · 숫자 밖)

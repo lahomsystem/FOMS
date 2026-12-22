@@ -24,7 +24,7 @@ from foms.services.production.factory_home import regroup_factory_row
 from foms.services.production.lang import KO, t
 from foms.services.production.separate_rows import sep_on
 from foms.services.production.ship_dates import (
-    PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT, SHIP_LOAD, STRIP_DAYS, pane_key, pane_slots, row_due,
+    PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT, SHIP_LOAD, STRIP_DAYS, more_slots, pane_key, pane_slots, row_due,
 )
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from foms.services.production.home_day import _WEEKDAY_KO
@@ -298,6 +298,17 @@ def _place_revisits(revisit_rows: list[dict[str, Any]] | None, by_key: dict[str,
     return visits
 
 
+def _place_orders(rows: list[dict[str, Any]], today: datetime.date) -> dict[str, list[tuple[datetime.date, dict[str, Any]]]]:
+    """주문 줄을 출고일 장에 놓는다 — 지난 7일 · 그 뒤 장은 출고 탭처럼 시공하는 날마다 한 줄(``again`` = 도면 카드는 한 번만)."""
+    placed: dict[str, list[tuple[datetime.date, dict[str, Any]]]] = {}
+    for row in rows:
+        for key, day in pane_slots(row, today):
+            placed.setdefault(key, []).append((day or datetime.date.min, _pane_row(row, day, today)))
+        for key, day, again in more_slots(row, today):
+            placed.setdefault(key, []).append((day, {**_pane_row(row, day, today), 'again': again}))
+    return placed
+
+
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
@@ -307,7 +318,7 @@ def production_home_days(
     """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체 · 상차 N 포함 · 별도 N) + 오른쪽 고른 날.
 
     주문은 출고일(:mod:`foms.services.production.ship_dates` — 출고 화면과 같은 날 · 지방 상차 예정일, 사장님 2026-11-25)로 놓는다:
-    내일 이후 출고일마다 그 날 줄에(시공일이 여럿이면 남은 날마다 — 그 뒤 장에는 한 번, 장마다 그 날로 판정 · 표시), 남은 날이 없으면 가장 늦은 지난 날
+    내일 이후 출고일마다 그 날 줄에(시공일이 여럿이면 남은 날마다, 장마다 그 날로 판정 · 표시 — 지난 7일 · 그 뒤 장은 지난 날까지 날마다, 12-22), 남은 날이 없으면 가장 늦은 지난 날
     (오늘 포함) 하나에. 띠 = 지난 7일(오늘까지, 한 줄) · **내일부터** ``PRODUCTION_HOME_STRIP_DAYS`` 일 · 그 뒤(한 줄) — 오늘
     출고는 이미 나가고 있어 날 줄이 없다(사장님 2026-11-25). 띠 아래 = 지난 출고일(7일 넘음) · 출고일 없음. 오른쪽은 **그날
     출고 주문만**(설계서 2026-11-22-production-drawing-arrival-upgrade §5-2 — 사장님 "당일 것만"): 도면·컨펌 기다림(작은 칸 +
@@ -341,10 +352,7 @@ def production_home_days(
     focus_row = next((r for r in rows if r.get('id') == focus_order), None) if focus_order is not None else None
     if focus_row is not None:
         focus_row['home_focus'] = True  # 장마다 다시 센 사본도 테두리를 같이 갖게 놓기 전에 켠다
-    placed: dict[str, list[tuple[datetime.date, dict[str, Any]]]] = {}
-    for row in rows:
-        for key, day in pane_slots(row, today):
-            placed.setdefault(key, []).append((day or datetime.date.min, _pane_row(row, day, today)))
+    placed = _place_orders(rows, today)
     pre = [row for row in pre_rows or [] if not row.get('sep_out')]  # 외주 시공 주문의 "실측 전" 줄은 아래 외주 알림 줄로(§9.3)
     for row in pre:
         for key, day in pane_slots(row, today):
