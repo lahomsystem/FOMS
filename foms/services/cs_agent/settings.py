@@ -49,6 +49,7 @@ from foms.services.cs_agent.edit_detail_settings import DETAIL_FIELDS
 from foms.services.cs_agent.graft_settings import GRAFT_FIELDS
 from foms.services.cs_agent.handoff_memo_settings import HANDOFF_MEMO_FIELDS
 from foms.services.cs_agent.heldout import HELD_OUT_FIELDS
+from foms.services.cs_agent.latest_model_settings import LATEST_MODEL_FIELDS
 from foms.services.cs_agent.onto_settings import ONTO_FIELDS
 from foms.services.cs_agent.image_settings import IMAGE_FIELDS
 from foms.services.cs_agent.turn_end_settings import TURN_END_FIELDS
@@ -108,6 +109,7 @@ FIELDS: tuple[Field, ...] = (
     Field("draft_max_tokens", "초안 최대 출력", KIND_INT, 16000, GROUP_BRAIN, low=2000, high=32000, unit="토큰",
           help="답 길이가 아니라 잘림을 막는 상한이에요. 생각도 이 안에서 쓰니 너무 낮으면 답이 잘려 못 써요"),
     Field("intent_max_tokens", "의도 고르기 최대 출력", KIND_INT, 8000, GROUP_BRAIN, low=2000, high=32000, unit="토큰"),
+    *LATEST_MODEL_FIELDS,
     Field("realtime_timeout_s", "빠른 길 시간 상한", KIND_INT, 45, GROUP_TIME, low=20, high=60, unit="초",
           help="넘으면 그 차례는 실패로 두고 사람에게 넘겨요(다시 안 보냄)"),
     Field("batch_timeout_s", "15분 바퀴 시간 상한(밤 · 견적)", KIND_INT, 90, GROUP_TIME, low=30, high=120,

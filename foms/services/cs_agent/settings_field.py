@@ -9,17 +9,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from foms.services.cs_agent.brain_prompt import MODEL, MODEL_HAIKU, MODEL_SONNET, PRICES
+from foms.services.cs_agent.brain_models import MODEL, MODEL_HAIKU, MODEL_SONNET
+from foms.services.cs_agent.brain_price import PRICES
 
 __all__ = [
-    "EFFORT_CHOICES", "KIND_BOOL", "KIND_CHOICE", "KIND_INT", "KIND_MONEY", "MODEL_CHOICES", "MODEL_HELP", "MODEL_NAMES",
-    "Field",
+    "EFFORT_CHOICES", "KIND_BOOL", "KIND_CHOICE", "KIND_INT", "KIND_MONEY", "MODEL_CHOICES", "MODEL_HELP", "Field",
 ]
 
 KIND_CHOICE, KIND_INT, KIND_BOOL, KIND_MONEY = "choice", "int", "bool", "money"
-MODEL_NAMES = {MODEL: "Opus 5.5", MODEL_SONNET: "Sonnet 5.5", MODEL_HAIKU: "Haiku 5.5"}
-MODEL_CHOICES = tuple((model, name) for model, name in MODEL_NAMES.items())
-MODEL_HELP = " · ".join(f"{MODEL_NAMES[m]} ${PRICES[m].input} / ${PRICES[m].output}" for m in MODEL_NAMES) + (
+#: 고르기 이름 — Opus · Sonnet 은 새 모델이 나오면 저절로 바뀌어 번호를 적지 않는다(지금 번호는 :func:`.latest_models.model_choices`).
+_CHOICE_NAMES = {MODEL: "Opus", MODEL_SONNET: "Sonnet", MODEL_HAIKU: "Haiku 5.5"}
+MODEL_CHOICES = tuple(_CHOICE_NAMES.items())
+MODEL_HELP = " · ".join(f"{name} ${PRICES[m].input} / ${PRICES[m].output}" for m, name in _CHOICE_NAMES.items()) + (
     " (백만 토큰당 입력 / 출력). Haiku 5.5 는 서버 쪽 대체가 없고, 10만 토큰 넘는 프롬프트는 5배 값이다")
 EFFORT_CHOICES = (("low", "낮음"), ("medium", "보통"), ("high", "높음"), ("max", "최고"))
 

@@ -116,7 +116,7 @@
     {% for code, count in img.personal.items() %}<code>{{ code }}</code> {{ count }}{{ ' · ' if not loop.last }}{% else %}없음{% endfor %}</p>
   {% endif %}
 
-  <h2 class="h6 mt-4">최근 바꿈(이 화면 · 20개)</h2>
+  <h2 class="h6 mt-4">최근 바꿈(20개)</h2>
   {% if state.changes %}
   <div class="table-responsive">
     <table class="table table-sm align-middle cs-agent-table">

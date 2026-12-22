@@ -27,7 +27,8 @@ from foms.services.brain.chat_settings import read_chat_settings
 from foms.services.brain.scope import ROLE_MANAGER, Viewer
 from foms.services.cs_agent.brain_prompt import PURPOSE_DRAFT
 from foms.services.cs_agent.settings import read_settings
-from foms.services.cs_agent.settings_field import MODEL_NAMES
+from foms.services.cs_agent.latest_models import resolve
+from foms.services.cs_agent.brain_models import model_name
 from foms.services.erp_actions.registry import LEVEL_LABELS
 from foms.services.graft_flags import enabled
 
@@ -93,13 +94,15 @@ def staff_list(session: Any, viewer: Viewer) -> dict[str, Any]:
 
 def _model_label(session: Any, key: str) -> Optional[str]:
     """설정에 든 모델 이름(상담 AI 초안 · 물어보기) — 규칙 직원 · 도면 루틴은 ``None``."""
+    cfg = None
     if key == "cs":
-        model = read_settings(session, log=False).model_for(PURPOSE_DRAFT)
+        cfg = read_settings(session, log=False)
+        model = cfg.model_for(PURPOSE_DRAFT)
     elif key == "ask":
         model = read_chat_settings(session).get("model")
     else:
         return None
-    return MODEL_NAMES.get(model, str(model))
+    return model_name(resolve(session, model, cfg).model)  # 저절로 바뀐 새 모델이면 그 이름
 
 
 def _rule_note(key: str, action: str) -> str:

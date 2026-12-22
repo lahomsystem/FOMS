@@ -46,6 +46,7 @@ import anthropic
 import httpx2
 
 from foms.services.cs_agent import brain_prompt as prompt
+from foms.services.cs_agent import latest_models
 from foms.services.cs_agent.brain_prompt import DraftRequest, DraftResult
 from foms.services.cs_agent.brain_spend import (  # 코드 · 돈 줄 이름은 예전처럼 ``brain.`` 으로도 쓴다(초안 바퀴 · 시험)
     API_AUTH, API_ERROR, API_SPEND_LIMIT, BAD_RESPONSE, BRAND_MISMATCH, BRAND_NOT_ENABLED, DAILY_CAP_ENV, DAILY_CAP_REACHED, NO_API_KEY, NO_KNOWLEDGE, RATE_LIMITED, SDK_DEBUG_LOGGING, SPEND_KEY,
@@ -94,6 +95,10 @@ _AUTH_STATUSES = frozenset({401, 403})
 #: 요청 바이트가 하나도 안 나간 전송 오류(연결 · 연결 풀 단계). 이것만 확실히 0원이고, 연결 실패면 밤 길에서 한 번 더 한다.
 _NEVER_SENT = (httpx2.ConnectError, httpx2.ConnectTimeout, httpx2.PoolTimeout)
 STOP_REFUSAL = "refusal"
+STOP_SCHEMA_FAILED = "schema_enforcement_failed"  # 5.6 부터 — 200 인데 답이 정한 꼴이 아니다
+#: 새 모델이 이 응답이면 앞 모델로 한 번 더 보낸다(요청 꼴 · 모델 이름 문제). 남은 시간이 아래보다 짧으면 보내지 않는다.
+_MODEL_REJECTED = frozenset({400, 404})
+_RESEND_MIN_SECONDS = 5.0
 _STOP_ANSWERED = frozenset({"end_turn", "stop_sequence"})
 HANDOFF_REFUSED = "refused"  # 코드만 쓰는 넘김 까닭(모델은 고르지 못한다)
 _sleep = time.sleep  # 시험이 바꾼다
@@ -150,7 +155,7 @@ def check_ready(brand: str, knowledge: ApprovedKnowledge, *, session: Any = None
     cfg = read_settings(session, log=False)  # 설정 경고는 초안 바퀴가 바퀴마다 한 번 남긴다
     cap = cfg.daily_cap(env_cap)
     spent = check_budget(session, cap=cap, now=kst_now(now))
-    need = _floor_reserve(cfg)
+    need = _floor_reserve(cfg, latest_models.resolve(session, cfg.model_for(prompt.PURPOSE_DRAFT)).model)
     if spent + need > cap:
         session.commit()
         logger.warning("[CS 두뇌] 남은 돈이 초안 한 번도 안 돼 부르지 않는다 key=%s spent=%s need=%s cap=%s",
@@ -160,11 +165,10 @@ def check_ready(brand: str, knowledge: ApprovedKnowledge, *, session: Any = None
     return cap
 
 
-def _floor_reserve(cfg: PanelSettings) -> Decimal:
+def _floor_reserve(cfg: PanelSettings, model: str) -> Decimal:
     """초안 한 번이 적어도 예약할 돈 — 상담 글 · 지식이 없는 가장 작은 요청의 최악값(실제 요청은 늘 이보다 크다)."""
-    model = cfg.model_for(prompt.PURPOSE_DRAFT)
     smallest: dict[str, Any] = {"model": model, "max_tokens": cfg.max_tokens_for(prompt.PURPOSE_DRAFT)}
-    if cfg.fallback_on(model):
+    if cfg.fallback_on(cfg.model_for(prompt.PURPOSE_DRAFT)):
         smallest["fallbacks"] = FALLBACKS
     return prompt.worst_case_cost(smallest)
 
@@ -240,14 +244,60 @@ def _limits(cfg: PanelSettings, *, realtime: bool) -> tuple[float, int]:
 
 
 def _send(api: Any, params: dict[str, Any], *, realtime: bool, session: Any, cap: Decimal,
-          now: datetime.datetime, cfg: PanelSettings, spend_key: str = SPEND_KEY) -> tuple[Any, int, Decimal]:
-    """부른다(SDK 다시 하기 0 — 다시 하기는 여기서 센다). 보낼 때마다 최악값을 먼저 예약한다. (응답, 걸린 ms, 예약).
+          now: datetime.datetime, cfg: PanelSettings, spend_key: str = SPEND_KEY,
+          wasted: Optional[list[Decimal]] = None) -> tuple[Any, int, Decimal]:
+    """부른다 — Opus · Sonnet 은 여기서만 지금 쓰는 새 모델로 바꾼다(:func:`.latest_models.resolve`). (응답, 걸린 ms, 예약).
+
+    새 모델이 요청을 못 받으면(400 · 404) 또는 답 꼴을 못 지키면 남은 시간 안에서 앞 모델로 한 번 더 보낸다. 앞 모델이
+    답하면 새 모델 실패로 센다 — 둘 다 안 되면 모델 탓이 아니라 세지 않는다. 버린 첫 답의 돈은 여기서 바로잡고 ``wasted``
+    에도 넣는다(학습 돈 줄처럼 따로 세는 부르는 쪽 몫).
 
     ``spend_key`` 는 예약 · 실패 바로잡기를 적을 돈 줄(처음 값 = 상담 두뇌 하루 돈 줄 — 회사 지식 챗봇은 자기 줄)."""
     timeout, retries = _limits(cfg, realtime=realtime)
+    started = time.monotonic()
+    pick = latest_models.resolve(session, params["model"])
+
+    def send(model: str, seconds: float, tries: int) -> tuple[Any, int, Decimal]:
+        response, reserve = _attempts(api, {**params, "model": model}, timeout=seconds, retries=tries, session=session,
+                                      cap=cap, now=now, spend_key=spend_key)
+        return response, int((time.monotonic() - started) * 1000), reserve
+
+    failure: Optional[BrainUnavailable] = None
+    sent: Any = None
+    try:
+        sent = send(pick.model, timeout, retries)
+    except BrainUnavailable as exc:
+        if pick.previous is None or exc.status not in _MODEL_REJECTED:
+            raise
+        failure = exc
+    if pick.previous is None:
+        return sent
+    if failure is None and getattr(sent[0], "stop_reason", None) != STOP_SCHEMA_FAILED:
+        if pick.strikes:
+            latest_models.note_success(session, pick.model)
+        return sent
+    left = timeout - (time.monotonic() - started)
+    if left < _RESEND_MIN_SECONDS:
+        if failure is not None:
+            raise failure
+        return sent
+    if failure is None:  # 버리는 답도 돈은 들었다
+        cost = prompt.usage_cost(sent[0], model=pick.model)[1]
+        settle_spend(session, sent[2], cost, now=now, key=spend_key)
+        if wasted is not None:
+            wasted.append(cost)
+    logger.warning("[CS 두뇌] 새 모델이 못 답해 앞 모델로 다시 보낸다 model=%s previous=%s", pick.model, pick.previous)
+    again = send(pick.previous, left, 0)
+    if getattr(again[0], "stop_reason", None) != STOP_SCHEMA_FAILED:
+        latest_models.note_failure(session, pick.model)
+    return again
+
+
+def _attempts(api: Any, params: dict[str, Any], *, timeout: float, retries: int, session: Any, cap: Decimal,
+              now: datetime.datetime, spend_key: str) -> tuple[Any, Decimal]:
+    """한 모델로 보낸다(SDK 다시 하기 0 — 다시 하기는 여기서 센다). 보낼 때마다 최악값을 먼저 예약한다. (응답, 예약)."""
     messages = api.with_options(timeout=timeout, max_retries=0).beta.messages
     reserve = prompt.worst_case_cost(params)
-    started = time.monotonic()
     for attempt in range(retries + 1):
         reserve_spend(session, reserve, cap=cap, now=now, key=spend_key)
         try:
@@ -256,7 +306,7 @@ def _send(api: Any, params: dict[str, Any], *, realtime: bool, session: Any, cap
             failure, retryable, maybe_billed = _failure_of(exc)
             settle_spend(session, reserve, reserve if maybe_billed else Decimal(0), now=now, key=spend_key)
         else:
-            return response, int((time.monotonic() - started) * 1000), reserve
+            return response, reserve
         logger.warning("[CS 두뇌] 호출 실패 code=%s status=%s request_id=%s attempt=%d kept_reservation=%s",
                        failure.code, failure.status, failure.request_id, attempt + 1, maybe_billed)
         if not retryable or attempt >= retries:

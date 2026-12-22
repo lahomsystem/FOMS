@@ -38,7 +38,7 @@ from foms.services.ai_staff.evals_resume import RESUME_CHANGED, attempt_of
 from foms.services.brain.ontology_view import ontology_summary
 from foms.services.brain.scope import Viewer
 from foms.services.cs_agent.checks import REASONS
-from foms.services.cs_agent.settings_field import MODEL_NAMES
+from foms.services.cs_agent.brain_models import model_name
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, parse_datetime_utc
 
 __all__ = ["CODE_LABELS", "STATUS_LABELS", "STOP_LABELS", "eval_view"]
@@ -269,7 +269,7 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
     out = {"at": format_datetime_kst(run.get("started_at"), "%m-%d %H:%M"), "status": status,
            "status_label": label or STATUS_LABELS.get(status, status), "code": code,
            "reason": None if label else STOP_LABELS.get(code or ""),
-           "model": MODEL_NAMES.get(run.get("model"), run.get("model")),
+           "model": model_name(run["model"]) if run.get("model") else None,
            "progress": f"지난 상담 {past.get('total', 0)}문제 중 {past.get('done', 0)}문제, "
                        f"위험 문장 {risk.get('total', 0)}문제 중 {risk.get('done', 0)}문제 채점"
                        + (RESUMING_TAIL if resumed and status in ACTIVE else "")}

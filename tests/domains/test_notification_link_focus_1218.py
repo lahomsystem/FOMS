@@ -345,7 +345,8 @@ def test_report_and_worker_alerts_open_the_bell_list_item(app, ntype, who, phone
     assert url == "/erp/dashboard?open_notif=1" and _route_ok(app, url)
 
 
-@pytest.mark.parametrize("ntype", ["CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING", "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED"])
+@pytest.mark.parametrize("ntype", ["CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING", "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED",
+                                   "CS_MODEL_CHANGED"])
 def test_other_cs_agent_alerts_keep_the_cs_agent_screen(ntype):
     assert _both(_note(ntype, None), None, RECIPIENTS["관리자"], False) == "/admin/cs-agent"
 

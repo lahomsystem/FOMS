@@ -306,6 +306,7 @@ class FakeAnthropic:
     def __init__(self, *answers) -> None:
         self.answers, self.params = list(answers), []
         self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+        self.models = SimpleNamespace(list=lambda: [])  # 새 모델 없음(시험이 바꾼다)
 
     def with_options(self, **_options):
         return self
