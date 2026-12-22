@@ -9,7 +9,7 @@
      희망일로 놓인 협력사 주문(시공일 미확정)은 시공일 자리에 라우트가 준 "희망 12/3"(sheet_wish — 사장님 2026-12-02 답 200, 작업 시트와 같은 글).
      확정 뒤 취소한 품목(order.cancelled_rows_view — 사장님 2026-12-02 답 218 "인쇄 시트")은 '만들 것' 표 맨 뒤에 치수 그대로 줄 그어 남기고 확인 칸에
      '취소' 글(흑백으로 찍어도 읽히게 — 색만으로 알리지 않는다). 총 자수는 작업 시트처럼 뺀 값. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/print.css') }}?v=20261202r">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/print.css') }}?v=20261222asl">
 </head>
 <body class="foms-print-body">
   <div class="foms-print__toolbar">
@@ -64,7 +64,7 @@
       {% set _imgs = order.drawing_files | selectattr('kind', 'equalto', 'image') | list %}
       {% set _files = order.drawing_files | rejectattr('kind', 'equalto', 'image') | list %}
       {% set _as_imgs = _imgs | selectattr('view_only') | list %}
-      {% if order.is_as and not order.as_drawing_count %}<p class="foms-print__dwg-note" data-foms-print-as>AS 내용 · {{ order.as_content or 'AS 도면도 AS 내용도 아직 없어요' }}</p>{% endif %}
+      {% if order.is_as and not order.as_drawing_count %}<p class="foms-print__dwg-note" data-foms-print-as>AS 내용{{ '\n' if '\n' in (order.as_content or '') else ' · ' }}{{ order.as_content or 'AS 도면도 AS 내용도 아직 없어요' }}</p>{% endif %}
       <p class="foms-print__dwg-note">도면 {{ (_imgs | length) - (_as_imgs | length) }}장{% if _as_imgs %} · AS 도면 {{ _as_imgs | length }}장{% endif %}{% if _files %} · 파일 {{ _files | map(attribute='label') | join(', ') }}(종이엔 안 나와요){% endif %}</p>
     </section>
 

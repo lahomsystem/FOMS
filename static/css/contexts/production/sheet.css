@@ -151,9 +151,11 @@
 .foms-prod-page__dwband b { font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; }
 .foms-prod-page__dwband span { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .85); }
 .foms-prod-page__dwband small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .9); }
-.foms-prod-page__dwband.is-as { align-items: center; gap: 6px 14px; padding: 14px 18px; border-bottom: 3px solid #5b21b6; background: #7c3aed; }
+.foms-prod-page__dwband.is-as { flex: none; align-items: flex-start; gap: 6px 14px; padding: 14px 18px; border-bottom: 3px solid #5b21b6; background: #7c3aed; }
 .foms-prod-page__dwband.is-as b, .foms-prod-page__nodwg.is-as b { flex: none; padding: 4px 14px; border-radius: 999px; background: #fff; font-size: calc(20px * var(--foms-fs, 1)); font-weight: 800; color: #6d28d9; }
-.foms-prod-page__dwband.is-as span { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-align: left; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.35; color: #fff; }
+.foms-prod-page__dwband.is-as span { flex: 1 1 0; min-width: 0; text-align: left; overflow-wrap: anywhere; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.35; color: #fff; } /* 적은 줄마다 한 줄(사장님 2026-12-22 "as내역글이 다 붙어서 가독성이 떨어져") — 자르지 않는다. 가로 태블릿만 화면 높이가 붙박이라 아주 길면 띠 안에서 민다 */
+.foms-prod-page__dwband.is-as span i { display: block; font-style: normal; }
+.foms-prod-page__dwband.is-as span i + i { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .28); }
 .foms-prod-page__nodwg.is-as p { margin: 0; max-width: 100%; padding: 16px 20px; border-radius: 12px; background: #7c3aed; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.4; color: #fff; }
 .foms-prod-page__nodwg.is-wait .is-late, .foms-prod-page__dwband .is-late,
 .foms-prod-page__nodwg.is-wait .is-none, .foms-prod-page__dwband .is-none { color: var(--fpp-dw-late-on-dark); font-style: normal; }
@@ -304,6 +306,9 @@
   .foms-prod-page__foot > .foms-prod-page__chips, .foms-prod-page__foot > .foms-prod-page__statusrow { flex: 1 0 100%; }
   .foms-prod-page__statusrow:has(> .foms-prod-page__status:empty):has(> .foms-prod-page__net.is-ok) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .foms-prod-page__main-btn { padding: 12px 86px; }
+  .foms-prod-page__dwband.is-as span { max-height: calc(28dvh / var(--foms-ui-zoom, 1)); overflow-y: auto; overscroll-behavior: contain;
+    background: linear-gradient(#7c3aed, #7c3aed) bottom / 100% 28px no-repeat local, linear-gradient(transparent, rgba(30, 8, 70, .75)) bottom / 100% 24px no-repeat scroll; } /* 아래 그늘 = 글이 더 있음(끝까지 밀면 사라진다) */
+  .foms-prod-page__dwband.is-as ~ .foms-prod-page__main-btn .foms-prod-page__main { max-height: 100%; } /* AS 글이 길어도 도면이 띠 · 작은 그림 줄에 안 겹치게 남은 높이에 맞춘다 */
   /* 왼쪽 줄(레일) — 전체 화면 시트에서만 계산기 · 회사 지식 · 알림을 숨기고 종은 위 줄로(11-21 사용자 ③, 생산 첫 화면 home.css ④ 와 같은 규칙).
      레일 조각은 고치지 않고 이 화면 몸통(.foms-prod-page-wrap)이 있을 때만 :has 로 숨긴다 — 칸은 DOM 에 남아 레일 줄이기 규칙이 그대로다.
      (이 파일을 같이 싣는 옛 보드 옆 시트에는 이 몸통이 없어 걸리지 않는다.) */
@@ -320,6 +325,8 @@
   .foms-prod-page__body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .foms-prod-page__dwg { min-height: 0; }
   .foms-prod-page__main-btn { padding: 8px 56px; }
+  .foms-prod-page__dwband.is-as span { flex-basis: 100%; } /* 폰은 글이 'AS 내용' 아래 제 줄 — 폭을 다 쓴다 */
+  .foms-prod-page__dwband.is-as ~ .foms-prod-page__nav { top: auto; bottom: 166px; transform: none; } /* 글이 길어도 화살표는 도면 옆에 */
   .foms-prod-page__main { max-height: calc(44dvh / var(--foms-ui-zoom, 1)); } /* 화면 높이 ÷ 화면 크기 배율(C35) */
   .foms-prod-page__nav { width: 56px; height: 56px; font-size: calc(30px * var(--foms-fs, 1)); }
   .foms-prod-page__side { border-left: 0; border-top: 1px solid var(--fpp-line); padding: 12px 12px 90px; }
