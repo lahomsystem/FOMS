@@ -10,6 +10,8 @@ Blueprint ``installer_pay_api_bp`` · 앞머리 ``/api/installer-pay``. 파일�
   ``POST /statements/<id>/paid`` · ``…/paid/undo`` (확인 끝 · 마감 · 마감 풀기 · 돈 드림).
 - :mod:`.export_api` — ``GET /export`` (엑셀 내려받기, 기사님마다 장 한 장).
 - :mod:`.inquiries_api` — ``POST · GET /my/inquiries`` (기사님 문의) · ``GET /inquiries`` · ``PUT /inquiries/<id>`` (회계 답).
+- :mod:`.ticks_api` — ``POST /ticks`` · ``POST /ticks/<id>/void`` (세부 창 품목 줄 회계 체크 넣기 · 풀기).
+- :mod:`.manual_api` — ``POST /manual-lines`` · ``…/<id>/void`` · ``GET /manual-lines/order/<번호>`` (직접 넣는 줄).
 
 권한은 관리자 · 회계만(:func:`~foms.services.settlement_channel_access.is_accounting_or_admin`, 협력사 계정은 따로 막음).
 읽기(GET)는 공통 쓰기 가드에 닿지 않으므로 핸들러마다 직접 판정한다. 쓰기는 공용 CSRF · Origin 가드와 정책
@@ -54,3 +56,5 @@ from foms.api.installer_pay import entries_api as _entries_api  # noqa: E402,F40
 from foms.api.installer_pay import closing_api as _closing_api  # noqa: E402,F401
 from foms.api.installer_pay import export_api as _export_api  # noqa: E402,F401
 from foms.api.installer_pay import inquiries_api as _inquiries_api  # noqa: E402,F401
+from foms.api.installer_pay import ticks_api as _ticks_api  # noqa: E402,F401
+from foms.api.installer_pay import manual_api as _manual_api  # noqa: E402,F401

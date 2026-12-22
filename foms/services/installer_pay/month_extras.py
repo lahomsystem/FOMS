@@ -25,6 +25,7 @@ from typing import Any, Iterable, Mapping, Optional
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.geocode_helpers import extract_address_from_order
 from foms.services.installer_pay.classify import price_version
+from foms.services.installer_pay.manual_lines import day_manuals, manual_money
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.pending import pending_by_day, pending_dicts
 from models import InstallerPayEntry, Order, User
@@ -136,7 +137,7 @@ def _with_totals(d: Mapping[str, Any]) -> dict[str, Any]:
     if first is not None:
         first["total"] += int(d.get("fill") or 0) + int(d.get("freight") or 0)
     day_total = (sum(_line_money(x, is_as=a) for x, a in rows) + int(d.get("fill") or 0)
-                 + int(d.get("freight") or 0) + int(d.get("extras_total") or 0))
+                 + int(d.get("freight") or 0) + int(d.get("extras_total") or 0) + manual_money(d))
     return {**d, "lines": lines, "as_lines": as_lines, "total": day_total}
 
 
@@ -151,7 +152,8 @@ def _with_records(d: Mapping[str, Any], meta: EntryMeta) -> dict[str, Any]:
                 "worker_pick_record": _record(meta, ln.get("worker_pick_entry_id")),
                 "category_pick_record": _record(meta, ln.get("category_pick_entry_id"))}
 
-    return {**d, "extras": [extra(x) for x in d.get("extras") or []],
+    manuals = [{**m, "record": m.get("record") or _record(meta, m.get("id"))} for m in day_manuals(d)]
+    return {**d, **({"manuals": manuals} if manuals else {}), "extras": [extra(x) for x in d.get("extras") or []],
             "lines": [line(ln) for ln in d.get("lines") or []],
             "as_lines": [{**a, "record": _record(meta, a.get("entry_id"))} for a in d.get("as_lines") or []],
             "fill_override_record": _record(meta, d.get("fill_entry_id")),
@@ -269,13 +271,15 @@ def _kept_day(d: Mapping[str, Any], lines: list[Mapping[str, Any]]) -> dict[str,
     extras = [e for e in d.get("extras") or [] if (t := _extra_target(e, rows)) is None or id(t) in kept_ids]
     gone = sum(int(e.get("amount") or 0) for e in d.get("extras") or []) - sum(int(e.get("amount") or 0)
                                                                                for e in extras)
-    return _with_totals({**d, "lines": lines, "as_lines": [], "extras": extras,
-                         "extras_total": int(d.get("extras_total") or 0) - gone})
+    out = {**d, "lines": lines, "as_lines": [], "extras": extras, "extras_total": int(d.get("extras_total") or 0) - gone}
+    if not lines:   # 직접 넣은 줄만 남은 날 — 걸러진 품목 줄이 맡던 채움 · 운임 · 추가는 같이 뺀다
+        out.update(fill=None, freight=None, extras=[], extras_total=0)
+    return _with_totals(out)
 
 
 def status_filter(people: list[dict[str, Any]], status: Optional[str]) -> list[dict[str, Any]]:
     """시공 끝 거르기 — 제품 줄의 ``done`` 으로 고른다. 남은 줄이 없는 날 · 사람은 뺀다. AS 줄은 '시공 끝'이 없으니
-    전체일 때만 보인다. 사람 합계 · 채움 · 운임 값은 달 전체 셈 그대로 두고, 날 ``total`` · ``extras`` ·
+    전체일 때만 보인다. 직접 넣은 줄은 이미 한 일을 적은 것이라 '끝남만'에도 보인다. 사람 합계 · 채움 · 운임 값은 달 전체 셈 그대로 두고, 날 ``total`` · ``extras`` ·
     ``extras_total`` 과 줄 ``total`` 만 남은 줄로 다시 맞춘다(:func:`_kept_day`)."""
     if not status or status == STATUS_ALL:
         return people
@@ -285,7 +289,8 @@ def status_filter(people: list[dict[str, Any]], status: Optional[str]) -> list[d
         days = []
         for d in p.get("days") or []:
             lines = [ln for ln in d.get("lines") or [] if bool(ln.get("done")) == want]
-            if lines:
+            d = d if want else {k: v for k, v in d.items() if k != "manuals"}
+            if lines or d.get("manuals"):
                 days.append(_kept_day(d, lines))
         if days:
             kept.append({**p, "days": days})

@@ -6,21 +6,10 @@
 
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
-
 from sqlalchemy import text
 
-from tests.postgres._helpers import ddl_conn, run_migration  # noqa: F401  (fixture)
-
-MIGRATION = Path(__file__).resolve().parents[2] / "migrations" / "versions" / "instpay_02_installer_pay_inquiry.py"
-
-
-def _load():
-    spec = importlib.util.spec_from_file_location("instpay_02_pg_rt", MIGRATION)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from tests.postgres._helpers import ddl_conn  # noqa: F401  (fixture)
+from tests.postgres._installer_pay_chain import chain_from, downgrade_chain, upgrade_chain
 
 
 def _shape(conn, module) -> tuple:
@@ -36,11 +25,12 @@ def _shape(conn, module) -> tuple:
 
 
 def test_inquiry_migration_round_trip_restores_the_create_all_shape(ddl_conn):  # noqa: F811
-    module = _load()
+    chain = chain_from(2)  # 뒤 마이그레이션도 종류 제약을 넓히므로 끝까지 내렸다가 끝까지 올린다
+    module = chain[0]
     before = _shape(ddl_conn, module)
-    run_migration(ddl_conn, module.downgrade)
+    downgrade_chain(ddl_conn, chain)
     down = _shape(ddl_conn, module)
-    run_migration(ddl_conn, module.upgrade)
+    upgrade_chain(ddl_conn, chain)
     after = _shape(ddl_conn, module)
 
     assert "'ADVANCE'" in before[0] and before[1] is not None and module.INDEX in before[3]

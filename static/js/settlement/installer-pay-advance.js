@@ -150,10 +150,10 @@
     return add(tr, date, add(el('td'), el('span', 's-ipp-oid', '—')), what, el('td', 's-ipp-num', '− ' + won(a.amount)), end);
   }
 
-  /** 가불 줄을 날짜 차례에 맞는 자리에 끼운다 — 그 날보다 늦은 첫 날 묶음 바로 앞(없으면 맨 끝). */
+  /** 가불 줄 · 직접 넣은 줄을 날짜 차례에 맞는 자리에 끼운다 — 그 날보다 늦은 첫 줄 바로 앞(없으면 맨 끝). */
   function place(tbody, tr, day) {
     var short = P.shortDay(day), at = null;
-    [].slice.call(tbody.querySelectorAll('tr.is-dstart')).some(function (row) {
+    [].slice.call(tbody.querySelectorAll('tr.is-dstart, tr.s-ipa-row, tr.s-ipm-row')).some(function (row) {
       var b = row.querySelector('td.s-ipp-date b');
       if (b && b.textContent > short) { at = row; return true; }
       return false;
@@ -161,6 +161,10 @@
     tbody.insertBefore(tr, at);
   }
 
+  /** 그려진 내역 표(지난달 조정 표는 아니다). 없으면 null. */
+  function detTable(body) { return body.querySelector('table.s-ipp-det:not(.s-ipp-adjtbl)'); }
+
+  /** 내역이 하나도 없는 달에 쓰는 빈 표. */
   function ownTable(body) {
     var tbl = el('table', 's-ipp-det s-ipa-tbl'), cg = el('colgroup'), head = el('tr');
     COLS.forEach(function (c, i) {
@@ -175,7 +179,7 @@
   function rows(ctx, p, body) {
     var list = p.advances || [];
     if (!list.length) return;
-    var tbl = body.querySelector('table.s-ipp-det') || ownTable(body), tbody = tbl.querySelector('tbody');
+    var tbl = detTable(body) || ownTable(body), tbody = tbl.querySelector('tbody');
     list.forEach(function (a) { place(tbody, advanceRow(ctx, a), a.date); });
   }
 
@@ -214,7 +218,10 @@
     paint(ctx, p);
   };
 
-  P.dayRange = dayRange;   // 추가 금액 창(installer-pay-extra.js)의 날짜 칸도 같은 범위를 쓴다
+  P.dayRange = dayRange;   // 직접 넣는 줄(installer-pay-detail-manual.js)의 날짜 칸도 같은 범위 · 같은 자리 규칙을 쓴다
+  P.placeRow = place;
+  P.detTable = detTable;
+  P.ownDetTable = ownTable;
   P.advance = true;
   if (typeof P.mountAll === 'function') P.mountAll();
 })();

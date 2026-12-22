@@ -29,6 +29,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from foms.services.installer_pay.manual_lines import day_manuals
+
 __all__ = ["KIND_CARRY", "WINDOW_MONTHS", "amount_keys", "basis_of", "month_adjustments", "months_around",
            "shift_month"]
 
@@ -97,6 +99,10 @@ def amount_keys(person: Optional[Mapping[str, Any]]) -> tuple[dict[Key, int], se
                 unsure.add(key)
             elif a.get("worker") and not a.get("absent"):
                 amounts[key] = amounts.get(key, 0) + int(a.get("amount") or 0)
+        for m in day_manuals(d):   # 직접 넣은 줄 — 고치면 입력 번호가 바뀌니 주문으로 묶는다
+            key = ("manual", day, m.get("order_id"), None)
+            names[key] = str(m.get("item_name") or "")
+            amounts[key] = amounts.get(key, 0) + int(m.get("work") or 0) + int(m.get("freight") or 0)
         key = ("day", day, None, None)
         if d.get("fill_held") or d.get("freight_held"):
             unsure.add(key)

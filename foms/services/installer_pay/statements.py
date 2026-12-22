@@ -22,6 +22,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
+from foms.services.installer_pay.manual_lines import day_manuals, manual_units
 from foms.services.installer_pay.names import norm_name
 from models import InstallerPayStatement
 
@@ -91,6 +92,10 @@ def _day_part(d: Mapping[str, Any]) -> list:
                      for r in d.get("remake_lines") or [])
     if remake:   # 재시공 줄이 있는 날만 — 없는 날 지문은 예전 그대로(이미 확인 끝낸 명세가 흔들리지 않게)
         part.append(remake)
+    manuals = _sorted([m.get("order_id"), m.get("item_name"), m.get("units"), m.get("work"), m.get("freight")]
+                      for m in day_manuals(d))
+    if manuals:   # 직접 넣은 줄도 있는 날만(재시공 묶음과 헷갈리지 않게 이름을 앞에 둔다)
+        part.append(["manual", manuals])
     return part
 
 
@@ -203,6 +208,7 @@ def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UN
         else:   # 옛 사본 — 기사님 하루 단위 최소 자수
             floor = _units(d.get("min_units")) if d.get("min_units") not in (None, "") else _units(min_units)
         filled = max(units, floor) if int(d.get("fill") or 0) > 0 else units
+        filled += _units(manual_units(d))   # 직접 넣은 줄에 적어 둔 자수는 채움과 상관없이 더한다
         total += filled
         days.append({**d, "units_filled": _one_decimal(filled)})
     person["days"] = days

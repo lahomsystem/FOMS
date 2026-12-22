@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Sequence
 
+from foms.services.installer_pay.manual_lines import day_manuals
 from foms.services.installer_pay.workbook_writer import Cell, Sheet, build_workbook, clean_sheet_names
 
 __all__ = ["ALL_SHEET_NAME", "OPEN_MARK", "TAX_LABELS", "build_export", "export_file_names"]
@@ -17,7 +18,7 @@ __all__ = ["ALL_SHEET_NAME", "OPEN_MARK", "TAX_LABELS", "build_export", "export_
 ALL_SHEET_NAME = "모두"
 OPEN_MARK = "마감 전 — 숫자가 바뀔 수 있습니다"
 _CARRY_LABEL = "지난달 남은 금액"
-_ADJ_WHAT = {"as": "AS 방문", "day": "그날 최소 자수 채움 · 운임 · 추가"}
+_ADJ_WHAT = {"as": "AS 방문", "manual": "직접 넣은 줄", "day": "그날 최소 자수 채움 · 운임 · 추가"}
 TAX_LABELS = {"WITHHOLD_3_3": "3.3% 공제 드림", "VAT_10": "세금계산서(부가세 10%)", "NONE": "세금 없음"}
 _NO_TAX_LABEL = "지급 방식 없음"
 _EXCLUDED = "확인 필요(합계 제외)"
@@ -100,6 +101,15 @@ def _remake_row(day: str, line: Mapping[str, Any]) -> list[Any]:
     return ["재시공", day, _order(line.get("order_id")), what, None, None, _won(line.get("amount")), ""]
 
 
+def _manual_rows(day: str, line: Mapping[str, Any]) -> list[list[Any]]:
+    """직접 넣은 줄 — 시공비 한 줄, 운임을 적었으면 운임 한 줄(금액 칸 합이 그 사람 합계와 맞게)."""
+    head = [day, _order(line.get("order_id")), line.get("item_name") or ""]
+    rows = [["시공", *head, Cell(line.get("units") or 0, "units"), None, _won(line.get("work")), "직접 넣은 줄"]]
+    if line.get("freight"):
+        rows.append(["운임", *head, None, None, _won(line.get("freight")), "직접 넣은 줄"])
+    return rows
+
+
 def _day_value_row(kind: str, day: str, value: Optional[int], held: Any, edited: bool, note: str) -> Optional[list]:
     """하루 채움 · 운임 한 줄. 값도 보류도 없으면 줄을 만들지 않는다."""
     if value is None and not held:
@@ -116,6 +126,7 @@ def _day_rows(day: Mapping[str, Any]) -> list[list[Any]]:
     rows = [_product_row(one, line) for line in day.get("lines") or []]
     rows += [_as_row(one, line) for line in day.get("as_lines") or []]
     rows += [_remake_row(one, line) for line in day.get("remake_lines") or []]
+    rows += [row for line in day_manuals(day) for row in _manual_rows(one, line)]
     fill = _day_value_row("하루 채움", one, day.get("fill"), day.get("fill_held"), bool(day.get("fill_overridden")), "")
     km = day.get("far_km")
     freight = _day_value_row("운임", one, day.get("freight"), day.get("freight_held"),

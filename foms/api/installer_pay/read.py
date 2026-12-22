@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.services.datetime_kst import get_today_kst
+from foms.services.installer_pay.line_tick_view import attach_ticks
 from foms.services.installer_pay.month_view import STATUS_FILTERS, month_issues, month_view
 from foms.services.installer_pay.settings import load_settings
 from foms.services.installer_pay.worker_phones import attach_phones
@@ -44,7 +45,9 @@ def api_month():
     db = get_db()
     try:
         data = month_view(db, month, worker=worker, day=day, status=status)
-        attach_phones(db, data.get("people"), load_settings(db)[1])   # 회계 화면의 [기사님께 전화] — 폰 쪽 자료에는 넣지 않는다
+        settings = load_settings(db)[1]
+        attach_phones(db, data.get("people"), settings)   # 회계 화면의 [기사님께 전화] — 폰 쪽 자료에는 넣지 않는다
+        attach_ticks(db, month, data.get("people"), settings)   # 회계 체크 — 셈 · 지문 · 사본이 끝난 뒤에 붙여 돈에 닿지 않는다
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 달 자료 읽기 실패 month=%s", month)
