@@ -142,18 +142,33 @@
     rows.hidden = !sheets.length;
   }
 
-  /** save-send.js transfer 가 부른다 — 보내는 시트 중 줄이 있는 시트만. 바로 반영 창이 아니면 undefined(요청에 안 실린다). */
+  /**
+   * save-send.js transfer 가 부른다 — 보내는 시트 중 공장을 바꾼 줄만. 안 바꿨거나 바로 반영 창이 아니면 undefined(요청에 안 실린다).
+   * 화면을 연 뒤 다른 사람이 공장을 바꿨어도 안 누른 줄이 그 값을 덮지 않는다.
+   */
   function wizardPicks(sheetIds) {
     var rows = wizardRows();
     if (!rows) { return undefined; }
+    var bySheet = safeJsonParse(rows.getAttribute('data-by-sheet'), {}) || {};
     var want = {};
     (sheetIds || []).forEach(function (id) { want[String(id)] = true; });
     var out = [];
     Array.prototype.forEach.call(rows.querySelectorAll('[data-hfp][data-sheet-id]'), function (group) {
       var id = group.getAttribute('data-sheet-id');
-      if (want[id]) { out.push({ sheet_id: id, factory: pressed(group) }); }
+      if (want[id] && pressed(group) !== (bySheet[id] === 2 ? 2 : 1)) { out.push({ sheet_id: id, factory: pressed(group) }); }
     });
     return out.length ? out : undefined;
+  }
+
+  /** 전달이 끝나면 save-send.js 가 부른다 — 새로고침 없이 또 보낼 때 방금 바꾼 공장이 보이게 기억한 값을 고친다. */
+  function wizardSent(picks) {
+    var rows = wizardRows();
+    if (!rows || !picks) { return; }
+    var bySheet = safeJsonParse(rows.getAttribute('data-by-sheet'), {}) || {};
+    picks.forEach(function (p) {
+      if (p.factory === 2) { bySheet[p.sheet_id] = 2; } else { delete bySheet[p.sheet_id]; }
+    });
+    rows.setAttribute('data-by-sheet', JSON.stringify(bySheet));
   }
 
   // ---- 이벤트 ----
@@ -194,5 +209,5 @@
   });
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', bind); } else { bind(); }
 
-  window.FomsHotfixFactory = { collect: collect, wizardPicks: wizardPicks, renderFiles: renderFiles };
+  window.FomsHotfixFactory = { collect: collect, wizardPicks: wizardPicks, wizardSent: wizardSent, renderFiles: renderFiles };
 })();

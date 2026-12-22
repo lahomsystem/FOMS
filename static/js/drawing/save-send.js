@@ -195,7 +195,7 @@
     return (CFG.hotfix_stage === true && window.FomsFixSend ? window.FomsFixSend.post(url, body) : postJson(url, body)).then(function (data) {
       var c = core();
       if (c && c.refreshPending) { c.refreshPending(); }   // 전달한 시트는 대기함에서 빠진다
-      if (data.success === true) { if (noteEl) { noteEl.value = ''; } return true; }   // 전달 메모는 보낸 뒤 비운다
+      if (data.success === true) { if (HFP) { HFP.wizardSent(body.sheet_factories); } if (noteEl) { noteEl.value = ''; } return true; }   // 전달 메모는 보낸 뒤 비운다
       if (data.cancelled) { return false; }
       var why = String(data.message || data.error || '전달 실패');
       if (why.indexOf('교체할 도면') >= 0) { why += ' — 작업실 [전달하기] 에서 골라 주세요'; }
