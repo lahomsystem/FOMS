@@ -51,7 +51,7 @@ def _html(kind, message):
     return run_js(["static/js/foms/mobile-notification.js"], DRIVER % (kind, json.dumps(message)))["html"]
 
 
-@pytest.mark.parametrize("kind", ["CS_PROMISE_OVERDUE", "CS_MORNING_REPORT"])
+@pytest.mark.parametrize("kind", ["CS_PROMISE_OVERDUE", "CS_MORNING_REPORT", "CS_INBOUND_MISSING"])
 @pytest.mark.parametrize("label", ["열기", "uc-1"])
 def test_consult_address_becomes_open_link(kind, label):
     html = _html(kind, f"첫 줄 <b>\n① 라홈 · 상담 {label} {URL}\n② 하우드 · 상담 {label} {URL}")
@@ -62,6 +62,6 @@ def test_consult_address_becomes_open_link(kind, label):
 
 
 def test_other_kinds_and_other_addresses_stay_plain_text():
-    assert "상담 열기</a>" not in _html("CS_INBOUND_MISSING", f"상담 uc-1 {URL}")
+    assert "상담 열기</a>" not in _html("ANNOUNCEMENT", f"상담 uc-1 {URL}")
     html = _html("CS_PROMISE_OVERDUE", "https://evil.example/#/channels/1/user_chats/2")
     assert "상담 열기</a>" not in html and '<a class="erp-mobile-notif-item__body"' in html

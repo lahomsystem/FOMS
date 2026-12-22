@@ -216,7 +216,7 @@ def webhook_alert(created: Sequence[datetime.datetime]) -> tuple[str, str]:
 
 
 def inbound_alert(missing: Sequence[MissingInbound]) -> tuple[str, str]:
-    """수신 누락 경보 — 상담마다 묶어 상담 id · 데스크 주소 · 글 수 · 처음 시각만 적는다."""
+    """수신 누락 경보 — 상담마다 묶어 데스크 주소 · 글 수 · 처음 시각만 적는다."""
     by_chat: dict[tuple[str, str], list[MissingInbound]] = {}
     for item in missing:
         by_chat.setdefault((item.brand, item.chat_id), []).append(item)
@@ -224,7 +224,7 @@ def inbound_alert(missing: Sequence[MissingInbound]) -> tuple[str, str]:
     for i, ((brand, chat_id), items) in enumerate(sorted(by_chat.items())[:ALERT_LIST_MAX]):
         first = min(item.created_at for item in items)
         lines.append(f"{_NUMBERS[i]} {brand_label(brand)} · 글 {len(items)}건 · 처음 {format_kst(first)} · "
-                     f"상담 {chat_id} {desk_link(brand, chat_id)}")
+                     f"상담 열기 {desk_link(brand, chat_id)}")
     if len(by_chat) > ALERT_LIST_MAX:
         lines.append(f"외 상담 {len(by_chat) - ALERT_LIST_MAX}건")
     return f"채널톡 수신 누락 {len(missing)}건", "\n".join(lines)
