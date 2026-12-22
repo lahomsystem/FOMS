@@ -1,7 +1,7 @@
-# smoke-select: repo-guard
-"""가벼운 푸시 전 시험 — tools/harness/smoke_select.py 의 고르기 · 되돌아가기 규칙.
+"""가벼운 푸시 전 시험 — tools/harness/smoke_select.py 의 고르기 규칙.
 
-설계서: docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2. 임시 저장소(파일 몇 개)에 주입해서 규칙마다 하나씩 본다.
+설계서: docs/specs/2026-12-22-push-faster_SPEC.md §2.2(처음 것은 2026-12-09-push-queue-lean-smoke_SPEC.md §2).
+임시 저장소(파일 몇 개)에 주입해서 규칙마다 하나씩 본다. 이름이 바로 안 나올 때 찾아가는 규칙은 test_smoke_reach.py.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ BASE_TREE = {
     "tests/domains/test_scan.py": "from pathlib import Path\nlist(Path('foms').rglob('*.py'))\n",
     "tests/visual/test_v.py": "def test_v(): pass\n",
     "foms/services/orders/order_calc.py": "X = 1\n",
-    # 고른 몫이 60% 를 넘지 않도록 시험 파일을 넉넉히 깔아 둔다.
+    # 바뀐 파일과 상관없는 시험 — 이것이 골라지면 전부 돈 것이다.
     **{f"tests/domains/test_filler{i}.py": "def test_f(): pass\n" for i in range(60)},
 }
 
@@ -51,66 +51,66 @@ def pick(tmp_path: Path, changed: list[str], extra: dict[str, str] | None = None
     return sel.select(changed, root, durations if durations is not None else {})
 
 
-# --- 되돌아가기 조건: 하나씩 ---------------------------------------------------------------
-def test_full_when_nothing_changed(tmp_path):
+# --- 전부 도는 때와 못 고르는 때 --------------------------------------------------------------
+ALWAYS = {"tests/performance/test_p.py", "tests/domains/test_scan.py"}  # BASE_TREE 에서 늘 도는 것
+
+
+def test_nothing_changed_runs_only_the_always_set(tmp_path):
     res = pick(tmp_path, [])
-    assert res["full"] and "바뀐 파일이 없다" in res["reason"]
+    assert not res["full"] and set(res["tests"]) == ALWAYS
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "models.py", "app.py", "run.py", "tests/conftest.py", "tests/domains/conftest.py",
-        "foms/platform/blueprints.py", "migrations/versions/abc.py", "requirements.txt", "requirements-dev.txt",
-        "pyproject.toml", "pytest.ini", "setup.cfg", "Dockerfile", ".github/workflows/ci.yml",
-        "scripts/ops/pre_push_smoke.ps1", "tools/harness/smoke_select.py",
-    ],
-)
-def test_full_when_a_broad_file_changes(tmp_path, path):
-    res = pick(tmp_path, ["foms/services/orders/order_calc.py", path])
-    assert res["full"] and path in res["reason"]
+@pytest.mark.parametrize("path", [
+    "models.py", "app.py", "run.py", "db.py", "requirements.txt", "requirements-dev.txt", "pyproject.toml", "pytest.ini",
+    "setup.cfg", "tests/conftest.py", "foms/platform/app_factory.py", "foms/platform/brand_new_hook.py",
+])
+def test_a_file_every_screen_touches_runs_every_app_test(tmp_path, path):
+    """시험 전부 — 다만 하네스 시험과 시안 비교 도구 시험은 그 하네스 · 도구가 바뀌었을 때만."""
+    res = pick(tmp_path, ["foms/services/orders/order_calc.py", path], TOOL_TREE)
+    app_tests = {p for p in {**BASE_TREE, **TOOL_TREE} if "/test_" in p and not p.startswith("tests/harness/")}
+    assert not res["full"] and app_tests - {"tests/visual/test_tool.py"} <= set(res["tests"])
+    assert "tests/visual/test_tool.py" not in res["tests"]
+    assert ("tests/harness/test_h.py" in res["tests"]) == sel.touches_harness([path])
+    assert any(line.startswith("모든 화면에 닿는 파일이 바뀌어") and path in line for line in res["notes"])
 
 
-def test_broad_patterns_do_not_catch_look_alikes(tmp_path):
-    # foms/models.py · 다른 폴더의 app.py 는 "넓은 파일" 이 아니다(루트 models.py · app.py 만).
-    extra = {"foms/services/models.py": "", "tests/domains/test_m.py": "from foms.services import models\n"}
-    res = pick(tmp_path, ["foms/services/models.py"], extra)
-    assert not res["full"], res["reason"]
-    assert "tests/domains/test_m.py" in res["tests"]
+@pytest.mark.parametrize("path", [
+    "foms/platform/blueprints.py", "foms/platform/base_url.py", "foms/models.py", "foms/web/app.py", "tools/db.py",
+    "migrations/versions/abc.py", "Dockerfile", "railway.toml", "perf_budgets.json", ".github/workflows/ci.yml",
+    "scripts/ops/pre_push_smoke.ps1", "tools/harness/smoke_select.py",
+])
+def test_other_files_do_not_run_every_app_test(tmp_path, path):
+    """루트의 models.py · app.py · db.py 만 넓은 파일이다. 예전에 전체로 돌던 나머지는 닿는 시험만 돈다."""
+    res = pick(tmp_path, [path])
+    assert not res["full"] and "tests/domains/test_filler0.py" not in res["tests"]
 
 
-def test_full_when_more_than_sixty_files_changed(tmp_path):
-    changed = [f"foms/services/orders/order_calc{i}.py" for i in range(61)]
-    res = pick(tmp_path, changed)
-    assert res["full"] and "61개" in res["reason"]
-    assert not pick(tmp_path, ["foms/services/orders/order_calc.py"] * 1)["full"]
-
-
-def test_sixty_files_exactly_is_allowed(tmp_path):
-    names = [f"mod{i}" for i in range(60)]
+def test_many_changed_files_are_looked_up_one_by_one(tmp_path):
+    """예전에는 바뀐 파일이 60개를 넘거나 고른 양이 60% 를 넘으면 전체로 돌았다."""
+    names = [f"mod{i}" for i in range(80)]
     extra = {f"foms/x/{n}.py": "" for n in names}
-    extra["tests/domains/test_many.py"] = "\n".join(f"import {n}" for n in names)
-    res = pick(tmp_path, [f"foms/x/{n}.py" for n in names], extra)
-    assert not res["full"], res["reason"]
+    test = {"tests/domains/test_many.py": "\n".join(f"import {n}" for n in names)}
+    res = pick(tmp_path, list(extra), {**extra, **test}, durations={"tests/domains/test_many.py": 1000.0})
+    assert not res["full"] and set(res["tests"]) == ALWAYS | set(test)
+    assert res["ratio"] > 0.6 and res["changed"] == 80
 
 
-def test_full_when_picked_share_is_over_sixty_percent(tmp_path):
-    secs = {"tests/domains/test_orders.py": 1000.0, "tests/domains/test_other.py": 10.0}
-    res = pick(tmp_path, ["foms/services/orders/order_calc.py"], durations=secs)
-    assert res["full"] and "전체의" in res["reason"]
-    small = {"tests/domains/test_orders.py": 1.0, "tests/domains/test_other.py": 100.0}
-    assert not pick(tmp_path, ["foms/services/orders/order_calc.py"], durations=small)["full"]
+@pytest.mark.parametrize("path", [
+    "foms/services/nobody_knows_me.py", "static/js/nobody_uses_me.js", "templates/orders/orphan.html", "tools/foo.toml",
+    "config/x.ini", ".env.example", "perf_budgets.json", "tests/fixtures/sample.json", "tests/_helpers.py",
+    "tests/domains/data/a.csv",
+])
+def test_a_file_no_test_reaches_is_told_instead_of_running_everything(tmp_path, path):
+    res = pick(tmp_path, [path])
+    screens = {"tests/visual/test_v.py"} if path.startswith(("templates/", "static/")) else set()
+    assert not res["full"] and set(res["tests"]) == ALWAYS | screens
+    assert any(line.startswith("닿는 시험을 못 찾은 파일 1개") and path in line for line in res["notes"])
 
 
-def test_full_when_a_python_source_is_named_by_no_test(tmp_path):
-    res = pick(tmp_path, ["foms/services/orders/order_calc.py", "foms/services/nobody_knows_me.py"])
-    assert res["full"] and "nobody_knows_me.py" in res["reason"] and "이름이 안 나오는" in res["reason"]
-
-
-def test_full_when_command_line_is_too_long(tmp_path, monkeypatch):
-    monkeypatch.setattr(sel, "MAX_COMMAND_CHARS", 40)
-    res = pick(tmp_path, ["foms/services/orders/order_calc.py"])
-    assert res["full"] and "명령 줄" in res["reason"]
+def test_a_reached_file_is_not_reported_as_missing(tmp_path):
+    changed = ["foms/services/orders/order_calc.py", "foms/services/nobody.py", "config/x.ini"]
+    note = next(line for line in pick(tmp_path, changed)["notes"] if line.startswith("닿는 시험을 못 찾은 파일"))
+    assert "2개" in note and "order_calc.py" not in note
 
 
 def test_full_when_git_fails(tmp_path, capsys):
@@ -118,6 +118,15 @@ def test_full_when_git_fails(tmp_path, capsys):
     rc = sel.main(["--since-ref", "no/such/ref-anywhere"])
     out = capsys.readouterr().out
     assert rc == 1 and out.startswith("FULL: ")
+
+
+def test_full_when_the_tool_itself_fails(monkeypatch, capsys):
+    monkeypatch.setattr(sel, "select", lambda *a, **k: 1 / 0)
+    assert sel.main(["--paths", "models.py"]) == 1
+    assert capsys.readouterr().out.startswith("FULL: smoke_select 오류: ZeroDivisionError")
+    assert sel.main(["--paths", "models.py", "--json"]) == 1
+    data = json.loads(capsys.readouterr().out)
+    assert data["full"] is True and "ZeroDivisionError" in data["reason"]
 
 
 # --- 고르기 규칙: 하나씩 -------------------------------------------------------------------
@@ -261,6 +270,30 @@ def test_visual_tests_only_when_templates_or_static_change(tmp_path):
     assert "tests/domains/test_widget.py" in res["tests"]
 
 
+TOOL_TREE = {
+    "static/js/app_widget.js": "",
+    "tests/domains/test_widget.py": "p = 'app_widget.js'\n",
+    "tests/visual/test_tool.py": "from tools.qa import mockup_diff\n",
+    "tests/visual/test_names_tool.py": "# tools.qa 는 글에만 나온다\nX = 'from tools.qa'\n",
+    "tools/qa/mockup_diff.py": "X = 1\n",
+    "tests/harness/test_diff.py": "from tools.qa import mockup_diff\n",
+}
+
+
+def test_screen_change_skips_the_tests_of_the_mockup_tool(tmp_path):
+    res = pick(tmp_path, ["static/js/app_widget.js"], TOOL_TREE)
+    assert "tests/visual/test_tool.py" not in res["tests"]
+    assert {"tests/visual/test_v.py", "tests/visual/test_names_tool.py"} <= set(res["tests"])
+
+
+def test_mockup_tool_change_or_its_own_test_change_runs_the_tool_tests(tmp_path):
+    by_tool = pick(tmp_path, ["tools/qa/mockup_diff.py"], TOOL_TREE)
+    assert "tests/visual/test_tool.py" in by_tool["tests"]
+    assert "tests/visual/test_v.py" not in by_tool["tests"]
+    by_test = pick(tmp_path, ["tests/visual/test_tool.py"], TOOL_TREE)
+    assert "tests/visual/test_tool.py" in by_test["tests"]
+
+
 # --- 바뀐 파일 모으기(임시 git 저장소) ------------------------------------------------------
 def _git(cwd: Path, *args: str) -> None:
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], cwd=cwd, check=True, capture_output=True)
@@ -283,14 +316,6 @@ def test_changed_paths_merges_commits_dirty_and_untracked(tmp_path):
 
 
 # --- 출력 규약 ------------------------------------------------------------------------------
-def test_cli_protocol_full_line_and_exit_code(capsys):
-    assert sel.main(["--paths"]) == 1
-    assert capsys.readouterr().out.strip() == "FULL: 바뀐 파일이 없다"
-    assert sel.main(["--paths", "models.py", "--json"]) == 1
-    data = json.loads(capsys.readouterr().out)
-    assert data["full"] is True and "models.py" in data["reason"]
-
-
 def test_cli_protocol_selected_paths_are_plain_lines(capsys):
     rc = sel.main(["--paths", "tools/harness/smoke_docs_only.py"])
     lines = [x for x in capsys.readouterr().out.splitlines() if x and not x.startswith("#")]
@@ -307,12 +332,7 @@ def test_the_real_repo_harness_push_picks_harness_and_performance_dirs():
         assert every <= set(res["tests"]), d
 
 
-# --- 검토 보완(2026-12-09): 비 .py 도 이름 0건이면 전체 · 넓게 닿는 설정 · 한글 경로 ------------------
-def test_full_when_a_js_file_is_named_by_no_test(tmp_path):
-    res = pick(tmp_path, ["static/js/nobody_uses_me.js"])
-    assert res["full"] and "nobody_uses_me.js" in res["reason"] and "이름이 안 나오는" in res["reason"]
-
-
+# --- 정적 파일 · 템플릿 · 한글 경로 -----------------------------------------------------------
 def test_a_js_file_named_by_a_test_is_still_picked(tmp_path):
     extra = {"tests/domains/test_widget.py": "p = 'app_widget.js'\n"}
     res = pick(tmp_path, ["static/js/app_widget.js"], extra)
@@ -329,11 +349,6 @@ def test_template_counts_as_named_when_a_rendering_source_has_a_test(tmp_path):
     assert not res["full"] and "tests/domains/test_order_pages.py" in res["tests"]
 
 
-def test_full_when_a_template_has_no_test_and_no_rendering_source(tmp_path):
-    res = pick(tmp_path, ["templates/orders/orphan.html"], {"templates/orders/orphan.html": "<p/>"})
-    assert res["full"] and "orphan.html" in res["reason"]
-
-
 def test_partial_template_is_found_through_the_parent_template(tmp_path):
     extra = {
         "templates/orders/_row.html": "<tr/>",
@@ -342,25 +357,6 @@ def test_partial_template_is_found_through_the_parent_template(tmp_path):
     }
     res = pick(tmp_path, ["templates/orders/_row.html"], extra)
     assert not res["full"] and "tests/domains/test_list_page.py" in res["tests"]
-
-
-def test_partial_template_with_a_parent_but_no_test_anywhere_is_full(tmp_path):
-    extra = {"templates/orders/_row.html": "<tr/>", "templates/orders/list.html": "{% include 'orders/_row.html' %}"}
-    assert pick(tmp_path, ["templates/orders/_row.html"], extra)["full"]
-
-
-@pytest.mark.parametrize(
-    "path",
-    ["tools/foo.toml", "config/x.ini", "config/y.cfg", ".env.example", "perf_budgets.json",
-     "tests/fixtures/sample.json", "tests/_helpers.py", "tests/domains/_util.py", "tests/domains/data/a.csv"],
-)
-def test_full_when_a_widely_touching_config_or_test_support_file_changes(tmp_path, path):
-    res = pick(tmp_path, ["foms/services/orders/order_calc.py", path])
-    assert res["full"] and "넓게 닿는" in res["reason"]
-
-
-def test_test_files_themselves_are_not_broad(tmp_path):
-    assert not pick(tmp_path, ["tests/domains/test_orders.py"])["full"]
 
 
 def test_git_paths_with_korean_names_come_out_plain(tmp_path):

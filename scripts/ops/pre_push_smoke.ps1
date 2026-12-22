@@ -3,17 +3,19 @@
   Fast local smoke checks before pushing to deploy/main (mirrors CI test job subset).
 
 .DESCRIPTION
-  Sets in-memory SQLite test env and runs import, design SSOT lint, ruff (same command as CI),
-  then pytest. 2026-12-09 (docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md): the default run picks
-  only the test files whose names match the changed files (tools/harness/smoke_select.py: always
-  tests/harness + tests/performance + repo-scanning tests, plus name matches). When the picker says
-  FULL (broad files changed, too many files, a source no test names, tool failure) it falls back to
-  the whole suite + tests/harness in parallel (8 workers) as before. The list is computed each run,
-  never curated by hand. Does NOT run on git push automatically — run manually.
+  Runs in an in-memory SQLite test env, in this order (docs/specs/2026-12-22-push-faster_SPEC.md):
+  1. Rule tests (file and function length, AI_STATUS budget, import rules). About 10 seconds,
+     no app import, no queue. Stops here when one fails.
+  2. App import, design SSOT lint, ruff (same command as CI). Stops here when one fails.
+  3. pytest on the files that tools/harness/smoke_select.py picks for the changed files. When a file
+     that reaches every screen changed (models.py, app.py, requirements, foms/platform ...), it picks
+     all app tests. The list is computed each run, never curated by hand.
+  Runs the old whole-suite commands only with -Full, -Visual, or when git or the picker fails.
+  Does NOT run on git push automatically: tools/harness/deploy_push.py runs it, or run it by hand.
 
 .PARAMETER Full
-  Old behaviour, byte for byte: whole suite + tests/visual + tests/harness, no picking.
-  Same as env FOMS_SMOKE_FULL=1. Use it when a lean run looks too thin for the change.
+  No picking: whole suite + tests/visual + tests/harness, 8 workers each.
+  Same as env FOMS_SMOKE_FULL=1. Use it when a picked run looks too thin for the change.
 
 .PARAMETER Visual
   Local-only Playwright visual regression (tests/visual, win32 baselines).
@@ -126,14 +128,53 @@ function Invoke-PythonCommand {
     }
 }
 
+# 걸린 단계가 있으면 그 자리에서 끝낸다 — 뒤 단계를 기다릴 까닭이 없다.
+function Exit-IfStepsFailed {
+    if ($script:FailedSteps.Count -eq 0) { return }
+    Write-Host ""
+    Write-Host "=== PRE-PUSH SMOKE FAILED ===" -ForegroundColor Red
+    Write-Host "Failed steps:"
+    foreach ($step in $script:FailedSteps) {
+        Write-Host "  - $step" -ForegroundColor Red
+    }
+    exit 1
+}
+
 Write-Host "FOMS pre-push smoke" -ForegroundColor Cyan
 Write-Host "Root: $root"
 $forceFull = ($Full -or $env:FOMS_SMOKE_FULL -eq '1')
-Write-Host "Mode: $(if ($forceFull) { 'Full (whole suite + harness, no picking)' } else { 'Default (picked tests; whole suite when the picker says FULL)' })$(if ($Visual) { ' + Visual regression' })$(if ($PerfGate) { ' + Staging perf gate' })"
+Write-Host "Mode: $(if ($forceFull) { 'Full (whole suite + harness, no picking)' } else { 'Default (rule tests first, then picked tests)' })$(if ($Visual) { ' + Visual regression' })$(if ($PerfGate) { ' + Staging perf gate' })"
+
+# Test env (matches .github/workflows/ci.yml test job)
+$env:DATABASE_URL = "sqlite:///:memory:"
+$env:SECRET_KEY = "ci-secret-key"
+$env:FLASK_ENV = "testing"
+
+# 규칙 검사 먼저(2026-12-22, 설계서 docs/specs/2026-12-22-push-faster_SPEC.md §2.1) — 머리에 `# smoke-select: rule-first` 를
+# 단 시험이다. 열흘 동안의 푸시 실패 60번 가운데 32번이 이 검사였는데, 12-22 에는 평균 12분 뒤에야 알려 줬다.
+# --noconftest 라 앱을 켜지 않고, 큰 시험 줄(tests/_big_run_lock.py)에도 서지 않는다.
+$selectScript = Join-Path $root "tools\harness\smoke_select.py"
+$ruleTests = @()
+if (Test-Path $selectScript) {
+    $prevErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $ruleOut = @(& python tools/harness/smoke_select.py --rule-first)
+    if ($LASTEXITCODE -eq 0) {
+        $ruleTests = @($ruleOut | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^tests/.+\.py$' })
+    }
+    $ErrorActionPreference = $prevErrorAction
+}
+if ($ruleTests.Count -gt 0) {
+    Invoke-SmokeStep -Name "규칙 검사 먼저 ($($ruleTests.Count)개 파일: 파일 · 함수 길이, 상태 문서 글자 수, 불러오기 규칙)" -Action {
+        Invoke-PythonCommand ("-m pytest -q -p no:playwright --noconftest -n 2 --dist loadfile " + ($ruleTests -join " "))
+    }
+    Exit-IfStepsFailed
+} else {
+    Write-StepSkip "규칙 검사 목록을 못 얻었다 — 아래에서 다른 시험과 함께 돈다"
+}
 
 $visualStaleScript = Join-Path $root "scripts\ops\visual_baseline_stale.py"
 $visualGateRequired = $false
-$win32BaselineStale = $false
 
 if (Test-Path $visualStaleScript) {
     Write-StepHeader "Visual-affecting change gate (CSS/templates/static)"
@@ -159,18 +200,16 @@ if (Test-Path $visualStaleScript) {
         Write-StepOk "No pending visual-affecting path changes detected"
     }
 
-    & python scripts/ops/visual_baseline_stale.py --check-win32-vs-sources 2>&1 | ForEach-Object {
-        Write-Host "  $_" -ForegroundColor Yellow
-    }
-    if ($LASTEXITCODE -eq 1) {
-        $win32BaselineStale = $true
-        if (-not $Visual) {
-            Write-StepSkip "win32 baseline stale vs CSS/templates — PNG gate skipped (structural tests only; see PRE_PUSH_SMOKE.md)"
-        } else {
-            Write-Host "[WARN] win32 baselines older than visual sources — -Visual must pass after --update-snapshots" -ForegroundColor Yellow
+    # win32 그림 기준이 낡았는지는 그림을 견주는 -Visual 에서만 본다(18초 걸린다. 2026-12-22 전에는 푸시마다 돌며 안내 글만 찍었다).
+    if ($Visual) {
+        & python scripts/ops/visual_baseline_stale.py --check-win32-vs-sources 2>&1 | ForEach-Object {
+            Write-Host "  $_" -ForegroundColor Yellow
         }
-    } else {
-        Write-StepOk "win32 baselines fresh vs visual sources"
+        if ($LASTEXITCODE -eq 1) {
+            Write-Host "[WARN] win32 baselines older than visual sources — -Visual must pass after --update-snapshots" -ForegroundColor Yellow
+        } else {
+            Write-StepOk "win32 baselines fresh vs visual sources"
+        }
     }
 
     if ($visualGateRequired -and -not $Visual) {
@@ -183,11 +222,6 @@ if (Test-Path $visualStaleScript) {
 } else {
     Write-StepSkip "scripts/ops/visual_baseline_stale.py not found"
 }
-
-# Test env (matches .github/workflows/ci.yml test job)
-$env:DATABASE_URL = "sqlite:///:memory:"
-$env:SECRET_KEY = "ci-secret-key"
-$env:FLASK_ENV = "testing"
 
 Invoke-SmokeStep -Name "APP import (APP_OK)" -Action {
     Invoke-PythonCommand '-c "import app; print(''APP_OK'')"'
@@ -213,14 +247,16 @@ Invoke-SmokeStep -Name "ruff (안 쓰는 import · 변수, CI 와 같은 명령)
     Invoke-PythonCommand "-m ruff check ."
 }
 
-# 시험 고르기(2026-12-09, 설계서 docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2).
-# tools/harness/smoke_select.py 가 바뀐 파일(origin/deploy 이후 + 커밋 안 한 것)에 이름이 나오는 시험만 고른다.
-# 늘 도는 것: tests/harness · tests/performance · 저장소를 훑는 시험. 문서만 바뀌면 문서를 읽는 시험만(옛 빠른 길 흡수).
-# 출력 규약: exit 0 + `#` 아닌 줄 = 시험 파일 경로 / exit 1 + `FULL: <이유>` = 전체로 되돌아감.
+# 여기까지 하나라도 걸렸으면 큰 시험 줄을 서기 전에 멈춘다.
+Exit-IfStepsFailed
+
+# 시험 고르기(설계서 docs/specs/2026-12-22-push-faster_SPEC.md §2.2, 처음 만든 것은 2026-12-09).
+# tools/harness/smoke_select.py 가 바뀐 파일(origin/deploy 이후 + 커밋 안 한 것)에 닿는 시험만 고른다. 모든 화면에 닿는 파일
+# (models.py · app.py · 설치 목록 · foms/platform …)이 바뀌었으면 앱 시험을 전부 고른다. 고르는 규칙은 그 파일 머리에 있다.
+# 출력 규약: exit 0 + `#` 아닌 줄 = 시험 파일 경로 / exit 1 + `FULL: <이유>` = 고르지 못했다(git · 도구 고장).
 # -Full · FOMS_SMOKE_FULL=1 · -Visual 이면 고르지 않고 옛 전체 길을 그대로 돈다. 푸시 뒤 CI 는 여전히 전체를 돈다.
 $pickedTests = @()
 $fullReason = ""
-$selectScript = Join-Path $root "tools\harness\smoke_select.py"
 if ($forceFull) {
     $fullReason = if ($Full) { "-Full" } else { "FOMS_SMOKE_FULL=1" }
 } elseif ($Visual) {
@@ -248,10 +284,11 @@ if ($forceFull) {
 if ($fullReason) {
     Write-Host "  [시험 고르기] 전체로 돈다 — $fullReason" -ForegroundColor Yellow
 } else {
+    $pickedTests = @($pickedTests | Where-Object { $ruleTests -notcontains $_ })  # 규칙 시험은 위에서 이미 통과했다
     Write-Host "  [시험 고르기] 고른 시험 $($pickedTests.Count)개 파일만 돈다(전체는 푸시 뒤 CI 가 돈다)" -ForegroundColor Cyan
 }
 
-# 게이트 범위: 타깃 배열을 없애고 전체 스위트를 돌린다.
+# 게이트 범위: 손으로 적은 목록을 쓰지 않는다(2026-09-22 에는 전체 스위트로, 2026-12-09 부터는 도구가 매번 새로 고른 것으로).
 #
 # 손으로 고른 목록은 반드시 낡는다 — 이 저장소가 이미 세 번 당했다(CI-VISUAL-01 등재 목록이
 # 낡아 red 가 2주 반 살았고, as_timeline 호출부 명단이 4커밋 연속 red 를 냈고,
@@ -263,16 +300,21 @@ if ($fullReason) {
 #
 # 분할이 loadfile 인 이유는 CI-XDIST-01 과 같다: 같은 파일의 테스트를 한 워커에 머물게 해
 # 모듈 스코프 fixture 가 워커 경계에서 갈리지 않게 한다.
-# 큰 시험 줄 서기(2026-11-07, §2.1) — pytest 가 컴퓨터 전체에서 큰 실행을 하나씩 돌린다(tests/_big_run_lock.py).
+# 큰 시험 줄 서기(2026-11-07) — pytest 가 컴퓨터 전체에서 큰 실행을 하나씩 돌린다(tests/_big_run_lock.py).
+# 푸시 시험은 창에서 따로 돌린 시험보다 먼저 간다(2026-12-22, FOMS_PYTEST_PUSH_RUN). 고른 파일이 8개 이하면 일꾼을 나누지 않는다 —
+# 한 프로세스로 도는 시험은 줄을 서지 않는다(문서만 고친 푸시가 여기에 든다).
 # 이 스크립트는 pytest 출력을 끝날 때 한꺼번에 보이므로, 기다릴 수 있다는 것을 미리 알린다.
 # 일꾼 수(2026-11-29 계측, 설계서 docs/specs/2026-11-29-push-speed_SPEC.md): 12코어 · 32GB 에서 전체 스위트가
 # -n 4 = 262초, -n 8 = 203초(남은 메모리 12GB 로 문제없음). 겹침은 위 줄 서기가 막으므로 smoke 는 8개로 돈다 —
 # 사용자 환경값 PYTEST_XDIST_AUTO_NUM_WORKERS(4)보다 앞선다. 메모리가 모자란 PC 는 FOMS_SMOKE_WORKERS 로 낮춘다.
 $smokeWorkers = if ($env:FOMS_SMOKE_WORKERS) { $env:FOMS_SMOKE_WORKERS } else { "8" }
 $env:PYTEST_XDIST_AUTO_NUM_WORKERS = $smokeWorkers
-Write-Host "  pytest 일꾼 $smokeWorkers 개(-n auto)" -ForegroundColor DarkGray
+$splitWork = ($fullReason -or $pickedTests.Count -gt 8)
+if ($fullReason -or $pickedTests.Count -gt 0) {
+    Write-Host "  pytest $(if ($splitWork) { "일꾼 $smokeWorkers 개(-n auto)" } else { '한 프로세스 — 줄을 서지 않는다' })" -ForegroundColor DarkGray
+}
 $bigRunInfo = Join-Path $env:TEMP "foms_pytest_big_run.json"
-if (Test-Path $bigRunInfo) {
+if ($splitWork -and (Test-Path $bigRunInfo)) {
     try {
         $holder = Get-Content $bigRunInfo -Raw -Encoding UTF8 | ConvertFrom-Json
         if (Get-Process -Id $holder.pid -ErrorAction SilentlyContinue) {
@@ -281,10 +323,17 @@ if (Test-Path $bigRunInfo) {
     } catch {}
 }
 
-if (-not $fullReason) {
+$env:FOMS_PYTEST_PUSH_RUN = "1"
+if (-not $fullReason -and $pickedTests.Count -eq 0) {
+    Write-StepSkip "더 돌릴 시험이 없다 — 닿는 시험은 위 규칙 검사가 전부다"
+} elseif (-not $fullReason) {
+    # 목록은 파일로 넘긴다 — 앱 시험 전부(2천 개 남짓)면 11만 자라 명령 줄(32,767자)에 안 들어간다.
+    $pickedList = Join-Path $env:TEMP "foms_smoke_tests_$PID.txt"
+    [System.IO.File]::WriteAllLines($pickedList, [string[]]$pickedTests)
     Invoke-SmokeStep -Name "[LEAN] 고른 시험 $($pickedTests.Count)개 파일만 (smoke_select)" -Action {
-        Invoke-PythonCommand ("-m pytest -q -p no:playwright -n auto --dist loadfile " + ($pickedTests -join " "))
+        Invoke-PythonCommand "tools/harness/pytest_from_list.py `"$pickedList`" -q -p no:playwright$(if ($splitWork) { ' -n auto --dist loadfile' })"
     }
+    Remove-Item $pickedList -ErrorAction SilentlyContinue
 } else {
     Invoke-SmokeStep -Name "Pytest 전체 스위트 (visual·harness 제외, -n auto)" -Action {
         Invoke-PythonCommand "-m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile"
@@ -297,13 +346,14 @@ if (-not $fullReason) {
         Invoke-PythonCommand "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile"
     }
 
-    # tests/harness 도 기본으로 돈다(2026-11-29 — 예전엔 118초라 -Full 에만 있었다. 지금 약 50초).
-    # 빠진 동안 AI_STATUS 4,000자 예산 · 500줄 래칫이 CI 에서야 깨져 올림을 한 번 더 했다(설계서 §2).
-    # 이 전체 길은 -Full · FOMS_SMOKE_FULL=1 · -Visual · smoke_select 가 FULL 을 낸 경우다(옛 명령 그대로).
+    # tests/harness 도 돈다(2026-11-29). 이 전체 길은 -Full · FOMS_SMOKE_FULL=1 · -Visual 이거나
+    # smoke_select 가 고르지 못한(FULL — git · 도구 고장) 경우다.
     Invoke-SmokeStep -Name "Pytest 하네스 (tests/harness)" -Action {
         Invoke-PythonCommand "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile"
     }
 }
+# 이 창에서 뒤이어 따로 돌리는 시험까지 푸시로 대접받지 않게 지운다.
+Remove-Item Env:FOMS_PYTEST_PUSH_RUN -ErrorAction SilentlyContinue
 
 if ($Visual) {
     # Local-only Playwright visual regression. CI ignores tests/visual and uses
@@ -363,15 +413,7 @@ if ($PerfGate) {
     }
 }
 
+Exit-IfStepsFailed
 Write-Host ""
-if ($script:FailedSteps.Count -gt 0) {
-    Write-Host "=== PRE-PUSH SMOKE FAILED ===" -ForegroundColor Red
-    Write-Host "Failed steps:"
-    foreach ($step in $script:FailedSteps) {
-        Write-Host "  - $step" -ForegroundColor Red
-    }
-    exit 1
-}
-
 Write-Host "=== PRE-PUSH SMOKE PASSED ===" -ForegroundColor Green
 exit 0

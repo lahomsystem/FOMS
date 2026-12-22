@@ -2,11 +2,19 @@
 
 `deploy` 또는 `main`에 **push하기 전**에 로컬에서 빠르게 돌리는 스모크 검증입니다. GitHub Actions 전체 CI를 대체하지 않습니다.
 
-## 올리는 법과 가벼운 smoke (2026-12-09 — 아래 옛 설명보다 우선)
+## 올리는 법과 가벼운 smoke (2026-12-22 — 아래 옛 설명보다 우선)
 
 `deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 가벼운 smoke → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되면 두 번까지 다시). 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`.
 
-가벼운 smoke 는 바뀐 파일로 시험을 고른다(`tools/harness/smoke_select.py`). 늘 도는 것은 앱 import · 디자인 lint · **ruff(새로 들어감)** · 하네스 시험 · 성능 시험 · 저장소 전체를 훑는 시험이고, 그 밖에는 바뀐 파일 이름이 나오는 시험만 돈다. 넓게 닿는 파일(models.py · app.py · conftest · foms/platform · migrations · requirements · Dockerfile · .github · smoke 자신)이 바뀌었거나, 어느 시험에도 이름이 안 나오는 소스가 있거나, 고른 양이 너무 크거나, 고르는 도구가 실패하면 전체로 돈다. `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.** 설계서 `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`, 결정 `docs/harness/policy/DECISIONS.md` 2026-12-09.
+가벼운 smoke 는 이 순서로 돈다. 설계서 `docs/specs/2026-12-22-push-faster_SPEC.md`(앞선 것 `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`), 결정 `docs/harness/policy/DECISIONS.md` 2026-12-22.
+
+1. **규칙 검사** — 파일 · 함수 길이, 상태 문서 4,000자, 불러오기 규칙. 앱을 켜지 않아 15초쯤이면 끝나고, 걸리면 그 자리에서 멈춘다. 머리에 `# smoke-select: rule-first` 를 단 시험이 여기에 든다.
+2. **앱 켜기 · 디자인 lint · ruff** — 하나라도 걸리면 시험으로 넘어가지 않고 멈춘다.
+3. **바뀐 파일에 닿는 시험** — `tools/harness/smoke_select.py` 가 고른다. 파일 이름이나 화면 주소가 나오는 시험을 먼저 찾고, 하나도 없으면 그 파일을 쓰는 소스를 따라 올라가 찾는다. 성능 시험과 저장소 전체를 훑는 시험은 늘 돈다. 끝내 닿는 시험을 못 찾은 파일은 이름을 알려 준다.
+
+앱 시험을 전부 도는 것은 모든 화면에 닿는 파일(models.py · app.py · db.py · run.py · requirements · pytest 설정 · tests/conftest.py · foms/platform)이 바뀌었을 때뿐이다. 하네스 시험은 하네스를, 시안 비교 도구 시험은 `tools/qa` 를 고쳤을 때만 돈다. `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.**
+
+같은 PC 에서 큰 시험은 한 번에 하나만 돈다(`tests/_big_run_lock.py`). 푸시 시험은 창에서 따로 돌린 시험보다 먼저 가고, 고른 파일이 8개 이하면 줄을 서지 않는다.
 
 deploy CI 는 커밋마다 끝까지 돈다. perf-gate 가 취소되면 `ci_watch` 가 같은 가지 뒤 커밋의 perf-gate 로 대신 본다.
 
@@ -18,7 +26,7 @@ deploy CI 는 커밋마다 끝까지 돈다. perf-gate 가 취소되면 `ci_watc
 - `tests/visual/test_p1_mockup_png_baseline.py` — mockup ↔ 앱 클래스 parity (PNG 없음)
 - `tests/visual/test_p1_mockup_chrome_parity.py` — Chrome 구조 parity
 
-`pre_push_smoke.ps1` 기본 실행이 `tests/visual` 을 통째로 돌리므로 위 테스트가 모두 포함됩니다. **템플릿/CSS 변경 시 `-Visual`·win32 PNG 커밋은 필수가 아닙니다.**
+`templates/` · `static/` 이 바뀐 푸시는 `tests/visual` 을 돌리므로(시안 비교 도구 시험만 빼고) 위 테스트가 모두 포함됩니다. **템플릿/CSS 변경 시 `-Visual`·win32 PNG 커밋은 필수가 아닙니다.**
 
 PNG 회귀(`-Visual`, win32 baseline 갱신)는 UI 안정기(릴리스 고정)에만 **선택**으로 사용합니다.
 
@@ -51,7 +59,7 @@ git add tests/visual/baseline/win32/*.png
 
 | 검사 | 스크립트 | 의미 |
 |------|----------|------|
-| win32 vs CSS 소스 | `python scripts/ops/visual_baseline_stale.py --check-win32-vs-sources` | visual 소스(`static/css/`, `static/js/`, `templates/`) 최신 커밋이 win32 PNG 커밋보다 **새로우면** stale — CSS만 바꾸고 PNG를 안 갱신한 경우를 잡음 |
+| win32 vs CSS 소스(`-Visual` 일 때만 돈다) | `python scripts/ops/visual_baseline_stale.py --check-win32-vs-sources` | visual 소스(`static/css/`, `static/js/`, `templates/`) 최신 커밋이 win32 PNG 커밋보다 **새로우면** stale — CSS만 바꾸고 PNG를 안 갱신한 경우를 잡음 |
 | linux vs win32 (CI seed) | `visual_erp_linux_stale.py` (지웠음, 2026-12-06 — git 기록에 남아 있음) | win32 ERP PNG를 커밋한 뒤 linux가 뒤처지면 CI seed 단계 실행 |
 | pre-push 게이트 | `pre_push_smoke.ps1` (기본) | visual 경로 변경 시 **`test_p1_mockup_*` 구조 테스트**로 게이트 (PNG `-Visual` 필수 아님) |
 
@@ -82,7 +90,7 @@ powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Visual
 powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Full
 ```
 
-기본 실행이 이미 `tests/visual` 제외 전체 pytest 와 `tests/harness` 를 돕니다. `-Full` 은 `docs/**/*.md` 만 바뀐 푸시의 빠른 길을 끄고 전체를 돌게 할 뿐입니다(2026-11-29).
+기본 실행은 바뀐 파일에 닿는 시험만 돕니다. `-Full` 은 고르지 않고 전체 스위트 · `tests/visual` · `tests/harness` 를 모두 돌립니다.
 
 ### 로컬 visual regression (win32 baseline)
 
@@ -92,7 +100,7 @@ powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Visual
 
 `-Visual`은 Playwright 기반 `tests/visual` 전체(PNG regression 포함)를 로컬에서 실행합니다. 약 30초~수 분.
 
-- **선행조건**: `pip install playwright; python -m playwright install chromium`. 미설치 시 visual **FAIL**(silent skip 없음 — CSS 변경 게이트와 함께 사용 시).
+- **선행조건**: `pip install playwright; python -m playwright install chromium`. 없으면 그림 비교 단계를 건너뛰고 `[SKIP]` 으로 알린다.
 - **env**: `TEMP/TMP=C:\tmp`, `DATABASE_URL=sqlite:///tests/visual/visual_local.sqlite`(live-server fixture가 파일 DB 공유)를 스크립트가 자동 설정.
 - **visual DB**: `tests/visual/visual_local.sqlite`는 **git에 커밋하지 않음**(로컬 전용). `-Visual` 실행 시 스크립트가 기존 파일을 삭제한 뒤 pytest `visual_live_server` fixture가 스키마를 재생성합니다.
 
@@ -117,16 +125,16 @@ OneDrive 잠금이 있으면 `TEMP`를 `C:\tmp`로 두고, 그래도 실패하�
 
 | 단계 | 설명 |
 |------|------|
-| Visual 게이트 | visual 경로 변경 감지 + win32 stale vs CSS 소스 → `-Visual` 필수 |
+| 규칙 검사 먼저 | 파일 · 함수 길이, 상태 문서 글자 수, 불러오기 규칙. 걸리면 여기서 멈춘다 |
+| Visual 안내 | 화면 파일이 바뀌었는지 알려 준다. win32 그림이 낡았는지는 `-Visual` 일 때만 본다 |
 | 환경 | `DATABASE_URL=sqlite:///:memory:`, `SECRET_KEY=ci-secret-key`, `FLASK_ENV=testing` |
 | APP import | `python -c "import app; print('APP_OK')"` |
 | Design SSOT | `tools/design/ssot_lint.py docs/design` (있을 때) |
-| Pytest 전체 스위트 | `tests/harness` 만 빼고 전부, `-n auto --dist loadfile`(일꾼 8 — `FOMS_SMOKE_WORKERS` 로 낮춤, 2026-11-29) |
-| Pytest UI 구조 | `tests/visual` 전체. 브라우저 픽스처 테스트는 conftest 가 skip 처리 |
-| Pytest 하네스 | `tests/harness` — 2026-11-29 부터 기본으로 돈다(약 50초) |
+| Pytest 고른 시험 | 바뀐 파일에 닿는 시험. 8개 파일이 넘으면 `-n auto --dist loadfile`(일꾼 8 — `FOMS_SMOKE_WORKERS` 로 낮춤) |
+| Pytest 전체(`-Full`) | 전체 스위트, `tests/visual`(브라우저 픽스처 테스트는 conftest 가 skip 처리), `tests/harness` 를 차례로 |
 | Visual regression (`-Visual`) | `tests/visual` Playwright PNG compare (win32 baseline) |
 
-기본 실행 목표 시간: **약 2–3분**(2026-09-22 계측, 12코어 기준 전체 스위트 104초 + UI 구조 20초).
+기본 실행 시간: 보통 푸시 **약 3분**, 문서만 고친 푸시 1분 안(2026-12-22 계측, 줄 선 시간 빼고). 모든 화면에 닿는 파일을 고쳐 전체를 돌릴 때는 15분 안팎이다.
 
 ### 왜 타깃 목록이 없었나 (2026-09-22 — 2026-12-09 에 바뀐 결정은 위 절·DECISIONS.md)
 

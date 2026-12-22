@@ -1,8 +1,7 @@
-# smoke-select: repo-guard
 """문서를 고친 푸시의 시험 좁히기 — tools/harness/smoke_select.py · smoke_docs_only.py 의 문서 규칙.
 
 설계서: docs/specs/2026-12-20-push-smoke-doc-tests-narrow_SPEC.md §2 · §4. 임시 저장소에 주입해 규칙마다 하나씩 보고,
-실제 저장소로는 설계서의 문서 5개와 doc-guard 표지 빠뜨림을 본다.
+실제 저장소로는 설계서의 문서 5개를 본다. doc-guard 표지를 빠뜨린 시험이 없는지는 test_doc_guard_tags.py 가 본다.
 """
 from __future__ import annotations
 
@@ -127,9 +126,9 @@ def test_doc_guard_only_counts_in_the_top_comment_lines(tmp_path):
     assert sel.REPO_GUARD_LINE.search(extra["tests/harness/test_stacked.py"])  # repo-guard 표지도 그대로 읽힌다
 
 
-def test_docs_only_push_with_no_match_and_no_doc_guard_falls_back(tmp_path):
+def test_docs_only_push_with_no_match_and_no_doc_guard_runs_the_always_set(tmp_path):
     res = pick(tmp_path, ["docs/guides/nobody_reads_me.md"])
-    assert res["full"] and "못 찾았다" in res["reason"]
+    assert not res["full"] and res["tests"] == ["tests/performance/test_p.py"]  # 시험을 하나도 안 돌리고 지나가지는 않는다
     extra = {"tests/harness/test_sweeps_docs.py": "# smoke-select: doc-guard\ndef test_s(): pass\n"}
     res = pick(tmp_path, ["docs/guides/nobody_reads_me.md"], extra)
     assert not res["full"] and res["tests"] == ["tests/harness/test_sweeps_docs.py"]  # 문서 지킴만으로 돈다
@@ -188,7 +187,7 @@ def test_real_repo_harness_doc_push_runs_every_harness_test():
     assert every <= set(res["tests"])
 
 
-# --- 표지 빠뜨림 지킴이 ------------------------------------------------------------------------------
+# --- docs 를 통째로 훑는 시험 알아보기 ------------------------------------------------------------------------------
 SCANNING = {
     "root": 'from pathlib import Path\nROOT = Path(".")\ndef test_a():\n    list((ROOT / "docs").rglob("*.md"))\n',
     "named": 'DOCS = ROOT / "docs"\nDOCS_GUIDES = DOCS / "guides"\ndef test_a():\n    DOCS_GUIDES.glob("*.md")\n',
@@ -214,19 +213,6 @@ def test_scans_docs_sees_a_test_that_sweeps_docs(name):
 )
 def test_scans_docs_ignores_what_does_not_sweep_real_docs(text):
     assert not docs_only.scans_docs(text)
-
-
-def test_every_test_that_sweeps_docs_has_the_doc_guard_tag():
-    """나중에 docs 를 통째로 훑는 시험이 생겨도 표지 없이 빠지지 않게 한다(tests/visual 은 문서 길 대상이 아니다)."""
-    missing = []
-    for path in sorted((ROOT / "tests").rglob("test_*.py")):
-        rel = path.relative_to(ROOT).as_posix()
-        if "__pycache__" in path.parts or rel.startswith("tests/visual/"):
-            continue
-        text = path.read_text(encoding="utf-8")
-        if docs_only.scans_docs(text) and not sel.DOC_GUARD_LINE.search(text):
-            missing.append(rel)
-    assert not missing, f"docs 를 훑는 시험에 첫머리 `{sel.DOC_GUARD_TAG}` 표지가 없다: {missing}"
 
 
 def test_the_canonical_doc_paths_test_carries_both_tags():

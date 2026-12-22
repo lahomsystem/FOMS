@@ -138,8 +138,8 @@ def scans_docs(text: str) -> bool:
     docs 를 통째로 훑는 시험은 어느 문서가 바뀌어도 걸려야 해서 doc-guard 표지가 필요하다. 임시 폴더에 가짜 docs 를 만드는
     시험(tmp_path 를 쓰는 파일)은 실제 문서를 읽지 않으므로 센 것에서 뺀다.
     """
-    if "tmp_path" in text:
-        return False
+    if "tmp_path" in text or "docs" not in text or not any(call in text for call in SCAN_CALLS):
+        return False  # 아래 판정에 걸리려면 docs 와 부르는 이름이 글자로 있어야 한다 — 없으면 구문 분석을 건너뛴다
     tree = _parse(text)
     if tree is None:
         return False

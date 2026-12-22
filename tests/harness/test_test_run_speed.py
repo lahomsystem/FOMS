@@ -1,5 +1,8 @@
-# smoke-select: repo-guard
-"""큰 시험 줄 서기 · 문서만 바뀐 푸시의 빠른 길 — 설계서 docs/specs/2026-11-07-test-run-speed_SPEC.md."""
+"""큰 시험 줄 서기 · 문서만 바뀐 푸시의 빠른 길 · 푸시 전 시험 스크립트의 약속.
+
+설계서: docs/specs/2026-11-07-test-run-speed_SPEC.md, docs/specs/2026-12-22-push-faster_SPEC.md.
+스크립트를 진짜로 돌려 순서를 보는 시험은 test_smoke_steps.py(윈도우에서만), 푸시가 먼저 가는 순서는 test_push_first_queue.py.
+"""
 from __future__ import annotations
 
 import importlib.util
@@ -79,8 +82,8 @@ def _full_path(src: str) -> str:
 
 
 def test_smoke_default_asks_smoke_select_and_falls_back_to_the_old_full_commands() -> None:
-    """2026-12-09(설계서 docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2): 기본 길은 smoke_select 가 고른 시험만,
-    -Full · FOMS_SMOKE_FULL=1 · -Visual · FULL 신호면 옛 전체 명령을 글자 그대로 돈다(문서만 바뀐 빠른 길도 smoke_select 가 흡수)."""
+    """기본 길은 smoke_select 가 고른 시험만(2026-12-09). -Full · FOMS_SMOKE_FULL=1 · -Visual 이거나 고르지 못했을 때(FULL 신호 —
+    git · 도구 고장)만 옛 전체 명령을 글자 그대로 돈다. 고른 목록은 파일로 넘긴다(2026-12-22 — 2천 개면 명령 줄에 안 들어간다)."""
     src = _smoke_src()
     assert "tools/harness/smoke_select.py --since-ref origin/deploy" in src
     assert "smoke_docs_only.py" not in src  # 빠른 길은 smoke_select 안으로 들어갔다(문서만 판정은 거기서 재사용)
@@ -88,7 +91,7 @@ def test_smoke_default_asks_smoke_select_and_falls_back_to_the_old_full_commands
     assert "if ($forceFull) {" in src and "} elseif ($Visual) {" in src
     assert 'StartsWith("FULL:")' in src  # FULL 신호를 읽는다
     assert "if (-not $fullReason) {" in src  # 고른 길과 전체 길의 갈림
-    assert '-m pytest -q -p no:playwright -n auto --dist loadfile " + ($pickedTests -join " ")' in src
+    assert 'tools/harness/pytest_from_list.py `"$pickedList`" -q -p no:playwright' in src
     # 전체 길은 옛 명령 그대로
     assert "-m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile" in src
     assert "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile" in src
@@ -96,6 +99,30 @@ def test_smoke_default_asks_smoke_select_and_falls_back_to_the_old_full_commands
     # 무엇을 왜 골랐는지(되돌아간 이유 포함) 한 줄
     assert "[시험 고르기] 전체로 돈다 — $fullReason" in src
     assert "[시험 고르기] 고른 시험 $($pickedTests.Count)개 파일만 돈다" in src
+
+
+def test_smoke_runs_the_rule_tests_before_everything_and_stops_there() -> None:
+    """2026-12-22: 규칙 시험이 맨 먼저다. --noconftest 라 앱을 켜지 않고 줄도 서지 않는다. 걸리면 뒤 단계를 기다리지 않는다."""
+    src = _smoke_src()
+    steps = [src.index(mark) for mark in (
+        "smoke_select.py --rule-first", "-m pytest -q -p no:playwright --noconftest -n 2 --dist loadfile", "    Exit-IfStepsFailed\n",
+        "--list-visual-affecting-changes", "APP import (APP_OK)", "-m ruff check .", "\nExit-IfStepsFailed\n",
+        "smoke_select.py --since-ref", "pytest_from_list.py")]
+    assert steps == sorted(steps)
+    assert "$ruleTests -notcontains $_" in src  # 통과한 규칙 시험을 뒤에서 다시 돌리지 않는다
+
+
+def test_smoke_tells_the_queue_it_is_a_push_and_small_runs_do_not_queue() -> None:
+    src = _smoke_src()
+    assert f"$env:{lock.PUSH_RUN_ENV} = \"1\"" in src  # 푸시 시험이 창에서 따로 돌린 시험보다 먼저 간다(tests/_big_run_lock.py)
+    assert "$splitWork = ($fullReason -or $pickedTests.Count -gt 8)" in src  # 8개 이하면 한 프로세스 — 줄을 서지 않는다
+    assert "$(if ($splitWork) { ' -n auto --dist loadfile' })" in src
+
+
+def test_smoke_checks_the_win32_pictures_only_with_visual() -> None:
+    """그림 기준이 낡았는지 보는 데 18초가 든다 — 그림을 견주는 -Visual 에서만 본다(2026-12-22)."""
+    before = _smoke_src().split("--check-win32-vs-sources", 1)[0]
+    assert before.rstrip().endswith("if ($Visual) {\n        & python scripts/ops/visual_baseline_stale.py")
 
 
 def test_smoke_select_stderr_stays_out_of_the_picked_list() -> None:

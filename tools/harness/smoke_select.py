@@ -1,25 +1,33 @@
-"""pre_push_smoke 기본 길 — 바뀐 파일 이름이 나오는 시험만 고른다.
+"""pre_push_smoke 가 돌릴 시험을 고른다 — 바뀐 파일에 닿는 시험만, 모든 화면에 닿는 파일이면 전부.
 
-설계서: docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2.
+설계서: docs/specs/2026-12-22-push-faster_SPEC.md §2.2(처음 만든 것은 docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2).
 
 출력 규약(stdout, 줄 단위):
-  - `#` 로 시작하는 줄 = 사람이 읽는 설명(무엇을 왜 골랐는지).
+  - `#` 로 시작하는 줄 = 사람이 읽는 설명(무엇을 왜 골랐는지 · 닿는 시험을 못 찾은 파일).
   - exit 0 : `#` 아닌 줄이 시험 파일 경로(한 줄에 하나). 이것만 pytest 에 넘긴다.
-  - exit 1 : `FULL: <이유>` 한 줄 = 전체 시험으로 되돌아간다(도구 · git 실패 포함).
+  - exit 1 : `FULL: <이유>` 한 줄 = 고르지 못했다(git · 도구 실패). pre_push_smoke 가 옛 전체 길로 간다.
+  - `--rule-first` : 맨 먼저 돌릴 규칙 시험(머리에 `# smoke-select: rule-first` 를 단 파일)만 한 줄에 하나씩 낸다.
   - `--json` 이면 같은 내용을 JSON 한 덩어리로 낸다(exit 코드는 같다).
 
 고르는 규칙(바뀐 파일 = `git diff <ref>...HEAD` + 아직 커밋 안 한 변경 + 새 파일):
   - 늘 넣는다: tests/performance · 저장소를 훑는 시험(rglob · os.walk · ls-files · glob( 따위, tests/harness 밖).
+  - 모든 화면에 닿는 파일(BROAD_PATTERNS)이 바뀌면 시험 전부. 하네스 시험과 시안 비교 도구 시험만 아래 규칙을 그대로 따른다.
   - tests/harness 는 하네스(.claude/ · tools/harness/ · tests/harness/ · scripts/ops/ · docs/harness/ · CLAUDE.md ·
-    AGENTS.md · .mcp.json)를 건드린 푸시에서만 전부, 그 밖에는 머리에 `# smoke-select: repo-guard` 를 단 파일만.
-  - 바뀐 시험 파일 자신. 바뀐 .py 소스는 모듈 이름이 글자로 나오는 시험(흔한 이름은 점 경로와 함께).
-  - 템플릿 · JS · CSS 따위는 파일 이름이 나오는 시험. 템플릿은 그것을 부르는 .py 소스의 이름도 한 번 더 보고,
-    부분 템플릿(`_x.html`)은 넣어 쓰는 부모 템플릿 이름도 한 단계 더 본다. 그래도 0건이면 전체로.
-  - toml · ini · cfg · .env.example · perf_budgets.json · tests/ 아래 시험이 아닌 파일은 넓게 닿는 파일 = 전체로.
+    AGENTS.md · .mcp.json …)를 건드린 푸시에서만 전부, 그 밖에는 머리에 `# smoke-select: repo-guard` 를 단 파일만.
+    docs/harness/foms_*.json 은 앱이 읽는 허용 목록이라 소스로 본다.
+  - 바뀐 시험 파일과, 거기서 이름을 빌려 쓰는 시험(`from tests.domains.test_x import HOME` 따위, 한 단계).
+  - 소스 · 템플릿 · 정적 파일은 차례로 찾는다.
+    ① 이름이 글자로 나오는 시험(흔한 이름은 폴더 경로도 함께 적은 것만). 라우트 파일이면 그 화면 주소를 부르는 시험과
+       모든 주소를 훑는 시험(iter_rules)도. 템플릿은 그것을 부르는 소스와, 부분 템플릿(`_x.html`)을 넣는 부모의 시험도.
+       이름이나 주소가 tests/ 도우미 · 다른 시험 파일에 적혀 있으면 그것을 불러 쓰는 시험도 닿는 것으로 친다.
+    ② 하나도 없으면 그 파일을 쓰는 소스를 세 단계까지 따라 올라가 그 소스의 시험(smoke_index.py).
+    ③ 그래도 없으면 폴더 경로를 적은 시험(파이썬은 마이그레이션만). ④ 그래도 없으면 `#` 줄로 알리고 넘어간다.
+  - tests/ 아래 도우미(시험이 아닌 파일)는 그것을 쓰는 시험. 다른 도우미를 거쳐 쓰는 것까지. 하위 conftest 는 그 폴더 전부.
   - 문서(.md · docs/ 아래)는 doc-guard 표지(`# smoke-select: doc-guard`)를 단 시험은 늘, 나머지는 문서 이름 · 경로 ·
     상위 폴더 경로가 시험의 코드 문자열(설명 글 · 주석 뺌)에 나올 때만(smoke_docs_only.py). tests/harness 는 표지 단 것만.
     docs/harness 의 .md 는 하네스를 건드린 푸시다. 문서만 바뀐 푸시는 성능 · 저장소 훑는 시험을 붙이지 않는다.
-    tests/visual 은 templates/ · static/ 이 바뀌었을 때만.
+  - tests/visual 은 templates/ · static/ 이 바뀌었을 때만. 그 가운데 시안 비교 도구(tools/qa)를 시험하는 파일
+    (`from tools.qa …` 로 부르는 것)은 tools/qa 나 그 시험이 바뀌었을 때만.
   - 시험 목록은 손으로 적지 않는다 — 매번 tests/ 소스에서 찾는다(2026-09-22 교훈).
 푸시 뒤 CI 는 여전히 전체를 돈다.
 """
@@ -28,57 +36,59 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import re
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DURATIONS_FILE = "tests/ci_shard_durations.json"
 
-MAX_CHANGED_FILES = 60
-MAX_SELECTED_RATIO = 0.60
-MAX_COMMAND_CHARS = 30000
-DEFAULT_TEST_SECONDS = 0.5  # 걸린 초 표에 없는 시험 파일(표 중앙값 약 0.3초)
+
+def _sibling(name: str):
+    """옆 파일을 경로로 부른다 — 시험이 이 파일을 경로로 불러도(sys.path 에 이 폴더가 없어도) 돌게."""
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().with_name(f"{name}.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_index = _sibling("smoke_index")
+TestPool, SourceIndex, VISUAL_DIR = _index.TestPool, _index.SourceIndex, _index.VISUAL_DIR
+
+DURATIONS_FILE = "tests/ci_shard_durations.json"
 WORKERS_FOR_ESTIMATE = 8  # pre_push_smoke 기본 일꾼 수
 STARTUP_SECONDS = 20  # pytest 시작 · 수집에 드는 대략의 시간
+# 걸린 초 표(리눅스 CI 에서 잰 것)에 없는 시험 파일의 어림값. 표에는 tests/visual · tests/harness 가 아예 없다.
+# 2026-12-22 에 2,266개 파일을 이 PC 에서 돌려 잰 평균을 PC_SLOWDOWN 으로 나눈 값이다.
+DEFAULT_TEST_SECONDS = 1.0
+DEFAULT_FOLDER_SECONDS = {"tests/harness/": 13.0}
+PC_SLOWDOWN = 2.0  # 이 PC 는 표를 만든 CI 보다 이만큼 느리다
 
-# 넓게 닿는 파일 — 이것이 바뀌면 이름 맞추기로는 못 믿는다.
+# 모든 화면에 닿는 파일 — 이것이 바뀌면 앱 시험을 전부 돌린다(하루 두 번 남짓).
 BROAD_PATTERNS = [
-    (re.compile(r"^(models|app|run)\.py$"), "루트 models.py · app.py · run.py"),
-    (re.compile(r"(^|/)conftest\.py$"), "conftest.py"),
-    (re.compile(r"^foms/platform/"), "foms/platform"),
-    (re.compile(r"^migrations/"), "migrations"),
-    (re.compile(r"^requirements[^/]*\.txt$"), "requirements"),
-    (re.compile(r"^(pyproject\.toml|pytest\.ini|setup\.cfg)$"), "pytest · 프로젝트 설정"),
-    (re.compile(r"\.(toml|ini|cfg)$"), "설정 파일(toml · ini · cfg)"),
-    (re.compile(r"(^|/)\.env\.example$"), ".env.example"),
-    (re.compile(r"(^|/)perf_budgets\.json$"), "perf_budgets.json"),
-    (re.compile(r"^tests/(?!(?:.*/)?test_[^/]*\.py$)"), "tests/ 아래 시험이 아닌 파일(fixtures · 도우미 · json)"),
-    (re.compile(r"^Dockerfile"), "Dockerfile"),
-    (re.compile(r"^\.github/"), ".github"),
-    (re.compile(r"^scripts/ops/pre_push_smoke\.ps1$"), "pre_push_smoke.ps1"),
-    (re.compile(r"^tools/harness/smoke_select\.py$"), "smoke_select.py"),
+    (re.compile(r"^(models|app|run|db)\.py$"), "앱 시작 · DB 모델"),
+    (re.compile(r"^requirements[^/]*\.txt$"), "설치 목록"),
+    (re.compile(r"^(pyproject\.toml|pytest\.ini|setup\.cfg)$"), "시험 설정"),
+    (re.compile(r"^tests/conftest\.py$"), "모든 시험의 준비 코드"),
+    # 여기 적은 셋은 이름과 쓰는 소스로 찾는다. 새 파일은 넓은 것으로 본다(app_factory 가 앱을 켤 때 붙이는 자리라서).
+    (re.compile(r"^foms/platform/(?!(?:blueprints|base_url|db_lock_timeout)\.py$)"), "앱이 켜질 때 붙는 코드"),
 ]
-
-# 이름만으로는 어느 모듈인지 모르는 흔한 이름 — 점 경로(foms.x.y)가 함께 나와야 고른다.
-COMMON_STEMS = {
-    "__init__", "__main__", "models", "utils", "util", "constants", "views", "routes", "route", "service",
-    "services", "helpers", "helper", "common", "base", "config", "api", "core", "types", "schemas", "schema",
-    "tasks", "handlers", "handler", "main", "index", "forms", "errors", "exceptions", "registry", "policy",
-    "queries", "repository", "repo", "validators", "serializers", "mixins", "settings", "app", "db", "i18n",
-    "state", "store", "client", "session", "auth", "cache", "logger", "log", "test", "tests",
-}
+BLUEPRINTS_FILE = "foms/platform/blueprints.py"
+MIGRATIONS_DIR = "migrations/"
 
 # 저장소를 훑는 시험 — 소스에 이런 글자가 있으면 어느 파일이 바뀌어도 매번 돌린다.
-REPO_SCAN = re.compile(r"rglob|os\.walk|ls-files|glob\(|iterdir|scandir|listdir|git grep")
+# repo_pin_scan_sources 는 저장소를 대신 훑어 주는 tests/support 도우미다.
+REPO_SCAN = re.compile(r"rglob|os\.walk|ls-files|glob\(|iterdir|scandir|listdir|git grep|repo_pin_scan_sources")
 ALWAYS_DIRS = ("tests/performance/",)
 # 하네스 시험은 하네스를 건드린 푸시에서만 전부 돈다(2026-12-20, docs/specs/2026-12-20-push-smoke-harness-on-demand_SPEC.md).
 # 그 밖의 푸시에서는 실제 저장소를 읽고 판정하는 파일(머리에 REPO_GUARD_TAG 를 단 것)만 돈다. 나머지는 CI harness-ci 가 돈다.
 HARNESS_TESTS_DIR = "tests/harness/"
 HARNESS_TRIGGERS = (".claude/", "tools/harness/", "tests/harness/", "scripts/ops/", ".github/", "docs/harness/")
-HARNESS_TRIGGER_FILES = {"CLAUDE.md", "AGENTS.md", ".mcp.json"}
+HARNESS_TRIGGER_FILES = {"CLAUDE.md", "AGENTS.md", ".mcp.json", "tests/conftest.py", "pyproject.toml", "pytest.ini", "setup.cfg"}
+HARNESS_TRIGGER_PATTERN = re.compile(r"^requirements[^/]*\.txt$")
+# docs/harness 에 있어도 앱이 읽는 허용 목록이다(쓰기 문지기 목록 따위). 하네스도 문서도 아니고 소스로 본다.
+APP_LISTS = re.compile(r"^docs/harness/foms_\w+\.json$")
 # 표지는 파일 맨 위 주석 줄(빈 줄 · 다른 주석 줄 사이에 차례로 여럿 가능)일 때만 센다 — 설명 글 · 문자열 속 글자는 아니다.
 GUARD_TAG_HEAD = r"\A(?:[ \t]*(?:#[^\n]*)?\n)*?"
 
@@ -92,15 +102,15 @@ REPO_GUARD_LINE = _tag_line(REPO_GUARD_TAG)
 # 문서 지킴 표지(2026-12-20, docs/specs/2026-12-20-push-smoke-doc-tests-narrow_SPEC.md): 문서가 바뀐 푸시에서 늘 돈다.
 DOC_GUARD_TAG = "# smoke-select: doc-guard"
 DOC_GUARD_LINE = _tag_line(DOC_GUARD_TAG)
-VISUAL_DIR = "tests/visual/"
+# 규칙 먼저 표지(2026-12-22): 푸시마다 다른 단계보다 먼저 `--noconftest` 로 돌린다. conftest 없이 도는 시험에만 단다.
+RULE_FIRST_TAG = "# smoke-select: rule-first"
+RULE_FIRST_LINE = _tag_line(RULE_FIRST_TAG)
+TAG_HEAD_CHARS = 2000
+
 VISUAL_TRIGGERS = ("templates/", "static/")
-TEMPLATE_EXTS = {".html", ".htm", ".jinja", ".jinja2", ".j2"}
-SKIP_WALK_DIRS = {".git", "node_modules", "venv", ".venv", "__pycache__", "backups", "docs", "tests", ".claude"}
-WORD = re.compile(r"\w+")
-
-
-class Fallback(Exception):
-    """전체 시험으로 되돌아가야 한다는 신호(메시지가 이유)."""
+# 시안 비교 도구 시험(2026-12-22): tests/visual 에 있지만 앱 화면이 아니라 tools/qa 를 시험한다. 브라우저를 띄워 한 파일이
+# 몇 분씩 걸리므로 도구가 바뀔 때만 고른다.
+QA_TOOL_DIR = "tools/qa/"
 
 
 def _norm(p: str) -> str:
@@ -128,12 +138,10 @@ def changed_paths(since_ref: str, root: Path = ROOT) -> list[str] | None:
     return sorted(set(committed) | set(dirty) | set(fresh))
 
 
-def _docs_module():
-    path = Path(__file__).resolve().with_name("smoke_docs_only.py")
-    spec = importlib.util.spec_from_file_location("smoke_docs_only", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+def text_before(rel: str, since_ref: str, root: Path = ROOT) -> str:
+    """바뀐 파일의 since_ref 때 글. 새 파일이거나 git 이 못 주면 빈 글."""
+    proc = subprocess.run(["git", "show", f"{since_ref}:{rel}"], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return proc.stdout if proc.returncode == 0 else ""
 
 
 def load_durations(root: Path) -> dict[str, float]:
@@ -144,94 +152,26 @@ def load_durations(root: Path) -> dict[str, float]:
         return {}
 
 
-class TestPool:
-    """tests/ 아래 test_*.py 전부의 글자를 한 번만 읽어 둔 것."""
-
-    def __init__(self, root: Path):
-        self.root = root
-        self.texts: dict[str, str] = {}
-        for path in sorted((root / "tests").rglob("test_*.py")):
-            if "__pycache__" in path.parts:
-                continue
-            try:
-                self.texts[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
-        self._words: dict[str, set[str]] = {}
-
-    def words(self, rel: str) -> set[str]:
-        if rel not in self._words:
-            self._words[rel] = set(WORD.findall(self.texts[rel]))
-        return self._words[rel]
-
-    def name_matchable(self) -> list[str]:
-        return [p for p in self.texts if not p.startswith(VISUAL_DIR)]
-
-    def mentioning_module(self, rel_src: str) -> set[str]:
-        """바뀐 .py 소스의 모듈 이름이 글자로 나오는 시험. 흔한 이름은 점 경로(또는 슬래시 경로)도 있어야 한다."""
-        parts = rel_src[:-3].split("/")
-        stem = parts[-1]
-        parent = parts[:-1]
-        hits: set[str] = set()
-        if stem not in COMMON_STEMS:
-            return {p for p in self.name_matchable() if stem in self.words(p)}
-        if not parent:
-            return {p for p in self.name_matchable() if stem in self.words(p)}
-        dotted = re.compile(r"\b" + r"\.".join(re.escape(x) for x in parent) + r"\b")
-        slashed = "/".join(parent)
-        for p in self.name_matchable():
-            text = self.texts[p]
-            if not (dotted.search(text) or slashed in text):
-                continue
-            if stem == "__init__" or stem in self.words(p):
-                hits.add(p)
-        return hits
-
-    def mentioning_name(self, basename: str) -> set[str]:
-        return {p for p in self.name_matchable() if basename in self.texts[p]}
-
-
-def _sources_mentioning(root: Path, needle: str) -> list[str]:
-    """tests/ 밖 .py 소스 중 needle 이 글자로 나오는 것(템플릿을 부르는 라우트 찾기)."""
-    found = []
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_WALK_DIRS]
-        for name in filenames:
-            if not name.endswith(".py"):
-                continue
-            path = Path(dirpath) / name
-            try:
-                if needle in path.read_text(encoding="utf-8"):
-                    found.append(path.relative_to(root).as_posix())
-            except (OSError, UnicodeDecodeError):
-                continue
-    return found
-
-
-def _templates_mentioning(root: Path, basename: str) -> list[str]:
-    """templates/ 아래 템플릿 중 basename 이 글자로 나오는 것(부분 템플릿을 include 하는 부모). templates/ 기준 상대 경로."""
-    base_dir = root / "templates"
-    found = []
-    if not base_dir.is_dir():
-        return found
-    for path in base_dir.rglob("*"):
-        if path.suffix.lower() not in TEMPLATE_EXTS or not path.is_file():
-            continue
-        try:
-            if basename in path.read_text(encoding="utf-8"):
-                found.append(path.relative_to(base_dir).as_posix())
-        except (OSError, UnicodeDecodeError):
-            continue
-    return found
-
-
 def touches_harness(paths: list[str]) -> bool:
-    """바뀐 파일 가운데 하나라도 하네스(훅 · 푸시 도구 · 하네스 시험 · CI 설정 · 규칙 문서)면 True."""
-    return any(p.startswith(HARNESS_TRIGGERS) or p in HARNESS_TRIGGER_FILES for p in paths)
+    """바뀐 파일 가운데 하나라도 하네스(훅 · 푸시 도구 · 하네스 시험 · CI 설정 · 규칙 문서 · 시험 설정)면 True."""
+    return any(
+        (p.startswith(HARNESS_TRIGGERS) and not APP_LISTS.match(p)) or p in HARNESS_TRIGGER_FILES or HARNESS_TRIGGER_PATTERN.match(p)
+        for p in paths
+    )
 
 
-def _is_test_file(rel: str) -> bool:
-    return rel.startswith("tests/") and Path(rel).name.startswith("test_") and rel.endswith(".py")
+def _broad_label(rel: str) -> str:
+    return next((label for pattern, label in BROAD_PATTERNS if pattern.search(rel)), "")
+
+
+def rule_first_tests(root: Path = ROOT) -> list[str]:
+    """맨 먼저 돌릴 규칙 시험 — 머리만 읽어 1초 안에 찾는다."""
+    found = []
+    for path in sorted((root / "tests").rglob("test_*.py")):
+        with path.open(encoding="utf-8", errors="replace") as fh:
+            if RULE_FIRST_LINE.search(fh.read(TAG_HEAD_CHARS)):
+                found.append(path.relative_to(root).as_posix())
+    return found
 
 
 def _doc_tests(pool: TestPool, docs, doc_paths: list[str]) -> dict[str, str]:
@@ -244,146 +184,193 @@ def _doc_tests(pool: TestPool, docs, doc_paths: list[str]) -> dict[str, str]:
     eligible = [p for p in pool.name_matchable() if not p.startswith(HARNESS_TESTS_DIR) or p in guard]
     found = {t: "문서 지킴 표지(doc-guard)" for t in sorted(tagged)}
     for test, doc in docs.doc_name_matches(doc_paths, pool.texts, eligible).items():
-        found.setdefault(test, f"{doc} 이름이 시험 글에 나옴")
+        found.setdefault(test, f"문서 {doc} 이름이 시험 글에 나옴")
     return found
-
-
-def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None) -> dict:
-    """바뀐 파일 목록으로 시험을 고른다. 되돌아가야 하면 {'full': True, 'reason': ...}."""
-    try:
-        return _select(changed, root, durations)
-    except Fallback as exc:
-        return {"full": True, "reason": str(exc), "tests": []}
 
 
 def _always_picks(pool: TestPool, paths: list[str]) -> list[tuple[list[str], str]]:
     """문서만 바뀐 푸시가 아닐 때 늘 넣는 시험 묶음(성능 · 하네스 · 저장소를 훑는 시험)과 까닭."""
-    harness = [p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR)]
+    harness = pool.under(HARNESS_TESTS_DIR)
     if touches_harness(paths):
         harness_pick = (harness, "하네스를 건드려서 하네스 시험 전부")
     else:
         harness_pick = ([p for p in harness if REPO_GUARD_LINE.search(pool.texts[p])], "하네스 시험은 저장소 지킴만")
     scanning = [p for p in pool.name_matchable() if not p.startswith(HARNESS_TESTS_DIR) and REPO_SCAN.search(pool.texts[p])]
-    return [([p for p in pool.texts if p.startswith(ALWAYS_DIRS)], "성능 시험은 늘"), harness_pick, (scanning, "저장소를 훑는 시험은 늘")]
+    return [(pool.under(*ALWAYS_DIRS), "성능 시험은 늘"), harness_pick, (scanning, "저장소를 훑는 시험은 늘")]
 
 
-def _select(changed: list[str], root: Path, durations: dict[str, float] | None) -> dict:
-    paths = sorted({_norm(p) for p in changed if p.strip() and not p.strip().endswith(".pyc")})
-    if not paths:
-        raise Fallback("바뀐 파일이 없다")
-    n_changed = len(paths)
-    for p in paths:
-        for pattern, label in BROAD_PATTERNS:
-            if pattern.search(p):
-                raise Fallback(f"넓게 닿는 파일이 바뀜: {p} ({label})")
-    if len(paths) > MAX_CHANGED_FILES:
-        raise Fallback(f"바뀐 파일이 {len(paths)}개(> {MAX_CHANGED_FILES})")
+class Picker:
+    """바뀐 파일을 하나씩 시험으로 바꾼다. chosen = 시험 → 고른 까닭, missing = 닿는 시험을 못 찾은 파일."""
 
-    pool = TestPool(root)
-    chosen: dict[str, str] = {}  # 시험 경로 -> 고른 까닭
+    def __init__(self, pool: TestPool, sources, docs):
+        self.pool, self.sources, self.docs = pool, sources, docs
+        self.chosen: dict[str, str] = {}
+        self.notes: list[str] = []
+        self.missing: list[str] = []
 
-    def add(tests, why: str) -> None:
-        for t in tests:
-            chosen.setdefault(t, why)
+    def add(self, tests: Iterable[str], why: str) -> bool:
+        tests = list(tests)
+        for test in tests:
+            self.chosen.setdefault(test, why)
+        return bool(tests)
 
-    docs = _docs_module()
-    unmatched: list[str] = []
-    unmatched_other: list[str] = []
-    doc_paths = [p for p in paths if docs.is_doc_path(p) and not p.endswith(".py")]
-    if doc_paths:
-        for test, why in _doc_tests(pool, docs, doc_paths).items():
-            chosen.setdefault(test, why)
-    if docs.is_docs_only(paths):
-        # 문서만 바뀐 푸시의 빠른 길(2026-11-07 · 좁히기 2026-12-20) — 문서가 닿는 시험만. 늘 넣는 것도 붙이지 않는다.
-        if touches_harness(paths):  # docs/harness 의 .md 는 하네스를 건드린 푸시다
-            add([p for p in pool.texts if p.startswith(HARNESS_TESTS_DIR)], "하네스를 건드려서 하네스 시험 전부")
-        if not chosen:
-            raise Fallback("문서가 닿는 시험을 못 찾았다")
-        paths = []
-    else:
-        for tests, why in _always_picks(pool, paths):
-            add(tests, why)
-    for p in paths:
-        ext = Path(p).suffix.lower()
-        if _is_test_file(p):
-            if p in pool.texts:
-                add([p], "바뀐 시험 파일")
-            continue
+    def run(self, paths: list[str]) -> None:
+        doc_paths = [p for p in paths if self.docs.is_doc_path(p) and not p.endswith(".py") and not APP_LISTS.match(p)]
+        if doc_paths:
+            self.chosen.update(_doc_tests(self.pool, self.docs, doc_paths))
+        if self.docs.is_docs_only(paths):
+            # 문서만 바뀐 푸시의 빠른 길 — 문서가 닿는 시험만. docs/harness 의 .md 는 하네스를 건드린 푸시다.
+            if touches_harness(paths):
+                self.add(self.pool.under(HARNESS_TESTS_DIR), "하네스를 건드려서 하네스 시험 전부")
+            if self.chosen:
+                return
+        for tests, why in _always_picks(self.pool, paths):
+            self.add(tests, why)
+        for p in paths:
+            if p in doc_paths:  # 문서는 위에서 이름 · 경로로 골랐다 — 앱이 읽지 않는 시안 html 도 같다
+                continue
+            if _broad_label(p):
+                self.add_everything(p)
+            elif _index.is_test_file(p):
+                self.add([p] if p in self.pool.texts else [], "바뀐 시험 파일")
+                self.add(self.pool.borrowing(p), f"{p} 에서 이름을 빌려 씀")
+            elif p.startswith("tests/"):
+                self.pick_helper(p)
+            else:
+                self.pick_source(p)
+
+    def add_everything(self, p: str, helper: str = "") -> None:
+        """p = 모든 화면에 닿는 파일. helper = 실제로 바뀐 것이 p 가 쓰는 도우미일 때 그 도우미."""
+        tools = self.pool.visual_tool_tests()
+        self.add([t for t in self.pool.texts if t not in tools and not t.startswith(HARNESS_TESTS_DIR)], "모든 화면에 닿는 파일이 바뀜")
+        if touches_harness([p]):
+            self.add(self.pool.under(HARNESS_TESTS_DIR), "하네스를 건드려서 하네스 시험 전부")
+        changed = f"{helper} — {p} 가 쓴다" if helper else p
+        self.notes.append(f"모든 화면에 닿는 파일이 바뀌어 앱 시험을 전부 돈다: {changed} ({_broad_label(p)})")
+
+    def direct(self, source: str) -> set[str]:
+        """소스 하나의 시험: 이름이 나오는 것 + 라우트 파일이면 그 화면 주소를 부르는 것."""
+        if source.endswith(".py"):
+            return self.pool.mentioning_module(source) | self.pool.calling(self.sources.addresses(source))
+        return self.pool.mentioning_name(Path(source).name)
+
+    def pick_source(self, p: str) -> None:
         if p.startswith(VISUAL_TRIGGERS):
-            add([t for t in pool.texts if t.startswith(VISUAL_DIR)], "templates · static 이 바뀜")
-        if ext == ".py":
-            hits = pool.mentioning_module(p)
-            if not hits:
-                unmatched.append(p)
-            add(hits, f"{p} 이름이 나옴")
-            continue
-        if p in doc_paths:  # 문서는 위에서 이름 · 경로로 골랐다 — 앱이 읽지 않는 시안 html 도 같다. 이름 0건이어도 전체로 안 돈다
-            continue
+            self.add(self.pool.screen_tests(), "templates · static 이 바뀜")
+        if p.startswith(QA_TOOL_DIR):
+            self.add(self.pool.visual_tool_tests(), "시안 비교 도구(tools/qa)가 바뀜")
+        found = self.add(self.direct(p), f"{p} 이름이나 주소가 나옴")
+        gone = self.sources.gone_addresses(p) if p.endswith(".py") else []
+        found = self.add(self.pool.calling(gone), f"{p} 에 있던 주소를 부름") or found
+        if p.startswith(MIGRATIONS_DIR):  # 이름이 나와도 넣는다 — 갈래가 둘이 됐는지 보는 시험이 여기 든다
+            found = self.add(self.pool.naming_folder(p), f"{p} 의 폴더 경로가 나옴") or found
+        if p == BLUEPRINTS_FILE or gone or (p.endswith(".py") and self.sources.has_routes(p)):
+            self.add(self.pool.mentioning_name("iter_rules"), "화면 주소가 바뀌어 모든 주소를 훑는 시험")
+        if "templates/" in p and Path(p).suffix.lower() in _index.TEMPLATE_EXTS:
+            found = self.pick_template_users(p) or found
+        if found:
+            return
+        climbed = self.sources.climb(p, self.direct)
+        for test, via in climbed.items():
+            self.add([test], f"{p} 를 쓰는 {via} 의 시험")
+        if climbed:
+            return
+        by_folder = self.pool.naming_folder(p) if not p.endswith(".py") else set()
+        if not self.add(by_folder, f"{p} 의 폴더 경로가 나옴"):
+            self.missing.append(p)
+
+    def pick_template_users(self, p: str) -> bool:
+        """템플릿을 부르는 소스의 시험. 부분 템플릿이면 그것을 넣는 부모 템플릿(한 단계)의 시험까지."""
+        found = False
+        names = [p.split("templates/", 1)[1]]
         base = Path(p).name
-        hits = set(pool.mentioning_name(base))
-        add(hits, f"{base} 이름이 나옴")
-        if ext in TEMPLATE_EXTS and "templates/" in p:
-            rel = p.split("templates/", 1)[1]
-            names = [rel]
-            if base.startswith("_"):  # 부분 템플릿 — include 하는 부모 템플릿 이름으로도 한 번(한 단계만) 더 찾는다
-                for parent in _templates_mentioning(root, base):
-                    if parent != rel:
-                        names.append(parent)
-                        parent_hits = pool.mentioning_name(Path(parent).name)
-                        hits |= parent_hits
-                        add(parent_hits, f"{base} 를 넣는 {parent} 이름이 나옴")
-            for name in names:
-                for src in _sources_mentioning(root, name):
-                    src_hits = pool.mentioning_module(src)
-                    hits |= src_hits
-                    add(src_hits, f"{name} 를 부르는 {src} 의 시험")
-        if not hits and not p.startswith(VISUAL_DIR):
-            unmatched_other.append(p)
-    if unmatched:
-        raise Fallback("어떤 시험에도 이름이 안 나오는 파이썬 소스: " + ", ".join(unmatched[:5]) + (" 외" if len(unmatched) > 5 else ""))
+        if base.startswith("_"):
+            for parent in self.sources.including_templates(base):
+                if parent == p:
+                    continue
+                names.append(parent.split("templates/", 1)[1])
+                found |= self.add(self.pool.mentioning_name(Path(parent).name), f"{base} 를 넣는 {parent} 이름이 나옴")
+        for name in names:
+            for src in self.sources.py_naming(name):
+                found |= self.add(self.direct(src), f"{name} 를 부르는 {src} 의 시험")
+        return found
 
-    if unmatched_other:
-        raise Fallback("어떤 시험에도 이름이 안 나오는 파일: " + ", ".join(unmatched_other[:5]) + (" 외" if len(unmatched_other) > 5 else ""))
+    def pick_helper(self, p: str) -> None:
+        """tests/ 아래 시험이 아닌 파일 — 그것을 쓰는 시험. conftest 는 그 폴더 전부."""
+        tests, conftests = self.pool.helper_users(p)
+        everyones = next((c for c in conftests if _broad_label(c)), "")
+        if everyones:  # tests/conftest.py 가 쓰는 도우미 — 모든 시험에 닿는다
+            self.add_everything(everyones, p)
+            return
+        found = self.add(tests, f"{p} 를 쓰는 시험")
+        for conftest in conftests:
+            folder = conftest[: -len("conftest.py")]
+            found |= self.add(set(self.pool.under(folder)) - self.pool.visual_tool_tests(), f"{conftest} 폴더 전부")
+        if not found and p.startswith(VISUAL_DIR):
+            found = self.add(self.pool.screen_tests(), "화면 그림 기준이 바뀜")
+        if not found and not self.add(self.pool.naming_folder(p), f"{p} 의 폴더 경로가 나옴"):
+            self.missing.append(p)
 
+
+def test_seconds(rel: str, secs: dict[str, float]) -> float:
+    if rel in secs:
+        return secs[rel]
+    return next((value for folder, value in DEFAULT_FOLDER_SECONDS.items() if rel.startswith(folder)), DEFAULT_TEST_SECONDS)
+
+
+def estimate_wall(tests: Iterable[str], secs: dict[str, float]) -> int:
+    """이 PC 에서 걸릴 시간(초). 가장 오래 걸리는 파일 하나보다 짧게 부르지 않는다 — 한 파일은 일꾼 하나가 돈다."""
+    each = [test_seconds(t, secs) * PC_SLOWDOWN for t in tests]
+    return round(max(sum(each) / WORKERS_FOR_ESTIMATE, max(each, default=0.0)) + STARTUP_SECONDS)
+
+
+def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None, pool: TestPool | None = None, sources=None) -> dict:
+    """바뀐 파일 목록으로 시험을 고른다. pool · sources 는 여러 번 고를 때 다시 읽지 않으려고 넘긴다."""
+    paths = sorted({_norm(p) for p in changed if p.strip() and not p.strip().endswith(".pyc")})
+    pool = pool or TestPool(root)
+    picker = Picker(pool, sources or SourceIndex(root), _sibling("smoke_docs_only"))
+    picker.run(paths)
+    if picker.missing:
+        shown = ", ".join(picker.missing[:5]) + (f" 외 {len(picker.missing) - 5}개" if len(picker.missing) > 5 else "")
+        picker.notes.append(f"닿는 시험을 못 찾은 파일 {len(picker.missing)}개(푸시 뒤 CI 가 전체를 돈다): {shown}")
     secs = durations if durations is not None else load_durations(root)
-    total = sum(secs.get(t, DEFAULT_TEST_SECONDS) for t in pool.texts)
-    picked = sorted(chosen)
-    picked_secs = sum(secs.get(t, DEFAULT_TEST_SECONDS) for t in picked)
-    ratio = picked_secs / total if total else 1.0
-    if ratio > MAX_SELECTED_RATIO:
-        raise Fallback(f"고른 시험이 전체의 {ratio:.0%}(> {MAX_SELECTED_RATIO:.0%}) — 걸린 초 합 {picked_secs:.0f}/{total:.0f}")
-    if len(" ".join(picked)) > MAX_COMMAND_CHARS:
-        raise Fallback(f"출력 명령 줄이 {MAX_COMMAND_CHARS}자 초과")
+    picked = sorted(picker.chosen)
+    total = sum(test_seconds(t, secs) for t in pool.texts)
+    picked_secs = sum(test_seconds(t, secs) for t in picked)
     reasons: dict[str, int] = {}
-    for why in chosen.values():
-        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "문서")) else "바뀐 파일 이름이 나옴"
+    for why in picker.chosen.values():
+        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "모든 화면")) else "문서가 닿음" if why.startswith("문서") else "바뀐 파일에 닿음"
         reasons[key] = reasons.get(key, 0) + 1
     return {
-        "full": False, "reason": "", "tests": picked, "changed": n_changed, "pool": len(pool.texts),
-        "cpu_seconds": round(picked_secs, 1), "total_seconds": round(total, 1), "ratio": round(ratio, 3),
-        "est_wall_seconds": round(picked_secs / WORKERS_FOR_ESTIMATE + STARTUP_SECONDS),
-        "why": reasons, "whys": chosen,
+        "full": False, "reason": "", "tests": picked, "changed": len(paths), "pool": len(pool.texts),
+        "cpu_seconds": round(picked_secs, 1), "total_seconds": round(total, 1), "ratio": round(picked_secs / total, 3) if total else 1.0,
+        "est_wall_seconds": estimate_wall(picked, secs), "why": reasons, "notes": picker.notes, "whys": picker.chosen,
     }
 
 
-def summary_line(res: dict) -> str:
+def summary_lines(res: dict) -> list[str]:
     why = " · ".join(f"{k} {v}" for k, v in res["why"].items())
-    return (f"# 바뀐 파일 {res['changed']}개 → 시험 {len(res['tests'])}/{res['pool']}개 고름 "
+    head = (f"바뀐 파일 {res['changed']}개 → 시험 {len(res['tests'])}/{res['pool']}개 고름 "
             f"(걸린 초 합 {res['cpu_seconds']:.0f}/{res['total_seconds']:.0f} = {res['ratio']:.0%}, 예상 약 {res['est_wall_seconds']}초) · {why}")
+    return [f"# {line}" for line in (head, *res["notes"])]
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--since-ref", default="origin/deploy")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--rule-first", action="store_true", help="맨 먼저 돌릴 규칙 시험만 낸다")
     parser.add_argument("--paths", nargs="*", help="git 대신 바뀐 파일 목록을 직접 준다(시험 · 계측용)")
     args = parser.parse_args(argv)
+    if args.rule_first:
+        sys.stdout.write("".join(f"{t}\n" for t in rule_first_tests()))
+        return 0
     changed = args.paths if args.paths is not None else changed_paths(args.since_ref)
     if changed is None:
         res = {"full": True, "reason": "git 으로 바뀐 파일을 못 얻었다", "tests": []}
     else:
         try:
-            res = select(changed)
+            res = select(changed, sources=SourceIndex(ROOT, lambda rel: text_before(rel, args.since_ref)))
         except Exception as exc:  # 도구 실패는 전체로 — 이유를 밝히고 넘어간다
             res = {"full": True, "reason": f"smoke_select 오류: {type(exc).__name__}: {exc}", "tests": []}
     if args.json:
@@ -392,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     elif res["full"]:
         sys.stdout.write(f"FULL: {res['reason']}\n")
     else:
-        sys.stdout.write(summary_line(res) + "\n" + "\n".join(res["tests"]) + "\n")
+        sys.stdout.write("\n".join([*summary_lines(res), *res["tests"]]) + "\n")
     return 1 if res["full"] else 0
 
 
