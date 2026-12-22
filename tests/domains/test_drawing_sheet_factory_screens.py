@@ -170,6 +170,22 @@ def test_workbench_after_production_drawing_team_sees_marks_not_selectors(client
     assert "data-dsf-sel" not in html and '<span class="dsf-chip foms-fac foms-fac--2">2공장</span>' in html
 
 
+@pytest.mark.parametrize("stage", ["PRODUCTION", "CONSTRUCTION"])
+def test_hotfix_pick_shows_only_to_people_who_can_set_factory(client, stage):
+    """바로 반영 창의 공장 고르기 — 권한 없는 사람에게 보이면 값이 함께 가서 되던 전달까지 403 으로 막힌다(2026-12-22)."""
+    oid, _sids, _keys = _order(stage=stage, two=(1,))
+    marks = ("data-hfp ", "data-hfp-files", "hotfix-factory-pick")
+    login(client, make_user("오가람", team="DRAWING"))
+    bench = _page(client, f"/erp/drawing-workbench/{oid}")
+    assert all(m in bench for m in marks)
+    wizard = _page(client, f"/erp/drawing-workbench/{oid}/wizard")
+    assert "data-hfp-rows" in wizard and "hotfix-factory-pick.js" in wizard and "hotfix-factory-pick.css" in wizard and "hotfix-factory-pick.css" in bench
+    login(client, make_user("최유나", team="SALES"))
+    for url in (f"/erp/drawing-workbench/{oid}", f"/erp/drawing-workbench/{oid}/wizard"):
+        html = _page(client, url)
+        assert not [m for m in (*marks, "data-hfp-rows") if m in html], url
+
+
 def test_wizard_config_and_scripts_follow_right(client):
     oid, sids, _keys = _order(two=(2,))
     login(client, make_user("오가람", team="DRAWING"))
@@ -258,7 +274,7 @@ def test_css_fonts_scale_and_factory_two_is_not_grey():
 
 def test_macro_markup_has_no_inline_style_and_uses_pressed_buttons():
     assert "style=" not in MACROS
-    assert 'role="group" aria-label="공장 지정"' in MACROS and MACROS.count('aria-pressed="{{') == 2
+    assert 'role="group" aria-label="공장 지정"' in MACROS and MACROS.count('aria-pressed="{{') == 4  # sf_control 둘 · 바로 반영 hf_pick 둘
     for tpl in ("templates/drawing/partials/workbench_detail_body.html", "templates/drawing/wizard.html"):
         added = [ln for ln in (ROOT / tpl).read_text(encoding="utf-8").splitlines() if "dsf-" in ln or "sheet-factory" in ln]
         assert added and not [ln for ln in added if "style=" in ln], tpl

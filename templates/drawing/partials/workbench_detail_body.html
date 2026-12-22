@@ -1,4 +1,4 @@
-{% from 'drawing/partials/sheet_factory_macros.html' import sf_control -%}
+{% from 'drawing/partials/sheet_factory_macros.html' import sf_control, hf_pick -%}
 {% macro dw_target_chips(files, group_key) -%}
 {% set viewer = namespace(index=0) %}
 {% for t in files %}
@@ -1918,7 +1918,7 @@
       </div>
       <div class="modal-body">
         {% if drawing_pending %}
-        <div class="mb-3 dw-transfer-pending-section">
+        <div class="mb-3 dw-transfer-pending-section" data-dw-keep-hide>
           <div class="d-flex align-items-center justify-content-between mb-2">
             <label class="form-label fw-bold mb-0">
               <i class="fas fa-clock text-warning"></i> 저장된 도면 (전달 대기) {{ drawing_pending|length }}장
@@ -1945,12 +1945,13 @@
                   <input type="checkbox" class="form-check-input dw-pending-checkbox" value="{{ p.sheet_id }}" checked>
                 </div>
               </label>
-              {%- if sheet_factory %}{{ sf_control(sheet_factory, sheet_factory.by_sheet.get(p.sheet_id, 1), sheet_id=p.sheet_id, label=p.sheet_name, wrap='dsf-pending') }}{% endif %}
+              {%- if hotfix_factory_pick %}{{ hf_pick(sheet_factory.by_sheet.get(p.sheet_id, 1) if sheet_factory else 1, sheet_id=p.sheet_id, label=p.sheet_name) }}
+              {%- elif sheet_factory %}{{ sf_control(sheet_factory, sheet_factory.by_sheet.get(p.sheet_id, 1), sheet_id=p.sheet_id, label=p.sheet_name, wrap='dsf-pending') }}{% endif %}
             </div>
             {% endfor %}
           </div>
         </div>
-        <hr>
+        <hr data-dw-keep-hide>
         {% endif %}
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
@@ -1958,12 +1959,22 @@
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215h" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215e" defer></script>
+        {#- 보낼 장마다 공장 같이 고르기(사장님 12-22 "바로 반영 창에서만 같이 고르게") — 모양은 공장 칸 그대로 -#}
+        {%- if hotfix_factory_pick %}
+        {%- if not sheet_factory %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261222b">
+        {%- endif %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/hotfix-factory-pick.css') }}?v=20261222a">
+        <script src="{{ url_for('static', filename='js/drawing/hotfix-factory-pick.js') }}?v=20261222a" defer></script>
+        {%- endif %}
         <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
         {% endif %}
+        {% set dw_keep_on = (hv_card|default(false)) and not drawing_hotfix_stage and drawing_files %}
         <div class="mb-3 small text-muted">
           <strong>추가:</strong> 기존 도면 유지, 새 도면 추가<br>
           <strong>교체:</strong> 선택한 도면만 새 파일로 교체 (다중 선택 가능)<br>
           <strong>전체 교체:</strong> 기존 도면 전부 삭제 후 새 파일로 대체<br>
+          {% if dw_keep_on %}<strong>기존 유지:</strong> 고객컨펌 받은 지금 도면을 그대로 최종 도면으로 올림<br>{% endif %}
           <strong>도면 마법사 시트:</strong> 방식과 상관없이 같은 시트의 옛 판은 이번 판으로 바뀝니다. 다른 시트 도면은 그대로 남습니다.
         </div>
         {% if drawing_hotfix_stage %}
@@ -1990,6 +2001,7 @@
             <option value="APPEND" {% if drawing_status != 'TRANSFERRED' and not dw_replace_default %}selected{% endif %}>추가 (Append)</option>
             <option value="REPLACE" {% if dw_replace_default %}selected{% endif %}>교체 (Replace)</option>
             <option value="REPLACE_ALL" {% if drawing_status=='TRANSFERRED' %}selected{% endif %}>전체 교체 (Replace All)</option>
+            {% if dw_keep_on %}<option value="KEEP">기존 유지</option>{% endif %}
           </select>
         </div>
 
@@ -2055,7 +2067,7 @@
           <div class="dfx-hint">생산으로 넘어간 주문은 메모를 적어야 보낼 수 있어요.</div>
           {% endif %}
         </div>
-        <div class="mb-3">
+        <div class="mb-3" data-dw-keep-hide>
           {% if drawing_pending %}
           <label class="form-label fw-bold">직접 파일 추가 (선택)</label>
           <div class="small text-muted mb-2">전달 대기 도면과 직접 올린 파일을 함께 전달할 수 있습니다.</div>
@@ -2071,6 +2083,12 @@
               onchange="handleTransferFilesChange(this)">
           </div>
           <div id="dw-transfer-preview" class="d-none"></div>
+          {% if hotfix_factory_pick %}
+          <div class="hfp-files" data-hfp-files data-by-key='{{ (sheet_factory.by_key if sheet_factory else {})|tojson }}' hidden>
+            <div class="hfp-head">올린 파일마다 보낼 공장을 골라 주세요.</div>
+            <div data-hfp-file-rows></div>
+          </div>
+          {% endif %}
           <div id="dw-transfer-progress" class="d-none">
             <div class="progress" style="height: 20px;">
               <div class="progress-bar progress-bar-striped progress-bar-animated" id="dw-transfer-progress-bar"
@@ -2452,6 +2470,8 @@
     window.toggleTransferTargetCards = function () {
       const mode = document.getElementById('dw-transfer-mode')?.value;
       const wrap = document.getElementById('dw-transfer-target-wrap');
+      // 기존 유지 — 파일 · 대기 시트 없이 지금 도면을 그대로 최종으로 올린다(파일 칸 · 대기 시트 칸을 숨긴다).
+      document.querySelectorAll('#dwTransferModal [data-dw-keep-hide]').forEach(el => { el.hidden = mode === 'KEEP'; });
       if (mode === 'REPLACE') {
         wrap.style.display = 'block';
         // 도면이 한 장뿐이면 그 장을 미리 고른다(바꿀 대상이 하나라 고르는 단계를 없앤다).
@@ -3026,14 +3046,16 @@
 
     async function submitTransfer() {
       const submitBtn = document.getElementById('btn-submit-transfer');
-      const mode = String(document.getElementById('dw-transfer-mode')?.value || 'APPEND').toUpperCase();
+      const pickedMode = String(document.getElementById('dw-transfer-mode')?.value || 'APPEND').toUpperCase();
+      const keepCurrent = pickedMode === 'KEEP';   // 기존 유지 — 서버에는 keep_current + APPEND, 파일 없음
+      const mode = keepCurrent ? 'APPEND' : pickedMode;
       const note = String(document.getElementById('dw-transfer-note')?.value || '').trim();
-      const files = document.getElementById('dw-transfer-files')?.files || [];
-      const pendingSheetIds = Array.from(
+      const files = keepCurrent ? [] : (document.getElementById('dw-transfer-files')?.files || []);
+      const pendingSheetIds = keepCurrent ? [] : Array.from(
         document.querySelectorAll('#dw-transfer-pending-cards .dw-pending-checkbox:checked')
       ).map(cb => cb.value);
 
-      if (!files.length && pendingSheetIds.length === 0) {
+      if (!keepCurrent && !files.length && pendingSheetIds.length === 0) {
         showWorkbenchToast('전달할 도면이 없습니다. 저장된 대기 도면을 선택하거나 파일을 추가해주세요.', 'error');
         return;
       }
@@ -3081,6 +3103,8 @@
         } else {
           confirmMsg = `선택한 ${replaceTargetKeys.length}개 도면을 새 도면 ${totalNew}장으로 교체합니다. 진행할까요?`;
         }
+      } else if (keepCurrent) {
+        confirmMsg = `지금 도면 ${drawingFiles.length}장을 그대로 최종 도면으로 올립니다. 진행할까요?`;
       } else {
         confirmMsg = `도면 ${totalNew}장을 전달합니다. 진행할까요?`;
       }
@@ -3122,6 +3146,9 @@
           ack_worked: ack.idents,
           ack_order_made: ack.orderMade,
         };
+        if (keepCurrent) payload.keep_current = true;
+        const sheetFactories = fix && window.FomsHotfixFactory ? window.FomsHotfixFactory.collect(document.getElementById('dwTransferModal'), createdFiles, files) : null;
+        if (sheetFactories && sheetFactories.length) payload.sheet_factories = sheetFactories;
         const data = fix
           ? await fix.send(`/api/orders/${orderId}/transfer-drawing`, payload)
           : await (await fetch(`/api/orders/${orderId}/transfer-drawing`, {
