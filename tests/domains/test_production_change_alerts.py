@@ -158,6 +158,28 @@ def test_construction_change_alert_has_from_md_to_md(app):
     assert alert["detail"] == "7/6 → 7/4"
 
 
+def test_construction_change_lists_every_day_when_a_day_is_added(app):
+    """시공일에 하루를 더하면 앞뒤가 다르게 보인다 — 예전엔 첫 날만 읽어 "12/15 → 12/15"였다(운영 #6033)."""
+    order = _make_order(stage_updated_at=_T0)
+    _add_event(order.id, "CONSTRUCTION_DATE_CHANGED", {"from": "2026-12-15", "to": "2026-12-15,2026-12-24"}, _T0 + datetime.timedelta(days=3))
+    alert = _cc(order, _UID)["alerts"][0]
+    assert (alert["from_md"], alert["to_md"]) == ("12/15", "12/15, 12/24")
+    assert alert["detail"] == "12/15 → 12/15, 12/24"
+
+
+def test_pc_row_strikes_only_days_that_were_removed():
+    """PC 목록 시공일 칸의 옛 날 = 빠진 날만. 더하기만 했으면 줄 그을 날이 없다."""
+    from foms.services.production.pc_view import _prev_date
+
+    def prev(old, new):
+        return _prev_date({"home_alerts": [{"kind": "construction_date", "from_md": old, "to_md": new}]})
+
+    assert prev("12/15", "12/15, 12/24") == ""
+    assert prev("12/15, 12/24", "12/24") == "12/15"
+    assert prev("12/15", "12/20") == "12/15"
+    assert prev("미정", "12/20") == ""
+
+
 def test_no_ack_alerts_equals_history(app):
     order = _make_order(stage_updated_at=_T0)
     _add_event(order.id, "CONSTRUCTION_DATE_CHANGED", {"from": "2026-07-20", "to": "2026-07-28"}, _T0 + datetime.timedelta(days=3))
