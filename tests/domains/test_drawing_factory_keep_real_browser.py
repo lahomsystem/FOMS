@@ -4,9 +4,10 @@
 고른 공장이 요청에 실리지 않아도 통과했다. 여기서는 도면팀 계정으로 화면을 눌러 보낸 뒤 DB 에 남은 값을 잰다.
 
 - 고객컨펌 주문: [최종 도면 올리기] → '기존 유지' → 파일 없이 0/3장이 3/3장이 되고 지금 도면은 그대로다.
-- 시공 단계 주문: 작업실 전달 창에서 전달 대기 도면 둘의 공장을 서로 바꾸고 새 파일은 2공장으로 골라 보내면 고른 대로
+- 시공 단계 주문: 작업실 전달 창에서 전달 대기 도면 둘의 공장을 서로 바꾸고 새 파일 두 장은 1공장 · 2공장으로 갈라 보내면 고른 대로
   저장되고 단계는 그대로다.
 - 시공 단계 주문: 마법사 저장 창에서 2공장으로 보낸 뒤 화면을 새로 열지 않고 또 보내도 2공장이 유지된다.
+  [일괄 저장]으로 여러 시트의 공장을 한꺼번에 바꿔도 시트마다 고른 대로 저장된다.
 
 로컬 준비물 서버(파일 SQLite · 로컬 저장소)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
 """
@@ -115,7 +116,7 @@ def _keep_current(page, srv, oid: int, detail: str) -> None:
     assert page.evaluate(COUNT) == "3/3장"
 
 
-def _workbench_factory(page, srv, oid: int, detail: str, png: Path) -> None:
+def _workbench_factory(page, srv, oid: int, detail: str, pngs: list[Path]) -> None:
     _to_construction(srv, oid, pending=("s0", "s1"), second=("s0",))
     page.goto(detail)
     page.wait_for_load_state("networkidle")
@@ -125,16 +126,19 @@ def _workbench_factory(page, srv, oid: int, detail: str, png: Path) -> None:
         group = page.locator(f'#dwTransferModal [data-hfp][data-sheet-id="{sid}"]')
         assert group.locator(f'[data-fac="{was}"]').get_attribute("aria-pressed") == "true"
         group.locator(f'[data-fac="{pick}"]').click()
-    page.set_input_files("#dw-transfer-files", str(png))
-    page.locator('[data-hfp-file-rows] [data-fac="2"]').first.click()
-    page.locator("[data-dfx-pick-rows] button, [data-dfx-pick-rows] label", has_text="새 도면").first.click()
+    page.set_input_files("#dw-transfer-files", [str(p) for p in pngs])
+    page.locator('[data-hfp-file-rows] [data-file-index="1"] [data-fac="2"]').click()  # 첫 파일은 1공장 그대로
+    new_sheet = page.locator("[data-dfx-pick-rows] button, [data-dfx-pick-rows] label", has_text="새 도면")
+    assert new_sheet.count() == 2
+    for i in range(2):
+        new_sheet.nth(i).click()
     page.fill("#dw-transfer-note", "2공장으로 옮김")
     body = _send(page, "#btn-submit-transfer")
 
     after = _order_sd(srv, oid)
     current = after["drawing_current_files"]
-    assert len(current) == 4 and [f["key"].rsplit("/", 1)[-1] for f in current[:2]] == ["s0-v2.png", "s1-v2.png"], current
-    new_key = current[-1]["key"]
+    assert len(current) == 5 and [f["key"].rsplit("/", 1)[-1] for f in current[:2]] == ["s0-v2.png", "s1-v2.png"], current
+    new_key = next(f["key"] for f in current if f.get("filename") == pngs[1].name)
     assert after["drawing_factory"]["sheets"] == {"s1": 2}, (body, after["drawing_factory"])
     assert after["drawing_factory"]["files"] == {new_key: 2}, (body, after["drawing_factory"])
     assert after["workflow"]["stage"] == "CONSTRUCTION"
@@ -162,6 +166,26 @@ def _wizard_factory(page, srv, oid: int, detail: str) -> None:
         assert after["workflow"]["stage"] == "CONSTRUCTION"
 
 
+def _wizard_all_factory(page, srv, oid: int, detail: str) -> None:
+    _to_construction(srv, oid, second=("s0",))
+    page.goto(f"{detail}/wizard")
+    page.wait_for_load_state("networkidle")
+    page.click("#dws-btn-save-all")
+    send = page.locator('[data-savesend="send"]')
+    send.wait_for()
+    if not send.is_checked():
+        send.check()
+    rows = page.locator("#dws-savesend .hfp-row")
+    rows.nth(2).wait_for()
+    for i, pick in enumerate(("1", "2", "2")):  # s0 은 2 → 1, s1 · s2 는 1 → 2
+        rows.nth(i).locator(f'[data-fac="{pick}"]').click()
+    page.fill("[data-savesend-note]", "공장 확인")
+    _send(page, "[data-savesend-go]")
+    after = _order_sd(srv, oid)
+    assert after["drawing_factory"]["sheets"] == {"s1": 2, "s2": 2}, after["drawing_factory"]
+    assert after["workflow"]["stage"] == "CONSTRUCTION"
+
+
 def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path) -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
     from PIL import Image
@@ -169,8 +193,9 @@ def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path)
     from tools.qa.fixtures import FixtureServer
     from tools.qa.mockup_compare import OUTSIDE, _outside, login
 
-    png = tmp_path / "새도면.png"
-    Image.new("RGB", (600, 400), "white").save(png)
+    pngs = [tmp_path / "new-a.png", tmp_path / "new-b.png"]
+    for p, color in zip(pngs, ("white", "ivory")):
+        Image.new("RGB", (600, 400), color).save(p)
     with sync_api.sync_playwright() as pw:
         try:
             browser = pw.chromium.launch()
@@ -190,8 +215,9 @@ def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path)
             login(page, srv.base_url, *srv.login_for("drafter"))
 
             _keep_current(page, srv, oid, detail)
-            _workbench_factory(page, srv, oid, detail, png)
+            _workbench_factory(page, srv, oid, detail, pngs)
             _wizard_factory(page, srv, oid, detail)
+            _wizard_all_factory(page, srv, oid, detail)
             assert errors == []
             assert srv.egress_requests() == []
         finally:
