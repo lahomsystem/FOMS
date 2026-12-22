@@ -97,14 +97,17 @@
     box.hidden = !files.length;
   }
 
-  /** 작업실 전달 창 값 모으기 — 고른 대기 시트는 sheet_id 로, 올린 파일은 올라간 뒤의 key 로. 고르기 칸이 없으면 null. */
+  /**
+   * 작업실 전달 창 값 모으기 — 고른 대기 시트는 sheet_id 로, 올린 파일은 올라간 뒤의 key 로. 고르기 칸이 없으면 null.
+   * 사람이 누른 줄만 보낸다: 안 누른 줄은 서버가 지금 공장(바꿀 도면의 공장)을 이어받아, 그사이 남이 바꾼 값을 덮지 않는다.
+   */
   function collect(root, created, originals) {
     if (!root || !root.querySelector('[data-hfp]')) { return null; }
     var out = [];
     Array.prototype.forEach.call(root.querySelectorAll('[data-hfp][data-sheet-id]'), function (group) {
       var col = group.closest('.col-6');
       var box = col && col.querySelector('.dw-pending-checkbox');
-      if (box && !box.checked) { return; }
+      if ((box && !box.checked) || !group.hasAttribute('data-touched')) { return; }
       out.push({ sheet_id: group.getAttribute('data-sheet-id'), factory: pressed(group) });
     });
     var orig = Array.prototype.slice.call(originals || []);
@@ -117,7 +120,7 @@
         f = made.find(function (m, j) { return !used[j] && m && m.filename === orig[i].name; }) || null;
         if (f) { used[made.indexOf(f)] = true; }
       }
-      if (f && f.key) { out.push({ key: f.key, factory: pressed(group) }); }
+      if (f && f.key && fileChosen[group.getAttribute('data-file-key')]) { out.push({ key: f.key, factory: pressed(group) }); }
     });
     return out;
   }
@@ -177,12 +180,10 @@
     if (btn) {
       var group = btn.closest('[data-hfp]');
       setPressed(group, btn.getAttribute('data-fac'));
+      group.setAttribute('data-touched', '');
       var k = group.getAttribute('data-file-key');
       if (k) { fileChosen[k] = pressed(group); }
-      return;
     }
-    // 바꿀 도면을 고르면(drawing-fix-picks.js) 안 누른 파일 줄의 기본 공장이 따라간다
-    if (e.target && e.target.closest && e.target.closest('[data-dfx-pick-rows]')) { window.setTimeout(renderFiles, 0); }
   });
 
   function bind() {
@@ -190,6 +191,10 @@
     if (preview && filesBox() && !preview.__hfpBound) {
       preview.__hfpBound = true;   // 끌어 놓기 · 붙여넣기 · 지우기 모두 미리 보기를 다시 그리므로 그것을 본다
       new MutationObserver(function () { renderFiles(); }).observe(preview, { childList: true });
+      // 바꿀 도면을 고르면 안 누른 파일 줄의 기본 공장이 따라간다. drawing-fix-picks.js 가 누르는 즉시 줄을 새로 그려
+      // 누른 단추가 화면에서 빠지므로 누름이 아니라 다시 그린 것을 본다
+      var pickRows = document.querySelector('#dwTransferModal [data-dfx-pick-rows]');
+      if (pickRows) { new MutationObserver(function () { renderFiles(); }).observe(pickRows, { childList: true }); }
     }
     var pop = document.getElementById('dws-savesend');
     var fixBox = pop && pop.querySelector('[data-savesend-fix]');
