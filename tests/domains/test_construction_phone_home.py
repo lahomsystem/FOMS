@@ -157,8 +157,10 @@ def test_production_house_with_construction_day_shows_production_phase(db) -> No
     assert result["week"]["days"][2]["remaining"] == 1
 
 
-def test_split_house_counts_day_share_done_today(db) -> None:
+def test_split_house_counts_day_share_done_today(db, monkeypatch) -> None:
     """나눠 시공: 오늘 몫(부엌가구)이 '시공 끝'이고 화장대는 금요일 — 오늘은 끝남, 금요일은 남음."""
+    # 완료 창 날짜는 실제 오늘에서 14일까지만 받는다 — 오늘을 고정하지 않으면 12-23 부터 깨진다.
+    monkeypatch.setattr("foms.services.orders.item_construction_view.get_today_kst", lambda: TODAY)
     items = [{"uid": UID_A, "product_name": "부엌가구", "construction_date": _d(0)},
              {"uid": UID_B, "product_name": "화장대", "construction_date": _d(2)}]
     done = {UID_A: {"date": _d(0), "at": _d(0) + "T17:40:00+09:00", "by_user_id": 1, "by_name": "가짜기사",
