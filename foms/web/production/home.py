@@ -463,7 +463,7 @@ def erp_production_sheet_page(order_id: int):
     # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만
     # '시공 미정' 대신 '희망 12/3'(사장님 2026-12-01 답 113, 날짜 줄과 같은 글 · 쿼리 0) — 머리 · 주소 칸 작은 글(2026-12-02 답 200).
     today = get_today_kst()
-    ship = ship_fields(order, today)
+    ship = {**ship_fields(order, today), **sheet['as_day_fields']}  # AS 주문은 첫 화면 AS 줄과 같은 날(12-22)
     due = (pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
                    **ship}, today) if flags['pc_view'] else None)
     wish = wish_text(ship['ship_mark'], lang=lang)
@@ -493,7 +493,7 @@ def erp_production_print_sheet(order_id: int):
     return render_template(
         'production/print_sheet.html',
         order=sheet,
-        sheet_wish=wish_text(ship_fields(order, get_today_kst())['ship_mark']),  # 희망일 주문 '희망 12/3'(답 200 — 작업 시트와 같은 글 · 쿼리 0)
+        sheet_wish=wish_text({**ship_fields(order, get_today_kst()), **sheet['as_day_fields']}['ship_mark']),  # 희망일 주문 '희망 12/3'(답 200 — 작업 시트와 같은 글 · 쿼리 0)
         printed_at=f"{now_kst.month}/{now_kst.day} {now_kst.hour:02d}:{now_kst.minute:02d}",
         printed_by=(getattr(user, 'name', None) or getattr(user, 'username', '') or ''),
     )

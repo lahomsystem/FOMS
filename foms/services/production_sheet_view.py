@@ -48,7 +48,7 @@ from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
 from foms.services.production.drawing_arrival import sheet_wait_view
 from foms.services.construction.as_visit_drawings import office_as_drawings
 from foms.services.orders.schedule_row_kind import is_as_status
-from foms.services.production.as_sheet import as_sheet_fields, as_sheet_items
+from foms.services.production.as_sheet import as_day_fields, as_sheet_day, as_sheet_fields, as_sheet_items
 from foms.services.production.drawing_notes_read import attach_sheet_notes
 from foms.services.production.ship_dates import due_day, order_ship_dates
 from foms.services.production_drawing_gate_display import attach_production_drawing_gate
@@ -390,6 +390,10 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
         office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
         sheet.update(as_sheet_fields(order, sd, office_atts))
+        as_day = as_sheet_day(order, today or get_today_kst())  # AS 줄이 서는 날(첫 화면과 같은 날) — 없으면 시공일 글 그대로
+        sheet['as_day_fields'] = as_day_fields(as_day)
+        if as_day:
+            sheet['construction_label'] = _construction_label(as_day.isoformat())
         if sheet['is_as']:
             # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
             as_items = as_sheet_items(sd, office_atts)
