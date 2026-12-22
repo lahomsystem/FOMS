@@ -9,6 +9,7 @@
 - 시공 단계 주문: 마법사 저장 창에서 2공장으로 보낸 뒤 화면을 새로 열지 않고 또 보내도 2공장이 유지된다.
   [일괄 저장]으로 여러 시트의 공장을 한꺼번에 바꿔도 시트마다 고른 대로 저장된다.
 - 시공 단계 주문: 2공장 도면을 파일로 바꾸면서 공장을 안 누르면 2공장을 이어받고, 안 누른 대기 도면은 요청에 안 실린다.
+  도면을 바꾸면서 공장을 직접 누르면(도면을 고르기 전이든 뒤든) 누른 대로 저장된다.
 
 로컬 준비물 서버(파일 SQLite · 로컬 저장소)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
 """
@@ -246,6 +247,38 @@ def _workbench_untouched_factory(page, srv, oid: int, detail: str, png: Path) ->
     assert table["sheets"].get("s1") == 2 and "s2" not in table["sheets"], table
 
 
+def _workbench_replace_and_pick(page, srv, oid: int, detail: str, pngs: list[Path]) -> None:
+    """있던 도면을 파일로 바꾸면서 공장도 누른다 — 도면을 고르기 전에 눌러도, 고른 뒤에 눌러도 누른 대로 저장된다."""
+    _to_construction(srv, oid, second=("s1",))
+    page.goto(detail)
+    page.wait_for_load_state("networkidle")
+    sids = [f.get("sheet_id") for f in _order_sd(srv, oid)["drawing_current_files"]]
+    page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
+    page.wait_for_selector("#dwTransferModal.show")
+    page.set_input_files("#dw-transfer-files", [str(p) for p in pngs])
+
+    def pick(i: int, sid: str) -> None:
+        name = re.compile(rf"도면 {sids.index(sid) + 1}(?!\d)")
+        page.locator("[data-dfx-pick-rows] .dfx-pick-row").nth(i).locator("button", has_text=name).click()
+
+    def factory(i: int, fac: int):
+        return page.locator(f'[data-hfp-file-rows] [data-file-index="{i}"] [data-fac="{fac}"]')
+
+    factory(0, 1).click()  # 1공장을 먼저 누르고 2공장 도면을 고른다
+    pick(0, "s1")
+    pick(1, "s2")          # 1공장 도면을 고른 뒤 2공장을 누른다
+    factory(1, 2).click()
+    page.fill("#dw-transfer-note", "상판 고침")
+    body = _send(page, "#btn-submit-transfer")
+
+    after = _order_sd(srv, oid)
+    table, saved = after["drawing_factory"], []
+    for png in pngs:
+        entry = next(f for f in after["drawing_current_files"] if f.get("filename") == png.name)
+        saved.append(2 if table["files"].get(entry["key"]) == 2 or table["sheets"].get(entry.get("sheet_id")) == 2 else 1)
+    assert saved == [1, 2], (body, table)
+
+
 def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path) -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
     from PIL import Image
@@ -254,7 +287,8 @@ def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path)
     from tools.qa.mockup_compare import OUTSIDE, _outside, login
 
     pngs = [tmp_path / "new-a.png", tmp_path / "new-b.png"]
-    for p, color in zip([*pngs, tmp_path / "fix-a.png"], ("white", "ivory", "beige")):
+    more = [tmp_path / "fix-b.png", tmp_path / "fix-c.png"]
+    for p, color in zip([*pngs, tmp_path / "fix-a.png", *more], ("white", "ivory", "beige", "linen", "snow")):
         Image.new("RGB", (600, 400), color).save(p)
     with sync_api.sync_playwright() as pw:
         try:
@@ -280,6 +314,7 @@ def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path)
             _wizard_second_sheet(page, srv, oid, detail)
             _wizard_all_factory(page, srv, oid, detail)
             _workbench_untouched_factory(page, srv, oid, detail, tmp_path / "fix-a.png")
+            _workbench_replace_and_pick(page, srv, oid, detail, more)
             assert errors == []
             assert srv.egress_requests() == []
         finally:
