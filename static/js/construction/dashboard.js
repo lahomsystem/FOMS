@@ -643,7 +643,7 @@
     const asContentEl = document.getElementById('erp-cons-as-content');
     if (asContentEl) asContentEl.value = '';
     const statusEl = document.getElementById('erp-cons-as-status');
-    if (statusEl) statusEl.textContent = '이번 AS를 접수할 때 올린 사진이 새 사진으로 바뀝니다. 완결 사진과 AS 도면은 그대로 남습니다.';
+    if (statusEl) statusEl.textContent = '이번 AS를 접수할 때 올린 사진이 새 사진으로 바뀝니다. 완결 사진과 AS 도면은 그대로 남습니다. AS 내용을 비워 두면 처음 적은 내용과 접수일도 그대로입니다.';
     const progressWrap = document.getElementById('erp-cons-as-progress');
     if (progressWrap) progressWrap.classList.add('d-none');
     const modalEl = document.getElementById('erpConstructionAsAcceptModal');

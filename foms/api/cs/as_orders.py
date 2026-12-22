@@ -900,6 +900,10 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         을 열면 한 건이 두 건으로 갈라진다. 상태·cycle 은 그대로 두고 접수 원문·타임라인·
         상차일만 갱신한다(서비스의 "중복 open cycle 거부" 불변식은 유지 — 라우트가 중재).
         """
+        if photos_only:  # 사진만 다시 올렸다 — 처음 적은 내용 · 접수일은 그대로(사장님 2026-12-23)
+            append_system_log(sd, text="AS 사진을 다시 올렸습니다")
+            locked.as_received_date = received_date
+            return
         before_sd = copy.deepcopy(sd)  # AUDIT-GAP-01: 원장 비교 기준은 쓰기 **전**이다.
         # as_content 를 덮기 전에 먼저(legacy 영구화 순서 계약). 같은 건이므로 새 cycle
         # 아님 → 비용 판정 잠금 유지, recurrence 도 스탬프하지 않는다.
@@ -918,6 +922,8 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     open_cycle = current_cycle(order.structured_data or {})
     reregistering = open_cycle is not None and cycle_status(open_cycle) in (
         AS_RECEIVED, AS_IN_PROGRESS)
+    photos_only = reregistering and not as_content and source_screen == "erp_construction_dashboard"
+    received_date = (photos_only and str(order.as_received_date or "").strip()) or today
     try:
         if reregistering:
             _run_sd_mutation(
@@ -938,8 +944,8 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 으로 분기
         return _as_error_response(db, exc)
 
-    _audit_as(order, "AS_RECEIVED", user_id, note=f"접수일 {today}",
-              extra={"received_date": str(today), "change_set": change_set_id})
+    _audit_as(order, "AS_RECEIVED", user_id, note=f"접수일 {received_date}",
+              extra={"received_date": str(received_date), "change_set": change_set_id})
     opened_round = None
     drawing_notices: list = []
     if captured_register.get("as_drawing") == "opened":
@@ -972,7 +978,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         "message": "AS 접수가 등록되었습니다.",
         "cycle_no": cycle_no,
         "is_new_cycle": not reregistering,
-        "as_received_date": today,
+        "as_received_date": received_date,
         "new_status": order.status,
         "shipping_scheduled_date": getattr(order, "shipping_scheduled_date", None) or "",
         "construction_workers": shipment.get("construction_workers") or [],
