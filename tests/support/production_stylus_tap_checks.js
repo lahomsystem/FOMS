@@ -31,7 +31,8 @@ function makeWorld(search) {
   function El(tag, attrs, rect, parent, name) {
     this.tag = tag; this.attrs = attrs || {}; this.rect = rect; this.parent = parent || null; this.parentNode = this.parent; this.name = name || '';
     this.listeners = {}; this.nodeType = 1; this.isConnected = true; this.disabled = 'disabled' in this.attrs;
-    this.classList = { set: new Set(), toggle: (c, on) => { if (on) { this.classList.set.add(c); } else { this.classList.set.delete(c); } } };
+    this.parentElement = this.parent && this.parent.nodeType === 1 ? this.parent : null;
+    this.classList = { set: new Set(String(this.attrs['class'] || '').split(' ').filter(Boolean)), contains: (c) => this.classList.set.has(c), toggle: (c, on) => { if (on) { this.classList.set.add(c); } else { this.classList.set.delete(c); } } };
     all.push(this);
   }
   El.prototype.closest = function (sel) { for (let n = this; n && n.nodeType === 1; n = n.parent) { if (matches(n, sel)) { return n; } } return null; };
@@ -92,6 +93,12 @@ function scene(W, name) {
     out.els.img = new W.El('img', { 'data-pp-v-img': '' }, [40, 60, 1240, 700], stage, 'img');
     stage.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { e.preventDefault(); out.strokes += 1; } });
     stage.addEventListener('click', hit('stage'));
+  } else if (name === 'revisit') { // 재시공 · AS 카드: 링크는 제 상자가 0(display: contents)이고 덮개가 카드 전체를 덮는다. 도면 링크는 그 위
+    const rv = new W.El('div', { 'class': 'fph-wi' }, [20, 100, 420, 180], W.body, 'rvCard');
+    out.els.go = new W.El('a', { href: '/erp/production/sheet/1', 'class': 'fph-rv__go' }, [0, 0, 0, 0], rv, 'go');
+    out.els.goCover = new W.El('i', {}, [20, 100, 420, 180], out.els.go, 'goCover'); // ::after 자리 — 누르면 링크로 올라간다
+    out.els.dw = new W.El('a', { href: '/files/1' }, [300, 110, 400, 130], rv, 'dw');
+    ['go', 'dw'].forEach((n) => out.els[n].addEventListener('click', (e) => { e.preventDefault(); hit(n)(); }));
   } else { // 도면 카드 줄: 카드 그림(크게 보기) · [재단 시작] · 날짜 띠(링크)
     const card = new W.El('article', { 'data-pp-card': '' }, [20, 100, 300, 420], W.body, 'card');
     out.els.open = btn('open', [30, 110, 290, 258], { 'data-pp-open': '' }, card);

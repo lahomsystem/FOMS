@@ -16,13 +16,15 @@ from foms.services.datetime_kst import format_datetime_kst, now_utc_naive, parse
 
 AS_LOG_TYPES = frozenset({
     "reception", "call", "action", "material", "schedule", "memo", "system",
-    "plan", "verdict", "completion",
+    "plan", "verdict", "completion", "production",
 })
 # T15 회차 개편으로 입력이 퇴역한 유형. _TYPE_LABELS 는 남긴다 — 기존 기록의 배지는
 # 계속 렌더돼야 한다. 조용히 memo 로 강등하면 구 클라이언트 입력이 무경고로 유형을
 # 잃으므로 coerce 가 명시적으로 거부한다(라우트에서 400).
 _RETIRED_CLIENT_TYPES = frozenset({"action", "schedule"})
-_CLIENT_TYPES = AS_LOG_TYPES - {"system", "verdict", "completion"} - _RETIRED_CLIENT_TYPES
+# production = 생산 탭 [AS 생산 완료] 한 줄(서버 전용, 2026-12-22) — POST /as/log 로는 못 만든다.
+_SERVER_ONLY_TYPES = frozenset({"system", "verdict", "completion", "production"})
+_CLIENT_TYPES = AS_LOG_TYPES - _SERVER_ONLY_TYPES - _RETIRED_CLIENT_TYPES
 _DEFAULT_TYPE = "memo"
 # 회차 판정 값. 미결(unresolved) 판정 1건 = 다음 회차 개시(round+1 규약).
 AS_VERDICT_RESOLVED = "resolved"
@@ -37,7 +39,7 @@ AS_LOG_TEXT_MAX = 10000
 _TYPE_LABELS = {
     "reception": "접수", "call": "통화", "action": "방문/조치",
     "material": "자재", "schedule": "일정", "memo": "메모", "system": "시스템",
-    "plan": "방안", "verdict": "판정", "completion": "AS 완료",
+    "plan": "방안", "verdict": "판정", "completion": "AS 완료", "production": "생산",
 }
 
 
@@ -58,6 +60,8 @@ def coerce_client_log_type(raw: Any) -> str:
         raise ValueError("system 유형은 서버만 생성할 수 있습니다.")
     if value == "verdict":
         raise ValueError("판정 기록은 회차 판정으로만 남길 수 있습니다.")
+    if value == "production":
+        raise ValueError("생산 완료 기록은 생산 화면에서만 남길 수 있습니다.")
     if value in _RETIRED_CLIENT_TYPES:
         raise ValueError("방문/조치·일정 유형은 더 이상 입력할 수 없습니다.")
     return value if value in _CLIENT_TYPES else _DEFAULT_TYPE
@@ -242,6 +246,21 @@ def append_completion_log(sd: dict, *, text: str, by: str, by_id: int | None) ->
     entry = build_as_log_entry(
         log_type="completion", text=sanitize_as_content_html(text), by=by, by_id=by_id,
         round_no=current_as_round(sd), cycle_id=current_as_cycle_id(sd))
+    sd["shipment"]["as_log"].append(entry)
+    return entry
+
+
+def append_production_log(sd: dict, *, done: bool, by: str, by_id: int | None) -> dict:
+    """생산 탭 [AS 생산 완료] · [취소] 한 줄(type=production, done=bool) append. 반환=항목.
+
+    서버 전용 종류(``_CLIENT_TYPES`` 밖). 본문은 고정 문구를 escape 해 넣고, round ·
+    cycle_id 는 지금 회차 · 접수 건으로 찍는다 — 상태는 같은 회차의 마지막 줄이 정한다.
+    """
+    migrate_legacy_into_log(sd)
+    entry = build_as_log_entry(
+        log_type="production", text=str(escape("생산 완료" if done else "생산 완료 취소")),
+        by=by, by_id=by_id, round_no=current_as_round(sd), cycle_id=current_as_cycle_id(sd))
+    entry["done"] = bool(done)
     sd["shipment"]["as_log"].append(entry)
     return entry
 

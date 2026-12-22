@@ -34,5 +34,5 @@
   {% if d.done_rows %}
   <h3 class="fph-pane__g">{{ T('제작 완료') }} {{ d.done_rows | length }} <small>{{ T('시공 대기') }}</small></h3>
   <div class="fph-wg">{% for r in d.done_rows %}{{ fph_chip(r, true, '', (r.fac_done | factory_chips) if r.fac_done else none) }}{% endfor %}</div>
-  {% endif %}{{ fph_revisit_groups(d) }}{{ fph_notice_group(d) }}{{ fph_cancel_group(d) }}
+  {% endif %}{{ fph_revisit_groups(d, can_act) }}{{ fph_notice_group(d) }}{{ fph_cancel_group(d) }}
 {% if part_board %}</div>{% endif %}{% endif %}</section>

@@ -595,6 +595,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/production/change-ack"
     },
+    "erp_orders_as_done.api_production_as_done": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/production/as-done"
+    },
     "erp_orders_date_done.api_production_date_done": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/production/date-done"

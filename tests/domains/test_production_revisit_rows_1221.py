@@ -54,7 +54,7 @@ def _remake_sd(reason="make", note="식탁 다리가 흔들려요", status="MAKI
 @pytest.fixture
 def revisit_env(monkeypatch):
     monkeypatch.setenv("FOMS_REMAKE_ENABLED", "1")
-    monkeypatch.setattr(rr, "as_reception_text", lambda sd: "  소파 다리   파손\n접수 ")
+    monkeypatch.setattr(rr, "as_factory_text", lambda sd: "  소파 다리   파손\n접수 ")
     return monkeypatch
 
 
@@ -122,7 +122,7 @@ def test_same_day_as_and_remake_counted_once(revisit_env):
 def test_switch_off_means_no_remake(monkeypatch):
     """재시공 스위치(FOMS_REMAKE_ENABLED)가 꺼져 있으면 재시공 줄 0 — AS 줄은 그대로."""
     monkeypatch.delenv("FOMS_REMAKE_ENABLED", raising=False)
-    monkeypatch.setattr(rr, "as_reception_text", lambda sd: "내용")
+    monkeypatch.setattr(rr, "as_factory_text", lambda sd: "내용")
     remake, asv = _orders()
     rows = _rows([remake, asv])
     assert [r["home_view"] for r in rows] == ["asvisit"]
@@ -141,7 +141,7 @@ def test_separate_as_counts_as_sep_not_ship(revisit_env):
 
 
 def test_as_rows_reach_recent_and_later_panes(revisit_env):
-    """사장님 2026-12-22 시안 ②: AS 줄은 지난 7일 장 · 그 뒤 장에도 선다. 지난 출고일(7일 넘음)에는 안 서고, 재시공은 그날 장만."""
+    """사장님 2026-12-22 시안 ②: AS 줄은 지난 7일 장 · 그 뒤 장에도 선다. 지난 출고일(7일 넘음)에는 안 선다. 재시공도 같다(12-21 "다 넣는데")."""
     recent = _order(7100, status="AS_RECEIVED", stage="COMPLETED", construction=[TODAY.isoformat()])
     far = _order(7102, status="AS_RECEIVED", stage="COMPLETED", construction=["2027-03-01"])
     old = _order(7103, status="AS_RECEIVED", stage="COMPLETED", construction=["2026-12-01"])
@@ -150,7 +150,33 @@ def test_as_rows_reach_recent_and_later_panes(revisit_env):
     panes = {b["key"]: b for b in days["panes"]}
     assert [r["id"] for r in panes["recent"]["as_rows"]] == [7100]
     assert [r["id"] for r in panes["later"]["as_rows"]] == [7102]
-    assert panes["later"]["remake_rows"] == [] and panes["past"]["as_rows"] == []
+    assert [r["id"] for r in panes["later"]["remake_rows"]] == [7104] and panes["past"]["as_rows"] == []
+
+
+def test_remake_stays_through_past_week(revisit_env):
+    """재방문 당일에도 재시공 줄이 남는다(오늘은 '지난 7일' 장). 그제 재방문도 아직 안 끝났으면 서고, 7일이 넘으면 안 선다."""
+    today_o = _order(7201, status="ORDER_RECEIVED", stage="COMPLETED", visits=[TODAY.isoformat()], remake=_remake_sd())
+    gone = _order(7202, status="ORDER_RECEIVED", stage="COMPLETED", visits=["2026-12-20"], remake=_remake_sd())
+    old = _order(7203, status="ORDER_RECEIVED", stage="COMPLETED", visits=["2026-12-01"], remake=_remake_sd())
+    panes = {b["key"]: b for b in production_home_days([], TODAY, KEY, revisit_rows=_rows([today_o, gone, old]))["panes"]}
+    assert [r["id"] for r in panes["recent"]["remake_rows"]] == [7202, 7201]
+    assert panes["past"]["remake_rows"] == []
+
+
+def test_as_reason_falls_back_to_memo_without_money():
+    """접수 칸이 비면 메모를 새것부터 — 입금 · 금액 글은 빼고(사장님 12-22 시안 ①), 남는 글이 없으면 'AS 내용 없음'."""
+    def why(memos, reception="") -> list[str]:
+        order = _order(6582, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY])
+        log = [{"type": "memo", "text": text, "ts": f"2026-12-1{i}T10:00:00"} for i, text in enumerate(memos)]
+        order.structured_data = {**order.structured_data, "shipment": {"as_content": reception, "as_log": log}}
+        return [w["t"] for w in _rows([order])[0]["why"]]
+
+    assert why(["슬라이딩 도어 개폐 불량"]) == ["슬라이딩 도어 개폐 불량"]
+    assert why(["문짝 처짐", "유상 AS비용 50,000원 입금 완료"]) == ["문짝 처짐"]
+    assert why(["레일 교체, 유상 5만원 입금"]) == ["레일 교체"]
+    assert why(["유상 AS비용 50,000원 입금 완료"]) == ["AS 내용 없음"] == why([])
+    assert why(["선반 2 원판으로 교체"]) == ["선반 2 원판으로 교체"]
+    assert why(["레일 교체"], reception="소파 파손") == ["소파 파손"]
 
 
 def test_as_visit_rows_counted_as_as_not_ship(revisit_env):
@@ -263,3 +289,26 @@ def test_blank_stage_as_order_is_candidate(app):
         ids = {o.id for o in revisit_candidates(db_session, None, today)}
         assert blank_as.id in ids
         assert plain.id not in ids
+
+
+def test_day_counts_equal_shipment_tab(revisit_env):
+    """날마다 출고 탭 집계(날짜 단추 숫자)와 생산 재시공 · AS 줄 수가 같다 — "생산 출고 탭 건수가 차이가 나"."""
+    from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+
+    d = [(TODAY + datetime.timedelta(days=i)).isoformat() for i in range(6)]
+    orders = [
+        _order(1, status="ORDER_RECEIVED", stage="COMPLETED", visits=[d[1], d[3]], remake=_remake_sd()),
+        _order(2, status="AS_RECEIVED", stage="COMPLETED", construction=[d[1], d[4]]),
+        _order(3, status="AS_RECEIVED", stage="COMPLETED", visits=[d[2]], as_visits=[d[2], d[5]], installers=False, remake=_remake_sd()),
+        _order(4, status="AS_RECEIVED", stage="COMPLETED", as_visits=[d[0]]),
+        _order(5, status="AS_RECEIVED", stage="COMPLETED", construction=[d[3]], installers=False),
+    ]
+    agg = compute_shipment_panel_aggregates(orders, TODAY, TODAY + datetime.timedelta(days=5), {}, separate_map={})
+    ship: dict[str, int] = {}
+    visit: dict[str, int] = {}
+    for row in _rows(orders):
+        side = visit if row.get("as_visit") else ship
+        key = row["build_day"].isoformat()
+        side[key] = side.get(key, 0) + 1
+    assert ship == agg["construction_counts"] and visit == agg["as_visit_counts"]
+    assert sum(ship.values()) >= 4 and sum(visit.values()) >= 3, "견줄 줄이 있어야 시험이다"

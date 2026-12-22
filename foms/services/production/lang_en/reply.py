@@ -55,6 +55,9 @@ WORDS: dict[str, object] = {
     "불량 처리는 반장과 관리자만 할 수 있어요.": "Only a lead or an admin can resolve defects.",
     "불량 기록을 찾을 수 없어요. [다시 받기]를 눌러 주세요.": "Defect record not found. Tap [Refresh].",
     "처리 값이 올바르지 않아요.": "The value is not valid.",
+    # AS 생산 완료 API(2026-12-22 생산 탭 'AS' 묶음 줄 [AS 생산 완료])
+    "완료 값이 올바르지 않아요.": "The done value is not valid.",
+    "AS 주문이 아니에요. 화면을 다시 불러와 주세요.": "This is not an AS order. Please reload the screen.",
     "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
     # ── 도면 판 파트 API · 받아 오기 · 펜 기록 · 도면 수정 요청의 값 틀림 글(도면 판 표에 없는 것만) ─────────────────
     "본 담당 값이 올바르지 않아요.": "The seen owner value is not valid.", "고른 사람 값이 올바르지 않아요.": "The picked person value is not valid.",

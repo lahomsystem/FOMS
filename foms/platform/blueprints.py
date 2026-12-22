@@ -78,8 +78,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
         erp_orders_drawing_wizard_bp,
         erp_orders_drawing_fix_bp,
     )
-    from foms.api.production import (erp_orders_date_done_bp, erp_orders_drawing_request_bp, erp_orders_factory_done_bp,
-                                      erp_orders_production_bp)
+    from foms.api.production import (erp_orders_as_done_bp, erp_orders_date_done_bp, erp_orders_drawing_request_bp,
+                                      erp_orders_factory_done_bp, erp_orders_production_bp)
     from foms.api.construction import erp_orders_construction_bp
     from foms.api.cs import (
         erp_orders_as_bp,
@@ -151,6 +151,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(erp_orders_production_bp)
     app.register_blueprint(erp_orders_factory_done_bp)  # 공장마다 제작 완료(설계서 2026-11-23 §7 factory-done, PRODUCTION_EDIT)
     app.register_blueprint(erp_orders_date_done_bp)  # 날짜별 제작 완료(설계서 2026-12-17 §9 date-done, PRODUCTION_EDIT)
+    app.register_blueprint(erp_orders_as_done_bp)  # 생산 탭 AS 줄 [AS 생산 완료] · [취소](2026-12-22 as-done, PRODUCTION_EDIT)
     app.register_blueprint(erp_orders_drawing_request_bp)  # 공장 [도면 수정 요청] · 사진(설계서 2026-11-25 N3, PRODUCTION_EDIT)
     app.register_blueprint(erp_orders_construction_bp)
     app.register_blueprint(erp_orders_cs_bp)
@@ -198,8 +199,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     # 재배열하지 않고 **뒤에만** 덧붙인다(경로가 고유해 shadowing 없음).
     app.register_blueprint(erp_settlement_page_bp)
     app.register_blueprint(settlement_api_bp)
-    # SETTLE-CHANNEL-01: 채널(네이버) 정산 탭 API. 위와 경로가 겹치지 않는다
-    # (/api/settlement/channel* 은 aggregates·rows 와 다른 prefix).
+    # SETTLE-CHANNEL-01: 채널(네이버) 정산 탭 API. /api/settlement/channel* 은 aggregates·rows 와 prefix 가 달라 겹치지 않는다.
     app.register_blueprint(settlement_channel_api_bp)
     # OPS-DRIFT-01: 드리프트 감사 2종의 admin 전용 조회로(GET 1개). 위 시퀀스와 경로가
     # 겹치지 않아(/api/foms/ops/*) shadowing 이 없고, 규약대로 **뒤에만** 덧붙인다.

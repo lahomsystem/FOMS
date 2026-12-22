@@ -37,8 +37,10 @@ WORDS: dict[str, object] = {
     "접수": "Received", "도면 고치는 중": "Drawing being fixed", "공장으로 넘어감": "Sent to factory", "만드는 중": "Making",
     # 재시공 · AS 줄 도면 칸(revisit_rows.remake_drawing · as_drawing — 사장님 2026-12-21 "재시공, as 도면이 따로 들어가야 돼")
     "도면팀 확인 전": "Drawing team not checked", "도면 수정 필요": "Drawing needs fix", "고친 도면": "Fixed drawing",
-    "도면 수정 없음": "No drawing change", "AS 도면": "AS drawing", "AS 도면 없음": "No AS drawing", "AS 도면 {n}": "AS drawing {n}",
+    "도면 수정 없음": "No drawing change", "AS 도면": "AS drawing", "AS 도면 없음": "No AS drawing", "AS 내용 없음": "No AS details", "AS 도면 {n}": "AS drawing {n}",
     "외 {n}장": "+{n} more", "도면 {n}": "Drawing {n}",
+    # 'AS' 줄 [AS 생산 완료] 칸(home_date_macros.fph_asdone — 사장님 2026-12-22 "완료 버튼 하나는 만들어"). 영어 취소 단추 글 = '생산 완료 취소'
+    "AS 생산 완료": "AS production done", "생산 완료": "Production done", "생산 완료 취소": "Cancel done",
     # ── 줄 · 칸 ─────────────────────────────────────────────────────
     # 시공일이 없는 주문(날짜 줄 표 · 카드 · PC 시공일 칸 · 작업 시트 머리) — 사장님 답 261 "\"Install: not set\"" (다른 '미정' = To do 그대로)
     "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "Install: not set", "함": "done", "지남": "passed",
@@ -51,4 +53,7 @@ WORDS: dict[str, object] = {
 #: 날짜 탭 스크립트(foms-production-home-days.js — 날 장을 못 받았을 때).
 SCRIPT: dict[str, object] = {
     "그날을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not load this day. Tap again in a moment.",
+    # AS 생산 완료 칸(foms-production-as-done.js) — 실패 글은 재시공 카드와 같은 문장 · 같은 영어
+    "AS 생산 완료": "AS production done", "생산 완료": "Production done", "생산 완료 취소": "Cancel done",
+    "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
 }
