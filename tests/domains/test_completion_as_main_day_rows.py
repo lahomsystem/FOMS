@@ -41,6 +41,10 @@ def _payload(view: str) -> dict:
         _row(6433, "방문잡힌집", as_received_date="2026-12-22", as_visit_date="2026-12-24"),
         # 대조군: 시공 전에 접수된 AS(완료 시각 없음)는 본 시공일 줄이 없다
         _row(6434, "시공전AS", as_received_date="2026-12-22", completed_at="", construction_iso="", construction_photos=[], photo_count=0),
+        # 기사 완료 기록 없이 사무실에서 완료한 뒤 AS 가 걸린 집: 서버가 main_done 을 준다
+        _row(6436, "기록없는집", as_received_date="2026-12-22", completed_at="", main_done=True),
+        # 대조군: 시공일은 있으나 끝낸 적이 없는 AS
+        _row(6437, "안끝난AS", as_received_date="2026-12-22", completed_at="", main_done=False),
         # 대조군: 다 끝난 집은 끝남 숫자에 든다
         _row(6435, "끝난집", status="COMPLETED", construction_iso="2026-12-21"),
     ]
@@ -95,6 +99,7 @@ def test_after_done_as_without_visit_shows_on_main_day_pc_with_badge() -> None:
         page.click("[data-cmp-desk-day='2026-12-21']")  # 본 시공일 12-21
         queue = page.eval_on_selector_all("[data-cmp-queue] [data-cmp-pick]", "els => els.map(e => e.dataset.cmpPick)")
         assert "6432" in queue and "6433" in queue and "6435" in queue and "6434" not in queue
+        assert "6436" in queue and "6437" not in queue
         row_text = page.inner_text("[data-cmp-queue] [data-cmp-pick='6432']")
         assert "AS 접수" in row_text and "사진 3" in row_text
         assert "AS 접수" not in page.inner_text("[data-cmp-queue] [data-cmp-pick='6435']")
@@ -135,6 +140,7 @@ def test_installer_done_tab_shows_main_day_row_without_counting_it() -> None:
         page.click("[data-cmp-tabs] [data-tab='done']")
         rows = page.eval_on_selector_all("#erp-completion-list [data-cmp-view]", "els => els.map(e => e.dataset.cmpView)")
         assert "6432" in rows and "6433" in rows and "6435" in rows and "6434" not in rows
+        assert "6436" in rows and "6437" not in rows
         assert "AS 접수" in page.inner_text("#erp-completion-list [data-cmp-view='6432']")
         assert errors == []
     finally:
@@ -149,8 +155,22 @@ def test_boss_phone_done_shows_main_day_row_with_badge() -> None:
         page.wait_for_selector("#erp-completion-list [data-cmp-view]")
         done_ids = page.eval_on_selector_all("#erp-completion-list .is-done-top [data-cmp-view]", "els => els.map(e => e.dataset.cmpView + ':' + e.dataset.kind)")
         assert "6432:construction" in done_ids and "6434:construction" not in done_ids
+        assert "6436:construction" in done_ids and "6437:construction" not in done_ids
         assert "AS 접수" in page.inner_text("#erp-completion-list .is-done-top [data-cmp-view='6432']")
         assert errors == []
     finally:
         browser.close()
         p.stop()
+
+
+@pytest.mark.parametrize(("shipment", "stage", "day", "expected"), [
+    ({"main_installers": ["가짜본기사"], "main_installers_until": "2026-12-22"}, "COMPLETED", "2026-12-21", True),
+    ({"construction_workers": ["가짜AS기사"]}, "COMPLETED", "2026-12-21", False),  # AS 만 따로 접수된 집
+    ({"main_installers": ["가짜본기사"]}, "CONSTRUCTION", "2026-12-21", False),  # 시공을 안 끝낸 집
+    ({"main_installers": ["가짜본기사"], "main_installers_until": "2026-12-20"}, "COMPLETED", "2026-12-21", False),  # 접수 뒤 새 시공일
+    ({"main_installers": ["가짜본기사"]}, "COMPLETED", "", False),
+])
+def test_server_marks_main_done_without_attempt_record(shipment, stage, day, expected) -> None:
+    from foms.services.cs.completion_feed import main_done
+
+    assert main_done({"shipment": shipment, "workflow": {"stage": stage}}, day) is expected

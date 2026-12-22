@@ -98,7 +98,7 @@
       : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
     var grid = gridHtml(o, kind, photos);
     // 시공을 끝낸 뒤 AS 접수된 집은 AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
-    var donePhotos = isAs && o.completed_at ? ns.buildPhotos(o, 'construction') : [];
+    var donePhotos = isAs && ns.builtBefore(o) ? ns.buildPhotos(o, 'construction') : [];
     var doneBlock = donePhotos.length ? '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">시공 사진 ' + donePhotos.length + '장 <span>· 누르면 화면 가득 크게</span></div>' + gridHtml(o, 'construction', donePhotos) + '</div>' : '';
     var sig = !isAs && o.signature && o.signature.view_url ? o.signature : null;
     var signBlock = isAs ? '' : '<div class="foms-cmp-signcell"><div class="foms-cmp-signcell__title">고객 사인</div>' + (sig
@@ -205,7 +205,7 @@
     if ((o.status === 'COMPLETED' || o.status === 'CS') && !o.this_week && desk.day === 'all') desk.day = ns.doneIso(o) || 'all';
     if (desk.selected !== o.id || desk.pin !== o.id) {
       desk.selected = desk.pin = o.id;
-      desk.kind = o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction';  // 시공을 끝낸 집이면 시공 사진(폰과 같은 규칙)
+      desk.kind = o.status === 'AS_RECEIVED' && !ns.builtBefore(o) ? 'as' : 'construction';  // 시공을 끝낸 집이면 시공 사진(폰과 같은 규칙)
       ns.renderDesk(rootEl, ns.state);
     }
     var card = rootEl.querySelector('#erp-completion-list [data-order-id="' + o.id + '"]');
@@ -227,7 +227,7 @@
       .then(function (res) { return res.json(); })
       .then(function (data) {
         var o = data && data.success && Array.isArray(data.orders) ? data.orders[0] : null;
-        if (o && ns.openViewer) ns.openViewer(o, o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction', 0);
+        if (o && ns.openViewer) ns.openViewer(o, o.status === 'AS_RECEIVED' && !ns.builtBefore(o) ? 'as' : 'construction', 0);
       })
       .catch(function (err) { console.error('completion focus load error', err); });
     return true;

@@ -52,7 +52,7 @@
     return String(o.construction_iso || '').slice(0, 10) || (o.completed_at || '').slice(0, 10);
   }
   ns.doneIso = doneIso;
-  function doneToday(o) { return (isDone(o) || mainFinished(o) || (isAsOpen(o) && !!o.completed_at)) && doneIso(o) === state.today; }
+  function doneToday(o) { return (isDone(o) || mainFinished(o) || (isAsOpen(o) && ns.builtBefore(o))) && doneIso(o) === state.today; }
   ns.dayWord = function (iso) {
     if (!iso) return '-';
     if (iso === state.today) return '오늘';
