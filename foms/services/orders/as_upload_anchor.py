@@ -15,7 +15,7 @@ from sqlalchemy.exc import DBAPIError
 
 from foms.services.attachment_sort import attachment_sort_key, next_attachment_sort_order
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.as_log import append_client_log, current_as_round
+from foms.services.orders.as_log import append_client_log, current_as_cycle_id, current_as_round
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,7 @@ __all__ = [
     "bind_reception_attachments",
     "carry_over_reception_attachments",
     "lock_as_upload_anchor",
+    "mark_reception_photos",
     "peek_as_upload_anchor",
     "promote_parked_as_attachments",
 ]
@@ -82,6 +83,30 @@ def peek_as_upload_anchor(sd: Any) -> str | None:
         elif entry.get(AS_UPLOAD_PARK_FLAG) is True:
             park_id = eid
     return reception_id or park_id
+
+
+def mark_reception_photos(sd: Any, items: list[dict]) -> None:
+    """AS 첨부 목록 줄마다 이번 AS 접수 때 올린 사진인지(``is_as_reception``) 적는다.
+
+    [AS 사진 다시 올리기]가 이 사진만 바꾸게 한다(사장님 2026-12-23). 완결 사진 · 지난 AS 사진 ·
+    AS 도면은 False. 내용 없이 접수해 접수 줄이 없으면 이번 건의 주차 메모에 붙은 사진을 본다.
+    어느 건인지 모르는 사진은 False — 지우는 쪽보다 남기는 쪽이 안전하다.
+
+    Args:
+        sd: 주문 structured_data(읽기만 한다).
+        items: 첨부 API 줄(``as_log_id`` · ``as_kind``). 제자리에서 고친다.
+    """
+    cycle_id = current_as_cycle_id(sd)
+    entries = _live_entries(sd) if cycle_id else []
+    wanted = {_entry_id(e) for e in entries if e.get("type") == "reception" and e.get("cycle_id") == cycle_id}
+    if not wanted:
+        cycles = ((sd or {}).get("as_lifecycle") or {}).get("cycles") or []
+        owners = {cycle_id, None} if len(cycles) == 1 else {cycle_id}  # 첫 접수 사진은 건이 생기기 전에 올라간다
+        wanted = {_entry_id(e) for e in entries
+                  if e.get(AS_UPLOAD_PARK_FLAG) is True and e.get("cycle_id") in owners}
+    wanted.discard("")
+    for item in items:
+        item["is_as_reception"] = item.get("as_kind") != "drawing" and item.get("as_log_id") in wanted
 
 
 def append_as_upload_park(sd: dict, user: Any) -> str:
