@@ -85,6 +85,6 @@ def test_pins_moved_with_the_files():
     wizard = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
     bench = (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
     assert "js/drawing/wizard-factory.js') }}?v=20261125a" in wizard
-    pin = "css/contexts/drawing/sheet-factory.css') }}?v=20261125a"
+    pin = "css/contexts/drawing/sheet-factory.css') }}?v=20261222b"
     assert pin in wizard and pin in bench  # 같은 CSS 를 두 화면이 같은 주소로
     assert len(JS.splitlines()) < 300  # 새 JS 300줄 래칫

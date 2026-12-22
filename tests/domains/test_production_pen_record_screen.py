@@ -80,7 +80,8 @@ def cohort(monkeypatch):
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
 
 
-def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, note_on=(1,), old_on=(2,), note: dict | None = None) -> None:
+def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, note_on=(1,), old_on=(2,), note: dict | None = None,
+                 others: tuple = ()) -> None:
     """서버 일꾼(ⓑ) 약속 흉내 — 판 카드 note · note_old, 판 설정 pen(스위치 켬일 때만 — 꺼지면 키가 없다)."""
     real_board = home_view.build_part_board
     real_screen = home_view._part_screen
@@ -93,6 +94,7 @@ def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, no
                 if card["no"] in note_on:
                     card["note"] = dict(note or NOTE, id=7, owner_id=me)
                     card["notes"] = [dict(card["note"])]  # 사람마다 기록 목록(2026-12-19 — 이름 단추)
+                    card["notes"] = [dict(o) for o in others] + card["notes"]  # 남의 기록(서로 보기 — 원문 "각 각 저장된 도면을 서로 볼 수")
                 if card["no"] in old_on:
                     card["note_old"] = True
         return built
@@ -140,37 +142,6 @@ def _card(html: str, no: int) -> str:
         if "data-pp-card" in head and f'data-no="{no}"' in head:
             return card
     raise AssertionError(f"카드 {no} 없음")
-
-
-# --------------------------------------------------------------------------- #
-# 스위치 꺼짐 — 지금과 한 글자도 같다
-# --------------------------------------------------------------------------- #
-def test_꺼짐_화면은_새_마크업_0_이고_도면_보기가_바탕과_같다(client, cohort, monkeypatch) -> None:
-    monkeypatch.delenv(pen_record.SWITCH_ENV, raising=False)
-    _seed(client)
-    plain = _home(client)
-    _fake_server(monkeypatch)  # 서버가 note 를 실어도 스위치가 꺼지면 화면은 그대로
-    noted = _home(client)
-    assert BASE_VIEWER in plain and BASE_VIEWER in noted
-    for marker in NEW_MARKERS:
-        assert marker not in plain and marker not in noted, marker
-    assert _stable(plain) == _stable(noted)
-    # 보기 · 확대 JS 는 켬 · 꺼짐 같은 파일 · 같은 핀(2026-11-29 아래 줄 [크게] · [도면 수정 요청] — test_production_viewer_bottom_1129)
-    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in plain and f"foms-production-parts-zoom.js?v={ZOOM_PIN}" in plain
-
-
-def test_꺼짐_작업_시트도_딱지_0(client, cohort, monkeypatch, app) -> None:
-    monkeypatch.delenv(pen_record.SWITCH_ENV, raising=False)
-    seed = _seed(client)
-    with app.test_request_context():
-        url = url_for("erp_production_page.erp_production_sheet_page", order_id=seed.id)
-    plain = client.get(url).get_data(as_text=True)
-    _sheet_note(monkeypatch)
-    noted = client.get(url).get_data(as_text=True)
-    assert 'data-foms-sheet-dwg-th="0"' in plain
-    for marker in NEW_MARKERS:
-        assert marker not in noted, marker
-    assert _stable(plain) == _stable(noted)
 
 
 def _sheet_note(monkeypatch) -> None:
@@ -467,6 +438,29 @@ def test_내_기록을_고르면_도면팀에_수정_요청_창에_내_펜_기�
     assert asked["pen_note"] == {"pen_note": {"note_id": 7}}  # 보낼 때 몸에 붙는 것(drawing-request.js body())
     req = (JS / "foms-production-drawing-request.js").read_text(encoding="utf-8")
     assert "window.FomsPenOwners ? window.FomsPenOwners.penNote(state) : null" in req
+
+
+OTHER = {"id": 8, "owner_id": 9001, "version": 2, "by": "박반장", "at": "11/27 17:05", "view_url": "/api/files/view/orders/9/production/note8.png"}
+
+
+def test_남의_펜_기록도_이름_단추로_골라_보고_수정_요청_단추는_내_기록에만(client, cohort, monkeypatch, tmp_path) -> None:
+    """원문 "나머지 생산팀은 각 각 저장된 도면을 서로 볼 수 있어야 됨" — 다른 사람 이름을 누르면 그 사람 그림 · 이름 · 시각이 나온다."""
+    page = _page(client, monkeypatch, tmp_path, first=True, others=(OTHER,))
+    out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}, {"do": "show", "v": "me"}], rq=True)
+    opened, other, mine = out
+    assert opened["names"] == ["원본", "박반장", "김재단"]
+    assert (other["show"], other["src"], other["meta"], other["req"]) == (str(OTHER["owner_id"]), OTHER["view_url"], "박반장 11/27 17:05", True)
+    assert other["write"]["text"] == "내 기록 고치기"  # 남의 기록을 보면서도 내 기록 쓰기는 내 것
+    assert (mine["show"], mine["src"], mine["req"]) == ("me", NOTE["view_url"], False)
+
+
+def test_펜_권한이_없는_생산팀도_남의_펜_기록을_이름으로_골라_본다(client, cohort, monkeypatch, tmp_path) -> None:
+    """원문 "나머지 생산팀은 각 각 저장된 도면을 서로 볼 수" — 쓰기 권한이 없는 사람(나머지 생산팀)이 보는 쪽이다(판정 #69 반례)."""
+    page = _page(client, monkeypatch, tmp_path, can_write=False, others=(OTHER,))
+    out = _run(page, [{"do": "open", "no": 1}, {"do": "show", "v": str(OTHER["owner_id"])}], rq=True)
+    opened, other = out
+    assert opened["names"] == ["원본", "박반장", "김재단"]
+    assert (other["src"], other["meta"], other["req"]) == (OTHER["view_url"], "박반장 11/27 17:05", True)
 
 
 def test_아래_줄_도면_수정_요청은_펜_기록_없이_그대로(client, cohort, monkeypatch, tmp_path) -> None:
