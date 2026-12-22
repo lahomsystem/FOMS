@@ -11,7 +11,7 @@ CSS 파일에 숨김 선택자 글이 있는지만 본다. 미디어 조건이�
   안 보이고(계산된 display · visibility · 크기), 왼쪽 레일은 보인다.
 - 영업 태블릿(음성 대조): PC 화면 표식이 없고 도면 썸네일이 태블릿 크기 그대로다.
 - 도면팀 PC: 같은 머리 줄 메뉴가 실제로 보인다(태블릿에서 숨은 것이 진짜 그 칸이라는 대조) · 상세의 최종 도면 목록 줄
-  카드(다섯 칸이 한 줄 · 단추 크기 · 글자 크기)와 도면 썸네일 크기가 태블릿과 같다.
+  카드(다섯 칸이 한 줄 · 단추 크기 · 글자 크기)와 도면 썸네일 크기, 상세 칸 안 모든 단추 높이가 태블릿과 같다.
 
 로컬 준비물 서버(파일 SQLite)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
 """
@@ -34,6 +34,9 @@ LAYOUT = """() => { const box = e => { const b = e.getBoundingClientRect(); retu
     colFont: card ? [...card.querySelectorAll('.dw-fh-col__v')].map(e => getComputedStyle(e).fontSize) : [],
     buttons: card ? [...card.querySelectorAll('.dw-fh-btn')].filter(e => e.checkVisibility()).map(e => [e.innerText.trim(), ...box(e)]) : [],
     thumbs: [...document.querySelectorAll('.drawing-gateway-thumb')].filter(e => e.checkVisibility()).map(box),
+    heights: [...document.querySelectorAll('.dw-detail-grid button, .dw-detail-grid a.btn, .dw-detail-grid .dsf-sel__b')]
+      .filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0)
+      .map(e => [(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)]),
   }; }"""
 LIST = """() => { const q = s => [...document.querySelectorAll(s)], on = e => e.checkVisibility() && e.getBoundingClientRect().width > 0;
   const box = e => { const b = e.getBoundingClientRect(); return [b.width, b.height]; };
@@ -157,6 +160,10 @@ def test_drawing_team_and_admin_tablet_hide_pc_header_and_match_pc_layout() -> N
             assert tablet_layout["buttons"] == pc_layout["buttons"], (tablet_layout["buttons"], pc_layout["buttons"])
             assert tablet_layout["thumbs"] and tablet_layout["thumbs"] == pc_layout["thumbs"], \
                 (tablet_layout["thumbs"], pc_layout["thumbs"])
+            # 상세 칸 안의 모든 단추 높이(공장 단추 [1공장]·[2공장] 등 손가락용 44px 규칙이 새어 들지 않는지)
+            assert tablet_layout["heights"] and tablet_layout["heights"] == pc_layout["heights"], \
+                [(t, p) for t, p in zip(tablet_layout["heights"], pc_layout["heights"]) if t != p] or \
+                (len(tablet_layout["heights"]), len(pc_layout["heights"]))
             assert sales_thumbs and sales_thumbs != pc_layout["thumbs"], \
                 f"대조: 영업 태블릿 썸네일은 태블릿 크기라 PC 와 달라야 잰 값이 뜻이 있다 {sales_thumbs}"
             # 목록 화면 — 같은 계정의 PC 와 태블릿이 같은 모양
