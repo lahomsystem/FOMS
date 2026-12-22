@@ -8,6 +8,7 @@
   저장되고 단계는 그대로다.
 - 시공 단계 주문: 마법사 저장 창에서 2공장으로 보낸 뒤 화면을 새로 열지 않고 또 보내도 2공장이 유지된다.
   [일괄 저장]으로 여러 시트의 공장을 한꺼번에 바꿔도 시트마다 고른 대로 저장된다.
+- 시공 단계 주문: 2공장 도면을 파일로 바꾸면서 공장을 안 누르면 2공장을 이어받고, 안 누른 대기 도면은 요청에 안 실린다.
 
 로컬 준비물 서버(파일 SQLite · 로컬 저장소)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
 """
@@ -91,7 +92,10 @@ def _send(page, button: str) -> dict:
         page.remove_listener("response", seen)
     assert done, "보내기 요청이 나가야 한다"
     assert done[-1].ok, done[-1].text()[:300]
-    return json.loads(done[-1].request.post_data)
+    body = json.loads(done[-1].request.post_data)
+    if button == "#btn-submit-transfer":  # 작업실은 보낸 뒤 스스로 이력 탭으로 옮겨 간다 — 안 기다리면 다음 이동과 부딪힌다
+        page.wait_for_url("**/*tab=timeline*")
+    return body
 
 
 def _keep_current(page, srv, oid: int, detail: str) -> None:
@@ -166,6 +170,27 @@ def _wizard_factory(page, srv, oid: int, detail: str) -> None:
         assert after["workflow"]["stage"] == "CONSTRUCTION"
 
 
+def _wizard_second_sheet(page, srv, oid: int, detail: str) -> None:
+    """둘째 시트를 열고 [저장] — 고르는 줄은 첫 시트가 아니라 열어 둔 시트의 것이다."""
+    _to_construction(srv, oid)
+    page.goto(f"{detail}/wizard")
+    page.wait_for_load_state("networkidle")
+    page.locator("#dws-tabbar .dws-tab").nth(1).click(position={"x": 12, "y": 12})  # 가운데는 복사 단추다
+    page.click("#dws-btn-save")
+    send = page.locator('[data-savesend="send"]')
+    send.wait_for()
+    if not send.is_checked():
+        send.check()
+    row = page.locator("#dws-savesend .hfp-row")
+    row.first.wait_for()
+    assert row.count() == 1 and row.locator(".hfp-name").inner_text() == "시트1"
+    row.locator('[data-fac="2"]').click()
+    page.fill("[data-savesend-note]", "공장 확인")
+    _send(page, "[data-savesend-go]")
+    after = _order_sd(srv, oid)
+    assert after["drawing_factory"]["sheets"] == {"s1": 2}, after["drawing_factory"]
+
+
 def _wizard_all_factory(page, srv, oid: int, detail: str) -> None:
     _to_construction(srv, oid, second=("s0",))
     page.goto(f"{detail}/wizard")
@@ -186,6 +211,41 @@ def _wizard_all_factory(page, srv, oid: int, detail: str) -> None:
     assert after["workflow"]["stage"] == "CONSTRUCTION"
 
 
+def _workbench_untouched_factory(page, srv, oid: int, detail: str, png: Path) -> None:
+    """공장을 안 누른 줄 — 2공장 도면을 파일로 바꾸면 2공장을 이어받고, 그사이 남이 바꾼 공장도 덮지 않는다."""
+    _to_construction(srv, oid, pending=("s1", "s2"), second=("s0",))
+    page.goto(detail)
+    page.wait_for_load_state("networkidle")
+    sd = _order_sd(srv, oid)
+    old_key = next(f["key"] for f in sd["drawing_current_files"] if f.get("sheet_id") == "s0")
+    nth = [f["key"] for f in sd["drawing_current_files"]].index(old_key) + 1
+    sd["drawing_factory"]["sheets"]["s1"] = 2  # 화면을 연 뒤 다른 사람이 s1 을 2공장으로 바꿨다
+    con = sqlite3.connect(_db(srv), timeout=10)
+    try:
+        con.execute("UPDATE orders SET structured_data = ? WHERE id = ?", (json.dumps(sd), oid))
+        con.commit()
+    finally:
+        con.close()
+    page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
+    page.wait_for_selector("#dwTransferModal.show")
+    page.set_input_files("#dw-transfer-files", [str(png)])
+    page.locator("[data-dfx-pick-rows] button", has_text=re.compile(rf"도면 {nth}(?!\d)")).first.click()
+    shown = page.locator('[data-hfp-file-rows] [data-file-index="0"] [data-fac="2"]')
+    sync_api.expect(shown).to_have_attribute("aria-pressed", "true", timeout=3000)  # 바꿀 도면의 공장이 보인다
+    page.locator('#dwTransferModal [data-hfp][data-sheet-id="s2"] [data-fac="2"]').click()
+    page.locator('#dwTransferModal .dw-pending-checkbox[value="s2"]').uncheck()  # 공장을 골랐어도 안 보내는 도면은 빠진다
+    page.fill("#dw-transfer-note", "상판 고침")
+    body = _send(page, "#btn-submit-transfer")
+    assert "sheet_factories" not in body, body
+
+    after = _order_sd(srv, oid)
+    entry = next(f for f in after["drawing_current_files"] if f.get("filename") == png.name)
+    table = after["drawing_factory"]
+    assert old_key not in [f["key"] for f in after["drawing_current_files"]]
+    assert table["files"].get(entry["key"]) == 2 or table["sheets"].get(entry.get("sheet_id")) == 2, (entry, table)
+    assert table["sheets"].get("s1") == 2 and "s2" not in table["sheets"], table
+
+
 def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path) -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
     from PIL import Image
@@ -194,7 +254,7 @@ def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path)
     from tools.qa.mockup_compare import OUTSIDE, _outside, login
 
     pngs = [tmp_path / "new-a.png", tmp_path / "new-b.png"]
-    for p, color in zip(pngs, ("white", "ivory")):
+    for p, color in zip([*pngs, tmp_path / "fix-a.png"], ("white", "ivory", "beige")):
         Image.new("RGB", (600, 400), color).save(p)
     with sync_api.sync_playwright() as pw:
         try:
@@ -217,7 +277,9 @@ def test_keep_current_and_factory_pick_reach_the_order_from_the_screen(tmp_path)
             _keep_current(page, srv, oid, detail)
             _workbench_factory(page, srv, oid, detail, pngs)
             _wizard_factory(page, srv, oid, detail)
+            _wizard_second_sheet(page, srv, oid, detail)
             _wizard_all_factory(page, srv, oid, detail)
+            _workbench_untouched_factory(page, srv, oid, detail, tmp_path / "fix-a.png")
             assert errors == []
             assert srv.egress_requests() == []
         finally:

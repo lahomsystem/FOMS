@@ -186,6 +186,16 @@ def test_hotfix_pick_shows_only_to_people_who_can_set_factory(client, stage):
         assert not [m for m in (*marks, "data-hfp-rows") if m in html], url
 
 
+@pytest.mark.parametrize("stage", ["DRAWING", "CONFIRM", "CS"])
+def test_hotfix_pick_is_absent_outside_hotfix_stages_even_for_drawing_team(client, stage):
+    """공장 고르기는 바로 반영(생산 · 시공 단계) 창에서만 나온다(사장님 2026-12-22 "바로 반영 창에서만 같이 고르게")."""
+    oid, _sids, _keys = _order(stage=stage, two=(1,))
+    login(client, make_user("오가람", team="DRAWING"))
+    for url in (f"/erp/drawing-workbench/{oid}", f"/erp/drawing-workbench/{oid}/wizard"):
+        html = _page(client, url)
+        assert not [m for m in ("data-hfp ", "data-hfp-files", "hotfix-factory-pick", "data-hfp-rows") if m in html], url
+
+
 def test_wizard_config_and_scripts_follow_right(client):
     oid, sids, _keys = _order(two=(2,))
     login(client, make_user("오가람", team="DRAWING"))
