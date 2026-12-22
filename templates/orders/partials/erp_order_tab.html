@@ -226,9 +226,17 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                                 {% endfor %}
                             </datalist>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label mb-1" for="erp-construction-workers">시공 담당자</label>
-                            <input type="text" class="form-control form-control-sm" id="erp-construction-workers" autocomplete="off" lang="ko" placeholder="이름 입력 후 Enter" data-name-chips data-name-chips-sep="newline">
+                        {% set erp_as_owners = foms_order_as_owner_view(order.structured_data) if order is defined and order else {'has_as': false} %}
+                        <div class="col-md-4"{% if erp_as_owners.has_as %} data-erp-as-owners{% endif %}>
+                            {% if erp_as_owners.has_as %}
+                            {# AS-MAIN-VISIBLE U4: AS 를 받은 주문만 — 본 시공자(읽기만) · AS 기사(아래 칸) · 이력 한 줄. 값은 서버 order_as_owner_view 한 곳. #}
+                            <div class="erp-as-owners__main"><span class="erp-as-owners__label">본 시공자</span> <span data-erp-as-main-names>{{ erp_as_owners.main_names | join(', ') or '미정' }}</span></div>
+                            {% endif %}
+                            <label class="form-label mb-1" for="erp-construction-workers">{{ 'AS 기사' if erp_as_owners.has_as else '시공 담당자' }}</label>
+                            <input type="text" class="form-control form-control-sm" id="erp-construction-workers" autocomplete="off" lang="ko" placeholder="{{ '미정 — 이름 입력 후 Enter' if erp_as_owners.has_as else '이름 입력 후 Enter' }}" data-name-chips data-name-chips-sep="newline">
+                            {% if erp_as_owners.history_line %}
+                            <div class="erp-as-owners__history" data-erp-as-history><span class="erp-as-owners__label">시공자 이력</span> {{ erp_as_owners.history_line }}</div>
+                            {% endif %}
                         </div>
                         <div class="col-md-4">
                             <div class="d-flex align-items-center gap-2 mb-1">
@@ -715,6 +723,12 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                         <input class="form-check-input" type="checkbox" id="as-receive-recurrence">
                         <label class="form-check-label" for="as-receive-recurrence">지난 건과 같은 증상이 또 생겼어요 <strong>(재발)</strong></label>
                     </div>
+                </div>
+                <div class="mb-3" id="as-receive-worker-wrap">
+                    <label class="form-label fw-bold" for="as-receive-worker-names">AS 기사</label>
+                    <input type="text" class="form-control" id="as-receive-worker-names" list="as-receive-worker-options" autocomplete="off" lang="ko" placeholder="미정" data-erp-as-worker-input>
+                    <datalist id="as-receive-worker-options"></datalist>
+                    <div class="small text-muted mt-1">안 고르면 미정으로 둡니다.</div>
                 </div>
                 <div class="mb-3" id="as-receive-fault-wrap">
                     <div class="form-check">

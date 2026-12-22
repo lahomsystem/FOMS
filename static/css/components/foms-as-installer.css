@@ -86,6 +86,7 @@
 .asi-dates .visit { background: #e8efff; }
 .asi-dates .visit b { color: #2747b8; }
 .asi-avail { margin-top: 8px; font-size: calc(14px * var(--foms-fs, 1)); color: #353b4f; }
+.asi-hist { margin-top: 6px; font-size: calc(13px * var(--foms-fs, 1)); color: #6b7185; overflow-wrap: anywhere; }
 .asi-drift { margin-top: 8px; font-size: calc(13px * var(--foms-fs, 1)); background: #fff6e0; color: #7a5300; border-radius: 8px; padding: 6px 8px; }
 .asi-body-text { font-size: calc(16px * var(--foms-fs, 1)); line-height: 1.55; overflow-wrap: anywhere; }
 .asi-body-text p { margin: 0; }

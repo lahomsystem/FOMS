@@ -36,3 +36,28 @@
   white-space: nowrap;
   vertical-align: middle;
 }
+
+/* 주문 화면 시공 담당자 칸 — AS 를 받은 주문의 "본 시공자" 줄과 "시공자 이력" 한 줄(설계서 2026-12-22-as-main-installer-visible §5.1) */
+.erp-as-owners__main,
+.erp-as-owners__history {
+  font-size: calc(13px * var(--foms-fs, 1));
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.erp-as-owners__main {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.erp-as-owners__history {
+  margin-top: 4px;
+  color: #475569;
+}
+
+.erp-as-owners__label {
+  display: inline-block;
+  margin-right: 4px;
+  font-weight: 800;
+  color: #6d28d9;
+}

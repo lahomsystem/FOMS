@@ -300,6 +300,15 @@
 </a>
 {%- endmacro %}
 
+{# 본 시공자 · 시공자 이력 한 줄 — 값은 서버(as_dashboard_display: as_main_names · as_cycle_view: as_history_line)에서 온다. 설계서 2026-12-22 §5.1 #}
+{% macro render_as_main_installer(names) -%}
+<span class="erp-as-main-installer">{{ (names or [])|join(', ') or '미정' }}</span>
+{%- endmacro %}
+
+{% macro render_as_history_line(line) -%}
+{% if line %}<span class="erp-as-history-line">{{ line }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro render_as_construction_workers(order_id, workers, can_edit) -%}
 {% set values = workers or [] %}
 {% set display_text = values | join(', ') %}
