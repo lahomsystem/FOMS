@@ -9,9 +9,11 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
+from foms.services.orders.as_open_label import as_view_flags
 from foms.services.orders.as_upload_anchor import mark_reception_photos
 from models import Order
 from tests.domains._upload_screen_harness import TPL, _UP, _cfg, _check, _run_screen, browser, photos  # noqa: F401
+from tests.domains.test_audit_gap_as_content import _login as _office_login
 from tests.domains.test_construction_done_photos_1222 import _att, _done_order
 from tests.domains.test_packing_factory_screens import _login
 
@@ -119,3 +121,49 @@ def test_reception_without_text_uses_this_cycles_parked_photos(cycles, park_cycl
     items = [{"as_log_id": "p", "as_kind": None}, {"as_log_id": None, "as_kind": None}]
     mark_reception_photos(sd, items)
     assert [i["is_as_reception"] for i in items] == [expected, False]
+
+
+def _register(client, oid, text, **extra):
+    r = client.post(f"/api/orders/{oid}/as/register", json={"as_content": text, "source_screen": "erp_construction_dashboard", **extra})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    db_session.expire_all()
+    order = db_session.get(Order, oid)
+    return r.get_json(), order, order.structured_data["shipment"]
+
+
+def test_photos_only_keeps_first_text_and_received_date(client) -> None:
+    """AS 내용을 비우고 사진만 다시 올리면 처음 적은 내용 · 접수일을 지키고, 새로 쓰면 바꾼다(사장님 2026-12-23)."""
+    _office_login(client)
+    oid = _done_order()
+    _register(client, oid, "문 처짐")
+    order = db_session.get(Order, oid)
+    order.as_received_date = "2026-12-01"
+    db_session.commit()
+    body, order, ship = _register(client, oid, "")
+    assert (ship["as_content"], order.as_received_date, body["as_received_date"]) == ("문 처짐", "2026-12-01", "2026-12-01")
+    assert body["is_new_cycle"] is False and ship["as_log"][-1]["text"] == "AS 사진을 다시 올렸습니다"
+    _body, order, ship = _register(client, oid, "손잡이 빠짐")
+    assert ship["as_content"] == "손잡이 빠짐" and order.as_received_date != "2026-12-01"
+
+
+def test_other_screens_can_still_clear_text(client) -> None:
+    """사무실 접수 창은 적힌 내용을 미리 채워 보여 준다 — 비워 저장하면 비우려는 뜻이다."""
+    _office_login(client)
+    oid = _done_order()
+    _register(client, oid, "문 처짐")
+    assert _register(client, oid, "", source_screen="erp_order_detail")[2]["as_content"] == ""
+
+
+def test_finished_as_has_nothing_to_replace_and_shows_receive() -> None:
+    """끝난 AS 는 [AS 재업로드]가 아니라 [AS 접수] — 폰 카드와 같다. 지난 접수 사진도 지우지 않는다."""
+    from foms.services.orders.as_cycle_service import AS_COMPLETED
+
+    sd = {"shipment": {"as_log": [{"id": "r", "type": "reception", "cycle_id": "c"}]},
+          "as_lifecycle": {"current_cycle_id": "c", "cycles": [{"cycle_id": "c", "transitions": [{"to": AS_COMPLETED}]}]}}
+    items = [{"as_log_id": "r", "as_kind": None}]
+    mark_reception_photos(sd, items)
+    assert items[0]["is_as_reception"] is False
+    for name, cond in (("filters_grid", "and not o.as_completed | default(false) %}"), ("mobile_queue", "and not o.as_completed %}")):
+        assert cond in (TPL / f"construction/partials/{name}.html").read_text(encoding="utf-8")
+    assert as_view_flags(sd) == {"as_label": "", "as_open": False, "as_completed": True}
+    assert as_view_flags({})["as_completed"] is False

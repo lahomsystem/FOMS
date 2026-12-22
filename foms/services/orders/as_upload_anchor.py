@@ -15,6 +15,7 @@ from sqlalchemy.exc import DBAPIError
 
 from foms.services.attachment_sort import attachment_sort_key, next_attachment_sort_order
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.as_cycle_service import AS_COMPLETED, current_cycle, cycle_status
 from foms.services.orders.as_log import append_client_log, current_as_cycle_id, current_as_round
 
 logger = logging.getLogger(__name__)
@@ -90,13 +91,13 @@ def mark_reception_photos(sd: Any, items: list[dict]) -> None:
 
     [AS 사진 다시 올리기]가 이 사진만 바꾸게 한다(사장님 2026-12-23). 완결 사진 · 지난 AS 사진 ·
     AS 도면은 False. 내용 없이 접수해 접수 줄이 없으면 이번 건의 주차 메모에 붙은 사진을 본다.
-    어느 건인지 모르는 사진은 False — 지우는 쪽보다 남기는 쪽이 안전하다.
+    끝난 AS 는 바꿀 사진이 없다(다시 접수하면 새 AS 다). 어느 건인지 모르는 사진은 False — 지우는 쪽보다 남기는 쪽이 안전하다.
 
     Args:
         sd: 주문 structured_data(읽기만 한다).
         items: 첨부 API 줄(``as_log_id`` · ``as_kind``). 제자리에서 고친다.
     """
-    cycle_id = current_as_cycle_id(sd)
+    cycle_id = None if cycle_status(current_cycle(sd)) == AS_COMPLETED else current_as_cycle_id(sd)
     entries = _live_entries(sd) if cycle_id else []
     wanted = {_entry_id(e) for e in entries if e.get("type") == "reception" and e.get("cycle_id") == cycle_id}
     if not wanted:

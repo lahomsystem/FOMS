@@ -126,7 +126,7 @@
             {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'}
           ] %}
           {% if not (o.as_open | default(false) and not can_edit_erp | default(false)) %}
-            {% if o.as_received_done %}
+            {% if o.as_received_done and not o.as_completed %}
               {% set task_actions = task_actions + [{'label': 'AS 재업로드', 'icon': 'fas fa-redo', 'data_action': 'openAsReuploadModal', 'button_class': 'erp-construction-action'}] %}
             {% else %}
               {% set task_actions = task_actions + [{'label': 'AS 접수', 'icon': 'fas fa-tools', 'data_action': 'openAsAcceptModal', 'button_class': 'erp-construction-action'}] %}

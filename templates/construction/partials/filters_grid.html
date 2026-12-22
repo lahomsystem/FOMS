@@ -88,7 +88,7 @@
                       <button type="button" class="btn btn-outline-secondary btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="reuploadConstructionPhotos">
                         <i class="fas fa-redo"></i> 재업로드
                       </button>
-                      {% if o.as_received_done | default(false) %}
+                      {% if o.as_received_done | default(false) and not o.as_completed | default(false) %}
                       <button type="button" class="btn btn-outline-secondary btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="openAsReuploadModal"{% if o.as_open | default(false) and not can_edit_erp | default(false) %} data-as-open="1"{% endif %} title="이번 AS를 접수할 때 올린 사진을 새 사진으로 바꿉니다">
                         <i class="fas fa-redo"></i> AS 재업로드
                       </button>
