@@ -63,15 +63,15 @@
       '<span class="foms-cmp-qrow__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + '</button>';
   };
 
-  /** 폰 줄(시안 .mc-row): AS 담당은 AS 탭 상세, 시공 기사는 그날 사진(주문 화면을 못 여는 계정이라 출고 탭으로 튕겼다), 그 밖은 주문 상세. */
+  /** 폰 줄(시안 .mc-row): 시공 기사 · AS 담당은 그날 사진(AS 담당을 AS 탭으로 보내면 끝난 집은 빈 목록만 떴다), 그 밖은 주문 상세. */
   ns.visitPhoneRow = function (v) {
     var isField = !!rootEl && rootEl.dataset.completionView === 'field';
-    if (v.kind || (isField && !isAsInstaller)) {  // 미완료로 다녀온 날은 누구나 그날 사진을 크게 본다
+    if (v.kind || isField || isAsInstaller) {  // 미완료로 다녀온 날은 누구나 그날 사진을 크게 본다
       return '<button type="button" class="foms-cmp-row is-visit ' + cls(v) + '" data-cmp-vview="' + ns.attr(v.id) + '" data-index="0" data-order-id="' + v.order_id + '">' +
         '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + ns.esc(v.customer_name) + '<small>' + ns.esc(v.order_no) + '</small></span>' +
         '<span class="foms-cmp-row__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + ns.ICON.arrow + '</button>';
     }
-    var href = isAsInstaller ? '/erp/as?focus_order=' + v.order_id : '/edit/' + v.order_id + '?open=erp-order';
+    var href = '/edit/' + v.order_id + '?open=erp-order';
     return '<a class="foms-cmp-row is-visit ' + cls(v) + '" href="' + ns.attr(href) + '" data-order-id="' + v.order_id + '">' +
       '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + ns.esc(v.customer_name) + '<small>' + ns.esc(v.order_no) + '</small></span>' +
       '<span class="foms-cmp-row__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + ns.ICON.arrow + '</a>';

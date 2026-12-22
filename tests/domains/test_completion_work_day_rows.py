@@ -248,9 +248,9 @@ def _payload(view: str, today: str) -> dict:
                      "options": {"workers": [], "managers": []}}}
 
 
-def _html(view: str) -> str:
+def _html(view: str, as_installer: bool = False) -> str:
     return f"""<!doctype html><html><head><meta charset="utf-8"></head><body>
-<div class="erp-completion foms-cmp" data-completion-view="{view}" data-can-finance="false" data-can-upload="false">
+<div class="erp-completion foms-cmp" data-completion-view="{view}" data-as-installer="{str(as_installer).lower()}" data-can-finance="false" data-can-upload="false">
 <div class="foms-cmp-desk"><div data-cmp-desk-days></div><input type="search" data-cmp-search>
 <section data-cmp-queue></section><section data-cmp-detail></section><section data-cmp-asbox></section></div>
 <div class="foms-cmp-phone"><div data-cmp-tabs><button data-tab="today"><span class="foms-cmp-tab__num"></span></button>
@@ -259,10 +259,10 @@ def _html(view: str) -> str:
 </div>""" + "".join(f'<script src="/static/js/cs/{n}"></script>' for n in SCRIPTS) + "</body></html>"
 
 
-def _open(view: str, today: str = "2026-12-16"):
+def _open(view: str, today: str = "2026-12-16", as_installer: bool = False):
     sync_api = pytest.importorskip("playwright.sync_api")
     payload = json.dumps(_payload(view, today), ensure_ascii=False)
-    html = _html(view)
+    html = _html(view, as_installer)
 
     def handle(route):
         url = route.request.url
@@ -449,6 +449,24 @@ def test_visit_row_viewer_has_no_upload_button_but_order_viewer_does(vid) -> Non
         page.evaluate("() => { const c = window.FomsCompletion; c.state.canUpload = true; c.openViewer(c.findOrder('7001'), 'construction', 0); }")
         page.wait_for_selector(".foms-cmp-viewer")
         assert page.locator("[data-viewer-upload]").count() >= 1
+        assert errors == []
+    finally:
+        browser.close()
+        p.stop()
+
+
+def test_as_installer_phone_visit_row_opens_that_days_photos() -> None:
+    """AS 담당 기사가 AS 줄을 누르면 AS 탭(끝난 집은 빈 목록)으로 가지 않고 그날 사진이 바로 뜬다."""
+    p, browser, page, errors = _open("field", as_installer=True)
+    try:
+        page.click("[data-cmp-tabs] [data-tab='done']")
+        for vid in ("asv-7001-v1", "asv-7001-c2"):
+            page.click(f"#erp-completion-list [data-cmp-vview='{vid}']")
+            page.wait_for_selector(".foms-cmp-viewer .foms-cmp-viewer__frame img", state="attached")  # 가짜 그림이라 크기는 0
+            assert page.url == "http://qa.local/page"
+            page.click(".foms-cmp-viewer [data-viewer-close]")
+            page.wait_for_selector(".foms-cmp-viewer", state="detached")
+        assert page.locator("#erp-completion-list a[href^='/erp/as']").count() == 0
         assert errors == []
     finally:
         browser.close()
