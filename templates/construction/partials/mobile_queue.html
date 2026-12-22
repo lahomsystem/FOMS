@@ -94,7 +94,15 @@
            — 화면도 한 술어(can_act_construction)로만 그린다. 권한이 없으면 버튼 대신
            단계 배지만 남긴다(눌러도 403 받을 버튼 0). #}
         {% set _can_cons = can_act_construction|default(false) %}
-        {% if o.stage == '시공대기' %}
+        {% if o.stage in ('시공대기', '시공중') and flag_remake|default(false) and o.remake %}
+          {#- 열린 재시공이 있으면 서버가 [시공 완료] · [시공 불가]를 막는다. 새 폰 카드와 같이 단추 대신 상태만 보인다
+              (사장님 2026-12-19 "완료준비 버튼이 있는건 좀 이상하지 않나?"). 재방문 날부터는 [시공 완료]만 둔다. -#}
+          {% if _can_cons and o.remake.visit_date and o.remake.visit_date <= _c_today %}
+            {% set task_action = {'label': '시공 완료', 'icon': 'fas fa-check', 'data_action': 'completeConstruction', 'button_class': 'erp-construction-action'} %}
+          {% else %}
+            {% set task_action = {'label': '재시공 중', 'icon': 'fas fa-rotate-right', 'badge_only': true, 'button_class': 'foms-construction-status'} %}
+          {% endif %}
+        {% elif o.stage == '시공대기' %}
           {% if _can_cons %}
             {% set task_action = {'label': '시공 시작', 'icon': 'fas fa-play', 'data_action': 'startConstruction', 'button_class': 'erp-construction-action'} %}
           {% else %}
