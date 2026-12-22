@@ -57,6 +57,7 @@ from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.shipment.item_workers import apply_order_workers, is_split, order_names
 from foms.services.shipment.separate_install import separate_map
+from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.shipment.main_installers import keep_main_on_change
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.as_log import append_system_log
@@ -1036,6 +1037,11 @@ def update_order_field_from_payload(
                     shipment["construction_workers"] = workers
                 # AS 를 받은 주문에서 시공자를 바꾸면 바꾸기 전 이름을 본 시공자 칸에 남긴다(아직 비었을 때만).
                 keep_main_on_change(old_sd_snapshot, structured_data)
+                # 접수 뒤 열린 AS 차수가 있으면 새 기사 이름을 그 차수 이력에 이어 붙인다(AS 탭 길).
+                note_assign_on_change(
+                    old_sd_snapshot, structured_data, at=now_utc_naive().isoformat(),
+                    by_id=getattr(user, "id", None), by=str(getattr(user, "name", None) or username or ""),
+                    via="as_tab")
                 structured_changed = True
             elif field == "manager_name":
                 # MULTI-MGR-01: "김의종, 한용희" 처럼 여러 명이 오면 첫 사람이 대표다.

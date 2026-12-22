@@ -49,7 +49,10 @@ from foms.services.orders.sales_delivery_link import LINK_PATH as _SALES_DELIVER
 from foms.services.orders.sales_delivery_link import METHOD_KEY as _SALES_DELIVERY_METHOD_KEY
 from foms.services.orders.sales_delivery_link import PARCEL_KEY as _SALES_DELIVERY_PARCEL_KEY
 from foms.services.orders.stage_override import normalize_main_stage
-from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, pop_item_workers
+from foms.services.orders.as_assignees import (
+    OPENED_BY_NAME_KEY, VIA_REGISTER, append_assignee, seal_assignees,
+)
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, clean_names, pop_item_workers
 from foms.services.shipment.main_installers import WROTE_MAIN_KEY, remember_main
 from foms.services.orders.state_axes import (
     AS_VALUES,
@@ -463,7 +466,7 @@ def resync_completed_cycle_billing(sd: Dict[str, Any]) -> bool:
 def _issue_new_cycle(
     sd: Dict[str, Any], *, content: str, shipping: Optional[str],
     received_date: Optional[str], recurrence: bool, actor_user_id: int,
-    now: datetime.datetime,
+    now: datetime.datetime, actor_name: str = "",
 ) -> Dict[str, Any]:
     """새 RECEIVED cycle 을 발급해 current 로 세운다(직전 cycle 비용 봉인 포함).
 
@@ -474,7 +477,8 @@ def _issue_new_cycle(
     Args:
         sd: 잠긴 row 의 structured_data 사본. content: 접수 원문(검증 완료).
         shipping: 상차일(``YYYY-MM-DD``|None). received_date: 접수일(KST, 없으면 오늘).
-        recurrence: 재발 표식. actor_user_id: 접수자. now: 발급 시각.
+        recurrence: 재발 표식. actor_user_id: 접수자. now: 발급 시각. actor_name: 접수한 사람 이름
+            (``opened_by_name`` 으로 봉인 — 나중에 사람 이름이 바뀌어도 그때 이름이 남는다).
 
     Returns:
         발급된 cycle dict.
@@ -487,9 +491,12 @@ def _issue_new_cycle(
     if existing is not None and cycle_status(existing) in (AS_RECEIVED, AS_IN_PROGRESS):
         raise ASCycleError("이미 진행 중인 AS 접수가 있습니다.")
     _seal_billing_snapshot(sd, existing)
+    # 직전 차수가 맡았던 기사를 접수가 시공자 칸을 덮기 전에 굳힌다(이력 한 줄 §3.5).
+    seal_assignees(sd, existing, at=now.isoformat(), by_id=actor_user_id, by=actor_name)
     cycle_id = str(uuid.uuid4())
     cycle = {
         "cycle_id": cycle_id, "opened_at": now.isoformat(), "opened_by": actor_user_id,
+        OPENED_BY_NAME_KEY: actor_name or "",
         "initial_content": content, "initial_shipping_date": shipping,
         "received_date": received_date or _today_str(), "recurrence": bool(recurrence),
         "classification": {f: False for f in CLASSIFICATION_FIELDS}, "transitions": [],
@@ -586,13 +593,53 @@ def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False)
     return not workers_kept_stage(order)
 
 
+def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, names: Any = None) -> Optional[List[str]]:
+    """새 AS 건 접수 뒤의 시공자 칸 — 바꿀 게 없으면 None. 접수 API · 원장 투영 · 서비스가 같은 함수를 쓴다.
+
+    사무실 접수 창에서 AS 기사를 골랐으면(``names``) 칸을 비우는 대신 그 이름을 넣는다(2026-12-22). 안 골랐으면 지금처럼
+    :func:`clears_workers_on_register` 규칙대로 비운다. 시공이 남은 단계의 접수 · 시공팀 현장 접수(``keep``)는
+    이름을 골라도 칸을 건드리지 않는다(남은 시공일의 시공자 · 접수한 기사 본인을 지킨다).
+    """
+    if keep or not isinstance(shipment, dict) or workers_kept_stage(order):
+        return None
+    chosen = clean_names(names)
+    if chosen:
+        return None if chosen == clean_names(shipment.get("construction_workers")) else chosen
+    return [] if clears_workers_on_register(order, shipment, keep=keep) else None
+
+
 # --------------------------------------------------------------------------- #
 # canonical AS command
 # --------------------------------------------------------------------------- #
+def _apply_register_workers(
+    order: Order, shipment: Dict[str, Any], cycle: Dict[str, Any], prior: Dict[str, Any], *,
+    keep: bool, names: Any, now: datetime.datetime, actor_user_id: int,
+) -> None:
+    """AS 접수 때 시공자 칸 · 품목 칸 · 본 시공자 칸 · 차수 맡은 기사를 한 번에 적는다(register_as_cycle 의 한 조각)."""
+    # AS 줄의 시공자 칸은 비워서 시작한다(사장님 2026-11-23 — AS 는 원래 시공자가 갈 수도, 다른 시공자 · AS 기사가
+    # 갈 수도 있다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.1). 비우기 전 값은 prior 에 남겨
+    # 접수 취소(as_cycle_cancel)가 되돌린다.
+    planned = register_workers_plan(order, shipment, keep=keep, names=names)
+    if planned is not None:
+        before = copy.deepcopy(shipment.get("construction_workers"))
+        prior["construction_workers"] = {"before": before, "after": copy.deepcopy(planned)}
+        shipment["construction_workers"] = copy.deepcopy(planned)
+        # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(제품별 시공자 §5.4 — 접수 취소가 둘 다 되돌린다).
+        items_before = pop_item_workers(shipment)
+        if items_before is not None:
+            prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
+        # 본 시공자 칸 — 처음 바꿀 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
+        if remember_main(shipment, before, items_before, cycle.get("received_date")):
+            prior[WROTE_MAIN_KEY] = True
+        if planned:  # 접수 창에서 고른 AS 기사 — 이 차수의 첫 맡은 기사
+            append_assignee(cycle, planned, at=now.isoformat(), by_id=actor_user_id,
+                            by=str(cycle.get(OPENED_BY_NAME_KEY) or ""), via=VIA_REGISTER)
+
+
 def register_as_cycle(
     session: Session, *, order_id: int, actor_user_id: int, as_content: str,
     shipping_scheduled_date: Optional[str] = None, source_screen: Optional[str] = None,
-    received_date: Optional[str] = None, construction_worker_name: Optional[str] = None,
+    received_date: Optional[str] = None, as_worker_names: Any = None,
     recurrence: bool = False,
     scope_hash: str, request_hash: str, now: Optional[datetime.datetime] = None,
     idempotency_key: Optional[str] = None, expected_version: Optional[int] = None,
@@ -604,8 +651,9 @@ def register_as_cycle(
     current cycle 이 열려 있으면(RECEIVED/IN_PROGRESS) 중복 접수로 거부(409). 완료된 이전
     cycle 은 이력으로 남고 새 cycle 이 append 된다. main stage 는 건드리지 않는다.
     ``received_date`` 는 endpoint 가 KST 로 계산해 넘긴다(get_today_kst monkeypatch 존중);
-    ``construction_worker_name`` 은 더 쓰지 않는다(2026-11-23 — 접수는 시공자 칸에 이름을 넣지 않고,
-    시공이 끝난 주문이면 비운다: :func:`clears_workers_on_register`). 호출부 호환을 위해 인자만 남긴다.
+    ``as_worker_names`` 는 사무실 접수 창에서 고른 AS 기사 이름들(선택) — 고르면 시공자 칸을 비우는 대신 그 이름을
+    넣고 차수 이력(``assignees``)에 적는다. 안 고르면 시공이 끝난 주문의 칸을 비운다(2026-11-23:
+    :func:`clears_workers_on_register`). 규칙 전문은 :func:`register_workers_plan`.
     ``recurrence`` 는 "같은 하자의 재발"이라는 접수 표식으로 cycle core 에 봉인된다.
     ``keep_workers`` 는 :func:`clears_workers_on_register` 의 ``keep`` 으로 그대로 간다(시공팀 접수 — 닫기 전 단계 판정).
 
@@ -628,7 +676,7 @@ def register_as_cycle(
         """새 cycle 발급 → endpoint 부수 기록 순서(부수 기록이 새 건 id 로 스탬프된다)."""
         cycle = _issue_new_cycle(
             sd, content=content, shipping=shipping, received_date=received_date,
-            recurrence=recurrence, actor_user_id=actor_user_id, now=now,
+            recurrence=recurrence, actor_user_id=actor_user_id, now=now, actor_name=_user_name(session, actor_user_id),
         )
         # 부수 기록(sd_hook)이 비용 판정을 다시 심기 전에 주문당 한 칸 값들을 남긴다.
         cycle[PRE_REGISTER_KEY] = _pre_register_sd_values(sd)
@@ -648,22 +696,9 @@ def register_as_cycle(
             as_completed_date=_text_or_none(order.as_completed_date),
         )
         shipment["as_content"] = content
-        # AS 줄의 시공자 칸은 비워서 시작한다(사장님 2026-11-23 — AS 는 원래 시공자가 갈 수도, 다른 시공자 · AS 기사가
-        # 갈 수도 있다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.1). 비우기 전 값은 prior 에 남겨
-        # 접수 취소(as_cycle_cancel)가 되돌린다.
-        if clears_workers_on_register(order, shipment, keep=keep_workers):
-            prior["construction_workers"] = {
-                "before": copy.deepcopy(shipment.get("construction_workers")),
-                "after": [],
-            }
-            shipment["construction_workers"] = []
-            # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(제품별 시공자 §5.4 — 접수 취소가 둘 다 되돌린다).
-            items_before = pop_item_workers(shipment)
-            if items_before is not None:
-                prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
-            # 본 시공자 칸 — 처음 비울 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
-            if remember_main(shipment, prior["construction_workers"]["before"], items_before, cycle.get("received_date")):
-                prior[WROTE_MAIN_KEY] = True
+        # AS 줄의 시공자 칸 — 규칙 전문은 :func:`_apply_register_workers`(접수 취소가 prior 로 되돌린다).
+        _apply_register_workers(order, shipment, cycle, prior, keep=keep_workers, names=as_worker_names,
+                                now=now, actor_user_id=actor_user_id)
         _apply_classification_projection(sd, cycle)
         order.as_received_date = cycle.get("received_date")
         # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
@@ -813,6 +848,7 @@ def complete_as_cycle(
         # (shipment.as_billing)은 다음 건이 열리면 덮여 지난 건 복원이 불가능하다.
         cycle["completed_date"] = done
         _seal_billing_snapshot(sd, cycle)
+        seal_assignees(sd, cycle, at=now.isoformat(), by_id=actor_user_id, by=_user_name(session, actor_user_id))
         order.as_completed_date = done
         return {"command": "AS_COMPLETE", "cycle_id": cycle.get("cycle_id"), "to": AS_COMPLETED}
 
@@ -1010,6 +1046,14 @@ def _text_or_none(value: Any) -> Optional[str]:
     return text or None
 
 
+def _user_name(session: Session, user_id: Optional[int]) -> str:
+    """사람 이름(없으면 빈 글) — 차수에 접수한 사람 이름을 봉인할 때 쓴다."""
+    if not user_id:
+        return ""
+    user = session.get(User, user_id)
+    return str(getattr(user, "name", "") or "")
+
+
 def _pre_register_sd_values(sd: Dict[str, Any]) -> Dict[str, Any]:
     """새 건 접수가 덮기 전의 주문당 한 칸 값(비용 판정 · 전달 배정) — 접수 취소가 이 값으로 되돌린다.
 
@@ -1042,6 +1086,7 @@ __all__ = [
     "cycle_status",
     "project_current_as_cycle",
     "register_as_cycle",
+    "register_workers_plan",
     "schedule_as_cycle",
     "unschedule_as_cycle",
     "start_as_cycle",

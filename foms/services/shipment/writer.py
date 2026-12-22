@@ -32,6 +32,8 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional
 
+from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.structured_data_readers import strip_worker_name_digits
 from foms.services.shipment.item_load import ITEM_LOAD_KEY
@@ -182,7 +184,8 @@ def normalize_item_workers_payload(raw: Any) -> Dict[str, List[str]]:
 
 
 def apply_shipment_settings(structured_data: Any, payload: Any,
-                            sep_map: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+                            sep_map: Optional[Dict[str, str]] = None,
+                            actor: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """structured_data 의 shipment 블록에 출고 설정 patch 를 적용한다.
 
     ``structured_data`` 를 deepcopy 하여 ``shipment`` 블록에 정규화된 설정만 병합해
@@ -196,6 +199,8 @@ def apply_shipment_settings(structured_data: Any, payload: Any,
         payload: 요청 JSON.
         sep_map: 별도 시공 상자 지도(``separate_install.separate_map``) — 품목 칸을 쓸 때 우리 이름 · 별도 이름을 가른다.
             안 넘기면 모두 우리 이름으로 본다.
+        actor: 저장한 사람 ``{"id": 사용자 id, "name": 이름}``. 주면 접수 뒤 시공자 칸이 바뀐 것을 열린 AS 차수의
+            맡은 기사 이력에 이어 붙인다(``as_assignees.note_assign_on_change``, via=shipment). 안 주면 안 붙인다.
 
     Returns:
         설정이 반영된 새 ``structured_data`` dict.
@@ -213,6 +218,9 @@ def apply_shipment_settings(structured_data: Any, payload: Any,
         set_item_workers(sd, normalize_item_workers_payload(payload.get(ITEM_WORKERS_KEY)), sep_map)
     # AS 를 받은 주문에서 시공자를 바꾸면 바꾸기 전 이름을 본 시공자 칸에 남긴다(아직 비었을 때만 — main_installers).
     keep_main_on_change(structured_data, sd)
+    if actor is not None:
+        note_assign_on_change(structured_data, sd, at=now_utc_naive().isoformat(), by_id=actor.get("id"),
+                              by=str(actor.get("name") or ""), via="shipment")
     if isinstance(payload, dict) and "as_note" in payload:
         text = str(payload.get("as_note") or "").replace("\r\n", "\n").strip()[:AS_NOTE_MAX]
         if text:
