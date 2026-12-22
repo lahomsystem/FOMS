@@ -64,7 +64,7 @@
       {% set _imgs = order.drawing_files | selectattr('kind', 'equalto', 'image') | list %}
       {% set _files = order.drawing_files | rejectattr('kind', 'equalto', 'image') | list %}
       {% set _as_imgs = _imgs | selectattr('view_only') | list %}
-      {% if order.is_as and not order.as_drawing_count %}<p class="foms-print__dwg-note" data-foms-print-as>AS 내용{{ '\n' if '\n' in (order.as_content or '') else ' · ' }}{{ order.as_content or 'AS 도면도 AS 내용도 아직 없어요' }}</p>{% endif %}
+      {% if order.is_as and (order.as_content or not order.as_drawing_count) %}{# 시트 띠와 같은 규칙 — AS 도면이 있어도 내용을 찍는다(사장님 2026-12-22 "종이에도 넣기") #}<p class="foms-print__dwg-note" data-foms-print-as>AS 내용{{ '\n' if '\n' in (order.as_content or '') else ' · ' }}{{ order.as_content or 'AS 도면도 AS 내용도 아직 없어요' }}</p>{% endif %}
       <p class="foms-print__dwg-note">도면 {{ (_imgs | length) - (_as_imgs | length) }}장{% if _as_imgs %} · AS 도면 {{ _as_imgs | length }}장{% endif %}{% if _files %} · 파일 {{ _files | map(attribute='label') | join(', ') }}(종이엔 안 나와요){% endif %}</p>
     </section>
 
