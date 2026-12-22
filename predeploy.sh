@@ -37,6 +37,6 @@ echo "[predeploy] Migrations complete."
 # 2분 넘게 걸리면 멈춘다 — 남은 줄은 밤 cron 이 채우고, 다 채워지기 전엔 앱이 옛 검색 조건으로 찾는다.
 python tools/ops/backfill_erp_search_text.py --apply --max-seconds 120 || echo "[predeploy] search text backfill skipped"
 
-# WDPlanner V2 컬럼 보정 (alembic_version 불일치 복구)
-python tools/ops/ensure_schema.py
-echo "[predeploy] Schema ensure complete."
+# 옛 WDPlanner V2 칸 보정(tools/ops/ensure_schema.py)은 2026-12-22 걷어 냈다 — alembic 밖 ALTER 가
+# 배포마다 designer 표 다섯 개에 ACCESS EXCLUSIVE 잠금을 걸었다. 운영 · 스테이징 모두 칸 5개가 있고
+# alembic_version 이 머리(menuchoice_01)인 것을 읽기 전용으로 확인했다. 칸은 사슬의 designer_* 마이그레이션이 만든다.
