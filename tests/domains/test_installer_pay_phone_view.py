@@ -50,7 +50,7 @@ def _setup(app, *, worker="가가", level="all", phone="", pay_day=None):
     payload = settings_payload()
     for w in payload["workers"]:
         w["user_id"] = user.id if w["name"] == worker else None
-    payload.update(phone_visibility=level, office_phone=phone, pay_day=pay_day)
+    payload.update(phone_level=level, office_phone=phone, pay_day=pay_day)
     resp = client.put(f"{URL}/settings", json={"base_version": 0, "settings": payload})
     assert resp.status_code == 200, resp.get_json()
     return client, user

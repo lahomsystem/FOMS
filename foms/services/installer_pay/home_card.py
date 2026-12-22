@@ -11,6 +11,7 @@ from typing import Any, Optional
 from foms.services import datetime_kst
 from foms.services.construction.as_installer import account_as_installer
 from foms.services.installer_pay import phone_view
+from foms.services.installer_pay.settings_phone import linked_names_from_value, phone_is_hidden
 from foms.services.installer_pay.statements import is_month_closed
 
 logger = logging.getLogger(__name__)
@@ -19,20 +20,9 @@ PAY_PAGE_ENDPOINT = "installer_pay_web.my_installer_pay"
 
 
 def linked_worker_name(db: Any, user_id: int) -> Optional[str]:
-    """설정 기사님 줄 가운데 이 계정(user_id)이 붙은 기사님 이름. 없으면 ``None``."""
+    """이 계정(user_id)이 붙은 기사님 이름. 안 붙었거나 설정에서 폰을 막아 두었으면 ``None``."""
     value = phone_view.settings_value(db)
-    workers = value.get("workers") if isinstance(value, dict) else None
-    for worker in workers if isinstance(workers, list) else []:
-        if not isinstance(worker, dict):
-            continue
-        try:
-            same = int(worker.get("user_id")) == int(user_id)
-        except (TypeError, ValueError):
-            continue
-        name = str(worker.get("name") or "").strip()
-        if same and name:
-            return name
-    return None
+    return None if phone_is_hidden(value) else linked_names_from_value(value).get(int(user_id))
 
 
 def _card(db: Any, user_id: int, name: str) -> Optional[dict[str, Any]]:

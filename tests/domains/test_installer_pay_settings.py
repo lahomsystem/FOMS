@@ -273,24 +273,24 @@ def test_migration_file_has_no_price_numbers_text():
 # 기사님 폰 칸 두 개 · 달 결과 기억
 # --------------------------------------------------------------------------- #
 def test_phone_fields_default_save_and_reread(app):
-    assert ips.default_settings()["phone_visibility"] == "all" and ips.default_settings()["office_phone"] == ""
+    assert ips.default_settings()["phone_level"] == "hidden" and ips.default_settings()["office_phone"] == ""
     uid = _make_user()
-    ips.save_settings(db_session, _payload(phone_visibility="basic", office_phone=" 02-123-4567 "),
+    ips.save_settings(db_session, _payload(phone_level="basic", office_phone=" 02-123-4567 "),
                       base_version=0, actor_user_id=uid)
     db_session.commit()
     _version, value = ips.load_settings(db_session)
-    assert value["phone_visibility"] == "basic" and value["office_phone"] == "02-123-4567"
+    assert value["phone_level"] == "basic" and value["office_phone"] == "02-123-4567"
     # 화면이 두 칸을 안 보내면 저장돼 있던 값을 지킨다.
     ips.save_settings(db_session, _payload(), base_version=1, actor_user_id=uid)
     db_session.commit()
     _version, value = ips.load_settings(db_session)
-    assert value["phone_visibility"] == "basic" and value["office_phone"] == "02-123-4567"
+    assert value["phone_level"] == "basic" and value["office_phone"] == "02-123-4567"
 
 
-@pytest.mark.parametrize("raw", ["", "ALL", "엉뚱", None, 5, "전부"])
-def test_phone_visibility_unknown_value_is_all(app, raw):
-    saved = ips.normalize_settings(db_session, _payload(phone_visibility=raw))
-    assert saved["phone_visibility"] == ("all")
+@pytest.mark.parametrize("raw", ["", "모두", "엉뚱", None, 5, "전부"])
+def test_phone_level_unknown_value_is_hidden(app, raw):
+    saved = ips.normalize_settings(db_session, _payload(phone_level=raw))
+    assert saved["phone_level"] == "hidden"
 
 
 @pytest.mark.parametrize("bad", ["02-abc", "0" * 21, "010)1234", "+82 10"])
