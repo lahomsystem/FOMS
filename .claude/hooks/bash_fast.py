@@ -37,6 +37,16 @@ _CHECKED = frozenset({"cd", "rg", "find", "sed", "awk", "sort", "uniq", "date", 
 
 _GIT_READ = frozenset({
     "log", "show", "diff", "status", "rev-parse", "ls-files", "cat-file", "blame", "merge-base", "describe",
+    "grep", "ls-tree",
+})
+# 다른 프로그램을 부르는 옵션(`--ext-diff` · `git grep -O` 이 편집기를 띄움 등).
+_GIT_READ_BAD = ("--output", "--ext-diff", "-O", "--open-files-in-pager")
+# `git fetch` — 원격 추적 가지(refs/remotes)와 FETCH_HEAD 만 바꾸고 작업 파일은 건드리지 않는다(12-22, 읽기 git 명령의
+# 빠른 길 놓침 2,062번 가운데 823번이 fetch). 내 가지를 옮기는 `src:dst` · `+` 와 명령을 부르는 `--upload-pack` ·
+# 하위 저장소 작업 파일을 바꾸는 `--recurse-submodules` 등은 이 목록 밖이라 예전 길로 간다.
+_GIT_FETCH_FLAGS = frozenset({
+    "-q", "--quiet", "-v", "--verbose", "-p", "--prune", "-P", "--prune-tags", "-t", "--tags", "-n", "--no-tags",
+    "--all", "--dry-run", "--no-recurse-submodules",
 })
 _GIT_BRANCH_FLAGS = frozenset({
     "--list", "-l", "-a", "--all", "-v", "-vv", "--verbose", "-r", "--remotes", "--show-current",
@@ -194,7 +204,10 @@ def _git_ok(args: list[str]) -> bool:
         return False
     sub, rest = args[i], args[i + 1:]
     if sub in _GIT_READ:
-        return not any(r.startswith(("--output", "--ext-diff")) for r in rest)
+        return not any(r.startswith(_GIT_READ_BAD) for r in rest)
+    if sub == "fetch":
+        return all(r in _GIT_FETCH_FLAGS if r.startswith("-") else not (":" in r or r.startswith("+"))
+                   for r in rest)
     if sub == "branch":
         return _git_branch_ok(rest)
     if sub == "remote":
