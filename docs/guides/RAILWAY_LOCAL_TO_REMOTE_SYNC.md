@@ -218,25 +218,12 @@ railway run python scripts/ops/railway_bootstrap.py
 
 ---
 
-## 6. 프로덕션 로그인 불가 시 admin 비밀번호 재설정 (admin / admin1234)
+## 6. 프로덕션 로그인 불가 시 admin 비밀번호 재설정
 
-원격(프로덕션)에서 **admin** 계정으로 로그인이 안 될 때, 로컬 PC에서 **프로덕션 Postgres**에 접속해 비밀번호만 **admin1234** 로 바꿀 수 있습니다.
+원격(프로덕션)에서 **admin** 계정으로 로그인이 안 될 때, 로컬 PC에서 **프로덕션 Postgres**에 접속해 비밀번호를 새로 정할 수 있습니다.
 
-1. **Railway 프로덕션 Postgres Public URL** 확보  
-   - [Railway 프로젝트](https://railway.com/project/cbe0af66-875b-460c-88f6-780dd705f45c) → **Postgres** 서비스 → **Connect** → **Public** 연결 URL 복사 (호스트가 `*.proxy.rlwy.net` 형태).
-
-2. **PowerShell에서 환경변수 설정 후 스크립트 실행** (프로젝트 루트):
-   ```powershell
-   $env:RAILWAY_PUBLIC_DATABASE_URL = "postgresql://postgres:비밀번호@호스트:포트/railway"
-   # 옛 railway_reset_admin.py 는 지웠음(2026-12-06, git 기록에 남아 있음)
-   ```
-   - `RAILWAY_PUBLIC_DATABASE_URL` 에 위에서 복사한 **전체 URL**을 붙여넣습니다.
-   - 스크립트는 **admin** 사용자 비밀번호를 **admin1234** 로 설정합니다 (없으면 admin 계정 생성).
-
-3. 출력에 `OK - login with admin / admin1234` 가 나오면, 프로덕션 사이트에서 **ID: admin, PW: admin1234** 로 로그인해 보세요.
-
-**대안**: `DATABASE_URL` 을 프로덕션 Public URL로 설정한 뒤  
-`python scripts/ops/db_admin.py reset-admin --password admin1234` 로 실행해도 됩니다.
+1. Railway 의 Postgres 서비스에서 Public 연결 주소를 복사해 `DATABASE_URL` 환경변수에 넣는다.
+2. `python scripts/ops/db_admin.py reset-admin` 을 실행하고 새 비밀번호를 두 번 입력한다. 입력한 글자는 화면에 나오지 않고, 약한 비밀번호는 거부한다.
 
 ---
 
