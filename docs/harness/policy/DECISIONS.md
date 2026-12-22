@@ -10,6 +10,16 @@
 
 ---
 
+### [2026-12-22] 푸시 되돌리기는 사본부터, 커밋은 그 순간 적기, 설정 파일은 추적에서 빼기, 가드는 메인 폴더만 좁게 — 12-02 "가드는 그대로"의 두 줄을 바꿈
+- **결정**: ① `deploy_push.py` 는 rebase 가 멈추면 고쳐진 추적 파일의 사본을 `docs/harness/runtime/rebase-keep/` 에 먼저 남기고 `reset --merge` 로 되돌린다. 거절될 때만 `rebase --abort` 를 쓴다. ② git `post-commit` 훅이 커밋하는 순간 원장에 적는다(커밋 · revert = 만든 것, cherry-pick = 들여온 것, amend · rebase = 적지 않음). 원장 쓰기에 잠금을 걸고, smoke 앞에서도 남의 커밋을 검사한다. ③ `.claude/settings.local.json` 을 추적에서 뺀다. ④ 메인 폴더에서만 `stash drop/clear` · 가지를 옮기는 `reset` · 강제 `checkout/switch` · 폴더 전체 되돌리기를 묻는다. ⑤ 내 PC(127.0.0.1, 포트 5440~5499)의 `CREATE DATABASE` 한 문장과, 세션 폴더에서 파일 이름을 적은 `checkout --` 는 묻지 않는다.
+- **사장님 결정(글자 그대로)**: 「셋 다 설계서 쓰기 (추천)」 · 「둘 다 넣기 (추천)」 · 설계서를 보고: 「다섯 가지 모두 만들기 (추천)」 · ③을 운영에도: 「스테이징에서 확인한 뒤 운영에도 올리기 (추천)」 · 메인에서 커밋만 푸는 명령: 「묻기 (추천)」 · 스테이징에는: 「검토까지 마치면 바로 올리기 (추천)」
+- **왜**: 12-21 에 푸시 도구의 되돌리기가 다른 창이 고치던 `sentry_setup.py` 를 지웠다. 푸시 검사는 약 630번 가운데 122번 멈췄는데 모두 자기 창 커밋이었다. 설정 파일 하나 때문에 창들이 서로의 stash 를 꺼내거나 지웠다. DB 쓰기 물음 42건 가운데 38건, `checkout --` 물음 85건 가운데 69건이 헛물음에 가까웠다.
+- **바꾼 앞선 결정**: 2026-12-02 "지킬 것"의 `checkout --` · DB 쓰기를 위 두 꼴만 푼다. `docs/specs/2026-12-09-prod-readonly-probe_SPEC.md` 5절이 미룬 둘을 다룬다.
+- **지킬 것**: 운영에 닿는 명령의 물음은 그대로다. 세션 폴더에서도 `reset --hard` 는 묻는다. `git stash pop` 은 한 주 뒤 다시 세어 정한다.
+- **되돌리기**: 단위마다 커밋이 따로라 하나씩 revert 한다. post-commit 은 `.git/hooks/post-commit` 도 지운다. 설정 파일은 사본을 뜬 뒤 되돌린다.
+- **영향**: `tools/harness/{deploy_push,rebase_keep,pre_command_head,record_git_commit_ledger,session_commit_ledger,post_rewrite_hook,record_post_commit,session_worktree,guard_policy,shared_checkout_policy,narrow_allow_policy}.py`, `.gitignore`, `AGENTS.md` · 설계서 `docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md`
+- **키워드**: deploy_push, rebase abort, rebase-keep, post-commit, 커밋 원장, settings.local.json, guard_policy, stash drop, checkout --, CREATE DATABASE, 헛물음
+
 ### [2026-12-22] Claude 5.6 하네스 검토 뒤 정한 것 — 등급 표시를 지우고, 핫픽스 표시를 넓히고, 일 지키기를 다시 짓는다
 - **키워드**: 등급 표시, 등급제 폐기, 핫픽스, hotfix, 운영 승격, deploy_push, 커밋 원장, settings.local.json, guard_policy, orderkeep, 일 지키기 다시 짓기
 - **결정**(사장님 질문 창 답 글자 그대로): ① 등급 표시 「지침 줄과 시험까지 지우기 (추천)」 — `CLAUDE.md` 의 등급 줄, `docs/guides/LONG_TASK_PROMPTS.md` 의 표시 표 · 표시 규칙, 시험 `test_task_grade_marker_ssot_is_guide` 를 지웠다. 크기별 틀(① ~ ④)은 복사해 쓰는 본보기로 남긴다. ② 급한 고침 표시 「맨 앞 · 맨 끝, 한글 · 영어 모두 (추천)」 — 말씀 맨 앞이나 맨 끝의 `핫픽스` · `hotfix` 가 운영 승격 요청을 겸한다. 글 가운데에 지나가듯 나온 것은 아니다(12-06 "맨 앞이 `핫픽스`"를 넓힘). ③ 푸시 도구 · 커밋 원장 · `.claude/settings.local.json` 「셋 다 설계서 쓰기 (추천)」, 가드의 틈과 헛물음 「둘 다 넣기 (추천)」 — 설계서 `docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md` 를 먼저 쓰고 코드는 승인 뒤에 고친다. ④ 일 지키기 장치 "지금 바로 Opus max로 지시 시키기 장치를 분석하고 완벽하게 rebuild 해 봐" — 다시 짓는다. ⑤ 일 지키기를 고치던 다른 창에는 「제가 그 창에 알리기 (추천)」.
