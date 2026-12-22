@@ -25,8 +25,7 @@ from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.installer_pay.statements import is_month_closed
 from foms.services.orders.as_cancel_policy import user_may_cancel_as
 from foms.services.orders.as_cycle_cancel import cancel_as_cycle, open_drawing_round_blocks
-from foms.services.orders.as_cycle_service import AS_RECEIVED, current_cycle
-from foms.services.orders.as_cycle_status import cycle_status
+from foms.services.orders.as_cycle_service import AS_RECEIVED, current_cycle, cycle_status
 from foms.services.orders.item_construction_done import DONE_KEY, done_map
 from foms.services.orders.order_transition_service import COMMAND_REGISTRY, TransitionCommand, transition_order
 from foms.services.orders.remake_service import reproject
