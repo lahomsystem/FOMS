@@ -171,12 +171,16 @@ def _restore_overwritten(sd: Dict[str, Any], order: Order, prior: Optional[Dict[
     workers = prior.get("construction_workers")
     split = prior.get(ITEM_WORKERS_KEY) if isinstance(prior.get(ITEM_WORKERS_KEY), dict) else None
     untouched_items = split is None or not shipment.get(ITEM_WORKERS_KEY)
+    # 이 접수가 적은 본 시공자 칸 — 시공자 칸이 돌아왔거나, 칸은 그대로 두고 본 시공자만 적은 접수(같은 이름을 고름 ·
+    # 시공팀 현장 접수)면 지운다.
+    if prior.get(WROTE_MAIN_KEY) and not isinstance(workers, dict):
+        forget_main(shipment)
     if isinstance(workers, dict) and shipment.get("construction_workers") == workers.get("after") and untouched_items:
         if workers.get("before") is None:
             shipment.pop("construction_workers", None)
         else:
             shipment["construction_workers"] = copy.deepcopy(workers["before"])
-        if prior.get(WROTE_MAIN_KEY):  # 이 접수가 적은 본 시공자 칸 — 시공자 칸이 돌아왔으니 지운다.
+        if prior.get(WROTE_MAIN_KEY):
             forget_main(shipment)
         if split is not None and isinstance(split.get("before"), dict):
             shipment[ITEM_WORKERS_KEY] = copy.deepcopy(split["before"])

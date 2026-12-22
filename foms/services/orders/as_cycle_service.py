@@ -598,7 +598,8 @@ def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, name
 
     사무실 접수 창에서 AS 기사를 골랐으면(``names``) 칸을 비우는 대신 그 이름을 넣는다(2026-12-22). 안 골랐으면 지금처럼
     :func:`clears_workers_on_register` 규칙대로 비운다. 시공이 남은 단계의 접수 · 시공팀 현장 접수(``keep``)는
-    이름을 골라도 칸을 건드리지 않는다(남은 시공일의 시공자 · 접수한 기사 본인을 지킨다).
+    이름을 골라도 칸을 건드리지 않는다(남은 시공일의 시공자 · 접수한 기사 본인을 지킨다). 고른 이름이 지금 칸과
+    같아도 칸은 그대로(None)다 — 본 시공자 칸 · 차수 첫 기록은 :func:`register_first_assignees` 가 따로 정한다.
     """
     if keep or not isinstance(shipment, dict) or workers_kept_stage(order):
         return None
@@ -606,6 +607,20 @@ def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, name
     if chosen:
         return None if chosen == clean_names(shipment.get("construction_workers")) else chosen
     return [] if clears_workers_on_register(order, shipment, keep=keep) else None
+
+
+def register_first_assignees(order: Any, shipment: Any, *, keep: bool = False, names: Any = None) -> List[str]:
+    """새 AS 건 접수가 차수 첫 맡은 기사로 적을 이름(없으면 빈 목록) — 설계서 §3.2 표.
+
+    사무실 접수 창에서 고른 이름 — 지금 시공자 칸과 같은 이름이어도 적는다(고동일 시공 뒤 첫 AS 를 고동일에게 맡긴 건
+    "최초 고동일 › AS 고동일"). 시공팀 현장 접수(``keep`` — 닫고 접수)는 그 시공자 칸 이름. 시공이 아직 남은 단계면
+    아무것도 안 적는다(본 시공 사람들 칸이다). 이 목록이 있으면 본 시공자 칸도 접수 전 이름으로 적는다.
+    """
+    if not isinstance(shipment, dict) or workers_kept_stage(order):
+        return []
+    if keep:
+        return clean_names(shipment.get("construction_workers"))
+    return clean_names(names)
 
 
 # --------------------------------------------------------------------------- #
@@ -620,20 +635,24 @@ def _apply_register_workers(
     # 갈 수도 있다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.1). 비우기 전 값은 prior 에 남겨
     # 접수 취소(as_cycle_cancel)가 되돌린다.
     planned = register_workers_plan(order, shipment, keep=keep, names=names)
+    first = register_first_assignees(order, shipment, keep=keep, names=names)
+    before = copy.deepcopy(shipment.get("construction_workers"))
+    items_now = shipment.get(ITEM_WORKERS_KEY)
+    items_before = copy.deepcopy(items_now) if isinstance(items_now, dict) else None
     if planned is not None:
-        before = copy.deepcopy(shipment.get("construction_workers"))
         prior["construction_workers"] = {"before": before, "after": copy.deepcopy(planned)}
         shipment["construction_workers"] = copy.deepcopy(planned)
         # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(제품별 시공자 §5.4 — 접수 취소가 둘 다 되돌린다).
         items_before = pop_item_workers(shipment)
         if items_before is not None:
             prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
-        # 본 시공자 칸 — 처음 바꿀 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
-        if remember_main(shipment, before, items_before, cycle.get("received_date")):
-            prior[WROTE_MAIN_KEY] = True
-        if planned:  # 접수 창에서 고른 AS 기사 — 이 차수의 첫 맡은 기사
-            append_assignee(cycle, planned, at=now.isoformat(), by_id=actor_user_id,
-                            by=str(cycle.get(OPENED_BY_NAME_KEY) or ""), via=VIA_REGISTER)
+    # 본 시공자 칸 — 처음 적을 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
+    # 칸을 바꿀 때뿐 아니라 칸은 그대로인데 AS 기사가 정해진 접수(같은 이름을 고름 · 시공팀 현장 접수)도 적는다(§3.2).
+    if (planned is not None or first) and remember_main(shipment, before, items_before, cycle.get("received_date")):
+        prior[WROTE_MAIN_KEY] = True
+    if first:  # 이 차수의 첫 맡은 기사
+        append_assignee(cycle, first, at=now.isoformat(), by_id=actor_user_id,
+                        by=str(cycle.get(OPENED_BY_NAME_KEY) or ""), via=VIA_REGISTER)
 
 
 def register_as_cycle(
@@ -1086,6 +1105,7 @@ __all__ = [
     "cycle_status",
     "project_current_as_cycle",
     "register_as_cycle",
+    "register_first_assignees",
     "register_workers_plan",
     "schedule_as_cycle",
     "unschedule_as_cycle",

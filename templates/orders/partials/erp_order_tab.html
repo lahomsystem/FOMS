@@ -724,7 +724,7 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                         <label class="form-check-label" for="as-receive-recurrence">지난 건과 같은 증상이 또 생겼어요 <strong>(재발)</strong></label>
                     </div>
                 </div>
-                <div class="mb-3" id="as-receive-worker-wrap">
+                <div class="mb-3" id="as-receive-worker-wrap" data-kept-stages='{{ foms_as_worker_kept_stages()|tojson }}'>
                     <label class="form-label fw-bold" for="as-receive-worker-names">AS 기사</label>
                     <input type="text" class="form-control" id="as-receive-worker-names" list="as-receive-worker-options" autocomplete="off" lang="ko" placeholder="미정" data-erp-as-worker-input>
                     <datalist id="as-receive-worker-options"></datalist>

@@ -31,4 +31,14 @@ def order_as_owner_view(sd: Any) -> Dict[str, Any]:
     }
 
 
-__all__ = ["order_as_owner_view"]
+def as_worker_kept_stages() -> list[str]:
+    """AS 접수 창이 'AS 기사' 칸을 숨기는 단계 — 시공이 아직 남아 서버가 고른 이름을 안 적는 단계와 같은 묶음.
+
+    화면은 이 목록과 주문 단계를 견줘 칸을 숨긴다(서버 판정은 ``as_cycle_service.workers_kept_stage``).
+    """
+    from foms.services.orders.as_cycle_service import WORKERS_KEPT_ON_REGISTER_STAGE_CODES  # 무거운 묶음이라 늦게 읽는다
+
+    return list(WORKERS_KEPT_ON_REGISTER_STAGE_CODES)
+
+
+__all__ = ["as_worker_kept_stages", "order_as_owner_view"]
