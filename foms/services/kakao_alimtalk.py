@@ -34,6 +34,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import erp_deposit_amount_from_structured
 from foms.services.order_date_sync import _normalize_date_str
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
+from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE, OutboundMessageBlocked, ensure_recipient_allowed
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import Order, OrderEvent, User
 
@@ -451,8 +452,9 @@ def _solapi_send(
             문자로 가면 누를 버튼이 없어 쓸모가 없으므로 끈다(설계서 2026-10-20 Q4).
 
     Returns:
-        벤더 message id(없으면 group id). 실패는 예외로 올라온다.
+        벤더 message id(없으면 group id). 실패는 예외로 올라온다(시험 서버에서 막은 번호 포함).
     """
+    ensure_recipient_allowed(to)
     from solapi import SolapiMessageService
     from solapi.model import KakaoOption, RequestMessage
 
@@ -485,8 +487,9 @@ def _solapi_send_text(*, to: str, from_: str, text: str) -> str | None:
         text: 발송 본문(고정 문구 + 공유 URL — 단축 URL 금지).
 
     Returns:
-        벤더 message id(없으면 group id). 실패는 예외로 올라온다.
+        벤더 message id(없으면 group id). 실패는 예외로 올라온다(시험 서버에서 막은 번호 포함).
     """
+    ensure_recipient_allowed(to)
     from solapi import SolapiMessageService
     from solapi.model import RequestMessage
 
@@ -500,6 +503,8 @@ def _solapi_send_text(*, to: str, from_: str, text: str) -> str | None:
 
 def _classify_error(exc: BaseException) -> str:
     """벤더 예외를 이력 error 코드로 분류한다(스펙 §6.7, 미분류는 ``unknown``)."""
+    if isinstance(exc, OutboundMessageBlocked):  # 보내지 않았다 — 재시도 대상 아님
+        return BLOCKED_ERROR_CODE
     if isinstance(exc, (TimeoutError, OSError)):  # ConnectionError 포함
         return "network"
     text = " ".join(str(a) for a in (getattr(exc, "args", None) or (exc,))).lower()
