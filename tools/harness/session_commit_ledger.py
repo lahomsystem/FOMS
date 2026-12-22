@@ -5,17 +5,27 @@
 """
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
+import time
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable, Iterator
 
 from atomic_replace import replace_with_retry
 from paths import HARNESS_RUNTIME_DIR
 
 LEDGER_FILENAME = "session_commit_ledger.json"
+#: 원장을 고치려고 다른 창을 기다리는 한도(초). 넘으면 잠금 없이 쓰고 로그를 남긴다.
+LEDGER_LOCK_TIMEOUT_SECONDS = 5
+LEDGER_LOG_FILENAME = "session_commit_ledger.log"
+#: 고쳐 쓰려고 읽을 때 다시 읽는 횟수(처음 포함)와 쉬는 시간(초). 합쳐 1초쯤이다.
+_READ_ATTEMPTS = 20
+_READ_DELAY_SECONDS = 0.05
 
 
 def ledger_path(project_root: str) -> str:
@@ -51,6 +61,31 @@ def load_ledger(project_root: str) -> dict[str, Any]:
     return {"sessions": sessions}
 
 
+def _load_for_update(project_root: str) -> dict[str, Any] | None:
+    """고쳐 쓰려고 읽는다. 파일이 없을 때만 빈 원장이고, 끝내 못 읽으면 None(부르는 쪽은 쓰지 않는다).
+
+    `load_ledger` 처럼 못 읽은 것을 빈 원장으로 치면, 다른 프로그램이 잠깐 쥐고 있던 사이에 그 빈 원장을 저장해
+    모든 창의 기록이 사라진다(2026-12-22 검토). 짧게 다시 읽어 보고 그래도 안 되면 로그만 남긴다.
+    """
+    problem = ""
+    for attempt in range(_READ_ATTEMPTS):
+        if attempt:
+            time.sleep(_READ_DELAY_SECONDS)
+        try:
+            with open(ledger_path(project_root), encoding="utf-8") as handle:
+                data = json.load(handle)
+        except FileNotFoundError:
+            return _empty()
+        except (OSError, ValueError) as exc:  # ValueError = JSON 이 깨졌거나 UTF-8 이 아님
+            problem = f"{type(exc).__name__}: {exc}"
+            continue
+        if isinstance(data, dict) and isinstance(data.get("sessions"), dict):
+            return {"sessions": data["sessions"]}
+        problem = "sessions 칸이 없거나 꼴이 다릅니다"
+    _ledger_log(project_root, f"원장을 읽지 못해 적지 않았습니다({problem}). 계속 이러면 {LEDGER_FILENAME} 을 살펴보세요.")
+    return None
+
+
 def save_ledger(project_root: str, data: dict[str, Any]) -> None:
     """레저를 원자적으로 저장한다. 임시 파일은 같은 폴더에 고유한 이름으로 만들고, 실패하면 지운다."""
     path = ledger_path(project_root)
@@ -68,6 +103,89 @@ def save_ledger(project_root: str, data: dict[str, Any]) -> None:
         except OSError:
             pass
         raise
+
+
+def _ledger_log(project_root: str, message: str) -> None:
+    """원장 옆 로그에 한 줄 남긴다. 로그를 못 써도 원장 쓰기는 이어 간다."""
+    try:
+        path = os.path.join(project_root, HARNESS_RUNTIME_DIR, LEDGER_LOG_FILENAME)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(f"[{_now_iso()}] pid {os.getpid()} {message}\n")
+    except OSError:
+        pass
+
+
+def _lock_windows(path: str, timeout_s: float) -> Callable[[], None] | None:
+    """원장 파일마다 이름이 다른 뮤텍스를 잡고 푸는 함수를 돌려준다. 시간이 넘으면 None.
+
+    `push_lock.py` 와 같은 방식이다. 쥔 프로세스가 죽으면 운영체제가 바로 풀어 준다(WAIT_ABANDONED = 잡은 것).
+    """
+    from push_lock import _WAIT_ABANDONED, _WAIT_OBJECT_0, _WAIT_TIMEOUT, _kernel32  # type: ignore[import-not-found]
+
+    key = os.path.normcase(os.path.realpath(path)).replace("\\", "/")
+    name = "Local\\FOMS_COMMIT_LEDGER_" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+    k32 = _kernel32()
+    handle = k32.CreateMutexW(None, False, name)
+    if not handle:
+        raise OSError("뮤텍스를 만들지 못했습니다")
+    rc = k32.WaitForSingleObject(handle, int(timeout_s * 1000))
+    if rc not in (_WAIT_OBJECT_0, _WAIT_ABANDONED):
+        k32.CloseHandle(handle)
+        if rc == _WAIT_TIMEOUT:
+            return None
+        raise OSError(f"뮤텍스를 기다리다 오류가 났습니다(코드 {rc})")
+
+    def release() -> None:
+        k32.ReleaseMutex(handle)
+        k32.CloseHandle(handle)
+
+    return release
+
+
+def _lock_posix(path: str, timeout_s: float) -> Callable[[], None] | None:
+    """원장 옆 `.lock` 파일을 `flock` 으로 잡고 푸는 함수를 돌려준다. 시간이 넘으면 None.
+
+    파일은 남아도 잠금은 쥔 프로세스가 죽는 순간 풀린다(리눅스 CI 용).
+    """
+    import fcntl
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handle = open(f"{path}.lock", "a", encoding="utf-8")  # noqa: SIM115 - 푸는 함수가 닫는다
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)  # type: ignore[attr-defined]
+            return handle.close
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                handle.close()
+                return None
+            time.sleep(0.02)
+        except BaseException:
+            handle.close()
+            raise
+
+
+@contextlib.contextmanager
+def _ledger_lock(project_root: str) -> Iterator[bool]:
+    """원장 하나를 "읽고 고쳐 쓰는" 동안 다른 프로세스를 기다리게 한다. 잡았으면 True.
+
+    한도 안에 못 잡거나 잠금을 만들 수 없으면 예전처럼 잠금 없이 쓰게 두고(False) 로그를 남긴다.
+    """
+    release: Callable[[], None] | None = None
+    try:
+        lock = _lock_windows if sys.platform == "win32" else _lock_posix
+        release = lock(ledger_path(project_root), LEDGER_LOCK_TIMEOUT_SECONDS)
+        if release is None:
+            _ledger_log(project_root, f"{LEDGER_LOCK_TIMEOUT_SECONDS}초를 기다려도 앞 창이 안 끝나 잠금 없이 적습니다.")
+    except Exception as exc:  # noqa: BLE001 - 잠금이 고장 나도 기록은 한다
+        _ledger_log(project_root, f"잠금을 쓸 수 없어 잠금 없이 적습니다({type(exc).__name__}: {exc}).")
+    try:
+        yield release is not None
+    finally:
+        if release is not None:
+            release()
 
 
 def normalize_session_id(session_id: str | None) -> str:
@@ -95,7 +213,7 @@ def _same_dir(a: str, b: str) -> bool:
     return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
 
-def append_commit(project_root: str, session_id: str | None, sha: str, made_in: str | None = None) -> None:
+def append_commit(project_root: str, session_id: str | None, sha: str, made_in: str | None = None) -> bool:
     """세션 레저에 커밋 SHA 를 append 한다(중복 무시).
 
     파라미터:
@@ -104,22 +222,28 @@ def append_commit(project_root: str, session_id: str | None, sha: str, made_in: 
         sha: 커밋 해시(abbrev 허용).
         made_in: 실제로 커밋한 폴더. 이 원장이 놓인 폴더(project_root)와 다를 때만 엔트리 `made_in` 에 적는다
             (메인 원장만 읽어도 어느 작업 폴더에서 커밋했는지 알게 — 시안 비교 지문용).
+    반환:
+        원장에 적혔으면 True. 번호가 이상하거나 원장을 읽지 못해 적지 않았으면 False.
     """
     sha = _clean_sha(sha)
     if not sha:
-        return
+        return False
     sid = normalize_session_id(session_id)
-    data = load_ledger(project_root)
-    entry = data["sessions"].setdefault(sid, {"shas": [], "updated_at": _now_iso()})
-    shas: list[str] = list(entry.get("shas") or [])
-    if not any(_sha_match(existing, sha) for existing in shas):
-        shas.append(sha)
-    entry["shas"] = shas
-    if made_in and not _same_dir(made_in, project_root):
-        entry["made_in"] = {**(entry.get("made_in") or {}), sha: str(made_in)}
-    entry["updated_at"] = _now_iso()
-    data["sessions"][sid] = entry
-    save_ledger(project_root, data)
+    with _ledger_lock(project_root):
+        data = _load_for_update(project_root)
+        if data is None:
+            return False
+        entry = data["sessions"].setdefault(sid, {"shas": [], "updated_at": _now_iso()})
+        shas: list[str] = list(entry.get("shas") or [])
+        if not any(_sha_match(existing, sha) for existing in shas):
+            shas.append(sha)
+        entry["shas"] = shas
+        if made_in and not _same_dir(made_in, project_root):
+            entry["made_in"] = {**(entry.get("made_in") or {}), sha: str(made_in)}
+        entry["updated_at"] = _now_iso()
+        data["sessions"][sid] = entry
+        save_ledger(project_root, data)
+    return True
 
 
 def made_in(project_root: str, session_id: str | None) -> dict[str, str]:
@@ -131,25 +255,29 @@ def made_in(project_root: str, session_id: str | None) -> dict[str, str]:
     return {str(k).lower(): str(v) for k, v in raw.items() if k and v}
 
 
-def append_imported(project_root: str, session_id: str | None, sha: str) -> None:
-    """이 세션이 cherry-pick 으로 들여온 커밋을 적는다(중복 무시).
+def append_imported(project_root: str, session_id: str | None, sha: str) -> bool:
+    """이 세션이 cherry-pick 으로 들여온 커밋을 적는다(중복 무시). 적혔으면 True(`append_commit` 과 같다).
 
     ``shas``(이 세션이 만든 커밋)와 따로 둔다. 메인 체크아웃의 deploy 푸시 판정은 둘을 다 "이 세션 몫"으로 보지만,
     세션 worktree 의 세탁 검사(``all_known_shas`` — sync · "ledger 밖 커밋")와 승격 도구는 ``shas`` 만 본다.
     """
     sha = _clean_sha(sha)
     if not sha:
-        return
+        return False
     sid = normalize_session_id(session_id)
-    data = load_ledger(project_root)
-    entry = data["sessions"].setdefault(sid, {"shas": [], "updated_at": _now_iso()})
-    imported: list[str] = list(entry.get("imported") or [])
-    if not any(_sha_match(existing, sha) for existing in imported):
-        imported.append(sha)
-    entry["imported"] = imported
-    entry["updated_at"] = _now_iso()
-    data["sessions"][sid] = entry
-    save_ledger(project_root, data)
+    with _ledger_lock(project_root):
+        data = _load_for_update(project_root)
+        if data is None:
+            return False
+        entry = data["sessions"].setdefault(sid, {"shas": [], "updated_at": _now_iso()})
+        imported: list[str] = list(entry.get("imported") or [])
+        if not any(_sha_match(existing, sha) for existing in imported):
+            imported.append(sha)
+        entry["imported"] = imported
+        entry["updated_at"] = _now_iso()
+        data["sessions"][sid] = entry
+        save_ledger(project_root, data)
+    return True
 
 
 def session_imported_shas(project_root: str, session_id: str | None) -> list[str]:
@@ -235,15 +363,18 @@ def set_session_shas(project_root: str, session_id: str | None, shas: list[str])
         shas: 교체할 커밋 해시 목록. 빈 값·비 hex 는 append_commit 과
             동일 기준(_clean_sha)으로 걸러진다.
     반환:
-        없음(레저 파일을 갱신한다).
+        없음(레저 파일을 갱신한다. 읽지 못하면 그대로 두고 로그만 남긴다).
     """
     sid = normalize_session_id(session_id)
-    data = load_ledger(project_root)
-    data.setdefault("sessions", {})[sid] = {
-        "shas": [sha for sha in (_clean_sha(s) for s in shas) if sha],
-        "updated_at": _now_iso(),
-    }
-    save_ledger(project_root, data)
+    with _ledger_lock(project_root):
+        data = _load_for_update(project_root)
+        if data is None:
+            return
+        data.setdefault("sessions", {})[sid] = {
+            "shas": [sha for sha in (_clean_sha(s) for s in shas) if sha],
+            "updated_at": _now_iso(),
+        }
+        save_ledger(project_root, data)
 
 
 def owner_of(ledger: dict[str, Any], sha: str) -> tuple[str, str] | None:

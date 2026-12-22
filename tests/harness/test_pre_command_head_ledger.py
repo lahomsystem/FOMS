@@ -365,7 +365,7 @@ def test_cherry_pick_reflog_line_is_not_a_commit_this_session_made(repo, monkeyp
 
 
 def test_stale_pre_head_is_not_used_but_is_removed(repo) -> None:
-    """막힌 명령이 남긴 10분 넘은 파일은 쓰지 않는다(None → 옛 어림 방식)."""
+    """막힌 명령이 남긴 15분 넘은 파일은 쓰지 않는다(None → 옛 어림 방식)."""
     assert PRE.note_command_start(str(repo), SID, "git commit -m x", str(repo))
     (name,) = _pre_files(repo)
     path = repo / "docs" / "harness" / "runtime" / name
@@ -392,3 +392,47 @@ def test_blocked_command_leftover_is_overwritten_by_next_run(repo) -> None:
     assert PRE.note_command_start(str(repo), SID, command, str(repo))
     assert len(_pre_files(repo)) == 1
     assert _taken(repo, command) == new
+
+
+def test_pre_head_outlives_the_longest_command() -> None:
+    """명령은 10분까지 돈다. 거의 10분을 채운 명령의 커밋도 적히게 한도는 15분이다(설계서 2026-12-22 (가))."""
+    assert PRE.PRE_HEAD_MAX_USE_SECONDS == 900
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git commit -m "도움말 --help 를 고친다"',
+        "git commit -m 'x -h 추가'",
+        'git commit -m "--help"',
+        'git commit -m "첫 줄\n\n --help 는 그대로 둔다"',
+        "git commit -F - <<'EOF'\nfix: it's -h\n --help\nEOF",
+        "git commit -m \"$(cat <<'EOF'\nfix: it's\n --help 를 고친다\nEOF\n)\"",
+        "git commit -m x && python tools/deploy.py --help",
+        "ls -h; git commit -m x",
+    ],
+)
+def test_help_word_outside_git_commit_does_not_stop_recording(command) -> None:
+    assert RECORD.recorded_git_actions(command) == ("commit",)
+
+
+@pytest.mark.parametrize("command", ["git commit --help", "git commit -h | cat", "cd x && git -C y commit --help"])
+def test_asking_git_commit_for_help_is_not_recorded(command) -> None:
+    assert RECORD.recorded_git_actions(command) == ()
+
+
+def test_help_drops_only_its_own_part_of_the_command() -> None:
+    assert RECORD.recorded_git_actions("git commit --help && git merge side") == ("merge",)
+    assert RECORD.recorded_git_actions("git commit -m x && git commit --help") == ("commit",)
+
+
+def test_commit_whose_message_mentions_help_is_recorded(repo, monkeypatch) -> None:
+    """메시지에 ` --help` 가 있어도 진짜 커밋이 원장에 적힌다."""
+    start, post = _hooks(repo, monkeypatch, "helpmsg")
+    command = 'git commit -q -m "fix: --help 글을 고친다"'
+    (repo / "f2.txt").write_text("새 글", encoding="utf-8")
+    _git(repo, "add", "f2.txt")
+    _before(start, repo, command)
+    _git(repo, "commit", "-q", "-m", "fix: --help 글을 고친다")
+    _after(post, repo, command)
+    assert _shas(repo) == [_git(repo, "rev-parse", "HEAD").stdout.strip()]

@@ -24,7 +24,8 @@ PRE_HEAD_PREFIX = "pre_head_"
 #: 이보다 오래된 적어 둔 파일은 다음 적기 때 치운다(돈 뒤 훅이 못 불린 명령의 찌꺼기).
 PRE_HEAD_MAX_AGE_SECONDS = 24 * 3600
 #: 적은 지 이보다 오래된 파일은 읽어도 쓰지 않는다 — 막힌 명령이 남긴 옛 HEAD 가 나중 명령에 섞이지 않게(None → 옛 어림 방식).
-PRE_HEAD_MAX_USE_SECONDS = 600
+#: 명령은 10분까지 돌 수 있다. 한도도 10분이면 거의 10분을 채운 명령의 커밋을 놓쳐 15분으로 둔다(설계서 2026-12-22).
+PRE_HEAD_MAX_USE_SECONDS = 900
 
 
 def head_of(repo_root: str) -> str | None:
@@ -195,7 +196,7 @@ def note_command_start(
 def take_pre_state(
     project_root: str, session_id: str | None, command: str, *, now: float | None = None
 ) -> tuple[str, str | None] | None:
-    """적어 둔 ``(돌기 전 HEAD, 저장소 루트)`` 를 읽고 파일을 지운다. 없거나 깨졌거나 10분이 넘었으면 None.
+    """적어 둔 ``(돌기 전 HEAD, 저장소 루트)`` 를 읽고 파일을 지운다. 없거나 깨졌거나 15분이 넘었으면 None.
 
     HEAD 가 빈 글자면 그때 아직 커밋이 없던 저장소다. 저장소 루트는 앞 훅이 찾아 적어 둔 것이라 뒤 훅이 다시 찾지 않아도 된다.
     """

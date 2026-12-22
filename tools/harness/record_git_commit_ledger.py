@@ -7,6 +7,7 @@ import sys
 import time
 
 import git_dirs
+import post_rewrite_hook
 from effective_repo import _git
 
 #: reflog 로 "방금 커밋했다"를 인정하는 창(초). `git commit -q` 는 성공 출력이 없다.
@@ -19,13 +20,35 @@ _GIT_ACTION_RE = re.compile(
     r"""\bgit(?:\s+(?:-[Cc]\s+(?:"[^"]*"|'[^']*'|\S+)|--[\w-]+(?:=\S+)?))*\s+(commit|cherry-pick|revert|merge)\b"""
 )
 _HELP_RE = re.compile(r"\s(-h|--help)\b")
+#: `git cherry-pick --ff` 가 HEAD 만 옮긴 줄. git 이 `post-commit` 을 부르지 않는다.
+_FF_PICK = "cherry-pick: fast-forward"
+#: 명령 전 HEAD 를 모를 때 `post-commit` 훅이 깔려 있어도 적는 cherry-pick 은 위 줄뿐이라는 표시.
+_FF_PICK_ONLY = "cherry-pick --ff"
+#: rebase 가 도는 동안 HEAD reflog 에 남는 줄 — `rebase (start): …` · `pull --rebase … (finish): …`. 괄호 안이 단계다.
+_REBASE_LINE_RE = re.compile(r"(?:rebase|pull)\b.*? \((\w+)\): ")
+#: 아직 안 적힌 커밋이 있을 때 다른 창의 `post-commit` 을 기다리는 횟수와 간격(초). 합쳐 1초다.
+_OWNER_WAITS = 4
+_OWNER_WAIT_SECONDS = 0.25
+
+
+def _without_help_parts(text: str) -> str:
+    """도움말을 부르는 토막(`git commit --help`)을 뺀 명령. 낱말 하나가 통째로 `-h` · `--help` 일 때만 도움말로 친다.
+
+    따옴표 안의 글과 heredoc 본문(커밋 메시지)은 보지 않는다. 메시지에 ` --help` 가 있다고 커밋을 안 적던 것을
+    고쳤다(설계서 2026-12-22). 토막을 나누는 함수는 가드 것을 빌리고, 그 글자가 있을 때만 불러온다.
+    """
+    from guard_policy import _split_segments, _strip_heredoc_bodies, _tokenize  # type: ignore[import-not-found]
+
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    parts = _split_segments(_strip_heredoc_bodies(normalized))
+    return "\n".join(p for p in parts if not any(w.strip("()") in ("-h", "--help") for w in _tokenize(p)))
 
 
 def recorded_git_actions(command: str) -> tuple[str, ...]:
     """명령 안의 원장 기록 대상 git 동작(나온 순서, 중복 없음) — commit · cherry-pick · revert · merge."""
     text = command or ""
-    if _HELP_RE.search(text):  # 도움말/드라이런성 제외
-        return ()
+    if _HELP_RE.search(text):
+        text = _without_help_parts(text)
     return tuple(dict.fromkeys(m.group(1) for m in _GIT_ACTION_RE.finditer(text)))
 
 
@@ -124,6 +147,8 @@ def _reflog_kind(subject: str, actions: tuple[str, ...]) -> str | None:
     """reflog 한 줄(`%gs`)이 이 명령의 동작이 만든 것이면 ``"made"`` / ``"imported"``, 아니면 None."""
     if "cherry-pick" in actions and subject.startswith(("cherry-pick", "commit (cherry-pick)")):
         return "imported"
+    if _FF_PICK_ONLY in actions and subject == _FF_PICK:
+        return "imported"
     if "commit" in actions and subject.startswith("commit") and not subject.startswith("commit (cherry-pick)"):
         return "made"
     if "revert" in actions and subject.startswith("revert"):
@@ -162,6 +187,36 @@ def commits_since(
     made.reverse()
     imported.reverse()
     return made, imported
+
+
+def _rows_since(rows: list[_ReflogRow], pre_head: str) -> list[_ReflogRow] | None:
+    """``pre_head`` 뒤에 생긴 줄만(최근 것부터). 빈 글자면 전부, reflog 에서 못 찾으면 None."""
+    if not pre_head:
+        return rows
+    return next((rows[:i] for i, row in enumerate(rows) if row[0] == pre_head), None)
+
+
+def _outside_rebase(rows: list[_ReflogRow], count: int) -> list[_ReflogRow]:
+    """최근 ``count`` 줄에서 rebase 가 도는 동안 생긴 줄을 뺀 것. 바뀐 번호는 `post-rewrite` 가 잇는다.
+
+    멈춘 rebase 를 `git commit` 으로 풀면 그 줄은 보통 커밋과 똑같이 `commit:` 이라, 남의 커밋을 옮기다 풀어도 내가 만든
+    것처럼 보인다. rebase 는 앞 명령에서 시작했을 수 있으니 ``count`` 밖의 줄부터 차례로 읽어 온다. `rebase (finish)` ·
+    `(abort)` 말고 `checkout: moving from` 줄도 끝으로 본다 — 멈춘 rebase 를 잊거나 `--quit` 으로 버리고 다른 가지로
+    옮긴 뒤의 커밋은 적어야 한다.
+    """
+    kept: list[_ReflogRow] = []
+    inside = False
+    for index in range(len(rows) - 1, -1, -1):
+        subject = rows[index][2]
+        step = _REBASE_LINE_RE.match(subject)
+        if step:
+            inside = step.group(1) not in ("finish", "abort")
+        elif subject.startswith("checkout: moving from "):
+            inside = False
+        elif not inside and index < count:
+            kept.append(rows[index])
+    kept.reverse()
+    return kept
 
 
 def _legacy_shas(
@@ -217,14 +272,108 @@ def _split_amends(
         if sha not in olds:
             kept.append(sha)
             continue
-        if olds[sha] in made:  # 같은 명령에서 방금 만든 커밋을 바로 고친 것 — 내 것
-            kept.append(sha)
+        if olds[sha] in made:  # 같은 명령에서 방금 만든 커밋을 바로 고친 것 — 앞의 것이 내 것이면 내 것
+            if olds[sha] in kept:
+                kept.append(sha)
             continue
         owners = [owner_of(ledger, olds[sha]) for ledger in ledgers] if olds[sha] else []
         mine = next((o for o in owners if o and o[0] == me), None)
         if mine is not None:
             (imported if mine[1] == "imported" else kept).append(sha)
     return kept, imported
+
+
+def _left_for_command_hook(actions: tuple[str, ...]) -> tuple[str, ...]:
+    """`post-commit` 훅이 깔려 있고 명령 전 HEAD 를 모를 때 적을 것 — git 이 그 훅을 부르지 않는 동작만 남긴다.
+
+    부딪히지 않은 merge 와 `cherry-pick --ff` 다. 나머지는 커밋하는 순간 이미 적혔고(`record_post_commit.py`),
+    어디부터 이 명령이 한 일인지 모르는 채 어림하면 남이 한 커밋까지 내 것으로 적는다.
+    """
+    left = {"merge": "merge", "cherry-pick": _FF_PICK_ONLY}
+    return tuple(left[a] for a in actions if a in left)
+
+
+def _scan(
+    rows: list[_ReflogRow], since: list[_ReflogRow], actions: tuple[str, ...], hooked: bool
+) -> tuple[list[str], list[str]]:
+    """명령이 도는 동안 생긴 줄(``since``)에서 적을 후보 — ``(만든 것, 들여온 것)``.
+
+    `post-commit` 이 깔려 있으면(``hooked``) 그 훅이 적었어야 할 줄을 명령 글과 상관없이 모두 본다. `git revert --continue`
+    나 부딪힌 cherry-pick 을 끝낸 `git commit` 처럼 명령 글과 줄의 이름이 다른 것도 메우기 위해서다. git 이 그 훅을 부르지
+    않는 두 동작(부딪히지 않은 merge · `cherry-pick --ff`)은 명령에 그 동작이 있을 때만 본다.
+    """
+    if hooked:
+        since = _outside_rebase(rows, len(since))
+        if "cherry-pick" not in actions:
+            since = [row for row in since if row[2] != _FF_PICK]
+        actions = ("commit", "cherry-pick", "revert", *(a for a in actions if a == "merge"))
+    return commits_since("", "", actions, since) or ([], [])
+
+
+def _sort_by_owner(
+    session_id: str | None,
+    roots: list[str],
+    repo_root: str,
+    found: tuple[list[str], list[str]],
+    reflog: list[_ReflogRow] | None,
+    hooked: bool,
+) -> tuple[list[str], list[str], bool]:
+    """후보를 원장과 맞춰 본다 — ``(만든 것으로 적을 것, 들여온 것으로 적을 것, 아직 아무 데도 없는 것이 있나)``.
+
+    어느 원장에든 다른 창의 것으로 적혀 있으면 뺀다. `cherry-pick --ff` 만은 예외다. 남의 커밋으로 HEAD 를 옮긴 것이라
+    주인이 따로 있는 것이 당연하다. `post-commit` 이 깔려 있으면 모든 원장에 이미 내 것인 것도 빼고, 한쪽에만 있으면
+    다른 쪽에도 같은 칸으로 적게 한다. git 이 `post-commit` 을 부르지 않는 줄은 "아직 없는 것"으로 치지 않는다.
+    """
+    from session_commit_ledger import load_ledger, normalize_session_id, owner_of, sha_in_list  # type: ignore[import-not-found]
+
+    ledgers = [load_ledger(root) for root in roots]
+    me = normalize_session_id(session_id)
+    picked = {row[0] for row in reflog or [] if row[2] == _FF_PICK}
+    silent = picked | {row[0] for row in reflog or [] if "Merge made by" in row[2]}
+
+    def owners(sha: str) -> list[tuple[str, str]]:
+        return [owner for owner in (owner_of(ledger, sha) for ledger in ledgers) if owner]
+
+    made = [sha for sha in found[0] if all(owner[0] == me for owner in owners(sha))]
+    imported = [sha for sha in found[1] if sha in picked or all(owner[0] == me for owner in owners(sha))]
+    made, amended = _split_amends(session_id, roots, repo_root, made, reflog)
+    imported = [*imported, *amended]
+    if not hooked:
+        return made, imported, False
+
+    mine = [ledger["sessions"].get(me) or {} for ledger in ledgers]
+    fields: dict[str, str] = {}
+    lone = False
+    for sha, field in [*((s, "shas") for s in made), *((s, "imported") for s in imported)]:
+        held = [next((f for f in ("shas", "imported") if sha_in_list(sha, entry.get(f) or [])), None) for entry in mine]
+        if not all(held):
+            fields[sha] = next(filter(None, held), field)
+            lone = lone or (not any(held) and sha not in silent)
+    return [s for s, f in fields.items() if f == "shas"], [s for s, f in fields.items() if f == "imported"], lone
+
+
+def write_ledgers(
+    project_root: str, main_root: str | None, session_id: str | None, made: list[str], imported: list[str]
+) -> bool:
+    """커밋한 폴더와 메인 두 원장에 적는다 — 명령 뒤 훅과 `post-commit` 훅이 함께 쓴다. 모두 적혔으면 True."""
+    from session_commit_ledger import append_commit, append_imported  # type: ignore[import-not-found]
+
+    written = True
+    for root in _ledger_roots(project_root, main_root):
+        for sha in made:
+            written = append_commit(root, session_id, sha, made_in=project_root) and written
+        for sha in imported:
+            written = append_imported(root, session_id, sha) and written
+    return written
+
+
+def _ledger_roots(project_root: str, main_root: str | None) -> list[str]:
+    """적을 폴더들 — 커밋한 폴더, 그리고 다르면 메인."""
+    if main_root and os.path.normcase(os.path.abspath(main_root)) != os.path.normcase(
+        os.path.abspath(project_root)
+    ):
+        return [project_root, main_root]
+    return [project_root]
 
 
 def record_head_commit(
@@ -245,33 +394,35 @@ def record_head_commit(
     ``pre_head`` 는 명령이 돌기 전 HEAD(`pre_command_head`) — 있으면 그 뒤에 생긴 reflog 줄만 적고
     출력 글은 보지 않는다(실패한 명령 뒤 남의 커밋을 내 것으로 적던 것을 막는다, 2026-12-09).
     빈 글자는 "그때 커밋이 아직 없던 저장소"이고, None 이면 옛 방식으로 어림한다.
+
+    git `post-commit` 훅이 깔려 있어도 다시 훑는다. 창 번호가 없거나 파이썬을 못 찾으면 그 훅이 적지 못하는데, 여기서
+    메우지 않으면 그 커밋은 영영 빠진다(2026-12-22 검토). 이미 적힌 것은 건너뛰고, 아무 데도 없는 것이 있으면 다른
+    창의 훅이 적는 중일 수 있으니 1초까지 기다려 본 뒤 내 것으로 적는다. ``pre_head`` 를 모르면 어디부터 볼지 알 수
+    없으므로 git 이 그 훅을 부르지 않는 동작(부딪히지 않은 merge · `cherry-pick --ff`)만 적는다.
     """
     actions = recorded_git_actions(command)
     if not actions:
         return False
+    hooked = post_rewrite_hook.post_commit_installed(project_root)
     harness = os.path.join(main_root or project_root, "tools", "harness")
     if harness not in sys.path:
         sys.path.insert(0, harness)
-    from session_commit_ledger import append_commit  # type: ignore[import-not-found]
 
     reflog = _head_reflog(project_root)  # 한 훅 실행에서 한 번만 읽는다
-    scanned = commits_since(project_root, pre_head, actions, reflog) if pre_head is not None else None
-    made, imported = scanned if scanned is not None else _legacy_shas(project_root, actions, output, reflog)
-    roots = [project_root]
-    if main_root and os.path.normcase(os.path.abspath(main_root)) != os.path.normcase(
-        os.path.abspath(project_root)
-    ):
-        roots.append(main_root)
-    made, amended_imported = _split_amends(session_id, roots, project_root, made, reflog)
-    imported = [*imported, *amended_imported]
+    since = _rows_since(reflog, pre_head) if pre_head is not None and reflog is not None else None
+    if reflog is not None and since is not None:
+        found = _scan(reflog, since, actions, hooked)
+    else:
+        left = _left_for_command_hook(actions) if hooked else actions
+        found = _legacy_shas(project_root, left, output, reflog) if left else ([], [])
+    if not any(found):
+        return False
+    roots = _ledger_roots(project_root, main_root)
+    for waits_left in range(_OWNER_WAITS, -1, -1):
+        made, imported, lone = _sort_by_owner(session_id, roots, project_root, found, reflog, hooked)
+        if not lone or not waits_left:
+            break
+        time.sleep(_OWNER_WAIT_SECONDS)
     if not made and not imported:
         return False
-    for root in roots:
-        for sha in made:
-            append_commit(root, session_id, sha, made_in=project_root)
-        if imported:
-            from session_commit_ledger import append_imported  # type: ignore[import-not-found]
-
-            for sha in imported:
-                append_imported(root, session_id, sha)
-    return True
+    return write_ledgers(project_root, main_root, session_id, made, imported)
