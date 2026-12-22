@@ -11,7 +11,7 @@
   1. origin/deploy 를 받아 뒤처졌으면 rebase 로 맞춘다. 세션 작업 폴더에서는 잠금 밖에서, 메인 체크아웃에서는
      잠금 안에서 한다. 이 명령이 시작한 rebase 가 멈췄을 때만 되돌린다(exit 2). 그 사이 다른 창이 고친 파일은
      되돌리기 전에 사본을 뜨고 되도록 폴더에도 그대로 둔다(`rebase_keep.py`). 되돌리지 못했을 때도 exit 2 이고,
-     알림 글에 지금 상태를 적는다.
+     알림 글에 지금 상태를 적는다. 다른 창이 먼저 시작한 rebase 가 있으면 그대로 두고 멈춘다(exit 2).
   2. `--skip-smoke` 가 없으면 남의 세션 커밋이 섞였는지 먼저 검사하고(섞였으면 smoke 를 돌지 않고 exit 3, 올릴 커밋이
      없으면 검사는 건너뜀) `scripts/ops/pre_push_smoke.ps1` 을 돈다(0 이 아니면 멈춤).
   3. 잠금(`push_lock`) 안에서 다시 받고 맞춘 뒤 같은 검사를 한 번 더 한다(섞였으면 exit 3). smoke 가 도는 사이 남의
@@ -46,6 +46,8 @@ EXIT_FOREIGN = 3
 SESSION_ENV = "CLAUDE_CODE_SESSION_ID"
 #: 거절 가운데 "남이 먼저 올려서"(non-fast-forward)만 다시 시도한다. `[remote rejected]`(보호 가지 · 서버 훅)는 다시 해도 같다.
 _RETRY_NEEDLES = ("fetch first", "non-fast-forward")
+#: 다른 창이 먼저 시작한 rebase 가 있어 git 이 거절할 때의 글. 그 rebase 는 우리 것이 아니므로 되돌리면 안 된다.
+_OTHERS_REBASE_NEEDLES = ("already a rebase-merge directory", "already a rebase-apply directory")
 _IN_PROGRESS = (
     ("rebase-merge", "rebase"), ("rebase-apply", "rebase"), ("MERGE_HEAD", "merge"),
     ("CHERRY_PICK_HEAD", "cherry-pick"), ("REVERT_HEAD", "revert"),
@@ -137,13 +139,20 @@ def sync_with_deploy(root: str, session_id: str | None = None) -> int:
         _err("지금 커밋과 가지를 읽지 못해 맞추기를 시작하지 않습니다.")
         return EXIT_FAIL
     print(f"origin/deploy 가 {behind}커밋 앞서 있어 맞춥니다(rebase).", flush=True)
-    rebase = _git(root, "rebase", f"{REMOTE}/{BRANCH}")
+    # autostash 가 켜진 PC 에서도 남의 수정을 stash 로 치우지 않게 한다. 그런 수정이 있으면 rebase 가 거절된다
+    rebase = _git(root, "rebase", "--no-autostash", f"{REMOTE}/{BRANCH}")
     if rebase.returncode == 0:
         return EXIT_OK
     detail = rebase.stderr.strip()
     if _in_progress_op(root) != "rebase":  # 시작도 못 하고 거절됐으면 바뀐 것이 없으니 되돌리지 않는다
         _err(f"rebase 가 실패했습니다(멈춰 있는 rebase 가 없어 되돌릴 것도 없습니다).\n{detail}")
         return EXIT_FAIL
+    if any(needle in detail for needle in _OTHERS_REBASE_NEEDLES):
+        _err(
+            "이 폴더에서 다른 창이 먼저 시작한 rebase 가 아직 끝나지 않아 멈췄습니다. 그 rebase 와 고치던 파일은 "
+            f"건드리지 않았습니다. 그쪽이 끝난 뒤 다시 이 명령을 부르세요.\ngit 이 남긴 글:\n{detail.splitlines()[0]}"
+        )
+        return EXIT_REBASE_CONFLICT
     _err(rebase_keep.undo_stopped_rebase(
         _git, root, start, session_id, _in_progress_op, onto=f"{REMOTE}/{BRANCH}", detail=detail,
     ))
