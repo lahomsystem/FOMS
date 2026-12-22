@@ -12,6 +12,7 @@ from typing import Any, Iterable
 from sqlalchemy import false, or_
 
 from foms.services.auth.freelancer_lists import is_list_freelancer
+from foms.services.construction.as_board import as_worker_names
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.as_schedule_link import read_as_visit_date
@@ -199,6 +200,7 @@ def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: dat
         "phone": (getattr(order, "phone", None) or "").strip(),
         "workers": workers,
         "worker_count": len(workers),
+        "as_workers": as_worker_names(sd),  # AS 에 나가는 기사(지금 시공자 칸) — AS 줄에만 쓴다
         "completed_at": attempt.get("completed_at", ""),
         "main_done": main_done(sd, construction_iso),
         "completion_note": attempt.get("completion_note", ""),

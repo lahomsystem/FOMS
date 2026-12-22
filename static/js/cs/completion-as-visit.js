@@ -48,7 +48,7 @@
     if (v.kind) return '<span class="foms-cmp-vtag is-undone">미완료 · 사진 ' + v.photo_count + '</span>';
     if (v.verdict === 'done') return '<span class="foms-cmp-vtag is-ok">AS 처리 완료 · 사진 ' + v.photo_count + '</span>';
     return v.verdict === 'resolved' ? '<span class="foms-cmp-vtag is-ok">AS 완결 · 사진 ' + v.photo_count + '</span>'
-      : '<span class="foms-cmp-vtag is-ng">AS 미결</span>';
+      : '<span class="foms-cmp-vtag is-ng">AS 미결 · 사진 ' + v.photo_count + '</span>';
   }
   function subText(v) {
     if (v.kind) return [KIND_WORD[v.kind] || '', v.note, v.installer].filter(Boolean).join(' · ');
@@ -63,9 +63,10 @@
       '<span class="foms-cmp-qrow__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + '</button>';
   };
 
-  /** 폰 줄(시안 .mc-row): 누르면 AS 담당은 AS 탭 상세, 그 밖은 주문 상세. */
+  /** 폰 줄(시안 .mc-row): AS 담당은 AS 탭 상세, 시공 기사는 그날 사진(주문 화면을 못 여는 계정이라 출고 탭으로 튕겼다), 그 밖은 주문 상세. */
   ns.visitPhoneRow = function (v) {
-    if (v.kind) {  // 미완료로 다녀온 날: 누르면 그날 사진을 크게 본다
+    var isField = !!rootEl && rootEl.dataset.completionView === 'field';
+    if (v.kind || (isField && !isAsInstaller)) {  // 미완료로 다녀온 날은 누구나 그날 사진을 크게 본다
       return '<button type="button" class="foms-cmp-row is-visit ' + cls(v) + '" data-cmp-vview="' + ns.attr(v.id) + '" data-index="0" data-order-id="' + v.order_id + '">' +
         '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + ns.esc(v.customer_name) + '<small>' + ns.esc(v.order_no) + '</small></span>' +
         '<span class="foms-cmp-row__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + ns.ICON.arrow + '</button>';
@@ -86,7 +87,7 @@
 
   /** 사진 보기 창에 넘길 주문 모양(사진은 AS 사진으로 본다). */
   ns.visitAsOrder = function (v) {
-    return { id: v.order_id, customer_name: v.customer_name, workers: v.installer ? [v.installer] : [], manager_name: v.manager_name,
+    return { id: v.order_id, no_upload: !v.kind, customer_name: v.customer_name, workers: v.installer ? [v.installer] : [], manager_name: v.manager_name,
       items_label: '', as_visit_date: v.visit_date, as_content_text: v.as_content,
       construction_photos: (v.photos || []).map(function (p) { return { view_url: p.view_url, small_url: p.small_url, category: v.kind ? 'construction' : 'as' }; }) };
   };

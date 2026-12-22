@@ -365,3 +365,45 @@ def test_pc_as_column_finished_as_shows_as_done_badge() -> None:
     finally:
         browser.close()
         p.stop()
+
+
+def test_installer_phone_as_rows_open_that_days_photos() -> None:
+    """시공 기사 폰: AS 미결 · 완료 줄을 누르면 그날 사진이 뜬다(주문 화면으로 가면 권한이 없어 출고 탭으로 튕겼다)."""
+    p, browser, page, errors = _open("field")
+    try:
+        page.click("[data-cmp-tabs] [data-tab='done']")
+        for pick, word in (("asv-7001-v1", "AS 미결 · 사진 1"), ("asv-7001-c2", "AS 처리 완료 · 사진 1")):
+            row = f"#erp-completion-list [data-cmp-vview='{pick}']"
+            assert word in page.inner_text(row)
+            page.click(row)
+            page.wait_for_selector(".foms-cmp-viewer .foms-cmp-viewer__frame img", state="attached")
+            assert "1 / 1장" in page.inner_text(".foms-cmp-viewer__head")
+            page.click(".foms-cmp-viewer__head [data-viewer-close]")
+            page.wait_for_selector(".foms-cmp-viewer", state="detached")
+        assert page.locator("#erp-completion-list a[href^='/edit/']").count() == 0
+        assert errors == []
+    finally:
+        browser.close()
+        p.stop()
+
+
+def test_pc_as_column_names_the_as_installer_not_the_main_one() -> None:
+    """AS 칸 줄 · 자세히 칸의 기사 이름은 AS 에 나가는 기사다. 아직 안 정했으면 '기사 미정'."""
+    p, browser, page, errors = _open("boss")
+    try:
+        page.wait_for_selector("[data-cmp-queue] [data-cmp-pick]")
+        names = page.evaluate("""() => { const c = window.FomsCompletion;
+          return [c.asWorker({workers: ['본'], as_workers: ['에이']}), c.asWorker({workers: ['본'], as_workers: []}), c.asWorker({workers: ['본']})]; }""")
+        assert names == ["에이", "", "본"]
+        page.evaluate("""() => { const c = window.FomsCompletion;
+          Object.assign(c.findOrder(7001), {as_workers: ['AS기사'], as_visit_date: '2026-12-16'}); c.render(); }""")
+        page.eval_on_selector("[data-cmp-desk-day-pick]", "el => { el.value = '2026-12-16'; el.dispatchEvent(new Event('change', { bubbles: true })); }")
+        row = "[data-cmp-asbox] [data-cmp-pick='7001']"
+        assert "방문 · AS기사" in page.inner_text(row)
+        page.click(row)
+        facts = page.inner_text("[data-cmp-detail] .foms-cmp-facts")
+        assert "AS 기사" in facts and "AS기사" in facts and "가짜기사" not in facts
+        assert errors == []
+    finally:
+        browser.close()
+        p.stop()
