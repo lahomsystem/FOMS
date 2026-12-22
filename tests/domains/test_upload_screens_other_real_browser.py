@@ -123,18 +123,25 @@ def test_drawing_workbench_as_start_photo(browser, photos) -> None:
 # ── ⑪ AS 대시보드 폰 재접수 시트(as-reintake-sheet) ───────────────────
 @pytest.mark.parametrize("r2", _R2, ids=_R2_IDS)
 def test_as_reintake_sheet_photo(browser, photos, r2) -> None:
-    sheet = _render("cs/partials/as_reintake_sheet.html")
+    sheet = _render("cs/partials/as_reintake_sheet.html", can_edit_erp=True) + '<datalist id="datalist-construction-workers"></datalist>'
     body = ('<button type="button" id="open" data-as-reintake-open data-order-id="5" data-as-next-cycle-no="2" '
             'data-as-customer-name="가">AS 접수</button>' + sheet)
 
     def drive(page):
         page.click("#open")
         page.fill("[data-as-reintake-content]", "문짝이 다시 처졌어요")
+        page.wait_for_selector("#datalist-construction-workers option[value='가짜기사']", state="attached", timeout=10000)
+        page.fill("[data-as-reintake-worker]", "가짜이기복, 가짜김대수")
+        page.on("request", lambda r: sent.append(r.post_data_json) if r.url.endswith("/as/register") else None)
         _pick(page, "[data-as-reintake-photo]", photos)
         page.click("[data-as-reintake-submit]")
 
-    api = [("POST", r"/api/orders/5/as/register$", {"success": True, "reception_log_id": 9, "cycle_no": 2})]
+    sent: list = []
+    api = [("POST", r"/api/orders/5/as/register$", {"success": True, "reception_log_id": 9, "cycle_no": 2}),
+           ("GET", r"/api/erp/shipment-settings$", {"success": True, "settings": {
+               "construction_workers": [{"name": "가짜기사"}], "as_technicians": ["가짜이기복"]}})]
     _check(_run_screen(browser, body, [_UP, ("cs/as-reintake-sheet.js", False)], drive, api=api, r2=r2))
+    assert sent and sent[0]["as_worker_names"] == ["가짜이기복", "가짜김대수"]
 
 
 # ── ⑫ AS 기사 화면 완결 · 미결 판정(as-installer-verdict) — 목록 줄을 누른 것만 페이지 몫으로 부른다 ──

@@ -104,6 +104,8 @@
     if (recur) recur.checked = false;
     var fault = q('[data-as-reintake-fault]');
     if (fault) fault.checked = false;
+    var worker = q('[data-as-reintake-worker]');
+    if (worker) worker.value = '';
     var files = q('[data-as-reintake-files]');
     if (files) files.value = '';
     var count = q('[data-as-reintake-photo-count]');
@@ -119,6 +121,27 @@
       });
     }
     setStatus('');
+  }
+
+  /** AS 기사 고르기 목록(시공자 + AS 기사). 표가 이미 채웠으면 그대로 쓰고, 못 불러와도 이름은 직접 적을 수 있다. */
+  async function fillWorkerOptions() {
+    var list = document.getElementById('datalist-construction-workers');
+    if (!q('[data-as-reintake-worker]') || !list || list.options.length) return;
+    try {
+      var res = await fetch('/api/erp/shipment-settings', { headers: { Accept: 'application/json' } });
+      var data = await res.json();
+      if (!data || !data.success || list.options.length) return;
+      var settings = data.settings || {};
+      var names = (settings.construction_workers || []).concat(settings.as_technicians || [])
+        .map(function (item) { return String((item && item.name) || item || '').trim(); });
+      names.filter(function (name, i) { return name && names.indexOf(name) === i; }).forEach(function (name) {
+        var option = document.createElement('option');
+        option.value = name;
+        list.appendChild(option);
+      });
+    } catch (err) {
+      console.warn('AS 기사 목록을 불러오지 못했습니다.', err);
+    }
   }
 
   function openSheet(btn) {
@@ -141,6 +164,7 @@
       subEl.textContent = '주문 #' + (state.orderId || '') + (name ? ' · ' + name : '');
     }
     fillPrev(data);
+    fillWorkerOptions();
     window.bootstrap.Offcanvas.getOrCreateInstance(root).show();
     var content = q('[data-as-reintake-content]');
     if (content) {
@@ -217,6 +241,10 @@
     if (recur && recur.checked) payload.recurrence = true;
     var fault = q('[data-as-reintake-fault]');
     if (fault && fault.checked) payload.installer_fault = true;
+    var worker = q('[data-as-reintake-worker]');
+    var workerNames = (worker ? worker.value : '').split(',')
+      .map(function (name) { return name.trim(); }).filter(Boolean);
+    if (workerNames.length) payload.as_worker_names = workerNames;
     var billingType = selectedBillingType();
     if (billingType) {
       payload.billing_type = billingType;

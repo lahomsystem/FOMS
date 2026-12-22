@@ -395,7 +395,7 @@ def api_orders_completion():
             view_url=_att_view_url, keep=(lambda o: is_order_related_to_user(o, user)) if mine_only else None,
         )
         if worker:
-            as_visits = [v for v in as_visits if v["installer"] == worker]
+            as_visits = [v for v in as_visits if worker in v["installer"].split(as_visits_svc.NAME_JOIN)]
             work_days = [v for v in work_days if v["installer"] == worker]
         if manager:
             as_visits = [v for v in as_visits if v["manager_name"] == manager]
