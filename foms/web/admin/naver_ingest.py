@@ -68,6 +68,13 @@ from models import ExternalOrderLink, Order, OrderEvent
 logger = logging.getLogger(__name__)
 
 
+def _failure_reason(exc: Exception) -> str:
+    """실패 사유를 화면에 보일 글로 바꾼다. DB 오류 원문에는 SQL 과 고객 정보가 실려서 가린다."""
+    if isinstance(exc, SQLAlchemyError):
+        return "저장하는 중에 문제가 생겼습니다. 잠시 뒤에 다시 해 보고, 계속되면 관리자에게 알려 주세요."
+    return str(exc)
+
+
 def _request_role() -> str:
     """요청 사용자의 DB 역할. 쿠키에 담긴 역할 값은 강등 뒤에도 옛 값이라 쓰지 않는다."""
     user = getattr(g, "current_user", None)
@@ -5220,7 +5227,7 @@ def naver_ingest_create_order(link_id: int):
         actor_user_id, owner_user_id = resolve_ingest_account_ids(db)
     except Exception as exc:  # noqa: BLE001 - 계정 문제는 사용자에게 사유를 그대로 보여준다
         logger.warning("[NAVER] 수집 계정 확인 실패 link=%s: %s", link_id, exc)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     try:
         order_id, created = promote_link_to_order(
@@ -5233,7 +5240,7 @@ def naver_ingest_create_order(link_id: int):
     except Exception as exc:  # noqa: BLE001 - 생성 실패 전체를 tx 되돌리고 사유 반환
         db.rollback()
         logger.warning("[NAVER] 수집분 주문 생성 실패 link=%s: %s", link_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 수집분 주문 생성 (link {link_id} → order {order_id})",
@@ -5772,7 +5779,7 @@ def naver_ingest_ghost_discard(order_id: int):
     except Exception as exc:  # noqa: BLE001 - 실패 사유를 사람에게 그대로 보여준다
         db.rollback()
         logger.warning("[NAVER] 유령 주문 취소 처리 실패 order=%s: %s", order_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 유령 주문 취소 처리 (order {order_id}, 결제 전부 취소)",
@@ -6147,7 +6154,7 @@ def naver_ingest_save_reject_templates():
     except Exception as exc:  # noqa: BLE001 - 실패 사유를 사람에게 그대로 보여준다
         db.rollback()
         logger.warning("[NAVER] 거부 상용구 저장 실패: %s", exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 반품 거부 상용구 저장 ({len(result['templates'])}개)",
@@ -6620,7 +6627,7 @@ def naver_ingest_attach_order(link_id: int):
         db.rollback()
         logger.warning("[NAVER] 기존 주문 연결 실패 link=%s order=%s: %s",
                        link_id, order_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 수집분 기존 주문 연결 (link {link_id} → order {target_order_id}, {relation})",
@@ -6726,7 +6733,7 @@ def naver_ingest_repay_reconcile(link_id: int):
         db.rollback()
         logger.warning("[NAVER] 재결제 정리 실패 link=%s order=%s fork=%s: %s",
                        link_id, order_id, fork, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     order = db.get(Order, int(order_id))
     # 예약금 안내는 **승계일 때만** 뜻이 있다(취소 처리는 주문이 휴지통으로 간다).
@@ -6820,7 +6827,7 @@ def naver_ingest_detach_order(link_id: int):
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.warning("[NAVER] 연결 되돌리기 실패 link=%s: %s", link_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 수집분 연결 되돌림 (link {link_id} ← order {previous_order_id})",
@@ -6858,7 +6865,7 @@ def _undo_created_order_response(db, link_id: int):
     except Exception as exc:  # noqa: BLE001 - 실패 사유를 사람에게 그대로 보여준다
         db.rollback()
         logger.warning("[NAVER] 주문 만들기 되돌리기 실패 link=%s: %s", link_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 주문 만들기 되돌림 (link {link_id} ← order {result['order_id']}, 휴지통)",
@@ -7030,7 +7037,7 @@ def naver_ingest_set_assignee(order_id: int):
     except Exception as exc:  # noqa: BLE001 - 사용자에게 사유를 돌려주고 tx 는 되돌린다
         db.rollback()
         logger.warning("[NAVER] 담당자 지정 실패 order=%s: %s", order_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
 
     log_access(
         f"네이버 수집 주문 담당자 지정 (order {order_id})",

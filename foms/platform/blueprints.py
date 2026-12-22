@@ -114,7 +114,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.foms_rum import foms_rum_bp
     from foms.api.foms_search import foms_search_bp
     from foms.api.fragment import foms_fragment_bp
-    from foms.api.foms_offline import foms_offline_bp
     from foms.api.ops_drift import ops_drift_bp
     from foms.api.ops_worker_heartbeat import ops_worker_heartbeat_bp
     # OPS-ROUTE-01: foms.api.debug.debug_bp 는 의도적으로 미등록(무인증 /debug-db 봉쇄).
@@ -194,7 +193,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(foms_rum_bp)
     app.register_blueprint(foms_search_bp)
     app.register_blueprint(foms_fragment_bp)
-    app.register_blueprint(foms_offline_bp)
     # 정산 대시보드(SETTLE-DASH-01): 페이지 + 집계 API. 위 시퀀스는 런타임 계약이라
     # 재배열하지 않고 **뒤에만** 덧붙인다(경로가 고유해 shadowing 없음).
     app.register_blueprint(erp_settlement_page_bp)
