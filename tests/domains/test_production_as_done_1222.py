@@ -176,6 +176,16 @@ def test_writer_screens_show_button_then_done_with_cancel(client, cohort, cookie
     assert OK in row and "한생산" in row and ">취소</button>" in row and BTN not in row
 
 
+def test_as_rows_are_list_rows_like_normal_orders(client, cohort):
+    """사장님 2026-12-22 "생산>as도 일반 주문 건 처럼 리스트 형태로 해" — 작은 칸이 아니라 만들 것 줄과 같은 칸 넷."""
+    oid = _as_order()
+    html = _page(client, TABLET)
+    assert f'<div class="fph-dr is-asvisit" data-foms-home-revisit="{oid}">' in html
+    row = _row_html(html, oid)
+    for part in ("fph-dr__sg", "fph-dr__who", "fph-dr__why", "fph-dr__steps", "fph-dr__dw"):
+        assert part in row, part
+
+
 def test_viewer_pc_sees_only_done_mark(client, cohort):
     oid = _as_order()
     html = _page(client, PC)  # [고치기] 꺼짐 = 보기만
