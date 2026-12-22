@@ -271,7 +271,7 @@
     return rows.map(function (r, i) {
       var first = i === 0, l = r.l;
       var tr = el('tr', 's-ipp-row' + (first ? ' is-dstart' : '') + ((l.checks || []).length ? ' is-warn' : '') + (r.kind === 'pending' ? ' is-pending' : '') + (r.kind === 'remake' ? ' is-remake' : ''));
-      var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '' };
+      var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '' }; tr.ipTick = r.kind === 'line' ? { l: l, d: d } : null;   // 회계 체크 칸(-check.js)
       var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l) : asProdCell(l)) : r.kind === 'pending' ? P.pendingProd(l) : r.kind === 'remake' ? P.remakeProd(ctx, l) : add(td(), small('품목 줄 없음'));
       add(tr, dateCell(d, first), orderCell(l), prod, r.kind === 'line' ? unitsCell(l) : r.kind === 'pending' ? P.pendingUnits(ctx, p, d, l) : add(td('s-ipp-num'), '—'),
         workCell(ctx, p, d, r, first), r.kind === 'pending' && !first && !xs[i].length ? td() : extraCell(ctx, p, d, xs[i], target), first ? freightCell(ctx, p, d) : td('s-ipp-num'),

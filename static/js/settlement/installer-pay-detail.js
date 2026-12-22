@@ -62,7 +62,7 @@
     var sumUnits = days.reduce(function (s, d) { return s + Number(d.units || 0); }, 0);   // 보이는 합(돈 셈 아님)
     var lines = days.reduce(function (s, d) { return s + (d.lines || []).length + (d.as_lines || []).length + (d.remake_lines || []).length; }, 0);
     add(h1, el('h3', '', p.worker), P.chip(P.TAX_CHIPS[tax] || P.TAX_CHIPS.UNSET, TAX_TONE[tax] || 'warn'),
-      el('span', 's-ipp-meta', days.length + '일 · ' + P.units(sumUnits) + '자 · ' + lines + '건'));
+      el('span', 's-ipp-meta', days.length + '일 · ' + P.units(sumUnits) + '자 · ' + lines + '건'), P.tickCount ? P.tickCount(p) : null);
     var x = el('button', 's-ipp-x', '×');
     x.type = 'button'; x.setAttribute('data-settlement-ip-pclose', '1'); x.setAttribute('aria-label', '내역 닫기 (Esc)');
     h1.appendChild(x);
@@ -115,6 +115,7 @@
     if (P.inquiryPanel) P.inquiryPanel(ctx, p, panel, body);   // 기사님 문의 띠 · 상자(installer-pay-inquiry.js)
     if (P.advancePanel) P.advancePanel(ctx, p, panel, body);   // 가불 적기 · 금액 줄 · 표 줄(installer-pay-advance.js)
     if (P.extraHead) P.extraHead(ctx, p, panel);   // 추가 금액 넣기 — 줄이 없는 날도(installer-pay-extra.js)
+    if (P.tickPanel) P.tickPanel(ctx, p, panel);   // 품목 줄 회계 체크 칸 — 다른 파일이 끼운 줄까지 칸 수를 맞춘다(-check.js)
     panel.setAttribute('data-who', key);
     panel.classList.add('is-on');
     panel.setAttribute('aria-hidden', 'false');
