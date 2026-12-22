@@ -10,10 +10,12 @@
 
   /** 본 시공일: 시공일 → 없으면 완료 누른 날. */
   ns.mainIso = function (o) { return String(o.construction_iso || '').slice(0, 10) || String(o.completed_at || '').slice(0, 10); };
-  /** 시공을 끝낸 기록이 있는가 — 완료 · CS 는 늘, AS 상태는 시공 완료 시각이 있을 때(AS 만 따로 접수된 집은 아님). 재시공은 뺀다. */
+  /** AS 가 걸린 집이 본 시공을 끝냈는가 — 기사가 누른 완료 시각, 없으면 서버가 준 main_done(사무실에서 완료한 집). */
+  ns.builtBefore = function (o) { return !!(o.completed_at || o.main_done); };
+  /** 시공을 끝낸 기록이 있는가 — 완료 · CS 는 늘, AS 상태는 본 시공을 끝냈을 때(AS 만 따로 접수된 집은 아님). 재시공은 뺀다. */
   ns.hasMain = function (o) {
     if (o.remake) return false;
-    return o.status === 'COMPLETED' || o.status === 'CS' || (!!AS_STATUS[o.status] && !!o.completed_at);
+    return o.status === 'COMPLETED' || o.status === 'CS' || (!!AS_STATUS[o.status] && ns.builtBefore(o));
   };
   /** AS 상태 주문은 본 시공일 줄에서 날짜를 본 시공일로 읽도록 표시를 단 사본을 쓴다(원본은 AS 줄이 그대로 쓴다). */
   ns.mainView = function (o) { return AS_STATUS[o.status] ? Object.assign({}, o, { _main: true }) : o; };

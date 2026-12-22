@@ -17,7 +17,7 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders import remake_state as rs
 from foms.services.orders.item_construction_done import remaining_summary
-from foms.services.shipment.main_installers import has_main, main_names
+from foms.services.shipment.main_installers import has_main, main_applies, main_names
 from models import Order, OrderConstructionAttempt
 
 # 화면 갈래 — 시공팀 ①, 영업 ④, 그 밖(관리자 · CS 등) ⑤. PC 는 갈래와 상관없이 ③ 꼴로 그린다.
@@ -175,6 +175,16 @@ def worker_names(sd: dict) -> list[str]:
     return names
 
 
+def main_done(sd: Any, construction_iso: Any) -> bool:
+    """본 시공을 끝낸 뒤 AS 가 걸린 집인가 — 기사 완료 기록 없이 완료된 집도 본 시공일 줄을 그리게 한다.
+
+    AS 접수가 적어 둔 본 시공자 칸이 그 시공일에 맞고 단계가 COMPLETED 일 때만 참(AS 만 따로 접수된 집은 칸이 없다).
+    """
+    sd = _ensure_dict(sd)
+    stage = _ensure_dict(sd.get("workflow")).get("stage")
+    return bool(construction_iso) and stage == "COMPLETED" and main_applies(sd, construction_iso)
+
+
 def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: datetime.date) -> dict:
     """목록 한 줄에 더하는 칸(주소 · 전화 · 기사 · 완료 시각 · AS 날짜 · 못 끝낸 것 · 재시공)."""
     sd = _ensure_dict(sd)
@@ -190,6 +200,7 @@ def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: dat
         "workers": workers,
         "worker_count": len(workers),
         "completed_at": attempt.get("completed_at", ""),
+        "main_done": main_done(sd, construction_iso),
         "completion_note": attempt.get("completion_note", ""),
         "remaining_summary": remaining_summary(sd),
         "construction_iso": construction_iso,
@@ -270,6 +281,7 @@ __all__ = [
     "day_label",
     "filter_by_people",
     "latest_attempts",
+    "main_done",
     "people_options",
     "recent_cutoff_iso",
     "remake_open_clause",

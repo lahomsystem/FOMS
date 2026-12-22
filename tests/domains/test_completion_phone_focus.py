@@ -27,7 +27,7 @@ def test_phone_focus_opens_viewer_with_same_media_query_as_css() -> None:
     assert f"var PHONE_MQ = '{query}';" in desk
     assert "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))" in css
     assert "ns.openPhoneFocus = function (orderId, mine)" in desk
-    assert "ns.openViewer(o, o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction', 0)" in desk
+    assert "ns.openViewer(o, o.status === 'AS_RECEIVED' && !ns.builtBefore(o) ? 'as' : 'construction', 0)" in desk
 
 
 def test_feed_keeps_normal_list_on_phone_and_focus_only_on_desk() -> None:
@@ -40,8 +40,8 @@ def test_feed_keeps_normal_list_on_phone_and_focus_only_on_desk() -> None:
 
 def test_completion_scripts_pins_bumped_and_feed_stays_under_ratchet() -> None:
     scripts = _read("templates/cs/partials/completion_scripts.html")
-    assert "completion-desk.js') }}?v=20261222b" in scripts
-    assert "completion-feed.js') }}?v=20261222b" in scripts
+    assert "completion-desk.js') }}?v=20261222c" in scripts
+    assert "completion-feed.js') }}?v=20261222c" in scripts
     assert len(_read("static/js/cs/completion-feed.js").splitlines()) < 300  # 파일 크기 래칫(300줄 이상은 새 큰 파일)
 
 
