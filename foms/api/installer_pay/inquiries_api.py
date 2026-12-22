@@ -34,6 +34,8 @@ from foms.services.installer_pay.inquiries import (
     list_month,
     valid_month,
 )
+from foms.services.installer_pay.phone_view import settings_value
+from foms.services.installer_pay.settings_phone import MSG_PHONE_HIDDEN, phone_is_hidden
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -50,12 +52,14 @@ def _body() -> dict:
 
 
 def _my_user() -> tuple[Any, Any]:
-    """로그인한 기사님 후보. 비로그인 401, 협력사 계정 403."""
+    """로그인한 기사님 후보. 비로그인 401, 협력사 계정 · 설정에서 폰을 막아 둔 때 403."""
     user = getattr(g, "current_user", None)
     if user is None or getattr(user, "is_active", None) is False:
         return None, fail(401, "로그인이 필요합니다.")
     if getattr(user, "partner_org_id", None) is not None:
         return None, fail(403, MSG_UNLINKED)
+    if phone_is_hidden(settings_value(get_db())):
+        return None, fail(403, MSG_PHONE_HIDDEN)
     return user, None
 
 

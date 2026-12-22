@@ -39,7 +39,7 @@ def _settings(workers: list[tuple[str, int | None]]) -> None:
     if row is None:
         row = SystemSetting(setting_key=SETTINGS_KEY, description="설치 시공비 설정", version=1)
         db_session.add(row)
-    row.setting_value = {"workers": [{"name": n, "aliases": [], "tax_type": "NONE", "user_id": u} for n, u in workers]}
+    row.setting_value = {"workers": [{"name": n, "aliases": [], "tax_type": "NONE", "user_id": u} for n, u in workers], "phone_level": "all"}
     db_session.commit()
 
 

@@ -34,7 +34,7 @@ from foms.services import datetime_kst
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay import phone_view
-from foms.services.installer_pay.settings_phone import linked_names_from_value
+from foms.services.installer_pay.settings_phone import linked_names_from_value, phone_is_hidden
 from foms.services.installer_pay.statements import STATUS_PAID, add_filled_units, is_month_closed
 from foms.web.auth import login_required
 
@@ -62,8 +62,9 @@ def _linked_keys(db, user_id: int, linked_name: Optional[str]) -> Optional[froze
 
 
 def _linked_names(db) -> dict[int, str]:
-    """지금 시공비 설정에서 계정이 붙은 기사님 — {계정 번호: 이름}. 설정 값 한 칸만 읽는다."""
-    return linked_names_from_value(_settings_value(db))
+    """지금 시공비 설정에서 계정이 붙은 기사님 — {계정 번호: 이름}. 폰을 막아 두었으면 빈 표. 설정 값 한 칸만 읽는다."""
+    value = _settings_value(db)
+    return {} if phone_is_hidden(value) else linked_names_from_value(value)
 
 
 # 서랍 링크는 모든 화면 · 모든 사람에게 그려지므로 화면마다 설정을 읽으면 쿼리가 하나씩 는다(생산 · 시공 화면 쿼리 수
@@ -324,6 +325,8 @@ def my_installer_pay():
     if user is None or getattr(user, "partner_org_id", None) is not None:
         abort(403)
     db = get_db()
+    if phone_is_hidden(_settings_value(db)):   # 막아 두었으면 옛 명세서도 읽지 않고 안내 한 줄만 보인다
+        return render_template("installer_pay/my_statement.html", view=phone_view.hidden_view())
     user_id = int(user.id)
     linked_name = _current_linked_name(fresh=True)
     keys = phone_view.linked_keys(db, linked_name)

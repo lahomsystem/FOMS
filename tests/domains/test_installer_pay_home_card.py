@@ -12,7 +12,7 @@ CARD = {"label": "12월 지금까지 받으실 돈", "net": "1,234,000", "badge"
 
 def _link(user_id: int | None) -> None:
     workers = [{"name": "홍길동", "aliases": [], "tax_type": None, "user_id": user_id}]
-    db_session.add(SystemSetting(setting_key=SETTINGS_KEY, setting_value={"workers": workers}, version=1))
+    db_session.add(SystemSetting(setting_key=SETTINGS_KEY, setting_value={"workers": workers, "phone_level": "all"}, version=1))
     db_session.commit()
 
 

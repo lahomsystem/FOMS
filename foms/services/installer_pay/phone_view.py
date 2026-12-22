@@ -28,13 +28,19 @@ from foms.services.installer_pay.phone_view_lines import (build_days, digits, fl
                                                           is_month_wide, minus_won, order_no, signed_won, to_int,
                                                           units_text, won)
 from foms.services.installer_pay.settings import SETTINGS_KEY, load_settings
-from foms.services.installer_pay.settings_phone import clean_office_phone, clean_pay_day, clean_phone_visibility
+from foms.services.installer_pay.settings_phone import (
+    MSG_PHONE_HIDDEN,
+    clean_office_phone,
+    clean_pay_day,
+    clean_phone_level,
+)
 from foms.services.installer_pay.statements import CLOSED_STATUSES, STATUS_PAID, add_filled_units
 from models import InstallerPayStatement, SystemSetting
 
 RECENT_MONTHS = 6
 INQUIRY_API = "/api/installer-pay/my/inquiries"
 STATE_LIVE, STATE_CLOSED, STATE_EMPTY, STATE_UNLINKED = "live", "closed", "empty", "unlinked"
+STATE_HIDDEN = "hidden"   # 설정에서 기사님 폰을 막아 둔 때
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
 _TAX_LABELS = {TAX_WITHHOLD: "3.3% 떼고 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}   # 시안 taxRows 306~308줄
 _STEPS = (("셈하는 중", "매일 바뀜"), ("사무실 확인", "금액 맞춤"), ("마감", "숫자 굳음"))   # 시안 stepsHtml 320줄
@@ -261,7 +267,13 @@ def _phone_settings(db: Any) -> tuple[str, str, Optional[int]]:
         phone = clean_office_phone(value.get("office_phone"))
     except ValueError:
         phone = ""
-    return clean_phone_visibility(value.get("phone_visibility")), phone, clean_pay_day(value.get("pay_day"))
+    return clean_phone_level(value.get("phone_level")), phone, clean_pay_day(value.get("pay_day"))
+
+
+def hidden_view() -> dict[str, Any]:
+    """설정에서 기사님 폰을 막아 둔 때의 화면 자료 — 금액 · 달 · 문의 없이 안내 글만."""
+    return {"state": STATE_HIDDEN, "notice": MSG_PHONE_HIDDEN, "month": "", "inquiry_api": "", "focus_ask": None,
+            "reasons": []}
 
 
 def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, this_month: str,

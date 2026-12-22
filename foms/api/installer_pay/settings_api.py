@@ -104,7 +104,7 @@ def api_save_settings():
             user_id=int(actor.id), action="INSTALLER_PAY_SETTINGS_SAVED", target_type="installer_pay_settings",
             target_id=version, message=f"설치 시공비 설정 저장: version {version}",
             detail={"version": version, "price_versions": len(cleaned["price_versions"]),
-                    "workers": len(cleaned["workers"]), "phone_visibility": cleaned.get("phone_visibility"),
+                    "workers": len(cleaned["workers"]), "phone_level": cleaned.get("phone_level"),
                     "office_phone": cleaned.get("office_phone"),
                     "pay_day": cleaned.get("pay_day")},
         ))

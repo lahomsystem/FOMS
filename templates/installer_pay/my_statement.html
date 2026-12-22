@@ -29,7 +29,9 @@
   {% for r in view.reasons %}{% set _ = reason_text.update({r.label: polite.get(r.code, r.label)}) %}{% endfor %}
 <div class="foms-ip" data-ip-root data-api="{{ view.inquiry_api }}" data-month="{{ view.month }}"
   data-focus-id="{{ view.focus_ask.id if view.focus_ask else '' }}">
-  {% if view.state == 'unlinked' %}
+  {% if view.state == 'hidden' %}
+    <section class="foms-ip__notice" aria-label="안내">{{ view.notice }}</section>
+  {% elif view.state == 'unlinked' %}
     <section class="foms-ip__notice" aria-label="안내">이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요.</section>
   {% else %}
     <nav class="foms-ip__month" aria-label="달 바꾸기">
