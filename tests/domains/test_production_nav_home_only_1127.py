@@ -130,10 +130,10 @@ def test_길_모듈에_옛_보드_endpoint_부르기가_없다() -> None:
 # --------------------------------------------------------------------------- #
 # 화면 · JS · 협력사 거르기 목록에 보드 주소 0
 # --------------------------------------------------------------------------- #
-#: 새 생산 화면(첫 화면 · 작업 시트 · 인쇄)과 공용 메뉴 템플릿 — 옛 보드 전용 템플릿(④ 가 지움)은 뺀다.
+#: 새 생산 화면(첫 화면 · 작업 시트)과 공용 메뉴 템플릿 — 옛 보드 전용 템플릿(④ 가 지움)은 뺀다.
 NEW_SCREEN_TEMPLATES = sorted(
     {p.relative_to(ROOT).as_posix() for p in (ROOT / "templates/production/partials").glob("home_*.html")}
-    | {"templates/production/home.html", "templates/production/sheet.html", "templates/production/print_sheet.html",
+    | {"templates/production/home.html", "templates/production/sheet.html",
        "templates/production/partials/notif_bell.html", "templates/production/partials/sheet_step_confirm.html",
        "templates/partials/shared/erp_sub_nav.html", "templates/partials/shared/erp_mobile_shell.html",
        "templates/partials/shared/layout_nav.html"})

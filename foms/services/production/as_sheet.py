@@ -46,7 +46,7 @@ def _day(text: Any) -> datetime.date | None:
 
 
 def as_sheet_day(order: Any, today: datetime.date) -> datetime.date | None:
-    """시트 · 인쇄 종이의 시공일 자리에 쓸 AS 날 — 생산 첫 화면 AS 줄이 서는 날(``as_row_days``)과 같다.
+    """시트의 시공일 자리에 쓸 AS 날 — 생산 첫 화면 AS 줄이 서는 날(``as_row_days``)과 같다.
 
     첫 화면은 '시공 내일 12/23'인데 시트는 '시공 미정'이던 것을 맞춘다(사장님 2026-12-22 "첫 화면과 똑같이 맞추기" · #6640).
     날이 여럿이면 일반 주문과 같은 :func:`ship_dates.due_day` — 내일 이후 가장 가까운 날, 없으면 가장 늦은 날.

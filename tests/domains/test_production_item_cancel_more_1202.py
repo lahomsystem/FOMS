@@ -4,7 +4,7 @@
   두 번 금지 · 태블릿 줄과 같은 규칙). PC 찾기 · PC 내 공정 줄은 고르지 않아 지금처럼 표 없이 바뀐 글.
 - 제작 완료 · 기다림 작은 칸: 태블릿 날짜 장 · 도면 카드 판 작은 칸, PC 날짜 탭 작은 줄 — 표만(기다림은 '바뀐 것'이 원래 안 뜬다). 태블릿 작은
   칸 표 글은 뒤에 짧게 "취소 1"로 바뀌었다(사장님 2026-12-02 답 230 ② — PC 작은 줄은 긴 글 그대로).
-- 인쇄 시트: '만들 것' 표 맨 뒤에 치수 그대로 줄 그은 줄 + 확인 칸 '취소' 글(흑백 인쇄에서도 읽힌다). 총 자수는 뺀 값.
+- 인쇄 시트: 작업지시서 인쇄를 통째로 지워 시험도 없앴다(사장님 2026-12-22).
 - 쿼리 수 그대로(이미 읽은 주문 값).
 
 품목 취소는 진짜 API 로 한다. 이름은 모두 지어낸 값이다.
@@ -24,9 +24,7 @@ from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-PRINT = "/erp/production/print/{}"
 PIN = "20261222rwl"  # 12-22 as: 띠 아래 'AS n' 보라 · 12-03 q: 영어 보기 고침 넷(답 264 · 265) · home.css(12-03 sp: 별도 시공 ④ 생산 탭(종류 배지 · '별도 n' 청록) · 12-03 k: 영어 보기 도면 판(위 줄 한 줄 · 글 조각 바꾸기) · 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 12-02 s: 띠 아래 색 설명 '실측 전' — 답 219)
-PRINT_PIN = "20261222asl"  # print.css
 
 
 def _stage(oid: int, stage: str) -> None:
@@ -132,26 +130,6 @@ def test_작은_칸_표_꼴() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# 인쇄 시트
-# --------------------------------------------------------------------------- #
-def test_인쇄_시트_취소_품목_줄_긋기와_취소_글(client) -> None:
-    lead, sales = _people()
-    oid, _keys = _order("인쇄가짜")
-    _cancel(client, sales, oid)
-    html = _get(client, lead, PRINT.format(oid))
-    spec = html.split('<table class="foms-print__spec">', 1)[1].split("</table>", 1)[0]
-    assert "총 자수 18.0" in html  # 2400 + 3000 = 5400 ÷ 300 — 취소한 화장대는 빼고 센다(작업 시트와 같다)
-    assert spec.index("드레스룸") < spec.index('<tr class="is-x">')  # 맨 뒤
-    assert ('<tr class="is-x"><td>화장대</td><td class="is-num">1200</td><td class="is-num">1</td>'
-            '<td class="foms-print__box-cell"><b>취소</b></td></tr>') in spec  # 옛: 화장대 줄 없음
-    css = (ROOT / "static/css/contexts/production/print.css").read_text(encoding="utf-8")
-    assert ".foms-print__spec tr.is-x td:not(.foms-print__box-cell) { color: #4b525d; text-decoration: line-through 2px #111; }" in css
-    assert f"css/contexts/production/print.css') }}}}?v={PRINT_PIN}" in (ROOT / "templates/production/print_sheet.html").read_text(encoding="utf-8")
-    plain, _k = _order("인쇄대조가짜")
-    assert 'class="is-x"' not in _get(client, lead, PRINT.format(plain))  # 대조군
-
-
-# --------------------------------------------------------------------------- #
 # 쿼리 수
 # --------------------------------------------------------------------------- #
 def test_쿼리_수_그대로(client) -> None:
@@ -160,7 +138,7 @@ def test_쿼리_수_그대로(client) -> None:
     done, _k = _order("쿼리완료가짜")
     _stage(done, "CONSTRUCTION")
     screens = {"PC 날짜": (HOME, PC), "PC 날짜 장": (HOME + f"?day={_iso(2)}&view=day", PC),
-               "태블릿 날짜 장": (HOME + f"?day={_iso(2)}&view=day", None), "인쇄": (PRINT.format(oid), None)}
+               "태블릿 날짜 장": (HOME + f"?day={_iso(2)}&view=day", None)}
 
     def measure() -> dict[str, int]:
         out = {}

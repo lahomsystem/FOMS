@@ -335,9 +335,9 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         db: 세션. order: 이미 읽은 ``Order``. user: 보는 사람(변경 알림 ack 판정).
         full: 전체 화면 시트 키(전화·주소·도면 전체·공정·최근 불량 · 안 내려온 주문의 도면 칸 글 ``dw_wait``)를 덧붙인다.
         today: KST 오늘(시험 주입용, 없으면 ``get_today_kst()``) — 도면 마감 상태에만 쓴다.
-        notes: ``full`` 일 때 도면 장마다 펜 기록 ``note``(작업 시트 화면만 — 인쇄는 안 실음, 설계서 2026-11-28 §2-2 · 약속 3).
+        notes: ``full`` 일 때 도면 장마다 펜 기록 ``note``(작업 시트 화면만, 설계서 2026-11-28 §2-2 · 약속 3).
             스위치가 켜졌을 때만 기록 머리 읽기 +1 이고, '생산 기록 먼저 보기'를 켠 사람은 큰 그림 주소가 합친 그림이다.
-        lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). 인쇄 · PC 는 한글.
+        lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). PC 는 한글.
     """
     sd = _ensure_dict(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소 품목 · "도면 없음" 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM · 설계서 2026-12-16 (B))

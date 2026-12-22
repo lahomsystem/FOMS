@@ -1,6 +1,6 @@
-"""영어 표 — 태블릿으로 연 작업 시트(설계서 ``docs/specs/2026-12-03-production-english_SPEC.md`` §5 1단계 — PC 꼴 · 인쇄지는 한글).
+"""영어 표 — 태블릿으로 연 작업 시트(설계서 ``docs/specs/2026-12-03-production-english_SPEC.md`` §5 1단계 — PC 꼴은 한글).
 
-여기 두는 것: 머리 줄(생산 · 인쇄 · 상세 · 수정 제작 n회) · 도면 칸(안 내려온 글 · 도면 n / m · 앞뒤 도면 · 파일 열기 · 생산 기록) · 공정 칸 ·
+여기 두는 것: 머리 줄(생산 · 상세 · 수정 제작 n회) · 도면 칸(안 내려온 글 · 도면 n / m · 앞뒤 도면 · 파일 열기 · 생산 기록) · 공정 칸 ·
 바뀐 기록 보기 · 바뀐 것 칸 · 만들 것 · 특이사항 · 고객 칸(전화 · 지도 · 실측 · 시공팀) · 아래 단추 줄(보류 걸기 · 제작 시작 · 되돌리기 ·
 제작 완료 · 수정 제작 · 연결 좋음), 공정 보기 줄 낱말(``lang_sheet.line_words``), [수정 제작] 고르기 창, 작업 시트 스크립트 글.
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 WORDS: dict[str, object] = {
     # ── 머리 줄 · 도면 칸 ───────────────────────────────────────────────
-    "인쇄": "Print", "상세": "Details", "{n}회": "×{n}", "도면이 아직 안 내려왔어요": "The drawing has not come yet",
+    "상세": "Details", "{n}회": "×{n}", "도면이 아직 안 내려왔어요": "The drawing has not come yet",
     "AS 도면 {i} / {n}": "AS drawing {i} / {n}", "AS 도면 {nums}": "AS drawing {nums}", "AS 내용": "AS details",
     "AS 도면도 AS 내용도 아직 없어요": "No AS drawing or AS details yet",
     "도면 {i} / {n}": "Drawing {i} / {n}", "이전 도면": "Previous drawing", "다음 도면": "Next drawing",

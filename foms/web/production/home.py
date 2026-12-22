@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import datetime
 import re
 import time
 
@@ -80,7 +79,6 @@ from foms.web.production.home_flow import (FLOW_TABS, PARTS_TAB_MODES, counts_vi
                                            flow_view, pc_sheet_open_part, resolve_home_tab, screen_marks, tablet_part_surface,
                                            wide_marks)
 
-_KST = datetime.timezone(datetime.timedelta(hours=9))
 #: 셸 조각 ETag 에서 뺄 값 — 파트 판의 첫 받아 오기 기준 시각(그릴 때마다 바뀐다, home_parts_overlays.html).
 #: 받은 시각('방금 받음')은 본문에 두지 않는다 — 셸이 받거나 304 로 확인한 때를 #main-content 에 적고 JS 가 읽는다(11-22).
 #: PC [고치기] 단추의 서버 시각(``data-foms-prod-edit-now`` · 초 단위, home_pc_tools.html)도 뺀다(11-23) — 쓰기 팀 PC 가 늘 200 이라
@@ -310,7 +308,7 @@ def _require_home_user():
 
 
 def _home_order_or_404(db, order_id: int, user) -> Order:
-    """작업 시트 · 인쇄가 여는 주문 하나 — 살아 있는 ERP 주문이고 이 사람이 읽을 수 있는 주문(``user_can_read_order``)만.
+    """작업 시트가 여는 주문 하나 — 살아 있는 ERP 주문이고 이 사람이 읽을 수 있는 주문(``user_can_read_order``)만.
 
     회사 직원은 모든 주문을 읽으므로 지금과 같다. 켜진 프리랜서는 자기 주문(연결 표 · 내가 만든 초안)만 — 남의 주문은 없는
     주문과 같은 404 다(있는지 알리지 않는다, 2026-11-27 옛 생산 보드 없애기 §3-2). 프리랜서 문지기가 주소 번호를 먼저 보고, 여기가 둘째 겹.
@@ -476,24 +474,4 @@ def erp_production_sheet_page(order_id: int):
         sheet_wish=wish,
         sheet_dw_link=_sheet_drawing_link(user) if sheet.get('step_lines') else None,
         **flags,
-    )
-
-
-@erp_production_page_bp.route('/production/print/<int:order_id>')
-@login_required
-def erp_production_print_sheet(order_id: int):
-    """작업지시서 인쇄(F8, D8): 단독 HTML — 머리(주문·고객·연락처·주소·발주사·일정·시공팀), 규격 표(취소 품목 제외),
-    특이사항, 공정 빈 칸 4, 최종 도면 장마다 1쪽. 새 탭에서 열어 [인쇄]. 금액 없음(D7). 전례 ``erp_order_label``.
-    """
-    db = get_db()
-    user = _require_home_user()
-    order = _home_order_or_404(db, order_id, user)
-    sheet = build_production_sheet_view(db, order, user, full=True)
-    now_kst = datetime.datetime.now(_KST)
-    return render_template(
-        'production/print_sheet.html',
-        order=sheet,
-        sheet_wish=wish_text({**ship_fields(order, get_today_kst()), **sheet['as_day_fields']}['ship_mark']),  # 희망일 주문 '희망 12/3'(답 200 — 작업 시트와 같은 글 · 쿼리 0)
-        printed_at=f"{now_kst.month}/{now_kst.day} {now_kst.hour:02d}:{now_kst.minute:02d}",
-        printed_by=(getattr(user, 'name', None) or getattr(user, 'username', '') or ''),
     )

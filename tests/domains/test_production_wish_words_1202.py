@@ -2,7 +2,6 @@
 
 날짜 줄 · 작업 시트 머리는 이미 "희망 12/3"(답 113). 남은 넷이 다른 글이었다:
 * 작업 시트 주소 칸 작은 글 "실측 … · 시공 미정" → "실측 … · 희망 12/3".
-* 인쇄지(작업지시서) 머리 "· 시공 미정" · '시공(상차)' 칸 "미정" → "희망 12/3".
 * 늦음 글 "늦음 — 희망일 D-3, 아직 …" → "늦음 — 희망 12/3, 아직 …"(태블릿 날짜 줄 · PC 상태 칸 같은 값 — 답 219 에서
   남은 날 말을 되살려 "늦음 — 희망 내일 12/3, 아직 …").
 * '남은 공정' 탭 줄 "시공 시공일 없음" · 곧 올 것 "시공일 없음" → "희망 12/3".
@@ -31,12 +30,6 @@ def _addr(html: str) -> str:
     return re.search(r'foms-prod-page__v--addr">.*?<small>(.*?)</small>', html, re.S).group(1)
 
 
-def _print_head(html: str) -> tuple[str, str]:
-    meta = re.search(r'<p class="foms-print__meta">(.*?)</p>', html, re.S).group(1)
-    cell = re.search(r'<dt>시공\(상차\)</dt><dd>(.*?)</dd>', html, re.S).group(1)
-    return meta, cell
-
-
 def _qrow(html: str, oid: int) -> str:
     return html.split(f'data-foms-home-qrow="{oid}"', 1)[1].split('data-foms-home-qrow=', 1)[0]
 
@@ -46,13 +39,11 @@ def _prod(production: dict | None = None) -> dict:
                                     (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]}
 
 
-def test_wish_order_sheet_address_and_print_say_wish(client):
+def test_wish_order_sheet_address_says_wish(client):
     _login(client, lead=True)
     oid = _order("협력희망가짜", None, partner_org_id=_partner(), wish=_iso(3))
     sheet = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
     assert f"· 희망 {_md(3)}" in _addr(sheet) and "시공 미정" not in _addr(sheet)  # 옛: "실측 - · 시공 미정"
-    meta, cell = _print_head(client.get(f"/erp/production/print/{oid}").get_data(as_text=True))
-    assert meta.endswith(f"· 희망 {_md(3)}") and cell == f"희망 {_md(3)}"  # 옛: "· 시공 미정" · "미정"
 
 
 def test_wish_order_late_line_says_wish_date():
@@ -91,8 +82,6 @@ def test_control_confirmed_and_plain_orders_keep_words(client):
     plain = _order("시공일없는가짜", None)
     sheet = client.get(f"/erp/production/sheet/{confirmed}").get_data(as_text=True)
     assert "· 시공 " in _addr(sheet) and "희망" not in _addr(sheet)
-    meta, cell = _print_head(client.get(f"/erp/production/print/{plain}").get_data(as_text=True))
-    assert meta.endswith("· 시공 미정") and cell == "미정"
     assert "· 시공 미정" in _addr(client.get(f"/erp/production/sheet/{plain}").get_data(as_text=True))
     assert wish_text({"k": "희망일", "md": "12/3"}) == "희망 12/3"
     assert wish_text({"k": "상차", "md": "12/3"}) == "" and wish_text(None) == ""
