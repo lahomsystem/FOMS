@@ -393,6 +393,8 @@ def api_orders_completion():
             db, _week_scope_query(db, user, mine_only=mine_only, partner_org=partner_org), today=today,
             period=(request.args.get("period") or "").strip().lower(), focus_order_id=focus_order_id, query_text=search_q,
             view_url=_att_view_url, keep=(lambda o: is_order_related_to_user(o, user)) if mine_only else None,
+            wide_query=_week_scope_query(db, user, mine_only=False, partner_org=partner_org),
+            own_names=(user.name or "", user.username or "") if mine_only and view == feed.VIEW_FIELD else (),
         )
         if worker:
             as_visits = [v for v in as_visits if worker in v["installer"].split(as_visits_svc.NAME_JOIN)]

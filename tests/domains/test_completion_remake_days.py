@@ -16,7 +16,9 @@ from foms.services.cs.completion_remake_days import remake_days
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.orders import remake_state as rs
 from models import Order, OrderConstructionAttempt
-from tests.domains.test_completion_work_day_rows import UID_A, UID_B, _admin, _att, _scope
+from tests.domains.test_completion_work_day_rows import (  # noqa: F401 - visit_history 는 시험 준비물
+    UID_A, UID_B, _admin, _att, _scope, visit_history,
+)
 
 NAMES = ("가짜 붙박이장", "가짜 신발장", "가짜 화장대")
 
@@ -118,6 +120,56 @@ def test_second_receipt_uses_the_revisit_day_and_counts_only_revisit_items() -> 
     sd = {"items": [{"uid": UID_A, "product_name": "붙박이장"}, {"uid": UID_B, "product_name": "신발장"}, {"product_name": "화장대"}],
           "remake": {"cycles": [first, again, {**again, "cycle_id": "3", "items": [a]}]}}
     days = remake_days(sd)
+    assert "redone" not in {d["kind"] for d in days}  # 닫은 시각이 없는 건은 끝낸 날 줄이 없다
     assert [(d["day"], d["kind"], d["installer"], d["note"]) for d in days][:2] == [
         ("2026-12-01", "partial", "가", "화장대"), ("2026-12-05", "partial", "나", "신발장")]
     assert days[2]["kind"] == "fail"  # 다시 달러 간 장을 그대로 다시 만들면 끝낸 제품이 없는 날이다
+
+
+def _finish_revisit(oid: int, names: list[str]) -> list[int]:
+    """재방문 [시공 완료]까지 — 새 방문 줄에 봉인하고 진짜 갈고리(``close_on_complete``)로 건을 닫는다."""
+    from foms.services.orders.remake_service import close_on_complete
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["remake"]["cycles"][0]["visit"] = {"date": get_today_kst().isoformat(), "time": "", "workers": names}
+    sd["shipment"]["construction_workers"] = names
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    ids = [_att(db_session, oid, f"re{i}", created=now_utc_naive()).id for i in range(3)]
+    db_session.add(OrderConstructionAttempt(order_id=oid, status="COMPLETED", completed_at=now_utc_naive(), completed_by=names[0],
+                                            evidence={"before": [ids[0]], "after": ids[1:]}))
+    assert close_on_complete(order, actor_user_id=None) is True
+    order.status = "COMPLETED"
+    db_session.commit()
+    return ids
+
+
+def test_finished_revisit_has_its_own_row_and_its_installer_keeps_it_after_as(client, visit_history) -> None:
+    """재시공을 끝낸 날도 한 줄(그날 사진만). 뒤에 AS 가 다른 기사에게 넘어가도 끝낸 기사 폰에 남는다."""
+    from werkzeug.security import generate_password_hash
+    from models import User
+    today = get_today_kst().isoformat()
+    first_day = (get_today_kst() - datetime.timedelta(days=4)).isoformat()
+    order, first_ids = _house(first_day)
+    oid = order.id
+    _register(client, "rd-again", order, ["idx:0"])
+    again = _finish_revisit(oid, ["가짜재방문"])
+    by_day = {r["visit_date"]: r for r in _rows(oid)}
+    assert sorted(by_day) == [first_day, today]
+    assert (by_day[today]["kind"], by_day[today]["installer"], by_day[today]["note"]) == ("redone", "가짜재방문", NAMES[0])
+    assert [p["id"] for p in by_day[today]["photos"]] == again and [p["id"] for p in by_day[first_day]["photos"]] == first_ids
+
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["shipment"]["construction_workers"] = ["가짜AS기사"]
+    order.structured_data, order.status = sd, "AS_RECEIVED"
+    db_session.commit()
+    for name, days in (("가짜재방문", [today]), ("가짜기사", [today, first_day]), ("상관없는기사", [])):
+        user = User(username=f"rd-{name}", password=generate_password_hash("x"), role="STAFF", team="CONSTRUCTION", name=name)
+        db_session.add(user)
+        db_session.commit()
+        with client.session_transaction() as sess:
+            sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
+        body = client.get("/api/orders/completion").get_json()
+        assert body["data"]["view"] == "field"
+        assert [r["visit_date"] for r in body["work_days"] if r["order_id"] == oid] == days, name

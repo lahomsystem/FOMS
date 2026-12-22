@@ -2,7 +2,7 @@
  * 완료 탭 — AS 방문 줄(시안 mobile-as-installer-tab.html 의 pc · mcmp 패널).
  * 서버(/api/orders/completion)가 as_visits 로 실어 준 판정 기록을 날짜 묶음에 시공 줄과 함께 넣는다.
  * 줄 모양 · 가운데 칸 · 폰 줄만 여기서 그리고, 날짜 묶음 · 선택은 completion-feed.js / completion-desk.js 가 맡는다.
- * 미완료로 다녀온 날(서버 work_days — 일부만 끝낸 날 · 못 한 날, kind 가 있다)도 같은 줄로 그린다(2026-12-22 U7).
+ * 미완료로 다녀온 날 · 재시공을 끝낸 날(서버 work_days — partial · fail · redone, kind 가 있다)도 같은 줄로 그린다(2026-12-22 U7).
  */
 (function () {
   'use strict';
@@ -43,18 +43,19 @@
     return (weekly ? '이번 주 ' : '') + rows.length + '건 · 시공 ' + (rows.length - as) + ' · AS ' + as;
   };
 
-  var KIND_WORD = { partial: '일부 시공', fail: '시공 불가' };
+  var KIND_WORD = { partial: '일부 시공', fail: '시공 불가', redone: '재시공 완료' };
   function tagHtml(v) {
+    if (v.kind === 'redone') return '<span class="foms-cmp-vtag is-ok">재시공 완료 · 사진 ' + v.photo_count + '</span>';
     if (v.kind) return '<span class="foms-cmp-vtag is-undone">미완료 · 사진 ' + v.photo_count + '</span>';
     if (v.verdict === 'done') return '<span class="foms-cmp-vtag is-ok">AS 처리 완료 · 사진 ' + v.photo_count + '</span>';
     return v.verdict === 'resolved' ? '<span class="foms-cmp-vtag is-ok">AS 완결 · 사진 ' + v.photo_count + '</span>'
       : '<span class="foms-cmp-vtag is-ng">AS 미결 · 사진 ' + v.photo_count + '</span>';
   }
   function subText(v) {
-    if (v.kind) return [KIND_WORD[v.kind] || '', v.note, v.installer].filter(Boolean).join(' · ');
+    if (v.kind) return [v.kind === 'redone' ? '' : KIND_WORD[v.kind] || '', v.note, v.installer].filter(Boolean).join(' · ');
     return 'AS ' + v.round + '회차' + (v.installer ? ' · ' + v.installer : '');
   }
-  function cls(v) { return v.kind ? 'wd-undone' : v.verdict === 'resolved' || v.verdict === 'done' ? 'as-ok' : 'as-ng'; }
+  function cls(v) { return v.kind === 'redone' ? 'as-ok' : v.kind ? 'wd-undone' : v.verdict === 'resolved' || v.verdict === 'done' ? 'as-ok' : 'as-ng'; }
 
   /** PC 왼쪽 칸 줄(시안 .pc-row.as-ok / .as-ng). */
   ns.visitDeskRow = function (v, selected) {
@@ -119,15 +120,15 @@
         '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy"></button>';
     }).join('');
   }
-  /** PC 가운데 칸 — 미완료로 다녀온 날(일부만 끝낸 날 · 못 한 날). */
+  /** PC 가운데 칸 — 미완료로 다녀온 날(일부만 끝낸 날 · 못 한 날) · 재시공을 끝낸 날. */
   function workDayDetailHtml(v) {
-    var photos = thumbsHtml(v);
-    return '<div class="foms-cmp-detail__top"><span class="foms-cmp-vtag is-undone">미완료</span><h2>' + ns.esc(v.customer_name) + '</h2>' +
+    var photos = thumbsHtml(v), redone = v.kind === 'redone';
+    return '<div class="foms-cmp-detail__top"><span class="foms-cmp-vtag ' + (redone ? 'is-ok">재시공 완료' : 'is-undone">미완료') + '</span><h2>' + ns.esc(v.customer_name) + '</h2>' +
       '<span class="foms-cmp-detail__no">' + ns.esc(v.order_no) + '</span><a class="foms-cmp-detail__open" href="/edit/' + v.order_id + '?open=erp-order">주문 자세히 열기</a></div>' +
-      '<div class="foms-cmp-vgrid">' + fact('다녀온 날', dateLabel(v)) + fact('시공 기사', v.installer || '미정') + fact('한 일', KIND_WORD[v.kind] || '-', 'is-ng') + fact('영업 담당', v.manager_name || '-') + '</div>' +
+      '<div class="foms-cmp-vgrid">' + fact('다녀온 날', dateLabel(v)) + fact('시공 기사', v.installer || '미정') + fact('한 일', KIND_WORD[v.kind] || '-', redone ? '' : 'is-ng') + fact('영업 담당', v.manager_name || '-') + '</div>' +
       '<div class="foms-cmp-vsec">그날 사진 ' + v.photo_count + '장 <span>· ' + ns.esc((v.installer || '') + ' · ' + (v.visit_date || '').slice(5).replace('-', '/') + ' ' + v.visit_time) + ' · 누르면 화면 가득 크게</span></div>' +
       (photos ? '<div class="foms-cmp-thumbs">' + photos + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>') +
-      '<div class="foms-cmp-vboxes">' + box(v.kind === 'fail' ? '못 한 까닭' : '이날 끝낸 제품', v.note || '적힌 내용이 없습니다') + '</div>';
+      '<div class="foms-cmp-vboxes">' + box(v.kind === 'fail' ? '못 한 까닭' : redone ? '다시 시공한 제품' : '이날 끝낸 제품', v.note || '적힌 내용이 없습니다') + '</div>';
   }
 
   /** 가운데 칸 사진 누르기 → 보기 창(completion-viewer.js). */
