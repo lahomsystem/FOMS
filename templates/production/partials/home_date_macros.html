@@ -153,23 +153,20 @@
    생산 완료(누가 · 언제, foms/services/production/as_production_done.py), can = 누를 수 있는 사람(flags can_act). 보기만 하는 사람은 완료됐을 때 표만,
    아직이면 칸이 없다. 누름 = static/js/production/foms-production-as-done.js(칸만 다시 그린다). #}
 {% macro fph_asdone(r, can=False) %}{% set s = r.as_done %}{% if r.home_view == 'asvisit' and (s or can) %}<div class="fph-asdone-cell" data-foms-as-done="{{ r.id }}">{% if s %}<span class="fph-asok"><b>✓ {{ T('생산 완료') }}</b><small{{ no_tr() }}>{{ s.by }} · {{ s.at_text }}</small>{% if can %}<button type="button">{% if prod_lang() == 'en' %}{{ T('생산 완료 취소') }}{% else %}취소{% endif %}</button>{% endif %}</span>{% else %}<button type="button" class="fph-asdone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ T('AS 생산 완료') }}</button>{% endif %}</div>{% endif %}{% endmacro %}
+{# '재시공' · 'AS' 줄 — 사장님 2026-12-22 "생산>as도 일반 주문 건 처럼 리스트 형태로 해" · 질문 창 "재시공도 목록으로": 만들 것 줄(fph_row)과 같은 칸 넷 = 단계 칸 종류 · 이름/품목 + 사유 ·
+   공정 네모 자리에 [AS 생산 완료](재시공은 빈칸) · 도면 칸(fph_rvdw). 줄 전체가 작업 시트 링크(덮개 .fph-rv__go::after), 단추 · 도면 링크만 그 위. #}
 {% macro fph_revisit(r, can=False) %}
-<div class="fph-wi has-why is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b>{{ fph_sep(r) }}<small{{ no_tr() }}>#{{ r.id }} · {{ r.v3_product_label }}</small></a>{{ fph_rvdw(r) }}<span class="fph-wi__why">{% for w in r.why %}{% if not loop.first %} · {% endif %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span>{{ fph_asdone(r, can) }}</div>
-{% endmacro %}
-{# 'AS' 줄 — 사장님 2026-12-22 "생산>as도 일반 주문 건 처럼 리스트 형태로 해": 만들 것 줄(fph_row)과 같은 칸 넷 = 단계 칸 'AS' · 이름/품목 + 사유 ·
-   공정 네모 자리에 [AS 생산 완료] · 도면 칸(fph_rvdw). 줄 전체가 작업 시트 링크(덮개 .fph-rv__go::after), 단추 · 도면 링크만 그 위. #}
-{% macro fph_asrow(r, can=False) %}
-<div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span><span class="fph-dr__why">{% for w in r.why %}{% if not loop.first %} · {% endif %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
+<div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('재시공' if r.home_view == 'remake' else 'AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span><span class="fph-dr__why">{% for w in r.why %}{% if not loop.first %} · {% endif %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
 {% endmacro %}
 {# '재시공' 묶음 · 'AS' 묶음(d = 날짜 묶음 한 장의 remake_rows · as_rows) — 제작 완료 뒤, '시공만' 묶음 앞. #}
 {% macro fph_revisit_groups(d, can=False) %}
 {%- if d.remake_rows %}
 <h3 class="fph-pane__g is-remake">{{ T('재시공') }} {{ d.remake_rows | length }}</h3>
-<div class="fph-wg">{% for r in d.remake_rows %}{{ fph_revisit(r) }}{% endfor %}</div>
+{% for r in d.remake_rows %}{{ fph_revisit(r) }}{% endfor %}
 {%- endif %}
 {%- if d.as_rows %}
 <h3 class="fph-pane__g is-asvisit">{{ T('AS') }} {{ d.as_rows | length }}</h3>
-{% for r in d.as_rows %}{{ fph_asrow(r, can) }}{% endfor %}
+{% for r in d.as_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
 {% endmacro %}
 {# 취소 줄(r.home_view 'cancel' — foms/services/production/cancel_rows.py, 사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서

@@ -14,7 +14,9 @@ from foms.services.orders.as_log import current_reception_entry, latest_client_l
 
 #: 사무실 돈 글 — 공장 화면 사유에는 안 보인다(사장님 2026-12-22 시안 ① "입금 · 금액 글이 공장에 보이지 않게").
 _MONEY_RE = re.compile(r"\d\s*(?:만\s*)?원(?!판|목|형|단|래)|\d\s*만(?!\S)|입금|결제|계좌|환불|비용|금액|송금|이체")
-_PIECE_RE = re.compile(r",\s+|\s*[/·]\s*|\.\s+")
+_PIECE_RE = re.compile(r",\s+|\s*(?:(?<!\d)/|/(?!\d)|·)\s*|\.\s+")  # 숫자 사이 '/'(12/18)는 날짜라 나누지 않는다
+#: 날짜 글 — 이것만 남은 글은 사유가 아니다(사장님 2026-12-22 "날짜만 남으면 안 보이기"). '800*2000' 같은 치수는 날짜가 아니라 남긴다.
+_DATE_RE = re.compile(r"(?<!\d)(?:(?:\d{4}|\d{2})[./-]\s*)?\d{1,2}[./-]\s*\d{1,2}(?!\d)|(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?![가-힣])|[월화수목금토일]요일|\(\s*[월화수목금토일]\s*\)")
 
 
 def current_as_content_text(sd: dict[str, Any]) -> str:
@@ -42,10 +44,15 @@ def _without_money(text: str) -> str:
     return "\n".join(lines)
 
 
+def _date_only(text: str) -> bool:
+    """날짜 말고는 아무 글도 없는가(빈 글도 참)."""
+    return not re.sub(r"[\s.,:;()\[\]~·/-]", "", _DATE_RE.sub("", text))
+
+
 def as_factory_text(sd: dict[str, Any]) -> str:
-    """공장 화면 AS 사유 — 접수 내용, 비었으면 이 AS 건 메모를 새것부터 보아 돈 글을 뺀 뒤 남는 첫 글. 없으면 빈 글."""
+    """공장 화면 AS 사유 — 접수 내용, 비었으면 이 AS 건 메모를 새것부터 보아 돈 글을 뺀 뒤 남는 첫 글(날짜만 남으면 건너뛴다). 없으면 빈 글."""
     reception = as_reception_text(sd)
-    if reception:
+    if not _date_only(reception):
         return reception
     cycle = current_cycle(sd) or {}
     cycle_ids = (cycle.get("cycle_id"), None) if cycle.get("origin") == LEGACY_BRIDGE_ORIGIN else (cycle.get("cycle_id"),)
@@ -55,7 +62,7 @@ def as_factory_text(sd: dict[str, Any]) -> str:
              and e.get("cycle_id") in cycle_ids]
     for _ts, _i, entry in sorted(memos, key=lambda m: m[:2], reverse=True):
         text = _without_money(as_content_html_to_text(entry.get("text"), already_sanitized=True))
-        if text:
+        if not _date_only(text):
             return text
     return ""
 
