@@ -25,7 +25,6 @@ from models import Order, OrderAttachment, OrderConstructionAttempt
 
 REWORKED_STATUS = "REWORKED"
 FAIL_HISTORY_KEY = "construction_fail_history"
-MAX_PHOTOS_PER_DAY = 12
 # 시공 불가 사유 이름(foms/api/construction/orders.py ``_REWORK_LABELS`` 와 같은 말).
 FAIL_LABELS = {"drawing_error": "도면 오류", "measurement_error": "실측 오류", "product_defect": "제품 불량", "site_issue": "현장 문제"}
 
@@ -136,7 +135,7 @@ def _fill_photos(db: Any, rows: list[dict[str, Any]], sealed: dict[int, set[int]
             photos = [by_id[i] for i in ids if i in by_id]
         r["photo_count"] = len(photos)
         r["photos"] = [{"id": a.id, "view_url": view_url(a.storage_key), "small_url": list_thumb_url(a.storage_key)}
-                       for a in photos[:MAX_PHOTOS_PER_DAY]]
+                       for a in photos]
 
 
 def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: str = "", focus_order_id: int | None = None,

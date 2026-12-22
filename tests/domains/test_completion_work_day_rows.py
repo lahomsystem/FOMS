@@ -138,6 +138,29 @@ def test_fail_without_started_visit_uses_that_day_unsealed_photos(app) -> None:
         assert [p["id"] for p in rows[0]["photos"]] == [same_day.id]
 
 
+def test_every_photo_of_the_day_is_returned_without_a_cap(app, visit_history) -> None:
+    """그날 사진은 장수 제한 없이 모두 준다("다 보여 줘야 돼") — 못 한 날 줄과 AS 방문 줄 둘 다 15장."""
+    from db import db_session
+    from foms.services.cs import completion_as_visits as av
+    from foms.services.cs import completion_work_days as wd
+    from models import OrderConstructionAttempt
+    with app.app_context():
+        order, _ids = _seed(db_session)
+        admin = _admin(db_session, "wd_admin_many")
+        many = [_att(db_session, order.id, f"many{i}").id for i in range(15)]
+        for i in range(14):
+            _att(db_session, order.id, f"asmany{i}", "as", "c1")
+        row = db_session.query(OrderConstructionAttempt).filter_by(order_id=order.id, status="REWORKED").one()
+        row.evidence = {"before": [], "after": many}
+        db_session.commit()
+        fail = next(r for r in wd.load_work_days(db_session, _scope(db_session), today=TODAY, period="recent")
+                    if r["order_id"] == order.id and r["kind"] == "fail")
+        visit = next(r for r in av.load_as_visits(db_session, admin, today=TODAY, period="recent")
+                     if r["order_id"] == order.id and r["visit_date"] == "2026-12-12")
+        assert [p["id"] for p in fail["photos"]] == many and fail["photo_count"] == 15
+        assert len(visit["photos"]) == visit["photo_count"] == 15
+
+
 def test_as_visit_rows_include_done_without_verdict_and_survive_next_receipt(app, visit_history) -> None:
     """AS 미결 방문일 · 판정 없이 [AS 처리 완료]로 끝낸 방문일 = 두 줄. 다음 AS 가 접수돼도 그대로."""
     from db import db_session
@@ -405,6 +428,27 @@ def test_pc_as_column_names_the_as_installer_not_the_main_one() -> None:
         page.click(row)
         facts = page.inner_text("[data-cmp-detail] .foms-cmp-facts")
         assert "AS 기사" in facts and "AS기사" in facts and "가짜기사" not in facts
+        assert errors == []
+    finally:
+        browser.close()
+        p.stop()
+
+
+@pytest.mark.parametrize("vid", ["wd-7001-vA", "wd-7001-f1", "asv-7001-v1"])
+def test_visit_row_viewer_has_no_upload_button_but_order_viewer_does(vid) -> None:
+    """다녀온 날 줄에서 올린 사진은 그 줄에 안 붙으므로 단추를 감춘다. 시공 완료 줄의 창에는 단추가 그대로 있다."""
+    p, browser, page, errors = _open("field")
+    try:
+        page.wait_for_selector("[data-cmp-tabs] [data-tab='done']")
+        page.evaluate("""id => { const c = window.FomsCompletion; c.state.canUpload = true;
+          const v = c.findVisit(id); c.openViewer(c.visitAsOrder(v), v.kind ? 'construction' : 'as', 0); }""", vid)
+        page.wait_for_selector(".foms-cmp-viewer")
+        assert page.locator("[data-viewer-upload]").count() == 0
+        page.reload()
+        page.wait_for_selector("[data-cmp-tabs] [data-tab='done']")
+        page.evaluate("() => { const c = window.FomsCompletion; c.state.canUpload = true; c.openViewer(c.findOrder('7001'), 'construction', 0); }")
+        page.wait_for_selector(".foms-cmp-viewer")
+        assert page.locator("[data-viewer-upload]").count() >= 1
         assert errors == []
     finally:
         browser.close()
