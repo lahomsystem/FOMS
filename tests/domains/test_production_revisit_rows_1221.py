@@ -35,13 +35,14 @@ def _plain_rows() -> list[dict]:
     return [_prod_row(100 + i) for i in range(15)] + [_prod_row(200, sep=True)]
 
 
-def _order(oid: int, *, status: str, stage: str, construction=(), visits=(), remake=None, installers=True) -> Order:
+def _order(oid: int, *, status: str, stage: str, construction=(), visits=(), remake=None, installers=True, as_visits=()) -> Order:
     order = Order(id=oid, customer_name=f"손님{oid}", product="소파", status=status, erp_stage_code=stage)
     order.structured_data = {"remake": remake} if remake else {}
     if installers:  # 본 시공자 칸이 적힌 AS 주문은 날짜로 가른다 — 출고 탭이 시공으로 세는 운영 #6187 꼴
         order.structured_data["shipment"] = {"main_installers": ["고동일"]}
     order.schedule_dates = ([OrderScheduleDate(kind="construction", date=d) for d in construction]
-                            + [OrderScheduleDate(kind="remake_visit", date=d) for d in visits])
+                            + [OrderScheduleDate(kind="remake_visit", date=d) for d in visits]
+                            + [OrderScheduleDate(kind="as_visit", date=d) for d in as_visits])
     return order
 
 
@@ -139,12 +140,27 @@ def test_separate_as_counts_as_sep_not_ship(revisit_env):
     assert pane["whole"] == base["whole"] + 2
 
 
-def test_days_outside_pane_and_closed_flow_skipped(revisit_env):
-    """내일보다 앞 · 띠 밖 날짜는 안 세고, 본 흐름이 닫힌 옛 AS(출고 탭이 건너뜀)는 줄이 없다."""
-    past = _order(7100, status="AS_RECEIVED", stage="COMPLETED", construction=[TODAY.isoformat()])
-    closed = _order(7101, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY], installers=False)
+def test_as_rows_reach_recent_and_later_panes(revisit_env):
+    """사장님 2026-12-22 시안 ②: AS 줄은 지난 7일 장 · 그 뒤 장에도 선다. 지난 출고일(7일 넘음)에는 안 서고, 재시공은 그날 장만."""
+    recent = _order(7100, status="AS_RECEIVED", stage="COMPLETED", construction=[TODAY.isoformat()])
     far = _order(7102, status="AS_RECEIVED", stage="COMPLETED", construction=["2027-03-01"])
-    assert _rows([past, closed, far]) == []
+    old = _order(7103, status="AS_RECEIVED", stage="COMPLETED", construction=["2026-12-01"])
+    late_remake = _order(7104, status="ORDER_RECEIVED", stage="COMPLETED", visits=["2027-03-01"], remake=_remake_sd())
+    days = production_home_days([], TODAY, KEY, revisit_rows=_rows([recent, far, old, late_remake]))
+    panes = {b["key"]: b for b in days["panes"]}
+    assert [r["id"] for r in panes["recent"]["as_rows"]] == [7100]
+    assert [r["id"] for r in panes["later"]["as_rows"]] == [7102]
+    assert panes["later"]["remake_rows"] == [] and panes["past"]["as_rows"] == []
+
+
+def test_as_visit_rows_counted_as_as_not_ship(revisit_env):
+    """사장님 2026-12-22 시안 ③: 출고 탭 'AS n' 줄(AS 방문일 · 본 흐름이 닫힌 옛 AS 시공일)도 AS 묶음에 — '출고'가 아니라 'AS n'."""
+    visit = _order(7200, status="AS_RECEIVED", stage="CS", as_visits=[KEY])
+    closed = _order(7201, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY], installers=False)
+    pane = _pane(_days(_plain_rows(), _rows([visit, closed])))
+    assert sorted(r["id"] for r in pane["as_rows"]) == [7200, 7201] and all(r["as_visit"] for r in pane["as_rows"])
+    assert pane["ship_head"] == "출고 15 · AS 2 · 별도 1"
+    assert {"w": "AS", "n": 2, "k": "as"} in pane["tags"] and pane["whole"] == 16
 
 
 def test_empty_day_with_only_revisit_not_empty(revisit_env):
@@ -219,3 +235,31 @@ def test_as_reason_skips_money_memo():
         {"type": "memo", "text": "12/18 유상 AS비용 300,000원 입금 완료", "at": "2026-12-18T10:00:00"}]}}
     assert "300,000" in current_as_content_text(sd)  # 출고 화면은 그대로 최신 메모
     assert as_reception_text(sd) == "상부장 도어 처짐"
+
+
+def test_blank_stage_as_order_is_candidate(app):
+    """단계 칸이 빈 AS 접수 주문도 AS 줄 후보다 — 출고 탭은 상태만 본다(운영 12-22 실측: #6621 · #6640 · #6642 가 빠졌다).
+    단계 밖 · AS 아닌 주문은 그대로 빠진다(음성 대조군)."""
+    from db import db_session
+    from foms.services.erp_display import get_today_kst
+    from foms.services.production.revisit_rows import revisit_candidates
+
+    today = get_today_kst()
+    visit = today + datetime.timedelta(days=2)
+
+    def _make(stage: str, status: str) -> Order:
+        order = Order(received_date=today.isoformat(), customer_name="가상 손님", phone="010-0000-0000", address="Seoul",
+                      product="붙박이장", status=status, is_erp_order=True, structured_data={"workflow": {"stage": stage}},
+                      erp_stage_code=stage)
+        db_session.add(order)
+        db_session.commit()  # 저장 때 일정 줄을 다시 짓는다 — 방문일 줄은 그 뒤에 넣는다
+        db_session.add(OrderScheduleDate(order_id=order.id, kind="as_visit", date=visit.isoformat(), source="beta_schedule"))
+        db_session.commit()
+        return order
+
+    with app.app_context():
+        blank_as = _make("", "AS_RECEIVED")
+        plain = _make("", "RECEIVED")  # AS 아님 + 단계 밖 → 안 든다
+        ids = {o.id for o in revisit_candidates(db_session, None, today)}
+        assert blank_as.id in ids
+        assert plain.id not in ids
