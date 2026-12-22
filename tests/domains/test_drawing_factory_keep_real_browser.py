@@ -4,7 +4,8 @@
 고른 공장이 요청에 실리지 않아도 통과했다. 여기서는 도면팀 계정으로 화면을 눌러 보낸 뒤 DB 에 남은 값을 잰다.
 
 - 고객컨펌 주문: [최종 도면 올리기] → '기존 유지' → 파일 없이 0/3장이 3/3장이 되고 지금 도면은 그대로다.
-- 시공 단계 주문: 작업실 전달 창에서 새 파일을 2공장으로 골라 보내면 2공장으로 저장되고 단계는 그대로다.
+- 시공 단계 주문: 작업실 전달 창에서 전달 대기 도면 둘의 공장을 서로 바꾸고 새 파일은 2공장으로 골라 보내면 고른 대로
+  저장되고 단계는 그대로다.
 - 시공 단계 주문: 마법사 저장 창에서 2공장으로 보낸 뒤 화면을 새로 열지 않고 또 보내도 2공장이 유지된다.
 
 로컬 준비물 서버(파일 SQLite · 로컬 저장소)를 띄운다. 크롬이 없는 곳에서는 건너뛴다.
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -35,13 +37,27 @@ def _order_sd(srv, oid: int) -> dict:
         con.close()
 
 
-def _to_construction(srv, oid: int) -> None:
-    """같은 주문을 시공 단계로 옮기고 마법사 시트 셋을 심는다(공장은 모두 1공장)."""
+def _pending(srv, oid: int, sd: dict, sheets: tuple[str, ...]) -> dict:
+    """전달 대기함 — 지금 도면 그림을 새 판 이름으로 베껴 둔다."""
+    uploads, out = Path(srv.egress_log).parent / "uploads", {}
+    for f in sd["drawing_current_files"]:
+        sid = f.get("sheet_id")
+        if sid in sheets:
+            key = f"orders/{oid}/drawing_wizard/exports/{sid}-v2.png"
+            (uploads / key).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(uploads / f["key"], uploads / key)
+            out[sid] = {"key": key, "filename": f"{sid}-v2.png", "at": "2026-12-22 10:00", "sheet_name": sid}
+    assert set(out) == set(sheets), out
+    return out
+
+
+def _to_construction(srv, oid: int, *, pending: tuple[str, ...] = (), second: tuple[str, ...] = ()) -> None:
+    """같은 주문을 시공 단계로 옮기고 마법사 시트 셋을 심는다. ``pending`` = 전달 대기 시트, ``second`` = 처음에 2공장인 시트."""
     sd = _order_sd(srv, oid)
     sd["workflow"]["stage"] = "CONSTRUCTION"
-    sd.pop("drawing_factory", None)
+    sd["drawing_factory"] = {"sheets": {sid: 2 for sid in second}, "files": {}}
     line = {"id": "o1", "type": "line", "pts": [0, 0, 300, 200]}
-    sd["drawing_wizard"] = {"v": 1, "pending": {}, "sheets": [
+    sd["drawing_wizard"] = {"v": 1, "pending": _pending(srv, oid, sd, pending), "sheets": [
         {"id": f"s{j}", "name": f"시트{j}", "form": {}, "objects": [line]} for j in range(3)]}
     con = sqlite3.connect(_db(srv), timeout=10)
     try:
@@ -100,11 +116,15 @@ def _keep_current(page, srv, oid: int, detail: str) -> None:
 
 
 def _workbench_factory(page, srv, oid: int, detail: str, png: Path) -> None:
-    _to_construction(srv, oid)
+    _to_construction(srv, oid, pending=("s0", "s1"), second=("s0",))
     page.goto(detail)
     page.wait_for_load_state("networkidle")
     page.locator('[data-bs-target="#dwTransferModal"]:visible').first.click()
     page.wait_for_selector("#dwTransferModal.show")
+    for sid, was, pick in (("s0", "2", "1"), ("s1", "1", "2")):  # 두 방향 모두 바꾼다
+        group = page.locator(f'#dwTransferModal [data-hfp][data-sheet-id="{sid}"]')
+        assert group.locator(f'[data-fac="{was}"]').get_attribute("aria-pressed") == "true"
+        group.locator(f'[data-fac="{pick}"]').click()
     page.set_input_files("#dw-transfer-files", str(png))
     page.locator('[data-hfp-file-rows] [data-fac="2"]').first.click()
     page.locator("[data-dfx-pick-rows] button, [data-dfx-pick-rows] label", has_text="새 도면").first.click()
@@ -112,9 +132,11 @@ def _workbench_factory(page, srv, oid: int, detail: str, png: Path) -> None:
     body = _send(page, "#btn-submit-transfer")
 
     after = _order_sd(srv, oid)
-    new_key = after["drawing_current_files"][-1]["key"]
-    assert {"key": new_key, "factory": 2} in body["sheet_factories"], body
-    assert after["drawing_factory"]["files"] == {new_key: 2}
+    current = after["drawing_current_files"]
+    assert len(current) == 4 and [f["key"].rsplit("/", 1)[-1] for f in current[:2]] == ["s0-v2.png", "s1-v2.png"], current
+    new_key = current[-1]["key"]
+    assert after["drawing_factory"]["sheets"] == {"s1": 2}, (body, after["drawing_factory"])
+    assert after["drawing_factory"]["files"] == {new_key: 2}, (body, after["drawing_factory"])
     assert after["workflow"]["stage"] == "CONSTRUCTION"
 
 
