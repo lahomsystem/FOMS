@@ -112,6 +112,24 @@ def test_every_day_head_equal_shipment_tab(client, cookies):
 
 
 @pytest.mark.parametrize("cookies", [TABLET, PC], ids=["tablet", "pc"])
+@pytest.mark.parametrize("key, days", [("recent", (-7, -3, -1, 0)), ("later", (DAYS + 1, DAYS + 3, 30))])
+def test_past_week_and_later_panes_equal_shipment_tab(client, cookies, key, days):
+    """날짜 띠 밖(지난 7일 · 그 뒤)도 같은 건수 — 재시공이 이 두 장에서 빠져 출고 탭보다 적었다(12-22 판정)."""
+    remakes = [_remake(("remake_visit", n)) for n in days]
+    for n in days:
+        _as(("construction", n))
+        _as(("as_visit", n), ship=False)
+    first, last = (datetime.date.fromisoformat(_day(n)) for n in (days[0], days[-1]))
+    agg = compute_shipment_panel_aggregates(db_session.query(Order).all(), first, last, {}, separate_map={})
+    want = tuple(sum(agg[k].values()) for k in ("construction_counts", "as_visit_counts"))
+    assert want == (2 * len(days), len(days)), want  # 시험 준비물이 맞는지
+    login(client, factory_user("박반장", lead=True))
+    pane = _pane(_html(client, cookies, key), key)
+    assert (_count(pane, "출고"), _count(pane, "AS")) == want
+    assert all(f'data-foms-home-revisit="{oid}"' in pane for oid in remakes) and pane.count("다리가 흔들려요") >= len(days)
+
+
+@pytest.mark.parametrize("cookies", [TABLET, PC], ids=["tablet", "pc"])
 def test_remake_and_as_sections_show_reason_and_own_drawing(client, cookies):
     _plain(1)
     keep = _remake(("remake_visit", 1), files=("dw/keep.png",))
