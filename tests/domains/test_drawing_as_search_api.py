@@ -2,8 +2,8 @@
 
 A. 문 — 로그인 안 됨 401 · 쉬는 계정 401 · 도면팀 · 영업 모두 화면과 같이 200.
 B. 찾기 — 시공 완료 · CS · 한글 '완료' 단계 주문, 열린 AS 회차 표시(as_open), 낱말 and, 주문번호 찾기, 줄 꼴.
-C. 거르기(음성 대조군) — 도면 단계 · 삭제 · 협력사 · 초안 주문은 안 나온다. 2자 미만 · 빈 검색어는 빈 목록.
-D. 최근 주문 먼저 · 10건 끊기 · 쿼리 1개.
+C. 거르기 — 삭제 · 초안 주문은 안 나온다(음성 대조군). 생산 · 시공 · 도면 단계 · 협력사 주문은 지난 기록으로 나온다(12-22). 2자 미만 · 빈 검색어는 빈 목록.
+D. 최근 주문 먼저 · 20건 끊기 · 쿼리 1개.
 E. 화면 — 템플릿 칸 · 새 JS 가드 · 인라인 style 없음 · 핀.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from sqlalchemy import event
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from models import Order, PartnerOrg, User
+from models import Order, OrderFreelancerLink, PartnerOrg, User
 from tests.support.drawing_fix_transfer_seed import login, make_user
 
 URL = "/erp/api/drawing-workbench/as-search"
@@ -109,19 +109,42 @@ def test_tokens_are_anded_and_order_number_works(client, people):
 
 
 # --------------------------------------------------------------------------- C. 거르기
-def test_other_stage_deleted_partner_and_draft_are_left_out(client, people):
+def test_deleted_and_draft_are_left_out(client, people):
     ok = _order("거르기대상")
-    _order("거르기대상", "DRAWING")
-    _order("거르기대상", "PRODUCTION")
     _order("거르기대상", deleted=True)
-    org = PartnerOrg(name="합성 협력사 찾기")
-    db_session.add(org)
-    db_session.commit()
-    _order("거르기대상", partner=org.id)
     draft = _order("거르기대상")
     db_session.query(Order).filter(Order.id == draft).update({"status": "DRAFT"})
     db_session.commit()
     assert [i["id"] for i in _items(client, people.draw, "거르기대상")] == [ok]
+
+
+@pytest.mark.parametrize("stage,label", [("PRODUCTION", "생산"), ("CONSTRUCTION", "시공"), ("DRAWING", "도면"),
+                                         ("CONFIRM", "고객컨펌")])
+def test_past_records_in_any_stage_are_found(client, people, stage, label):
+    """12-22 사장님 "이전 기록도 찾게" — 판 날짜 창 밖 생산 · 시공 주문도 찾는다."""
+    oid = _order("지난기록", stage, age_days=200)
+    assert [(i["id"], i["stage_label"]) for i in _items(client, people.draw, "지난기록")] == [(oid, label)]
+
+
+def test_partner_order_is_found_as_a_record(client, people):
+    org = PartnerOrg(name="합성 협력사 찾기")
+    db_session.add(org)
+    db_session.commit()
+    oid = _order("협력기록", "PRODUCTION", partner=org.id)
+    assert [i["id"] for i in _items(client, people.draw, "협력기록")] == [oid]
+
+
+def test_freelancer_finds_only_linked_orders(client, people, monkeypatch):
+    """모든 단계로 넓힌 검색이 프리랜서에게 남의 주문을 보이면 안 된다 — 연결 표의 내 주문만(대조군: 직원은 둘 다)."""
+    from foms.services.drawing import as_search
+
+    mine = _order("프리기록", "PRODUCTION")
+    other = _order("프리기록", "PRODUCTION")
+    db_session.add(OrderFreelancerLink(order_id=mine, user_id=people.sales.id, relation="CREATOR"))
+    db_session.commit()
+    monkeypatch.setattr(as_search, "is_list_freelancer", lambda u: getattr(u, "id", None) == people.sales.id)
+    assert [i["id"] for i in _items(client, people.sales, "프리기록")] == [mine]
+    assert sorted(i["id"] for i in _items(client, people.draw, "프리기록")) == sorted([mine, other])
 
 
 @pytest.mark.parametrize("q", [None, "", "  ", "가", " 가 ", "#"])
@@ -136,10 +159,10 @@ def test_two_chars_is_enough(client, people):
 
 
 # --------------------------------------------------------------------------- D. 정렬 · 개수 · 쿼리
-def test_recent_first_and_max_ten(client, people):
-    ids = [_order("열두건", age_days=age) for age in range(12)]  # age 0 이 가장 최근
-    got = [i["id"] for i in _items(client, people.draw, "열두건")]
-    assert got == ids[:10]
+def test_recent_first_and_max_twenty(client, people):
+    ids = [_order("스물둘", age_days=age) for age in range(22)]  # age 0 이 가장 최근
+    got = [i["id"] for i in _items(client, people.draw, "스물둘")]
+    assert got == ids[:20]
 
 
 def test_single_query_for_rows(client, people):
@@ -176,7 +199,7 @@ def test_template_has_panel_pinned_script_and_no_inline_style():
     board = _read("templates/drawing/partials/workbench_board_b4.html")
     assert "data-b4-as" in board and "data-b4-q" in board
     m = re.search(r"<script[^>]*workbench-board-as-search\.js[^>]*>", board)
-    assert m and "?v=20261221a" in m.group(0) and "defer" in m.group(0)
+    assert m and "?v=20261222a" in m.group(0) and "defer" in m.group(0)
     assert board.index("workbench-board-actions.js") < board.index("workbench-board-as-search.js")
     for rel in ("static/js/drawing/workbench-board-as-search.js",):
         src = _read(rel)

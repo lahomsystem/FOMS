@@ -1,6 +1,6 @@
 /**
- * 도면 작업실 PC 첫 화면 새 판(B4) — 검색 칸에서 끝난 주문 찾기.
- * 보드 검색은 이미 올라온 줄만 거른다. 시공 완료 · AS 단계 주문은 보드에 없어서, 글을 넣으면(입력 멈춤 300ms 뒤, 2자 이상)
+ * 도면 작업실 PC 첫 화면 새 판(B4) — 검색 칸에서 판 밖 주문(지난 기록) 찾기.
+ * 보드 검색은 이미 올라온 줄만 거른다. 시공 완료 · 판 날짜 밖 생산 · 시공 주문은 보드에 없어서, 글을 넣으면(입력 멈춤 300ms 뒤, 2자 이상)
  * 읽기 전용 API(GET /erp/api/drawing-workbench/as-search)로 찾아 검색 칸 바로 아래 작은 목록으로 보인다.
  * 줄을 누르면 상세 화면(AS 도면은 거기서 시작)으로 간다. 결과가 없거나 검색 칸이 비면 숨긴다. 보드에 이미 있는 주문은 뺀다.
  */
@@ -48,7 +48,7 @@
     a.setAttribute('href', safeUrl(it.url, it.id));
     a.appendChild(el('span', 'nm', it.customer || '이름 없음'));
     a.appendChild(el('span', 'no', ' #' + it.id));
-    a.appendChild(el('span', 'stg', ' · ' + (it.stage_label || '시공 완료')));
+    a.appendChild(el('span', 'stg', ' · ' + (it.stage_label || '')));
     if (it.as_open) a.appendChild(el('span', 'open', 'AS 도면 진행 중'));
     return a;
   }
@@ -91,12 +91,12 @@
         var onBoard = boardIds(root);
         var items = ((data.data && data.data.items) || []).filter(function (it) { return it && !onBoard[String(it.id)]; });
         if (!items.length) { show(panel, []); return; }
-        var nodes = [el('p', 'b4-as-h', '끝난 주문에서 찾았어요 · AS 도면은 상세에서 시작해요')];
+        var nodes = [el('p', 'b4-as-h', '지난 기록에서 찾았어요 · 누르면 주문 화면으로 가요')];
         items.forEach(function (it) { nodes.push(itemNode(it)); });
         show(panel, nodes);
       } catch (err) {
         if (mine !== seq || (err && err.name === 'AbortError')) return;
-        show(panel, [el('p', 'b4-as-h', '끝난 주문은 지금 찾지 못했어요. 잠시 뒤 다시 입력해 주세요.')]);
+        show(panel, [el('p', 'b4-as-h', '지난 기록은 지금 찾지 못했어요. 잠시 뒤 다시 입력해 주세요.')]);
         if (window.console) window.console.error('[drawing-board-as-search]', err);
       }
     }
