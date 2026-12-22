@@ -33,7 +33,7 @@
 .foms-print__steps li { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
 .foms-print__steps .foms-print__box { width: 20px; height: 20px; }
 .foms-print__step-line { flex: 1; border-bottom: 1px solid #9aa3af; min-height: 18px; font-size: 12px; font-weight: 500; color: #4b525d; }
-.foms-print__dwg-note { margin: 14px 0 0; font-size: 12px; color: #4b525d; }
+.foms-print__dwg-note { margin: 14px 0 0; font-size: 12px; color: #4b525d; white-space: pre-line; }
 .foms-print__page--drawing { display: flex; }
 .foms-print__figure { margin: 0; flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .foms-print__figure img { flex: 1; width: 100%; max-height: 255mm; object-fit: contain; }

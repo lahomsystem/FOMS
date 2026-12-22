@@ -14,7 +14,7 @@ def _read(path: str) -> str:
 
 
 def test_첫_화면과_작업_시트가_같은_파일을_싣는다():
-    tag = "foms-production-row-return.js') }}?v=20261222b"
+    tag = "foms-production-row-return.js') }}?v=20261222c"
     assert tag in _read("templates/production/partials/home_scripts.html")
     assert tag in _read("templates/production/sheet.html")
     assert "data-foms-prod-back" in _read("templates/production/sheet.html")

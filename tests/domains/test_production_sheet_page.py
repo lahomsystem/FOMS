@@ -371,6 +371,18 @@ def test_AS_내용만_있으면_그림_위_띠(client) -> None:
     assert "data-foms-sheet-dwg-view-only" not in html and 'data-foms-sheet-dwg-cap="도면 1 / 2"' in html
 
 
+def test_AS_내용_띠는_적은_줄마다_한_줄(client) -> None:
+    """사장님 2026-12-22 "as내역글이 다 붙어서 가독성이 떨어져" — 줄을 붙이지도, 두 줄에서 자르지도 않는다."""
+    _make_user(client, "as_page_ln", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order, content="플랩도어 푸쉬 3개\n상부 라운드EP 교체\n보링 위치 오류")
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert "<i>플랩도어 푸쉬 3개</i><i>상부 라운드EP 교체</i><i>보링 위치 오류</i></span>" in html
+    css = (ROOT / "static/css/contexts/production/sheet.css").read_text(encoding="utf-8")
+    band = re.search(r"\.foms-prod-page__dwband\.is-as span \{([^}]*)\}", css).group(1)
+    assert "line-clamp" not in band and "overflow: hidden" not in band
+
+
 def test_AS_도면도_내용도_없으면_안내_띠(client) -> None:
     _make_user(client, "as_page_c", "PRODUCTION")
     order = _seed_order()
