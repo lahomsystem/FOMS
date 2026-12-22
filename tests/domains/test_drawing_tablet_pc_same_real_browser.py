@@ -34,6 +34,8 @@ LAYOUT = """() => { const box = e => { const b = e.getBoundingClientRect(); retu
     colFont: card ? [...card.querySelectorAll('.dw-fh-col__v')].map(e => getComputedStyle(e).fontSize) : [],
     buttons: card ? [...card.querySelectorAll('.dw-fh-btn')].filter(e => e.checkVisibility()).map(e => [e.innerText.trim(), ...box(e)]) : [],
     thumbs: [...document.querySelectorAll('.drawing-gateway-thumb')].filter(e => e.checkVisibility()).map(box),
+    grid: [...(document.querySelector('.dw-detail-grid') || {children: []}).children].filter(e => e.checkVisibility())
+      .map(e => Math.round(e.getBoundingClientRect().width)),
     heights: [...document.querySelectorAll('.dw-detail-grid button, .dw-detail-grid a.btn, .dw-detail-grid .dsf-sel__b')]
       .filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0)
       .map(e => [(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)]),
@@ -160,6 +162,9 @@ def test_drawing_team_and_admin_tablet_hide_pc_header_and_match_pc_layout() -> N
             assert tablet_layout["buttons"] == pc_layout["buttons"], (tablet_layout["buttons"], pc_layout["buttons"])
             assert tablet_layout["thumbs"] and tablet_layout["thumbs"] == pc_layout["thumbs"], \
                 (tablet_layout["thumbs"], pc_layout["thumbs"])
+            # 상세 두 칸(도면 · 옆 칸) 비율 — 레일 72px 만큼 좁아도 비율은 PC 그대로(다른 CSS 파일의 태블릿 규칙이 배치를 바꾸면 잡는다)
+            tg, pg = tablet_layout["grid"], pc_layout["grid"]
+            assert len(tg) == len(pg) == 2 and abs(tg[0] / tg[1] - pg[0] / pg[1]) < 0.05, f"상세 두 칸: 태블릿 {tg} / PC {pg}"
             # 상세 칸 안의 모든 단추 높이(공장 단추 [1공장]·[2공장] 등 손가락용 44px 규칙이 새어 들지 않는지)
             assert tablet_layout["heights"] and tablet_layout["heights"] == pc_layout["heights"], \
                 [(t, p) for t, p in zip(tablet_layout["heights"], pc_layout["heights"]) if t != p] or \

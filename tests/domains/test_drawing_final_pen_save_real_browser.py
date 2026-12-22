@@ -43,17 +43,30 @@ def _order_sd(srv, order_id: int) -> dict:
     return json.loads(raw) if isinstance(raw, str) else raw
 
 
-def _draw(page) -> None:
-    """도면 그림 위에 펜(마우스 = 쓰기 · 손가락은 움직이기 몫)으로 선 하나를 긋는다."""
+def _pen(cdp, kind: str, x: float, y: float, down: bool) -> None:
+    """진짜 펜 사건(CDP pointerType pen) — 태블릿 펜이 막히면 마우스로 긋는 시험은 모른다(판정 #57 반례)."""
+    cdp.send("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y, "button": "left", "buttons": 1 if down else 0,
+                                          "clickCount": 1, "pointerType": "pen", "force": 0.6 if down else 0})
+
+
+def _pen_tap(page, cdp, selector: str) -> None:
+    b = page.locator(selector).bounding_box()
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    _pen(cdp, "mousePressed", x, y, True)
+    _pen(cdp, "mouseReleased", x, y, False)
+
+
+def _draw(page, cdp) -> None:
+    """도면 그림 위에 진짜 펜 사건으로 선 하나를 긋는다(손가락은 움직이기 몫)."""
     box = page.locator(f"{HOST} .pp-vimg").first.bounding_box()
     assert box and box["width"] > 200, f"펜 화면에 도면 그림이 떠야 한다: {box}"
     x0, y0 = box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.35
-    page.mouse.move(x0, y0)
-    page.mouse.down()
+    _pen(cdp, "mouseMoved", x0, y0, False)
+    _pen(cdp, "mousePressed", x0, y0, True)
     for i in range(1, 20):
-        page.mouse.move(x0 + i * 12, y0 + i * 6)
+        _pen(cdp, "mouseMoved", x0 + i * 12, y0 + i * 6, True)
         page.wait_for_timeout(10)
-    page.mouse.up()
+    _pen(cdp, "mouseReleased", x0 + 19 * 12, y0 + 19 * 6, False)
     page.wait_for_timeout(300)
 
 
@@ -86,17 +99,18 @@ def test_drawing_team_saves_final_drawing_with_pen_on_tablet() -> None:
             assert page.evaluate(COUNT) == "0/3장"
             assert page.evaluate(UPLOAD_OK), "파일로 올리는 [최종 도면 올리기]가 있어야 한다"
 
-            page.locator("[data-handover-card] [data-handover-pen]").click()
+            cdp = ctx.new_cdp_session(page)
+            _pen_tap(page, cdp, "[data-handover-card] [data-handover-pen]")  # 펜으로 누른다(12-21 "펜으로 안 눌러지네")
             page.wait_for_function("(h) => { const e = document.querySelector(h); return e && !e.hidden; }", arg=HOST)
             page.wait_for_function("(h) => { const i = document.querySelector(h + ' [data-pp-v-img]');"
                                    " return i && i.complete && i.naturalWidth > 0; }", arg=HOST)
             page.wait_for_timeout(500)
             save = page.locator(f'{HOST} [data-pp-pen="save"]')
-            _draw(page)
-            page.wait_for_function("(h) => !document.querySelector(h + ' [data-pp-pen=save]').disabled", arg=HOST)
+            _draw(page, cdp)
+            assert save.is_enabled()
 
             with page.expect_response(lambda r: r.request.method == "PUT" and "/final-pen" in r.url) as got:
-                save.click()
+                _pen_tap(page, cdp, f'{HOST} [data-pp-pen="save"]')
             resp = got.value
             assert resp.url == f"{srv.base_url}/api/orders/{oid}/final-pen", resp.url
             assert resp.status == 200, resp.text()[:300]
