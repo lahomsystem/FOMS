@@ -139,3 +139,11 @@ def test_board_summary_unescapes_entities() -> None:
     from foms.services.construction.as_board import _short_content
 
     assert _short_content({"shipment": {"as_content": "<p>문 &amp; 경첩&nbsp;교체</p>"}}) == "문 & 경첩 교체"
+
+
+def test_first_as_words_only_when_no_past_as() -> None:
+    """새로 접수한 둘째 AS 는 회차가 다시 1 이라, 접수 건 수로 '첫 AS' 인지 본다."""
+    from foms.services.construction.as_installer_detail import _has_past_as
+    assert _has_past_as({}) is False
+    assert _has_past_as({"as_lifecycle": {"cycles": [{"cycle_id": "a"}]}}) is False
+    assert _has_past_as({"as_lifecycle": {"cycles": [{"cycle_id": "a"}, {"cycle_id": "b"}]}}) is True

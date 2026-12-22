@@ -142,7 +142,7 @@
     }).join('');
     var memoTitle = v.kind === 'as' ? '고칠 것' : '기사님이 남긴 말';
     var memoBody = v.kind === 'as' ? ns.asText(o) : String(o.completion_note || '').trim();
-    var upload = ns.state && ns.state.canUpload
+    var upload = ns.state && ns.state.canUpload && !o.no_upload  // AS 방문 줄: 여기서 올리면 시공 사진으로 들어가 그날 줄에 안 붙는다
       ? '<div class="foms-cmp-viewer__actions"><button type="button" class="foms-cmp-viewer__upload" data-viewer-upload>사진 더 올리기</button></div>'
       : '';
     v.el.querySelector('.foms-cmp-viewer__panel').innerHTML =

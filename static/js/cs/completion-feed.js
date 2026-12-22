@@ -177,10 +177,10 @@
     var asOpen = ns.asOpenList();
     var asDone = ns.asDoneWeek();
     var asRows = asOpen.map(function (o) {
-      var sub = [(o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정'), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
+      var sub = [(o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정'), ns.asWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip is-alert">AS 접수</span>', 'as');
     }).concat(asDone.map(function (o) {
-      var sub = [ns.dayWord(doneIso(o)), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
+      var sub = [ns.dayWord(doneIso(o)), ns.asWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip">AS 끝 · 사진 ' + ((o.photo_count || 0) + (o.as_photo_count || 0)) + '</span>', 'construction');
     }));
     html += (ns.remakeHtml ? ns.remakeHtml('boss') : '') + ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, 'gap');

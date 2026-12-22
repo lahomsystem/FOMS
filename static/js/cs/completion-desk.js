@@ -43,8 +43,8 @@
     var worker = ns.firstWorker(o) || '기사 미정';
     if (o.remake) return ns.remakeWhen(o) + ' · ' + worker;
     if (kind === 'construction') return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
-    if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + worker;
-    if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + worker;
+    if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + (ns.asWorker(o) || '기사 미정');
+    if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + (ns.asWorker(o) || '기사 미정');
     return subFor(o, 'construction');
   }
 
@@ -95,7 +95,7 @@
     var photos = ns.buildPhotos(o, kind);
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
     var chip = isAs ? (o.status === 'AS_COMPLETED' ? '<span class="foms-cmp-chip">AS 끝</span>' : '<span class="foms-cmp-chip is-alert">AS 접수</span>')
-      : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
+      : o.remake ? ns.remakeChip(o) : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
     var grid = gridHtml(o, kind, photos);
     // 시공을 끝낸 뒤 AS 접수된 집은 AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
     var donePhotos = isAs && ns.builtBefore(o) ? ns.buildPhotos(o, 'construction') : [];
@@ -124,7 +124,7 @@
     }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
   }
   function factsHtml(o, dateIso, isAs) {
-    var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], ['시공 기사', (o.workers || []).join(' · ') || '미정'],
+    var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], isAs ? ['AS 기사', (o.as_workers || o.workers || []).join(' · ') || '미정'] : ['시공 기사', (o.workers || []).join(' · ') || '미정'],
       ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-']];
     return f.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + ns.esc(x[1]) + '</dd></div>'; }).join('');
   }
@@ -137,12 +137,12 @@
     var href = (raw && (raw.download_url || raw.view_url)) || (cur && cur.url) || '';
     var sig = !isAs && o.signature && o.signature.view_url ? '<img src="' + ns.attr(o.signature.small_url || o.signature.view_url) + '" alt="고객 사인">' : '<span>없음</span>';
     var dateIso = isAs ? o.as_visit_date : o.construction_iso;
-    var facts = [['시공 기사', (o.workers || []).join(' · ') || '미정'], ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-'], [isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정']];
+    var facts = [[isAs ? 'AS 기사' : '시공 기사', ((isAs && o.as_workers) || o.workers || []).join(' · ') || '미정'], ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-'], [isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정']];
     return '<aside class="foms-cmp-vaside"><button type="button" class="foms-cmp-vaside__close" data-viewer-close>' + X_SVG + '닫기</button>' +
       '<dl class="foms-cmp-vaside__facts">' + facts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + ns.esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' +
       (isAs ? '' : '<div><div class="foms-cmp-vaside__label">고객 사인</div><div class="foms-cmp-vaside__sign">' + sig + '</div></div>') +
       (isAs ? memo('고칠 것', ns.asText(o), '없음') : memo('기사님이 남긴 말', o.completion_note, '없음')) + memo('못 끝낸 것', o.remaining_summary, '없음') +
-      '<div class="foms-cmp-vaside__foot">' + (ns.state && ns.state.canUpload ? '<button type="button" class="foms-cmp-vaside__upload" data-viewer-upload>사진 더 올리기</button>' : '') +
+      '<div class="foms-cmp-vaside__foot">' + (ns.state && ns.state.canUpload && !o.no_upload ? '<button type="button" class="foms-cmp-vaside__upload" data-viewer-upload>사진 더 올리기</button>' : '') +
       '<div class="foms-cmp-vaside__pair">' + (href ? '<a class="foms-cmp-vaside__btn" href="' + ns.attr(href) + '" download>원본 내려받기</a>' : '<span class="foms-cmp-vaside__btn is-off">원본 내려받기</span>') +
       '<a class="foms-cmp-vaside__btn" href="/edit/' + o.id + '?open=erp-order">주문 자세히 열기</a></div></div></aside>';
   };
