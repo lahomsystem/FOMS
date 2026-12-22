@@ -13,7 +13,7 @@ from typing import Any, Optional
 from foms.services.orders.regional_auto_share import TRANSFER_UPLOAD_FIELD, after_drawing_upload, is_transfer_upload
 from foms.services.construction.done_photos import mark_signatures
 from foms.services.orders.as_drawing import drawing_starter_may_upload_as_photo
-from foms.services.orders.as_upload_anchor import lock_as_upload_anchor
+from foms.services.orders.as_upload_anchor import lock_as_upload_anchor, mark_reception_photos
 from foms.services.error_logging import log_handled_exception
 
 from flask import has_request_context, jsonify, request, session
@@ -376,6 +376,8 @@ def api_order_attachments_list(order_id):
         annotate_production_old(db, order, attachments, items)  # '생산 · 바뀌기 전'(펜 기록 §5-3 — 켬 + '생산' 그림만 +1)
         if filter_category == "construction":
             mark_signatures(db, order, items)
+        elif filter_category == "as":
+            mark_reception_photos(order.structured_data, items)
         if want_superseded:
             old_keys = superseded_drawing_keys(order.structured_data)
             for attachment, item in zip(attachments, items):

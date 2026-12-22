@@ -391,7 +391,7 @@
       }
     });
 
-    return { ok: result.ok, total: result.total };
+    return { ok: result.ok, total: result.total, results: result.results };
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -643,7 +643,7 @@
     const asContentEl = document.getElementById('erp-cons-as-content');
     if (asContentEl) asContentEl.value = '';
     const statusEl = document.getElementById('erp-cons-as-status');
-    if (statusEl) statusEl.textContent = '본인이 올린 AS 사진만 삭제 후 새 사진을 업로드합니다.';
+    if (statusEl) statusEl.textContent = '이번 AS를 접수할 때 올린 사진이 새 사진으로 바뀝니다. 완결 사진과 AS 도면은 그대로 남습니다.';
     const progressWrap = document.getElementById('erp-cons-as-progress');
     if (progressWrap) progressWrap.classList.add('d-none');
     const modalEl = document.getElementById('erpConstructionAsAcceptModal');
@@ -763,6 +763,25 @@
     }
   }
 
+  /** 새 사진으로 바꿀 옛 사진 번호 — 올리기 전에 읽는다. 목록을 못 읽으면 아무것도 바꾸지 않게 던진다. */
+  async function listOldPhotoIds(orderId, category, isOld) {
+    const res = await fetch(`/api/orders/${orderId}/attachments?category=${category}`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || '사진 목록을 읽지 못했습니다.');
+    return (data.attachments || []).filter(function (a) { return a && a.id && attachmentCanDelete(a) && isOld(a); })
+      .map(function (a) { return a.id; });
+  }
+
+  /** 새 사진이 다 올라간 뒤에만 부른다 — 올리다 끊겨도 옛 사진이 남게. 못 지운 사진이 있으면 알린다. */
+  async function removeOldPhotos(orderId, ids) {
+    const done = await Promise.all(ids.map(function (id) {
+      return fetch(`/api/orders/${orderId}/attachments/${id}`, { method: 'DELETE' })
+        .then(function (res) { return res.ok; }, function () { return false; });
+    }));
+    const left = done.filter(function (ok) { return !ok; }).length;
+    if (left) window.alert(`새 사진은 올라갔지만 예전 사진 ${left}장을 지우지 못했습니다. 첨부에서 직접 지워 주세요.`);
+  }
+
   async function submitConstructionReupload() {
     const orderId = document.getElementById('erp-cons-reupload-order-id').value;
     if (!orderId) return;
@@ -777,31 +796,18 @@
       return;
     }
     if (reuploadBtn) reuploadBtn.disabled = true;
-    if (statusEl) statusEl.textContent = '기존 시공 이미지 삭제 중...';
 
     try {
-      const listRes = await fetch(`/api/orders/${orderId}/attachments?category=construction`);
-      const listData = await listRes.json();
-      if (listData.success && listData.attachments && listData.attachments.length > 0) {
-        const toDelete = listData.attachments.filter(function (a) { return a && a.id && !a.is_signature && attachmentCanDelete(a); });
-        const deleteResults = await Promise.all(toDelete.map(function (att) {
-          return fetch('/api/orders/' + orderId + '/attachments/' + att.id, { method: 'DELETE' });
-        }));
-        const failed = deleteResults.filter(function (res) { return !res.ok; });
-        if (failed.length > 0) {
-          if (statusEl) statusEl.innerHTML = '<span class="text-danger">지울 수 없는 사진이 섞여 있어 재업로드를 멈췄습니다.</span>';
-          if (reuploadBtn) reuploadBtn.disabled = false;
-          return;
-        }
-      }
-
+      const oldIds = await listOldPhotoIds(orderId, 'construction', function (a) { return !a.is_signature; });
       const result = await executeBatchUpload(orderId, files, 'construction', { statusEl, progressWrap, progressBar });
       if (result.ok < result.total) {
-        if (statusEl) statusEl.innerHTML = '<span class="text-danger">일부 파일 업로드에 실패했습니다. 다시 시도해주세요.</span>';
+        if (statusEl) statusEl.innerHTML = '<span class="text-danger">일부 사진을 올리지 못했습니다. 예전 사진은 그대로 있습니다. 다시 시도해 주세요.</span>';
         if (reuploadBtn) reuploadBtn.disabled = false;
         return;
       }
-      if (statusEl) statusEl.innerHTML = `<span class="text-success">예전 사진을 지우고 새 사진 ${result.ok}장을 올렸습니다.</span>`;
+      if (statusEl) statusEl.textContent = '예전 사진을 지우는 중...';
+      await removeOldPhotos(orderId, oldIds);
+      if (statusEl) statusEl.innerHTML = `<span class="text-success">새 사진 ${result.ok}장을 올렸습니다.</span>`;
       const modalEl = document.getElementById('erpConstructionReuploadModal');
       if (modalEl) {
         const modal = bootstrap.Modal.getInstance(modalEl);
@@ -832,42 +838,18 @@
     }
     if (asBtn) asBtn.disabled = true;
 
-    if (isReupload && CURRENT_USER_ID != null) {
-      if (statusEl) statusEl.textContent = '본인 AS 사진 삭제 중...';
-      try {
-        const listRes = await fetch(`/api/orders/${orderId}/attachments?category=as`);
-        const listData = await listRes.json();
-        if (listData.success && listData.attachments && listData.attachments.length > 0) {
-          const toDelete = listData.attachments.filter(function (a) {
-            return a && a.id && attachmentCanDelete(a);
-          });
-          const deleteResults = await Promise.all(toDelete.map(function (att) {
-            return fetch('/api/orders/' + orderId + '/attachments/' + att.id, { method: 'DELETE' });
-          }));
-          const failed = deleteResults.filter(function (res) { return !res.ok; });
-          if (failed.length > 0) {
-            if (statusEl) statusEl.innerHTML = '<span class="text-danger">삭제 권한이 없는 AS 파일이 있어 재업로드를 중단했습니다.</span>';
-            if (asBtn) asBtn.disabled = false;
-            return;
-          }
-        }
-        if (reuploadInput) reuploadInput.value = '0';
-      } catch (e) {
-        console.error('AS reupload delete own error:', e);
-        if (statusEl) statusEl.innerHTML = '<span class="text-danger">기존 AS 사진 삭제 중 오류가 발생했습니다.</span>';
-        if (asBtn) asBtn.disabled = false;
-        return;
-      }
-    }
-
     try {
+      const oldIds = isReupload && CURRENT_USER_ID != null
+        ? await listOldPhotoIds(orderId, 'as', function (a) { return a.is_as_reception === true; })
+        : [];
       const result = await executeBatchUpload(orderId, files, 'as', { statusEl, progressWrap, progressBar });
       if (result.ok < result.total) {
-        if (statusEl) statusEl.innerHTML = '<span class="text-danger">일부 파일 업로드에 실패했습니다. 다시 시도해주세요.</span>';
+        if (statusEl) statusEl.innerHTML = '<span class="text-danger">일부 사진을 올리지 못했습니다. ' + (isReupload ? '예전 사진은 그대로 있습니다. ' : '') + '다시 시도해 주세요.</span>';
         if (asBtn) asBtn.disabled = false;
         return;
       }
 
+      await removeOldPhotos(orderId, oldIds);  // 접수보다 먼저 — 접수가 AS방에 사진을 바로 보내서, 늦게 지우면 옛 사진도 나간다
       if (statusEl) statusEl.textContent = 'AS 접수 등록 중...';
       const asContentEl = document.getElementById('erp-cons-as-content');
       const asContent = (asContentEl && asContentEl.value) ? asContentEl.value.trim() : '';
