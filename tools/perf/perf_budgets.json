@@ -59,7 +59,7 @@
     },
     "/erp/shipment?view=fragment": {
       "ttfb_delta_min_ms": 291,
-      "body_bytes_max": 14200,
+      "body_bytes_max": 14000,
       "server_ms_min_max": 81
     },
     "/erp/as?view=fragment": {

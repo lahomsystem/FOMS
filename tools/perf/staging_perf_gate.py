@@ -185,6 +185,28 @@ def fragment_path(primary_path: str) -> str:
 
 
 FRAGMENT_PATHS: tuple[str, ...] = tuple(fragment_path(p) for p in ERP_PRIMARY_NAV_PATHS)
+
+#: 출고 화면은 날짜를 안 주면 "오늘" 표를 그려, 코드가 그대로여도 그날 주문 수에 따라 바이트가
+#: 흔들린다(2026-12-22 실측: 0건 10,823B · 3건 13,617B). 그래서 **바이트만** 완료 주문 1건(#4025)이 있는
+#: 지난 날짜로 고정해 잰다. 속도 · 304 는 오늘 화면으로 잰다 — 지난 날짜는 14일 패널 밖이라 주문을 한 번 더
+#: 읽는 다른 길을 타서(+20~30ms), 그것만 재면 직원이 늘 보는 화면의 속도를 놓친다.
+#: 설계서 docs/specs/2026-12-22-perf-gate-shipment-fixed-date_SPEC.md
+SHIPMENT_FRAGMENT_PATH = fragment_path("/erp/shipment")
+SHIPMENT_FIXED_DATE = "2026-09-01"
+SHIPMENT_FIXED_PATH = f"/erp/shipment?date={SHIPMENT_FIXED_DATE}&view=fragment"
+SHIPMENT_ROW_MARKER = 'id="shipment-row-'
+
+
+def fixed_date_warning(measured: dict[str, Any]) -> str | None:
+    """고정 날짜의 출고 표가 비었으면 경고 글. 화면이 느려진 것이 아니라 데이터가 바뀐 것이라 판정은 막지 않는다."""
+    if measured["path"] != SHIPMENT_FRAGMENT_PATH or measured.get("fixed_date_rows") != 0:
+        return None
+    return (
+        f"출고 고정 날짜({SHIPMENT_FIXED_DATE})에 주문이 없어 빈 표를 쟀습니다. "
+        "staging_perf_gate.py 의 SHIPMENT_FIXED_DATE 를 주문이 있는 지난 날짜로 다시 고르세요."
+    )
+
+
 MEASUREMENT_DATE_CHIP_BUDGET_KEY = "/erp/measurement?date=*&view=fragment"
 MEASUREMENT_DATE_CHIP_DISCOVERY_PATH = "/erp/measurement?view=fragment"
 MEASUREMENT_DATE_CHIP_MAX_PATHS = 3
@@ -454,12 +476,15 @@ def measure_path(session: requests.Session, base: str, path: str, rounds: int = 
     """한 경로를 rounds 회 측정(첫 회 웜업 버림) + 조건부 304 계약 확인."""
     url = base.rstrip("/") + path
     samples: list[dict[str, Any]] = []
+    fixed_date_rows: int | None = None
     for i in range(rounds):
         t0 = time.perf_counter()
         resp = _get_with_retry(session, url, FRAGMENT_HEADERS)
         t_headers = time.perf_counter()
         body = resp.content  # requests 자동 해압 → len 은 해압 후 바이트(wire 아님)
         t_total = time.perf_counter()
+        if path == SHIPMENT_FIXED_PATH and resp.status_code == 200:
+            fixed_date_rows = body.count(SHIPMENT_ROW_MARKER.encode())
         # 실사용 다운로드 비용 = 전송(wire, 압축) 바이트. requests 는 본문을 해압해도
         # 수신 원본 헤더 Content-Length(=압축 wire 크기)를 유지한다. 청크 응답 등으로
         # 부재하면 해압 len 폴백(과대추정=보수적) + 플래그로 신뢰도 저하만 표시.
@@ -488,7 +513,32 @@ def measure_path(session: requests.Session, base: str, path: str, rounds: int = 
         time.sleep(SLEEP_S)
     warm = samples[1:] if len(samples) > 1 else samples
     cond_304_ok = _check_conditional_304(session, url)
-    return {"path": path, "samples": samples, "warm": warm, "cond_304_ok": cond_304_ok}
+    return {
+        "path": path,
+        "samples": samples,
+        "warm": warm,
+        "cond_304_ok": cond_304_ok,
+        "fixed_date_rows": fixed_date_rows,
+    }
+
+
+def measure_fragment(session: requests.Session, base: str, path: str, rounds: int = ROUNDS) -> dict[str, Any]:
+    """:func:`measure_path` + 출고 화면이면 바이트를 고정 날짜 화면의 값으로 바꿔 담는다.
+
+    고정 날짜 측정이 무효(비 200 · 로그인 페이지)면 그 표시도 함께 옮겨, 엉뚱한 바이트로 통과하지 않게 한다.
+    """
+    measured = measure_path(session, base, path, rounds=rounds)
+    if path != SHIPMENT_FRAGMENT_PATH:
+        return measured
+    fixed = measure_path(session, base, SHIPMENT_FIXED_PATH, rounds=COARSE_ROUNDS)
+    source = fixed["warm"][-1]
+    for sample in measured["warm"]:
+        sample.update({key: source[key] for key in ("bytes", "wire_bytes", "wire_measured")})
+        if source["status"] != 200:
+            sample["status"] = source["status"]
+        sample["login_redirect"] = sample["login_redirect"] or source["login_redirect"]
+    measured["fixed_date_rows"] = fixed["fixed_date_rows"]
+    return measured
 
 
 def measure_healthz_base(session: requests.Session, base: str, rounds: int = HEALTHZ_ROUNDS) -> int:
@@ -592,7 +642,7 @@ def run_gate(base: str, user: str, password: str, budgets: dict[str, Any]) -> di
         path_plan.append((path, path_budgets.get(MEASUREMENT_DATE_CHIP_BUDGET_KEY, {})))
 
     for path, budget in path_plan:
-        measured = measure_path(session, base, path)
+        measured = measure_fragment(session, base, path)
         raw.append(measured)
         summary = summarize_samples(measured["warm"])
         row = judge_path(path, summary, measured["cond_304_ok"], budget, global_budget, base_ttfb_ms, cpu_scale)
@@ -602,7 +652,7 @@ def run_gate(base: str, user: str, password: str, budgets: dict[str, Any]) -> di
         ttfb_only = row["reasons"] and all(("TTFB" in r) or r.startswith("server min") for r in row["reasons"])
         if not row["passed"] and ttfb_only:
             time.sleep(2.0)
-            remeasured = measure_path(session, base, path)
+            remeasured = measure_fragment(session, base, path)
             resummary = summarize_samples(remeasured["warm"])
             if (
                 resummary["min_ttfb_ms"] < summary["min_ttfb_ms"]
@@ -634,6 +684,7 @@ def run_gate(base: str, user: str, password: str, budgets: dict[str, Any]) -> di
         "cpu_scale": cpu_scale,
         "rows": rows,
         "raw": raw,
+        "warnings": list(dict.fromkeys(w for w in map(fixed_date_warning, raw) if w)),
     }
 
 
@@ -684,7 +735,7 @@ def run_coarse_pass(base: str, cookie: str, budgets: dict[str, Any]) -> list[dic
     coarse_budgets = budgets.get("coarse_paths") or {}
     rows: list[dict[str, Any]] = []
     for path in FRAGMENT_PATHS:
-        measured = measure_path(session, base, path, rounds=COARSE_ROUNDS)
+        measured = measure_fragment(session, base, path, rounds=COARSE_ROUNDS)
         summary = summarize_samples(measured["warm"])
         rows.append(judge_coarse_bytes(path, summary, coarse_budgets.get(path, {})))
     return rows
@@ -721,7 +772,9 @@ def run_seed(base: str, user: str, password: str, prev: dict[str, Any]) -> dict[
     preserved_paths: list[str] = []
     on_ci = _is_ci()
     for path in FRAGMENT_PATHS:
-        measured = measure_path(session, base, path, rounds=SEED_ROUNDS)
+        measured = measure_fragment(session, base, path, rounds=SEED_ROUNDS)
+        if warning := fixed_date_warning(measured):
+            print(f"[perf-gate][WARN] {warning}")
         summary = summarize_samples(measured["warm"])
         new_budget = seed_budget(summary, base_ttfb_ms)
         old_budget = prev_paths.get(path) or {}
@@ -740,7 +793,7 @@ def run_seed(base: str, user: str, password: str, prev: dict[str, Any]) -> dict[
     coarse_paths: dict[str, Any] = {}
     prev_coarse = prev.get("coarse_paths") or {}
     for path in FRAGMENT_PATHS:
-        measured = measure_path(coarse_session, base, path, rounds=COARSE_ROUNDS)
+        measured = measure_fragment(coarse_session, base, path, rounds=COARSE_ROUNDS)
         summary = summarize_samples(measured["warm"])
         new_bytes = int(round(summary["median_wire_bytes"] * (1 + SEED_MARGIN)))
         old_bytes = (prev_coarse.get(path) or {}).get("body_bytes_max")
@@ -830,7 +883,8 @@ def render_table(rows: list[dict[str, Any]], base_ttfb_ms: int | None = None) ->
             f"|  판정값 dTTFB = min(path) − base (창 무관 서버+페이로드 델타)"
         )
         lines.append(
-            "바이트 판정값 = wire(전송 압축 바이트) = 실사용 다운로드 비용. raw = 해압 바이트(정보용)."
+            "바이트 판정값 = wire(전송 압축 바이트) = 실사용 다운로드 비용. raw = 해압 바이트(정보용). "
+            f"출고 화면의 바이트는 고정 날짜({SHIPMENT_FIXED_DATE})로 잰 값이다."
         )
         lines.append(
             "srv = Server-Timing app;dur min(서버 처리시간). srv 예산이 있으면 srv 로 판정하고 dTTFB 는 정보용."
@@ -903,6 +957,7 @@ def _credentials() -> tuple[str, str] | None:
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     except Exception:
         pass  # Win 콘솔 cp949에서 표 문자('↳') 출력 크래시 방지 — perf_scan.py 동일 관례.
     parser = argparse.ArgumentParser(description="FOMS 스테이징 성능 게이트 봇.")
@@ -939,6 +994,9 @@ def main() -> int:
         return 2
 
     fp = archive_result(result)
+    for warning in result["warnings"]:
+        # stderr — --json 출력을 깨지 않는다. Actions 는 stderr 의 ::warning:: 도 어노테이션으로 띄운다.
+        print(f"::warning::perf-gate: {warning}", file=sys.stderr)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
