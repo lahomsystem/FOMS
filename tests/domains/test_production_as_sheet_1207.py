@@ -13,6 +13,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.production.lang import EN
 from foms.services.production_sheet_view import build_production_sheet_view
+from models import OrderAttachment
 from tests.domains.test_production_sheet_page import _make_user, _seed_order
 
 _AS_FILES = [
@@ -53,6 +54,40 @@ def test_AS_도면이_맨_앞_처음_도면은_그대로_뒤(client) -> None:
     assert [f["key"] for f in files[2:]] == _FIRST_KEYS
     assert all("as_no" not in f and "view_only" not in f for f in files[2:])
     assert [{k: v for k, v in f.items() if k != "note"} for f in files[2:]] == base
+
+
+def _office(order, name: str, kind: str | None = "drawing", file_type: str = "image") -> None:
+    db_session.add(OrderAttachment(order_id=order.id, filename=name, file_type=file_type, file_size=1, category="as",
+                                   as_kind=kind, storage_key=f"orders/office/{name}", thumbnail_key=None))
+    db_session.commit()
+
+
+def test_사무실이_올린_AS_도면도_시트에_나온다(client) -> None:
+    """12-22 사장님 "정인숙은 as도면이 있는데 왜 표시가안돼" — 도면팀 차수 없이 첨부로만 있는 AS 도면."""
+    user = _make_user(client, "as_sheet_office", "PRODUCTION")
+    order = _seed_order()
+    _make_as(order)
+    _office(order, "office.png")
+    _office(order, "photo.png", kind=None)  # AS 사진 · 동영상은 도면이 아니다
+    _office(order, "clip.mp4", file_type="video")
+    files = _view(client, order, user, notes=True)["drawing_files"]
+    assert [f["key"] for f in files] == ["orders/office/office.png", *_FIRST_KEYS]
+    assert (files[0]["kind"], files[0]["cap"], files[0]["view_only"], files[0]["note"]) == ("image", "AS 1", True, None)
+    for url in (f"/erp/production/sheet/{order.id}", f"/erp/production/print/{order.id}"):
+        html = client.get(url).get_data(as_text=True)
+        assert "orders/office/office.png" in html and "photo.png" not in html, url
+        assert "AS 도면도 AS 내용도 아직 없어요" not in html, url
+    _make_as(order, files=_AS_FILES)
+    sheet = _view(client, order, user)
+    assert [f["key"] for f in sheet["drawing_files"][:3]] == ["orders/office/office.png", "orders/1/as/a.png", "orders/1/as/b.pdf"]
+    assert [f["as_no"] for f in sheet["drawing_files"][:3]] == [1, 2, 3] and sheet["as_drawing_count"] == 3
+
+
+def test_일반_주문은_AS_첨부가_있어도_시트에_안_나온다(client) -> None:
+    user = _make_user(client, "as_sheet_plain", "PRODUCTION")
+    order = _seed_order()
+    _office(order, "office.png")
+    assert [f["key"] for f in _view(client, order, user)["drawing_files"]] == _FIRST_KEYS
 
 
 def test_AS_내용만_있으면_목록은_처음_도면만(client) -> None:

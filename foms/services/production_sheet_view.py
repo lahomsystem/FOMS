@@ -46,6 +46,8 @@ from foms.services.erp_display import _erp_get_stage
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
 from foms.services.production.drawing_arrival import sheet_wait_view
+from foms.services.construction.as_visit_drawings import office_as_drawings
+from foms.services.orders.schedule_row_kind import is_as_status
 from foms.services.production.as_sheet import as_sheet_fields, as_sheet_items
 from foms.services.production.drawing_notes_read import attach_sheet_notes
 from foms.services.production.ship_dates import due_day, order_ship_dates
@@ -385,10 +387,12 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         sheet.update(_full_sheet_extras(sd, items, construction_date, stage_label, marks, today or get_today_kst(), user))
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
-        sheet.update(as_sheet_fields(order, sd))
+        # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
+        office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
+        sheet.update(as_sheet_fields(order, sd, office_atts))
         if sheet['is_as']:
             # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
-            as_items = as_sheet_items(sd)
+            as_items = as_sheet_items(sd, office_atts)
             for item in as_items if notes else ():
                 item['note'] = None
             sheet['drawing_files'] = as_items + sheet['drawing_files']
