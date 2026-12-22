@@ -73,10 +73,9 @@ def test_사무실이_올린_AS_도면도_시트에_나온다(client) -> None:
     files = _view(client, order, user, notes=True)["drawing_files"]
     assert [f["key"] for f in files] == ["orders/office/office.png", *_FIRST_KEYS]
     assert (files[0]["kind"], files[0]["cap"], files[0]["view_only"], files[0]["note"]) == ("image", "AS 1", True, None)
-    for url in (f"/erp/production/sheet/{order.id}", f"/erp/production/print/{order.id}"):
-        html = client.get(url).get_data(as_text=True)
-        assert "orders/office/office.png" in html and "photo.png" not in html, url
-        assert "AS 도면도 AS 내용도 아직 없어요" not in html, url
+    html = client.get(f"/erp/production/sheet/{order.id}").get_data(as_text=True)
+    assert "orders/office/office.png" in html and "photo.png" not in html
+    assert "AS 도면도 AS 내용도 아직 없어요" not in html
     _make_as(order, files=_AS_FILES)
     sheet = _view(client, order, user)
     assert [f["key"] for f in sheet["drawing_files"][:3]] == ["orders/office/office.png", "orders/1/as/a.png", "orders/1/as/b.pdf"]

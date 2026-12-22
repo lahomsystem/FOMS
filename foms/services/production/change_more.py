@@ -30,7 +30,7 @@ def alert_text(alert: dict[str, Any], lang: str = KO) -> str:
     detail = str(alert.get('detail') or '').strip()
     if alert.get('kind') == 'construction_date' and alert.get('to_md'):
         sides = [t(alert.get(k) or '미정', lang) if alert.get(k) in (None, '', '미정') else alert.get(k) for k in ('from_md', 'to_md')]
-        detail = f"{sides[0]} → {sides[1]}"  # 날 숫자는 그대로, 빈 날 '미정'만 영어(production_change_alerts._date_to_md 가 적은 낱말)
+        detail = f"{sides[0]} → {sides[1]}"  # 날 숫자는 그대로, 빈 날 '미정'만 영어(shipment_change_alerts._dates_to_md 가 적은 낱말)
     elif alert.get('kind') == ITEM_CANCEL_KIND:
         detail = str(alert.get('names') or '').strip()  # 사유(detail)는 '바뀐 것' 탭 작은 글에만
     elif lang == EN and detail:  # 뒤 글은 우리가 정한 조각만 영어('도면 2 바뀜' · '메모:'), 메모 본문은 그대로(설계서 §2-2)

@@ -129,11 +129,13 @@ def _due_day(row: dict[str, Any], today: datetime.date) -> tuple[datetime.date |
 
 
 def _prev_date(row: dict[str, Any]) -> str:
-    """시공일이 바뀐 줄의 옛 날 'M/D'(가장 최근 시공일 변경의 앞 값). 없거나 '미정'이면 빈 글."""
+    """시공일이 바뀐 줄의 옛 날 'M/D'(가장 최근 시공일 변경에서 빠진 날). 없거나 '미정'이면 빈 글.
+    날을 더하기만 했으면(12/15 → 12/15, 12/24) 빠진 날이 없으니 빈 글 — 그대로 남은 날을 줄 긋지 않는다."""
     for alert in row.get('home_alerts') or []:
         if alert.get('kind') == 'construction_date':
             old = str(alert.get('from_md') or '').strip()
-            return '' if old in ('', '미정') else old
+            kept = str(alert.get('to_md') or '').split(', ')
+            return '' if old in ('', '미정') else ', '.join(d for d in old.split(', ') if d not in kept)
     return ''
 
 
@@ -147,7 +149,7 @@ def pc_due(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
     """
     build, more = _due_day(row, today)
     mark = row.get('ship_mark')
-    wish = wish_text(mark) if build is None else ''  # '희망 12/3' 글은 ship_dates 한 곳(답 200 — 늦음 글 · 작업 시트 · 인쇄지와 같은 글)
+    wish = wish_text(mark) if build is None else ''  # '희망 12/3' 글은 ship_dates 한 곳(답 200 — 늦음 글 · 작업 시트와 같은 글)
     if wish:
         return {'md': wish, 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None, 'wish': True}
     if build is None:

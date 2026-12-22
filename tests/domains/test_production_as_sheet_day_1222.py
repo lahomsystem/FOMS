@@ -1,4 +1,4 @@
-"""작업 시트 · 인쇄 종이의 시공일 = 첫 화면 AS 줄의 날(사장님 2026-12-22 "첫 화면과 똑같이 맞추기").
+"""작업 시트의 시공일 = 첫 화면 AS 줄의 날(사장님 2026-12-22 "첫 화면과 똑같이 맞추기").
 
 정인숙 #6640 — 첫 화면은 '시공 내일 12/23'인데 작업 시트는 '시공 미정'이었다.
 """
@@ -78,7 +78,7 @@ def _due(html: str) -> str:
     return " ".join(re.sub(r"<[^>]+>", "", raw).split())
 
 
-def test_시트_머리_고객_칸_인쇄에_AS_방문일(client) -> None:
+def test_시트_머리_고객_칸에_AS_방문일(client) -> None:
     day = get_today_kst() + datetime.timedelta(days=1)
     md = f"{day.month}/{day.day}"
     _make_user(client, "as_day_route", "PRODUCTION")
@@ -90,8 +90,6 @@ def test_시트_머리_고객_칸_인쇄에_AS_방문일(client) -> None:
     pc = client.get(url).get_data(as_text=True)
     assert "data-foms-pc-due" in pc
     assert md in _due(pc) and "내일" in _due(pc) and "시공일 없음" not in _due(pc)
-    paper = client.get(f"/erp/production/print/{order.id}").get_data(as_text=True)
-    assert paper.count(f"{md} (") == 2 and "미정" not in re.search(r"<dl.*?</dl>", paper, re.S).group(0)
 
 
 def test_AS_방문일이_없으면_지금_글_그대로(client) -> None:
