@@ -8,7 +8,8 @@
 - 못 한 날: ``construction_fail_history`` 항목 하나 = 한 줄. 날짜는 ``failed_at``(KST), 사진은 사유가 같은
   REWORKED 줄의 봉인 ``evidence``. [시공 시작] 없이 불가를 누르면 봉인 줄이 없어서, 그날 올린 시공 사진 가운데
   다른 방문에 봉인되지 않은 것으로 대신한다.
-- 재시공을 접수하고 끝난 날: 재시공 기록 한 건 = 한 줄(``completion_remake_days``).
+- 재시공을 접수하고 끝난 날 · 재시공하러 다시 가서 끝낸 날(``redone``): 재시공 기록에서 한 줄씩(``completion_remake_days``).
+- 그날 다녀온 기사는 나중에 다른 기사로 바뀌어도 자기 줄을 계속 본다(``wide_query`` · ``own_names``).
 읽기는 주문 · 방문 줄 · 첨부를 묶음마다 한 번씩만 한다(줄마다 쿼리 없음).
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 from foms.services.cs import completion_as_visits as av
 from foms.services.cs import completion_feed as feed
@@ -59,10 +60,12 @@ def _fail_entries_in_period(history: Any, period: str, today: datetime.date) -> 
             and av._in_period(av.kst_parts(e.get("failed_at"))[0], period, today)]
 
 
-def _period_attempts(db: Any, scope_ids: Any, period: str, today: datetime.date) -> list[Any]:
+def _period_attempts(db: Any, scope_ids: Any, period: str, today: datetime.date, names: set[str] | None = None) -> list[Any]:
     """기간 언저리의 일부만 끝낸 방문 줄(날짜는 KST 로 다시 거른다 — 여기서는 하루 넉넉히)."""
     q = db.query(OrderConstructionAttempt).filter(OrderConstructionAttempt.status == VISITED_STATUS,
                                                   OrderConstructionAttempt.order_id.in_(scope_ids))
+    if names:
+        q = q.filter(func.lower(OrderConstructionAttempt.completed_by).in_(sorted(names)))
     edge = datetime.datetime.combine(datetime.date.fromisoformat(feed.recent_cutoff_iso(today)), datetime.time())
     if period == "recent":
         q = q.filter(OrderConstructionAttempt.completed_at >= edge - datetime.timedelta(days=1))
@@ -116,6 +119,17 @@ def _remake_row(order: Any, sd: dict[str, Any], day: dict[str, Any], attempt: An
     return row
 
 
+def _closing_attempt(day: dict[str, Any], attempts: list[Any]) -> Any:
+    """재시공 건을 닫은 [시공 완료]의 방문 줄 — 닫은 시각 하루 안에서 가장 가까운 COMPLETED 줄."""
+    try:
+        closed = datetime.datetime.fromisoformat(day["closed_at"])
+    except ValueError:
+        return None
+    near = [(abs(a.completed_at - closed), a) for a in attempts if a.completed_at is not None and a.status == "COMPLETED"]
+    near = [pair for pair in near if pair[0] < datetime.timedelta(days=1)]
+    return min(near, key=lambda pair: pair[0])[1] if near else None
+
+
 def _match_attempt(entry: dict[str, Any], reworked: list[Any], used: set[str]) -> Any:
     """못 한 날 기록과 같은 사유 · 그 전에 시작한 봉인 줄 가운데 가장 늦은 것(한 번만 쓴다)."""
     failed = str(entry.get("failed_at") or "")
@@ -153,13 +167,23 @@ def _fill_photos(db: Any, rows: list[dict[str, Any]], sealed: dict[int, set[int]
 
 
 def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: str = "", focus_order_id: int | None = None,
-                   query_text: str = "", view_url: Any = None, keep: Any = None) -> list[dict[str, Any]]:
+                   query_text: str = "", view_url: Any = None, keep: Any = None,
+                   wide_query: Any = None, own_names: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     """기간 안의 '미완료로 다녀온 날' 줄(날짜 늦은 순). ``scope_query`` 는 사람 · 협력사 범위를 건 주문 조회,
-    ``keep(order)`` 는 줄을 보여 줄지 마지막으로 거르는 함수(자기 것만 규칙)."""
+    ``keep(order)`` 는 줄을 보여 줄지 마지막으로 거르는 함수(자기 것만 규칙).
+
+    ``own_names`` 를 주면 지금은 다른 기사에게 넘어간 주문도 ``wide_query``(사람 범위 없는 조회)에서 찾아, 그 이름이
+    다녀온 줄만 더 보여 준다."""
+    own = {n.strip().lower() for n in own_names if n and n.strip()} if wide_query is not None else set()
     if focus_order_id:
         scope_query = scope_query.filter(Order.id == focus_order_id)
+        wide_query = wide_query.filter(Order.id == focus_order_id) if own else None
     attempts = _period_attempts(db, scope_query.with_entities(Order.id).statement, period, today)
-    fq = scope_query
+    if own:
+        seen = {a.id for a in attempts}
+        attempts += [a for a in _period_attempts(db, wide_query.with_entities(Order.id).statement, period, today, own)
+                     if a.id not in seen]
+    fq = wide_query if own else scope_query
     fail_col, remake_col = Order.structured_data[FAIL_HISTORY_KEY], Order.structured_data[REMAKE_KEY]
     if db.get_bind().dialect.name == "postgresql":  # 못 한 날 · 재시공 기록이 있는 주문만 DB 가 먼저 거른다(느슨한 조건)
         fq = fq.filter(or_(fail_col.isnot(None), remake_col.isnot(None)))
@@ -173,7 +197,8 @@ def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: s
     hit_ids = fail_ids | remake_ids | {a.order_id for a in attempts}
     if not hit_ids:
         return []
-    orders = {o.id: o for o in db.query(Order).filter(Order.id.in_(sorted(hit_ids))).all() if keep is None or keep(o)}
+    orders = {o.id: o for o in db.query(Order).filter(Order.id.in_(sorted(hit_ids))).all()
+              if keep is None or own or keep(o)}
     all_attempts = (db.query(OrderConstructionAttempt)
                     .filter(OrderConstructionAttempt.order_id.in_(sorted(orders)),
                             OrderConstructionAttempt.status.in_((VISITED_STATUS, REWORKED_STATUS, "COMPLETED"))).all()
@@ -188,7 +213,9 @@ def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: s
         sd = _ensure_dict(orders[oid].structured_data)
         for day in remake_days(sd):  # 기간은 아래에서 줄마다 거른다
             remade.add(day["attempt_id"])
-            rows.append(_remake_row(orders[oid], sd, day, by_attempt.get(day["attempt_id"])))
+            attempt = (_closing_attempt(day, [a for a in all_attempts if a.order_id == oid]) if day["kind"] == "redone"
+                       else by_attempt.get(day["attempt_id"]))
+            rows.append(_remake_row(orders[oid], sd, day, attempt))
     for a in attempts:
         if a.order_id in orders and str(a.id) not in remade:
             rows.append(_partial_row(orders[a.order_id], _ensure_dict(orders[a.order_id].structured_data), a))
@@ -198,6 +225,10 @@ def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: s
         used: set[str] = set()
         for entry in _fail_entries_in_period(sd.get(FAIL_HISTORY_KEY), period, today):
             rows.append(_fail_row(orders[oid], sd, entry, _match_attempt(entry, reworked, used)))
+    if own and keep is not None:  # 넘어간 주문은 그 기사가 다녀온 줄만
+        kept = {oid for oid, order in orders.items() if keep(order)}
+        rows = [r for r in rows if r["order_id"] in kept
+                or own & {n.strip().lower() for n in r["installer"].split(av.NAME_JOIN)}]
     needle = (query_text or "").strip().lower()
     rows = [r for r in rows if r["visit_date"] and av._in_period(r["visit_date"], period, today)
             and (not needle or needle in f"{r['customer_name']} {r['order_id']}".lower())]

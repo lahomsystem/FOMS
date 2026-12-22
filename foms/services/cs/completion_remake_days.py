@@ -1,7 +1,8 @@
-"""완료 탭 '미완료로 다녀온 날' 가운데 재시공 접수로 끝난 날(2026-12-22 사장님 "완료탭 당일에 다 보여 줘야 돼").
+"""완료 탭에 띄울 재시공 날 — 접수로 끝난 날 · 다시 가서 끝낸 날(2026-12-22 사장님 "완료탭 당일에 다 보여 줘야 돼").
 
 재시공을 접수하면 그날 방문 줄이 닫히지만 닫은 시각은 남지 않는다. 그래서 재시공 기록(``remake.cycles``)에서
-날짜 · 기사 · 사진을 읽는다. 읽기만 하므로 예전에 접수한 집도 함께 보인다. 취소한 접수는 줄이 없다.
+날짜 · 기사 · 사진을 읽는다. 다시 가서 끝낸 날(``redone``)은 완료 줄이 처음 시공일에만 서므로 따로 한 줄을 만든다.
+읽기만 하므로 예전에 접수한 집도 함께 보인다. 취소한 접수는 줄이 없다.
 """
 from __future__ import annotations
 
@@ -42,8 +43,21 @@ def _keys(items: Any) -> set[Any]:
     return keys - {None}
 
 
+def _redone_day(cycle: dict[str, Any]) -> dict[str, Any] | None:
+    """재시공하러 다시 가서 끝낸 날 한 건(끝내지 않았거나 재방문 날을 안 잡고 닫은 건은 None)."""
+    closed, clock = av.kst_parts(cycle.get("closed_at"))
+    day = rs.visit_date(cycle)
+    if cycle.get("status") != rs.CLOSED or not closed or not day:
+        return None
+    workers = [str(w) for w in _dict(cycle.get("visit")).get("workers") or [] if w]
+    return {"key": f"d{cycle.get('cycle_id') or cycle.get('no')}", "clock": clock, "day": min(day, closed), "kind": "redone",
+            "installer": av.NAME_JOIN.join(workers),
+            "note": ", ".join(str(i.get("name") or "") for i in cycle.get("items") or [] if isinstance(i, dict)),
+            "attempt_id": "", "closed_at": str(cycle.get("closed_at")), "photo_ids": []}
+
+
 def remake_days(sd: dict[str, Any]) -> list[dict[str, Any]]:
-    """재시공 접수로 끝난 날마다 한 건: 날짜 · 시각 · 기사 · 한 일 · 적은 말 · 방문 줄 id · 접수 사진 id."""
+    """재시공 접수로 끝난 날 · 다시 가서 끝낸 날마다 한 건: 날짜 · 시각 · 기사 · 한 일 · 적은 말 · 방문 줄 id · 접수 사진 id."""
     out: list[dict[str, Any]] = []
     prev: dict[str, Any] | None = None
     for cycle in _dict(sd.get(REMAKE_KEY)).get("cycles") or []:
@@ -59,17 +73,23 @@ def remake_days(sd: dict[str, Any]) -> list[dict[str, Any]]:
         else:  # 재방문 날은 그날 다시 달러 간 장만 따진다(다른 제품은 처음 간 날 이미 끝났다)
             names = [str(i.get("name") or "") for i in prev.get("items") or []
                      if isinstance(i, dict) and not {i.get("uid"), i.get("index")} & again]
+        day = _visited_day(sd, cycle, prev, received)
+        if out and out[-1]["kind"] == "redone" and out[-1]["day"] == day:
+            out.pop()  # 끝냈다가 그날 다시 재시공을 접수했으면 끝낸 날이 아니다
         partial = bool(cycle.get("rest_installed")) and bool(names)
         reason = REASON_LABELS.get(str(cycle.get("reason") or ""), "")
         workers = [str(w) for w in _dict(cycle.get("first_installers")).get("workers") or [] if w]
         out.append({
             "key": f"r{cycle.get('cycle_id') or cycle.get('no')}", "clock": clock,
-            "day": _visited_day(sd, cycle, prev, received),
+            "day": day,
             "kind": "partial" if partial else "fail",
             "installer": av.NAME_JOIN.join(workers) or str(cycle.get("opened_by") or ""),
             "note": ", ".join(names) if partial else " · ".join(x for x in ("재시공 접수", reason) if x),
             "attempt_id": _register_attempt_id(cycle),
             "photo_ids": [p for p in cycle.get("photo_ids") or [] if isinstance(p, int)],
         })
+        redone = _redone_day(cycle)
+        if redone is not None:
+            out.append(redone)
         prev = cycle
     return out
