@@ -244,7 +244,7 @@ def test_가지로_돌아가지_못하면_되돌리지_못했다고_알린다(
 
 
 def test_사본은_14일이_지나면_다음_실행_때_지운다(world: dict[str, Path]) -> None:
-    base = world["me"] / "docs/harness/runtime/rebase-keep"
+    base = world["me"] / rebase_keep.KEEP_DIR
     for name in ("20261201-090000-aaaaaaaa", "20261210-090000-bbbbbbbb", "사람이 만든 폴더"):
         (base / name).mkdir(parents=True)
         (base / name / "f.txt").write_text("x", encoding="utf-8")

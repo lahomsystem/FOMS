@@ -130,8 +130,16 @@ def _read(path: Path) -> str:
 
 def _keep(w: dict[str, Path]) -> Path:
     """이번에 뜬 사본 폴더(하나뿐이어야 한다)."""
-    (folder,) = [p for p in (w["me"] / "docs/harness/runtime/rebase-keep").iterdir() if p.is_dir()]
+    (folder,) = [p for p in (w["me"] / dp.rebase_keep.KEEP_DIR).iterdir() if p.is_dir()]
     return folder
+
+
+def _do_what_it_says(w: dict[str, Path], err: str) -> list[str]:
+    """알림이 시킨 줄을 그대로 따라 한다. 한 명령 이름들을 돌려준다."""
+    lines = [row.strip() for row in err.splitlines() if row.startswith("  git ")]
+    for line in lines:
+        git(w["me"], *line.split()[1:])
+    return [" ".join(line.split()[1:3]) for line in lines]
 
 
 def _assert_restored(w: dict[str, Path], mine: str) -> None:

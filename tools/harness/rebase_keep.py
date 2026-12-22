@@ -1,15 +1,19 @@
 """멈춘 rebase 되돌리기 — 다른 창이 고치던 파일의 사본부터 남기고, 되도록 폴더에도 그대로 둔다.
 
 설계서: docs/specs/2026-12-22-push-ledger-guard-fixes_SPEC.md §2.1. `deploy_push.py` 가 부른다.
+사본은 `rebase_keep_copy.py` 가 뜨고 알림 글은 `rebase_keep_notice.py` 가 짓는다.
 
 여러 창이 한 폴더를 함께 쓰므로 rebase 가 도는 사이에도 다른 창이 파일을 고친다. `git rebase --abort` 는 그 글까지
 지우고 stash 에도 남기지 않는다. 그래서 순서를 이렇게 잡는다.
   1. 고쳐진 추적 파일과, 되돌리면서 덮일 수 있는 추적 밖 파일의 사본을 뜬다. 못 뜨면 되돌리지 않고 멈춘 채로 알린다.
-     사본은 파일을 바꾸는 명령(`reset --merge` · `rebase --abort`)을 부를 때마다 바로 앞에서 다시 뜬다.
-  2. `reset --merge <처음 커밋>` → `rebase --quit` → `switch <처음 가지>`. `--quit` 을 먼저 하면 파일이 부딪힌 채로 남는다.
+     파일을 바꾸는 명령(`reset --merge` · `rebase --abort`)을 부를 때마다 바로 앞에서 다시 뜬다.
+     한 번 뜬 사본은 덮지 않는다. 글이 달라졌으면 다음 판 자리(`_v2/` · `_v3/` …)에 따로 뜬다.
+     실패한 명령이 폴더를 처음 커밋 모습으로 반쯤 바꿔 놓을 수 있으므로, 다시 뜰 때 처음 커밋과 같은 글은 뜨지 않는다.
+  2. 같은 자리에서 이 rebase 가 그대로 멈춰 있는지도 본다. 다른 창이 이어 갔거나 커밋했으면 손대지 않고 알린다.
+  3. `reset --merge <처음 커밋>` → `rebase --quit` → `switch <처음 가지>`. `--quit` 을 먼저 하면 파일이 부딪힌 채로 남는다.
      다른 창의 git 이 잡은 잠금에 걸리면 조금씩 기다렸다 다시 하고, 끝내 안 되면 멈춘 채로 두고 남은 명령을 알린다.
-  3. `reset --merge` 가 잠금 말고 다른 까닭으로 거절할 때만 `rebase --abort` 를 쓴다.
-  4. 커밋 · 가지 · 진행 중인 rebase 를 확인하고 사실대로 알린다. 그 사이 다른 창이 한 커밋이 가지에서 빠졌으면 함께 알린다.
+  4. `reset --merge` 가 잠금 말고 다른 까닭으로 거절할 때만 `rebase --abort` 를 쓴다. 그것도 막히면 멈춘 채로 두고 알린다.
+  5. 커밋 · 가지 · 진행 중인 rebase 를 확인하고 사실대로 알린다. 그 사이 다른 창이 한 커밋이 가지에서 빠졌으면 함께 알린다.
 git 은 부르는 쪽의 `git(폴더, *인자)` 함수로 돌린다.
 """
 from __future__ import annotations
@@ -18,17 +22,19 @@ import filecmp
 import os
 import re
 import shutil
-import stat
 import subprocess
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable, Iterator
 
 KEEP_DIR = "docs/harness/runtime/rebase-keep"
 KEEP_DAYS = 14
 STAGED_DIR = "_staged"
+#: 글이 또 바뀐 파일의 다음 판이 놓이는 폴더 이름의 앞머리: `_v2` · `_v3` …
+VERSION_DIR = "_v"
+MAX_VERSIONS = 30
 _STAMP = "%Y%m%d-%H%M%S"
 _NAME_RE = re.compile(r"^(\d{8}-\d{6})-")
 _CONFLICT_CODES = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
@@ -36,18 +42,24 @@ _CONFLICT_CODES = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
 _MARKER_RE = re.compile(r"^(<{7}|>{7}|\|{7}) .*$", re.MULTILINE)
 #: 추적하지 않는 파일의 상태. git 이 무시하는 파일도 여기서는 이것으로 적는다.
 _UNTRACKED = "??"
-#: 다른 창이 커밋했을 때 reflog 에 남는 말머리. rebase 가 스스로 만든 줄은 "rebase (…)" 로 시작한다.
-_COMMIT_RE = re.compile(r"^(commit|cherry-pick|revert)\b")
+#: 다른 창이 커밋했을 때 reflog 에 남는 말머리(`git am` 포함). rebase 가 스스로 만든 줄은 "rebase (…)" 로 시작한다.
+_COMMIT_RE = re.compile(r"^(commit|cherry-pick|revert|am)\b")
 #: 잠금 파일을 못 만들었을 때의 git 글: "Unable to create '….lock': File exists." 이름이 `uv.lock` 인 파일과는 뒤의 쌍점으로 가른다.
 _LOCK_MARK = ".lock': "
 _LOCK_TRIES = 5
 _LOCK_WAIT_S = 0.5
+#: 파일 이름을 git 명령 한 번에 넘기는 개수. 윈도는 명령 한 줄의 길이에 한도가 있다.
+_CHUNK = 50
 
 Git = Callable[..., "subprocess.CompletedProcess[str]"]
 
 
 class KeepError(OSError):
     """사본을 뜨지 못했다. 이때는 되돌리면 안 된다."""
+
+
+class Overtaken(Exception):
+    """되돌리기 바로 앞에서 보니 다른 창이 이 rebase 를 이어 갔거나 커밋을 했다. 이때는 손대지 않는다."""
 
 
 @dataclass(frozen=True)
@@ -61,15 +73,21 @@ class Start:
 
 @dataclass
 class Kept:
-    """멈춘 순간의 모습. 경로는 모두 저장소 맨 위 폴더 기준이다."""
+    """멈춘 순간의 모습과 뜬 사본. 경로는 모두 저장소 맨 위 폴더 기준이다."""
 
     top: str
     folder: str = ""  # 뜰 것이 없었으면 빈 글
     codes: dict[str, str] = field(default_factory=dict)  # 지금까지 본 파일과 두 글자 상태
     conflicts: list[str] = field(default_factory=list)
     others: list[str] = field(default_factory=list)  # 다른 창이 고친 것으로 보이는 파일
-    deleted: list[str] = field(default_factory=list)  # 폴더에 없어 사본을 뜰 수 없는 파일
+    deleted: list[str] = field(default_factory=list)  # 폴더에 없어 사본을 뜰 수 없던 파일
     staged: list[str] = field(default_factory=list)  # `git add` 한 뒤 또 고쳐서 두 판을 다 남긴 파일
+    mark: tuple[str, ...] = ()  # 멈춘 순간의 HEAD 와 진행 중인 rebase. 되돌리기 직전에 같은지 본다
+    tree: str = ""  # 멈춘 커밋을 git 이 합치면 나올 모습(트리 번호). 알 수 없으면 빈 글
+    began: bool = False  # 파일을 바꾸는 명령을 한 번이라도 불렀나
+    copies: dict[str, int] = field(default_factory=dict)  # 파일마다 뜬 판의 수
+    late: list[str] = field(default_factory=list)  # 되돌리기를 시작한 뒤에 글이 바뀌거나 없어진 파일
+    many: list[str] = field(default_factory=list)  # 판이 둘 이상인 파일
 
 
 @dataclass
@@ -78,6 +96,7 @@ class Undone:
 
     error: str = ""  # 실패한 명령이 있으면 git 이 남긴 글
     todo: list[str] = field(default_factory=list)  # 사람이 이어서 하면 되는 git 명령
+    blocked: bool = False  # `rebase --abort` 까지 막혔다. 막은 것을 치워야 `todo` 가 된다
 
 
 def _long(path: str) -> str:
@@ -95,6 +114,12 @@ def _out(git: Git, root: str, *args: str) -> str:
 
 def _names(text: str) -> set[str]:
     return {name for name in text.split("\0") if name}
+
+
+def _chunks(names: Iterable[str]) -> Iterator[list[str]]:
+    names = list(names)
+    for at in range(0, len(names), _CHUNK):
+        yield names[at:at + _CHUNK]
 
 
 def _changed(git: Git, top: str) -> dict[str, str]:
@@ -122,17 +147,56 @@ def _untracked(git: Git, top: str, commit: str) -> list[str]:
     """
     gone = _names(_out(git, top, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D", "-z", commit))
     spots = sorted({spot for spot in (_in_the_way(top, name) for name in gone) if spot})
-    if not spots:
-        return []
-    # deploy 가 파일을 폴더로 바꿨거나 이름의 대소문자만 바꾼 것은 index 에 있으므로 여기서 빠진다
-    specs = [f":(icase,literal){spot}" for spot in spots]
-    return sorted(_names(_out(git, top, "ls-files", "--others", "-z", "--", *specs)))
+    found: set[str] = set()
+    for some in _chunks(spots):
+        # deploy 가 파일을 폴더로 바꿨거나 이름의 대소문자만 바꾼 것은 index 에 있으므로 여기서 빠진다
+        specs = [f":(icase,literal){spot}" for spot in some]
+        found |= _names(_out(git, top, "ls-files", "--others", "-z", "--", *specs))
+    return sorted(found)
 
 
 def _at_risk(git: Git, top: str, commit: str) -> dict[str, str]:
     """되돌리면 바뀔 수 있는 파일 전부와 상태."""
     codes = _changed(git, top)
     return codes | {name: _UNTRACKED for name in _untracked(git, top, commit) if name not in codes}
+
+
+def _blobs(git: Git, top: str, treeish: str, names: Iterable[str]) -> dict[str, list[str]] | None:
+    """`treeish` 에 든 이름마다 [모드, 종류, 번호]. 읽지 못했으면 None."""
+    found: dict[str, list[str]] = {}
+    for some in _chunks(names):
+        listed = git(top, "ls-tree", "-z", treeish, "--", *some)
+        if listed.returncode != 0:
+            return None
+        for row in (listed.stdout or "").split("\0"):
+            head, _, name = row.partition("\t")
+            if name and len(head.split()) == 3:
+                found[name] = head.split()
+    return found
+
+
+def _as_start(git: Git, top: str, commit: str, names: Iterable[str]) -> set[str]:
+    """폴더의 글이 처음 커밋과 같은 이름. 처음 커밋에 없고 폴더에도 없는 것도 같다고 친다.
+
+    되돌리는 명령이 반쯤 되다 말면 git 이 써 둔 처음 커밋의 글이 폴더에 섞인다. 그것을 남의 글과 가른다.
+    가리지 못한 이름은 넣지 않는다. 그러면 남의 글로 보고 사본을 뜨니 잃을 것이 없다.
+    """
+    names = [name for name in names if not name.endswith("/")]
+    blobs = _blobs(git, top, commit, names)
+    if blobs is None:
+        return set()
+    paths = {name: _long(os.path.join(top, name)) for name in names}
+    same = {name for name in names if name not in blobs and not os.path.lexists(paths[name])}
+    plain = [
+        name for name in names
+        if blobs.get(name, [""])[0] in ("100644", "100755") and os.path.isfile(paths[name]) and not os.path.islink(paths[name])
+    ]
+    for some in _chunks(plain):
+        hashed = git(top, "hash-object", "--", *some)  # 줄 끝 바꾸기까지 git 이 커밋할 때와 똑같이 한 번호가 나온다
+        shas = (hashed.stdout or "").split()
+        if hashed.returncode == 0 and len(shas) == len(some):
+            same |= {name for name, sha in zip(some, shas) if blobs[name][2] == sha}
+    return same
 
 
 def _branch(git: Git, root: str) -> str:
@@ -149,6 +213,20 @@ def _head_log(git: Git, root: str) -> Path:
     return Path(root, _out(git, root, "rev-parse", "--git-path", "logs/HEAD").strip())
 
 
+def _mark(git: Git, root: str) -> tuple[str, ...]:
+    """멈춘 rebase 가 그대로인지 가리는 표: HEAD · rebase 폴더가 있는지 · 멈춘 커밋. 명령 한 번으로 읽는다."""
+    paths = ("rebase-merge", "rebase-apply", "REBASE_HEAD")
+    rows = _out(git, root, "rev-parse", "HEAD", *(part for path in paths for part in ("--git-path", path))).splitlines()
+    if len(rows) != 1 + len(paths):
+        raise KeepError("git rev-parse 가 돌려준 글을 읽지 못했습니다")
+    merge, apply, stopped = (os.path.join(root, row) for row in rows[1:])
+    try:
+        at = Path(stopped).read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        at = ""
+    return rows[0], str(os.path.isdir(merge)), str(os.path.isdir(apply)), at
+
+
 def remember(git: Git, root: str) -> Start | None:
     """rebase 를 시작하기 전에 부른다. 돌아올 곳을 알 수 없으면 None."""
     try:
@@ -159,15 +237,19 @@ def remember(git: Git, root: str) -> Start | None:
     return start if start.commit and start.branch else None
 
 
-def _others(git: Git, top: str, changed: dict[str, str]) -> list[str]:
-    """이 rebase 가 스스로 바꾼 것을 빼고 남는 파일. 멈춘 커밋을 git 이 합치면 나올 모습과 견준다."""
+def _merged_tree(git: Git, top: str) -> str:
+    """멈춘 커밋을 git 이 합치면 나올 모습의 트리 번호. 커밋을 옮기기 전에 멈췄으면 빈 글."""
     merged = git(
         top, "merge-tree", "--write-tree", "--name-only", "--no-messages",
         "--merge-base=REBASE_HEAD^", "HEAD", "REBASE_HEAD",
     )
-    if merged.returncode not in (0, 1):  # 커밋을 옮기기 전에 멈췄다. 부딪힌 파일 말고는 모두 남이 고친 것이다
+    return ((merged.stdout or "").splitlines() or [""])[0] if merged.returncode in (0, 1) else ""
+
+
+def _others(git: Git, top: str, tree: str, changed: dict[str, str]) -> list[str]:
+    """이 rebase 가 스스로 바꾼 것을 빼고 남는 파일. 멈춘 커밋을 git 이 합치면 나올 모습과 견준다."""
+    if not tree:  # 커밋을 옮기기 전에 멈췄다. 부딪힌 파일 말고는 모두 남이 고친 것이다
         return [name for name, code in changed.items() if code not in _CONFLICT_CODES]
-    tree = (merged.stdout or "").splitlines()[0]
     differs = _names(_out(git, top, "diff", "--name-only", "--no-renames", "-z", tree))
     differs |= _names(_out(git, top, "diff", "--cached", "--name-only", "--no-renames", "-z", tree))
     return [
@@ -176,13 +258,15 @@ def _others(git: Git, top: str, changed: dict[str, str]) -> list[str]:
     ]
 
 
-def _conflict_edited(git: Git, top: str, tree: str, name: str) -> bool:
-    """부딪힌 파일의 글이 git 이 적어 둔 글과 다른가."""
+def _conflict_edited(git: Git, top: str, tree: str, name: str, path: str | None = None) -> bool:
+    """부딪힌 파일의 글이 git 이 적어 둔 글과 다른가. `path` 를 주면 폴더의 파일 대신 그 파일(사본)을 본다."""
     shown = git(top, "show", f"{tree}:{name}")
-    path = Path(top, name)
-    if shown.returncode != 0 or not path.is_file():
+    if shown.returncode != 0:
         return False
-    text = path.read_text(encoding="utf-8", errors="replace")
+    file = Path(path or os.path.join(top, name))
+    if not file.is_file():
+        return True  # git 은 적어 뒀는데 폴더에 없다. 다른 창이 지운 것이다
+    text = file.read_text(encoding="utf-8", errors="replace")
     return _MARKER_RE.sub(r"\1", text) != _MARKER_RE.sub(r"\1", shown.stdout or "")
 
 
@@ -206,13 +290,15 @@ def _new_folder(top: str, session_id: str | None) -> str:
 def survey(git: Git, root: str, start: Start) -> Kept:
     """멈춘 순간의 모습을 적는다. 사본은 아직 뜨지 않는다. 세는 데 시간이 걸리므로 사본보다 먼저 한다."""
     top = _out(git, root, "rev-parse", "--show-toplevel").strip()
+    mark = _mark(git, root)
     codes = _at_risk(git, top, start.commit)
+    tree = _merged_tree(git, top)
     try:
-        others = _others(git, top, codes)
+        others = _others(git, top, tree, codes)
     except OSError:  # 가리지 못하면 모두 남의 것으로 친다. 되돌리기를 멈출 일은 아니다
         others = list(codes)
     conflicts = [name for name, code in codes.items() if code in _CONFLICT_CODES]
-    return Kept(top, codes=codes, conflicts=conflicts, others=others)
+    return Kept(top, codes=codes, conflicts=conflicts, others=others, mark=mark, tree=tree)
 
 
 def _same(one: str, two: str) -> bool:
@@ -220,53 +306,6 @@ def _same(one: str, two: str) -> bool:
         return os.path.islink(one) and os.path.islink(two) and os.readlink(one) == os.readlink(two)
     filecmp.clear_cache()
     return filecmp.cmp(one, two, shallow=False)
-
-
-def _put(source: str, target: str) -> bool:
-    """사본 하나를 뜬다. 앞서 뜬 사본이 있고 내용이 달라져 새 글로 바꿨으면 True."""
-    if not os.path.lexists(target):
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copy2(source, target, follow_symlinks=False)
-        return False
-    if os.path.isdir(target) and not os.path.islink(target):
-        raise KeepError(f"앞서 뜬 사본 폴더와 이름이 같습니다: {target}")
-    if _same(source, target):
-        return False
-    part = f"{target}.part"  # 다 뜬 뒤에 바꾼다. 뜨다가 실패해도 앞서 뜬 사본은 남는다
-    shutil.copy2(source, part, follow_symlinks=False)
-    if not os.path.islink(target):
-        os.chmod(target, stat.S_IREAD | stat.S_IWRITE)  # 윈도는 읽기 전용 파일을 바꾸지 못하게 한다
-    os.replace(part, target)
-    return True
-
-
-def take_copy(git: Git, kept: Kept, start: Start, session_id: str | None) -> None:
-    """되돌리면 바뀔 수 있는 파일의 사본을 뜬다. 하나라도 못 뜨면 OSError 를 낸다.
-
-    다시 부르면 같은 폴더에 새 글로 바꿔 뜬다. 그 사이 없어지거나 원래대로 돌아간 파일의 사본은 지우지 않는다.
-    앞서 봤을 때와 달라진 파일은 그 사이 다른 창이 고친 것이다.
-    """
-    codes = _at_risk(git, kept.top, start.commit)
-    if not codes:
-        return
-    kept.folder = kept.folder or _new_folder(kept.top, session_id)
-    touched = [name for name, code in codes.items() if kept.codes.get(name) != code]
-    deleted, staged = [], []
-    for name, code in codes.items():
-        source, target = _long(os.path.join(kept.top, name)), _long(os.path.join(kept.top, kept.folder, name))
-        if not os.path.lexists(source):
-            deleted.append(name)
-        elif name.endswith("/"):  # 추적하지 않는 폴더가 통째로 다른 git 저장소면 폴더 이름만 나온다
-            shutil.copytree(source, target, symlinks=True, copy_function=_put, dirs_exist_ok=True)
-        elif _put(source, target):
-            touched.append(name)
-        if code[0] in "MAT" and code[1] != " " and code not in _CONFLICT_CODES:
-            staged.append(name)
-    if staged:
-        _out(git, kept.top, "checkout-index", "-f", f"--prefix={kept.folder}/{STAGED_DIR}/", "--", *staged)
-    kept.codes |= codes
-    for names, new in ((kept.others, touched), (kept.deleted, deleted), (kept.staged, staged)):
-        names += [name for name in dict.fromkeys(new) if name not in names]
 
 
 def _locked(proc: subprocess.CompletedProcess[str]) -> bool:
@@ -279,12 +318,12 @@ def _said(proc: subprocess.CompletedProcess[str], args: tuple[str, ...]) -> str:
 
 
 def _patient(
-    git: Git, root: str, *args: str, copy: Callable[[], None] | None = None,
+    git: Git, root: str, *args: str, ready: Callable[[], None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """잠금에 걸리면 조금 기다렸다 다시 한다. `copy` 는 부를 때마다 바로 앞에서 사본을 다시 뜬다."""
+    """잠금에 걸리면 조금 기다렸다 다시 한다. `ready` 는 부를 때마다 바로 앞에서 사본을 뜨고 rebase 가 그대로인지 본다."""
     for left in range(_LOCK_TRIES, 0, -1):
-        if copy:
-            copy()
+        if ready:
+            ready()
         proc = git(root, *args)
         if left == 1 or not _locked(proc):
             break
@@ -292,174 +331,50 @@ def _patient(
     return proc
 
 
-def restore(git: Git, root: str, start: Start, copy: Callable[[], None]) -> Undone:
-    """처음 커밋과 가지로 되돌린다. `copy` 가 OSError 를 내면 아무것도 되돌리지 않은 채 그대로 올려 보낸다."""
+def restore(git: Git, root: str, start: Start, ready: Callable[[], None]) -> Undone:
+    """처음 커밋과 가지로 되돌린다. `ready` 가 낸 예외는 그 명령을 부르지 않은 채 그대로 올려 보낸다."""
     steps = [("reset", "--merge", start.commit), ("rebase", "--quit"), ("switch", start.branch)]
-    proc = _patient(git, root, *steps[0], copy=copy)
+    todo = [f"git {' '.join(step)}" for step in steps]
+    proc = _patient(git, root, *steps[0], ready=ready)
     if proc.returncode != 0 and not _locked(proc):
-        abort = _patient(git, root, "rebase", "--abort", copy=copy)
+        abort = _patient(git, root, "rebase", "--abort", ready=ready)
         if abort.returncode == 0:
             return Undone()
-        return Undone(f"{_said(proc, steps[0])}\n{_said(abort, ('rebase', '--abort'))}")
+        return Undone(f"{_said(proc, steps[0])}\n{_said(abort, ('rebase', '--abort'))}", todo, blocked=True)
     for at, args in enumerate(steps):
         if at:
             proc = _patient(git, root, *args)
         if proc.returncode != 0:  # 잠금이면 abort 로 넘어가지 않는다. 그 사이 풀리면 남의 글이 폴더에서 지워진다
-            return Undone(_said(proc, args), [f"git {' '.join(step)}" for step in steps[at:]])
+            return Undone(_said(proc, args), todo[at:])
         if args[-1] == "--quit":
             git(root, "update-ref", "-d", "REBASE_HEAD")  # --quit 은 abort 와 달리 이 표시를 남긴다
     return Undone()
-
-
-def _dropped_commits(git: Git, root: str, start: Start) -> list[tuple[str, str]]:
-    """맞추기를 시작한 뒤 다른 창이 이 폴더에서 했는데 가지에는 없는 커밋의 번호와 제목."""
-    if start.log_size is None:
-        return []
-    try:
-        log = _head_log(git, root).read_bytes()[start.log_size:].decode("utf-8", errors="replace")
-    except OSError:
-        return []
-    found: dict[str, str] = {}
-    for line in log.splitlines():
-        who, _, message = line.partition("\t")
-        if not _COMMIT_RE.match(message):
-            continue
-        before, after = who.split(" ")[:2]
-        if message.startswith("commit (amend)"):  # 고쳐 쓴 커밋은 마지막 것만 알리면 된다
-            found.pop(before, None)
-        found[after] = message.partition(": ")[2]
-    return [
-        (sha, title) for sha, title in found.items()
-        if git(root, "merge-base", "--is-ancestor", sha, f"refs/heads/{start.branch}").returncode != 0
-    ]
-
-
-def _dropped_lines(git: Git, root: str, start: Start, failed: bool) -> list[str]:
-    """다른 창이 한 커밋이 가지에서 빠졌으면 번호와 다시 얹는 법을 적는다."""
-    dropped = _dropped_commits(git, root, start)
-    if not dropped:
-        return []
-    names = ", ".join(f"{sha[:12]}({title})" for sha, title in dropped)
-    return [
-        f"그 사이 다른 창이 한 커밋이 가지({start.branch})에서 빠졌습니다: {names}",
-        f"  {'가지로 돌아간 뒤 ' if failed else ''}`git cherry-pick {' '.join(sha[:12] for sha, _ in dropped)}` "
-        "로 다시 얹으세요.",
-    ]
-
-
-def state_problem(git: Git, root: str, start: Start, op: str | None) -> str:
-    """처음과 다르면 지금 상태를 적은 글, 같으면 빈 글."""
-    commit, branch = _head(git, root), _branch(git, root)
-    if commit == start.commit and branch == start.branch and not op:
-        return ""
-    return (
-        f"커밋 {commit[:9]}(처음 {start.commit[:9]}) · "
-        f"{f'가지 {branch}' if branch else '가지에서 떨어져 있음'}(처음 {start.branch}) · "
-        f"{f'{op} 가 멈춰 있습니다' if op else '진행 중인 작업은 없습니다'}"
-    )
-
-
-def _where_now(kept: Kept, name: str, dirty: dict[str, str]) -> str:
-    """다른 창이 고친 파일 하나가 되돌린 뒤 어떻게 됐나. 직접 견줘 본 대로 적는다."""
-    now, copy = _long(os.path.join(kept.top, name)), _long(os.path.join(kept.top, kept.folder, name))
-    if name in kept.deleted:
-        if os.path.lexists(now):
-            return "다른 창이 지웠던 파일이 되돌리면서 되살아났습니다"
-        return "폴더에서 지워진 그대로입니다"
-    try:
-        if os.path.isfile(now):
-            open(now, "rb").close()  # 잠겨서 못 읽는 파일은 `git status` 에 고쳐진 것으로 나온다. 그것을 믿지 않게 먼저 열어 본다
-        stays = (os.path.isdir(now) if name.endswith("/") else os.path.isfile(now) and _same(now, copy)) or name in dirty
-    except OSError:
-        return "지금 폴더에 있는지 확인하지 못했습니다. 아래 사본과 견줘 보세요"
-    return "지금 폴더에 그대로 있습니다" if stays else "되돌리면서 폴더에서는 사라졌습니다. 아래 사본에서 꺼내세요"
-
-
-def _others_lines(git: Git, kept: Kept) -> list[str]:
-    """다른 창이 고친 파일이 지금 어떻게 됐는지 같은 것끼리 묶어 적는다."""
-    # 사본을 뜨기 전에 그쪽에서 스스로 커밋하거나 되돌린 파일은 뺀다
-    names = [n for n in kept.others if n in kept.deleted or os.path.lexists(_long(os.path.join(kept.top, kept.folder, n)))]
-    if not kept.folder or not names:
-        return []
-    try:
-        dirty = _changed(git, kept.top)
-    except KeepError:
-        dirty = {}
-    groups: dict[str, list[str]] = {}
-    for name in names:
-        groups.setdefault(_where_now(kept, name, dirty), []).append(name)
-    return [
-        f"그 사이 다른 창이 고친 것으로 보이는 파일: {', '.join(names)}",
-        *(f"  {text}{': ' + ', '.join(some) if len(groups) > 1 else '.'}" for text, some in groups.items()),
-    ]
-
-
-def _why(conflicts: list[str]) -> str:
-    return "최신 deploy 와 같은 곳을 고쳐 합치지 못했습니다." if conflicts else "최신 deploy 와 맞추다가 멈췄습니다."
-
-
-def _not_copied_text(git: Git, root: str, start: Start, kept: Kept | None, exc: OSError, op: str | None) -> str:
-    """사본을 못 떠서 멈춘 채로 둘 때의 알림 글."""
-    lines = [
-        "최신 deploy 와 맞추다가 멈췄습니다. 고치던 파일의 사본을 뜨지 못해 되돌리지 않고 멈춘 채로 두었습니다.",
-        f"사본을 뜨지 못한 까닭: {exc}",
-        f"지금 상태: {state_problem(git, root, start, op)}",
-        *_dropped_lines(git, root, start, True),
-    ]
-    if kept and kept.folder:
-        lines.append(f"여기까지 뜬 사본(모두 들어 있지는 않습니다): {kept.folder}/")
-    lines.append(
-        "바로 `git rebase --abort` 를 하면 다른 창이 고치던 내용까지 사라집니다. "
-        "`git status` 로 고쳐진 파일을 보고 다른 곳에 복사해 둔 뒤 되돌리세요."
-    )
-    return "\n".join(lines)
-
-
-def _next_lines(undone: Undone, failed: bool, conflicts: list[str], onto: str) -> list[str]:
-    """이제 무엇을 하면 되는지."""
-    if undone.todo:
-        when = "다른 창의 git 명령이 끝난 뒤" if _LOCK_MARK in undone.error else "위에 적힌 까닭을 푼 뒤"
-        if len(undone.todo) == 1:
-            return [f"{when} `{undone.todo[0]}` 하나만 하면 됩니다. 그런 다음 다시 이 명령을 부르세요."]
-        return [
-            f"{when} 아래 명령을 차례로 하고 다시 이 명령을 부르세요. "
-            "`git rebase --abort` 는 다른 창이 고치던 내용까지 지우니 쓰지 마세요.",
-            *(f"  {command}" for command in undone.todo),
-        ]
-    if failed:
-        return ["`git status` 로 상태를 확인하고 손으로 되돌린 뒤 다시 이 명령을 부르세요."]
-    if conflicts:
-        return [f"직접 `git rebase {onto}` 로 풀고 다시 이 명령을 부르세요."]
-    return ["다른 창이 고치던 파일을 커밋하거나 정리한 뒤 다시 이 명령을 부르세요."]
 
 
 def _undo(
     git: Git, root: str, start: Start, session_id: str | None, in_progress: Callable[[str], "str | None"], onto: str,
 ) -> str:
     """사본을 뜨고 되돌린 뒤 알림 글을 짓는다."""
+    import rebase_keep_copy as copies  # 두 모듈이 이 모듈을 쓰므로 여기서 부른다
+    import rebase_keep_notice as notice
+
     kept: Kept | None = None
+
+    def ready() -> None:
+        copies.take_copy(git, kept, start, session_id)
+        if _mark(git, root) != kept.mark:
+            raise Overtaken
+        kept.began = True
+
     try:
-        kept = seen = survey(git, root, start)
-        undone = restore(git, root, start, lambda: take_copy(git, seen, start, session_id))
+        kept = survey(git, root, start)
+        undone = restore(git, root, start, ready)
+    except Overtaken:
+        return notice.overtaken_text(git, root, start, kept, in_progress(root))
     except OSError as exc:  # KeepError 도 OSError 다
-        return _not_copied_text(git, root, start, kept, exc, in_progress(root))
-    problem = state_problem(git, root, start, in_progress(root))
-    failed = bool(undone.error or problem)
-    lines = [f"{_why(kept.conflicts)} {'되돌리지 못했습니다.' if failed else '올리기 전 상태로 되돌렸습니다.'}"]
-    if failed:
-        lines.append(f"지금 상태: {problem or '커밋과 가지는 처음과 같지만 되돌리는 명령이 실패했습니다'}")
-    if kept.conflicts:
-        lines.append(f"부딪힌 파일: {', '.join(kept.conflicts)}")
-    lines += _others_lines(git, kept)
-    if kept.folder:
-        lines.append(f"사본: {kept.folder}/")
-    both = [name for name in kept.staged if name in kept.others]
-    if both:
-        lines.append(f"  `git add` 해 둔 판은 그 안의 {STAGED_DIR}/ 에 따로 있습니다: {', '.join(both)}")
-    lines += _dropped_lines(git, root, start, failed)
-    if undone.error:
-        lines.append(f"되돌리다 git 이 남긴 글:\n{undone.error}")
-    return "\n".join(lines + _next_lines(undone, failed, kept.conflicts, onto))
+        return notice.not_copied_text(git, root, start, kept, exc, in_progress(root))
+    copies.recheck(git, kept)
+    return notice.undone_text(git, root, start, kept, undone, in_progress(root), onto)
 
 
 def undo_stopped_rebase(

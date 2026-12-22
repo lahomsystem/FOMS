@@ -14,6 +14,7 @@ from deploy_push_support import (  # noqa: F401 — world 는 pytest 장치
     SID,
     _assert_restored,
     _conflict,
+    _do_what_it_says,
     _is_rebase,
     _keep,
     _read,
@@ -40,7 +41,7 @@ def _no_wait(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_잠금을_기다리는_사이에_쓴_글도_사본에_남는다(
     world: dict[str, Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """나-2. 앞서 뜬 사본은 새 글로 바꾸고, 그 사이 원래대로 돌아간 파일의 사본은 지우지 않는다."""
+    """나-2 · 나2-1. 앞서 뜬 사본은 덮지 않고 판을 나눠 남기며, 그 사이 원래대로 돌아간 파일의 사본도 지우지 않는다."""
     mine = _conflict(world)
 
     def edit() -> None:
@@ -69,8 +70,9 @@ def test_잠금을_기다리는_사이에_쓴_글도_사본에_남는다(
     _assert_restored(world, mine)
     assert len(tries) == 2
     keep = _keep(world)
-    assert _read(keep / "m.txt") == _read(keep / "d.txt") == "기다리는 사이 쓴 글\n"
-    assert _read(keep / "a.txt") == "부딪힌 파일에 쓴 글\n"
+    assert _read(keep / "m.txt") == "먼저 쓴 글\n" and "<<<<<<<" in _read(keep / "a.txt")
+    assert _read(keep / "_v2" / "m.txt") == _read(keep / "d.txt") == "기다리는 사이 쓴 글\n"
+    assert _read(keep / "_v2" / "a.txt") == "부딪힌 파일에 쓴 글\n"
     assert _read(keep / "x.txt") == "곧 되돌릴 글\n"
     line = next(row for row in capsys.readouterr().err.splitlines() if "보이는 파일" in row)
     assert all(name in line for name in ("a.txt", "d.txt", "m.txt"))
@@ -168,14 +170,6 @@ def test_맞추기_전에_있던_커밋은_빠졌다고_알리지_않는다(
     git(world["me"], "commit", "-q", "--amend", "-m", "고쳐 쓴 커밋")
     assert run(world, session_id=SID) == 2
     assert "cherry-pick" not in capsys.readouterr().err
-
-
-def _do_what_it_says(w: dict[str, Path], err: str) -> list[str]:
-    """알림이 시킨 줄을 그대로 따라 한다."""
-    lines = [row.strip() for row in err.splitlines() if row.startswith("  git ")]
-    for line in lines:
-        git(w["me"], *line.split()[1:])
-    return [" ".join(line.split()[1:3]) for line in lines]
 
 
 def test_잠금이_끝내_안_풀리면_abort_하지_않고_할_일을_알린다(
