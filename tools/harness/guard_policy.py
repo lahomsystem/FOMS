@@ -20,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 
 # 셸 겉모양 읽기(토막 · 명령 안의 명령 · 앞말)는 shell_shape — 같은 폴더에서 불러온다.
 _HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +40,8 @@ from shell_shape import (  # noqa: E402  (sys.path 준비 뒤에 불러와야 �
     tokenize as _tokenize,
 )
 from shell_payload import shell_c_payload as _shell_c_payload  # noqa: E402
+from narrow_allow_policy import is_local_test_db_create, is_named_file_checkout, split_pwsh_folder  # noqa: E402
+from shared_checkout_policy import classify_shared_checkout  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # 상수: 보호 브랜치 · 안전 명령 집합
@@ -88,6 +91,8 @@ _ctx_session_id: str | None = None
 _ctx_cwd_hint: str | None = None
 #: 훅 입력 JSON 의 `cwd` — 명령에 cd·-C 가 없을 때 push 실효 저장소의 기준(설계서 2026-11-02 F1).
 _ctx_payload_cwd: str | None = None
+#: 받은 명령 전체 — 토막 하나를 풀어 줄 때 앞뒤에 그 뜻을 바꾸는 말이 없는지 본다(narrow_allow_policy).
+_ctx_command: str = ""
 
 #: 래퍼/서브셸/`shell -c` 재귀 언랩 최대 깊이 (무한 재귀 방지).
 _MAX_UNWRAP_DEPTH = 5
@@ -451,10 +456,19 @@ def _classify_git_clean(tokens: list[str], clean_idx: int) -> tuple[str, str]:
     return "allow", ""
 
 
+def _surely(rule: Callable[..., bool], *args: object, **kwargs: object) -> bool:
+    """풀어 줄지 보는 규칙 하나. 판정하다 오류가 나면 풀어 주지 않는다."""
+    try:
+        return rule(*args, **kwargs)
+    except Exception:  # noqa: BLE001 - 판정하지 못하면 예전처럼 묻는다
+        return False
+
+
 def _classify_git_checkout(tokens: list[str], checkout_idx: int) -> tuple[str, str]:
-    """`git checkout -- <path>` (작업트리 변경 폐기) = ask. 임시폴더 worktree 안이면 allow."""
+    """`git checkout -- <path>` (작업트리 변경 폐기) = ask. 임시폴더 worktree 안이거나 세션 폴더에서 파일 이름을 적었으면 allow."""
     if any(t == "--" for t in tokens[checkout_idx + 1:]):
-        if _in_temp_worktree(tokens):
+        if _in_temp_worktree(tokens) or _surely(
+                is_named_file_checkout, tokens, checkout_idx, full_command=_ctx_command, cwd=_ctx_payload_cwd):
             return "allow", ""
         return "ask", "checkout -- (작업 변경 폐기)"
     return "allow", ""
@@ -841,7 +855,7 @@ def _unwrapped_text(segment: str, tokens: list[str]) -> str | None:
     reduced = _reduce_wrappers(tokens)
     if reduced is not None:
         return " ".join(reduced)
-    return _shell_c_payload(tokens)
+    return _shell_c_payload(split_pwsh_folder(tokens)[0])  # `-wd <폴더>` 가 끼면 안쪽 글을 못 찾는다
 
 
 def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
@@ -891,6 +905,8 @@ def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
     # 원시 SQL(첫 토큰이 SQL 동사) 또는 DB 클라이언트 컨텍스트.
     if name in ("drop", "truncate", "delete") or name in DB_CLIENTS:
         decision, label = _classify_db_sql(segment_lower)
+        if decision == "ask" and name == "psql" and _surely(is_local_test_db_create, tokens_raw, _ctx_command):
+            return "allow", ""  # 내 PC 시험용 DB 만들기
         if decision != "allow":
             return decision, label
 
@@ -1002,13 +1018,23 @@ def classify_command(
         (decision, label) 튜플. decision ∈ {"deny","ask","allow"}.
         label 은 로그/사유용 한글 요약(allow 시 빈 문자열).
     """
-    global _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd
-    prev = (_ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd)
+    global _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd, _ctx_command
+    prev = (_ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd, _ctx_command)
+    text = command.replace("\r\n", "\n").replace("\r", "\n") if isinstance(command, str) else ""
     _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd = project_root, session_id, None, cwd
+    _ctx_command = text
     try:
-        return _classify_command(command, 0)
+        verdict = _classify_command(command, 0)
     finally:
-        _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd = prev
+        _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd, _ctx_command = prev
+    if verdict[0] != "allow":
+        return verdict
+    # 통과한 명령만 한 번 더 본다 — 여러 창이 함께 쓰는 메인 폴더에서 남의 작업을 지우는 꼴이면 묻는다.
+    try:
+        return classify_shared_checkout(
+            _strip_heredoc_bodies(text), project_root=project_root, cwd=cwd, text_commands=CONTENT_SAFE_COMMANDS)
+    except Exception as exc:  # noqa: BLE001 - 판정하지 못하면 통과시키지 않고 묻는다
+        return "ask", f"함께 쓰는 폴더에서 남의 작업을 지우는 명령인지 판정하지 못했습니다({type(exc).__name__})"
 
 
 # ---------------------------------------------------------------------------
