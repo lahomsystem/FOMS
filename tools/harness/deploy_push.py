@@ -9,10 +9,13 @@
   0. 시작 전에 rebase · merge · cherry-pick · revert 가 진행 중이거나, HEAD 가 가지에서 떨어져 있거나(detached),
      추적 파일에 커밋 안 한 변경이 있으면 아무것도 바꾸지 않고 거절한다(exit 1).
   1. origin/deploy 를 받아 뒤처졌으면 rebase 로 맞춘다. 세션 작업 폴더에서는 잠금 밖에서, 메인 체크아웃에서는
-     잠금 안에서 한다. 이 명령이 시작한 rebase 가 부딪혀 멈췄을 때만 abort 한다(exit 2).
-  2. `--skip-smoke` 가 없으면 `scripts/ops/pre_push_smoke.ps1` 을 돈다(0 이 아니면 멈춤).
-  3. 잠금(`push_lock`) 안에서 다시 받고 맞추고, 남의 세션 커밋이 섞였는지 검사한 뒤(섞였으면 exit 3)
-     `git push origin HEAD:deploy`. 거절되면 잠금 안에서 두 번까지 다시 한다.
+     잠금 안에서 한다. 이 명령이 시작한 rebase 가 멈췄을 때만 되돌린다(exit 2). 그 사이 다른 창이 고친 파일은
+     되돌리기 전에 사본을 뜨고 되도록 폴더에도 그대로 둔다(`rebase_keep.py`). 되돌리지 못했을 때도 exit 2 이고,
+     알림 글에 지금 상태를 적는다.
+  2. `--skip-smoke` 가 없으면 남의 세션 커밋이 섞였는지 먼저 검사하고(섞였으면 smoke 를 돌지 않고 exit 3, 올릴 커밋이
+     없으면 검사는 건너뜀) `scripts/ops/pre_push_smoke.ps1` 을 돈다(0 이 아니면 멈춤).
+  3. 잠금(`push_lock`) 안에서 다시 받고 맞춘 뒤 같은 검사를 한 번 더 한다(섞였으면 exit 3). smoke 가 도는 사이 남의
+     커밋이 섞일 수 있기 때문이다. 괜찮으면 `git push origin HEAD:deploy`. 거절되면 잠금 안에서 두 번까지 다시 한다.
   4. 올린 뒤 CI 확인 · 배포 반영 확인 안내를 내보낸다(`post_push_watch` 훅이 push 뒤에 붙이는 안내와 같다).
      rebase 뒤에는 smoke 를 다시 돌리지 않는다.
 
@@ -29,6 +32,7 @@ import subprocess
 import sys
 from typing import Any, Callable
 
+import rebase_keep
 from push_lock import DEFAULT_TIMEOUT_S, push_lock
 
 REMOTE = "origin"
@@ -112,8 +116,8 @@ def precheck(root: str) -> str | None:
     return None
 
 
-def sync_with_deploy(root: str) -> int:
-    """origin/deploy 를 받아 오고 뒤처졌으면 rebase 한다. 0 성공 · 1 받기 실패 · 2 부딪힘(abort 함)."""
+def sync_with_deploy(root: str, session_id: str | None = None) -> int:
+    """origin/deploy 를 받아 오고 뒤처졌으면 rebase 한다. 0 성공 · 1 받기 실패 · 2 멈춤(되돌린 결과는 알림 글에 적는다)."""
     fetch = _git(root, "fetch", REMOTE, BRANCH)
     if fetch.returncode != 0:
         _err(f"git fetch 실패:\n{fetch.stderr}")
@@ -128,19 +132,21 @@ def sync_with_deploy(root: str) -> int:
     if reason:
         _err(reason)
         return EXIT_FAIL
+    start = rebase_keep.remember(_git, root)
+    if start is None:
+        _err("지금 커밋과 가지를 읽지 못해 맞추기를 시작하지 않습니다.")
+        return EXIT_FAIL
     print(f"origin/deploy 가 {behind}커밋 앞서 있어 맞춥니다(rebase).", flush=True)
     rebase = _git(root, "rebase", f"{REMOTE}/{BRANCH}")
     if rebase.returncode == 0:
         return EXIT_OK
     detail = rebase.stderr.strip()
-    if _in_progress_op(root) != "rebase":  # 이 명령이 시작한 rebase 가 멈춘 것이 아니면 abort 하지 않는다
-        _err(f"rebase 가 실패했습니다(멈춰 있는 rebase 는 없어 abort 하지 않았습니다).\n{detail}")
+    if _in_progress_op(root) != "rebase":  # 시작도 못 하고 거절됐으면 바뀐 것이 없으니 되돌리지 않는다
+        _err(f"rebase 가 실패했습니다(멈춰 있는 rebase 가 없어 되돌릴 것도 없습니다).\n{detail}")
         return EXIT_FAIL
-    _git(root, "rebase", "--abort")
-    _err(
-        f"rebase 가 부딪혀 되돌렸습니다(작업 트리는 그대로).\n{detail}\n"
-        f"직접 `git rebase {REMOTE}/{BRANCH}` 로 풀고 다시 이 명령을 부르세요."
-    )
+    _err(rebase_keep.undo_stopped_rebase(
+        _git, root, start, session_id, _in_progress_op, onto=f"{REMOTE}/{BRANCH}", detail=detail,
+    ))
     return EXIT_REBASE_CONFLICT
 
 
@@ -189,7 +195,7 @@ def push_with_retry(
 ) -> int:
     """잠금 안에서 받기 → 맞추기 → 검사 → push. 거절되면 두 번까지 처음부터 다시 한다."""
     for attempt in range(MAX_PUSH_RETRIES + 1):
-        code = sync_with_deploy(root)
+        code = sync_with_deploy(root, session_id)
         if code != EXIT_OK:
             return code
         if _ahead_count(root) == 0:
@@ -266,25 +272,31 @@ def deploy_push(
     smoke: Callable[[str], int] | None = None,
     lock_timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> int:
-    """deploy 올리기 전체 순서. 종료 코드: 0 성공 · 1 실패 · 2 rebase 부딪힘 · 3 남의 커밋 섞임."""
+    """deploy 올리기 전체 순서. 종료 코드: 0 성공 · 1 실패 · 2 rebase 가 멈춤 · 3 남의 커밋 섞임."""
+    classify = classify or _default_classify
+    rebase_keep.prune(_git, root)
     reason = precheck(root)
     if reason:
         _err(reason)
         return EXIT_FAIL
     if _is_main_checkout(root):  # 여러 창이 쓰는 트리라 첫 맞추기도 줄을 서서 한다
         with push_lock(lock_timeout_s, cwd=root):
-            code = sync_with_deploy(root)
+            code = sync_with_deploy(root, session_id)
     else:
-        code = sync_with_deploy(root)
+        code = sync_with_deploy(root, session_id)
     if code != EXIT_OK:
         return code
     if not skip_smoke:
+        if _ahead_count(root) != 0:  # 멈출 일이면 오래 걸리는 smoke 를 돌기 전에 멈춘다
+            code = check_scope(root, session_id, classify)
+            if code != EXIT_OK:
+                return code
         smoke_code = (smoke or run_smoke)(root)
         if smoke_code != 0:
             _err(f"push 전 시험(smoke)이 실패했습니다(exit {smoke_code}). 올리지 않습니다.")
             return EXIT_FAIL
     with push_lock(lock_timeout_s, cwd=root):
-        code = push_with_retry(root, session_id, classify or _default_classify, dry_run=dry_run)
+        code = push_with_retry(root, session_id, classify, dry_run=dry_run)
     if code == EXIT_OK:
         head = (_git(root, "rev-parse", "HEAD").stdout or "").strip()
         label = "(--dry-run 이라 실제로는 올리지 않았습니다) " if dry_run else ""
