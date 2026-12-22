@@ -28,7 +28,7 @@
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; } function byName(a, b) { return nameOf(a).localeCompare(nameOf(b), 'ko'); }
   /** 그 사람이 간 고객 가운데 이름에 q 가 든 고객이 있는가(달 · 일 보기 — 연 보기는 날이 없어 시공자 이름만). */
   function hasCustomer(p, q) {
-    return (p.days || []).some(function (d) { return (d.lines || []).concat(d.as_lines || []).some(function (l) { return String(l.customer_name || '').indexOf(q) >= 0; }); });
+    return (p.days || []).some(function (d) { return (d.lines || []).concat(d.as_lines || [], d.manuals || []).some(function (l) { return String(l.customer_name || '').indexOf(q) >= 0; }); });
   }
   function round1(v) { return Math.round(v * 10) / 10; }
   function unitsText(v) { return v == null ? '—' : P.units(v) + '자'; }
@@ -90,7 +90,7 @@
     }
     var s = { construction: 0, freight: 0, extras: 0, adjustment: 0, total: 0, pay: null, tax: 0, vat: 0 };
     (p.days || []).forEach(function (d) {
-      var f = num(d.freight), x = num(d.extras_total), tot = num(d.total);
+      var f = num(d.freight) + (P.manualSum ? P.manualSum(d, 'freight') : 0), x = num(d.extras_total), tot = num(d.total);
       s.freight += f; s.extras += x; s.total += tot;
       s.construction += tot - f - x;   // 그날 합계 중 운임 · 추가를 뺀 나머지 = 시공비 + 5자 채움
     });

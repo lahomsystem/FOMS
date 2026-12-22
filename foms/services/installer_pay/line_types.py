@@ -342,6 +342,7 @@ class LinesResult:
     product_lines: list[ProductLine] = field(default_factory=list)
     as_lines: list[AsLine] = field(default_factory=list)
     remake_lines: list[RemakeLine] = field(default_factory=list)   # 재시공 재방문 줄(:mod:`remake_lines`)
+    manual_lines: list[Any] = field(default_factory=list)   # 회계팀이 직접 넣은 줄(:mod:`manual_lines`)
     visits: dict[tuple[str, str], dict[int, frozenset[str]]] = field(default_factory=dict)
     checks: list[Check] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)   # 기사 열쇠 → 보여 줄 이름(처음 나온 것)

@@ -52,6 +52,7 @@ from foms.services.installer_pay.days import (
     person_totals,
 )
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
+from foms.services.installer_pay.manual_lines import add_day_manuals, attach_manuals
 from foms.services.installer_pay.order_input import main_workers_of
 from foms.services.installer_pay.remake_lines import remake_by, remake_dict, remake_open_info
 from foms.services.installer_pay.lines import (
@@ -352,11 +353,13 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
                         overrides=inputs["overrides"], dismissals=inputs["dismissals"],
                         as_confirms=inputs["as_confirms"], worker_picks=inputs["worker_picks"],
                         category_picks=inputs["category_picks"])
+    attach_manuals(lines, entries, roster.canon)
     distances_m = {oid: getattr(r, "meters", None) for oid, r in readings.items()}
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m, addresses=addresses_of(orders),
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
     people = _people_rows(lines, day_results, totals, info := {o.id: {**order_info(o), **remake_open_info(o.structured_data)} for o in orders})
+    add_day_manuals(db, people, lines, info, order_info)
     decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info, pending=lines.pending)
     return people, _all_checks(lines, day_checks, totals), readings
 

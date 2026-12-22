@@ -1788,6 +1788,8 @@ class InstallerPayEntry(Base):
     """설치 시공비: 줄 입력 — 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정 · 시공자 정하기(``WORKER``) ·
     분류 정하기(``CATEGORY``)(설계서 2026-12-09-installer-pay §5.2.3). 정한 시공자 · 분류는 ``snapshot`` 에 둔다.
     회계 체크(``TICK``)는 금액 0 인 표시 행이다 — 누가 언제 그 줄을 봤는지만 남기고 돈 계산 · 지문 · 마감 사본에는 들지 않는다.
+    직접 넣은 줄(``MANUAL``)은 ERP 가 셈하지 못하는 일을 주문 번호에 붙여 적은 것이다 — ``amount`` 가 시공비이고 제품 이름 ·
+    자수 · 운임은 ``snapshot`` 에 둔다. 같은 주문에 여러 줄을 넣을 수 있어 유일 색인은 없다.
 
     행은 고쳐 쓰지 않는다 — 값을 바꾸려면 앞 행을 무효로 돌리고(``voided_at``) 새 행을 넣는다(한 트랜잭션). 금액은 0 이상만
     받는다(빼는 금액은 만들지 않는다). 한 줄에 살아 있는(무효가 아닌) 고침 · 확정은 하나뿐이어야 해서 부분 유일 색인 넷을 둔다
@@ -1823,7 +1825,7 @@ class InstallerPayEntry(Base):
     voided_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT','WORKER','CATEGORY','ADVANCE','TICK')",
+        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT','WORKER','CATEGORY','ADVANCE','TICK','MANUAL')",
                         name='ck_installer_pay_entries_kind'),
         CheckConstraint("override_target IS NULL OR override_target IN ('ITEM','FILL','FREIGHT')",
                         name='ck_installer_pay_entries_target'),
@@ -1844,6 +1846,9 @@ class InstallerPayEntry(Base):
         # 회계 체크(instpay_03 ``TICK``)는 품목 줄 하나 · 기사님 한 명에 걸린다 — 열쇠가 비면 유일 색인을 비껴간다.
         CheckConstraint("kind <> 'TICK' OR (order_id IS NOT NULL AND item_ref IS NOT NULL AND worker_key IS NOT NULL)",
                         name='ck_installer_pay_entries_tick_ref'),
+        # 직접 넣은 줄(instpay_04 ``MANUAL``)은 주문 하나 · 기사님 한 명의 돈이다.
+        CheckConstraint("kind <> 'MANUAL' OR (order_id IS NOT NULL AND worker_key IS NOT NULL)",
+                        name='ck_installer_pay_entries_manual_ref'),
         Index('ix_installer_pay_entries_work_date', 'work_date'),
         Index('ix_installer_pay_entries_order_id', 'order_id'),
         Index('uq_installer_pay_entries_item_override', 'work_date', 'worker_key', 'order_id', 'item_ref', unique=True,

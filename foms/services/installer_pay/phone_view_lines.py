@@ -13,8 +13,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
+from foms.services.installer_pay.manual_lines import day_manuals, manual_units
 
 KIND_ITEM, KIND_FILL, KIND_AS, KIND_REMAKE, KIND_FREIGHT, KIND_EXTRA = "item", "fill", "as", "remake", "freight", "extra"
+KIND_MANUAL = "manual"   # 회계팀이 직접 넣은 줄
 HOLD_WON = "금액 정하는 중"
 HOLD_META = "사무실이 금액을 정하는 중입니다"
 _WEEKDAYS = "월화수목금토일"
@@ -147,7 +149,7 @@ def _fill_line(day: str, d: Mapping[str, Any], show_all: bool = False) -> Option
     if not to_int(d.get("fill")):
         return None
     floor = floor_text(d.get("min_units") or DEFAULT_MIN_DAY_UNITS)
-    filled = _dec(d.get("units_filled")) - _dec(d.get("units"))
+    filled = _dec(d.get("units_filled")) - _dec(d.get("units")) - _dec(manual_units(d))
     if filled <= 0:
         meta = f"{floor}에 모자란 만큼"
     elif d.get("units_floor") in (None, ""):   # 2026-12-14 전: 하루 단위로 채웠다
@@ -201,6 +203,13 @@ def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
     for ln in d.get("remake_lines") or []:
         if isinstance(ln, Mapping):
             rows.append(_remake_line(day, ln))
+    for ln in day_manuals(d):
+        units = units_text(ln.get("units")) if _dec(ln.get("units")) > 0 else ""
+        no = order_no(ln.get("order_id"))
+        rows.append(_line(day, KIND_MANUAL, str(ln.get("item_name") or "시공"), ln.get("work"), units=units,
+                          order_id=ln.get("order_id"), meta=" · ".join(p for p in (no, units) if p)))
+        if to_int(ln.get("freight")):
+            rows.append(_line(day, KIND_FREIGHT, "운임", ln.get("freight"), order_id=ln.get("order_id"), meta=no))
     if to_int(d.get("freight")):
         km = d.get("far_km")
         rows.append(_line(day, KIND_FREIGHT, "운임", d.get("freight"), meta=f"가장 먼 곳 {km}km" if km else ""))

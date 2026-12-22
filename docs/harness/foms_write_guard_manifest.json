@@ -1078,6 +1078,14 @@
       "mode": "guard",
       "rule": "/api/installer-pay/ticks/<int:tick_id>/void"
     },
+    "installer_pay_api.create_manual_line": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/manual-lines"
+    },
+    "installer_pay_api.void_manual_line": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/manual-lines/<int:entry_id>/void"
+    },
     "sales_commission_api.cancel_closing": {
       "mode": "guard",
       "rule": "/api/sales-commission/closings/<int:closing_id>"
