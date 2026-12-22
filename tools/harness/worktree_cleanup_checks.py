@@ -78,19 +78,25 @@ def idle_hours(wt: Path, now: float | None = None) -> float | None:
     return ((time.time() if now is None else now) - int(found[1])) / 3600 if found else None
 
 
+# `session_worktree.py create` 가 메인에서 복사해 주는 파일(git 이 무시하는 것).
+_COPIED_FROM_MAIN = (".env", ".claude/settings.local.json")
+
+
 def extra_files(root: Path, wt: Path) -> list[str] | None:
     """git 이 관리하지 않는 파일 가운데 따로 봐야 할 것. 조회에 실패하면 None.
 
-    `.env` 는 메인 폴더 것과 글자까지 같을 때만 사본으로 보고 뺀다.
+    `create` 가 메인에서 복사해 준 파일(`.env` · `.claude/settings.local.json`)은
+    메인 폴더 것과 글자까지 같을 때만 사본으로 보고 뺀다.
     """
     code, out = _git(wt, "ls-files", "-z", "-o", "-i", "--exclude-standard")
     if code != 0:
         return None
     files = [f for f in out.split("\0") if f and not _DISPOSABLE.search(f)]
-    if ".env" in files:
-        try:
-            if (wt / ".env").read_bytes() == (root / ".env").read_bytes():
-                files.remove(".env")
-        except OSError:
-            pass
+    for copied in _COPIED_FROM_MAIN:
+        if copied in files:
+            try:
+                if (wt / copied).read_bytes() == (root / copied).read_bytes():
+                    files.remove(copied)
+            except OSError:
+                pass
     return files

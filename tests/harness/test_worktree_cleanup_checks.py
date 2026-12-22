@@ -142,3 +142,19 @@ def test_leftover_names_match_push_tools() -> None:
                   for f in ("promote_own_to_production.py", "push_own_session_commits.py"))
     for folder, branch in wcc.PUSH_LEFTOVERS:
         assert f'f"{folder}{{stamp}}"' in src and f'f"{branch}{{stamp}}"' in src
+
+def test_복사해_준_설정_파일은_메인과_같을_때만_걸리지_않는다(repo: Path, tmp_path: Path) -> None:  # noqa: F811
+    (repo / ".gitignore").write_text(".claude/settings.local.json\n", encoding="utf-8")
+    _git(repo, "add", ".gitignore")
+    _git(repo, "commit", "-m", "ignore settings")
+    _git(repo, "push", "origin", "deploy")
+    (repo / ".claude").mkdir(exist_ok=True)
+    (repo / ".claude" / "settings.local.json").write_text('{"a": 1}', encoding="utf-8")
+    wt = _make_wt(repo, tmp_path, "c10")
+    (wt / ".claude").mkdir(exist_ok=True)
+    (wt / ".claude" / "settings.local.json").write_text('{"a": 2}', encoding="utf-8")
+    r = _run(repo, "cleanup", "--remove", *NOW)
+    assert wt.exists() and "settings.local.json" in r.stdout  # 고쳐 쓴 설정은 지키고 알린다
+    (wt / ".claude" / "settings.local.json").write_text('{"a": 1}', encoding="utf-8")
+    _run(repo, "cleanup", "--remove", *NOW)
+    assert not wt.exists()  # 메인과 똑같은 사본이면 폴더를 치운다

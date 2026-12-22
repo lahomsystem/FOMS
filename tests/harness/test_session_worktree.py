@@ -109,6 +109,24 @@ def test_create_makes_worktree_and_branch(repo: Path, tmp_path: Path) -> None:
     assert _git(wt, "rev-parse", "--abbrev-ref", "HEAD") == "session/t1"
 
 
+def test_create_copies_local_settings(repo: Path, tmp_path: Path) -> None:
+    """설정 파일은 git 이 추적하지 않으므로 create 가 메인 것을 새 작업 폴더에 복사해야 한다."""
+    body = '{"disabledMcpjsonServers": ["solapi"]}\n'
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.local.json").write_text(body, encoding="utf-8")
+
+    wt = _make_wt(repo, tmp_path, "s1")
+
+    assert (wt / ".claude" / "settings.local.json").read_text(encoding="utf-8") == body
+
+
+def test_create_without_local_settings_succeeds(repo: Path, tmp_path: Path) -> None:
+    """메인에 설정 파일이 없으면 아무 말 없이 건너뛰고 create 는 성공한다."""
+    wt = _make_wt(repo, tmp_path, "s2")
+
+    assert not (wt / ".claude" / "settings.local.json").exists()
+
+
 def test_create_refuses_existing_branch(repo: Path, tmp_path: Path) -> None:
     """-b + 사전 존재 검사 — 기존 세션 브랜치 리셋으로 커밋 유실 방지(-B 금지) 검증."""
     _make_wt(repo, tmp_path, "t2")

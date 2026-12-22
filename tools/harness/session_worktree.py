@@ -188,6 +188,11 @@ def cmd_create(args: argparse.Namespace) -> int:
     if env_src.is_file():
         shutil.copy2(env_src, wt / ".env")
         print("[warn] .env 사본 복사됨 — c:/tmp 시크릿 잔존 주의(cleanup이 함께 삭제)")
+    # 설정 파일은 git 이 추적하지 않아 worktree add 로 따라오지 않는다. 메인에 없으면 건너뛴다.
+    settings_src = root / ".claude" / "settings.local.json"
+    if settings_src.is_file():
+        (wt / ".claude").mkdir(exist_ok=True)
+        shutil.copy2(settings_src, wt / ".claude" / "settings.local.json")
     _usage_log(root, f"create {wt}")
     print(f"[ok] worktree: {wt}")
     print(f"[ok] branch  : {branch} (base origin/deploy)")

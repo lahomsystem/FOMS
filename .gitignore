@@ -113,6 +113,10 @@ docs/harness/logs/*.tmp
 # 하네스 런타임 로그 (세션마다 재생성; 커밋 금지 — git rm --cached는 전환 커밋에서)
 # 사장님 지시 장부 · 작업 카드(사장님 말씀 원문이 들어 있어 공개 저장소에 올리지 않는다)
 docs/harness/runtime/tasks/
+# 푸시 도구가 되돌리기 전에 떠 두는 사본 자리
+docs/harness/runtime/rebase-keep/
+# PC 마다 다른 Claude Code 설정 (session_worktree.py create 가 메인 것을 복사해 준다)
+.claude/settings.local.json
 
 docs/harness/runtime/SESSION_LOG.md
 docs/harness/runtime/EDIT_LOG.md
