@@ -20,7 +20,7 @@ from models import Order
 from tests.domains.test_construction_phone_home import _order as _cons_order
 from tests.domains.test_construction_tablet_first_screen import _login as _wide_login
 from tests.domains.test_item_construction_done_api import _seed_evidence, visit_history  # noqa: F401 - 픽스처
-from tests.domains.test_packing_factory_screens import PHONE, SHELL, _login as _phone_login
+from tests.domains.test_packing_factory_screens import SHELL, _login as _phone_login
 
 pytestmark = pytest.mark.usefixtures("visit_history")
 URL = "/erp/construction/dashboard"
