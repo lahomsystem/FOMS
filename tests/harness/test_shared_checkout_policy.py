@@ -336,10 +336,10 @@ def test_메인에서_세션_폴더로_옮겨_돌리는_pwsh_는_통과한다(di
     "git worktree prune; cd {gone} &&",
     "cd {gone} || true;",
     "false && mkdir -p {gone}; cd {gone};",
-    # 있던 폴더를 지우고 들어간다
-    "rm -rf {s}; cd {s};",
+    # 있던 폴더를 지우고 들어간다(`rm -rf /…` 는 리눅스에서 따로 막히므로 `-r` 로 본다)
+    "rm -r {s}; cd {s};",
     "git worktree remove --force {s}; cd {s};",
-    "mkdir -p {gone}; rm -rf {gone}; cd {gone};",
+    "mkdir -p {gone}; rm -r {gone}; cd {gone};",
     # 지금 셸에 남지 않는 cd
     "cd {s} | cat;",
     "cd {s} &",
