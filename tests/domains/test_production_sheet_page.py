@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import copy
 import datetime
 import re
 from pathlib import Path
 
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -359,7 +361,30 @@ def test_AS_도면이_있으면_맨_앞_큰_그림과_AS_이름(client) -> None:
     assert html.count("data-foms-sheet-dwg-view-only") == 2
     assert 'data-foms-sheet-dwg-cap="AS 도면 2 / 2"' in html and 'data-foms-sheet-dwg-cap="도면 1 / 2"' in html  # 처음 도면 이미지 2장 기준
     assert "<span>AS 1</span>" in html and "<span>AS 2</span>" in html
-    assert "data-foms-sheet-as-band" not in html and "data-foms-sheet-as-empty" not in html  # AS 도면이 있으면 내용 띠 없음
+    # 도면이 있어도 내용 띠가 나온다(사장님 2026-12-22 "AS 건 상세 들어가면 as 내용이 안보여" #6033)
+    assert 'data-foms-sheet-as-band><b>AS 내용</b><span><i>문짝 틀어짐</i></span>' in html and "data-foms-sheet-as-empty" not in html
+
+
+def test_AS_도면은_있고_내용이_없으면_빈_띠를_안_띄운다(client) -> None:
+    _make_user(client, "as_page_none", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order, files=_AS_TWO)
+    assert "data-foms-sheet-as-band" not in client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+
+
+def test_AS_도면이_있어도_메모만_있는_내용이_나오고_돈_글은_뺀다(client) -> None:
+    _make_user(client, "as_page_memo", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order, files=_AS_TWO)
+    sd = copy.deepcopy(order.structured_data)
+    sd["shipment"] = {**(sd.get("shipment") or {}), "as_log": [
+        {"type": "memo", "text": "도어 재제작", "ts": "2026-12-16T10:00:00"},
+        {"type": "memo", "text": "12/18<br>50,000원 입금 완료", "ts": "2026-12-18T10:00:00"}]}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert 'data-foms-sheet-as-band><b>AS 내용</b><span><i>도어 재제작</i></span>' in html and "입금" not in html
 
 
 def test_AS_내용만_있으면_그림_위_띠(client) -> None:
