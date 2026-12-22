@@ -161,7 +161,6 @@
 | `who_touches.py` | 지금 다른 창이 만지고 있는 파일인지(다른 작업 폴더의 고친 것 · 아직 안 올린 커밋 · 사흘 안의 `deploy` 커밋) |
 | `dead_css.py` | 아무 데도 이름이 없는 CSS |
 | `helper_table.py` | 이미 있는 공용 도우미 표 |
-| `plant_breaks.py` | 코드 사본에 이름 끊어짐 13가지를 심는다. `broken_refs.py` 가 다 잡는지 볼 때 쓴다 |
 
 계속 둘 것은 `before_after.py` 와 `same_styles.py` 둘뿐이고(승인을 받으면 `tools/qa/` 로 옮긴다), 나머지는 정리가 끝나면 폴더째 지운다.
 
@@ -343,7 +342,7 @@
 지적 14건은 모두 맞아서 고쳤다. 총괄이 `before_after.py` · `tools/qa/fixtures/__init__.py` · `foms/api/health.py` · `run_migrations.py` · `.dockerignore` · `Dockerfile` 을 직접 열어 확인했다.
 
 - 비교와 안전: 스위치를 켜고 비교 · 비교 도구에 더할 일곱 가지(S-3) · 새 칸으로 옮기는 다섯 단계 · 되돌리는 차례 · 받는 쪽부터 배포 · 옛 묶음 파일 14일 · 캐시 이름 둘 다 지우기 · Pydantic 은 검사에만 · `/healthz` 가 보는 것.
-- 바로 시작할 수 있게: S-1 을 셋, P-1 을 여섯으로 나눔 · 망가뜨린 13가지를 `plant_breaks.py` 로 남김 · 지시서가 계획서 1~6절을 읽게 함.
+- 바로 시작할 수 있게: S-1 을 셋, P-1 을 여섯으로 나눔 · 망가뜨린 13가지를 시험으로 남김(지금은 `tests/harness/test_broken_refs.py`) · 지시서가 계획서 1~6절을 읽게 함.
 - 숫자: 안 쓰는 패키지 5개 → 약 55개, D-2 의 줄 수 설명.
 - 아직 모르는 것: Railway Rollback 이 환경변수와 배포 직전 단계를 어떻게 다루는지(S-7), 서비스 워커가 새 묶음 파일을 어떻게 다루는지(S-8).
 

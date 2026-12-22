@@ -100,7 +100,7 @@ docs/plans/2026-12-22-clean-code-meta-prompt.md 를 끝까지 읽고, 계획서�
 ```bash
 D=docs/plans/2026-12-22-clean-code-drafts      # S-3 이 끝나면 비교 도구는 tools/qa/ 에 있다
 python -X utf8 $D/who_touches.py <파일>                            # 0 없음 · 1 겹침
-SECRET_KEY=probe python -X utf8 -W ignore $D/broken_refs.py       # 끊어진 import · 템플릿 · 파일 · 진입점, 75초
+SECRET_KEY=probe python -X utf8 -W ignore tools/qa/broken_refs.py # 끊어진 import · 템플릿 · 파일 · 진입점, 75초
 python -X utf8 $D/before_after.py --repo . --old <옛 폴더> --new . --data phone_sheets --as admin --urls <주소 파일>
 python -X utf8 $D/same_styles.py --repo . --old <옛 폴더> --new . --urls <주소 파일> --sizes pc,tablet,phone
 python -X utf8 $D/same_code.py --old <옛 폴더> --new . <파일>
