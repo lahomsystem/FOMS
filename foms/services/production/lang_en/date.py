@@ -37,7 +37,7 @@ WORDS: dict[str, object] = {
     "접수": "Received", "도면 고치는 중": "Drawing being fixed", "공장으로 넘어감": "Sent to factory", "만드는 중": "Making",
     # 재시공 · AS 줄 도면 칸(revisit_rows.remake_drawing · as_drawing — 사장님 2026-12-21 "재시공, as 도면이 따로 들어가야 돼")
     "도면팀 확인 전": "Drawing team not checked", "도면 수정 필요": "Drawing needs fix", "고친 도면": "Fixed drawing",
-    "도면 수정 없음": "No drawing change", "AS 도면": "AS drawing", "AS 도면 없음": "No AS drawing", "AS 도면 {n}": "AS drawing {n}",
+    "도면 수정 없음": "No drawing change", "AS 도면": "AS drawing", "AS 도면 없음": "No AS drawing", "AS 내용 없음": "No AS details", "AS 도면 {n}": "AS drawing {n}",
     "외 {n}장": "+{n} more", "도면 {n}": "Drawing {n}",
     # 'AS' 줄 [AS 생산 완료] 칸(home_date_macros.fph_asdone — 사장님 2026-12-22 "완료 버튼 하나는 만들어"). 영어 취소 단추 글 = '생산 완료 취소'
     "AS 생산 완료": "AS production done", "생산 완료": "Production done", "생산 완료 취소": "Cancel done",
