@@ -199,6 +199,16 @@ def _is_non_fast_forward(text: str) -> bool:
     return "! [rejected]" in text and any(needle in text for needle in _RETRY_NEEDLES)
 
 
+def _screen_followup(root: str, before: str, after: str) -> None:
+    """올린 화면 파일 안내. 안내가 어떻게 깨져도 올린 결과와 끝 코드는 그대로다(불러오기까지 감싼다)."""
+    try:
+        import push_followup
+
+        push_followup.announce(root, before, after)
+    except Exception as exc:  # noqa: BLE001 - 안내만 빠진다
+        _err(f"화면 확인 안내를 만들지 못했습니다({type(exc).__name__}). 올린 결과는 그대로입니다.")
+
+
 def push_with_retry(
     root: str, session_id: str | None, classify: Classify, *, dry_run: bool = False,
 ) -> int:
@@ -213,9 +223,14 @@ def push_with_retry(
         code = check_scope(root, session_id, classify)
         if code != EXIT_OK:
             return code
+        # 올리고 나면 origin/deploy 가 옮겨 가므로 앞 값을 먼저 잡는다(rebase 로 다시 쓰인 뒤의 번호)
+        before = (_git(root, "rev-parse", f"{REMOTE}/{BRANCH}").stdout or "").strip()
+        after = (_git(root, "rev-parse", "HEAD").stdout or "").strip()
         push = _push_once(root, dry_run)
         if push.returncode == 0:
             print((push.stdout or "") + (push.stderr or ""), end="", flush=True)
+            if not dry_run:
+                _screen_followup(root, before, after)
             return EXIT_OK
         text = (push.stderr or "") + (push.stdout or "")
         if not _is_non_fast_forward(text):

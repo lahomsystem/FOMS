@@ -119,6 +119,7 @@ def _fetch_pick_push(
         return 1
 
     try:
+        before = _run(wt, "git", "rev-parse", "HEAD", check=False).stdout.strip()  # 올리기 앞의 원격 커밋
         for sha in ordered:
             cp = _run(
                 wt,
@@ -142,6 +143,7 @@ def _fetch_pick_push(
                     _cleanup(project_root, wt, branch)
                 return 3
 
+        after = _run(wt, "git", "rev-parse", "HEAD", check=False).stdout.strip()
         push = _run(wt, "git", "push", "origin", f"HEAD:deploy", check=False)
         if push.returncode != 0:
             print(push.stderr or "push failed", file=sys.stderr)
@@ -151,10 +153,21 @@ def _fetch_pick_push(
 
         _cleanup(project_root, wt, branch)
         print(f"OK: pushed {len(ordered)} commit(s) to origin/deploy")
+        _screen_followup(project_root, before, after)
         return 0
     except Exception as exc:  # noqa: BLE001
         print(f"own-only push 실패: {exc}\nworktree: {wt}", file=sys.stderr)
         return 1
+
+
+def _screen_followup(root: str, before: str, after: str) -> None:
+    """올린 화면 파일 안내. 안내가 어떻게 깨져도 올린 결과와 끝 코드는 그대로다(불러오기까지 감싼다)."""
+    try:
+        import push_followup
+
+        push_followup.announce(root, before, after)
+    except Exception as exc:  # noqa: BLE001 - 안내만 빠진다
+        print(f"화면 확인 안내를 만들지 못했습니다({type(exc).__name__}). 올린 결과는 그대로입니다.", file=sys.stderr)
 
 
 def _cleanup(project_root: str, wt: str, branch: str) -> None:

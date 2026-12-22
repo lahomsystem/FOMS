@@ -4,6 +4,7 @@
 - `post_rewrite_hook.ensure`: 창 열 때 훅이 git 을 띄우지 않는다.
 - `record_git_commit_ledger._head_reflog`: reflog 파일을 먼저 읽는다.
 - `order_commits.tree_digest`: 작업 폴더 파일이 커밋 안 내용과 같다고 blob 번호로 증명될 때만 그 지문을 쓴다.
+- `guard_shell` 의 커밋류 동작 낱말은 커밋 원장과 같고, 커밋류가 없는 길과 있는 길은 같은 저장소를 찾는다.
 - `sha_builtin`: hashlib 과 같은 값. `CardData`: dataclass 를 뺀 뒤에도 기본값 · 같음 · 보여 주기가 같다.
 """
 from __future__ import annotations
@@ -16,10 +17,13 @@ from pathlib import Path
 
 import pytest
 
-HARNESS = Path(__file__).resolve().parents[2] / "tools" / "harness"
+ROOT = Path(__file__).resolve().parents[2]
+HARNESS = ROOT / "tools" / "harness"
 sys.path.insert(0, str(HARNESS))
+sys.path.insert(0, str(ROOT / ".claude" / "hooks"))
 
 import git_dirs  # noqa: E402
+import guard_shell  # noqa: E402
 import order_commits as oc  # noqa: E402
 import post_rewrite_hook  # noqa: E402
 import record_git_commit_ledger as rgcl  # noqa: E402
@@ -228,6 +232,30 @@ def test_sync_commits_rows_same_with_and_without_tree_digest(repos, monkeypatch)
     asked.clear()
     assert {r["path"]: r["sha"] for r in oc.sync_commits(main, "s1")} == got
     assert asked == []  # 다 증명되면 cat-file 을 띄우지 않는다
+
+
+# ---------------------------------------------------------------- 커밋류 명령 가리기 · 저장소 찾기
+
+_ACTION_SAMPLES = ("git commit -m x", "git cherry-pick abc", "git revert abc", "git merge side", "git -C d commit")
+
+
+def test_recorded_action_words_match_ledger_actions():
+    words = guard_shell._RECORDED_ACTION_WORDS
+    assert set(words) == {"commit", "cherry-pick", "revert", "merge"}
+    for cmd in _ACTION_SAMPLES:
+        assert rgcl.recorded_git_actions(cmd), cmd
+        assert any(w in cmd for w in words), cmd
+
+
+def test_plain_and_commit_roads_find_same_repo(repos):
+    from effective_repo import plain_shell_repo
+    from pre_command_head import shell_repo
+
+    _git(repos[0], "remote", "add", "origin", "https://example.invalid/foms.git")
+    repo, wt = (p.as_posix() for p in repos)
+    for cmd, cwd in (("git status", wt), ("git status", repo), (f"cd {wt} && git status", repo)):
+        got = plain_shell_repo(cmd, cwd, repo)
+        assert got is not None and got == shell_repo(cmd, cwd, repo), (cmd, cwd)
 
 
 # ---------------------------------------------------------------- sha · CardData

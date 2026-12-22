@@ -18,7 +18,6 @@ for extra in (ROOT / "tools" / "harness", ROOT / ".claude" / "hooks"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-import guard_shell  # noqa: E402
 import order_commits as oc  # noqa: E402
 import record_git_commit_ledger as rgcl  # noqa: E402
 from orderkeep import edits_bash, tasks_walk  # noqa: E402
@@ -177,9 +176,8 @@ def test_moved_unchecked_ignores_broken_lines(tmp_path):
 _ACTION_SAMPLES = ("git commit -m x", "git cherry-pick abc", "git revert abc", "git merge side", "git -C d commit")
 
 
-def test_recorded_action_words_match_ledger_actions():
-    for words in (guard_shell._RECORDED_ACTION_WORDS, edits_bash.RECORDED_ACTION_WORDS):
-        assert set(words) == {"commit", "cherry-pick", "revert", "merge"}
+def test_edits_bash_action_words_match_ledger_actions():
+    assert set(edits_bash.RECORDED_ACTION_WORDS) == {"commit", "cherry-pick", "revert", "merge"}
     for cmd in _ACTION_SAMPLES:
         assert rgcl.recorded_git_actions(cmd), cmd
         assert any(w in cmd for w in edits_bash.RECORDED_ACTION_WORDS), cmd
@@ -192,13 +190,3 @@ def test_plain_commands_do_not_import_pre_command_head(env, monkeypatch):
     assert got and "pre_command_head" not in sys.modules
     edits_bash.repo_for("SCOMMIT", "git commit -m x", repo, repo)  # 음성 대조군 — 커밋은 예전 길
     assert "pre_command_head" in sys.modules
-
-
-def test_plain_and_commit_roads_find_same_repo(env):
-    repo = env["repo"].as_posix()
-    wt = env["wt"].as_posix()
-    from effective_repo import plain_shell_repo
-    from pre_command_head import shell_repo
-
-    for cmd, cwd in (("git status", wt), ("git status", repo), (f"cd {wt} && git status", repo)):
-        assert plain_shell_repo(cmd, cwd, repo) == shell_repo(cmd, cwd, repo), (cmd, cwd)
