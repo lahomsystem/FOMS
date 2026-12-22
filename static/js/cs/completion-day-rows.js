@@ -20,10 +20,13 @@
   /** AS 칸 날짜: 방문 날짜, 없으면 접수한 날(방문 날짜 미정). */
   ns.asDayIso = function (o) { return String(o.as_visit_date || '').slice(0, 10) || String(o.as_received_date || '').slice(0, 10); };
   ns.asBadge = function (o) { return o.status === 'AS_RECEIVED' ? '<span class="foms-cmp-chip is-alert">AS 접수</span>' : ''; };
-  /** 기사 · 영업 폰 [끝남]에 끝난 집 줄과 함께 놓을 본 시공일 줄(AS 상태인 집만 — 완료 · CS 는 끝난 집 줄이 이미 본 시공일 줄이다). */
+  /** 기사 · 영업 폰 [끝남]에 끝난 집 줄과 함께 놓을 본 시공일 줄(AS 상태인 집만 — 완료 · CS 는 끝난 집 줄이 이미 본 시공일 줄이다).
+   *  AS 완료일이 없는 옛 AS 끝 집은 끝난 집 줄이 이미 본 시공일에 놓이므로 한 번 더 넣지 않는다(같은 날 두 줄이던 문제). */
   ns.mainExtraRows = function () {
     var s = ns.state || {};
-    return (s.orders || []).concat(s.older || []).filter(function (o) { return !!AS_STATUS[o.status] && ns.hasMain(o); }).map(ns.mainView);
+    return (s.orders || []).concat(s.older || []).filter(function (o) {
+      return !!AS_STATUS[o.status] && ns.hasMain(o) && !(o.status === 'AS_COMPLETED' && !o.as_completed_date);
+    }).map(ns.mainView);
   };
   /** 폰 줄: 끝난 집 줄과 같은 모양에 'AS 접수' 배지를 붙인다. */
   ns.mainDayRow = function (o) {

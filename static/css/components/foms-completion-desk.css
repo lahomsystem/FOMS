@@ -893,6 +893,10 @@
 .foms-cmp-row.is-visit { border-left: 4px solid transparent; }
 .foms-cmp-row.is-visit.as-ok { border-left-color: #1f9d55; }
 .foms-cmp-row.is-visit.as-ng { border-left-color: #e0446a; }
+/* 미완료로 다녀온 날(일부만 끝낸 날 · 못 한 날, 2026-12-22): 주황 */
+.foms-cmp-vtag.is-undone { background: #d9730d; }
+.foms-cmp-qrow.is-visit.wd-undone { box-shadow: inset 4px 0 0 #d9730d; }
+.foms-cmp-row.is-visit.wd-undone { border-left-color: #d9730d; }
 .foms-cmp-vgrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

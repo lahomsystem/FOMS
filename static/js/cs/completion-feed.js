@@ -136,8 +136,8 @@
     var showAll = state.tab === 'today';
     if (showAll) {
       var todays = state.orders.filter(doneToday).sort(byStampAsc);
-      html += ns.secHead('오늘 끝낸 것', todays.length + '건', true);
-      html += todays.length ? todays.map(function (o) { return ns.cardToday(o, state.canUpload); }).join('') : empty('오늘 끝낸 집이 아직 없습니다');
+      var visitsToday = ns.withVisits([], state.today), n = todays.length + visitsToday.length;  // 오늘 다녀온 AS · 미완료 줄도 오늘 칸에(12-22 U7)
+      html += ns.secHead('오늘 끝낸 것', n + '건', true) + (n ? todays.map(function (o) { return ns.cardToday(o, state.canUpload); }).join('') + (visitsToday.length ? listBox(visitsToday.map(ns.visitPhoneRow).join(''), '') : '') : empty('오늘 끝낸 집이 아직 없습니다'));
     }
     if (showAll || state.tab === 'done') html += doneSection(!showAll, showAll);
     if (showAll || state.tab === 'as') {
@@ -241,11 +241,11 @@
       if (meta.week) state.week = meta.week;
       if (period === 'older') {
         state.older = data.orders;
-        state.olderVisits = data.as_visits || [];
+        state.olderVisits = (data.as_visits || []).concat(data.work_days || []);  // 미완료로 다녀온 날도 같은 줄로
         state.olderLoaded = true;
       } else {
         state.orders = data.orders;
-        state.visits = data.as_visits || [];
+        state.visits = (data.as_visits || []).concat(data.work_days || []);
         if (meta.options && (!state.worker && !state.manager)) fillOptions(meta.options);
       }
       renderAll();

@@ -1,0 +1,180 @@
+"""완료 탭에 띄울 '미완료로 다녀온 날' 줄 — 일부 제품만 끝낸 날 · 시공하러 갔다 못 한 날(2026-12-22 사장님).
+
+사장님 원문: "각 각 완료/ 미완료 내역은 사진을 올리기 때문에 완료탭 당일에 다 보여 줘야 돼"(§12.1 답 "둘 다").
+주문의 지금 상태와 상관없이 기록이 남은 날마다 한 줄이다. 설계서 docs/specs/2026-12-22-as-main-installer-visible_SPEC.md U7.
+
+- 일부만 끝낸 날: ``OrderConstructionAttempt`` 의 VISITED 줄 하나 = 한 줄. 날짜는 ``evidence.visit.date``,
+  사진은 그 방문에 봉인된 ``evidence``(전 · 후 · 서명) 첨부.
+- 못 한 날: ``construction_fail_history`` 항목 하나 = 한 줄. 날짜는 ``failed_at``(KST), 사진은 사유가 같은
+  REWORKED 줄의 봉인 ``evidence``. [시공 시작] 없이 불가를 누르면 봉인 줄이 없어서, 그날 올린 시공 사진 가운데
+  다른 방문에 봉인되지 않은 것으로 대신한다.
+읽기는 주문 · 방문 줄 · 첨부를 묶음마다 한 번씩만 한다(줄마다 쿼리 없음).
+"""
+from __future__ import annotations
+
+import datetime
+from typing import Any
+
+from foms.services.cs import completion_as_visits as av
+from foms.services.cs import completion_feed as feed
+from foms.services.erp_display import _ensure_dict
+from foms.services.files.list_thumb import list_thumb_url
+from foms.services.orders.construction_visit import VISITED_STATUS, names_for_uids
+from foms.services.orders.manager_names import manager_label_from_parties
+from models import Order, OrderAttachment, OrderConstructionAttempt
+
+REWORKED_STATUS = "REWORKED"
+FAIL_HISTORY_KEY = "construction_fail_history"
+MAX_PHOTOS_PER_DAY = 12
+# 시공 불가 사유 이름(foms/api/construction/orders.py ``_REWORK_LABELS`` 와 같은 말).
+FAIL_LABELS = {"drawing_error": "도면 오류", "measurement_error": "실측 오류", "product_defect": "제품 불량", "site_issue": "현장 문제"}
+
+
+def _evidence_ids(evidence: Any) -> list[int]:
+    """봉인된 증빙 묶음의 첨부 id(전 → 후 → 서명 순, 겹침 없이)."""
+    if not isinstance(evidence, dict):
+        return []
+    raw = list(evidence.get("before") or []) + list(evidence.get("after") or []) + [evidence.get("signature_att_id")]
+    out: list[int] = []
+    for value in raw:
+        try:
+            att_id = int(value)
+        except (TypeError, ValueError):
+            continue
+        if att_id not in out:
+            out.append(att_id)
+    return out
+
+
+def _fail_entries_in_period(history: Any, period: str, today: datetime.date) -> list[dict[str, Any]]:
+    """못 한 날 기록 가운데 그 기간에 드는 것(못 읽는 항목은 뺀다)."""
+    if isinstance(history, str):
+        history = av._loads(history)
+    if not isinstance(history, list):
+        return []
+    return [e for e in history if isinstance(e, dict) and av.kst_parts(e.get("failed_at"))[0]
+            and av._in_period(av.kst_parts(e.get("failed_at"))[0], period, today)]
+
+
+def _period_attempts(db: Any, scope_ids: Any, period: str, today: datetime.date) -> list[Any]:
+    """기간 언저리의 일부만 끝낸 방문 줄(날짜는 KST 로 다시 거른다 — 여기서는 하루 넉넉히)."""
+    q = db.query(OrderConstructionAttempt).filter(OrderConstructionAttempt.status == VISITED_STATUS,
+                                                  OrderConstructionAttempt.order_id.in_(scope_ids))
+    edge = datetime.datetime.combine(datetime.date.fromisoformat(feed.recent_cutoff_iso(today)), datetime.time())
+    if period == "recent":
+        q = q.filter(OrderConstructionAttempt.completed_at >= edge - datetime.timedelta(days=1))
+    elif period == "older":
+        q = q.filter(OrderConstructionAttempt.completed_at < edge + datetime.timedelta(days=1))
+    return q.all()
+
+
+def _visit_day(attempt: Any) -> tuple[str, str]:
+    """방문 줄의 (날짜, 시각): 날짜는 봉인 때 적은 시공일, 없으면 닫은 시각의 KST 날짜."""
+    day, clock = av.kst_parts(attempt.completed_at)
+    visit = (attempt.evidence or {}).get("visit") if isinstance(attempt.evidence, dict) else None
+    if isinstance(visit, dict) and visit.get("date"):
+        day = str(visit["date"])[:10]
+    return day, clock
+
+
+def _base_row(order: Any, sd: dict[str, Any], key: str, day: str, clock: str) -> dict[str, Any]:
+    parties = sd.get("parties") if isinstance(sd.get("parties"), dict) else {}
+    customer = parties.get("customer") if isinstance(parties.get("customer"), dict) else {}
+    return {"id": f"wd-{order.id}-{key}", "order_id": order.id, "order_no": f"#{order.id}",
+            "customer_name": str(customer.get("name") or order.customer_name or ""), "visit_date": day, "visit_time": clock,
+            "manager_name": manager_label_from_parties(parties) or "", "photo_count": 0, "photos": []}
+
+
+def _partial_row(order: Any, sd: dict[str, Any], attempt: Any) -> dict[str, Any]:
+    day, clock = _visit_day(attempt)
+    visit = (attempt.evidence or {}).get("visit") or {}
+    names = names_for_uids(sd, visit.get("item_uids") or []) if isinstance(visit, dict) else []
+    row = _base_row(order, sd, f"v{attempt.id}", day, clock)
+    row.update({"kind": "partial", "installer": str(attempt.completed_by or ""),
+                "note": ", ".join(names), "_att_ids": _evidence_ids(attempt.evidence)})
+    return row
+
+
+def _fail_row(order: Any, sd: dict[str, Any], entry: dict[str, Any], attempt: Any) -> dict[str, Any]:
+    day, clock = av.kst_parts(entry.get("failed_at"))
+    label = FAIL_LABELS.get(str(entry.get("reason") or ""), str(entry.get("reason") or ""))
+    row = _base_row(order, sd, f"f{entry.get('id') or clock}", day, clock)
+    row.update({"kind": "fail", "installer": str(entry.get("failed_by") or ""),
+                "note": " · ".join(x for x in (label, str(entry.get("detail") or "").strip()) if x),
+                "_att_ids": _evidence_ids(attempt.evidence) if attempt is not None else None})
+    return row
+
+
+def _match_attempt(entry: dict[str, Any], reworked: list[Any], used: set[str]) -> Any:
+    """못 한 날 기록과 같은 사유 · 그 전에 시작한 봉인 줄 가운데 가장 늦은 것(한 번만 쓴다)."""
+    failed = str(entry.get("failed_at") or "")
+    hits = [a for a in reworked if a.id not in used and (a.fail_reason or "") == (entry.get("reason") or "")
+            and (a.started_at is None or a.started_at.isoformat() <= failed)]
+    if not hits:
+        return None
+    pick = max(hits, key=lambda a: (a.started_at or a.created_at or datetime.datetime.min))
+    used.add(pick.id)
+    return pick
+
+
+def _fill_photos(db: Any, rows: list[dict[str, Any]], sealed: dict[int, set[int]], view_url: Any) -> None:
+    """줄마다 사진을 채운다 — 시공 첨부를 주문 묶음으로 한 번만 읽는다."""
+    order_ids = sorted({r["order_id"] for r in rows})
+    if not order_ids:
+        return
+    atts = (db.query(OrderAttachment)
+            .filter(OrderAttachment.order_id.in_(order_ids), OrderAttachment.category == "construction",
+                    OrderAttachment.deleted_at.is_(None))
+            .order_by(OrderAttachment.id.asc()).all())
+    by_id = {a.id: a for a in atts}
+    for r in rows:
+        ids = r.pop("_att_ids")
+        if ids is None:  # 봉인 줄 없는 못 한 날: 그날 올렸고 다른 방문에 봉인되지 않은 시공 사진
+            photos = [a for a in atts if a.order_id == r["order_id"] and a.id not in sealed.get(r["order_id"], set())
+                      and av.kst_parts(a.created_at)[0] == r["visit_date"]]
+        else:
+            photos = [by_id[i] for i in ids if i in by_id]
+        r["photo_count"] = len(photos)
+        r["photos"] = [{"id": a.id, "view_url": view_url(a.storage_key), "small_url": list_thumb_url(a.storage_key)}
+                       for a in photos[:MAX_PHOTOS_PER_DAY]]
+
+
+def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: str = "", focus_order_id: int | None = None,
+                   query_text: str = "", view_url: Any = None, keep: Any = None) -> list[dict[str, Any]]:
+    """기간 안의 '미완료로 다녀온 날' 줄(날짜 늦은 순). ``scope_query`` 는 사람 · 협력사 범위를 건 주문 조회,
+    ``keep(order)`` 는 줄을 보여 줄지 마지막으로 거르는 함수(자기 것만 규칙)."""
+    if focus_order_id:
+        scope_query = scope_query.filter(Order.id == focus_order_id)
+    attempts = _period_attempts(db, scope_query.with_entities(Order.id).statement, period, today)
+    fq = scope_query
+    if db.get_bind().dialect.name == "postgresql":  # 못 한 날 기록이 있는 주문만 DB 가 먼저 거른다(느슨한 조건)
+        fq = fq.filter(Order.structured_data[FAIL_HISTORY_KEY].isnot(None))
+    fail_ids = {oid for oid, hist in fq.with_entities(Order.id, Order.structured_data[FAIL_HISTORY_KEY]).all()
+                if _fail_entries_in_period(hist, period, today)}
+    hit_ids = fail_ids | {a.order_id for a in attempts}
+    if not hit_ids:
+        return []
+    orders = {o.id: o for o in db.query(Order).filter(Order.id.in_(sorted(hit_ids))).all() if keep is None or keep(o)}
+    all_attempts = (db.query(OrderConstructionAttempt)
+                    .filter(OrderConstructionAttempt.order_id.in_(sorted(orders)),
+                            OrderConstructionAttempt.status.in_((VISITED_STATUS, REWORKED_STATUS, "COMPLETED"))).all()
+                    if orders else [])
+    sealed: dict[int, set[int]] = {}
+    for a in all_attempts:
+        sealed.setdefault(a.order_id, set()).update(_evidence_ids(a.evidence))
+    rows: list[dict[str, Any]] = []
+    for a in attempts:
+        if a.order_id in orders:
+            rows.append(_partial_row(orders[a.order_id], _ensure_dict(orders[a.order_id].structured_data), a))
+    for oid in sorted(fail_ids & set(orders)):
+        sd = _ensure_dict(orders[oid].structured_data)
+        reworked = [a for a in all_attempts if a.order_id == oid and a.status == REWORKED_STATUS]
+        used: set[str] = set()
+        for entry in _fail_entries_in_period(sd.get(FAIL_HISTORY_KEY), period, today):
+            rows.append(_fail_row(orders[oid], sd, entry, _match_attempt(entry, reworked, used)))
+    needle = (query_text or "").strip().lower()
+    rows = [r for r in rows if r["visit_date"] and av._in_period(r["visit_date"], period, today)
+            and (not needle or needle in f"{r['customer_name']} {r['order_id']}".lower())]
+    _fill_photos(db, rows, sealed, view_url or (lambda key: key))
+    rows.sort(key=lambda r: (r["visit_date"], r["visit_time"], r["id"]), reverse=True)
+    return rows

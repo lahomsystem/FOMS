@@ -26,6 +26,7 @@ from foms.services.erp_order_deeplink import load_focus_order_only
 from foms.services.erp_display import _ensure_dict
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 from foms.services.cs import completion_as_visits as as_visits_svc
+from foms.services.cs import completion_work_days as work_days_svc
 from foms.services.cs import completion_feed as feed
 from foms.services.cs.completion_chosung_scan import (  # noqa: F401 — 재내보내기
     COMPLETION_CHOSUNG_SCAN_LIMIT as _COMPLETION_CHOSUNG_SCAN_LIMIT,
@@ -387,14 +388,23 @@ def api_orders_completion():
             scope_filter=(lambda q: q.filter(partner_order_clause(partner_org))) if partner_org else None,
             focus_order_id=focus_order_id, query_text=search_q, view_url=_att_view_url,
         )
+        # 일부만 끝낸 날 · 못 한 날(사장님 12-22 "완료/ 미완료 내역은 ... 완료탭 당일에 다 보여 줘야 돼")
+        work_days = work_days_svc.load_work_days(
+            db, _week_scope_query(db, user, mine_only=mine_only, partner_org=partner_org), today=today,
+            period=(request.args.get("period") or "").strip().lower(), focus_order_id=focus_order_id, query_text=search_q,
+            view_url=_att_view_url, keep=(lambda o: is_order_related_to_user(o, user)) if mine_only else None,
+        )
         if worker:
             as_visits = [v for v in as_visits if v["installer"] == worker]
+            work_days = [v for v in work_days if v["installer"] == worker]
         if manager:
             as_visits = [v for v in as_visits if v["manager_name"] == manager]
+            work_days = [v for v in work_days if v["manager_name"] == manager]
         return jsonify({
             "success": True,
             "orders": result,
             "as_visits": as_visits,
+            "work_days": work_days,
             "data": {"view": view, "today": today.isoformat(), "week": week, "options": options},
         })
     except Exception as e:

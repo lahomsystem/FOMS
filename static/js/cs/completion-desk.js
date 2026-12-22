@@ -50,6 +50,8 @@
 
   /** 줄마다 어느 칸에서 골랐는지 단다 — AS 접수라도 완료 칸(kind 'construction')에서 고르면 시공 사진을 보인다. AS 칸은 kind 없이 부른다. */
   function kindOf(o) { return o.status === 'AS_RECEIVED' ? 'as' : 'construction'; }
+  /** AS 칸 줄: 끝난 AS 도 AS 로 연다(완료 칸의 같은 집 본 시공 줄과 갈린다 — 'AS 끝' 배지 · AS 사진). */
+  function asKindOf(o) { return o.status === 'AS_COMPLETED' ? 'as' : kindOf(o); }
   function qrow(o, kind) {
     if (o._visit) return ns.visitDeskRow(o, desk.selected);
     var asRow = kind === 'as' || (kind !== 'construction' && o.status.indexOf('AS_') === 0);
@@ -77,7 +79,7 @@
       '<div class="foms-cmp-aschips">' + tabs.map(function (t) {
         return '<button type="button" class="foms-cmp-aschip" data-cmp-asfilter="' + t[0] + '" aria-pressed="' + (t[0] === desk.as) + '">' + t[1] + ' ' + t[2] + '</button>';
       }).join('') + '</div></div><div class="foms-cmp-scroll">' +
-      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o); }).join('') : '<p class="foms-cmp-empty">' + (rm ? '진행 중인 재시공이 없습니다' : desk.day === 'all' ? '이번 주 AS 가 없습니다' : '이날 AS 가 없습니다') + '</p>') +
+      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o, o.status === 'AS_COMPLETED' ? 'as' : undefined); }).join('') : '<p class="foms-cmp-empty">' + (rm ? '진행 중인 재시공이 없습니다' : desk.day === 'all' ? '이번 주 AS 가 없습니다' : '이날 AS 가 없습니다') + '</p>') +
       '<div class="foms-cmp-more-wrap"><button type="button" class="foms-cmp-more-btn" data-cmp-asmore' + (more > 0 ? '' : ' disabled') + '>' + (more > 0 ? more + '건 더 보기' : '다 봤습니다') + '</button></div></div>';
   }
 
@@ -92,7 +94,7 @@
     var kind = isAs ? 'as' : 'construction';
     var photos = ns.buildPhotos(o, kind);
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
-    var chip = isAs ? '<span class="foms-cmp-chip is-alert">AS 접수</span>'
+    var chip = isAs ? (o.status === 'AS_COMPLETED' ? '<span class="foms-cmp-chip">AS 끝</span>' : '<span class="foms-cmp-chip is-alert">AS 접수</span>')
       : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
     var grid = gridHtml(o, kind, photos);
     // 시공을 끝낸 뒤 AS 접수된 집은 [끝남]에 없으니(사장님 12-21) AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
@@ -176,7 +178,7 @@
     var done = deskDone();
     var asAll = deskAs();
     var asRows = asFilter(asAll, desk.as);
-    var picks = done.map(function (o) { return [o, 'construction']; }).concat(asRows.map(function (o) { return [o, kindOf(o)]; }));
+    var picks = done.map(function (o) { return [o, 'construction']; }).concat(asRows.map(function (o) { return [o, asKindOf(o)]; }));
     // 알림으로 연 집(pin)은 AS · 재시공이라 두 칸에 없어도 자세히 칸에 그대로 둔다.
     if (!(desk.pin && desk.pin === desk.selected) && !picks.some(function (p) { return p[0].id === desk.selected && (p[0]._visit || p[1] === (desk.kind || kindOf(p[0]))); })) {
       desk.selected = picks.length ? picks[0][0].id : null;
