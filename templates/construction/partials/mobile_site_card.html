@@ -157,7 +157,7 @@
     {%- elif _rm_undo %}
     <button type="button" data-remake-cancel="{{ _id }}">재시공 취소 · AS 접수</button>
     {%- elif _as_btn %}
-    <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done else 'AS 접수' }}</button>
+    <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done and not card.as_completed else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done and not card.as_completed else 'AS 접수' }}</button>
     {%- endif %}
   </div>
   {%- endif %}

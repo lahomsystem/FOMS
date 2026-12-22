@@ -216,7 +216,9 @@
   {# 폰 시공 탭 첫 화면 · 현장 상세(상세 탭 · 도면 고르기 · 카드 사진 장수 고치기) — 문서 위임 싱글턴(__FOMS_FLD_HOME_BOUND). #}
   <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-field-home.js') }}?v=20261213c" defer></script>
   {# 폰 AS 방문 현장 상세 'AS 처리 완료'(접수 · 처리 · 고치기 · 취소) — 문서 위임 싱글턴(__FOMS_AS_DONE_BOUND). #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-as-done.js') }}?v=20261216a" defer></script>
+  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-as-done.js') }}?v=20261222a" defer></script>
+  {# 같은 화면 'AS가 더 남았습니다' — 처리한 것을 올리고 이어서 다시 AS 접수. foms-as-done.js 뒤에 싣는다. #}
+  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-as-left.js') }}?v=20261222a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/foms/tablet-construction-workmode.js') }}?v=20261119a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/foms-packing.js') }}?v=20261203q" defer></script>
 </div>

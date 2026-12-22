@@ -13,6 +13,15 @@
   {%- if removable %}<button type="button" class="fld-asdone__x" data-asdone-act="photo-remove" aria-label="사진 {{ n }} 지우기">×</button>{% endif -%}
 </span>
 {%- endmacro -%}
+{%- macro _photo_strip(photos) -%}
+<div class="fld-asdone__strip" data-asdone-strip>
+  {%- for p in photos %}{{ _photo_tile(p, loop.index, true) }}{% endfor %}
+  <label class="fld-asdone__add">
+    <input type="file" accept="image/*,video/*" multiple hidden data-foms-no-capture data-asdone-file>
+    <span class="fld-asdone__addbox" role="button" aria-label="사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></span>
+  </label>
+</div>
+{%- endmacro -%}
 {%- macro _form(kind, photos, text, hint_ready) -%}
 <section class="fld-asdone__card fld-asdone__card--form" aria-label="AS 처리" data-asdone-form="{{ kind }}" data-asdone-hint-ready="{{ hint_ready }}">
   <div class="fld-asdone__group">
@@ -21,13 +30,7 @@
       <span class="fld-asdone__opt">선택</span>
       <span class="fld-asdone__count" data-asdone-count>{{ photos|length }}장</span>
     </div>
-    <div class="fld-asdone__strip" data-asdone-strip>
-      {%- for p in photos %}{{ _photo_tile(p, loop.index, true) }}{% endfor %}
-      <label class="fld-asdone__add">
-        <input type="file" accept="image/*,video/*" multiple hidden data-foms-no-capture data-asdone-file>
-        <span class="fld-asdone__addbox" role="button" aria-label="사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></span>
-      </label>
-    </div>
+    {{ _photo_strip(photos) }}
     <small class="fld-asdone__note">사진 없이도 완료할 수 있습니다.</small>
   </div>
   <label class="fld-asdone__field">
@@ -48,7 +51,28 @@
 
   {%- if _ad.state == 'open' %}
   {%- if _ad.can_complete %}
+  {#- 다 못 끝냈거나 AS 거리가 또 생긴 집(사장님 2026-12-22): 처리한 것을 올리고 이어서 다시 AS 접수 — foms-as-left.js. -#}
+  <fieldset class="fld-asdone__card fld-asleft__pick">
+    <legend class="fld-asdone__title">오늘 AS가 다 끝났습니까?</legend>
+    <label class="fld-asleft__opt"><input type="radio" name="asleft-{{ site.id }}" value="done" data-asleft-pick checked autocomplete="off"><span>다 끝났습니다</span></label>
+    <label class="fld-asleft__opt"><input type="radio" name="asleft-{{ site.id }}" value="left" data-asleft-pick autocomplete="off"><span>AS가 더 남았습니다</span></label>
+  </fieldset>
   {{ _form('new', [], '', '완료할 준비가 끝났습니다.') }}
+  <section class="fld-asdone__card fld-asdone__card--form" aria-label="다시 AS 접수" data-asdone-form="left" hidden>
+    <label class="fld-asdone__field">
+      <span class="fld-asdone__title">다시 접수할 AS 내용 <span class="fld-asdone__req">필수</span></span>
+      <textarea class="fld-asdone__text" rows="3" maxlength="500" placeholder="무엇이 남았는지 적어 주세요" data-asdone-text></textarea>
+    </label>
+    <div class="fld-asdone__group">
+      <div class="fld-asdone__line">
+        <span class="fld-asdone__title">남은 곳 사진</span>
+        <span class="fld-asdone__opt">선택</span>
+        <span class="fld-asdone__count" data-asdone-count>0장</span>
+      </div>
+      {{ _photo_strip([]) }}
+    </div>
+    <small class="fld-asdone__hint" data-asleft-hint></small>
+  </section>
   {%- endif %}
   {%- else %}
   <section class="fld-asdone__card fld-asdone__card--view" aria-label="AS 완료 내역" data-asdone-view>

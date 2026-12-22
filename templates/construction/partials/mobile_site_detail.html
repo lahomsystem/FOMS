@@ -182,8 +182,13 @@
   </button>
   {#- 열린 AS 가 있는데 사무 권한이 없는 시공팀은 [AS 접수] · [AS 사진 다시 올리기] 를 감춘다(서버도 409). -#}
   {%- elif _phase == 'done' and not site.as_visit and not (site.as_open and not can_edit_erp|default(false)) %}
-  <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if site.as_received_done else 'openAsAcceptModal' }}">
-    <i class="fas fa-tools" aria-hidden="true"></i>{{ 'AS 사진 다시 올리기' if site.as_received_done else 'AS 접수' }}
+  <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if site.as_received_done and not site.as_completed else 'openAsAcceptModal' }}">
+    <i class="fas fa-tools" aria-hidden="true"></i>{{ 'AS 사진 다시 올리기' if site.as_received_done and not site.as_completed else 'AS 접수' }}
+  </button>
+  {#- AS 를 끝낸 뒤 또 AS 거리가 생기면 여기서 새로 접수한다(사장님 2026-12-22). -#}
+  {%- elif _can and site.as_visit and site.as_completed %}
+  <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="openAsAcceptModal" data-fld-as-again>
+    <i class="fas fa-tools" aria-hidden="true"></i>AS 접수
   </button>
   {%- endif %}
 
@@ -198,6 +203,7 @@
     {%- if site.as_done and site.as_done.state == 'open' and site.as_done.can_complete %}
     <a class="fld-btn fld-btn--primary fld-asdone__go" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=_day or None, tab='done') }}" data-asdone-act="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</a>
     <button type="button" class="fld-btn fld-btn--primary fld-asdone__submit" data-asdone-act="submit" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</button>
+    <button type="button" class="fld-btn fld-btn--primary fld-asdone__submit" data-asleft-submit data-back="{{ _home }}" hidden disabled>사진 올리고 다시 AS 접수</button>
     {%- elif site.as_done and site.as_done.state == 'done_installer' and site.as_done.can_modify %}
     <button type="button" class="fld-btn fld-btn--primary fld-asdone__save" data-asdone-act="save" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>고친 내용 저장</button>
     {%- endif %}
