@@ -283,6 +283,12 @@
       "classification": "CANONICAL",
       "owner": "REMAKE-ONE-ITEM",
       "reason": "재시공(장 하나만 다시 만들기, 설계서 2026-12 재시공) — 명령 여섯 가지는 _run 이 REV-00 execute_order_mutation(정책 id + FOR UPDATE + version bump + 멱등 키 + receipt) 콜백 안에서만 structured_data 를 고친다. close_on_complete(_close_in_tx)는 재방문 시공 완료 REV-00 전이(execute_order_mutation, 같은 거래 · 이미 잠근 행 · version 은 그 전이가 올림) 직후 같은 거래에서 건을 닫을 뿐이라 따로 버전을 올리지 않는다."
+    },
+    {
+      "path": "foms/services/production/as_production_done.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "생산 탭 AS 줄 [AS 생산 완료] · [취소](사장님 2026-12-22) — AS 기록에 production 한 줄을 쌓는다. deepcopy 사본 재대입 · flag_modified 는 REV-00 execute_order_mutation 콜백 안에서만 한다(행 잠금 · 버전 +1 · 영수증). 지금 상태와 같으면 콜백을 부르지 않는다."
     }
   ]
 }
