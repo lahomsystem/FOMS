@@ -31,6 +31,12 @@
       "reason": "notification_user_states.archived_at only (FCOMM-01 freelancer designation)."
     },
     {
+      "path": "foms/services/channel_inbound.py",
+      "func": "_reclaim_stale_processing",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "channel_inbound_event_logs.status only (stale worker_processing reclaim)."
+    },
+    {
       "path": "foms/services/security/channel_order/create_flag.py",
       "func": "enable",
       "signal": "UNTRACKED_TABLE",
