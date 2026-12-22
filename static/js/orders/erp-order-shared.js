@@ -523,15 +523,18 @@ function erpAsOwnersPart(box, className, label, before) {
 // AS 접수가 끝나면 본 시공자 · 칸 이름표('AS 기사') · 시공자 이력 한 줄을 서버가 돌려준 값으로 바로 바꾼다
 // (새로 고침 없이 — 첫 AS 주문은 이 줄들이 아직 없으니 만든다). 글은 textContent 로만 넣는다.
 function erpApplyAsOwnersAfterRegister(data) {
-    const label = document.querySelector('label[for="erp-construction-workers"]');
+    // 이름 칩(name-chips)이 이름표의 for 와 보이는 입력 칸을 '-entry' 로 바꿔 둔다 — 두 꼴을 다 찾는다.
+    const label = document.querySelector('label[for="erp-construction-workers"], label[for="erp-construction-workers-entry"]');
     const box = label && label.parentNode;
     if (!box || !data) return;
     box.setAttribute('data-erp-as-owners', '');
     label.textContent = 'AS 기사';
-    const input = document.getElementById('erp-construction-workers');
-    if (input && input.placeholder && input.placeholder.indexOf('미정') !== 0) {
-        input.placeholder = '미정 — ' + input.placeholder;
-    }
+    ['erp-construction-workers', 'erp-construction-workers-entry'].forEach(function (id) {
+        const input = document.getElementById(id);
+        if (input && input.placeholder && input.placeholder.indexOf('미정') !== 0) {
+            input.placeholder = '미정 — ' + input.placeholder;
+        }
+    });
     const main = erpAsOwnersPart(box, 'erp-as-owners__main', '본 시공자', box.firstChild);
     let mainNames = main.querySelector('[data-erp-as-main-names]');
     if (!mainNames) {
