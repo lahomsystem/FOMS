@@ -14,6 +14,10 @@
   "known_missing": [
     {
       "document": "AGENTS.md",
+      "path": "docs/harness/runtime/rebase-keep/"
+    },
+    {
+      "document": "AGENTS.md",
       "path": "docs/harness/runtime/session_commit_ledger.json"
     },
     {
