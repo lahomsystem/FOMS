@@ -176,7 +176,7 @@ def _is_admin(recipient: Any) -> bool:
     return str(getattr(recipient, "role", None) or "").strip().upper() == "ADMIN"
 
 
-def _can_open_trash(recipient: Any) -> bool:
+def can_open_trash(recipient: Any) -> bool:
     """휴지통을 열 수 있는 사람인가 — 관리자 · 매니저(``/trash`` 의 ``role_required`` 와 같은 기준)."""
     return str(getattr(recipient, "role", None) or "").strip().upper() in TRASH_ROLES
 
@@ -353,7 +353,7 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
     if n_type in _COMPLETION_TYPES:
         return f"{COMPLETION_URL}?focus_order={oid}" if oid else COMPLETION_URL
     if n_type in _TRASH_TYPES:
-        return TRASH_URL if _can_open_trash(recipient) else _bell_url(notification)
+        return TRASH_URL if can_open_trash(recipient) else _bell_url(notification)
     if n_type == "DRAWING_AGENT_NOTE":
         return "/erp/drawing-workbench/agent-note"
     if n_type == BRAIN_CHANGE_REQUEST_TYPE:

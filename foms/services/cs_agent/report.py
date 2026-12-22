@@ -163,13 +163,13 @@ def tier_counts(states: Sequence[ChatState], brands: Sequence[str]) -> dict[str,
 
 
 def _chat_line(number: int, state: ChatState) -> str:
-    """상담 한 줄 — 칸 · 브랜드 · 기다린 시간 · 약속 · 상담 id · 데스크 주소."""
+    """상담 한 줄 — 칸 · 브랜드 · 기다린 시간 · 약속 · 데스크 주소(종 목록이 '상담 열기' 링크로 바꾼다)."""
     parts = [TIER_LABELS.get(state.priority, "기타"), brand_label(state.brand)]
     if state.needs_reply:
         parts.append(f"운영 시간 {format_wait(state.waited_business_minutes)} 기다림")
     if state.open_promise is not None:
         parts.append(promise_phrase(state.open_promise, overdue=state.promise_overdue))
-    parts.append(f"상담 {state.chat_id} {desk_link(state.brand, state.chat_id)}")
+    parts.append(f"상담 열기 {desk_link(state.brand, state.chat_id)}")
     return f"{_NUMBERS[number] if number < len(_NUMBERS) else '-'} " + " · ".join(parts)
 
 

@@ -54,7 +54,7 @@ def _notify(db, user: Any, order: Any, customer: str, reason: str) -> None:
         target_team=partner_notice_team(order),
         title="협력사 주문 지움",
         message=f"[협력사] 주문 #{order.id}" + (f" ({customer})" if customer else "")
-        + f"을 협력사가 지웠습니다. 이유: {reason} — 휴지통에서 되살릴 수 있습니다.",
+        + f"을 협력사가 지웠습니다. 이유: {reason}",  # 휴지통 안내는 열 수 있는 사람에게만(viewer_text)
         created_by_user_id=user.id,
         created_by_name=f"{user.name} (협력사)",
     )

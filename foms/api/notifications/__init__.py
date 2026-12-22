@@ -23,6 +23,7 @@ from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.auth.freelancer_scope import FREELANCER_URGENT_TARGET_MSG, FREELANCER_URGENT_TARGET_TEAMS
 from foms.services.notifications.link_target import notification_target, viewer_flags
 from foms.services.notifications.open_path import mark_alert_entry
+from foms.services.notifications.viewer_text import viewer_message
 from foms.services.notifications.badge_cache import (  # noqa: F401 — 기존 호출부가 이 이름으로 가져간다
     BADGE_CACHE_TTL_SECONDS,
     _badge_cache,
@@ -223,6 +224,7 @@ def api_notifications_list():
         notif_payloads = []
         for n, state in rows:
             row = n.to_dict()
+            row["message"] = viewer_message(n, user)
             # per-user 상태로 덮어쓰기: 공유 row 의 is_read/read_at 은 사용하지 않는다.
             row["is_read"] = state.read_at is not None
             row["read_at"] = format_datetime_kst(state.read_at)
