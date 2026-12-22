@@ -158,14 +158,25 @@ def _remake_row(order: Order, day: datetime.date, today: datetime.date, lang: st
     return row
 
 
+def _line_bits(text: str) -> list[dict[str, Any]]:
+    """적은 줄마다 사유 조각 하나 — 화면이 조각 사이를 나눠 줄글로 붙지 않는다(사장님 2026-12-22). 다 합쳐 ``_WHY_CAP`` 자까지."""
+    bits: list[dict[str, Any]] = []
+    left = _WHY_CAP
+    for line in filter(None, (" ".join(raw.split()) for raw in text.splitlines())):
+        if left <= 0:
+            bits[-1]["t"] = bits[-1]["t"].rstrip("…") + "…"
+            break
+        bits.append({"t": line if len(line) <= left else line[:left].rstrip() + "…", "raw": True})
+        left -= len(line)
+    return bits
+
+
 def _as_row(order: Order, day: datetime.date, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """AS 줄 — 품목 = 그날 품목, 사유 = AS 접수 내용, 비었으면 금액 · 입금 글을 뺀 메모, 그것도 없으면 'AS 내용 없음'."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     label = _production_product_label(visible_items_for_dates(order, day.isoformat())) or str(order.product or "").strip()
-    text = " ".join(as_factory_text(sd).split())
-    if len(text) > _WHY_CAP:
-        text = text[:_WHY_CAP].rstrip() + "…"
-    row = _base(order, day, today, AS_VIEW, label, [{"t": text, "raw": True}] if text else [{"t": t("AS 내용 없음", lang), "raw": False}])
+    row = _base(order, day, today, AS_VIEW, label,
+                _line_bits(as_factory_text(sd)) or [{"t": t("AS 내용 없음", lang), "raw": False}])
     row["dw"] = as_drawing(sd, None)  # 사무실 AS 도면은 read_revisit_rows 가 한 번에 읽어 다시 채운다
     row["as_done"] = as_production_state(sd)  # [AS 생산 완료] 칸(2026-12-22) — 이 회차 · 접수 건에 누가 · 언제 눌렀나(쿼리 0)
     return row

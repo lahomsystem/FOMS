@@ -91,6 +91,10 @@ def test_AS_주문_인쇄는_AS_장이_먼저_내용만이면_AS_내용_줄(clie
     _make_as_order(plain, content="문짝 틀어짐")
     html2 = client.get(PRINT_URL.format(id=plain.id)).get_data(as_text=True)
     assert "AS 내용 · 문짝 틀어짐" in html2 and "AS 도면 1" not in html2
+    lines = _seed_order()
+    _make_as_order(lines, content="문짝 틀어짐\n경첩 교체")  # 적은 줄은 종이에서도 줄마다(사장님 2026-12-22)
+    assert "AS 내용\n문짝 틀어짐\n경첩 교체</p>" in client.get(PRINT_URL.format(id=lines.id)).get_data(as_text=True)
+    assert "white-space: pre-line" in (ROOT / "static/css/contexts/production/print.css").read_text(encoding="utf-8")
 
     none = _seed_order()
     _make_as_order(none)

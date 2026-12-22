@@ -98,7 +98,7 @@ def test_lines_carry_reasons(revisit_env):
     assert [w["t"] for w in rows["remake"]["why"]] == ["제작 잘못", "식탁 다리가 흔들려요", "만드는 중"]
     assert [w["raw"] for w in rows["remake"]["why"]] == [False, True, False]
     assert rows["remake"]["v3_product_label"] == "식탁" and rows["remake"]["customer_name"] == "손님6507"
-    assert [w["t"] for w in rows["asvisit"]["why"]] == ["소파 다리 파손 접수"]
+    assert [w["t"] for w in rows["asvisit"]["why"]] == ["소파 다리 파손", "접수"]  # 적은 줄마다 조각 하나(2026-12-22)
     assert rows["asvisit"]["id"] == 6187 and rows["asvisit"]["day_label"]
 
 
@@ -177,6 +177,19 @@ def test_as_reason_falls_back_to_memo_without_money():
     assert why(["유상 AS비용 50,000원 입금 완료"]) == ["AS 내용 없음"] == why([])
     assert why(["선반 2 원판으로 교체"]) == ["선반 2 원판으로 교체"]
     assert why(["레일 교체"], reception="소파 파손") == ["소파 파손"]
+
+
+def test_as_reason_keeps_written_lines_apart():
+    """적은 줄마다 조각 하나(사장님 2026-12-22 "as내역글이 다 붙어서 가독성이 떨어져") — 다 합쳐 100자까지."""
+    def why(text: str) -> list[str]:
+        order = _order(6094, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY])
+        order.structured_data = {**order.structured_data, "shipment": {"as_content": text, "as_log": []}}
+        return [w["t"] for w in _rows([order])[0]["why"]]
+
+    assert why("플랩도어 푸쉬 3개 추가 설치\n\n상부 라운드EP  교체\n보링 위치 오류") == [
+        "플랩도어 푸쉬 3개 추가 설치", "상부 라운드EP 교체", "보링 위치 오류"]
+    assert why("가" * 60 + "\n" + "나" * 60) == ["가" * 60, "나" * 40 + "…"]
+    assert why("가" * 100 + "\n나") == ["가" * 100 + "…"]
 
 
 def test_as_visit_rows_counted_as_as_not_ship(revisit_env):
