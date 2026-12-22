@@ -150,7 +150,7 @@ def test_harness_markdown_only_push_runs_every_harness_test(tmp_path):
 # --- 실제 저장소: 설계서 §4 의 문서 5개 -------------------------------------------------------------
 REAL_DOC_READERS = [
     ("docs/AI_STATUS.md", "tests/harness/test_hook_log_hygiene.py"),
-    ("docs/guides/LONG_TASK_PROMPTS.md", "tests/harness/test_harness_drift_guard.py"),
+    ("docs/guides/PERFORMANCE_GUARDRAILS.md", "tests/performance/test_perf_regression_guard.py"),
     ("docs/harness/policy/order-detail-2phase-contract.md", "tests/domains/test_order_detail_two_phase_contract.py"),
     ("docs/research/drawing-agent/AGENT.md", "tests/domains/test_drawing_agent_fetch_tool.py"),
     ("docs/context/wdcalculator-static-js-chunk-map.md", "tests/contracts/runtime/test_ptc_physical_exactness.py"),
