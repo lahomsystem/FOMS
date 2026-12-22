@@ -8,8 +8,8 @@
 {%- set _dn = _ad.done -%}
 {%- macro _photo_tile(p, n, removable) -%}
 <span class="fld-asdone__photo{% if p.is_video %} fld-asdone__photo--video{% endif %}"{% if removable %} data-asdone-existing="{{ p.id }}"{% endif %}>
-  {%- if p.is_video %}<a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener" aria-label="조치 뒤 영상 {{ n }}"><i class="fas fa-video" aria-hidden="true"></i></a>
-  {%- else %}<a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.thumb_url or p.url }}" alt="조치 뒤 사진 {{ n }}" loading="lazy" decoding="async"></a>{% endif -%}
+  {%- if p.is_video %}<a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener" aria-label="완결 영상 {{ n }}"><i class="fas fa-video" aria-hidden="true"></i></a>
+  {%- else %}<a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.thumb_url or p.url }}" alt="완결 사진 {{ n }}" loading="lazy" decoding="async"></a>{% endif -%}
   {%- if removable %}<button type="button" class="fld-asdone__x" data-asdone-act="photo-remove" aria-label="사진 {{ n }} 지우기">×</button>{% endif -%}
 </span>
 {%- endmacro -%}
@@ -26,7 +26,7 @@
 <section class="fld-asdone__card fld-asdone__card--form" aria-label="AS 처리" data-asdone-form="{{ kind }}" data-asdone-hint-ready="{{ hint_ready }}">
   <div class="fld-asdone__group">
     <div class="fld-asdone__line">
-      <span class="fld-asdone__title">조치 뒤 사진</span>
+      <span class="fld-asdone__title" data-asdone-phototitle>완결 사진</span>
       <span class="fld-asdone__opt">선택</span>
       <span class="fld-asdone__count" data-asdone-count>{{ photos|length }}장</span>
     </div>
@@ -55,7 +55,7 @@
   <fieldset class="fld-asdone__card fld-asleft__pick">
     <legend class="fld-asdone__title">오늘 AS가 다 끝났습니까?</legend>
     <label class="fld-asleft__opt"><input type="radio" name="asleft-{{ site.id }}" value="done" data-asleft-pick checked autocomplete="off"><span>다 끝났습니다</span></label>
-    <label class="fld-asleft__opt"><input type="radio" name="asleft-{{ site.id }}" value="left" data-asleft-pick autocomplete="off"><span>AS가 더 남았습니다</span></label>
+    <label class="fld-asleft__opt"><input type="radio" name="asleft-{{ site.id }}" value="left" data-asleft-pick autocomplete="off"><span>추가AS 필요</span></label>
   </fieldset>
   {{ _form('new', [], '', '완료할 준비가 끝났습니다.') }}
   <section class="fld-asdone__card fld-asdone__card--form" aria-label="다시 AS 접수" data-asdone-form="left" hidden>
@@ -88,7 +88,7 @@
     {%- endif %}
     {%- if _dn.photos %}
     <div class="fld-asdone__group">
-      <span class="fld-asdone__label">조치 뒤 사진 {{ _dn.photos|length }}장</span>
+      <span class="fld-asdone__label">완결 사진 {{ _dn.photos|length }}장</span>
       <div class="fld-asdone__strip fld-asdone__strip--view">
         {%- for p in _dn.photos %}{{ _photo_tile(p, loop.index, false) }}{% endfor %}
       </div>

@@ -68,7 +68,7 @@ def test_home_card_becomes_as_visit_only_for_finished_construction(app) -> None:
 
 def test_open_site_offers_finished_or_left(client, monkeypatch) -> None:
     html = _site(client, _as_site(client, monkeypatch))
-    assert html.count("data-asleft-pick") == 2 and "AS가 더 남았습니다" in html
+    assert html.count("data-asleft-pick") == 2 and "추가AS 필요" in html and "완결 사진" in html
     assert 'data-asdone-form="left" hidden' in html and "data-asleft-submit" in html
     assert "foms-as-left.js" in html and "data-fld-as-again" not in html
 

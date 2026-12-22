@@ -213,7 +213,7 @@ def test_negative_remake_report_original_is_caught(browser, photos) -> None:
         _check(_remake_screen(browser, photos, replacements=bad))
 
 
-# ── ⑪ 폰 시공 탭 'AS가 더 남았습니다'(foms-as-left) — 완료 → 처리 사진 → 남은 곳 사진 → 다시 접수 ──
+# ── ⑪ 폰 시공 탭 '추가AS 필요'(foms-as-left) — 완료 → 처리 사진 → 남은 곳 사진 → 다시 접수 ──
 def test_construction_as_left_photos_and_retry(browser, photos) -> None:
     """접수가 한 번 실패해도 다시 누르면 접수만 다시 한다(완료 · 사진은 한 번씩). 접수에 남은 곳 사진 id 가 실린다."""
     site = {"id": 5, "as_done": {"state": "open", "can_complete": True, "reception": {"text": "", "by": ""}, "done": None}}
@@ -234,9 +234,12 @@ def test_construction_as_left_photos_and_retry(browser, photos) -> None:
         new, left = '[data-asdone-form="new"] ', '[data-asdone-form="left"] '
         again = page.locator("[data-asleft-submit]")
         assert not page.is_visible(left + "[data-asdone-text]") and not again.is_visible()  # 처음은 '다 끝났습니다'
+        title = new + "[data-asdone-phototitle]"
+        assert page.inner_text(title) == "완결 사진"
         page.fill(new + "[data-asdone-text]", "경첩 갈았습니다")
         assert page.locator('[data-asdone-act="submit"]').is_enabled()
         page.check('[data-asleft-pick][value="left"]')
+        assert page.inner_text(title) == "조치 뒤 사진"  # '완결 사진'은 완결일 때만(사장님 2026-12-22)
         assert again.is_visible() and again.is_disabled() and not page.is_visible('[data-asdone-act="submit"]')
         page.fill(left + "[data-asdone-text]", "서랍 레일이 휘었습니다")
         page.set_input_files(new + "[data-asdone-file]", photos[:1])
