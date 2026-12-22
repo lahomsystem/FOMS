@@ -2024,6 +2024,7 @@ def erp_drawing_workbench_detail(order_id):
         remake=remake_card_view(db, order, s_data, current_user),  # 재시공 카드(설계서 2026-12-16 §6) — 꺼지면 None
         # 생산·시공 단계 = 보내면 영업 확인 없이 바로 최종(전달 창 안내·기본 교체).
         drawing_hotfix_stage=is_drawing_hotfix_stage(order),
+        hotfix_factory_pick=is_drawing_hotfix_stage(order) and can_set_sheet_factory(current_user),
         # 전달 창 기본 방식 = 추가: 생산·시공 단계의 한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트일 때
         # (서버가 방식 없는 전달을 더하는 조건과 같다 — 기본 "교체"가 다른 제품 도면을 지우지 않게).
         # 수정 요청에 답할 때(RETURNED)도 같다. 확정 전(TRANSFERRED)은 전체 교체 그대로.
