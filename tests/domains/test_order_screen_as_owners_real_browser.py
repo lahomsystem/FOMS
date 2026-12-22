@@ -90,6 +90,12 @@ def test_order_screen_owners_and_receive_modal_in_real_chrome() -> None:
                 page.wait_for_timeout(2500)
                 assert bodies, f"{viewport}: 접수 요청이 안 나갔다"
                 assert bodies[0].get("as_worker_names") == ["이기복"], f"{viewport}: 요청 {bodies[0]}"
+                # 새로 고치지 않아도 본 시공자 · 이름표 · 이력이 바뀐다(이름 칩이 이름표 for 를 '-entry' 로 바꿔도)
+                assert page.evaluate(VISIBLE, "label[for^='erp-construction-workers']") == ["AS 기사"]
+                owners = page.evaluate(VISIBLE, ".erp-as-owners__main")
+                history = page.evaluate(VISIBLE, "[data-erp-as-history]")
+                assert owners and "고동일" in owners[0], f"접수 직후 본 시공자 줄: {owners}"
+                assert history and "최초 고동일 › AS 이기복" in history[0], f"접수 직후 이력: {history}"
                 assert srv.egress_requests() == [], "바깥으로 나간 요청이 있다"
         finally:
             for ctx in opened:
