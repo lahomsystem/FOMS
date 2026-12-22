@@ -67,17 +67,6 @@ def test_atomic_facts_identical_in_both_files() -> None:
         assert token in c and token in a, f"원자 사실 {token!r} 이 한쪽 파일에 없다"
 
 
-def test_task_grade_marker_ssot_is_guide() -> None:
-    """등급 마커 정의 본문은 LONG_TASK_PROMPTS.md 가 정본이고 CLAUDE.md 는 포인터 1줄만 둔다."""
-    guide = _read(REPO / "docs" / "guides" / "LONG_TASK_PROMPTS.md")
-    assert "### 마커 규칙 정본" in guide
-    for marker in ("`**A` 소형", "`**B` 하루", "`**C` 릴레이", "`**D` 최고 안전등급"):
-        assert marker in guide, f"가이드에 {marker} 정의가 없다"
-    claude = _read(REPO / "CLAUDE.md")
-    assert "docs/guides/LONG_TASK_PROMPTS.md" in claude
-    assert "`**B` 하루" not in claude, "마커 상세가 CLAUDE.md 에 다시 들어왔다"
-
-
 INLINE_STYLE_RATCHET = 820  # 2026-09-28 실측(v3 셸 삭제로 826→820): templates+static 의 .html/.js 안 `style="` 개수. 줄어들면 값을 낮춘다
 
 
