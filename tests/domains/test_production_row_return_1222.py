@@ -1,6 +1,9 @@
 """생산 목록 줄 누름 · 돌아오기(사장님 2026-12-22 "escape 시 눌렀던 그 라인으로 돌아가게 변경") — foms-production-row-return.js 약속."""
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,3 +25,24 @@ def test_높이는_링크가_아니라_줄_상자로_잰다():
     js = _read("static/js/production/foms-production-row-return.js")
     assert "a.getBoundingClientRect()" not in js
     assert js.count("a.closest(ROW) || a") == 2
+
+
+def _run(**want):
+    node = shutil.which("node")
+    assert node, "node must be on PATH for JS checks"
+    proc = subprocess.run([node, str(ROOT / "tests/support/production_row_return_checks.js"), json.dumps(want)],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_생산으로_돌아오면_눌렀던_줄이_같은_높이에_온다():
+    out = _run(back=True, pressedTop=306, freshTop=2490)
+    assert out["opening"], "누른 줄에 표시가 붙어야 한다"
+    assert out["backHref"] == "/erp/production/home?day=2026-12-24"
+    assert out["rowTop"] == 306 and out["scrolled"] == 2490 - 306
+
+
+def test_다른_길로_온_첫_화면은_맨_위_그대로():
+    out = _run(back=False, pressedTop=306, freshTop=2490)
+    assert out["scrolled"] == 0

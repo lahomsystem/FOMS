@@ -281,3 +281,26 @@ def test_blank_stage_as_order_is_candidate(app):
         ids = {o.id for o in revisit_candidates(db_session, None, today)}
         assert blank_as.id in ids
         assert plain.id not in ids
+
+
+def test_day_counts_equal_shipment_tab(revisit_env):
+    """날마다 출고 탭 집계(날짜 단추 숫자)와 생산 재시공 · AS 줄 수가 같다 — "생산 출고 탭 건수가 차이가 나"."""
+    from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+
+    d = [(TODAY + datetime.timedelta(days=i)).isoformat() for i in range(6)]
+    orders = [
+        _order(1, status="ORDER_RECEIVED", stage="COMPLETED", visits=[d[1], d[3]], remake=_remake_sd()),
+        _order(2, status="AS_RECEIVED", stage="COMPLETED", construction=[d[1], d[4]]),
+        _order(3, status="AS_RECEIVED", stage="COMPLETED", visits=[d[2]], as_visits=[d[2], d[5]], installers=False, remake=_remake_sd()),
+        _order(4, status="AS_RECEIVED", stage="COMPLETED", as_visits=[d[0]]),
+        _order(5, status="AS_RECEIVED", stage="COMPLETED", construction=[d[3]], installers=False),
+    ]
+    agg = compute_shipment_panel_aggregates(orders, TODAY, TODAY + datetime.timedelta(days=5), {}, separate_map={})
+    ship: dict[str, int] = {}
+    visit: dict[str, int] = {}
+    for row in _rows(orders):
+        side = visit if row.get("as_visit") else ship
+        key = row["build_day"].isoformat()
+        side[key] = side.get(key, 0) + 1
+    assert ship == agg["construction_counts"] and visit == agg["as_visit_counts"]
+    assert sum(ship.values()) >= 4 and sum(visit.values()) >= 3, "견줄 줄이 있어야 시험이다"
