@@ -13,6 +13,7 @@ from foms.services.orders.as_drawing import as_drawing_files
 from foms.services.production.as_row import as_drawing_label
 from foms.services.production.lang import EN
 from db import db_session
+from models import OrderAttachment
 from tests.domains.test_production_home_tabs import HOME, _add_order, _make_user
 from tests.support.production_home_step_panel_seed import set_cookies
 
@@ -49,6 +50,17 @@ def test_AS_주문_도면_칸은_AS_도면_장수와_AS_칩(client) -> None:
         assert "김소현에이에스" in html, query
         assert "AS 도면 2장" in html and 'class="fph-as">AS</em>' in html, query
         assert "문짝 틀어짐" not in html, query  # AS 도면이 있으면 내용 글은 도면 자리에 안 나온다
+
+
+def test_사무실이_올린_AS_도면도_장수에_든다(client) -> None:
+    _make_user(client, "as_row_office", "PRODUCTION")
+    order = _add_order("PRODUCTION", "정사무에이에스", 1, with_run=True)
+    _make_as(order, content="문짝 틀어짐")
+    db_session.add(OrderAttachment(order_id=order.id, filename="o.png", file_type="image", file_size=1, category="as",
+                                   as_kind="drawing", storage_key="orders/office/o.png"))
+    db_session.commit()
+    html = _html(client)
+    assert "AS 도면 1장" in html and "AS: 문짝 틀어짐" not in html
 
 
 def test_PC_판도_AS_칩과_도면_칸(client) -> None:

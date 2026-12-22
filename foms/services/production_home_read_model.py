@@ -24,6 +24,8 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production.as_row import as_row_fields
 from foms.services.production.change_more import attach_change_lines
 from foms.services.production.date_panes import date_fields
+from foms.services.construction.as_visit_drawings import office_as_drawings
+from foms.services.orders.schedule_row_kind import is_as_status
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
 from foms.services.production.home_day import _day_count, _parse_date, production_home_day, production_home_day_plain
@@ -399,8 +401,8 @@ def build_production_home(
     rows = build_production_home_enriched_rows(orders, run_ids)
     alerts_by_id = collect_production_change_alerts(db, orders, user.id if user else None, with_ack_time=True)
     # 출고 칸(출고일 전부 · 판정 기준 날 · 상차/희망일 표)은 읽은 주문 칸에서(쿼리 0). 장 · 묶음 · 마감 · 늦음 · 줄 차례가 이 값을
-    # 같이 쓴다(사장님 2026-11-25 "출고 일정 = 제작 일정"). ``construction_date`` 는 납작 열 그대로(옛 행 꼴 · 시험용).
-    by_id = {o.id: o for o in orders}
+    # 같이 쓴다(사장님 2026-11-25 "출고 일정 = 제작 일정"). ``construction_date`` 는 납작 열 그대로(옛 행 꼴 · 시험용). 사무실이 올린 AS 도면은 AS 주문이 있을 때만 쿼리 +1
+    by_id, office_as = {o.id: o for o in orders}, office_as_drawings(db, [o.id for o in orders if is_as_status(o)])
 
     for row in rows:
         order = by_id[row['id']]
@@ -444,7 +446,7 @@ def build_production_home(
         attach_change_lines(row, alerts)  # 한 줄 글 · 날짜 줄 앞 글 · [그 외 n건] 뒤 숨은 줄(사장님 2026-12-01, 같은 목록 — 쿼리 0)
         row['by_parts'] = _by_parts(row)
         row['drawing_label'] = f"도면 {drawing_count}장" if drawing_count else '도면 없음'
-        row.update(as_row_fields(order, sd))
+        row.update(as_row_fields(order, sd, office_as.get(order.id)))
         row.update(date_fields(sd, row['ship_kind']))  # 날짜 나눔 주문만 묶음 칸(장마다 그 날 제품 — date_panes, 쿼리 0)  # AS 주문: 'AS' 칩 · 도면 칸에 AS 도면 장수 / AS 내용(쿼리 0, 2026-12-07)
         row['search_text'] = ' '.join(
             str(part) for part in (
