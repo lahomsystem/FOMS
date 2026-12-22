@@ -130,8 +130,8 @@
   }
 
   // ---- list rendering -------------------------------------------------------
-  // 상담 약속 · 아침 보고 글의 채널톡 주소를 '상담 열기' 링크로 바꾼다(옛 글의 상담 번호도 함께 뺀다).
-  var CONSULT_LINK_TYPES = { CS_PROMISE_OVERDUE: true, CS_MORNING_REPORT: true };
+  // 상담 약속 · 아침 보고 · 수신 누락 글의 채널톡 주소를 '상담 열기' 링크로 바꾼다(옛 글의 상담 번호도 함께 뺀다).
+  var CONSULT_LINK_TYPES = { CS_PROMISE_OVERDUE: true, CS_MORNING_REPORT: true, CS_INBOUND_MISSING: true };
   var CONSULT_LINK_RE = /(?:상담 (?:열기|[\w-]+) )?(https:\/\/desk\.channel\.io\/#\/channels\/[\w-]+\/user_chats\/[\w-]+)/g;
 
   function messageHtml(noti) {
