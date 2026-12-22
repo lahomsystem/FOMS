@@ -345,6 +345,8 @@ def test_boss_phone_day_buttons_show_work_day_rows() -> None:
             assert "미완료" in page.inner_text(f"#erp-completion-list [data-cmp-vview='{pick}']")
         page.click("#erp-completion-list [data-cmp-vview='wd-7001-f1']")
         page.wait_for_selector(".foms-cmp-viewer")
+        head = page.inner_text(".foms-cmp-viewer__head")
+        assert "12-08 시공 불가" in head and "날짜 미정" not in head
         assert errors == []
     finally:
         browser.close()

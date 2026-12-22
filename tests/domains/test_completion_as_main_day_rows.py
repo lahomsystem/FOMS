@@ -135,7 +135,7 @@ def test_installer_done_tab_shows_main_day_row_without_counting_it() -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     p, browser, page, errors = _open(sync_api, "field")
     try:
-        page.wait_for_selector("[data-cmp-tabs] [data-tab='done']")
+        page.wait_for_selector("[data-cmp-tabs] [data-tab='done'] .foms-cmp-tab__num:text-is('1')")  # 숫자가 그려질 때까지
         assert page.inner_text("[data-cmp-tabs] [data-tab='done'] .foms-cmp-tab__num") == "1"  # 다 끝난 집(6435)만 센다
         page.click("[data-cmp-tabs] [data-tab='done']")
         rows = page.eval_on_selector_all("#erp-completion-list [data-cmp-view]", "els => els.map(e => e.dataset.cmpView)")

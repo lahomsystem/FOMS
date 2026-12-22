@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 from types import SimpleNamespace
 
@@ -112,3 +113,23 @@ def test_real_office_flow_keeps_line_and_worker_filter_finds_it(client) -> None:
     assert installers() == ["가짜이기복"]
     assert installers("&worker=가짜이기복") == ["가짜이기복"]
     assert installers("&worker=가짜김대수") == []
+
+
+@pytest.mark.parametrize("log, first_text, want", [
+    ([], "문짝 처짐", "문짝 처짐"),
+    ([{"id": "r1", "ts": "2026-12-08T03:00:00", "type": "reception", "text": "문짝 처짐, 경첩 교체", "cycle_id": "a1"},
+      {"id": "r2", "ts": "2026-12-12T03:00:00", "type": "reception", "text": "서랍 소음", "cycle_id": "a2"}],
+     "문짝 처짐", "문짝 처짐, 경첩 교체"),
+    ([], "", ""),
+])
+def test_past_as_line_keeps_its_own_content_after_next_receipt(app, log, first_text, want) -> None:
+    """지난 AS 줄의 AS 내용은 그 건 글이다 — 다음 접수가 덮은 글("서랍 소음")을 빌리지 않는다."""
+    with app.app_context():
+        first = _cycle("a1", "2026-12-08", "2026-12-10", initial_content=first_text)
+        done = {"id": "c2", "ts": "2026-12-13T03:00:00", "type": "completion", "round": 1, "cycle_id": "a2", "by": "가짜김대수"}
+        order = add_cycle_order(db_session, "내용따로", log=[*log, done], first=first)
+        sd = copy.deepcopy(order.structured_data)
+        sd["shipment"]["as_content"] = "서랍 소음"
+        order.structured_data = sd
+        db_session.flush()
+        assert {r["visit_date"]: r["as_content"] for r in _rows(order)} == {"2026-12-10": want, "2026-12-13": "서랍 소음"}

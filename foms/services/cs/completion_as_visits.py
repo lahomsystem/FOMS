@@ -178,6 +178,24 @@ def cycle_workers(sd: dict[str, Any], cycle_id: Any, workers: list[str]) -> list
     return last_assigned_names(cycle) or cycle_assignee_names(sd, cycle)
 
 
+def cycle_content(order: Any, sd: dict[str, Any], entries: list[dict[str, Any]], cycle_id: Any) -> str:
+    """그 접수 건의 AS 내용 — 지난 건이면 그 건 접수 기록(고친 글) → 접수 때 글, 지금 건이거나 모르면 지금 AS 글.
+
+    ``shipment.as_content`` 는 다시 접수할 때마다 새 글로 덮인다. 지난 건에 적힌 글이 없으면 다음 건 글을 빌리지 않고 비운다.
+    """
+    lifecycle = sd.get("as_lifecycle") if isinstance(sd.get("as_lifecycle"), dict) else {}
+    cycles = lifecycle.get("cycles") if isinstance(lifecycle.get("cycles"), list) else []
+    cycle = next((c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == cycle_id), None)
+    if not cycle_id or cycle is None or cycle_id == lifecycle.get("current_cycle_id"):
+        return str(combined_as_content_text(sd, notes_fallback=getattr(order, "notes", None)) or "").strip()
+    for e in reversed(entries):
+        if e.get("type") == "reception" and e.get("cycle_id") == cycle_id:
+            text = _plain(e.get("text"))
+            if text:
+                return text
+    return _plain(cycle.get("initial_content"))
+
+
 def verdict_visit_day(verdict_entry: dict[str, Any]) -> str:
     """판정 기록이 줄이 될 수 있으면 그 KST 날짜, 아니면 빈 글(판정 값 · 시각을 본다)."""
     if verdict_entry.get("verdict") not in ("resolved", "unresolved", DONE_VERDICT):
@@ -214,7 +232,7 @@ def build_visit_row(order: Any, sd: dict[str, Any], entries: list[dict[str, Any]
         "installer": (NAME_JOIN.join(workers) if verdict_entry.get("type") == CYCLE_DONE_TYPE
                       else visit_installer(entries, round_no, workers)),
         "installer_note": installer_note(entries, round_no, verdict_entry),
-        "as_content": str(combined_as_content_text(sd, notes_fallback=getattr(order, "notes", None)) or "").strip(),
+        "as_content": cycle_content(order, sd, entries, verdict_entry.get("cycle_id")),
         "manager_name": manager_label_from_parties(parties) or "",
         "next_round": round_no + 1 if verdict == "unresolved" else None,
         "photo_count": 0,
