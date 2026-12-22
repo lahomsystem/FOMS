@@ -10,6 +10,9 @@ HARNESS = Path(__file__).resolve().parents[2] / "tools" / "harness"
 SW = HARNESS / "session_worktree.py"
 sys.path.insert(0, str(HARNESS))
 
+#: 방금 만든 폴더도 판정하게 한다(기본은 24시간 안에 쓴 폴더를 남긴다).
+NOW = ("--min-idle-hours", "0")
+
 
 def _run(cwd: Path, *args: str) -> subprocess.CompletedProcess:
     """CLI 실행 — 자식은 PYTHONUTF8=1로 cp949 사고 차단."""
@@ -157,7 +160,7 @@ def test_sync_refuses_outside_session_worktree(repo: Path) -> None:
 
 def test_cleanup_default_is_dry_run(repo: Path, tmp_path: Path) -> None:
     wt = _make_wt(repo, tmp_path, "t6")
-    r = _run(repo, "cleanup")
+    r = _run(repo, "cleanup", *NOW)
     assert r.returncode == 0
     assert "[removable]" in r.stdout
     assert wt.exists()
@@ -165,7 +168,7 @@ def test_cleanup_default_is_dry_run(repo: Path, tmp_path: Path) -> None:
 
 def test_cleanup_remove_flag_removes_merged_clean(repo: Path, tmp_path: Path) -> None:
     wt = _make_wt(repo, tmp_path, "t7")
-    r = _run(repo, "cleanup", "--remove")
+    r = _run(repo, "cleanup", "--remove", *NOW)
     assert r.returncode == 0, r.stderr
     assert not wt.exists()
     assert "session/t7" not in _git(repo, "branch", "--list", "session/t7")
@@ -174,7 +177,7 @@ def test_cleanup_remove_flag_removes_merged_clean(repo: Path, tmp_path: Path) ->
 def test_cleanup_keeps_dirty(repo: Path, tmp_path: Path) -> None:
     wt = _make_wt(repo, tmp_path, "t8")
     (wt / "wip.txt").write_text("wip", encoding="utf-8")
-    r = _run(repo, "cleanup", "--remove")
+    r = _run(repo, "cleanup", "--remove", *NOW)
     assert r.returncode == 0
     assert wt.exists()
     assert "dirty" in r.stdout
@@ -183,7 +186,7 @@ def test_cleanup_keeps_dirty(repo: Path, tmp_path: Path) -> None:
 def test_cleanup_keeps_unmerged(repo: Path, tmp_path: Path) -> None:
     wt = _make_wt(repo, tmp_path, "t9")
     _commit(wt, "c.txt", "unmerged work")
-    r = _run(repo, "cleanup", "--remove")
+    r = _run(repo, "cleanup", "--remove", *NOW)
     assert r.returncode == 0
     assert wt.exists()
     assert "unmerged" in r.stdout
@@ -193,7 +196,7 @@ def test_cleanup_keeps_non_session_branch(repo: Path, tmp_path: Path) -> None:
     """디렉터리명이 foms-s-*여도 브랜치가 session/*이 아니면 불가침."""
     wt = _make_wt(repo, tmp_path, "t10")
     _git(wt, "checkout", "-b", "experiment/x")
-    r = _run(repo, "cleanup", "--remove")
+    r = _run(repo, "cleanup", "--remove", *NOW)
     assert r.returncode == 0
     assert wt.exists()
 
@@ -256,7 +259,7 @@ def test_cleanup_keeps_locked(repo: Path, tmp_path: Path) -> None:
     """locked worktree는 --remove에도 불가침이다."""
     wt = _make_wt(repo, tmp_path, "t15")
     _git(repo, "worktree", "lock", str(wt))
-    r = _run(repo, "cleanup", "--remove")
+    r = _run(repo, "cleanup", "--remove", *NOW)
     assert r.returncode == 0
     assert wt.exists()
     assert "locked" in r.stdout

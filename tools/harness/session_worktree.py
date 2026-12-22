@@ -3,7 +3,8 @@
 create : origin/deploy 기반 세션 worktree + session/<name> 브랜치 생성
 list   : 세션 worktree 현황(브랜치·ahead·dirty·locked·detached)
 sync   : rebase origin/deploy (소유 검증 후, ledger 승계는 post-rewrite 훅)
-cleanup: 기본 dry-run 보고, --remove 시 clean+merged만 제거
+cleanup: 기본 dry-run 보고, --remove 시 저장 안 한 수정이 없고 모두 올라간 폴더만 제거
+         (판정 `worktree_cleanup_checks.py`, 올리기 도구가 남긴 폴더도 본다)
 
 설계 정본: docs/plans/2026-07-27-session-worktree-isolation-phase1.md
 소유 판정은 deploy_push_scope의 세션 worktree union 규칙과 한 쌍이다.
@@ -24,6 +25,7 @@ _HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _HARNESS_DIR not in sys.path:
     sys.path.insert(0, _HARNESS_DIR)
 import post_rewrite_hook  # noqa: E402  (옆 모듈 — 위에서 경로를 넣는다)
+import worktree_cleanup_checks as wcc  # noqa: E402
 
 WT_PREFIX = "foms-s-"
 BRANCH_PREFIX = "session/"
@@ -70,8 +72,11 @@ def repo_root() -> Path:
     return Path(_git(Path.cwd(), "rev-parse", "--show-toplevel")[1]).resolve()
 
 
-def session_worktrees(root: Path) -> list[dict]:
-    """foms-s-* worktree 목록. 각 항목 {'path','branch'(None=detached),'locked'}."""
+def session_worktrees(root: Path, with_leftovers: bool = False) -> list[dict]:
+    """foms-s-* worktree 목록. 각 항목 {'path','branch'(None=detached),'locked'}.
+
+    `with_leftovers` 면 올리기 도구가 남긴 폴더도 넣는다(cleanup 전용).
+    """
     _, out = _git(root, "worktree", "list", "--porcelain")
     items: list[dict] = []
     cur: dict | None = None
@@ -83,7 +88,8 @@ def session_worktrees(root: Path) -> list[dict]:
         elif line.startswith("locked") and cur is not None:
             cur["locked"] = True
         elif line == "" and cur is not None:
-            if cur["path"].name.lower().startswith(WT_PREFIX):
+            name = cur["path"].name
+            if name.lower().startswith(WT_PREFIX) or (with_leftovers and wcc.is_push_leftover(name, cur["branch"])):
                 items.append(cur)
             cur = None
     return items
@@ -294,19 +300,51 @@ def cmd_sync(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cleanup_verdict(root: Path, it: dict, args: argparse.Namespace) -> tuple[str | None, str]:
+    """(남길 까닭, 올라가 있는 곳). 남길 까닭이 None 이면 지워도 된다."""
+    wt, branch = it["path"], it["branch"]
+    if it["locked"]:
+        return f'locked. 해제: git worktree unlock "{wt}"', ""
+    if branch is None:
+        return "detached HEAD, 수동 확인 필요", ""
+    if not branch.startswith(BRANCH_PREFIX) and not wcc.is_push_leftover(wt.name, branch):
+        return f"비세션 브랜치({branch}), 불가침", ""
+    code, dirty = _status_porcelain(wt)
+    if code != 0:
+        return "상태 조회 실패", ""
+    if dirty:
+        return "dirty (미커밋 변경 존재)", ""
+    idle = wcc.idle_hours(wt)
+    if args.min_idle_hours > 0 and (idle is None or idle < args.min_idle_hours):
+        seen = "알 수 없음" if idle is None else f"{max(idle, 0):.0f}시간 전"
+        return f"최근에 씀(마지막 git 움직임 {seen}, 기준 {args.min_idle_hours:g}시간)", ""
+    where = wcc.landed(root, branch)
+    if where is None:
+        return "unmerged (deploy · production 어디에도 없는 커밋)", ""
+    extra = wcc.extra_files(root, wt)
+    if extra is None:
+        return "git 이 관리하지 않는 파일을 조회하지 못함", ""
+    if extra and not args.discard_ignored:
+        more = f" 외 {len(extra) - 3}개" if len(extra) > 3 else ""
+        return (f"git 이 관리하지 않는 파일 {len(extra)}개가 함께 지워짐: {', '.join(extra[:3])}{more}"
+                " (확인한 뒤 --discard-ignored)"), ""
+    return None, where
+
+
 def cmd_cleanup(args: argparse.Namespace) -> int:
-    """세션 worktree 정리. 기본 dry-run 보고, --remove 시 clean+merged만 제거."""
+    """작업 폴더 정리. 기본 dry-run 보고, --remove 시 지워도 되는 것만 제거(판정 `_cleanup_verdict`)."""
     root = repo_root()
-    if _git(root, "fetch", "origin", "deploy", check=False)[0] != 0:
-        print("[warn] fetch origin deploy 실패 — merged 판정이 stale할 수 있음(오프라인?)", file=sys.stderr)
-    rows = session_worktrees(root)
+    for name in ("deploy", "production"):
+        if _git(root, "fetch", "origin", name, check=False)[0] != 0:
+            print(f"[warn] fetch origin {name} 실패 — merged 판정이 stale할 수 있음(오프라인?)", file=sys.stderr)
+    rows = session_worktrees(root, with_leftovers=True)
     force_target = Path(args.force_path).resolve() if args.force_path else None
     if force_target is not None and not any(it["path"] == force_target for it in rows):
         print(f"[refuse] --force-path 대상이 세션 worktree 목록에 없음: {force_target}", file=sys.stderr)
         return EXIT_REFUSE
     cwd = Path.cwd().resolve()
     for it in rows:
-        wt, branch, locked = it["path"], it["branch"], it["locked"]
+        wt, branch = it["path"], it["branch"]
         force_this = force_target is not None and force_target == wt
         if cwd == wt or wt in cwd.parents:
             if force_this:
@@ -322,26 +360,11 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
             if rc != EXIT_OK:
                 return rc
             continue
-        if locked:
-            print(f"[keep] {wt} — locked. 해제: git worktree unlock \"{wt}\"")
-            continue
-        if branch is None:
-            print(f"[keep] {wt} — detached HEAD, 수동 확인 필요")
-            continue
-        if not branch.startswith(BRANCH_PREFIX):
-            print(f"[keep] {wt} — 비세션 브랜치({branch}), 불가침")
-            continue
-        code, dirty = _status_porcelain(wt)
-        if code != 0:
-            print(f"[keep] {wt} — 상태 조회 실패")
-            continue
-        merged = _git(root, "merge-base", "--is-ancestor", branch, "origin/deploy", check=False)[0] == 0
-        if dirty:
-            print(f"[keep] {wt} — dirty (미커밋 변경 존재)")
-        elif not merged:
-            print(f"[keep] {wt} — unmerged (origin/deploy 미반영 커밋)")
+        keep, where = _cleanup_verdict(root, it, args)
+        if keep:
+            print(f"[keep] {wt} — {keep}")
         elif not args.remove:
-            print(f"[removable] {wt} ({branch}) — 실제 제거: cleanup --remove")
+            print(f"[removable] {wt} ({branch}, {where}) — 실제 제거: cleanup --remove")
         else:
             _safe_remove(root, wt, branch)
     if _git(root, "worktree", "prune", check=False)[0] != 0:
@@ -350,14 +373,15 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
 
 
 def _safe_remove(root: Path, wt: Path, branch: str) -> None:
-    """clean+merged worktree 무-force 제거 + branch -d. 실패는 keep 보고(전파 금지)."""
+    """지워도 되는 worktree 무-force 제거 + branch -d. 실패는 keep 보고(전파 금지)."""
     code, _ = _git(root, "worktree", "remove", str(wt), check=False)
     if code != 0:
         print(f"[keep] {wt} — remove 실패(파일 락 추정), 다음 cleanup에서 재시도")
         return
-    _git(root, "branch", "-d", branch, check=False)
+    # 번호가 바뀐 채 올라간 가지는 `-d` 가 거절한다. 되살릴 길로 남겨 두고 알리기만 한다.
+    gone = _git(root, "branch", "-d", branch, check=False)[0] == 0
     _usage_log(root, f"remove {wt}")
-    print(f"[removed] {wt} ({branch})")
+    print(f"[removed] {wt} ({branch}{'' if gone else ' — 가지는 남김'})")
 
 
 def _untracked_files(wt: Path) -> list[str]:
@@ -452,6 +476,10 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_sync)
     cl = sub.add_parser("cleanup", help="세션 worktree 정리 (기본 dry-run)")
     cl.add_argument("--remove", action="store_true")
+    cl.add_argument("--min-idle-hours", type=float, default=24,
+                    help="마지막 git 움직임이 이 시간 안이면 남긴다(기본 24)")
+    cl.add_argument("--discard-ignored", action="store_true",
+                    help="git 이 관리하지 않는 파일(사진 등)이 있어도 지운다 — 목록을 확인한 뒤에만")
     cl.add_argument("--force-path", default=None)
     cl.add_argument("--yes", action="store_true")
     cl.set_defaults(fn=cmd_cleanup)
