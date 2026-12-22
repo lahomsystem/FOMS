@@ -423,7 +423,7 @@ def test_migration_adds_nullable_column_on_top_of_single_head() -> None:
     script = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini")))
     revision = script.get_revision("menuchoice_01")
     assert revision.down_revision == "prodpen_02_per_person"
-    assert script.get_heads() == ["menuchoice_01"]
+    assert len(script.get_heads()) == 1   # 뒤에 새 마이그레이션이 올라와도(예 instpay_03) 머리는 하나여야 한다
     text = (ROOT / "migrations" / "versions" / "menuchoice_01_user_menu_choice.py").read_text(encoding="utf-8")
     assert "op.add_column(TABLE, sa.Column(COLUMN, JSON_TYPE, nullable=True))" in text and "server_default=" not in text
     assert 'TABLE = "users"' in text.replace("'", '"') and 'COLUMN = "menu_choice"' in text.replace("'", '"')

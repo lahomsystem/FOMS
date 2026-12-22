@@ -1325,6 +1325,16 @@
       "policy_id": "INSTALLER_PAY_WRITE",
       "rule": "/api/installer-pay/entries/<int:entry_id>/void"
     },
+    "installer_pay_api.create_tick": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/ticks"
+    },
+    "installer_pay_api.void_tick": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/ticks/<int:tick_id>/void"
+    },
     "sales_commission_api.cancel_closing": {
       "mode": "guard",
       "policy_id": "SALES_COMMISSION_WRITE",
