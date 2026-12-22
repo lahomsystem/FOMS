@@ -85,7 +85,10 @@ def test_AS_주문_인쇄는_AS_장이_먼저_내용만이면_AS_내용_줄(clie
     _make_as_order(order, files=_AS_TWO, content="문짝 틀어짐")
     html = client.get(PRINT_URL.format(id=order.id)).get_data(as_text=True)
     assert html.index("AS 도면 1 / 2") < html.index("도면 1 / 2 · 거실장")  # AS 장이 종이 앞쪽
-    assert "AS 도면 2장" in html and "data-foms-print-as" not in html
+    assert "AS 도면 2장" in html and "AS 내용 · 문짝 틀어짐</p>" in html  # AS 도면이 있어도 내용이 찍힌다(사장님 2026-12-22 "종이에도 넣기")
+    drawn = _seed_order()
+    _make_as_order(drawn, files=_AS_TWO)
+    assert "data-foms-print-as" not in client.get(PRINT_URL.format(id=drawn.id)).get_data(as_text=True)  # 도면만 있고 내용이 없으면 줄도 없다
 
     plain = _seed_order()
     _make_as_order(plain, content="문짝 틀어짐")
