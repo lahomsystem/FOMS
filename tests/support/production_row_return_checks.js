@@ -34,7 +34,7 @@ function load(pathname, search, rowTop) {
     addEventListener: (n, f) => { page.on[n] = f; },
   };
   const win = { sessionStorage: storage, location: { pathname, search, origin: 'http://x' }, setTimeout: (f, ms) => { if (ms < 1000) { f(); } }, addEventListener: () => {},
-    requestAnimationFrame: (f) => f(), scrollBy: (x, y) => { page.scrolled += y; page.top -= y; } };
+    requestAnimationFrame: (f) => f(), scrollBy: (o) => { if (o.behavior !== 'instant') { throw new Error('미끄러지면 안 된다'); } page.scrolled += o.top; page.top -= o.top; } };
   vm.runInNewContext(code, { window: win, document: doc, URL, Date, JSON, Math, performance: undefined });
   page.press = () => page.on.click({ target: link, button: 0, preventDefault: () => {} });
   page.opening = () => set.has('is-opening');

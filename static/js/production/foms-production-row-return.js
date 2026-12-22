@@ -103,7 +103,7 @@
     function go() {
       if (touched || !document.contains(a)) { return; }
       var off = (a.closest(ROW) || a).getBoundingClientRect().top - rec.top;
-      if (Math.abs(off) > 1) { window.scrollBy(0, off); }
+      if (Math.abs(off) > 1) { window.scrollBy({ top: off, left: 0, behavior: 'instant' }); } // 부트스트랩 :root 가 smooth 라 그냥 굴리면 아래쪽 줄까지 1 ~ 2초를 미끄러진다
     }
     go();
     // 위쪽 줄이 진짜 키로 커지거나 글꼴 · 띠가 늦게 앉으면 다시 맞춘다. 그사이 사람이 손대면 그만둔다.
