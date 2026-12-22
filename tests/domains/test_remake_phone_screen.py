@@ -159,3 +159,41 @@ def test_open_remake_hides_complete_prep_on_site_detail(app) -> None:
     assert 'data-action="openCompleteGate"' not in _detail({**BASE, "remake": OPEN_RM}, True)
     assert 'data-action="openCompleteGate"' in _detail({**BASE, "remake": None}, True)  # 대조군: 재시공 없음
     assert 'data-action="openCompleteGate"' in _detail({**BASE, "remake": OPEN_RM}, False)  # 대조군: 스위치 꺼짐
+
+
+def test_old_phone_list_hides_complete_prep_while_remake_is_open(app, client, monkeypatch) -> None:
+    """옛 폰 목록(mobile_queue) · PC 표 · 태블릿 작업 화면도 열린 재시공 집은 상태만 보이고, 재방문 날부터 [시공 완료]만 둔다."""
+    import datetime
+    import re
+
+    from foms.services.datetime_kst import get_today_kst
+    from tests.domains.test_construction_dashboard_mobile import _login_plain_admin
+
+    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
+    monkeypatch.setenv("FOMS_REMAKE_ENABLED", "true")
+    user = _login_plain_admin(client)
+    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
+    today = get_today_kst()
+    later = (today + datetime.timedelta(days=5)).isoformat()
+
+    pc_acts: list[set] = []
+
+    def actions(oid):
+        body = client.get(f"/erp/construction/dashboard?view=list&focus_order={oid}").get_data(as_text=True)
+        phone = body[body.index("erp-construction-mobile-v2"):body.index('foms-construction-legacy-queue')]
+        pc = body[body.index('foms-construction-legacy-queue'):body.index('class="foms-construction-workmode"')]
+        tablet = body[body.index('class="foms-construction-workmode"'):]
+        names = r'(startConstruction|openCompleteGate|completeConstruction|constructionFail|openAsAcceptModal)'
+        assert "foms-queue-card-v2" in phone
+        pc_acts.append(set(re.findall(rf'data-action="{names}"', pc)))
+        return (set(re.findall(rf'data-action="{names}"', phone)), phone,
+                set(re.findall(rf'class="foms-cwork-[^>]*data-action="{names}"', tablet)), tablet)
+
+    phone_acts, phone, tablet_acts, tablet = actions(_remake_order(today.isoformat(), later))
+    assert phone_acts == set() and "재시공 중" in phone
+    assert tablet_acts == set() and "재시공 중이에요" in tablet and "data-cwork-fail data-order-id" not in tablet
+    phone_acts, _, tablet_acts, _ = actions(_remake_order(today.isoformat(), today.isoformat()))
+    assert phone_acts == {"completeConstruction"} and tablet_acts == {"openCompleteGate"}
+    phone_acts, _, tablet_acts, _ = actions(_remake_order(today.isoformat(), later, remake_status="DONE"))
+    assert phone_acts and phone_acts != {"completeConstruction"} and "openAsAcceptModal" in tablet_acts
+    assert pc_acts[:2] == [set(), {"completeConstruction"}] and pc_acts[2]
