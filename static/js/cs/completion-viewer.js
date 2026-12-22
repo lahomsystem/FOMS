@@ -119,7 +119,7 @@
 
   function dateWord(order, kind) {
     if (kind === 'as') return (order.as_visit_date ? String(order.as_visit_date).slice(5, 10) : '날짜 미정') + ' AS';
-    return (order.construction_iso ? order.construction_iso.slice(5, 10) : '날짜 미정') + ' 시공';
+    return (order.construction_iso ? order.construction_iso.slice(5, 10) : '날짜 미정') + ' ' + (order.visit_word || '시공');
   }
 
   function paint() {
