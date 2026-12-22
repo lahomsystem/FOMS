@@ -52,6 +52,7 @@ from foms.services.integrations.naver_commerce.client import (  # noqa: E402
     NaverCommerceClient,
 )
 from foms.services.integrations.naver_commerce.settle_sync import (  # noqa: E402
+    SETTLE_SYNC_SKIPPED_LOCKED,
     run_settle_sync,
 )
 from foms.services.loop_heartbeat import (  # noqa: E402
@@ -165,15 +166,17 @@ def records_day(result: dict) -> bool:
     반환됐다는 사실만으로 오늘 몫을 닫으면 05:31 일시 장애 한 번이 그날 동기화를 통째로 지운다
     (브리프 T3: 성공 시 기록, 실패 시 다음 tick 재시도). ``ABORTED_QUOTA`` 는 쿼터가 바닥난 것이라
     창 안 재시도가 헛돌고 쿼터만 더 깎으니 기록한다. FAILED 는 coverage 를 안 밀어 F-07(OK 뒤 OK)을
-    되살리지 않고, 재시도 상한은 창 길이(창/tick 회)다.
+    되살리지 않고, 재시도 상한은 창 길이(창/tick 회)다. 다른 곳(화면의 [지금 동기화])이 돌고 있어
+    건너뛴(``SKIPPED_LOCKED``) 것도 기록하지 않는다 — 그쪽이 실패로 끝나면 오늘 몫이 통째로 비기 때문이다.
+    건너뛰기는 호출 0회라 다음 tick 재시도가 쿼터를 깎지 않는다.
 
     Args:
         result: ``run_settle_sync`` 반환 dict.
 
     Returns:
-        ``status`` 가 ``FAILED`` 가 아니면 True.
+        ``status`` 가 ``FAILED`` · ``SKIPPED_LOCKED`` 가 아니면 True.
     """
-    return result.get("status") != "FAILED"
+    return result.get("status") not in ("FAILED", SETTLE_SYNC_SKIPPED_LOCKED)
 
 
 def parse_backfill_from(value: Optional[str]) -> Optional[date]:

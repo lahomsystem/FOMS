@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import logging
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -46,6 +47,7 @@ from sqlalchemy.orm import Session
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.integrations.naver_commerce.backfill import CALL_INTERVAL_SECONDS
 from foms.services.integrations.naver_commerce.client import DEFAULT_SETTLE_PERIOD_TYPE
+from foms.services.integrations.naver_commerce.settle_sync_lock import settle_sync_lock
 from models import (
     NAVER_SETTLE_CHANNEL_DEFAULT,
     NAVER_SETTLE_RUN_TRIGGERS,
@@ -64,6 +66,11 @@ logger = logging.getLogger(__name__)
 #: 정산 동기화 상태(워터마크)를 담는 ``SystemSetting`` 키. 주문 수집 워터마크
 #: (``naver_sync_watermark``)·백필 상태(``naver_backfill_state``)와 **다른 행**이다.
 SETTING_KEY = "naver_settle_sync_state"
+
+#: 다른 정산 동기화가 돌고 있어 건너뛴 실행의 상태. 이력 행을 만들지 않으므로 DB 상태 집합
+#: (``NAVER_SETTLE_RUN_STATUSES``)에는 없고 반환 dict 에만 실린다.
+SETTLE_SYNC_SKIPPED_LOCKED = "SKIPPED_LOCKED"
+SETTLE_SYNC_SKIPPED_MESSAGE = "이미 다른 곳에서 정산 동기화가 돌고 있어 건너뛰었습니다."
 
 #: 기본 구간: 오늘에서 이만큼 뒤로.
 DEFAULT_ROLLING_DAYS = 30
@@ -867,11 +874,18 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
     ctx = _SyncContext(session=session, client=client, today=today, channel=channel,
                        trigger=trigger, backfill=backfill_from is not None,
                        dry_run=bool(dry_run), sleep=sleep, now=now_utc_naive())
-    if hasattr(client, "last_quota_limit_header"):
-        # 지난 호출의 관측값이 남아 있으면 첫 호출부터 중단으로 오판한다.
-        client.last_quota_limit_header = None
-    _open_run(ctx, scope=scope, actor_user_id=actor_user_id)
-    return _drive(ctx, start=start, end=end, scope=scope, backfill_from=backfill_from)
+    # 같은 날짜 행을 지우고 다시 넣는 실행이 둘 겹치면 행이 두 벌 들어간다 — 하나만 돌린다.
+    # dry_run 은 아무것도 쓰지 않으니 잠그지 않는다.
+    with (nullcontext(True) if ctx.dry_run else settle_sync_lock(session)) as acquired:
+        if not acquired:
+            logger.info("[NAVER][정산] 다른 곳에서 정산 동기화가 돌고 있어 이번 실행은 건너뜁니다 (trigger=%s)", trigger)
+            return {"ok": False, "status": SETTLE_SYNC_SKIPPED_LOCKED, "run_id": None, "dry_run": False,
+                    "scope": scope, "stats": {}, "error": SETTLE_SYNC_SKIPPED_MESSAGE}
+        if hasattr(client, "last_quota_limit_header"):
+            # 지난 호출의 관측값이 남아 있으면 첫 호출부터 중단으로 오판한다.
+            client.last_quota_limit_header = None
+        _open_run(ctx, scope=scope, actor_user_id=actor_user_id)
+        return _drive(ctx, start=start, end=end, scope=scope, backfill_from=backfill_from)
 
 
 def _drive(ctx: _SyncContext, *, start: date, end: date, scope: dict,
@@ -1028,6 +1042,8 @@ __all__ = [
     "MATCHABLE_PRODUCT_ORDER_TYPE",
     "PARTITION_TOTAL_ATTR",
     "SETTING_KEY",
+    "SETTLE_SYNC_SKIPPED_LOCKED",
+    "SETTLE_SYNC_SKIPPED_MESSAGE",
     "VAT_FINAL_DAY",
     "SettleSyncQuotaAborted",
     "apply_matching",
