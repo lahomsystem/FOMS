@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from foms.services.orders.as_content_text import as_reception_text
+from foms.services.orders.as_content_text import as_reception_text, without_money
 from foms.services.orders.as_drawing import as_drawing_files
 from foms.services.orders.schedule_row_kind import is_as_status
 from foms.services.production.lang import KO, t
@@ -37,6 +37,6 @@ def as_row_fields(order: Any, sd: Mapping, office_atts: list | None = None) -> d
         return {'is_as': False}
     count = len(office_atts or []) + len(as_drawing_files(sd))
     # 접수 내용 — 메모는 입금 · 금액 글이 섞여 공장에 안 보인다(12-22 시안 ①)
-    content = as_reception_text(sd if isinstance(sd, dict) else dict(sd or {})) if not count else ''
+    content = without_money(as_reception_text(sd if isinstance(sd, dict) else dict(sd or {}))) if not count else ''
     return {'is_as': True, 'as_drawing_count': count, 'as_content': content,
             'drawing_label': as_drawing_label(count, content)}
