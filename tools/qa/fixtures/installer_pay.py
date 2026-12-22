@@ -37,6 +37,7 @@ def seed(ctx: Any) -> None:
     mv._default_distance_reader = lambda db_, orders, origin_key: {o.id: _Reading(12_000) for o in orders}
 
     settings = {
+        "phone_level": "all",   # 처음 값은 안 보임 — 폰 화면 확인을 위해 켜 둔다
         "price_versions": [{
             "effective_date": "2026-01-01",
             "rates": {"붙박이장": 11_000, "하프장": 13_000},

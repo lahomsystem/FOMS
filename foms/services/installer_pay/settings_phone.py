@@ -1,4 +1,4 @@
-"""설치 시공비 설정 중 '기사님 폰' 칸 두 개 — 보일 범위(phone_visibility)와 사무실 전화(office_phone).
+"""설치 시공비 설정 중 '기사님 폰' 칸 — 보일 범위(phone_level)와 사무실 전화(office_phone).
 
 ``settings.py`` 가 500줄 래칫에 가까워 검사 · 정리만 여기로 뺐다. 틀린 값은 :class:`ValueError` 로 알리고,
 ``settings.py`` 가 화면에 보일 거부 이유로 바꿔 던진다.
@@ -8,17 +8,26 @@ from __future__ import annotations
 import re
 from typing import Any
 
-#: 기사님 폰에 보일 범위 — basic = 한 일 · 금액만, all = 전부(처음 값).
-PHONE_VISIBILITY_VALUES: tuple[str, ...] = ("basic", "all")
-DEFAULT_PHONE_VISIBILITY = "all"
+#: 기사님 폰에 보일 범위 — hidden = 안 보임(처음 값, 사장님 12-22 "기사들 시공비 못보게 막아"), basic = 한 일 · 금액만, all = 전부.
+#: 저장 칸은 ``phone_level`` 이다. 옛 칸 ``phone_visibility`` 는 처음부터 '전부'로 저장돼 있어 읽지 않는다
+#: — 새 칸이 비어 있으면 안 보임이라, 회계 담당이 다시 켜기 전까지 모두 막힌다.
+PHONE_HIDDEN = "hidden"
+PHONE_LEVEL_VALUES: tuple[str, ...] = (PHONE_HIDDEN, "basic", "all")
+MSG_PHONE_HIDDEN = "지금은 폰에서 시공비를 볼 수 없습니다. 궁금한 점은 사무실에 말씀해 주세요."
 OFFICE_PHONE_MAX = 20
 _PHONE_RE = re.compile(r"^[0-9\- ]*$")
 
 
-def clean_phone_visibility(value: Any) -> str:
-    """``basic`` | ``all``. 엉뚱한 값은 처음 값(``all``)으로 둔다."""
+def clean_phone_level(value: Any) -> str:
+    """``hidden`` | ``basic`` | ``all``. 비었거나 엉뚱한 값은 막는 쪽(``hidden``)으로 둔다."""
     text = str(value if value is not None else "").strip().lower()
-    return text if text in PHONE_VISIBILITY_VALUES else DEFAULT_PHONE_VISIBILITY
+    return text if text in PHONE_LEVEL_VALUES else PHONE_HIDDEN
+
+
+def phone_is_hidden(settings: Any) -> bool:
+    """시공비 설정 값이 기사님 폰을 막아 둔 상태인지. 폰 화면 · 홈 칸 · 서랍 · 문의 · 답 알림이 같이 쓰는 정본."""
+    level = settings.get("phone_level") if isinstance(settings, dict) else None
+    return clean_phone_level(level) == PHONE_HIDDEN
 
 
 def clean_office_phone(value: Any) -> str:
@@ -46,7 +55,7 @@ def clean_phone_fields(payload: dict[str, Any], previous: dict[str, Any]) -> dic
     """폰 칸 셋 — 화면이 안 보낸 칸은 저장돼 있던 값을 지킨다(없으면 처음 값). 전화가 어긋나면 ``ValueError``."""
     def pick(key: str, fallback: Any) -> Any:
         return payload[key] if key in payload else previous.get(key, fallback)
-    return {"phone_visibility": clean_phone_visibility(pick("phone_visibility", DEFAULT_PHONE_VISIBILITY)),
+    return {"phone_level": clean_phone_level(pick("phone_level", PHONE_HIDDEN)),
             "office_phone": clean_office_phone(pick("office_phone", "")),
             "pay_day": clean_pay_day(pick("pay_day", None))}
 

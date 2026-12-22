@@ -38,6 +38,7 @@ DENIED = [("VIEWER", None), ("MANAGER", "CS"), ("STAFF", "SALES"), ("STAFF", "CO
 
 def settings_payload(rate=RATE, *, user_id=None):
     return {
+        "phone_level": "all",   # 처음 값은 안 보임 — 폰 시험을 위해 켜 둔다
         "price_versions": [{"effective_date": "2031-01-01", "rates": {"붙박이장": rate}}],
         "category_rules": [{"contains": "붙박이", "category": "붙박이장"}],
         "workers": [{"name": "가가", "aliases": [], "tax_type": "NONE", "user_id": user_id},

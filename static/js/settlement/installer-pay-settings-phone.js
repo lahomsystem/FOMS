@@ -1,7 +1,7 @@
 /**
  * 정산 대시보드 · 탭 "설치 시공비" — 설정 화면의 ⑥ 기사님 폰에 보일 범위(시안 ⑦ pc7 · installer-pay-dashboard.html 467~477).
  *
- * 칸 세 개 — 보일 범위(phone_visibility: basic | all) · 사무실 전화번호(office_phone) · 돈 드리는 날(pay_day: 1~31 또는 비움).
+ * 칸 세 개 — 보일 범위(phone_level: hidden | basic | all) · 사무실 전화번호(office_phone) · 돈 드리는 날(pay_day: 1~31 또는 비움).
  * 따로 저장하지 않는다: 이 칸 묶음의 [저장] 은 설정 화면의 저장(installer-pay-settings.js)을 그대로 부르고(data-ip-save),
  * 세 칸의 값은 collectSettingsForm 이 P.collectPhone 으로 가져가 설정 한 벌에 실어 보낸다.
  * 전화번호가 틀리면 서버가 400 과 한글 안내를 주고, 설정 화면이 그 글을 그대로 보인다.
@@ -16,12 +16,16 @@
   var DAY_ASK = '돈 드리는 날은 1일부터 31일까지 숫자로 적어 주세요.';
 
   // 시안 470~473 — no 가 true 인 줄은 그 범위에서 안 보이는 것(줄 그어 표시).
+  // '안 보임'은 사장님 12-22 지시로 더한 처음 값이다.
   var LEVELS = [
+    { value: 'hidden', title: '안 보임', items: [
+      ["기사님 폰에서 '내 시공비' 화면과 홈의 금액 칸이 사라집니다"], ['문의와 문의 답 알림도 멈춥니다'],
+      ['이 정산 화면은 그대로입니다']] },
     { value: 'basic', title: '한 일 · 금액만', items: [
       ['날짜별로 한 일(제품 · 주문 번호 · 자수)'], ['줄마다 금액 · 이번 달 합계 · 받으실 돈'],
       ['1자 단가', true], ['같이 시공 나누기 전 자수(÷ 몇 명)', true], ['소득세 · 지방소득세 · 부가세 줄', true]] },
     { value: 'all', title: '전부', items: [
-      ['왼쪽 것 모두'], ['1자 단가'], ['같이 시공 나누기 전 자수와 내 몫'], ['세금 줄(소득세 · 지방소득세 · 부가세)']] },
+      ["'한 일 · 금액만'에 있는 것 모두"], ['1자 단가'], ['같이 시공 나누기 전 자수와 내 몫'], ['세금 줄(소득세 · 지방소득세 · 부가세)']] },
   ];
 
   function levelOption(lv, current) {
@@ -42,9 +46,9 @@
 
   P.buildPhoneBox = function (settings) {
     var s = settings || {};
-    var current = s.phone_visibility === 'basic' ? 'basic' : 'all';
+    var current = s.phone_level === 'basic' || s.phone_level === 'all' ? s.phone_level : 'hidden';
     var box = S.box('⑥ 기사님 폰에 보일 범위',
-      "기사님이 폰 '내 시공비'에서 볼 수 있는 범위입니다. 마감 전에도 숫자는 늘 보입니다. 모든 기사님에게 똑같이 적용됩니다.",
+      "기사님이 폰 '내 시공비'에서 볼 수 있는 범위입니다. '안 보임'이 아니면 마감 전에도 숫자가 보입니다. 모든 기사님에게 똑같이 적용됩니다.",
       's-ip-set-box--wide s-ip-ph');
     box.setAttribute('data-ip-phone-box', '1');
 
@@ -79,7 +83,7 @@
       day = /^\d{1,2}$/.test(dayText) ? parseInt(dayText, 10) : NaN;
       if (!(day >= 1 && day <= 31)) throw new Error(DAY_ASK);
     }
-    return { phone_visibility: pick ? pick.value : 'all', office_phone: S.val(box, 'data-ip-phone'), pay_day: day };
+    return { phone_level: pick ? pick.value : 'hidden', office_phone: S.val(box, 'data-ip-phone'), pay_day: day };
   };
 
   P.settingsPhone = true;

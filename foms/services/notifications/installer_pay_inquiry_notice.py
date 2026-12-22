@@ -14,6 +14,8 @@ import logging
 from typing import Any, List
 
 from foms.services.installer_pay.inquiries import REASONS
+from foms.services.installer_pay.phone_view import settings_value
+from foms.services.installer_pay.settings_phone import phone_is_hidden
 from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.installer_notice_text import (
     TITLE_PAY_ANSWERED,
@@ -92,7 +94,7 @@ def notify_inquiry_answered(db: Any, inquiry: Any, actor_user_id: Any = None) ->
     """
     try:
         uid = getattr(inquiry, "user_id", None)
-        if not uid:
+        if not uid or phone_is_hidden(settings_value(db)):   # 폰을 막아 두었으면 눌러도 볼 것이 없다
             return 0
         actor = actor_user_id if actor_user_id is not None else getattr(inquiry, "answered_by", None)
         row = Notification(notification_type=TYPE_PAY_ANSWERED, target_type="USER", target_user_id=int(uid),

@@ -30,7 +30,8 @@ from foms.services.notifications.installer_pay_inquiry_notice import notify_inqu
 from foms.services.notifications.link_target import KNOWN_TYPES, notification_target
 from foms.services.notifications.muted_teams import push_exempt
 from foms.services.notifications.type_catalog import DEFAULT_P1_TYPES
-from models import Notification, NotificationPushSubscription, NotificationUserState, User
+from foms.services.installer_pay.settings import SETTINGS_KEY
+from models import Notification, NotificationPushSubscription, NotificationUserState, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 from tests.support.session_login import login_user
 
@@ -71,6 +72,12 @@ def _user(name: str, team: str, role: str = "STAFF", active: bool = True) -> Use
 def _sub(user: User) -> None:
     db_session.add(NotificationPushSubscription(user_id=user.id, endpoint=f"https://push.example/{user.id}",
                                                 p256dh="p", auth="a"))
+    db_session.commit()
+
+
+def _phone_open(level: str = "all") -> None:
+    """설정 ⑥ 기사님 폰에 보일 범위 — 처음 값은 안 보임이라 답 알림을 보려면 켜야 한다."""
+    db_session.add(SystemSetting(setting_key=SETTINGS_KEY, setting_value={"workers": [], "phone_level": level}, version=1))
     db_session.commit()
 
 
@@ -172,6 +179,7 @@ def test_문의_알림이_깨져도_문의는_그대로고_0을_돌려준다(app
 # ── 답 알림: 그 기사님에게만, 시공팀이라도 푸시는 간다 ────────────────────────────────
 
 def test_답_알림은_그_기사님_폰으로만_가고_목록_배지에는_안_보인다(app, client, phone) -> None:
+    _phone_open()
     crew, other = _user(CREW, "CONSTRUCTION"), _user("가짜이도윤", "CONSTRUCTION")
     desk = _user("가짜회계", "ACCOUNTING")
     for user in (crew, other, desk):
@@ -202,6 +210,7 @@ def test_답_알림은_그_기사님_폰으로만_가고_목록_배지에는_안
 
 
 def test_시공팀은_알림_열기_주소를_못_지나므로_푸시가_시공비_화면을_바로_가리킨다(app, client, phone) -> None:
+    _phone_open()
     crew = _user(CREW, "CONSTRUCTION")
     notify_inquiry_answered(db_session, _inquiry(crew), None)
     (row,) = _rows(ANSWERED)

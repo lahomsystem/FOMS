@@ -106,7 +106,7 @@
 .foms-settle .s-ip-region .s-ip-set-acts { margin-top: 8px; }
 
 /* ── ⑥ 기사님 폰에 보일 범위(시안 ⑦ pc7 · installer-pay-dashboard.html 179~184 · 207~210) ── */
-.foms-settle .s-ip-ph-lvl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.foms-settle .s-ip-ph-lvl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 .foms-settle .s-ip-ph-opt {
   display: block; padding: 14px 16px; border: 2px solid var(--ip-line); border-radius: 10px; background: var(--ip-base); cursor: pointer;
 }

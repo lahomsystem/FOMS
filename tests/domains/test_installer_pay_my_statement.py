@@ -72,7 +72,7 @@ def _settings(workers: list[dict]) -> None:
     if row is None:
         row = SystemSetting(setting_key=SETTINGS_KEY, description="설치 시공비 설정", version=1)
         db_session.add(row)
-    row.setting_value = {"workers": workers}
+    row.setting_value = {"workers": workers, "phone_level": "all"}
     db_session.commit()
     from foms.web.installer_pay import reset_linked_cache_for_tests
 
