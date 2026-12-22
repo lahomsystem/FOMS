@@ -36,7 +36,9 @@
         <div>완료<b>{{ d.done_md }}</b></div>
       </div>
       {% if d.avail %}<div class="asi-avail">방문 가능 · {{ d.avail }}</div>{% endif %}
+      {% if d.as_main.main %}<div class="asi-avail">본 시공자 · <b>{{ d.as_main.main }}</b></div>{% endif %}
       <div class="asi-avail">AS 기사 · <b>{{ d.workers }}</b></div>
+      {% if d.as_main.history %}<div class="asi-hist">시공자 이력 · {{ d.as_main.history }}</div>{% endif %}
       {% if d.drift %}<div class="asi-drift">{{ d.drift }}</div>{% endif %}
     </div>
 

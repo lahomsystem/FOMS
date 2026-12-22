@@ -24,6 +24,7 @@ from foms.services.as_content_safety import as_content_html_to_text, sanitize_as
 from foms.services.orders.as_availability import as_availability_label
 from foms.services.orders.as_cycle_view import project_as_cycle_row
 from foms.services.orders.as_installer_done import installer_done_entry
+from foms.services.shipment.main_installers import main_names
 from foms.services.orders.as_log import build_as_timeline_view
 from foms.services.orders.as_round_visit import round_visit_date
 from foms.services.orders.order_mutation_policy import user_can_read_order
@@ -954,6 +955,8 @@ def apply_as_dashboard_row_display_fields(rows, db, *, mobile_v2_active, viewer=
         # 잔존 날짜 삭제 / 새 접수)를 가르는 근거라 행 dict 에 반드시 실려야 한다.
         for _cycle_key, _cycle_val in project_as_cycle_row(r.structured_data).items():
             setattr(r, _cycle_key, _cycle_val)
+        # 본 시공자(AS 접수 전 시공자 칸) — 카드 · 자세히 · 재접수 시트가 같은 값을 읽는다(설계서 2026-12-22 §5.1). AS 기사 = 지금 시공자 칸(construction_workers).
+        r.as_main_names = main_names(r.structured_data)
         # 기사님이 직접 끝낸 건이면 완료일 칸 아래 "○○ 처리" 글에 쓸 이름(사무실 완료는 빈 값).
         r.as_done_by = str((installer_done_entry(r.structured_data) or {}).get("by") or "").strip()
     record_phase("rd_loop", (time.perf_counter() - _t_loop0) * 1000)

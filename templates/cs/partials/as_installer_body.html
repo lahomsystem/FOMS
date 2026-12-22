@@ -1,7 +1,7 @@
 {# AS 담당 기사님 폰 AS 탭 — 시안 docs/design/mockups/mobile-as-installer-tab.html 10판
    (목록 376~567행 · 판정 창 928~942행). 목록 줄은 /api/as/installer-board 값으로 as-installer-board.js 가 그린다.
    상세는 /erp/as/installer-detail/<id> 조각(as_installer_detail.html). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-installer.css') }}?v=20261219a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-installer.css') }}?v=20261222a">
 <div class="erp-pro erp-mobile-shell erp-as-installer" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
      data-asi-root data-asi-board="{{ board|tojson|forceescape }}">
   {% if erp_mobile_v2_enabled %}{% include 'partials/shared/erp_mobile_shell.html' %}{% endif %}

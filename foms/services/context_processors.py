@@ -29,6 +29,7 @@ from foms.services.common.release_watch import public_release_id
 from foms.services.common.menu_choice import MENU_LABELS, visible_menu_ids_for_current_user
 from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
+from foms.services.orders.order_as_owner_view import order_as_owner_view
 from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.web.auth import ROLES
 from foms.services.orders.status_constants import BULK_ACTION_STATUS, STATUS
@@ -318,6 +319,7 @@ def utility_processor() -> dict[str, Any]:
         "parse_json_string": parse_json_string,
         "foms_manager_name_options": manager_name_options,
         "foms_orderer_select_options": orderer_select_options,
+        "foms_order_as_owner_view": order_as_owner_view,
     }
 
 

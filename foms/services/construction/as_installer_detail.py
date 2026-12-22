@@ -24,6 +24,7 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import mid_thumb_url
 from foms.services.orders import as_drawing
+from foms.services.orders.as_assignees import build_history_line
 from foms.services.orders.as_availability import as_availability_label
 from foms.services.orders.as_log import AS_VERDICT_LABELS, current_as_cycle_id, current_as_round, decorate_entry
 from foms.services.shipment.main_installers import main_names
@@ -261,6 +262,15 @@ def _billing(sd: dict) -> dict:
         kind, {"kind": "plan", "text": "미정"})
 
 
+def _main_and_history(sd: dict) -> dict:
+    """본 시공자와 시공자 이력 한 줄 — AS 차수가 하나도 없으면 빈 값(화면이 아무것도 더하지 않는다)."""
+    lifecycle = sd.get("as_lifecycle")
+    cycles = lifecycle.get("cycles") if isinstance(lifecycle, dict) else None
+    if not isinstance(cycles, list) or not any(isinstance(c, dict) for c in cycles):
+        return {"main": "", "history": ""}
+    return {"main": ", ".join(main_names(sd)) or "미정", "history": build_history_line(sd)}
+
+
 def build_installer_detail(order: Any, user: Any, today: datetime.date, attachments: list | None = None, *,
                            db: Any = None) -> dict:
     """상세 한 건 값.
@@ -298,6 +308,7 @@ def build_installer_detail(order: Any, user: Any, today: datetime.date, attachme
         "done_md": _md(getattr(order, "as_completed_date", None)) or "-",
         "avail": as_availability_label(avail).replace("·", " · "),
         "workers": ", ".join(workers) or "미정",
+        "as_main": _main_and_history(sd),
         "drift": _drift_text(sd, db, user),
         "content_html": sanitize_as_content_html(_shipment(sd).get("as_content")),
         "tabs": [{"key": k, "label": label, "count": n} for k, label, n in tabs],

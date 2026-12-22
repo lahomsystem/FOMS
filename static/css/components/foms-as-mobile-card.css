@@ -1505,3 +1505,16 @@
     transform: translateY(-50%); /* 오른쪽 끝에 붙여 왼쪽으로만 넓힌다 — 화면 밖으로 나가 가로 굴림이 생기지 않게 */
   }
 }
+
+/* 본 시공자 · 시공자 이력 한 줄 — AS 탭 카드 · 자세히(설계서 2026-12-22 §5.1) */
+.erp-as-main-installer,
+.erp-as-history-line {
+  font-size: calc(13px * var(--foms-fs, 1));
+  overflow-wrap: anywhere;
+}
+.erp-as-history-line {
+  color: var(--foms-text-muted, #5b6472);
+}
+.erp-as-mobile-card__workers {
+  flex-wrap: wrap;
+}

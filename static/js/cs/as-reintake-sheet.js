@@ -68,6 +68,10 @@
     if (data.prevCompleted) when.push(data.prevCompleted + ' 완료');
     if (head || when.length) lines.push([head, when.join(' · ')].filter(Boolean).join(' · '));
     if (data.prevBilling) lines.push('비용 ' + data.prevBilling);
+    if (data.asMainNames || data.asAssigneeNames) {
+      lines.push('본 시공자 ' + (data.asMainNames || '미정') + ' · AS 기사 ' + (data.asAssigneeNames || '미정'));
+    }
+    if (data.asHistoryLine) lines.push('시공자 이력 ' + data.asHistoryLine);
     return lines;
   }
 
