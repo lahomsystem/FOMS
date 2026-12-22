@@ -7,12 +7,16 @@ AS 도면은 두 곳에 있다 — 사무실이 올린 첨부(``as_visit_drawing
 """
 from __future__ import annotations
 
+import datetime
 from typing import Any, Mapping
 
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.as_content_text import as_reception_text
 from foms.services.orders.as_drawing import as_drawing_files
-from foms.services.orders.schedule_row_kind import is_as_status
+from foms.services.orders.schedule_row_kind import SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status
+from foms.services.production.ship_dates import due_day
+from foms.services.shipment_dashboard_helpers import extract_all_construction_dates, extract_as_visit_dates
+from foms.services.shipment_read_model import as_row_days
 
 _IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
 
@@ -32,6 +36,44 @@ def as_sheet_fields(order: Any, sd: Mapping, office_atts: list | None = None) ->
         return {'is_as': False, 'as_content': '', 'as_drawing_count': 0}
     content = as_reception_text(sd if isinstance(sd, dict) else dict(sd or {}))  # 접수 내용 — 메모는 입금 · 금액 글이 섞여 공장에 안 보인다(12-22 시안 ①)
     return {'is_as': True, 'as_content': content or '', 'as_drawing_count': len(office_atts or []) + len(as_drawing_files(sd))}
+
+
+def _day(text: Any) -> datetime.date | None:
+    try:
+        return datetime.date.fromisoformat(str(text)[:10])
+    except ValueError:
+        return None
+
+
+def as_sheet_day(order: Any, today: datetime.date) -> datetime.date | None:
+    """시트 · 인쇄 종이의 시공일 자리에 쓸 AS 날 — 생산 첫 화면 AS 줄이 서는 날(``as_row_days``)과 같다.
+
+    첫 화면은 '시공 내일 12/23'인데 시트는 '시공 미정'이던 것을 맞춘다(사장님 2026-12-22 "첫 화면과 똑같이 맞추기" · #6640).
+    날이 여럿이면 일반 주문과 같은 :func:`ship_dates.due_day` — 내일 이후 가장 가까운 날, 없으면 가장 늦은 날.
+
+    Args:
+        order: 주문(일정 줄 ``schedule_dates`` 를 읽는다 — AS 주문만 쿼리 +1).
+        today: KST 오늘.
+
+    Returns:
+        AS 날. AS 주문이 아니거나, AS 날이 없거나, 아직 안 끝난 본 시공일이 먼저면 ``None``(지금 글 그대로).
+    """
+    if not is_as_status(order):
+        return None
+    builds = {str(d)[:10] for d in extract_all_construction_dates(order)}
+    visits = set(as_row_days(order, builds | {str(d)[:10] for d in extract_as_visit_dates(order)}))
+    if not visits:
+        return None
+    main = set() if as_hides_main_flow(order, SHIPMENT_OPEN_STAGE_CODES) else builds
+    day = due_day(filter(None, map(_day, visits | main)), today)
+    return day if day is not None and day.isoformat() in visits else None
+
+
+def as_day_fields(day: datetime.date | None) -> dict[str, Any]:
+    """:func:`as_sheet_day` 의 날을 출고 칸(``ship_fields``) 위에 덮을 값 — 첫 화면 AS 줄과 같은 칸. 날이 없으면 빈 dict."""
+    if day is None:
+        return {}
+    return {'ship_days': [day], 'ship_due': day, 'build_day': day, 'ship_mark': None, 'structured_data': {}}
 
 
 def as_sheet_items(sd: Mapping, office_atts: list | None = None) -> list[dict[str, Any]]:
