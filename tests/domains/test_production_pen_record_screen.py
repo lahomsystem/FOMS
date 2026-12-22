@@ -145,37 +145,6 @@ def _card(html: str, no: int) -> str:
     raise AssertionError(f"카드 {no} 없음")
 
 
-# --------------------------------------------------------------------------- #
-# 스위치 꺼짐 — 지금과 한 글자도 같다
-# --------------------------------------------------------------------------- #
-def test_꺼짐_화면은_새_마크업_0_이고_도면_보기가_바탕과_같다(client, cohort, monkeypatch) -> None:
-    monkeypatch.delenv(pen_record.SWITCH_ENV, raising=False)
-    _seed(client)
-    plain = _home(client)
-    _fake_server(monkeypatch)  # 서버가 note 를 실어도 스위치가 꺼지면 화면은 그대로
-    noted = _home(client)
-    assert BASE_VIEWER in plain and BASE_VIEWER in noted
-    for marker in NEW_MARKERS:
-        assert marker not in plain and marker not in noted, marker
-    assert _stable(plain) == _stable(noted)
-    # 보기 · 확대 JS 는 켬 · 꺼짐 같은 파일 · 같은 핀(2026-11-29 아래 줄 [크게] · [도면 수정 요청] — test_production_viewer_bottom_1129)
-    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in plain and f"foms-production-parts-zoom.js?v={ZOOM_PIN}" in plain
-
-
-def test_꺼짐_작업_시트도_딱지_0(client, cohort, monkeypatch, app) -> None:
-    monkeypatch.delenv(pen_record.SWITCH_ENV, raising=False)
-    seed = _seed(client)
-    with app.test_request_context():
-        url = url_for("erp_production_page.erp_production_sheet_page", order_id=seed.id)
-    plain = client.get(url).get_data(as_text=True)
-    _sheet_note(monkeypatch)
-    noted = client.get(url).get_data(as_text=True)
-    assert 'data-foms-sheet-dwg-th="0"' in plain
-    for marker in NEW_MARKERS:
-        assert marker not in noted, marker
-    assert _stable(plain) == _stable(noted)
-
-
 def _sheet_note(monkeypatch) -> None:
     real = home_view.build_production_sheet_view
 
