@@ -21,6 +21,7 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional
 
+from foms.services.orders.as_cycle_status import AS_COMPLETED, cycle_status
 from foms.services.shipment.item_workers import clean_names, norm_name
 from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY, built_by_last_register, has_main
 
@@ -113,7 +114,6 @@ def note_assign_on_change(old_sd: Any, new_sd: Dict[str, Any], *, at: str, by_id
     cycle = next((c for c in _cycles(new_sd) if current_id and c.get("cycle_id") == current_id), None)
     if cycle is None:
         return False
-    from foms.services.orders.as_cycle_service import AS_COMPLETED, cycle_status  # 순환 import 피함
     if cycle_status(cycle) == AS_COMPLETED:  # 끝난 차수는 굳어 있다 — 그 뒤 바뀐 칸은 다음 접수 때 굳힌다
         return False
     return append_assignee(cycle, new_names, at=at, by_id=by_id, by=by, via=via)
@@ -125,7 +125,6 @@ def _open_current(sd: Any, cycle: Dict[str, Any]) -> bool:
     current_id = lifecycle.get("current_cycle_id") if isinstance(lifecycle, dict) else None
     if not current_id or cycle.get("cycle_id") != current_id:
         return False
-    from foms.services.orders.as_cycle_service import AS_COMPLETED, cycle_status  # 순환 import 피함
     return cycle_status(cycle) != AS_COMPLETED
 
 
