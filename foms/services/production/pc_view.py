@@ -149,7 +149,7 @@ def pc_due(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
     """
     build, more = _due_day(row, today)
     mark = row.get('ship_mark')
-    wish = wish_text(mark) if build is None else ''  # '희망 12/3' 글은 ship_dates 한 곳(답 200 — 늦음 글 · 작업 시트 · 인쇄지와 같은 글)
+    wish = wish_text(mark) if build is None else ''  # '희망 12/3' 글은 ship_dates 한 곳(답 200 — 늦음 글 · 작업 시트와 같은 글)
     if wish:
         return {'md': wish, 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None, 'wish': True}
     if build is None:

@@ -3,7 +3,7 @@
 옛 생산 보드 파일(``dashboard.py``)에 있던 것을 그대로 옮겼다(설계서 2026-11-27-production-legacy-board-removal §6-2).
 옛 보드(``/erp/production/dashboard``) · 옛 태블릿 옆 시트는 라우트째 지웠다(§0-1-3, 404).
 
-라우트는 ``home.py``(첫 화면 · 작업 시트 · 인쇄) · ``part_thumb.py``(도면 카드 작은 그림)가 더한다.
+라우트는 ``home.py``(첫 화면 · 작업 시트) · ``part_thumb.py``(도면 카드 작은 그림)가 더한다.
 ``foms/web/production/__init__.py`` 가 두 모듈을 import 해야 라우트가 붙는다.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ erp_production_page_bp.add_app_template_global(PRODUCTION_FINISHED_STAGE, 'PRODU
 
 
 # ── 생산 화면 영어 보기(설계서 2026-12-03-production-english §4-2 · §4-6) ──────────────────────────────────────────
-# 그 요청의 언어는 화면 라우트가 :func:`bind_production_lang` 으로 한 번 묶는다(묶지 않은 화면 · 다른 탭 화면 · 인쇄지는 늘 한글 —
+# 그 요청의 언어는 화면 라우트가 :func:`bind_production_lang` 으로 한 번 묶는다(묶지 않은 화면 · 다른 탭 화면은 늘 한글 —
 # 옮긴 화면만 영어). 틀은 전역 ``T('한글 글', 자리=값)`` 로 바꾼다 — 매크로 파일(``home_date_macros.html``)은 문맥 없이 import 되어
 # 라우트가 넘긴 값을 못 보므로, 라우트 값 대신 전역 함수 + 요청 묶음(``g`` — 칸은 :func:`~foms.services.production.lang.bind_lang`,
 # PC 도면 목록 API 도 같은 칸을 묶는다)으로 둔다(``production_nav_href`` 와 같은 꼴).

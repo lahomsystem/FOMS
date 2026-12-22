@@ -4,10 +4,10 @@
 묶음 파일 foms/services/auth/freelancer_screens/production.py, 거르기 한 곳 foms/services/production/home_scope.py.
 
 ① 읽기 길 전수(라우트 표 래칫) — 생산 화면 · 생산 API 의 모든 GET 길이 "허용+범위 / 거절" 로 적혀 있다. 새 길은 빨강.
-② 프리랜서 가 로 모든 허용 길(탭 다섯 × PC · 태블릿 · 폰, 조각, 판, 시트 · 인쇄): 남의 주문 · 묘비의 이름 · 번호 · 전화 끝자리 0,
+② 프리랜서 가 로 모든 허용 길(탭 다섯 × PC · 태블릿 · 폰, 조각, 판, 시트): 남의 주문 · 묘비의 이름 · 번호 · 전화 끝자리 0,
    숫자(전체 · 탭 건수 · 띠 · 바뀐 것)는 내 주문으로 센 값.
 ③ 음성 대조군 — 회사 영업 직원 · 꺼진 프리랜서는 같은 길에서 전부 본다. 거르기를 끄면 프리랜서에게도 남의 주문이 보인다.
-④ 남의 번호(주소 · query · 판 조각 · 시트 · 인쇄 · 없는 번호) = 404. 문지기 표를 빼도 핸들러가 한 번 더 막는다.
+④ 남의 번호(주소 · query · 판 조각 · 시트 · 없는 번호) = 404. 문지기 표를 빼도 핸들러가 한 번 더 막는다.
 ⑤ 쓰기 전수 — 생산 쓰기 여덟: 내 것 403 · 남의 것 404(주문 그대로), [확인했어요]: 내 것 200 · 남의 것 404.
 ⑥ 화면 표식 — [확인했어요] 말고 쓰기 표식 0. 도면 카드 읽기(바뀐 기록)도 안 그린다.
 ⑧ 담당에서 빠지면 다음 요청부터 사라진다. 프리랜서로 켜면 다음 요청부터 내 주문만.
@@ -86,7 +86,7 @@ def _list_paths() -> list[tuple[str, dict | None]]:
 
 
 def _order_paths(order_id: int) -> list[str]:
-    return [f"/erp/production/sheet/{order_id}", f"/erp/production/print/{order_id}"]
+    return [f"/erp/production/sheet/{order_id}"]
 
 
 def _panel(order_id: int) -> str:
@@ -100,7 +100,6 @@ _SCOPED, _DENIED = "허용+범위", "거절"
 _READ_ROUTES = {
     "erp_production_page.erp_production_home": _SCOPED,          # 탭 · 조각 · 판 · 숫자(view=counts) · ?order= (query 검사 + 들머리 거르기)
     "erp_production_page.erp_production_sheet_page": _SCOPED,    # URL 번호 검사 + 핸들러 user_can_read_order
-    "erp_production_page.erp_production_print_sheet": _SCOPED,   # 같은 두 겹
     **{f"erp_production_page.{n}": _DENIED for n in ("erp_production_part_thumb", "erp_production_materials", "erp_production_materials_stats")},    # 도면 카드 작은 그림 · 자재 목록 관리(2026-12-17) · 자재 통계(12-19)
     **{f"production_materials.api_{n}": _DENIED for n in ("materials_list", "materials_free_names", "materials_stats", "order_materials")},  # 자재(2026-12-17)
     "production_part_marks.api_part_marks_since": _DENIED,       # 도면 카드 30초 받아 오기

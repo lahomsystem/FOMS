@@ -115,7 +115,7 @@ def erp_production_part_thumb(order_id: int):
         .filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True))
         .first()
     )
-    # 읽을 수 없는 주문(협력사 밖 · 켜진 프리랜서의 남의 주문)은 없는 주문과 같은 404 — 있는지 알리지 않는다(작업 시트 · 인쇄와 같은 답).
+    # 읽을 수 없는 주문(협력사 밖 · 켜진 프리랜서의 남의 주문)은 없는 주문과 같은 404 — 있는지 알리지 않는다(작업 시트와 같은 답).
     if order is None or not user_can_read_order(user, order):
         abort(404)
     key = (request.args.get('key') or '').strip()

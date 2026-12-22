@@ -8,7 +8,7 @@
   (``is_order_related_to_user`` → 같은 연결 표).
 
 첫 화면의 탭 · 띠 숫자 · 탭 건수 · 찾기 · 바뀐 것 · 받은함은 모두 그 행과 묘비에서 파생되므로, 두 들머리가 이 함수 값 하나를
-같이 쓰면 숫자까지 내 주문만 센다. 주문 하나(작업 시트 · 인쇄)는 ``user_can_read_order`` 가, 주소에 실린 번호는 프리랜서
+같이 쓰면 숫자까지 내 주문만 센다. 주문 하나(작업 시트)는 ``user_can_read_order`` 가, 주소에 실린 번호는 프리랜서
 문지기(:mod:`foms.services.auth.freelancer_scope`)가 본다.
 
 시험: tests/security/test_freelancer_production_home.py

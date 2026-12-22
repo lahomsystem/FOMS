@@ -1,6 +1,6 @@
 """팀 없는 직원 계정 — 생산 첫 화면을 **보기만**(설계서 옛 생산 보드 없애기 §4 · §7-3, 사장님 2026-11-27 "새 화면을 보기만 열어 주기").
 
-* 팀 값이 빈(``None`` · 빈 글 · 공백) 직원: 첫 화면 탭 다섯 · 작업 시트 · 인쇄 200, 생산 쓰기 여덟 403, [확인했어요](change-ack) 403,
+* 팀 값이 빈(``None`` · 빈 글 · 공백) 직원: 첫 화면 탭 다섯 · 작업 시트 200, 생산 쓰기 여덟 403, [확인했어요](change-ack) 403,
   응답에 쓰기 · 확인 표식 0. 메뉴 '생산' 주소는 첫 화면을 볼 수 있는 곳(주소 글은 길 바꾸기 조각이 정한다 — 여기서는 고정하지 않는다).
 * 음성 대조: 협력사는 못 본다 · 팀 있는 CS 는 [확인했어요]가 있다 · 관리자(팀 없음)는 지금처럼 전부 된다 · 목록 밖 팀 글자는 못 본다.
 
@@ -65,7 +65,7 @@ def _pages(client, seed) -> dict[str, str]:
         resp = client.get(PRODUCTION_HOME_PATH + tab)
         assert resp.status_code == 200, (tab, resp.status_code)
         pages[tab or "date"] = resp.get_data(as_text=True)
-    for kind in ("sheet", "print"):
+    for kind in ("sheet",):
         for name, order_id in (("cut", seed.cut), ("changed", seed.changed)):
             resp = client.get(f"/erp/production/{kind}/{order_id}")
             assert resp.status_code == 200, (kind, name, resp.status_code)
@@ -203,7 +203,7 @@ def test_partner_cannot_open_production_pages(client):
     db_session.add(org)
     db_session.commit()
     login(client, make_user("tl_partner", "PARTNER", None, partner_org_id=org.id))
-    for path in (PRODUCTION_HOME_PATH, f"/erp/production/sheet/{seed.cut}", f"/erp/production/print/{seed.cut}"):
+    for path in (PRODUCTION_HOME_PATH, f"/erp/production/sheet/{seed.cut}"):
         resp = client.get(path)
         assert resp.status_code in (302, 403), (path, resp.status_code)
         assert "가짜팀없음재단" not in resp.get_data(as_text=True), path

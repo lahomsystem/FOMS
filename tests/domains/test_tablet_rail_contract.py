@@ -319,7 +319,7 @@ def test_시공팀_레일에는_생산_단추가_없다(monkeypatch) -> None:
 
 
 def test_첫_화면과_전체_화면_시트도_생산이_강조된다() -> None:
-    for path in (_HOME, "/erp/production/sheet/1", "/erp/production/print/1", "/erp/production"):
+    for path in (_HOME, "/erp/production/sheet/1", "/erp/production"):
         assert resolve_tablet_rail_active_id(path) == "production", path
     # 접두어가 비슷한 다른 경로는 생산이 아니다(구간 경계)
     assert resolve_tablet_rail_active_id("/erp/productionx") == ""

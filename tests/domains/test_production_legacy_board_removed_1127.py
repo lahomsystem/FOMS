@@ -3,7 +3,7 @@
 * 옛 주소 둘(``/erp/production/dashboard`` · ``/erp/production/tablet-sheet/<id>``)은 라우트째 지웠다 — 넘겨주기(302) 없음.
   로그인한 직원 · 관리자 · 팀 없는 직원 = 404. 그 밖 계정은 각자 문지기의 답 그대로(시공팀 = 출고 302,
   협력사 = 협력사 첫 화면 302, 켜진 프리랜서 = 프리랜서 홈 302, 로그인 없음 = 404 — 길이 없으니 로그인 문도 없다).
-* 생산 Blueprint(``erp_production_page``)의 길은 다섯뿐(첫 화면 · 작업 시트 · 인쇄 · 도면 카드 그림 · 자재 목록 관리). Blueprint 와 템플릿 전역 셋은
+* 생산 Blueprint(``erp_production_page``)의 길은 다섯뿐(첫 화면 · 작업 시트 · 도면 카드 그림 · 자재 목록 관리). Blueprint 와 템플릿 전역 셋은
   ``foms/web/production/blueprint.py`` 에 있다(옛 ``dashboard.py`` 없음).
 * 옛 템플릿 14개 · 옛 JS 둘 · 옛 CSS 하나 · 옛 서비스 둘 · 시험 준비물 하나가 없고, ``templates`` · ``static`` · ``foms`` 어디에도
   그 이름 · 옛 endpoint 를 부르는 곳이 없다(되살아남 막기). 예외는 아래 표에 이유와 함께 적었다.
@@ -137,7 +137,7 @@ def test_시공팀은_새_첫_화면과_작업_시트를_지금처럼_연다(app
     order_id = make_order("가짜옛길고객다").id
     client = app.test_client()
     login(client, _plain(make_user("old1127_cons_view", "STAFF", "CONSTRUCTION")))
-    for path in ("/erp/production/home", f"/erp/production/sheet/{order_id}", f"/erp/production/print/{order_id}"):
+    for path in ("/erp/production/home", f"/erp/production/sheet/{order_id}"):
         resp = client.get(path)
         assert resp.status_code == 200, (path, resp.status_code, resp.headers.get("Location"))
 
@@ -184,13 +184,12 @@ def test_생산_Blueprint_길은_다섯뿐(app) -> None:
     assert rules == {
         "erp_production_page.erp_production_home": "/erp/production/home",
         "erp_production_page.erp_production_sheet_page": "/erp/production/sheet/<int:order_id>",
-        "erp_production_page.erp_production_print_sheet": "/erp/production/print/<int:order_id>",
         "erp_production_page.erp_production_part_thumb": "/erp/production/parts/thumb/<int:order_id>",
         "erp_production_page.erp_production_materials": "/erp/production/materials",
         "erp_production_page.erp_production_materials_stats": "/erp/production/materials/stats",
     }
     stray = [r.rule for r in app.url_map.iter_rules()
-             if r.rule.startswith((OLD_BOARD, OLD_SHEET))
+             if r.rule.startswith((OLD_BOARD, OLD_SHEET, "/erp/production/print"))  # 작업지시서 인쇄는 지웠다(사장님 2026-12-22)
              or r.endpoint.endswith((".erp_production_dashboard", ".erp_production_tablet_sheet"))]
     assert stray == []
 
