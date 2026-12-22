@@ -34,7 +34,7 @@
     window.setTimeout(function () { row.classList.remove('is-opening'); }, OPEN_MS);
     try {
       window.sessionStorage.setItem(KEY, JSON.stringify({
-        sheet: a.pathname, nth: linksTo(root, a.pathname).indexOf(a), top: Math.round(a.getBoundingClientRect().top),
+        sheet: a.pathname, nth: linksTo(root, a.pathname).indexOf(a), top: Math.round(row.getBoundingClientRect().top),
         home: window.location.pathname + window.location.search, at: Date.now()
       }));
     } catch (err) { /* 저장 못 해도 이동은 그대로 */ }
@@ -74,7 +74,7 @@
     });
     function go() {
       if (touched || !document.contains(a)) { return; }
-      var off = a.getBoundingClientRect().top - rec.top;
+      var off = (a.closest(ROW) || a).getBoundingClientRect().top - rec.top;
       if (Math.abs(off) > 1) { window.scrollBy(0, off); }
     }
     go();
