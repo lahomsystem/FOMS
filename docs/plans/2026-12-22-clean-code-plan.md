@@ -198,7 +198,7 @@ templates/<구역>/     HTML
 
 | 번호 | 할 일 | 완료 기준 | 상태 |
 |---|---|---|---|
-| S-1a | `broken_refs.py` 를 `tools/qa/` 로 옮겨 CI 검사로 올린다. 망가뜨린 13가지(`plant_breaks.py`)도 시험으로 남긴다 | 13가지를 모두 잡고 지금 코드에서는 종료 코드 0 | PENDING |
+| S-1a | `broken_refs.py` 를 `tools/qa/` 로 옮겨 CI 검사로 올린다. 망가뜨린 13가지도 시험으로 남긴다 | 13가지를 모두 잡고 지금 코드에서는 종료 코드 0 | DONE 2026-12-23. `harness-ci.yml` 의 '끊어진 이름 검사' 단계와 `tests/harness/test_broken_refs.py` |
 | S-1b | 진입점만 켜 보는 작은 파일을 `tools/ops/` 에 만들어 `predeploy.sh` 의 워커 · SIDEFX · 밤 작업 단계에서 부른다. 배포 이미지에는 node 도 `docs/` 도 없으므로 `broken_refs.py` 를 그대로 쓰지 못한다 | 사본에서 import 를 망가뜨리면 종료 코드 1, 지금 코드는 0. 걸린 시간을 적음 | PENDING |
 | S-1c | 스테이징 WORKER 하나만 잠시 시험 가지를 보게 하고 망가진 import 를 올려 본다. `deploy` 가지에는 넣지 않는다. Railway 설정을 바꾸는 일이라 사장님 승인을 먼저 받는다 | 배포가 실패하고 옛 워커가 계속 일함. 끝나면 가지 설정을 되돌리고 확인 | PENDING |
 | S-2 | 없는 이름을 쓰는 코드를 막는 ruff 규칙(F821 · F822 · F823 · PLE)을 켠다. 고칠 곳은 3곳 | ruff 0건 | PENDING |

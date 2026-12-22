@@ -12,8 +12,8 @@
 5. css 의 ``@import`` · ``url()`` 과 화면 JS 가 부르는 ``/static/…`` 파일이 실제로 있는지.
 6. 화면 JS: 문법이 맞는지.
 
-    python -X utf8 broken_refs.py                      # 저장소 맨 위에서. 1분쯤 걸린다
-    python -X utf8 broken_refs.py --root <코드 폴더>   # 다른 코드 폴더를 볼 때
+    python -X utf8 tools/qa/broken_refs.py                    # 저장소 맨 위에서. 1분쯤 걸린다
+    python -X utf8 tools/qa/broken_refs.py --root <코드 폴더> # 다른 코드 폴더를 볼 때
 
 종료 코드: 0 이상 없음 · 1 끊어진 곳 있음(본 것이 하나도 없는 항목이 있어도 1).
 못 보는 것: 템플릿에 넘기지 않은 값(빈칸으로 나온다), 템플릿 안에 바로 쓴 JS, 실행 중에 조립하는 이름.

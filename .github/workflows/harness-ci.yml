@@ -57,3 +57,9 @@ jobs:
         run: python -c "import app; print('APP_OK')"
         env:
           DATABASE_URL: "sqlite:///:memory:"
+
+      # 단추를 누르거나 밤 작업이 돌 때에야 드러나는 끊어진 import · 템플릿 · 주소 이름 · 파일을 푸시 때 잡는다(2026-12-23).
+      - name: 끊어진 이름 검사
+        run: python -X utf8 -W ignore tools/qa/broken_refs.py
+        env:
+          DATABASE_URL: "sqlite:///:memory:"
