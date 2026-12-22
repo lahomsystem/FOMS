@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from foms.services.orders.as_assignees import build_history_line
+from foms.services.orders.as_cycle_service import WORKERS_KEPT_ON_REGISTER_STAGE_CODES
 from foms.services.shipment.main_installers import has_main, main_names
 
 _EMPTY: Dict[str, Any] = {"has_as": False, "main_names": [], "history_line": ""}
@@ -36,8 +37,6 @@ def as_worker_kept_stages() -> list[str]:
 
     화면은 이 목록과 주문 단계를 견줘 칸을 숨긴다(서버 판정은 ``as_cycle_service.workers_kept_stage``).
     """
-    from foms.services.orders.as_cycle_service import WORKERS_KEPT_ON_REGISTER_STAGE_CODES  # 무거운 묶음이라 늦게 읽는다
-
     return list(WORKERS_KEPT_ON_REGISTER_STAGE_CODES)
 
 

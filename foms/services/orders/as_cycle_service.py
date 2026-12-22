@@ -52,6 +52,9 @@ from foms.services.orders.stage_override import normalize_main_stage
 from foms.services.orders.as_assignees import (
     OPENED_BY_NAME_KEY, VIA_REGISTER, append_assignee, seal_assignees,
 )
+from foms.services.orders.as_cycle_status import (
+    AS_COMPLETED, AS_IN_PROGRESS, AS_NONE, AS_RECEIVED, cycle_status,
+)
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, clean_names, pop_item_workers
 from foms.services.shipment.main_installers import WROTE_MAIN_KEY, remember_main
 from foms.services.orders.state_axes import (
@@ -62,12 +65,6 @@ from foms.services.orders.state_axes import (
     read_state_axes,
 )
 from models import Order, OrderEvent, User
-
-# AS cycle 상태(§2.2 AS axis read-model). NONE 은 cycle 미보유.
-AS_NONE = "NONE"
-AS_RECEIVED = "RECEIVED"
-AS_IN_PROGRESS = "IN_PROGRESS"
-AS_COMPLETED = "COMPLETED"
 
 # classification 필드(§line 515 SET_AS_CLASSIFICATION). shipment read projection + filter tab.
 CLASSIFICATION_FIELDS = ("as_pending", "as_blueprint", "sales_delivery")
@@ -130,20 +127,6 @@ def current_cycle(sd: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         (c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == current_id),
         None,
     )
-
-
-def cycle_status(cycle: Optional[Dict[str, Any]]) -> str:
-    """cycle 의 현재 상태 projection(마지막 transition ``to``, 없으면 RECEIVED, cycle 없으면 NONE)."""
-    if not isinstance(cycle, dict):
-        return AS_NONE
-    transitions = cycle.get("transitions")
-    if isinstance(transitions, list) and transitions:
-        last = transitions[-1]
-        if isinstance(last, dict):
-            to = str(last.get("to") or "").strip()
-            if to in AS_VALUES:
-                return to
-    return AS_RECEIVED
 
 
 def _append_transition(
