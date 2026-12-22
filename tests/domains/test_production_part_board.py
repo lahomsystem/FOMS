@@ -313,3 +313,19 @@ def test_replaced_prev_on_identical_updated_at_takes_larger_id_regardless_of_row
     for order in (rows, list(reversed(rows))):
         info = replaced_info(1, {"key": "new", "sheet_id": "sh"}, {"new"}, {(1, "sh"): order}, "cut")
         assert info["prev"]["cut"]["name"] == "최재단"
+
+
+def test_order_built_on_many_days_shows_its_drawing_card_once(app):
+    """시공하는 날마다 한 줄씩 서도(사장님 2026-12-22 "출고 탭과 똑같이 세기") 도면 카드 판에는 도면이 한 번만."""
+    order = _order("여러날", _files("many", 2), day=-3)
+    sd = {**order.structured_data, "schedule": {"construction": {"date": ",".join(
+        (get_today_kst() + datetime.timedelta(days=n)).isoformat() for n in (-3, -1))}}}
+    order.structured_data = sd
+    db_session.commit()
+    boss = _user("반장", part="cut", lead=True)
+    rows, stats = build_production_home(db_session, boss)
+    days = production_home_days(rows, get_today_kst(), None, past_hidden=stats["past_hidden"])
+    recent = next(pane for pane in days["panes"] if pane["key"] == "recent")
+    assert len([r for r in recent["make_rows"] if r["id"] == order.id]) == 2  # 목록 줄은 날마다
+    cards = build_part_board(db_session, boss, days, part="cut")["panes"]["recent"]["cards"]
+    assert sorted(c["key"] for c in cards) == ["many/d0.png", "many/d1.png"]

@@ -43,14 +43,14 @@ def _dates(oid: int, *pairs) -> int:
     return oid
 
 
-def _plain(n: int) -> int:
+def _plain(*days: int) -> int:
     seed = make_order(1)
     order = db_session.get(Order, seed.id)
     sd = copy.deepcopy(order.structured_data)
-    sd["schedule"] = {"construction": {"date": _day(n)}}
+    sd["schedule"] = {"construction": {"date": ",".join(_day(n) for n in days)}}
     order.structured_data = sd
     db_session.commit()
-    return _dates(seed.id, ("construction", n))
+    return _dates(seed.id, *(("construction", n) for n in days))
 
 
 def _extra(status: str, sd: dict, *pairs) -> int:
@@ -129,6 +129,34 @@ def test_past_week_and_later_panes_equal_shipment_tab(client, cookies, key, days
     pane = _pane(_html(client, cookies, key), key)
     assert (_count(pane, "출고"), _count(pane, "AS")) == want
     assert all(f'data-foms-home-revisit="{oid}"' in pane for oid in remakes) and pane.count("다리가 흔들려요") >= len(days)
+
+
+@pytest.mark.parametrize("cookies", [TABLET, PC], ids=["tablet", "pc"])
+def test_orders_built_on_many_days_count_like_the_shipment_tab(client, cookies):
+    """시공일이 여러 날인 주문 — 사장님 2026-12-22 "출고 탭과 똑같이 세기". 모아 보는 두 장도 시공하는 날마다 1건."""
+    spans = [(-3, -1), (-1, 3), (0, 2, DAYS + 5), (DAYS + 9, DAYS + 11), (-7, DAYS + 1), (-9, -2)]
+    for days in spans:
+        _plain(*days)
+    today = get_today_kst()
+    login(client, factory_user("박반장", lead=True))
+    for key, low, high in (("recent", -7, 0), ("later", DAYS + 1, 40), *((_day(n), n, n) for n in (2, 3))):
+        agg = compute_shipment_panel_aggregates(db_session.query(Order).all(), today + datetime.timedelta(days=low),
+                                                today + datetime.timedelta(days=high), {}, separate_map={})
+        want = sum(agg["construction_counts"].values())
+        assert want == sum(low <= n <= high for days in spans for n in days), key  # 시험 준비물이 맞는지
+        assert _count(_pane(_html(client, cookies, key), key), "출고") == want, key
+
+
+def test_more_slots_adds_only_the_days_the_first_panes_left_out():
+    """모아 보는 두 장에서 빠진 날만 더하고, 첫 장(바로 가기 자리)은 그대로다."""
+    from foms.services.production.ship_dates import more_slots, pane_slots
+
+    today = get_today_kst()
+    day = {n: today + datetime.timedelta(days=n) for n in (-3, -1, 4)}
+    assert more_slots({"ship_days": [day[-3], day[-1]]}, today) == [("recent", day[-3], True)]
+    row = {"ship_days": [day[-3], day[-1], day[4]]}
+    assert more_slots(row, today) == [("recent", day[-3], False), ("recent", day[-1], True)]
+    assert pane_slots(row, today) == [(day[4].isoformat(), day[4])]  # 바로 가기 · 카드 자리(첫 장)는 그대로
 
 
 @pytest.mark.parametrize("cookies", [TABLET, PC], ids=["tablet", "pc"])
