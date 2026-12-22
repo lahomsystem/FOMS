@@ -1,7 +1,7 @@
 """SW-01: PII API 캐시 봉쇄 + subject purge + cold-miss timeout 계약.
 
 Service Worker 는 실제 Chrome 에서만 등록되므로(헤드리스 미등록) sw.js 정책은 정적 구조로
-검증하고, offline API no-store 헤더는 실제 응답으로 검증한다. 배경: docs/plans/
+검증한다. 배경: docs/plans/
 2026-07-22-foms-full-system-bug-audit-report.md §5.2 SW-01.
 """
 
@@ -10,13 +10,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
-
 ROOT = Path(__file__).resolve().parents[2]
 SW = ROOT / "static/sw.js"
 SYNC_JS = ROOT / "static/js/foms/sync.js"
 LAYOUT_SCRIPTS = ROOT / "templates/partials/shared/layout_scripts.html"
-OFFLINE_API = ROOT / "foms/api/foms_offline.py"
 
 
 def _read(path: Path) -> str:
@@ -35,46 +32,9 @@ def test_sw_api_cache_respects_no_store() -> None:
     assert "!responseForbidsStore(response)" in sw
 
 
-def test_offline_queue_sends_no_store_header_in_source() -> None:
-    """PII 스냅샷 엔드포인트 소스가 no-store 를 실어 캐시 저장을 막는다."""
-    offline = _read(OFFLINE_API)
-    assert "no-store" in offline
-    # 이 응답이 PII(전화/주소)를 담기 때문에 no-store 가 필요하다는 회귀 근거.
-    assert "phone" in offline and "address" in offline
-
-
-def test_offline_queue_response_has_no_store(client, app) -> None:
-    """실제 응답 헤더가 no-store 인지 확인(런타임 계약, payload/상태는 무변경)."""
-    from db import db_session
-    from models import Order, User
-
-    with app.app_context():
-        user = User(
-            username="sw_pii_user",
-            password=generate_password_hash("pass"),
-            role="ADMIN",
-            name="PII",
-        )
-        db_session.add(user)
-        db_session.add(
-            Order(
-                received_date="2026-05-30",
-                customer_name="PII",
-                phone="010",
-                address="Seoul",
-                product="P",
-            )
-        )
-        db_session.commit()
-        uid = user.id
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-
-    resp = client.get("/api/foms/offline/queue")
-    assert resp.status_code == 200
-    assert resp.get_json()["success"] is True
-    assert "no-store" in resp.headers.get("Cache-Control", "")
+def test_offline_queue_endpoint_is_gone(app) -> None:
+    """아무 화면도 안 쓰던 주문 20건(이름 · 전화 · 주소) 응답 주소가 되살아나지 않는다."""
+    assert "/api/foms/offline/queue" not in {rule.rule for rule in app.url_map.iter_rules()}
 
 
 # --- subject 변경 purge -------------------------------------------------------

@@ -1,15 +1,12 @@
-"""FOMS DB 관리 스크립트. 비밀번호는 환경변수 FOMS_ADMIN_DEFAULT_PASSWORD 사용 (미설정 시 기본값)."""
+"""FOMS DB 관리 스크립트. 관리자 계정을 처음 만들 때는 ``tools/ops/bootstrap_admin.py`` 를 쓴다."""
 import sys
 import os
 import argparse
+import getpass
 from sqlalchemy import text
 
 # Add project root to sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-
-# 프로덕션에서는 반드시 FOMS_ADMIN_DEFAULT_PASSWORD 설정 권장 (NEXT-004)
-def _default_admin_password():
-    return os.environ.get('FOMS_ADMIN_DEFAULT_PASSWORD', 'admin1234')
 
 from db import db_session, engine, init_db
 try:
@@ -101,70 +98,30 @@ def init_tables():
         if init_wdcalculator_db:
             print("Initializing WDCalculator DB...")
             init_wdcalculator_db()
-            
-        # Create Default Admin
-        from models import User
-        from foms.services.security.password_policy import hash_password
-        session = db_session()
-        try:
-            admin = session.query(User).filter_by(username='admin').first()
-            if not admin:
-                pwd = _default_admin_password()
-                print("Creating default admin user (admin/***)...")
-                new_admin = User(
-                    username='admin',
-                    password=hash_password(pwd),
-                    name='관리자',
-                    role='ADMIN',
-                    is_active=True
-                )
-                session.add(new_admin)
-                session.commit()
-                print("Default admin created.")
-            else:
-                print("Admin user already exists.")
-        except Exception as e:
-            print(f"Admin creation error: {e}")
-            session.rollback()
-        finally:
-            session.close()
-            
+
         print("Tables initialization completed.")
     except Exception as e:
         print(f"Initialization Error: {e}")
 
 
-def reset_admin_password(password=None):
-    """
-    admin 계정 비밀번호를 Werkzeug pbkdf2 해시로 갱신.
-    DB에 bcrypt($2b$) 등 다른 형식으로 저장된 경우 로그인이 되지 않을 수 있어 이 스크립트로 복구.
-    password 미지정 시 FOMS_ADMIN_DEFAULT_PASSWORD 환경변수 또는 기본값 사용.
-    """
-    if password is None:
-        password = _default_admin_password()
+def reset_admin_password() -> None:
+    """admin 계정 비밀번호를 화면에 안 보이게 입력받아 바꾼다. 약한 비밀번호는 거부한다."""
     from models import User
-    from foms.services.security.password_policy import hash_password
+    from foms.services.security.password_policy import WeakPasswordError, set_strong_password
+
     session = db_session()
     try:
         admin = session.query(User).filter_by(username='admin').first()
-        if not admin:
-            print("Admin user not found. Creating admin (admin/{})...".format(password))
-            admin = User(
-                username='admin',
-                password=hash_password(password),
-                name='관리자',
-                role='ADMIN',
-                is_active=True
-            )
-            session.add(admin)
-        else:
-            admin.password = hash_password(password)
-            print("Admin password updated (username=admin, password={}).".format(password))
+        if admin is None:
+            raise SystemExit("admin 계정이 없습니다. tools/ops/bootstrap_admin.py 로 만드세요.")
+        password = getpass.getpass("새 비밀번호: ")
+        if password != getpass.getpass("한 번 더: "):
+            raise SystemExit("두 번 입력한 비밀번호가 다릅니다.")
+        set_strong_password(admin, password)
         session.commit()
-        print("Done. You can log in with admin / {}.".format(password))
-    except Exception as e:
-        print(f"Error: {e}")
-        session.rollback()
+        print("admin 비밀번호를 바꿨습니다.")
+    except WeakPasswordError as exc:
+        raise SystemExit(str(exc)) from exc
     finally:
         session.close()
 
@@ -172,7 +129,6 @@ def reset_admin_password(password=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="FOMS Database Administration Tool")
     parser.add_argument('action', choices=['fix-sequences', 'optimize', 'init', 'reset-admin'], help="Action to perform")
-    parser.add_argument('--password', default=None, help="New password for reset-admin (default: FOMS_ADMIN_DEFAULT_PASSWORD env or fallback)")
     args = parser.parse_args()
     
     if args.action == 'fix-sequences':
@@ -182,4 +138,4 @@ if __name__ == '__main__':
     elif args.action == 'init':
         init_tables()
     elif args.action == 'reset-admin':
-        reset_admin_password(password=args.password)
+        reset_admin_password()

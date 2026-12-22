@@ -7,7 +7,7 @@
 `foms/services/app_init.py`의 WSGI startup bootstrap 경로에서 더 이상 하드코딩된 기본 관리자 비밀번호를 사용하거나 로그에 자격 증명을 노출하지 않도록 정리한다. 자동 admin 생성은 명시적 환경변수 `FOMS_ADMIN_DEFAULT_PASSWORD`가 있을 때만 수행한다.
 
 ### 1.2 기능 요구사항
-1. `run_auto_init()`의 admin bootstrap 경로는 하드코딩 문자열 `admin1234`를 직접 사용하지 않는다.
+1. `run_auto_init()`의 admin bootstrap 경로는 하드코딩 문자열 `(지운 값)`를 직접 사용하지 않는다.
 2. admin 계정이 없을 때 자동 생성은 `FOMS_ADMIN_DEFAULT_PASSWORD`가 설정된 경우에만 수행한다.
 3. admin bootstrap 관련 로그는 사용자명/비밀번호 조합을 평문으로 출력하지 않는다.
 4. 기존 public contract인 `foms.services.app_init.run_auto_init` / root `app.py` bootstrap import contract는 유지한다.

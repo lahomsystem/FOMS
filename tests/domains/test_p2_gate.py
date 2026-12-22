@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -38,8 +37,6 @@ def test_p2_03_offline_sw_and_api() -> None:
     assert "fomsOfflineEnqueueRequest" in sync
     inline = (ROOT / "static/js/foms/inline-edit.js").read_text(encoding="utf-8")
     assert "fomsOfflineEnqueueRequest" in inline
-    offline = (ROOT / "foms/api/foms_offline.py").read_text(encoding="utf-8")
-    assert "/queue" in offline
 
 
 def test_sw_never_intercepts_cross_origin() -> None:
@@ -175,37 +172,3 @@ def test_p2_offline_sw_flag_default_off(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.delenv("FOMS_OFFLINE_SW_ENABLED", raising=False)
     assert env_bool("FOMS_OFFLINE_SW_ENABLED") is False
-
-
-def test_p2_offline_queue_api(client, app) -> None:
-    from db import db_session
-    from models import Order, User
-
-    with app.app_context():
-        user = User(
-            username="p2_offline_user",
-            password=generate_password_hash("pass"),
-            role="ADMIN",
-            name="Offline",
-        )
-        db_session.add(user)
-        db_session.add(
-            Order(
-                received_date="2026-05-30",
-                customer_name="OfflineQ",
-                phone="010",
-                address="Seoul",
-                product="P",
-            )
-        )
-        db_session.commit()
-        uid = user.id
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-
-    response = client.get("/api/foms/offline/queue")
-    assert response.status_code == 200
-    payload = response.get_json()
-    assert payload["success"] is True
-    assert len(payload["data"]) >= 1
