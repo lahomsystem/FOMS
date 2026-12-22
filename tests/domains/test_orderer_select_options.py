@@ -161,3 +161,45 @@ def test_wizard_default_and_blank_draft_follow_first_name(app) -> None:
         assert re.search(r'id="wiz-orderer" name="orderer" data-wizard-field value="하우드"', html)
         assert is_blank_draft_data({"orderer": "하우드"}, today_kst="2030-01-01") is True
         assert is_blank_draft_data({"orderer": "라홈"}, today_kst="2030-01-01") is False
+
+
+def test_tablet_measure_form_draws_saved_names_in_real_browser(app) -> None:
+    """출고 설정에서 저장한 이름을 태블릿 실측 입력의 발주사 칸이 진짜 크롬에서 그대로 그린다."""
+    import re
+
+    from flask import g, render_template_string
+
+    sync_api = pytest.importorskip("playwright.sync_api")
+    from tests.domains._upload_screen_harness import _UP, _run_screen
+    from tests.domains.test_auth_finance import _login, _make_user
+
+    client = app.test_client()
+    _login(client, _make_user("ADMIN", None))
+    names = ["하우드", "AHWI", '가짜"발주사&']  # 기본값과 달라야 기본값으로 넘어간 것과 갈린다
+    version = client.get("/api/erp/shipment-settings").get_json()["version"]
+    assert client.post("/api/erp/shipment-settings",
+                       json={"orderer_options": names, "settings_version": version}).status_code == 200
+    # 실제 템플릿의 여는 태그를 앱의 Jinja 로 그린다(속성 이름이나 이스케이프가 바뀌면 여기서 잡힌다).
+    source = (ROOT / "templates/measurement/partials/tablet_split_body.html").read_text(encoding="utf-8")
+    tag = re.search(r'<section class="foms-tablet-measure-detail".*?}}">', source).group(0)
+    with app.test_request_context("/"):
+        g.current_user = None
+        opening = render_template_string(tag)
+    body = opening + '<div data-foms-tablet-measure-status></div><div data-foms-tablet-measure-detail></div></section>'
+    drawn: list[list[str]] = []
+
+    def drive(page):
+        page.evaluate("window.FomsTabletMeasureForm.load(5, {})")
+        page.wait_for_selector('[data-tmf-field="orderer_select"]', state="attached", timeout=10000)
+        drawn.append(page.eval_on_selector_all('[data-tmf-field="orderer_select"] option', "els => els.map(e => e.value)"))
+
+    api = [("GET", r"/api/orders/5/structured$", {"success": True, "structured_data": {
+        "items": [{"name": "장"}], "parties": {"orderer": {"name": "AHWI"}}}, "mutation_version": 1})]
+    with sync_api.sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except Exception as exc:  # 브라우저가 깔리지 않은 곳(주 CI)
+            pytest.skip(f"크롬 없음: {exc}")
+        _run_screen(browser, body, [_UP, ("foms/tablet-measure-form.js", False)], drive, api=api, expect=0, wait_s=1)
+        browser.close()
+    assert drawn == [names]
