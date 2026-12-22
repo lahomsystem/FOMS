@@ -201,6 +201,11 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
     return plan
 
 
+def keep_current_plan(old_files: list) -> FilePlan:
+    """최종 도면 올리기 '기존 유지' — 도면 목록은 지금 그대로(새 파일이 곧 지금 도면이라 더하거나 바꾸지 않는다)."""
+    return FilePlan(list(old_files), "APPEND", False, False, [])
+
+
 def _pair_same_sheets(plan: FilePlan, old_files: list, new_files: list) -> None:
     """같은 시트 신원의 옛 판 → 새 판 짝(옛 판이 여럿이면 첫 판)."""
     old_by_sheet: dict[str, str] = {}
@@ -282,5 +287,5 @@ def changed_line(changed: Optional[dict[str, list[int]]]) -> str:
 
 __all__ = [
     "FilePlan", "NEW_TARGET", "PICK_TARGET", "PICK_TARGET_MESSAGE", "changed_detail", "changed_line", "changed_numbers", "changed_old_entries", "changed_words",
-    "is_manual_file", "plan_transfer_files", "touched_idents",
+    "is_manual_file", "keep_current_plan", "plan_transfer_files", "touched_idents",
 ]

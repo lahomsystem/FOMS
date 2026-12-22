@@ -189,8 +189,8 @@
 
   /** 방금 저장한 시트(들)를 영업에게 전달한다. 성공이면 true. */
   function transfer(sheetIds) {
-    var body = { note: sendNote, files: [], pending_sheet_ids: sheetIds, mode: kind === 'one' ? 'APPEND' : '',
-      ack_worked: sendAck.idents, ack_order_made: sendAck.orderMade };
+    var HFP = window.FomsHotfixFactory, body = { note: sendNote, files: [], pending_sheet_ids: sheetIds, mode: kind === 'one' ? 'APPEND' : '',
+      ack_worked: sendAck.idents, ack_order_made: sendAck.orderMade, sheet_factories: HFP ? HFP.wizardPicks(sheetIds) : undefined };   // 공장은 바로 반영 창에서만(hotfix-factory-pick.js)
     var url = '/api/orders/' + ORDER_ID + '/transfer-drawing';
     return (CFG.hotfix_stage === true && window.FomsFixSend ? window.FomsFixSend.post(url, body) : postJson(url, body)).then(function (data) {
       var c = core();

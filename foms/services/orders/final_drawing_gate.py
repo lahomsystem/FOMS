@@ -36,6 +36,7 @@ __all__ = [
     "handover_block",
     "is_final_upload",
     "is_final_upload_entry",
+    "keep_current_files",
 ]
 
 #: 게이트 오류 코드(``admin_override`` GATE_CODES · 화면 RETRYABLE_CODES 와 같은 글자).
@@ -46,6 +47,9 @@ FINAL_UPLOAD_FLAG = "final_upload"
 
 _MESSAGE_SOME = "최종 도면을 아직 다 올리지 않았어요. 남은 {n}장을 올린 뒤에 넘겨 주세요."
 _MESSAGE_NONE = "최종 도면을 아직 올리지 않았어요. 최종 도면을 올린 뒤에 넘겨 주세요."
+_KEEP_NOT_FINAL = "고객컨펌이 끝난 주문에서만 지금 도면을 그대로 최종으로 올릴 수 있어요."
+_KEEP_NOTHING = "올릴 도면이 없어요. 도면을 먼저 보내 주세요."
+_KEEP_ALREADY = "지금 도면은 이미 모두 최종으로 올라가 있어요."
 
 
 def is_final_upload(order: Any, sd: Any, *, drawing_status: str, hotfix: bool) -> bool:
@@ -100,6 +104,33 @@ def final_drawing_progress(sd: Any) -> dict[str, Any]:
     uploaded = sum(1 for key in current if key in final)
     total = len(current)
     return {"total": total, "uploaded": uploaded, "missing": total - uploaded, "ready": total > 0 and uploaded == total}
+
+
+def keep_current_files(sd: Any, *, final_upload: bool) -> tuple[list[dict[str, str]], Optional[tuple[str, str]]]:
+    """최종 도면 올리기 '기존 유지'(사장님 2026-12-22) — 새 파일 없이 지금 도면을 그대로 최종으로 올릴 파일 목록.
+
+    Args:
+        sd: 전달이 쓰는 ``structured_data`` 사본.
+        final_upload: 이번 전달이 최종 도면 올림인가(:func:`is_final_upload`).
+
+    Returns:
+        ``(파일 목록, 거절)`` — 파일은 지금 도면 차례 그대로 ``{key, filename[, sheet_id][, sig]}``. 거절은 ``(code, 글)``
+        (최종 도면 올림이 아님 · 지금 도면이 없음 · 이미 모두 최종으로 올라감).
+    """
+    if not final_upload:
+        return [], ("KEEP_CURRENT_NOT_FINAL", _KEEP_NOT_FINAL)
+    current = resolve_final_drawing_files(sd)
+    if not current:
+        return [], ("KEEP_CURRENT_EMPTY", _KEEP_NOTHING)
+    if final_drawing_progress(sd)["ready"]:
+        return [], ("KEEP_CURRENT_ALREADY", _KEEP_ALREADY)
+    sigs = {str(f.get("key") or "").strip(): str(f.get("sig") or "").strip()
+            for f in sd.get("drawing_current_files") or [] if isinstance(f, dict)}
+    out = []
+    for f in current:
+        row = {k: f[k] for k in ("key", "filename", "sheet_id") if f.get(k)}
+        out.append({**row, "sig": sigs[f["key"]]} if sigs.get(f["key"]) else row)
+    return out, None
 
 
 def final_drawing_block(order: Any = None, *, sd: Any = None, stage: Any = None) -> Optional[GateBlock]:

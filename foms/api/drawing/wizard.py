@@ -1793,6 +1793,7 @@ def api_post_drawing_wizard_transfer_pending(order_id):
                 sd, order_id, current_user, sheet_ids=snapshot_ids, stale_keys=stale_keys),
             # 생산·시공 단계 보내기 전 확인(설계서 2026-11-25 §2-3) — 물어본 도면 열쇠 목록 · 시공 대기 표지
             ack_worked=data.get('ack_worked'), ack_order_made=bool(data.get('ack_order_made')),
+            sheet_factories=data.get('sheet_factories'),   # 바로 반영 창에서 함께 고른 공장(사장님 12-22)
         )
         if not payload.get('success'):
             return jsonify(payload), status

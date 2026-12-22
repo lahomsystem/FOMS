@@ -70,13 +70,15 @@ from foms.services.orders.drawing_fix_transfer import (
     refusal,
     worked_refusal,
 )
-from foms.services.orders.drawing_transfer_plan import changed_detail, changed_numbers, plan_transfer_files
+from foms.services.orders.drawing_transfer_plan import changed_detail, changed_numbers, keep_current_plan, plan_transfer_files
 from foms.services.orders.final_drawing_gate import (
     FINAL_UPLOAD_FLAG,
     final_drawing_progress,
     is_final_upload,
     is_final_upload_entry,
+    keep_current_files,
 )
+from foms.services.orders.drawing_hotfix_factory import apply_hotfix_factory, check_hotfix_factory
 from foms.services.orders.final_pen_save import keep_picked_identity
 from foms.services.orders.drawing_key_safety import history_referenced_keys, split_deletable_keys
 from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_since_latest_transfer
@@ -266,7 +268,7 @@ def perform_drawing_transfer(
     note='', mode='', files=None, is_retransfer=False,
     replace_target_key='', replace_target_keys=None,
     emergency_override=False, override_reason='', prepare_structured=None,
-    ack_worked=None, ack_order_made=False,
+    ack_worked=None, ack_order_made=False, sheet_factories=None, keep_current=False,
 ):
     """도면 전달 핵심 처리 — ``transfer-drawing`` 및 작업실 ``transfer-pending`` 공용.
 
@@ -304,12 +306,8 @@ def perform_drawing_transfer(
     emergency_override = bool(emergency_override)
     override_reason = (override_reason or '').strip()
 
-    if mode == 'REPLACE_ALL':
-        pass
-    elif replace_target_key and replace_target_key not in replace_target_keys:
+    if mode != 'REPLACE_ALL' and replace_target_key and replace_target_key not in replace_target_keys:
         replace_target_keys = [replace_target_key]
-    elif not replace_target_keys:
-        replace_target_keys = []
 
     s_data = {}
     if order.structured_data:
@@ -370,8 +368,12 @@ def perform_drawing_transfer(
     old_files = list(s_data.get('drawing_current_files', []) or [])
     # 고객컨펌 단계 · 영업 확정 뒤 = 최종 도면 올림(도면 상태 그대로 · 바꿀 도면 고르기는 바로 반영과 같은 규칙).
     final_upload = is_final_upload(order, s_data, drawing_status=drawing_status, hotfix=hotfix)
+    if keep_current:   # 최종 도면 올리기 '기존 유지'(사장님 12-22) — 새 파일 없이 지금 도면을 그대로 최종으로(도면 목록은 그대로)
+        new_files, refused = keep_current_files(s_data, final_upload=final_upload)
+        if refused:
+            return refusal(400, *refused)
     # 생산·시공 단계 수정본 앞 검사(설계서 2026-11-25 §5 순서 — 메모 → 파일 바꿀 도면 → 열린 공장 요청).
-    picks = collect_picks(files or []) if hotfix or final_upload else {}
+    picks = collect_picks(files or []) if (hotfix or final_upload) and not keep_current else {}
     if hotfix:
         refused = precheck(s_data, note=note, new_files=new_files, picks=picks, old_files=old_files)
         if refused is not None:
@@ -391,7 +393,7 @@ def perform_drawing_transfer(
 
     # 새 도면 목록 계산(지금 규칙 그대로 — 방식 기본값 · 같은 시트 자리 교체 · 교체 대상 · 한 장이면 교체 · 다른 시트면 더하기,
     # 미리 보기 R1 과 같은 함수). 생산·시공 단계는 직접 올린 파일을 고른 도면 자리에(설계서 2026-11-25 §3-5).
-    plan = plan_transfer_files(
+    plan = keep_current_plan(old_files) if keep_current else plan_transfer_files(
         old_files, new_files, s_data, drawing_status=drawing_status, hotfix=hotfix or final_upload, mode=mode,
         replace_target_keys=replace_target_keys, is_retransfer=is_retransfer,
         picks=manual_picks(new_files, picks) if hotfix or final_upload else None,
@@ -410,6 +412,9 @@ def perform_drawing_transfer(
     if hotfix:
         refused, marks = worked_refusal(db, order, s_data, plan, old_files, acked=ack_idents(ack_worked),
                                         ack_order_made=bool(ack_order_made))
+        # 바로 반영 창에서 함께 고른 공장(사장님 12-22) — 확인은 첫 DB 쓰기 앞, 적기는 바로 반영 쓰기 뒤 같은 사본에.
+        refused, factory_items = (refused, []) if refused is not None else check_hotfix_factory(
+            db, order, s_data, current_user, sheet_factories, updated_files=updated_files, old_files=old_files, pairs=plan.pairs)
         if refused is not None:
             return refused
 
@@ -445,13 +450,9 @@ def perform_drawing_transfer(
         changed = changed_numbers(old_files, updated_files, plan.pairs)
         transfer_info['changed'] = changed
     if final_upload:
-        transfer_info[FINAL_UPLOAD_FLAG] = True
+        transfer_info.update({FINAL_UPLOAD_FLAG: True, **({'keep_current': True} if keep_current else {})})
 
-    if 'drawing_transfer_history' not in s_data:
-        s_data['drawing_transfer_history'] = []
-    history = list(s_data['drawing_transfer_history'])
-    history.append(transfer_info)
-    s_data['drawing_transfer_history'] = history
+    s_data['drawing_transfer_history'] = [*(s_data.get('drawing_transfer_history') or []), transfer_info]
     if not final_upload:   # 최종 도면 올림은 영업 확정(CONFIRMED)을 풀지 않는다 — 다시 확정할 일 없음
         s_data['drawing_status'] = 'TRANSFERRED'
     s_data['drawing_transferred'] = True
@@ -469,6 +470,7 @@ def perform_drawing_transfer(
             db, order, s_data, plan=plan, old_files=old_files, picks=picks, marks=marks, user=current_user,
             by_name=user_name, at_iso=now_utc_naive().isoformat() + '+00:00',
         )
+        apply_hotfix_factory(db, order, s_data, current_user, factory_items)
     # 생산·시공 단계: 새 key 는 파트 표시가 없어 '안 봄'이다 — 카드로 일한 파트의 공정 칸을 같은 사본에서 맞춘다
     # (설계서 §15.5 ②, 바로 반영 확정이 목록을 다시 쓴 뒤라 쓰기 직전에 본다).
     sync_steps_in_drawing_write(db, order, s_data, trigger=TRIGGER_TRANSFER,
@@ -612,19 +614,12 @@ def perform_drawing_transfer(
     # 도메인-스코프: 도면 전달 완료는 workflow.stage를 바꾸지 않고 drawing_status만
     # 변경 → 도면 대시보드/워크벤치와 주문 목록만 무효화(생산 read-model은 도면
     # 상태를 읽지 않음).
-    from foms.services.common.dashboard_cache import (
-        DASHBOARD_FAMILY_DRAWING,
-        DASHBOARD_FAMILY_ORDERS,
-        invalidate_dashboard_families,
-    )
+    from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS, invalidate_dashboard_families
 
     invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
     if hotfix:
         # 바로 반영은 도면 상태가 확정으로 바뀐다 — 생산 도면 게이트·시공 화면도 새 답을 본다.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_CONSTRUCTION,
-            DASHBOARD_FAMILY_PRODUCTION,
-        )
+        from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_CONSTRUCTION, DASHBOARD_FAMILY_PRODUCTION
         invalidate_dashboard_families(DASHBOARD_FAMILY_PRODUCTION, DASHBOARD_FAMILY_CONSTRUCTION)
     invalidate_after_drawing_transfer()  # 2a-2: 첨부 개수·생산/시공 패널도 같은 답
     notify_partner_drawing_ready(db, order)  # 협력사 주문이면 협력사 직원에게 "도면이 올라왔습니다"(웹 푸시)
@@ -772,6 +767,7 @@ def api_order_transfer_drawing(order_id):
             prepare_structured=prepare,
             ack_worked=data.get('ack_worked'),   # 보내기 전 확인 창에서 물어본 도면 열쇠 목록
             ack_order_made=bool(data.get('ack_order_made')),
+            sheet_factories=data.get('sheet_factories'), keep_current=bool(data.get('keep_current')),
         )
         if payload.get('success') and stale_keys:
             delete_stale_version_files(stale_keys)  # 커밋 뒤에만
