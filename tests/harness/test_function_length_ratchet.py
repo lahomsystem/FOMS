@@ -5,10 +5,11 @@ r"""함수 길이 래칫 계약 (코드 정리 1단계 — docs/specs/2026-12-06
 100줄을 넘는 파이썬 함수는 읽기도 시험하기도 어렵다. 이 계약은 그 규칙을 **동결 래칫**으로
 옮긴다. `test_file_size_ratchet.py` 와 같은 꼴이다.
 
-- 기준선 = 지금 100줄을 넘는 함수들의 이름 집합(`function_length_baseline.json`).
-- red 가 되는 것은 **기준선에 없는 100줄 초과 함수가 새로 생겼을 때**뿐이다.
-- 이미 긴 함수가 더 길어지는 것, 짧아지는 것, 기준선에 있던 함수가 사라지는 것은
-  범위가 아니다. 줄인 사람이 벌을 받으면 안 된다.
+- 기준선 = 지금 100줄을 넘는 함수의 이름과 줄 수(`function_length_baseline.json`).
+- red 가 되는 것은 둘이다: 기준선에 없는 100줄 초과 함수가 새로 생겼을 때, 그리고 이미 긴
+  함수가 기준선보다 `GROWTH_ALLOWANCE` 줄 넘게 더 길어졌을 때(2026-12-23).
+- 짧아지는 것과 기준선에 있던 함수가 사라지는 것은 막지 않는다. 줄인 사람이 벌을 받으면 안 된다.
+- **급한 수정이 여기서 막히면** 기준선에서 그 함수의 줄 수 하나만 올리고, 까닭을 커밋 메시지에 적는다.
 
 함수 길이 = `ast` 의 `end_lineno - lineno + 1` (def 줄부터 끝 줄까지, 데코레이터 제외).
 `def` · `async def` 모두, 메서드와 안쪽 함수도 센다.
@@ -17,7 +18,7 @@ r"""함수 길이 래칫 계약 (코드 정리 1단계 — docs/specs/2026-12-06
 
 기준선 재생성 (저장소 루트에서 실행. 개행은 CRLF 로 유지된다):
 
-    python -c "import json,sys; sys.path.insert(0,'tests/harness'); import test_function_length_ratchet as m; b=m.load_baseline(); b['known_long_functions']=sorted(m.scan_long_functions(b['limit'])); m.BASELINE_PATH.write_text(json.dumps(b,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\r\n')"
+    python -c "import json,sys; sys.path.insert(0,'tests/harness'); import test_function_length_ratchet as m; b=m.load_baseline(); b['known_long_functions']=m.scan_long_functions(b['limit']); m.BASELINE_PATH.write_text(json.dumps(b,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\r\n')"
 
 재생성 후 diff 를 사람이 읽어 새 항목이 의도된 것인지 확인한다 — 무조건 재생성은 래칫을
 자동 무력화한다.
@@ -26,6 +27,7 @@ r"""함수 길이 래칫 계약 (코드 정리 1단계 — docs/specs/2026-12-06
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import os
 from collections.abc import Iterator
@@ -34,7 +36,8 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_PATH = Path(__file__).resolve().parent / "function_length_baseline.json"
-SCHEMA_ID = "function-length-ratchet/1"
+SCHEMA_ID = "function-length-ratchet/2"
+GROWTH_ALLOWANCE = 10
 EXPECTED_TOP_LEVEL_KEYS = {
     "schema",
     "limit",
@@ -84,26 +87,26 @@ def walk_functions(node: ast.AST, prefix: str) -> Iterator[tuple[str, int]]:
             yield from walk_functions(child, prefix)
 
 
-def long_functions_in(path: Path, limit: int) -> list[str]:
-    """한 파일에서 `limit` 줄을 넘는 함수의 한정이름을 돌려준다(같은 이름은 `#2` 로 구분).
+def long_functions_in(path: Path, limit: int) -> dict[str, int]:
+    """한 파일에서 `limit` 줄을 넘는 함수의 한정이름과 줄 수를 돌려준다(같은 이름은 `#2` 로 구분).
 
     Args:
-        path: 읽을 파일. 구문 오류면 빈 목록.
+        path: 읽을 파일. 구문 오류면 빈 사전.
         limit: 이 줄 수를 **넘으면** 긴 함수다.
 
     Returns:
-        한정이름 목록.
+        한정이름 → 줄 수.
     """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except (SyntaxError, ValueError):
-        return []
+        return {}
     seen: dict[str, int] = {}
-    found: list[str] = []
+    found: dict[str, int] = {}
     for name, length in walk_functions(tree, ""):
         seen[name] = seen.get(name, 0) + 1
         if length > limit:
-            found.append(name if seen[name] == 1 else f"{name}#{seen[name]}")
+            found[name if seen[name] == 1 else f"{name}#{seen[name]}"] = length
     return found
 
 
@@ -111,30 +114,74 @@ def scan_long_functions(
     limit: int,
     top_excluded: set[str] | None = None,
     excluded: set[str] | None = None,
-) -> list[str]:
-    """저장소를 훑어 `limit` 줄을 넘는 함수의 `경로::한정이름` 목록을 돌려준다."""
+) -> dict[str, int]:
+    """저장소를 훑어 `limit` 줄을 넘는 함수의 `경로::한정이름` → 줄 수를 이름 순서로 돌려준다."""
     base = load_baseline()
     top = set(base["excluded_top_dirs"]) if top_excluded is None else top_excluded
     skip = set(base["excluded_dirs"]) if excluded is None else excluded
-    found: list[str] = []
+    found: dict[str, int] = {}
     for absolute in iter_source_files(top, skip):
         rel = absolute.relative_to(REPO_ROOT).as_posix()
-        found.extend(f"{rel}::{name}" for name in long_functions_in(absolute, limit))
-    return sorted(found)
+        for name, length in long_functions_in(absolute, limit).items():
+            found[f"{rel}::{name}"] = length
+    return dict(sorted(found.items()))
+
+
+@functools.lru_cache(maxsize=1)
+def current_long_functions() -> dict[str, int]:
+    """지금 저장소의 긴 함수. 시험 둘이 함께 쓰므로 한 번만 훑는다."""
+    return scan_long_functions(int(load_baseline()["limit"]))
+
+
+def overgrown(current: dict[str, int], known: dict[str, int]) -> dict[str, tuple[int, int]]:
+    """기준선보다 `GROWTH_ALLOWANCE` 줄 넘게 길어진 함수의 이름 → (기준선, 지금)."""
+    return {
+        name: (known[name], length)
+        for name, length in current.items()
+        if name in known and length > known[name] + GROWTH_ALLOWANCE
+    }
 
 
 def test_no_new_long_functions() -> None:
     """기준선에 없는 100줄 초과 함수가 새로 생기면 실패한다."""
     baseline = load_baseline()
     limit = int(baseline["limit"])
-    new = sorted(set(scan_long_functions(limit)) - set(baseline["known_long_functions"]))
+    new = sorted(set(current_long_functions()) - set(baseline["known_long_functions"]))
     rows = "\n".join(f"  {item}" for item in new)
     assert not new, (
         f"기준선에 없는 새 긴 함수 {len(new)}개 ({limit}줄 초과):\n{rows}\n\n"
         f"기준선 파일: {BASELINE_PATH}\n"
         f"되돌리는 법: 함수를 {limit}줄 이하로 쪼갠다. 어쩔 수 없는 예외라면 위 이름을\n"
-        f"기준선의 'known_long_functions' 에 넣고 정렬을 유지하며 이유를 커밋 메시지에 남긴다."
+        f"기준선의 'known_long_functions' 에 줄 수와 함께 넣고 정렬을 유지하며 이유를 커밋 메시지에 남긴다."
     )
+
+
+def test_long_functions_do_not_grow() -> None:
+    """이미 긴 함수가 기준선보다 10줄 넘게 더 길어지면 실패한다."""
+    baseline = load_baseline()
+    grown = overgrown(current_long_functions(), baseline["known_long_functions"])
+    rows = "\n".join(f"  {name}: {old}줄 → {now}줄" for name, (old, now) in grown.items())
+    assert not grown, (
+        f"이미 긴 함수 {len(grown)}개가 {GROWTH_ALLOWANCE}줄 넘게 더 길어졌다:\n{rows}\n\n"
+        f"고치는 법: 새로 넣은 부분을 따로 함수로 뺀다.\n"
+        f"급한 수정이라면 {BASELINE_PATH} 에서 그 함수의 줄 수만 지금 값으로 올리고,\n"
+        f"까닭을 커밋 메시지에 적는다."
+    )
+
+
+def test_growth_rule_boundaries(tmp_path: Path) -> None:
+    """10줄까지는 봐주고 11줄부터 잡는다. 줄어든 함수와 기준선에 없는 함수는 여기서 보지 않는다."""
+
+    def measured(lines: int) -> dict[str, int]:
+        source = tmp_path / "sample.py"
+        source.write_text("def big():\n" + "    x = 1\n" * (lines - 1), encoding="utf-8")
+        return long_functions_in(source, 100)
+
+    known = {"big": 150}
+    assert overgrown(measured(160), known) == {}
+    assert overgrown(measured(161), known) == {"big": (150, 161)}
+    assert overgrown(measured(120), known) == {}
+    assert overgrown(measured(161), {}) == {}
 
 
 def test_scan_population_is_not_empty() -> None:
@@ -171,10 +218,11 @@ def test_function_baseline_file_matches_schema() -> None:
     )
     assert baseline["schema"] == SCHEMA_ID, f"schema 는 '{SCHEMA_ID}' 로 고정이다."
     assert baseline["limit"] == 100, "임계값은 100줄 고정이다."
-    items: list[str] = baseline["known_long_functions"]
+    known: dict[str, int] = baseline["known_long_functions"]
+    items = list(known)
     assert items == sorted(items), f"known_long_functions 는 sorted 여야 한다 ({BASELINE_PATH})."
-    assert len(items) == len(set(items)), "known_long_functions 에 중복 항목이 있다."
-    for item in items:
+    for item, length in known.items():
+        assert type(length) is int and length > baseline["limit"], f"'{item}' 의 줄 수가 이상하다: {length}"
         assert "::" in item and "\\" not in item and not item.startswith("/"), (
             f"'{item}' 은 `경로::한정이름` (슬래시 경로) 꼴이어야 한다."
         )
