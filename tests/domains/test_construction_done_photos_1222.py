@@ -99,3 +99,23 @@ def test_finished_site_shows_photos_and_open_site_does_not(client, monkeypatch) 
     doing = _done_order("CONSTRUCTION")
     _att(doing, "after.jpg")
     assert "data-fld-done-photos" not in _page(client, doing)
+
+
+def test_attachment_list_marks_live_and_sealed_signature(client, monkeypatch) -> None:
+    """[사진 다시 올리기]가 읽는 목록에서 지금 · 지난 방문 고객 서명을 가려낸다 — 사진은 서명이 아니다."""
+    _login(client, monkeypatch, role="ADMIN", team="CS")
+    oid = _done_order()
+    photo, sign, old_sign = (_att(oid, n) for n in ("after.jpg", "sign.png", "old-sign.png"))
+    _evidence(oid, before=[], after=[photo], signature_att_id=sign)
+    db_session.add(OrderConstructionAttempt(id="a-2", order_id=oid, status="VISITED", is_current=False,
+                                            evidence={"signature_att_id": old_sign}))
+    db_session.commit()
+    body = client.get(f"/api/orders/{oid}/attachments?category=construction").get_json()
+    assert {a["id"]: a["is_signature"] for a in body["attachments"]} == {photo: False, sign: True, old_sign: True}
+
+
+def test_finished_site_hides_floating_plus_for_office(client, monkeypatch) -> None:
+    """떠 있는 + 단추가 [사진 다시 올리기]를 가리지 않는다 — 안 끝난 집은 그대로 둔다."""
+    _login(client, monkeypatch, role="ADMIN", team="CS")
+    done, doing = _page(client, _done_order()), _page(client, _done_order("CONSTRUCTION"))
+    assert 'class="foms-shell-fab"' not in done and 'class="foms-shell-fab"' in doing
