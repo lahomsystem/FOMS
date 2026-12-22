@@ -16,7 +16,7 @@ from db import db_session
 from foms.services.production.part_mark_gates import ORDER_CARD_DONE_MESSAGE, ORDER_CARD_LEFT_MESSAGE
 from foms.services.production.part_progress import complete_block_body, complete_state, part_progress
 from foms.services.production.part_marks_query import order_marks
-from models import User
+from models import Order, User
 from tests.domains.test_production_flow_read import _cards, my_steps_of
 from tests.support.drawing_fix_transfer_seed import key as dfx_key, login as dfx_login, make_order as dfx_order, quiet, send, team  # noqa: F401
 from tests.support.production_factory_seed import factory_user
@@ -298,6 +298,15 @@ def _override(client, admin, oid: int, to_stage: str):
     assert resp.status_code == 200, resp.get_json()
 
 
+def _check_override_request(client, oid: int):
+    """도면으로 되돌리면 '수정 요청됨'이 열린다(2026-12-22 #6060) — 도면팀이 [반영 완료] 를 눌러야 수정본을 보낼 수 있다."""
+    db_session.expire_all()
+    req = [h for h in db_session.get(Order, oid).structured_data["drawing_transfer_history"]
+           if h.get("action") == "REQUEST_REVISION"][-1]
+    resp = client.post(f"/api/orders/{oid}/request-revision-check", json={"request_at": req["at"], "checked": True})
+    assert resp.status_code == 200, resp.get_json()
+
+
 def test_order_card_work_moves_to_drawings_that_came_while_outside_production(client, people, quiet, team):
     """사장님 답 2026-11-28 "고침"(ⓑ 검토 2) — 생산 → 앞 단계로 강제 되돌림 → 도면 받음(바로 반영 단계가 아니라 전달은 안 옮김) → 다시
     생산: 생산으로 들어가는 쓰기(강제 단계 변경)에서 한 번 옮긴다. 재단 칸 켜진 채 · 진행 완료 · 최조립 작업 중이 새 도면 '내 공정'에.
@@ -311,6 +320,7 @@ def test_order_card_work_moves_to_drawings_that_came_while_outside_production(cl
     admin = make_user("관리", team="CS", role="ADMIN")
     _override(client, admin, oid, "DRAWING")
     dfx_login(client, team.drawer)
+    _check_override_request(client, oid)
     assert send(client, "drawing", oid, "s0", "s1").status_code == 200
     new = [dfx_key(oid, "s0-v2"), dfx_key(oid, "s1-v2")]
     assert row(oid, KEY, "cut").state == "DONE" and row(oid, new[0], "cut") is None  # 생산 밖 전달은 안 옮긴다
@@ -336,6 +346,7 @@ def test_status_write_into_production_also_carries_the_order_card(client, people
     admin = make_user("관리", team="CS", role="ADMIN")
     _override(client, admin, oid, "DRAWING")
     dfx_login(client, team.drawer)
+    _check_override_request(client, oid)
     assert send(client, "drawing", oid, "s0").status_code == 200
     login(client, admin)
     resp = client.post("/api/update_order_status", json={"order_id": oid, "status": "PRODUCTION", "admin_override": True,

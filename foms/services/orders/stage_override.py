@@ -22,6 +22,7 @@ from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.as_axis_read import open_as_status_text
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, stage_override_drawing_warning
 from foms.services.orders.draft_guard import ensure_order_promoted
+from foms.services.orders.stage_override_drawing import reopen_confirmed_drawing as _reopen_confirmed_drawing
 from foms.services.orders.erp_policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.orders.items_construction_gate import close_remaining_items as _close_remaining_items
 from foms.services.orders.items_construction_gate import items_gate_blocks, items_open_error
@@ -349,7 +350,8 @@ def apply_stage_override(
     _handle_stage_transition 부수효과는 호출하지 않는다. 단, regress 는 되돌아간 단계의
     COMPLETED quest 1건을 OPEN 으로 돌린다(:func:`_reopen_completed_stage_quest`) — 그대로 두면
     승인 버튼 없는 완료 배지만 남아 막다른 길이 된다. advance/skip/jump 는 quest 를 건드리지 않는다.
-    drawing_transfer_history 등 운영 JSON은 건드리지 않는다. 예외 하나: regress 로 생산 단계 또는 그 앞으로 가면 공장 완료 표지
+    drawing_transfer_history 등 운영 JSON은 건드리지 않는다. 예외 둘: 도면 단계 또는 그 앞으로 되돌리면 확정 도면을
+    '수정 요청됨'으로 연다(:func:`~foms.services.orders.stage_override_drawing.reopen_confirmed_drawing` · payload ``drawing_reopened``). 그리고 regress 로 생산 단계 또는 그 앞으로 가면 공장 완료 표지
     (``production.factory_done`` — 설계서 2026-11-23 §4-14)를 지운다(payload ``factories_reopened``). 남겨 두면 생산으로 돌아왔는데
     모든 공장이 '완료'라 [제작 완료] · 공장 완료 단추가 안 나오는 막다른 길이 된다. 앞으로 가는 변경은 건드리지 않는다.
 
@@ -397,6 +399,7 @@ def apply_stage_override(
     drawing_warning = stage_override_drawing_warning(sd_before, to_code)
     quest_reopened: Optional[str] = None
     factories_reopened: list[int] = []
+    drawing_reopened = False
 
     if not overlay_kept:
         order.status = to_code
@@ -428,6 +431,10 @@ def apply_stage_override(
             if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["PRODUCTION"]:
                 factories_reopened = clear_factory_marks(sd)  # production 은 사본으로 바꿔 끼운다(원래 값 그대로)
                 clear_date_done(sd)  # 날짜 나눔 주문의 날짜 완료 표시도 지운다 — 남겨 두면 밤 자동 넘김이 다 끝난 주문으로 본다
+            if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["DRAWING"]:
+                drawing_reopened = _reopen_confirmed_drawing(
+                    sd, reason=reason_clean, user_id=user_id, user_name=user_name, at=stage_changed_at,
+                )
         sd["workflow"] = workflow
         order.structured_data = sd
         flag_modified(order, "structured_data")
@@ -452,6 +459,8 @@ def apply_stage_override(
         payload["items_closed"] = items_closed
     if factories_reopened:
         payload["factories_reopened"] = factories_reopened
+    if drawing_reopened:
+        payload["drawing_reopened"] = True
     db.add(
         OrderEvent(
             order_id=order.id,
