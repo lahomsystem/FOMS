@@ -59,7 +59,7 @@ def test_재시공_AS_카드는_빈_곳을_펜으로_찍어도_열리고_도면_
     assert out["blank"]["fired"] == {"go": 1}
     assert out["drawing"]["fired"] == {"dw": 1}
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
-    assert ".fph-wi[data-foms-home-revisit], .fph-dr[data-foms-home-revisit] { position: relative; }" in css
+    assert ".fph-dr[data-foms-home-revisit] { position: relative; }" in css
     assert '.fph-rv__go::after { content: ""; position: absolute; inset: 0;' in css
     assert ".fph-dr .fph-rvdw > a, .fph-dr .fph-asdone-cell > * { position: relative; z-index: 1; }" in css
 

@@ -211,6 +211,11 @@ def test_remake_and_make_rows_have_no_button(client, cohort, monkeypatch):
     assert BTN in _row_html(html, oid)
     assert "data-foms-as-done" not in _row_html(html, rid)  # 재시공 줄엔 단추가 없다(음성 대조군)
     assert html.count("data-foms-as-done=") == 1
+    # 사장님 2026-12-22 "재시공도 목록으로" — 작은 칸(fph-wi)이 아니라 AS · 만들 것과 같은 줄, 사유 · 도면 칸은 그대로
+    assert f'<div class="fph-dr is-remake" data-foms-home-revisit="{rid}">' in html
+    row = _row_html(html, rid)
+    for part in ('<span class="fph-dr__sg">재시공</span>', "제작 잘못", "다리", "fph-dr__why", "fph-dr__dw", "도면팀 확인 전"):
+        assert part in row, part
 
 
 def test_pc_row_button_and_drawing_link_sit_above_name_overlay():
