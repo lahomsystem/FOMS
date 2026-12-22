@@ -130,6 +130,16 @@ def _main_construction_day(sd: Any) -> str:
     return _day_text(construction.get('date')) if isinstance(construction, dict) else ''
 
 
+def built_by_last_register(sd: Any) -> bool:
+    """본 시공일이 (지금 · 마지막) AS 접수 날 이전(같은 날 포함)인가 — 본 시공을 이미 한 뒤 받은 AS 라는 뜻.
+
+    둘 중 하나라도 모르면 False. :func:`keep_main_on_change` 와 ``as_assignees.note_assign_on_change`` 가 같이 쓴다.
+    """
+    received = _last_cycle_received_day(sd)
+    built = _main_construction_day(sd)
+    return bool(received and built and built <= received)
+
+
 def keep_main_on_change(old_sd: Any, new_sd: Any) -> bool:
     """AS 를 받은 주문에서 시공자 칸을 바꾸면 바꾸기 전 이름을 본 시공자 칸에 적는다(아직 비었을 때만).
 
@@ -151,10 +161,9 @@ def keep_main_on_change(old_sd: Any, new_sd: Any) -> bool:
     before = clean_names(old_ship.get(ORDER_WORKERS_KEY))
     if not before or before == clean_names(_shipment(new_sd).get(ORDER_WORKERS_KEY)):
         return False
-    received = _last_cycle_received_day(old_sd)
-    built = _main_construction_day(old_sd)
-    if not received or not built or built > received:
+    if not built_by_last_register(old_sd):
         return False
+    received = _last_cycle_received_day(old_sd)
     items = old_ship.get(ITEM_WORKERS_KEY)
     ship = new_sd.get('shipment')
     if not isinstance(ship, dict):

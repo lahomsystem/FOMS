@@ -93,8 +93,8 @@ def test_receive_modal_has_as_technician_field(client, tpl: str) -> None:
 def test_shared_js_sends_as_worker_names_only_on_new_reception() -> None:
     js = (ROOT / "static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
     assert "regPayload.as_worker_names = asWorkerNames" in js
-    assert "window.__erpAsReceiveMode === 'edit' ? [] : erpAsReceiveWorkerNames()" in js
-    assert "erpToggleAsReceiveBlock('as-receive-worker-wrap', mode !== 'edit')" in js
+    assert "window.__erpAsReceiveMode === 'edit' || erpAsReceiveWorkersKept())\n                    ? [] : erpAsReceiveWorkerNames()" in js
+    assert "erpToggleAsReceiveBlock('as-receive-worker-wrap', mode !== 'edit'" in js
 
 
 def test_technician_phone_receive_sheet_does_not_get_the_field() -> None:

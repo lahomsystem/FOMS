@@ -22,7 +22,7 @@ import copy
 from typing import Any, Dict, List, Optional
 
 from foms.services.shipment.item_workers import clean_names, norm_name
-from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
+from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY, built_by_last_register, has_main
 
 ASSIGNEES_KEY = "assignees"
 OPENED_BY_NAME_KEY = "opened_by_name"
@@ -104,6 +104,10 @@ def note_assign_on_change(old_sd: Any, new_sd: Dict[str, Any], *, at: str, by_id
     new_names = clean_names(_shipment(new_sd).get("construction_workers"))
     if _same(old_names, new_names) or not new_names:
         return False
+    # 본 시공 전에 받은 AS(생산 · 시공 단계 — 본 시공자 칸이 아직 없다)에서 시공팀을 바로잡는 일은 AS 기사가 아니다.
+    # ``keep_main_on_change`` 와 같은 막음: 본 시공일이 그 접수 날 이전(같은 날 포함)일 때만 AS 기사로 적는다.
+    if not has_main(old_sd) and not built_by_last_register(old_sd):
+        return False
     lifecycle = new_sd.get("as_lifecycle") if isinstance(new_sd, dict) else None
     current_id = lifecycle.get("current_cycle_id") if isinstance(lifecycle, dict) else None
     cycle = next((c for c in _cycles(new_sd) if current_id and c.get("cycle_id") == current_id), None)
@@ -115,18 +119,38 @@ def note_assign_on_change(old_sd: Any, new_sd: Dict[str, Any], *, at: str, by_id
     return append_assignee(cycle, new_names, at=at, by_id=by_id, by=by, via=via)
 
 
+def _open_current(sd: Any, cycle: Dict[str, Any]) -> bool:
+    """이 차수가 지금 차수이고 아직 안 끝났는가."""
+    lifecycle = sd.get("as_lifecycle") if isinstance(sd, dict) else None
+    current_id = lifecycle.get("current_cycle_id") if isinstance(lifecycle, dict) else None
+    if not current_id or cycle.get("cycle_id") != current_id:
+        return False
+    from foms.services.orders.as_cycle_service import AS_COMPLETED, cycle_status  # 순환 import 피함
+    return cycle_status(cycle) != AS_COMPLETED
+
+
+def _live_names(sd: Any, cycle: Dict[str, Any]) -> List[str]:
+    """열린 지금 차수면 지금 시공자 칸 — 마지막 기록과 다를 때만(설계서 §3.3 둘째 겹, 기록이 빠진 길을 메운다)."""
+    now_names = clean_names(_shipment(sd).get("construction_workers"))
+    if not now_names or _same(now_names, last_assigned_names(cycle)) or not _open_current(sd, cycle):
+        return []
+    return now_names
+
+
 def cycle_assignee_names(sd: Any, cycle: Dict[str, Any]) -> List[str]:
-    """한 차수에서 맡은 기사 이름(맡은 순서). 근거 순서는 ① 차수 이력 ② 완료 줄의 처리한 사람
-    ③ 다음 차수 접수가 덮기 전 시공자 칸 ④ 마지막 차수면 지금 시공자 칸."""
+    """한 차수에서 맡은 기사 이름(맡은 순서). 근거 순서는 ① 차수 이력 ② 완료 줄의 처리한 사람(지운 줄 빼고)
+    ③ 다음 차수 접수가 덮기 전 시공자 칸 ④ 마지막 차수면 지금 시공자 칸. 열린 지금 차수는 지금 시공자 칸이
+    마지막 기록과 다르면 그 이름을 가장 새 이름으로 덧붙인다."""
     names: List[str] = []
     for entry in recorded_assignees(cycle):
         names = _union(names, clean_names(entry.get("names")))
     cycle_id = cycle.get("cycle_id")
     for log in _shipment(sd).get("as_log") or []:
-        if isinstance(log, dict) and log.get("type") == "completion" and cycle_id and log.get("cycle_id") == cycle_id:
+        if (isinstance(log, dict) and log.get("type") == "completion" and not log.get("deleted")
+                and cycle_id and log.get("cycle_id") == cycle_id):
             names = _union(names, clean_names([log.get("by")]))
     if names:
-        return names
+        return _union(names, _live_names(sd, cycle))
     cycles = _cycles(sd)
     index = next((i for i, c in enumerate(cycles) if c is cycle or c.get("cycle_id") == cycle_id), -1)
     if 0 <= index < len(cycles) - 1:

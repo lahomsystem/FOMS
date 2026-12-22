@@ -79,7 +79,8 @@ from foms.services.orders.as_drawing import (
     round_view as drawing_round_view,
 )
 from foms.services.orders.as_drawing_notify import enqueue_as_drawing_push, notify_as_drawing
-from foms.services.orders.as_assignees import build_history_line
+from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
+from foms.services.orders.as_assignees import build_history_line, last_assigned_names
 from foms.services.shipment.as_recommendation import ASRecommendationError
 from foms.services.shipment.as_recommendation_commit import (
     apply_as_recommendation_and_commit,
@@ -87,7 +88,8 @@ from foms.services.shipment.as_recommendation_commit import (
     detach_as_recommendation_and_commit,
     has_as_recommendation_snapshot,
 )
-from foms.services.shipment.item_workers import clean_names, pop_item_workers
+from foms.services.shipment.item_workers import clean_names, order_names, pop_item_workers
+from foms.services.shipment.main_installers import main_names
 from foms.services.orders.as_log import (
     AS_LOG_TEXT_MAX,
     append_client_log,
@@ -944,6 +946,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     if opened_round is not None:
         _invalidate_drawing_dashboards()
     db.refresh(order)
+    # 접수 창에서 고른 AS 기사 — 시공자 칸에 새로 들어간 이름에게 배정 알림(주문 화면 저장과 같은 길, 커밋 뒤).
+    notify_installer_assigned(db, order, added_names(order_names(old_sd), order_names(order.structured_data)),
+                              actor_user_id=user_id)
 
     shipment = (order.structured_data or {}).get("shipment") or {}
     # 현재 건 순번(1-기반, 0=건 없음)·새 건 여부. 프런트가 "2번째 AS 접수됨" 안내와
@@ -958,7 +963,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         "new_status": order.status,
         "shipping_scheduled_date": getattr(order, "shipping_scheduled_date", None) or "",
         "construction_workers": shipment.get("construction_workers") or [],
-        "as_worker_names": as_worker_names,
+        # 실제로 적힌 AS 기사(시공이 남은 단계면 고른 이름을 안 적으니 빈 목록) · 본 시공자 — 화면이 새로 고침 없이 바꾼다.
+        "as_worker_names": last_assigned_names(current_cycle(order.structured_data or {})),
+        "as_main_names": main_names(order.structured_data or {}),
         "as_history_line": build_history_line(order.structured_data or {}),
         "as_drawing": captured_register.get("as_drawing"),
         "as_drawing_round": drawing_round_view(
