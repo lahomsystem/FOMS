@@ -32,10 +32,11 @@ from typing import Any
 
 import order_ledger as ol
 from task_card_state_load import (FILES, PENDING_NAME, CardData, last_shas, load_card, rel_path,
-                                  sha256_file, work_roots)
+                                  same_text_sha, sha256_file, work_roots)
 from task_card_state_reasons import big_reasons_of, edited_screen, mockup_by_file
+from task_card_words import WORDS, changed_numbers, unsorted_words
 
-PASS, FAIL, UNSEEN, APPROVED, RECHECK = "합격", "불합격", "안 봄", "승인됨", "다시 확인"
+PASS, FAIL, UNSEEN, APPROVED, RECHECK, CHANGED = "합격", "불합격", "안 봄", "승인됨", "다시 확인", "바뀜"
 ITEM_KINDS = ("cover", "clause", "goal", "check")
 JUDGE_KINDS = ("verdict", "goal_check", "new_area")
 AUTO_NAMES = {
@@ -44,8 +45,9 @@ AUTO_NAMES = {
     "goal": "목표 기준 적기",
     "broken": "장부가 깨짐",
     "tamper": "셸이 장부를 건드림",
+    WORDS: "확인 안 한 말씀",
 }
-LEDGER_AUTOS = ("order", "cover", "goal")  # 장부에 줄로 적는 자동 항목. broken · tamper 는 가상으로만 둔다
+LEDGER_AUTOS = ("order", "cover", "goal")  # 장부에 줄로 적는 자동 항목. broken · tamper · words 는 가상으로만 둔다
 TAMPER = "tamper"  # 판정으로 닫을 수 있는 가상 항목(판정 줄의 `auto` 칸 값)
 _AGENT_RE = re.compile(r"[A-Za-z0-9_-]+")
 JUDGE_AGENT_TYPE = "mockup-judge"
@@ -134,6 +136,8 @@ def due_autos(data: CardData, reasons: list[str], items: list[dict[str, Any]]) -
         due.append("tamper")
     if data.problems:
         due.append("broken")
+    if (reasons or kept_big(data)) and data.status == "open" and unsorted_words(data):  # 맨 끝 — 앞 가상 항목 번호가 안 밀린다
+        due.append(WORDS)
     return [d for d in due if d not in written]
 
 
@@ -309,7 +313,7 @@ def _cover_status(data: CardData, item: dict[str, Any], verdict: dict | None) ->
     row = item["row"]
     mock = Path(str(row.get("mockup") or ""))
     mock = mock if mock.is_absolute() else data.repo_root / mock
-    if sha256_file(mock) != row.get("sha"):
+    if not same_text_sha(mock, row.get("sha")):  # 줄바꿈만 다른 것은 바뀐 것이 아니다
         return RECHECK, ["시안 파일이 바뀜"]
     if verdict is None:
         return UNSEEN, []
@@ -383,8 +387,8 @@ def approved(data: CardData, item: dict[str, Any]) -> bool:
 def _auto_status(data: CardData, item: dict[str, Any], verdict: dict | None,
                  judged: list[dict[str, Any]]) -> str:
     auto = item["auto"]
-    if auto == "broken":
-        return UNSEEN  # 장부가 깨짐은 판정으로 닫지 않는다 — 장부가 온전해져야 항목이 빠진다
+    if auto in ("broken", WORDS):
+        return UNSEEN  # 판정으로 닫지 않는다 — 장부가 온전해지거나 말씀을 다 갈라야 항목이 빠진다
     if auto == TAMPER:
         return tamper_status(data, judged)
     covers = _rows(data, "cover")
@@ -408,6 +412,8 @@ def item_status(data: CardData, item: dict[str, Any], judged: list[dict[str, Any
     if approved(data, item):
         return APPROVED, []
     plain = plain_judged(judged)
+    if item["kind"] == "clause" and no in changed_numbers(data):
+        return CHANGED, ["사장님이 나중 말씀으로 바꾸심"]
     if item["kind"] == "goal":
         return _goal_status(data, item, plain)
     verdict = _latest([r for r in plain if r["k"] == "verdict"], no)

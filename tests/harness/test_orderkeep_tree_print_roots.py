@@ -76,11 +76,11 @@ def _second_window_main_edit(env, inside: bool) -> None:
 
 
 def test_second_window_main_edit_makes_card_solo(wt_env):
-    """둘째 창이 메인에서 고친 카드면 부른 창이 작업 폴더에 있어도 메인 창 — 메인의 상관없는 고침에도 버린다."""
+    """둘째 창이 메인에서 고친 카드면 부른 창이 작업 폴더에 있어도 메인 창 — 그 메인 파일이 바뀌면 버린다."""
     _second_window_main_edit(wt_env, inside=True)
     pre = _pre(wt_env)
     assert _mode() == "solo"
-    _calc_main(wt_env)
+    more._mine_main(wt_env, "templates/a.html")
     out = _post(wt_env, pre)
     assert _dropped_root(out) == wt_env.repo.resolve() and not _written() and OTHER in _context(out)
     assert _context(out).endswith("판정 일꾼을 다시 불러 주세요.") and "judge-json" not in _context(out)  # 지문 버림엔 꼬리가 없다
@@ -142,7 +142,7 @@ def test_no_verdict_rows_leave_no_main_moved_note(wt_env):
 def test_solo_main_drop_says_other_window_may_have_edited(tree_env):
     """메인 창의 메인이 바뀌어 버릴 때는 다른 창이 고쳤을 수도 있다고 덧붙인다."""
     pre = _pre(tree_env)
-    _calc_main(tree_env)
+    more._mine_main(tree_env)
     out = _post(tree_env, pre)
     assert _dropped_root(out) == tree_env.repo.resolve() and OTHER in _context(out)
 

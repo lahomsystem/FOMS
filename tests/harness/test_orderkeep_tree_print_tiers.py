@@ -134,7 +134,7 @@ def test_main_mode_tiers(tmp_path, rows, work, want):
 
 
 def test_shell_rows_in_main_make_solo_without_cwd(tree_env, monkeypatch):
-    """`edit` 줄 없이 `shell` 줄만 메인에 있으면 cwd 가 git 밖이어도 메인 창 — 메인의 상관없는 고침에도 버린다."""
+    """`edit` 줄 없이 `shell` 줄만 메인에 있으면 cwd 가 git 밖이어도 메인 창 — 이 일 파일이 바뀌면 버린다."""
     monkeypatch.setattr(tree_print, "_card_roots", lambda *_a: [(SID, "shell", str(tree_env.repo))])
     scratch = tree_env.tmp / "scratch"
     scratch.mkdir()
@@ -142,7 +142,7 @@ def test_shell_rows_in_main_make_solo_without_cwd(tree_env, monkeypatch):
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tree_env.repo))  # cwd 가 git 밖이라 메인은 이것으로 찾는다
     pre = _pre(tree_env)
     assert more._mode() == "solo"
-    more._calc_main(tree_env)
+    more._mine_main(tree_env)
     out = _post(tree_env, pre)
     assert _dropped_root(out) == tree_env.repo.resolve() and OTHER in _context(out)
 
@@ -180,7 +180,7 @@ def _two_windows(env):
 
 def test_caller_main_shell_beats_other_window_worktree_edit(env):
     """부른 창 A 는 메인에서 셸로만 고쳤고(`shell` 줄) 붙은 창 B 는 작업 폴더에서 Edit 로 고친 카드 — A 가 메인 창이라
-    작업 폴더 자리에서 불러도 메인의 상관없는 고침에 버린다(검토 rv15 H1: B 의 `edit` 줄이 A 의 `shell` 줄을 가리던 구멍)."""
+    작업 폴더 자리에서 불러도 A 가 고친 메인 파일이 바뀌면 버린다(검토 rv15 H1: B 의 `edit` 줄이 A 의 `shell` 줄을 가리던 구멍)."""
     _main, wt = _two_windows(env)
     more._row("shell", env.repo, "static/big0.css", "toolu_shA")
     kinds = sorted((who == SID, k, tree_print._key(r) == tree_print._key(env.repo))
@@ -189,7 +189,7 @@ def test_caller_main_shell_beats_other_window_worktree_edit(env):
     env.cwd = wt
     pre = _pre(env)
     assert more._mode() == "solo"
-    more._calc_main(env)
+    more._mine_main(env)
     out = _post(env, pre)
     assert _dropped_root(out) == env.repo.resolve() and not _written() and OTHER in _context(out)
 

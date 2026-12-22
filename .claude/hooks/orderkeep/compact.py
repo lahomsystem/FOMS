@@ -27,6 +27,7 @@ if str(_HARNESS) not in sys.path:
 import order_ledger as ol  # noqa: E402
 import order_ledger_checks as chk  # noqa: E402
 import task_card_state as tcs  # noqa: E402
+import task_card_words as words  # noqa: E402
 from task_card_read_summary import APPROVAL_TEXT  # noqa: E402
 from task_card_state_items import build_items  # noqa: E402
 
@@ -40,6 +41,7 @@ RESERVE = 1500         # 시안 칸 · 남은 항목 수 · 안내 글 몫
 TAIL_CAP = 1300
 APPROVAL_CAP = 1000
 COVER_LINES = 12
+UNSORTED_CAP = 3000    # 확인 안 한 말씀 몫
 _ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 # [B2] 출처 문장. 지금은 설계서 글이다. U0b ④ 에서 모델이 따르지 않으면 아래 한 줄을 바꾼다:
@@ -58,6 +60,7 @@ ATTACH_LINE = ("앞 창의 카드 {card} 에 붙이려면 `python tools/harness/
 NO_OWN_TEXT = "(직접 쓰신 글은 아직 올리지 않았다)"
 ANSWER_HEAD = f"질문 창에서 고르신 답(물음{tcs.ANSWER_ARROW}고른 글):"
 MORE_LINE = "나머지 원문 {n}개는 `{order_md}` 에 있다. 지금 읽어라."
+FIRST_CHANGED = "사장님 원문(맨 처음 — 이 가운데 나중에 바꾸신 지시가 있다. 바꾸신 지시는 아래 새 글을 따른다):"
 CUT_LINE = "(맨 처음 원문이 길어 앞 {n}자만 넣었다. 나머지는 `{order_md}` 에 있다. 지금 읽어라.)"
 
 
@@ -105,18 +108,23 @@ def _fit(lines: list[str], cap: int) -> str:
 
 
 def build_text(card: str, data: Any, state: dict[str, Any], intro: str = "") -> str:
-    """[B] 의 넣는 차례: ① 출처 · 경로 ② 처음 원문 ③ 승인 ④ 나머지 원문(새것부터) ⑤ 시안 칸 ⑥ 남은 항목 수."""
+    """[B] 의 넣는 차례: ① 출처 · 경로 ② 처음 원문(과 나중에 바꾸신 지시) ③ 승인 ④ 나머지 원문(새것부터) ⑤ 시안 칸 ⑥ 남은 항목 수."""
     order_md = (data.card_dir / "ORDER.md").as_posix()
     orders, answers = tcs.split_orders(data)
     head = [ORIGIN_SENTENCE.format(order_md=order_md), f"작업 카드: {card}",
-            f"카드 경로: {data.card_dir.as_posix()}"] + ([intro] if intro else []) + ["", "사장님 원문(맨 처음):"]
-    first = orders[0] if orders else NO_OWN_TEXT
+            f"카드 경로: {data.card_dir.as_posix()}"] + ([intro] if intro else []) + [
+        "", FIRST_CHANGED if words.first_order_changed(data) else "사장님 원문(맨 처음):"]
+    first = orders[0] if orders else next((words.word_text(r) for r in words.unsorted_words(data)), NO_OWN_TEXT)
     if len(first) > BUDGET - len("\n".join(head)) - RESERVE:
         first = first[:FIRST_CAP] + "\n" + CUT_LINE.format(n=FIRST_CAP, order_md=order_md)
     tail = _fit(cover_lines(data), TAIL_CAP - 80)
     tail = (tail + "\n" if tail else "") + f"남은 항목 {len(state['remaining'])}개."
     parts = ["\n".join(head), first]
     left = BUDGET - sum(len(p) + 1 for p in parts) - len(tail) - 1 - 150
+    changed = words.changed_block(data, min(words.CHANGED_LIMIT, left - 150), order_md)
+    if changed:
+        parts.append("\n".join(changed))
+        left -= len(parts[-1]) + 1
     approvals = _fit(approval_lines(data), min(APPROVAL_CAP, max(left, 0)))
     if approvals:
         parts.append("일부러 다르게 하기로 한 곳:\n" + approvals)
@@ -126,6 +134,10 @@ def build_text(card: str, data: Any, state: dict[str, Any], intro: str = "") -> 
         if picks:
             parts.append(ANSWER_HEAD + "\n" + picks)
             left -= len(parts[-1]) + 1
+    fresh = words.unsorted_block(data, min(UNSORTED_CAP, left - 300), order_md)
+    if fresh:
+        parts.append("\n".join(fresh))
+        left -= len(parts[-1]) + 1
     parts += _more_orders(orders[1:], left, order_md)
     parts.append(tail)
     return "\n".join(parts)[:BUDGET]
@@ -153,13 +165,16 @@ def _sid(payload: dict[str, Any]) -> str:
 
 
 def working_card(payload: dict[str, Any], sid: str) -> tuple[str, Any, dict[str, Any]] | None:
-    """원문이 한 줄 이상 올라간 큰 일 카드가 붙은 창이면 (카드, 장부, 상태)."""
+    """원문이나 확인 안 한 말씀이 한 줄 이상 있는 큰 일 카드가 붙은 창이면 (카드, 장부, 상태)."""
     card = edits.current_card(sid)
     if not card:
         return None
     data = tcs.load_card(card, edits.project_root(payload))
     state = tcs.card_state(data)
-    return (card, data, state) if state["big"] and order_texts(data) else None
+    if not state["big"] or not (order_texts(data) or words.unsorted_words(data)):
+        return None
+    words.refresh_order_md(data)
+    return card, data, state
 
 
 def prev_card(payload: dict[str, Any], sid: str) -> str | None:

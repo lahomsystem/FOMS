@@ -26,11 +26,12 @@ from pathlib import Path
 from typing import Any
 
 import order_ledger as ol
-from task_card_state_items import (AUTO_NAMES, APPROVED, PASS, UNSEEN, build_items, due_autos,
+from task_card_state_items import (AUTO_NAMES, APPROVED, CHANGED, PASS, UNSEEN, build_items, due_autos,
                                    item_status, item_text, kept_big, released_claims,
                                    valid_judge_rows, write_auto_items)
 from task_card_state_load import CardData, load_card
 from task_card_state_reasons import big_reasons_of
+from task_card_words import head_lines
 
 BRIEF_ORDER_LIMIT = 2000
 BRIEF_ANSWER_LIMIT = 1500
@@ -107,7 +108,7 @@ def card_state(card: str | CardData, repo_root: Path | None = None,
         out_items.append({"no": it["no"], "kind": it["kind"], "auto": it.get("auto"),
                           "virtual": bool(it.get("virtual")), "text": item_text(it),
                           "status": status, "notes": notes})
-    remaining = [it["no"] for it in out_items if big and it["status"] not in (PASS, APPROVED)]
+    remaining = [it["no"] for it in out_items if big and it["status"] not in (PASS, APPROVED, CHANGED)]
     return {"card": data.name, "status": data.status, "reasons": reasons, "big": big,
             "broken": dict(data.problems), "items": out_items, "remaining": remaining,
             "due_auto": due, "released": released_claims(data, items, judged)}
@@ -115,7 +116,7 @@ def card_state(card: str | CardData, repo_root: Path | None = None,
 
 def remaining_items(card: str | CardData, repo_root: Path | None = None,
                     subagents_dir: Path | list[Path] | None = None) -> list[int]:
-    """남은 항목 번호(합격도 승인됨도 아닌 것). 가벼운 카드는 늘 빈 목록."""
+    """남은 항목 번호(합격 · 승인됨 · 바뀜이 아닌 것). 가벼운 카드는 늘 빈 목록."""
     return card_state(card, repo_root, subagents_dir)["remaining"]
 
 
@@ -191,6 +192,7 @@ def brief_head(card: str | CardData, repo_root: Path | None = None) -> str:
         lines.append(text or ("(직접 쓰신 글은 아직 올리지 않았다)" if answers else "(아직 올린 원문이 없다)"))
     if answers:
         lines += ["", f"질문 창에서 고르신 답(물음{ANSWER_ARROW}고른 글):"] + _answer_lines(answers, order_md)
+    lines += head_lines(data, order_md)
     for it in build_items(data):
         if it["kind"] != "cover":
             continue

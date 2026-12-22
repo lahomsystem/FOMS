@@ -84,6 +84,19 @@ def sha256_file(path: Path) -> str | None:
         return None
 
 
+def same_text_sha(path: Path, sha: Any) -> bool:
+    """파일이 그 지문과 같은가 — 그대로, LF 로 맞춘 것, CRLF 로 맞춘 것 가운데 하나면 같다고 본다.
+
+    git 이 줄바꿈만 바꿔 놓은 작업 폴더에서 시안이 "바뀜" 으로 잘못 나오던 것을 막는다(2026-12-22 승인 ②).
+    """
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return False
+    lf = raw.replace(b"\r\n", b"\n")
+    return any(sha256(b).hexdigest() == sha for b in (raw, lf, lf.replace(b"\n", b"\r\n")))
+
+
 def _safe_read(path: Path, problems: dict[str, list[str]]) -> list[dict[str, Any]]:
     """장부 파일을 읽고 깨진 곳은 `problems` 에 모은다. 없는 파일은 잠금 폴더도 만들지 않는다."""
     if not path.is_file() and not ol.head_path(path).is_file():

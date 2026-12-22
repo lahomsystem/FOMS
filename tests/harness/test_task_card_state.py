@@ -472,11 +472,11 @@ def test_write_auto_items_same_numbers_and_once(env):
     c.prompt("시안 그대로 해 줘")
     c.edit("templates/x/a.html")
     before = [(it["no"], it["auto"]) for it in c.state()["items"] if it["virtual"]]
-    assert before == [(1, "order"), (2, "cover"), (3, "goal")]
+    assert before == [(1, "order"), (2, "cover"), (3, "goal"), (4, "words")]  # 말씀은 늘 가상, 맨 뒤
     rows = tcs.write_auto_items(c.name, "test", repo_root=c.repo)
     assert [r["auto"] for r in rows] == ["order", "cover", "goal"]
     after = [(it["no"], it["auto"], it["virtual"]) for it in c.state()["items"]]
-    assert after == [(1, "order", False), (2, "cover", False), (3, "goal", False)]
+    assert after == [(1, "order", False), (2, "cover", False), (3, "goal", False), (4, "words", True)]
     assert tcs.write_auto_items(c.name, "test", repo_root=c.repo) == []
 
 

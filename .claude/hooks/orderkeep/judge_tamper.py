@@ -79,15 +79,16 @@ def _tamper_rows(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def call_fields(card: str, repo_root: Path | None = None) -> dict[str, int]:
     """판정을 부를 때 `judge_call` 줄에 덧붙일 칸 — `tamper` 가상 항목 번호와 그때까지의 마지막 `tamper` 줄 번호.
 
-    그 항목이 없으면 빈 사전. 장부를 못 읽으면 예외가 그대로 올라간다(부르는 쪽이 고장 줄을 남긴다).
+    `last_no`(부를 때의 마지막 장부 항목 번호)는 늘 넣는다 — 부른 뒤 생긴 항목은 판정 일꾼이 보지 못했으므로
+    그 번호의 판정을 적지 않는다(`judge_plan._plan`). `tamper` 항목이 없으면 `last_no` 만. 장부를 못 읽으면 예외가 그대로 올라간다(부르는 쪽이 고장 줄을 남긴다).
     """
     data = load_card(card, repo_root)
     offset = virtual_offsets(data).get(TAMPER)
-    if offset is None:
-        return {}
     last = max((it["no"] for it in build_items(data)), default=0)
+    if offset is None:
+        return {"last_no": last}
     upto = max((int(r.get("n") or 0) for r in _tamper_rows(data.events)), default=0)
-    return {"tamper_no": last + int(offset), "tamper_upto": upto}
+    return {"tamper_no": last + int(offset), "tamper_upto": upto, "last_no": last}
 
 
 def _touched_ledger(events: list[dict[str, Any]], upto: int | None) -> bool:

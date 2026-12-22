@@ -295,9 +295,11 @@ def _cover_row(task: str, cover: int) -> tuple[Any, dict]:
 
 def anchor_check(row: dict) -> tuple[str | None, bool]:
     """시안 지문이 카드와 다르면 닻으로 줄 범위를 다시 찾는다. (알림 글, 닻을 찾았나)."""
+    import task_card_state_load as tcl
+
     path = Path(str(row.get("mockup") or ""))
     path = path if path.is_absolute() else REPO / path
-    if not row.get("sha") or mx.file_sha256(path) == row.get("sha"):
+    if not row.get("sha") or tcl.same_text_sha(path, row.get("sha")):  # 줄바꿈만 다른 것은 바뀐 것이 아니다
         return None, True
     anchor = str(row.get("anchor") or "")
     needle = anchor

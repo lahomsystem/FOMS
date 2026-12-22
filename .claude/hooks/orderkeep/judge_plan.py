@@ -188,6 +188,8 @@ def _plan(report: dict[str, Any], rows: list[dict[str, Any]], call: dict[str, An
     real = {it["no"] for it in items} | ({t_no} if t_no is not None else set())
     goals = {it["no"] for it in items if it["kind"] == "goal"}
     allowed = _allowed(call, real) & real
+    if isinstance(call.get("last_no"), int):  # 부른 뒤 생긴 항목(가상 항목의 번호를 이어받은 새 지시)은 보지 못한 것이다
+        allowed = {n for n in allowed if n <= call["last_no"] or n in t_nos}
     checks = _entries(report, "goal_checks")
     plan = _plan_goal_checks(checks, allowed - t_nos, dropped)
     verdicts = _plan_verdicts(_entries(report, "verdicts"), checks, goals, allowed, dropped)

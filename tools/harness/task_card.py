@@ -3,13 +3,13 @@
 `python tools/harness/task_card.py <명령>` — 카드는 이 창의 카드다. 이 창은 환경 변수
 `CLAUDE_CODE_SESSION_ID` 로 안다(없으면 끝 코드 2).
 
-여기서 맡는 명령: open · attach · order · clause split · clause merge. 시안 칸 · 목표 · 항목 · 승인 명령은
+여기서 맡는 명령: open · attach · order · not-order · replace · clause split · clause merge. 시안 칸 · 목표 · 항목 · 승인 명령은
 `task_card_items.py`, 바탕 도구는 `task_card_base.py`. owner · clause list · ask-tag · brief-head ·
 judge-brief · summary · status · close 는 `task_card_read.py` 가 맡고, 여기서는 그 파일의 `main(argv)` 로
 넘기기만 한다(함수 안에서 늦게 불러 그 파일이 아직 없어도 이 파일은 돈다).
 
 끝 코드: 0 됨 · 1 남은 항목이 있어 거절(읽는 쪽) · 2 쓰임 오류 · 없는 카드나 창 · 3 원문 · 승인 대조 실패.
-`ORDER.md` 는 카드 장부의 원문 줄에서 통째로 다시 만든다(만드는 곳은 여기 한 곳).
+`ORDER.md` 는 장부의 사장님 글에서 통째로 다시 만든다(만드는 곳은 `task_card_words.py` 한 곳).
 """
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ import task_card_base as b
 import task_card_items as ci
 import task_card_state as tcs
 import task_card_state_load as tcsl
+import task_card_words as words
+from task_card_words import rebuild_order_md
 
 READ_COMMANDS = ("owner", "ask-tag", "brief-head", "judge-brief", "summary", "status", "close")
 ORDER_KINDS = ("prompt", "answer")
@@ -111,21 +113,6 @@ def effective_text(row: dict[str, Any]) -> str:
     return str(row.get("part") or row.get("text") or "")
 
 
-def rebuild_order_md(card: str) -> Path:
-    """`ORDER.md` 를 events 의 원문 줄에서 통째로 다시 만든다. 만드는 곳은 여기 한 곳이다."""
-    lines = [f"# 작업 카드 {card} — 사장님 원문", "",
-             "이 파일은 카드 장부의 원문 줄에서 통째로 다시 만든다. 손으로 고치지 않는다."]
-    for r in ol.read(b._events(card)):
-        if r.get("k") == "order":
-            lines += ["", f"## 원문 {r['n']} · 장부 {r.get('pick')} · {r.get('t')}", "",
-                      effective_text(r)]
-    path = ol.tasks_root() / card / "ORDER.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        fh.write("\n".join(lines) + "\n")
-    return path
-
-
 def _picked_text(data: tcsl.CardData, pick: str) -> str:
     """장부에서 고른 글. 못 고르면 끝 코드 3."""
     try:
@@ -166,7 +153,7 @@ def cmd_order(a: argparse.Namespace) -> int:
     """장부의 글을 원문으로 올리고 문장 단위 조각을 만든다."""
     sid = b._need_session()
     data = b._need_card(sid)
-    text = _picked_text(data, a.pick)
+    text = _picked_text(data, _full_pick(a.pick, sid))
     part = None
     if a.part is not None and tcs.is_answer_text(text):
         raise b.CmdError("질문 창 답은 일부만 올릴 수 없습니다. `--part` 없이 통째로 올리세요", 3)
@@ -174,18 +161,86 @@ def cmd_order(a: argparse.Namespace) -> int:
         part = extract_part(text, a.part)
         if part is None:
             raise b.CmdError("`--part` 가 그 글 안의 문장과 통째로 같지 않습니다", 3)
-    if any(r.get("k") == "order" and r.get("pick") == a.pick.strip() and r.get("part") == part
+    a.pick = _full_pick(a.pick, sid)
+    if any(r.get("k") == "order" and r.get("pick") == a.pick and r.get("part") == part
            for r in data.events):
         print("이미 올린 원문입니다")
         return 0
-    row = b._ev(data.name, "order", "order", pick=a.pick.strip(), text=text, part=part)
+    row = b._ev(data.name, "order", "order", pick=a.pick, text=text, part=part)
     # 질문 창 답은 물음과 고른 글이 한 쌍이라 한 조각으로 둔다(문장으로 끊으면 고른 글이 물음과 떨어진다).
     whole = tcs.is_answer_text(text) and part is None
-    sentences = [text] if whole else chk.split_sentences(part or text)
+    sentences = [text] if whole else chk.clause_sentences(part or text)
     for i, s in enumerate(sentences, 1):
         b._ev(data.name, "clause", "order", order=row["n"], index=i, text=s)
     rebuild_order_md(data.name)
     print(f"원문 {row['n']}번을 올렸습니다(조각 {len(sentences)}개)")
+    return 0
+
+
+def _full_pick(pick: str, sid: str) -> str:
+    """줄 번호만 주면 이 창의 글로 읽는다(`3` → `<창 번호 앞 8자>:3`)."""
+    pick = pick.strip()
+    return f"{sid[:8]}:{pick}" if pick.isdigit() else pick
+
+
+def cmd_not_order(a: argparse.Namespace) -> int:
+    """말씀이 지시가 아니라고 가른다(물음 · 진행 확인 · 맞장구 같은 글). 까닭을 함께 적는다."""
+    sid = b._need_session()
+    data = b._need_card(sid)
+    if not a.why.strip():
+        raise b.CmdError("`--why` 에 지시가 아닌 까닭을 적으세요")
+    picks = list(dict.fromkeys(_full_pick(p, sid) for p in a.pick))
+    left = {words.label(r) for r in words.unsorted_words(data)}  # 일부만 올린 말씀은 남은 글을 여기서 가를 수 있다
+    for pick in picks:  # 하나라도 못 고르면 아무것도 적지 않는다
+        _picked_text(data, pick)
+        head, _, line = pick.partition(":")
+        if f"{head[:8]}:{line}" not in left and any(r.get("k") == "order" and r.get("pick") == pick for r in data.events):
+            raise b.CmdError(f"이미 원문으로 올린 글입니다: {pick}")
+    done = {r.get("pick") for r in data.events if r.get("k") == "not-order"}
+    for pick in picks:
+        if pick not in done:
+            b._ev(data.name, "not-order", "not-order", pick=pick, why=a.why.strip())
+    rebuild_order_md(data.name)
+    print(f"지시가 아닌 말씀으로 적었습니다: {' · '.join(picks)}")
+    return 0
+
+
+def cmd_replace(a: argparse.Namespace) -> int:
+    """나중 말씀을 원문으로 올리고, 그 말씀이 바꾼 옛 조각을 '바뀜' 으로 적는다."""
+    sid = b._need_session()
+    data = b._need_card(sid)
+    a.pick = _full_pick(a.pick, sid)
+    _picked_text(data, a.pick)
+    nos = [int(x) for x in re.findall(r"\d+", a.items)] if re.fullmatch(r"[#\d,\s]+", a.items) else []
+    if not nos:
+        raise b.CmdError("바뀐 조각 번호를 `3` 이나 `3,5` 처럼 적으세요")
+    new = chk.resolve_pick(a.pick)
+    orders = {r.get("n"): r for r in data.events if r.get("k") == "order"}
+    gone = {int(r.get("item") or 0): r.get("pick") for r in data.events if r.get("k") == "replace"}
+    for no in nos:
+        if gone.get(no, a.pick) != a.pick:
+            now = [f"#{it['no']}" for it in b._items_of(data).values() if it["kind"] == "clause"
+                   and (orders.get(it["row"].get("order")) or {}).get("pick") == gone[no]]
+            raise b.CmdError(f"조각 #{no} 은 이미 바뀐 지시입니다. 그 뒤의 지시 {' · '.join(now)} 가운데 바꾸신 조각을 고르세요")
+        src = str((orders.get(b._clause_item(data, no)["row"].get("order")) or {}).get("pick") or "")
+        try:
+            old = chk.resolve_pick(src)
+        except ol.LedgerError as exc:
+            raise b.CmdError(f"조각 #{no} 의 원문을 장부에서 못 찾았습니다: {exc}", 3) from exc
+        same_window = src.split(":")[0][:8] == a.pick.split(":")[0][:8]
+        later = new["n"] > old["n"] if same_window else str(new.get("t")) > str(old.get("t"))
+        if not later:
+            raise b.CmdError(f"조각 #{no} 보다 나중에 하신 말씀만 그 지시를 바꿀 수 있습니다", 3)
+    code = cmd_order(a)
+    if code:
+        return code
+    done = words.changed_numbers(data)
+    part = extract_part(_picked_text(data, a.pick), a.part) if a.part is not None else None
+    for no in dict.fromkeys(nos):
+        if no not in done:
+            b._ev(data.name, "replace", "replace", item=no, pick=a.pick, part=part)
+    rebuild_order_md(data.name)
+    print("바꾸신 지시로 적었습니다: " + " · ".join(f"#{n}" for n in nos))
     return 0
 
 
@@ -218,8 +273,15 @@ def _add_card_parsers(sub: Any) -> None:
     sub.add_parser("open").add_argument("name")
     sub.add_parser("attach").add_argument("name")
     o = sub.add_parser("order")
-    o.add_argument("--pick", required=True)
-    o.add_argument("--part")
+    o.add_argument("--pick", required=True, help="장부 번호 `<창 앞 8자>:<줄>`. 이 창의 글이면 줄 번호만 적어도 된다")
+    o.add_argument("--part", help="그 글의 일부만 올릴 때 그 문장 그대로")
+    n = sub.add_parser("not-order", help="지시가 아닌 말씀으로 가른다")
+    n.add_argument("--pick", required=True, nargs="+", help="장부 번호. 여러 개를 띄어 적어도 된다")
+    n.add_argument("--why", required=True, help="지시가 아닌 까닭")
+    r = sub.add_parser("replace", help="나중 말씀이 앞 지시를 바꾸셨다고 가른다")
+    r.add_argument("items", help="바뀐 원문 조각 번호. 여럿이면 쉼표로")
+    r.add_argument("--pick", required=True, help="바꾸신 말씀의 장부 번호")
+    r.add_argument("--part", help="그 말씀의 일부만 올릴 때 그 문장 그대로")
     c = sub.add_parser("clause")
     cs = c.add_subparsers(dest="sub", required=True)
     cs.add_parser("list")
@@ -233,11 +295,11 @@ def _add_card_parsers(sub: Any) -> None:
 
 def _add_mockup_parsers(sub: Any) -> None:
     c = sub.add_parser("cover")
-    c.add_argument("target")
-    c.add_argument("--state", required=True)
+    c.add_argument("target", help="시안 칸 `<시안 파일>:<시작 줄>-<끝 줄>`")
+    c.add_argument("--state", required=True, help="견줄 때 화면의 상태(예: 기본, 창 열림)")
     c.add_argument("--viewport", required=True, choices=ci.VIEWPORTS)
-    c.add_argument("--data", default="")
-    c.add_argument("--anchor", required=True)
+    c.add_argument("--data", default="", help="화면에 넣을 준비물 자료")
+    c.add_argument("--anchor", required=True, help="시안에서 이 칸을 다시 찾을 글: `#id` · `.class` · 그 줄에 있는 글자")
     for opt in ("--url", "--scope", "--real-state"):  # 실제 화면 주소 · 견줄 영역 · 실제 화면의 상태(없으면 비교 때 지난 보고서 값)
         c.add_argument(opt, default="")
     c.add_argument("--login", default="", choices=("", *ci.LOGIN_LABELS))  # 이름표만 — 계정 · 비밀번호는 안 적는다
@@ -318,7 +380,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-HANDLERS = {"open": cmd_open, "attach": cmd_attach, "order": cmd_order, "clause": cmd_clause,
+HANDLERS = {"open": cmd_open, "attach": cmd_attach, "order": cmd_order, "not-order": cmd_not_order,
+            "replace": cmd_replace, "clause": cmd_clause,
             "cover": ci.cmd_cover, "uncover": ci.cmd_uncover, "no-mockup": ci.cmd_no_mockup,
             "small": ci.cmd_small, "goal": ci.cmd_goal, "add-check": ci.cmd_add_check,
             "research": ci.cmd_research, "wording": ci.cmd_wording, "already": ci.cmd_already,

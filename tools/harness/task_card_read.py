@@ -27,6 +27,7 @@ import order_ledger_checks as chk
 import task_card_read_summary as summ
 import task_card_state as tcs
 import task_card_state_load as tcsl
+import task_card_words as words
 from task_card_state_items import build_items
 from task_card_state_load import FILES, CardData
 
@@ -126,16 +127,19 @@ def _answer_text(row: dict[str, Any]) -> str:
     return f"{summ.cut(ask, 40)}{tcs.ANSWER_ARROW}{pick}"
 
 
-def _owner_line(row: dict[str, Any]) -> str:
+def _owner_line(row: dict[str, Any], mark: str = "", whole: bool = False) -> str:
+    """장부 줄 하나. `whole` 이면 자르지 않고, 일부만 올린 말씀은 남은 글을 보여 준다."""
     head = f"{str(row['_s'])[:8]}:{row['n']}  {row.get('t')}"
     k = row["k"]
-    if k == "prompt":
+    if whole:
+        body = f"{'사장님 글' if k == 'prompt' else '써 넣으신 답'}  {words.word_text(row)}"
+    elif k == "prompt":
         body = f"사장님 글  {summ.cut(row.get('text'), OWNER_CUT)}"
     elif k == "ask":
         body = f"질문 창  {summ.cut(row.get('tag') or json.dumps(row.get('qs'), ensure_ascii=False), OWNER_CUT)}"
     else:
         body = f"고르신 답  {summ.cut(_answer_text(row), OWNER_CUT)}"
-    return f"{head}  {body}"
+    return f"{head}  {mark}{body}"
 
 
 def cmd_owner(a: argparse.Namespace) -> int:
@@ -144,13 +148,19 @@ def cmd_owner(a: argparse.Namespace) -> int:
         raise ol.LedgerError("--last 는 1 이상이어야 합니다")
     data = tcs.load_card(_card_name(a), PROJECT_ROOT)
     rows = [r for r in data.owner if r.get("k") in OWNER_KINDS]
+    left = words.unsorted_words(data)
+    todo = {words.label(r) for r in left}
+    if a.unsorted:
+        rows = left
     if a.last:
         rows = rows[-a.last:]
     if not rows:
-        print("사장님 글이 아직 없습니다")
+        print("확인 안 한 말씀이 없습니다" if a.unsorted else "사장님 글이 아직 없습니다")
         return 0
     for r in rows:
-        print(_owner_line(r))
+        print(_owner_line(r, "[확인 안 함] " if words.label(r) in todo else "", a.unsorted))
+    if a.unsorted:
+        print(f"→ {words.HOW_TO}.")
     return 0
 
 
@@ -278,10 +288,14 @@ def _warn_open(data: CardData, state: dict[str, Any]) -> None:
 
 
 def _check_force(a: argparse.Namespace, data: CardData, state: dict[str, Any]) -> int:
-    """`--force` 의 답이 닫기 표지에 남은 번호를 다 담았는지 따진다. 맞으면 force 줄을 적고 0, 아니면 3."""
+    """`--force` 의 답이 닫기 표지에 남은 번호를 다 담았는지 따진다. 맞으면 force 줄을 적고 0, 아니면 3.
+    직접 써서 답하셨으면 그 답은 "확인 안 한 말씀"에서 뺀다."""
+    data = words.without(data, a.pick)
+    state = tcs.card_state(data, PROJECT_ROOT, summ.subagents_dirs(data))
     ok, why = chk.check_approval(a.pick, data.name, set(state["remaining"]), "닫기")
-    if not ok:
-        print(f"이 승인으로는 닫을 수 없습니다: {why}", file=sys.stderr)
+    late = words.stale_approval(data, state["remaining"], a.pick) if ok else ""
+    if late or not ok:
+        print(f"이 승인으로는 닫을 수 없습니다: {late or why}", file=sys.stderr)
         return 3
     ol.append(_events_path(data), "force", "task_card close", items=sorted(state["remaining"]), pick=a.pick)
     return 0
@@ -335,6 +349,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("owner", parents=[common])
     s.add_argument("--last", type=int, default=None)
+    s.add_argument("--unsorted", action="store_true", help="아직 가르지 않은 말씀만")
     s.set_defaults(func=cmd_owner)
     s = sub.add_parser("clause", parents=[common])
     s.add_argument("sub", choices=["list"])

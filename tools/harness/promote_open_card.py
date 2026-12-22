@@ -34,6 +34,7 @@ import order_ledger_checks as chk
 import session_commit_ledger as scl
 import task_card_read_summary as summ
 import task_card_state as tcs
+import task_card_words as words
 from task_card_state_items import FAIL
 from task_card_state_load import CardData, counted_edits
 
@@ -169,6 +170,7 @@ _TAIL = re.compile(r"운영(?:\s*서버)?\s*(?:에|까지|으로)(?:도|만|는)
 _NEG = re.compile(r"지\s*(?:마(?!무)|말)|않|금지|(?:^|\s)안(?=\s|$|올|해|하|돼|되|반영|배포|끝)|빼|보류|나중|멈|취소|말고"
                   r"|했으면|됐으면|했다면|됐다면|했는지|됐는지|했나|됐나|상태|확인|알려|어디까지"  # 상태를 묻는 말은 허락이 아니다
                   r"|\bdon'?t\b|\bnot\b|\bnever\b", re.I)
+_STOP = re.compile(r"지\s*(?:마(?!무)|말)|금지|보류|취소|멈")
 HOTFIX_WORD = "핫픽스"
 
 
@@ -183,6 +185,12 @@ def means_promote(text: str) -> bool:
         if _ACT.search(piece) or _TAIL.search(piece):
             return True
     return False
+
+
+def _says_stop(text: str) -> bool:
+    """올리지 말라는 말이 있나. 준비 서버(deploy · 스테이징)만 두고 하신 말은 빼고 본다."""
+    return any(_ACT.search(p) and _STOP.search(p) and not re.search(r"deploy|스테이징|개발", p, re.I)
+               for p in _PIECES.split(_URL.sub(" ", str(text or ""))))
 
 
 def owner_consent(sid: str | None,
@@ -222,6 +230,8 @@ def owner_consent(sid: str | None,
             said = str(row.get("picked") or "")
         else:
             continue
+        if _says_stop(said):
+            hit = None  # 허락 뒤에 "올리지 마세요" 라고 하셨으면 앞의 허락은 못 쓴다
         if means_promote(said):
             hit = row
     return hit
@@ -229,6 +239,11 @@ def owner_consent(sid: str | None,
 
 def _consent_pick(sid: str, row: dict[str, Any]) -> str:
     return f"{sid[:8]}:{row.get('n')}"
+
+
+def _same_row(pick: str, sid: str, row: dict[str, Any]) -> bool:
+    head, _, line = pick.strip().partition(":")
+    return bool(head) and sid.startswith(head) and line == str(row.get("n"))
 
 
 def blocking(state: dict[str, Any]) -> dict[str, Any]:
@@ -335,7 +350,9 @@ def _approval(project_root: str, data: CardData, state: dict[str, Any], shas: Se
     try:
         if _hotfix_ok(project_root, data, shas, pick):
             return True, ""
-        return chk.check_approval(pick, data.name, set(state["remaining"]), "올리기")
+        ok, why = chk.check_approval(pick, data.name, set(state["remaining"]), "올리기")
+        late = words.stale_approval(data, state["remaining"], pick) if ok else ""
+        return (False, late) if late else (ok, why)
     except Exception as exc:  # noqa: BLE001
         return False, f"승인을 확인하지 못했습니다: {type(exc).__name__}: {exc}"
 
@@ -344,16 +361,17 @@ def _on_remaining(project_root: str, data: CardData, state: dict[str, Any], shas
                   card_force: str, pick: str) -> int:
     """불합격 항목이 있는 카드 하나를 따진다(`state` 는 `blocking()` 을 거친 것).
     올리지 말아야 하면 4, 아니면 0(log 방식은 늘 0)."""
-    why = ""
+    why = late = ""
     if card_force == data.name:
         ok, why = _approval(project_root, data, state, shas, pick)
         if ok:
             ol.append(data.card_dir / "events.jsonl", "force", "promote_own_to_production",
                       items=sorted(state["remaining"]), pick=pick)
             return 0
+        late = why if why.startswith(words.LATE) else ""
     sid = ol.session_id()
     said = owner_consent(sid, lambda row: _commits_after(project_root, shas, row))
-    if said is not None:
+    if said is not None and not (late and _same_row(pick, str(sid), said)):  # 늦었다고 거절한 답을 다시 허락으로 읽지 않는다
         ol.append(data.card_dir / "events.jsonl", "force", "promote_own_to_production",
                   items=sorted(state["remaining"]), pick=_consent_pick(str(sid), said))
         return 0

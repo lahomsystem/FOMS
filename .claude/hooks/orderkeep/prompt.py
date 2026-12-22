@@ -3,7 +3,7 @@
 도는 때: UserPromptSubmit. 모든 창에서 돈다. 한 줄을 덧붙이는 일이 전부라 작은 일을 방해하지 않는다.
 
 - `tasks/_sessions/<창 번호>/owner.jsonl` 에 종류 `prompt`(`prompt_id` · 글 전문)를 적는다.
-- 빼는 것은 `order_ledger.MACHINE_HEADS` 의 기계 머리 둘(`<task-notification` · `<agent-message`)뿐이다.
+- 빼는 것은 `order_ledger.MACHINE_HEADS` 의 기계 머리(`<task-notification` · `<agent-message` · `<cross-session-message`)뿐이다.
   `<span class=` 처럼 꺾쇠로 시작하는 다른 글은 사장님이 붙여 넣은 HTML 일 수 있으므로(실측 19) 적고,
   `gate_log.jsonl` 에 "모르는 머리" 한 줄을 남겨 목록을 손볼 때 쓴다.
 - 글자 수 기준이 없다("계속" 한 마디도 적는다). 글 맨 앞의 크기 선언(`**A` ~ `**D`)도 읽지 않는다.

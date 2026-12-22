@@ -407,7 +407,7 @@ def test_edit_post_writes_auto_items_once(env):
     assert _auto_checks(name) == ["order", "cover", "goal"]
     do_write(env, "templates/old.html", tid="toolu_c")
     assert _auto_checks(name) == ["order", "cover", "goal"]
-    assert tcs.due_auto_items(name) == []
+    assert tcs.due_auto_items(name) == ["words"]  # 가르지 않은 말씀은 장부에 적지 않는 가상 항목
 
 
 def _judge_payloads(env: dict, name: str, cover: int, goal: int) -> tuple[dict, dict]:

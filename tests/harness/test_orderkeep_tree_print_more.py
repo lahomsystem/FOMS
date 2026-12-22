@@ -282,16 +282,6 @@ def _mode() -> str | None:
     return state_rows("judge_call")[-1].get("tree_main_mode")
 
 
-def test_main_window_unrelated_shell_edit_is_dropped(tree_env):
-    """메인에서 일하는 창이 판정 중에 메인의 상관없는 파일을 셸로 고치면(장부 줄 없음) 겹침 없이 바로 버린다."""
-    pre = _pre(tree_env)
-    assert _mode() == "solo"
-    (tree_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
-    out = _post(tree_env, pre)
-    assert _dropped_root(out) == tree_env.repo.resolve() and not _written() and _main_moved() == []
-    assert "바뀐 파일: tools/calc.py." in _context(out)
-
-
 def test_worktree_window_same_main_edit_is_written(wt_env):
     """작업 폴더에서 일하는 창이면 같은 고침(메인의 상관없는 파일)은 겹치지 않으니 적는다 — 메인은 재지도 않는다."""
     pre = _pre(wt_env)
@@ -319,11 +309,11 @@ def test_old_judge_call_without_mode_uses_overlap(tree_env, monkeypatch):
 
 
 def test_write_uses_mode_from_call_not_current_cwd(tree_env):
-    """적을 때 cwd 가 달라도 부를 때 적은 값을 쓴다 — 메인에서 불렀으면 작업 폴더 자리로 적어도 버린다."""
+    """적을 때 cwd 가 달라도 부를 때 적은 값을 쓴다 — 메인에서 불렀으면 작업 폴더 자리로 적어도 이 일 파일이 바뀐 것에 버린다."""
     other = tree_env.tmp / "wt_late"
     _git(tree_env.repo, "worktree", "add", "-q", "-b", "wt_late", str(other))
     pre = _pre(tree_env)
-    (tree_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
+    _mine_main(tree_env)
     assert _dropped_root(_post(tree_env, {**pre, "cwd": str(other)})) == tree_env.repo.resolve()
 
 
@@ -342,6 +332,10 @@ def _calc_main(env) -> None:
     (env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")  # 다른 창이 메인의 상관없는 파일을 고침
 
 
+def _mine_main(env, path: str = "static/big0.css") -> None:
+    (env.repo / path).write_text("판정 중에 바뀜\n", encoding="utf-8")  # 메인에 있는 이 일의 파일이 바뀜
+
+
 def test_worktree_rows_with_main_cwd_stay_overlap(wt_env):
     """작업 폴더에서만 고친 창이 메인 자리(cwd)에서 불러도 작업 폴더 창 — 상관없는 메인 고침은 적는다."""
     wt_env.cwd = wt_env.repo
@@ -354,14 +348,14 @@ def test_worktree_rows_with_main_cwd_stay_overlap(wt_env):
 
 
 def test_main_rows_with_outside_cwd_stay_solo(tree_env):
-    """메인에서 고친 창이 git 이 아닌 자리(cwd)에서 불러도 메인 창 — 메인의 상관없는 고침에도 버린다."""
+    """메인에서 고친 창이 git 이 아닌 자리(cwd)에서 불러도 메인 창 — 이 일 파일이 바뀌면 버린다."""
     scratch = tree_env.tmp / "scratch"
     scratch.mkdir()
     tree_env.mp.setenv("CLAUDE_PROJECT_DIR", str(tree_env.repo))
     tree_env.cwd = scratch
     pre = _pre(tree_env)
     assert _mode() == "solo"
-    _calc_main(tree_env)
+    _mine_main(tree_env)
     assert _dropped_root(_post(tree_env, pre)) == tree_env.repo.resolve() and not _written()
 
 

@@ -37,6 +37,7 @@ if str(_HARNESS) not in sys.path:
 import order_ledger as ol  # noqa: E402
 from sha_builtin import sha1  # noqa: E402
 import task_card_state as tcs  # noqa: E402
+import task_card_words  # noqa: E402
 from task_card_state_items import ITEM_KINDS  # noqa: E402
 
 from . import edits  # noqa: E402
@@ -235,7 +236,7 @@ def big_line(sid: str, card: str, state: dict[str, Any], seen: set[str]) -> list
     if key in seen:
         return []
     text = (f"큰 일로 잡혔습니다(사유: {turn_end.reason_words(state['reasons'])}). "
-            "`task_card.py owner` 로 사장님 글을 보고 `order --pick` 으로 원문을 올리세요. "
+            "사장님 말씀은 카드에 저절로 들어가니, 지시인지 아닌지만 갈라 주세요(지시면 `order --pick`). "
             "알아볼 이름은 `open <이름>` 으로 붙입니다.")
     return [(text, _marker(sid, key))]
 
@@ -332,6 +333,11 @@ def card_lines(sid: str, card: str, payload: dict[str, Any], seen: set[str],
     lines += _safe(lambda: ask_count_line(sid, card, data, seen), sid, [])
     lines += _safe(lambda: summary_line(sid, card, data, seen), sid, [])
     lines += _safe(lambda: goal_line(sid, card, state, data, seen), sid, [])
+    task_card_words.refresh_order_md(data)
+    sort = _safe(lambda: task_card_words.nudge_line(data), sid, "")
+    if sort:
+        lines.append((sort, None))
+        room = None if room is None else room - len(sort) - 1
     lines += remaining_line(state, room)
     return lines, alerts
 

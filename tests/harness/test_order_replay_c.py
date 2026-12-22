@@ -108,7 +108,7 @@ def test_row_18_mockup_hint_expires(env):
     assert "mockup" not in _reasons(env, b) and would_count() == 0
     say(env, "이 화면을 만들어 주세요", sid=c)
     edits.ensure_card(c, env.repo)
-    ol.append(ol.tasks_root() / card(c) / "events.jsonl", "order", "test", pick=f"{c[:8]}:1", text="원문", part=1)
+    ol.append(ol.tasks_root() / card(c) / "events.jsonl", "order", "test", pick=f"{c[:8]}:1", text="원문", part=None)
     assert edit(env, "docs/design/mockups/a.html", "t0", "<div>\n</div>\n", sid=c) is None
     assert _reasons(env, c) == ["mockup"]
     assert tcs.card_state(card(c), env.repo)["remaining"] == []

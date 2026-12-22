@@ -7,8 +7,9 @@
   적고("뜨는 중" 표시), `tree_bg.py` 를 떨어진 프로세스로 띄운 뒤 기다리지 않는다. `judge_call` 줄에는
   `tree_wait`({dir · t_ns · roots}) · `tree_main` · `tree_main_mode` 를 적는다.
 - 적을 때(`compare`, `judge_tree.check_tree`): `tree_bg` 가 쓴 기준 index 로 `git status` 를 돌려 그 뒤에 바뀐
-  경로를 찾고, 기준을 뜨기 전에 바뀐 경로(`late` — 부른 시각 이후 고친 시각)를 더한다. 버리는 규칙은 예전과 같다
-  — 이 창이 혼자 쓰는 저장소와 `"solo"` 메인은 바뀌면 버리고, `"overlap"` 메인은 이 카드 고침과 겹칠 때만.
+  경로를 찾고, 기준을 뜨기 전에 바뀐 경로(`late` — 부른 시각 이후 고친 시각)를 더한다. 이 창이 혼자 쓰는 작업
+  폴더는 바뀌면 버리고, 메인은 이 카드 고침 · 잣대 · 시안과 겹칠 때만 버린다(12-22 승인 — 메인은 여러 창이 함께 쓴다).
+  다만 메인에서 일하던 창(`"solo"`)은 이 일의 파일을 하나도 모르거나 겹침을 못 따지면 버린다.
 - 기준이 없거나(아직 뜨는 중 · 띄우지 못함) 저장소 하나라도 뜨다 실패했거나, 적을 때 status 가 실패하면
   '확실치 않음'으로 버린다(통과로 치지 않는다). 예전에는 못 뜬 저장소를 고장 줄만 남기고 건너뛰었다.
 
@@ -248,7 +249,7 @@ def compare(call: dict[str, Any], rows: list[dict[str, Any]], device: str, sid: 
     if not tree_print.enabled() or not isinstance(wait, dict) or not wait.get("roots"):
         return {}, [], [], []
     roots = [str(r) for r in wait["roots"]]
-    main = None if call.get("tree_main_mode") == "solo" else call.get("tree_main")
+    main, solo = call.get("tree_main"), call.get("tree_main_mode") == "solo"
     try:
         deadline = time.monotonic() + tree_print.BUDGET_SEC  # 기다림과 저장소마다의 status 가 한 상한을 함께 쓴다
         result = _result(Path(str(wait["dir"]))) if wait.get("dir") else None  # 부를 때 칸을 못 만든 줄은 기준이 없다
@@ -270,14 +271,15 @@ def compare(call: dict[str, Any], rows: list[dict[str, Any]], device: str, sid: 
                 drop[root] = paths
             elif paths:
                 try:
-                    mine = tree_print.mine_paths(rows, root)
+                    mine = tree_print.mine_paths(rows, root, solo)
+                    known = not solo or tree_print.edited_paths(rows, root, True)[0]
                     hits = sorted(p for p in paths if tree_print._pkey(p) in mine)
                 except Exception as exc:  # noqa: BLE001 — 겹침을 못 따져도 판정은 지킨다
                     tree_print._log(device, f"메인 겹침을 따지지 못함({root}): {type(exc).__name__}: {exc}", sid)
-                    unsure.append(root)
+                    (missing if solo else unsure).append(root)  # 메인에서 일하던 창이면 통과로 치지 않는다
                     continue
-                if hits:
-                    drop[root] = hits
+                if hits or not known:  # 이 일의 파일을 하나도 모르면 가릴 수 없어 예전처럼 버린다
+                    drop[root] = hits or paths
                 else:
                     quiet.append(root)
         return drop, quiet, unsure, missing

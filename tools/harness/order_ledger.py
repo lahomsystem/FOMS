@@ -30,8 +30,8 @@ GATE_REL = "docs/harness/policy/order_gate.json"
 MODES = ("off", "log", "enforce")
 BRIEF_MODES = ("start", "rewrite", "deny")
 
-# 뺄 머리(기계 글)는 이 둘뿐이다. 그 밖의 꺾쇠 글은 사장님 글로 적는다([A1]).
-MACHINE_HEADS = ("<task-notification", "<agent-message")
+# 뺄 머리(기계 글)는 이 셋뿐이다(일꾼 결과 · 일꾼 보고 · 다른 창의 에이전트가 보낸 글). 그 밖의 꺾쇠 글은 사장님 글로 적는다([A1]).
+MACHINE_HEADS = ("<task-notification", "<agent-message", "<cross-session-message")
 
 # 줄 종류와 칸 이름의 정본. 다른 파일은 이 표의 이름만 쓴다(§3.3).
 LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
@@ -54,8 +54,8 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "planner_call": ("tool_use_id",),
         # name 은 Agent 호출에 이름을 붙였을 때만 있다(SendMessage 가 이 이름으로도 보낸다).
         # tree · tree_main · tree_main_mode 는 표지가 맞는 호출에서 지문을 떴을 때만 있다([E1], `tree_print.py`).
-        # tree_main_mode 는 메인을 혼자 쓰는 곳으로 볼지(`solo`) 겹칠 때만 버릴지(`overlap`) — 없는 옛 줄은 `overlap`. tamper_no · tamper_upto 는 부를 때 "셸이 장부를 건드림" 번호 · 마지막 tamper 줄(`judge_tamper.py`).
-        "judge_call": ("tool_use_id", "card", "items", "tagged", "name", "tree", "tree_main", "tree_main_mode", "tamper_no", "tamper_upto"),
+        # tree_main_mode 는 메인을 혼자 쓰는 곳으로 볼지(`solo`) 겹칠 때만 버릴지(`overlap`) — 없는 옛 줄은 `overlap`. tamper_no · tamper_upto 는 부를 때 "셸이 장부를 건드림" 번호 · 마지막 tamper 줄, last_no 는 그때의 마지막 장부 항목 번호(`judge_tamper.py`).
+        "judge_call": ("tool_use_id", "card", "items", "tagged", "name", "tree", "tree_main", "tree_main_mode", "tamper_no", "tamper_upto", "last_no"),
         # 가벼운 카드 때 부른 판정 호출(brief.py) — 그 사이 큰 일이 돼도 '가벼운 카드'로 버린다(judge_light.py · 8차 검토 4).
         "judge_light": ("tool_use_id", "card"),
         # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어 meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
@@ -79,7 +79,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "closed": ("ends",),
         "order": ("pick", "text", "part"),
         "cover": ("mockup", "lines", "state", "viewport", "data", "sha", "anchor", "url", "scope", "real_state", "login"),
-        "clause": ("order", "index", "text"),
+        "clause": ("order", "index", "text"), "not-order": ("pick", "why"), "replace": ("item", "pick", "part"),  # `task_card_words.py`
         "goal": ("criterion", "cmd", "for", "watch"),
         "check": ("item", "kind", "auto"),
         # 판정 줄들의 report 는 판정 일꾼 보고 글(verdicts/<agent>.md)의 sha256 이다([E1]). auto · upto 는 "셸이 장부를 건드림" 판정에만 붙는다(`judge_tamper.py`).
@@ -441,7 +441,7 @@ def _append_lines(path: Path, texts: list[str]) -> None:
 
 
 def is_machine_text(text: str) -> bool:
-    """맨 앞이 기계 머리 둘 가운데 하나인 글인가. `<span` 같은 꺾쇠 글은 아니다."""
+    """맨 앞이 `MACHINE_HEADS` 가운데 하나인 글인가. `<span` 같은 꺾쇠 글은 아니다."""
     return text.lstrip().startswith(MACHINE_HEADS)
 
 

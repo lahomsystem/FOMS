@@ -116,6 +116,28 @@ def split_sentences(text: str) -> list[str]:
     return out
 
 
+def clause_sentences(text: str) -> list[str]:
+    """원문 조각을 만들 문장들 — `1.` · `---` 처럼 글자 없는 토막은 다음 문장에(마지막이면 앞 문장에) 붙인다.
+
+    조각은 원문에서 그대로 잘라 낸 글이다. `--part` 대조는 예전대로 `split_sentences` 를 쓴다.
+    """
+    spans, cursor = [], 0
+    for s in split_sentences(text):
+        start = text.find(s, cursor)
+        cursor = start + len(s)
+        spans.append([start, cursor, bool(re.search(r"[^\W\d_]", s))])
+    out: list[list[Any]] = []
+    for span in spans:
+        if out and not out[-1][2]:  # 앞 토막에 글자가 없으면 이 문장에 붙인다
+            out[-1][1:] = span[1:]
+        else:
+            out.append(span)
+    if len(out) > 1 and not out[-1][2]:
+        tail = out.pop()
+        out[-1][1] = tail[1]
+    return [text[a:b] for a, b, _ in out]
+
+
 def part_matches(text: str, part: str) -> bool:
     """`part` 가 `text` 안의 이어진 문장 하나 이상과 통째로 같은가(대소문자 · 띄어쓰기 무시)."""
     want = _norm(part)

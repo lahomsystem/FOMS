@@ -111,13 +111,13 @@ def break_window_ledger() -> None:
 
 def test_judge_call_records_tamper_number_and_range(env):
     t = add_tamper()
-    assert judge_call([]) == {"tamper_no": 4, "tamper_upto": t["n"]}
+    assert judge_call([]) == {"tamper_no": 4, "tamper_upto": t["n"], "last_no": 3}
     row = [r for r in ol.read(sdir() / "state.jsonl") if r["k"] == "judge_call"][-1]
     assert (row["tamper_no"], row["tamper_upto"]) == (4, t["n"])
 
 
 def test_no_tamper_rows_means_no_call_fields(env):
-    assert judge_tamper.call_fields(CARD, env / "repo") == {}
+    assert judge_tamper.call_fields(CARD, env / "repo").keys() == {"last_no"}
 
 
 def test_brief_writes_tamper_fields_and_survives_read_failure(env, monkeypatch):
@@ -449,7 +449,7 @@ def test_background_refusal_only_is_one_true_line(env):
 def test_gate_log_only_tamper_opens_item_and_refuses_pass(env):
     """두 번에 나눠 되감아 카드 장부엔 흔적이 없고 gate_log 에만 진짜 장부 줄이 남아도 항목이 열리고 판정으로 닫히지 않는다."""
     gate_tamper(f"{CARD}/events.jsonl")
-    assert judge_call([]) == {"tamper_no": 4, "tamper_upto": 0}
+    assert judge_call([]) == {"tamper_no": 4, "tamper_upto": 0, "last_no": 3}
     out = judge_stop.handle(report(env, [verdict(4)]))
     assert verdict_items(auto="tamper") == [] and status(env, 4) == ("tamper", "안 봄")
     assert "사람이 장부를 직접 확인한 뒤, 사장님 승인(줄여서 하기)을 받으면 이 항목을 빼고 카드를 닫을 수 있습니다" in (
@@ -464,3 +464,20 @@ def test_gate_log_only_record_file_closes_then_later_gate_row_reopens(env):
     assert status(env, 4) == ("tamper", "합격")
     gate_tamper("_log/x.jsonl")
     assert status(env, 4) == ("tamper", "안 봄") and 4 in state(env)["remaining"]
+
+
+def test_item_created_after_call_is_not_judged():
+    """부른 뒤 생긴 지시가 가상 항목의 번호를 이어받아도, 판정 일꾼이 본 적 없는 지시라 판정을 적지 않는다."""
+    from orderkeep import judge_plan
+
+    rows = [{"k": "clause", "n": n, "order": 1, "index": n, "text": f"지시 {n}"} for n in (1, 2)]
+    body = {"verdicts": [verdict(1), verdict(2)]}
+
+    def judged(call: dict) -> tuple[list[int], list[int]]:
+        dropped: list[int] = []
+        plan = judge_plan._plan(body, rows, call, dropped)
+        return [f["item"] for k, f in plan if k == "verdict"], dropped
+
+    assert judged({"items": ["#1", "#2"], "last_no": 1}) == ([1], [2])
+    assert judged({"items": [], "last_no": 1}) == ([1], [2])
+    assert judged({"items": ["#1", "#2"]}) == ([1, 2], [])  # 칸이 없는 옛 줄은 예전 그대로

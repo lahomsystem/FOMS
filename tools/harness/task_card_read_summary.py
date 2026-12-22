@@ -16,7 +16,7 @@ from typing import Any
 import order_ledger as ol
 from sha_builtin import sha256
 import order_ledger_checks as chk
-from task_card_state_items import APPROVED, FAIL, PASS, RECHECK, UNSEEN, valid_judge_rows
+from task_card_state_items import APPROVED, CHANGED, FAIL, PASS, RECHECK, UNSEEN, valid_judge_rows
 from task_card_state_load import CardData
 from task_card_state_reasons import REASON_TEXT  # 사유 글 정본(훅과 같은 글) — 이름을 여기서 다시 내보낸다
 
@@ -27,7 +27,7 @@ APPROVAL_TEXT = {"allow": "시안과 다르게 하기", "short": "줄여서 하�
                  "force": "남은 채 닫기"}
 CLAIM_TEXT = {"no-mockup": "시안 없는 일이라고 함", "small": "작은 새 화면이라고 함",
               "already": "이미 있다고 함"}
-STATUS_ORDER = (PASS, FAIL, UNSEEN, APPROVED, RECHECK)
+STATUS_ORDER = (PASS, FAIL, UNSEEN, APPROVED, RECHECK, CHANGED)
 CUT = 120
 _JUDGE_JSON = re.compile(r"```judge-json\s*(\{.*?\})\s*```", re.DOTALL)
 

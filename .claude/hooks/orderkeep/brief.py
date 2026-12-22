@@ -39,6 +39,7 @@ if str(_HARNESS) not in sys.path:
 
 import order_ledger as ol  # noqa: E402
 import task_card_state as tcs  # noqa: E402
+import task_card_words  # noqa: E402
 
 from . import edits, judge, judge_tamper, tree_print, tree_wait  # noqa: E402
 
@@ -162,10 +163,12 @@ def _refuse(sid: str, card: str | None, rule: str, reason: str) -> dict[str, Any
 
 def _judge_context(card: str, repo_root: Path | None) -> str:
     data = tcs.load_card(card, repo_root)
+    task_card_words.refresh_order_md(data)
     return "\n".join([f"[판정 카드 {card}]",
                       f"카드 경로: {data.card_dir.as_posix()}",
                       f"사장님 원문: {(data.card_dir / 'ORDER.md').as_posix()}",
-                      "카드와 사장님 원문은 직접 읽고, 표지에 적힌 항목만 판정한다."])
+                      "카드와 사장님 원문은 직접 읽고, 표지에 적힌 항목만 판정한다."]
+                     + task_card_words.judge_lines(data))
 
 
 def subagent_start(payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -184,7 +187,9 @@ def subagent_start(payload: dict[str, Any]) -> dict[str, Any] | None:
     root = edits.project_root(payload)
     if payload.get("agent_type") == JUDGE_TYPE:
         return _context("SubagentStart", _judge_context(card, root))
-    return _context("SubagentStart", tcs.brief_head(tcs.load_card(card, root)))
+    data = tcs.load_card(card, root)
+    task_card_words.refresh_order_md(data)
+    return _context("SubagentStart", tcs.brief_head(data))
 
 
 # ---------------------------------------------------------------- PreToolUse(Agent · Task)
