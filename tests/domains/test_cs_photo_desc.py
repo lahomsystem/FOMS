@@ -234,11 +234,13 @@ def test_a_failing_learning_step_is_logged_and_does_not_break_the_pass(ready, mo
     monkeypatch.setattr(learning_pass, "run_photo_desc", broken)
     monkeypatch.setattr(learning_pass, "run_weekly_fix", lambda *_a, **_k: {"off": "not_window"})
     with caplog.at_level("WARNING", logger="foms.services.cs_agent.learning_pass"):
-        out = learning_pass.run_learning(db_session, now=NOW, stop_check=lambda: None)
+        out = learning_pass.run_learning(db_session, now=NOW, stop_check=lambda: None, client=FakeAnthropic({}))
     assert out == {"photo_desc": {"error": "OperationalError"}}
     assert "photo_desc 실패" in caplog.text and "code=OperationalError" in caplog.text
 
 
 def test_switched_off_learning_steps_leave_the_pass_summary_as_before(ready):
     panel(**{PHOTO_DESC_FIELD: False})
-    assert learning_pass.run_learning(db_session, now=NOW, stop_check=lambda: None) is None
+    client = FakeAnthropic({})
+    assert learning_pass.run_learning(db_session, now=NOW, stop_check=lambda: None, client=client) is None
+    assert client.params == []

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
-from foms.services.cs_agent import brain
+from foms.services.cs_agent import brain, latest_models
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_spend import (
     LEARNING_SPEND_KEY, BrainNotReady, SpendCapReached, check_budget, daily_cap_usd, reserve_spend, settle_spend,
@@ -94,22 +94,24 @@ def call_learning(session: Any, params: dict[str, Any], *, cfg: PanelSettings, n
     day_cap = cfg.daily_cap(daily_cap_usd())
     check_budget(session, cap=day_cap, now=now)
     check_budget(session, cap=cap, now=now, key=LEARNING_SPEND_KEY)
-    worst = prompt.worst_case_cost(params)
+    worst = prompt.worst_case_cost({**params, "model": latest_models.resolve(session, params["model"]).model})
     reserve_spend(session, worst, cap=cap, now=now, key=LEARNING_SPEND_KEY)
+    wasted: list[Decimal] = []  # 새 모델이 못 답해 버린 답의 돈
     api = client if client is not None else brain._default_client()  # noqa: SLF001
     try:
         response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=day_cap,  # noqa: SLF001
-                                                     now=now, cfg=_limited(cfg, timeout_s))
+                                                     now=now, cfg=_limited(cfg, timeout_s), wasted=wasted)
     except (BrainNotReady, SpendCapReached):
-        settle_spend(session, worst, Decimal(0), now=now, key=LEARNING_SPEND_KEY)  # 보내지 않았거나 돈 0 인 거절
+        settle_spend(session, worst, sum(wasted, Decimal(0)), now=now, key=LEARNING_SPEND_KEY)  # 보내지 않았거나 돈 0 인 거절
         raise
     except brain.BrainError:
-        settle_spend(session, worst, worst, now=now, key=LEARNING_SPEND_KEY)  # 청구됐을 수 있다 — 최악값을 남긴다
+        settle_spend(session, worst, sum(wasted, worst), now=now, key=LEARNING_SPEND_KEY)  # 청구됐을 수 있다 — 최악값을 남긴다
         raise
     finally:
         if client is None:
             api.close()
     tokens, cost = prompt.usage_cost(response, model=params["model"])
     settle_spend(session, reserved, cost, now=now)
+    cost = sum(wasted, cost)
     settle_spend(session, worst, cost, now=now, key=LEARNING_SPEND_KEY)
     return Called(response=response, tokens=tokens, cost=cost, latency_ms=latency_ms)

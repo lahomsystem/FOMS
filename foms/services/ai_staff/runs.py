@@ -23,7 +23,7 @@ from sqlalchemy import select
 
 from foms.persistence.graft.models import AiAgentRun, ErpActionProposal
 from foms.services.ai_staff.registry import AGENTS, TOOLS, proposer
-from foms.services.cs_agent.settings_field import MODEL_NAMES
+from foms.services.cs_agent.brain_models import model_name
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.brain.usage_events import refs_of
 from foms.services.erp_actions.registry import ACTIONS, STATUS_FAILED, STATUS_OPEN
@@ -147,7 +147,7 @@ def _turn_steps(session: Any, turn: CsAgentTurn) -> list[dict[str, Any]]:
     steps.extend(_evidence_steps(session, turn))
     failed = turn.state == "failed"
     if turn.model:
-        steps.append(_step(MODEL_NAMES.get(turn.model, turn.model), "초안 쓰기",
+        steps.append(_step(model_name(turn.model), "초안 쓰기",
                            "직원에게 넘김" if turn.handoff else ("쓰지 못함" if failed else "초안 작성함"),
                            STEP_FAILED if failed else (STEP_SKIPPED if turn.handoff else STEP_DONE)))
     elif failed:

@@ -24,8 +24,10 @@ from typing import Any, Optional
 from sqlalchemy import func, select
 
 from foms.services.cs_agent.brain_spend import kst_now, today_spend, worker_daily_cap
+from foms.services.cs_agent.brain_models import model_name
 from foms.services.cs_agent.channel_read import naive_utc
 from foms.services.cs_agent.image_store import image_view
+from foms.services.cs_agent.latest_models import KIND_RETURN, history as model_history, model_choices
 from foms.services.cs_agent.loop import SWITCH_KEY, SWITCH_OFF, SWITCH_ON, read_switch, set_switch
 from foms.services.cs_agent.metrics import DEFINITIONS, metrics_view
 from foms.services.cs_agent.quote_check import view as quote_check_view
@@ -35,6 +37,7 @@ from foms.services.cs_agent.settings import (
     FIELD_BY_NAME, FIELDS, POLICY_ID, RECEIPT_KEEP, SETTINGS_KEY, PanelSettings, field_view, read_settings,
     value_label,
 )
+from foms.services.cs_agent.settings_field import MODEL_CHOICES
 from foms.services.cs_agent.state import KST
 from foms.services.cs_agent.turns import DRAFT_MODES, DRAFT_OFF, STATES, draft_mode, set_draft_mode
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP, WORKER_KIND_SPECS
@@ -196,10 +199,12 @@ def _caps(session: Any, cfg: PanelSettings) -> dict[str, Any]:
             "effective": None if cap is None else str(cfg.daily_cap(cap))}
 
 
-def _settings_view(cfg: PanelSettings) -> dict[str, Any]:
-    """두뇌 탭 — 칸(고를 수 있는 값 · 범위 · 지금 값) · 버전 · 처음 값으로 돌린 칸."""
-    return {"version": cfg.version, "fallback_fields": list(cfg.fallback_fields),
-            "fields": [field_view(field, cfg.get(field.name)) for field in FIELDS]}
+def _settings_view(session: Any, cfg: PanelSettings) -> dict[str, Any]:
+    """두뇌 탭 — 칸(고를 수 있는 값 · 범위 · 지금 값) · 버전 · 처음 값으로 돌린 칸. 모델 칸은 지금 쓰는 번호를 적는다."""
+    models = model_choices(session)
+    fields = [{**field_view(field, cfg.get(field.name)), **({"choices": models} if field.choices == MODEL_CHOICES else {})}
+              for field in FIELDS]
+    return {"version": cfg.version, "fallback_fields": list(cfg.fallback_fields), "fields": fields}
 
 
 def _turn_counts(session: Any, since: datetime.datetime) -> dict[str, Any]:
@@ -263,9 +268,29 @@ def _change_entry(receipt: SystemSettingReceipt, name: Any) -> dict[str, Any]:
     return entry
 
 
+def _receipt_time(receipt: SystemSettingReceipt) -> datetime.datetime:
+    created = receipt.created_at.replace(tzinfo=UTC) if isinstance(receipt.created_at, datetime.datetime) else None
+    return _stamp(_data(receipt).get("at")) or created or datetime.datetime.min.replace(tzinfo=UTC)
+
+
+def _model_entry(row: dict[str, Any]) -> tuple[datetime.datetime, dict[str, Any]]:
+    """저절로 바뀐 모델 이력 → (시각, 기록 표 한 줄)."""
+    at = _stamp(row.get("at"))
+    tail = " (오류가 이어져 되돌림)" if row.get("kind") == KIND_RETURN else ""
+    return (at or datetime.datetime.min.replace(tzinfo=UTC),
+            {"at": _label(at), "who": "자동", "version": "-", "what": "새 모델 자동으로 쓰기",
+             "detail": f"{model_name(row.get('from'))} → {model_name(row.get('to'))}{tail}"})
+
+
 def recent_changes(session: Any, *, limit: int = CHANGES_LIMIT) -> list[dict[str, Any]]:
-    """최근 설정 · 스위치 바꿈(새 것부터, 화면에서 바꾼 것만 — 스크립트 · 막는 장치는 스위치 탭의 '화면 밖'으로 보인다)."""
-    return [_change_entry(receipt, name) for receipt, name in _receipts(session, (POLICY_ID, SWITCH_POLICY_ID), limit)]
+    """최근 바꿈(새 것부터) — 화면에서 바꾼 설정 · 스위치와 저절로 바뀐 모델. 스크립트 · 막는 장치는 스위치 탭의 '화면
+    밖'으로 보인다."""
+    rows = [(_receipt_time(receipt), _change_entry(receipt, name))
+            for receipt, name in _receipts(session, (POLICY_ID, SWITCH_POLICY_ID), limit)]
+    models = [_model_entry(row) for row in model_history(session)]
+    if models:  # 섞을 것이 없으면 기록 번호 순서 그대로 둔다
+        rows = sorted([*rows, *models], key=lambda item: item[0], reverse=True)
+    return [entry for _at, entry in rows[:limit]]
 
 
 def _metrics(session: Any, now: datetime.datetime) -> dict[str, Any]:
@@ -294,7 +319,7 @@ def panel_state(session: Any, *, now: Optional[datetime.datetime] = None) -> dic
     day_start = naive_utc(datetime.datetime(now.year, now.month, now.day, tzinfo=KST))
     cfg = read_settings(session, log=False)  # 틀린 칸은 화면이 보인다 — 경고 로그는 초안 바퀴가 바퀴마다 한 번
     return {"now": format_kst(now), "day": now.date().isoformat(), "switch": _switch_view(session),
-            "settings": _settings_view(cfg), "caps": _caps(session, cfg),
+            "settings": _settings_view(session, cfg), "caps": _caps(session, cfg),
             "quote_check": quote_check_view(session, now=now),  # 계산기 값 확인 날(D74 — 읽기만)
             "records": {"spend": today_spend(session, now=now), "turns": _turn_counts(session, day_start),
                         "heartbeat": _heartbeat(session, now), "report": _last_report(session),

@@ -23,7 +23,7 @@ from foms.services.ai_staff import sweeps
 from foms.services.ai_staff.levels import levels_view
 from foms.services.ai_staff.views import staff_detail
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent.settings_field import MODEL_NAMES
+from foms.services.cs_agent.brain_models import MODEL, model_name
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.graft_flags import FLAGS
 from models import CsAgentTurn, Order, User
@@ -95,7 +95,7 @@ def test_cs_detail_model_reads_tools_and_draft_rate(client):
                                    model="claude-sonnet-x", check_codes=[], created_at=now - datetime.timedelta(hours=1)))
     db_session.commit()
     data = _data(client.get(f"{BASE}/cs"))["data"]
-    assert data["model"] in MODEL_NAMES.values()  # 설정 값 그대로(처음 값)
+    assert data["model"] == model_name(MODEL) == "Opus 5.5"  # 설정 처음 값 — 새 모델 이력이 없다
     assert data["status"] == {"text": "사용 중 · 수준 1 초안", "tone": "success"}
     reads = [item["label"] for item in data["reads"]]
     assert "주문과 방문 일정" in reads
@@ -196,11 +196,12 @@ def _statements(fn):
     return seen
 
 
-@pytest.mark.parametrize("key, ceiling", [("cs", 15), ("ops", 10), ("schedule", 7), ("ask", 5), ("drawing", 3)])
+@pytest.mark.parametrize("key, ceiling", [("cs", 16), ("ops", 10), ("schedule", 7), ("ask", 7), ("drawing", 3)])
 def test_detail_reads_each_thing_once(client, key, ceiling):
     """R-35 — 자세히 한 장은 수준 표 · 상담 초안 수를 한 번만 읽고, 승인율은 그 직원 할 일만 센다(전에는 상담 AI 23번).
 
     상담 AI 천장 15 = 할 일마다 승인율 한 번 — D235 로 방문 옮기기(AS) 할 일이 하나 더(점검 2차 w6-06).
+    지금 쓰는 새 모델 줄(2026-12-22)이 상담 AI 하나, 물어보기 둘(자동 스위치가 든 관리 칸 + 그 줄)을 더한다.
     """
     admin = db_session.query(User).filter(User.username == "as_admin").one()
     viewer = viewer_of(admin)

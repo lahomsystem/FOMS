@@ -163,7 +163,7 @@ def test_settings_save_conflict_and_invalid_over_http(client, env):
     assert same.status_code == 400 and same.get_json()["error"] == "바뀐 칸이 없습니다."
     assert st.read_settings(db_session).version == 1 and len(receipts(st.POLICY_ID)) == 1
     detail = client.get(f"{API}/state").get_json()["data"]["changes"][0]["detail"]
-    assert detail == "초안 모델 Opus 5.5 → Haiku 5.5"
+    assert detail == "초안 모델 Opus → Haiku 5.5"
 
 
 def test_a_locked_field_change_is_a_400_and_nothing_is_saved(client, env):

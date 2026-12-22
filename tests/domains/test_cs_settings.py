@@ -128,6 +128,7 @@ def test_defaults_equal_todays_constants_and_no_row_reads_them(app):
         "general_rule_answer_mode": "off",  # 지식 규칙으로 먼저 답하기(2026-12-14 — 처음 끔)
         # 접목판 근거 줄 · 할 일 제안(설계서 2026-11-14-foms-graft 3.9) — 둘 다 처음 끔
         "graft_evidence_enabled": False, "graft_actions_enabled": False,
+        "auto_latest_model": True,  # 새 모델 자동으로 쓰기(사장님 12-22 — 처음 켬)
         "held_out_percent": 10,  # 시험용으로 떼어 둘 상담(D219) — 처음 10 %
     }
     assert st.DEFAULTS == expected and list(st.DEFAULTS) == [f.name for f in st.FIELDS]

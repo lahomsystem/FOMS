@@ -39,6 +39,7 @@ from foms.services.brain.chat_settings import (
 )
 from foms.services.brain.chat_team_ask import TeamAskError, ask_team, push_after_commit, was_sent_to
 from foms.services.brain.chat_tools import AGENT_TOOLS, CHAT_OFFERED_ACTIONS, READ_TOOL_SPECS
+from foms.services.cs_agent.latest_models import model_choices
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.graft_flags import enabled as graft_enabled
 
@@ -107,7 +108,7 @@ def brain_chat_state() -> tuple[Any, int]:
                 "left_today": max(0, int(cfg.get("per_person_daily")) - used),
                 "card_links": screen_viewer(g.current_user) is not None}
         if viewer.is_admin:
-            data.update(cap_ready=daily_cap(cfg) is not None, settings=settings_view(cfg), gaps=latest_gaps(db))
+            data.update(cap_ready=daily_cap(cfg) is not None, settings=settings_view(cfg, model_choices(db)), gaps=latest_gaps(db))
         return _reply(200, data, None)
     finally:
         db.rollback()
@@ -180,7 +181,7 @@ def brain_chat_settings_save() -> tuple[Any, int]:
     except SQLAlchemyError:
         db.rollback()
         return _reply(500, None, MESSAGES["db"])
-    return _reply(200, {"settings": settings_view(cfg), "cap_ready": daily_cap(cfg) is not None}, None)
+    return _reply(200, {"settings": settings_view(cfg, model_choices(db)), "cap_ready": daily_cap(cfg) is not None}, None)
 
 
 @brain_chat_api_bp.route("/history", methods=["GET"])

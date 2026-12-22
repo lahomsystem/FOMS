@@ -256,11 +256,11 @@ def test_a_failed_weekly_enqueue_releases_the_row_and_waits_a_week(world, monkey
     assert _weekly(MONDAY + datetime.timedelta(minutes=15)) == {"off": "already_this_week"}
 
 
-def test_the_learning_pass_has_nine_steps_ending_with_eval_grow(monkeypatch):
+def test_the_learning_pass_has_ten_steps_ending_with_eval_grow(monkeypatch):
     order = []
     names = {"run_photo_desc": "photo_desc", "run_weekly_fix": "weekly_fix", "run_photo_learning": "photo_learning",
              "run_handoff_learning": "handoff_learning", "run_link_day": "handoff_link_day", "run_case_link": "case_link",
-             "resort_cards": "card_resort",
+             "resort_cards": "card_resort", "run_latest_models": "latest_models",
              "run_weekly_eval": "weekly_eval", "run_eval_grow": "eval_grow"}
     for attr, name in names.items():
         monkeypatch.setattr(learning_pass, attr, lambda *_a, _n=name, **_k: order.append(_n) or {"off": "x"})

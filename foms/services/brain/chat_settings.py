@@ -22,7 +22,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -56,7 +56,7 @@ FIELDS: tuple[Field, ...] = (
     Field("stage", "공개 단계", KIND_CHOICE, STAGE_ADMIN, GROUP_OPEN,
           ((STAGE_ADMIN, "관리자만"), (STAGE_LEADS, "팀장까지"), (STAGE_ALL, "내부 직원 전부")),
           help="관리자만 2주 동안 쓴 뒤 팀장까지, 그다음 내부 직원 전부에게 차례로 엽니다. 협력사 같은 외부 사람은 어느 단계에서도 쓸 수 없습니다."),
-    Field("model", "챗봇 모델", KIND_CHOICE, MODEL_SONNET, GROUP_MODEL, MODEL_CHOICES, help="처음에는 Sonnet 5.5를 씁니다."),
+    Field("model", "챗봇 모델", KIND_CHOICE, MODEL_SONNET, GROUP_MODEL, MODEL_CHOICES, help="처음에는 Sonnet을 씁니다."),
     Field("effort", "생각 깊이", KIND_CHOICE, "low", GROUP_MODEL, EFFORT_CHOICES),
     Field("max_tokens", "최대 답변 길이", KIND_INT, 4000, GROUP_MODEL, low=1000, high=16000, unit="토큰"),
     Field("timeout_s", "답변 시간 한도", KIND_INT, 30, GROUP_LIMIT, low=10, high=60, unit="초",
@@ -161,11 +161,13 @@ def daily_cap(cfg: ChatSettings, environ: Optional[Mapping[str, str]] = None) ->
     return value if ceiling is None else min(value, ceiling)
 
 
-def settings_view(cfg: ChatSettings) -> dict[str, Any]:
-    """화면 표(ADMIN) — 칸마다 이름 · 꼴 · 값 · 고른 값 · 범위 · 설명."""
+def settings_view(cfg: ChatSettings, model_choices: Sequence[Mapping[str, str]] = ()) -> dict[str, Any]:
+    """화면 표(ADMIN) — 칸마다 이름 · 꼴 · 값 · 고른 값 · 범위 · 설명. ``model_choices`` 는 지금 번호를 적은 모델 이름
+    (:func:`foms.services.cs_agent.latest_models.model_choices` — 없으면 칸 이름 그대로)."""
     return {"version": cfg.version, "fields": [
         {"name": f.name, "label": f.label, "kind": f.kind, "group": f.group, "value": cfg.get(f.name),
-         "choices": [{"value": v, "label": label} for v, label in f.choices], "low": f.low, "high": f.high,
+         "choices": list(model_choices) if model_choices and f.choices == MODEL_CHOICES
+         else [{"value": v, "label": label} for v, label in f.choices], "low": f.low, "high": f.high,
          "unit": f.unit, "help": f.help} for f in FIELDS]}
 
 
