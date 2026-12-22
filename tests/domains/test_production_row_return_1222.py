@@ -14,7 +14,7 @@ def _read(path: str) -> str:
 
 
 def test_첫_화면과_작업_시트가_같은_파일을_싣는다():
-    tag = "foms-production-row-return.js') }}?v=20261222a"
+    tag = "foms-production-row-return.js') }}?v=20261222b"
     assert tag in _read("templates/production/partials/home_scripts.html")
     assert tag in _read("templates/production/sheet.html")
     assert "data-foms-prod-back" in _read("templates/production/sheet.html")
@@ -46,3 +46,13 @@ def test_생산으로_돌아오면_눌렀던_줄이_같은_높이에_온다():
 def test_다른_길로_온_첫_화면은_맨_위_그대로():
     out = _run(back=False, pressedTop=306, freshTop=2490)
     assert out["scrolled"] == 0
+
+
+def test_손가락이_작은_단추로_끌려가면_줄을_연다():
+    """사장님 2026-12-22 "한번에 잘 눌러지지가 않아" — 크롬이 가까운 '그 외 n건' 단추로 누름을 옮겨 작업 시트 대신 바뀐 것만 펼쳐졌다."""
+    assert _run(pull={"at": [280, 67], "under": "row"}) == {"opened": 1, "stopped": True}
+
+
+def test_단추를_정말_누르면_단추가_먹는다():
+    for at, under in (([320, 67], "btn"), ([296, 67], "row"), (None, "row")):  # 글자 위 · 6px 안 빗나감 · 마우스(손가락 자리 없음)
+        assert _run(pull={"at": at, "under": under}) == {"opened": 0, "stopped": False}, at
