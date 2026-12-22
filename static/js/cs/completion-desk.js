@@ -97,7 +97,7 @@
     var chip = isAs ? (o.status === 'AS_COMPLETED' ? '<span class="foms-cmp-chip">AS 끝</span>' : '<span class="foms-cmp-chip is-alert">AS 접수</span>')
       : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
     var grid = gridHtml(o, kind, photos);
-    // 시공을 끝낸 뒤 AS 접수된 집은 [끝남]에 없으니(사장님 12-21) AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
+    // 시공을 끝낸 뒤 AS 접수된 집은 AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
     var donePhotos = isAs && o.completed_at ? ns.buildPhotos(o, 'construction') : [];
     var doneBlock = donePhotos.length ? '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">시공 사진 ' + donePhotos.length + '장 <span>· 누르면 화면 가득 크게</span></div>' + gridHtml(o, 'construction', donePhotos) + '</div>' : '';
     var sig = !isAs && o.signature && o.signature.view_url ? o.signature : null;
