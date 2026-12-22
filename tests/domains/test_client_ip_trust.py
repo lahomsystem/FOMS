@@ -276,6 +276,21 @@ def test_mask_ip(value, expected):
 # 4. 홉 수 해석·기동 로그
 # --------------------------------------------------------------------------
 @pytest.mark.parametrize(
+    "raw, expected",
+    [(None, (2, "railway_default")), ("", (2, "railway_default")), ("1", (1, "env")),
+     ("3", (3, "env"))],
+)
+def test_resolve_trusted_proxy_hops_on_railway(monkeypatch, raw, expected):
+    """Railway 위에서 env 를 비우면 홉 2(XFF = [손님, 중간 주소])를 쓰고, env 를 넣으면 env 가 이긴다."""
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+    if raw is None:
+        monkeypatch.delenv(TRUSTED_PROXY_HOPS_ENV, raising=False)
+    else:
+        monkeypatch.setenv(TRUSTED_PROXY_HOPS_ENV, raw)
+    assert resolve_trusted_proxy_hops() == expected
+
+
+@pytest.mark.parametrize(
     "raw, expected, warns",
     [
         (None, (1, "default"), False),
@@ -289,6 +304,7 @@ def test_mask_ip(value, expected):
 )
 def test_resolve_trusted_proxy_hops(monkeypatch, caplog, raw, expected, warns):
     """지금까지와 같은 해석(미설정·오류 → 1, 음수 → 0)에 잘못된 값 경고만 더한다."""
+    monkeypatch.delenv("RAILWAY_ENVIRONMENT", raising=False)
     if raw is None:
         monkeypatch.delenv(TRUSTED_PROXY_HOPS_ENV, raising=False)
     else:

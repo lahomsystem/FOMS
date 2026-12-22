@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "DEFAULT_TRUSTED_PROXY_HOPS",
+    "RAILWAY_TRUSTED_PROXY_HOPS",
     "TRUSTED_PROXY_HOPS_ENV",
     "WARN_INTERVAL_SECONDS",
     "describe_forwarding",
@@ -46,9 +47,13 @@ __all__ = [
     "wrap_proxy_fix",
 ]
 
-#: 믿을 ``X-Forwarded-For`` 홉 수 env. 실측 전 기본은 1(지금까지와 같다).
+#: 믿을 ``X-Forwarded-For`` 홉 수 env. Railway 밖(로컬·시험)의 기본은 1(지금까지와 같다).
 TRUSTED_PROXY_HOPS_ENV = "FOMS_TRUSTED_PROXY_HOPS"
 DEFAULT_TRUSTED_PROXY_HOPS = 1
+#: Railway 위에서 env 가 비었을 때의 기본. Railway 는 XFF 를 ``[손님, 중간 주소]`` 로 넘겨 홉 2 가
+#: 맞다(운영 실측). env 를 빠뜨린 새 서비스·스테이징이 중간 주소를 손님으로 읽어 IP 한도가
+#: 사실상 꺼지던 문제를 막는다.
+RAILWAY_TRUSTED_PROXY_HOPS = 2
 
 #: 같은 사유 조합의 경고를 다시 남기기까지의 간격(초). 워커 2개면 조합당 시간당 최대 12줄.
 WARN_INTERVAL_SECONDS = 600.0
@@ -80,11 +85,13 @@ _SPEC_PATH = "docs/specs/2026-10-19-client-ip-behind-proxy_SPEC.md"
 def resolve_trusted_proxy_hops() -> tuple[int, str]:
     """``FOMS_TRUSTED_PROXY_HOPS`` 를 해석한다(지금까지의 해석 규칙 그대로 + 경고).
 
-    :return: ``(홉 수, 출처)``. 출처는 ``default``(미설정)·``env``·``invalid``(정수 아님 → 기본값)·
-        ``clamped``(음수 → 0, 프록시 불신).
+    :return: ``(홉 수, 출처)``. 출처는 ``default``(미설정)·``railway_default``(미설정 + Railway 위,
+        홉 2)·``env``·``invalid``(정수 아님 → 기본값)·``clamped``(음수 → 0, 프록시 불신).
     """
     raw = (os.environ.get(TRUSTED_PROXY_HOPS_ENV) or "").strip()
     if not raw:
+        if (os.environ.get("RAILWAY_ENVIRONMENT") or "").strip():
+            return RAILWAY_TRUSTED_PROXY_HOPS, "railway_default"
         return DEFAULT_TRUSTED_PROXY_HOPS, "default"
     try:
         value = int(raw)
