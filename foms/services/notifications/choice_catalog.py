@@ -106,6 +106,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
         _item("cs_report", "상담 아침 보고 · 약속 기한 넘김", "CS_MORNING_REPORT", "CS_PROMISE_OVERDUE"),
         _item("cs_collect_check", "상담 수집 점검(웹훅 밀림 · 빠진 글)", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING"),
         _item("cs_memo", "상담 메모 확인", "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED"),
+        _item("cs_model_changed", "상담 AI 모델 바뀜", "CS_MODEL_CHANGED"),
     )),
     ChoiceGroup("naver", "네이버", (
         _item("naver_order_claimed", "네이버 취소 · 반품", "NAVER_ORDER_CLAIMED"),

@@ -33,6 +33,7 @@ from foms.services.ai_staff import evals as store
 from foms.services.ai_staff import evals_added as added
 from foms.services.ai_staff import evals_repeat as repeat
 from foms.services.cs_agent import brain_prompt as prompt
+from foms.services.cs_agent.latest_models import resolve
 from foms.services.cs_agent.onto_settings import eval_cases_on, general_rule_mode
 
 logger = logging.getLogger(__name__)
@@ -78,10 +79,15 @@ def _setup(run: Any, eval_set: store.EvalSet) -> dict[str, Any]:
             **repeat.setup_fields(run.settings, eval_set)}
 
 
+def _model_of(run: Any) -> str:
+    """실제로 부를 초안 모델 — 새 모델로 바뀌면 이어 풀지 않고 처음부터 푼다."""
+    return resolve(run.session, run.cfg.model_for(prompt.PURPOSE_DRAFT)).model
+
+
 def key_of(run: Any) -> str:
     """같은 조건인지 가리는 열쇠 — 판정 판 · 모델 · 조건 칸(묶음에서 빠진 수 ``missing`` 은 빼고) · 관리 칸 판 · 소스 해시."""
     setup = {name: value for name, value in _setup(run, store.EvalSet()).items() if name != "missing"}
-    parts = {"judge": store.JUDGE_VERSION, "model": run.cfg.model_for(prompt.PURPOSE_DRAFT), "setup": setup,
+    parts = {"judge": store.JUDGE_VERSION, "model": _model_of(run), "setup": setup,
              "panel": int(run.cfg.version or 0), "source": source_hash(), "added": list(run.settings.added_ids)}
     return hashlib.sha1(json.dumps(parts, sort_keys=True, ensure_ascii=True).encode("ascii")).hexdigest()[:16]
 
@@ -135,7 +141,7 @@ def _first(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
     run.tally.added = added.start(eval_set)
     run.tally.setup = _setup(run, eval_set)
-    alive = store.update_run(run.session, run.run_id, run.now(), attempt=run.attempt, model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
+    alive = store.update_run(run.session, run.run_id, run.now(), attempt=run.attempt, model=_model_of(run),
                              plan=plan_of(eval_set), resumes=0, resume_key=key_of(run), **run.tally.fields())
     if not alive:
         run.session.rollback()

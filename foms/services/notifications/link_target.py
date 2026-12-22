@@ -110,8 +110,8 @@ _ACCOUNT_TYPES = frozenset({"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"})
 # 상담 아침 보고 · 약속 기한 넘김(여러 건이 본문에만 있다) · 서버 작업 멈춤 · 되살아남(상태 화면이 없다) — 종 목록에서 그 알림을 펼친다.
 _BELL_ONLY_TYPES = frozenset({"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "WORKER_STALLED", "WORKER_RECOVERED"})
 _CS_AGENT_TYPES = frozenset({
-    "CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING",
-    "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED",  # 상담 메모 안전장치 — foms/services/cs_agent/drafting_post.py 와 같은 이름
+    "CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING",  # 아래 = cs_agent/drafting_post.py · latest_models.py 와 같은 이름
+    "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED", "CS_MODEL_CHANGED",
 })
 # 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림은 push_sender 가 그날 주소를 따로 싣는다(installer_notice_text).
 _INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED})

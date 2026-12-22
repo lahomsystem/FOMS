@@ -65,6 +65,7 @@
 | | 상담 아침 보고 · 약속 기한 넘김 | CS_MORNING_REPORT, CS_PROMISE_OVERDUE |
 | | 상담 수집 점검(웹훅 밀림 · 빠진 글) | CS_WEBHOOK_PENDING, CS_INBOUND_MISSING |
 | | 상담 메모 확인 | CS_MEMO_PUBLIC, CS_MEMO_UNVERIFIED |
+| | 상담 AI 모델 바뀜 | CS_MODEL_CHANGED |
 | 네이버 | 네이버 취소 · 반품 | NAVER_ORDER_CLAIMED |
 | | 네이버 자동 발송 | NAVER_AUTO_DISPATCH |
 | | 네이버 앱 인증 만료 | NAVER_APP_EXPIRY |
