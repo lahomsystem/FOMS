@@ -229,6 +229,16 @@
   white-space: pre-line; /* 상담 아침 보고 · 약속 기한 넘김처럼 여러 줄 본문이 한 줄로 뭉치지 않게 */
 }
 
+/* 상담 약속 · 아침 보고 글 안의 '상담 열기' — 폰에서도 누르기 좋게 위아래를 넓힌다 */
+.erp-mobile-notif-item__link {
+  display: inline-block;
+  padding: var(--foms-space-1) var(--foms-space-2);
+  color: var(--foms-interactive-primary);
+  font-weight: var(--foms-font-weight-bold);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 /* ---- 빈/로딩/에러 상태 ----------------------------------------------------- */
 .erp-mobile-notif-empty,
 .erp-mobile-notif-sheet__placeholder,

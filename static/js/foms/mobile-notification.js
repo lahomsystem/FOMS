@@ -130,6 +130,17 @@
   }
 
   // ---- list rendering -------------------------------------------------------
+  // 상담 약속 · 아침 보고 · 수신 누락 글의 채널톡 주소를 '상담 열기' 링크로 바꾼다(옛 글의 상담 번호도 함께 뺀다).
+  var CONSULT_LINK_TYPES = { CS_PROMISE_OVERDUE: true, CS_MORNING_REPORT: true, CS_INBOUND_MISSING: true };
+  var CONSULT_LINK_RE = /(?:상담 (?:열기|[\w-]+) )?(https:\/\/desk\.channel\.io\/#\/channels\/[\w-]+\/user_chats\/[\w-]+)/g;
+
+  function messageHtml(noti) {
+    var text = esc(noti.message);
+    if (!CONSULT_LINK_TYPES[noti.notification_type]) return text;
+    return text.replace(CONSULT_LINK_RE,
+      '<a class="erp-mobile-notif-item__link" href="$1" target="_blank" rel="noopener" data-foms-notif-consult>상담 열기</a>');
+  }
+
   function itemHtml(noti, pinned) {
     var unread = !noti.is_read;
     var urgent = !!noti.is_urgent;
@@ -139,13 +150,16 @@
       + (unread ? ' is-unread' : '')
       + (urgent ? ' is-urgent' : '');
     var flag = urgent ? '<span class="erp-mobile-notif-item__flag">긴급</span> ' : '';
-    var message = noti.message
-      ? '<p class="erp-mobile-notif-item__msg">' + esc(noti.message) + '</p>'
+    var inner = noti.message ? messageHtml(noti) : '';
+    var hasLinks = inner.indexOf('data-foms-notif-consult') !== -1;
+    var message = inner
+      ? '<p class="erp-mobile-notif-item__msg">' + inner + '</p>'
       : '';
     // The clickable body is an <a> when a deep link exists; action buttons are
     // siblings (never nested inside the anchor → valid, tap-safe HTML).
-    var bodyTag = href ? 'a' : 'div';
-    var hrefAttr = href ? ' href="' + esc(href) + '" data-foms-notif-href="' + esc(href) + '"' : '';
+    // 글 안에 링크가 있으면 링크를 겹치지 않게 본문을 div 로 둔다(누르면 하던 일은 같다).
+    var bodyTag = href && !hasLinks ? 'a' : 'div';
+    var hrefAttr = href ? (hasLinks ? '' : ' href="' + esc(href) + '"') + ' data-foms-notif-href="' + esc(href) + '"' : '';
     var body = '<' + bodyTag + ' class="erp-mobile-notif-item__body" data-foms-notif-item'
       + hrefAttr + '>'
       + '<div class="erp-mobile-notif-item__head">'
@@ -430,6 +444,9 @@
   // buttons that live inside an <a>-adjacent row never trigger navigation.
   document.addEventListener('click', function (e) {
     if (!e.target || !e.target.closest) return;
+
+    // 상담 열기는 새 창으로만 연다 — 읽음 처리도 화면 이동도 하지 않는다(한 알림에 상담이 여럿이다).
+    if (e.target.closest('[data-foms-notif-consult]')) { e.stopImmediatePropagation(); return; }
 
     var ackBtn = e.target.closest('[data-foms-notif-ack]');
     if (ackBtn) { e.preventDefault(); e.stopImmediatePropagation(); onAck(ackBtn); return; }

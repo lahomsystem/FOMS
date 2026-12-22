@@ -54,7 +54,7 @@ def test_partner_deletes_own_order_with_reason(app, world, sent):
     log = db_session.query(SecurityLog).filter(SecurityLog.action == "PARTNER_ORDER_DELETED").one()
     assert log.target_id == oid and log.detail["reason"] == "고객이 취소함"
     note = db_session.query(Notification).filter(Notification.notification_type == "PARTNER_ORDER_DELETED").one()
-    assert note.target_team == "CS" and "고객이 취소함" in note.message and "휴지통" in note.message
+    assert note.target_team == "CS" and "고객이 취소함" in note.message and "휴지통" not in note.message
     assert len(sent) == 1 and sent[0][0] == "group-drawing"
     assert "[주문 삭제] 가나가구" in sent[0][1] and f"주문 #{oid}" in sent[0][1] and "이유: 고객이 취소함" in sent[0][1]
     assert client.get(f"/partner/orders/{oid}").status_code == 404
