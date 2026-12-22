@@ -10,3 +10,8 @@
 <div class="{{ wrap }}"><span class="dsf-chip foms-fac foms-fac--2">2공장</span></div>
 {%- endif -%}
 {%- endmacro %}
+{#- 바로 반영(생산·시공 단계) 전달 창에서 보낼 장마다 같이 고르는 공장 — 모양 · 글은 sf_control 그대로, data-dsf-sel 은 없다
+    (누르는 즉시 저장하지 않는다). 고른 값은 static/js/drawing/hotfix-factory-pick.js 가 모아 전달 요청 sheet_factories 로 보낸다. -#}
+{% macro hf_pick(current, sheet_id='', label='', wrap='dsf-pending') -%}
+<div class="{{ wrap }}"><div class="dsf-sel" role="group" aria-label="공장 지정" data-hfp{% if sheet_id %} data-sheet-id="{{ sheet_id }}"{% endif %} data-label="{{ label }}"><button type="button" class="dsf-sel__b is-1" data-fac="1" aria-pressed="{{ 'false' if current == 2 else 'true' }}">1공장</button><button type="button" class="dsf-sel__b is-2" data-fac="2" aria-pressed="{{ 'true' if current == 2 else 'false' }}">2공장</button></div></div>
+{%- endmacro %}

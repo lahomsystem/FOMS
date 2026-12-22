@@ -1,0 +1,20 @@
+/* 바로 반영(생산·시공 단계) 전달 창 — 보낼 장마다 공장 같이 고르기(사장님 2026-12-22 "바로 반영 창에서만 같이 고르게").
+   단추 모양은 sheet-factory.css 의 .dsf-sel 그대로. 여기는 줄 배치만(작업실 손으로 올린 파일 줄 · 마법사 보낼 시트 줄).
+   글자는 calc(Npx * var(--foms-fs, 1)) — 줄이지 않는다(PC 80% 배율). */
+.hfp-files { margin-top: 8px; }
+.hfp-files[hidden],
+.hfp-rows[hidden] { display: none; }
+.hfp-head { margin-bottom: 6px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: #14171c; }
+.hfp-rows { margin: 8px 0; }
+.hfp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.hfp-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: #14171c;
+}
+.hfp-row .dsf-sel { flex: 0 0 auto; }
+.hfp-row .dsf-sel__b { min-width: 64px; }
