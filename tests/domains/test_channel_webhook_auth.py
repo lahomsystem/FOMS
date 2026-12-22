@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -305,6 +306,51 @@ def test_validate_config_noop_when_unset_or_false(monkeypatch):
     cs.validate_webhook_config()  # unset → no raise
     monkeypatch.setenv("CHANNEL_INBOUND_ENABLED", "false")
     cs.validate_webhook_config()  # false → no raise
+
+
+def _railway_web(monkeypatch, *, web=True):
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+    monkeypatch.setattr(cs.sys, "argv", ["/usr/local/bin/gunicorn" if web else "worker.py"])
+    monkeypatch.delenv("CHANNEL_INBOUND_ENABLED", raising=False)
+
+
+def test_default_on_railway_web_without_keys_logs_error(monkeypatch, caplog):
+    """스위치를 비운(기본 켬) Railway 웹에서 열쇠가 빠지면 기동은 막지 않고 error 로 크게 알린다."""
+    _railway_web(monkeypatch)
+    for name in ("CHANNEL_SIGNING_KEY", "CHANNEL_SIGNING_KEY_HAUD", "CHANNEL_SIGNING_KEY_LAHOM"):
+        monkeypatch.setattr(cs, name, "")
+    monkeypatch.delenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", raising=False)
+    with caplog.at_level(logging.ERROR, logger=cs.logger.name):
+        cs.validate_webhook_config()
+    msgs = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert any("CHANNEL_SIGNING_KEY" in m for m in msgs), msgs
+    assert any("CHANNEL_WEBHOOK_ENVELOPE_KEY" in m for m in msgs), msgs
+
+
+def test_default_on_railway_web_with_keys_is_quiet(monkeypatch, caplog):
+    _railway_web(monkeypatch)
+    monkeypatch.setattr(cs, "CHANNEL_SIGNING_KEY", _TOKEN_KEY)
+    monkeypatch.setenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", _ENVELOPE_KEY_HEX)
+    with caplog.at_level(logging.ERROR, logger=cs.logger.name):
+        cs.validate_webhook_config()
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+@pytest.mark.parametrize("web, railway, flag", [(False, True, None), (True, False, None),
+                                                (True, True, "false")])
+def test_default_on_warning_skips_non_web_local_and_off(monkeypatch, caplog, web, railway, flag):
+    """WORKER · SIDEFX · cron(웹 아님) · 로컬 · 명시적으로 끈 곳은 열쇠가 없어도 조용하다."""
+    _railway_web(monkeypatch, web=web)
+    if not railway:
+        monkeypatch.delenv("RAILWAY_ENVIRONMENT", raising=False)
+    if flag is not None:
+        monkeypatch.setenv("CHANNEL_INBOUND_ENABLED", flag)
+    for name in ("CHANNEL_SIGNING_KEY", "CHANNEL_SIGNING_KEY_HAUD", "CHANNEL_SIGNING_KEY_LAHOM"):
+        monkeypatch.setattr(cs, name, "")
+    monkeypatch.delenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", raising=False)
+    with caplog.at_level(logging.ERROR, logger=cs.logger.name):
+        cs.validate_webhook_config()
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
 
 def test_validate_config_raises_when_enabled_without_token_key(monkeypatch):
