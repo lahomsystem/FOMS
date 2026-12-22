@@ -87,7 +87,7 @@
 
   /** 사진 보기 창에 넘길 주문 모양(사진은 AS 사진으로 본다). */
   ns.visitAsOrder = function (v) {
-    return { id: v.order_id, no_upload: !v.kind, customer_name: v.customer_name, workers: v.installer ? [v.installer] : [], manager_name: v.manager_name,
+    return { id: v.order_id, no_upload: true, customer_name: v.customer_name, workers: v.installer ? [v.installer] : [], manager_name: v.manager_name,
       items_label: '', as_visit_date: v.visit_date, construction_iso: v.visit_date, visit_word: KIND_WORD[v.kind], as_content_text: v.as_content,
       construction_photos: (v.photos || []).map(function (p) { return { view_url: p.view_url, small_url: p.small_url, category: v.kind ? 'construction' : 'as' }; }) };
   };

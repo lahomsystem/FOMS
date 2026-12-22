@@ -32,7 +32,6 @@ logger = logging.getLogger(__name__)
 
 VERDICT_TYPE = "verdict"
 COMPLETION_TYPE = "completion"
-MAX_PHOTOS_PER_VISIT = 12
 NAME_JOIN = " · "  # 한 건에 여럿이 나간 줄의 이름 사이
 DONE_VERDICT = "done"  # 판정 없이 기사가 [AS 처리 완료]로 끝낸 방문(2026-12-22 U7 2단계)
 CYCLE_DONE_TYPE = "cycle_done"  # 끝난 차수의 완료일로 만든 줄(as_log 에는 없는 종류)
@@ -267,7 +266,7 @@ def attach_photos(db: Any, rows: list[dict[str, Any]], view_url: Any) -> None:
         photos = [a for lid in r["_completion_ids"] for a in by_log.get((r["order_id"], lid), [])]
         r["photo_count"] = len(photos)
         r["photos"] = [{"id": a.id, "view_url": view_url(a.storage_key), "small_url": list_thumb_url(a.storage_key)}
-                       for a in photos[:MAX_PHOTOS_PER_VISIT]]
+                       for a in photos]
 
 
 def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = "", scope_filter: Any = None,
