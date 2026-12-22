@@ -7,7 +7,7 @@
   'use strict';
   var ns = window.FomsCompletion = window.FomsCompletion || {};
   var PAGE = 20;
-  var desk = { day: 'all', selected: null, kind: null, query: '', as: 'all', asShown: PAGE };
+  var desk = { day: 'all', selected: null, kind: null, pin: null, query: '', as: 'all', asShown: PAGE };
   var X_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   function matches(o) {
@@ -93,7 +93,7 @@
     var photos = ns.buildPhotos(o, kind);
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
     var chip = isAs ? '<span class="foms-cmp-chip is-alert">AS 접수</span>'
-      : '<span class="foms-cmp-chip">' + (o.status === 'AS_COMPLETED' ? 'AS 끝' : '완료') + '</span>';
+      : '<span class="foms-cmp-chip">' + (o.status === 'AS_RECEIVED' ? 'AS 접수' : o.status === 'AS_COMPLETED' ? 'AS 끝' : '완료') + '</span>';
     var grid = gridHtml(o, kind, photos);
     // 시공을 끝낸 뒤 AS 접수된 집은 [끝남]에 없으니(사장님 12-21) AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
     var donePhotos = isAs && o.completed_at ? ns.buildPhotos(o, 'construction') : [];
@@ -177,7 +177,8 @@
     var asAll = deskAs();
     var asRows = asFilter(asAll, desk.as);
     var picks = done.map(function (o) { return [o, 'construction']; }).concat(asRows.map(function (o) { return [o, kindOf(o)]; }));
-    if (!picks.some(function (p) { return p[0].id === desk.selected && (p[0]._visit || p[1] === (desk.kind || kindOf(p[0]))); })) {
+    // 알림으로 연 집(pin)은 AS · 재시공이라 두 칸에 없어도 자세히 칸에 그대로 둔다.
+    if (!(desk.pin && desk.pin === desk.selected) && !picks.some(function (p) { return p[0].id === desk.selected && (p[0]._visit || p[1] === (desk.kind || kindOf(p[0]))); })) {
       desk.selected = picks.length ? picks[0][0].id : null;
       desk.kind = picks.length && !picks[0][0]._visit ? picks[0][1] : null;
     }
@@ -200,9 +201,9 @@
     var o = ns.findOrder(orderId);
     if (!o) return;
     if ((o.status === 'COMPLETED' || o.status === 'CS') && !o.this_week && desk.day === 'all') desk.day = ns.doneIso(o) || 'all';
-    if (desk.selected !== o.id) {
-      desk.selected = o.id;
-      desk.kind = null;
+    if (desk.selected !== o.id || desk.pin !== o.id) {
+      desk.selected = desk.pin = o.id;
+      desk.kind = o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction';  // 시공을 끝낸 집이면 시공 사진(폰과 같은 규칙)
       ns.renderDesk(rootEl, ns.state);
     }
     var card = rootEl.querySelector('#erp-completion-list [data-order-id="' + o.id + '"]');
@@ -233,7 +234,7 @@
   /** feed 가 화면을 열 때마다 부른다(탭 바꿔 다시 들어오면 새 뿌리 · 새 상태). */
   ns.bindDesk = function (rootEl) {
     desk.day = 'all';
-    desk.selected = null;
+    desk.selected = desk.pin = null;
     desk.kind = null;
     desk.query = '';
     desk.as = 'all';
@@ -287,6 +288,7 @@
       var input = event.target.closest('[data-cmp-search]');
       if (!input) return;
       desk.query = input.value || '';
+      desk.pin = null;
       desk.asShown = PAGE;
       ns.renderDesk(rootEl, ns.state);
     });
