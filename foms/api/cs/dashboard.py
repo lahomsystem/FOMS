@@ -396,7 +396,7 @@ def api_orders_completion():
         )
         if worker:
             as_visits = [v for v in as_visits if worker in v["installer"].split(as_visits_svc.NAME_JOIN)]
-            work_days = [v for v in work_days if v["installer"] == worker]
+            work_days = [v for v in work_days if worker in v["installer"].split(as_visits_svc.NAME_JOIN)]
         if manager:
             as_visits = [v for v in as_visits if v["manager_name"] == manager]
             work_days = [v for v in work_days if v["manager_name"] == manager]

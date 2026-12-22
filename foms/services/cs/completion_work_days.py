@@ -8,6 +8,7 @@
 - 못 한 날: ``construction_fail_history`` 항목 하나 = 한 줄. 날짜는 ``failed_at``(KST), 사진은 사유가 같은
   REWORKED 줄의 봉인 ``evidence``. [시공 시작] 없이 불가를 누르면 봉인 줄이 없어서, 그날 올린 시공 사진 가운데
   다른 방문에 봉인되지 않은 것으로 대신한다.
+- 재시공을 접수하고 끝난 날: 재시공 기록 한 건 = 한 줄(``completion_remake_days``).
 읽기는 주문 · 방문 줄 · 첨부를 묶음마다 한 번씩만 한다(줄마다 쿼리 없음).
 """
 from __future__ import annotations
@@ -15,8 +16,11 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
+from sqlalchemy import or_
+
 from foms.services.cs import completion_as_visits as av
 from foms.services.cs import completion_feed as feed
+from foms.services.cs.completion_remake_days import REMAKE_KEY, remake_days
 from foms.services.erp_display import _ensure_dict
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.construction_visit import VISITED_STATUS, names_for_uids
@@ -104,6 +108,14 @@ def _fail_row(order: Any, sd: dict[str, Any], entry: dict[str, Any], attempt: An
     return row
 
 
+def _remake_row(order: Any, sd: dict[str, Any], day: dict[str, Any], attempt: Any) -> dict[str, Any]:
+    """재시공을 접수하고 끝난 날 줄 — 사진은 닫힌 방문의 봉인 사진(없으면 그날 올린 시공 사진)과 접수 사진."""
+    row = _base_row(order, sd, day["key"], day["day"], day["clock"])
+    row.update({"kind": day["kind"], "installer": day["installer"], "note": day["note"],
+                "_att_ids": _evidence_ids(attempt.evidence) if attempt is not None else None, "_more_ids": day["photo_ids"]})
+    return row
+
+
 def _match_attempt(entry: dict[str, Any], reworked: list[Any], used: set[str]) -> Any:
     """못 한 날 기록과 같은 사유 · 그 전에 시작한 봉인 줄 가운데 가장 늦은 것(한 번만 쓴다)."""
     failed = str(entry.get("failed_at") or "")
@@ -127,12 +139,14 @@ def _fill_photos(db: Any, rows: list[dict[str, Any]], sealed: dict[int, set[int]
             .order_by(OrderAttachment.id.asc()).all())
     by_id = {a.id: a for a in atts}
     for r in rows:
-        ids = r.pop("_att_ids")
+        ids, more = r.pop("_att_ids"), r.pop("_more_ids", [])
         if ids is None:  # 봉인 줄 없는 못 한 날: 그날 올렸고 다른 방문에 봉인되지 않은 시공 사진
             photos = [a for a in atts if a.order_id == r["order_id"] and a.id not in sealed.get(r["order_id"], set())
                       and av.kst_parts(a.created_at)[0] == r["visit_date"]]
         else:
             photos = [by_id[i] for i in ids if i in by_id]
+        photos += [by_id[i] for i in dict.fromkeys(more) if i in by_id and by_id[i] not in photos
+                   and by_id[i].order_id == r["order_id"]]
         r["photo_count"] = len(photos)
         r["photos"] = [{"id": a.id, "view_url": view_url(a.storage_key), "small_url": list_thumb_url(a.storage_key)}
                        for a in photos]
@@ -146,11 +160,17 @@ def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: s
         scope_query = scope_query.filter(Order.id == focus_order_id)
     attempts = _period_attempts(db, scope_query.with_entities(Order.id).statement, period, today)
     fq = scope_query
-    if db.get_bind().dialect.name == "postgresql":  # 못 한 날 기록이 있는 주문만 DB 가 먼저 거른다(느슨한 조건)
-        fq = fq.filter(Order.structured_data[FAIL_HISTORY_KEY].isnot(None))
-    fail_ids = {oid for oid, hist in fq.with_entities(Order.id, Order.structured_data[FAIL_HISTORY_KEY]).all()
-                if _fail_entries_in_period(hist, period, today)}
-    hit_ids = fail_ids | {a.order_id for a in attempts}
+    fail_col, remake_col = Order.structured_data[FAIL_HISTORY_KEY], Order.structured_data[REMAKE_KEY]
+    if db.get_bind().dialect.name == "postgresql":  # 못 한 날 · 재시공 기록이 있는 주문만 DB 가 먼저 거른다(느슨한 조건)
+        fq = fq.filter(or_(fail_col.isnot(None), remake_col.isnot(None)))
+    fail_ids: set[int] = set()
+    remake_ids: set[int] = set()
+    for oid, hist, remake in fq.with_entities(Order.id, fail_col, remake_col).all():
+        if _fail_entries_in_period(hist, period, today):
+            fail_ids.add(oid)
+        if remake:  # 날짜는 주문 시공일까지 봐야 정해진다 — 아래에서 주문을 읽은 뒤 기간으로 거른다
+            remake_ids.add(oid)
+    hit_ids = fail_ids | remake_ids | {a.order_id for a in attempts}
     if not hit_ids:
         return []
     orders = {o.id: o for o in db.query(Order).filter(Order.id.in_(sorted(hit_ids))).all() if keep is None or keep(o)}
@@ -162,8 +182,15 @@ def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: s
     for a in all_attempts:
         sealed.setdefault(a.order_id, set()).update(_evidence_ids(a.evidence))
     rows: list[dict[str, Any]] = []
+    by_attempt = {str(a.id): a for a in all_attempts}
+    remade: set[str] = set()  # 재시공 줄로 보이는 방문은 '일부만 끝낸 날'로 한 번 더 만들지 않는다
+    for oid in sorted(remake_ids & set(orders)):
+        sd = _ensure_dict(orders[oid].structured_data)
+        for day in remake_days(sd):  # 기간은 아래에서 줄마다 거른다
+            remade.add(day["attempt_id"])
+            rows.append(_remake_row(orders[oid], sd, day, by_attempt.get(day["attempt_id"])))
     for a in attempts:
-        if a.order_id in orders:
+        if a.order_id in orders and str(a.id) not in remade:
             rows.append(_partial_row(orders[a.order_id], _ensure_dict(orders[a.order_id].structured_data), a))
     for oid in sorted(fail_ids & set(orders)):
         sd = _ensure_dict(orders[oid].structured_data)
