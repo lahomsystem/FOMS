@@ -138,7 +138,8 @@ def test_as_dashboard_construction_worker_contract_is_wired():
 
     # 열 폭은 2026-07-28 부터 colgroup+CSS 소유(구 <th style="width:"> 인라인 폐지).
     # 이 계약이 지키려던 것은 "시공자 열이 실재한다" 이므로 새 훅으로 갱신한다.
-    assert '<th data-col-key="workers">시공자' in src
+    # 2026-12-22: 이 칸은 AS 에 나가는 기사라 머리글이 'AS 기사'다(본 시공자는 같은 칸 아래 줄).
+    assert '<th data-col-key="workers">AS 기사' in src
     assert '<col data-col-key="workers">' in src
     assert "as-construction-worker-list" in src
     assert "as-construction-worker-row" in src
@@ -214,7 +215,7 @@ def test_as_dashboard_renders_construction_workers_column(client):
 
     assert response.status_code == 200
     body = response.get_data(as_text=True)
-    assert ">시공자<" in body
+    assert ">AS 기사<" in body and "본 시공자" in body
     assert 'class="as-construction-worker-list mb-0"' in body
     assert 'class="as-construction-worker-view">김시공</span>' in body
     assert 'class="as-construction-worker-view">박시공</span>' in body

@@ -1,7 +1,7 @@
 """완료 탭: 알림으로 focus_order 가 붙어 들어오면 폰 · 세로 태블릿에서 그 집 사진 보기 창이 바로 열린다.
 
-PC · 가로 태블릿은 예전처럼 focus_order 한 건만 불러와 가운데 '자세히' 칸에 띄운다. 2026-12-21 부터 AS 접수 · 재시공 집은
-완료 칸에 없지만, 알림으로 연 집은 자세히 칸에 시공 사진이 바로 보여야 한다(12-18 사장님 "시공 완료탭에서 완료된 사진").
+PC · 가로 태블릿은 예전처럼 focus_order 한 건만 불러와 가운데 '자세히' 칸에 띄운다. 재시공 집은 완료 칸에 없고(12-21),
+AS 접수 집은 본 시공일을 고른 날에만 완료 칸에 나온다(12-22). 그래도 알림으로 연 집은 자세히 칸에 시공 사진이 바로 보여야 한다(12-18 사장님 "시공 완료탭에서 완료된 사진").
 진짜 크롬 시험은 브라우저가 없는 주 CI 에서 건너뛴다. 이름 · 번호는 가짜다.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ def test_phone_focus_opens_viewer_with_same_media_query_as_css() -> None:
     assert f"var PHONE_MQ = '{query}';" in desk
     assert "@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))" in css
     assert "ns.openPhoneFocus = function (orderId, mine)" in desk
-    assert "ns.openViewer(o, o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction', 0)" in desk
+    assert "ns.openViewer(o, o.status === 'AS_RECEIVED' && !ns.builtBefore(o) ? 'as' : 'construction', 0)" in desk
 
 
 def test_feed_keeps_normal_list_on_phone_and_focus_only_on_desk() -> None:
@@ -40,8 +40,8 @@ def test_feed_keeps_normal_list_on_phone_and_focus_only_on_desk() -> None:
 
 def test_completion_scripts_pins_bumped_and_feed_stays_under_ratchet() -> None:
     scripts = _read("templates/cs/partials/completion_scripts.html")
-    assert "completion-desk.js') }}?v=20261222a" in scripts
-    assert "completion-feed.js') }}?v=20261221d" in scripts
+    assert "completion-desk.js') }}?v=20261222d" in scripts
+    assert "completion-feed.js') }}?v=20261222d" in scripts
     assert len(_read("static/js/cs/completion-feed.js").splitlines()) < 300  # 파일 크기 래칫(300줄 이상은 새 큰 파일)
 
 
@@ -105,7 +105,7 @@ def test_alert_shows_construction_photos_on_desk(browser, case):
     assert _EMPTY not in detail and "가짜고객" in detail
     assert page.locator("[data-cmp-detail] .foms-cmp-thumb[data-kind='construction']").count() == 3
     assert "시공 사진 3장" in detail and "AS 사진" not in detail
-    if case.startswith(("as_no", "as_other", "as_this", "remake")):  # 완료 칸에는 여전히 넣지 않는다
+    if case.startswith(("as_no", "as_other", "as_this", "remake")):  # 이번 주 목록에는 없다(시공일이 12-02)
         assert page.locator("[data-cmp-queue] [data-cmp-pick='7001']").count() == 0
     page.close()
 

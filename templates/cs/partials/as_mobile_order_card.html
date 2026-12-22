@@ -1,5 +1,5 @@
 {# AS 모바일 주문 카드 1건 — 초기 렌더 루프와 무한스크롤 청크가 공유(SSOT). 루프 변수 r 필요. #}
-{% from 'cs/partials/as_card_macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_timeline, render_as_schedule_drift_badge, render_sales_delivery_cell, render_as_date_tile %}
+{% from 'cs/partials/as_card_macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_timeline, render_as_schedule_drift_badge, render_sales_delivery_cell, render_as_date_tile %}
 
 {% if erp_mobile_v2_enabled %}
 {# v2 compact: 현장 담당자가 스크롤 최소로 건 스캔·방문일·사진·미결 처리 #}
@@ -130,6 +130,14 @@
     </button>
   </div>
 
+  {# 본 시공자 · AS 기사 한 줄 — 칸이 좁아 이력 한 줄은 자세히 · 재접수 시트에만 둔다(설계서 2026-12-22 §5.1). #}
+  <div class="erp-as-mobile-card__prev erp-as-mobile-card__workers">
+    <span class="erp-as-mobile-card__prev-label">본 시공자</span>
+    <span class="erp-as-mobile-card__prev-value">{{ render_as_main_installer(r.as_main_names) }}</span>
+    <span class="erp-as-mobile-card__prev-label">AS 기사</span>
+    <span class="erp-as-mobile-card__prev-value"><span class="erp-as-main-installer">{{ (r.construction_workers or [])|join(', ') or '미정' }}</span></span>
+  </div>
+
   {# 지난 AS 한 줄(목업 2-A②). 값은 직전 종결 건의 봉인 스냅샷(as_prev_cycle)만 쓴다 —
      완료일·비용은 S1 봉인이 있는 건에만 남으므로 빈 값이면 그 조각을 통째로 숨긴다(추정 금지).
      지난 '증상' 원문은 cycle_summary 에 없으므로 여기서 지어내지 않는다. #}
@@ -213,6 +221,9 @@
       data-as-reintake-open
       data-order-id="{{ r.id }}"
       data-as-customer-name="{{ r.customer_name or '' }}"
+      data-as-main-names="{{ (r.as_main_names or [])|join(', ') }}"
+      data-as-assignee-names="{{ (r.construction_workers or [])|join(', ') }}"
+      data-as-history-line="{{ r.as_history_line|default('') }}"
       data-as-next-cycle-no="{% if r.as_history_unknown %}0{% else %}{{ (r.as_cycle_no|default(0)) + 1 }}{% endif %}"
       {% if as_cycle_status != 'NONE' %}
       data-prev-ordinal="{{ r.as_cycle_no|default(0) }}"
@@ -278,7 +289,11 @@
       <span class="erp-pro-order-card__value">{{ (r|manager_label) or '-' }}</span>
     </div>
     <div class="erp-pro-order-card__row">
-      <span class="erp-pro-order-card__label">시공자</span>
+      <span class="erp-pro-order-card__label">본 시공자</span>
+      <span class="erp-pro-order-card__value">{{ render_as_main_installer(r.as_main_names) }}</span>
+    </div>
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">AS 기사</span>
       <div class="erp-pro-order-card__value w-100">
         {{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}
       </div>

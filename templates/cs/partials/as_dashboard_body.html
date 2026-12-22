@@ -11,7 +11,7 @@
   </a>
 {% endmacro %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js + queue card foms_order_contact_kv #}
-{% from 'cs/partials/as_card_macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_timeline_cell, render_as_billing_badge, render_as_schedule_drift_badge, render_as_drift_jump_chip, render_sales_delivery_cell %}
+{% from 'cs/partials/as_card_macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_history_line, render_as_timeline_cell, render_as_billing_badge, render_as_schedule_drift_badge, render_as_drift_jump_chip, render_sales_delivery_cell %}
 
 {# AS 타임라인 공용 컴포넌트(SSOT) — 컨텍스트 오버라이드(as-dashboard-body.css)보다 먼저 로드해
    캐스케이드 순서를 지킨다(컴포넌트 → 컨텍스트 오버라이드). #}
@@ -24,7 +24,7 @@
 {# 카드 CSS는 body 파셜에 둔다 → fast-tab 프래그먼트 스왑(as_dashboard_fragment.html)에도
    함께 실려, 탭 이동 첫 진입에서 카드가 원시(미스타일)로 뜨는 FOUC를 막는다.
    (head_extra 전용이면 전체 새로고침 전까지 카드 CSS가 누락된다) #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-mobile-card.css') }}?v=20261122t">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-mobile-card.css') }}?v=20261222a">
 {# x-ignore 는 무거운 목록 칸(PC 표 · 카드 목록)에만 건다 — 셸이 조각을 끼우면 Alpine 의 MutationObserver 가 새 요소를
    전부 훑는데(폰 AS 1만3천 개 — 4배 CPU 175~324ms) x-ignore 칸에서 멈춘다. 화면 뿌리에 걸면 안 된다: 뿌리 안에는
    Alpine 토스트 호스트(#foms-alpine-toast-root)가 있어, 다른 탭에서 AS 로 넘어오면 토스트가 안 떴다(2026-11-18 실측, 11-17 판).
@@ -295,7 +295,7 @@
                 {{ as_sort_link('completed', 'AS 완료일') }}<button type="button" class="col-resize-handle" aria-label="AS 완료일 열 너비 조절"></button>
               </th>
               <th data-col-key="manager">담당자<button type="button" class="col-resize-handle" aria-label="담당자 열 너비 조절"></button></th>
-              <th data-col-key="workers">시공자<button type="button" class="col-resize-handle" aria-label="시공자 열 너비 조절"></button></th>
+              <th data-col-key="workers">AS 기사<button type="button" class="col-resize-handle" aria-label="AS 기사 열 너비 조절"></button></th>
               <th data-col-key="customer">고객<button type="button" class="col-resize-handle" aria-label="고객 열 너비 조절"></button></th>
               <th data-col-key="address">주소<button type="button" class="col-resize-handle" aria-label="주소 열 너비 조절"></button></th>
               {# 전달 배정 열(스펙 §6.1). 주소 바로 뒤에 둔다 — 배정 판단의 근거가 주소다.
@@ -385,7 +385,11 @@
                 {% endif %}
               </td>
               <td>{{ (r|manager_label) or '-' }}</td>
-              <td>{{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}</td>
+              <td>{{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}
+                {#- 칸을 늘리지 않고 AS 기사 아래에 본 시공자와 이력을 둔다(사장님 2026-12-22 "메인 시공자는 as 접수를 해도 빠지면 안 돼"). #}
+                <span class="d-block mt-1 text-muted">본 시공자 {{ render_as_main_installer(r.as_main_names) }}</span>
+                {% if r.as_history_line %}<span class="d-block">{{ render_as_history_line(r.as_history_line) }}</span>{% endif %}
+              </td>
               <td class="{% if r.as_pending %}erp-as-customer-cell--pending{% endif %}">
                 <span class="d-block">{{ (r.customer_name or '-') }}{% if r.is_self_measurement|default(false) %}
                   <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>{% endif %}</span>
@@ -789,7 +793,7 @@
 <script src="{{ url_for('static', filename='js/cs/as-dashboard-columns.js') }}?v=20261117a" defer data-foms-run-once="as-dashboard-columns"></script>
 {# 모바일 재접수 바텀시트 배선(T4). body 파셜에 둬야 fast-tab 프래그먼트 스왑에도 실린다
    (erp-shell activateScripts 가 swap 마다 재실행 → 파일 자체가 싱글턴 가드를 든다). #}
-<script src="{{ url_for('static', filename='js/cs/as-reintake-sheet.js') }}?v=20260824a" defer data-foms-run-once="as-reintake-sheet"></script>
+<script src="{{ url_for('static', filename='js/cs/as-reintake-sheet.js') }}?v=20261222b" defer data-foms-run-once="as-reintake-sheet"></script>
 {# 회차 차트 현재 건 머리의 [AS 접수 취소] 단추(문서 위임 · 파일 자체가 싱글턴 가드). 주문 화면과 같은 파일이다. #}
 <script src="{{ url_for('static', filename='js/orders/erp-as-cancel.js') }}?v=20261121a" defer data-foms-run-once="erp-as-cancel"></script>
 {# 완료일 칸의 [방문 없이 종료] 단추(문서 위임 · 싱글턴 가드). 주문 화면과 같은 파일이다.

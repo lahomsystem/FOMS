@@ -39,20 +39,20 @@
   if (focusOrderParam && !(!searchQ && ns.openPhoneFocus && ns.openPhoneFocus(focusOrderParam, mineParam))) { apiParams.set('focus_order', focusOrderParam); if (pageParams.get('from_alert') === '1') apiParams.set('from_alert', '1'); }  // 폰은 목록 평소대로 + 그 집 사진 창만 바로 연다 · 알림으로 오면 협력사 거르기를 쉰다
   if (mineParam) apiParams.set('mine', mineParam);
 
-  /** 관리자 · PC 완료 칸은 시공 뒤 AS 접수도 넣어 시공 사진을 보인다(12-18). [끝남] 탭은 AS · 재시공이 열린 집을 뺀다(12-21 사장님). */
-  function mainFinished(o) { return !o.remake && (o.status === 'COMPLETED' || o.status === 'CS'); }  // AS 접수 집은 끝남이 아니다(사장님 12-21)
+  /** 본 시공일 줄(completion-day-rows.js): 시공 뒤 AS 접수 집도 시공 완료 줄로 보이고 'AS 접수' 배지를 단다(사장님 12-22). 끝남 숫자(isDone)에는 안 센다. */
+  function mainFinished(o) { return ns.hasMain(o); }
   function isDone(o) { return !!DONE[o.status] && !o.remake; }
   function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
   ns.isDone = isDone; ns.isAsOpen = isAsOpen;
 
   /** 끝난 날(목록 날짜 · 정렬): AS 끝은 AS 끝난 날, 그 밖은 시공일 → 없으면 완료 누른 날(사장님 2026-12-21 "업로드 일자가 아닌 시공일 기준"). */
   function doneIso(o) {
-    if (o._visit) return o.visit_date;
+    if (o._visit || o._main) return o._visit ? o.visit_date : ns.mainIso(o);
     if (o.status === 'AS_COMPLETED' && o.as_completed_date) return String(o.as_completed_date).slice(0, 10);
     return String(o.construction_iso || '').slice(0, 10) || (o.completed_at || '').slice(0, 10);
   }
   ns.doneIso = doneIso;
-  function doneToday(o) { return (isDone(o) || mainFinished(o) || (isAsOpen(o) && !!o.completed_at)) && doneIso(o) === state.today; }
+  function doneToday(o) { return (isDone(o) || mainFinished(o) || (isAsOpen(o) && ns.builtBefore(o))) && doneIso(o) === state.today; }
   ns.dayWord = function (iso) {
     if (!iso) return '-';
     if (iso === state.today) return '오늘';
@@ -78,10 +78,10 @@
   ns.asOpenList = function () { return state.orders.filter(isAsOpen); };
   /** 완료(AS 빼고): day = 'all' 이면 이번 주, 아니면 그날 끝난 것(시안 cmp-order-mock ① · ③). */
   ns.mainDone = function (day) {
-    var rows = allOrders().filter(function (o) { return mainFinished(o) && (day === 'all' ? o.this_week : doneIso(o) === day); }).sort(byDoneDesc);
+    var rows = allOrders().filter(function (o) { return mainFinished(o) && (!day || (day === 'all' ? o.this_week : ns.mainIso(o) === day)); }).map(ns.mainView).sort(byDoneDesc);
     return ns.withVisits(rows, day);
   };
-  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return mainFinished(o) && doneIso(o) === iso; }).length + ns.visitCount(iso); };
+  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return mainFinished(o) && ns.mainIso(o) === iso; }).length + ns.visitCount(iso); };
   ns.asDoneWeek = function () {
     return state.orders.filter(function (o) { return o.status === 'AS_COMPLETED' && (o.this_week || doneIso(o) === state.today); });
   };
@@ -124,10 +124,10 @@
   function empty(text) { return '<p class="foms-cmp-empty">' + ns.esc(text) + '</p>'; }
   /** 시안 cmp-order-mock ② : '오늘' 탭의 끝난 것은 오늘 카드와 겹치지 않게 어제 것부터, 날짜별로 묶는다. */
   function doneSection(first, skipToday) {
-    var rows = ns.withVisits(ns.doneList());
+    var rows = ns.withVisits(ns.doneList().concat(ns.mainExtraRows()));
     if (skipToday) rows = rows.filter(function (o) { return doneIso(o) !== state.today; });
     var html = ns.secHead('끝난 것', '날짜별', first);
-    html += rows.length ? ns.dayGroupsHtml(rows, state.today, function (o) { return o._visit ? ns.visitPhoneRow(o) : ns.doneRow(o, ''); }, 'foms-cmp-list') : empty('끝난 것이 없습니다');
+    html += rows.length ? ns.dayGroupsHtml(rows, state.today, function (o) { return o._visit ? ns.visitPhoneRow(o) : o._main ? ns.mainDayRow(o) : ns.doneRow(o, ''); }, 'foms-cmp-list') : empty('끝난 것이 없습니다');
     return html;
   }
 
@@ -136,8 +136,8 @@
     var showAll = state.tab === 'today';
     if (showAll) {
       var todays = state.orders.filter(doneToday).sort(byStampAsc);
-      html += ns.secHead('오늘 끝낸 것', todays.length + '건', true);
-      html += todays.length ? todays.map(function (o) { return ns.cardToday(o, state.canUpload); }).join('') : empty('오늘 끝낸 집이 아직 없습니다');
+      var visitsToday = ns.withVisits([], state.today), n = todays.length + visitsToday.length;  // 오늘 다녀온 AS · 미완료 줄도 오늘 칸에(12-22 U7)
+      html += ns.secHead('오늘 끝낸 것', n + '건', true) + (n ? todays.map(function (o) { return ns.cardToday(o, state.canUpload); }).join('') + (visitsToday.length ? listBox(visitsToday.map(ns.visitPhoneRow).join(''), '') : '') : empty('오늘 끝낸 집이 아직 없습니다'));
     }
     if (showAll || state.tab === 'done') html += doneSection(!showAll, showAll);
     if (showAll || state.tab === 'as') {
@@ -172,15 +172,15 @@
     html += done.length ? ns.dayGroupsHtml(done, state.today, function (o) {
       if (o._visit) return ns.visitPhoneRow(o);
       var sub = [ns.firstWorker(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ') || '-';
-      return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0), 'construction');
+      return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0) + ns.asBadge(o), 'construction');
     }, 'foms-cmp-list is-done-top is-boss') : empty(state.day === 'all' ? '이번 주에 완료된 시공이 없습니다' : '이날 완료된 시공이 없습니다');
     var asOpen = ns.asOpenList();
     var asDone = ns.asDoneWeek();
     var asRows = asOpen.map(function (o) {
-      var sub = [(o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정'), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
+      var sub = [(o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정'), ns.asWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip is-alert">AS 접수</span>', 'as');
     }).concat(asDone.map(function (o) {
-      var sub = [ns.dayWord(doneIso(o)), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
+      var sub = [ns.dayWord(doneIso(o)), ns.asWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip">AS 끝 · 사진 ' + ((o.photo_count || 0) + (o.as_photo_count || 0)) + '</span>', 'construction');
     }));
     html += (ns.remakeHtml ? ns.remakeHtml('boss') : '') + ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, 'gap');
@@ -241,11 +241,11 @@
       if (meta.week) state.week = meta.week;
       if (period === 'older') {
         state.older = data.orders;
-        state.olderVisits = data.as_visits || [];
+        state.olderVisits = (data.as_visits || []).concat(data.work_days || []);  // 미완료로 다녀온 날도 같은 줄로
         state.olderLoaded = true;
       } else {
         state.orders = data.orders;
-        state.visits = data.as_visits || [];
+        state.visits = (data.as_visits || []).concat(data.work_days || []);
         if (meta.options && (!state.worker && !state.manager)) fillOptions(meta.options);
       }
       renderAll();

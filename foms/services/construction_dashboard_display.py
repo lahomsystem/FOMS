@@ -22,6 +22,7 @@ from foms.services.orders.board_state_display import construction_display_stage 
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.item_construction_view import production_split_listed
 from foms.services.orders.manager_names import manager_label_from_parties
+from foms.services.orders.remake_state import card_view as remake_card_view
 from foms.services.orders.schedule_row_kind import row_is_as
 from models import OrderAttachment
 
@@ -488,8 +489,8 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
                 "phone": (((structured_data.get("parties") or {}).get("customer") or {}).get("phone")) or "-",
                 "as_received_date": getattr(order, "as_received_date", None) or "",
                 "as_received_done": bool((getattr(order, "as_received_date", None) or "").strip()),
-                "as_label": (as_label := open_as_label(structured_data)),  # 현장 상세 AS 띠
-                "as_open": bool(as_label),
+                "as_label": (as_label := open_as_label(structured_data)), "as_open": bool(as_label),  # 현장 상세 AS 띠
+                "remake": remake_card_view(structured_data),  # 열린 재시공 건 — 폰 옛 목록이 완료 단추를 감춘다
                 # 태블릿 workmode 카드용 표시 필드(파생만; ''는 미표시).
                 "workmode_product_label": workmode_product_label,
                 "workmode_spec_display": workmode_spec_display,

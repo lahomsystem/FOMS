@@ -60,6 +60,7 @@ from foms.services.notifications.installer_notices import added_names, notify_in
 from foms.services.shipment.main_installers import (
     MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY, keep_main_on_change,
 )
+from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_flag_permissions import (
     can_toggle_factory2_flag,
@@ -225,7 +226,8 @@ def _missing_required_structured_fields(structured_data: dict) -> list[str]:
     return missing
 
 
-def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: dict) -> None:
+def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: dict,
+                                                actor: Optional[Tuple[Optional[int], str]] = None) -> None:
     """Keep shipment construction workers unless the caller explicitly sends the field.
 
     품목마다 시공자를 나눈 주문(``shipment.item_workers`` 가 있음)이면 폼이 보낸 시공자 칸을 버리고 저장된 값(합친 목록 ·
@@ -260,6 +262,9 @@ def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: d
     )
     # AS 를 받은 주문에서 시공 담당자를 바꾸면 바꾸기 전 이름을 본 시공자 칸에 남긴다(아직 비었을 때만 — main_installers).
     keep_main_on_change(old_sd, structured_data)
+    if actor is not None:  # 접수 뒤 열린 AS 차수가 있으면 새 기사 이름을 그 차수 이력에 이어 붙인다(주문 화면 길).
+        note_assign_on_change(old_sd, structured_data, at=now_utc_naive().isoformat(),
+                              by_id=actor[0], by=actor[1], via='order')
 
 
 _OPERATIONAL_TOP_LEVEL_KEYS = (
@@ -1649,7 +1654,7 @@ def api_put_order_structured(order_id):
                 if not structured_data.get('assignments'):
                     structured_data['assignments'] = {}
                 _preserve_operational_structured_state(old_sd, structured_data)
-                _preserve_or_normalize_construction_workers(old_sd, structured_data)
+                _preserve_or_normalize_construction_workers(old_sd, structured_data, actor=_actor_name(db))
                 normalize_manager_party(structured_data)
                 # DATA-01 정본 projection: partial allowlist · provenance lock · server pricing.
                 project_structured_form(old_sd, structured_data)

@@ -407,9 +407,17 @@ ERP Order mobile-v2 tab pane.
                                     {% endfor %}
                                 </datalist>
                             </div>
-                            <div class="field erp-mobile-inline">
-                                <label class="field__label" for="erp-construction-workers">시공 담당자</label>
-                                <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-construction-workers" rows="1" data-erp-min-height="40" autocomplete="off" lang="ko" placeholder="이름 입력 후 완료" data-name-chips data-name-chips-sep="newline"></textarea>
+                            {% set erp_as_owners = foms_order_as_owner_view(order.structured_data) if order is defined and order else {'has_as': false} %}
+                            <div class="field erp-mobile-inline"{% if erp_as_owners.has_as %} data-erp-as-owners{% endif %}>
+                                {% if erp_as_owners.has_as %}
+                                {# AS-MAIN-VISIBLE U4: AS 를 받은 주문만 — 본 시공자(읽기만) · AS 기사(아래 칸) · 이력 한 줄. #}
+                                <div class="erp-as-owners__main"><span class="erp-as-owners__label">본 시공자</span> <span data-erp-as-main-names>{{ erp_as_owners.main_names | join(', ') or '미정' }}</span></div>
+                                {% endif %}
+                                <label class="field__label" for="erp-construction-workers">{{ 'AS 기사' if erp_as_owners.has_as else '시공 담당자' }}</label>
+                                <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-construction-workers" rows="1" data-erp-min-height="40" autocomplete="off" lang="ko" placeholder="{{ '미정 — 이름 입력 후 완료' if erp_as_owners.has_as else '이름 입력 후 완료' }}" data-name-chips data-name-chips-sep="newline"></textarea>
+                                {% if erp_as_owners.history_line %}
+                                <div class="erp-as-owners__history" data-erp-as-history><span class="erp-as-owners__label">시공자 이력</span> {{ erp_as_owners.history_line }}</div>
+                                {% endif %}
                             </div>
                         </div>
                         <div class="field-grid-2">
@@ -670,6 +678,12 @@ ERP Order mobile-v2 tab pane.
                         <input class="form-check-input" type="checkbox" id="as-receive-recurrence">
                         <label class="form-check-label" for="as-receive-recurrence">지난 건과 같은 증상이 또 생겼어요 <strong>(재발)</strong></label>
                     </div>
+                </div>
+                <div class="mb-3" id="as-receive-worker-wrap" data-kept-stages='{{ foms_as_worker_kept_stages()|tojson }}'>
+                    <label class="form-label fw-bold" for="as-receive-worker-names">AS 기사</label>
+                    <input type="text" class="form-control" id="as-receive-worker-names" list="as-receive-worker-options" autocomplete="off" lang="ko" placeholder="미정" data-erp-as-worker-input>
+                    <datalist id="as-receive-worker-options"></datalist>
+                    <div class="small text-muted mt-1">안 고르면 미정으로 둡니다.</div>
                 </div>
                 <div class="mb-3" id="as-receive-fault-wrap">
                     <div class="form-check">

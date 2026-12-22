@@ -76,6 +76,8 @@
   }
   function firstWorker(o) { return (o.workers && o.workers[0]) || ''; }
   ns.firstWorker = firstWorker;
+  /** AS 에 나가는 기사 — 본 시공자(workers)와 다를 수 있다. */
+  ns.asWorker = function (o) { return (o.as_workers || o.workers || [])[0] || ''; };
   ns.asText = function (o) { return String(o.as_content_text || '').trim(); };
   ns.hhmm = function (o) { return (o.completed_at || '').slice(11, 16); };
   ns.asWhen = function (o) { return o.as_visit_label || '날짜 미정'; };
@@ -146,9 +148,9 @@
 
   /** ④ AS 진행 중 카드. */
   ns.cardSalesAs = function (o) {
-    var worker = firstWorker(o);
+    var worker = ns.asWorker(o);
     var parts = ['방문'];
-    if (worker) parts.push('시공 기사 ' + worker);
+    if (worker) parts.push('AS 기사 ' + worker);
     if (ns.asText(o)) parts.push(ns.asText(o));
     return '<article class="foms-cmp-card is-as is-tight" data-order-id="' + o.id + '" data-cmp-view="' + o.id + '" data-kind="as" data-index="0">' +
       top(ns.asWhen(o), chipAsOpen(false), o.id) +

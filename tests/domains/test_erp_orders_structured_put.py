@@ -514,7 +514,8 @@ def test_erp_order_party_workflow_notes_layout_is_two_rows():
 
     assert orderer_idx < manager_idx < construction_idx < stage_idx < notes_idx
     assert '<div class="col-md-4">\n                            <label class="form-label mb-1" for="erp-manager">담당자</label>' in tpl
-    assert '<div class="col-md-4">\n                            <label class="form-label mb-1" for="erp-construction-workers">시공 담당자</label>' in tpl
+    # AS 를 받은 주문은 같은 칸이 'AS 기사'로 바뀐다(설계서 2026-12-22-as-main-installer-visible U4).
+    assert '<label class="form-label mb-1" for="erp-construction-workers">{{ \'AS 기사\' if erp_as_owners.has_as else \'시공 담당자\' }}</label>' in tpl
     assert 'for="erp-workflow-stage">본공정 단계</label>' in tpl
     assert 'for="erp-workflow-stage">본공정 단계</label>' in mobile_tpl
     assert 'data-erp-as-status="{{ order.status }}">AS: {{ erp_as_status_label }}' in tpl

@@ -17,13 +17,13 @@
   /** 찾는 말이 있으면 날짜와 상관없이 불러온 완료 전부에서 찾는다. */
   function deskDone() {
     if (!desk.query.trim()) return ns.mainDone(desk.day);
-    return ns.withVisits(ns.doneList().filter(function (o) { return o.status !== 'AS_COMPLETED'; })).filter(matches);
+    return ns.mainDone('').filter(matches);
   }
-  /** AS 칸 = 고른 날에 방문이 잡혔거나 그날 끝낸 AS 만(사장님 12-21 "그날 방문한 AS 만"). 날짜 미정 AS 는 AS 탭에서 본다.
+  /** AS 칸 = 고른 날에 방문이 잡혔거나 그날 끝낸 AS, 방문 날짜가 없으면 접수한 날(사장님 12-22 "접수한 날에 보여" — '방문 날짜 미정'). 방문일이 생기면 그 날로 옮겨 간다.
    *  찾는 말이 있으면 완료 칸처럼 날짜와 상관없이 찾는다. */
   function deskAs() {
     var q = !!desk.query.trim();
-    var open = ns.asOpenList().filter(function (o) { return q || ns.isoInDay(o.as_visit_date ? String(o.as_visit_date).slice(0, 10) : '', desk.day); });
+    var open = ns.asOpenList().filter(function (o) { return q || ns.isoInDay(ns.asDayIso(o), desk.day); });
     var done = ns.doneList().filter(function (o) { return o.status === 'AS_COMPLETED' && (q || ns.isoInDay(ns.doneIso(o), desk.day)); });
     return open.concat(done).filter(matches);
   }
@@ -43,13 +43,15 @@
     var worker = ns.firstWorker(o) || '기사 미정';
     if (o.remake) return ns.remakeWhen(o) + ' · ' + worker;
     if (kind === 'construction') return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
-    if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + worker;
-    if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + worker;
+    if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + (ns.asWorker(o) || '기사 미정');
+    if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + (ns.asWorker(o) || '기사 미정');
     return subFor(o, 'construction');
   }
 
   /** 줄마다 어느 칸에서 골랐는지 단다 — AS 접수라도 완료 칸(kind 'construction')에서 고르면 시공 사진을 보인다. AS 칸은 kind 없이 부른다. */
   function kindOf(o) { return o.status === 'AS_RECEIVED' ? 'as' : 'construction'; }
+  /** AS 칸 줄: 끝난 AS 도 AS 로 연다(완료 칸의 같은 집 본 시공 줄과 갈린다 — 'AS 끝' 배지 · AS 사진). */
+  function asKindOf(o) { return o.status === 'AS_COMPLETED' ? 'as' : kindOf(o); }
   function qrow(o, kind) {
     if (o._visit) return ns.visitDeskRow(o, desk.selected);
     var asRow = kind === 'as' || (kind !== 'construction' && o.status.indexOf('AS_') === 0);
@@ -57,7 +59,7 @@
     return '<button type="button" class="foms-cmp-qrow' + (asRow ? ' is-as' : '') + (active ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-cmp-kind="' + (kind || kindOf(o)) + '" data-order-id="' + o.id + '">' +
       '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(o.customer_name) + '</strong> <span>#' + o.id + '</span></span>' +
       '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o, kind)) + '</span></span>' +
-      (o.remake ? ns.remakeChip(o) : kind === 'construction' ? ns.photoChip(o.photo_count || 0) : chipFor(o)) + '</button>';
+      (o.remake ? ns.remakeChip(o) : kind === 'construction' ? ns.photoChip(o.photo_count || 0) + ns.asBadge(o) : chipFor(o)) + '</button>';
   }
 
   var HEAD = function (title, count) { return '<div class="foms-cmp-qhead"><h2>' + title + '</h2><span>' + ns.esc(count) + '</span></div>'; };
@@ -77,7 +79,7 @@
       '<div class="foms-cmp-aschips">' + tabs.map(function (t) {
         return '<button type="button" class="foms-cmp-aschip" data-cmp-asfilter="' + t[0] + '" aria-pressed="' + (t[0] === desk.as) + '">' + t[1] + ' ' + t[2] + '</button>';
       }).join('') + '</div></div><div class="foms-cmp-scroll">' +
-      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o); }).join('') : '<p class="foms-cmp-empty">' + (rm ? '진행 중인 재시공이 없습니다' : desk.day === 'all' ? '이번 주 AS 가 없습니다' : '이날 AS 가 없습니다') + '</p>') +
+      (rows.length ? rows.slice(0, desk.asShown).map(function (o) { return qrow(o, o.status === 'AS_COMPLETED' ? 'as' : undefined); }).join('') : '<p class="foms-cmp-empty">' + (rm ? '진행 중인 재시공이 없습니다' : desk.day === 'all' ? '이번 주 AS 가 없습니다' : '이날 AS 가 없습니다') + '</p>') +
       '<div class="foms-cmp-more-wrap"><button type="button" class="foms-cmp-more-btn" data-cmp-asmore' + (more > 0 ? '' : ' disabled') + '>' + (more > 0 ? more + '건 더 보기' : '다 봤습니다') + '</button></div></div>';
   }
 
@@ -92,11 +94,11 @@
     var kind = isAs ? 'as' : 'construction';
     var photos = ns.buildPhotos(o, kind);
     var dateIso = isAs ? (o.as_visit_date || '') : (o.construction_iso || '');
-    var chip = isAs ? '<span class="foms-cmp-chip is-alert">AS 접수</span>'
-      : '<span class="foms-cmp-chip">' + (o.status === 'AS_RECEIVED' ? 'AS 접수' : o.status === 'AS_COMPLETED' ? 'AS 끝' : '완료') + '</span>';
+    var chip = isAs ? (o.status === 'AS_COMPLETED' ? '<span class="foms-cmp-chip">AS 끝</span>' : '<span class="foms-cmp-chip is-alert">AS 접수</span>')
+      : o.remake ? ns.remakeChip(o) : '<span class="foms-cmp-chip">완료</span>' + ns.asBadge(o);
     var grid = gridHtml(o, kind, photos);
-    // 시공을 끝낸 뒤 AS 접수된 집은 [끝남]에 없으니(사장님 12-21) AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
-    var donePhotos = isAs && o.completed_at ? ns.buildPhotos(o, 'construction') : [];
+    // 시공을 끝낸 뒤 AS 접수된 집은 AS 칸에서 시공 사진도 함께 보인다(12-18 지시).
+    var donePhotos = isAs && ns.builtBefore(o) ? ns.buildPhotos(o, 'construction') : [];
     var doneBlock = donePhotos.length ? '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">시공 사진 ' + donePhotos.length + '장 <span>· 누르면 화면 가득 크게</span></div>' + gridHtml(o, 'construction', donePhotos) + '</div>' : '';
     var sig = !isAs && o.signature && o.signature.view_url ? o.signature : null;
     var signBlock = isAs ? '' : '<div class="foms-cmp-signcell"><div class="foms-cmp-signcell__title">고객 사인</div>' + (sig
@@ -122,7 +124,7 @@
     }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
   }
   function factsHtml(o, dateIso, isAs) {
-    var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], ['시공 기사', (o.workers || []).join(' · ') || '미정'],
+    var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], isAs ? ['AS 기사', (o.as_workers || o.workers || []).join(' · ') || '미정'] : ['시공 기사', (o.workers || []).join(' · ') || '미정'],
       ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-']];
     return f.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + ns.esc(x[1]) + '</dd></div>'; }).join('');
   }
@@ -135,12 +137,12 @@
     var href = (raw && (raw.download_url || raw.view_url)) || (cur && cur.url) || '';
     var sig = !isAs && o.signature && o.signature.view_url ? '<img src="' + ns.attr(o.signature.small_url || o.signature.view_url) + '" alt="고객 사인">' : '<span>없음</span>';
     var dateIso = isAs ? o.as_visit_date : o.construction_iso;
-    var facts = [['시공 기사', (o.workers || []).join(' · ') || '미정'], ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-'], [isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정']];
+    var facts = [[isAs ? 'AS 기사' : '시공 기사', ((isAs && o.as_workers) || o.workers || []).join(' · ') || '미정'], ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-'], [isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정']];
     return '<aside class="foms-cmp-vaside"><button type="button" class="foms-cmp-vaside__close" data-viewer-close>' + X_SVG + '닫기</button>' +
       '<dl class="foms-cmp-vaside__facts">' + facts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + ns.esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' +
       (isAs ? '' : '<div><div class="foms-cmp-vaside__label">고객 사인</div><div class="foms-cmp-vaside__sign">' + sig + '</div></div>') +
       (isAs ? memo('고칠 것', ns.asText(o), '없음') : memo('기사님이 남긴 말', o.completion_note, '없음')) + memo('못 끝낸 것', o.remaining_summary, '없음') +
-      '<div class="foms-cmp-vaside__foot">' + (ns.state && ns.state.canUpload ? '<button type="button" class="foms-cmp-vaside__upload" data-viewer-upload>사진 더 올리기</button>' : '') +
+      '<div class="foms-cmp-vaside__foot">' + (ns.state && ns.state.canUpload && !o.no_upload ? '<button type="button" class="foms-cmp-vaside__upload" data-viewer-upload>사진 더 올리기</button>' : '') +
       '<div class="foms-cmp-vaside__pair">' + (href ? '<a class="foms-cmp-vaside__btn" href="' + ns.attr(href) + '" download>원본 내려받기</a>' : '<span class="foms-cmp-vaside__btn is-off">원본 내려받기</span>') +
       '<a class="foms-cmp-vaside__btn" href="/edit/' + o.id + '?open=erp-order">주문 자세히 열기</a></div></div></aside>';
   };
@@ -176,7 +178,7 @@
     var done = deskDone();
     var asAll = deskAs();
     var asRows = asFilter(asAll, desk.as);
-    var picks = done.map(function (o) { return [o, 'construction']; }).concat(asRows.map(function (o) { return [o, kindOf(o)]; }));
+    var picks = done.map(function (o) { return [o, 'construction']; }).concat(asRows.map(function (o) { return [o, asKindOf(o)]; }));
     // 알림으로 연 집(pin)은 AS · 재시공이라 두 칸에 없어도 자세히 칸에 그대로 둔다.
     if (!(desk.pin && desk.pin === desk.selected) && !picks.some(function (p) { return p[0].id === desk.selected && (p[0]._visit || p[1] === (desk.kind || kindOf(p[0]))); })) {
       desk.selected = picks.length ? picks[0][0].id : null;
@@ -203,7 +205,7 @@
     if ((o.status === 'COMPLETED' || o.status === 'CS') && !o.this_week && desk.day === 'all') desk.day = ns.doneIso(o) || 'all';
     if (desk.selected !== o.id || desk.pin !== o.id) {
       desk.selected = desk.pin = o.id;
-      desk.kind = o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction';  // 시공을 끝낸 집이면 시공 사진(폰과 같은 규칙)
+      desk.kind = o.status === 'AS_RECEIVED' && !ns.builtBefore(o) ? 'as' : 'construction';  // 시공을 끝낸 집이면 시공 사진(폰과 같은 규칙)
       ns.renderDesk(rootEl, ns.state);
     }
     var card = rootEl.querySelector('#erp-completion-list [data-order-id="' + o.id + '"]');
@@ -225,7 +227,7 @@
       .then(function (res) { return res.json(); })
       .then(function (data) {
         var o = data && data.success && Array.isArray(data.orders) ? data.orders[0] : null;
-        if (o && ns.openViewer) ns.openViewer(o, o.status === 'AS_RECEIVED' && !o.completed_at ? 'as' : 'construction', 0);
+        if (o && ns.openViewer) ns.openViewer(o, o.status === 'AS_RECEIVED' && !ns.builtBefore(o) ? 'as' : 'construction', 0);
       })
       .catch(function (err) { console.error('completion focus load error', err); });
     return true;

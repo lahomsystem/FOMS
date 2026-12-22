@@ -505,6 +505,60 @@ function erpApplyAsRegisterWorkers(workers) {
     erpLockSplitWorkers(sd);
 }
 
+// 시공자 칸 옆 줄 하나(본 시공자 · 시공자 이력)를 찾고, 없으면 "이름표 + 빈칸" 모양으로 만들어 끼운다.
+function erpAsOwnersPart(box, className, label, before) {
+    let part = box.querySelector('.' + className);
+    if (part) return part;
+    part = document.createElement('div');
+    part.className = className;
+    const tag = document.createElement('span');
+    tag.className = 'erp-as-owners__label';
+    tag.textContent = label;
+    part.appendChild(tag);
+    part.appendChild(document.createTextNode(' '));
+    box.insertBefore(part, before);
+    return part;
+}
+
+// AS 접수가 끝나면 본 시공자 · 칸 이름표('AS 기사') · 시공자 이력 한 줄을 서버가 돌려준 값으로 바로 바꾼다
+// (새로 고침 없이 — 첫 AS 주문은 이 줄들이 아직 없으니 만든다). 글은 textContent 로만 넣는다.
+function erpApplyAsOwnersAfterRegister(data) {
+    // 이름 칩(name-chips)이 이름표의 for 와 보이는 입력 칸을 '-entry' 로 바꿔 둔다 — 두 꼴을 다 찾는다.
+    const label = document.querySelector('label[for="erp-construction-workers"], label[for="erp-construction-workers-entry"]');
+    const box = label && label.parentNode;
+    if (!box || !data) return;
+    box.setAttribute('data-erp-as-owners', '');
+    label.textContent = 'AS 기사';
+    ['erp-construction-workers', 'erp-construction-workers-entry'].forEach(function (id) {
+        const input = document.getElementById(id);
+        if (input && input.placeholder && input.placeholder.indexOf('미정') !== 0) {
+            input.placeholder = '미정 — ' + input.placeholder;
+        }
+    });
+    const main = erpAsOwnersPart(box, 'erp-as-owners__main', '본 시공자', box.firstChild);
+    let mainNames = main.querySelector('[data-erp-as-main-names]');
+    if (!mainNames) {
+        mainNames = document.createElement('span');
+        mainNames.setAttribute('data-erp-as-main-names', '');
+        main.appendChild(mainNames);
+    }
+    const names = Array.isArray(data.as_main_names) ? data.as_main_names : [];
+    mainNames.textContent = names.join(', ') || '미정';
+    const historyText = String(data.as_history_line || '');
+    let history = box.querySelector('[data-erp-as-history]');
+    if (!historyText) {
+        if (history) history.remove();
+        return;
+    }
+    if (!history) {
+        history = erpAsOwnersPart(box, 'erp-as-owners__history', '시공자 이력', null);
+        history.setAttribute('data-erp-as-history', '');
+    }
+    const tag = history.querySelector('.erp-as-owners__label');
+    while (history.lastChild && history.lastChild !== tag) history.removeChild(history.lastChild);
+    history.appendChild(document.createTextNode(' ' + historyText));
+}
+
 // 품목마다 시공자를 다르게 정한 주문(shipment.item_workers)은 시공자 칸을 잠근다 — 고치는 곳은 출고표
 // (설계서 2026-12-04-per-item-installer §2.3-10 · §8.6, 답 글 그대로). 서버도 그런 주문의 폼 시공자 칸은 버린다.
 function erpLockSplitWorkers(sd) {
@@ -3007,6 +3061,50 @@ function erpRenderAsReceivePrevCycle(summary) {
  * @param {Object|null} lastClosed - 지난 종결 건 요약(as_cycle.last_closed_cycle).
  * @returns {void}
  */
+// AS 접수 창 "AS 기사" 칸(사무실 접수 창만 — 설계서 2026-12-22-as-main-installer-visible §5.2).
+// 고르기 목록 = 출고 설정의 시공자 + AS 기사 이름. 안 고르면 서버가 지금처럼 미정(빈 칸)으로 둔다.
+let erpAsReceiveWorkerOptionsLoaded = false;
+async function erpLoadAsReceiveWorkerOptions() {
+    const listEl = document.getElementById('as-receive-worker-options');
+    if (!listEl || erpAsReceiveWorkerOptionsLoaded) return;
+    try {
+        const res = await fetch('/api/erp/shipment-settings', { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!data.success) return;
+        const settings = data.settings || {};
+        const names = erpNormalizeConstructionWorkers(
+            (settings.construction_workers || []).concat(settings.as_technicians || []));
+        listEl.innerHTML = '';
+        names.forEach(function (name) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            listEl.appendChild(opt);
+        });
+        erpAsReceiveWorkerOptionsLoaded = true;
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function erpAsReceiveWorkerNames() {
+    const el = document.getElementById('as-receive-worker-names');
+    return el ? erpNormalizeConstructionWorkers(el.value || '') : [];
+}
+
+// 시공이 아직 남은 단계(도면 · 고객컨펌 · 생산 · 시공)의 접수는 서버가 고른 AS 기사를 적지 않는다 — 그때는 칸을 숨긴다.
+// 단계 목록은 서버가 접수 창에 data-kept-stages 로 내려 준다(as_cycle_service.workers_kept_stage 와 같은 묶음).
+function erpAsReceiveWorkersKept() {
+    const wrap = document.getElementById('as-receive-worker-wrap');
+    let stages = [];
+    try {
+        stages = JSON.parse((wrap && wrap.dataset.keptStages) || '[]');
+    } catch (e) {
+        stages = [];
+    }
+    const stage = String(window.__erpAsReceivePreviousStage || '').trim().toUpperCase();
+    return Array.isArray(stages) && stage !== '' && stages.includes(stage);
+}
+
 function erpApplyAsReceiveMode(mode, lastClosed, keepDraft) {
     const isReintake = mode === 'reintake';
     erpToggleAsReceiveBlock('as-receive-same-cycle-note', mode === 'edit');
@@ -3015,6 +3113,9 @@ function erpApplyAsReceiveMode(mode, lastClosed, keepDraft) {
     erpToggleAsReceiveBlock('as-receive-recurrence-wrap', isReintake && !!lastClosed);
     // 시공 잘못 표시는 새 건에만 붙는다 — 열린 건을 고쳐 쓰는 모드에서는 숨긴다.
     erpToggleAsReceiveBlock('as-receive-fault-wrap', mode !== 'edit');
+    // AS 기사 고르기는 새 접수에만 — 열린 건을 고치는 창에서는 기사를 여기서 바꾸지 않는다(시공 담당자 칸).
+    // 시공이 남은 단계도 숨긴다 — 골라도 서버가 적지 않으니 고른 척만 하게 된다.
+    erpToggleAsReceiveBlock('as-receive-worker-wrap', mode !== 'edit' && !erpAsReceiveWorkersKept());
     erpToggleAsReceiveBlock('as-receive-clear-content', false);
     erpToggleAsReceiveBlock('as-receive-load-hint', false);
     erpRenderAsReceivePrevCycle(isReintake ? lastClosed : null);
@@ -3087,6 +3188,7 @@ function erpOpenAsReceiveModal(targetId, previousStage, options = {}) {
     const isEdit = mode === 'edit';
     window.__erpAsReceiveMode = mode;
     erpRefreshAsDrawingRequest();
+    erpLoadAsReceiveWorkerOptions();
     // 접수 전 닫힌 창(빈 곳 클릭·취소·X)은 쓰던 글·사진·동영상·비용 선택을 그대로 둔다.
     // 같은 주문·같은 모드로 다시 열면 이어 쓰고, 접수에 성공해야만 비운다(사용자 11-09).
     const draftKey = `${targetId}:${mode}`;
@@ -3107,6 +3209,8 @@ function erpOpenAsReceiveModal(targetId, previousStage, options = {}) {
             : contentEl.dataset.defaultPlaceholder;
     }
     if (!keepDraft) {
+        const workerEl = document.getElementById('as-receive-worker-names');
+        if (workerEl) workerEl.value = ''; // 창을 열 때는 비워 둔다 — 본 시공자를 미리 넣으면 그냥 누른 접수가 전부 본 시공자 몫이 된다
         if (filesEl) filesEl.value = '';
         window.__erpAsReceiveClipboardFiles = [];
         if (previewEl && previewEl._asOrder) previewEl._asOrder.clear();
@@ -3983,6 +4087,9 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     const drawingMemoEl = document.getElementById('as-receive-drawing-memo');
                     regPayload.drawing_request = { memo: (drawingMemoEl?.value || '').trim() };
                 }
+                const asWorkerNames = (window.__erpAsReceiveMode === 'edit' || erpAsReceiveWorkersKept())
+                    ? [] : erpAsReceiveWorkerNames();
+                if (asWorkerNames.length) regPayload.as_worker_names = asWorkerNames;
                 const shipDateEl = document.getElementById('as-receive-shipping-date');
                 const isRegionalNow = document.getElementById('erp-regional-order')?.checked === true;
                 const shipDateVal = (shipDateEl?.value || '').trim();
@@ -4007,6 +4114,9 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     // 2026-11-23-as-worker-blank-and-as-technicians). 서버가 돌려준 값으로 화면 칸과 기억해 둔 값을 맞춘다 —
                     // 안 맞추면 바로 아래 저장(erpSaveStructured)이 화면에 남은 옛 시공자를 다시 써 넣는다(2026-11-24 운영 제보).
                     erpApplyAsRegisterWorkers(regData.construction_workers);
+                    erpApplyAsOwnersAfterRegister(regData);
+                    const asWorkerEl = document.getElementById('as-receive-worker-names');
+                    if (asWorkerEl) asWorkerEl.value = '';
                     if (isRegionalNow && shipDateVal) {
                         window.__erpShippingScheduledDate = shipDateVal;
                     }
