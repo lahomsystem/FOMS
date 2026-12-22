@@ -299,6 +299,7 @@ _PRODUCTION_ENTRY_TABLE = {
     "SET_MAIN_STAGE": "라우트 COMMAND_REQUIRED(인접) · OVERRIDE_BLOCK(비인접)",
     "PRODUCTION_UNCOMPLETE": "관리자 뚫기 허용 목록(ADMIN_OVERRIDE 에 도면 상태 기록)",
     "CONSTRUCTION_REWORK": "관리자 뚫기 허용 목록(ADMIN_OVERRIDE 에 도면 상태 기록)",
+    "CONSTRUCTION_UNDO": "시공 단추를 누르기 바로 전 단계로만 되돌린다 — 나눠 시공 주문이 원래 있던 생산 단계로 돌아가는 것이라 새 생산 진입이 아니다",
 }
 
 _MAIN_RAW_WRITER_FILES = {

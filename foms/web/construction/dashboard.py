@@ -84,6 +84,8 @@ from foms.services.feature_flags import (
     wants_wide_viewport_surfaces,
 )
 from foms.services.construction.as_visit_done import build_as_done_view
+from foms.services.construction.done_photos import build_done_photos
+from foms.services.construction.undo_screen import attach_undo, failed_today
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 
@@ -108,7 +110,7 @@ def _phone_mode(*, phone: bool, focus_order_id: Any, q: str, stage: str, view: s
     return "home"
 
 
-def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
+def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | None:
     """현장 상세 카드 하나 — 첫 화면 카드와 같은 ``build_day_cards`` 값(날짜 없는 옛 링크는 그 집 시공일, 쿼리 많아야 1번).
 
     AS 접수 여부 · 날짜 글(``day_label``)도 카드가 이미 든다. 카드 단계가 빈 글인 주문은
@@ -123,6 +125,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
     wish = bool(day) and not kinds and has_cons and pending_request_ids_by_date(db.query(Order).filter(Order.id == focus.id), [day]).get(focus.id) == day
     row = _DayRow(focus, day, has_cons=has_cons, has_as=has_as, is_wish=wish)
     site = build_day_cards([row], day=day)[0]
+    attach_undo([site], [focus], user, get_today_kst())  # 마지막에 누른 처리의 취소 단추
     attach_as_drawings(db, [site], [row])  # AS 방문 상세 — 도면 탭 맨 앞에 AS 도면(쿼리 많아야 1번)
     site["day"] = day  # 시공팀 도면 거르기가 보는 날
     return site if site.get("stage") else None
@@ -298,14 +301,18 @@ def erp_construction_dashboard():
         with phase("phone_home"):
             cons_phone["home"] = build_phone_home(db, user=user, mine_only=mine_only, partner_org=partner_org,
                                                   selected=request.args.get("date"))
+        if cons_phone["home"]["is_today"]:  # 오늘 시공 불가로 다른 날에 옮긴 집 — 잘못 눌렀으면 취소(12-22)
+            cons_phone["failed_today"] = failed_today(db, user, get_today_kst(), [c["id"] for c in cons_phone["home"]["cards"]])
         cons_phone["pay_card"] = home_pay_card(db, user)  # 계정이 붙은 기사님만(없으면 None · 실패해도 홈은 그대로)
     elif phone_mode == "site" and orders:
         with phase("phone_site"):
-            cons_phone["site"] = _phone_site(db, orders[0], request.args.get("date"))
+            cons_phone["site"] = _phone_site(db, orders[0], request.args.get("date"), user)
             if cons_phone["site"] and cons_phone["site"].get("as_visit"):  # AS 방문 상세 — 'AS 처리' 값 + 떠 있는 + 단추 숨김
                 cons_phone["site"]["as_done"] = build_as_done_view(
                     orders[0], user, get_today_kst().isoformat(), can_act=can_act_construction(user), db=db)
                 cons_phone["hide_fab"] = True
+            elif cons_phone["site"] and cons_phone["site"].get("phase") == "done":  # 시공완료 — 올린 사진(12-22)
+                cons_phone["site"]["done_photos"] = build_done_photos(db, orders[0])
             if cons_phone["site"] and getattr(user, "team", None) == "CONSTRUCTION":  # 시공팀은 그날 내 품목 도면만(12-14)
                 cons_phone["site_hidden_views"] = other_people_drawing_views(orders[0], user, cons_phone["site"].get("day") or "")
 
@@ -347,6 +354,7 @@ def erp_construction_dashboard():
         annotate_split_rows(enriched, visit_date=(cons_tablet.get("detail") or {}).get("date") or None)
         if _late_chip:
             enriched = [row for row in enriched if row.get("stage") == f_stage]
+        attach_undo(enriched, orders, user, get_today_kst())  # 마지막에 누른 처리의 취소 단추(쿼리 없음)
         attach_remaining_construction_notes(enriched)  # [시공 완료] 확인 창의 "남은 시공" 한 줄
 
     if f_q or focus_order_id:

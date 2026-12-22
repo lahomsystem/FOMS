@@ -235,6 +235,8 @@ def translate_event_type_to_korean(event_type: str | None) -> str:
         "ITEM_CONSTRUCTION_DONE": "제품 시공 끝",
         "ITEM_CONSTRUCTION_DONE_UNDONE": "제품 시공 끝 되돌림",
         "CONSTRUCTION_VISIT_DONE": "부분 시공 끝",
+        "CONSTRUCTION_UNDONE": "시공 탭 처리 취소",
+        "CONSTRUCTION_STAGE_RESTORED": "시공 처리 취소(단계 되돌림)",
         # 재시공(장 하나만 다시 만들기, 설계서 2026-12-16-remake-one-item §6 기록).
         "REMAKE_REGISTERED": "재시공 접수",
         "REMAKE_DECIDED": "재시공 처리 결정",
@@ -567,6 +569,15 @@ def _describe_item_construction_done(event_type: str, payload: dict[str, Any]) -
 
 
 #: 기사님이 고르는 재시공 까닭 — remake_state.REASONS 와 같은 값.
+CONSTRUCTION_UNDONE_TEXTS = {
+    "start": "시공 시작을 취소했습니다",
+    "visit": "오늘 시공 끝을 취소했습니다",
+    "complete": "시공 완료를 취소했습니다",
+    "fail": "시공 불가를 취소했습니다",
+    "as": "AS 접수를 취소했습니다",
+    "as_again": "추가AS 접수를 취소했습니다",
+}
+
 _REMAKE_REASON_KR = {"make": "제작 잘못", "drawing": "도면 잘못", "measure": "실측 잘못", "unknown": "모름"}
 _REMAKE_FIXED_TEXT = {
     "REMAKE_MAKING": "재시공 장 제작을 시작했습니다",
@@ -720,6 +731,10 @@ def generate_change_description(
         return "고객 컨펌을 완료해 생산 단계로 넘겼습니다"
     if event_type == "CONSTRUCTION_COMPLETED":
         return "시공을 완료 처리했습니다"
+    if event_type == "CONSTRUCTION_UNDONE":
+        return CONSTRUCTION_UNDONE_TEXTS.get(str((payload or {}).get("action") or ""), "시공 탭에서 누른 처리를 취소했습니다")
+    if event_type == "CONSTRUCTION_STAGE_RESTORED":
+        return "취소한 처리 앞 단계로 되돌렸습니다"
     if event_type == "CONSTRUCTION_STARTED":
         return "시공을 시작했습니다"
     if event_type == "CS_COMPLETED":

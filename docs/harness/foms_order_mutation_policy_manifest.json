@@ -560,6 +560,11 @@
       "policy_id": "CONSTRUCTION_ASSIGNED",
       "rule": "/api/orders/<int:order_id>/construction/start"
     },
+    "erp_orders_construction.api_construction_undo": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/undo"
+    },
     "erp_orders_cs.api_cs_complete": {
       "mode": "guard",
       "policy_id": "ERP_EDIT",

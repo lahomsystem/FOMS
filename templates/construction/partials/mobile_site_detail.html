@@ -157,6 +157,7 @@
       </small>
       {%- endif %}
     </div>
+    {%- if site.done_photos %}{% include 'construction/partials/mobile_done_photos.html' %}{% endif %}
     {%- endif %}
   </section>
 
@@ -190,6 +191,11 @@
   <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="openAsAcceptModal" data-fld-as-again>
     <i class="fas fa-tools" aria-hidden="true"></i>AS 접수
   </button>
+  {%- endif %}
+
+  {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+  {%- if _can and site.undo %}
+  <button type="button" class="fld-btn fld-btn--ghost" data-cons-undo="{{ site.id }}" data-undo-id="{{ site.undo.id }}" data-undo-action="{{ site.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i>{{ site.undo.label }}</button>
   {%- endif %}
 
   <div class="fld-detail__bar">

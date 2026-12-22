@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Iterable, List, Optional
+from typing import Any, Callable, Iterable, List, Optional
 
 from sqlalchemy import or_
 
@@ -23,13 +23,16 @@ from foms.services.notifications.installer_notice_text import (
     TITLE_ASSIGNED,
     TITLE_DAYOFF,
     TITLE_DONE,
+    TITLE_UNDONE,
     TYPE_ASSIGNED,
     TYPE_DAYOFF_DECIDED,
     TYPE_DONE,
+    TYPE_UNDONE,
     assigned_day,
     assigned_message,
     dayoff_message,
     done_message,
+    undone_message,
 )
 from foms.services.notifications import push_sender
 from foms.services.notifications.muted_teams import muted_user_ids
@@ -218,16 +221,27 @@ def notify_construction_done(db: Any, order: Any, installer_names: Iterable[str]
     Returns:
         만든 알림 수(실패면 0).
     """
+    return _tell_done_people(db, order, TYPE_DONE, TITLE_DONE, lambda: done_message(
+        _customer(order), list(installer_names or ()), now_kst()), actor_user_id)
+
+
+def notify_construction_undone(db: Any, order: Any, who: str, *, actor_user_id: Any = None) -> int:
+    """[시공 완료 취소] 뒤 — 시공 완료 알림을 받았던 곳에 그대로 알린다(사장님 2026-12-22 "취소했다고 알리기")."""
+    return _tell_done_people(db, order, TYPE_UNDONE, TITLE_UNDONE, lambda: undone_message(
+        _customer(order), who, now_kst()), actor_user_id)
+
+
+def _tell_done_people(db: Any, order: Any, kind: str, title: str, text: Callable[[], str], actor_user_id: Any) -> int:
+    """시공 완료 알림을 받는 곳(출고 · CS · 회계 · 그 주문 영업 담당)에 한 줄씩."""
     try:
-        text = done_message(_customer(order), list(installer_names or ()), now_kst())
-        common = dict(order_id=order.id, notification_type=TYPE_DONE, target_type="ORDER", title=TITLE_DONE,
-                      message=text, created_by_user_id=actor_user_id, is_read=False)
+        common = dict(order_id=order.id, notification_type=kind, target_type="ORDER", title=title,
+                      message=text(), created_by_user_id=actor_user_id, is_read=False)
         rows = [Notification(target_team=team, **common) for team in DONE_TEAMS]
         sales: Optional[str] = _sales_outside_done_teams(db, order, sales_names(db, order))
         if sales:
             rows.append(Notification(target_manager_name=sales, **common))
         return _save_and_push(db, rows, actor_user_id, realtime=True)
     except Exception:  # noqa: BLE001 - 알림 실패는 시공 완료와 무관
-        logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "done", getattr(order, "id", None), exc_info=True)
-        _rollback(db, "done", getattr(order, "id", None))
+        logger.warning("[INSTALLER_NOTICE] %s failed (%s)", kind, getattr(order, "id", None), exc_info=True)
+        _rollback(db, kind, getattr(order, "id", None))
         return 0

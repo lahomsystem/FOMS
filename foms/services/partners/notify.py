@@ -18,6 +18,7 @@ from foms.services.notifications.partner_push import (
     PARTNER_AS_VISIT,
     PARTNER_CONSTRUCTION_DATE,
     PARTNER_CONSTRUCTION_DONE,
+    PARTNER_CONSTRUCTION_UNDONE,
     PARTNER_DRAWING_READY,
     PARTNER_PUSH_TITLES,
     mask_customer_name,
@@ -52,6 +53,8 @@ def partner_message(event: str, order: Order, values: dict[str, Any] | None = No
         return f"{head} AS 방문이 {when or '-'}로 잡혔습니다. 고객에게 알려 주세요."
     if event == PARTNER_CONSTRUCTION_DONE:
         return f"{head} 시공이 끝났습니다. 완공 사진을 확인할 수 있습니다."
+    if event == PARTNER_CONSTRUCTION_UNDONE:
+        return f"{head} 시공이 끝났다는 안내를 취소합니다. 시공이 끝나면 다시 알려 드리겠습니다."
     return head
 
 
@@ -158,6 +161,11 @@ def notify_partner_as_visit(db, order: Order | None) -> int:
 def notify_partner_construction_done(db, order: Order | None) -> int:
     """시공 완료(→CS)를 커밋한 뒤 — 완공 사진을 볼 수 있다."""
     return _after_commit(db, order, PARTNER_CONSTRUCTION_DONE, lambda o: {})
+
+
+def notify_partner_construction_undone(db, order: Order | None) -> int:
+    """[시공 완료 취소]를 커밋한 뒤 — 시공 끝 안내를 받은 협력사 직원에게."""
+    return _after_commit(db, order, PARTNER_CONSTRUCTION_UNDONE, lambda o: {})
 
 
 def partner_push_device_counts(db) -> dict[int, int]:

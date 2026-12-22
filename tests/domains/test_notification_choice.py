@@ -58,8 +58,8 @@ def _user(username, *, role="STAFF", team="CS", off=None, active=True, name=None
 def test_every_code_created_type_belongs_to_one_line_except_partner_only():
     missing = sorted(t for t in all_types() - cc.PARTNER_ONLY_TYPES if cc.item_key_for_type(t) is None)
     assert missing == [], f"어느 알림 줄에도 없는 종류 — choice_catalog 에 넣어 주세요: {missing}"
-    # 협력사 전용 다섯 개는 사용자 수정 화면(본사 직원)에 보이지 않는다.
-    assert len(cc.PARTNER_ONLY_TYPES) == 5
+    # 협력사 전용 여섯 개는 사용자 수정 화면(본사 직원)에 보이지 않는다.
+    assert len(cc.PARTNER_ONLY_TYPES) == 6
     assert all(cc.item_key_for_type(t) is None for t in cc.PARTNER_ONLY_TYPES)
 
 
