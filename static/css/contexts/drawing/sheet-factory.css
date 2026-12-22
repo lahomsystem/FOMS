@@ -159,7 +159,8 @@
 
 /* 손가락으로 누르는 화면 — 보이는 44px(배율을 나눠 보이는 크기를 지킨다, §10 누름 칸) */
 @media (pointer: coarse) {
-  :root { --dsf-hit: calc(44px / var(--foms-ui-zoom, 1)); }
+  /* 도면 작업실 PC 화면(.dw-pc-same: 도면팀 · 관리자)은 PC 36px 그대로(2026-12-19 사장님 "도면팀 pc화면 그대로") */
+  :root:not(:has(.dw-pc-same)) { --dsf-hit: calc(44px / var(--foms-ui-zoom, 1)); }
   .dsf-fold { min-height: 40px; }   /* 탭 · ⧉ · × 와 같은 40px(wizard.css 손가락 칸) — 탭 줄 키 44px 안 */
   .dws-tab.dws-tab-has-fac { max-width: 296px; }
 }
