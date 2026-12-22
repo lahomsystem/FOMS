@@ -193,6 +193,11 @@
   </button>
   {%- endif %}
 
+  {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js). -#}
+  {%- if _can and site.undo %}
+  <button type="button" class="fld-btn fld-btn--ghost" data-cons-undo="{{ site.id }}" data-undo-id="{{ site.undo.id }}" data-undo-action="{{ site.undo.action }}"><i class="fas fa-rotate-left" aria-hidden="true"></i>{{ site.undo.label }}</button>
+  {%- endif %}
+
   <div class="fld-detail__bar">
     {%- if _tel %}
     <a class="fld-btn fld-btn--soft" href="tel:{{ _tel }}"><i class="fas fa-phone" aria-hidden="true"></i>전화</a>

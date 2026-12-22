@@ -111,6 +111,7 @@ def _construction_date_line(ev: OrderEvent) -> dict | None:
 
 def _event_lines(events: list[OrderEvent]) -> list[dict | None]:
     lines: list[dict | None] = []
+    done: dict | None = None
     drawing_start = _stage_reach_events(events).get("DRAWING")
     if drawing_start is not None:
         lines.append(_line(drawing_start.created_at, "order", "주문 확인 · 도면 작업 시작", OUR_STAFF))
@@ -118,8 +119,17 @@ def _event_lines(events: list[OrderEvent]) -> list[dict | None]:
         if ev.event_type == "CONSTRUCTION_DATE_CHANGED":
             lines.append(_construction_date_line(ev))
         elif ev.event_type == "CONSTRUCTION_COMPLETED":
-            lines.append(_line(ev.created_at, "schedule", "시공 끝", OUR_STAFF, "완공 사진 탭에서 볼 수 있습니다."))
+            done = _line(ev.created_at, "schedule", "시공 끝", OUR_STAFF, "완공 사진 탭에서 볼 수 있습니다.")
+            lines.append(done)
+        elif ev.event_type == "CONSTRUCTION_UNDONE" and done is not None and _undid_completion(ev):
+            lines.remove(done)   # 기사님이 잘못 눌러 취소한 [시공 완료] — 협력사 화면에도 남기지 않는다(2026-12-22)
+            done = None
     return lines
+
+
+def _undid_completion(ev: OrderEvent) -> bool:
+    payload = ev.payload if isinstance(ev.payload, dict) else {}
+    return payload.get("action") == "complete" or bool(payload.get("closed"))
 
 
 def _as_lines(cycles: list[dict], names: dict[int, str]) -> list[dict | None]:

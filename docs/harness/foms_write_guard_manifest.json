@@ -455,6 +455,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/construction/start"
     },
+    "erp_orders_construction.api_construction_undo": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/construction/undo"
+    },
     "erp_orders_cs.api_cs_complete": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/cs/complete"

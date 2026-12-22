@@ -219,6 +219,8 @@
   <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-as-done.js') }}?v=20261222a" defer></script>
   {# 같은 화면 '추가AS 필요' — 처리한 것을 올리고 이어서 다시 AS 접수. foms-as-done.js 뒤에 싣는다. #}
   <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-as-left.js') }}?v=20261222b" defer></script>
+  {# 폰 · 태블릿 · PC 의 처리 취소 단추(시공 시작 취소 · 시공 완료 취소 …) — 문서 위임 싱글턴(__FOMS_CONS_UNDO_BOUND). #}
+  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-cons-undo.js') }}?v=20261222a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/foms/tablet-construction-workmode.js') }}?v=20261119a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/foms-packing.js') }}?v=20261203q" defer></script>
 </div>

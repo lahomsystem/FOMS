@@ -31,7 +31,7 @@ from foms.services.notifications.installer_notice_text import (
     CONSTRUCTION_HOME,
     TYPE_ASSIGNED as INSTALLER_ASSIGNED,
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
-    TYPE_DONE as CONSTRUCTION_DONE,
+    TYPE_DONE as CONSTRUCTION_DONE, TYPE_UNDONE as CONSTRUCTION_UNDONE,
     assigned_day,
     construction_home_link, PAY_INQUIRY_TYPES, pay_inquiry_url,
 )
@@ -94,7 +94,7 @@ _WORKBENCH_TYPES = frozenset({
 _ORDER_SCREEN_TYPES = frozenset({
     "DRAWING_HANDED_TO_PRODUCTION", "AS_DRAWING_TRANSFERRED",
     "PARTNER_ORDER_CREATED", "PARTNER_ORDER_INFO_EDITED", "PARTNER_ORDER_ITEMS_EDITED",
-    "URGENT_MENTION",
+    "URGENT_MENTION", CONSTRUCTION_UNDONE,
 })
 # 시공 완료 · 협력사 주문 삭제 — 받는 사람에 따라 시공 완료 탭 · 휴지통 · 종 목록으로 간다(2026-12-18).
 _COMPLETION_TYPES = frozenset({CONSTRUCTION_DONE})

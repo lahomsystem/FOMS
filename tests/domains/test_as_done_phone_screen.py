@@ -2,7 +2,7 @@
 
 고정하는 것(설계서 as-complete-mock/SPEC.md §4 · §9):
 - 세 상태: open(처리 완료 단추) · done_installer(당일 쓴 본인만 고치기 · 완료 취소) · done_office(배지 · 완료일만, 옛 기사 줄 없음).
-- 고칠 권한이 없으면 [고치기] · [완료 취소] 가 없다. 쓴 날이 지나면 사진도 빠진다.
+- 고칠 권한이 없으면 [고치기] · [완료 취소] 가 없다. 완결 사진은 다음 날에도 보인다(사장님 2026-12-22).
 - 접수 글 · 처리 내용은 정리된 HTML 로 저장돼 있어도 "A & B" 가 그대로 보이고 <script> 는 글로만 보인다(``&amp;amp;`` 금지).
 - AS 방문 상세에는 떠 있는 + 단추가 없다. 보통 시공 상세는 그대로(대조군).
 - 열린 AS 가 있는데 사무 권한이 없는 시공팀에게는 [AS 접수] · [AS 사진 다시 올리기] 단추가 없고, ``data-as-open`` 은 그 사람에게만 붙는다.
@@ -14,6 +14,7 @@ from __future__ import annotations
 from flask import render_template_string
 
 from db import db_session
+from models import OrderAttachment
 from tests.domains.test_as_cancel import _order, _register, _reload
 from tests.domains.test_as_installer_done_api import _cancel, _done, _office_finish, _set_completed_date
 from tests.domains.test_construction_phone_home import _d
@@ -93,14 +94,20 @@ def test_done_installer_by_someone_else_has_no_edit_or_cancel(client, monkeypatc
     assert "경첩 &amp; 손잡이" in html  # 글은 그대로 보인다
 
 
-def test_done_installer_after_the_day_has_no_buttons_and_no_photos(client, monkeypatch) -> None:
+def test_done_installer_after_the_day_has_no_buttons_but_keeps_photos(client, monkeypatch) -> None:
     oid = _as_site(client, monkeypatch)
     _construction_done(client, monkeypatch, oid)
+    log_id = next(e["id"] for e in _reload(oid).structured_data["shipment"]["as_log"] if "경첩" in e["text"])
+    for name, bound in (("done.jpg", log_id), ("other.jpg", "not-this-line")):
+        db_session.add(OrderAttachment(order_id=oid, filename=name, file_type="image", category="as",
+                                       storage_key=f"k/{oid}/{name}", as_log_id=bound))
+    db_session.commit()
     _set_completed_date(oid, "2000-01-01")
     html = _site(client, oid)
     assert _state(html) == "done_installer"
     assert {"edit", "cancel-ask", "save", "cancel-do"}.isdisjoint(_acts(html))
-    assert "fld-asdone__photo" not in html and "fld-asdone__strip" not in html  # 사진 빠짐(완료 표시만)
+    assert f"k/{oid}/done.jpg" in html  # 완결 사진은 다음 날에도 보인다
+    assert f"k/{oid}/other.jpg" not in html  # 대조군 — 다른 줄에 묶인 사진
     assert "경첩 &amp; 손잡이" in html and "1월 1일" in html
 
 

@@ -10,7 +10,8 @@ import logging
 from typing import Any
 
 from foms.api.channel.channel_integration import run_manual_push
-from foms.services.channel_as_push_cycle import judge_as_push
+from foms.services.channel_as_push_cycle import PUSH_HISTORY_KEY, judge_as_push
+from foms.services.channel_dispatch import dispatch_order_event
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.order_mutation_policy import normalize_team
 from models import Order
@@ -21,7 +22,7 @@ RESEND_NOTE = "시공팀이 접수 내용을 다시 보냈습니다"
 SENT_NOTE = "AS방에 보냈습니다."
 FAILED_NOTE = "AS방 보내기는 실패했습니다. AS 화면에서 다시 보내 주세요."
 
-__all__ = ["is_construction_member", "push_as_room_after_register"]
+__all__ = ["is_construction_member", "push_as_room_after_cancel", "push_as_room_after_register"]
 
 
 def is_construction_member(user: Any) -> bool:
@@ -50,3 +51,24 @@ def push_as_room_after_register(db, user: Any, order_id: int) -> dict[str, Any]:
     db.rollback()
     logger.warning("[시공팀 AS PUSH] 실패 order=%s status=%s msg=%s", order_id, status, body.get("message"))
     return {"sent": False, "message": FAILED_NOTE}
+
+
+def push_as_room_after_cancel(order: Any, user: Any, cycle_id: Any) -> bool:
+    """시공 탭 [AS 접수 취소] 뒤 — 그 건의 접수 글이 AS방에 나갔을 때만 취소 글을 올린다(사장님 2026-12-22).
+
+    본문을 서버가 접수 글로 바꾸는 :func:`run_manual_push` 대신 바로 보낸다. 실패해도 취소는 그대로다.
+    """
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    history = sd.get(PUSH_HISTORY_KEY) if isinstance(sd.get(PUSH_HISTORY_KEY), dict) else {}
+    if not cycle_id or not history.get("pushed") or str(history.get("as_cycle_id") or "") != str(cycle_id):
+        return False
+    name = getattr(user, "name", None) or ""
+    text = f"[AS 접수 취소] {order.customer_name or '-'} (주문 {order.id})\n잘못 접수한 AS라서 취소했습니다."
+    try:
+        sent = dispatch_order_event("manual", {
+            "order_id": order.id, "customer_name": order.customer_name, "text": text, "push_kind": "as",
+            "files": [], "pushed_by_name": name}, raise_on_error=True)
+        return bool(sent.get("success"))
+    except Exception:  # noqa: BLE001 - 취소는 끝났다, 보내기 실패만 남긴다
+        log_handled_exception("construction AS cancel push")
+        return False

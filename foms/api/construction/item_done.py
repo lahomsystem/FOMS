@@ -42,6 +42,7 @@ from foms.api.construction.orders import (
     _transition_error_response,
     erp_orders_construction_bp,
 )
+from foms.services.construction import undo as undo_log
 from foms.services.construction.my_drawings import my_item_refs
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
 from foms.services.erp_display import _ensure_dict
@@ -292,6 +293,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
     user, user_id, override, day_iso = ctx["user"], ctx["user_id"], ctx["override"], ctx["day_iso"]
     from_stage = "CONSTRUCTION" if replay else read_main_stage(order)
     marked: list[str] = []
+    before = undo_log.capture(db, order)   # 찍기 전 값 — [시공 완료 취소]가 되돌린다
     if wanted:
         attempt = _current_attempt(db, order.id)
         sd = copy.deepcopy(_ensure_dict(order.structured_data))
@@ -329,6 +331,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
     visit = {"date": day_iso, "item_uids": marked} if marked else None
     _apply_complete_side_effects(db, order, user, user_id, ctx["note"], visit=visit)
     close_remake_on_complete(order, actor_user_id=user_id)   # 재방문 [시공 완료] — 재시공 건도 닫는다
+    undo_log.record(db, order, before, action=undo_log.COMPLETE, user_id=user_id, day=day_iso)
     if override is not None and punched:
         record_admin_override_event(
             db, order, override=override, gates=punched,
@@ -362,6 +365,7 @@ def _partial_visit(db: Any, order: Order, wanted: list[str], punched: list[str],
 
     def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
         o = orders[0]
+        before = undo_log.capture(sess, o)
         sd = copy.deepcopy(_ensure_dict(o.structured_data))
         attempt = _current_attempt(sess, o.id)
         if attempt is None:  # [시공 시작] 없이 끝낸 옛 흐름 — 방문 기록이 남도록 닫힌 줄을 하나 만든다.
@@ -395,6 +399,8 @@ def _partial_visit(db: Any, order: Order, wanted: list[str], punched: list[str],
                      "remaining_summary": summary},
             created_by_user_id=user_id,
         ))
+        undo_log.record(sess, o, before, action=undo_log.VISIT, user_id=user_id, day=day_iso,
+                        attempt_id=attempt.id)
         captured.update(attempt_id=attempt.id, marked=marked, names=names, summary=summary)
         return {o.id: [f"ORDER_DETAIL:{o.id}", "ORDERS_INDEX"]}
 
