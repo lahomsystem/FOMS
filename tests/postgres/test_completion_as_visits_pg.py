@@ -44,7 +44,7 @@ def test_verdict_prefilter_gives_same_lines_in_same_order(pg_session):
         old = av.load_as_visits(pg_session, ADMIN, today=TODAY, prefilter=False, **kwargs)
         assert _ids(new) == _ids(old), kwargs
     mine = [r for r in av.load_as_visits(pg_session, ADMIN, today=TODAY, period="") if r["order_id"] in ids.values()]
-    assert {r["order_id"] for r in mine} == {ids["recent"], ids["older"], ids["rounds"]}
+    assert {r["order_id"] for r in mine} == {ids["none"], ids["recent"], ids["older"], ids["rounds"]}
 
 
 def _capture(pg_session, call):
@@ -54,7 +54,7 @@ def _capture(pg_session, call):
 
 
 def _has_verdict_record(log) -> bool:
-    return isinstance(log, list) and any(isinstance(e, dict) and e.get("type") == "verdict" for e in log)
+    return isinstance(log, list) and any(isinstance(e, dict) and e.get("type") in ("verdict", "completion") for e in log)
 
 
 def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
@@ -98,7 +98,7 @@ def test_first_read_is_only_the_verdict_as_log_for_every_caller(pg_session):
 
     logs = {oid: pg_session.get(Order, oid).structured_data["shipment"]["as_log"] for oid in ids.values()}
     with_verdict = {oid for oid, log in logs.items() if _has_verdict_record(log)}
-    assert len(with_verdict) == 5 and len(ids) - len(with_verdict) >= 5
+    assert len(with_verdict) == 6 and len(ids) - len(with_verdict) >= 5
     cases = [dict(period=""), dict(period="recent"), dict(period="older"), dict(period="", query_text="PGALL-rounds"),
              dict(period="recent", query_text="없는 이름"), dict(period="", focus_order_id=ids["rounds"]),
              dict(period="older", focus_order_id=ids["memo_only"])]
@@ -129,8 +129,8 @@ def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
     ids = seed_prefilter_samples(pg_session, "PGDROP")
     pg_session.flush()
     only_mine = lambda q: q.filter(Order.id.in_(ids.values()))  # noqa: E731
-    # 판정(type == "verdict") 기록이 하나라도 든 목록 — 지운 판정 · 이상한 판정 값도 DB 에서는 받는다.
-    with_verdict = len({"deleted", "recent", "older", "rounds", "bad_value"})
+    # 판정 · 완료(type == "verdict" / "completion") 기록이 하나라도 든 목록 — 지운 판정 · 이상한 판정 값도 DB 에서는 받는다.
+    with_verdict = len({"none", "deleted", "recent", "older", "rounds", "bad_value"})
     cases = [
         (dict(period=""), with_verdict, len(ids)),
         (dict(period="recent"), with_verdict, len(ids)),
@@ -151,15 +151,16 @@ def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
 
 
 # 표본에서 따로 셈한 줄 — (표본 이름, 판정 기록 id), 날짜 늦은 순. 오늘 12-16 기준 최근 30일 = 11-16 부터.
-# recent r1 12-15 · rounds m2 12-14 · rounds m1 12-10 · older o1 10-01 · rounds m3 09-01.
-# 지운 판정 · 판정 값이 이상한 기록 · 판정 없는 주문은 줄이 되지 않는다.
+# recent r1 12-15 19시 · none c1 12-15 18시 · rounds m2 12-14 · rounds m1 12-10 · older o1 10-01 · rounds m3 09-01.
+# 지운 판정 · 판정 값이 이상한 기록 · 메모 · 접수만 든 주문은 줄이 되지 않는다. 판정 없이 [AS 처리 완료]로 끝낸
+# 방문(none)은 2026-12-22(C7)부터 줄이 된다.
 EXPECTED_LINES = {
-    "": [("recent", "r1"), ("rounds", "m2"), ("rounds", "m1"), ("older", "o1"), ("rounds", "m3")],
-    "recent": [("recent", "r1"), ("rounds", "m2"), ("rounds", "m1")],
+    "": [("recent", "r1"), ("none", "c1"), ("rounds", "m2"), ("rounds", "m1"), ("older", "o1"), ("rounds", "m3")],
+    "recent": [("recent", "r1"), ("none", "c1"), ("rounds", "m2"), ("rounds", "m1")],
     "older": [("older", "o1"), ("rounds", "m3")],
 }
-# 판정(type == "verdict") 기록이 하나라도 든 표본 — 미리 거르기가 DB 에서 받아 와야 하는 주문.
-WITH_VERDICT_KEYS = {"deleted", "recent", "older", "rounds", "bad_value"}
+# 판정 · 완료 기록이 하나라도 든 표본 — 미리 거르기가 DB 에서 받아 와야 하는 주문.
+WITH_VERDICT_KEYS = {"none", "deleted", "recent", "older", "rounds", "bad_value"}
 
 
 def _real_user(session, username, name, *, as_installer, role):
@@ -255,7 +256,7 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
     """판정 든 주문이 5건을 훨씬 넘어도(운영은 20건 이상) 줄째 읽기는 그 기간에 줄이 생기는 주문만 받아 온다.
 
     표본(판정 든 주문 5건)에 지난 판정만 든 주문 30건을 더한다. 화면 인자 그대로(범위 거르기 없음 · 기본 미리 거르기)
-    기간마다 첫 읽기가 판정 든 주문 전부(35건)를 받고, 두 번째 읽기는 기간에 줄이 생기는 주문 번호와 정확히 같아야 한다 —
+    기간마다 첫 읽기가 판정 · 완료 든 주문 전부(36건)를 받고, 두 번째 읽기는 기간에 줄이 생기는 주문 번호와 정확히 같아야 한다 —
     "판정 든 주문이 많으면 기간 무관 전부 줄째 읽기"로 바뀌면 최근 화면에서 깨진다.
     """
     from foms.api.cs import dashboard as dash
@@ -266,9 +267,9 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
     boss = _real_user(pg_session, "pg_big_boss", "관리자", as_installer=True, role="ADMIN")
     pg_session.flush()
     verdict_ids = {ids[k] for k in WITH_VERDICT_KEYS} | set(olds)
-    assert len(verdict_ids) == 35
-    hit = {"": {ids["recent"], ids["older"], ids["rounds"]} | set(olds),
-           "recent": {ids["recent"], ids["rounds"]},
+    assert len(verdict_ids) == 36
+    hit = {"": {ids["none"], ids["recent"], ids["older"], ids["rounds"]} | set(olds),
+           "recent": {ids["none"], ids["recent"], ids["rounds"]},
            "older": {ids["older"], ids["rounds"]} | set(olds)}
     for period, hit_orders in hit.items():
         rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(

@@ -184,14 +184,17 @@ def test_completion_api_hands_period_and_focus_to_the_loader(client, app, monkey
 
 
 def _old_load_as_visits(db, user, *, today, period="", query_text=""):
-    """2026-12-19 고치기 전 본문(맞대기용): 판정 기록이 있는 주문을 기간과 상관없이 전부 통째로 읽는다."""
+    """2026-12-19 고치기 전 본문(맞대기용): 줄이 될 기록이 있는 주문을 기간과 상관없이 전부 통째로 읽는다.
+
+    2026-12-22(C7)부터 판정 없이 [AS 처리 완료]로 끝낸 방문도 줄이 되므로 판정 · 완료 기록 둘 다 본다.
+    """
     from foms.services.erp_display import _ensure_dict
 
     def has_verdict(log):
         if isinstance(log, str):
             log = av._loads(log)
         return isinstance(log, list) and any(
-            isinstance(e, dict) and e.get("type") == av.VERDICT_TYPE and not e.get("deleted") for e in log)
+            isinstance(e, dict) and e.get("type") in (av.VERDICT_TYPE, "completion") and not e.get("deleted") for e in log)
 
     q = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.as_axis_status.isnot(None))
     slim = q.with_entities(Order.id, Order.structured_data["shipment"]["as_log"]).all()
@@ -204,9 +207,7 @@ def _old_load_as_visits(db, user, *, today, period="", query_text=""):
         sd = _ensure_dict(order.structured_data)
         entries = av.as_log_entries(sd)
         workers = [str(w) for w in (sd.get("shipment") or {}).get("construction_workers") or [] if w]
-        for e in entries:
-            if e.get("type") != av.VERDICT_TYPE:
-                continue
+        for e in av.visit_entries(entries):
             row = av.build_visit_row(order, sd, entries, e, workers)
             if not row or not av._in_period(row["visit_date"], period, today):
                 continue
@@ -270,7 +271,7 @@ def test_new_path_matches_old_path_and_skips_out_of_period_orders(app) -> None:
             rows = av.load_as_visits(db_session, boss, today=TODAY, period="recent")
         finally:
             event.remove(engine, "before_cursor_execute", _grab)
-        want = {orders[n].id for n in ("최근두회차", "경계30일", "섞임")}
+        want = {orders[n].id for n in ("최근두회차", "경계30일", "섞임", "판정없음")}
         assert {r["order_id"] for r in rows} == want
         assert len(full_reads) == 1
         assert {p for p in full_reads[0] if isinstance(p, int)} == want
@@ -283,7 +284,8 @@ def _verdict(vid, ts, verdict="resolved", round_no=1, **extra):
 def seed_prefilter_samples(session, tag):
     """옛 길 · 새 길 맞대기용 표본 — 판정 없음 · 지운 판정 · 30일 안팎 · 회차 여러 번 · 목록 아닌 as_log."""
     shapes = {
-        "none": [{"id": "c1", "ts": "2026-12-15T10:00:00", "type": "completion", "round": 1}],
+        # 판정 없이 [AS 처리 완료]로 끝낸 방문 — C7 부터 줄이 된다(recent r1 과 같은 날, 한 시간 앞이라 순서가 정해진다).
+        "none": [{"id": "c1", "ts": "2026-12-15T09:00:00", "type": "completion", "round": 1}],
         "deleted": [_verdict("d1", "2026-12-15T10:00:00", deleted=True)],
         "recent": [_verdict("r1", "2026-12-15T10:00:00")],
         "older": [_verdict("o1", "2026-10-01T10:00:00")],
@@ -357,12 +359,13 @@ def test_prefilter_on_off_same_lines(app) -> None:
             by_order.setdefault(r["order_id"], []).append(r["round"])
         assert sorted(by_order[ids["rounds"]]) == [1, 2, 3]
         assert ids["recent"] in by_order and ids["older"] in by_order
-        for key in ("none", "deleted", "bad_value", "not_list", "text_log", "empty", "memo_only", "reception_only"):
+        assert by_order[ids["none"]] == [1]  # 판정 없이 [AS 처리 완료]로 끝낸 방문도 줄이 된다(C7)
+        for key in ("deleted", "bad_value", "not_list", "text_log", "empty", "memo_only", "reception_only"):
             assert ids[key] not in by_order, key
 
 
 def test_prefilter_condition_is_not_narrower_than_python_rule(app) -> None:
-    """DB 조건(as_log 가 목록이고 type 이 정확히 verdict 인 기록이 있다)은 줄이 생기는 주문을 하나도 빠뜨리지 않는다."""
+    """DB 조건(as_log 가 목록이고 type 이 정확히 verdict 나 completion 인 기록이 있다)은 줄이 생기는 주문을 하나도 빠뜨리지 않는다."""
     with app.app_context():
         ids = seed_prefilter_samples(db_session, "PN")
         db_session.commit()
@@ -370,7 +373,7 @@ def test_prefilter_condition_is_not_narrower_than_python_rule(app) -> None:
         rows = av.load_as_visits(db_session, admin, today=TODAY, period="", prefilter=False)
         for oid in {r["order_id"] for r in rows}:
             log = db_session.get(Order, oid).structured_data["shipment"]["as_log"]
-            assert isinstance(log, list) and any(isinstance(e, dict) and e.get("type") == "verdict" for e in log)
+            assert isinstance(log, list) and any(isinstance(e, dict) and e.get("type") in ("verdict", "completion") for e in log)
         assert ids  # 표본이 비지 않았다
 
 
@@ -420,7 +423,7 @@ def test_out_of_scope_orders_are_never_read_nor_listed(app) -> None:
         db_session.commit()
         boss = _user("av_os_boss", "범위밖AS", as_installer=True)
         in_scope = sorted(ids.values())
-        hit = {"": ["recent", "older", "rounds"], "recent": ["recent", "rounds"], "older": ["older", "rounds"]}
+        hit = {"": ["none", "recent", "older", "rounds"], "recent": ["none", "recent", "rounds"], "older": ["older", "rounds"]}
         for period, keys in hit.items():
             rows, reads = capture_reads(db_session.get_bind(),
                                         lambda: av.load_as_visits(db_session, boss, today=TODAY, period=period))

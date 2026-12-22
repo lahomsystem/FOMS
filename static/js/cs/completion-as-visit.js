@@ -2,6 +2,7 @@
  * 완료 탭 — AS 방문 줄(시안 mobile-as-installer-tab.html 의 pc · mcmp 패널).
  * 서버(/api/orders/completion)가 as_visits 로 실어 준 판정 기록을 날짜 묶음에 시공 줄과 함께 넣는다.
  * 줄 모양 · 가운데 칸 · 폰 줄만 여기서 그리고, 날짜 묶음 · 선택은 completion-feed.js / completion-desk.js 가 맡는다.
+ * 미완료로 다녀온 날(서버 work_days — 일부만 끝낸 날 · 못 한 날, kind 가 있다)도 같은 줄로 그린다(2026-12-22 U7).
  */
 (function () {
   'use strict';
@@ -14,7 +15,7 @@
     var s = ns.state || {};
     return (s.visits || []).concat(s.olderVisits || []).map(toRow);
   };
-  ns.isVisitId = function (id) { return typeof id === 'string' && id.indexOf('asv-') === 0; };
+  ns.isVisitId = function (id) { return typeof id === 'string' && /^(asv|wd)-/.test(id); };
   ns.findVisit = function (id) { return ns.visitList().filter(function (v) { return v.id === id; })[0] || null; };
 
   function weekStart(today) {
@@ -36,18 +37,24 @@
   ns.withVisits = function (rows, day) {
     return rows.concat(visitsOn(day)).sort(function (a, b) { return ns.doneIso(b).localeCompare(ns.doneIso(a)); });
   };
-  /** 제목 오른쪽 글: "이번 주 7건 · 시공 4 · AS 3". */
+  /** 제목 오른쪽 글: "이번 주 7건 · 시공 4 · AS 3"(미완료로 다녀온 날은 시공으로 센다). */
   ns.doneCountLabel = function (rows, weekly) {
-    var as = rows.filter(function (o) { return o._visit; }).length;
+    var as = rows.filter(function (o) { return o._visit && !o.kind; }).length;
     return (weekly ? '이번 주 ' : '') + rows.length + '건 · 시공 ' + (rows.length - as) + ' · AS ' + as;
   };
 
+  var KIND_WORD = { partial: '일부 시공', fail: '시공 불가' };
   function tagHtml(v) {
+    if (v.kind) return '<span class="foms-cmp-vtag is-undone">미완료 · 사진 ' + v.photo_count + '</span>';
+    if (v.verdict === 'done') return '<span class="foms-cmp-vtag is-ok">AS 처리 완료 · 사진 ' + v.photo_count + '</span>';
     return v.verdict === 'resolved' ? '<span class="foms-cmp-vtag is-ok">AS 완결 · 사진 ' + v.photo_count + '</span>'
       : '<span class="foms-cmp-vtag is-ng">AS 미결</span>';
   }
-  function subText(v) { return 'AS ' + v.round + '회차' + (v.installer ? ' · ' + v.installer : ''); }
-  function cls(v) { return v.verdict === 'resolved' ? 'as-ok' : 'as-ng'; }
+  function subText(v) {
+    if (v.kind) return [KIND_WORD[v.kind] || '', v.note, v.installer].filter(Boolean).join(' · ');
+    return 'AS ' + v.round + '회차' + (v.installer ? ' · ' + v.installer : '');
+  }
+  function cls(v) { return v.kind ? 'wd-undone' : v.verdict === 'resolved' || v.verdict === 'done' ? 'as-ok' : 'as-ng'; }
 
   /** PC 왼쪽 칸 줄(시안 .pc-row.as-ok / .as-ng). */
   ns.visitDeskRow = function (v, selected) {
@@ -58,6 +65,11 @@
 
   /** 폰 줄(시안 .mc-row): 누르면 AS 담당은 AS 탭 상세, 그 밖은 주문 상세. */
   ns.visitPhoneRow = function (v) {
+    if (v.kind) {  // 미완료로 다녀온 날: 누르면 그날 사진을 크게 본다
+      return '<button type="button" class="foms-cmp-row is-visit ' + cls(v) + '" data-cmp-vview="' + ns.attr(v.id) + '" data-index="0" data-order-id="' + v.order_id + '">' +
+        '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + ns.esc(v.customer_name) + '<small>' + ns.esc(v.order_no) + '</small></span>' +
+        '<span class="foms-cmp-row__sub">' + ns.esc(subText(v)) + '</span></span>' + tagHtml(v) + ns.ICON.arrow + '</button>';
+    }
     var href = isAsInstaller ? '/erp/as?focus_order=' + v.order_id : '/edit/' + v.order_id + '?open=erp-order';
     return '<a class="foms-cmp-row is-visit ' + cls(v) + '" href="' + ns.attr(href) + '" data-order-id="' + v.order_id + '">' +
       '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + ns.esc(v.customer_name) + '<small>' + ns.esc(v.order_no) + '</small></span>' +
@@ -76,30 +88,46 @@
   ns.visitAsOrder = function (v) {
     return { id: v.order_id, customer_name: v.customer_name, workers: v.installer ? [v.installer] : [], manager_name: v.manager_name,
       items_label: '', as_visit_date: v.visit_date, as_content_text: v.as_content,
-      construction_photos: (v.photos || []).map(function (p) { return { view_url: p.view_url, small_url: p.small_url, category: 'as' }; }) };
+      construction_photos: (v.photos || []).map(function (p) { return { view_url: p.view_url, small_url: p.small_url, category: v.kind ? 'construction' : 'as' }; }) };
   };
 
   /** PC 가운데 칸(시안 .pc-det). */
   ns.visitDetailHtml = function (v, state) {
+    if (v.kind) return workDayDetailHtml(v);
     var bad = v.verdict === 'unresolved';
     var next = (v.next_round || 0);
-    var photos = (v.photos || []).map(function (p, i) {
-      return '<button type="button" class="foms-cmp-thumb" data-cmp-vview="' + ns.attr(v.id) + '" data-index="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' +
-        '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy"></button>';
-    }).join('');
+    var photos = thumbsHtml(v);
     var round = v.round + '회차 ' + (bad ? '미결 → ' + next + '회차' : '완결');
     var nextBox = bad ? box('다음 할 일', next + "회차 AS 방문 날짜를 잡아 주세요. AS 탭에 '날짜 미정'으로 올라가 있습니다.", 'is-next') : '';
     var acts = '<a class="foms-cmp-btn is-push" href="/erp/as?focus_order=' + v.order_id + '">AS 탭에서 열기</a>' +
       (state.canFinance ? '<button type="button" class="foms-cmp-btn" data-action="open-settlement-modal" data-order-id="' + v.order_id + '">비용 청구</button>' : '');
-    return '<div class="foms-cmp-detail__top"><span class="foms-cmp-vtag ' + (bad ? 'is-ng' : 'is-ok') + '">' + (bad ? 'AS 미결' : 'AS 완결') + '</span><h2>' + ns.esc(v.customer_name) + '</h2>' +
+    var word = bad ? 'AS 미결' : v.verdict === 'done' ? 'AS 처리 완료' : 'AS 완결';
+    return '<div class="foms-cmp-detail__top"><span class="foms-cmp-vtag ' + (bad ? 'is-ng' : 'is-ok') + '">' + word + '</span><h2>' + ns.esc(v.customer_name) + '</h2>' +
       '<span class="foms-cmp-detail__no">' + ns.esc(v.order_no) + '</span><a class="foms-cmp-detail__open" href="/edit/' + v.order_id + '?open=erp-order">주문 자세히 열기</a></div>' +
-      '<div class="foms-cmp-vgrid">' + fact('AS 방문일', dateLabel(v)) + fact('AS 기사', v.installer || '미정') + fact('회차', round, bad ? 'is-ng' : '') + fact('영업 담당', v.manager_name || '-') + '</div>' +
+      '<div class="foms-cmp-vgrid">' + fact('AS 방문일', dateLabel(v)) + fact('AS 기사', v.installer || '미정') + fact('회차', v.verdict === 'done' ? v.round + '회차' : round, bad ? 'is-ng' : '') + fact('영업 담당', v.manager_name || '-') + '</div>' +
       '<div class="foms-cmp-vsec">완료 사진 ' + v.photo_count + '장 <span>· ' + ns.esc((v.installer || '') + ' · ' + (v.visit_date || '').slice(5).replace('-', '/') + ' ' + v.visit_time) + ' · 누르면 화면 가득 크게</span></div>' +
       (photos ? '<div class="foms-cmp-thumbs">' + photos + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>') +
       '<div class="foms-cmp-vsec">AS 내용</div><div class="foms-cmp-vtext">' + ns.esc(v.as_content || '적힌 내용이 없습니다') + '</div>' +
       '<div class="foms-cmp-vboxes' + (bad ? ' is-two' : '') + '">' + box('기사님이 남긴 말', v.installer_note || '없음') + nextBox + '</div>' +
       '<div class="foms-cmp-detail__actions">' + acts + '</div>';
   };
+
+  function thumbsHtml(v) {
+    return (v.photos || []).map(function (p, i) {
+      return '<button type="button" class="foms-cmp-thumb" data-cmp-vview="' + ns.attr(v.id) + '" data-index="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' +
+        '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy"></button>';
+    }).join('');
+  }
+  /** PC 가운데 칸 — 미완료로 다녀온 날(일부만 끝낸 날 · 못 한 날). */
+  function workDayDetailHtml(v) {
+    var photos = thumbsHtml(v);
+    return '<div class="foms-cmp-detail__top"><span class="foms-cmp-vtag is-undone">미완료</span><h2>' + ns.esc(v.customer_name) + '</h2>' +
+      '<span class="foms-cmp-detail__no">' + ns.esc(v.order_no) + '</span><a class="foms-cmp-detail__open" href="/edit/' + v.order_id + '?open=erp-order">주문 자세히 열기</a></div>' +
+      '<div class="foms-cmp-vgrid">' + fact('다녀온 날', dateLabel(v)) + fact('시공 기사', v.installer || '미정') + fact('한 일', KIND_WORD[v.kind] || '-', 'is-ng') + fact('영업 담당', v.manager_name || '-') + '</div>' +
+      '<div class="foms-cmp-vsec">그날 사진 ' + v.photo_count + '장 <span>· ' + ns.esc((v.installer || '') + ' · ' + (v.visit_date || '').slice(5).replace('-', '/') + ' ' + v.visit_time) + ' · 누르면 화면 가득 크게</span></div>' +
+      (photos ? '<div class="foms-cmp-thumbs">' + photos + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>') +
+      '<div class="foms-cmp-vboxes">' + box(v.kind === 'fail' ? '못 한 까닭' : '이날 끝낸 제품', v.note || '적힌 내용이 없습니다') + '</div>';
+  }
 
   /** 가운데 칸 사진 누르기 → 보기 창(completion-viewer.js). */
   // 조각을 갈아 끼울 때마다 이 파일이 다시 실행된다 — document 리스너는 전역 가드로 한 번만 붙이고,
@@ -111,7 +139,7 @@
       if (!cmp || !event.target || typeof event.target.closest !== 'function') return;
       var btn = event.target.closest('[data-cmp-vview]');
       var v = btn && cmp.findVisit(btn.getAttribute('data-cmp-vview'));
-      if (v && cmp.openViewer) cmp.openViewer(cmp.visitAsOrder(v), 'as', parseInt(btn.getAttribute('data-index') || '0', 10));
+      if (v && cmp.openViewer) cmp.openViewer(cmp.visitAsOrder(v), v.kind ? 'construction' : 'as', parseInt(btn.getAttribute('data-index') || '0', 10));
     });
   }
   // 크게 보기 창(completion-viewer.js)의 전역 리스너도 여기서 한 번만 붙인다 — 일은 ns 의 지금 함수(onViewerPop · onViewerSwap)가 맡는다.

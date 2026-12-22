@@ -1,4 +1,4 @@
-"""완료 탭에 띄울 AS 방문 줄 — 판정 기록(as_log 의 verdict) 한 건이 한 줄이다.
+"""완료 탭에 띄울 AS 방문 줄 — 판정 기록(as_log 의 verdict) 한 건이 한 줄이다(판정 없는 회차는 기사 완료 기록이 한 줄).
 
 날짜는 판정 시각의 KST 날짜. 판정 기록이 없는 AS 주문은 건드리지 않는다
 (``Order.as_axis_status`` 부분 인덱스로 AS 이력 있는 주문만 읽고, 필요한 JSON 경로만 가져온다).
@@ -11,7 +11,7 @@ import json
 import logging
 from typing import Any
 
-from sqlalchemy import literal
+from sqlalchemy import literal, or_
 from sqlalchemy.dialects.postgresql import JSONB
 
 from foms.services.as_content_safety import as_content_html_to_text, combined_as_content_text
@@ -28,7 +28,9 @@ logger = logging.getLogger(__name__)
 VERDICT_TYPE = "verdict"
 COMPLETION_TYPE = "completion"
 MAX_PHOTOS_PER_VISIT = 12
+DONE_VERDICT = "done"  # 판정 없이 기사가 [AS 처리 완료]로 끝낸 방문(2026-12-22 U7 2단계)
 _VERDICT_PROBE = literal([{"type": VERDICT_TYPE}], type_=JSONB)  # as_log 안에 판정 기록이 있는지 묻는 조각
+_COMPLETION_PROBE = literal([{"type": COMPLETION_TYPE}], type_=JSONB)  # 기사 완료 기록이 있는지 묻는 조각
 
 
 def as_log_entries(sd: dict[str, Any]) -> list[dict[str, Any]]:
@@ -97,9 +99,24 @@ def can_see_visit(user: Any, order: Any, installer: str) -> bool:
     return bool(is_order_related_to_user(order, user, scope="sales"))
 
 
+def visit_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """줄이 될 기록: 판정 기록 전부 + 판정이 없는 회차의 마지막 기사 완료 기록(판정 값 ``done`` 을 단 사본).
+
+    기사가 [AS 처리 완료]로 끝낸 방문은 사무실 판정이 없어도 그날 한 일이다 — 다음 AS 가 접수돼도 줄이 남는다.
+    같은 회차에 판정이 있으면 판정 하나만 줄이 된다.
+    """
+    judged = {e.get("round") for e in entries if isinstance(e, dict) and not e.get("deleted") and e.get("type") == VERDICT_TYPE}
+    last_done: dict[Any, dict[str, Any]] = {}
+    for e in entries:
+        if isinstance(e, dict) and not e.get("deleted") and e.get("type") == COMPLETION_TYPE and e.get("round") not in judged:
+            last_done[e.get("round")] = e
+    done = [dict(e, verdict=DONE_VERDICT) for e in last_done.values()]
+    return [e for e in entries if isinstance(e, dict) and not e.get("deleted") and e.get("type") == VERDICT_TYPE] + done
+
+
 def verdict_visit_day(verdict_entry: dict[str, Any]) -> str:
     """판정 기록이 줄이 될 수 있으면 그 KST 날짜, 아니면 빈 글(판정 값 · 시각을 본다)."""
-    if verdict_entry.get("verdict") not in ("resolved", "unresolved"):
+    if verdict_entry.get("verdict") not in ("resolved", "unresolved", DONE_VERDICT):
         return ""
     return kst_parts(verdict_entry.get("ts"))[0]
 
@@ -176,9 +193,10 @@ def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = ""
     if focus_order_id:
         q = q.filter(Order.id == focus_order_id)
     if prefilter and db.get_bind().dialect.name == "postgresql":
-        # 판정 기록이 든 주문만 DB 가 먼저 거른다. 느슨한 조건이다 — 지운 기록 · 판정 값 · 날짜 · 기간은
-        # 아래 파이썬 판정이 그대로 맡는다(줄이 되려면 type 이 정확히 "verdict" 인 기록이 있어야 하므로 더 좁지 않다).
-        q = q.filter(Order.structured_data["shipment"]["as_log"].op("@>")(_VERDICT_PROBE))
+        # 판정 · 기사 완료 기록이 든 주문만 DB 가 먼저 거른다. 느슨한 조건이다 — 지운 기록 · 판정 값 · 날짜 · 기간은
+        # 아래 파이썬 판정이 그대로 맡는다(줄이 되려면 type 이 "verdict" 나 "completion" 인 기록이 있어야 하므로 더 좁지 않다).
+        log_col = Order.structured_data["shipment"]["as_log"]
+        q = q.filter(or_(log_col.op("@>")(_VERDICT_PROBE), log_col.op("@>")(_COMPLETION_PROBE)))
     slim = q.with_entities(Order.id, Order.structured_data["shipment"]["as_log"]).all()
     # 줄이 되는 조건(판정 값 · 날짜 · 기간)은 모두 as_log 안에 있다. 기간에 줄이 생길 주문만 통째로 읽어,
     # 판정 기록이 해마다 쌓여도 "최근 30일" 화면이 읽는 양이 늘지 않게 한다(2026-12-19).
@@ -192,9 +210,7 @@ def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = ""
         sd = _ensure_dict(order.structured_data)
         entries = as_log_entries(sd)
         workers = [str(w) for w in (sd.get("shipment") or {}).get("construction_workers") or [] if w]
-        for e in entries:
-            if e.get("type") != VERDICT_TYPE:
-                continue
+        for e in visit_entries(entries):
             row = build_visit_row(order, sd, entries, e, workers)
             if not row or not _in_period(row["visit_date"], period, today):
                 continue
@@ -216,9 +232,7 @@ def _has_verdict_in_period(log: Any, period: str, today: datetime.date) -> bool:
         log = _loads(log)
     if not isinstance(log, list):
         return False
-    for e in log:
-        if not isinstance(e, dict) or e.get("deleted") or e.get("type") != VERDICT_TYPE:
-            continue
+    for e in visit_entries(log):
         day = verdict_visit_day(e)
         if day and _in_period(day, period, today):
             return True
