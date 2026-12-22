@@ -1,5 +1,5 @@
 /**
- * 폰 AS 방문 현장 상세 — 'AS가 더 남았습니다'(사장님 2026-12-22). 몸통은 mobile_as_done.html, 사진 칸 · 글 칸은 foms-as-done.js 가 맡는다.
+ * 폰 AS 방문 현장 상세 — '추가AS 필요'(사장님 2026-12-22). 몸통은 mobile_as_done.html, 사진 칸 · 글 칸은 foms-as-done.js 가 맡는다.
  * 순서: ① 이번 AS 처리 완료(installer-done) ② 처리한 사진 ③ 남은 곳 사진 ④ 다시 AS 접수(as/register).
  * 중간에 끊기면 끝난 단계를 기억해 두고, 다시 누르면 남은 단계만 한다(두 번 완료 · 두 번 올리기 없음).
  */
@@ -39,6 +39,7 @@
     p.left.hidden = !isLeft;
     p.again.hidden = !isLeft;
     p.done.hidden = isLeft;
+    p.made.querySelector('[data-asdone-phototitle]').textContent = isLeft ? '조치 뒤 사진' : '완결 사진';
     p.made.setAttribute('data-asdone-hint-ready', isLeft ? '처리 내용을 적었습니다.' : '완료할 준비가 끝났습니다.');
     window.fomsAsDone.refresh(p.made);
     refresh(p);
