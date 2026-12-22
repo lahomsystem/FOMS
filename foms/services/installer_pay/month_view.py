@@ -43,7 +43,8 @@ from foms.services.shipment.item_workers import clean_names, order_names
 from foms.services.shipment.separate_install import separate_map
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
 from foms.services.installer_pay.as_cases import as_case_dict
-from foms.services.installer_pay.distance import origin_from_settings, read_distances
+from foms.services.installer_pay.as_duty import as_duty_keys, without_as_duty
+from foms.services.installer_pay.distance import distance_dicts, origin_from_settings, read_distances
 from foms.services.installer_pay.days import (
     REASON_NO_TAX_TYPE,
     DayResult,
@@ -51,7 +52,6 @@ from foms.services.installer_pay.days import (
     person_totals,
 )
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
-from foms.services.installer_pay.freight import km_from_meters
 from foms.services.installer_pay.order_input import main_workers_of
 from foms.services.installer_pay.remake_lines import remake_by, remake_dict, remake_open_info
 from foms.services.installer_pay.lines import (
@@ -457,18 +457,15 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
     people = attach_advances(db, month, people, statements_by_month=by_month, settings=settings, canon=roster.canon,
                              recompute=lambda m: _adjusted(db, m, _statements_by_month(db, m), settings=settings,
                                                            roster=roster, reader=reader)[0])   # 가불(§3.8)
+    people, checks, notices = without_as_duty(as_duty_keys(db, settings, roster.canon), roster.canon, people, checks,
+                                              notices)   # AS 담당 기사님은 목록에서 뺀다(사장님 12-22)
     for p in people:
         add_filled_units(p)
     apply_state(people, statements, checks, canon=roster.canon)
     summary = summary_of(people, len(checks))
     closing = closing_block(month=month, closed=False, people=people, checks_count=len(checks),
                             settings_version=version, today=today, notices=notices)
-    distances = {
-        str(oid): {"km": None if getattr(r, "meters", None) is None else km_from_meters(r.meters),
-                   "source": getattr(r, "source", "") or "", "reason": getattr(r, "reason", "") or "",
-                   "previous_km": None if getattr(r, "previous_m", None) is None else km_from_meters(r.previous_m)}
-        for oid, r in readings.items()
-    }
+    distances = distance_dicts(readings)
 
     if worker:
         key = norm_name(roster.canon(worker))

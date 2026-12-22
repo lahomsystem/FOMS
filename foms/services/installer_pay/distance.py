@@ -30,6 +30,7 @@ from sqlalchemy.exc import IntegrityError
 from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.geocode_helpers import STATUS_SUCCESS, compute_address_hash, extract_address_from_order
+from foms.services.installer_pay.freight import km_from_meters
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
 from models import InstallerPayDistance, Order, OrderScheduleDate
 
@@ -41,6 +42,7 @@ __all__ = [
     "DistanceReading",
     "MeasureTarget",
     "ROUTE_PRIORITY",
+    "distance_dicts",
     "measure_now",
     "measure_target",
     "measure_window",
@@ -460,3 +462,14 @@ def run_nightly(
             summary["measured"] -= 1
     summary["left"] = max(0, pending - summary["ok"] - summary["route_fail"])
     return summary
+
+
+def distance_dicts(readings: Mapping[int, Any]) -> dict[str, dict[str, Any]]:
+    """화면에 내는 거리 표 ``{주문 번호 글자: {km, source, reason, previous_km}}``. 못 잰 거리는 ``None``."""
+    def km(reading: Any, field: str) -> Optional[int]:
+        meters = getattr(reading, field, None)
+        return None if meters is None else km_from_meters(meters)
+
+    return {str(oid): {"km": km(r, "meters"), "source": getattr(r, "source", "") or "",
+                       "reason": getattr(r, "reason", "") or "", "previous_km": km(r, "previous_m")}
+            for oid, r in readings.items()}

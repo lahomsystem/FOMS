@@ -9,6 +9,7 @@ import logging
 from typing import Any, Optional
 
 from foms.services import datetime_kst
+from foms.services.construction.as_installer import account_as_installer
 from foms.services.installer_pay import phone_view
 from foms.services.installer_pay.statements import is_month_closed
 
@@ -56,8 +57,8 @@ def _card(db: Any, user_id: int, name: str) -> Optional[dict[str, Any]]:
 
 def home_pay_card(db: Any, user: Any) -> Optional[dict[str, Any]]:
     """시공 홈 칸 자료 ``{label, net, badge:{kind,text}}``. 붙은 기사님이 아니거나 셈이 안 되면 ``None``."""
-    if user is None or getattr(user, "partner_org_id", None) is not None:
-        return None
+    if user is None or getattr(user, "partner_org_id", None) is not None or account_as_installer(user):
+        return None   # AS 담당 기사님은 시공비 정산에서 뺀다(사장님 12-22)
     try:
         user_id = int(user.id)
         name = linked_worker_name(db, user_id)
