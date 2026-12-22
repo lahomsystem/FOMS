@@ -285,13 +285,13 @@ def _notice_base(row: dict[str, Any], day: datetime.date, today: datetime.date, 
 
 def _place_revisits(revisit_rows: list[dict[str, Any]] | None, by_key: dict[str, list[dict[str, Any]]],
                     today: datetime.date) -> dict[str, dict[str, list[dict[str, Any]]]]:
-    """재시공 · AS 줄을 장 열쇠별 ``{'remake': [...], 'asvisit': [...]}`` 로 — 재시공은 그날 장만, AS 는 지난 7일 · 그 뒤 장에도
+    """재시공 · AS 줄을 장 열쇠별 ``{'remake': [...], 'asvisit': [...]}`` 로 — 재시공은 그날 장 · 오늘, AS 는 지난 7일 · 그 뒤 장에도
     (사장님 2026-12-22 시안 ②). 그 장에 같은 주문 줄이 이미 있으면 뺀다(같은 날만 견준다 — 여러 날 장은 날마다 다른 일이다)."""
     visits: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for row in revisit_rows or []:
         day, view = row['build_day'], row['home_view']
         key = pane_key(day, today)
-        if key != day.isoformat() and (view != 'asvisit' or key not in (PANE_RECENT, PANE_LATER)):
+        if key != day.isoformat() and day != today and (view != 'asvisit' or key not in (PANE_RECENT, PANE_LATER)):  # 오늘(재방문 당일)은 '지난 7일' 장
             continue
         if all(r.get('id') != row['id'] or (r.get('ship_due') or r.get('build_day')) != day for r in by_key.get(key, [])):
             visits.setdefault(key, {'remake': [], 'asvisit': []})[view].append(row)

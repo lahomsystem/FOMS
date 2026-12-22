@@ -153,6 +153,24 @@ def test_as_rows_reach_recent_and_later_panes(revisit_env):
     assert panes["later"]["remake_rows"] == [] and panes["past"]["as_rows"] == []
 
 
+def test_remake_stays_on_visit_day_but_not_after(revisit_env):
+    """재방문 당일에도 재시공 줄이 남는다(오늘은 '지난 7일' 장). 어제 재방문은 안 선다."""
+    today_o = _order(7201, status="ORDER_RECEIVED", stage="COMPLETED", visits=[TODAY.isoformat()], remake=_remake_sd())
+    gone = _order(7202, status="ORDER_RECEIVED", stage="COMPLETED", visits=["2026-12-20"], remake=_remake_sd())
+    panes = {b["key"]: b for b in production_home_days([], TODAY, KEY, revisit_rows=_rows([today_o, gone]))["panes"]}
+    assert [r["id"] for r in panes["recent"]["remake_rows"]] == [7201]
+
+
+def test_as_reason_falls_back_to_shipment_text(monkeypatch):
+    """접수 칸이 비면 출고 탭이 보여 주는 글(최신 메모)을 사유로 쓴다. 접수 칸이 있으면 메모를 안 쓴다."""
+    monkeypatch.setattr(rr, "current_as_content_text", lambda sd: "슬라이딩 도어 개폐 불량")
+    monkeypatch.setattr(rr, "as_reception_text", lambda sd: "")
+    order = _order(6582, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY])
+    assert [w["t"] for w in _rows([order])[0]["why"]] == ["슬라이딩 도어 개폐 불량"]
+    monkeypatch.setattr(rr, "as_reception_text", lambda sd: "소파 파손")
+    assert [w["t"] for w in _rows([order])[0]["why"]] == ["소파 파손"]
+
+
 def test_as_visit_rows_counted_as_as_not_ship(revisit_env):
     """사장님 2026-12-22 시안 ③: 출고 탭 'AS n' 줄(AS 방문일 · 본 흐름이 닫힌 옛 AS 시공일)도 AS 묶음에 — '출고'가 아니라 'AS n'."""
     visit = _order(7200, status="AS_RECEIVED", stage="CS", as_visits=[KEY])

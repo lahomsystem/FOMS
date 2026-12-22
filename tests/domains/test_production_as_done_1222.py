@@ -17,7 +17,7 @@ import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.as_log import append_verdict_log, coerce_client_log_type
-from foms.services.production.as_production_done import as_production_state, set_as_production_done
+from foms.services.production.as_production_done import as_production_state, set_as_production_done, with_production_done
 from models import Order, OrderScheduleDate
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
@@ -36,35 +36,41 @@ class _Order:
         self.structured_data = sd
 
 
+def _set(order, user, done):
+    """DB 없이 한 줄 쌓기 — 쓰기 길(set_as_production_done)이 부르는 같은 셈."""
+    sd = with_production_done(order.structured_data, user, done)
+    if sd is not None:
+        order.structured_data = sd
+    return {"as_done": as_production_state(order.structured_data), "changed": sd is not None}
+
+
 def _sd(cycle="c1"):
     return {"as_lifecycle": {"current_cycle_id": cycle}, "shipment": {"as_log": []}}
 
 
 # ── 서비스 ──────────────────────────────────────────────────────────
 
-def test_done_then_undo_round_trip(monkeypatch):
-    monkeypatch.setattr("foms.services.production.as_production_done.flag_modified", lambda *a: None)
+def test_done_then_undo_round_trip():
     order = _Order(_sd())
     assert as_production_state(order.structured_data) is None
-    res = set_as_production_done(None, order, _Who(), True)
+    res = _set(order, _Who(), True)
     assert res["changed"] is True and res["as_done"]["by"] == "한생산" and res["as_done"]["at_text"]
-    again = set_as_production_done(None, order, _Who("두번째"), True)
+    again = _set(order, _Who("두번째"), True)
     assert again["changed"] is False and again["as_done"]["by"] == "한생산"  # 같은 값 두 번 = 쓰지 않는다
     log = order.structured_data["shipment"]["as_log"]
     prod = [e for e in log if e.get("type") == "production"]
     assert len(prod) == 1 and prod[0]["done"] is True and prod[0]["text"] == "생산 완료"
     assert prod[0]["round"] == 1 and prod[0]["cycle_id"] == "c1" and prod[0]["by_id"] == 7
-    undo = set_as_production_done(None, order, _Who(), False)
+    undo = _set(order, _Who(), False)
     assert undo["changed"] is True and undo["as_done"] is None
-    assert set_as_production_done(None, order, _Who(), False)["changed"] is False
+    assert _set(order, _Who(), False)["changed"] is False
     texts = [e["text"] for e in order.structured_data["shipment"]["as_log"] if e.get("type") == "production"]
     assert texts == ["생산 완료", "생산 완료 취소"]
 
 
-def test_new_round_or_new_cycle_resets(monkeypatch):
-    monkeypatch.setattr("foms.services.production.as_production_done.flag_modified", lambda *a: None)
+def test_new_round_or_new_cycle_resets():
     order = _Order(_sd())
-    set_as_production_done(None, order, _Who(), True)
+    _set(order, _Who(), True)
     sd = order.structured_data
     assert as_production_state(sd) is not None
     after_verdict = copy.deepcopy(sd)
@@ -126,6 +132,7 @@ def test_api_gates_and_writes_one_line(client, cohort):
     res = _post(client, plain, True)
     assert res.status_code == 409 and res.get_json()["data"]["code"] == "NOT_AS"
     assert _post(client, oid, "yes").status_code == 400
+    before = fresh(oid).mutation_version or 0
     res = _post(client, oid, True)
     body = res.get_json()
     assert res.status_code == 200 and body["success"] is True and body["data"]["changed"] is True
@@ -133,6 +140,7 @@ def test_api_gates_and_writes_one_line(client, cohort):
     assert len(_prod_lines(oid)) == 1 and _prod_lines(oid)[0]["done"] is True
     again = _post(client, oid, True).get_json()
     assert again["data"]["changed"] is False and len(_prod_lines(oid)) == 1
+    assert fresh(oid).mutation_version == before + 1  # 정식 쓰기 길 — 쓴 때만 버전이 오른다
     undo = _post(client, oid, False).get_json()
     assert undo["data"] == {"as_done": None, "changed": True} and len(_prod_lines(oid)) == 2
 
@@ -152,7 +160,7 @@ def _page(client, cookies) -> str:
 
 def _mark_done(oid):
     order = db_session.get(Order, oid)
-    set_as_production_done(db_session, order, _Who("한생산"), True)
+    set_as_production_done(db_session, order, _Who("한생산", factory_user("한생산").id), True)
     db_session.commit()
 
 

@@ -18,6 +18,7 @@ from db import get_db
 from foms.api.production.orders import _audit_production
 from foms.api.production.lang_reply import register as _register_reply_lang
 from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_PRODUCTION, invalidate_order_dashboard_families
+from foms.services.orders.revision import RevisionError
 from foms.services.orders.schedule_row_kind import is_as_status
 from foms.services.production.as_production_done import set_as_production_done
 from foms.services.production.write_access import PRODUCTION_WRITE_DENIED_MESSAGE, can_write_production
@@ -55,7 +56,11 @@ def api_production_as_done(order_id: int):
     if not is_as_status(order):
         db.rollback()
         return _fail(409, "NOT_AS", "AS 주문이 아니에요. 화면을 다시 불러와 주세요.")
-    result = set_as_production_done(db, order, user, done)
+    try:
+        result = set_as_production_done(db, order, user, done)
+    except RevisionError as exc:
+        db.rollback()
+        return _fail(getattr(exc, "status_code", 409), getattr(exc, "error_code", "CONFLICT"), "저장하지 못했어요. 화면을 다시 불러와 주세요.")
     if result["changed"]:
         _audit_production(order, AS_PRODUCTION_DONE_ACTION if done else AS_PRODUCTION_UNDONE_ACTION, getattr(user, "id", None),
                           note="AS 생산 완료" if done else "AS 생산 완료 취소")
