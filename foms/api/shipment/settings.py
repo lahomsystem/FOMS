@@ -369,7 +369,9 @@ def api_erp_shipment_update(order_id: int):
         target = orders[0]
         old_sd = copy.deepcopy(getattr(target, "structured_data", None) or {})
         def _apply(sd_in):
-            return apply_shipment_settings(sd_in, payload, sep_map=_workers_sep_map(payload, sd_in))
+            return apply_shipment_settings(
+                sd_in, payload, sep_map=_workers_sep_map(payload, sd_in),
+                actor=None if main_row else {"id": actor_id, "name": actor_name})
         if main_row:  # 본 시공자 칸만 고친다 — 지금 시공자 칸(AS 담당)은 그대로
             if not has_main(old_sd):
                 raise _ItemWorkersRefused(_MAIN_ROW_MISSING_MESSAGE, "MAIN_ROW_MISSING")

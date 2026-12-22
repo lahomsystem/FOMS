@@ -51,7 +51,7 @@ from foms.services.orders.as_cycle_service import (
     AS_COMPLETED,
     AS_IN_PROGRESS,
     AS_RECEIVED,
-    clears_workers_on_register,
+    register_workers_plan,
     complete_as_cycle,
     current_cycle,
     cycle_status,
@@ -79,6 +79,7 @@ from foms.services.orders.as_drawing import (
     round_view as drawing_round_view,
 )
 from foms.services.orders.as_drawing_notify import enqueue_as_drawing_push, notify_as_drawing
+from foms.services.orders.as_assignees import build_history_line
 from foms.services.shipment.as_recommendation import ASRecommendationError
 from foms.services.shipment.as_recommendation_commit import (
     apply_as_recommendation_and_commit,
@@ -86,7 +87,7 @@ from foms.services.shipment.as_recommendation_commit import (
     detach_as_recommendation_and_commit,
     has_as_recommendation_snapshot,
 )
-from foms.services.shipment.item_workers import pop_item_workers
+from foms.services.shipment.item_workers import clean_names, pop_item_workers
 from foms.services.orders.as_log import (
     AS_LOG_TEXT_MAX,
     append_client_log,
@@ -681,6 +682,8 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     # 재발 표식: "같은 하자가 또 났다"는 접수자 판단. 새 cycle core 에만 봉인한다
     # (열린 건 재접수는 같은 건의 기록 갱신이라 재발 대상이 아니다 — 아래 분기 참조).
     recurrence = bool(data.get("recurrence"))
+    # 사무실 접수 창에서 고른 AS 기사(선택) — 고르면 시공자 칸을 비우는 대신 이름을 넣는다. 기사 폰 접수 창은 안 보낸다.
+    as_worker_names = clean_names(data.get("as_worker_names"))
     # 시공 잘못 표시: 접수자가 "시공자 잘못으로 난 AS"라고 적은 것. 새 건에만 남기고(재발과 같은 규칙),
     # 열린 건 재접수에는 쓰지 않는다. 나중에 AS 탭 · 정산 화면에서 api_as_fault 로 바꿀 수 있다.
     installer_fault = data.get("installer_fault") is True
@@ -767,9 +770,10 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         projected = copy.deepcopy(sd)
         shipment = ensure_path(projected, "shipment")
         shipment["as_content"] = as_content
-        # 서비스가 새 건 접수에서 시공자 칸을 비우는 규칙 그대로(같은 함수) — 원장에 "시공 인원: 누구 → 비움" 이 남는다.
-        if clears_workers_on_register(order, shipment, keep=keep_workers):
-            shipment["construction_workers"] = []
+        # 서비스가 새 건 접수에서 시공자 칸을 비우거나 고른 AS 기사로 바꾸는 규칙 그대로(같은 함수) — 원장에 "시공 인원: 누구 → 비움 · 이름" 이 남는다.
+        planned_workers = register_workers_plan(order, shipment, keep=keep_workers, names=as_worker_names)
+        if planned_workers is not None:
+            shipment["construction_workers"] = planned_workers
             pop_item_workers(shipment)  # 품목마다 나눈 주문은 품목 칸도 같이 비운다(같은 규칙 — 제품별 시공자 §5.4)
         return projected
 
@@ -909,7 +913,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
             register_as_cycle(
                 db, order_id=order_id, actor_user_id=user_id, as_content=as_content,
                 shipping_scheduled_date=shipping, source_screen=source_screen or None,
-                received_date=today,
+                received_date=today, as_worker_names=as_worker_names,
                 recurrence=recurrence,
                 scope_hash=_scope_hash("AS_REGISTER", order_id), request_hash=_request_hash(data),
                 idempotency_key=_idempotency_key(data),
@@ -954,6 +958,8 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         "new_status": order.status,
         "shipping_scheduled_date": getattr(order, "shipping_scheduled_date", None) or "",
         "construction_workers": shipment.get("construction_workers") or [],
+        "as_worker_names": as_worker_names,
+        "as_history_line": build_history_line(order.structured_data or {}),
         "as_drawing": captured_register.get("as_drawing"),
         "as_drawing_round": drawing_round_view(
             order.structured_data or {}, current_drawing_round(order.structured_data or {})),

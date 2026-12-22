@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from foms.services.orders.as_assignees import OPENED_BY_NAME_KEY, build_history_line, cycle_assignee_names
 from foms.services.orders.as_fault import is_fault
 from foms.services.orders.as_cycle_service import (
     AS_COMPLETED,
@@ -101,6 +102,8 @@ def cycle_summary(sd: Optional[Dict[str, Any]], cycle: Optional[Dict[str, Any]])
         "recurrence": bool(cycle.get("recurrence")),
         "installer_fault": is_fault(cycle),
         "history_unknown": unknown,
+        "opened_by_name": str(cycle.get(OPENED_BY_NAME_KEY) or ""),
+        "assignee_names": cycle_assignee_names(sd, cycle),
     }
 
 
@@ -247,7 +250,7 @@ def project_as_cycle_row(sd: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         sd: 주문 structured_data.
 
     Returns:
-        ``{as_cycle_no, as_cycle_status, as_recurrence, as_history_unknown, as_prev_cycle}``.
+        ``{as_cycle_no, as_cycle_status, as_recurrence, as_history_unknown, as_prev_cycle, as_history_line}``.
         ``as_cycle_no`` 는 1 이면 화면에 배지를 붙이지 않는 규약이다(0=건 없음).
     """
     lifecycle = (sd or {}).get("as_lifecycle")
@@ -264,6 +267,7 @@ def project_as_cycle_row(sd: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "as_recurrence": bool((current or {}).get("recurrence")),
         "as_history_unknown": is_history_unknown(current),
         "as_prev_cycle": previous_cycle_summary(sd),
+        "as_history_line": build_history_line(sd or {}),
     }
 
 
@@ -278,8 +282,8 @@ def as_cycle_detail_payload(sd: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         sd: 주문 structured_data.
 
     Returns:
-        ``{cycle_no, cycle_status, recurrence, history_unknown, prev_cycle,
-        last_closed_cycle}``. 재접수 모달의 '지난 건' 블록은 ``prev_cycle`` 이 아니라
+        ``{cycle_no, cycle_status, recurrence, history_unknown, history_line, prev_cycle,
+        last_closed_cycle}``. ``history_line`` 은 이력 한 줄("최초 고동일 › AS 이기복") — 없으면 빈 글. 재접수 모달의 '지난 건' 블록은 ``prev_cycle`` 이 아니라
         ``last_closed_cycle`` 을 읽어야 한다(완료 직후 한 칸 어긋남 — 그 함수 docstring).
         두 건 요약에는 상세 전용 키(``symptom_text``·``max_round``)가 **더해져** 나온다
         (:func:`with_cycle_detail_extras` — 목업 4-C 의 '증상'·'처리' 줄).
@@ -290,6 +294,7 @@ def as_cycle_detail_payload(sd: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "cycle_status": row["as_cycle_status"],
         "recurrence": row["as_recurrence"],
         "history_unknown": row["as_history_unknown"],
+        "history_line": row["as_history_line"],
         "prev_cycle": with_cycle_detail_extras(sd, row["as_prev_cycle"]),
         "last_closed_cycle": with_cycle_detail_extras(sd, last_closed_cycle_summary(sd)),
     }
