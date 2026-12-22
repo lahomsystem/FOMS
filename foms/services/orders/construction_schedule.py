@@ -37,7 +37,7 @@ from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.structured_diff import diff_structured
 from foms.services.partners.schedule_request import REQUEST_CLOSED_STAGES, clean_date, request_open
-from foms.services.production_change_alerts import _date_to_md
+from foms.services.shipment_change_alerts import _dates_to_md
 
 #: 판 · 주문 화면에서 고르는 시공시간(주문 화면의 '직접 입력'은 CS · 영업 폼 저장으로만).
 TIME_CHOICES = ("", "오전", "오후", "종일")
@@ -353,9 +353,9 @@ def write_construction_schedule(
         log_handled_exception("construction schedule drawing alert")
     if before_date != date or (moved_from and moved_from != to_day):
         if moved_from:  # 날 하나만 옮겼다 — 알림 글도 "어느 날 → 어느 날"
-            change_text = f"{_date_to_md(moved_from)} → {_date_to_md(to_day or None)}"
+            change_text = f"{_dates_to_md(moved_from)} → {_dates_to_md(to_day or None)}"
         else:
-            change_text = f"{_date_to_md(before_date or None)} → {_date_to_md(date or None)}"
+            change_text = f"{_dates_to_md(before_date or None)} → {_dates_to_md(date or None)}"
         try:
             notif, created = apply_production_change_alert(
                 db, order, "construction_date", change_text,

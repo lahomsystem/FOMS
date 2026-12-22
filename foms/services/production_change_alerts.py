@@ -36,7 +36,7 @@ from typing import Any
 from models import Order, OrderEvent
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
-from foms.services.erp_display import _ensure_dict, _normalize_date_to_yyyymmdd
+from foms.services.erp_display import _ensure_dict
 from foms.services.production_dashboard_display import (
     _production_first_item,
     _production_product_label,
@@ -44,6 +44,7 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
+from foms.services.shipment_change_alerts import _dates_to_md  # 시공일이 여러 날이면 다 적는다(출고 탭과 같은 글)
 from foms.services.production.change_entered_at import (DOWNSTREAM_STAGES, INNER_MOVE_EVENT_TYPES, STAGE_MOVE_EVENT_TYPES,
                                                          entered_by_traces)
 from foms.services.production.change_entry_time import before_second, parse_entry_time
@@ -93,18 +94,6 @@ def is_hotfix_transfer(entry: Any) -> bool:
     """
     return (isinstance(entry, dict) and str(entry.get("action") or "").strip().upper() == "TRANSFER"
             and bool(entry.get("hotfix")))
-
-
-def _date_to_md(value: Any) -> str:
-    """YYYY-MM-DD(또는 정규화 가능한 날짜) → 'M/D'. 비거나 파싱 실패 시 '미정'."""
-    norm = _normalize_date_to_yyyymmdd(value)
-    if not norm:
-        return "미정"
-    try:
-        d = datetime.datetime.strptime(norm, "%Y-%m-%d").date()
-    except (TypeError, ValueError):
-        return "미정"
-    return f"{d.month}/{d.day}"
 
 
 def compute_window_start(
@@ -232,8 +221,8 @@ def _build_change_lists(
         if e.event_type != "CONSTRUCTION_DATE_CHANGED" or e.created_at is None:
             continue
         payload = e.payload if isinstance(e.payload, dict) else {}
-        _from_md = _date_to_md(payload.get("from"))
-        _to_md = _date_to_md(payload.get("to"))
+        _from_md = _dates_to_md(payload.get("from"))
+        _to_md = _dates_to_md(payload.get("to"))
         _classify(
             e.created_at,
             {
@@ -444,7 +433,7 @@ def collect_production_tombstones(
                 ),
                 # 지운 때(UTC 글)의 한국 시각 날 — 날짜 장 '취소' 줄(cancel_rows._cancel_md)과 같은 날(2026-12-01: UTC 날을 그대로
                 # 써서 한국 0 ~ 9시에 지운 주문이 하루 앞으로 보였다). 14일 판정(production_tombstone_criteria)도 한국 날짜로 센다.
-                "deleted_md": _date_to_md(format_datetime_kst(o.deleted_at, "%Y-%m-%d") or ""),
+                "deleted_md": _dates_to_md(format_datetime_kst(o.deleted_at, "%Y-%m-%d") or ""),
                 "product_label": _production_product_label(items),
             }
         )
