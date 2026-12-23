@@ -230,7 +230,8 @@ def check_templates(root: Path, app) -> Found:
         for call in tree.find_all(nodes.Call):
             called = getattr(call.node, "name", "")
             first = call.args[0].value if call.args and isinstance(call.args[0], nodes.Const) else None
-            files = [first] if called == "asset_url" and isinstance(first, str) else []
+            # dist/ 는 빌드해야 생긴다. 이름이 맞는지는 tests/domains/test_frontend_build.py 가 본다.
+            files = [first] if called == "asset_url" and isinstance(first, str) and not first.startswith("dist/") else []
             if called == "url_for" and isinstance(first, str):
                 files = [k.value.value for k in call.kwargs if k.key == "filename" and isinstance(k.value, nodes.Const)]
                 if first not in app.view_functions:
