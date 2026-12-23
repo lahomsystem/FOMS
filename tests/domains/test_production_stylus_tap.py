@@ -22,7 +22,7 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261223a"
+PIN = "20261223b"
 TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
 LANG_TAG = '<script src="/static/js/production/foms-production-lang.js?v=20261209a" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
 
@@ -222,3 +222,14 @@ def test_목록_줄이나_단추_위에서_펜으로_밀면_화면이_굴러간�
     for name in ("row", "button"):
         assert out[name]["scrolled"] and out[name]["fired"] == {}, (name, out[name])
     assert not out["shaky_tap"]["scrolled"] and out["shaky_tap"]["fired"] == {"take": 1}
+
+
+def test_크게_보기_수정_요청은_뜬_채_멀리서_온_펜도_눌리고_넘치는_칸은_굴러간다_1223():
+    """12-23 사장님 "수정 요청 버튼이 또 펜으로 안 눌리네" — 스크롤을 살리며 touchstart 막기를 뺐더니, 뜬 채 24px 넘게 다가온 펜을 브라우저가
+    끌기로 가져갔다. 굴러갈 것이 없는 고정 창에서는 닿을 때부터 막고, 창 안이라도 넘치는 칸이면 펜으로 밀 수 있어야 한다."""
+    out = _run([{"name": "req", "scene": "viewer", "target": "req", "slop": True, "float": [40, 10], "hover": [[25, 6], [12, 2]], "down": 0.07, "drift": 60},
+                {"name": "finger", "scene": "viewer", "target": "req", "way": "touch", "slop": True, "jitter": 40},
+                {"name": "inner", "scene": "viewer", "target": "inner", "slop": True, "jitter": 40}])
+    assert out["req"]["fired"] == {"req": 1} and not out["req"]["scrolled"], out["req"]
+    assert out["finger"]["scrolled"]  # 손가락은 그대로 브라우저 몫
+    assert out["inner"]["scrolled"] and out["inner"]["fired"] == {}
