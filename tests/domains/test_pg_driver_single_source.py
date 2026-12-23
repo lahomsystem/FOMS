@@ -167,7 +167,7 @@ def test_production_bare_url_builders_pin_the_canonical_driver(monkeypatch, buil
 
 def test_psycogreen_is_gone_because_psycopg_cooperates_with_gevent_itself() -> None:
     """psycogreen only patched psycopg2; with psycopg (3) it is dead weight and misleading."""
-    assert "psycogreen" not in (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "psycogreen" not in (ROOT / "uv.lock").read_text(encoding="utf-8")
     app_source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert not re.search(r"^\s*(import|from)\s+psycogreen", app_source, flags=re.M)
 
@@ -257,7 +257,7 @@ def test_psycopg2_is_gone_from_code_tests_and_requirements() -> None:
         and _PSYCOPG2_USE.search(path.read_text(encoding="utf-8"))
     )
     assert offenders == []
-    assert "psycopg2" not in (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "psycopg2" not in (ROOT / "uv.lock").read_text(encoding="utf-8")
 
 
 _TUPLE_IN_PLACEHOLDER = re.compile(r"\bIN\s+%(\(\w+\))?s\b", re.I)

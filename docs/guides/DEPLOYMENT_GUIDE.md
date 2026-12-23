@@ -50,7 +50,7 @@ AWS_REGION=ap-northeast-2
 
 ### 2. 의존성 설치
 
-Railway는 자동으로 `requirements.txt`를 읽어 의존성을 설치합니다.
+`Dockerfile` 이 `uv.lock` 에 적힌 판 그대로 설치합니다. 패키지를 넣거나 올릴 때는 `pyproject.toml` 을 고친 뒤 `uv lock` 을 돌려 두 파일을 함께 커밋합니다.
 
 필수 패키지:
 - flask-socketio>=5.3.6
