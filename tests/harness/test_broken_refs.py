@@ -1,6 +1,6 @@
 """끊어진 이름 검사(tools/qa/broken_refs.py)가 정말 잡는지 본다.
 
-코드 사본에 13가지를 일부러 망가뜨리고, 검사가 하나도 빠짐없이 짚는지 확인한다.
+코드 사본에 13가지를 일부러 망가뜨리고, 검사가 그것을 모두, 그리고 그것만 짚는지 확인한다.
 멀쩡한 코드에서 통과하는지는 harness-ci.yml 의 '끊어진 이름 검사' 단계가 푸시마다 본다.
 """
 from __future__ import annotations
@@ -63,7 +63,8 @@ def test_every_planted_break_is_found(tmp_path: Path) -> None:
     env = {**os.environ, "DATABASE_URL": "sqlite:///:memory:", "SECRET_KEY": "probe"}
     done = subprocess.run([sys.executable, "-X", "utf8", "-W", "ignore", str(CHECKER), "--root", str(tmp_path)],
                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=600)
-    report = "\n".join(line for line in done.stdout.splitlines() if line.startswith("    "))
+    report = [line for line in done.stdout.splitlines() if line.startswith("    ")]
     assert len(expected) == 13
-    assert [found for found in expected if not re.search(found, report)] == [], done.stdout[-4000:] + done.stderr[-2000:]
+    assert [found for found in expected if not re.search(found, "\n".join(report))] == [], done.stdout[-4000:] + done.stderr[-2000:]
+    assert [line for line in report if not re.search("|".join(expected), line)] == []
     assert done.returncode == 1
