@@ -5,6 +5,7 @@
  * 형광펜 = 노랑 · 초록 · 분홍, 0.4 투명, 굵기 밀대 8 ~ 40(기본 24 — 옛 고정값). 화이트 붓 = 흰 불투명 선(밀대 4 ~ 60, 기본 24).
  * 화이트 네모 = 끌어 만든 흰 네모 {type:'rect', x, y, w, h, fill:'#ffffff'} — 그린 차례대로 쌓이니 그 위에 다시 쓸 수 있다.
  * 같은 '색' · '굵기' 단추와 밀대를 형광펜 · 화이트가 같이 쓴다(ink.get/set 의 color · width 가 고른 도구 값으로 바뀐다).
+ * 고른 굵기(펜 · 형광펜 · 화이트)는 로그인한 사람마다 이 기기에 남긴다 — 다음 도면도 그 굵기로 연다(12-23 사장님 "펜 굵기는 개개인 마다").
  * 서버 약속 = foms/services/production/drawing_note_write.py(_pen 의 형광 · 흰 굵기, _rect). */
 (function () {
   'use strict';
@@ -22,7 +23,23 @@
   function okWidth(v, r) { return typeof v === 'number' && isFinite(v) && v >= r.min && v <= r.max && step20(v); }
   function own(s) { return s.tool === 'marker' || s.tool === 'white'; } // 색 · 굵기를 따로 갖는 도구
 
-  function init(s) { s.mcolor = MARKERS[0]; s.mwidth = 24; s.wmode = 'brush'; s.wwidth = 24; }
+  // 사람마다 고른 굵기 — 태블릿 한 대를 여럿이 써도 섞이지 않게 열쇠에 사용자 번호를 붙인다(번호는 layout_scripts.html 의 #foms-sw-config)
+  function widthKey() {
+    var el = document.querySelector('#foms-sw-config');
+    return 'foms.production.pen.width.' + ((el && el.getAttribute('data-foms-subject')) || '0');
+  }
+  function saved() {
+    try { return JSON.parse(window.localStorage.getItem(widthKey())) || {}; } catch (err) { return {}; }
+  }
+  function keep(name, v) {
+    try { var all = saved(); all[name] = v; window.localStorage.setItem(widthKey(), JSON.stringify(all)); } catch (err) { /* 저장을 못 해도 이번 판에서는 쓴다 */ }
+  }
+
+  function init(s) {
+    var w = saved(), pick = function (name, basic) { return okWidth(w[name], RANGE[name]) ? w[name] : basic; }; // 망가진 값은 기본 굵기
+    s.mcolor = MARKERS[0]; s.wmode = 'brush';
+    s.width = pick('pen', s.width); s.mwidth = pick('marker', 24); s.wwidth = pick('white', 24);
+  }
   // ink.get — 형광펜 · 화이트일 때 color · width 는 그 도구 값
   function get(s, k) {
     if (k === 'color' && s.tool === 'marker') { return s.mcolor; }
@@ -33,8 +50,11 @@
   function set(s, k, v) {
     if (k === 'wmode' && MODES.indexOf(v) >= 0) { s.wmode = v; return true; }
     if (k === 'color' && s.tool === 'marker' && MARKERS.indexOf(v) >= 0) { s.mcolor = v; return true; }
-    if (k === 'width' && own(s)) {
-      if (okWidth(v, RANGE[s.tool])) { s[s.tool === 'marker' ? 'mwidth' : 'wwidth'] = v; }
+    if (k === 'width') {
+      var name = own(s) ? s.tool : 'pen', good = okWidth(v, RANGE[name]);
+      if (good) { keep(name, v); }
+      if (name === 'pen') { return false; } // 펜 굵기 값은 pen-ink.js 가 넣는다
+      if (good) { s[name === 'marker' ? 'mwidth' : 'wwidth'] = v; }
       return true;
     }
     return false;
