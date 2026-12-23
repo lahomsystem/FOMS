@@ -53,6 +53,8 @@ from foms.services.production.part_mark_rules import (
     MarkDecision,
     MarkSnapshot,
     action_target,
+    basic_beside_work,
+    basic_first_message,
     conflict_message,
     crew_line,
     holder_changed_message,
@@ -134,13 +136,13 @@ def _same_result(snap: MarkSnapshot, action: str, target: str, me: int, target_u
     if action == ACTION_DONE:
         return share == mc.SHARE_DONE or (state == MARK_STATE_DONE and snap.done_by_user_id == me)
     if action == ACTION_BASIC:
-        return state == MARK_STATE_BASIC and snap.done_by_user_id == me
+        return snap.basic is not None and snap.basic["uid"] == me  # 작업 중 · 완료로 넘어간 재단 줄도 기본은 남는다
     if action == ACTION_UNDO and target == MARK_STATE_NEED and admin and state == MARK_STATE_NONE and not crew:
         return last_me  # 바로 완료한 도면의 [완료 취소]를 두 번(연결이 얼어) — 이미 미정(11-27)
     if action == ACTION_UNDO and target == MARK_STATE_NEED:
         return state == MARK_STATE_NEED and _undone_already(crew, me, target_uid, seen_me, admin, last_me)
-    if action in (ACTION_RELEASE, ACTION_REMOVE):
-        return state != MARK_STATE_BASIC and last_me and _left_already(crew, me, target_uid, seen_me, admin)
+    if action in (ACTION_RELEASE, ACTION_REMOVE):  # 기본으로 돌아온 재단 줄도 사람이 빠진 결과다
+        return (state != MARK_STATE_BASIC or basic_beside_work(snap)) and last_me and _left_already(crew, me, target_uid, seen_me, admin)
     return state == target and last_me
 
 
@@ -316,13 +318,30 @@ def _decide_apply(snap: MarkSnapshot, action: str, seen: str, p: _Press) -> Mark
         return _applied(mc.join([], p.actor_id, p.actor_name, p.now), ACTION_TAKE)
     if action == ACTION_JOIN:
         return _applied(mc.join(crew, p.actor_id, p.actor_name, p.now), ACTION_JOIN)
-    if action == ACTION_BASIC:
-        return _applied([], ACTION_BASIC, empty_state=MARK_STATE_BASIC)
+    if action == ACTION_BASIC:  # 남이 작업 중인 재단 장이면 목록은 그대로 두고 기본 누른 사람만 적는다
+        if snap.basic is not None:
+            return MarkDecision(DECISION_CONFLICT, message=basic_first_message(snap), action=ACTION_BASIC)
+        return _applied(crew, ACTION_BASIC, empty_state=MARK_STATE_BASIC)
     handlers = {ACTION_DONE: _decide_done, ACTION_RELEASE: _decide_release, ACTION_REMOVE: _decide_remove,
                 ACTION_TAKEOVER: _decide_takeover, ACTION_CHECK: _decide_check}
     if action == ACTION_UNDO:
         return _decide_undo(snap, p, seen)
     return handlers[action](snap, p)
+
+
+def _fit_beside_work(snap: MarkSnapshot, action: str, seen: str) -> str:
+    """재단 [같이 작업]의 ``seen`` 맞추기 — 기본인 장에 그사이 남이 작업을 시작했거나(basic → need), 작업하던 사람이 빠져 기본으로
+    돌아왔어도(need → basic) 같이 작업하려는 뜻은 같다. 서버의 지금 상태로 본다."""
+    fits = action == ACTION_JOIN and basic_beside_work(snap) and snap.state in (MARK_STATE_NEED, MARK_STATE_BASIC)
+    return snap.seen_key if fits and seen in ("need", "basic") else seen
+
+
+def _back_to_basic(snap: MarkSnapshot, action: str, seen: str, decision: MarkDecision) -> MarkDecision:
+    """작업하는 사람이 모두 빠져 미정이 될 줄에 기본 누른 사람이 있으면 ``BASIC`` 으로(기본 취소 누름은 그대로 미정)."""
+    if (decision.kind != DECISION_APPLY or decision.target != MARK_STATE_NONE or snap.basic is None
+            or (action == ACTION_UNDO and seen == "basic")):
+        return decision
+    return replace(decision, target=MARK_STATE_BASIC)
 
 
 def decide_mark(snapshot: MarkSnapshot, *, action: str, seen: str, actor_id: int, admin: bool,
@@ -352,8 +371,10 @@ def decide_mark(snapshot: MarkSnapshot, *, action: str, seen: str, actor_id: int
     Returns:
         :class:`MarkDecision`.
     """
+    seen = _fit_beside_work(snapshot, action, seen)
     target = action_target(action, seen)
-    if target is None:
+    beside = (action, seen) in ((ACTION_BASIC, "need"), (ACTION_JOIN, "basic"))
+    if target is None or (beside and snapshot.part is not None and not basic_beside_work(snapshot)):
         return MarkDecision(DECISION_INVALID, message="이 상태에서는 그렇게 바꿀 수 없어요.", code="BAD_REQUEST", status=400)
     if to_uid == actor_id or action != ACTION_TAKEOVER:
         to_uid, to_name = None, None
@@ -372,7 +393,7 @@ def decide_mark(snapshot: MarkSnapshot, *, action: str, seen: str, actor_id: int
     if seen_me is not None and action != ACTION_CHECK and seen_me != mc.share_of(crew, actor_id):
         return MarkDecision(DECISION_CONFLICT, message=STALE_MESSAGE, action=action)
     press = _Press(actor_id, actor_name, admin, now or now_utc_naive(), seen_by, seen_me, target_uid, label, to_uid, to_name)
-    decision = _decide_apply(snapshot, action, seen, press)
+    decision = _back_to_basic(snapshot, action, seen, _decide_apply(snapshot, action, seen, press))
     if late and decision.kind == DECISION_APPLY:
         decision = replace(decision, joined_late=True, notice=took_first_message(crew_line(snapshot)))
     return decision

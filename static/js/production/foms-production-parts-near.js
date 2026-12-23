@@ -31,7 +31,7 @@
     var t = e.target;
     var btn = t && typeof t.closest === 'function' ? t.closest('[data-pp-act]') : null;
     if (!btn || btn.closest('[data-pp-modal]')) { return; }
-    var card = btn.closest('[data-pp-card]');
+    var card = btn.closest('[data-pp-card], [data-pp-away]');
     var el = (card && card.querySelector('.pp-img')) || card || btn;
     last = { el: el, card: !!card, rect: el.getBoundingClientRect(), sx: window.scrollX || 0, sy: window.scrollY || 0 };
   }, true);

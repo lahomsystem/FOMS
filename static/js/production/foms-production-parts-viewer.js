@@ -96,11 +96,6 @@
     var el = card.querySelector(sel);
     return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   }
-  function orderCards(card) {
-    var oid = card.getAttribute('data-order-id');
-    return cardsOf(paneOf(card)).filter(function (c) { return c.getAttribute('data-order-id') === oid; })
-      .sort(function (a, b) { return Number(a.getAttribute('data-no')) - Number(b.getAttribute('data-no')); });
-  }
   function fillActions(card) {
     var box = viewer.querySelector('[data-pp-v-act]');
     box.textContent = '';
@@ -113,10 +108,12 @@
     var grid = card.closest('.pp-grid');
     var row = card.querySelector('[data-pp-actbox] .pp-undo-row');
     var line = row && card.getAttribute('data-state') === 'done' && !(grid && grid.classList.contains('is-need')) ? row : null;
+    // 기본인 재단 장(같이 작업 단추가 있는 장) — 하늘색 "기본 이시영"을 단추 앞에(2026-12-23)
+    if (!line && card.getAttribute('data-state') === 'basic' && card.querySelector('[data-pp-actbox] [data-pp-act="join"]')) { line = row || card.querySelector('[data-pp-actbox] .pp-held'); }
     (buttons.length ? (line ? [line].concat(buttons) : buttons) : (badge ? [badge] : [])).forEach(function (el) {
       var copy = el.cloneNode(true);
       copy.classList.remove('pp-only-need', 'pp-only-done', 'pp-not-need', 'pp-not-done', 'pp-act', 'pp-undo-row');
-      if (el === line) { toArr(copy.querySelectorAll('button')).forEach(function (b) { copy.removeChild(b); }); } // 글만(단추는 아래에서 한 번)
+      if (el === line) { toArr(copy.querySelectorAll('button')).forEach(function (b) { b.parentNode.removeChild(b); }); } // 글만(단추는 아래에서 한 번)
       if (copy.hasAttribute('data-pp-act')) {
         copy.setAttribute('data-pp-proxy', copy.getAttribute('data-pp-act'));
         copy.removeAttribute('data-pp-act');
@@ -142,7 +139,8 @@
     var note = noted(card);
     var old = !note && card.getAttribute('data-note-old') === '1'; // 지금 도면엔 기록 없고 바뀌기 전 기록만(§3-4)
     box.textContent = '';
-    state.list.forEach(function (c, i) {
+    window.FomsPartsSwipe.sheets(state.list, state.index).forEach(function (s) { // 넘기는 차례는 그날 전체, 이 줄은 지금 고객 장만
+      var c = s.card, i = s.i;
       var no = '도면 ' + c.getAttribute('data-no');
       var b = box.appendChild(make('button', { type: 'button', 'data-pp-sheet': String(i), 'aria-pressed': String(i === state.index),
         'aria-label': no + (noted(c) ? ' · 생산 기록' : '') }, no));
@@ -167,7 +165,7 @@
     var L = window.FomsProdLang, sub = viewer.querySelector('[data-pp-v-sub]'), rest = (day ? ' · ' + day + (dated ? ' 출고' : '') : ''); // 영어: 이름 · 품목 칸 표지(L.raw)
     (L && L.raw ? L.raw(viewer.querySelector('[data-pp-v-title]')) : viewer.querySelector('[data-pp-v-title]')).textContent = cardText(card, '.fph-dr__nm b') + ' ' + cardText(card, '.fph-dr__nm small');
     if (L && L.on && L.on()) { sub.textContent = rest; sub.insertBefore(L.raw(document.createElement('span')), sub.firstChild).textContent = cardText(card, '.pp-item'); } else { sub.textContent = cardText(card, '.pp-item') + rest; }
-    viewer.querySelector('[data-pp-v-page]').textContent = card.getAttribute('data-no') + ' / ' + card.getAttribute('data-of');
+    viewer.querySelector('[data-pp-v-page]').textContent = (state.index + 1) + ' / ' + state.list.length; // 그날 도면 가운데 몇째
     var by = viewer.querySelector('[data-pp-v-by]');
     var src = card.querySelector('.pp-by');
     by.textContent = '';
@@ -193,7 +191,7 @@
   }
   function openViewer(card, opener) {
     if (!viewer) { return; }
-    state.list = orderCards(card);
+    state.list = window.FomsPartsSwipe.list(paneOf(card)); // 그날 판 전체(parts-swipe.js)
     state.index = Math.max(0, state.list.indexOf(card));
     state.opener = opener || null;
     pickShow();
@@ -203,7 +201,7 @@
     var close = viewer.querySelector('[data-pp-v-close]');
     if (close) { close.focus(); }
   }
-  function go(index) { state.index = index; pickShow(); zoomCall('reset'); render(); } // ◀ ▶ · 머리 줄 장 묶음
+  function go(index) { var was = state.list[state.index]; state.index = index; pickShow(); zoomCall('reset'); render(); window.FomsPartsSwipe.moved(was, state.list[index]); } // ◀ ▶ · 머리 줄 장 묶음
   function closeViewer() {
     if (!viewer || viewer.hidden || penEditing()) { return; }
     viewer.hidden = true;
@@ -251,7 +249,7 @@
     if (open) { openViewer(open.closest('[data-pp-card]'), open); return; }
     if (!viewer || viewer.hidden || !viewer.contains(t)) { return; }
     var step = t.closest('[data-pp-v-step]');
-    if (step && !step.disabled) { go(state.index + Number(step.getAttribute('data-pp-v-step'))); return; }
+    if (step && !step.disabled) { window.FomsPartsSwipe.step(Number(step.getAttribute('data-pp-v-step'))); return; }
     var sheet = t.closest('[data-pp-sheet]'); // 펜 기록 머리 줄 — 장 묶음 · [생산 기록 | 원본] · [기록 쓰기]
     if (sheet) { go(Number(sheet.getAttribute('data-pp-sheet'))); return; }
     var show = t.closest('[data-pp-show]');
@@ -280,7 +278,7 @@
   function onCardUpdated() { if (viewer && !viewer.hidden) { render(); zoomCall('refit'); } } // 확대는 그대로(30초마다 1배로 안 돌아감)
 
   window.FomsPartsBoard = { cfg: cfg, root: root, applyView: applyView, paneOf: paneOf, cardsOf: cardsOf, closeViewer: closeViewer,
-    onEscape: onEscape, onCardUpdated: onCardUpdated, current: function () { return viewer && !viewer.hidden ? state.list[state.index] || null : null; } };
+    go: go, at: function () { return { list: state.list, index: state.index }; }, onEscape: onEscape, onCardUpdated: onCardUpdated, current: function () { return viewer && !viewer.hidden ? state.list[state.index] || null : null; } };
   if (window.FomsTabletApp && window.FomsTabletApp.proto === 1 && !window.FomsPenNative && pbar && pbar.querySelector('[data-pp-pen-native]')) { addScript(pbar.querySelector('[data-pp-pen-native]').getAttribute('data-pp-pen-native')).then(null, function () {}); } // 태블릿 앱 다리는 화면을 열 때 받는다(쓰기 화면 전에 오는 앱 진단 요약도 보내게)
   if (!bound.viewerDoc) {
     bound.viewerDoc = true;

@@ -95,7 +95,7 @@
   }
   // mark = 카드 표(data-pp-req — 고르기 · 그 카드) · from = 누른 단추(닫으면 초점이 돌아갈 곳 — 크게 보기 아래 줄)
   function open(mark, from) {
-    var card = mark.closest('[data-pp-card]');
+    var card = mark.closest('[data-pp-card], [data-pp-away]');
     if (!card) { return; }
     var opts = safeJsonParse(mark.getAttribute('data-pp-req-opts'), []) || [];
     var no = Number(card.getAttribute('data-no'));

@@ -182,7 +182,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     notes = json.loads(html_lib.unescape(re.search(r'data-notes="([^"]*)"', head).group(1)))
     assert [(n["id"], n["by"], n["view_url"]) for n in notes] == [(7, "김재단", NOTE["view_url"])] and 'data-note-id="7"' in head
     assert html.count("data-pp-note-req") == 1 and ">도면팀에 수정 요청</button>" in html and "data-pp-rq-pen hidden" in html
-    assert "foms-production-pen-owners.js?v=20261219b" in html and "data-notes" not in two
+    assert "foms-production-pen-owners.js?v=20261223a" in html and "data-notes" not in two
     for text in ("‹ 닫기", ">원본</button>", ">내 기록 쓰기</button>", ">취소</button>", ">펜</button>", ">형광펜</button>",
                  ">텍스트</button>", ">화살표</button>", ">지우개</button>", ">저장</button>", "쓴 것을 버릴까요?", "저장하지 않은 기록이 사라져요.",
                  ">계속 쓰기</button>", ">버리기</button>"):
@@ -483,7 +483,7 @@ def test_수정_요청_창에_고른_도면_큰_그림_칸이_있고_고른_도�
     modal = tpl[tpl.index('id="foms-part-request-modal"'):]
     assert modal.index("data-pp-rq-picks") < modal.index("data-pp-rq-big") < modal.index("data-pp-rq-note")  # 고르기 단추 아래 · 사유 위
     assert '<div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>' in modal and "data-pp-rq-pen-img" not in tpl
-    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}?v=20261219a" in scripts
+    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}?v=20261223a" in scripts
     assert ".pp-rq__big img { display: block; width: 100%; max-height: 40vh; object-fit: contain;" in css and "style=" not in modal.split("data-pp-rq-big")[1][:120]
     # 도면을 바꿔 누르면 그림도 바뀐다: 펜 기록 그림(FomsPenOwners.penUrl) → 없으면 카드 원본 주소(data-view-url), 못 읽으면 숨김
     assert "owners.penUrl(st, opt)" in js and "attr(cardOf(st, opt), 'data-view-url')" in js and "img.addEventListener('error', hide)" in js

@@ -82,20 +82,22 @@ def _person(rows: list[dict[str, Any]], item: dict[str, Any], viewer_id: Any, vi
             "drop": _line(h.get("name") for h in rows if h.get("user_id") != uid)}
 
 
-def crew_view(holders: Optional[list[dict[str, Any]]], viewer_id: Any, viewer_name: Optional[str]) -> dict[str, Any]:
+def crew_view(holders: Optional[list[dict[str, Any]]], viewer_id: Any, viewer_name: Optional[str],
+              basic_name: Optional[str] = None) -> dict[str, Any]:
     """보는 사람 한 명이 카드 · 창에 그릴 글 전부(이름 줄은 모두 :func:`~mark_crew.name_line`).
 
     Args:
         holders: 응답 꼴 목록(:func:`~foms.services.production.part_mark_rules.holder_rows` — ``user_id`` · ``name`` · ``done`` ·
             ``picked_at`` · ``picked_day`` · ``done_name``).
+        basic_name: 이 장에 [기본]을 누른 사람 — 작업과 같이 남아 있을 때(재단, 2026-12-23).
         viewer_id · viewer_name: 보는 사람(같이 작업 창 "→ 이시영 · 김재단 작업 중" · 담당 바꾸기 줄에 들어갈 이름).
 
     Returns:
-        ``{n, d, me, who, head, left, others_left, done, with, tag, join, who_subj, done_subj, others_left_subj, at, day, sig,
+        ``{basic, n, d, me, who, head, left, others_left, done, with, tag, join, who_subj, done_subj, others_left_subj, at, day, sig,
         once, people}`` — ``me`` = 내 몫(none · held · done), ``who`` = 모두, ``head`` = 칸 글("이시영 · 김재단 외 1 작업 중" — "외 n" ·
         "작업 중"은 안 쪼개짐), ``left`` = 아직인 사람, ``others_left`` = 나 빼고 아직인 사람, ``done`` = 완료한 사람(대신 완료면 반장),
         ``with`` = 나 빼고 모두, ``tag`` = 내 작업 꼬리 문장("이시영과 같이" · "이시영 · 최재단 외 1명과 같이" · 남이 완료했으면
-        "이시영 완료"), ``join`` = 나를 더한 줄(지금 줄 + " · 나" — 내 이름은 "외 n" 에 안 숨는다), ``*_subj`` = 문장 속 이름 줄 + 이/가("이시영 · 김재단 외 2명이" — 창 안내 글),
+        "이시영 완료") + " · 기본 최재단", ``basic`` = 기본 누른 사람 이름(없으면 빈 글), ``join`` = 나를 더한 줄(지금 줄 + " · 나" — 내 이름은 "외 n" 에 안 숨는다), ``*_subj`` = 문장 속 이름 줄 + 이/가("이시영 · 김재단 외 2명이" — 창 안내 글),
         ``at`` · ``day`` = 첫 사람이 시작한 때, ``sig`` = 받아 오기 견줌 표지("31:1,44:0"), ``once`` = 바로 완료한 도면(한 사람이
         시작과 완료를 한 요청에서 — [완료 취소] 한 번에 미정, 11-27), ``people`` = 사람마다(:func:`_person`).
     """
@@ -109,13 +111,16 @@ def crew_view(holders: Optional[list[dict[str, Any]]], viewer_id: Any, viewer_na
     with_words = _sentence(h.get("name") for h in others) if me != mc.SHARE_NONE else ""
     others_left = [h.get("name") for h in others if not h.get("done")]
     first = rows[0] if rows else {}
+    basic = str(basic_name or "").strip()
+    tag = f"{_sentence(others_done)} 완료" if others_done else f"{with_particle(with_words)} 같이" if with_words else ""
+    tag = " · ".join(t for t in (tag, f"기본 {basic}" if basic else "") if t)
     return {
+        "basic": basic,
         "n": len(rows), "d": sum(1 for h in rows if h.get("done")), "me": me, "who": who,
         "head": f"{who.replace(' 외 ', ' 외' + NBSP)} 작업{NBSP}중" if who else "",
         "left": _line(h.get("name") for h in rows if not h.get("done")),
         "others_left": _line(others_left), "done": _line(_done_names(rows)), "with": with_line,
-        "tag": (f"{_sentence(others_done)} 완료" if others_done else f"{with_particle(with_words)} 같이" if with_words else "")
-        if me == mc.SHARE_HELD else "",
+        "tag": tag if me == mc.SHARE_HELD else "",
         "who_subj": _subject(_names(rows)), "done_subj": _subject(_done_names(rows)), "others_left_subj": _subject(others_left),
         # 같이 작업 창 "→ … 작업 중" — 지금 줄 뒤에 새로 들어오는 사람(보는 사람)을 이름으로 붙인다("김재단 · 오재단 · 박반장" ·
         # "이시영 · 김재단 외 1 · 박재단"). "외 n" 에 숨으면 누가 더해지는지 안 보였다(시뮬 다듬기 2026-11-29)
@@ -130,7 +135,8 @@ def crew_view(holders: Optional[list[dict[str, Any]]], viewer_id: Any, viewer_na
 def attach_crew(mark: Any, viewer: Any) -> Any:
     """응답 · 받아 오기 표시 한 장에 보는 사람 몫 칸 ``crew`` 를 붙인다(같은 dict 를 고쳐 돌려준다 — 표시가 아니면 그대로)."""
     if isinstance(mark, dict) and isinstance(mark.get("holders"), list):
-        mark["crew"] = crew_view(mark["holders"], getattr(viewer, "id", None), actor_name(viewer))
+        mark["crew"] = crew_view(mark["holders"], getattr(viewer, "id", None), actor_name(viewer),
+                                 mark.get("basic_by_name"))
     return mark
 
 
@@ -148,7 +154,7 @@ def card_crew(snap: MarkSnapshot, state: str, ctx: dict[str, Any]) -> dict[str, 
     """
     me, mine = ctx["user_id"], ctx["mine"]
     rows = holder_rows(snap.crew)
-    view = crew_view(rows, me, ctx.get("viewer_name")) if rows else None
+    view = crew_view(rows, me, ctx.get("viewer_name"), (snap.basic or {}).get("name")) if rows else None
     share = view["me"] if view else mc.SHARE_NONE
     held = share == mc.SHARE_HELD
     done_by_me = share == mc.SHARE_DONE or (not rows and me is not None and snap.done_by_user_id == me)

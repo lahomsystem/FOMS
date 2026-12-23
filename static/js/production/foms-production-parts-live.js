@@ -62,7 +62,7 @@
 
   // ── 화면 카드 ──
   function cardsOf(oid) {
-    return toArr(root.querySelectorAll('[data-pp-card], [data-pp-elsewhere]')).filter(function (c) { return attr(c, 'data-order-id') === String(oid); });
+    return toArr(root.querySelectorAll('[data-pp-card], [data-pp-away], [data-pp-elsewhere]')).filter(function (c) { return attr(c, 'data-order-id') === String(oid); });
   }
   function onScreen(oid) {
     return cardsOf(oid).length > 0 || toArr(root.querySelectorAll('[data-pp-orders]')).some(function (n) {

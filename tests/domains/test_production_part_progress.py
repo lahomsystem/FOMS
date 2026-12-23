@@ -166,7 +166,7 @@ def test_inspect_done_first_blocks_undo_of_earlier_parts_on_that_sheet():
     assert gate.code == "INSPECT_DONE_FIRST"
     assert gate.message == ("윤검수가 이 장 검수를 완료했어요. 조립 완료를 취소하려면 윤검수에게 검수 완료부터 취소해 "
                             "달라고 해 주세요.")
-    assert "기본을 취소하려면" in inspect_gate(_sd(), marks, "k1", "cut", "undo", undo_basic=True).message
+    assert "기본을 취소하려면" in inspect_gate(_sd(), marks, "k1", "cut", "undo", seen_basic=True).message
     assert inspect_gate(_sd(), marks, "k2", "assemble", "undo") is None  # 다른 장은 그대로
     assert inspect_gate(_sd(), [_m("k1", "inspect", "NEED")], "k1", "assemble", "undo") is None
     assert inspect_gate(_sd(), marks, "k1", "edge", "undo") is None  # 엣지는 보기만 — 검수 순서에 안 얽힌다

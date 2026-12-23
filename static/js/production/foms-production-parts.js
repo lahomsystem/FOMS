@@ -78,7 +78,9 @@
   // unseen = [남은 N장 모두 기본] 숫자(막힌 안 본 장은 뺀다 — 창 목록 bulkCards 와 같은 기준), look = '안 본 도면 N장' 글(같은 기준, 11-26)
   // 주문 카드('도면 없음', data-order-card — 2026-11-28 흐름 §3-5)는 일괄 기본 밖(서버 bulk_count 와 같은 기준)
   function bulkable(card) { return attr(card, 'data-state') === 'none' && !attr(card, 'data-pp-block') && attr(card, 'data-order-card') !== '1'; }
-  function membership(card) { // left = 파트 계정 '남은 도면' — 그 파트 일이 끝난 장(완료 · 기본 · 손 체크, 누가 했든)은 뺀다(답 100, 서버 counts.left)
+  function membership(card) {
+    if (card.hasAttribute('data-pp-away')) { return { need: 0, done: 0, left: 0, unseen: 0, look: 0 }; } // '내 공정'으로 간 장은 칸 숫자 밖
+    // left = 파트 계정 '남은 도면' — 그 파트 일이 끝난 장(완료 · 기본 · 손 체크, 누가 했든)은 뺀다(답 100, 서버 counts.left)
     var st = attr(card, 'data-state');
     return { need: attr(card, 'data-in-need') === '1' ? 1 : 0, done: attr(card, 'data-in-done') === '1' ? 1 : 0, left: /^(done|basic|hand)$/.test(st) ? 0 : 1,
       unseen: bulkable(card) ? 1 : 0, look: bulkable(card) ? 1 : 0 };
@@ -146,9 +148,7 @@
     document.dispatchEvent(new CustomEvent('foms:part-card-updated', { detail: { key: attr(card, 'data-key') } }));
   }
   function findCard(orderId, key) {
-    return toArr(root.querySelectorAll('[data-pp-card][data-order-id="' + String(orderId) + '"]')).filter(function (c) {
-      return key == null || attr(c, 'data-key') === key;
-    });
+    return toArr(root.querySelectorAll('[data-pp-card], [data-pp-away]')).filter(function (c) { return attr(c, 'data-order-id') === String(orderId) && (key == null || attr(c, 'data-key') === key); });
   }
   // 주문 막힘 칸(서버 sync_blocks — 보류 · 도면 고치는 중 · 생산 단계 아님, 글은 서버 글) → 카드 단추 칸 · 칸 숫자. 받아 오기 · 제작 완료 응답(C06 · C09)
   var BLOCK_ATTR = { kind: 'data-pp-block', text: 'data-pp-block-text', why: 'data-pp-block-why', code: 'data-pp-block-code' };
@@ -293,7 +293,7 @@
       openModal('bulk', board.cardsOf(pane).filter(bulkable), btn);
       return;
     }
-    openModal(action === 'held' && MINE ? 'takeover' : action, [btn.closest('[data-pp-card]')], btn);
+    openModal(action === 'held' && MINE ? 'takeover' : action, [btn.closest('[data-pp-card], [data-pp-away]')], btn);
   });
   window.FomsPartsCards.onEscape = function () { if (pending && !modal.hidden) { closeModal(); } }; // Esc 는 viewer 의 문서 리스너 한 번이 부른다
 })();

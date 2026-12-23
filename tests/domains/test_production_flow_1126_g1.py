@@ -169,7 +169,7 @@ def test_claim_js_scrolls_to_focus_and_morning_view_in_place():
 def test_pins_bumped():
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-claim.js') }}?v=20261210ev" in scripts  # 11-27 반장 미정 바로 완료 · [<파트> 시작 취소]가 claim 을 한 번 더
+    assert "foms-production-parts-claim.js') }}?v=20261223a" in scripts  # 11-27 반장 미정 바로 완료 · [<파트> 시작 취소]가 claim 을 한 번 더
     assert f"parts.css') }}}}?v={PIN}" in styles
 
 

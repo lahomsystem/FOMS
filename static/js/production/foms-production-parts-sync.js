@@ -53,7 +53,7 @@
     var seen = {};
     var ids = [];
     function add(id) { if (id && !seen[id]) { seen[id] = true; ids.push(id); } }
-    toArr(root.querySelectorAll('[data-pp-card], [data-pp-elsewhere]')).forEach(function (card) { add(card.getAttribute('data-order-id')); });
+    toArr(root.querySelectorAll('[data-pp-card], [data-pp-away], [data-pp-elsewhere]')).forEach(function (card) { add(card.getAttribute('data-order-id')); });
     toArr(root.querySelectorAll('[data-pp-orders]')).forEach(function (n) { (n.getAttribute('data-pp-orders') || '').split(' ').forEach(add); });
     return ids;
   }
@@ -86,7 +86,7 @@
     return card.getAttribute('data-state') === (mark.state || 'none') &&
       card.getAttribute('data-picked-name') === (mark.picked_by_name || '') &&
       card.getAttribute('data-done-name') === (mark.done_by_name || '') &&
-      (seen.sig || '') === (cr.sig || '') && (seen.me || 'none') === (cr.me || 'none');
+      (seen.sig || '') === (cr.sig || '') && (seen.me || 'none') === (cr.me || 'none') && (seen.basic || '') === (cr.basic || '');
   }
   // 다른 파트 한 줄의 낱말 하나(낱말 · 색은 서버가 준 word · tone — 화면이 다시 짓지 않는다)
   function setOther(card, mark) {

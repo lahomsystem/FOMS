@@ -147,6 +147,8 @@
   </header>
   {%- endif %}
   <button type="button" class="pp-vimg" data-pp-v-zoom aria-label="손가락으로 크게 보기"><img data-pp-v-img alt=""></button>
+  {#- 옆으로 넘겨 고객이 바뀔 때 1초쯤 뜨는 이름표(2026-12-23, foms-production-parts-swipe.js) -#}
+  <div class="pp-vflash" data-pp-v-flash aria-live="polite"{{ no_tr() }}></div>
   <div class="pp-vbot">
     <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="-1" aria-label="앞 장">◀</button>
     <b class="pp-page" data-pp-v-page>1 / 1</b>

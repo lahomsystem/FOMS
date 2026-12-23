@@ -125,7 +125,8 @@
     var pane = board.paneOf(card);
     var all = pane && pane.querySelector('[data-pp-count="left"], [data-pp-count="all"]'); // '남은 도면'(답 100 — 담은 장은 아직 안 끝남 = 남은 장 하나)
     if (all) { all.textContent = String(Math.max(0, Number(all.textContent || 0) - 1)); }
-    if (card.parentNode) { card.parentNode.removeChild(card); }
+    var S = window.FomsPartsSwipe; // 크게 보기에서 그날 전체를 넘길 때는 이 장도 보인다 — 판 밖 숨은 묶음으로 옮긴다(2026-12-23)
+    if (!(S && S.leaveTo(card, pane)) && card.parentNode) { card.parentNode.removeChild(card); }
     if (pane) { board.applyView(pane); } // 판이 비면 빈 화면 글
     bump('mine', 1);
     if (bound.freshApi && bound.freshApi.recolor) { bound.freshApi.recolor(); } // 엣지 "같은 색 N장" 다시 세기(parts-fresh.js — 빠진 카드는 크게 보기가 다시 그리지 않게 사건 대신 바로 부른다)
@@ -136,7 +137,9 @@
     if (TAB === 'mine' || TAB === 'crew') { reloadScreen(); return ''; }
     if (FLOW === 'crew') { recount(true); return ''; } // 반장 · 관리자 날짜 · 도면 카드 판 — 카드는 그대로, '작업 중 N'만 새로
     if (FLOW !== 'mine' || !MINE || !board) { return ''; }
-    var moved = (cards || []).filter(function (c) { return document.contains(c) && mineNow(c); });
+    var here = (cards || []).filter(function (c) { return document.contains(c); });
+    if (here.some(function (c) { return c.hasAttribute('data-pp-away') && !mineNow(c); })) { whenFree(reloadDay); } // 크게 보기에서 끝내거나 취소한 '내 공정' 장 — 닫으면 판으로 돌아온다
+    var moved = here.filter(function (c) { return !c.hasAttribute('data-pp-away') && mineNow(c); });
     moved.forEach(leave);
     return moved.length ? SAID : '';
   };
@@ -156,7 +159,7 @@
       if (done ? me !== 'done' : !mineNow(card)) { reloadScreen(); }
       return;
     }
-    if (FLOW === 'mine' && MINE && mineNow(card)) { reloadDay(); } // 반장이 담당을 나에게 줌
+    if (FLOW === 'mine' && MINE && mineNow(card) === !card.hasAttribute('data-pp-away')) { reloadDay(); } // 반장이 담당을 나에게 줌 · 내 것이 아니게 됨
   };
   bound.flowReload = function () { // 도면이 바뀐 주문 — 지금 보는 화면을 서버가 그리는 대로 다시 받는다(parts-live.js)
     if (bound.flow !== root) { return false; }
