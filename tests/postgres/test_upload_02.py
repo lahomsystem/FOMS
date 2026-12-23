@@ -26,7 +26,6 @@ from sqlalchemy import text
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.item_identity import get_or_create_identity
-from foms.services.orders.upload_intent import create_upload_draft
 from foms.services.orders.upload_ticket import (
     UploadTicketError,
     UploadTicketForbidden,
@@ -42,6 +41,7 @@ from foms.services.upload_cleanup import run_upload_expiry_scan_once
 from models import (
     DomainSideEffectOutbox,
     OrderAttachment,
+    UploadDraft,
     UploadTicket,
     User,
 )
@@ -302,15 +302,23 @@ def test_provider_claims_item_retired_ticket(pg_engine):
         s.close()
 
 
+def _draft(order_id, *, created_at=None, **fields) -> UploadDraft:
+    """초안 한 줄. 초안을 만드는 주소는 없어졌고 DB 에 남은 옛 줄을 흉내 낸다."""
+    created_at = created_at or _now()
+    values = {"kind": "drawing_revision", "state": "DRAFT", **fields}
+    return UploadDraft(order_id=order_id, created_at=created_at,
+                       expires_at=created_at + datetime.timedelta(hours=24), **values)
+
+
 def test_provider_claims_expired_draft(pg_engine):
     """만료 DRAFT → CANCELLED + object_key 별 UPLOAD_DRAFT STORAGE_DELETE."""
     s = _session(pg_engine)
     try:
         o = _make_order(s)
         past = _now() - datetime.timedelta(hours=25)
-        d = create_upload_draft(s, order_id=o.id, kind="drawing_revision",
-                                object_keys=[f"orders/{o.id}/drawing/k1",
-                                             f"orders/{o.id}/drawing/k2"], now=past)
+        d = _draft(o.id, created_at=past, object_keys=[f"orders/{o.id}/drawing/k1",
+                                                       f"orders/{o.id}/drawing/k2"])
+        s.add(d)
         s.commit()
         run_upload_expiry_scan_once(pg_engine, limit=50)
         s.expire_all()

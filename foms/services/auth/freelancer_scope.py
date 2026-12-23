@@ -144,7 +144,7 @@ FREELANCER_ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "files.download",
     # ── 등록: 새 주문 화면(보기만 — PC 는 ERP 탭, 휴대폰은 마법사) · PC 초안(만들기 · 자동 저장 · 복원 · 버리기,
     #    등록은 structured PUT) · 마법사 초안(내 초안만) · 마법사 초안 발송(내 초안을 서버가 다시 조립) ·
-    #    주소 찾기 · 붙여넣기 해석(저장 없음)
+    #    주소 찾기
     "order_pages.add_order",
     "erp_orders_structured.api_erp_create_draft",
     "erp_orders_structured.api_erp_draft_autosave",
@@ -161,7 +161,6 @@ FREELANCER_ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "erp_order_draft_send.api_draft_channel_push_preview",
     "erp_order_draft_send.api_draft_channel_push_send",
     "address.search",
-    "erp_orders_structured.api_parse_order_text",
     # 주문 폼 라홈 제품 고르기(static/js/orders/erp-spec-calc.js) — 계산기 설정 목록 읽기 3개(GET 전용 라우트).
     # 제품 · 단가표, 규격 칸 선택지, 추가 옵션 묶음만 돌려준다(주문 · 고객 · 견적을 읽지 않는다). 견적 찾기 ·
     # 주문 견적 · 견적 잇기 · 계산기 화면은 열지 않는다.

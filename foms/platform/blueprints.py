@@ -92,7 +92,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.wdcalculator import wdcalculator_bp
     from foms.web.admin import admin_bp, ops_ingest_bp
     from foms.api.attachments import attachments_bp
-    from foms.api.tasks import tasks_bp
     from foms.api.events import events_bp
     from foms.api.quest import quest_bp
     from foms.api.erp_orders_blueprint import erp_orders_blueprint_bp
@@ -161,9 +160,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(admin_bp)
     app.register_blueprint(ops_ingest_bp)
     app.register_blueprint(dashboards_bp)
-    # Auxiliary APIs: attachments / tasks / events / quest / structured order payloads
+    # Auxiliary APIs: attachments / events / quest / structured order payloads
     app.register_blueprint(attachments_bp)
-    app.register_blueprint(tasks_bp)
     app.register_blueprint(events_bp)
     app.register_blueprint(quest_bp)
     app.register_blueprint(erp_orders_blueprint_bp)

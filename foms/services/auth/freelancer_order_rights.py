@@ -31,9 +31,7 @@ _ORDER_ID = ("order_id",)
 OWN_ORDER_ENDPOINTS: dict[str, tuple[str, ...]] = {endpoint: _ORDER_ID for endpoint in (
     # 옛 편집 화면 저장(허용 목록은 GET 만)
     "order_edit.edit_order",
-    # 첨부 — 올리기 준비 · 순서 · 되살리기(목록 · 올리기 · 지우기는 이미 허용)
-    "attachments.api_create_upload_draft",
-    "attachments.api_issue_upload_ticket",
+    # 첨부 — 순서 · 되살리기(목록 · 올리기 · 지우기는 이미 허용)
     "attachments.api_order_attachments_reorder",
     "attachments.api_order_attachments_restore",
     # 견적(미리보기 · 이은 계산기 견적 목록은 허용 목록에 있음)
@@ -100,7 +98,7 @@ OWN_ORDER_ENDPOINTS: dict[str, tuple[str, ...]] = {endpoint: _ORDER_ID for endpo
     "erp_orders_construction.api_construction_visit_items",
     "erp_orders_cs.api_cs_complete",
     "erp_orders_item_cancel.api_order_item_cancel_after_confirm",
-    # 단계 · 변경 되돌리기 · 퀘스트 · 통화 기록 · 할 일 · 공유 링크 · 보관 칸 · 휴지통으로 보내기/되살리기
+    # 단계 · 변경 되돌리기 · 퀘스트 · 통화 기록 · 공유 링크 · 보관 칸 · 휴지통으로 보내기/되살리기
     "orders.api_order_stage_override",
     "events.api_compensate_change_event",
     "events.api_restore_field_change",
@@ -108,10 +106,6 @@ OWN_ORDER_ENDPOINTS: dict[str, tuple[str, ...]] = {endpoint: _ORDER_ID for endpo
     "quest.api_order_quest_get",
     "quest.api_order_quest_update_status",
     "orders.api_order_call_log",
-    "tasks.api_order_tasks_create",
-    "tasks.api_order_tasks_delete",
-    "tasks.api_order_tasks_list",
-    "tasks.api_order_tasks_update",
     "share_api.api_share_create",
     "share_api.api_share_list",
     "storage_dashboard.update_storage_field",

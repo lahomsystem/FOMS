@@ -3634,34 +3634,16 @@ class AddressLearningRequest(Base):
 # --------------------------------------------------------------------------- #
 # UPLOAD-INTENT-01: pre-file upload DRAFT (drawing revision / AS cycle intent)
 # --------------------------------------------------------------------------- #
-#: DRAFT 종류 — drawing revision 전달용 / AS cycle 접수용 업로드 의도.
-UPLOAD_DRAFT_KINDS = ('drawing_revision', 'as_cycle')
-#: DRAFT state machine. DRAFT 는 활성, 나머지는 terminal. EXPIRED 는 lazy 판정 결과이며
-#: scheduler 가 기록하지 않는다(만료는 조회 시 effective_state 로 계산).
-UPLOAD_DRAFT_STATES = ('DRAFT', 'FINALIZED', 'CANCELLED', 'EXPIRED')
-#: DRAFT 유효기간(시간). 만료는 lazy 판정(자동 정리 scheduler 없음).
-UPLOAD_DRAFT_TTL_HOURS = 24
-
-
 class UploadDraft(Base):
     """파일 업로드 **전에** 발급하는 업로드 intent DRAFT (UPLOAD-INTENT-01, §5.2 line 1082).
 
-    drawing revision / AS cycle 파일을 R2 에 올리기 전부터 안정 ``id`` 를 발급해 업로드
-    의도를 durable 하게 예약한다. 실제 drawing revision / AS cycle row 발급과 상태 전이는
-    하류(STATE-DRAWING-01·STATE-AS-01) 몫이며, 이 packet 은 DRAFT 수명주기만 소유한다.
+    drawing revision / AS cycle 파일을 R2 에 올리기 전에 업로드 의도를 예약하던 표다. 초안을
+    만들고 취소하고 확정하던 주소와 함수는 쓰는 화면이 없어 지웠다(2026-12-23). 새 행은 생기지
+    않지만 DB 에 옛 행이 남아 있을 수 있어 표와 제약은 그대로 둔다.
 
-    계약(§5.2 UPLOAD-INTENT-01):
-
-    * **pre-file id**: 파일 도착 전에 ``id`` 를 발급한다(create).
-    * **idempotent create**: 같은 ``(order_id, kind, idempotency_key)`` 재요청은 기존
-      DRAFT 를 돌려주고 새 행을 만들지 않는다(``uq_upload_draft_idem`` partial unique).
-    * **24h expiry (lazy)**: ``expires_at = created_at + 24h``. 만료는 조회 시
-      :func:`~foms.services.orders.upload_intent.effective_state` 로 판정하고 scheduler 가
-      상태를 기록하지 않는다.
-    * **queue 비노출**: 별도 테이블이라 order 대시보드/큐(orders 기반)에 노출되지 않는다.
-    * **cancel = terminal**: CANCELLED 로 마크(멱등). Order 는 불변.
-    * **finalize only bumps Order**: final command(finalize)만 Order ``mutation_version``
-      을 1회 올린다(REV-00). create/cancel 는 Order version 불변.
+    * 만료(``expires_at``)된 DRAFT 는 :mod:`foms.services.upload_cleanup` 이 CANCELLED 로 바꾸고
+      올라와 있던 파일의 삭제를 예약한다.
+    * 같은 ``(order_id, kind, idempotency_key)`` 는 한 행만 있다(``uq_upload_draft_idem``).
 
     ``upload_draft_id`` FK 로 :class:`DomainSideEffectOutbox` 가 이 행을 참조하며(source_domain=
     ``UPLOAD_DRAFT``), orphan 은 DB 가 거부한다. DDL 은 migration(``upload_intent_00``)과 SSOT
@@ -3678,11 +3660,11 @@ class UploadDraft(Base):
     state = Column(String(20), nullable=False, server_default='DRAFT')
     # FILE-01 direct_upload 로 이 DRAFT 아래 올라온 server-derived object key 목록.
     object_keys = Column(JSONColumn, nullable=True)
-    # 같은 intent 재요청 dedupe 키(client 발급). NULL 이면 매 create 가 새 DRAFT.
+    # 같은 요청이 두 번 와도 한 행만 만들던 키(client 발급). NULL 은 중복을 막지 않는다.
     idempotency_key = Column(String(80), nullable=True)
     row_version = Column(Integer, nullable=False, default=1, server_default=text('1'))
     created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
-    # created_at + 24h. 만료는 lazy 판정(scheduler 없음).
+    # created_at + 24h. 지나면 upload_cleanup 이 정리한다.
     expires_at = Column(DateTime, nullable=False)
 
     __table_args__ = (
@@ -3699,7 +3681,7 @@ class UploadDraft(Base):
 
 #: per-file upload ticket state machine (UPLOAD-02, §5.2 line 1083). ISSUED 는 활성,
 #: 나머지는 terminal. EXPIRED 는 bounded cleanup provider 가 만료 ISSUED 를 claim 하며
-#: 기록한다(UPLOAD-INTENT DRAFT 의 lazy EXPIRED 와 달리 ticket 은 provider 가 실기록).
+#: 기록한다.
 UPLOAD_TICKET_STATES = ('ISSUED', 'COMPLETED', 'EXPIRED', 'CANCELLED')
 #: ticket 유효기간(초). 900s(=15분) 안에 complete 하지 않으면 cleanup provider 가 EXPIRED.
 UPLOAD_TICKET_TTL_SECONDS = 900

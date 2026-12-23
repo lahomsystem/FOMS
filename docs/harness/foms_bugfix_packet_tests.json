@@ -1466,12 +1466,12 @@
    "postgres": true
   },
   "commands": [
-   "python -m pytest tests/domains/test_task_api.py -q"
+   "python -m pytest tests/domains/test_auto_tasks.py -q"
   ],
   "existing_regressions": [],
   "created_tests": [
    {
-    "path": "tests/domains/test_task_api.py",
+    "path": "tests/domains/test_auto_tasks.py",
     "owner_packet": "TASK-01"
    }
   ],
@@ -2663,17 +2663,12 @@
    "postgres": true
   },
   "commands": [
-   "python -m pytest tests/postgres/test_upload_intent.py -q"
+   "python -m pytest tests/postgres/test_upload_02.py -q"
   ],
   "existing_regressions": [
    "tests/postgres/test_sidefx_outbox.py"
   ],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_upload_intent.py",
-    "owner_packet": "UPLOAD-INTENT-01"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "HEARTBEAT"
@@ -2855,16 +2850,9 @@
    "write_guard": false,
    "postgres": false
   },
-  "commands": [
-   "python -m pytest tests/domains/test_offline_recovery.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/domains/test_offline_recovery.py",
-    "owner_packet": "OFFLINE-01"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "HEARTBEAT"
