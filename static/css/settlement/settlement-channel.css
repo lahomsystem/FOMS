@@ -28,9 +28,6 @@
  *    곳이 잡는다. 툴팁(`position: fixed`)이 사는 루트 `.s-ch` 에는 **일부러 걸지 않았다** —
  *    `container-type` 은 `contain: layout` 을 수반해서 fixed 자식의 좌표 기준을 뷰포트에서
  *    그 상자로 바꿔 버린다.
- *
- * 변경 시 `templates/cs/partials/settlement_dashboard_body.html` 의 `?v=` 핀을 반드시 범프한다
- * (Service Worker staticCacheFirst 라 핀 없이는 배포가 반영되지 않는다).
  */
 
 /* ── 이 화면 전용 토큰 (다크 전환 시 여기 한 블록만 바꾼다) ─────────── */

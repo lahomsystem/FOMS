@@ -7,8 +7,8 @@
    들어온다(`wants_erp_shell_tab_body`). full 템플릿의 styles/scripts 블록에 두면
    프래그먼트 경로에서 **통째로 빠져** 스타일도 기능도 없는 화면이 된다.
    as_dashboard_body.html:18-25,629-642 · completion_dashboard_body.html:1,108 과 같은 배치다.
-   `?v=` 핀은 Service Worker(staticCacheFirst)가 static 을 캐시하기 때문에 필수다 —
-   CSS/JS 를 고치면 이 핀을 반드시 범프한다. 핀은 자산당 저장소 전역에서 한 곳에만 둔다.
+   주소는 `asset_url` 로만 적는다 — Service Worker(staticCacheFirst)가 static 을 캐시하므로
+   버전(`?v=`)이 파일 내용을 따라 바뀌어야 고친 것이 보인다. 자산마다 부르는 곳은 여기 하나다.
 
    데이터는 전부 `data-aggregates-url` 의 집계 API 에서 fetch 로 가져온다. 템플릿이 JSON 을
    스크립트로 심는 방식은 금지라 초기 페이로드를 마크업에 넣지 않는다.

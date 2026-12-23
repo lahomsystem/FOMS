@@ -6,7 +6,7 @@
  * - 접수 바닥 시트 .fld-rm-dim / .fld-rm-sheet (시안 PhoneReport.dc.html 23-65줄)
  * - 모양 규칙은 폰 구간(max-width: 991.98px) 안에서 .erp-construction-mobile-v2 아래로만 건다. PC · 태블릿 가로는 그대로다.
  * - 글자 크기는 calc(Npx * var(--foms-fs, 1)). 색 값은 시안 그대로 적는다.
- * - 이 파일은 dashboard.html · dashboard_fragment.html 두 곳이 같은 핀으로 싣는다.
+ * - 이 파일은 dashboard.html · dashboard_fragment.html 두 곳이 함께 싣는다.
  */
 
 @media (max-width: 991.98px) {

@@ -23,9 +23,8 @@
   <script src="{{ asset_url('js/brain/brain-view.js') }}" defer></script>
   <script src="{{ asset_url('js/brain/brain-dom.js') }}" defer></script>
   <script src="{{ asset_url('js/brain/ds/ds-shell.js') }}" defer></script>
-  {#- 긴급(P0) 빨간 창 — layout_head.html 과 같은 CSS 주소 · 같은 손 핀(같은 주소라 브라우저가 한 벌만 받는다). 핀을 올릴 때는 두 곳을
-      같이 — 시험(tests/domains/test_brain_ds_shell.py)이 두 값을 견준다(점검 2차 w6-13). 스크립트는 회사 지식 화면 규칙(defer +
-      asset_url)으로 싣는다. -#}
+  {#- 긴급(P0) 빨간 창 — layout_head.html 과 같은 CSS 주소라 브라우저가 한 벌만 받는다(점검 2차 w6-13).
+      스크립트는 회사 지식 화면 규칙(defer + asset_url)으로 싣는다. -#}
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
   <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
   <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
@@ -99,7 +98,7 @@
     <a class="f-btn f-btn-fill" href="{{ url_for('erp_dashboard.erp_dashboard') }}">{{ ds.icon('arrow-left') }}FOMS로 돌아가기</a>
   </div>
 </div>
-{#- 공지 확인 창(사용자 결정 #7 — layout_scripts.html 과 같은 조각 · 같은 핀). 로그인 · 본사 계정만 싣는 판정은 조각 안에 있다. -#}
+{#- 공지 확인 창(사용자 결정 #7 — layout_scripts.html 과 같은 조각). 로그인 · 본사 계정만 싣는 판정은 조각 안에 있다. -#}
 {% include "partials/shared/notice_popup.html" %}
 {% block scripts %}{% endblock %}
 {%- if false %}{% block page_sub %}{% endblock %}{% endif %}

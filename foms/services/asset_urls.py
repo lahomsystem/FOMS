@@ -1,6 +1,6 @@
 """정적 자산 URL 에 파일 내용 해시 버전(``?v=``)을 붙이는 템플릿 도우미.
 
-왜 필요한가: 지금까지는 CSS·JS 를 고칠 때마다 템플릿의 ``?v=20260929a`` 같은 날짜 핀을
+왜 필요한가: 예전에는 CSS·JS 를 고칠 때마다 템플릿의 ``?v=20260929a`` 같은 날짜 핀을
 사람이 손으로 올렸다. 깜빡하면 폰·PC 가 옛 파일을 최대 하루(``?v=`` 가 붙은 css/js 는
 ``foms/platform/app_factory.py`` 의 ``_versioned_static_cache_middleware`` 가
 ``max-age=86400`` 을 준다) 계속 쓴다. 이 도우미는 핀을 **파일 내용에서** 만든다 — 내용이
@@ -9,8 +9,9 @@
 URL 모양은 일부러 ``?v=`` 그대로다. 하루 캐시 미들웨어와 서비스 워커(``static/sw.js`` 는
 쿼리까지 포함한 URL 로 캐시한다)를 고치지 않아도 된다.
 
-시범 범위(2026-09-29 계획 ``docs/plans/2026-09-29-asset-content-hash-url-plan.md``):
-``templates/orders/partials/erp_order_js.html`` 한 파일만 이 도우미를 쓴다.
+쓰는 곳: 2026-12-23 부터 화면 파일을 부르는 주소는 모두 이 도우미로 적는다(설계서
+``docs/specs/2026-12-23-asset-url-auto_SPEC.md``). 손으로 적은 번호가 다시 들어오면
+``tests/contracts/assets/test_hand_pins.py`` 가 막는다.
 """
 
 from __future__ import annotations

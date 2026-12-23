@@ -28,9 +28,6 @@
  * (`.s-empty`). 운영 실데이터에서 정산 처리 현황이 전부 0 이라, 빈 상태 표기가 없으면
  * 실화면이 그냥 빈 카드로 보인다. Bootstrap `.alert` 는 쓰지 않는다 —
  * `static/js/runtime/script.js:10` 이 5초 뒤 자동으로 닫아 상시 안내가 사라진다.
- *
- * 변경 시 `templates/cs/partials/settlement_dashboard_body.html` 의 `?v=` 핀을 반드시 범프한다
- * (Service Worker staticCacheFirst 라 핀 없이는 배포가 반영되지 않는다).
  */
 
 /* ── 토큰 (naver-ingest-workbench 톤 + dataviz 크롬) ─────────────── */

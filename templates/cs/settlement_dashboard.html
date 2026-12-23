@@ -7,5 +7,5 @@
    **하나만** 낸다(`foms/web/cs/settlement_dashboard.py:72-76`). layout 블록은 그 경로에
    실리지 않으므로, 여기로 옮기는 순간 탭으로 들어온 사용자는 CSS 도 차트 JS 도 없는
    맨 마크업을 보게 된다(실측 대시보드에서 실제로 났던 사고와 같은 병).
-   그래서 자산 링크는 body partial 안에 있고, `?v=` 핀도 자산당 그 한 곳에만 둔다. #}
+   그래서 자산 링크는 body partial 안에만 둔다. #}
 {% block content %}{% include 'cs/partials/settlement_dashboard_body.html' %}{% endblock %}

@@ -2,7 +2,6 @@
  *
  * 긴급 호출(P0)의 전체화면 빨강보다 한 단계 낮다: 화면을 덮어 작업을 멈추게 하지만
  * 색과 크기는 절제한다. 확인 버튼을 누르기 전에는 닫히지 않는다(닫기 X 없음).
- * 자산 핀: layout_scripts.html / drawing/wizard.html 의 ?v= 와 함께 올린다.
  */
 
 .foms-drawing-alert {

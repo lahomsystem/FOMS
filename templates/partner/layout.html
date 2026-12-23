@@ -6,7 +6,7 @@
     <title>{% block title %}협력사 주문{% endblock %} · {{ org.name }}</title>
     {# PARTNER-02 · PARTNER-FOMS 3-1: 우리 화면과 같은 CSS(머리줄 · 메뉴 줄 · 카드 · 입력 칸)를 싣되,
        공용 레이아웃(내부 메뉴 · 배지 · 알림 · 실시간 연결 · 채팅 · 긴급 호출)은 쓰지 않는 협력사 전용 문서.
-       기초 CSS 3개는 우리 layout_head.html 과 같은 주소(?v= 핀)로 싣는다 — 같은 캐시 한 칸(test_token_alias_bridge).
+       기초 CSS 3개는 우리 layout_head.html 과 같은 주소로 싣는다 — 같은 캐시 한 칸(test_token_alias_bridge).
        설계서 docs/specs/2026-10-19-partner-foms-mode_SPEC.md §5-8 · §12 #}
     {% include "partials/shared/csrf_bootstrap.html" %}
     {# PARTNER-FOMS 6: 홈 화면에 추가(아이폰 웹 푸시 조건)용 협력사 매니페스트 — 시작 주소 /partner. #}

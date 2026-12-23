@@ -47,9 +47,8 @@ collect · embed 를 건너뛴다(운영 DB · 저장소 자격이 필요 없다
 
 도구는 저장소 파일을 바꾸지 않는다. 판정을 통과한 새 판을 쓰려면 보통 코드 변경으로 한다.
 
-1. 새 판 파일을 `static/js/drawing/part-head.json` 에 덮어쓴다.
-2. `templates/drawing/wizard.html` 의 `data-head-url` 핀(`?v=h2-YYYYMMDD`)을 올린다.
-3. `tests/domains/test_drawing_part_ai_contract.py` 를 돌리고, 평소처럼 커밋·푸시·스테이징 확인.
+1. 새 판 파일을 `static/js/drawing/part-head.json` 에 덮어쓴다(주소의 버전은 파일 내용에서 저절로 바뀐다).
+2. `tests/domains/test_drawing_part_ai_contract.py` 를 돌리고, 평소처럼 커밋·푸시·스테이징 확인.
 
 ## 정답 무게
 
