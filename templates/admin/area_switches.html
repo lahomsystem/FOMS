@@ -1,0 +1,23 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}구역 스위치{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h1 class="h4 mb-3">구역 스위치</h1>
+  <p class="text-muted">새로 쓴 코드에 문제가 있으면 [옛 코드]로 바꿔 주세요. 배포하지 않아도 몇 초 안에 되돌아갑니다.</p>
+
+  {% for area, title, now in switches %}
+  <form method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <input type="hidden" name="area" value="{{ area }}">
+    <strong class="me-2">{{ title }}</strong>
+    {% for mode, label in modes.items() %}
+    <button name="mode" value="{{ mode }}" class="btn {{ 'btn-primary' if mode == now else 'btn-outline-primary' }}"
+            {% if mode == now %}aria-current="true"{% endif %}>{{ label }}</button>
+    {% endfor %}
+  </form>
+  {% else %}
+  <p>아직 새 코드로 바꿀 구역이 없습니다.</p>
+  {% endfor %}
+</div>
+{% endblock %}
