@@ -106,6 +106,8 @@
 .dwrd-it-acts { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 .dwrd-ab { border-radius: 8px; padding: 5px 11px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; border: 1px solid; background: #fff; min-height: 34px; }
 .dwrd-ab--open { color: var(--dwrd-blue); border-color: #93c5fd; background: var(--dwrd-blue-soft); }
+.dwrd-ab--ok { color: #047857; border-color: #6ee7b7; background: #ecfdf5; }
+.dwrd-ab--ok:disabled { opacity: .55; }
 
 /* 펜 기록 작은 그림(시안 153-157줄) */
 .dwrd-pen { width: 92px; flex: none; position: relative; display: block; text-decoration: none; }

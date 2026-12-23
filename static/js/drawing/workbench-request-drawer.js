@@ -1,7 +1,7 @@
 /* 도면 작업실 "요청 · 알림" 서랍 — 받아 오기 · 정렬 · 거르기 · 묶음 · 그리기(설계서 2026-12-20-drawing-request-drawer §2 · §3 · §6).
  * 시안 docs/design/mockups/2026-12-20-drawing-request-drawer-mockup.html 272-421줄을 dwrd- 이름으로 옮겼다.
  * 묶음 순서 = 긴급 상자 → 시공일 지남(미완료만) → 시공일별(가까운 순) → 시공일 미정. 같은 날은 받은 시각 새것부터.
- * 순수 함수는 module.exports 로도 내보낸다(node 시험). 새 신호를 듣는 일은 workbench-request-drawer-live.js 몫. */
+ * 순수 함수는 module.exports 로도 내보낸다(node 시험). 새 신호를 듣는 일은 workbench-request-drawer-live.js, 지난 줄 [확인]은 -dismiss.js 몫. */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -107,7 +107,8 @@
     var txt = (it.target || it.text) ? '<div class="dwrd-it-txt">' +
       (it.target ? '<span class="dwrd-target">대상: ' + esc(it.target) + '</span>' : '') + esc(it.text || '') + '</div>' : '';
     var sub = it.sub && it.sub[1] ? '<div class="dwrd-it-sub' + (it.sub[0] === 'ok' ? ' is-ok' : ' is-note') + '">' + esc(it.sub[1]) + '</div>' : '';
-    var acts = '<div class="dwrd-it-acts"><button type="button" class="dwrd-ab dwrd-ab--open" data-dwrd-open="' + esc(it.id) + '">작업실에서 열기 →</button></div>';
+    var acts = '<div class="dwrd-it-acts"><button type="button" class="dwrd-ab dwrd-ab--open" data-dwrd-open="' + esc(it.id) + '">작업실에서 열기 →</button>' +
+      (isLate(it) ? '<button type="button" class="dwrd-ab dwrd-ab--ok" data-dwrd-dismiss="' + esc(it.id) + '" title="내 목록에서 없앱니다">확인</button>' : '') + '</div>';
     var pen = '';
     if (it.pen && it.pen.url) {
       var by = it.pen.by ? ' · ' + esc(it.pen.by) : '';

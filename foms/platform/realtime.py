@@ -92,6 +92,7 @@ def init_realtime_bootstrap(
         "notifications.api_notification_archive",
         "notifications.api_notifications_archive_all",
         "notifications.api_notification_ack",
+        "drawing_request_drawer.api_request_drawer_dismiss",
     ):
         view = app.view_functions.get(endpoint)
         if view is not None:

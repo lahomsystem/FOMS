@@ -24,6 +24,7 @@ JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
 PIN = "?v=20261221d"
 CSS_PIN = "?v=20261221d"  # 재시공 출처 색을 더한 판(12-21)
+DISMISS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-dismiss.js"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
@@ -67,10 +68,11 @@ def test_drawer_off_when_switch_off_or_sales(client, monkeypatch):
 def test_partial_pins_and_no_inline_style():
     src = PARTIAL.read_text(encoding="utf-8")
     assert f"css/contexts/drawing/workbench-request-drawer.css') }}}}{CSS_PIN}" in src
-    for name in ("js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js"):
+    for name in ("js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js",
+                 "js/drawing/workbench-request-drawer-dismiss.js"):
         assert f"{name}') }}}}{PIN}" in src, name
     assert not re.search(r"\sstyle\s*=", src)
-    for js in (JS, LIVE):
+    for js in (JS, LIVE, DISMISS):
         text = js.read_text(encoding="utf-8")
         assert not re.search(r"style\s*=\s*\\?[\"']", text), js.name
         assert ".style." not in text, js.name
@@ -93,7 +95,7 @@ def test_css_does_not_reserve_room_for_handle():
 
 
 def test_js_under_300_lines():
-    for js in (JS, LIVE):
+    for js in (JS, LIVE, DISMISS):
         assert len(js.read_text(encoding="utf-8").splitlines()) <= 300, js.name
 
 
@@ -120,7 +122,7 @@ def test_drawer_js_contracts_for_reload_reason_write_header_and_note_ids():
 
 @needs_node
 def test_node_check():
-    for js in (JS, LIVE):
+    for js in (JS, LIVE, DISMISS):
         subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, timeout=60)
 
 
@@ -260,3 +262,10 @@ def test_outside_click_closes_drawer_1220():
 
     src = Path("static/js/drawing/workbench-request-drawer.js").read_text(encoding="utf-8")
     assert "if (S.isOpen && document.contains(t)) setOpen(false);" in src
+
+
+@needs_node
+def test_confirm_button_only_on_late_cards():
+    """사장님 12-23 "확인 하면 없어지게" — [확인]은 시공일 지난 미완료 줄에만. 앞으로 시공할 줄에는 없다(음성 대조)."""
+    html = node_eval(JS, "v.listHtml(data, {src:'all',unseen:false,open:false,mine:false}, '2026-12-20')", ITEMS)
+    assert re.findall(r'data-dwrd-dismiss="(\d+)"', html) == ["6"]
