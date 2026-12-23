@@ -1,7 +1,7 @@
 """PRODPART-04: 재단 '기본'과 작업을 같이 — production_part_marks 에 '기본 누른 사람' 칸 셋
 
 Revision ID: prodpart_04_basic_by
-Revises: instpay_04
+Revises: prodinsp_01_photos
 Create Date: 2026-12-23
 
 재단 도면 한 장에서 한 사람이 [기본]을 누른 뒤에도(또는 누르기 전에도) 다른 사람이 같은 장의 조립장 · 커스텀장을 재단한다(사장님
@@ -21,7 +21,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = 'prodpart_04_basic_by'
-down_revision: Union[str, None] = 'instpay_04'
+down_revision: Union[str, None] = 'prodinsp_01_photos'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
