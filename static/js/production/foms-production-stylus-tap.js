@@ -126,6 +126,21 @@
   function onCancel(e) { // 브라우저가 끌기로 가져갔다 — 뗀 자리는 touchend 로 본다(펜도 터치 사건을 낸다)
     if (cand && e.pointerId === cand.id) { cand.cancelled = true; press(cand.el, false); }
   }
+  function rolls(el) { // 이 단추를 밀면 굴러갈 화면이 있나 — 고정 창(크게 보기 · 확인 창) 안이고 그 사이에 넘치는 칸이 없으면 없다
+    for (var p = el; p && p.nodeType === 1 && p !== document.documentElement; p = p.parentElement) {
+      var cs = window.getComputedStyle(p);
+      if (/auto|scroll/.test(cs.overflowY) && p.scrollHeight > p.clientHeight || /auto|scroll/.test(cs.overflowX) && p.scrollWidth > p.clientWidth) { return true; }
+      if (cs.position === 'fixed') { return false; }
+    }
+    return true;
+  }
+  function onTouchStart(e) { // 굴러갈 것이 없는 자리(크게 보기 [도면팀에 수정 요청] 등)는 닿을 때부터 끌기를 막는다 — 뜬 채 온 펜이 MOVE 넘게 흔들려도
+    // 필압 길이 안 끊긴다(12-21 · 12-23 두 번 안 눌림). 굴러가는 자리는 onTouchMove 가 맡는다
+    if (!cand || cand.cancelled || !e.cancelable || rolls(cand.el)) { return; }
+    var t = e.changedTouches && e.changedTouches[0];
+    if (t && t.touchType && t.touchType !== 'stylus') { return; }
+    e.preventDefault();
+  }
   function onTouchMove(e) { // 떠서 온 펜이 몇 px 흔들리면 브라우저가 끌기로 가져가(pointercancel) 찍기가 끊긴다(12-21) — 찍기로 보는 거리(MOVE)까지만 끌기를 막는다.
     // 그보다 밀면 막지 않아 브라우저가 화면을 굴린다. touchstart 를 막으면 목록 줄(링크) 위에서 펜 스크롤이 아예 안 된다(12-23)
     if (!cand || cand.cancelled || cand.maxd > MOVE || !e.cancelable) { return; }
@@ -157,6 +172,7 @@
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onCancel);
+    document.addEventListener('touchstart', onTouchStart, { passive: false });
     document.addEventListener('touchmove', onTouchMove, { passive: false });
     document.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('contextmenu', onMenu);
