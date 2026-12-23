@@ -1,9 +1,13 @@
 """PostgreSQL test-lane fixtures (PGTEST-00).
 
-Opt-in real-PostgreSQL lane for the downstream concurrency / lock / SKIP LOCKED
-packets. It is dormant unless ``FOMS_TEST_DATABASE_URL`` (or the ``PG*`` env
-family) points at a *local* PostgreSQL admin database. When active it creates a
-throwaway ``foms_test_<worker>_<uuid>`` database per pytest session, applies the
+Real-PostgreSQL lane for the downstream concurrency / lock / SKIP LOCKED packets.
+The server is the *local* one that ``FOMS_TEST_DATABASE_URL`` (or the ``PG*`` env
+family) points at. When neither is set on a Windows PC, the lane starts its own
+PostgreSQL 17 (``tools/harness/pg_test_server.py``); GitHub always sets the DSN.
+Without a server the tests skip, and pytest says how many at the end
+(``tests/_pg_lane_notice.py``). ``FOMS_PG_LANE=off`` turns the local server off.
+
+The lane creates a throwaway ``foms_test_<worker>_<uuid>`` database per pytest session, applies the
 full app schema, and drops it on teardown.
 
 Schema is applied with ``Base.metadata.create_all`` — not Alembic. Running
@@ -31,6 +35,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from foms.services.db_url_resolver import PG_SQLALCHEMY_DRIVER, postgres_dbapi_connect
+from tests import _pg_lane_notice
+from tools.harness import pg_test_server
 
 TEST_DB_PREFIX = "foms_test_"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -103,18 +109,23 @@ def assert_test_db_name(name: str) -> str:
     return name
 
 
-def _admin_dsn_from_env() -> str | None:
+def _admin_dsn_from_env(start_server: bool = False) -> str | None:
     """Resolve the admin DSN from FOMS_TEST_DATABASE_URL or the PG* env family.
 
+    Args:
+        start_server: with no DSN configured, ask ``pg_test_server`` for the PC's own
+            test server. Only this lane does. ``tests/support/scratch_db_session.py``
+            leaves it off, so its users stay on SQLite exactly as on GitHub.
+
     Returns:
-        A DSN string, or None when no PostgreSQL env is configured (lane skips).
+        A DSN string, or None when there is no PostgreSQL to use (lane skips).
     """
     dsn = os.environ.get("FOMS_TEST_DATABASE_URL", "").strip()
     if dsn:
         return dsn
     host = os.environ.get("PGHOST", "").strip()
     if not host:
-        return None
+        return pg_test_server.ask_once().dsn if start_server else None
     user = os.environ.get("PGUSER", "postgres")
     password = os.environ.get("PGPASSWORD", "")
     port = os.environ.get("PGPORT", "5432")
@@ -155,9 +166,10 @@ def pg_admin_url() -> URL:
     Raises:
         PgLaneSafetyError: configured DSN targets a non-local host.
     """
-    dsn = _admin_dsn_from_env()
+    dsn = _admin_dsn_from_env(start_server=True)
     if not dsn:
-        pytest.skip("FOMS_TEST_DATABASE_URL not set; PostgreSQL lane is opt-in")
+        answer = pg_test_server.ask_once()
+        pytest.skip(_pg_lane_notice.skip_text(answer.state, answer.reason))
     return assert_local_admin_url(dsn)
 
 
@@ -275,8 +287,8 @@ def pg_session(pg_engine) -> Iterator[Session]:
         connection.close()
 
 
-def _reset_pg_database_to_fresh(engine: Engine) -> None:
-    """Truncate every app table and re-run bootstrap seeds (restores create_all state).
+def _reset_pg_database_to_fresh(engine: Engine, lock_timeout: str = "30s") -> None:
+    """Empty every app table and re-run bootstrap seeds (restores create_all state).
 
     Root cause this guards against: ``pg_engine`` is session-scoped, and
     concurrency tests (FOR UPDATE / SKIP LOCKED) commit real rows through it
@@ -284,19 +296,26 @@ def _reset_pg_database_to_fresh(engine: Engine) -> None:
     Because that engine spans every test module in the suite, an uncleaned
     commit from one module leaks into every module that runs after it (e.g.
     FK RESTRICT violations in later modules), even though each module is
-    green when run in isolation. Truncating + reseeding after each module
+    green when run in isolation. Emptying + reseeding after each module
     reproduces the isolated-run baseline for every module that follows.
 
     스키마도 같다. 마이그레이션을 이 DB 에 직접 돌리는 시험이 칸 폭이나 색인을 바꾼 채 끝나면,
     그 뒤에 도는 파일이 순서에 따라 깨진다(2026-12-23 test_startup_schema 가 전화 칸을 20자로
     남겨, 나눠 돌린 CI 에서 test_open_order_lookup_pg 가 깨졌다). 바뀌었으면 처음부터 다시 만든다.
 
+    비우기 전에 표를 모두 잠근다. 연결을 닫지 않은 시험이 있으면 여기서 크게 깨진다. 잠그지 않고
+    지우기만 하면 그런 시험을 모르고 지나친다. TRUNCATE 를 쓰지 않는 까닭은 느려서다. 표 112개를
+    비우는 데 한 번에 3~4초가 걸리는데, 시험 파일 하나가 쓰는 표는 몇 개뿐이라 줄이 있는 표만
+    지우면 0.4초쯤이면 된다.
+
     Args:
         engine: the live session-scoped PG engine, already pointed at the
             throwaway ``foms_test_*`` database created by ``pg_test_database``.
+        lock_timeout: how long to wait for the table locks. Only the test of
+            this function passes a shorter one.
 
     Raises:
-        Exception: any TRUNCATE/seed failure propagates unchanged (no
+        Exception: any lock/DELETE/seed failure propagates unchanged (no
             swallow) — a stuck lock or seed error must fail loud rather than
             leave the database in a half-reset state for the next module.
     """
@@ -312,23 +331,33 @@ def _reset_pg_database_to_fresh(engine: Engine) -> None:
 
     if _schema_fingerprint(engine) != _FRESH_SCHEMA:
         with engine.begin() as conn:
-            conn.execute(text("SET LOCAL lock_timeout = '30s'"))
+            conn.execute(text(f"SET LOCAL lock_timeout = '{lock_timeout}'"))
             conn.execute(text("DROP SCHEMA public CASCADE"))
             conn.execute(text("CREATE SCHEMA public"))
         Base.metadata.create_all(bind=engine)
 
     table_names = sorted(Base.metadata.tables.keys())
     quoted_tables = ", ".join(f'"{name}"' for name in table_names)
+    find_used_tables = " UNION ALL ".join(
+        f"SELECT '{name}' WHERE EXISTS (SELECT 1 FROM \"{name}\")" for name in table_names
+    )
 
     with engine.begin() as conn:
         # Loud failure instead of a silently hung test run if a leaked
         # connection from an earlier test still holds a lock on any table.
-        conn.execute(text("SET LOCAL lock_timeout = '30s'"))
-        # Single statement over every table: CASCADE is redundant here (every
-        # FK target is already listed) but harmless, so it stays for safety.
-        # RESTART IDENTITY: 격리 단독 실행(fresh create_all, 시퀀스 1부터)과 동일
-        # 조건 재현 — 시퀀스가 이어지면 id 가정 테스트가 순서 의존으로 갈린다.
-        conn.execute(text(f"TRUNCATE TABLE {quoted_tables} RESTART IDENTITY CASCADE"))
+        conn.execute(text(f"SET LOCAL lock_timeout = '{lock_timeout}'"))
+        conn.execute(text(f"LOCK TABLE {quoted_tables} IN ACCESS EXCLUSIVE MODE"))
+        used_tables = [row[0] for row in conn.execute(text(find_used_tables))]
+        # replica: 외래 키와 트리거를 잠시 꺼서 지우는 차례를 따지지 않는다(이 트랜잭션 안에서만).
+        conn.execute(text("SET LOCAL session_replication_role = replica"))
+        for name in used_tables:
+            conn.execute(text(f'DELETE FROM "{name}"'))
+        # 번호를 처음으로: 이어지면 id 를 가정하는 시험이 도는 순서에 따라 갈린다.
+        conn.execute(text(
+            "SELECT setval(format('%I.%I', schemaname, sequencename)::regclass, start_value, false) "
+            "FROM pg_sequences WHERE schemaname = 'public' AND last_value IS NOT NULL"
+        ))
+        conn.execute(text("SET LOCAL session_replication_role = origin"))
         for seed_sql in (
             FEATURE_CUTOVER_FENCE_SEED_SQL,
             SECURITY_SIGNING_STATE_SEED_SQL,

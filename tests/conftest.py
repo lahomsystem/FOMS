@@ -129,7 +129,7 @@ def ci_shard_plan(test_paths, total: int, test_counts=None) -> dict[str, int]:
 # --- 큰 시험 줄 서기(2026-11-07, docs/specs/2026-11-07-test-run-speed_SPEC.md §2.1) ------
 # 같은 PC 의 여러 창이 전체 스위트를 겹쳐 돌리면 각자 5배 느려지고 MemoryError 로 죽었다.
 # xdist 일꾼 2개 이상인 실행만 컴퓨터 전체에서 한 번에 하나씩 돈다(윈도 전용, CI 무변화).
-from tests import _big_run_lock  # noqa: E402
+from tests import _big_run_lock, _pg_lane_notice  # noqa: E402
 
 
 @pytest.hookimpl(trylast=True)
@@ -139,6 +139,10 @@ def pytest_configure(config):
 
 def pytest_unconfigure(config):
     _big_run_lock.unconfigure(config)
+
+
+def pytest_terminal_summary(terminalreporter):
+    _pg_lane_notice.terminal_summary(terminalreporter)
 
 
 _TESTS_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -259,7 +263,7 @@ def pytest_collection_modifyitems(config, items):
 # 이 시드 재실행이 이 변경의 핵심이다. create_all 은 순수 DDL 이 아니라 models.py 의
 # after_create 이벤트를 함께 태운다(훅 8 곳 중 3 곳은 execute_if(postgresql) 이라
 # SQLite 에서는 5 곳이 산다). 시드를 다시 넣지 않으면 싱글턴 행(id=1)을 전제로 하는
-# 테스트가 조용히 깨진다 — tests/postgres/conftest.py 가 같은 이유로 TRUNCATE 뒤
+# 테스트가 조용히 깨진다 — tests/postgres/conftest.py 도 같은 이유로 표를 비운 뒤
 # 같은 5 종을 다시 넣는다.
 _SINGLETON_SEED_SQL = (
     FEATURE_CUTOVER_FENCE_SEED_SQL,
@@ -284,8 +288,8 @@ def _reset_database_to_fresh() -> None:
         for table in reversed(Base.metadata.sorted_tables):
             conn.execute(table.delete())
         # AUTOINCREMENT 를 쓰는 테이블이 있으면 카운터도 되돌린다. 그래야 id 를
-        # 가정하는 테스트가 실행 순서에 따라 갈리지 않는다(PG 레인의 RESTART
-        # IDENTITY 와 같은 목적).
+        # 가정하는 테스트가 실행 순서에 따라 갈리지 않는다(PG 레인이 시퀀스를
+        # 되돌리는 것과 같은 목적).
         has_seq = conn.execute(
             text("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")
         ).first()

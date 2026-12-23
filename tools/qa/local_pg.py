@@ -9,13 +9,13 @@ import tempfile
 from pathlib import Path
 
 
-def find_bin() -> Path:
-    """initdb 가 있는 폴더. 여러 판이면 가장 새 판. 없으면 FileNotFoundError."""
-    on_path = shutil.which("initdb")
+def find_bin(version: str | None = None) -> Path:
+    """initdb 가 있는 폴더. 여러 판이면 가장 새 판, `version`("17" 처럼)을 주면 그 판만. 없으면 FileNotFoundError."""
+    on_path = shutil.which("initdb") if version is None else None  # PATH 의 것은 몇 판인지 알 수 없다
     if on_path:
         return Path(on_path).parent
     roots = [Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "PostgreSQL", Path("/usr/lib/postgresql")]
-    found = [p for root in roots for p in root.glob("*/bin") if (p / "initdb").exists() or (p / "initdb.exe").exists()]
+    found = [p for root in roots for p in root.glob(f"{version or '*'}/bin") if (p / "initdb").exists() or (p / "initdb.exe").exists()]
     if not found:
         raise FileNotFoundError("PostgreSQL 프로그램(initdb)을 찾지 못했습니다")
     return max(found, key=lambda p: int(p.parent.name) if p.parent.name.isdigit() else 0)

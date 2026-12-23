@@ -376,7 +376,8 @@ def test_column_check_runs_once_per_process_not_per_request(pg_engine: Engine) -
 
 def test_probe_failure_falls_back_to_the_old_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """확인 쿼리가 실패하면(연결 오류 등) 옛 길이고, 요청은 죽지 않는다."""
-    bad = create_engine("postgresql+" + PG_SQLALCHEMY_DRIVER + "://u:p@127.0.0.1:1/none", poolclass=NullPool)
+    # connect_timeout: 윈도우에서는 닫힌 주소에 붙을 때 기본 한도 130초를 끝까지 기다린다.
+    bad = create_engine("postgresql+" + PG_SQLALCHEMY_DRIVER + "://u:p@127.0.0.1:1/none?connect_timeout=2", poolclass=NullPool)
     try:
         column_mod.set_probe_engine(bad)
         assert column_mod.short_term_column_available() is False
