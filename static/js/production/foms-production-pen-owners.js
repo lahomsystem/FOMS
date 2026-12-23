@@ -124,7 +124,7 @@
     var hit = function (c) {
       return !!c && attr(c, 'data-order-id') === String(orderId) && (opt.key ? attr(c, 'data-key') === opt.key : attr(c, 'data-no') === String(opt.no));
     };
-    return hit(now) ? now : (toArr(root.querySelectorAll('[data-pp-card]')).filter(hit)[0] || null);
+    return hit(now) ? now : (toArr(root.querySelectorAll('[data-pp-card], [data-pp-away]')).filter(hit)[0] || null);
   }
   function penPick(st) {
     if (!st || !st.opener || !st.opener.hasAttribute || !st.opener.hasAttribute('data-pp-note-req')) { return null; }

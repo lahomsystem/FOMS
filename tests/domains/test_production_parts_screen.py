@@ -129,13 +129,13 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
     pane = _first_pane(html)
     block = _parts_block(pane)
 
-    assert block.count("data-pp-card ") == 4 and 'data-key="oa/d0.png"' not in block  # 3 + 2 장 — 내가 담은 d0 은 '내 공정' 탭(11-28)
+    assert block.count("data-pp-card ") == 4 and 'data-key="oa/d0.png"' not in block.split("data-pp-awaybox", 1)[0]  # 3 + 2 장 — 내가 담은 d0 은 '내 공정' 탭(11-28)
     assert all(f'data-pp-view="{view}"' in block for view in ("all", "done"))  # 칸 = 전체 도면 · 완료 둘('내 작업'만 없앰 — 11-28 답 10)
     assert 'data-pp-count="left">2<' in block and 'data-pp-view="need"' not in block and 'data-pp-count="done">1<' in block  # 칸 숫자 = 뺀 뒤 · 남은 = 끝난 장(내 완료 · 남의 기본) 뺌(12-01 답 100)
     assert 'data-pp-act="bulk"' in block and "<span>미정 <span data-pp-count=\"unseen\">1</span>장<span data-pp-all hidden> 모두</span> 기본</span>" in block  # 한 장 = \"미정 1장 기본\"(D6 ① · 12-01 답 100)
-    assert block.count('data-pp-act="basic"') == 1 and block.count('data-pp-act="take"') == 1  # 안 본 장 하나
+    assert block.count('data-pp-act="basic"') == 2 and block.count('data-pp-act="take"') == 1  # 안 본 장 하나 + 박재단이 작업 중인 장의 [기본](2026-12-23)
     assert "<b>박재단 작업\u00a0중</b>" in block and "pp-st-taken" in block and 'data-pp-act="join">재단 같이&nbsp;작업</button>' in block
-    assert "기본 · 박재단" in block and "재단 완료 · 김재단" in block
+    assert "<b>기본</b><small>박재단</small>" in block and "재단 완료 · 김재단" in block
     # 도면 카드 화면은 판만 — 지금 장(줄 목록)은 날짜 탭에(2026-11-29 사장님 "나머지 파트도 반장과 같이 주문 건 리스트")
     assert 'class="fph-pane__now"' not in pane and "data-foms-home-dayrow=" in (date := _first_pane(_get(client, HOME))) and "data-pp-card " not in date
     assert 'class="fph-date has-parts"' in html
@@ -478,7 +478,7 @@ def test_cards_point_images_at_thumb_route_lazily(client, cohort):
     _order("서류", _files("oc", 1, ext="pdf"))
     _login(client, me)
     block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
-    imgs = re.findall(r'<img class="pp-thumb" src="([^"]+)" loading="lazy"', block)
+    imgs = re.findall(r'<img class="pp-thumb" src="([^"]+)" loading="lazy"', block.split("data-pp-awaybox", 1)[0])  # 숨은 묶음(크게 보기에서 넘길 내 장)은 따로
     assert len(imgs) == 4 and f"/erp/production/parts/thumb/{ids['a']}?key=oa/d1.png" in [i.replace("%2F", "/") for i in imgs]  # d0 = 내 공정
     assert 'class="pp-img pp-file" href="/api/files/view/oc/d0.pdf"' in block and "<b>PDF</b>" in block
 

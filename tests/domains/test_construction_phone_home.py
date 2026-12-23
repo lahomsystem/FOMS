@@ -139,11 +139,11 @@ def test_next_day_is_nearest_after_selected_within_week_then_beyond(db) -> None:
     user = _admin()  # 사용자 만들기는 세지 않는다
     result, seen = _count_queries(lambda: _home(user))
     assert result["next"] == {"date": _d(3), "label": "12월 12일(토)", "count": 1}
-    assert len(seen) == 2, seen  # 주간 수 + 고른 날 줄(다음 날은 띠 안에서 찾음)
+    assert len(seen) == 3, seen  # 주간 수 + 고른 날 줄 + 검수 사진(다음 날은 띠 안에서 찾음)
     # 고른 날 뒤 그 주에 집이 없으면 주 밖에서 한 번 더 찾는다
     beyond, seen = _count_queries(lambda: _home(user, selected=_d(3)))
     assert beyond["next"] == {"date": _d(10), "label": "12월 19일(토)", "count": 2}
-    assert len(seen) == 3, seen
+    assert len(seen) == 4, seen
     empty, seen = _count_queries(lambda: _home(user, selected=_d(11)))
     assert empty["next"] is None and empty["cards"] == [] and len(seen) == 2  # 줄 읽기 없음 + 다음 날 찾기
 

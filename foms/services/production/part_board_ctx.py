@@ -24,6 +24,7 @@ from foms.services.production import mark_crew as mc
 from foms.services.production.drawing_notes_read import board_notes
 from foms.services.production.factory_scope import board_factory, scene_on
 from foms.services.production.finish_offer import card_finish, is_inspect_account
+from foms.services.production.inspect_photo_board import BoardPhotos
 from foms.services.production.order_card import is_order_entry, row_files
 from foms.services.production.part_access import VIEW_PART, can_revert_completed, own_parts, part_view_mode, writable_parts
 from foms.services.production.part_card_state import hand_cell, order_block
@@ -131,6 +132,7 @@ def board_ctx(db: Any, user: Any, rows: list[dict[str, Any]], *, mode: str, part
                                    for p in PRODUCTION_PART_KEYS} for row in rows},
         "slots": by_slot,
         "finish": _finish_offers(user, rows, order_marks),
+        "insp": BoardPhotos(db, user, rows),  # 최종 검수 사진(검수 카드를 만들 때만 +1)
     }
 
 

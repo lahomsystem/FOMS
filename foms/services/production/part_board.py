@@ -48,7 +48,7 @@ from foms.services.production.part_board_ctx import fetch_part_marks, index_mark
 from foms.services.production.part_card_crew import card_crew
 from foms.services.production.part_color import card_color, color_rank, color_runs, linked_items as _linked_items
 from foms.services.production.drawing_notes_read import card_note
-from foms.services.production.part_card_state import FINISHED_STATES, claim_notes, inspect_block, order_block, sort_rank
+from foms.services.production.part_card_state import FINISHED_STATES, away_slots, claim_notes, goes_to_mine_tab, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
 from foms.services.production.restart_card import STOP_WORD
 from foms.services.production.change_tag import card_alerts, change_tag, restart_tag
@@ -323,7 +323,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         "replaced": replaced_info(order_id, entry, ctx["current_keys"][order_id], ctx["by_sheet"], part,
                                   file_successor(row.get("structured_data")).get(key, "")),
         **card_note(ctx, order_id, entry, position[1]),  # 펜 기록 note · note_old(2026-11-28 약속 1 — 읽은 사전에서, 쿼리 0)
-        **extra,
+        "insp": ctx["insp"].card(row, entry, part), **extra,
         # '도면 없음' 주문 카드(key @order — 2026-11-28 흐름 §3-5 약속 6): 도면 번호 없음(0/0) · 그림 없음. 그 밖 칸은 보통 카드와 같다
         **({"order_card": True, "no": 0, "of": 0, "is_image": False} if is_order_entry(entry) else {"order_card": False}),
     }
@@ -363,12 +363,6 @@ def bulk_count(cards: list[dict[str, Any]]) -> int:
     return sum(1 for c in cards if c["state"] == "none" and not c.get("order_block") and not c.get("order_card"))
 
 
-def goes_to_mine_tab(card: dict[str, Any], ctx: dict[str, Any]) -> bool:
-    """파트 계정 판에서 뺄 카드 — 내가 담았거나 같이 작업하는 카드(``mine_row``). 그 카드는 '내 공정' 탭에 같은 조각으로 모인다(설계서
-    2026-11-28-production-my-steps-flow 답 2 · 19). 반장 · 관리자 · 읽기 전용 판은 늘 거짓(아무것도 안 빠진다). 내가 끝낸 카드는 판에 남는다."""
-    return bool(ctx["mine"] and card["mine_row"])
-
-
 def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]) -> dict[str, Any]:
     """날짜 한 장의 파트 판 — 카드 · 칸 숫자 · 캡 · 기다림 · 제작 완료 수.
 
@@ -378,14 +372,12 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
         ctx: :func:`build_card` 와 같은 맥락.
 
     Returns:
-        ``{key, cards, hidden, counts, mine_out, orders_total, drawn_orders, wait_rows, no_drawing_rows, wait_count, done_count}``.
+        ``{key, cards, hidden, counts, mine_out, away, orders_total, drawn_orders, wait_rows, no_drawing_rows, wait_count, done_count}``.
         파트 계정 판은 내가 담았거나 같이 작업하는 카드(``mine_row``)를 뺀다 — 그 카드는 '내 공정' 탭에 모인다(설계서
         2026-11-28-production-my-steps-flow 답 2 · 19). 뺀 수 = ``mine_out``, 칸 숫자 · 200장 캡은 뺀 뒤 기준. 반장 · 관리자 · 읽기 전용은 0.
     """
     pane = {**pane, **{k: [r for r in pane.get(k) or [] if not r.get("again")] for k in ("make_rows", "elsewhere_rows", "wait_rows", "done_rows")}}  # 여러 날 주문도 카드는 한 번
-    cards, elsewhere = [], []
-    no_drawing: list[dict[str, Any]] = []
-    mine_out = order_cards = 0
+    cards, elsewhere, out, no_drawing, order_cards = [], [], [], [], 0
     # 2공장(§4-13): 남의 공장 장만 있는 줄(elsewhere_rows)도 카드로 — 남의 공장 카드는 판 뒤 묶음(누름 없음 · 숫자 밖)
     for order_pos, row in enumerate([*(pane.get("make_rows") or []), *(pane.get("elsewhere_rows") or [])]):
         files = group_files(row, ctx["files"][int(row["id"])])  # 날짜 나눔 줄 사본은 그 날 도면만(2026-12-17 §8-2)
@@ -401,9 +393,10 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
                 card["elsewhere"] = elsewhere_info(card, ctx["part"], factory, marks.get((int(row["id"]), entry["key"], ctx["part"])))
                 elsewhere.append(card)
             elif goes_to_mine_tab(card, ctx):  # 내 공장 카드만 뺀다(남의 공장 묶음은 지금 그대로 — 누름 없음)
-                mine_out += 1
+                out.append(card)
             else:
                 cards.append(card)
+    away = away_slots(sort_cards([*cards, *out], ctx["part"], ctx["mine"]), out)
     cards = sort_cards(cards, ctx["part"], ctx["mine"])
     elsewhere = sorted(elsewhere, key=lambda c: (c["order_pos"], c["no"]))
     wait_rows = list(pane.get("wait_rows") or [])
@@ -412,7 +405,8 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
         "cards": cards[:PART_BOARD_CARD_CAP],
         "hidden": max(0, len(cards) - PART_BOARD_CARD_CAP),
         "counts": card_counts(cards),
-        "mine_out": mine_out,
+        "mine_out": len(out),
+        "away": away,
         "bulk": bulk_count(cards),
         "elsewhere": elsewhere[:PART_BOARD_CARD_CAP],
         "elsewhere_head": elsewhere_head(other_factories(ctx["factory"])[0], len(elsewhere)) if elsewhere else "",

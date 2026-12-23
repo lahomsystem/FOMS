@@ -87,7 +87,6 @@
 .pp-img { width: 100%; height: 148px; margin: 0 0 4px; padding: 0; background: #fff; border: 1px solid var(--fph-line); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; color: inherit; text-decoration: none; font: inherit; }
 .pp-img:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
 .pp-thumb { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
-.pp-card.is-done .pp-thumb, .pp-card.is-other .pp-thumb { opacity: .55; }
 /* 그림을 못 받음(원본 없음 404) — 글은 JS 가 넣는다(.pp-broken). 무채색 칸 금지(D52) → 연두 기다림 토큰 */
 .pp-img.is-broken, .pp-vimg.is-broken { background: var(--fph-wait-50); border-color: var(--fph-wait-300); }
 .pp-img.is-broken .pp-thumb, .pp-vimg.is-broken img { display: none; }
@@ -219,6 +218,11 @@
 /* 카드 완료 글 칸(UI 평가 D5, 2026-11-29) — 누를 것 없는 '재단 완료 · 김재단'은 테두리 · 바탕 없이 초록 글만(단추로 알고 누르지 않게).
    키 · 자리는 그대로(카드 키 그대로). [완료 취소] 줄(div.pp-undo-row) · 손 체크 칸(button.pp-hand — 누르면 까닭) · 크게 보기 사본은 그대로 */
 .pp-actbox > span.fph-wi.pp-st-done, .pp-actbox > span.fph-wi.pp-st-done:hover { background: transparent; border-color: transparent; }
+/* 재단만 상자를 둔다(사장님 2026-12-23 "목업대로 초록 상자") — 첫 줄 '재단 완료', 둘째 줄 끝낸 사람 · 기본 누른 사람 */
+.pp-actbox > span.fph-wi.pp-donebox, .pp-actbox > span.fph-wi.pp-donebox:hover { justify-content: flex-start; padding: 4px 4px 4px 12px; text-align: left; background: var(--fph-done-50); border-color: var(--fph-done-300); }
+.pp-actbox > span.fph-wi.pp-donebox > span { min-width: 0; text-align: left; line-height: 1.25; word-break: keep-all; }
+.pp-donebox .pp-who { display: block; }
+.pp-donebox .pp-sep { display: none; }
 /* 단추가 된 칸(남의 담당 · 막힌 칸 · 손 체크) — 브라우저 단추 글꼴 · 폭을 칸 꼴로. 특이도를 낮게(0,1,1) 둬 아래 상태 칸 가운데 맞춤이 이긴다 */
 button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: left; }
 /* 막힌 칸 셋(설계서 2026-11-23 §4-6) — 누르면 까닭 말풍선(.pp-why)이라 button[aria-disabled="true"]. 터치 뒤 남는 :hover 색 되돌림(F5) */
@@ -265,6 +269,10 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-grid.is-need .fph-dr__nm { white-space: normal; }
 /* 큰 [재단 완료]는 카드 바닥에(시안 f61) — 글 줄(이름 · 품목 · 바뀐 도면 · 다른 파트, 많아야 넷) 아래 남는 칸(1fr)의 맨 아래 */
 .pp-grid.is-need .pp-actbox { grid-row: 5; align-self: end; }
+/* 최종 검수 사진 줄이 있는 카드(검수) — 사진 줄이 바닥에 붙고 단추는 그 아래 한 줄 */
+.pp-grid.is-need .pp-card:has(> .pp-insp) { grid-template-rows: repeat(4, min-content) 1fr min-content; }
+.pp-grid.is-need .pp-card > .pp-insp { grid-row: 5; align-self: end; }
+.pp-grid.is-need .pp-card:has(> .pp-insp) > .pp-actbox { grid-row: 6; }
 /* 엣지 카드(색 이름표가 있는 카드) — 이름표는 맨 위 한 줄 전체(그림 위, 날짜 판 카드와 같은 자리), 그림 · 글 줄 · 단추는 한 줄씩 내려간다 */
 .pp-grid.is-need .pp-card:has(> .pp-colorhd) { grid-template-rows: repeat(5, min-content) 1fr; }
 .pp-grid.is-need .pp-card > .pp-colorhd { grid-column: 1 / -1; grid-row: 1; }
@@ -290,6 +298,11 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-vimg img { transform-origin: center center; -webkit-touch-callout: none; -webkit-user-drag: none; }
 .pp-vimg.is-zoomed { cursor: grab; }
 .pp-vimg.is-anim img { transition: transform 0.22s ease; }
+/* 옆으로 넘기기(2026-12-23, parts-swipe.js) — 고객이 바뀌면 이름표를 1초쯤, 새 그림이 뜨기 전에는 앞 도면을 감춘다 */
+.pp-vimg img.is-wait { opacity: 0; }
+.pp-vflash { position: absolute; left: 50%; top: 84px; z-index: 3; transform: translateX(-50%); padding: 10px 24px; border-radius: 999px; background: var(--fph-brand); color: #fff; font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; }
+.pp-vflash.is-on { animation: pp-vflash 1.4s ease-out; }
+@keyframes pp-vflash { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
 .pp-vbot { min-height: 92px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; padding: 10px 16px; background: var(--fph-surface); border-top: 1px solid var(--fph-line); }
 .pp-nav { min-width: 64px; font-size: calc(20px * var(--foms-fs, 1)); }
 .pp-nav:disabled { opacity: .4; }
@@ -331,6 +344,8 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 /* 크게 보기의 [<파트> 완료]도 옆 단추와 같은 키 · 글(C59) — 카드의 짝 글(18px) · 반장 칸 키(72px)가 이 줄까지 따라와 단추마다 달랐다 */
 .foms-prod-home .pp-vact .pp-fin.fph-qr__done { min-height: 56px; font-size: calc(22px * var(--foms-fs, 1)); }
 .pp-vact .fph-wi { width: auto; min-width: 200px; min-height: 56px; padding: 0 18px; }
+.pp-vact .pp-st-basic .pp-held__who { flex-direction: row; align-items: baseline; gap: .3em; } /* 크게 보기 '기본 이시영' 한 줄(시안 5) */
+.pp-vact .fph-wi.pp-st-basic .pp-held__who small { font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
 
 /* ── 확인 창 — 진짜 .foms-prod-change-modal 위에 글자 · 단추 크기와 실행 단추 색만(장갑 손: 60px) ── */
 .foms-prod-home .pp-modal .foms-prod-change-modal__dialog { max-width: 640px; }
@@ -394,6 +409,10 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
    남의 작업 칸 + [같이 작업] 짝: 이름 칸 : 단추 = 1.4 : 1(지금 짝 1 : 1.4 의 반대), 이름 글은 두 줄까지 낱말에서 꺾음("작업 중" · "외 1"은
    서버가 붙인 칸 없는 띄어쓰기로 안 쪼개짐). 카드 상태 글(완료 · "재단 1/2 완료 · 김재단 작업 중")은 이름이 길면 다음 줄로(잘리지 않게).
    [담당 바꾸기] 사람 고르기(둘 이상) = 두 칸, 고른 사람은 담당 바꾸기 색(분홍 짙게). 토큰은 새로 안 만든다(무채색 없음). */
+.pp-two.pp-two--join.is-three { grid-template-columns: minmax(0, 1.2fr) minmax(0, .6fr) minmax(0, 1fr); } /* 재단 — 남이 작업 중이어도 [기본](2026-12-23) */
+.pp-undo-row > .pp-pair { display: inline-flex; gap: 6px; flex-shrink: 0; overflow: visible; }
+.pp-basicby { font-weight: 700; }
+span.fph-wi.pp-held:active { background: var(--fph-basic-50); }
 .pp-two.pp-two--join { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } /* 11-27 1.4 → 1.2 — [<파트> 같이 작업]이 100% 에서 한 줄 */
 /* [<파트> 시작 취소] · [<파트> 같이 작업](사장님 2026-11-27 "둘 다 파트 이름") — 1280×720 글자 100 · 120 · 150% 에서 재서 맞춤:
    내 작업 한 층 = 흐름 칸 — [시작 취소]는 제 글 폭(안 여백 8 → 4), [<파트> 완료]는 나머지(제 글 폭 아래로 안 줄어듦)라 세 배율 모두 한 줄.
@@ -584,3 +603,33 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 }
 /* [도면 수정 요청] 창 폭은 글자 배율을 따른다(C04 — 640px 고정이라 150% 에서 사진 칸이 첫 화면 밖). 화면 폭(배율로 나눈) − 32px 까지 */
 .foms-prod-home .pp-modal.pp-rq .foms-prod-change-modal__dialog { max-width: min(calc(640px * var(--foms-fs, 1)), calc(100vw / var(--foms-ui-zoom, 1) - 32px)); }
+
+/* ── 최종 검수 사진(설계서 2026-12-23, 시안 production-inspect-photos.html 375~396줄) — 카드 사진 줄 · 올리기 창 · [검수 완료] 창의 사진 칸 ── */
+.pp-insp { display: flex; align-items: center; gap: 6px; min-height: 52px; margin-top: 8px; }
+.pp-insp[hidden], .pp-insw[hidden] { display: none; }
+.pp-insp__th { position: relative; flex: none; width: 52px; height: 52px; padding: 0; overflow: hidden; border: 1px solid var(--fph-line); border-radius: 8px; background: #fff; cursor: pointer; }
+.pp-insp__th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-insp__more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 23 28 / .62); color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-home .pp-insp__add { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding-inline: 8px; font-size: calc(15px * var(--foms-fs, 1)); white-space: nowrap; }
+.pp-insp svg, .pp-insw svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-insw { padding: 4px 20px 14px; }
+.pp-insw__h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 6px 0 8px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-insw__h small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 500; color: var(--fph-text2); }
+.pp-insw__pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pp-insw__pick label { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; margin: 0; border: 1px solid var(--fph-brand); border-radius: 10px; background: var(--fph-brand-50); color: var(--fph-brand-dark); font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; }
+.pp-insw__pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pp-insw__pick label:focus-within { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.pp-insw__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.pp-insw__ph { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--fph-bg); }
+.pp-insw__ph > button:first-child { display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.pp-insw__ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-insw__x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pp-insw__x span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(20 23 28 / .78); color: #fff; font-size: calc(19px * var(--foms-fs, 1)); line-height: 1; }
+.pp-insw__new { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: var(--fph-brand); color: #fff; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-insw__none { margin: 12px 0 0; padding: 16px; border: 1px dashed var(--fph-line2); border-radius: 10px; text-align: center; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fph-text2); }
+.pp-modal [data-pp-insp-save][aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.foms-prod-home .pp-modal .pp-mgo--del { border-color: #b42318; background: #b42318; color: #fff; }
+/* [검수 완료] 창은 시안처럼 도면 줄 · 사진 칸만(담당 띠 · 장수는 숨기고, 늦어서 거절된 때만 '지금: …' 띠를 보인다) */
+.pp-modal.is-insp:not(.is-lost) .foms-prod-change-modal__alert, .pp-modal.is-insp .foms-prod-change-modal__count { display: none; }
+.pp-modal.is-insp.is-lost .pp-insw { display: none; }
+.foms-prod-home .pp-modal.pp-insdel { z-index: 1095; } /* 사진 크게 보기(1090) 위 */

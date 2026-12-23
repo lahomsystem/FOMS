@@ -196,6 +196,8 @@ def translate_event_type_to_korean(event_type: str | None) -> str:
         "PRODUCTION_HOLD_TOGGLED": "제작 보류 변경",
         "PRODUCTION_DRAWING_NOTE_SAVED": "생산 기록 저장",  # 도면 펜 기록(2026-11-28 §8)
         "PRODUCTION_DRAWING_NOTE_DELETED": "생산 기록 지움",
+        "PRODUCTION_INSPECT_PHOTO_ADDED": "검수 사진 저장",
+        "PRODUCTION_INSPECT_PHOTO_DELETED": "검수 사진 지움",
         "PRODUCTION_MATERIAL_SAVED": "자재 입력",  # 도면별 자재 입력(2026-12-17)
         "ORDER_HELD": "주문 보류",
         "ORDER_HOLD_RELEASED": "주문 보류 해제",

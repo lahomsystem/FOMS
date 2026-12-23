@@ -7,6 +7,7 @@
 * 감사 글: 같이 작업 "재단 같이 작업 (이시영 → 이시영 · 김재단)" · 넘김 "재단 같이 작업 (먼저 시작: 이시영)" · 시작 취소
   "재단 시작 취소 (이시영)" · 반장이 남의 시작 취소 "재단 시작 취소 (김재단, 박반장)" · 담당 바꾸기 "재단 담당 바꿈 (박엣지 → 김민준)"
   (K1 그대로) · 반장 · 관리자가 남에게 준 담당 바꾸기 "재단 담당 바꿈 (김재단 → 오재단, 박반장)"(2026-11-28 흐름 셋 §1-5).
+  재단 기본인 장에 같이 작업 "재단 같이 작업 (기본 이시영 → 김재단)" · 작업 중인 장에 기본 "재단 기본 (작업 중: 김재단)"(2026-12-23).
   덮어쓰기 꼬리는 관리자 "(관리자 덮어쓰기)", 반장 "(대신 처리)".
 * 이벤트 payload: 지금 칸(key · part · from · to · action · override · sheet_id · by_name …) + 목록 전후(``holders_before`` ·
   ``holders_after``) · 대상(``target_name``) · 넘김 표지(``joined_late``) · 담당 바꾸기에서 받은 사람(``to_user_id`` · ``to_name``).
@@ -26,6 +27,7 @@ from foms.services.production.part_constants import (
     basic_word,
 )
 from foms.services.production.part_mark_rules import (
+    ACTION_BASIC,
     ACTION_JOIN,
     ACTION_RELEASE,
     ACTION_REMOVE,
@@ -124,6 +126,8 @@ def event_payload(entry: dict[str, Any], before: MarkSnapshot, *, part: str, tar
         payload["target_name"] = decision.target_name
     if decision is not None and decision.joined_late:
         payload["joined_late"] = True
+    if before.basic is not None and action != ACTION_BASIC:  # 재단 기본인 장 — 기본 누른 사람(작업과 같이 남는다, 2026-12-23)
+        payload["basic_name"] = before.basic["name"]
     return payload
 
 
@@ -185,7 +189,10 @@ def mark_note(part: str, action: str, before: MarkSnapshot, target: str, crew_af
     if action == ACTION_JOIN:
         if decision is not None and decision.joined_late:
             return f"{label} 같이 작업 (먼저 시작: {_who(mc.names(before.crew))})"
-        return f"{label} 같이 작업 ({_who(mc.names(before.crew))} → {_who(mc.names(after))})"
+        were = mc.names(before.crew) or ([f"기본 {before.basic['name'] or NO_HOLDER}"] if before.basic is not None else [])
+        return f"{label} 같이 작업 ({_who(were)} → {_who(mc.names(after))})"
+    if action == ACTION_BASIC and after:
+        return f"{label} {basic_word(part)} (작업 중: {_who(mc.names(after))})"
     if action == ACTION_RELEASE:
         who = decision.target_name if decision is not None and decision.target_name else before.picked_by_name
         note = f"{label} 시작 취소 ({who or NO_HOLDER})"

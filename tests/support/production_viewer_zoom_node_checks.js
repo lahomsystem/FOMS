@@ -53,6 +53,7 @@ let stageRect = Object.assign({ left: 0, top: 0, width: 800, height: 600 }, want
 const base = Object.assign({ w: 800, h: 400 }, want.base || {});
 const calls = { gv: [], open: [] };
 const winListeners = {};
+let timers = null;
 const document = {
   body, querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s),
   createElement: (t) => deep(D.makeEl(t.toLowerCase())),
@@ -62,7 +63,7 @@ const document = {
 const ctx = {
   console, JSON, Math, Object, Array, String, Number, Boolean, Error, isNaN, Promise, document,
   Date: { now: () => clock },
-  setTimeout: () => 0, clearTimeout: () => {},
+  setTimeout: (f) => { if (timers) { timers.push(f); } return 0; }, clearTimeout: () => {}, // 장 넘김(step) 동안 건 것만 바로 돌린다
   fomsUiZoom: () => uiZoom,
   GlobalImageViewer: { open: (files, i) => calls.gv.push({ files, i }) },
   open: (url, target) => { calls.open.push({ url, target }); return null; },
@@ -94,7 +95,7 @@ img.getBoundingClientRect = () => {
 };
 
 vm.createContext(ctx);
-['parts-viewer', 'parts-zoom'].concat(want.request ? ['drawing-request'] : []).forEach((n) => {
+['parts-viewer', 'parts-swipe', 'parts-zoom'].concat(want.request ? ['drawing-request'] : []).forEach((n) => {
   const f = path.join(root, 'static/js/production/foms-production-' + n + '.js');
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
 });
@@ -164,7 +165,11 @@ for (const s of want.steps) {
     const ev = D.dispatch(s.type === 'mousedown' ? stage : body, s.type, { clientX: s.x, clientY: s.y, button: 0 });
     out.push(snap({ do: 'mouse', prevented: ev.defaultPrevented }));
   } else if (s.do === 'step') {
+    timers = [];
     D.dispatch(viewer.querySelector('[data-pp-v-step="' + s.by + '"]'), 'click');
+    const run = timers;
+    timers = null;
+    run.forEach((f) => f()); // 미끄러지는 0.15초(parts-swipe.js)를 지난 모습
     out.push(snap({ do: 'step' }));
   } else if (s.do === 'close') {
     D.dispatch(viewer.querySelector('[data-pp-v-close]'), 'click');

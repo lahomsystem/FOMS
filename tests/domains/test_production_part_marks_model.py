@@ -33,6 +33,8 @@ HANDOVER_MIGRATION_PATH = ROOT / "migrations" / "versions" / "prodpart_01_handov
 HOLDERS_MIGRATION_PATH = ROOT / "migrations" / "versions" / "prodpart_02_holders.py"
 #: BASIC 제약을 재단만 → 재단 · 조립만으로 바꾼 마이그레이션(2026-11-28 조립 없음) — 지금 모델의 그 제약 이름 · 글은 여기 것과 같다.
 BASIC_PARTS_MIGRATION_PATH = ROOT / "migrations" / "versions" / "prodpart_03_basic_parts.py"
+#: 기본을 누른 사람 칸(2026-12-23 기본 옆 같이 작업) — 칸만 더한다.
+BASIC_BY_MIGRATION_PATH = ROOT / "migrations" / "versions" / "prodpart_04_basic_by.py"
 
 
 def _order_kwargs() -> dict:
@@ -202,7 +204,8 @@ def test_order_fk_is_cascade_so_delete_retention_accepts_it():
 def test_user_fks_are_set_null():
     table = ProductionPartMark.__table__
     user_fks = {fk.parent.name: (fk.ondelete or "").upper() for fk in table.foreign_keys if fk.column.table.name == "users"}
-    assert user_fks == {"picked_by_user_id": "SET NULL", "done_by_user_id": "SET NULL", "updated_by_user_id": "SET NULL"}
+    assert user_fks == {"picked_by_user_id": "SET NULL", "done_by_user_id": "SET NULL", "updated_by_user_id": "SET NULL",
+                        "basic_by_user_id": "SET NULL"}
 
 
 # --------------------------------------------------------------------------- #
@@ -347,7 +350,7 @@ def test_migration_columns_match_model_columns():
     """새 표 칸 이름 · NULL 여부가 models 와 같다(PG 왕복 지문이 보는 축의 SQLite 쪽 선검사). 표의 칸은 표를 만든
     ``prodpart_00`` 이나 칸을 더한 ``prodpart_01_handover`` · ``prodpart_02_holders`` 중 한 곳에 꼭 있다."""
     source = "".join(path.read_text(encoding="utf-8")
-                     for path in (MIGRATION_PATH, HANDOVER_MIGRATION_PATH, HOLDERS_MIGRATION_PATH))
+                     for path in (MIGRATION_PATH, HANDOVER_MIGRATION_PATH, HOLDERS_MIGRATION_PATH, BASIC_BY_MIGRATION_PATH))
     for column in ProductionPartMark.__table__.columns:
         assert f"'{column.name}'" in source, column.name
     assert "op.add_column('users', sa.Column('production_part', sa.String(length=16), nullable=True))" in source

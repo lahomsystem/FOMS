@@ -25,7 +25,7 @@ JS = ROOT / "static/js/production"
 TPL = ROOT / "templates/production/partials"
 CSS = ROOT / "static/css/contexts/production/parts.css"
 PARTS = (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))  # 엣지는 보기만 하는 공정(2026-12-10) — 누르는 단추가 없다
-PIN = "20261210ev"  # parts-claim — 11-29 q: 반장 · 관리자 자기 카드는 이름 칸(시뮬 ③)
+PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · parts-claim — 11-29 q: 반장 · 관리자 자기 카드는 이름 칸(시뮬 ③)
 
 
 def _press(client, who, order, j, part, action, seen, **extra):
@@ -150,7 +150,7 @@ def test_css_fits_longer_words_without_new_font_sizes_and_pins():
     rule = ".pp-two.is-mine > .pp-release, .pp-two--join > .foms-prod-home__btn { padding: 0 4px; white-space: normal; word-break: keep-all;"
     assert rule in css and "font-size" not in css[css.index(rule):css.index("\n", css.index(rule))]  # 글자 크기는 그대로
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts", "20261217b"), ("parts-claim", PIN), ("parts-modal", "20261203r")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"가 parts · modal 을 한 번씩 더
+    for name, pin in (("parts", "20261223b"), ("parts-claim", PIN), ("parts-modal", "20261223b")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"가 parts · modal 을 한 번씩 더
         assert f"foms-production-{name}.js') }}}}?v={pin}" in scripts, name
-    assert "foms-production-parts-crew.js') }}?v=20261203r" in scripts  # 11-27 [<파트> 시작] 진하게 · 11-28 [담당 바꾸기 ›] 다음 창 · x 반장 미정 칸 시작만
-    assert "parts.css') }}?v=20261219b" in (TPL / "home_styles.html").read_text(encoding="utf-8")  # 11-28 "누구에게 줄까요?" 사람 칸 굴림 · x 바로 완료 글
+    assert "foms-production-parts-crew.js') }}?v=20261223c" in scripts  # 11-27 [<파트> 시작] 진하게 · 11-28 [담당 바꾸기 ›] 다음 창 · x 반장 미정 칸 시작만
+    assert "parts.css') }}?v=20261223c" in (TPL / "home_styles.html").read_text(encoding="utf-8")  # 11-28 "누구에게 줄까요?" 사람 칸 굴림 · x 바로 완료 글

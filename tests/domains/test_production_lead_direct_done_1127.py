@@ -248,7 +248,8 @@ def test_done_card_reads_lead_name_on_every_board(client, cohort):
     lead = _act(_card(_page(client, _lead(), CUT_ADMIN), order.keys[0]))
     assert '<span class="fph-wi pp-act pp-st-done pp-not-done">재단 완료 · 박반장</span>' in lead and 'data-pp-act="undo"' in lead
     part = _act(_card(_page(client, make_user("이시영", part="cut")), order.keys[0]))
-    assert "재단 완료 · 박반장" in part and "<button" not in part  # 파트 계정은 남의 완료를 못 되돌림(지금 그대로)
+    # 남이 끝낸 재단은 초록 상자 두 줄(사장님 2026-12-23) — 점은 화면에서만 숨김
+    assert '재단 완료<span class="pp-who"><span class="pp-sep"> · </span>박반장</span>' in part and "<button" not in part  # 파트 계정은 남의 완료를 못 되돌림(지금 그대로)
 
 
 # --------------------------------------------------------------------------- #
@@ -355,8 +356,8 @@ def test_source_contract_one_drawing_at_a_time():
         assert len((JS / f).read_text(encoding="utf-8").splitlines()) <= 300, f
 
 
-@pytest.mark.parametrize("name,pin", [("parts", "20261217b"), ("parts-claim", "20261210ev"), ("parts-modal", "20261203r"),
-                                      ("parts-crew", "20261203r")])  # modal · crew = 11-28 흐름 x: 반장 미정 칸 시작만 · 창 안 바로 완료
+@pytest.mark.parametrize("name,pin", [("parts", "20261223b"), ("parts-claim", "20261223a"), ("parts-modal", "20261223b"),
+                                      ("parts-crew", "20261223c")])  # modal · crew = 11-28 흐름 x: 반장 미정 칸 시작만 · 창 안 바로 완료
 def test_pins_bumped(name, pin):
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in tpl

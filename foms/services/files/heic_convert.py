@@ -22,21 +22,26 @@ MAX_PIXELS = 80_000_000
 #: 우리 직원 화면이 올리기 전에 사진을 줄이는 규격(static/js/runtime/upload-progress.js compressImageFile · 품질 0.8)과 같게.
 LONG_SIDE = 1920
 JPEG_QUALITY = 80
+FULL_SIZE_QUALITY = 92
 ERR_OPEN = "HEIC 사진을 열지 못했습니다. jpg 로 바꿔 올려 주세요."
 ERR_PIXELS = "사진이 너무 큽니다. 크기를 줄여 올려 주세요."
 
 
-def heic_to_jpeg(data: bytes) -> bytes:
-    """HEIC 바이트 → JPEG 바이트(긴 변 1920px · 품질 80, 방향은 HEIC 정보대로). 못 열면 ``ValueError``(사용자 문구)."""
+def heic_to_jpeg(data: bytes, full_size: bool = False) -> bytes:
+    """HEIC 바이트 → JPEG 바이트(긴 변 1920px · 품질 80, 방향은 HEIC 정보대로). 못 열면 ``ValueError``(사용자 문구).
+
+    ``full_size`` 면 크기를 줄이지 않고 품질 92로 저장한다(최종 검수 사진 — 하자를 크게 봐야 한다).
+    """
     if not data or not pillow_heif.is_supported(data):
         raise ValueError(ERR_OPEN)
     heif = pillow_heif.open_heif(data, convert_hdr_to_8bit=True)
     if heif.size[0] * heif.size[1] > MAX_PIXELS:
         raise ValueError(ERR_PIXELS)
     image = heif.to_pillow().convert("RGB")
-    image.thumbnail((LONG_SIDE, LONG_SIDE))  # 우리 화면 사진 줄이기와 같은 규격(긴 변 1920px · 품질 80)
+    if not full_size:
+        image.thumbnail((LONG_SIDE, LONG_SIDE))  # 우리 화면 사진 줄이기와 같은 규격(긴 변 1920px · 품질 80)
     out = io.BytesIO()
-    image.save(out, "JPEG", quality=JPEG_QUALITY, optimize=True)
+    image.save(out, "JPEG", quality=FULL_SIZE_QUALITY if full_size else JPEG_QUALITY, optimize=True)
     return out.getvalue()
 
 
@@ -46,8 +51,22 @@ def jpeg_if_heic(file: Any) -> tuple[Any, Optional[str]]:
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in HEIC_EXTS:
         return file, None
+    return _converted(file, name)
+
+
+def full_size_jpeg_if_heic(file: Any) -> tuple[Any, Optional[str]]:
+    """:func:`jpeg_if_heic` 와 같되 크기를 줄이지 않고, 이름이 아니라 내용으로 HEIC 인지 본다(이름이 ``.jpg`` 인 HEIC 도 온다)."""
+    file.stream.seek(0)
+    is_heic = pillow_heif.is_supported(file.stream.read(64))
+    file.stream.seek(0)
+    if not is_heic:
+        return file, None
+    return _converted(file, str(getattr(file, "filename", "") or "photo"), True)
+
+
+def _converted(file: Any, name: str, *full_size: bool) -> tuple[Any, Optional[str]]:
     try:
-        data = run_cpu(heic_to_jpeg, file.read())  # 변환은 web 의 다른 요청을 멈추지 않게 옆 스레드에서
+        data = run_cpu(heic_to_jpeg, file.read(), *full_size)  # 변환은 web 의 다른 요청을 멈추지 않게 옆 스레드에서
     except ValueError as exc:
         return file, str(exc)
     except Exception:  # noqa: BLE001 - 깨진 HEIC 는 사용자 문구로 돌려주고 기록만 남긴다

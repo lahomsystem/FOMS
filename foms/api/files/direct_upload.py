@@ -35,6 +35,7 @@ from foms.services.files.drawing_upload_guard import ACK_FIELD as DRAWING_ACK_FI
 from foms.services.files.upload_policy import DIRECT_UPLOAD_ALLOWED_CONTENT_TYPES
 from db import get_db
 from foms.services.order_attachment_heic import is_heic_filename, schedule_order_attachment_post_upload
+from foms.services.production.inspect_photos import is_inspect_photo_key
 from foms.services.storage import get_storage
 from models import Order, OrderAttachment
 
@@ -249,6 +250,8 @@ def api_order_attachments_complete(order_id):
         order = db.query(Order).filter(Order.id == order_id).first()
         if not order:
             return jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404
+        if is_inspect_photo_key(db, key):  # 첨부로 등록하면 첨부 지우기로 검수 사진 파일을 없앨 수 있게 된다
+            return jsonify({"success": False, "message": "검수 사진은 첨부로 등록할 수 없습니다."}), 400
         blocked = drawing_final_ack_block(_current_user(), order, key_category, data.get(DRAWING_ACK_FIELD))
         if blocked:
             return jsonify(blocked[0]), blocked[1]

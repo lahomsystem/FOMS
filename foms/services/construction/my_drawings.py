@@ -10,7 +10,7 @@
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from foms.services.construction_dashboard_display import _preview_item_from_file_entry
 from foms.services.erp_shipment_settings import current_separate_map
@@ -18,7 +18,7 @@ from foms.services.orders.drawing_confirm_partial import file_item_uids, item_re
 from foms.services.shipment.item_workers import day_item_names, norm_name
 from foms.services.shipment_dashboard_helpers import visible_items_for_dates
 
-__all__ = ["my_item_refs", "other_people_drawing_views"]
+__all__ = ["my_item_refs", "other_people_drawing_keys", "other_people_drawing_views"]
 
 
 def _my_names(user: Any) -> set[str]:
@@ -40,6 +40,25 @@ def my_item_refs(order: Any, user: Any, day: str) -> set[str]:
     return refs
 
 
+def _others(order: Any, user: Any, day: str, files: Iterable[Any]) -> list[dict[str, Any]]:
+    """도면 묶음 가운데 다른 사람 품목이거나 그날이 아닌 품목에만 이어진 장."""
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    mine = my_item_refs(order, user, day)
+    if not mine:
+        return []
+    out = []
+    for entry in files:
+        refs = file_item_uids(sd, entry) if isinstance(entry, dict) else ()
+        if refs and not mine.intersection(refs):
+            out.append(entry)
+    return out
+
+
+def other_people_drawing_keys(order: Any, user: Any, day: str, files: Iterable[dict[str, Any]]) -> set[str]:
+    """뺄 도면의 key — :func:`other_people_drawing_views` 와 같은 판정(최종 검수 사진도 도면과 같이 가린다)."""
+    return {entry["key"] for entry in _others(order, user, day, files) if entry.get("key")}
+
+
 def other_people_drawing_views(order: Any, user: Any, day: str) -> set[str]:
     """뺄 도면의 크게 보기 주소 — 다른 사람 품목이거나 그날이 아닌 품목에만 이어진 장.
 
@@ -52,16 +71,8 @@ def other_people_drawing_views(order: Any, user: Any, day: str) -> set[str]:
     files = sd.get("drawing_current_files")
     if not day or not isinstance(files, list) or not files:
         return set()
-    mine = my_item_refs(order, user, day)
-    if not mine:
-        return set()
     hidden: set[str] = set()
-    for entry in files:
-        if not isinstance(entry, dict):
-            continue
-        refs = file_item_uids(sd, entry)
-        if not refs or mine.intersection(refs):
-            continue
+    for entry in _others(order, user, day, files):
         preview = _preview_item_from_file_entry(entry)
         if preview and preview.get("view"):
             hidden.add(preview["view"])

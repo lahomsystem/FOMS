@@ -27,6 +27,8 @@ from foms.services.erp_quest_display import load_assignee_user_map
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.orders.board_state_display import production_run_ids_for
 from foms.services.orders.schedule_row_kind import row_as_visit_too
+from foms.services.production import inspect_photos
+from foms.services.production.inspect_photo_field import field_view
 from foms.services.partners.payments import unpaid_order_ids
 from foms.services.partners.schedule_request import request_text, wish_day_request
 from foms.services.auth.freelancer_lists import is_list_freelancer
@@ -225,14 +227,17 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     time = row_time_text(order)
     unpaid = bool(getattr(order, 'partner_org_id', None)) and order.id in unpaid_order_ids(db, [order.id])
     installer = _is_installer(user)
+    product = _product_names(items) or (strip_product_w_filter(order.product or '') or '')
+    photos = inspect_photos.rows_by_order(db, [order.id]).get(order.id, [])
     return {
         'installer': installer,
+        'insp': field_view(order, photos, user=user, day=target_date or '', product=product),  # 공장 검수 사진(쿼리 1번)
         'day': day_label(target_date, today) if target_date else None, 'date': target_date or '',
         'orderer': card.get('orderer_name') or '',
         'urgent': bool((card.get('alerts') or {}).get('urgent')),
         'unpaid': unpaid,
         'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
-        'product': _product_names(items) or (strip_product_w_filter(order.product or '') or ''),
+        'product': product,
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
         **_people(card, sd, shipment, items, is_as, target_date),
         # 이름 옆 '외주 시공' 배지는 뺀다 — 담당 칸 '외주 …' 이름 · 상차 칸 '외주' 표가 이미 알려 준다(사장님 2026-12-14 "외주시공 뱃지가 필요없지").

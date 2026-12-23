@@ -111,6 +111,7 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
         monkeypatch.setenv("DATABASE_URL", migration_chain_url.render_as_string(hide_password=False))
         config = _alembic_config()
         command.stamp(config, "head")
+        command.downgrade(config, "proddefect_01_board")  # 뒤 마이그레이션은 먼저 내린다 — 이 칸 왕복만 본다
         before = _column_fingerprint(engine)
         with engine.connect() as conn:
             assert TABLE in tables(conn) and NAMES | INDEXES <= names(conn)
@@ -119,15 +120,7 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
         during = _column_fingerprint(engine)
         with engine.begin() as conn:
             assert TABLE not in tables(conn)
-            # 다른 칸은 그대로 — 뒤 마이그레이션(prodlang_01 의 계정 언어 칸 · instpay_00 의 설치 시공비 표 셋 ·
-            # csagent_09 의 사례 지식 칸 · aistaff_01 의 채점 까닭 칸 셋 · remake_00 의 재시공 상태 칸 · asinst_01 의 AS 담당 칸 · askind_01 의 AS 첨부 종류 칸 · dayoff_01 의 휴무 신청 표 · notiffacts_01 의 알림 사실 칸 · prodmat_00 의 자재 표 셋 · notifoff_01 의 끈 알림 칸 · prodpen_02 의 펜 기록 주인 칸 둘 · menuchoice_01 의 보이는 메뉴 칸)은 같이 내려갔다가 아래 head 올림에서 돌아온다
-            later = ({k for k in before if k[0].startswith("installer_pay_") or k[0] == "installer_dayoff_requests" or k[0].startswith("production_material")}
-                     | {("users", "production_lang"), ("cs_agent_turns", "knowledge_link"), ("orders", "remake_status"), ("users", "as_installer"),
-                        ("order_attachments", "as_kind"), ("notifications", "facts"),
-                        ("users", "notification_off"), ("production_drawing_notes", "owner_user_id"),
-                        ("production_drawing_notes", "owner_name"), ("users", "menu_choice")}
-                     | {("ai_staff_eval_marks", c) for c in ("judge_why", "judge_votes", "tries")})
-            assert set(before) - set(during) == {k for k in before if k[0] == TABLE} | later
+            assert set(before) - set(during) == {k for k in before if k[0] == TABLE}  # 다른 칸은 그대로
             meta = Base.metadata.tables  # Core insert = 칸 기본값(파이썬 쪽)을 채운다
             oid = conn.execute(meta["orders"].insert().values(
                 received_date="2026-12-01", customer_name="정하늘", phone="010-0000-0000", address="가짜시", product="가짜장",
@@ -136,12 +129,13 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
                 order_id=oid, event_type="PRODUCTION_DEFECT_REPORTED", created_at=AT,
                 payload={"reason": "가공 오류", "domain": "PRODUCTION_DOMAIN"}))
 
-        command.upgrade(config, "head")
+        command.upgrade(config, "proddefect_01_board")
         assert _column_fingerprint(engine) == before  # create_all 과 같은 꼴 · NULL · 기본값
         with engine.connect() as conn:
             assert NAMES | INDEXES <= names(conn)
             got = conn.execute(text(f"SELECT reason, customer_name, reported_at FROM {TABLE} WHERE order_id = :o"), {"o": oid}).one()
             assert tuple(got) == ("가공 오류", "정하늘", AT)  # JSONB 내용에서 사유를 옮겼다
+        command.upgrade(config, "head")  # 같은 DB 를 쓰는 다른 왕복 시험을 위해 머리로 되돌려 둔다
     finally:
         engine.dispose()
 

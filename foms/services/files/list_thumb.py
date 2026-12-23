@@ -116,6 +116,15 @@ def list_thumb_key(key: str, size: int = LIST_THUMB_LONG_EDGE) -> str:
     return posixpath.join(folder, thumb) if folder else thumb
 
 
+def list_thumb_source_key(key: str) -> str | None:
+    """작은 그림 저장 key → 원본 key(:func:`list_thumb_key` 의 반대). 작은 그림 key 가 아니면 None."""
+    folder, name = posixpath.split(key)
+    for prefix in LIST_THUMB_SIZES.values():
+        if name.startswith(prefix) and name.endswith(".jpg"):
+            return posixpath.join(folder, name[len(prefix):-len(".jpg")])
+    return None
+
+
 def list_thumb_sibling_keys(key: str) -> list[str]:
     """원본 key 의 모든 크기 형제 저장 key(320 · 640 순) — 원본을 지울 때 같이 지운다."""
     return [list_thumb_key(key, size) for size in LIST_THUMB_SIZES]

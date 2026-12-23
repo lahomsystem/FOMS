@@ -200,7 +200,7 @@
     show(bubble, text);
   }
   function showWhy(btn) {
-    var card = btn.closest('[data-pp-card], [data-pp-elsewhere]'); // 남의 공장 카드(2공장)도 같은 말풍선
+    var card = btn.closest('[data-pp-card], [data-pp-away], [data-pp-elsewhere]'); // 남의 공장 카드(2공장)도 같은 말풍선
     var bubble = card && card.querySelector('.pp-why');
     if (!bubble) { return; }
     if (openWhy === bubble) { hideWhy(); return; }

@@ -183,6 +183,7 @@ def test_my_steps_strip_groups_done_words_and_no_undo_for_part_staff(client, coh
     assert heads[4] == "오늘 끝낸 것 1"
     done = scr.split("data-flow-done", 1)[1]
     assert f'data-key="{c.keys[0]}"' in done and 'data-pp-act="undo"' not in done and ">재단 완료 · 김재단</span>" in done  # 파트 직원 = 완료 취소 없음
+    assert "pp-donebox" not in done  # 초록 상자는 남이 끝낸 도면만(사장님 2026-12-23)
     assert 'data-pp-act="undo"' in _card(date, c.keys[0])  # 대조군 — 날짜 판 '완료' 카드는 지금 그대로
     mine = _card(scr, a.keys[0])
     assert 'data-pp-act="release">재단 시작&nbsp;취소</button>' in mine and 'data-pp-act="done">재단 완료</button>' in mine
@@ -363,7 +364,7 @@ def test_js_sync_mine_now_and_not_mine_reload_the_day_pane(client, cohort, tmp_p
     url = HOME + "?tab=parts&day=none"
     html = _page(client, kim, url)
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
-    assert f'data-pp-orders="{order.id}"' in html and f'data-key="{order.keys[2]}"' not in html
+    assert f'data-pp-orders="{order.id}"' in html and f'data-key="{order.keys[2]}"' not in html.split("data-pp-awaybox", 1)[0]
     _post(client, lead, _body(order, 1, "takeover", "need", seen_by=oh.id, target_user_id=oh.id, to_user_id=kim.id))  # 반장이 나에게 줌
     _post(client, lead, _body(order, 2, "takeover", "need", seen_by=kim.id, target_user_id=kim.id, to_user_id=oh.id))  # 내 것을 남에게
     login(client, kim)

@@ -119,6 +119,7 @@ _RAW_UPLOAD_ALLOWED = {
     "static/js/admin/partner-price-list.js",  # 협력사 단가표 파일
     "static/js/drawing/wizard.js",  # 도면(가는 선 보존)
     "static/js/shipment/orderer-logos.js",  # 발주처 로고
+    "static/js/production/foms-production-inspect-upload.js",  # 최종 검수 사진(하자 다툼 때 볼 사진이라 원본 그대로, 2026-12-23)
 }
 _SHRINK_TOKENS = ("compressImageFile", "PartnerShrink", "fomsPrepareUploadFiles", "fomsUploadOrderAttachmentsBatch")
 

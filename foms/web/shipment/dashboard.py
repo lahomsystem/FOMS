@@ -49,6 +49,7 @@ from foms.services.shipment.separate_install import (
 )
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import _is_installer, phone_assign_view, phone_drawings, phone_sheet_context
+from foms.services.production.inspect_photo_field import attach_row_counts
 from foms.web.shipment.phone_view import build_ship_phone, hide_outsource, search_pairs
 from foms.services.shipment.phone_scope import VIEW_MINE, phone_scope, table_args as phone_table_args
 from foms.services.production.part_marks_query import order_marks
@@ -928,6 +929,7 @@ def erp_shipment_dashboard():
         )
         if _is_installer(current_user):  # 기사님 목록 줄엔 외주 시공 표시를 뺀다(세부 창은 그대로 — 사장님 2026-12-11)
             hide_outsource(ship_phone)
+        attach_row_counts(db, ship_phone, current_user, selected_date)  # 줄마다 검수 사진 장수
 
     # 엑셀 내려받기(사장님 2026-12-21) — 화면 출고 표와 같은 줄 · 같은 순서로 일자 · 대리점 · 현장 주소 · 고객 연락처.
     if request.args.get('export') == 'xlsx':

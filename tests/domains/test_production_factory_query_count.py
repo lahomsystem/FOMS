@@ -107,4 +107,4 @@ def test_도면_카드_탭_관리자_공장_고르기(client, cohort):
     me = sq._login(client, "카드관리", role="ADMIN", team="CS")
     _small, big, html = _measure(client, HOME_URL + "?tab=parts&part=edge&factory=2", me, (4400, 4500))
     assert 'aria-label="공장 고르기"' in html and "data-pp-elsewhere " in html
-    assert big <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES and big == MEASURED["parts_tab"], big
+    assert big <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES and big == MEASURED["parts_tab"] - 1, big  # 엣지 판에는 검수 카드가 없어 검수 사진을 안 읽는다

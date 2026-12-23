@@ -229,9 +229,11 @@ def test_recent_migration_window_roundtrips_on_a_fresh_bootstrap(
         after = _column_fingerprint(engine)
         after_indexes = _index_names(engine)
 
-        # 1) 왕복이 컬럼을 잃지 않는다 (마이그레이션 계보에 구멍이 없다).
+        # 1) 왕복이 컬럼을 잃지 않고(마이그레이션 계보에 구멍이 없다), 모델에 없는 컬럼을 만들지도 않는다.
         missing = sorted(set(before) - set(after))
         assert not missing, f"upgrade did not restore columns: {missing}"
+        extra = sorted(set(after) - set(before))
+        assert not extra, f"migrations create columns the models do not have: {extra}"
 
         # 2) models.py ↔ 마이그레이션 타입 불일치는 알려진 목록 그대로여야 한다.
         shared = set(before) & set(after)

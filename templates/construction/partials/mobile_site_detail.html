@@ -86,6 +86,23 @@
       <p class="fld-detail__label">아직 받은 도면이 없습니다.</p>
     </div>
     {%- endif %}
+    {#- 최종 검수 사진(시안 production-inspect-photos.html 682~683줄) — 도면마다 한 칸, 크게 보기는 모든 도면 사진을 이어서. -#}
+    {%- set _insp = site.insp or {} %}
+    <div class="fld-insp-all" data-insp-photos="{{ (_insp.viewer or [])|tojson|forceescape }}">
+      {%- set _at = namespace(n=0) %}
+      {%- for g in _insp.groups or [] %}
+      <section class="fld-insp"><span class="fld-insp__label">공장 검수 사진 {{ g.photos|length }}장 · {{ g.label }} · {{ [g.by, g.at]|select|join(' ') }}</span>
+        <div class="fld-insp__strip">
+          {%- for p in g.photos %}
+          <span class="fld-insp__photo"><button type="button" class="fld-insp__th" data-insp-at="{{ _at.n }}" aria-label="검수 사진 {{ _at.n + 1 }} 크게 보기"><img src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button></span>
+          {%- set _at.n = _at.n + 1 %}
+          {%- endfor %}
+        </div>
+      </section>
+      {%- else %}
+      <section class="fld-insp"><span class="fld-insp__label">공장 검수 사진이 아직 없습니다.</span></section>
+      {%- endfor %}
+    </div>
   </section>
 
   {#- 정보 -#}

@@ -658,6 +658,15 @@
   .ship-ph-drawings { margin-top: 10px; }
   .ship-ph-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .ship-ph-gallery__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--ph-line); border-radius: 8px; background: var(--ph-raised); }
+  /* 최종 검수 사진(시안 production-inspect-photos.html 415~421줄) — 목록 장수 · 세부 창 칸 */
+  .ship-ph-row__ph { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; margin-left: auto; padding-left: 8px; color: #4a55b8; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
+  .ship-ph-row__ph svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ship-ph-sheet .ship-insp.foms-ship-sheet__card { gap: 0; margin: 16px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .ship-ph-sheet .ship-insp > .foms-ship-sheet__card-title { margin-bottom: 4px; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
+  .ship-insp__by { margin: 0 0 8px; color: #4b525d; font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-insp__g + .ship-insp__by { margin-top: 14px; }
+  .ship-insp button { min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .ship-insp img { display: block; width: 100%; }
   .ship-ph-muted { margin: 0; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); }
 
   .ship-ph-sheet__foot {

@@ -11,7 +11,9 @@ action    지금 → 새                     조건
 ========  ==========================  ==============================================
 take      NONE → NEED[나]              [작업 시작]. 서버 줄이 NEED[남…]이면 join 으로 넘김(Q16)
 join      NEED[남…] → NEED[남…, 나]   [같이 작업]. 모두 완료면 409 ``JOIN_DONE``, 그사이 비었으면 take 로(판결 1)
+          BASIC → NEED[나]            재단만 — 기본 누른 사람은 남는다(2026-12-23)
 basic     NONE → BASIC                 재단 '기본' · 조립 '조립 없음'만(그 밖 파트는 API 가 400 으로 막는다)
+          NEED[남…] → NEED[남…]        재단만 — 목록은 그대로, 기본 누른 사람만 적는다(2026-12-23)
 done      내 몫 완료                   모두 완료면 DONE. 반장 · 관리자가 남의 줄 = 남은 사람 몫을 한 번에(Q15)
 undo      내 몫 완료 끔 / BASIC → NONE  남의 몫은 반장 · 관리자만(파트 계정 403 ``UNDO_NOT_MINE`` — Q3)
 release   나 빼기                      [시작 취소]. 완료 누른 뒤 409 ``RELEASE_AFTER_DONE``(Q7), 남은 사람 모두 완료면 DONE(Q6)
@@ -23,7 +25,7 @@ check     NONE → DONE[나] / 대신 완료  PC [완료 처리] 한 요청(판�
 
 같은 사람이 같은 결과를 다시 보내면(연결이 얼어 두 번 누름) 성공으로 친다. ``seen_by``(옛 화면이 본 담당 id)는 한 명일 때만 담당까지
 견주고, ``seen_me``(새 화면이 본 내 몫)를 보내면 내 몫까지 견준다. 담당이 바뀐 기록 칸 ``handed_from_name`` · ``handed_at`` 은 담당
-바꾸기가 쓰고, 시작 취소 · NONE 이 지운다(§6-4). 누름 판정 차례는 :mod:`~foms.services.production.part_mark_decide`(500줄 래칫).
+바꾸기가 쓰고, 시작 취소 · NONE 이 지운다(§6-4). 기본인 재단 줄은 작업하는 사람이 모두 빠지면 NONE 이 아니라 BASIC 으로 돌아온다. 누름 판정 차례는 :mod:`~foms.services.production.part_mark_decide`(500줄 래칫).
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from foms.services.production.part_constants import (
     MARK_STATE_DONE,
     MARK_STATE_NEED,
     MARK_STATE_NONE,
+    PART_CUT,
     basic_word,
 )
 
@@ -98,10 +101,24 @@ MARK_COLUMNS: tuple[str, ...] = (
     "updated_by_user_id", "updated_at",
     "handed_from_name", "handed_at",
     "holders",
+    "basic_by_user_id", "basic_by_name", "basic_at",
 )
 
 #: ``seen_by`` 를 안 보낸 요청(지금 화면) — 담당은 견주지 않는다(상태만, 2026-11-13 판 그대로).
 SEEN_BY_UNSET: Any = object()
+
+
+def basic_of(row: Any) -> Optional[dict[str, Any]]:
+    """그 줄의 '기본'(조립은 '조립 없음') 누른 사람 ``{uid, name, at}`` — 기본이 아니면 None.
+
+    ``BASIC`` 줄은 끝낸 사람 칸(옛 줄에는 기본 칸이 비어 있다), 작업 중 · 완료 줄은 기본 칸.
+    """
+    state = str(getattr(row, "state", None) or MARK_STATE_NONE)
+    if state == MARK_STATE_BASIC:
+        return {"uid": row.done_by_user_id, "name": row.done_by_name, "at": getattr(row, "done_at", None)}
+    if state in (MARK_STATE_NEED, MARK_STATE_DONE) and getattr(row, "basic_at", None) is not None:
+        return {"uid": row.basic_by_user_id, "name": row.basic_by_name, "at": row.basic_at}
+    return None
 
 
 @dataclass(frozen=True)
@@ -119,8 +136,10 @@ class MarkSnapshot:
     handed_at: Optional[datetime.datetime] = None
     #: 작업하는 사람 목록(:func:`~foms.services.production.mark_crew.crew_of` — 읽기 정규화 뒤).
     crew: tuple[dict[str, Any], ...] = field(default=(), compare=False, hash=False)
-    #: 그 줄의 파트(줄이 없으면 None) — 글의 낱말만 고른다(재단 "기본" · 조립 "조립 없음"), 판정에는 안 쓴다.
+    #: 그 줄의 파트(줄이 없으면 None) — 글의 낱말(재단 "기본" · 조립 "조립 없음")과 기본 · 작업을 같이 할 수 있는지(재단만).
     part: Optional[str] = field(default=None, compare=False, hash=False)
+    #: '기본' 누른 사람 ``{uid, name, at}``(:func:`basic_of`) — 작업 중 · 완료 줄에도 남는다.
+    basic: Optional[dict[str, Any]] = field(default=None, compare=False, hash=False)
 
     @classmethod
     def from_row(cls, row: Any) -> "MarkSnapshot":
@@ -135,6 +154,7 @@ class MarkSnapshot:
             done_by_name=row.done_by_name, updated_by_user_id=row.updated_by_user_id,
             picked_at=getattr(row, "picked_at", None), handed_from_name=getattr(row, "handed_from_name", None),
             handed_at=getattr(row, "handed_at", None), crew=tuple(mc.crew_of(row)), part=getattr(row, "part", None),
+            basic=basic_of(row),
         )
 
     @property
@@ -185,6 +205,7 @@ def action_target(action: str, seen: str) -> Optional[str]:
     table = {
         (ACTION_TAKE, "none"): MARK_STATE_NEED,
         (ACTION_BASIC, "none"): MARK_STATE_BASIC,
+        (ACTION_BASIC, "need"): MARK_STATE_NEED,  # 재단만 — 남이 작업 중인 장에 기본(2026-12-23)
         (ACTION_DONE, "need"): MARK_STATE_DONE,
         (ACTION_UNDO, "done"): MARK_STATE_NEED,
         (ACTION_UNDO, "need"): MARK_STATE_NEED,
@@ -193,11 +214,17 @@ def action_target(action: str, seen: str) -> Optional[str]:
         (ACTION_TAKEOVER, "need"): MARK_STATE_NEED,
         (ACTION_TAKEOVER, "none"): MARK_STATE_NEED,  # 미정 카드를 고른 사람에게(사장님 11-28 "시작 창에 사람 고르기 붙임")
         (ACTION_JOIN, "need"): MARK_STATE_NEED,
+        (ACTION_JOIN, "basic"): MARK_STATE_NEED,  # 재단만 — 기본인 장에 같이 작업(2026-12-23)
         (ACTION_REMOVE, "need"): MARK_STATE_NEED,
         (ACTION_CHECK, "none"): MARK_STATE_DONE,
         (ACTION_CHECK, "need"): MARK_STATE_DONE,
     }
     return table.get((action, seen))
+
+
+def basic_beside_work(snapshot: MarkSnapshot) -> bool:
+    """'기본'과 작업이 한 장에 같이 있을 수 있는 줄인지 — 재단만(조립 '조립 없음'은 조립할 것이 없다는 뜻이라 같이 있지 않는다)."""
+    return snapshot.part == PART_CUT
 
 
 def _subject(name: str) -> str:
@@ -255,6 +282,12 @@ def took_first_message(line: str) -> str:
     return f"{subject_particle(line)} 먼저 시작했어요." if line else "다른 사람이 먼저 시작했어요."
 
 
+def basic_first_message(snapshot: MarkSnapshot) -> str:
+    """"김재단이 먼저 기본으로 했어요." — 기본이 이미 있는 장에 남이 또 [기본]을 눌렀을 때."""
+    name = str((snapshot.basic or {}).get("name") or "").strip()
+    return f"{subject_particle(name) or '다른 사람이'} 먼저 {basic_word(snapshot.part)}으로 했어요"
+
+
 def conflict_message(snapshot: MarkSnapshot, action: str = "") -> str:
     """경합 409 글 — 지금 작업하는 사람 · 완료한 사람 이름을 넣은 해요체 한 문장(이름 줄은 둘까지 + "외 n").
 
@@ -275,7 +308,7 @@ def conflict_message(snapshot: MarkSnapshot, action: str = "") -> str:
     if snapshot.state == MARK_STATE_DONE:
         name, verb = done_line(snapshot), "먼저 완료했어요"
     elif snapshot.state == MARK_STATE_BASIC:
-        name, verb = (snapshot.done_by_name or "").strip(), f"먼저 {basic_word(snapshot.part)}으로 했어요"
+        return basic_first_message(snapshot)
     else:
         return STALE_MESSAGE
     return f"{subject_particle(name)} {verb}" if name else f"다른 사람이 {verb}"
@@ -342,6 +375,18 @@ def _write_summary(view: Any, crew: list[dict[str, Any]], target: str, actor_id:
     view.state = target
 
 
+def _write_basic(view: Any, row: Any, action: str, actor_id: int, actor_name: Optional[str], now: datetime.datetime) -> None:
+    """'기본' 누른 사람 칸 — [기본]은 나, 그 밖은 있던 사람 그대로, 미정이 되면 비운다. 작업하는 사람이 모두 빠져 ``BASIC`` 으로
+    돌아온 줄의 끝낸 사람은 마지막에 누른 사람이 아니라 기본 누른 사람이다."""
+    basic = {"uid": actor_id, "name": actor_name, "at": now} if action == ACTION_BASIC else basic_of(row)
+    if view.state == MARK_STATE_NONE or basic is None:
+        view.basic_by_user_id, view.basic_by_name, view.basic_at = None, None, None
+        return
+    view.basic_by_user_id, view.basic_by_name, view.basic_at = basic["uid"], basic["name"], basic["at"] or now
+    if view.state == MARK_STATE_BASIC:
+        view.done_by_user_id, view.done_by_name, view.done_at = basic["uid"], basic["name"], view.basic_at
+
+
 def next_mark_values(row: Any, *, order_id: int, drawing_key: str, part: str, sheet_id: Optional[str], target: str,
                      actor_id: int, actor_name: Optional[str], now: datetime.datetime, action: str = "",
                      decision: Optional[MarkDecision] = None) -> dict[str, Any]:
@@ -370,6 +415,7 @@ def next_mark_values(row: Any, *, order_id: int, drawing_key: str, part: str, sh
     else:
         crew = default_crew(row, action, target, actor_id=actor_id, actor_name=actor_name, now=now)
     _write_summary(view, crew, target, actor_id, actor_name, now)
+    _write_basic(view, row, action, actor_id, actor_name, now)
     if action == ACTION_TAKEOVER:
         handed = decision.target_name if decision is not None and decision.target_name else getattr(row, "picked_by_name", None)
         view.handed_from_name, view.handed_at = handed, now
@@ -407,7 +453,7 @@ def mark_payload(row: Any) -> dict[str, Any]:
 
     Returns:
         ``{state, picked_by_name, done_by_name, picked_by_user_id, done_by_user_id, picked_at, picked_day,
-        handed_from_name, handed_at, holders, holder_n, done_n}`` — state 는 작은 글자 꼴. 한 명짜리 칸은 목록의 요약 그대로
+        handed_from_name, handed_at, basic_by_name, basic_by_user_id, holders, holder_n, done_n}`` — state 는 작은 글자 꼴. 한 명짜리 칸은 목록의 요약 그대로
         (지금 화면 호환 — 첫 사람 · 가장 늦게 완료한 사람). ``holders`` = :func:`holder_rows`, ``holder_n`` · ``done_n`` = 사람 수 ·
         완료한 사람 수(2026-11-25 multi-holder §7-1).
     """
@@ -423,6 +469,8 @@ def mark_payload(row: Any) -> dict[str, Any]:
         "picked_day": format_datetime_kst(snap.picked_at, "%Y-%m-%d") if snap.picked_at is not None else None,
         "handed_from_name": snap.handed_from_name,
         "handed_at": _utc_iso(snap.handed_at),
+        "basic_by_name": (snap.basic or {}).get("name"),
+        "basic_by_user_id": (snap.basic or {}).get("uid"),
         "holders": holders,
         "holder_n": len(holders),
         "done_n": sum(1 for h in holders if h["done"]),

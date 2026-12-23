@@ -667,6 +667,16 @@
     content: "\f49e";
   }
 
+  .erp-construction-mobile-v2 .fld-card__sub button[data-insp-photos] {
+    color: #4a34c4;
+    font-weight: 700;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-insp-photos]::before {
+    color: inherit;
+    content: "\f030";
+  }
+
   .erp-construction-mobile-v2 .fld-card__sub button[data-cons-undo]::before {
     content: "\f2ea";
   }
@@ -1200,6 +1210,7 @@
     min-width: 0;
   }
 
+  .erp-construction-mobile-v2 .fld-insp,
   .erp-construction-mobile-v2 .fld-asdone__card {
     display: grid;
     gap: var(--fld-s1);
@@ -1213,6 +1224,7 @@
   .erp-construction-mobile-v2 .fld-asdone__card--form { gap: var(--fld-s5); }
   .erp-construction-mobile-v2 .fld-asdone__card--view { gap: var(--fld-s4); }
 
+  .erp-construction-mobile-v2 .fld-insp__label,
   .erp-construction-mobile-v2 .fld-asdone__label,
   .erp-construction-mobile-v2 .fld-asdone__opt {
     font-size: calc(13px * var(--foms-fs, 1));
@@ -1260,18 +1272,21 @@
     color: var(--fld-ink-3);
   }
 
+  .erp-construction-mobile-v2 .fld-insp__strip,
   .erp-construction-mobile-v2 .fld-asdone__strip {
     display: flex;
     flex-wrap: wrap;
     gap: var(--fld-s2);
   }
 
+  .erp-construction-mobile-v2 .fld-insp__photo,
   .erp-construction-mobile-v2 .fld-asdone__photo {
     position: relative;
     display: inline-flex;
     flex: none;
   }
 
+  .erp-construction-mobile-v2 .fld-insp__th,
   .erp-construction-mobile-v2 .fld-asdone__thumb {
     display: flex;
     align-items: center;
@@ -1284,12 +1299,20 @@
     color: var(--fld-ink-2);
   }
 
+  .erp-construction-mobile-v2 .fld-insp__th img,
   .erp-construction-mobile-v2 .fld-asdone__thumb img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
+
+  /* 최종 검수 사진(시안 production-inspect-photos.html 423~425줄) — 도면 탭 */
+  .erp-construction-mobile-v2 .fld-insp-all { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--fld-s3); min-width: 0; }
+  .erp-construction-mobile-v2 .fld-insp { min-width: 0; }
+  .erp-construction-mobile-v2 .fld-insp__strip { overflow-x: auto; }
+  .erp-construction-mobile-v2 .fld-insp__th { padding: 0; border: 0; background: none; cursor: pointer; }
+  .erp-construction-mobile-v2 .fld-insp__th img { border-radius: inherit; }
 
   .erp-construction-mobile-v2 .fld-asdone__x {
     position: absolute;

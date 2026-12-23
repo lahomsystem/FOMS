@@ -432,7 +432,7 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
         raise MarkRefusal(409, RECEIVER_NOT_ALLOWED, receiver_not_allowed_message(name or ""), server_mark)
     if decision.kind != DECISION_APPLY:
         raise _refusal(db, decision, server_mark)
-    gate = inspect_gate(sd, rows, req.key, req.part, action, undo_basic=req.seen == "basic")
+    gate = inspect_gate(sd, rows, req.key, req.part, action, seen_basic=str(getattr(row, "state", "")) == MARK_STATE_BASIC)
     if gate is not None:
         raise MarkRefusal.from_gate(gate, server_mark)
     return decision

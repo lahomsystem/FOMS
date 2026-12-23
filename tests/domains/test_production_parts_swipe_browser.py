@@ -1,0 +1,225 @@
+"""재단 판을 진짜 크롬으로 누른다(사장님 2026-12-23) — 크게 보기에서 그날 도면 모두 넘기기 · 기본과 같이 작업.
+
+- 크게 보기: ◀ ▶ · 옆으로 밀기 · 화살표 키로 그날 도면을 카드 순서대로 모두 넘기고, 고객이 바뀌면 이름을 띄운다. 끝 장에서는 멈춘다.
+  키운 동안에는 넘어가지 않는다. 담아서 '내 공정' 탭으로 간 장도 차례에 남는다.
+- 기본인 재단 장에서 다른 재단 직원이 [재단 같이 작업]을 누르면 기본 표시가 남은 채 작업 중이 되고, 완료 뒤에도 기본 누른 사람이 보인다.
+- 남이 먼저 시작한 장에도 [기본]을 누를 수 있다.
+
+화면 요청은 시험용 클라이언트가 그대로 받는다(서버를 따로 띄우지 않음). 크롬이 없는 곳에서는 건너뛴다.
+"""
+from __future__ import annotations
+
+import io
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pytest
+
+from db import db_session
+from models import ProductionPartMark
+from tests.domains.test_production_flow_read import PARTS, _order, cohort  # noqa: F401
+from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_part_claim_seed import login, make_user, mark
+
+sync_api = pytest.importorskip("playwright.sync_api")
+HOST = "foms.test"
+
+
+def _png() -> bytes:
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (1400, 990), "white").save(buf, "PNG")
+    return buf.getvalue()
+
+
+@pytest.fixture
+def browser():
+    with sync_api.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except sync_api.Error as exc:
+            pytest.skip(f"크롬이 없다: {str(exc)[:80]}")
+        yield b
+        b.close()
+
+
+def _open(browser, app, who):
+    """``who`` 로 로그인한 태블릿 화면(가로 · 손가락)."""
+    client, png = app.test_client(), _png()
+    login(client, who)
+    set_cookies(client, TABLET)
+
+    def answer(route):
+        req = route.request
+        u = urlparse(req.url)
+        if u.netloc != HOST:
+            return route.abort()
+        if "/files/" in u.path:
+            return route.fulfill(body=png, content_type="image/png")
+        path = u.path + (f"?{u.query}" if u.query else "")
+        headers = {k: v for k, v in req.headers.items() if k.lower() not in ("cookie", "host", "content-length")}
+        resp = client.open(path, method=req.method, data=req.post_data_buffer, headers=headers)
+        db_session.remove()
+        return route.fulfill(status=resp.status_code, body=resp.get_data(), content_type=resp.headers.get("Content-Type", "text/plain"))
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 960}, has_touch=True, is_mobile=True, service_workers="block")
+    ctx.route("**/*", answer)
+    page = ctx.new_page()
+    page.set_default_timeout(15000)
+    page.errors = []
+    page.on("pageerror", lambda e: page.errors.append(str(e)[:200]))
+    page.goto(f"http://{HOST}{PARTS}", wait_until="domcontentloaded")
+    page.wait_for_function("window.FomsPartsSwipe && window.FomsPartsCrew")
+    return page
+
+
+def _shot(page, name: str) -> None:
+    if os.environ.get("FOMS_SHOT_DIR"):
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(Path(os.environ["FOMS_SHOT_DIR"]) / f"{name}.png"))
+
+
+def _card(page, seed, no: int = 0):
+    return page.locator(f'.pp-card[data-order-id="{seed.id}"][data-key="{seed.keys[no]}"]')
+
+
+def _says(loc) -> str:
+    return " ".join((loc.inner_text() or "").replace("\xa0", " ").split())
+
+
+def _press(page, loc, wait_for: str) -> None:
+    """단추를 누르고 확인 창이 뜨면 그 창의 실행 단추까지 누른다."""
+    loc.click()
+    run = page.locator("[data-pp-modal] [data-pp-modal-run]:visible, [data-pp-modal] [data-pp-run]:visible, [data-pp-modal] .foms-prod-home__btn--pri:visible")
+    if run.count():
+        run.last.click()
+    page.wait_for_function(wait_for)
+
+
+def _where(page) -> tuple[str, str]:
+    return page.locator("[data-pp-v-page]").inner_text(), page.locator("[data-pp-v-title]").inner_text()
+
+
+def _drag(page, dx: int) -> None:
+    box = page.locator("[data-pp-v-zoom]").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx / 2, y)
+    page.mouse.move(x + dx, y)
+    page.mouse.up()
+    page.wait_for_timeout(450)
+
+
+def test_크게_보기에서_그날_도면을_모두_넘긴다(app, cohort, browser):  # noqa: F811
+    c, b, a = _order("노을", 2), _order("구름", 1), _order("가람", 2)  # 판은 새 주문이 앞이다
+    page = _open(browser, app, make_user("김재단", part="cut"))
+    _card(page, a).locator("[data-pp-open]").first.click()
+    assert _where(page)[0] == "1 / 5"
+    seen = [_where(page)[1]]
+    _drag(page, -40)  # 살짝 민 것은 넘기지 않는다
+    assert _where(page)[0] == "1 / 5"
+    _drag(page, 400)  # 첫 장에서 앞으로는 없다
+    assert _where(page)[0] == "1 / 5"
+    flash = page.locator("[data-pp-v-flash]")
+    _drag(page, -400)
+    assert _where(page)[0] == "2 / 5" and "is-on" not in flash.get_attribute("class")  # 같은 고객
+    page.locator('[data-pp-v-step="1"]').click()
+    page.wait_for_timeout(400)
+    assert _where(page)[0] == "3 / 5" and "is-on" in flash.get_attribute("class") and "구름" in flash.inner_text()
+    _shot(page, "r4view")
+    seen.append(_where(page)[1])
+    for at in ("4 / 5", "5 / 5", "5 / 5"):
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(400)
+        assert _where(page)[0] == at
+    seen.append(_where(page)[1])
+    assert ["가람" in seen[0], "구름" in seen[1], "노을" in seen[2]] == [True] * 3, seen
+    page.locator("[data-pp-v-big]").click()
+    page.wait_for_timeout(400)
+    _drag(page, 400)
+    assert _where(page)[0] == "5 / 5"  # 키운 동안 밀기 = 그림 옮기기
+    assert not page.errors, page.errors
+    assert b.id and c.id
+
+
+def test_담은_장도_크게_보기_차례에_남는다(app, cohort, browser):  # noqa: F811
+    b, a = _order("구름", 1), _order("가람", 1)  # 판은 새 주문이 앞이다
+    page = _open(browser, app, make_user("김재단", part="cut"))
+    _press(page, _card(page, a).locator('[data-pp-act="take"]'), "document.querySelectorAll('[data-pp-away]').length === 1")
+    assert not _card(page, a).is_visible()
+    _card(page, b).locator("[data-pp-open]").first.click()
+    assert _where(page)[0] == "2 / 2"
+    _drag(page, 400)
+    assert _where(page)[0] == "1 / 2" and "가람" in _where(page)[1]
+    assert "재단 완료" in _says(page.locator("[data-pp-v-act]"))
+    page.reload(wait_until="domcontentloaded")  # 다시 받은 판도 같다
+    page.wait_for_function("window.FomsPartsSwipe")
+    _card(page, b).locator("[data-pp-open]").first.click()
+    assert _where(page)[0].endswith("/ 2")
+    assert not page.errors, page.errors
+
+
+def test_기본인_장에_같이_작업하고_작업_중인_장에_기본을_누른다(app, cohort, browser):  # noqa: F811
+    a, b = _order("가람", 1), _order("구름", 1)
+    basic, cutter, boss = make_user("이시영", part="cut"), make_user("김재단", part="cut"), make_user("박관리", role="ADMIN", team="CS")
+    first = _open(browser, app, basic)
+    _shot(first, "r1new")
+    _press(first, _card(first, a).locator('[data-pp-act="basic"]'), "document.querySelector('.pp-card[data-state=basic]')")
+    assert _says(_card(first, a).locator("[data-pp-actbox]")) .endswith("기본 취소")
+    _card(first, a).locator("[data-pp-open]").first.click()
+    mine = first.locator("[data-pp-v-act]")  # 내가 [기본]을 누른 장도 크게 보기에 하늘색 이름 칸(시안)
+    assert _says(mine) == "기본 · 이시영 기본 취소" and mine.locator(".pp-st-basic").count() == 1
+    _shot(first, "r8mybasic")
+    first.locator("[data-pp-v-close]").click()
+
+    second = _open(browser, app, cutter)
+    box = _card(second, a).locator("[data-pp-actbox]")
+    assert _says(box) == "기본 이시영 재단 같이 작업"
+    _shot(second, "r2basic")
+    _card(second, a).locator("[data-pp-open]").first.click()
+    assert _says(second.locator("[data-pp-v-act]")) == "기본 이시영 재단 같이 작업"
+    name = second.locator("[data-pp-v-act] .pp-held__who")
+    assert name.locator("small").bounding_box()["x"] > name.locator("b").bounding_box()["x"]  # 크게 보기는 한 줄
+    _shot(second, "r5viewbasic")
+    second.locator("[data-pp-v-close]").click()
+    admin = _open(browser, app, boss)
+    if _card(admin, a).count():
+        assert _says(_card(admin, a).locator("[data-pp-actbox]")).endswith("기본 취소 같이 작업")
+        _shot(admin, "r7admin")
+    box.locator('[data-pp-act="join"]').click()
+    second.wait_for_timeout(300)
+    _shot(second, "r3ask")
+    second.keyboard.press("Escape")
+    _press(second, box.locator('[data-pp-act="join"]'), "document.querySelectorAll('[data-pp-away]').length === 1")
+    row = db_session.query(ProductionPartMark).filter_by(order_id=a.id, part="cut").one()
+    assert (row.state, row.basic_by_name) == ("NEED", "이시영")
+    db_session.remove()
+
+    _press(second, _card(second, b).locator('[data-pp-act="take"]'), "document.querySelectorAll('[data-pp-away]').length === 2")
+    first.reload(wait_until="domcontentloaded")
+    first.wait_for_function("window.FomsPartsCrew")
+    assert _says(_card(first, a).locator("[data-pp-actbox]")) == "김재단 작업 중 기본 이시영 › 재단 같이 작업"
+    assert _says(_card(first, b).locator("[data-pp-actbox]")) == "김재단 작업 중 › 기본 재단 같이 작업"
+    _shot(first, "r6held")
+    assert _card(first, a).locator(".pp-thumb").evaluate("n => getComputedStyle(n).opacity") == "1"  # 작업 중이어도 흐리지 않다
+    oid = b.id
+    _press(first, _card(first, b).locator('[data-pp-act="basic"]'), f"!document.querySelector('.pp-card[data-order-id=\"{oid}\"] [data-pp-act=\"basic\"]')")
+    assert _says(_card(first, b).locator("[data-pp-actbox]")) == "김재단 작업 중 기본 이시영 › 재단 같이 작업"
+    row = db_session.query(ProductionPartMark).filter_by(order_id=b.id, part="cut").one()
+    assert (row.state, row.basic_by_name) == ("NEED", "이시영")
+    client = app.test_client()
+    login(client, cutter)
+    assert mark(client, a, 0, "cut", "done", "need").status_code == 200
+    first.reload(wait_until="domcontentloaded")
+    first.wait_for_function("window.FomsPartsCrew")
+    first.locator("button:visible").filter(has_text="완료").first.click()
+    done = _card(first, a).locator("[data-pp-actbox] .pp-donebox:visible")  # 남이 끝낸 장 — 목업대로 초록 상자 두 줄(사장님 2026-12-23)
+    assert "김재단" in _says(done) and _says(done).endswith("기본 이시영")
+    assert done.evaluate("n => getComputedStyle(n).backgroundColor") != "rgba(0, 0, 0, 0)"
+    who = done.locator(".pp-who").bounding_box()
+    small = done.locator(".pp-basicby").bounding_box()
+    assert who["y"] > done.bounding_box()["y"] + 15 and who["x"] - done.bounding_box()["x"] < 20 and small["y"] < who["y"] + who["height"]  # 이름은 둘째 줄, 기본 이름은 그 줄에
+    _shot(first, "r9done")
+    assert not first.errors + second.errors + admin.errors
