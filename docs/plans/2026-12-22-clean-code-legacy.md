@@ -129,6 +129,7 @@
 - `foms/services/security/signing/signing_keys.py` 의 `wam_not_before()`: 부르는 곳이 없다.
 - `foms/api/drawing/wizard.py` 의 `_append_sheet_version` 에서 `stale_keys` 를 주지 않을 때의 갈래: 부르는 곳이 하나뿐이고 언제나 값을 준다.
 - `foms/api/channel/channel_integration.py:72` 의 `_FILENAME_FORBIDDEN`: 글자 `\/` 때문에 파이썬이 경고를 낸다. 지금은 문제가 없지만 앞으로 나올 파이썬에서는 오류가 된다.
+- 도면 시트의 버전 파일(`versions/` 아래 JSON)은 시트마다 서른 개까지만 두고 더 오래된 것을 지운다. 이때 도면을 보내는 두 곳(`foms/api/drawing/wizard.py`, `foms/api/drawing/erp_orders_drawing.py`)은 다른 기록이 그 파일을 아직 쓰는지 확인하지 않고 지운다. 확인하는 함수 `_deletable_after` 는 시트를 저장할 때만 부른다. 예전부터 그랬고 문제가 난 적은 없다. 도면 구역을 옮길 때 두 곳도 확인하고 지우게 한다.
 - 쓰기 장부 `docs/harness/foms_write_guard_manifest.json` 의 `guard_count`: 이 숫자를 보는 코드가 없고, 적힌 숫자가 실제 항목 수와 오래전부터 달랐다. 이번에는 지운 만큼만 줄였다.
 
 ## 7. D-3 에서 뺀 패키지와 남긴 패키지 (2026-12-24)
