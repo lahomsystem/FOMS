@@ -11,7 +11,8 @@
 AS 상태의 시공 줄을 통째로 풀면 지난 AS 가 시공 줄로 되살아난다. 단 본 시공자 칸(``shipment.main_installers``)이 적힌
 주문은 AS 접수가 칸을 비울 때 처음 시공일이 남은 주문이라 열린 주문처럼 날짜로 가른다 — 시공일은 끝난 시공 줄,
 AS 방문일만 AS 줄(설계서 ``docs/specs/2026-12-15-as-main-installer-and-as-pay_SPEC.md`` §2.3, 사장님 "출고 화면엔 안 띄움").
-칸이 없는 옛 주문은 그대로 닫힘 = AS 줄이다.
+칸이 없는 옛 주문은 그대로 닫힘 = AS 줄이다. 그 시공일이 AS 접수보다 뒤면(설치를 못 하고 AS 로 다시 나가는 날) 부르는 쪽이
+``as_late_day.split_late_as_days`` 로 AS 방문일로 옮긴 뒤 이 판정을 부른다(사장님 2026-12-23 "AS로 세고 자수는 빼기").
 
 출고 화면만 "열림"을 도면 · 컨펌 단계까지 넓혀 본다(:data:`SHIPMENT_OPEN_STAGE_CODES`, 사장님 2026-12-01 "출고도 세기"):
 아직 만들기 전 주문이라 생산 첫 화면이 그 날에 세므로 출고 날짜 단추 · 출고 줄도 시공으로 센다. 완료된 주문의 AS 도면은
@@ -52,6 +53,8 @@ ROW_AS_VISIT_TOO_ATTR = "schedule_as_visit_too"
 ROW_AS_VISIT_TEXT_ATTR = "schedule_as_visit_text"
 #: 줄 종류를 정한 날(하루 보기의 그날 · 기간 보기의 시작일, 모르면 None) — 본 시공자 이름을 그날 기준으로 고를 때 읽는다.
 ROW_DAY_ATTR = "schedule_row_day"
+#: 출고 AS 줄인데 자수는 남기는 줄 — 시공을 못 마치고 AS 로 다시 나가는 날(날짜 단추의 남은 자수와 사람별 자수가 맞게).
+ROW_AS_KEEPS_UNITS_ATTR = "schedule_as_keeps_units"
 
 
 class RowKind(NamedTuple):
@@ -124,6 +127,11 @@ def row_is_as(row: Any) -> bool:
 def row_as_visit_too(row: Any) -> bool:
     """시공 줄에 "AS 방문도"를 붙일지(읽기 모델이 붙인 값, 없으면 False)."""
     return getattr(row, ROW_AS_VISIT_TOO_ATTR, None) is True
+
+
+def row_as_keeps_units(row: Any) -> bool:
+    """AS 줄이어도 자수를 세는 줄인가(출고 읽기 모델이 붙인 값, 없으면 False)."""
+    return getattr(row, ROW_AS_KEEPS_UNITS_ATTR, None) is True
 
 
 def as_visit_text(*, same_day: bool, other_days: Iterable[str] = ()) -> str:

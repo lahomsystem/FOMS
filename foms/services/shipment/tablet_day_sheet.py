@@ -10,7 +10,8 @@ DB 를 건드리지 않는 순수 함수. 라우트가 이미 정렬 · 로드�
   (사장님 2026-11-24 "배정 안 된 AS 건은 하단 배치").
 - 묶음 안 = 일반 줄 먼저, AS 줄 뒤(그 안에서는 들어온 순서 유지).
 - AS 줄인지는 줄에 붙은 그날 줄 종류(``schedule_row_kind``)로 정한다 — 본 흐름이 열린 AS 주문의 시공일 줄은 일반 줄.
-- 자수(D25) = 줄 자수 ÷ 그 줄 시공자 수. AS 줄은 건수만 세고 자수는 0.
+- 자수(D25) = 줄 자수 ÷ 그 줄 시공자 수. AS 줄은 건수만 세고 자수는 0. 단 시공을 못 마치고 AS 로 다시
+  나가는 줄(``row_as_keeps_units``)은 자수를 센다(사장님 2026-12-23 — 날짜 단추의 남은 자수와 같게).
 - 사람 색 번호(1~10, 넘으면 돌려 씀) = 묶음 순서대로 묶음 주인 → 둘째 이후로만 나온
   사람(화면 순서) → 그날 줄이 없는 설정 시공자(설정 순서). 같은 사람은 어디서나 같은 번호.
 - 별도 시공(설계서 2026-12-03-separate-install-count §4.2 · §8.1) — 출고 화면만 ``separate=True`` 로 켠다. 줄에 붙은
@@ -30,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
+from foms.services.orders.schedule_row_kind import row_as_keeps_units, row_as_visit_too, row_is_as
 from foms.services.shipment.item_lines import build_item_lines
 from foms.services.shipment.separate_install import row_names_sd
 from foms.services.shipment.day_load import day_summary
@@ -94,7 +95,8 @@ def _row_shares(view: Any, as_row: bool, units: float, ours: list[str]) -> dict[
 def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
     """줄 하나 → (묶음 · 집계용 줄 자료, 묶음 열쇠(정규화 이름 · '' · :data:`SEPARATE_GROUP_KEY`))."""
     as_row = row_is_as(order)
-    units = 0.0 if as_row else float(visible_spec_units(order) or 0.0)
+    keeps = as_row and row_as_keeps_units(order)
+    units = 0.0 if as_row and not keeps else float(visible_spec_units(order) or 0.0)
     view = getattr(order, SEPARATE_ATTR, None) if separate else None
     # 판정이 붙은 줄은 그날 품목 이름(제품별 시공자 §6.5), 아니면 주문 목록(지금 그대로).
     per_item = view is not None and view.names is not None
@@ -109,7 +111,7 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
         'as_visit_too': row_as_visit_too(order),
         'units': units,
         'names': names,
-        'shares': _row_shares(view, as_row, units, ours),
+        'shares': _row_shares(None, False, units, ours) if keeps else _row_shares(view, as_row, units, ours),
         # 그날 빈 품목 수 — 이름이 든 시공 줄에서만 '시공자 없음'에 더 센다(§2.3-4, AS 줄은 품목 칸이 없다 §2.3-9).
         'empty_items': int(view.empty_items) if per_item and not as_row and not is_sep else 0,
     }

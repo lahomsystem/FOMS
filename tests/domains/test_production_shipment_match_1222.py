@@ -125,6 +125,8 @@ def test_past_week_and_later_panes_equal_shipment_tab(client, cookies, key, days
     agg = compute_shipment_panel_aggregates(db_session.query(Order).all(), first, last, {}, separate_map={})
     want = tuple(sum(agg[k].values()) for k in ("construction_counts", "as_visit_counts"))
     assert want == (3 * len(days), len(days)), want  # 시험 준비물이 맞는지
+    if key == "recent":  # 사장님 2026-12-23 "지난 7일 장에서 빼기" — AS 난 주문의 이미 지난 시공 줄만큼만 출고 탭보다 적다
+        want = (want[0] - len(days), want[1])
     login(client, factory_user("박반장", lead=True))
     pane = _pane(_html(client, cookies, key), key)
     assert (_count(pane, "출고"), _count(pane, "AS")) == want
