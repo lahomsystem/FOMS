@@ -247,9 +247,6 @@ def init_realtime_bootstrap(
         app.config["SOCKETIO_AVAILABLE"] = False
         app.config["_SOCKETIO_INSTANCE"] = None
 
-    app.config["SOCKETIO_CLIENT_ENABLED"] = (
-        os.environ.get("SOCKETIO_CLIENT_ENABLED", "").lower() in ("true", "1", "yes")
-    )
     app.config["SOCKETIO_ALLOW_POLLING_FALLBACK"] = (
         os.environ.get("SOCKETIO_ALLOW_POLLING_FALLBACK", "").lower()
         in ("true", "1", "yes")

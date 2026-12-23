@@ -18,7 +18,6 @@ from foms.services.feature_flags import (
     resolve_shell_variant_cached,
     should_render_new_order_wizard,
     surface_gate_context,
-    wizard_new_order_enabled,
 )
 from foms.services.asset_urls import asset_url
 from foms.services.datetime_kst import format_datetime_kst
@@ -369,9 +368,7 @@ def inject_foms_flags() -> dict[str, Any]:
     return {
         "flag_mobile_v2": mobile_v2,
         "shell_variant": shell_variant,
-        "flag_tokens_v2": env_bool("FOMS_DESIGN_TOKENS_V2_ENABLED", True),
-        # wizard draft/API 활성(코호트·전역 플래그). 실제 /add 렌더·chrome 숨김은 show_new_order_wizard.
-        "flag_wizard": wizard_new_order_enabled(uid),
+        # /add 에서 마법사를 그리고 상단 chrome 을 숨길지 여부.
         "show_new_order_wizard": show_new_order_wizard,
         "flag_inline": env_bool("FOMS_INLINE_EDIT_ENABLED"),
         # 현장 스펙 피커(ERP order 항목 ▾ 선택 UI + 저장 스냅샷). 기본 on,
@@ -382,7 +379,6 @@ def inject_foms_flags() -> dict[str, Any]:
             "FOMS_ERP_SPEC_PICKER_ENABLED",
             env_bool("FOMS_ERP_SPEC_CALC_ENABLED", True),
         ),
-        "flag_split_view": split_flag,
         # split 셸 마크업은 v2 셸 전용: 그 스타일(foms-split-view.css 기본 은닉 포함)이
         # v2 전용 surfaces 번들(layout_head shell_variant=='v2' 게이트)로만 로드된다.
         "foms_split_enabled": mobile_v2 and split_flag,
