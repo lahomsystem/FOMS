@@ -1,0 +1,36 @@
+{#- static/js/shipment/shipment-entry.js 가 차례대로 싣는 파일 목록(정본). 위에서 아래가 실행 차례다.
+    파일을 더하거나 빼려면 이 목록만 고친다. 주소의 버전은 asset_url 이 파일 내용에서 만든다. -#}
+<span hidden id="foms-chain-shipment-entry" data-urls="
+{{ asset_url('js/runtime/save-image.js') }}
+{{ asset_url('js/shipment/image-export.js') }}
+{{ asset_url('js/shipment/dashboard-columns.js') }}
+{# 생산 첫 화면(home_body.html) · 작업 시트(sheet.html)와 같은 파일 · 같은 주소 — 캐시 한 벌을 나눠 쓰고, 여러 화면에서 실려도 모듈 싱글턴(__FOMS_DOMAIN_SHEETS_BOUND)이 두 번째 실행을 막는다. #}
+{{ asset_url('js/foms/tablet-domain-sheets.js') }}
+{# 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board). #}
+{{ asset_url('js/shipment/partner-request-board.js') }}
+{# 상차지 고르기 [1][2](PC · 태블릿 · 폰 시트 공용, 설계서 2026-12-07 ship-load) — 문서 위임 싱글턴. #}
+{{ asset_url('js/shipment/ship-item-load.js') }}
+{# 같은 줄 [두 곳 싣기](값 12) · 태블릿 제품명 펼치기 — ship-item-load.js 의 window.FomsShipLoad 를 나눠 쓴다(그 파일 300줄 래칫으로 뗐다). #}
+{{ asset_url('js/shipment/ship-item-load-both.js') }}
+{{ asset_url('js/shipment/tablet-ship-expand.js') }}
+{# 태블릿 가로 위 줄 [협력사 희망 N] — 같은 판을 위에서 내려오는 서랍으로 여닫기(§14.8) — 문서 위임 싱글턴. #}
+{{ asset_url('js/shipment/tablet-prb-drop.js') }}
+{# 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다). #}
+{{ asset_url('js/shipment/tablet-ship-assign-sep.js') }}
+{# 이름판 품목마다 고르기 · 태블릿 접힌 줄 펼치기 · 판 자리 잡기(설계서 2026-12-04-per-item-installer §8.2 · §8.3) — 아래 이름판이 부른다. #}
+{{ asset_url('js/shipment/ship-item-workers.js') }}
+{# 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴. #}
+{{ asset_url('js/shipment/tablet-ship-assign.js') }}
+{# 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴. #}
+{{ asset_url('js/shipment/tablet-ship-capstrip.js') }}
+{# 태블릿 가로 위 줄 날짜 버튼 띠 넘기기 · 돋보기 · [더보기] 여닫기(§14.10 P14-8) — 문서 위임 싱글턴. #}
+{{ asset_url('js/shipment/tablet-ship-datebar.js') }}
+{# 태블릿 가로 줄 누름 세부정보 서랍 보조(시간 단추 · AS 탭 기록 불러 붙이기, §14.3 P14-4) — 문서 위임 싱글턴. #}
+{{ asset_url('js/shipment/tablet-ship-sheet.js') }}
+{# PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다. 세부 창 품목 [별도 시공] 켜기(ship-sep-items.js)는 걷어냈다(제품별 시공자 §8.4). #}
+{{ asset_url('js/shipment/pc-ship-sheet.js') }}
+{# 폰 출고 새 화면(③ 하루 출고표) 줄 누름 세부 창 · [도면 n장] · [다른 날](설계서 2026-12-03-mobile-shipment-my-schedule §5) — 문서 위임 싱글턴. 스위치를 켠 사람의 폰 조각에만 [data-ship-ph] 가 있어 그 밖 화면에서는 하는 일이 없다. #}
+{{ asset_url('js/shipment/phone-ship-sheet.js') }}
+{# 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인' (construction/partials/dashboard_body.html)과 같은 파일 · 같은 주소 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다. #}
+{{ asset_url('js/shipment/foms-packing.js') }}
+"></span>

@@ -8,7 +8,7 @@
  * - [다른 날] 날짜를 고르면 그 날로 간다(GET 폼 — 셸이 조각만 바꾼다).
  * - [출고 정보 수정] 저장 뒤(shipment_mobile_edit_sheet.html 이 'foms:ship-phone-edit-saved' 를 알린다) 화면을 다시 받는다.
  * - 셸이 조각을 바꾸면 고른 날짜 칩이 보이게 칩 줄을 민다.
- * 문서 위임 싱글턴(G4 — window.__FOMS_SHIP_PHONE_BOUND). jQuery 없음. 싣는 곳 = shipment-entry.js CHAIN.
+ * 문서 위임 싱글턴(G4 — window.__FOMS_SHIP_PHONE_BOUND). jQuery 없음. 싣는 곳 = js_chains/shipment-entry.html.
  */
 (function () {
   'use strict';

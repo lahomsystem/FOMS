@@ -7,24 +7,12 @@
  * __fomsMeasurementEntryInstalled 가드로 1회만 하여 listener 누적을 막는다.
  */
 (function () {
-  var MEAS_JS_V = '20261223c';
-  var CHAIN = [
-    '/static/js/runtime/common_utils.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/manager-rows.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/dashboard.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/mobile.js?v=' + MEAS_JS_V,
-    '/static/js/runtime/column-resizer.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/dashboard-columns.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/manual-rows.js?v=' + MEAS_JS_V,
-    '/static/js/runtime/save-image.js?v=20261223a',
-    '/static/js/measurement/image-save-sheet.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/image-export-table.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/image-export.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/mobile-glance.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/mobile-glance-tabs.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/mobile-glance-sheet-parts.js?v=' + MEAS_JS_V,
-    '/static/js/measurement/mobile-glance-sheet.js?v=' + MEAS_JS_V
-  ];
+  // 싣는 파일 목록의 정본은 templates/partials/shared/js_chains/measurement-entry.html 이다(주소는 서버가 파일 내용에서 만든다).
+  function chainUrls() {
+    var holder = document.getElementById('foms-chain-measurement-entry');
+    var raw = holder ? (holder.getAttribute('data-urls') || '').trim() : '';
+    return raw ? raw.split(/\s+/) : [];
+  }
 
   // 파일마다 로드 Promise 를 기억한다. 실패 뒤 다시 부를 때 이미 실행됐거나 받는 중인
   // 파일은 또 넣지 않는다 — 같은 파일이 두 번 실행되면 전역 리스너가 겹친다.
@@ -67,9 +55,15 @@
     if (!hasMeasurementRoot()) {
       return Promise.resolve();
     }
+    var urls = chainUrls();
+    if (!urls.length) {
+      // 목록 조각이 빠진 화면이다. 다 실은 것으로 치지 않고, 화면이 다시 바뀔 때 또 읽는다.
+      console.error('[measurement-entry] 싣는 파일 목록이 없습니다: #foms-chain-measurement-entry');
+      return Promise.resolve();
+    }
     // 하나씩 기다리며 넣으면 파일 수만큼 왕복이 줄 선다(스테이징 콜드 12개 약 1.3초).
     // 한꺼번에 넣고 전부 끝나기를 기다린다. 실행 순서는 async=false 가 지킨다.
-    window.__fomsMeasurementBundlePromise = Promise.all(CHAIN.map(loadScript)).then(function () {
+    window.__fomsMeasurementBundlePromise = Promise.all(urls.map(loadScript)).then(function () {
       window.__fomsMeasurementBundleLoaded = true;
       window.__fomsMeasurementBundlePromise = null;
     }).catch(function (err) {

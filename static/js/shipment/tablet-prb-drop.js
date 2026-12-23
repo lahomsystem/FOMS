@@ -5,7 +5,7 @@
  * is-prb-drop-open 이 붙으면 위 줄 바로 아래에 고정 서랍 + 뒤 막으로 보인다(partner-request-board.css). 표는 밀리지 않는다.
  * 닫기 = 단추 다시 · 막 · [닫기 ▴] · Esc(정하기 창이 열려 있으면 Esc 는 창 먼저). 열림은 기억하지 않는다(늘 닫힌 채 시작).
  * 서랍 자리는 열 때 위 줄 아래끝 · 뿌리 폭을 재서 CSS 변수로 넘긴다 — 화면 크기 배율(html zoom)이 붙으면
- * rect 는 보이는 px 이고 CSS 는 배율 전 px 라 배율로 나눈다. 실리는 곳 = shipment-entry.js CHAIN(문서 위임 싱글턴).
+ * rect 는 보이는 px 이고 CSS 는 배율 전 px 라 배율로 나눈다. 실리는 곳 = js_chains/shipment-entry.html(문서 위임 싱글턴).
  */
 (function () {
   'use strict';

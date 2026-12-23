@@ -3,24 +3,12 @@
  * 최초 1회만 로드; 셸 탭 전환으로 HTML만 바뀔 때는 erp-shell + detail-dom의 foms:erp-shell-fragment-swapped 가 초기화.
  */
 (function () {
-  var CHAIN = [
-    '/static/js/orders/order-detail-fragment.js?v=20261119s',
-    '/static/js/orders/dashboard/erp-dashboard-core.js?v=20261128p',
-    '/static/js/orders/dashboard/erp-dashboard-gateway.js?v=20261219a',
-    '/static/js/orders/dashboard/erp-dashboard-attachments.js?v=20261120m',
-    // 생산·시공 단계 수정본(설계서 2026-11-25 D2) — 보내기 전 확인 · 파일마다 바꿀 도면(작업실 창과 같은 조각)
-    '/static/js/drawing/drawing-fix-send.js?v=20261125c',
-    '/static/js/drawing/drawing-fix-picks.js?v=20261215d',
-    '/static/js/orders/dashboard/erp-dashboard-drawing-fix.js?v=20261215b',
-    '/static/js/orders/dashboard/erp-dashboard-drawing.js?v=20261216d',
-    '/static/js/orders/dashboard/erp-dashboard-quest.js?v=20260930a',
-    '/static/js/orders/dashboard/erp-dashboard-detail-dom.js?v=20261216d',
-    '/static/js/orders/dashboard-notifications.js',
-    // 태블릿 벌크 선택(프레임 12) — long-press 선택 모드 + contextual bar. 코호트(coarse
-    // landscape)에서만 활성(파일 내부 게이트), 비-태블릿은 리스너 early-return. 동적 주입 =
-    // 렌더 비차단(async=false, perf G1). 싱글턴 가드로 스왑 재kick 흡수.
-    '/static/js/foms/tablet-bulk-select.js?v=20260713a'
-  ];
+  // 싣는 파일 목록의 정본은 templates/partials/shared/js_chains/erp-dashboard-entry.html 이다(주소는 서버가 파일 내용에서 만든다).
+  function chainUrls() {
+    var holder = document.getElementById('foms-chain-erp-dashboard-entry');
+    var raw = holder ? (holder.getAttribute('data-urls') || '').trim() : '';
+    return raw ? raw.split(/\s+/) : [];
+  }
 
   // 파일마다 로드 Promise 를 기억한다. 실패 뒤 다시 부를 때 이미 실행됐거나 받는 중인
   // 파일은 또 넣지 않는다 — 같은 파일이 두 번 실행되면 전역 리스너가 겹친다.
@@ -60,9 +48,15 @@
     if (!hasDashboardRoot()) {
       return Promise.resolve();
     }
+    var urls = chainUrls();
+    if (!urls.length) {
+      // 목록 조각이 빠진 화면이다. 다 실은 것으로 치지 않고, 화면이 다시 바뀔 때 또 읽는다.
+      console.error('[erp-dashboard-entry] 싣는 파일 목록이 없습니다: #foms-chain-erp-dashboard-entry');
+      return Promise.resolve();
+    }
     // 하나씩 기다리며 넣으면 파일 수만큼 왕복이 줄 선다(스테이징 콜드 9개 약 1.0초).
     // 한꺼번에 넣고 전부 끝나기를 기다린다. 실행 순서는 async=false 가 지킨다.
-    window.__fomsErpDashboardBundlePromise = Promise.all(CHAIN.map(loadScript)).then(function () {
+    window.__fomsErpDashboardBundlePromise = Promise.all(urls.map(loadScript)).then(function () {
       window.__fomsErpDashboardBundleLoaded = true;
       window.__fomsErpDashboardBundlePromise = null;
     }).catch(function (err) {

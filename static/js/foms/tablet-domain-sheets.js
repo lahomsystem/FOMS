@@ -2,7 +2,7 @@
  * FOMS 도메인 시트 액션 — 생산 쓰기 단추 · 보류 · 사유 창 · [확인했어요](change-ack) · 출고 서랍 저장.
  *
  * 싣는 곳 셋: 생산 첫 화면(home_body.html — [확인했어요] · '내 공정' 판 [보류]) · 전체 화면 작업 시트(sheet.html) ·
- * 출고 태블릿 서랍(shipment-entry.js CHAIN). 옛 생산 칸반 보드(필터 바 · 숫자 타일 · 전체 화면 · 변경 브리핑 창)는
+ * 출고 태블릿 서랍(js_chains/shipment-entry.html). 옛 생산 칸반 보드(필터 바 · 숫자 타일 · 전체 화면 · 변경 브리핑 창)는
  * 2026-11-27 보드와 함께 지웠다(설계서 2026-11-27-production-legacy-board-removal §6-4). 기존 워크플로 엔드포인트를 쓴다:
  *   - 생산 시작/완료/수정 제작: POST /api/orders/<id>/production/start|complete|rework (에러 키 = message)
  *   - 출고 서랍 저장(시간 · 메모): POST /api/erp/shipment/update/<id> (권한 실패 = 403)

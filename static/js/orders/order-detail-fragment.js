@@ -1,6 +1,6 @@
 /**
  * 주문 상세 2단 렌더 공통 첨부 패치 헬퍼.
- * erp-dashboard-entry.js CHAIN 에서 erp-dashboard-core.js 이후,
+ * js_chains/erp-dashboard-entry.html 목록에서 erp-dashboard-core.js 이후,
  * erp-dashboard-detail-dom.js(소비자) 이전에 로드한다.
  */
 

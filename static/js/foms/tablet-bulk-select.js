@@ -23,7 +23,7 @@
  *   미발화. 비선택 모드에서는 아무것도 가로채지 않아 시트 기존 동작이 온전히 보존된다.
  *
  * idempotent: window.__FOMS_TABLET_BULK_SELECT_BOUND 싱글턴 가드(perf 가드 G4 — 전역 listener
- *   중복 바인딩 방지). 로드: erp-dashboard-entry.js CHAIN 동적 주입(async=false) — 렌더 비차단
+ *   중복 바인딩 방지). 로드: js_chains/erp-dashboard-entry.html 목록대로 동적 주입(async=false) — 렌더 비차단
  *   (perf 가드 G1, 동기 <script> 아님), 대시보드 프래그먼트 스왑마다 재kick 되나 위 싱글턴이 흡수.
  */
 (function () {

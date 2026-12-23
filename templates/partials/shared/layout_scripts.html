@@ -1682,7 +1682,7 @@
     <script src="{{ asset_url('js/foms/erp-mine-only.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>
     <script src="{{ asset_url('js/runtime/erp-shell.js') }}"{{ _foms_prefetch_allow_attr }}{{ _foms_production_work_attr }} defer></script>
-    <script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
+    {% include 'partials/shared/js_chains/erp-dashboard-entry.html' %}<script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
     {# 주문·생산·시공 상세 펼침의 제품 여러 건 목록+상세 공용 도우미. 조각(fragment)에 두면 탭 전환마다 다시 읽혀 여기서 한 번만 싣는다. #}
     <script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>

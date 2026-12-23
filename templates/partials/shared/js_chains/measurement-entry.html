@@ -1,0 +1,19 @@
+{#- static/js/measurement/measurement-entry.js 가 차례대로 싣는 파일 목록(정본). 위에서 아래가 실행 차례다.
+    파일을 더하거나 빼려면 이 목록만 고친다. 주소의 버전은 asset_url 이 파일 내용에서 만든다. -#}
+<span hidden id="foms-chain-measurement-entry" data-urls="
+{{ asset_url('js/runtime/common_utils.js') }}
+{{ asset_url('js/measurement/manager-rows.js') }}
+{{ asset_url('js/measurement/dashboard.js') }}
+{{ asset_url('js/measurement/mobile.js') }}
+{{ asset_url('js/runtime/column-resizer.js') }}
+{{ asset_url('js/measurement/dashboard-columns.js') }}
+{{ asset_url('js/measurement/manual-rows.js') }}
+{{ asset_url('js/runtime/save-image.js') }}
+{{ asset_url('js/measurement/image-save-sheet.js') }}
+{{ asset_url('js/measurement/image-export-table.js') }}
+{{ asset_url('js/measurement/image-export.js') }}
+{{ asset_url('js/measurement/mobile-glance.js') }}
+{{ asset_url('js/measurement/mobile-glance-tabs.js') }}
+{{ asset_url('js/measurement/mobile-glance-sheet-parts.js') }}
+{{ asset_url('js/measurement/mobile-glance-sheet.js') }}
+"></span>

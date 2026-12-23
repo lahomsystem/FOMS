@@ -3,7 +3,7 @@
  * 띠는 CSS 로 평소 숨김(깜박임 없음). 위 줄 단추(button[data-ship-cap-toggle])를 누르면 출고 뿌리
  * (.erp-dashboard-shipment)에 is-ship-cap-open 을 붙였다 뗀다. 열림 여부는 localStorage 한 값에 기억하고,
  * 저장 뒤 다시 받기 · 날짜 바꾸기 · 셸 조각 바뀜 뒤에도 다시 적용한다(문서 위임 + 싱글턴).
- * 저장소가 막혀도(사생활 보호 창 등) 이번 화면에서만 여닫힌다. 실리는 곳 = shipment-entry.js CHAIN.
+ * 저장소가 막혀도(사생활 보호 창 등) 이번 화면에서만 여닫힌다. 실리는 곳 = js_chains/shipment-entry.html.
  */
 (function () {
   'use strict';

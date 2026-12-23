@@ -1,0 +1,18 @@
+{#- static/js/orders/erp-dashboard-entry.js 가 차례대로 싣는 파일 목록(정본). 위에서 아래가 실행 차례다.
+    파일을 더하거나 빼려면 이 목록만 고친다. 주소의 버전은 asset_url 이 파일 내용에서 만든다. -#}
+<span hidden id="foms-chain-erp-dashboard-entry" data-urls="
+{{ asset_url('js/orders/order-detail-fragment.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-core.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-gateway.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-attachments.js') }}
+{# 생산·시공 단계 수정본(설계서 2026-11-25 D2) — 보내기 전 확인 · 파일마다 바꿀 도면(작업실 창과 같은 조각) #}
+{{ asset_url('js/drawing/drawing-fix-send.js') }}
+{{ asset_url('js/drawing/drawing-fix-picks.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-drawing-fix.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-drawing.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-quest.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-detail-dom.js') }}
+{{ asset_url('js/orders/dashboard-notifications.js') }}
+{# 태블릿 벌크 선택(프레임 12) — long-press 선택 모드 + contextual bar. 코호트(coarse landscape)에서만 활성(파일 내부 게이트), 비-태블릿은 리스너 early-return. 동적 주입 = 렌더 비차단(async=false, perf G1). 싱글턴 가드로 스왑 재kick 흡수. #}
+{{ asset_url('js/foms/tablet-bulk-select.js') }}
+"></span>

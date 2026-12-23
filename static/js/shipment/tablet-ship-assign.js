@@ -6,7 +6,7 @@
  * csrf_bootstrap 이 fetch 를 감싸 싣는다 — tablet-domain-sheets.js 의 shipment-save 와 같은 길).
  * 판을 닫을 때(바깥 누름 · 닫기 · Esc) 바뀐 것이 있으면 그날 화면을 다시 받아 묶음을 새로 그린다(묶음 · 색은 서버 한 곳).
  * 시트와 안 겹치는 이유: tablet-side-sheet.js 는 줄 안 button 누름을 시트 대상에서 뺀다. 판이 열린 동안의 바깥
- * 누름은 여기서 먼저(capture) 받아 판만 닫고 삼킨다. 문서 위임 + 싱글턴, 실리는 곳 = shipment-entry.js CHAIN.
+ * 누름은 여기서 먼저(capture) 받아 판만 닫고 삼킨다. 문서 위임 + 싱글턴, 실리는 곳 = js_chains/shipment-entry.html.
  * '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) 그리기 · 우리 이름 앞 줄 세우기 = tablet-ship-assign-sep.js.
  * 품목마다 고르기(설계서 2026-12-04-per-item-installer §8.2 — 체크 목록 · 한 요청 item_workers) · 태블릿 접힌 줄 펼치기 · 판 자리 잡기
  * (배율 나누기) = ship-item-workers.js(이 파일 300줄 래칫으로 뗐다). 이 파일은 갈고리만 둔다.
