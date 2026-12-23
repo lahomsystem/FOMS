@@ -636,6 +636,18 @@ def _with_construction_push(order_id, result, user, closed=False):
     return jsonify(body), 200
 
 
+def _names_to_notify(old_sd: Dict[str, Any], new_sd: Dict[str, Any], picked: List[str]) -> List[str]:
+    """접수 뒤 배정 알림을 받을 이름 — 새 건에서 고른 기사는 지금 시공자와 같은 분이어도 받는다(사장님 2026-12-23).
+
+    ``picked`` 는 새 건 접수 창에서 고른 이름이다. 시공이 남은 단계라 차수에 안 적힌 이름은 뺀다(AS 기사로 안 정해졌다).
+    그 밖(다시 접수 · 현장 접수)은 시공자 칸에 새로 들어간 이름만.
+    """
+    assigned = last_assigned_names(current_cycle(new_sd)) if picked else []
+    if assigned:
+        return assigned
+    return added_names(order_names(old_sd), order_names(new_sd))
+
+
 def drawing_request_round(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """접수 요청의 ``drawing_request`` 를 차수 사양으로 바꾼다(없거나 형식이 다르면 None)."""
     req = data.get("drawing_request") if isinstance(data, dict) else None
@@ -885,6 +897,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
             sd: 잠긴 row 의 structured_data 사본.
         """
         before_sd = copy.deepcopy(sd)
+        captured_register["new_cycle"] = True  # 같은 요청 재생이면 안 돈다 — 배정 알림이 두 번 안 가게
         _register_side_records(sd, new_cycle=True)
         if installer_fault:
             # hook 진입 시점에 새 건이 이미 발급돼 있어 current_cycle 이 그 건이다.
@@ -965,8 +978,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     if opened_round is not None:
         _invalidate_drawing_dashboards()
     db.refresh(order)
-    # 접수 창에서 고른 AS 기사 — 시공자 칸에 새로 들어간 이름에게 배정 알림(주문 화면 저장과 같은 길, 커밋 뒤).
-    notify_installer_assigned(db, order, added_names(order_names(old_sd), order_names(order.structured_data)),
+    # 접수 창에서 고른 AS 기사에게 배정 알림(주문 화면 저장과 같은 길, 커밋 뒤).
+    picked = as_worker_names if captured_register.get("new_cycle") and not keep_workers else []
+    notify_installer_assigned(db, order, _names_to_notify(old_sd, order.structured_data or {}, picked),
                               actor_user_id=user_id)
 
     shipment = (order.structured_data or {}).get("shipment") or {}

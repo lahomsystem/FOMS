@@ -5,7 +5,8 @@
 
 상태 셋(``state``):
 
-* ``open`` — 접수 · 진행 중. 기사님이 [AS 처리 완료]를 누를 수 있다(시공 권한이 있으면).
+* ``open`` — 접수 · 진행 중. 그 건 AS 기사와 사무실만 [AS 처리 완료]를 할 수 있다(사장님 2026-12-23).
+  담당이 아닌 기사에게는 까닭(``deny``)을 보인다.
 * ``done_installer`` — 기사님이 직접 끝낸 건. 당일에는 본인(또는 사무)이 고치기 · 취소할 수 있다.
 * ``done_office`` — 사무실이 끝낸 건(기사 완료 표시가 없다). 배지 · 완료일만 보이고 단추는 없다.
   표시가 풀린 옛 기사 완료 줄은 이 건의 글이 아니므로 이름 · 글을 싣지 않는다.
@@ -19,6 +20,7 @@ import datetime
 from typing import Any
 
 from foms.services.as_content_safety import as_content_html_to_text
+from foms.services.construction.as_board import as_complete_denial
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.as_cycle_service import AS_COMPLETED, current_cycle, cycle_status
@@ -114,7 +116,8 @@ def build_as_done_view(order: Any, user: Any, today: str, attachments: list[Any]
         db: 넘기면 ``by_user`` · ``attachments`` 가 비었을 때 여기서 읽는다(쿼리 최대 2번, 끝난 건만 첨부).
 
     Returns:
-        ``{state, reception, done, can_complete, can_modify}`` — ``done`` 은 끝난 건만 값이 든다.
+        ``{state, reception, done, can_complete, can_modify, deny}`` — ``done`` 은 끝난 건만 값이 든다.
+        ``deny`` 는 담당이 아니라 끝낼 수 없는 까닭(없으면 빈 글).
     """
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     cycle = current_cycle(sd)
@@ -122,10 +125,11 @@ def build_as_done_view(order: Any, user: Any, today: str, attachments: list[Any]
         by_user = _load_by_user(db, sd)
     view: dict = {
         "state": STATE_OPEN, "reception": _reception_view(sd, by_user), "done": None,
-        "can_complete": False, "can_modify": False,
+        "can_complete": False, "can_modify": False, "deny": "",
     }
     if cycle is None or cycle_status(cycle) != AS_COMPLETED:
-        view["can_complete"] = bool(can_act)
+        view["deny"] = as_complete_denial(sd, user) if can_act else ""
+        view["can_complete"] = bool(can_act) and not view["deny"]
         return view
     date_label = _month_day(cycle.get("completed_date"))
     entry = installer_done_entry(sd, cycle)

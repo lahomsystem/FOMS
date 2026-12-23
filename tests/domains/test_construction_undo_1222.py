@@ -20,6 +20,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.state_axes import read_as_status, read_logistics, read_main_stage
 from foms.services.partners.history import _event_lines
 from models import InstallerPayStatement, Order, OrderEvent, SecurityLog, User
+from tests.domains.test_as_installer_done_api import _assign
 from tests.domains.test_item_construction_done_api import (  # noqa: F401 - visit_history 는 픽스처
     UID_A, _attempts, _complete, _fresh, _login, _make_order, _seed_evidence, _start, visit_history)
 
@@ -116,11 +117,12 @@ def _again(client, oid):
     return _as(client, oid)
 
 
-def _as_visit_ready(client) -> int:
+def _as_visit_ready(client, uid: int) -> int:
     """시공 완료 · AS 접수까지 된 주문. 뒤 단추는 AS 방문을 끝내고 남은 것을 다시 접수한다."""
     oid = _ready(client, split=False)
     _ok(_full(client, oid))
     _ok(_as(client, oid))
+    _assign(oid, _user(uid).name)  # 담당 기사만 AS 를 끝낼 수 있다(사장님 2026-12-23)
     return oid
 
 
@@ -170,7 +172,7 @@ def test_press_undo_press_again(client, action):
 def test_more_as_press_undo_press_again(client):
     """추가AS — 취소하면 다시 접수한 건만 없어지고 앞서 마친 AS 와 그 처리 내용은 그대로다."""
     uid = _login(client)
-    oid = _as_visit_ready(client)
+    oid = _as_visit_ready(client, uid)
     first = _fresh(oid).structured_data["as_lifecycle"]["current_cycle_id"]
     _ok(_again(client, oid))
     view = _view(oid, uid)

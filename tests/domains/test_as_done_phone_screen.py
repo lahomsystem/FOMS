@@ -16,7 +16,7 @@ from flask import render_template_string
 from db import db_session
 from models import OrderAttachment
 from tests.domains.test_as_cancel import _order, _register, _reload
-from tests.domains.test_as_installer_done_api import _cancel, _done, _office_finish, _set_completed_date
+from tests.domains.test_as_installer_done_api import _assign, _cancel, _done, _office_finish, _set_completed_date
 from tests.domains.test_construction_phone_home import _d
 from tests.domains.test_construction_phone_home import _order as _cons_order
 from tests.domains.test_packing_factory_screens import SHELL, _login
@@ -57,6 +57,7 @@ def _acts(html: str) -> set[str]:
 
 def _construction_done(client, monkeypatch, oid: int) -> None:
     _login(client, monkeypatch, role="STAFF", team="CONSTRUCTION")
+    _assign(oid, "김시공")  # 담당 기사만 끝낼 수 있다(사장님 2026-12-23)
     resp = _done(client, oid, NOTE)
     assert resp.status_code == 200, resp.get_data(as_text=True)
 
