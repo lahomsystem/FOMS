@@ -6,7 +6,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from playwright.sync_api import sync_playwright
+
 from tools.qa import same_styles
+from tools.qa.mockup_extract import make_context
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -33,3 +36,17 @@ def test_only_the_screen_after_the_click_is_different(tmp_path: Path) -> None:
     assert code == 1, out
     different = [line for line in out.splitlines() if line.startswith("다름")]
     assert len(different) == 1 and "#open" in different[0], out
+
+
+def test_a_button_that_cannot_be_pressed_is_reported_not_fatal() -> None:
+    """없는 단추와 다른 것에 가려진 단추는 까닭을 돌려주고, 멀쩡한 단추는 눌린다."""
+    with sync_playwright() as pw:
+        page = make_context(pw, "pc").new_page()
+        page.set_default_timeout(1_500)
+        page.set_content('<button id="free" onclick="this.textContent = 1">가</button><button id="under">나</button>'
+                         '<div id="lid" style="position:fixed;left:0;right:0;top:60px;bottom:0"></div>'
+                         '<style>#under{position:absolute;top:100px}</style>')
+        assert same_styles.press(page, "#free") == ""
+        assert page.inner_text("#free") == "1"
+        assert same_styles.press(page, "#gone") == "#gone 없음"
+        assert same_styles.press(page, "#under").startswith('#under 가려짐(<div id="lid"')
