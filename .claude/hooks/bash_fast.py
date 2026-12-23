@@ -1,7 +1,7 @@
 """셸 명령 앞뒤 훅의 읽기 명령 빠른 길(2026-12-15 사장님 결정 「읽기 명령은 훅 건너뛰기 (추천)」).
 
-`ls` · `cat` · `grep` · `git log` 처럼 파일을 읽기만 하는 명령은 일 지키기 훅이 장부를 열지 않고 바로 끝낸다.
-세 훅(`guard_shell.py` · `post_bash.py` · `order_hook.py bash_fail`)이 무거운 모듈을 불러오기 전에 이 파일만 불러
+`ls` · `cat` · `grep` · `git log` 처럼 파일을 읽기만 하는 명령은 훅이 장부를 열지 않고 바로 끝낸다.
+두 훅(`guard_shell.py` · `post_bash.py`)이 무거운 모듈을 불러오기 전에 이 파일만 불러
 판별한다. 설계서 docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md 훅 속도 절.
 
 - `is_read_only(명령)` — 확실한 읽기 명령일 때만 참. 애매하면 거짓(예전 길로 다 돈다).
@@ -293,18 +293,16 @@ def _guard_allows(payload: dict[str, Any], command: str) -> bool:
         return False
 
 
-def note_fast(hook: str, payload: dict[str, Any], command: str) -> None:
-    """빠른 길로 끝난 사건도 걸린 시간을 적는다(`fast` 칸). 켜는 방식이 off 면 예전처럼 적지 않는다."""
+def note_time(hook: str, payload: dict[str, Any], command: str, fast: bool = False) -> None:
+    """이 사건에 걸린 시간을 적는다. 빠른 길로 끝난 사건은 `fast` 칸을 단다."""
     try:
         import hook_timing  # type: ignore[import-not-found]
         import order_ledger as ol  # type: ignore[import-not-found]
 
         sid = payload.get("session_id")
         with ol.session_scope(sid):
-            if ol.mode() == "off":
-                return
             hook_timing.record(ol.tasks_root() / "_log", hook, sid, (time.perf_counter() - _STARTED) * 1000,
-                               "git" in command.lower(), fast=True, command=command)
+                               "git" in command.lower(), fast=fast, command=command)
     except Exception:  # noqa: BLE001 — 시간 적기가 훅을 깨면 안 된다
         pass
 
@@ -318,7 +316,9 @@ def early(hook: str) -> dict[str, Any] | None:
             return payload
         if hook == "bash_pre" and not _guard_allows(payload, command):
             return payload
-        note_fast(hook, payload, command)
+        if hook == "bash_post" and "MERGED" in str(payload.get("tool_response")):
+            return payload  # 뒤에서 돌린 운영 병합의 결과를 이제 읽은 것일 수 있다(`keep/merge_note.py`)
+        note_time(hook, payload, command, fast=True)
         return None
     except Exception:  # noqa: BLE001 — 판별이 깨지면 예전 길로
         return payload

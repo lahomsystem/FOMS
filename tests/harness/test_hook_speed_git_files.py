@@ -26,6 +26,7 @@ import git_dirs  # noqa: E402
 import guard_shell  # noqa: E402
 import order_commits as oc  # noqa: E402
 import post_rewrite_hook  # noqa: E402
+import pre_command_head as pch  # noqa: E402
 import record_git_commit_ledger as rgcl  # noqa: E402
 import sha_builtin  # noqa: E402
 from task_card_state_load import CardData  # noqa: E402
@@ -293,3 +294,58 @@ def test_card_data_replace_matches_dataclasses_replace(tmp_path):
     assert b.edits is a.edits  # 안 바꾼 칸은 같은 객체(dataclasses.replace 와 같다)
     with pytest.raises(TypeError):
         a.replace(nope=1)
+
+
+# ---------------------------------------------------------------- 커밋 명령 앞 HEAD 적기
+
+def _g(cwd: Path, *args: str) -> None:
+    _git(cwd, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args)
+
+
+def _repo(path: Path, origin: str | None, commit: bool = True) -> Path:
+    path.mkdir(parents=True)
+    _g(path, "init", "-q", "-b", "main")
+    if origin:
+        _g(path, "remote", "add", "origin", origin)
+    if commit:
+        (path / "a.txt").write_text("a", encoding="utf-8")
+        _g(path, "add", "-A")
+        _g(path, "commit", "-q", "-m", "init")
+    return path
+
+
+def test_parallel_repo_and_head_matches_old_sequential_path(tmp_path):
+    main = _repo(tmp_path / "main", "https://example.invalid/foms.git")
+    (main / "sub").mkdir()
+    _g(main, "worktree", "add", "-q", "-b", "wt", str(tmp_path / "wt"))
+    _g(main, "worktree", "add", "-q", "-b", "inner", str(main / "inner"))  # 메인 안 워크트리
+    other = _repo(tmp_path / "other", "https://example.invalid/other.git")
+    unborn = _repo(tmp_path / "unborn", "https://example.invalid/foms.git", commit=False)
+    noorigin = _repo(tmp_path / "noorigin", None)
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    cases = [
+        ("git commit -F f", str(main)), ("git commit -F f", str(main / "sub")),
+        (f"cd {(tmp_path / 'wt').as_posix()} && git commit -m x", str(main)),
+        (f"cd {(main / 'inner').as_posix()} && git commit -m x", str(main)),
+        (f"git -C {other.as_posix()} commit -m x", str(main)),
+        ("git commit -m x", str(unborn)), ("git commit -m x", str(noorigin)), ("git commit -m x", str(plain)),
+        ("cd $HOME && git commit -m x", str(main)), ("git cherry-pick abc", str(tmp_path / "wt")),
+    ]
+    seen = set()
+    for command, cwd in cases:
+        actions = rgcl.recorded_git_actions(command)
+        assert actions, command
+        old_repo = pch.command_repo(command, actions, cwd, str(main))
+        old = (old_repo, pch.head_of(old_repo) if old_repo else None)
+        new = pch._repo_and_head(command, actions, cwd, str(main))
+        assert (new if new[0] else (None, None)) == (old if old[0] else (None, None)), command
+        seen.add((old[0] is not None, old[1] == ""))
+    assert seen == {(True, False), (True, True), (False, False)}  # 찾음 · 커밋 없는 저장소 · 못 찾음 모두 거쳤다
+
+
+def test_git_many_matches_single_git_shape(tmp_path):
+    repo = _repo(tmp_path / "r", None)
+    got = pch._git_many([(str(repo), ("rev-parse", "--show-toplevel")), (str(repo), ("config", "--get", "nope.x")),
+                         (str(tmp_path / "missing"), ("status",))])
+    assert got == [pch._git(str(repo), "rev-parse", "--show-toplevel"), None, None]

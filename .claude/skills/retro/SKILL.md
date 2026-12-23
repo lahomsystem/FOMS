@@ -9,10 +9,10 @@ description: 끝난 큰 일을 돌아보고, 같은 실수가 또 나면 기계�
 
 ## 읽을 것
 
-- 이번 큰 일 카드: `python tools/harness/task_card.py summary` (원문 · 시안 칸 · 승인 · 항목 상태)
+- 이 창에서 하신 말씀과 판정 결과: `docs/harness/runtime/tasks/_sessions/<창>/` 의 `owner.jsonl`(말씀) · `judge.jsonl`(판정)
 - 사장님이 "왜 다르냐"고 물으신 글과 그 차이표(시안 줄이나 원문 · 실제 · 다른 점)
 - 판정 일꾼이 불합격을 준 항목과 그 까닭
-- 훅 고장 기록 `hook_errors.jsonl`, 미충족으로 닫힌 항목, 질문 창이 답 없이 닫힌 일
+- `python tools/harness/keep_report.py` 가 찍는 값, 같은 폴더의 `keep.log`(넣은 글 · 훅 고장), 질문 창이 답 없이 닫힌 일
 
 ## 하는 일
 

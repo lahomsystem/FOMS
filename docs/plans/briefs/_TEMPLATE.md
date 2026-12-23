@@ -1,6 +1,6 @@
 # 브리프 — <한 줄 제목> (<날짜> · 일꾼: fixer | reviewer | Explore)
 
-> 카드 머리는 일꾼이 시작할 때 훅이 넣는다. 미리 보려면 `python tools/harness/task_card.py brief-head`.
+> 사장님 말씀은 고치는 일꾼(fixer)이 시작할 때 훅이 넣는다. 다른 일꾼에게는 필요한 말씀을 이 글에 글자 그대로 옮겨 적는다.
 
 > 일꾼은 이 한 장과 `AGENTS.md` 맨 위 '일꾼이 알아야 할 것' 절만 읽는다. 설계서 · 원장을 통째로 읽지 않는다.
 > 총괄은 한 건에 한 장을 쓴다(큰 작업 규칙 `docs/guides/LONG_TASK_PROMPTS.md`). 끝나면 이 파일은 지우거나 원장 보관 파일로 옮긴다.

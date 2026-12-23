@@ -203,8 +203,8 @@ def _process(payload: dict, emit=None) -> None:
 
 
 def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
-    """일 지키기 장치(`order_hook` 의 `prompt`: 사장님 글 적기 → `<task-notification>` 글이면 `edits.bg_settle`
-    → 알림)를 부르고 기존 출력 뒤에 합친다. 불러오기부터 깨져도 기존 출력을 그대로 돌려준다(설계서 [W])."""
+    """사장님 말씀을 장부에 적고(`order_hook` 의 `prompt`) 기존 출력 뒤에 합친다.
+    불러오기부터 깨져도 기존 출력을 그대로 돌려준다."""
     try:
         if _dir not in sys.path:  # 시험이 불러온 뒤 경로를 되돌려도 옆 모듈을 찾게
             sys.path.insert(0, _dir)
@@ -231,7 +231,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    # 훅으로 돌 때만 셸 뒤 git 을 미룬다(`orderkeep/status.py`). 뒤 명령 끝 알림(`<task-notification>`)을
-    # 맞출 때도 셸 뒤 훅처럼 git status 를 떨어진 자식에 맡기고, 다음 훅이 합류해 shell 줄을 적는다.
-    os.environ.setdefault("FOMS_ORDER_DEFER", "1")
     main()

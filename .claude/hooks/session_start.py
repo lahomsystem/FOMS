@@ -12,8 +12,8 @@ ctx_gate baseline 기록을 제거했다 — 각각 드리프트 가드 테스�
 워크트리 격리 뒤 발화 0, 발화 뒤 원장 갱신 0 이 근거다(원장 H-03·H-04·H-05~H-08).
 
 2026-11-30 걷어내기 3차: SESSION_LOG 기록과 compact 재개 안내를 제거했다 — SESSION_LOG 는
-읽는 곳이 없었고, 압축 뒤 복원은 Claude Code 요약과 CLAUDE.md `# Compact instructions` 가
-한다(설계서 docs/specs/2026-11-30-harness-cleanup-v3_SPEC.md).
+읽는 곳이 없었다(설계서 docs/specs/2026-11-30-harness-cleanup-v3_SPEC.md). 압축 뒤에는 Claude Code 요약과
+CLAUDE.md `# Compact instructions` 에 더해, 사장님 말씀을 일 지키기 장치가 다시 넣는다(2026-12-23).
 """
 import os
 import sys
@@ -50,8 +50,8 @@ def _ensure_ledger_rewrite_hook(root: str) -> None:
 
 
 def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
-    """일 지키기 장치(`order_hook` 의 `session_start`: 압축 뒤 카드 되살리기 · 하루 한 번 장부 정리)를 부르고
-    기존 출력 뒤에 합친다. 불러오기부터 깨져도 기존 출력을 그대로 돌려준다(설계서 [W])."""
+    """일 지키기 장치(`order_hook` 의 `session_start`: 압축 뒤 사장님 말씀 다시 넣기 · 하루 한 번 장부 정리)를
+    부르고 기존 출력 뒤에 합친다. 불러오기부터 깨져도 기존 출력을 그대로 돌려준다."""
     try:
         import order_hook  # type: ignore[import-not-found]
 

@@ -44,7 +44,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(ol, "main_root", lambda: main)
     monkeypatch.setattr(merge_note, "state_on_github", lambda pr, seconds: "")
     yield SimpleNamespace(root=root, gate=gate, main=main)
-    assert faults() == [], "시험이 꺼내 보지 않은 훅 고장이 남았습니다"
+    left = faults()
+    assert left == [], f"{left} 시험이 꺼내 보지 않은 훅 고장이 남았습니다"
 
 
 def given(name: str, **more: Any) -> dict[str, Any]:

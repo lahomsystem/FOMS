@@ -21,27 +21,7 @@ if _dir not in sys.path:
 #: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
 _EARLY: dict | None = None
 _RECORDED_ACTION_WORDS = ("commit", "cherry-pick", "revert", "merge")
-#: `git status` 미리 띄우기를 이미 했는가(아래 불러오기 앞에서 한 번만 한다).
-_PREFETCHED = False
-
-
-def _orderkeep_prefetch(payload: dict) -> None:
-    """일 지키기 앞 기록이 쓸 `git status` 를 판정 앞에서 먼저 띄운다(12-14 훅 빠르게). 판정 모듈을 불러오기 전에
-    부른다 — 불러오는 동안 git 이 돈다(12-16). 깨져도 판정은 그대로 간다."""
-    global _PREFETCHED
-    _PREFETCHED = True
-    try:
-        import order_hook  # type: ignore[import-not-found]
-
-        order_hook.prefetch("bash_pre", payload)
-    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
-        from shared_utils import hook_log  # type: ignore[import-not-found]
-
-        hook_log(f"order_hook 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
-
-
 if __name__ == "__main__":
-    os.environ.setdefault("FOMS_ORDER_DEFER", "1")  # 훅으로 돌 때만 셸 뒤 git 을 미룬다(`orderkeep/status.py`)
     try:
         import bash_fast  # type: ignore[import-not-found]
 
@@ -50,15 +30,6 @@ if __name__ == "__main__":
             sys.exit(0)
     except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로(stdin 을 아직 안 읽었으면 main 이 읽는다)
         pass
-    try:  # 입력 꼴이 틀리면 여기서 죽지 말고 `main` 이 예전처럼 판정한다(판정 불가 → ask)
-        _early_cmd = (_EARLY.get("tool_input") or {}).get("command", "") if isinstance(_EARLY, dict) else ""
-    except Exception:  # noqa: BLE001
-        _early_cmd = ""
-    if _early_cmd:
-        try:
-            _orderkeep_prefetch(_EARLY)
-        except BaseException:  # noqa: BLE001 — 기록마저 깨지면 `main` 이 예전 자리에서 다시 한다
-            _PREFETCHED = False
 from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
     find_key_recursive,
     get_project_root,
@@ -179,17 +150,14 @@ def _decide(payload: dict, command: str) -> dict | None:
     return _output(decision, label, normalized)
 
 
-def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
-    """일 지키기 Bash 앞 장치(`order_hook` 의 `bash_pre`: 고친 파일 앞 기록 · 운영 올리기 감시)를 부르고
-    기존 판정 뒤에 합친다. 기존 판정이 먼저라 기존이 막거나 물으면 그대로 남는다. 불러오기부터 깨져도
-    기존 판정을 그대로 돌려준다(설계서 [W])."""
+def _note_time(payload: dict, command: str) -> None:
+    """걸린 시간을 적는다(`tasks/_log/hook_ms.log`). 깨져도 판정에는 영향이 없다."""
     try:
-        import order_hook  # type: ignore[import-not-found]
+        import bash_fast  # type: ignore[import-not-found]
 
-        return order_hook.attach("bash_pre", payload, existing)
-    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
-        hook_log(f"order_hook bash_pre 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
-        return existing
+        bash_fast.note_time("bash_pre", payload, command)
+    except Exception as exc:  # noqa: BLE001 - 판정 영향 없음, 단 반드시 기록
+        hook_log(f"걸린 시간 적기 실패(판정 영향 없음): {type(exc).__name__}: {exc}", tag="guard_shell")
 
 
 def main(preloaded: dict | None = None) -> None:
@@ -199,21 +167,24 @@ def main(preloaded: dict | None = None) -> None:
     """
     command = ""
     payload: dict = {}
-    existing: dict | None = None
+    out: dict | None = None
     try:
         payload = read_stdin_json() if preloaded is None else preloaded
         command = (payload.get("tool_input") or {}).get("command", "")
         if not command:
             return
-        if not (_PREFETCHED and preloaded is not None):
-            _orderkeep_prefetch(payload)
-        existing = _decide(payload, command)
+        out = _decide(payload, command)
     except Exception as exc:  # noqa: BLE001 - 판정 불가는 확인으로 닫는다(SEC-13)
         hook_log(f"guard_shell 예외 → ask: {exc}", tag="guard_shell")
-        existing = _output("ask", "가드 오류 — 확인 필요", " ".join(str(command).split()))
-    out = _with_orderkeep(payload, existing) if isinstance(payload, dict) and payload else existing
-    if not isinstance(out, dict) or not out:
-        return
+        out = _output("ask", "가드 오류 — 확인 필요", " ".join(str(command).split()))
+    if out:
+        _emit(out)
+    if isinstance(payload, dict):
+        _note_time(payload, str(command))
+
+
+def _emit(out: dict) -> None:
+    """판정을 낸다. 출력조차 실패하면 기록만 남긴다."""
     try:
         write_stdout_json(out)
     except Exception as emit_exc:  # noqa: BLE001 - 출력조차 실패하면 기록만

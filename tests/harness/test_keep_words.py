@@ -143,17 +143,18 @@ def test_machine_text_is_not_a_word(env, name):
 
 @pytest.mark.parametrize("text", [
     "<command-name>/compact</command-name>", "<local-command-stdout>ok</local-command-stdout>", "<bash-input>ls</bash-input>",
-    "<system-reminder>알림</system-reminder>", "[Cross-session message from bbbb2222]\n끝났습니다", "[밤 점검] 시작",
+    "<system-reminder>알림</system-reminder>", "[Cross-session message from bbbb2222]\n끝났습니다", "[밤 AI 시험 두 번] 시작",
     "[작업 카드 w-1211-aaaa1111]", "[카드 w-1211-aaaa1111 #1] 다음 차례를 시작한다",
-    '<cross-session-message from="bbbb2222">끝났습니다</cross-session-message>', "Continue from where you left off.", "FOMS 지식 온톨로지를 새로 고친다",
-    "2주 지켜보기: 오늘 값", "\n  <task-notification>끝</task-notification>",
+    '<cross-session-message from="bbbb2222">끝났습니다</cross-session-message>', "Continue from where you left off.", "FOMS 지식 온톨로지 2주 지켜보기(12-11~12-25): 재기",
+    "2주 지켜보기(12-11~12-25) 하루 재기", "\n  <task-notification>끝</task-notification>",
     "<pasted_content id=\"a1\">\n표\n</pasted_content id=\"a1\">\n<task-notification>끝</task-notification>"])
 def test_other_machine_heads(text):
     assert words.is_machine(text)
 
 
 @pytest.mark.parametrize("text", [
-    "<div class=\"demo\">이 칸을 넓혀 주세요</div>", "카드 색을 바꿔 주세요", "[예약] 단추를 없애 주세요", "/compact 하기 전에 저장해",
+    "<div class=\"demo\">이 칸을 넓혀 주세요</div>", "카드 색을 바꿔 주세요", "[예약] 단추를 없애 주세요", "[예약 목록] 단추는 위로", "[카드 결제] 단추 색 바꿔",
+    "[작업 카드 ] 칸을 빼 줘", "[밤 시공] 표시는 빼", "2주 지켜보기 끝났어?", "FOMS 지식 온톨로지 화면에 단추 하나", "/compact 하기 전에 저장해",
     "아까 <task-notification> 이라고 나온 것은 뭐야?", "<commander> 라는 글자를 빼 주세요", ""])
 def test_the_owner_may_start_with_brackets(text):
     assert not words.is_machine(text)

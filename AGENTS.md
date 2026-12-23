@@ -20,7 +20,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 - **브라우저**: 화면 확인·수동 재현·QA·디자인 검수는 Playwright(`pyproject.toml` 의 `pytest-playwright`, 처음이면 `python -m playwright install chromium`)로 직접 띄워 화면을 찍고 읽는다. 서비스 워커가 얽힌 문제는 헤드리스만으로 결론 내지 않는다(`docs/guides/DEPLOY_PRODUCTION_STRESS_TEST.md`).
 - **훅 fail-open**: 세션을 막지 않기 위해 예외를 삼키는 방식은 실패가 로그 등으로 남는 경우에만 허용한다. 묵시적 무시(조용한 swallow)는 금지한다.
 - **작업 레벨**: 코어 변경(DB/Auth/API, 배포 인프라, 하네스 인프라 — Hooks/Rules/Agents/검증 흐름)은 아래 공통 실행 프로토콜을 따른다. 단순 UI 변경·타이포는 바로 코딩한다. 코어 변경 게이트는 pre_push_smoke·branch protection 이 코드로 강제한다.
-- **작업 카드(일 지키기)**: 카드는 일 하나 — 일이 끝나면 닫는다(`python tools/harness/task_card_read.py close`). 큰 일 카드가 있으면 보고 글에 `task_card_read.py summary` 요약을 붙인다. 풀어 준 줄(`no-mockup` · `small` · `already`)은 사장님 화면에 그대로 보인다. 정본 `docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md`.
+- **말씀 지키기**: 사장님 말씀은 훅이 창마다 장부에 적고, 대화가 압축된 뒤와 `fixer` · `mockup-judge` 일꾼이 시작할 때 글자 그대로 다시 넣는다. 스테이징에 올리면 푸시 도구가 띄워 볼 화면과 판정 일꾼을 부를 일인지 알려 준다. 판정 일꾼을 부를 때 시안이 있으면 그 경로를 부르는 글에 적는다. 운영에 병합한 뒤에는 어느 말씀이 허락이었는지 보고에 적고, 없었으면 없었다고 적는다. 외울 명령은 없다. 끄려면 `docs/harness/policy/order_gate.json` 의 `mode` 를 `off` 로 바꾼다(말씀은 계속 적힌다). 정본 `docs/specs/2026-12-22-keep-rebuild_SPEC.md`.
 
 ## 공통 실행 프로토콜 (핵심 코어 변경 시)
 

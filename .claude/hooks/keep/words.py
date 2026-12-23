@@ -40,8 +40,9 @@ NO_ANSWER = '답이 없었습니다. 이 물음에 기댄 일은 하지 말고 �
 _PASTED = re.compile(r"<pasted_content\b[^>]*>(.*?)</pasted_content\b[^>]*>", re.S)   # 닫는 표에도 id 가 붙는다
 _MACHINE = re.compile(
     r"\s*(?:<(?:task-notification|agent-message|cross-session-message|system-reminder|command-|local-command|bash-)"
-    r"|Another Claude session sent a message|\[Cross-session |\[밤 |\[예약 |\[작업 카드 |\[카드 |Continue from where you left off"
-    r"|FOMS 지식 온톨로지|2주 지켜보기)")
+    r"|Another Claude session sent a message|\[Cross-session |Continue from where you left off"
+    # 총괄이 예약해 둔 글. 기록에 남은 꼴만 거른다. 넓게 거르면 "[카드 결제] 단추 …" 같은 말씀을 잃는다.
+    r"|\[(?:작업 )?카드 w-\d{4}-|\[밤 AI 시험 |(?:FOMS 지식 온톨로지 )?2주 지켜보기\()")
 _ANSWERED = re.compile(r'\s*Answering your earlier question "(.*?)": (.*)$', re.S)   # 창이 닫힌 뒤 늦게 하신 답
 _NUMBERS = re.compile(r"\d{1,2}(?:\s*번)?(?:[\s,·]+\d{1,2}(?:\s*번)?)*")   # "1" · "2번" · "1, 3"
 _SKIPPED = ("[No preference]", "No preference")

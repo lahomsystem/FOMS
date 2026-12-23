@@ -110,7 +110,6 @@ def test_order_hook_run_writes_to_first_repo_after_cwd_moves(two, monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     seen: list[Path] = []
     monkeypatch.setitem(order_hook.HOOKS, "Probe", (("probe", lambda p: seen.append(ol.tasks_root())),))
-    monkeypatch.setattr(ol, "mode", lambda: "log")
     monkeypatch.chdir(a)
     order_hook.run("Probe", {"session_id": "HX"})
     monkeypatch.chdir(b)
