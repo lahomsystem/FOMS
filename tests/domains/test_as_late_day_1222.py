@@ -15,6 +15,7 @@ from models import OrderAttachment
 from tests.domains.test_as_cancel import _log, _order, _register, _reload
 from tests.domains.test_as_cancel import _login as _plain_login
 from tests.domains.test_as_done_phone_screen import _as_site, _construction_done, _site, _state
+from tests.domains.test_as_installer_done_api import _assign
 from tests.domains.test_construction_phone_home import TODAY, _d, _home
 from tests.domains.test_construction_phone_home import _order as _cons_order
 from tests.domains.test_packing_factory_screens import _login
@@ -96,6 +97,7 @@ def test_installer_finishes_then_receives_again_with_new_photos(client, monkeypa
     old = [e for e in _log(_reload(oid)) if e["type"] == "reception"][-1]["id"]
     me = _login(client, monkeypatch, role="STAFF", team="CONSTRUCTION")
     me_id = me.id
+    _assign(oid, "김시공")  # 담당 기사만 끝낼 수 있다(사장님 2026-12-23)
     done = client.post(f"/api/orders/{oid}/as/installer-done", json={"note": "경첩을 갈았습니다"})
     assert done.status_code == 200
     done_log = done.get_json()["data"]["log_id"]

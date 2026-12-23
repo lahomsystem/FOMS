@@ -18,6 +18,7 @@ from db import db_session
 from foms.services.erp_display import get_today_kst
 from foms.services.orders.as_cycle_service import cycle_status
 from foms.services.orders.as_installer_done import INSTALLER_DONE_KEY
+from models import User
 from tests.domains.test_as_cancel import _login, _order, _register, _reload
 
 NOTE = "가짜 경첩을 갈아 끼움"
@@ -69,10 +70,28 @@ def _open_as(client) -> int:
     return oid
 
 
+def _assign(oid: int, *names: str) -> None:
+    """이 AS 에 갈 기사를 시공자 칸에 적는다 — 시공팀은 담당 기사만 끝낼 수 있다(사장님 2026-12-23)."""
+    order = _reload(oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd.setdefault("shipment", {})["construction_workers"] = list(names)
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+
+
+def _login_assigned(client, oid: int):
+    """시공팀 사람으로 로그인하고 그 사람을 이 AS 기사로 정한다."""
+    user = _login(client, role="STAFF", team="CONSTRUCTION")
+    user_id, name = user.id, user.name
+    _assign(oid, name)
+    return db_session.get(User, user_id)
+
+
 def _installer_done(client, *, note: str = NOTE):
     """시공팀 사람이 열린 AS 를 직접 끝낸다. (주문 번호, 그 사람)."""
     oid = _open_as(client)
-    user = _login(client, role="STAFF", team="CONSTRUCTION")
+    user = _login_assigned(client, oid)
     resp = _done(client, oid, note)
     assert resp.status_code == 200, resp.get_data(as_text=True)
     return oid, user
@@ -98,7 +117,7 @@ def _office_finish(client, oid: int) -> None:
 
 def test_installer_done_completes_the_case_and_leaves_one_line(client) -> None:
     oid = _open_as(client)
-    user = _login(client, role="STAFF", team="CONSTRUCTION")
+    user = _login_assigned(client, oid)
     with mock.patch("foms.api.cs.as_construction_push.run_manual_push") as pushed:
         resp = _done(client, oid)
         body = resp.get_json()
@@ -117,7 +136,7 @@ def test_installer_done_completes_the_case_and_leaves_one_line(client) -> None:
 
 def test_installer_done_rejects_blank_and_too_long_note(client) -> None:
     oid = _open_as(client)
-    _login(client, role="STAFF", team="CONSTRUCTION")
+    _login_assigned(client, oid)
     before = _snapshot(oid)
     for note in ("", "   ", None):
         resp = _done(client, oid, note)
@@ -357,7 +376,7 @@ def test_completion_replay_with_same_key_returns_success_and_audits_once(client)
     from foms.api.cs import as_installer_done as mod
 
     oid = _open_as(client)
-    _login(client, role="STAFF", team="CONSTRUCTION")
+    _login_assigned(client, oid)
     headers = {"Idempotency-Key": "fake-key-0001"}
     with mock.patch.object(mod, "_audit_as") as audit:
         first = client.post(URL.format(oid), json={"note": NOTE}, headers=headers)
