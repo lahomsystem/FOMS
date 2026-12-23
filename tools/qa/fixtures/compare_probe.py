@@ -1,7 +1,7 @@
 """비교 도구(before_after · same_styles) 자체를 시험하는 준비물. 업무 화면이 아니다.
 
 `/qa-probe/...` 주소를 몇 개 달고, 환경변수 `QA_PROBE_PLANT` 에 적힌 오류를 심는다(쉼표로 여럿).
-저장 save · 폼 form · 시각 clock · PostgreSQL pg · 대기열 queue · 바깥 요청 outbound · 눌러야 나오는 글 click.
+저장 save · 폼 form · 시각 clock · PostgreSQL pg · 대기열 queue · 바깥 요청 outbound · 눌러야 나오는 글 click · 화면에 하나 더 있는 글 extra.
 """
 from __future__ import annotations
 
@@ -67,11 +67,14 @@ def seed(ctx: Any) -> None:
             pass
         return jsonify(success=True)
 
+    def page() -> str:
+        return PAGE + ('<p id="extra">하나 더 있는 글</p>' if "extra" in planted else "")
+
     def script() -> Any:
         return Response(SCRIPT % ("달라진 글" if "click" in planted else "눌러야 나오는 글"), mimetype="text/javascript")
 
     for name, view, methods in (
-            ("page", lambda: PAGE, ["GET"]), ("app.js", script, ["GET"]), ("order", change, ["PUT", "PATCH", "DELETE"]),
+            ("page", page, ["GET"]), ("app.js", script, ["GET"]), ("order", change, ["PUT", "PATCH", "DELETE"]),
             ("form", form, ["POST"]), ("denied", lambda: (jsonify(success=False), 403), ["POST"]), ("clock", clock, ["GET"]),
             ("only-pg", only_pg, ["POST"]), ("queue", queue, ["POST"]), ("outbound", outbound, ["POST"])):
         app.add_url_rule(f"/qa-probe/{name}", f"qa_probe_{name.replace('.', '_').replace('-', '_')}", view, methods=methods)
