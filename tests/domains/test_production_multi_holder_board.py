@@ -141,12 +141,13 @@ def test_board_cards_follow_the_mockup(client, cohort) -> None:
     k = p.order.keys
     kim = _page(client, p.kim)
     kim_mine = _page(client, p.kim, HOME_MINE)  # 내 작업 카드(E2 · 도면 6)는 '내 공정' 탭 — 같은 조각(2026-11-28 흐름)
-    assert f'data-key="{k[2]}"' not in kim and f'data-key="{k[5]}"' not in kim
+    board, away = kim.split("data-pp-awaybox", 1)  # 담은 장은 판에 없고, 크게 보기에서 넘겨 볼 숨은 묶음에만 있다(2026-12-23)
+    assert all(f'data-key="{x}"' not in board and f'data-key="{x}"' in away for x in (k[2], k[5]))
     a = _act(_card(kim, k[0]))  # A — [기본][작업 시작]
     assert ('data-pp-act="basic">기본</button><button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" '
             'data-pp-act="take">재단 시작</button></div>') in a
     b = _card(kim, k[1])  # B — 이시영 작업 중 + [같이 작업]
-    assert 'class="pp-card is-other"' in b and '<div class="pp-two pp-two--join">' in _act(b)
+    assert 'class="pp-card is-other"' in b and '<div class="pp-two pp-two--join is-three">' in _act(b)
     assert f"<b>이시영 작업{NBSP}중</b>" in _act(b) and 'data-pp-act="join">재단 같이&nbsp;작업</button></div>' in _act(b)
     assert 'data-in-need="0" data-in-done="0"' in b and _crew(b)["join"] == "이시영 · 김재단"  # 이시영 작업 중 + 보는 김재단
     e2 = _card(kim_mine, k[2])  # E2 — 내 작업(이시영은 완료)
@@ -341,7 +342,7 @@ def test_js_sync_changes_the_name_line_and_e1_undo_window(client, cohort, tmp_pa
     assert (rel["title"], rel["line"], rel["note"]) == ("재단 시작을 취소할까요?", "이시영 · 김재단 작업 중 → 재단 완료 · 이시영",
                                                         "남은 사람이 모두 완료라 도면이 완료돼요.")
     card = res["out"][1]["card"]
-    assert card["act"][0]["cls"] == "pp-two pp-two--join" and card["act"][0]["kids"][0]["text"] == "이시영 · 박재단 작업 중›"
+    assert card["act"][0]["cls"] == "pp-two pp-two--join is-three" and card["act"][0]["kids"][0]["text"] == "이시영 · 박재단 작업 중›"
 
     page = tmp_path / "lee.html"
     page.write_text(_page(client, p.lee), encoding="utf-8")

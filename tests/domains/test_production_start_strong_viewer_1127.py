@@ -94,10 +94,10 @@ def test_source_contract_strong_start_and_viewer_width():
     assert "'foms-prod-home__btn' + (o.mine ? ' foms-prod-home__btn--pri' : '') + (o.cut ? '' : ' pp-act'), LABEL + ' 시작', 'take'" in crew
     assert ('<button type="button" class="foms-prod-home__btn{% if pb.mine %} foms-prod-home__btn--pri{% endif %} pp-act" data-pp-act="take">'
             '{{ pb.part_label }} 시작</button>') in tpl  # 11-28 흐름: 반장 · 관리자 엣지 칸도 같은 줄(진하게는 파트 계정만)
-    assert tpl.count("btn--pri") == 4  # 재단 시작(파트 계정) · 파트 시작(새) · 같이 작업 · 다시 시작('내 공정'만 — 12-01 답 98) — 반장 칸에는 없다
+    assert tpl.count("btn--pri") == 5  # 재단 시작(파트 계정) · 파트 시작(새) · 같이 작업 · 기본인 장의 같이 작업(2026-12-23) · 다시 시작('내 공정'만 — 12-01 답 98) — 반장 칸에는 없다
     css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
     assert ".pp-vact .foms-prod-home__btn--pri { min-width: 250px; }" in css  # 크게 보기에서 재단 계정과 같은 꼴(CSS 는 그대로)
-    assert len(crew.splitlines()) <= 187  # 12-01: 다시 시작 카드 다시 그리기(답 98) +6
+    assert len(crew.splitlines()) <= 223  # 12-23: 기본 옆 같이 작업 칸 · 확인 창 글 +36 · 12-01: 다시 시작 카드 다시 그리기(답 98) +6
 
 
 # --------------------------------------------------------------------------- #
@@ -154,7 +154,7 @@ def test_lead_done_drawing_viewer_shows_card_done_line(client, cohort, tmp_path)
     assert [p for p, _ in half] == ["held", "check", "undo"] and half[1:] == [("check", "재단 완료"), ("undo", "재단 완료 취소")]
     assert half[0][1].count("재단 1/2 완료") == 1  # 이름 칸 둘째 줄 한 번뿐
     # 그대로인 것 — 기본(완료 아님) · 남이 작업 중(다) · 미정(라)
-    assert _acts(out[2]) == [("undo", "기본 취소")]
+    assert _acts(out[2]) == [("", "기본 · 박재단"), ("undo", "기본 취소"), ("join", "같이 작업")]  # 기본인 장에도 같이 작업(2026-12-23)
     assert [p for p, _ in _acts(out[3])] == ["held", "check"] and "오재단" not in _acts(out[3])[0][1]  # 글 칸 안 붙음
     assert [p for p, _ in _acts(out[4])] == ["basic", "take"]  # 11-28 흐름: 미정 = 시작만
 

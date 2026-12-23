@@ -25,7 +25,7 @@ JS = ROOT / "static/js/production"
 TPL = ROOT / "templates/production/partials"
 CSS = ROOT / "static/css/contexts/production/parts.css"
 PARTS = (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))  # 엣지는 보기만 하는 공정(2026-12-10) — 누르는 단추가 없다
-PIN = "20261210ev"  # parts-claim — 11-29 q: 반장 · 관리자 자기 카드는 이름 칸(시뮬 ③)
+PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · parts-claim — 11-29 q: 반장 · 관리자 자기 카드는 이름 칸(시뮬 ③)
 
 
 def _press(client, who, order, j, part, action, seen, **extra):

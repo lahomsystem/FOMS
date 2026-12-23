@@ -2,7 +2,7 @@
  *   차례 = 판에 놓인 카드 순서 그대로. 파트 직원이 담아 '내 공정' 탭으로 간 장(판에는 없고 숨은 묶음 [data-pp-awaybox] 에 있다)도 제자리에 끼운다
  *   — 그 장의 자리 = data-pp-at(서버 part_board.build_pane_board · 방금 담은 장은 flow.js leave 가 여기 leaveTo 로 옮긴다).
  *   손짓: 1배에서 손가락 하나를 옆으로 90px 넘게 밀면 다음 · 앞 장, 모자라면 제자리로. 끝 장에서는 1/4 만 끌린다. 키운 동안 · 펜으로 쓰는 동안은
- *   넘기지 않는다(확대 · 이동은 parts-zoom.js, 쓰기는 pen.js 몫). ◀ ▶ 단추 · 화살표 키도 같은 길(step).
+ *   밀어도 넘기지 않는다(확대 · 이동은 parts-zoom.js, 쓰기는 pen.js 몫). ◀ ▶ 단추 · 화살표 키도 같은 길(step).
  *   고객이 바뀌면 그 이름을 1초쯤 띄운다(답 "띄우기"). 새 그림이 뜰 때까지 앞 도면은 감춘다 — 새 이름 아래 앞 고객 도면이 보이면 안 된다.
  * 셸 조각 교체로 다시 실행된다 — 화면마다 한 번(__FOMS_PROD_PARTS_BOUND.swipe), 문서 리스너는 한 번(.swipeDoc). */
 (function () {
@@ -69,19 +69,19 @@
 
   // ── 넘기기 ──
   var drag = null, turning = false, swallow = false;
-  function free() {
-    var z = window.FomsPartsZoom, p = window.FomsPen;
-    return !!img && !viewer.hidden && !turning && !(z && z.state().scale > 1) && !(p && p.editing && p.editing(viewer));
-  }
+  function big() { var z = window.FomsPartsZoom; return !!z && z.state().scale > 1; }
+  function idle() { var p = window.FomsPen; return !!img && !viewer.hidden && !turning && !(p && p.editing && p.editing(viewer)); }
+  function free() { return idle() && !big(); }
   function slide(px, anim) {
     img.style.transition = anim ? EASE : 'none';
     img.style.transform = px ? 'translateX(' + (px / uiZoom()) + 'px)' : '';
   }
   function rest() { img.style.transition = ''; img.style.transform = ''; }
   function step(d) {
-    var at = board.at();
-    if (!free()) { return; }
-    if (at.index + d < 0 || at.index + d >= at.list.length) { slide(0, true); return; }
+    var at = board.at(), end = at.index + d < 0 || at.index + d >= at.list.length;
+    if (!idle()) { return; }
+    if (big()) { if (!end) { board.go(at.index + d); } return; } // 키운 채 ◀ ▶ = 미끄러짐 없이 바로 다음 장, 1배로(손으로 미는 것만 막는다)
+    if (end) { slide(0, true); return; }
     var card = at.list[at.index], wide = stage.getBoundingClientRect().width;
     turning = true;
     slide(-d * wide, true);
