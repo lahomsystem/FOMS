@@ -3,6 +3,8 @@
 계획서 `2026-12-22-clean-code-plan.md` 의 부록이다. 옛 코드를 지우는 일을 맡은 세션이 여기서 자기 몫을 찾아 쓴다.
 줄 번호와 줄 수는 커밋 `a6a15e79d` 것이다. ✔ 는 총괄이 코드를 직접 열어 확인한 것이고, 나머지는 조사한 일꾼의 보고다. **✔ 가 없는 것은 지우기 전에 반드시 한 번 더 연다.**
 
+**'지워도 됨' 은 12-24 에 지웠다(D-2).** 무엇을 지우고 무엇을 남겼는지는 6절에 적었다. 1~5절은 12-22 에 조사한 내용 그대로다.
+
 표시의 뜻
 
 - **지워도 됨**: 부르는 곳이 없거나, 어느 설정에서도 닿지 않는다.
@@ -12,7 +14,7 @@
 
 ## 한눈에 보기
 
-겹치는 것을 빼고 어림하면 바로 지울 수 있는 것이 1만 1,000줄, 조건을 확인하면 지울 수 있는 것이 1만 4,000~1만 5,000줄, 시험을 먼저 만들어야 하는 것이 1,482줄이다. 아무 화면에서도 쓰지 않던 CSS 약 3,200줄은 D-1 에서 지웠다.
+겹치는 것을 빼고 어림하면 바로 지울 수 있는 것이 1만 1,000줄(12-24 에 지웠다), 조건을 확인하면 지울 수 있는 것이 1만 4,000~1만 5,000줄, 시험을 먼저 만들어야 하는 것이 1,482줄이다. 아무 화면에서도 쓰지 않던 CSS 약 3,200줄은 D-1 에서 지웠다.
 제품 코드 전체가 약 64만 5,000줄이므로 모두 합쳐도 4~5%다. **FOMS 가 큰 까닭은 죽은 코드가 아니라 살아 있는 코드가 엉켜 있어서다.** 지우는 일은 먼저 하되, 그것만으로 깨끗해지지는 않는다.
 
 ## 1. 켜고 끄는 스위치 (57개)
@@ -49,7 +51,7 @@
 - 아무도 부르지 않는 템플릿 넷 204줄: `dashboard_mobile_filters`, `order_detail_mobile_products`, `macros/foms_product_item`, `erp_mobile_v2_tab_notice`
 - 아무도 부르지 않는 JS 함수 13개 약 171줄: `erp-order-shared.js:1582,4986,4992,5116`, `image-export.js:155`, `mobile-enhance.js:552,723,1004`, `multi-add-picker.js:31`, `tablet-skin.js:558`, `partner-price-list.js:68`, `construction/dashboard.js:25`, `drawing/wizard.js:1677`
 - 쓰지 않는 주소: upload-tickets 159줄(`foms/api/files/upload_ticket_routes.py`, 서비스 `upload_ticket.py` 는 둔다) · wdc-estimate-sync 77(`foms/api/wdcalculator/blueprint.py:1331-1407`) · version-snapshot 74(`foms/api/drawing/wizard.py:1818-1891`) · as/classification 70 · wdcalculator/calculate 46 · presigned-urls 41(`foms/api/files/routes.py:345-385`, `request_limits.py:165`) · notifications/delete-all 33 · as/unschedule 26
-- 그림 둘: `foms-heart-master-1024.png`, `foms-spade-master-512.png`
+- 옛 스페이드 그림 `foms-spade-master-512.png`. 하트 그림 `foms-heart-master-1024.png` 는 지금 앱 아이콘의 원본이라 남긴다(12-24 바로잡음)
 
 **조건**
 
@@ -97,3 +99,34 @@
 1. `foms/web/drawing/tablet_sheet.py:79,122` 가 도면 상태를 옛 자리(`drawing.status`)부터 읽는다. 기준 함수 `effective_drawing_status`(`confirm_drawing_gate.py`)와 순서가 반대라, 옛 주문에서 태블릿 도면의 상태가 다르게 보일 수 있다 ✔ (화면에서 재현하지는 않았다)
 2. 관리자 화면에서 저장한 메뉴가 배포할 때마다 저장소에 있던 값으로 돌아간다. `foms/web/admin/routes.py:36-37` 이 서버 자기 디스크의 `data/admin/menu_config.json` 에 쓰는데, 이 파일은 git 이 관리한다(`foms/services/menu_config.py:19`). 서버를 두 대로 늘리면 두 서버의 메뉴도 달라진다 ✔ (이 화면을 실제로 쓰는지는 확인하지 않았다)
 3. 시험 12개쯤이 어느 화면도 불러오지 않는 JS 를 지키고 있다(2절 '시험 먼저') ✔
+
+## 6. D-2 에서 지운 것과 남긴 것 (2026-12-24)
+
+파일 81개를 없앴다. 지운 줄은 제품 코드가 1만 1,180줄이고, 시험과 문서까지 더하면 1만 4,430줄이다. 화면과 동작은 그대로다.
+
+| 지운 것 | 지운 줄(시험 포함) |
+|---|---|
+| 채널톡의 옛 주문 화면: `channel_wam*` 파일들, `templates/channel/`, `static/js/channel/`, `static/css/contexts/channel/` | 5,496 |
+| 주문 쪽 주소 열 개: 할 일 넷, 올리기 초안 셋, 올리기 표 둘, 글에서 주문 읽기 하나. 시험만 부르던 `offline_recovery.py` | 2,888 |
+| 아무도 돌리지 않는 스크립트, `SCheduler/`, 옛 스페이드 그림과 그 그림을 만들던 도구 | 2,128 |
+| 부르는 곳이 없는 화면 스크립트 함수, 템플릿 넷, 그 때문에 쓸 곳이 없어진 CSS 규칙 63개 | 1,392 |
+| 그 밖의 주소 일곱 개: `wdc-estimate-sync`, `wdcalculator/calculate`, `version-snapshot`, `as/classification`, `as/unschedule`, `presigned-urls`, `notifications/delete-all` | 1,181 |
+| 다시 내보내기만 하던 모듈, 쓰는 곳이 없던 파일, `models.py` 의 쓰지 않는 관계 다섯 | 713 |
+| ERP 대시보드의 '도면 전달' 창. 2월 13일에 여는 단추가 없어져 아무도 열 수 없던 창이다(사장님 12-23 「지우기 (추천)」) | 630 |
+| 이름만 남은 스위치 넷 | 9 |
+
+**목록에 있었지만 남긴 것**
+
+- `foms-heart-master-1024.png`: 지금 앱 아이콘의 원본 그림이다.
+- `tools/perf/fragment_tail_ttfb_diagnostic.py`: 안내서 `docs/guides/NETWORK_EDGE_TAIL_FIX.md` 가 쓰라고 적어 둔 도구다.
+- DB 의 표와 칸은 하나도 건드리지 않았다. `UploadDraft` 표에 옛 줄이 있을 수 있어 치우는 코드 `upload_cleanup.py` 도 남겼다.
+- 옛 기록을 화면에 보여 줄 때 쓰는 이름표(`FILE_PRESIGNED`, `DRAWING_WIZARD_SNAPSHOT_SAVED`, `NOTIFICATIONS_DELETED`)도 남겼다. 기록은 그대로 있으므로 이름표를 지우면 화면에 코드 이름이 그대로 보인다.
+
+**지우다가 새로 찾은 것(아직 그대로 있다)**
+
+- 도면을 보낼 때 바꿀 도면을 한 장만 적는 `replace_target_key`: 이제 이 값을 보내는 화면이 없다. 받는 쪽(`foms/api/drawing/erp_orders_drawing.py` 의 `replace_target_key`)만 지울 수 있다. 저장된 옛 기록은 `workbench.py` 와 `link_target.py` 가 아직 읽는다.
+- 완료 화면의 태블릿 격자: `tablet_completion_grid_body.html` 을 넣는 화면이 없고, `tablet-completion-sheet.js` 는 이 파일만 부른다. 정산 · 완료 구역(P-1)에서 한 번 더 확인하고 지운다.
+- `foms/services/security/signing/signing_keys.py` 의 `wam_not_before()`: 부르는 곳이 없다.
+- `foms/api/drawing/wizard.py` 의 `_append_sheet_version` 에서 `stale_keys` 를 주지 않을 때의 갈래: 부르는 곳이 하나뿐이고 언제나 값을 준다.
+- `foms/api/channel/channel_integration.py:72` 의 `_FILENAME_FORBIDDEN`: 글자 `\/` 때문에 파이썬이 경고를 낸다. 지금은 문제가 없지만 앞으로 나올 파이썬에서는 오류가 된다.
+- 쓰기 장부 `docs/harness/foms_write_guard_manifest.json` 의 `guard_count`: 이 숫자를 보는 코드가 없고, 적힌 숫자가 실제 항목 수와 오래전부터 달랐다. 이번에는 지운 만큼만 줄였다.

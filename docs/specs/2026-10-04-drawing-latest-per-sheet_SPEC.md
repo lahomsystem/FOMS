@@ -73,7 +73,7 @@
 - 조건이 맞는데 요청에 `ack_drawing_final=1` 이 없으면 `409 {'success': False, 'error': 'DRAWING_FINAL_EXISTS', 'data': {'count': N}}` 를 돌려준다.
 - direct upload 는 `/upload/session` 에서도 같은 판정을 해서 R2 에 고아 파일이 생기지 않게 한다.
 - 판정 함수는 하나만 둔다(`foms/services/files/` 아래 `drawing_upload_guard.py`).
-- 면제: DRAWING 팀 사용자. 관리자는 면제하지 않는다. 대신 도면 전달 창(작업실 `workbench_detail_body.html:2531` 등, ERP 대시보드 `erp-dashboard-drawing.js:104`)은 업로드 요청에 항상 `ack_drawing_final=1` 을 싣는다. 이 업로드는 곧바로 전달되기 때문이다.
+- 면제: DRAWING 팀 사용자. 관리자는 면제하지 않는다. 대신 도면 전달 창(작업실 `workbench_detail_body.html:2531` 등. ERP 대시보드에 있던 창은 2026-12-24 에 지웠다)은 업로드 요청에 항상 `ack_drawing_final=1` 을 싣는다. 이 업로드는 곧바로 전달되기 때문이다.
 - 확인하고 올린 행은 `OrderAttachment` 에 표시하지 않는다(스키마 변경 없음). "영업 업로드" 구분은 "`drawing_current_files` 에 없고 superseded 도 아닌 도면 행" 으로 계산한다.
 
 ### 3.5 도면 칸 순서·표시
