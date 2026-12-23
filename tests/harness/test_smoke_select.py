@@ -70,7 +70,7 @@ def test_a_file_every_screen_touches_runs_every_app_test(tmp_path, path):
     app_tests = {p for p in {**BASE_TREE, **TOOL_TREE} if "/test_" in p and not p.startswith("tests/harness/")}
     assert not res["full"] and app_tests - {"tests/visual/test_tool.py"} <= set(res["tests"])
     assert "tests/visual/test_tool.py" not in res["tests"]
-    whole = {"requirements.txt", "pyproject.toml", "pytest.ini", "setup.cfg", "tests/conftest.py"}
+    whole = {"pyproject.toml", "uv.lock", "pytest.ini", "setup.cfg", "tests/conftest.py"}
     assert ("tests/harness/test_h.py" in res["tests"]) == (path in whole)
     assert any(line.startswith("모든 화면에 닿는 파일이 바뀌어") and path in line for line in res["notes"])
 
