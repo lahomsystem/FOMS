@@ -1180,6 +1180,10 @@
 .fph-dr.is-remake .fph-dr__sg { color: #7c2d12; }
 .fph-dr__why { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-wait-700); word-break: keep-all; overflow-wrap: anywhere; }
 .fph-dr__why > span { display: block; } /* 적은 줄마다 한 줄 — "as내역글이 다 붙어서 가독성이 떨어져"(사장님 2026-12-22) */
+.fph-rvby { display: block; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fph-text2, #4b5563); word-break: keep-all; } /* 배정된 AS 기사(사장님 2026-12-23) */
+.fph-rvby i { font-style: normal; font-weight: 700; }
+.fph-rvby b { font-weight: 800; color: #7c3aed; }
+.fph-rvby b.is-none { color: var(--fph-wait-700); }
 .fph-dr .fph-asdone-cell { margin: 0; width: auto; }
 .fph-dr .fph-rvdw { justify-content: flex-end; }
 .fph-dr .fph-rvdw > a { padding: 6px 0; }

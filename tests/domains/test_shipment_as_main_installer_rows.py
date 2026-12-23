@@ -7,15 +7,18 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import itertools
 
 from sqlalchemy import select
 from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.orders import schedule_row_kind as rk
 from foms.services.shipment import main_installers as mi
+from foms.services.shipment.tablet_day_sheet import _prepare_entry
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
 from foms.services.shipment_dashboard_helpers import extract_dashboard_target_dates
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
@@ -153,3 +156,42 @@ def test_main_installers_clause_compiles_for_both_databases() -> None:
     clause = rk.main_installers_clause(Order)
     assert "#>>" in str(clause.compile(dialect=postgresql.dialect()))
     assert "JSON_EXTRACT" in str(clause.compile(dialect=sqlite.dialect()))
+
+
+def _as_again(*, visit: str | None = VISIT, received: str = "2026-12-16") -> int:
+    """설치를 못 하고 AS 로 다시 나가는 주문(운영 #6033) — 시공일 12-14 · 12-20, AS 접수 12-16."""
+    oid = _order(main=["가짜본기사"], cons=f"{CONS},{VISIT}", visit=visit)
+    order = _loaded(oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["shipment"]["construction_workers"] = ["가짜본기사"]
+    sd["as_lifecycle"] = {"current_cycle_id": "a1", "cycles": [
+        {"cycle_id": "a1", "received_date": received, "transitions": [{"to": "RECEIVED"}]}]}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    return oid
+
+
+def test_as_again_day_is_as_row_and_keeps_units(app) -> None:
+    """사장님 2026-12-23 "AS로 세고 자수는 빼기" — 다시 가는 날은 AS 1 · 시공 0, 남은 자수에서는 그대로 뺀다."""
+    for visit in (VISIT, None):  # 방문일 없이 시공일로만 잡은 날도 같다
+        oid = _as_again(visit=visit)
+        assert _kind_on(oid, CONS) == (False, False) and _kind_on(oid, VISIT) == (True, False)
+        agg = _agg(oid)
+        assert agg["construction_counts"] == {CONS: 1} and agg["as_visit_counts"] == {VISIT: 1}
+        control = _agg(_as_again(visit=visit, received="2026-12-22"))  # 대조군: 접수가 더 뒤 = 원래 시공한 날
+        assert control["construction_counts"] == {CONS: 1, VISIT: 1} and control["as_visit_counts"] == {}
+        same = {k: v for k, v in agg.items() if k not in ("construction_counts", "as_visit_counts")}
+        assert same == {k: v for k, v in control.items() if k in same}  # 인원 · 자수 집계는 그대로
+
+
+def test_as_again_day_sheet_keeps_person_units(app) -> None:
+    """하루치 출고표: AS 줄이지만 줄 자수와 기사별 자수를 센다. 평범한 AS 방문 줄은 0(대조군)."""
+    def entry(oid: int) -> dict:
+        row = _loaded(oid)
+        attach_shipment_row_kinds([row], target_date=VISIT)
+        return _prepare_entry(row, False)[0]
+
+    again, plain = entry(_as_again()), entry(_order(main=["가짜본기사"], visit=VISIT))
+    assert again["is_as"] and again["units"] > 0 and sum(again["shares"].values()) == again["units"]
+    assert plain["is_as"] and plain["units"] == 0

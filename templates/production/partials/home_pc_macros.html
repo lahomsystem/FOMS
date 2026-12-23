@@ -3,7 +3,7 @@
    행 값(pc_due · pc_late · pc_steps · pc_status_* · pc_prev)은 foms/services/production/pc_view.attach_pc_rows(쿼리 0).
    줄은 div 이고 이름 링크(.fpc-nm)가 줄 전체를 덮는다 — 마우스 글 칸(tabindex)을 링크 안에 넣지 않으려고(링크 안 포커스 칸 금지).
    마우스 글 = data-tip(CSS 만, JS 없음) + tabindex · aria-label 같은 글. 인라인 style · script 없음. 금액 없음(D7). #}
-{% from 'production/partials/home_date_macros.html' import fph_more_btn, fph_why, fph_sep, fph_rvdw, fph_asdone, home_href %}
+{% from 'production/partials/home_date_macros.html' import fph_more_btn, fph_why, fph_sep, fph_rvdw, fph_rvby, fph_asdone, home_href %}
 {% from 'production/partials/materials_macros.html' import mat_cell %}
 
 {# ① 시공일 칸 — 'M/D (요일)' 큰 글 + D-n · 오늘 · 내일 · n일 지남 · 외 n · 바뀐 날(← 옛 날). 마우스 글 = 일하는 날(색 기준, §8).
@@ -100,7 +100,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
   {{ pc_due_cell(r) }}
   <span class="fpc-st"><b>{{ '재시공' if r.home_view == 'remake' else 'AS' }}</b></span>
   <a class="fpc-who" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fpc-nm"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</span><span class="fpc-pr"{{ no_tr() }}>{{ r.v3_product_label }}</span></a>
-  <span class="fpc-by">{{ fph_rvdw(r) }}{% for w in r.why %}<span class="fph-by"{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span>
+  <span class="fpc-by">{{ fph_rvdw(r) }}{{ fph_rvby(r) }}{% for w in r.why %}<span class="fph-by"{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span>
   {{ fph_asdone(r, can) }}
 </div>
 {% endmacro %}

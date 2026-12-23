@@ -59,6 +59,7 @@
 ### 2.3 출고 화면
 - 본 시공자 칸이 있는 AS 주문은 **원래 시공일 줄을 AS 줄로 그리지 않는다** — 그날엔 끝난 시공 줄(본 시공자 이름)로 남는다.
   AS 줄은 AS 방문일이 있는 날에만 뜬다. 방문일이 없으면 출고 화면에는 안 뜬다(AS 탭에서만).
+  - **바뀜(사장님 2026-12-23 "AS로 세고 자수는 빼기")**: 시공일이 AS 접수일보다 뒤면(설치를 못 하고 AS 로 다시 나가는 날) 그날은 AS 줄로 세고, 남은 자수에서는 그대로 뺀다. 판정 `foms/services/orders/as_late_day.split_late_as_days` — 출고 · 생산 · 시공 태블릿 · 폰이 같이 쓴다.
   - `schedule_row_kind.row_kind` 와 SQL 짝 `construction_line_clause` · `kind_pair_case`, 날짜 단추 AS 수(`shipment_read_model._as_row_days`)를 같은 규칙으로.
   - 본 시공자 칸이 없는 옛 AS 주문은 지금 그대로(옛 흐름은 AS 방문일을 시공일 칸에 적기도 했다 — schedule_row_kind 머리 설명).
 - AS 줄 이름은 지금처럼 시공자 칸(AS 담당). 시공 줄 이름은 `main_names`.

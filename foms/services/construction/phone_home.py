@@ -25,7 +25,7 @@ from typing import Any
 from sqlalchemy import and_, case, distinct, func, select, union_all
 
 from foms.services.common.business_calendar import get_holidays_kr
-from foms.services.construction.as_late_day import is_as_day_after_construction
+from foms.services.orders.as_late_day import is_as_day_after_construction
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.undo_screen import attach_undo
 from foms.services.orders.remake_state import card_view as remake_card_view, enabled as remake_enabled
@@ -291,7 +291,7 @@ def _drop_other_days(db: Any, conds: list[Any], days: list[str], week: dict, use
             continue
         c = week[r.day]
         c["total"] = max(0, c["total"] - 1)
-        if r.order.erp_stage_code in CONSTRUCTION_DONE_STAGE_CODES and not r.schedule_row_is_as:
+        if r.order.erp_stage_code in CONSTRUCTION_DONE_STAGE_CODES and r.has_cons:  # count_week 과 같은 셈
             c["done"] = max(0, c["done"] - 1)
     return drop
 

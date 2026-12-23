@@ -11,12 +11,14 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import itertools
 import re
 
 import pytest
 from sqlalchemy import event
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
@@ -314,3 +316,26 @@ def test_workmode_js_reveals_active_card_in_detail_list_only() -> None:
     page = (root / "templates/construction/partials/dashboard_body.html").read_text(encoding="utf-8")
     pin = re.search(r"js/foms/tablet-construction-workmode\.js'\) \}\}\?v=(\d{8}[a-z])", page)
     assert pin and pin.group(1) >= "20261112e"
+
+
+def test_as_again_day_is_as_visit_row(client, monkeypatch) -> None:
+    """시공을 못 마치고 AS 로 다시 가는 날은 시공일로 잡혀 있어도 'AS 방문' 줄이다(운영 #6033, 사장님 2026-12-23 "AS로 세고").
+    대조군: 접수가 그 시공일보다 늦으면(원래 시공한 날) 시공 줄 그대로."""
+    def make(name: str, received: str) -> int:
+        oid = _order(name, kinds={"construction": _d(0)}, stage="COMPLETED", status="AS_RECEIVED", workers=["가짜기사"])
+        order = db_session.get(Order, oid)
+        sd = copy.deepcopy(order.structured_data)
+        sd["shipment"]["main_installers"] = ["가짜기사"]
+        sd["schedule"] = {"construction": {"date": _d(0)}}
+        sd["as_lifecycle"] = {"current_cycle_id": "a1", "cycles": [
+            {"cycle_id": "a1", "received_date": received, "transitions": [{"to": "RECEIVED"}]}]}
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
+        db_session.commit()
+        return oid
+
+    again, built = make("가짜다시", _d(-3)), make("가짜시공", _d(0))
+    _login(client, monkeypatch)
+    first = _first(_get(client, f"?date={_d(0)}&worker="))
+    assert "<small>AS 방문</small>" in _row(first, again)
+    assert "<small>AS 방문</small>" not in _row(first, built)

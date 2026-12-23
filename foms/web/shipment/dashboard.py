@@ -556,7 +556,7 @@ def erp_shipment_dashboard():
         # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만),
         # 7 = 제품별 시공자(품목마다 이름 — 인원 · 자수 셈이 그날 품목을 본다),
         # 8 = 본 시공자 칸(AS 를 받은 주문의 시공일은 시공 줄 · 본 시공자 이름 — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3)
-        "v": 10,  # 9 = 재시공 재방문 날 표시, 10 = 날짜 단추 건수도 재방문 날을 센다(remake_board.KIND — 9 때는 안 셌다)
+        "v": 11,  # 11 = 시공 못 마치고 AS 로 다시 가는 날은 AS 로(as_late_day), 9 = 재시공 재방문 날 표시, 10 = 날짜 단추 건수도 재방문 날을 센다(remake_board.KIND — 9 때는 안 셌다)
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
@@ -652,7 +652,7 @@ def erp_shipment_dashboard():
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]
     _derived_fp = {
         # 2 = 날짜 칸에 as_count(그날 AS 줄 수), 3 = separate_count(그날 별도 시공 줄 수), 4 = 제품별 시공자(그날 품목 이름)
-        "v": 5,  # 5 = 재시공 재방문
+        "v": 6,  # 5 = 재시공 재방문, 6 = AS 로 다시 가는 날은 AS 로
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),

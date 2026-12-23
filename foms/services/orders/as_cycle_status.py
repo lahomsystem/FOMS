@@ -16,6 +16,21 @@ AS_IN_PROGRESS = "IN_PROGRESS"
 AS_COMPLETED = "COMPLETED"
 
 
+def current_cycle(sd: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """``current_cycle_id`` 가 가리키는 현재 cycle dict(없으면 None)."""
+    lifecycle = sd.get("as_lifecycle")
+    if not isinstance(lifecycle, dict):
+        return None
+    current_id = lifecycle.get("current_cycle_id")
+    cycles = lifecycle.get("cycles")
+    if not current_id or not isinstance(cycles, list):
+        return None
+    return next(
+        (c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == current_id),
+        None,
+    )
+
+
 def cycle_status(cycle: Optional[Dict[str, Any]]) -> str:
     """cycle 의 현재 상태 projection(마지막 transition ``to``, 없으면 RECEIVED, cycle 없으면 NONE)."""
     if not isinstance(cycle, dict):

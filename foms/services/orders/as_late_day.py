@@ -2,21 +2,31 @@
 
 그날 일정 줄은 시공 줄이라 폰 시공 탭에 '시공완료' 카드로 뜨고, 기사님이 AS 를 끝내거나 다시 접수할 단추가
 하나도 없었다(사장님 2026-12-22). 카드 값만 보고 "이날은 AS 하러 가는 날"인지 가린다. 쿼리 없음.
+
+출고 · 생산 · 시공 태블릿도 같은 날을 AS 로 센다(운영 #6033 — 설치를 못 하고 AS 로 다시 나가는 집, 사장님 2026-12-23
+"AS로 세고 자수는 빼기"). 줄 종류를 정하기 전에 :func:`split_late_as_days` 로 그날을 시공일에서 AS 방문일로 옮긴다.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.orders.as_cycle_service import (
+from foms.services.orders.as_cycle_status import (
     AS_COMPLETED,
     AS_IN_PROGRESS,
     AS_RECEIVED,
     current_cycle,
     cycle_status,
 )
+from foms.services.orders.remake_state import schedule_rows as remake_schedule_rows
+from foms.services.orders.schedule_row_kind import (
+    MAIN_FLOW_OPEN_STAGE_CODES,
+    has_main_installers,
+    is_as_status,
+    is_main_flow_open,
+)
 
-__all__ = ["is_as_day_after_construction"]
+__all__ = ["is_as_day_after_construction", "split_late_as_days"]
 
 
 def _received_day(cycle: dict) -> str:
@@ -52,3 +62,26 @@ def is_as_day_after_construction(sd: Any, day: str) -> bool:
     if status in (AS_RECEIVED, AS_IN_PROGRESS):
         return True
     return status == AS_COMPLETED and str(cycle.get("completed_date") or "")[:10] >= day
+
+
+def split_late_as_days(order: Any, cons_days: Iterable[str], visit_days: Iterable[str],
+                       stages: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES) -> tuple[set[str], set[str]]:
+    """시공일 가운데 시공을 마친 뒤 AS 로 다시 가는 날을 AS 방문일로 옮긴 ``(시공일, AS 방문일)``.
+
+    날짜로 줄 종류를 가르는 주문(AS 상태 · 본 흐름 닫힘 · 본 시공자 칸 있음)만 본다. 본 흐름이 열린 주문은 그날 시공이
+    남아 있으므로 그대로 둔다. 재시공 재방문 날은 재방문 줄이 맡아 옮기지 않는다. ``structured_data`` 만 읽는다(쿼리 0).
+
+    Args:
+        order: ``status`` · ``erp_stage_code`` · ``structured_data`` 를 가진 주문.
+        cons_days: 그 화면이 보는 시공일(``YYYY-MM-DD``).
+        visit_days: 그 화면이 보는 AS 방문일.
+        stages: "본 흐름 열림"으로 볼 단계(출고 화면은 ``SHIPMENT_OPEN_STAGE_CODES``).
+    """
+    cons, visits = set(cons_days), set(visit_days)
+    if not cons or not is_as_status(order) or is_main_flow_open(order, stages) or not has_main_installers(order):
+        return cons, visits
+    sd = getattr(order, "structured_data", None)
+    late = {day for day in cons if is_as_day_after_construction(sd, day)}
+    if late:
+        late -= {day for _kind, day in remake_schedule_rows(sd)}
+    return cons - late, visits | late
