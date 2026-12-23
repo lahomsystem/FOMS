@@ -22,7 +22,7 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261222a"
+PIN = "20261223a"
 TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
 LANG_TAG = '<script src="/static/js/production/foms-production-lang.js?v=20261209a" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
 
@@ -211,3 +211,14 @@ def test_저장_뒤_보기_칸_단추도_공장_펜으로_눌린다_끌기로_�
     assert all(old[c["name"]]["fired"] == {} for c in cases)  # 옛 코드는 끌기로 뺏겨 안 눌렸다(회귀 기준)
     finger = _run([{"name": "finger", "scene": "cards", "target": "take", "way": "touch", "slop": True, "jitter": 30}])
     assert finger["finger"]["fired"] == {}  # 손가락 끌기는 막지 않는다(손가락은 그대로 밀린다)
+
+
+def test_목록_줄이나_단추_위에서_펜으로_밀면_화면이_굴러간다_1223():
+    """12-23 사장님 "갑자기 펜으로 스와이핑, 스크롤이 잘 안 돼" — 12-21 고침이 touchstart 를 막아, 링크 · 단추 위에서 시작한 펜 끌기를 브라우저가
+    하나도 못 받았다(생산 목록은 줄마다 링크). 찍기로 보는 24px 까지만 막고, 그보다 밀면 브라우저에 넘긴다. 민 것은 누름이 아니다."""
+    out = _run([{"name": "row", "scene": "cards", "target": "day", "slop": True, "jitter": 40},
+                {"name": "button", "scene": "cards", "target": "take", "slop": True, "jitter": 40},
+                {"name": "shaky_tap", "scene": "cards", "target": "take", "slop": True, "jitter": 16}])
+    for name in ("row", "button"):
+        assert out[name]["scrolled"] and out[name]["fired"] == {}, (name, out[name])
+    assert not out["shaky_tap"]["scrolled"] and out["shaky_tap"]["fired"] == {"take": 1}
