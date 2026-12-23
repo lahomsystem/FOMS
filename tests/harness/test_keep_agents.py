@@ -1,3 +1,4 @@
+# smoke-select: doc-guard
 """일꾼 정의 넷(`.claude/agents`)이 '지시 지키기' 장치와 맞물리는지 본다."""
 from __future__ import annotations
 
