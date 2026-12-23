@@ -70,6 +70,16 @@ BAD = {
     "안 쓰는 CSS": ("frontend/sample/page.css", GOOD["frontend/sample/page.css"] + ".nobody { color: red; }\n", "쓰는 화면이 없는 .nobody"),
     "빈 catch": ("frontend/sample/page.ts", "try { go(); } catch (e) {}\n", "빈 catch"),
     "전역 이름": ("frontend/sample/page.ts", "window.go = 1;\n", "window 에 매단"),
+    "회사 칸": (SERVICE, GOOD[SERVICE].replace("sum(prices)", "sum(p.company_id for p in prices)"), "회사 칸을 다룬다"),
+    "환경변수": (SERVICE, "import os\n\n" + GOOD[SERVICE] + '\nKEY = os.environ["KEY"]\n', "환경변수를 읽는다"),
+    "바탕을 건너뛴 DB": (SERVICE, "from db import db_session\n" + GOOD[SERVICE] + "\nX = db_session\n", "foms/core 를 거치지"),
+    "글자로 쓴 SQL": (SERVICE, "from sqlalchemy import text\n" + GOOD[SERVICE] + '\nX = text("select 1")\n', "foms/core 를 거치지"),
+    "직접 지은 캐시 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = "foms:sample"\n', "이름을 직접 지었다"),
+    "전역에 담은 자료": (SERVICE, GOOD[SERVICE] + "\nSEEN: dict[int, str] = {}\n", "전역에 자료를"),
+    "함수에 붙인 기억": (SERVICE, "from functools import lru_cache\n" + GOOD[SERVICE] + "\nX = lru_cache\n", "전역에 자료를"),
+    "global": (SERVICE, "TOTAL = 0\n\n\ndef total(prices):\n    global TOTAL\n    TOTAL = sum(prices)\n    return TOTAL\n", "PLW0603"),
+    "글자로 적은 전화": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + "<p>02-000-0000</p>\n", "글자로 적었다"),
+    "글자로 적은 회사 이름": ("frontend/sample/page.ts", 'export const go = (): string => "라홈";\n', "글자로 적었다"),
     "타입 끄기": ("frontend/sample/page.ts", "const x: any = 1;\n", "타입 검사를 끈"),
 }
 
@@ -78,6 +88,12 @@ BAD = {
 def test_each_rule_catches_its_example(tmp_path: Path, path: str, text: str, says: str) -> None:
     lines = found(build(tmp_path, {**GOOD, path: text}))
     assert any(says in line for line in lines), lines
+
+
+def test_core_and_queries_may_do_what_areas_may_not(tmp_path: Path) -> None:
+    core = "import os\n\nfrom db import db_session\n\nKEY = os.environ.get('KEY')\nSESSION = db_session\nCACHE: dict[str, str] = {}\n"
+    query = 'from sqlalchemy import text\n\nALL = text("select 1")\nNAMES = {1: "가"}\n'
+    assert not found(build(tmp_path, {**GOOD, "foms/core/settings.py": core, "foms/areas/sample/queries.py": query}))
 
 
 def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:

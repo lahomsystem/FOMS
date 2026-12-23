@@ -30,8 +30,8 @@ CORE = "core"
 LONGEST_FILE = {".py": 500, ".ts": 300, ".tsx": 300, ".css": 500, ".html": 300}
 LONGEST_FUNCTION = 50
 SAME_WORDS, SAME_LINES = 50, 5
-#: 복잡도 · 들여쓰기 · 넓은 except · 빈 except · 함수 안 import · 주석으로 막아 둔 코드 · 안 쓰는 이름.
-RUFF = ["--select", "C901,PLR1702,BLE001,S110,PLC0415,ERA001,F401,F841,F811", "--preview", "--isolated", "--output-format", "json",
+#: 복잡도 · 들여쓰기 · 넓은 except · 빈 except · 함수 안 import · global · 주석으로 막아 둔 코드 · 안 쓰는 이름.
+RUFF = ["--select", "C901,PLR1702,BLE001,S110,PLC0415,PLW0603,ERA001,F401,F841,F811", "--preview", "--isolated", "--output-format", "json",
         "--config", "lint.mccabe.max-complexity=10", "--config", "lint.pylint.max-nested-blocks=3"]
 FORBIDDEN = {
     ".html": [(r"<script(?![^>]*\bsrc=)(?![^>]*application/json)", "화면 안에 적은 script"), (r"<style\b", "화면 안에 적은 style"),
@@ -41,6 +41,16 @@ FORBIDDEN = {
             (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳")],
 }
 FORBIDDEN[".tsx"] = FORBIDDEN[".ts"]
+#: 여러 회사가 함께 쓰게 하려고 구역 코드에만 막는 것. 회사를 정하고 거르는 일은 foms/core 가 한다.
+OUR_OWN = (r"\b0\d{1,2}-\d{3,4}-\d{4}\b|\b1[568]\d\d-\d{4}\b|\b\d{3}-\d{2}-\d{5}\b|라홈|(?i:\blahom)", "회사마다 다른 값을 글자로 적었다")
+ONE_COMPANY = {
+    ".py": [OUR_OWN, (r"\bcompany_id\b", "구역 코드가 회사 칸을 다룬다"),
+            (r"\bos\.(?:environ|getenv)\b|\bfrom os import .*(?:environ|getenv)", "회사 설정을 거치지 않고 환경변수를 읽는다"),
+            (r"[\"']foms[:_]", "캐시 · 방 이름을 직접 지었다"), (r"\blru_cache\b|\bfunctools\.cache\b|^@cache\b", "모듈 전역에 자료를 담는다")],
+    ".html": [OUR_OWN], ".ts": [OUR_OWN], ".tsx": [OUR_OWN],
+}
+ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading", "concurrent.futures", "sqlalchemy.create_engine",
+                     "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
 #: 이력은 커밋 메시지에 적는다.
 HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
 BARE_NOQA = re.compile(r"#\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*\S)")
@@ -58,7 +68,7 @@ class Area:
         self.trees = {f: ast.parse(text) for f, text in self.files.items() if f.suffix == ".py"}
 
     def problems(self) -> Iterator[str]:
-        for find in (self._ruff, self._sizes, self._words, self._notes, self._layers, self._copies, self._unused):
+        for find in (self._ruff, self._sizes, self._words, self._globals, self._notes, self._layers, self._copies, self._unused):
             yield from find()
 
     def _at(self, path: Path, line: int) -> str:
@@ -85,9 +95,17 @@ class Area:
 
     def _words(self) -> Iterator[str]:
         for path, text in self.files.items():
-            for shape, what in FORBIDDEN.get(path.suffix, []):
-                for found in re.finditer(shape, text):
+            company = ONE_COMPANY.get(path.suffix, []) if self.name != CORE else []
+            for shape, what in [*FORBIDDEN.get(path.suffix, []), *company]:
+                for found in re.finditer(shape, text, re.M):
                     yield f"{self._at(path, text.count(chr(10), 0, found.start()) + 1)} {what}"
+
+    def _globals(self) -> Iterator[str]:
+        """모듈 맨 위에 만들어 두고 나중에 채우는 빈 그릇. 서버 하나를 여러 회사가 쓰면 자료가 섞인다."""
+        for path, tree in self.trees.items():
+            for node in tree.body:
+                if self.name != CORE and isinstance(node, (ast.Assign, ast.AnnAssign)) and is_empty_box(node.value):
+                    yield f"{self._at(path, node.lineno)} 모듈 전역에 자료를 담는다"
 
     def _notes(self) -> Iterator[str]:
         """설명글에 적힌 이력과 까닭 없는 예외."""
@@ -120,6 +138,9 @@ class Area:
         layer = next((part for part in here[3:] if part in LAYERS), "") if self.name != CORE else ""
         if there[0] == "flask" and layer != "routes" and self.name != CORE:
             return "routes 밖에서 flask 를 부른다"
+        name = ".".join(there) + "."
+        if self.name != CORE and (name.startswith(tuple(f"{m}." for m in ONLY_THROUGH_CORE)) or (name == "sqlalchemy.text." and layer != "queries")):
+            return "foms/core 를 거치지 않는다"
         if there[:2] in (["foms", "api"], ["foms", "web"]) or (self.name == CORE and there[:2] == ["foms", "areas"]):
             return "아래 계층이 위 계층을 부른다"
         if there[:2] != ["foms", "areas"] or len(there) < 3:
@@ -167,6 +188,13 @@ class Area:
         for (path, name), line in classes.items():
             if not seen[f"{name}False"]:
                 yield f"{self._at(path, line)} 쓰는 화면이 없는 .{name}"
+
+
+def is_empty_box(value: ast.expr | None) -> bool:
+    """{} · [] · set() · defaultdict(list) 처럼 나중에 채우려고 만든 값인가."""
+    if isinstance(value, ast.Call):
+        return getattr(value.func, "id", getattr(value.func, "attr", "")) in ("dict", "list", "set", "defaultdict", "OrderedDict", "deque", "Counter")
+    return (isinstance(value, ast.Dict) and not value.keys) or (isinstance(value, ast.List) and not value.elts)
 
 
 def code_words(suffix: str, text: str) -> Iterator[tuple[int, str]]:
