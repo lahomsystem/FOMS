@@ -8,7 +8,7 @@ CI-SHARD-01 은 이 기록으로 큰 파일부터 가장 덜 찬 조각에 넣�
 개수(`tests`)도 여기에 적는다 — `--durations-min=0` 출력에는 시험마다 setup 줄이 하나씩 있다.
 
 사용(저장소 루트):
-    python -m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright \\
+    FOMS_RUN_ALL=1 python -m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright \\
         -n 4 --dist loadfile --durations=0 --durations-min=0 > durations.txt
     python tools/harness/refresh_ci_shard_durations.py durations.txt
 """

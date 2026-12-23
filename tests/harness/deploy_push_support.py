@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -75,6 +76,7 @@ def origin_head(w: dict[str, Path]) -> str:
 def run(w: dict[str, Path], **kw: Any) -> int:
     kw.setdefault("skip_smoke", True)
     kw.setdefault("classify", own)
+    kw.setdefault("turn", lambda root: nullcontext())  # 진짜 큰 시험 줄에 서지 않게
     return dp.deploy_push(str(w["me"]), lock_timeout_s=5, **kw)
 
 

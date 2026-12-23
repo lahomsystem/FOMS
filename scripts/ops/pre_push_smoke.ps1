@@ -25,6 +25,10 @@
   baselines are platform-specific so do not regenerate linux baselines here.
   Combine with the default run or -Full. -Visual also turns off the picking (whole suite).
 
+.PARAMETER Stage
+  all (default) runs everything. deploy_push.py splits it: 'rules' = steps 1 and 2, before it
+  takes its turn in the big-run queue; 'tests' = step 3 on, while it holds the turn.
+
 .EXAMPLE
   powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1
 
@@ -50,7 +54,9 @@
 param(
     [switch]$Full,
     [switch]$Visual,
-    [switch]$PerfGate
+    [switch]$PerfGate,
+    [ValidateSet('all', 'rules', 'tests')]
+    [string]$Stage = 'all'
 )
 # Win11 cp949 console: force UTF-8 output so Korean text is not mangled.
 $OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -168,11 +174,16 @@ if (Test-Path $selectScript) {
     }
     $ErrorActionPreference = $prevErrorAction
 }
+if ($Stage -ne 'tests') {
 if ($ruleTests.Count -gt 0) {
     Invoke-SmokeStep -Name "규칙 검사 먼저 ($($ruleTests.Count)개 파일: 파일 · 함수 길이, 상태 문서 글자 수, 불러오기 규칙)" -Action {
         Invoke-PythonCommand ("-m pytest -q -p no:playwright --noconftest -n 2 --dist loadfile " + ($ruleTests -join " "))
     }
     Exit-IfStepsFailed
+} elseif ($Stage -eq 'rules') {
+    # 시험 단계는 규칙 시험이 여기서 통과했다고 보고 뺀다. 여기서 못 돌았으면 멈춰야 아무도 안 돈 채 올라가지 않는다.
+    Write-Host "규칙 검사 목록을 얻지 못해 멈춥니다. 잠시 뒤 다시 부르세요." -ForegroundColor Red
+    exit 1
 } else {
     Write-StepSkip "규칙 검사 목록을 못 얻었다 — 아래에서 다른 시험과 함께 돈다"
 }
@@ -272,6 +283,11 @@ Invoke-SmokeStep -Name "화면 코드 빌드 (TypeScript · Vite)" -Action {
 
 # 여기까지 하나라도 걸렸으면 큰 시험 줄을 서기 전에 멈춘다.
 Exit-IfStepsFailed
+if ($Stage -eq 'rules') {
+    Write-Host "=== 규칙 검사 통과 — 고른 시험은 차례가 오면 돈다 ===" -ForegroundColor Green
+    exit 0
+}
+}
 
 # 시험 고르기(설계서 docs/specs/2026-12-22-push-faster_SPEC.md §2.2, 처음 만든 것은 2026-12-09).
 # tools/harness/smoke_select.py 가 바뀐 파일(origin/deploy 이후 + 커밋 안 한 것)에 닿는 시험만 고른다. 모든 화면에 닿는 파일
@@ -340,7 +356,7 @@ if ($fullReason -or $pickedTests.Count -gt 0) {
     Write-Host "  pytest $(if ($splitWork) { "일꾼 $smokeWorkers 개(-n auto)" } else { '한 프로세스 — 줄을 서지 않는다' })" -ForegroundColor DarkGray
 }
 $bigRunInfo = Join-Path $env:TEMP "foms_pytest_big_run.json"
-if ($splitWork -and (Test-Path $bigRunInfo)) {
+if ($splitWork -and $env:FOMS_PYTEST_NO_LOCK -ne '1' -and (Test-Path $bigRunInfo)) {
     try {
         $holder = Get-Content $bigRunInfo -Raw -Encoding UTF8 | ConvertFrom-Json
         if (Get-Process -Id $holder.pid -ErrorAction SilentlyContinue) {

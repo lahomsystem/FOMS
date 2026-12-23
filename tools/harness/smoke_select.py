@@ -9,6 +9,8 @@
     `# --maxfail=1` 로 시작하는 줄이 있으면 오래 도는 묶음이다 — pre_push_smoke 가 하나 깨지면 거기서 멈춘다.
   - `--rule-first` : 맨 먼저 돌릴 규칙 시험(머리에 `# smoke-select: rule-first` 를 단 파일)만 한 줄에 하나씩 낸다.
     문서만 바뀐 푸시면 `# docs-only` 로 시작하는 줄을 내고, 그 가운데 doc-guard 표지도 단 것만 낸다.
+  - `--run` : 고른 시험을 그 자리에서 돌린다(손으로 확인할 때 — 통째 시험 대신 쓴다, 설계서 §3.2). 앱 시험 전부를 부르는 파일은
+    빼고 나머지 파일에 닿는 시험만 돌린다. 끝 코드는 pytest 의 것이다.
   - `--json` 이면 같은 내용을 JSON 한 덩어리로 낸다(exit 코드는 같다).
 
 고르는 규칙(바뀐 파일 = `git diff <ref>...HEAD` + 아직 커밋 안 한 변경 + 새 파일. deploy_push 는 커밋한 것만 보게 한다):
@@ -43,6 +45,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -69,6 +72,7 @@ DEFAULT_TEST_SECONDS = 1.0
 DEFAULT_FOLDER_SECONDS = {"tests/harness/": 13.0}
 # 이보다 오래 걸릴 묶음은 하나 깨지면 멈춘다 — pre_push_smoke.ps1 이 출력에서 이 글자를 찾는다.
 LONG_RUN_SECONDS = 180
+ONE_PROCESS_FILES = 8  # pre_push_smoke.ps1 의 $splitWork 와 같은 수
 STOP_AT_FIRST = "--maxfail=1"
 # deploy_push 가 켠다: 올라갈 커밋만 본다.
 COMMITTED_ONLY_ENV = "FOMS_SMOKE_COMMITTED"
@@ -207,8 +211,8 @@ def _always_picks(pool: TestPool) -> list[tuple[list[str], str]]:
 class Picker:
     """바뀐 파일을 하나씩 시험으로 바꾼다. chosen = 시험 → 고른 까닭, missing = 닿는 시험을 못 찾은 파일."""
 
-    def __init__(self, pool: TestPool, sources, docs):
-        self.pool, self.sources, self.docs = pool, sources, docs
+    def __init__(self, pool: TestPool, sources, docs, skip_broad: bool = False):
+        self.pool, self.sources, self.docs, self.skip_broad = pool, sources, docs, skip_broad
         self.chosen: dict[str, str] = {}
         self.notes: list[str] = []
         self.missing: list[str] = []
@@ -249,6 +253,10 @@ class Picker:
 
     def add_everything(self, p: str, helper: str = "") -> None:
         """p = 모든 화면에 닿는 파일. helper = 실제로 바뀐 것이 p 가 쓰는 도우미일 때 그 도우미."""
+        if self.skip_broad:
+            self.add(self.pool.mentioning_name(Path(helper).stem) if helper else [], f"{helper} 이름이 나옴")
+            self.notes.append(f"{helper or p} 는 앱 시험 전부에 닿는 파일이라 뺐다. 전체는 푸시할 때 한 번 돕니다.")
+            return
         tools = self.pool.visual_tool_tests()
         self.add([t for t in self.pool.texts if t not in tools and not t.startswith(HARNESS_TESTS_DIR)], "모든 화면에 닿는 파일이 바뀜")
         if p in WHOLE_HARNESS:
@@ -350,11 +358,11 @@ def estimate_wall(tests: Iterable[str], secs: dict[str, float]) -> int:
     return round(max(sum(each) / WORKERS_FOR_ESTIMATE, max(each, default=0.0)) + STARTUP_SECONDS)
 
 
-def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None, pool: TestPool | None = None, sources=None) -> dict:
+def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None, pool: TestPool | None = None, sources=None, skip_broad: bool = False) -> dict:
     """바뀐 파일 목록으로 시험을 고른다. pool · sources 는 여러 번 고를 때 다시 읽지 않으려고 넘긴다."""
     paths = sorted({_norm(p) for p in changed if p.strip() and not p.strip().endswith(".pyc")})
     pool = pool or TestPool(root)
-    picker = Picker(pool, sources or SourceIndex(root), _sibling("smoke_docs_only"))
+    picker = Picker(pool, sources or SourceIndex(root), _sibling("smoke_docs_only"), skip_broad)
     picker.run(paths)
     if picker.missing:
         shown = ", ".join(picker.missing[:5]) + (f" 외 {len(picker.missing) - 5}개" if len(picker.missing) > 5 else "")
@@ -384,10 +392,25 @@ def summary_lines(res: dict) -> list[str]:
     return lines
 
 
+def run_picked(res: dict) -> int:
+    """고른 시험을 돌린다. 푸시와 같은 기준으로, 여덟 개가 넘으면 일꾼을 나눠 줄을 선다."""
+    print("\n".join(summary_lines(res)), flush=True)
+    if not res["tests"]:
+        print("돌릴 시험이 없습니다.")
+        return 0
+    with tempfile.TemporaryDirectory() as folder:
+        listed = Path(folder) / "tests.txt"
+        listed.write_text("\n".join(res["tests"]), encoding="utf-8")
+        split = ["-n", "auto", "--dist", "loadfile"] if len(res["tests"]) > ONE_PROCESS_FILES else []
+        cmd = [sys.executable, str(ROOT / "tools/harness/pytest_from_list.py"), str(listed), "-q", "-p", "no:playwright", *split]
+        return subprocess.run(cmd, cwd=ROOT, env={**os.environ, "FOMS_RUN_ALL": "1"}).returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--since-ref", default="origin/deploy")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--run", action="store_true", help="고른 시험을 바로 돌린다(손으로 확인할 때)")
     parser.add_argument("--rule-first", action="store_true", help="맨 먼저 돌릴 규칙 시험만 낸다")
     parser.add_argument("--paths", nargs="*", help="git 대신 바뀐 파일 목록을 직접 준다(시험 · 계측용)")
     args = parser.parse_args(argv)
@@ -401,11 +424,16 @@ def main(argv: list[str] | None = None) -> int:
         res = {"full": True, "reason": "git 으로 바뀐 파일을 못 얻었다", "tests": []}
     else:
         try:
-            res = select(changed, sources=SourceIndex(ROOT, lambda rel: text_before(rel, args.since_ref)))
+            res = select(changed, sources=SourceIndex(ROOT, lambda rel: text_before(rel, args.since_ref)), skip_broad=args.run)
         except Exception as exc:  # 도구 실패는 전체로 — 이유를 밝히고 넘어간다
             res = {"full": True, "reason": f"smoke_select 오류: {type(exc).__name__}: {exc}", "tests": []}
+    if args.run and not res["full"]:
+        return run_picked(res)
     if args.json:
         out = {k: v for k, v in res.items() if k != "whys"}
+        # 규칙 시험은 푸시 앞에서 따로 돈다. 남는 수를 보고 deploy_push.py 가 큰 시험 차례를 설지 정한다
+        rules = set(rule_first_tests(docs_only=_sibling("smoke_docs_only").is_docs_only(changed or [])))
+        out["after_rules"] = len(set(res["tests"]) - rules)
         sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
     elif res["full"]:
         sys.stdout.write(f"FULL: {res['reason']}\n")

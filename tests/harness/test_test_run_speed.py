@@ -40,7 +40,7 @@ def test_conftest_wires_the_lock_into_configure_and_unconfigure() -> None:
 def test_lock_survives_a_dead_holder_and_has_an_upper_bound() -> None:
     src = (ROOT / "tests/_big_run_lock.py").read_text(encoding="utf-8")
     assert "_WAIT_ABANDONED" in src  # 죽은 시험이 줄을 막지 못한다
-    assert lock.MAX_WAIT_S == 30 * 60  # 걸린 시험이 모두를 영영 막지 못한다
+    assert lock.MAX_WAIT_S == 60 * 60  # 걸린 시험이 모두를 영영 막지 못한다
 
 
 # --- §2.2 문서만 바뀐 푸시 -----------------------------------------------------------
@@ -117,6 +117,13 @@ def test_smoke_tells_the_queue_it_is_a_push_and_small_runs_do_not_queue() -> Non
     assert f"$env:{lock.PUSH_RUN_ENV} = \"1\"" in src  # 푸시 시험이 창에서 따로 돌린 시험보다 먼저 간다(tests/_big_run_lock.py)
     assert "$splitWork = ($fullReason -or $pickedTests.Count -gt 8)" in src  # 8개 이하면 한 프로세스 — 줄을 서지 않는다
     assert "$(if ($splitWork) { ' -n auto --dist loadfile' })" in src
+
+
+def test_the_push_command_and_the_script_agree_on_what_is_small() -> None:
+    """차례를 받을지는 deploy_push.py 가, 일꾼을 나눌지는 스크립트가 정한다 — 수가 다르면 차례 없이 큰 시험이 돈다."""
+    for rel in ("tools/harness/deploy_push.py", "tools/harness/smoke_select.py"):
+        assert "\nONE_PROCESS_FILES = 8" in (ROOT / rel).read_text(encoding="utf-8"), rel
+    assert "$pickedTests.Count -gt 8)" in _smoke_src()
 
 
 def test_smoke_checks_the_win32_pictures_only_with_visual() -> None:

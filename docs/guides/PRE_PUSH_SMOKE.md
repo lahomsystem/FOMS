@@ -4,7 +4,7 @@
 
 ## 올리는 법과 가벼운 smoke (2026-12-22 — 아래 옛 설명보다 우선)
 
-`deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 가벼운 smoke → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되면 두 번까지 다시). 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`.
+`deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 규칙 검사와 ruff → 큰 시험 차례 받기 → 그 사이 deploy 가 바뀌었으면 맞추고 규칙 검사 다시(부딪히면 여기서 멈춘다) → 고른 시험 → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되거나 연결이 끊기면 두 번까지 다시) → 차례 넘기기. 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`.
 
 가벼운 smoke 는 이 순서로 돈다. 설계서 `docs/specs/2026-12-23-push-faster-2_SPEC.md`(앞선 것 `docs/specs/2026-12-22-push-faster_SPEC.md` · `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`), 결정 `docs/harness/policy/DECISIONS.md` 2026-12-22.
 
@@ -14,7 +14,9 @@
 
 앱 시험을 전부 도는 것은 모든 화면에 닿는 파일(models.py · app.py · db.py · run.py · pyproject.toml · uv.lock · pytest 설정 · tests/conftest.py · foms/platform 의 `__init__.py` · `app_factory.py` · `http.py`)이 바뀌었을 때뿐이다. 하네스를 고치면 그 파일과 관계있는 하네스 시험만 돈다. 하네스 시험 전부는 pyproject.toml · uv.lock · pytest 설정 · 공용 conftest 가 바뀌었을 때만 돈다. 시안 비교 도구 시험은 `tools/qa` 를 고쳤을 때만 돈다. 3분 넘게 걸릴 묶음은 하나가 깨지면 거기서 멈춘다(`--maxfail=1`). `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.**
 
-같은 PC 에서 큰 시험은 한 번에 하나만 돈다(`tests/_big_run_lock.py`). 푸시 시험은 창에서 따로 돌린 시험보다 먼저 가고, 고른 파일이 8개 이하면 줄을 서지 않는다.
+같은 PC 에서 큰 시험은 한 번에 하나만 돈다(`tests/_big_run_lock.py`). 온 차례대로 가고, 창에서 따로 돌린 시험은 기다리는 푸시에게 늘 비켜 준다. 고른 파일이 8개 이하면 줄을 서지 않는다. 푸시는 고른 시험을 돌 때부터 올릴 때까지 차례를 쥔다. 30분을 기다렸고 남은 메모리가 넉넉하면(고른 시험 8GB, 전체 13GB) 앞 시험과 함께 시작하고, 60분이 지나면 앞 시험이 멈춘 것으로 보고 시작한다. 줄을 서지 않는 작은 시험은 한 단계 낮은 순위로 돈다.
+
+전체 시험은 손으로 시작하지 못한다(`tests/_whole_run_guard.py`). 시험 파일을 700개 넘게 부르거나 `tests/harness` 를 통째로 부르면 멈추고 대신 쓸 명령을 알려 준다. 푸시 전에 확인하고 싶으면 `python tools/harness/smoke_select.py --run` 을 쓴다 — 고친 파일(커밋 안 한 것 포함)에 닿는 시험만 돌린다. 꼭 전체를 돌려야 하면 앞에 `FOMS_RUN_ALL=1` 을 붙인다.
 
 `deploy_push.py` 는 커밋한 변경만 보고 시험을 고른다. 손으로 돌린 smoke 는 커밋 안 한 것도 본다. 자기 커밋만 올리는 `push_own_session_commits.py` 도 올리기 전에 규칙 검사와 ruff 를 돌린다(30초쯤).
 

@@ -44,14 +44,14 @@ else:
 
 
 def smoke(repo: Path, picked: list[str], rule_ok: bool = True, app: str = "", page_ok: bool = True,
-          docs_only: bool = False, stop_at_first: bool = False, dev: str = "") -> tuple[int, list[str], str]:
+          docs_only: bool = False, stop_at_first: bool = False, dev: str = "", stage: str = "", rules: str = RULE) -> tuple[int, list[str], str]:
     """picked 를 고르는 임시 저장소에서 스크립트를 돌린다 → (종료 코드, 지나간 단계, 화면 글)."""
     files = {
         "app.py": LOG + f"\nlog('앱')\n{app}",
         RULE: LOG + f"\ndef test_rule():\n    log('규칙')\n    assert {rule_ok}\n",
         "tools/ops/build_frontend.py": LOG + "\nlog('빌드')\n",
         "tools/harness/smoke_select.py": PICKER % (
-            ("# docs-only 문서만\n" if docs_only else "") + RULE, "\n".join(["# --maxfail=1 오래 돈다"] * stop_at_first + picked)),
+            ("# docs-only 문서만\n" if docs_only else "") + rules, "\n".join(["# --maxfail=1 오래 돈다"] * stop_at_first + picked)),
         **{p: PAGE % page_ok for p in picked if p != RULE},
     }
     if dev:
@@ -67,7 +67,8 @@ def smoke(repo: Path, picked: list[str], rule_ok: bool = True, app: str = "", pa
     passed.mkdir()
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "FOMS_"))}
     env |= {"STEPS": str(passed), "FOMS_SMOKE_WORKERS": "2", "TEMP": str(temp), "TMP": str(temp)}
-    ran = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(repo / SCRIPT)],
+    ran = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(repo / SCRIPT),
+                          *(["-Stage", stage] if stage else [])],
                          cwd=repo, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
     return ran.returncode, [f.read_text(encoding="utf-8") for f in sorted(passed.iterdir())], ran.stdout + ran.stderr
 
@@ -112,6 +113,25 @@ def test_a_documents_only_push_skips_the_app_and_ruff(tmp_path):
     code, steps, out = smoke(tmp_path, ["tests/test_page.py"], app="raise SystemExit(3)\n", docs_only=True, dev="ruff==0.0.1")
     assert (code, steps) == (0, ["규칙", "빌드", "고르기", "시험 혼자 푸시=1"]), out
     assert "앱 켜 보기와 ruff 는 건너뛴다" in out and "All checks passed" not in out
+
+
+@pytest.mark.parametrize("stage, passed", [("rules", ["규칙", "앱", "빌드"]), ("tests", ["고르기", "시험 혼자 푸시=1"])])
+def test_a_push_runs_the_rules_and_the_picked_tests_apart(tmp_path, stage, passed):
+    """deploy_push.py 는 규칙 검사를 먼저 돌고, 큰 시험 차례가 온 뒤에 고른 시험을 돈다."""
+    code, steps, out = smoke(tmp_path, [RULE, "tests/test_page.py"], stage=stage)
+    assert (code, steps) == (0, passed), out
+
+
+def test_a_missing_rule_list_fails_the_rules_stage(tmp_path):
+    """시험 단계는 규칙 시험이 앞에서 통과했다고 보고 뺀다. 목록을 못 얻은 채 넘어가면 아무도 안 돈다."""
+    code, steps, out = smoke(tmp_path, [RULE], stage="rules", rules="")
+    assert (code, steps) == (1, []), out
+    assert "규칙 검사 목록을 얻지 못해 멈춥니다" in out
+
+
+def test_a_broken_rule_fails_the_rules_stage(tmp_path):
+    code, steps, out = smoke(tmp_path, ["tests/test_page.py"], rule_ok=False, stage="rules")
+    assert (code, steps) == (1, ["규칙"]), out
 
 
 @pytest.mark.parametrize("stop, ran", [(True, 1), (False, 2)])

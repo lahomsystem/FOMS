@@ -11,12 +11,12 @@
 ---
 
 ### [2026-12-23] 푸시 시험: 하네스를 고쳐도 관계있는 시험만, 통째 시험은 CI 에, 운영 PR 은 deploy 푸시와 함께 — 12-22 결정 ②를 더 좁힘
-- **결정**: ① 하네스를 고치면 관계있는 하네스 시험만 돌린다. ② CI 시간표 · `foms/platform` 의 표 파일은 전체 시험을 부르지 않는다. 설치 목록(`pyproject.toml` · `uv.lock`)은 앱 꾸러미도 담고 있어 그대로 전체다. ③ 저장소를 훑는 도구를 불러 쓰는 시험은 늘 돌린다. ④ 문서만 고친 푸시는 앱 켜기와 ruff 를 건너뛴다. ⑤ `push_own_session_commits.py` 도 규칙 검사와 ruff 를 거친다. ⑥ 짝이 똑같거나 늘 건너뛰던 시험 일곱을 지웠다. 돈 · 권한 · 보안 · 데이터 시험은 줄이지 않는다. ⑦ 줄 서기(통째 시험 막기 · 온 차례대로)와 CI 나누기는 따로 올린다. ⑧ 운영 승격을 요청받은 일은 deploy 푸시와 운영 PR 을 함께 연다.
+- **결정**: ① 하네스를 고치면 관계있는 하네스 시험만 돌린다. ② CI 시간표 · `foms/platform` 의 표 파일은 전체 시험을 부르지 않는다. 설치 목록(`pyproject.toml` · `uv.lock`)은 앱 꾸러미도 담고 있어 그대로 전체다. ③ 저장소를 훑는 도구를 불러 쓰는 시험은 늘 돌린다. ④ 문서만 고친 푸시는 앱 켜기와 ruff 를 건너뛴다. ⑤ `push_own_session_commits.py` 도 규칙 검사와 ruff 를 거친다. ⑥ 짝이 똑같거나 늘 건너뛰던 시험 일곱을 지웠다. 돈 · 권한 · 보안 · 데이터 시험은 줄이지 않는다. ⑦ 통째 시험은 손으로 시작하지 못하고, 큰 시험은 온 차례대로 돌며, 푸시는 시험할 때부터 올릴 때까지 차례를 쥔다. CI 나누기는 따로 올린다. ⑧ 운영 승격을 요청받은 일은 deploy 푸시와 운영 PR 을 함께 연다.
 - **왜**: 12-22 에 고친 뒤 다시 재니 푸시 한 번 올리는 데 드는 시간이 줄지 않았다. 하네스 푸시는 시험에만 가운데값 459초가 걸렸고, 전체 시험을 부른 푸시 여덟 번이 314분을 썼다.
 - **사장님 결정(글자 그대로)**: 2026-12-23 "이대로 만들기 (추천)" · "함께 열기 (추천)"
 - **받아들인 위험**: 여기서 빠진 시험의 고장은 푸시하고 5분쯤 뒤 CI 에서 안다.
-- **되돌리기**: `FOMS_SMOKE_FULL=1`(그 푸시만 전체), 커밋 revert.
-- **영향**: `tools/harness/{smoke_select,smoke_index,smoke_docs_only,quick_checks,deploy_push,push_own_session_commits}.py`, `scripts/ops/pre_push_smoke.ps1`, `CLAUDE.md`, `docs/guides/{PRE_PUSH_SMOKE,LONG_TASK_PROMPTS}.md` · 설계서 `docs/specs/2026-12-23-push-faster-2_SPEC.md`
+- **되돌리기**: `FOMS_SMOKE_FULL=1`(그 푸시만 전체), `FOMS_RUN_ALL=1`(손으로 전체), 커밋 revert.
+- **영향**: `tools/harness/{smoke_select,smoke_index,smoke_docs_only,quick_checks,deploy_push,push_own_session_commits}.py`, `tests/{_big_run_lock,_whole_run_guard}.py`, `scripts/ops/pre_push_smoke.ps1`, `CLAUDE.md`, `docs/guides/{PRE_PUSH_SMOKE,LONG_TASK_PROMPTS}.md` · 설계서 `docs/specs/2026-12-23-push-faster-2_SPEC.md`
 - **키워드**: pre-push, smoke_select, quick_checks, maxfail, 전체 시험, 하네스 시험, 함께 열기
 
 ### [2026-12-23] 코드 전면 재작성 — 한 구역씩 새로 써서 스위치로 바꾸고, 안전망부터 만든다

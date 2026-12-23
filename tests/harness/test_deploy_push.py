@@ -120,9 +120,9 @@ def test_계속_거절되면_두_번_다시_하고_멈춘다(world: dict[str, Pa
 def test_smoke_가_실패하면_올리지_않는다(world: dict[str, Path]) -> None:
     before = origin_head(world)
     commit(world["me"], "m.txt", "mine\n")
-    assert run(world, skip_smoke=False, smoke=lambda root: 1) == 1
+    assert run(world, skip_smoke=False, smoke=lambda root, stage: 1) == 1
     assert origin_head(world) == before
-    assert run(world, skip_smoke=False, smoke=lambda root: 0) == 0
+    assert run(world, skip_smoke=False, smoke=lambda root, stage: 0) == 0
 
 
 def test_dry_run_은_올리지_않는다(world: dict[str, Path], capsys: pytest.CaptureFixture[str]) -> None:
@@ -248,7 +248,7 @@ def test_남의_커밋이면_smoke_를_돌기_전에_멈춘다(world: dict[str, 
     before = origin_head(world)
     commit(world["me"], "m.txt", "mine\n")
     ran: list[str] = []
-    assert run(world, skip_smoke=False, smoke=lambda root: ran.append(root) or 0, classify=foreign) == 3
+    assert run(world, skip_smoke=False, smoke=lambda root, stage: ran.append(root) or 0, classify=foreign) == 3
     assert ran == []
     assert origin_head(world) == before
 
@@ -257,7 +257,9 @@ def test_smoke_도중_섞인_남의_커밋도_막는다(world: dict[str, Path]) 
     before = origin_head(world)
     commit(world["me"], "m.txt", "mine\n")
 
-    def smoke(root: str) -> int:
+    def smoke(root: str, stage: str) -> int:
+        if stage == "rules":
+            return 0
         commit(world["me"], "x.txt", "smoke 가 도는 사이 다른 창이 커밋\n", "남의 커밋")
         return 0
 
@@ -270,4 +272,4 @@ def test_smoke_도중_섞인_남의_커밋도_막는다(world: dict[str, Path]) 
 
 
 def test_올릴_커밋이_없으면_smoke_앞의_검사를_건너뛴다(world: dict[str, Path]) -> None:
-    assert run(world, skip_smoke=False, smoke=lambda root: 0, classify=foreign) == 0
+    assert run(world, skip_smoke=False, smoke=lambda root, stage: 0, classify=foreign) == 0
