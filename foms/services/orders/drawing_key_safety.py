@@ -15,6 +15,7 @@ import posixpath
 from collections.abc import Iterable, Mapping
 from typing import Any, Optional
 
+from foms.services.files.list_thumb import list_thumb_source_key
 from foms.services.files.upload_authz import ALLOWED_UPLOAD_SUBFOLDERS
 from foms.services.orders.drawing_transfer import _is_drawing_key
 
@@ -24,6 +25,7 @@ __all__ = [
     "RETAIN_ATTACHMENT_IN_USE",
     "RETAIN_DRAWING_HISTORY",
     "RETAIN_FOREIGN_PATH",
+    "RETAIN_INSPECT_PHOTO",
     "RETAIN_OUTSIDE_DRAWING_SCOPE",
     "drawing_keys_in_use",
     "history_referenced_keys",
@@ -42,6 +44,8 @@ RETAIN_FOREIGN_PATH = "FOREIGN_PATH"
 RETAIN_OUTSIDE_DRAWING_SCOPE = "OUTSIDE_DRAWING_SCOPE"
 RETAIN_DRAWING_HISTORY = "DRAWING_HISTORY"
 RETAIN_ATTACHMENT_IN_USE = "ATTACHMENT_IN_USE"
+#: 살아 있는 최종 검수 사진(그 작은 그림 포함) — 하자 분쟁 때 쓰므로 검수 사진 지우기로만 없앤다.
+RETAIN_INSPECT_PHOTO = "INSPECT_PHOTO"
 
 
 def _file_keys(files: Any) -> set[str]:
@@ -202,6 +206,22 @@ def _attachment_keys_in_use(db: Any, order_id: int, candidates: set[str],
     return used
 
 
+def _inspect_photo_keys_in_use(db: Any, order_id: int, candidates: set[str]) -> set[str]:
+    """살아 있는 최종 검수 사진이 쓰는 후보 — 원본 key 와 그 작은 그림 key(쿼리 1회)."""
+    if not candidates:
+        return set()
+    from models import ProductionInspectPhoto
+
+    sources = {k: list_thumb_source_key(k) or k for k in candidates}
+    rows = db.query(ProductionInspectPhoto.storage_key).filter(
+        ProductionInspectPhoto.order_id == order_id,
+        ProductionInspectPhoto.deleted_at.is_(None),
+        ProductionInspectPhoto.storage_key.in_(sorted(set(sources.values()))),
+    )
+    alive = {storage_key for (storage_key,) in rows}
+    return {k for k, source in sources.items() if source in alive}
+
+
 def referenced_keys(db: Any, order_id: int, sd: Any, candidates: Iterable[str], *,
                     exclude_attachment_ids: Iterable[int] = ()) -> dict[str, str]:
     """후보 중 지금 **쓰이는** key 와 그 이유(경로 모양은 보지 않는다).
@@ -210,7 +230,7 @@ def referenced_keys(db: Any, order_id: int, sd: Any, candidates: Iterable[str], 
     되었거나 다른 첨부 행이 쓰면 지우지 않는다.
 
     Returns:
-        ``{key: RETAIN_DRAWING_HISTORY | RETAIN_ATTACHMENT_IN_USE}``.
+        ``{key: RETAIN_DRAWING_HISTORY | RETAIN_ATTACHMENT_IN_USE | RETAIN_INSPECT_PHOTO}``.
     """
     cands = {k.strip() for k in candidates if isinstance(k, str) and k.strip()}
     in_use: dict[str, str] = {}
@@ -221,6 +241,8 @@ def referenced_keys(db: Any, order_id: int, sd: Any, candidates: Iterable[str], 
     rest = cands - set(in_use)
     for k in _attachment_keys_in_use(db, order_id, rest, exclude_attachment_ids):
         in_use[k] = RETAIN_ATTACHMENT_IN_USE
+    for k in _inspect_photo_keys_in_use(db, order_id, cands - set(in_use)):
+        in_use[k] = RETAIN_INSPECT_PHOTO
     return in_use
 
 

@@ -13,12 +13,14 @@ from flask import Blueprint, Response, g, jsonify, redirect, request, send_file
 from sqlalchemy import or_
 
 from db import get_db
-from models import Order, OrderAttachment
+from models import Order, OrderAttachment, ProductionInspectPhoto
 from foms.web.auth import login_required
 from foms.services import audit_writer
 from foms.services.attachment_visibility import include_deleted
 from foms.services.files.list_thumb import (
     LIST_THUMB_CACHE_CONTROL,
+    LIST_THUMB_PREFIX,
+    MID_THUMB_PREFIX,
     LIST_THUMB_LONG_EDGE,
     LIST_THUMB_ROUTE_PREFIX,
     LIST_THUMB_SIZES,
@@ -90,7 +92,23 @@ def _deny_deleted_attachment(storage_key: str):
         )
         .first()
     )
-    return (404, _FILE_NOT_FOUND_MSG) if row is not None else None
+    if row is not None or _is_deleted_inspect_photo(storage_key):
+        return 404, _FILE_NOT_FOUND_MSG
+    return None
+
+
+def _is_deleted_inspect_photo(storage_key: str) -> bool:
+    """지운 최종 검수 사진(또는 그 작은 그림)의 key 인지 — 파일이 유예 기간에 남아 있어도 열리지 않게 한다."""
+    folder, _, name = storage_key.rpartition("/")
+    if not folder.endswith("/production"):
+        return False  # 검수 사진은 이 폴더에만 있다 — 다른 파일은 쿼리를 더 하지 않는다
+    keys = {storage_key}
+    for prefix in (LIST_THUMB_PREFIX, MID_THUMB_PREFIX):
+        if name.startswith(prefix):
+            keys.add(f"{folder}/{name[len(prefix):].removesuffix('.jpg')}")
+    return (get_db().query(ProductionInspectPhoto.id)
+            .filter(ProductionInspectPhoto.storage_key.in_(keys), ProductionInspectPhoto.deleted_at.isnot(None))
+            .first()) is not None
 
 
 def _deny_file_access(storage_key: str):

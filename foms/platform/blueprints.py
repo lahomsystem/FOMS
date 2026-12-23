@@ -490,6 +490,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     # --- Lane: 도면 작업실 보드 검색 — 끝난 주문 찾기(GET /erp/api/drawing-workbench/as-search, 읽기 전용 · 뒤에만 덧붙임)
     from foms.api.drawing.as_search import drawing_as_search_bp
     app.register_blueprint(drawing_as_search_bp)
+    from foms.api.production import production_inspect_photos_bp  # 최종 검수 사진 JSON API(설계서 2026-12-23, 쓰기 CSRF · PRODUCTION_PART_MARK)
+    app.register_blueprint(production_inspect_photos_bp)
 
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,

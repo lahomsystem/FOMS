@@ -108,6 +108,7 @@ _READ_ROUTES = {
     **{f"production_part_marks.api_part_{n}": _DENIED for n in ("sheet", "history")},  # PC 도면 창 · 바뀐 기록
     "production_alarms.api_production_alarms_pending": _DENIED,  # 생산 현장 알람 다시 받기(2026-11-28 — 받는 사람 문이 프리랜서를 뺀다)
     "production_drawing_notes.api_drawing_note_get": _DENIED,   # 펜 기록 열기(2026-11-28 — 생산 화면 목록 문과 같다)
+    "production_inspect_photos.list_inspect_photos": _DENIED,   # 최종 검수 사진 보기(2026-12-23 — 도면 카드와 같이 프리랜서에게 닫는다)
     "production_pen_rec.api_production_pen_rec_state": _DENIED,  # 펜 녹화 띠를 보일지(2026-12-20 — 허락 계정만, 켜진 프리랜서는 문지기가 막는다)
 }
 #: 다음 조각이 라우트째 지우는 길 — 지워진 뒤 표에만 남아도 된다(없는 길도 문지기 기본 거부다).
@@ -339,9 +340,9 @@ _WRITE_ROUTES = {
     "erp_orders_factory_done.api_production_factory_done": _DENIED,
     "erp_orders_as_done.api_production_as_done": _DENIED,  # AS 줄 [AS 생산 완료] · [취소](2026-12-22 — 생산 쓰기 사람만)
     "erp_orders_date_done.api_production_date_done": _DENIED,  # 날짜별 [12/16 제작 완료] · 취소(2026-12-17 — 나눠 시공 주문, 반장 · 관리자 · 검수만)
-    "production_drawing_notes.api_drawing_note_put": _DENIED,     # 펜 기록 저장 · 지우기(2026-11-28 — 쓰기 칸을 켠 생산팀 · 관리자만)
-    "production_drawing_notes.api_drawing_note_delete": _DENIED,
+    **{f"production_drawing_notes.api_drawing_note_{n}": _DENIED for n in ("put", "delete")},  # 펜 기록 저장 · 지우기(2026-11-28 — 쓰기 칸을 켠 생산팀 · 관리자만)
     "erp_orders_production_defects.api_production_defect_resolve": _DENIED,  # '불량' 탭 [처리했어요] · [처리 취소](2026-12-01 ② — 반장 · 관리자만)
+    **{f"production_inspect_photos.{n}_inspect_photo": _DENIED for n in ("add", "delete")},  # 최종 검수 사진 올리기 · 지우기(2026-12-23)
     "production_lang.api_production_lang": _DENIED,  # 생산 화면 언어 [한 | EN] 본인 저장(2026-12-03 — 켜진 프리랜서는 문지기가 막고 단추도 없다)
     **{f"production_pen_{n}.api_production_pen_{n}": _DENIED for n in ("log", "rec")},  # 펜 진단 로그(12-10 ?pendebug=1) · 펜 녹화 조각(12-20 허락 계정만) — 켜진 프리랜서는 문지기가 막는다
 }

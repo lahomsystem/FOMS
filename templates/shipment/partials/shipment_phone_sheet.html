@@ -73,6 +73,22 @@
     {%- if ready_view %}
     {{ ready_section(ready_view) }}
     {%- endif %}
+    {#- 최종 검수 사진(시안 production-inspect-photos.html 669 · 676줄) — 도면마다 마지막 사진의 이름 · 때, 누르면 크게(js/common/inspect-photo-open.js). -#}
+    <section class="foms-ship-sheet__card ship-insp" data-insp-photos="{{ _p.insp.viewer|tojson|forceescape }}">
+      <div class="foms-ship-sheet__card-title">공장 검수 사진{% if _p.insp.count %} {{ _p.insp.count }}장{% endif %}</div>
+      {%- set _at = namespace(n=0) %}
+      {%- for g in _p.insp.groups %}
+      <p class="ship-insp__by">{{ ['도면 %s/%s'|format(g.no, g.of), '검수 %s'|format(g.by) if g.by, g.at]|select|join(' · ') }}</p>
+      <div class="ship-ph-gallery ship-insp__g">
+        {%- for p in g.photos %}
+        <button type="button" data-insp-at="{{ _at.n }}" aria-label="검수 사진 {{ _at.n + 1 }} 크게 보기"><img class="ship-ph-gallery__img" src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button>
+        {%- set _at.n = _at.n + 1 %}
+        {%- endfor %}
+      </div>
+      {%- else %}
+      <p class="ship-insp__by">아직 올라온 사진이 없습니다.</p>
+      {%- endfor %}
+    </section>
     {%- set _ld = _p.load -%}
     {#- 상차지 고치기는 시공자 고르기와 같은 기준 — 출고 수정 권한이 있고 프리랜서가 아닐 때(phone_assign 이 그 판정을 이미 담는다: 아니면 None).
         본 시공자 줄은 예전처럼 상차지를 읽기만 한다(시공자만 고친다 — 저장 API 가 main_row 와 다른 칸을 함께 받지 않는다). -#}

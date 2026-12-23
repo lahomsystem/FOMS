@@ -794,6 +794,45 @@ class ProductionDrawingNote(Base):
     )
 
 
+class ProductionInspectPhoto(Base):
+    """공장이 검수할 때 찍어 둔 최종 제품 사진 한 장(설계서 2026-12-23 최종 검수 사진).
+
+    주문 첨부가 아니라 따로 둔다 — 첨부 목록 · 채널톡에 섞이지 않고, 누가 언제 지웠는지까지 남아야 해서다.
+
+    * ``drawing_ident`` = 올릴 때 그 도면의 신원(``fix_ident`` 값). 도면이 새것으로 바뀌면 읽을 때 이어 찾는다.
+    * ``deleted_at`` 이 있으면 지운 사진 — 줄은 남고 화면 · 파일 주소에서는 빠진다. 파일은 유예 뒤 지운다.
+    * 이름 칸은 그때의 스냅샷이다(사용자가 지워져도 남는다).
+    * ``upload_token`` = 화면이 사진마다 만든 번호. 답만 끊겨 다시 눌러도 같은 사진이 두 장 되지 않게 한다.
+
+    DDL 은 마이그레이션 ``prodinsp_01_photos`` 와 같아야 한다.
+    """
+
+    __tablename__ = 'production_inspect_photos'
+
+    id = Column(BigInteger().with_variant(Integer, 'sqlite'), primary_key=True)
+    order_id = Column(Integer, ForeignKey('orders.id', ondelete='CASCADE'), nullable=False)
+    drawing_ident = Column(String(520), nullable=False)
+    drawing_key = Column(String(500), nullable=False)
+    factory = Column(SmallInteger, nullable=False)
+    storage_key = Column(String(500), nullable=False)
+    filename = Column(String(255), nullable=False)
+    file_size = Column(Integer, nullable=False)
+    created_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    upload_token = Column(String(64), nullable=True)
+    created_by_name = Column(String(120), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
+    deleted_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    deleted_by_name = Column(String(120), nullable=True)
+    deleted_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint('factory IN (1, 2)', name='ck_production_inspect_photos_factory'),
+        UniqueConstraint('storage_key', name='uq_production_inspect_photos_storage_key'),
+        UniqueConstraint('order_id', 'upload_token', name='uq_production_inspect_photos_upload_token'),
+        Index('ix_production_inspect_photos_order_ident', 'order_id', 'drawing_ident'),
+    )
+
+
 # PRODDEFECT-01(설계서 2026-12-01 불량 모아 보기 §3-3): 불량 사유 CHECK — 두 DB. 값은 알리기 API 의 사유 넷
 # (``foms/api/production/orders.py`` ``_PRODUCTION_DEFECT_REASONS``)과 같고, 글은 마이그레이션 ``proddefect_01_board`` 와
 # 글자 단위로 같다(시험 ``tests/domains/test_production_defect_board_base.py``).

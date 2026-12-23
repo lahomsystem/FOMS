@@ -65,6 +65,7 @@ from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.phone_home import build_day_cards, build_phone_home
 from foms.services.installer_pay.home_card import home_pay_card
 from foms.services.construction.my_drawings import other_people_drawing_views
+from foms.services.production.inspect_photo_field import attach_card_photos
 from foms.services.construction.tablet_first import _DayRow, build_tablet_first, parse_day
 from foms.services.construction.tablet_view import (
     annotate_rows,
@@ -127,6 +128,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | 
     site = build_day_cards([row], day=day)[0]
     attach_undo([site], [focus], user, get_today_kst())  # 마지막에 누른 처리의 취소 단추
     attach_as_drawings(db, [site], [row])  # AS 방문 상세 — 도면 탭 맨 앞에 AS 도면(쿼리 많아야 1번)
+    attach_card_photos(db, [site], [row], user)  # 도면 탭 — 공장 검수 사진(쿼리 1번)
     site["day"] = day  # 시공팀 도면 거르기가 보는 날
     return site if site.get("stage") else None
 
