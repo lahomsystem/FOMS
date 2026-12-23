@@ -11,7 +11,7 @@
   - **덜 됨 ③ 긴 함수**: 100줄 넘는 함수 148 → 142 · 400줄 넘는 것 11 → 10(지도 함수는 문자열을 뺀 것뿐). 셋은 사장님 "그대로 두기", 나머지 일곱(perform_drawing_transfer 421줄 등)은 여쭌 적 없음.
   - **덜 됨 ④ 흐지부지**: `convert_addresses_batch`(address_converter.py:460, 판정 '지워도 됨'인데 남음) · `foms/services/address_learning_requests.py`("다음에 볼 것"으로 끝남).
   - 글이 틀린 곳: "시험만 쓰던 함수 48개" → 49개 · fragment_prerender 의 "474줄 · 113줄"은 줄 번호였음(시험 파일은 남기고 줄만 뺌) · 7월 184개 "전부 지우기" 답인데 승인 원장 지킴이 9개는 총괄 판단으로 남김(다시 여쭙지 않음).
-  - 새로 드러난 것: 주소 다섯 지운 뒤 `scripts/ops/foms_advanced_address_processor.py` · `foms_address_learning.py` 메서드 셋이 부르는 곳 없음 · 기준선이 실제보다 큼(function_length 에 지운 스크립트 넷 · file_size 에 500줄 밑으로 준 다섯 — 다시 넘어도 못 잡는다) · `tests/ci_shard_durations.json` 에 지운 `foms_map_generator` 두 줄.
+  - 새로 드러난 것: 주소 다섯 지운 뒤 `scripts/ops/foms_advanced_address_processor.py` · `foms_address_learning.py`(12-24 에 파일째 지움) 메서드 셋이 부르는 곳 없음 · 기준선이 실제보다 큼(function_length 에 지운 스크립트 넷 · file_size 에 500줄 밑으로 준 다섯 — 다시 넘어도 못 잡는다) · `tests/ci_shard_durations.json` 에 지운 `foms_map_generator` 두 줄.
   - 운영: 이 작업 코드 커밋은 PR #1026 · #1030 으로 모두 올라감. 안 올라간 것은 원장 문서 커밋뿐.
 
 - **12-07 낮(여기부터 읽는다)**: deploy `432cf0d38` 올림 · CI 네 줄 초록 · 스테이징 배포 일치. 사장님 답(일곱 번째 창): **"운영 올리고 스위치 켜"** · **"나머지 진행 해"**. 운영 승격 도구(`promote_own_to_production.py --session-id 8aa0e3d4-…`)가 `INCOMPLETE: missing baseline deps=496` 으로 멈춤 — 파일 내용 기준 판정을 다시 재는 중. 운영에는 아직 아무것도 안 올라갔고 운영 스위치도 꺼짐. 다음: 판정 확인 → 진짜 의존이면 사장님께 여쭘 / 아니면 PR → CI → 머지 → 운영 web 에 `REV_IF_MATCH_ENFORCED=1`(GraphQL variableUpsert, 프로젝트 이름 확인 뒤) → 나머지(제품 코드 겹침 · 긴 함수 · 남은 시험 겹침).

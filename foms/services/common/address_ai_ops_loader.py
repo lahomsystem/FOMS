@@ -1,4 +1,4 @@
-"""Load address AI classes from ``scripts/ops`` (owner path). Root shims removed (SFC-B12)."""
+"""``scripts/ops`` 에 있는 고급 주소 처리기를 앱에서 쓰게 불러온다."""
 
 from __future__ import annotations
 
@@ -18,10 +18,8 @@ def _load_ops_module(unique_name: str, filename: str):
     return mod
 
 
-_learning = _load_ops_module("foms_address_learning_impl", "foms_address_learning.py")
 _processor = _load_ops_module("foms_advanced_address_processor_impl", "foms_advanced_address_processor.py")
 
-FOMSAddressLearningSystem = _learning.FOMSAddressLearningSystem
 FOMSAdvancedAddressProcessor = _processor.FOMSAdvancedAddressProcessor
 
-__all__ = ("FOMSAddressLearningSystem", "FOMSAdvancedAddressProcessor")
+__all__ = ("FOMSAdvancedAddressProcessor",)

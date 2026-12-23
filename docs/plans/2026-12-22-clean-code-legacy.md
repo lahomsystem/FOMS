@@ -91,7 +91,7 @@
 - **`SCheduler/` 여섯 파일 약 1,965줄**도 지워도 된다. 함께 고칠 곳: `test_ptc_physical_exactness.py:33`, `.dockerignore`, `foms/README.md:27`. 그 밖에 `.gcloudignore` 와 nixpacks 줄
 - **조건 약 5,360줄**: 한 번 돌리고 끝난 옮기기 스크립트(`link_claim_mirror`, `freelancer_links`, `main_installers`, `notification_user_states`, `naver_group_key`, `link_match_keys`, `as_axis_status`, `as_schedule_links`, `deleted_at_{utc,core}`), 데이터 고치기 스크립트, `naver_claim_drill`, `naver_return_watch`, `count_heic_files`, 회사 지식 일회용 1,444, 탭 전환 측정 339. 운영에 이미 돌렸는지 먼저 확인한다
 - **그대로 둠**: 안내서에 이름이 있는 손 도구(`sync_local_to_railway.ps1`, `db_admin.py`, `rq_failed_jobs`, `feature_map`, `code_health` 등), `run.py`, `data/` 전부, 바깥에서 가져온 라이브러리 파일
-- **패키지 65개가 쓰임 없이 남아 있다**: 7개는 둔다(`pytest`, `pytest-xdist`, `pytest-playwright`, `iniconfig`, `pluggy` ✔ — CI 가 `requirements.txt` 만 설치한다. `python-Levenshtein`, `RapidFuzz` 는 `foms_address_learning.py:13` 이 쓴다), 3개는 확인한다(`setuptools`, `dnspython`, `zstandard`), **55개는 뺄 수 있다**. 거꾸로 쓰면서 적지 않은 것: `botocore`, `playwright`, `pywin32`, `Levenshtein`, `limits`, `onnxruntime`
+- **패키지**: 쓰지 않는 것이 많았다. D-3 에서 정리했고 결과는 7절에 있다
 - **지우면 안 되는 문서**: `docs/harness/` 의 매니페스트 넷과 `*allowlist.json`, 오류 노출 목록, DOM 목록, `policy/` 의 `order_gate` · `ui_words` · `order-detail-2phase-contract`, `guides/` 의 `MIGRATION_*` · `RAILWAY_ENV_VARS` · `TEST_GUIDE` · `LONG_TASK_PROMPTS`, `context/analysis/*`, `context/wdcalculator-static-js-chunk-map.md`, `design/mockups/`, `AI_STATUS.md`. 서비스나 시험이 읽는다
 
 ## 5. 찾은 버그 (복제할 때 그대로 옮기고, 고치는 일은 따로 한다)
@@ -130,3 +130,19 @@
 - `foms/api/drawing/wizard.py` 의 `_append_sheet_version` 에서 `stale_keys` 를 주지 않을 때의 갈래: 부르는 곳이 하나뿐이고 언제나 값을 준다.
 - `foms/api/channel/channel_integration.py:72` 의 `_FILENAME_FORBIDDEN`: 글자 `\/` 때문에 파이썬이 경고를 낸다. 지금은 문제가 없지만 앞으로 나올 파이썬에서는 오류가 된다.
 - 쓰기 장부 `docs/harness/foms_write_guard_manifest.json` 의 `guard_count`: 이 숫자를 보는 코드가 없고, 적힌 숫자가 실제 항목 수와 오래전부터 달랐다. 이번에는 지운 만큼만 줄였다.
+
+## 7. D-3 에서 뺀 패키지와 남긴 패키지 (2026-12-24)
+
+서버에 깔리는 패키지가 178개에서 99개로 줄었다. 남은 패키지의 버전은 하나도 바뀌지 않았다.
+
+- `pyproject.toml` 의 서버 목록에는 우리 코드가 직접 부르는 39개만 적는다. 나머지는 이 39개에 딸려 오고, 버전은 `uv.lock` 이 고정한다.
+- 시험 도구(`pytest`, `pytest-xdist`, `pytest-playwright`)는 서버 목록에서 개발 목록으로 옮겼다. 이제 서버에는 깔리지 않는다.
+- 부르는 코드가 없어도 남긴 것이 둘 있다. `gunicorn` 은 서버를 켜는 명령이고, `tzdata` 는 파이썬이 서울 시간대를 읽는 자료다.
+- 주소를 고칠 때 맨 먼저 찾아보던 '주소 학습' 코드도 지웠다(약 230줄). 배운 내용을 담는 파일이 비어 있고 채우는 코드도 없어서, 언제나 찾은 것 없이 다음 단계로 넘어갔다. `Levenshtein` 을 쓰던 곳은 여기뿐이었다. DB 의 표 `AddressLearningRequest` 는 남겼다.
+- 시험 `tests/domains/test_requirements_pinned.py` 가 서버 목록을 지킨다. 우리 코드가 부르지 않는 패키지를 서버 목록에 적으면 실패한다.
+
+**확인한 것**
+
+- 새 목록만 깐 환경에서 네 서비스의 배포 직전 검사가 모두 통과했다(web 8개, 워커 16개, SIDEFX 1개, 밤 작업 19개를 켜 봄).
+- 주소 목록은 앞뒤가 같고, 우리 모듈은 두 환경에서 모두 불러와진다.
+- 켜진 서버가 실제로 읽던 패키지 가운데 없어진 것은 `Levenshtein`, 거기에 딸린 `rapidfuzz`, `setuptools` 가 심어 두던 `_distutils_hack` 뿐이다.
