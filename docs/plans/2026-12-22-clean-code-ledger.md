@@ -105,7 +105,7 @@
 - 그 73개 가운데 **52개가 `foms.web.auth` 한 곳**이다. API 모듈이 `login_required` · `role_required` · `log_access` · `get_user_by_id` 를 화면 쪽에서 가져다 쓴다(정의는 `foms/web/auth/routes.py:339` · `:361`). 이것을 아래층으로 옮기고 옛 자리에서 다시 내보내면 한 번에 대부분 풀린다. 로그인은 핵심 부분이라 승인이 필요하다.
 - 목록 파일 다섯과 `refresh_inventories.py` 는 12-01 에 없앴다. 지금 코드 자리를 붙드는 것은 시험 안의 개수(늘어도 줄어도 빨개진다)와 `docs/harness/*_allowlist.json` 의 경로 · 함수 이름이다. 목록은 지시서 함정 절에 있다.
 
-## 고치기 전후를 비교하는 도구 (초안 폴더에 있다)
+## 고치기 전후를 비교하는 도구 (S-3 에서 `tools/qa/` 로 옮겼다. 아래는 초안 때 잰 것)
 
 두 도구 모두 고치기 전 코드와 고친 코드로 준비물 서버(`tools/qa/fixtures`)를 하나씩 띄우고, 같은 견본 자료 · 같은 계정으로 같은 주소를 연다. 바깥으로 나간 요청은 0이었다.
 
@@ -157,12 +157,11 @@
 |---|---|
 | `measure.py` | 점수판. 크기 · 긴 함수 · 겹친 줄 · 얽힘을 한 번에 재고 `--against` 로 앞서 잰 것과 비교한다(40초 안팎). `measure_8a59ab9a5.json` · `measure_a6a15e79d.json` 이 기준값이다 |
 | `line_hits.py` | 함수 하나를 시험이 몇 줄이나 지나는지, 안 지나는 줄이 어디인지 |
-| `before_after.py` · `same_styles.py` | 고치기 전후 비교(위) |
 | `who_touches.py` | 지금 다른 창이 만지고 있는 파일인지(다른 작업 폴더의 고친 것 · 아직 안 올린 커밋 · 사흘 안의 `deploy` 커밋) |
 | `dead_css.py` | 아무 데도 이름이 없는 CSS |
 | `helper_table.py` | 이미 있는 공용 도우미 표 |
 
-계속 둘 것은 `before_after.py` 와 `same_styles.py` 둘뿐이고(승인을 받으면 `tools/qa/` 로 옮긴다), 나머지는 정리가 끝나면 폴더째 지운다.
+계속 둘 것인 `before_after.py` 와 `same_styles.py` 는 `tools/qa/` 로 옮겼고, 나머지는 정리가 끝나면 폴더째 지운다.
 
 ### 설치한 것과 되돌리는 법
 

@@ -60,15 +60,15 @@ docs/plans/2026-12-22-clean-code-meta-prompt.md 를 끝까지 읽고, 계획서�
 |---|---|
 | 설명글만 | `same_code.py` 종료 코드 0. 검토 일꾼은 부르지 않는다 |
 | 읽기만 하는 파이썬 · 템플릿 | `before_after.py` 0(온전한 페이지와 탭 조각을 모두 비교하고 SQL 횟수도 본다) |
-| 저장하는 파이썬 | 주소 파일에 `POST /주소 {…}` 줄을 넣어 `before_after.py` 로 DB 줄까지 비교. 성공 · 권한 없음 · 잘못된 값 · 두 번 누름을 모두 넣는다. 거절 응답(300번 이상)과 PUT · PATCH · DELETE 는 S-3 이 끝나야 비교할 수 있으니, 그 전에는 시험으로 확인한다 |
-| CSS | `same_styles.py` 0. 눌러야 나오는 창과, 다른 탭에서 넘어왔을 때의 모양은 따로 본다(앞 화면의 CSS 가 남는다) |
+| 저장하는 파이썬 | 주소 파일에 `POST /주소 {…}` 줄을 넣어 `before_after.py` 로 DB 줄까지 비교. 성공 · 권한 없음 · 잘못된 값 · 두 번 누름을 모두 넣는다. 거절이 맞는 줄은 끝에 `=> 403` 처럼 바라는 번호를 적는다. 저장하는 구역은 `--db pg` 로도 한 번 돌린다 |
+| CSS | `same_styles.py` 0. 눌러야 나오는 창은 `/주소 >> 누를 곳` 으로 적는다. 다른 탭에서 넘어왔을 때의 모양만 따로 본다(앞 화면의 CSS 가 남는다) |
 | 안 쓰는 CSS | 사라진 규칙이 지운 규칙과 같고, 모양이 달라진 요소는 0 |
 | JS → TypeScript | 옛 JS 를 실제로 실행하는 시험이 먼저 있어야 한다. 그 시험과 누르는 차례를 옛것과 새것에 모두 돌린다 |
 | 반복 작업 · 대기열 · 밤 작업 | 새 프로세스에서 켜 보고, 한 바퀴 도는 중에 오류를 일으켜 다음 바퀴가 도는지 본다. 스테이징에서 하루 |
 
-**새 쪽 서버는 구역 스위치를 켜고 띄운다.** 꺼져 있으면 옛 코드끼리 비교하고도 '같음'이 나온다.
+**새 쪽 서버는 구역 스위치를 켜고 띄운다**(`--new-env 이름=값`). 꺼져 있으면 옛 코드끼리 비교하고도 '같음'이 나온다. 그래서 `--must-run foms/areas/<구역>` 을 늘 함께 준다. 새 코드가 한 줄도 돌지 않으면 실패하고, 돌지 않은 줄 번호도 알려 준다.
 
-**비교 도구가 '같음'이라고 해도 돌지 않은 줄은 확인된 것이 아니다.** 바꾼 줄이 그 주소나 시험에서 실제로 돌았는지 `line_hits.py` 로 본다. 돌지 않은 줄은 시험을 만들거나, 옛 줄과 새 줄을 나란히 읽고 원장에 적는다. 비교가 다르게 나왔을 때 통과시키려고 도구를 느슨하게 고치지 않는다(S-3 처럼 더 많이 보게 고치는 것은 괜찮다).
+**비교 도구가 '같음'이라고 해도 돌지 않은 줄은 확인된 것이 아니다.** 바꾼 줄이 그 주소나 시험에서 실제로 돌았는지 `--must-run`(비교 중에 돈 줄)과 `line_hits.py`(시험이 지난 줄)로 본다. 돌지 않은 줄은 시험을 만들거나, 옛 줄과 새 줄을 나란히 읽고 원장에 적는다. 비교가 다르게 나왔을 때 통과시키려고 도구를 느슨하게 고치지 않는다(S-3 처럼 더 많이 보게 고치는 것은 괜찮다).
 
 ## 5. 한 묶음의 순서와 완료 기준
 
@@ -98,11 +98,11 @@ docs/plans/2026-12-22-clean-code-meta-prompt.md 를 끝까지 읽고, 계획서�
 작업 폴더 맨 위에서 돌린다. 주소 목록은 파일로 넘긴다(Git Bash 가 `/` 로 시작하는 인자를 바꿔 버린다).
 
 ```bash
-D=docs/plans/2026-12-22-clean-code-drafts      # S-3 이 끝나면 비교 도구는 tools/qa/ 에 있다
+D=docs/plans/2026-12-22-clean-code-drafts
 python -X utf8 $D/who_touches.py <파일>                            # 0 없음 · 1 겹침
 SECRET_KEY=probe python -X utf8 -W ignore tools/qa/broken_refs.py # 끊어진 import · 템플릿 · 파일 · 진입점, 75초
-python -X utf8 $D/before_after.py --repo . --old <옛 폴더> --new . --data phone_sheets --as admin --urls <주소 파일>
-python -X utf8 $D/same_styles.py --repo . --old <옛 폴더> --new . --urls <주소 파일> --sizes pc,tablet,phone
+python -X utf8 tools/qa/before_after.py --old <옛 폴더> --new . --data phone_sheets --urls <주소 파일> --must-run <새 코드 폴더> [--db pg]
+python -X utf8 tools/qa/same_styles.py --old <옛 폴더> --new . --urls <주소 파일> --sizes pc,tablet,phone
 python -X utf8 $D/same_code.py --old <옛 폴더> --new . <파일>
 python -X utf8 $D/line_hits.py <파일::함수>                         # -n 6 을 붙이면 다른 창의 시험을 기다릴 수 있다
 python -X utf8 $D/dead_css.py [CSS 파일]
