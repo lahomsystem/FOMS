@@ -1,5 +1,1 @@
-"""Canonical auth service surface."""
-
-from foms.services import user_deletion
-
-__all__ = ["user_deletion"]
+"""계정과 로그인을 다루는 서비스. 쓸 모듈을 바로 import 한다."""

@@ -1,7 +1,5 @@
 """Upload extension allowlists and direct-upload Content-Type policy."""
 
-ALLOWED_EXTENSIONS = {'xlsx', 'xls'}
-
 # heic/heif = 아이폰 원본 — 받은 뒤 서버가 JPEG 로 바꾼다(SPEC 2026-11-04-heic-to-jpeg).
 ERP_MEDIA_ALLOWED_EXTENSIONS = {
     'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif',

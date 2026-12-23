@@ -574,7 +574,7 @@ def _settlement_row(order: Any, channel: str) -> dict:
 
 
 def _is_receivable(row: dict) -> bool:
-    """미수 여부 — 완료 대시보드 KPI(`_compute_completion_kpis`)와 같은 술어."""
+    """미수 여부 — 아직 다 받지 못했고 잔금이 0원보다 크면 미수다."""
     balance = row["balance"]
     return not row["paid"] and isinstance(balance, int) and balance > 0
 

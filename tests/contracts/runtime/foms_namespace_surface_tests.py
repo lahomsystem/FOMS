@@ -49,7 +49,6 @@ import foms.services.erp_permissions as namespaced_erp_permissions
 import foms.services.menu_config as namespaced_menu_config
 import foms.services.order_display_utils as namespaced_order_display_utils
 import foms.services.order_date_sync as namespaced_order_date_sync
-import foms.services.order_date_sync_event as namespaced_order_date_sync_event
 import foms.services.order_geocode as namespaced_order_geocode
 import foms.services.order_attachment_thumbnail as namespaced_order_attachment_thumbnail
 import foms.services.order_storage_cleanup as namespaced_order_storage_cleanup
@@ -74,7 +73,6 @@ import foms.services.jobs.tasks as namespaced_jobs_tasks
 from foms.persistence.main import db as namespaced_db
 from foms.persistence.main import models as namespaced_models
 
-import foms.services.files.file_utils as pkg_file_utils
 import foms.services.notifications.realtime_notifications as pkg_realtime_notifications
 
 # This module lives at tests/contracts/runtime/ — three levels below repo root.
@@ -332,26 +330,12 @@ def test_namespaced_order_date_sync_shim_preserves_canonical_contract() -> None:
     assert namespaced_order_date_sync.__all__ == expected_public_names
     assert namespaced_order_date_sync.__all__ == expected_public_names
 
-def test_namespaced_order_date_sync_event_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical order date sync event stub."""
-    expected_public_names = [
-        "sync_order_dates",
-    ]
-
-    assert namespaced_order_date_sync_event.__all__ == expected_public_names
-    assert namespaced_order_date_sync_event.__all__ == expected_public_names
-
 
 def test_app_init_uses_canonical_order_date_sync_lazy_import() -> None:
     """App init should lazy import order date sync from the canonical namespace."""
     run_auto_init_source = inspect.getsource(namespaced_app_init.run_auto_init)
     expected_import = "from foms.services.order_date_sync import register_date_sync_listener"
     assert expected_import in run_auto_init_source
-
-
-def test_order_date_sync_event_uses_canonical_order_date_sync_import() -> None:
-    """Legacy order date sync event stub should bind the canonical sync helper."""
-    assert namespaced_order_date_sync_event.sync_order_dates is namespaced_order_date_sync.sync_order_dates
 
 
 def test_namespaced_estimate_service_shim_preserves_canonical_contract() -> None:
@@ -694,7 +678,6 @@ def test_b11b_canonical_api_cluster_importable() -> None:
     from foms.api.channel.channel_wam import channel_wam_bp
     from foms.api.tasks import tasks_bp
     from foms.api.events import events_bp
-    from foms.api.debug import debug_bp
     from foms.api.quest import quest_bp
     from foms.api.wdcalculator import wdcalculator_bp
 
@@ -706,7 +689,6 @@ def test_b11b_canonical_api_cluster_importable() -> None:
     assert channel_wam_bp is not None
     assert tasks_bp is not None
     assert events_bp is not None
-    assert debug_bp is not None
     assert quest_bp is not None
     assert wdcalculator_bp is not None
 
@@ -1076,24 +1058,6 @@ def test_wave8_retired_file_utils_compat_modules_absent() -> None:
     """W8-B3: root and flat compat shims for file_utils removed."""
     assert find_spec_or_none("services.file_utils") is None
     assert find_spec_or_none("foms.services.file_utils") is None
-
-
-def test_file_utils_canonical_package_public_api() -> None:
-    """Canonical files package exports the helper pair."""
-    expected_public_names = [
-        "allowed_file",
-        "allowed_erp_media_file",
-    ]
-    assert pkg_file_utils.__all__ == expected_public_names
-
-
-def test_files_package_submodule_matches_canonical() -> None:
-    """Package module path is the single canonical surface."""
-    import foms.services.files.file_utils as pkg_fu
-
-    assert pkg_fu is pkg_file_utils
-    for name in ["allowed_file", "allowed_erp_media_file"]:
-        assert getattr(pkg_file_utils, name) is getattr(pkg_fu, name)
 
 
 def test_namespaced_menu_config_shim_preserves_canonical_contract() -> None:
@@ -2222,7 +2186,6 @@ _SLG_FOMS_WEB_TOP_LEVEL_ALLOWED = frozenset(
 _SLG_FOMS_API_TOP_LEVEL_ALLOWED = frozenset(
     {
         "admin",
-        "auth",
         "channel",
         "construction",
         "cs",
@@ -2245,14 +2208,12 @@ _SLG_FOMS_API_TOP_LEVEL_ALLOWED = frozenset(
 
 _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
     {
-        "admin",
         # GRAFT T1: 접목판 AI 직원 목록 · 수준(설계서 2026-11-14-foms-graft 3.10).
         "ai_staff",
         "auth",
         # BRAIN-00: HAUD master brain 회사 지식 정본(설계서 2026-11-02-haud-master-brain · D97) — 상담 · 도면 · 생산이
         # 같이 쓰는 지식이라 cs_agent 밖 한 패키지.
         "brain",
-        "channel",
         "common",
         "construction",
         "crew",

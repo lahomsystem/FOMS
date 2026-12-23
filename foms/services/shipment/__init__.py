@@ -1,5 +1,1 @@
-"""Canonical shipment service surface."""
-
-from foms.services import erp_shipment_settings
-
-__all__ = ["erp_shipment_settings"]
+"""출고를 다루는 서비스. 쓸 모듈을 바로 import 한다."""
