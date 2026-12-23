@@ -14,8 +14,6 @@ from __future__ import annotations
 ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     # 계산기 화면 — 추가 옵션 · 비고 묶음(설정 목록)만 그린다. ?order_id= 는 아래 query 표가 본다.
     "wdcalculator.wdcalculator",
-    # 금액 계산 — 제품 단가표로 계산만 한다(저장 · 주문 없음).
-    "wdcalculator.api_wdcalculator_calculate",
     # 저장된 견적 찾기 · 열기 · 지우기 · 저장 — 핸들러가 내 견적만(본문 order_id 도 내 주문만).
     "wdcalculator.api_wdcalculator_search_estimates",
     "wdcalculator.api_wdcalculator_estimate",
@@ -24,13 +22,9 @@ ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "wdcalculator.api_wdcalculator_search_orders",
     "wdcalculator.api_wdcalculator_match_order",
     "wdcalculator.api_wdcalculator_unmatch_order",
-    # 주문 저장 뒤 견적 맞추기(옛 클라이언트 호환) — URL 주문은 아래 표, 본문 견적은 그 주문에 이은 것만(모두 고침).
-    "wdcalculator.api_orders_wdc_estimate_sync",
 })
 
-ORDER_VIEW_ARGS: dict[str, tuple[str, ...]] = {
-    "wdcalculator.api_orders_wdc_estimate_sync": ("order_id",),
-}
+ORDER_VIEW_ARGS: dict[str, tuple[str, ...]] = {}
 
 ORDER_QUERY_ARGS: dict[str, tuple[str, ...]] = {
     # 주문 화면에서 여는 계산기(/wdcalculator?order_id=…&estimate_id=…) — 남의 주문 번호면 화면부터 404.

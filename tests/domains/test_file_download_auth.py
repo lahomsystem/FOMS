@@ -1,6 +1,6 @@
-"""FILE-01: 파일 view/download/presigned 권한 계약 테스트 (red→green).
+"""FILE-01: 파일 view/download 권한 계약 테스트 (red→green).
 
-§5.2 FILE-01: presign/view/download route 에 **attachment row + order read scope** 권한을
+§5.2 FILE-01: view/download route 에 **attachment row + order read scope** 권한을
 적용한다. 검증 대상:
 
 * canonical ``orders/{order_id}/...`` key → 소유 order 의 read scope(:func:`user_can_read_order`)
@@ -112,10 +112,6 @@ def test_canonical_key_with_read_scope_serves_file(app, r2_storage):
         assert _is_r2_redirect(client.get(f"/api/files/view/{key}", follow_redirects=False))
         assert _is_r2_redirect(client.get(f"/api/files/download/{key}", follow_redirects=False))
 
-        pres = client.get(f"/api/files/presigned-urls/{key}")
-        assert pres.status_code == 200
-        assert pres.get_json()["view_url"].startswith(_R2_HOST)
-
 
 def test_read_scope_denied_blocks_canonical_key(app, r2_storage, monkeypatch):
     """order read scope 가 없으면 canonical key 도 거부(read scope 게이트 증명)."""
@@ -126,8 +122,7 @@ def test_read_scope_denied_blocks_canonical_key(app, r2_storage, monkeypatch):
         client = _client(app, user)
         key = f"orders/{order.id}/attachments/photo.jpg"
 
-        for path in (f"/api/files/view/{key}", f"/api/files/download/{key}",
-                     f"/api/files/presigned-urls/{key}"):
+        for path in (f"/api/files/view/{key}", f"/api/files/download/{key}"):
             resp = client.get(path, follow_redirects=False)
             assert not _is_r2_redirect(resp)
             assert resp.status_code == 403

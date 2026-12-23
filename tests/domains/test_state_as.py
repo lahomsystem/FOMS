@@ -3,14 +3,13 @@
 ``foms/api/cs/as_orders.py`` + ``foms/services/orders/as_cycle_service.py`` 의 canonical
 AS cycle 상태기계를 실제 HTTP 경로로 고정한다(PG DSN 불필요 — sqlite ``client``/``db_session``):
 
-* canonical 전이(register→schedule→unschedule→start→complete→reopen→classification)가
+* canonical 전이(register→schedule→unschedule→start→complete→reopen)가
   step 마다 ``mutation_version`` +1, ``OrderEvent`` 1개, cycle transition append 를 만든다.
 * **immutable cycle core**: cycle_id/opened_at/opened_by/initial_content 는 전이 내내 불변.
 * **current cycle projection**: :func:`read_as_status` 가 각 단계 상태를 정확히 파생한다.
 * **optional visit time/date clear**: schedule 이 방문일을 세팅하고 unschedule 이 clear 한다.
 * **AS main stage 복구 금지**: ``workflow.stage`` 는 main(CS)을 보존하고 AS 는 overlay 로만
   ``order.status`` projection 을 바꾼다.
-* **classification main/lifecycle 불변**: 분류 토글이 상태/방문/main 을 바꾸지 않는다.
 * **CREATE draft finalize**: draft 주문 register 가 draft 를 finalize 하고 AS cycle 을 연다.
 * **field_update 이관**: generic ``as_completed_date`` write 는 canonical AS_COMPLETE 브리지로
   위임된다(직접 status/stage 쓰기 0). cycle 이 없는 레거시 AS 주문은 forward-only
@@ -30,6 +29,7 @@ from foms.services.orders.as_cycle_service import (
     ASCycleError,
     _visit_projection,
     register_as_cycle,
+    unschedule_as_cycle,
 )
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link, write_link
 from foms.services.orders.state_axes import read_as_status
@@ -83,7 +83,7 @@ def _current_cycle(order):
 
 def test_full_as_cycle_is_canonical_and_immutable(client):
     """register→schedule→unschedule→start→complete→reopen 전 구간 canonical 계약."""
-    _login_as_admin(client)
+    user_id = _login_as_admin(client).id
     order = _create_cs_order()
     oid = order.id
 
@@ -109,9 +109,10 @@ def test_full_as_cycle_is_canonical_and_immutable(client):
     assert read_as_status(saved) == "RECEIVED"
     assert saved.mutation_version == v0 + 1
 
-    # 3) UNSCHEDULE → 방문일 clear
-    r = client.post(f"/api/orders/{oid}/as/unschedule", json={"reason": "고객 일정 변경"})
-    assert r.status_code == 200
+    # 3) UNSCHEDULE → 방문일 clear (전용 주소는 없고 출고 AS 추천 등이 서비스를 직접 부른다)
+    unschedule_as_cycle(db_session, order_id=oid, actor_user_id=user_id, reason="고객 일정 변경",
+                        scope_hash="scope", request_hash="unschedule")
+    db_session.commit()
     saved = _reload(oid)
     assert saved.structured_data["schedule"]["as_visit"]["date"] is None
     assert saved.structured_data["schedule"]["as_visit"]["time"] is None
@@ -236,29 +237,6 @@ def test_wrong_stage_transition_is_rejected(client):
     saved = _reload(oid)
     assert read_as_status(saved) == "RECEIVED"
     assert saved.mutation_version == v  # 실패 전이는 version 을 올리지 않는다
-
-
-def test_classification_leaves_lifecycle_and_main_unchanged(client):
-    """classification 토글은 상태/방문/main 을 바꾸지 않고 shipment projection 만 갱신한다."""
-    _login_as_admin(client, "state-as-class")
-    order = _create_cs_order()
-    oid = order.id
-    client.post(f"/api/orders/{oid}/as/register", json={"as_content": "접수"})
-    client.post(f"/api/orders/{oid}/as/schedule", json={"visit_date": "2026-08-02"})
-    before = _reload(oid)
-    status_before = read_as_status(before)
-    visit_before = before.structured_data["schedule"]["as_visit"]["date"]
-
-    r = client.post(f"/api/orders/{oid}/as/classification",
-                    json={"field": "as_blueprint", "value": True})
-    assert r.status_code == 200 and r.get_json()["as_blueprint"] is True
-    saved = _reload(oid)
-    assert saved.structured_data["shipment"]["as_blueprint"] is True
-    assert _current_cycle(saved)["classification"]["as_blueprint"] is True
-    # lifecycle status / 방문 / main 불변(implicit toggle 금지)
-    assert read_as_status(saved) == status_before
-    assert saved.structured_data["schedule"]["as_visit"]["date"] == visit_before
-    assert saved.structured_data["workflow"]["stage"] == "CS"
 
 
 def test_field_update_as_completed_date_uses_canonical_bridge(client):

@@ -356,7 +356,7 @@ def test_read_scope_partner_unchanged(app, world):
 def test_file_gate_follows_freelancer_scope(app, world, monkeypatch):
     monkeypatch.setattr(file_routes, "get_storage", lambda: _FakeR2Storage())
     client = _client(app, world["fl"])
-    for kind in ("view", "thumb", "download", "presigned-urls"):
+    for kind in ("view", "thumb", "download"):
         own = client.get(f"/api/files/{kind}/orders/{world['own']}/attachments/x.jpg")
         assert own.status_code in (200, 302), (kind, own.status_code)
         assert client.get(f"/api/files/{kind}/orders/{world['other']}/attachments/x.jpg").status_code in (403, 404)

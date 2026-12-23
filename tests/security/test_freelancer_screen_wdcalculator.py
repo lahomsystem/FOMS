@@ -2,11 +2,10 @@
 
 묶음 파일 foms/services/auth/freelancer_screens/wdcalculator.py, 판정 foms/services/wdcalculator/freelancer_estimates.py.
 
-* 계산기 화면 · 계산은 열린다. ``?order_id=`` 가 남의 주문이면 화면부터 404.
+* 계산기 화면은 열린다. ``?order_id=`` 가 남의 주문이면 화면부터 404.
 * 견적 "내 것" = 내 주문에 이은 견적(읽기는 하나라도, 고치기 · 지우기는 모두 내 주문) + 이 로그인에서 만든 안 이은 견적.
   남의 견적 · 남이 만든 안 이은 견적 · 없는 번호는 같은 404(존재 여부를 알리지 않는다).
 * 주문 찾기는 내 주문만, 잇기 · 풀기 · 저장의 주문 번호도 내 주문만(404).
-* 주문 저장 뒤 견적 맞추기(wdc-estimate-sync)는 모두에게 고침 — 본문 견적이 URL 주문에 이어져 있어야 고친다.
 * 대조군: 프리랜서 아닌 영업 직원은 전과 같다(모든 견적 · 주문).
 """
 from __future__ import annotations
@@ -22,7 +21,6 @@ from foms.services.auth.freelancer_scope import (
     FREELANCER_ALLOWED_ENDPOINTS,
     FREELANCER_ORDER_NOT_FOUND_MSG,
     FREELANCER_ORDER_QUERY_ARGS,
-    FREELANCER_ORDER_VIEW_ARGS,
 )
 from foms.services.auth.freelancer_screens import wdcalculator as screen
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
@@ -155,7 +153,6 @@ def _total(estimate_id: int) -> int:
 # --------------------------------------------------------------------------
 def test_screen_file_merged_into_gate():
     assert screen.ALLOWED_ENDPOINTS <= FREELANCER_ALLOWED_ENDPOINTS
-    assert FREELANCER_ORDER_VIEW_ARGS["wdcalculator.api_orders_wdc_estimate_sync"] == ("order_id",)
     assert FREELANCER_ORDER_QUERY_ARGS["wdcalculator.wdcalculator"] == ("order_id",)
     # 설정 화면 · 설정 바꾸기는 열지 않는다.
     for closed in ("wdcalculator.wdcalculator_product_settings", "wdcalculator.api_wdcalculator_save_product",
@@ -167,16 +164,14 @@ def test_screen_file_merged_into_gate():
 
 
 # --------------------------------------------------------------------------
-# 화면 · 계산
+# 화면
 # --------------------------------------------------------------------------
-def test_page_and_calculate_open(app, world):
+def test_page_open(app, world):
     client = _client(app, _fl(world))
     assert client.get("/wdcalculator").status_code == 200
     assert client.get("/wdcalculator?embedded=1").status_code == 200
     assert client.get(f"/wdcalculator?order_id={world['own']}&estimate_id={world['e_own']}").status_code == 200
     assert client.get(f"/wdcalculator?order_id={world['other']}").status_code == 404
-    resp = client.post("/api/wdcalculator/calculate", json={"product_id": 1, "width_mm": 600})
-    assert resp.status_code == 200 and resp.get_json()["success"] is True
 
 
 # --------------------------------------------------------------------------
@@ -320,43 +315,6 @@ def test_unmatch_only_my_order(app, world):
     # 남의 주문 쪽 이음은 그대로.
     assert wd_calculator_session.query(EstimateOrderMatch).filter(
         EstimateOrderMatch.estimate_id == world["e_shared"]).one().order_id == world["other"]
-
-
-# --------------------------------------------------------------------------
-# 주문 저장 뒤 견적 맞추기(wdc-estimate-sync)
-# --------------------------------------------------------------------------
-def test_sync_freelancer_only_estimates_of_url_order_all_mine(app, world):
-    client = _client(app, _fl(world))
-    url = f"/api/orders/{world['own']}/wdc-estimate-sync"
-    # 남의 주문 URL 은 문지기가 404.
-    assert _is_404(client.post(f"/api/orders/{world['other']}/wdc-estimate-sync", json=_payload()),
-                   FREELANCER_ORDER_NOT_FOUND_MSG)
-    # 내 주문 URL 이어도 본문 견적이 그 주문에 안 이었거나(남의 · 안 이은 · 없는) 남의 주문에도 이었으면 404.
-    for key in ("e_other", "e_loose", "e_shared", None):
-        estimate_id = world[key] if key else 999999
-        resp = client.post(url, json=_payload(estimate_id=estimate_id))
-        assert resp.status_code == 404 and resp.get_json()["success"] is False, key
-    for key in ("e_other", "e_loose", "e_shared"):
-        assert _total(world[key]) == 1000, key
-    ok = client.post(url, json=_payload(estimate_id=world["e_own"]))
-    assert ok.status_code == 200 and ok.get_json()["estimate_id"] == world["e_own"]
-    assert _total(world["e_own"]) == 2000
-    # 번호 없이 부르면 새 견적 — 이 로그인 동안 내 것.
-    created = client.post(url, json=_payload()).get_json()["estimate_id"]
-    assert client.get(f"/api/wdcalculator/estimate/{created}").status_code == 200
-
-
-def test_sync_regression_for_normal_staff(app, world):
-    """보안 검토 회귀(모두에게): 다른 주문에 이은 견적 번호로 덮어쓰지 못한다."""
-    client = _client(app, _make_user("STAFF", "SALES"))
-    resp = client.post(f"/api/orders/{world['own']}/wdc-estimate-sync",
-                       json=_payload(estimate_id=world["e_other"]))
-    assert resp.status_code == 404 and resp.get_json()["success"] is False
-    assert _total(world["e_other"]) == 1000
-    ok = client.post(f"/api/orders/{world['other']}/wdc-estimate-sync",
-                     json=_payload(estimate_id=world["e_other"]))
-    assert ok.status_code == 200 and ok.get_json()["estimate_id"] == world["e_other"]
-    assert _total(world["e_other"]) == 2000
 
 
 # --------------------------------------------------------------------------

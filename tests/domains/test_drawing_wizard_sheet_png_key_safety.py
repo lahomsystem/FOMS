@@ -2,8 +2,6 @@
 
 * 시트 PNG 재저장: 같은 sheet_id 의 옛 대기 파일이 이미 전달돼 현재본(drawing_current_files)
   이 가리키고 있으면 지우지 않는다. 아무 곳도 안 쓰면 지운다(음성 대조군).
-* 버전 스냅샷 30개 초과 가지치기: 빠진 가장 오래된 스냅샷 key 를 현재본·이력이 가리키면
-  지우지 않는다. 아무 곳도 안 쓰면 지운다(음성 대조군).
 """
 
 from __future__ import annotations
@@ -92,10 +90,6 @@ def _export_key(oid, name):
     return f"orders/{oid}/drawing_wizard/exports/{name}"
 
 
-def _version_key(oid, v):
-    return f"orders/{oid}/drawing_wizard/versions/v{v}_s-1.json"
-
-
 def _post_png(client, oid, name):
     return client.post(f"/api/orders/{oid}/drawing-wizard/sheet-png",
                        data={"file": (io.BytesIO(b"\x89PNG\r\n\x1a\nfake"), name),
@@ -150,58 +144,3 @@ def test_sheet_png_resave_deletes_unreferenced_old_key(client, storage):
     assert r.status_code == 200, r.get_json()
     assert storage.deleted == [old_key]
     assert _sd(oid)["drawing_wizard"]["pending"]["s-1"]["key"] == _export_key(oid, "new.png")
-
-
-# ── 버전 스냅샷 30개 초과 가지치기 ───────────────────────────────────────────
-
-
-_SHEET = {"id": "s-1", "name": "시트1", "form": {}, "objects": []}
-
-
-def _seed_versions(oid, *, oldest_ref: str | None):
-    """버전 30개(v1~v30). ``oldest_ref`` = 'current' | 'history' | None(어디도 안 씀)."""
-    def _fn(sd):
-        sd["drawing_wizard"] = {"versions": [
-            {"v": i, "sheet_id": "s-1", "sheet_name": "시트1", "key": _version_key(oid, i)}
-            for i in range(1, 31)]}
-        ref = [{"key": _version_key(oid, 1), "filename": "v1_s-1.json"}]
-        if oldest_ref == "current":
-            sd["drawing_current_files"] = ref
-        elif oldest_ref == "history":
-            sd["drawing_transfer_history"] = [{"action": "TRANSFER", "at": "2026-09-01 10:00:00",
-                                               "files": ref}]
-    _patch_sd(oid, _fn)
-
-
-def _snapshot(client, oid):
-    return client.post(f"/api/orders/{oid}/drawing-wizard/version-snapshot",
-                       json={"sheet": _SHEET, "sheet_id": "s-1", "sheet_name": "시트1"})
-
-
-@pytest.mark.parametrize("ref", ["current", "history"])
-def test_snapshot_prune_keeps_key_still_referenced(client, storage, ref):
-    """가지치기로 빠진 v1 key 를 현재본/전달 이력이 가리키면 지우지 않는다(포인터는 빠진다)."""
-    drafter, oid = _setup(f"ks3{ref}")
-    _seed_versions(oid, oldest_ref=ref)
-
-    _as(client, drafter)
-    r = _snapshot(client, oid)
-    assert r.status_code == 200, r.get_json()
-    assert r.get_json()["data"]["v"] == 31
-    assert _version_key(oid, 1) not in storage.deleted
-    assert storage.deleted == []
-    versions = _sd(oid)["drawing_wizard"]["versions"]
-    assert len(versions) == 30 and versions[0]["v"] == 2 and versions[-1]["v"] == 31
-
-
-def test_snapshot_prune_deletes_unreferenced_key(client, storage):
-    """음성 대조군 — v1 key 를 아무 기록도 안 쓰면 커밋 뒤 지운다."""
-    drafter, oid = _setup("ks4")
-    _seed_versions(oid, oldest_ref=None)
-
-    _as(client, drafter)
-    r = _snapshot(client, oid)
-    assert r.status_code == 200, r.get_json()
-    assert storage.deleted == [_version_key(oid, 1)]
-    versions = _sd(oid)["drawing_wizard"]["versions"]
-    assert len(versions) == 30 and versions[0]["v"] == 2

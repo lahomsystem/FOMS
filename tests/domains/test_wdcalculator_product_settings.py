@@ -967,32 +967,15 @@ def test_wdcalculator_product_settings_orders_by_category_then_name(wdcalculator
     assert i_mm < i_aa < i_zz < i_seed
 
 
-def test_wdcalculator_calculate_save_and_load_estimate_smoke(wdcalculator_settings_env, login):
-    """Core WDCalculator API flow must keep calculate -> save -> load roundtrip working."""
+def test_wdcalculator_save_and_load_estimate_smoke(wdcalculator_settings_env, login):
+    """Core WDCalculator API flow must keep save -> load roundtrip working."""
     client = login
-
-    calculate_response = client.post(
-        "/api/wdcalculator/calculate",
-        json={
-            "product_id": 1,
-            "width_mm": 300,
-            "additional_options": [],
-            "coupon_type": "percentage",
-            "coupon_value": 0,
-        },
-    )
-
-    assert calculate_response.status_code == 200
-    calculate_payload = calculate_response.get_json()
-    assert calculate_payload["success"] is True
-    assert calculate_payload["base_price"] == 1000
-    assert calculate_payload["final_price"] == 1000
 
     estimate_data = {
         "items": [{"product_id": 1, "width_mm": 300}],
         "totals": {
-            "base_price": calculate_payload["base_price"],
-            "final_price": calculate_payload["final_price"],
+            "base_price": 1000,
+            "final_price": 1000,
         },
     }
     save_response = client.post(

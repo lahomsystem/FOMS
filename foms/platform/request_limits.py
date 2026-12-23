@@ -167,7 +167,6 @@ _MANIFEST: tuple[BodyCap, ...] = (
 _EXCLUDED_PATTERNS: tuple[str, ...] = (
     r"^/api/upload/session",
     r"^/api/orders/\d+/attachments/complete$",
-    r"^/api/files/presigned-urls/",
 )
 
 _NORMAL_CAP_ENTRY = BodyCap(r".*", _NORMAL_CAP, 0, "normal")

@@ -3,7 +3,7 @@
   "guard": "CSRF_TOKEN+ORIGIN",
   "description": "WRITE-GUARD-01 정본: 모든 cookie-auth state-changing route 의 write_guard metadata. mode=guard 는 공용 CSRF+Origin before_request 가드(enforce_csrf_origin) 적용, mode=exempt 는 자기 정책(서명/ingest/anon)으로 명시 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 누락은 static gate fail(fail-safe: 미등재 endpoint 는 런타임에서 guard).",
   "exempt_count": 8,
-  "guard_count": 269,
+  "guard_count": 263,
   "routes": {
     "admin.discard_sent_unregistered_draft": {
       "mode": "guard",
@@ -310,10 +310,6 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/cancel"
     },
-    "erp_orders_as.api_as_classification": {
-      "mode": "guard",
-      "rule": "/api/orders/<int:order_id>/as/classification"
-    },
     "erp_orders_as.api_as_close_no_visit": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/close-no-visit"
@@ -377,10 +373,6 @@
     "erp_orders_as.api_as_start": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/start"
-    },
-    "erp_orders_as.api_as_unschedule": {
-      "mode": "guard",
-      "rule": "/api/orders/<int:order_id>/as/unschedule"
     },
     "erp_orders_as.api_as_upload_anchor": {
       "mode": "guard",
@@ -529,10 +521,6 @@
     "erp_orders_drawing_wizard.api_post_drawing_wizard_transfer_pending": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/drawing-wizard/transfer-pending"
-    },
-    "erp_orders_drawing_wizard.api_post_drawing_wizard_version_snapshot": {
-      "mode": "guard",
-      "rule": "/api/orders/<int:order_id>/drawing-wizard/version-snapshot"
     },
     "erp_orders_drawing_wizard.api_put_drawing_wizard": {
       "mode": "guard",
@@ -782,10 +770,6 @@
     "notifications.api_notifications_archive_all": {
       "mode": "guard",
       "rule": "/erp/api/notifications/archive-all"
-    },
-    "notifications.api_notifications_delete_all": {
-      "mode": "guard",
-      "rule": "/erp/api/notifications/delete-all"
     },
     "notifications.api_notifications_mark_all_read": {
       "mode": "guard",
@@ -1136,14 +1120,6 @@
     "team_menus.team_menus_save": {
       "mode": "guard",
       "rule": "/admin/team-menus/save"
-    },
-    "wdcalculator.api_orders_wdc_estimate_sync": {
-      "mode": "guard",
-      "rule": "/api/orders/<int:order_id>/wdc-estimate-sync"
-    },
-    "wdcalculator.api_wdcalculator_calculate": {
-      "mode": "guard",
-      "rule": "/api/wdcalculator/calculate"
     },
     "wdcalculator.api_wdcalculator_delete_category": {
       "mode": "guard",
