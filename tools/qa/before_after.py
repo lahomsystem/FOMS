@@ -24,6 +24,7 @@ import contextlib
 import datetime
 import difflib
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -56,6 +57,8 @@ NOISE = [
     (re.compile(r"\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b"), "UUID"),
     (re.compile(r"(?<![0-9a-zA-Z])(?:[0-9a-f]{32}|[0-9a-f]{40})(?![0-9a-zA-Z])"), "HEX"),  # 무작위 번호와 그 지문
     (re.compile(r"(\d{8}_\d{6}_)[0-9a-f]{8}(?=_)"), r"\1RANDOM"),  # 올린 파일의 저장 이름
+    # 머리글이 붙은 짧은 번호: AS 기록 · AS 도면 · 도면 수정 요청 · 빈 도면 정리 · 검수 사진 · 새 주문 초안
+    (re.compile(r"(?<![0-9a-zA-Z])(al_\d{13}_|asd_|fr_|blank-|inspect_|new\.)[0-9a-f]{4,16}(?![0-9a-zA-Z])"), r"\1RANDOM"),
     (re.compile(r"pbkdf2:[\w:$]+"), "PASSWORD"),
 ]
 
@@ -178,9 +181,22 @@ def clean(text: str, base: str) -> str:
     return text
 
 
+def shorten(line: str, pair: str) -> str:
+    """400자까지만. 긴 줄은 짝이 되는 줄과 처음 갈라지는 곳이 보이도록 그 100자 앞에서 시작한다."""
+    start = max(0, len(os.path.commonprefix([line, pair])) - 100) if len(line) > 400 else 0
+    return f"{'…' if start else ''}{line[start:start + 400]}"
+
+
 def changed_lines(old: list[str], new: list[str]) -> list[str]:
     """달라진 줄만 - / + 로."""
-    return [ln[:400] for ln in difflib.unified_diff(old, new, n=0, lineterm="")][2:]
+    out = []
+    for tag, a, b, c, d in difflib.SequenceMatcher(None, old, new).get_opcodes():
+        if tag != "equal":
+            left, right = old[a:b], new[c:d]
+            out += [f"@@ -{a + 1} +{c + 1} @@",
+                    *("-" + shorten(x, y) for x, y in zip(left, right + [""] * len(left))),
+                    *("+" + shorten(y, x) for y, x in zip(right, left + [""] * len(right)))]
+    return out
 
 
 def compare(visit: Visit, old: Client, new: Client, step: int = 0) -> tuple[str, list[str]]:
