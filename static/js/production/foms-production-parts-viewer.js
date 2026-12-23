@@ -108,8 +108,8 @@
     var grid = card.closest('.pp-grid');
     var row = card.querySelector('[data-pp-actbox] .pp-undo-row');
     var line = row && card.getAttribute('data-state') === 'done' && !(grid && grid.classList.contains('is-need')) ? row : null;
-    // 기본인 재단 장(같이 작업 단추가 있는 장) — 하늘색 "기본 이시영"을 단추 앞에(2026-12-23)
-    if (!line && card.getAttribute('data-state') === 'basic' && card.querySelector('[data-pp-actbox] [data-pp-act="join"]')) { line = row || card.querySelector('[data-pp-actbox] .pp-held'); }
+    // 기본인 재단 장 — 하늘색 "기본 이시영"을 단추 앞에(내가 누른 장도, 2026-12-23)
+    if (!line && card.getAttribute('data-state') === 'basic' && (card.getAttribute('data-part') || cfg.part) === 'cut') { line = row || card.querySelector('[data-pp-actbox] .pp-held'); }
     (buttons.length ? (line ? [line].concat(buttons) : buttons) : (badge ? [badge] : [])).forEach(function (el) {
       var copy = el.cloneNode(true);
       copy.classList.remove('pp-only-need', 'pp-only-done', 'pp-not-need', 'pp-not-done', 'pp-act', 'pp-undo-row');

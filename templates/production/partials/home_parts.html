@@ -118,6 +118,7 @@
 {%- set head = cr.head or ('다른 사람 작업 중' if pb.mine else '작업 중') -%}
 {%- set half = (pb.part_label ~ ' ' ~ cr.d ~ '/' ~ cr.n ~ ' 완료') if cr.d else '' -%}
 {%- set can_undo = pb.writable and (c.done_by_me or not pb.mine) -%}
+{%- set basic_note = (pb.basic.word ~ ' ' ~ cr.basic) if pb.part == 'cut' and pb.basic and cr.basic else '' -%}{#- 작업 중인 재단 장에 남은 '기본 이시영' -#}
 {#- '내 공정' 다시 시작 카드(c.restart — 사장님 2026-12-01 답 98 · 104, my_steps): 도면이 바뀌어 새 도면에 내 줄이 없는 장 = 단추 하나
    "도면이 바뀌었어요 — 다시 시작"(새 도면이 미정이면 시작 take, 남이 작업 중이면 같이 작업 join — 누르면 옛 줄 내 몫을 닫는다, 몸 restart).
    막힌 주문은 지금 막힌 칸. 판 JS(parts-crew.js render)가 같은 규칙으로 다시 그린다 -#}
@@ -147,10 +148,10 @@
     {%- if c.block -%}{{ pp_block(c) }}{%- else -%}
       {%- set basic_too = pb.part == 'cut' and pb.basic -%}{#- 재단은 [기본]과 작업이 한 장에 같이 있을 수 있다(사장님 2026-12-23) — 남이 먼저 시작했어도 [기본]을 누를 수 있고,
          누른 사람은 이름 칸 작은 글 "기본 이시영". JS 는 parts-crew.js 가 같은 규칙으로 그린다 -#}
-<div class="pp-two pp-two--join{% if basic_too and not cr.basic %} is-three{% endif %}">{{ pp_held(c, head, (pb.basic.word ~ ' ' ~ cr.basic ~ (' · ' ~ c.held_note if c.held_note else '')) if basic_too and cr.basic else c.held_note) }}{% if basic_too and not cr.basic %}<button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{{ pb.basic.word }}</button>{% endif %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="join">{{ pb.part_label }} 같이&nbsp;작업</button></div>{%- endif -%}
+<div class="pp-two pp-two--join{% if basic_too and not cr.basic %} is-three{% endif %}">{{ pp_held(c, head, [basic_note, c.held_note] | select | join(' · ')) }}{% if basic_too and not cr.basic %}<button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{{ pb.basic.word }}</button>{% endif %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="join">{{ pb.part_label }} 같이&nbsp;작업</button></div>{%- endif -%}
   {%- elif pb.writable -%}{#- 반장 · 관리자(G) — 이름 칸(고르기 창) + [재단 완료](= 대신 완료 check — 남은 사람 몫 모두, 같이 작업자면 자기 몫 포함).
      같이 작업해 자기 몫을 완료한 "1/2 완료"면 '완료' 칸에 자기 몫 되돌리기 줄(파트 계정과 같은 자리, 11-25 판결) -#}
-{{ pp_held(c, head, half or c.held_note, ' pp-not-done' if c.done_by_me else '') }}<button type="button" class="fph-qr__done pp-act pp-fin pp-only-need" data-pp-act="check">{{ pb.part_label }} 완료</button>
+{{ pp_held(c, head, [half, basic_note, '' if half else c.held_note] | select | join(' · '), ' pp-not-done' if c.done_by_me else '') }}<button type="button" class="fph-qr__done pp-act pp-fin pp-only-need" data-pp-act="check">{{ pb.part_label }} 완료</button>
     {%- if c.done_by_me -%}<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>{{ half }}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ pb.part_label }} 완료 취소</button></div>{%- endif -%}
   {%- else -%}
 <span class="fph-wi pp-act pp-st-need">{{ head }}</span>

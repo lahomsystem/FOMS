@@ -97,7 +97,7 @@ def test_source_contract_strong_start_and_viewer_width():
     assert tpl.count("btn--pri") == 5  # 재단 시작(파트 계정) · 파트 시작(새) · 같이 작업 · 기본인 장의 같이 작업(2026-12-23) · 다시 시작('내 공정'만 — 12-01 답 98) — 반장 칸에는 없다
     css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
     assert ".pp-vact .foms-prod-home__btn--pri { min-width: 250px; }" in css  # 크게 보기에서 재단 계정과 같은 꼴(CSS 는 그대로)
-    assert len(crew.splitlines()) <= 223  # 12-23: 기본 옆 같이 작업 칸 · 확인 창 글 +36 · 12-01: 다시 시작 카드 다시 그리기(답 98) +6
+    assert len(crew.splitlines()) <= 224  # 12-23: 작업 중인 장에 남은 기본 이름 +1 · 기본 옆 같이 작업 칸 · 확인 창 글 +36 · 12-01: 다시 시작 카드 다시 그리기(답 98) +6
 
 
 # --------------------------------------------------------------------------- #
@@ -189,5 +189,5 @@ def test_source_contract_viewer_copies_card_text_only():
     assert "style" not in fill and "fetch(" not in viewer
     assert len(viewer.splitlines()) <= 300
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-viewer.js') }}?v=20261223a" in scripts  # 12-20 w: 화이트 JS 받기 · 12-19 d: 이름 단추는 pen-owners.js · 12-16 n: 칸에서 쓴 화살표 · 글 JS 받기 · 12-16 m: 돋보기 쓰기 칸 JS 받기 · 12-10 n: 태블릿 앱 다리 JS 받기 · 11-29 w: 쓰기 JS 넷(live → ink → touch → pen) 사슬 · 11-29 p: 보기 · 확대 한 핀(확대 [크게] 왼쪽 위 · '원래대로' D2) · 11-29 e: 아래 줄 [도면 수정 요청](G5)
-    assert "foms-production-parts-crew.js') }}?v=20261223a" in scripts
+    assert "foms-production-parts-viewer.js') }}?v=20261223b" in scripts  # 12-20 w: 화이트 JS 받기 · 12-19 d: 이름 단추는 pen-owners.js · 12-16 n: 칸에서 쓴 화살표 · 글 JS 받기 · 12-16 m: 돋보기 쓰기 칸 JS 받기 · 12-10 n: 태블릿 앱 다리 JS 받기 · 11-29 w: 쓰기 JS 넷(live → ink → touch → pen) 사슬 · 11-29 p: 보기 · 확대 한 핀(확대 [크게] 왼쪽 위 · '원래대로' D2) · 11-29 e: 아래 줄 [도면 수정 요청](G5)
+    assert "foms-production-parts-crew.js') }}?v=20261223b" in scripts

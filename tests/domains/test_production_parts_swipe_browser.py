@@ -168,6 +168,11 @@ def test_기본인_장에_같이_작업하고_작업_중인_장에_기본을_누
     _shot(first, "r1new")
     _press(first, _card(first, a).locator('[data-pp-act="basic"]'), "document.querySelector('.pp-card[data-state=basic]')")
     assert _says(_card(first, a).locator("[data-pp-actbox]")) .endswith("기본 취소")
+    _card(first, a).locator("[data-pp-open]").first.click()
+    mine = first.locator("[data-pp-v-act]")  # 내가 [기본]을 누른 장도 크게 보기에 하늘색 이름 칸(시안)
+    assert _says(mine) == "기본 · 이시영 기본 취소" and mine.locator(".pp-st-basic").count() == 1
+    _shot(first, "r8mybasic")
+    first.locator("[data-pp-v-close]").click()
 
     second = _open(browser, app, cutter)
     box = _card(second, a).locator("[data-pp-actbox]")

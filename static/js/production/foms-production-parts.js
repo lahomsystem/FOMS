@@ -129,7 +129,7 @@
     var share = cr.me || 'none';
     var pickedMe = share === 'held';
     var doneMe = share === 'done' || (!cr.n && mark.done_by_user_id != null && String(mark.done_by_user_id) === me);
-    var finished = st === 'done' || st === 'basic';
+    var finished = st === 'done' || st === 'basic', myBasic = mark.basic_by_user_id != null && String(mark.basic_by_user_id) === me; // 내가 [기본]을 누른 장은 남이 완료해도 내 '완료' 칸
     var inNeed = st === 'need' && (pickedMe || !MINE);
     card.setAttribute('data-state', st);
     card.setAttribute('data-picked-me', pickedMe ? '1' : '0');
@@ -137,7 +137,7 @@
     card.setAttribute('data-picked-name', mark.picked_by_name || '');
     card.setAttribute('data-done-name', mark.done_by_name || '');
     card.setAttribute('data-in-need', inNeed ? '1' : '0');
-    card.setAttribute('data-in-done', (finished && (doneMe || !MINE)) || (st === 'need' && share === 'done') ? '1' : '0'); // 반장 자기 몫 완료도
+    card.setAttribute('data-in-done', (finished && (doneMe || myBasic || !MINE)) || (st === 'need' && share === 'done') ? '1' : '0'); // 반장 자기 몫 완료도
     if (claim.setMarkAttrs) { claim.setMarkAttrs(card, mark); }
     card.classList.toggle('is-mine', inNeed);
     card.classList.toggle('is-done', finished);
