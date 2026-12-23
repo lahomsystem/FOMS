@@ -318,7 +318,9 @@ def test_asset_version_is_the_version_asset_url_writes(tmp_path: Path) -> None:
     with app.test_request_context("/"):
         first = asset_version("js/a.js")
         assert first == _sha12(b"let a = 1;\n") == _version_of(asset_url("js/a.js"))
+        stat = target.stat()
         _write(target, b"let a = 22;\n")
+        os.utime(target, ns=(stat.st_atime_ns, stat.st_mtime_ns + 5_000_000_000))  # 곧바로 두 번 써도 시각이 다르게
         assert asset_version("js/a.js") == _sha12(b"let a = 22;\n")
 
 

@@ -4,9 +4,9 @@
 네비게이션마다 ~수십 개 css/js를 재검증(304)한다 → 적은 web 워커(운영 2 vCPU)에서
 정적 요청 폭주 → 탭전환 지연(운영 실측 2~5초 들쭉날쭉).
 
-수정: `_versioned_static_cache_middleware`가 버전(?v=)이 붙은 css/js에 한해 단기
-max-age를 부여(버전 URL은 배포 시 바뀌므로 안전). 미버전(@import)·sw.js·manifest는
-no-cache 유지(신선도/SW 컨트롤러 보호).
+수정: `_versioned_static_cache_middleware`가 ?v= 값이 파일 내용 지문과 같은 css/js에 한해
+하루 max-age를 부여(내용이 바뀌면 주소가 바뀌므로 안전). 지문이 다른 ?v= · 미버전 ·
+sw.js · manifest는 no-cache 유지(신선도/SW 컨트롤러 보호).
 
 이 테스트는 그 동작을 고정해 회귀를 막는다. 정책: docs/guides/PERFORMANCE_GUARDRAILS.md
 """
@@ -16,17 +16,18 @@ import re
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-from flask import render_template
+import pytest
+from flask import Flask, render_template
+
+from foms.platform.app_factory import _is_current_static_version
+from foms.services import asset_urls
+from tests.support.asset_urls import expected_asset_version
 
 ROOT = Path(__file__).resolve().parents[2]
-ERP_PRO_CSS = ROOT / "static" / "css" / "foundation" / "erp-pro.css"
 LAYOUT_HEAD = ROOT / "templates" / "partials" / "shared" / "layout_head.html"
 A2HS_JS = ROOT / "static" / "js" / "foms" / "a2hs-prompt.js"
 LAYOUT_SCRIPTS = ROOT / "templates" / "partials" / "shared" / "layout_scripts.html"
 FOMS_P2_BUNDLE = ROOT / "templates" / "partials" / "shared" / "foms_p2_surface_bundle.html"
-
-# @import url("...css") 또는 @import url("...css?v=..."); 그룹1=경로, 그룹2=쿼리(있으면).
-_IMPORT_RE = re.compile(r"""@import\s+url\(\s*["']([^"'?]+\.css)(\?[^"']*)?["']\s*\)""", re.I)
 
 
 def _cc(client, path: str) -> tuple[int, str]:
@@ -34,23 +35,73 @@ def _cc(client, path: str) -> tuple[int, str]:
     return resp.status_code, (resp.headers.get("Cache-Control") or "")
 
 
-def test_versioned_css_gets_maxage(client) -> None:
-    """?v= 가 붙은 css는 max-age 캐시(매 네비 재검증 폭주 제거)."""
-    status, cc = _cc(client, "/static/css/foundation/erp-pro.css?v=test")
-    assert status == 200, f"versioned css not served: {status}"
-    assert "max-age" in cc, f"versioned css must be cacheable, got Cache-Control={cc!r}"
-    assert "no-cache" not in cc
+_CSS = "css/foundation/erp-pro.css"
+_JS = "js/orders/erp-order-shared.js"
+_ONE_DAY = "public, max-age=86400"
 
 
-def test_versioned_js_gets_maxage(client) -> None:
-    """?v= 가 붙은 js도 max-age 캐시."""
-    status, cc = _cc(client, "/static/js/orders/erp-order-shared.js?v=test")
-    assert status == 200, f"versioned js not served: {status}"
-    assert "max-age" in cc, f"versioned js must be cacheable, got Cache-Control={cc!r}"
+@pytest.mark.parametrize("rel_path", [_CSS, _JS])
+def test_current_content_version_gets_one_day(client, rel_path: str) -> None:
+    """``?v=`` 가 파일 내용 지문이면 하루 캐시(GET · HEAD · 304 모두)."""
+    url = f"/static/{rel_path}?v={expected_asset_version(rel_path)}"
+    first = client.get(url)
+    assert first.status_code == 200 and first.headers.get("Cache-Control") == _ONE_DAY
+    head = client.head(url)
+    assert head.status_code == 200 and head.headers.get("Cache-Control") == _ONE_DAY
+    again = client.get(url, headers={"If-None-Match": first.headers["ETag"]})
+    assert again.status_code == 304 and again.headers.get("Cache-Control") == _ONE_DAY
+    encoded = client.get(url.replace("/", "%2F").replace("%2Fstatic%2F", "/static/"))
+    assert encoded.status_code == 200 and encoded.headers.get("Cache-Control") == _ONE_DAY
+
+
+@pytest.mark.parametrize("query", [
+    "v=test", "v=20261223a", "v=", "rev={good}", "v={good}&v=other", "v=other&v={good}", "v={good}&v={good}",
+])
+def test_other_version_values_must_revalidate(client, query: str) -> None:
+    """지문과 다른 값(손 번호 · 빈 값 · 여러 값)은 버전 없는 파일과 똑같이 매번 확인."""
+    resp = client.get(f"/static/{_CSS}?" + query.format(good=expected_asset_version(_CSS)))
+    assert resp.status_code == 200
+    assert resp.headers.get("Cache-Control") == "no-cache"
+
+
+def test_missing_and_odd_paths_get_no_day_cache_and_are_not_remembered(client) -> None:
+    """없는 파일 · 곧지 않은 경로는 하루 캐시도 없고 지문 기억에도 남지 않는다."""
+    good = expected_asset_version(_CSS)
+    asset_urls.clear_asset_url_cache()
+    for path in ("css/nope.css", "css//foundation/erp-pro.css", "css/./foundation/erp-pro.css",
+                 "../app.js", "css/%2e%2e/%2e%2e/app.js"):
+        resp = client.get(f"/static/{path}?v={good}")
+        assert "max-age=86400" not in (resp.headers.get("Cache-Control") or ""), path
+    assert not asset_urls._VERSION_CACHE
+
+
+def test_version_check_never_reads_outside_static(tmp_path) -> None:
+    """지문이 맞는 값을 붙여도 static 밖 파일은 견주지 않는다(음성 대조: 안의 파일은 참)."""
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    (static_dir / "in.js").write_bytes(b"in")
+    (tmp_path / "out.js").write_bytes(b"out")
+    app = Flask(__name__, static_folder=str(static_dir))
+    inside, outside = (asset_urls.content_hash(str(p)) for p in (static_dir / "in.js", tmp_path / "out.js"))
+    assert _is_current_static_version(app, "/static/in.js", f"v={inside}")
+    for path in ("/static/../out.js", "/static/..\\out.js", "/static/" + str(tmp_path / "out.js"),
+                 "/static//" + (tmp_path / "out.js").as_posix(), "/static/in\x00.js"):
+        assert not _is_current_static_version(app, path, f"v={outside}"), path
+
+
+def test_hash_error_keeps_the_response(client, monkeypatch) -> None:
+    """지문 셈이 오류를 내도 파일은 나가고 하루 캐시만 빠진다."""
+    def broken(*_args, **_kwargs):
+        raise OSError("읽기 실패")
+
+    monkeypatch.setattr("foms.platform.app_factory.static_file_version", broken)
+    resp = client.get(f"/static/{_CSS}?v={expected_asset_version(_CSS)}")
+    assert resp.status_code == 200 and resp.data
+    assert resp.headers.get("Cache-Control") == "no-cache"
 
 
 def test_unversioned_css_stays_no_cache(client) -> None:
-    """버전 없는 css(@import sub-file 등)는 no-cache 유지 — 배포 신선도 보호."""
+    """버전 없이 부른 css 는 no-cache 유지 — 배포 신선도 보호."""
     _, cc = _cc(client, "/static/css/foundation/erp-pro.css")
     assert cc == "no-cache", f"unversioned css must revalidate, got {cc!r}"
 
@@ -60,24 +111,6 @@ def test_service_worker_stays_no_cache(client) -> None:
     status, cc = _cc(client, "/static/sw.js")
     assert status == 200
     assert "no-cache" in cc, f"sw.js must be no-cache, got {cc!r}"
-
-
-def test_erp_pro_css_imports_are_all_versioned() -> None:
-    """erp-pro.css의 모든 @import 자식은 ?v= 를 가져야 한다(Wave 4-B).
-
-    미버전 @import는 운영에서 Cache-Control: no-cache라 매 full page load마다 재검증
-    왕복(한국↔SG)을 만든다. ?v= 가 붙어야 app_factory 미들웨어가 max-age로 재작성한다.
-    이 계약은 무버전 @import 재유입을 막는다(첫 로딩 지연 회귀 방지).
-    """
-    text = ERP_PRO_CSS.read_text(encoding="utf-8")
-    imports = _IMPORT_RE.findall(text)
-    assert imports, "erp-pro.css에서 @import를 못 찾음 — 정규식/파일 구조 확인"
-    unversioned = [path for (path, query) in imports if not (query and "v=" in query)]
-    assert not unversioned, (
-        "erp-pro.css에 미버전 @import가 있다(no-cache 재검증 왕복=첫 로딩 지연).\n"
-        "해결: 각 @import URL에 ?v=YYYYMMDD 부여(자식 편집 시 값 상향).\n"
-        + "\n".join(f"  - {p}" for p in unversioned)
-    )
 
 
 def test_layout_head_has_cdn_preconnect() -> None:

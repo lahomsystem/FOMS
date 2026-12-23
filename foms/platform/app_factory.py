@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import posixpath
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import parse_qs
 
 from datetime import timedelta
 
@@ -12,6 +15,7 @@ from flask import Flask, request_started
 from flask_compress import Compress
 from whitenoise import WhiteNoise
 
+from foms.services.asset_urls import static_file_version
 from foms.services.files.storage_paths import UPLOAD_FOLDER
 from db import (
     close_db,
@@ -44,6 +48,9 @@ from foms.services.security.signing.signing_keys import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 @dataclass(frozen=True)
 class AppFactoryResult:
     """Bundled runtime objects produced by the app factory."""
@@ -66,15 +73,15 @@ def _add_static_response_headers(headers: Any, path: str, url: str) -> None:
        spec-sanctioned fix and keeps the script URL (P2 gate) unchanged.
 
     2. Cache freshness. WhiteNoise serves every asset as 1-year immutable
-       (`max_age`). That is correct only for content-addressed URLs, but FOMS
-       CSS/JS are NOT hashed: top-level links carry a `?v=` query, yet the CSS
-       files `@import` each other with plain unversioned URLs. So an edit to an
-       `@import`-ed sub-file (or any unversioned asset) stays stranded in browser
-       and service-worker caches for up to a year — deploys silently fail to
-       apply. CSS/JS (and the SW controller) must revalidate instead. `no-cache`
-       forces an ETag conditional request (304 when unchanged, so still cheap)
-       while guaranteeing every deploy reaches clients. Images/fonts keep the
-       long immutable cache.
+       (`max_age`). That is correct only when the URL changes with the content.
+       WhiteNoise calls this hook with the path alone, so it cannot see the
+       `?v=` fingerprint that `asset_url` adds and cannot tell a current URL from
+       a stale or bare one. CSS/JS (and the SW controller) therefore revalidate
+       by default: `no-cache` forces an ETag conditional request (304 when
+       unchanged, so still cheap) while guaranteeing every deploy reaches
+       clients. `_versioned_static_cache_middleware` then gives a one-day cache
+       to the requests whose `?v=` matches the file. Images/fonts keep the long
+       immutable cache.
 
     Args:
         headers: WSGI ``Headers`` instance for the outgoing static response.
@@ -126,29 +133,54 @@ def _weak_etag_revalidation_middleware(wsgi_app: Any) -> Any:
     return _app
 
 
-def _versioned_static_cache_middleware(wsgi_app: Any) -> Any:
-    """버전 쿼리(``?v=``)가 있는 css/js 응답에 한해 단기 max-age 캐시를 부여한다.
+def _is_current_static_version(app: Flask, path_info: str, query_string: str) -> bool:
+    """``?v=`` 값이 그 static 파일의 지금 내용 지문과 같은지.
+
+    값이 없거나 여럿이거나, 경로가 곧은 꼴이 아니거나, 셈하다 오류가 나면 ``False``
+    (하루 캐시만 안 주고 응답은 그대로 나간다). 지문은 ``asset_url`` 이 기억한 값을 쓴다.
+
+    Args:
+        app: static 폴더와 개발 모드 여부를 읽을 앱.
+        path_info: WSGI ``PATH_INFO``(``/static/`` 으로 시작).
+        query_string: WSGI ``QUERY_STRING``.
+    """
+    try:
+        values = parse_qs(query_string).get("v", [])
+        if len(values) != 1:
+            return False
+        rel_path = path_info.encode("iso-8859-1", "replace").decode("utf-8", "replace")[len("/static/"):]
+        # "a//b" · "a/./b" 같은 변형마다 기억이 늘지 않게 곧은 경로만 본다. 폴더 밖은 safe_join 이 한 번 더 막는다.
+        if "\\" in rel_path or rel_path.startswith(("/", "../")) or posixpath.normpath(rel_path) != rel_path:
+            return False
+        version = static_file_version(app.static_folder or "", rel_path, watch_mtime=bool(app.debug))
+    except Exception:
+        logger.warning("static 지문 확인 실패 — 하루 캐시 없이 내보낸다: %r", path_info, exc_info=True)
+        return False
+    return version is not None and values[0] == version
+
+
+def _versioned_static_cache_middleware(wsgi_app: Any, app: Flask) -> Any:
+    """``?v=`` 값이 파일 내용 지문과 같은 css/js 응답에만 하루 캐시를 부여한다.
 
     WhiteNoise는 파일 단위로 헤더를 미리 계산하므로 요청 쿼리(``?v=``)를 보지 못한다.
-    그래서 모든 css/js를 ``no-cache``로 둘 수밖에 없었고(``@import`` 미버전 sub-file
-    보호), 그 결과 브라우저가 **매 네비게이션마다** css/js를 재검증(304)한다 →
+    그래서 거기서는 모든 css/js를 ``no-cache``로 둘 수밖에 없고, 그대로 내보내면
+    브라우저가 **매 네비게이션마다** css/js를 재검증(304)한다 →
     적은 web 워커에서 정적 요청 폭주 → 탭전환 지연.
 
-    이 미들웨어는 요청 단계에서 ``?v=``가 붙은 css/js에 한해 응답의 ``Cache-Control``을
-    ``max-age``로 바꾼다. 버전 URL은 배포 시 ``?v=``가 바뀌어 새 URL이 되므로
-    (캐시 미스→즉시 최신) 캐시해도 안전하고, max-age로 "버전 누락" 시의 staleness를
-    bound한다. 미버전(@import 등)은 그대로 ``no-cache``.
+    이 미들웨어는 ``?v=``가 :func:`asset_url` 의 지문과 같은 css/js에 한해 응답의
+    ``Cache-Control``을 ``max-age``로 바꾼다. 내용이 바뀌면 주소가 바뀌므로 캐시해도
+    안전하다. 지문이 다르면(배포가 굴러가는 사이 옛 서버가 새 주소를 받은 때 포함)
+    건드리지 않아 ``no-cache`` 로 나간다 — 옛 내용이 새 주소로 하루 박히지 않는다.
 
     **1시간 → 하루 (2026-09-11).** 사용자 신고 "수집 워크벤치 ↔ ERP 대시보드 탭 왕복이
     느리다"를 재니 대시보드 한 화면이 자산 84개를 싣고 그중 73개가 이 max-age 대상이었다
     (스테이징 실측). 1시간이 지나면 그 73개를 한꺼번에 재검증하는데, 오리진이 싱가포르라
     요청 하나가 왕복 약 0.15초다 — 브라우저 동시 연결 6개로 나눠도 1.8초가 얹힌다.
-    하루로 늘리면 근무 시간 안에서는 재검증이 사라진다. staleness 위험은 그대로 bound
-    되어 있고(핀을 안 올린 실수가 최대 하루), 핀 범프는 SW staticCacheFirst 계약이 이미
-    강제한다. 더 늘리지 않는 이유도 같다 — 실수 노출을 하루 안에 묶는다.
+    하루로 늘리면 근무 시간 안에서는 재검증이 사라진다.
 
     Args:
         wsgi_app: 감쌀 WSGI 앱(여기서는 WhiteNoise).
+        app: static 폴더와 개발 모드 여부를 읽을 앱.
     """
     _CACHE_VALUE = "public, max-age=86400"
 
@@ -164,9 +196,11 @@ def _versioned_static_cache_middleware(wsgi_app: Any) -> Any:
             return wsgi_app(environ, start_response)
 
         def _start_response(status: Any, headers: Any, exc_info: Any = None) -> Any:
-            new_headers = [(k, v) for (k, v) in headers if k.lower() != "cache-control"]
-            new_headers.append(("Cache-Control", _CACHE_VALUE))
-            return start_response(status, new_headers, exc_info)
+            # 파일을 내준 응답만 본다(404 주소는 지문을 셈하지도 기억하지도 않는다).
+            if str(status)[:3] in ("200", "206", "304") and _is_current_static_version(app, path, qs):
+                headers = [(k, v) for (k, v) in headers if k.lower() != "cache-control"]
+                headers.append(("Cache-Control", _CACHE_VALUE))
+            return start_response(status, headers, exc_info)
 
         return wsgi_app(environ, _start_response)
 
@@ -233,7 +267,7 @@ def build_app(*, socketio_available: bool) -> AppFactoryResult:
         add_headers_function=_add_static_response_headers,
     )
     # 버전된(?v=) css/js는 매 네비게이션 재검증(304) 대신 단기 캐시 → 정적 요청 폭주 완화.
-    app.wsgi_app = _versioned_static_cache_middleware(app.wsgi_app)
+    app.wsgi_app = _versioned_static_cache_middleware(app.wsgi_app, app)
     # 재검증이 실제로 0바이트가 되게 한다 — 압축 응답의 weak ETag 가 strong 비교에 걸려
     # 지금까지 304 대신 200 전량이 나갔다(2026-09-11 실측). 캐시 만료 뒤 첫 요청의 비용이
     # 여기서 갈린다. **정적 캐시 미들웨어 바깥**에 둬 모든 경로의 요청 헤더를 덮는다.
