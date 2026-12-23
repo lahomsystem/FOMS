@@ -2,7 +2,8 @@ name: FOMS CI
 
 on:
   push:
-    branches: [ "main", "deploy" ]
+    # deploy-check/**: 모든 화면에 닿는 파일을 고친 푸시가 deploy 에 오르기 전에 먼저 도는 임시 브랜치(tools/harness/github_first.py)
+    branches: [ "main", "deploy", "deploy-check/**" ]
   pull_request:
     # CI-PROMOTE-01: 승격 PR 은 base=production 이라 [main, deploy] 필터에 걸리지
     # 않았다. 그래서 운영에 올라가는 코드가 이 5,329 개 스위트를 한 번도 통과한 적이
@@ -64,6 +65,7 @@ jobs:
         python-version: "3.12"
         
     - name: Install dependencies
+      id: deps
       run: |
         # 배포 이미지와 같은 uv.lock 을 깔고, 개발 도구(ruff 따위)를 더한다. pyproject.toml 과 어긋난 uv.lock 이면 여기서 멈춘다.
         python -m pip install uv
@@ -188,8 +190,10 @@ jobs:
           tests/services/integrations/test_naver_refresh_all.py \
           tests/services/integrations/test_naver_return_wiring.py
 
+    # 아래 두 단계는 본 시험이 깨져도 돈다(2026-12-24). 건너뛰면 여기서 새로 깨진 것이 앞의 실패에 가려진다.
+    # GitHub 먼저 길(tools/harness/github_checks.py)이 '전부터 깨져 있던 것뿐'인지 가릴 때 이 결과를 본다.
     - name: Run Redis lane (RQ positive path / rq API drift)
-      if: matrix.shard == 1
+      if: ${{ !cancelled() && steps.deps.outcome == 'success' && matrix.shard == 1 }}
       env:
         # 이 lane 에서만 켜지는 opt-in 변수. 미설정이면 해당 테스트는 skip 된다.
         FOMS_TEST_REDIS_URL: "redis://127.0.0.1:6379/15"
@@ -204,7 +208,7 @@ jobs:
     # test_erp_order_edit_mobile_form.py 의 red 가 2주 반 살았다.
     # tests/domains/test_visual_lane_registry.py 가 이 목록과 실제 파일 집합을 못 박는다.
     - name: Run UI structural tests (no Playwright PNG regression)
-      if: matrix.shard == 1
+      if: ${{ !cancelled() && steps.deps.outcome == 'success' && matrix.shard == 1 }}
       env:
         DATABASE_URL: "sqlite:///:memory:"
         SECRET_KEY: "ci-secret-key"

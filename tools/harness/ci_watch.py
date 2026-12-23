@@ -77,18 +77,18 @@ _ACTION_RERUN = frozenset({"rerun", "wait_deploy"})
 # ---------------------------------------------------------------------------
 # subprocess seam (테스트에서 monkeypatch 하는 유일한 외부 호출 지점)
 # ---------------------------------------------------------------------------
-def run_gh(args: list[str], timeout: int = 90) -> tuple[int, str, str]:
+def run_gh(args: list[str], timeout: int = 90, cwd: str | None = None) -> tuple[int, str, str]:
     """`gh` CLI 를 실행해 (returncode, stdout, stderr) 를 반환한다.
 
     파라미터:
         args: `gh` 뒤에 붙일 인자 리스트.
-        timeout: 초 단위 타임아웃.
+        timeout: 초 단위 타임아웃. cwd: gh 가 저장소를 알아볼 폴더(없으면 지금 폴더).
     반환: (returncode, stdout, stderr). gh 미설치는 (127, "", ...),
           타임아웃은 (124, "", ...) 로 정규화한다(예외를 밖으로 던지지 않음).
     """
     try:
         proc = subprocess.run(
-            ["gh", *args],
+            ["gh", *args], cwd=cwd,
             capture_output=True,
             text=True,
             encoding="utf-8",

@@ -1,6 +1,7 @@
 """deploy 올리기 명령 — 규칙 검사는 각자 돌리고, "고른 시험 → 올리기" 는 한 창씩 차례로 한다.
 
-설계서: docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §1 · docs/specs/2026-12-23-push-faster-2_SPEC.md §3.2.
+설계서: docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §1 · docs/specs/2026-12-23-push-faster-2_SPEC.md §3.2 ·
+docs/specs/2026-12-23-pc-github-tests_SPEC.md §2.2.
 
 사용:
   python tools/harness/deploy_push.py [--skip-smoke] [--dry-run] [--session-id <id>]
@@ -17,13 +18,17 @@
      ㉠ `-Stage rules` 규칙 검사 · 앱 켜 보기 · ruff. 줄을 서지 않는다.
      ㉡ 큰 시험 차례(`tests/_big_run_lock.py`)를 받고, 그 사이 deploy 가 바뀌었으면 맞춘 뒤 ㉠ 을 다시 한다. 부딪히면 여기서 멈춘다.
      ㉢ `-Stage tests` 고른 시험. 차례는 올린 뒤에 넘긴다. 고른 시험이 적으면(한 프로세스) 차례를 받지 않는다.
+     모든 화면에 닿는 파일(models.py · uv.lock …)을 고친 푸시는 ㉡ · ㉢ 대신 GitHub 에서 먼저 통과시킨다(`github_first.py`).
+     임시 브랜치를 올려 GitHub 검사 셋을 돌리고, PC 는 GitHub 가 못 하는 시험만 돈다. 통과하면 다시 맞추고, 커밋이 달라졌으면
+     ㉠ 과 마이그레이션 갈래 검사를 다시 한다. GitHub 를 쓸 수 없거나 `FOMS_GITHUB_FIRST=off` 면 ㉡ · ㉢ 으로 간다.
   3. 잠금(`push_lock`, 늘 차례보다 나중에 쥔다) 안에서 다시 받고 맞춘 뒤 같은 검사를 한 번 더 한다(섞였으면 exit 3).
      smoke 가 도는 사이 남의 커밋이 섞일 수 있기 때문이다. 괜찮으면 `git push origin HEAD:deploy`. 거절되거나 연결이 끊기면 잠금 안에서 두 번까지 다시 한다.
   4. 올린 뒤 CI 확인 · 배포 반영 확인 안내를 내보낸다(`post_push_watch` 훅이 push 뒤에 붙이는 안내와 같다).
      3 의 rebase 뒤에는 smoke 를 다시 돌리지 않는다.
 
 이 명령 안의 push 는 가드 훅이 못 본다. 그래서 훅과 같은 기준(`deploy_push_scope.classify_deploy_scope`)을 여기서 직접 쓴다.
-대상은 deploy 하나뿐이고 강제 push 옵션은 없다. `--dry-run` 은 push 만 `git push --dry-run` 으로 바꾼다.
+대상은 deploy 하나뿐이고 강제 push 옵션은 없다. `--dry-run` 은 push 만 `git push --dry-run` 으로 바꾼다. 모든 화면에 닿는 파일을
+고쳤으면 규칙 검사까지만 하고 어느 길로 갈지 알린다.
 세션 id 는 환경변수 `CLAUDE_CODE_SESSION_ID` 가 기본이고, `--session-id` 가 그 값과 다르면 거절한다(exit 3).
 """
 from __future__ import annotations
@@ -38,6 +43,7 @@ import time
 from contextlib import AbstractContextManager, nullcontext
 from typing import Any, Callable
 
+import github_first
 import rebase_keep
 from push_lock import DEFAULT_TIMEOUT_S, push_lock
 
@@ -69,7 +75,7 @@ _IN_PROGRESS = (
 )
 
 Classify = Callable[[str, "str | None", "tuple[str, ...]"], Any]
-Smoke = Callable[[str, str], int]  # (저장소, 단계 "rules" · "tests") → 끝 코드
+Smoke = Callable[[str, str], int]  # (저장소, 단계 "rules" · "tests" · "heads") → 끝 코드
 Turn = Callable[[str], "AbstractContextManager[Any]"]
 
 
@@ -286,12 +292,18 @@ def push_with_retry(
 
 
 def run_smoke(root: str, stage: str) -> int:
+    """시험 한 단계. "heads" 는 마이그레이션이 두 갈래로 갈라졌는지 보는 시험 하나, 나머지는 pre_push_smoke.ps1 의 단계다."""
     script = os.path.join(root, "scripts", "ops", "pre_push_smoke.ps1")
+    command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Stage", stage]
+    extra: dict[str, str] = {}
+    if stage == "heads":
+        command = [sys.executable, "-m", "pytest", "tests/domains/test_alembic_single_head.py", "-q", "-p", "no:playwright"]
+        extra = {"DATABASE_URL": "sqlite:///:memory:", "SECRET_KEY": "ci-secret-key", "FLASK_ENV": "testing"}
     # 올라가는 것은 커밋뿐이라 커밋된 변경만 보고 시험을 고른다(smoke_select.py COMMITTED_ONLY_ENV)
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Stage", stage], cwd=root,
+        command, cwd=root,
         # 차례는 이 명령이 쥐고 있다(big_run_turn). 안에서 도는 pytest 가 또 줄을 서면 서로 끝없이 기다린다
-        env={**os.environ, "FOMS_SMOKE_COMMITTED": "1", "FOMS_PYTEST_NO_LOCK": "1"},
+        env={**os.environ, **extra, "FOMS_SMOKE_COMMITTED": "1", "FOMS_PYTEST_NO_LOCK": "1"},
     )
     return proc.returncode
 
@@ -304,8 +316,8 @@ def _load(name: str, *parts: str) -> Any:
     return module
 
 
-def _picked_count(root: str) -> int | None:
-    """이번 푸시가 고를 시험 파일 수(앞에서 이미 돈 규칙 시험은 뺀다). 고르지 못하면(전체를 돌리게 된다) None."""
+def _selection(root: str) -> dict[str, Any] | None:
+    """이번 푸시가 고를 시험(`smoke_select.py --json`). 고르지 못하면(전체를 돌리게 된다) None."""
     if os.environ.get("FOMS_SMOKE_FULL") == "1":
         return None
     proc = subprocess.run(
@@ -313,9 +325,16 @@ def _picked_count(root: str) -> int | None:
         cwd=root, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "FOMS_SMOKE_COMMITTED": "1", "PYTHONUTF8": "1"},
     )
     try:
-        return int(json.loads(proc.stdout.splitlines()[-1])["after_rules"]) if proc.returncode == 0 else None
-    except (ValueError, IndexError, KeyError):
+        found = json.loads(proc.stdout.splitlines()[-1]) if proc.returncode == 0 else None
+    except (ValueError, IndexError):
         return None
+    return found if isinstance(found, dict) and "after_rules" in found else None
+
+
+def _picked_count(root: str) -> int | None:
+    """고른 시험 파일 수(앞에서 이미 돈 규칙 시험은 뺀다). 고르지 못하면 None."""
+    found = _selection(root)
+    return int(found["after_rules"]) if found else None
 
 
 def big_run_turn(root: str) -> AbstractContextManager[Any]:
@@ -334,10 +353,13 @@ def _is_main_checkout(root: str) -> bool:
     return not _is_session_worktree(root)
 
 
-def ci_gate_guidance() -> str:
-    """push 뒤 `post_push_watch` 훅이 붙이는 CI-GATE 안내(훅은 이 명령의 push 를 못 본다). 훅을 못 불러오면 같은 뜻의 짧은 글."""
+def ci_gate_guidance(checked_sha: str = "") -> str:
+    """push 뒤 `post_push_watch` 훅이 붙이는 CI-GATE 안내(훅은 이 명령의 push 를 못 본다). 훅을 못 불러오면 같은 뜻의 짧은 글.
+
+    checked_sha = 올린 커밋이 GitHub 검사 셋을 이미 통과한 그 커밋일 때 그 번호.
+    """
     try:
-        return str(_load("_foms_post_push_watch", ".claude", "hooks", "post_push_watch.py")._ci_gate_message(BRANCH))
+        return str(_load("_foms_post_push_watch", ".claude", "hooks", "post_push_watch.py")._ci_gate_message(BRANCH, checked_sha))
     except Exception as exc:  # noqa: BLE001 - 안내만 못 읽는 것이라 push 결과는 그대로 둔다
         return (
             f"[CI-GATE] push 감지 ({BRANCH}). CI 가 초록이 될 때까지 `python tools/harness/ci_watch.py` 로 확인하고, "
@@ -379,12 +401,21 @@ def _run_stage(root: str, session_id: str | None, classify: Classify, smoke: Smo
 
 def _test_then_push(
     root: str, session_id: str | None, classify: Classify, smoke: Smoke, turn: Turn, lock_timeout_s: float, push: Callable[[], int],
+    dry_run: bool, outside: github_first.Outside | None, green: list[str],
 ) -> int:
     """규칙 검사(줄 없음) → 차례 받기 → 바뀌었으면 맞추고 규칙 검사 다시 → 고른 시험 → 올리기 → 차례 넘기기."""
     checked = _git(root, "rev-parse", "HEAD").stdout  # 검사보다 먼저 잰다 — 도는 사이 커밋이 생기면 다시 검사하게
     code = _run_stage(root, session_id, classify, smoke, "rules")
     if code != EXIT_OK:
         return code
+    found = None if os.environ.get(github_first.SWITCH_ENV) == "off" else _selection(root)
+    by_github = github_first.check_then_push(github_first.Caller(
+        root=root, session_id=session_id, checked=checked.strip(), dry_run=dry_run, turn=lambda: turn(root), push=push,
+        stage=lambda name: _run_stage(root, session_id, classify, smoke, name),
+        sync=lambda: _sync_in_line(root, session_id, lock_timeout_s),
+    ), found, outside or github_first.real_outside(_git, root), green.append) if found and found.get("github_first") else None
+    if by_github is not None:
+        return by_github
     with turn(root):
         code = _sync_in_line(root, session_id, lock_timeout_s)
         if code == EXIT_OK and _git(root, "rev-parse", "HEAD").stdout != checked:
@@ -404,6 +435,7 @@ def deploy_push(
     classify: Classify | None = None,
     smoke: Smoke | None = None,
     turn: Turn | None = None,
+    outside: github_first.Outside | None = None,
     lock_timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> int:
     """deploy 올리기 전체 순서. 종료 코드: 0 성공 · 1 실패 · 2 rebase 가 멈춤 · 3 남의 커밋 섞임."""
@@ -421,16 +453,20 @@ def deploy_push(
         with push_lock(lock_timeout_s, cwd=root):
             return push_with_retry(root, session_id, classify, dry_run=dry_run)
 
+    green: list[str] = []  # GitHub 검사 셋을 통과한 커밋
     if skip_smoke:
         code = push()
     else:
-        code = _test_then_push(root, session_id, classify, smoke or run_smoke, turn or big_run_turn, lock_timeout_s, push)
+        code = _test_then_push(
+            root, session_id, classify, smoke or run_smoke, turn or big_run_turn, lock_timeout_s, push, dry_run, outside, green,
+        )
     if code == EXIT_OK:
         head = (_git(root, "rev-parse", "HEAD").stdout or "").strip()
         label = "(--dry-run 이라 실제로는 올리지 않았습니다) " if dry_run else ""
-        print(f"{label}CI 확인: python tools/harness/ci_watch.py {head} {BRANCH}", flush=True)
+        if head not in green:
+            print(f"{label}CI 확인: python tools/harness/ci_watch.py {head} {BRANCH}", flush=True)
         if not dry_run:
-            print(ci_gate_guidance(), flush=True)
+            print(ci_gate_guidance(head if head in green else ""), flush=True)
     return code
 
 

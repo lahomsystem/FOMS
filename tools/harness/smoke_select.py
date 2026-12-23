@@ -11,7 +11,8 @@
     문서만 바뀐 푸시면 `# docs-only` 로 시작하는 줄을 내고, 그 가운데 doc-guard 표지도 단 것만 낸다.
   - `--run` : 고른 시험을 그 자리에서 돌린다(손으로 확인할 때 — 통째 시험 대신 쓴다, 설계서 §3.2). 앱 시험 전부를 부르는 파일은
     빼고 나머지 파일에 닿는 시험만 돌린다. 끝 코드는 pytest 의 것이다.
-  - `--json` 이면 같은 내용을 JSON 한 덩어리로 낸다(exit 코드는 같다).
+  - `--json` 이면 같은 내용을 JSON 한 덩어리로 낸다(exit 코드는 같다). 모든 화면에 닿는 파일을 고친 푸시면 `github_first` 에 그 까닭,
+    `pc_share` 에 GitHub 가 못 하는 시험이 들어간다. deploy_push 가 그것을 보고 GitHub 에서 먼저 통과시킨다.
 
 고르는 규칙(바뀐 파일 = `git diff <ref>...HEAD` + 아직 커밋 안 한 변경 + 새 파일. deploy_push 는 커밋한 것만 보게 한다):
   - 늘 넣는다: tests/performance · 저장소를 훑는 시험(rglob · os.walk · ls-files · glob( 따위)과 그런 도구를 불러 쓰는 시험 ·
@@ -76,6 +77,8 @@ ONE_PROCESS_FILES = 8  # pre_push_smoke.ps1 의 $splitWork 와 같은 수
 STOP_AT_FIRST = "--maxfail=1"
 # deploy_push 가 켠다: 올라갈 커밋만 본다.
 COMMITTED_ONLY_ENV = "FOMS_SMOKE_COMMITTED"
+# deploy_push 가 켠다: 나머지는 GitHub 가 돌고 있으니 GitHub 가 못 하는 시험(`pc_share`)만 고른다.
+PC_SHARE_ENV = "FOMS_SMOKE_PC_SHARE"
 PC_SLOWDOWN = 2.0  # 이 PC 는 표를 만든 CI 보다 이만큼 느리다
 
 # 모든 화면에 닿는 파일 — 이것이 바뀌면 앱 시험을 전부 돌린다(하루 두 번 남짓).
@@ -358,7 +361,21 @@ def estimate_wall(tests: Iterable[str], secs: dict[str, float]) -> int:
     return round(max(sum(each) / WORKERS_FOR_ESTIMATE, max(each, default=0.0)) + STARTUP_SECONDS)
 
 
-def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None, pool: TestPool | None = None, sources=None, skip_broad: bool = False) -> dict:
+def github_first(paths: list[str], picked: Iterable[str], pool: TestPool, root: Path) -> tuple[str, list[str]]:
+    """GitHub 에서 먼저 통과시킬 푸시면 (까닭, 그동안 PC 가 맡을 시험). 아니면 ("", []).
+
+    모든 화면에 닿는 파일 자체를 고쳤을 때만이다. tests/conftest.py 가 쓰는 도우미나 마이그레이션만 고친 푸시는 PC 에서 돈다.
+    """
+    why = next((f"{p} ({_broad_label(p)})" for p in paths if _broad_label(p)), "")
+    if not why:
+        return "", []
+    pc_only = _sibling("pc_only_tests")
+    workflow = root / pc_only.CI_WORKFLOW
+    text = workflow.read_text(encoding="utf-8") if workflow.is_file() else ""
+    return why, sorted(set(picked) & set(pc_only.find(pool.texts, pool.helpers, text)))
+
+
+def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | None = None, pool: TestPool | None = None, sources=None, skip_broad: bool = False, pc_share_only: bool = False) -> dict:
     """바뀐 파일 목록으로 시험을 고른다. pool · sources 는 여러 번 고를 때 다시 읽지 않으려고 넘긴다."""
     paths = sorted({_norm(p) for p in changed if p.strip() and not p.strip().endswith(".pyc")})
     pool = pool or TestPool(root)
@@ -368,17 +385,22 @@ def select(changed: list[str], root: Path = ROOT, durations: dict[str, float] | 
         shown = ", ".join(picker.missing[:5]) + (f" 외 {len(picker.missing) - 5}개" if len(picker.missing) > 5 else "")
         picker.notes.append(f"닿는 시험을 못 찾은 파일 {len(picker.missing)}개(푸시 뒤 CI 가 전체를 돈다): {shown}")
     secs = durations if durations is not None else load_durations(root)
+    why_github, pc_share = github_first(paths, picker.chosen, pool, root)
+    if pc_share_only and why_github:
+        picker.chosen = dict.fromkeys(pc_share, "GitHub 가 못 하는 시험")
+        picker.notes = [f"GitHub 가 못 하는 시험만 돈다. 나머지는 GitHub 가 돌고 있다: {why_github}"]
     picked = sorted(picker.chosen)
     total = sum(test_seconds(t, secs) for t in pool.texts)
     picked_secs = sum(test_seconds(t, secs) for t in picked)
     reasons: dict[str, int] = {}
     for why in picker.chosen.values():
-        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "모든 화면")) else "문서가 닿음" if why.startswith("문서") else "바뀐 파일에 닿음"
+        key = why if why.startswith(("하네스", "성능", "저장소를", "바뀐 시험", "모든 화면", "GitHub")) else "문서가 닿음" if why.startswith("문서") else "바뀐 파일에 닿음"
         reasons[key] = reasons.get(key, 0) + 1
     return {
         "full": False, "reason": "", "tests": picked, "changed": len(paths), "pool": len(pool.texts),
         "cpu_seconds": round(picked_secs, 1), "total_seconds": round(total, 1), "ratio": round(picked_secs / total, 3) if total else 1.0,
         "est_wall_seconds": estimate_wall(picked, secs), "why": reasons, "notes": picker.notes, "whys": picker.chosen,
+        "github_first": why_github, "pc_share": pc_share,
     }
 
 
@@ -424,7 +446,8 @@ def main(argv: list[str] | None = None) -> int:
         res = {"full": True, "reason": "git 으로 바뀐 파일을 못 얻었다", "tests": []}
     else:
         try:
-            res = select(changed, sources=SourceIndex(ROOT, lambda rel: text_before(rel, args.since_ref)), skip_broad=args.run)
+            res = select(changed, sources=SourceIndex(ROOT, lambda rel: text_before(rel, args.since_ref)), skip_broad=args.run,
+                         pc_share_only=os.environ.get(PC_SHARE_ENV) == "1")
         except Exception as exc:  # 도구 실패는 전체로 — 이유를 밝히고 넘어간다
             res = {"full": True, "reason": f"smoke_select 오류: {type(exc).__name__}: {exc}", "tests": []}
     if args.run and not res["full"]:

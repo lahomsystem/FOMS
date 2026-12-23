@@ -6,7 +6,8 @@ name: FOMS PostgreSQL Lane
 
 on:
   push:
-    branches: [ "main", "deploy" ]
+    # deploy-check/**: deploy 에 오르기 전에 먼저 도는 임시 브랜치(tools/harness/github_first.py)
+    branches: [ "main", "deploy", "deploy-check/**" ]
   pull_request:
     # production 포함: 승격 PR 이 바로 predeploy(`alembic upgrade head`)가 도는 지점이다.
     # MIGCHAIN-01(test_migration_chain.py)이 여기서 돌아야 "마이그레이션이 실제로 실행되는지"

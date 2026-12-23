@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -142,6 +143,26 @@ def test_work_branch_push_says_its_name_and_that_no_ci_runs() -> None:
     assert "ci_watch.py HEAD harness-cleanup-1130 --quick" in ctx  # PR 이 있으면 그 CI 를 본다
     # 다른 이름으로 올려도 목적지 가지를 말한다
     assert "push 감지 (ci-speed-1201)" in _gate_text("git push origin HEAD:ci-speed-1201", "HEAD -> ci-speed-1201")
+
+
+def test_임시_브랜치_푸시는_검사가_돌고_배포는_없다고_알린다() -> None:
+    """deploy-check/ 는 deploy · main 이 아니어도 GitHub 검사 셋이 돈다(tools/harness/github_first.py)."""
+    name = "deploy-check/1224-1030-aaaaaaaa-cd428df6"
+    ctx = _gate_text(f"git push origin HEAD:refs/heads/{name}", f"HEAD -> {name}")
+    assert f"push 감지 ({name})" in ctx and f"ci_watch.py HEAD {name} --quick" in ctx
+    assert "CI 가 돌지 않는다" not in ctx and "check_deploy_drift" not in ctx
+
+
+def test_이미_통과한_커밋을_올렸으면_성능_검사와_배포만_보라고_한다() -> None:
+    spec = importlib.util.spec_from_file_location("post_push_watch_under_test", REPO_ROOT / HOOK)
+    hook = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook)
+    sha = "a" * 40
+    passed, usual = hook._ci_gate_message("deploy", sha), hook._ci_gate_message("deploy")
+    assert sha in passed and "perf-gate (staging)" in passed and "check_deploy_drift.py" in passed and "ci_watch.py" not in passed
+    assert "ci_watch.py" in usual and "perf-gate" not in usual
+    names = [p.read_text(encoding="utf-8").splitlines()[0] for p in (REPO_ROOT / ".github/workflows").glob("*.yml")]
+    assert "name: perf-gate (staging)" in names  # 안내에 적은 검사 이름이 실제로 있다
 
 
 def test_deploy_and_unnamed_pushes_keep_the_deploy_gate() -> None:

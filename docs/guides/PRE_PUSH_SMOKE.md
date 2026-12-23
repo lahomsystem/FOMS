@@ -4,15 +4,24 @@
 
 ## 올리는 법과 가벼운 smoke (2026-12-22 — 아래 옛 설명보다 우선)
 
-`deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 규칙 검사와 ruff → 큰 시험 차례 받기 → 그 사이 deploy 가 바뀌었으면 맞추고 규칙 검사 다시(부딪히면 여기서 멈춘다) → 고른 시험 → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되거나 연결이 끊기면 두 번까지 다시) → 차례 넘기기. 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`.
+`deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 규칙 검사와 ruff → 큰 시험 차례 받기 → 그 사이 deploy 가 바뀌었으면 맞추고 규칙 검사 다시(부딪히면 여기서 멈춘다) → 고른 시험 → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되거나 연결이 끊기면 두 번까지 다시) → 차례 넘기기. 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`. 모든 화면에 닿는 파일을 고친 푸시는 큰 시험 차례를 받는 대신 GitHub 에서 먼저 통과시킨다(아래 "모든 화면에 닿는 파일을 고쳤을 때").
 
 가벼운 smoke 는 이 순서로 돈다. 설계서 `docs/specs/2026-12-23-push-faster-2_SPEC.md`(앞선 것 `docs/specs/2026-12-22-push-faster_SPEC.md` · `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`), 결정 `docs/harness/policy/DECISIONS.md` 2026-12-22.
 
 1. **규칙 검사** — 파일 · 함수 길이, 상태 문서 4,000자, 불러오기 규칙. 앱을 켜지 않아 15초쯤이면 끝나고, 걸리면 그 자리에서 멈춘다. 머리에 `# smoke-select: rule-first` 를 단 시험이 여기에 든다.
 2. **앱 켜기 · 디자인 lint · ruff** — 하나라도 걸리면 시험으로 넘어가지 않고 멈춘다. 이 PC 에 깔린 ruff 가 `pyproject.toml` 의 판과 달라도 멈춘다. 문서만 고친 푸시는 앱 켜기와 ruff 를 건너뛴다.
-3. **바뀐 파일에 닿는 시험** — `tools/harness/smoke_select.py` 가 고른다. 파일 이름이나 화면 주소가 나오는 시험을 먼저 찾고, 하나도 없으면 그 파일을 쓰는 소스를 따라 올라가 찾는다. 성능 시험과 저장소 전체를 훑는 시험(훑는 도구를 불러 쓰는 것도)은 늘 돈다. 끝내 닿는 시험을 못 찾은 파일은 이름을 알려 준다.
+3. **바뀐 파일에 닿는 시험** — `tools/harness/smoke_select.py` 가 고른다. 파일 이름이나 화면 주소가 나오는 시험을 먼저 찾고, 하나도 없으면 그 파일을 쓰는 소스를 따라 올라가 찾는다. 데이터베이스(PostgreSQL) 시험도 고른 것은 이 PC 의 시험용 서버에서 함께 돈다(`tools/harness/pg_test_server.py` 가 저절로 켠다. 끄려면 `FOMS_PG_LANE=off`). 성능 시험과 저장소 전체를 훑는 시험(훑는 도구를 불러 쓰는 것도)은 늘 돈다. 끝내 닿는 시험을 못 찾은 파일은 이름을 알려 준다.
 
-앱 시험을 전부 도는 것은 모든 화면에 닿는 파일(models.py · app.py · db.py · run.py · pyproject.toml · uv.lock · pytest 설정 · tests/conftest.py · foms/platform 의 `__init__.py` · `app_factory.py` · `http.py`)이 바뀌었을 때뿐이다. 하네스를 고치면 그 파일과 관계있는 하네스 시험만 돈다. 하네스 시험 전부는 pyproject.toml · uv.lock · pytest 설정 · 공용 conftest 가 바뀌었을 때만 돈다. 시안 비교 도구 시험은 `tools/qa` 를 고쳤을 때만 돈다. 3분 넘게 걸릴 묶음은 하나가 깨지면 거기서 멈춘다(`--maxfail=1`). `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.**
+**모든 화면에 닿는 파일을 고쳤을 때**(2026-12-24, 설계서 `docs/specs/2026-12-23-pc-github-tests_SPEC.md` 2.2)는 `deploy_push.py` 가 GitHub 에서 먼저 통과시킨 뒤 올린다. 따로 할 일은 없다.
+
+1. 규칙 검사 · 앱 켜기 · ruff 를 마치면 올릴 커밋을 임시 브랜치 `deploy-check/…` 에 올린다. GitHub 검사 셋(FOMS CI · Harness CI · FOMS PostgreSQL Lane)이 돈다.
+2. 그동안 PC 는 GitHub 가 못 하는 시험(브라우저를 띄우는 것, 윈도우에서만 도는 것)만 돌린다. 큰 시험 차례는 이때만 쥔다. 어떤 시험인지는 `tools/harness/pc_only_tests.py` 가 시험 소스를 읽고 찾는다.
+3. 셋이 모두 통과하면 다시 맞추고 올린다. 맞추느라 커밋이 바뀌었으면 규칙 검사와 마이그레이션 갈래 검사를 다시 한다.
+4. 깨졌으면 앞 커밋의 결과와 견준다. 전부터 깨져 있던 것뿐이면 그렇게 알리고 올린다. 새로 깨진 것이 있거나 가릴 수 없으면 올리지 않는다.
+
+임시 브랜치는 끝나면 저절로 지운다. 로그인이 풀렸거나, 2분이 지나도 검사가 시작되지 않거나, 15분을 넘기면 PC 에서 전부 돌린다. 늘 PC 에서 돌리려면 `FOMS_GITHUB_FIRST=off`, 한 번만 PC 에서 전부 돌리려면 `FOMS_SMOKE_FULL=1` 을 쓴다. `--dry-run` 이면 규칙 검사까지만 하고 어느 길로 갈지 알린다.
+
+앱 시험을 전부 고르는 것은 모든 화면에 닿는 파일(models.py · app.py · db.py · run.py · pyproject.toml · uv.lock · pytest 설정 · tests/conftest.py · foms/platform 의 `__init__.py` · `app_factory.py` · `http.py`)이 바뀌었을 때뿐이다. 하네스를 고치면 그 파일과 관계있는 하네스 시험만 돈다. 하네스 시험 전부는 pyproject.toml · uv.lock · pytest 설정 · 공용 conftest 가 바뀌었을 때만 돈다. 시안 비교 도구 시험은 `tools/qa` 를 고쳤을 때만 돈다. 3분 넘게 걸릴 묶음은 하나가 깨지면 거기서 멈춘다(`--maxfail=1`). `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.**
 
 같은 PC 에서 큰 시험은 한 번에 하나만 돈다(`tests/_big_run_lock.py`). 온 차례대로 가고, 창에서 따로 돌린 시험은 기다리는 푸시에게 늘 비켜 준다. 고른 파일이 8개 이하면 줄을 서지 않는다. 푸시는 고른 시험을 돌 때부터 올릴 때까지 차례를 쥔다. 30분을 기다렸고 남은 메모리가 넉넉하면(고른 시험 8GB, 전체 13GB) 앞 시험과 함께 시작하고, 60분이 지나면 앞 시험이 멈춘 것으로 보고 시작한다. 시험은 창이 하는 일과 화면에 CPU 를 양보한다. 푸시 시험과 큰 시험은 보통보다 한 칸 아래 순위로, 손으로 돌린 작은 시험은 가장 낮은 순위로 돈다. 푸시에서 맨 먼저 도는 규칙 검사만 보통 순위다.
 
@@ -138,7 +147,7 @@ OneDrive 잠금이 있으면 `TEMP`를 `C:\tmp`로 두고, 그래도 실패하�
 | Pytest 전체(`-Full`) | 전체 스위트, `tests/visual`(브라우저 픽스처 테스트는 conftest 가 skip 처리), `tests/harness` 를 차례로 |
 | Visual regression (`-Visual`) | `tests/visual` Playwright PNG compare (win32 baseline) |
 
-기본 실행 시간: 보통 푸시 **약 3분**, 문서만 고친 푸시 1분 안(2026-12-22 계측, 줄 선 시간 빼고). 모든 화면에 닿는 파일을 고쳐 전체를 돌릴 때는 15분 안팎이다.
+기본 실행 시간: 보통 푸시 **약 3분**, 문서만 고친 푸시 1분 안(2026-12-22 계측, 줄 선 시간 빼고). 모든 화면에 닿는 파일을 고치면 GitHub 를 먼저 거쳐 5~7분으로 어림한다(2026-12-24, 아직 재지 않음). GitHub 를 쓰지 못해 PC 에서 전부 돌리면 15분 안팎이다.
 
 ### 왜 타깃 목록이 없었나 (2026-09-22 — 2026-12-09 에 바뀐 결정은 위 절·DECISIONS.md)
 
@@ -161,6 +170,7 @@ python tools/harness/ci_watch.py
 python tools/harness/ci_watch.py --quick
 ```
 
+- GitHub 검사 셋을 먼저 통과한 커밋이 그대로 `deploy` 에 올라갔으면 셋을 다시 기다리지 않습니다. 성능 검사(perf-gate)와 스테이징 반영만 확인합니다. 명령은 `deploy_push.py` 가 끝에 알려 줍니다.
 - 기본 대상은 **현재 HEAD · `deploy`** 브랜치입니다. production 승격 후에는 `python tools/harness/ci_watch.py HEAD production`.
 - 종료 코드(기본 `--until-final`): **0**=전부 green / **1**=코드 실패(로그 분석 → 근본 수정 → `pre_push_smoke` → 재푸시) / **2**=자동 재실행 발동(내부 재폴링해 0·1로 수렴) / **3**=gh CLI 미설치·미인증(설치·`gh auth login` 후 재시도).
 - **`--quick`(단발 조회)**: 폴링 없이 현재 상태만 1회 조회하고 즉시 종료합니다. **0**=green / **1**=코드 실패 / **3**=gh 불가 / **4**=진행 중(pending 워크플로명·경과 초 출력; perf-gate 자동 재실행을 트리거한 경우도 4, 재실행 중복은 `.ci_watch_rerun_state.json`으로 방지). 반응속도 개선으로 고정 초기 대기(구 30s)를 제거하고 즉시 조회합니다.

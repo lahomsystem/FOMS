@@ -87,7 +87,7 @@ def test_run_with_nothing_picked_does_not_start_pytest(ran, capsys):
 
 def test_run_flag_drops_broad_files_and_returns_the_exit_code(monkeypatch):
     seen: list[bool] = []
-    monkeypatch.setattr(sel, "select", lambda changed, sources, skip_broad: seen.append(skip_broad) or {**result(1), "full": False})
+    monkeypatch.setattr(sel, "select", lambda changed, sources, skip_broad, **_: seen.append(skip_broad) or {**result(1), "full": False})
     monkeypatch.setattr(sel, "run_picked", lambda res: 5)
     assert sel.main(["--run", "--paths", "app.py"]) == 5
     assert seen == [True]

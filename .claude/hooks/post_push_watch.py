@@ -121,8 +121,25 @@ def _push_failed(tool_response) -> bool:
 _PUSH_CI_BRANCHES = ("deploy", "main")
 
 
-def _ci_gate_message(branch: str) -> str:
-    """분기별 ci_watch 실행 안내를 담은 CI-GATE 리마인더 문자열을 만든다(논블로킹)."""
+#: 모든 화면에 닿는 파일을 고친 푸시가 deploy 에 오르기 전에 먼저 도는 임시 브랜치(tools/harness/github_first.py).
+_CHECK_PREFIX = "deploy-check/"
+
+
+def _ci_gate_message(branch: str, checked_sha: str = "") -> str:
+    """분기별 ci_watch 실행 안내를 담은 CI-GATE 리마인더 문자열을 만든다(논블로킹).
+
+    checked_sha = deploy 에 올린 커밋이 임시 브랜치에서 GitHub 검사 셋을 이미 통과한 그 커밋일 때 그 번호
+    (deploy_push.py 만 넘긴다).
+    """
+    if checked_sha:
+        return (
+            f"[CI-GATE] push 감지 ({branch}). 올린 커밋 {checked_sha[:8]} 은 GitHub 검사 셋(FOMS CI · Harness CI · "
+            "FOMS PostgreSQL Lane)을 이미 통과했으니 다시 기다리지 않는다. 남은 것은 둘이다. "
+            f"성능 검사: `gh run list --branch {branch} --commit {checked_sha} --workflow \"perf-gate (staging)\"` 가 "
+            "success 인지 본다(문서만 고친 푸시에는 없다). "
+            "스테이징 반영: `python tools/ops/check_deploy_drift.py` 로 Railway 가 그 커밋을 배포했는지 본다"
+            "(exit 1=누락, 2=판정 불가). 둘 다 기다리며 멈춰 있지 말고 작업을 계속하다가 확인한다."
+        )
     if branch == "production":
         # production 은 push CI 가 없다(PR CI 가 이미 돌았다). 머지 SHA 는 로컬에 없어
         # `ci_watch.py HEAD production` 은 엉뚱한 HEAD 를 보거나 해석에 실패했다(2026-11-02).
@@ -131,6 +148,12 @@ def _ci_gate_message(branch: str) -> str:
             "run_in_background 로 `python tools/ops/check_deploy_drift.py --target production` 을 "
             "1~2분 간격으로 돌려 Railway 반영을 확인하라(도구가 먼저 fetch 한다). "
             "exit 0=일치·진행 중, 1=누락, 2=판정 불가."
+        )
+    if branch.startswith(_CHECK_PREFIX):
+        return (
+            f"[CI-GATE] push 감지 ({branch}). deploy 에 올리기 전에 확인하는 임시 브랜치라 GitHub 검사 셋이 돌고 "
+            f"Railway 배포는 없다. `python tools/harness/ci_watch.py HEAD {branch} --quick` 로 결과를 보고, "
+            f"다 봤으면 `git push origin --delete {branch}` 로 지운다."
         )
     if branch not in _PUSH_CI_BRANCHES:
         return (
