@@ -4,8 +4,8 @@
 
 {% block styles %}
 {{ super() }}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/complete-order-btn.css') }}?v=20260923a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/self-measurement-dashboard-mobile.css') }}?v=20261218a">
+<link rel="stylesheet" href="{{ asset_url('css/measurement/complete-order-btn.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/measurement/self-measurement-dashboard-mobile.css') }}">
 <style>
     @keyframes pulse-bg {
         0% { background: linear-gradient(135deg, var(--pastel-blue-dark) 0%, var(--pastel-blue) 100%); }
@@ -1400,12 +1400,12 @@ function restoreMemoStates() {
     });
 }
 </script>
-<script src="{{ url_for('static', filename='js/measurement/complete-order-btn.js') }}?v=20260921a" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/drawing-transfer-btn.js') }}?v=20260921a" defer></script>
+<script src="{{ asset_url('js/measurement/complete-order-btn.js') }}" defer></script>
+<script src="{{ asset_url('js/measurement/drawing-transfer-btn.js') }}" defer></script>
 {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
    하나라도 빠지면 재시도가 무음으로 실패한다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-reason-sheet.css') }}?v=20261122t">
-<script src="{{ url_for('static', filename='js/foms/foms-reason-sheet.js') }}?v=20260921a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/foms-admin-override.js') }}?v=20261215a" defer></script>
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
 {% endblock %} 

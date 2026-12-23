@@ -1,25 +1,25 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}
 {% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/shipment-dashboard-columns.css') }}?v=20261201s">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/shipment-dashboard-columns.css') }}">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-tablet-day-strip.css') }}?v=20261122w">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">
 {# 태블릿 가로 하루치 출고표(시공자 묶음 카드 · 이름판) — 코호트 문지기 안에서만 그린다. 이 파샬은 온전한 페이지와 셸 조각이 함께 싣는다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/tablet-day-sheet.css') }}?v=20261211a">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/tablet-day-sheet.css') }}">
 {# PC(마우스 · 992px 이상) 출고 표 안쪽 카드 모양 · 이름판(설계서 2026-11-23-pc-shipment-card-table) — PC 문지기 안에서만 그린다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208b">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-card-table.css') }}?v=20261211a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-ship-sheet.css') }}?v=20261123a">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-load-pick.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/pc-card-table.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/pc-ship-sheet.css') }}">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-load-split.css') }}">{% endif %}
 {# 별도 시공(설계서 2026-12-03-separate-install-count §8 · §8.1) — 날짜 숫자 '별도 n' · 맨 끝 '별도 시공' 묶음 · 종류 배지 · 폰 카드 테두리.
    온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261204a">{% if ship_ready_col|default(false) or ship_phone|default(none) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/ready-badge.css') }}?v=20261203b">{% endif %}{% if ship_phone|default(none) %}{# 폰 새 화면(③ 하루 출고표 · 세부 창) — 스위치 켠 사람의 폰만 #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/phone-schedule.css') }}?v=20261223a"><link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-inspect-viewer.css') }}?v=20261223a">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/separate-install.css') }}">{% if ship_ready_col|default(false) or ship_phone|default(none) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/ready-badge.css') }}">{% endif %}{% if ship_phone|default(none) %}{# 폰 새 화면(③ 하루 출고표 · 세부 창) — 스위치 켠 사람의 폰만 #}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/phone-schedule.css') }}"><link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">{% endif %}
 {#- 시공팀 휴무 신청(설계서 2026-12-17-installer-dayoff-and-notices §1, 시안 ③ ④) — 받아 주기 · 안 됨은 정책 SHIPMENT_REFERENCE
     (관리자 · 매니저, 출고팀 STAFF)와 같은 사람에게만 단추를 그린다. 건수는 화면이 열린 뒤 static/js/shipment/dayoff-admin.js 가 받아 온다. -#}
 {%- set _dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
     and ((current_user.role or '')|upper in ['ADMIN', 'MANAGER'] or ((current_user.role or '')|upper == 'STAFF' and (current_user.team or '')|upper == 'SHIPMENT'))) -%}
-{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261219a">{% endif %}
+{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-dayoff.css') }}">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -449,7 +449,7 @@
           </div>
           {% endif %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261223a">
+            <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/dashboard-table-extras.css') }}">
             <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
               <colgroup>
                 <col data-col-key="detail">
@@ -926,10 +926,10 @@
   <div id="shipment-dashboard-config" class="d-none" data-can-edit="{{ 'true' if can_edit_shipment and not shipment_freelancer_view else 'false' }}" data-selected-date="{{ selected_date|default('', true)|e }}"></div>
   {# 지도 모듈은 shipment-dashboard.js 보다 먼저(defer 는 문서 순서 유지) — 실제 호출은 클릭 시점이라
      순서 의존은 없지만, 프래그먼트 경로에서도 함께 실려야 지도 버튼이 죽지 않는다. #}
-  <script src="{{ url_for('static', filename='js/common/foms-schedule-map.js') }}?v=20260730g" defer></script>
-  <script src="{{ url_for('static', filename='js/shipment/shipment-dashboard.js') }}?v=20261202b" defer></script>
+  <script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer></script>
+  <script src="{{ asset_url('js/shipment/shipment-dashboard.js') }}" defer></script>
   {# 출고 지도 단추 · AS 내용 창 · AS 순서(2026-12-08) — 문서 위임 + 싱글턴이라 스왑 재실행이 무해하다. #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-as-note.js') }}?v=20261208a" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/shipment-as-note.js') }}" defer></script>
   {# 시공일 변경 [확인](ack) 클라이언트 — 여기(dashboard_main)에 두는 이유: 인접
      dashboard_scripts.html 은 entry 1개만 두는 자리라 거기 얹으면 perf_scan 의
      fragment-multi-script 가 deploy veto 를 낸다. 이 블록은 같은
@@ -937,22 +937,22 @@
      가드(__FOMS_SHIPMENT_CHANGE_ALERT_BOUND)라 스왑 재실행이 무해하다(G1 defer · G4).
      파일 전체가 그 가드 뒤라 두 번째부터는 하는 일이 없다 — data-foms-run-once 로 셸이 다시 넣지도 않게 한다(2026-11-18). #}
   {# 알림 짚기 도우미(깜빡인 뒤 남는 옅은 테두리 · 재시공 묶음 줄 고르기) — 아래 change-alert 가 부른다. 문서 위임 + 싱글턴(G4). #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-focus-mark.js') }}?v=20261219a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-change-alert.js') }}?v=20261218b" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/shipment-focus-mark.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/shipment-change-alert.js') }}" defer></script>
   {% if ship_phone|default(none) %}{# 최종 검수 사진 크게 보기(설계서 2026-12-23) — 폰 세부 창. 문서 위임 + 싱글턴. #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/common/inspect-photo-viewer.js') }}?v=20261223a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/common/inspect-photo-open.js') }}?v=20261223a" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
   {% endif %}
   {# ADMIN-OVERRIDE-01 C8: 시트 include 와 두 스크립트는 반드시 세트다(하나라도 빠지면 재시도가 무음으로 실패).
      예전엔 shipment/layout.html(온전한 페이지 셸)에만 있어 다른 탭에서 스왑으로 들어오면 태블릿 시트의 보류 · 수정 제작
      사유 창이 안 떴다(2026-11-18). 온전한 페이지와 셸 조각이 함께 싣는 이 파샬로 옮겼다. 두 파일 모두 문서 위임 +
      싱글턴이라 data-foms-run-once 로 문서당 한 번만 실행한다(dashboard_scripts.html 은 entry 1개 자리 — perf_scan). #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/foms-reason-sheet.js') }}?v=20260921a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/foms-admin-override.js') }}?v=20261215a" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
   {% if _dayoff_admin %}{# 시공팀 휴무 신청 — 머리 단추 · 폰 노란 줄 · 신청 목록 · 안 됨 창(시안 ③ ④). 문서 위임 + 싱글턴 가드라 문서당 한 번만 싣는다. #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin-views.js') }}?v=20261218a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin.js') }}?v=20261218a" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin-views.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>
   {% endif %}
   {% endif %}
 </div><!-- end erp-pro -->

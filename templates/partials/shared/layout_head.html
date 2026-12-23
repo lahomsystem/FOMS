@@ -293,10 +293,10 @@
     })();
     </script>
     <title>하우드 ERP</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v='20260902h') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset_url('favicon.svg') }}">
     <link rel="icon" type="image/png" href="{{ url_for('favicon', v='20260902h') }}">
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/foms-icon-192.png', v='20260902h') }}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icons/foms-icon-180.png', v='20260902h') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('icons/foms-icon-192.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('icons/foms-icon-180.png') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json', v='20260902h') }}">
     <meta name="application-name" content="FOMS">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -320,15 +320,15 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/style-pro-max.css') }}?v=20261223a">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-theme-toggle.css') }}?v=20260626a">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-ui-zoom.css') }}?v=20261219a">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/style-pro-max.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-theme-toggle.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-ui-zoom.css') }}">
     {# P0-07 토큰(--foms-*)은 아래 erp-pro 번들 링크 바로 앞 이 한 줄로만 싣는다(2026-10-02). 예전엔
        erp-pro/01-intro-tokens.css 가 무버전 @import 로 한 번 더 받아(URL 이 달라 이중 다운로드)
        erp-pro 첫 규칙 앞에 다시 깔았다 — 이 자리가 그 순서를 그대로 잇는다. 핀은 WAM 레이아웃과 같은 값. #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-tokens.css') }}?v=20260915a">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
     <!-- ERP Pro Dashboard Styles (Modern SaaS Design System) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/erp-pro.css') }}?v=20261223a">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/erp-pro.css') }}">
     {# Order edit (/edit/<id>) joins the erp-mobile-v2 shell cohort (see orders/layout.html),
        so it must load the same mobile shell CSS bundle that styles the foms header + surfaces.
        공지사항(/notices)도 같은 셸이라 같은 묶음을 싣는다 — orders/layout.html 의 _erp_mobile_v2_surface 와 짝(11-11). #}
@@ -358,14 +358,14 @@
       }
     </style>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-mobile-surfaces.css') }}?v=20261223a">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-mobile-surfaces.css') }}">
     {% endif %}
     {# 태블릿 T2 융합 레이어는 셸 변형과 직교 — erp_mobile_v2_enabled 게이트로 로드(별도 번들).
        surfaces 와 별도 <link>·surfaces 직후 위치라 v2 캐스케이드 순변화 0.
        /wdcalculator 추가(2026-07-12 목업 v5 정합): 전역 레일 CSS(foms-tablet-rail.css)가
        계산기 페이지에서도 로드되도록 게이트에 포함한다. #}
     {% if erp_mobile_v2_enabled and (request.path.startswith('/erp') or request.endpoint in ('order_edit.edit_order', 'notices_web.notice_list') or request.path.startswith('/wdcalculator')) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-tablet-bundle.css') }}?v=20261223a">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-bundle.css') }}">
     {% endif %}
     {# 모바일 v2 서피스 광폭(≥992) 숨김 — 셸-독립 정본(2026-07-13 누출 봉합).
        원 소유 hide 규칙이 담긴 foms-shell.css 는 /erp·주문 수정 경로에서만 @import 되므로,
@@ -374,27 +374,27 @@
        게이트는 erp_mobile_v2_enabled 만 — 경로 무제한이라 모바일-v2 바디가 렌더될 수 있는 모든
        페이지에서 로드된다(별도 <link>·자체 ?v 캐시키). cf. AS 카메라바·주문 대시보드 동일 패턴. #}
     {% if erp_mobile_v2_enabled %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-mobile-v2-surfaces-hide.css') }}?v=20260713a">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-mobile-v2-surfaces-hide.css') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/foms/photo-capture.css') }}?v=20260529a">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-sticky-action-bar.css') }}?v=20260614a">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-mobile-select.css') }}?v=20261109f">
+    <link rel="stylesheet" href="{{ asset_url('css/foms/photo-capture.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-sticky-action-bar.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-select.css') }}">
     {# 알림 센터 시트 전역 스타일 — 시트 partial 이 layout_scripts 에서 전 페이지
        include 되므로 CSS 도 셸 변형 무관 전역 로드(SSOT, foms-shell.css 에서 이관). #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-notification-center.css') }}?v=20261222a">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-notification-center.css') }}">
     {# ORDER-REASON-00: 사유 시트/배너는 PC·태블릿·모바일 모두에서 뜬다 — 전역 로드. #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-change-reason.css') }}?v=20260813a">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-change-reason.css') }}">
     {# 판매채널 출처 마크 — 대시보드 밖(전체 주문 목록 `/` · 실측 `/erp/measurement`)에도
        나가므로 전역 로드다. `orders/partials/dashboard_styles.html` 의 같은 링크는
        그대로 둔다: URL·핀이 같아 브라우저가 한 번만 받고, 대시보드 프래그먼트가
        head 없이 주입되는 경로의 보험이다. CSS 를 고치면 두 핀을 함께 올린다. #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-channel-mark.css') }}?v=20261031a">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-channel-mark.css') }}">
     {%- if graft_cells_any() %}{# 접목판 분홍 칸(설계서 2026-11-14-foms-graft 6절) — 칸 스위치가 하나라도 전역으로 켜졌을 때만 #}
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-graft-cells.css') }}">
     {%- endif %}
     <!-- Flatpickr (다중 실측일/시공일 선택) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-flatpickr-theme.css') }}?v=20261123a">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-flatpickr-theme.css') }}">
     <style>
         .skip-link {
             position: absolute;
@@ -667,11 +667,11 @@
        onConnect/onErpNotification 이 부를 때 window.FOMSUrgentAlert 가 이미 있다.
        standalone 화면(도면 마법사·실측 지도)은 자기 템플릿에서 같은 파일을 싣는다 — 핀을 함께 올린다. #}
     {% if current_user %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-urgent-alert.css') }}?v=20261217a">
-    <script src="{{ url_for('static', filename='js/foms/urgent-sound.js') }}?v=20261210a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/foms-urgent-keytrap.js') }}?v=20261217a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/foms-urgent-alert.js') }}?v=20261217b" defer></script>
-    <script src="{{ url_for('static', filename='js/erp-sub-nav-sticky.js') }}?v=20261109a" defer></script>
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
+    <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    <script src="{{ asset_url('js/erp-sub-nav-sticky.js') }}" defer></script>
     {% endif %}
     <!-- 전역 Socket.IO 초기화 (서버가 Socket.IO 제공 시 로드. 로컬 socketio.run / 원격 gunicorn gevent) -->
     {% if current_user and (not request.endpoint or (request.endpoint != 'admin' and not

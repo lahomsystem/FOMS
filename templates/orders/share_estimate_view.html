@@ -12,8 +12,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>계약서 확인</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/orders/foms-share-view.css') }}?v=20260831d">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/orders/foms-share-contract.css') }}?v=20260901a">
+  <link rel="stylesheet" href="{{ asset_url('css/orders/foms-share-view.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/orders/foms-share-contract.css') }}">
 </head>
 <body class="foms-share-view foms-share-est">
   {# 직원용 열람 기록 재현(SHARE-HIST-00). 고객 경로는 history_meta 를 넘기지 않으므로
@@ -40,6 +40,6 @@
   <main class="foms-share-view__main">
     {% include 'orders/partials/share_estimate_body.html' %}
   </main>
-  <script src="{{ url_for('static', filename='js/orders/share-contract.js') }}?v=20260831c" defer></script>
+  <script src="{{ asset_url('js/orders/share-contract.js') }}" defer></script>
 </body>
 </html>

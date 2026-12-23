@@ -3,10 +3,10 @@
 {% block title %}지방 주문 관리 대시보드{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/regional-missing-orders.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/measurement/regional-missing-orders.css') }}">
 {{ super() }}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/complete-order-btn.css') }}?v=20260923a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/regional-dashboard-mobile.css') }}?v=20261218d">
+<link rel="stylesheet" href="{{ asset_url('css/measurement/complete-order-btn.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/measurement/regional-dashboard-mobile.css') }}">
 <style>
     @keyframes pulse-bg {
         0% { background: linear-gradient(135deg, var(--pastel-red-dark) 0%, var(--pastel-red) 100%); }
@@ -2213,19 +2213,19 @@ function toggleCompletedConstructionType(type) {
 {% block scripts %}
 {% include "orders/partials/erp_stage_override_modal.html" %}
 <script>window.MY_ROLE = {{ (current_user.role if current_user is defined and current_user else '')|tojson }};</script>
-<script src="{{ url_for('static', filename='js/orders/erp-stage-override.js') }}?v=20261216d" defer></script>
-<script src="{{ url_for('static', filename='js/runtime/save-image.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/regional-shipping-export.js') }}?v=20261223b" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/complete-order-btn.js') }}?v=20260921a" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/drawing-transfer-btn.js') }}?v=20260921a" defer></script>
+<script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>
+<script src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>
+<script src="{{ asset_url('js/measurement/regional-shipping-export.js') }}" defer></script>
+<script src="{{ asset_url('js/measurement/complete-order-btn.js') }}" defer></script>
+<script src="{{ asset_url('js/measurement/drawing-transfer-btn.js') }}" defer></script>
 {% from 'measurement/partials/regional_share_status.html' import regional_share_modal %}{{ regional_share_modal() }}
-<script src="{{ url_for('static', filename='js/measurement/regional-share-status.js') }}?v=20261206a" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/regional-jumpbar.js') }}?v=20260807a" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/regional-mobile-cards.js') }}?v=20261218b" defer></script>
+<script src="{{ asset_url('js/measurement/regional-share-status.js') }}" defer></script>
+<script src="{{ asset_url('js/measurement/regional-jumpbar.js') }}" defer></script>
+<script src="{{ asset_url('js/measurement/regional-mobile-cards.js') }}" defer></script>
 {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
    하나라도 빠지면 재시도가 무음으로 실패한다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-reason-sheet.css') }}?v=20261122t">
-<script src="{{ url_for('static', filename='js/foms/foms-reason-sheet.js') }}?v=20260921a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/foms-admin-override.js') }}?v=20261215a" defer></script>
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
 {% endblock %}

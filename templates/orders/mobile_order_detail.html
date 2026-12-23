@@ -1,9 +1,9 @@
 {% extends "orders/layout.html" %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-order-timeline.css') }}?v=20261109f">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">
 {# MOBILE-DELETE-01: surfaces 번들 로드 여부와 무관하게 이 페이지가 직접 싣는다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-mobile-delete.css') }}?v=20261109f">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -17,9 +17,9 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/foms/attachment-preview-zoom.js') }}?v=20260914a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/mobile-detail-attachments.js') }}?v=20260630b" defer></script>
-<script src="{{ url_for('static', filename='js/foms/mobile-detail-products.js') }}?v=20260617a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/mobile-detail-quest.js') }}?v=20260611a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/mobile-detail-delete.js') }}?v=20260922a" defer></script>
+<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-attachments.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-products.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-quest.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-detail-delete.js') }}" defer></script>
 {% endblock %}

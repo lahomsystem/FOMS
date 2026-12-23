@@ -10,14 +10,14 @@
 
   {# 토큰(--foms-*)은 erp-pro 번들 바로 앞 링크로 싣는다 — erp-pro/01-intro-tokens.css 의 @import 를
      걷어낸 뒤(2026-10-02) 이 줄이 없으면 이 화면에서 토큰이 빠진다. 핀은 layout_head.html 과 같은 값. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-tokens.css') }}?v=20260915a">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/erp-pro.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/channel/tokens.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/channel/base.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/channel/layout.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/channel/components.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/channel/order-detail.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/channel/attachments-modal.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/foundation/erp-pro.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/base.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/layout.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/components.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/order-detail.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/attachments-modal.css') }}">
   {% block head_assets %}{% endblock %}
 </head>
 <body
@@ -77,10 +77,10 @@
     </script>
   {% endblock %}
 
-  <script defer src="{{ url_for('static', filename='js/channel/core.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='js/channel/telemetry.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='js/channel/attachments.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='js/channel/order-detail.js') }}"></script>
+  <script defer src="{{ asset_url('js/channel/core.js') }}"></script>
+  <script defer src="{{ asset_url('js/channel/telemetry.js') }}"></script>
+  <script defer src="{{ asset_url('js/channel/attachments.js') }}"></script>
+  <script defer src="{{ asset_url('js/channel/order-detail.js') }}"></script>
   {% block page_scripts %}{% endblock %}
 </body>
 </html>

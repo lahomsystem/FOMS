@@ -96,7 +96,7 @@
      표식만 남긴다 — 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다
      (판정 feature_flags.wants_mobile_width_surfaces, 표식 mobile_surface_omitted_marker.html). #}
   {# 넘김 배지 CSS 는 PC 표 · 휴대폰 카드가 함께 쓴다 — 분기 밖에서 한 번만 부른다. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/handover-badge.css') }}?v=20261216a">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/handover-badge.css') }}">
   {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
   <section class="foms-shell-body foms-drawing-mobile-dashboard" aria-label="도면 작업 큐">
     {% include 'drawing/partials/drawing_mobile_controls.html' %}
@@ -171,8 +171,8 @@
     <div class="card-body foms-drawing-legacy-table">
       {%- if production_tab %}
       {#- '생산 중' 칸 줄 모양(설계서 2026-11-25 §2-1, D3) · 공장 칩 — 다른 칸 · 기본 목록은 싣지 않는다 #}
-      <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">
-      <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-factory-chip.css') }}?v=20261124b">
+      <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-fix.css') }}">
+      <link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
       {%- endif %}
       {% if rows %}
       <!-- 일괄 작업 플로팅 바 -->
@@ -480,5 +480,5 @@
   </div>
 </div>
 
-<script src="{{ url_for('static', filename='js/drawing/workbench-dashboard.js') }}?v=20261215a" defer></script>
+<script src="{{ asset_url('js/drawing/workbench-dashboard.js') }}" defer></script>
 {% if drawing_request_drawer_on %}{% include 'drawing/partials/workbench_request_drawer.html' %}{% endif %}

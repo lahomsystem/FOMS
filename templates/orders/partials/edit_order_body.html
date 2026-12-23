@@ -618,7 +618,7 @@
                         });
                     })();
                     </script>
-                    <script src="{{ url_for('static', filename='js/orders/erp-order-cohort.js') }}?v=20260724a" defer></script>
+                    <script src="{{ asset_url('js/orders/erp-order-cohort.js') }}" defer></script>
                     {% include 'partials/shared/foms_attachment_preview_modal.html' %}
                     {% else %}
                     {% include "orders/partials/erp_order_tab.html" %}
@@ -634,7 +634,7 @@
                             <div class="text-muted small" data-role="placeholder">탭을 열면 변경 이력을 불러옵니다.</div>
                         </div>
                     </div>
-                    <script src="{{ url_for('static', filename='js/orders/order-change-history.js') }}?v=20260821b" defer></script>
+                    <script src="{{ asset_url('js/orders/order-change-history.js') }}" defer></script>
                 </div>
             </div>
         </div>

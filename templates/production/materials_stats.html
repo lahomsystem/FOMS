@@ -3,7 +3,7 @@
    숫자는 foms-production-materials-stats.js 가 API(/api/production/materials/stats)로 읽고 그린다. 인라인 style · script 없음. #}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/materials-stats.css') }}?v=20261219a">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/production/materials-stats.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -55,6 +55,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/production/foms-production-lang.js') }}?v=20261209a" defer></script>
-<script src="{{ url_for('static', filename='js/production/foms-production-materials-stats.js') }}?v=20261219a" defer></script>
+<script src="{{ asset_url('js/production/foms-production-lang.js') }}" defer></script>
+<script src="{{ asset_url('js/production/foms-production-materials-stats.js') }}" defer></script>
 {% endblock %}

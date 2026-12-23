@@ -8,8 +8,8 @@
     </div>
   </div>
   <p class="text-muted small mb-3">출고 대시보드와 주문 화면에서 쓰는 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자·발주사)을 관리합니다.</p>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261221a">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261219a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-worker-calendar.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-dayoff.css') }}">
 
   <ul class="nav nav-tabs mb-3" id="shipmentSettingsTabs" role="tablist">
     <li class="nav-item" role="presentation">
@@ -504,5 +504,5 @@
 })();
 </script>
 {#- 시공팀 휴무 신청(받아 주기 · 안 됨 · 달력 노랑) — 셸 조각으로 다시 들어와도 문서당 한 번만 싣는다. -#}
-<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin-views.js') }}?v=20261218a" defer></script>
-<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin.js') }}?v=20261218a" defer></script>
+<script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin-views.js') }}" defer></script>
+<script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>

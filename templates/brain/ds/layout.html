@@ -10,9 +10,9 @@
       공지 확인 창(사용자 결정 11절 #7 — 다음 ERP 화면까지 미루지 않고 여기서도 뜬다) · 화면 크기(같은 저장 값 — ds-shell.js).
       싣지 않는 것: Bootstrap · erp-pro.css · 전역 메뉴 · layout_scripts.html(전역 꾸러미). 인라인 스크립트 · 스타일 없음. -#}
   {% include "partials/shared/csrf_bootstrap.html" %}
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v='20260902h') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ asset_url('favicon.svg') }}">
   <link rel="icon" type="image/png" href="{{ url_for('favicon', v='20260902h') }}">
-  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icons/foms-icon-180.png', v='20260902h') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('icons/foms-icon-180.png') }}">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json', v='20260902h') }}">
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-ui-zoom.css') }}">
   <link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/foms-ds.css') }}">
@@ -26,7 +26,7 @@
   {#- 긴급(P0) 빨간 창 — layout_head.html 과 같은 CSS 주소 · 같은 손 핀(같은 주소라 브라우저가 한 벌만 받는다). 핀을 올릴 때는 두 곳을
       같이 — 시험(tests/domains/test_brain_ds_shell.py)이 두 값을 견준다(점검 2차 w6-13). 스크립트는 회사 지식 화면 규칙(defer +
       asset_url)으로 싣는다. -#}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-urgent-alert.css') }}?v=20261217a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
   <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
   <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
   <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>

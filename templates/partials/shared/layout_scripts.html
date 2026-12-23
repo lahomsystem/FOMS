@@ -60,65 +60,65 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js" defer integrity="sha384-w76AqPfDkMBDXo30jS1Sgez6pr3x5MlQ1ZAGC+nuZB+EYdgRZgiwxhTBTkF7CXvN" crossorigin="anonymous"></script>
-    <script src="{{ url_for('static', filename='js/foms/photo-capture.js') }}?v=20260810a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/notification-write.js') }}?v=20260704a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/visual-viewport.js') }}?v=20261109a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/theme.js') }}?v=20261029a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/ui-zoom.js') }}?v=20261109a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/font-scale.js') }}?v=20261109h" defer></script>
+    <script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/visual-viewport.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/theme.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/ui-zoom.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/font-scale.js') }}" defer></script>
 {# SW subject 통지용 구성: 현재 로그인 사용자 id 를 sync.js 가 읽어 SW 에 postMessage 한다
    → SW 가 subject 변경(전환/재로그인/로그아웃) 시 API 캐시를 purge(공유 기기 PII 잔존 0).
    비로그인=빈 값. #}
 <div id="foms-sw-config" data-foms-subject="{{ current_user.id if current_user else '' }}" hidden></div>
 {# SW 등록 SSOT(window.fomsRegisterServiceWorker) — a2hs-prompt / mobile-push 가 경유하므로
    그 스크립트들보다 먼저 전역 로드한다(defer 실행 순서로 helper 선정의 보장). #}
-<script src="{{ url_for('static', filename='js/foms/sync.js') }}?v=20260724a" defer></script>
+<script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
 {# 알림 센터 SSOT: PC topnav·모바일 셸·태블릿 레일 공통 시트 + defer JS (layout 1회 include). #}
 {% if current_user %}
 {% include 'partials/shared/erp_mobile_notification_panel.html' %}
-<script src="{{ url_for('static', filename='js/foms/mobile-notification.js') }}?v=20261222b" defer></script>
+<script src="{{ asset_url('js/foms/mobile-notification.js') }}" defer></script>
 {# 공지 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚는다. mobile-notification.js 뒤에 싣는다. #}
-<script src="{{ url_for('static', filename='js/foms/mobile-notification-focus.js') }}?v=20261218b" defer></script>
+<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>
 {# 긴급 호출 공용 창: 맨 위 줄 ⚡(PC·모바일)·도면·주문 화면 공통(SPEC 2026-10-01). #}
 {% include 'partials/shared/urgent_call.html' %}
-<script src="{{ url_for('static', filename='js/foms/urgent-call-order.js') }}?v=20261001a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/urgent-call.js') }}?v=20261218a" defer></script>
+<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>
 {# 도면 수정 요청 확인창(ACTION-REQUIRED). 종 배지로는 놓쳐서 90일 21건 중 8건이 미독이었다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-drawing-alert.css') }}?v=20261109a">
-<script src="{{ url_for('static', filename='js/foms/foms-drawing-alert.js') }}?v=20261217a" defer></script>
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
+<script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
 {# FOMS 공지 창(가운데 흰 창, 확인으로만 닫힘) · 메뉴 안 읽음 수 — 긴급 빨간 창과 다른 것. 설계서 2026-11-02-foms-notices §5. #}
 {% include 'partials/shared/notice_popup.html' %}
 <script type="module" src="{{ asset_url('dist/overlay-fab.js') }}"></script>
 {# 당일 실측 확인창 재조회는 영업(MEASURE 표기 포함)만 — 수신자 규칙 recipients.expand_team_codes('SALES'). #}
 {% set _alert_sync_target = ((current_user.team or '')|string|trim|upper) in ('SALES', 'MEASURE') %}
-<script src="{{ url_for('static', filename='js/foms/foms-alert-sync.js') }}?v=20260923a" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>
-<script src="{{ url_for('static', filename='js/foms/mobile-push.js') }}?v=20260923a" defer></script>
+<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>
+<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>
 {% endif %}
 {# PWA service worker 등록(전 페이지, 데스크톱 포함) — 데스크톱 full page load의 css/js
    재검증을 SW staticCacheFirst가 흡수하도록 전역 로드. A2HS 설치 배너는 스크립트 내부
    [data-erp-mobile-shell] 게이트로 모바일 shell 한정 유지(동작 무변경). #}
-<script src="{{ url_for('static', filename='js/foms/a2hs-prompt.js') }}?v=20260704b" defer></script>
-<script src="{{ url_for('static', filename='js/components/foms-mobile-select.js') }}?v=20260824a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/fragment-loader.js') }}?v=20261109a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/tablet-side-sheet.js') }}?v=20261127p" defer></script>
-<script src="{{ url_for('static', filename='js/foms/tablet-density-toggle.js') }}?v=20260713a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/tablet-measure-form.js') }}?v=20261221b" defer></script>
+<script src="{{ asset_url('js/foms/a2hs-prompt.js') }}" defer></script>
+<script src="{{ asset_url('js/components/foms-mobile-select.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/fragment-loader.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/tablet-side-sheet.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/tablet-density-toggle.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/tablet-measure-form.js') }}" defer></script>
 {# 알림톡 발송 흔적 칩: ERP 주문(PC·모바일)과 태블릿 실측 폼이 같이 쓴다. 태블릿 대시보드는
    셸 변형에 따라 페이지 스크립트 블록이 통째로 빠지는 경로가 있어 전역 1곳에서 싣는다. #}
-<script src="{{ url_for('static', filename='js/orders/erp-alimtalk-trace.js') }}?v=20261019a" defer></script>
+<script src="{{ asset_url('js/orders/erp-alimtalk-trace.js') }}" defer></script>
 {# ORDER-REASON-00: 저장 경로는 전 셸 공통이라 사유 표면도 전역이다(ERP 번들에도 실리지만 모듈이 이중 실행을 막는다). #}
-<script src="{{ url_for('static', filename='js/orders/order-change-reason.js') }}?v=20260814a" defer></script>
-<script src="{{ url_for('static', filename='js/orders/order-delete-reason.js') }}?v=20260814a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/tablet-measurement.js') }}?v=20260720a" defer></script>
+<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>
+<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/tablet-measurement.js') }}" defer></script>
 {% if flag_rum_baseline %}
-<script src="{{ url_for('static', filename='js/foms/rum-baseline.js') }}?v=20261021a" defer></script>
+<script src="{{ asset_url('js/foms/rum-baseline.js') }}" defer></script>
 {# 폰 스크롤 멈춤 기록(사장님 12-14 '위아래 스크롤 안됨') — 밀었는데 안 움직인 순간의 잠금 표시만 STUCK 한 줄로. #}
-<script src="{{ url_for('static', filename='js/foms/scroll-stuck-probe.js') }}?v=20261220a" defer></script>
+<script src="{{ asset_url('js/foms/scroll-stuck-probe.js') }}" defer></script>
 {% endif %}
     <!-- Custom JS -->
-    <script src="{{ url_for('static', filename='js/runtime/script.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/runtime/upload-progress.js') }}?v=20261218b" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/as-kind-toggle.js') }}?v=20261217a" defer></script>
+    <script src="{{ asset_url('js/runtime/script.js') }}" defer></script>
+    <script src="{{ asset_url('js/runtime/upload-progress.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/as-kind-toggle.js') }}" defer></script>
 
     <!-- 도면 뷰어 전역 JavaScript -->
     <script>
@@ -1661,10 +1661,10 @@
        (static/js/runtime/foms-release-watch.js · foms/services/common/release_watch.py). 값이 비면 스크립트가 아무것도 안 한다. #}
     <script src="{{ asset_url('js/runtime/foms-release-watch.js') }}" data-foms-release="{{ foms_release_id() }}" defer></script>
     <script src="{{ asset_url('js/foms/partner-order-filter.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/global-nav-runtime.js') }}" defer></script>
+    <script src="{{ asset_url('js/global-nav-runtime.js') }}" defer></script>
     {# nav 수집 뱃지 숫자는 렌더 뒤에 채운다 — 서버에서 세면 워크벤치 코호트 콜드에
        약 400ms 가 첫 화면 앞에 붙는다(2026-09-11 실측). #}
-    <script src="{{ url_for('static', filename='js/foms/foms-nav-triage-badge.js') }}?v=20260928a" defer></script>
+    <script src="{{ asset_url('js/foms/foms-nav-triage-badge.js') }}" defer></script>
     {%- if graft_cells_any() %}{# 접목판 분홍 칸 채우기(설계서 2026-11-14-foms-graft 6절) — 칸 스위치가 하나라도 전역으로 켜졌을 때만 #}
     <script src="{{ asset_url('js/foms/graft-cells.js') }}" defer></script>
     {%- endif %}
@@ -1679,12 +1679,12 @@
 {#- 생산 쓰기 팀(관리자 · 생산팀): 생산 첫 화면 50초 하트비트를 받는다(erp-shell.js productionIsWorkScreen, 11-22). -#}
 {% set _foms_production_work_attr = ' data-foms-production-work="1"'|safe if (current_user and production_work_user()) else '' %}
 {% if request.path.startswith('/erp/') %}
-    <script src="{{ url_for('static', filename='js/foms/erp-mine-only.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/erp-quest-approve.js') }}?v=20260930b" defer></script>
-    <script src="{{ url_for('static', filename='js/runtime/erp-shell.js') }}?v=20261219a"{{ _foms_prefetch_allow_attr }}{{ _foms_production_work_attr }} defer></script>
-    <script src="{{ url_for('static', filename='js/orders/erp-dashboard-entry.js') }}?v=20261219a" defer></script>
+    <script src="{{ asset_url('js/foms/erp-mine-only.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>
+    <script src="{{ asset_url('js/runtime/erp-shell.js') }}"{{ _foms_prefetch_allow_attr }}{{ _foms_production_work_attr }} defer></script>
+    <script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
     {# 주문·생산·시공 상세 펼침의 제품 여러 건 목록+상세 공용 도우미. 조각(fragment)에 두면 탭 전환마다 다시 읽혀 여기서 한 번만 싣는다. #}
-    <script src="{{ url_for('static', filename='js/foms/order-items-md.js') }}?v=20260929a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/draft_resume.js') }}?v=20261116a" defer></script>
+    <script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>
     {% endif %}
 {{ mark('shell_scripts') }}

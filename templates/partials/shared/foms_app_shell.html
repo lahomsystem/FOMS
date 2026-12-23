@@ -1,7 +1,7 @@
 {# C01: FOMS app shell — single mobile chrome entry (mockup shell-header + bottom nav) #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-order-timeline.css') }}?v=20261109f">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-sync-badge.css') }}?v=20261109f">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-qr-scan.css') }}?v=20261109f">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-sync-badge.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-qr-scan.css') }}">
 <div
   class="foms-app-shell erp-mobile-shell-chrome"
   data-foms-app-shell
@@ -13,23 +13,23 @@
   {% include 'partials/shared/erp_mobile_early_tap.html' %}
   {% include 'partials/shared/htmx_layout.html' %}
   {% include 'partials/shared/foms_p2_surface_bundle.html' %}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/search.js') }}?v=20261213a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/kv-copy.js') }}?v=20260701a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/mobile-queue-scroll.js') }}?v=20260701a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/mobile-queue-focus.js') }}?v=20260913a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/mobile-tower.js') }}?v=20261108a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/mobile-tower-colors.js') }}?v=20261015a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/runtime/erp-mobile-shell.js') }}?v=20261116a" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/foms-order-timeline-sheet.js') }}?v=20260713b" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/search.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/kv-copy.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-scroll.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-queue-focus.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower-colors.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/runtime/erp-mobile-shell.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-order-timeline-sheet.js') }}" defer></script>
   {# B7: 공용 쓰기 래퍼 + sync 배지 컨트롤러(fomsWriteFetch / fomsSyncPendingCount). #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/foms-write.js') }}?v=20260725a" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-write.js') }}" defer></script>
   {# B4: QR 스캔 진입(BarcodeDetector 지원 시 버튼 노출, 카메라는 클릭 시 lazy 시작). #}
-  <script data-foms-run-once src="{{ url_for('static', filename='js/foms/foms-qr-scan.js') }}?v=20261002a" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-qr-scan.js') }}" defer></script>
   {# 시공팀 휴무 신청(설계서 2026-12-17-installer-dayoff-and-notices §1) — 시공팀만 싣는다. 창 → 목록 순서. #}
   {% if _construction_only %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-dayoff.css') }}?v=20261219a">
-  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/dayoff-sheet.js') }}?v=20261218c" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/dayoff-mine.js') }}?v=20261217b" defer></script>
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-dayoff.css') }}">
+  <script data-foms-run-once src="{{ asset_url('js/construction/dayoff-sheet.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/construction/dayoff-mine.js') }}" defer></script>
   {% endif %}
 </div>
 {# Fixed overlays: must NOT live under .erp-mobile-shell-chrome (display:contents) or

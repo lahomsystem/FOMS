@@ -4,7 +4,7 @@
    고치는 사람(can_edit)만 새 자재 폼 · 입력 · 단추가 나온다(보기만 하는 사람은 글자만). 인라인 style · script 없음. #}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/materials-admin.css') }}?v=20261219a">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/production/materials-admin.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -63,7 +63,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/production/foms-production-materials-admin-api.js') }}?v=20261217a" defer></script>
-<script src="{{ url_for('static', filename='js/production/foms-production-materials-admin-view.js') }}?v=20261217a" defer></script>
-<script src="{{ url_for('static', filename='js/production/foms-production-materials-admin.js') }}?v=20261217a" defer></script>
+<script src="{{ asset_url('js/production/foms-production-materials-admin-api.js') }}" defer></script>
+<script src="{{ asset_url('js/production/foms-production-materials-admin-view.js') }}" defer></script>
+<script src="{{ asset_url('js/production/foms-production-materials-admin.js') }}" defer></script>
 {% endblock %}

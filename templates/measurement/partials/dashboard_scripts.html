@@ -1,6 +1,5 @@
-{% set measurement_js_v = '20261223c' %}
 {# 실측 대시보드 JS는 measurement-entry.js 가 한꺼번에 받고 순서대로 실행 (fragment 재실행 시 스크립트 이중 실행 방지) #}
-<script src="{{ url_for('static', filename='js/measurement/measurement-entry.js') }}?v={{ measurement_js_v }}" defer></script>
+<script src="{{ asset_url('js/measurement/measurement-entry.js') }}" defer></script>
 <script>
   (function () {
     // 동행 전달 [전달 완료] 핸들러(스펙 §6.2)를 문서당 1회만 싣는다.
@@ -11,7 +10,7 @@
     if (window.__fomsMeasurementSalesDeliveryLoading) return;
     window.__fomsMeasurementSalesDeliveryLoading = true;
     var script = document.createElement('script');
-    script.src = '/static/js/measurement/measurement-sales-delivery.js?v=20261216a';
+    script.src = '{{ asset_url('js/measurement/measurement-sales-delivery.js') }}';
     script.defer = true;
     document.head.appendChild(script);
   })();

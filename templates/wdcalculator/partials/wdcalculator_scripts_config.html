@@ -4,16 +4,16 @@
     var wdNotesCategories = {{ notes_categories|default([])|tojson|safe }} || [];
     var notesCategories = wdNotesCategories || [];
     window.WD_CALCULATOR_CHUNK_URLS = [
-        "{{ url_for('static', filename='js/wdcalculator/shared.js') }}?v=20261109a",
-        "{{ url_for('static', filename='js/wdcalculator/unsaved-exit-guard.js') }}?v=20260416wdc2",
-        "{{ url_for('static', filename='js/wdcalculator/layout-sync-wiring.js') }}?v=20260416wdc2",
-        "{{ url_for('static', filename='js/wdcalculator/composition.js') }}?v=20260416wdc2",
-        "{{ url_for('static', filename='js/wdcalculator/estimate-lifecycle.js') }}?v=20261211a",
-        "{{ url_for('static', filename='js/wdcalculator/spec-width-eval.js') }}?v=20260617a",
-        "{{ url_for('static', filename='js/wdcalculator/primary-form.js') }}?v=20260805a",
-        "{{ url_for('static', filename='js/wdcalculator/pricing-core.js') }}?v=20261211b",
-        "{{ url_for('static', filename='js/wdcalculator/category-picker.js') }}?v=20261109a",
-        "{{ url_for('static', filename='js/wdcalculator/multi-add-picker.js') }}?v=20260615a"
+        "{{ asset_url('js/wdcalculator/shared.js') }}",
+        "{{ asset_url('js/wdcalculator/unsaved-exit-guard.js') }}",
+        "{{ asset_url('js/wdcalculator/layout-sync-wiring.js') }}",
+        "{{ asset_url('js/wdcalculator/composition.js') }}",
+        "{{ asset_url('js/wdcalculator/estimate-lifecycle.js') }}",
+        "{{ asset_url('js/wdcalculator/spec-width-eval.js') }}",
+        "{{ asset_url('js/wdcalculator/primary-form.js') }}",
+        "{{ asset_url('js/wdcalculator/pricing-core.js') }}",
+        "{{ asset_url('js/wdcalculator/category-picker.js') }}",
+        "{{ asset_url('js/wdcalculator/multi-add-picker.js') }}"
     ];
     window.WdCalculatorEntry = window.WdCalculatorEntry || {
         _callbacks: [],
@@ -26,4 +26,4 @@
         }
     };
 </script>
-<script src="{{ url_for('static', filename='js/wdcalculator/wdcalculator-entry.js') }}?v=20260707a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/wdcalculator-entry.js') }}" defer></script>

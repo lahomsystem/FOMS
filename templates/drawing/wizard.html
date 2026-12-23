@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>도면 마법사 — 주문 #{{ order.id }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard.css') }}?v=20261223a">
-  {% if wizard_ui == 'v2' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-v2.css') }}?v=20261103a">{% endif %}
-  {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-as.css') }}?v=20261112a">{% endif %}
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/wizard.css') }}">
+  {% if wizard_ui == 'v2' %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/wizard-v2.css') }}">{% endif %}
+  {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/wizard-as.css') }}">{% endif %}
   {#- 장의 공장(설계서 2026-11-23 §8-5) — 2공장 시트가 없고 고를 수도 없으면 안 싣는다(화면 그대로, 빈 줄도 안 남김). -#}
-  {% if wizard_config.factory %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261222b">{% endif %}
-  {% if wizard_config.save_send.hotfix_stage %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">{% endif %}
-  {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}{% if not wizard_config.factory %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261222b">{% endif %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/hotfix-factory-pick.css') }}?v=20261222a">{% endif %}
+  {% if wizard_config.factory %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/sheet-factory.css') }}">{% endif %}
+  {% if wizard_config.save_send.hotfix_stage %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-fix.css') }}">{% endif %}
+  {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}{% if not wizard_config.factory %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/sheet-factory.css') }}">{% endif %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/hotfix-factory-pick.css') }}">{% endif %}
   {# 도면 수정 요청 확인창 — 마법사는 공용 상단바(벨·배지·소켓)를 쓰지 않는 standalone 이라
      도면팀이 가장 오래 머무는 화면이 알림 사각지대였다(2026-09-11 실측: 수정 요청 21건 중
      8건 미독). 상단바 전체를 들이면 캔버스 단축키와 충돌하므로 확인창과 소켓만 싣는다. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-drawing-alert.css') }}?v=20261109a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
   {# 긴급 알림 빨간 창(SPEC 2026-10-02 urgent-alert-everywhere) — 마법사에서도 긴급 멘션·공지를 띄운다. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-urgent-alert.css') }}?v=20261217a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
     {# WRITE-GUARD-01: 이 문서는 layout_head 를 상속하지 않는 standalone 이라 CSRF 배선을
        직접 include 해야 한다. 빠지면 마법사의 모든 mutation(저장·이미지 업로드·실측 사진
        삽입)이 403 invalid_csrf_token 이 된다. #}
@@ -739,75 +739,75 @@
   </div>
 
   <script id="drawing-wizard-config" type="application/json">{{ wizard_config|tojson }}</script>
-  <script src="{{ url_for('static', filename='vendor/konva.min.js') }}?v=20260706b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-ai.js') }}?v=20261028a" data-head-url="{{ url_for('static', filename='js/drawing/part-head.json') }}?v=h1-20261022" defer></script>
+  <script src="{{ asset_url('vendor/konva.min.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-ai.js') }}" data-head-url="{{ asset_url('js/drawing/part-head.json') }}" defer></script>
   {# 그림 종류 기억(실시간 학습) — 사람이 고른 종류를 서버에 남기고 비슷한 그림이 따른다(설계서 2026-10-26-drawing-part-memory-spec). wizard.js 보다 먼저. #}
-  <script src="{{ url_for('static', filename='js/drawing/part-memory.js') }}?v=20261027b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-pack.js') }}?v=20261025b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-layout.js') }}?v=20261028a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-split.js') }}?v=20261025c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-textsize.js') }}?v=20261025a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-arrange.js') }}?v=20261025c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-pair.js') }}?v=20261025a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-badge-spot.js') }}?v=20261025c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-status.js') }}?v=20261027f" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/part-badges.js') }}?v=20261027a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/bom-calc.js') }}?v=20261025c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/bom-rules.js') }}?v=20261025b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/bom-rules-dialog.js') }}?v=20261025c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/bom-results.js') }}?v=20261027d" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/bom-form.js') }}?v=20261027d" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/bom-panel.js') }}?v=20261027d" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/save-status.js') }}?v=20261103a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/sheet-ids.js') }}?v=20261026a" defer></script>
+  <script src="{{ asset_url('js/drawing/part-memory.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-pack.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-layout.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-split.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-textsize.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-arrange.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-pair.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-badge-spot.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-status.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/part-badges.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/bom-calc.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/bom-rules.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/bom-rules-dialog.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/bom-results.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/bom-form.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/bom-panel.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/save-status.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/sheet-ids.js') }}" defer></script>
   {# AI 도면팀원 검수 메모 — [저장] 때 시트를 읽어 확실한 것만 메모한다(설계서 2026-10-27-drawing-ai-teammate-spec A1). wizard.js 보다 먼저. #}
-  <script src="{{ url_for('static', filename='js/drawing/review-memo.js') }}?v=20261027c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/review-card.js') }}?v=20261027c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard-chrome.js') }}?v=20261025b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard-toast.js') }}?v=20261025b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard-appbar.js') }}?v=20261025c" defer></script>
+  <script src="{{ asset_url('js/drawing/review-memo.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/review-card.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard-chrome.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard-toast.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard-appbar.js') }}" defer></script>
   {# 줄여 그린 그림 고운 필터(Chrome · Edge) — 그림 노드 sceneFunc. 2026-10-28 '컴퍼넌트를 줄이면 화질이 떨어진다'. #}
-  <script src="{{ url_for('static', filename='js/drawing/image-smooth.js') }}?v=20261028b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/zoom-sharp.js') }}?v=20261028a" defer></script>
+  <script src="{{ asset_url('js/drawing/image-smooth.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/zoom-sharp.js') }}" defer></script>
   {# 그림 없는 빈 시트 판정 — wizard.js 일괄 저장 · save-send.js 가 쓴다(설계서 2026-12-16-blank-drawing-sheets). 둘보다 먼저. #}
-  <script src="{{ url_for('static', filename='js/drawing/blank-sheet.js') }}?v=20261216a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard.js') }}?v=20261216b" defer></script>
+  <script src="{{ asset_url('js/drawing/blank-sheet.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard.js') }}" defer></script>
   {# 완료 주문 AS 도면 — 탭 표시·AS 시트 만들기·도장(설계서 2026-11-11-as-drawing-after-completion §4.3). #}
-  {% if wizard_config.as_drawing %}<script src="{{ url_for('static', filename='js/drawing/as-room-push.js') }}?v=20261111a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard-as.js') }}?v=20261112a" defer></script>{% endif %}
+  {% if wizard_config.as_drawing %}<script src="{{ asset_url('js/drawing/as-room-push.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard-as.js') }}" defer></script>{% endif %}
   {#- 장의 공장 — 탭 앞 2공장 표시 · 도구 줄 공장 지정(설계서 2026-11-23 §8-5). 고르면 API 로 바로 저장한다. -#}
-  {% if wizard_config.factory %}{% if wizard_config.factory.can_set %}<script src="{{ url_for('static', filename='js/drawing/sheet-factory.js') }}?v=20261124a" defer></script>
-  {% endif %}<script src="{{ url_for('static', filename='js/drawing/wizard-factory.js') }}?v=20261125a" defer></script>{% endif %}
-  {% if wizard_config.save_send.hotfix_stage %}<script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>{% endif %}
-  {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}<script src="{{ url_for('static', filename='js/drawing/hotfix-factory-pick.js') }}?v=20261222c" defer></script>{% endif %}
-  <script src="{{ url_for('static', filename='js/drawing/save-send.js') }}?v=20261222b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/image-crop.js') }}?v=20261103a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard-ui-switch.js') }}?v=20261026a" defer></script>
+  {% if wizard_config.factory %}{% if wizard_config.factory.can_set %}<script src="{{ asset_url('js/drawing/sheet-factory.js') }}" defer></script>
+  {% endif %}<script src="{{ asset_url('js/drawing/wizard-factory.js') }}" defer></script>{% endif %}
+  {% if wizard_config.save_send.hotfix_stage %}<script src="{{ asset_url('js/drawing/drawing-fix-send.js') }}" defer></script>{% endif %}
+  {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}<script src="{{ asset_url('js/drawing/hotfix-factory-pick.js') }}" defer></script>{% endif %}
+  <script src="{{ asset_url('js/drawing/save-send.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/image-crop.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard-ui-switch.js') }}" defer></script>
   {% if wizard_ui == 'v2' %}
   {# V2 칸 자동 배치 화면 — 설계서 docs/plans/2026-10-26-drawing-wizard-v2-spec.md. v2-shell.js 가 마지막(나머지를 잇는다). #}
-  <script src="{{ url_for('static', filename='js/drawing/v2-slots.js') }}?v=20261028c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-pack.js') }}?v=20261103a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-hero.js') }}?v=20261029b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-fill.js') }}?v=20261029a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-layout.js') }}?v=20261103a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-plan.js') }}?v=20261103a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-paper.js') }}?v=20261028a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-notes.js') }}?v=20261028a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-text.js') }}?v=20261028c" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-check.js') }}?v=20261028a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-left.js') }}?v=20261028a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-size.js') }}?v=20261028a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-right.js') }}?v=20261028e" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-chrome.js') }}?v=20261028e" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/v2-shell.js') }}?v=20261103b" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-slots.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-pack.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-hero.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-fill.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-layout.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-plan.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-paper.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-notes.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-text.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-check.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-left.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-size.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-right.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-chrome.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/v2-shell.js') }}" defer></script>
   {% endif %}
   {# 수정 요청 확인창 배선: 소켓 → 확인창. write helper 는 ack POST 의 same-origin 헤더용. #}
   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
-  <script src="{{ url_for('static', filename='js/foms/notification-write.js') }}?v=20260704a" defer></script>
-  <script src="{{ url_for('static', filename='js/foms/foms-drawing-alert.js') }}?v=20261217a" defer></script>
-  <script src="{{ url_for('static', filename='js/foms/urgent-sound.js') }}?v=20261210a" defer></script>
-  <script src="{{ url_for('static', filename='js/foms/foms-urgent-keytrap.js') }}?v=20261217a" defer></script>
-  <script src="{{ url_for('static', filename='js/foms/foms-urgent-alert.js') }}?v=20261217b" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard-alert-bridge.js') }}?v=20261002a" defer></script>
+  <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+  <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
+  <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+  <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+  <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+  <script src="{{ asset_url('js/drawing/wizard-alert-bridge.js') }}" defer></script>
 </body>
 </html>

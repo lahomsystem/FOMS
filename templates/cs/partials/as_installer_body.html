@@ -1,7 +1,7 @@
 {# AS 담당 기사님 폰 AS 탭 — 시안 docs/design/mockups/mobile-as-installer-tab.html 10판
    (목록 376~567행 · 판정 창 928~942행). 목록 줄은 /api/as/installer-board 값으로 as-installer-board.js 가 그린다.
    상세는 /erp/as/installer-detail/<id> 조각(as_installer_detail.html). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-installer.css') }}?v=20261222a">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-installer.css') }}">
 <div class="erp-pro erp-mobile-shell erp-as-installer" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
      data-asi-root data-asi-board="{{ board|tojson|forceescape }}">
   {% if erp_mobile_v2_enabled %}{% include 'partials/shared/erp_mobile_shell.html' %}{% endif %}
@@ -56,7 +56,7 @@
     </div>
   </div>
 </div>
-<script src="{{ url_for('static', filename='js/foms/as-photo-input.js') }}?v=20261217a" defer data-foms-run-once="as-photo-input"></script>
-<script src="{{ url_for('static', filename='js/cs/as-installer-board.js') }}?v=20261217c" defer data-foms-run-once="as-installer-board"></script>
-<script src="{{ url_for('static', filename='js/cs/as-installer-detail.js') }}?v=20261217c" defer data-foms-run-once="as-installer-detail"></script>
-<script src="{{ url_for('static', filename='js/cs/as-installer-verdict.js') }}?v=20261217c" defer data-foms-run-once="as-installer-verdict"></script>
+<script src="{{ asset_url('js/foms/as-photo-input.js') }}" defer data-foms-run-once="as-photo-input"></script>
+<script src="{{ asset_url('js/cs/as-installer-board.js') }}" defer data-foms-run-once="as-installer-board"></script>
+<script src="{{ asset_url('js/cs/as-installer-detail.js') }}" defer data-foms-run-once="as-installer-detail"></script>
+<script src="{{ asset_url('js/cs/as-installer-verdict.js') }}" defer data-foms-run-once="as-installer-verdict"></script>

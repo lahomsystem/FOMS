@@ -3,18 +3,18 @@
     겉틀 .foms-prod-page 안에 pp-view pp-view--pen 을 두어 생산 펜 화면과 같은 색 · 모양을 받는다. 장 목록은 GET /api/orders/<id>/final-pen.
     인라인 style · 인라인 script 없음 — 제어는 맨 아래에서 받는 static/js/drawing/foms-drawing-final-pen.js(펜 엔진 · 확대 JS · CSS 는 처음 누를 때). -#}
 <div class="dw-fp-host" data-dw-final-pen data-order-id="{{ order.id }}" hidden
-  data-css-parts="{{ url_for('static', filename='css/contexts/production/parts.css') }}?v=20261223d"
-  data-css-pen="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261221a"
-  data-js-live="{{ url_for('static', filename='js/production/foms-production-pen-live.js') }}?v=20261210a"
-  data-js-erase="{{ url_for('static', filename='js/production/foms-production-pen-erase.js') }}?v=20261222a"
-  data-js-white="{{ url_for('static', filename='js/production/foms-production-pen-white.js') }}?v=20261223a"
-  data-js-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261220w"
-  data-js-touch="{{ url_for('static', filename='js/production/foms-production-pen-touch.js') }}?v=20261217b"
-  data-js-mag="{{ url_for('static', filename='js/production/foms-production-pen-mag.js') }}?v=20261220w"
-  data-js-mag-fwd="{{ url_for('static', filename='js/production/foms-production-pen-mag-fwd.js') }}?v=20261220w"
-  data-js-native="{{ url_for('static', filename='js/production/foms-production-pen-native.js') }}?v=20261220w"
-  data-js-zoom="{{ url_for('static', filename='js/drawing/foms-drawing-final-pen-zoom.js') }}?v=20261219a"
-  data-js-note="{{ url_for('static', filename='js/drawing/foms-drawing-final-pen-note.js') }}?v=20261221a">
+  data-css-parts="{{ asset_url('css/contexts/production/parts.css') }}"
+  data-css-pen="{{ asset_url('css/contexts/production/pen-record.css') }}"
+  data-js-live="{{ asset_url('js/production/foms-production-pen-live.js') }}"
+  data-js-erase="{{ asset_url('js/production/foms-production-pen-erase.js') }}"
+  data-js-white="{{ asset_url('js/production/foms-production-pen-white.js') }}"
+  data-js-ink="{{ asset_url('js/production/foms-production-pen-ink.js') }}"
+  data-js-touch="{{ asset_url('js/production/foms-production-pen-touch.js') }}"
+  data-js-mag="{{ asset_url('js/production/foms-production-pen-mag.js') }}"
+  data-js-mag-fwd="{{ asset_url('js/production/foms-production-pen-mag-fwd.js') }}"
+  data-js-native="{{ asset_url('js/production/foms-production-pen-native.js') }}"
+  data-js-zoom="{{ asset_url('js/drawing/foms-drawing-final-pen-zoom.js') }}"
+  data-js-note="{{ asset_url('js/drawing/foms-drawing-final-pen-note.js') }}">
 <div class="foms-prod-page">
 <div class="pp-view pp-view--pen is-pen-edit" role="dialog" aria-modal="true" aria-label="최종 도면 확인" data-pp-viewer>
   <header class="pp-pbar" data-pp-pbar>
@@ -55,4 +55,4 @@
 </div>
 </div>
 </div>
-<script src="{{ url_for('static', filename='js/drawing/foms-drawing-final-pen.js') }}?v=20261222a" defer></script>
+<script src="{{ asset_url('js/drawing/foms-drawing-final-pen.js') }}" defer></script>

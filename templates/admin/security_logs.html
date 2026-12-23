@@ -3,7 +3,7 @@
 {% block title %}보안 로그{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/admin/audit-tables.css') }}?v=20261223a">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/admin/audit-tables.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -219,6 +219,6 @@
 
 {% block scripts %}
 {# 헤더 경계를 끌어 컬럼 폭 조절(런타임은 대시보드들과 공용). 넓은 화면에서만 켜진다. #}
-<script src="{{ url_for('static', filename='js/runtime/column-resizer.js') }}?v=20260615a" defer></script>
-<script src="{{ url_for('static', filename='js/admin/audit-table-columns.js') }}?v=20260810b" defer></script>
+<script src="{{ asset_url('js/runtime/column-resizer.js') }}" defer></script>
+<script src="{{ asset_url('js/admin/audit-table-columns.js') }}" defer></script>
 {% endblock %}

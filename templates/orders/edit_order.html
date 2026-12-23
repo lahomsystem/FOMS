@@ -1,12 +1,12 @@
 {% extends "orders/layout.html" %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders/erp-wdc-split.css') }}?v=20261109a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders/erp-edit-embedded.css') }}?v=20260821a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders/erp-construction-only.css') }}?v=20261104a">
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-edit-embedded.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-construction-only.css') }}">
 {% if flag_inline %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-product-item.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-inline-edit.css') }}?v=20261219a">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-inline-edit.css') }}">
 {% endif %}
 {% endblock %}
 {% block content %}

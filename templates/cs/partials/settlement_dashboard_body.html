@@ -17,18 +17,18 @@
    탭으로 가른다. 새 메뉴도 새 URL 도 만들지 않는다. 탭 1 은 기존 화면을 **그대로** 옮긴 것이다.
    숨은 pane 은 `clientWidth === 0` 이라 그 사이에 그린 차트는 폴백 폭(400px)으로 눌린다 —
    재렌더 책임은 `dashboard.js` 의 `activateTab()` 에 있다(실측 수치까지 그쪽 주석에 있다). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-dashboard.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-operations.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-products.css') }}?v=20261223a">
-{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-channel.css') }}?v=20261223a">{% endif %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-commission.css') }}?v=20261208cd">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-panel.css') }}?v=20261222mn1">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-dialogs.css') }}?v=20261209ip6">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-issues.css') }}?v=20261217ip1">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-charts.css') }}?v=20261209ip6">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-settings.css') }}?v=20261222hd1">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-remake.css') }}?v=20261216rmk2">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-operations.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-products.css') }}">
+{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-channel.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-dialogs.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-issues.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-charts.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-settings.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">
 <div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -518,57 +518,57 @@
     <div class="s-tt" id="foms-settle-tooltip" role="tooltip"></div>
   </div>
 </div>
-<script src="{{ url_for('static', filename='js/settlement/dashboard.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/operations.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-core.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-cards.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-charts.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-quality.js') }}?v=20261223a" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products.js') }}?v=20261223a" defer></script>
-{% if can_view_channel_settlement %}<script src="{{ url_for('static', filename='js/settlement/channel.js') }}?v=20261223a" defer></script>{% endif %}
-<script src="{{ url_for('static', filename='js/settlement/commission-core.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission-table.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission-edit.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission-deduct.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission-close.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission-closing-detail.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission-peek.js') }}?v=20261208cd" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/commission.js') }}?v=20261208cd" defer></script>
+<script src="{{ asset_url('js/settlement/dashboard.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/operations.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-cards.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-charts.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-quality.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products.js') }}" defer></script>
+{% if can_view_channel_settlement %}<script src="{{ asset_url('js/settlement/channel.js') }}" defer></script>{% endif %}
+<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-edit.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-deduct.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-closing-detail.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-peek.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>
 {# 설치 시공비 탭 — 조각 12개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-num.js') }}?v=20261217ip1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-core.js') }}?v=20261219fx1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-rules.js') }}?v=20261222hd1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings.js') }}?v=20261221ac1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-regions.js') }}?v=20261217rg1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-extra.js') }}?v=20261221ac1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-phone.js') }}?v=20261222hd1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-extra.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-override.js') }}?v=20261221fr1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues-fix.js') }}?v=20261217ip1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues-fix2.js') }}?v=20261215ip7" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues-region.js') }}?v=20261217rg1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues.js') }}?v=20261217url1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-edited.js') }}?v=20261221eb1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-picks.js') }}?v=20261221eb1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-as.js') }}?v=20261221eb1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-pending.js') }}?v=20261215ip5" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-cells.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-check.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-inquiry.js') }}?v=20261219iq2" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-advance.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-manual.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-close.js') }}?v=20261219fx2" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-footbar.js') }}?v=20261219ip8" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-statement-img.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-adjust.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-charts.js') }}?v=20261222mn1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-filters.js') }}?v=20261209ip6" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-kpis.js') }}?v=20261209ip6" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-rows.js') }}?v=20261222mn1" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-rules.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-regions.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-extra.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-phone.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-extra.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-override.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-fix.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-fix2.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-region.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-edited.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-picks.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-as.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-pending.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-cells.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-check.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-inquiry.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-advance.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-manual.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-footbar.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-statement-img.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-adjust.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-charts.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-filters.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-kpis.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-rows.js') }}" defer></script>
 {# 재시공 줄은 detail-cells · adjust · close 의 함수를 감싸므로 rows 다음, 진입점 table 앞에 싣는다. #}
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail-remake.js') }}?v=20261217ip1" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-remake.js') }}" defer></script>
 {# 화면 상태를 주소에 담는다(F5 · 주문 화면 갔다 오기) — url 은 진입점 table 앞, 탭 주소는 맨 끝에 싣는다. #}
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-url.js') }}?v=20261219iq1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261217url1" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/settlement-url-state.js') }}?v=20261217url1" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-url.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-table.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/settlement-url-state.js') }}" defer></script>

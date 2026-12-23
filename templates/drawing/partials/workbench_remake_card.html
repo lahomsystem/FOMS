@@ -1,7 +1,7 @@
 {# 재시공 접수 카드 — 설계서 docs/specs/2026-12-16-remake-one-item_SPEC.md §6, 시안 DrawingQueue.dc.html 25-54줄.
    값은 workbench_board.remake_card_view(스위치가 꺼지면 None → 이 조각을 그리지 않는다).
    두 단추 동작은 static/js/drawing/workbench-remake.js(POST /api/orders/<id>/remake/decide). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-remake.css') }}?v=20261221r">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-remake.css') }}">
 {% set rm = remake %}
 <section class="rmk-wrap" id="rmk-card" aria-label="재시공 접수"
   data-order-id="{{ order.id }}" data-fix-reason="{{ rm.fix_reason }}"
@@ -44,4 +44,4 @@
     <div class="rmk-side-text">[이 장 도면 고치기]를 누르면 평소 도면 창이 열리고, 고친 장만 확정해 공장으로 넘깁니다. 고객 컨펌은 다시 받지 않습니다.</div>
   </aside>
 </section>
-<script src="{{ url_for('static', filename='js/drawing/workbench-remake.js') }}?v=20261216r" defer></script>
+<script src="{{ asset_url('js/drawing/workbench-remake.js') }}" defer></script>

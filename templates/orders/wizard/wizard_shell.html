@@ -4,11 +4,11 @@
 {# foms 컴포넌트 기본 스타일(.foms-input/.foms-select/.foms-btn). /add는 /erp 경로가
    아니라 layout_head의 foms-mobile-surfaces 번들 조건을 타지 않으므로 직접 로드한다.
    누락 시 입력이 네이티브 기본형으로 렌더되어 plain·가로 오버플로 발생. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-buttons.css') }}?v=20260608a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-form-field.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-wizard.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-product-item.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/foms/photo-capture.css') }}?v=20260531b">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-buttons.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-form-field.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-wizard.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foms/photo-capture.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -78,22 +78,22 @@
 </script>
 {% include 'partials/shared/alpine_layout.html' %}
 {% include 'partials/shared/foms_alpine_toast.html' %}
-<script src="{{ url_for('static', filename='js/foms/haptic.js') }}?v=20260530a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/voice-input.js') }}?v=20261002a" defer></script>
+<script src="{{ asset_url('js/foms/haptic.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/voice-input.js') }}" defer></script>
 {% if flag_offline_sw %}
-<script src="{{ url_for('static', filename='js/foms/sync.js') }}?v=20260724a" defer></script>
+<script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
 {% endif %}
-<script src="{{ url_for('static', filename='js/foms/draft.js') }}?v=20261026b" defer></script>
-<script src="{{ url_for('static', filename='js/foms/photo-capture.js') }}?v=20260531b" defer></script>
-<script src="{{ url_for('static', filename='js/foms/product-item.js') }}?v=20260915j" defer></script>
-<script src="{{ url_for('static', filename='js/foms/attachment-preview-zoom.js') }}?v=20260914a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/erp-attachment-preview-open.js') }}?v=20260914a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/wizard-attachments.js') }}?v=20261218a" defer></script>
+<script src="{{ asset_url('js/foms/draft.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/erp-attachment-preview-open.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/wizard-attachments.js') }}" defer></script>
 <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
-<script src="{{ url_for('static', filename='js/wdcalculator/spec-width-eval.js') }}?v=20260617a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/wizard-enrich.js') }}?v=20260608c" defer></script>
-<script src="{{ url_for('static', filename='js/foms/wizard.js') }}?v=20261027b" defer></script>
-<script src="{{ url_for('static', filename='js/foms/wizard-send.js') }}?v=20261027a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/wizard-same-customer.js') }}?v=20261223a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/spec-width-eval.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/wizard-enrich.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/wizard.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/wizard-send.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/wizard-same-customer.js') }}" defer></script>
 {% endblock %}
 

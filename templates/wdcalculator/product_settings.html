@@ -131,7 +131,7 @@
         .wdcalc-mobile-card-table .btn { min-height: 44px; }
     }
 </style>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/product-settings-mobile.css') }}?v=20261109f">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/product-settings-mobile.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -659,14 +659,14 @@
 {{ (spec_field_presets|default({}))|tojson }}
 </script>
 
-<script src="{{ url_for('static', filename='js/wdcalculator/product-settings.js') }}?v=20261216a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/product-settings.js') }}" defer></script>
 {% if current_user and current_user.role == 'ADMIN' %}
-<script src="{{ url_for('static', filename='js/wdcalculator/product-missing.js') }}?v=20261216a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/product-missing.js') }}" defer></script>
 {% endif %}
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/wdcalculator/product-settings-mobile.js') }}?v=20260607a" defer></script>
-<script src="{{ url_for('static', filename='js/wdcalculator/spec-presets-settings.js') }}?v=20260623a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/product-settings-mobile.js') }}" defer></script>
+<script src="{{ asset_url('js/wdcalculator/spec-presets-settings.js') }}" defer></script>
 {% endblock %}
 

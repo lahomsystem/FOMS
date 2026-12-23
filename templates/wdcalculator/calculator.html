@@ -5,14 +5,14 @@
 {% block styles %}
 {{ super() }}
 {% include 'wdcalculator/partials/wdcalculator_styles.html' %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/wd-line.css') }}?v=20260723a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/mobile.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/builder.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/category-picker.css') }}?v=20261109f">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/multi-add-picker.css') }}?v=20261109f">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wdcalculator/tablet-skin.css') }}?v=20261223a">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/wd-line.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/mobile.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/builder.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/tablet-skin.css') }}">
 {% if request.args.get('embedded') == '1' %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders/erp-wdc-split.css') }}?v=20261109a">
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
 {% endif %}
 {# 태블릿 v2 FOUC 근본 제거: defer 스킨 빌드 전 PC 마크업 플래시 차단(파싱 시점 선제 은닉).
    fail-open 은 tablet-skin.css @keyframes wdc2-failopen(3s) — 스킨 JS 사망 시 자동 복귀. #}
@@ -32,10 +32,10 @@
 {% include 'wdcalculator/partials/wdcalculator_body.html' %}
 {% include 'wdcalculator/partials/wdcalculator_scripts_config.html' %}
 {% include 'wdcalculator/partials/wdcalculator_scripts.html' %}
-<script src="{{ url_for('static', filename='js/wdcalculator/tablet-skin.js') }}?v=20260716g" defer></script>
+<script src="{{ asset_url('js/wdcalculator/tablet-skin.js') }}" defer></script>
 {% if request.args.get('embedded') == '1' %}
-<script src="{{ url_for('static', filename='js/wdcalculator/embedded-shell.js') }}?v=20260624a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/embedded-shell.js') }}" defer></script>
 {% else %}
-<script src="{{ url_for('static', filename='js/wdcalculator/mobile-enhance.js') }}?v=20260723a" defer></script>
+<script src="{{ asset_url('js/wdcalculator/mobile-enhance.js') }}" defer></script>
 {% endif %}
 {% endblock %}

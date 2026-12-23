@@ -1319,13 +1319,13 @@
     </style>
     <!-- 모바일/태블릿 세로 스킨(바텀시트·컴팩트 팝업·상세 풀시트). 위 인라인 <style> 뒤에
          로드돼야 동일 특이성 규칙에서 이긴다 — 링크 순서 변경 금지. -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/map-mobile.css') }}?v=20260720a">
+    <link rel="stylesheet" href="{{ asset_url('css/measurement/map-mobile.css') }}">
     <!-- T15d: AS 카드 인라인 확장이 ver7 회차 차트 fragment 를 끼워 넣는다 — 칩 색은
          foms-as-timeline.css, 차트 골격은 foms-as-round-chart.css 소유(대시보드와 동일 SSOT). -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-timeline.css') }}?v=20261216a">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-round-chart.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
     <!-- 긴급 알림 빨간 창(SPEC 2026-10-02 urgent-alert-everywhere) — standalone 지도에서도 띄운다. -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-urgent-alert.css') }}?v=20261217a">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
 </head>
 
 <body>
@@ -1549,20 +1549,20 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" defer integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
-    <script src="{{ url_for('static', filename='js/runtime/common_utils.js') }}?v=20260327" defer></script>
+    <script src="{{ asset_url('js/runtime/common_utils.js') }}" defer></script>
     <!-- 카카오 지도 클라이언트 렌더 모듈 (defer: DOMContentLoaded 전에 정의 완료) -->
-    <script src="{{ url_for('static', filename='js/measurement/map-view-kakao.js') }}?v=20261208a" defer></script>
+    <script src="{{ asset_url('js/measurement/map-view-kakao.js') }}" defer></script>
     <!-- 모바일 바텀시트/상세 풀시트 컨트롤러. defer 라 아래 인라인 스크립트(파싱 중 실행)가
          전역(loadOrderDetail 등)을 정의한 뒤에 실행된다 — 감싸기 전제. -->
-    <script src="{{ url_for('static', filename='js/measurement/map-mobile-sheet.js') }}?v=20260720a" defer></script>
+    <script src="{{ asset_url('js/measurement/map-mobile-sheet.js') }}" defer></script>
     <!-- 긴급 알림 배선: 소켓 → 빨간 창. 이 화면은 원래 소켓이 없다. G1/G2: 전부 defer(렌더 비차단).
          write helper 는 확인(ack) POST 의 same-origin 헤더용. -->
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
-    <script src="{{ url_for('static', filename='js/foms/notification-write.js') }}?v=20260704a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/urgent-sound.js') }}?v=20261210a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/foms-urgent-keytrap.js') }}?v=20261217a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/foms-urgent-alert.js') }}?v=20261217b" defer></script>
-    <script src="{{ url_for('static', filename='js/measurement/map-urgent-bridge.js') }}?v=20261002a" defer></script>
+    <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    <script src="{{ asset_url('js/measurement/map-urgent-bridge.js') }}" defer></script>
 
     <script>
         let currentOrders = [];

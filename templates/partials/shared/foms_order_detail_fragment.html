@@ -1,9 +1,9 @@
 {# P2-01: HTMX swap target for tablet split-view order detail (new surface only).
    Page-local CSS must ride with the fragment — split swap has no layout head. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders/erp-wdc-split.css') }}?v=20261109a">
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
 {% if flag_inline %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-product-item.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-inline-edit.css') }}?v=20261219a">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-inline-edit.css') }}">
 {% endif %}
 <div class="foms-order-detail-fragment" data-foms-order-fragment="{{ order.id }}">
   {% include 'orders/partials/edit_order_body.html' %}

@@ -14,7 +14,7 @@
 <div class="foms-ship-sheet" data-order-id="{{ order.id }}">
   <div class="foms-ship-sheet__titlebar">
     <div class="foms-ship-sheet__head">{{ customer_name }}{% if is_as %} <span class="foms-ship-sheet__as">AS</span>{% endif %}</div>
-    <div class="foms-ship-sheet__count">#{{ order.id }}{% if construction_date %} · {{ construction_date[5:7]|int }}/{{ construction_date[8:10]|int }} {{ 'AS 방문' if is_as else '출고' }}{% endif %}</div>{% if load_text %}{# 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만. #}<div class="foms-ship-sheet__count foms-load-split" data-ship-load>{{ load_text | factory_line_chips }}</div><link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
+    <div class="foms-ship-sheet__count">#{{ order.id }}{% if construction_date %} · {{ construction_date[5:7]|int }}/{{ construction_date[8:10]|int }} {{ 'AS 방문' if is_as else '출고' }}{% endif %}</div>{% if load_text %}{# 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만. #}<div class="foms-ship-sheet__count foms-load-split" data-ship-load>{{ load_text | factory_line_chips }}</div><link rel="stylesheet" href="{{ asset_url('css/components/foms-load-split.css') }}">{% endif %}
   </div>
   {# 배정 전에 "이 건 시공일이 바뀌었다"를 먼저 보게 한다. 확인 누름은 대시보드 위임 핸들러가 받는다. #}
   {% set _sheet_alerts = order.shipment_change_alerts if order.shipment_change_alerts is defined else [] %}
@@ -56,7 +56,7 @@
     <a class="foms-ship-sheet__btn foms-ship-sheet__btn--wide" href="{{ url_for('erp_as_page.erp_as_dashboard') }}?focus_order={{ order.id }}" data-foms-erp-no-shell="1">AS 탭에서 열기</a>
   </section>
   {# AS 회차 기록 모양(as-rchart-*) — 출고 화면은 foms-as-timeline.css 만 싣는다. AS 탭 · 지도와 같은 파일 · 같은 핀. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-round-chart.css') }}?v=20261216a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
   {% endif %}
 
   {# 품목 전부 — 그날 보이는 품목(라우트가 visible_items_for_dates 로 고른다). 이름 · 규격 · 자수.
@@ -110,7 +110,7 @@
     </div>
     {%- endif %}
   </section>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208b">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-load-pick.css') }}">
   {%- endif %}
 
   {# 시공 — 시공자는 읽기만(표의 이름판에서 고른다), 시공시간은 고칠 수 있다. #}

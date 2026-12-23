@@ -5,7 +5,7 @@
    스위치(FOMS_REMAKE_ENABLED)가 꺼졌거나 열린 건이 없으면 remake_board 가 None 이라 아무것도 안 그린다. #}
 {% set rb = remake_board|default(none) %}
 {% if rb %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/remake-board.css') }}?v=20261219a">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/remake-board.css') }}">
 {% set _rmk_edit = can_edit_shipment and not shipment_freelancer_view|default(false) %}
 <section class="ship-rmk" data-ship-rmk aria-label="재시공 재방문 잡기">
   <div class="ship-rmk__top">
@@ -40,5 +40,5 @@
   </div>
   {% endfor %}
 </section>
-<script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-remake.js') }}?v=20261219a" defer></script>
+<script data-foms-run-once src="{{ asset_url('js/shipment/shipment-remake.js') }}" defer></script>
 {% endif %}

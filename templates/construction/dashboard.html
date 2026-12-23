@@ -1,16 +1,16 @@
 {% extends "construction/layout.html" %}
 
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-construction-mobile-card.css') }}?v=20261223a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-construction-mobile-card.css') }}">
 {% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-v2-domain-heroes.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-complete-gate.css') }}?v=20261213a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-field-construction.css') }}?v=20261223b">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-inspect-viewer.css') }}?v=20261223a">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-remake-phone.css') }}?v=20261221as">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-packing.css') }}?v=20261210a">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-complete-gate.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-field-construction.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-remake-phone.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
 {% endblock %}
 
 {% block content %}{% include 'construction/partials/dashboard_body.html' %}{% endblock %}

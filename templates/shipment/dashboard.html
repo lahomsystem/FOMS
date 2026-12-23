@@ -1,12 +1,12 @@
 {% extends "shipment/layout.html" %}
 
 {% block head_extra %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-mobile.css') }}?v=20261223a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-mobile.css') }}">
 {% endblock %}
 
 {% block styles %}
   {% if erp_mobile_v2_enabled %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-packing.css') }}?v=20261210a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
   {% endif %}
   {# AS 타임라인 공용 컴포넌트(SSOT) — AS 일정추천 모달 카드 본문. 셸 변형과 무관하게 항상 필요하다
      (모달은 dashboard_main.html에 무조건 포함).
@@ -14,7 +14,7 @@
      않는다(선행 이슈 — foms-shipment-mobile.css 는 foundation/foms-mobile-surfaces.css 의
      @import 로 들어와 무증상). 이 파일은 다른 진입이 없어 head_extra 에 두면 전체 페이지 로드에서
      타임라인이 미스타일로 뜬다. #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-timeline.css') }}?v=20261216a">
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
 {% endblock %}
 
 {% block content %}
