@@ -184,7 +184,7 @@ def test_policy_engine_denies_partner_outside_account_policies(app):
 # --------------------------------------------------------------------------
 # 허용 목록 안 — 파일 관문은 주문 단위로 다시 판정
 # --------------------------------------------------------------------------
-@pytest.mark.parametrize("kind", ["view", "thumb", "download", "presigned-urls"])
+@pytest.mark.parametrize("kind", ["view", "thumb", "download"])
 def test_file_gate_opens_only_own_partner_orders(app, world, r2_storage, kind):
     client = _client(app, db_session.get(User, world["partner"]))
 
@@ -200,8 +200,8 @@ def test_file_gate_opens_only_own_partner_orders(app, world, r2_storage, kind):
 def test_file_gate_staff_still_reads_partner_orders(app, world, r2_storage):
     """대조군: 우리 직원은 협력사 주문 파일도 지금처럼 연다."""
     client = _client(app, db_session.get(User, world["staff"]))
-    resp = client.get(f"/api/files/presigned-urls/orders/{world['order_a']}/attachments/x.jpg")
-    assert resp.status_code == 200
+    resp = client.get(f"/api/files/view/orders/{world['order_a']}/attachments/x.jpg")
+    assert resp.status_code == 302
 
 
 # --------------------------------------------------------------------------
@@ -236,7 +236,7 @@ def test_inactive_org_drops_session(app, world):
         assert "user_id" not in sess
 
     client = _client(app, db_session.get(User, world["partner"]))
-    api = client.get(f"/api/files/presigned-urls/orders/{world['order_a']}/attachments/x.jpg")
+    api = client.get(f"/api/files/view/orders/{world['order_a']}/attachments/x.jpg")
     assert api.status_code == 401
 
 

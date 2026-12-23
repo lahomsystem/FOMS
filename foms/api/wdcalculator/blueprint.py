@@ -16,8 +16,6 @@ from models import Order
 from foms.services.erp_display import _ensure_dict, _normalize_for_search
 from foms.web.auth import log_access, login_required
 from foms.services.audit_message_display import describe_action
-# 서버 계산은 서비스 함수로 옮겼다(플랜 C10-6). 이 두 이름은 /api/wdcalculator/calculate 의 옛 값 그대로이고, 직원 화면
-# 계산(pricing-core.js)과 같은 값은 ``foms.services.wdcalculator.pricing.compute_estimate`` 다(CI 계약 시험).
 from foms.services.wdcalculator.display_order import name_key, sorted_categories
 from foms.services.wdcalculator.freelancer_estimates import (
     ORDER_NOT_FOUND_MSG,
@@ -29,7 +27,6 @@ from foms.services.wdcalculator.freelancer_estimates import (
     readable_estimate_ids,
     remember_created,
 )
-from foms.services.wdcalculator.pricing import apply_coupon, calculate_estimate
 from wdcalculator_db import get_wdcalculator_db
 from wdcalculator_models import (
     Estimate,
@@ -612,28 +609,6 @@ def api_wdcalculator_delete_product(product_id):
             _audit_catalog("product", True, item_id=product_id)
             return jsonify({'success': True, 'message': '제품이 삭제되었습니다.'})
         return jsonify({'success': False, 'message': '제품 삭제에 실패했습니다.'})
-    except Exception:
-        logger.exception("WDC 설정/견적 요청 처리 실패")
-        return jsonify({'success': False, 'message': '요청 처리 중 오류가 발생했습니다.'})
-
-
-@wdcalculator_bp.route('/api/wdcalculator/calculate', methods=['POST'])
-@login_required
-def api_wdcalculator_calculate():
-    try:
-        data = request.get_json()
-        product_id = data.get('product_id')
-        width_mm = float(data.get('width_mm', 0))
-        additional_options = data.get('additional_options', [])
-        coupon_type = data.get('coupon_type', 'percentage')
-        coupon_value = data.get('coupon_value', 0)
-        products = load_products()
-        product = next((p for p in products if p['id'] == product_id), None)
-        if not product:
-            return jsonify({'success': False, 'message': '제품을 찾을 수 없습니다.'})
-        total_price = calculate_estimate(product, width_mm, additional_options)
-        final_price = apply_coupon(total_price, coupon_type, coupon_value)
-        return jsonify({'success': True, 'base_price': total_price, 'final_price': final_price})
     except Exception:
         logger.exception("WDC 설정/견적 요청 처리 실패")
         return jsonify({'success': False, 'message': '요청 처리 중 오류가 발생했습니다.'})
@@ -1325,85 +1300,6 @@ def api_wdcalculator_unmatch_order():
         wd_db.rollback()
         foms_db.rollback()
         logger.exception("WDC 견적 매칭 해제 처리 실패")
-        return jsonify({'success': False, 'message': '요청 처리 중 오류가 발생했습니다.'})
-
-
-@wdcalculator_bp.route('/api/orders/<int:order_id>/wdc-estimate-sync', methods=['POST'])
-@login_required
-def api_orders_wdc_estimate_sync(order_id):
-    """ERP 주문 저장(SSOT) 직후 호출되는 보조 동기화 엔드포인트.
-
-    과거 클라이언트/캐시 호환을 위해 견적(:class:`Estimate`) upsert만 수행한다.
-    자동 주문 매칭과 ``structured_data.meta.wdc_estimate_id`` 기록은 하지 않는다.
-    견적 연결은 사용자가 계산기 탭에서 명시적으로 매칭 버튼을 눌렀을 때만 만든다.
-    본문 ``estimate_id`` 는 이 주문에 이은 견적(``EstimateOrderMatch``)일 때만 고친다 — 아니면 404.
-
-    Args:
-        order_id: 매칭 대상 FOMS 주문 id (URL).
-
-    Returns:
-        ``{'success', 'estimate_id', 'matched': False}`` JSON. 실패 시 ``message`` 포함.
-    """
-    try:
-        data = request.get_json() or {}
-        customer_name = (data.get('customer_name') or '').strip()
-        estimate_data = data.get('estimate_data') or {}
-        estimate_id = data.get('estimate_id')
-        if not estimate_data:
-            return jsonify({'success': False, 'message': '견적 데이터가 없습니다.'})
-        # 주문 존재/active 검증 (FOMS DB) — 권한 경계는 match-order와 동일
-        foms_db = get_db()
-        order = foms_db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
-        if not order:
-            return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'})
-        if not customer_name:
-            customer_name = (getattr(order, 'customer_name', None) or '고객').strip() or '고객'
-        wd_db = get_wdcalculator_db()
-        freelancer = current_freelancer()
-        # 1) Estimate upsert — 본문 견적은 이 URL 주문에 이은 것만 고친다(보안 검토: 전에는 번호만 맞으면 남의 주문
-        #    견적도 덮어썼다). 켜진 프리랜서는 그 견적이 이어진 주문이 모두 내 주문이어야 한다.
-        estimate = None
-        if estimate_id:
-            try:
-                estimate_id = int(estimate_id)
-            except (TypeError, ValueError):
-                return _not_found('이 주문에 이은 견적을 찾을 수 없습니다.')
-            match = wd_db.query(EstimateOrderMatch).filter(
-                EstimateOrderMatch.estimate_id == estimate_id,
-                EstimateOrderMatch.order_id == order_id,
-            ).first()
-            if match is None or (freelancer is not None
-                                 and not can_write_estimate(wd_db, freelancer, estimate_id)):
-                return _not_found('이 주문에 이은 견적을 찾을 수 없습니다.')
-            estimate = wd_db.query(Estimate).filter(Estimate.id == estimate_id).first()
-            if estimate is None:
-                return _not_found('이 주문에 이은 견적을 찾을 수 없습니다.')
-        if estimate:
-            try:
-                wd_db.add(EstimateHistory(estimate_id=estimate.id, estimate_data=estimate.estimate_data))
-            except Exception:
-                logger.warning("[wdc-estimate-sync] history snapshot 실패(계속 진행)", exc_info=True)
-            estimate.customer_name = customer_name
-            estimate.estimate_data = estimate_data
-        else:
-            estimate = Estimate(customer_name=customer_name, estimate_data=estimate_data)
-            wd_db.add(estimate)
-        wd_db.flush()  # estimate.id 확보
-        wd_db.commit()
-        if freelancer is not None and not estimate_id:
-            remember_created(freelancer, estimate.id)
-        log_access(
-            describe_action("ESTIMATE_SYNCED_TO_ORDER", target_label=f"주문 #{order_id}",
-                            note=f"견적 #{estimate.id}"),
-            session.get('user_id'),
-            action="ESTIMATE_SYNCED_TO_ORDER", target_type="order",
-            target_id=int(order_id), detail={"estimate_id": int(estimate.id), "order_id": order_id},
-        )
-        return jsonify({'success': True, 'estimate_id': estimate.id, 'matched': False})
-    except Exception:
-        wd_db = get_wdcalculator_db()
-        wd_db.rollback()
-        logger.exception("WDC 견적 동기화 실패 order_id=%s", order_id)
         return jsonify({'success': False, 'message': '요청 처리 중 오류가 발생했습니다.'})
 
 

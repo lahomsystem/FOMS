@@ -187,10 +187,9 @@ _CLIENT_OWNED_STATE_KEYS = ('v', 'sheets')
 #: REV-00 receipt·idempotency scope 용 정책 id. authz POLICY_REGISTRY 의 DRAWING_ASSIGNED
 #: (route 권한 판정)와는 별개이며 receipt 저장 scope 만 식별한다.
 DRAWING_WIZARD_PUT_POLICY_ID = 'DRAWING_WIZARD_PUT'
-# 마법사 부가 쓰기 3곳(시트 PNG 대기 등록 · 대기 삭제 · 버전 스냅샷) — 행 잠금 + 버전 +1(2026-09-30).
+# 마법사 부가 쓰기 2곳(시트 PNG 대기 등록 · 대기 삭제) — 행 잠금 + 버전 +1(2026-09-30).
 DRAWING_WIZARD_SHEET_PNG_POLICY_ID = 'DRAWING_WIZARD_SHEET_PNG'
 DRAWING_WIZARD_PENDING_DELETE_POLICY_ID = 'DRAWING_WIZARD_PENDING_DELETE'
-DRAWING_WIZARD_SNAPSHOT_POLICY_ID = 'DRAWING_WIZARD_SNAPSHOT'
 
 
 def _load_order(db, order_id):
@@ -1812,82 +1811,6 @@ def api_post_drawing_wizard_transfer_pending(order_id):
             except Exception as rb_err:
                 logger.warning("transfer-pending rollback failed: %s", rb_err, exc_info=True)
         logger.error("drawing-wizard transfer-pending failed: %s", e, exc_info=True)
-        return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
-
-
-@erp_orders_drawing_wizard_bp.route('/<int:order_id>/drawing-wizard/version-snapshot', methods=['POST'])
-@login_required
-def api_post_drawing_wizard_version_snapshot(order_id):
-    """전달된 시트 상태를 버전 스냅샷으로 R2에 저장하고 포인터를 sd에 append한다.
-
-    도면 전달(runBatchTransfer) 성공 직후 각 시트에 대해 호출된다. 스냅샷 본문(시트 1장
-    JSON)은 ``orders/<id>/drawing_wizard/versions/v<n>_<sheet_id>.json`` 으로 업로드하고,
-    ``sd['drawing_wizard']['versions']`` 에는 경량 포인터만 append한다(structured_data 비대
-    방지). 30개를 초과하면 가장 오래된 포인터와 R2 파일을 함께 제거한다. ``state.sheets``·
-    ``updated_at`` 는 건드리지 않고 ``versions`` 필드만 갱신하므로 PUT 낙관적 잠금과
-    충돌하지 않는다(설계 §1).
-    """
-    db = None
-    try:
-        db = get_db()
-        # 첫 조회부터 행 잠금(2026-09-30) — 버전 번호·30개 가지치기를 잠근 최신 목록 위에서 계산한다.
-        order = _lock_active_order(db, order_id)
-        if not order:
-            return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
-
-        current_user = get_user_by_id(session.get('user_id'))
-        if not _can_save_wizard(current_user, order):
-            return jsonify({'success': False, 'message': _MSG_FORBIDDEN}), 403
-
-        data = request.get_json(silent=True) or {}
-        sheet = data.get('sheet')
-        if not isinstance(sheet, dict):
-            return jsonify({'success': False, 'message': '시트 데이터가 없습니다.'}), 400
-
-        sheet_error = _validate_sheet(sheet, order_id)
-        if sheet_error:
-            return jsonify({'success': False, 'message': sheet_error}), 400
-
-        raw_sheet_id = data.get('sheet_id') if isinstance(data.get('sheet_id'), str) else sheet.get('id')
-        sheet_id = re.sub(r'[^A-Za-z0-9_-]', '', str(raw_sheet_id or ''))[:40] or 'sheet'
-        sheet_name = str(data.get('sheet_name') or sheet.get('name') or '도면')[:_MAX_SHEET_NAME_LEN]
-
-        sd = _load_structured_data(order)
-        dw = sd.get('drawing_wizard')
-        if not isinstance(dw, dict):
-            dw = {}
-        versions = dw.get('versions')
-        if not isinstance(versions, list):
-            versions = []
-
-        storage = get_storage()
-        stale_keys: list = []
-        next_v = _append_sheet_version(
-            storage, order_id, sheet, sheet_id, sheet_name, versions, current_user,
-            stale_keys=stale_keys,
-        )
-        if next_v is None:
-            db.rollback()
-            return jsonify({'success': False, 'message': '버전 저장에 실패했습니다.'}), 500
-
-        dw['versions'] = versions
-        sd['drawing_wizard'] = dw
-        stale = _deletable_after(db, order_id, sd, stale_keys)
-        _write_structured(db, order_id, current_user.id, DRAWING_WIZARD_SNAPSHOT_POLICY_ID,
-                          {'sheet_id': sheet_id, 'v': next_v}, sd)
-        _audit_wizard(order, "DRAWING_WIZARD_SNAPSHOT_SAVED", note=f"v{next_v}",
-                      extra={"version": next_v})
-        db.commit()
-        delete_stale_version_files(stale, storage)  # 커밋 뒤에만
-
-        return jsonify({'success': True, 'data': {'v': next_v}})
-    except Exception as e:
-        if db is not None:
-            try:
-                db.rollback()
-            except Exception as rb_err:
-                logger.warning("version-snapshot rollback failed: %s", rb_err, exc_info=True)
-        logger.error("drawing-wizard version-snapshot failed: %s", e, exc_info=True)
         return jsonify({'success': False, 'message': f'오류 발생: {str(e)}'}), 500
 
 

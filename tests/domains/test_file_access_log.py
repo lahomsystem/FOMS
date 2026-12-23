@@ -6,10 +6,10 @@
 ``access_logs`` 는 writer 0 건의 사문 테이블이었다 — 파일 열람/서명URL 발급/다운로드가 전부
 무기록이었다. 이 스위트가 고정하는 계약:
 
-1. **R2 302 발급 시에만 기록** — view/presigned/download 각각 행 1건(IP·UA·additional_data).
+1. **R2 302 발급 시에만 기록** — view/download 각각 행 1건(IP·UA·additional_data).
 2. **view 는 (주체, file_key) 10분 dedupe** — 썸네일→원본·새로고침 왕복이 원장을 채우지
    않는다. 창이 만료되면 억제 카운트를 실어 다시 기록한다.
-3. **download/presigned 는 dedupe 없음** — 반복 = 반복 반출이므로 매 건이 감사 대상이다.
+3. **download 는 dedupe 없음** — 반복 = 반복 반출이므로 매 건이 감사 대상이다.
 4. **fail-open** — 감사 engine 이 죽어도 파일 응답은 그대로고 경고 로그만 남는다.
 5. **로컬 스토리지 ``send_file`` 분기는 미계측**(스펙이 수용한 한계 — 운영은 R2 전용).
 6. **접근이 아닌 것은 기록하지 않는다** — 권한 거부(403)·tombstone 404(T4 공존)는 행 0.
@@ -160,7 +160,7 @@ def _order_key(order_id: int, name: str = "photo.jpg") -> str:
 
 
 # --------------------------------------------------------------------------
-# 1. 기본 기록 — view / presigned / download
+# 1. 기본 기록 — view / download
 # --------------------------------------------------------------------------
 def test_view_302_records_access_log_with_ip_ua_and_payload(app, r2_storage):
     """R2 302 발급 시 AccessLog 1건 — 주체·IP·UA·file key·order id 가 실제로 저장된다."""
@@ -195,22 +195,6 @@ def test_download_records_file_download_action(app, r2_storage):
 
         rows = _rows()
         assert [r.action for r in rows] == ["FILE_DOWNLOAD"]
-        assert _payload(rows[0])["storage_key"] == key
-
-
-def test_presigned_issue_records_file_presigned_action(app, r2_storage):
-    """서명 URL 발급도 기록된다(앱 밖 열람 권한을 넘기는 행위)."""
-    with app.app_context():
-        user_id = _make_user()
-        order_id = _make_order()
-        key = _order_key(order_id)
-
-        resp = _get(app, user_id, f"/api/files/presigned-urls/{key}")
-        assert resp.status_code == 200
-        assert resp.get_json()["success"] is True
-
-        rows = _rows()
-        assert [r.action for r in rows] == ["FILE_PRESIGNED"]
         assert _payload(rows[0])["storage_key"] == key
 
 
@@ -348,24 +332,19 @@ def test_view_dedupe_is_per_user(app, r2_storage):
 
 
 # --------------------------------------------------------------------------
-# 3. download/presigned 는 dedupe 없음
+# 3. download 는 dedupe 없음
 # --------------------------------------------------------------------------
-@pytest.mark.parametrize(
-    ("path_prefix", "action"),
-    [("download", "FILE_DOWNLOAD"), ("presigned-urls", "FILE_PRESIGNED")],
-)
-def test_repeated_download_and_presigned_are_not_deduped(
-        app, r2_storage, path_prefix, action):
-    """반복 다운로드/발급은 매 건 기록된다 — 반복 반출은 그 자체로 감사 대상이다."""
+def test_repeated_download_is_not_deduped(app, r2_storage):
+    """반복 다운로드는 매 건 기록된다 — 반복 반출은 그 자체로 감사 대상이다."""
     with app.app_context():
         user_id = _make_user()
         order_id = _make_order()
         key = _order_key(order_id)
 
         for _ in range(3):
-            _get(app, user_id, f"/api/files/{path_prefix}/{key}")
+            _get(app, user_id, f"/api/files/download/{key}")
 
-        assert [r.action for r in _rows()] == [action] * 3
+        assert [r.action for r in _rows()] == ["FILE_DOWNLOAD"] * 3
 
 
 def test_view_dedupe_does_not_suppress_download_of_same_file(app, r2_storage):
@@ -405,9 +384,9 @@ def test_audit_engine_failure_does_not_break_file_response(
             r.getMessage() for r in caplog.records]
 
 
-def test_audit_engine_failure_does_not_break_download_or_presigned(
+def test_audit_engine_failure_does_not_break_download(
         app, r2_storage, monkeypatch):
-    """download/presigned 도 동일하게 정상 응답한다(감사 실패 무영향)."""
+    """download 도 동일하게 정상 응답한다(감사 실패 무영향)."""
     monkeypatch.setattr(audit_writer, "get_audit_engine", lambda: DeadAuditEngine())
 
     with app.app_context():
@@ -416,8 +395,6 @@ def test_audit_engine_failure_does_not_break_download_or_presigned(
         key = _order_key(order_id)
 
         assert _get(app, user_id, f"/api/files/download/{key}").status_code == 302
-        presigned = _get(app, user_id, f"/api/files/presigned-urls/{key}")
-        assert presigned.status_code == 200 and presigned.get_json()["success"] is True
         assert _rows() == []
 
 
@@ -455,21 +432,6 @@ def test_local_storage_send_file_branch_is_not_instrumented(app, monkeypatch, tm
         assert resp.status_code == 200
         assert resp.data == b"jpeg-bytes"
         assert _rows() == [], "로컬 분기는 계측 대상이 아니다(운영은 R2)"
-
-
-def test_local_presigned_fallback_is_not_instrumented(app, monkeypatch, tmp_path):
-    """로컬 모드 presigned 는 서명 URL 을 발급하지 않는다(앱 경유 URL 반환 — 접근 아님)."""
-    with app.app_context():
-        user_id = _make_user()
-        order_id = _make_order()
-        key = _order_key(order_id)
-        monkeypatch.setattr(
-            file_routes, "get_storage", lambda: FakeLocalStorage(str(tmp_path)))
-
-        resp = _get(app, user_id, f"/api/files/presigned-urls/{key}")
-        assert resp.status_code == 200
-        assert resp.get_json()["view_url"] == f"/api/files/view/{key}"
-        assert _rows() == []
 
 
 def test_denied_access_is_not_recorded(app, r2_storage):
@@ -560,12 +522,12 @@ def test_storage_adapter_method_is_not_instrumented():
     body = (_REPO_ROOT / "foms/services/storage.py").read_text(encoding="utf-8")
     assert "audit_writer" not in body and "access_log" not in body.lower(), (
         "storage adapter 안에서 감사 기록을 하면 사용자 접근이 아닌 내부 호출까지 기록된다 — "
-        "계측은 foms/api/files/routes.py 의 라우트 호출부 3곳에만 둔다."
+        "계측은 foms/api/files/routes.py 의 라우트 호출부 2곳에만 둔다."
     )
 
 
-def test_instrumentation_is_exactly_three_route_call_sites():
-    """계측 지점은 파일 라우트 3곳뿐이다(신규 계측이 늘면 스펙 재확인 강제)."""
+def test_instrumentation_is_exactly_two_route_call_sites():
+    """계측 지점은 파일 라우트 2곳뿐이다(신규 계측이 늘면 스펙 재확인 강제)."""
     body = (_REPO_ROOT / "foms/api/files/routes.py").read_text(encoding="utf-8")
     tree = ast.parse(body)
     calls = [
@@ -573,12 +535,12 @@ def test_instrumentation_is_exactly_three_route_call_sites():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
         and node.func.id == "_record_file_access"
     ]
-    assert len(calls) == 3, [getattr(c, "lineno", None) for c in calls]
+    assert len(calls) == 2, [getattr(c, "lineno", None) for c in calls]
 
     actions = {
         ast.unparse(c.args[0]) for c in calls if c.args
     }
-    assert actions == {"ACTION_FILE_VIEW", "ACTION_FILE_PRESIGNED", "ACTION_FILE_DOWNLOAD"}
+    assert actions == {"ACTION_FILE_VIEW", "ACTION_FILE_DOWNLOAD"}
 
     # order_routes(첨부 CRUD)는 T6 범위 밖 — 계측이 새면 안 된다.
     other = (_REPO_ROOT / "foms/api/files/order_routes.py").read_text(encoding="utf-8")
@@ -681,7 +643,7 @@ def test_access_view_window_is_ten_minutes_and_separate_from_denial_window():
 
 
 def test_record_file_access_without_window_never_dedupes(app, fake_clock):
-    """창을 주지 않으면 같은 키 연타도 전부 기록된다(download/presigned 계약)."""
+    """창을 주지 않으면 같은 키 연타도 전부 기록된다(download 계약)."""
     with app.app_context():
         for _ in range(3):
             assert audit_writer.record_file_access(

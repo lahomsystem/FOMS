@@ -273,9 +273,7 @@ POLICY_REGISTRY: dict[str, Policy] = {
                     description="회사 지식 물어보기 질문 · 내 질문 피드백 — 로그인 내부 직원(VIEWER 포함). 여는 단계(admin → "
                                 "leads → all) · 스위치는 라우트가 다시 보고 단계 밖은 404. 지식 정본은 쓰지 않는다."),
     "WDC_ESTIMATE": _p("WDC_ESTIMATE", teams=("CS", "SALES"),
-                       description="WDC estimate save/match/unmatch/sync — ADMIN/MANAGER 또는 STAFF+CS/SALES."),
-    "MASTER_MUTATION": _p("MASTER_MUTATION", teams=(),
-                          description="product/category/notes/spec-preset master — ADMIN/MANAGER(WDC-AUTH-01). VIEWER·STAFF deny."),
+                       description="WDC estimate save/match/unmatch — ADMIN/MANAGER 또는 STAFF+CS/SALES."),
 
     # --- 자기-scope 푸시 telemetry (self, VIEWER 허용, 업무 mutation 아님) ---
     "OWN_PUSH_SELF": _p("OWN_PUSH_SELF", teams="*", viewer=True,

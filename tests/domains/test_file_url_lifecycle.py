@@ -38,19 +38,6 @@ def _assert_no_store(resp) -> None:
     assert resp.headers.get("Expires") == "0"
 
 
-def test_presigned_url_json_is_not_cacheable(auth_client, monkeypatch) -> None:
-    storage = FakeR2Storage()
-    monkeypatch.setattr(file_routes, "get_storage", lambda: storage)
-
-    resp = auth_client.get("/api/files/presigned-urls/orders/1/photo.png")
-
-    assert resp.status_code == 200
-    data = resp.get_json()
-    assert data["success"] is True
-    assert data["view_url"].startswith("https://account.r2.cloudflarestorage.com/")
-    _assert_no_store(resp)
-
-
 def test_r2_file_redirects_are_not_cacheable(auth_client, monkeypatch) -> None:
     storage = FakeR2Storage()
     monkeypatch.setattr(file_routes, "get_storage", lambda: storage)
@@ -72,9 +59,6 @@ def test_long_lived_image_viewers_keep_stable_file_routes() -> None:
     layout_core = (ROOT / "static/js/runtime/layout-scripts-core.js").read_text(encoding="utf-8")
     order_shared = (ROOT / "static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
 
-    assert "fetch('/api/files/presigned-urls/'" not in layout
-    assert "fetch('/api/files/presigned-urls/'" not in layout_core
-    assert "/api/files/presigned-urls/" not in order_shared
     assert "js/runtime/layout-scripts-core.js" not in layout
     assert "Direct R2 signed URLs expire" in layout_core
     assert "isSignedStorageUrl(a.view_url)" in order_shared

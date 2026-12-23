@@ -1,7 +1,6 @@
-"""PostgreSQL 두 세션 — 도면 마법사 부가 쓰기 3곳이 행 잠금 아래에서 판정·쓰기한다(2026-09-30).
+"""PostgreSQL 두 세션 — 도면 마법사 부가 쓰기 2곳이 행 잠금 아래에서 판정·쓰기한다(2026-09-30).
 
-시트 PNG 전달 대기 등록(POST sheet-png) · 전달 대기 삭제(DELETE pending/<sheet_id>) · 버전
-스냅샷(POST version-snapshot) 은 예전에 잠금 없이 읽은 ``structured_data`` 를 통째로 되써서,
+시트 PNG 전달 대기 등록(POST sheet-png) · 전달 대기 삭제(DELETE pending/<sheet_id>) 는 예전에 잠금 없이 읽은 ``structured_data`` 를 통째로 되써서,
 그 사이 커밋된 남의 도면 쓰기(전달·수정요청)를 지웠다(lost update). 지금은 첫 조회(또는
 업로드 뒤 기록 직전 조회)를 ``lock_order_row`` 로 잠그고 ``execute_single_order_write`` 로
 쓰며 버전을 1 올린다.
@@ -231,21 +230,3 @@ def test_pending_delete_waits_for_concurrent_drawing_write(pg_engine, pg_app, mo
     assert "s-1" not in (sd["drawing_wizard"].get("pending") or {}), sd["drawing_wizard"]
     # 시트 편집 상태는 보존된다.
     assert [x["id"] for x in sd["drawing_wizard"]["sheets"]] == ["s-1", "s-2"]
-
-
-@pytest.mark.parametrize("mode", ["lock", "plain"])
-def test_version_snapshot_waits_for_concurrent_drawing_write(pg_engine, pg_app, monkeypatch, mode):
-    oid, user, start_version = _seed(pg_engine)
-    a_read = _arm_plain(monkeypatch, mode)
-
-    def _kwargs():
-        return {"json": {"sheet": _sheet("s-2", "도면 2"), "sheet_id": "s-2", "sheet_name": "도면 2"}}
-
-    out = _race(pg_engine, pg_app, oid, user, "post",
-                f"/api/orders/{oid}/drawing-wizard/version-snapshot", _kwargs, a_read)
-    sd, version = _final(pg_engine, oid)
-    _assert_outcome(out, sd, version, start_version, mode)
-    assert out["json"]["data"]["v"] == 2, out
-    versions = sd["drawing_wizard"]["versions"]
-    assert [p["v"] for p in versions] == [1, 2], versions
-    assert versions[-1]["sheet_id"] == "s-2"

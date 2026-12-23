@@ -7,7 +7,7 @@ AS 는 지금까지 ``foms/api/cs/as_orders.py`` 와 ``field_update.py`` 곳곳�
 
 * **immutable cycle core + append transition history**: cycle core(``cycle_id``/``opened_at``/
   ``opened_by``/``initial_content``/``initial_shipping_date``)는 불변이고, register/schedule/
-  unschedule/start/complete/reopen/classification 은 ``{seq,command,from,to,payload,actor_id,at}``
+  unschedule/start/complete/reopen 은 ``{seq,command,from,to,payload,actor_id,at}``
   transition 을 **append** 한다(과거 transition mutate 금지).
 * **current cycle projection**: 상태·방문·사유·완료는 마지막 유효 transition 에서 계산하는
   read projection 이다(:func:`~foms.services.orders.state_axes.read_as_status` 와 shape 정합).
@@ -15,7 +15,7 @@ AS 는 지금까지 ``foms/api/cs/as_orders.py`` 와 ``field_update.py`` 곳곳�
   는 건드리지 않는다. legacy ``order.status`` 는 :func:`legacy_status_projection` 으로 재계산한
   overlay projection 이다(AS_* > logistics > main).
 * **classification main/lifecycle 불변**: classification(``as_pending``/``as_blueprint``/
-  ``sales_delivery``) 토글은 cycle 상태·방문·main stage 를 바꾸지 않는다(implicit toggle 금지).
+  ``sales_delivery``) 값은 cycle 상태·방문·main stage 를 바꾸지 않는다(implicit toggle 금지).
 
 원자성(정책·이벤트·version·idempotency·row lock)은 REV-00
 :func:`~foms.services.orders.revision.execute_order_mutation` 를 **조립**해 얻는다 —
@@ -58,7 +58,6 @@ from foms.services.orders.as_cycle_status import (
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, clean_names, pop_item_workers
 from foms.services.shipment.main_installers import WROTE_MAIN_KEY, remember_main
 from foms.services.orders.state_axes import (
-    AS_VALUES,
     legacy_status_projection,
     read_as_status,
     read_main_stage,
@@ -66,7 +65,7 @@ from foms.services.orders.state_axes import (
 )
 from models import Order, OrderEvent, User
 
-# classification 필드(§line 515 SET_AS_CLASSIFICATION). shipment read projection + filter tab.
+# classification 필드. shipment read projection + filter tab.
 CLASSIFICATION_FIELDS = ("as_pending", "as_blueprint", "sales_delivery")
 
 # 본문 길이 계약(§2.2.1 AS registry).
@@ -83,7 +82,6 @@ POLICY_AS_START = "STATE_AS_START"
 POLICY_AS_COMPLETE = "STATE_AS_COMPLETE"
 POLICY_AS_REOPEN = "STATE_AS_REOPEN"
 POLICY_AS_CLEAR_COMPLETED_DATE = "STATE_AS_CLEAR_COMPLETED_DATE"
-POLICY_AS_CLASSIFICATION = "STATE_AS_CLASSIFICATION"
 POLICY_AS_CANCEL = "STATE_AS_CANCEL"
 
 # 레거시로 workflow.stage 에 박힌 AS overlay. 본공정이 이미 오염된 주문만 overlay 와
@@ -945,43 +943,6 @@ def clear_as_completed_date(
     )
 
 
-def set_as_classification(
-    session: Session, *, order_id: int, actor_user_id: int, field: str, value: bool,
-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
-) -> MutationResult:
-    """SET_AS_CLASSIFICATION: current cycle 분류 플래그를 토글한다(main·lifecycle status·방문 불변).
-
-    ``field`` 는 ``as_pending|as_blueprint|sales_delivery``, ``value`` 는 boolean. cycle
-    classification + shipment read projection(filter tab)만 갱신하고 상태/방문/main 은 불변이다.
-    """
-    now = now or now_utc_naive()
-    if field not in CLASSIFICATION_FIELDS:
-        raise ASCycleError(f"허용되지 않은 분류 필드입니다: {field}")
-    flag = bool(value)
-
-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
-        cycle = _require_open_cycle(sd, cycle_id, allow=AS_VALUES)
-        status = cycle_status(cycle)
-        classification = cycle.get("classification")
-        if not isinstance(classification, dict):
-            classification = {f: False for f in CLASSIFICATION_FIELDS}
-        classification[field] = flag
-        cycle["classification"] = classification
-        _append_transition(cycle, command="SET_AS_CLASSIFICATION", from_status=status,
-                            to_status=status, payload={"field": field, "value": flag},
-                            actor_user_id=actor_user_id, now=now)
-        _apply_classification_projection(sd, cycle)
-        return {"command": "SET_AS_CLASSIFICATION", "cycle_id": cycle.get("cycle_id"),
-                "field": field, "value": flag}
-
-    return _run_as_command(
-        session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_CLASSIFICATION,
-        event_type="AS_CLASSIFICATION_CHANGED", apply=_apply, scope_hash=scope_hash,
-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
-    )
-
-
 # --------------------------------------------------------------------------- #
 # projection / lookup 보조
 # --------------------------------------------------------------------------- #
@@ -1085,5 +1046,4 @@ __all__ = [
     "SALES_DELIVERY_KEYS",
     "restore_status_after_as_cancel",
     "resync_completed_cycle_billing",
-    "set_as_classification",
 ]

@@ -625,41 +625,6 @@ def api_notification_ack(notification_id):
         return jsonify({"success": False, "message": str(e)}), 500
 
 
-@notifications_bp.route("/notifications/delete-all", methods=["POST"])
-@login_required
-@notification_write_guard
-def api_notifications_delete_all():
-    """관리자 전용 - 공유 Notification row 하드 삭제(운영 정리용)."""
-    db = None
-    try:
-        db = get_db()
-        user_id = session.get("user_id")
-        user = getattr(g, "current_user", None)
-
-        if not user or str(getattr(user, "role", "") or "").upper() != "ADMIN":
-            return jsonify({"success": False, "message": "권한이 없습니다."}), 403
-
-        deleted = db.query(Notification).delete(synchronize_session="fetch")
-        log_access(
-            describe_action("NOTIFICATIONS_DELETED", target_label="알림",
-                            note=f"{deleted}건 하드 삭제"),
-            user_id,
-            auto_commit=False,
-            action="NOTIFICATIONS_DELETED", target_type="notification", target_id=None,
-            detail={"count": int(deleted)},
-        )
-        db.commit()
-        _badge_cache.clear()
-        return jsonify({"success": True, "message": f"{deleted}개 알림을 삭제했습니다.", "count": deleted})
-    except Exception as e:
-        if db is not None:
-            try:
-                db.rollback()
-            except Exception:
-                log_handled_exception("notifications rollback")
-        return jsonify({"success": False, "message": str(e)}), 500
-
-
 def _freelancer_urgent_target_ok(u: User) -> bool:
     """켜진 프리랜서가 부를 수 있는 사람 — 내 주문을 맡는 팀(``FREELANCER_URGENT_TARGET_TEAMS``) 직원, 시스템 계정 빼고."""
     return (str(u.team or "").strip().upper() in FREELANCER_URGENT_TARGET_TEAMS
@@ -1084,7 +1049,6 @@ __all__ = [
     "api_notification_archive",
     "api_notifications_archive_all",
     "api_notification_ack",
-    "api_notifications_delete_all",
     "api_urgent_targets",
     "api_notifications_send",
     "api_urgent_call",

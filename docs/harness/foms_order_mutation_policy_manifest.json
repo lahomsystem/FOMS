@@ -3,7 +3,7 @@
   "policy_ssot": "foms/services/orders/order_mutation_policy.py",
   "description": "AUTH-01 URL-map inventory: 모든 cookie-auth state-changing route 의 policy_id. mode=guard 는 order_mutation_policy.evaluate_policy 로 §2.1 정책 enforce(before_request enforce_order_mutation_policy). mode=exempt 는 서명 검증 webhook/Function·anonymous RUM 처럼 쿠키 세션 미사용 자기 정책으로 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 미분류=static gate fail(tests/domains/test_auth_enforcement.py).",
   "exempt_count": 4,
-  "guard_count": 273,
+  "guard_count": 267,
   "routes": {
     "admin.discard_sent_unregistered_draft": {
       "mode": "guard",
@@ -380,11 +380,6 @@
       "policy_id": "ERP_EDIT",
       "rule": "/api/orders/<int:order_id>/as/cancel"
     },
-    "erp_orders_as.api_as_classification": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/as/classification"
-    },
     "erp_orders_as.api_as_close_no_visit": {
       "mode": "guard",
       "policy_id": "ERP_EDIT",
@@ -464,11 +459,6 @@
       "mode": "guard",
       "policy_id": "ERP_EDIT",
       "rule": "/api/orders/<int:order_id>/as/start"
-    },
-    "erp_orders_as.api_as_unschedule": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/as/unschedule"
     },
     "erp_orders_as.api_as_upload_anchor": {
       "mode": "guard",
@@ -629,11 +619,6 @@
       "mode": "guard",
       "policy_id": "DRAWING_ASSIGNED",
       "rule": "/api/orders/<int:order_id>/drawing-wizard/transfer-pending"
-    },
-    "erp_orders_drawing_wizard.api_post_drawing_wizard_version_snapshot": {
-      "mode": "guard",
-      "policy_id": "DRAWING_ASSIGNED",
-      "rule": "/api/orders/<int:order_id>/drawing-wizard/version-snapshot"
     },
     "erp_orders_drawing_wizard.api_put_drawing_wizard": {
       "mode": "guard",
@@ -969,11 +954,6 @@
       "mode": "guard",
       "policy_id": "ARCHIVE_OWN_NOTIFICATION",
       "rule": "/erp/api/notifications/archive-all"
-    },
-    "notifications.api_notifications_delete_all": {
-      "mode": "guard",
-      "policy_id": "MASTER_MUTATION",
-      "rule": "/erp/api/notifications/delete-all"
     },
     "notifications.api_notifications_mark_all_read": {
       "mode": "guard",
@@ -1409,16 +1389,6 @@
       "mode": "guard",
       "policy_id": "ACCOUNT_ADMIN",
       "rule": "/admin/team-menus/save"
-    },
-    "wdcalculator.api_orders_wdc_estimate_sync": {
-      "mode": "guard",
-      "policy_id": "WDC_ESTIMATE",
-      "rule": "/api/orders/<int:order_id>/wdc-estimate-sync"
-    },
-    "wdcalculator.api_wdcalculator_calculate": {
-      "mode": "guard",
-      "policy_id": "WDC_CALCULATE",
-      "rule": "/api/wdcalculator/calculate"
     },
     "wdcalculator.api_wdcalculator_delete_category": {
       "mode": "guard",

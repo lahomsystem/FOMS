@@ -30,7 +30,6 @@ PARTNER_ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "auth.switch_back",
     "files.view",
     "files.thumb",
-    "files.presigned_urls",
     "files.download",
     "partner_portal.home",
     # 알림 여는 길(2026-12-17) — 내 알림만 열고, 넘길 곳은 협력사 화면뿐이다(link_target).

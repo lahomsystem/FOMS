@@ -456,8 +456,7 @@ def test_canonical_key_of_deleted_attachment_is_not_served(app, r2_storage):
 
         client = _client(app, user)
         for key in (storage_key, thumbnail_key):
-            for path in (f"/api/files/view/{key}", f"/api/files/download/{key}",
-                         f"/api/files/presigned-urls/{key}"):
+            for path in (f"/api/files/view/{key}", f"/api/files/download/{key}"):
                 resp = client.get(path, follow_redirects=False)
                 assert resp.status_code == 404, f"{path} -> {resp.status_code}"
 
