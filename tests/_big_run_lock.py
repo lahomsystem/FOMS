@@ -2,7 +2,8 @@
 
 Specs: docs/specs/2026-11-07-test-run-speed_SPEC.md §2.1 (why a queue),
 docs/specs/2026-12-22-push-faster_SPEC.md §2.3 (pushes first),
-docs/specs/2026-12-23-push-faster-2_SPEC.md §3.2 (first come first served, one push = one turn).
+docs/specs/2026-12-23-push-faster-2_SPEC.md §3.2 (first come first served, one push = one turn),
+docs/specs/2026-12-23-tests-yield_SPEC.md §2.1 (tests give way to the windows).
 
 Why: several Claude / Codex / Cursor windows share one Windows PC. When two full
 suites overlap, each takes about 5 times longer (measured 230 s alone vs 1,257 s
@@ -12,8 +13,11 @@ session and every tool gets the same rule without remembering it.
 
 - Windows only. CI (Linux) does nothing.
 - Only the xdist master with numprocesses >= 2 takes the lock. Single-process
-  runs of a few files never wait; they run one priority step lower instead, so
-  the queued run gets the CPU first.
+  runs of a few files never wait.
+- Tests run below normal priority: a push or a big run one step down, a small
+  run by hand at the lowest one. So the CPU goes to the screen and the commands
+  of every window first, then to the queued run, then to small runs. Workers,
+  browsers and servers inherit it.
 - There are two lines, one for pushes (PUSH_SIGN) and one for everything else
   (LINE). Only the head of each line stands at the turn itself. Windows hands a
   mutex to whoever has waited longest, and a run waits in one go instead of
@@ -58,6 +62,7 @@ _WAIT_ABANDONED = 0x00000080
 _WAIT_TIMEOUT = 0x00000102
 _INFINITE = 0xFFFFFFFF
 _BELOW_NORMAL = 0x00004000
+_IDLE = 0x00000040  # the lowest priority class
 
 _state: dict[str, Any] = {}
 
@@ -115,7 +120,8 @@ def _kernel32() -> Any:
     k32.CreateMutexW.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR)
     k32.CreateEventW.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR)
     k32.SetPriorityClass.argtypes = (wintypes.HANDLE, wintypes.DWORD)
-    for name in ("SetEvent", "ReleaseMutex", "CloseHandle"):
+    k32.GetPriorityClass.restype = wintypes.DWORD
+    for name in ("SetEvent", "ReleaseMutex", "CloseHandle", "GetPriorityClass"):
         getattr(k32, name).argtypes = (wintypes.HANDLE,)
     return k32
 
@@ -357,10 +363,12 @@ def push_turn(need_gb: float) -> Iterator[None]:
         release()
 
 
-def step_back() -> None:
-    """Run one priority step below normal. Child processes (browsers, servers) inherit it."""
+def step_back(to: int) -> None:
+    """Lower this process to priority `to`, never raise it. What it starts later (workers, browsers, servers) inherits it."""
     k32 = _kernel32()
-    k32.SetPriorityClass(k32.GetCurrentProcess(), _BELOW_NORMAL)
+    me = k32.GetCurrentProcess()
+    if k32.GetPriorityClass(me) not in (to, _IDLE):
+        k32.SetPriorityClass(me, to)
 
 
 def configure(config: Any) -> None:
@@ -371,10 +379,10 @@ def configure(config: Any) -> None:
     files = _whole_run_guard.check(config, os.environ)
     numprocesses = getattr(config.option, "numprocesses", 0)
     is_push = os.environ.get(PUSH_RUN_ENV) == "1"
+    if sys.platform == "win32":
+        step_back(_BELOW_NORMAL if is_push or _is_big(numprocesses) else _IDLE)
     if should_lock(sys.platform, False, numprocesses, os.environ):
         acquire(config, push=is_push, need_gb=WHOLE_RUN_GB if files > _whole_run_guard.MANY_FILES else PICKED_RUN_GB)
-    elif sys.platform == "win32" and not is_push and not _is_big(numprocesses):
-        step_back()
 
 
 def unconfigure(config: Any) -> None:

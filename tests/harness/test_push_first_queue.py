@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 QUEUE_FILE = ROOT / "tests/_big_run_lock.py"
 WINDOWS = sys.platform == "win32"
 SOON = 10  # 이 안에 끝나야 하는 초. 붐비는 PC 에서도 넉넉하다
+NORMAL, BELOW, IDLE = 0x20, 0x4000, 0x40  # 윈도우의 CPU 순위: 보통 · 한 칸 아래 · 가장 낮음
 
 
 class FakeBell(threading.Event):
@@ -298,6 +299,7 @@ def test_configure_tells_push_runs_apart(queue, monkeypatch, env, push):
     calls = []
     monkeypatch.setattr(queue, "acquire", lambda config, push, need_gb: calls.append((push, need_gb)))
     monkeypatch.setattr(queue, "should_lock", lambda *_args: True)
+    monkeypatch.setattr(queue, "step_back", lambda to: None)  # 이 시험을 돌리는 pytest 의 순위를 바꾸지 않게
     monkeypatch.setattr("tests._whole_run_guard.check", lambda config, env: 700 + push)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
@@ -305,19 +307,47 @@ def test_configure_tells_push_runs_apart(queue, monkeypatch, env, push):
     assert calls == [(push, queue.WHOLE_RUN_GB if push else queue.PICKED_RUN_GB)]  # 700개를 넘으면 큰 실행이다
 
 
-@pytest.mark.parametrize("workers, env, back", [
-    (0, {}, 1), (1, {}, 1), (8, {}, 0), (0, {"FOMS_PYTEST_PUSH_RUN": "1"}, 0), (8, {"FOMS_PYTEST_NO_LOCK": "1"}, 0),
-], ids=["one-process", "one-worker", "queued", "push", "turn-already-ours"])
-def test_only_small_runs_by_hand_step_back(queue, monkeypatch, workers, env, back):
+@pytest.mark.parametrize("platform, workers, env, priority", [
+    ("win32", 0, {}, [IDLE]), ("win32", 1, {}, [IDLE]), ("win32", 8, {}, [BELOW]), ("win32", "auto", {}, [BELOW]),
+    ("win32", 0, {"FOMS_PYTEST_PUSH_RUN": "1"}, [BELOW]), ("win32", 8, {"FOMS_PYTEST_NO_LOCK": "1"}, [BELOW]), ("linux", 8, {}, []),
+], ids=["one-process", "one-worker", "queued", "queued-auto", "push", "turn-already-ours", "ci"])
+def test_tests_give_way_to_the_windows_and_small_ones_also_to_a_push(queue, monkeypatch, platform, workers, env, priority):
     calls = []
-    monkeypatch.setattr(queue.sys, "platform", "win32")
+    monkeypatch.setattr(queue.sys, "platform", platform)
     monkeypatch.setattr(queue, "acquire", lambda *_args, **_kw: None)
-    monkeypatch.setattr(queue, "step_back", lambda: calls.append("back"))
+    monkeypatch.setattr(queue, "step_back", calls.append)
     monkeypatch.setattr("tests._whole_run_guard.check", lambda config, env: 1)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     queue.configure(types.SimpleNamespace(option=types.SimpleNamespace(numprocesses=workers)))
-    assert len(calls) == back
+    assert calls == priority
+
+
+@pytest.mark.parametrize("now, to, after", [
+    (NORMAL, BELOW, BELOW), (NORMAL, IDLE, IDLE), (BELOW, IDLE, IDLE), (BELOW, BELOW, BELOW), (IDLE, BELOW, IDLE), (IDLE, IDLE, IDLE),
+])
+def test_priority_only_goes_down(queue, monkeypatch, now, to, after):
+    """낮은 순위로 켠 창에서 시험을 돌려도(`start /low`, `nice`) 도로 올리지 않는다."""
+    at = [now]
+    fake = types.SimpleNamespace(
+        GetCurrentProcess=lambda: -1, GetPriorityClass=lambda _me: at[-1], SetPriorityClass=lambda _me, new: at.append(new),
+    )
+    monkeypatch.setattr(queue, "_kernel32", lambda: fake)
+    queue.step_back(to)
+    assert at[-1] == after
+
+
+@pytest.mark.skipif(not WINDOWS, reason="Windows 순위")
+@pytest.mark.parametrize("name, value", [("_BELOW_NORMAL", BELOW), ("_IDLE", IDLE)])
+def test_what_a_run_starts_inherits_the_priority(name, value):
+    """일꾼 · 브라우저 · 서버는 시험이 띄운다. 진짜 윈도우에서 물려받는지 본다."""
+    show = "import ctypes; k = ctypes.WinDLL('kernel32'); k.GetCurrentProcess.restype = ctypes.c_void_p; " \
+           "k.GetPriorityClass.argtypes = (ctypes.c_void_p,); print(k.GetPriorityClass(k.GetCurrentProcess()), flush=True)"
+    code = f"import subprocess, sys; from tests import _big_run_lock as q; q.step_back(q.{name}); {show}; " \
+           f"subprocess.run([sys.executable, '-c', {show!r}], check=True)"
+    run = subprocess.run([sys.executable, "-c", code], cwd=QUEUE_FILE.parents[1], capture_output=True, text=True,
+                         creationflags=subprocess.NORMAL_PRIORITY_CLASS)
+    assert run.stdout.split() == [str(value)] * 2, run.stderr
 
 
 @pytest.mark.skipif(not WINDOWS, reason="Windows 뮤텍스")
