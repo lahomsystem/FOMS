@@ -12,9 +12,9 @@
 - 이때 앱은 `Content-Disposition`의 한글 이름(`filename*`)을 읽지 않고 영문 이름(`filename`)을 썼다.
 
 ## 어떻게
-1. 화면이 PNG를 만들면, 앱이 0.4.3보다 낮을 때만 서버에 잠깐 맡긴다. `POST /api/image-handoff`
+1. 화면이 PNG를 만들면, 앱이 0.4.3보다 낮을 때만 서버에 잠깐 맡긴다. `POST /api/files/image-handoff`
 2. 서버는 PNG를 Redis에 10분만 두고 받을 주소를 돌려준다. 10분이 지나면 저절로 지워진다. DB와 R2에는 남기지 않는다.
-3. 화면이 `GET /api/image-handoff/<무작위 열쇠>/<파일 이름>.png`를 누르면 앱이 평소처럼 내려받는다. 한글 이름은 주소 끝에 넣고 `Content-Disposition`은 이름 없이 `attachment`만 보낸다(이름이 그대로 남는지는 만들면서 0.4.2로 확인한다).
+3. 화면이 `GET /api/files/image-handoff/<무작위 열쇠>/<파일 이름>.png`를 누르면 앱이 평소처럼 내려받는다. 한글 이름은 주소 끝에 넣고 `Content-Disposition`은 이름 없이 `attachment`만 보낸다(이름이 그대로 남는지는 만들면서 0.4.2로 확인한다).
 
 ## 지킬 것
 - 로그인한 사람만 맡기고, 맡긴 본인만 받는다. 남의 열쇠는 404.

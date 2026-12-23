@@ -38,7 +38,7 @@
   async function handOff(blob, filename) {
     var data = null;
     try {
-      var res = await fetch('/api/image-handoff?name=' + encodeURIComponent(filename), {
+      var res = await fetch('/api/files/image-handoff?name=' + encodeURIComponent(filename), {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'image/png' },

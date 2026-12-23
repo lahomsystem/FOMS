@@ -491,12 +491,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.drawing.as_search import drawing_as_search_bp
     app.register_blueprint(drawing_as_search_bp)
 
-    # --- Lane: 태블릿 기존 앱 [이미지 저장](POST /api/image-handoff · GET /api/image-handoff/<열쇠>/<이름>, 설계서 2026-12-23).
-    # PNG 를 Redis 에 10분만 맡는다. 쓰기는 CSRF · 정책 ACCOUNT_SELF. 경로가 고유해 뒤에만 덧붙인다.
-    from foms.api.image_handoff import image_handoff_bp
-
-    app.register_blueprint(image_handoff_bp)
-
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,
