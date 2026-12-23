@@ -111,19 +111,26 @@ def _race(pg_engine, app, order_id, key, write_b, user_a, url, body, a_read=None
 
 
 def _arm_plain(monkeypatch, mode):
-    """plain 이면 카드 쓰기의 첫 조회를 잠그지 않는 일반 조회로 바꾸고, A 가 읽은 순간 켜지는 Event 를 돌려준다."""
+    """plain 이면 카드 쓰기의 첫 조회를 잠그지 않는 일반 조회로 바꾸고, A 가 판정에 쓸 줄을 다 읽은 순간 켜지는 Event 를 돌려준다.
+
+    A 는 주문을 읽은 다음 표시 줄을 따로 읽는다. 주문만 읽고 신호를 주면 그 틈에 B 의 커밋이 끼어들어, A 가 B 의 결과를
+    보고 판정하는 때가 있다(2026-12-23 CI 에서 일꾼을 나누자 드러남). 그래서 표시 줄까지 읽은 뒤에 신호를 준다.
+    """
     if mode != "plain":
         return None
     a_read = threading.Event()
+    real_order_marks = part_mark_write.order_marks
 
     def _plain_fetch(db, order_id):
-        found = db.query(Order).filter(Order.id == order_id).first()
-        rows = db.query(ProductionPartMark).filter(ProductionPartMark.order_id == order_id).all()
-        _ = (found.structured_data if found else None, [r.state for r in rows])
+        return db.query(Order).filter(Order.id == order_id).first()
+
+    def _read_then_signal(db, order_id):
+        rows = real_order_marks(db, order_id)
         a_read.set()
-        return found
+        return rows
 
     monkeypatch.setattr(part_mark_write, "lock_order_row", _plain_fetch)
+    monkeypatch.setattr(part_mark_write, "order_marks", _read_then_signal)
     return a_read
 
 

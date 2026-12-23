@@ -145,7 +145,7 @@ jobs:
         # CI-XDIST-01: public repo 의 ubuntu-latest 는 4 vCPU 다. --dist loadfile 로
         # 파일 단위로 나눠, 같은 파일의 테스트는 한 워커에 머물게 한다(모듈 스코프
         # fixture 가 워커 경계에서 갈리지 않는다).
-        python -m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile --durations=0 --durations-min=0
+        python -m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile
 
     # 문서 전용 커밋에도 "문서를 런타임에 읽는" 계약은 반드시 돈다. 목록이 낡으면
     # 문서 드리프트가 조용히 새므로, tests/domains/test_docs_facing_registry.py 가
