@@ -20,7 +20,7 @@ from foms.services.orders.drawing_fix import fix_ident
 from foms.services.production.change_tag import follow_idents, successor_idents
 from foms.services.production.date_groups import date_done_map
 from foms.services.production.drawing_notes_read import note_at, note_view_url
-from foms.services.production.order_card import order_entry
+from foms.services.production.order_card import is_order_entry, order_entry
 from foms.services.production.part_access import can_write_sheet, is_part_admin, writable_parts
 from foms.services.production.part_constants import MARK_STATE_NONE, PART_INSPECT
 from models import ProductionInspectPhoto
@@ -78,9 +78,10 @@ def views_by_key(sd: Any, rows: Iterable[ProductionInspectPhoto]) -> dict[str, l
 
 
 def drawing_groups(sd: Any, rows: Iterable[ProductionInspectPhoto], hidden_keys: Iterable[str] = ()) -> list[dict[str, Any]]:
-    """시공기사 화면용 — 사진이 있는 도면만 도면 차례로 ``{key, no, of, photos, by, at}``(이름 · 때는 마지막 사진 것).
+    """시공기사 화면용 — 사진이 있는 도면만 도면 차례로 ``{key, label, photos, by, at}``(이름 · 때는 마지막 사진 것).
 
-    ``hidden_keys`` = 이 사람에게 가리는 도면(남이 맡은 도면) — 그 도면의 사진도 같이 가린다. 번호는 가리기 전 차례 그대로다.
+    ``hidden_keys`` = 이 사람에게 가리는 도면(남이 맡은 도면) — 그 도면의 사진도 같이 가린다. ``label`` 은
+    ``도면 1/2``(번호는 가리기 전 차례 그대로)이고, 도면 없이 만든 주문은 ``도면 없음`` 이다.
     """
     found = views_by_key(sd, rows)
     if not found:
@@ -90,8 +91,8 @@ def drawing_groups(sd: Any, rows: Iterable[ProductionInspectPhoto], hidden_keys:
     for number, entry in enumerate(entries, 1):
         photos = found.get(entry["key"])
         if photos and entry["key"] not in hidden:
-            out.append({"key": entry["key"], "no": number, "of": len(entries), "photos": photos,
-                        "by": photos[-1]["by"], "at": photos[-1]["at"]})
+            label = "도면 없음" if is_order_entry(entry) else f"도면 {number}/{len(entries)}"
+            out.append({"key": entry["key"], "label": label, "photos": photos, "by": photos[-1]["by"], "at": photos[-1]["at"]})
     return out
 
 

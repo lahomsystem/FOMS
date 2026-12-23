@@ -48,7 +48,7 @@ def field_view(order: Any, rows: Iterable[Any], *, user: Any, day: str, product:
     names = {e["key"]: "" if is_order_entry(e) else " + ".join(dict.fromkeys(linked_items(sd, e)[1])) for e in entries}
     title = f"{(getattr(order, 'customer_name', None) or '').strip() or '-'} #{order.id}"
     viewer = [{"url": p["url"], "mid": p["mid"], "by": p["by"], "at": p["at"], "title": title,
-               "sub": " · ".join(t for t in (f"도면 {g['no']}/{g['of']}", names.get(g["key"]) or product) if t)}
+               "sub": " · ".join(t for t in (g["label"], names.get(g["key"]) or product) if t)}
               for g in groups for p in g["photos"]]
     return {"count": len(viewer), "groups": groups, "viewer": viewer}
 

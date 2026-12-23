@@ -91,7 +91,7 @@
     <div class="fld-insp-all" data-insp-photos="{{ (_insp.viewer or [])|tojson|forceescape }}">
       {%- set _at = namespace(n=0) %}
       {%- for g in _insp.groups or [] %}
-      <section class="fld-insp"><span class="fld-insp__label">공장 검수 사진 {{ g.photos|length }}장 · 도면 {{ g.no }}/{{ g.of }} · {{ [g.by, g.at]|select|join(' ') }}</span>
+      <section class="fld-insp"><span class="fld-insp__label">공장 검수 사진 {{ g.photos|length }}장 · {{ g.label }} · {{ [g.by, g.at]|select|join(' ') }}</span>
         <div class="fld-insp__strip">
           {%- for p in g.photos %}
           <span class="fld-insp__photo"><button type="button" class="fld-insp__th" data-insp-at="{{ _at.n }}" aria-label="검수 사진 {{ _at.n + 1 }} 크게 보기"><img src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button></span>

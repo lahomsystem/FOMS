@@ -151,6 +151,20 @@ def test_시공_상세는_도면마다_한_칸이고_없으면_안내_글(phone)
     assert re.findall(r'data-insp-at="(\d)"', body) == ["0", "1"] and len(_viewer(body)) == 2
 
 
+def test_도면_없이_만든_주문은_도면_번호_대신_도면_없음이라고_적는다(app, client, monkeypatch, phone):
+    from foms.services.production.order_card import order_entry
+
+    ids = ship._seed()
+    ship._login(client, monkeypatch, on=True)
+    _photo(ids["ready"], order_entry(), "o1")
+    body = ship._sheet(client, ids["ready"], ship._d(0))
+    assert "도면 없음 · 검수 가짜검수" in body and "도면 1/1" not in body
+    assert _viewer(body)[0]["sub"].startswith("도면 없음 · ")
+    oid = _site()
+    _photo(oid, order_entry(), "o2")
+    assert "공장 검수 사진 1장 · 도면 없음 · 가짜검수" in phone(f"?focus_order={oid}&date={cons._d(0)}")
+
+
 # --------------------------------------------------------------------------- #
 # 남이 맡은 도면
 # --------------------------------------------------------------------------- #

@@ -78,7 +78,7 @@
       <div class="foms-ship-sheet__card-title">공장 검수 사진{% if _p.insp.count %} {{ _p.insp.count }}장{% endif %}</div>
       {%- set _at = namespace(n=0) %}
       {%- for g in _p.insp.groups %}
-      <p class="ship-insp__by">{{ ['도면 %s/%s'|format(g.no, g.of), '검수 %s'|format(g.by) if g.by, g.at]|select|join(' · ') }}</p>
+      <p class="ship-insp__by">{{ [g.label, '검수 %s'|format(g.by) if g.by, g.at]|select|join(' · ') }}</p>
       <div class="ship-ph-gallery ship-insp__g">
         {%- for p in g.photos %}
         <button type="button" data-insp-at="{{ _at.n }}" aria-label="검수 사진 {{ _at.n + 1 }} 크게 보기"><img class="ship-ph-gallery__img" src="{{ p.thumb }}" alt="" loading="lazy" decoding="async"></button>
