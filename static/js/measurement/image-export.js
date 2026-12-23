@@ -383,10 +383,11 @@
      *   아직 적용하지 않은 입력값(.value)을 읽으면 제목·파일명이 표의 행과 어긋난다. 비어 있으면
      *   입력의 서버 렌더 값(defaultValue), 그것도 없으면 오늘.
      * @param {string} mode - 'pc' | 'glance'
+     * @param {Document} doc - 표를 가져온 문서
      * @returns {{labelYyMmDd: string, titleText: string}}
      */
-    function resolveExportDate(mode) {
-        const dateInput = document.querySelector('input[name="date"]');
+    function resolveExportDate(mode, doc) {
+        const dateInput = doc.querySelector('input[name="date"]');
         let dateStr;
         if (mode === 'glance') {
             const panel = document.querySelector('[data-meas-glance]');
@@ -399,35 +400,6 @@
             labelYyMmDd: toYyMmDd(dateStr),
             titleText: toKoreanDateLabel(dateStr) + ' 실측 일정'
         };
-    }
-
-    /**
-     * 캔버스를 PNG 파일로 내려받는다.
-     * 안드로이드 크롬은 긴 data: 주소(약 2MB 넘음)를 내려받지 못해 태블릿에서 저장이 막혔다 — blob 주소로 받는다.
-     * 아이폰 · 아이패드는 앱 안 화면에서 blob 내려받기가 안 되는 일이 있어(WebKit 216918) data: 주소를 그대로 쓴다.
-     * @param {HTMLCanvasElement} canvas
-     * @param {string} filename
-     * @returns {Promise<void>}
-     */
-    async function downloadCanvasPng(canvas, filename) {
-        const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        let url;
-        if (isIos) {
-            url = canvas.toDataURL('image/png');
-        } else {
-            const blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
-            if (!blob) throw new Error('기기 메모리가 부족해 이미지를 만들지 못했습니다.');
-            url = URL.createObjectURL(blob);
-        }
-        const link = document.createElement('a');
-        link.download = filename;
-        link.href = url;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        // 내려받기는 뒤에서 파일을 읽는다 — 바로 지우면 저장이 깨진다.
-        if (!isIos) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     }
 
     /**
@@ -566,35 +538,35 @@
      */
     async function runExport(btn, mode) {
         const originalText = btn.innerHTML;
+        let source = null;
 
         try {
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 저장 중...';
             btn.disabled = true;
 
-            const sourceTable = document.querySelector('.measurement-table');
+            // 태블릿 가로 화면엔 표가 없다 — 그때는 표만 따로 받아 온다(image-export-table.js).
+            source = await window.FomsMeasExportTable.resolve();
+            const sourceTable = source.table;
 
-            if (!sourceTable) {
-                alert('캡처할 실측 일정이 없습니다.');
-                return;
-            }
-            if (mode === 'glance' && sourceTable.querySelectorAll('tr.measurement-row').length === 0) {
+            if ((mode === 'glance' || source.doc !== document) && sourceTable.querySelectorAll('tr.measurement-row').length === 0) {
                 alert('캡처할 실측 일정이 없습니다.');
                 return;
             }
 
-            const exportDate = resolveExportDate(mode);
+            const exportDate = resolveExportDate(mode, source.doc);
             const canvas = await captureMeasurementTable(sourceTable, exportDate.titleText);
             const filename = exportDate.labelYyMmDd + ' 실측 일정.png';
 
             if (mode === 'glance') {
                 await openSaveSheet(canvas, filename, exportDate.labelYyMmDd, btn);
             } else {
-                await downloadCanvasPng(canvas, filename);
+                await window.FomsSaveImage.fromCanvas(canvas, filename);
             }
         } catch (err) {
             console.error('이미지 저장 실패:', err);
             alert('이미지 저장 중 오류가 발생했습니다.\n' + (err && err.message ? err.message : String(err)));
         } finally {
+            if (source) source.release();
             btn.innerHTML = originalText;
             btn.disabled = false;
         }

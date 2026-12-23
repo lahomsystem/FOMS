@@ -2214,7 +2214,8 @@ function toggleCompletedConstructionType(type) {
 {% include "orders/partials/erp_stage_override_modal.html" %}
 <script>window.MY_ROLE = {{ (current_user.role if current_user is defined and current_user else '')|tojson }};</script>
 <script src="{{ url_for('static', filename='js/orders/erp-stage-override.js') }}?v=20261216d" defer></script>
-<script src="{{ url_for('static', filename='js/measurement/regional-shipping-export.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/runtime/save-image.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/measurement/regional-shipping-export.js') }}?v=20261223b" defer></script>
 <script src="{{ url_for('static', filename='js/measurement/complete-order-btn.js') }}?v=20260921a" defer></script>
 <script src="{{ url_for('static', filename='js/measurement/drawing-transfer-btn.js') }}?v=20260921a" defer></script>
 {% from 'measurement/partials/regional_share_status.html' import regional_share_modal %}{{ regional_share_modal() }}

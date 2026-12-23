@@ -12,8 +12,9 @@
  * 여기 CHAIN 이나 dashboard_main.html 에 둔다(tests/contracts/test_shell_fragment_script_parity.py 가 강제).
  */
 (function () {
-  var SHIP_JS_V = '20261223a';
+  var SHIP_JS_V = '20261223b';
   var CHAIN = [
+    '/static/js/runtime/save-image.js?v=20261223a',
     '/static/js/shipment/image-export.js?v=' + SHIP_JS_V,
     '/static/js/shipment/dashboard-columns.js?v=' + SHIP_JS_V,
     // 생산 첫 화면(home_body.html) · 작업 시트(sheet.html)와 같은 파일·같은 핀 — 캐시 한 벌을 나눠 쓰고,

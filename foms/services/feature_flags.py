@@ -325,6 +325,9 @@ def wants_desktop_queue_surfaces(request: "Request | None" = None) -> bool:
     태블릿을 세로로 돌리면 은닉 식이 풀리고 ``erp-shell.js`` 가 그 표식을 보고 지금 화면을 다시
     받는다 — 그때 쿠키는 ``narrow``/``tall`` 이라 이 표면도 다시 그려진다(되돌림 길 공유).
 
+    예외: ``X-FOMS-PC-TABLE`` 머리글이 오면 태블릿 가로여도 True — 실측 [이미지 저장]이 찍을 PC 표를
+    누를 때만 따로 받는다(image-export-table.js).
+
     안전 폴백: 쿠키가 하나라도 없거나 미지의 값이면 True — 현행대로 전부 렌더한다.
 
     Args:
@@ -343,6 +346,8 @@ def wants_desktop_queue_surfaces(request: "Request | None" = None) -> bool:
         req = flask_request
     cookies = getattr(req, "cookies", None)
     if cookies is None:
+        return True
+    if (getattr(req, "headers", None) or {}).get("X-FOMS-PC-TABLE") == "1":
         return True
     return not (cookies.get("foms_ptr") == "coarse" and cookies.get("foms_vw") == "wide")
 
