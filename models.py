@@ -599,8 +599,12 @@ class ProductionPartMark(Base):
       이 목록의 요약이다(모두 완료 = DONE). NULL(옛 줄)이면 읽을 때 요약 칸에서 푼다 — 읽고 쓰는 곳은
       :mod:`foms.services.production.mark_crew` 하나. 색인 없음(같은 줄에 실려 온다).
 
-    DDL(이름 · 칸 · 제약)은 마이그레이션 ``prodpart_00`` + ``prodpart_01_handover`` + ``prodpart_02_holders`` 와 같아야 한다
-    (PG 왕복 시험이 강제).
+    * '기본' 누른 사람(``basic_by_*`` · ``basic_at``, 2026-12-23) = 재단은 기본과 작업이 한 장에 같이 있을 수 있다(한 사람이 기본,
+      다른 사람이 조립장 · 커스텀장 작업). 작업하는 사람이 없으면 상태가 ``BASIC``, 있으면 목록의 요약이다. NULL = 기본 아님 또는
+      옛 ``BASIC`` 줄(``done_by_*`` 가 기본 누른 사람). 읽는 곳은 ``part_mark_rules.basic_of`` 하나.
+
+    DDL(이름 · 칸 · 제약)은 마이그레이션 ``prodpart_00`` + ``prodpart_01_handover`` + ``prodpart_02_holders`` +
+    ``prodpart_04_basic_by`` 와 같아야 한다(PG 왕복 시험이 강제).
     """
 
     __tablename__ = 'production_part_marks'
@@ -625,6 +629,9 @@ class ProductionPartMark(Base):
     handed_at = Column(DateTime, nullable=True)
     # none_as_null: 파이썬 None 을 JSON 'null' 이 아니라 SQL NULL 로 쓴다(users.production_parts 와 같은 꼴 — DDL 은 JSONColumn 과 같다).
     holders = Column(JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), 'postgresql'), nullable=True)
+    basic_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    basic_by_name = Column(String(120), nullable=True)
+    basic_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
         # 장 · 파트 하나에 한 줄. 앞머리 order_id 라 ``order_id IN (…)`` 읽기 색인도 겸한다.

@@ -38,7 +38,7 @@
     var id = attr(card, 'data-order-id');
     var key = attr(card, 'data-key');
     var keys = {};
-    var same = [].slice.call(root.querySelectorAll('[data-pp-card]')).filter(function (c) {
+    var same = [].slice.call(root.querySelectorAll('[data-pp-card], [data-pp-away]')).filter(function (c) {
       return attr(c, 'data-order-id') === id && partOf(c) === INSPECT;
     });
     var ready = same.every(function (c) {
@@ -85,8 +85,8 @@
   }
   function setFinish(id, fin) {
     var cards = window.FomsPartsCards;
-    [].slice.call(root.querySelectorAll('[data-pp-card][data-order-id="' + id + '"]')).forEach(function (c) {
-      if (partOf(c) !== INSPECT) { return; }
+    [].slice.call(root.querySelectorAll('[data-pp-card], [data-pp-away]')).forEach(function (c) {
+      if (attr(c, 'data-order-id') !== String(id) || partOf(c) !== INSPECT) { return; }
       var own = !fin || !fin.date || !attr(c, 'data-pp-gday') || attr(c, 'data-pp-gday') === fin.date; // 날짜 완료 단추는 그 날 줄 카드에만(date_groups.row_finish 와 같은 판정)
       if (fin && own) { c.setAttribute('data-pp-finish', JSON.stringify(fin)); } else { c.removeAttribute('data-pp-finish'); }
       if (cards && cards.render) { cards.render(c); }

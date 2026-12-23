@@ -207,8 +207,16 @@ def _done_first_message(inspector: str, part: str, basic: bool) -> str:
             f"{inspector}에게 검수 완료부터 취소해 달라고 해 주세요.")
 
 
+def _join_after_inspect_message(inspector: str) -> str:
+    """검수까지 끝난 기본 장에 [재단 같이 작업] — 재단이 다시 미완료가 되므로 검수 완료부터 취소해야 한다."""
+    if not inspector:
+        return "이 장은 검수가 완료됐어요. 같이 작업하려면 먼저 검수 완료를 취소해 주세요."
+    return (f"{subject_particle(inspector)} 이 장 검수를 완료했어요. 같이 작업하려면 "
+            f"{inspector}에게 검수 완료부터 취소해 달라고 해 주세요.")
+
+
 def inspect_gate(sd: Any, marks: Iterable[Any], key: str, part: str, action: str, *,
-                 undo_basic: bool = False) -> Optional[Gate]:
+                 seen_basic: bool = False) -> Optional[Gate]:
     """검수 순서(B11) — 장마다. 관리자 · 대신도 똑같이 막힌다.
 
     * 검수 시작 · 같이 작업 · 완료 · 담당 바꾸기 · PC [완료 처리] = 그 장 재단 · 엣지 · 조립이 모두 완료여야(``INSPECT_NOT_READY`` +
@@ -223,7 +231,8 @@ def inspect_gate(sd: Any, marks: Iterable[Any], key: str, part: str, action: str
         key: 누른 장 key.
         part: 누른 파트.
         action: 누름.
-        undo_basic: 되돌리기가 기본 취소(BASIC → NONE)인지(글만 가른다).
+        seen_basic: 기본인 장에서 누른 것인지 — 되돌리기면 기본 취소(글만 가른다), 같이 작업이면 재단이 다시 미완료가 되므로 되돌리기처럼
+            막는다(2026-12-23).
 
     Returns:
         막히면 :class:`Gate`, 아니면 None.
@@ -237,13 +246,16 @@ def inspect_gate(sd: Any, marks: Iterable[Any], key: str, part: str, action: str
             return Gate(409, INSPECT_NOT_READY, _not_ready_message(left, people),
                         {"left": [{"part": item["part"], "holder": item["holder"]} for item in left]})
         return None
-    if part in INSPECT_PREREQ_PARTS and action == ACTION_UNDO:
+    joining = seen_basic and action == ACTION_JOIN
+    if part in INSPECT_PREREQ_PARTS and (action == ACTION_UNDO or joining):
         row = marks_by_part(marks).get(PART_INSPECT, {}).get(key)
         crew = mc.crew_of(row)
         if row is not None and (str(getattr(row, "state", "")) == MARK_STATE_DONE or any(mc.is_done(m) for m in crew)):
             done = mc.done_names(crew) or [str(getattr(row, "done_by_name", None) or "").strip()]
             inspector = mc.name_line(done)  # 자료 칸 — 여러 명이면 "강검수 · 윤검수"(Q20)
-            return Gate(409, INSPECT_DONE_FIRST, _done_first_message(mc.name_sentence(done), part, undo_basic),
+            who = mc.name_sentence(done)
+            return Gate(409, INSPECT_DONE_FIRST,
+                        _join_after_inspect_message(who) if joining else _done_first_message(who, part, seen_basic),
                         {"inspected_by": inspector or None})
     return None
 

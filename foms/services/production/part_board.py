@@ -378,14 +378,12 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
         ctx: :func:`build_card` 와 같은 맥락.
 
     Returns:
-        ``{key, cards, hidden, counts, mine_out, orders_total, drawn_orders, wait_rows, no_drawing_rows, wait_count, done_count}``.
+        ``{key, cards, hidden, counts, mine_out, away, orders_total, drawn_orders, wait_rows, no_drawing_rows, wait_count, done_count}``.
         파트 계정 판은 내가 담았거나 같이 작업하는 카드(``mine_row``)를 뺀다 — 그 카드는 '내 공정' 탭에 모인다(설계서
         2026-11-28-production-my-steps-flow 답 2 · 19). 뺀 수 = ``mine_out``, 칸 숫자 · 200장 캡은 뺀 뒤 기준. 반장 · 관리자 · 읽기 전용은 0.
     """
     pane = {**pane, **{k: [r for r in pane.get(k) or [] if not r.get("again")] for k in ("make_rows", "elsewhere_rows", "wait_rows", "done_rows")}}  # 여러 날 주문도 카드는 한 번
-    cards, elsewhere = [], []
-    no_drawing: list[dict[str, Any]] = []
-    mine_out = order_cards = 0
+    cards, elsewhere, out, no_drawing, order_cards = [], [], [], [], 0
     # 2공장(§4-13): 남의 공장 장만 있는 줄(elsewhere_rows)도 카드로 — 남의 공장 카드는 판 뒤 묶음(누름 없음 · 숫자 밖)
     for order_pos, row in enumerate([*(pane.get("make_rows") or []), *(pane.get("elsewhere_rows") or [])]):
         files = group_files(row, ctx["files"][int(row["id"])])  # 날짜 나눔 줄 사본은 그 날 도면만(2026-12-17 §8-2)
@@ -401,9 +399,11 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
                 card["elsewhere"] = elsewhere_info(card, ctx["part"], factory, marks.get((int(row["id"]), entry["key"], ctx["part"])))
                 elsewhere.append(card)
             elif goes_to_mine_tab(card, ctx):  # 내 공장 카드만 뺀다(남의 공장 묶음은 지금 그대로 — 누름 없음)
-                mine_out += 1
+                out.append(card)
             else:
                 cards.append(card)
+    # 크게 보기에서 그날 도면을 모두 넘겨 볼 때(2026-12-23) 뺀 장이 설 자리 — 빼기 전 순서의 몇째인지
+    away = [{"at": at, "card": c} for at, c in enumerate(sort_cards([*cards, *out], ctx["part"], ctx["mine"])) if goes_to_mine_tab(c, ctx)] if out else []
     cards = sort_cards(cards, ctx["part"], ctx["mine"])
     elsewhere = sorted(elsewhere, key=lambda c: (c["order_pos"], c["no"]))
     wait_rows = list(pane.get("wait_rows") or [])
@@ -412,7 +412,8 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
         "cards": cards[:PART_BOARD_CARD_CAP],
         "hidden": max(0, len(cards) - PART_BOARD_CARD_CAP),
         "counts": card_counts(cards),
-        "mine_out": mine_out,
+        "mine_out": len(out),
+        "away": away,
         "bulk": bulk_count(cards),
         "elsewhere": elsewhere[:PART_BOARD_CARD_CAP],
         "elsewhere_head": elsewhere_head(other_factories(ctx["factory"])[0], len(elsewhere)) if elsewhere else "",

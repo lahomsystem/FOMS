@@ -25,7 +25,7 @@
       return !!c && attr(c, 'data-order-id') === String(st.orderId) && (opt.key ? attr(c, 'data-key') === opt.key : attr(c, 'data-no') === String(opt.no));
     };
     var now = current();
-    return hit(now) ? now : (toArr(root.querySelectorAll('[data-pp-card]')).filter(hit)[0] || null);
+    return hit(now) ? now : (toArr(root.querySelectorAll('[data-pp-card], [data-pp-away]')).filter(hit)[0] || null);
   }
   function mainOpt(st) { // 크게 보일 도면 하나
     var picked = (st.opts || []).filter(function (o) { return st.picked && st.picked[o.no]; });

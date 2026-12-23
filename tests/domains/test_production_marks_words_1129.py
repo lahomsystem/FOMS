@@ -221,4 +221,4 @@ def test_note_leaves_a_card_that_left_the_board() -> None:
     assert "if (!document.contains(last.el) || last.el.offsetParent === null) { unwatch(); box.classList.remove('is-near', 'is-below'); }" in NEAR_JS
     assert "watch.observe(root, { childList: true, subtree: true });" in NEAR_JS and "follow(box);" in NEAR_JS  # 나중에 빠짐(화면 다시 받기)
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-near.js') }}?v=20261201a" in tpl
+    assert "foms-production-parts-near.js') }}?v=20261223a" in tpl
