@@ -45,7 +45,7 @@ jobs:
 
       - name: Run harness tests
         # 파일 단위로 일꾼 넷이 나눠 돈다(2026-12-23). 일꾼 하나로는 약 220초였다.
-        run: python -m pytest tests/harness -q -n auto --dist loadfile
+        run: python -m pytest tests/harness -q -n auto --dist loadfile --durations=0 --durations-min=0
         env:
           # app import 가 PG 준비성 프로브(STARTUP-PURE fail-closed)를 타지 않도록
           # ci.yml 과 동일하게 in-memory SQLite 로 선언(러너에 PostgreSQL 없음).
