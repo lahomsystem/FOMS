@@ -22,6 +22,7 @@ from flask import Flask, render_template
 from foms.services.asset_urls import (
     AssetNotFoundError,
     asset_url,
+    asset_version,
     clear_asset_url_cache,
 )
 from tests.support.asset_urls import (
@@ -304,3 +305,30 @@ def test_violation_checker_catches_date_pin_and_stale_hash_negative_control(app)
     assert len(problems) == 2, problems
     assert problems[0].startswith(f"{first_path}: 해시 모양 아님")
     assert problems[1].startswith(f"{second_path}: ?v={other_version} != 내용 해시")
+
+
+# ⑤ 지문만 쓰는 도우미 ---------------------------------------------------------------
+
+
+def test_asset_version_is_the_version_asset_url_writes(tmp_path: Path) -> None:
+    """주소를 손으로 만드는 화면도 ``asset_url`` 과 같은 지문을 쓰고, 고치면 바로 따라 바뀐다."""
+    target = tmp_path / "js" / "a.js"
+    _write(target, b"let a = 1;\n")
+    app = _mini_app(tmp_path, debug=True)
+    with app.test_request_context("/"):
+        first = asset_version("js/a.js")
+        assert first == _sha12(b"let a = 1;\n") == _version_of(asset_url("js/a.js"))
+        _write(target, b"let a = 22;\n")
+        assert asset_version("js/a.js") == _sha12(b"let a = 22;\n")
+
+
+def test_asset_version_missing_file_follows_asset_url_rules(tmp_path: Path) -> None:
+    with _mini_app(tmp_path).test_request_context("/"):
+        with pytest.raises(AssetNotFoundError):
+            asset_version("js/none.js")
+    with _mini_app(tmp_path, testing=False).test_request_context("/"):
+        assert asset_version("js/none.js") == ""
+
+
+def test_asset_version_is_registered_as_jinja_global(app) -> None:
+    assert app.jinja_env.globals.get("asset_version") is asset_version

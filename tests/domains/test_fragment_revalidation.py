@@ -456,3 +456,39 @@ def test_route_reports_mismatch_when_body_changes_without_a_counter_bump(client,
     assert first.headers.get(fr.SHADOW_HEADER) == fr.SHADOW_STATE_NEW
     assert second.headers.get(fr.SHADOW_HEADER) == fr.SHADOW_STATE_MISMATCH
     assert fake.counters.get(fr.SHADOW_MISMATCH_COUNTER_KEY) == 1
+
+
+# --------------------------------------------------------------------------- #
+# 6. 배포 환경 변수가 없을 때의 릴리스 식별자
+# --------------------------------------------------------------------------- #
+
+def _source_tree(root):
+    """화면 틀 · 화면 파일 · 빌드 산출물이 하나씩 있는 임시 저장소."""
+    for rel in ("templates/a.html", "static/css/a.css", "static/js/a.js", "static/dist/a.js"):
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("a", encoding="utf-8")
+
+
+@pytest.mark.parametrize("changed", ["templates/a.html", "static/css/a.css", "static/js/a.js"])
+def test_source_digest_changes_when_only_one_kind_changes(tmp_path, changed):
+    _source_tree(tmp_path)
+    before = fr._source_tree_digest(tmp_path)
+    assert fr._source_tree_digest(tmp_path) == before
+    (tmp_path / changed).write_text("aa", encoding="utf-8")
+    assert fr._source_tree_digest(tmp_path) != before
+
+
+def test_source_digest_ignores_build_output(tmp_path):
+    _source_tree(tmp_path)
+    before = fr._source_tree_digest(tmp_path)
+    (tmp_path / "static/dist/a.js").write_text("aa", encoding="utf-8")
+    assert fr._source_tree_digest(tmp_path) == before
+
+
+def test_release_id_without_env_uses_the_source_digest(tmp_path, monkeypatch):
+    for env in ("FOMS_RELEASE_ID", "RAILWAY_GIT_COMMIT_SHA", "RAILWAY_DEPLOYMENT_ID"):
+        monkeypatch.delenv(env, raising=False)
+    _source_tree(tmp_path)
+    monkeypatch.setattr(fr, "_SOURCE_ROOT", tmp_path)
+    assert fr._compute_release_id_and_source() == (fr._source_tree_digest(tmp_path), "templates")

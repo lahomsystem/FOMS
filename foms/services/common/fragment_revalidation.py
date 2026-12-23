@@ -233,8 +233,28 @@ def _session_material() -> str:
         return "unavailable"
 
 
+#: 환경 변수가 없을 때 지문을 만드는 저장소 루트와 (폴더, 파일 꼴). 사람이 고치는 것만 훑고
+#: 빌드 결과(``static/dist``)는 뺀다.
+_SOURCE_ROOT: Final[Path] = Path(__file__).resolve().parents[3]
+_DIGEST_SOURCES: Final[tuple[tuple[str, str], ...]] = (
+    ("templates", "*.html"),
+    ("static/css", "*.css"),
+    ("static/js", "*.js"),
+)
+
 #: 릴리스 식별자 출처 — 프로세스 uuid(최후 수단)는 워커마다 값이 달라 탭 새 화면 감시에 쓰면 안 된다.
 RELEASE_SOURCE_PROCESS: Final[str] = "process"
+
+
+def _source_tree_digest(root: Path) -> str:
+    """:data:`_DIGEST_SOURCES` 파일들의 경로 · 크기 · 수정 시각으로 만든 16자 지문."""
+    digest = hashlib.sha256()
+    for folder, pattern in _DIGEST_SOURCES:
+        for path in sorted((root / folder).rglob(pattern)):
+            stat = path.stat()
+            digest.update(path.relative_to(root).as_posix().encode("utf-8"))
+            digest.update(f"{stat.st_size}:{int(stat.st_mtime)}".encode("utf-8"))
+    return digest.hexdigest()[:16]
 
 
 def _compute_release_id_and_source() -> tuple[str, str]:
@@ -245,8 +265,9 @@ def _compute_release_id_and_source() -> tuple[str, str]:
     본문만 바뀐다. 키에 릴리스가 없으면 그 순간 렌더 전 304 가 **옛 마크업**을
     계속 돌려준다.
 
-    우선순위: 운영이 심어준 식별자 → Railway 가 주는 식별자 → 템플릿 트리 digest
-    (이미지 안에서는 파일 mtime/size 가 빌드마다 고정이라 워커 간에도 같은 값이 나온다)
+    우선순위: 운영이 심어준 식별자 → Railway 가 주는 식별자 → 템플릿 · CSS · JS 트리 digest
+    (이미지 안에서는 파일 mtime/size 가 빌드마다 고정이라 워커 간에도 같은 값이 나온다).
+    자산 주소가 파일 내용을 따라가므로 CSS · JS 만 고쳐도 본문이 바뀐다 — 그래서 셋을 함께 훑는다.
     → 프로세스 uuid(최후 수단: 정확하지만 워커마다 달라 304 적중률이 떨어진다).
 
     Returns:
@@ -257,16 +278,10 @@ def _compute_release_id_and_source() -> tuple[str, str]:
         if value:
             return value[:16], "env"
     try:
-        root = Path(__file__).resolve().parents[3] / "templates"
-        if root.is_dir():
-            digest = hashlib.sha256()
-            for path in sorted(root.rglob("*.html")):
-                stat = path.stat()
-                digest.update(str(path.relative_to(root)).encode("utf-8"))
-                digest.update(f"{stat.st_size}:{int(stat.st_mtime)}".encode("utf-8"))
-            return digest.hexdigest()[:16], "templates"
+        if (_SOURCE_ROOT / "templates").is_dir():
+            return _source_tree_digest(_SOURCE_ROOT), "templates"
     except Exception:
-        logger.warning("[FragVer] template digest unavailable", exc_info=True)
+        logger.warning("[FragVer] source tree digest unavailable", exc_info=True)
     return uuid.uuid4().hex[:16], RELEASE_SOURCE_PROCESS
 
 

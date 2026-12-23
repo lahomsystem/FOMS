@@ -58,7 +58,7 @@ def cs_draft_wam():
     """빈 틀 — 앱 id 와 접목 관리 칸 켬 여부만 싣는다(글 · 차례 · 사람 정보 없음). 캐시하지 않는다."""
     evidence, actions = _graft_switches()
     response = make_response(render_template("cs/cs_agent_wam.html", app_id=os.environ.get(APP_ID_ENV, "").strip(),
-                                              graft_evidence=evidence, graft_actions=actions))
+                                              graft_evidence=evidence, graft_actions=actions, assets=_ASSETS))
     response.headers["Cache-Control"] = "no-store"
     return response
 

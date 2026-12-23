@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import re
 
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
@@ -32,6 +33,7 @@ from models import ChannelManagerLink, Order, SecurityLog, SystemSetting, User
 from tests.domains.test_cs_drafting import DRAFT, channel  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import FakeSender, posted, ready  # noqa: F401 — ready 는 fixture
 from tests.domains.test_cs_wam_send import call
+from tests.support.asset_urls import STATIC_ROOT, expected_asset_version
 from tests.support.cs_agent_fakes import api_message, at, keys  # noqa: F401 — keys 는 fixture
 
 NOTE = "채널톡 상담: 합성 문 소리 표지 — 시공 때 확인"  # 넣을 글 표지 — 로그에 나오면 안 된다
@@ -360,6 +362,20 @@ def test_the_frame_adds_two_empty_slots_and_the_script_only_when_on(app, client,
     script = client.get("/channel/wam/cs-draft/app-graft.js")
     assert script.status_code == 200 and "FOMS_WAM_GRAFT" in script.get_data(as_text=True)
     assert "javascript" in script.mimetype
+
+
+def test_wam_asset_links_carry_the_content_version(client, ready):
+    """작은 창의 주소 네 곳은 파일 내용 지문을 달고, 그 주소 그대로 그 파일이 열린다."""
+    graft()
+    html = client.get("/channel/wam/cs-draft/").get_data(as_text=True)
+    refs = re.findall(r'(?:href|src)="(app[^"]*)"', html)
+    assert sorted(ref.split("?")[0] for ref in refs) == sorted(cs_draft_wam._ASSETS)
+    for ref in refs:
+        name, version = ref.split("?v=")
+        rel_path = cs_draft_wam._ASSETS[name]
+        assert version == expected_asset_version(rel_path), ref
+        response = client.get("/channel/wam/cs-draft/" + ref)
+        assert response.status_code == 200 and response.data == (STATIC_ROOT / rel_path).read_bytes()
 
 
 def test_the_send_function_lists_the_two_new_fields():

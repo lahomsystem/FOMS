@@ -20,7 +20,7 @@ from foms.services.feature_flags import (
     surface_gate_context,
     wizard_new_order_enabled,
 )
-from foms.services.asset_urls import asset_url
+from foms.services.asset_urls import asset_url, asset_version
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.integrations.naver_commerce.triage_count import get_triage_pending_count
 from foms.services.common.ept_b7_profile import phase, template_mark
@@ -471,6 +471,7 @@ def inject_tablet_rail_helper() -> dict[str, Any]:
 def register_context_processors(app) -> None:
     """Register all template filters and context processors on the Flask app."""
     app.jinja_env.globals.update(mark=template_mark, asset_url=asset_url)  # mark=계측 전용 · asset_url=내용 해시 ?v=
+    app.jinja_env.globals.update(asset_version=asset_version)  # 상대 주소로 부르는 화면은 지문만 쓴다
     # 이 문서를 그린 릴리스(STALE-TAB-01) — layout_scripts.html 의 새 화면 감시가 서버 값과 견준다.
     app.jinja_env.globals.update(foms_release_id=public_release_id)
     app.jinja_env.globals.update(foms_visible_menu_ids=visible_menu_ids_for_current_user)  # MENUCHOICE-01 보이는 메뉴(템플릿은 다음 단위부터)

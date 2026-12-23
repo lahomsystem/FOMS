@@ -29,8 +29,10 @@ __all__ = [
     "ASSET_HASH_LENGTH",
     "AssetNotFoundError",
     "asset_url",
+    "asset_version",
     "clear_asset_url_cache",
     "content_hash",
+    "static_file_version",
 ]
 
 #: 버전 문자열 길이(sha256 16진 앞자리). 12자리 = 48비트라 자산 수백 개에서 충돌 걱정이 없다.
@@ -107,6 +109,48 @@ def _asset_version(static_root: str, rel_path: str, *, watch_mtime: bool) -> str
     return version
 
 
+def static_file_version(static_root: str, rel_path: str, *, watch_mtime: bool) -> str | None:
+    """앱 문맥이 없는 곳(WSGI 미들웨어)에서 쓰는 지문 조회. ``asset_url`` 과 같은 기억을 쓴다.
+
+    Args:
+        static_root: static 폴더 절대 경로(``app.static_folder``).
+        rel_path: static 폴더 기준 상대 경로.
+        watch_mtime: 파일이 바뀌었는지 매번 볼지(개발 모드).
+
+    Returns:
+        sha256 앞 12자리. 없는 파일이면 ``None``.
+    """
+    return _asset_version(static_root, rel_path, watch_mtime=watch_mtime)
+
+
+def asset_version(path: str) -> str:
+    """static 파일의 내용 지문만 돌려준다. 상대 주소처럼 ``asset_url`` 을 못 쓰는 곳에서 쓴다.
+
+    Args:
+        path: static 폴더 기준 상대 경로.
+
+    Returns:
+        sha256 앞 12자리. 운영에서 파일이 없으면 빈 문자열.
+
+    Raises:
+        AssetNotFoundError: 시험(``TESTING``)·개발(``DEBUG``) 모드에서 파일이 없을 때.
+            빌드 결과(``dist/``)는 올리지 않는다.
+    """
+    app = current_app
+    static_root = app.static_folder or ""
+    version = _asset_version(static_root, path, watch_mtime=bool(app.debug))
+    if version is not None:
+        return version
+
+    if (app.testing or app.debug) and not path.startswith(_BUILT_PREFIX):
+        raise AssetNotFoundError(f"asset_url: 정적 파일이 없다 — {path!r} (static={static_root!r})")
+    # 화면은 떠야 한다. 경고는 경로당 프로세스에서 한 번만 찍는다(렌더마다 도배 금지).
+    if path not in _WARNED_MISSING:
+        _WARNED_MISSING.add(path)
+        logger.warning("asset_url: 정적 파일이 없어 버전 없이 내보낸다 — %s", path)
+    return ""
+
+
 def asset_url(path: str) -> str:
     """``url_for('static', filename=path)`` 뒤에 내용 해시 ``?v=`` 를 붙여 돌려준다.
 
@@ -123,17 +167,6 @@ def asset_url(path: str) -> str:
             템플릿 오타를 그 자리에서 잡는다. 빌드 결과(``dist/``)는 올리지 않는다
             (이름이 맞는지는 ``tests/domains/test_frontend_build.py`` 가 본다).
     """
-    app = current_app
     url = url_for("static", filename=path)
-    static_root = app.static_folder or ""
-    version = _asset_version(static_root, path, watch_mtime=bool(app.debug))
-    if version is not None:
-        return f"{url}?v={version}"
-
-    if (app.testing or app.debug) and not path.startswith(_BUILT_PREFIX):
-        raise AssetNotFoundError(f"asset_url: 정적 파일이 없다 — {path!r} (static={static_root!r})")
-    # 화면은 떠야 한다. 경고는 경로당 프로세스에서 한 번만 찍는다(렌더마다 도배 금지).
-    if path not in _WARNED_MISSING:
-        _WARNED_MISSING.add(path)
-        logger.warning("asset_url: 정적 파일이 없어 버전 없이 내보낸다 — %s", path)
-    return url
+    version = asset_version(path)
+    return f"{url}?v={version}" if version else url
