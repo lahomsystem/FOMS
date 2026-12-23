@@ -22,6 +22,9 @@
 
 tool 값: `pen` · `marker` · `arrow` · `eraser` · `text`(웹 pen-ink.js 의 이름 그대로).
 
+### 파일 저장 save (0.4.3, `save/PageSave.kt`)
+`{t:'save',name,data}` — data 는 `data:<mime>;base64,…`. 웹 코드가 부르지 않는다. 앱의 문서 시작 스크립트가 `<a download>` 의 blob: · data: 누름을 잡아 보낸다. 앱은 Download 폴더에 저장하고 알림을 띄운다. https 주소는 예전처럼 DownloadManager 가 받는다.
+
 ## 앱 → 웹
 `webView.evaluateJavascript("window.FomsTabletApp.recv(" + JSON + ")")` — ERP 출처 페이지일 때만 부른다.
 

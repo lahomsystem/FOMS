@@ -53,6 +53,7 @@ import kr.foms.tablet.diag.noteEvent
 import kr.foms.tablet.diag.noteHover
 import kr.foms.tablet.ink.ShellInk
 import kr.foms.tablet.rec.Rec
+import kr.foms.tablet.save.PageSave
 import kr.foms.tablet.update.SelfUpdate
 import org.json.JSONObject
 import java.io.File
@@ -170,6 +171,8 @@ class ShellActivity : Activity() {
                 val data = if (message.type == WebMessageCompat.TYPE_STRING) message.data else null
                 if (data == "print") {
                     if (isMainFrame) printPage(view)
+                } else if (data != null && isMainFrame && ShellConfig.isErpUri(sourceOrigin) && pageSave.onMessage(data)) {
+                    // 웹이 만든 그림 · 파일 저장(save/PageSave.kt)
                 } else if (data != null) {
                     ink.onMessage(data, sourceOrigin, isMainFrame) // 잉크 다리(BRIDGE.md)
                 }
@@ -182,6 +185,7 @@ class ShellActivity : Activity() {
     }
 
     private var documentStartScriptInstalled = false
+    private val pageSave = PageSave(this)
 
     private fun bridgeScript(): String {
         val app = JSONObject.quote(appVersion())
@@ -190,6 +194,7 @@ class ShellActivity : Activity() {
             "window.FomsTabletApp={proto:1,app:$app};" +
             "var n=window.FomsTabletNative;" +
             "if(n&&typeof n.postMessage==='function'){window.print=function(){n.postMessage('print');};}" +
+            PageSave.SCRIPT +
             "}catch(e){}})();"
     }
 
@@ -530,6 +535,7 @@ class ShellActivity : Activity() {
         finishFileChooser(null)
         selfUpdate.onDestroy()
         ink.onDestroy()
+        pageSave.onDestroy()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
         super.onDestroy()
