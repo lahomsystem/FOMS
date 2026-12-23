@@ -70,6 +70,8 @@ function makeWorld(search) {
   win.performance = { now: () => clock };
   win.requestAnimationFrame = (fn) => { fn(clock + 16); return 1; };
   win.document = doc;
+  doc.documentElement = null; // body 위는 끝(nodeType 9)
+  win.getComputedStyle = (el) => Object.assign({ position: 'static', overflowX: 'visible', overflowY: 'visible' }, el.css);
   return { El, body, doc, win, dispatch, tick: (ms) => { clock += ms; } };
 }
 
@@ -93,6 +95,13 @@ function scene(W, name) {
     out.els.img = new W.El('img', { 'data-pp-v-img': '' }, [40, 60, 1240, 700], stage, 'img');
     stage.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { e.preventDefault(); out.strokes += 1; } });
     stage.addEventListener('click', hit('stage'));
+  } else if (name === 'viewer') { // 크게 보기: 화면을 덮는 고정 창(굴러갈 것 없음) — [도면팀에 수정 요청] · 창 안 넘치는 목록 칸의 단추
+    const view = new W.El('div', { role: 'dialog' }, [0, 0, 1280, 720], W.body, 'view');
+    view.css = { position: 'fixed' };
+    out.els.req = btn('req', [400, 10, 600, 62], { 'data-pp-note-req': '' }, view);
+    const list = new W.El('div', {}, [0, 100, 1280, 400], view, 'list');
+    list.css = { overflowY: 'auto' }; list.scrollHeight = 900; list.clientHeight = 300;
+    out.els.inner = btn('inner', [400, 200, 600, 260], {}, list);
   } else if (name === 'revisit') { // 재시공 · AS 카드: 링크는 제 상자가 0(display: contents)이고 덮개가 카드 전체를 덮는다. 도면 링크는 그 위
     const rv = new W.El('div', { 'class': 'fph-wi' }, [20, 100, 420, 180], W.body, 'rvCard');
     out.els.go = new W.El('a', { href: '/erp/production/sheet/1', 'class': 'fph-rv__go' }, [0, 0, 0, 0], rv, 'go');
@@ -140,6 +149,8 @@ function run(c) {
     taken = true;
     W.dispatch(tgt, 'pointercancel', Object.assign({ clientX: p[0], clientY: p[1] }, base, { buttons: 0 }));
   };
+  // c.hover = 뜬 채(약한 필압) 단추 쪽으로 다가오는 움직임 — 눌리기 전부터 '닿음'으로 온다
+  (c.hover || []).forEach((h) => { const p = [p0[0] + h[0], p0[1] + h[1]]; if (!taken) { W.tick(8); W.dispatch(tgt, 'pointermove', Object.assign({ clientX: p[0], clientY: p[1] }, base, { pressure: 0.02 })); drag(p); } });
   if (c.down) { base.pressure = c.down; }
   const dur = c.dur || 80;
   if (c.palm) { const pl = S.els.img || W.body; W.dispatch(pl, 'pointerdown', { clientX: 600, clientY: 500, pointerId: 9, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }); } // 손날
