@@ -2,6 +2,7 @@
 
     python -X utf8 tools/qa/same_styles.py --old <옛 코드 폴더> --new <새 코드 폴더> --data phone_sheets --as admin \\
         --urls <주소 목록 파일> [--sizes pc,tablet,phone] [--db pg] [--new-env 이름=값] [--must-run foms/areas/...]
+        [--without '#지운-창']
 
 주소 목록은 한 줄에 하나씩 적는다. 눌러야 나오는 화면은 누를 곳(CSS 선택자)을 `>>` 로 잇는다:
     /erp/shipment?date=2026-12-24
@@ -14,13 +15,17 @@
 4. 끝난 뒤 DB 의 모든 줄과 밖으로 나간 일.
 종료 코드: 0 같음 · 1 다른 것이 있거나 누르지 못한 곳이 있음 · 2 서버가 못 뜸 · 로그인 실패.
 같은 규칙이 두 번 있다가 한 번이 된 것은 다름으로 치지 않는다(겹친 CSS 를 합치면 그렇게 된다).
+일부러 지운 부분이 있으면 `--without` 에 그 선택자를 적는다. 요소 수가 다르면 나머지를 견주지 못하므로, 양쪽에서 빼고 비교한다.
 """
 from __future__ import annotations
 
 import argparse
 import datetime
+import os
 import re
+import subprocess
 import sys
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -40,6 +45,9 @@ MEASURING = ("/api/foms/rum",)
 SETTLE_MS = 900
 #: 화면 하나가 뜨기를 기다리는 시간. 컴퓨터가 바쁘면 30초(기본값)를 넘기고, 그러면 비교 전체가 멈춘다.
 LOAD_LIMIT_MS = 240_000
+#: Windows 는 연결 번호를 16,384개만 나눠 주고, 한 번 쓴 번호는 2분 동안 다시 주지 않는다. 화면 하나가 200개쯤 쓴다.
+BUSY_PORTS = 10_000
+PAGES_PER_CHECK = 5
 
 COLLECT = r"""() => {
   const rules = [], els = [];
@@ -103,6 +111,18 @@ class Scene:
         return cls(found[1] or who, found[2], clicks, size, step)
 
 
+def wait_for_ports() -> None:
+    """쓰고 난 연결 번호가 많이 쌓였으면 풀릴 때까지 기다린다(Windows 만).
+
+    비교를 여럿 함께 돌리면 번호가 바닥나고, 그러면 화면이 `ERR_NO_BUFFER_SPACE` 로 열리지 않아 비교 전체가 멈춘다.
+    """
+    while os.name == "nt":
+        table = subprocess.run(["netstat", "-an", "-p", "TCP"], capture_output=True, check=False).stdout
+        if table.count(b"TIME_WAIT") < BUSY_PORTS:
+            return
+        time.sleep(10)
+
+
 def press(page: Any, selector: str) -> str:
     """보이는 첫 번째 것을 누른다. 누르지 못하면 까닭을, 눌렀으면 빈 글을 돌려준다."""
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -121,8 +141,13 @@ def press(page: Any, selector: str) -> str:
 class Browser:
     """서버 하나를 여는 브라우저. 스레드마다 하나씩 쓴다."""
 
-    def __init__(self, server: Any, clock: str) -> None:
-        self.server, self.base = server, server.base_url
+    def __init__(self, server: Any, clock: str, without: tuple[str, ...] = ()) -> None:
+        """Args:
+            server: 화면을 내주는 서버.
+            clock: 화면의 시계를 멈춰 둘 시각.
+            without: 재기 전에 화면에서 뺄 요소의 선택자.
+        """
+        self.server, self.base, self.without = server, server.base_url, without
         self.moment = datetime.datetime.fromisoformat(clock)
         self.cookies: dict[str, dict[str, str]] = {}
 
@@ -159,7 +184,9 @@ class Browser:
 
         out, contexts = [], {}
         with sync_playwright() as pw:
-            for scene, script, arg in jobs:
+            for n, (scene, script, arg) in enumerate(jobs):
+                if n % PAGES_PER_CHECK == 0:
+                    wait_for_ports()
                 key = (scene.who, scene.size)
                 if key not in contexts:
                     contexts[key] = self._open_context(pw, scene)
@@ -183,6 +210,8 @@ class Browser:
             if stuck:
                 break
             page.wait_for_timeout(SETTLE_MS)
+        for selector in self.without:
+            page.locator(selector).evaluate_all("found => found.forEach(el => el.remove())")
         seen = page.evaluate(script, arg)
         page.close()
         return {"seen": seen, "sent": sorted(clean(x, self.base) for x in sent), "stuck": stuck}
@@ -270,12 +299,13 @@ def main(argv: list[str] | None = None) -> int:
     add_common_arguments(ap)
     ap.add_argument("--urls", required=True)
     ap.add_argument("--sizes", default="pc,tablet,phone")
+    ap.add_argument("--without", action="append", default=[], metavar="선택자", help="양쪽 화면에서 빼고 비교할 부분")
     args = ap.parse_args(argv)
     try:
         wanted = [(size, line) for size in args.sizes.split(",") for line in read_list(args.urls)]
         scenes = [Scene.parse(line, args.who, size, step) for step, (size, line) in enumerate(wanted, 1)]
         with running_pair(args) as servers:
-            browsers = [Browser(s, args.clock) for s in servers]
+            browsers = [Browser(s, args.clock, tuple(args.without)) for s in servers]
             for who in dict.fromkeys(s.who for s in scenes):
                 for browser in browsers:
                     browser.login(who)
