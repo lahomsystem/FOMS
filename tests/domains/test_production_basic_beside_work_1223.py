@@ -6,7 +6,12 @@
 """
 from __future__ import annotations
 
-from tests.support.production_part_claim_seed import finish, login, make_order, make_user, mark, row
+import pytest
+
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE
+from tests.support.production_part_claim_seed import HOME_MINE, finish, login, make_order, make_user, mark, row
+from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
+from tests.support.web_page_helpers import tablet_page_html
 
 
 def _state(oid: int, key: str, part: str = "cut") -> tuple:
@@ -83,3 +88,60 @@ def test_join_is_refused_after_inspect_done(client):
     res = mark(client, order, 0, "cut", "join", "basic")
     assert res.status_code == 409 and "검수" in str(res.get_json())
     assert _state(order.id, order.keys[0])[0] == "BASIC"
+
+
+# --------------------------------------------------------------------------- #
+# 화면 — 시안(2026-12-23)과 같은 '기본' 표시
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def cohort(monkeypatch):
+    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
+    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
+
+
+def _card(html: str, key: str) -> str:
+    start = html.index(f'data-key="{key}"')
+    return html[html.rindex("<article", 0, start):html.index("</article>", start)]
+
+
+def _screen_seed(client):
+    """재단 도면 4장: 0 = 기본(이시영) + 김재단 작업 중, 1 = 기본(이시영) + 김재단 완료, 2 = 기본만, 3 = 김재단 작업만."""
+    order = make_order(4)
+    lee, kim, lead = make_user("이시영", part="cut"), make_user("김재단", part="cut"), make_user("박반장", lead=True)
+    for who, j, act, seen in ((lee, 0, "basic", "none"), (lee, 1, "basic", "none"), (lee, 2, "basic", "none"),
+                              (kim, 0, "join", "basic"), (kim, 1, "join", "basic"), (kim, 1, "done", "need"), (kim, 3, "take", "none")):
+        login(client, who)
+        assert mark(client, order, j, "cut", act, seen).status_code == 200, (j, act)
+    return order, lee, kim, lead
+
+
+def test_lead_card_names_basic_beside_worker_and_js_matches(client, cohort, tmp_path):
+    order, lee, kim, lead = _screen_seed(client)
+    html = tablet_page_html(client, lead, HOME_NONE + "&tab=parts&part=cut")
+    assert "<small>기본 이시영</small>" in _card(html, order.keys[0])
+    assert "기본 이시영" not in _card(html, order.keys[3])  # 대조군 — 기본이 없는 장
+    for who, url in ((lead, HOME_NONE + "&tab=parts&part=cut"), (lee, PART_NONE), (kim, PART_NONE), (kim, HOME_MINE)):
+        page = tmp_path / f"b{who.id}.html"
+        page.write_text(tablet_page_html(client, who, url), encoding="utf-8")
+        out = _node(page, {"steps": [{"do": "parity"}]})["out"][0]
+        assert out["cards"] and out["diffs"] == [], (who.name, url, out["diffs"])
+
+
+def test_release_window_says_it_returns_to_basic(client, cohort, tmp_path):
+    order, _, kim, _ = _screen_seed(client)
+    page = tmp_path / "kim.html"
+    page.write_text(tablet_page_html(client, kim, HOME_MINE), encoding="utf-8")
+    out = _node(page, {"steps": [{"do": "click", "key": order.keys[0], "act": "release"}, {"do": "close"},
+                                 {"do": "click", "key": order.keys[3], "act": "release"}]})["out"]
+    assert out[0]["modal"]["line"] == "담당 김재단 → 기본 · 이시영"
+    assert out[2]["modal"]["line"] == "담당 김재단 → 미정"
+
+
+def test_sheet_i_marked_basic_stays_in_my_done_tab(client, cohort):
+    order, lee, kim, _ = _screen_seed(client)
+    choi = make_user("최재단", part="cut")
+    seen = {}
+    for who in (lee, kim, choi):
+        card = _card(tablet_page_html(client, who, PART_NONE), order.keys[1])
+        seen[who.name] = 'data-in-done="1"' in card
+    assert seen == {"이시영": True, "김재단": True, "최재단": False}

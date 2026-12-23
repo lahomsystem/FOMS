@@ -70,6 +70,7 @@
   }
   // 재단은 [기본]과 작업이 한 장에 같이 있을 수 있다(사장님 2026-12-23 — 기본 도면에도 재단할 조립장 · 커스텀장이 있다). 조립 '조립 없음'은 아니다
   function besideWork(card) { return (attr(card, 'data-part') || cfg.part) === 'cut' && !!BASIC.word; }
+  function basicNote(card, cr) { return besideWork(card) && cr.basic ? BASIC.word + ' ' + cr.basic : ''; } // 작업 중인 장에 남은 '기본 이시영'
   function basicBy(name) { var b = el('small', 'pp-basicby', ' · ' + BASIC.word + ' '), L = window.FomsProdLang; b.appendChild(L && L.raw ? L.raw(el('span', '', name)) : el('span', '', name)); return b; }
   function joinBtn(cls) { return el('button', cls, LABEL + ' 같이\u00a0작업', 'join'); }
   // 기본인 재단 장 — 파트 직원 = [기본 이름 칸][재단 같이 작업], 반장 · 관리자 = 기본 줄에 [기본 취소][같이 작업]. 그렸으면 true
@@ -118,7 +119,7 @@
       } else if (o.mine) { // 남이 작업 중(B · D · I) — 이름 칸(누르면 담당 바꾸기) + [같이 작업]
         var three = besideWork(card) && !cr.basic && o.writable; // 재단 — 남이 먼저 시작했어도 [기본]을 누를 수 있다(사장님 2026-12-23)
         var two = el('div', 'pp-two pp-two--join' + (three ? ' is-three' : ''));
-        two.appendChild(claim.held(card, head, 'pp-st-taken', [besideWork(card) && cr.basic ? BASIC.word + ' ' + cr.basic : '', claim.heldNote(card)].filter(Boolean).join(' · ')));
+        two.appendChild(claim.held(card, head, 'pp-st-taken', [basicNote(card, cr), claim.heldNote(card)].filter(Boolean).join(' · ')));
         if (three) { two.appendChild(el('button', 'foms-prod-home__btn pp-pick-basic', BASIC.word, 'basic')); }
         two.appendChild(joinBtn('foms-prod-home__btn foms-prod-home__btn--pri'));
         box.appendChild(two);
@@ -126,7 +127,7 @@
         box.appendChild(el('span', 'fph-wi pp-act pp-st-need', head));
       } else { // 반장 · 관리자(G) — 이름 칸(둘째 줄 "재단 1/2 완료") + [재단 완료](= 대신 완료 check — 남은 사람 몫 모두)
         var own = attr(card, 'data-done-me') === '1'; // 같이 작업해 자기 몫 완료 — '완료' 칸에 자기 몫 되돌리기 줄(파트 계정과 같은 자리)
-        box.appendChild(claim.held(card, head, 'pp-st-need pp-not-need' + (own ? ' pp-not-done' : ''), half(cr) || null));
+        box.appendChild(claim.held(card, head, 'pp-st-need pp-not-need' + (own ? ' pp-not-done' : ''), [half(cr), basicNote(card, cr), half(cr) ? '' : claim.heldNote(card)].filter(Boolean).join(' · ') || null));
         box.appendChild(el('button', 'fph-qr__done pp-act pp-fin pp-only-need', LABEL + ' 완료', 'check'));
         if (own) { box.appendChild(undoRow('done', half(cr))); }
       }

@@ -159,6 +159,7 @@ def card_crew(snap: MarkSnapshot, state: str, ctx: dict[str, Any]) -> dict[str, 
     held = share == mc.SHARE_HELD
     done_by_me = share == mc.SHARE_DONE or (not rows and me is not None and snap.done_by_user_id == me)
     finished = state in ("done", "basic")
+    basic_by_me = me is not None and (snap.basic or {}).get("uid") == me  # 내가 [기본]을 누른 장은 남이 완료해도 내 '완료' 칸
     badge = None
     if state == "need":
         badge = "taken" if mine and share == mc.SHARE_NONE else "need"
@@ -169,7 +170,7 @@ def card_crew(snap: MarkSnapshot, state: str, ctx: dict[str, Any]) -> dict[str, 
         "taken_by_other": state == "need" and share == mc.SHARE_NONE,
         "badge": badge,
         "in_need": state == "need" and (held or not mine),
-        "in_done": (finished and (done_by_me or not mine)) or (state == "hand" and not mine)
+        "in_done": (finished and (done_by_me or basic_by_me or not mine)) or (state == "hand" and not mine)
         or (state == "need" and share == mc.SHARE_DONE),
     }
 
