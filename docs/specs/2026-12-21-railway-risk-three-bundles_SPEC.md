@@ -78,7 +78,7 @@ env 넣기 → 코드. 스위치는 없다. 코드가 먼저 나가도 탈은 �
 | 파일 | 바꾸는 것 |
 |---|---|
 | `migrations/env.py` | ① advisory lock을 `pg_try_advisory_lock`으로 2초마다 시도, 상한 `FOMS_ALEMBIC_LOCK_WAIT_SECONDS`(600초), 넘으면 쥔 쪽을 찍고 실패 ② 연결 `options`로 `lock_timeout`(`FOMS_MIGRATION_LOCK_TIMEOUT_MS`, 5000)과 `statement_timeout`(`FOMS_MIGRATION_STATEMENT_TIMEOUT_MS`, 120000), PostgreSQL에서만 ③ `transaction_per_migration=True` |
-| `tools/ops/run_migrations.py` (새) | `alembic upgrade head`를 부르고, 잠금 실패(55P03)일 때만 5 · 10 · 20 · 30 · 30초 쉬고 모두 6번 시도. 다른 오류는 다시 하지 않는다. 끝내 실패하면 Sentry + exit 1 |
+| `tools/ops/run_migrations.py` (새) | `alembic upgrade head`를 부르고, 잠금 실패(55P03)일 때만 5 · 10 · 20 · 30 · 30초 쉬고 모두 6번 시도. 다른 오류는 다시 하지 않는다. 끝내 실패하면 Sentry + exit 1(되돌린 배포는 예외로 통과한다: `2026-12-23-web-rollback-across-migration_SPEC.md`) |
 | `predeploy.sh` | `alembic upgrade head` → `python tools/ops/run_migrations.py` |
 | `migrations/ddl_helpers.py` (새) | `CONCURRENTLY`용 묶음: `autocommit_block` 안에서 두 상한을 0으로 풀고 끝나면 `RESET` |
 
