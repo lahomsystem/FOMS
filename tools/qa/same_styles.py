@@ -38,6 +38,8 @@ CDN = ("https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://fo
 #: 화면이 스스로 재서 보내는 속도 기록. 잴 때마다 값이 다르므로 보내지도 비교하지도 않는다.
 MEASURING = ("/api/foms/rum",)
 SETTLE_MS = 900
+#: 화면 하나가 뜨기를 기다리는 시간. 컴퓨터가 바쁘면 30초(기본값)를 넘기고, 그러면 비교 전체가 멈춘다.
+LOAD_LIMIT_MS = 240_000
 
 COLLECT = r"""() => {
   const rules = [], els = [];
@@ -120,6 +122,7 @@ class Browser:
         from tools.qa.mockup_extract import make_context
 
         context = make_context(pw, scene.size)
+        context.set_default_navigation_timeout(LOAD_LIMIT_MS)
         context.add_cookies([{"name": k, "value": v, "url": self.base} for k, v in self.cookies[scene.who].items()])
         return context
 

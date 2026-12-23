@@ -216,8 +216,8 @@ class FixtureServer:
         # 출력은 파일로 보낸다. 관(PIPE)으로 잡고 안 읽으면 요청이 쌓여 관이 차고 서버가 멈춘다.
         self._log = open(self.log_path, "wb")
         self._proc = subprocess.Popen(cmd, cwd=str(REPO_ROOT), env=env, stdout=self._log, stderr=subprocess.STDOUT)
-        deadline = time.monotonic() + self.timeout
-        while time.monotonic() < deadline:
+        started = time.monotonic()
+        while time.monotonic() - started < self.timeout:
             if self._proc.poll() is not None:
                 break
             if port_is_open(port):
@@ -225,9 +225,10 @@ class FixtureServer:
                 self.base_url = f"http://127.0.0.1:{port}"
                 return self
             time.sleep(0.2)
-        tail = self._log_tail()
+        code, waited, tail = self._proc.poll(), time.monotonic() - started, self._log_tail()
         self.stop()
-        raise RuntimeError("준비물 서버가 뜨지 못했습니다:\n" + tail)
+        why = "아직 안 뜸" if code is None else f"종료 코드 {code}"
+        raise RuntimeError(f"준비물 서버가 뜨지 못했습니다({why}, {waited:.0f}초):\n{tail}")
 
     def _prepare_roles(self) -> dict[str, str]:
         """준비물 모듈의 `LOGINS` · `ENV` 를 읽어 역할 계정 목록을 정하고 서버에 줄 환경 변수를 돌려준다."""

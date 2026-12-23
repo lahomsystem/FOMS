@@ -14,8 +14,10 @@ from pathlib import Path
 import pytest
 
 from tools.qa import local_pg
+from tools.qa.before_after import changed_lines, clean
 
 ROOT = Path(__file__).resolve().parents[2]
+BASE = "http://127.0.0.1:1"
 VISITS = """
 /qa-probe/page
 PUT /qa-probe/order {"text": "가"}
@@ -59,6 +61,26 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, tuple[int, str]]
         planted = pool.submit(_run, base / "planted", VISITS + WRONG_CODE, "--must-run", "foms/services/ai_staff/evals.py",
                               "--new-env", "QA_PROBE_PLANT=" + ",".join(CAUGHT))
         return {"same": same.result(), "planted": planted.result()}
+
+
+@pytest.mark.parametrize("number", ["al_1766400000000_{:04x}", "asd_{:012x}", "fr_{:012x}", "blank-{:012x}",
+                                    "inspect_{:012x}.png", "new.{:016x}"])
+def test_random_part_of_a_number_is_not_a_difference(number: str) -> None:
+    """같은 코드라도 누를 때마다 달라지는 번호는 다르다고 하지 않는다."""
+    assert clean(number.format(1), BASE) == clean(number.format(2), BASE)
+
+
+def test_time_inside_a_number_is_a_difference() -> None:
+    """AS 기록 번호에 든 시각까지 가리면, 시각을 잘못 적는 새 코드를 놓친다."""
+    assert clean("al_1766400000000_0a1b", BASE) != clean("al_1766400000001_0a1b", BASE)
+
+
+def test_long_row_shows_the_place_that_differs() -> None:
+    """DB 한 줄은 수천 자라서, 앞만 보여 주면 어디가 다른지 알 수 없다."""
+    same = "가" * 3000
+    lines = changed_lines([same + "옛값", "그대로"], [same + "새값", "그대로"])
+    assert [line[-2:] for line in lines[1:]] == ["옛값", "새값"]
+    assert max(map(len, lines)) < 450
 
 
 def test_same_code_is_reported_as_the_same(runs: dict[str, tuple[int, str]]) -> None:
