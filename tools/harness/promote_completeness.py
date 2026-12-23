@@ -26,14 +26,7 @@ import sys
 from dataclasses import asdict, dataclass, field
 from typing import Sequence
 
-from promote_file_compare import (  # noqa: F401 — PIN_RE·normalize_pins 는 승격 도구가 여기서 가져간다
-    FILE_DIFFERS,
-    FILE_PIN_ONLY,
-    FILE_SAME,
-    PIN_RE,
-    classify_file,
-    normalize_pins,
-)
+from promote_file_compare import FILE_DIFFERS, FILE_PIN_ONLY, FILE_SAME, classify_file, switch_shas
 from session_commit_ledger import session_shas, sha_in_list
 
 
@@ -277,12 +270,13 @@ def analyze_promote_completeness(
                     cand_seen.add(cand)
                     candidates.append(cand)
 
+        switched = switch_shas(project_root)
         for cand in candidates:
-            if cand in equiv:
+            if cand in equiv or cand in switched:
                 if cand not in already_seen:
                     already_seen.add(cand)
                     already.append(cand)
-                    reasons[cand] = "patch_id"
+                    reasons[cand] = "patch_id" if cand in equiv else "asset_url"
                 continue
             overlap = tuple(
                 f

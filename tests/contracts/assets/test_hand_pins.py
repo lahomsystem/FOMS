@@ -39,7 +39,8 @@ HELP_TESTS = ("시험에는 날짜 번호를 적지 말고 `tests/support/asset_
 _TESTS_KIND = "시험 폴더에 글자로 적은 날짜 번호"
 
 #: 날짜 번호를 시험 자료로 적어 둔 파일(승격 도구 시험). 손 번호로 세지 않는다.
-DATA_TEST_FILES = ("tests/harness/test_promote_completeness.py", "tests/harness/test_promote_own_to_production.py")
+DATA_TEST_FILES = ("tests/harness/test_promote_completeness.py", "tests/harness/test_promote_hand_pins.py",
+                   "tests/harness/test_promote_own_to_production.py")
 
 _QUOTE = "[\"']"
 _RE_JINJA_COMMENT = re.compile(r"\{#.*?#\}", re.S)
