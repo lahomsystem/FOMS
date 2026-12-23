@@ -173,7 +173,11 @@
 <div class="fph-wi pp-act pp-undo-row pp-st-basic"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}</span>{% endif %}</span><span class="pp-pair"><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ pb.basic.undo if pb.basic else '기본 취소' }}</button><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="join">같이&nbsp;작업</button></span></div>
     {%- endif -%}
   {%- else -%}
+{%- if c.state == 'done' and pb.part == 'cut' and pb.basic and not (can_undo or c.done_by_me) -%}{#- 남이 끝낸 재단은 초록 상자 두 줄(사장님 2026-12-23 "목업대로 초록 상자") — 다른 파트는 글만(11-29) -#}
+<span class="fph-wi pp-act pp-st-done pp-donebox"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}{% if also %}<small class="pp-basicby"> · 기본 <span{{ no_tr() }}>{{ also }}</span></small>{% endif %}</span>{% endif %}</span></span>
+  {%- else -%}
 <span class="fph-wi pp-act pp-st-{{ c.state }}{% if can_undo %} pp-not-done{% endif %}">{{ word }}{% if also %}<small class="pp-basicby"> · 기본 <span{{ no_tr() }}>{{ also }}</span></small>{% endif %}</span>
+  {%- endif -%}
   {#- [완료 취소] 옆 좁은 칸은 이름을 다음 줄로("재단 완료" / "김재단" — D6 ⑥, 점 · 은 화면에서만 숨김) -#}
   {%- if can_undo -%}<div class="fph-wi pp-act pp-undo-row pp-st-{{ c.state }} pp-only-done"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}{% if also %}<small class="pp-basicby"> · 기본 <span{{ no_tr() }}>{{ also }}</span></small>{% endif %}</span>{% endif %}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ (pb.part_label ~ ' 완료 취소') if c.state == 'done' else pb.basic.undo if pb.basic else '기본 취소' }}</button></div>{%- endif -%}
   {%- endif -%}

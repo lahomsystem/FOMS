@@ -190,4 +190,4 @@ def test_source_contract_viewer_copies_card_text_only():
     assert len(viewer.splitlines()) <= 300
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     assert "foms-production-parts-viewer.js') }}?v=20261223b" in scripts  # 12-20 w: 화이트 JS 받기 · 12-19 d: 이름 단추는 pen-owners.js · 12-16 n: 칸에서 쓴 화살표 · 글 JS 받기 · 12-16 m: 돋보기 쓰기 칸 JS 받기 · 12-10 n: 태블릿 앱 다리 JS 받기 · 11-29 w: 쓰기 JS 넷(live → ink → touch → pen) 사슬 · 11-29 p: 보기 · 확대 한 핀(확대 [크게] 왼쪽 위 · '원래대로' D2) · 11-29 e: 아래 줄 [도면 수정 요청](G5)
-    assert "foms-production-parts-crew.js') }}?v=20261223b" in scripts
+    assert "foms-production-parts-crew.js') }}?v=20261223c" in scripts

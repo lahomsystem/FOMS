@@ -218,6 +218,11 @@
 /* 카드 완료 글 칸(UI 평가 D5, 2026-11-29) — 누를 것 없는 '재단 완료 · 김재단'은 테두리 · 바탕 없이 초록 글만(단추로 알고 누르지 않게).
    키 · 자리는 그대로(카드 키 그대로). [완료 취소] 줄(div.pp-undo-row) · 손 체크 칸(button.pp-hand — 누르면 까닭) · 크게 보기 사본은 그대로 */
 .pp-actbox > span.fph-wi.pp-st-done, .pp-actbox > span.fph-wi.pp-st-done:hover { background: transparent; border-color: transparent; }
+/* 재단만 상자를 둔다(사장님 2026-12-23 "목업대로 초록 상자") — 첫 줄 '재단 완료', 둘째 줄 끝낸 사람 · 기본 누른 사람 */
+.pp-actbox > span.fph-wi.pp-donebox, .pp-actbox > span.fph-wi.pp-donebox:hover { justify-content: flex-start; padding: 4px 4px 4px 12px; text-align: left; background: var(--fph-done-50); border-color: var(--fph-done-300); }
+.pp-actbox > span.fph-wi.pp-donebox > span { min-width: 0; text-align: left; line-height: 1.25; word-break: keep-all; }
+.pp-donebox .pp-who { display: block; }
+.pp-donebox .pp-sep { display: none; }
 /* 단추가 된 칸(남의 담당 · 막힌 칸 · 손 체크) — 브라우저 단추 글꼴 · 폭을 칸 꼴로. 특이도를 낮게(0,1,1) 둬 아래 상태 칸 가운데 맞춤이 이긴다 */
 button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: left; }
 /* 막힌 칸 셋(설계서 2026-11-23 §4-6) — 누르면 까닭 말풍선(.pp-why)이라 button[aria-disabled="true"]. 터치 뒤 남는 :hover 색 되돌림(F5) */

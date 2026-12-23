@@ -145,3 +145,17 @@ def test_sheet_i_marked_basic_stays_in_my_done_tab(client, cohort):
         card = _card(tablet_page_html(client, who, PART_NONE), order.keys[1])
         seen[who.name] = 'data-in-done="1"' in card
     assert seen == {"이시영": True, "김재단": True, "최재단": False}
+
+
+def test_done_sheet_uses_green_box_only_in_cut(client, cohort):
+    """재단 완료 = 초록 상자 두 줄(사장님 2026-12-23 "목업대로 초록 상자"). 다른 파트는 글만(11-29)."""
+    order, lee, _, _ = _screen_seed(client)
+    card = _card(tablet_page_html(client, lee, PART_NONE), order.keys[1])
+    assert "pp-donebox" in card and "김재단" in card and "기본 <span" in card
+    joiner = make_user("정조립", part="assemble")
+    login(client, joiner)
+    assert mark(client, order, 1, "assemble", "take", "none").status_code == 200
+    assert mark(client, order, 1, "assemble", "done", "need").status_code == 200
+    other = make_user("오조립", part="assemble")
+    page = tablet_page_html(client, other, PART_NONE.replace("part=cut", "part=assemble"))
+    assert "정조립" in _card(page, order.keys[1]) and "pp-donebox" not in page
