@@ -61,7 +61,7 @@ def test_nothing_changed_runs_only_the_always_set(tmp_path):
 
 
 @pytest.mark.parametrize("path", [
-    "models.py", "app.py", "run.py", "db.py", "requirements.txt", "requirements-dev.txt", "pyproject.toml", "pytest.ini",
+    "models.py", "app.py", "run.py", "db.py", "pyproject.toml", "uv.lock", "pytest.ini",
     "setup.cfg", "tests/conftest.py", "foms/platform/app_factory.py", "foms/platform/brand_new_hook.py",
 ])
 def test_a_file_every_screen_touches_runs_every_app_test(tmp_path, path):

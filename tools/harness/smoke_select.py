@@ -68,8 +68,8 @@ PC_SLOWDOWN = 2.0  # 이 PC 는 표를 만든 CI 보다 이만큼 느리다
 # 모든 화면에 닿는 파일 — 이것이 바뀌면 앱 시험을 전부 돌린다(하루 두 번 남짓).
 BROAD_PATTERNS = [
     (re.compile(r"^(models|app|run|db)\.py$"), "앱 시작 · DB 모델"),
-    (re.compile(r"^requirements[^/]*\.txt$"), "설치 목록"),
-    (re.compile(r"^(pyproject\.toml|pytest\.ini|setup\.cfg)$"), "시험 설정"),
+    (re.compile(r"^(pyproject\.toml|uv\.lock)$"), "설치 목록"),
+    (re.compile(r"^(pytest\.ini|setup\.cfg)$"), "시험 설정"),
     (re.compile(r"^tests/conftest\.py$"), "모든 시험의 준비 코드"),
     # 여기 적은 셋은 이름과 쓰는 소스로 찾는다. 새 파일은 넓은 것으로 본다(app_factory 가 앱을 켤 때 붙이는 자리라서).
     (re.compile(r"^foms/platform/(?!(?:blueprints|base_url|db_lock_timeout)\.py$)"), "앱이 켜질 때 붙는 코드"),
@@ -85,8 +85,7 @@ ALWAYS_DIRS = ("tests/performance/",)
 # 그 밖의 푸시에서는 실제 저장소를 읽고 판정하는 파일(머리에 REPO_GUARD_TAG 를 단 것)만 돈다. 나머지는 CI harness-ci 가 돈다.
 HARNESS_TESTS_DIR = "tests/harness/"
 HARNESS_TRIGGERS = (".claude/", "tools/harness/", "tests/harness/", "scripts/ops/", ".github/", "docs/harness/")
-HARNESS_TRIGGER_FILES = {"CLAUDE.md", "AGENTS.md", ".mcp.json", "tests/conftest.py", "pyproject.toml", "pytest.ini", "setup.cfg"}
-HARNESS_TRIGGER_PATTERN = re.compile(r"^requirements[^/]*\.txt$")
+HARNESS_TRIGGER_FILES = {"CLAUDE.md", "AGENTS.md", ".mcp.json", "tests/conftest.py", "pyproject.toml", "uv.lock", "pytest.ini", "setup.cfg"}
 # docs/harness 에 있어도 앱이 읽는 허용 목록이다(쓰기 문지기 목록 따위). 하네스도 문서도 아니고 소스로 본다.
 APP_LISTS = re.compile(r"^docs/harness/foms_\w+\.json$")
 # 표지는 파일 맨 위 주석 줄(빈 줄 · 다른 주석 줄 사이에 차례로 여럿 가능)일 때만 센다 — 설명 글 · 문자열 속 글자는 아니다.
@@ -155,7 +154,7 @@ def load_durations(root: Path) -> dict[str, float]:
 def touches_harness(paths: list[str]) -> bool:
     """바뀐 파일 가운데 하나라도 하네스(훅 · 푸시 도구 · 하네스 시험 · CI 설정 · 규칙 문서 · 시험 설정)면 True."""
     return any(
-        (p.startswith(HARNESS_TRIGGERS) and not APP_LISTS.match(p)) or p in HARNESS_TRIGGER_FILES or HARNESS_TRIGGER_PATTERN.match(p)
+        (p.startswith(HARNESS_TRIGGERS) and not APP_LISTS.match(p)) or p in HARNESS_TRIGGER_FILES
         for p in paths
     )
 

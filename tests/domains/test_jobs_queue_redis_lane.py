@@ -10,9 +10,8 @@
   "워커 0" 오진을 만든다
 * ``get_rq_runtime_status`` 가 살아있는 Redis 를 'reachable' 로 판정하는가
 
-``requirements.txt`` 가 ``rq>=1.15.0`` / ``redis>=5.0.0`` 처럼 **상한 없는 floating**
-이라 CI 는 매번 최신(현재 rq 2.5.x)을 당겨온다. rq 2.0 은 breaking 릴리스였고 다음
-메이저도 같은 위험이 있다 — 이 lane 이 그 드리프트를 잡는 그물이다.
+rq 2.0 은 breaking 릴리스였고 다음 메이저도 같은 위험이 있다 — rq · redis 판을 올리는
+PR 을 이 lane 이 거른다.
 
 ``FOMS_TEST_REDIS_URL`` 미설정이면 전부 skip 되므로 로컬/기본 CI 는 영향이 없다.
 ``REDIS_URL`` 을 전역으로 켜지 않는 이유: 그 변수는 Socket.IO·dashboard micro-cache·

@@ -34,6 +34,7 @@ import datetime
 import inspect
 import io
 import pathlib
+import tomllib
 from decimal import Decimal
 
 import pytest
@@ -740,10 +741,9 @@ def test_no_module_under_foms_imports_a_spreadsheet_library():
 
 
 def test_requirements_has_no_spreadsheet_library():
-    """``requirements.txt`` 에도 되붙지 않았다 — 2026-09-01 에 뗀 2줄이다."""
-    lines = (_REPO_ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
-    packages = {line.split("==")[0].split(">=")[0].split("[")[0].strip().lower()
-                for line in lines if line.strip() and not line.lstrip().startswith("#")}
+    """설치 목록에도 되붙지 않았다(딸려 오는 것까지) — 2026-09-01 에 뗀 2줄이다."""
+    lock = tomllib.loads((_REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
+    packages = {package["name"] for package in lock["package"]}
     assert not (packages & set(_FORBIDDEN_LIBS)), sorted(packages & set(_FORBIDDEN_LIBS))
 
 

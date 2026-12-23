@@ -11,23 +11,23 @@
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 from sqlalchemy.dialects import postgresql
 
 ROOT = Path(__file__).resolve().parents[2]
-_PIN = re.compile(r"^SQLAlchemy==2\.0\.\d+\s*$", re.I | re.M)
-_ANY_SQLALCHEMY = re.compile(r"^SQLAlchemy\b.*$", re.I | re.M)
+_PIN = re.compile(r"^sqlalchemy==2\.0\.\d+$")
 
 
 def test_requirements_pin_sqlalchemy_to_one_exact_2_0_release() -> None:
-    text = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    lines = _ANY_SQLALCHEMY.findall(text)
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    lines = [req for req in project["dependencies"] if re.match(r"sqlalchemy\b", req)]
     assert len(lines) == 1, lines
     assert _PIN.match(lines[0]), f"SQLAlchemy must be pinned as ==2.0.N, got {lines[0]!r}"
     # negative controls
-    assert not _PIN.match("SQLAlchemy>=2.0.54")
-    assert not _PIN.match("SQLAlchemy==2.1.1")
+    assert not _PIN.match("sqlalchemy>=2.0.54")
+    assert not _PIN.match("sqlalchemy==2.1.1")
 
 
 def _pg17():

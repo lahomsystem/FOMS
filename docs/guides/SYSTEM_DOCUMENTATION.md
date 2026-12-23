@@ -302,7 +302,7 @@ CREATE TABLE security_logs (
 
 ### 설정 파일
 - `app.yaml`: GCP App Engine 설정
-- `requirements.txt`: Python 의존성 패키지
+- `pyproject.toml` · `uv.lock`: Python 의존성 패키지
 - `.gcloudignore`: 배포 제외 파일 목록
 
 ### 환경 변수
