@@ -5,7 +5,9 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 from playwright.sync_api import sync_playwright
 
 from tools.qa import same_styles
@@ -36,6 +38,29 @@ def test_only_the_screen_after_the_click_is_different(tmp_path: Path) -> None:
     assert code == 1, out
     different = [line for line in out.splitlines() if line.startswith("다름")]
     assert len(different) == 1 and "#open" in different[0], out
+
+
+def test_a_part_removed_on_purpose_can_be_left_out(tmp_path: Path) -> None:
+    """한쪽 화면에만 있는 글은 다르다고 하고, `--without` 으로 빼면 나머지는 같다고 한다."""
+    with ThreadPoolExecutor(2) as pool:
+        whole = pool.submit(_run, tmp_path / "whole", "--new-env", "QA_PROBE_PLANT=extra")
+        without = pool.submit(_run, tmp_path / "without", "--new-env", "QA_PROBE_PLANT=extra", "--without", "#extra")
+    code, out = whole.result()
+    assert code == 1, out
+    code, out = without.result()
+    assert code == 0, out
+
+
+def test_waits_while_too_many_ports_are_still_held(monkeypatch: pytest.MonkeyPatch) -> None:
+    """쓰고 난 연결 번호가 많이 쌓여 있으면 풀릴 때까지 쉬었다가 이어 간다."""
+    tables = [b"TIME_WAIT\n" * same_styles.BUSY_PORTS, b"TIME_WAIT\n"]
+    naps: list[int] = []
+    monkeypatch.setattr(same_styles, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(same_styles, "time", SimpleNamespace(sleep=naps.append))
+    monkeypatch.setattr(same_styles, "subprocess",
+                        SimpleNamespace(run=lambda *_, **__: SimpleNamespace(stdout=tables.pop(0))))
+    same_styles.wait_for_ports()
+    assert len(naps) == 1 and not tables
 
 
 def test_a_button_that_cannot_be_pressed_is_reported_not_fatal() -> None:
