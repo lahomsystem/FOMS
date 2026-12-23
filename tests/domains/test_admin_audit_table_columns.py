@@ -20,6 +20,7 @@ import pytest
 
 from db import db_session
 from models import SecurityLog
+from tests.support.asset_urls import hashed_asset_ref
 from tests.support.session_login import login_by_user_id as _login
 from tests.support.users import create_user
 
@@ -91,12 +92,11 @@ def test_assets_exist_on_disk(asset):
     [(_SECURITY_PATH, "cols-sec-ver"), (_FILE_PATH, "cols-file-ver")],
 )
 def test_assets_carry_cache_busting_version(app, path, username):
-    """``?v=`` 없이 나가면 Service Worker 캐시가 옛 파일을 계속 서빙한다(프로젝트 함정)."""
+    """버전 없이 나가면 Service Worker 가 옛 파일을 계속 내준다(프로젝트 함정)."""
     body = _render(app, path, username)
+
     for asset in ("css/contexts/admin/audit-tables.css", "js/admin/audit-table-columns.js"):
-        index = body.find(asset)
-        assert index != -1, asset
-        assert body[index + len(asset):index + len(asset) + 3].startswith("?v="), f"{asset}: ?v= 없음"
+        assert hashed_asset_ref(asset) in body, asset
 
 
 def test_time_cell_is_marked_for_single_line_rendering(app):

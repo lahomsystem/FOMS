@@ -12,8 +12,8 @@
 * **온전한 페이지** = 쪽 템플릿 + 그 도메인 레이아웃(공용 ``partials/shared/layout_*`` 는 모든 문서에 늘 있으므로 뺀다)
 * **셸 조각** = 라우트가 셸 요청에 돌려주는 조각 템플릿
 
-에서 include · extends · import 를 따라가며 ``<script src>`` 를 모으고(``*-entry.js`` 는 안의 ``CHAIN`` 문자열까지
-펼친다), 온전한 페이지에만 있는 스크립트가 있으면 실패한다. 의도된 예외는 :data:`ALLOWED_FULL_ONLY` 에
+에서 include · extends · import 를 따라가며 ``<script src>`` 를 모으고(엔트리 JS 가 싣는 파일은 함께 include 하는
+목록 조각 ``partials/shared/js_chains/*.html`` 에서 읽는다), 온전한 페이지에만 있는 스크립트가 있으면 실패한다. 의도된 예외는 :data:`ALLOWED_FULL_ONLY` 에
 **이유와 함께** 적는다. Jinja 조건(``{% if %}``)은 무시한다 — 양쪽을 같게 과대 근사하므로 차이만 본다.
 """
 
@@ -26,6 +26,7 @@ from typing import Callable
 import pytest
 
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
+from tests.support.asset_urls import asset_calls, entry_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -73,7 +74,8 @@ _COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
 _REF_RE = re.compile(r"\{%-?\s*(?:include|extends|import|from)\s+['\"]([^'\"]+)['\"]")
 _SCRIPT_SRC_RE = re.compile(r"<script\b[^>]*\bsrc\s*=\s*\"([^\"]+)\"", re.I)
 _URL_FOR_RE = re.compile(r"filename\s*=\s*['\"]([^'\"]+)['\"]")
-_CHAIN_LIT_RE = re.compile(r"['\"]/static/(js/[^'\"?]+\.js)")
+#: 엔트리 JS 가 싣는 파일 목록 조각이 모인 자리(템플릿 이름의 앞부분).
+CHAIN_PREFIX = "partials/shared/js_chains/"
 
 Loader = Callable[[str], "str | None"]
 
@@ -83,12 +85,11 @@ def _disk_loader(name: str) -> str | None:
     return path.read_text(encoding="utf-8") if path.exists() else None
 
 
-def _disk_js(rel: str) -> str | None:
-    path = STATIC / rel
-    return path.read_text(encoding="utf-8") if path.exists() else None
-
-
 def _script_name(src: str) -> str:
+    """``src`` 값 → static 기준 경로. ``asset_url('js/…')`` · ``url_for('static', filename='js/…')`` · ``/static/js/…`` 를 읽는다."""
+    called = asset_calls(src)
+    if called:
+        return called[0]
     m = _URL_FOR_RE.search(src)
     if m:
         return m.group(1)
@@ -96,9 +97,8 @@ def _script_name(src: str) -> str:
     return src[len("/static/"):] if src.startswith("/static/") else src
 
 
-def collect_scripts(name: str, load: Loader = _disk_loader, load_js: Loader = _disk_js,
-                    skip: tuple[str, ...] = ()) -> dict[str, str]:
-    """``name`` 에서 닿는 ``<script src>`` → 처음 본 템플릿. ``*-entry.js`` 는 CHAIN 문자열까지 펼친다."""
+def collect_scripts(name: str, load: Loader = _disk_loader, skip: tuple[str, ...] = ()) -> dict[str, str]:
+    """``name`` 에서 닿는 ``<script src>`` 와 목록 조각의 파일 → 처음 본 템플릿."""
     found: dict[str, str] = {}
     seen: set[str] = set(skip)
 
@@ -111,11 +111,10 @@ def collect_scripts(name: str, load: Loader = _disk_loader, load_js: Loader = _d
             return
         text = _COMMENT_RE.sub("", text)
         for m in _SCRIPT_SRC_RE.finditer(text):
-            js = _script_name(m.group(1))
-            found.setdefault(js, tpl)
-            if js.endswith("-entry.js"):
-                for chained in _CHAIN_LIT_RE.findall(load_js(js) or ""):
-                    found.setdefault(chained, f"{tpl} → {js}")
+            found.setdefault(_script_name(m.group(1)), tpl)
+        if tpl.startswith(CHAIN_PREFIX):
+            for chained in asset_calls(text):
+                found.setdefault(chained, tpl)
         for m in _REF_RE.finditer(text):
             walk(m.group(1))
 
@@ -123,13 +122,13 @@ def collect_scripts(name: str, load: Loader = _disk_loader, load_js: Loader = _d
     return found
 
 
-def full_only_scripts(full: str, frag: str, load: Loader = _disk_loader, load_js: Loader = _disk_js) -> dict[str, str]:
+def full_only_scripts(full: str, frag: str, load: Loader = _disk_loader) -> dict[str, str]:
     """온전한 페이지(공용 레이아웃 제외)에만 있고 셸 조각 길에 없는 스크립트."""
     base: dict[str, str] = {}
     for part in SHARED_LAYOUT_PARTS:
-        base.update(collect_scripts(part, load, load_js))
-    full_set = collect_scripts(full, load, load_js, skip=SHARED_LAYOUT_PARTS)
-    frag_set = collect_scripts(frag, load, load_js, skip=SHARED_LAYOUT_PARTS)
+        base.update(collect_scripts(part, load))
+    full_set = collect_scripts(full, load, skip=SHARED_LAYOUT_PARTS)
+    frag_set = collect_scripts(frag, load, skip=SHARED_LAYOUT_PARTS)
     return {js: where for js, where in full_set.items() if js not in frag_set and js not in base}
 
 
@@ -174,29 +173,46 @@ def test_full_page_scripts_also_ride_the_shell_fragment(path: str):
     assert not leftover, (
         f"{path}: 온전한 페이지에만 실리는 스크립트 → 셸 스왑 진입에서 죽는다. {leftover}\n"
         f"고치는 길: 그 화면의 본문 파샬(온전한 페이지와 조각이 함께 include)에 data-foms-run-once 로 두거나, "
-        f"entry CHAIN(예 static/js/shipment/shipment-entry.js)에 넣는다. 조각 {frag}"
+        f"엔트리가 싣는 목록 조각(예 templates/{CHAIN_PREFIX}shipment-entry.html)에 넣는다. 조각 {frag}"
     )
 
 
 def test_audit_flags_a_script_that_lives_only_in_the_full_page():
-    """음성 대조군: 블록에만 있는 스크립트 · 도메인 레이아웃에만 있는 스크립트는 잡고, 본문 · CHAIN 것은 통과시킨다."""
+    """음성 대조군: 블록에만 있는 스크립트 · 도메인 레이아웃에만 있는 스크립트는 잡고, 본문 · 목록 조각 것은 통과시킨다."""
     tpls = {
         "x/layout.html": "{% include 'partials/shared/layout_scripts.html' %}<script src=\"{{ url_for('static', "
                          "filename='js/x/layout-only.js') }}\"></script>{% block scripts %}{% endblock %}",
-        "partials/shared/layout_scripts.html": "<script src=\"{{ url_for('static', filename='js/shared.js') }}\"></script>",
+        "partials/shared/layout_scripts.html": "<script src=\"{{ asset_url('js/shared.js') }}\"></script>",
         "x/page.html": "{% extends 'x/layout.html' %}{% block content %}{% include 'x/body.html' %}{% endblock %}"
-                       "{% block scripts %}<script defer src=\"{{ url_for('static', filename='js/x/block-only.js') }}"
-                       "?v=1\"></script>{# <script src=\"{{ url_for('static', filename='js/x/commented.js') }}\"> #}"
+                       "{% block scripts %}<script defer src=\"{{ asset_url('js/x/block-only.js') }}"
+                       "\"></script>{# <script src=\"{{ asset_url('js/x/commented.js') }}\"> #}"
                        "{% endblock %}",
-        "x/body.html": "<script data-foms-run-once src=\"{{ url_for('static', filename='js/x/body.js') }}\"></script>"
-                       "<script src=\"{{ url_for('static', filename='js/x/x-entry.js') }}\"></script>",
+        "x/body.html": "<script data-foms-run-once src=\"{{ asset_url('js/x/body.js') }}\"></script>"
+                       "{% include 'partials/shared/js_chains/x-entry.html' %}"
+                       "<script src=\"{{ asset_url('js/x/x-entry.js') }}\"></script>",
+        "partials/shared/js_chains/x-entry.html": "{# js/x/noted.js #}<span hidden id=\"foms-chain-x-entry\" data-urls=\"\n"
+                                                  "{{ asset_url('js/x/chained.js') }}\n"
+                                                  "{# {{ asset_url('js/x/chained-off.js') }} #}\n\"></span>",
         "x/frag.html": "{% include 'x/body.html' %}",
+        "x/frag-no-list.html": "<script src=\"{{ asset_url('js/x/body.js') }}\"></script>"
+                               "<script src=\"{{ asset_url('js/x/x-entry.js') }}\"></script>",
     }
-    js = {"js/x/x-entry.js": "var CHAIN = ['/static/js/x/chained.js?v=' + V];"}
-    missing = full_only_scripts("x/page.html", "x/frag.html", tpls.get, js.get)
+    missing = full_only_scripts("x/page.html", "x/frag.html", tpls.get)
     assert set(missing) == {"js/x/block-only.js", "js/x/layout-only.js"}
-    frag = collect_scripts("x/frag.html", tpls.get, js.get)
-    assert {"js/x/body.js", "js/x/x-entry.js", "js/x/chained.js"} <= set(frag)
+    frag = collect_scripts("x/frag.html", tpls.get)
+    assert set(frag) == {"js/x/body.js", "js/x/x-entry.js", "js/x/chained.js"}
+    # 조각이 엔트리만 싣고 목록 조각을 빠뜨리면, 목록에 있던 파일도 온전한 페이지에만 있는 것으로 잡힌다.
+    no_list = full_only_scripts("x/page.html", "x/frag-no-list.html", tpls.get)
+    assert set(no_list) == {"js/x/block-only.js", "js/x/layout-only.js", "js/x/chained.js"}
+
+
+def test_audit_reads_every_entry_list_on_the_real_pages():
+    """엔트리 셋이 싣는 파일이 실제 화면에서 하나도 빠짐없이 모인다(목록을 못 읽으면 감사가 조용히 통과한다)."""
+    for tpl, entry in (("shipment/partials/dashboard_fragment.html", "shipment-entry"),
+                       ("measurement/partials/dashboard_fragment.html", "measurement-entry"),
+                       ("partials/shared/layout_scripts.html", "erp-dashboard-entry")):
+        lost = set(entry_chain(entry)) - set(collect_scripts(tpl))
+        assert not lost, f"{tpl}: {entry} 목록의 파일을 못 읽었다 {sorted(lost)}"
 
 
 def test_audit_sees_the_real_fixed_scripts_on_the_fragment_path():

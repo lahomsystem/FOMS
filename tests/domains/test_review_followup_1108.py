@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 _DARK_X = "filter: invert(1) grayscale(100%) brightness(200%);"
 
@@ -36,7 +38,7 @@ def test_calculator_dark_theme_amounts_and_fixed_light_backgrounds():
     for selector in (".wd-esec .wd-bc-price", ".wd-esec .wd-bc-subval", ".wd-fab__sum-v", ".estimate-total-price",
                      ".wd-editor__close", ".wd-esec__head", ".estimate-card-item"):
         assert any(selector in line for line in dark_lines), selector
-    assert "builder.css') }}?v=20261223a" in _read("templates/wdcalculator/calculator.html")
+    assert asset_url_call("css/wdcalculator/builder.css") in _read("templates/wdcalculator/calculator.html")
 
 
 @pytest.mark.parametrize("rel", [
@@ -76,8 +78,3 @@ def test_no_visible_queue_jargon_in_status_text(rel):
 
 def test_naver_workbench_repay_label_plain():
     assert '<span class="wb-dk">처리 대기</span>' in _read("templates/admin/naver_workbench.html")
-
-
-def test_status_text_script_pins_bumped():
-    assert "naver-workbench.js') }}?v=20261223a" in _read("templates/admin/naver_workbench.html")
-    assert "mobile-tower.js') }}?v=20261108a" in _read("templates/partials/shared/foms_app_shell.html")

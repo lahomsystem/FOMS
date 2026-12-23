@@ -182,8 +182,8 @@ _LOOP_DB_RULE = "loop-db-query"
 _SHELL_POLLING_RULE = "shell-polling"
 _SHARED_INLINE_RULE = "shared-inline-script"
 _SW_TIMEOUT_RULE = "sw-network-first-no-timeout"
-_STATIC_FILENAME_RE = re.compile(r"filename\s*=\s*['\"]([^'\"]+\.js)['\"]")
-_INCLUDE_RE = re.compile(r"{%\s*include\s+['\"]([^'\"]+)['\"]")
+_STATIC_FILENAME_RE = re.compile(r"(?:filename\s*=|asset_url\()\s*['\"]([^'\"]+\.js)['\"]")
+_INCLUDE_RE = re.compile(r"{%-?\s*include\s+['\"]([^'\"]+)['\"]")
 _FRAGMENT_REPLAY_ENTRY_TEMPLATES = (
     "templates/partials/shared/erp_mobile_shell.html",
     "templates/partials/shared/foms_app_shell.html",
@@ -470,7 +470,7 @@ def _scan_fragment_multi_script(path: str, text: str, findings: list[Finding], *
         src_linenos[0],
         f"fragment scripts partial <script src> x{len(src_linenos)}",
         f"fragment 내 다중 <script src>({len(src_linenos)}개) = 셸 스왑마다 전부 재파싱·재실행"
-        "(실측탭 5.8s 사건). entry singleton 1개로 통합(erp-dashboard-entry.js 패턴).",
+        "(실측탭 5.8s 사건). 진입 JS 1개만 싣고 나머지 파일은 partials/shared/js_chains/ 목록에 적는다.",
         guard_mode=guard_mode,
     )
 

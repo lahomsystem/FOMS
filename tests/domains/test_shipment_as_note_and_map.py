@@ -7,6 +7,8 @@ from foms.services.shipment.as_note import as_note_choices, as_note_text
 from foms.services.shipment.writer import apply_shipment_settings
 from foms.services.shipment_dashboard_display import sort_shipment_rows
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -109,9 +111,10 @@ def test_decorate_labels_numbers_and_pin_colors():
 
 
 def test_map_pin_counts_only_name_toward_length_limit():
-    js = (ROOT / "static/js/measurement/map-view-kakao.js").read_text(encoding="utf-8")
-    assert "m.pin_prefix ? m.pin_name : m.customer_name" in js
-    assert "map-view-kakao.js') }}?v=20261208a" in (ROOT / "templates/measurement/map_view.html").read_text(encoding="utf-8")
+    script = "js/measurement/map-view-kakao.js"
+    assert "m.pin_prefix ? m.pin_name : m.customer_name" in (ROOT / "static" / script).read_text(encoding="utf-8")
+    page = (ROOT / "templates/measurement/map_view.html").read_text(encoding="utf-8")
+    assert asset_url_call(script) in page
 
 
 def test_dashboard_wires_map_button_as_note_and_seq():

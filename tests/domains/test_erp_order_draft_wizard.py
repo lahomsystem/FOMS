@@ -833,4 +833,4 @@ def test_wizard_submit_is_guarded_on_client() -> None:
     lock_at = send_js.index("lockSubmitButton(true);")
     assert lock_at < send_js.index("client\n      .submitOrder()")
     shell = (ROOT / "templates/orders/wizard/wizard_shell.html").read_text(encoding="utf-8")
-    assert "draft.js') }}?v=20261026b" in shell
+    assert "draft.js') }}" in shell

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-from tests.services.integrations.test_naver_workbench_mobile import CSS, TEMPLATE, _media_block, _rule
+from tests.services.integrations.test_naver_workbench_mobile import CSS, _media_block, _rule
 from tests.services.integrations.test_naver_workbench_mobile_p1 import _css
 
 PC_MEDIA = "@media (min-width: 768px)"
@@ -80,5 +80,3 @@ def test_pc_pipe_grey_only_touches_the_not_yet_step():
     assert "\n    .wb-pipe__s {" not in pc, "단계 색(완료 초록·지금 주황·실패 빨강)을 덮지 않는다"
     css = CSS.read_text(encoding="utf-8").replace("\r\n", "\n")
     assert css.count("@media (max-width: 767.98px)") == 1, "폰 블록은 하나(대조군)"
-    page = TEMPLATE.read_text(encoding="utf-8")
-    assert page.count("?v=20261223a") == 2 and "?v=20260930f" not in page

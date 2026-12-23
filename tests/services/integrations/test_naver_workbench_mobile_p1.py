@@ -44,7 +44,6 @@ from tests.services.integrations.test_naver_workbench_v3_contract import (  # no
     _login,
     workbench_on,
 )
-
 PANE = pathlib.Path(TEMPLATE).parent / "partials" / "naver_workbench_pane.html"
 
 
@@ -371,10 +370,3 @@ def test_history_cards_show_the_naver_stage_and_fold_repeated_badges(client, wor
     todo = _rule(phone, "    .wb-hist tbody tr[data-find] .wb-pipe__s")
     assert _contrast(re.search(r"color: (#[0-9a-f]{6})", todo).group(1), "#ffffff") >= 4.5
     assert "wb-st__b--st-collected" not in everywhere, "데스크톱 이력 표는 그대로"
-
-
-def test_workbench_pins_moved_to_20260930b():
-    markup = TEMPLATE.read_text(encoding="utf-8")
-    assert markup.count("?v=20261223a") == 2
-    assert "?v=20260930a" not in markup
-    assert PANE.exists()

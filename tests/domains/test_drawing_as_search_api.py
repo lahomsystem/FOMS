@@ -4,7 +4,7 @@ A. 문 — 로그인 안 됨 401 · 쉬는 계정 401 · 도면팀 · 영업 모
 B. 찾기 — 시공 완료 · CS · 한글 '완료' 단계 주문, 열린 AS 회차 표시(as_open), 낱말 and, 주문번호 찾기, 줄 꼴.
 C. 거르기 — 삭제 · 초안 주문은 안 나온다(음성 대조군). 생산 · 시공 · 도면 단계 · 협력사 주문은 지난 기록으로 나온다(12-22). 2자 미만 · 빈 검색어는 빈 목록.
 D. 최근 주문 먼저 · 20건 끊기 · 쿼리 1개.
-E. 화면 — 템플릿 칸 · 새 JS 가드 · 인라인 style 없음 · 핀.
+E. 화면 — 템플릿 칸 · 새 JS 가드 · 인라인 style 없음 · asset_url 로 싣기.
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from sqlalchemy import event
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import Order, OrderFreelancerLink, PartnerOrg, User
+from tests.support.asset_urls import asset_url_call
 from tests.support.drawing_fix_transfer_seed import login, make_user
 
 URL = "/erp/api/drawing-workbench/as-search"
@@ -195,11 +196,11 @@ def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def test_template_has_panel_pinned_script_and_no_inline_style():
+def test_template_has_panel_script_and_no_inline_style():
     board = _read("templates/drawing/partials/workbench_board_b4.html")
     assert "data-b4-as" in board and "data-b4-q" in board
     m = re.search(r"<script[^>]*workbench-board-as-search\.js[^>]*>", board)
-    assert m and "?v=20261222a" in m.group(0) and "defer" in m.group(0)
+    assert m and asset_url_call("js/drawing/workbench-board-as-search.js") in m.group(0) and "defer" in m.group(0)
     assert board.index("workbench-board-actions.js") < board.index("workbench-board-as-search.js")
     for rel in ("static/js/drawing/workbench-board-as-search.js",):
         src = _read(rel)

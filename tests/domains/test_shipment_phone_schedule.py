@@ -25,6 +25,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.phone_rows import time_sort_key, time_tone
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.support.asset_urls import asset_url_call, strip_jinja_comments
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 from tests.support.sql_capture import statements as capture_statements
 
@@ -414,16 +415,18 @@ def test_새_조각에_인라인_스타일이_없다():
         assert 'style="' not in src, name
 
 
-def test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀():
+def test_JS_는_300줄_아래_싱글턴_jQuery_없음_싣는_차례():
     js = _read("static/js/shipment/phone-ship-sheet.js")
     assert len(js.splitlines()) < 300 and "jQuery(" not in js and "$(" not in js
     assert "window.__FOMS_SHIP_PHONE_BOUND" in js and "catch (err)" in js and "res.ok" in js
-    entry = _read("static/js/shipment/shipment-entry.js")
-    assert "'/static/js/shipment/phone-ship-sheet.js?v=20261220a'" in entry
-    assert entry.index("pc-ship-sheet.js") < entry.index("phone-ship-sheet.js") < entry.index("foms-packing.js")
-    assert "shipment-entry.js') }}?v=20261223c" in _read("templates/shipment/partials/dashboard_scripts.html")
+    chain = strip_jinja_comments(_read("templates/partials/shared/js_chains/shipment-entry.html"))
+    order = [chain.index(asset_url_call(f"js/shipment/{name}.js"))
+             for name in ("pc-ship-sheet", "phone-ship-sheet", "foms-packing")]
+    assert order == sorted(order)
+    scripts = _read("templates/shipment/partials/dashboard_scripts.html")
+    assert asset_url_call("js/shipment/shipment-entry.js") in scripts
     main = _read("templates/shipment/partials/dashboard_main.html")
-    assert "phone-schedule.css') }}?v=20261223a" in main
+    assert asset_url_call("css/contexts/shipment/phone-schedule.css") in main
 
 
 def test_CSS_는_폰_문지기_안_글자_크기_배율_무채색_배지_없음():

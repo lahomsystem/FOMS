@@ -1,15 +1,16 @@
 """모바일 마법사 4단계 발송 액션 UI 배선 계약 (WIZ-SEND-01 / T4).
 
-버튼·시트 마크업, 신규 JS 의 shell 등재와 `?v=` 핀, CSS 핀 범프, 라우트 4종 문자열을
+버튼·시트 마크업, 신규 JS 의 shell 등재, CSS 규칙, 라우트 4종 문자열을
 소스 내용으로 고정한다. 이 기능의 대표 회귀는 (1) JS 를 만들고 shell 에 등재하지 않아
-"스타일만 있고 기능이 없는" 상태, (2) 자산을 고치고 핀을 안 올려 서비스워커가 옛 파일을
-계속 서빙하는 것이라, 렌더 파이프라인이 아니라 파일 문자열을 본다.
+"스타일만 있고 기능이 없는" 상태라, 렌더 파이프라인이 아니라 파일 문자열을 본다.
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+
+from tests.support.asset_urls import asset_calls, asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -70,27 +71,19 @@ def test_step4_markup_has_no_inline_style_and_no_alert_class() -> None:
     assert '"alert"' not in js and "'alert'" not in js
 
 
-def test_shell_registers_send_js_with_version_pin() -> None:
-    """신규 JS 가 shell 에 defer 로 등재되고 `?v=` 핀이 붙는다."""
+def test_shell_registers_send_js_deferred() -> None:
+    """신규 JS 가 shell 에 defer 로 등재된다."""
     shell = _read(SHELL)
     match = re.search(
-        r"<script[^>]*filename='js/foms/wizard-send\.js'\)\s*\}\}\?v=([0-9a-z]+)\"[^>]*>",
+        r"<script[^>]*" + re.escape(asset_url_call("js/foms/wizard-send.js")) + r"[^>]*>",
         shell,
     )
-    assert match, "wizard-send.js 가 shell 에 등재되지 않았거나 ?v= 핀이 없다"
-    assert match.group(1).startswith("2026"), match.group(1)
+    assert match, "wizard-send.js 가 shell 에 등재되지 않았다"
     tag = match.group(0)
     assert "defer" in tag, "렌더 차단 스크립트 금지(perf G1)"
     # 발송 JS 는 draft/wizard 배선 뒤에 와야 flush 진입점을 찾는다.
-    assert shell.index("js/foms/wizard.js") < shell.index("js/foms/wizard-send.js")
-
-
-def test_changed_assets_have_bumped_pins() -> None:
-    """CSS·wizard.js 를 고쳤으므로 핀이 범프돼 있어야 한다(SW staticCacheFirst)."""
-    shell = _read(SHELL)
-    assert "css/components/foms-wizard.css') }}?v=20260823c" not in shell, "CSS 핀 미범프"
-    assert "js/foms/wizard.js') }}?v=20260828b" not in shell, "wizard.js 핀 미범프"
-    assert re.search(r"filename='css/components/foms-wizard\.css'\)\s*\}\}\?v=2026", shell)
+    calls = asset_calls(shell)
+    assert calls.index("js/foms/wizard.js") < calls.index("js/foms/wizard-send.js")
 
 
 def test_send_js_uses_contract_endpoints_and_draft_flush() -> None:

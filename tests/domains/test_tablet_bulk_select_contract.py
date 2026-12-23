@@ -3,7 +3,7 @@
   A. 프레임 12 — long-press 벌크 선택: tablet-bulk-select.js 존재/싱글턴/coarse landscape
      게이트/long-press(스크롤 취소)/시트 억제(capture stopPropagation)/기존 벌크 재사용,
      foms-tablet-landscape.css contextual bar + coarse landscape 게이트,
-     erp-dashboard-entry.js CHAIN 논블로킹 배선.
+     erp-dashboard-entry.js 목록 조각으로 논블로킹 배선.
   B. 프레임 13 — erp-wdc-split.css coarse landscape arm(태블릿 가로 "계산기 같이 보기").
 
 별도 파일로 마감 문자열을 잠근다(동시 워커 병합 충돌 회피)."""
@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+
+from tests.support.asset_urls import entry_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -75,10 +77,10 @@ def test_bulk_select_suppresses_sheet_via_capture_stopprop() -> None:
 
 
 def test_bulk_select_wired_nonblocking_in_entry_chain() -> None:
-    """erp-dashboard-entry.js CHAIN 동적 주입(async=false) — 렌더 비차단(perf G1)."""
+    """erp-dashboard-entry.js 가 목록 조각의 파일을 동적 주입(async=false) — 렌더 비차단(perf G1)."""
     entry = _read(ENTRY_JS)
-    assert "js/foms/tablet-bulk-select.js" in entry, "entry CHAIN 미배선"
-    assert "s.async = false" in entry, "CHAIN 동적 로드 async=false(논블로킹) 부재"
+    assert "js/foms/tablet-bulk-select.js" in entry_chain("erp-dashboard-entry"), "진입 JS 목록 조각 미배선"
+    assert "s.async = false" in entry, "목록 파일 동적 로드 async=false(논블로킹) 부재"
 
 
 def test_bulk_select_css_contextual_bar_and_gate() -> None:

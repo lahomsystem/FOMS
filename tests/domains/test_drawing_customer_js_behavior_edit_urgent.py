@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest  # noqa: F401
 
 from tests.domains.test_drawing_customer_js_behavior import EDIT_JS, OK_JS, SEND_JS, URGENT_JS, _urls  # noqa: F401
+from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.support.drawing_customer_js_harness import run_js
 
 
@@ -91,7 +92,9 @@ def test_pc_urgent_pick_selected_state_beats_global_button_css():
     block = css.split(".btn.foms-urgent-pick.is-selected {", 1)[1].split("}", 1)[0]
     assert "background: #dc3545 !important" in block
     head = (root / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    assert head.index("style-pro-max.css") < head.index("foundation/erp-pro.css")
+    style = head.index(asset_url_call("css/foundation/style-pro-max.css"))
+    assert style < head.index("partials/shared/css_bundles/erp-pro.html")
+    assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")
 
 
 def test_cancel_warn_confirm_calls_cancel_once_and_stays():

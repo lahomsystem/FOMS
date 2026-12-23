@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from foms.services.production.pc_view import _step_cells
+from tests.support.asset_urls import entry_chain
 from tests.support.production_home_render import cohort, home_pages, day_md, seeded  # noqa: F401  틀을 그린 화면(준비물)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -266,8 +267,7 @@ def test_big_button_default_dialog_texts_match_production_buttons():
     assert js.count("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.") == 2
     assert "시작하시겠습니까" not in js and "완료하시겠습니까" not in js and "불러오지 못했습니다" not in js
     assert 'window.alert("오류: " + (data.message || "저장 실패"));' in js  # 출고 저장 글은 그대로
-    entry = _read(ROOT / "static/js/shipment/shipment-entry.js")
-    assert "tablet-domain-sheets.js?v=20261210u" in entry
+    assert "js/foms/tablet-domain-sheets.js" in entry_chain("shipment-entry")
 
 
 def _py_strings(path: Path) -> str:
@@ -300,12 +300,12 @@ def test_production_screen_says_drawing_fix_in_progress_like_the_sheet_badge():
 
 
 def test_no_pan_word_loading_text_and_replaced_label_say_drawing(home_pages):
-    """사장님 2026-11-26 2 — '판'이라는 말 빼기: 받는 중 글 · 바뀐 도면 칸 "전 도면"(코드 주석 · 독스트링은 그대로). 고친 JS 의 ?v= 는 20261126f."""
+    """사장님 2026-11-26 2 — '판'이라는 말 빼기: 받는 중 글 · 바뀐 도면 칸 "전 도면"(코드 주석 · 독스트링은 그대로)."""
     js = _read(JS / "foms-production-home-steppane.js")
     steps = _read(TPL / "partials" / "home_steps.html")
     assert "var LOAD_TEXT = '받는 중이에요…';" in js and "판을 받는 중" not in js + steps
     assert 'data-foms-step-wait-text>받는 중이에요…</p>' in home_pages["ko"]["steps"]  # 그린 화면
-    assert "foms-production-home-steppane.js') }}?v=20261209b" in _read(TPL / "partials" / "home_early.html")
+    assert "foms-production-home-steppane.js') }}" in _read(TPL / "partials" / "home_early.html")
     board = _py_strings(ROOT / "foms" / "services" / "production" / "part_board.py")
     assert "옛 도면" in board.splitlines() and "전 판" not in board and "전 도면" not in board  # D6 ③ "옛 도면으로 재단 완료(김재단)"
 
@@ -318,13 +318,13 @@ def test_card_start_note_says_drawing_work_start():
 
 
 def test_factory_request_notice_uses_the_reject_notice_voice_and_numbers():
-    """사장님 2026-11-26 4 — 접수 알림은 반려 알림과 한 말투("접수됐어요" · "대상: 도면 2 · 3"), 사진 큼 글도 "너무 커요"(핀 20261126f)."""
+    """사장님 2026-11-26 4 — 접수 알림은 반려 알림과 한 말투("접수됐어요" · "대상: 도면 2 · 3"), 사진 큼 글도 "너무 커요"."""
     from foms.services.orders.drawing_fix_requests import request_message
     assert request_message(5801, "정하늘", [2], "높이") == "주문 #5801 (정하늘) 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2. 사유: 높이"
     assert request_message(5801, "", [2, 3], "높이") == "주문 #5801 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: 높이"
     req = _read(JS / "foms-production-drawing-request.js")
     assert "tooBig: '사진이 너무 커요. 크기를 줄여 올려 주세요.'" in req and "너무 큽니다" not in req
-    assert "foms-production-drawing-request.js') }}?v=20261223a" in _read(TPL / "partials" / "home_scripts.html")
+    assert "foms-production-drawing-request.js') }}" in _read(TPL / "partials" / "home_scripts.html")
 
 
 def test_pc_step_cell_not_started_says_mijeong():

@@ -15,6 +15,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import User, Order
+from tests.support.asset_urls import css_bundle, hashed_asset_ref
 
 
 def _login_admin(client) -> User:
@@ -68,7 +69,7 @@ def test_edit_has_mobile_shell_for_cohort(client, monkeypatch: pytest.MonkeyPatc
     assert f"/erp/orders/{order.id}/mobile" in html
     assert "주문 수정" in html
     # the mobile shell CSS bundle (styles the foms header grid + sticky) must load
-    assert "foms-mobile-surfaces.css" in html
+    assert [rel for rel in css_bundle("foms-mobile-surfaces") if hashed_asset_ref(rel) not in html] == []
 
 
 def test_edit_no_shell_when_cohort_off(client, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -82,4 +83,4 @@ def test_edit_no_shell_when_cohort_off(client, monkeypatch: pytest.MonkeyPatch) 
     html = resp.get_data(as_text=True)
     assert "erp-mobile-v2-layout" not in html
     assert "erp-mobile-shell-header" not in html
-    assert "foms-mobile-surfaces.css" not in html
+    assert [rel for rel in css_bundle("foms-mobile-surfaces") if rel in html] == []

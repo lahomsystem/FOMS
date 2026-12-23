@@ -19,7 +19,7 @@
 5. **목업 잔재** — 목업에는 근거 데이터가 없는 카드(수금 예정 시리즈·채널 수수료 대사·마감
    잠금·연체 알림)가 "미구현" 배지와 함께 들어 있었다. 남으면 없는 기능을 있는 것처럼 보여준다.
 6. **무음 실패 금지** — fetch 실패는 사람이 읽는 사유와 재시도 버튼이 **이 탭 안에** 떠야 한다.
-7. **자산 캐시 핀 / defer / 외부 CDN 0 / 인라인 스타일 금지** — 저장소 절대 규칙.
+7. **자산은 `asset_url` / defer / 외부 CDN 0 / 인라인 스타일 금지** — 저장소 절대 규칙.
 
 **검사 층위(의도적으로 둘)**
 - *렌더*: 파셜을 실제로 렌더해서 나오는 HTML 을 본다. 이 파셜은 아직 셸에 include 되지 않아
@@ -30,7 +30,7 @@
 
 **배선 테스트는 "걸려 있으면 옳아야 한다" 형태다.** include 와 자산 태그는 셸 템플릿
 (`settlement_dashboard_body.html`)에 들어가는데 그 파일은 이 작업의 소유가 아니다. 그래서
-"아직 안 걸림"으로 red 를 내지 않되, **걸리는 순간부터** 핀·defer·중복을 실제로 잡는다.
+"아직 안 걸림"으로 red 를 내지 않되, **걸리는 순간부터** 빠진 링크·defer·중복을 실제로 잡는다.
 
 docs/ 는 읽지 않는다(CI-DOCSCOPE-01) — 목업 HTML 도 docs/ 아래라 이 파일은 열지 않는다.
 """
@@ -42,7 +42,8 @@ from pathlib import Path
 
 import pytest
 from flask import render_template
-from tests.support.source_scan_helpers import repo_pin_scan_sources
+
+from tests.support.asset_urls import asset_url_call
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -56,11 +57,8 @@ _ALL_SOURCES = (BODY_TEMPLATE,) + tuple(f"static/{a}" for a in _STATIC_ASSETS)
 
 #: 셸이 include 를 걸어야 하는 대상(배선 테스트가 이 이름으로 판정한다).
 _TEMPLATE_NAME = "cs/partials/settlement_operations_body.html"
-#: 셸 템플릿 — **이 작업은 편집하지 않는다.** 배선 여부와 공통 핀만 읽는다.
+#: 셸 템플릿 — **이 작업은 편집하지 않는다.** 배선 여부만 읽는다.
 _SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
-#: 이 화면과 **한 몸으로 움직이는** 요약 탭 자산. 공통 핀을 여기서 읽어 온다.
-_SIBLING_CSS_ASSET = "css/settlement/settlement-dashboard.css"
-
 #: 목업 잔재. "예정" 은 목업이 미구현 카드에 달아 둔 배지였다 —
 #: 수금 예정 시리즈 · 채널 수수료 자동 대사 · 월 마감 잠금 · 연체 알림톡이 전부 그 배지를 달고 있었고
 #: 넷 다 근거 데이터/발송 배선이 시스템에 없어 이 화면에서 통째로 뺐다.
@@ -154,19 +152,12 @@ _SUMMARY_TAB_SELECTORS = (
 #: 를 건드리면 **다른 화면까지** 색·폰트·박스모델이 바뀐다.
 _BARE_GLOBAL_SELECTOR_RE = re.compile(r"(?m)^\s*(:root|html|body|\*)\s*(?:,|\{)")
 
-#: 자산 참조 뒤 `?v=` 핀. 기존 관례와 같은 형태를 받는다
-#: (`test_settlement_dashboard_render.py:146`).
-_PIN_SUFFIX = r"['\"\s\}\)]*\?v=([A-Za-z0-9._-]+)"
-
 #: 외부 호스트 참조. `www.w3.org` 만 예외 — 인라인 SVG 의 네임스페이스 URI 는 네트워크
 #: 요청이 아니라 식별자다.
 _EXTERNAL_URL_RE = re.compile(r"https?://(?!www\.w3\.org[/\"'])[^\s\"'<>()]+")
 
 _SCRIPT_TAG_RE = re.compile(r"<script\b[^>]*\bsrc\s*=\s*(['\"])(.*?)\1[^>]*>", re.I | re.S)
 _STYLE_ATTR_RE = re.compile(r"\bstyle\s*=\s*['\"]")
-
-#: 저장소 전역 핀 스캔 제외 목록(기존 관례와 동일).
-_PIN_SCAN_EXCLUDE = {".git", "node_modules", ".superpowers", "docs"}
 
 #: 렌더 테스트가 넘기는 sentinel 부서 목록. 실제 코드/라벨과 겹치지 않는 값이라,
 #: 이 값이 렌더 결과에 나오면 옵션이 **컨텍스트에서 왔다**는 증거가 된다.
@@ -238,38 +229,12 @@ def _render(app, **context) -> str:
         return render_template(_TEMPLATE_NAME, **context)
 
 
-def _pins_for(asset: str, text: str) -> set[str]:
-    """`text` 안에서 `asset` 에 붙은 `?v=` 핀 값을 모두 모은다."""
-    return set(re.compile(re.escape(asset) + _PIN_SUFFIX).findall(text))
-
-
-def _repo_pin_scan_sources() -> list[Path]:
-    return repo_pin_scan_sources(_ROOT, _PIN_SCAN_EXCLUDE)
-
-
 def _shell_is_wired() -> bool:
     """셸 템플릿이 이 파셜을 include 했는지(배선 완료 여부)."""
     path = _ROOT / _SHELL_TEMPLATE
     return path.exists() and _TEMPLATE_NAME in _strip_comments(
         path.read_text(encoding="utf-8", errors="ignore")
     )
-
-
-def _settlement_common_pin() -> str | None:
-    """정산 화면의 **현재 공통 핀**을 요약 탭 CSS 링크에서 읽는다.
-
-    핀 값을 이 파일에 리터럴로 박으면, 요약 탭이 CSS 를 고쳐 핀을 범프하는 순간 이 테스트가
-    **옛 값을 강요하는 거짓 계약**이 된다(실제로 작성 중에 `c` → `d` 로 한 번 움직였다).
-    잠글 것은 값 자체가 아니라 "같은 화면의 자산은 한 핀으로 함께 움직인다"는 성질이다.
-
-    Returns:
-        핀 문자열. 셸에서 못 읽으면 None(그때는 핀 유일성만 검사한다).
-    """
-    path = _ROOT / _SHELL_TEMPLATE
-    if not path.exists():
-        return None
-    pins = _pins_for(_SIBLING_CSS_ASSET, path.read_text(encoding="utf-8", errors="ignore"))
-    return pins.pop() if len(pins) == 1 else None
 
 
 # ==========================================================================
@@ -279,7 +244,7 @@ def _settlement_common_pin() -> str | None:
 def test_operations_sources_exist_and_are_not_empty(rel):
     """템플릿·CSS·JS 3종이 실재하고 빈 파일이 아니다.
 
-    경로가 흔들리면 include·서비스워커 캐시 키·핀 계약이 전부 따로 논다.
+    경로가 흔들리면 include·서비스워커 캐시 키·링크 계약이 전부 따로 논다.
     """
     assert len(_read(rel).strip()) > 200, f"{rel} 가 사실상 비어 있다"
 
@@ -973,46 +938,19 @@ def test_zero_bucket_draws_no_bar_at_all():
 # ==========================================================================
 # include 와 자산 태그는 셸 템플릿에 들어가는데 그 파일은 이 작업의 소유가 아니다.
 # "아직 안 걸림"으로 red 를 내지 않되, **걸리는 순간부터** 실제 게이트가 된다.
-@pytest.mark.parametrize("asset", _STATIC_ASSETS)
-def test_asset_pins_are_single_repo_wide_and_match_the_screen(asset):
-    """자산 하나당 `?v=` 핀이 저장소 전역에서 **하나**이고, 요약 탭 자산과 **같은 값**이다.
-
-    두 곳에서 다른 핀을 걸면 어느 한쪽이 항상 stale 을 만든다(서비스워커 staticCacheFirst).
-    기대값을 리터럴로 박지 않고 요약 탭 CSS 의 현재 핀을 읽어 비교한다 — 정산 화면 자산은
-    한 핀으로 함께 움직이는 것이 계약이고, 값 자체는 배포마다 바뀐다.
-    아직 배선 전이면 핀이 0 개다 — 그때는 "갈리지 않았다"만 확인한다.
-    """
-    pattern = re.compile(re.escape(asset) + _PIN_SUFFIX)
-    pins = {
-        pin
-        for path in _repo_pin_scan_sources()
-        for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
-    }
-    common = _settlement_common_pin()
-
-    assert len(pins) <= 1, f"{asset}: 핀이 갈렸다 {sorted(pins)}"
-    if pins and common:
-        assert pins == {common}, (
-            f"{asset}: 핀 {sorted(pins)} 이 정산 화면 공통 핀 {common!r} 과 다르다"
-        )
-
-
 @pytest.mark.skipif(not _shell_is_wired(), reason="셸 include 는 다른 작업이 건다(배선 후 활성)")
-def test_wired_shell_includes_the_partial_once_with_pinned_deferred_assets():
-    """배선되면: include 1회 + CSS/JS 핀 + `<script defer>` 가 함께 있어야 한다.
+def test_wired_shell_includes_the_partial_once_with_deferred_assets():
+    """배선되면: include 1회 + CSS/JS 링크 한 번씩 + `<script defer>` 가 함께 있어야 한다.
 
     셸에 include 만 넣고 자산 태그를 빠뜨리면 "스타일도 기능도 없는 화면"이 된다
     (project_page_scope_script_v3_shell_gap 과 같은 계열). defer 가 빠지면 ERP 탭 전체가
     느려진다(perf G1).
     """
     shell = _strip_comments(_read(_SHELL_TEMPLATE))
-    common = _settlement_common_pin()
 
     assert shell.count(_TEMPLATE_NAME) == 1, "include 가 없거나 중복이다"
-    assert common, "요약 탭 CSS 의 공통 핀을 읽지 못했다"
     for asset in _STATIC_ASSETS:
-        assert asset in shell, f"{asset} 링크가 셸에 없다"
-        assert _pins_for(asset, shell) == {common}, f"{asset} 핀이 공통 핀 {common!r} 과 다르다"
+        assert shell.count(asset_url_call(asset)) == 1, f"{asset} 링크가 셸에 없거나 겹친다"
     tag = next(
         (m.group(0) for m in _SCRIPT_TAG_RE.finditer(shell) if JS_ASSET in m.group(0)),
         None,

@@ -83,7 +83,7 @@ def test_inp_daily_cap_per_device() -> None:
     flush = js.split("function flushInp")[1].split("try {")[0]
     assert flush.index("takeInpDailySlot()") < flush.index("sendMetric(payload)")
     scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
-    assert "rum-baseline.js') }}?v=20261021a" in scripts
+    assert "rum-baseline.js') }}" in scripts
 
 
 def test_slow_load_breakdown_only_above_threshold() -> None:

@@ -90,7 +90,6 @@ def test_wizard_image_toolbar_exposes_trim_button(client):
     assert 'id="dws-mt-trim"' in body
     assert "여백 자르기" in body
     # 내용이 바뀐 wizard.js 는 SW staticCacheFirst 스테일 봉합 핀을 함께 올린다.
-    assert "js/drawing/wizard.js') }}?v=20260908b" not in body
 
 
 def test_wizard_alt_drag_duplicates_in_place():

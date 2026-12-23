@@ -30,6 +30,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.support.asset_urls import asset_url_call, entry_chain
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -278,20 +279,17 @@ def test_save_api_drops_separate_items_and_reports_new_refs(app, client) -> None
     assert res.status_code == 200 and "item_refs" not in res.get_json()["data"]
 
 
-# ── 자산 · 핀 ──────────────────────────────────────────────────────────────────
+# ── 자산 ───────────────────────────────────────────────────────────────────────
 
-def test_assets_pins_and_js_rules() -> None:
-    entry = (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
-    pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
-    assert pins["ship-item-workers.js"] == "20261207b" and pins["tablet-ship-assign.js"] == "20261223a"
-    assert entry.index("ship-item-workers.js") < entry.index("tablet-ship-assign.js?")
-    assert "'/static/js/shipment/ship-sep-items.js" not in entry and not (ROOT / "static/js/shipment/ship-sep-items.js").exists()
-    assert "SHIP_JS_V = '20261223b'" in entry
+def test_assets_and_js_rules() -> None:
+    chain = entry_chain("shipment-entry")
+    assert chain.index("js/shipment/ship-item-workers.js") < chain.index("js/shipment/tablet-ship-assign.js")
+    assert "js/shipment/ship-sep-items.js" not in chain and not (ROOT / "static/js/shipment/ship-sep-items.js").exists()
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261223c" in scripts
+    assert asset_url_call("js/shipment/shipment-entry.js") in scripts
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    for css, pin in (("tablet-day-sheet.css", "20261211a"), ("pc-card-table.css", "20261211a"), ("separate-install.css", "20261204a")):
-        assert f"{css}') }}}}?v={pin}" in main, css
+    for css in ("tablet-day-sheet.css", "pc-card-table.css", "separate-install.css"):
+        assert f"{css}') }}}}" in main, css
     for path in (ITEMS_JS, ROOT / "static/js/shipment/tablet-ship-assign.js"):
         src = path.read_text(encoding="utf-8")
         assert len(src.splitlines()) < 300 and "jQuery" not in src and not re.search(r"\$\(", src), path.name

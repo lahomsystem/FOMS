@@ -41,13 +41,6 @@ def test_submit_success_closes_every_autosave_path() -> None:
     assert "clearTimeout(this._idleTimer)" in js
 
 
-def test_shell_pins_bumped_draft_js() -> None:
-    """draft.js 를 고쳤으므로 `?v=` 핀이 올라가 있어야 한다(SW staticCacheFirst)."""
-    shell = (ROOT / "templates/orders/wizard/wizard_shell.html").read_text(encoding="utf-8")
-    assert "js/foms/draft.js') }}?v=20260901a" not in shell, "draft.js 핀 미범프"
-    assert "js/foms/draft.js') }}?v=2026" in shell
-
-
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음 — 소스 계약만 검증")
 def test_no_put_after_successful_submit_in_node() -> None:
     """실제 거동: 제출 성공 뒤 flush·keepalive 를 불러도 PUT 이 0 회다."""

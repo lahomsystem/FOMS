@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, stage_override_drawing_warning
+from tests.support.asset_urls import asset_url_call, css_bundle_text
 from tests.support.confirm_seed import confirmed_drawing_sd, login_as, seed_erp_order, seed_user
 from tests.support.quest_seed import confirm_quest_open
 
@@ -212,18 +213,11 @@ def test_timeline_label_does_not_call_confirm_punch_a_drawing_punch():
     assert order_event_display is not None
 
 
-def test_asset_pins_bumped_to_20260929i():
-    """CSS·JS 를 바꿨으니 부모 번들까지 핀을 올린다(SW 캐시로 옛 파일이 살지 않게)."""
-    # erp-pro.css 핀은 뒤 작업이 올릴 수 있다(2026-10-02 20261002t) — 이 작업 핀보다 오래되지만 않으면 된다.
-    erp_pro_pin = _read("templates/partials/shared/layout_head.html").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert erp_pro_pin >= "20261001d", erp_pro_pin
-    assert ".foms-gate-blocked-reason" in _read("static/css/foundation/erp-pro.css")
-    assert "erp-dashboard-entry.js') }}?v=20261219a" in _read("templates/partials/shared/layout_scripts.html")
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in _read("static/js/orders/erp-dashboard-entry.js")
-    for rel in ("templates/orders/partials/dashboard_main.html",
-                "templates/measurement/metropolitan_dashboard.html",
-                "templates/measurement/regional_dashboard.html"):
-        # 2026-11-21: AS 표시 유지 안내(as_overlay_kept)로 20261121a,
-        # 남은 제품 문지기 확인(close_remaining_items — 제품마다 '시공 끝' 2단계 N4)으로 20261121b,
-        # 일괄 확인 창에 막힌 주문 목록(검수 E2-2)으로 20261121c.
-        assert "erp-stage-override.js') }}?v=20261216d" in _read(rel), rel
+def test_blocked_reason_style_and_stage_override_script_are_loaded():
+    assert ".foms-gate-blocked-reason" in css_bundle_text("erp-pro")
+    for rel in (
+        "templates/orders/partials/dashboard_main.html",
+        "templates/measurement/metropolitan_dashboard.html",
+        "templates/measurement/regional_dashboard.html",
+    ):
+        assert asset_url_call("js/orders/erp-stage-override.js") in _read(rel), rel

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import factory_user, mixed_order
 from tests.support.production_home_step_panel_seed import TABLET, add_order, get_html, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
@@ -29,8 +30,6 @@ from tests.support.production_sheet_get import get_sheet as _sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
-PIN = "20261209b"  # foms-production-home-days.js — 12-03 e: 영어 보기(날 장 실패 글 T) · 11-29 a
-HOME_JS_PIN = "20261218a"  # 12-18 a: 불량 탭 알림이 짚은 줄 굴리기 · 12-17 a: 알림 바뀐 것 줄 바로가기(알림 글 · 누를 곳 설계서) · 12-03 k: 영어 보기 도면 판(위 줄 한 줄 · 글 조각 바꾸기) · 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 12-01 a: 날짜 줄 [그 외 n건] 펼치기(test_production_change_more_1201)
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 PORTRAIT = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "1280"}  # 세로로 든 태블릿(긴 변 1280)
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
@@ -153,7 +152,7 @@ def test_D15_위_닫기_글은_아래_닫기와_같은_크기() -> None:
         "templates/production/partials/home_parts_overlays.html")
     assert "56px" not in pen  # 머리 줄 큰 단추는 그대로 없다(9번 답) — 키 52px 그대로
     for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert f"css/contexts/production/pen-record.css') }}}}?v=20261221a" in _read(rel), rel  # 12-21 a: 세로 태블릿 쓰는 줄 두 줄 꺾기 · 12-20 w: 형광 세 색 · 12-20 a: 펜 녹화 띠 · 12-19 e: 수정 요청 창 제목 줄 높이 · 12-19 d: 수정 요청 창 펜 기록 줄 · 12-16 b: 돋보기 쓰기 칸 · 12-16 a: 굵기 밀대 · 11-29 x: 펜으로 찍는 동안 누른 꼴(pen-tap)
+        assert asset_url_call("css/contexts/production/pen-record.css") in _read(rel), rel
 
 
 # --------------------------------------------------------------------------- #
@@ -189,7 +188,7 @@ def test_D1_D2_끊김_받은_시각과_날_장_오류_글_Node(client, cohort, t
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr
 
 
-def test_D1_D2_원문_계약과_핀() -> None:
+def test_D1_D2_원문_계약() -> None:
     days = _read("static/js/production/foms-production-home-days.js")
     assert f"var SERVER_TEXT = '{SERVER}';" in days and f"var OFFLINE_TEXT = '{OFFLINE}';" in days
     assert "if (answered && navigator.onLine !== false) { setDayBusy(false, SERVER_TEXT); return; }" in days
@@ -198,5 +197,5 @@ def test_D1_D2_원문_계약과_핀() -> None:
     assert "function onlineState() { root.classList.toggle('is-offline', !navigator.onLine); tick(); }" in home
     for rel, src in (("foms-production-home.js", home), ("foms-production-home-days.js", days)):
         assert len(src.splitlines()) < 300, rel
-    assert f"foms-production-home.js') }}}}?v={HOME_JS_PIN}" in _read("templates/production/partials/home_scripts.html")
-    assert f"foms-production-home-days.js') }}}}?v={PIN}" in _read("templates/production/partials/home_early.html")
+    assert f"foms-production-home.js') }}}}" in _read("templates/production/partials/home_scripts.html")
+    assert f"foms-production-home-days.js') }}}}" in _read("templates/production/partials/home_early.html")

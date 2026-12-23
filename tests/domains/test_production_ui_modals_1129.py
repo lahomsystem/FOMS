@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import BULK, HOME_MINE, ONE, login, make_order, make_user, mark, patch_sd
 from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
@@ -311,8 +312,8 @@ def test_D14_꼴_싣는_차례_저장_중_잠금():
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
     order = [scripts.index(f"foms-production-parts{n}.js") for n in ("-modal", "-crew", "-give", "-finish", "-near", "")]
     assert order == sorted(order)
-    for name, pin in (("parts-finish", "20261223b"), ("parts-near", "20261223a"), ("parts", "20261223b"), ("parts-modal", "20261223b")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · parts-near 11-29 n: R2 · parts 11-29 q: 일괄 단추 '모두'(D6 ①)
-        assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
-    assert "parts.css') }}?v=20261223d" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    for name in ("parts-finish", "parts-near", "parts", "parts-modal"):
+        assert asset_url_call(f"js/production/foms-production-{name}.js") + '" defer' in scripts, name
+    assert "parts.css') }}" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
         assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name

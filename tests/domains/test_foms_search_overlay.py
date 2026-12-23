@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests.support.asset_urls import css_bundle
 from werkzeug.security import generate_password_hash
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,10 +50,9 @@ def test_search_overlay_template_contract() -> None:
 
 
 def test_search_assets_imported() -> None:
-    surfaces = (ROOT / "static/css/foundation/foms-mobile-surfaces.css").read_text(encoding="utf-8")
     js = (ROOT / "static/js/foms/search.js").read_text(encoding="utf-8")
     app_shell = (ROOT / "templates/partials/shared/foms_app_shell.html").read_text(encoding="utf-8")
-    assert "foms-search-overlay.css" in surfaces
+    assert "css/components/foms-search-overlay.css" in css_bundle("foms-mobile-surfaces")
     assert "foms.search.recent.v1" in js
     assert "ArrowDown" in js
     assert "navigateToResult" in js

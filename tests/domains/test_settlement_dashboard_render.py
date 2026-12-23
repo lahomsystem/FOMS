@@ -59,7 +59,6 @@ from tests.domains.test_auth_finance import (  # noqa: E402
 
 # --- M1 집계 시드 헬퍼 재사용 ---------------------------------------------------
 from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
-from tests.support.source_scan_helpers import repo_pin_scan_sources
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -140,7 +139,7 @@ _CSS_NAMESPACE_CLASS = "foms-settle"
 #: 를 건드리면 **다른 화면까지** 색·폰트·박스모델이 바뀐다.
 _BARE_GLOBAL_SELECTOR_RE = re.compile(r"(?m)^\s*(:root|html|body|\*)\s*(?:,|\{)")
 
-#: 자산 참조 뒤 `?v=` 핀을 뽑는다. `filename='...css') }}?v=20260831a` 처럼 사이에
+#: 자산 참조 뒤 `?v=` 핀을 뽑는다. `asset_url('...css') }}` 처럼 사이에
 #: 따옴표/괄호/중괄호/공백만 끼는 기존 관례를 그대로 받는다
 #: (test_as_dashboard_schedule_link_render.py:240).
 _PIN_SUFFIX = r"['\"\s\}\)]*\?v=([A-Za-z0-9._-]+)"
@@ -184,10 +183,6 @@ _TAB_BUTTON_RE = re.compile(r"<button\b[^>]*\brole=\"tab\"[^>]*>(.*?)</button>",
 _TAB_PANEL_RE = re.compile(r"<div\b[^>]*\brole=\"tabpanel\"[^>]*>", re.S)
 #: bare `hidden` 속성. `s-hidden` 클래스와 헷갈리지 않게 앞에 공백을 요구한다.
 _HIDDEN_ATTR_RE = re.compile(r"\shidden(\s|/?>)")
-
-#: 저장소 전역 핀 스캔 대상(기존 관례와 동일한 제외 목록).
-_PIN_SCAN_EXCLUDE = {".git", "node_modules", ".superpowers", "docs"}
-
 
 # --------------------------------------------------------------------------
 # 헬퍼
@@ -393,10 +388,6 @@ def _js_function_body(js: str, name: str) -> str:
     raise AssertionError(f"{name}() 본문이 닫히지 않았다")
 
 
-def _repo_pin_scan_sources() -> list[Path]:
-    return repo_pin_scan_sources(_ROOT, _PIN_SCAN_EXCLUDE)
-
-
 # ==========================================================================
 # 계약 10 — 산출물 실재
 # ==========================================================================
@@ -415,41 +406,6 @@ def test_settlement_assets_exist(rel):
 def test_settlement_assets_are_not_empty(rel):
     """자산이 빈 파일이 아니다 — 링크만 걸고 내용이 없으면 화면은 그대로 스텁이다."""
     assert len(_read(rel).strip()) > 200, f"{rel} 가 사실상 비어 있다"
-
-
-# ==========================================================================
-# 계약 1 — 자산 캐시 핀 (`?v=`)
-# ==========================================================================
-@pytest.mark.parametrize("asset", _STATIC_ASSETS)
-def test_settlement_assets_are_pinned_in_template(asset):
-    """템플릿의 CSS/JS 링크에 `?v=` 핀이 붙어 있다.
-
-    서비스워커가 static 을 cache-first 로 잡으므로 핀이 없으면 배포해도 실기기가 옛 자산을
-    계속 쓴다(project_sw_stale_js_version_bump). 형식은 기존 관례 그대로
-    (`templates/cs/partials/as_dashboard_body.html:18-21,629-632`).
-    """
-    source = "".join(_read_code(rel) for rel in _TEMPLATE_SOURCES)
-
-    assert asset in source, f"{asset} 링크가 정산 템플릿에 없다"
-    pins = _pins_for(asset, source)
-    assert pins, f"{asset} 링크에 ?v= 핀이 없다"
-
-
-@pytest.mark.parametrize("asset", _STATIC_ASSETS)
-def test_settlement_asset_pins_are_single_repo_wide(asset):
-    """자산 하나당 `?v=` 핀이 저장소 전역에서 **정확히 하나**다.
-
-    두 곳에서 다른 핀을 걸면 어느 한쪽이 항상 stale 을 만든다. 검사 방식은 기존 핀 계약
-    (`test_as_dashboard_schedule_link_render.py:231-246`)과 동일하다.
-    """
-    pattern = re.compile(re.escape(asset) + _PIN_SUFFIX)
-    pins = {
-        pin
-        for path in _repo_pin_scan_sources()
-        for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
-    }
-
-    assert len(pins) == 1, f"{asset}: 핀 불일치/부재 {sorted(pins)}"
 
 
 @pytest.mark.parametrize("asset", _STATIC_ASSETS)

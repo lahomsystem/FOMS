@@ -13,11 +13,12 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
-JS_DIR = ROOT / "static/js/drawing"
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+JS_DIR = ROOT / "static/js/drawing"
 LEFT_TPL = (ROOT / "templates/drawing/partials/wizard_v2_left.html").read_text(encoding="utf-8")
 CSS = (ROOT / "static/css/contexts/drawing/wizard-v2.css").read_text(encoding="utf-8")
 ENGINE = (JS_DIR / "wizard.js").read_text(encoding="utf-8")
@@ -168,10 +169,7 @@ def test_bom_card_adds_preset_placeholders_with_one_undo():
     assert "insertPresetText(label + '\\n', false);" in ENGINE                   # 메뉴 프리셋(V1)은 예전처럼 편집기를 연다
 
 
-def test_assets_pinned_and_check_module_loaded_before_shell():
-    assert "js/drawing/v2-left.js') }}?v=20261028a" in TPL
-    assert "css/contexts/drawing/wizard-v2.css') }}?v=20261103a" in TPL   # 10-28 알림 띠 탭 줄 · 내 문구 단추
-    assert "js/drawing/v2-check.js') }}?v=20261028a" in TPL   # 10-27 작은 고침(장 번호 · ⋯ 메뉴 닫힘)
-    assert "js/drawing/wizard.js') }}?v=20261216b" in TPL    # 10-28 moved · 줄여 그린 그림 고운 필터 · 확대 해상도
-    pos = [TPL.index(f"js/drawing/{name}") for name in ("wizard.js", "v2-check.js", "v2-left.js", "v2-shell.js")]
+def test_check_module_loaded_before_shell():
+    names = ("wizard.js", "v2-check.js", "v2-left.js", "v2-shell.js")
+    pos = [TPL.index(asset_url_call(f"js/drawing/{name}")) for name in names]
     assert pos == sorted(pos)

@@ -30,20 +30,19 @@ from models import Order
 from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
 from tests.support.node_check_runners import run_node_check
+from tests.support.asset_urls import hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
-PIN = "20261217b"  # pen-touch.js — 12-17 b: 두 손가락은 넓게 닿아도 받음(손끝 실측 19~61px) — 12-10 c: 획 요약 로그 12-10~12-24 주소 없이도(LOG) — 12-10 b: 펜 진단 로그(pen-touch.js drain · pen.js 2초마다 보냄) — 12-10 a: 펜 곡선 · 꼬리(pen.js sync) · 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129) · 12-01 a: 펜 지우개 단추
-LIVE_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기(pen-live.js)
-PEN_PIN = "20261222a"  # pen.js 12-22 a: 굵기 점 갱신을 pen-erase.js 로 옮김(도면팀 펜과 같이 씀) — pen.js 12-20 w: 형광펜 색 · 굵기, 화이트 붓 · 네모 — pen.js 12-19 d: 기록 id 를 카드에 되살림 · NOTE_CHANGED 글 — pen.js 12-17 a: 기록 원본을 파일 칸으로 · 8MB(사장님 "무한대로 저장") — pen.js 12-16 a: 굵기 밀대(input) · 옆 점 = 실제 굵기 — 그 앞은 PIN 과 같은 값
-ERASE_PIN = "20261222a"  # pen-erase.js 12-22 a: width()(굵기 점 갱신)를 더함 — 도면팀 펜도 부른다
-WHITE_PIN = "20261223a"  # pen-white.js 12-23 a: 고른 굵기를 사람마다 기기에 남김
-INK_PIN = "20261220w"  # 12-20 w: 형광펜 세 색 · 굵기 밀대, 화이트 붓 · 네모(pen-white.js) — 12-17 a: 기록 개수 300 → 2만 — 12-16 12-16 b: 받는 굵기 0.2 ~ 9 · 0.05 칸(돋보기 칸) — 12-16 a: 굵기 1 ~ 9 를 0.5 씩(밀대) — 12-10 n: 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
-VIEW_PIN = "20261223d"  # 12-23 d: 앞뒤 도면 미리 받기 · 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-20 w: 화이트 JS(pen-white.js)를 erase 다음 · ink 앞에 받는다 · 12-19 d: 이름 단추는 pen-owners.js 에 맡김 · 12-16 n: 칸에서 쓴 화살표 · 글을 칸에서도 보이게(pen-mag-fwd.js)를 mag 다음 · pen 앞에 받는다 · 12-16 m: 돋보기 쓰기 칸 JS(pen-mag.js)를 touch 다음 · pen 앞에 받는다 · 보기 JS(켬 · 꺼짐 같은 핀 — 12-10 n: 태블릿 앱이면 다리 JS(pen-native.js)를 화면을 열 때 받는다 · w: 쓰기 JS 넷을 차례로 받는다)
-ZOOM_PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
-CSS_PIN = "20261221a"  # 12-21 a: 세로 태블릿(폭 1219 이하) 쓰는 줄 두 줄 꺾기 · 12-20 w: 형광 세 색 · 숨긴 색 단추 · 12-20 a: 펜 녹화 띠 · 12-19 e: 수정 요청 창 제목 줄 높이(시안 5번 32px) · 12-19 d: 수정 요청 창의 내 펜 기록 줄 · 12-16 b: 돋보기 쓰기 칸 · 12-16 a: 굵기 단추 셋 → 밀대 · 12-10 a: 12-10 a: .pp-vimg 누름 빛 없앰 · pen-record.css 만 — 11-29 x: 펜으로 찍는 동안 누른 꼴(.is-pen-down) · v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
+
+
+def _url(name: str) -> str:
+    """펜 쓰기 JS ``foms-production-{name}.js`` 가 화면에 나가는 주소(내용으로 만든 버전)."""
+    return "/static/" + hashed_asset_ref(f"js/production/foms-production-{name}.js")
+
+
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
 # 2026-11-29 아래 줄 [크게] · [도면 수정 요청](UI 평가 G9 · G5)은 켬 · 꺼짐 같이 더했다(아래 줄은 켬에서도 이 꼴 그대로)
@@ -67,7 +66,7 @@ BASE_VIEWER = """<div class="pp-view" data-pp-viewer role="dialog" aria-modal="t
 </div>"""
 BASE_VIEWER = "\n".join(line.lstrip() for line in BASE_VIEWER.split("\n"))  # 앱이 HTML 줄 앞 공백을 걷어 낸다 — 화면에 가는 꼴로 견준다
 BASE_VIEWER_BOTTOM = BASE_VIEWER.split('<div class="pp-vbot">', 1)[1].rsplit("</div>", 1)[0]
-NEW_MARKERS = ("data-note-", "pp-ptag", "pen-record.css", "foms-production-pen", "data-pp-pbar", "pp-view--pen",  # 핀 글자는 보기 · 확대 JS 와 같아 뺀다
+NEW_MARKERS = ("data-note-", "pp-ptag", "pen-record.css", "foms-production-pen", "data-pp-pbar", "pp-view--pen",  # 보기 · 확대 JS 는 켬 · 꺼짐 같이 실려 뺀다
                "data-pp-pen", "data-pp-ptext", "data-pp-ptoast", "생산 기록",
                "data-notes", "data-pp-note-req", "data-pp-rq-pen", "data-pp-pshow", "도면팀에 수정 요청", "내 기록", "내 펜 기록")  # 12-19 이름 단추 · 펜 기록 수정 요청
 
@@ -182,7 +181,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     notes = json.loads(html_lib.unescape(re.search(r'data-notes="([^"]*)"', head).group(1)))
     assert [(n["id"], n["by"], n["view_url"]) for n in notes] == [(7, "김재단", NOTE["view_url"])] and 'data-note-id="7"' in head
     assert html.count("data-pp-note-req") == 1 and ">도면팀에 수정 요청</button>" in html and "data-pp-rq-pen hidden" in html
-    assert "foms-production-pen-owners.js?v=20261223a" in html and "data-notes" not in two
+    assert hashed_asset_ref("js/production/foms-production-pen-owners.js") in html and "data-notes" not in two
     for text in ("‹ 닫기", ">원본</button>", ">내 기록 쓰기</button>", ">취소</button>", ">펜</button>", ">형광펜</button>",
                  ">텍스트</button>", ">화살표</button>", ">지우개</button>", ">저장</button>", "쓴 것을 버릴까요?", "저장하지 않은 기록이 사라져요.",
                  ">계속 쓰기</button>", ">버리기</button>"):
@@ -192,13 +191,14 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     assert 'data-pp-width-range min="1" max="9" step="0.5" value="5"' in html and "data-pp-width=" not in html
     # 쓰기 JS 둘은 첫 화면에 script 로 싣지 않는다 — [기록 쓰기]의 data-* 주소로 처음 누를 때 받는다
     assert not re.search(r"<script[^>]+foms-production-pen(?!-owners)", html)
-    assert f'data-pp-pen-live="/static/js/production/foms-production-pen-live.js?v={LIVE_PIN}"' in html
-    assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={INK_PIN}"' in html
-    assert f'data-pp-pen-js="/static/js/production/foms-production-pen.js?v={PEN_PIN}"' in html
-    assert f'data-pp-pen-touch="/static/js/production/foms-production-pen-touch.js?v={PIN}"' in html  # 닿음 문 · 손날 문(ink 다음 · pen 앞)
-    assert f"pen-record.css?v={CSS_PIN}" in html
-    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in html and f"foms-production-parts-zoom.js?v={ZOOM_PIN}" in html
-    assert "20261127y" not in html and html.count("foms-production-parts-viewer.js") == 1  # 켬 · 꺼짐 같은 핀 하나
+    assert f'data-pp-pen-live="{_url("pen-live")}"' in html
+    assert f'data-pp-pen-ink="{_url("pen-ink")}"' in html
+    assert f'data-pp-pen-js="{_url("pen")}"' in html
+    assert f'data-pp-pen-touch="{_url("pen-touch")}"' in html  # 닿음 문 · 손날 문(ink 다음 · pen 앞)
+    assert hashed_asset_ref("css/contexts/production/pen-record.css") in html
+    assert hashed_asset_ref("js/production/foms-production-parts-viewer.js") in html
+    assert hashed_asset_ref("js/production/foms-production-parts-zoom.js") in html
+    assert html.count("foms-production-parts-viewer.js") == 1  # 켬 · 꺼짐 같은 파일 하나
     cfg = json.loads(re.search(r'data-foms-parts-config="([^"]*)"', html).group(1).replace("&#34;", '"').replace("&quot;", '"'))
     assert cfg["pen"] == {"on": True, "can_write": True, "first": False}
 
@@ -223,7 +223,7 @@ def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch, app
     html = client.get(url).get_data(as_text=True)
     th = re.search(r'<button type="button" class="foms-prod-page__th[^"]*"\s+data-foms-sheet-dwg-th="0".*?</button>', html, flags=re.S).group(0)
     assert '<b class="pp-ptag pp-ptag--th">생산 기록</b>' in th and "· 생산 기록\"" in th
-    assert html.count("pp-ptag--th") == 1 and f"pen-record.css?v={CSS_PIN}" in html
+    assert html.count("pp-ptag--th") == 1 and hashed_asset_ref("css/contexts/production/pen-record.css") in html
 
 
 # --------------------------------------------------------------------------- #
@@ -282,11 +282,8 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
                       {"do": "btn", "v": "redo"}, {"do": "btn", "v": "save"}])
     opened, editing, finger, pen, mouse, undo1, undo2, redo, saved = out
     assert (opened["has_pen"], opened["loaded"], opened["write"]) == (False, [], {"hidden": False, "text": "내 기록 쓰기"})  # 첫 화면 값 0
-    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-live.js?v={LIVE_PIN}", f"/static/js/production/foms-production-pen-erase.js?v={ERASE_PIN}",
-                                 f"/static/js/production/foms-production-pen-white.js?v={WHITE_PIN}", f"/static/js/production/foms-production-pen-ink.js?v={INK_PIN}",
-                                 f"/static/js/production/foms-production-pen-touch.js?v={PIN}", f"/static/js/production/foms-production-pen-mag.js?v={INK_PIN}",
-                                 "/static/js/production/foms-production-pen-mag-fwd.js?v=20261220w",
-                                 f"/static/js/production/foms-production-pen.js?v={PEN_PIN}"]
+    assert editing["loaded"] == [_url(name) for name in (
+        "pen-live", "pen-erase", "pen-white", "pen-ink", "pen-touch", "pen-mag", "pen-mag-fwd", "pen")]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
     assert editing["title"] == "도면 2/3 · 생산 기록" and editing["ink"] and editing["gets"][0]["url"].startswith("/api/production/drawing-notes?order_id=")
     assert editing["save"] == {"disabled": True, "text": "저장"} and editing["undo"] and editing["redo"]  # 바뀐 것이 없으면 잠김
@@ -483,7 +480,7 @@ def test_수정_요청_창에_고른_도면_큰_그림_칸이_있고_고른_도�
     modal = tpl[tpl.index('id="foms-part-request-modal"'):]
     assert modal.index("data-pp-rq-picks") < modal.index("data-pp-rq-big") < modal.index("data-pp-rq-note")  # 고르기 단추 아래 · 사유 위
     assert '<div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>' in modal and "data-pp-rq-pen-img" not in tpl
-    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}?v=20261223a" in scripts
+    assert scripts.index("foms-production-pen-owners.js") < scripts.index("foms-production-rq-image.js") and "foms-production-rq-image.js') }}" in scripts
     assert ".pp-rq__big img { display: block; width: 100%; max-height: 40vh; object-fit: contain;" in css and "style=" not in modal.split("data-pp-rq-big")[1][:120]
     # 도면을 바꿔 누르면 그림도 바뀐다: 펜 기록 그림(FomsPenOwners.penUrl) → 없으면 카드 원본 주소(data-view-url), 못 읽으면 숨김
     assert "owners.penUrl(st, opt)" in js and "attr(cardOf(st, opt), 'data-view-url')" in js and "img.addEventListener('error', hide)" in js

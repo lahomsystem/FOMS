@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.asset_urls import asset_calls, asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 HELPER_JS = "static/js/foms/order-items-md.js"
 HELPER_CSS = "static/css/components/foms-order-items-md.css"
-PIN = "?v=20260929a"
 
 RENDERERS = (
     "static/js/orders/dashboard/erp-dashboard-detail-dom.js",
@@ -37,13 +38,13 @@ def test_every_surface_loads_helper_js_and_css() -> None:
     # 다시 읽혀 성능 가드(fragment-multi-script)에 걸린다. 세 대시보드 모두 /erp/ 아래다.
     layout = _read("templates/partials/shared/layout_scripts.html")
     erp_block = layout[layout.index("{% if request.path.startswith('/erp/') %}"):]
-    assert f"js/foms/order-items-md.js') }}}}{PIN}" in erp_block.split("{% endif %}", 1)[0]
+    assert asset_url_call("js/foms/order-items-md.js") in erp_block.split("{% endif %}", 1)[0]
     for rel in (
         "templates/construction/partials/scripts.html",
     ):
-        assert "filename='js/foms/order-items-md.js'" not in _read(rel), f"{rel}: 조각에 도우미 script 를 다시 넣지 말 것"
+        assert "js/foms/order-items-md.js" not in asset_calls(_read(rel)), f"{rel}: 조각에 도우미 script 를 다시 넣지 말 것"
 
-    css_tag = f"css/components/foms-order-items-md.css') }}}}{PIN}"
+    css_tag = asset_url_call("css/components/foms-order-items-md.css")
     for rel in (
         "templates/orders/partials/dashboard_styles.html",
         "templates/construction/partials/styles.html",

@@ -26,6 +26,7 @@ from foms.services.production.write_access import can_write_production
 from models import Order, User
 from tests.domains.test_production_home_changes import _date_changed
 from tests.domains.test_production_home_changes import _order as _changed_order
+from tests.support.asset_urls import asset_url_call
 from tests.support.production_home_step_panel_seed import HOME, add_order, get_html, set_cookies
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -336,13 +337,11 @@ def test_되돌림_JS_는_터치_기기에서만_쓰기_표식을_다시_받는�
     # 쿠키를 심는 부트와 같은 식 — 터치면 이 화면에서 이미 foms_ptr=coarse 가 심겨 있다
     head = (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     assert "window.__fomsPointerHint = sync;" in head and "var primary = window.matchMedia('(pointer: coarse)');" in head
-    # 두 표식이 같은 파일 · 같은 핀 · 같은 run-once 열쇠(한 화면에 같이 있어도 한 번만 묶인다)
-    pins = []
+    # 두 표식이 같은 파일 · 같은 run-once 열쇠(한 화면에 같이 있어도 한 번만 묶인다)
     for tpl in ("templates/production/partials/write_omitted_marker.html", "templates/partials/shared/wide_surface_omitted_marker.html"):
         tag = re.search(r"<script[^>]*foms-wide-surface-recover\.js[^>]*>", (ROOT / tpl).read_text(encoding="utf-8")).group(0)
         assert " defer" in tag and 'data-foms-run-once="wide-surface-recover"' in tag, tpl
-        pins.append(re.search(r"\?v=(\w+)", tag).group(1))
-    assert pins[0] == pins[1], pins
+        assert asset_url_call("js/runtime/foms-wide-surface-recover.js") in tag, tpl
 
 
 # --------------------------------------------------------------------------- #
@@ -488,7 +487,7 @@ def test_PC_바로가기_주문은_그_날_장과_줄_테두리(client, cohort, 
     assert re.search(r'<a class="fph-dr[^"]*\bis-focus\b', tablet) and 'class="fpc-r' not in tablet
 
 
-def test_pc_css_바로가기_테두리는_태블릿과_같은_꼴이고_핀을_올렸다() -> None:
+def test_pc_css_바로가기_테두리는_태블릿과_같은_꼴() -> None:
     css = (ROOT / "static/css/contexts/production/pc.css").read_text(encoding="utf-8")
     rule = ".fpc-r.is-focus, .fpc-q.is-focus { outline: 3px solid var(--fpc-brand); outline-offset: 2px; }"
     assert rule in css and css.index(rule) > css.index(".fpc-r.is-chg, .fpc-q.is-chg {")  # 바뀜 테두리보다 뒤(이긴다)
@@ -496,4 +495,4 @@ def test_pc_css_바로가기_테두리는_태블릿과_같은_꼴이고_핀을_�
     assert ".fph-dr.is-focus, .fph-wi.is-focus, .fph-al.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }" in home
     assert re.search(r"--fpc-brand:\s*#5a67d8;", css) and re.search(r"--fph-brand:\s*#5a67d8;", home)  # 같은 색
     for tpl in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert "pc.css') }}?v=20261210ev" in (ROOT / tpl).read_text(encoding="utf-8"), tpl  # 2026-11-27 [보드 →] 규칙 지움(옛 보드 없애기)
+        assert "pc.css') }}" in (ROOT / tpl).read_text(encoding="utf-8"), tpl  # 2026-11-27 [보드 →] 규칙 지움(옛 보드 없애기)

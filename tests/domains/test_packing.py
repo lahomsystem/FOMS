@@ -30,9 +30,6 @@ PACKING_WRITE_POLICY_ID = "PACKING_WRITE"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _PACKING_JS = _REPO_ROOT / "static" / "js" / "shipment" / "foms-packing.js"
 _RUNTIME_SHELL = _REPO_ROOT / "static" / "js" / "runtime" / "erp-shell.js"
-# 2026-11-18: 패킹 JS 는 온전한 페이지 scripts 블록이 아니라 셸 조각 길과 한 길로 싣는다(스왑 진입에서 죽던 결함).
-_SHIPMENT_ENTRY = _REPO_ROOT / "static" / "js" / "shipment" / "shipment-entry.js"
-_CONSTRUCTION_BODY = _REPO_ROOT / "templates" / "construction" / "partials" / "dashboard_body.html"
 
 
 # --------------------------------------------------------------------------
@@ -338,23 +335,6 @@ def test_packing_add_submit_guards_double_post(packing_js: str):
     assert "form.dataset.submitting === '1'" in submit_block  # 진행 중 재제출 무시
     assert "form.dataset.submitting = '1'" in submit_block     # 진행 표식 세팅
     assert "submitBtn.disabled = true" in submit_block          # 버튼 비활성
-
-
-def test_packing_js_version_bumped_in_dashboards():
-    """foms-packing.js 변경 → SW staticCacheFirst 무력화용 ?v 범프(구 20260714a · 20261019a · 20261125a 이탈 — 열 때 "아직 모름")."""
-    entry = _SHIPMENT_ENTRY.read_text(encoding="utf-8")
-    assert "'/static/js/shipment/foms-packing.js?v=20261203q'" in entry
-    body = _CONSTRUCTION_BODY.read_text(encoding="utf-8")
-    assert "foms-packing.js') }}?v=20261203q" in body
-    prod_entry = (_REPO_ROOT / "templates" / "shipment" / "partials" / "packing_prod_entry.html").read_text(encoding="utf-8")
-    assert "foms-packing.js') }}?v=20261203q" in prod_entry  # 생산 작업 시트 [패킹]도 같은 핀
-    # entry CHAIN 안 핀이 바뀌었으니 entry 자신의 핀도 올린다(옛 entry 캐시가 옛 패킹 JS 를 부르지 않게).
-    scripts = (_REPO_ROOT / "templates" / "shipment" / "partials" / "dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261223c" in scripts
-    # JS 핀만 검사 — 무관한 foms-packing.css 핀(20260714a)까지 잡지 않도록 스코프한다.
-    for src, where in ((entry, _SHIPMENT_ENTRY), (body, _CONSTRUCTION_BODY), (prod_entry, "packing_prod_entry.html")):
-        for old in ("20260714a", "20261019a", "20261125a"):
-            assert f"foms-packing.js?v={old}" not in src and f"foms-packing.js') }}}}?v={old}" not in src, f"구 JS 버전 핀 잔존: {where}"
 
 
 def test_packing_js_view_only_when_no_factory_to_check(packing_js: str):

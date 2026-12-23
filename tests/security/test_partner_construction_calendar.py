@@ -15,6 +15,7 @@ from db import db_session
 from foms.services.partners.construction_calendar import partner_construction_calendar
 from models import Order, OrderScheduleDate, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.asset_urls import asset_url_call
 
 _TODAY = datetime.date(2026, 11, 1)
 
@@ -85,11 +86,11 @@ def test_weather_band_colors_reach_partner_calendar_outside_tower():
         css = fh.read()
     assert ":root, .foms-tower {\n  --wx-sun:" in css.replace("\r\n", "\n")
     assert "[data-theme='dark'], [data-theme='dark'] .foms-tower {" in css
-    with open("static/css/foundation/foms-mobile-surfaces.css", encoding="utf-8") as fh:
-        assert "dashboard-tower-weather.css?v=20261202d" in fh.read()
+    with open("templates/partials/shared/css_bundles/foms-mobile-surfaces.html", encoding="utf-8") as fh:
+        assert asset_url_call("css/contexts/orders/dashboard-tower-weather.css") in fh.read()
     for path in ("templates/partner/layout.html", "templates/partials/shared/layout_head.html"):
         with open(path, encoding="utf-8") as fh:
-            assert "foms-mobile-surfaces.css') }}?v=20261223a" in fh.read(), path
+            assert "{% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}" in fh.read(), path
 
 
 def test_calendar_only_on_unfiltered_list(app, world):

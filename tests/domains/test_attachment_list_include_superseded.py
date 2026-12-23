@@ -21,7 +21,6 @@ from db import db_session
 from models import Order, OrderAttachment, User
 
 _ROOT = Path(__file__).resolve().parents[2]
-PIN = "20260929h"
 
 
 def _seed() -> tuple[int, dict[str, str]]:
@@ -166,30 +165,3 @@ def test_superseded_style_lives_in_css_file_not_inline():
                 "static/js/orders/dashboard/erp-dashboard-core.js"):
         badge = re.search(r'<span class="erp-attachment-superseded-badge"[^>]*>', _read(rel))
         assert badge and "style=" not in badge.group(0)
-
-
-def test_changed_assets_are_pinned():
-    """바뀐 자산마다 새 핀 — 부모 번들(entry·layout·erp-pro.css)까지 연쇄로."""
-    entry = _read("static/js/orders/erp-dashboard-entry.js")
-    # 뒤 작업이 정당하게 올린다(2026-10-04 도면 최종본 순서로 20261004a) — "이 작업 핀보다 오래되지 않았다".
-    att_pin = entry.split("erp-dashboard-attachments.js?v=", 1)[1].split("'", 1)[0]
-    assert att_pin >= PIN, att_pin
-    # 뒤 작업이 정당하게 올린다(2026-11-20 첨부 창 카드 640 중간 크기 그림, 20261120m) — "이 작업 핀보다 오래되지 않았다".
-    core_pin = entry.split("erp-dashboard-core.js?v=", 1)[1].split("'", 1)[0]
-    assert core_pin >= PIN, core_pin
-    # 리뷰 P1 수정: 첨부 미리보기 클릭을 페이지마다 한 번만(detail-dom·시공 dashboard.js 도 바뀜).
-    # erp-pro.css 는 이후 board_state 줄로 20260930c, 2b 까지 합친 detail-dom·entry 는 20260929l.
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in entry
-    # 뒤 작업이 정당하게 올린다(2026-11-12 셸 교체 재실행 const → var, 20261112e) — "이 작업 핀보다 오래되지 않았다".
-    cons_pin = _read("templates/construction/partials/scripts.html").split(
-        "js/construction/dashboard.js') }}?v=", 1)[1].split('"', 1)[0]
-    assert cons_pin >= PIN, cons_pin
-    entry_pin = _read("templates/partials/shared/layout_scripts.html").split(
-        "erp-dashboard-entry.js') }}?v=", 1)[1].split('"', 1)[0]
-    assert entry_pin >= "20261002p", entry_pin
-    # erp-order-shared.js 는 asset_url(내용 해시) 시범 — 손 핀 없이 파일이 바뀌면 URL 이 저절로 바뀐다.
-    assert "asset_url('js/orders/erp-order-shared.js')" in _read("templates/orders/partials/erp_order_js.html")
-    # erp-pro.css 핀은 뒤 작업이 정당하게 올린다(2026-10-02 토큰 @import 제거로 20261002t) —
-    # 리터럴 대신 "이 작업 핀보다 오래되지 않았다"로 본다(핀은 YYYYMMDD+접미사라 문자열 비교=시간 비교).
-    erp_pro_pin = _read("templates/partials/shared/layout_head.html").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert erp_pro_pin >= "20261001d", erp_pro_pin

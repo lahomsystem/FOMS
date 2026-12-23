@@ -20,6 +20,7 @@ from foms.services.production.date_groups import date_groups, write_date_done
 from models import Order
 from tests.support.production_factory_seed import TABLET, factory_user, put_mark, set_cookies
 from tests.support.production_part_claim_seed import fresh, login, make_order
+from tests.support.asset_urls import hashed_asset_ref
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
 PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용 — 완료 판정에 안 든다
@@ -86,7 +87,7 @@ def test_6385_sheet_has_one_button_per_date(client, people):
     assert f'data-foms-sheet-date-why="{_label(A)} 제품에 미완료가 있어요 — ' in html  # 덜 끝난 날 = 회색 + 서버 까닭
     assert 'data-tablet-sheet-action="production-complete"' not in html  # [제작 완료] 자리를 날짜 단추가 대신
     assert "data-production-split-note" not in html  # 옛 확인 창 글은 안 쓴다
-    assert "foms-production-sheet-date.js?v=20261217a" in html
+    assert hashed_asset_ref("js/production/foms-production-sheet-date.js") in html
 
     _mark_day(seed, range(4), people["insp"])
     order = db_session.get(Order, seed.id)

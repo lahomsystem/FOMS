@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 from foms.services import feature_flags
+from tests.support.asset_urls import entry_chain
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
 
@@ -224,9 +225,9 @@ def test_image_export_asks_for_table_with_header_and_same_sort() -> None:
     export = (ROOT / "static/js/measurement/image-export.js").read_text(encoding="utf-8")
     assert "await window.FomsMeasExportTable.resolve()" in export
     assert "source.release()" in export.split("async function runExport", 1)[1].split("} finally {", 1)[1]
-    entry = (ROOT / "static/js/measurement/measurement-entry.js").read_text(encoding="utf-8")
-    assert entry.index("manager-rows.js") < entry.index("measurement/dashboard.js")
-    assert entry.index("image-export-table.js") < entry.index("measurement/image-export.js")
+    chain = entry_chain("measurement-entry")
+    assert chain.index("js/measurement/manager-rows.js") < chain.index("js/measurement/dashboard.js")
+    assert chain.index("js/measurement/image-export-table.js") < chain.index("js/measurement/image-export.js")
 
 
 # --- 4. 템플릿 게이트 ↔ 은닉 CSS ↔ 되돌림 표식 -------------------------------------

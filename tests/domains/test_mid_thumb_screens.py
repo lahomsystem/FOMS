@@ -331,31 +331,6 @@ def test_replace_target_cards_640_with_original_fallback():
     assert 'stage.innerHTML = `<img src="${escapeHtml(viewUrl)}"' in preview  # 큰 무대(미리보기)는 원본 그대로
 
 
-# ----------------------------------------------------------------------- 핀 · 구문
-_PIN = "20261120m"
-
-
-def test_changed_assets_repinned():
-    entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert f"erp-dashboard-attachments.js?v={_PIN}" in entry
-    # 게이트웨이는 뒤 작업이 정당하게 올린다(2026-12-19 두 손가락 확대 뒤 그림 튐 고침, 20261219a) — "이 작업 핀보다 오래되지 않았다".
-    assert entry.split("erp-dashboard-gateway.js?v=", 1)[1].split("'", 1)[0] >= _PIN
-    # core 는 뒤 작업이 정당하게 올린다(2026-11-25 MY_ROLE 빈 값 덮기 고침, 20261125a) — "이 작업 핀보다 오래되지 않았다".
-    assert entry.split("erp-dashboard-core.js?v=", 1)[1].split("'", 1)[0] >= _PIN
-    # entry 는 뒤 작업이 정당하게 올린다(2026-11-21 일괄 바꾸기 검수 전 알림, 20261121a) — "이 작업 핀보다 오래되지 않았다".
-    entry_pin = _read("templates/partials/shared/layout_scripts.html").split(
-        "erp-dashboard-entry.js') }}?v=", 1)[1].split('"', 1)[0]
-    assert entry_pin >= _PIN, entry_pin
-    # 뒤 작업이 정당하게 올린다(2026-11-21 시공 완료 창의 남은 시공 한 줄, 20261121b) — "이 작업 핀보다 오래되지 않았다".
-    cons_pin = _read("templates/construction/partials/scripts.html").split(
-        "js/construction/dashboard.js') }}?v=", 1)[1].split('"', 1)[0]
-    assert cons_pin >= _PIN, cons_pin
-    # 뒤 작업이 정당하게 올린다(2026-11-23 AS 탭 고르기 목록에 AS 기사, 20261123a) — "이 작업 핀보다 오래되지 않았다".
-    as_pin = _read("templates/cs/partials/as_dashboard_body.html").split(
-        "js/cs/as-dashboard.js') }}?v=", 1)[1].split('"', 1)[0]
-    assert as_pin >= _PIN, as_pin
-
-
 @pytest.mark.parametrize("rel", [
     "static/js/orders/dashboard/erp-dashboard-core.js", _GATEWAY, _ATTACH,
     "static/js/construction/dashboard.js", "static/js/cs/as-dashboard.js", "static/js/orders/erp-dashboard-entry.js",

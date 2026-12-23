@@ -5,14 +5,14 @@ API 숫자·불변식은 `test_settlement_products.py`(서버 쪽)가 잡는다.
 
 1. 탭 ↔ pane 배선(id·aria·hidden)과 자리(분석 뒤 · 네이버 정산 앞), 파셜 include 1회.
 2. 루트 훅(`data-foms-settlement-products` · `data-products-url`) — JS 가 화면과 API 를 찾는 길.
-3. 자산 핀 — 셸 사슬과 같은 값, 셸 안 1번, 저장소 전역 1값(서비스워커 cache-first).
+3. 자산 — 제품별 탭 파일은 셸에서 `asset_url` 로 한 번씩만 싣는다.
 4. JS 가 API 최상위 키를 전부 읽고, 셸 공통 기간·탭 활성화 속성을 관찰하며, fetch 를
    try/catch + `success === true` 로 감싼다(무음 실패 금지).
 5. 상태 4종(불러오는 중 · 실패 · 권한 없음 · 빈 기간)이 서로 다른 노드.
 6. 위생 — 인라인 style·Jinja JSON·jQuery·innerHTML 없음, CSS 는 `.foms-settle` 아래 `s-pr`
    이름만, 글자 크기는 전부 `--s-fs` 배율.
 
-헬퍼는 요약 탭 렌더 계약에서 import 한다(복제하면 프래그먼트 헤더·핀 추출 규칙이 갈린다).
+헬퍼는 요약 탭 렌더 계약에서 import 한다(복제하면 프래그먼트 헤더 추출 규칙이 갈린다).
 문서 디렉토리는 읽지 않는다(CI-DOCSCOPE-01).
 """
 
@@ -22,23 +22,21 @@ import re
 
 import pytest
 
-from tests.domains.test_settlement_dashboard_render import (  # noqa: E402
+from tests.domains.test_settlement_dashboard_render import (
     _HIDDEN_ATTR_RE,
     _MOCKUP_LEFTOVERS,
-    _PIN_SUFFIX,
     _attr,
     _fragment_html,
     _js_function_body,
     _login_allowed,
-    _pins_for,
     _read,
     _read_code,
-    _repo_pin_scan_sources,
     _strip_comments,
     _tab_buttons,
     _tab_panels,
 )
 from tests.domains.test_settlement_dashboard_render import CSS_ASSET as SUMMARY_CSS  # noqa: E402
+from tests.support.asset_urls import asset_url_call
 
 SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
 PARTIAL_TEMPLATE = "templates/cs/partials/settlement_products_body.html"
@@ -132,24 +130,12 @@ def test_root_carries_the_products_api_url(client, app):
 
 
 # ==========================================================================
-# 2 — 자산 핀
+# 2 — 자산
 # ==========================================================================
 @pytest.mark.parametrize("asset", ALL_ASSETS)
-def test_products_asset_is_linked_once_with_the_shell_pin(asset):
-    """자산이 셸에 정확히 1번, 요약 CSS 와 같은 핀으로 실린다."""
+def test_products_asset_is_linked_once_in_the_shell(asset):
     shell = _read_code(SHELL_TEMPLATE)
-    hits = re.compile(re.escape(asset) + _PIN_SUFFIX).findall(shell)
-    assert len(hits) == 1, f"{asset}: 셸 안 링크 {len(hits)}개"
-    assert set(hits) == _pins_for(SUMMARY_CSS, shell), f"{asset}: 셸 사슬 핀과 다르다 {hits}"
-
-
-@pytest.mark.parametrize("asset", ALL_ASSETS)
-def test_products_asset_pin_is_single_repo_wide(asset):
-    """자산 하나당 핀이 저장소 전역에서 한 값이다."""
-    pattern = re.compile(re.escape(asset) + _PIN_SUFFIX)
-    pins = {pin for path in _repo_pin_scan_sources()
-            for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))}
-    assert len(pins) == 1, f"{asset}: 핀 {sorted(pins)}"
+    assert shell.count(asset_url_call(asset)) == 1
 
 
 def test_products_scripts_are_deferred_and_entry_loads_last(client, app):

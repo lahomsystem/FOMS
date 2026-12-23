@@ -212,7 +212,7 @@ def test_client_files_are_wired_and_pinned():
     b = scripts.index("foms-production-parts-live.js")
     c = scripts.index("foms-production-parts-fresh.js")
     assert a < b < c
-    assert "parts-live.js') }}?v=20261223a" in scripts
+    assert "parts-live.js') }}" in scripts
 
 
 def test_client_keeps_the_badge_per_device_and_in_try_catch():

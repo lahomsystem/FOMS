@@ -8,8 +8,8 @@
 
 정적 계약 2종도 함께 잠근다:
 - 모달 버튼 훅(`js-as-schedule-link`) 존재 — 리팩터에서 버튼이 통째로 사라지는 회귀 방지.
-- 손댄 자산의 `?v=` 핀이 저장소 전역에서 하나로 일치 — 핀이 갈라지면 서비스워커가
-  실기기에서 구버전 JS/CSS를 계속 실행한다(project_sw_stale_js_version_bump).
+- AS 화면이 as-dashboard JS · 본문 CSS 를 `asset_url` 로 한 번씩 싣는다 — 내용에서 버전이 나와
+  서비스워커가 실기기에서 구버전을 계속 실행하지 않는다.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from pathlib import Path
 from db import db_session
 from models import Order
 from functools import partial
+from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_admin_user
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -219,22 +220,15 @@ def test_nearby_modal_match_button_hook_exists():
     assert "/api/update_order_field" in js
 
 
-def test_touched_asset_cache_pins_are_in_sync():
-    """손댄 JS/CSS 의 `?v=` 핀이 저장소 전역에서 하나로 일치한다(서비스워커 stale 가드)."""
-    sources = [
-        p
-        for ext in ("*.html", "*.js", "*.py")
-        for p in _ROOT.glob(f"**/{ext}")
-        if not any(part in {".git", "node_modules", ".superpowers", "docs"} for part in p.parts)
-    ]
-    for asset in ("js/cs/as-dashboard.js", "css/contexts/cs/as-dashboard-body.css"):
-        pattern = re.compile(re.escape(asset) + r"['\"\s\}\)]*\?v=([A-Za-z0-9._-]+)")
-        pins = {
-            pin
-            for path in sources
-            for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
-        }
-        assert len(pins) == 1, f"{asset}: 핀 불일치/부재 {sorted(pins)}"
+def test_as_screen_loads_dashboard_assets_once():
+    """AS 화면이 as-dashboard JS 와 본문 · 휴대폰 카드 CSS 를 `asset_url` 로 한 번씩 싣는다."""
+    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    for asset in (
+        "js/cs/as-dashboard.js",
+        "css/contexts/cs/as-dashboard-body.css",
+        "css/components/foms-as-mobile-card.css",
+    ):
+        assert body.count(asset_url_call(asset)) == 1, asset
 
 
 def test_healthy_linked_row_renders_unlink_only(client):

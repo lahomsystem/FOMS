@@ -18,14 +18,12 @@ JSON 이 아닌 응답(500 HTML·로그인 리다이렉트)이면 alert 조차 �
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEND_JS = ROOT / "static/js/foms/wizard-send.js"
 WIZARD_JS = ROOT / "static/js/foms/wizard.js"
 WIZARD_CSS = ROOT / "static/css/components/foms-wizard.css"
-SHELL = ROOT / "templates/orders/wizard/wizard_shell.html"
 
 
 def _read(path: Path) -> str:
@@ -99,15 +97,3 @@ def test_pending_submit_style_exists_and_respects_reduced_motion() -> None:
     assert "@keyframes foms-wizard-pending-submit" in css
     reduced = css.split("@media (prefers-reduced-motion: reduce) {")
     assert any("is-pending-submit" in block for block in reduced[1:]), "모션 축소 대응이 없다"
-
-
-def test_changed_assets_have_bumped_pins() -> None:
-    """wizard.js·wizard-send.js·CSS 를 고쳤으므로 `?v=` 핀이 올라가 있어야 한다."""
-    shell = _read(SHELL)
-    for name in ("js/foms/wizard.js", "js/foms/wizard-send.js", "css/components/foms-wizard.css"):
-        assert f"filename='{name}') }}}}?v=20260902" not in shell, f"{name} 핀 미범프"
-        match = re.search(
-            r"filename='" + re.escape(name) + r"'\)\s*\}\}\?v=([0-9a-z]+)", shell
-        )
-        assert match, name
-        assert match.group(1).startswith("2026"), match.group(1)

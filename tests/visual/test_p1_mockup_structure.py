@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import User
+from tests.support.asset_urls import css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,23 +32,21 @@ def _login_admin(client) -> User:
     return user
 
 
-def test_p1_mockup_css_bundle_imports() -> None:
-    """Mobile surfaces bundle must import P1 mockup-derived CSS."""
-    bundle = (ROOT / "static/css/foundation/foms-mobile-surfaces.css").read_text(
-        encoding="utf-8"
-    )
-    for fragment in (
-        "foms-shell.css",
-        "foms-buttons.css",
-        "foms-chip-strip.css",
-        "foms-mobile-filter-bar.css",
-        "foms-queue-card-v2.css",
-        "foms-detail-hero.css",
-        "foms-detail-extras.css",
-        "foms-drawing-mobile-card.css",
-        "dashboard-control-tower.css",
+def test_p1_mockup_css_bundle_loads() -> None:
+    """Mobile surfaces bundle must load P1 mockup-derived CSS."""
+    bundle = css_bundle("foms-mobile-surfaces")
+    for rel in (
+        "css/foundation/foms-shell.css",
+        "css/components/foms-buttons.css",
+        "css/components/foms-chip-strip.css",
+        "css/components/foms-mobile-filter-bar.css",
+        "css/components/foms-queue-card-v2.css",
+        "css/components/foms-detail-hero.css",
+        "css/components/foms-detail-extras.css",
+        "css/components/foms-drawing-mobile-card.css",
+        "css/contexts/orders/dashboard-control-tower.css",
     ):
-        assert fragment in bundle
+        assert rel in bundle
     filter_bar = (ROOT / "static/css/components/foms-mobile-filter-bar.css").read_text(
         encoding="utf-8"
     )
@@ -233,8 +232,9 @@ def test_p1_shell_hides_desktop_chrome_on_mobile_v2() -> None:
     assert ".layout-header" in head
     assert ".layout-global-nav--erp-v2-suppressed" in head
     assert 'erp-dashboard\\00002d layout' in head
-    assert "foms-mobile-surfaces.css') }}?v=20261223a" in head
-    assert head.index("foms-mobile-v2-critical-css") < head.index("foms-mobile-surfaces.css")
+    surfaces_include = "{% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}"
+    assert surfaces_include in head
+    assert head.index("foms-mobile-v2-critical-css") < head.index(surfaces_include)
 
 
 @pytest.mark.parametrize(

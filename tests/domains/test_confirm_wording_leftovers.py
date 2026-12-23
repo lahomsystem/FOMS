@@ -33,12 +33,3 @@ def test_new_wording_present():
     assert "고객컨펌 완료</' + 'button>" in read("static/js/orders/dashboard/erp-dashboard-detail-dom.js")
     assert "고객컨펌 완료 전" in read("templates/orders/partials/dashboard_grid.html")
     assert '"DRAWING_RECEIPT_CONFIRMED": "고객컨펌 완료"' in read("foms/services/order_event_display.py")
-
-
-def test_script_pins_bumped():
-    """글이 바뀐 JS 의 ?v= 핀이 새 값이다."""
-    entry = (ROOT / "static/js/orders/erp-dashboard-entry.js").read_text(encoding="utf-8")
-    assert "erp-dashboard-drawing.js?v=20261216d" in entry
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in entry
-    tpl = (ROOT / "templates/drawing/partials/tablet_gallery_body.html").read_text(encoding="utf-8")
-    assert "tablet-drawing-review.js') }}?v=20261216d" in tpl

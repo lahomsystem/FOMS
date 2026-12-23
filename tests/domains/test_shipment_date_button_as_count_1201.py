@@ -215,12 +215,12 @@ def test_css_widens_buttons_keeps_font_and_uses_as_row_colors() -> None:
     assert "font-size: 0.85rem" in pc_rule  # 옆 시공 수 딱지와 같은 크기
     main = _read("templates/shipment/partials/dashboard_main.html")
     assert '<span class="badge bg-danger erp-scheduler-count-as">AS {{ item.as_count }}</span>' in main  # PC AS 줄 딱지 색
-    assert "shipment-dashboard-columns.css') }}?v=20261201s" in main
+    assert "shipment-dashboard-columns.css') }}" in main
     mobile = re.sub(r"\s+", " ", _read("static/css/components/foms-shipment-mobile.css"))
     assert ".erp-shipment-mobile-date-chip.has-as { flex: 0 0 auto; }" in mobile
     assert "var(--foms-stage-drawing" in mobile.split(".erp-shipment-mobile-date-chip__as {")[1].split("}")[0]  # 폰 AS 카드 색
     for rel in ("templates/shipment/dashboard.html", "templates/shipment/partials/dashboard_fragment.html"):
-        assert "foms-shipment-mobile.css') }}?v=20261223a" in _read(rel), rel
+        assert "foms-shipment-mobile.css') }}" in _read(rel), rel
 
 
 def test_partner_shipment_tab_is_untouched() -> None:

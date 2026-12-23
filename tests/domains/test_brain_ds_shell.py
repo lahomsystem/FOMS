@@ -1,7 +1,7 @@
 """새 회사 지식 화면 틀(설계서 2026-11-14-foms-graft 5.2 · 5.5) — 스위치 끔은 옛 화면 그대로, 켬은 혼자 서는 새 틀.
 
 - 끔(처음 값 · 다른 사람만 켬): ``brain/index.html`` · ``brain/item.html`` · ``brain/ask.html`` 이 그대로 그려진다.
-- 켬: 탭마다 그 화면 템플릿 하나(5.2 표) · 위 줄 · 본문 자리 · 폰 아래 탭 · 인라인 스타일 0 · 스크립트는 defer + 내용 지문 핀 ·
+- 켬: 탭마다 그 화면 템플릿 하나(5.2 표) · 위 줄 · 본문 자리 · 폰 아래 탭 · 인라인 스타일 0 · 스크립트는 defer + 내용 지문 주소 ·
   Bootstrap · erp-pro.css · 전역 메뉴를 싣지 않음 · CSRF · 긴급 빨간 창 · 공지 확인 창(사용자 결정 #7).
 - 승인 대기 수 고침 주소(``data-badge-url``)는 ``actions`` 스위치가 켜진 사람에게만.
 합성 계정 · 합성 항목만(``tests.support.brain_screen_support``).
@@ -20,6 +20,7 @@ from jinja2 import ChoiceLoader, DictLoader
 from db import db_session
 from foms.services.graft_flags import FLAGS
 from tests.support.brain_screen_support import world
+from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from tests.support.template_rendered_recorder import rendered as _rendered
 from tests.support.client_helpers import client_for_user_id as _client
 
@@ -121,8 +122,9 @@ def test_urgent_red_popup_and_notice_popup_are_wired(app, ids, monkeypatch):
     _switch(monkeypatch, "brain_ui", "all")
     _resp, body, _names = _get(app, _client(app, ids["cs_mgr"]), "/brain?tab=search")
     head = body[:body.index("</head>")]
-    shared = re.search(r"foms-urgent-alert\.css'\) \}\}\?v=(\w+)\"", LAYOUT_HEAD.read_text(encoding="utf-8")).group(1)
-    assert f"css/components/foms-urgent-alert.css?v={shared}" in head  # 전역 머리와 같은 주소 · 같은 핀(w6-13)
+    urgent_css = "css/components/foms-urgent-alert.css"
+    assert asset_url_call(urgent_css) in LAYOUT_HEAD.read_text(encoding="utf-8")
+    assert hashed_asset_ref(urgent_css) in head  # 전역 머리와 같은 파일 · 같은 주소(w6-13)
     assert head.index("js/foms/urgent-sound.js") < head.index("js/foms/foms-urgent-alert.js")
     assert "js/foms/notification-write.js" in head
     assert "data-foms-notice-popup" in body and "/api/notices?view=popup" in body
@@ -154,15 +156,6 @@ def test_chat_only_staff_sees_only_the_ask_tab(app, ids, monkeypatch):
     assert re.findall(r'data-ds-tab="([a-z]+)"', body) == ["ask", "ask"]  # 위 줄 · 아래 탭 모두 물어보기만
     assert 'href="/brain/ask" data-ds-tab="ask"' in body and "data-ds-search" not in body
     assert "data-ds-count" not in body
-
-
-# ── 점검 2차(11-15) — 공용 틀 ─────────────────────────────────────────────
-def test_urgent_alert_css_pin_is_bound_to_the_global_head():
-    """w6-13 — 새 틀의 긴급 창 CSS 는 전역 머리와 같은 방식(url_for + 손 핀) · 같은 값. 한쪽만 올리면 여기서 빨개진다."""
-    pattern = r"\{\{ url_for\('static', filename='css/components/foms-urgent-alert\.css'\) \}\}\?v=(\w+)\""
-    head_pins = re.findall(pattern, LAYOUT_HEAD.read_text(encoding="utf-8"))
-    mine = re.findall(pattern, LAYOUT.read_text(encoding="utf-8"))
-    assert len(head_pins) == 1 and mine == head_pins
 
 
 def test_search_box_hint_names_only_what_it_finds():

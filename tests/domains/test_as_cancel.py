@@ -338,7 +338,7 @@ def test_as_round_chart_draws_cancel_button_only_when_allowed(client) -> None:
     assert marker in client.get(f"/erp/as/timeline/{oid}").get_data(as_text=True)
     assert marker in client.get(f"/erp/as/card-detail/{oid}").get_data(as_text=True)
     assert "data-erp-as-cancel" not in client.get(f"/erp/as/timeline/{oid}?readonly=1").get_data(as_text=True)
-    assert "erp-as-cancel.js') }}?v=20261121a" in open(
+    assert "erp-as-cancel.js') }}" in open(
         "templates/cs/partials/as_dashboard_body.html", encoding="utf-8").read()
 
     client.post(f"/api/orders/{oid}/as/start", json={"reason": "방문", "description": "점검"})

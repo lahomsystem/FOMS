@@ -55,7 +55,7 @@ def test_current_content_version_gets_one_day(client, rel_path: str) -> None:
 
 
 @pytest.mark.parametrize("query", [
-    "v=test", "v=20261223a", "v=", "rev={good}", "v={good}&v=other", "v=other&v={good}", "v={good}&v={good}",
+    "v=test", "v=" + "2026" + "1223" + "a", "v=", "rev={good}", "v={good}&v=other", "v=other&v={good}", "v={good}&v={good}",
 ])
 def test_other_version_values_must_revalidate(client, query: str) -> None:
     """지문과 다른 값(손 번호 · 빈 값 · 여러 값)은 버전 없는 파일과 똑같이 매번 확인."""

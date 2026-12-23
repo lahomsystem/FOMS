@@ -24,6 +24,7 @@ from tests.domains.test_production_home_query_count import _count_queries
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, _post, cohort  # noqa: F401
 from tests.support.production_factory_seed import HOME_NONE
 from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.support.asset_urls import hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -229,7 +230,7 @@ def _fresh(want: dict) -> list:
 def test_js_written_event_drops_tab_copies_and_recounts_only_on_order_change(client, cohort):
     admin = make_user("관리", team="CS", role="ADMIN")
     make_order(2, run=False)
-    assert "foms-production-parts-fresh.js?v=20261202f" in _page(client, admin, HOME_NONE + "&tab=parts&part=cut")
+    assert hashed_asset_ref("js/production/foms-production-parts-fresh.js") in _page(client, admin, HOME_NONE + "&tab=parts&part=cut")
     reply = client.get(COUNTS).get_json()  # 진짜 서버 답
     reply["data"]["counts"]["changed"] = 2  # '바뀐 것' 빨간 점 켜짐도 본다(숫자만 바꾼 같은 꼴)
     making = reply["data"]["counts"]["making"]
@@ -271,5 +272,5 @@ def test_source_contract_written_event_and_script_order():
     shell = (ROOT / "static/js/runtime/erp-shell.js").read_text(encoding="utf-8")
     assert "window.FOMS_ERP_SHELL.invalidateFragmentCache = invalidateFragmentCache;" in shell  # 쓰는 셸 문은 이미 있는 것
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}?v=20261202f")
-    assert "foms-production-parts.js') }}?v=20261223b" in tpl  # 12-17 b: 나눠 시공 앞 날 몫도 제작 완료 창(F6) · 12-03 k: 영어 보기 — 알림 글을 띄우기 전에 바꾼다 · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더
+    assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}")
+    assert "foms-production-parts.js') }}" in tpl  # 12-17 b: 나눠 시공 앞 날 몫도 제작 완료 창(F6) · 12-03 k: 영어 보기 — 알림 글을 띄우기 전에 바꾼다 · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더

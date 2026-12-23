@@ -4,17 +4,19 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
+TPL = (ROOT / "templates/production/partials/home_parts_overlays.html").read_text(encoding="utf-8")
 JS = ROOT / "static" / "js" / "production"
 REC = (JS / "foms-production-pen-rec.js").read_text(encoding="utf-8")
 NATIVE = (JS / "foms-production-pen-native.js").read_text(encoding="utf-8")
-TPL = (ROOT / "templates/production/partials/home_parts_overlays.html").read_text(encoding="utf-8")
 CSS = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encoding="utf-8")
 
 
-def test_녹화_JS_는_기록_쓰기_단추_옆에서_핀과_함께_받는다() -> None:
-    assert "foms-production-pen-rec.js') }}?v=20261220a" in TPL and "data-pp-pen-rec=" in TPL
-    assert "foms-production-pen-native.js') }}?v=20261220w" in TPL
+def test_녹화_JS_는_기록_쓰기_단추_옆에서_받는다():
+    assert asset_url_call("js/production/foms-production-pen-rec.js") in TPL and "data-pp-pen-rec=" in TPL
+    assert asset_url_call("js/production/foms-production-pen-native.js") in TPL
 
 
 def test_다리는_rec_글과_ready_의_rec_를_넘기고_300줄_안이다() -> None:

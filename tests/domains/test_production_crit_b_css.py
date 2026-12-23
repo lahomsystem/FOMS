@@ -14,6 +14,7 @@ import re
 from itertools import combinations
 from pathlib import Path
 
+from tests.support.asset_urls import css_bundle
 from tests.domains.test_production_selfclaim_css import _block, _css, _rule, _tokens
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
 from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
@@ -256,9 +257,9 @@ def test_안_쓰는_규칙_화면_높이_틀_인라인_style() -> None:
         assert prop in frame, prop
     assert "padding-left: 0 !important" in _rule(pro, "body[data-foms-layout-frame] .container-fluid.foms-layout-frame")
     head = _read("templates/partials/shared/layout_head.html")
-    pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert pin == "20261223a"  # 12-21 도면 작업실 태블릿도 PC 머리 줄 · 메뉴를 숨기며(13-foms-shell-bridge) 올림 · 12-19 폰 머리 줄 제목 세로 꺾임(06-mobile-print-utilities 줄바꿈)을 고치며 올림 · 12-19 도면팀 태블릿 = PC 화면(머리 줄 · 메뉴가 레일과 같이 숨지 않게 13-foms-shell-bridge 를 고치며 올림) · 12-18 서랍 휴무 줄 둥글기·높이·🌙를 시안에 맞추며 다시 올림 · 12-18 시공팀 서랍 휴무 신청 한 줄(10-erp-mobile-v2-shell)을 더하며 올림 · 12-17 AS 첨부 사진·도면 단추(ASKIND-01)를 더하며 올림 · 12-09 사용자 관리 팀 묶음 머리 줄을 더하며 올림 · 12-06 지방 보냄 표시 줄 ·  보류 표(11-29) · 생산 '불량' 표(12-02 ⑤) · 그 표의 누르는 칸(답 202)을 더하며 올림 — 부르는 곳(공용 머리 · 협력사 틀) 모두 같은 값
-    assert f"erp-pro.css') }}}}?v={pin}" in _read("templates/partner/layout.html")
+    assert "{% include 'partials/shared/css_bundles/erp-pro.html' %}" in head  # 공용 머리 · 협력사 틀이 같은 묶음을 싣는다
+    assert "{% include 'partials/shared/css_bundles/erp-pro.html' %}" in _read("templates/partner/layout.html")
+    assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")
 
 
 # ── 글: C17 · C21 · C29 ─────────────────────────────────────────────────────

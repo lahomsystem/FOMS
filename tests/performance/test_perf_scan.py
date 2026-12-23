@@ -49,6 +49,32 @@ def test_audit_finds_fragment_replayed_js_in_graph():
     mod = _load_module()
     replayed = mod._collect_fragment_replayed_js_paths()
     assert "js/foms/erp-attachment-preview-open.js" in replayed
+    # 셸이 싣는 파일은 스무 개쯤이다. 부르는 글이 바뀌어 도구가 못 알아들으면 여기서 멈춘다.
+    assert len(replayed) >= 15
+    assert [js for js in sorted(replayed) if not (ROOT / "static" / js).is_file()] == []
+
+
+def test_replayed_js_follows_includes_into_chain_lists(tmp_path):
+    """셸이 부르는 조각을 따라가 목록 조각의 파일까지 모으고, 가드 없는 전역 이벤트를 짚는다."""
+    mod = _load_module()
+    mod.ROOT = tmp_path
+    shared = tmp_path / "templates/partials/shared"
+    (shared / "js_chains").mkdir(parents=True)
+    (tmp_path / "static/js").mkdir(parents=True)
+    (shared / "foms_app_shell.html").write_text(
+        "{%- include 'partials/shared/js_chains/sample.html' %}\n"
+        "<script src=\"{{ url_for('static', filename='js/old.js') }}\" defer></script>\n",
+        encoding="utf-8",
+    )
+    chain = "templates/partials/shared/js_chains/sample.html"
+    (tmp_path / chain).write_text("<span data-urls=\"\n{{ asset_url('js/new.js') }}\n\"></span>\n", encoding="utf-8")
+    (tmp_path / "static/js/new.js").write_text("document.addEventListener('click', go);\n", encoding="utf-8")
+
+    replayed = mod._collect_fragment_replayed_js_paths()
+    assert replayed == {"js/new.js", "js/old.js"}
+    findings = []
+    mod._scan_file_full(chain, findings, replayed, guard_mode=True)
+    assert [f.fid for f in findings] == [f"fragment-replayed-global-listener|{chain}|2"]
 
 
 def test_baseline_debt_file_exists_and_valid_json():
@@ -113,8 +139,8 @@ def test_fragment_multi_script_flags_two_or_more_srcs():
     mod = _load_module()
     findings = []
     text = (
-        '<script src="{{ url_for(\'static\', filename=\'a.js\') }}" defer></script>\n'
-        '<script src="{{ url_for(\'static\', filename=\'b.js\') }}" defer></script>\n'
+        '<script src="{{ asset_url(\'a.js\') }}" defer></script>\n'
+        '<script src="{{ asset_url(\'b.js\') }}" defer></script>\n'
     )
     mod._scan_fragment_multi_script(
         "templates/shipment/partials/dashboard_scripts.html", text, findings, guard_mode=False

@@ -157,9 +157,7 @@ def test_tablet_box_reads_the_alimtalk_value_as_still_to_send(world, monkeypatch
 
 def test_sheet_foot_stays_at_the_panel_bottom():
     """점검 2차 w4-05 — 'AI 제안' 상자가 들어가면 아래 단추 줄(전화 · ERP 편집 · 단계로)이 흐름대로 밀려 화면 밖이었다(1176×626 은
-    끈 화면에서도) → 패널 아래에 붙는다(sticky · 패널 바탕). 넘치지 않으면 자리 그대로. 바뀐 꾸밈이 기기에 닿게 묶음 핀도 같이."""
+    끈 화면에서도) → 패널 아래에 붙는다(sticky · 패널 바탕). 넘치지 않으면 자리 그대로."""
     base = (ROOT / "static/css/foundation/foms-tablet-landscape.css").read_text(encoding="utf-8")
     foot = re.search(r"\n\.foms-tsheet-foot \{(.*?)\}", base, re.S).group(1)
     assert "position: sticky;" in foot and "bottom: 0;" in foot and "background: var(--foms-surface-base, #fff);" in foot
-    bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    assert re.search(r'foms-tablet-landscape\.css\?v=(\w+)', bundle).group(1) != "20261111b"

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / "static/js/wdcalculator/tablet-skin.js").read_text(encoding="utf-8")
 CSS = (ROOT / "static/css/wdcalculator/tablet-skin.css").read_text(encoding="utf-8")
@@ -94,8 +96,6 @@ def test_t6_abar_inflow_and_stage_frame() -> None:
     assert "wdc2-qcard__note" in JS and "wdc2-qcard__note" in CSS  # qcard 비고 표시
 
 
-def test_calculator_template_wiring_defer() -> None:
-    # calculator.html 은 url_for()로 배선하므로 `tablet-skin.js') }}?v=` 형태다.
-    # 계약 본질(캐시버스트 ?v + 렌더차단 방지 defer)을 실제 배선 형태로 검증한다.
-    line = next(ln for ln in CAL.splitlines() if "tablet-skin.js" in ln)
-    assert "?v=" in line and "defer" in line
+def test_calculator_template_wiring_defer():
+    line = next(ln for ln in CAL.splitlines() if asset_url_call("js/wdcalculator/tablet-skin.js") in ln)
+    assert "defer" in line

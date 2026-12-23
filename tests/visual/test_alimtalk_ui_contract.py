@@ -232,7 +232,7 @@ def test_trace_js_loaded_globally_exactly_once() -> None:
     """
     layout = _read("templates/partials/shared/layout_scripts.html")
     line = next(ln for ln in layout.splitlines() if TRACE_JS in ln)
-    assert "defer" in line and "?v=" in line
+    assert "defer" in line and asset_url_call(TRACE_JS) in line
     # 태블릿 폼과 같은 자리 — 두 표면이 같은 로드 경로를 탄다.
     assert layout.index("js/foms/tablet-measure-form.js") < layout.index(TRACE_JS)
     for page_scope in ("templates/orders/partials/erp_order_js.html",
@@ -377,20 +377,13 @@ def test_share_send_publishes_trace_without_extra_fetch() -> None:
     assert "foms:share-trace-update" in trace
 
 
-def test_share_trace_assets_pinned_together() -> None:
-    """SW staticCacheFirst — 바뀐 자산은 핀을 함께 올려야 옛 코드가 안 산다.
+def test_share_trace_assets_loaded_on_every_surface() -> None:
+    """공유 흔적 파일이 주문 화면 · 실측 두 화면 · 공통 스크립트에 모두 실린다.
 
-    **세는 게 아니라 자산을 이름으로 짚는다.** 등장 횟수로 재면 같은 파일의 **다른** 자산이
-    같은 날짜 핀을 쓰는 순간 빨개진다 — 날짜 핀은 여러 세션이 같은 날 같은 값을 고르므로
-    필연이다(2026-09-01: `erp-order-shared.js` 가 같은 핀을 달자 계약이 3 != 2 로 터졌고,
-    고친 쪽과 무관한 커밋까지 함께 빨개졌다).
-
-    2026-09-29 asset_url 시범: 주문 화면 include(erp_order_js.html)는 손 핀 대신 파일 내용
-    해시 URL 이라 자산이 바뀌면 저절로 따라 움직인다. 손 핀을 쓰는 나머지 표면은 그대로 본다.
+    세는 게 아니라 자산을 이름으로 짚는다. 주소는 파일 내용에서 만든 버전이 붙으므로
+    자산이 바뀌면 저절로 따라 바뀐다.
     """
-    pin = "?v=20260923a"  # 2026-09-23: 단독 링크 흔적·모바일 이력 노출로 함께 올렸다
-    css_pin = "?v=20261223a"
-    assert pin in _read("templates/partials/shared/layout_scripts.html")
+    assert asset_url_call("js/orders/erp-alimtalk-trace.js") in _read("templates/partials/shared/layout_scripts.html")
     order_js = _read(ASSET_URL_PILOT_TEMPLATE)
     for asset in ("css/orders/erp-alimtalk-trace.css", "js/orders/erp-share.js"):
         line = next((row for row in order_js.splitlines() if asset in row), "")
@@ -401,4 +394,4 @@ def test_share_trace_assets_pinned_together() -> None:
                     "templates/measurement/partials/dashboard_fragment.html"):
         line = next((row for row in _read(surface).splitlines()
                      if "css/orders/erp-alimtalk-trace.css" in row), "")
-        assert css_pin in line, surface
+        assert asset_url_call("css/orders/erp-alimtalk-trace.css") in line, surface

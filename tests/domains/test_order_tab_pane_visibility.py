@@ -19,10 +19,10 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.asset_urls import hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/orders/erp-edit-embedded.css"
-EDIT_TEMPLATE = ROOT / "templates/orders/edit_order.html"
 
 
 def _login_cohort_admin(client, monkeypatch: pytest.MonkeyPatch) -> User:
@@ -94,13 +94,11 @@ def test_embedded_estimate_rule_survives_the_wrapper(client) -> None:
     assert "body.foms-edit-embedded .tab-content > #erp-estimate.tab-pane" in css
 
 
-def test_edit_page_pins_the_bumped_stylesheet(client, monkeypatch: pytest.MonkeyPatch) -> None:
-    """SW staticCacheFirst 때문에 CSS 변경은 ?v 범프가 동반돼야 화면에 도달한다."""
+def test_edit_page_loads_the_embedded_stylesheet(client, monkeypatch: pytest.MonkeyPatch) -> None:
+    """주문 수정 화면을 실제로 그려 erp-edit-embedded.css 가 실리는지 본다."""
     _login_cohort_admin(client, monkeypatch)
     order_id = _create_erp_order().id
 
     body = client.get(f"/edit/{order_id}").get_data(as_text=True)
-    template = EDIT_TEMPLATE.read_text(encoding="utf-8")
 
-    assert "erp-edit-embedded.css') }}?v=20260821a" in template
-    assert "erp-edit-embedded.css?v=20260821a" in body
+    assert hashed_asset_ref("css/orders/erp-edit-embedded.css") in body

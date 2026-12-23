@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
 from db import db_session
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
@@ -27,11 +28,7 @@ from tests.domains.drawing_transfer_helpers import (
     REGIONAL_TEMPLATE,
     TRANSFER_JS,
     CTA_SERVICE,
-    ASSET_PIN,
 )
-
-#: ADMIN-OVERRIDE-01 에서 바뀐 JS 의 자산 핀. CSS 핀(``ASSET_PIN``)은 상태 드롭다운 색 추가로 따로 올랐다.
-ADMIN_OVERRIDE_JS_PIN = "20260921a"
 
 # --------------------------------------------------------------------------- #
 # T8 매크로 출력 문자열.
@@ -146,22 +143,19 @@ def test_templates_wire_drawing_transfer_control(path: Path, expected_sites: int
 
 
 @pytest.mark.parametrize("path", [SELF_TEMPLATE, REGIONAL_TEMPLATE])
-def test_templates_pin_transfer_assets(path: Path) -> None:
+def test_templates_load_transfer_assets(path: Path) -> None:
     src = path.read_text(encoding="utf-8")
     lines = src.splitlines()
 
     js_lines = [line for line in lines if "drawing-transfer-btn.js" in line]
     assert len(js_lines) == 1, f"{path.name}: 새 JS script 태그 {len(js_lines)}개"
-    # ADMIN-OVERRIDE-01 에서 이 JS 에 관리자 강제 진행 재시도를 배선했으므로 핀이 올랐다.
-    assert ADMIN_OVERRIDE_JS_PIN in js_lines[0], (
-        f"{path.name}: 새 JS 핀이 {ADMIN_OVERRIDE_JS_PIN} 가 아니다")
+    assert asset_url_call("js/measurement/drawing-transfer-btn.js") in js_lines[0], js_lines[0]
 
     css_lines = [line for line in lines if "complete-order-btn.css" in line]
     assert len(css_lines) == 1, f"{path.name}: CSS 링크 {len(css_lines)}개"
-    assert ASSET_PIN in css_lines[0], f"{path.name}: CSS 핀이 {ASSET_PIN} 가 아니다"
+    assert asset_url_call("css/measurement/complete-order-btn.css") in css_lines[0], css_lines[0]
 
-    # complete-order-btn.js 도 ADMIN-OVERRIDE-01 재시도 배선으로 바뀌어 핀이 올랐다.
-    assert f"complete-order-btn.js') }}}}?v={ADMIN_OVERRIDE_JS_PIN}" in src
+    assert asset_url_call("js/measurement/complete-order-btn.js") in src
 
 
 @pytest.mark.parametrize("path", [SELF_TEMPLATE, REGIONAL_TEMPLATE])

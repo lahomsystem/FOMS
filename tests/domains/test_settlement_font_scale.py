@@ -16,16 +16,16 @@
    전역(document/window) 리스너는 **하나도 늘지 않는다** — 프래그먼트 스왑마다 스크립트가
    재실행되므로 하나 붙이면 스왑 횟수만큼 누적된다(perf G4).
 4. **조절기 블록 위생** — 목업 잔재 낱말·인라인 style·Jinja 값 금지(저장소 절대 규칙).
-5. **자산 핀 사슬** — 자산 6개의 핀이 각 사슬(셸 4·채널 2) 안에서 한 값. CSS/JS 를 고쳤는데
-   핀이 갈리면 실기기가 옛 자산을 실행한다(서비스워커 cache-first).
+5. **자산 링크** — 자산 6개(셸 4·채널 2)를 셸이 `asset_url` 로 한 번씩만 싣는다. 같은 파일을
+   두 번 실으면 스크립트가 두 번 실행된다.
 
-**단정 원칙**: 이름·구조·개수만 단정한다. 핀 리터럴·조절기 px 값처럼 **자주 바뀌는 값**은
-단정하지 않는다(값을 못 박으면 다음 범프마다 이 파일이 red 가 되어 계약이 사문이 된다).
+**단정 원칙**: 이름·구조·개수만 단정한다. 조절기 px 값처럼 **자주 바뀌는 값**은
+단정하지 않는다(값을 못 박으면 값을 고칠 때마다 이 파일이 red 가 되어 계약이 사문이 된다).
 문서 디렉토리는 읽지 않는다(CI-DOCSCOPE-01).
 
 헬퍼는 요약 탭 렌더 계약(`test_settlement_dashboard_render.py`)과 채널 렌더 계약
 (`test_settlement_channel_render.py`)의 것을 **import 해서** 쓴다 — 복제하면 프래그먼트
-헤더·핀 추출 규칙이 갈려 "전체 페이지가 와서 검사가 통째로 어긋나는" 함정을 탄다.
+헤더 규칙이 갈려 "전체 페이지가 와서 검사가 통째로 어긋나는" 함정을 탄다.
 """
 
 from __future__ import annotations
@@ -34,13 +34,13 @@ import re
 
 import pytest
 
+from tests.support.asset_urls import asset_calls, strip_jinja_comments
+
 # --- 요약 탭 렌더 계약의 헬퍼·자산 이름 재사용(복제 금지) ----------------------------
 from tests.domains.test_settlement_dashboard_render import (  # noqa: E402
     _MOCKUP_LEFTOVERS,
     _fragment_html,
     _login_allowed,
-    _pins_for,
-    _PIN_SUFFIX,
     _read,
     _read_code,
     _strip_comments,
@@ -395,28 +395,17 @@ def test_control_block_has_no_forbidden_markup():
 
 
 # ==========================================================================
-# 계약 5 — 자산 핀은 사슬마다 한 값(리터럴은 단정하지 않는다)
+# 계약 5 — 셸은 정산 자산을 한 번씩만 싣는다
 # ==========================================================================
-def test_shell_pins_are_single_per_chain():
-    """셸의 자산 6개 각각 핀이 정확히 1개, 셸 사슬 4개는 한 값, 채널 사슬 2개는 한 값이다.
+def test_shell_links_each_chain_asset_once():
+    """셸의 자산 6개(셸 사슬 4·채널 사슬 2)를 `asset_url` 로 한 번씩만 싣는다.
 
-    두 사슬 사이의 관계와 핀 리터럴은 단정하지 않는다 — 값은 범프마다 바뀌고, 사슬은 소유
-    작업이 달라 따로 움직인다. 저장소 전역 단일값은 기존 렌더 계약이 이미 잡는다.
+    주소의 버전은 파일 내용에서 저절로 나오므로 번호는 보지 않는다.
     """
-    shell = _read(SHELL_TEMPLATE)
+    shell = strip_jinja_comments(_read(SHELL_TEMPLATE))
+    calls = asset_calls(shell)
 
-    shell_chain = (SUMMARY_CSS, SUMMARY_JS, OPS_CSS, OPS_JS)
-    channel_chain = (CHANNEL_CSS, CHANNEL_JS)
-
-    per_asset = {asset: _pins_for(asset, shell) for asset in shell_chain + channel_chain}
-    for asset, pins in per_asset.items():
-        assert len(pins) == 1, f"{asset}: 셸 안 핀 값이 하나가 아니다 {sorted(pins)}"
-        # 값 집합(set)만 보면 같은 핀으로 두 번 실린 링크(태그 중복)를 못 본다(리뷰 R1) — 출현 횟수도 센다.
-        hits = re.compile(re.escape(asset) + _PIN_SUFFIX).findall(shell)
-        assert len(hits) == 1, f"{asset}: 셸 안 링크가 {len(hits)}번 실렸다"
-
-    shell_pins = set().union(*(per_asset[a] for a in shell_chain))
-    assert len(shell_pins) == 1, f"셸 사슬 핀이 갈렸다 {sorted(shell_pins)}"
-
-    channel_pins = set().union(*(per_asset[a] for a in channel_chain))
-    assert len(channel_pins) == 1, f"채널 사슬 핀이 갈렸다 {sorted(channel_pins)}"
+    for asset in (SUMMARY_CSS, SUMMARY_JS, OPS_CSS, OPS_JS, CHANNEL_CSS, CHANNEL_JS):
+        assert calls.count(asset) == 1, f"{asset}: 셸이 asset_url 로 {calls.count(asset)}번 싣는다"
+        # asset_url 을 거치지 않고 주소를 손으로 적은 태그가 하나 더 붙어도 두 번 실린다(리뷰 R1).
+        assert shell.count(asset) == 1, f"{asset}: 셸 안 링크가 {shell.count(asset)}번 실렸다"

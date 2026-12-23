@@ -21,7 +21,6 @@ from foms.services.production_dashboard_display import (
 ROOT = Path(__file__).resolve().parents[2]
 WIZARD_JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 WIZARD_CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
 
 UID_A, UID_B, UID_C = ("a" * 36, "b" * 36, "c" * 36)
 
@@ -102,8 +101,3 @@ def test_wizard_never_builds_sheets_from_the_product_list():
     m = re.search(r"products\.forEach\(function \(p\) \{(.*?)\n    \}\);\n    syncProductActive", WIZARD_JS, re.S)
     assert m and "newSheet(" not in m.group(1) and "state.sheets.push" not in m.group(1)
     assert "no_drawing" not in re.search(r"function onProductClick.*?\n  \}\n", WIZARD_JS, re.S).group(0)   # 이미 이어진 시트로 전환은 그대로
-
-
-def test_template_pins_follow_the_changed_assets():
-    assert "js/drawing/wizard.js') }}?v=20261216b" in TPL
-    assert "css/contexts/drawing/wizard.css') }}?v=20261223a" in TPL

@@ -2,7 +2,7 @@
 
 ④ 쓰기 길 셋(공정 · 불량 · 보류)을 진짜 서버 조각 위에서 Node 로 돌려 확인(tests/support/production_home_steps_node_checks.js)
 ⑤ 쿼리 수 — '내 공정' 탭 계약 새로(주문 4 대 12 · 차이 ≤2 · 절대 = 실측 + 30%), 판을 그려도 0개 더함
-⑥ CSS(반반 · 문 밖은 숨김 · 짧은 판 · [끝]은 늘 판 안 · 글자 손잡이) · 핀
+⑥ CSS(반반 · 문 밖은 숨김 · 짧은 판 · [끝]은 늘 판 안 · 글자 손잡이) · 싣는 파일
 판 자료 · 문 · 마크업은 test_production_home_step_panel.py.
 """
 from __future__ import annotations
@@ -28,6 +28,7 @@ from tests.support.production_home_step_panel_seed import (
     set_cookies,
 )
 from tests.support.query_count import count_queries as _count
+from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_home_steps_node_checks.js"
@@ -176,7 +177,7 @@ def test_판_하나_조각_쿼리_수는_주문이_늘어도_같고_다_그린_�
 
 
 # --------------------------------------------------------------------------- #
-# ⑥ CSS — 반반 · 문 밖은 숨김 · 짧은 판 · 글자 손잡이 · 핀
+# ⑥ CSS — 반반 · 문 밖은 숨김 · 짧은 판 · 글자 손잡이 · 싣는 파일
 # --------------------------------------------------------------------------- #
 TABLET_MQ = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
 
@@ -221,12 +222,12 @@ def test_판_CSS_반반_문_밖은_숨김_끝_단추는_늘_판_안() -> None:
     assert css.rindex(TABLET_MQ) > css.index("/* ── 내 공정 오른쪽 판")
 
 
-def test_핀과_화면_HTML(client, cohort) -> None:
+def test_싣는_파일과_화면_HTML(client, cohort) -> None:
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert "home.css') }}?v=20261223a" in styles and "{% if part_board %}" in styles  # parts.css = 도면 카드 판만(11-22 확인 창 뺌)
+    assert asset_url_call("css/contexts/production/home.css") in styles and "{% if part_board %}" in styles  # parts.css = 도면 카드 판만(11-22 확인 창 뺌)
     early = (ROOT / "templates/production/partials/home_early.html").read_text(encoding="utf-8")
-    assert f"filename='{STEPS_JS}') }}}}?v=20261209b" in early
+    assert asset_url_call(STEPS_JS) in early
     login(client)
     seed_cut_queue()
     set_cookies(client, TABLET)
-    assert "home.css?v=20261223a" in get_html(client, HOME + "?tab=steps")
+    assert hashed_asset_ref("css/contexts/production/home.css") in get_html(client, HOME + "?tab=steps")

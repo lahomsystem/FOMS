@@ -380,10 +380,3 @@ def test_module_title_says_over_width_and_stays_quiet_without_modules():
     assert got["folds"][0] == "모듈" and got["addBtn"] is True
     assert got["rest"] == "" and got["split"] is None
     assert "아직 모듈이 없습니다. [+ 모듈]로 한 줄씩 더하세요." in got["modsBody"]
-
-
-def test_calc_panel_word_scripts_are_repinned():
-    """글을 바꾼 세 파일은 ?v= 를 올려 브라우저가 옛 글(시험 계산·결과 · 맞춰 보기)을 들고 있지 않게 한다."""
-    html = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-    for name in ("bom-results", "bom-form", "bom-panel"):
-        assert "js/drawing/" + name + ".js') }}?v=20261027d" in html, name

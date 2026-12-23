@@ -289,17 +289,10 @@ def test_dock_css_has_the_previous_household_treatment():
     assert ".naver-dock-hh" in css
 
 
-def test_dock_asset_pin_moved_for_household_split():
-    """CSS·JS 를 고쳤으니 ``?v`` 핀이 움직였다.
-
-    SW 가 ``staticCacheFirst`` 라 핀을 안 올리면 옛 자산이 계속 서빙되어 배포해도
-    사람 화면은 그대로다. 2026-09-29 부터 핀은 ``asset_url`` 이 파일 내용 해시로 만든다.
-    """
+def test_dock_assets_are_loaded_by_the_order_form():
     tpl = _ORDER_JS_TPL.read_text(encoding="utf-8")
-    # 2026-09-29 asset_url 시범: erp_order_js.html 의 핀은 파일 내용 해시라 고치면 저절로 움직인다.
     for rel in ("js/orders/erp-naver-dock.js", "css/orders/erp-naver-dock.css"):
         assert asset_url_call(rel) in tpl, rel
-        assert f"{rel}') }}}}?v=" not in tpl, f"손 날짜 핀이 되살아났다: {rel}"
 
 
 # ------------------------------------------- 확인 완료 게이트가 죽은 주문을 안 센다

@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
 from foms.services import feature_flags
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
@@ -300,7 +301,7 @@ def test_marker_ships_recover_script_run_once() -> None:
     assert f"<template {MARKER_ATTR}></template>" in marker
     tag = re.search(r"<script[^>]*foms-wide-surface-recover\.js[^>]*>", marker).group(0)
     assert " defer" in tag and 'data-foms-run-once="wide-surface-recover"' in tag
-    assert "?v=" in tag
+    assert asset_url_call(RECOVER_JS) in tag
 
 
 def test_recover_js_matches_marker_boot_query_and_shell_api() -> None:

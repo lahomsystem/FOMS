@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+
+import pytest
+
+from tests.support.asset_urls import entry_chain, strip_jinja_comments
 from tests.support.source_scan_helpers import script_tag_containing
 
 
@@ -24,41 +28,49 @@ def _assert_deferred(html: str, needle: str) -> None:
     assert re.search(r"\bdefer\b", tag), tag
 
 
+def _assert_includes_chain(html: str, name: str) -> None:
+    """엔트리가 읽을 목록 조각을 같은 템플릿이 함께 싣는지 본다(없으면 엔트리가 아무것도 못 싣는다)."""
+    include = "{%% include 'partials/shared/js_chains/%s.html' %%}" % name
+    assert include in strip_jinja_comments(html), f"목록 조각 include 가 없다: {name}"
+
+
+@pytest.mark.parametrize(("entry", "template"), [
+    ("erp-dashboard-entry", "templates/partials/shared/layout_scripts.html"),
+    ("measurement-entry", "templates/measurement/partials/dashboard_scripts.html"),
+    ("shipment-entry", "templates/shipment/partials/dashboard_scripts.html"),
+])
+def test_chain_files_are_not_loaded_again_beside_the_entry(entry: str, template: str) -> None:
+    """엔트리가 싣는 파일을 같은 템플릿이 <script> 로 또 실으면, 한 화면에서 두 번 실행되고 탭을 바꿀 때마다 다시 돈다."""
+    html = strip_jinja_comments(_read(template))
+    twice = [path for path in entry_chain(entry) if path in html]
+    assert not twice, f"{entry} 목록의 파일을 {template} 이 또 싣는다: {twice}"
+
+
 def test_measurement_dashboard_uses_single_deferred_entry_not_inline_bundles() -> None:
-    """실측 fragment 는 entry 1개(defer)만 로드하고, 7개 번들 <script src>는 fragment 밖(entry가 순차 로드).
+    """실측 fragment 는 entry 1개(defer)만 로드하고, 7개 번들 <script src>는 fragment 밖(entry가 한꺼번에 받고 순서대로 실행).
 
     과거엔 7개가 fragment 안에 있어 erp-shell activateScripts()가 매 스왑 재파싱·재실행(5.8s).
     이제 measurement-entry.js 가 head.appendChild 로 load-once + foms:erp-shell-fragment-swapped 재init.
     """
     html = _read("templates/measurement/partials/dashboard_scripts.html")
 
-    # entry 는 defer 로 1회 로드
+    # entry 는 defer 로 1회 로드하고, 싣는 파일 목록 조각이 곁에 있다
     _assert_deferred(html, "js/measurement/measurement-entry.js")
+    _assert_includes_chain(html, "measurement-entry")
 
-    # 번들 7개는 fragment 안에 <script src> 로 있으면 안 됨(스왑마다 재실행 방지)
-    bundled = [
+    # 목록 조각의 순서 = 실행 순서(common_utils 첫번째, column-resizer 가 dashboard-columns 앞)
+    chain = entry_chain("measurement-entry")
+    order = [
+        "js/runtime/common_utils.js",
         "js/measurement/dashboard.js",
         "js/measurement/mobile.js",
+        "js/runtime/column-resizer.js",
         "js/measurement/dashboard-columns.js",
         "js/measurement/manual-rows.js",
         "js/measurement/image-export.js",
     ]
-    for needle in bundled:
-        assert needle not in html, f"{needle} 는 measurement-entry.js 가 로드해야 함(fragment 재실행 방지)"
-
-    # entry 의 CHAIN 이 7개를 올바른 순서로(common_utils 첫번째, column-resizer 가 dashboard-columns 앞) 순차 로드
-    entry = _read("static/js/measurement/measurement-entry.js")
-    order = [
-        "runtime/common_utils.js",
-        "measurement/dashboard.js",
-        "measurement/mobile.js",
-        "runtime/column-resizer.js",
-        "measurement/dashboard-columns.js",
-        "measurement/manual-rows.js",
-        "measurement/image-export.js",
-    ]
-    positions = [entry.index(name) for name in order]
-    assert positions == sorted(positions), f"measurement-entry CHAIN 순서 위반: {order}"
+    assert chain[0] == order[0], f"measurement-entry 목록의 첫 파일이 {order[0]} 가 아니다: {chain[0]}"
+    assert [name for name in chain if name in order] == order, f"measurement-entry 목록 누락 또는 순서 위반: {chain}"
 
     # html2canvas 는 여전히 사용 시점 lazy(전역 로드 금지)
     assert "html2canvas" not in html
@@ -68,14 +80,14 @@ def test_measurement_dashboard_uses_single_deferred_entry_not_inline_bundles() -
 
 def test_order_detail_fragment_scripts_are_deferred_but_keep_include_order() -> None:
     layout = _read("templates/partials/shared/layout_scripts.html")
-    entry = _read("static/js/orders/erp-dashboard-entry.js")
     construction = _read("templates/construction/partials/dashboard_body.html")
 
     # 주문 대시보드: 인라인 partial 은 퇴역 — layout 이 entry(defer) 1개만 싣고,
-    # order-detail-fragment.js 는 entry CHAIN 이 동적 주입(렌더 비차단, G1).
+    # order-detail-fragment.js 는 entry 가 목록 조각을 읽어 동적 주입(렌더 비차단, G1).
     # fragment(헬퍼) → detail-dom(소비자) 로드 순서는 test_order_detail_two_phase_contract 가 커버.
     _assert_deferred(layout, "js/orders/erp-dashboard-entry.js")
-    assert "js/orders/order-detail-fragment.js" in entry
+    _assert_includes_chain(layout, "erp-dashboard-entry")
+    assert "js/orders/order-detail-fragment.js" in entry_chain("erp-dashboard-entry")
     _assert_deferred(construction, "js/orders/order-detail-fragment.js")
 
 
@@ -87,26 +99,17 @@ def test_shipment_dashboard_uses_single_deferred_entry_not_inline_bundles() -> N
     """
     html = _read("templates/shipment/partials/dashboard_scripts.html")
 
-    # entry 는 defer 로 1회 로드
+    # entry 는 defer 로 1회 로드하고, 싣는 파일 목록 조각이 곁에 있다
     _assert_deferred(html, "js/shipment/shipment-entry.js")
+    _assert_includes_chain(html, "shipment-entry")
 
-    # 번들은 fragment 안에 <script src> 로 있으면 안 됨(스왑마다 재실행 방지)
-    bundled = [
+    # 목록 조각의 순서 = 실행 순서(image-export 가 dashboard-columns 앞)
+    chain = entry_chain("shipment-entry")
+    order = [
         "js/shipment/image-export.js",
         "js/shipment/dashboard-columns.js",
-        "js/foms/tablet-domain-sheets.js",
     ]
-    for needle in bundled:
-        assert needle not in html, f"{needle} 는 shipment-entry.js 가 로드해야 함(fragment 재실행 방지)"
-
-    # entry 의 CHAIN 순서 = 실행 순서(image-export 가 dashboard-columns 앞)
-    entry = _read("static/js/shipment/shipment-entry.js")
-    order = [
-        "shipment/image-export.js",
-        "shipment/dashboard-columns.js",
-    ]
-    positions = [entry.index(name) for name in order]
-    assert positions == sorted(positions), f"shipment-entry CHAIN 순서 위반: {order}"
+    assert [name for name in chain if name in order] == order, f"shipment-entry 목록 누락 또는 순서 위반: {chain}"
 
     # html2canvas 는 여전히 사용 시점 lazy(전역 로드 금지)
     assert "html2canvas" not in html

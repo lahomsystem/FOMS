@@ -19,6 +19,7 @@ from db import db_session
 from foms.services.cs_agent import loop, memo, realtime, rewrite, send, send_flow, send_record, send_view
 from foms.services.cs_agent.masking import mask
 from models import CsAgentTurn
+from tests.support.asset_urls import asset_url_call
 from tests.domains.test_cs_drafting import DRAFT, FakeBrain, FakePoster, channel, customer, result, run  # noqa: F401
 from tests.domains.test_cs_send import FakeSender, fresh, posted, press, switches, token, user
 from tests.support.cs_agent_fakes import FakeClock, at, keys, make_reader  # noqa: F401 — keys 는 fixture
@@ -227,7 +228,7 @@ def test_the_screen_follows_the_frontend_rules():
     html = (ROOT / "templates/cs/cs_agent_send.html").read_text(encoding="utf-8")
     assert 'style="' not in html and "onclick" not in html and "<script>" not in html.replace(
         '{% include "partials/shared/csrf_bootstrap.html" %}', "")
-    assert 'send-screen.js\') }}?v=' in html and "defer></script>" in html
+    assert asset_url_call("js/cs-agent/send-screen.js") in html and "defer></script>" in html
     script = (ROOT / "static/js/cs-agent/send-screen.js").read_text(encoding="utf-8")
     assert ".innerHTML" not in script and "jQuery" not in script and "$(" not in script
     assert "__FOMS_CS_SEND_BOUND" in script and "payload.success === true" in script and "try {" in script

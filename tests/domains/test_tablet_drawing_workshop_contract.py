@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 GALLERY_PARTIAL = "templates/drawing/partials/tablet_gallery_body.html"
@@ -117,13 +119,13 @@ def test_gallery_card_carries_sheet_url_and_order_id() -> None:
     assert "pagination.total_count" in body
 
 
-def test_gallery_wires_workshop_js_deferred_with_cachebuster() -> None:
+def test_gallery_wires_workshop_js_deferred() -> None:
     body = _read(GALLERY_PARTIAL)
     m = re.search(r"<script[^>]*tablet-drawing-gallery\.js[^>]*>", body)
     assert m is not None, "tablet-drawing-gallery.js not wired in gallery partial"
     tag = m.group(0)
     assert "defer" in tag, "gallery script must be defer (perf G1)"
-    assert "?v=20261125b" in tag, "modified file must carry bumped ?v=20261125b"  # D2 · M 생산 단계 시트 전달
+    assert asset_url_call("js/foms/tablet-drawing-gallery.js") in tag
 
 
 # --- 관리 시트 fragment ------------------------------------------------------
@@ -282,13 +284,13 @@ def test_viewer_marker_present_in_gallery_and_sheet_partials() -> None:
     assert 'data-filename="{{ s.sheet_name }}"' in sheet
 
 
-def test_gallery_wires_review_js_deferred_with_cachebuster() -> None:
+def test_gallery_wires_review_js_deferred() -> None:
     body = _read(GALLERY_PARTIAL)
     m = re.search(r"<script[^>]*tablet-drawing-review\.js[^>]*>", body)
     assert m is not None, "tablet-drawing-review.js not wired in gallery partial"
     tag = m.group(0)
     assert "defer" in tag, "review script must be defer (perf G1)"
-    assert "?v=20261216d" in tag, "판정·연속리뷰 확장 반영 범프"
+    assert asset_url_call("js/foms/tablet-drawing-review.js") in tag
 
 
 def test_review_js_singleton_guard_mq_gate_and_preventdefault() -> None:

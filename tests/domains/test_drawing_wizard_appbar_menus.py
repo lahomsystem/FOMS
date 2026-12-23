@@ -13,6 +13,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +45,7 @@ def _over(fg: tuple, alpha: float, bg: tuple) -> tuple:
 
 def test_appbar_script_loads_before_wizard_and_is_wired():
     tag = re.search(r'<script src="[^"]*wizard-appbar\.js[^"]*"[^>]*>', TPL)
-    assert tag and "?v=" in tag.group(0) and " defer" in tag.group(0)
+    assert tag and asset_url_call("js/drawing/wizard-appbar.js") in tag.group(0) and " defer" in tag.group(0)
     assert TPL.index("js/drawing/wizard-appbar.js") < TPL.index("js/drawing/wizard.js')")
     assert "window.FomsWizardAppbar.init({ closeMenus: closeMenus })" in JS
     # Esc 는 잡는 단계(capture)에서 — 마법사 Esc(그림 선택 풀기)보다 먼저 메뉴를 닫는다

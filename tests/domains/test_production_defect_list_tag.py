@@ -22,6 +22,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import event
 
+from tests.support.asset_urls import css_bundle
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
@@ -286,7 +287,7 @@ def test_window_boundary_is_the_tab_window(world, monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
-# 색 · 꼴 · 핀(답 178, §13-3-4)
+# 색 · 꼴 · 싣는 곳(답 178, §13-3-4)
 # --------------------------------------------------------------------------- #
 def _rule(css: str, selector: str) -> str:
     m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
@@ -322,16 +323,13 @@ def test_color_is_existing_danger_red_far_from_neighbours_and_no_inline_style():
                 "templates/orders/partials/dashboard_mobile_tower_field_list.html"):
         line = next(ln for ln in (ROOT / rel).read_text(encoding="utf-8").splitlines() if "foms-defect-tag" in ln)
         assert "style=" not in line, rel
-    head = (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert pin > "20261129h"
 
 
 def test_card_tag_tap_area_is_44px_but_looks_the_same():
     """사장님 답 202 "누르는 칸만 넓히기" — 카드의 '불량' 표(링크)는 보이는 크기 그대로, 눈에 안 보이는 누르는 칸만 가로 · 세로 44px 이상.
 
     되돌리면 실패: 누르는 칸이 없거나 44px 보다 작음 · 보이는 꼴(여백 · 글 크기 · 줄 높이 · 알약)이 바뀜 · 그날 현장 줄의 표(``<span>``, 보이기만)까지
-    넓힘(줄 전체가 이미 주문 링크다) · 캐시 핀을 안 올려 기기에 옛 CSS 가 남음. 옆 표 · 단추를 가리지 않는지는 실화면(폰 390 폭)에서 잰다.
+    넓힘(줄 전체가 이미 주문 링크다) · 그 CSS 를 부르는 곳(공용 머리 · 협력사 틀)이 안 실음. 옆 표 · 단추를 가리지 않는지는 실화면(폰 390 폭)에서 잰다.
     """
     pro = (ROOT / "static/css/foundation/erp-pro.css").read_text(encoding="utf-8")
     look = _rule(pro, ".foms-defect-tag")
@@ -348,5 +346,5 @@ def test_card_tag_tap_area_is_44px_but_looks_the_same():
     assert "::after" not in _rule(pro, ".foms-tower__field-line > .foms-defect-tag")
     assert re.findall(r"[^\n{}]*foms-defect-tag::(?:after|before)[^{]*\{", pro) == ["a.foms-defect-tag::after {"]
     for rel in ("templates/partials/shared/layout_head.html", "templates/partner/layout.html"):
-        pin = (ROOT / rel).read_text(encoding="utf-8").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-        assert pin > "20261202d", rel  # 누르는 칸을 더하며 올림(부르는 곳 둘 같은 값)
+        assert "{% include 'partials/shared/css_bundles/erp-pro.html' %}" in (ROOT / rel).read_text(encoding="utf-8"), rel
+    assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")

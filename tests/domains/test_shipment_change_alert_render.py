@@ -25,6 +25,8 @@ from db import db_session, engine
 from foms.services.erp_display import get_today_kst
 from models import Order, OrderEvent, OrderScheduleDate, User
 
+from tests.support.asset_urls import asset_url_call, entry_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 
 DASHBOARD_MAIN = "templates/shipment/partials/dashboard_main.html"
@@ -32,7 +34,6 @@ TABLET_GRID = "templates/shipment/partials/tablet_ship_grid.html"
 TABLET_SHEET = "templates/shipment/partials/tablet_sheet.html"
 CHANGE_MACROS = "templates/shipment/partials/shipment_change_macros.html"
 DASHBOARD_SCRIPTS = "templates/shipment/partials/dashboard_scripts.html"
-SHIP_ENTRY_JS = "static/js/shipment/shipment-entry.js"
 CHANGE_ALERT_JS = "static/js/shipment/shipment-change-alert.js"
 EXTRAS_CSS = "static/css/contexts/shipment/dashboard-table-extras.css"
 
@@ -353,7 +354,7 @@ def test_ack_client_script_is_deferred_and_keeps_scripts_partial_single_entry():
 
     dashboard_scripts.html 에 얹지 않는 이유: 그 파샬은 shipment-entry.js 1개만 두는 자리다.
     <script src> 가 2개가 되면 perf_scan 의 fragment-multi-script(high) 가 deploy veto 를 낸다
-    (2026-10-02 tablet-domain-sheets.js 를 entry CHAIN 으로 옮겨 2개 -> 1개로 줄였다).
+    (2026-10-02 tablet-domain-sheets.js 를 엔트리 목록으로 옮겨 2개 -> 1개로 줄였다).
     """
     main = _read(DASHBOARD_MAIN)
     tag = re.search(r"<script[^>]*shipment-change-alert\.js[^>]*>", main)
@@ -411,15 +412,8 @@ def test_chip_click_replays_landing_flash_even_on_same_hash():
     assert "$(" not in js and "jQuery" not in js
 
 
-# --------------------------------------------------------------------------- #
-# 6. 핀 동기 — 손댄 자산의 ?v 가 저장소 전체에서 일치해야 한다
-# --------------------------------------------------------------------------- #
-def test_extras_css_pin_bumped_and_unique():
-    """dashboard-table-extras.css 는 20261219b 로 범프되고(12-19 운영에 알림 짚은 줄 테두리를 실으며 한 번 더 · 12-19 시공일 바뀐 건을 한 줄 띠로 · 12-18 알림 짚은 줄 옅은 테두리 · 재시공 묶음 줄) 옛 핀이 남아 있지 않다(2026-11-23 PC 카드 모양 — 칸 세로 선을 인라인에서 옮김)."""
-    main = _read(DASHBOARD_MAIN)
-    assert "dashboard-table-extras.css') }}?v=20261223a" in main
-    assert "dashboard-table-extras.css') }}?v=20260805a" not in main
-    # 새 규칙이 실제로 그 시트에 있어야 한다(핀만 올리고 내용이 없으면 배지가 무스타일).
+def test_extras_css_is_loaded_and_keeps_the_change_rules():
+    assert asset_url_call("css/contexts/shipment/dashboard-table-extras.css") in _read(DASHBOARD_MAIN)
     css = _read(EXTRAS_CSS)
     for selector in (
         ".erp-ship-change-banner",
@@ -429,7 +423,6 @@ def test_extras_css_pin_bumped_and_unique():
         ".foms-ship-sheet__change",
     ):
         assert selector in css, f"출고 컨텍스트 CSS 규칙 누락: {selector}"
-    # AS 컨텍스트 시트를 끌어오지 않는다(페이지 경계 유지 — @import 0).
     assert "@import" not in css
 
 
@@ -449,40 +442,6 @@ def test_pc_table_badge_is_block_level_not_inline():
     assert "#foms-tablet-ship-grid .erp-ship-change {" not in css
 
 
-def test_touched_asset_pins_are_unique_repo_wide():
-    """손댄 자산의 ?v 가 저장소 전체에서 하나의 값이어야 한다(SW staticCacheFirst 함정).
-
-    한 곳만 범프하면 다른 링크가 옛 캐시본을 계속 물어 배포가 반영되지 않는다.
-    """
-    blobs = []
-    for pattern in ("templates/**/*.html", "static/**/*.js", "static/**/*.css"):
-        for path in ROOT.glob(pattern):
-            rel = str(path.relative_to(ROOT)).replace("\\", "/")
-            if "/backups/" in rel or "/node_modules/" in rel:
-                continue
-            blobs.append(path.read_text(encoding="utf-8", errors="ignore"))
-    joined = "\n".join(blobs)
-
-    for asset in ("shipment-change-alert.js", "dashboard-table-extras.css"):
-        pins = set(re.findall(re.escape(asset) + r"['\"\s\)\}]*\?v=([0-9a-z]+)", joined))
-        assert len(pins) == 1, f"{asset} 핀 불일치(동시 범프 누락): {sorted(pins)}"
-
-
-def test_shipment_entry_chain_keeps_pin_and_excludes_ack_client():
-    """ack 클라이언트는 entry CHAIN 이 아니라 dashboard_main defer 블록 소관이다.
-
-    SHIP_JS_V 는 체인 파일(image-export·dashboard-columns)이 바뀔 때만 오른다(2026-11-18 폰 PC 표 늦게 받기로 20261118w,
-    2026-12-03 이미지 저장 '별도 시공' 묶음 머리로 20261203a, 같은 날 그림에서 안내 글 빼기로 20261203b,
-    같은 날 칸 너비 '준비' 칸(dashboard-columns.js — 설계서 2026-12-03-mobile-shipment §4.4)으로 20261203x,
-    12-04 그림 품목 줄 · 묶음 머리 "1건은 ○○ 묶음에"(image-export.js — 제품별 시공자 §8.8)로 20261204a).
-    (2026-10-02 병렬 로드 전환은 entry 자체 핀만 dashboard_scripts.html 에서 올렸다.)
-    """
-    entry = _read(SHIP_ENTRY_JS)
-    assert "SHIP_JS_V = '20261223b'" in entry
-    assert "shipment-change-alert.js" not in entry
-
-
-def test_tablet_bundle_pin_untouched():
-    """태블릿 번들은 건드리지 않았다(계약 테스트 2곳 락스텝 대상 — 범프 시 동반 수정 필요)."""
-    head = _read("templates/partials/shared/layout_head.html")
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in head
+def test_shipment_entry_chain_excludes_ack_client():
+    """ack 클라이언트는 엔트리 목록이 아니라 dashboard_main 의 defer 블록이 싣는다."""
+    assert "js/shipment/shipment-change-alert.js" not in entry_chain("shipment-entry")

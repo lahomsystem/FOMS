@@ -131,11 +131,9 @@ def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting():
     css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
     assert ".pp-two > .pp-pick-basic { white-space: normal; word-break: keep-all; line-height: 1.05; }" in css
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-drawing-request.js') }}?v=20261223a" in scripts  # 11-29 e: 크게 보기 아래 줄에서 연다(G5)
-    for name, pin in (("parts-modal", "20261223b"), ("parts-crew", "20261223c")):  # 11-28 흐름 x: 반장 미정 칸 시작만 · 창 안 바로 완료 · y: 도면 없음 제작 완료 창 글
-        assert f"foms-production-{name}.js') }}}}?v={pin}" in scripts, name
-    for name, pin in (("parts", "20261223b"), ("parts-sync", "20261223a")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 2026-11-28 흐름(카드 파트 data-part · 담으면 빼기 · 받아 오기 다시 받기) · r: 반장 시작 창 사람 고르기
-        assert f"foms-production-{name}.js') }}}}?v={pin}" in scripts, name
+    assert "foms-production-drawing-request.js') }}" in scripts  # 11-29 e: 크게 보기 아래 줄에서 연다(G5)
+    for name in ("parts-modal", "parts-crew", "parts", "parts-sync"):
+        assert f"foms-production-{name}.js') }}}}" in scripts, name
 
 
 def test_history_line_words_for_none_and_rework():

@@ -8,9 +8,7 @@ on every /erp page (dashboard split excepted) at the tablet-landscape surface:
   - the partial root class ``foms-tablet-rail``,
   - the rail CSS show/hide contract (base hidden, coarse-landscape media,
     rail-show + #main-content padding co-located in one @supports :has block),
-  - the tablet bundle @import,
-  - the cache-chain ?v bumps (bundle → 20260712c, erp-pro.css bumped, bridge
-    @import 20260712a),
+  - the tablet CSS bundle that loads the rail stylesheet,
   - the lazy Jinja global registration, and
   - the active-tab-id path resolver.
 
@@ -28,6 +26,7 @@ from foms.services.foms_split_view import (
     build_tablet_rail_items,
     resolve_tablet_rail_active_id,
 )
+from tests.support.asset_urls import css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,9 +40,6 @@ RAIL_PARTIAL = "templates/partials/shared/foms_tablet_rail.html"
 RAIL_CSS = "static/css/foundation/foms-tablet-rail.css"
 RAIL_NAV_JS = "static/js/foms/tablet-rail-nav.js"
 SPLIT_CSS = "static/css/foundation/foms-split-view.css"
-BUNDLE_CSS = "static/css/foundation/foms-tablet-bundle.css"
-LAYOUT_HEAD = "templates/partials/shared/layout_head.html"
-ERP_PRO_CSS = "static/css/foundation/erp-pro.css"
 CONTEXT_PROCESSORS = "foms/services/context_processors.py"
 
 
@@ -142,42 +138,14 @@ def test_rail_and_split_display_media_are_mutually_exclusive() -> None:
     assert "(pointer: coarse)" not in split_css
 
 
-# --- ④ bundle @import ------------------------------------------------------
+# --- ④ CSS bundle -----------------------------------------------------------
 
 
-def test_bundle_imports_rail_css() -> None:
-    """foms-tablet-bundle.css @imports the rail stylesheet (versioned)."""
-    bundle = _read(BUNDLE_CSS)
-    assert '@import url("foms-tablet-rail.css?v=' in bundle
-
-
-# --- ⑤ cache chain ---------------------------------------------------------
-
-
-def test_cache_chain_versions_bumped() -> None:
-    """Cache-chain contract: 자산 내용이 바뀌면 **@import 핀과 부모 링크 핀이 함께** 올라야 한다.
-
-    @import 만 올리면 부모(erp-pro.css)가 캐시에 남아 새 @import URL 을 아무도 못 본다 —
-    "배포는 됐는데 화면은 그대로"의 전형이다. 2026-08-25: 브리지에 nav 채널 표식(.foms-nav-mark)
-    을 더해 두 핀을 함께 20260825a 로 올렸다.
-    """
-    head = _read(LAYOUT_HEAD)
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in head
-    # erp-pro.css link bumped (old value gone, a fresh value present).
-    assert "?v=20260711ad" not in head
-
-    # 두 핀을 **리터럴로** 못 박으면 정당한 상향마다 이 테스트가 빨개지고(2026-09-15 실제로
-    # deploy CI 가 그렇게 멈췄다), 사람이 값만 고쳐 초록을 만들면서 계약이 형해화된다.
-    # 진짜 위험은 **자식(@import)만 올리는 것**이다 — 부모가 캐시에 남아 새 @import URL 을
-    # 아무도 못 본다. 부모만 올리는 것은 안전하다. 그래서 "부모 핀이 자식 핀보다 오래되지
-    # 않았다"로 검사한다(핀은 YYYYMMDD+접미사라 문자열 비교가 곧 시간 비교다).
-    parent_pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    erp_pro = _read(ERP_PRO_CSS)
-    child_pin = erp_pro.split("13-foms-shell-bridge.css?v=", 1)[1].split('"', 1)[0]
-    assert parent_pin >= child_pin, (
-        f"자식 @import 핀({child_pin})이 부모 링크 핀({parent_pin})보다 새롭다 — "
-        "부모가 캐시에 남아 새 @import 를 아무도 못 본다"
-    )
+def test_bundle_loads_rail_css() -> None:
+    """태블릿 CSS 묶음이 레일 CSS 를 부르고, layout_head 가 그 묶음을 싣는다."""
+    assert "css/foundation/foms-tablet-rail.css" in css_bundle("foms-tablet-bundle")
+    head = _read("templates/partials/shared/layout_head.html")
+    assert "{% include 'partials/shared/css_bundles/foms-tablet-bundle.html' %}" in head
 
 
 # --- ⑥ Jinja global registration -------------------------------------------
@@ -345,7 +313,7 @@ def test_레일_동기_JS는_강조_접두어를_먼저_본다() -> None:
     js = _read(RAIL_NAV_JS)
     assert "getAttribute('data-foms-rail-match') || items[i].pathname" in js
     assert 'data-foms-rail-match="{{ item.match }}"' in _read(RAIL_PARTIAL)
-    assert "js/foms/tablet-rail-nav.js') }}?v=20261116a" in _read(LAYOUT_NAV)
+    assert "js/foms/tablet-rail-nav.js') }}" in _read(LAYOUT_NAV)
 
 
 # --- ⑥ 짧은 화면: 아래 묶음은 바닥, 위 메뉴만 굴린다 (점검 2차 w4-02, 11-15) ---------------

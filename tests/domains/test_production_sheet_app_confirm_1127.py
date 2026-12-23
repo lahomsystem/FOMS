@@ -6,7 +6,7 @@
 덧붙는 줄 = 본문, 단추 = [닫기] · [한 일 이름]. 같은 JS 를 쓰는 옆 시트 · 옛 칸반 · 출고, 창 조각이 없는 화면은 지금 기본 창 그대로.
 
 되돌리면 실패: 작업 시트에 창 조각이 없음 · 앱 창 길에서 기본 창이 뜸 · [닫기] · Esc · 바깥에 POST · 두 번 눌러 POST 둘 ·
-주소 · 몸통이 바뀜 · 옆 시트(창 조각이 있어도)가 앱 창으로 바뀜 · 핀이 화면마다 다름 · 창 제목 글자가 글자 크기를 안 따름 · 단추 48px 아래.
+주소 · 몸통이 바뀜 · 옆 시트(창 조각이 있어도)가 앱 창으로 바뀜 · 싣는 주소가 화면마다 다름 · 창 제목 글자가 글자 크기를 안 따름 · 단추 48px 아래.
 """
 from __future__ import annotations
 
@@ -25,17 +25,13 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order
+from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import factory_user, mixed_order, set_factory_done
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, login, pane_html, set_cookies
 from tests.support.production_part_claim_seed import login as login_person
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_sheet_confirm_node_checks.js"
-PIN = "20261209b"  # foms-production-sheet-factory.js — 12-03 r: 영어 보기(확인 창 물음 · 저장 글) · 11-27 a
-#: tablet-domain-sheets.js · shipment-entry.js 핀 — 2026-11-27 옛 생산 칸반 몫을 지우며 한 번 더 올렸다(싣는 곳 셋이 같은 값).
-SHEETS_PIN = "20261210u"  # 12-10 u: [완료 취소] 도면 고르기(test_production_uncomplete_pick_1210) · 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창(test_production_rework_pick_1128) · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 '제작 대기' · '제작 중'(test_production_wording_1127_z1)
-SHEET_PARTS_PIN = "20261210ev"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글 '완료로 처리' · 11-27 z: 바뀐 기록 낱말(test_production_record_words_tone_1127) · 11-27 d: 도면 여러 장 주문 공정 칸 막힘 → u: 도면 있는 주문 보기 줄(밀어 넘기기 m 과 합침)(test_production_steps_view_only_1127)
-SHEET_CSS_PIN = "20261222asl"  # sheet.css — 12-02 q: 품목 취소 머리 표 · 줄 그은 품목(답 204) · 11-28 a: 수정 제작 고르기 창 줄 · 도면 있는 주문 공정 보기 줄(사장님 2026-11-27 "도면이 주", test_production_steps_view_only_1127)
 PARTS_JS = "static/js/production/foms-production-sheet-parts.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 FACTORY_JS = "static/js/production/foms-production-sheet-factory.js"
@@ -96,9 +92,10 @@ def test_작업_시트_생산_단추는_앱_창으로_묻고_같은_주소로_�
     split = f"시공일이 {_md(first)} · {_md(second)} 두 번이에요. 제품이 모두 제작됐나요?"
 
     pages = {oid: _sheet(client, oid) for oid in (wait.id, making.id, done.id)}
-    for page in pages.values():  # 창 조각 하나 · 같은 핀(그려서 확인)
+    for page in pages.values():  # 창 조각 하나 · 같은 주소(그려서 확인)
         assert page.count("data-foms-sheet-confirm hidden") == 1
-        assert f"foms-production-sheet-parts.js?v={SHEET_PARTS_PIN}" in page and f"tablet-domain-sheets.js?v={SHEETS_PIN}" in page
+        assert hashed_asset_ref("js/production/foms-production-sheet-parts.js") in page
+        assert hashed_asset_ref("js/foms/tablet-domain-sheets.js") in page
         assert '<section class="foms-prod-page" data-foms-prod-sheet-page' in page
     assert f'data-production-split-note="{split}"' in pages[making.id]
     assert 'data-hold-active="1"' in pages[making.id] and f'data-hold-reason="{HOLD}"' in pages[making.id]
@@ -126,7 +123,7 @@ def test_작업_시트_공장_단추도_앱_창으로_묻는다_Node(client, tmp
     set_factory_done(seed.id, 2, [seed.keys[2]])
     login_person(client, factory_user("정관리", role="ADMIN", team="CS"))
     page = _sheet(client, seed.id)
-    assert page.count("data-foms-sheet-confirm hidden") == 1 and f"foms-production-sheet-factory.js?v={PIN}" in page
+    assert page.count("data-foms-sheet-confirm hidden") == 1 and hashed_asset_ref("js/production/foms-production-sheet-factory.js") in page
     tag = re.search(r'<button [^>]*data-foms-sheet-factory="2" data-done="0"[^>]*>(.*?)</button>', page)
     label = html_lib.unescape(re.sub(r"<[^>]+>", "", tag.group(1))).strip()
     assert label.endswith("완료 취소"), label
@@ -145,7 +142,7 @@ def test_남은_공정_판_보류_해제도_앱_창_공정을_안_체크하는_�
     page = get_html(client, HOME + "?tab=steps")
     pane = pane_html(page, held.id)
     assert 'data-tablet-sheet-action="production-hold"' in pane and 'data-hold-active="1"' in pane
-    assert page.count("data-foms-sheet-confirm hidden") == 1 and f"tablet-domain-sheets.js?v={SHEETS_PIN}" in page
+    assert page.count("data-foms-sheet-confirm hidden") == 1 and hashed_asset_ref("js/foms/tablet-domain-sheets.js") in page
     _run(tmp_path, page, {"scripts": [PARTS_JS, SHEETS_JS], "cohort": False, "app": [
         {"sel": _act("production-hold", held.id), "title": "보류를 해제할까요?", "body": f"(사유: {HOLD})", "yes": "보류 해제",
          "url": f"/api/orders/{held.id}/production/hold", "post": {"active": False, "reason": ""}},
@@ -174,7 +171,7 @@ def test_출고_옛_칸반_화면에는_앱_창_조각도_생산_묻기_단추�
 
 
 # --------------------------------------------------------------------------- #
-# 원문 계약 — 고른 범위 · 핀 · 창 글자 크기 · 단추 높이
+# 원문 계약 — 고른 범위 · 창 글자 크기 · 단추 높이
 # --------------------------------------------------------------------------- #
 def test_앱_창_범위는_작업_시트와_생산_첫_화면뿐이고_기본_창_글은_그대로() -> None:
     js = (ROOT / SHEETS_JS).read_text(encoding="utf-8")
@@ -193,21 +190,6 @@ def test_앱_창_범위는_작업_시트와_생산_첫_화면뿐이고_기본_�
     assert factory.count("window.confirm(") == 1 and "if (window.confirm(question)) { save(); }" in factory
     for src in (parts, factory):
         assert len(src.splitlines()) <= 300
-
-
-def test_핀은_싣는_곳마다_같다() -> None:
-    read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")  # noqa: E731
-    for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
-        assert f"tablet-domain-sheets.js') }}}}?v={SHEETS_PIN}" in read(rel), rel
-    assert f"'/static/js/foms/tablet-domain-sheets.js?v={SHEETS_PIN}'" in read("static/js/shipment/shipment-entry.js")
-    assert "shipment-entry.js') }}?v=20261223c" in read("templates/shipment/partials/dashboard_scripts.html")
-    assert read("templates/production/partials/home_scripts.html").count(f"foms-production-sheet-parts.js') }}}}?v={SHEET_PARTS_PIN}") == 2
-    for rel in ("templates/production/sheet.html",):
-        assert f"foms-production-sheet-parts.js') }}}}?v={SHEET_PARTS_PIN}" in read(rel), rel
-        assert f"css/contexts/production/sheet.css') }}}}?v={SHEET_CSS_PIN}" in read(rel), rel  # 11-27 m 밀어 넘기기 · u 보기 줄
-    assert f"foms-production-sheet-factory.js') }}}}?v={PIN}" in read("templates/production/sheet.html")
-    # home.css 는 같은 날 날짜 줄 이름 한 줄 고침과 겹쳐 핀을 한 번 더 올렸다(합칠 때마다 올림)
-    assert "css/contexts/production/home.css') }}?v=20261223a" in read("templates/production/partials/home_styles.html")
 
 
 def test_창_제목은_글자_크기를_따르고_단추는_48px_이상() -> None:

@@ -6,9 +6,9 @@ Static file contracts for the W9 work
   - The new ``static/css/foundation/foms-tablet-landscape.css`` exists and carries
     the exact tablet-landscape media query + the touch-correction rules (row ≥48px,
     target ≥44px, filter input 16px, checkbox 24px, pagination 44px, sticky header).
-  - ``foms-mobile-surfaces.css`` @imports BOTH the W9 landscape file and the W10
-    side-sheet file (import reserved even though W10 may not exist yet — CSS @import
-    is fail-soft).
+  - The ``foms-tablet-bundle`` CSS list (templates/partials/shared/css_bundles) loads
+    BOTH the W9 landscape file and the W10 side-sheet file; the mobile-surfaces list
+    loads neither.
   - The row-48px / target-44px geometry is token-driven (``--foms-touch-target-min``
     for the 48px row, ``--foms-touch-target-comfortable: 44px`` for the target) so a
     future edit that hard-codes or regresses the touch metrics fails fast here.
@@ -22,11 +22,13 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+from tests.support.asset_urls import asset_url_call, css_bundle
+
 ROOT = Path(__file__).resolve().parents[2]
 
 LANDSCAPE_CSS = "static/css/foundation/foms-tablet-landscape.css"
-MOBILE_SURFACES_CSS = "static/css/foundation/foms-mobile-surfaces.css"
-TABLET_BUNDLE_CSS = "static/css/foundation/foms-tablet-bundle.css"
+MOBILE_SURFACES_HTML = "templates/partials/shared/css_bundles/foms-mobile-surfaces.html"
+TABLET_BUNDLE_HTML = "templates/partials/shared/css_bundles/foms-tablet-bundle.html"
 
 # The single core media condition (Spec W9 적용 조건): true touch tablet landscape.
 CORE_MEDIA_QUERY = (
@@ -91,33 +93,23 @@ def test_landscape_css_carries_touch_correction_rules() -> None:
     #    방지) — 삭제는 diff 로 검증.
 
 
-# --- (2) @import wiring (W9 landscape + W10 side-sheet) --------------------
+# --- (2) bundle wiring (W9 landscape + W10 side-sheet) ----------------------
 
 
-def test_mobile_surfaces_imports_landscape_and_side_sheet() -> None:
-    """W16: 태블릿 T2 융합 레이어는 셸-독립 번들(foms-tablet-bundle.css)이 소유한다(v3 코호트
-    미로드 실사고 봉합). 번들이 W9 landscape + W10 side-sheet 를 번들-상대 경로로 @import 하고,
-    surfaces 에는 더 이상 없다(단일 소유=번들)."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    surfaces = _read(MOBILE_SURFACES_CSS)
-    assert '@import url("foms-tablet-landscape.css?v=' in bundle, (
-        "missing W9 landscape @import in bundle"
+def test_tablet_bundle_loads_landscape_and_side_sheet() -> None:
+    """W16: 태블릿 T2 융합 레이어는 셸-독립 묶음(foms-tablet-bundle)이 소유한다(v3 코호트
+    미로드 실사고 봉합). 묶음이 W9 landscape + W10 side-sheet 를 싣고,
+    surfaces 에는 더 이상 없다(단일 소유=태블릿 묶음)."""
+    bundle = _read(TABLET_BUNDLE_HTML)
+    surfaces = _read(MOBILE_SURFACES_HTML)
+    assert asset_url_call("css/foundation/foms-tablet-landscape.css") in bundle, (
+        "missing W9 landscape link in bundle"
     )
-    assert '@import url("../components/foms-tablet-side-sheet.css?v=' in bundle, (
-        "missing W10 side-sheet @import in bundle"
+    assert asset_url_call("css/components/foms-tablet-side-sheet.css") in bundle, (
+        "missing W10 side-sheet link in bundle"
     )
     assert "foms-tablet-landscape" not in surfaces
     assert "foms-tablet-side-sheet" not in surfaces
-
-
-def test_mobile_surfaces_parent_cachebuster_bumped() -> None:
-    """The mobile-surfaces content changed (W12 added the measurement + kanban @imports; W14
-    bumped the landscape + side-sheet child @imports) so its layout_head ?v must be bumped past
-    the prior baseline (T0 교훈: 자식 범프=부모 내용 변경=부모도 범프).
-    W9=ae → W11=af → W12=ag → W14=ah."""
-    layout_head = _read("templates/partials/shared/layout_head.html")
-    assert "foms-mobile-surfaces.css') }}?v=20261223a" in layout_head
-    assert "foms-mobile-surfaces.css') }}?v=20261109a" not in layout_head
 
 
 # --- (3) row 48px / target 44px token locks --------------------------------
@@ -219,18 +211,18 @@ def test_side_sheet_css_header_close_is_44px_touch_target() -> None:
     assert "height: 44px" in m.group(0)
 
 
-# --- (W10-3) layout_scripts defer 로드 + ?v 캐시버스터 (perf G1) -----------
+# --- (W10-3) layout_scripts defer 로드 + asset_url (perf G1) ---------------
 
 
 def test_side_sheet_js_wired_in_layout_scripts_deferred() -> None:
-    """The JS is loaded via layout_scripts.html with defer (perf G1) + a ?v cachebuster,
+    """The JS is loaded via layout_scripts.html with defer (perf G1) + asset_url,
     mirroring the foms-mobile-select.js load line."""
     html = _read(LAYOUT_SCRIPTS)
     m = re.search(r"<script[^>]*tablet-side-sheet\.js[^>]*>", html)
     assert m is not None, "tablet-side-sheet.js not wired in layout_scripts.html"
     tag = m.group(0)
     assert "defer" in tag, "side-sheet script must be defer (perf G1)"
-    assert "?v=" in tag, "side-sheet script must carry a ?v cachebuster"
+    assert asset_url_call("js/foms/tablet-side-sheet.js") in tag, "side-sheet script must load via asset_url"
 
 
 # --- (W10-4) 3페이지 legacy 그리드 행 order-id 소스 계약 -------------------
@@ -377,13 +369,13 @@ def test_tablet_measurement_css_exists_exclusive_and_landscape_only() -> None:
     assert "orientation: portrait" not in css
 
 
-def test_mobile_surfaces_imports_measurement_and_kanban_reserved() -> None:
-    """W16: 번들(foms-tablet-bundle.css)이 W12 measurement + W13 kanban 을 @import 하고,
-    surfaces 에는 없다(단일 소유=번들)."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    surfaces = _read(MOBILE_SURFACES_CSS)
-    assert '@import url("foms-tablet-measurement.css?v=' in bundle
-    assert '@import url("foms-tablet-production-kanban.css?v=' in bundle
+def test_tablet_bundle_loads_measurement_and_kanban() -> None:
+    """W16: 태블릿 묶음이 W12 measurement + W13 kanban 을 싣고,
+    surfaces 에는 없다(단일 소유=태블릿 묶음)."""
+    bundle = _read(TABLET_BUNDLE_HTML)
+    surfaces = _read(MOBILE_SURFACES_HTML)
+    assert asset_url_call("css/foundation/foms-tablet-measurement.css") in bundle
+    assert asset_url_call("css/foundation/foms-tablet-production-kanban.css") in bundle
     assert "foms-tablet-measurement" not in surfaces
     assert "foms-tablet-production-kanban" not in surfaces
 
@@ -435,14 +427,14 @@ def test_tablet_measurement_form_module_exists_uses_structured_api() -> None:
 
 
 def test_tablet_measurement_form_wired_in_layout_scripts_deferred() -> None:
-    """폼 모듈은 layout_scripts.html 에서 defer + ?v 로 로드되고, tablet-measurement.js 보다 먼저
+    """폼 모듈은 layout_scripts.html 에서 defer + asset_url 로 로드되고, tablet-measurement.js 보다 먼저
     로드된다(window.FomsTabletMeasureForm 선정의 보장 — defer 순서=정의 순서)."""
     html = _read(LAYOUT_SCRIPTS)
     m = re.search(r"<script[^>]*tablet-measure-form\.js[^>]*>", html)
     assert m is not None, "tablet-measure-form.js not wired in layout_scripts.html"
     tag = m.group(0)
     assert "defer" in tag, "form module script must be defer (perf G1)"
-    assert "?v=" in tag, "form module script must carry a ?v cachebuster"
+    assert asset_url_call("js/foms/tablet-measure-form.js") in tag, "form module script must load via asset_url"
     assert html.index("tablet-measure-form.js") < html.index("tablet-measurement.js"), (
         "form module must load before tablet-measurement.js (FomsTabletMeasureForm defined first)"
     )
@@ -450,14 +442,14 @@ def test_tablet_measurement_form_wired_in_layout_scripts_deferred() -> None:
 
 def test_split_and_loader_and_measure_js_wired_deferred() -> None:
     """layout_scripts.html: fragment-loader/side-sheet/measurement 세 스크립트 모두 defer +
-    ?v=, 그리고 fragment-loader 가 tablet-side-sheet 보다 먼저(defer 순서=정의 순서)."""
+    asset_url, 그리고 fragment-loader 가 tablet-side-sheet 보다 먼저(defer 순서=정의 순서)."""
     html = _read(LAYOUT_SCRIPTS)
     for name in ("fragment-loader.js", "tablet-side-sheet.js", "tablet-measurement.js"):
         m = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", html)
         assert m is not None, f"{name} not wired in layout_scripts.html"
         tag = m.group(0)
         assert "defer" in tag, f"{name} must be defer (perf G1)"
-        assert "?v=" in tag, f"{name} must carry a ?v cachebuster"
+        assert asset_url_call(f"js/foms/{name}") in tag, f"{name} must load via asset_url"
     assert html.index("fragment-loader.js") < html.index("tablet-side-sheet.js"), (
         "fragment-loader must load before tablet-side-sheet (shared loader defined first)"
     )
@@ -550,37 +542,35 @@ def test_w14_side_sheet_no_outside_click_auto_close() -> None:
 
 # =====================================================================
 # W16 — 태블릿 T2 융합 레이어 셸-독립 번들 이관 계약
-# (v3 코호트 미로드 실사고 봉합: 4종 @import 를 surfaces→foms-tablet-bundle.css 이관,
+# (v3 코호트 미로드 실사고 봉합: 4종 CSS 를 surfaces→태블릿 묶음으로 이관,
 #  bundle 을 erp_mobile_v2_enabled(v2∪v3) 게이트로 layout_head 에서 공통 로드.)
 # =====================================================================
 
 
-def test_w16_tablet_bundle_exists_with_four_imports_shell_independent() -> None:
-    """번들 파일 존재 + 4종 @import(번들-상대 경로) + 상단에 셸-독립 사유 주석."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    for frag in (
-        '@import url("foms-tablet-landscape.css?v=',
-        '@import url("../components/foms-tablet-side-sheet.css?v=',
-        '@import url("foms-tablet-measurement.css?v=',
-        '@import url("foms-tablet-production-kanban.css?v=',
+def test_w16_tablet_bundle_loads_four_files_shell_independent() -> None:
+    """묶음 조각 존재 + 4종 싣기 + 상단에 셸-독립 사유 주석."""
+    loaded = css_bundle("foms-tablet-bundle")
+    for rel in (
+        "css/foundation/foms-tablet-landscape.css",
+        "css/components/foms-tablet-side-sheet.css",
+        "css/foundation/foms-tablet-measurement.css",
+        "css/foundation/foms-tablet-production-kanban.css",
     ):
-        assert frag in bundle, f"bundle missing @import: {frag}"
-    head = bundle[:600]
-    assert ("직교" in head) or ("셸 변형" in head), "번들 상단 셸-독립 사유 주석 부재"
+        assert rel in loaded, f"bundle missing: {rel}"
+    head = _read(TABLET_BUNDLE_HTML)[:600]
+    assert "셸 종류와 상관없이" in head, "번들 상단 셸-독립 사유 주석 부재"
 
 
 def test_w16_layout_head_loads_bundle_for_v2_and_v3_cohort() -> None:
-    """layout_head 가 foms-tablet-bundle.css 를 erp_mobile_v2_enabled(코호트 공통) 게이트로
-    로드하고 ?v=20260713h 를 가진다. v2 전용(shell_variant=='v2') 게이트가 아님을 검증.
-    (?v 는 2026-07-13 태블릿 클린 작업 큐 그리드 신설로 landscape.css 내용 변경 → 캐시 체인 규칙에 따라 g→h 범프.)"""
+    """layout_head 가 태블릿 묶음 조각을 erp_mobile_v2_enabled(코호트 공통) 게이트로
+    싣는다. v2 전용(shell_variant=='v2') 게이트가 아님을 검증."""
     layout_head = _read("templates/partials/shared/layout_head.html")
-    idx = layout_head.find("foms-tablet-bundle.css")
-    assert idx != -1, "layout_head 에 태블릿 번들 <link> 부재"
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in layout_head
+    idx = layout_head.find("{% include 'partials/shared/css_bundles/foms-tablet-bundle.html' %}")
+    assert idx != -1, "layout_head 에 태블릿 묶음 include 부재"
     # Anchor on the nearest preceding `{% if %}` (the bundle gate) rather than a fixed
     # char window — the gate string grows over time (2026-07-12: +/wdcalculator arm).
     gate_start = layout_head.rfind("{% if", 0, idx)
-    assert gate_start != -1, "번들 <link> 앞에 게이트 {% if %} 부재"
+    assert gate_start != -1, "묶음 include 앞에 게이트 {% if %} 부재"
     window = layout_head[gate_start:idx]
     assert "erp_mobile_v2_enabled" in window, "번들 게이트가 erp_mobile_v2_enabled 아님"
     assert "shell_variant == 'v2'" not in window, "번들이 v2 전용 게이트로 로드됨(코호트 미공통)"
@@ -588,7 +578,7 @@ def test_w16_layout_head_loads_bundle_for_v2_and_v3_cohort() -> None:
 
 def test_w16_surfaces_no_longer_owns_tablet_files() -> None:
     """surfaces 단일 소유 이관: 4종 태블릿 파일명이 surfaces 에 하나도 없다."""
-    surfaces = _read(MOBILE_SURFACES_CSS)
+    surfaces = _read(MOBILE_SURFACES_HTML)
     for name in (
         "foms-tablet-landscape",
         "foms-tablet-side-sheet",
@@ -596,6 +586,13 @@ def test_w16_surfaces_no_longer_owns_tablet_files() -> None:
         "foms-tablet-production-kanban",
     ):
         assert name not in surfaces, f"surfaces 에 태블릿 파일명 잔존: {name}"
+
+
+def test_tablet_bundle_loads_gallery_completion_and_drawing_detail() -> None:
+    """도면 모아 보기 · 시공 완료 금액 · 도면 실행판 보정 CSS 도 태블릿 묶음이 싣는다."""
+    loaded = css_bundle("foms-tablet-bundle")
+    for name in ("drawing-gallery", "completion-grid", "drawing-detail"):
+        assert f"css/foundation/foms-tablet-{name}.css" in loaded, name
 
 
 # =====================================================================
@@ -736,11 +733,6 @@ def test_drawing_gallery_css_exists_exclusive_and_landscape_only() -> None:
     assert "body.erp-mobile-v2-layout .foms-drawing-legacy-table { display: none" in css
     assert "body.erp-mobile-v2-layout .foms-drawing-gallery { display: grid" in css
     assert "orientation: portrait" not in css
-
-
-def test_drawing_gallery_bundle_import() -> None:
-    bundle = _read(TABLET_BUNDLE_CSS)
-    assert '@import url("foms-tablet-drawing-gallery.css?v=' in bundle
 
 
 # =====================================================================
@@ -977,12 +969,6 @@ def test_completion_body_no_longer_includes_tablet_grid() -> None:
     assert "foms-completion-photo-review" in body and "foms-cmp-desk" in body
 
 
-def test_completion_grid_bundle_import() -> None:
-    """번들이 완료 그리드 CSS 를 @import(신규 @import 만 ?v 부여)."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    assert '@import url("foms-tablet-completion-grid.css?v=' in bundle
-
-
 def test_side_sheet_delegation_extended_to_completion_grid_rows() -> None:
     """행 탭 → 상세 시트: side-sheet 위임 셀렉터에 완료 그리드 본행 확장(최소 1줄).
     기존 그리드/칸반/AS/이력 소스 보존(회귀 금지)."""
@@ -1085,12 +1071,9 @@ def test_calc_skin_css_has_52px_input_and_44px_target() -> None:
     assert "min-height: 44px" in css, "44px 터치 타깃 스펙 부재"
 
 
-def test_calc_skin_wired_in_calculator_template_with_cachebuster() -> None:
-    """calculator.html 이 기존 <link> 패턴대로 스킨을 로드하고 ?v=20260713f 캐시버스터를 가진다.
-    (2026-07-13 접힘 스킨 수리로 a→e, 하단 고정 최종견적 바 추가로 e→f, 하단바 가격 정렬 정합으로 f→o 범프.)"""
-    html = _read(CALC_TEMPLATE)
-    m = re.search(r"tablet-skin\.css'\s*\)\s*}}\?v=20261223a", html)
-    assert m is not None, "calculator.html 에 tablet-skin.css ?v=20261223a <link> 부재"
+def test_calc_skin_wired_in_calculator_template() -> None:
+    """calculator.html 이 태블릿 표피 CSS 를 싣는다."""
+    assert asset_url_call("css/wdcalculator/tablet-skin.css") in _read(CALC_TEMPLATE)
 
 
 # =====================================================================
@@ -1372,12 +1355,6 @@ DRAWING_DETAIL_MEDIA_QUERY = (
 )
 
 
-def test_drawing_detail_bundle_import() -> None:
-    """번들이 실행판 보정 CSS 를 @import."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    assert '@import url("foms-tablet-drawing-detail.css?v=' in bundle
-
-
 def test_drawing_detail_css_exists_with_992_02_landscape_coarse_query() -> None:
     """신규 CSS 는 992.02px 경계(기존 실행판 인라인 max-width:992px 와 중첩 회피) +
     landscape + coarse 3조건 미디어 문자열을 그대로 가지고, max-width 는 쓰지 않는다."""
@@ -1401,9 +1378,9 @@ def test_drawing_detail_css_scoped_to_cohort_with_touch_targets() -> None:
 
 
 def test_drawing_detail_css_not_loaded_via_mobile_surfaces() -> None:
-    """미로드 사고 방지 계약: foms-mobile-surfaces.css 에는 실행판 보정 파일명이 없다
-    (로드는 오직 foms-tablet-bundle.css @import 경유)."""
-    surfaces = _read(MOBILE_SURFACES_CSS)
+    """미로드 사고 방지 계약: 모바일 묶음(foms-mobile-surfaces)에는 실행판 보정 파일명이 없다
+    (로드는 오직 태블릿 묶음 경유)."""
+    surfaces = _read(MOBILE_SURFACES_HTML)
     assert "foms-tablet-drawing-detail" not in surfaces
 
 
@@ -1412,4 +1389,4 @@ def test_measure_form_stage_options_have_no_letter_prefix() -> None:
     js = _read(MEASURE_FORM_JS)
     assert '["RECEIVED", "주문접수"]' in js
     assert "A. 주문접수" not in js
-    assert "tablet-measure-form.js') }}?v=20261221b" in _read(LAYOUT_SCRIPTS)  # 2026-12-06 판 번호 If-Match(저장 덮어쓰기 막기)
+    assert "tablet-measure-form.js') }}" in _read(LAYOUT_SCRIPTS)  # 2026-12-06 판 번호 If-Match(저장 덮어쓰기 막기)

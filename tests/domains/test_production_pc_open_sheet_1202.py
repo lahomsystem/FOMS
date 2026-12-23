@@ -30,7 +30,6 @@ from tests.support.production_home_step_panel_seed import login as home_login
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW_JS = ROOT / "static/js/production/foms-production-pc-sheet.js"
-PIN = "20261203p"  # foms-production-pc-sheet.js — 12-02 x: 막힘 칸에서 온 날짜 탭은 그 공정 창을 바로(이 시험)
 SCRIPTS = ["static/js/production/foms-production-sheet-parts.js", "static/js/production/foms-production-pc-sheet.js",
            "static/js/production/foms-production-pc-sheet-write.js"]
 
@@ -154,4 +153,4 @@ def test_js_opens_once_per_history_entry_and_pin_bumped():
     assert "box.getAttribute('data-foms-pc-sheet-open')" in js and "'[data-foms-home-dayrow].is-focus'" in js
     assert "fomsPcOpen" in js and "open(" in js
     for rel in ("templates/production/partials/home_scripts.html", "templates/production/sheet.html"):
-        assert f"foms-production-pc-sheet.js') }}}}?v={PIN}" in (ROOT / rel).read_text(encoding="utf-8"), rel
+        assert f"foms-production-pc-sheet.js') }}}}" in (ROOT / rel).read_text(encoding="utf-8"), rel

@@ -1,7 +1,7 @@
-"""도면 작업실 PC 첫 화면 새 판(B4) — 화면 틀 · 분기 · 핀 · 인라인 스타일 계약(2026-12-15).
+"""도면 작업실 PC 첫 화면 새 판(B4) — 화면 틀 · 분기 · 싣는 파일 · 인라인 스타일 계약(2026-12-15).
 
 시안 drawing-workbench-mockup.html viewB4(L660-733) · paneB4 의 고정 문구가 판 틀에 그대로 있는지,
-스위치가 꺼지면(board_b4 = None) 지금 화면(프로세스 맵 · 옛 PC 카드)이 그대로인지, 새 파일 핀 · 300줄 · 이스케이프를 잠근다.
+스위치가 꺼지면(board_b4 = None) 지금 화면(프로세스 맵 · 옛 PC 카드)이 그대로인지, 새 파일을 싣는 방식 · 300줄 · 이스케이프를 잠근다.
 """
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 
 import pytest
+
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 BODY = "templates/drawing/partials/workbench_dashboard_body.html"
@@ -21,9 +23,6 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261221h"
-PIN_DASH = "?v=20261215a"
-PIN_CSS = "?v=20261221h"  # 다 올린 칸 [최종 도면 고치기](12-21)
 
 
 def _read(rel: str) -> str:
@@ -122,19 +121,19 @@ def test_no_inline_style_in_new_files() -> None:
         assert ".style.cssText" not in src, rel
 
 
-def test_pins_and_defer() -> None:
+def test_assets_and_defer() -> None:
     board = _read(BOARD)
-    assert f"workbench-board-b4.css') }}}}{PIN_CSS}" in board
+    assert asset_url_call("css/contexts/drawing/workbench-board-b4.css") in board
     for rel in JS_FILES:
         name = rel.rsplit("/", 1)[1]
         m = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", board)
         assert m, name
-        assert PIN in m.group(0) and "defer" in m.group(0), name
+        assert asset_url_call(rel.removeprefix("static/")) in m.group(0) and "defer" in m.group(0), name
     # 스크립트 순서: 셈 → 그리기 → 누르기.
     assert board.index("workbench-board-data.js") < board.index("workbench-board-render.js") < board.index(
         "workbench-board-actions.js")
     body = _read(BODY)
-    assert f"workbench-dashboard.js') }}}}{PIN_DASH}" in body
+    assert asset_url_call(DASHBOARD_JS.removeprefix("static/")) in body
 
 
 def test_js_files_under_300_lines_and_guarded() -> None:

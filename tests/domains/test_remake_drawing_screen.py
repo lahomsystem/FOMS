@@ -19,6 +19,7 @@ from foms.services.orders import remake_state as rs
 from foms.web.drawing.workbench_board import remake_chip
 from models import Notification, Order, User
 from tests.domains.test_remake_api import _login, _order, _post, _register, _remake_on  # noqa: F401 - 스위치 픽스처
+from tests.support.asset_urls import asset_url_call
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -114,9 +115,11 @@ def test_detail_card_hidden_when_factory_or_switch_off(client, monkeypatch) -> N
     assert 'id="rmk-card"' not in _detail(client, oid)  # 공장 차례면 도면팀 카드는 내려간다
 
 
-def test_assets_are_external_and_pinned() -> None:
+def test_assets_are_external() -> None:
     card = (ROOT / "templates/drawing/partials/workbench_remake_card.html").read_text(encoding="utf-8")
-    assert "style=" not in card and "workbench-remake.js') }}?v=" in card and "workbench-remake.css') }}?v=" in card
+    assert "style=" not in card
+    assert asset_url_call("js/drawing/workbench-remake.js") in card
+    assert asset_url_call("css/contexts/drawing/workbench-remake.css") in card
     js = (ROOT / "static/js/drawing/workbench-remake.js").read_text(encoding="utf-8")
     assert "jQuery" not in js and "$(" not in js and "data.success" in js and "catch (e)" in js
     assert len(js.splitlines()) < 300

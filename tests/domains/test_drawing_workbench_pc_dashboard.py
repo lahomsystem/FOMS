@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 WORKBENCH = "foms/web/drawing/workbench.py"
@@ -122,12 +124,12 @@ def test_route_supports_overdue_filter() -> None:
     assert "due_today_only = (request.args.get('due_today') or '').strip() == '1'" in route
 
 
-def test_dashboard_js_tag_carries_version_bump() -> None:
+def test_dashboard_js_tag_loads_by_asset_url_and_defers() -> None:
     body = _read(BODY)
     m = re.search(r"<script[^>]*workbench-dashboard\.js[^>]*>", body)
     assert m is not None, "workbench-dashboard.js not wired in dashboard body"
     tag = m.group(0)
-    assert "?v=20261215a" in tag, "수정된 JS 는 SW staticCacheFirst 회피용 ?v 범프 필수"
+    assert asset_url_call("js/drawing/workbench-dashboard.js") in tag, "옛 파일이 캐시에서 나가지 않게 asset_url 로 실어야 한다"
     assert "defer" in tag, "렌더 차단 동기 스크립트 금지(perf G1)"
 
 

@@ -15,6 +15,7 @@ import subprocess
 import pytest
 
 from tests.domains.test_graft_cells import ROOT, _pages, _switch, world  # noqa: F401 — world 는 pytest 고정물
+from tests.support.asset_urls import css_bundle
 
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 CELLS_CSS = ROOT / "static/css/components/foms-graft-cells.css"
@@ -47,8 +48,7 @@ def test_tablet_workqueue_box_scrolls_sideways_instead_of_cutting_columns():
     nowrap = _rule(css, ".foms-tqcell-date,\n.foms-tqcell-manager")
     assert "white-space: nowrap;" in nowrap
     assert "display: none" not in css[css.index(".foms-tqcell-date,"):css.index("/* 첨부 — 우측 정렬")]
-    bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    assert "foms-tablet-landscape.css?v=20261223a" in bundle  # 기기에 닿게 — 부모 핀은 layout_head 를 시험 다섯이 본다
+    assert "css/foundation/foms-tablet-landscape.css" in css_bundle("foms-tablet-bundle")  # 태블릿 묶음이 실어야 기기에 닿는다
 
 
 # --- C2 폰 목록 카드: 칩 설 자리가 없으면 배지 밑으로(머리는 한 줄 높이) ------------------------------------------

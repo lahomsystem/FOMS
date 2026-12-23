@@ -16,6 +16,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
@@ -176,11 +177,11 @@ def test_v2_shell_rearranges_after_delete_mode_click_and_late_labels():
     assert "api.setMode(b.getAttribute('data-v2-mode'), true)" in chrome and "arrangeText: arrangeText" in chrome
 
 
-def test_v2_assets_pinned_after_rearrange_fix():
+def test_v2_assets_loaded_by_wizard():
     for asset in ("css/contexts/drawing/wizard-v2.css", "js/drawing/wizard.js", "js/drawing/v2-slots.js", "js/drawing/v2-layout.js",
                   "js/drawing/v2-plan.js", "js/drawing/v2-paper.js", "js/drawing/v2-right.js", "js/drawing/v2-chrome.js",
                   "js/drawing/v2-shell.js"):
-        assert any(f"{asset}') }}}}?v={v}" in TPL for v in ("20261027d", "20261027e", "20261027f", "20261028a", "20261028b", "20261028c", "20261028d", "20261028e", "20261029a", "20261029b", "20261030a", "20261103a", "20261103b", "20261103c", "20261103d", "20261103e", "20261105a", "20261106a", "20261106b", "20261106c", "20261111a", "20261129a", "20261207a", "20261216a", "20261216b")), asset
+        assert asset_url_call(asset) in TPL, asset
     right = (ROOT / "templates/drawing/partials/wizard_v2_right.html").read_text(encoding="utf-8")
     assert right.index('class="dws-v2-right-body"') < right.index('class="dws-v2-right-foot"')   # 바닥은 굴러가는 몸통 밖(늘 보임)
     assert "style=" not in right and 'id="dws-v2-rearrange"' in TPL
@@ -209,4 +210,3 @@ def test_engine_emits_moved_after_drag_or_resize_and_v2_rearranges_around_it():
     assert "if (reason !== 'moved') { core.select([]); }" in shell
     chrome = (ROOT / "static/js/drawing/v2-chrome.js").read_text(encoding="utf-8")
     assert "moved: 1, text: 1, pin: 1 }" in chrome and "옮긴 그림을 비켜 나머지" in chrome
-

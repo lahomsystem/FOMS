@@ -5,7 +5,7 @@ API 숫자 · 권한은 `test_sales_commission_api.py`(서버 쪽)가 잡는다.
 
 1. 탭 ↔ pane 배선(id · aria · hidden)과 자리(맨 끝), 파셜 include 1회. 회계팀 밖은 화면째 403.
 2. 루트 훅(`data-foms-settlement-commission` · `data-settlement-cm-*-api`) — JS 가 화면과 API 를 찾는 길.
-3. 자산 핀 — 수수료 사슬(CSS 1 + JS 6)은 한 값, 셸 안 1번, 저장소 전역 1값(서비스워커 cache-first).
+3. 자산 — 수수료 파일(CSS 1 + JS 6)은 셸에서 `asset_url` 로 한 번씩만 싣는다.
 4. JS 가 API 경로 · 본문 칸 이름을 맞게 쓰고, 탭 활성화 속성을 관찰하며, fetch 를 try/catch +
    `success === true` 로 감싼다(무음 실패 금지). 주문마다 저장 줄을 세운다(빠른 입력 경합).
 5. 위생 — 인라인 style · jQuery · innerHTML 없음, CSS 는 `.foms-settle` 아래만, 파일당 300줄 미만.
@@ -21,10 +21,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.domains.test_settlement_dashboard_render import (  # noqa: E402
+from tests.domains.test_settlement_dashboard_render import (
     _HIDDEN_ATTR_RE,
     _MOCKUP_LEFTOVERS,
-    _PIN_SUFFIX,
     _attr,
     _fragment_html,
     _full_html,
@@ -32,10 +31,10 @@ from tests.domains.test_settlement_dashboard_render import (  # noqa: E402
     _pins_for,
     _read,
     _read_code,
-    _repo_pin_scan_sources,
     _tab_buttons,
     _tab_panels,
 )
+from tests.support.asset_urls import asset_url_call
 
 SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
 PARTIAL_TEMPLATE = "templates/cs/partials/settlement_commission_body.html"
@@ -225,28 +224,12 @@ def test_non_accounting_staff_cannot_open_the_page(client, app):
 
 
 # ==========================================================================
-# 2 — 자산 핀
+# 2 — 자산
 # ==========================================================================
 @pytest.mark.parametrize("asset", ALL_ASSETS)
-def test_asset_is_linked_once_with_the_commission_pin(asset):
+def test_asset_is_linked_once_in_the_shell(asset):
     shell = _read(SHELL_TEMPLATE)
-    hits = re.compile(re.escape(asset) + _PIN_SUFFIX).findall(shell)
-    assert len(hits) == 1, f"{asset}: 셸 안 링크 {len(hits)}개"
-
-
-def test_commission_chain_shares_one_pin():
-    """수수료 사슬 6개는 한 값 — 한 파일만 범프하면 다른 조각과 버전이 갈린다."""
-    shell = _read(SHELL_TEMPLATE)
-    pins = set().union(*(_pins_for(asset, shell) for asset in ALL_ASSETS))
-    assert len(pins) == 1, sorted(pins)
-
-
-@pytest.mark.parametrize("asset", ALL_ASSETS)
-def test_asset_pin_is_single_repo_wide(asset):
-    pattern = re.compile(re.escape(asset) + _PIN_SUFFIX)
-    pins = {pin for path in _repo_pin_scan_sources()
-            for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))}
-    assert len(pins) == 1, f"{asset}: 핀 {sorted(pins)}"
+    assert shell.count(asset_url_call(asset)) == 1
 
 
 def test_rendered_page_carries_pinned_deferred_assets(client, app):

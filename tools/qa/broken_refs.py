@@ -7,7 +7,7 @@
 1. 진입점: web · WORKER 와 그 작업 · SIDEFX · 밤 작업 · 배포 전 단계를 각각 새 프로세스에서 import 해 본다.
    (import 순서가 바뀌면 순환 import 로 한쪽만 깨진다 — 2026-12-14 밤 작업이 이렇게 멈췄다.)
 2. 파이썬 import: 함수 안에 있는 것까지 모두.
-3. 글자로 적은 이름: 모듈 경로 · ``모듈:함수`` · 글자로 불러온 모듈에서 꺼내는 함수 · 주소 이름 · 템플릿 이름.
+3. 글자로 적은 이름: 모듈 경로 · ``모듈:함수`` · 글자로 불러온 모듈에서 꺼내는 함수 · 주소 이름 · 템플릿 이름 · js · css 파일.
 4. 템플릿: 전부 컴파일되는지, include · extends · 매크로 · 주소 이름 · js · css · 그림 파일이 실제로 있는지.
 5. css 의 ``@import`` · ``url()`` 과 화면 JS 가 부르는 ``/static/…`` 파일이 실제로 있는지.
 6. 화면 JS: 문법이 맞는지.
@@ -44,6 +44,8 @@ ROOT_FILES = ("app.py", "db.py", "models.py", "run.py", "wdcalculator_db.py", "w
 OURS = {"foms", "tools", "scripts", "app", "db", "models", "wdcalculator_db", "wdcalculator_models"}
 DOTTED = re.compile(r"foms\.(\w+)((?:\.[A-Za-z_]\w*)+)(?::([A-Za-z_]\w*))?")
 ENDPOINT = re.compile(r"[A-Za-z_]\w*\.[A-Za-z_]\w*")
+# 파이썬이 asset_url · asset_version 에 넘기는 화면 파일(static 폴더 기준 경로). 표에 모아 두고 넘기는 것까지 본다.
+SCREEN_FILE = re.compile(r"(?:js|css|vendor)/[\w./-]+\.(?:js|css)")
 Found = tuple[int, list[str]]  # (본 것의 수, 끊어진 곳)
 
 # node 한 번으로 화면 JS 를 모두 읽는 토막. 이름에 .esm. 이 든 바깥 라이브러리만 모듈 문법으로 읽는다.
@@ -146,7 +148,7 @@ def called_with(tree: ast.Module, function: ast.FunctionDef, getattr_call: ast.C
 
 
 def endpoints_and_templates(root: Path, tree: ast.Module, known: set[str]) -> Iterator[tuple[int, str, bool]]:
-    """파이썬에 글자로 적은 주소 이름과 템플릿 이름 — (줄, 무엇, 있는지)."""
+    """파이썬에 글자로 적은 주소 이름 · 템플릿 이름 · 화면 파일 — (줄, 무엇, 있는지)."""
     listed: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "url_for" and node.args:
@@ -158,6 +160,8 @@ def endpoints_and_templates(root: Path, tree: ast.Module, known: set[str]) -> It
             listed += [(m.lineno, m.value) for m in members if isinstance(m, ast.Constant) and isinstance(m.value, str) and ENDPOINT.fullmatch(m.value)]
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) and re.fullmatch(r"[\w./-]+\.html", node.value):
             yield node.lineno, f"템플릿 '{node.value}'", (root / "templates" / node.value).is_file()
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and SCREEN_FILE.fullmatch(node.value):
+            yield node.lineno, f"static/{node.value}", (root / "static" / node.value).is_file()
     # 주소 이름을 모아 둔 표(권한 표 · 메뉴 표)만 본다: 절반 넘게 진짜 주소 이름이면 그런 표로 친다.
     if listed and sum(name in known for _, name in listed) * 2 > len(listed):
         yield from ((line, f"주소 이름 '{name}'", name in known) for line, name in listed)

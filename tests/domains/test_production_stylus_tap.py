@@ -16,15 +16,15 @@ from pathlib import Path
 import pytest
 
 from foms.services.production import pen_record
+from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261223b"
-TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
-LANG_TAG = '<script src="/static/js/production/foms-production-lang.js?v=20261209a" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
+TAG = f'<script src="/static/{hashed_asset_ref("js/production/foms-production-stylus-tap.js")}" defer></script>'
+LANG_TAG = f'<script src="/static/{hashed_asset_ref("js/production/foms-production-lang.js")}" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
 
 
 def _run(cases: list[dict], *, load: bool = True, search: str = "") -> dict:

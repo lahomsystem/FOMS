@@ -6,9 +6,7 @@
 내는 표면이다 — 판정은 같은 서비스(`build_schedule_link_drift`)를 거치고, 시드도 목록
 테스트와 같은 방식(링크 API 를 거치지 않고 `write_link()` 출력 형태 dict 를 직접 심음)이다.
 
-정적 계약도 함께 잠근다: 신규 자산 2종의 `?v=` 핀이 저장소 전역에서 하나로 일치해야
-서비스워커가 실기기에서 구버전 CSS/JS 를 계속 실행하지 않는다
-(project_sw_stale_js_version_bump).
+정적 계약도 함께 잠근다: 배너 조각이 전용 CSS · JS 를 ``asset_url`` 로 싣는다.
 """
 from __future__ import annotations
 
@@ -17,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 
+from tests.support.asset_urls import asset_url_call
 from db import db_session
 from models import Order
 from functools import partial
@@ -187,19 +186,9 @@ def test_banner_script_tag_is_deferred():
     assert re.search(r"\bdefer\b", tag.group(0)), tag.group(0)
 
 
-def test_banner_asset_cache_pins_are_in_sync():
-    """신규 CSS/JS 의 `?v=` 핀이 저장소 전역에서 하나로 일치한다(서비스워커 stale 가드)."""
-    sources = [
-        p
-        for ext in ("*.html", "*.js", "*.py")
-        for p in _ROOT.glob(f"**/{ext}")
-        if not any(part in {".git", "node_modules", ".superpowers", "docs"} for part in p.parts)
-    ]
+def test_banner_partial_loads_each_asset_once():
+    """배너 조각이 전용 CSS · JS 를 ``asset_url`` 로 한 번씩 싣는다(주소 버전은 파일 내용에서 나온다)."""
+    tpl = (_ROOT / "templates/orders/partials/as_drift_banner.html").read_text(encoding="utf-8")
+
     for asset in _BANNER_ASSETS:
-        pattern = re.compile(re.escape(asset) + r"['\"\s\}\)]*\?v=([A-Za-z0-9._-]+)")
-        pins = {
-            pin
-            for path in sources
-            for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
-        }
-        assert len(pins) == 1, f"{asset}: 핀 불일치/부재 {sorted(pins)}"
+        assert tpl.count(asset_url_call(asset)) == 1, asset

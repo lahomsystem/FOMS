@@ -403,16 +403,12 @@ def test_run_now_waits_with_its_own_token_and_a_deadline():
     assert "window.clearTimeout(runTimer)" in stop, "예약된 다음 회차를 취소해야 한다"
 
 
-def test_bulk_note_exists_and_asset_pin_moved():
-    """진행 문구 자리가 있어야 하고, JS/CSS 를 고쳤으면 ``?v`` 핀이 움직여야 한다.
-
-    SW 가 staticCacheFirst 라 핀을 안 올리면 옛 파일이 계속 나온다.
-    """
+def test_bulk_note_exists():
+    """진행 문구 자리가 있어야 한다."""
     markup = TEMPLATE_PATH.read_text(encoding="utf-8")
 
     assert 'id="wb-bulk-note"' in markup
     assert 'id="wb-retry-note"' in markup
-    assert markup.count("?v=20261223a") == 2, "CSS·JS 핀을 함께 올린다"  # 2026-09-11 부분 취소·반품
 
 
 # --------------------------------------------------------------------------- #

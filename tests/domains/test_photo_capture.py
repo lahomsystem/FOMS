@@ -9,6 +9,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import Order, User
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -53,13 +55,11 @@ def test_erp_order_shared_exports_as_receive_append() -> None:
     assert 'erp-item-attachments-input" accept="${itemAttachmentAccept}" capture' not in text
 
 
-def test_layout_includes_photo_capture_assets() -> None:
+def test_layout_includes_photo_capture_assets():
     head = (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(
-        encoding="utf-8"
-    )
-    assert "css/foms/photo-capture.css" in head
-    assert "js/foms/photo-capture.js') }}?v=20260810a" in scripts
+    scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
+    assert asset_url_call("css/foms/photo-capture.css") in head
+    assert asset_url_call("js/foms/photo-capture.js") in scripts
 
 
 def test_erp_order_tab_as_modal_camera_first_markup(erp_editor_client) -> None:

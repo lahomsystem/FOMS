@@ -142,8 +142,8 @@ def test_표시_세_단추는_기존_단추_꼴이고_인라인_스타일이_없
     assert "hidden" in row.split(">")[0] and "style=" not in row and 'class="pp-seg"' in TPL[TPL.index("data-pp-eraser-sizes") - 80:TPL.index("data-pp-eraser-sizes")]
     css = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encoding="utf-8")
     assert ".pp-wsl[hidden] { display: none; }" in css
-    assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}?v=20261222a" in TPL
-    assert "pen-native.js') }}?v=20261220w" in TPL  # 12-20 w: 화이트 붓 · 네모 다리 · 12-19 밤 이어 붙이기 끔
+    assert "data-pp-pen-erase=" in TPL and "pen-erase.js') }}" in TPL
+    assert "pen-native.js') }}" in TPL  # 12-20 w: 화이트 붓 · 네모 다리 · 12-19 밤 이어 붙이기 끔
 
 
 NODE_WIDTH = r"""

@@ -21,6 +21,7 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.part_board import PART_SYNC_OVERLAP_SECONDS, part_sync_cursor
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, PartnerOrg, ProductionPartMark, User
+from tests.support.asset_urls import hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 SYNC = "/api/production/part-marks"
@@ -260,7 +261,7 @@ def test_home_loads_sync_js_with_server_since(client, cohort, who):
     after = now_utc_naive()
     html = resp.get_data(as_text=True)
     assert resp.status_code == 200 and "data-pp-card" in html
-    assert re.search(r'js/production/foms-production-parts-sync\.js\?v=\d{8}[a-z]" defer', html)
+    assert hashed_asset_ref("js/production/foms-production-parts-sync.js") + '" defer' in html
     found = re.findall(r'data-pp-since="([^"]+)"', html)
     assert len(found) == 1
     since = datetime.datetime.fromisoformat(found[0])

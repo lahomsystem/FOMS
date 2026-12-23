@@ -18,6 +18,8 @@ import pytest
 
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 
+from tests.support.asset_urls import hashed_asset_ref
+
 ROOT = Path(__file__).resolve().parents[2]
 
 # path -> (full_page_html, fragment_or_body_html that shell returns)
@@ -73,8 +75,9 @@ _TAB_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
 }
 
+# 템플릿이 CSS 를 부르는 두 꼴: asset_url('css/….css') · url_for('static', filename='css/….css')
 _LINK_RE = re.compile(
-    r"""url_for\(\s*['\"]static['\"]\s*,\s*filename\s*=\s*['\"]([^'\"]+\.css)['\"]""",
+    r"""(?:asset_url\(\s*|url_for\(\s*['\"]static['\"]\s*,\s*filename\s*=\s*)['\"]([^'\"]+\.css)['\"]""",
     re.IGNORECASE,
 )
 _BLOCK_STYLES_RE = re.compile(
@@ -123,8 +126,30 @@ def test_shell_fragment_includes_full_page_stylesheet_links(path: str):
     )
 
 
+@pytest.mark.parametrize(
+    "path", ["/erp/dashboard", "/erp/measurement", "/erp/shipment", "/erp/construction/dashboard"]
+)
+def test_audit_really_collects_page_css(path: str):
+    """화면 CSS 를 styles 블록에 직접 적는 네 화면에서는 감사가 볼 CSS 를 실제로 모은다.
+
+    모은 것이 없으면 위 감사는 그냥 통과한다. 템플릿이 CSS 를 부르는 꼴이 바뀌어 감사가 아무것도
+    못 읽게 되면 여기서 먼저 걸린다.
+    """
+    full_rel, _frag_rels = _TAB_TEMPLATES[path]
+    assert _page_local_css_from_full(_read(full_rel)), f"{path}: {full_rel} 의 styles 블록에서 CSS 를 하나도 못 읽었다"
+
+
+def test_audit_reads_both_link_forms():
+    """asset_url 과 url_for 로 부른 CSS 를 모두 읽는다."""
+    page = (
+        "{% block styles %}<link rel=\"stylesheet\" href=\"{{ asset_url('css/x/a.css') }}\">"
+        "<link rel=\"stylesheet\" href=\"{{ url_for('static', filename='css/x/b.css') }}\">{% endblock %}"
+    )
+    assert _page_local_css_from_full(page) == ["css/x/a.css", "css/x/b.css"]
+
+
 def test_orders_dashboard_fragment_runtime_css(client, monkeypatch):
-    """HTTP: orders fragment must carry cs-hero + call-log (same ?v= as dashboard.html)."""
+    """HTTP: orders fragment must carry cs-hero + call-log."""
     from werkzeug.security import generate_password_hash
 
     from db import db_session
@@ -148,8 +173,8 @@ def test_orders_dashboard_fragment_runtime_css(client, monkeypatch):
         sess["role"] = user.role
 
     for token in (
-        "foms-v2-cs-hero.css') }}?v=20260921a",
-        "foms-call-log.css') }}?v=20260712b",
+        "foms-v2-cs-hero.css') }}",
+        "foms-call-log.css') }}",
     ):
         assert token in _read("templates/orders/dashboard.html")
         assert token in _read("templates/orders/partials/dashboard_main.html")
@@ -158,10 +183,8 @@ def test_orders_dashboard_fragment_runtime_css(client, monkeypatch):
         "/erp/dashboard?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     ).get_data(as_text=True)
-    assert "foms-v2-cs-hero.css" in frag
-    assert "foms-call-log.css" in frag
-    assert "v=20260921a" in frag
-    assert "v=20260712b" in frag
+    assert hashed_asset_ref("css/components/foms-v2-cs-hero.css") in frag
+    assert hashed_asset_ref("css/components/foms-call-log.css") in frag
 
 
 def test_shipment_dashboard_fragment_runtime_css(client, monkeypatch):
@@ -193,16 +216,14 @@ def test_shipment_dashboard_fragment_runtime_css(client, monkeypatch):
         "/erp/shipment?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     ).get_data(as_text=True)
-    assert "foms-packing.css" in frag
-    assert "v=20261109a" in frag
-    assert "foms-shipment-mobile.css" in frag
-    assert "v=20261108a" in frag
+    assert hashed_asset_ref("css/components/foms-packing.css") in frag
+    assert hashed_asset_ref("css/components/foms-shipment-mobile.css") in frag
 
 
 def test_tablet_split_order_detail_fragment_has_wdc_split_css():
     """HTMX tablet split fragment must carry erp-wdc-split.css (no layout head)."""
     frag = _read("templates/partials/shared/foms_order_detail_fragment.html")
     edit = _read("templates/orders/edit_order.html")
-    token = "erp-wdc-split.css') }}?v=20261109a"
+    token = "erp-wdc-split.css') }}"
     assert token in edit
     assert token in frag

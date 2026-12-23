@@ -229,16 +229,6 @@ def test_shared_integration_script_is_cache_busted() -> None:
         assert f"filename='{rel}') }}}}\"" not in tpl, rel
 
 
-def test_form_field_css_chain_cache_busted_for_redesign() -> None:
-    """R5/R7(폰트·폭)은 foms-form-field.css에 있고, 편집 페이지는 mobile-surfaces
-    번들의 @import로 이를 받는다. 내용만 바꾸고 버전을 안 올리면 stale 캐시로 미반영되므로,
-    @import 버전(번들 내부)과 외곽 <link> 버전이 함께 신선해야 한다."""
-    surfaces = _read(ROOT / "static/css/foundation/foms-mobile-surfaces.css")
-    layout_head = _read(ROOT / "templates/partials/shared/layout_head.html")
-    assert "../components/foms-form-field.css?v=20261223a" in surfaces
-    assert "foms-mobile-surfaces.css') }}?v=20261223a" in layout_head
-
-
 def test_spec_calc_self_heals_rows_created_before_module_load() -> None:
     """fragment/full-page 로드 순서 차이로 erp-order-shared.js가 먼저 row를 만들면
     enhanceItemRow 호출이 skip될 수 있다. spec-calc 모듈 로드 후 기존 row를 재스캔해

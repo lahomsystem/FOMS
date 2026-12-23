@@ -75,5 +75,5 @@ def test_submit_transfer_adds_the_notice_for_both_paths():
     assert "leftoverNotice(mode, replaceTargetKeys, fix ? fix.picked() : [])" in TEMPLATE
     assert "if (leftover && !fix) confirmMsg += " in TEMPLATE            # 그 밖 단계: 지금 확인 글 꼬리
     assert "fix.confirmSend(confirmMsg + (leftover" in TEMPLATE and ", leftover)" in TEMPLATE   # 생산 단계: 확인 창 한 줄
-    assert "workbench-transfer-fix.js') }}?v=20261215e" in TEMPLATE
+    assert "workbench-transfer-fix.js') }}" in TEMPLATE
     assert "function confirmSend(oldText, extra)" in FIX_JS and "picked: picked," in FIX_JS

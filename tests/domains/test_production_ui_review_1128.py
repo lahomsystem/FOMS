@@ -33,6 +33,7 @@ from foms.services.production.pc_view import attach_late_rows, attach_pc_rows
 from foms.services.production_home_days import production_home_days
 from tests.domains.test_production_home_step_panel import _row as step_row
 from tests.domains.test_production_pc_sheet import HOME, PC, TABLET, _login, _mark, _order, _user, cohort  # noqa: F401
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
@@ -113,7 +114,7 @@ def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261223a" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -193,15 +194,17 @@ def test_b3_reveal_scrolls_selected_row_only_when_panel_is_shown() -> None:
     assert got == {"calls": [{"block": "nearest", "inline": "nearest"}], "create": "function"}  # 판이 안 보임 · 고른 줄 없음 = 0
 
 
-def test_b3_home_js_reveals_after_showing_the_step_tab_and_pins_moved() -> None:
+def test_b3_home_js_reveals_after_showing_the_step_tab():
     js = (ROOT / "static/js/production/foms-production-home.js").read_text(encoding="utf-8")
     body = js.split("function selectStepTab(key) {", 1)[1].split("\n  }\n", 1)[0]
-    assert body.index("q.hidden = q.getAttribute('data-foms-home-stepq') !== key;") < body.index("panes.reveal(q)")
+    shown = "q.hidden = q.getAttribute('data-foms-home-stepq') !== key;"
+    assert body.index(shown) < body.index("panes.reveal(q)")
     assert "if (!q.hidden && panes && typeof panes.reveal === 'function')" in body  # 처음 그릴 때 · 탭 바꿀 때 같은 함수
-    scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    early = (ROOT / "templates/production/partials/home_early.html").read_text(encoding="utf-8")
-    assert "foms-production-home.js') }}?v=20261218a" in scripts  # 12-01 a: 날짜 줄 [그 외 n건] 펼치기 · 11-29 a: 끊김이면 받은 시각(UI 평가 D1)
-    assert "foms-production-home-steppane.js') }}?v=20261209b" in early
+    partials = ROOT / "templates/production/partials"
+    scripts = (partials / "home_scripts.html").read_text(encoding="utf-8")
+    early = (partials / "home_early.html").read_text(encoding="utf-8")
+    assert asset_url_call("js/production/foms-production-home.js") in scripts
+    assert asset_url_call("js/production/foms-production-home-steppane.js") in early
 
 
 # --------------------------------------------------------------------------- #

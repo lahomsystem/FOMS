@@ -1,7 +1,7 @@
 """[수정하기] '왜 고쳤나요(자세히)' · 사진 배선(설계서 17.6.1 (b) · (f) 시험 3 · 8 · 9) — 이 파일은 일부러 이미 있던 모듈만
 불러온다(고치기 전 코드에서도 모아져 '빨강'이 무엇인지 보이게).
 
-요청 크기 manifest(1MiB 기본 상한에 안 걸림) · 밤 지우기 배선(--apply) · 화면(칸 자리 · 스크립트 핀 · 인라인 스타일 없음) ·
+요청 크기 manifest(1MiB 기본 상한에 안 걸림) · 밤 지우기 배선(--apply) · 화면(칸 자리 · 스크립트 싣기 · 인라인 스타일 없음) ·
 JS 규칙(300줄 · innerHTML · jQuery 없음 · fetch 검사 · 세 길 · 보낸 뒤에만 올림) · 순수 함수 node 시험(꼴 · 15MB · 개수 · 줄이기).
 """
 
@@ -16,6 +16,7 @@ import pytest
 
 from foms.platform.request_limits import resolve_body_cap
 from tools.cron.nightly import NIGHTLY_STEPS
+from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.support.node_check_runners import eval_in_node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,15 +48,16 @@ def test_the_ninety_day_purge_runs_every_night_for_real():
     assert (ROOT / "tools/cron/purge_cs_edit_photos.py").is_file()
 
 
-def test_the_edit_screen_places_the_section_under_the_reason_and_pins_the_scripts():
+def test_the_edit_screen_places_the_section_under_the_reason_and_loads_the_scripts():
     html = TEMPLATE.read_text(encoding="utf-8")
     order = [html.index(n) for n in ('data-cs-send-reason', 'data-cs-detail', 'data-cs-rewrite-note',
                                      'data-cs-detail-status', 'data-cs-send-go')]
     assert order == sorted(order)
-    assert "edit-detail.js') }}?v=" in html and html.count("defer></script>") == 2
+    assert asset_url_call("js/cs-agent/edit-detail.js") in html and html.count("defer></script>") == 2
     assert 'accept="image/jpeg,image/png,image/webp" multiple' in html and "<details" in html
     assert "|tojson|forceescape" in html and 'style="' not in html and "onclick" not in html
-    assert "send-screen.js') }}?v=20261104a" in html and "erp-pro.css') }}?v=20261223a" in html
+    assert asset_url_call("js/cs-agent/send-screen.js") in html
+    assert "partials/shared/css_bundles/erp-pro.html" in html and "css/foundation/erp-pro.css" in css_bundle("erp-pro")
     css = (ROOT / "static/css/foundation/erp-pro.css").read_text(encoding="utf-8")
     for rule in (".cs-detail {", ".cs-detail__drop.is-over {", ".cs-detail__thumb {", ".cs-detail__status--warning {"):
         assert rule in css, rule

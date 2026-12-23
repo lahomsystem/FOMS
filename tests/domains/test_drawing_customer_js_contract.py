@@ -1,19 +1,20 @@
-"""S2 — 도면 탭 보내기 JS 4개의 정적 계약(설계서 2026-09-29 §3.6 · §6 핀 · Q5).
+"""S2 — 도면 탭 보내기 JS 4개의 정적 계약(설계서 2026-09-29 §3.6 · §6 · Q5).
 
 동작은 test_drawing_customer_js_behavior.py 가 Node 로 돌려 본다. 여기는 바꾸기 쉬운 규약만 문다:
 구문 · jQuery 금지 · fetch 는 try 안 · data.success 검증 · 토큰을 저장소에 안 씀 · C14(대시보드로 안 감) ·
-싣는 자리(v2 조건 블록 밖 defer) · 크기 래칫 300 · 본문↔핀 자물쇠 · 서버 상수와 같은 값.
+싣는 자리(v2 조건 블록 밖 defer) · 크기 래칫 300 · 서버 상수와 같은 값.
 """
 
 from __future__ import annotations
 
-import hashlib
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 DETAIL = ROOT / "templates/drawing/partials/workbench_detail_body.html"
@@ -25,27 +26,20 @@ JS_FILES = {
     "urgent": "static/js/foms/drawing-urgent-call-pc.js",
 }
 
-# 본문 ↔ 핀 자물쇠(test_drawing_mobile_asset_pin_freshness.ASSET_PIN_LOCK 와 같은 규칙).
-# 자산 본문을 고쳤다면 핀을 새 값으로 올리고 이 표의 (해시, 핀)을 함께 갱신한다 —
-# ?v= 붙은 정적 자산은 24시간 캐시돼 핀을 안 올리면 기기가 옛 JS 를 쓴다.
-JS_PIN_LOCK = {
-    "static/js/foms/drawing-customer-send.js": ("88e124d84f1c", "20261025a"),
-    "static/js/foms/drawing-customer-send-self-sms.js": ("d59f62156df3", "20261025a"),
-    "static/js/foms/drawing-customer-ok.js": ("28956a716768", "20261215h"),
-    "static/js/foms/drawing-item-cancel.js": ("3d18a9c9f6df", "20261204a"),
-    "static/js/foms/drawing-ok-scope.js": ("4627345913a8", "20261119s"),
-    "static/js/foms/drawing-revision-edit.js": ("43d3ee5cb418", "20260930b"),
-    "static/js/foms/drawing-urgent-call-pc.js": ("7bda3b35784c", "20261001b"),
-}
+# v2 조건 블록 밖에서 defer 로 실어야 하는 스크립트.
+DEFERRED_SCRIPTS = (
+    "js/foms/drawing-customer-send.js",
+    "js/foms/drawing-customer-send-self-sms.js",
+    "js/foms/drawing-customer-ok.js",
+    "js/foms/drawing-item-cancel.js",
+    "js/foms/drawing-ok-scope.js",
+    "js/foms/drawing-revision-edit.js",
+    "js/foms/drawing-urgent-call-pc.js",
+)
 
 
 def _read(rel: str | Path) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-def _sha12(rel: str) -> str:
-    text = _read(rel).replace("\r\n", "\n")
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
 def _inline_script() -> str:
@@ -150,26 +144,15 @@ def test_pc_urgent_does_not_hijack_mobile_sheet_opener():
     assert "'/erp/api/" not in text and "getElementById(MODAL_ID)" not in text
 
 
-def test_scripts_are_deferred_outside_v2_block_with_pin():
+def test_scripts_are_deferred_outside_v2_block():
     body = _read(DETAIL)
     v2_start = body.index("{% if erp_mobile_v2_enabled %}\n<script")
-    for rel, (_hash, pin) in JS_PIN_LOCK.items():
+    for rel in DEFERRED_SCRIPTS:
         name = rel.split("/")[-1]
         tag = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", body).group(0)
         assert re.search(r"\bdefer\b", tag), tag
-        assert f"{name}') }}}}?v={pin}" in tag, tag
+        assert asset_url_call(rel) in tag, tag
         assert body.index(tag) < v2_start, f"{name} 는 v2 조건 블록 밖이어야 PC 에서도 시트가 동작한다"
-
-
-def test_js_body_and_pin_move_together():
-    body = _read(DETAIL)
-    for rel, (expected_hash, expected_pin) in JS_PIN_LOCK.items():
-        name = rel.split("/")[-1]
-        pins = re.findall(re.escape(name) + r"'\)\s*\}\}\?v=([0-9a-z]+)", body)
-        assert pins == [expected_pin], f"{rel} 핀: {pins}"
-        assert _sha12(rel) == expected_hash, (
-            f"{rel} 본문이 바뀌었다(표={expected_hash}, 실제={_sha12(rel)}). 핀을 새 값으로 올리고 JS_PIN_LOCK 을 갱신하라."
-        )
 
 
 def test_inline_script_c14_and_extras_guard():

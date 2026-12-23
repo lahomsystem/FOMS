@@ -67,7 +67,7 @@ def test_fragment_loader_403_문구와_상세_링크_핀() -> None:
     assert "/erp/orders/' + m[1] + '/mobile" in js
     assert "httpErr.status = res.status" in js and "err && err.status" in js
     scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
-    assert "js/foms/fragment-loader.js') }}?v=20261109a" in scripts
+    assert "js/foms/fragment-loader.js') }}" in scripts
 
 
 # ── F6: 세로 하단 탭 ──

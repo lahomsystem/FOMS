@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 WRITE_JS = "static/js/foms/foms-write.js"
@@ -138,20 +140,20 @@ def test_cgate_ad_hoc_manual_json_parsing_removed() -> None:
 # =====================================================================
 
 
-def test_all_four_scripts_wired_deferred_with_bumped_cachebuster() -> None:
-    """남은 스크립트 모두(처음 넷 중 옛 생산 보드 둘은 2026-11-27 지움) defer + ?v= 를 유지하고, 기존 파일 변경이라 ?v 가 구 버전에서
-    범프됐다(SW staticCacheFirst 회귀 방지, project_sw_stale_js_version_bump).
+def test_all_four_scripts_wired_deferred_by_asset_url() -> None:
+    """남은 스크립트 모두(처음 넷 중 옛 생산 보드 둘은 2026-11-27 지움) defer 를 유지하고 asset_url 로 싣는다
+    (파일을 고치면 주소가 달라져 서비스 워커가 옛 파일을 내주지 않는다).
     (layout_head 의 foms-write.js 는 v3 셸 전용 로드였다 — 2026-09-28 v3 삭제로 빠졌고,
     v2 는 foms_app_shell.html 이 싣는다.)"""
     checks = (
-        ("templates/partials/shared/foms_app_shell.html", "foms-write.js", "20260713b"),
-        ("templates/construction/partials/dashboard_body.html", "foms-complete-gate.js", "20260712a"),
+        ("templates/partials/shared/foms_app_shell.html", "js/foms/foms-write.js"),
+        ("templates/construction/partials/dashboard_body.html", "js/construction/foms-complete-gate.js"),
     )
-    for rel, name, old_version in checks:
+    for rel, asset in checks:
+        name = asset.rsplit("/", 1)[1]
         html = _read(rel)
         m = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", html)
         assert m is not None, f"{name} not wired in {rel}"
         tag = m.group(0)
         assert "defer" in tag, f"{name} in {rel} must be defer (perf G1)"
-        assert "?v=" in tag, f"{name} in {rel} must carry a ?v cachebuster"
-        assert old_version not in tag, f"{name} in {rel}: ?v not bumped past {old_version}"
+        assert asset_url_call(asset) in tag, f"{name} in {rel} must be loaded with asset_url"

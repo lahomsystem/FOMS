@@ -98,23 +98,6 @@ def test_drawing_room_push_adds_no_document_level_listener():
     assert "getElementById('dw-btn-drawing-room-push-mobile')?.addEventListener" in text
 
 
-def test_drawing_room_push_does_not_move_static_asset_pins():
-    """이 파일의 ?v= 핀은 해당 .js 를 실제로 고칠 때만 움직인다.
-
-    drawing-handoff.js 핀은 2026-09-12 에 한 번 움직였다 — 모바일 도면 미리보기가
-    한 장만 열던 것을 주문의 도면 전체를 넘길 수 있게 고치면서 파일이 바뀌었고,
-    캐시 무효화를 위해 함께 올렸다(핀을 안 올리면 옛 스크립트가 그대로 뜬다).
-
-    2026-09-13: focusTimeline 가시성 결함 수정 + 리본 CSS 반영을 위해 범프.
-    2026-09-29: 모바일 수정요청 말풍선 반영 체크·참고사진 묶음 보기로 drawing-handoff.js 범프.
-    2026-09-29(2차 2d): v2 모바일 '도면방 보내기'를 대신 누르기 표에 더해 다시 범프(M13).
-    """
-    text = _template_text()
-
-    assert "filename='js/drawing/order-change-banner.js') }}?v=20260913a" in text
-    assert "filename='js/foms/drawing-handoff.js') }}?v=20260929g" in text
-
-
 def _login_drawing_admin(client) -> User:
     """도면팀 관리자로 로그인시키고 그 사용자를 돌려준다."""
     user = User(

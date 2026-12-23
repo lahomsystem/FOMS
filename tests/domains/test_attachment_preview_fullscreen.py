@@ -4,7 +4,7 @@
   - attachment-preview-zoom.js : 전체화면 위임 진입점 + 모달 공존 생명주기
     (Bootstrap 포커스 트랩 무력화 · ESC 1회 · 스크롤 잠금 복구) + 모달 안 scale 폴백 보존.
   - erp-order-shared.js / erp-attachment-preview-open.js : 호출부가 fullscreen 페이로드를 넘긴다.
-  - 템플릿 5개 : 편집한 JS 3개의 자산 핀(?v=)이 함께 올랐고 옛 핀은 사라졌다.
+  - 템플릿 4개 : JS 3개를 ``asset_url`` 로 싣는다.
   - layout_scripts.html : 뷰어는 무수정(공개 API 4종 유지).
   - estimate-preview.js / mobile-detail-attachments.js : 음성 대조군 — 모달 안 scale 폴백 유지.
 
@@ -29,31 +29,6 @@ VIEWER_TPL = "templates/partials/shared/layout_scripts.html"
 MODAL_TPL = "templates/partials/shared/foms_attachment_preview_modal.html"
 ESTIMATE_JS = "static/js/orders/estimate-preview.js"
 MOBILE_DETAIL_JS = "static/js/foms/mobile-detail-attachments.js"
-
-PIN = "?v=20260914a"
-
-#: erp-order-shared.js 는 erp_order_js.html 에서만 싣는다. 그 include 는 2026-09-29 부터
-#: asset_url(내용 해시 ?v=) 시범이라 손 핀 상수가 없다.
-
-ZOOM_SRC = "attachment-preview-zoom.js') }}"
-OPEN_SRC = "erp-attachment-preview-open.js') }}"
-SHARED_SRC = "erp-order-shared.js') }}"
-
-# 옛 핀 — 범프 뒤에는 아래 템플릿 어디에도 남아 있으면 안 된다.
-OLD_PINS = (
-    ZOOM_SRC + "?v=20260629a",
-    OPEN_SRC + "?v=20260724a",
-    SHARED_SRC + "?v=20260904c",
-)
-
-# 핀을 올려야 하는 템플릿 전수(무관 파일로 범프가 번졌는지도 이 목록으로만 갈린다).
-PIN_TEMPLATES = (
-    "templates/orders/partials/erp_order_js.html",
-    "templates/orders/wizard/wizard_shell.html",
-    "templates/orders/mobile_order_detail.html",
-    "templates/partials/shared/foms_mobile_queue_attachment_preview_bundle.html",
-)
-
 
 def _read(rel: str) -> str:
     """Return the UTF-8 text of a repo-relative file."""
@@ -151,37 +126,28 @@ def test_attachment_preview_open_passes_single_file_payload() -> None:
     assert "index: 0" in js
 
 
-def test_asset_pins_bumped_together() -> None:
-    """편집한 JS 3개를 참조하는 템플릿 전수의 핀(?v=)이 같은 값으로 올라야 한다 — 하나라도
-    빠지면 그 표면만 옛 파일을 캐시로 받아 전체화면이 안 열린다. 옛 핀이 사라졌는지도 같이 본다
-    (범프가 무관 파일로 번졌는지는 이 전수 목록으로만 갈린다)."""
-    # 2026-09-29 asset_url 시범: 이 include 는 손 날짜 핀 대신 내용 해시 URL 을 쓴다 — 파일을
-    # 고치면 ?v= 가 저절로 바뀌므로 "같은 값으로 올렸나" 대신 "도우미로 싣나" 를 본다
-    # (렌더 값 = 파일 내용 해시는 tests/contracts/assets/test_asset_manifest.py 가 전수로 본다).
+def test_preview_surfaces_load_scripts_via_asset_url() -> None:
+    """첨부 미리보기 화면이 전체화면에 쓰는 JS 를 ``asset_url`` 로 싣는다 — 하나라도 빠지면 그
+    표면만 전체화면이 안 열린다."""
+    zoom = asset_url_call("js/foms/attachment-preview-zoom.js")
+    opener = asset_url_call("js/foms/erp-attachment-preview-open.js")
+
     erp_order_js = _read(ASSET_URL_PILOT_TEMPLATE)
-    assert asset_url_call("js/foms/attachment-preview-zoom.js") in erp_order_js
+    assert zoom in erp_order_js
     assert asset_url_call("js/orders/erp-order-shared.js") in erp_order_js
-    # 음성 대조: 손 핀 모양(`… }}?v=날짜`)이 되살아나면 안 된다.
-    assert ZOOM_SRC + "?v=" not in erp_order_js
-    assert SHARED_SRC + "?v=" not in erp_order_js
 
     wizard_shell = _read("templates/orders/wizard/wizard_shell.html")
-    assert ZOOM_SRC + PIN in wizard_shell
-    assert OPEN_SRC + PIN in wizard_shell
+    assert zoom in wizard_shell
+    assert opener in wizard_shell
 
     mobile_detail = _read("templates/orders/mobile_order_detail.html")
-    assert ZOOM_SRC + PIN in mobile_detail
+    assert zoom in mobile_detail
 
     queue_bundle = _read(
         "templates/partials/shared/foms_mobile_queue_attachment_preview_bundle.html"
     )
-    assert ZOOM_SRC + PIN in queue_bundle
-    assert OPEN_SRC + PIN in queue_bundle
-
-    for rel in PIN_TEMPLATES:
-        body = _read(rel)
-        for old in OLD_PINS:
-            assert old not in body, rel
+    assert zoom in queue_bundle
+    assert opener in queue_bundle
 
 
 def test_viewer_partial_untouched() -> None:

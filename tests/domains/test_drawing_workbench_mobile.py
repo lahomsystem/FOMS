@@ -22,6 +22,7 @@ from foms.web.drawing.workbench import (
     _resolve_construction_date_display,
 )
 from models import Order, User
+from tests.support.asset_urls import css_bundle, hashed_asset_ref
 
 
 def _login_drawing_admin(client):
@@ -316,7 +317,7 @@ def test_drawing_workbench_mobile_markup_with_v2_and_thumb(client, monkeypatch):
     assert "foms-drawing-mobile-dashboard" in body
     assert "foms-drawing-queue-card__thumb" in body
     assert "erp-drawing-mobile-list" in body
-    assert "foms-mobile-surfaces.css" in body
+    assert all(hashed_asset_ref(rel) in body for rel in css_bundle("foms-mobile-surfaces"))
     assert "foms-drawing-mobile-v2" not in body
     assert "erp-pro-card__header--filter d-none d-lg-block" in body
 

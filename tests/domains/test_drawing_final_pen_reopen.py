@@ -19,6 +19,7 @@ from foms.services.orders.final_drawing_gate import final_drawing_progress, fina
 from foms.services.orders.final_pen_save import PEN_BASE_FIELD, PEN_NOTE_FIELD
 from foms.services.production.drawing_note_write import MAX_OBJECTS, MAX_POINTS
 from tests.domains.test_drawing_final_pen import JS, NOTE_JS, ZOOM_JS, _FAKE_DOM, _node, _png
+from tests.support.asset_urls import asset_url_call
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
     key,
@@ -224,4 +225,4 @@ def test_note_js_size_and_safe_fetch():
     assert ".innerHTML" not in js and ".style." not in js and "jQuery" not in js and "$(" not in js
     assert "body.success === true" in js and "catch" in js
     partial = (JS.parents[3] / "templates/drawing/partials/workbench_final_pen.html").read_text(encoding="utf-8")
-    assert "foms-drawing-final-pen-note.js') }}?v=" in partial and "data-js-note" in partial
+    assert asset_url_call("js/drawing/foms-drawing-final-pen-note.js") in partial and "data-js-note" in partial

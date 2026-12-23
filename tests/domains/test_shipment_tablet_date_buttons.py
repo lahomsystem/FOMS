@@ -19,6 +19,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.erp_display import get_today_kst
 from models import Order, OrderScheduleDate, User
+from tests.support.asset_urls import entry_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 DATEBAR_JS = "static/js/shipment/tablet-ship-datebar.js"
@@ -179,8 +180,7 @@ def test_js_css_contract() -> None:
     assert "__FOMS_SHIP_DATEBAR_BOUND" in js and "foms:erp-shell-fragment-swapped" in js
     assert "jQuery" not in js and "$(" not in js
     assert "'Escape'" in js
-    entry = _read("static/js/shipment/shipment-entry.js")
-    assert re.search(r"'/static/js/shipment/tablet-ship-datebar\.js\?v=\d{8}[a-z]'", entry)
+    assert "js/shipment/tablet-ship-datebar.js" in entry_chain("shipment-entry")
     css = re.sub(r"\s+", " ", _read(COLUMNS_CSS))
     strip = re.sub(r"\s+", " ", _read(DAY_STRIP_CSS))
     assert ".foms-ship-day {" not in css and ".foms-ship-days {" not in css  # 한 곳에만

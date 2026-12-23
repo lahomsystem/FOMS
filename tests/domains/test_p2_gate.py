@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from tests.support.asset_urls import css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -75,9 +76,7 @@ def test_p2_mobile_queue_attachment_preview_bundle() -> None:
     assert "_visible_thumbs = 5" in card
     assert "preview_items[:3]" not in card
     assert "data-foms-erp-attachment-preview-more" in card
-    assert "foms-queue-card-v2.css?v=20261223a" in (
-        ROOT / "static/css/foundation/foms-mobile-surfaces.css"
-    ).read_text(encoding="utf-8")
+    assert "css/components/foms-queue-card-v2.css" in css_bundle("foms-mobile-surfaces")
     assert "attach-thumb--gallery-only" in (
         ROOT / "static/css/components/foms-queue-card-v2.css"
     ).read_text(encoding="utf-8")
@@ -151,8 +150,7 @@ def test_p2_08_orientation_overlay_removed() -> None:
     split = (ROOT / "templates/partials/shared/foms_split_shell.html").read_text(encoding="utf-8")
     assert "orientation-layout.js" not in split
 
-    surfaces = (ROOT / "static/css/foundation/foms-mobile-surfaces.css").read_text(encoding="utf-8")
-    assert "foms-orientation-layout.css" not in surfaces
+    assert "css/foundation/foms-orientation-layout.css" not in css_bundle("foms-mobile-surfaces")
 
     bundle = (ROOT / "templates/partials/shared/foms_p2_surface_bundle.html").read_text(encoding="utf-8")
     assert "orientation-layout.js" not in bundle

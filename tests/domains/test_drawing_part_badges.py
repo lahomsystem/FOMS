@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 from foms.api.drawing import wizard as wizard_api
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,7 +38,7 @@ def test_template_loads_part_badges_after_pair():
     html = TEMPLATE.read_text(encoding="utf-8")
     for name in ("part-badge-spot.js", "part-status.js", "part-badges.js"):
         tag = re.search(r'<script src="[^"]*' + re.escape(name) + r'[^"]*"[^>]*>', html)
-        assert tag and "?v=" in tag.group(0) and " defer" in tag.group(0), name
+        assert tag and asset_url_call(f"js/drawing/{name}") in tag.group(0) and " defer" in tag.group(0), name
         assert html.index("js/drawing/part-pair.js") < tag.start() < html.index("js/drawing/wizard.js"), name
     # 딱지(part-badges.js)는 자리 고르기·앱바 칩을 init 때 쓴다 — 둘이 먼저 돈다(defer 는 적힌 순서)
     assert html.index("js/drawing/part-badge-spot.js") < html.index("js/drawing/part-badges.js")

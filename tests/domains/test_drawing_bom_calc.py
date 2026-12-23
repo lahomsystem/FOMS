@@ -35,6 +35,7 @@ from foms.services.drawing_wizard_bom_rules import (
 from models import SecurityLog, SystemSetting, User
 from tests.support.node_bin import node_path as _node
 from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 BOM_SCRIPTS = ("bom-calc", "bom-rules", "bom-rules-dialog", "bom-results", "bom-form", "bom-panel")   # 실행 순서
@@ -390,7 +391,7 @@ def test_template_and_wizard_wiring():
     assert order == sorted(order)   # 계산 → 규칙 → 규칙 창 → 결과 → 입력 → 칸 → 마법사 순서로 실행(defer)
     for name in BOM_SCRIPTS:
         tag = re.search(r'<script src="[^"]*/' + name + r'\.js[^"]*"[^>]*>', html).group(0)
-        assert "?v=" in tag and " defer" in tag
+        assert asset_url_call(f"js/drawing/{name}.js") in tag and " defer" in tag
     assert 'id="dws-btn-calc"' in html and 'id="dws-calc"' in html
     wjs = WIZARD_JS.read_text(encoding="utf-8")
     assert "window.FomsBomCalc.sanitize(s.calc)" in wjs        # 저장에 calc 를 싣는다

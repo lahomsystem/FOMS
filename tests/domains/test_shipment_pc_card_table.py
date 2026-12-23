@@ -18,6 +18,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import User
+from tests.support.asset_urls import asset_url_call, entry_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 PC_GATE = "@media (min-width: 992px) and (pointer: fine)"
@@ -178,7 +179,7 @@ def test_js_pc_카드에서는_줄을_옮기지_않고_이름판은_표에서도
     assert "window.matchMedia('(min-width: 992px) and (pointer: fine)')" in dash
     assign = _read("static/js/shipment/tablet-ship-assign.js")
     assert "btn.closest('[data-ship-people]')" in assign
-    entry = _read("static/js/shipment/shipment-entry.js")
-    assert "/static/js/shipment/pc-ship-sheet.js?v=" in entry
+    assert "js/shipment/pc-ship-sheet.js" in entry_chain("shipment-entry")
     tpl = _read("templates/shipment/partials/dashboard_main.html")
-    assert "css/contexts/shipment/pc-card-table.css') }}?v=" in tpl and "css/contexts/shipment/pc-ship-sheet.css') }}?v=" in tpl
+    for css in ("pc-card-table.css", "pc-ship-sheet.css"):
+        assert asset_url_call(f"css/contexts/shipment/{css}") in tpl, css

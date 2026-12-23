@@ -253,7 +253,7 @@ out.freeCheck = heads('dws-v2-badges').length;   // 종류 확인 머리는 그�
     assert out["freeMarks"] == 0 and out["freeCheck"] == 1
 
 
-def test_screen_layer_hides_on_export_and_assets_are_pinned():
+def test_screen_layer_hides_on_export_and_assets_are_loaded():
     form = (ROOT / "templates/drawing/partials/wizard_v2_form.html").read_text(encoding="utf-8")
     assert '<div class="dws-v2-badges dws-ui" id="dws-v2-badges"' in TPL          # 화면 층 = .dws-ui
     assert '<div class="dws-v2-slots" id="dws-v2-slots"' in form                   # PNG 층 = .dws-ui 아님
@@ -265,9 +265,9 @@ def test_screen_layer_hides_on_export_and_assets_are_pinned():
     paper = (JS_DIR / "v2-paper.js").read_text(encoding="utf-8")
     assert "text: '직접 입력'" not in paper and "name: '기타 그림'" not in paper
     assert "into = key === 'unsorted' ? badges : layer" in paper
-    assert "js/drawing/v2-paper.js') }}?v=20261028a" in TPL
-    assert "js/drawing/v2-slots.js') }}?v=20261028c" in TPL   # 10-28 겹친 고정 그림 풀기 · 글자 고정(v2_pin)
-    assert "css/contexts/drawing/wizard-v2.css') }}?v=20261103a" in TPL   # 10-28 알림 띠 탭 줄 · 내 문구 단추
+    assert "js/drawing/v2-paper.js') }}" in TPL
+    assert "js/drawing/v2-slots.js') }}" in TPL   # 10-28 겹친 고정 그림 풀기 · 글자 고정(v2_pin)
+    assert "css/contexts/drawing/wizard-v2.css') }}" in TPL   # 10-28 알림 띠 탭 줄 · 내 문구 단추
 
 
 def test_band_page_number_shows_sheet_position_instead_of_dash():

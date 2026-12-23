@@ -28,6 +28,7 @@ from foms.services.construction import tablet_view as tv
 from foms.services.datetime_kst import get_today_kst
 from models import Order, OrderScheduleDate, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from tests.support.asset_urls import asset_url_call
 
 URL = "/erp/construction/dashboard"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
@@ -314,8 +315,7 @@ def test_workmode_js_reveals_active_card_in_detail_list_only() -> None:
     ready = js[js.index("function onReadyOrSwap()"):]
     assert "revealActiveCard();" in ready[:ready.index("}")]
     page = (root / "templates/construction/partials/dashboard_body.html").read_text(encoding="utf-8")
-    pin = re.search(r"js/foms/tablet-construction-workmode\.js'\) \}\}\?v=(\d{8}[a-z])", page)
-    assert pin and pin.group(1) >= "20261112e"
+    assert asset_url_call("js/foms/tablet-construction-workmode.js") in page
 
 
 def test_as_again_day_is_as_visit_row(client, monkeypatch) -> None:

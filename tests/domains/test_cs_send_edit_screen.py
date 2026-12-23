@@ -18,6 +18,7 @@ import pytest
 from db import db_session
 from foms.services.cs_agent import send_flow
 from foms.services.cs_agent.brain_cases import QUOTE, rewrite_lines
+from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.domains.test_cs_drafting import DRAFT, channel  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import FakeSender, fresh, posted, press, token, user
 from tests.domains.test_cs_send_parts import login, ready  # noqa: F401 — ready 는 fixture(화면 읽기도 가짜)
@@ -132,7 +133,9 @@ def test_the_screen_script_no_longer_demands_a_reason_and_reveals_the_notice():
     for rule in (".cs-send__grow {", ".cs-send__grow.is-fit {", ".cs-send__note {", ".cs-send__notice {"):
         assert rule in css, rule
     html = TEMPLATE.read_text(encoding="utf-8")
-    assert "send-screen.js') }}?v=20261104a" in html and "erp-pro.css') }}?v=20261223a" in html  # 17.6.1 에서 올림
+    assert asset_url_call("js/cs-agent/send-screen.js") in html
+    assert "partials/shared/css_bundles/erp-pro.html" in html
+    assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")
 
 
 # ── JS 순수 함수(node) ──────────────────────────────────────────────────

@@ -14,7 +14,7 @@ Node 에서 [취소]에 POST · 두 번 누름이 [작업 완료]로 · 셸 교�
 2026-11-27 뒤 결정("도면이 주, 작업 시트는 보기" — test_production_steps_view_only_1127): 도면이 1장이라도 있는 줄은 [끝] 자리가 막힘 칸 링크
 ("재단 0/1 · 1장 미완료", 누르면 그 주문 도면 판)라 누를 단추도 물을 창도 없다. 그래서 "도면 있는 [끝]은 묻는다" 시험은 "도면 있는 줄은 [끝]
 없음 · 막힘 칸 · 자료 없음"으로, 창 흐름(Node [취소] · 두 번 누름 · 셸 교체 · 판 바뀜)은 탈 길이 없어 "도면 없는 줄 = 묻지 않고 바로 저장"으로
-바꿨다. 장 수(작업 시트 = 공정 API), 창 조각 · 핀 · 겉틀 CSS 한 번, 보기만은 [끝] · 창 없음, 쿼리 +1 은 그대로 본다.
+바꿨다. 장 수(작업 시트 = 공정 API), 창 조각 · 스크립트 · 겉틀 CSS 한 번, 보기만은 [끝] · 창 없음, 쿼리 +1 은 그대로 본다.
 """
 from __future__ import annotations
 
@@ -41,8 +41,8 @@ NODE_CHECK = ROOT / "tests/support/production_my_steps_confirm_node_checks.js"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 CONFIRM_ATTR = re.compile(r'data-foms-sheet-parts="([^"]+)"')
-PARTS_PIN = "foms-production-sheet-parts.js?v=20261210ev"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글
-REASON_CSS = "css/components/foms-reason-sheet.css?v=20261122t"
+PARTS_JS = "foms-production-sheet-parts.js"
+REASON_CSS = "css/components/foms-reason-sheet.css"
 
 
 @pytest.fixture
@@ -112,10 +112,10 @@ def test_tablet_finish_buttons_carry_the_work_sheet_value_only_on_drawn_rows(cli
     # 도면 고치는 중 · 보류 = [끝] 자리가 막힘 글(⑺) — 창보다 먼저, 자료도 없다
     for oid in (revising.id, held.id):  # 자료는 [끝] 단추에만 붙는다 — 그 주문 [끝]이 없으면 자료도 없다
         assert f'data-foms-home-step-done data-order-id="{oid}"' not in page and f'data-foms-step-finish data-order-id="{oid}"' not in page
-    # 창 = 화면에 하나, 작업 시트와 같은 조각 · 같은 파일(같은 핀)
+    # 창 = 화면에 하나, 작업 시트와 같은 조각 · 같은 파일
     assert page.count("data-foms-sheet-confirm hidden") == 1
     assert _dialog(page) == _dialog(get_html(client, f"/erp/production/sheet/{bare.id}"))
-    assert page.count(PARTS_PIN) == 1 and PARTS_PIN in get_html(client, f"/erp/production/sheet/{bare.id}")
+    assert page.count(PARTS_JS) == 1 and PARTS_JS in get_html(client, f"/erp/production/sheet/{bare.id}")
     assert page.count(REASON_CSS) == 1  # 겉틀(판 화면은 몸통이 [보류] 사유 창과 같이 싣는다 — 두 번 싣지 않는다)
 
 
@@ -130,7 +130,7 @@ def test_phone_and_pc_rows_use_the_same_data_and_dialog(client, cohort, where):
     row = _row(page, drawn.id)
     assert "data-foms-sheet-parts" not in row and "data-foms-home-step-done" not in row and f">{CARDS}</a>" in row
     assert "data-foms-sheet-parts" not in _row(page, bare.id) and "data-foms-home-step-done" in _row(page, bare.id)
-    assert page.count("data-foms-sheet-confirm hidden") == 1 and page.count(PARTS_PIN) == 1 and page.count(REASON_CSS) == 1
+    assert page.count("data-foms-sheet-confirm hidden") == 1 and page.count(PARTS_JS) == 1 and page.count(REASON_CSS) == 1
 
 
 def test_viewers_get_no_button_no_dialog_and_no_extra_query(client, cohort):
@@ -138,12 +138,12 @@ def test_viewers_get_no_button_no_dialog_and_no_extra_query(client, cohort):
     login(client)
     set_cookies(client, PC)  # PC [고치기] 끔 = 보기만
     page = get_html(client, HOME + "?tab=steps")
-    assert "data-foms-home-step-done" not in page and "data-foms-sheet-confirm" not in page and PARTS_PIN not in page
+    assert "data-foms-home-step-done" not in page and "data-foms-sheet-confirm" not in page and PARTS_JS not in page
     assert REASON_CSS not in page
     login(client, "보기만", lead=False)  # 파트도 반장도 아닌 생산팀(태블릿) — [끝] 없음
     set_cookies(client, TABLET)
     page = get_html(client, HOME + "?tab=steps")
-    assert "data-foms-step-finish" not in page and "data-foms-sheet-confirm" not in page and PARTS_PIN not in page
+    assert "data-foms-step-finish" not in page and "data-foms-sheet-confirm" not in page and PARTS_JS not in page
 
 
 def _count(client, url: str) -> int:

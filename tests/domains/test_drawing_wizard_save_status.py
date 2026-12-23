@@ -14,6 +14,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -311,7 +312,7 @@ def test_inline_rename_enter_escape_ime_and_blur():
 
 def test_template_loads_save_status_before_wizard():
     tag = re.search(r'<script src="[^"]*js/drawing/save-status\.js[^"]*"[^>]*>', TPL)
-    assert tag and "?v=" in tag.group(0) and " defer" in tag.group(0)
+    assert tag and asset_url_call("js/drawing/save-status.js") in tag.group(0) and " defer" in tag.group(0)
     assert TPL.index("js/drawing/save-status.js") < TPL.index("js/drawing/wizard.js")
 
 

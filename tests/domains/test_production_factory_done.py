@@ -19,6 +19,7 @@ import inspect
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
+from tests.support.asset_urls import hashed_asset_ref
 import foms.api.production.orders as prod_api
 import foms.services.production.complete_order as complete_order_mod
 import foms.services.production.factory_complete as factory_complete_mod
@@ -270,17 +271,23 @@ def _sheet(client, oid: int) -> str:
     return res.get_data(as_text=True)
 
 
+def _own_chip_css(html: str) -> int:
+    """작업 시트가 스스로 부른 공장 칩 CSS 수 — 포장 묶음이 함께 부르는 몫은 뺀다."""
+    chip, packing = "css/components/foms-factory-chip.css", "css/components/foms-packing-factory.css"
+    return html.count(hashed_asset_ref(chip)) - html.count(hashed_asset_ref(packing))
+
+
 def test_work_sheet_factory_buttons(client, people):
     seed = mixed_order(3, f2=(2,))
     _all_done(seed, (0, 1), people["insp1"])
     login(client, people["boss2"])
     html = _sheet(client, seed.id)
     # 공장 이름 = 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips), 글은 그대로
-    assert f'data-foms-sheet-facline>{F1} 제작 중 · {F2} 제작 중</p>' in html and "foms-factory-chip.css?v=" in html
+    assert f'data-foms-sheet-facline>{F1} 제작 중 · {F2} 제작 중</p>' in html and _own_chip_css(html) == 1
     assert ('data-foms-sheet-factory="2" data-done="1"' in html and 'aria-disabled="true" data-foms-sheet-factory-why='
             '"2공장에 미완료가 있어요 — 재단 1장 · 조립 1장 · 검수 1장"' in html)
     assert 'data-tablet-sheet-action="production-complete"' not in html  # 1공장이 안 끝났으니 [제작 완료] 없음
-    assert "foms-production-sheet-factory.js?v=" in html
+    assert hashed_asset_ref("js/production/foms-production-sheet-factory.js") in html
     login(client, people["admin"])
     html = _sheet(client, seed.id)
     assert html.count("data-foms-sheet-factory=") == 2 and f"<b>{F1} 제작 완료</b>" in html and f"<b>{F2} 제작 완료</b>" in html
@@ -291,7 +298,7 @@ def test_work_sheet_factory_buttons(client, people):
     plain = mixed_order(2, f2=())
     html = _sheet(client, plain.id)
     assert "data-foms-sheet-factory" not in html and "foms-production-sheet-factory.js" not in html  # 한 공장 주문 그대로
-    assert "foms-fac" not in html and "foms-factory-chip.css" not in html
+    assert 'class="foms-fac' not in html and "foms-fac--" not in html and _own_chip_css(html) == 0
 
 
 def test_sheet_factory_api_reads_the_same_done_mark(client, people):

@@ -6,7 +6,7 @@
   - 옛 생산 칸반 본문 · 옆 시트 · 칸반 필터 · 변경 브리핑 창 계약은 2026-11-27 옛 보드와 함께 지웠다
     (설계서 2026-11-27-production-legacy-board-removal §6-4). 생산 쪽 싣는 곳 = 첫 화면 · 작업 시트.
   - templates/shipment/partials/dashboard_main.html : 시트 URL source + 출고 KPI 스트립.
-  - static/js/shipment/shipment-entry.js : 출고 쪽 도메인 시트 JS 를 entry CHAIN 으로 1회 로드(?v=).
+  - static/js/shipment/shipment-entry.js : 출고 쪽 도메인 시트 JS 를 진입 JS 의 목록 조각으로 1회 로드.
     (2026-10-02 전엔 dashboard_scripts.html 의 defer 태그였다 — 파샬은 이제 entry 1개만.)
   - 라우트: erp_shipment_page.erp_shipment_tablet_sheet 등록(생산 옆 시트 라우트는 없다).
 
@@ -20,19 +20,17 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import entry_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 
 DOMAIN_SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 SHIPMENT_DASHBOARD_MAIN = "templates/shipment/partials/dashboard_main.html"
 SHIPMENT_DASHBOARD_SCRIPTS = "templates/shipment/partials/dashboard_scripts.html"
-SHIPMENT_ENTRY_JS = "static/js/shipment/shipment-entry.js"
 
 CORE_MEDIA_QUERY = (
     "(min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
 )
-# ADMIN-OVERRIDE-01: tablet-domain-sheets.js 에 관리자 강제 진행 재시도가 들어가
-# 자산 핀을 올렸다. 핀 고정 계약은 새 핀을 따라간다(안 바꾼 자산의 핀은 안 올린다).
-SCRIPT_CACHEBUSTER = "?v=20261210u"  # 12-10 u: [완료 취소] 도면 고르기 · 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 s: 영어 보기 — 생산 화면 영어 계정만 물음 창 글(test_production_lang_raw_rest) · 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창 · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 · 11-27: 옛 생산 칸반 몫(필터 · 숫자 타일 · 전체 화면 · 변경 브리핑 창)을 지웠다
 
 
 def _read(rel: str) -> str:
@@ -126,17 +124,16 @@ def test_shipment_dashboard_main_has_sheet_source_and_kpis() -> None:
 
 
 def test_shipment_dashboard_scripts_wires_domain_sheets_deferred() -> None:
-    """출고 대시보드는 도메인 시트 JS 를 shipment-entry.js CHAIN 으로 ?v 붙여 1회 로드한다.
+    """출고 대시보드는 도메인 시트 JS 를 shipment-entry.js 의 목록 조각으로 1회 로드한다.
 
     파샬(dashboard_scripts.html)에는 entry(defer) 1개만 둔다 — 동적 삽입이라 렌더를 막지 않고(G1),
     셸 스왑마다 다시 실행되지 않는다(fragment-multi-script)."""
     html = _read(SHIPMENT_DASHBOARD_SCRIPTS)
-    assert "js/foms/tablet-domain-sheets.js" not in html, "도메인 시트는 entry CHAIN 이 싣는다"
+    assert "js/foms/tablet-domain-sheets.js" not in html, "도메인 시트는 진입 JS 의 목록 조각이 싣는다"
     entry_tag = _script_tag(html, "js/shipment/shipment-entry.js")
     assert "defer" in entry_tag, "출고 entry 스크립트 defer 부재(perf G1)"
-    entry = _read(SHIPMENT_ENTRY_JS)
-    assert "'/static/js/foms/tablet-domain-sheets.js" + SCRIPT_CACHEBUSTER + "'" in entry, (
-        "entry CHAIN 에 도메인 시트(?v 캐시버스터 포함)가 없다"
+    assert entry_chain("shipment-entry").count("js/foms/tablet-domain-sheets.js") == 1, (
+        "진입 JS 목록 조각에 도메인 시트가 없거나 두 번 적혀 있다"
     )
 
 

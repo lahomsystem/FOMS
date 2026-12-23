@@ -16,7 +16,6 @@ from tests.support.drawing_wizard_seed import make_wizard_erp_order as _erp_orde
 from tests.support.drawing_wizard_seed import login_drawing_admin
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-WIZARD_TPL = REPO_ROOT / "templates" / "drawing" / "wizard.html"
 WIZARD_JS = REPO_ROOT / "static" / "js" / "drawing" / "wizard.js"
 
 #: wizard.js 안에서 호출하는 채널톡 라우트(신규 라우트 신설 금지 — 이 2개뿐).
@@ -57,26 +56,6 @@ def test_room_push_button_is_edit_gated(client):
         line for line in body.splitlines() if 'id="dws-btn-room-push"' in line
     )
     assert "dws-edit-ctl" in button_line
-
-
-def test_wizard_js_asset_pin_bumped() -> None:
-    """wizard.js 내용이 바뀌었으므로 ?v= 핀을 올렸다(SW staticCacheFirst 스테일 봉합).
-
-    2026-09-11: 자동저장 하이드레이션 가드(hydrated·userDirty·autosaveSuspended)를
-    넣으면서 wizard.js 가 바뀌었다 — 스테일 캐시가 옛 자동저장을 계속 돌리면
-    가드가 없는 것과 같으므로 핀을 함께 올린다.
-    """
-    tpl = WIZARD_TPL.read_text(encoding="utf-8")
-
-    assert "js/drawing/wizard.js') }}?v=20260911a" not in tpl
-    assert "js/drawing/wizard.js') }}?v=20261024a" not in tpl   # 2026-10-25 사용성 평가 수정으로 다시 올림
-    assert "js/drawing/wizard.js') }}?v=20261025a" not in tpl   # 2026-10-25 실화면 QA 뒤 고침으로 한 번 더 올림
-    assert "js/drawing/wizard.js') }}?v=20261025b" not in tpl   # 2026-10-25 검수 뒤 마지막 고침으로 한 번 더 올림
-    assert "js/drawing/wizard.js') }}?v=20261027f" not in tpl   # 2026-10-28 주 그림 크게 · 손으로 옮기면 나머지 다시 배치
-    assert "js/drawing/wizard.js') }}?v=20261028a" not in tpl   # 2026-10-28 줄여 그린 그림 고운 필터(image-smooth.js)
-    assert "js/drawing/wizard.js') }}?v=20261029b" not in tpl   # 2026-10-30 베니시모 발주사 로고
-    assert "js/drawing/wizard.js') }}?v=20261103e" not in tpl   # 2026-11-05 저장 창(save-send.js) 고리
-    assert "js/drawing/wizard.js') }}?v=20261216b" in tpl
 
 
 def test_wizard_js_calls_push_manual_and_preview_with_drawing_room_kind() -> None:

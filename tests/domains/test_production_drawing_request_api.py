@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.support.asset_urls import hashed_asset_ref
 import foms.api.production.drawing_request as request_api
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
@@ -391,7 +392,7 @@ def test_board_button_only_on_own_factory_unblocked_cards_and_dialog_only_for_re
     modal = _modal(html)
     assert "어느 도면인가요?" in modal and "사진 (있으면 올려 주세요 · 3장까지)" in modal and ">요청 보내기</button>" in modal
     assert re.search(r'<input type="file" accept="image/\*" multiple hidden data-foms-no-capture data-pp-rq-file>', modal)
-    assert re.search(r'foms-production-drawing-request\.js\?v=\d{8}[a-z]" defer', html)
+    assert hashed_asset_ref("js/production/foms-production-drawing-request.js") + '" defer' in html
     login(client, who.lead)
     assert _post(client, seed.id, [0], seed=seed).status_code == 200
     blocked = _card_opts(_board(client, who.part), seed.id)

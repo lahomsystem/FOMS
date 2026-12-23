@@ -25,6 +25,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, PartnerOrg, ProductionPartMark, User
+from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -149,11 +150,10 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
     ids_all = re.findall(r'\sid="([^"]+)"', html)
     assert len(ids_all) == len(set(ids_all)), [i for i in set(ids_all) if ids_all.count(i) > 1]
     assert _MONEY not in html and "4812300" not in html
-    # 쓰기 JS · 보기 JS · CSS 핀
-    assert "foms-production-parts.js') }}" not in html  # (렌더 결과에는 Jinja 가 없다 — 아래가 진짜 단언)
-    assert re.search(r"js/production/foms-production-parts\.js\?v=\d{8}[a-z]+\"", html)
-    assert re.search(r"js/production/foms-production-parts-viewer\.js\?v=\d{8}[a-z]\"", html)
-    assert re.search(r"css/contexts/production/parts\.css\?v=\d{8}[a-z]\"", html)
+    # 쓰기 JS · 보기 JS · CSS 는 내용으로 만든 버전 주소로 실린다
+    assert hashed_asset_ref("js/production/foms-production-parts.js") + '"' in html
+    assert hashed_asset_ref("js/production/foms-production-parts-viewer.js") + '"' in html
+    assert hashed_asset_ref("css/contexts/production/parts.css") + '"' in html
 
 
 def test_other_part_has_no_basic_and_no_other_part_buttons(client, cohort):
@@ -317,17 +317,14 @@ def test_parts_css_fonts_tokens_and_no_achromatic_badges():
         assert "style=" not in src and "<script" not in src and "onclick" not in src
 
 
-def test_home_template_pins_parts_assets():
-    # 전체 페이지(home.html)와 셸 조각(home_fragment.html)이 같은 두 조각을 싣는다 — 핀은 한 곳
-    tpl = "".join((ROOT / f"templates/production/partials/home_{name}.html").read_text(encoding="utf-8")
-                  for name in ("styles", "scripts"))
+def test_home_template_loads_parts_assets():
+    tpl = "".join((TPL_DIR / f"home_{name}.html").read_text(encoding="utf-8") for name in ("styles", "scripts"))
     for rel in ("templates/production/home.html", "templates/production/partials/home_fragment.html"):
         text = (ROOT / rel).read_text(encoding="utf-8")
-        assert "home_styles.html" in text and "home_scripts.html" in text and "home_body.html" in text, rel
-    assert re.search(r"css/contexts/production/parts\.css'\) \}\}\?v=\d{8}[a-z]", tpl)
-    assert re.search(r"js/production/foms-production-parts-viewer\.js'\) \}\}\?v=\d{8}[a-z]\" defer", tpl)
-    assert re.search(r"js/production/foms-production-parts\.js'\) \}\}\?v=\d{8}[a-z]+\" defer", tpl)
-    assert re.search(r"js/production/foms-production-parts-sync\.js'\) \}\}\?v=\d{8}[a-z]\" defer", tpl)
+        assert all(f"home_{name}.html" in text for name in ("styles", "scripts", "body")), rel
+    assert asset_url_call("css/contexts/production/parts.css") in tpl
+    for name in ("parts-viewer", "parts", "parts-sync"):
+        assert asset_url_call(f"js/production/foms-production-{name}.js") + '" defer' in tpl, name
 
 
 # --------------------------------------------------------------------------- #

@@ -25,6 +25,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.erp_display import get_today_kst
 from models import Order, OrderScheduleDate, User
+from tests.support.asset_urls import css_bundle, entry_chain, hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN_SHEETS_JS = ROOT / "static/js/foms/tablet-domain-sheets.js"
@@ -130,7 +131,7 @@ def test_drawer_as_row_has_as_info_and_lazy_as_tab_log(client) -> None:
     assert f'data-ship-as-log-url="/erp/as/timeline/{order.id}?readonly=1"' in html
     assert "AS 기록을 불러오는 중이에요" in html
     assert f'href="/erp/as?focus_order={order.id}" data-foms-erp-no-shell="1">AS 탭에서 열기</a>' in html
-    assert "foms-as-round-chart.css') }}" not in html and "foms-as-round-chart.css?v=20261216a" in html
+    assert "foms-as-round-chart.css') }}" not in html and hashed_asset_ref("css/components/foms-as-round-chart.css") in html
     assert "아직 없음" in html  # 시공자 없음
     assert PRICE not in html
 
@@ -230,13 +231,10 @@ def test_ship_sheet_js_contract() -> None:
     assert len(js.splitlines()) < 150
 
 
-@pytest.mark.parametrize("path", [
-    "static/js/shipment/shipment-entry.js",
-])
-def test_entry_chain_loads_ship_sheet_js(path) -> None:
-    entry = (ROOT / path).read_text(encoding="utf-8")
-    assert "'/static/js/shipment/tablet-ship-sheet.js?v=20261111a'" in entry
-    assert "'/static/js/foms/tablet-domain-sheets.js?v=20261210u'" in entry
+def test_entry_chain_loads_ship_sheet_js() -> None:
+    chain = entry_chain("shipment-entry")
+    assert "js/shipment/tablet-ship-sheet.js" in chain
+    assert "js/foms/tablet-domain-sheets.js" in chain
 
 
 # --------------------------------------------------------------------------- #
@@ -268,5 +266,4 @@ def test_as_log_font_floor_scoped_to_drawer() -> None:
     assert ".foms-ship-sheet .foms-ship-sheet__aslog .as-rchart * {" in css
     block = css[css.index(".foms-ship-sheet .foms-ship-sheet__aslog .as-rchart * {"):]
     assert "font-size: calc(13px * var(--foms-fs, 1));" in block[:120]
-    bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    assert 'foms-tablet-landscape.css?v=20261223a' in bundle
+    assert "css/foundation/foms-tablet-landscape.css" in css_bundle("foms-tablet-bundle")

@@ -33,8 +33,6 @@ SHEET_PARTS = ROOT / "static/js/production/foms-production-sheet-parts.js"
 FAKE_DOM = ROOT / "tests/support/production_fake_dom.js"
 ONE = "/api/production/part-marks"
 HISTORY = "/api/production/part-history"
-PARTS_PIN = "20261210ev"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서 읽음(이 시험)
-WRITE_PIN = "20261203p"  # foms-production-pc-sheet-write.js — 12-02 w: 다시 받은 시트의 번호 자료도 옮겨 옴(이 시험)
 
 
 def _log_keys(html: str) -> dict | None:
@@ -173,10 +171,10 @@ def test_목록_칸에서_번호_자료를_읽고_핀을_올렸다() -> None:
     assert "data-foms-sheet-log-keys=" in sheet and "'keys': order.current_keys, 'cancel_keys': order.cancel_keys" in sheet
     assert "'keys': order.current_keys} %}" not in sheet and "cancel_keys=order.cancel_keys" not in sheet  # 손 체크 자료엔 안 싣는다
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert f"foms-production-sheet-parts.js') }}}}?v={PARTS_PIN}" in sheet
-    assert scripts.count(f"foms-production-sheet-parts.js') }}}}?v={PARTS_PIN}") == 2
+    assert f"foms-production-sheet-parts.js') }}}}" in sheet
+    assert scripts.count(f"foms-production-sheet-parts.js') }}}}") == 2
     # PC 로 연 작업 시트에서 도면 목록 창으로 쓰고 닫으면 다시 받은 시트의 번호 자료도 옮겨 온다(옛 손 체크 자료 copyAttr 와 같은 몫)
     write = (ROOT / "static/js/production/foms-production-pc-sheet-write.js").read_text(encoding="utf-8")
     assert "if (log && nlog) { copyAttr(log, nlog, 'data-foms-sheet-log-keys'); }" in write
     for text in (sheet, scripts):
-        assert f"foms-production-pc-sheet-write.js') }}}}?v={WRITE_PIN}" in text
+        assert f"foms-production-pc-sheet-write.js') }}}}" in text

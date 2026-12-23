@@ -150,15 +150,14 @@ def test_PC_보드_링크_조각과_CSS_규칙이_없다() -> None:
     assert not (ROOT / "templates/production/partials/home_pc_board_link.html").exists()
     css = _read("static/css/contexts/production/pc.css")
     assert "fpc-board" not in css
-    # 지운 규칙이 기기에 닿게 pc.css 를 싣는 두 곳 핀을 같이 올렸다
+    # 작업 시트와 첫 화면 두 곳이 모두 pc.css 를 싣는다
     for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert "pc.css') }}?v=20261210ev" in _read(rel), rel  # 12-02 w: 엣지 창 색 이름표(test_production_pc_edge_color_1202)
+        assert "pc.css') }}" in _read(rel), rel  # 12-02 w: 엣지 창 색 이름표(test_production_pc_edge_color_1202)
 
 
 def test_셸_JS에_옛_보드_하위_조각이_없다() -> None:
     js = _read("static/js/runtime/erp-shell.js")
     assert "LEGACY_SWAP_PATHS" not in js and OLD_BOARD_PATH not in js
-    assert "js/runtime/erp-shell.js') }}?v=20261219a" in _read("templates/partials/shared/layout_scripts.html")
 
 
 def test_협력사_거르기_목록_둘에_옛_보드가_없고_서로_같다() -> None:

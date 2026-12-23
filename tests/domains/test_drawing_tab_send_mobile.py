@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from foms.services.orders.drawing_customer_send import BAR_KEYS, empty_customer_send_view
+from tests.support.asset_urls import hashed_asset_ref
 from tests.support.drawing_mobile_handoff_page import (
     assert_sheet_names_only_its_own_buttons,
     bar_items as _bar,
@@ -382,7 +383,7 @@ def test_mobile_cancel_transfer_opens_warning_sheet_when_sent(client, monkeypatc
     assert sheet.select_one('[data-bs-dismiss="modal"]') is not None
     scripts = [s for s in handoff.select("script[src]") if "drawing-cancel-warn-mobile.js" in s["src"]]
     assert len(scripts) == 1 and scripts[0].has_attr("defer")
-    assert "?v=20261001a" in scripts[0]["src"]
+    assert scripts[0]["src"].endswith(hashed_asset_ref("js/foms/drawing-cancel-warn-mobile.js"))
 
 
 def test_mobile_cancel_transfer_without_warning_keeps_proxy(client, monkeypatch):

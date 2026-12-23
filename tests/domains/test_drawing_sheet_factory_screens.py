@@ -34,6 +34,7 @@ from foms.services.orders.drawing_factory_view import (
 from foms.services.production_change_alerts import SHEET_FACTORY_CHANGE_EVENT, collect_production_change_alerts
 from foms.web.drawing import wizard as wizard_route
 from models import Order, ProductionPartMark, SecurityLog, User
+from tests.support.asset_urls import css_bundle
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -270,8 +271,9 @@ def test_css_fonts_scale_and_factory_two_is_not_grey():
     sizes = re.findall(r"font-size:\s*([^;]+);", CSS)
     assert sizes and all(re.fullmatch(r"calc\(\d+px \* var\(--foms-fs, 1\)\)", s.strip()) for s in sizes), sizes
     rules = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
-    # 공장 색 · 칩 모양은 공장 칩 한 곳(@import components/foms-factory-chip.css, 2026-11-24 식별성) — 이 파일에 공장 색 값이 없다
-    assert rules.lstrip().startswith('@import url("../../components/foms-factory-chip.css?v=')
+    # 공장 색 · 칩 모양은 공장 칩 한 곳(묶음이 components/foms-factory-chip.css 를 먼저 싣는다, 2026-11-24 식별성) — 이 파일에 공장 색 값이 없다
+    assert css_bundle("sheet-factory") == ["css/components/foms-factory-chip.css", "css/contexts/drawing/sheet-factory.css"]
+    assert "@import" not in rules  # 칩 파일을 또 부르면 주소가 갈려 두 번 받는다
     assert not re.search(r"--dsf-fac[\w-]*\s*:", rules) and "#0f6b63" not in rules and "#0d9488" not in rules
     tab = re.search(r"\.dws-tab\.dws-tab-has-fac::before \{([^}]*)\}", rules).group(1)
     assert 'content: "2공장";' in tab  # 탭 표시 = 글 노드 아님(::before 만 칩 모양을 같은 값으로 그린다)

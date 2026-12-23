@@ -17,6 +17,7 @@ from db import db_session
 from models import Order, User
 from tests.domains.test_erp_order_draft_wizard import _login as _wizard_login
 from tests.domains.test_erp_order_draft_wizard import wizard_enabled  # noqa: F401 — fixture
+from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 PC_JS = ROOT / "static/js/orders/erp-same-customer-notice.js"
@@ -26,7 +27,6 @@ ERP_JS_PARTIAL = ROOT / "templates/orders/partials/erp_order_js.html"
 STEP4 = ROOT / "templates/orders/wizard/step4_confirm.html"
 SHELL = ROOT / "templates/orders/wizard/wizard_shell.html"
 WIZARD_CSS = ROOT / "static/css/components/foms-wizard.css"
-PIN = "20261223a"
 PC_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130"}
 LOOKUP_URL = 'data-lookup-url="/api/orders/open-for-customer"'
 ADDRESS = "합성시 시험대로10길 20 2505동 1103호"
@@ -149,15 +149,11 @@ def test_wizard_slot_is_the_first_thing_under_the_step4_subtitle():
     assert "style=" not in slot
 
 
-def test_wizard_shell_pins_css_and_loads_the_script():
+def test_wizard_shell_loads_the_css_and_the_script():
     shell = _read(SHELL)
-    tag = (
-        "<script src=\"{{ url_for('static', filename='js/foms/wizard-same-customer.js') }}?v="
-        + PIN
-        + '" defer></script>'
-    )
+    tag = "<script src=\"{{ asset_url('js/foms/wizard-same-customer.js') }}\" defer></script>"
 
-    assert "css/components/foms-wizard.css') }}?v=" + PIN in shell, "CSS 를 고쳤으면 핀을 올린다"
+    assert asset_url_call("css/components/foms-wizard.css") in shell
     assert shell.count(tag) == 1
     assert shell.index("js/foms/wizard.js") < shell.index(tag)
 
@@ -179,7 +175,7 @@ def test_wizard_page_renders_the_slot(client, app, wizard_enabled):  # noqa: F81
 
     slot = _slot(html, "foms-wizard-same-customer")
     assert LOOKUP_URL in slot
-    assert "js/foms/wizard-same-customer.js?v=" + PIN in html
+    assert hashed_asset_ref("js/foms/wizard-same-customer.js") in html
 
 
 # --------------------------------------------------------------------------- #

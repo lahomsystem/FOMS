@@ -18,6 +18,7 @@ import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
 from models import Order
 from functools import partial
+from tests.support.asset_urls import entry_chain
 from tests.support.users import create_user
 
 SALES = "영업M5"
@@ -183,8 +184,7 @@ def test_screens_block_too_many_revision_files_before_upload():
         assert guard < body.index("uploadRevisionGatewayFiles("), marker
     pc_change = _function_body(pc, "window.handleRevisionFilesChange")
     assert "MAX_REVISION_FILES" in pc_change[:600]
-    entry = (root / "static/js/orders/erp-dashboard-entry.js").read_text(encoding="utf-8")
-    assert "erp-dashboard-drawing.js?v=20261216d" in entry
+    assert "js/orders/dashboard/erp-dashboard-drawing.js" in entry_chain("erp-dashboard-entry")
 
 
 def test_valid_gateway_key_is_saved_with_server_built_urls(client, quiet):

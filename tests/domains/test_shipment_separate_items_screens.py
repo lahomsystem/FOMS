@@ -6,7 +6,7 @@
   2026-12-04-per-item-installer §8.4 · 답 1). 어제 켜 둔 표시는 그 품목에 별도 이름이 든 것으로 옮겨 읽어(§5.2 읽기 규칙 3)
   제목 "품목 2개 · 자수 16.0 (우리 9.0 · 별도 7.0)" · 아래 "남은 자수에서 빼는 자수: 9.0자 (우리 품목만)" · 품목마다 시공자가 나온다.
 - [이미지 저장] 그림: 안내 글('품목 나누기 필요' · '설정에 없는 이름')에 빼는 표식(data-ship-img-skip), 종류 배지는 그대로.
-- 새 JS 300줄 아래 · 출고 CHAIN 에 핀을 붙여 싣는다.
+- 새 JS 300줄 아래 · 출고 엔트리 목록(js_chains/shipment-entry.html)에 넣어 싣는다.
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.support.asset_urls import entry_chain
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,7 +34,6 @@ SEP_JS = ROOT / "static/js/shipment/tablet-ship-assign-sep.js"
 ITEMS_JS = ROOT / "static/js/shipment/ship-item-workers.js"
 ASSIGN_JS = ROOT / "static/js/shipment/tablet-ship-assign.js"
 PC_SHEET_JS = ROOT / "static/js/shipment/pc-ship-sheet.js"
-ENTRY_JS = ROOT / "static/js/shipment/shipment-entry.js"
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 _seq = itertools.count(1)
 UID_OUR = "00000000-0000-4000-8000-0000000000a1"
@@ -240,12 +240,9 @@ def test_new_js_files_stay_small_and_follow_js_rules() -> None:
     assert "FomsShipAssignSep.order(names, people)" in ASSIGN_JS.read_text(encoding="utf-8")
 
 
-def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
-    entry = ENTRY_JS.read_text(encoding="utf-8")
-    pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
-    assert pins["tablet-ship-assign-sep.js"] == "20261204a" and pins["tablet-ship-assign.js"] == "20261223a"
-    assert pins["pc-ship-sheet.js"] == "20261204a"  # 12-04: 세부 창 켜기 걷어냄(제품별 시공자 §8.4)
-    assert "ship-sep-items.js" not in pins
-    assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
-    scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261223c" in scripts and "SHIP_JS_V = '20261223b'" in entry
+def test_entry_chain_loads_new_files_in_order():
+    chain = entry_chain("shipment-entry")
+    assert chain.index("js/shipment/tablet-ship-assign-sep.js") < chain.index("js/shipment/tablet-ship-assign.js")
+    assert "js/shipment/pc-ship-sheet.js" in chain
+    # 12-04: 세부 창 켜기 걷어냄(제품별 시공자 §8.4 — 묶음마다 창이 대신)
+    assert "js/shipment/ship-sep-items.js" not in chain

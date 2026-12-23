@@ -26,6 +26,7 @@ from foms.services.measurement.visit_check import build_measurement_glance_group
 
 from db import db_session
 from models import Order, OrderAttachment, OrderScheduleDate
+from tests.support.asset_urls import entry_chain
 from tests.domains.test_measurement_mobile_glance import (
     _get,
     _glance,
@@ -41,7 +42,6 @@ TABS_JS = "static/js/measurement/mobile-glance-tabs.js"
 SHEET_JS = "static/js/measurement/mobile-glance-sheet.js"
 PARTS_JS = "static/js/measurement/mobile-glance-sheet-parts.js"
 GLANCE_JS = "static/js/measurement/mobile-glance.js"
-ENTRY_JS = "static/js/measurement/measurement-entry.js"
 MOBILE_JS = "static/js/measurement/mobile.js"
 QUEST_JS = "static/js/foms/erp-quest-approve.js"
 LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
@@ -304,7 +304,7 @@ def test_quest_approve_announces_before_restore_scroll():
     body = js.split("function restorePlace()", 1)[1].split("\n  }\n", 1)[0]
     assert body.index("announceRestore(saved)") < body.index("card.scrollIntoView")
     assert js.count("dispatchEvent(") == 1
-    assert "erp-quest-approve.js') }}?v=20260930b" in _read(LAYOUT_SCRIPTS)
+    assert "erp-quest-approve.js') }}" in _read(LAYOUT_SCRIPTS)
 
 
 def test_erp_shell_popstate_skips_overlay_entries():
@@ -316,7 +316,6 @@ def test_erp_shell_popstate_skips_overlay_entries():
     js = _read(ERP_SHELL_JS)
     handler = js.split("window.addEventListener('popstate', function (e) {", 1)[1].split("\n  });", 1)[0]
     assert handler.index("shouldKeepOnPop(e && e.state)") < handler.index("navigateByShell(url, { fromPopState: true })")
-    assert "js/runtime/erp-shell.js') }}?v=20261219a" in _read(LAYOUT_SCRIPTS)
 
 
 def test_sheet_parts_js_contract():
@@ -338,9 +337,10 @@ def test_sheet_parts_js_contract():
     assert _missing(js, required) == []
     assert "await" not in js and "innerHTML" not in js and "jQuery" not in js
     assert len(js.splitlines()) < 300
-    entry = _read(ENTRY_JS)
-    assert (entry.index("mobile-glance-tabs.js") < entry.index("mobile-glance-sheet-parts.js")
-            < entry.index("mobile-glance-sheet.js?"))
+    chain = entry_chain("measurement-entry")
+    parts = chain.index("js/measurement/mobile-glance-sheet-parts.js")
+    assert chain.index("js/measurement/mobile-glance-tabs.js") < parts
+    assert parts < chain.index("js/measurement/mobile-glance-sheet.js")
 
 
 def test_review_fixes_in_js():

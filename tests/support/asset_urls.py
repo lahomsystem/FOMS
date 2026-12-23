@@ -1,9 +1,13 @@
-"""내용 해시 자산 URL(``asset_url``) 시범 전환 뒤 기존 시험이 쓰는 기대값 계산기.
+"""화면 파일 주소(``asset_url``)를 확인하는 시험이 함께 쓰는 도우미.
 
-``templates/orders/partials/erp_order_js.html`` 의 css/js 37개는 손 날짜 핀(``?v=20260929a``)
-대신 ``{{ asset_url('…') }}`` 를 쓴다(계획 ``docs/plans/2026-09-29-asset-content-hash-url-plan.md``).
-그래서 그 파일의 자산을 글자로 고정하던 시험은 "날짜 핀" 대신 "도우미 호출"과
-"실제 파일 내용 해시 URL" 을 단언한다.
+템플릿은 css · js 를 ``{{ asset_url('js/….js') }}`` 로 부르고, 서버가 파일 내용에서 버전을 만들어
+``/static/js/….js?v=<sha256 앞 12자리>`` 로 내보낸다(설계서
+``docs/specs/2026-12-23-asset-url-auto_SPEC.md``). 그래서 시험에는 날짜 번호를 적지 않는다.
+
+- 템플릿 원문을 볼 때: ``asset_url_call`` (한 번 부르는 글자) · ``asset_calls`` (부르는 차례)
+- 그려진 HTML 을 볼 때: ``hashed_asset_ref`` (파일 내용에서 나온 주소)
+- 화면을 옮길 때 진입 JS 가 차례대로 싣는 목록: ``entry_chain``
+- 여러 CSS 를 묶어 부르는 조각: ``css_bundle`` · ``css_bundle_text``
 
 기대값은 **구현(foms/services/asset_urls.py)을 거치지 않고** hashlib 로 여기서 직접 계산한다 —
 구현이 틀리면 시험이 따라 틀리는 순환을 막는다.
@@ -12,16 +16,25 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_ROOT = REPO_ROOT / "static"
+TEMPLATE_ROOT = REPO_ROOT / "templates"
 
-#: asset_url 시범 파일(이 파일의 css/js 만 날짜 핀이 없다).
+#: 2026-09-29 에 가장 먼저 asset_url 로 바꾼 파일.
 ASSET_URL_PILOT_TEMPLATE = "templates/orders/partials/erp_order_js.html"
 
 #: 계획서가 고정한 버전 길이(sha256 16진 앞 12자리).
 ASSET_HASH_LENGTH = 12
+
+#: 진입 JS 가 싣는 파일 목록 · CSS 묶음 조각이 있는 자리(목록의 정본).
+JS_CHAIN_DIR = TEMPLATE_ROOT / "partials" / "shared" / "js_chains"
+CSS_BUNDLE_DIR = TEMPLATE_ROOT / "partials" / "shared" / "css_bundles"
+
+_JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
+_ASSET_CALL_RE = re.compile(r"asset_url\(\s*['\"]([^'\"]+)['\"]\s*\)")
 
 
 def expected_asset_version(rel_path: str) -> str:
@@ -36,5 +49,40 @@ def hashed_asset_ref(rel_path: str) -> str:
 
 
 def asset_url_call(rel_path: str) -> str:
-    """시범 템플릿 원문에 있어야 하는 ``{{ asset_url('<rel_path>') }}`` 호출 글자."""
+    """템플릿 원문에 있어야 하는 ``{{ asset_url('<rel_path>') }}`` 호출 글자."""
     return "{{ asset_url('%s') }}" % rel_path
+
+
+def strip_jinja_comments(source: str) -> str:
+    """``{# … #}`` 설명을 지운 템플릿 원문(설명 속 파일 이름을 부른 것으로 세지 않게)."""
+    return _JINJA_COMMENT_RE.sub("", source)
+
+
+def asset_calls(source: str) -> list[str]:
+    """템플릿 원문이 ``asset_url`` 로 부르는 파일 경로를 적힌 차례대로 돌려준다."""
+    return _ASSET_CALL_RE.findall(strip_jinja_comments(source))
+
+
+def entry_chain(name: str) -> list[str]:
+    """진입 JS 하나가 차례대로 싣는 파일 경로.
+
+    ``name`` 은 진입 JS 이름이다: ``"erp-dashboard-entry"`` · ``"measurement-entry"`` ·
+    ``"shipment-entry"``. 목록이 비어 있으면 시험이 아무것도 안 보고 통과하게 되므로 바로 멈춘다.
+    """
+    return _calls_in(JS_CHAIN_DIR / f"{name}.html")
+
+
+def css_bundle(name: str) -> list[str]:
+    """CSS 묶음 조각 하나가 차례대로 부르는 파일 경로(위에서 아래가 곧 CSS 우선순위다)."""
+    return _calls_in(CSS_BUNDLE_DIR / f"{name}.html")
+
+
+def css_bundle_text(name: str) -> str:
+    """CSS 묶음이 부르는 파일들의 내용을 부르는 차례대로 이어 붙인 글."""
+    return "\n".join((STATIC_ROOT / rel).read_text(encoding="utf-8") for rel in css_bundle(name))
+
+
+def _calls_in(path: Path) -> list[str]:
+    calls = asset_calls(path.read_text(encoding="utf-8"))
+    assert calls, f"{path.relative_to(REPO_ROOT).as_posix()}: asset_url 로 부르는 파일이 하나도 없다"
+    return calls

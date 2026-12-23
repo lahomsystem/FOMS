@@ -15,6 +15,7 @@ import re
 from itertools import combinations
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -230,6 +231,6 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     assert "min-height: 48px;" in re.search(r"\n\.fph-sd \{([^}]*)\}", home).group(1)
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261223a"), ("parts.css", "20261223d"), ("pc.css", "20261210ev")):  # home · parts 11-29 q: D6 ⑥ 꺾임
-        assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name
-    assert "css/contexts/production/sheet.css') }}?v=20261222asl" in sheet and "css/contexts/production/pc.css') }}?v=20261210ev" in sheet
+    for name in ("home.css", "parts.css", "pc.css"):
+        assert asset_url_call(f"css/contexts/production/{name}") in styles, name
+    assert asset_url_call("css/contexts/production/sheet.css") in sheet and asset_url_call("css/contexts/production/pc.css") in sheet

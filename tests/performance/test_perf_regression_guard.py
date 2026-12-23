@@ -21,6 +21,8 @@ import re
 import sys
 from pathlib import Path
 
+from tests.support.asset_urls import asset_calls
+
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
 SW_FILE = ROOT / "static" / "sw.js"
@@ -49,9 +51,9 @@ def _script_key(tag: str, src: str) -> str:
     if src.startswith("http://") or src.startswith("https://"):
         last = src.split("?")[0].rstrip("/").split("/")[-1]
         return "cdn:" + last
-    fn = _FILENAME.search(tag)
-    if fn:
-        return fn.group(1).split("?")[0].split("/")[-1]
+    files = asset_calls(src) or _FILENAME.findall(src)
+    if files:
+        return files[0].split("?")[0].split("/")[-1]
     ep = _URLFOR_ENDPOINT.search(tag)
     if ep and "filename" not in tag:
         return "endpoint:" + ep.group(1)
@@ -111,6 +113,19 @@ def _load_perf_scan_module():
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def test_script_key_reads_every_way_a_template_names_a_file() -> None:
+    """허용 목록은 파일 이름으로 견준다. 파일을 어떻게 부르든 이름만 남아야 한다."""
+    tags = {
+        """<script src="{{ asset_url('js/foms/search.js') }}">""": "search.js",
+        """<script src="{{ url_for('static', filename='vendor/three.min.js') }}">""": "three.min.js",
+        """<script src="{{ url_for('auth.login') }}">""": "endpoint:auth.login",
+        """<script src="https://cdn.example.com/lib.js?x=1">""": "cdn:lib.js",
+    }
+    for tag, key in tags.items():
+        match = _SCRIPT_TAG.search(tag)
+        assert match and _script_key(tag, match.group(2)) == key
 
 
 def test_no_new_render_blocking_scripts() -> None:

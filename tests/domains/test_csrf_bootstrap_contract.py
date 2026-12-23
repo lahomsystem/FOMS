@@ -14,6 +14,8 @@ import json
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_calls
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = REPO_ROOT / "templates"
 CSRF_PARTIAL = TEMPLATES_DIR / "partials" / "shared" / "csrf_bootstrap.html"
@@ -27,7 +29,7 @@ _MUTATION_RE = re.compile(
     re.IGNORECASE,
 )
 
-#: standalone 문서가 싣는 로컬 정적 스크립트 경로(``url_for('static', filename='...')``).
+#: ``url_for('static', filename='...')`` 로 싣는 스크립트 경로. ``asset_url`` 로 싣는 것은 asset_calls 가 읽는다.
 _STATIC_SRC_RE = re.compile(
     r"""url_for\(\s*['"]static['"]\s*,\s*filename\s*=\s*['"]([^'"]+\.js)['"]"""
 )
@@ -76,17 +78,22 @@ def test_map_view_standalone_document_includes_csrf_partial() -> None:
     )
 
 
+def _local_scripts(body: str) -> list[str]:
+    """문서가 싣는 로컬 정적 JS 경로(적힌 차례대로)."""
+    return [rel for rel in asset_calls(body) if rel.endswith(".js")] + _STATIC_SRC_RE.findall(body)
+
+
 def _mutates(body: str) -> bool:
     """템플릿 본문 또는 그 템플릿이 싣는 로컬 정적 JS 가 mutation 을 쏘는가.
 
     2026-09-08 사고: 도면 마법사(standalone)는 mutation 이 전부 외부
     ``static/js/drawing/wizard.js`` 에 있어 인라인만 보던 이 게이트를 통과했고,
     저장·이미지 업로드·실측 사진 삽입이 403 invalid_csrf_token 으로 막혀 있었다.
-    그래서 ``<script src=url_for('static', ...)>`` 로 실리는 파일까지 따라 본다.
+    그래서 ``<script src>`` 로 실리는 파일까지 따라 본다(:func:`_local_scripts`).
     """
     if _MUTATION_RE.search(body):
         return True
-    for rel in _STATIC_SRC_RE.findall(body):
+    for rel in _local_scripts(body):
         asset = REPO_ROOT / "static" / rel
         if asset.is_file() and _MUTATION_RE.search(_read(asset)):
             return True
@@ -147,6 +154,9 @@ def test_drawing_wizard_standalone_document_includes_csrf_partial() -> None:
         "wizard.html 에 csrf_bootstrap.html include 가 없다 — "
         "도면 마법사의 모든 mutation 이 403 invalid_csrf_token 이 된다"
     )
+    # 이 화면의 저장은 바깥 JS 에만 있다. 싣는 파일을 못 읽으면 위 전수 검사가 아무것도 못 보고 통과한다.
+    assert "js/drawing/wizard.js" in _local_scripts(body)
+    assert _mutates(body)
 
 
 def test_allowlisted_standalone_wam_mutates_only_exempt_telemetry() -> None:
@@ -163,7 +173,7 @@ def test_allowlisted_standalone_wam_mutates_only_exempt_telemetry() -> None:
     assert telemetry["mode"] == "exempt"
 
     mutating_files = []
-    for rel in _STATIC_SRC_RE.findall(_read(TEMPLATES_DIR / "channel" / "wam" / "layout.html")):
+    for rel in _local_scripts(_read(TEMPLATES_DIR / "channel" / "wam" / "layout.html")):
         asset = REPO_ROOT / "static" / rel
         if asset.is_file() and _MUTATION_RE.search(_read(asset)):
             mutating_files.append(rel)

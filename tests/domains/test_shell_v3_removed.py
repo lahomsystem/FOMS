@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from functools import partial
+from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +32,7 @@ MOBILE_UA = (
 )
 
 V2_CRITICAL_CSS = 'id="foms-mobile-v2-critical-css"'
-V2_SURFACES_CSS = "css/foundation/foms-mobile-surfaces.css"
+V2_SURFACES_CSS = css_bundle("foms-mobile-surfaces")  # v2 CSS 묶음이 부르는 파일
 V2_DRAWER = 'id="erp-mobile-menu-drawer"'
 
 # 옛 v3 셸이 남기던 흔적들 — 응답 어디에도 있으면 안 된다.
@@ -88,7 +89,7 @@ def test_v3_쿠키와_v3_코호트가_있어도_v2_셸과_서랍을_받는다(cl
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert V2_CRITICAL_CSS in body
-    assert V2_SURFACES_CSS in body
+    assert [rel for rel in V2_SURFACES_CSS if hashed_asset_ref(rel) not in body] == []
     assert V2_DRAWER in body
     assert 'class="erp-mobile-shell-header' in body
     _assert_no_v3(body, "/erp/dashboard")
@@ -142,7 +143,7 @@ def test_AS_대시보드_v2_조각은_v2_CSS_번들과_함께_온다(client, mon
 
     assert response.status_code == 200
     body = response.get_data(as_text=True)
-    assert V2_SURFACES_CSS in body
+    assert [rel for rel in V2_SURFACES_CSS if hashed_asset_ref(rel) not in body] == []
     assert V2_CRITICAL_CSS in body
     _assert_no_v3(body, "/erp/as")
 

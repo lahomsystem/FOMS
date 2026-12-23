@@ -1,7 +1,7 @@
 """도면 작업실 "요청 · 알림" 서랍 화면(설계서 2026-12-20-drawing-request-drawer §2 · §6 · §10).
 
 A. 렌더 — 스위치 켬 + 도면팀 · 관리자면 목록 · 상세 두 화면에 서랍 뿌리가 붙는다. 스위치 끔 · 영업은 붙지 않는다(음성 대조).
-B. 자산 — 핀 · font-size 는 전부 calc(Npx * var(--foms-fs, 1)) · 인라인 style 없음 · JS 각 300줄 안 · node --check.
+B. 자산 — asset_url 로 싣기 · font-size 는 전부 calc(Npx * var(--foms-fs, 1)) · 인라인 style 없음 · JS 각 300줄 안 · node --check.
 C. node — 정렬 · 묶음(긴급 → 시공일 지남 → 시공일별 → 미정) · 숫자 · D-day 글 · 카드 글(AS 딱지 · 펜 · sub).
 """
 from __future__ import annotations
@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from foms.services.drawing import request_drawer
+from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from tests.support.drawing_fix_transfer_seed import login, make_order, make_user
 from tests.support.js_source_helpers import node_eval
 
@@ -22,8 +23,6 @@ PARTIAL = ROOT / "templates" / "drawing" / "partials" / "workbench_request_drawe
 CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-drawer.css"
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
-PIN = "?v=20261221d"
-CSS_PIN = "?v=20261221d"  # 재시공 출처 색을 더한 판(12-21)
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
@@ -46,8 +45,9 @@ def test_drawer_on_for_drawing_team_and_admin(client, monkeypatch, who):
     for path in ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}"):
         html = _html(client, user, path, monkeypatch, switch=True)
         assert html.count("data-dwrd-root") == 1, path
-        assert f"workbench-request-drawer.css{CSS_PIN}" in html and f"workbench-request-drawer.js{PIN}" in html
-        assert f"workbench-request-drawer-live.js{PIN}" in html
+        for rel in ("css/contexts/drawing/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
+                    "js/drawing/workbench-request-drawer-live.js"):
+            assert hashed_asset_ref(rel) in html, (path, rel)
 
 
 def test_drawer_off_when_switch_off_or_sales(client, monkeypatch):
@@ -64,11 +64,11 @@ def test_drawer_off_when_switch_off_or_sales(client, monkeypatch):
 
 
 # --------------------------------------------------------------------------- B. 자산
-def test_partial_pins_and_no_inline_style():
+def test_partial_assets_and_no_inline_style():
     src = PARTIAL.read_text(encoding="utf-8")
-    assert f"css/contexts/drawing/workbench-request-drawer.css') }}}}{CSS_PIN}" in src
+    assert asset_url_call("css/contexts/drawing/workbench-request-drawer.css") in src
     for name in ("js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js"):
-        assert f"{name}') }}}}{PIN}" in src, name
+        assert asset_url_call(name) in src, name
     assert not re.search(r"\sstyle\s*=", src)
     for js in (JS, LIVE):
         text = js.read_text(encoding="utf-8")

@@ -21,6 +21,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -262,7 +263,7 @@ out.same = C.arrangeText('button', { n: 0, any: false }, { g: { fixed: {} }, sta
         assert "'위 띠형'" not in src and "'왼쪽 기둥형'" not in src and "오른쪽 [고정" not in src, name   # 화면 글(따옴표 글자)
 
 
-def test_templates_css_tools_sticky_banner_and_pins():
+def test_templates_css_tools_sticky_banner_and_scripts():
     right = RIGHT.replace("\r\n", "\n")
     assert '<h3 class="dws-v2-section-title">틀 고르기</h3>' in right and "틀 후보" not in right
     toggle = right.index('id="dws-v2-detail-toggle"')
@@ -273,9 +274,9 @@ def test_templates_css_tools_sticky_banner_and_pins():
     assert ('<button type="button" class="dws-btn dws-v2-uiback" data-dws-ui-switch="v1" '
             'title="예전 화면(V1)으로 돌아가요 · 고치던 것은 저장돼요">예전 화면</button>') in v2_block
     assert '<button type="button" class="dws-menu-item" data-v2-for="dws-v2-unpin" hidden>고정 풀고 모두 다시</button>' in v2_block
-    assert "css/contexts/drawing/wizard-v2.css') }}?v=20261103a" in TPL                  # 10-28 알림 띠 탭 줄 · 내 문구 단추
-    for asset, v in (("js/drawing/v2-plan.js", "11-03a"), ("js/drawing/v2-right.js", "10-28e"), ("js/drawing/v2-chrome.js", "10-28e"), ("js/drawing/v2-shell.js", "11-03b")):
-        assert f"{asset}') }}}}?v=2026{v.replace('-', '')}" in TPL, asset                               # 10-28 빈자리 채우기 · 글자 고정 · 10-29 그림 뜬 뒤 기준
+    assert "css/contexts/drawing/wizard-v2.css') }}" in TPL                  # 10-28 알림 띠 탭 줄 · 내 문구 단추
+    for asset in ("js/drawing/v2-plan.js", "js/drawing/v2-right.js", "js/drawing/v2-chrome.js", "js/drawing/v2-shell.js"):
+        assert asset_url_call(asset) in TPL, asset                                       # 빈자리 채우기 · 글자 고정 · 그림 뜬 뒤 기준
     assert ".dws-v2-auto .dws-appbar-center .dws-seg" not in CSS                       # 자동 배치에도 도구가 보인다
     assert ".dws-v2.dws-v2-auto #dws-btn-preset { display: none !important; }" in CSS
     banner = CSS[CSS.index(".dws-v2-banner {"):CSS.index(".dws-v2-banner[hidden]")]

@@ -2,6 +2,8 @@ from pathlib import Path
 
 from flask import Flask, render_template
 
+from tests.support.asset_urls import hashed_asset_ref
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -21,6 +23,7 @@ def build_test_app():
         static_folder=str(ROOT / "static"),
     )
     app.config["TESTING"] = True
+    app.jinja_env.globals["asset_url"] = lambda rel: "/static/" + hashed_asset_ref(rel)
     return app
 
 

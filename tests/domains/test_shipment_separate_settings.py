@@ -23,6 +23,7 @@ from foms.services.shipment_reference import (
     validate_reference_payload,
 )
 from models import SystemSetting
+from tests.support.asset_urls import hashed_asset_ref
 
 API = "/api/erp/shipment-settings"
 PAGE = "/erp/shipment-settings"
@@ -183,7 +184,7 @@ def test_settings_page_renders_the_box(auth_client) -> None:
     assert 'data-key="separate_installers"' in tab and 'style="' not in rows
     script = html.split("function collectSettings()", 1)[1]
     assert "document.getElementById('list-separate_installers')" in script and "out.separate_installers = [];" in script
-    assert "foms-shipment-worker-calendar.css') }}" not in html and "foms-shipment-worker-calendar.css?v=20261221a" in html
+    assert "foms-shipment-worker-calendar.css') }}" not in html and hashed_asset_ref("css/components/foms-shipment-worker-calendar.css") in html
 
 
 def test_settings_page_without_saved_box_renders_empty_list(auth_client) -> None:

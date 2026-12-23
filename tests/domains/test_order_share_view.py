@@ -23,6 +23,7 @@ from foms.services.datetime_kst import now_utc_naive
 from models import AccessLog, Order, OrderAttachment, OrderShareToken
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.rate_limit_test_env import reset_limiter
+from tests.support.asset_urls import asset_calls, hashed_asset_ref
 
 
 class FakeR2Storage:
@@ -332,8 +333,8 @@ def test_view_estimate_contract_number_reuses_erp_formula(client, db, r2):
     assert expected in client.get(f'/s/{token}').get_data(as_text=True)
 
 
-def test_view_estimate_has_copy_and_png_and_amount_and_asset_pins(client, db, r2):
-    """고객 조작 표면 4종 — 계좌 복사·PNG 저장·품목 금액칸·신규 자산 ?v 핀."""
+def test_view_estimate_has_copy_and_png_and_amount_and_assets(client, db, r2):
+    """고객 조작 표면 4종 — 계좌 복사·PNG 저장·품목 금액칸·신규 자산 주소."""
     import copy as _copy
     order = _mk_order(structured_data=_copy.deepcopy(_EST_SD))
     _, token = _mk_estimate_share(order)
@@ -348,9 +349,9 @@ def test_view_estimate_has_copy_and_png_and_amount_and_asset_pins(client, db, r2
     # (c) 품목표 금액 칸 — 좁은 화면에서 잘리지 않게 폭이 고정된 열.
     assert 'erp-est-col--amount' in body
     assert '금액 <span class="erp-est-th-vat">(VAT 포함)</span>' in body
-    # (d) 신규 자산 ?v 핀(캐시 무효화 — 핀 없이 배포하면 옛 스타일이 남는다).
-    assert 'css/orders/foms-share-contract.css?v=20260901a' in body
-    assert 'js/orders/share-contract.js?v=20260831c' in body
+    # (d) 신규 자산 주소(파일 내용에서 버전이 나와야 배포 뒤 옛 스타일이 남지 않는다).
+    assert hashed_asset_ref("css/orders/foms-share-contract.css") in body
+    assert hashed_asset_ref("js/orders/share-contract.js") in body
 
 
 def test_view_estimate_has_no_inline_style_or_script(client, db, r2):
@@ -442,7 +443,7 @@ def test_view_bundle_without_drawing_still_shows_estimate(client, db, r2):
 
 
 def test_view_bundle_uses_same_contract_partial(client, db, r2):
-    """계약서 본문은 사본이 아니라 같은 파셜 — 조작 표면과 자산 핀이 단독 페이지와 같다."""
+    """계약서 본문은 사본이 아니라 같은 파셜 — 조작 표면과 싣는 자산이 단독 페이지와 같다."""
     import copy as _copy
     order = _mk_order(structured_data=_copy.deepcopy(_EST_SD))
     _add_drawing_attachment(order, 'plan-bundle-form.png')
@@ -453,8 +454,8 @@ def test_view_bundle_uses_same_contract_partial(client, db, r2):
     assert 'data-share-copy-value="461-082990-04-011"' in body
     assert 'data-share-contract-save' in body
     assert 'erp-est-col--amount' in body
-    assert 'css/orders/foms-share-contract.css?v=20260901a' in body
-    assert 'js/orders/share-contract.js?v=20260831c' in body
+    assert hashed_asset_ref("css/orders/foms-share-contract.css") in body
+    assert hashed_asset_ref("js/orders/share-contract.js") in body
     assert 'window.print()' not in body
 
 
@@ -818,27 +819,30 @@ def test_view_kakao_inapp_note_only_for_kakaotalk_ua(client, db, r2):
 
 
 # ---------------------------------------------------------------------------
-# 자산 핀 · 인앱 저장 폴백 (2026-08-31)
+# 공유 페이지가 싣는 파일 · 인앱 저장 폴백 (2026-08-31)
 #
-# 공유 페이지 자산의 ``?v=`` 핀을 검사하는 테스트가 저장소에 없어서 핀이 페이지마다
-# 갈라져도 CI 가 못 잡았다(실제로 estimate 페이지만 옛 핀으로 남아 있었다). SW
-# staticCacheFirst 는 ``?v=`` 포함 URL 전체를 캐시 키로 쓰므로, 핀이 갈리면 그 페이지만
-# 옛 CSS 를 계속 서빙한다. 소스 리터럴로 고정한다.
+# 주소 버전은 ``asset_url`` 이 파일 내용에서 만든다. 여기서는 공유 페이지 3종이 저마다
+# 필요한 CSS · JS 를 한 번씩 싣는지 본다.
 # ---------------------------------------------------------------------------
 
-_SHARE_TEMPLATES = (
-    'templates/orders/share_view.html',
-    'templates/orders/share_estimate_view.html',
-    'templates/orders/share_bundle_view.html',
-)
-
-#: 공유 페이지 3종이 공유하는 자산 → 모든 페이지에서 같은 핀이어야 한다.
-_SHARED_PINNED_ASSETS = (
-    'css/orders/foms-share-view.css',
-    'css/orders/foms-share-contract.css',
-    'js/orders/share-view.js',
-    'js/orders/share-contract.js',
-)
+#: 공유 페이지마다 싣는 자산.
+_SHARE_PAGE_ASSETS = {
+    'templates/orders/share_view.html': (
+        'css/orders/foms-share-view.css',
+        'js/orders/share-view.js',
+    ),
+    'templates/orders/share_estimate_view.html': (
+        'css/orders/foms-share-view.css',
+        'css/orders/foms-share-contract.css',
+        'js/orders/share-contract.js',
+    ),
+    'templates/orders/share_bundle_view.html': (
+        'css/orders/foms-share-view.css',
+        'css/orders/foms-share-contract.css',
+        'js/orders/share-view.js',
+        'js/orders/share-contract.js',
+    ),
+}
 
 
 def _template_text(rel_path):
@@ -848,27 +852,12 @@ def _template_text(rel_path):
     return (root / rel_path).read_text(encoding='utf-8')
 
 
-def _pins_for(text, asset):
-    """템플릿 원문에서 해당 자산 링크의 ``?v=`` 핀 값들."""
-    import re
-    pattern = re.escape(asset) + r"'\s*\)\s*\}\}\?v=([0-9a-z]+)"
-    return re.findall(pattern, text)
-
-
-def test_share_pages_pin_shared_assets_to_same_version():
-    """같은 자산은 공유 페이지 3종에서 같은 ``?v=`` 핀이어야 한다."""
-    texts = {path: _template_text(path) for path in _SHARE_TEMPLATES}
-    for asset in _SHARED_PINNED_ASSETS:
-        found = {}
-        for path, text in texts.items():
-            pins = _pins_for(text, asset)
-            assert len(pins) <= 1, f'{path} 가 {asset} 를 {len(pins)}번 싣는다'
-            if pins:
-                found[path] = pins[0]
-        assert found, f'{asset} 를 싣는 공유 페이지가 하나도 없다'
-        assert len(set(found.values())) == 1, (
-            f'{asset} 핀 드리프트: {found} — SW 캐시가 페이지별로 갈린다'
-        )
+def test_share_pages_load_their_assets_once():
+    """공유 페이지 3종은 저마다 필요한 자산을 ``asset_url`` 로 한 번씩 싣는다."""
+    for path, assets in _SHARE_PAGE_ASSETS.items():
+        calls = asset_calls(_template_text(path))
+        for asset in assets:
+            assert calls.count(asset) == 1, f'{path} 가 {asset} 를 {calls.count(asset)}번 싣는다'
 
 
 def test_contract_save_prefers_dataurl_not_blob_download():

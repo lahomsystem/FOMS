@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.asset_urls import css_bundle
+
 ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED_ASSETS = (
-    "static/css/foundation/foms-mobile-surfaces.css",
+    "templates/partials/shared/css_bundles/foms-mobile-surfaces.html",
     "static/css/foundation/foms-shell.css",
     "static/css/components/foms-form-field.css",
     "static/js/foms/mobile-queue-scroll.js",
@@ -17,13 +19,14 @@ REQUIRED_ASSETS = (
 
 def test_staging_mobile_v2_assets_exist_locally() -> None:
     """P1 deploy assets must exist in repo for Railway static serving."""
-    for rel in REQUIRED_ASSETS:
+    bundled = [f"static/{rel}" for rel in css_bundle("foms-mobile-surfaces")]
+    for rel in (*REQUIRED_ASSETS, *bundled):
         path = ROOT / rel
         assert path.is_file(), f"missing asset: {rel}"
 
 
-def test_foms_mobile_surfaces_bundle_imports_shell_css() -> None:
-    """Mobile surfaces bundle must chain mockup CSS entrypoints."""
-    bundle = (ROOT / "static/css/foundation/foms-mobile-surfaces.css").read_text(encoding="utf-8")
-    assert "foms-shell.css" in bundle
-    assert "foms-queue-card-v2.css" in bundle
+def test_foms_mobile_surfaces_bundle_lists_shell_css() -> None:
+    """Mobile surfaces bundle must list mockup CSS entrypoints."""
+    bundle = css_bundle("foms-mobile-surfaces")
+    assert "css/foundation/foms-shell.css" in bundle
+    assert "css/components/foms-queue-card-v2.css" in bundle

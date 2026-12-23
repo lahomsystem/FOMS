@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 WIZARD = ROOT / "templates" / "drawing" / "wizard.html"
@@ -155,12 +157,12 @@ def test_sw_cache_version_bumped_for_urgent_click() -> None:
     assert 'CACHE_VERSION = "foms-p2-v11"' in _read(SW)
 
 
-def test_sound_loaded_before_alert_and_all_asset_versions_match() -> None:
+def test_sound_loaded_before_alert_on_every_surface() -> None:
     paths = [WIZARD, MAP_VIEW, ROOT / 'templates/partials/shared/layout_head.html']
     for path in paths:
         html = _read(path)
         assert 'defer' in _script_tag(html, 'js/foms/urgent-sound.js')
         assert html.index('js/foms/urgent-sound.js') < html.index('js/foms/foms-urgent-alert.js')
-        for asset, pin in (('js/foms/urgent-sound.js', '20261210a'), ('js/foms/foms-urgent-alert.js', '20261217b'),
-                           ('css/components/foms-urgent-alert.css', '20261217a')):  # 11-28 b: 긴급 창 dismiss
-            assert re.search(re.escape(asset) + r"[^>]*\?v=" + pin, html), (path, asset)
+        for asset in ('js/foms/urgent-sound.js', 'js/foms/foms-urgent-alert.js',
+                      'css/components/foms-urgent-alert.css'):
+            assert asset_url_call(asset) in html, (path, asset)

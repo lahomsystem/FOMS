@@ -30,7 +30,6 @@ import pathlib
 JS = pathlib.Path("static/js/admin/naver-workbench.js").read_text(encoding="utf-8")
 ROUTES = pathlib.Path("foms/web/admin/naver_ingest.py").read_text(encoding="utf-8")
 TASKS = pathlib.Path("foms/services/jobs/tasks.py").read_text(encoding="utf-8")
-WORKBENCH = pathlib.Path("templates/admin/naver_workbench.html").read_text(encoding="utf-8")
 
 #: 결과를 지켜보는 일곱 갈래 — 전부 같은 규칙을 쓴다.
 WATCH_CALLERS = ("submitConfirm", "submitDispatch", "submitCancel", "submitReturn",
@@ -98,8 +97,3 @@ def test_the_follow_up_refresh_covers_every_action():
     for action in ("confirm", "dispatch", "cancel", "return", "return-reject",
                    "cancel-approve", "return-approve"):
         assert f'"{action}"' in block, f"{action} 이 자동 다시 읽기 대상에서 빠졌다"
-
-
-def test_the_asset_pin_moved():
-    """JS 를 고쳤으면 핀을 올린다 — 서비스워커 캐시가 옛 파일을 준다."""
-    assert WORKBENCH.count("?v=20261223a") == 2, "CSS·JS 핀을 함께 올린다"  # 2026-09-11 부분 취소·반품

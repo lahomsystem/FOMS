@@ -30,7 +30,7 @@ def test_phone_home_card_starts_split_production(client, monkeypatch) -> None:
     split = _order(_split_sd(done=False, first=_d(0), last=_d(5)), "PRODUCTION", [_d(0), _d(5)])
     plain = _order(_plain_sd(), "PRODUCTION", [_d(0), _d(2)])
     body = client.get(URL, headers=_PHONE_UA).get_data(as_text=True)
-    assert "foms-queue-card-v2" not in body  # 새 첫 화면이다(옛 목록 카드가 아니다)
+    assert '<article class="queue-card foms-queue-card-v2"' not in body  # 새 첫 화면이다(옛 목록 카드가 아니다)
 
     def _card(oid: int) -> str:
         start = re.search(rf'<article class="fld-card[^"]*" data-order-id="{oid}"', body).start()  # 카드 뿌리 class 에 단계 클래스가 붙는다

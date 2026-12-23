@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderFieldChange, User
+from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_user as _login
 
 
@@ -187,8 +188,8 @@ def test_item_add_and_clear_are_not_first_fill(client):
     assert [c["first_fill"] for c in changes] == [False, False]
 
 
-def test_change_history_assets_are_pinned_together(client):
-    """접기 UI 는 JS+CSS 동반 변경이라 ?v 핀이 함께 올라가야 한다(SW 스테일 방지)."""
+def test_change_history_assets_are_loaded_together(client):
+    """접기 UI 는 JS 와 CSS 가 함께 있어야 하고, 두 파일을 화면이 실어야 한다."""
     js = pathlib.Path("static/js/orders/order-change-history.js").read_text(encoding="utf-8")
     css = pathlib.Path("static/css/orders/erp-edit-embedded.css").read_text(encoding="utf-8")
     body = pathlib.Path("templates/orders/partials/edit_order_body.html").read_text(encoding="utf-8")
@@ -196,8 +197,8 @@ def test_change_history_assets_are_pinned_together(client):
 
     assert "foms-change-set-fold" in js and "first_fill" in js
     assert ".foms-change-set-fold" in css
-    assert "order-change-history.js') }}?v=20260821b" in body
-    assert "erp-edit-embedded.css') }}?v=20260821a" in shell
+    assert asset_url_call("js/orders/order-change-history.js") in body
+    assert asset_url_call("css/orders/erp-edit-embedded.css") in shell
 
 
 def test_mirror_totals_row_is_collapsed(client):

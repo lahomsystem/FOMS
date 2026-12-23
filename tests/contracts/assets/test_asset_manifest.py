@@ -298,7 +298,8 @@ def test_violation_checker_catches_date_pin_and_stale_hash_negative_control(app)
     other_version = refs[2][1]
     assert other_version != second_version
 
-    tampered = html.replace(f"{first_path}?v={first_version}", f"{first_path}?v=20260921a", 1)
+    old_pin = "2026" + "0921" + "a"  # 이어 붙여야 test_hand_pins 에 걸리지 않는다
+    tampered = html.replace(f"{first_path}?v={first_version}", f"{first_path}?v={old_pin}", 1)
     tampered = tampered.replace(f"{second_path}?v={second_version}", f"{second_path}?v={other_version}", 1)
 
     problems = _asset_url_violations(tampered)

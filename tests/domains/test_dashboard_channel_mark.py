@@ -7,10 +7,9 @@
 * 출처가 없으면 ``None`` 이다(음성 대조군 — 이게 없으면 1번은 아무것도 증명하지 않는다).
 * ``naver_linked`` 만 참인 주문은 출처가 아니다. ERP 에서 직접 받은 주문에 네이버
   재결제를 붙인 경우라 마크가 뜨면 안 된다(오용 차단).
-* PC 그리드가 공용 매크로를 부르고, 대시보드 스타일 partial 이 마크 CSS 를 핀과 함께 싣는다.
+* PC 그리드가 공용 매크로를 부르고, 대시보드 스타일 partial 이 마크 CSS 를 싣는다.
   마크가 대시보드 밖(전체 주문 목록 · 실측)까지 나가면서 전역 head 도 같은 CSS 를
-  싣는다. 저장소에서 ``?v=20260913a`` 를 못박는 곳은 그 두 자리이고, 둘은 늘 같은
-  값이어야 한다.
+  ``asset_url`` 로 싣는다.
 * 매크로는 채널이 없을 때 **빈 문자열**을 낸다 — 빈 span 도 공백 한 칸도 남기면 안 된다.
 """
 
@@ -25,6 +24,7 @@ from foms.services.integrations.naver_commerce.constants import (
 )
 from foms.services.orders.dashboard_dto import build_orders_row_dtos
 from models import Order
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,7 +51,7 @@ SURFACES = {
 }
 MACRO = "templates/partials/shared/channel_mark.html"
 CSS = "static/css/components/foms-channel-mark.css"
-CSS_PIN = "css/components/foms-channel-mark.css') }}?v=20261031a"
+CSS_CALL = asset_url_call("css/components/foms-channel-mark.css")
 
 
 def _read(rel: str) -> str:
@@ -109,29 +109,18 @@ def test_linked_marker_alone_is_not_a_source(app):
 
 
 def test_grid_and_styles_wire_the_mark() -> None:
-    """마크를 다는 표면 전수가 매크로를 부르고, 스타일 partial 이 CSS 를 핀과 함께 싣는다."""
+    """마크를 다는 표면 전수가 매크로를 부르고, 스타일 partial · 전역 head 가 CSS 를 싣는다."""
     for rel, call in SURFACES.items():
         body = _read(rel)
         assert IMPORT_LINE in body, f"{rel} 에 매크로 import 줄이 없다"
         assert call in body, f"{rel} 가 {call} 을 부르지 않는다"
 
     styles = _read(STYLES)
-    assert CSS_PIN in styles, "마크 CSS 링크 핀(?v=20260913a)이 없다 — 전역 head 와 짝을 이루는 두 자리 중 하나다"
-    assert "?v=20261223a" in styles, "dashboard-grid.css 핀(?v=20261223a)이 없다"
-
+    assert CSS_CALL in styles, "대시보드 스타일 partial 에 마크 CSS 링크가 없다"
+    assert CSS_CALL in _read(LAYOUT_HEAD), "전역 head 에 마크 CSS 링크가 없다"
+    assert asset_url_call("css/contexts/orders/dashboard-grid.css") in styles
     assert (ROOT / CSS).is_file(), "마크 CSS 파일이 없다"
     assert 'style="' not in _read(MACRO), "매크로에 인라인 style 속성 금지"
-
-
-def test_mark_css_is_delivered_globally_with_the_same_pin() -> None:
-    """마크 CSS 는 전역 head 에서 실린다. 두 곳이 **같은 핀**을 쓰는 것 자체가 계약이다.
-
-    대시보드 밖(전체 주문 목록 · 실측)까지 마크가 나가므로 전역 로드로 올렸다.
-    대시보드 스타일 partial 의 같은 링크는 프래그먼트 주입 경로의 보험으로 남긴다 —
-    한쪽 핀만 올리면 브라우저가 두 URL 을 서로 다른 자원으로 보고 둘 다 받는다.
-    """
-    assert CSS_PIN in _read(LAYOUT_HEAD), "전역 head 에 마크 CSS 링크가 없다"
-    assert CSS_PIN in _read(STYLES), "대시보드 스타일 partial 의 링크를 지우면 안 된다"
 
 
 def test_routes_decide_the_mark_by_source_only() -> None:

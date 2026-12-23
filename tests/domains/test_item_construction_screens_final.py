@@ -59,9 +59,6 @@ def test_construction_only_moves_the_removed_day() -> None:
     assert "addEventListener('change', syncFromPick)" in js
 
 
-def test_pins_and_partner_layout_follow_erp_pro() -> None:
-    head = _read("templates/partials/shared/layout_head.html")
-    pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert f"erp-pro.css') }}}}?v={pin}" in _read("templates/partner/layout.html")  # F-S6
-    tpl = _read("templates/orders/partials/edit_order_body.html")
-    assert "{% if erp_construction_dates|default([]) %}" in tpl  # F-S8
+def test_edit_order_reads_construction_dates_with_a_default():
+    body = _read("templates/orders/partials/edit_order_body.html")
+    assert "{% if erp_construction_dates|default([]) %}" in body  # F-S8

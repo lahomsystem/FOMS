@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.visual.conftest import VISUAL_ADMIN_PASSWORD, VISUAL_ADMIN_USERNAME
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -240,11 +241,8 @@ def test_mobile_template_preserves_critical_erp_ids() -> None:
     assert MOBILE_ONLY_ERP_IDS <= mobile_surface_ids
 
 
-def test_mobile_surfaces_import_form_field_css() -> None:
-    bundle = (ROOT / "static/css/foundation/foms-mobile-surfaces.css").read_text(
-        encoding="utf-8"
-    )
-    assert "foms-form-field.css" in bundle
+def test_mobile_surfaces_bundle_loads_form_field_css() -> None:
+    assert "css/components/foms-form-field.css" in css_bundle("foms-mobile-surfaces")
 
 
 def test_mobile_erp_form_uses_foms_select_not_legacy_bootstrap_select() -> None:
@@ -273,7 +271,7 @@ def test_edit_erp_order_ships_responsive_form_mounts_for_cohort(
     legacy_form = _erp_form_html_in_mount(html, "erp-order-form-legacy")
     mobile_form = _erp_form_html_in_mount(html, "erp-order-form-mobile")
 
-    assert "foms-mobile-surfaces.css" in html
+    assert [rel for rel in css_bundle("foms-mobile-surfaces") if hashed_asset_ref(rel) not in html] == []
     assert 'id="erp-order-form-legacy"' in html
     assert 'id="erp-order-form-mobile"' in html
     assert "matchMedia" in html
@@ -420,7 +418,7 @@ def test_edit_erp_order_keeps_legacy_form_when_cohort_off(
     html = resp.get_data(as_text=True)
     erp_form = _erp_form_html(html)
 
-    assert "foms-mobile-surfaces.css" not in html
+    assert [rel for rel in css_bundle("foms-mobile-surfaces") if rel in html] == []
     assert "form-control form-control-sm" in erp_form
     assert "foms-input" not in erp_form
 

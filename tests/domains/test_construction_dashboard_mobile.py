@@ -17,6 +17,7 @@ from foms.services.construction_dashboard_display import (
 from models import Order, OrderAttachment, User
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.asset_urls import hashed_asset_ref
 
 
 _login_as_admin = partial(login_admin_user, username="erp_construction_mobile_admin", name="ERP Construction Mobile Admin", team="CONSTRUCTION")
@@ -575,10 +576,10 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
         root / "templates/construction/partials/dashboard_fragment.html"
     ).read_text(encoding="utf-8")
     for token in (
-        "foms-construction-mobile-card.css') }}?v=20261223a",
-        "foms-v2-domain-heroes.css') }}?v=20261223a",
-        "foms-complete-gate.css') }}?v=20261213a",
-        "foms-packing.css') }}?v=20261210a",
+        "foms-construction-mobile-card.css') }}",
+        "foms-v2-domain-heroes.css') }}",
+        "foms-complete-gate.css') }}",
+        "foms-packing.css') }}",
     ):
         assert token in dash
         assert token in frag_src
@@ -599,13 +600,14 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     assert "foms-complete-gate.css" in frag
     assert "foms-packing.css" in frag
     assert "foms-construction-mobile-card.css" in frag
-    assert "v=20261213c" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
-    # 화면 밖 카드 미루기(2026-11-19)로 카드 CSS 에 첫 핀을 달았다 — 기기 캐시의 옛 CSS 를 끊는다.
-    assert "foms-construction-mobile-card.css?v=20261223a" in full
-    assert "foms-construction-mobile-card.css?v=20261223a" in frag
-    # 폰 첫 화면 · 현장 상세 CSS — 카드 단계 클래스 · 자재 확인 단추를 더해 핀을 올렸다(기기 캐시의 옛 CSS 를 끊는다).
-    assert "foms-field-construction.css?v=20261223b" in full
-    assert "foms-field-construction.css?v=20261223b" in frag
+    for css in ("css/components/foms-complete-gate.css", "css/components/foms-packing.css"):
+        assert hashed_asset_ref(css) in frag
+    # 카드 CSS 는 내용에서 나온 주소로 실린다 — 기기 캐시의 옛 CSS 가 남지 않는다.
+    assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in full
+    assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in frag
+    # 폰 첫 화면 · 현장 상세 CSS — 내용에서 나온 주소로 실린다.
+    assert hashed_asset_ref("css/components/foms-field-construction.css") in full
+    assert hashed_asset_ref("css/components/foms-field-construction.css") in frag
     assert "<html" not in frag.lower()
 
 
@@ -711,7 +713,7 @@ def test_construction_x_ignore_is_on_mobile_surface_not_on_screen_root(client, m
     assert body.count("x-ignore") == 1
     assert _CONS_SECTION + " x-ignore" in body, "폰 시공 모바일 표면에 x-ignore 가 없다"
     start, end = _cons_section_span(body)
-    assert "erp-construction-mobile-v2" in body[start:end] and "foms-queue-card-v2" in body[start:end]
+    assert "erp-construction-mobile-v2" in body[start:end] and '<article class="queue-card foms-queue-card-v2"' in body[start:end]
     inside = [m.group(0) for m in re.finditer(_ALPINE_RE, body[start:end])]
     assert inside == [], f"x-ignore 표면 안에 Alpine 지시어가 있다: {inside[:5]}"
     root = re.search(r'<div class="erp-pro[^"]*"[^>]*>', body)
@@ -741,7 +743,7 @@ def test_construction_phone_home_x_ignore_is_on_surface_not_on_screen_root(clien
     db_session.commit()
     for fragment in (True, False):
         body = _cons_render(client, fragment=fragment)
-        assert "fld-card" in body and "foms-queue-card-v2" not in body, fragment  # 새 첫 화면이다
+        assert "fld-card" in body and '<article class="queue-card foms-queue-card-v2"' not in body, fragment  # 새 첫 화면이다
         assert body.count("x-ignore") == 1, fragment
         assert _CONS_SECTION + " x-ignore" in body, fragment
         start, end = _cons_section_span(body)
@@ -769,7 +771,7 @@ def test_construction_wide_or_unknown_views_have_no_x_ignore(client, monkeypatch
 def test_construction_reason_sheet_set_renders_exactly_once(client, monkeypatch, tag, cookies, fragment) -> None:
     """관리자 강제 진행 재시도 세트(사유 시트 + foms-reason-sheet.js + foms-admin-override.js)는 어느 화면 · 어느 길에서나 정확히
     한 벌(2026-11-19). 폰에선 모바일 큐 파샬과 scripts.html 이 한 벌씩 내 두 벌이었다(같은 id 두 개 · 스왑마다 두 번 실행).
-    빠지면 재시도가 무음 실패하므로 0 도 안 된다. CSS 핀은 최신 하나."""
+    빠지면 재시도가 무음 실패하므로 0 도 안 된다. CSS 도 한 번만 싣는다."""
     import re
 
     _cons_setup(client, monkeypatch, cookies)
@@ -779,4 +781,4 @@ def test_construction_reason_sheet_set_renders_exactly_once(client, monkeypatch,
     assert body.count("js/foms/foms-reason-sheet.js") == 1, tag
     assert body.count("js/foms/foms-admin-override.js") == 1, tag
     assert body.count("css/components/foms-reason-sheet.css") == 1, tag
-    assert "css/components/foms-reason-sheet.css?v=20261122t" in body, tag
+    assert hashed_asset_ref("css/components/foms-reason-sheet.css") in body, tag

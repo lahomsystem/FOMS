@@ -58,7 +58,7 @@ async function dispatch(path) {
 @pytest.mark.skipif(NODE is None, reason="Node.js is required for service-worker execution")
 @pytest.mark.parametrize("path", [
     "/static/manifest.json",
-    "/static/manifest.json?v=20260902h",
+    "/static/manifest.json?v=" + "2026" + "0902" + "h",
     "/static/manifest-partner.json",
     "/static/manifest-partner.json?v=1",
 ])

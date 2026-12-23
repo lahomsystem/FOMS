@@ -20,6 +20,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import Order, User
 from functools import partial
+from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_admin_user
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -656,15 +657,6 @@ def test_item_body_hidden_attribute_wins():
     assert ".as-tl-item__body[hidden]" in css  # 나중에 추가돼도 숨김이 깨지지 않는 가드
 
 
-def test_dashboard_css_links_are_version_pinned():
-    """SW staticCacheFirst 함정 — 두 CSS 링크 모두 `?v=` 캐시 버스트를 달고 있어야 한다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
-    for name in ("as-dashboard-body.css", "foms-as-mobile-card.css"):
-        link = [line for line in body.splitlines() if name in line and "<link" in line]
-        assert len(link) == 1, name
-        assert "?v=" in link[0], name
-
-
 def test_cell_summary_keeps_block_boundaries(client):
     """셀 요약이 <div> 경계를 잃어 서로 다른 기록이 한 단어로 붙으면 안 된다(T9 리뷰 M2).
 
@@ -908,33 +900,33 @@ def test_round_chart_file_reorder_is_wired():
     assert "persistFileOrder(row)" in block
 
 
-def test_dashboard_js_link_is_version_pinned():
-    """SW staticCacheFirst — as-dashboard.js 링크도 `?v=` 없이는 실기기가 구버전을 계속 쓴다."""
+def test_dashboard_js_link_uses_asset_url():
+    """SW staticCacheFirst — as-dashboard.js 링크도 `asset_url` 을 거쳐야 실기기가 구버전을 안 쓴다."""
     body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
     link = [line for line in body.splitlines() if "js/cs/as-dashboard.js" in line]
     assert len(link) == 1
-    assert "?v=" in link[0]
+    assert asset_url_call("js/cs/as-dashboard.js") in link[0]
     assert "defer" in link[0]
 
 
-def test_as_push_confirm_script_is_version_pinned_and_deferred():
+def test_as_push_confirm_script_uses_asset_url_and_defer():
     """AS PUSH 확인창 공용 모듈도 SW 캐시 무효화 + 렌더 비차단(defer)이 필요하다."""
     body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
     link = [line for line in body.splitlines() if "js/cs/as-push-confirm.js" in line]
     assert len(link) == 1
-    assert "?v=" in link[0]
+    assert asset_url_call("js/cs/as-push-confirm.js") in link[0]
     assert "defer" in link[0]
     dash = body.index("js/cs/as-push-confirm.js")
     after = body.index("js/cs/as-dashboard.js")
     assert dash < after
 
 
-def test_as_attachment_order_script_is_version_pinned_and_deferred():
+def test_as_attachment_order_script_uses_asset_url_and_defer():
     """순서 지정 헬퍼도 SW 캐시 무효화 + 렌더 비차단(defer)이 필요하다."""
     body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
     link = [line for line in body.splitlines() if "js/cs/as-attachment-order.js" in line]
     assert len(link) == 1
-    assert "?v=" in link[0]
+    assert asset_url_call("js/cs/as-attachment-order.js") in link[0]
     assert "defer" in link[0]
 
 
@@ -1076,14 +1068,6 @@ def test_quick_add_desktop_layout_is_scoped_to_expand_row():
     assert "flex-direction: column" in base
 
 
-def test_body_css_link_is_version_pinned():
-    """CSS 도 SW staticCacheFirst 대상 — `?v=` 없이는 실기기가 구버전 스타일을 계속 쓴다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
-    link = [line for line in body.splitlines() if "css/contexts/cs/as-dashboard-body.css" in line]
-    assert len(link) == 1
-    assert "?v=" in link[0]
-
-
 # ---------------------------------------------------------------------------
 # 7) 실사용 피드백 5건 (2026-07-28) — 확장 위치·배지 크기·비용 필터·리사이저·헤드 고정
 # ---------------------------------------------------------------------------
@@ -1149,7 +1133,7 @@ def test_column_resizer_is_wired():
     assert body.count('class="col-resize-handle"') == 11  # 마지막 열(상태)은 핸들 없음
     assert 'id="as-btn-reset-column-widths"' in body
     link = [ln for ln in body.splitlines() if "js/cs/as-dashboard-columns.js" in ln]
-    assert len(link) == 1 and "?v=" in link[0]
+    assert len(link) == 1 and asset_url_call("js/cs/as-dashboard-columns.js") in link[0]
     js = (_ROOT / "static/js/cs/as-dashboard-columns.js").read_text(encoding="utf-8")
     assert "window.__FOMS_AS_COLUMNS_BOUND" in js          # perf 가드 G4
     assert "foms:erp-shell-fragment-swapped" in js          # 스왑 재초기화

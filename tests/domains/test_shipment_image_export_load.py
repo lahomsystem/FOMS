@@ -1,6 +1,8 @@
 """출고 [이미지 저장] 그림의 '상차' 칸 — 값은 칩 · 단추의 data 속성에서 읽고, 규격 다음 좁은 칸으로 그린다."""
 from pathlib import Path
 
+from tests.support.asset_urls import asset_calls, entry_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 EXPORT = (ROOT / "static/js/shipment/image-export.js").read_text(encoding="utf-8")
 
@@ -19,9 +21,8 @@ def test_load_values_read_from_data_attributes_with_chip_colors() -> None:
         assert color in EXPORT and color in css
 
 
-def test_load_summary_line_in_header_and_pins() -> None:
+def test_load_summary_line_in_header() -> None:
     assert "data-load-summary" in EXPORT and "두 곳 들르는 건" in EXPORT
-    assert "SHIP_JS_V = '20261223b'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
 
 
 def test_three_screens_save_through_shared_helper() -> None:
@@ -29,13 +30,13 @@ def test_three_screens_save_through_shared_helper() -> None:
     for rel in ("shipment/image-export.js", "measurement/image-export.js", "measurement/regional-shipping-export.js"):
         js = (ROOT / "static/js" / rel).read_text(encoding="utf-8")
         assert js.count("await window.FomsSaveImage.fromCanvas(canvas, ") == 1 and "toDataURL(" not in js, rel
-    for rel, after in (
-        ("static/js/shipment/shipment-entry.js", "js/shipment/image-export.js"),
-        ("static/js/measurement/measurement-entry.js", "js/measurement/image-save-sheet.js"),
-        ("templates/measurement/regional_dashboard.html", "js/measurement/regional-shipping-export.js"),
+    regional = (ROOT / "templates/measurement/regional_dashboard.html").read_text(encoding="utf-8")
+    for screen, calls, after in (
+        ("shipment-entry", entry_chain("shipment-entry"), "js/shipment/image-export.js"),
+        ("measurement-entry", entry_chain("measurement-entry"), "js/measurement/image-save-sheet.js"),
+        ("regional_dashboard.html", asset_calls(regional), "js/measurement/regional-shipping-export.js"),
     ):
-        page = (ROOT / rel).read_text(encoding="utf-8")
-        assert 0 < page.index("js/runtime/save-image.js") < page.index(after), rel
+        assert calls.index("js/runtime/save-image.js") < calls.index(after), screen
 
 
 def test_making_notice_shows_while_tablet_menu_is_closed() -> None:

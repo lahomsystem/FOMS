@@ -1,7 +1,7 @@
 """P2 — 브리핑 60vh 보정(F1 ②)·레일 화면 크기 단추(F1 ①)·실패 문구(D5). 2026-11-09 설계서.
 
 칸반 옆 시트(F2 ①②③④⑤) 몫은 2026-11-27 옛 생산 보드와 함께 지웠다(옆 시트 라우트 · 템플릿 · 칸반 본문 없음).
-남은 계약: 도메인 시트 JS 핀은 싣는 곳(작업 시트 · 첫 화면 · 출고 CHAIN)이 같은 값, 확인 창 목록 60vh 보정, 레일, 실패 문구.
+남은 계약: 도메인 시트 JS 는 세 곳(작업 시트 · 첫 화면 · 출고 목록)이 같은 파일을 싣는다, 확인 창 목록 60vh 보정, 레일, 실패 문구.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from tests.domains.test_production_sheet_page import _make_user
+from tests.support.asset_urls import asset_url_call, css_bundle, entry_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,26 +18,23 @@ def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def test_시트_공통_JS_를_싣고_도메인_시트_핀이_같다() -> None:
+def test_시트_공통_JS_를_싣고_도메인_시트는_세_곳이_부른다():
     page = _read("templates/production/sheet.html")
-    assert "js/production/foms-production-sheet-page.js') }}?v=" in page
-    assert "css/contexts/production/sheet.css') }}?v=20261222asl" in page
+    assert asset_url_call("js/production/foms-production-sheet-page.js") in page
+    assert asset_url_call("css/contexts/production/sheet.css") in page
     js = _read("static/js/production/foms-production-sheet-page.js")
     assert "foms:erp-shell-fragment-swapped" in js and "data-foms-sheet-init" in js
-    # 도메인 시트 핀 lockstep(첫 화면 = 작업 시트 = 출고 CHAIN — 옛 칸반 본문은 2026-11-27 지움)
-    home = _read("templates/production/partials/home_body.html")
-    pin = home.split("tablet-domain-sheets.js') }}?v=")[1].split('"')[0]
+
+    sheets = "js/foms/tablet-domain-sheets.js"
     for rel in ("templates/production/sheet.html", "templates/production/partials/home_body.html"):
-        assert f"tablet-domain-sheets.js') }}}}?v={pin}" in _read(rel), rel
-    assert f"'/static/js/foms/tablet-domain-sheets.js?v={pin}'" in _read("static/js/shipment/shipment-entry.js")
+        assert asset_url_call(sheets) in _read(rel), rel
+    assert sheets in entry_chain("shipment-entry")
 
 
-def test_브리핑_목록_60vh_보정과_번들_핀() -> None:
-    css = " ".join(_read("static/css/foundation/foms-tablet-production-kanban.css").split())
-    assert "max-height: calc(60vh / var(--foms-ui-zoom, 1))" in css
-    bundle = _read("static/css/foundation/foms-tablet-bundle.css")
-    assert 'foms-tablet-production-kanban.css?v=20261223a' in bundle and 'foms-tablet-rail.css?v=20261221p' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in _read("templates/partials/shared/layout_head.html")
+def test_브리핑_목록_60vh_보정():
+    kanban = "css/foundation/foms-tablet-production-kanban.css"
+    assert "max-height: calc(60vh / var(--foms-ui-zoom, 1))" in " ".join(_read(f"static/{kanban}").split())
+    assert {kanban, "css/foundation/foms-tablet-rail.css"} <= set(css_bundle("foms-tablet-bundle"))
 
 
 def test_레일_브랜드_아래_화면_크기_단추() -> None:
@@ -67,4 +65,3 @@ def test_실패_문구는_한_가지(client) -> None:
     assert "처리 중 오류가 발생했습니다." not in ds and ds.count(text) == 4
     for rel in ("static/js/production/foms-production-sheet-page.js", "static/js/production/foms-production-home.js"):
         assert text in _read(rel), rel
-

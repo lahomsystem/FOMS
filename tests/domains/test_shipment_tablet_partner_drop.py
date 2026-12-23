@@ -7,7 +7,7 @@
 * 여러 협력사일 때 회사 이름은 따로 감싼 칸(PC 글은 ``이름 (회사)`` 그대로).
 * CSS: 태블릿 코호트에서 판 평소 숨김 → 뿌리 ``.is-prb-drop-open`` 일 때 고정 서랍 · 막 · 7칸 · 13px 이상 · 칠 없음.
   PC 판 모양(14칸 · 주말 칠)은 그대로.
-* JS: 여닫기는 새 작은 파일(entry CHAIN 핀), 판 JS 는 창이 열린 채 칸을 누르면 날짜를 바꾼다 · 300줄 안.
+* JS: 여닫기는 새 작은 파일(진입 JS 목록에 등재), 판 JS 는 창이 열린 채 칸을 누르면 날짜를 바꾼다 · 300줄 안.
 
 모든 이름은 지어낸 값이다.
 """
@@ -22,6 +22,7 @@ from flask import render_template
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import PartnerOrg, User
+from tests.support.asset_urls import entry_chain
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
     _client,
@@ -34,7 +35,6 @@ BOARD_CSS = "static/css/contexts/shipment/partner-request-board.css"
 COLUMNS_CSS = "static/css/contexts/shipment/shipment-dashboard-columns.css"
 BOARD_JS = "static/js/shipment/partner-request-board.js"
 DROP_JS = "static/js/shipment/tablet-prb-drop.js"
-ENTRY_JS = "static/js/shipment/shipment-entry.js"
 DASHBOARD_MAIN = "templates/shipment/partials/dashboard_main.html"
 CORE_MQ = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
 
@@ -195,7 +195,7 @@ def test_top_bar_button_css_in_cohort() -> None:
 # --- (4) JS ----------------------------------------------------------------------
 
 
-def test_drop_js_contract_and_pins() -> None:
+def test_drop_js_contract_and_load_order() -> None:
     js = _read(DROP_JS)
     assert len(js.splitlines()) <= 80
     assert "jQuery" not in js and "$(" not in js
@@ -204,9 +204,8 @@ def test_drop_js_contract_and_pins() -> None:
         assert hook in js
     assert "fomsUiZoom" in js and "--prb-drop-top" in js
     assert "localStorage" not in js, "열림을 기억하지 않는다(늘 닫힌 채 시작)"
-    entry = _read(ENTRY_JS)
-    assert re.search(r"'/static/js/shipment/tablet-prb-drop\.js\?v=\d{8}[a-z]'", entry)
-    assert entry.index("partner-request-board.js") < entry.index("tablet-prb-drop.js")
+    chain = entry_chain("shipment-entry")
+    assert chain.index("js/shipment/partner-request-board.js") < chain.index("js/shipment/tablet-prb-drop.js")
 
 
 def test_board_js_cell_tap_changes_open_pop_date() -> None:

@@ -153,7 +153,7 @@ def test_construction_phone_home_card_carries_remaining_note(client, monkeypatch
     two, one = _seed_construction()
     _hints(client, **PHONE)
     html = _get(client, "/erp/construction/dashboard")
-    assert "foms-queue-card-v2" not in html and "fld-card" in html   # 새 첫 화면이다
+    assert '<article class="queue-card foms-queue-card-v2"' not in html and "fld-card" in html   # 새 첫 화면이다
     _assert_hint(html, marker='<article class="fld-card', attr=REMAIN_ATTR, text=REMAIN_TEXT, with_hint=two, control=one)
     assert "data-foms-cgate-remaining" in html
 

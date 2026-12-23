@@ -1,4 +1,5 @@
 """템플릿이 ``asset_url`` 로 부르는 파일이 정말 있는지, 주소의 번호가 파일 내용과 맞는지 본다.
+거꾸로 어느 화면도 싣지 않는 CSS · JS 파일이 있는지도 본다.
 
 화면을 열어 보는 시험이 없는 템플릿도 있어서, 글자로 적힌 경로를 여기서 모두 훑는다
 (설계서 2026-12-23-asset-url-auto 4절). ``dist/`` 는 빌드해야 생기는 파일이라 뺀다.
@@ -18,6 +19,19 @@ _RE_CALL = re.compile(r"asset_(?:url|version)\(\s*[\"'](?P<p>[^\"']+)[\"']\s*\)"
 #: Jinja 주석만 지운다. HTML 주석 속 ``{{ asset_url(…) }}`` 는 서버가 그대로 실행한다.
 _RE_JINJA_COMMENT = re.compile(r"\{#.*?#\}", re.S)
 _SAMPLES = 8
+#: 글자로 적힌 화면 파일 경로.
+_RE_ASSET_PATH = re.compile(r"(?:css|js)/[\w./-]+\.(?:css|js)\b")
+#: 설명글. 설명글에만 나온 파일은 싣는 것이 아니다.
+_RE_NOTES = {
+    ".html": re.compile(r"\{#.*?#\}|<!--.*?-->", re.S),
+    ".css": re.compile(r"/\*.*?\*/", re.S),
+    ".js": re.compile(r"/\*.*?\*/|(?:^|(?<=\s))//[^\n]*", re.S | re.M),
+    ".py": re.compile(r'""".*?"""|(?:^|(?<=\s))#[^\n]*', re.S | re.M),
+}
+#: 레이아웃에 글자로 넣어 둔 스크립트의 사본이라 주소로는 싣지 않는 파일.
+INLINE_COPIES = frozenset(f"js/runtime/{name}.js" for name in (
+    "blueprint-viewer-global", "foms-pointer-hint-boot", "foms-screen-hint-boot", "foms-shell-mode-boot",
+    "foms-theme-boot", "foms-viewport-hint-boot", "layout-head-init", "layout-scripts-chat", "layout-scripts-core"))
 
 
 def called_paths(text: str) -> set[str]:
@@ -29,6 +43,28 @@ def missing_targets(templates: dict[str, str], static_root: Path) -> list[str]:
     """``templates`` 가 부르는데 ``static_root`` 에 없는 파일을 "경로 ← 템플릿" 꼴로."""
     return sorted(f"{path} ← {name}" for name, text in templates.items() for path in called_paths(text)
                   if not path.startswith("dist/") and not (static_root / path).is_file())
+
+
+def mentioned_assets(name: str, text: str) -> set[str]:
+    """``name`` 파일의 글이 설명글 밖에서 부르는 화면 파일들."""
+    return set(_RE_ASSET_PATH.findall(_RE_NOTES[Path(name).suffix].sub("", text)))
+
+
+def unloaded_assets(pages: dict[str, str], assets: dict[str, str]) -> list[str]:
+    """``pages``(템플릿 · 파이썬)에서 시작해, 불린 파일이 또 부르는 것까지 따라가도 안 나오는 ``assets``."""
+    todo = {path for name, text in pages.items() for path in mentioned_assets(name, text)}
+    reached: set[str] = set()
+    while todo:
+        path = todo.pop()
+        if path in assets and path not in reached:
+            reached.add(path)
+            todo |= mentioned_assets(path, assets[path])
+    return sorted(set(assets) - reached)
+
+
+def _texts(base: Path, root: Path, *suffixes: str) -> dict[str, str]:
+    return {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+            for p in base.rglob("*") if p.suffix in suffixes and p.is_file()}
 
 
 def _templates() -> dict[str, str]:
@@ -56,6 +92,32 @@ def test_sampled_urls_carry_the_content_fingerprint() -> None:
                 assert asset_url(path) == f"/static/{path}?v={expected_asset_version(path)}"
     finally:
         clear_asset_url_cache()
+
+
+def test_every_css_and_js_file_is_loaded_somewhere() -> None:
+    pages = _templates() | _texts(REPO_ROOT / "foms", REPO_ROOT, ".py")
+    pages |= {p.name: p.read_text(encoding="utf-8") for p in REPO_ROOT.glob("*.py")}
+    assets = _texts(STATIC_ROOT / "css", STATIC_ROOT, ".css") | _texts(STATIC_ROOT / "js", STATIC_ROOT, ".js")
+    assert assets
+    left = set(unloaded_assets(pages, assets))
+    assert not left - INLINE_COPIES, (
+        "어느 화면도 싣지 않는 파일입니다. 화면에 싣는 줄이 빠졌으면 넣고, 안 쓰는 파일이면 지웁니다.\n"
+        + "\n".join(sorted(left - INLINE_COPIES)))
+    assert not INLINE_COPIES - left, f"이제 화면이 싣거나 없어진 파일입니다. INLINE_COPIES 에서 뺍니다: {INLINE_COPIES - left}"
+
+
+def test_unloaded_asset_judge() -> None:
+    assets = {
+        "js/a.js": "load('/static/js/b.js'); // js/note.js",
+        "js/b.js": "", "js/note.js": "", "js/self.js": "var me = 'js/self.js';",
+        "css/c.css": "/* js/note.js */",
+    }
+    pages = {
+        "t.html": "{{ asset_url('js/a.js') }} {# js/note.js #} <!-- js/note.js -->",
+        "m.py": "CSS = 'css/c.css'  # js/note.js",
+    }
+    assert unloaded_assets(pages, assets) == ["js/note.js", "js/self.js"]
+    assert unloaded_assets(pages | {"t.html": ""}, assets) == ["js/a.js", "js/b.js", "js/note.js", "js/self.js"]
 
 
 def test_missing_target_judge(tmp_path: Path) -> None:

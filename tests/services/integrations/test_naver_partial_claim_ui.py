@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""NVCLAIM-PARTIAL-01 — 부분 취소·반품 화면(계약 §4): pane·목록 줄·JS·핀.
+"""NVCLAIM-PARTIAL-01 — 부분 취소·반품 화면(계약 §4): pane·목록 줄·JS·화면 파일.
 
 게이트가 켜지면 취소·반품 모달이 상품주문 목록과 체크박스를 내고, 우리가 이미 부분 취소한
 줄은 잠긴다. 게이트가 꺼지면 옛 모달 그대로다(음성 대조군). 부분 취소한 형제가 섞인 집이
-목록 줄·pane 에서 계속 열려 있는지, ``id="wb-…"`` 가 문서 안에서 유일한지, JS 블록과 ``?v``
-핀이 계약대로인지도 여기서 본다.
+목록 줄·pane 에서 계속 열려 있는지, ``id="wb-…"`` 가 문서 안에서 유일한지, JS 블록이 계약대로인지,
+화면이 CSS·JS 를 싣는지도 여기서 본다.
 
 서비스 계약은 ``test_naver_partial_claim``, 부분 취소 뒤 발송은
 ``test_naver_partial_claim_dispatch``, 큐·워커·라우트는 ``test_naver_partial_claim_routes``
@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from tests.support.asset_urls import asset_url_call
 from tests.services.integrations._markup import has_attribute, is_disabled
 from tests.services.integrations.naver_partial_claim_helpers import (  # noqa: F401
     JS_PATH,
@@ -242,7 +243,7 @@ def test_no_duplicate_wb_ids_with_both_scope_modals(client, workbench_on, partia
 
 
 # --------------------------------------------------------------------------- #
-# 정적 계약 — JS·핀
+# 정적 계약 — JS·화면 파일
 # --------------------------------------------------------------------------- #
 
 def _js_block(js: str, first: str, last: str) -> str:
@@ -270,9 +271,9 @@ def test_js_sends_product_order_ids_and_locks_more_buttons():
     assert "innerHTML" not in block, "새 함수 블록이 innerHTML 을 쓴다(XSS) — textContent 만"
 
 
-def test_workbench_pins_moved_to_20260930b():
-    """CSS·JS 를 고쳤으면 ``?v`` 핀이 함께 움직인다(SW staticCacheFirst) — 2026-09-14 재결제 예정 표시·부분 클레임 발송."""
+def test_workbench_loads_its_css_and_js():
+    """네이버 수집 화면은 자기 CSS·JS 를 한 번씩 싣는다."""
     markup = WORKBENCH_TEMPLATE.read_text(encoding="utf-8")
 
-    assert markup.count("?v=20261223a") == 2
-    assert "?v=20260914b" not in markup
+    assert markup.count(asset_url_call("css/admin/naver-workbench.css")) == 1
+    assert markup.count(asset_url_call("js/admin/naver-workbench.js")) == 1

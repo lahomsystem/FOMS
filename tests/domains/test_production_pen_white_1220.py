@@ -80,7 +80,7 @@ def test_JS_값이_서버_약속과_같다() -> None:
                                        ("templates/drawing/partials/workbench_final_pen.html", "data-js-white=")])
 def test_두_화면_모두_화이트_단추와_형광_세_색(rel, attr) -> None:
     tpl = (ROOT / rel).read_text(encoding="utf-8")
-    assert attr in tpl and "foms-production-pen-white.js') }}?v=20261223a" in tpl
+    assert attr in tpl and "foms-production-pen-white.js') }}" in tpl
     assert '<button type="button" data-pp-tool="white" aria-pressed="false">화이트</button>' in tpl
     for color, label in (("#ffd400", "노랑"), ("#22e06b", "초록"), ("#ff5fb4", "분홍")):
         assert f'data-pp-color="{color}" aria-label="{label}"' in tpl

@@ -66,7 +66,7 @@ def test_both_lists_render_badge_and_css_matches_mockup():
     mobile = _read("templates/drawing/partials/workbench_mobile_queue_card.html")
     for src in (pc, mobile):
         assert "r.handover_badge_label" in src and "dw-handover-badge is-{{ r.handover_badge }}" in src
-    assert "handover-badge.css') }}?v=20261216a" in pc
+    assert "handover-badge.css') }}" in pc
     css = _read("static/css/contexts/drawing/handover-badge.css")
     assert "#ede9fe" in css and "#5b21b6" in css and "#d1fae5" in css and "#065f46" in css
     assert "calc(14px * var(--foms-fs, 1))" in css and "font-weight: 700" in css

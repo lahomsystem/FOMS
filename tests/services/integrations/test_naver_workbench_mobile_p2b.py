@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """네이버 수집 워크벤치 폰 P2 나머지 — 이력 탭 쪽(2026-09-30 · 감사 원장 N-16·N-24·N-25·N-26·N-30·N-38·N-39)
-계약과 자산 핀. 처리 탭·상세 쪽은 `_p2a`.
+계약. 처리 탭·상세 쪽은 `_p2a`.
 
 음성 대조군: 각 시나리오 안에 둔다(찾기 없음 · 추가결제 아님 · 데스크톱 원문 줄 등).
 HEAD(P1, 00568f34c) 코드로 돌리면 이 파일이 빨갛다.
@@ -151,12 +151,10 @@ def test_status_card_says_expiry_date_and_title_time_is_not_repeated(client, wor
 
 
 # --------------------------------------------------------------------------- #
-# 자산 핀
+# 인라인 스타일
 # --------------------------------------------------------------------------- #
 
-def test_workbench_pins_moved_to_20261108a():
+def test_workbench_page_has_no_inline_style():
     markup = TEMPLATE.read_text(encoding="utf-8")
-    assert markup.count("?v=20261223a") == 2
-    assert "?v=20260930b" not in markup and "?v=20260930a" not in markup
     assert 'style="' not in markup.split("{% block content %}")[1].split("{% endblock %}")[0].replace(
         'style="{{', ""), "인라인 스타일 금지"

@@ -11,6 +11,7 @@ from foms.services import feature_flags
 from foms.services.context_processors import inject_foms_flags, inject_status_list
 from models import User
 from functools import partial
+from tests.support.asset_urls import css_bundle
 from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,13 +28,12 @@ ERP_V2_PATHS = (
 _login_admin = partial(login_admin_user, username="p0_01_cohort_admin", name="P0-01 Cohort Admin")
 
 
-def test_shell_bridge_css_imported_and_tablet_band_rules() -> None:
+def test_shell_bridge_css_bundled_and_tablet_band_rules() -> None:
     """13-foms-shell-bridge.css must hide legacy global nav in the 768–991px band."""
-    erp_pro = (ROOT / "static/css/foundation/erp-pro.css").read_text(encoding="utf-8")
     bridge = (ROOT / "static/css/foundation/erp-pro/13-foms-shell-bridge.css").read_text(
         encoding="utf-8"
     )
-    assert "13-foms-shell-bridge.css" in erp_pro
+    assert "css/foundation/erp-pro/13-foms-shell-bridge.css" in css_bundle("erp-pro")
     assert "max-width: 991.98px" in bridge
     assert "body.erp-mobile-v2-layout .layout-global-nav" in bridge
     assert "layout-global-nav--erp-v2-suppressed" in bridge

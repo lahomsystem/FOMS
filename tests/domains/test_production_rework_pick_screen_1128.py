@@ -23,6 +23,7 @@ from sqlalchemy.orm import scoped_session
 from foms.services.production import floor_alarm
 from tests.domains.test_production_rework_pick_1128 import PARTS, _all_done, _complete, _no_drawing_done, _rework
 from tests.domains.test_production_rework_pick_1128 import people  # noqa: F401  # 준비물(fixture)
+from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import TABLET, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, patch_sd
 
@@ -32,7 +33,6 @@ REWORK_JS = "static/js/production/foms-production-sheet-rework.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 REASON_JS = "static/js/foms/foms-reason-sheet.js"
 PICK_HTML = "templates/production/partials/sheet_rework_pick.html"
-REWORK_PIN = "20261210ev"  # 12-10 u: [완료 취소] 도면 고르기(test_production_uncomplete_pick_1210) · 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
 
 
 # --------------------------------------------------------------------------- #
@@ -136,7 +136,7 @@ def test_작업_시트에_도면_고르기_창이_실린다(client, people) -> N
 
     login(client, people["lead"])
     page = _sheet(client, seed.id)
-    assert page.count('data-foms-rework-pick="drawings"') == 1 and f"foms-production-sheet-rework.js?v={REWORK_PIN}" in page
+    assert page.count('data-foms-rework-pick="drawings"') == 1 and hashed_asset_ref("js/production/foms-production-sheet-rework.js") in page
     box = _pick_box(page)
     assert "hidden aria-hidden=\"true\"" in box.split(">", 1)[0]
     assert ">다시 만들 도면을 골라 주세요</h2>" in box
@@ -226,7 +226,7 @@ def test_files_contract() -> None:
         assert "카드" not in text, rel
     sheet = read("templates/production/sheet.html")
     assert sheet.count("{% include 'production/partials/sheet_rework_pick.html' %}") == 1
-    assert f"foms-production-sheet-rework.js') }}}}?v={REWORK_PIN}" in sheet
+    assert f"foms-production-sheet-rework.js') }}}}" in sheet
     for rel in ("foms/services/production/rework_sheets.py", "foms/services/production/part_progress.py", "foms/services/production/steps.py",
                 "foms/services/production_sheet_view.py"):
         assert len(read(rel).splitlines()) < 500, rel

@@ -6,9 +6,10 @@
   — 상태 값은 그 화면 CSS 토큰에서 읽는다(값이 바뀌면 여기서 다시 잰다).
 - 칩 글 대비 ≥ 4.5:1, 테두리는 판 바탕과 ≥ 3:1. 생산 화면(늘 밝은 판)은 어두운 화면 설정에서도 밝은 값.
 - 화면 글은 그대로 — 거르개 ``factory_chips`` 는 공장 이름만 감싼다(빈 글 · 공장 이름 없는 글은 바이트 그대로).
-- 칩 모양 파일은 한 주소(같은 ?v=)로만 싣는다 — <link> 와 @import 가 같은 주소라 두 번 받지 않는다.
+- 칩 모양 파일은 어디서나 ``asset_url`` 로 싣는다(주소가 하나라 두 번 받지 않는다). 공장 칩을 쓰는 CSS 는 칩 파일을
+  먼저 부르는 묶음 조각으로만 싣는다.
 
-되돌리면 실패: 2공장을 '완료' 초록 가까이(옛 #0f6b63) · 1공장 무채색 · 공장 CSS 가 공장 색을 따로 둠 · 칩 글 바꿈 · 핀 어긋남.
+되돌리면 실패: 2공장을 '완료' 초록 가까이(옛 #0f6b63) · 1공장 무채색 · 공장 CSS 가 공장 색을 따로 둠 · 칩 글 바꿈 · 묶음을 거치지 않고 실음.
 """
 from __future__ import annotations
 
@@ -21,11 +22,11 @@ import pytest
 from markupsafe import Markup
 
 from foms.services.production.factory_chip import factory_chips
+from tests.support.asset_urls import asset_calls, css_bundle
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
 
 ROOT = Path(__file__).resolve().parents[2]
 CHIP = ROOT / "static/css/components/foms-factory-chip.css"
-CHIP_URL = "foms-factory-chip.css?v="
 LIGHT = {"fac1": {"fill": "#f0abfc", "line": "#a21caf", "ink": "#86198f"},
          "fac2": {"fill": "#a5f3fc", "line": "#0891b2", "ink": "#164e63"}}
 DARK = {"fac1": {"fill": "#701a75", "line": "#e879f9", "ink": "#f5d0fe"},
@@ -125,16 +126,23 @@ def test_filter_wraps_only_factory_names_and_keeps_text():
 
 
 def test_one_url_for_the_chip_file_and_no_factory_colours_elsewhere():
-    pins = set()
+    chip = "css/components/foms-factory-chip.css"
     for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html", "templates/auth/user_list.html"):
-        pins |= set(re.findall(r"foms-factory-chip\.css'\) \}\}\?v=(\w+)", (ROOT / rel).read_text(encoding="utf-8")))
-    for rel in ("static/css/components/foms-load-split.css", "static/css/components/foms-packing-factory.css",
-                "static/css/contexts/drawing/sheet-factory.css"):
-        code = _code(rel)
-        assert code.lstrip().startswith("@import url("), rel  # 첫 규칙(@import 는 맨 앞이어야 먹는다)
-        pins |= set(re.findall(r"foms-factory-chip\.css\?v=(\w+)", code))
+        assert chip in asset_calls((ROOT / rel).read_text(encoding="utf-8")), rel
+    bundled = {"foms-load-split": "css/components/foms-load-split.css",
+               "foms-packing-factory": "css/components/foms-packing-factory.css",
+               "sheet-factory": "css/contexts/drawing/sheet-factory.css"}
+    for name, rel in bundled.items():
+        assert css_bundle(name) == [chip, rel], name  # 칩 파일 먼저, 그다음 이 파일
+        code = _code(f"static/{rel}")
+        assert "@import" not in code, rel  # 칩 파일을 또 부르면 주소가 갈려 두 번 받는다
         assert not re.search(r"--(?:dsf|foms-load2|foms-pf)-fac", code) and "#0f6b63" not in code, rel
-    assert len(pins) == 1, pins  # 같은 주소 — 두 번 받지 않는다
+    # 묶음을 거치지 않고 바로 싣는 화면이 있으면 그 화면에는 칩 모양이 빠진다
+    for path in (ROOT / "templates").rglob("*.html"):
+        if path.parent.name == "css_bundles":
+            continue
+        direct = set(asset_calls(path.read_text(encoding="utf-8"))) & set(bundled.values())
+        assert not direct, (path.relative_to(ROOT).as_posix(), direct)
 
 
 def test_scripts_draw_the_same_chip():

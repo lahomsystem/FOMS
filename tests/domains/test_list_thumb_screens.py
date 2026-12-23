@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 from werkzeug.security import generate_password_hash
 
+from tests.support.asset_urls import asset_url_call
 import foms.api.drawing.erp_orders_drawing as transfer_api
 from db import db_session
 from foms.services import construction_dashboard_display as cons
@@ -60,9 +60,8 @@ def test_tablet_workmode_stage_uses_original_view():
     swap = js[js.index('var stage = panel.querySelector("[data-cwork-stage-img]");'):]
     swap = swap[:swap.index('stage.setAttribute("data-cwork-active-idx"')]
     assert swap.index('"data-foms-erp-attachment-view-url"') < swap.index('getAttribute("src")')  # 무대 = 원본 먼저
-    pin = re.search(r"js/foms/tablet-construction-workmode\.js'\) \}\}\?v=(\d{8}[a-z])",
-                    _read("templates/construction/partials/dashboard_body.html"))
-    assert pin and pin.group(1) >= "20261119a"
+    assert asset_url_call("js/foms/tablet-construction-workmode.js") in _read(
+        "templates/construction/partials/dashboard_body.html")
 
 
 def test_queue_card_viewer_opens_view_not_thumb():

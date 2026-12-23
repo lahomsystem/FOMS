@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from foms.api.drawing import wizard as wizard_api
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,13 +67,13 @@ def test_head_json_shape_matches_browser_contract():
     assert head["model"]["url"].startswith("https://huggingface.co/onnx-community/dinov2-small/resolve/")
 
 
-def test_template_loads_part_scripts_deferred_with_pin():
+def test_template_loads_part_scripts_deferred():
     html = TEMPLATE.read_text(encoding="utf-8")
     for name in ("part-ai.js", "part-pack.js", "part-layout.js", "part-split.js", "part-textsize.js", "part-arrange.js",
                  "part-pair.js"):
         tag = re.search(r'<script src="[^"]*' + re.escape(name) + r'[^"]*"[^>]*>', html)
         assert tag, name
-        assert "?v=" in tag.group(0) and " defer" in tag.group(0)
+        assert asset_url_call(f"js/drawing/{name}") in tag.group(0) and " defer" in tag.group(0)
     assert 'data-head-url="' in html
     # part-layout.js 는 part-pack.js 를 쓰고, wizard.js 는 셋 다 쓴다(defer 는 적힌 순서대로 돈다)
     pos = {n: html.index("js/drawing/" + n) for n in ("part-pack.js", "part-layout.js", "part-split.js", "part-textsize.js",

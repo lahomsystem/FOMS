@@ -30,18 +30,19 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+from tests.support.asset_urls import asset_url_call, entry_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 
 COLUMNS_CSS = "static/css/contexts/shipment/shipment-dashboard-columns.css"
 DASHBOARD_MAIN = "templates/shipment/partials/dashboard_main.html"
+DASHBOARD_SCRIPTS = "templates/shipment/partials/dashboard_scripts.html"
 TABLET_GRID = "templates/shipment/partials/tablet_ship_grid.html"
 TABLET_SHEET = "templates/shipment/partials/tablet_sheet.html"
 DAY_SHEET_CSS = "static/css/contexts/shipment/tablet-day-sheet.css"
 # 날짜 버튼 띠 · 사람 색 1~10 은 출고 · 시공 탭 공용 파일로 옮겼다(설계서 §13 P13-1).
 DAY_STRIP_CSS = "static/css/components/foms-tablet-day-strip.css"
 ASSIGN_JS = "static/js/shipment/tablet-ship-assign.js"
-SHIPMENT_ENTRY_JS = "static/js/shipment/shipment-entry.js"
-DASHBOARD_SCRIPTS = "templates/shipment/partials/dashboard_scripts.html"
 CAPSTRIP_JS = "static/js/shipment/tablet-ship-capstrip.js"
 
 CORE_MEDIA_QUERY = (
@@ -152,12 +153,11 @@ def test_day_sheet_css_row_height_density_and_people_colors() -> None:
     assert "table-layout: fixed;" in css
 
 
-def test_day_sheet_assets_pinned_where_shipment_css_loads() -> None:
-    """새 CSS 는 출고 CSS 가 실리는 dashboard_main.html(온전한 페이지 · 셸 조각 공통)에 ?v= 핀으로 실린다.
-    새 JS 는 셸 조각에서 이중 실행되지 않게 shipment-entry.js CHAIN 으로 ?v= 핀을 붙여 싣는다."""
-    html = _read(DASHBOARD_MAIN)
-    assert re.search(r"css/contexts/shipment/tablet-day-sheet\.css'\) \}\}\?v=\d{8}[a-z]", html)
-    assert re.search(r"'/static/js/shipment/tablet-ship-assign\.js\?v=\d{8}[a-z]'", _read(SHIPMENT_ENTRY_JS))
+def test_day_sheet_assets_loaded_where_shipment_css_loads():
+    """새 CSS 는 출고 CSS 가 실리는 dashboard_main.html(온전한 페이지 · 셸 조각 공통)에 실린다.
+    새 JS 는 셸 조각에서 이중 실행되지 않게 shipment-entry 목록으로 싣는다."""
+    assert asset_url_call("css/contexts/shipment/tablet-day-sheet.css") in _read(DASHBOARD_MAIN)
+    assert "js/shipment/tablet-ship-assign.js" in entry_chain("shipment-entry")
     assert "tablet-ship-assign.js" not in _read(DASHBOARD_SCRIPTS)
 
 
@@ -334,7 +334,7 @@ def test_cap_strip_toggle_button_markup() -> None:
 
 
 def test_cap_strip_js_contract() -> None:
-    """여닫기 JS: 60줄 안쪽 · localStorage 를 try/catch 로 · 조각 바뀜 뒤 다시 적용 · entry CHAIN ?v= 핀."""
+    """여닫기 JS: 60줄 안쪽 · localStorage 를 try/catch 로 · 조각 바뀜 뒤 다시 적용 · 진입 JS 의 목록 조각에 있음."""
     js = _read(CAPSTRIP_JS)
     assert len(js.splitlines()) <= 60
     assert "jQuery" not in js and "$(" not in js
@@ -342,7 +342,7 @@ def test_cap_strip_js_contract() -> None:
     assert "localStorage.getItem" in js and "localStorage.setItem" in js
     assert "foms:erp-shell-fragment-swapped" in js and "is-ship-cap-open" in js
     assert "aria-expanded" in js and "__FOMS_SHIP_CAPSTRIP_BOUND" in js
-    assert re.search(r"'/static/js/shipment/tablet-ship-capstrip\.js\?v=\d{8}[a-z]'", _read(SHIPMENT_ENTRY_JS))
+    assert "js/shipment/tablet-ship-capstrip.js" in entry_chain("shipment-entry")
 
 
 def test_ship_change_ack_font_in_grid_at_least_13() -> None:

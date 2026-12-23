@@ -21,6 +21,7 @@ from foms.services.construction import tablet_first as tf
 from foms.services.datetime_kst import get_today_kst
 from foms.services.shipment_dashboard_display import shipment_load_text
 from models import Order, OrderScheduleDate, User
+from tests.support.asset_urls import css_bundle
 from tests.support.query_count import count_queries_only as _count
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,7 +29,7 @@ SHELL = {"X-FOMS-ERP-SHELL": "1"}
 CSS_FILE = "css/components/foms-load-split.css"
 MIXED_TEXT = "상차 1공장 1개 · 2공장 1개"  # 제품마다 고른 상차지로 센다(2026-12-07) — 섞인 주문은 붙박이장(1공장) · 화장대(2공장)
 CONS_TEXT = MIXED_TEXT  # 시공 탭 줄도 같은 글
-#: 화면 글 = 같은 글의 공장 이름만 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips, 모양은 foms-factory-chip.css 를 @import)
+#: 화면 글 = 같은 글의 공장 이름만 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips, 모양은 상차 CSS 묶음이 함께 싣는 foms-factory-chip.css)
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
 F2 = '<em class="foms-fac foms-fac--2">2공장</em>'
 #: 공장 몫마다 한 덩이(2026-11-24 검토 6 — 거르개 factory_line_chips, 줄이 갈리면 " · " 를 CSS 가 가린다). 글은 그대로.
@@ -198,8 +199,10 @@ def test_css_font_sizes_scale_and_no_achromatic():
     for m in re.finditer(r"font-size:\s*([^;]+);", css):
         # 새 px 글자는 배율 꼴만, 시공 칸 조각은 놓인 칸 글자 그대로(inherit — 칸 span 14px 묶음 밖으로)
         assert re.fullmatch(r"calc\(\d+px \* var\(--foms-fs, 1\)\)|inherit", m.group(1).strip()), m.group(1)
-    # 공장 색은 공장 칩 한 곳(@import) — 이 파일은 공장 색을 따로 두지 않는다(옛 2공장 청록 #0f6b63 · #0d9488 은 '완료' 초록과 가까웠다)
-    assert css.lstrip().startswith('@import url("foms-factory-chip.css?v=') and "#0f6b63" not in css and "#0d9488" not in css
+    # 공장 색은 공장 칩 한 곳(상차 묶음이 먼저 싣는다) — 이 파일은 공장 색을 따로 두지 않는다(옛 2공장 청록 #0f6b63 · #0d9488 은 '완료' 초록과 가까웠다)
+    bundle = css_bundle("foms-load-split")
+    assert bundle.index("css/components/foms-factory-chip.css") < bundle.index(CSS_FILE)
+    assert "#0f6b63" not in css and "#0d9488" not in css
     for grey in ("#6b7280", "#9ca3af", "#e5e7eb", "gray", "grey"):
         assert grey not in css.lower()
 

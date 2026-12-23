@@ -6,14 +6,15 @@
 - 모달이 `.erp-pro` 래퍼 밖(모바일 max-width:100vw 무력화 함정)일 것
 - 상시 배너에 data-foms-no-autodismiss (.alert 5초 자동닫힘 함정)
 - 렌더가 textContent 전용(XSS 싱크 금지), jQuery 부재
-- SW staticCacheFirst 대비 ?v 핀 3곳 동기 + 범프
+- dashboard.js 가 measurement-entry.js 의 목록 조각을 거쳐 화면까지 이어져 있을 것
 - dashboard_scripts.html 의 <script src> 는 정확히 1개(perf 가드 사각)
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
+
+from tests.support.asset_urls import asset_url_call, entry_chain
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -21,7 +22,6 @@ DASHBOARD_MAIN = REPO / "templates" / "measurement" / "partials" / "dashboard_ma
 DASHBOARD_SCRIPTS = REPO / "templates" / "measurement" / "partials" / "dashboard_scripts.html"
 DASHBOARD_PAGE = REPO / "templates" / "measurement" / "dashboard.html"
 DASHBOARD_JS = REPO / "static" / "js" / "measurement" / "dashboard.js"
-MEASUREMENT_ENTRY_JS = REPO / "static" / "js" / "measurement" / "measurement-entry.js"
 
 BUTTON_ID = 'id="btn-undated-measurement"'
 MODAL_ID = 'id="undatedMeasurementModal"'
@@ -148,29 +148,23 @@ def test_dashboard_js_has_no_jquery():
     assert "$(" not in js
 
 
-# ------------------------------------------------------------ 5. ?v 핀 동기 + 범프
+# ------------------------------------------------------------ 5. 화면에서 dashboard.js 까지의 연결
 
-def test_measurement_js_version_pins_are_synced_and_bumped():
-    entry = _read(MEASUREMENT_ENTRY_JS)
-    match = re.search(r"MEAS_JS_V\s*=\s*'([^']+)'", entry)
-    assert match, "measurement-entry.js 에서 MEAS_JS_V 를 찾지 못했다"
-    token = match.group(1)
-
-    assert token != "20260810b", (
-        "dashboard.js 를 고쳤으면 MEAS_JS_V 를 범프해야 한다(SW staticCacheFirst 가 옛 파일을 서빙)"
+def test_dashboard_js_is_wired_through_entry_chain():
+    assert "js/measurement/dashboard.js" in entry_chain("measurement-entry")
+    scripts = _read(DASHBOARD_SCRIPTS)
+    assert "{% include 'partials/shared/js_chains/measurement-entry.html' %}" in scripts, (
+        "dashboard_scripts.html 이 measurement-entry.js 가 읽는 목록 조각을 include 하지 않는다"
     )
-    assert f"measurement_js_v = '{token}'" in _read(DASHBOARD_SCRIPTS), (
-        "dashboard_scripts.html 의 measurement_js_v 가 MEAS_JS_V 와 다르다"
-    )
-    # dashboard.html 은 JS 를 직접 싣지 않는다. 예전 `?v={token}` 단언은 route-strip CSS 핀
-    # 20260901a 와 MEAS_JS_V 가 우연히 같아서 통과했을 뿐이고, MEAS_JS_V 를 올리면 깨진다.
-    # 실제 배선은 dashboard.html → dashboard_scripts.html → measurement-entry.js 다.
+    assert asset_url_call("js/measurement/measurement-entry.js") in scripts
+    # dashboard.html 은 JS 를 직접 싣지 않는다.
+    # 실제 배선은 dashboard.html → dashboard_scripts.html → measurement-entry.js → 목록 조각이다.
     assert "measurement/partials/dashboard_scripts.html" in _read(DASHBOARD_PAGE), (
         "dashboard.html 이 dashboard_scripts.html 을 include 하지 않는다"
     )
 
 
-# ------------------------------------------------------------ 6. CHAIN 오염 금지
+# ------------------------------------------------------------ 6. script 태그는 entry 하나만
 
 def test_dashboard_scripts_has_exactly_one_script_src():
     """perf 가드 _scan_fragment_multi_script 사각 방지 — entry 1개만 허용."""

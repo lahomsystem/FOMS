@@ -162,12 +162,6 @@ def test_workbench_has_backfill_form_and_progress_line():
     assert markup.count("data-foms-no-autodismiss") >= 3
 
 
-def test_workbench_asset_pins_move_together():
-    """CSS·JS 를 고쳤으면 ``?v`` 핀이 함께 움직인다(SW staticCacheFirst)."""
-    markup = _read(_TEMPLATE)
-    assert markup.count("?v=20261223a") == 2  # 2026-09-11 부분 취소·반품(NVCLAIM-PARTIAL-01)
-
-
 def test_backfill_script_polls_progress_and_never_calls_naver():
     """화면은 진행 상태를 폴링한다 — 끝을 안 말하면 사람이 다시 누른다."""
     script = _read(_SCRIPT)

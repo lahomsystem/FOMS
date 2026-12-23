@@ -20,7 +20,6 @@
 from __future__ import annotations
 
 import io
-import re
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -281,8 +280,6 @@ def test_workbench_transfer_modal_direct_folder_is_drawing():
     assert "const folder = `orders/${orderId}/attachments`;" not in src
 
 
-def test_upload_progress_default_folder_follows_drawing_category_and_pin():
+def test_upload_progress_default_folder_follows_drawing_category():
     src = (ROOT / "static/js/runtime/upload-progress.js").read_text(encoding="utf-8")
-    assert re.search(r"category === 'drawing' \? 'drawing' : 'attachments'", src), "기본 폴더가 category 를 모른다"
-    layout = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
-    assert "js/runtime/upload-progress.js') }}?v=20261218b" in layout
+    assert "category === 'drawing' ? 'drawing' : 'attachments'" in src, "기본 폴더가 category 를 모른다"

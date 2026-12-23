@@ -259,7 +259,7 @@ def test_shell_swaps_and_prefetches_production_home():
     assert "/erp/production/home" in enc.ERP_FRAGMENT_READY_PATHS
     assert "/erp/production/dashboard" not in enc.ERP_FRAGMENT_READY_PATHS
     layout = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
-    assert "js/runtime/erp-shell.js') }}?v=20261219a" in layout  # 2026-11-27 옛 보드 하위 조각 지움
+    assert "js/runtime/erp-shell.js') }}" in layout  # 2026-11-27 옛 보드 하위 조각 지움
 
 
 def test_rail_production_button_goes_to_home_href():

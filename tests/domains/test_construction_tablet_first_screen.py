@@ -18,6 +18,7 @@ from db import db_session
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from models import Order, OrderScheduleDate, User
+from tests.support.asset_urls import asset_url_call
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -167,9 +168,9 @@ def test_search_mode_header_and_back_to_first(client, monkeypatch) -> None:
     assert "찾기: 가짜찾기고객" in wm and "첫 화면으로" in wm and "data-cwork-range" not in wm
 
 
-def test_assets_pinned_gated_and_scaled() -> None:
+def test_assets_loaded_gated_and_scaled() -> None:
     styles = (ROOT / "templates/construction/partials/styles.html").read_text(encoding="utf-8")
-    assert re.search(r"css/contexts/construction/tablet-first\.css'\) \}\}\?v=\d{8}[a-z]", styles)
+    assert asset_url_call("css/contexts/construction/tablet-first.css") in styles
     css = re.sub(r"/\*.*?\*/", "", (ROOT / "static/css/contexts/construction/tablet-first.css").read_text(encoding="utf-8"), flags=re.S)
     head, _, rest = css.partition("@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {")
     assert re.sub(r"\s+", " ", head).strip() == ".foms-cons-first { display: none; }"

@@ -135,7 +135,7 @@ def test_small_targets_reach_44px_and_sheet_footer_shows_more_above():
 
 
 # --------------------------------------------------------------------------- #
-# R-08 이력 카드 셋째 줄 · R-13 이력 자리표시 · R-06/N-42 글꼴 · 핀
+# R-08 이력 카드 셋째 줄 · R-13 이력 자리표시 · R-06/N-42 글꼴
 # --------------------------------------------------------------------------- #
 
 def test_history_card_third_row_spans_the_card_and_drops_the_received_tail(client, workbench_on, monkeypatch):
@@ -157,7 +157,7 @@ def test_history_card_third_row_spans_the_card_and_drops_the_received_tail(clien
     assert 'data-phone-placeholder="이름·주문번호·제품"' in TEMPLATE.read_text(encoding="utf-8")
 
 
-def test_pretendard_is_loaded_for_phone_width_only_and_pins_moved():
+def test_pretendard_is_loaded_for_phone_width_only():
     page = TEMPLATE.read_text(encoding="utf-8")
     styles = page.split("{% block styles %}")[1].split("{% endblock %}")[0]
     link = re.search(r'<link rel="stylesheet" media="([^"]+)" href="([^"]+pretendard[^"]+)"', styles)
@@ -165,4 +165,3 @@ def test_pretendard_is_loaded_for_phone_width_only_and_pins_moved():
     assert link.group(1) == "(max-width: 767.98px)"
     assert "pretendardvariable-dynamic-subset.min.css" in link.group(2)
     assert styles.index("pretendard") < styles.index("naver-workbench.css")
-    assert page.count("?v=20261223a") == 2 and "?v=20260930c" not in page

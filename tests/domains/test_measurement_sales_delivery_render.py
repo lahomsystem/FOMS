@@ -26,7 +26,6 @@ from models import Order, OrderScheduleDate, User
 _ROOT = Path(__file__).resolve().parents[2]
 _CSS_ASSET = "css/contexts/measurement/measurement-sales-delivery.css"
 _JS_ASSET = "js/measurement/measurement-sales-delivery.js"
-_ASSET_PIN = "20261216a"
 
 
 def _login_erp_admin(client, username="measurement_sd_admin"):
@@ -273,26 +272,6 @@ def test_new_assets_have_no_inline_styles_and_define_classes():
     ).read_text(encoding="utf-8")
     for block in re.findall(r'<[^>]*meas-sd[^>]*>', template):
         assert "style=" not in block, f"인라인 스타일 발견: {block}"
-
-
-def test_touched_asset_cache_pins_are_in_sync():
-    """새 JS/CSS 의 `?v=` 핀이 저장소 전역에서 하나로 일치한다(서비스워커 stale 가드)."""
-    # 핀이 박힐 수 있는 트리만 훑는다(문서 트리를 스캔하지 않으므로 CI-DOCSCOPE-01 무관).
-    sources = [
-        p
-        for sub in ("templates", "static", "foms", "apps", "services", "tests")
-        for ext in ("*.html", "*.js", "*.py")
-        for p in (_ROOT / sub).glob(f"**/{ext}")
-        if "node_modules" not in p.parts
-    ]
-    for asset in (_JS_ASSET, _CSS_ASSET):
-        pattern = re.compile(re.escape(asset) + r"['\"\s\}\)]*\?v=([A-Za-z0-9._-]+)")
-        pins = {
-            pin
-            for path in sources
-            for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
-        }
-        assert pins == {_ASSET_PIN}, f"{asset}: 핀 불일치/부재 {sorted(pins)}"
 
 
 def test_mobile_measurement_tab_shows_delivery_badge_card_and_date_chip(client, monkeypatch):

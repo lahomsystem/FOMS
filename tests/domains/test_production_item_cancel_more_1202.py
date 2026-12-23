@@ -24,7 +24,6 @@ from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-PIN = "20261223a"  # 12-22 as: 띠 아래 'AS n' 보라 · 12-03 q: 영어 보기 고침 넷(답 264 · 265) · home.css(12-03 sp: 별도 시공 ④ 생산 탭(종류 배지 · '별도 n' 청록) · 12-03 k: 영어 보기 도면 판(위 줄 한 줄 · 글 조각 바꾸기) · 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 12-02 s: 띠 아래 색 설명 '실측 전' — 답 219)
 
 
 def _stage(oid: int, stage: str) -> None:
@@ -126,7 +125,7 @@ def test_작은_칸_표_꼴() -> None:
     assert "flex-shrink: 0" in body and "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body
     assert "font-size: calc(13px * var(--foms-fs, 1))" in body  # 새 글자 크기는 배율을 따른다
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert f"css/contexts/production/home.css') }}}}?v={PIN}" in styles
+    assert f"css/contexts/production/home.css') }}}}" in styles
 
 
 # --------------------------------------------------------------------------- #

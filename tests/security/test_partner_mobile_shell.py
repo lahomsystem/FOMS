@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from db import db_session
 from models import User
@@ -68,13 +67,6 @@ def test_order_screen_title_back_and_turn_badge(app, world):
     assert re.search(r'data-pp-nav="turn"[^>]*>.*?erp-mobile-bottom-nav__badge[^>]*>1<', html, re.S)
     home = _html(app, world["partner_a"], "/partner")
     assert "erp-mobile-shell-header__home" not in home  # 목록은 뒤로 단추 없음
-
-
-def test_mobile_surfaces_pin_matches_staff_layout():
-    staff = Path("templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    partner = Path("templates/partner/layout.html").read_text(encoding="utf-8")
-    pin = re.search(r"foms-mobile-surfaces\.css'\) \}\}\?v=(\w+)", staff).group(1)
-    assert f"foms-mobile-surfaces.css') }}}}?v={pin}" in partner
 
 
 def test_mobile_list_uses_our_queue_cards_chips_and_turn_group(app, world):

@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_calls
+
 ROOT = Path(__file__).resolve().parents[2]
 ERP_SHELL_JS = ROOT / "static/js/runtime/erp-shell.js"
 SHELL_ENTRY = "partials/shared/foms_app_shell.html"
@@ -121,7 +123,9 @@ def test_shell_script_list_matches_ssot() -> None:
     """셸이 싣는 외부 스크립트 = 정본 목록. 인라인 htmx 설정은 고정 키로 1회만."""
     found: set[str] = set()
     for rel in _shell_templates():
-        found.update(_FILENAME_RE.findall(_read(ROOT / "templates" / rel)))
+        source = _read(ROOT / "templates" / rel)
+        found.update(call for call in asset_calls(source) if call.endswith(".js"))
+        found.update(_FILENAME_RE.findall(source))
     assert found == EXPECTED_SHELL_SCRIPTS
     htmx_layout = _read(ROOT / "templates/partials/shared/htmx_layout.html")
     assert f'<script defer {RUN_ONCE}="htmx-config">' in htmx_layout

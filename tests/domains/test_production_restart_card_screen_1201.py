@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
 from tests.domains.test_production_flow_screen import _node
 from tests.domains.test_production_restart_card_1201 import (  # noqa: F401  cohort = 준비물
     MINE,
@@ -83,7 +84,7 @@ def test_sync_redraws_restart_as_join_when_someone_took_the_new_sheet(client, co
 
 
 def test_date_board_has_no_restart_button_and_assets(client, cohort, quiet, team):
-    """대조 · 계약: 날짜 판(파트 계정 도면 카드)에는 다시 시작 단추가 없다 · 단추 꺾기는 my-steps.css 한 줄 · JS 줄 상한 · 핀."""
+    """대조 · 계약: 날짜 판(파트 계정 도면 카드)에는 다시 시작 단추가 없다 · 단추 꺾기는 my-steps.css 한 줄 · JS 줄 상한 · 화면 파일 싣기."""
     oh = make_user("오재단", part="cut")
     oid = make_order(3, assignees=(team.drawer.id,))
     _press(client, oh, oid, key(oid, "s1"), "take", "none")
@@ -98,8 +99,8 @@ def test_date_board_has_no_restart_button_and_assets(client, cohort, quiet, team
     assert "attr(card, 'data-pp-restart')" in crew and "body.restart" not in parts and "fetch(" not in crew  # 표지 뺌(답 195)
     assert len(parts.splitlines()) <= 299 and len(crew.splitlines()) < 300
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-crew", "20261223c"), ("parts", "20261223b")):  # parts 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195)
-        assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
-    assert "my-steps.css') }}?v=20261201c" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    for name in ("parts-crew", "parts"):
+        assert asset_url_call(f"js/production/foms-production-{name}.js") + '" defer' in scripts, name
+    assert "my-steps.css') }}" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     tpl = (TPL / "home_parts.html").read_text(encoding="utf-8")
     assert "style=" not in tpl.split("다시 시작 카드", 1)[1].split("{%- elif c.state == 'hand' -%}", 1)[0]

@@ -30,6 +30,7 @@ from foms.services.shipment.packing_access import (
     single_factory_can_check,
 )
 from models import Order, OrderScheduleDate, User
+from tests.support.asset_urls import css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/shipment/foms-packing-factory.js"
@@ -37,6 +38,7 @@ VIEW_JS = ROOT / "static/js/shipment/foms-packing-factory-view.js"
 CSS = ROOT / "static/css/components/foms-packing-factory.css"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "390"}
+_OLD_QUEUE_CARD = re.compile(r'class="[^"]*\bfoms-queue-card-v2\b')  # 옛 목록 카드 뿌리
 _seq = itertools.count(1)
 
 
@@ -221,6 +223,7 @@ def test_construction_hero_and_tablet_text(client, monkeypatch):
     _login(client, monkeypatch, role="STAFF", team="CONSTRUCTION")
     oid = _order("pc", f2=True, packing=_checked_f1("pc"))
     html = client.get("/erp/construction/dashboard?view=list", headers=SHELL).get_data(as_text=True)  # 폰 옛 목록
+    assert _OLD_QUEUE_CARD.search(html)  # 옛 목록에는 옛 카드가 있다 — 아래 첫 화면 시험의 음성 대조군
     hero = html.split('aria-label="오늘 배차 첫 현장"', 1)[1].split("현장 상세", 1)[0]
     assert "data-foms-pf-trigger" in hero and f'data-order-id="{oid}"' in hero
     assert html.count("foms-packing-factory.js?v=") == 1
@@ -232,7 +235,8 @@ def test_construction_phone_home_has_packing_trigger(client, monkeypatch):
     _login(client, monkeypatch, role="STAFF", team="CONSTRUCTION")
     oid = _order("pc", f2=True, packing=_checked_f1("pc"))
     html = client.get("/erp/construction/dashboard", headers=SHELL).get_data(as_text=True)
-    assert "fld-card" in html and "foms-queue-card-v2" not in html  # 새 첫 화면이다
+    # 새 첫 화면이다 — 옛 목록 카드가 없다(파일 이름은 머리의 CSS 링크에도 있으니 class 로 본다)
+    assert "fld-card" in html and not _OLD_QUEUE_CARD.search(html)
     assert f'data-order-id="{oid}"' in html
     assert "data-foms-pf-trigger" in html, "새 첫 화면 카드에 포장 단추가 없다"
     assert html.count("foms-packing-factory.js?v=") == 1
@@ -319,8 +323,9 @@ def test_css_contracts():
     for m in re.finditer(r"font-size:\s*([^;]+);", css):
         assert re.fullmatch(r"calc\(\d+px \* var\(--foms-fs, 1\)\)", m.group(1).strip()), m.group(1)
     assert ".foms-packing-sheet.is-pf .offcanvas-body > :not(.foms-pf)" in css
-    # 공장 색은 공장 칩 한 곳(@import components/foms-factory-chip.css) — 옛 2공장 청록 값을 따로 두지 않는다
-    assert css.lstrip().startswith('@import url("foms-factory-chip.css?v=') and "#0f6b63" not in css and "#0d9488" not in css
+    # 공장 색은 공장 칩 한 곳(묶음이 components/foms-factory-chip.css 를 먼저 싣는다) — 옛 2공장 청록 값을 따로 두지 않는다
+    assert css_bundle("foms-packing-factory") == ["css/components/foms-factory-chip.css", "css/components/foms-packing-factory.css"]
+    assert "@import" not in css and "#0f6b63" not in css and "#0d9488" not in css
     assert re.search(r"\.foms-pf__main \{[^}]*min-height: 44px", css)
     assert re.search(r"\.foms-pf__acts \.foms-packing-depart \{[^}]*min-height: 48px", css)
 

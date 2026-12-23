@@ -15,6 +15,8 @@ import pathlib
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 
 SIDE_SHEET_JS = "static/js/foms/tablet-side-sheet.js"
@@ -63,19 +65,6 @@ def test_side_sheet_open_uses_resolved_url() -> None:
     assert "load(orderId, sheetUrl)" in js
 
 
-def test_side_sheet_cachebuster_bumped_to_20260713a() -> None:
-    """side-sheet.js ?v 가 범프(2026-07-27 도면 뷰어 마커 early-return 추가로 JS 내용 변경 → o→20260727a,
-    2026-11-27 위임 셀렉터에서 옛 생산 칸반 카드를 빼 → 20261127p).
-
-    SW staticCacheFirst 는 no-cache 헤더로 무력화되지 않으므로 JS 수정 시 ?v 범프가 필수다.
-    """
-    html = _read(LAYOUT_SCRIPTS)
-    assert "tablet-side-sheet.js') }}?v=20261127p" in html
-    assert "tablet-side-sheet.js') }}?v=20260727a" not in html
-    assert "tablet-side-sheet.js') }}?v=20260713o" not in html
-    assert "tablet-side-sheet.js') }}?v=20260713e" not in html
-
-
 # =====================================================================
 # B. 공용 밀도 토글
 # =====================================================================
@@ -96,7 +85,7 @@ def test_density_toggle_wired_in_layout_scripts_deferred() -> None:
     assert m is not None, "tablet-density-toggle.js not wired in layout_scripts.html"
     tag = m.group(0)
     assert "defer" in tag, "density-toggle script must be defer (perf G1)"
-    assert "?v=20260713a" in tag, "density-toggle script must carry ?v=20260713a"
+    assert asset_url_call("js/foms/tablet-density-toggle.js") in tag
 
 
 def test_density_toggle_partial_exists_with_three_buttons() -> None:

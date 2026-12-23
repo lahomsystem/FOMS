@@ -47,7 +47,6 @@ from tests.domains.test_settlement_dashboard_render import (  # noqa: E402
     _fragment_html,
     _login_allowed,
 )
-from tests.support.source_scan_helpers import repo_pin_scan_sources
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -61,31 +60,6 @@ _SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
 CSS_ASSET = "css/settlement/settlement-channel.css"
 JS_ASSET = "js/settlement/channel.js"
 _STATIC_ASSETS = (CSS_ASSET, JS_ASSET)
-
-#: 이 화면 자산의 캐시 핀. **저장소 전역에서 이 값 하나**여야 한다. CSS/JS 를 고치면
-#: 셸 템플릿의 두 링크와 이 상수를 **함께** 옮긴다 — 값이 조용히 갈리면 실기기가 옛 자산을
-#: 계속 실행한다(서비스워커 staticCacheFirst).
-#: 2026-09-03 F9 — R1(축 셀렉트를 원장 줄로 이동)·C1(전환 뒤 셀렉트 되맞춤)·C2(창 밖으로
-#: 밀린 행 수 문구)로 채널 CSS·JS 를 함께 고쳤다(핀 사슬 동반 이동: f → g).
-#: 2026-09-03 F10 T1 — 검색어 `q` 를 원장 짝 판정 안으로 넣느라 채널 JS 를 고쳤다(g → h).
-#: 2026-09-04 F10 MINOR-2 — 안내 줄이 설명 부제와 같은 모양이던 것을 경고 수식자로 갈랐다
-#: (JS 클래스 + CSS 규칙 1개, h → i).
-#: 2026-09-05 CFO 후속 — 라벨 6개·예외 머리(모집단 중 표시 수)·미매칭 금액/aging·전기 구간 라벨
-#: (JS 만, i → 20260905a).
-#: 2026-09-06 CFO 백로그 2차 — 보류 창 안 부호별 합·누적 잔액(B-02)·stale 문구/FAILED 헤더(F-01·F-08)·
-#: SYNC_FAILED 배지(F-04)·버킷 일부 완료(N-02)·워터폴 2줄 라벨(G-07)·그룹 min-width(G-08a)
-#: (JS + CSS, 직전 핀 → 20260906a).
-#: 2026-09-06 CFO 백로그 3차 — 503 문구(F-02)·확정 구간 부제(B-01)·AMOUNT_DIFF 배지(D-03)·실무 탭 금액
-#: 두 원값 병기 CSS(D-03)(JS + CSS, 20260906a → 20260906b; 셸 4줄도 operations.js 변경으로 20260906b).
-#: 2026-09-08 동기화 진행 표시 — 워커가 남기는 진행을 2초마다 읽어 막대로 그린다
-#: (JS + CSS + 파셜 앵커, 20260906b → 20260908a; 셸 5줄 동반 이동).
-#: 2026-09-08 시각·대기창 수정 — 화면 시각이 UTC 로 9시간 어긋나던 것을 서울 시각으로,
-#: 60초 확인 창이 실측 62초를 못 담아 성공해도 실패 문구가 뜨던 것을 150초로
-#: (JS 만, 20260908a → 20260908c; 셸 6줄 동반 이동).
-#: 2026-10-06 공통 기간 바 — 셸 루트의 날짜 범위를 따른다(JS + CSS, 20260909a → 20261006a; 셸 6줄 동반 이동).
-#: 2026-10-07 제품별 탭 추가 — 셸 자산 사슬 전체 범프(20261007a → 20261007b; 채널 자산 내용 무변경).
-#: 2026-11-08 동기화 불가 문구에서 기계 말 "큐" 뺌(JS 만, CSS 는 동반 이동, 20261105s → 20261108a).
-_CHANNEL_PIN = "20261223a"
 
 _CHANNEL_TAB_ID = "foms-settle-tab-channel"
 _CHANNEL_PANE_ID = "foms-settle-pane-channel"
@@ -178,7 +152,6 @@ _EXTERNAL_URL_RE = re.compile(r"https?://(?!www\.w3\.org[/\"'])[^\s\"'<>()]+")
 _SCRIPT_TAG_RE = re.compile(r"<script\b[^>]*\bsrc\s*=\s*(['\"])(.*?)\1[^>]*>", re.I | re.S)
 _STYLE_ATTR_RE = re.compile(r"\bstyle\s*=\s*['\"]")
 _PIN_SUFFIX = r"['\"\s\}\)]*\?v=([A-Za-z0-9._-]+)"
-_PIN_SCAN_EXCLUDE = {".git", "node_modules", ".superpowers", "docs"}
 
 _JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
@@ -226,10 +199,6 @@ def _render(app) -> str:
 def _pins_for(asset: str, text: str) -> set[str]:
     """`text` 안에서 `asset` 에 붙은 `?v=` 핀 값을 모두 모은다."""
     return set(re.compile(re.escape(asset) + _PIN_SUFFIX).findall(text))
-
-
-def _repo_pin_scan_sources() -> list[Path]:
-    return repo_pin_scan_sources(_ROOT, _PIN_SCAN_EXCLUDE)
 
 
 def _channel_surface(html: str) -> str:
@@ -464,26 +433,6 @@ def test_non_accounting_staff_cannot_open_the_settlement_dashboard(client, app):
     assert fragment.status_code == 403, fragment.status_code
     assert page.status_code == 403, page.status_code
     assert 'id="foms-settlement-root"' not in page.get_data(as_text=True)
-
-
-# ==========================================================================
-# 계약 5 — 자산 핀 / defer / 외부 CDN / 인라인 스타일
-# ==========================================================================
-@pytest.mark.parametrize("asset", _STATIC_ASSETS)
-def test_channel_asset_pins_are_single_repo_wide(asset):
-    """자산 하나당 `?v=` 핀이 저장소 전역에서 **정확히 하나**이고 계약 값과 같다.
-
-    두 곳에서 다른 핀을 걸면 어느 한쪽이 항상 stale 을 만든다(서비스워커 staticCacheFirst).
-    CSS/JS 를 고칠 때는 셸 템플릿의 링크와 :data:`_CHANNEL_PIN` 을 **함께** 옮긴다.
-    """
-    pattern = re.compile(re.escape(asset) + _PIN_SUFFIX)
-    pins = {
-        pin
-        for path in _repo_pin_scan_sources()
-        for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
-    }
-
-    assert pins == {_CHANNEL_PIN}, f"{asset}: 핀 {sorted(pins)}"
 
 
 def test_shell_includes_the_partial_once_behind_the_gate():

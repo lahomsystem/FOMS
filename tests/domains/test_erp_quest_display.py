@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 from foms.services import erp_quest_display as qd
 from foms.services.orders import quest_approve_cta as cta_mod
+from tests.support.asset_urls import css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -416,15 +417,12 @@ def test_list_approve_restores_place_instead_of_removing_the_card() -> None:
     assert "is-foms-just-approved" in js
     # 카드를 DOM 에서 제거하는 경로가 없어야 한다(회귀 가드).
     assert ".remove()" not in js
-    # 강조 스타일과 자산 핀이 함께 있어야 실기기에서 구버전 CSS 가 남지 않는다.
+    # 강조 스타일이 있고, 그 파일을 모바일 묶음이 실어야 실기기에서 강조가 보인다.
     css = (ROOT / "static" / "css" / "components" / "foms-queue-card-v2.css").read_text(
         encoding="utf-8"
     )
     assert ".foms-queue-card-v2.is-foms-just-approved" in css
-    surfaces = (
-        ROOT / "static" / "css" / "foundation" / "foms-mobile-surfaces.css"
-    ).read_text(encoding="utf-8")
-    assert "foms-queue-card-v2.css?v=20261223a" in surfaces
+    assert "css/components/foms-queue-card-v2.css" in css_bundle("foms-mobile-surfaces")
 
 
 def test_manager_name_fallback_does_not_beat_the_team_gate() -> None:

@@ -428,4 +428,3 @@ def test_actions_only_viewer_page_reads_only_the_erp_api(page):
     got = run_node(page("sales_mgr"), body, scripts=_scripts(), routes=_routes())
     assert got["calls"] == ["/api/erp-actions/inbox"]
     assert got["snap"]["pc"] == ["11", "12", "13"] and got["snap"]["strip"] == [True, "4", "4"]
-

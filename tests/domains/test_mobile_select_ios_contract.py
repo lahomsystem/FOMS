@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import pathlib
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MOBILE_SELECT_JS = ROOT / "static/js/components/foms-mobile-select.js"
 LAYOUT_SCRIPTS = ROOT / "templates/partials/shared/layout_scripts.html"
+MOBILE_SELECT_JS = ROOT / "static/js/components/foms-mobile-select.js"
 
 
 def _js() -> str:
@@ -45,8 +47,5 @@ def test_mousedown_path_guarded_against_touch_double_open() -> None:
     assert "Date.now() - touchOpenAt < 700" in js
 
 
-def test_load_pin_bumped_off_pre_fix_version() -> None:
-    """SW staticCacheFirst 때문에 ?v 범프 없으면 기존 기기에 옛 파일이 계속 나간다."""
-    head = LAYOUT_SCRIPTS.read_text(encoding="utf-8")
-    assert "js/components/foms-mobile-select.js" in head
-    assert "foms-mobile-select.js') }}?v=20260711a" not in head
+def test_mobile_select_script_is_loaded():
+    assert asset_url_call("js/components/foms-mobile-select.js") in LAYOUT_SCRIPTS.read_text(encoding="utf-8")

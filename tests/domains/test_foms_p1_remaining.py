@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 from pathlib import Path
+
+from tests.support.asset_urls import CSS_BUNDLE_DIR, asset_calls, asset_url_call, css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,6 +24,7 @@ def test_split_shell_templates() -> None:
 _STYLESHEET_LINK_RE = re.compile(
     r"""<link\b[^>]*\brel=["']stylesheet["'][^>]*>""", re.I
 )
+_ERP_PRO_INCLUDE = "{% include 'partials/shared/css_bundles/erp-pro.html' %}"
 
 
 def _stylesheet_links(template: str) -> list[str]:
@@ -41,55 +43,37 @@ def test_token_alias_bridge() -> None:
     2) erp-pro.css 를 싣는 템플릿은 **전부** foms-tokens.css 를 한 번, erp-pro.css **바로 앞**
        stylesheet 로 싣는다 — 옛 @import 자리(erp-pro 첫 규칙 앞)와 같은 캐스케이드 순서다.
        이 검사는 템플릿 전체를 훑으므로 새 레이아웃이 토큰 없이 erp-pro 만 실으면 여기서 걸린다.
-    3) 토큰 링크는 어디서나 같은 `?v=` URL 이다(화면을 옮겨 다녀도 캐시 한 칸).
+    3) 토큰 링크는 어디서나 `asset_url` 로 만든다(주소가 하나라 화면을 옮겨 다녀도 캐시 한 칸).
+
+    erp-pro 는 묶음 조각(`css_bundles/erp-pro.html`)을 끼워서 싣는다. 그래서 끼우는 줄을 erp-pro 자리로 본다.
     """
     tokens = (ROOT / "static/css/foundation/erp-pro/01-intro-tokens.css").read_text(encoding="utf-8")
     assert "--foms-bridge-erp-primary: var(--erp-primary)" in tokens
     code = re.sub(r"/\*.*?\*/", "", tokens, flags=re.S)
     assert "@import" not in code, "01-intro-tokens.css 가 다시 @import 한다 — 토큰 이중 다운로드"
 
-    token_urls: set[str] = set()
     users = 0
     for path in sorted((ROOT / "templates").rglob("*.html")):
-        links = _stylesheet_links(path.read_text(encoding="utf-8"))
-        erp_idx = [i for i, ln in enumerate(links) if "css/foundation/erp-pro.css" in ln]
+        if path == CSS_BUNDLE_DIR / "erp-pro.html":
+            continue
+        source = path.read_text(encoding="utf-8")
+        direct = [c for c in asset_calls(source) if c == "css/foundation/erp-pro.css" or c.startswith("css/foundation/erp-pro/")]
+        assert not direct, f"{path.relative_to(ROOT).as_posix()}: erp-pro 를 묶음 조각 없이 바로 싣는다 {direct}"
+        links = _stylesheet_links(source.replace(_ERP_PRO_INCLUDE, '<link rel="stylesheet" data-erp-pro-bundle>'))
+        erp_idx = [i for i, ln in enumerate(links) if "data-erp-pro-bundle" in ln]
         if not erp_idx:
             continue
         users += 1
         rel = path.relative_to(ROOT).as_posix()
         tok_idx = [i for i, ln in enumerate(links) if "css/foundation/foms-tokens.css" in ln]
-        assert len(erp_idx) == 1, f"{rel}: erp-pro.css 링크가 {len(erp_idx)}개"
+        assert len(erp_idx) == 1, f"{rel}: erp-pro 묶음을 {len(erp_idx)}번 끼운다"
         assert len(tok_idx) == 1, f"{rel}: foms-tokens.css 링크가 {len(tok_idx)}개(정확히 1개여야 한다)"
         assert tok_idx[0] == erp_idx[0] - 1, (
             f"{rel}: foms-tokens.css 가 erp-pro.css 바로 앞 stylesheet 가 아니다 — 캐스케이드 순서 변경"
         )
-        pin = re.search(r"foms-tokens\.css'\)\s*\}\}(\?v=[0-9a-z]+)", links[tok_idx[0]])
-        assert pin, f"{rel}: foms-tokens.css 링크에 ?v= 핀이 없다"
-        token_urls.add(pin.group(1))
+        assert asset_url_call("css/foundation/foms-tokens.css") in links[tok_idx[0]], f"{rel}: foms-tokens.css 를 asset_url 로 싣지 않는다"
     assert users >= 2, "erp-pro.css 를 싣는 템플릿(layout_head·WAM)을 못 찾았다 — 정규식 확인"
-    assert len(token_urls) == 1, f"foms-tokens.css 핀이 템플릿마다 다르다(URL 이 갈린다): {token_urls}"
-
-
-# foms-tokens.css 본문 해시(줄끝 LF 기준)와 그때의 ?v= 핀. 예전엔 무버전 @import 사본이 늘 재검증돼
-# 핀을 안 올린 토큰 수정도 기기에 닿았다 — 그 사본을 걷어냈으니 이제는 핀이 유일한 신선도 장치다.
-# 토큰을 고쳤다면: 두 템플릿(layout_head·WAM)의 핀을 같은 새 값으로 올리고 이 쌍도 함께 고친다.
-_TOKENS_BODY_PIN_LOCK = ("e8b7a2b7d05b", "?v=20260915a")
-
-
-def test_foms_tokens_body_and_pin_move_together() -> None:
-    """foms-tokens.css 본문/핀 쌍이 표와 같아야 한다 — 본문만 고치고 핀을 그대로 두면 실패한다.
-
-    (test_drawing_mobile_asset_pin_freshness.py 의 ASSET_PIN_LOCK 과 같은 방식.)
-    """
-    text = (ROOT / "static/css/foundation/foms-tokens.css").read_text(encoding="utf-8")
-    sha12 = hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()[:12]
-    head = (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    pin = re.search(r"foms-tokens\.css'\)\s*\}\}(\?v=[0-9a-z]+)", head)
-    assert pin, "layout_head 에서 foms-tokens.css 핀을 못 찾았다"
-    assert (sha12, pin.group(1)) == _TOKENS_BODY_PIN_LOCK, (
-        f"foms-tokens.css 본문/핀 쌍이 표와 다르다(표={_TOKENS_BODY_PIN_LOCK}, 실제={(sha12, pin.group(1))}). "
-        "본문을 고쳤다면 두 템플릿의 핀을 새 값으로 올리고 _TOKENS_BODY_PIN_LOCK 도 함께 갱신하라."
-    )
+    assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")
 
 
 def test_foms_kv_macro_deeplinks() -> None:
@@ -109,8 +93,7 @@ def test_wizard_alpine_validation_and_multi_product() -> None:
     js = (ROOT / "static/js/foms/wizard.js").read_text(encoding="utf-8")
     assert "cloneProductCard" in js
     assert "applyAlpineErrors" in js
-    css = (ROOT / "static/css/foundation/foms-mobile-surfaces.css").read_text(encoding="utf-8")
-    assert "foms-kv-row.css" in css
+    assert "css/components/foms-kv-row.css" in css_bundle("foms-mobile-surfaces")
 
 
 def test_wizard_product_card_renumber_and_remove() -> None:

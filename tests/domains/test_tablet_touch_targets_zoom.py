@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call, css_bundle
+
 ROOT = Path(__file__).resolve().parents[2]
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
 TAP = "calc(44px / var(--foms-ui-zoom, 1))"
@@ -320,26 +322,6 @@ def test_2차_이웃_띄움_넓히기는_100퍼센트_미만에서만() -> None:
             assert ZOOM_LT_100 in sel, (key, sel)
 
 
-def test_2차_바뀐_파일_핀은_20261122w() -> None:
-    bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    # 랜드스케이프 · 완료 · AS 대조 셋은 3차가, 실측은 4차가 다시 올렸다(아래 3 · 4차 핀 시험) — 나머지 셋은 2차 핀 그대로.
-    assert '@import url("../components/foms-tablet-side-sheet.css?v=20261223a")' in bundle
-    # 도면 갤러리는 12-19 '도면팀 태블릿 = PC 화면'(설계서 §12)으로 다시 올렸다.
-    assert '@import url("foms-tablet-drawing-gallery.css?v=20261219a")' in bundle
-    # 시공 작업 모드는 12-17 '협력사 희망' 알약으로 다시 올렸다.
-    assert '@import url("foms-tablet-construction.css?v=20261217a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    cons = (ROOT / "templates/construction/partials/styles.html").read_text(encoding="utf-8")
-    # 출고 열 · 하루치 출고표 시트는 4차가 다시 올렸다(아래 4차 핀 시험).
-    assert "foms-tablet-day-strip.css') }}?v=20261122w" in ship
-    assert "foms-tablet-day-strip.css') }}?v=20261122w" in cons
-    # 시공 첫 화면 CSS 는 12-16 '도면 바뀜 · 도면 대기' 노랑 바탕으로 다시 올렸다.
-    assert "tablet-first.css') }}?v=20261217a" in cons
-    hist = (ROOT / "templates/orders/partials/history_dashboard_body.html").read_text(encoding="utf-8")
-    assert "history-tablet.css') }}?v=20261122w" in hist
-
-
 # ── 3차 ────────────────────────────────────────────────────────────────────────────────────
 def test_3차_대시보드_이력_쪽_넘김_44_겹침_없이_칸_사이_8() -> None:
     land = _tablet_text("landscape")
@@ -389,16 +371,6 @@ def test_3차_AS_쪽_넘김_44_낱개_알약_칸_사이_8() -> None:
     assert f"gap: {GAP}" in _decl(a, f"{ZOOM_LT_100} {pre}.pagination")
 
 
-def test_3차_바뀐_파일_핀은_20261123a() -> None:
-    bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    assert '@import url("foms-tablet-as-compare.css?v=20261123a")' in bundle
-    # 랜드스케이프는 12-19 '도면팀 태블릿 = PC 화면'(설계서 §12)으로 다시 올렸다.
-    assert '@import url("foms-tablet-landscape.css?v=20261223a")' in bundle
-    # 완료 그리드는 12-16 에 시공팀 사진 보기로 한 번 더 바뀌었다(test_completion_installer_no_amounts).
-    assert '@import url("foms-tablet-completion-grid.css?v=20261216a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-
-
 # ── 4차 ────────────────────────────────────────────────────────────────────────────────────
 def test_4차_출고_시공일_변경_칩은_투명_누름_칸만_44_알약은_그대로() -> None:
     t = _tablet_text("ship_extras")
@@ -442,17 +414,28 @@ def test_4차_실측_네이버_발송처리_띠_머리와_작은_단추() -> Non
     assert "erp-naver-dispatch li" not in m
 
 
-def test_4차_바뀐_파일_핀은_20261123b() -> None:
-    bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    assert '@import url("foms-tablet-measurement.css?v=20261223a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    # 하루치 출고표 CSS 는 12-04 제품별 시공자 품목 줄 펼침으로 한 번 더 올랐다(test_shipment_item_workers_screens.py).
-    assert "tablet-day-sheet.css') }}?v=20261211a" in ship
-    # 출고 열 CSS 는 12-01 날짜 단추 "10 · AS 3"(답 116)으로 한 번 더 올랐다(test_shipment_date_button_as_count_1201.py).
-    assert "shipment-dashboard-columns.css') }}?v=20261201s" in ship
-    # dashboard-table-extras.css 는 12-08 AS 내용 창, 12-15 AS 내용 창 입력 칸 고정, 12-18 알림 짚은 줄 옅은 테두리로 올랐다(test_shipment_as_note_and_map.py · test_shipment_focus_order.py).
-    assert "dashboard-table-extras.css') }}?v=20261223a" in ship
+def test_손가락_크기를_고친_CSS_를_화면이_싣는다():
+    bundle = css_bundle("foms-tablet-bundle")
+    names = ("drawing-gallery", "construction", "as-compare", "landscape", "completion-grid", "measurement")
+    for rel in ("css/components/foms-tablet-side-sheet.css", *(f"css/foundation/foms-tablet-{name}.css" for name in names)):
+        assert rel in bundle, rel
+    linked = {
+        "shipment/partials/dashboard_main.html": (
+            "css/components/foms-tablet-day-strip.css",
+            "css/contexts/shipment/tablet-day-sheet.css",
+            "css/contexts/shipment/shipment-dashboard-columns.css",
+            "css/contexts/shipment/dashboard-table-extras.css",
+        ),
+        "construction/partials/styles.html": (
+            "css/components/foms-tablet-day-strip.css",
+            "css/contexts/construction/tablet-first.css",
+        ),
+        "orders/partials/history_dashboard_body.html": ("css/contexts/history/history-tablet.css",),
+    }
+    for template, rels in linked.items():
+        html = (ROOT / "templates" / template).read_text(encoding="utf-8")
+        for rel in rels:
+            assert asset_url_call(rel) in html, (template, rel)
 
 
 def test_파트_맡기_P1_새_누름_칸은_보이는_44_이웃_틈_8_지금_칸은_그대로() -> None:

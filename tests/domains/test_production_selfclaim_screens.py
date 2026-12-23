@@ -24,6 +24,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import Order, ProductionPartMark, ProductionRun, User
+from tests.support.asset_urls import asset_url_call
 from tests.support.production_part_claim_seed import HOME_MINE
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -308,11 +309,8 @@ def test_새_JS_는_화면마다_한_번_싣는_차례() -> None:
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     order = [tpl.index(f"js/production/foms-production-parts{n}.js") for n in ("-viewer", "-claim", "-modal", "-cancel", "-crew", "", "-sync")]
     assert order == sorted(order)
-    # 여러 명 같이 작업 M2(2026-11-25 multi-holder)가 claim · modal · crew(새) · parts · sync 를 함께 올렸다 — 검토 고침(11-25 [대신 완료] =
-    # check · 반장 자기 몫 되돌리기 줄)이 modal · crew · parts 를 한 번 더 · 비평 C06 · C09(11-26 주문 막힘 칸)가 claim · parts · sync 를, 검토 고침(걸린 카드 건너뛰기)이 parts · sync 를 한 번 더
-    for name, pin in (("parts", "20261223b"), ("parts-claim", "20261223a"), ("parts-modal", "20261223b"),
-                      ("parts-crew", "20261223c"), ("parts-sync", "20261223a")):  # 11-28 흐름: 카드 파트 · 담으면 빼기(parts · sync n) · 반장 미정 칸 시작만(modal · crew x)
-        assert len(re.findall(rf"foms-production-{name}\.js'\) \}}\}}\?v={pin}\" defer", tpl)) == 1, name
+    for name in ("parts", "parts-claim", "parts-modal", "parts-crew", "parts-sync"):  # 11-28 흐름: 카드 파트 · 담으면 빼기 · 반장 미정 칸 시작만
+        assert tpl.count(asset_url_call(f"js/production/foms-production-{name}.js") + '" defer') == 1, name
 
 
 def test_창_초점_가두기_되돌리기_막힘_이어_뜨는_창_잠금() -> None:

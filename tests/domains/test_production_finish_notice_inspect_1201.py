@@ -12,13 +12,13 @@
 """
 from __future__ import annotations
 
-from tests.domains.test_production_rework_pick_screen_1128 import REWORK_PIN
+from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import TABLET, factory_user, set_cookies
 from tests.support.production_home_step_panel_seed import add_order, get_html
 from tests.support.production_part_claim_seed import login
 
 PARTS = ("cut", "edge", "assemble", "inspect")
-NOTICE_JS = f"foms-production-sheet-rework.js?v={REWORK_PIN}"
+NOTICE_JS = hashed_asset_ref("js/production/foms-production-sheet-rework.js")
 COMPLETE = 'data-tablet-sheet-action="production-complete"'
 #: 반장 · 관리자 전용(``order.can_revert``) — 검수 직원 화면에 하나라도 생기면 안 된다
 LEAD_ONLY = ('data-tablet-sheet-action="production-hold"', 'data-tablet-sheet-action="production-cancel"',

@@ -17,6 +17,7 @@ import re
 
 import pytest
 
+from tests.support.asset_urls import hashed_asset_ref
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.production.factory_scope import OTHER_FACTORY, elsewhere_line, factory_gate
@@ -39,7 +40,7 @@ from tests.support.production_part_claim_seed import BULK, fresh, login, mark, r
 #: 공장 칩(사장님 2026-11-24 식별성 — 두 공장 모두 같은 칩, foms-factory-chip.css). 글은 그대로 "1공장" · "2공장".
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
 F2 = '<em class="foms-fac foms-fac--2">2공장</em>'
-CHIP_CSS = "css/components/foms-factory-chip.css?v="
+CHIP_CSS = hashed_asset_ref("css/components/foms-factory-chip.css")
 
 MSG2 = "2공장에서 작업하는 도면이에요. [다시 받기]를 눌러 주세요."
 
@@ -237,15 +238,21 @@ def test_pc_rows_are_combined_and_pc_sheet_marks_each_row(client, cohort):
     assert all("factory" not in r and "other_factory" not in r for r in data["rows"])  # 한 공장 주문은 지금 그대로
 
 
+def _own_chip_css(html: str) -> int:
+    """작업 시트가 스스로 부른 공장 칩 CSS 수 — 포장 묶음이 함께 부르는 몫은 뺀다."""
+    chip, packing = "css/components/foms-factory-chip.css", "css/components/foms-packing-factory.css"
+    return html.count(hashed_asset_ref(chip)) - html.count(hashed_asset_ref(packing))
+
+
 def test_work_sheet_marks_second_factory_thumbs(client, cohort):
     seed = mixed_order(3, f2=(1,))
     login(client, factory_user("박반장", lead=True))
     set_cookies(client, TABLET)
     html = _html(client, f"/erp/production/sheet/{seed.id}")
-    assert html.count(f'<span class="fpp-fac">{F2}</span>') == 1 and html.count(CHIP_CSS) == 1
+    assert html.count(f'<span class="fpp-fac">{F2}</span>') == 1 and _own_chip_css(html) == 1
     plain = mixed_order(2, f2=())
     plain_html = _html(client, f"/erp/production/sheet/{plain.id}")
-    assert "fpp-fac" not in plain_html and "foms-fac" not in plain_html and CHIP_CSS not in plain_html
+    assert "fpp-fac" not in plain_html and 'class="foms-fac' not in plain_html and "foms-fac--" not in plain_html and _own_chip_css(plain_html) == 0
 
 
 # --------------------------------------------------------------------------- #

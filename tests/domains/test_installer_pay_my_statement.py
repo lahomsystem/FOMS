@@ -21,6 +21,7 @@ from foms.services import datetime_kst
 from foms.services.installer_pay.settings import SETTINGS_KEY
 from models import InstallerPayStatement, Order, SystemSetting
 from tests.domains.test_auth_finance import _make_user
+from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes 는 픽스처로 쓴다
     MONTH as FLOW_MONTH,
     _check_all,
@@ -426,7 +427,8 @@ def test_mobile_shell_and_drawer_for_linked_installer(app, monkeypatch, today):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(me))
     html = _get(_client(app, me), f"?month={MONTH}", mobile=True).get_data(as_text=True)
-    assert "erp-mobile-v2-layout" in html and "foms-mobile-surfaces.css" in html   # 모바일 틀 문 둘
+    assert "erp-mobile-v2-layout" in html   # 모바일 틀 문 둘 — 몸 class 와 모바일 CSS 묶음
+    assert all(hashed_asset_ref(rel) in html for rel in css_bundle("foms-mobile-surfaces"))
     drawer = _drawer(html)
     assert drawer.count(f'href="{PAGE}"') == 1 and "내 시공비" in drawer
 

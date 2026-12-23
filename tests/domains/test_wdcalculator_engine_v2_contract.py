@@ -7,6 +7,8 @@ E5: 견적 계산 버튼 전 플랫폼 삭제(계산은 전 입력 경로 자동
 """
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 ROOT = Path(__file__).resolve().parents[2]
 PRIMARY = (ROOT / "static/js/wdcalculator/primary-form.js").read_text(encoding="utf-8")
 PRICING = (ROOT / "static/js/wdcalculator/pricing-core.js").read_text(encoding="utf-8")
@@ -86,8 +88,7 @@ def test_wd_line_container_query_primitive():
     assert "container-name: wd-line" in line
     assert "@container wd-line" in line
     assert "--wd-line-touch-h" in line
-    assert "wd-line.css" in calc
-    assert "wd-line.css') }}?v=20260723a" in calc or "wd-line.css') }}?v=" in calc
+    assert asset_url_call("css/wdcalculator/wd-line.css") in calc
 
 
 def test_t4_direct_mode_serializes_null_product():

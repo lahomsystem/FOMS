@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.asset_urls import entry_chain
+
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _ORDERS_CORE = _REPO_ROOT / "static" / "js" / "orders" / "dashboard" / "erp-dashboard-core.js"
@@ -19,14 +21,12 @@ _CONSTRUCTION_SCRIPTS = _REPO_ROOT / "static" / "js" / "construction" / "dashboa
 
 
 def test_dashboard_scripts_load_fragment_module_before_detail_dom() -> None:
-    # 라이브 로드 순서는 인라인 partial 이 아니라 erp-dashboard-entry.js CHAIN 이 강제한다:
+    # 라이브 로드 순서는 인라인 partial 이 아니라 erp-dashboard-entry.js 의 목록 조각이 정한다:
     # order-detail-fragment.js(헬퍼) 가 erp-dashboard-detail-dom.js(소비자) 보다 먼저.
-    text = (_REPO_ROOT / "static" / "js" / "orders" / "erp-dashboard-entry.js").read_text(
-        encoding="utf-8"
-    )
+    chain = entry_chain("erp-dashboard-entry")
 
-    fragment_idx = text.index("js/orders/order-detail-fragment.js")
-    detail_dom_idx = text.index("dashboard/erp-dashboard-detail-dom.js")
+    fragment_idx = chain.index("js/orders/order-detail-fragment.js")
+    detail_dom_idx = chain.index("js/orders/dashboard/erp-dashboard-detail-dom.js")
 
     assert fragment_idx < detail_dom_idx
 

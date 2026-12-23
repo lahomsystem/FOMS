@@ -23,6 +23,7 @@ from flask import render_template
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
+from tests.support.asset_urls import asset_url_call
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.construction import tablet_first as tf
@@ -379,7 +380,7 @@ def test_new_js_files_under_ratchet_and_wired() -> None:
     for rel in ("static/js/construction/foms-visit-items.js", "static/js/orders/erp-item-construction-done.js"):
         assert len((ROOT / rel).read_text(encoding="utf-8").splitlines()) < 300, rel
     body = (ROOT / "templates/construction/partials/dashboard_body.html").read_text(encoding="utf-8")
-    assert "js/construction/foms-visit-items.js') }}?v=" in body
+    assert asset_url_call("js/construction/foms-visit-items.js") in body
     gate = (ROOT / "static/js/construction/foms-complete-gate.js").read_text(encoding="utf-8")
     dash = (ROOT / "static/js/construction/dashboard.js").read_text(encoding="utf-8")
     for js in (gate, dash):

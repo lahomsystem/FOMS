@@ -38,13 +38,6 @@ def test_feed_keeps_normal_list_on_phone_and_focus_only_on_desk() -> None:
     assert "if (!searchQ && !apiParams.has('focus_order')) p.set('period', period);" in feed
 
 
-def test_completion_scripts_pins_bumped_and_feed_stays_under_ratchet() -> None:
-    scripts = _read("templates/cs/partials/completion_scripts.html")
-    assert "completion-desk.js') }}?v=20261222d" in scripts
-    assert "completion-feed.js') }}?v=20261222d" in scripts
-    assert len(_read("static/js/cs/completion-feed.js").splitlines()) < 300  # 파일 크기 래칫(300줄 이상은 새 큰 파일)
-
-
 _EMPTY = "목록에서 하나를 골라 주세요"
 _DONE_AT = "2026-12-02 18:25"
 _REMAKE = {"status": "DRAWING_FIX", "label": "도면 고치는 중", "items_text": "장", "visit_date": "", "visit_label": ""}

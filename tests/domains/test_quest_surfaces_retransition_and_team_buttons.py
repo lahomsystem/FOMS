@@ -20,6 +20,7 @@ from foms.services.orders.quest_approve_authz import (
     authorize_quest_approve,
     quest_approve_allowed,
 )
+from tests.support.asset_urls import asset_url_call, css_bundle, entry_chain
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.web_page_helpers import dashboard_grid_html as _grid_html
 from tests.support.users import make_user as _db_user
@@ -442,22 +443,11 @@ def test_js_handles_retransition_buttons_and_response_key():
     assert pc.index("data.retransitioned", assignee_fn) < pc.index("data.auto_transitioned", assignee_fn)
 
 
-def test_asset_pins_current():
-    """고친 자산은 핀을 올린다 — 안 올리면 SW 캐시로 옛 파일이 산다."""
-    # 2026-09-30 이름 정리로 erp-quest-approve.js 는 20260930b, entry·quest 모듈은 20260930a.
-    assert "erp-quest-approve.js') }}?v=20260930b" in _read("templates/partials/shared/layout_scripts.html")
-    # erp-pro.css·04 자식은 잔금 결제수단으로 20261014a, detail-dom 은 도면 창구 버튼 글자로 20260930a.
-    # entry 는 뒤 작업이 정당하게 올린다(2026-11-21 일괄 바꾸기 검수 전 알림, 20261121a) — "이 작업 핀보다 오래되지 않았다".
-    entry_pin = _read("templates/partials/shared/layout_scripts.html").split(
-        "erp-dashboard-entry.js') }}?v=", 1)[1].split('"', 1)[0]
-    assert entry_pin >= "20261120m", entry_pin
-    # erp-pro.css 핀은 뒤 작업이 올릴 수 있다(2026-10-02 20261002t) — 이 작업 핀보다 오래되지만 않으면 된다.
-    erp_pro_pin = _read("templates/partials/shared/layout_head.html").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert erp_pro_pin >= "20261001d", erp_pro_pin
-    assert "04-filter-table-badges-buttons.css?v=20261223a" in _read("static/css/foundation/erp-pro.css")
-    entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert "erp-dashboard-quest.js?v=20260930a" in entry
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in entry  # 2026-11-21 일괄 바꾸기 검수 전 알림
+def test_quest_assets_are_loaded():
+    assert asset_url_call("js/foms/erp-quest-approve.js") in _read("templates/partials/shared/layout_scripts.html")
+    css = "css/foundation/erp-pro/04-filter-table-badges-buttons.css"
+    assert css in css_bundle("erp-pro") and ".erp-btn-retransition" in _read(f"static/{css}")
+    chain = entry_chain("erp-dashboard-entry")
+    assert "js/orders/dashboard/erp-dashboard-quest.js" in chain and "js/orders/dashboard/erp-dashboard-detail-dom.js" in chain
     for rel in ("templates/orders/dashboard.html", "templates/orders/partials/dashboard_main.html"):
-        assert "foms-v2-cs-hero.css') }}?v=20260921a" in _read(rel)
-    assert ".erp-btn-retransition" in _read("static/css/foundation/erp-pro/04-filter-table-badges-buttons.css")
+        assert asset_url_call("css/components/foms-v2-cs-hero.css") in _read(rel), rel

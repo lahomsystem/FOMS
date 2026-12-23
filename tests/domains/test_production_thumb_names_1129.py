@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
 TPL = ROOT / "templates/production/partials"
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
-PIN = "20261201c"  # 12-01 c: '내 공정' 다시 시작 카드 단추 꺾기(답 98)
 
 
 def _plain(name: str) -> str:
@@ -86,9 +85,3 @@ def test_답78_큰_글자에서만_품목_줄_세_줄_100은_한_줄() -> None:
     assert card.count('<span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}'
                       '<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}'
                       "{{ c.item_label or '품목 없음' }}</span>") == 2
-
-
-def test_핀() -> None:
-    styles = (TPL / "home_styles.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261223a"), ("parts.css", "20261223d"), ("my-steps.css", PIN)):  # home.css u = 지방 '시공만' 알림 줄(뒤 글자)
-        assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name

@@ -15,11 +15,10 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-sheet-swipe.js"
-PIN = "20261127m"  # 밀기 스크립트 핀
-CSS_PIN = "20261222asl"  # sheet.css — 11-28 a: 수정 제작 고르기 창 줄 · 밀기(m) 뒤 도면 있는 주문 공정 보기 줄(test_production_steps_view_only_1127)과 합쳐 한 번 더
 SHEET_URL = "/erp/production/sheet/{id}"
 
 
@@ -59,13 +58,13 @@ def _seed(files: list[dict]) -> Order:
     return order
 
 
-def test_작업_시트가_밀기_스크립트와_새_CSS_핀을_싣는다() -> None:
+def test_작업_시트가_밀기_스크립트와_시트_CSS_를_싣는다() -> None:
     page = _read("templates/production/sheet.html")
-    tag = f"js/production/foms-production-sheet-swipe.js') }}}}?v={PIN}\" defer></script>"
+    tag = f"js/production/foms-production-sheet-swipe.js') }}}}\" defer></script>"
     assert page.count(tag) == 1
     # 넘기기 함수(sheet-page.js)보다 뒤에 싣는다 — 단추 위임이 먼저 묶여 있어야 click() 이 넘긴다
     assert page.index("foms-production-sheet-page.js") < page.index("foms-production-sheet-swipe.js")
-    assert f"css/contexts/production/sheet.css') }}}}?v={CSS_PIN}" in page
+    assert asset_url_call("css/contexts/production/sheet.css") in page
     # (옆 시트 칸반 본문은 2026-11-27 옛 생산 보드와 함께 지웠다 — 밀기 스크립트 · 시트 CSS 를 싣는 곳은 작업 시트 하나)
 
 
@@ -114,7 +113,7 @@ def test_도면_1장_주문도_화면이_열리고_넘김_단추가_없다(clien
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "도면 1 / 1" in html
-    assert f"foms-production-sheet-swipe.js?v={PIN}" in html
+    assert hashed_asset_ref("js/production/foms-production-sheet-swipe.js") in html
     assert "data-foms-sheet-dwg-next" not in html and "data-foms-sheet-dwg-prev" not in html
 
 
@@ -129,4 +128,4 @@ def test_도면_여러_장_주문은_넘김_단추와_밀기_스크립트가_같
     html = response.get_data(as_text=True)
     assert "도면 1 / 2" in html
     assert "data-foms-sheet-dwg-next" in html and "data-foms-sheet-dwg-prev" in html and "data-foms-sheet-dwg-open" in html
-    assert f"foms-production-sheet-swipe.js?v={PIN}" in html
+    assert hashed_asset_ref("js/production/foms-production-sheet-swipe.js") in html

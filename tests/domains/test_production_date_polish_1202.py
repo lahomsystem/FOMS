@@ -32,9 +32,6 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
 TPL = ROOT / "templates/production"
 HOME = "/erp/production/home"
-PIN = "20261210ev"  # pc.css — 12-03 q: 영어 보기 고침 넷(답 264 · 265) · 12-03 p: 영어 보기 PC 위 줄 칸 사이(영어만) · 12-02 w: 엣지 창 색 이름표(test_production_pc_edge_color_1202) · 12-02 p
-#: home.css 는 그 뒤 품목 취소 표(사장님 답 204 — 남은 공정 · 찾기 줄 표 꼴 · 답 218 — 작은 칸 표 꼴)가 두 번 더 올렸다(pc.css 는 그대로).
-HOME_PIN = "20261223a"  # 12-03 q: 영어 보기 고침 넷(답 264 · 265) · 12-03 sp: 별도 시공 ④ 생산 탭(종류 배지 · '별도 n' 청록) · 12-03 k: 영어 보기 도면 판(위 줄 한 줄 · 글 조각 바꾸기) · 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기)
 
 
 def _pc_pane(client, key: str) -> str:
@@ -63,7 +60,7 @@ def test_pc_date_row_has_rework_tag(client):
     assert "background: var(--fpc-danger-50)" in body and "color: var(--fpc-danger-ink)" in body  # 태블릿 표와 같은 값(#fef2f2 · #b91c1c)
     assert "font-size" not in body  # 글자 크기 그대로(PC 80% 배율 — 줄이지 않음)
     for tpl in ("partials/home_styles.html", "sheet.html"):
-        assert f"css/contexts/production/pc.css') }}}}?v={PIN}" in (TPL / tpl).read_text(encoding="utf-8"), tpl
+        assert f"css/contexts/production/pc.css') }}}}" in (TPL / tpl).read_text(encoding="utf-8"), tpl
 
 
 # ── ② 상차일 오늘 지방 주문 시공 칩 '내일' ──────────────────────────────────────────────────────
@@ -106,7 +103,7 @@ def test_light_piece_color_is_existing_wait_tint():
     for other in ("#f7f8fa", "#f3f4ff", "#f59e0b", "#b91c1c", "#7c2d12"):  # 막대 바탕 · 고른 줄 바탕 · 미정 · 빨강 · 막힘 짙은 주황
         normal, deu, pro = pair_distances(hex_rgb(light), hex_rgb(other))
         assert normal >= 10 and deu >= 6 and pro >= 6, (other, round(normal, 1), round(deu, 1), round(pro, 1))
-    assert f"css/contexts/production/home.css') }}}}?v={HOME_PIN}" in (TPL / "partials/home_styles.html").read_text(encoding="utf-8")
+    assert f"css/contexts/production/home.css') }}}}" in (TPL / "partials/home_styles.html").read_text(encoding="utf-8")
 
 
 def test_tablet_strip_draws_light_piece(client, monkeypatch):

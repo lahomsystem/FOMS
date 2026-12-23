@@ -20,12 +20,13 @@ from foms.services.orders.drawing_handover_view import (
     empty_handover_view,
 )
 from foms.services.orders.final_drawing_gate import final_drawing_block
+from tests.support.asset_urls import asset_url_call
 from tests.support.drawing_tab_send_pc_helpers import _bar, _inject, _order, _page, make_people
 
 ROOT = Path(__file__).resolve().parents[2]
 DETAIL = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 CSS = "css/contexts/drawing/workbench-final-handover.css"
-CSS_PIN = "20261223a"
+
 HANDOVER_NOTE = "넘기면 생산 단계로 바뀌고 영업 담당에게 알림이 가요. 생산 화면에는 이 최종 도면 {n}장만 보여요."
 
 
@@ -227,8 +228,9 @@ def test_bar_approve_disabled_tone_without_card(client, monkeypatch, people):
     assert go.has_attr("disabled")
 
 
-def test_css_linked_once_with_pin():
+def test_css_linked_once():
     body = DETAIL.read_text(encoding="utf-8")
-    assert body.count(CSS) == 1 and f"{CSS}') }}}}?v={CSS_PIN}" in body
+    assert body.count(CSS) == 1 and asset_url_call(CSS) in body
     css = (ROOT / "static" / CSS).read_text(encoding="utf-8")
-    assert "font-size: calc(" in css and "#8b5cf6" in css and "#10b981" in css
+    assert "font-size: calc(" in css
+    assert "#8b5cf6" in css and "#10b981" in css

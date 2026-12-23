@@ -22,6 +22,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
+from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.node_check_runners import run_node_check
@@ -29,7 +30,6 @@ from tests.support.node_check_runners import run_node_check
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
-PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문(확대 usable(e)) · 쓰기 JS 셋 사슬
 CARRIER = '<span class="pp-req" data-pp-req data-pp-req-opts="'
 BOTTOM = re.compile(r'data-pp-v-by></span>\s*'
                     r'<button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>\s*'
@@ -179,9 +179,9 @@ def test_막힌_장은_아래_줄에_요청이_없고_그_사이_막히면_열�
 
 
 # --------------------------------------------------------------------------- #
-# 원문 계약 · 핀
+# 원문 계약 · 싣는 파일
 # --------------------------------------------------------------------------- #
-def test_원문_계약과_핀() -> None:
+def test_원문_계약과_싣는_파일() -> None:
     viewer = (ROOT / "static/js/production/foms-production-parts-viewer.js").read_text(encoding="utf-8")
     zoom = (ROOT / "static/js/production/foms-production-parts-zoom.js").read_text(encoding="utf-8")
     request = (ROOT / "static/js/production/foms-production-drawing-request.js").read_text(encoding="utf-8")
@@ -195,8 +195,8 @@ def test_원문_계약과_핀() -> None:
         assert len(src.splitlines()) < 300, name
         assert "innerHTML" not in src and "const " not in src and "let " not in src and "=>" not in src, name  # ES5 꼴
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-viewer", "20261223d"), ("parts-zoom", PIN), ("drawing-request", "20261223a")):  # request 11-29 q: 한 장 주문 안 풀림(시뮬 ⑤)
-        assert f"js/production/foms-production-{name}.js') }}}}?v={pin}\" defer></script>" in scripts, name
-    assert scripts.count("foms-production-parts-viewer.js") == 1  # 펜 켬 · 꺼짐 같은 파일 · 같은 핀
+    for name in ("parts-viewer", "parts-zoom", "drawing-request"):
+        assert f'{asset_url_call(f"js/production/foms-production-{name}.js")}" defer></script>' in scripts, name
+    assert scripts.count("foms-production-parts-viewer.js") == 1  # 펜 켬 · 꺼짐 같은 파일
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert f"css/contexts/production/parts.css') }}}}?v=20261223d" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css
+    assert asset_url_call("css/contexts/production/parts.css") in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css

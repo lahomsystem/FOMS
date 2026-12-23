@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import hashed_asset_ref
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production.defect_board import SWITCH_ENV
 from foms.services.production.defect_board_read import kst_day_start_utc
@@ -31,8 +32,6 @@ SWITCH = SWITCH_ENV
 HOME = "/erp/production/home"
 DEFECTS = HOME + "?tab=defects"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
-JS_PIN = "20261209b"
-CSS_PIN = "20261201c"
 
 
 def _page(client, who, url: str = DEFECTS, cookies: dict = TABLET) -> str:
@@ -78,8 +77,8 @@ def test_lead_tablet_sees_buttons_dim_line_and_undo(client, cohort):
     assert '<button type="button" class="foms-prod-home__btn" data-foms-defect-act="unresolve">처리 취소</button>' in done_line
     assert "data-foms-defect-act=\"resolve\"" not in done_line
     assert 'data-foms-defect-me="박반장"' in html
-    assert f"js/production/foms-production-defects.js?v={JS_PIN}\" defer" in html
-    assert f"css/contexts/production/defects.css?v={CSS_PIN}" in html
+    assert hashed_asset_ref("js/production/foms-production-defects.js") + '" defer' in html
+    assert hashed_asset_ref("css/contexts/production/defects.css") in html
     listed = html.index("data-foms-defect-list")
     assert ' style="' not in html[listed:html.index("</section>", listed)]
 

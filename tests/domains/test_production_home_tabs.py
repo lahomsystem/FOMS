@@ -23,6 +23,7 @@ from foms.services.production_home_read_model import (
     production_home_step_queues,
 )
 from models import Order, ProductionRun, User
+from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -341,13 +342,11 @@ def test_받은함과_공정_줄_규칙() -> None:
     assert [r["id"] for r in by_key["inspect"]["incoming"]] == [1] and by_key["inspect"]["incoming_label"] == "조립 중"
 
 
-def test_액션_JS_게이트와_핀이_같다() -> None:
+def test_액션_JS_게이트와_싣는_곳() -> None:
     js = (ROOT / "static/js/foms/tablet-domain-sheets.js").read_text(encoding="utf-8")
     assert '[data-foms-prod-sheet-page], [data-foms-prod-home]' in js
-    home = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")  # 칸반 본문은 2026-11-27 지움
-    pin = home.split("tablet-domain-sheets.js') }}?v=")[1].split('"')[0]
     for rel in ("templates/production/sheet.html", "templates/production/partials/home_body.html"):
-        assert f"tablet-domain-sheets.js') }}}}?v={pin}" in (ROOT / rel).read_text(encoding="utf-8"), rel
+        assert asset_url_call("js/foms/tablet-domain-sheets.js") in (ROOT / rel).read_text(encoding="utf-8"), rel
     for rel in ("templates/production/partials/home_all.html", "templates/production/partials/home_date.html",
                 "templates/production/partials/home_changes.html", "templates/production/partials/home_steps.html",
                 "templates/production/home.html", "templates/production/partials/home_body.html",

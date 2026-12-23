@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from tests.support.asset_urls import asset_url_call
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,7 +37,8 @@ def test_layout_head_fouc_bootstrap_and_token_stylesheets():
     assert "data-theme" in head
     assert "data-bs-theme" in head
     assert "foms-tokens.css" in head
-    assert head.index("foms-tokens.css") < head.index("erp-pro.css")
+    tokens = head.index(asset_url_call("css/foundation/foms-tokens.css"))
+    assert tokens < head.index("partials/shared/css_bundles/erp-pro.html")
 
 
 def test_erp_mobile_drawer_includes_theme_toggle():
@@ -218,14 +221,3 @@ def test_bootstrap_input_colors_come_from_tokens_not_hardcoded_light():
     for name in ("--foms-input-bg:", "--foms-input-bg-focus:", "--foms-input-border:"):
         assert name in light, f"라이트 :root 에 {name} 가 없다"
         assert name in dark, f"다크 블록에 {name} 가 없다"
-
-
-def test_changed_foundation_css_assets_carry_a_cache_pin():
-    """정적 CSS 를 고쳤는데 ?v= 핀이 없으면 브라우저가 옛 파일을 계속 쓴다.
-
-    `style-pro-max.css` 는 오래 핀 없이 로드돼 있었다 — 고칠 일이 생기면 그대로는 못 내보낸다.
-    """
-    head = _read("templates/partials/shared/layout_head.html")
-    for asset in ("style-pro-max.css", "foms-tokens.css"):
-        line = next(ln for ln in head.splitlines() if asset in ln and "<link" in ln)
-        assert "?v=" in line, f"{asset} 링크에 캐시 핀이 없다: {line.strip()}"

@@ -26,12 +26,13 @@ from unittest.mock import patch
 from db import db_session
 from models import Order, OrderAttachment
 
+from tests.support.asset_urls import css_bundle
+
 ROOT = Path(__file__).resolve().parents[2]
 
 COMPARE_PARTIAL = "templates/cs/partials/tablet_as_compare_body.html"
 COMPARE_CSS = "static/css/foundation/foms-tablet-as-compare.css"
 AS_DASHBOARD_BODY = "templates/cs/partials/as_dashboard_body.html"
-TABLET_BUNDLE_CSS = "static/css/foundation/foms-tablet-bundle.css"
 
 CORE_MEDIA_QUERY = (
     "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -160,23 +161,18 @@ def test_compare_css_hmi_color_only_on_dday_chip() -> None:
     assert ".foms-as-compare-dday.is-overdue" in css
 
 
+def test_tablet_bundle_loads_compare_css():
+    """묶음이 대조 CSS 를 싣고, 먼저 있던 것도 그대로 싣는다."""
+    bundle = css_bundle("foms-tablet-bundle")
+    for rel in (
+        "css/foundation/foms-tablet-as-compare.css",
+        "css/foundation/foms-tablet-landscape.css",
+        "css/components/foms-tablet-side-sheet.css",
+    ):
+        assert rel in bundle, rel
+
+
 # --- (4) 번들 @import ------------------------------------------------------
-
-
-def test_tablet_bundle_imports_compare_css() -> None:
-    """번들이 신규 대조 CSS 를 @import(신규 ?v). 기존 @import 는 보존(추가만)."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    assert '@import url("foms-tablet-as-compare.css?v=' in bundle
-    # 회귀 금지: 기존 융합 레이어 @import 보존.
-    assert '@import url("foms-tablet-landscape.css?v=' in bundle
-    assert '@import url("../components/foms-tablet-side-sheet.css?v=' in bundle
-
-
-def test_tablet_bundle_imports_compare_css_pinned_version() -> None:
-    """캐시 계약: sticky 헤드 + 검색 구조 변경(2026-07-24)으로 대조 CSS @import ?v 범프(구버전에서
-    신버전 20260724a 로) — 브라우저가 구 캐시로 신규 마크업/CSS 를 못 받는 회귀 차단."""
-    bundle = _read(TABLET_BUNDLE_CSS)
-    assert '@import url("foms-tablet-as-compare.css?v=20261123a")' in bundle
 
 
 # --- (5) 서비스: 전/후 사진 매핑 기능 계약 ----------------------------------

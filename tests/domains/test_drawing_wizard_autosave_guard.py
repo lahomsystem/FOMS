@@ -129,18 +129,6 @@ def test_handle_conflict_suspends_autosave_and_reads_conflict_reason() -> None:
     assert "서버에 저장돼 있던 도면 상태가 사라졌습니다." in conflict
 
 
-def test_wizard_js_asset_pin_bumped_for_autosave_guard() -> None:
-    """wizard.js 내용이 바뀌었으므로 ?v= 핀을 올렸다(SW staticCacheFirst 스테일 봉합)."""
-    assert "js/drawing/wizard.js') }}?v=20260911a" not in TPL
-    assert "js/drawing/wizard.js') }}?v=20261024a" not in TPL   # 2026-10-25 사용성 평가 수정으로 다시 올림
-    assert "js/drawing/wizard.js') }}?v=20261025a" not in TPL   # 2026-10-25 실화면 QA 뒤 고침으로 한 번 더 올림
-    assert "js/drawing/wizard.js') }}?v=20261025b" not in TPL   # 2026-10-25 검수 뒤 마지막 고침으로 한 번 더 올림
-    assert "js/drawing/wizard.js') }}?v=20261027f" not in TPL   # 2026-10-28 주 그림 크게 · 손으로 옮기면 나머지 다시 배치
-    assert "js/drawing/wizard.js') }}?v=20261028a" not in TPL   # 2026-10-28 줄여 그린 그림 고운 필터(image-smooth.js)
-    assert "js/drawing/wizard.js') }}?v=20261029b" not in TPL   # 2026-10-30 베니시모 발주사 로고
-    assert "js/drawing/wizard.js') }}?v=20261216b" in TPL
-
-
 def test_no_content_based_empty_canvas_block() -> None:
     """'빈 objects 면 저장 금지' 같은 내용 기반 차단을 넣지 않았다(음성 대조군).
 

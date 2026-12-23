@@ -19,6 +19,7 @@ from foms.web.measurement import dashboard as erp_measurement_dashboard
 
 from db import db_session
 from models import Order, OrderScheduleDate
+from tests.support.asset_urls import entry_chain
 from tests.support.session_login import login_new_user
 
 _login = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
@@ -28,12 +29,10 @@ ROOT = Path(__file__).resolve().parents[2]
 MOBILE_LIST = "templates/measurement/partials/mobile_list.html"
 QUEUE_CARD = "templates/partials/shared/erp_mobile_queue_card_v2.html"
 DASHBOARD_MAIN = "templates/measurement/partials/dashboard_main.html"
-DASHBOARD_SCRIPTS = "templates/measurement/partials/dashboard_scripts.html"
 GLANCE_CSS = "static/css/contexts/measurement/measurement-mobile-glance.css"
 IMAGE_EXPORT_JS = "static/js/measurement/image-export.js"
 GLANCE_JS = "static/js/measurement/mobile-glance.js"
 SAVE_SHEET_JS = "static/js/measurement/image-save-sheet.js"
-ENTRY_JS = "static/js/measurement/measurement-entry.js"
 
 PHONE_FILTER = "|replace('-', '')|replace(' ', '')"
 FAKE_TODAY = date(2026, 4, 8)
@@ -108,7 +107,7 @@ def test_manager_phone_normalization_matches_queue_card():
 
 def test_dashboard_main_links_glance_css_before_desktop_body():
     main = _read(DASHBOARD_MAIN)
-    link = "css/contexts/measurement/measurement-mobile-glance.css') }}?v=20261117x"
+    link = "css/contexts/measurement/measurement-mobile-glance.css') }}"
     anchor = '<div class="erp-pro erp-mobile-shell erp-measurement-dashboard"'
     assert link in main
     assert anchor in main
@@ -246,23 +245,16 @@ def test_mobile_glance_js_forbidden_and_size():
     assert len(js.splitlines()) < 300
 
 
-def test_measurement_entry_pin_and_chain_order():
-    entry = _read(ENTRY_JS)
-    assert "MEAS_JS_V = '20261223c'" in entry
-    assert "measurement/image-export.js" in entry
-    assert "measurement/mobile-glance.js" in entry
-    assert "measurement/image-save-sheet.js" in entry
-    assert entry.index("measurement/image-save-sheet.js") < entry.index("measurement/image-export.js")
-    assert entry.index("measurement/image-export.js") < entry.index("measurement/mobile-glance.js")
+def test_measurement_entry_chain_order():
+    chain = entry_chain("measurement-entry")
+    assert "js/measurement/image-export.js" in chain
+    assert "js/measurement/mobile-glance.js" in chain
+    assert "js/measurement/image-save-sheet.js" in chain
+    assert chain.index("js/measurement/image-save-sheet.js") < chain.index("js/measurement/image-export.js")
+    assert chain.index("js/measurement/image-export.js") < chain.index("js/measurement/mobile-glance.js")
     # 통합 화면: 체크 → 탭 → 시트 순(시트의 딥링크가 탭 모듈의 reveal 을 쓴다).
-    assert entry.index("measurement/mobile-glance.js?") < entry.index("measurement/mobile-glance-tabs.js")
-    assert entry.index("measurement/mobile-glance-tabs.js") < entry.index("measurement/mobile-glance-sheet.js")
-
-
-def test_dashboard_scripts_pin_and_single_script():
-    scripts = _read(DASHBOARD_SCRIPTS)
-    assert "measurement_js_v = '20261223c'" in scripts
-    assert scripts.count("<script src") == 1
+    assert chain.index("js/measurement/mobile-glance.js") < chain.index("js/measurement/mobile-glance-tabs.js")
+    assert chain.index("js/measurement/mobile-glance-tabs.js") < chain.index("js/measurement/mobile-glance-sheet.js")
 
 
 # ------------------------------------------------------------ E. HTTP 렌더

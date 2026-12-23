@@ -267,15 +267,3 @@ def test_확인_창_꼴_CSS는_남고_칸반_선택자는_없다() -> None:
     assert ".foms-prod-change-modal__dialog" in body and ".foms-prod-change-modal.is-open" in body
     for gone in (".foms-kanban", ".tablet-prod-", ".foms-production-legacy-queue", ".foms-prod-sheet", ".foms-prod-pcbar"):
         assert gone not in body, gone
-    bundle = _read("static/css/foundation/foms-tablet-bundle.css")
-    head = _read("templates/partials/shared/layout_head.html")
-    assert '@import url("foms-tablet-production-kanban.css?v=20261223a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261223a" in head  # 자식 핀만 올리면 기기에 안 닿는다 — 부모 핀도 같이
-
-
-def test_도메인_시트_JS_핀은_싣는_곳이_같은_값() -> None:
-    """싣는 곳 셋(첫 화면 · 작업 시트 · 출고 CHAIN) + 출고 진입 핀."""
-    for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
-        assert "tablet-domain-sheets.js') }}?v=20261210u" in _read(rel), rel
-    assert "/static/js/foms/tablet-domain-sheets.js?v=20261210u" in _read("static/js/shipment/shipment-entry.js")
-    assert "shipment-entry.js') }}?v=20261223c" in _read("templates/shipment/partials/dashboard_scripts.html")

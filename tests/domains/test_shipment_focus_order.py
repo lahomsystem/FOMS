@@ -46,7 +46,7 @@ def test_짚은_줄에_깜빡임이_끝난_뒤에도_옅은_테두리가_남고_
     assert len(mark.splitlines()) < 300
     main = (ROOT / DASHBOARD_MAIN).read_text(encoding="utf-8")
     # 새 파일은 짚기 코드(change-alert)보다 먼저 실려야 한다.
-    assert main.index("shipment-focus-mark.js') }}?v=20261219a") < main.index("shipment-change-alert.js') }}?v=20261218b")
+    assert main.index("shipment-focus-mark.js') }}") < main.index("shipment-change-alert.js') }}")
 
 
 def test_옅은_테두리와_고른_깜빡임은_칸_위에_덮는_막으로_칠한다():

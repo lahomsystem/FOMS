@@ -1,11 +1,8 @@
-"""손으로 적는 화면 파일 번호(``?v=날짜``)와 번호 없이 부르는 css · js 를 더 늘리지 않게 막는다
+"""손으로 적은 화면 파일 번호(``?v=날짜``)와 번호 없이 부르는 css · js 가 다시 생기지 않게 막는다
 (설계서 2026-12-23-asset-url-auto 4절).
 
-화면 파일 주소는 ``asset_url`` 이 파일 내용에서 만든다. 지금은 손 번호를 바꾸기 전이라 "갈래마다 지금 수보다
-늘지 않는다"만 본다. 있던 번호를 올리거나, 있던 자리를 ``asset_url`` 로 바꿔 수가 줄어드는 것은 통과한다.
-
-전환 커밋에서 할 일: ``CEILINGS`` 를 모두 0 으로 고치고 ``HELP`` 를 ``HELP_AFTER`` 로 바꾼다.
-``KEPT`` 는 전환 뒤에도 그대로 남는 것이라 지금부터 파일마다 개수가 딱 맞아야 한다.
+화면 파일 주소는 ``asset_url`` 이 파일 내용에서 만든다. 그래서 손 번호는 한 곳도 없어야 하고,
+``KEPT`` 에 적은 예외는 파일마다 개수가 딱 맞아야 한다.
 
 설명글 · 주석 속 번호와 ``asset_url(…)`` 은 세지 않는다.
 """
@@ -17,16 +14,6 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import REPO_ROOT
-
-#: 갈래별로 지금 있는 수(2026-12-23 에 잼). 늘면 실패한다.
-CEILINGS = {
-    "템플릿의 손 번호": 701,
-    "템플릿에서 번호 없이 부르는 css · js": 21,
-    "static CSS 의 @import": 53,
-    "static CSS 의 ?v=": 53,
-    "static JS · JSON 의 /static/…?v=": 44,
-    "시험 폴더에 글자로 적은 날짜 번호": 533,
-}
 
 #: 예외로 남기는 곳. {갈래: {파일: 개수}}. 개수가 늘어도 줄어도 실패한다.
 KEPT = {
@@ -40,14 +27,12 @@ KEPT = {
     "static JS · JSON 의 /static/…?v=": {"static/manifest.json": 3, "static/manifest-partner.json": 3},
 }
 
-HELP_NOW = (
-    "새로 넣는 주소는 `asset_url` 로 쓰세요. 있던 번호를 올리는 것은 괜찮습니다. "
-    "새 CSS · JS 파일도 @import 나 진입 JS 목록에 번호를 적어 넣지 말고, 템플릿에서 asset_url 로 부르세요."
-)
-#: 전환 커밋부터 쓸 안내 글.
-HELP_AFTER = ("`asset_url` 을 쓰거나 `python tools/qa/asset_pin_codemod.py . --write` 를 돌리세요"
-              "(번호 없이 부른 곳까지 바꾸려면 --with-unversioned 를 붙입니다).")
-HELP = HELP_NOW
+HELP = ("`asset_url` 을 쓰거나 `python tools/qa/asset_pin_codemod.py . --write` 를 돌리세요"
+        "(번호 없이 부른 곳까지 바꾸려면 --with-unversioned 를 붙입니다).")
+#: 시험은 도구가 바꿔 주지 않는다.
+HELP_TESTS = ("시험에는 날짜 번호를 적지 말고 `tests/support/asset_urls.py` 의 `asset_url_call`(템플릿 글) · "
+              "`hashed_asset_ref`(그려진 화면)로 견주세요.")
+_TESTS_KIND = "시험 폴더에 글자로 적은 날짜 번호"
 
 #: 날짜 번호를 시험 자료로 적어 둔 파일(승격 도구 시험). 손 번호로 세지 않는다.
 DATA_TEST_FILES = ("tests/harness/test_promote_completeness.py", "tests/harness/test_promote_own_to_production.py")
@@ -123,12 +108,13 @@ def python_pins(text: str) -> int:
     return total
 
 
-def judge(kind: str, found: dict[str, int], kept: dict[str, int], ceiling: int, allowed: dict[str, int]) -> list[str]:
+def judge(kind: str, found: dict[str, int], kept: dict[str, int], allowed: dict[str, int]) -> list[str]:
     """어긋난 것을 글로 돌려준다. 비어 있으면 통과다."""
     problems = []
-    total = sum(found.values())
-    if total > ceiling:
-        problems.append(f"{kind}: 지금 {total}곳입니다. 기준은 {ceiling}곳까지입니다. {HELP}")
+    where = [f"{rel} {count}곳" for rel, count in sorted(found.items()) if count]
+    if where:
+        problems.append(f"{kind}: 한 곳도 없어야 하는데 {sum(found.values())}곳 있습니다({', '.join(where)}). "
+                        f"{HELP_TESTS if kind == _TESTS_KIND else HELP}")
     for rel in sorted(set(kept) | set(allowed)):
         if kept.get(rel, 0) != allowed.get(rel, 0):
             problems.append(f"{kind}: 예외로 적어 둔 곳의 개수가 다릅니다. {rel} — 적어 둔 값 {allowed.get(rel, 0)}, "
@@ -148,40 +134,40 @@ def _files(root: Path, folder: str, suffixes: tuple[str, ...]):
 
 
 def _check(kind: str, found: dict[str, int], kept: dict[str, int] | None = None) -> None:
-    problems = judge(kind, found, {k: n for k, n in (kept or {}).items() if n}, CEILINGS[kind], KEPT.get(kind, {}))
+    problems = judge(kind, found, {k: n for k, n in (kept or {}).items() if n}, KEPT.get(kind, {}))
     assert not problems, "\n".join(problems)
 
 
-def test_templates_do_not_gain_hand_pins() -> None:
+def test_templates_have_no_hand_pins() -> None:
     counted = {rel: template_pins(text) for rel, text in _files(REPO_ROOT, "templates", (".html",))}
     _check("템플릿의 손 번호", {r: c[0] for r, c in counted.items()}, {r: c[1] for r, c in counted.items()})
 
 
-def test_templates_do_not_gain_bare_css_or_js() -> None:
+def test_templates_have_no_bare_css_or_js() -> None:
     counted = {rel: bare_refs(text) for rel, text in _files(REPO_ROOT, "templates", (".html",))}
     _check("템플릿에서 번호 없이 부르는 css · js", {r: c[0] for r, c in counted.items()},
            {r: c[1] for r, c in counted.items()})
 
 
-def test_css_does_not_gain_imports_or_hand_pins() -> None:
+def test_css_has_no_imports_or_hand_pins() -> None:
     counted = {rel: css_pins(text) for rel, text in _files(REPO_ROOT, "static", (".css",))}
     _check("static CSS 의 @import", {r: c[0] for r, c in counted.items()})
     _check("static CSS 의 ?v=", {r: c[1] for r, c in counted.items()}, {r: c[2] for r, c in counted.items()})
 
 
-def test_scripts_do_not_gain_hand_pins() -> None:
+def test_scripts_have_no_hand_pins() -> None:
     counted = {rel: script_pins(text) for rel, text in _files(REPO_ROOT, "static", (".js", ".mjs", ".json"))}
     manifests = KEPT["static JS · JSON 의 /static/…?v="]
     _check("static JS · JSON 의 /static/…?v=",
            {r: n for r, n in counted.items() if r not in manifests}, {r: n for r, n in counted.items() if r in manifests})
 
 
-def test_tests_do_not_gain_literal_date_pins() -> None:
+def test_tests_have_no_literal_date_pins() -> None:
     counted = {rel: python_pins(text) for rel, text in _files(REPO_ROOT, "tests", (".py",))
                if rel not in DATA_TEST_FILES}
     counted.update({rel: len(_RE_DATE_PIN.findall(_RE_LINE_COMMENT.sub("", text)))
                     for rel, text in _files(REPO_ROOT, "tests", (".js",))})
-    _check("시험 폴더에 글자로 적은 날짜 번호", counted)
+    _check(_TESTS_KIND, counted)
 
 
 # --- 음성 대조: 판정 함수가 잡을 것은 잡고, 잡지 말 것은 잡지 않는다 ---------------------------------------------
@@ -242,10 +228,12 @@ def test_python_judge_counts_only_string_values() -> None:
     assert python_pins(f'assert f"{{name}}?v={_PIN}" in html\nrevision = "{_PIN}_add_table"\n') == 1
 
 
-def test_ratchet_judge_fails_on_more_and_on_changed_kept() -> None:
-    assert not judge("갈래", {"a": 2}, {"m": 3}, 2, {"m": 3})
-    assert not judge("갈래", {}, {"m": 3}, 2, {"m": 3})
-    assert HELP in judge("갈래", {"a": 3}, {"m": 3}, 2, {"m": 3})[0]
-    assert "적어 둔 값 3, 지금 2" in judge("갈래", {}, {"m": 2}, 0, {"m": 3})[0]
-    assert "적어 둔 값 3, 지금 0" in judge("갈래", {}, {}, 0, {"m": 3})[0]
-    assert "적어 둔 값 0, 지금 1" in judge("갈래", {}, {"n": 1}, 0, {})[0]
+def test_judge_fails_on_any_pin_and_on_changed_kept() -> None:
+    assert not judge("갈래", {"a": 0}, {"m": 3}, {"m": 3})
+    assert not judge("갈래", {}, {}, {})
+    (problem,) = judge("갈래", {"a": 1, "b": 0, "c": 2}, {"m": 3}, {"m": 3})
+    assert "3곳 있습니다(a 1곳, c 2곳)" in problem and HELP in problem
+    assert HELP_TESTS in judge(_TESTS_KIND, {"tests/test_a.py": 1}, {}, {})[0]
+    assert "적어 둔 값 3, 지금 2" in judge("갈래", {}, {"m": 2}, {"m": 3})[0]
+    assert "적어 둔 값 3, 지금 0" in judge("갈래", {}, {}, {"m": 3})[0]
+    assert "적어 둔 값 0, 지금 1" in judge("갈래", {}, {"n": 1}, {})[0]

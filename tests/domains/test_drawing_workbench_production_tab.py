@@ -47,6 +47,7 @@ from tests.support.drawing_fix_workbench_seed import (
 )
 from tests.support.fragver_fake_redis import FakeRedis
 from tests.support.production_factory_seed import set_factory_done
+from tests.support.asset_urls import hashed_asset_ref
 
 ROW_ID = re.compile(r'class="form-check-input order-checkbox" value="(\d+)"')
 
@@ -334,7 +335,7 @@ def test_detail_loads_the_fix_stylesheet_once(client, drawer):
     oid = make_order(cdate=day(5))
     login(client, drawer)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert html.count("css/contexts/drawing/workbench-fix.css") == 1 and "workbench-fix.css?v=20261219c" in html
+    assert html.count("css/contexts/drawing/workbench-fix.css") == 1 and hashed_asset_ref("css/contexts/drawing/workbench-fix.css") in html
 
 
 def test_production_tab_is_fresh_even_with_the_list_cache_on(client, drawer, monkeypatch):

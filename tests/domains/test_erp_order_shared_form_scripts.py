@@ -8,7 +8,7 @@ import pytest
 
 from db import db_session
 from models import Order, User
-from tests.support.asset_urls import hashed_asset_ref
+from tests.support.asset_urls import css_bundle, hashed_asset_ref
 
 
 @pytest.fixture
@@ -80,7 +80,7 @@ def _assert_shared_form_script_contract(body: str) -> None:
     assert hashed_asset_ref("js/orders/erp-alimtalk-send.js") in body
     # T15 발송 흔적: 칩 자리·이력 패널이 실제 렌더에 붙어 있어야 한다(템플릿 계약만으로는
     # 코호트 게이트가 한쪽 표면을 통째로 지워도 초록이다).
-    assert "js/orders/erp-alimtalk-trace.js?v=20261019a" in body
+    assert hashed_asset_ref("js/orders/erp-alimtalk-trace.js") in body
     # 2026-09-23: 주문 화면 칩은 알림톡·PUSH 를 합친 발송 기록 자리 하나가 그린다.
     assert "data-erp-send-trace" in body
     assert 'id="erpAlimtalkTraceModal"' in body
@@ -220,7 +220,8 @@ def test_edit_order_page_uses_canonical_open_erp_order_deep_link_only(erp_editor
     response = erp_editor_client.get(f"/edit/{order.id}?open=erp-order")
     assert response.status_code == 200
     body = response.get_data(as_text=True)
-    assert "erp-order" in body
+    assert 'id="erp-order-tab"' in body  # 주소에 적힌 탭 — CSS 파일 이름에도 erp-order 가 있어 탭 id 로 본다
+    assert "openTarget !== 'erp-order'" in body
     assert "bootstrap.Tab.getOrCreateInstance(btn).show()" in body
     assert "erp-beta" not in body
 
@@ -278,7 +279,7 @@ def test_wdcalculator_embedded_mode_renders_pc_split_contract(erp_editor_client)
     assert "css/orders/erp-wdc-split.css" in body
     assert "js/wdcalculator/embedded-shell.js" in body
     assert "js/wdcalculator/mobile-enhance.js" not in body
-    assert "js/wdcalculator/estimate-lifecycle.js?v=20261211a" in body
+    assert hashed_asset_ref("js/wdcalculator/estimate-lifecycle.js") in body
     assert "주문으로 돌아가기" not in body
 
 
@@ -1453,9 +1454,6 @@ def test_mobile_attachment_preview_uses_viewport_sized_modal() -> None:
     """Mobile attachment previews use the global-viewer visual model while keeping actions."""
     root = Path(__file__).resolve().parents[2]
     css_text = (root / "static/css/components/foms-form-field.css").read_text(encoding="utf-8")
-    mobile_bundle = (root / "static/css/foundation/foms-mobile-surfaces.css").read_text(
-        encoding="utf-8"
-    )
     layout_head = (root / "templates/partials/shared/layout_head.html").read_text(
         encoding="utf-8"
     )
@@ -1481,8 +1479,8 @@ def test_mobile_attachment_preview_uses_viewport_sized_modal() -> None:
     ) in css_text
     assert ".erp-order-mobile-form .erp-attachment-preview-actions .btn" not in css_text
     assert "max-width: min(92vw, 36rem)" not in css_text
-    assert "../components/foms-form-field.css?v=20261223a" in mobile_bundle
-    assert "foms-mobile-surfaces.css') }}?v=20261223a" in layout_head
+    assert "css/components/foms-form-field.css" in css_bundle("foms-mobile-surfaces")
+    assert "{% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}" in layout_head
 
 
 def test_mobile_erp_autosize_textarea_overrides_80px_floor() -> None:

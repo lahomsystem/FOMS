@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from werkzeug.security import generate_password_hash
 
+from tests.support.asset_urls import asset_url_call
 from db import db_session
 from foms.services.notifications import measure_same_day as msd
 from foms.services.datetime_kst import get_today_kst, now_utc_naive, to_utc_naive
@@ -270,7 +271,7 @@ def test_layout_scripts_loads_sync_module_deferred():
     tags = [line for line in scripts.splitlines() if "js/foms/foms-alert-sync.js" in line]
     assert len(tags) == 1
     assert "defer" in tags[0]
-    assert "?v=20260923a" in tags[0]
+    assert asset_url_call("js/foms/foms-alert-sync.js") in tags[0]
     alert_idx = scripts.index("js/foms/foms-drawing-alert.js")
     sync_idx = scripts.index("js/foms/foms-alert-sync.js")
     assert alert_idx < sync_idx
