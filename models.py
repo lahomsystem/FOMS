@@ -1505,7 +1505,6 @@ class OrderTask(Base):
     )
 
     order = relationship('Order', foreign_keys=[order_id])
-    owner_user = relationship('User', foreign_keys=[owner_user_id])
 
 
 class SystemSetting(Base):
@@ -2308,7 +2307,6 @@ class PasswordResetRequest(Base):
     request_ip = Column(String(64), nullable=True)
 
     user = relationship('User', foreign_keys=[user_id])
-    handled_by = relationship('User', foreign_keys=[handled_by_user_id])
 
     __table_args__ = (
         CheckConstraint(
@@ -2386,7 +2384,6 @@ class Notification(Base):
     # 관계
     order = relationship('Order', foreign_keys=[order_id])
     created_by = relationship('User', foreign_keys=[created_by_user_id])
-    read_by = relationship('User', foreign_keys=[read_by_user_id])
     target_user = relationship('User', foreign_keys=[target_user_id])
     
     def to_dict(self):
@@ -2813,9 +2810,6 @@ class ChannelInboundEventLog(Base):
     lease_owner_hash = Column(String(64), nullable=True)
     lease_token = Column(String(64), nullable=True)
     lease_expires_at = Column(DateTime, nullable=True)
-
-    created_order = relationship('Order', foreign_keys=[created_order_id])
-    created_task = relationship('OrderTask', foreign_keys=[created_task_id])
 
     from sqlalchemy import Index
     __table_args__ = (

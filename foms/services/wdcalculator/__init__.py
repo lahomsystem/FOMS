@@ -1,5 +1,1 @@
-"""Canonical WDCalculator service surface."""
-
-from foms.services import order_attachment_thumbnail
-
-__all__ = ["order_attachment_thumbnail"]
+"""견적 계산기를 다루는 서비스. 쓸 모듈을 바로 import 한다."""

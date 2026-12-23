@@ -1,17 +1,1 @@
-"""Canonical measurement service surface."""
-
-from foms.services import (
-    geocode_helpers,
-    map_snapshot,
-    measurement_dates,
-    measurement_manager_colors,
-    order_geocode,
-)
-
-__all__ = [
-    "geocode_helpers",
-    "map_snapshot",
-    "measurement_dates",
-    "measurement_manager_colors",
-    "order_geocode",
-]
+"""실측을 다루는 서비스. 쓸 모듈을 바로 import 한다."""

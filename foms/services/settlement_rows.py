@@ -75,7 +75,7 @@ __all__ = [
     "list_settlement_rows",
 ]
 
-PER_PAGE = 60           # 완료 대시보드 태블릿 그리드 `_paginate` 와 같은 크기.
+PER_PAGE = 60           # 한 쪽에 보이는 행 수.
 _DEFAULT_CHANNEL = "일반"
 
 #: 네이버 채널 코드. `ExternalOrderLink.channel` 과 `NaverSettleCase.channel` 이 같은 값을 쓴다.

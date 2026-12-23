@@ -116,7 +116,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.fragment import foms_fragment_bp
     from foms.api.ops_drift import ops_drift_bp
     from foms.api.ops_worker_heartbeat import ops_worker_heartbeat_bp
-    # OPS-ROUTE-01: foms.api.debug.debug_bp 는 의도적으로 미등록(무인증 /debug-db 봉쇄).
 
     # --- Registration sequence (frozen): ERP page blueprints ---
     app.register_blueprint(erp_dashboard_bp)
@@ -203,7 +202,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     # 겹치지 않아(/api/foms/ops/*) shadowing 이 없고, 규약대로 **뒤에만** 덧붙인다.
     app.register_blueprint(ops_drift_bp)
     app.register_blueprint(ops_worker_heartbeat_bp)
-    # OPS-ROUTE-01: debug_bp 미등록 → deployed 앱에 /debug-db 라우트 0.
+    # OPS-ROUTE-01: 로그인 없이 열리던 /debug-db 는 코드까지 지웠다. 다시 만들지 않는다(시험 test_ops_route_containment).
 
     # --- Lane: 외부 협력사 화면(PARTNER-02) — /partner(HTML) · /api/partner(JSON). 경로가 고유해
     # shadowing 이 없고 규약대로 **뒤에만** 덧붙인다. 협력사 세션은 문지기 허용 목록만 지난다.
