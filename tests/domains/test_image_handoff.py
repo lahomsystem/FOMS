@@ -18,7 +18,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-URL = "/api/image-handoff"
+URL = "/api/files/image-handoff"
 PNG = store.PNG_MAGIC + b"body"
 
 
@@ -83,7 +83,7 @@ def test_bad_body_and_missing_redis(app, redis, monkeypatch):
 
 def test_name_is_cleaned(app, redis):
     url = unquote(_put(_client(app), name='../a/b"<x>.PNG').get_json()["data"]["url"])
-    name = url.split("/", 4)[4]
+    name = url.split("/", 5)[5]
     assert "/" not in name and '"' not in name and "<" not in name and name.endswith(".png")
     assert unquote(_put(_client(app), name="").get_json()["data"]["url"]).endswith("/이미지.png")
 
@@ -103,9 +103,9 @@ def test_only_old_tablet_app_goes_through_server(app_version, server):
       global.document = {{ body: {{ appendChild() {{}}, removeChild() {{}} }}, createElement: () => ({{ click() {{ hrefs.push(this.href); }} }}) }};
       global.setTimeout = () => 0;
       URL.createObjectURL = () => 'blob:x';
-      global.fetch = async () => ({{ json: async () => ({{ success: true, data: {{ url: '/api/image-handoff/t/a.png' }} }}) }});
+      global.fetch = async () => ({{ json: async () => ({{ success: true, data: {{ url: '/api/files/image-handoff/t/a.png' }} }}) }});
       {src}
       window.FomsSaveImage.fromBlob({{}}, 'a.png').then(() => process.stdout.write(hrefs.join()));
     """
     out = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert out.stdout == ("/api/image-handoff/t/a.png" if server else "blob:x"), out.stderr
+    assert out.stdout == ("/api/files/image-handoff/t/a.png" if server else "blob:x"), out.stderr

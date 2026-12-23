@@ -1,7 +1,7 @@
 """태블릿 기존 앱(0.4.2)의 [이미지 저장] — 화면이 만든 PNG 를 맡기고 https 로 받는다(설계서 2026-12-23).
 
-* ``POST /api/image-handoff?name=<파일 이름>`` — 몸은 PNG 바이트 그대로. 받을 주소를 돌려준다.
-* ``GET /api/image-handoff/<열쇠>/<파일 이름>`` — 맡긴 본인에게만 내려받기로 보낸다.
+* ``POST /api/files/image-handoff?name=<파일 이름>`` — 몸은 PNG 바이트 그대로. 받을 주소를 돌려준다.
+* ``GET /api/files/image-handoff/<열쇠>/<파일 이름>`` — 맡긴 본인에게만 내려받기로 보낸다.
 
 앱은 ``Content-Disposition`` 의 한글 이름을 읽지 못해 주소 끝의 이름을 쓴다. 그래서 머리말에는 이름 없이 ``attachment`` 만 싣는다.
 몸 크기 상한은 ``foms/platform/request_limits.py`` 의 ``_IMAGE_HANDOFF_CAP``. 쓰기 정책은 매니페스트 두 곳(``ACCOUNT_SELF``).
@@ -11,11 +11,10 @@ from __future__ import annotations
 
 import re
 
-from flask import Blueprint, g, jsonify, make_response, request, url_for
+from flask import g, jsonify, make_response, request, url_for
 
+from foms.api.files.routes import files_bp
 from foms.services.image_handoff import MAX_BYTES, PNG_MAGIC, get_image, put_image
-
-image_handoff_bp = Blueprint("image_handoff", __name__, url_prefix="/api/image-handoff")
 
 _BAD_NAME_RE = re.compile(r'[\\/:*?"<>|%#\x00-\x1f]+')
 
@@ -31,7 +30,7 @@ def _safe_name(raw: str) -> str:
     return (stem or "이미지") + ".png"
 
 
-@image_handoff_bp.route("", methods=["POST"])
+@files_bp.route("/image-handoff", methods=["POST"])
 def api_image_handoff_put():
     """PNG 한 장을 10분 동안 맡는다."""
     user = getattr(g, "current_user", None)
@@ -45,13 +44,13 @@ def api_image_handoff_put():
     token = put_image(user.id, data)
     if token is None:
         return _fail(503, "UNAVAILABLE", "지금은 이미지를 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.")
-    url = url_for("image_handoff.api_image_handoff_get", token=token, name=_safe_name(request.args.get("name", "")))
+    url = url_for("files.api_image_handoff_get", token=token, name=_safe_name(request.args.get("name", "")))
     response = jsonify({"success": True, "data": {"url": url}, "error": None})
     response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
-@image_handoff_bp.route("/<token>/<name>", methods=["GET"])
+@files_bp.route("/image-handoff/<token>/<name>", methods=["GET"])
 def api_image_handoff_get(token: str, name: str):
     """맡긴 본인에게 PNG 를 내려받기로 보낸다. ``name`` 은 앱이 파일 이름으로 쓴다."""
     user = getattr(g, "current_user", None)
@@ -68,4 +67,4 @@ def api_image_handoff_get(token: str, name: str):
     return response
 
 
-__all__ = ["image_handoff_bp"]
+__all__ = ["api_image_handoff_get", "api_image_handoff_put"]

@@ -155,7 +155,7 @@
       "reason": "설정 창 [바로 계산해 보기] — km 와 운임 규칙으로 운임만 셈해 돌려준다. DB 를 바꾸지 않는다(POST 인 이유는 규칙 본문)."
     },
     {
-      "key": "foms/api/image_handoff.py::api_image_handoff_put",
+      "key": "foms/api/files/image_handoff.py::api_image_handoff_put",
       "reason": "태블릿 기존 앱 [이미지 저장] — 화면이 만든 PNG 를 Redis 에 10분만 맡았다가 본인에게 돌려준다. DB · R2 를 바꾸지 않는다."
     },
     {
