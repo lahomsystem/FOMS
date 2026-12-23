@@ -39,7 +39,7 @@ jobs:
           # pip 처럼 설치 때 pyc 를 만들어 둔다(--compile-bytecode) — 안 그러면 일꾼마다 첫 import 에서 컴파일한다.
           python -m pip install uv
           uv pip install --system --compile-bytecode setuptools wheel -r requirements.txt \
-            "$(grep -oE '^time-machine==[0-9.]+' requirements-dev.txt)"  # 비교 도구 시험(test_before_after.py)
+            $(grep -oE '^(pygments|ruff|time-machine)==[0-9.]+' requirements-dev.txt)  # 비교 도구 · 구역 검사 시험이 쓴다
 
       - name: Compile Claude hooks
         run: python -m compileall -q .claude/hooks
