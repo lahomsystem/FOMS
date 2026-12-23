@@ -383,10 +383,11 @@
      *   아직 적용하지 않은 입력값(.value)을 읽으면 제목·파일명이 표의 행과 어긋난다. 비어 있으면
      *   입력의 서버 렌더 값(defaultValue), 그것도 없으면 오늘.
      * @param {string} mode - 'pc' | 'glance'
+     * @param {Document} doc - 표를 가져온 문서
      * @returns {{labelYyMmDd: string, titleText: string}}
      */
-    function resolveExportDate(mode) {
-        const dateInput = document.querySelector('input[name="date"]');
+    function resolveExportDate(mode, doc) {
+        const dateInput = doc.querySelector('input[name="date"]');
         let dateStr;
         if (mode === 'glance') {
             const panel = document.querySelector('[data-meas-glance]');
@@ -537,23 +538,22 @@
      */
     async function runExport(btn, mode) {
         const originalText = btn.innerHTML;
+        let source = null;
 
         try {
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 저장 중...';
             btn.disabled = true;
 
-            const sourceTable = document.querySelector('.measurement-table');
+            // 태블릿 가로 화면엔 표가 없다 — 그때는 표만 따로 받아 온다(image-export-table.js).
+            source = await window.FomsMeasExportTable.resolve();
+            const sourceTable = source.table;
 
-            if (!sourceTable) {
-                alert('캡처할 실측 일정이 없습니다.');
-                return;
-            }
-            if (mode === 'glance' && sourceTable.querySelectorAll('tr.measurement-row').length === 0) {
+            if ((mode === 'glance' || source.doc !== document) && sourceTable.querySelectorAll('tr.measurement-row').length === 0) {
                 alert('캡처할 실측 일정이 없습니다.');
                 return;
             }
 
-            const exportDate = resolveExportDate(mode);
+            const exportDate = resolveExportDate(mode, source.doc);
             const canvas = await captureMeasurementTable(sourceTable, exportDate.titleText);
             const filename = exportDate.labelYyMmDd + ' 실측 일정.png';
 
@@ -566,6 +566,7 @@
             console.error('이미지 저장 실패:', err);
             alert('이미지 저장 중 오류가 발생했습니다.\n' + (err && err.message ? err.message : String(err)));
         } finally {
+            if (source) source.release();
             btn.innerHTML = originalText;
             btn.disabled = false;
         }

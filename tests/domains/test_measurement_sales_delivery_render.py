@@ -374,8 +374,8 @@ def test_schedule_table_and_mobile_glance_show_delivery_contact_lines(client, mo
 
 
 def test_manager_sort_carries_delivery_rows_with_their_measurement_row():
-    """담당자 정렬(dashboard.js)이 동행 전달 줄을 기준 실측 행에 붙여 옮긴다 — 빠지면 표 맨 위에 혼자 남는다."""
-    js = (_ROOT / "static" / "js" / "measurement" / "dashboard.js").read_text(encoding="utf-8")
+    """담당자 정렬(manager-rows.js)이 동행 전달 줄을 기준 실측 행에 붙여 옮긴다 — 빠지면 표 맨 위에 혼자 남는다."""
+    js = (_ROOT / "static" / "js" / "measurement" / "manager-rows.js").read_text(encoding="utf-8")
     assert "tr.meas-sd-row[data-ref-order-id=" in js
     assert "(p.sdRows || []).forEach" in js
     manual = (_ROOT / "static" / "js" / "measurement" / "manual-rows.js").read_text(encoding="utf-8")
@@ -397,7 +397,7 @@ def test_delivery_row_manager_is_linked_measurement_manager(client):
     assert cell, "전달 줄 담당 칸 없음"
     assert cell.group(2).strip() == "이정민"
     assert 'title="고애희 배정"' in cell.group(1)
-    js = (_ROOT / "static" / "js" / "measurement" / "dashboard.js").read_text(encoding="utf-8")
+    js = (_ROOT / "static" / "js" / "measurement" / "manager-rows.js").read_text(encoding="utf-8")
     assert "syncDeliveryRowManagers(pairs);" in js
 
 
