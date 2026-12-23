@@ -210,7 +210,6 @@
 .foms-settle .s-ip-grid tr.s-ip-person:hover .s-ip-namebtn { border-bottom-color: var(--ip-b500); }
 .foms-settle .s-ip-namebtn:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .foms-settle .s-ip-small { display: block; font-size: calc(13px * var(--s-fs, 1)); color: var(--ip-text2); font-weight: 400; }
-.foms-settle .s-ip-total { font-weight: 800; }
 .foms-settle .s-ip-grid td.s-empty { text-align: center; padding: 28px 8px; color: var(--ip-text2); }
 
 /* 묶음 머리 · 묶음 소계 · 전체 합계 */
@@ -241,8 +240,7 @@
 .foms-settle .s-ip-chip--org { background: #ffe0cc; color: #8f3a0a; border-color: #f2a77a; }
 .foms-settle .s-ip-chip--asv { background: #ecf6c8; color: #3f5a0a; border-color: #b7d36a; }
 .foms-settle .s-ip-chip--teal { background: #d3f4ee; color: #115e59; border-color: #7dd3c4; }
-.foms-settle .s-ip-chip--edit,
-.foms-settle .s-ip-pill--ovr { background: #fde4f1; color: #9d174d; border-color: #f4a3cb; cursor: help; }
+.foms-settle .s-ip-chip--edit { background: #fde4f1; color: #9d174d; border-color: #f4a3cb; cursor: help; }
 
 /* ── 마감 띠(시안 177~179 · 297~298) ─────────────────────────── */
 .foms-settle .s-ip-foot {
@@ -252,7 +250,6 @@
 .foms-settle .s-ip-footmsg { font-size: calc(15px * var(--s-fs, 1)); color: var(--ip-text2); margin-right: auto; }
 .foms-settle .s-ip-footmsg b { color: #7a4100; }
 .foms-settle .s-ip-foot .s-ip-btn { min-height: 44px; }
-.foms-settle .s-ip-closecount { font-variant-numeric: tabular-nums; }
 .foms-settle .s-ip-closemsg {
   margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #d9f2e3; color: #14532d;
   font-size: calc(14px * var(--s-fs, 1)); font-weight: 600;
@@ -307,7 +304,6 @@
   display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--s-line); background: var(--s-surface-soft);
 }
 .foms-settle .s-ip-modal-head h3 { margin: 0; font-size: calc(17px * var(--s-fs, 1)); font-weight: 700; }
-.foms-settle .s-ip-modal-sub { font-size: calc(12px * var(--s-fs, 1)); color: var(--s-muted); }
 .foms-settle .s-ip-x {
   margin-left: auto; border: 1px solid var(--s-line); background: var(--s-surface); border-radius: 8px;
   width: 34px; height: 34px; font-size: calc(20px * var(--s-fs, 1)); line-height: 1; cursor: pointer; color: var(--s-text);
@@ -323,13 +319,6 @@
 .foms-settle .s-ip-modal-msg { margin-right: auto; font-size: calc(12.5px * var(--s-fs, 1)); color: var(--s-muted); font-weight: 600; }
 .foms-settle .s-ip-modal-msg.is-bad { color: var(--s-bad); }
 
-.foms-settle .s-ip-sec { border: 1px solid var(--s-line); border-radius: var(--s-radius); padding: 10px 14px 12px; margin-bottom: 12px; }
-.foms-settle .s-ip-sec h4 { margin: 0 0 4px; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; }
-.foms-settle .s-ip-sec .s-ip-hint { padding: 2px 0 6px; }
-.foms-settle .s-ip-slist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
-.foms-settle .s-ip-srow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.foms-settle .s-ip-lbl { font-size: calc(12.5px * var(--s-fs, 1)); color: var(--s-text); }
-.foms-settle .s-ip-lbl--wide { min-width: 250px; }
 .foms-settle .s-ip-unit { font-size: calc(12px * var(--s-fs, 1)); color: var(--s-muted); }
 .foms-settle .s-ip-in {
   border: 1px solid var(--s-line); border-radius: 7px; background: var(--s-surface); color: var(--s-text);
@@ -340,21 +329,6 @@
 .foms-settle .s-ip-in--text { width: 220px; }
 .foms-settle .s-ip-in--date { width: 160px; }
 .foms-settle .s-ip-in--wide { width: 300px; max-width: 100%; }
-.foms-settle .s-ip-chk { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12.5px * var(--s-fs, 1)); margin: 0; cursor: pointer; }
-.foms-settle .s-ip-mv { display: inline-flex; gap: 4px; }
-.foms-settle .s-ip-calc {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 8px 10px;
-  border-radius: 8px; background: var(--s-ops-blue-soft);
-}
-.foms-settle .s-ip-calc-out { font-weight: 700; color: var(--s-ops-blue); }
-.foms-settle .s-ip-wrow { padding: 4px 0; border-bottom: 1px solid var(--s-line-soft); }
-.foms-settle .s-ip-wname { min-width: 90px; }
-.foms-settle .s-ip-radios { display: inline-flex; gap: 12px; }
-.foms-settle .s-ip-sec--wide .s-ip-in--text { width: 260px; }
-
-/* 내역 창 아래 추가 금액 줄(installer-pay-extra.js) */
-.foms-settle .s-ip-extras { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px; border-top: 1px solid var(--s-line-soft); }
-.foms-settle .s-ip-extra { display: inline-flex; align-items: center; gap: 4px; font-size: calc(14px * var(--s-fs, 1)); font-variant-numeric: tabular-nums; }
 
 /* ── 연 보기(installer-pay-rows.js · table.js — 시안 89 · 142줄 결) ── */
 .foms-settle .s-ip.is-ip-year th.s-ip-ckcol,

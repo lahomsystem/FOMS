@@ -1,8 +1,7 @@
 /* P1-03 mobile new-order wizard (mockup: mobile-wizard-new-order.html) */
 
 .foms-wizard-page .navbar,
-.foms-wizard-page .sidebar,
-.foms-wizard-page .gnav-shell {
+.foms-wizard-page .sidebar {
   display: none !important;
 }
 
@@ -289,13 +288,6 @@
   gap: 8px 12px;
 }
 
-.foms-wizard__summary {
-  border: 1px solid var(--foms-border-subtle, #e5e7eb);
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-}
-
 .foms-wizard__conflict {
   position: fixed;
   inset: 0;
@@ -388,14 +380,6 @@
   text-align: center;
   word-break: break-all;
   color: var(--foms-text-secondary, #4b5563);
-}
-
-/* 첨부 미리보기 모달(ERP order 방식) 미디어 */
-.foms-wizard__preview-media {
-  display: block;
-  max-width: 100%;
-  max-height: 70vh;
-  margin: 0 auto;
 }
 
 /* 콤보 필드(프리셋 select + 직접입력 custom 입력) 간격 */
@@ -698,9 +682,6 @@
   --foms-brand-kakao-bg: #fee500;
   --foms-brand-kakao-bg-hover: #f2d900;
   --foms-brand-kakao-fg: #191600;
-  --foms-brand-channel-bg: #3c5bfa;
-  --foms-brand-channel-bg-hover: #2f49d8;
-  --foms-brand-channel-fg: #ffffff;
 }
 
 .foms-wizard__send {
@@ -753,19 +734,6 @@
   flex: 0 0 auto;
   font-size: calc(15px * var(--foms-fs, 1));
   line-height: 1;
-}
-
-/* 채널톡 실측방 = 채널톡 브랜드 블루. */
-.foms-wizard__send-btn--push {
-  background: var(--foms-brand-channel-bg);
-  color: var(--foms-brand-channel-fg);
-  box-shadow: 0 2px 6px rgba(60, 91, 250, 0.28);
-}
-
-.foms-wizard__send-btn--push:hover:not(:disabled),
-.foms-wizard__send-btn--push:focus-visible {
-  background: var(--foms-brand-channel-bg-hover);
-  color: var(--foms-brand-channel-fg);
 }
 
 /* 알림톡 = 카카오 노랑 + 카카오 브라운 텍스트(카카오 브랜드 규약 조합). */

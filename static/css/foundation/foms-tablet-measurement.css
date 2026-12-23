@@ -478,32 +478,13 @@
     color: var(--foms-text-secondary);
   }
 
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--foms-space-1, 0.25rem);
-  }
-
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__label,
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__numlabel {
     font-size: var(--foms-font-size-sm, 0.875rem);
     font-weight: var(--foms-font-weight-semibold, 600);
     color: var(--foms-text-secondary);
   }
 
-  /* 일반 입력/텍스트영역: 52px 터치 + 16px(iOS 확대 억제). */
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__input {
-    width: 100%;
-    min-height: 52px;
-    padding: 0 var(--foms-space-3, 0.75rem);
-    border: 1.5px solid var(--foms-border-subtle, #dde1e6);
-    border-radius: var(--foms-radius-md, 8px);
-    background: var(--foms-surface-base, #fff);
-    color: var(--foms-text-primary);
-    font-size: var(--foms-font-size-base, 1rem);
-    box-sizing: border-box;
-  }
-
+  /* 여러 줄 입력 칸: 52px 터치 + 16px(iOS 확대 억제). */
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__textarea {
     width: 100%;
     min-height: calc(52px * 1.6);
@@ -518,7 +499,6 @@
     box-sizing: border-box;
   }
 
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__input:focus,
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__textarea:focus,
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__num:focus {
     outline: none;
@@ -664,11 +644,6 @@
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo-loading {
     color: var(--foms-text-tertiary);
     font-size: var(--foms-font-size-sm, 0.875rem);
-  }
-
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo-add {
-    align-self: flex-start;
-    gap: var(--foms-space-2, 0.5rem);
   }
 
   /* 저장 상태 표시(액션바 좌측). */
@@ -884,71 +859,6 @@
     color: var(--foms-text-tertiary);
   }
 
-  /* 견적서 탭(estimate-preview 네이티브 렌더). */
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-hero {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--foms-space-3, 0.75rem) var(--foms-space-4, 1rem);
-    margin-bottom: var(--foms-space-3, 0.75rem);
-    border: 1px solid var(--foms-color-brand-100, rgba(90, 103, 216, 0.25));
-    border-radius: var(--foms-radius-lg, 12px);
-    background: var(--foms-color-brand-50, #f3f4ff);
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-hero b {
-    font-size: var(--foms-font-size-sm, 0.875rem);
-    font-weight: var(--foms-font-weight-bold, 700);
-    color: var(--foms-interactive-primary, #5a67d8);
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-hero span {
-    font-size: var(--foms-font-size-2xl, 1.5rem);
-    font-weight: var(--foms-font-weight-bold, 800);
-    color: var(--foms-interactive-primary, #5a67d8);
-    font-variant-numeric: tabular-nums;
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--foms-font-size-sm, 0.875rem);
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-table th {
-    text-align: left;
-    padding: var(--foms-space-2, 0.5rem) var(--foms-space-2, 0.5rem);
-    border-bottom: 1.5px solid var(--foms-border-subtle, #dde1e6);
-    font-size: var(--foms-font-size-xs, 0.75rem);
-    color: var(--foms-text-tertiary);
-    font-weight: var(--foms-font-weight-semibold, 600);
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-table td {
-    padding: var(--foms-space-3, 0.75rem) var(--foms-space-2, 0.5rem);
-    border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
-    vertical-align: top;
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-name {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-weight: var(--foms-font-weight-semibold, 600);
-    color: var(--foms-text-primary);
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-spec {
-    font-size: var(--foms-font-size-xs, 0.75rem);
-    font-weight: var(--foms-font-weight-regular, 400);
-    color: var(--foms-text-tertiary);
-    font-variant-numeric: tabular-nums;
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-qty {
-    text-align: center;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__est-amt {
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    font-weight: var(--foms-font-weight-semibold, 600);
-  }
-
   /* 하단 액션바 재배치(목업 action-bar): 채널톡=lead(좌), 실측완료/임시저장/저장=우. 좁은 폭 wrap. */
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions {
     flex-wrap: wrap;
@@ -956,9 +866,6 @@
   }
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__status {
     margin-right: var(--foms-space-2, 0.5rem);
-  }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__channel {
-    margin-right: auto;
   }
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -1201,7 +1108,6 @@
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__spec-del {
     min-height: max(var(--foms-touch-target-min, 32px), calc(44px / var(--foms-ui-zoom, 1)));
   }
-  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__input,
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__btn,
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__btn {
     min-height: max(52px, calc(44px / var(--foms-ui-zoom, 1)));

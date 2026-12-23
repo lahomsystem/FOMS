@@ -65,13 +65,6 @@
       color: #0d6efd;
     }
 
-    /* ============================================
-       제품 항목 테이블 - 모바일 스타일 기반 (PC는 그리드만 추가)
-       ============================================ */
-    .erp-row-selected {
-      background: rgba(13, 110, 253, .08) !important;
-    }
-
     /* style-pro-max.css의 .card { overflow: hidden }이 thead sticky를 차단 → 작업 큐 카드만 overflow 제거 */
     .erp-dashboard-workqueue .card {
       overflow: visible !important;
@@ -96,45 +89,12 @@
       box-shadow: none;
     }
 
-    .erp-detail-panel {
-      position: sticky;
-      top: 76px;
-      max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 92px);
-      overflow: auto;
-    }
-
-    .erp-kv {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .erp-kv .k {
-      color: #6c757d;
-    }
-
-    .erp-kv .v {
-      font-weight: 600;
-      text-align: right;
-    }
-
     /* ERP 대시보드 내부 섹션에 padding 적용 */
     .erp-dashboard>.d-flex,
     .erp-dashboard>.row,
     .erp-dashboard>.card {
       padding-left: 1rem;
       padding-right: 1rem;
-    }
-
-    /* 상단 알람 타일: 1줄 고정 레이아웃 */
-    .erp-alert-row {
-      flex-wrap: nowrap;
-      overflow: hidden;
-    }
-
-    .erp-alert-col {
-      flex: 0 0 25%;
-      max-width: 25%;
     }
 
     /* erp-dashboard-layout은 전체 너비 사용, 내부 요소에 padding 적용 */
@@ -167,26 +127,7 @@
       flex-shrink: 0;
     }
 
-    @media (max-width: 1400px) {
-    }
-
-    @media (max-width: 1200px) {
-    }
-
     @media (max-width: 992px) {
-      .erp-alert-row {
-        --bs-gutter-x: 0.35rem;
-        --bs-gutter-y: 0.35rem;
-      }
-
-      .erp-alert-col {
-        flex: 0 0 25%;
-        max-width: 25%;
-      }
-
-      .erp-process-row {
-        overflow-x: auto;
-      }
 
       .erp-dashboard-layout {
         display: block;
@@ -498,12 +439,6 @@
       box-sizing: border-box;
     }
 
-    /* 제품 항목은 overflow-x 제외 (그리드 레이아웃 사용) */
-    .table-responsive.erp-product-items-wrapper {
-      overflow-x: visible !important;
-    }
-
-
     /* PC 화면: 미니멀 테이블 디자인 (UI/UX Pro Max) */
     @media (min-width: 993px) {
       .table-responsive {
@@ -697,18 +632,6 @@
     }
 
     /* 프로세스 맵 1줄 고정 */
-    .erp-process-row {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      align-items: stretch;
-      padding-bottom: 2px;
-    }
-
-    .erp-process-col {
-      flex: 0 0 auto;
-      min-width: 100px;
-    }
-
     .erp-pro-pipeline__stage {
       min-width: 100px;
       padding: 0.4rem !important;
@@ -728,57 +651,8 @@
       padding: 0.2em 0.45em;
     }
 
-    /* 상단 알람 타일 미니멀 */
-    .erp-alert-card .card-body {
-      padding: 0.4rem 0.5rem !important;
-    }
-
-    .erp-alert-card .fw-bold {
-      font-size: 0.9rem !important;
-    }
-
-    .erp-alert-card .badge {
-      font-size: 0.85rem !important;
-      padding: 0.35em 0.6em !important;
-    }
-
     /* 필터 1줄 레이아웃 */
-    #erp-filters-form.erp-filter-row {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    #erp-filters-form .erp-filter-main {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: nowrap;
-    }
-
-    #erp-filters-form .erp-filter-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: nowrap;
-    }
-
     #erp-filters-form .collapse {
-      width: 100%;
-    }
-
-    #erp-filters-form .erp-filter-advanced-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: nowrap;
-    }
-
-    #erp-filters-form .erp-filter-advanced-bottom {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
       width: 100%;
     }
 
@@ -840,16 +714,6 @@
       font-size: 1.2rem !important;
     }
 
-    .erp-schedule-card .erp-detail-text,
-    .erp-schedule-card .erp-detail-label,
-    .erp-schedule-card .erp-detail-value {
-      font-size: 0.9rem !important;
-    }
-
-    .erp-schedule-card .card-title {
-      font-size: 0.95rem !important;
-    }
-
     /* 열기 버튼: 아이콘만 */
     .erp-open-btn-icon {
       background: transparent !important;
@@ -892,43 +756,6 @@
         --bs-gutter-y: 0.35rem;
       }
 
-      .erp-alert-card {
-        border-radius: 8px !important;
-      }
-
-      .erp-alert-card .card-body {
-        padding: 0.3rem 0.35rem !important;
-      }
-
-      .erp-alert-card .fw-bold {
-        font-size: 0.65rem !important;
-      }
-
-      .erp-alert-card .badge {
-        font-size: 0.6rem !important;
-        padding: 0.18rem 0.35rem !important;
-      }
-
-      .erp-process-step {
-        min-width: 64px !important;
-        padding: 0.25rem !important;
-        border-radius: 8px !important;
-        box-shadow: none !important;
-      }
-
-      .erp-process-step .fw-bold {
-        font-size: 0.75rem !important;
-      }
-
-      .erp-process-step .badge {
-        font-size: 0.55rem !important;
-        padding: 0.15em 0.3em !important;
-      }
-
-      .erp-process-step .text-muted {
-        font-size: 0.6rem !important;
-      }
-
       .erp-dashboard-workqueue .card-body {
         font-size: 0.8rem !important;
       }
@@ -953,24 +780,6 @@
       .erp-dashboard .badge.fs-6 {
         font-size: 0.6rem !important;
         padding: 0.2rem 0.35rem !important;
-      }
-
-      .erp-process-step {
-        min-width: 64px !important;
-        padding: 0.25rem !important;
-      }
-
-      .erp-process-step .fw-bold {
-        font-size: 0.75rem !important;
-      }
-
-      .erp-process-step .badge {
-        font-size: 0.55rem !important;
-        padding: 0.15em 0.3em !important;
-      }
-
-      .erp-process-step .text-muted {
-        font-size: 0.6rem !important;
       }
 
       .erp-dashboard .btn,
@@ -1233,51 +1042,6 @@
         word-break: break-word;
       }
 
-      .erp-drawing-workbench {
-        display: grid;
-        grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-        gap: 12px;
-      }
-
-      .erp-drawing-workbench-log {
-        background: #fff;
-        border: 1px solid #e5edf8;
-        border-radius: 10px;
-        padding: 10px;
-        min-height: 160px;
-      }
-
-      .erp-drawing-workbench-actions {
-        background: #f8fbff;
-        border: 1px solid #d8e7ff;
-        border-radius: 10px;
-        padding: 10px;
-      }
-
-      .erp-drawing-workbench-actions-sticky {
-        position: sticky;
-        top: 10px;
-      }
-
-      .erp-drawing-workbench-tabs .nav-link {
-        font-size: 0.82rem;
-        padding: 0.32rem 0.55rem;
-      }
-
-      .erp-drawing-workbench-pane {
-        border: 1px solid #e5edf8;
-        border-radius: 8px;
-        background: #fff;
-        padding: 8px;
-        min-height: 124px;
-      }
-
-      @media (max-width: 992px) {
-        .erp-drawing-workbench {
-          grid-template-columns: 1fr;
-        }
-      }
-
       #erp-grid .erp-quest-cell .badge {
         margin-top: 0 !important;
         flex-shrink: 0 !important;
@@ -1434,82 +1198,6 @@
       margin-bottom: 8px;
     }
 
-    .erp-drawing-gateway-summary {
-      border: 1px solid #e8eef9;
-      background: #fff;
-      border-radius: 10px;
-      padding: 7px 8px;
-      margin-bottom: 8px;
-    }
-
-    .erp-drawing-gateway-summary-head {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.77rem;
-      color: #6c757d;
-      margin-bottom: 3px;
-    }
-
-    .erp-drawing-gateway-summary-main {
-      font-size: 0.82rem;
-      color: #334155;
-      line-height: 1.45;
-    }
-
-    .erp-drawing-gateway-summary-note {
-      margin-top: 3px;
-      font-size: 0.78rem;
-      color: #b45309;
-      background: #fff7ed;
-      border: 1px solid #fed7aa;
-      border-radius: 8px;
-      padding: 3px 6px;
-    }
-
-    .erp-drawing-gateway-timeline {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 6px;
-    }
-
-    .erp-drawing-gateway-timeline-item {
-      border: 1px solid #e6edf8;
-      background: #f8fbff;
-      border-radius: 9px;
-      padding: 6px 7px;
-    }
-
-    .erp-drawing-gateway-timeline-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 2px;
-      font-size: 0.76rem;
-      color: #64748b;
-    }
-
-    .erp-drawing-gateway-timeline-action {
-      font-size: 0.77rem;
-      font-weight: 700;
-      color: #1d4ed8;
-    }
-
-    .erp-drawing-gateway-timeline-note {
-      font-size: 0.78rem;
-      color: #374151;
-    }
-
-    .erp-drawing-gateway-thumbs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
     .erp-drawing-gateway-thumb {
       width: 44px;
       height: 44px;
@@ -1538,20 +1226,6 @@
       max-width: 44px !important;
       height: 44px !important;
       overflow: hidden !important;
-    }
-
-    .erp-drawing-gateway-thumb-more {
-      min-width: 44px;
-      height: 44px;
-      border-radius: 8px;
-      border: 1px dashed #bfdbfe;
-      background: #eff6ff;
-      color: #1d4ed8;
-      font-size: 0.75rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 8px;
     }
 
     .erp-drawing-gateway-actions {

@@ -1,7 +1,6 @@
 /* =========================================================================
-   FOMS v2 모바일 — 도메인 히어로/스탯 스트립 (v3 페르소나 홈의 v2 이식본)
+   FOMS v2 모바일 — 도메인 히어로 (v3 페르소나 홈의 v2 이식본)
    소비처(각 도메인 모바일 v2 큐 상단):
-     (A3 생산 큐 .foms-v2dh-strip 은 옛 생산 보드와 함께 2026-11-27 지움 — 스트립 규칙은 쓰는 곳 없음)
      A5) 실측  templates/measurement/partials/mobile_list.html   .foms-v2dh-hero (오늘 동선)
      A6) 시공  templates/construction/partials/mobile_queue.html .foms-v2dh-hero (오늘 배차)
    스테이지 색은 아래 --foms-v2dh-st-* 토큰으로 자체 정의(옛 v3 셸 라이트 값과 동일,
@@ -9,7 +8,6 @@
    자산은 건드리지 않는다(배타). 터치 타깃 44px+.
    ========================================================================= */
 
-.foms-v2dh-strip,
 .foms-v2dh-hero,
 .foms-v2dh-status {
   --foms-v2dh-bg0: #F6F4F0;
@@ -32,7 +30,6 @@
    어두운 화면 위 흰 상자로 떴다. 바탕 · 글자는 공용 토큰(어두운 값이 따로 있다)을 쓰고, 단계 색은
    어두운 바탕 위에서 읽히게 한 단계 밝힌다(대비 6 이상). 단계 색을 바탕으로 쓰는 주 단추는
    글자를 어둡게 바꾼다(아래). */
-[data-theme='dark'] .foms-v2dh-strip,
 [data-theme='dark'] .foms-v2dh-hero,
 [data-theme='dark'] .foms-v2dh-status {
   --foms-v2dh-bg0: var(--foms-surface-base);
@@ -51,69 +48,13 @@
   --foms-v2dh-st-completed: #34d399;
 }
 
-/* data-st 기반 액센트 (히어로/스탯/상태 공용) */
-.foms-v2dh-strip [data-st="measure"],
+/* data-st 기반 액센트 (히어로/상태 공용) */
 [data-st="measure"].foms-v2dh-hero,
 [data-st="measure"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-measure); }
-.foms-v2dh-strip [data-st="confirm"] { --foms-v2dh-acc: var(--foms-v2dh-st-confirm); }
-.foms-v2dh-strip [data-st="production"],
 [data-st="production"].foms-v2dh-hero,
 [data-st="production"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-production); }
-.foms-v2dh-strip [data-st="completed"] { --foms-v2dh-acc: var(--foms-v2dh-st-completed); }
 [data-st="construction"].foms-v2dh-hero,
 [data-st="construction"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-construction); }
-
-/* ---- A3: 생산 3버킷 스탯 스트립 ----------------------------------------- */
-.foms-v2dh-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.foms-v2dh-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-height: 72px;
-  padding: 10px 12px;
-  border: 1px solid var(--foms-v2dh-line);
-  border-top: 3px solid var(--foms-v2dh-acc, var(--foms-v2dh-tx2));
-  border-radius: 12px;
-  background: var(--foms-v2dh-bg1);
-  box-shadow: 0 1px 2px rgba(32, 28, 23, .05);
-}
-.foms-v2dh-stat__count {
-  font-size: calc(24px * var(--foms-fs, 1));
-  font-weight: 800;
-  line-height: 1.05;
-  color: var(--foms-v2dh-acc, var(--foms-v2dh-tx0));
-  font-variant-numeric: tabular-nums;
-}
-.foms-v2dh-stat__label {
-  font-size: calc(12px * var(--foms-fs, 1));
-  font-weight: 700;
-  color: var(--foms-v2dh-tx1);
-  white-space: nowrap;
-}
-.foms-v2dh-stat__flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-.foms-v2dh-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: calc(12px * var(--foms-fs, 1));
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: .01em;
-  white-space: nowrap;
-}
-.foms-v2dh-flag--danger { color: var(--foms-v2dh-danger); }
-.foms-v2dh-flag--warn { color: var(--foms-v2dh-warn); }
 
 /* ---- A5/A6: 도메인 히어로 (오늘 동선 / 오늘 배차) ----------------------- */
 .foms-v2dh-hero {

@@ -1,14 +1,3 @@
-/*
- * 시공 대시보드 인라인 <style> 외부화 (2026-08-11) — 프래그먼트 전송량 감축.
- * 원본: templates/construction/partials/styles.html + scripts.html 알림 패널 스타일.
- */
-    /* ============================================
-       제품 항목 테이블 - 모바일 스타일 기반 (PC는 그리드만 추가)
-       ============================================ */
-    .erp-row-selected {
-      background: rgba(13, 110, 253, .08) !important;
-    }
-
     /* style-pro-max.css의 .card { overflow: hidden }이 thead sticky를 차단 → 작업 큐 카드만 overflow 제거 */
     .erp-dashboard-workqueue .card {
       overflow: visible !important;
@@ -23,45 +12,12 @@
       overflow: visible !important;
     }
 
-    .erp-detail-panel {
-      position: sticky;
-      top: 76px;
-      max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 92px);
-      overflow: auto;
-    }
-
-    .erp-kv {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .erp-kv .k {
-      color: #6c757d;
-    }
-
-    .erp-kv .v {
-      font-weight: 600;
-      text-align: right;
-    }
-
     /* ERP 대시보드 내부 섹션에 padding 적용 */
     .erp-dashboard>.d-flex,
     .erp-dashboard>.row,
     .erp-dashboard>.card {
       padding-left: 1rem;
       padding-right: 1rem;
-    }
-
-    /* 상단 알람 타일: 1줄 고정 레이아웃 */
-    .erp-alert-row {
-      flex-wrap: nowrap;
-      overflow: hidden;
-    }
-
-    .erp-alert-col {
-      flex: 0 0 25%;
-      max-width: 25%;
     }
 
     /* erp-dashboard-layout은 전체 너비 사용, 내부 요소에 padding 적용 */
@@ -93,26 +49,7 @@
       flex-shrink: 0;
     }
 
-    @media (max-width: 1400px) {
-    }
-
-    @media (max-width: 1200px) {
-    }
-
     @media (max-width: 992px) {
-      .erp-alert-row {
-        --bs-gutter-x: 0.35rem;
-        --bs-gutter-y: 0.35rem;
-      }
-
-      .erp-alert-col {
-        flex: 0 0 25%;
-        max-width: 25%;
-      }
-
-      .erp-process-row {
-        overflow-x: auto;
-      }
 
       .erp-dashboard-layout {
         display: block;
@@ -333,12 +270,6 @@
       box-sizing: border-box;
     }
 
-    /* 제품 항목은 overflow-x 제외 (그리드 레이아웃 사용) */
-    .table-responsive.erp-product-items-wrapper {
-      overflow-x: visible !important;
-    }
-
-
     /* PC 화면: 미니멀 테이블 디자인 (UI/UX Pro Max) */
     @media (min-width: 993px) {
       .table-responsive {
@@ -538,18 +469,6 @@
 
 
     /* 프로세스 맵 1줄 고정 */
-    .erp-process-row {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      align-items: stretch;
-      padding-bottom: 2px;
-    }
-
-    .erp-process-col {
-      flex: 0 0 auto;
-      min-width: 100px;
-    }
-
     .erp-pro-pipeline__stage {
       min-width: 100px;
       padding: 0.4rem !important;
@@ -569,57 +488,8 @@
       padding: 0.2em 0.45em;
     }
 
-    /* 상단 알람 타일 미니멀 */
-    .erp-alert-card .card-body {
-      padding: 0.4rem 0.5rem !important;
-    }
-
-    .erp-alert-card .fw-bold {
-      font-size: 0.9rem !important;
-    }
-
-    .erp-alert-card .badge {
-      font-size: 0.85rem !important;
-      padding: 0.35em 0.6em !important;
-    }
-
     /* 필터 1줄 레이아웃 */
-    #erp-filters-form.erp-filter-row {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    #erp-filters-form .erp-filter-main {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: nowrap;
-    }
-
-    #erp-filters-form .erp-filter-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: nowrap;
-    }
-
     #erp-filters-form .collapse {
-      width: 100%;
-    }
-
-    #erp-filters-form .erp-filter-advanced-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: nowrap;
-    }
-
-    #erp-filters-form .erp-filter-advanced-bottom {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
       width: 100%;
     }
 
@@ -656,16 +526,6 @@
 
     .order-detail-content {
       font-size: 1.2rem !important;
-    }
-
-    .erp-schedule-card .erp-detail-text,
-    .erp-schedule-card .erp-detail-label,
-    .erp-schedule-card .erp-detail-value {
-      font-size: 0.9rem !important;
-    }
-
-    .erp-schedule-card .card-title {
-      font-size: 0.95rem !important;
     }
 
     /* 열기 버튼: 아이콘만 */
@@ -710,43 +570,6 @@
         --bs-gutter-y: 0.35rem;
       }
 
-      .erp-alert-card {
-        border-radius: 8px !important;
-      }
-
-      .erp-alert-card .card-body {
-        padding: 0.3rem 0.35rem !important;
-      }
-
-      .erp-alert-card .fw-bold {
-        font-size: 0.65rem !important;
-      }
-
-      .erp-alert-card .badge {
-        font-size: 0.6rem !important;
-        padding: 0.18rem 0.35rem !important;
-      }
-
-      .erp-process-step {
-        min-width: 64px !important;
-        padding: 0.25rem !important;
-        border-radius: 8px !important;
-        box-shadow: none !important;
-      }
-
-      .erp-process-step .fw-bold {
-        font-size: 0.75rem !important;
-      }
-
-      .erp-process-step .badge {
-        font-size: 0.55rem !important;
-        padding: 0.15em 0.3em !important;
-      }
-
-      .erp-process-step .text-muted {
-        font-size: 0.6rem !important;
-      }
-
       .erp-dashboard-workqueue .card-body {
         font-size: 0.8rem !important;
       }
@@ -771,24 +594,6 @@
       .erp-dashboard .badge.fs-6 {
         font-size: 0.6rem !important;
         padding: 0.2rem 0.35rem !important;
-      }
-
-      .erp-process-step {
-        min-width: 64px !important;
-        padding: 0.25rem !important;
-      }
-
-      .erp-process-step .fw-bold {
-        font-size: 0.75rem !important;
-      }
-
-      .erp-process-step .badge {
-        font-size: 0.55rem !important;
-        padding: 0.15em 0.3em !important;
-      }
-
-      .erp-process-step .text-muted {
-        font-size: 0.6rem !important;
       }
 
       .erp-dashboard .btn,

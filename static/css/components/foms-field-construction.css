@@ -1094,8 +1094,7 @@
     color: var(--fld-ink-3);
   }
 
-  .erp-construction-mobile-v2 .fld-detail__row b,
-  .erp-construction-mobile-v2 .fld-detail__value {
+  .erp-construction-mobile-v2 .fld-detail__row b {
     display: block;
     font-size: calc(15px * var(--foms-fs, 1));
     font-weight: 500;

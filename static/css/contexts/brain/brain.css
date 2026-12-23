@@ -122,14 +122,6 @@
   text-decoration: none;
 }
 .brain-chip__icon { color: var(--brain-type); }
-.brain-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--brain-type);
-  flex: none;
-}
 .brain-swatch {
   display: inline-block;
   width: 22px;
@@ -228,8 +220,6 @@
   border-radius: 10px;
   background: #fff;
 }
-.brain-map__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; }
-.brain-map__legend li { display: inline-flex; align-items: center; gap: 6px; }
 .brain-map__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .brain-map__group { border: 1px solid var(--brain-line); border-radius: 10px; padding: 10px 12px; background: #fff; }
 .brain-map__group h3 { font-size: 0.9375rem; font-weight: 700; margin: 0 0 6px; }
@@ -239,7 +229,6 @@
 .brain-map__links { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 0.875rem; }
 .brain-map__links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .brain-map__kind { font-weight: 700; }
-.brain-map__code { color: var(--brain-muted); font-size: 0.75rem; }
 
 /* ── 온톨로지 탭(설계서 2026-11-12 온톨로지 7절 · D187 — Palantir Ontology Manager 꼴: 왼쪽 목록 + 오른쪽 상세) ── */
 .brain-onto { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -296,7 +285,6 @@
 .brain-history { width: 100%; font-size: 0.8125rem; border-collapse: collapse; }
 .brain-history th,
 .brain-history td { padding: 6px 8px; border-bottom: 1px solid var(--brain-line); text-align: left; vertical-align: top; }
-.brain-slot { padding: 24px; border: 1px dashed var(--brain-line); border-radius: 10px; color: var(--brain-muted); text-align: center; }
 .brain-empty { color: var(--brain-muted); font-size: 0.875rem; }
 
 /* ── 탭 수 · 위험 단추 ── */

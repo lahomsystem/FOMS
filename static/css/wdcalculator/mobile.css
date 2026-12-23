@@ -90,24 +90,6 @@
   /* (이동 후 원래 컬럼이 비므로 잔여 마진 제거) */
   body.wd-calc-mobile .saved-estimates-sidebar { margin: 0 !important; }
 
-  /* ---- 하단 sticky 총액바 ---- */
-  .wd-mtotal {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040;
-    display: flex; align-items: center; gap: var(--foms-space-3);
-    padding: 10px var(--foms-space-3); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0));
-    background: var(--foms-surface-base); border-top: 1px solid var(--foms-border-subtle);
-    box-shadow: 0 -4px 16px rgba(15, 17, 21, 0.08);
-  }
-  .wd-mtotal__sum { display: grid; gap: 1px; flex: 1; min-width: 0; }
-  .wd-mtotal__label { font-size: var(--foms-font-size-xs); color: var(--foms-text-tertiary); }
-  .wd-mtotal__val { font-size: var(--foms-font-size-xl); font-weight: var(--foms-font-weight-bold);
-    color: var(--foms-color-brand-700); font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .wd-mtotal__acts { display: flex; gap: 6px; flex-shrink: 0; }
-  .wd-mtotal__save { min-height: 44px; min-width: 48px; border: 1px solid var(--foms-border-default);
-    background: var(--foms-surface-base); border-radius: var(--foms-radius-md); cursor: pointer; font-size: calc(18px * var(--foms-fs, 1)); }
-  .wd-mtotal__add { min-height: 44px; padding: 0 18px; border: none; background: var(--foms-interactive-primary);
-    color: #fff; border-radius: var(--foms-radius-md); font-weight: var(--foms-font-weight-semibold); font-size: var(--foms-font-size-base); cursor: pointer; }
-
   /* ---- 저장된 견적 bottom sheet ---- */
   .wd-msheet-backdrop { position: fixed; inset: 0; background: rgba(15, 17, 21, 0.45); z-index: 1050; }
   .wd-msheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82%; z-index: 1051;
@@ -555,24 +537,16 @@
   body.wd-calc-mobile .border-left-success .card-body > .mb-3 > .d-flex:has(#totalPrice) {
     display: none !important;
   }
-
-  /* [F] 최종 견적 변동 피드백 펄스 (functional animation, 강조) */
-  @keyframes wdFinalPulse {
-    0% { background: var(--foms-color-brand-300, #aebfff); transform: scale(1.09); }
-    45% { background: var(--foms-color-brand-100, #e6ebff); transform: scale(1.03); }
-    100% { background: transparent; transform: scale(1); }
-  }
-  .wd-mtotal__val.wd-pulse {
-    animation: wdFinalPulse 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-    border-radius: var(--foms-radius-sm); transform-origin: left center;
-    padding: 2px 6px; margin: -2px -6px;
-  }
 }
 
 /* 데스크톱: JS가 만든 모바일 chrome 잔존 시에도 노출 안 되게 */
 @media (min-width: 992px) {
-  .wd-mhead, .wd-mtotal, .wd-msheet, .wd-msheet-backdrop,
-  .wd-selsheet, .wd-selsheet-backdrop, .wd-sec-badge { display: none !important; }
+  .wd-mhead,
+  .wd-msheet,
+  .wd-msheet-backdrop,
+  .wd-selsheet,
+  .wd-selsheet-backdrop,
+  .wd-sec-badge { display: none !important; }
   /* 모바일→데스크톱 리사이즈 시 잔존 향상 노드 비노출 */
   .wd-bc-summary, .wd-bc-chip, .wd-bc-sub, .wd-seg { display: none !important; }
   /* 데스크톱에선 원래 아이콘 토글 복원 */

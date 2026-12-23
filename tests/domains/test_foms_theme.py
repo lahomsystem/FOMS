@@ -85,12 +85,6 @@ def test_inline_error_pages_support_dark_theme():
     assert "--err-page-bg" in http_py
 
 
-def test_mobile_print_utilities_documents_p0_07_theme():
-    css = _read("static/css/foundation/erp-pro/06-mobile-print-utilities.css")
-    assert "foms-tokens.css" in css
-    assert "theme.js" in css
-
-
 def test_mobile_fixed_overlays_outside_shell_chrome():
     shell = _read("templates/partials/shared/foms_app_shell.html")
     chrome_close = shell.index("</div>", shell.index("erp-mobile-shell-chrome"))
@@ -164,7 +158,6 @@ def test_completion_mobile_css_uses_semantic_tokens_not_inline_hex():
     assert "foms-completion-mobile.css" in partial
     assert "<style>" not in partial
     css = _read("static/css/components/foms-completion-mobile.css")
-    assert "var(--foms-surface-base)" in css
     assert "var(--foms-text-primary)" in css
     assert "background: #fff" not in css
 

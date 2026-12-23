@@ -1,4 +1,3 @@
-
 /* ===== Card Component ===== */
 .erp-pro-card {
   background: var(--erp-bg-card);
@@ -272,35 +271,6 @@ body:not(.pp-body) .erp-pro-card {
   font-weight: 700;
 }
 
-.erp-pro-alert__count {
-  font-size: var(--erp-font-size-lg);
-  font-weight: 700;
-  padding: var(--erp-space-xs) var(--erp-space-md);
-  border-radius: var(--erp-radius-full);
-  min-width: 40px;
-  text-align: center;
-}
-
-.erp-pro-alert--danger .erp-pro-alert__count {
-  background: var(--erp-danger);
-  color: var(--erp-text-white);
-}
-
-.erp-pro-alert--warning .erp-pro-alert__count {
-  background: var(--erp-warning);
-  color: var(--erp-text-primary);
-}
-
-.erp-pro-alert--success .erp-pro-alert__count {
-  background: var(--erp-success);
-  color: var(--erp-text-white);
-}
-
-.erp-pro-alert--info .erp-pro-alert__count {
-  background: var(--erp-info);
-  color: var(--erp-text-white);
-}
-
 /* ===== Process Map (Pipeline) ===== */
 .erp-pro-pipeline {
   display: flex;
@@ -371,28 +341,3 @@ body:not(.pp-body) .erp-pro-card {
   color: var(--erp-text-secondary);
   margin-top: var(--erp-space-xs);
 }
-
-.erp-pro-pipeline__badges {
-  display: flex;
-  justify-content: center;
-  gap: var(--erp-space-xs);
-  margin-top: var(--erp-space-sm);
-}
-
-.erp-pro-pipeline__badge {
-  font-size: var(--erp-font-size-xs);
-  padding: 2px 6px;
-  border-radius: var(--erp-radius-full);
-  font-weight: 600;
-}
-
-.erp-pro-pipeline__badge--danger {
-  background: var(--erp-danger);
-  color: var(--erp-text-white);
-}
-
-.erp-pro-pipeline__badge--warning {
-  background: var(--erp-warning);
-  color: var(--erp-text-primary);
-}
-

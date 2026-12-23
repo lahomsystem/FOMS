@@ -36,7 +36,7 @@ def test_calculator_dark_theme_amounts_and_fixed_light_backgrounds():
     for selector in (".wd-esec .wd-bc-price", ".wd-esec .wd-bc-subval", ".wd-fab__sum-v", ".estimate-total-price",
                      ".wd-editor__close", ".wd-esec__head", ".estimate-card-item"):
         assert any(selector in line for line in dark_lines), selector
-    assert "builder.css') }}?v=20261211a" in _read("templates/wdcalculator/calculator.html")
+    assert "builder.css') }}?v=20261223a" in _read("templates/wdcalculator/calculator.html")
 
 
 @pytest.mark.parametrize("rel", [
@@ -79,5 +79,5 @@ def test_naver_workbench_repay_label_plain():
 
 
 def test_status_text_script_pins_bumped():
-    assert "naver-workbench.js') }}?v=20261112a" in _read("templates/admin/naver_workbench.html")
+    assert "naver-workbench.js') }}?v=20261223a" in _read("templates/admin/naver_workbench.html")
     assert "mobile-tower.js') }}?v=20261108a" in _read("templates/partials/shared/foms_app_shell.html")

@@ -17,26 +17,6 @@
   vertical-align: middle;
 }
 
-/* 이력 시작 전(LEGACY_BRIDGE): '몇 번째 AS'를 셀 수 없다 — 순번 배지 대신 회색으로. */
-.foms-as-cycle-badge--unknown {
-  background: #eef2f7;
-  color: #475569;
-  border-color: #cbd5e1;
-}
-
-.foms-as-recur-chip {
-  display: inline-block;
-  background: #fdeaea;
-  color: #b91c1c;
-  border: 1px solid #f6cfcf;
-  border-radius: 6px;
-  padding: 0 7px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
 /* 주문 화면 시공 담당자 칸 — AS 를 받은 주문의 "본 시공자" 줄과 "시공자 이력" 한 줄(설계서 2026-12-22-as-main-installer-visible §5.1) */
 .erp-as-owners__main,
 .erp-as-owners__history {
