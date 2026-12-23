@@ -175,7 +175,6 @@
     var estContainer = document.getElementById('estimatesListContainer');
     var unitToggleWrap = closestOf('wdUnitPriceMetaToggle', '.wd-unit-price-toggle-wrap');
     var savedCard = sidebar.querySelector('.saved-estimates-card');
-    var custInput = document.getElementById('customerName');
 
     // 미러 소스(은닉 엔진 — 이동하지 않음).
     var baseContainer = document.getElementById('baseComponentsContainer');
@@ -553,12 +552,6 @@
     }
     function engineNoteItems() {
       return notesContainer ? notesContainer.querySelectorAll('.note-item') : [];
-    }
-
-    function baseModeLabel(mode) {
-      if (mode === 'direct') { return '직접'; }
-      if (mode === 'manual') { return '커스텀'; }
-      return '제품선택';
     }
 
     function setBaseMode(engineRow, targetMode, idx) {

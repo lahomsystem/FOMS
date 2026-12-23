@@ -15,7 +15,7 @@
   'use strict';
 
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
-  var el = P.el, add = P.add;
+  var el = P.el;
 
   /** '2026-12-19 14:03' → '12/19 14:03'(시각이 없으면 '12/19'). 읽지 못하면 빈 글. */
   function when(at) {

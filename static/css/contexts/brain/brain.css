@@ -304,9 +304,6 @@
 .brain-btn--small { min-height: 28px; padding: 2px 10px; font-size: 0.8125rem; }
 .brain-badge--ai { background: #ede9fe; color: #5b21b6; }
 .brain-badge--human { background: #dbeafe; color: #1e3a8a; }
-.brain-badge--grade-B { background: #fef3c7; color: #92400e; }
-.brain-badge--grade-B_LIGHT { background: #fefce8; color: #854d0e; }
-.brain-badge--grade-A { background: #ecfdf5; color: #065f46; }
 
 /* ── 제안함(화면 4) ── */
 .brain-inbox__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

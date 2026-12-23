@@ -197,41 +197,6 @@
   }
   body.wd-calc-mobile .wd-seg-src { display: none !important; }
 
-  /* ---- 비고 섹션 기본 접힘 아코디언 ---- */
-  body.wd-calc-mobile .wd-nacc-host {
-    padding: 0 !important; border: none !important; background: transparent !important;
-    margin-bottom: var(--foms-space-3) !important;
-  }
-  .wd-nacc {
-    background: var(--foms-surface-base); border: 1px solid var(--foms-border-subtle);
-    border-radius: var(--foms-radius-lg); overflow: hidden;
-  }
-  .wd-nacc > summary { list-style: none; cursor: pointer; padding: var(--foms-space-3);
-    display: flex; align-items: center; justify-content: space-between; }
-  .wd-nacc > summary::-webkit-details-marker { display: none; }
-  .wd-nacc__title { font-size: var(--foms-font-size-base); font-weight: var(--foms-font-weight-semibold); }
-  .wd-nacc__chev { color: var(--foms-text-tertiary); transition: transform 0.15s; }
-  .wd-nacc[open] .wd-nacc__chev { transform: rotate(180deg); }
-  .wd-nacc__body { padding: 0 var(--foms-space-3) var(--foms-space-3); }
-  .wd-nacc__body > .form-label:first-child { display: none; } /* summary가 '비고' 라벨 대체 */
-
-  /* ---- 할인·배송 하단 collapsed accordion ---- */
-  .wd-macc {
-    background: var(--foms-surface-base); border: 1px solid var(--foms-border-subtle);
-    border-radius: var(--foms-radius-lg); overflow: hidden; margin-top: var(--foms-space-3) !important;
-  }
-  .wd-macc > summary { list-style: none; cursor: pointer; padding: var(--foms-space-3);
-    display: flex; align-items: center; justify-content: space-between; }
-  .wd-macc > summary::-webkit-details-marker { display: none; }
-  .wd-macc__title { font-size: var(--foms-font-size-base); font-weight: var(--foms-font-weight-semibold); }
-  .wd-macc__chev { color: var(--foms-text-tertiary); transition: transform 0.15s; }
-  .wd-macc[open] .wd-macc__chev { transform: rotate(180deg); }
-  .wd-macc__body { padding: 0 var(--foms-space-3) var(--foms-space-3); }
-  .wd-macc__body .row.mt-4 { margin-top: var(--foms-space-3) !important; }
-  .wd-macc__body .card { border: none !important; box-shadow: none !important; margin-bottom: 0; }
-  .wd-macc__body .card > .card-header { display: none !important; }
-  .wd-macc__body .card > .card-body { padding: 0 !important; }
-
   /* ---- 견적 결과: '기본 견적' 값을 다른 행과 동일하게 우측 정렬 ---- */
   body.wd-calc-mobile .border-left-success .d-flex.justify-content-between.flex-wrap { flex-wrap: nowrap !important; }
   body.wd-calc-mobile .border-left-success .d-flex.justify-content-between > .d-flex.justify-content-end {
@@ -551,8 +516,4 @@
   .wd-bc-summary, .wd-bc-chip, .wd-bc-sub, .wd-seg { display: none !important; }
   /* 데스크톱에선 원래 아이콘 토글 복원 */
   .wd-seg-src { display: inline-flex !important; }
-  /* 비고 아코디언: 데스크톱에선 summary 숨기고 내용 항상 노출(접힘으로 입력 가려짐 방지) */
-  .wd-nacc > summary { display: none !important; }
-  .wd-nacc > .wd-nacc__body { display: block !important; }
-  .wd-nacc__body > .form-label:first-child { display: block !important; }
 }

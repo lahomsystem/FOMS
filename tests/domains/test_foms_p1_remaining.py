@@ -128,10 +128,7 @@ def test_wizard_product_card_renumber_and_remove() -> None:
 
 
 def test_c14_product_item_contract() -> None:
-    macro = (ROOT / "templates/macros/foms_product_item.html").read_text(encoding="utf-8")
     js = (ROOT / "static/js/foms/product-item.js").read_text(encoding="utf-8")
-    assert "foms_product_item" in macro
-    assert "foms-product-item__head" in macro
     assert "fomsProductItem" in js
     assert "foms-product-item--collapsed" in js
     edit = (ROOT / "templates/orders/edit_order.html").read_text(encoding="utf-8")

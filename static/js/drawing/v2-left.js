@@ -19,7 +19,7 @@
   'use strict';
   if (window.FomsV2Left) { return; }
 
-  var api = null, els = {}, tab = 'slots', DRAG = 'application/x-dws-v2-id';
+  var api = null, els = {}, DRAG = 'application/x-dws-v2-id';
   var FRONT_ISO = ['정면·내부', '정면·도어', '입체·내부', '입체·도어'], PLAN = ['평면·상판', '탑뷰'];   // 탑뷰 · 사이드뷰 2026-10-28
 
   function $(id) { return document.getElementById(id); }
@@ -31,7 +31,6 @@
   }
 
   function setTab(t) {
-    tab = t;
     Array.prototype.forEach.call(document.querySelectorAll('[data-v2-tab]'), function (b) {
       var on = b.getAttribute('data-v2-tab') === t;
       b.setAttribute('aria-selected', on ? 'true' : 'false');

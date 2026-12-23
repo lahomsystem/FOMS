@@ -152,7 +152,6 @@
                     if (data.success && data.url) {
                         const modal = new bootstrap.Modal(document.getElementById('blueprintViewerModal'));
                         const img = document.getElementById('blueprint-viewer-img');
-                        const modalBody = document.getElementById('blueprint-viewer-body');
                         const downloadBtn = document.getElementById('blueprint-download-btn');
 
                         // 다운로드 버튼 표시 및 URL 저장

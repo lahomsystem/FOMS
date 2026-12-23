@@ -2443,7 +2443,6 @@ _PAC_PARTIALS_SHARED_HTML_ALLOWLIST = frozenset(
         "channel_mark.html",
         "erp_mobile_shell.html",
         "erp_mobile_shell_header.html",
-        "erp_mobile_v2_tab_notice.html",
         "erp_sub_nav.html",
         # NAVER-BULKDISPATCH-01 T4: 일괄 발송처리 버튼 배선. 워크벤치(admin)와 실측
         # 대시보드(measurement) **둘 다** include 하는 교차 도메인 파셜이라 여기 산다 —

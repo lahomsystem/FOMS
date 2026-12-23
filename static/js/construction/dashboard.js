@@ -22,26 +22,11 @@
     return String(escapeHtml(v)).replace(/`/g, '\\`').replace(/\$/g, '\\$');
   }
 
-  function escAttr(s) {
-    return String(s || '').replace(/'/g, "\\'");
-  }
-
   function formatScheduleDateTimeDisplay(dateStr, timeStr) {
     const d = dateStr != null ? String(dateStr).trim() : '';
     const t = timeStr != null ? String(timeStr).trim() : '';
     if (!d || d === '-') return '-';
     return t ? d + ' ' + t : d;
-  }
-
-  function safeJsonParse(val, fb) {
-    try {
-      var s = String(val || '').trim();
-      if (!s) return fb || {};
-      var o = JSON.parse(s);
-      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : (fb || {});
-    } catch (_) {
-      return fb || {};
-    }
   }
 
   var _cfg = document.getElementById('erp-dashboard-config');
@@ -121,7 +106,6 @@
   var __attachmentsCacheAt = {};
   var __constructionDetailLoadGen = {};
   var __currentAttachmentList = [];
-  var __currentAttachmentIndex = 0;
   var __activeAttachmentCategory = 'measurement';
   var __attachmentsByCategory = {
     measurement: [],
@@ -345,7 +329,6 @@
     if (!__currentAttachmentList || index < 0 || index >= __currentAttachmentList.length) {
       return;
     }
-    __currentAttachmentIndex = index;
     const a = __currentAttachmentList[index];
     if (typeof window.fomsOpenAttachmentPreviewFromRecord === 'function') {
       window.fomsOpenAttachmentPreviewFromRecord(a, __currentAttachmentList, index);
@@ -959,40 +942,6 @@
       // MULTI-MGR-01: 담당자 여러 명(대표가 맨 앞) — 서버 order_manager_names 와 같은 규칙.
       const managerNames = (function (m) { m = m && typeof m === 'object' ? m : { name: m }; const p = String(m.name || '').split(/[,/\n]/).map(function (s) { return s.trim(); }).filter(Boolean); if (p.length === 1 && Array.isArray(m.names) && m.names.indexOf(p[0]) !== -1) { return [p[0]].concat(m.names.filter(function (n) { return n !== p[0]; })); } return p; })((sd.parties || {}).manager);
       const manager = managerNames.join(', ') || '-';
-      const stage = (((sd.workflow || {}).stage)) || '-';
-      const hist = (sd.workflow || {}).history || [];
-      const is_started = hist.some(h => String(h.note || '').trim() === '시공 시작');
-      let displayStage = '';
-      if (stage === 'CONSTRUCTION' || stage === '시공') {
-        displayStage = is_started ? '시공중' : '시공대기';
-      } else if (stage === 'CS' || stage === 'COMPLETED' || stage === '완료' || stage === 'AS_WAIT') {
-        displayStage = '시공완료';
-      } else if (stage === 'CONSTRUCTING') {
-        displayStage = '시공중';
-      } else {
-        displayStage = stage;
-      }
-      const urgent = ((sd.flags || {}).urgent) || false;
-
-      const STAGE_TO_TEAM = {
-        'RECEIVED': 'CS',
-        'MEASURE': 'SALES',
-        'DRAWING': 'DRAWING',
-        'CONFIRM': 'SALES',
-        'PRODUCTION': 'PRODUCTION',
-        'CONSTRUCTION': 'CONSTRUCTION',
-        'CS': 'CS',
-        'COMPLETED': 'CS',
-        'AS': 'CS'
-      };
-      let ownerTeam = STAGE_TO_TEAM[stage] || '-';
-      if (stage === 'MEASURE' || stage === 'CONFIRM') {
-        const ordererName = (((sd.parties || {}).orderer || {}).name || '').trim();
-        if (ordererName && ordererName.includes('라홈')) {
-          ownerTeam = 'CS';
-        }
-      }
-
       const items = (sd.items || []) || [];
       let itemsHtml = '';
       if (items.length > 0) {

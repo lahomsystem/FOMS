@@ -246,12 +246,6 @@
 .btn.foms-urgent-pick.is-selected::before {
   content: "\2713\00a0";
 }
-.foms-urgent-picked {
-  margin: 0 0 8px;
-  font-size: calc(14px * var(--foms-fs, 1));
-  font-weight: 700;
-  color: #b02a37;
-}
 
 /* 긴급 호출 공용 창 (templates/partials/shared/urgent_call.html · static/js/foms/urgent-call.js,
    SPEC 2026-10-01). 넓은 화면 = 가운데 창(420px), 992px 미만 = 아래에서 올라오는 시트. */

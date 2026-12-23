@@ -92,12 +92,6 @@
   color: var(--erp-info-dark);
 }
 
-/* Solid Badges */
-.erp-pro-badge--solid-primary {
-  background: var(--erp-primary);
-  color: var(--erp-text-white);
-}
-
 /* 출고가 / 예약금 / 잔금 금액 박스 — 통일 높이 2rem */
 .erp-amount-value {
   display: inline-block;
@@ -305,21 +299,6 @@
 
 .erp-items-action-row > .btn {
   flex-shrink: 0;
-}
-
-.erp-pro-badge--solid-success {
-  background: var(--erp-success);
-  color: var(--erp-text-white);
-}
-
-.erp-pro-badge--solid-warning {
-  background: var(--erp-warning);
-  color: var(--erp-text-primary);
-}
-
-.erp-pro-badge--solid-danger {
-  background: var(--erp-danger);
-  color: var(--erp-text-white);
 }
 
 /* ===== Button Component ===== */

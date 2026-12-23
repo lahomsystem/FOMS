@@ -12,7 +12,6 @@
     let _lastIsLahom = false;
     let _lastFactory2 = false;
     var _EST_EXPORT_WIDTH = 700;
-    var _EST_DOC_WIDTH = 700;
     var _MOBILE_ESTIMATE_MQ = '(max-width: 991.98px)';
     var _MOBILE_CANVAS_MAX_SIDE = 4096;
     var _MOBILE_CANVAS_MAX_PIXELS = 16000000;
