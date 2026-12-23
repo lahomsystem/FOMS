@@ -779,6 +779,18 @@
 
     // ── 배선 ────────────────────────────────────────────────────────────────
 
+    // 태블릿은 [더보기] 안에서 누르면 판이 닫혀 단추의 "저장 중..."이 안 보인다 — 그림이 다 될 때까지(7초 남짓) 안내를 띄운다.
+    // 공용 fomsShowToast 는 휴대폰 틀 안에 있어 태블릿에서는 부모째 숨는다 — body 에 직접 붙인다.
+    function showMakingNotice(btn) {
+        if (btn.offsetParent) return function () {};
+        var note = document.createElement('div');
+        note.className = 'foms-alpine-toast';
+        note.setAttribute('role', 'status');
+        note.textContent = '이미지를 만들고 있습니다. 잠시만 기다려 주세요.';
+        document.body.appendChild(note);
+        return function () { note.remove(); };
+    }
+
     function initShipmentImageExport() {
         var exportBtn = document.getElementById('btn-export-image');
         if (!exportBtn || exportBtn.dataset.fomsExportBound === '1') return;
@@ -787,6 +799,7 @@
         exportBtn.addEventListener('click', async function () {
             var originalText = exportBtn.innerHTML;
             var container = null;
+            var stopNotice = showMakingNotice(exportBtn);
             try {
                 exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 저장 중...';
                 exportBtn.disabled = true;
@@ -833,6 +846,7 @@
                 console.error('이미지 저장 실패:', err);
                 alert('이미지 저장 중 오류가 발생했습니다.\n' + (err && err.message ? err.message : String(err)));
             } finally {
+                stopNotice();
                 if (container && container.parentNode) {
                     container.parentNode.removeChild(container);
                 }

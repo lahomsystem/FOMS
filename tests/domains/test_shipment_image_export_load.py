@@ -21,7 +21,7 @@ def test_load_values_read_from_data_attributes_with_chip_colors() -> None:
 
 def test_load_summary_line_in_header_and_pins() -> None:
     assert "data-load-summary" in EXPORT and "두 곳 들르는 건" in EXPORT
-    assert "SHIP_JS_V = '20261223a'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
+    assert "SHIP_JS_V = '20261223b'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
 
 
 def test_png_download_uses_blob_url_except_ios() -> None:
@@ -32,3 +32,10 @@ def test_png_download_uses_blob_url_except_ios() -> None:
         assert js.count("toDataURL(") == 1 and "if (isIos) {" in body.split("canvas.toDataURL(", 1)[0], rel
         assert "canvas.toBlob(resolve, 'image/png')" in body and "URL.createObjectURL(blob)" in body, rel
         assert js.count("await downloadCanvasPng(canvas, ") == 1, rel
+
+
+def test_making_notice_shows_while_tablet_menu_is_closed() -> None:
+    """태블릿은 [더보기] 판이 닫혀 단추 글이 안 보인다 — 안내를 띄우고, 끝나거나 실패하면 반드시 멈춘다."""
+    assert 'if (btn.offsetParent) return function () {};' in EXPORT and 'document.body.appendChild(note);' in EXPORT
+    assert 'var stopNotice = showMakingNotice(exportBtn);' in EXPORT
+    assert 'stopNotice();' in EXPORT.split('} finally {', 1)[1]
