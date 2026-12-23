@@ -177,3 +177,16 @@ def test_superpowers_plugin_disabled() -> None:
         return
     enabled = json.loads(_read(p)).get("enabledPlugins", {}).get("superpowers@claude-plugins-official")
     assert enabled is False, "superpowers 플러그인이 켜져 있다 — enabledPlugins 를 false 로(복원 트리거: 승인 없는 구현 착수 재작업 2회)"
+
+
+def test_local_settings_is_not_tracked() -> None:
+    """`.claude/settings.local.json` 은 PC 마다 다른 설정이라 git 이 추적하면 안 된다.
+
+    추적하면 늘 '고쳐짐'으로 남아 푸시 때마다 stash 로 치우게 된다(설계서 2026-12-22 2.3절).
+    """
+    r = subprocess.run(
+        ["git", "ls-files", ".claude/settings.local.json"], cwd=REPO,
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert r.stdout.strip() == "", "설정 파일이 아직 추적된다 — `git rm --cached .claude/settings.local.json`"
+    assert ".claude/settings.local.json" in _read(REPO / ".gitignore").splitlines()
