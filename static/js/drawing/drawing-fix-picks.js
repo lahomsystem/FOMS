@@ -1,6 +1,6 @@
 /**
  * 생산 넘어간 주문의 도면 수정 — 파일로 올린 도면의 '바꿀 도면' 고르기(설계서 docs/specs/2026-11-25-production-stage-drawing-revision_SPEC.md
- * §2-3 · §3-5, D2). 작업실 전달 창(workbench-transfer-fix.js)과 ERP 대시보드 [도면 전달] 창(erp-dashboard-drawing-fix.js)이 같이 쓴다.
+ * §2-3 · §3-5, D2). 작업실 전달 창(workbench-transfer-fix.js)이 쓴다.
  *
  * - 고름은 차례가 아니라 **파일마다** 묶는다(이름 · 크기 · 고친 때 · 같은 파일 차례) — 파일을 빼면 그 파일 고름만 사라진다.
  * - 다른 파일이 이미 고른 도면 · 막힌 시트(고른 전달 대기 시트의 새 판이 바꾸는 도면)는 단추를 끈다 — 서버는 400 PICK_TARGET.

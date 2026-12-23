@@ -311,14 +311,14 @@ def test_gateway_640_rule_matches_server_and_320_unchanged():
     assert sum(1 for small, _ in expected if small) >= 4 and sum(1 for small, _ in expected if not small) >= 6
 
 
-def test_replace_target_cards_640_with_original_fallback():
+def test_revision_target_cards_640_with_original_fallback():
     files = [{"key": "orders/7/drawing/a.png", "filename": "a.png"},
              {"key": "orders/7/drawing/b.heic", "filename": "b.heic"},
              {"key": "orders/7/drawing/c.pdf", "filename": "c.pdf"}]
     html = _node([(_GATEWAY, _read(_GATEWAY)), (_ATTACH, _read(_ATTACH))],
                  "__drawingCurrentFilesByOrder[7] = input;"
                  "process.stdout.write(JSON.stringify(buildDrawingTargetCards(7, 'orders/7/drawing/a.png',"
-                 " {role: 'replace', includeNone: true})));", files)
+                 " {role: 'revision'})));", files)
     imgs = re.findall(r"<img [^>]*>", html)
     assert len(imgs) == 2  # PDF 는 그림 칸이 없다
     assert imgs[0].startswith(f'<img src="{_mid("orders/7/drawing/a.png")}" '

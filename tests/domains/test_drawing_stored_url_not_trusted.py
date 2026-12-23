@@ -154,12 +154,9 @@ def test_erp_gateway_js_builds_urls_from_key_only():
 
 
 def test_cancel_guidance_no_longer_claims_files_are_deleted():
-    """취소 안내 2곳이 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 고친 JS 를 화면이 싣는다."""
-    drawing_js = _read("static/js/orders/dashboard/erp-dashboard-drawing.js")
+    """취소 안내가 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 고친 JS 를 화면이 싣는다."""
     body = _read("templates/drawing/partials/workbench_detail_body.html")
-    for text in (drawing_js, body):
-        assert not re.search(r"참고 파일이 (함께 )?삭제", text)
-    assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in drawing_js
+    assert not re.search(r"참고 파일이 (함께 )?삭제", body)
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in body
     chain = entry_chain("erp-dashboard-entry")
     assert "js/orders/dashboard/erp-dashboard-detail-dom.js" in chain

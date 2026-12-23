@@ -308,9 +308,7 @@ def test_transfer_upload_marker_is_sent_by_every_transfer_window_request():
     import pathlib
     root = pathlib.Path(__file__).resolve().parents[2]
     html = (root / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
-    js = (root / "static/js/orders/dashboard/erp-dashboard-drawing.js").read_text(encoding="utf-8")
     assert html.count("drawing_transfer_upload") >= 4  # 폼 · 세션 시작 · 완료 · 일괄 시작
-    assert "drawing_transfer_upload" in js
     assert ras.is_transfer_upload("1") and ras.is_transfer_upload(1) and not ras.is_transfer_upload("") \
         and not ras.is_transfer_upload(None) and not ras.is_transfer_upload("0")
 
