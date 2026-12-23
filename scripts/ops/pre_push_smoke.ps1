@@ -247,6 +247,11 @@ Invoke-SmokeStep -Name "ruff (안 쓰는 코드 · 없는 이름, CI 와 같은 
     Invoke-PythonCommand "-m ruff check ."
 }
 
+# 화면 코드(frontend/)의 타입 확인과 빌드. 고친 것이 없으면 바로 끝난다. 뒤의 브라우저 시험이 이 결과를 쓴다.
+Invoke-SmokeStep -Name "화면 코드 빌드 (TypeScript · Vite)" -Action {
+    Invoke-PythonCommand "tools/ops/build_frontend.py"
+}
+
 # 여기까지 하나라도 걸렸으면 큰 시험 줄을 서기 전에 멈춘다.
 Exit-IfStepsFailed
 

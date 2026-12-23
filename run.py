@@ -2,6 +2,7 @@
 import logging
 import os
 from pathlib import Path
+import subprocess
 import sys
 from typing import Any
 
@@ -91,6 +92,11 @@ def _run_startup_tasks(app: Any, logger: logging.Logger) -> None:
     print("[OK] FOMS 시스템이 준비되었습니다!")
 
 
+def _build_frontend() -> None:
+    """화면 코드를 빌드한다. 실패해도 서버는 켠다 — 까닭은 빌드 도구가 화면에 적는다."""
+    subprocess.run([sys.executable, str(_REPO_ROOT / "tools" / "ops" / "build_frontend.py")], check=False)
+
+
 def _run_dev_server(
     app: Any,
     socketio: Any,
@@ -165,6 +171,8 @@ def main() -> None:
 
     try:
         logger, startup_log_path = _configure_startup_logging()
+        if not _is_reloader_child:
+            _build_frontend()
         from app import app, socketio, SOCKETIO_AVAILABLE
 
         if _should_run_startup_tasks:

@@ -14,6 +14,10 @@ ENV/
 *.egg-info
 .eggs
 
+# 화면 코드 빌드 (이미지 안에서 새로 만든다)
+node_modules/
+static/dist/
+
 # IDE / 로컬
 .idea
 .vscode

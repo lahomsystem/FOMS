@@ -47,6 +47,7 @@ def smoke(repo: Path, picked: list[str], rule_ok: bool = True, app: str = "", pa
     files = {
         "app.py": LOG + f"\nlog('앱')\n{app}",
         RULE: LOG + f"\ndef test_rule():\n    log('규칙')\n    assert {rule_ok}\n",
+        "tools/ops/build_frontend.py": LOG + "\nlog('빌드')\n",
         "tools/harness/smoke_select.py": PICKER % (RULE, "\n".join(picked)),
         **{p: PAGE % page_ok for p in picked if p != RULE},
     }
@@ -74,28 +75,28 @@ def test_a_broken_rule_stops_the_push_before_anything_else(tmp_path):
 
 def test_an_app_that_does_not_start_stops_before_the_tests(tmp_path):
     code, steps, out = smoke(tmp_path, ["tests/test_page.py"], app="raise SystemExit(3)\n")
-    assert (code, steps) == (1, ["규칙", "앱"]), out
+    assert (code, steps) == (1, ["규칙", "앱", "빌드"]), out
 
 
 def test_a_small_pick_runs_in_one_process_without_the_rule_tests(tmp_path):
     code, steps, out = smoke(tmp_path, [RULE, "tests/test_page.py"])
-    assert (code, steps) == (0, ["규칙", "앱", "고르기", "시험 혼자 푸시=1"]), out
+    assert (code, steps) == (0, ["규칙", "앱", "빌드", "고르기", "시험 혼자 푸시=1"]), out
     assert not list((tmp_path / "temp").glob("foms_smoke_tests_*"))  # 넘긴 목록 파일을 남기지 않는다
 
 
 def test_a_failing_test_fails_the_push(tmp_path):
     code, steps, out = smoke(tmp_path, ["tests/test_page.py"], page_ok=False)
-    assert (code, steps) == (1, ["규칙", "앱", "고르기", "시험 혼자 푸시=1"]), out
+    assert (code, steps) == (1, ["규칙", "앱", "빌드", "고르기", "시험 혼자 푸시=1"]), out
     assert "PRE-PUSH SMOKE FAILED" in out and "PASSED" not in out
 
 
 def test_a_bigger_pick_is_split_between_workers(tmp_path):
     code, steps, out = smoke(tmp_path, [f"tests/test_page{i}.py" for i in range(9)])
-    assert code == 0 and steps[:3] == ["규칙", "앱", "고르기"], out
-    assert len(steps) == 12 and set(steps[3:]) <= {"시험 gw0 푸시=1", "시험 gw1 푸시=1"}, steps
+    assert code == 0 and steps[:4] == ["규칙", "앱", "빌드", "고르기"], out
+    assert len(steps) == 13 and set(steps[4:]) <= {"시험 gw0 푸시=1", "시험 gw1 푸시=1"}, steps
 
 
 def test_only_rule_tests_left_means_nothing_more_to_run(tmp_path):
     code, steps, out = smoke(tmp_path, [RULE])
-    assert (code, steps) == (0, ["규칙", "앱", "고르기"]), out
+    assert (code, steps) == (0, ["규칙", "앱", "빌드", "고르기"]), out
     assert "더 돌릴 시험이 없다" in out

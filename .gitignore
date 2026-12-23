@@ -20,6 +20,9 @@ var/
 .installed.cfg
 *.egg
 
+# 화면 코드 빌드에 쓰는 npm 패키지
+/node_modules/
+
 # 가상 환경
 venv/
 ENV/
