@@ -21,4 +21,14 @@ def test_load_values_read_from_data_attributes_with_chip_colors() -> None:
 
 def test_load_summary_line_in_header_and_pins() -> None:
     assert "data-load-summary" in EXPORT and "두 곳 들르는 건" in EXPORT
-    assert "SHIP_JS_V = '20261208a'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
+    assert "SHIP_JS_V = '20261223a'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
+
+
+def test_png_download_uses_blob_url_except_ios() -> None:
+    """안드로이드 크롬은 긴 data: 주소를 내려받지 못한다(2026-12-23 태블릿 저장 실패) — 세 화면 모두 blob 으로 받는다."""
+    for rel in ("shipment/image-export.js", "measurement/image-export.js", "measurement/regional-shipping-export.js"):
+        js = (ROOT / "static/js" / rel).read_text(encoding="utf-8")
+        body = js.split("async function downloadCanvasPng(", 1)[1].split("\n    }\n", 1)[0]
+        assert js.count("toDataURL(") == 1 and "if (isIos) {" in body.split("canvas.toDataURL(", 1)[0], rel
+        assert "canvas.toBlob(resolve, 'image/png')" in body and "URL.createObjectURL(blob)" in body, rel
+        assert js.count("await downloadCanvasPng(canvas, ") == 1, rel
