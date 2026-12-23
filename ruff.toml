@@ -16,5 +16,5 @@ select = ["F401", "F841", "F811", "F821", "F822", "F823", "PLE"]
 [lint.per-file-ignores]
 # 시험은 fixture 를 import 해서 같은 이름의 인자로 받는다 — 재정의 경고가 전부 틀린 경고다.
 "tests/**" = ["F811"]
-# 루트의 migrations/(alembic 판)는 손대지 않기로 했으므로 죽은 코드 경고는 내지 않는다(없는 이름은 여기서도 막는다). scripts/migrations 는 해당 없음.
+# 루트의 migrations/(alembic 판)는 손대지 않기로 했으므로 죽은 코드 경고는 내지 않는다(없는 이름은 여기서도 막는다).
 "migrations/**" = ["F401", "F841", "F811"]

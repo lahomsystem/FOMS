@@ -84,7 +84,7 @@ def test_scanner_ignores_non_secret_shapes(tmp_path: Path, body: str) -> None:
 
 
 def test_real_tree_has_no_unallowlisted_credential_literals() -> None:
-    """Gate baseline: the live foms/, SCheduler/, app.py surface is green."""
+    """Gate baseline: the live foms/, app.py surface is green."""
     findings = scanner.scan()
     assert findings == [], (
         "unexpected credential literal(s): "
