@@ -5,10 +5,7 @@ import threading
 import time
 from collections import OrderedDict
 
-from foms.services.common.address_ai_ops_loader import (
-    FOMSAddressLearningSystem,
-    FOMSAdvancedAddressProcessor,
-)
+from foms.services.common.address_ai_ops_loader import FOMSAdvancedAddressProcessor
 from foms.services.common.address_query import query_variants, strip_detail
 from foms.services.common.geocode_config import (
     DELAY_BETWEEN_REQUESTS,
@@ -86,10 +83,7 @@ class FOMSAddressConverter:
         self.directions_url = "https://apis-navi.kakaomobility.com/v1/directions"
         # Kakao REST 헤더는 요청 시점에 fail-fast 로 조립(하드코딩 키 제거, SECRET-01).
         
-        # AI 시스템 초기화
-        self.learning_system = FOMSAddressLearningSystem()
         self.advanced_processor = FOMSAdvancedAddressProcessor()
-        self.ai_enabled = True
     
     def _is_valid_coordinates(self, lat, lng):
         """좌표가 한국 영토 내에 있는지 검증"""
@@ -361,26 +355,10 @@ class FOMSAddressConverter:
         #: 나머지가 permanent 였다면 그 주소는 아직 판정된 적이 없는 것이다.
         saw_transient = False
 
-        # 1단계: 학습 데이터에서 검색
-        try:
-            learned_suggestion = self.learning_system.suggest_correction(address)
-            if learned_suggestion and learned_suggestion.get('latitude') and learned_suggestion.get('longitude'):
-                result = (
-                    learned_suggestion['latitude'],
-                    learned_suggestion['longitude'],
-                    f"학습 데이터 매칭 (신뢰도: {learned_suggestion['confidence']:.2f})",
-                    None,
-                    None,
-                )
-                self._cache_set(cache_key, result[0], result[1], result[2], result[3])
-                return result
-        except Exception:
-            pass  # failopen: intentional: 주소 학습 캐시 매칭 실패 시 폴백 경로로 계속
-        
-        # 2단계: 상세주소 분리 (동/호수 등 제거 → 핵심 주소만)
+        # 1단계: 상세주소 분리 (동/호수 등 제거 → 핵심 주소만)
         stripped_address = self._strip_detail_for_geocoding(address)
         
-        # 3단계: 고급 주소 처리
+        # 2단계: 고급 주소 처리
         try:
             processed_address = self.advanced_processor.process_address(address)
             processed_stripped = self._strip_detail_for_geocoding(processed_address)
@@ -388,11 +366,11 @@ class FOMSAddressConverter:
             processed_address = address
             processed_stripped = stripped_address
         
-        # 4단계: 정규화된 주소로 API 시도
+        # 3단계: 정규화된 주소로 API 시도
         normalized_address = self._normalize_address(processed_address)
         normalized_stripped = self._strip_detail_for_geocoding(normalized_address)
         
-        # 5단계: 다중 전략 시도 (상세주소 제거 버전을 우선 시도)
+        # 4단계: 다중 전략 시도 (상세주소 제거 버전을 우선 시도)
         strategies = []
         seen = set()
         
@@ -432,7 +410,7 @@ class FOMSAddressConverter:
                     return lat, lng, final_status, region_info, None
                 saw_transient = saw_transient or kind == FAILURE_TRANSIENT
 
-        # 6단계: 주소 구성 요소로 좁혀 마지막 한 번 더 시도.
+        # 5단계: 주소 구성 요소로 좁혀 마지막 한 번 더 시도.
         #
         # 이 단계는 **주소가 가리키는 지점이 아니라 그 동네의 중심 좌표**를 돌려준다. 그래서
         # 두 가지를 지킨다(2026-09-02 운영 실측 근거).
