@@ -1,25 +1,62 @@
-{% set page_vm = {
-  'title': 'WAM 접근 오류',
-  'page_state': 'error',
-  'header': {
-    'order_label': 'WAM',
-    'status_label': '오류',
-    'status_tone': 'danger',
-    'customer_name': '접근할 수 없습니다',
-    'notice': '유효한 링크로 다시 접속해 주세요.',
-    'badges': [
-      {'label': '읽기 전용', 'tone': 'neutral'}
-    ]
-  },
-  'page_error': {
-    'title': '접근할 수 없습니다',
-    'message': message
-  }
-} %}
+{# 채널톡 쪽 오류 화면. 짧은 링크(/w/<토큰>), 문 닫은 /channel/wam/ 안내, 고객 공유 링크 오류(foms/api/share.py)가 함께 쓴다. #}
+<!doctype html>
+<html lang="ko" class="wam-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
 
-{% set bootstrap_payload = {
-  'viewKey': 'order-detail',
-  'pageState': 'error'
-} %}
+  <title>WAM 접근 오류</title>
 
-{% include 'channel/wam/index.html' %}
+  {# 토큰(--foms-*)은 erp-pro 번들 바로 앞 링크로 싣는다 — erp-pro/01-intro-tokens.css 의 @import 를
+     걷어낸 뒤(2026-10-02) 이 줄이 없으면 이 화면에서 토큰이 빠진다. 핀은 layout_head.html 과 같은 값. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-tokens.css') }}?v=20260915a">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/erp-pro.css') }}?v=20261223a">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/base.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/layout.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/components.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/contexts/channel/order-detail.css') }}">
+</head>
+<body
+  class="wam-page wam-page--order-detail is-readonly"
+  data-view-key="order-detail"
+  data-page-state="error"
+>
+  <a class="wam-skip-link" href="#wam-main">본문으로 건너뛰기</a>
+
+  <div class="wam-shell" id="wam-shell">
+    <div class="wam-shell__viewport">
+      <header class="wam-header" role="banner">
+        <div class="wam-header__surface">
+          <div class="wam-header__topline">
+            <p class="wam-header__eyebrow">WAM</p>
+            <div class="wam-header__meta">
+              <span class="wam-badge wam-badge--neutral">읽기 전용</span>
+            </div>
+          </div>
+          <div class="wam-header__title-row">
+            <h1 class="wam-header__customer">접근할 수 없습니다</h1>
+            <div class="wam-header__status">
+              <span class="wam-badge wam-badge--danger">오류</span>
+            </div>
+          </div>
+          {# 비어 있어도 위 surface 의 grid gap 자리를 차지하므로 둔다. #}
+          <div class="wam-header__action-row" aria-label="빠른 작업">
+            <div class="wam-header__quick-actions"></div>
+          </div>
+        </div>
+      </header>
+      <main id="wam-main" class="wam-main" role="main" aria-label="주문 상세">
+        <section class="wam-page-state wam-page-state--error">
+          <div class="wam-error-state" role="alert">
+            <p class="wam-error-state__eyebrow">오류</p>
+            <h3 class="wam-error-state__title">접근할 수 없습니다</h3>
+            <p class="wam-error-state__body">{{ message }}</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

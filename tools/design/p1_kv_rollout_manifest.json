@@ -7,8 +7,5 @@
   "templates/cs/partials/as_dashboard_body.html",
   "templates/shipment/partials/dashboard_main.html",
   "templates/drawing/partials/workbench_dashboard_body.html",
-  "templates/orders/partials/dashboard_grid.html",
-  "templates/channel/wam/_macros.html",
-  "templates/channel/wam/sections/_customer.html",
-  "templates/channel/wam/_kv_list.html"
+  "templates/orders/partials/dashboard_grid.html"
 ]

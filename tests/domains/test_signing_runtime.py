@@ -6,7 +6,6 @@ DB 없이/SQLite 로 검증한다:
   (``resolve_legacy_secret`` + ``build_app``).
 * 기존 세션/WAM 호환: 미engaged/EMPTY/READY 는 legacy raw key(회귀 0), ACTIVE+BRIDGE 는 legacy
   서명을 verify-only 로 계속 받고 신규는 derived key 로 sign, FORCE_REAUTH 는 legacy 거부.
-* WAM cutoff: ACTIVE ``wam_not_before`` 이전 iat 토큰 거부.
 
 engaged 판정은 ``FOMS_SIGNING_KEY_CURRENT`` env, 상태는 ``security_signing_state`` singleton 에서
 요청마다 읽는다(process cache 0).
@@ -21,7 +20,7 @@ import pytest
 from itsdangerous import BadTimeSignature, SignatureExpired, URLSafeTimedSerializer
 
 from foms.services.datetime_kst import now_utc_naive
-from tests.support.wam_tokens import make_session_token
+from tests.support.wam_tokens import make_short_link_token
 from foms.services.security.signing.signing_key_format import (
     decode_root_key,
     derive_subkey,
@@ -177,19 +176,18 @@ def test_active_missing_active_root_fails_closed(app, monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
-# 4. WAM 런타임 — derived sign/legacy verify + cutoff
+# 4. WAM 런타임 — derived sign/legacy verify
 # --------------------------------------------------------------------------- #
-def test_wam_launch_active_bridge_compat_and_derived(app, monkeypatch):
+def test_wam_short_link_active_bridge_compat_and_derived(app, monkeypatch):
     import foms.services.channel_security as cs
 
     root_b64 = _root_b64()
     kid = key_id_from_root(decode_root_key(root_b64))
-    monkeypatch.setenv("FOMS_SIGNING_KEY_CURRENT", root_b64)
     monkeypatch.setenv("SECRET_KEY", "wam-legacy-secret-abc-123456")
 
-    # EMPTY 에서 legacy 로 서명된 기존 launch 토큰.
+    # EMPTY 에서 legacy 로 서명된 기존 짧은 링크.
     monkeypatch.delenv("FOMS_SIGNING_KEY_CURRENT", raising=False)
-    legacy_launch = make_session_token("mgr", 5, scopes=["page"])
+    legacy_link = make_short_link_token(5)
     # ACTIVE+BRIDGE 로 전환 후에도 verify 성공(강제 만료 0).
     monkeypatch.setenv("FOMS_SIGNING_KEY_CURRENT", root_b64)
     _set_state(
@@ -197,25 +195,10 @@ def test_wam_launch_active_bridge_compat_and_derived(app, monkeypatch):
         legacy_flask_not_after=now_utc_naive() + timedelta(hours=1),
         legacy_wam_not_after=now_utc_naive() + timedelta(hours=1),
     )
-    assert cs.verify_wam_session_token(legacy_launch) is not None
+    assert cs.verify_wam_short_link_token(legacy_link) is not None
 
-    # 신규 launch 토큰은 derived key 로 서명 → legacy-only serializer 는 verify 불가.
-    new_launch = make_session_token("mgr", 6, scopes=["page"])
-    legacy_only = URLSafeTimedSerializer("wam-legacy-secret-abc-123456", salt="wam-session-token")
+    # 신규 링크 토큰은 derived key 로 서명 → legacy-only serializer 는 verify 불가.
+    new_link = make_short_link_token(6)
+    legacy_only = URLSafeTimedSerializer("wam-legacy-secret-abc-123456", salt="wam-short-link")
     with pytest.raises((BadTimeSignature, SignatureExpired)):
-        legacy_only.loads(new_launch)
-
-
-def test_wam_cutoff_rejects_pre_cutoff_token(app, monkeypatch):
-    import foms.services.channel_security as cs
-
-    root_b64 = _root_b64()
-    kid = key_id_from_root(decode_root_key(root_b64))
-    monkeypatch.setenv("FOMS_SIGNING_KEY_CURRENT", root_b64)
-    # cutoff 를 미래로 두면 지금(iat=now) 발급되는 토큰도 cutoff 이전 → 거부.
-    _set_state(
-        mode="ACTIVE", legacy_cutover_mode="FORCE_REAUTH", active_key_id=kid,
-        wam_not_before=now_utc_naive() + timedelta(seconds=1000),
-    )
-    tok = make_session_token("mgr", 7)
-    assert cs.verify_wam_session_token(tok) is None  # predates active cutoff
+        legacy_only.loads(new_link)

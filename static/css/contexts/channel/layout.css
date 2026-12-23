@@ -1,6 +1,5 @@
 .wam-shell {
   min-height: calc(100svh / var(--foms-ui-zoom, 1));
-  --wam-runtime-sticky-bar-height: 0px;
 }
 
 .wam-shell__viewport {
@@ -19,23 +18,16 @@
     var(--wam-ref-space-8);
 }
 
-.wam-section-stack {
-  display: grid;
-  gap: var(--wam-comp-card-gap);
-}
-
 .wam-page-state {
   display: grid;
   gap: var(--wam-comp-card-gap);
 }
 
-.wam-page[data-page-state='error'] .wam-shell__viewport,
-.wam-page[data-page-state='empty'] .wam-shell__viewport {
+.wam-page[data-page-state='error'] .wam-shell__viewport {
   min-height: calc(100svh / var(--foms-ui-zoom, 1));
 }
 
-.wam-page[data-page-state='error'] .wam-main,
-.wam-page[data-page-state='empty'] .wam-main {
+.wam-page[data-page-state='error'] .wam-main {
   padding-block-start: var(--wam-ref-space-6);
 }
 
@@ -45,13 +37,5 @@
       var(--wam-ref-space-4)
       var(--wam-ref-space-5)
       var(--wam-ref-space-10);
-  }
-
-  .wam-section-stack--primary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wam-section-stack--primary .wam-section[data-section-key='schedule'] {
-    grid-column: 1 / -1;
   }
 }

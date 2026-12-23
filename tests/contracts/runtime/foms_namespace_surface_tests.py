@@ -38,11 +38,6 @@ import foms.services.channel_quick_actions as namespaced_channel_quick_actions
 import foms.services.channel_identity as namespaced_channel_identity
 import foms.services.channel_policy as namespaced_channel_policy
 import foms.services.channel_security as namespaced_channel_security
-import foms.services.channel_wam_attachments as namespaced_channel_wam_attachments
-import foms.services.channel_wam_service as namespaced_channel_wam_service
-import foms.services.channel_wam_telemetry as namespaced_channel_wam_telemetry
-import foms.services.channel_wam_read_model as namespaced_channel_wam_read_model
-import foms.services.channel_wam_view_models as namespaced_channel_wam_view_models
 import foms.services.app_init as namespaced_app_init
 import foms.services.context_processors as namespaced_context_processors
 import foms.services.erp_permissions as namespaced_erp_permissions
@@ -413,7 +408,6 @@ def test_namespaced_channel_security_shim_preserves_canonical_contract() -> None
         "verify_channel_webhook_token",
         "require_channel_signature",
         "verify_wam_short_link_token",
-        "verify_wam_session_token",
     ]
 
     assert namespaced_channel_security.__all__ == expected_public_names
@@ -675,7 +669,7 @@ def test_b11b_canonical_api_cluster_importable() -> None:
     from foms.api.channel.channel_integration import channel_integration_bp
     from foms.api.channel.channel_webhooks import channel_webhooks_bp
     from foms.api.channel.channel_functions import channel_functions_bp
-    from foms.api.channel.channel_wam import channel_wam_bp
+    from foms.api.channel.channel_wam import channel_shortlink_bp
     from foms.api.tasks import tasks_bp
     from foms.api.events import events_bp
     from foms.api.quest import quest_bp
@@ -686,7 +680,7 @@ def test_b11b_canonical_api_cluster_importable() -> None:
     assert channel_integration_bp is not None
     assert channel_webhooks_bp is not None
     assert channel_functions_bp is not None
-    assert channel_wam_bp is not None
+    assert channel_shortlink_bp is not None
     assert tasks_bp is not None
     assert events_bp is not None
     assert quest_bp is not None
@@ -840,94 +834,12 @@ def test_order_edit_uses_canonical_jobs_queue_import() -> None:
     assert order_edit.enqueue_geocode_order_address is namespaced_jobs_queue.enqueue_geocode_order_address
 
 
-def test_namespaced_channel_wam_attachments_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical WAM attachment helpers."""
-    expected_public_names = [
-        "get_scoped_attachment",
-        "list_attachment_groups",
-        "resolve_attachment_redirect_url",
-    ]
-
-    assert namespaced_channel_wam_attachments.__all__ == expected_public_names
-    assert namespaced_channel_wam_attachments.__all__ == expected_public_names
-
-
-
-def test_channel_wam_attachments_uses_canonical_storage_import() -> None:
-    """Canonical WAM attachment helpers should use canonical storage imports."""
-    module_source = inspect.getsource(namespaced_channel_wam_attachments)
-
-    assert "from foms.services.storage import get_storage" in module_source
-
-
-def test_namespaced_channel_wam_telemetry_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical WAM telemetry helpers."""
-    expected_public_names = [
-        "ALLOWED_EVENTS",
-        "record_wam_telemetry",
-    ]
-
-    assert namespaced_channel_wam_telemetry.__all__ == expected_public_names
-    assert namespaced_channel_wam_telemetry.__all__ == expected_public_names
-
-
-
-def test_namespaced_channel_wam_view_models_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical WAM view models."""
-    expected_public_names = [
-        "WamRequestContext",
-        "WamActionVM",
-        "AttachmentItemVM",
-        "AttachmentGroupVM",
-        "WamSectionVM",
-        "WamStickyActionBarVM",
-        "WamPageVM",
-        "vm_to_dict",
-    ]
-
-    assert namespaced_channel_wam_view_models.__all__ == expected_public_names
-    assert namespaced_channel_wam_view_models.__all__ == expected_public_names
-
-
-
-def test_namespaced_channel_wam_read_model_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical WAM order read model."""
-    expected_public_names = [
-        "STATUS_LABELS",
-        "WamTimelineEntry",
-        "WamOrderReadModel",
-        "get_order_for_wam",
-        "load_wam_order_read_model",
-    ]
-
-    assert namespaced_channel_wam_read_model.__all__ == expected_public_names
-    assert namespaced_channel_wam_read_model.__all__ == expected_public_names
-
-
-
-def test_namespaced_channel_wam_service_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical WAM service helpers."""
-    expected_public_names = [
-        "get_wam_feature_flags",
-        "build_wam_request_context",
-        "build_wam_page",
-        "build_wam_bootstrap",
-        "build_legacy_wam_context",
-    ]
-
-    assert namespaced_channel_wam_service.__all__ == expected_public_names
-    assert namespaced_channel_wam_service.__all__ == expected_public_names
-
-
-
 def test_namespaced_channel_quick_actions_shim_preserves_canonical_contract() -> None:
     """The legacy services path should re-export the canonical quick action helpers."""
     expected_public_names = [
         "STATUS_MAP",
         "parse_foms_command",
         "process_foms_command",
-        "get_order_summary_for_wam",
-        "get_order_attachments_for_wam",
     ]
 
     assert namespaced_channel_quick_actions.__all__ == expected_public_names
@@ -936,64 +848,17 @@ def test_namespaced_channel_quick_actions_shim_preserves_canonical_contract() ->
 
 
 def test_channel_quick_actions_canonical_module_uses_canonical_imports() -> None:
-    """Canonical quick actions should use canonical persistence/display imports."""
+    """Canonical quick actions should use canonical persistence imports."""
     module_source = inspect.getsource(namespaced_channel_quick_actions)
 
     assert "from foms.persistence.main.db import get_db" in module_source
-    assert "from foms.persistence.main.models import Order, OrderAttachment" in module_source
-    assert "from foms.services.erp_display import _ensure_dict, _erp_get_stage, apply_erp_display_fields" in module_source
-
-
-def test_channel_quick_actions_uses_canonical_storage_import() -> None:
-    """Canonical quick actions should use canonical storage imports."""
-    module_source = inspect.getsource(namespaced_channel_quick_actions)
-
-    assert "from foms.services.storage import get_storage" in module_source
-
-
-def test_channel_wam_service_uses_canonical_read_model_import() -> None:
-    """WAM service should bind the read model helper from the canonical namespace."""
-    assert (
-        namespaced_channel_wam_service.load_wam_order_read_model
-        is namespaced_channel_wam_read_model.load_wam_order_read_model
-    )
-
-
-def test_channel_wam_service_uses_canonical_quick_actions_import() -> None:
-    """WAM service should bind quick action helpers from the canonical namespace."""
-    assert (
-        namespaced_channel_wam_service.get_order_summary_for_wam
-        is namespaced_channel_quick_actions.get_order_summary_for_wam
-    )
-    assert (
-        namespaced_channel_wam_service.get_order_attachments_for_wam
-        is namespaced_channel_quick_actions.get_order_attachments_for_wam
-    )
-
-
-def test_channel_wam_api_uses_canonical_service_import() -> None:
-    """WAM API should bind service helpers from the canonical namespace."""
-    import foms.api.channel.channel_wam as channel_wam_api
-
-    assert channel_wam_api.get_wam_feature_flags is namespaced_channel_wam_service.get_wam_feature_flags
-    assert channel_wam_api.build_wam_request_context is namespaced_channel_wam_service.build_wam_request_context
-    assert channel_wam_api.build_wam_page is namespaced_channel_wam_service.build_wam_page
-    assert channel_wam_api.build_wam_bootstrap is namespaced_channel_wam_service.build_wam_bootstrap
-    assert channel_wam_api.build_legacy_wam_context is namespaced_channel_wam_service.build_legacy_wam_context
-
-
-def test_channel_wam_api_uses_canonical_identity_import() -> None:
-    """WAM API should bind manager identity helper from the canonical namespace."""
-    import foms.api.channel.channel_wam as channel_wam_api
-
-    assert channel_wam_api.get_user_by_manager_id is namespaced_channel_identity.get_user_by_manager_id
+    assert "from foms.persistence.main.models import Order" in module_source
 
 
 def test_channel_wam_api_uses_canonical_security_imports() -> None:
     """WAM API should bind WAM token helpers from the canonical namespace."""
     import foms.api.channel.channel_wam as channel_wam_api
 
-    assert channel_wam_api.verify_wam_session_token is namespaced_channel_security.verify_wam_session_token
     assert channel_wam_api.verify_wam_short_link_token is namespaced_channel_security.verify_wam_short_link_token
 
 
@@ -1025,33 +890,6 @@ def test_channel_webhooks_api_uses_canonical_security_import() -> None:
     import foms.api.channel.channel_webhooks as channel_webhooks
 
     assert channel_webhooks.require_channel_signature is namespaced_channel_security.require_channel_signature
-
-
-def test_channel_wam_api_uses_canonical_attachments_import() -> None:
-    """WAM API should bind attachment helpers from the canonical namespace."""
-    import foms.api.channel.channel_wam as channel_wam_api
-
-    assert channel_wam_api.list_attachment_groups is namespaced_channel_wam_attachments.list_attachment_groups
-    assert channel_wam_api.get_scoped_attachment is namespaced_channel_wam_attachments.get_scoped_attachment
-    assert (
-        channel_wam_api.resolve_attachment_redirect_url
-        is namespaced_channel_wam_attachments.resolve_attachment_redirect_url
-    )
-
-
-def test_channel_wam_service_uses_canonical_attachments_import() -> None:
-    """WAM service should bind list_attachment_groups from the canonical namespace."""
-    assert (
-        namespaced_channel_wam_service.list_attachment_groups
-        is namespaced_channel_wam_attachments.list_attachment_groups
-    )
-
-
-def test_channel_wam_api_uses_canonical_telemetry_import() -> None:
-    """WAM API should bind the telemetry helper from the canonical namespace."""
-    import foms.api.channel.channel_wam as channel_wam_api
-
-    assert channel_wam_api.record_wam_telemetry is namespaced_channel_wam_telemetry.record_wam_telemetry
 
 
 def test_wave8_retired_file_utils_compat_modules_absent() -> None:
@@ -1921,7 +1759,6 @@ def test_strict_canonical_static_js_css_taxonomy() -> None:
     assert (static / "css" / "foundation" / "erp-pro.css").is_file()
     assert (static / "js" / "runtime" / "common_utils.js").is_file()
     assert (static / "js" / "orders" / "erp-order-shared.js").is_file()
-    assert (static / "js" / "channel" / "core.js").is_file()
     assert (static / "js" / "shipment" / "dashboard-columns.js").is_file()
     assert (static / "css" / "contexts" / "channel" / "tokens.css").is_file()
 

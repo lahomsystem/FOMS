@@ -31,10 +31,6 @@
       "reason": "브라우저 성능 텔레메트리 수집 — 사람의 업무 행위가 아니다."
     },
     {
-      "key": "foms/api/channel/channel_wam.py::wam_telemetry",
-      "reason": "채널톡 위젯 텔레메트리 — 업무 행위가 아니다."
-    },
-    {
       "key": "foms/api/channel/channel_webhooks.py::handle_webhook",
       "reason": "외부 시스템(채널톡) 인바운드 훅 — 행위자가 FOMS 사용자가 아니다. 배달 이력은 channel_delivery_logs 소관."
     },

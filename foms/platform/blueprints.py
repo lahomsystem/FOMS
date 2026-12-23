@@ -103,8 +103,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
         channel_functions_bp,
         channel_integration_bp,
         channel_shortlink_bp,
-        channel_wam_api_bp,
-        channel_wam_bp,
         channel_webhooks_bp,
     )
     from foms.services.notifications.realtime_notifications import register_realtime_socketio_handlers
@@ -176,13 +174,11 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(order_pages_bp)
     app.register_blueprint(order_edit_bp)
     app.register_blueprint(order_trash_bp)
-    # Channel: three modules, six registrations (channel_wam exports three blueprints)
+    # Channel: four modules, one blueprint each
     app.register_blueprint(channel_integration_bp)
     app.register_blueprint(channel_functions_bp)
     app.register_blueprint(channel_webhooks_bp)
     app.register_blueprint(channel_shortlink_bp)
-    app.register_blueprint(channel_wam_bp)
-    app.register_blueprint(channel_wam_api_bp)
     # Kakao: 알림톡 수동 발송(미리보기 + 발송) — 채널톡과 독립된 얇은 계층
     app.register_blueprint(kakao_bp)
     app.register_blueprint(share_view_bp)
@@ -261,8 +257,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(cs_agent_send_api_bp)
 
     # --- Lane: AI 초안 채널톡 안 작은 창(WAM — 설계서 17.2.2) — 빈 틀 화면(/channel/wam/cs-draft, 로그인 없음 · 글 없음).
-    # 글 · 보내기는 서명된 앱 함수(/api/channel/functions)로만. 옛 /channel/wam 블루프린트와 따로라 그 410 앞 검사를 타지
-    # 않는다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    # 글 · 보내기는 서명된 앱 함수(/api/channel/functions)로만. 옛 /channel/wam/ 410 안내(channel_wam.py)와는
+    # 블루프린트가 따로다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
     from foms.web.cs_draft_wam import cs_draft_wam_bp
 
     app.register_blueprint(cs_draft_wam_bp)

@@ -69,7 +69,6 @@
     "foms/platform/realtime.py::init_realtime_bootstrap": 196,
     "foms/services/as_dashboard_display.py::apply_as_dashboard_row_display_fields": 139,
     "foms/services/channel_security.py::accept_webhook": 123,
-    "foms/services/channel_wam_read_model.py::load_wam_order_read_model": 151,
     "foms/services/common/address_converter.py::FOMSAddressConverter._analyze": 133,
     "foms/services/common/dashboard_cache.py::get_or_compute_dashboard_slice": 147,
     "foms/services/common/map_generator.py::FOMSMapGenerator.create_map": 234,

@@ -3116,16 +3116,9 @@
    "write_guard": false,
    "postgres": false
   },
-  "commands": [
-   "python -m pytest tests/domains/test_wam_telemetry.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/domains/test_wam_telemetry.py",
-    "owner_packet": "WAM-TELEMETRY-01"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "HEARTBEAT"
