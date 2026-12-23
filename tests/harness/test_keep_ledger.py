@@ -8,6 +8,7 @@ import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -155,15 +156,17 @@ def test_reading_a_damaged_ledger_still_gives_the_words(env):
 def test_a_held_lock_ends_in_time_and_the_hook_goes_on(env, monkeypatch):
     """다른 훅이 잠금을 놓지 않으면 정한 시간만 기다린다. 훅은 조용히 끝나고 고장으로 남는다. 읽어서 넣는 일은 기다리지 않는다."""
     say("먼저 하신 말씀")
+    clock = [0.0]   # 가짜 시계. 쉬면 그만큼 바로 지나간다. 진짜로 재면 바쁜 PC 에서 몇 초씩 밀려 고장과 가릴 수 없다
+    monkeypatch.setattr(ol, "time", SimpleNamespace(
+        monotonic=lambda: clock[-1], sleep=lambda sec: clock.append(clock[-1] + sec)))
     monkeypatch.setattr(ol, "LOCK_WAIT_SEC", 0.3)
     monkeypatch.setattr(okl, "start_over", None)          # 못 잡은 것을 깨진 것으로 보고 다시 만들려 들면 다른 고장이 남는다
     path = words.owner_file(SID)
     with ol._Lock(path):
-        began = time.monotonic()
         with pytest.raises(TimeoutError):
             with ol._Lock(path):
                 pass
-        assert 0.2 < time.monotonic() - began < 3
+        assert 0.3 <= clock[-1] < 0.4
         say("잠겨서 못 적은 말씀")
         assert "먼저 하신 말씀" in words.inject(given("compact_main"))
     assert [(where, why.split(":")[0]) for where, why in faults()] == [("record_prompt", "TimeoutError")]

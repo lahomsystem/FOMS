@@ -30,15 +30,18 @@ RUNTIME = Path("docs") / "harness" / "runtime"
 
 
 def _git(
-    cwd: Path, *args: str, sid: str | None = SID, check: bool = True, age: int = 0
+    cwd: Path, *args: str, sid: str | None = SID, check: bool = True, age: int = 0, at: int | None = None
 ) -> subprocess.CompletedProcess:
-    """창 번호 `sid` 로 git 을 돌린다. None 이면 창 번호 없이 돌린다. `age` 초 전에 한 일로 기록한다."""
+    """창 번호 `sid` 로 git 을 돌린다. None 이면 창 번호 없이 돌린다. `age` 초 전에 한 일로 기록한다.
+
+    `at`(unix 초)을 주면 그때 한 일로 못 박는다. 거의 동시에 한 두 커밋을 PC 빠르기와 상관없이 만들 때 쓴다.
+    """
     env = {k: v for k, v in os.environ.items() if k != SESSION_ENV and not k.startswith("GIT_")}
     env["GIT_EDITOR"] = "true"
     if sid is not None:
         env[SESSION_ENV] = sid
-    if age:
-        env["GIT_COMMITTER_DATE"] = f"{int(time.time()) - age} +0900"
+    if age or at is not None:
+        env["GIT_COMMITTER_DATE"] = f"{int(time.time()) - age if at is None else at} +0900"
     return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", check=check)
 
@@ -52,13 +55,14 @@ def _top_line(cwd: Path) -> str:
 
 
 def _write_commit(
-    cwd: Path, name: str, text: str | None = None, *, sid: str | None = SID, msg: str = "", age: int | None = None
+    cwd: Path, name: str, text: str | None = None, *, sid: str | None = SID, msg: str = "", age: int | None = None,
+    at: int | None = None,
 ) -> str:
     """파일 하나를 커밋한다. 창 번호가 없으면(`sid=None`) 한 시간 전부터 있던 커밋으로 만든다."""
     age = (0 if sid else 3600) if age is None else age
     (cwd / name).write_text(text if text is not None else name, encoding="utf-8")
     _git(cwd, "add", name, sid=sid)
-    _git(cwd, "commit", "-q", "-m", msg or name, sid=sid, age=age)
+    _git(cwd, "commit", "-q", "-m", msg or name, sid=sid, age=age, at=at)
     return _head(cwd)
 
 

@@ -103,7 +103,7 @@ def test_get_dashboard_redis_retry_does_not_queue_behind_running_attempt():
                 target=lambda: retry_result.update(c=dc.get_dashboard_redis())
             )
             caller.start()
-            caller.join(0.5)
+            caller.join(10)  # 곧바로 끝난다. 넉넉히 두는 것은 PC 가 바쁠 때를 위해서다
             assert not caller.is_alive(), "재시도 중인 자물쇠를 기다리면 안 된다"
             assert "c" in retry_result and retry_result["c"] is None
             assert factory.created == 0
@@ -120,6 +120,6 @@ def test_get_dashboard_redis_retry_does_not_queue_behind_running_attempt():
         worker.join(0.2)
         assert worker.is_alive(), "첫 초기화는 자물쇠를 기다려야 한다"
         dc._redis_lock.release()
-        worker.join(2)
+        worker.join(10)
         assert result.get("c") is not None
         assert factory.created == 1

@@ -52,9 +52,9 @@ def _ledger_log(root: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
-def _ownerless(cwd: Path, name: str) -> str:
+def _ownerless(cwd: Path, name: str, at: int | None = None) -> str:
     """창 번호 없이 방금 한 커밋. `post-commit` 이 적지 못해 원장 어디에도 없다."""
-    return _write_commit(cwd, name, sid=None, age=0)
+    return _write_commit(cwd, name, sid=None, age=0, at=at)
 
 
 # --------------------------------------------------------------------------- #
@@ -214,8 +214,9 @@ def hook_log(monkeypatch) -> list[str]:
 
 
 def _two_fresh_commits(repo: Path) -> tuple[str, str, list]:
-    """방금 생긴 주인 없는 커밋 둘(아래가 이웃, 위가 내 것)과 그때의 HEAD 기록."""
-    theirs, mine = _ownerless(repo, "theirs.txt"), _ownerless(repo, "mine.txt")
+    """2초 사이에 생긴 주인 없는 커밋 둘(아래가 이웃, 위가 내 것)과 그때의 HEAD 기록. 3초 안이면 이웃이다."""
+    now = int(time.time())
+    theirs, mine = _ownerless(repo, "theirs.txt", now - 2), _ownerless(repo, "mine.txt", now)
     return theirs, mine, git_dirs.head_reflog(str(repo), 20)
 
 

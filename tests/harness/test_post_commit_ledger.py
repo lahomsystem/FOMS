@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 from post_commit_support import (  # noqa: F401 — repo · empty · no_wait · _plain_env 는 pytest 장치
@@ -164,9 +165,9 @@ def test_row5_commit_made_by_hand_during_a_rebase_follows_post_rewrite(repo, own
 # --------------------------------------------------------------------------- #
 def test_post_commit_leaves_it_alone_when_the_line_below_is_fresh_and_unowned(repo, no_wait) -> None:
     """바로 아래 줄이 방금 생겼는데 주인이 없으면 어느 쪽이 내 것인지 모른다. 둘 다 적지 않고 로그만 남긴다."""
-    before = _head(repo)
-    theirs = _write_commit(repo, "theirs.txt", sid=None, age=0)
-    mine = _write_commit(repo, "mine.txt")
+    before, now = _head(repo), int(time.time())
+    theirs = _write_commit(repo, "theirs.txt", sid=None, at=now - 2)  # 3초 안이면 이웃이다
+    mine = _write_commit(repo, "mine.txt", at=now)
     assert _everything(repo) == set()
     assert mine[:10] in _log(repo).splitlines()[-1] and theirs[:10] in _log(repo).splitlines()[-1]
     scl.append_commit(str(repo), OTHER, theirs)  # 저쪽 창이 자기 것을 적은 뒤에는 명령 뒤 훅이 바르게 가른다

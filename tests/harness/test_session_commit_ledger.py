@@ -324,25 +324,27 @@ def test_readers_still_see_an_empty_ledger_when_it_is_broken(full_ledger) -> Non
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="파일을 혼자 쥐는 것은 Windows 에만 있다")
-def test_ledger_held_by_another_program_loses_nothing(full_ledger) -> None:
-    """다른 프로그램이 원장 파일을 0.3초쯤 혼자 쥐고 있어도 앞의 기록이 남는다."""
+def test_ledger_held_by_another_program_loses_nothing(full_ledger, monkeypatch) -> None:
+    """다른 프로그램이 원장 파일을 혼자 쥐고 있다가 잠시 뒤 놓아도 앞의 기록이 남는다."""
     holder = full_ledger / "hold.py"
     holder.write_text(
-        "import ctypes, sys, time\n"
+        "import ctypes, sys\n"
         "from pathlib import Path\n"
         "k = ctypes.WinDLL('kernel32', use_last_error=True)\n"
         "k.CreateFileW.restype = ctypes.c_void_p\n"
         "h = k.CreateFileW(sys.argv[1], 0x80000000, 0, None, 3, 0, None)\n"
         "assert h not in (None, ctypes.c_void_p(-1).value)\n"
         "Path(sys.argv[2]).touch()\n"
-        "time.sleep(0.4)\n",
+        "sys.stdin.read()\n",  # 놓으라고 할 때까지 쥔다. 몇 초로 정해 두면 바쁜 PC 에서 보기도 전에 놓는다
         encoding="utf-8",
     )
     flag = full_ledger / "held"
-    proc = subprocess.Popen([sys.executable, str(holder), str(_ledger_file(full_ledger)), str(flag)])
+    proc = subprocess.Popen(
+        [sys.executable, str(holder), str(_ledger_file(full_ledger)), str(flag)], stdin=subprocess.PIPE)
     _wait_for(flag.exists)
     with pytest.raises(OSError):
         _ledger_file(full_ledger).read_bytes()
+    monkeypatch.setattr(scl.time, "sleep", lambda _s: proc.communicate(timeout=30))  # 못 읽고 쉬는 동안 놓는다
     scl.append_commit(str(full_ledger), SID, "c" * 40)
-    assert proc.wait(30) == 0
+    assert proc.returncode == 0
     assert _everything(full_ledger) == {*(f"{n}" * 40 for n in range(3)), "c" * 40}
