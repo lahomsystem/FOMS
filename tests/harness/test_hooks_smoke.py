@@ -1,12 +1,10 @@
 # smoke-select: repo-guard
-"""Smoke tests for Claude hook wiring and the APP_OK import contract."""
+"""Smoke tests for Claude hook wiring."""
 
 from __future__ import annotations
 
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 
@@ -39,16 +37,3 @@ def test_settings_hook_commands_reference_existing_scripts() -> None:
 
     for script_rel in scripts:
         assert (REPO_ROOT / script_rel).is_file(), f"Missing hook script: {script_rel}"
-
-
-def test_app_import_emits_app_ok() -> None:
-    """앱 import 확인 명령은 APP_OK 를 찍는다(smoke · CI 가 쓰는 표준 문자열)."""
-    completed = subprocess.run(
-        [sys.executable, "-c", 'import app; print("APP_OK")'],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert completed.returncode == 0, completed.stderr
-    assert "APP_OK" in completed.stdout

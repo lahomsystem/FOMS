@@ -15,6 +15,7 @@ MEASURE 10·CONSTRUCTION 8 등 깨끗한 본공정), stage 가 AS_* 인 미완�
 (`erp_order_tab.html` 의 AS 옵션 3종 제거 + 비저장 표시 옵션), 저장값은 본공정 그대로다.
 """
 
+import re
 from functools import partial
 
 import pytest
@@ -205,9 +206,14 @@ def test_erp_shared_js_shows_as_display_option():
     source = _shared_js()
     assert "function erpApplyAsStageDisplay" in source
     assert "data-erp-as-display" in source
-    # 구조화 로드 직후 1회 적용
-    assert "stageEl.value = sd?.workflow?.stage" not in source or True
-    assert source.count("erpApplyAsStageDisplay(") >= 2, "로드·AS 접수 직후 두 지점에서 적용돼야 한다"
+    # 구조화 로드가 저장된 단계를 드롭다운에 넣은 바로 다음 줄에서 한 번 적용한다.
+    assert re.search(
+        r"getElementById\('erp-workflow-stage'\)\.value = sd\?\.workflow\?\.stage \|\| '';\s*\n"
+        r"\s*erpApplyAsStageDisplay\(\);",
+        source,
+    ), "불러온 단계를 넣은 바로 뒤에 AS 표시를 적용해야 한다"
+    assert source.count("erpApplyAsStageDisplay();") == 1
+    assert source.count("erpApplyAsStageDisplay(true);") == 1, "AS 접수 직후에도 AS 표시를 적용해야 한다"
 
 
 def test_erp_shared_js_no_longer_forges_as_stage_in_cache():

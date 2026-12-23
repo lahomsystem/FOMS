@@ -1,8 +1,7 @@
-"""P1 mockup PNG gate — CSS class presence + optional Playwright hook."""
+"""P1 mockup PNG gate — CSS class presence."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -42,13 +41,3 @@ def test_p1_mockup_css_class_presence(mockup_id: str, rel_path: str, classes: tu
     text = (ROOT / rel_path).read_text(encoding="utf-8")
     for cls in classes:
         assert cls in text, f"{mockup_id}: missing {cls} in {rel_path}"
-
-
-@pytest.mark.skipif(
-    os.getenv("FOMS_PLAYWRIGHT_BASELINE") != "1",
-    reason="Playwright screenshot hook requires FOMS_PLAYWRIGHT_BASELINE=1",
-)
-def test_p1_mockup_playwright_screenshot_hook() -> None:
-    """Optional screenshot gate — skipped unless Playwright env is configured."""
-    pytest.importorskip("playwright")
-    assert Path("docs/design/mockups/mobile-home-dashboard.html").is_file()

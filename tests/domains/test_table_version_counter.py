@@ -283,33 +283,38 @@ def test_scanner_detects_bulk_mappings():
     assert scan_mod.KIND_BULK_MAPPINGS in _kinds("db.bulk_save_objects(objs)")
 
 
-def test_scanner_marks_function_that_registers():
+@pytest.fixture(scope="module")
+def fresh_scan():
+    """저장소를 한 번만 훑어 아래 세 시험이 나눠 쓴다."""
+    return scan_mod.scan()
+
+
+def test_scanner_marks_function_that_registers(fresh_scan):
     """등재 호출이 있는 함수의 우회 쓰기는 MARKED 로 분류된다."""
-    records = scan_mod.scan()
     marked = {
         (r["path"], r["func"])
-        for r in records if r["signal"] == scan_mod.SIGNAL_MARKED
+        for r in fresh_scan if r["signal"] == scan_mod.SIGNAL_MARKED
     }
     assert ("foms/services/orders/delete_retention.py", "_hard_delete") in marked
 
 
-def test_no_unsignaled_bypass_write():
+def test_no_unsignaled_bypass_write(fresh_scan):
     """신호 없는 ORM 우회 쓰기 0 — 하나라도 남으면 낡은 304 가 나간다.
 
     새 우회 쓰기를 추가했다면 그 함수에서 ``mark_tables_dirty`` 를 부르거나,
     쓰는 테이블이 전부 ``VERSIONED_TABLES`` 밖임을 allowlist 에 사유와 함께 등재하라.
     """
-    unsignaled = [r for r in scan_mod.scan() if r["signal"] == scan_mod.SIGNAL_UNSIGNALED]
+    unsignaled = [r for r in fresh_scan if r["signal"] == scan_mod.SIGNAL_UNSIGNALED]
     assert unsignaled == [], (
         "신호 없는 ORM 우회 쓰기: "
         + ", ".join(f"{r['path']}:{r['lineno']} ({r['func']})" for r in unsignaled)
     )
 
 
-def test_every_site_carries_a_valid_signal():
+def test_every_site_carries_a_valid_signal(fresh_scan):
     """모든 사이트가 정의된 signal 값을 갖는다."""
     valid = set(scan_mod.SIGNALS)
-    for record in scan_mod.scan():
+    for record in fresh_scan:
         assert record["signal"] in valid, f"bad signal: {record}"
         assert record["kind"] in scan_mod.KINDS, f"bad kind: {record}"
 

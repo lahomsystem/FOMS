@@ -315,9 +315,13 @@ def scan() -> list[dict[str, Any]]:
     return records
 
 
-def build_inventory() -> dict[str, Any]:
-    """Assemble the full inventory document (summary + counts + entries)."""
-    records = scan()
+def build_inventory(records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Assemble the full inventory document (summary + counts + entries).
+
+    이미 훑은 결과가 있으면 ``records`` 로 넘긴다(두 번 훑지 않는다). 없으면 여기서 훑는다.
+    """
+    if records is None:
+        records = scan()
     disposition_counts = Counter(r["disposition"] for r in records)
     owner_counts = Counter(r["owner"] for r in records)
     silent_pass = [

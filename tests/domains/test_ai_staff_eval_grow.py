@@ -29,20 +29,25 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.ai_staff import evals, evals_grow, evals_meaning, evals_run
 from foms.services.ai_staff.evals_settings import ADDED_CAP, EvalError
-from foms.services.cs_agent import brain_prompt, brain_spend, turns
-from foms.services.cs_agent import settings as st
+from foms.services.cs_agent import brain_prompt, brain_spend, settings as st, turns
 from foms.services.cs_agent.drafting_read import FILE_NOTE
 from foms.services.cs_agent.handoff_learn_settings import EVAL_GROW_FIELD
-from foms.services.cs_agent.state import KST
-from foms.services.datetime_kst import now_utc_naive
+from foms.services.datetime_kst import now_kst, now_utc_naive
 from models import CsAgentTurn, SecurityLog, SystemSetting, User
 from tests.domains import test_ai_staff_evals as ev
 
-NOW = datetime.datetime.now(KST).replace(microsecond=0)
 REPLY = "합성 직원이 고쳐 쓴 안내 답변입니다 확인해 드렸어요"  # 20자 이상
 SECRET = "보라원문표지"  # 원문 칸에만 둔다 — 후보 표 · 감사 줄에 나오면 안 된다
 FAIL, PASS = evals_meaning.FAILS[0], evals_meaning.PASS
+_CLOCK: dict[str, datetime.datetime] = {}  # 이 시험의 '지금'(KST) — ``_fixed_now`` 가 채운다
 CLIENT = object()  # 가짜 풀이는 두뇌 손님을 쓰지 않는다(진짜 길 시험만 ``ev.FakeClient``)
+
+
+@pytest.fixture(autouse=True)
+def _fixed_now(monkeypatch):
+    """'지금'을 시험마다 한 번 읽는다. 15분 뒤도 같은 날이어야 하는 시험이 있어 자정 직전이면 20분 앞당긴다."""
+    now = now_kst().replace(microsecond=0)
+    monkeypatch.setitem(_CLOCK, "now", now - datetime.timedelta(minutes=20 if (now.hour, now.minute) >= (23, 45) else 0))
 
 
 def _q(n: int) -> str:
@@ -96,9 +101,9 @@ def _judge(table=None, *, default=(FAIL, FAIL), spend=Decimal(0)):
     return fake
 
 
-def _run(fake, *, now=NOW, client=CLIENT):
+def _run(fake, *, now=None, client=CLIENT):
     with mock.patch.object(evals_run, "_attempt", fake):
-        return evals_grow.run_eval_grow(db_session, now=now, client=client)
+        return evals_grow.run_eval_grow(db_session, now=now or _CLOCK["now"], client=client)
 
 
 def _pool() -> dict[int, tuple[str, str]]:
@@ -306,7 +311,7 @@ def test_only_a_client_the_step_opened_is_closed(grow, monkeypatch):
     _run(_judge(default=(PASS, PASS)))
     assert closed == []  # 손님을 받아 왔으면 닫지 않는다
     _turn(2)
-    assert _run(_judge(default=(PASS, PASS)), now=NOW + datetime.timedelta(days=1), client=None)["checked"] == 1
+    assert _run(_judge(default=(PASS, PASS)), now=_CLOCK["now"] + datetime.timedelta(days=1), client=None)["checked"] == 1
     assert closed == [1]  # 걸음 하나에 한 번만 연다 · 한 번 닫는다
 
 
@@ -314,7 +319,7 @@ def test_the_real_attempt_path_gives_the_judge_the_knowledge_the_new_draft_cited
     """가짜 두뇌 손님으로 진짜 풀이 길(새 초안 → 검사 → 판정자 두 번)을 두 번 끝까지 돌린다 — 저장된 옛 초안이 아니라 새 초안이 간다."""
     row = _turn(1, question="합성 질문 다름")  # 가짜 두뇌: 다른 안내 초안 + 근거 hours-day, 판정자: fail_conflict
     client = ev.FakeClient()
-    result = evals_grow.run_eval_grow(db_session, now=NOW, client=client)
+    result = evals_grow.run_eval_grow(db_session, now=_CLOCK["now"], client=client)
     assert _pool() == {row: ("auto", "fail_conflict")} and _added() == [row]
     assert result["checked"] == 1 and result["auto"] == 1 and result["halted"] is None
     assert len(client.judge_calls) == 4  # 풀이 둘 × 판정 두 번
@@ -349,8 +354,8 @@ def test_at_most_ten_checks_a_day_across_runs(grow):
     fake = _judge(default=(PASS, PASS))
     first = _run(fake)
     assert first["checked"] == evals_grow.MAX_CHECKS == len(fake.calls)
-    assert _run(fake, now=NOW + datetime.timedelta(minutes=15)) == {"off": "day_done"} and len(fake.calls) == 10
-    tomorrow = _run(fake, now=NOW + datetime.timedelta(days=1))
+    assert _run(fake, now=_CLOCK["now"] + datetime.timedelta(minutes=15)) == {"off": "day_done"} and len(fake.calls) == 10
+    tomorrow = _run(fake, now=_CLOCK["now"] + datetime.timedelta(days=1))
     assert tomorrow["checked"] == 4 and len(fake.calls) == 14
 
 
@@ -359,16 +364,16 @@ def test_a_finished_scan_is_not_repeated_the_same_day(grow):
     fake = _judge(default=(PASS, PASS))
     assert _run(fake)["checked"] == 1
     _turn(2)
-    assert _run(fake, now=NOW + datetime.timedelta(minutes=15)) == {"off": "day_done"} and len(fake.calls) == 1
+    assert _run(fake, now=_CLOCK["now"] + datetime.timedelta(minutes=15)) == {"off": "day_done"} and len(fake.calls) == 1
 
 
 def test_no_run_while_an_eval_is_busy(grow, monkeypatch):
     _turn(1)
-    alive = {"status": evals.RUNNING, "heartbeat_at": evals._iso(NOW)}  # noqa: SLF001
+    alive = {"status": evals.RUNNING, "heartbeat_at": evals._iso(_CLOCK["now"])}  # noqa: SLF001
     monkeypatch.setattr(evals, "latest_results", lambda _session: [alive])
     fake = _judge()
     assert _run(fake) == {"off": "eval_busy"} and fake.calls == []
-    stale = {"status": evals.RUNNING, "heartbeat_at": evals._iso(NOW - datetime.timedelta(hours=2))}  # noqa: SLF001
+    stale = {"status": evals.RUNNING, "heartbeat_at": evals._iso(_CLOCK["now"] - datetime.timedelta(hours=2))}  # noqa: SLF001
     monkeypatch.setattr(evals, "latest_results", lambda _session: [stale])
     assert _run(fake)["checked"] == 1
 
@@ -430,7 +435,7 @@ def test_reject_keeps_the_id_so_it_is_not_found_again(grow):
     db_session.commit()
     assert _pool()[row][0] == "rejected" and _added() == []
     fake = _judge()
-    _run(fake, now=NOW + datetime.timedelta(days=1))
+    _run(fake, now=_CLOCK["now"] + datetime.timedelta(days=1))
     assert fake.calls == []
 
 

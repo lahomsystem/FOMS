@@ -12,6 +12,8 @@ Bootstrap 창의 잠금만 풀고 우리 창의 잠금 표시는 그대로 두�
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -31,12 +33,56 @@ def _swipe_up(cdp, page) -> int:
     return int(page.evaluate("scrollY"))
 
 
+# 가운데를 갈아 끼운 횟수. 갈아 끼운 화면의 스크립트는 그 뒤에 따로 받는다.
+COUNT_SWAPS = """
+window.__swapCount = 0;
+document.addEventListener('foms:erp-shell-fragment-swapped', () => { window.__swapCount += 1; });
+"""
+
+
+class _ScriptWatch:
+    """아직 받는 중인 스크립트를 센다."""
+
+    def __init__(self, page) -> None:
+        self.pending: set = set()
+        self.last_change = time.monotonic()
+        page.on("request", self._start)
+        page.on("requestfinished", self._end)
+        page.on("requestfailed", self._end)
+
+    def _start(self, request) -> None:
+        if request.resource_type == "script":
+            self.pending.add(request)
+            self.last_change = time.monotonic()
+
+    def _end(self, request) -> None:
+        if request in self.pending:
+            self.pending.discard(request)
+            self.last_change = time.monotonic()
+
+
+def _swap(page, scripts: _ScriptWatch, move) -> None:
+    """화면을 옮기고, 갈아 끼우기가 끝나 스크립트를 다 받을 때까지 기다린다.
+
+    스크립트를 받는 도중에 또 옮기면 받기가 끊겨 '못 받았다'는 오류(shipment-entry.js)가 난다. 느린 PC 에서는
+    시간을 정해 두고 기다리면 모자라서, 받는 중인 것이 없고 0.5초 동안 새로 받기 시작한 것도 없을 때까지 본다.
+    """
+    before = page.evaluate("window.__swapCount")
+    move()
+    page.wait_for_function("(n) => window.__swapCount > n", arg=before, timeout=60_000)
+    scripts.last_change = time.monotonic()
+    deadline = time.monotonic() + 60
+    while scripts.pending or time.monotonic() - scripts.last_change < 0.5:
+        assert time.monotonic() < deadline, f"스크립트를 60초 안에 다 받지 못함: {[r.url for r in scripts.pending]}"
+        page.wait_for_timeout(50)
+    page.wait_for_function("() => !window.__fomsShipmentBundlePromise", timeout=60_000)
+
+
 def _tap_tab(page, label: str) -> None:
     page.evaluate(
         "(t) => [...document.querySelectorAll('.erp-mobile-bottom-nav a')].find(a => a.innerText.trim() === t).click()",
         label,
     )
-    page.wait_for_timeout(1200)
 
 
 def test_tab_swap_with_sheet_open_keeps_page_scrollable() -> None:
@@ -54,6 +100,8 @@ def test_tab_swap_with_sheet_open_keeps_page_scrollable() -> None:
         try:
             page = ctx.new_page()
             ctx.route(OUTSIDE, _outside)
+            page.add_init_script(COUNT_SWAPS)
+            scripts = _ScriptWatch(page)
             errors: list[str] = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             login(page, srv.base_url, *srv.login_for("installer"))
@@ -67,16 +115,15 @@ def test_tab_swap_with_sheet_open_keeps_page_scrollable() -> None:
             page.evaluate("window.openCompleteGate(document.querySelector('.fld-card[data-order-id]').dataset.orderId)")
             page.wait_for_timeout(500)
             assert "foms-cgate-open" in page.evaluate(LOCKS)
-            _tap_tab(page, "출고")
-            _tap_tab(page, "시공")
+            _swap(page, scripts, lambda: _tap_tab(page, "출고"))
+            _swap(page, scripts, lambda: _tap_tab(page, "시공"))
             assert "/erp/construction/dashboard" in page.url
             assert "foms-cgate-open" not in page.evaluate(LOCKS)
             assert _swipe_up(cdp, page) > 20, "창이 사라졌으면 화면도 다시 밀려야 한다"
 
             # 재시공 접수 창(body.fld-rm-lock)을 연 채로 폰 '뒤로'
             page.evaluate("document.body.classList.add('fld-rm-lock')")  # 창 여는 코드와 같은 표시
-            page.go_back()
-            page.wait_for_timeout(1200)
+            _swap(page, scripts, page.go_back)
             assert "fld-rm-lock" not in page.evaluate(LOCKS)
             assert errors == []
         finally:

@@ -33,11 +33,9 @@ from tools.cron import ai_staff_sweep, erp_actions_expire
 from tools.cron.nightly import NIGHTLY_STEPS, REPO_ROOT
 from tests.support.confirm_seed import confirmed_drawing_sd
 
-TODAY = get_today_kst()
 
-
-def _day(offset: int, base: datetime.date = TODAY) -> str:
-    return (base + datetime.timedelta(days=offset)).isoformat()
+def _day(offset: int, base: datetime.date | None = None) -> str:
+    return ((base or get_today_kst()) + datetime.timedelta(days=offset)).isoformat()
 
 
 @pytest.fixture
@@ -203,7 +201,7 @@ def test_held_orders_are_left_out_in_the_same_single_query(proposers):
 
     event.listen(engine, "before_cursor_execute", _count)
     try:
-        picked = sweeps.RULES["O3"].pick(db_session, sweeps.SweepContext(now=now_utc_naive(), today=TODAY),
+        picked = sweeps.RULES["O3"].pick(db_session, sweeps.SweepContext(now=now_utc_naive(), today=get_today_kst()),
                                          "assign_draftsman", 10)
     finally:
         event.remove(engine, "before_cursor_execute", _count)
@@ -230,7 +228,7 @@ def test_one_failing_candidate_does_not_undo_the_others(proposers, caplog):
 
 def test_dates_follow_the_korean_today(proposers):
     """오늘은 한국 날짜(get_today_kst) — 그 다음 날 실측만 '내일'이다."""
-    korean_today = TODAY + datetime.timedelta(days=10)
+    korean_today = get_today_kst() + datetime.timedelta(days=10)
     proposers.setattr(sweeps, "get_today_kst", lambda: korean_today)
     hit = _order("MEASURE", schedule={"measurement": {"date": _day(1, korean_today)}})
     miss = _order("MEASURE", schedule={"measurement": {"date": _day(1)}})

@@ -14,7 +14,8 @@ partial 분리" 는 사람이 읽는 판단 규칙이라 에이전트 속도로�
 줄 수 정의는 `read().splitlines()` 의 길이다. `wc -l` 은 마지막 줄의 개행 유무로 값이
 갈리므로 쓰지 않는다.
 
-스캔 범위는 **저장소 전체에서 산출물·가상환경 계열만 뺀 것**이다. 추적하는 소스 트리를
+스캔 범위는 **저장소 전체에서 산출물·가상환경 계열과 git 이 무시하는 파일만 뺀 것**이다. 새로 만들고
+아직 git 에 올리지 않은 소스는 센다. git 이 실패하면 폴더를 직접 훑어 전부 센다. 추적하는 소스 트리를
 `excluded_dirs` 에 넣어 스캔을 좁히면 그 트리의 새 대형 파일을 래칫이 영영 못 잡으므로,
 `EXPECTED_EXCLUDED_DIRS` 정확 일치 assert 와 모집단 비어 있지 않음 assert 로 막아 둔다.
 
@@ -30,9 +31,12 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_PATH = Path(__file__).resolve().parent / "file_size_baseline.json"
@@ -70,6 +74,27 @@ def count_lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8", errors="replace").splitlines())
 
 
+def git_visible_files(root: Path) -> list[Path] | None:
+    """git 이 무시하지 않는 파일(올린 것 + 새로 만들고 아직 안 올린 것)의 절대 경로.
+
+    Returns:
+        파일 목록. git 을 못 부르거나 git 이 실패하면 ``None`` — 부른 쪽이 폴더를 직접 훑는다.
+    """
+    env = {k: v for k, v in os.environ.items() if k not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"}}
+    try:
+        done = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=root, env=env, capture_output=True, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    names = {name for name in os.fsdecode(done.stdout).split("\0") if name}
+    # 지웠지만 색인에 아직 남은 파일은 실제로 있는지 보고 뺀다.
+    return [path for path in (root / name for name in sorted(names)) if path.is_file()]
+
+
 def iter_source_files(suffix: str, excluded_dirs: set[str]) -> Iterator[Path]:
     """스캔 모집단(대상 확장자 파일)을 하나씩 돌려준다.
 
@@ -80,6 +105,13 @@ def iter_source_files(suffix: str, excluded_dirs: set[str]) -> Iterator[Path]:
     Yields:
         조건에 맞는 파일의 절대 경로.
     """
+    visible = git_visible_files(REPO_ROOT)
+    if visible is not None:
+        for path in visible:
+            folders = path.relative_to(REPO_ROOT).parts[:-1]
+            if path.name.endswith(suffix) and not excluded_dirs.intersection(folders):
+                yield path
+        return
     for dirpath, dirnames, filenames in os.walk(REPO_ROOT):
         dirnames[:] = [d for d in dirnames if d not in excluded_dirs]
         for filename in filenames:
@@ -227,3 +259,42 @@ def test_size_baseline_file_matches_schema() -> None:
             assert not path.startswith("/") and "\\" not in path, (
                 f"{key} 의 '{path}' 는 저장소 상대 슬래시 경로여야 한다."
             )
+
+
+def _git(root: Path, *args: str) -> None:
+    env = {k: v for k, v in os.environ.items() if k not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"}}
+    subprocess.run(["git", *args], cwd=root, env=env, check=True, capture_output=True)
+
+
+@pytest.fixture
+def small_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """큰 파일 넷이 든 작은 저장소 — 올린 것 · 새 것 · 무시하는 것 · 지웠지만 색인에 남은 것."""
+    _git(tmp_path, "init", "-q")
+    (tmp_path / ".gitignore").write_text("local_*.py\n", encoding="utf-8")
+    (tmp_path / "한글 폴더").mkdir()
+    for name in ("tracked.py", "deleted.py", "local_big.py", "한글 폴더/new.py"):
+        (tmp_path / name).write_text("x = 1\n" * 20, encoding="utf-8")
+    _git(tmp_path, "add", ".gitignore", "tracked.py", "deleted.py")
+    (tmp_path / "deleted.py").unlink()
+    monkeypatch.setitem(globals(), "REPO_ROOT", tmp_path)
+    return tmp_path
+
+
+def test_ignored_files_are_not_counted_but_new_files_are(small_repo: Path) -> None:
+    """git 이 무시하는 큰 파일은 빼고, 아직 올리지 않은 새 파일은 센다."""
+    assert scan_large_files(".py", 10, {".git"}) == {"tracked.py": 20, "한글 폴더/new.py": 20}
+
+
+@pytest.mark.parametrize("broken", ["missing", "failed"])
+def test_git_failure_counts_every_file(
+    small_repo: Path, monkeypatch: pytest.MonkeyPatch, broken: str
+) -> None:
+    """git 이 없거나 실패하면 조용히 넘어가지 않고 폴더를 직접 훑어 전부 센다."""
+
+    def fake_run(args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        if broken == "missing":
+            raise FileNotFoundError("git")
+        return subprocess.CompletedProcess(args, 128, b"", b"fatal")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert set(scan_large_files(".py", 10, {".git"})) == {"tracked.py", "local_big.py", "한글 폴더/new.py"}

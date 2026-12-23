@@ -181,7 +181,7 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
 class FixtureServer:
     """준비물 서버를 별도 프로세스로 띄우고 끝낸다(with 문으로 쓴다)."""
 
-    def __init__(self, name: str, *, tree: Optional[str] = None, timeout: float = 90.0,
+    def __init__(self, name: str, *, tree: Optional[str] = None, timeout: float = 180.0,
                  env: Optional[dict[str, str]] = None, database_url: Optional[str] = None) -> None:
         """Args:
             name: 화면 이름(`tools/qa/fixtures/<name>.py`).

@@ -241,9 +241,13 @@ def scan(allowlist: list[dict[str, str]] | None = None) -> list[dict[str, Any]]:
     return records
 
 
-def build_inventory() -> dict[str, Any]:
-    """Assemble the full state-writer inventory document (summary + counts + sites)."""
-    records = scan()
+def build_inventory(records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Assemble the full state-writer inventory document (summary + counts + sites).
+
+    이미 훑은 결과가 있으면 ``records`` 로 넘긴다(두 번 훑지 않는다). 없으면 여기서 훑는다.
+    """
+    if records is None:
+        records = scan()
     class_counts = Counter(r["classification"] for r in records)
     axis_counts = Counter(r["axis"] for r in records)
     external = [

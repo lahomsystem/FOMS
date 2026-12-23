@@ -58,9 +58,9 @@ def fresh_scan():
 
 
 @pytest.fixture(scope="module")
-def inventory():
-    """그 자리에서 훑어 만든 인벤토리 문서(커밋본은 2026-11-30 에 없앴다)."""
-    return scan_mod.build_inventory()
+def inventory(fresh_scan):
+    """``fresh_scan`` 으로 만든 인벤토리 문서(커밋본은 2026-11-30 에 없앴다)."""
+    return scan_mod.build_inventory(fresh_scan)
 
 
 # --------------------------------------------------------------------------- #

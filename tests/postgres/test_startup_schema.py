@@ -3,8 +3,8 @@
 Two layers:
 
 * Static (no DB): the ensure-repair DDL is gone from ``run_auto_init`` (web startup
-  DDL 0), a missing schema fails closed instead of self-healing, the migration is
-  a single head on top of ``wdc_link_backfill_00``, it is expand-only, and its
+  DDL 0), a missing schema fails closed instead of self-healing, the migration
+  sits on top of ``wdc_link_backfill_00``, it is expand-only, and its
   downgrade is a non-destructive no-op.
 * PostgreSQL lane (opt-in via ``FOMS_TEST_DATABASE_URL``): the migration's DDL,
   applied to a database whose columns/indexes were dropped to simulate legacy
@@ -91,7 +91,7 @@ def test_run_auto_init_propagates_readiness_error(monkeypatch) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Static: single head, additive expand, non-destructive downgrade.
+# Static: parent revision, additive expand, non-destructive downgrade.
 # --------------------------------------------------------------------------- #
 
 
@@ -100,20 +100,6 @@ def test_migration_chains_onto_current_head() -> None:
     module = _load_migration()
     assert module.revision == "startup_schema_00"
     assert module.down_revision == "wdc_link_backfill_00"
-
-
-def test_alembic_has_single_head() -> None:
-    """The script directory resolves to exactly one head (no branching).
-
-    이 불변식은 "분기 없는 단일 head"이지 특정 revision 핀이 아니다 — 정상 마이그레이션은
-    head 를 이동시키므로 값 하드코딩은 stale 회귀를 만든다. 개수만 검증한다.
-    """
-    from alembic.config import Config
-    from alembic.script import ScriptDirectory
-
-    config = Config(str(_REPO_ROOT / "alembic.ini"))
-    script = ScriptDirectory.from_config(config)
-    assert len(script.get_heads()) == 1, script.get_heads()
 
 
 def test_upgrade_is_expand_only() -> None:

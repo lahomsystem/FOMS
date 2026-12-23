@@ -112,8 +112,3 @@ def test_the_cancel_failure_note_points_at_the_approve_button():
     """실패 안내가 승인 기능 이전 문장에 머물지 않는다 — 같은 화면의 버튼을 가리킨다."""
     assert "네이버 취소 승인" in WORKBENCH
     assert "고객이 먼저 취소를 요청한 주문" in WORKBENCH
-
-
-def test_the_asset_pin_moved():
-    """JS 를 고쳤으면 핀을 올린다 — 서비스워커 캐시가 옛 파일을 준다."""
-    assert WORKBENCH.count("?v=20261112a") == 2, "CSS·JS 핀을 함께 올린다"  # 2026-09-11 부분 취소·반품

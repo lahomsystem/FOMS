@@ -241,18 +241,10 @@ def test_exempt_login_not_blocked_by_csrf(client, app, guard_on):
 
 
 # --------------------------------------------------------------------------
-# logout/switch: POST 전용, GET 405
+# logout: POST 전용, GET 405 (switch 두 주소는 test_auth_impersonation.py 가 본다)
 # --------------------------------------------------------------------------
 def test_logout_get_returns_405(client):
     assert client.get("/logout").status_code == 405
-
-
-def test_switch_back_get_returns_405(client):
-    assert client.get("/switch-back").status_code == 405
-
-
-def test_switch_user_get_returns_405(client):
-    assert client.get("/switch-user/1").status_code == 405
 
 
 # --------------------------------------------------------------------------

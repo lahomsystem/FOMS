@@ -166,10 +166,13 @@ def test_key_changes_with_release(stable_cohort):
     assert a != b
 
 
-def test_release_id_is_stable_within_a_process():
+def test_release_id_is_stable_within_a_process(stable_cohort):
     """릴리스 식별자는 프로세스 안에서 안정적이다(요청마다 흔들리면 304 가 안 걸린다)."""
     assert fr.RELEASE_ID
-    assert fr.RELEASE_ID == fr.RELEASE_ID
+    before = _key({"q": "kim"})
+    # 식별자를 요청 때 다시 셈하면 아래 값이 키에 섞여 들어간다.
+    with patch.object(fr, "_compute_release_id_and_source", return_value=("other-release", "env")):
+        assert _key({"q": "kim"}) == before
     assert fr._compute_release_id() == fr._compute_release_id()
 
 

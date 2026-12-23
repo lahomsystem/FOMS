@@ -20,7 +20,9 @@ PAC-B1+: ``test_pac_b1_*`` — post-audit correction gates per
 """
 
 import inspect
+import os
 import re
+import subprocess
 from pathlib import Path
 
 from tests.contracts.runtime.importlib_contract_helpers import find_spec_or_none
@@ -2029,6 +2031,49 @@ def test_strict_canonical_root_manual_artifacts_sfc_b10a() -> None:
     # Do not assert data/dumps or data/localdb directories here (see test_ptc_tracked_data_forbids_runtime_output_paths).
 
 
+def _without_git_env() -> dict[str, str]:
+    """다른 저장소를 가리키는 git 환경변수를 뺀 환경."""
+    return {k: v for k, v in os.environ.items() if k not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"}}
+
+
+def _root_config_present(root: Path) -> bool:
+    """맨 위 ``config/`` 에 git 이 무시하지 않는 파일이 있는가. git 이 실패하면 폴더가 있는지로 본다."""
+    try:
+        done = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "config"],
+            cwd=root, env=_without_git_env(), capture_output=True, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return (root / "config").exists()
+    if done.returncode != 0:
+        return (root / "config").exists()
+    # 지웠지만 색인에 아직 남은 파일은 없는 것으로 본다.
+    return any((root / name).exists() for name in os.fsdecode(done.stdout).split("\0") if name)
+
+
+def test_root_config_check_skips_only_ignored_files(tmp_path, monkeypatch) -> None:
+    """git 이 무시하는 파일만 있으면 넘어가고, 새 파일이 있으면 잡는다. git 이 실패하면 폴더만 있어도 잡는다."""
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, env=_without_git_env(), check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / ".gitignore").write_text("config/local*\n", encoding="utf-8")
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "local.json").write_text("{}", encoding="utf-8")
+    assert _root_config_present(tmp_path) is False
+
+    new_file = tmp_path / "config" / "rate_limit.py"
+    new_file.write_text("", encoding="utf-8")
+    assert _root_config_present(tmp_path) is True
+    git("add", "config/rate_limit.py")
+    assert _root_config_present(tmp_path) is True
+    new_file.unlink()  # 색인에는 아직 남아 있다
+    assert _root_config_present(tmp_path) is False
+
+    monkeypatch.setattr(subprocess, "run", lambda args, **_kwargs: subprocess.CompletedProcess(args, 128, b"", b""))
+    assert _root_config_present(tmp_path) is True
+
+
 def test_strict_canonical_root_deploy_tooling_artifacts_sfc_b10b() -> None:
     """§6.14 SFC-B10B: deploy/config/tooling artifacts cleared from repo root (ledger §2.5)."""
     root = _REPO_ROOT
@@ -2041,7 +2086,7 @@ def test_strict_canonical_root_deploy_tooling_artifacts_sfc_b10b() -> None:
     )
     for name in forbidden_files:
         assert not (root / name).exists(), f"B10B: root must not contain {name}"
-    assert not (root / "config").exists(), "B10B: root config/ package removed (dead duplicate of foms.services.rate_limit)"
+    assert not _root_config_present(root), "B10B: root config/ package removed (dead duplicate of foms.services.rate_limit)"
 
     assert (root / "scripts" / "ops" / "railway_bootstrap.py").is_file()
     assert (root / "tools" / "harness" / "pyrightconfig.json").is_file()

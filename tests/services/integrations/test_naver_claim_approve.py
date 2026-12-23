@@ -806,15 +806,36 @@ def test_approval_is_recorded_in_audit_and_order_history(client, workbench_on, q
     assert int(event.payload.get("link_id")) == link_id
 
 
-def test_return_approve_only_is_a_different_action_from_request_plus_approve():
+def test_return_approve_only_is_a_different_action_from_request_plus_approve(
+        client, workbench_on, queued, monkeypatch):
     """접수+승인과 **다른 감사 이름**이어야 한다.
 
     같은 action 으로 묶으면 원장에서 "접수하면서 승인한 것"과 "이미 있던 반품을 승인한
     것"이 안 갈린다 — 환불을 누가 냈는지 읽으려는 목적이 무너진다.
     """
     from foms.services.audit_message_display import ACTION_LABELS
+    from foms.services.jobs import queue as jobs_queue
 
-    assert "NAVER_INGEST_RETURN_APPROVE_ONLY_ENQUEUE" != "NAVER_INGEST_RETURN_APPROVE_ENQUEUE"
+    monkeypatch.setattr(jobs_queue, "enqueue_naver_return", lambda *_args, **_kwargs: True)
+    _login(client)
+
+    def recorded_action(path: str, claim: str, body: dict) -> str:
+        """그 주소를 불렀을 때 감사 로그에 실제로 남은 이름."""
+        link_id = int(_link(claim=claim).id)
+        returns = db_session.query(SecurityLog).filter(SecurityLog.action.like("NAVER_INGEST_RETURN%"))
+        before = {log.id for log in returns}
+        response = client.post(path.format(link_id=link_id), json=body)
+        assert response.status_code == 200, response.get_data(as_text=True)
+        db_session.expire_all()
+        logs = [log.action for log in returns if log.id not in before]
+        assert len(logs) == 1, logs
+        return logs[0]
+
+    approve_only = recorded_action(RETURN_PATH, "RETURN_REQUEST", {})
+    with_request = recorded_action("/admin/naver-ingest/{link_id}/return", "",
+                                   {"reason": "COLOR_AND_SIZE", "approve": True})
+    assert approve_only == "NAVER_INGEST_RETURN_APPROVE_ONLY_ENQUEUE"
+    assert with_request == "NAVER_INGEST_RETURN_APPROVE_ENQUEUE"
     for action in ("NAVER_INGEST_CANCEL_APPROVE_ENQUEUE",
                    "NAVER_INGEST_RETURN_APPROVE_ONLY_ENQUEUE"):
         # 라벨 미등재는 FOMS CI red 이고 pre_push_smoke 사각이다(4커밋 연속 red 사고).
