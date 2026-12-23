@@ -1,0 +1,235 @@
+"""새로 쓴 구역이 '깨끗하다'의 기준을 지키는지 본다. 예외 목록은 없다.
+
+    python -X utf8 tools/qa/clean_area.py [구역 ...]     # 안 적으면 foms/areas/ 아래 모두
+
+보는 자리는 ``foms/areas/<구역>/`` · ``frontend/<구역>/`` · ``templates/<구역>/`` 와, 모두가 쓰는 ``foms/core/`` 다.
+꼭 필요한 예외는 그 줄에 ``# noqa: 규칙 — 까닭`` 으로 적는다. 까닭이 없으면 걸린다.
+종료 코드: 0 모두 지킴 · 1 어긴 곳이 있음 · 2 없는 구역.
+
+여기서 보지 못해 사람이 읽어야 하는 것: 이름이 하는 일을 말하는가, 시험이 동작을 보는가, 목록 화면이 주문 문서를 통째로 읽는가.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import io
+import json
+import re
+import subprocess
+import sys
+import tokenize
+from collections import defaultdict
+from pathlib import Path
+from typing import Iterator
+
+from pygments.lexers import get_lexer_by_name
+from pygments.token import Comment, Text
+
+ROOT = Path(__file__).resolve().parents[2]
+CORE = "core"
+LONGEST_FILE = {".py": 500, ".ts": 300, ".tsx": 300, ".css": 500, ".html": 300}
+LONGEST_FUNCTION = 50
+SAME_WORDS, SAME_LINES = 50, 5
+#: 복잡도 · 들여쓰기 · 넓은 except · 빈 except · 함수 안 import · 주석으로 막아 둔 코드 · 안 쓰는 이름.
+RUFF = ["--select", "C901,PLR1702,BLE001,S110,PLC0415,ERA001,F401,F841,F811", "--preview", "--isolated", "--output-format", "json",
+        "--config", "lint.mccabe.max-complexity=10", "--config", "lint.pylint.max-nested-blocks=3"]
+FORBIDDEN = {
+    ".html": [(r"<script(?![^>]*\bsrc=)(?![^>]*application/json)", "화면 안에 적은 script"), (r"<style\b", "화면 안에 적은 style"),
+              (r"\sstyle=", "style= 로 적은 모양"), (r"\son\w+=\"", "on…= 으로 적은 움직임"), (r"\?v=\d", "손으로 적은 버전 번호")],
+    ".css": [(r"!important", "!important")],
+    ".ts": [(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", "빈 catch"), (r"\bwindow(?:\.\w+|\[[^\]]+\])\s*=(?!=)", "window 에 매단 전역 이름"),
+            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳")],
+}
+FORBIDDEN[".tsx"] = FORBIDDEN[".ts"]
+#: 이력은 커밋 메시지에 적는다.
+HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
+BARE_NOQA = re.compile(r"#\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*\S)")
+#: 구역 안에서 부르는 차례. 뒤의 것이 앞의 것을 부르면 안 된다.
+LAYERS = ("routes", "service", "queries", "schemas")
+
+
+class Area:
+    """구역 하나의 파일과, 그것을 어긴 곳을 찾는 일."""
+
+    def __init__(self, root: Path, name: str) -> None:
+        self.root, self.name = root, name
+        folders = [root / "foms/core"] if name == CORE else [root / part / name for part in ("foms/areas", "frontend", "templates")]
+        self.files = {f: f.read_text(encoding="utf-8") for folder in folders for f in sorted(folder.rglob("*")) if f.suffix in LONGEST_FILE}
+        self.trees = {f: ast.parse(text) for f, text in self.files.items() if f.suffix == ".py"}
+
+    def problems(self) -> Iterator[str]:
+        for find in (self._ruff, self._sizes, self._words, self._notes, self._layers, self._copies, self._unused):
+            yield from find()
+
+    def _at(self, path: Path, line: int) -> str:
+        return f"{path.relative_to(self.root).as_posix()}:{line}"
+
+    def _ruff(self) -> Iterator[str]:
+        if self.trees:
+            run = subprocess.run([sys.executable, "-m", "ruff", "check", *RUFF, *map(str, self.trees)],
+                                 capture_output=True, encoding="utf-8", check=False)
+            if run.returncode not in (0, 1):
+                raise RuntimeError(run.stderr)
+            for found in json.loads(run.stdout):
+                yield f"{self._at(Path(found['filename']), found['location']['row'])} {found['code']} {found['message']}"
+
+    def _sizes(self) -> Iterator[str]:
+        for path, text in self.files.items():
+            if (lines := text.count("\n") + 1) > LONGEST_FILE[path.suffix] + 1:
+                yield f"{self._at(path, 1)} 파일이 {lines - 1}줄이다(기준 {LONGEST_FILE[path.suffix]})"
+        for path, tree in self.trees.items():
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if (lines := (node.end_lineno or node.lineno) - node.lineno + 1) > LONGEST_FUNCTION:
+                        yield f"{self._at(path, node.lineno)} 함수 {node.name} 이 {lines}줄이다(기준 {LONGEST_FUNCTION})"
+
+    def _words(self) -> Iterator[str]:
+        for path, text in self.files.items():
+            for shape, what in FORBIDDEN.get(path.suffix, []):
+                for found in re.finditer(shape, text):
+                    yield f"{self._at(path, text.count(chr(10), 0, found.start()) + 1)} {what}"
+
+    def _notes(self) -> Iterator[str]:
+        """설명글에 적힌 이력과 까닭 없는 예외."""
+        for path, text in self.files.items():
+            for line, note in self._notes_in(path, text):
+                if HISTORY.search(note):
+                    yield f"{self._at(path, line)} 설명글에 날짜나 정한 사람을 적었다"
+                if BARE_NOQA.search(note):
+                    yield f"{self._at(path, line)} noqa 에 규칙이나 까닭이 없다(# noqa: 규칙 — 까닭)"
+
+    def _notes_in(self, path: Path, text: str) -> Iterator[tuple[int, str]]:
+        if path in self.trees:
+            for token in tokenize.generate_tokens(io.StringIO(text).readline):
+                if token.type == tokenize.COMMENT:
+                    yield token.start[0], token.string
+            for node in ast.walk(self.trees[path]):
+                if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    yield getattr(node, "lineno", 1), ast.get_docstring(node) or ""
+        else:
+            for found in re.finditer(r"/\*.*?\*/|<!--.*?-->|\{#.*?#\}|(?<![:\"'])//[^\n]*", text, re.S):
+                yield text.count("\n", 0, found.start()) + 1, found[0]
+
+    def _layers(self) -> Iterator[str]:
+        for path, tree in self.trees.items():
+            for line, module in imports(self.root, path, tree):
+                if wrong := self._wrong_import(path.relative_to(self.root).with_suffix("").parts, module.split(".")):
+                    yield f"{self._at(path, line)} {wrong}({module})"
+
+    def _wrong_import(self, here: tuple[str, ...], there: list[str]) -> str | None:
+        layer = next((part for part in here[3:] if part in LAYERS), "") if self.name != CORE else ""
+        if there[0] == "flask" and layer != "routes" and self.name != CORE:
+            return "routes 밖에서 flask 를 부른다"
+        if there[:2] in (["foms", "api"], ["foms", "web"]) or (self.name == CORE and there[:2] == ["foms", "areas"]):
+            return "아래 계층이 위 계층을 부른다"
+        if there[:2] != ["foms", "areas"] or len(there) < 3:
+            return None
+        if there[2] != self.name:
+            return None if there[3:4] == ["service"] else "다른 구역은 service 만 부른다"
+        target = next((part for part in there[3:] if part in LAYERS), "")
+        return "아래 계층이 위 계층을 부른다" if layer and target and LAYERS.index(target) < LAYERS.index(layer) else None
+
+    def _copies(self) -> Iterator[str]:
+        """낱말 50개 · 다섯 줄 넘게 똑같은 곳. 주석과 빈칸은 보지 않는다."""
+        first: dict[tuple[str, ...], str] = {}
+        for path, text in self.files.items():
+            if path.suffix == ".html":
+                continue
+            words = list(code_words(path.suffix, text))
+            told_until = -1
+            for i in range(len(words) - SAME_WORDS + 1):
+                part = words[i:i + SAME_WORDS]
+                if part[-1][0] - part[0][0] + 1 < SAME_LINES:
+                    continue
+                key = tuple(word for _, word in part)
+                where = first.setdefault(key, self._at(path, part[0][0]))
+                if where != self._at(path, part[0][0]) and i > told_until:
+                    yield f"{self._at(path, part[0][0])} {where} 와 같은 코드다"
+                    told_until = i + SAME_WORDS
+
+    def _unused(self) -> Iterator[str]:
+        """아무 데서도 부르지 않는 함수와 CSS 이름."""
+        names = [(path, node.lineno, node.name) for path, tree in self.trees.items() for node in tree.body
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.decorator_list]
+        classes = {(path, found[1]): text.count("\n", 0, found.start()) + 1 for path, text in self.files.items() if path.suffix == ".css"
+                   for found in re.finditer(r"\.(-?[A-Za-z_][\w-]*)(?=[^{};]*\{)", text)}
+        if not names and not classes:
+            return
+        everything = {f: f.read_text(encoding="utf-8", errors="replace") for part in ("foms", "frontend", "templates")
+                      for f in (self.root / part).rglob("*") if f.suffix in LONGEST_FILE}
+        seen: dict[str, int] = defaultdict(int)
+        for path, text in everything.items():
+            for word in re.findall(r"[\w-]+", text):
+                seen[f"{word}{path.suffix == '.css'}"] += 1
+        for path, line, name in names:
+            if seen[f"{name}False"] < 2:
+                yield f"{self._at(path, line)} 아무도 부르지 않는 {name}"
+        for (path, name), line in classes.items():
+            if not seen[f"{name}False"]:
+                yield f"{self._at(path, line)} 쓰는 화면이 없는 .{name}"
+
+
+def code_words(suffix: str, text: str) -> Iterator[tuple[int, str]]:
+    """주석과 빈칸을 뺀 낱말과 그 줄 번호. import 줄은 어느 파일이나 비슷하므로 뺀다."""
+    line, skip = 1, 0
+    lexer = get_lexer_by_name({".py": "python", ".css": "css"}.get(suffix, "typescript"), stripnl=False)
+    lines = text.splitlines()
+    for kind, value in lexer.get_tokens(text):
+        if line != skip and line <= len(lines) and re.match(r"(?:from|import)\b", lines[line - 1]):
+            skip = line
+        if value.strip() and kind not in Comment and kind not in Text and line != skip:
+            yield line, value
+        line += value.count("\n")
+
+
+def imports(root: Path, path: Path, tree: ast.Module) -> Iterator[tuple[int, str]]:
+    """이 파일이 불러오는 모듈의 온전한 이름."""
+    package = path.relative_to(root).parent.parts
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            yield from ((node.lineno, a.name) for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = [*package[: len(package) - node.level + 1]] if node.level else []
+            source = ".".join([*base, *([node.module] if node.module else [])])
+            yield from ((node.lineno, f"{source}.{a.name}") for a in node.names)
+
+
+def circles(root: Path) -> Iterator[str]:
+    """새 코드끼리 서로 물고 도는 import."""
+    files = [f for part in ("foms/areas", "foms/core") for f in (root / part).rglob("*.py")]
+    names = {".".join(f.relative_to(root).with_suffix("").parts).removesuffix(".__init__"): f for f in files}
+    calls = {name: {next((n for n in (m, m.rpartition(".")[0]) if n in names), "") for _, m in
+                    imports(root, f, ast.parse(f.read_text(encoding="utf-8")))} - {"", name} for name, f in names.items()}
+    while loose := {name for name, uses in calls.items() if not uses & calls.keys()}:
+        calls = {name: uses for name, uses in calls.items() if name not in loose}
+    in_circle = {name for name in calls if any(name in uses for uses in calls.values())}
+    if in_circle:
+        yield "서로 물고 도는 import: " + ", ".join(sorted(in_circle))
+
+
+def names_of(root: Path) -> list[str]:
+    """검사할 구역. foms/areas/ 에 폴더가 있으면 깨끗한 구역이다."""
+    areas = sorted(f.name for f in (root / "foms/areas").glob("*") if f.is_dir() and f.name != "__pycache__")
+    return [CORE, *areas]
+
+
+def problems(root: Path, areas: list[str]) -> list[str]:
+    """어긴 곳을 모두 모은다."""
+    return [*(line for name in areas for line in Area(root, name).problems()), *circles(root)]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("areas", nargs="*")
+    asked = parser.parse_args().areas
+    known = names_of(ROOT)
+    if unknown := set(asked) - set(known):
+        print(f"없는 구역: {', '.join(sorted(unknown))} (있는 것: {', '.join(known)})")
+        return 2
+    found = problems(ROOT, asked or known)
+    print("\n".join(found) or f"모두 지킴: {', '.join(asked or known)}")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

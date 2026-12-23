@@ -105,8 +105,11 @@ python -X utf8 tools/qa/before_after.py --old <옛 폴더> --new . --data phone_
 python -X utf8 tools/qa/same_styles.py --old <옛 폴더> --new . --urls <주소 파일> --sizes pc,tablet,phone
 python -X utf8 $D/same_code.py --old <옛 폴더> --new . <파일>
 python -X utf8 $D/line_hits.py <파일::함수>                         # -n 6 을 붙이면 다른 창의 시험을 기다릴 수 있다
+python -X utf8 tools/qa/clean_area.py [구역]                       # 계획서 6절의 기준
 python -X utf8 $D/dead_css.py [CSS 파일]
-python -X utf8 -W ignore $D/areas.py --list <구역>
+python -X utf8 -W ignore tools/qa/areas.py --list <구역>
+python -X utf8 -W ignore tools/qa/feature_list.py <구역> --out docs/plans/areas/<이름>.md   # 구역의 기능 목록. 다시 돌리면 그사이 바뀐 줄만 알려 준다
+python -X utf8 tools/qa/screen_features.py <구역> --data <자료> --urls <주소 파일>             # 화면에 있는데 목록에 없는 것
 python -X utf8 -W ignore $D/test_kinds.py [폴더] --list 글자만
 python -X utf8 $D/measure.py --js --against $D/measure_a6a15e79d.json
 uvx jscpd==5.4.4 --no-tips -k 50 -l 5 --changed --new-only --baseline <저장소 밖 파일> --fail-on-new-clones=0 .   # 커밋하기 전에만 뜻이 있다
