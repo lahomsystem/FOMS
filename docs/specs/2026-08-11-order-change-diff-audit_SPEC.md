@@ -101,7 +101,7 @@ v1 규칙:
 - `foms/services/audit_message_display.py` 에 `PATH_LABELS: dict[str,str]` 신설(표시 SSOT 유지).
   `FIELD_LABELS`(평면 컬럼)와 별개 사전 — 경로 문법이 다르다. 미등재 경로는 **경로 자체를 노출**한다(감사 은닉 금지, 기존 `ACTION_LABELS` 규약과 동일).
 - 값 포맷은 기존 `format_value` 재사용(날짜·불리언·체크박스 어휘).
-- 문장: `describe_order_action` 확장 → `주문 #4727 (이진원) — 주문 저장: 실측일 8/12→8/14 외 3건`.
+- 문장: `describe_order_action` 확장 → `주문 #4727 (<가림>) — 주문 저장: 실측일 8/12→8/14 외 3건`.
   변경 0건이면 기존 문장 유지(`전체 저장`).
 
 ### 3.5 detail 스키마
@@ -109,7 +109,7 @@ v1 규칙:
 ```json
 {
   "mode": "full",
-  "customer_name": "이진원",
+  "customer_name": "<가림>",
   "order_type": "주문",
   "change_count": 5,
   "truncated": 0,

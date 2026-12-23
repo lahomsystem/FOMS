@@ -1286,7 +1286,7 @@ Browser QA:
     {
       "page_no": 1,
       "title_block": {
-        "customer_name": "이유섭",
+        "customer_name": "<가림>",
         "product_name": "홈박스",
         "site_size": "1620*500*2306"
       },

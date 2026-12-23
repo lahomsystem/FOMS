@@ -4,7 +4,7 @@
 
 ## 1. 왜
 
-정명근라운즈(협력사)가 채널톡으로 "김세아 2개 중 1번 지워 주세요, 2번 슬라이딩만 진행" 을 보냈다.
+<가림>라운즈(협력사)가 채널톡으로 "<가림> 2개 중 1번 지워 주세요, 2번 슬라이딩만 진행" 을 보냈다.
 우리 영업은 "도면 수령 확인" 확정 창에서 최종 생산 도면을 고를 수 있다
 (`foms/api/drawing/erp_orders_draftsman.py:344`, `plan_partial_confirm`).
 협력사 "도면 확인했어요"(`foms/services/partners/drawing_confirm.py:173`)는 같은 `record_drawing_receipt`

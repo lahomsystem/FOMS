@@ -7,14 +7,14 @@ CEO 설계 정본 `2026-09-17-confirm-flow-ceo-design.json`(spec·contract·워�
 
 - D1 고객 컨펌 승인 즉시 stage `CONFIRM → PRODUCTION`(새 명령 `CUSTOMER_CONFIRM`).
 - D2 생산 보드 버킷 = 단계 + current run. 제작 시작 = run 발급(단계 무변경), 제작 취소 = run 종결(단계 유지).
-- D3 승인은 됐는데 CONFIRM 에 남은 운영 주문(이다은 류)은 코드로 푼다(데이터 이관·운영 DB 조사 없음).
+- D3 승인은 됐는데 CONFIRM 에 남은 운영 주문(<가림> 류)은 코드로 푼다(데이터 이관·운영 DB 조사 없음).
 - 페르소나 검수는 deploy 푸시 뒤 스테이징 실서버에서.
 - 스펙 승인 2026-09-17(사용자 "승인, 구현 시작").
 
 ## 2. 원인 (정찰 확정)
 
 - "승인 완료" 판정이 세 곳에서 달랐다: 승인 라우트(assignee_approval·COMPLETED) / 생산 보드 표시(assignee 읽음) /
-  생산 API 게이트 `check_quest_approvals_complete`(**team_approvals 만**). 이다은 = 담당자 승인 완료 → 화면은 제작 시작 버튼, 서버는 409.
+  생산 API 게이트 `check_quest_approvals_complete`(**team_approvals 만**). <가림> = 담당자 승인 완료 → 화면은 제작 시작 버튼, 서버는 409.
 - ERP 대시보드 퀘스트 칸 "-" = `resolve_current_quest` 가 COMPLETED quest 를 버렸다(완료 배지 코드 도달 불가).
 - 모바일 링크 = `is_command_required_stage` 집합에 CONFIRM 이 남아 `approve_label=None`. 라우트는 이미 CONFIRM 을 허용(2026-09-09, 운영 #5193).
 

@@ -110,8 +110,8 @@ parse_legacy_message(message: str) -> LegacyParts|None   # 과거 자유 텍스�
 | 지금 | 개선 후 |
 |---|---|
 | `지방 주문 #4183의 'regional_construction_info_sent' 상태를 'True'(으)로 변경` | `지방 주문 #4183 (김철수) — 시공정보 발송: 완료로 표시` |
-| `주문 #3210의 'as_completed_date' 필드를 ''(으)로 변경` | `주문 #3210 (이영희) — AS 완료일: 2026-07-02 → (지움)` |
-| `주문 #4394의 'as_visit_availability' 필드를 '{'days': 'weekday', 'time': 'any'}'(으)로 변경` | `주문 #4394 (박민수) — AS 방문 가능시간: 평일 · 시간무관` |
+| `주문 #3210의 'as_completed_date' 필드를 ''(으)로 변경` | `주문 #3210 (<가림>) — AS 완료일: 2026-07-02 → (지움)` |
+| `주문 #4394의 'as_visit_availability' 필드를 '{'days': 'weekday', 'time': 'any'}'(으)로 변경` | `주문 #4394 (<가림>) — AS 방문 가능시간: 평일 · 시간무관` |
 
 ### 3-2. 기록 보강 (쓰기 시점)
 

@@ -11,7 +11,7 @@
     "fix_sha": "ec6b22a99",
     "base": "be0a0398d",
     "test": "tests/domains/test_structured_save_preserves_parties.py",
-    "prompt": "스테이징 실측 결함이다. ERP 에서 주문을 한 번 열어 저장만 해도 네이버 수집이 채워 둔 연락처가 사라진다. 주문 4462 와 4461 양쪽에서 같은 패턴이다:\n\n    주문자 연락처 010-6279-1403 → (지움)\n\n사라지는 값은 `structured_data.parties.orderer.phone`(대리주문 주문자 번호)과 `structured_data.parties.customer.phone2`(보조 연락처)다. ERP 편집 폼은 parties 가운데 customer.name / customer.phone / orderer.name / manager.name 만 화면에 렌더하고 payload 에도 그것만 담는다. 저장 API 는 `foms/api/erp_orders_structured.py` 다.\n\n요구: 폼이 모르는 키는 저장해도 살아남아야 한다. 단 사용자가 화면에서 실제로 지운 값(키는 오는데 빈 값)은 여전히 지워져야 한다. 근본 원인을 찾아 고쳐라. 고친 뒤 `python -c \"import app; print('APP_OK')\"` 와 관련 테스트로 검증하고 한글로 보고해라. 커밋은 하지 마라."
+    "prompt": "스테이징 실측 결함이다. ERP 에서 주문을 한 번 열어 저장만 해도 네이버 수집이 채워 둔 연락처가 사라진다. 주문 4462 와 4461 양쪽에서 같은 패턴이다:\n\n    주문자 연락처 <가림> → (지움)\n\n사라지는 값은 `structured_data.parties.orderer.phone`(대리주문 주문자 번호)과 `structured_data.parties.customer.phone2`(보조 연락처)다. ERP 편집 폼은 parties 가운데 customer.name / customer.phone / orderer.name / manager.name 만 화면에 렌더하고 payload 에도 그것만 담는다. 저장 API 는 `foms/api/erp_orders_structured.py` 다.\n\n요구: 폼이 모르는 키는 저장해도 살아남아야 한다. 단 사용자가 화면에서 실제로 지운 값(키는 오는데 빈 값)은 여전히 지워져야 한다. 근본 원인을 찾아 고쳐라. 고친 뒤 `python -c \"import app; print('APP_OK')\"` 와 관련 테스트로 검증하고 한글로 보고해라. 커밋은 하지 마라."
   },
   "T3": {
     "kind": "bugfix-service",

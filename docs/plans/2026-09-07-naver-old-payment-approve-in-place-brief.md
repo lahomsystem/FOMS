@@ -10,12 +10,12 @@
 
 ## 1. 운영 실데이터 (production, 2026-09-07 read-only 조회 · 확정 사실)
 
-화면: `/admin/naver-ingest/triage?tab=work&f=all&link_id=2215` (김선미)
+화면: `/admin/naver-ingest/triage?tab=work&f=all&link_id=2215` (<가림>)
 
 | 무엇 | 값 |
 |---|---|
 | 지금 집 | `2026090764605051` · 기준 링크 **2215** · `PAYED`(살아 있음) · 미연결(COLLECTED) |
-| 후보 주문 | **#5158** (김선미) |
+| 후보 주문 | **#5158** (<가림>) |
 | 후보에 붙은 옛 집 | `2026090498433601` · 링크 **2162~2170 (9건)** · 전부 `CANCEL_REQUEST` / `claimType=CANCEL` |
 
 즉 후보 집계 코드는 `all_pending`. 그래서:

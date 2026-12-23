@@ -1,7 +1,7 @@
 # 완료되면 '설치예정 · 출고 대기' 표시도 닫는다 (2026-12-21)
 
 ## 무슨 일이 있었나
-- 송윤환 님 주문(6367)은 12-18 에 기사님이 사진 9장 · 서명까지 받고 시공 완료를 눌렀다. 단계(workflow.stage)는 '완료'가 됐는데, 상태 칸(orders.status)은 '설치예정(SCHEDULED)'으로 남았다. 완료 탭은 상태 칸으로 거르므로 이 집이 빠졌다.
+- <가림> 님 주문(6367)은 12-18 에 기사님이 사진 9장 · 서명까지 받고 시공 완료를 눌렀다. 단계(workflow.stage)는 '완료'가 됐는데, 상태 칸(orders.status)은 '설치예정(SCHEDULED)'으로 남았다. 완료 탭은 상태 칸으로 거르므로 이 집이 빠졌다.
 - 운영 기록(order_field_changes, path=status): 12-03 실측 · 지방 보드 체크리스트가 다 차서 상태 칸에 SCHEDULED 를 바로 썼다(`/api/update_order_field`, `foms/api/orders/field_update.py:964`). 이 길은 상태 칸만 쓰고 단계와 `shipment.logistics_status` 는 그대로 둔다.
 - 상태 칸은 `legacy_status_projection` 이 `DELETED > ON_HOLD > AS > 물류 > 본 흐름` 순서로 다시 계산한다. `logistics_status` 가 비면 옛 상태 칸 글로 물류 겹을 읽는다(`foms/services/orders/state_axes.py:152`). 그래서 SCHEDULED 가 자기 자신을 붙잡아, 본 흐름이 완료가 돼도 계속 SCHEDULED 로 계산된다.
 - 지방 완료만 이 겹을 닫는다(`foms/services/orders/cs_complete_service.py:253 _finish_regional_logistics`, 328줄 `if regional:`). 일반 완료 · 시공 완료에는 없다.
@@ -9,7 +9,7 @@
 ## 같은 꼴로 묶인 주문 (운영 12-21)
 | 주문 | 상태 칸 | 단계 | 바뀐 날 |
 |---|---|---|---|
-| 6367 송윤환 | SCHEDULED | 완료 | 12-03 |
+| 6367 <가림> | SCHEDULED | 완료 | 12-03 |
 | 6448 | SCHEDULED | 생산 | 12-17 |
 | 6492 | SCHEDULED | 시공 | 12-17 |
 | 5376 | SCHEDULED | 도면 | 09-23 |

@@ -169,7 +169,7 @@
 
 수락 기준:
 - 대표 fixture별 `shape_type`이 올바르게 분류되고 `vertices_mm`가 실제 외곽 순서대로 추출됨
-- "수납장 — 박재완.png" 도면은 L자 회귀 fixture로 유지하며 `shape_type: "L_shape"`와 vertices 6개 이상 추출
+- "수납장 — <가림>.png" 도면은 L자 회귀 fixture로 유지하며 `shape_type: "L_shape"`와 vertices 6개 이상 추출
 - 기존 단순 rect 도면도 회귀 없음 (B1 32개 테스트 통과 유지)
 - invalid/self-intersect polygon은 project version/design case로 승격 불가
 - outline polygon이 없어도 기존 rect-only 후보는 기존 계약대로 preview/approve gate를 유지
