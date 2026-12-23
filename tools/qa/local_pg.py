@@ -28,6 +28,7 @@ class TempPostgres:
         self._bin = find_bin()
         self._tmp = tempfile.TemporaryDirectory(prefix="foms-pg-", ignore_cleanup_errors=True)
         self._data = Path(self._tmp.name) / "data"
+        self._server_log = Path(self._tmp.name) / "server.log"
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             self.port = probe.getsockname()[1]
@@ -38,12 +39,14 @@ class TempPostgres:
         with log.open("wb") as out:
             done = subprocess.run([str(self._bin / name), *args], stdout=out, stderr=subprocess.STDOUT, timeout=120)
         if done.returncode:
-            raise RuntimeError(f"{name} 실패: " + log.read_text(encoding="utf-8", errors="replace")[-600:])
+            logs = [p.read_text(encoding="utf-8", errors="replace")[-600:] for p in (log, self._server_log) if p.exists()]
+            raise RuntimeError(f"{name} 실패: " + "\n".join(logs))
 
     def __enter__(self) -> "TempPostgres":
         self._run("initdb", "-D", str(self._data), "-U", "postgres", "--auth=trust", "--encoding=UTF8", "--locale=C", "--no-sync")
-        self._run("pg_ctl", "-D", str(self._data), "-w", "-l", str(Path(self._tmp.name) / "server.log"),
-                  "-o", f"-p {self.port} -c listen_addresses=127.0.0.1 -c fsync=off", "start")
+        # 주소(TCP)로만 접속한다. 소켓 파일을 만들게 두면 리눅스에서는 권한이 없는 폴더에 쓰려다 켜지지 않는다.
+        self._run("pg_ctl", "-D", str(self._data), "-w", "-l", str(self._server_log), "-o",
+                  f"-p {self.port} -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off", "start")
         return self
 
     def url(self, name: str) -> str:
