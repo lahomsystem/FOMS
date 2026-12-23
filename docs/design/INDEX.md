@@ -85,7 +85,7 @@
 - `?theme=dark`로 다크모드 토글
 
 ### [`mockups/mobile-order-detail.html`](./mockups/mobile-order-detail.html)
-- 390×844 모바일 주문 상세 (고명옥 거실 몰딩라운드장)
+- 390×844 모바일 주문 상세 (<가림> 거실 몰딩라운드장)
 - Hero(배지·고객명·제품) + Quick Actions(전화·지도·채팅·복사) + KV 섹션 4종 + 첨부 그리드 + 타임라인 + Sticky Action Bar
 
 ### [`mockups/mobile-wizard-new-order.html`](./mockups/mobile-wizard-new-order.html)

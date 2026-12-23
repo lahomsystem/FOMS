@@ -1,7 +1,7 @@
 # 네이버 클레임 **단계 축** 도입 — "취소 요청" vs "취소 완료" 구분 표기
 
 - 작성 2026-08-28 · 격리 워크트리 `c:\tmp\nvclaim` (base `bf662993` = origin/deploy tip)
-- 발단: 이명관 건(ERP 주문 `#4998`, `external_order_links.id=79`)이 네이버에서 **취소 요청**
+- 발단: <가림> 건(ERP 주문 `#4998`, `external_order_links.id=79`)이 네이버에서 **취소 요청**
   상태인데 워크벤치 관계 표가 `전부 취소` 로만 표기.
 - 조사 산출물: `_investigation/{A_claim_pipeline,B_api_fields,C_surfaces,D_live_data,CEO_VERDICT}.md`
   (커밋하지 않는다.)

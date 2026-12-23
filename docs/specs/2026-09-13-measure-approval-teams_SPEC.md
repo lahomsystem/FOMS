@@ -11,7 +11,7 @@
 
 | 확인 | 값 |
 |---|---|
-| 주문 #4596 김태우 | `stage=MEASURE`, 발주사 **라홈** |
+| 주문 #4596 <가림> | `stage=MEASURE`, 발주사 **라홈** |
 | 그 주문 실측 quest | `required_approvals=['CS']` |
 | 강민경 | `team=SALES` |
 

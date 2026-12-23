@@ -139,7 +139,7 @@ console: [foms-push] mobile-state error SyntaxError: Unexpected token '<'
 (계약 테스트 2종으로 고정).
 
 수정 후 재검증: 강민수 계정에서 `/erp/api/notifications` **200 JSON · unread 2건**
-(`[출고] 시공일 변경 — 최복근`) 수신, `vapid-public-key` 200. 알림 row 는 원래부터
+(`[출고] 시공일 변경 — <가림>`) 수신, `vapid-public-key` 200. 알림 row 는 원래부터
 생성되고 있었고 **읽는 경로만 막혀 있었다.**
 
 ## 남은 확인

@@ -189,7 +189,7 @@
   "candidates": [
     {
       "order_id": 2440,
-      "customer_name": "양의석",
+      "customer_name": "<가림>",
       "address": "송파구 ...",
       "lat": 37.0,
       "lng": 127.0,

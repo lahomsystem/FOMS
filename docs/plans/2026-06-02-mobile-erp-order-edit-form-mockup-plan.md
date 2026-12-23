@@ -271,8 +271,8 @@ try:
     u = User(username=uniq, password=generate_password_hash("x"), role="ADMIN", team="CS", name="cap", is_active=True)
     db_session.add(u); db_session.commit()
     os.environ["FOMS_V3_SHELL_COHORT"] = str(u.id)
-    o = Order(received_date=datetime.date.today().isoformat(), customer_name="박태준",
-              phone="010-9409-8108", address="서울시 강남구 1", product="슬라이딩",
+    o = Order(received_date=datetime.date.today().isoformat(), customer_name="<가림>",
+              phone="<가림>", address="서울시 강남구 1", product="슬라이딩",
               is_erp_order=True, structured_data={"workflow": {"stage": "RECEIVED"}})
     db_session.add(o); db_session.commit()
     c = a.test_client()

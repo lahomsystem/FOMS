@@ -67,7 +67,7 @@ mobile_delete = {"can": user_can("ORDER_SOFT_DELETE", current_user), "guard": bu
 
 ### 5.2 템플릿 (`templates/orders/partials/order_detail_mobile_v2.html`)
 - 상세 헤더 우측 ⋯ 버튼(`foms-detail-more`). 현재 셸에 more 메뉴가 없으므로 신설. 기존 항목(수정·공유 링크·라벨)은 이번 범위에서 **링크만** 연결하거나 없으면 삭제 항목 단독.
-- `data-can-delete`·`data-guard-level`·`data-order-id`·`data-mutation-version`·`data-target-label`("김민수 · 붙박이장 2400") 를 `#foms-mobile-delete-root` 에 싣는다(Jinja→JS 는 `data-*`).
+- `data-can-delete`·`data-guard-level`·`data-order-id`·`data-mutation-version`·`data-target-label`("<가림> · 붙박이장 2400") 를 `#foms-mobile-delete-root` 에 싣는다(Jinja→JS 는 `data-*`).
 - 시트 2개(더보기·확인)와 토스트는 같은 partial 의 `<template>` 로.
 
 ### 5.3 JS (`static/js/foms/mobile-detail-delete.js`, 새 파일, defer)

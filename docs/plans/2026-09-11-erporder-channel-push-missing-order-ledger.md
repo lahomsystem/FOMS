@@ -19,7 +19,7 @@
 | `security_logs` 해당 draft_key | 1행뿐 — id=37443 `CHANNEL_PUSH_DRAFT_SENT` (sent=true, error=null, files_count=2) |
 | `ORDER_DRAFT_SUBMITTED` 해당 key | **0건(전 기간)** |
 | message_id 로 orders 전수(삭제 포함) | **0건** |
-| 이광일 orders 전수 | 5253(`ERP Order`/DRAFT/`created_via=ADD_ORDER_AUTOSAVE`, 껍데기), 5255(`이광일`/MEASURE, 2026-09-10 23:02:26 UTC = KST 09-11 08:02, 다음날 재입력분) |
+| <가림> orders 전수 | 5253(`ERP Order`/DRAFT/`created_via=ADD_ORDER_AUTOSAVE`, 껍데기), 5255(`<가림>`/MEASURE, 2026-09-10 23:02:26 UTC = KST 09-11 08:02, 다음날 재입력분) |
 | 푸시 감사행 총계 | 54건. 등록으로 이어지지 않은 것 **3건**: 9/2 user 38(`new.921841fe…`), 9/3 user 21(`new.e05ce29b…`), 9/10 user 53(이번 건) |
 
 코드 재확인: `static/js/foms/wizard.js:1176-1185` 등록 클릭 핸들러는 `.then` 만 있고 `.catch` 가 없다.
@@ -32,7 +32,7 @@
 - 하루 전수: 9/10 운영 web 배포 8개를 배포 ID 지정해 훑어 `order-draft/submit` 접속 10줄 = DB
   `ORDER_DRAFT_SUBMITTED` 10행 = 생성 주문 10건 (1:1 일치 → 로그가 새지 않았다는 증거). 이번 키는 그 10건에 없다.
 - 크론 삭제: `tools/cron/cleanup_order_drafts.py:21` `ERP_DRAFT_STALE_HOURS=48`(변수 미설정). 사건은 15.4시간 — 대상 불가.
-  그날 밤 삭제분은 orders 5195(한울디자인)로 무관.
+  그날 밤 삭제분은 orders 5195(<가림>)로 무관.
 
 ## 남은 불확실성 (원리상 관측 불가)
 

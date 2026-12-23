@@ -7,7 +7,7 @@
 
 ## 0. 원인 확정(총괄이 스테이징 HTTP 로 읽음, 2026-09-20)
 
-스테이징 주문 #4382(이영아) `OrderEvent` 원문:
+스테이징 주문 #4382(<가림>) `OrderEvent` 원문:
 - 09-14 14:39:39 `QUEST_APPROVAL_CHANGED`(QUEST_ASSIGNEE_APPROVED, claude_master) + `MEASUREMENT_COMPLETED`(command COMPLETE_MEASUREMENT, MEASURE→DRAWING)
 - 09-14 14:39:50 `STAGE_OVERRIDE`(mode regress, DRAWING→MEASURE, reason "스테이징 도면 전달 버튼 검증 후 원상 복구(claude_master)")
 - 지금: `workflow.stage=MEASURE`, `workflow.stage_override={stage:MEASURE, at:09-14T05:39:50}`, quests=[{stage MEASURE, status **COMPLETED**, assignee_approval approved_by 58}]
