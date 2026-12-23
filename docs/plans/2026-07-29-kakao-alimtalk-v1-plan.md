@@ -77,14 +77,14 @@ def test_dedupe_key_none_without_valid_date():
     assert build_dedupe_key(1, {'schedule': {'measurement': {'date': '상담'}}}) is None
 
 def test_phone_multi_takes_first_valid():
-    sd = {'parties': {'customer': {'phone': '010-2473-6730 / 010-1111-2222'}}}
-    assert extract_valid_phone(sd) == '01024736730'
+    sd = {'parties': {'customer': {'phone': '<가림> / 010-1111-2222'}}}
+    assert extract_valid_phone(sd) == '<가림>'
 
 def test_phone_invalid_returns_none():
     assert extract_valid_phone({'parties': {'customer': {'phone': '1234'}}}) is None
 
 def test_variables_deposit_and_fallbacks():
-    sd = {'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
+    sd = {'parties': {'customer': {'name': '<가림>', 'phone': '<가림>'}},
           'payment': {'deposit': 100000}, 'schedule': {'measurement': {'date': '2026-08-14', 'time': '3시 30분'}},
           'items': [{'product_name': '무몰딩 여닫이'}]}
     v = build_variables(sd)
@@ -93,7 +93,7 @@ def test_variables_deposit_and_fallbacks():
 
 def test_render_preview_under_1000_with_many_items():
     items = [{'product_name': f'제품{i}', 'internal': 'x'*30, 'color': 'y'*30} for i in range(30)]
-    sd = {'parties': {'customer': {'name': 'a', 'phone': '010-2473-6730'}}, 'items': items,
+    sd = {'parties': {'customer': {'name': 'a', 'phone': '<가림>'}}, 'items': items,
           'schedule': {'measurement': {'date': '2026-08-14', 'time': '3시'}}}
     text = render_preview(sd)
     assert len(text) <= 1000 and '외 29건' in text

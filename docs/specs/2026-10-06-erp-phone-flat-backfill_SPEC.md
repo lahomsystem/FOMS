@@ -6,11 +6,11 @@
 
 ## 1. 증상
 
-ERP 대시보드에서 `6485` 를 검색하면 화면 전화번호가 `010-5100-8886` 인 주문 #4147(박주희)이 나온다.
+ERP 대시보드에서 `6485` 를 검색하면 화면 전화번호가 `<가림>` 인 주문 #4147(<가림>)이 나온다.
 
 ## 2. 원인 (운영 읽기 전용 실측, 2026-10-06)
 
-- #4147 의 flat `orders.phone` = `010-5210-6485`(옛 번호), 정본 `structured_data.parties.customer.phone` = `010-5100-8886`, `erp_phone_digits` = `01051008886`.
+- #4147 의 flat `orders.phone` = `<가림>`(옛 번호), 정본 `structured_data.parties.customer.phone` = `<가림>`, `erp_phone_digits` = `<가림>`.
 - 대시보드 검색(`foms/services/erp_dashboard_search.py` `_phone_search_clause`)은 `erp_phone_digits` 와 함께 `Order.phone ILIKE` 도 OR 로 본다 → 옛 번호로 걸린다.
 - 표시 경로(`apply_erp_display_fields`)는 정본으로 덮어 그리므로 화면은 늘 새 번호다. SQL 만 틀린 무증상 drift.
 - 저장 경로가 `phone` 을 갱신하지 않던 결함은 `8654dff78`(2026-09-02)에서 이미 고쳤다. PUT 은 `_sync_identity_flat_columns`, PATCH 는 필드별 `setattr(order, 'phone', ...)` 로 동기한다. **새 코드 결함 없음.**

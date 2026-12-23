@@ -70,7 +70,7 @@ h1{font-size:22px;margin:0 0 4px;text-wrap:balance}h2{font-size:16px;margin:0 0 
 <div class="pc">
 <div class="label">PC · 확정 창</div>
 <div class="modal" data-root>
-<div class="mh"><div><b>고객 OK · 확정</b><br><small>장익중 · #5600 · 1차 전달본</small></div>
+<div class="mh"><div><b>고객 OK · 확정</b><br><small>&lt;가림&gt; · #5600 · 1차 전달본</small></div>
 <div class="steps"><span class="on">제품·도면 고르기</span><span>확인 방법</span></div></div>
 <div class="mb">
 <div class="cols">
@@ -87,7 +87,7 @@ h1{font-size:22px;margin:0 0 4px;text-wrap:balance}h2{font-size:16px;margin:0 0 
 <div class="label">모바일 · 아래에서 올라오는 창</div>
 <div class="phone"><div class="sheet" data-root>
 <div class="grab"></div>
-<div><b>고객 OK · 확정</b><br><small style="color:var(--mute)">장익중 · #5600</small></div>
+<div><b>고객 OK · 확정</b><br><small style="color:var(--mute)">&lt;가림&gt; · #5600</small></div>
 <div class="sec"><h3>제품</h3><div data-items></div></div>
 <div class="sec"><h3>최종 생산 도면</h3><div data-dws></div></div>
 <div class="sum" data-sum></div>
@@ -100,15 +100,15 @@ h1{font-size:22px;margin:0 0 4px;text-wrap:balance}h2{font-size:16px;margin:0 0 
 <div class="label">확정 뒤 · 도면팀이 보는 도면 목록</div>
 <div class="after">
 <div><span class="badge b-ok">최종 생산 1장</span><span class="badge b-w">제외 1장</span></div>
-<div class="dw"><div class="th"></div><div><span class="no">1번</span> <span class="fn">도면_장익중_5600_몰딩 여닫이.png</span><div class="ln">최종 생산 · 10/12 15:40 확정</div></div></div>
-<div class="dw off"><div class="th"></div><div><span class="no">2번</span> <span class="fn">도면_장익중_5600_보테가 슬라이딩.png</span><div class="ln">제외 — 제품 취소(고객 변심) · 영업 구현정</div></div></div>
+<div class="dw"><div class="th"></div><div><span class="no">1번</span> <span class="fn">도면_&lt;가림&gt;_5600_몰딩 여닫이.png</span><div class="ln">최종 생산 · 10/12 15:40 확정</div></div></div>
+<div class="dw off"><div class="th"></div><div><span class="no">2번</span> <span class="fn">도면_&lt;가림&gt;_5600_보테가 슬라이딩.png</span><div class="ln">제외 — 제품 취소(고객 변심) · 영업 구현정</div></div></div>
 </div>
 </section>
 </div>
 
 <script>
 const ITEMS=[{id:'a',nm:'몰딩 여닫이장',sp:'2400×600×2300 · 1개'},{id:'b',nm:'보테가 슬라이딩장',sp:'1800×650×2300 · 1개'}];
-const DWS=[{no:1,fn:'도면_장익중_5600_몰딩 여닫이.png',item:'a'},{no:2,fn:'도면_장익중_5600_보테가 슬라이딩.png',item:'b'}];
+const DWS=[{no:1,fn:'도면_<가림>_5600_몰딩 여닫이.png',item:'a'},{no:2,fn:'도면_<가림>_5600_보테가 슬라이딩.png',item:'b'}];
 const REASONS=['고객 변심','예산','치수 불가','다음에 따로 주문'];
 const st={a:'p',b:'c'},rs={b:'고객 변심'},chk={1:true,2:false};
 function render(){document.querySelectorAll('[data-root]').forEach((root,ri)=>{

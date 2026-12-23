@@ -268,11 +268,11 @@ from foms.services import order_share as osvc
 
 with appmod.app.app_context():
     Base.metadata.create_all(bind=engine)          # 인메모리일 때만 필요
-    o = Order(received_date=datetime.date(2026, 8, 31), customer_name='임다슬',
+    o = Order(received_date=datetime.date(2026, 8, 31), customer_name='<가림>',
               phone='010-0000-0000', address='서울', product='가구',
               status='ERPORDER', is_erp_order=True,
               structured_data={
-                  'parties': {'customer': {'name': '임다슬', 'phone': '010-0000-0000'}},
+                  'parties': {'customer': {'name': '<가림>', 'phone': '010-0000-0000'}},
                   'site': {'address_full': '서울시 강남구'},
                   'items': [{'product_name': '무몰딩', 'quantity': 2, 'price': 500000, 'color': '화이트'}],
                   'payment': {'deposit': 100000}})
@@ -329,7 +329,7 @@ pytest tests/domains/test_order_share_view.py \
    (test_order_share_view.py:283  assert '견적서' in body)
 ```
 
-렌더 본문 실측(estimate, 로컬 storage): `'견적서' False` · `'계약서' True` · `'임다슬' True` · `'1,000,000' True` · `'461-082990-04-011' True` · `'share-contract.js' True` · `'foms-share-contract.css' True` · `'data-share-print' True` · `'인감' True` · `'company-stamp' True`.
+렌더 본문 실측(estimate, 로컬 storage): `'견적서' False` · `'계약서' True` · `'<가림>' True` · `'1,000,000' True` · `'461-082990-04-011' True` · `'share-contract.js' True` · `'foms-share-contract.css' True` · `'data-share-print' True` · `'인감' True` · `'company-stamp' True`.
 
 ### 스냅샷 화이트리스트 관련 주의 (T1)
 

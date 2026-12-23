@@ -128,8 +128,8 @@
     {
       "id": "s-a1b2c3",
       "name": "도면 1",
-      "form": { "construction_date": "7월 9일", "customer_name": "서으뜸", "phone": "9263-9140",
-        "address": "대구 희망로 24길 24, 수성 효성해링턴 101-1101", "product_name": "여단이 붙박이장",
+      "form": { "construction_date": "7월 9일", "customer_name": "<가림>", "phone": "<가림>",
+        "address": "대구 <가림>", "product_name": "여단이 붙박이장",
         "color": "클린화이트", "site_spec": "3500×620×2300", "spec_w300": "11.7",
         "handle": "피닉스바 아이보리", "drawer": "657*6", "misc": "멀티탭 고객 준비",
         "sales_manager": "김성일 실장", "manager_phone": "-", "logo": "haud",

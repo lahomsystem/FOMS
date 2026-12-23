@@ -697,8 +697,8 @@ class FOMSDraft {
     <section class="foms-search-overlay__recent">
       <h3>최근 검색</h3>
       <ul>
-        <li><a href="#">고명옥</a></li>
-        <li><a href="#">010-2690-2242</a></li>
+        <li><a href="#"><가림></a></li>
+        <li><a href="#"><가림></a></li>
       </ul>
     </section>
     <section class="foms-search-overlay__results" hidden>

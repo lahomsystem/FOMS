@@ -20,7 +20,7 @@ import textwrap
 import time
 import uuid
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Optional, Union
 
 import pytest
 from alembic import command
@@ -99,12 +99,15 @@ def _migration_engine(url: URL):
     return create_engine(url, poolclass=NullPool, connect_args=args)
 
 
-def _write_revisions(folder: Path, bodies: list[str]) -> list[str]:
+def _write_revisions(
+    folder: Path, bodies: list[str], after: Optional[Union[str, tuple[str, ...]]] = None
+) -> list[str]:
     """시험용 리비전 파일을 차례로 잇는다.
 
     Args:
         folder: version_locations 로 쓸 폴더.
         bodies: 리비전마다 ``upgrade()`` 몸통(들여쓰기 없는 파이썬 코드).
+        after: 이미 있는 이 리비전 뒤에 잇는다(여럿이면 합치는 리비전이 된다). 없으면 맨 처음부터.
 
     Returns:
         만든 리비전 id 목록(앞에서부터).
@@ -113,7 +116,7 @@ def _write_revisions(folder: Path, bodies: list[str]) -> list[str]:
     ids: list[str] = []
     for index, body in enumerate(bodies):
         rev = f"tmo{index}_{uuid.uuid4().hex[:8]}"
-        down = repr(ids[-1]) if ids else "None"
+        down = repr(ids[-1] if ids else after)
         source = (
             "from alembic import op\n\n"
             f"revision = {rev!r}\ndown_revision = {down}\nbranch_labels = None\ndepends_on = None\n\n\n"
@@ -125,14 +128,19 @@ def _write_revisions(folder: Path, bodies: list[str]) -> list[str]:
     return ids
 
 
-def _upgrade_via_env(url: URL, versions: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """진짜 migrations/env.py 로 시험 리비전을 head 까지 올린다."""
-    monkeypatch.setenv("DATABASE_URL", _url_str(url))
+def _config_for(versions: Path) -> Config:
+    """진짜 migrations/env.py 를 쓰되 리비전만 시험 폴더에서 읽는 설정."""
     config = Config()
     config.set_main_option("script_location", str(_REPO_ROOT / "migrations"))
     config.set_main_option("path_separator", "os")
     config.set_main_option("version_locations", str(versions))
-    command.upgrade(config, "head")
+    return config
+
+
+def _upgrade_via_env(url: URL, versions: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """진짜 migrations/env.py 로 시험 리비전을 head 까지 올린다."""
+    monkeypatch.setenv("DATABASE_URL", _url_str(url))
+    command.upgrade(_config_for(versions), "head")
 
 
 def _show(conn, name: str) -> str:

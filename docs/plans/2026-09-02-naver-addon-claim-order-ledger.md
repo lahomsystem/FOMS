@@ -76,7 +76,7 @@ def household_exchange_in_flight(links: list[ExternalOrderLink]) -> bool: ...
 | `dock.py` first-wins | 완료 — `aggregate_claim` 재사용, `claim_code` 를 payload 에 신설. 집계 모집단은 **주문의 링크 전부**(`superseded` 를 빼면 REPAY 가 붙은 이 사고 모양에서 반품이 모집단 밖으로 나간다). `claim_money_back` 을 라벨과 짝으로 바꿨다. |
 
 **버튼 잠금(1차 T7)은 유지한다.** 좁히기와 잠금이 막는 손실이 다르다 — 좁히기는 *형제의 안 본 실패*를 막고,
-잠금은 *사람이 보고 누른 바로 그 줄*을 막는다. 황민철 집은 실패가 하나뿐이라 좁히기만으로는 아무것도 못 막는다.
+잠금은 *사람이 보고 누른 바로 그 줄*을 막는다. <가림> 집은 실패가 하나뿐이라 좁히기만으로는 아무것도 못 막는다.
 T3(실패 라인 `return` 축 기록)이 배포되기 전까지 잠금이 마지막 문이다.
 
 ### 아직 남은 것

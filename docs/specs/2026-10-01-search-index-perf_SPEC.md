@@ -35,9 +35,9 @@ OR 의 가지 하나라도 인덱스가 없으면 BitmapOr 를 못 만든다. �
 
 | 쿼리 (스테이징) | 지금 | 막는 가지를 뺐을 때 |
 |---|---|---|
-| 이력 목록 "박성수" | 184.2ms · 38,142 buf | 0.41ms · 96 buf (BitmapOr, 인덱스 15개) |
-| 이력 건수 "박성수" | 182.0 · 38,142 | 0.41 · 96 |
-| 통합 검색 "박성수" | 183.6 · 38,076 | 0.57 · 96 |
+| 이력 목록 "<가림>" | 184.2ms · 38,142 buf | 0.41ms · 96 buf (BitmapOr, 인덱스 15개) |
+| 이력 건수 "<가림>" | 182.0 · 38,142 | 0.41 · 96 |
+| 통합 검색 "<가림>" | 183.6 · 38,076 | 0.57 · 96 |
 | 통합 검색 "5678" — 4가지만 뺌 | 164.9 · 38,193 | 129.9 · 30,135 (아직 막힘) |
 | 통합 검색 "5678" — 4가지 + 전화 숫자 뺌 | | 0.35 · 107 |
 | 이력 "5678" (끝 4자리 정규식 경로, `:258-271`) | 46.8 · 8,703 (Seq Scan) | buyer.phone 뺌: 0.13 · 16 |
@@ -77,7 +77,7 @@ CAST((((orders.structured_data -> 'parties') -> 'buyer') ->> 'phone') AS VARCHAR
 ```
 
 전체 술어 안에서는 괄호가 한 겹 더 붙는다(`CAST((((…) ->> 'name') AS VARCHAR)`). 묶음 괄호라 식은 같다.
-운영 드라이버(psycopg `ClientCursor`, `foms/services/db_url_resolver.py:89`)는 키와 값에 캐스트를 붙여 보낸다: `CAST(((orders.structured_data -> 'parties'::TEXT) -> 'buyer'::TEXT) ->> 'name'::TEXT AS VARCHAR) ILIKE '%박성수%'::VARCHAR`. 플래너가 상수 캐스트를 접어 같은 식이 된다. 근거: 같은 모양의 기존 `ix_orders_sd_customer_name_trgm` 을 앱 요청이 실제로 탄다(스테이징 idx_scan 72).
+운영 드라이버(psycopg `ClientCursor`, `foms/services/db_url_resolver.py:89`)는 키와 값에 캐스트를 붙여 보낸다: `CAST(((orders.structured_data -> 'parties'::TEXT) -> 'buyer'::TEXT) ->> 'name'::TEXT AS VARCHAR) ILIKE '%<가림>%'::VARCHAR`. 플래너가 상수 캐스트를 접어 같은 식이 된다. 근거: 같은 모양의 기존 `ix_orders_sd_customer_name_trgm` 을 앱 요청이 실제로 탄다(스테이징 idx_scan 72).
 
 ### 2.3 만들 인덱스
 식은 2.2 와 글자 단위로 같고, 인덱스 DDL 에 쓸 수 없는 테이블 접두 `orders.` 만 뺐다. 표기는 선례 `phase_f_trgm_search_indexes.py` 와 같다.
@@ -117,8 +117,8 @@ USING gin (((id)::character varying) gin_trgm_ops)
 
 ## 5. 통째 문자열 가지(blob) — 결정 3
 - `include_structured_data_blob=True` 를 넘기는 곳은 출고 대시보드 하나다: `foms/web/shipment/dashboard.py:129-139` `_erp_order_search_filter`(호출 `:349`). 과거 이력·통합 검색은 #439 이후 쓰지 않는다. 실측 탭의 blob(`erp_measurement_main_search_predicate`, `:80`)은 P1-1 별건이다.
-- blob 인덱스가 있어도 플래너가 고르지 않는다. blob 단독 "박성수" 106.7ms Seq Scan [실측].
-- 인덱스 5개를 만든 뒤에도 blob 을 남기면 "박성수" 258.7→264.5ms 그대로다. blob 을 시공자 경로(`shipment.construction_workers`, 기존 `ix_orders_sd_construction_workers_trgm` 과 같은 `->` 식)로 바꾸면 0.5~1.5ms다 [대리 추정]. 스테이징에서 시공자 값이 있는 주문은 990건이다.
+- blob 인덱스가 있어도 플래너가 고르지 않는다. blob 단독 "<가림>" 106.7ms Seq Scan [실측].
+- 인덱스 5개를 만든 뒤에도 blob 을 남기면 "<가림>" 258.7→264.5ms 그대로다. blob 을 시공자 경로(`shipment.construction_workers`, 기존 `ix_orders_sd_construction_workers_trgm` 과 같은 `->` 식)로 바꾸면 0.5~1.5ms다 [대리 추정]. 스테이징에서 시공자 값이 있는 주문은 990건이다.
 - 나)를 고르면 시공자 말고 어떤 깊은 칸을 찾는지 확인이 필요하다. 각 칸의 식은 기존 인덱스와 같거나 새 인덱스가 있어야 한다.
 
 ## 6. 인덱스만으로 안 빨라지는 검색 — 결정 4
@@ -126,7 +126,7 @@ USING gin (((id)::character varying) gin_trgm_ops)
 
 | 검색어 | 지금 | 인덱스 후 |
 |---|---|---|
-| 박성수 · 성수동 | 179/158 · 161/162ms | 0.5/0.6 · 0.4/0.6ms |
+| <가림> · 성수동 | 179/158 · 161/162ms | 0.5/0.6 · 0.4/0.6ms |
 | 래미안 · 용인시 수지구 | 156/158 · 155/152 | 1.6/1.7 · 1.4/2.0 |
 | 123 · 12345 · 5678(통합) | 155/153 · 166/167 · 175 | 1.1/1.3 · 0.5/0.5 · 0.5 |
 | 서울 · 김 | 154/129 · 153/127 | 140/137 · 137/128 |

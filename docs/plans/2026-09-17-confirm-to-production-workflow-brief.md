@@ -7,10 +7,10 @@
 ## 1. 운영 제보 (2026-09-17, 스크린샷 3장)
 
 1. **고객컨펌 승인을 눌러도 '컨펌 완료' 같은 배지가 없다.** 퀘스트 칸이 그냥 "-" 가 된다.
-2. **이다은 주문**: 고객컨펌 칸에 남아 있고 퀘스트 "-". 생산 탭에서는 제작대기에 [제작 시작] 버튼이 뜨는데
+2. **<가림> 주문**: 고객컨펌 칸에 남아 있고 퀘스트 "-". 생산 탭에서는 제작대기에 [제작 시작] 버튼이 뜨는데
    누르면 `오류: 필수 승인이 완료되지 않아 전이할 수 없습니다.` — 화면은 허용, 서버는 거부.
 3. 전체 프로세스를 실제 사용자 페르소나로 꼼꼼히 검수해 달라.
-4. **모바일** `/erp/dashboard?q=임인경&focus_order=5177`: '고객 컨펌' 을 누르면 주문 상세로만 이동하고
+4. **모바일** `/erp/dashboard?q=<가림>&focus_order=5177`: '고객 컨펌' 을 누르면 주문 상세로만 이동하고
    PC 처럼 승인이 안 된다. 모바일도 PC 와 같게.
 
 ## 2. 사용자 결정 (2026-09-17, 총괄이 물어 확정)
@@ -19,14 +19,14 @@
   실제 진행과 맞아야 한다.
 - **D2 생산 보드 버킷 재정의**: 제작대기 = `PRODUCTION` 단계이면서 '제작 시작' 을 아직 안 누른 주문,
   제작중 = 누른 주문. '제작 시작' 은 더 이상 stage 전이가 아니라 **생산 run 시작**이다.
-- **D3 이미 승인됐는데 CONFIRM 에 남은 운영 주문(이다은 류)은 데이터 이관 없이 코드로 푼다.** 운영 DB 조사 요청 없음.
+- **D3 이미 승인됐는데 CONFIRM 에 남은 운영 주문(<가림> 류)은 데이터 이관 없이 코드로 푼다.** 운영 DB 조사 요청 없음.
 - 권한·팀 규칙은 바꾸지 않는다(2026-09-13 정정 `resolve_required_approval_teams` 그대로).
 
 ## 3. 정찰로 확정한 원인 (경로:행은 이 트리 기준, 열어서 확인하라)
 
 ### 3.1 "승인 완료" 판정이 세 곳에서 다르다 (제보 1·2 의 뿌리)
 
-| 판정자 | 위치 | 읽는 것 | 결과(이다은: 담당자 승인 완료·status COMPLETED) |
+| 판정자 | 위치 | 읽는 것 | 결과(<가림>: 담당자 승인 완료·status COMPLETED) |
 |---|---|---|---|
 | 승인 라우트 | `foms/api/quest.py:328-354, 419-422` | CONFIRM/MEASURE 는 `approval_mode=assignee` → `assignee_approval` 기록, `status=COMPLETED` | 승인 성공 |
 | ERP 대시보드 표시 | `foms/services/erp_quest_display.py:34, 70-83` `resolve_current_quest` | `ACTIVE_QUEST_STATUSES={OPEN,IN_PROGRESS}` 만 → COMPLETED 는 **None** | 퀘스트 칸 "-" (배지 코드 `dashboard_grid.html:106-110, 134-138` 은 도달 불가) |
@@ -124,7 +124,7 @@ CONSTRUCTION→CS quest 게이트 부재, DRAWING→CONFIRM 엔진 우회, `cs/c
 
 ### 5.5 테스트(필수)
 - 판정 SSOT 진리표: (assignee 승인·미승인) × (team 전원·일부·없음) × (status OPEN/IN_PROGRESS/COMPLETED) × (한글/코드 stage) — 소비자 3곳(생산 start·CS complete·전이 서비스)이 같은 답.
-- 이다은 재현: CONFIRM ∧ assignee 승인 ∧ COMPLETED ∧ `_NO_AUTO_ADVANCE` 시절 데이터 → 생산 보드 제작대기 + 제작 시작 200 + stage PRODUCTION + run 1개.
+- <가림> 재현: CONFIRM ∧ assignee 승인 ∧ COMPLETED ∧ `_NO_AUTO_ADVANCE` 시절 데이터 → 생산 보드 제작대기 + 제작 시작 200 + stage PRODUCTION + run 1개.
 - 승인 → PRODUCTION E2E (PC 본문 `{}`·모바일 동일), `blueprint.customer_confirmed`, `auto_transitioned True`, `next_stage` 생산, DRAWING 은 여전히 409.
 - 생산 보드 버킷 SQL: PRODUCTION ∧ run 유/무, CONFIRM 승인/미승인 4조합 + 카운트 일치.
 - 모바일 큐 카드 CONFIRM 이 `<button class="erp-queue-card__quest-approve">` 이고 `<a ... confirm-open>` 이 없다. 완료 배지 3표면.

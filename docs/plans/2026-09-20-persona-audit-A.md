@@ -5,7 +5,7 @@
 - 시드 주문 8건(고객명 `CLAUDE-TEST-PERSONA-A-O1…O8`, 연락처 010-0000-0000, 검수 후 soft delete): id 4728·4729·4730·4731·4732·4733·4734·4747.
 - 방법: `requests` HTTP 하네스(로그인 폼 → `X-CSRF-Token`+`Origin`/`Referer`, Chrome desktop UA / iPhone UA + 쿠키 `foms_shell_pref=v2`). 화면 판정은 실제 HTML 응답의 `data-order-id` 행/카드 블록 안에서만 했다. 브라우저 스크린샷은 찍지 않았다(응답 원문을 아래에 인용).
 - 주의: `GET /api/orders/<id>/structured` 응답에는 `erp_stage_code` 키가 없다(브리프가 지정한 판정 경로). 단계는 `structured_data.workflow.stage` 와 대시보드 행 `data-stage` 로 읽었다. 둘은 모든 시점에 일치했다.
-- 시드 방식: ERP 주문 등록 경로 `POST /add`(create_mode=ERP_ORDER, `sales_owner_id=66`) → RECEIVED. CONFIRM 시드는 관리자 `POST /api/orders/<id>/workflow/stage-override`(to_stage CONFIRM, reason, confirm:true → 200 mode "skip"). 이다은 재현(O5)은 CONFIRM 에서 SALES 승인(→PRODUCTION) 뒤 stage-override 로 CONFIRM 역행(mode "regress") — 결과 dict 가 CEO 계약 C9 와 같은 모양(quest 고객컨펌 COMPLETED·assignee approved, blueprint.customer_confirmed True, run 0).
+- 시드 방식: ERP 주문 등록 경로 `POST /add`(create_mode=ERP_ORDER, `sales_owner_id=66`) → RECEIVED. CONFIRM 시드는 관리자 `POST /api/orders/<id>/workflow/stage-override`(to_stage CONFIRM, reason, confirm:true → 200 mode "skip"). <가림> 재현(O5)은 CONFIRM 에서 SALES 승인(→PRODUCTION) 뒤 stage-override 로 CONFIRM 역행(mode "regress") — 결과 dict 가 CEO 계약 C9 와 같은 모양(quest 고객컨펌 COMPLETED·assignee approved, blueprint.customer_confirmed True, run 0).
 
 ## 결함
 
@@ -46,7 +46,7 @@
   - 모바일 큐 카드(SALES, O3 4730, manager 지정): `<button type="button" class="foms-btn foms-btn--primary foms-btn--sm erp-queue-card__quest-approve" data-order-id="4730" data-approve-label="고객 컨펌 완료" data-confirm="고객 컨펌을 완료하고 생산 단계로 넘길까요?\n\nCLAUDE-TEST-PERSONA-A-O3 / #4730">` — **button 이지 링크가 아니다**. 핸들러 `static/js/foms/erp-quest-approve.js:144-150` 가 `window.confirm(data-confirm)` 뒤 같은 API 를 부른다. `POST {}` → 200 next_stage "생산", stage PRODUCTION, customer_confirmed True; 카드 재조회 `data-workflow-stage="PRODUCTION"`, CTA 없음.
   - 모바일 상세(SALES, O4 4731): `#foms-detail-quest` 에 `erp-mobile-quest-approve-assignee` 버튼 + 같은 data-confirm; `POST {}` → 200 next_stage "생산", stage PRODUCTION, customer_confirmed True; 상세 재조회 "현재 작업 생산", 버튼 없음.
 - 약속 2 재요청: O2·O3·O4 각각 같은 버튼(빈 payload) 재요청 → `409 {"code": "ALREADY_TRANSITIONED", "message": "이미 생산 단계로 넘어간 주문입니다. 화면을 새로고침하세요."}` (O2 는 2회 연속). quests 에 PRODUCTION/생산 quest 없음, mutation_version 불변.
-- 시나리오 4 이다은 재현(O5 4732, CONFIRM·고객컨펌 quest COMPLETED·assignee approved·customer_confirmed True·run 0):
+- 시나리오 4 <가림> 재현(O5 4732, CONFIRM·고객컨펌 quest COMPLETED·assignee approved·customer_confirmed True·run 0):
   - PC 그리드(SALES): `<span class="badge bg-success erp-quest-done">고객 컨펌 완료</span>`, `erp-btn-approve-*` 없음, 펼침 "claude_persona_a_sales ✓ 승인완료".
   - 모바일 큐 카드: `<span class="… erp-queue-card__quest-done" role="status">고객 컨펌 완료</span>`, 승인 버튼 없음. 모바일 상세: `erp-quest-done` "고객 컨펌 완료", 버튼 없음.
   - 생산 보드(관리자, `/erp/production/dashboard?q=…`): 행 배지 "제작대기", `<button class="… erp-production-action erp-grid-btn-quest" data-action="startProduction">제작 시작</button>`, "고객 컨펌 전" 배지 없음. `POST /api/orders/4732/production/start {}` → `200 {"message": "제작이 시작되었습니다.", "new_status": "PRODUCTION"}`; stage PRODUCTION, 보드 행 "제작중 생산 중"(버튼 없음); 프로세스 맵 고객컨펌 -1, 생산 +1.
