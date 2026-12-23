@@ -48,7 +48,7 @@ from foms.services.production.part_board_ctx import fetch_part_marks, index_mark
 from foms.services.production.part_card_crew import card_crew
 from foms.services.production.part_color import card_color, color_rank, color_runs, linked_items as _linked_items
 from foms.services.production.drawing_notes_read import card_note
-from foms.services.production.part_card_state import FINISHED_STATES, claim_notes, inspect_block, order_block, sort_rank
+from foms.services.production.part_card_state import FINISHED_STATES, away_slots, claim_notes, goes_to_mine_tab, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
 from foms.services.production.restart_card import STOP_WORD
 from foms.services.production.change_tag import card_alerts, change_tag, restart_tag
@@ -363,12 +363,6 @@ def bulk_count(cards: list[dict[str, Any]]) -> int:
     return sum(1 for c in cards if c["state"] == "none" and not c.get("order_block") and not c.get("order_card"))
 
 
-def goes_to_mine_tab(card: dict[str, Any], ctx: dict[str, Any]) -> bool:
-    """파트 계정 판에서 뺄 카드 — 내가 담았거나 같이 작업하는 카드(``mine_row``). 그 카드는 '내 공정' 탭에 같은 조각으로 모인다(설계서
-    2026-11-28-production-my-steps-flow 답 2 · 19). 반장 · 관리자 · 읽기 전용 판은 늘 거짓(아무것도 안 빠진다). 내가 끝낸 카드는 판에 남는다."""
-    return bool(ctx["mine"] and card["mine_row"])
-
-
 def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]) -> dict[str, Any]:
     """날짜 한 장의 파트 판 — 카드 · 칸 숫자 · 캡 · 기다림 · 제작 완료 수.
 
@@ -402,8 +396,7 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
                 out.append(card)
             else:
                 cards.append(card)
-    # 크게 보기에서 그날 도면을 모두 넘겨 볼 때(2026-12-23) 뺀 장이 설 자리 — 빼기 전 순서의 몇째인지
-    away = [{"at": at, "card": c} for at, c in enumerate(sort_cards([*cards, *out], ctx["part"], ctx["mine"])) if goes_to_mine_tab(c, ctx)] if out else []
+    away = away_slots(sort_cards([*cards, *out], ctx["part"], ctx["mine"]), out)
     cards = sort_cards(cards, ctx["part"], ctx["mine"])
     elsewhere = sorted(elsewhere, key=lambda c: (c["order_pos"], c["no"]))
     wait_rows = list(pane.get("wait_rows") or [])

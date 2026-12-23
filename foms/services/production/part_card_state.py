@@ -138,5 +138,25 @@ def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — part:
     return 0
 
 
-__all__ = ["BLOCK_HOLD", "BLOCK_PRE", "BLOCK_REVISE", "FINISHED_STATES", "claim_notes", "hand_cell", "inspect_block", "order_block",
-           "sort_rank"]
+def goes_to_mine_tab(card: dict[str, Any], ctx: dict[str, Any]) -> bool:
+    """파트 계정 판에서 뺄 카드 — 내가 담았거나 같이 작업하는 카드(``mine_row``). 그 카드는 '내 공정' 탭에 같은 조각으로 모인다(설계서
+    2026-11-28-production-my-steps-flow 답 2 · 19). 반장 · 관리자 · 읽기 전용 판은 늘 거짓(아무것도 안 빠진다). 내가 끝낸 카드는 판에 남는다."""
+    return bool(ctx["mine"] and card["mine_row"])
+
+
+def away_slots(ordered: list[dict[str, Any]], out: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """크게 보기에서 그날 도면을 모두 넘겨 볼 때(2026-12-23) '내 공정' 탭으로 뺀 장이 설 자리.
+
+    Args:
+        ordered: 빼기 전 카드 모두를 판 순서로 세운 목록.
+        out: 그 가운데 판에서 뺀 카드.
+
+    Returns:
+        ``[{at, card}]`` — ``at`` 은 ``ordered`` 에서 몇째인지(0부터).
+    """
+    gone = {id(card) for card in out}
+    return [{"at": at, "card": card} for at, card in enumerate(ordered) if id(card) in gone]
+
+
+__all__ = ["BLOCK_HOLD", "BLOCK_PRE", "BLOCK_REVISE", "FINISHED_STATES", "away_slots", "claim_notes", "goes_to_mine_tab", "hand_cell",
+           "inspect_block", "order_block", "sort_rank"]
