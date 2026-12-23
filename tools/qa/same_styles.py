@@ -10,9 +10,9 @@
 네 가지를 본다.
 1. 화면에 걸린 규칙 목록(조건 · 선택자 · 선언). 마우스를 올렸을 때처럼 지금 안 보이는 모양까지 잡는다.
 2. 모든 요소의 계산된 모양(::before · ::after 포함)과 요소에 든 글 · 입력 값.
-3. 화면이 보낸 저장 요청(GET 이 아닌 것)의 주소와 내용, 스크립트 오류.
+3. 화면이 보낸 저장 요청(GET 이 아닌 것)의 주소와 내용, 우리 서버가 거절한 요청(404 같은 것), 스크립트 오류.
 4. 끝난 뒤 DB 의 모든 줄과 밖으로 나간 일.
-종료 코드: 0 같음 · 1 다른 것이 있거나 누를 곳이 없음 · 2 서버가 못 뜸 · 로그인 실패.
+종료 코드: 0 같음 · 1 다른 것이 있거나 누르지 못한 곳이 있음 · 2 서버가 못 뜸 · 로그인 실패.
 같은 규칙이 두 번 있다가 한 번이 된 것은 다름으로 치지 않는다(겹친 CSS 를 합치면 그렇게 된다).
 """
 from __future__ import annotations
@@ -103,6 +103,21 @@ class Scene:
         return cls(found[1] or who, found[2], clicks, size, step)
 
 
+def press(page: Any, selector: str) -> str:
+    """보이는 첫 번째 것을 누른다. 누르지 못하면 까닭을, 눌렀으면 빈 글을 돌려준다."""
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+    target = page.locator(selector).locator("visible=true")
+    if not target.count():
+        return f"{selector} 없음"
+    try:
+        target.first.click()
+    except PlaywrightTimeoutError as err:
+        cover = re.findall(r"(<[^>]+>).* intercepts pointer events", str(err))
+        return f"{selector} 가려짐({cover[-1]})" if cover else f"{selector} 눌리지 않음"
+    return ""
+
+
 class Browser:
     """서버 하나를 여는 브라우저. 스레드마다 하나씩 쓴다."""
 
@@ -154,6 +169,7 @@ class Browser:
     def _visit_one(self, page: Any, scene: Scene, script: str, arg: Any) -> dict[str, Any]:
         sent: list[str] = []
         page.on("request", lambda r: self._note_request(sent, r))
+        page.on("response", lambda r: self._note_refusal(sent, r))
         page.on("pageerror", lambda err: sent.append(f"스크립트 오류 {err}"))
         page.route("**/*", lambda route: self._route(route, scene.step))
         page.clock.set_fixed_time(self.moment + datetime.timedelta(minutes=scene.step))
@@ -161,22 +177,24 @@ class Browser:
         page.goto(self.base + scene.path, wait_until="load")
         page.add_style_tag(content="*,*::before,*::after{animation:none!important;transition:none!important}")
         page.wait_for_timeout(SETTLE_MS)
-        missing = ""
+        stuck = ""
         for selector in scene.clicks:
-            target = page.locator(selector).locator("visible=true")
-            if not target.count():
-                missing = selector
+            stuck = press(page, selector)
+            if stuck:
                 break
-            target.first.click()
             page.wait_for_timeout(SETTLE_MS)
         seen = page.evaluate(script, arg)
         page.close()
-        return {"seen": seen, "sent": sorted(clean(x, self.base) for x in sent), "missing": missing}
+        return {"seen": seen, "sent": sorted(clean(x, self.base) for x in sent), "stuck": stuck}
 
     def _note_request(self, sent: list[str], request: Any) -> None:
         if request.method != "GET" and request.url.startswith(self.base) and not request.url.endswith(MEASURING):
             body = (request.post_data_buffer or b"").decode("utf-8", "replace")
             sent.append(f"{request.method} {request.url} {body}")
+
+    def _note_refusal(self, sent: list[str], response: Any) -> None:
+        if response.status >= 400 and response.url.startswith(self.base):
+            sent.append(f"실패 {response.status} {response.url}")
 
 
 def both(browsers: list[Browser], jobs: list) -> list[tuple]:
@@ -234,8 +252,8 @@ def compare_scene(scene: Scene, pair: tuple, browsers: list[Browser], show: int)
         pair = both(browsers, [(scene, COLLECT, None)])[0]
     left, right = (elements(r, b) for r, b in zip(pair, browsers))
     old, new = pair
-    if old["missing"] or new["missing"]:
-        return False, f"누를 곳이 없음: 옛 화면 {old['missing'] or '있음'} · 새 화면 {new['missing'] or '있음'}", []
+    if old["stuck"] or new["stuck"]:
+        return False, f"누르지 못함: 옛 화면 {old['stuck'] or '눌림'} · 새 화면 {new['stuck'] or '눌림'}", []
     rules, lines = compare_rules(old["seen"]["rules"], new["seen"]["rules"])
     lines = lines[:show]
     lines += [f"보낸 요청 {sign} {x[:200]}" for sign, a, b in (("-", old, new), ("+", new, old)) for x in a["sent"] if x not in b["sent"]]
