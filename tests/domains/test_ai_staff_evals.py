@@ -317,14 +317,15 @@ def test_no_key_is_not_ready_on_the_job_path_too(world, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     _world_turns()
     _settings()
-    run = evals.begin_run(db_session, world.admin, NOW)
+    now = datetime.datetime.now(KST)  # 줄 일은 진짜 시각을 본다 — NOW 는 전체 시험이 길면 15분 넘게 지나 '줄 선 지 오래된 일'이 된다
+    run = evals.begin_run(db_session, world.admin, now)
     db_session.commit()
     assert evals_run.run_eval_job(run["id"]) == {"status": evals.NOT_READY, "code": "no_api_key", "run": run["id"]}
     stored = _results()[0]
     assert stored["status"] == evals.NOT_READY and stored["past"]["done"] == 0 and stored["finished_at"]
     assert _line(brain_spend.EVAL_SPEND_KEY) is None
     admin = db_session.get(User, world.admin_id)  # 줄 일은 끝에 세션을 닫는다(줄 일 꼴) — 사람을 다시 읽는다
-    view = evals_view.eval_view(db_session, viewer_of(admin), now=NOW, erp=False)
+    view = evals_view.eval_view(db_session, viewer_of(admin), now=now, erp=False)
     assert view["last"]["status_label"] == "준비되지 않음" and view["last"]["reason"] == "AI 연결 키 없음"
 
 

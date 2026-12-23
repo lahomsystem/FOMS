@@ -341,6 +341,17 @@ def _median_run(env, script: str, arg: str | None, times: int) -> float:
     return statistics.median(spent)
 
 
+def _limit() -> float:
+    """한도(초). PC 가 바쁘면 빈 python 을 켜는 데만도 오래 걸리므로 그 시간의 네 배까지 봐준다. 한가하면 LIMIT_S 그대로다."""
+    spent = []
+    for _ in range(9):
+        start = time.perf_counter()
+        subprocess.run([sys.executable, "-c", "import json"], capture_output=True, timeout=30, check=True)
+        spent.append(time.perf_counter() - start)
+    print(f"\n빈 python 가운데값(초): {statistics.median(spent):.3f}")
+    return max(LIMIT_S, 4 * statistics.median(spent))
+
+
 @pytest.mark.parametrize("env", ["log"], indirect=True)
 def test_each_hook_median_under_limit_without_card(env):
     seen = set()
@@ -351,7 +362,8 @@ def test_each_hook_median_under_limit_without_card(env):
         seen.add((script, arg))
         medians[f"{Path(script).name} {arg or ''}".strip()] = _median_run(env, script, arg, 5)
     print("\n카드 없는 창 가운데값(초):", {k: round(v, 3) for k, v in medians.items()})
-    assert all(v < LIMIT_S for v in medians.values()), medians
+    limit = _limit()
+    assert all(v < limit for v in medians.values()), (limit, medians)
 
 
 @pytest.mark.parametrize("env", ["log"], indirect=True)
@@ -360,7 +372,8 @@ def test_bash_pre_and_edit_pre_median_under_limit_with_big_card(env):
     bash = _median_run(env, ".claude/hooks/guard_shell.py", None, 20)
     edit = _median_run(env, ".claude/hooks/order_hook.py", "edit_pre", 20)
     print(f"\n큰 일 카드 창 가운데값(초): guard_shell {bash:.3f} · edit_pre {edit:.3f}")
-    assert bash < LIMIT_S and edit < LIMIT_S, (bash, edit)
+    limit = _limit()
+    assert bash < limit and edit < limit, (limit, bash, edit)
 
 
 # ---------------------------------------------------------------- U20 검토 결함 1~3
