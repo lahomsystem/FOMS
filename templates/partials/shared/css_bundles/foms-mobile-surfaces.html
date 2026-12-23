@@ -1,0 +1,30 @@
+{#- 묶음 CSS 목록(정본) — static/css/foundation/foms-mobile-surfaces.css 가 @import 로 부르던 파일들이다.
+    위에서 아래 차례가 곧 CSS 우선순위다. 차례를 바꾸지 않는다. 파일을 더하거나 빼려면 이 목록만 고친다.
+    주소의 버전은 asset_url 이 파일 내용에서 만든다.
+    모바일 v2 셸(layout_head.html 의 shell_variant == 'v2' 문지기)과 협력사 화면이 싣는다. 태블릿 가로 모양은 여기 두지
+    않는다 — 셸과 상관없이 실려야 해서 foms-tablet-bundle.html 로 옮겼다(2026-07-12). -#}
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-shell.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-buttons.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-form-field.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-chip-strip.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-filter-bar.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-queue-card-v2.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-detail-hero.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-detail-extras.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-bottom-nav.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-search-overlay.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-split-view.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-kv-row.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-attach-tabs.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-alpine-toast.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-lightbox.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-swipe-actions.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-a2hs-bar.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-mobile.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-mobile.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-mobile-card.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-control-tower.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-tower-weather.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-camera.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">

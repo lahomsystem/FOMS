@@ -14,7 +14,7 @@
 
    스코프: body.erp-mobile-v2-layout(코호트 게이트) 접두로 특이도(0,2,0)를 확보해
    인라인 <style>의 동일 셀렉터(특이도 0,1,0)를 이긴다. 코호트 OFF/PC/폰 무영향.
-   (로드: foms-tablet-bundle.css @import — 코호트 번들에서만.)
+   (로드: css_bundles/foms-tablet-bundle.html — 코호트 묶음에서만.)
 
    물러남(2026-12-19 §12): 도면 작업실 바깥 칸에 dw-pc-same 표식이 있으면(도면팀 · 관리자 + 스위치 켬)
    이 규칙들은 모두 빠져 PC 상세 그대로 보인다. 앞머리 html:where(:not(:has(.dw-pc-same))) 는 :where 라

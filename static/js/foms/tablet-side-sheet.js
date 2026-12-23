@@ -5,7 +5,7 @@
  * 활성 게이트(SSOT): MQ (min-width: 992px) and (orientation: landscape) and (pointer: coarse)
  *   **AND** CSS 마커 --foms-tablet-ui:ready 존재. 마커는 foms-tablet-side-sheet.css 가
  *   body.erp-mobile-v2-layout 에 정의하며, 이 CSS 는 v2 셸 코호트에서만(layout_head 게이트)
- *   foms-mobile-surfaces.css 번들로 로드된다. 즉 **JS 활성 = CSS 로드 여부에서 파생**(이중
+ *   foms-tablet-bundle 묶음으로 로드된다. 즉 **JS 활성 = CSS 로드 여부에서 파생**(이중
  *   정의 금지, defect 1). 비-v2(legacy/v3) coarse 태블릿에선 마커 부재 → 완전 무동작 →
  *   기존 행 클릭·인라인 편집 동작 그대로 보존(preventDefault·미스타일 시트 덤프 방지).
  *

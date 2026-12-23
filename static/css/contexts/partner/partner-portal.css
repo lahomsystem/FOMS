@@ -307,7 +307,7 @@
   .pp-drawing-gallery .foms-drawing-card-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* 4-1 휴대폰 틀 — 우리 위 줄 · 아래 탭(foms-mobile-surfaces.css)에 협력사 몫만 더한다. 조건은 우리 틀과 같다. */
+/* 4-1 휴대폰 틀 — 우리 위 줄 · 아래 탭(foms-mobile-surfaces 묶음)에 협력사 몫만 더한다. 조건은 우리 틀과 같다. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   /* 알림 칸은 위 줄 오른쪽 칸(우리 알림 자리). 판은 위 줄 아래로 펼친다. */
   .pp-push--m { grid-column: 4; display: flex; justify-content: center; }
@@ -322,7 +322,7 @@
 .pp-sheet__who { margin: 0 0 4px; font-weight: 600; }
 body.pp-sheet-open { overflow: hidden; }
 
-/* 4-2 휴대폰 목록 — 우리 검색 줄 · 칩 줄 · 큐 카드(foms-mobile-surfaces.css). PC 에서는 숨긴다. */
+/* 4-2 휴대폰 목록 — 우리 검색 줄 · 칩 줄 · 큐 카드(foms-mobile-surfaces 묶음). PC 에서는 숨긴다. */
 .pp-mlist { display: none; }
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   .pp-mlist { display: grid; }

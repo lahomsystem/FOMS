@@ -7,7 +7,7 @@
  *   데스크톱 그리드 아래로 누출되면 안 된다.
  *
  * WHY(셸-독립 정본): 원 소유자 foms-shell.css 의 동일 규칙(≥992 hide, foms-shell.css:702-711)은
- *   v2 전용 surfaces 번들(layout_head shell_variant=='v2' 게이트 @import foms-mobile-surfaces.css)
+ *   v2 전용 surfaces 묶음(layout_head shell_variant=='v2' 게이트 안의 css_bundles/foms-mobile-surfaces.html)
  *   로만 로드된다 → v3 셸엔 미로드. 그 결과 v3 계정의 데스크톱·태블릿 가로에서 위 서피스가 전 코호트
  *   대시보드(시공·생산·출고·실측·이력·CS·도면)에서 데스크톱 그리드 아래로 누출됐다(스테이징 실사고 확인).
  *   이 파일은 layout_head <link>로 erp_mobile_v2_enabled(v2∪v3) 게이트 하에 경로 무관 항상 로드되어

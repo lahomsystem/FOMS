@@ -19,9 +19,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <link rel="stylesheet" href="{{ asset_url('css/foundation/style-pro-max.css') }}">
     <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset_url('css/foundation/erp-pro.css') }}">
+    {% include 'partials/shared/css_bundles/erp-pro.html' %}
     {# PARTNER-FOMS 4-1: 우리 휴대폰 틀(위 줄 · 아래 탭 · 카드) — layout_head.html 과 같은 주소 · 핀. 아래 시트는 우리 사유 시트 모양. #}
-    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-mobile-surfaces.css') }}">
+    {% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
     {% block styles %}{% endblock %}{% if false %}{% block mobile_back %}{% endblock %}{% endif %}
     <link rel="stylesheet" href="{{ asset_url('css/contexts/partner/partner-portal.css') }}">

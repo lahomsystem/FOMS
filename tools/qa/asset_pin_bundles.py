@@ -65,7 +65,7 @@ def _write_bundle_partial(tree: Tree, partial: str, parent_static: str, children
             if existing:
                 tree.notes.append("묶음에 새 자식을 맨 끝에 더함(차례를 사람이 볼 것): %s ← %s" % (partial, child))
             order.append(child)
-    lines = ["{#- 묶음 CSS 목록(정본) — static/%s 이 @import 로 부르던 파일들이다." % parent_static,
+    lines = ["{#- 묶음 CSS 목록(정본) — static/%s 가 @import 로 부르던 파일들이다." % parent_static,
              "    위에서 아래 차례가 곧 CSS 우선순위다. 차례를 바꾸지 않는다. 파일을 더하거나 빼려면 이 목록만 고친다.",
              "    주소의 버전은 asset_url 이 파일 내용에서 만든다. -#}"]
     lines += [link_tag(p) for p in order]
@@ -89,7 +89,7 @@ def move_css_bundles(tree: Tree) -> dict[str, str]:
     known = set(parents.values())
     done = {p.relative_to(tree.root).as_posix() for p in bundle_dir.glob("*.html")} if bundle_dir.is_dir() else set()
     for rel in sorted(done - known):
-        m = re.search(r"static/(?P<p>\S+\.css) 이 @import", tree.read(rel) or "")
+        m = re.search(r"static/(?P<p>\S+\.css) 가 @import", tree.read(rel) or "")
         if m:
             parents[m.group("p")] = rel
     return parents

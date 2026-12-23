@@ -17,7 +17,7 @@
 
    스코프: body.erp-mobile-v2-layout(코호트 게이트) + legacy PC 클래스(.erp-pro-*,
    .erp-dashboard-*, #erp-grid 등)로 한정 → 코호트 OFF / PC / 폰 무영향. 인라인 스타일
-   금지, foms 토큰 소비. (로드: foms-mobile-surfaces.css @import — 코호트 번들에서만.) */
+   금지, foms 토큰 소비. (로드: css_bundles/foms-tablet-bundle.html — 코호트 묶음에서만.) */
 
 :root {
   /* iOS/Material HIG 권장 최소 터치 타깃 44px(그리드 행 최소 48px는

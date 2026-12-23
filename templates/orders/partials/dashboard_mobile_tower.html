@@ -2,7 +2,7 @@
    데이터: control_tower (foms.services.orders.dashboard_control_tower), process_steps.
    레이아웃: 월간 현장 달력 → 오늘 요약 → 위험 레이더 → 내것/신규 → (접힘)파이프라인.
    날짜 칸·[오늘 목록] → 그날 현장 시트(/dashboard/field-ops swap). 근거 docs/specs/2026-10-14-mobile-home-month-calendar_SPEC.md
-   CSS: dashboard-control-tower.css — foms-mobile-surfaces.css 번들( fragment swap 시 <link> FOUC 방지). #}
+   CSS: dashboard-control-tower.css — foms-mobile-surfaces 묶음(조각을 갈아 끼울 때 맨 화면이 번쩍이지 않게). #}
 
 {% set ct = control_tower %}
 {% set _stage_mod = {'주문접수':'received','실측':'measure','도면':'drawing','고객컨펌':'confirm','생산':'production','시공':'construction','완료':'completed','CS':'cs','AS처리':'cs'} %}

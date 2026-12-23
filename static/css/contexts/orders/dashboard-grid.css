@@ -1495,8 +1495,8 @@
     }
 
     /* 모바일 v2 대시보드 바디 + FAB — 광폭(≥992 landscape/fine/none) 숨김: 셸-독립 정본(2026-07-13).
-       원 소유자 foms-shell.css(≥992 hide)는 v2 전용 surfaces 번들(layout_head shell_variant=='v2'
-       게이트 @import)이라 v3 셸엔 미로드 → v3 데스크톱·태블릿 가로에서 주문 컨트롤 타워
+       원 소유자 foms-shell.css(≥992 hide)는 v2 전용 surfaces 묶음(layout_head shell_variant=='v2'
+       게이트)이라 v3 셸엔 미로드 → v3 데스크톱·태블릿 가로에서 주문 컨트롤 타워
        (.foms-mobile-v2-dashboard)와 생성 FAB(.foms-shell-fab; 타워 섹션의 형제 노드)가
        데스크톱 그리드 아래로 누출됐다. 이 파일은 dashboard_styles.html <link>로 /erp/dashboard 에서
        셸 무관 항상 로드(v2∪v3∪legacy)되므로 주문 대시보드의 셸-독립 정본이다.

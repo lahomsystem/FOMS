@@ -1,0 +1,16 @@
+{#- 묶음 CSS 목록(정본) — static/css/foundation/foms-tablet-bundle.css 가 @import 로 부르던 파일들이다.
+    위에서 아래 차례가 곧 CSS 우선순위다. 차례를 바꾸지 않는다. 파일을 더하거나 빼려면 이 목록만 고친다.
+    주소의 버전은 asset_url 이 파일 내용에서 만든다.
+    셸 종류와 상관없이 erp_mobile_v2_enabled 이면 싣는다(layout_head.html — 2026-07-12 v3 셸에서 태블릿 모양이 빠졌던
+    일을 막으려고 모바일 묶음과 갈랐다). 태블릿 UI 표식(--foms-tablet-ui: ready)은 foms-tablet-side-sheet.css 한 곳에만
+    둔다. 이 묶음이 그 파일을 싣는 것이 곧 표식을 켜는 것이다. -#}
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-landscape.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-side-sheet.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-measurement.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-production-kanban.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-completion-grid.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-drawing-gallery.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-drawing-detail.css') }}">{# 도면 작업실 상세(workbench_detail_body) 태블릿 가로 보정 #}
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-rail.css') }}">{# 태블릿 가로 메뉴 레일 — /erp 모든 화면 왼쪽 72px #}
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-as-compare.css') }}">{# AS 전/후 대조 — 태블릿 가로에서 AS 데스크톱 표를 대신한다 #}
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-construction.css') }}">

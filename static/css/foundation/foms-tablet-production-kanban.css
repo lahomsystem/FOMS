@@ -8,7 +8,7 @@
         첫 화면 PC 둘째 줄 메뉴(home_pc_subnav.html)에도 걸릴 수 있어 남긴다(터치 가로 + PC 보기일 때).
 
    적용 조건: body.erp-mobile-v2-layout + @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)
-   = 진짜 터치 태블릿 가로. 로드: foms-tablet-bundle.css @import. */
+   = 진짜 터치 태블릿 가로. 로드: css_bundles/foms-tablet-bundle.html. */
 
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
 

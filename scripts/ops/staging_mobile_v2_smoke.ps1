@@ -18,7 +18,7 @@ Write-Host "BaseUrl: $BaseUrl"
 Write-Host "Root: $root"
 
 $assets = @(
-    "/static/css/foundation/foms-mobile-surfaces.css",
+    "/static/css/components/foms-bottom-nav.css",
     "/static/css/foundation/foms-shell.css",
     "/static/js/foms/mobile-queue-scroll.js",
     "/static/js/foms/wizard-attachments.js"

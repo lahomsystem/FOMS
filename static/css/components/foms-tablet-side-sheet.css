@@ -9,15 +9,15 @@
  * (foms-split-view.css 의 orientation:portrait 금지 가드와 무관 — 신규 표시 opt-in 파일,
  * W5 전례에 따라 별도 파일에서 표시 용도로만 사용.)
  *
- * 로드 배선은 W9 소유(foms-mobile-surfaces.css @import + 부모 ?v 체인 범프). 이 파일은
+ * 싣는 곳은 templates/partials/shared/css_bundles/foms-tablet-bundle.html 이다. 이 파일은
  * 스타일 정의만 제공한다. foms 토큰(foms-tokens.css)만 사용.
  */
 
 /* 태블릿 UI 게이트 마커(SSOT) — 태블릿 JS 3종(side-sheet·measurement·kanban)의 활성 조건.
- * 이 CSS(및 형제 태블릿 CSS)는 foms-mobile-surfaces.css 번들로 v2 셸 코호트에서만 로드되므로,
+ * 이 CSS(및 형제 태블릿 CSS)는 foms-tablet-bundle 묶음으로 v2 셸 코호트에서만 로드되므로,
  * 이 마커의 존재 = 태블릿 UI CSS 로드됨 = JS가 활성화돼도 되는 지점. JS는 getComputedStyle로
  * 이 값을 읽어 MQ 매치와 AND 결합한다(defect 1 — JS 게이트를 CSS 로드 여부에서 파생, 이중
- * 정의 금지). 번들은 원자적 로드라 마커를 시트 CSS 한 곳에 정의하면 3종 JS 모두 커버. */
+ * 정의 금지). 묶음의 CSS 는 모두 스크립트보다 먼저 실리므로 마커를 시트 CSS 한 곳에 정의하면 3종 JS 모두 커버. */
 body.erp-mobile-v2-layout {
   --foms-tablet-ui: ready;
 }

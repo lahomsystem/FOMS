@@ -18,7 +18,7 @@
    = 진짜 터치 태블릿 가로. fine(노트북) 제외 = pointer:coarse 필수. 세로=모바일 셸이므로
    이 파일은 orientation:portrait 토큰을 쓰지 않는다(landscape 전용, split-view 가드 정합).
 
-   로드: foms-tablet-bundle.css @import(셸-독립 번들, 코호트 공통 로드). PC/폰 무영향.
+   로드: css_bundles/foms-tablet-bundle.html(셸-독립 묶음, 코호트 공통 로드). PC/폰 무영향.
 
    ============================================================================
    배타표 (blank 금지) — 완료 대시보드의 표시 영역 배타. 어떤 조합도 두 영역 전부 은닉 없음:

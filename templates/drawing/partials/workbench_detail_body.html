@@ -1622,7 +1622,7 @@
 
           <div class="fw-semibold mb-2" id="dw-current-version"><i class="fas fa-file-lines text-primary"></i> 현재 버전</div>
           {%- if sheet_factory %}
-          <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/sheet-factory.css') }}">
+          {% include 'partials/shared/css_bundles/sheet-factory.html' %}
           {%- endif %}
           {% if drawing_files %}
           <div class="small text-muted mb-1">최신 전달본(번호순)
@@ -1962,7 +1962,7 @@
         {#- 보낼 장마다 공장 같이 고르기(사장님 12-22 "바로 반영 창에서만 같이 고르게") — 모양은 공장 칸 그대로 -#}
         {%- if hotfix_factory_pick %}
         {%- if not sheet_factory %}
-        <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/sheet-factory.css') }}">
+        {% include 'partials/shared/css_bundles/sheet-factory.html' %}
         {%- endif %}
         <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/hotfix-factory-pick.css') }}">
         <script src="{{ asset_url('js/drawing/hotfix-factory-pick.js') }}" defer></script>

@@ -1,6 +1,6 @@
 /* PC 출고 탭 세부 창(서랍) — static/js/shipment/pc-ship-sheet.js (설계서 2026-11-23-pc-shipment-card-table §4.2).
    PC(마우스) 문지기 안에만 둔다 — 태블릿은 foms-tablet-side-sheet.css · foms-tablet-landscape.css 가 맡는다.
-   서랍 본문(.foms-ship-sheet__*) 모양은 foms-tablet-bundle.css 가 erp_mobile_v2_enabled 일 때만 실려
+   서랍 본문(.foms-ship-sheet__*) 모양은 foms-tablet-bundle 묶음이 erp_mobile_v2_enabled 일 때만 실려
    PC 에서 늘 있다고 볼 수 없어 서랍 안 범위로 다시 둔다. PC 는 80% 배율로 보므로 글자 13px · 단추 36px 아래로 줄이지 않는다. */
 
 @media (min-width: 992px) and (pointer: fine) {

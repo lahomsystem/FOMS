@@ -13,7 +13,7 @@
    이 파일은 세로 방향 미디어 특성을 쓰지 않는다(landscape 전용, foms-split-view.css
    세로 금지 가드·foms-tablet-production-kanban.css 규율과 정합).
 
-   로드: foms-tablet-bundle.css @import (코호트 게이트 <link> 경유). 코호트 번들에서만
+   로드: css_bundles/foms-tablet-bundle.html (코호트 게이트 안에서). 코호트 묶음에서만
    로드되므로 PC/폰 무영향.
 
    ============================================================================
@@ -64,7 +64,7 @@
      필터바) 은닉 — 목업 07: 상단 없음(pcbar 는 중앙 뷰어 소유). 워크모드가 페이지 전체를
      소유한다. legacy 작업 큐 은닉/워크모드 표시(위 배타 블록)와 동일 게이트라 blank 없음.
      .erp-construction-dashboard 페이지 스코프로 orders(.erp-dashboard-orders)·타 페이지
-     무영향(이 파일은 foms-tablet-bundle.css 로 전역 로드되므로 스코프 필수).
+     무영향(이 파일은 foms-tablet-bundle 묶음으로 모든 화면에 실리므로 스코프 필수).
      .foms-shell-desktop-only 은닉은 desktop 강제 해치(foms-shell.css !important)에 양보한다. --- */
   body.erp-mobile-v2-layout .erp-construction-dashboard .foms-shell-desktop-only,
   body.erp-mobile-v2-layout .erp-construction-dashboard .erp-pro-card--process-map {

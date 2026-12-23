@@ -13,7 +13,7 @@
    이 파일은 orientation:portrait 토큰을 쓰지 않는다(landscape 전용, foms-split-view.css
    portrait 금지 가드와 정합).
 
-   로드: foms-tablet-bundle.css @import(W16 셸-독립 번들, 코호트 공통). PC/폰 무영향.
+   로드: css_bundles/foms-tablet-bundle.html(셸-독립 묶음, 코호트 공통). PC/폰 무영향.
 
    ============================================================================
    배타표 (blank 금지) — 도면 작업 큐 영역의 배타. 어떤 조합도 두 영역 전부 은닉 없음:
