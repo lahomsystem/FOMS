@@ -18,6 +18,7 @@ Contract: each listed file is either **keep** in place, **move** (not applied in
 | `layout-head-init.js` | keep | Socket.IO loader init + ERP notification socket refresh hooks from `layout_head.html`. Cross-context runtime primitive. |
 | `layout-scripts-chat.js` | keep | Global notification badge/panel + personal briefing board extracted from `layout_scripts.html` (2026-07). Single badge fetch SSOT. |
 | `layout-scripts-core.js` | keep | Global immersive image viewer + stable `/api/files/view/` routing extracted from `layout_scripts.html` (2026-07). |
+| `save-image.js` | keep | Shared canvas-to-PNG save for shipment, measurement and regional shipping image export; hands the PNG to the server when the tablet app is older than 0.4.3. |
 | `script.js` | keep | Legacy shared runtime bootstrap hooks still referenced by templates. |
 | `upload-progress.js` | keep | Shared upload progress UI for file flows. |
 

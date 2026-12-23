@@ -30,6 +30,7 @@ EXEMPT = {
     "static/js/orders/estimate-preview.js": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
     "static/js/shipment/orderer-logos.js": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
     "static/js/runtime/erp-shell.js": "검색 폼 값을 주소 뒤에 붙일 뿐 파일을 보내지 않는다",
+    "static/js/runtime/save-image.js": "화면을 갈무리한 PNG 한 장을 10분 맡겼다 그대로 내려받는다(줄이면 저장한 그림이 흐려진다, 서버도 PNG 만 받는다)",
     "static/js/runtime/upload-progress.js": "줄이기를 맡은 공용 스크립트 자신이다(화면 시험마다 함께 싣는다)",
     "static/js/partner/partner-upload-shrink.js": "협력사 화면의 줄이기 스크립트 자신이다(협력사 화면 시험에 함께 싣는다)",
 }

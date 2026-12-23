@@ -92,6 +92,8 @@ _PTC_RUNTIME_JS_ALLOWLIST: frozenset[str] = frozenset(
         "layout-head-init.js",
         "layout-scripts-chat.js",
         "layout-scripts-core.js",
+        # 출고 · 실측 · 지방 상차 [이미지 저장]이 함께 쓴다(태블릿 기존 앱은 서버에 잠깐 맡겼다 받는다).
+        "save-image.js",
         "script.js",
         "upload-progress.js",
     }
