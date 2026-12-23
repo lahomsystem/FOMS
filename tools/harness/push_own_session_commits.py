@@ -182,7 +182,7 @@ def _push_on_latest(project_root: str, wt: str) -> int:
             "rebase", "origin/deploy", check=False,
         )
         if rebase.returncode != 0:
-            print(f"그 사이 올라온 deploy 와 부딪힙니다.\n{rebase.stderr}", file=sys.stderr)
+            print(f"그 사이 올라온 deploy 위로 옮기지 못했습니다.\n{rebase.stdout}{rebase.stderr}", file=sys.stderr)
             return 3
         before = _run(wt, "git", "rev-parse", "origin/deploy", check=False).stdout.strip()  # 올리기 앞의 원격 커밋
         after = _run(wt, "git", "rev-parse", "HEAD", check=False).stdout.strip()

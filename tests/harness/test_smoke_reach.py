@@ -376,3 +376,24 @@ def test_the_text_before_a_change_comes_from_git():
 
 def test_tests_that_scan_through_a_helper_always_run():
     assert sel.REPO_SCAN.search("from tests.support.source_scan_helpers import repo_pin_scan_sources")
+
+
+# --- 폴더 이름 없이 부르는 도구 · 조각으로 적은 준비물 폴더 ---------------------------------------------
+@pytest.mark.parametrize("changed, line", [
+    ("tools/harness/paths.py", "from paths import root"),
+    (".claude/hooks/orderkeep/edits.py", "import edits"),
+])
+def test_a_tool_called_without_its_folder_name_finds_its_test(tmp_path, changed, line):
+    files = {changed: "", "tests/domains/test_tool.py": f"def test_x():\n    {line}\n", "tests/domains/test_other.py": "paths = edits = 1\n"}
+    assert reach(tmp_path, changed, files)[0] == {"tests/domains/test_tool.py"}
+
+
+def test_a_note_that_only_tests_read_is_not_a_document(tmp_path):
+    changed = "tests/harness/fixtures/replay/report_one.md"
+    files = {
+        changed: "글",
+        "tests/harness/replay_support.py": 'FIX = HERE / "fixtures" / "replay"\n',
+        "tests/harness/test_replay_b.py": "import replay_support\n",
+        "tests/domains/test_other.py": "x = 1\n",
+    }
+    assert reach(tmp_path, changed, files)[0] == {"tests/harness/test_replay_b.py"}

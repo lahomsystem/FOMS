@@ -330,6 +330,8 @@ class Picker:
             self.add(set(self.pool.under(folder)) - self.pool.visual_tool_tests(), f"{conftest} 폴더 전부")
         if not self.named and p.startswith(VISUAL_DIR):
             self.add(self.pool.screen_tests(), "화면 그림 기준이 바뀜")
+        if not self.named and "/fixtures/" in p:  # 준비물 폴더는 `HERE / "fixtures" / "이름"` 처럼 조각으로 적는다
+            self.add(self.pool.mentioning_name(f'"{Path(p).parent.name}"'), f"{p} 의 폴더 이름이 나옴")
         if not self.named:
             self.add(self.pool.naming_folder(p), f"{p} 의 폴더 경로가 나옴")
         if not self.named:

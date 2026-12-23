@@ -9,7 +9,7 @@
      the rule tests about code, the app import and ruff (docs/specs/2026-12-23-push-faster-2_SPEC.md 3.3).
   2. App import, design SSOT lint, ruff (same command as CI). Stops here when one fails.
   3. pytest on the files that tools/harness/smoke_select.py picks for the changed files. When a file
-     that reaches every screen changed (models.py, app.py, uv.lock, foms/platform ...), it picks
+     that reaches every screen changed (models.py, app.py, uv.lock ...), it picks
      all app tests. The list is computed each run, never curated by hand.
   Runs the old whole-suite commands only with -Full, -Visual, or when git or the picker fails.
   Does NOT run on git push automatically: tools/harness/deploy_push.py runs it, or run it by hand.

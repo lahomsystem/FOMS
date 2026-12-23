@@ -54,6 +54,7 @@ URL_ANYTHING = r"(?:\$?\{[^{}]*\}|[^/\"'`\s?{}]+)"
 URL_END = r"(?=[\"'`?#\s\\]|$)"
 
 VISUAL_DIR = "tests/visual/"
+BARE_IMPORT_TOPS = {"tools", "scripts", ".claude"}
 # 시안 비교 도구(tools/qa)를 시험하는 파일은 이 줄로 가린다.
 QA_TOOL_IMPORT = re.compile(r"^(?:from|import) tools\.qa\b", re.MULTILINE)
 HELPER_EXTS = {".py", ".js", ".mjs", ".json"}
@@ -87,9 +88,12 @@ def naming_module(rel: str, texts: Mapping[str, str], among: Iterable[str]) -> s
     file_name = None if everyday else re.compile(rf"(?<![\w-]){re.escape(stem)}\.py\b")
     dotted = re.compile(r"\b" + r"\.".join(map(re.escape, parent)) + r"\b")
     folder = "/".join(parent)
+    # 도구 · 훅은 폴더 이름 없이 부른다(`import edits` · `from paths import x`)
+    bare = re.compile(rf"^[ \t]*(?:from {re.escape(stem)} import|import {re.escape(stem)})\b", re.MULTILINE)
+    bare_import = bare if parent[0] in BARE_IMPORT_TOPS else None
     return {
         r for r in hits
-        if folder in texts[r] or dotted.search(texts[r]) or (r.rpartition("/")[0] == folder and RELATIVE_IMPORT.search(texts[r]))
+        if (bare_import and bare_import.search(texts[r])) or folder in texts[r] or dotted.search(texts[r]) or (r.rpartition("/")[0] == folder and RELATIVE_IMPORT.search(texts[r]))
         or (file_name and file_name.search(texts[r]))
     }
 

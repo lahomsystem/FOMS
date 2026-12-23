@@ -38,8 +38,8 @@ def is_docs_only(paths: list[str]) -> bool:
 
 
 def is_doc_path(path: str) -> bool:
-    """문서로 보는 파일 — .md 이거나 docs/ 아래(시안 html 따위). 앱이 읽는 목록은 뺀다."""
-    return path.endswith(".md") or (path.startswith("docs/") and not APP_LISTS.match(path))
+    """문서로 보는 파일 — .md 이거나 docs/ 아래(시안 html 따위). 앱이 읽는 목록과 시험이 읽는 tests/ 의 글은 뺀다."""
+    return (path.endswith(".md") and not path.startswith("tests/")) or (path.startswith("docs/") and not APP_LISTS.match(path))
 
 
 def doc_needles(path: str) -> list[str]:
