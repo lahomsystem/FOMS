@@ -141,12 +141,14 @@ def test_separate_as_counts_as_sep_not_ship(revisit_env):
 
 
 def test_as_rows_reach_recent_and_later_panes(revisit_env):
-    """사장님 2026-12-22 시안 ②: AS 줄은 지난 7일 장 · 그 뒤 장에도 선다. 지난 출고일(7일 넘음)에는 안 선다. 재시공도 같다(12-21 "다 넣는데")."""
-    recent = _order(7100, status="AS_RECEIVED", stage="COMPLETED", construction=[TODAY.isoformat()])
+    """사장님 2026-12-22 시안 ②: AS 줄은 지난 7일 장 · 그 뒤 장에도 선다. 지난 출고일(7일 넘음)에는 안 선다. 재시공도 같다(12-21 "다 넣는데").
+    지난 7일 장에는 AS 방문 줄만 — 이미 시공한 날은 뺀다(사장님 2026-12-23 "지난 7일 장에서 빼기")."""
+    recent = _order(7100, status="AS_RECEIVED", stage="COMPLETED", as_visits=[TODAY.isoformat()])
+    built = _order(7101, status="AS_RECEIVED", stage="COMPLETED", construction=[TODAY.isoformat()])
     far = _order(7102, status="AS_RECEIVED", stage="COMPLETED", construction=["2027-03-01"])
     old = _order(7103, status="AS_RECEIVED", stage="COMPLETED", construction=["2026-12-01"])
     late_remake = _order(7104, status="ORDER_RECEIVED", stage="COMPLETED", visits=["2027-03-01"], remake=_remake_sd())
-    days = production_home_days([], TODAY, KEY, revisit_rows=_rows([recent, far, old, late_remake]))
+    days = production_home_days([], TODAY, KEY, revisit_rows=_rows([recent, built, far, old, late_remake]))
     panes = {b["key"]: b for b in days["panes"]}
     assert [r["id"] for r in panes["recent"]["as_rows"]] == [7100]
     assert [r["id"] for r in panes["later"]["as_rows"]] == [7102]
@@ -304,6 +306,35 @@ def test_blank_stage_as_order_is_candidate(app):
         assert plain.id not in ids
 
 
+def _again(oid: int, *, construction, as_visits=(), workers=()) -> Order:
+    """시공을 못 마치고 AS 를 접수한 뒤 다시 가는 주문(운영 #6033 꼴) — 접수일은 12-16."""
+    order = _order(oid, status="AS_RECEIVED", stage="COMPLETED", construction=construction, as_visits=as_visits)
+    order.structured_data["as_lifecycle"] = {"current_cycle_id": "a1", "cycles": [
+        {"cycle_id": "a1", "received_date": "2026-12-16", "transitions": [{"to": "RECEIVED"}]}]}
+    order.structured_data["shipment"]["construction_workers"] = list(workers)
+    return order
+
+
+def test_as_again_day_is_one_as_row_with_worker(revisit_env):
+    """AS 로 다시 나가는 날은 'AS 1' 한 줄이고, 배정된 기사를 적는다(사장님 2026-12-23 "as 섹션에는 배정 된 기사도 표기 해 줘")."""
+    rows = _rows([_again(6033, construction=["2026-12-15", KEY], as_visits=[KEY], workers=["가짜기사"])])
+    assert [(r["build_day"], r["as_visit"], r["as_workers"]) for r in rows] == [(DAY, True, ["가짜기사"])]
+    pane = _pane(_days(_plain_rows(), rows))
+    assert pane["ship_head"] == "출고 15 · AS 1 · 별도 1" and len(pane["as_rows"]) == 1
+
+
+def test_as_worker_line_shows_name_or_unset(app, revisit_env):
+    from flask import render_template_string
+
+    tpl = ("{% from 'production/partials/home_date_macros.html' import fph_rvby %}{{ fph_rvby(r) }}")
+    with app.test_request_context():
+        def html(**row):
+            return render_template_string(tpl, r=row)
+        assert "AS 기사" in html(home_view="asvisit", as_workers=["가짜기사"]) and "가짜기사" in html(home_view="asvisit", as_workers=["가짜기사"])
+        assert "AS 기사 미정" in html(home_view="asvisit", as_workers=[])
+        assert html(home_view="remake") == ""
+
+
 def test_day_counts_equal_shipment_tab(revisit_env):
     """날마다 출고 탭 집계(날짜 단추 숫자)와 생산 재시공 · AS 줄 수가 같다 — "생산 출고 탭 건수가 차이가 나"."""
     from foms.services.shipment_read_model import compute_shipment_panel_aggregates
@@ -315,6 +346,8 @@ def test_day_counts_equal_shipment_tab(revisit_env):
         _order(3, status="AS_RECEIVED", stage="COMPLETED", visits=[d[2]], as_visits=[d[2], d[5]], installers=False, remake=_remake_sd()),
         _order(4, status="AS_RECEIVED", stage="COMPLETED", as_visits=[d[0]]),
         _order(5, status="AS_RECEIVED", stage="COMPLETED", construction=[d[3]], installers=False),
+        _again(6, construction=[d[1]], as_visits=[d[1]]),
+        _again(7, construction=[d[2]]),  # 방문일 없이 시공일로만 잡은 날
     ]
     agg = compute_shipment_panel_aggregates(orders, TODAY, TODAY + datetime.timedelta(days=5), {}, separate_map={})
     ship: dict[str, int] = {}

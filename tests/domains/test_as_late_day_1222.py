@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.construction.as_late_day import is_as_day_after_construction
+from foms.services.orders.as_late_day import is_as_day_after_construction
 from models import OrderAttachment
 from tests.domains.test_as_cancel import _log, _order, _register, _reload
 from tests.domains.test_as_cancel import _login as _plain_login

@@ -21,7 +21,7 @@ import re
 from typing import Any, Iterable, Optional
 
 from foms.services.erp_template_filters import strip_product_w_filter
-from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
+from foms.services.orders.schedule_row_kind import row_as_keeps_units, row_as_visit_too, row_is_as
 from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
 from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
@@ -137,8 +137,8 @@ def row_address(order: Any) -> str:
 
 
 def _our_units(order: Any, is_as: bool, view: Any) -> float:
-    """묶음 자수에 넣을 우리 자수 — AS 0, 별도 줄 0, 같이 든 주문은 별도 몫을 뺀 자수(하루치 출고표와 같은 셈)."""
-    if is_as:
+    """묶음 자수에 넣을 우리 자수 — AS 0(AS 로 다시 나가는 시공 줄은 셈), 별도 줄 0, 같이 든 주문은 별도 몫을 뺀 자수(하루치 출고표와 같은 셈)."""
+    if is_as and not row_as_keeps_units(order):
         return 0.0
     units = float(visible_spec_units(order) or 0.0)
     if view is None:

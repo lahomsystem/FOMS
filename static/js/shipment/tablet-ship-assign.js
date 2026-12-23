@@ -83,12 +83,11 @@
       return '<span class="foms-tablet-shipgrid__who" data-ship-color="' + esc(p.color_index) + '">' + esc(n) + more + '</span>';
     }).join('');
   }
-  // 사람별 건수 · 자수를 고친다. 자수 = 줄 자수 ÷ 그 줄 우리 사람 수(D25 — 별도 이름은 건수만), AS 줄은 건수만.
+  // 사람별 건수 · 자수를 고친다. 자수 = 줄 자수 ÷ 그 줄 우리 사람 수(D25 — 별도 이름은 건수만), AS 줄은 줄 자수가 0 이라 건수만(AS 로 다시 나가는 시공은 자수도).
   function applyCounts(btn, before, after) {
     var units = parseFloat(btn.getAttribute('data-units') || '0') || 0;
-    var isAs = btn.getAttribute('data-is-as') === '1';
     function bump(list, sign) {
-      var share = isAs || !list.length ? 0 : units / Math.max(1, list.filter(function (n) { return !ensurePerson(n).sep; }).length);
+      var share = !list.length ? 0 : units / Math.max(1, list.filter(function (n) { return !ensurePerson(n).sep; }).length);
       list.forEach(function (n) {
         var p = ensurePerson(n);
         p.count = Math.max(0, p.count + sign);

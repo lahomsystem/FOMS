@@ -8,6 +8,8 @@
   협력사)에 단계 목록만 넓혔다. 재시공 · AS 모두 지난 7일부터 그 뒤까지 읽는다(사장님 "다 넣는데 · 다른날도 다" — 12-22).
 - :func:`build_revisit_rows` — 이미 읽은 주문에서 줄 만들기(쿼리 0). 출고 탭(``shipment_read_model.compute_shipment_panel_aggregates``)과
   같은 판정: 재시공 = 스위치가 켜졌고 그날이 재방문일 · AS = AS 상태 주문이 ``as_hides_main_flow`` 가 아니고 그날 시공일 줄이 있음.
+  시공을 마친 뒤 AS 로 다시 가는 날은 AS 방문 줄이다(2026-12-23). 지난 7일 장에는 AS 방문 줄만 세운다 — 이미 시공한 날을 AS 로
+  또 세우지 않는다(사장님 2026-12-23 "지난 7일 장에서 빼기").
   생산 단계 주문의 시공일은 이미 생산 줄이라 AS 묶음에서 뺀다. 같은 날 같은 주문이 이미 장에 서 있으면(생산 줄 · 알림 줄) 장을 놓는
   ``production_home_days`` 가 한 번만 세려고 뺀다.
 - 도면(사장님 2026-12-21 "재시공 및 as는 각 각 재시공, as 도면이 따로 들어가야 돼 · 재시공은 도면을 수정 해야 되는게 있고, 수정 필요 없는게 있어"):
@@ -17,6 +19,7 @@
   사무실 AS 도면 첨부는 AS 줄이 있을 때만 한 번에 읽는다(쿼리 +1, 없으면 0).
 - AS 줄마다 ``as_done``(생산 탭 [AS 생산 완료] — :mod:`foms.services.production.as_production_done`, 2026-12-22 사장님 "AS도 생산에서
   만들거나 자재를 챙겨야 되니깐 완료 버튼 하나는 만들어"). 아직이면 None.
+- AS 줄마다 ``as_workers``(배정된 AS 기사 — 사장님 2026-12-23 "as 섹션에는 배정 된 기사도 표기 해 줘"). 비면 화면이 '미정'.
 - AS 가 별도 시공(출고 설정의 별도 상자)이면 출고 건수가 아니라 '별도'로 센다(출고 탭도 별도 시공 묶음 줄 수로 센다) — 줄 ``sep_count`` 켬.
 """
 from __future__ import annotations
@@ -28,6 +31,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 
 from foms.services.construction.as_visit_drawings import as_drawing_items, office_as_drawings
+from foms.services.construction.as_board import as_worker_names
 from foms.services.construction_read_model import CONSTRUCTION_ALL_STAGE_CODES
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders import remake_state as rs
@@ -178,6 +182,7 @@ def _as_row(order: Order, day: datetime.date, today: datetime.date, lang: str = 
     row = _base(order, day, today, AS_VIEW, label,
                 _line_bits(as_factory_text(sd)) or [{"t": t("AS 내용 없음", lang), "raw": False}])
     row["dw"] = as_drawing(sd, None)  # 사무실 AS 도면은 read_revisit_rows 가 한 번에 읽어 다시 채운다
+    row["as_workers"] = as_worker_names(sd)
     row["as_done"] = as_production_state(sd)  # [AS 생산 완료] 칸(2026-12-22) — 이 회차 · 접수 건에 누가 · 언제 눌렀나(쿼리 0)
     return row
 
@@ -215,8 +220,8 @@ def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map
         stage = str(order.erp_stage_code or "").strip()
         if is_as_status(order) and stage not in _PRODUCTION_STAGES and stage.upper() not in _PRODUCTION_STAGES:  # 생산 단계 시공일은 생산 줄
             for day in sorted(set(filter(None, map(_day, extract_all_construction_dates(order))))):
-                if not _in_panes(day, today):
-                    continue
+                if not _in_panes(day, today) or day in as_days or pane_key(day, today) == PANE_RECENT:
+                    continue  # 이미 AS 방문 줄로 섰거나, 이미 시공한 지난 7일
                 if sep_map is None:
                     sep_map = current_sep_map()
                 row = _as_row(order, day, today, lang)

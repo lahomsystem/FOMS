@@ -53,7 +53,7 @@ from foms.services.orders.as_assignees import (
     OPENED_BY_NAME_KEY, VIA_REGISTER, append_assignee, seal_assignees,
 )
 from foms.services.orders.as_cycle_status import (
-    AS_COMPLETED, AS_IN_PROGRESS, AS_NONE, AS_RECEIVED, cycle_status,
+    AS_COMPLETED, AS_IN_PROGRESS, AS_NONE, AS_RECEIVED, current_cycle, cycle_status,
 )
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, clean_names, pop_item_workers
 from foms.services.shipment.main_installers import WROTE_MAIN_KEY, remember_main
@@ -112,21 +112,6 @@ def _lifecycle(sd: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(lifecycle.get("cycles"), list):
         lifecycle["cycles"] = []
     return lifecycle
-
-
-def current_cycle(sd: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """``current_cycle_id`` 가 가리키는 현재 cycle dict(없으면 None)."""
-    lifecycle = sd.get("as_lifecycle")
-    if not isinstance(lifecycle, dict):
-        return None
-    current_id = lifecycle.get("current_cycle_id")
-    cycles = lifecycle.get("cycles")
-    if not current_id or not isinstance(cycles, list):
-        return None
-    return next(
-        (c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == current_id),
-        None,
-    )
 
 
 def _append_transition(

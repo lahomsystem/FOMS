@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime
 import logging
 
+from foms.services.orders.as_late_day import split_late_as_days
 from foms.services.orders.schedule_row_kind import (
     SHIPMENT_OPEN_STAGE_CODES,
     as_hides_main_flow,
@@ -32,6 +33,16 @@ from foms.services.shipment_dashboard_helpers import (
 logger = logging.getLogger(__name__)
 
 
+def shipment_kind_days(order, cons, visits):
+    """출고 화면의 (시공일, AS 방문일) — 시공을 마친 뒤 AS 로 다시 가는 시공일은 AS 방문일로 옮긴다(사장님 2026-12-23).
+
+    영업/택배 전달 건은 AS 줄로 안 뜨므로 옮기지 않는다. 날짜 단추 · 표 줄 종류가 같이 쓴다.
+    """
+    if is_sales_delivery_order(order):
+        return set(cons), set(visits)
+    return split_late_as_days(order, cons, visits, SHIPMENT_OPEN_STAGE_CODES)
+
+
 def as_row_days(order, panel_days):
     """이 주문이 출고 표에 AS 줄로 그려지는 날(패널 창 안) — 날짜 단추 'AS n' · 생산 첫 화면 'AS' 묶음 방문 줄(revisit_rows)이 같이 쓴다.
 
@@ -43,6 +54,7 @@ def as_row_days(order, panel_days):
     if is_sales_delivery_order(order):
         return []  # 영업/택배 전달 건은 출고 표에 AS 줄로 안 뜬다(사장님 2026-12-16) — 날짜 단추 수도 같이 뺀다
     visits = {str(d) for d in extract_as_visit_dates(order)} & panel_days
+    cons, visits = shipment_kind_days(order, cons, visits)
     return [day for day in cons | visits
             if row_kind(order, on_construction_date=day in cons, on_as_visit_date=day in visits,
                         stages=SHIPMENT_OPEN_STAGE_CODES).is_as]
@@ -88,6 +100,8 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
         # 그날 별도 시공 판정(쿼리 0 — 이미 읽은 칸만). 별도 줄은 건수 · 자수 · 인원 밖, 같이 든 주문은 별도 품목 자수를 뺀다.
         views = {}
         cons_days = set(extract_all_construction_dates(order))
+        # AS 로 다시 가는 날은 'AS n' 으로만 센다(위 as_row_days). 인원 · 자수는 아래 반복에서 그대로 뺀다 — 그날 일을 더 받지 않게.
+        as_again = cons_days - shipment_kind_days(order, cons_days, ())[0]
         # 재시공 재방문 날도 그날 표에 시공 줄로 뜨니 건수에 센다(스위치 꺼지면 빈 집합 = 지금과 같음). 시공일과 겹치면 한 번만.
         for date_value in cons_days | remake_visit_dates(order):
             try:
@@ -103,6 +117,8 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
                 cc[key] = cc.get(key, 0) + 1
                 continue
             view = views[key] = _separate_view(order, key, separate_map)
+            if date_value in as_again:
+                continue
             if view is not None and not view.counted:
                 sc[key] = sc.get(key, 0) + 1
                 continue

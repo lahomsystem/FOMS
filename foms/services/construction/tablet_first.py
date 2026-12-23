@@ -58,6 +58,7 @@ from foms.services.construction.tablet_first_cells import (  # noqa: F401 — �
     production_progress,
 )
 from foms.services.partners.schedule_request import REQUEST_DATE_EXPR, partner_request_on
+from foms.services.orders.as_late_day import split_late_as_days
 from foms.services.orders.remake_state import enabled as remake_enabled
 from foms.services.orders.item_construction_view import done_item_uids
 from foms.services.orders.structured_item_uid import item_uid_of
@@ -132,7 +133,7 @@ class _DayRow:
     """그날 하나의 줄 — ORM 주문을 감싸 그날 품목 · 줄 종류를 따로 든다(ORM 객체에 속성을 붙이지 않는다)."""
 
     __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too", "schedule_row_day",
-                 "is_wish")
+                 "is_wish", "has_cons")
 
     def __init__(self, order: Any, day: str, *, has_cons: bool = True, has_as: bool = False, is_wish: bool = False) -> None:
         self.order = order
@@ -140,8 +141,11 @@ class _DayRow:
         self.day = self.schedule_row_day = day  # 본 시공자 이름도 그날로 고른다(schedule_row_kind.ROW_DAY_ATTR)
         self.shipment_visible_items = visible_items_for_dates(order, target_date=day)
         # 짝이 맞은 시공 줄이 있으면 시공 줄(같은 날 AS 방문 줄도 있으면 "AS 방문도"), AS 방문 줄만이면 AS 줄.
-        self.schedule_row_is_as = not has_cons
-        self.schedule_as_visit_too = bool(has_cons and has_as)
+        # 시공을 마친 뒤 AS 로 다시 가는 날(접수보다 뒤인 시공일)은 폰 시공 탭처럼 AS 줄이다(사장님 2026-12-23).
+        self.has_cons = bool(has_cons)
+        as_again = has_cons and not is_wish and not split_late_as_days(order, {day}, ())[0]
+        self.schedule_row_is_as = bool(as_again or not has_cons)
+        self.schedule_as_visit_too = bool(has_cons and has_as and not as_again)
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.order, name)

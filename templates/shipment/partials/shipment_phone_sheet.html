@@ -65,7 +65,7 @@
           {%- endfor %}
         </div>
         {%- else %}
-        <div class="ship-ph-wk"{{ _wk_main }}><button type="button" class="ship-ph-wk__btn" data-ship-worker-cell data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}" data-units="{{ units }}" data-is-as="{{ '1' if is_as else '0' }}" data-no="" data-label="{{ _wk_label }}" data-workers='{{ _wk_names|tojson }}'{% if phone_assign.single_ref %} data-item-ref="{{ phone_assign.single_ref }}"{% endif %} aria-label="시공자 고르기">{{ '시공자 바꾸기' if _wk_names else '시공자 고르기' }}</button></div>
+        <div class="ship-ph-wk"{{ _wk_main }}><button type="button" class="ship-ph-wk__btn" data-ship-worker-cell data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}" data-units="{{ units if not is_as or order.schedule_as_keeps_units else 0 }}" data-is-as="{{ '1' if is_as else '0' }}" data-no="" data-label="{{ _wk_label }}" data-workers='{{ _wk_names|tojson }}'{% if phone_assign.single_ref %} data-item-ref="{{ phone_assign.single_ref }}"{% endif %} aria-label="시공자 고르기">{{ '시공자 바꾸기' if _wk_names else '시공자 고르기' }}</button></div>
         {%- endif %}
         {%- endif %}
       </dd></div>
