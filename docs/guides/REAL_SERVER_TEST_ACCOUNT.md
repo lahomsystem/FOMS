@@ -39,13 +39,14 @@
 
 ## production 잠금/해제
 
-scratchpad 하위 별도 디렉토리에서 `railway link -p FOMS-PRODUCTION` → `railway variables --service Postgres --json`의 `DATABASE_PUBLIC_URL`로:
+DB 는 바깥에서 붙지 못하니 DB 컨테이너 안의 `psql` 로 한다. 결과에 `claude_master` 가 나오는지 꼭 본다(운영 id 57).
 
-```sql
--- 해제 (사용자 요청 받은 그 작업에서만)
-UPDATE users SET is_active = true  WHERE username = 'claude_master';
--- 재잠금 (작업 종료 시 필수)
-UPDATE users SET is_active = false WHERE username = 'claude_master';
+```bash
+PSQL="env -u PGHOST -u PGHOSTADDR -u PGPASSWORD psql -P pager=off -w -h /var/run/postgresql -U postgres -d railway -Atc"
+# 해제 (사용자 요청 받은 그 작업에서만)
+railway ssh -s Postgres -e production -- "$PSQL 'UPDATE users SET is_active = true WHERE id = 57 RETURNING username, is_active'"
+# 재잠금 (작업 종료 시 필수)
+railway ssh -s Postgres -e production -- "$PSQL 'UPDATE users SET is_active = false WHERE id = 57 RETURNING username, is_active'"
 ```
 
 잠금 상태 로그인 시도는 302가 아닌 200(비활성 flash) — 잠금 검증 오라클로 쓴다.
@@ -76,7 +77,7 @@ UPDATE users SET is_active = false WHERE username = 'claude_master';
 ## 비밀번호 로테이션 (환경별 독립)
 
 1. 새 비번 생성 + `foms.services.security.password_policy.hash_password` (pbkdf2:sha256 60만 회 단일 정본 — `generate_password_hash` 직접 호출은 Werkzeug 3 기본값 scrypt 로 저장된다).
-2. 해당 환경 railway 링크(위 §잠금/해제와 동일 경로, 링크는 디렉토리별 — 저장소 디렉토리 링크 오염 금지).
+2. 접속은 위 §잠금/해제와 같다. 스테이징은 `railway ssh -p <FOMS-DEV 프로젝트 ID>` 로 고른다(저장소 폴더의 링크는 바꾸지 않는다).
 3. `UPDATE users SET password=<hash>, password_policy_version=1 WHERE username='claude_master'`.
 4. 로컬 secrets 파일의 해당 환경 password만 갱신 → HTTP 302 오라클 검증(production은 해제 상태에서 검증 후 재잠금).
 

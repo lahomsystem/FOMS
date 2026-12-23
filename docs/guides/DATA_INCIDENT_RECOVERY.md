@@ -40,11 +40,32 @@ railway variables --service foms-pitr-0814 --json
 
 ## 2. 조사
 
+DB 는 바깥에서 붙지 못하니 도구를 운영 web 컨테이너 안에서 돌린다. 먼저 들어간다.
+
 ```bash
-DSN=$(railway variables --service Postgres --json | jq -r .DATABASE_PUBLIC_URL)
+railway ssh -s web -e production
+```
+
+들어간 자리에서 이어서 한다(2~4절 모두 이 안에서 돌린다).
+
+```bash
+DSN="$DATABASE_URL"
 
 python tools/ops/data_doctor.py inspect --dsn "$DSN" \
   --since 2026-08-14T06:25:00 --until 2026-08-14T07:00:00
+```
+
+대화창 없이 한 줄로 돌릴 때:
+
+```bash
+railway ssh -s web -e production -- "sh -c 'python tools/ops/data_doctor.py inspect --dsn \$DATABASE_URL --since 2026-08-14T06:25:00 --until 2026-08-14T07:00:00'"
+```
+
+**컨테이너 안에 만든 파일은 다음 배포 때 사라진다.** `plan.json` 과 `snapshot.json` 은 만들자마자
+개발 PC 로 내려받는다. 복구가 끝날 때까지 운영에 새로 배포하지 않는다.
+
+```bash
+railway ssh -s web -e production -- base64 -w0 snapshot.json | tr -d '\r\n' | base64 -d > snapshot.json
 ```
 
 시각은 DB 저장 규약과 같은 **naive UTC**(KST 아님). 출력은 창 안의 감사행 액션별 건수,
@@ -82,7 +103,7 @@ python tools/ops/data_doctor.py apply --dsn "$DSN" --plan plan.json \
 - `--yes` 없으면 아무것도 바꾸지 않는다(기본이 안전).
 - 적용 직전 현재값이 계획의 `observed_status` 와 다르면 그 행은 **건너뛴다** — 사고 후 사람이
   이미 고친 행을 덮지 않기 위해서다.
-- 단일 트랜잭션. 되돌리기용 스냅샷 JSON 을 먼저 남긴다.
+- 단일 트랜잭션. 되돌리기용 스냅샷 JSON 을 먼저 남긴다. 적용한 직후 2절의 방법으로 내려받는다.
 - 복구 자체도 `order_events`(STAGE_OVERRIDE mode=restore) + `security_logs`(restore=true)에 남는다.
 
 되돌리려면:
