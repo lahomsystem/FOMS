@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from foms.services.production import drawing_note_write as writer
@@ -78,7 +80,7 @@ def test_JS_값이_서버_약속과_같다() -> None:
                                        ("templates/drawing/partials/workbench_final_pen.html", "data-js-white=")])
 def test_두_화면_모두_화이트_단추와_형광_세_색(rel, attr) -> None:
     tpl = (ROOT / rel).read_text(encoding="utf-8")
-    assert attr in tpl and "foms-production-pen-white.js') }}?v=20261220w" in tpl
+    assert attr in tpl and "foms-production-pen-white.js') }}?v=20261223a" in tpl
     assert '<button type="button" data-pp-tool="white" aria-pressed="false">화이트</button>' in tpl
     for color, label in (("#ffd400", "노랑"), ("#22e06b", "초록"), ("#ff5fb4", "분홍")):
         assert f'data-pp-color="{color}" aria-label="{label}"' in tpl
@@ -124,3 +126,24 @@ def test_화이트_붓과_네모_지우개_되돌리기(client, cohort, monkeypa
     assert objs[2] == {"type": "rect", "x": 350, "y": 400, "w": 250, "h": 100, "fill": "#ffffff"}
     assert objs[3]["stroke"] == "#e11d1d"
     assert writer.clean_objects(objs)[2] == objs[2]  # 화면이 만든 꼴을 서버가 그대로 받는다
+
+
+def test_고른_굵기는_사람마다_남아_새_도면도_그_굵기로_열린다(client, cohort, monkeypatch, tmp_path) -> None:
+    page = _page(client, monkeypatch, tmp_path)
+    line = {"do": "pointer", "path": [[400, 300], [500, 300]]}
+    picks = [{"do": "width", "v": "2.5"}, {"do": "tool", "v": "marker"}, {"do": "width", "v": "30"},
+             {"do": "tool", "v": "white"}, {"do": "width", "v": "50"}]
+    store = _run(page, OPEN + picks, storage={})[-1]["store"]
+    (key, value), = store.items()
+    user_id = key.removeprefix("foms.production.pen.width.")
+    assert user_id.isdigit() and user_id != "0"  # 열쇠에 로그인한 사람 번호
+    assert json.loads(value) == {"pen": 2.5, "marker": 30, "white": 50}
+
+    def widths(storage):
+        steps = [line, {"do": "tool", "v": "marker"}, line, {"do": "tool", "v": "white"}, line, {"do": "btn", "v": "save"}]
+        return [o["strokeWidth"] for o in _payload(_run(page, OPEN + steps, storage=storage)[-1]["writes"][0])["objects"]]
+
+    assert widths(store) == [2.5, 30, 50]
+    assert widths({key + "9": value}) == [5, 24, 24]  # 다른 사람 값은 쓰지 않는다
+    for broken in ("{", "null", '{"pen": 99, "marker": "30", "white": -1}'):
+        assert widths({key: broken}) == [5, 24, 24]
