@@ -226,7 +226,7 @@ def test_ctxp_names_slow_processor_even_if_registered_after_install() -> None:
     install_request_phase_profile(mini, engine=engine)
 
     def late_slow() -> dict[str, int]:
-        time.sleep(0.04)
+        time.sleep(0.4)  # early 와 크게 벌린다 — PC 가 바쁘면 짧은 잠은 둘 다 100ms 안팎으로 늘어 순서가 뒤집힌다
         return {"late": 3}
 
     mini.context_processor(late_slow)  # install 뒤 등록
@@ -242,7 +242,7 @@ def test_ctxp_names_slow_processor_even_if_registered_after_install() -> None:
     ctxp = _parse_ctxp(diag)
     late = _label_ending(ctxp, ".late_slow")
     early = _label_ending(ctxp, ".early_slow")
-    assert ctxp[late][0] >= 70, ctxp  # 렌더 2회 × 40ms 가 같은 이름에 합쳐진다
+    assert ctxp[late][0] >= 700, ctxp  # 렌더 2회 × 400ms 가 같은 이름에 합쳐진다
     assert 15 <= ctxp[early][0] < ctxp[late][0], ctxp
     assert ctxp[late][1] == 0 and ctxp[early][1] == 0, ctxp  # SQL 없음
     assert list(ctxp)[0] == late  # 오래 걸린 순
