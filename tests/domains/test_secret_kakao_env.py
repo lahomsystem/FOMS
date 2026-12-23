@@ -1,7 +1,7 @@
 """SECRET-01 — Kakao REST secret must be env-only, never hardcoded.
 
 P0-2: the Kakao REST API key was a literal in ``geocode_config.py`` and
-``SCheduler/config.py`` (duplicated). It is now read from ``KAKAO_REST_API_KEY``
+in a duplicate copy elsewhere. It is now read from ``KAKAO_REST_API_KEY``
 env only, with a per-feature fail-fast (``require_kakao_rest_key``) so the
 geocoding/address feature raises a clear error when unset instead of silently
 calling Kakao with a bogus ``KakaoAK None`` header.
@@ -27,7 +27,7 @@ _HEX32 = re.compile(r"\b[0-9a-f]{32}\b")
 
 def test_no_hardcoded_rest_key_in_source() -> None:
     offenders: list[str] = []
-    for path in list((ROOT / "foms").rglob("*.py")) + list((ROOT / "SCheduler").rglob("*.py")):
+    for path in (ROOT / "foms").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         if any(
             hashlib.sha256(m.encode()).hexdigest() == _LEAKED_KEY_SHA256 for m in _HEX32.findall(text)

@@ -1,6 +1,6 @@
 ## Tools
 
-§2.2.1 기준: 이 디렉터리는 **하네스·스모크**만 둔다. 운영/백필/DB 마이그레이션 스크립트는 `scripts/ops/`, `scripts/maintenance/`, `scripts/migrations/` 를 사용한다.
+§2.2.1 기준: 이 디렉터리는 **하네스·스모크**만 둔다. 운영 · 백필 스크립트는 `scripts/ops/`, `scripts/maintenance/` 에, DB 마이그레이션은 `migrations/`(alembic)에 둔다.
 
 ### 폴더 구조
 - `tools/harness/`: 푸시 · 승격 · CI 확인 등 하네스 도구

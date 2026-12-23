@@ -48,7 +48,8 @@ Railway **staging (deploy 브랜치)** Web 서비스 Variables:
 
 ```powershell
 cd "C:\Users\USER\OneDrive\Desktop\SY\program\lahomproject\FOMS"
-powershell -NoProfile -File scripts/ops/verify_mobile_v2_rollout.ps1
+python tools/cron/cleanup_order_drafts.py --dry-run
+python -c "import app; print('APP_OK')"
 ```
 
 1. Railway 프로젝트 **FOMS-PRODUCTION** → 서비스 **FOMS-cron** → 같은 repo, **production** 브랜치 (운영 cron)

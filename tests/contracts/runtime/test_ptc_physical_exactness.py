@@ -32,7 +32,6 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         # 2026-12-23: 화면 코드(TypeScript) 소스와 그 빌드 설정(package.json · tsconfig.json · vite.config.mjs …)
         "frontend",
         "migrations",
-        "SCheduler",
         "scripts",
         "static",
         "templates",

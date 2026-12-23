@@ -1979,7 +1979,6 @@ def test_strict_canonical_root_manual_artifacts_sfc_b10a() -> None:
     for name in forbidden:
         assert not (root / name).exists(), f"B10A: root must not contain {name}"
 
-    assert (root / "scripts" / "maintenance" / "start_foms_utf8.bat").is_file()
     assert (root / "docs" / "context" / "analysis" / "findings.md").is_file()
     assert (root / "docs" / "context" / "analysis" / "progress.md").is_file()
     assert (root / "docs" / "context" / "analysis" / "task_plan.md").is_file()
