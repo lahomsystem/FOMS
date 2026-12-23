@@ -748,35 +748,6 @@
         return slot.__fomsShipPcTablePromise;
     }
 
-    /**
-     * 캔버스를 PNG 파일로 내려받는다.
-     * 안드로이드 크롬은 긴 data: 주소(약 2MB 넘음)를 내려받지 못해 태블릿에서 저장이 막혔다 — blob 주소로 받는다.
-     * 아이폰 · 아이패드는 앱 안 화면에서 blob 내려받기가 안 되는 일이 있어(WebKit 216918) data: 주소를 그대로 쓴다.
-     * @param {HTMLCanvasElement} canvas
-     * @param {string} filename
-     * @returns {Promise<void>}
-     */
-    async function downloadCanvasPng(canvas, filename) {
-        var isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        var url;
-        if (isIos) {
-            url = canvas.toDataURL('image/png');
-        } else {
-            var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
-            if (!blob) throw new Error('기기 메모리가 부족해 이미지를 만들지 못했습니다.');
-            url = URL.createObjectURL(blob);
-        }
-        var link = document.createElement('a');
-        link.download = filename;
-        link.href = url;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        // 내려받기는 뒤에서 파일을 읽는다 — 바로 지우면 저장이 깨진다.
-        if (!isIos) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    }
-
     // ── 배선 ────────────────────────────────────────────────────────────────
 
     // 태블릿은 [더보기] 안에서 누르면 판이 닫혀 단추의 "저장 중..."이 안 보인다 — 그림이 다 될 때까지(7초 남짓) 안내를 띄운다.
@@ -841,7 +812,7 @@
                 if (typeof window.fomsH2cOptions === 'function') h2cOpts = window.fomsH2cOptions(h2cOpts);
                 var canvas = await html2canvas(table, h2cOpts);
 
-                await downloadCanvasPng(canvas, '시공일정_' + dateStr + '.png');
+                await window.FomsSaveImage.fromCanvas(canvas, '시공일정_' + dateStr + '.png');
             } catch (err) {
                 console.error('이미지 저장 실패:', err);
                 alert('이미지 저장 중 오류가 발생했습니다.\n' + (err && err.message ? err.message : String(err)));

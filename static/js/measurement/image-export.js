@@ -402,35 +402,6 @@
     }
 
     /**
-     * 캔버스를 PNG 파일로 내려받는다.
-     * 안드로이드 크롬은 긴 data: 주소(약 2MB 넘음)를 내려받지 못해 태블릿에서 저장이 막혔다 — blob 주소로 받는다.
-     * 아이폰 · 아이패드는 앱 안 화면에서 blob 내려받기가 안 되는 일이 있어(WebKit 216918) data: 주소를 그대로 쓴다.
-     * @param {HTMLCanvasElement} canvas
-     * @param {string} filename
-     * @returns {Promise<void>}
-     */
-    async function downloadCanvasPng(canvas, filename) {
-        const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        let url;
-        if (isIos) {
-            url = canvas.toDataURL('image/png');
-        } else {
-            const blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
-            if (!blob) throw new Error('기기 메모리가 부족해 이미지를 만들지 못했습니다.');
-            url = URL.createObjectURL(blob);
-        }
-        const link = document.createElement('a');
-        link.download = filename;
-        link.href = url;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        // 내려받기는 뒤에서 파일을 읽는다 — 바로 지우면 저장이 깨진다.
-        if (!isIos) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    }
-
-    /**
      * @param {File} file
      * @param {string} name
      */
@@ -589,7 +560,7 @@
             if (mode === 'glance') {
                 await openSaveSheet(canvas, filename, exportDate.labelYyMmDd, btn);
             } else {
-                await downloadCanvasPng(canvas, filename);
+                await window.FomsSaveImage.fromCanvas(canvas, filename);
             }
         } catch (err) {
             console.error('이미지 저장 실패:', err);

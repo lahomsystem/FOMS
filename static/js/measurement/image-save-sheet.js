@@ -21,7 +21,9 @@
     const IS_IOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const IS_ANDROID = /Android/i.test(ua);
     // 앱 안 브라우저(카카오톡·안드로이드 웹뷰)는 blob 다운로드가 조용히 실패하고 공유도 없다.
-    const IS_INAPP = /KAKAOTALK/i.test(ua) || (IS_ANDROID && /; wv\)/.test(ua));
+    // 공장 태블릿 앱도 웹뷰지만 공용 save-image.js 로 바로 저장된다.
+    const IN_TABLET_APP = window.FomsSaveImage.inTabletApp();
+    const IS_INAPP = !IN_TABLET_APP && (/KAKAOTALK/i.test(ua) || (IS_ANDROID && /; wv\)/.test(ua)));
 
     let current = null;
 
@@ -97,6 +99,14 @@
         if (current.busy) return; // 두 번 누르면 "(1)" 사본이 생긴다.
         current.busy = true;
         const state = current;
+        if (IN_TABLET_APP) {
+            window.FomsSaveImage.fromBlob(file, current.downloadName).then(function () {
+                setMsg('저장을 시작했습니다. 태블릿의 다운로드 폴더에서 볼 수 있습니다.', 'ok');
+            }).catch(function (err) {
+                setMsg('이미지를 저장하지 못했습니다. ' + (err && err.message ? err.message : ''), 'warn');
+            }).then(function () { state.busy = false; });
+            return;
+        }
         downloadBlob(file, current.downloadName);
         setTimeout(function () { state.busy = false; }, 1500);
         setMsg(IS_ANDROID

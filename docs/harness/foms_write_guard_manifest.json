@@ -780,6 +780,10 @@
       "reason": "anonymous RUM/Web-Vitals ingest — sendBeacon 무인증 수집. ingest policy(무인증·부작용 없음)로만 방어, CSRF 대상 아님.",
       "rule": "/api/foms/rum"
     },
+    "image_handoff.api_image_handoff_put": {
+      "mode": "guard",
+      "rule": "/api/image-handoff"
+    },
     "kakao.api_alimtalk_confirm_channel": {
       "mode": "guard",
       "rule": "/api/kakao/alimtalk/confirm-channel/<int:order_id>"

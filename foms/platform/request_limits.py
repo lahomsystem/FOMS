@@ -85,6 +85,9 @@ _PEN_REC_CAP = 160 * _KIB
 #   - orderer logo (출고 설정)    : ``orderer_logos.py`` ``MAX_LOGO_BYTES`` 2 MiB
 _ORDERER_LOGO_CAP = 2 * _MIB + 256 * _KIB
 
+#   - image handoff (태블릿 기존 앱) : ``image_handoff.py`` ``MAX_BYTES`` 10 MiB
+_IMAGE_HANDOFF_CAP = 10 * _MIB + 256 * _KIB
+
 # Global outermost ceiling (replaces the old 500 MiB). Also the MAX_CONTENT_LENGTH.
 GLOBAL_BODY_CAP = 50 * _MIB + 256 * _KIB
 
@@ -154,6 +157,8 @@ _MANIFEST: tuple[BodyCap, ...] = (
     # 도면팀 펜 최종 저장(설계서 2026-12-19 태블릿 펜 §5 — 펜 기록 투명 PNG 한 장 + 작은 글). 생산 펜 기록과 같은 캡.
     BodyCap(r"^/api/orders/\d+/final-pen$", _PEN_NOTE_CAP, 2, "final_pen"),
     BodyCap(r"^/api/production/pen-rec$", _PEN_REC_CAP, 0, "pen_rec"),
+    # 태블릿 기존 앱 [이미지 저장](설계서 2026-12-23) — PNG 한 장을 10분 맡는다. 빠지면 1 MiB 기본 캡에 걸려 큰 표가 413 이다.
+    BodyCap(r"^/api/image-handoff$", _IMAGE_HANDOFF_CAP, 1, "image_handoff"),
 )
 
 # Presigned / direct-upload surfaces: the file bytes go browser -> R2/S3, only a
