@@ -22,10 +22,8 @@ Each site's *file* is classified against the canonical allowlist:
   (:mod:`order_transition_service` / :mod:`stage_override` / :mod:`as_cycle_service`).
   These *are* the single versioned write path.
 - ``VERSIONED_DIRECT`` — the write bumps ``mutation_version`` directly under a
-  ``FOR UPDATE`` row lock (upload finalize / drawing transfer cancel). It honours
+  ``FOR UPDATE`` row lock (upload ticket complete / drawing transfer cancel). It honours
   the REV-00 contract with equivalent metadata rather than the helper.
-- ``AUDITED_RECOVERY`` — an OPS-APPROVAL-gated, all-or-none offline recovery
-  apply (:mod:`offline_recovery`); no autonomous/background replay.
 - ``EXTERNAL`` — a direct writer *outside* every allowlisted path: it mutates
   order JSONB and commits **without** the version/If-Match contract. Per the SSOT
   (report line ~995) the release target is ``EXTERNAL == 0``; each ``EXTERNAL``
@@ -65,7 +63,7 @@ _VERSION_ATTR = "mutation_version"
 KIND_JSONB = "flag_modified_structured_data"
 KIND_VERSION = "mutation_version_bump"
 
-CLASSIFICATIONS = ("CANONICAL", "VERSIONED_DIRECT", "AUDITED_RECOVERY", "EXTERNAL")
+CLASSIFICATIONS = ("CANONICAL", "VERSIONED_DIRECT", "EXTERNAL")
 
 
 def _assignment_targets(node: ast.AST) -> list[ast.expr]:
@@ -227,8 +225,7 @@ def build_inventory(records: list[dict[str, Any]] | None = None) -> dict[str, An
             "mutation — flag_modified(order, 'structured_data') or a direct "
             "mutation_version bump — is classified CANONICAL (routes through "
             "REV-00 execute_order_mutation / canonical mutator) / VERSIONED_DIRECT "
-            "(direct version bump under FOR UPDATE) / AUDITED_RECOVERY "
-            "(OPS-APPROVAL offline apply) / EXTERNAL (direct writer with no "
+            "(direct version bump under FOR UPDATE) / EXTERNAL (direct writer with no "
             "version/If-Match contract). Release target: EXTERNAL == 0 (every "
             "order mutation carries version bump + If-Match/idempotency metadata). "
             "EXTERNAL sites below are pinned residual writers reported to their "

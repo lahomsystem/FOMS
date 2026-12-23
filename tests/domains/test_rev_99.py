@@ -7,7 +7,7 @@ flip global If-Match on:
 1. **Writer inventory + drift** (:mod:`tools.harness.order_mutation_writer_scan`):
    every persisted order mutation — ``flag_modified(order, 'structured_data')``
    or a direct ``mutation_version`` bump — is classified CANONICAL /
-   VERSIONED_DIRECT / AUDITED_RECOVERY (all carry the version/If-Match contract)
+   VERSIONED_DIRECT (both carry the version/If-Match contract)
    or EXTERNAL (a residual direct writer with no contract). The inventory is
    built in place from a fresh scan (not committed since 2026-11-30), and the
    EXTERNAL count is pinned by ``_EXTERNAL_BASELINE`` -- a *new* contract-less
@@ -18,9 +18,8 @@ flip global If-Match on:
    point to the ``INTERNAL_ERROR`` envelope (no ``str(e)`` leak). Proven live via
    a boundary probe + the pinned API-ERROR-01 leak inventory (drift guard).
 
-3. **Offline queued writer 0**: the offline surface is a read-only snapshot; the
-   only apply path is OPS-APPROVAL-gated recovery, never an autonomous queued
-   writer. No ``/api/foms/offline`` route accepts a mutation method.
+3. **Offline queued writer 0**: the offline surface is a read-only snapshot. No
+   ``/api/foms/offline`` route accepts a mutation method.
 
 4. **Enforcement flag**: :func:`if_match_enforced` gates global 428 with a
    **safe default (OFF)** — flag ON makes a missing-If-Match mutation raise
@@ -265,14 +264,6 @@ def test_no_offline_mutation_writer_route(app):
         and (set(rule.methods or ()) & mutation_methods)
     ]
     assert not offending, f"offline queued writer route(s) found: {offending}"
-
-
-def test_offline_recovery_is_ops_approval_gated():
-    """The only offline apply path consumes an OPS-APPROVAL token (not an autonomous writer)."""
-    src = (_REPO_ROOT / "foms" / "services" / "orders" / "offline_recovery.py").read_text(
-        encoding="utf-8"
-    )
-    assert "consume_same_db" in src, "offline recovery apply must be OPS-APPROVAL gated"
 
 
 # --------------------------------------------------------------------------- #

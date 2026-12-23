@@ -30,8 +30,8 @@ from foms.services.orders.discount_items import normalize_payment_discounts
 
 logger = logging.getLogger(__name__)
 
-#: 파서·서버가 심는 provenance 최상위 키. 클라이언트 폼은 이 값을 덮어쓸 수 없다(old-wins).
-#: ``order_text_parser.parse_order_text`` 출력의 최상위 provenance 와 동일 집합이다.
+#: 주문 내용의 출처(provenance)를 적는 최상위 키. 이미 저장된 값은 클라이언트 폼이 덮어쓸 수 없다(old-wins).
+#: 글을 해석해 주문을 만들던 기능이 남기던 키다. 그 기능은 지웠지만 옛 주문에는 값이 있을 수 있다.
 PROVENANCE_KEYS = frozenset({
     "entity_type",
     "schema_version",

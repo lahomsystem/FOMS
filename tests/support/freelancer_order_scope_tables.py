@@ -49,7 +49,7 @@ NO_ORDER_ID = {
     "erp_order_draft.api_upload_order_draft_attachment", "erp_order_draft_send.api_draft_alimtalk_preview",
     "erp_order_draft_send.api_draft_alimtalk_send", "erp_order_draft_send.api_draft_channel_push_preview",
     "erp_order_draft_send.api_draft_channel_push_send", "address.search",
-    "erp_orders_structured.api_parse_order_text", "events.api_change_reason_codes",
+    "events.api_change_reason_codes",
     "notifications.api_urgent_targets",
     # 통합 검색 JSON(긴급 호출 주문 고르기) — 검색어만 받는다. 결과는 서비스가 연결 표의 내 주문으로 좁힌다.
     "foms_search.api_foms_search", "foms_search.api_foms_search_fragment",

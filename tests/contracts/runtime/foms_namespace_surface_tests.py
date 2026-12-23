@@ -672,7 +672,6 @@ def test_b11b_canonical_api_cluster_importable() -> None:
     from foms.api.channel.channel_webhooks import channel_webhooks_bp
     from foms.api.channel.channel_functions import channel_functions_bp
     from foms.api.channel.channel_wam import channel_shortlink_bp
-    from foms.api.tasks import tasks_bp
     from foms.api.events import events_bp
     from foms.api.quest import quest_bp
     from foms.api.wdcalculator import wdcalculator_bp
@@ -683,7 +682,6 @@ def test_b11b_canonical_api_cluster_importable() -> None:
     assert channel_webhooks_bp is not None
     assert channel_functions_bp is not None
     assert channel_shortlink_bp is not None
-    assert tasks_bp is not None
     assert events_bp is not None
     assert quest_bp is not None
     assert wdcalculator_bp is not None

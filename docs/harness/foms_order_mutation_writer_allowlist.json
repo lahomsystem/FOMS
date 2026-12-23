@@ -1,6 +1,6 @@
 {
   "_packet": "REV-99",
-  "_comment": "Allowlist for the order-mutation writer scan gate (tools/harness/order_mutation_writer_scan.py). An entry marks a FILE as a versioned write path: CANONICAL (routes through REV-00 execute_order_mutation or is a canonical mutator the engine drives), VERSIONED_DIRECT (direct mutation_version bump under FOR UPDATE — canonical-equivalent metadata), or AUDITED_RECOVERY (OPS-APPROVAL-gated offline apply, no autonomous replay). Every order-mutation writer OUTSIDE these files is EXTERNAL (a residual direct writer with no version/If-Match contract, to migrate to the canonical engine). Adding an EXTERNAL file here is forbidden without confirming the site genuinely carries the REV-00 contract — canonical-equivalence, not convenience.",
+  "_comment": "Allowlist for the order-mutation writer scan gate (tools/harness/order_mutation_writer_scan.py). An entry marks a FILE as a versioned write path: CANONICAL (routes through REV-00 execute_order_mutation or is a canonical mutator the engine drives) or VERSIONED_DIRECT (direct mutation_version bump under FOR UPDATE — canonical-equivalent metadata). Every order-mutation writer OUTSIDE these files is EXTERNAL (a residual direct writer with no version/If-Match contract, to migrate to the canonical engine). Adding an EXTERNAL file here is forbidden without confirming the site genuinely carries the REV-00 contract — canonical-equivalence, not convenience.",
   "allow": [
     {
       "path": "foms/services/orders/revision.py",
@@ -117,12 +117,6 @@
       "reason": "채널 push 반영을 REV-00 execute_order_mutation 한 transaction 으로 묶어 version bump 하며 수행한다."
     },
     {
-      "path": "foms/services/orders/upload_intent.py",
-      "classification": "VERSIONED_DIRECT",
-      "owner": "UPLOAD-INTENT-01",
-      "reason": "upload draft finalize — order 를 FOR UPDATE 로 잠그고 final command 만 mutation_version 을 1회 직접 bump 한다(REV-00 계약 동등 metadata, helper 미경유)."
-    },
-    {
       "path": "foms/services/orders/upload_ticket.py",
       "classification": "VERSIONED_DIRECT",
       "owner": "UPLOAD-01",
@@ -157,18 +151,6 @@
       "classification": "CANONICAL",
       "owner": "STATE-CONST-CS-01",
       "reason": "CS 완료 부수효과 — transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(:204). FOR UPDATE row lock 이 commit 까지 유지되고 mutation_version 은 이미 bump 된 상태라 stale If-Match 요청은 거부된다(C3-a 트리아지 19번). replay 인 경우 부수효과를 건너뛴다."
-    },
-    {
-      "path": "foms/services/orders/backfill_order_quests.py",
-      "classification": "AUDITED_RECOVERY",
-      "owner": "QUEST-BACKFILL-00",
-      "reason": "quest 백필 배치 — _apply_batch_write 는 runs.write_batch 에 batch_business_write 로 주입되어 기대/실측 fingerprint 비교·run token·checkpoint 하네스를 거친 뒤에만 실행된다(:219). 드리프트 감지 시 STOPPED_DRIFT 로 중단한다. 자동 replay 없는 승인형 오프라인 적용(C3-a 트리아지 21번)."
-    },
-    {
-      "path": "foms/services/orders/offline_recovery.py",
-      "classification": "AUDITED_RECOVERY",
-      "owner": "OFFLINE-01",
-      "reason": "오프라인 로컬 큐 recovery apply — OPS-APPROVAL(seq>=1 재인증·one-time·artifact_sha256 바인딩) 하에서만, 큐 무결성 검증 뒤 all-or-none 한 tx 로 적용한다. SW-01 이 offline mutation 을 OFF 로 유지 → 자동/백그라운드 replay 0(명시 승인 apply 만)."
     },
     {
       "path": "foms/services/orders/field_restore.py",

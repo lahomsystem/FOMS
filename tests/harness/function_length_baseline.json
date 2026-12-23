@@ -111,7 +111,6 @@
     "foms/services/orders/drawing_customer_send_view.py::build_customer_send_view": 107,
     "foms/services/orders/drawing_receipt_command.py::record_drawing_receipt": 104,
     "foms/services/orders/erp_policy_tasks.py::build_auto_tasks": 105,
-    "foms/services/orders/order_text_parser.py::parse_order_text": 160,
     "foms/services/orders/order_transition_service.py::transition_order": 176,
     "foms/services/orders/revision.py::execute_order_mutation": 177,
     "foms/services/orders/share_bundle_send.py::send_bundle_alimtalk": 184,

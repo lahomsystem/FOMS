@@ -7,7 +7,7 @@
     "stdout": "raw print(traceback)/print_exc replaced by foms.services.error_logging.log_handled_exception (protected logger, redaction filter)."
   },
   "baselines": {
-    "response_str_e_500": 106,
+    "response_str_e_500": 102,
     "response_str_e_4xx_domain_preserved": 4,
     "str_e_in_logs_or_state": 36,
     "raw_print_exc_before": 53,
@@ -116,11 +116,7 @@
       "foms/api/quest.py:103",
       "foms/api/quest.py:168",
       "foms/api/quest.py:460",
-      "foms/api/quest.py:526",
-      "foms/api/tasks.py:42",
-      "foms/api/tasks.py:81",
-      "foms/api/tasks.py:121",
-      "foms/api/tasks.py:146"
+      "foms/api/quest.py:526"
     ],
     "response_str_e_4xx_domain_preserved": [
       "foms/api/cs/as_orders.py:160",
@@ -176,10 +172,6 @@
       "foms/api/quest.py:167",
       "foms/api/quest.py:459",
       "foms/api/quest.py:525",
-      "foms/api/tasks.py:41",
-      "foms/api/tasks.py:80",
-      "foms/api/tasks.py:120",
-      "foms/api/tasks.py:145",
       "foms/services/error_logging.py:8",
       "foms/services/error_logging.py:103"
     ],

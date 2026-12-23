@@ -389,7 +389,7 @@ def test_measurement_upload_not_guarded(client, storage):
     assert res.status_code == 200, res.get_json()
 
 
-def test_direct_session_and_ticket_need_ack(client, storage):
+def test_direct_session_needs_ack(client, storage):
     sales = _client_user("dws_guard_sales5", team="SALES")
     drafter = _client_user("dws_guard_drafter5", team="DRAWING")
     order = _guard_order(sales, drafter)
@@ -403,10 +403,6 @@ def test_direct_session_and_ticket_need_ack(client, storage):
     res = client.post("/api/upload/session/batch", json={
         "files": [{"filename": "dup.png", "size": 10}], "folder": f"orders/{order.id}/drawing",
         "category": "drawing"})
-    assert res.status_code == 409
-
-    res = client.post(f"/api/orders/{order.id}/upload-tickets", json={
-        "filename": "dup.png", "size": 10, "category": "drawing"})
     assert res.status_code == 409
 
 

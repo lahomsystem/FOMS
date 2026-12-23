@@ -389,23 +389,6 @@ def test_production_hold_and_release_are_distinct_actions(client):
     assert _only_log("PRODUCTION_HOLD_RELEASED", order_id).detail["active"] is False
 
 
-def test_order_task_create_is_recorded_with_title(client):
-    """업무(팔로업) 추가가 제목과 함께 남는다."""
-    user_id = _make_user()
-    _login(client, user_id)
-    order_id = _make_order(customer_name="오세훈").id
-
-    resp = client.post(f"/api/orders/{order_id}/tasks",
-                       json={"title": "고객 재연락", "owner_team": "CS"})
-    assert resp.status_code in (200, 201), resp.get_data(as_text=True)
-
-    row = _only_log("ORDER_TASK_CREATED", order_id)
-    _assert_structured(row, action="ORDER_TASK_CREATED", order_id=order_id,
-                       user_id=user_id, customer_name="오세훈")
-    assert row.detail["title"] == "고객 재연락"
-    assert "업무 추가: 고객 재연락" in row.message
-
-
 def test_quest_create_is_recorded(client):
     """퀘스트 생성이 단계와 함께 남는다."""
     user_id = _make_user()
