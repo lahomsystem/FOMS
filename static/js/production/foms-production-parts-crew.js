@@ -141,7 +141,7 @@
     var fin = window.FomsPartsFinish && st === 'done' && card.getAttribute('data-pp-finish'); // 검수 파트 계정 [제작 완료](답 63 — parts-finish.js row)
     if (fin) { return window.FomsPartsFinish.row(card, box, canUndo, word, LABEL, el); }
     var said = box.appendChild(el('span', 'fph-wi pp-act pp-st-' + st + (canUndo ? ' pp-not-done' : ''), word));
-    if (also) { said.appendChild(basicBy(also)); }
+    if (st === 'done' && !canUndo && attr(card, 'data-done-me') !== '1' && besideWork(card)) { said.className += ' pp-donebox'; said.textContent = ''; said.appendChild(undoRow(st, word, also).children[0]); } else if (also) { said.appendChild(basicBy(also)); } // 남이 끝낸 재단 = 초록 상자 두 줄(12-23)
     if (canUndo) { box.appendChild(undoRow(st, word, also)); }
     return true;
   }

@@ -183,6 +183,7 @@ def test_my_steps_strip_groups_done_words_and_no_undo_for_part_staff(client, coh
     assert heads[4] == "오늘 끝낸 것 1"
     done = scr.split("data-flow-done", 1)[1]
     assert f'data-key="{c.keys[0]}"' in done and 'data-pp-act="undo"' not in done and ">재단 완료 · 김재단</span>" in done  # 파트 직원 = 완료 취소 없음
+    assert "pp-donebox" not in done  # 초록 상자는 남이 끝낸 도면만(사장님 2026-12-23)
     assert 'data-pp-act="undo"' in _card(date, c.keys[0])  # 대조군 — 날짜 판 '완료' 카드는 지금 그대로
     mine = _card(scr, a.keys[0])
     assert 'data-pp-act="release">재단 시작&nbsp;취소</button>' in mine and 'data-pp-act="done">재단 완료</button>' in mine

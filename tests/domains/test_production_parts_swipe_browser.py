@@ -20,7 +20,7 @@ from db import db_session
 from models import ProductionPartMark
 from tests.domains.test_production_flow_read import PARTS, _order, cohort  # noqa: F401
 from tests.support.production_factory_seed import TABLET, set_cookies
-from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_part_claim_seed import login, make_user, mark
 
 sync_api = pytest.importorskip("playwright.sync_api")
 HOST = "foms.test"
@@ -209,4 +209,17 @@ def test_기본인_장에_같이_작업하고_작업_중인_장에_기본을_누
     assert _says(_card(first, b).locator("[data-pp-actbox]")) == "김재단 작업 중 기본 이시영 › 재단 같이 작업"
     row = db_session.query(ProductionPartMark).filter_by(order_id=b.id, part="cut").one()
     assert (row.state, row.basic_by_name) == ("NEED", "이시영")
+    client = app.test_client()
+    login(client, cutter)
+    assert mark(client, a, 0, "cut", "done", "need").status_code == 200
+    first.reload(wait_until="domcontentloaded")
+    first.wait_for_function("window.FomsPartsCrew")
+    first.locator("button:visible").filter(has_text="완료").first.click()
+    done = _card(first, a).locator("[data-pp-actbox] .pp-donebox:visible")  # 남이 끝낸 장 — 목업대로 초록 상자 두 줄(사장님 2026-12-23)
+    assert "김재단" in _says(done) and _says(done).endswith("기본 이시영")
+    assert done.evaluate("n => getComputedStyle(n).backgroundColor") != "rgba(0, 0, 0, 0)"
+    who = done.locator(".pp-who").bounding_box()
+    small = done.locator(".pp-basicby").bounding_box()
+    assert who["y"] > done.bounding_box()["y"] + 15 and who["x"] - done.bounding_box()["x"] < 20 and small["y"] < who["y"] + who["height"]  # 이름은 둘째 줄, 기본 이름은 그 줄에
+    _shot(first, "r9done")
     assert not first.errors + second.errors + admin.errors
