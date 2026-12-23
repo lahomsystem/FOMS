@@ -98,4 +98,5 @@ jobs:
           SECRET_KEY: "ci-secret-key"
           FLASK_ENV: "testing"
         run: |
-          python -m pytest tests/postgres -q -p no:playwright
+          # 일꾼마다 자기 데이터베이스를 새로 만들어 쓰므로 파일 단위로 나눠 돌아도 섞이지 않는다(2026-12-23).
+          python -m pytest tests/postgres -q -p no:playwright -n auto --dist loadfile

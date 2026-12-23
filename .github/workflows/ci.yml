@@ -25,13 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     # CI-TIMEOUT-01: 실측 median 14.1분 / max 15.4분. P0-1 이후 약 5분이 되므로 여유는 더 커진다.
     timeout-minutes: 25
-    # CI-SHARD-01: 본 스위트(약 5분)를 파일 단위 3조각으로 나눠 동시에 돈다(tests/conftest.py
+    # CI-SHARD-01: 본 스위트(약 5분)를 파일 단위 4조각으로 나눠 동시에 돈다(tests/conftest.py
     # 의 FOMS_TEST_SHARD). 문서 계약·Redis·UI 구조 스텝은 1번 조각만 맡는다. 한 조각이 red 여도
     # 나머지는 끝까지 돌려 실패를 한 번에 다 본다(fail-fast: false).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
 
     services:
       # RQ positive-path lane 전용 Redis. 2026-07-21 Redis 장애(레이트리미터 매 요청
@@ -43,8 +43,8 @@ jobs:
       # 기동 비용이 무시 가능하다. REDIS_URL 은 여기서 전역으로 켜지 않는다 — 그 변수는
       # Socket.IO·dashboard micro-cache·rate limiter 까지 동시에 켜서 전체 스위트 거동을
       # 바꾼다(PG lane 의 FOMS_TEST_DATABASE_URL 분리와 같은 이유).
-      # CI-REDIS-ONE-01(2026-12-01): 이 컨테이너를 쓰는 스텝(Redis lane)은 1번 조각만 돈다. 세 조각이
-      # 모두 띄우던 약 17초를 2 · 3번에서 뺀다 — 이미지가 빈 글자면 GitHub 가 서비스를 띄우지 않는다.
+      # CI-REDIS-ONE-01(2026-12-01): 이 컨테이너를 쓰는 스텝(Redis lane)은 1번 조각만 돈다. 조각이
+      # 모두 띄우던 약 17초를 나머지 조각에서 뺀다 — 이미지가 빈 글자면 GitHub 가 서비스를 띄우지 않는다.
       redis:
         image: ${{ matrix.shard == 1 && 'redis:7-alpine' || '' }}
         ports:
@@ -139,13 +139,13 @@ jobs:
         DATABASE_URL: "sqlite:///:memory:"
         SECRET_KEY: "ci-secret-key"
         FLASK_ENV: "testing"
-        FOMS_TEST_SHARD: "${{ matrix.shard }}/3"
+        FOMS_TEST_SHARD: "${{ matrix.shard }}/4"
       run: |
         # tests/harness는 Harness CI job이 전담(이중 실행 제거), -q로 로그 절감
         # CI-XDIST-01: public repo 의 ubuntu-latest 는 4 vCPU 다. --dist loadfile 로
         # 파일 단위로 나눠, 같은 파일의 테스트는 한 워커에 머물게 한다(모듈 스코프
         # fixture 가 워커 경계에서 갈리지 않는다).
-        python -m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile
+        python -m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile --durations=0 --durations-min=0
 
     # 문서 전용 커밋에도 "문서를 런타임에 읽는" 계약은 반드시 돈다. 목록이 낡으면
     # 문서 드리프트가 조용히 새므로, tests/domains/test_docs_facing_registry.py 가
@@ -157,7 +157,7 @@ jobs:
         SECRET_KEY: "ci-secret-key"
         FLASK_ENV: "testing"
       run: |
-        python -m pytest -q -p no:playwright \
+        python -m pytest -q -p no:playwright -n auto --dist loadfile \
           tests/contracts/runtime/test_ptc_physical_exactness.py \
           tests/domains/test_api_error_containment.py \
           tests/domains/test_as_dashboard_schedule_link_render.py \

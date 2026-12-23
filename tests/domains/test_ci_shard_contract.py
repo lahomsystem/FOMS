@@ -2,7 +2,7 @@
 
 ci.yml 의 조각 수와 FOMS_TEST_SHARD 의 N 이 어긋나면 일부 테스트 파일이 어느 조각에서도
 돌지 않는다 — 조용히 빠지는 red 가 가장 비싸다. 1번 조각만 맡는 스텝(문서 계약·Redis·UI 구조·
-디자인 lint)이 조각마다 세 번 돌거나 한 번도 안 도는 것도 막는다.
+디자인 lint)이 조각마다 되풀이되거나 한 번도 안 도는 것도 막는다.
 """
 from __future__ import annotations
 
