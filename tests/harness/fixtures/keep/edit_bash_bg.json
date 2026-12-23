@@ -1,0 +1,29 @@
+{
+  "session_id": "{SID}",
+  "transcript_path": "{REPO}/t.jsonl",
+  "cwd": "{REPO}",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "prompt_id": "p-1",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_use_id": "toolu_01TxvVeDKuLicEJuWLa39wbn",
+  "duration_ms": 150,
+  "tool_input": {
+    "command": "sleep 6; echo bg > bg.txt",
+    "description": "Wait 6 seconds then write bg to bg.txt",
+    "run_in_background": true
+  },
+  "tool_response": {
+    "stdout": "",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false,
+    "noOutputExpected": false,
+    "backgroundTaskId": "b0gcng4ya",
+    "backgroundOutputPath": "{SCRATCH}/tasks/b0gcng4ya.output"
+  }
+}

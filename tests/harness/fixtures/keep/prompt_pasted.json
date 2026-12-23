@@ -1,0 +1,10 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "C:/tmp/scratch",
+  "hook_event_name": "UserPromptSubmit",
+  "prompt": "<pasted_content id=\"7f3a\">\n품목\t수량\n가상 책장\t2\n가상 서랍\t4\n</pasted_content id=\"7f3a\">\n이 표에 있는 칸 이름 그대로 화면에 적어 주세요"
+}

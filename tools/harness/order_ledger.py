@@ -38,9 +38,10 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
     "owner.jsonl": {
         "prompt": ("prompt_id", "text"),
         "ask": ("tool_use_id", "qs", "tag"),
-        "answer": ("tool_use_id", "q", "picked"),
+        "answer": ("tool_use_id", "q", "picked", "label"),  # label = 번호로 답하셨을 때 그 보기의 글
         "no-answer": ("tool_use_id", "q"),
-        "closed": ("tool_use_id",),
+        # promoted = 운영 병합이 확인됐다(upto = 병합 명령 때의 마지막 말씀 번호) · lost = 깨져서 못 읽은 줄의 자리(`order_ledger_keep`).
+        "closed": ("tool_use_id",), "promoted": ("upto", "pr", "bg", "tool_use_id"), "lost": (),
     },
     "edits.jsonl": {
         "edit": ("path", "root", "tool", "agent_type", "sha", "existed", "tool_use_id"),
@@ -174,10 +175,8 @@ class _Lock:
 
     def __enter__(self) -> "_Lock":
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+        # 잠그기 전에는 아무것도 쓰지 않는다. 빈 파일에 한 글자 쓰다가 먼저 잠근 쪽과 부딪혀 바로 죽었다(Windows 는 빈 파일도 잠긴다).
         self.fd = os.open(str(self.lock_path), os.O_RDWR | os.O_CREAT)
-        if os.name == "nt":
-            if os.fstat(self.fd).st_size == 0:
-                os.write(self.fd, b"0")
         deadline = time.monotonic() + LOCK_WAIT_SEC
         while True:
             try:

@@ -1,0 +1,8 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "hook_event_name": "SessionStart",
+  "source": "compact",
+  "model": "claude-test"
+}

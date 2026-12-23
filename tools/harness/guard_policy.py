@@ -1027,6 +1027,14 @@ def classify_command(
         verdict = _classify_command(command, 0)
     finally:
         _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd, _ctx_command = prev
+    try:  # 말씀 장부는 셸로 고치지 못하게 막는다. 이 규칙이 없거나 깨져도 다른 판정은 그대로 간다.
+        from order_ledger_policy import classify_order_ledger
+
+        ledger = classify_order_ledger(text, cwd)
+        if ledger[0] == "deny":
+            return ledger
+    except Exception:  # noqa: BLE001 - 이 규칙만 건너뛴다
+        pass
     if verdict[0] != "allow":
         return verdict
     # 통과한 명령만 한 번 더 본다 — 여러 창이 함께 쓰는 메인 폴더에서 남의 작업을 지우는 꼴이면 묻는다.

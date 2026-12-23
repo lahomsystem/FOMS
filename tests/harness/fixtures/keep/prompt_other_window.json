@@ -1,0 +1,10 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "C:/tmp/scratch",
+  "hook_event_name": "UserPromptSubmit",
+  "prompt": "Another Claude session sent a message:\n<cross-session-message from=\"bbbb2222\">단추 색을 다 바꿨습니다</cross-session-message>"
+}
