@@ -202,6 +202,33 @@ def test_fragment_etag_differs_between_tablet_landscape_and_portrait(client, mon
     assert '<div class="foms-construction-legacy-queue">' in port.get_data(as_text=True)
 
 
+# --- 3-1. 실측 [이미지 저장]은 누를 때만 PC 표를 따로 받는다 -------------------------------
+
+
+def test_pc_table_header_brings_measurement_table_back(client, monkeypatch) -> None:
+    """태블릿 가로 화면엔 찍을 표가 없어 "캡처할 실측 일정이 없습니다"만 떴다(2026-12-23)."""
+    _login(client, monkeypatch, "tls_pc_table_header")
+    path = "/erp/measurement"
+
+    plain = fragment_body(client, path, TABLET_LANDSCAPE, SHELL_HEADERS)
+    asked = fragment_body(client, path, TABLET_LANDSCAPE, {**SHELL_HEADERS, "X-FOMS-PC-TABLE": "1"})
+
+    assert 'id="measurement-dashboard-table"' not in plain
+    assert 'id="measurement-dashboard-table"' in asked and 'erp-measurement-table-col">' in asked
+
+
+def test_image_export_asks_for_table_with_header_and_same_sort() -> None:
+    js = (ROOT / "static/js/measurement/image-export-table.js").read_text(encoding="utf-8")
+    assert "'X-FOMS-PC-TABLE': '1'" in js and "cache: 'no-store'" in js
+    assert "FomsMeasManagerRows.apply(" in js
+    export = (ROOT / "static/js/measurement/image-export.js").read_text(encoding="utf-8")
+    assert "await window.FomsMeasExportTable.resolve()" in export
+    assert "source.release()" in export.split("async function runExport", 1)[1].split("} finally {", 1)[1]
+    entry = (ROOT / "static/js/measurement/measurement-entry.js").read_text(encoding="utf-8")
+    assert entry.index("manager-rows.js") < entry.index("measurement/dashboard.js")
+    assert entry.index("image-export-table.js") < entry.index("measurement/image-export.js")
+
+
 # --- 4. 템플릿 게이트 ↔ 은닉 CSS ↔ 되돌림 표식 -------------------------------------
 
 

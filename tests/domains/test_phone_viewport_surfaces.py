@@ -330,7 +330,8 @@ def test_measurement_detail_rows_keep_shell_for_export() -> None:
     ) in tpl
     export = (ROOT / "static/js/measurement/image-export.js").read_text(encoding="utf-8")
     assert "tr.measurement-detail-row" in export and "row.remove()" in export
-    assert "document.querySelector('.measurement-table')" in export
+    table_js = (ROOT / "static/js/measurement/image-export-table.js").read_text(encoding="utf-8")
+    assert "document.querySelector('.measurement-table')" in table_js
 
 
 # --- 6. 폰엔 빠진 표면의 자료도 만들지 않는다(11-16 후속) ------------------------------
