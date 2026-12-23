@@ -1,4 +1,3 @@
-
 /* ===== ERP Mobile V2 Shell (mobile-only, desktop untouched) ===== */
 :root {
   /* D09 phase 2: legacy --erp-mobile-* alias to --foms-* (Pretendard via foms-mobile-surfaces) */
@@ -122,13 +121,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
-  }
-
-  .erp-mobile-shell-header__eyebrow {
-    font-family: var(--erp-mobile-font-family);
-    font-size: var(--erp-mobile-font-xs);
-    line-height: 1.2;
-    color: var(--erp-mobile-color-text-muted);
   }
 
   .erp-mobile-shell-header__title {
@@ -420,4 +412,3 @@
   font-size: 0.875rem;
   color: var(--foms-color-text-muted, #64748b);
 }
-

@@ -389,7 +389,7 @@ def test_share_trace_assets_pinned_together() -> None:
     해시 URL 이라 자산이 바뀌면 저절로 따라 움직인다. 손 핀을 쓰는 나머지 표면은 그대로 본다.
     """
     pin = "?v=20260923a"  # 2026-09-23: 단독 링크 흔적·모바일 이력 노출로 함께 올렸다
-    css_pin = pin
+    css_pin = "?v=20261223a"
     assert pin in _read("templates/partials/shared/layout_scripts.html")
     order_js = _read(ASSET_URL_PILOT_TEMPLATE)
     for asset in ("css/orders/erp-alimtalk-trace.css", "js/orders/erp-share.js"):

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>도면 마법사 — 주문 #{{ order.id }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard.css') }}?v=20261216a">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard.css') }}?v=20261223a">
   {% if wizard_ui == 'v2' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-v2.css') }}?v=20261103a">{% endif %}
   {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-as.css') }}?v=20261112a">{% endif %}
   {#- 장의 공장(설계서 2026-11-23 §8-5) — 2공장 시트가 없고 고를 수도 없으면 안 싣는다(화면 그대로, 빈 줄도 안 남김). -#}

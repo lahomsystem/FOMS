@@ -1011,7 +1011,7 @@
   </style>
 
   {# 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales). #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261220w">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261223a">
   {% set hv = (customer_send|default({})).handover|default({}) %}
   {# 도면팀 칸을 그릴지 — 도면팀(넘길 수 있는 사람)이고 바에 [생산으로 넘기기]가 있을 때만. 결정 바도 이 값을 본다. #}
   {% set hv_cs = customer_send|default({}) %}

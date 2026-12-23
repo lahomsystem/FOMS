@@ -136,7 +136,7 @@ def test_css_defines_send_and_sheet_blocks() -> None:
     assert "white-space: nowrap" in block[:400], "좁은 폭에서 글자가 세로로 깨진다"
     # 새 색상 하드코딩 금지 — 신규 블록의 색은 토큰(var(--foms-*)) 으로만 쓴다.
     #
-    # 예외는 브랜드 고정색 정의 한 곳뿐이다. 카카오 노랑·채널톡 블루는 우리 팔레트가
+    # 예외는 브랜드 고정색 정의 한 곳뿐이다. 카카오 노랑은 우리 팔레트가
     # 아니라 외부 서비스가 정한 값이라 테마를 따라 변하면 안 된다. 대신 `--foms-brand-*`
     # 선언 한 곳에만 리터럴을 두고 사용처는 var() 로 강제한다 — 값이 두 벌로 갈리는 것을
     # 막는 것이 이 계약의 목적이기 때문이다.
@@ -148,9 +148,8 @@ def test_css_defines_send_and_sheet_blocks() -> None:
             continue  # var(--x, #hex) fallback
         assert brand_decl.search(before), f"토큰 밖 색상: {match.group(0)}"
 
-    # 브랜드 토큰은 선언만으로 끝나면 안 된다 — 두 버튼이 실제로 그 색을 입어야 한다.
-    for token in ("--foms-brand-kakao-bg", "--foms-brand-channel-bg"):
-        assert new_block.count(f"var({token})") >= 1, f"{token} 미사용"
+    # 브랜드 토큰은 선언만으로 끝나면 안 된다 — 알림톡 버튼이 실제로 그 색을 입어야 한다.
+    assert "var(--foms-brand-kakao-bg)" in new_block
 
 
 def test_send_buttons_carry_channel_icons() -> None:

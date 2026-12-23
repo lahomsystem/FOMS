@@ -87,7 +87,6 @@
   padding: 10px 18px;
 }
 .foms-settle .s-who { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); }
-.foms-settle .s-spacer { flex: 1; }
 .foms-settle .s-stamp { color: var(--s-faint); font-size: calc(12px * var(--s-fs, 1)); font-variant-numeric: tabular-nums; }
 
 /* ── 탭바 3종 (요약 · 실무 · 분석) ────────────────────────────── */
@@ -182,11 +181,6 @@ body.foms-settle-focus:has(.foms-settlement-root) .s-focusbar { display: flex; }
 /* 탭 2·3 자리표시. 내용이 붙기 전에도 "빈 화면"이 아니라 "아직 없음"으로 읽혀야 한다.
    빈 상태(`.s-empty`)와 같은 점선 박스 어휘를 쓰되 카드 안이 아니라 pane 폭 전체다. */
 .foms-settle .s-pane-mount { padding: 16px 24px 34px; }
-.foms-settle .s-pane-placeholder {
-  margin: 0; padding: 28px 12px; border: 1px dashed var(--s-line);
-  border-radius: var(--s-radius); background: var(--s-surface-soft);
-  color: var(--s-muted); font-size: calc(13px * var(--s-fs, 1)); text-align: center;
-}
 
 /* ── 필터바 (V3 filterbar 룩의 라이트 번안) ──────────────────── */
 .foms-settle .s-filterbar {

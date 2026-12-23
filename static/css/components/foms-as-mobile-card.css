@@ -912,13 +912,6 @@
     font-size: 0.8125rem;
   }
 
-  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__blueprint input {
-    flex: 0 0 auto;
-    width: 16px;
-    height: 16px;
-    margin: 0;
-  }
-
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail {
     margin-top: -0.125rem;
     border-top: 1px dashed var(--foms-border-subtle, #dde1e6);
@@ -1394,8 +1387,7 @@
   object-fit: cover;
 }
 
-.erp-as-mobile-card__thumb.is-placeholder,
-.erp-as-mobile-card__thumb-placeholder {
+.erp-as-mobile-card__thumb.is-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1404,11 +1396,6 @@
   min-height: 6rem;
   color: var(--erp-pro-text-muted, #64748b);
   font-size: 0.85rem;
-}
-
-.erp-as-mobile-card__thumb-placeholder i {
-  font-size: 1.25rem;
-  opacity: 0.65;
 }
 
 /* ─────────── T15 원탭 프리셋(모바일 전용) ───────────

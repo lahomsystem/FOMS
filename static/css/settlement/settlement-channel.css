@@ -570,18 +570,15 @@
 /* 날짜 보조(최근 완료일 · 가장 이른 정산 예정일)는 낱말 없이 `MM-DD` 만 온다 — 상태보다
    한 단계 여린 색으로 눌러 배지의 주어가 상태임을 유지한다. */
 .foms-settle .s-ch-ops-nv-date { color: var(--s-faint); font-weight: 600; font-variant-numeric: tabular-nums; }
-.foms-settle .s-ch-ops-nv--done,
-.foms-settle .s-ch-ops-nv-done {
+.foms-settle .s-ch-ops-nv--done {
   --s-ch-nv-fg: var(--s-good); --s-ch-nv-bg: #e7f6ec; --s-ch-nv-line: #c3e4cd;
 }
-.foms-settle .s-ch-ops-nv--wait,
-.foms-settle .s-ch-ops-nv-wait {
+.foms-settle .s-ch-ops-nv--wait {
   --s-ch-nv-fg: var(--s-amber); --s-ch-nv-bg: var(--s-amber-soft); --s-ch-nv-line: #e3d5ac;
 }
 /* 미매칭은 **경고색을 쓰지 않는다** — 아직 정산 자료가 안 붙었다는 사실일 뿐, 그 자체로
    잘못된 상태가 아니다(색으로 사람을 재촉하지 않는다). */
-.foms-settle .s-ch-ops-nv--none,
-.foms-settle .s-ch-ops-nv-none {
+.foms-settle .s-ch-ops-nv--none {
   --s-ch-nv-fg: var(--s-faint); --s-ch-nv-bg: var(--s-surface-soft); --s-ch-nv-line: var(--s-line-soft);
   font-weight: 600;
 }

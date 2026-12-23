@@ -298,22 +298,6 @@
     text-align: center;
   }
 
-  body.erp-mobile-v2-layout .erp-measurement-mobile-card__edit,
-  body.erp-mobile-v2-layout .erp-shipment-mobile-card__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--foms-space-2);
-    margin-top: var(--foms-space-2);
-    min-width: 0;
-  }
-
-  body.erp-mobile-v2-layout .erp-measurement-mobile-card__edit .foms-btn,
-  body.erp-mobile-v2-layout .erp-shipment-mobile-card__actions .foms-btn {
-    flex: 1 1 calc(33.333% - var(--foms-space-2));
-    min-height: var(--foms-touch-target-min);
-    min-width: 0;
-  }
-
   body.erp-mobile-v2-layout .erp-shipment-mobile-card__status {
     flex: 1 0 100%;
     min-height: 1rem;

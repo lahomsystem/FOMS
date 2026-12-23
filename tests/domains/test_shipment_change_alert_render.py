@@ -417,7 +417,7 @@ def test_chip_click_replays_landing_flash_even_on_same_hash():
 def test_extras_css_pin_bumped_and_unique():
     """dashboard-table-extras.css 는 20261219b 로 범프되고(12-19 운영에 알림 짚은 줄 테두리를 실으며 한 번 더 · 12-19 시공일 바뀐 건을 한 줄 띠로 · 12-18 알림 짚은 줄 옅은 테두리 · 재시공 묶음 줄) 옛 핀이 남아 있지 않다(2026-11-23 PC 카드 모양 — 칸 세로 선을 인라인에서 옮김)."""
     main = _read(DASHBOARD_MAIN)
-    assert "dashboard-table-extras.css') }}?v=20261219b" in main
+    assert "dashboard-table-extras.css') }}?v=20261223a" in main
     assert "dashboard-table-extras.css') }}?v=20260805a" not in main
     # 새 규칙이 실제로 그 시트에 있어야 한다(핀만 올리고 내용이 없으면 배지가 무스타일).
     css = _read(EXTRAS_CSS)
@@ -485,4 +485,4 @@ def test_shipment_entry_chain_keeps_pin_and_excludes_ack_client():
 def test_tablet_bundle_pin_untouched():
     """태블릿 번들은 건드리지 않았다(계약 테스트 2곳 락스텝 대상 — 범프 시 동반 수정 필요)."""
     head = _read("templates/partials/shared/layout_head.html")
-    assert "foms-tablet-bundle.css') }}?v=20261221p" in head
+    assert "foms-tablet-bundle.css') }}?v=20261223a" in head

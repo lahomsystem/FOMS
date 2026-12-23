@@ -17,12 +17,12 @@
    탭으로 가른다. 새 메뉴도 새 URL 도 만들지 않는다. 탭 1 은 기존 화면을 **그대로** 옮긴 것이다.
    숨은 pane 은 `clientWidth === 0` 이라 그 사이에 그린 차트는 폴백 폭(400px)으로 눌린다 —
    재렌더 책임은 `dashboard.js` 의 `activateTab()` 에 있다(실측 수치까지 그쪽 주석에 있다). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-dashboard.css') }}?v=20261116w">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-operations.css') }}?v=20261116w">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-products.css') }}?v=20261116w">
-{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-channel.css') }}?v=20261109a">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-dashboard.css') }}?v=20261223a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-operations.css') }}?v=20261223a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-products.css') }}?v=20261223a">
+{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-channel.css') }}?v=20261223a">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-commission.css') }}?v=20261208cd">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261210ip12">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261223a">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-panel.css') }}?v=20261222mn1">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-dialogs.css') }}?v=20261209ip6">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay-issues.css') }}?v=20261217ip1">
@@ -518,14 +518,14 @@
     <div class="s-tt" id="foms-settle-tooltip" role="tooltip"></div>
   </div>
 </div>
-<script src="{{ url_for('static', filename='js/settlement/dashboard.js') }}?v=20261116w" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/operations.js') }}?v=20261116w" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-core.js') }}?v=20261116w" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-cards.js') }}?v=20261116w" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-charts.js') }}?v=20261116w" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products-quality.js') }}?v=20261116w" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/products.js') }}?v=20261116w" defer></script>
-{% if can_view_channel_settlement %}<script src="{{ url_for('static', filename='js/settlement/channel.js') }}?v=20261109a" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='js/settlement/dashboard.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/operations.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/products-core.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/products-cards.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/products-charts.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/products-quality.js') }}?v=20261223a" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/products.js') }}?v=20261223a" defer></script>
+{% if can_view_channel_settlement %}<script src="{{ url_for('static', filename='js/settlement/channel.js') }}?v=20261223a" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/settlement/commission-core.js') }}?v=20261208cd" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/commission-table.js') }}?v=20261208cd" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/commission-edit.js') }}?v=20261208cd" defer></script>

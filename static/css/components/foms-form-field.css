@@ -435,14 +435,6 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   }
 }
 
-.erp-mobile-measurement-panel {
-  margin-top: var(--foms-space-2);
-  padding: var(--foms-space-2);
-  border: 1px solid var(--foms-border-default);
-  border-radius: var(--foms-radius-md);
-  background: var(--foms-surface-base);
-}
-
 .erp-mobile-section-head {
   display: flex;
   align-items: center;
@@ -453,10 +445,6 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
 
 .erp-mobile-section-head .erp-form-section__title {
   margin: 0;
-}
-
-.erp-mobile-section-head--sticky {
-  padding: var(--foms-space-2) 0;
 }
 
 .erp-items-mobile-stack {
@@ -589,12 +577,6 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   box-shadow: var(--foms-shadow-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.2));
 }
 
-.erp-mobile-action-panel {
-  display: grid;
-  gap: var(--foms-space-3);
-}
-
-.erp-mobile-action-row,
 .erp-mobile-attachment-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -631,13 +613,6 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   flex-wrap: wrap;
   word-break: keep-all;
   text-align: center;
-}
-
-.erp-mobile-push-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--foms-space-2);
-  margin-top: var(--foms-space-3);
 }
 
 .erp-mobile-push-btn {
@@ -977,8 +952,7 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   }
 }
 
-.erp-order-mobile-form .erp-attachment-preview-actions,
-.foms-attachment-preview-actions {
+.erp-order-mobile-form .erp-attachment-preview-actions {
   display: flex;
   flex-wrap: nowrap;
   gap: var(--foms-space-2, 8px);
@@ -1156,7 +1130,6 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
 }
 
 @media (max-width: 420px) {
-  .erp-mobile-action-row,
   .erp-mobile-attachment-controls {
     grid-template-columns: 1fr;
   }

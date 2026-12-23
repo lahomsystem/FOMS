@@ -10,60 +10,6 @@
   background: #22c55e;
 }
 
-.erp-construction-mobile-card__thumb {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  margin: 0 0 0.75rem;
-  border-radius: 0.5rem;
-  overflow: hidden;
-  background: var(--erp-pro-surface-muted, #f1f5f9);
-}
-
-.erp-construction-mobile-card__thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.erp-construction-mobile-card__thumb.is-placeholder,
-.erp-construction-mobile-card__thumb-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-height: 6rem;
-  color: var(--erp-pro-text-muted, #64748b);
-  font-size: 0.85rem;
-}
-
-.erp-construction-mobile-card__thumb-placeholder i {
-  font-size: 1.25rem;
-  opacity: 0.65;
-}
-
-.erp-construction-mobile-card__thumb-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0 0 0.75rem;
-}
-
-.erp-construction-mobile-card__thumb-cell {
-  aspect-ratio: 16 / 9;
-  border-radius: 0.5rem;
-  overflow: hidden;
-  background: var(--erp-pro-surface-muted, #f1f5f9);
-}
-
-.erp-construction-mobile-card__thumb-cell img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 /* 화면 밖 카드는 배치 · 글자 모양 잡기 · 그리기를 미룬다(2026-11-19, 폰만 — 터치 + 992 미만 창). 폰 시공 탭 교체 한 번에
    카드 50장 전부를 스타일 계산 · 배치했다(4배 CPU 두 번째 방문 도착 534ms, 출고 · AS 선례와 같은 원인). 카드는 목록의
    직속 자식 article 이라 미루는 요소가 곧 카드 본체다 — 그리기 가둠은 자기 그림자 · 테두리는 안 자르고 자손만 자른다.

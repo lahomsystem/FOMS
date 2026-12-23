@@ -143,7 +143,6 @@
     flex-grow: 1.6;
   }
 
-  body.erp-mobile-v2-layout .quick-action--button,
   body.erp-mobile-v2-layout .foms-quick-action--button {
     border: none;
     background: var(--foms-surface-overlay);
