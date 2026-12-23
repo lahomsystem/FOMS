@@ -1,6 +1,6 @@
 """제품 파일을 업무 구역으로 나누고, 구역마다 크기를 센다.
 
-    python -X utf8 areas.py [--root <코드 폴더>] [--list <구역 이름>]
+    python -X utf8 tools/qa/areas.py [--root <코드 폴더>] [--list <구역 이름>]
 
 파일 길에 든 낱말을 위에서부터 맞춰 보고 처음 맞는 구역에 넣는다. 시험은 그 파일 이름에 든 낱말로만 나눈 어림값이다.
 """
@@ -20,7 +20,7 @@ AREAS = [  # (구역, 길에서 찾을 꼴) — 먼저 적은 쪽이 이긴다
     ("회사 지식", r"brain|ontology"),
     ("상담 AI · AI 직원", r"cs_agent|cs-agent|ai_staff|ai-staff|cs_draft|drawing_agent|cs_loop|cs_realtime|cs_image|evals"),
     ("수당 · 시공비", r"installer_pay|installer-pay|sales_commission|sales-commission|my-statement"),
-    ("채널톡", r"channel(?!.*settle)|(?<!settlement_)channel_"),
+    ("채널톡", r"^(?!.*settle).*channel"),
     ("정산 · 완료", r"settle|completion|complete-gate|payment"),
     ("도면", r"drawing|wizard|quest(?!ion)|pen[-_]"),
     ("생산", r"production|factory|remake|packing|bom"),
@@ -46,18 +46,27 @@ def area_of(name: str) -> str:
     return next((area for area, shape in AREAS if re.search(shape, name)), SHARED)
 
 
+def tracked(root: Path) -> list[str]:
+    """git 이 관리하는 파일."""
+    return subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines()
+
+
+def is_product(name: str) -> bool:
+    """서비스가 실제로 쓰는 파일인가(시험 · 도구 · 남의 라이브러리는 아니다)."""
+    return (Path(name).suffix in {".py", ".js", ".css", ".html"} and "/vendor/" not in name
+            and (name in ROOTS or name.startswith(tuple(t + "/" for t in TOP))))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--list")
     a = ap.parse_args()
-    names = subprocess.run(["git", "ls-files"], cwd=a.root, capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
     total: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for name in names:
+    for name in tracked(a.root):
         kind = Path(name).suffix.lstrip(".")
         test = name.startswith("tests/") and Path(name).name.startswith("test_") and kind == "py"
-        if not test and (kind not in {"py", "js", "css", "html"} or "/vendor/" in name
-                         or not (name in ROOTS or name.startswith(tuple(t + "/" for t in TOP)))):
+        if not test and not is_product(name):
             continue
         area = area_of(Path(name).name if test else name)
         if a.list == area and not test:

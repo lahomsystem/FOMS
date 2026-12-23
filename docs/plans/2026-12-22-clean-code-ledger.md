@@ -319,7 +319,7 @@
 - 글자만 보는 시험 3,037개(32,552줄), 동작을 보는 시험 18,593개, 섞인 것 547개, 그 밖 1,771개(`test_kinds.py`). 직접 열어 본 14개 가운데 11개가 맞았고, 틀린 셋은 모두 `tests/harness` 였다.
 - `broken_refs.py`: import 17,663 · 글자 이름 746 · 템플릿 472 · CSS/JS 119 · 화면 JS 574 · 진입점 39, 모두 이상 없음. 일부러 망가뜨린 13가지는 모두 잡았다.
 - ruff `F821,F822,F823,PLE`: 제품 코드 3건, 모두 해가 없는 타입 표기(`foms/services/order_share.py:79`, `foms/services/partners/statement_edits.py:134` · `:139`).
-- 구역별 크기는 계획서 5절(`areas.py`).
+- 구역별 크기는 계획서 5절(`tools/qa/areas.py`).
 - 무작위 표본 24개(씨앗 20261222, 60~600줄 파일, 3,517줄)를 `reviewer` 둘이 끝까지 읽었다. 그대로 3 · 다듬기 17 · 새로 쓰기 4. 줄일 수 있는 줄 804(23%). 새로 쓸 넷은 `orders/trash_mirror.py` · `crew/workers.py` · `foms-production-stylus-tap.js` · `orders/construction_schedule.py`.
   - 총괄이 열어 확인한 것: `crew/workers.py` 의 만들기 · 고치기 · 끄기 · 목록 함수는 시험만 부른다 · `foms-channel-mark.css` 의 클래스 셋은 화면 코드에 없다 · 도면 답변 권한 조건이 `web/drawing/agent_note.py:30` 과 `api/drawing_agent.py:92` 에 두 벌이다 · `trash_mirror.py:6-12` 설명은 지금 코드(`web/orders/trash.py:241`)와 다르다.
 
