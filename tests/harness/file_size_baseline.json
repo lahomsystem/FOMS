@@ -213,7 +213,6 @@
     "static/js/orders/dashboard/erp-dashboard-attachments.js",
     "static/js/orders/dashboard/erp-dashboard-core.js",
     "static/js/orders/dashboard/erp-dashboard-detail-dom.js",
-    "static/js/orders/dashboard/erp-dashboard-drawing.js",
     "static/js/orders/dashboard/erp-dashboard-gateway.js",
     "static/js/orders/erp-alimtalk-send.js",
     "static/js/orders/erp-alimtalk-trace.js",

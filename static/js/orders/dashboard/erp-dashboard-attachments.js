@@ -224,25 +224,9 @@
 
         function buildDrawingTargetCards(orderId, selectedKey, opts = {}) {
           const files = getDrawingCurrentFiles(orderId);
-          const includeNone = !!opts.includeNone;
           const role = opts.role || 'revision';
           const selected = String(selectedKey || '');
           const cards = [];
-
-          if (includeNone) {
-            cards.push(`
-              <button type="button"
-                class="drawing-target-card ${selected ? '' : 'is-active'}"
-                data-role="${escapeHtml(role)}"
-                data-key="">
-                <div class="drawing-target-card-thumb"><i class="fas fa-plus text-secondary"></i></div>
-                <div class="drawing-target-card-meta">
-                  <span class="num">새 번호 추가</span><br />
-                  기존 도면 유지
-                </div>
-              </button>
-            `);
-          }
 
           files.forEach((f, idx) => {
             const key = String((f && f.key) || '');
@@ -291,10 +275,6 @@
             syncDrawingTargetCardSelection('revision', selectedKey);
             const orderId = typeof __currentRevisionOrderId !== 'undefined' ? __currentRevisionOrderId : null;
             if (orderId) updateDrawingRevisionPreview(orderId, selectedKey);
-          } else if (role === 'replace') {
-            const selectEl = document.getElementById('drawing-transfer-replace-key');
-            if (selectEl) selectEl.value = selectedKey;
-            syncDrawingTargetCardSelection('replace', selectedKey);
           }
         }
 
@@ -328,42 +308,5 @@
               : (files.length === 1
                 ? '현재 1장입니다. 자동 선택되었습니다.'
                 : '현재 전달된 도면이 없습니다.');
-          }
-        }
-
-        function renderTransferReplaceSelector(orderId, isRetransfer) {
-          const wrapEl = document.getElementById('drawing-transfer-replace-wrap');
-          const cardsEl = document.getElementById('drawing-transfer-replace-cards');
-          const selectEl = document.getElementById('drawing-transfer-replace-key');
-          const helpEl = document.getElementById('drawing-transfer-replace-help');
-          if (!wrapEl || !selectEl || !cardsEl) return;
-          const files = getDrawingCurrentFiles(orderId);
-          wrapEl.style.display = files.length ? '' : 'none';
-          if (!files.length) {
-            selectEl.innerHTML = '<option value="">교체할 도면 없음</option>';
-            cardsEl.innerHTML = '';
-            return;
-          }
-
-          let html = `<option value="">${isRetransfer ? '교체할 도면을 선택하세요' : '선택 안 함 (새 번호로 추가)'}</option>`;
-          files.forEach((f, idx) => {
-            const key = String((f && f.key) || '');
-            const filename = String((f && f.filename) || `도면 ${idx + 1}`);
-            html += `<option value="${escapeHtml(key)}">${idx + 1}번 삭제 후 교체 · ${escapeHtml(filename)}</option>`;
-          });
-          selectEl.innerHTML = html;
-          if (isRetransfer && files.length === 1) {
-            selectEl.value = String((files[0] && files[0].key) || '');
-          } else {
-            selectEl.value = '';
-          }
-          cardsEl.innerHTML = buildDrawingTargetCards(orderId, selectEl.value, { role: 'replace', includeNone: !isRetransfer });
-          syncDrawingTargetCardSelection('replace', selectEl.value);
-          if (window.erpReplaceThumbnailsWithPresigned) window.erpReplaceThumbnailsWithPresigned(cardsEl);
-          selectEl.onchange = () => syncDrawingTargetCardSelection('replace', selectEl.value);
-          if (helpEl) {
-            helpEl.textContent = isRetransfer
-              ? '재전송 시 교체할 번호를 선택하세요. (여러 장이면 필수)'
-              : '필요 시 기존 번호를 교체하거나, 선택 안 하면 새 번호로 추가됩니다.';
           }
         }
