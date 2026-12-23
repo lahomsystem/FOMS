@@ -57,6 +57,7 @@
     btn.hidden = !on;
     if (on && modal.querySelector('[data-pp-modal-body]').hidden) { M.setText('[data-pp-modal-body]', LINE); }
     if (action === 'finish') { askFinish(card, pending); }
+    if (window.FomsInspectPhotos) { window.FomsInspectPhotos.offer(pending, action, card); } // 검수 사진 칸(2026-12-23)
   }
 
   // ── 완료 검수 카드 [제작 완료] · [N공장 제작 완료](검수 파트 계정, 사장님 2026-11-29 답 63 "두 곳 다") ──

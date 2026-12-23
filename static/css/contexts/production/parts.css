@@ -265,6 +265,10 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-grid.is-need .fph-dr__nm { white-space: normal; }
 /* 큰 [재단 완료]는 카드 바닥에(시안 f61) — 글 줄(이름 · 품목 · 바뀐 도면 · 다른 파트, 많아야 넷) 아래 남는 칸(1fr)의 맨 아래 */
 .pp-grid.is-need .pp-actbox { grid-row: 5; align-self: end; }
+/* 최종 검수 사진 줄이 있는 카드(검수) — 사진 줄이 바닥에 붙고 단추는 그 아래 한 줄 */
+.pp-grid.is-need .pp-card:has(> .pp-insp) { grid-template-rows: repeat(4, min-content) 1fr min-content; }
+.pp-grid.is-need .pp-card > .pp-insp { grid-row: 5; align-self: end; }
+.pp-grid.is-need .pp-card:has(> .pp-insp) > .pp-actbox { grid-row: 6; }
 /* 엣지 카드(색 이름표가 있는 카드) — 이름표는 맨 위 한 줄 전체(그림 위, 날짜 판 카드와 같은 자리), 그림 · 글 줄 · 단추는 한 줄씩 내려간다 */
 .pp-grid.is-need .pp-card:has(> .pp-colorhd) { grid-template-rows: repeat(5, min-content) 1fr; }
 .pp-grid.is-need .pp-card > .pp-colorhd { grid-column: 1 / -1; grid-row: 1; }
@@ -584,3 +588,33 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 }
 /* [도면 수정 요청] 창 폭은 글자 배율을 따른다(C04 — 640px 고정이라 150% 에서 사진 칸이 첫 화면 밖). 화면 폭(배율로 나눈) − 32px 까지 */
 .foms-prod-home .pp-modal.pp-rq .foms-prod-change-modal__dialog { max-width: min(calc(640px * var(--foms-fs, 1)), calc(100vw / var(--foms-ui-zoom, 1) - 32px)); }
+
+/* ── 최종 검수 사진(설계서 2026-12-23, 시안 production-inspect-photos.html 375~396줄) — 카드 사진 줄 · 올리기 창 · [검수 완료] 창의 사진 칸 ── */
+.pp-insp { display: flex; align-items: center; gap: 6px; min-height: 52px; margin-top: 8px; }
+.pp-insp[hidden], .pp-insw[hidden] { display: none; }
+.pp-insp__th { position: relative; flex: none; width: 52px; height: 52px; padding: 0; overflow: hidden; border: 1px solid var(--fph-line); border-radius: 8px; background: #fff; cursor: pointer; }
+.pp-insp__th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-insp__more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 23 28 / .62); color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-home .pp-insp__add { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding-inline: 8px; font-size: calc(15px * var(--foms-fs, 1)); white-space: nowrap; }
+.pp-insp svg, .pp-insw svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-insw { padding: 4px 20px 14px; }
+.pp-insw__h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 6px 0 8px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-insw__h small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 500; color: var(--fph-text2); }
+.pp-insw__pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pp-insw__pick label { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; margin: 0; border: 1px solid var(--fph-brand); border-radius: 10px; background: var(--fph-brand-50); color: var(--fph-brand-dark); font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; }
+.pp-insw__pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pp-insw__pick label:focus-within { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.pp-insw__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.pp-insw__ph { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--fph-bg); }
+.pp-insw__ph > button:first-child { display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.pp-insw__ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-insw__x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pp-insw__x span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(20 23 28 / .78); color: #fff; font-size: calc(19px * var(--foms-fs, 1)); line-height: 1; }
+.pp-insw__new { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: var(--fph-brand); color: #fff; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-insw__none { margin: 12px 0 0; padding: 16px; border: 1px dashed var(--fph-line2); border-radius: 10px; text-align: center; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fph-text2); }
+.pp-modal [data-pp-insp-save][aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.foms-prod-home .pp-modal .pp-mgo--del { border-color: #b42318; background: #b42318; color: #fff; }
+/* [검수 완료] 창은 시안처럼 도면 줄 · 사진 칸만(담당 띠 · 장수는 숨기고, 늦어서 거절된 때만 '지금: …' 띠를 보인다) */
+.pp-modal.is-insp:not(.is-lost) .foms-prod-change-modal__alert, .pp-modal.is-insp .foms-prod-change-modal__count { display: none; }
+.pp-modal.is-insp.is-lost .pp-insw { display: none; }
+.foms-prod-home .pp-modal.pp-insdel { z-index: 1095; } /* 사진 크게 보기(1090) 위 */

@@ -7,17 +7,20 @@ from __future__ import annotations
 from datetime import date
 
 from db import db_session
+from foms.services.datetime_kst import now_utc_naive
+from foms.services.files.list_thumb import list_thumb_key
 from foms.services.orders.drawing_key_safety import (
     RETAIN_ATTACHMENT_IN_USE,
     RETAIN_DRAWING_HISTORY,
     RETAIN_FOREIGN_PATH,
+    RETAIN_INSPECT_PHOTO,
     RETAIN_OUTSIDE_DRAWING_SCOPE,
     drawing_keys_in_use,
     history_referenced_keys,
     is_own_order_key,
     split_deletable_keys,
 )
-from models import Order, OrderAttachment
+from models import Order, OrderAttachment, ProductionInspectPhoto
 
 
 def _order():
@@ -122,3 +125,20 @@ def test_excluded_and_tombstoned_rows_do_not_protect(app):
     deletable, _ = split_deletable_keys(db_session, oid, {}, {key, thumb},
                                         exclude_attachment_ids=[att.id])
     assert deletable == {key, thumb}
+
+
+def test_live_inspect_photo_protects_its_files_until_deleted(app):
+    """남이 검수 사진 key 를 첨부로 끌어다 지워도 파일은 남는다. 검수 사진에서 지운 뒤에는 지울 수 있다."""
+    oid = _order()
+    key = f"orders/{oid}/production/insp.jpg"
+    files = {key, list_thumb_key(key), list_thumb_key(key, 640)}
+    row = ProductionInspectPhoto(order_id=oid, drawing_ident="@order", drawing_key="@order", factory=1,
+                                 storage_key=key, filename="i.jpg", file_size=1, created_by_name="검수")
+    db_session.add(row)
+    db_session.commit()
+    reasons: dict[str, str] = {}
+    deletable, _ = split_deletable_keys(db_session, oid, {}, files, reasons_out=reasons)
+    assert deletable == set() and set(reasons.values()) == {RETAIN_INSPECT_PHOTO}
+    row.deleted_at = now_utc_naive()
+    db_session.commit()
+    assert split_deletable_keys(db_session, oid, {}, files)[0] == files

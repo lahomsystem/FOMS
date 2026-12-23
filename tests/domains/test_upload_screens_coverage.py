@@ -28,6 +28,7 @@ EXEMPT = {
     "static/js/admin/partner-price-list.js": "협력사 단가표 HTML 파일만 받는다(accept .html)",
     "static/js/drawing/wizard.js": "도면 마법사가 그린 시트 PNG · 그림 조각이다(가는 선을 지키려고 줄이지 않는다)",
     "static/js/orders/estimate-preview.js": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
+    "static/js/production/foms-production-inspect-upload.js": "최종 검수 사진은 하자 다툼 때 보는 증거라 줄이지 않고 원본을 보낸다(설계서 2026-12-23)",
     "static/js/shipment/orderer-logos.js": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
     "static/js/runtime/erp-shell.js": "검색 폼 값을 주소 뒤에 붙일 뿐 파일을 보내지 않는다",
     "static/js/runtime/save-image.js": "화면을 갈무리한 PNG 한 장을 10분 맡겼다 그대로 내려받는다(줄이면 저장한 그림이 흐려진다, 서버도 PNG 만 받는다)",

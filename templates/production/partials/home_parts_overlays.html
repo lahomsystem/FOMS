@@ -16,6 +16,8 @@
     </div>
     <p class="pp-mnote" data-pp-modal-note hidden></p>
     <ul class="foms-prod-change-modal__list" data-pp-modal-list></ul>
+    {#- 검수 사진 칸(설계서 2026-12-23 검수 사진) — 검수 카드 [검수 완료] 창에서만 foms-production-inspect-photos.js 가 채운다 -#}
+    <div class="pp-insw" data-pp-insw hidden></div>
     <p class="pp-mbody" data-pp-modal-body hidden></p>
     <p class="pp-merr" data-pp-modal-err role="alert" aria-live="assertive" hidden></p>
     <div class="pp-mchoices" data-pp-modal-choices role="group" aria-label="고르기" hidden></div>
@@ -32,6 +34,32 @@
     {% endif %}
   </div>
 </div>
+{#- 최종 검수 사진 올리기 창 · 관리자 사진 지우기 창(설계서 2026-12-23, 시안 production-inspect-photos.html 632~640 · 661줄) — 위 확인 창과 같은 겉틀, 속은 foms-production-inspect-photos.js -#}
+<div class="foms-prod-change-modal pp-modal" data-pp-insp-up role="dialog" aria-modal="true" aria-labelledby="foms-insp-up-title" hidden>
+  <div class="foms-prod-change-modal__dialog">
+    <div class="foms-prod-change-modal__head"><h2 class="foms-prod-change-modal__title" id="foms-insp-up-title">최종 검수 사진</h2></div>
+    <ul class="foms-prod-change-modal__list" data-pp-insp-item></ul>
+    <div class="pp-insw" data-pp-insw></div>
+    <p class="pp-merr" data-pp-insp-err role="alert" aria-live="assertive" hidden></p>
+    <div class="foms-prod-change-modal__foot">
+      <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-insp-close>닫기</button>
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--need" data-pp-insp-save aria-disabled="true">저장</button>
+    </div>
+  </div>
+</div>
+{% if part_board.mode == 'admin' %}
+<div class="foms-prod-change-modal pp-modal pp-insdel" data-pp-insp-del role="dialog" aria-modal="true" aria-labelledby="foms-insp-del-title" hidden>
+  <div class="foms-prod-change-modal__dialog">
+    <div class="foms-prod-change-modal__head"><h2 class="foms-prod-change-modal__title" id="foms-insp-del-title">이 사진을 지울까요?</h2></div>
+    <div class="pp-insw"><p class="pp-insw__h">지우면 시공기사의 출고 · 시공 탭에서도 사라집니다.</p></div>
+    <p class="pp-merr" data-pp-insp-err role="alert" aria-live="assertive" hidden></p>
+    <div class="foms-prod-change-modal__foot">
+      <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-insp-close>닫기</button>
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--del" data-pp-insp-delok>사진 지우기</button>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endif %}
 {% if part_board.can_request %}
 {#- [도면 수정 요청] 창(설계서 2026-11-25 §2-4 · §10 · N3) — 위 확인 창과 같은 겉틀. 관리자 · 반장 · 파트 계정에게만(읽기 전용은 창 0).

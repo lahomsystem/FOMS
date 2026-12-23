@@ -323,7 +323,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         "replaced": replaced_info(order_id, entry, ctx["current_keys"][order_id], ctx["by_sheet"], part,
                                   file_successor(row.get("structured_data")).get(key, "")),
         **card_note(ctx, order_id, entry, position[1]),  # 펜 기록 note · note_old(2026-11-28 약속 1 — 읽은 사전에서, 쿼리 0)
-        **extra,
+        "insp": ctx["insp"].card(row, entry, part), **extra,
         # '도면 없음' 주문 카드(key @order — 2026-11-28 흐름 §3-5 약속 6): 도면 번호 없음(0/0) · 그림 없음. 그 밖 칸은 보통 카드와 같다
         **({"order_card": True, "no": 0, "of": 0, "is_image": False} if is_order_entry(entry) else {"order_card": False}),
     }

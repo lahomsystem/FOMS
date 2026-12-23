@@ -156,6 +156,7 @@ _MANIFEST: tuple[BodyCap, ...] = (
     BodyCap(r"^/api/production/pen-log$", _PEN_LOG_CAP, 0, "pen_log"),
     # 도면팀 펜 최종 저장(설계서 2026-12-19 태블릿 펜 §5 — 펜 기록 투명 PNG 한 장 + 작은 글). 생산 펜 기록과 같은 캡.
     BodyCap(r"^/api/orders/\d+/final-pen$", _PEN_NOTE_CAP, 2, "final_pen"),
+    BodyCap(r"^/api/production/inspect-photos$", _LEGACY_CAP, _LEGACY_MAX_FILES, "legacy"),
     BodyCap(r"^/api/production/pen-rec$", _PEN_REC_CAP, 0, "pen_rec"),
     # 태블릿 기존 앱 [이미지 저장](설계서 2026-12-23) — PNG 한 장을 10분 맡는다. 빠지면 1 MiB 기본 캡에 걸려 큰 표가 413 이다.
     BodyCap(r"^/api/files/image-handoff$", _IMAGE_HANDOFF_CAP, 1, "image_handoff"),

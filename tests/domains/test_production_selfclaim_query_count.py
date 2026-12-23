@@ -43,7 +43,8 @@ from tests.domains.test_production_home_query_count import (
 #: 취소된 주문(묘비 후보)을 한 번 읽는다 — 전체 페이지는 '바뀐 것' 숫자가 이미 읽던 한 번을 같이 써 그대로(test_production_cancel_pane_1201).
 #: 도면 카드 날 조각(?tab=parts&view=day)은 취소 묶음을 안 그려 안 읽는다 — 7 그대로(day_parts_tab).
 # 날짜 · 도면 카드 탭 +1 = 재시공 · AS 묶음 후보 읽기(2026-12-21 사장님 "재시공, As 는 별도 섹션으로" — 출고 탭 그날 건수와 맞추기)
-MEASURED = {"date_plain": 11, "date_part": 12, "day_part": 9, "day_plain": 9, "day_parts_tab": 8, "pc_date": 10, "pc_all": 9, "parts_tab": 10, "sync": 2}
+# 도면 카드 탭 +1 = 최종 검수 사진(2026-12-23) — 카드가 몇 장이든 주문 번호를 모아 한 번에 읽는다
+MEASURED = {"date_plain": 11, "date_part": 12, "day_part": 9, "day_plain": 9, "day_parts_tab": 8, "pc_date": 10, "pc_all": 9, "parts_tab": 11, "sync": 2}
 
 
 @pytest.fixture

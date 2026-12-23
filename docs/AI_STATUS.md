@@ -10,6 +10,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 브랜치: deploy (스테이징) → production (운영)
 
 ## 진행 중
+- [12-23] **공장 최종 검수 사진**(기사님 출고 · 시공 탭) deploy. SPEC inspect-photos
 - [12-22] **코드 전면 재작성** 승인(12-23, 한 구역씩). 0단계 S-1~S-6 · S-9 · S-8 · M-0 deploy, 다음 D-1. 계획 `2026-12-22-clean-code-plan`
 - [12-23] **태블릿 [이미지 저장]** 운영 반영(#1387), 새 앱 0.4.3 안내 내보냄. 공장 실기기 확인 남음. **펜 스크롤** 고침도 운영 반영(#1390)
 - [12-22] **하네스 급한 고침 다섯** deploy. 남음: 설정 파일만 운영(SPEC push-ledger-guard-fixes)

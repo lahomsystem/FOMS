@@ -26,7 +26,7 @@ URL = "/erp/construction/dashboard"
 #: 폰 첫 화면 한 번에 드는 쿼리 상한(2026-12-09 실측 7번) — 로그인 · 셸 판정 · 숫자판 · 주간 수 · 그날 줄 · 다음 일정 몫.
 #: 카드 수에 따라 늘면(N+1) 아래 4장 · 12장 비교가 먼저 깨진다.
 #: 2026-12-22 한 번 더함 — 오늘 [시공 불가]로 다른 날에 옮긴 집(취소 단추 자리, ``failed_today``).
-PHONE_HOME_MAX_QUERIES = 9
+PHONE_HOME_MAX_QUERIES = 10  # 9 + 공장 검수 사진(2026-12-23 — 그날 집 번호를 모아 한 번)
 
 
 @pytest.fixture()

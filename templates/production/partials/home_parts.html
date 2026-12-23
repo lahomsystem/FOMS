@@ -89,6 +89,9 @@
            파트 계정 자기 공장 장). 카드 단추 칸(data-pp-actbox) 밖이라 카드 고치기가 안 지운다. #}
         <span class="pp-req" data-pp-req data-pp-req-opts="{{ req_opts | tojson | forceescape }}"></span>
         {%- endif %}
+        {%- if c.insp %}{#- 최종 검수 사진 줄(2026-12-23) — 속은 foms-production-inspect-photos.js 가 카드 상태를 보고 그린다. 검수 카드에만 #}
+        <div class="pp-insp" data-pp-insp="{{ c.insp | tojson | forceescape }}"{% if c.state == 'none' or (c.insp.made and not c.insp.photos) %} hidden{% endif %}></div>
+        {%- endif %}
         <div class="pp-actbox" data-pp-actbox><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}{{ sfx }}" role="status" hidden></p>{% if sfx %}{{ act | replace('pp-why-' ~ c.order_id ~ '-' ~ c.no, 'pp-why-' ~ c.order_id ~ '-' ~ c.no ~ sfx) }}{% else %}{{ act }}{% endif %}</div>
       </article>
 {%- endmacro %}

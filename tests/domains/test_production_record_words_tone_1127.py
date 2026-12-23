@@ -34,6 +34,14 @@ PARTS_PIN = "20261210ev"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸�
 ALLOWED = [
     ("static/js/foms/tablet-domain-sheets.js", "권한이 없습니다.", "function shipmentSave(",
      "출고 태블릿 서랍 [저장](shipment-save) 403 기본 글 — 생산 화면에서는 안 뜬다(사장님 답은 생산 화면 글)"),
+    ("static/js/production/foms-production-inspect-photos.js", "검수 사진을 저장했습니다", "function save(",
+     "최종 검수 사진 시안 글 그대로(production-inspect-photos.html, 시안 그대로 만들라는 사장님 지시)"),
+    ("static/js/production/foms-production-inspect-photos.js", "검수 사진을 지웠습니다", "function remove(",
+     "최종 검수 사진 시안 글 그대로(production-inspect-photos.html, 시안 그대로 만들라는 사장님 지시)"),
+    ("static/js/production/foms-production-inspect-photos.js", "검수를 완료했습니다", "bound.inspectWritten = ",
+     "최종 검수 사진 시안 글 그대로(production-inspect-photos.html, 시안 그대로 만들라는 사장님 지시)"),
+    ("static/js/production/foms-production-inspect-upload.js", "아직 올린 사진이 없습니다.", "function draw(",
+     "최종 검수 사진 시안 글 그대로(production-inspect-photos.html, 시안 그대로 만들라는 사장님 지시)"),
 ]
 STIFF = re.compile(r"(습니다|십시오|하세요)[.!?]?\s*$")
 
@@ -194,7 +202,8 @@ def test_생산_JS_화면_글에_습니다_꼴이_없다() -> None:
         src = _read(ROOT / rel)
         start = src.index(fn)
         end = src.index("\n  }\n", start)
-        assert src.count('"' + text + '"') == 1 and start < src.index('"' + text + '"') < end, (rel, text)
+        said = [m.start() for m in re.finditer("[\"']" + re.escape(text) + "[\"']", src)]
+        assert len(said) == 1 and start < said[0] < end, (rel, text)
     assert 'action === "shipment-save"' in _read(SHEETS_JS)
     for tpl in (ROOT / "templates/production").rglob("*.html"):
         assert "shipment-save" not in _read(tpl), tpl  # 생산 화면에는 출고 서랍 [저장] 단추가 없다

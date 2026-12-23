@@ -149,10 +149,15 @@
   {%- endif %}
   {#- 마지막에 누른 처리를 되돌리는 단추(사장님 2026-12-22, foms-cons-undo.js) — 글자는 서버가 정한다. -#}
   {%- set _undo = can and card.undo %}
-  {%- if _pack or _fail_btn or _as_btn or _rm_undo or _undo %}
+  {%- set _insp = card.insp if card.insp and card.insp.count else none %}
+  {%- if _insp or _pack or _fail_btn or _as_btn or _rm_undo or _undo %}
   <div class="fld-card__sub">
     {%- if _pack %}
     <button type="button" class="fld-card__pack" {% if card.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ card.customer }} 자재 확인">자재 확인</button>
+    {%- endif %}
+    {#- 공장 검수 사진(시안 production-inspect-photos.html 680줄) — 누르면 바로 크게(js/common/inspect-photo-open.js). -#}
+    {%- if _insp %}
+    <button type="button" data-insp-photos="{{ _insp.viewer|tojson|forceescape }}" data-insp-at="0">공장 검수 사진 {{ _insp.count }}</button>
     {%- endif %}
     {%- if _fail_btn %}
     <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">시공 불가</button>
