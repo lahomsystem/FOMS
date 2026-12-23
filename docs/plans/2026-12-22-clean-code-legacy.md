@@ -95,5 +95,5 @@
 ## 5. 찾은 버그 (복제할 때 그대로 옮기고, 고치는 일은 따로 한다)
 
 1. `foms/web/drawing/tablet_sheet.py:79,122` 가 도면 상태를 옛 자리(`drawing.status`)부터 읽는다. 기준 함수 `effective_drawing_status`(`confirm_drawing_gate.py`)와 순서가 반대라, 옛 주문에서 태블릿 도면의 상태가 다르게 보일 수 있다 ✔ (화면에서 재현하지는 않았다)
-2. 관리자 화면에서 저장한 메뉴가 배포할 때마다 저장소에 있던 값으로 돌아간다. `foms/web/admin/routes.py:36-37` 이 서버 자기 디스크의 `data/admin/menu_config.json` 에 쓰는데, 이 파일은 git 이 관리한다(`foms/services/menu_config.py:19`). 서버를 두 대로 늘리면 두 서버의 메뉴도 달라진다 ✔ (이 화면을 실제로 쓰는지는 확인하지 않았다)
+2. 관리자 화면에서 저장한 메뉴가 배포할 때마다 저장소에 있던 값으로 돌아간다. `foms/web/admin/routes.py:36-37` 이 서버 자기 디스크의 `data/admin/menu_config.json` 에 쓰는데, 이 파일은 git 이 관리한다(`foms/services/menu_config.py:19`). 운영 web 은 이미 서버가 두 대라, 저장한 메뉴는 그 가운데 한 대에만 들어간다 ✔ (이 화면을 실제로 쓰는지는 확인하지 않았다)
 3. 시험 12개쯤이 어느 화면도 불러오지 않는 JS 를 지키고 있다(2절 '시험 먼저') ✔
