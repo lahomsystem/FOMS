@@ -2,7 +2,7 @@
 
 상태: 승인됨(2026-12-23 밤, 사장님 답 "모으기부터 하기 (추천)"). 3-4걸음까지 하고 다시 재서 보여 드린 뒤, 파일을 합칠지 여쭙습니다.
 질문 창 답(2026-12-23): "설계서부터 쓰기 (추천)" — 그 선택지의 설명은 이랬습니다: "무엇을 합치고 무엇을 남길지 먼저 적어 보여 드리고, 승인하시면 고칩니다. 돈 · 권한 · 저장을 지키는 시험은 그대로 둡니다. 푸시가 바로 빨라지지는 않고, 앞으로 생산 화면을 고치는 데 드는 시간이 줄어듭니다."
-관련: docs/specs/2026-12-23-production-tests-map.tsv(시험 파일 289개를 하나씩 어떻게 할지 적은 표) · docs/plans/2026-12-23-production-tests-drafts/count_followups.py(커밋마다 시험 파일을 몇 개 고쳤는지 세는 스크립트)
+관련: docs/specs/2026-12-23-production-tests-map.tsv(시험 파일 289개를 하나씩 어떻게 할지 적은 표) · docs/plans/2026-12-23-production-tests-drafts/count_followups.py(커밋마다 시험 파일을 몇 개 고쳤는지 세는 스크립트) · docs/plans/2026-12-23-production-tests-drafts/break_check.py(일부러 망가뜨려 보는 도구. 망가뜨릴 자리는 cases.json, 결과 표는 baseline.md)
 
 ## 0. 한눈에
 
@@ -25,7 +25,7 @@
 | 첫 화면(`/erp/production/home`)을 여는 파일 | 75개 |
 | 작업 시트(`/erp/production/sheet`)를 여는 파일 | 51개 |
 | 공정 표시 API(`/api/production/part-marks`)를 부르는 파일 | 35개 |
-| 다른 시험 파일에서 도우미를 빌려 쓰는 자리 | 235자리(빌려 주는 파일 64개, 빌려 쓰는 파일 149개) |
+| 다른 시험 파일에서 도우미를 빌려 쓰는 자리 | 236자리(빌려 주는 파일 64개, 빌려 쓰는 파일 149개. 처음에는 235로 셌고, 막는 시험을 만들며 다시 세어 바로잡음) |
 | 확인 줄에 직접 적은 한글 글 | 1,867가지. 두 파일 넘게 되풀이된 것 292가지, 세 파일 넘게 129가지(가짜 사람 이름도 들어 있습니다) |
 | 소스 글자만 읽는 시험 | 323개(파일로는 141개가 소스를 글자로 읽습니다) |
 | 혼자 돌리는 시간 | 462.5초(시험 하나 평균 0.129초, 가장 느린 파일 14.9초) |
@@ -128,7 +128,7 @@
 |---|---|---|---|---|---|
 | 0 | 망가뜨려 보기 기준 뜨기. 7절의 14건을 지금 시험에 돌려 "어느 시험이 잡는가"를 적어 둠. 시험은 안 고침 | reviewer · high | 없음(버리는 작업 폴더에서만 함) | 14건마다 잡는 시험 이름이 표로 남고, 지금도 못 잡는 건이 따로 적힘 | 건마다 `python -m pytest -n0 -q <닿는 파일 몇 개>` |
 | 1 | 도구 상자와 못 박는 자리 만들기. 새 파일만 더하고 옛 시험은 안 고침 | fixer · high, 검토 reviewer · high | 새 파일 9~10개(3절의 모듈 일곱 가지 + 못 박는 시험 셋) | 못 박는 시험 셋이 통과하고, 공정 차례 뒤집기 · 글 한 글자 바꾸기 · 주소 바꾸기를 못 박는 시험이 잡음 | `python -m pytest -n0 -q tests/domains/test_production_pin_parts.py tests/domains/test_production_pin_words.py tests/domains/test_production_pin_pages.py` |
-| 2 | 새 날짜 이름 파일이 더 늘지 않게 막기. 생산 시험 파일 수와 "시험 파일에서 빌려 쓰는 자리 수"가 늘면 빨개지는 시험 하나 + `AGENTS.md` 안내 한 줄(새 생산 시험은 도구 상자를 씀) | fixer · medium | 2개 | 지금 숫자(289개 · 235자리)에서 통과, 파일 하나를 더하면 실패 | `python -m pytest -n0 -q tests/harness/<새 시험>` |
+| 2 | 새 날짜 이름 파일이 더 늘지 않게 막기. 생산 시험 파일 수와 "시험 파일에서 빌려 쓰는 자리 수"가 늘면 빨개지는 시험 하나 + `AGENTS.md` 안내 한 줄(새 생산 시험은 도구 상자를 씀) | fixer · medium | 2개 | 지금 숫자(289개 · 236자리)에서 통과, 파일 하나를 더하면 실패 | `python -m pytest -n0 -q tests/harness/test_production_tests_no_growth.py` |
 | 3-1 ~ 3-4 | 자주 고쳐진 파일부터 같은 기능 8개 안팎씩. **커밋 둘.** 첫째는 도구 상자로 갈아 끼우기: 예로 든 공정은 구실 이름으로, 주소는 화면 열기로, 되풀이된 글은 장부로, 주문은 기본 주문으로. 둘째는 그 파일들의 소스 글자만 보는 시험 정리: 그린 화면이나 동작을 보는 시험으로 바꿔 쓰고, 이미 다른 시험이 지키고 있으면 지움. 파일은 제자리 | 걸음마다 fixer · high 한 명, 검토 reviewer · high | 걸음마다 옛 파일 8개 안팎(같은 기능) | 첫째 커밋 뒤 시험 수가 그대로임. 둘째 커밋 뒤에도 0걸음 기준에서 그 파일들이 잡던 건을 그대로 잡고, 지운 시험마다 대신 지키는 시험 이름이 커밋 글에 있음. 푸시 전에 뽑히는 시험 수가 늘지 않음 | `python -m pytest -n0 -q <그 걸음 파일 8개>` |
 | 판정 | 다시 재기. 3걸음을 네 번(30개 남짓) 한 뒤, 옛 큰 커밋 넷을 고친 파일에 다시 대 보고 그 뒤 두 주 동안의 생산 커밋을 셈 | Explore · medium | 없음 | 숫자를 사장님께 보여 드리고 3걸음을 끝까지 갈지, 5걸음을 할지 정함 | `python docs/plans/2026-12-23-production-tests-drafts/count_followups.py . <시작 날짜>`(지금 값: 커밋 362개 · 평균 3.35개 · 다섯 개 넘게 고친 커밋 56개) |
 | 3-5 ~ | 나머지 파일 갈아 끼우기(판정에서 가기로 했을 때) | fixer · high | 걸음마다 8개 안팎 | 3-1 과 같음 | 3-1 과 같음 |
@@ -149,22 +149,24 @@
 |---|---|---|---|
 | 1 | `foms/services/production/part_constants.py` 의 `PRODUCTION_PART_DEFS` | 재단과 엣지의 차례를 바꿈 | 못 박는 시험(공정), 공정 칸 차례를 보는 화면 시험 |
 | 2 | 같은 파일 `VIEW_ONLY_PARTS` | 빈 묶음으로 바꿈(엣지도 일하는 공정이 됨) | `edge_view_only_1210`, 못 박는 시험 |
-| 3 | 같은 파일 `BASIC_ALLOWED_PARTS` | 검수를 더함 | `part_marks_model` 의 기본 시험 |
+| 3 | 같은 파일 `BASIC_ALLOWED_PARTS` | 검수를 더함 | `assemble_none_1128` · `part_marks_api` · `seams_1128` |
 | 4 | `foms/api/production/part_marks.py` 의 엣지 쓰기 거절(`PART_VIEW_ONLY`) | 거절하는 줄을 뺌 | `edge_view_only_1210` |
 | 5 | `foms/services/production/write_access.py` 의 `can_write_production` | 늘 참을 돌려주게 함 | `write_access` 의 권한 표 시험 |
-| 6 | 반장만 할 수 있는 일(보류 풀기 · 공장 완료 취소)의 검사 | 검사를 뺌 | `hold_lead_only_1129` · `factory_undo_lead_only_1128` · `lead_gate_1129` |
-| 7 | 제작 완료 앞의 검수 조건 | 조건을 뺌 | `complete_requires_inspect` |
+| 6 | 반장만 할 수 있는 일 여덟 군데(6a ~ 6h)의 검사 | 한 군데씩 검사를 뺌 | 보류 걸기 · 풀기와 제작 시작 취소는 `lead_gate_1129`, [제작 완료]로 보류까지 풀기는 `complete_release_hold_lead_only_1129`, 공장 완료 취소는 `factory_undo_lead_only_1128`, 제작 완료 취소와 수정 제작은 `revert_lead_only_1128`, 작업 시트 단추의 표시는 `hold_lead_only_1129`, 날짜별 완료 취소는 `date_done_api` |
+| 7 | 완료 앞의 검수 조건 세 군데(7a ~ 7c) | 조건을 뺌 | 제작 완료와 시공으로 넘기기는 `complete_requires_inspect`, 공장 완료는 `factory_done` |
 | 8 | 도면 고치는 중이면 완료를 막는 줄 | 막는 줄을 뺌 | `revising_blocks_complete` · `revising_blocks_steps` |
 | 9 | 같은 키로 다시 보내기(`foms/api/production/orders.py` 와 `complete_order.py` 가 쓰는 `_replay_from`) | 출발 단계 대신 지금 단계를 넘김 | `same_key_replay_1129` |
 | 10 | 생산 첫 화면 읽기 | 주문마다 조회를 한 번 더 하게 함 | `home_query_count` |
 | 11 | 펜 기록 저장의 버전 확인 | 확인을 뺌 | `drawing_notes_save_race` |
 | 12 | `part_constants.py` 의 `BASIC_WORDS` | "조립 없음"을 "조립 안 함"으로 | 못 박는 시험(글), 그 글을 보는 화면 시험 |
-| 13 | `templates/production/home_parts.html` 의 단추 글 하나 | 한 글자 바꿈 | 못 박는 시험(글) |
-| 14 | 생산 첫 화면의 처음 여는 날 | 내일을 오늘로 | 못 박는 시험(주소 · 날), 날짜 판 시험 |
+| 13 | `templates/production/partials/home_parts.html` 의 단추 글 둘과 `home_parts_overlays.html` 의 단추 글 하나 | 한 글자 바꿈 | 못 박는 시험(글). 그 전에는 `multi_holder_board` · `selfclaim_screens` · `part_start_label_1127` · `pen_record_screen` |
+| 14 | 생산 첫 화면의 처음 여는 날과 날짜 띠의 첫 칸 | 내일을 오늘로 | 못 박는 시험(주소 · 날), `home_tabs` · `home_fixes` · `home_ship_dates` |
+| 15 | 감사 기록과 사건 줄을 쓰는 열 군데(15a ~ 15j) | 한 군데씩 쓰지 않게 함 | 자리마다 다름. `baseline.md` 의 15a ~ 15j 줄 |
 
-- 6 ~ 8, 10, 11, 13, 14번은 고칠 줄의 정확한 자리를 아직 찾지 않았습니다. 0걸음에서 찾아 표에 적습니다.
-- 이번 조사에서는 저장소를 고칠 수 없어 한 건도 돌려 보지 못했습니다. 지금 한 가지 잘못을 시험 몇 개가 겹쳐 잡는지도 모릅니다.
-- 감사 기록(사건 줄 쓰기)을 빼 보는 건도 넣어야 하는데, 어느 함수인지 확인하지 못했습니다. 0걸음에서 더합니다.
+- 0걸음을 2026-12-23 밤에 돌렸습니다. 위 표를 45건으로 나누었고(6번은 여덟 건, 15번은 열 건 하는 식), 고친 자리와 잡은 시험은 `docs/plans/2026-12-23-production-tests-drafts/baseline.md` 에 있습니다. 커밋 `a5c26fe96` 에서 시험 1,214개로 확인했습니다.
+- 45건 모두 시험이 잡았습니다. 아무도 못 잡은 것은 없습니다.
+- 그 가운데 15건은 시험 하나만 잡습니다. `baseline.md` 의 "시험 하나만 잡는 것"에 이름을 적어 두었습니다. 그 시험은 지우거나 합칠 때 특히 조심합니다.
+- 다시 돌리는 법: `python docs/plans/2026-12-23-production-tests-drafts/break_check.py run --tree <버리는 작업 폴더> --out <결과.json> --tests <시험 목록>` 뒤에 `python docs/plans/2026-12-23-production-tests-drafts/break_check.py compare --before docs/plans/2026-12-23-production-tests-drafts/baseline.json --after <결과.json>`. 잡던 시험이 하나라도 빠지면 1로 끝납니다. 시험 이름을 바꾸거나 합친 걸음에서는 어느 시험이 그 자리를 이어받았는지 커밋 글에 적습니다.
 
 ## 8. 새 파일의 알맞은 크기와 함정
 
@@ -211,10 +213,10 @@
 
 ## 12. 확인하지 못한 것
 
-- 망가뜨려 보기는 한 건도 돌리지 못했습니다. 시험도 돌리지 않았습니다(읽기와 세기만 했습니다).
+- 이 설계서를 쓸 때는 읽고 세기만 했습니다. 망가뜨려 보기는 그 뒤에 돌렸고, 결과는 7절에 적었습니다.
 - 289개 파일 가운데 몸을 읽은 것은 없고, 머리글 · 시험 이름을 읽은 것이 10개, 옛 커밋의 고친 자리로 조금 본 것이 13개입니다. 나머지 266개의 "기능", "처리", "지키는 표시"는 스크립트가 낱말로 가른 것입니다.
 - 도구 상자를 쓴 뒤 규칙이 바뀌는 수정에서 실제로 몇 파일이 줄지는 어림 밖입니다(자동 어림 2.71은 낮춰 잡은 값이고, 2.5 아래는 짐작입니다).
 - 도구 상자의 함수 이름과 인자는 제안입니다. 지금 있는 `tests/support/production_*.py` 10개와 겹치는 것이 있는지 하나하나 견주지 않았습니다.
 - 글 장부에 올릴 글이 몇 개인지(두 파일 넘게 되풀이된 292가지에서 가짜 이름을 뺀 수)는 세지 않았습니다.
-- 3걸음의 파일 차례는 버전 숫자만 고친 횟수를 빼지 않은 것입니다. 3걸음의 둘째 커밋에서 지울 시험 목록, 7절 일부 건의 정확한 줄은 아직 없습니다.
+- 3걸음의 파일 차례는 버전 숫자만 고친 횟수를 빼지 않은 것입니다. 3걸음의 둘째 커밋에서 지울 시험 목록은 아직 없습니다.
 - 시험 고르는 도구가 새 도우미 파일에서 실제로 몇 개를 뽑는지는 만들어 봐야 압니다.
