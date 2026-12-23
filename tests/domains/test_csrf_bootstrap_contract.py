@@ -10,7 +10,6 @@
 """
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -36,10 +35,7 @@ _STATIC_SRC_RE = re.compile(
 
 #: CSRF 배선 없이도 되는 standalone 문서 — mutation 이 write-guard manifest 의
 #: exempt endpoint 뿐인 경우만. (값 = 사유. 새 항목 추가는 manifest exempt 근거 필수.)
-_ALLOWLIST: dict[str, str] = {
-    # 채널톡 WAM 웹뷰: 유일한 mutation 이 exempt endpoint /channel/wam/api/telemetry.
-    "templates/channel/wam/layout.html": "mutation=telemetry only (manifest exempt)",
-}
+_ALLOWLIST: dict[str, str] = {}
 
 #: 전체 HTML 문서(= 다른 레이아웃에 include 되는 조각이 아님).
 _STANDALONE_RE = re.compile(r"<!DOCTYPE\s+html", re.IGNORECASE)
@@ -157,27 +153,3 @@ def test_drawing_wizard_standalone_document_includes_csrf_partial() -> None:
     # 이 화면의 저장은 바깥 JS 에만 있다. 싣는 파일을 못 읽으면 위 전수 검사가 아무것도 못 보고 통과한다.
     assert "js/drawing/wizard.js" in _local_scripts(body)
     assert _mutates(body)
-
-
-def test_allowlisted_standalone_wam_mutates_only_exempt_telemetry() -> None:
-    """allowlist 근거 고정: WAM 웹뷰의 mutation 은 exempt telemetry 하나뿐이다.
-
-    다른 mutation 이 늘면 이 테스트가 먼저 깨져 allowlist 재검토를 강제한다.
-    """
-    manifest = json.loads(
-        (REPO_ROOT / "docs" / "harness" / "foms_write_guard_manifest.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    telemetry = manifest["routes"]["channel_wam_api.wam_telemetry"]
-    assert telemetry["mode"] == "exempt"
-
-    mutating_files = []
-    for rel in _local_scripts(_read(TEMPLATES_DIR / "channel" / "wam" / "layout.html")):
-        asset = REPO_ROOT / "static" / rel
-        if asset.is_file() and _MUTATION_RE.search(_read(asset)):
-            mutating_files.append(rel)
-    assert mutating_files == ["js/channel/telemetry.js"], (
-        f"WAM 웹뷰에 telemetry 외 mutation 이 생겼다: {mutating_files} — "
-        "csrf_bootstrap include 가 필요한지 재검토하라"
-    )

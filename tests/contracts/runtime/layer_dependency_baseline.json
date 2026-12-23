@@ -248,7 +248,6 @@
     "foms/platform/blueprints.py::foms.web.production",
     "foms/platform/blueprints.py::foms.web.sales_commission",
     "foms/platform/blueprints.py::foms.web.shipment",
-    "foms/platform/realtime.py::foms.api.channel.channel_wam",
     "foms/services/app_init.py::foms.services.attachment_visibility",
     "foms/services/app_init.py::foms.services.common.dashboard_cache",
     "foms/services/app_init.py::foms.services.common.table_version_counter",

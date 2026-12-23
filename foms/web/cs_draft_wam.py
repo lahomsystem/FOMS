@@ -10,7 +10,7 @@
 채널톡 다리 ``ChannelIOWam`` 도 그래야 붙는다). 그래서 화면의 꾸밈 · 스크립트는 ``/static`` 이 아니라 이 화면 아래 상대 주소
 (``app.css`` · ``app.js``)로 같은 경로에서 내준다.
 
-옛 WAM 화면(:mod:`foms.api.channel.channel_wam` — 410 퇴역)과 블루프린트가 따로라 그쪽 앞 검사를 타지 않는다.
+옛 ``/channel/wam/`` 410 안내(:mod:`foms.api.channel.channel_wam`)와는 블루프린트가 따로다.
 
 접목 두 줄(설계서 2026-11-14-foms-graft 3.9): 상담 관리 칸 '근거 줄 보이기' · '할 일 제안 만들기'(:mod:`foms.services.cs_agent.
 graft_settings` — 사람별이 아니라 전역 값)가 하나라도 켜졌을 때만 틀에 빈 자리 둘과 ``app-graft.js`` 를 싣는다. 둘 다 끄면 틀이

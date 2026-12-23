@@ -127,7 +127,7 @@ def test_share_view_error_keeps_no_referrer(client, app):
 # --------------------------------------------------------------------------
 # 3. 채널톡 데스크 iframe 경로
 # --------------------------------------------------------------------------
-@pytest.mark.parametrize("path", ["/channel/wam/", "/channel/wam/api/bootstrap"])
+@pytest.mark.parametrize("path", ["/channel/wam/"])
 def test_channel_wam_allows_channel_desk_frame(client, app, path):
     resp = client.get(path)
 

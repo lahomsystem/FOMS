@@ -72,9 +72,3 @@
 .foms-kv-row__action:hover {
   background: var(--foms-color-brand-50, #eff6ff);
 }
-
-/* WAM legacy class alias */
-.wam-kv-list .wam-kv-row {
-  display: grid;
-  grid-template-columns: 88px 1fr;
-}

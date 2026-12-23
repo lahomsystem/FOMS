@@ -351,10 +351,8 @@ def test_production_and_admin_can_upload_as_production_even_with_switch_off(app,
 
 
 def test_screen_label_maps_say_production():
-    from foms.services import channel_wam_attachments as wam
     from foms.services import erp_mobile_order_display as mobile
 
-    assert wam.CATEGORY_LABELS["production"] == "Production" and wam.CATEGORY_PRIORITY["production"] > wam.CATEGORY_PRIORITY["as"]
     src = Path(mobile.__file__).read_text(encoding="utf-8")
     assert src.count('"production": "생산",') == 2
     shared = (ROOT / "static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
