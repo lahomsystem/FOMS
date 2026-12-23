@@ -56,6 +56,7 @@ def _open(browser, app, who):
         if u.netloc != HOST:
             return route.abort()
         if "/files/" in u.path:
+            page.pics.append(req.url)
             return route.fulfill(body=png, content_type="image/png")
         path = u.path + (f"?{u.query}" if u.query else "")
         headers = {k: v for k, v in req.headers.items() if k.lower() not in ("cookie", "host", "content-length")}
@@ -67,7 +68,7 @@ def _open(browser, app, who):
     ctx.route("**/*", answer)
     page = ctx.new_page()
     page.set_default_timeout(15000)
-    page.errors = []
+    page.errors, page.pics = [], []
     page.on("pageerror", lambda e: page.errors.append(str(e)[:200]))
     page.goto(f"http://{HOST}{PARTS}", wait_until="domcontentloaded")
     page.wait_for_function("window.FomsPartsSwipe && window.FomsPartsCrew")
@@ -142,6 +143,60 @@ def test_크게_보기에서_그날_도면을_모두_넘긴다(app, cohort, brow
     assert _where(page)[0] == "5 / 5"  # 키운 동안 밀기 = 그림 옮기기
     assert not page.errors, page.errors
     assert b.id and c.id
+
+
+def test_다음_앞_도면_그림을_넘기기_전에_미리_받는다(app, cohort, browser):  # noqa: F811
+    """사장님 2026-12-23 "도면 넘길 때 빈 화면 줄이기" — 지금 그림이 뜨면 바로 다음 · 앞 장만 받아 둔다(그날 전체를 받지 않는다).
+
+    요청을 가로채는 동안 크롬은 그림 기억을 꺼서, 여기서는 미리 받는 것까지만 본다(곧바로 뜨는지는 시험 서버에서 잰다).
+    """
+    a = _order("가람", 5)
+    page = _open(browser, app, make_user("김재단", part="cut"))
+
+    def got() -> set[str]:
+        page.wait_for_timeout(700)
+        names = {u.rsplit("/", 1)[1] for u in page.pics if "/view/" in u}
+        page.pics.clear()
+        return names
+
+    got()
+    _card(page, a).locator("[data-pp-open]").first.click()
+    assert got() == {"d0.png", "d1.png"}
+    page.locator('[data-pp-v-step="1"]').click()
+    assert "d2.png" in (now := got()) and "d3.png" not in now
+    page.locator('[data-pp-v-step="1"]').click()
+    assert "d3.png" in (now := got()) and "d4.png" not in now
+    assert not page.errors, page.errors
+
+
+# 화면 폭 · 글자 배율마다 이름 칸과 단추에서 넘친 글(px)을 모은다
+CLIPPED = """() => [...document.querySelectorAll('.pp-two--join.is-three')].filter(e => e.offsetParent).flatMap(e =>
+  [...e.querySelectorAll('.pp-held__who b, .pp-held__who small, button:not(.pp-held)')].filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.innerText))"""
+
+
+def test_단추_셋인_카드에서_긴_이름이_잘리지_않는다(app, cohort, browser):  # noqa: F811
+    """사장님 2026-12-23 "긴 이름 잘림 고치기" — 자리가 모자라면 [재단 같이 작업]이 다음 줄로 내려가고 이름은 다 보인다."""
+    for i, name in enumerate(("김재단", "황보가나다", "가나다라마바사", "Bayarsaikhan")):
+        client = app.test_client()
+        login(client, make_user(name, part="cut"))
+        assert mark(client, _order(f"가람{i}", 1), 0, "cut", "take", "none").status_code == 200
+    page = _open(browser, app, make_user("이시영", part="cut"))
+    assert page.locator(".pp-two--join.is-three:visible").count() == 4
+    for width, height in ((1440, 960), (1280, 720), (1200, 800)):
+        page.set_viewport_size({"width": width, "height": height})
+        for size in ("1", "1.2", "1.5"):
+            page.evaluate("v => [document.documentElement, document.body].forEach(e => e.style.setProperty('--foms-fs', v))", size)
+            page.wait_for_timeout(100)
+            assert page.evaluate(CLIPPED) == [], (width, size)
+            _shot(page, f"n{width}x{size}")
+    page.set_viewport_size({"width": 1440, "height": 960})
+    page.evaluate("[document.documentElement, document.body].forEach(e => e.style.setProperty('--foms-fs', '1'))")
+    tops = page.evaluate("() => [...document.querySelectorAll('.pp-two--join.is-three')].map(e => new Set([...e.children].map(n => n.offsetTop)).size)")
+    assert tops == [1] * 4  # 보통 글자 크기에서는 지금처럼 한 줄
+    page.locator(".pp-two--join.is-three:visible").nth(1).locator("xpath=ancestor::article").locator("[data-pp-open]").first.click()
+    assert page.evaluate(CLIPPED) == []
+    _shot(page, "nview")
+    assert not page.errors, page.errors
 
 
 def test_담은_장도_크게_보기_차례에_남는다(app, cohort, browser):  # noqa: F811
