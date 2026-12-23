@@ -295,10 +295,12 @@ def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping
         item = _item(n, cand, orders.get(n.get("order_id")), me_id=me_id, open_url_of=open_url_of, today=today,
                      group=group)
         if n.get("archived_at") and item["status"] != "open":
-            continue  # 종에서 보관한 줄 — 안 끝난 요청만 남긴다
+            continue  # 종에서 보관한 줄 — 안 끝난 요청만 남긴다(시공일 지난 줄은 아래에서 뺀다)
         if item["due"] and item["due"] < today.isoformat():
             if item["status"] not in _UNFINISHED:
                 continue  # 시공일 지난 주문 — 끝난 것은 뺀다
+            if n.get("archived_at") or n.get("dismissed_at"):
+                continue  # 시공일 지난 줄은 [확인]을 누르면 안 끝났어도 뺀다(사장님 12-23 "확인 하면 없어지게")
             item["late"] = True
         items.append(item)
     items.sort(key=lambda it: (it["at"], it["id"]), reverse=True)
