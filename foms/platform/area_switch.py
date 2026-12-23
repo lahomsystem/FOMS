@@ -1,0 +1,130 @@
+"""구역 스위치: 한 구역을 옛 코드로 돌릴지 새 코드로 돌릴지, 배포 없이 몇 초 안에 바꾼다.
+
+값은 ``system_settings`` 의 한 줄(:data:`SETTING_KEY`)에 ``{"settlement": "admin"}`` 꼴로 둔다. 적히지 않은 구역은
+옛 코드다. 값을 읽지 못하거나 모르는 값이면 역시 옛 코드로 간다.
+
+요청 하나는 끝까지 같은 쪽으로 간다. 새 코드가 오류를 내도 옛 코드로 다시 부르지 않는다. 저장이 두 번 될 수 있어서다.
+워커와 밤 작업에는 쓰지 않는다. 그쪽은 배포로 되돌린다.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import time
+from functools import wraps
+from typing import Any, Callable, Mapping, NamedTuple
+
+from flask import Flask, current_app, g
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+import db
+from foms.services.railway_env import is_railway
+from models import SystemSetting
+
+logger = logging.getLogger(__name__)
+
+SETTING_KEY = "area_switches"
+MODES = {"old": "옛 코드", "admin": "관리자만 새 코드", "all": "모두 새 코드"}
+#: 서버마다 이 초만큼 값을 기억한다. 스위치를 바꾸면 늦어도 이만큼 뒤에는 모두 바뀐다.
+REMEMBER_SECONDS = 3.0
+#: 개발 컴퓨터에서 새 코드를 켜고 띄울 때만 쓴다(쉼표로 여럿). Railway 에서는 무시한다.
+LOCAL_ENV = "FOMS_NEW_AREAS"
+
+_EXTENSION = "area_switch"
+
+
+class Remembered(NamedTuple):
+    """마지막으로 읽은 값과 읽은 때."""
+
+    at: float
+    modes: Mapping[str, str]
+
+
+_remembered = Remembered(float("-inf"), {})
+
+
+def install(app: Flask, area: str, title: str, new_views: Mapping[str, Callable[..., Any]]) -> None:
+    """이미 등록된 주소에 새 코드를 나란히 단다. 주소와 권한 정책은 그대로다.
+
+    Args:
+        area: 스위치 이름(``foms/areas/`` 의 폴더 이름).
+        title: 관리 화면에 보일 구역 이름.
+        new_views: endpoint → 새 view.
+
+    Raises:
+        KeyError: 없는 endpoint 를 적었다. 앱이 켜지지 않아 배포 전에 드러난다.
+    """
+    for endpoint, new_view in new_views.items():
+        app.view_functions[endpoint] = _either(area, app.view_functions[endpoint], new_view)
+    app.extensions.setdefault(_EXTENSION, {})[area] = title
+
+
+def _either(area: str, old_view: Callable[..., Any], new_view: Callable[..., Any]) -> Callable[..., Any]:
+    @wraps(old_view)
+    def view(*args: Any, **kwargs: Any) -> Any:
+        return (new_view if uses_new(area) else old_view)(*args, **kwargs)
+
+    return view
+
+
+def uses_new(area: str) -> bool:
+    """이 요청이 이 구역의 새 코드로 가는가."""
+    chosen: dict[str, bool] = g.setdefault("area_choice", {})
+    if area not in chosen:
+        chosen[area] = _choose(area)
+    return chosen[area]
+
+
+def _choose(area: str) -> bool:
+    if not is_railway() and area in os.environ.get(LOCAL_ENV, "").split(","):
+        return True
+    mode = _modes().get(area)
+    return mode == "all" or (mode == "admin" and getattr(g.get("current_user"), "role", None) == "ADMIN")
+
+
+def _modes() -> Mapping[str, str]:
+    global _remembered
+    now = time.monotonic()
+    if now - _remembered.at >= REMEMBER_SECONDS:
+        _remembered = Remembered(now, _remembered.modes)  # 읽는 동안 다른 요청은 기다리지 않고 앞의 값을 쓴다
+        _remembered = Remembered(now, _read())
+    return _remembered.modes
+
+
+def _read() -> Mapping[str, str]:
+    """요청의 DB 세션과 따로 읽는다. 여기서 난 오류가 그 요청의 저장을 망치지 않게 한다."""
+    try:
+        with db.engine.connect() as connection:
+            value = connection.execute(select(SystemSetting.setting_value).filter_by(setting_key=SETTING_KEY)).scalar()
+    except SQLAlchemyError:
+        logger.exception("구역 스위치를 읽지 못해 옛 코드로 갑니다")
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def switches() -> list[tuple[str, str, str]]:
+    """달아 둔 구역의 (이름, 화면 이름, 지금 값)."""
+    now = _read()
+    return [(area, title, now.get(area, "old")) for area, title in current_app.extensions.get(_EXTENSION, {}).items()]
+
+
+def turn(session: Session, area: str, mode: str) -> str:
+    """스위치를 바꾸고 저장한다. 바꾸기 전 값을 돌려준다.
+
+    Raises:
+        ValueError: 달아 두지 않은 구역이거나 모르는 값이다.
+    """
+    global _remembered
+    if area not in current_app.extensions.get(_EXTENSION, {}) or mode not in MODES:
+        raise ValueError("없는 구역이거나 고를 수 없는 값입니다.")
+    row = session.get(SystemSetting, SETTING_KEY, with_for_update=True)
+    if row is None:
+        row = SystemSetting(setting_key=SETTING_KEY, setting_value={}, description="구역마다 옛 코드와 새 코드 가운데 어느 쪽으로 돌릴지")
+        session.add(row)
+    before = (row.setting_value or {}).get(area, "old")
+    row.setting_value = {**(row.setting_value or {}), area: mode}
+    session.commit()
+    _remembered = Remembered(float("-inf"), {})
+    return before

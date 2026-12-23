@@ -1,6 +1,7 @@
 """Canonical admin web surface."""
 
 import foms.web.admin.alimtalk_failures  # noqa: F401 — registers alimtalk-failure route on admin_bp
+import foms.web.admin.area_switches  # noqa: F401 — registers 새 코드 스위치 routes on admin_bp
 import foms.web.admin.audit  # noqa: F401 — registers audit routes on admin_bp
 import foms.web.admin.backup_status  # noqa: F401 — registers backup-status route on admin_bp
 import foms.web.admin.cs_agent  # noqa: F401 — registers AI 상담팀원 panel route on admin_bp
