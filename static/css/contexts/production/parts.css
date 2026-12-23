@@ -405,7 +405,7 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
    서버가 붙인 칸 없는 띄어쓰기로 안 쪼개짐). 카드 상태 글(완료 · "재단 1/2 완료 · 김재단 작업 중")은 이름이 길면 다음 줄로(잘리지 않게).
    [담당 바꾸기] 사람 고르기(둘 이상) = 두 칸, 고른 사람은 담당 바꾸기 색(분홍 짙게). 토큰은 새로 안 만든다(무채색 없음). */
 .pp-two.pp-two--join.is-three { grid-template-columns: minmax(0, 1.2fr) minmax(0, .6fr) minmax(0, 1fr); } /* 재단 — 남이 작업 중이어도 [기본](2026-12-23) */
-.pp-pair { display: inline-flex; gap: 6px; flex-shrink: 0; overflow: visible !important; }
+.pp-undo-row > .pp-pair { display: inline-flex; gap: 6px; flex-shrink: 0; overflow: visible; }
 .pp-basicby { font-weight: 700; }
 span.fph-wi.pp-held:active { background: var(--fph-basic-50); }
 .pp-two.pp-two--join { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } /* 11-27 1.4 → 1.2 — [<파트> 같이 작업]이 100% 에서 한 줄 */

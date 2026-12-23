@@ -178,7 +178,7 @@ img.getBoundingClientRect = () => { // 확대 transform(scale)을 따른다 — 
 const textBox = viewer.querySelector('[data-pp-ptext]');
 if (textBox) { textBox.value = ''; textBox.style = {}; }
 
-['parts-viewer', 'parts-zoom', 'pen-owners'].concat(want.rq ? ['drawing-request', 'rq-image'] : []).forEach((n) => runFile('static/js/production/foms-production-' + n + '.js')); // 펜 켬 화면처럼 이름 단추 JS 도(12-19) · want.rq = 수정 요청 창 JS
+['parts-viewer', 'parts-swipe', 'parts-zoom', 'pen-owners'].concat(want.rq ? ['drawing-request', 'rq-image'] : []).forEach((n) => runFile('static/js/production/foms-production-' + n + '.js')); // 펜 켬 화면처럼 이름 단추 JS 도(12-19) · want.rq = 수정 요청 창 JS
 const q =(sel) => viewer.querySelector(sel);
 const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''); const meId = () => String(ctx.FomsPartsBoard.cfg.me_id); const meOr = (v) => (v === meId() ? 'me' : v);
 function pressed(sel) { const n = viewer.querySelectorAll(sel).find((b) => b.getAttribute('aria-pressed') === 'true'); return n || null; }

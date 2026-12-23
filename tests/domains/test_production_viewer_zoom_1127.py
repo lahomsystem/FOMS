@@ -29,7 +29,7 @@ CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 JS = ROOT / "static/js/production"
 VIEWER_JS = JS / "foms-production-parts-viewer.js"
 ZOOM_JS = JS / "foms-production-parts-zoom.js"
-PIN = "20261218c"  # 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
+PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
 
 
 def _run(page: Path, steps: list[dict], **want) -> list[dict]:

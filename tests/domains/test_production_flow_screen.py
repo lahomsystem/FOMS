@@ -363,7 +363,7 @@ def test_js_sync_mine_now_and_not_mine_reload_the_day_pane(client, cohort, tmp_p
     url = HOME + "?tab=parts&day=none"
     html = _page(client, kim, url)
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
-    assert f'data-pp-orders="{order.id}"' in html and f'data-key="{order.keys[2]}"' not in html
+    assert f'data-pp-orders="{order.id}"' in html and f'data-key="{order.keys[2]}"' not in html.split("data-pp-awaybox", 1)[0]
     _post(client, lead, _body(order, 1, "takeover", "need", seen_by=oh.id, target_user_id=oh.id, to_user_id=kim.id))  # 반장이 나에게 줌
     _post(client, lead, _body(order, 2, "takeover", "need", seen_by=kim.id, target_user_id=kim.id, to_user_id=oh.id))  # 내 것을 남에게
     login(client, kim)

@@ -112,7 +112,7 @@ def test_내_담당은_한_층_맡기_취소_남의_담당은_누름_칸_막힘�
     me_id, held_id, order_id = me.id, held.id, order.id
     _login(client, me)
     html = _get(client, HOME + "?tab=parts")
-    assert 'data-key="한빛/d0.png"' not in html  # 내 작업 카드는 날짜 판에서 빠지고 '내 공정' 탭에 같은 조각(2026-11-28 흐름)
+    assert 'data-key="한빛/d0.png"' not in html.split("data-pp-awaybox", 1)[0]  # 내 작업 카드는 날짜 판에서 빠지고 '내 공정' 탭에 같은 조각(2026-11-28 흐름)
     mine = _card(_get(client, HOME_MINE), "한빛", 0)
     assert '<div class="pp-two is-mine"><button type="button" class="foms-prod-home__btn pp-release" data-pp-act="release">재단 시작&nbsp;취소</button>' in mine
     assert '<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="done">재단 완료</button></div>' in mine
@@ -120,7 +120,7 @@ def test_내_담당은_한_층_맡기_취소_남의_담당은_누름_칸_막힘�
     assert 'class="fph-dr__by pp-by has-tag"' in mine and f'data-picked-id="{me_id}"' in mine
     other = _card(html, "한빛", 1)
     assert 'class="fph-wi pp-act pp-st-taken pp-held" data-pp-act="held"' in other and "<b>박재단 작업\u00a0중</b>" in other
-    assert '<div class="pp-two pp-two--join">' in other and 'data-pp-act="join">재단 같이&nbsp;작업</button></div>' in other  # §8-2 6 · 11-27 파트 이름
+    assert '<div class="pp-two pp-two--join is-three">' in other and 'data-pp-act="join">재단 같이&nbsp;작업</button></div>' in other  # §8-2 6 · 11-27 파트 이름
     assert "pp-tag" not in other
     assert "재단 완료 · 김민준" in _card(html, "한빛", 2) and "재단 완료 취소</button>" in _card(html, "한빛", 2)  # '끝' → '완료'(K4)
     assert 'data-pp-act="take">재단 시작</button>' in _card(html, "한빛", 3)  # 파트마다 [<파트> 시작](11-27)
@@ -130,7 +130,7 @@ def test_내_담당은_한_층_맡기_취소_남의_담당은_누름_칸_막힘�
     assert f'aria-describedby="pp-why-{held_id}-1"' in hold and f'<p class="pp-why" id="pp-why-{held_id}-1" role="status" hidden></p>' in hold
     # 이름 줄 = 작업 시트 링크 · 시공 줄 감싸개 · 판 순서(미정 → 담당 → 완료)
     assert f'<a class="pp-ln pp-sheetlink" href="/erp/production/sheet/{order_id}"' in mine and '<div class="pp-duerow">' in mine
-    keys = re.findall(r'data-key="한빛/d(\d)\.png"', html)
+    keys = re.findall(r'data-key="한빛/d(\d)\.png"', html.split("data-pp-awaybox", 1)[0])
     assert keys == ["3", "1", "2"]  # 파트 계정 날짜 판: 미정 → 담당 → 완료(11-27) — 내 작업(d0)은 '내 공정' 탭
     # 아침 칩(밤 넘긴 내 작업 1장) · 창 몸 글 · 고르기 · 거절 글 자리
     assert 'data-pp-mchip aria-expanded="false" aria-controls="pp-mpop">어제부터 내 작업 1장' in html

@@ -283,13 +283,17 @@ def test_five_people_lead_and_admin_join_then_lead_finishes_the_rest(client):
     assert all(m["done_name"] == "반장셋" for m in saved.holders) and boss.id not in {m["uid"] for m in saved.holders}
 
 
-def test_basic_row_cannot_be_joined(client):
+def test_basic_row_can_be_joined_and_keeps_the_basic_name(client):
+    """기본으로 끝낸 재단 장도 같이 작업할 수 있다 — 기본을 누른 사람 이름은 그대로 남는다(2026-12-23)."""
     order = make_order(1)
-    login(client, make_user("이시영", part="cut"))
+    basic = make_user("이시영", part="cut")
+    login(client, basic)
     mark(client, order, 0, "cut", "basic", "none")
     login(client, make_user("김재단", part="cut"))
-    joined = mark(client, order, 0, "cut", "join", "need")
-    assert (joined.status_code, code(joined), joined.get_json()["error"]) == (409, "MARK_CONFLICT", "이시영이 먼저 기본으로 했어요")
+    joined = mark(client, order, 0, "cut", "join", "basic")
+    assert joined.status_code == 200, joined.get_json()
+    assert _names(order.id, order.keys[0]) == [("김재단", False)]
+    assert row(order.id, order.keys[0], "cut").basic_by_user_id == basic.id
 
 
 # --------------------------------------------------------------------------- #

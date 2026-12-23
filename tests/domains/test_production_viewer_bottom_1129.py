@@ -29,7 +29,7 @@ from tests.support.node_check_runners import run_node_check
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
-PIN = "20261218c"  # 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문(확대 usable(e)) · 쓰기 JS 셋 사슬
+PIN = "20261223a"  # 12-23 a: 그 날 도면 넘겨 보기 · 기본 옆 같이 작업 · 12-18 c: 핀치 중 잘라내기 없앰 · 11-29 v: 펜 입력 손날 문(확대 usable(e)) · 쓰기 JS 셋 사슬
 CARRIER = '<span class="pp-req" data-pp-req data-pp-req-opts="'
 BOTTOM = re.compile(r'data-pp-v-by></span>\s*'
                     r'<button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>\s*'
