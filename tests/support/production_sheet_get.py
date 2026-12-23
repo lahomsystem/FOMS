@@ -1,16 +1,10 @@
-"""생산 작업 시트 화면 받기 — 두 시험 파일의 같은 복사본을 모았다."""
+"""생산 작업 시트 화면 받기 — 옛 이름으로 부르는 시험을 위해 남겼다. 새로 쓰는 시험은 작업 시트 여는 도우미를 바로 쓴다."""
 
 from __future__ import annotations
 
-import time
-
-from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH
-from tests.support.production_home_step_panel_seed import get_html, set_cookies
+from tests.support.production_open_sheet import open_sheet
 
 
 def get_sheet(client, oid: int, device: dict, *, edit: bool = False) -> str:
-    set_cookies(client, device)
-    client.delete_cookie(EDIT_COOKIE, domain="localhost", path=EDIT_COOKIE_PATH)
-    if edit:
-        client.set_cookie(EDIT_COOKIE, str(int(time.time())), domain="localhost", path=EDIT_COOKIE_PATH)
-    return get_html(client, f"/erp/production/sheet/{oid}")
+    """지금 로그인한 채로 이 기기에서 작업 시트를 열고 화면 글을 돌려준다."""
+    return open_sheet(client, None, oid, device=device, edit=edit)
