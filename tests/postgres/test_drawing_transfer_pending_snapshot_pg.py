@@ -19,7 +19,6 @@ from sqlalchemy.orm.attributes import flag_modified
 import foms.api.drawing.wizard as wizard_api
 from models import Order
 from tests.postgres.test_drawing_route_row_lock_pg import (  # noqa: F401 — pg_app 는 픽스처
-    _HOLD_SECONDS,
     _call_route,
     _final,
     _seed,
@@ -48,7 +47,7 @@ class _SnapshotWindowStorage:
                 args=(self.pg_engine, self.order_id, self.mutate, started, done))
             self.thread.start()
             assert started.wait(5.0)
-            done.wait(_HOLD_SECONDS * 1.5)  # 잠겨 있으면 여기서 시간만 흐른다
+            done.wait(1.5)  # 잠겨 있으면 여기서 시간만 흐른다
         return {"success": True, "key": f"{folder}/{filename}"}
 
     def delete_file(self, key):

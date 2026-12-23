@@ -14,7 +14,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 import db as db_module
 from foms.services import audit_writer
@@ -25,6 +25,34 @@ from models import Order
 def pg_session(pg_engine):
     """pg_engine 기반 독립 연결/세션(동시성 시험용 다중 커밋)."""
     return sessionmaker(bind=pg_engine)()
+
+
+# 이 연결 뒤에 줄을 선 연결 수. 둘째로 온 연결은 쥔 쪽이 아니라 첫째에게 막히므로 줄을 끝까지 따라간다.
+# 내 뒤의 줄만 세므로 같은 서버에서 도는 다른 시험의 기다림은 섞이지 않는다.
+_WAITING_BEHIND_ME = text("""
+WITH RECURSIVE queued AS (SELECT DISTINCT pid FROM pg_locks WHERE NOT granted),
+behind(pid) AS (
+    SELECT pid FROM queued WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))
+    UNION
+    SELECT q.pid FROM queued q JOIN behind b ON b.pid = ANY(pg_blocking_pids(q.pid))
+)
+SELECT count(*) FROM behind
+""")
+
+
+def wait_until_someone_waits(session: Session, waiters: int = 1, timeout: float = 10.0) -> bool:
+    """``session`` 이 쥔 잠금 뒤에 ``waiters`` 개 연결이 줄을 설 때까지 기다린다.
+
+    잠금을 쥔 쪽이 커밋 직전에 부른다. 시간을 세는 대신 상대가 정말 막혔는지를 데이터베이스에
+    물으므로, PC 가 바빠 상대의 출발이 늦어도 결과가 같다. 줄이 선 것을 보면 True,
+    ``timeout`` 초가 다 되면 False.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if session.execute(_WAITING_BEHIND_ME).scalar() >= waiters:
+            return True
+        time.sleep(0.02)
+    return False
 
 
 def utc_now():

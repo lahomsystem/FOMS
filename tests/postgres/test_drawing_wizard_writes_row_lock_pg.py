@@ -9,7 +9,7 @@
 연결 B 가 주문 행을 ``FOR UPDATE`` 로 쥐고 수정요청 이력(REQUEST_REVISION)을 붙인 뒤 커밋
 전에 기다리는 동안 실제 Flask 라우트(스레드 A)를 부른다.
 
-* lock: A 는 B 커밋을 기다렸다가(경과 ≥ 보유시간 절반) B 의 이력 **위에** 자기 변경을
+* lock: A 는 B 커밋을 기다렸다가(B 는 A 가 막힌 것을 보고 커밋한다) B 의 이력 **위에** 자기 변경을
   얹는다 — 최종 sd 에 B 의 이력과 A 의 변경이 모두 있고 버전은 시작 +2.
 * plain(음성 대조): ``wizard.lock_order_row`` 를 잠금 없는 조회로 바꾸면 A 는 B 커밋 전의
   옛 dict 로 계산해 통째로 되써서 B 의 이력이 사라진다. 엔진(``execute_order_mutation``)이
@@ -36,7 +36,6 @@ from models import Order, User
 from tests.postgres._helpers import pg_session as _session
 from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
 
-_HOLD_SECONDS = 1.0
 _SEQ = [0]
 
 
@@ -140,19 +139,17 @@ def _call(app, user, method, url, kwargs_factory, out):
     uid, username, role = user
     with client.session_transaction() as sess:
         sess["user_id"], sess["username"], sess["role"] = uid, username, role
-    t0 = time.monotonic()
     resp = getattr(client, method)(url, **kwargs_factory())
-    out["elapsed"] = time.monotonic() - t0
     out["status"], out["json"] = resp.status_code, resp.get_json()
 
 
 def _race(pg_engine, app, order_id, user_a, method, url, kwargs_factory, a_read=None):
     started = threading.Event()
+    out: dict = {}
     tb = threading.Thread(target=_hold_and_write,
-                          args=(pg_engine, order_id, _b_revision, started, a_read))
+                          args=(pg_engine, order_id, _b_revision, started, a_read, out))
     tb.start()
     assert started.wait(5.0)
-    out: dict = {}
     ta = threading.Thread(target=_call, args=(app, user_a, method, url, kwargs_factory, out))
     ta.start()
     ta.join(20.0)
@@ -195,7 +192,7 @@ def _assert_outcome(out, sd, version, start_version, mode):
         # 음성 대조: A 가 B 커밋 전 dict 로 계산해 되써서 B 의 수정요청이 사라졌다.
         assert "B" not in notes and sd["drawing_status"] == "TRANSFERRED", sd
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert "B" in notes and sd["drawing_status"] == "RETURNED", sd
 
 

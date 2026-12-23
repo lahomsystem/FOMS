@@ -4,7 +4,7 @@
 ``transition_order`` 안 다시 잠금, 같은 tx)이 줄을 세워 먼저 온 쪽은 '마지막 아님'으로 표지만, 뒤에 온 쪽이 잠금 아래에서 그 표지를
 읽고 '마지막'으로 시공 대기까지 옮긴다 — 한쪽만 마지막, 제작 완료 이벤트 1, 표지 둘.
 
-* lock: 다른 연결이 행을 잡은 채 두 요청을 띄우고 놓는다 → 둘 다 200 · final 은 정확히 하나 · CONSTRUCTION · 표지 {1, 2}.
+* lock: 다른 연결이 행을 잡은 채 두 요청을 띄우고, 둘 다 막힌 것을 본 뒤 놓는다 → 둘 다 200 · final 은 정확히 하나 · CONSTRUCTION · 표지 {1, 2}.
 * plain(음성 대조): 서비스의 잠금을 평범한 읽기로 바꾸면 둘 다 낡은 JSON(표지 없음)으로 '마지막 아님'을 정해 표지 둘인데
   단계는 생산에 남는다(아무도 시공 대기로 안 옮김) — 잠금이 실제로 이 경합을 막는다는 증거.
 
@@ -22,10 +22,9 @@ from werkzeug.security import generate_password_hash
 import foms.services.production.factory_complete as factory_complete
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
-from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 
 _SEQ = [0]
-_HOLD_SECONDS = 1.2
 
 
 def _user(s, tag: str, name: str, factory: int | None) -> tuple:
@@ -64,13 +63,13 @@ def _seed(pg_engine) -> tuple[int, tuple, tuple]:
         s.close()
 
 
-def _hold(pg_engine, order_id: int, started: threading.Event) -> None:
-    """다른 연결이 주문 행을 잠근 채 잠깐 쥔다 — 두 요청이 같은 잠금 앞에 줄을 선다."""
+def _hold(pg_engine, order_id: int, started: threading.Event, held: dict) -> None:
+    """다른 연결이 주문 행을 잠근 채, 두 요청이 같은 잠금 앞에 줄을 선 것을 볼 때까지 쥔다."""
     s = _session(pg_engine)
     try:
         s.execute(text("SELECT id FROM orders WHERE id = :id FOR UPDATE"), {"id": order_id})
         started.set()
-        time.sleep(_HOLD_SECONDS)
+        held["blocked"] = wait_until_someone_waits(s, waiters=2)
         s.commit()
     finally:
         s.close()
@@ -78,7 +77,8 @@ def _hold(pg_engine, order_id: int, started: threading.Event) -> None:
 
 def _race(pg_engine, app, order_id: int, people: list[tuple[tuple, int]]) -> list[dict]:
     started = threading.Event()
-    holder = threading.Thread(target=_hold, args=(pg_engine, order_id, started))
+    held: dict = {}
+    holder = threading.Thread(target=_hold, args=(pg_engine, order_id, started, held))
     holder.start()
     assert started.wait(5.0), "잠금을 잡지 못했다"
     outs: list[dict] = [{} for _ in people]
@@ -96,6 +96,7 @@ def _race(pg_engine, app, order_id: int, people: list[tuple[tuple, int]]) -> lis
     for t in threads + [holder]:
         t.join(20.0)
     assert all("status" in o for o in outs), outs
+    assert held["blocked"], f"두 요청이 함께 잠금에 막히지 않았다: {outs}"
     return outs
 
 

@@ -32,9 +32,8 @@ from models import Order, ProductionRun, User
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support.quest_seed import confirm_quest_open
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
-from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 
-_HOLD_SECONDS = 1.0
 _SEQ = [0]
 
 
@@ -81,8 +80,8 @@ def _b_revision(sd):
         {"action": "REQUEST_REVISION", "at": "2026-09-29 09:00:00", "note": "B", "files": []})
 
 
-def _hold_and_write(pg_engine, order_id, started, done):
-    """연결 B: 행을 FOR UPDATE 로 쥐고 수정요청(+버전)을 쓴 뒤 커밋 전 대기 → 커밋."""
+def _hold_and_write(pg_engine, order_id, started, done, out):
+    """연결 B: 행을 FOR UPDATE 로 쥐고 수정요청(+버전)을 쓴 뒤 A 가 막힌 것을 보고 커밋."""
     s = _session(pg_engine)
     try:
         o = s.query(Order).filter(Order.id == order_id).with_for_update().one()
@@ -93,7 +92,7 @@ def _hold_and_write(pg_engine, order_id, started, done):
         o.mutation_version = (o.mutation_version or 0) + 1
         s.flush()
         started.set()
-        time.sleep(_HOLD_SECONDS)
+        out["blocked"] = wait_until_someone_waits(s)
         s.commit()
     finally:
         s.close()
@@ -102,19 +101,17 @@ def _hold_and_write(pg_engine, order_id, started, done):
 
 def _race(pg_engine, app, order_id, user_a, url):
     started, done = threading.Event(), threading.Event()
-    tb = threading.Thread(target=_hold_and_write, args=(pg_engine, order_id, started, done))
+    out = {}
+    tb = threading.Thread(target=_hold_and_write, args=(pg_engine, order_id, started, done, out))
     tb.start()
     assert started.wait(5.0), "연결 B 가 잠금을 잡지 못했다"
-    out = {}
 
     def _call():
         client = app.test_client()
         uid, username, role = user_a
         with client.session_transaction() as sess:
             sess["user_id"], sess["username"], sess["role"] = uid, username, role
-        t0 = time.monotonic()
         resp = client.post(url, json={})
-        out["elapsed"] = time.monotonic() - t0
         out["status"], out["json"] = resp.status_code, resp.get_json()
 
     ta = threading.Thread(target=_call)
@@ -152,7 +149,7 @@ def test_confirm_approve_waits_for_concurrent_revision_request(pg_engine, pg_app
         assert out["status"] == 200, out
         assert stage == "PRODUCTION" and sd["drawing_status"] == "CONFIRMED", (stage, sd.get("drawing_status"))
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out  # 잠금에서 기다렸다
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"  # 잠금에서 기다렸다
     assert out["status"] == 409 and out["json"]["code"] == "DRAWING_STATUS", out
     assert stage == "CONFIRM" and sd["drawing_status"] == "RETURNED"
     assert "B" in [h.get("note") for h in sd["drawing_transfer_history"]]
@@ -172,6 +169,6 @@ def test_production_run_start_waits_for_concurrent_revision_request(pg_engine, p
         # 음성 대조: 잠그기 전 sd(CONFIRMED)로 판정해 수정 중인 도면으로 제작이 시작된다.
         assert out["status"] == 200 and runs == 1, out
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert out["status"] == 409 and out["json"]["code"] == "DRAWING_STATUS", out
     assert runs == 0 and stage == "PRODUCTION" and sd["drawing_status"] == "RETURNED"

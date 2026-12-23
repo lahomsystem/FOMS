@@ -393,7 +393,7 @@ def test_event_payload_tags(client, ata, monkeypatch):
     ("ADMIN", None, True), ("STAFF", "DRAWING", True), ("MANAGER", "DRAWING", True),
     ("STAFF", "SALES", False), ("STAFF", "CS", False), ("MANAGER", "SALES", False), ("MANAGER", "CS", False),
 ])
-def test_approve_prediction_by_team(role, team, expected):
+def test_approve_prediction_by_team(app, role, team, expected):
     user = _user(f"st_o_{role}_{team}", role=role, team=team)
     oid = _order()
     order = db_session.get(Order, oid)

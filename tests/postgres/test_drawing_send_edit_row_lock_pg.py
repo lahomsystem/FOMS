@@ -31,7 +31,6 @@ from tests.support.pg_row_lock_race import pg_app  # noqa: F401
 from tests.support.pg_row_lock_race import final_state as _final
 from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
 
-_HOLD_SECONDS = 1.0
 _SEQ = [0]
 
 
@@ -73,18 +72,16 @@ def _call(app, user, url, body, out, method="post"):
     uid, username, role = user
     with client.session_transaction() as sess:
         sess["user_id"], sess["username"], sess["role"] = uid, username, role
-    t0 = time.monotonic()
     resp = getattr(client, method)(url, json=body)
-    out["elapsed"] = time.monotonic() - t0
     out["status"], out["json"] = resp.status_code, resp.get_json()
 
 
 def _race(pg_engine, app, order_id, mutate_b, user_a, url, body, a_read=None, method="post"):
     started = threading.Event()
-    tb = threading.Thread(target=_hold_and_write, args=(pg_engine, order_id, mutate_b, started, a_read))
+    out: dict = {}
+    tb = threading.Thread(target=_hold_and_write, args=(pg_engine, order_id, mutate_b, started, a_read, out))
     tb.start()
     assert started.wait(5.0)
-    out: dict = {}
     ta = threading.Thread(target=_call, args=(app, user_a, url, body, out, method))
     ta.start()
     ta.join(20.0)
@@ -126,7 +123,7 @@ def test_edit_waits_for_concurrent_revision_check(pg_engine, pg_app, monkeypatch
         assert out["status"] == 200, out
         assert last["note"] == "고친 요청" and not (last.get("review_check") or {}).get("checked"), last
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert out["status"] == 409 and out["json"]["error"] == "REVISION_ALREADY_CHECKED", out
     assert last["note"] == "원래 요청" and last["review_check"]["checked"] is True
 
@@ -223,5 +220,5 @@ def test_inline_phone_save_waits_for_concurrent_drawing_write(pg_engine, pg_app,
     if mode == "plain":
         assert "B" not in notes, notes  # 음성 대조: 옛 dict 를 통째로 되써 B 의 수정요청이 사라졌다
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert "B" in notes and sd["drawing_status"] == "RETURNED", sd

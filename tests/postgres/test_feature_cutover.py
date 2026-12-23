@@ -51,7 +51,7 @@ from tools.harness.verify_build_compatibility import (
     validate_structure,
     verify_against_merge_base,
 )
-from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 
 
 # --------------------------------------------------------------------------- #
@@ -160,16 +160,15 @@ def test_key_share_blocks_mark_then_new_legacy_zero(pg_engine):
             state = begin_transactional_mode(a, family)  # FOR KEY SHARE
             events.append(state.effective_mode)
             barrier.set()
-            time.sleep(0.8)  # lock 보유 → B 의 FOR UPDATE 블록
+            outcome["blocked"] = wait_until_someone_waits(a)  # lock 보유 → B 의 FOR UPDATE 블록
             a.commit()
             a_committed.set()
         finally:
             a.close()
 
     def do_mark():
-        barrier.wait(2.0)
+        barrier.wait(10.0)
         b = _session(pg_engine)
-        t0 = time.time()
         try:
             mark_cutover(
                 b, family, expected_version, cutover_sha="deadbeef",
@@ -178,7 +177,6 @@ def test_key_share_blocks_mark_then_new_legacy_zero(pg_engine):
                 approved_by_admin_user_id=admin_id,
             )
             b.commit()
-            outcome["waited"] = time.time() - t0
             outcome["mark"] = "ok"
         except Exception as exc:  # noqa: BLE001
             b.rollback()
@@ -188,12 +186,12 @@ def test_key_share_blocks_mark_then_new_legacy_zero(pg_engine):
 
     ta = threading.Thread(target=hold_business)
     tb = threading.Thread(target=do_mark)
-    ta.start(); tb.start(); ta.join(5.0); tb.join(5.0)
+    ta.start(); tb.start(); ta.join(15.0); tb.join(15.0)
 
     assert events == ["OPEN"], events
     assert outcome.get("mark") == "ok", outcome
     assert a_committed.is_set()
-    assert outcome["waited"] > 0.4, f"mark should block on KEY SHARE until A commits: {outcome}"
+    assert outcome["blocked"], f"mark 가 A 의 KEY SHARE 잠금에 막히지 않았다: {outcome}"
 
     # new business tx 는 CUTOVER 를 보고 새 legacy 를 받지 않는다(new legacy 0).
     c = _session(pg_engine)

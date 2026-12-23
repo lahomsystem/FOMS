@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import copy
-import time
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
@@ -14,9 +13,7 @@ from sqlalchemy.orm.attributes import flag_modified
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.platform.http as platform_http
 from models import Order
-from tests.postgres._helpers import pg_session as _session
-
-HOLD_SECONDS = 1.0
+from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 
 
 @pytest.fixture
@@ -38,7 +35,12 @@ def pg_app(pg_engine, monkeypatch):
         db_session.configure(bind=default_engine)
 
 
-def hold_and_write(pg_engine, order_id, mutate, started, a_read):
+def hold_and_write(pg_engine, order_id, mutate, started, a_read, out):
+    """연결 B: 행을 FOR UPDATE 로 쥐고 도면 쓰기(+버전) 뒤 커밋 전 대기 → 커밋.
+
+    ``a_read`` 가 있으면(plain) A 의 일반 조회 신호까지 기다린다. 없으면(lock) A 가 이 잠금에
+    막힌 것을 볼 때까지 기다리고, 보았는지를 ``out["blocked"]`` 에 남긴다.
+    """
     s = _session(pg_engine)
     try:
         o = s.query(Order).filter(Order.id == order_id).with_for_update().one()
@@ -52,7 +54,7 @@ def hold_and_write(pg_engine, order_id, mutate, started, a_read):
         if a_read is not None:
             assert a_read.wait(10.0), "A 가 읽지 않았다"
         else:
-            time.sleep(HOLD_SECONDS)
+            out["blocked"] = wait_until_someone_waits(s)
         s.commit()
     finally:
         s.close()

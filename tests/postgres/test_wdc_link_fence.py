@@ -54,7 +54,7 @@ from foms.services.security.cutover.wdc_link_fence import (
     freeze_wdc_link,
     seed_wdc_link_runtime_state,
 )
-from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 
 _FP = "f" * 64          # freeze source fingerprint
 _FP_DRIFT = "9" * 64
@@ -377,23 +377,21 @@ def test_freeze_for_update_drains_legacy_key_share(pg_engine):
             st = begin_wdc_link_legacy_write(a)  # FOR KEY SHARE
             events.append(st.mode)
             barrier.set()
-            time.sleep(0.8)  # lock 보유 → freeze 의 FOR UPDATE 블록
+            outcome["blocked"] = wait_until_someone_waits(a)  # lock 보유 → freeze 의 FOR UPDATE 블록
             a.commit()
             a_committed.set()
         finally:
             a.close()
 
     def do_freeze():
-        barrier.wait(2.0)
+        barrier.wait(10.0)
         b = _session(pg_engine)
-        t0 = time.time()
         try:
             freeze_wdc_link(
                 b, expected_version, freeze_source_fingerprint=_FP,
                 freeze_rollout_artifact_sha256=_ROLLOUT, prepared_consumer_generation=1,
             )
             b.commit()
-            outcome["waited"] = time.time() - t0
             outcome["freeze"] = "ok"
         except Exception as exc:  # noqa: BLE001
             b.rollback()
@@ -403,12 +401,12 @@ def test_freeze_for_update_drains_legacy_key_share(pg_engine):
 
     ta = threading.Thread(target=hold_legacy)
     tb = threading.Thread(target=do_freeze)
-    ta.start(); tb.start(); ta.join(5.0); tb.join(5.0)
+    ta.start(); tb.start(); ta.join(15.0); tb.join(15.0)
 
     assert events == ["LEGACY"], events
     assert outcome.get("freeze") == "ok", outcome
     assert a_committed.is_set()
-    assert outcome["waited"] > 0.4, f"freeze must block on FOR KEY SHARE until legacy commits: {outcome}"
+    assert outcome["blocked"], f"freeze 가 legacy 의 FOR KEY SHARE 잠금에 막히지 않았다: {outcome}"
 
     # 이후 상태는 FROZEN(원자 전이 반영).
     c = _session(pg_engine)

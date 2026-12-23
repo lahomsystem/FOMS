@@ -20,8 +20,9 @@
 
 음성 대조(``mode="plain"``): 라우트의 첫 조회를 잠금 도우미 대신 일반 조회로 바꾸면 같은
 시나리오에서 B 의 쓰기가 사라진다(lost update)는 것을 **같은 테스트가** 단언한다 — 시나리오가
-결함을 실제로 잡는다는 증거다. plain 모드에서 B 는 고정 시간 대신 **A 의 일반 조회가 끝났다는
-신호**를 받은 뒤 커밋한다 — 느린 러너에서 A 가 B 커밋 뒤에 읽어 음성 대조가 흔들리지 않게.
+결함을 실제로 잡는다는 증거다. B 는 시간을 세지 않는다. lock 모드에서는 **A 가 B 의 잠금에
+막힌 것을 데이터베이스에서 본 뒤**, plain 모드에서는 **A 의 일반 조회가 끝났다는 신호**를 받은 뒤 커밋한다 —
+느린 러너에서 A 의 출발이 늦어도 결과가 흔들리지 않게.
 
 라우트는 전역 ``db_session``(scoped) 을 쓰므로, 테스트 동안만 그 바인딩을 PG 엔진으로
 바꾸고 끝나면 되돌린다. ``FOMS_TEST_DATABASE_URL`` 미설정이면 conftest 가 레인을 skip 한다.
@@ -40,11 +41,10 @@ import foms.api.drawing.erp_orders_draftsman as draftsman_api
 import foms.api.drawing.erp_orders_drawing as drawing_api
 import foms.api.drawing.erp_orders_revision as revision_api
 from models import Order, User
-from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
 from tests.support.pg_row_lock_race import pg_app  # noqa: F401
 from tests.support.pg_row_lock_race import final_state as _final
 
-_HOLD_SECONDS = 1.0
 _SEQ = [0]
 
 
@@ -104,10 +104,11 @@ def _seed(pg_engine, *, stage, drawing_status, history):
         s.close()
 
 
-def _hold_and_write(pg_engine, order_id, mutate, started, done, a_read=None):
+def _hold_and_write(pg_engine, order_id, mutate, started, done, out, a_read=None):
     """연결 B: 행을 FOR UPDATE 로 쥐고 도면 쓰기(+버전) 뒤 커밋 전 대기 → 커밋.
 
-    ``a_read`` 가 있으면(plain) A 의 일반 조회 신호까지, 없으면(lock) 고정 시간 기다린다.
+    ``a_read`` 가 있으면(plain) A 의 일반 조회 신호까지 기다린다. 없으면(lock) A 가 이 잠금에
+    막힌 것을 볼 때까지 기다리고, 보았는지를 ``out["blocked"]`` 에 남긴다.
     """
     s = _session(pg_engine)
     try:
@@ -122,7 +123,7 @@ def _hold_and_write(pg_engine, order_id, mutate, started, done, a_read=None):
         if a_read is not None:
             assert a_read.wait(10.0), "A 가 일반 조회를 하지 않았다"
         else:
-            time.sleep(_HOLD_SECONDS)
+            out["blocked"] = wait_until_someone_waits(s)
         s.commit()
     finally:
         s.close()
@@ -130,13 +131,13 @@ def _hold_and_write(pg_engine, order_id, mutate, started, done, a_read=None):
 
 
 def _race(pg_engine, app, order_id, mutate_b, user_a, url, body, a_read=None):
-    """B 가 잠금을 쥔 동안 A(실제 라우트)를 부른다. (A 응답 상태, A 응답 JSON, A 대기 시간)."""
+    """B 가 잠금을 쥔 동안 A(실제 라우트)를 부른다. (A 응답 상태, A 응답 JSON, A 가 막혔는지)."""
     started, done = threading.Event(), threading.Event()
+    out = {}
     tb = threading.Thread(target=_hold_and_write,
-                          args=(pg_engine, order_id, mutate_b, started, done, a_read))
+                          args=(pg_engine, order_id, mutate_b, started, done, out, a_read))
     tb.start()
     assert started.wait(5.0), "연결 B 가 잠금을 잡지 못했다"
-    out = {}
 
     ta = threading.Thread(target=_call_route, args=(app, user_a, url, body, out))
     ta.start()
@@ -152,9 +153,7 @@ def _call_route(app, user_a, url, body, out):
     uid, username, role = user_a
     with client.session_transaction() as sess:
         sess["user_id"], sess["username"], sess["role"] = uid, username, role
-    t0 = time.monotonic()
     resp = client.post(url, json=body)
-    out["elapsed"] = time.monotonic() - t0
     out["status"], out["json"] = resp.status_code, resp.get_json()
 
 
@@ -189,7 +188,7 @@ def test_revision_check_waits_for_concurrent_revision_request(pg_engine, pg_app,
         # 음성 대조: 잠그기 전에 읽은 옛 dict 를 되써서 B 의 수정요청이 사라진다.
         assert "B" not in notes and sd["drawing_status"] == "TRANSFERRED", sd
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out  # 잠금에서 기다렸다
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"  # 잠금에서 기다렸다
     assert "B" in notes, _actions(sd)
     assert sd["drawing_status"] == "RETURNED"
     assert sd["drawing_transfer_history"][1]["review_check"]["checked"] is True
@@ -216,7 +215,7 @@ def test_revision_request_waits_for_concurrent_receipt(pg_engine, pg_app, monkey
     if mode == "plain":
         assert _actions(sd) == ["TRANSFER", "REQUEST_REVISION"], _actions(sd)  # 확정이 사라짐
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert _actions(sd) == ["TRANSFER", "CONFIRM_RECEIPT", "REQUEST_REVISION"]
     assert sd["drawing_status"] == "RETURNED"
     assert version == 3
@@ -245,7 +244,7 @@ def test_receipt_waits_for_concurrent_revision_request(pg_engine, pg_app, monkey
         assert "REQUEST_REVISION" not in _actions(sd), _actions(sd)
         return
     assert out["status"] == 400, out
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert _actions(sd) == ["TRANSFER", "REQUEST_REVISION"]
     assert sd["drawing_status"] == "RETURNED"
     assert version == 2  # B 만 올렸다(거절된 A 는 쓰지 않음)
@@ -278,7 +277,7 @@ def test_cancel_transfer_waits_for_concurrent_receipt(pg_engine, pg_app, monkeyp
         assert "CONFIRM_RECEIPT" not in _actions(sd) and sd["drawing_status"] == "PENDING", sd
         return
     assert out["status"] == 400, out
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert _actions(sd) == ["TRANSFER", "CONFIRM_RECEIPT"]
     assert sd["drawing_status"] == "CONFIRMED"
     assert version == 2  # B 만 올렸다
@@ -308,7 +307,7 @@ def test_retransfer_waits_for_concurrent_revision_request(pg_engine, pg_app, mon
         assert "REQUEST_REVISION" not in _actions(sd), _actions(sd)
         return
     assert out["status"] == 400, out
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert _actions(sd) == ["TRANSFER", "REQUEST_REVISION"]
     assert sd["drawing_status"] == "RETURNED"
     assert version == 2
@@ -340,7 +339,7 @@ def test_cancel_revision_waits_for_concurrent_revision_check(pg_engine, pg_app, 
         # 음성 대조: 옛 dict 를 되써서 B 의 반영 체크가 사라진다.
         assert "review_check" not in sd["drawing_transfer_history"][1], sd
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert sd["drawing_transfer_history"][1]["review_check"]["checked"] is True
     assert sd["drawing_status"] == "TRANSFERRED"
     assert version == 3
@@ -375,7 +374,7 @@ def test_ack_order_change_waits_for_concurrent_revision_request(pg_engine, pg_ap
     assert out["status"] == 200, out
     sd, version = _final(pg_engine, oid)
     if mode == "lock":
-        assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out
+        assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"
     assert _actions(sd) == ["TRANSFER", "ERP_ORDER_CHANGED", "REQUEST_REVISION"]
     assert sd["drawing_transfer_history"][1]["acked"] is True
     assert sd["drawing_status"] == "RETURNED"

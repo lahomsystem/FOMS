@@ -24,6 +24,7 @@ from sqlalchemy.engine.url import URL
 from sqlalchemy.exc import IntegrityError
 
 from models import Order, OrderAttachment, OrderEvent, ProductionDefect, SecurityLog, User
+from tests.postgres._helpers import wait_until_someone_waits
 from tests.postgres.test_migration_chain import _alembic_config, _column_fingerprint, migration_chain_url  # noqa: F401 — fixture
 
 TABLE = "production_defects"
@@ -143,8 +144,6 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
 # --------------------------------------------------------------------------- #
 # ②단계 — [처리했어요] 두 사람 동시
 # --------------------------------------------------------------------------- #
-_HOLD_SECONDS = 1.0
-
 
 @pytest.fixture
 def pg_app(pg_engine, monkeypatch):
@@ -188,8 +187,8 @@ def _seed_race(pg_engine) -> tuple[int, int, tuple[int, str, str], int]:
         s.close()
 
 
-def _hold_and_resolve(pg_engine, defect_id: int, admin_id: int, started, done) -> None:
-    """연결 B: 그 줄을 FOR UPDATE 로 쥐고 정관리 처리를 쓴 뒤 커밋 전 대기 → 커밋."""
+def _hold_and_resolve(pg_engine, defect_id: int, admin_id: int, started, done, out: dict) -> None:
+    """연결 B: 그 줄을 FOR UPDATE 로 쥐고 정관리 처리를 쓴 뒤 A 가 막힌 것을 보고 커밋."""
     from sqlalchemy.orm import sessionmaker
 
     s = sessionmaker(bind=pg_engine)()
@@ -198,7 +197,7 @@ def _hold_and_resolve(pg_engine, defect_id: int, admin_id: int, started, done) -
         row.resolved_by_user_id, row.resolved_by_name, row.resolved_at = admin_id, "정관리", AT
         s.flush()
         started.set()
-        time.sleep(_HOLD_SECONDS)
+        out["blocked"] = wait_until_someone_waits(s)
         s.commit()
     finally:
         s.close()
@@ -220,18 +219,17 @@ def test_two_people_resolving_at_once_write_one_name(pg_engine, pg_app, monkeypa
     if mode == "plain":
         monkeypatch.setattr(defects_api, "_locked_line", _plain_line)
     started, done = threading.Event(), threading.Event()
-    tb = threading.Thread(target=_hold_and_resolve, args=(pg_engine, did, admin_id, started, done))
+    out: dict = {}
+    tb = threading.Thread(target=_hold_and_resolve, args=(pg_engine, did, admin_id, started, done, out))
     tb.start()
     assert started.wait(5.0), "연결 B 가 잠금을 잡지 못했다"
-    out: dict = {}
 
     def _call():
         client = pg_app.test_client()
         with client.session_transaction() as sess:
             sess["user_id"], sess["username"], sess["role"] = lead
-        t0 = time.monotonic()
         resp = client.post(f"/api/orders/{oid}/production/defects/{did}/resolve", json={"done": True})
-        out["elapsed"], out["status"], out["json"] = time.monotonic() - t0, resp.status_code, resp.get_json()
+        out["status"], out["json"] = resp.status_code, resp.get_json()
 
     ta = threading.Thread(target=_call)
     ta.start()
@@ -249,6 +247,6 @@ def test_two_people_resolving_at_once_write_one_name(pg_engine, pg_app, monkeypa
     if mode == "plain":  # 음성 대조: 잠그지 않으면 옛 값(처리 전)을 읽고 B 를 덮어쓴다
         assert out["status"] == 200 and name == "박반장" and events == 1, (out, name, events)
         return
-    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out  # 잠금에서 기다렸다
+    assert out["blocked"], f"A 가 B 의 잠금에 막히지 않았다: {out}"  # 잠금에서 기다렸다
     assert out["status"] == 200 and out["json"]["data"]["defect"]["by"] == "정관리", out
     assert name == "정관리" and events == 0 and audits == 0
