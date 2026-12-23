@@ -124,8 +124,9 @@
   function noted(card) { return !!(card && card.hasAttribute('data-note-v')); } // ── 펜 기록 머리 줄(스위치 꺼짐이면 pbar 가 없어 아무 일 없음) ──
   function viewable(card) { return noted(card) && !!card.getAttribute('data-note-url'); } // 합친 그림만 첨부에서 지워지면 주소가 빈 글 — 원본만
   function penEditing() { var p = window.FomsPen; return !!(p && p.editing && p.editing(viewer)); }
-  function pickShow() { var o = window.FomsPenOwners; state.show = o ? o.first(state.list[state.index], pen) : pen.first && viewable(state.list[state.index]) ? 'note' : 'orig'; } // 이름 단추(pen-owners.js) — 없으면 옛 [생산 기록 | 원본]
-  function srcOf(card) { var o = window.FomsPenOwners; return (o ? o.src(card, state.show) : card.getAttribute(state.show === 'note' && viewable(card) ? 'data-note-url' : 'data-view-url')) || ''; }
+  function showOf(card) { var o = window.FomsPenOwners; return o ? o.first(card, pen) : pen.first && viewable(card) ? 'note' : 'orig'; }
+  function pickShow() { state.show = showOf(state.list[state.index]); } // 이름 단추(pen-owners.js) — 없으면 옛 [생산 기록 | 원본]
+  function srcOf(card, show) { var o = window.FomsPenOwners; return (o ? o.src(card, show) : card.getAttribute(show === 'note' && viewable(card) ? 'data-note-url' : 'data-view-url')) || ''; }
   function make(tag, attrs, text) {
     var n = document.createElement(tag);
     Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
@@ -173,7 +174,7 @@
     var isImage = !!card.querySelector('[data-pp-open]');
     clearBroken(vImg);
     vImg.hidden = !isImage;
-    if (isImage) { vImg.src = srcOf(card); }
+    if (isImage) { vImg.src = srcOf(card, state.show); }
     viewer.querySelector('[data-pp-v-zoom]').setAttribute('aria-label', isImage ? '손가락으로 크게 보기' : '파일 열기');
     toArr(viewer.querySelectorAll('[data-pp-v-step]')).forEach(function (btn) {
       var next = state.index + Number(btn.getAttribute('data-pp-v-step'));
@@ -278,6 +279,7 @@
   function onCardUpdated() { if (viewer && !viewer.hidden) { render(); zoomCall('refit'); } } // 확대는 그대로(30초마다 1배로 안 돌아감)
 
   window.FomsPartsBoard = { cfg: cfg, root: root, applyView: applyView, paneOf: paneOf, cardsOf: cardsOf, closeViewer: closeViewer,
+    srcOf: function (card) { return card.querySelector('[data-pp-open]') ? srcOf(card, showOf(card)) : ''; }, // 그 장을 열면 처음 뜰 그림(미리 받기 — parts-swipe.js)
     go: go, at: function () { return { list: state.list, index: state.index }; }, onEscape: onEscape, onCardUpdated: onCardUpdated, current: function () { return viewer && !viewer.hidden ? state.list[state.index] || null : null; } };
   if (window.FomsTabletApp && window.FomsTabletApp.proto === 1 && !window.FomsPenNative && pbar && pbar.querySelector('[data-pp-pen-native]')) { addScript(pbar.querySelector('[data-pp-pen-native]').getAttribute('data-pp-pen-native')).then(null, function () {}); } // 태블릿 앱 다리는 화면을 열 때 받는다(쓰기 화면 전에 오는 앱 진단 요약도 보내게)
   if (!bound.viewerDoc) {

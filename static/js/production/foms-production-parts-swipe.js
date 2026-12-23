@@ -4,6 +4,7 @@
  *   손짓: 1배에서 손가락 하나를 옆으로 90px 넘게 밀면 다음 · 앞 장, 모자라면 제자리로. 끝 장에서는 1/4 만 끌린다. 키운 동안 · 펜으로 쓰는 동안은
  *   밀어도 넘기지 않는다(확대 · 이동은 parts-zoom.js, 쓰기는 pen.js 몫). ◀ ▶ 단추 · 화살표 키도 같은 길(step).
  *   고객이 바뀌면 그 이름을 1초쯤 띄운다(답 "띄우기"). 새 그림이 뜰 때까지 앞 도면은 감춘다 — 새 이름 아래 앞 고객 도면이 보이면 안 된다.
+ *   지금 그림이 다 뜨면 다음 · 앞 장 그림을 미리 받아 둔다(near) — 넘길 때 빈 화면이 안 보이게(사장님 2026-12-23).
  * 셸 조각 교체로 다시 실행된다 — 화면마다 한 번(__FOMS_PROD_PARTS_BOUND.swipe), 문서 리스너는 한 번(.swipeDoc). */
 (function () {
   'use strict';
@@ -67,6 +68,22 @@
     tag.classList.add('is-on');
   }
 
+  // ── 앞뒤 그림 미리 받기 ── 받은 그림을 kept 가 쥐고 있어야 같은 주소가 곧바로 뜬다(그림 주소는 서버가 no-store 로 돌려보내 브라우저가 따로 안 쌓는다)
+  var kept = [];
+  function near() {
+    if (!viewer || viewer.hidden || !board.srcOf) { return; }
+    var at = board.at(), old = kept, now = img.getAttribute('src');
+    kept = [1, -1].map(function (d) { return at.list[at.index + d]; }).filter(Boolean).map(board.srcOf).filter(Boolean).map(function (src) {
+      var had = old.filter(function (k) { return k.src === src && !k.bad; })[0];
+      if (had || src === now) { return had || { src: src }; }
+      var pic = new Image(), one = { src: src, pic: pic };
+      pic.onerror = function () { one.bad = true; }; // 못 받은 그림은 다음에 다시
+      pic.src = src;
+      if (pic.decode) { pic.decode().then(null, function () { /* 못 받으면 넘길 때 받는다 */ }); }
+      return one;
+    });
+  }
+
   // ── 넘기기 ──
   var drag = null, turning = false, swallow = false;
   function big() { var z = window.FomsPartsZoom; return !!z && z.state().scale > 1; }
@@ -96,7 +113,7 @@
   }
 
   if (img) {
-    img.addEventListener('load', function () { img.classList.remove('is-wait'); });
+    img.addEventListener('load', function () { img.classList.remove('is-wait'); near(); });
     img.addEventListener('error', function () { img.classList.remove('is-wait'); });
     stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
     stage.addEventListener('pointerdown', function (e) {
