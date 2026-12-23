@@ -1,4 +1,4 @@
-"""메인 폴더에서만 새로 묻는 꼴(설계서 2026-12-22 push-ledger-guard-fixes 2.4절).
+"""메인 폴더에서만 새로 묻는 꼴과, 세션 폴더에서도 묻는 stash 지우기(설계서 2026-12-22 push-ledger-guard-fixes 2.4절).
 
 임시 저장소에 메인 폴더와 세션 폴더(`foms-s-…` worktree)를 만들고 가드의 실제 판정을 본다.
 판정할 글만 넣는다 — 여기 적힌 git 명령은 하나도 실행하지 않는다.
@@ -64,12 +64,15 @@ def _verdict(command: str, dirs, where: str = "main") -> tuple[str, str]:
     )
 
 
-NEW_ASKS = [
-    # 치워 둔 작업
+# 치워 둔 작업 — 메인과 모든 세션 폴더가 한 stash 를 함께 쓴다
+STASH_ASKS = [
     "git stash drop",
     "git stash drop stash@{2}",
     "git stash drop -q 'stash@{0}'",
     "git stash clear",
+]
+
+NEW_ASKS = [
     # 가지를 옮기는 reset
     "git reset origin/deploy",
     "git reset HEAD~1",
@@ -171,6 +174,23 @@ def test_메인이면_묻고_세션_폴더와_다른_저장소면_통과(command
     assert _verdict(command, dirs, "other") == ("allow", ""), command
 
 
+@pytest.mark.parametrize("command", STASH_ASKS)
+def test_stash_지우기는_세션_폴더에서도_묻고_다른_저장소면_통과(command: str, dirs) -> None:
+    for where in ("main", "session"):
+        decision, label = _verdict(command, dirs, where)
+        assert decision == "ask", (command, where)
+        assert "모든 작업 폴더가 함께 쓰므로" in label, label
+    below = GUARD.classify_command(
+        command, project_root=str(dirs["session"]), session_id=SID, cwd=str(dirs["session"] / "tools"))
+    assert below[0] == "ask"
+    assert _verdict(command, dirs, "other") == ("allow", ""), command
+
+
+@pytest.mark.parametrize("command", ["git stash pop", "git stash apply", "git stash list", "git stash push -u -m x"])
+def test_세션_폴더에서_stash_를_꺼내거나_보는_것은_통과(command: str, dirs) -> None:
+    assert _verdict(command, dirs, "session") == ("allow", ""), command
+
+
 @pytest.mark.parametrize("command", STILL_PASS)
 def test_파일이_사라지지_않는_꼴은_메인에서도_통과(command: str, dirs) -> None:
     assert _verdict(command, dirs) == ("allow", ""), command
@@ -206,7 +226,7 @@ WRAPS = {
 
 
 @pytest.mark.parametrize("wrap", sorted(WRAPS))
-@pytest.mark.parametrize("command", ["git stash drop", "git reset --soft HEAD~1", "git checkout -f", "git restore ."])
+@pytest.mark.parametrize("command", ["git reset --soft HEAD~1", "git checkout -f", "git restore ."])
 def test_감싸거나_묶어도_명령이_도는_폴더로_가른다(command: str, wrap: str, dirs) -> None:
     to_main = WRAPS[wrap](command, dirs["main"].as_posix())
     to_session = WRAPS[wrap](command, dirs["session"].as_posix())
@@ -214,21 +234,27 @@ def test_감싸거나_묶어도_명령이_도는_폴더로_가른다(command: st
     assert _verdict(to_session, dirs, "main") == ("allow", ""), to_session
 
 
+@pytest.mark.parametrize("wrap", sorted(WRAPS))
+def test_감싸거나_묶어도_stash_지우기는_세션_폴더에서_묻는다(wrap: str, dirs) -> None:
+    assert _verdict(WRAPS[wrap]("git stash drop", dirs["session"].as_posix()), dirs, "other")[0] == "ask"
+    assert _verdict(WRAPS[wrap]("git stash drop", dirs["other"].as_posix()), dirs, "session") == ("allow", "")
+
+
 def test_괄호와_하위_셸_안의_cd_는_바깥으로_새지_않는다(dirs) -> None:
     session, main = dirs["session"].as_posix(), dirs["main"].as_posix()
-    assert _verdict(f"(cd {session} && git status); git stash drop", dirs)[0] == "ask"
-    assert _verdict(f"bash -c 'cd {session}'; git stash drop", dirs)[0] == "ask"
-    assert _verdict(f"(cd {main} && git status); git stash drop", dirs, "session")[0] == "allow"
+    assert _verdict(f"(cd {session} && git status); git reset HEAD~1", dirs)[0] == "ask"
+    assert _verdict(f"bash -c 'cd {session}'; git reset HEAD~1", dirs)[0] == "ask"
+    assert _verdict(f"(cd {main} && git status); git reset HEAD~1", dirs, "session")[0] == "allow"
 
 
 def test_되돌아온_폴더를_따라간다(dirs) -> None:
     main, session = dirs["main"].as_posix(), dirs["session"].as_posix()
-    assert _verdict(f"cd {session} && git status && cd - && git stash drop", dirs)[0] == "ask"
-    assert _verdict(f"pushd {session} && git stash drop && popd", dirs)[0] == "allow"
-    assert _verdict(f"pushd {session} && git status && popd && git stash drop", dirs)[0] == "ask"
-    assert _verdict(f"cd {session}/../FOMS && git stash drop", dirs)[0] == "ask"
-    assert _verdict(f'cmd /c "cd /d {main} && git stash drop"', dirs, "session")[0] == "ask"
-    assert _verdict(f'cmd /c "cd /d {session} && git stash drop"', dirs)[0] == "allow"
+    assert _verdict(f"cd {session} && git status && cd - && git reset HEAD~1", dirs)[0] == "ask"
+    assert _verdict(f"pushd {session} && git reset HEAD~1 && popd", dirs)[0] == "allow"
+    assert _verdict(f"pushd {session} && git status && popd && git reset HEAD~1", dirs)[0] == "ask"
+    assert _verdict(f"cd {session}/../FOMS && git reset HEAD~1", dirs)[0] == "ask"
+    assert _verdict(f'cmd /c "cd /d {main} && git reset HEAD~1"', dirs, "session")[0] == "ask"
+    assert _verdict(f'cmd /c "cd /d {session} && git reset HEAD~1"', dirs)[0] == "allow"
 
 
 @pytest.mark.parametrize(
@@ -273,9 +299,16 @@ def test_훅이_폴더를_안_주면_프로젝트_폴더로_본다(dirs) -> None
 
 def test_세션_폴더에서_연_창도_메인을_알아본다(dirs) -> None:
     session, main = str(dirs["session"]), dirs["main"].as_posix()
-    ask = GUARD.classify_command(f"cd {main} && git stash drop", project_root=session, session_id=SID, cwd=session)
+    ask = GUARD.classify_command(f"cd {main} && git reset HEAD~1", project_root=session, session_id=SID, cwd=session)
     assert ask[0] == "ask"
-    assert GUARD.classify_command("git stash drop", project_root=session, session_id=SID, cwd=session)[0] == "allow"
+    assert GUARD.classify_command("git reset HEAD~1", project_root=session, session_id=SID, cwd=session)[0] == "allow"
+
+
+def test_세션_폴더에서_연_창이_다른_저장소를_다루면_통과(dirs) -> None:
+    session, other = str(dirs["session"]), dirs["other"].as_posix()
+    for risky in ("git reset HEAD~1", "git stash drop"):
+        got = GUARD.classify_command(f"cd {other} && {risky}", project_root=session, session_id=SID, cwd=session)
+        assert got == ("allow", ""), risky
 
 
 def test_원래_막거나_묻던_판정은_그대로다(dirs) -> None:
@@ -295,7 +328,8 @@ def test_git_을_띄우지_않는다(dirs, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(subprocess, "run", _boom)
     monkeypatch.setattr(subprocess, "Popen", _boom)
     assert _verdict("git stash drop", dirs)[0] == "ask"
-    assert _verdict("git stash drop", dirs, "session")[0] == "allow"
+    assert _verdict("git stash drop", dirs, "session")[0] == "ask"
+    assert _verdict("git reset HEAD~1", dirs, "session")[0] == "allow"
 
 
 # --- 검토 지적 라-2 ~ 라-6 · 라-11 ---------------------------------------------------------------
@@ -323,9 +357,9 @@ def test_폴더를_바꿔_주는_프로그램을_따라간다(command: str, dirs
 
 def test_메인에서_세션_폴더로_옮겨_돌리는_pwsh_는_통과한다(dirs) -> None:
     for option in ("-WorkingDirectory", "-wd"):
-        command = f"pwsh {option} {{s}} -c 'git stash drop'"
+        command = f"pwsh {option} {{s}} -c 'git reset HEAD~1'"
         assert _verdict(_filled(command, dirs), dirs)[0] == "allow"
-        assert _verdict(f"pwsh {option} tools -c 'git stash drop'", dirs)[0] == "ask"
+        assert _verdict(f"pwsh {option} tools -c 'git reset HEAD~1'", dirs)[0] == "ask"
 
 
 @pytest.mark.parametrize("before", [
@@ -395,7 +429,7 @@ def test_다른_갈래의_cd_는_이_갈래에_남지_않는다(command: str, di
     "mkdir -p {gone} && cd {gone} && git init -q &&",
 ])
 def test_분명히_옮겨_갔으면_지금처럼_통과한다(before: str, dirs) -> None:
-    for risky in ("git stash drop", "git reset --soft HEAD~1"):
+    for risky in ("git reset HEAD~1", "git reset --soft HEAD~1"):
         assert _verdict(f"{_filled(before, dirs)} {risky}", dirs)[0] == "allow", before
 
 

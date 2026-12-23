@@ -1,8 +1,8 @@
 """메인 폴더에서 남의 작업을 지울 수 있는 git 명령을 찾아 묻는다(설계서 2026-12-22 push-ledger-guard-fixes 2.4절).
 
 메인 폴더는 여러 창이 함께 쓴다. 거기서 `git stash drop` · 가지를 옮기는 `git reset` · 강제로 옮기는
-`checkout` · `switch` · 폴더 전체 되돌리기를 하면 다른 창의 작업이 사라진다. 세션 폴더(worktree)와 임시 저장소는
-묻지 않는다. 어느 폴더에서 도는지 읽을 수 없으면 묻는다.
+`checkout` · `switch` · 폴더 전체 되돌리기를 하면 다른 창의 작업이 사라진다. 세션 폴더(worktree)에서는 모든 폴더가
+함께 쓰는 stash 를 지울 때만 묻고, 임시 저장소는 묻지 않는다. 어느 폴더에서 도는지 읽을 수 없으면 묻는다.
 
 - 부르는 쪽(guard_policy)은 이미 통과로 판정한 명령만 넘긴다. 여기서는 묻기로 올리기만 하고 낮추지 않는다.
 - git 을 띄우지 않는다. 폴더는 명령 글의 `cd` · `-C` 를 앞에서부터 따라가며 정하고, `.git` 은 직접 읽는다.
@@ -24,7 +24,7 @@ from shell_shape import (
     shape_tokens, split_segments, strip_quotes, tokenize,
 )
 
-_STASH = "다른 창이 치워 둔 작업이 사라질 수 있습니다"
+_STASH = "stash 는 모든 작업 폴더가 함께 쓰므로 다른 창이 치워 둔 작업이 사라질 수 있습니다"
 _COMMITS = "다른 창이 아직 올리지 않은 커밋이 사라질 수 있습니다"
 _FORCED = "고치던 파일이나 아직 올리지 않은 커밋이 사라질 수 있습니다"
 _WHOLE = "다른 창이 고치던 파일이 모두 처음 상태로 되돌아갈 수 있습니다"
@@ -166,8 +166,8 @@ def _join(base: str | None, text: str) -> str | None:
 def _main_dir(project_root: str | None) -> str | None:
     """이 프로젝트의 메인 폴더. 세션 폴더에서 연 창이면 그 worktree 가 딸린 원래 폴더를 돌려준다."""
     top = repo_top(project_root) if project_root else None
-    common = git_dirs.common_dir(top) if top else None
-    return str(common.resolve().parent) if common is not None and common.name == ".git" else None
+    common = git_dirs.common_dir(top) if top else None  # 세션 폴더면 `…/worktrees/<이름>/../..` 꼴이라 편 뒤에 이름을 본다
+    return str(common.resolve().parent) if common is not None and common.resolve().name == ".git" else None
 
 
 def _inside(path: str, folder: str) -> bool:
@@ -184,13 +184,13 @@ def _state(path: str, ctx: _Ctx) -> str:
     return ""
 
 
-def _place(path: str | None, ctx: _Ctx) -> str:
-    """git 이 도는 폴더가 메인이면 "main", 아니면 "other", 알 수 없으면 "unknown"."""
+def _place(path: str | None, ctx: _Ctx, stash: bool) -> str:
+    """git 이 도는 폴더가 메인이면(`stash` 는 메인에 딸린 세션 폴더도) "main", 아니면 "other", 모르면 "unknown"."""
     if path is None or ctx.diverted:
         return "unknown"
     if not os.path.isdir(path):  # 이 명령이 새로 만드는 폴더라면, 메인 밖일 때만 통과시킨다
         return "other" if _state(path, ctx) in ("made", "maybe") and ctx.main and not _inside(path, ctx.main) else "unknown"
-    top = repo_top(path)
+    top = stash and _main_dir(path) or repo_top(path)
     if top is None or not os.path.isdir(os.path.join(top, ".git")):
         return "other"  # 저장소가 아니거나, `.git` 이 파일인 세션 폴더
     if ctx.main is None:
@@ -406,13 +406,13 @@ def _read_git(tokens: list[str], run: _Spots, ctx: _Ctx) -> str | None:
     found: dict[str, str] = {}
     for where in run:
         here, diverted, sub, args = _split_git(words, where.cur)
-        reader = _READERS.get(sub)
-        loss = reader(args, here) if reader else None
-        found["other" if loss is None else _place(here, ctx._replace(diverted=ctx.diverted or diverted))] = loss or ""
+        loss = _READERS[sub](args, here) if sub in _READERS else None
+        place = _place(here, ctx._replace(diverted=ctx.diverted or diverted), loss == _STASH) if loss else "other"
+        found[place] = loss or ""
     if set(found) == {"main"}:
-        return f"함께 쓰는 폴더라서, {found['main']}"
+        return f"{'' if found['main'] == _STASH else '함께 쓰는 폴더라서, '}{found['main']}"
     loss = found.get("main") or found.get("unknown")
-    return f"어느 폴더에서 도는지 알 수 없습니다. 함께 쓰는 폴더라면 {loss}" if loss else None
+    return f"어느 폴더에서 도는지 알 수 없습니다. 함께 쓰는 폴더라면, {loss}" if loss else None
 
 
 # --- 무엇이 사라지나 — 인자와 폴더를 받아 까닭 글이나 None 을 돌려준다 ---
