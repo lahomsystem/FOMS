@@ -970,6 +970,11 @@
       "reason": "anonymous RUM/Web-Vitals ingest - 무인증·부작용 없음(ingest policy).",
       "rule": "/api/foms/rum"
     },
+    "image_handoff.api_image_handoff_put": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/image-handoff"
+    },
     "kakao.api_alimtalk_confirm_channel": {
       "mode": "guard",
       "policy_id": "STAFF_MUTATION",

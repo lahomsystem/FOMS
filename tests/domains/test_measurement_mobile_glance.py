@@ -171,7 +171,7 @@ def test_image_export_js_shares_pc_capture_path():
         "localDateIso()",
         "Math.max(2, Math.min(window.devicePixelRatio || 1, 3))",
         "' 실측 일정.png'",
-        "canvas.toDataURL('image/png')",
+        "window.FomsSaveImage.fromCanvas(canvas, filename)",
         "prepareExportTable(clonedDoc, clonedTable, titleText)",
     ]
     assert _missing(js, required) == []
@@ -248,7 +248,7 @@ def test_mobile_glance_js_forbidden_and_size():
 
 def test_measurement_entry_pin_and_chain_order():
     entry = _read(ENTRY_JS)
-    assert "MEAS_JS_V = '20261223a'" in entry
+    assert "MEAS_JS_V = '20261223b'" in entry
     assert "measurement/image-export.js" in entry
     assert "measurement/mobile-glance.js" in entry
     assert "measurement/image-save-sheet.js" in entry
@@ -261,7 +261,7 @@ def test_measurement_entry_pin_and_chain_order():
 
 def test_dashboard_scripts_pin_and_single_script():
     scripts = _read(DASHBOARD_SCRIPTS)
-    assert "measurement_js_v = '20261223a'" in scripts
+    assert "measurement_js_v = '20261223b'" in scripts
     assert scripts.count("<script src") == 1
 
 
