@@ -9,7 +9,6 @@
   var updatedAt = null;
   var orderId = null;
   var undoTimer = null;
-  var undoSnapshot = null;
 
   var FIELD_MAP = {
     "erp-customer-phone": { path: "parties.customer.phone", critical: true },
@@ -92,7 +91,6 @@
         updatedAt = result.data.structured_updated_at || updatedAt;
         if (critical && previousValue !== undefined) {
           if (undoTimer) clearTimeout(undoTimer);
-          undoSnapshot = { field: fieldPath, value: previousValue };
           toast("저장됨", function () {
             patchField(fieldPath, previousValue, undefined, false);
           });

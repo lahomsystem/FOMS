@@ -4,17 +4,12 @@
 (function () {
   "use strict";
 
-  function productRowSelector() {
-    return "[data-foms-product-item], [data-foms-mobile-product]";
-  }
-
-  function productToggleSelector() {
-    return "[data-foms-product-toggle], [data-foms-mobile-product-toggle]";
-  }
+  var PRODUCT_ROW = "[data-foms-product-item]";
+  var PRODUCT_TOGGLE = "[data-foms-product-toggle]";
 
   function toggleProduct(row) {
     var collapsed = row.classList.toggle("foms-product-item--collapsed");
-    var head = row.querySelector(productToggleSelector());
+    var head = row.querySelector(PRODUCT_TOGGLE);
     var expand = row.querySelector(".foms-product-item__expand");
     if (head) {
       head.setAttribute("aria-expanded", collapsed ? "false" : "true");
@@ -31,7 +26,7 @@
     }
     row.dataset.fomsMobileProductBound = "1";
 
-    var head = row.querySelector(productToggleSelector());
+    var head = row.querySelector(PRODUCT_TOGGLE);
     if (!head) {
       return;
     }
@@ -48,7 +43,7 @@
   }
 
   function initMobileDetailProducts(root) {
-    (root || document).querySelectorAll(productRowSelector()).forEach(bindProductRow);
+    (root || document).querySelectorAll(PRODUCT_ROW).forEach(bindProductRow);
   }
 
   if (document.readyState === "loading") {

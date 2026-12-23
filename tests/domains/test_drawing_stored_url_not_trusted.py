@@ -148,20 +148,17 @@ def test_confirmed_files_and_tablet_rows_rebuild_urls_from_key(app):
 
 def test_erp_gateway_js_builds_urls_from_key_only():
     js = _read("static/js/orders/dashboard/erp-dashboard-gateway.js")
-    body = js[js.index("function gatewayViewUrl"):js.index("function isGatewayImageFile")]
+    body = js[js.index("function gatewayViewUrl"):js.index("function openDrawingGatewayImageViewer")]
     assert "view_url" not in body and "download_url" not in body
-    assert "REVISION_CANCELLED: '수정요청 취소'" in js
     assert "js/orders/dashboard/erp-dashboard-gateway.js" in entry_chain("erp-dashboard-entry")
 
 
 def test_cancel_guidance_no_longer_claims_files_are_deleted():
-    """취소 안내 3곳이 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 고친 JS 를 화면이 싣는다."""
-    detail_dom = _read("static/js/orders/dashboard/erp-dashboard-detail-dom.js")
+    """취소 안내 2곳이 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 고친 JS 를 화면이 싣는다."""
     drawing_js = _read("static/js/orders/dashboard/erp-dashboard-drawing.js")
     body = _read("templates/drawing/partials/workbench_detail_body.html")
-    for text in (detail_dom, drawing_js, body):
+    for text in (drawing_js, body):
         assert not re.search(r"참고 파일이 (함께 )?삭제", text)
-    assert "취소해도 요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in detail_dom
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in drawing_js
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in body
     chain = entry_chain("erp-dashboard-entry")

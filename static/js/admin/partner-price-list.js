@@ -65,11 +65,6 @@
     return isNaN(n) ? v : n;
   }
   function fmt(v) { return typeof v === 'number' ? v.toLocaleString('ko-KR') : (v == null ? '' : String(v)); }
-  function itemAt(sel) {
-    if (!sel || !state.sheet) return null;
-    var row = state.sheet.categories[sel.ci].rows[sel.ri];
-    return row ? { row: row, item: row.items[sel.ii] } : null;
-  }
   function editable() { return !!state.sheet && (!state.viewing || state.viewing.status === 'ACTIVE' || state.imported); }
 
   var ctx = {

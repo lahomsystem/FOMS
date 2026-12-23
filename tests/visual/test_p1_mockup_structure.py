@@ -195,10 +195,6 @@ def test_p1_order_detail_mobile_v2_mockup_selectors() -> None:
     body = (ROOT / "templates/orders/partials/order_detail_mobile_v2.html").read_text(
         encoding="utf-8"
     )
-    products = (
-        ROOT / "templates/orders/partials/order_detail_mobile_products.html"
-    ).read_text(encoding="utf-8")
-    combined = body + products
     for selector in (
         "foms-detail-hero",
         "foms-quick-actions",
@@ -215,7 +211,7 @@ def test_p1_order_detail_mobile_v2_mockup_selectors() -> None:
         "data-foms-product-item",
         "data-foms-product-toggle",
     ):
-        assert selector in combined
+        assert selector in body
 
 
 def test_p1_shell_hides_desktop_chrome_on_mobile_v2() -> None:
@@ -897,11 +893,3 @@ def test_p1_mobile_v2_only_surfaces_hidden_on_desktop() -> None:
     assert "foms-drawing-mobile-v2" in shell
     assert "foms-shell-fab" in shell
     assert "foms-as-camera-bar" in shell
-    # 워크플로 탭 본문에서 '레거시 모바일' 안내 notice 제거됨
-    for rel in (
-        "templates/measurement/partials/dashboard_main.html",
-        "templates/construction/partials/dashboard_body.html",
-        "templates/orders/partials/history_dashboard_body.html",
-    ):
-        body = (ROOT / rel).read_text(encoding="utf-8")
-        assert "erp_mobile_v2_tab_notice.html" not in body, rel

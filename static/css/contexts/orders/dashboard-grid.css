@@ -1198,16 +1198,6 @@
       margin-bottom: 8px;
     }
 
-    .erp-drawing-gateway-thumb {
-      width: 44px;
-      height: 44px;
-      border-radius: 8px;
-      border: 1px solid #dbe5f5;
-      object-fit: cover;
-      cursor: zoom-in;
-      background: #fff;
-    }
-
     /* 퀘스트 상황판에서는 어떤 이미지도 썸네일 크기로 강제 */
     .erp-quest-cell .erp-drawing-gateway-card img,
     .erp-quest-cell .erp-drawing-gateway-card .drawing-gateway-thumb img {

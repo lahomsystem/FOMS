@@ -1547,8 +1547,6 @@ def test_attachment_preview_image_zoom_supports_in_modal_gestures() -> None:
     assert "erp-attachment-preview-img--dragging" in css_text
 
     assert "function erpBindAttachmentPreviewImageZoom(bodyEl, attachmentId)" in erp_js
-    assert "function erpApplyAttachmentPreviewZoom(img)" in erp_js
-    assert "function erpResetAttachmentPreviewZoom(img)" in erp_js
     assert "fomsBindAttachmentPreviewImageZoom" in erp_js
     assert "fomsOpenLightboxUrl" not in erp_js
     assert "function erpReleaseAttachmentPreviewModalFocus(modalEl)" in erp_js

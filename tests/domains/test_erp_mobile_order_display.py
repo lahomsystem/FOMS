@@ -212,7 +212,6 @@ def test_mobile_detail_products_js_binds_v2_selectors() -> None:
     js = (ROOT / "static/js/foms/mobile-detail-products.js").read_text(encoding="utf-8")
     assert "data-foms-product-item" in js
     assert "data-foms-product-toggle" in js
-    assert "data-foms-mobile-product" in js
 
 
 def test_mobile_detail_partial_uses_small_tile_and_original_viewer() -> None:

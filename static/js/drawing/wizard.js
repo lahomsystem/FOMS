@@ -48,8 +48,7 @@
   var TEXT_SIZE_STORAGE_KEY = 'foms.drawingWizard.textSize';
   var ALLOWED_STROKES = [1, 2, 3];
   var SHAPE_TYPES = ['rect', 'ellipse', 'arrow', 'line'];
-  /* 프리핸드 펜(손그림) — 팔레트 굵기 후보 + 허용 범위, 스트로크 좌표 상한(백엔드 _PEN_MAX_POINTS 정합). */
-  var PEN_WIDTHS = [2, 4, 7];
+  /* 프리핸드 펜(손그림) — 굵기 허용 범위와 스트로크 좌표 상한(백엔드 _PEN_MAX_POINTS 정합). */
   var PEN_WIDTH_DEFAULT = 4, PEN_MIN_WIDTH = 1, PEN_MAX_WIDTH = 20;
   var PEN_MAX_COORDS = 400;            // 스트로크 좌표(x,y 쌍) 상한 = 200점(64KB·200객체 보호)
   var PEN_MIN_STEP_SQ = 4;             // 점 단순화: 직전 점과 논리거리² < 4(=2px) 이면 skip
@@ -75,7 +74,7 @@
 
   /* 하단 표 지오메트리(§6 v3) — 외곽 고정, 내부 경계는 form.layout 로 승격.
      cols = A/B 열 내부 x 경계 8개[c1..c8], addr = 주소라벨 경계, rows = 내부 y 경계 3개[r1..r3]. */
-  var TBL_X0 = 40, TBL_X1 = 1440, TBL_Y0 = 899, TBL_Y1 = 1000;
+  var TBL_X0 = 40, TBL_X1 = 1440, TBL_Y1 = 1000;
   var COL_MIN_GAP = 24, ROW_MIN_GAP = 18;
   var TOP_MIN = 120, TOP_MAX = 940;   // 하단 표 상단선(top) 이동 범위(헤더 아래 ~ r1-18 위)
   var LAYOUT_DEFAULT = { cols: [123, 211, 310, 399, 728, 820, 1227, 1330], addr: 89, rows: [924, 949, 974], top: 899 };
@@ -1674,7 +1673,6 @@
 
   /* 단일 선택 공개 진입점(기존 호출부 호환): 항상 단일 선택으로 설정. */
   function selectById(id) { selectSingle(id); }
-  function selectNode(node) { if (node) { selectSingle(node.getAttr('objId')); } else { deselect(); } }
 
   /** selectedIds → transformer/툴바 동기(단일=미니툴바, 다중=정렬툴바+그룹드래그). */
   function applySelection() {
@@ -6344,11 +6342,6 @@
   /* ========================================================================
    * [8] init (전역 배선)
    * ====================================================================== */
-  function isMobile() {
-    try { return window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900; }
-    catch (_) { return false; }
-  }
-
   function insertPlainText(text) {
     text = String(text || '');
     if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {

@@ -38,7 +38,6 @@
   var status = root.querySelector('[data-ds-search-status]');
   var body = root.querySelector('[data-ds-search-body]');
   var pager = root.querySelector('[data-ds-search-pager]');
-  var list = root.querySelector('[data-ds-search-list]');
   var pageText = root.querySelector('[data-ds-page-text]');
   var prev = root.querySelector('[data-ds-page-prev]');
   var next = root.querySelector('[data-ds-page-next]');

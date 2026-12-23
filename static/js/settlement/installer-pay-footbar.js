@@ -112,7 +112,6 @@
     box.textContent = '';
     if (!data.closed) { box.appendChild(P.chip(label + ' 마감 전', 'warn')); return; }
     var bar = el('span', 's-ip-closebar');
-    var anyone = (data.people || [])[0] || {}, day = anyone.closed_at ? P.kstDay(anyone.closed_at) : '';
     var people = Number(c.people) || 0, paid = Number(c.paid) || 0, allPaid = people > 0 && paid >= people;
     add(bar, P.chip(label + ' 마감함', 'ok'));   // 시안 873 — 마감한 날짜는 붙이지 않는다
     if (paid) bar.appendChild(P.chip(allPaid ? '돈 드림 · ' + lastPaidDay(ctx) : won(people) + '명 중 ' + won(paid) + '명 돈 드림', 'info'));

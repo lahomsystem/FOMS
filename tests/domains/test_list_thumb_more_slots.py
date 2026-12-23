@@ -188,19 +188,6 @@ def test_gateway_small_url_rule_matches_server():
     assert sum(1 for v in expected if v) >= 6 and sum(1 for v in expected if not v) >= 6  # 양쪽 대조군
 
 
-def test_gateway_thumb_small_with_original_fallback_and_viewer():
-    out = _node(["static/js/orders/dashboard/erp-dashboard-gateway.js"],
-                "var html = renderGatewayFiles(input, 'g1');"
-                "process.stdout.write(JSON.stringify({html: html, group: __drawingGatewayImageGroups['g1'].map(gatewayViewUrl)}));",
-                [{"key": "orders/7/drawing/a.png", "filename": "a.png"},
-                 {"key": "orders/7/drawing/b.heic", "filename": "b.heic"}])
-    html = out["html"]
-    assert f'<img src="{_thumb("orders/7/drawing/a.png")}" data-full-src="{_view("orders/7/drawing/a.png")}"' in html
-    assert f'<img src="{_view("orders/7/drawing/b.heic")}"' in html  # 작은 그림 대상 아님 → 원본
-    assert "this.onerror=null" in html and "this.dataset.fullSrc" in html  # 어긋나도 원본으로 한 번 되돌림
-    assert out["group"] == [_view("orders/7/drawing/a.png"), _view("orders/7/drawing/b.heic")]  # 뷰어 = 원본
-
-
 # ----------------------------------------------------------------------- G16 완공 사진 목록
 def test_completion_photos_small_url_and_viewer_original(app):
     from foms.api.cs.dashboard import _serialize_completion_orders

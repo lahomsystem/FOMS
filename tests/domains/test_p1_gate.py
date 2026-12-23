@@ -129,7 +129,6 @@ def test_p1_spec_artifacts_exist() -> None:
         "static/js/foms/wizard.js",
         "static/js/foms/split-shell.js",
         "templates/macros/foms_kv.html",
-        "templates/macros/foms_product_item.html",
         "templates/partials/shared/foms_split_shell.html",
         "templates/orders/wizard/wizard_shell.html",
     ]

@@ -87,20 +87,12 @@
   /* 담당자 묶음 머리 = 연한 브랜드 띠 + 왼쪽 4px 표지(고객 줄과 한눈에 갈린다). */
   box-shadow: inset 4px 0 0 var(--foms-color-brand-500);
 }
-.foms-meas-glance__mgr,
 .foms-meas-glance__mgr-text {
   flex: none;
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.foms-meas-glance__mgr {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
 }
 .foms-meas-glance__call {
   display: inline-flex;

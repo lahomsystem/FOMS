@@ -37,7 +37,6 @@
             let count = 0;
             let inFlight = null;
             let lastResolvedAt = 0;
-            let pollTimer = null;
             let started = false;
 
             function emit() {
@@ -118,7 +117,7 @@
                 if (started || !hasCurrentUser) return;
                 started = true;
                 refresh({ force: true, reason: 'init' });
-                pollTimer = window.setInterval(function () {
+                window.setInterval(function () {
                     refresh({ reason: 'poll' });
                 }, POLL_INTERVAL_MS);
             }
