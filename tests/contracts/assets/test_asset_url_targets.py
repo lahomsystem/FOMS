@@ -12,7 +12,13 @@ from pathlib import Path
 from flask import Flask
 
 from foms.services.asset_urls import asset_url, clear_asset_url_cache
-from tests.support.asset_urls import ASSET_URL_PILOT_TEMPLATE, REPO_ROOT, STATIC_ROOT, expected_asset_version
+from tests.support.asset_urls import (
+    ASSET_URL_PILOT_TEMPLATE,
+    REPO_ROOT,
+    STATIC_ROOT,
+    css_bundle,
+    expected_asset_version,
+)
 
 #: ``asset_url('…')`` · ``asset_version('…')`` 가운데 경로를 글자로 적은 것.
 _RE_CALL = re.compile(r"asset_(?:url|version)\(\s*[\"'](?P<p>[^\"']+)[\"']\s*\)")
@@ -92,6 +98,14 @@ def test_sampled_urls_carry_the_content_fingerprint() -> None:
                 assert asset_url(path) == f"/static/{path}?v={expected_asset_version(path)}"
     finally:
         clear_asset_url_cache()
+
+
+def test_erp_pro_keeps_the_order_that_decides_which_rule_wins() -> None:
+    """erp-pro 묶음은 아래에 실은 파일이 이긴다 — 번호 붙은 조각은 번호 차례로 오고, 본체가 맨 뒤다."""
+    bundle = css_bundle("erp-pro")
+    numbered = [rel for rel in bundle if re.search(r"/erp-pro/\d\d-", rel)]
+    assert numbered and numbered == sorted(numbered) and bundle[0] == numbered[0]
+    assert bundle[-1] == "css/foundation/erp-pro.css"
 
 
 def test_every_css_and_js_file_is_loaded_somewhere() -> None:

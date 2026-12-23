@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import os
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 from tests.support.asset_urls import REPO_ROOT
@@ -25,6 +26,9 @@ KEPT = {
     "템플릿에서 번호 없이 부르는 css · js": {"templates/brain/partials/card_brain3d.html": 2},
     "static CSS 의 ?v=": {"static/css/contexts/orders/dashboard-tower-weather.css": 12},  # url() 그림
     "static JS · JSON 의 /static/…?v=": {"static/manifest.json": 3, "static/manifest-partner.json": 3},
+    # 서비스 워커를 등록하는 주소(바뀌면 안 된다) 둘과, 워커가 깔릴 때 미리 받는 vendor 파일 둘.
+    "static JS 에서 번호 없이 부르는 css · js": {
+        "static/js/foms/sync.js": 1, "static/js/partner/partner-push.js": 1, "static/sw.js": 2},
 }
 
 HELP = ("`asset_url` 을 쓰거나 `python tools/qa/asset_pin_codemod.py . --write` 를 돌리세요"
@@ -43,12 +47,16 @@ _RE_HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 #: 줄 머리에서 시작하는 JS 주석만 지운다(``accept="image/*"`` 같은 글자를 주석으로 보지 않게).
 _RE_LINE_COMMENT = re.compile(r"(?ms)^[ \t]*/\*.*?\*/|^[ \t]*//[^\n]*")
 _RE_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
-_RE_QUERY_PIN = re.compile(r"\?v=(?!\{\{\s*asset_version\()")
+_RE_QUERY_PIN = re.compile(r"(?:\?|&(?:amp;)?)v=(?!\{\{\s*asset_version\()")
 _RE_KWARG_PIN = re.compile(r"url_for\(([^()]*?)\bv\s*=\s*" + _QUOTE)
 _RE_KEPT_CALL = re.compile(_QUOTE + r"(?:favicon|manifest(?:-partner)?\.json)" + _QUOTE)
 _RE_BARE_URL_FOR = re.compile(
     r"url_for\(\s*" + _QUOTE + "static" + _QUOTE + r"\s*,\s*filename\s*=\s*" + _QUOTE + r"[^\"']+\.(?:css|js)" + _QUOTE
     + r"(?P<rest>[^()]*)\)(?!\s*-?\}\}\?v=)")
+#: filename 에 변수나 이어 붙인 글을 넣은 주소. 무슨 파일인지 여기서는 알 수 없으니 ``asset_url(변수)`` 로 쓴다.
+_RE_VARIABLE_URL_FOR = re.compile(
+    r"url_for\(\s*" + _QUOTE + "static" + _QUOTE + r"\s*,\s*filename\s*=\s*(?!" + _QUOTE + r"[^\"']*" + _QUOTE
+    + r"\s*[,)])")
 _RE_BARE_TEXT = re.compile(r"/static/[A-Za-z0-9_./\-]+\.(?:css|js)(?![A-Za-z0-9_\-]|\.[A-Za-z0-9]|\?v=)")
 _RE_STATIC_PIN = re.compile(r"/static/[^\s\"'`?()]*\?v=")
 _RE_IMPORT = re.compile(r"@import\b")
@@ -75,7 +83,7 @@ def bare_refs(text: str) -> tuple[int, int]:
     """템플릿 한 장에서 번호 없이 부르는 css · js 의 (바꿔야 할 수, three.js 수)."""
     code = _template_code(text)
     refs = [m.group(0) for m in _RE_BARE_URL_FOR.finditer(code) if not re.search(r"\bv\s*=", m.group("rest"))]
-    refs += _RE_BARE_TEXT.findall(code)
+    refs += _RE_VARIABLE_URL_FOR.findall(code) + _RE_BARE_TEXT.findall(code)
     kept = sum(1 for ref in refs if "vendor/three-" in ref)
     return len(refs) - kept, kept
 
@@ -92,20 +100,35 @@ def script_pins(text: str) -> int:
     return len(_RE_STATIC_PIN.findall(_RE_LINE_COMMENT.sub("", text)))
 
 
-def python_pins(text: str) -> int:
-    """파이썬 시험 한 파일의 글자 값에 적힌 날짜 번호 수. 주석과 설명글은 세지 않는다."""
-    if not _RE_DATE_LIKE.search(text):
-        return 0
+def script_bare_refs(text: str) -> int:
+    """JS 한 장에서 번호 없이 적은 ``/static/….js`` · ``.css`` 주소 수."""
+    return len(_RE_BARE_TEXT.findall(_RE_LINE_COMMENT.sub("", text)))
+
+
+def _string_values(text: str) -> Iterator[str]:
+    """파이썬 한 파일에 적힌 글자 값. 주석과 설명글은 뺀다."""
     nodes = list(ast.walk(ast.parse(text)))
     notes = {id(n.value) for n in nodes if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
-    total = 0
     for node in nodes:
         if not isinstance(node, ast.Constant) or id(node) in notes:
             continue
         value = node.value.decode("utf-8", "replace") if isinstance(node.value, bytes) else node.value
         if isinstance(value, str):
-            total += len(_RE_DATE_PIN.findall(value))
-    return total
+            yield value
+
+
+def python_pins(text: str) -> int:
+    """파이썬 시험 한 파일의 글자 값에 적힌 날짜 번호 수."""
+    if not _RE_DATE_LIKE.search(text):
+        return 0
+    return sum(len(_RE_DATE_PIN.findall(value)) for value in _string_values(text))
+
+
+def server_pins(text: str) -> int:
+    """앱 파이썬 한 파일에서 손 번호(날짜 번호나 ``/static/…?v=``)가 적힌 글자 값 수."""
+    if "?v=" not in text and not _RE_DATE_LIKE.search(text):
+        return 0
+    return sum(1 for value in _string_values(text) if _RE_DATE_PIN.search(value) or _RE_STATIC_PIN.search(value))
 
 
 def judge(kind: str, found: dict[str, int], kept: dict[str, int], allowed: dict[str, int]) -> list[str]:
@@ -162,6 +185,17 @@ def test_scripts_have_no_hand_pins() -> None:
            {r: n for r, n in counted.items() if r not in manifests}, {r: n for r, n in counted.items() if r in manifests})
 
 
+def test_scripts_have_no_bare_css_or_js() -> None:
+    kind = "static JS 에서 번호 없이 부르는 css · js"
+    counted = {rel: script_bare_refs(text) for rel, text in _files(REPO_ROOT, "static", (".js", ".mjs"))}
+    _check(kind, {r: n for r, n in counted.items() if r not in KEPT[kind]},
+           {r: n for r, n in counted.items() if r in KEPT[kind]})
+
+
+def test_server_code_has_no_hand_pins() -> None:
+    _check("앱 코드의 손 번호", {rel: server_pins(text) for rel, text in _files(REPO_ROOT, "foms", (".py",))})
+
+
 def test_tests_have_no_literal_date_pins() -> None:
     counted = {rel: python_pins(text) for rel, text in _files(REPO_ROOT, "tests", (".py",))
                if rel not in DATA_TEST_FILES}
@@ -181,6 +215,8 @@ def test_template_judge_catches_every_hand_form() -> None:
     assert template_pins("<script src=\"/static/js/a.js?v=3\"></script>") == (1, 0)
     assert template_pins("<script src=\"{{ " + _STATIC_ARG + ") }}?v={{ JS_V }}\"></script>") == (1, 0)
     assert template_pins("<script src=\"{{ " + _STATIC_ARG + ", v='" + _PIN + "') }}\"></script>") == (1, 0)
+    assert template_pins("<script src=\"{{ asset_url('js/a.js') }}&amp;v=" + _PIN + "\"></script>") == (1, 0)
+    assert template_pins("<script src=\"/static/js/a.js?x=1&v=3\"></script>") == (1, 0)
     assert template_pins("<input accept=\"image/*\">\n<link href=\"/a.css?v=1\">\n<!-- */ -->") == (1, 0)
     assert template_pins("<link href=\"{{ url_for('favicon', v='1') }}\">") == (0, 1)
     assert template_pins("<link href=\"{{ url_for('static', filename='manifest.json', v='1') }}\">") == (0, 1)
@@ -202,6 +238,8 @@ def test_bare_judge_catches_only_unnumbered_css_and_js() -> None:
     assert bare_refs("<script src=\"{{ " + _STATIC_ARG + ") }}\"></script>") == (1, 0)
     assert bare_refs("<link href=\"{{ url_for('static', filename='css/a.css', _external=True) }}\">") == (1, 0)
     assert bare_refs("<script src=\"/static/js/a.js\"></script>") == (1, 0)
+    assert bare_refs("<script src=\"{{ url_for('static', filename=name) }}\"></script>") == (1, 0)
+    assert bare_refs("<script src=\"{{ url_for('static', filename='js/' ~ name) }}\"></script>") == (1, 0)
     assert bare_refs("{{ url_for('static', filename='vendor/three-1/t.js') }}") == (0, 1)
     assert bare_refs("\n".join([
         "{# <script src=\"/static/js/a.js\"></script> #}",
@@ -219,6 +257,7 @@ def test_static_judges_split_imports_images_and_notes() -> None:
     assert css_pins(css) == (1, 1, 1)
     assert script_pins("// '/static/a.js?v=1'\n/* /static/b.js?v=1 */\nfetch('/api?v=2');\n") == 0
     assert script_pins("var A = ['/static/js/a.js?v=' + V, `/static/js/${n}.js?v=1`];\n") == 2
+    assert script_bare_refs("// '/static/js/a.js'\nload('/static/js/b.js');\nload('/static/js/c.js?v=' + V);\n") == 1
 
 
 def test_python_judge_counts_only_string_values() -> None:
@@ -226,6 +265,11 @@ def test_python_judge_counts_only_string_values() -> None:
     assert python_pins(notes) == 0
     assert python_pins(f'assert "a.js?v={_PIN}" in html\nassert b"{_PIN}" in raw\n') == 2
     assert python_pins(f'assert f"{{name}}?v={_PIN}" in html\nrevision = "{_PIN}_add_table"\n') == 1
+
+
+def test_server_judge_catches_dates_and_static_queries() -> None:
+    assert server_pins(f'"""옛 주소 /static/js/a.js?v={_PIN}"""\nA = "/static/css/a.css"\nB = "/api/image?v=3"\n') == 0
+    assert server_pins(f'A = "/static/js/a.js?v=3"\nB = f"/static/js/a.js?v={{V}}"\nC = "{_PIN}"\n') == 3
 
 
 def test_judge_fails_on_any_pin_and_on_changed_kept() -> None:

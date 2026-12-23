@@ -29,8 +29,10 @@ from tests.support.production_factory_seed import (
     PART_NONE,
     PC,
     TABLET,
+    chip_traces,
     factory_user,
     mixed_order,
+    own_chip_css,
     put_mark,
     set_cookies,
     set_factory_done,
@@ -238,21 +240,15 @@ def test_pc_rows_are_combined_and_pc_sheet_marks_each_row(client, cohort):
     assert all("factory" not in r and "other_factory" not in r for r in data["rows"])  # 한 공장 주문은 지금 그대로
 
 
-def _own_chip_css(html: str) -> int:
-    """작업 시트가 스스로 부른 공장 칩 CSS 수 — 포장 묶음이 함께 부르는 몫은 뺀다."""
-    chip, packing = "css/components/foms-factory-chip.css", "css/components/foms-packing-factory.css"
-    return html.count(hashed_asset_ref(chip)) - html.count(hashed_asset_ref(packing))
-
-
 def test_work_sheet_marks_second_factory_thumbs(client, cohort):
     seed = mixed_order(3, f2=(1,))
     login(client, factory_user("박반장", lead=True))
     set_cookies(client, TABLET)
     html = _html(client, f"/erp/production/sheet/{seed.id}")
-    assert html.count(f'<span class="fpp-fac">{F2}</span>') == 1 and _own_chip_css(html) == 1
+    assert html.count(f'<span class="fpp-fac">{F2}</span>') == 1 and own_chip_css(html) == 1
     plain = mixed_order(2, f2=())
     plain_html = _html(client, f"/erp/production/sheet/{plain.id}")
-    assert "fpp-fac" not in plain_html and 'class="foms-fac' not in plain_html and "foms-fac--" not in plain_html and _own_chip_css(plain_html) == 0
+    assert "fpp-fac" not in plain_html and chip_traces(plain_html) == 0  # 칩도 칩 모양 파일도 없다
 
 
 # --------------------------------------------------------------------------- #
