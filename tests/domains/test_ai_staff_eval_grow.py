@@ -39,15 +39,8 @@ from tests.domains import test_ai_staff_evals as ev
 REPLY = "합성 직원이 고쳐 쓴 안내 답변입니다 확인해 드렸어요"  # 20자 이상
 SECRET = "보라원문표지"  # 원문 칸에만 둔다 — 후보 표 · 감사 줄에 나오면 안 된다
 FAIL, PASS = evals_meaning.FAILS[0], evals_meaning.PASS
-_CLOCK: dict[str, datetime.datetime] = {}  # 이 시험의 '지금'(KST) — ``_fixed_now`` 가 채운다
+_CLOCK: dict[str, datetime.datetime] = {}  # 이 시험의 '지금'(KST) — ``grow`` 가 채운다
 CLIENT = object()  # 가짜 풀이는 두뇌 손님을 쓰지 않는다(진짜 길 시험만 ``ev.FakeClient``)
-
-
-@pytest.fixture(autouse=True)
-def _fixed_now(monkeypatch):
-    """'지금'을 시험마다 한 번 읽는다. 15분 뒤도 같은 날이어야 하는 시험이 있어 자정 직전이면 20분 앞당긴다."""
-    now = now_kst().replace(microsecond=0)
-    monkeypatch.setitem(_CLOCK, "now", now - datetime.timedelta(minutes=20 if (now.hour, now.minute) >= (23, 45) else 0))
 
 
 def _q(n: int) -> str:
@@ -116,6 +109,9 @@ def _added() -> list[int]:
 
 @pytest.fixture
 def grow(app, monkeypatch):
+    # '지금'을 시험마다 한 번 읽는다. 15분 뒤도 같은 날이어야 하는 시험이 있어 자정 직전이면 20분 앞당긴다.
+    now = now_kst().replace(microsecond=0)
+    monkeypatch.setitem(_CLOCK, "now", now - datetime.timedelta(minutes=20 if (now.hour, now.minute) >= (23, 45) else 0))
     monkeypatch.setattr(evals_run, "load_approved", lambda _session, _brand: ev.KNOWLEDGE)
     monkeypatch.setattr(brain_prompt, "worst_case_cost", lambda _params: Decimal("3"))
     real_usage = brain_prompt.usage_cost
@@ -391,7 +387,7 @@ def test_a_switched_off_run_does_nothing(grow, kwargs, why):
 
 def test_the_switch_defaults_to_off(app):
     assert st.DEFAULTS[EVAL_GROW_FIELD] is False
-    assert _run(_judge()) == {"off": "switch_off"}
+    assert _run(_judge(), now=now_kst()) == {"off": "switch_off"}
 
 
 def test_a_failure_never_reaches_the_caller(grow, monkeypatch):
