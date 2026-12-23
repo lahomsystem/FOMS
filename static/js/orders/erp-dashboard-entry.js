@@ -12,26 +12,28 @@
 
   // 파일마다 로드 Promise 를 기억한다. 실패 뒤 다시 부를 때 이미 실행됐거나 받는 중인
   // 파일은 또 넣지 않는다 — 같은 파일이 두 번 실행되면 전역 리스너가 겹친다.
+  // 기억하는 이름은 ?v= 앞 경로다 — 배포가 끼어 버전이 바뀌어도 같은 파일로 안다.
   var loads = window.__fomsErpDashboardChainLoads || (window.__fomsErpDashboardChainLoads = {});
 
   function loadScript(src) {
-    if (loads[src]) {
-      return loads[src];
+    var path = src.split('?')[0];
+    if (loads[path]) {
+      return loads[path];
     }
-    loads[src] = new Promise(function (resolve, reject) {
+    loads[path] = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = src;
       // async=false: 한꺼번에 넣어도 실행은 넣은 순서대로(다운로드만 병렬).
       s.async = false;
       s.onload = function () { resolve(); };
       s.onerror = function () {
-        delete loads[src];
+        delete loads[path];
         if (s.parentNode) { s.parentNode.removeChild(s); }
         reject(new Error('Failed to load ' + src));
       };
       document.head.appendChild(s);
     });
-    return loads[src];
+    return loads[path];
   }
 
   function hasDashboardRoot() {

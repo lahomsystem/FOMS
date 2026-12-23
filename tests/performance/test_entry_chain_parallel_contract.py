@@ -9,8 +9,10 @@
   - 뒤에서부터 끝나도 마지막 파일이 끝나기 전에는 완료 표식이 서지 않는지
   - 탭 스왑·조각 재실행 때 다시 넣지 않는지(기존 singleton 동작)
   - 받는 중 스왑해도 겹쳐 넣지 않는지, 하나가 실패한 뒤 재시도는 실패한 파일만 다시 넣는지
+  - 실패한 뒤 배포가 끼어 파일마다 ?v= 가 바뀌어도, 이미 실행된 파일을 새 주소로 또 넣지 않는지
   - 목록이 비어 있으면 아무것도 넣지 않고 완료 표식도 세우지 않는지, 나중에 목록이 생기면 그때 싣는지
-음성 대조군: 같은 검사기로 옛 순차 루프·async=true·재사용 가드 제거본·빈 목록을 완료로 치는 본을 돌려 각각 잡히는지 본다.
+음성 대조군: 같은 검사기로 옛 순차 루프·async=true·재사용 가드 제거본·주소 전체로 기억하는 본·빈 목록을 완료로 치는 본을
+돌려 각각 잡히는지 본다.
 
 싣는 파일 목록은 templates/partials/shared/js_chains/<엔트리 이름>.html 에 있다. 가짜 DOM 에는 그 조각을
 실제로 그린 결과(id 와 data-urls)를 넣는다. 그래서 엔트리가 찾는 id 와 조각의 id 가 어긋나도 여기서 걸린다.
@@ -146,6 +148,26 @@ DRIVERS = {
   process.stdout.write(JSON.stringify(out));
 })();
 """,
+    # 하나 실패 → 배포로 목록의 ?v= 가 모두 바뀜 → 스왑. 실패한 파일만 새 주소로 넣는다.
+    "fail_then_deploy": r"""
+(async () => {
+  runEntry();
+  const n = inserted.length;
+  const failed = inserted[1] || inserted[0];
+  inserted.forEach((s) => { if (s !== failed) s.onload(); });
+  failed.onerror();
+  await tick();
+  holder = { id: HOLDER.id, urls: HOLDER.urls.replace(/\?v=[^\s]*/g, '?v=afterdeploy') };
+  swap(); await tick();
+  const again = inserted.slice(n);
+  out.retry_srcs = again.map((s) => s.src);
+  out.want = [failed.src.replace(/\?v=.*$/, '?v=afterdeploy')];
+  again.forEach((s) => s.onload());
+  await tick();
+  out.flag_after_retry = !!window[FLAG];
+  process.stdout.write(JSON.stringify(out));
+})();
+""",
     # 목록이 빈 채로 시작 → 빈 채로 스왑 → 목록이 생긴 뒤 스왑.
     "empty_then_filled": r"""
 (async () => {
@@ -207,7 +229,7 @@ def _run(name: str, source: str, scenario: str, empty_holder: dict[str, str] | N
 
 
 def _problems(name: str, source: str) -> list[str]:
-    """정상 경로 + 실패 재시도 두 시나리오에서 어긋난 점을 모두 모은다(빈 목록 = 계약 충족)."""
+    """정상 경로 · 실패 재시도 · 실패 뒤 배포, 세 장면에서 어긋난 점을 모두 모은다(빈 목록 = 계약 충족)."""
     replayed = ENTRIES[name][3]
     chain = _chain_urls(name)
     probs: list[str] = []
@@ -237,6 +259,10 @@ def _problems(name: str, source: str) -> list[str]:
         probs.append(f"retry: 실패한 파일만 다시 넣어야 하는데 {len(f['retry_srcs'])}개를 넣었다")
     if not f["flag_after_retry"]:
         probs.append("retry-done: 재시도 뒤 완료 표식이 없다")
+
+    d = _run(name, source, "fail_then_deploy")
+    if d["retry_srcs"] != d["want"] or not d["flag_after_retry"]:
+        probs.append(f"deploy: 실패한 파일만 새 주소로 넣어야 하는데 {len(d['retry_srcs'])}개를 넣었다")
     return probs
 
 
@@ -299,11 +325,19 @@ def test_negative_control_reinsert_on_retry_is_caught(name: str) -> None:
     """파일별 재사용 가드를 빼면 재시도 때 이미 실행된 파일까지 다시 넣는다 — 검사에 걸린다."""
     source = _mutate(
         _read(ENTRIES[name][0]),
-        "    if (loads[src]) {\n      return loads[src];\n    }\n",
+        "    if (loads[path]) {\n      return loads[path];\n    }\n",
         "",
     )
     probs = _problems(name, source)
     assert any(p.startswith("retry:") for p in probs), probs
+
+
+@pytest.mark.parametrize("name", sorted(ENTRIES))
+def test_negative_control_remember_by_versioned_url_is_caught(name: str) -> None:
+    """받은 파일을 ?v= 까지 붙은 주소로 기억하면, 배포 뒤 모두 다시 실행된다 — 검사에 걸린다."""
+    source = _mutate(_read(ENTRIES[name][0]), "var path = src.split('?')[0];", "var path = src;")
+    probs = _problems(name, source)
+    assert probs and all(p.startswith("deploy:") for p in probs), probs
 
 
 @pytest.mark.parametrize("missing", [True, False], ids=["no-fragment", "blank-list"])
