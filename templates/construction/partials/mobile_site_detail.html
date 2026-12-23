@@ -206,10 +206,13 @@
     <a class="fld-btn fld-btn--soft" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>
     {%- endif %}
     {%- if site.as_visit %}
-    {%- if site.as_done and site.as_done.state == 'open' and site.as_done.can_complete %}
+    {#- 담당이 아닌 기사가 눌러도 '완료' 탭으로 가서 까닭을 본다(사장님 2026-12-23 '담당이 아니라고 알려 줍니다'). -#}
+    {%- if site.as_done and site.as_done.state == 'open' and (site.as_done.can_complete or site.as_done.deny) %}
     <a class="fld-btn fld-btn--primary fld-asdone__go" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=_day or None, tab='done') }}" data-asdone-act="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</a>
+    {%- if site.as_done.can_complete %}
     <button type="button" class="fld-btn fld-btn--primary fld-asdone__submit" data-asdone-act="submit" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AS 처리 완료</button>
     <button type="button" class="fld-btn fld-btn--primary fld-asdone__submit" data-asleft-submit data-back="{{ _home }}" hidden disabled>사진 올리고 다시 AS 접수</button>
+    {%- endif %}
     {%- elif site.as_done and site.as_done.state == 'done_installer' and site.as_done.can_modify %}
     <button type="button" class="fld-btn fld-btn--primary fld-asdone__save" data-asdone-act="save" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>고친 내용 저장</button>
     {%- endif %}

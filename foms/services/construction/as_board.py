@@ -29,6 +29,8 @@ from foms.services.as_dashboard_helpers import (
     _sales_delivery_true_filter,
     erp_as_scope_condition,
 )
+from foms.services.erp_permissions import can_edit_erp, can_edit_erp_construction
+from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, cycle_status
 from foms.services.orders.as_log import (
     AS_VERDICT_RESOLVED,
     AS_VERDICT_UNRESOLVED,
@@ -99,6 +101,38 @@ def installer_verdict_denial(sd: dict | None, user: Any, today: str) -> str:
     if not visit or visit > today:
         return "방문 날에 완결 · 미결 단추가 나옵니다."
     return ""
+
+
+class AsCompleteDenied(Exception):
+    """담당이 아닌 기사가 AS 를 끝내려 했다 — 부르는 API 가 403 으로 바꾼다(글은 직원에게 그대로 보인다)."""
+
+
+def as_complete_denial(sd: dict | None, user: Any) -> str:
+    """이 사람이 이 AS 를 끝낼 수 없는 까닭(되면 빈 글) — 사장님 2026-12-23 "담당 기사와 사무실만".
+
+    사무실(관리자 · 시공팀이 아닌 팀)은 언제든 된다. 시공팀은 그 건 AS 기사로 정해진 사람만 되고, 기사가 아직
+    안 정해졌으면 아무도 안 된다. 방문 날은 보지 않는다(:func:`installer_verdict_denial` 과 다른 점).
+    """
+    if can_edit_erp(user) or not can_edit_erp_construction(user):
+        return ""
+    names = as_worker_names(sd)
+    if not names:
+        return "AS 기사가 아직 정해지지 않아 완료할 수 없습니다. 사무실에 알려 주세요."
+    if not is_my_as(sd, user):
+        return f"{', '.join(names)} 기사님 담당이라 완료할 수 없습니다. 담당이 바뀌었으면 사무실에 알려 주세요."
+    return ""
+
+
+def require_as_completer(sd: dict, user: Any) -> None:
+    """AS 완료 저장 안(잠근 ``sd``)에서 부르는 담당 판정 — 안 되면 :class:`AsCompleteDenied`.
+
+    열린 건일 때만 본다. 이미 끝났거나 AS 가 아닌 주문은 완료 명령이 원래 글(409)로 막는다.
+    """
+    if cycle_status(_current_cycle(sd)) not in (AS_RECEIVED, AS_IN_PROGRESS):
+        return
+    reason = as_complete_denial(sd, user)
+    if reason:
+        raise AsCompleteDenied(reason)
 
 
 def _short_content(sd: dict | None, limit: int = 30) -> str:

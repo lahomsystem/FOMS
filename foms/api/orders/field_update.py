@@ -12,6 +12,7 @@ from flask import current_app, jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access
+from foms.services.construction.as_board import AsCompleteDenied, require_as_completer
 from foms.services.audit_message_display import describe_field_change
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.status_constants import STATUS, is_logistics_board_status
@@ -390,6 +391,11 @@ def _bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dic
         return jsonify(_build_order_update_response(order, "as_completed_date", value, structured_data))
 
     actor_user_id = getattr(user, "id", None)
+
+    def _complete_hook(sd: dict[str, Any]) -> None:
+        require_as_completer(sd, user)  # 시공팀은 그 건 AS 기사만(사장님 2026-12-23)
+        append_system_log(sd, text="AS 완료")
+
     try:
         if normalized:
             complete_as_cycle(
@@ -397,7 +403,7 @@ def _bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dic
                 note=str(body.get("note") or ""), completed_date=normalized,
                 # AS 대시보드는 RECEIVED cycle 을 곧바로 완료 처리한다(별도 시작 버튼 없음).
                 allow_from=(AS_RECEIVED, AS_IN_PROGRESS),
-                sd_hook=lambda sd: append_system_log(sd, text="AS 완료"),
+                sd_hook=_complete_hook,
                 legacy_bridge=True,
                 scope_hash=_scope_hash("AS_COMPLETE", order.id),
                 request_hash=_request_hash(body), idempotency_key=_idempotency_key(body),
@@ -421,6 +427,9 @@ def _bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dic
                     scope_hash=_scope_hash("AS_REOPEN", order.id),
                     request_hash=_request_hash(body), idempotency_key=_idempotency_key(body),
                 )
+    except AsCompleteDenied as exc:
+        db.rollback()
+        return jsonify({"success": False, "message": str(exc)}), 403
     except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 으로 분기
         return _as_error_response(db, exc)
 

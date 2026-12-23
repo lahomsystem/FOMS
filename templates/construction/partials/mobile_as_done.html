@@ -73,6 +73,10 @@
     </div>
     <small class="fld-asdone__hint" data-asleft-hint></small>
   </section>
+  {%- elif _ad.deny %}
+  <section class="fld-asdone__card" aria-label="AS 처리" data-asdone-deny>
+    <b class="fld-asdone__rc-text">{{ _ad.deny }}</b>
+  </section>
   {%- endif %}
   {%- else %}
   <section class="fld-asdone__card fld-asdone__card--view" aria-label="AS 완료 내역" data-asdone-view>

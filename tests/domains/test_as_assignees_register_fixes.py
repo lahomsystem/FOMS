@@ -118,6 +118,28 @@ def test_register_notifies_newly_picked_technician(client, monkeypatch) -> None:
     assert calls[-1] == []
 
 
+def test_register_notifies_the_same_installer_picked_again(client, monkeypatch) -> None:
+    """지금 시공자를 그대로 AS 기사로 골라도 알림이 간다(사장님 2026-12-23 "보내기"). 대조군 넷은 안 간다."""
+    import foms.api.cs.as_orders as as_orders
+
+    calls: list[list[str]] = []
+    monkeypatch.setattr(as_orders, "notify_installer_assigned",
+                        lambda db, order, names, *, actor_user_id=None: calls.append(list(names)) or 0)
+    _login(client)
+    oid = _order(stage="COMPLETED")
+    body = {"as_content": "가짜 문짝 처짐", "as_worker_names": ["가짜기사"]}
+    for _ in range(2):  # 같은 열쇠로 두 번 보내도 알림은 한 번
+        resp = client.post(f"/api/orders/{oid}/as/register", json=body, headers={"Idempotency-Key": "fake-same-1"})
+        assert resp.status_code == 200, resp.get_data(as_text=True)
+    assert calls == [["가짜기사"], []]
+    _post_register(client, oid, as_worker_names=["가짜기사"])       # 열린 건에 다시 접수
+    _post_register(client, _order(stage="COMPLETED"))                # 기사를 안 고름
+    _post_register(client, _order(stage="PRODUCTION"), as_worker_names=["가짜기사"])  # 시공이 남은 단계
+    crew._login(client, crew._user())
+    _post_register(client, crew._order("CONSTRUCTION", evidence=False), source_screen="erp_construction_dashboard")
+    assert calls[2:] == [[], [], [], []]
+
+
 # ── 4. 생산 단계에 받은 AS 뒤 시공자 칸 고치기 ──────────────────────────────────
 
 def test_fixing_workers_during_production_as_leaves_no_cycle_record(client) -> None:

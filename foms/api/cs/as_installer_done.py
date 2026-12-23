@@ -4,7 +4,8 @@
 - ``PATCH /api/orders/<id>/as/installer-done``        : 방금 쓴 완료 글을 고친다(쓴 날 안에만).
 - ``POST  /api/orders/<id>/as/installer-done/cancel`` : 완료를 취소해 접수 상태로 되돌린다(쓴 날 안에만).
 
-설계서 ``as-complete-mock/SPEC.md`` §3.2 · §3.3. 시공팀 누구나 누를 수 있고(사장님 2026-12-16), AS방에는 알리지 않으며,
+설계서 ``as-complete-mock/SPEC.md`` §3.2 · §3.3. 그 건 AS 기사와 사무실만 끝낼 수 있고(사장님 2026-12-23 — 2026-12-16 '시공팀 누구나'를 바꿈),
+AS방에는 알리지 않으며,
 완료 때 따로 'AS 완료' 시스템 줄을 남기지 않는다(완료 글 한 줄이 그 자리를 대신한다).
 '쓴 날 안에만' 은 서버가 잠근 sd 로 다시 판정한다(``can_modify_installer_done``) — 화면 단추 유무와 무관하다.
 
@@ -33,6 +34,7 @@ from foms.api.cs.as_orders import (
     erp_orders_as_bp,
     login_required,
 )
+from foms.services.construction.as_board import AsCompleteDenied, require_as_completer
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import get_today_kst
 from foms.services.erp_permissions import erp_construction_edit_required
@@ -105,7 +107,7 @@ def _deny_message(sd: dict, user: Any, today: str) -> str:
 
 def _error(db, exc: Exception):
     """예외를 응답으로 — 권한 없음 403, 계약 위반 409, 그 밖 500(as_orders 와 같은 매핑)."""
-    if isinstance(exc, _Denied):
+    if isinstance(exc, (_Denied, AsCompleteDenied)):
         db.rollback()
         return _fail(str(exc), 403)
     resp, status = _as_error_response(db, exc)
@@ -127,7 +129,8 @@ def api_as_installer_done(order_id: int):
     """시공팀이 AS 처리 내용을 적고 그 건을 완료로 끝낸다.
 
     본문 ``{note}``(필수 · 500자 이하) → ``{'success', 'data': {log_id, completed_date, by}, 'error'}``.
-    접수 · 진행 중인 건만 끝낼 수 있다. 이미 끝났거나 AS 가 아니면 409. AS방에는 알리지 않는다.
+    접수 · 진행 중인 건만 끝낼 수 있다. 이미 끝났거나 AS 가 아니면 409, 그 건 AS 기사도 사무실도
+    아니면 403. AS방에는 알리지 않는다.
     """
     db = get_db()
     order, err = _load(db, order_id)
@@ -145,6 +148,7 @@ def api_as_installer_done(order_id: int):
     captured: dict[str, Any] = {}
 
     def _hook(sd: dict) -> None:
+        require_as_completer(sd, user)
         entry = append_completion_log(sd, text=text, by=getattr(user, "name", "") or "", by_id=user_id)
         mark_installer_done(sd, entry["id"])
         captured["log_id"] = entry["id"]
