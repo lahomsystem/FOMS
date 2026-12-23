@@ -12,6 +12,7 @@ from flask import current_app, jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access
+from foms.services.construction.as_board import AsCompleteDenied, require_as_completer
 from foms.services.audit_message_display import describe_field_change
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.status_constants import STATUS, is_logistics_board_status
@@ -367,7 +368,6 @@ def _bridge_as_completed_date(db, order: Order, user: Any, value: Any, body: dic
         _request_hash,
         _scope_hash,
     )
-    from foms.services.construction.as_board import AsCompleteDenied, require_as_completer
     from foms.services.orders.as_cycle_service import (
         AS_IN_PROGRESS,
         AS_RECEIVED,
