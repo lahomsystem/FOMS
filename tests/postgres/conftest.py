@@ -39,6 +39,22 @@ LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 # can no-op when the PG lane was never activated (pure/no-DSN test runs).
 _ACTIVE_PG_ENGINE: Engine | None = None
 
+# 갓 만든 시험 DB 의 스키마 지문(`_schema_fingerprint`). 시험 파일이 끝날 때마다 견준다.
+_FRESH_SCHEMA: dict[str, str] | None = None
+
+_SCHEMA_FINGERPRINT_SQL = (
+    "SELECT 'col:' || table_name || '.' || column_name, concat_ws(' ', data_type, "
+    "character_maximum_length, numeric_precision, numeric_scale, is_nullable, column_default) "
+    "FROM information_schema.columns WHERE table_schema = 'public'",
+    "SELECT 'idx:' || indexname, indexdef FROM pg_indexes WHERE schemaname = 'public'",
+    "SELECT 'con:' || conrelid::regclass::text || '.' || conname, pg_get_constraintdef(oid) "
+    "FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND conrelid <> 0",
+    "SELECT 'trg:' || tgrelid::regclass::text || '.' || tgname, "
+    "tgenabled::text || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal",
+    "SELECT 'fn:' || oid::regprocedure::text, md5(prosrc) FROM pg_proc "
+    "WHERE pronamespace = 'public'::regnamespace",
+)
+
 
 class PgLaneSafetyError(RuntimeError):
     """Raised when the PG lane would touch a non-local host or non-test database."""
@@ -145,6 +161,13 @@ def pg_admin_url() -> URL:
     return assert_local_admin_url(dsn)
 
 
+def _schema_fingerprint(engine: Engine) -> dict[str, str]:
+    """public 스키마의 칸 · 색인 · 제약 · 트리거 · 함수를 {이름: 정의} 로 돌려준다."""
+    with engine.connect() as conn:
+        return {name: definition for sql in _SCHEMA_FINGERPRINT_SQL
+                for name, definition in conn.execute(text(sql)).all()}
+
+
 @pytest.fixture(scope="session")
 def pg_test_database(pg_admin_url: URL) -> Iterator[URL]:
     """Create a throwaway ``foms_test_*`` database, apply schema, drop on teardown.
@@ -177,6 +200,8 @@ def pg_test_database(pg_admin_url: URL) -> Iterator[URL]:
         from db import Base
 
         Base.metadata.create_all(bind=engine)
+        global _FRESH_SCHEMA
+        _FRESH_SCHEMA = _schema_fingerprint(engine)
     finally:
         engine.dispose()
 
@@ -262,6 +287,10 @@ def _reset_pg_database_to_fresh(engine: Engine) -> None:
     green when run in isolation. Truncating + reseeding after each module
     reproduces the isolated-run baseline for every module that follows.
 
+    스키마도 같다. 마이그레이션을 이 DB 에 직접 돌리는 시험이 칸 폭이나 색인을 바꾼 채 끝나면,
+    그 뒤에 도는 파일이 순서에 따라 깨진다(2026-12-23 test_startup_schema 가 전화 칸을 20자로
+    남겨, 나눠 돌린 CI 에서 test_open_order_lookup_pg 가 깨졌다). 바뀌었으면 처음부터 다시 만든다.
+
     Args:
         engine: the live session-scoped PG engine, already pointed at the
             throwaway ``foms_test_*`` database created by ``pg_test_database``.
@@ -280,6 +309,13 @@ def _reset_pg_database_to_fresh(engine: Engine) -> None:
         FEATURE_CUTOVER_FENCE_SEED_SQL,
         SECURITY_SIGNING_STATE_SEED_SQL,
     )
+
+    if _schema_fingerprint(engine) != _FRESH_SCHEMA:
+        with engine.begin() as conn:
+            conn.execute(text("SET LOCAL lock_timeout = '30s'"))
+            conn.execute(text("DROP SCHEMA public CASCADE"))
+            conn.execute(text("CREATE SCHEMA public"))
+        Base.metadata.create_all(bind=engine)
 
     table_names = sorted(Base.metadata.tables.keys())
     quoted_tables = ", ".join(f'"{name}"' for name in table_names)

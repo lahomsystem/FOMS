@@ -45,7 +45,7 @@ jobs:
 
       - name: Run harness tests
         # 파일 단위로 일꾼 넷이 나눠 돈다(2026-12-23). 일꾼 하나로는 약 220초였다.
-        run: python -m pytest tests/harness -q -n auto --dist loadfile --durations=0 --durations-min=0
+        run: python -m pytest tests/harness -q -n auto --dist loadfile
         env:
           # app import 가 PG 준비성 프로브(STARTUP-PURE fail-closed)를 타지 않도록
           # ci.yml 과 동일하게 in-memory SQLite 로 선언(러너에 PostgreSQL 없음).
@@ -55,6 +55,24 @@ jobs:
         run: python -c "import app; print('APP_OK')"
         env:
           DATABASE_URL: "sqlite:///:memory:"
+
+  # 하네스 시험 뒤에 이어서 돌면 1분을 더 기다린다. 따로 떼어 나란히 돌린다(2026-12-23).
+  broken-refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install uv
+          UV_PROJECT_ENVIRONMENT="$pythonLocation" uv sync --locked --inexact --compile-bytecode
 
       # 단추를 누르거나 밤 작업이 돌 때에야 드러나는 끊어진 import · 템플릿 · 주소 이름 · 파일을 푸시 때 잡는다(2026-12-23).
       - name: 끊어진 이름 검사
