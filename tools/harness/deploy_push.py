@@ -244,8 +244,10 @@ def push_with_retry(
 
 def run_smoke(root: str) -> int:
     script = os.path.join(root, "scripts", "ops", "pre_push_smoke.ps1")
+    # 올라가는 것은 커밋뿐이라 커밋된 변경만 보고 시험을 고른다(smoke_select.py COMMITTED_ONLY_ENV)
     proc = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script], cwd=root,
+        env={**os.environ, "FOMS_SMOKE_COMMITTED": "1"},
     )
     return proc.returncode
 

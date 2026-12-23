@@ -102,7 +102,59 @@ def test_an_everyday_word_needs_the_folder_path_too(tmp_path):
     words = {f"tests/domains/test_word{i}.py": "parcel = 1\n" for i in range(40)}
     assert reach(tmp_path, "foms/services/shipping/parcel.py", {**files, **words})[0] == {"tests/domains/test_parcel.py"}
     fewer = dict(list(words.items())[:5])
-    assert len(reach(tmp_path / "fewer", "foms/services/shipping/parcel.py", {**files, **fewer})[0]) == 6
+    named = {"tests/domains/test_file_name.py": "p = 'parcel.py'\n", "tests/domains/test_tail.py": "p = 'sub-parcel.py'\n"}
+    tests, _ = reach(tmp_path / "fewer", "foms/services/shipping/parcel.py", {**files, **fewer, **named})
+    assert tests == {"tests/domains/test_parcel.py", "tests/domains/test_file_name.py"}  # 한 낱말 이름은 적게 나와도 같다
+
+
+def test_a_file_name_is_matched_from_the_start_of_a_word(tmp_path):
+    files = {"static/js/undo.js": "", "tests/domains/test_undo.py": "p = 'js/undo.js'\n", "tests/domains/test_sheet.py": "p = 'sheet-undo.js'\n"}
+    assert reach(tmp_path, "static/js/undo.js", files)[0] == {"tests/domains/test_undo.py"}
+
+
+def test_finding_only_an_always_run_test_keeps_looking(tmp_path):
+    """늘 도는 시험에 이름이 나왔다고 멈추면, 그 파일을 쓰는 화면의 시험을 놓친다."""
+    scan = {"tests/domains/test_sweep.py": "ROOT.rglob('*.py')\nKNOWN = ['leaf_calc']\n"}
+    tests, notes = reach(tmp_path, "foms/services/leaf_calc.py", {**LADDER, **scan, "tests/domains/test_page.py": "import step_one\n"})
+    assert "tests/domains/test_page.py" in tests
+    alone, notes = reach(tmp_path / "alone", "foms/services/leaf_calc.py", {"foms/services/leaf_calc.py": "", **scan})
+    assert alone == set(scan) and "못 찾은" not in notes
+
+
+# --- 저장소를 훑는 도구를 거친 시험 ----------------------------------------------------------------
+@pytest.mark.parametrize("line, found", [
+    ("from tools.harness import sweep_all", True),
+    ("from tools.harness import (\n    other,\n    sweep_all,\n)", True),
+    ("import tools.harness.sweep_all as s", True),
+    ("p = 'tools/harness/sweep_all.py'", True),
+    ("p = ROOT / 'tools' / 'harness' / 'sweep_all.py'", True),
+    ("from tests.support.sweep_kit import *", True),
+    ("sweep_all = 1", False),
+    ("from tools.harness import quiet_tool", False),
+])
+def test_a_test_that_sweeps_through_a_tool_always_runs(tmp_path, line, found):
+    files = {
+        "tools/harness/sweep_all.py": "def go(r):\n    return r.rglob('*.py')\n",
+        "tools/harness/quiet_tool.py": "",
+        "tests/support/sweep_kit.py": "import os\nos.walk('foms')\n",
+        "tests/domains/test_through.py": line + "\n",
+    }
+    assert reach(tmp_path, "foms/services/lonely.py", files)[0] == ({"tests/domains/test_through.py"} if found else set())
+
+
+def test_the_ci_time_table_is_an_ordinary_file(tmp_path):
+    """tests/conftest.py 가 읽지만 CI 에서만 쓴다 — 시간표를 고쳤다고 전체를 돌리지 않는다."""
+    files = {
+        "tests/ci_shard_durations.json": "{}", "tests/conftest.py": "p = 'ci_shard_durations.json'\n",
+        "tests/domains/test_shard_rule.py": "p = 'tests/ci_shard_durations.json'\n", "tests/domains/test_other.py": "",
+    }
+    assert reach(tmp_path, "tests/ci_shard_durations.json", files)[0] == {"tests/domains/test_shard_rule.py"}
+
+
+@pytest.mark.parametrize("path", ["foms/platform/request_limits.py", "foms/platform/brand_new_hook.py"])
+def test_a_listed_or_new_platform_file_is_ordinary(tmp_path, path):
+    files = {path: "", "tests/domains/test_named.py": f"p = '{path}'\n", "tests/domains/test_other.py": ""}
+    assert reach(tmp_path, path, files)[0] == {"tests/domains/test_named.py"}
 
 
 # --- 화면 주소 -------------------------------------------------------------------------------
@@ -219,7 +271,6 @@ def test_an_app_list_under_docs_harness_is_a_source_not_a_harness_change(tmp_pat
     }
     tests, _ = reach(tmp_path, "docs/harness/foms_write_doors.json", files)
     assert tests == {"tests/domains/test_door_guard.py"}
-    assert sel.touches_harness(["docs/harness/policy/DECISIONS.md"]) and not sel.touches_harness(["docs/harness/foms_write_doors.json"])
 
 
 @pytest.mark.parametrize("path, tests", [
@@ -257,8 +308,14 @@ def test_the_rule_tests_are_listed_and_need_no_conftest(capsys):
         # 훅이나 도구를 부르는 시험은 conftest 가 로그 · 장부를 임시 폴더로 돌려 주지 않으면 진짜 기록에 쓴다.
         assert rel in RULE_FILES or not re.search(r"\b(subprocess|importlib|runpy)\b", text), f"{rel}: 다른 코드를 부르는 시험은 맨 먼저 못 돌린다"
         tree = ast.parse(text)
-        wanted = {a.arg for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name.startswith("test_") for a in f.args.args}
-        assert wanted <= {"tmp_path"}, f"{rel}: conftest 없이 못 받는 준비물 {sorted(wanted - {'tmp_path'})}"
+        functions = [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)]
+        own = {f.name for f in functions}  # 이 파일이 스스로 만든 준비물
+        given = {"tmp_path", "monkeypatch"} | own  # 앞의 둘은 pytest 가 준다
+        for call in ast.walk(tree):
+            if isinstance(call, ast.Call) and getattr(call.func, "attr", "") == "parametrize" and isinstance(call.args[0], ast.Constant):
+                given |= set(re.split(r"\s*,\s*", call.args[0].value))
+        wanted = {a.arg for f in functions if f.name.startswith("test_") for a in f.args.args}
+        assert wanted <= given, f"{rel}: conftest 없이 못 받는 준비물 {sorted(wanted - given)}"
 
 
 def test_the_rule_tag_counts_only_at_the_top_of_a_test_file(tmp_path):

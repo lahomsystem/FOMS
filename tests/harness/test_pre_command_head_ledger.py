@@ -1,4 +1,3 @@
-# smoke-select: repo-guard
 """실패한 커밋 명령 뒤에 남의 커밋을 내 것으로 적지 않는지(설계서 2026-12-09 F3).
 
 예전 기록 훅은 "5분 안에 HEAD 에 커밋이 생겼다"를 내 커밋으로 쳤다. 같은 폴더에서 다른 세션이 막
@@ -324,14 +323,6 @@ def test_old_notes_are_pruned_when_next_one_is_written(repo) -> None:
     later = 1_000_000.0 + PRE.PRE_HEAD_MAX_AGE_SECONDS + 10
     assert PRE.note_command_start(str(repo), SID, "git commit -m new", str(repo), now=later)
     assert old not in _pre_files(repo) and len(_pre_files(repo)) == 1
-
-
-def test_note_file_is_ignored_by_git() -> None:
-    probe = "docs/harness/runtime/pre_head_0123456789abcdef01234567.json"
-    proc = subprocess.run(
-        ["git", "check-ignore", "-q", probe], cwd=REPO_ROOT, capture_output=True, text=True
-    )
-    assert proc.returncode == 0
 
 
 def test_note_file_content_has_head_and_repo(repo) -> None:

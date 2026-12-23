@@ -5,7 +5,8 @@
 .DESCRIPTION
   Runs in an in-memory SQLite test env, in this order (docs/specs/2026-12-22-push-faster_SPEC.md):
   1. Rule tests (file and function length, AI_STATUS budget, import rules). About 10 seconds,
-     no app import, no queue. Stops here when one fails.
+     no app import, no queue. Stops here when one fails. A push that changes only documents skips
+     the rule tests about code, the app import and ruff (docs/specs/2026-12-23-push-faster-2_SPEC.md 3.3).
   2. App import, design SSOT lint, ruff (same command as CI). Stops here when one fails.
   3. pytest on the files that tools/harness/smoke_select.py picks for the changed files. When a file
      that reaches every screen changed (models.py, app.py, uv.lock, foms/platform ...), it picks
@@ -155,12 +156,15 @@ $env:FLASK_ENV = "testing"
 # --noconftest 라 앱을 켜지 않고, 큰 시험 줄(tests/_big_run_lock.py)에도 서지 않는다.
 $selectScript = Join-Path $root "tools\harness\smoke_select.py"
 $ruleTests = @()
+$docsOnly = $false
 if (Test-Path $selectScript) {
     $prevErrorAction = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     $ruleOut = @(& python tools/harness/smoke_select.py --rule-first)
     if ($LASTEXITCODE -eq 0) {
         $ruleTests = @($ruleOut | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^tests/.+\.py$' })
+        # 문서만 바뀐 푸시라고 고르기 도구가 알리면 앱 켜 보기와 ruff 를 건너뛴다(손으로 전체를 돌릴 때는 건너뛰지 않는다).
+        $docsOnly = (-not $forceFull -and -not $Visual -and @($ruleOut | Where-Object { "$_".StartsWith("# docs-only") }).Count -gt 0)
     }
     $ErrorActionPreference = $prevErrorAction
 }
@@ -223,8 +227,12 @@ if (Test-Path $visualStaleScript) {
     Write-StepSkip "scripts/ops/visual_baseline_stale.py not found"
 }
 
-Invoke-SmokeStep -Name "APP import (APP_OK)" -Action {
-    Invoke-PythonCommand '-c "import app; print(''APP_OK'')"'
+if ($docsOnly) {
+    Write-StepSkip "문서만 바뀌었다 — 앱 켜 보기와 ruff 는 건너뛴다"
+} else {
+    Invoke-SmokeStep -Name "APP import (APP_OK)" -Action {
+        Invoke-PythonCommand '-c "import app; print(''APP_OK'')"'
+    }
 }
 
 $ssotPath = Join-Path $root "tools\design\ssot_lint.py"
@@ -237,14 +245,24 @@ if (Test-Path $ssotPath) {
 }
 
 # ruff(2026-12-09) — CI(.github/workflows/ci.yml 의 "Run ruff" 스텝)와 같은 명령 · 같은 범위(`python -m ruff check .`, 설정 ruff.toml).
-# 판은 pyproject.toml 에 고정돼 있다. 없으면 `uv pip install --system --group dev`.
-Invoke-SmokeStep -Name "ruff (안 쓰는 코드 · 없는 이름, CI 와 같은 명령)" -Action {
-    try {
-        Invoke-PythonCommand "-m ruff --version"
-    } catch {
-        throw "ruff 가 없다 — uv pip install --system --group dev"
+# 판은 pyproject.toml 에 고정돼 있다. 깔린 판이 다르면 CI 와 다른 답이 나오므로 여기서 멈춘다.
+if (-not $docsOnly) {
+    Invoke-SmokeStep -Name "ruff (안 쓰는 코드 · 없는 이름, CI 와 같은 명령)" -Action {
+        try {
+            Invoke-PythonCommand "-m ruff --version"
+        } catch {
+            throw "ruff 가 없다 — uv pip install --system --group dev"
+        }
+        $devList = Join-Path $root "pyproject.toml"
+        if (Test-Path $devList) {
+            $pin = Select-String -Path $devList -Pattern '"(ruff==([0-9.]+))"' | Select-Object -First 1
+            $installed = "$(& python -m ruff --version)".Trim()
+            if ($pin -and $installed -ne "ruff $($pin.Matches[0].Groups[2].Value)") {
+                throw "깔린 판($installed)이 pyproject.toml($($pin.Matches[0].Groups[1].Value))와 다르다 — uv pip install --system --group dev"
+            }
+        }
+        Invoke-PythonCommand "-m ruff check ."
     }
-    Invoke-PythonCommand "-m ruff check ."
 }
 
 # 화면 코드(frontend/)의 타입 확인과 빌드. 고친 것이 없으면 바로 끝난다. 뒤의 브라우저 시험이 이 결과를 쓴다.
@@ -260,7 +278,9 @@ Exit-IfStepsFailed
 # (models.py · app.py · 설치 목록 · foms/platform …)이 바뀌었으면 앱 시험을 전부 고른다. 고르는 규칙은 그 파일 머리에 있다.
 # 출력 규약: exit 0 + `#` 아닌 줄 = 시험 파일 경로 / exit 1 + `FULL: <이유>` = 고르지 못했다(git · 도구 고장).
 # -Full · FOMS_SMOKE_FULL=1 · -Visual 이면 고르지 않고 옛 전체 길을 그대로 돈다. 푸시 뒤 CI 는 여전히 전체를 돈다.
+# `# --maxfail=1` 로 시작하는 줄은 "오래 도는 묶음이니 하나 깨지면 거기서 멈추라"는 뜻이다. 전체 길은 늘 그렇게 돈다.
 $pickedTests = @()
+$stopAtFirst = ""
 $fullReason = ""
 if ($forceFull) {
     $fullReason = if ($Full) { "-Full" } else { "FOMS_SMOKE_FULL=1" }
@@ -280,6 +300,7 @@ if ($forceFull) {
         # 시험 경로 꼴(tests/....py)인 줄만 시험이다. `#` 줄은 설명이라 출력만 한다.
         $pickedTests = @($selectLines | Where-Object { $_ -match '^tests/.+\.py$' })
         $selectLines | Where-Object { $_.StartsWith("#") } | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+        if (@($selectLines | Where-Object { $_.StartsWith("# --maxfail=1") }).Count -gt 0) { $stopAtFirst = " --maxfail=1" }
         if ($pickedTests.Count -eq 0) { $fullReason = "smoke_select 가 시험을 하나도 안 골랐다" }
     } else {
         $fullLine = $selectLines | Where-Object { $_.StartsWith("FULL:") } | Select-Object -First 1
@@ -336,25 +357,27 @@ if (-not $fullReason -and $pickedTests.Count -eq 0) {
     $pickedList = Join-Path $env:TEMP "foms_smoke_tests_$PID.txt"
     [System.IO.File]::WriteAllLines($pickedList, [string[]]$pickedTests)
     Invoke-SmokeStep -Name "[LEAN] 고른 시험 $($pickedTests.Count)개 파일만 (smoke_select)" -Action {
-        Invoke-PythonCommand "tools/harness/pytest_from_list.py `"$pickedList`" -q -p no:playwright$(if ($splitWork) { ' -n auto --dist loadfile' })"
+        Invoke-PythonCommand "tools/harness/pytest_from_list.py `"$pickedList`" -q -p no:playwright$(if ($splitWork) { ' -n auto --dist loadfile' })$stopAtFirst"
     }
     Remove-Item $pickedList -ErrorAction SilentlyContinue
 } else {
     Invoke-SmokeStep -Name "Pytest 전체 스위트 (visual·harness 제외, -n auto)" -Action {
-        Invoke-PythonCommand "-m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile"
+        Invoke-PythonCommand "-m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile --maxfail=1"
     }
+    Exit-IfStepsFailed
 
     # tests/visual 은 목록 없이 통째로 돌린다. 브라우저 픽스처(page/browser/context)를 쓰는
     # 테스트는 tests/visual/conftest.py 의 pytest_collection_modifyitems 가 skip 으로 떨어뜨린다
     # — 예전처럼 "브라우저 없이 도는 파일" 목록을 손으로 유지하지 않는다.
     Invoke-SmokeStep -Name "Pytest UI 구조 (tests/visual, 브라우저 테스트는 skip)" -Action {
-        Invoke-PythonCommand "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile"
+        Invoke-PythonCommand "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile --maxfail=1"
     }
+    Exit-IfStepsFailed
 
     # tests/harness 도 돈다(2026-11-29). 이 전체 길은 -Full · FOMS_SMOKE_FULL=1 · -Visual 이거나
     # smoke_select 가 고르지 못한(FULL — git · 도구 고장) 경우다.
     Invoke-SmokeStep -Name "Pytest 하네스 (tests/harness)" -Action {
-        Invoke-PythonCommand "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile"
+        Invoke-PythonCommand "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile --maxfail=1"
     }
 }
 # 이 창에서 뒤이어 따로 돌리는 시험까지 푸시로 대접받지 않게 지운다.

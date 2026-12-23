@@ -1,4 +1,5 @@
 # smoke-select: repo-guard
+# smoke-select: doc-guard
 # smoke-select: rule-first
 """런타임 로그 위생 회귀 테스트.
 

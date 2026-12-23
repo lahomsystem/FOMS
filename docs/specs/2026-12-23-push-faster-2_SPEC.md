@@ -1,6 +1,6 @@
 # 푸시를 빠르게 2 — 느린 두 경우 줄이기 · 필요 없는 시험 빼기 (2026-12-23)
 
-상태: 승인 기다림(2026-12-23)
+상태: 승인(2026-12-23 질문 창 답: "이대로 만들기 (추천)" · "함께 열기 (추천)"). 가 · 다 · 라를 먼저 올리고, 나와 마를 차례로 올린다.
 사장님 말씀(2026-12-23): "쓸데없는 test, 테스크 별로 안 받아도 되는 test 등 필요 없는 작업이 있는지도 알아 봐"
 질문 창 답(2026-12-23): "1 + 고친 코드에 문제가 있는지, 다시 검토 해 봐" — 1은 "느린 두 경우 줄이기 (추천)"이고 그 설명은 이랬다: "하네스를 고치면 관련된 시험만 돌리고, 개발용 설치 목록만 고치면 전체 시험을 돌리지 않게 합니다. 설계서를 먼저 보여 드리고 승인을 받은 뒤 고칩니다. 대신 여기서 빠진 시험의 고장은 푸시한 뒤 CI에서 알게 됩니다."
 관련: docs/specs/2026-12-22-push-faster_SPEC.md — §2.2(전체 시험을 돌리는 파일)와 §2.3(15분이 지나면 비켜 주지 않는다)을 이 문서가 바꾼다.
@@ -86,10 +86,10 @@
 
 1. **늘 도는 시험에서 하네스 도구 시험 다섯을 뺀다.** test_command_hook_backstop · test_ledger_second_review · test_order_ledger · test_post_commit_ledger · test_pre_command_head_ledger 의 `repo-guard` 표지를 떼어, 그 도구를 고칠 때만 돌린다. 이 파일들 안에서 실제 저장소를 보는 시험 셋(`test_note_file_is_ignored_by_git`, `test_gitignore_covers_tasks`, `test_gate_file_initial_values`)은 새 파일 test_ledger_repo_files 로 옮기고 표지를 그대로 둔다.
 2. **하네스를 고치면 관계있는 시험만 돌린다.** 고친 시험 파일, 고친 파일 이름이 나오는 시험(도우미를 거친 것도), 이름이 짝인 시험(`foo.py` ↔ `test_foo*.py`), 늘 도는 시험이다. 앞의 셋이 하나도 없으면 그 파일을 쓰는 소스를 세 단계까지 따라 올라간다. CLAUDE.md · AGENTS.md · `docs/harness/` 를 고치면 그 문서 이름이 나오는 하네스 시험을 고른다. 하네스 시험 전부는 `tests/conftest.py` 와 그 도우미, `tests/harness/conftest.py`, `pytest.ini` · `pyproject.toml` · `setup.cfg`, `requirements.txt` 를 고쳤을 때만 돌린다. 이름을 찾을 때 `.claude/` 와 ps1 · json · yml 파일도 읽는다.
-3. **개발용 설치 목록과 CI 시간표는 보통 파일로 본다.** `requirements-dev.txt` 와 `tests/ci_shard_durations.json` 이다. 지키는 장치 둘을 단다. 앱이나 pytest 가 쓰는 꾸러미가 개발용 목록으로 옮겨 가면 깨지는 시험 하나, 이 PC 에 깔린 ruff 가 목록의 판과 다르면 푸시 전 시험을 멈추는 검사 하나다.
+3. (12-23 바뀜: 설치 목록이 `pyproject.toml` · `uv.lock` 으로 합쳐졌다. 두 파일은 앱 꾸러미도 담고 있어서 전체 시험을 부른다. CI 시간표와 ruff 판 검사는 아래 글대로다.) **개발용 설치 목록과 CI 시간표는 보통 파일로 본다.** `requirements-dev.txt` 와 `tests/ci_shard_durations.json` 이다. 지키는 장치 둘을 단다. 앱이나 pytest 가 쓰는 꾸러미가 개발용 목록으로 옮겨 가면 깨지는 시험 하나, 이 PC 에 깔린 ruff 가 목록의 판과 다르면 푸시 전 시험을 멈추는 검사 하나다.
 4. **`foms/platform` 에서는 모든 화면이 실제로 거치는 셋만 전체 시험을 부른다.** `__init__.py` · `app_factory.py` · 권한 문지기가 든 `http.py` 다. 요청 한도 표(`request_limits.py`), 속도 제한 표(`realtime.py`), 오류 알림 설정 같은 나머지와 앞으로 생길 새 파일은 보통 파일로 보고 이름으로 찾는다. 지금은 거꾸로 보통 파일 셋의 이름만 적어 두어, 표에 한 줄을 더하거나 새 파일을 만들 때마다 전체 시험이 돈다. `models.py` · `app.py` · `run.py` · `db.py` · `requirements.txt` 는 그대로 전체다.
 5. **이름만 비슷한 시험을 거른다.** 파일 이름이 한 낱말이면(`undo.py` · `status.py`) 폴더 경로나 `undo.py` 라는 글자가 함께 나와야 그 파일의 시험으로 친다. 글자는 낱말 첫머리에서만 맞춘다. 앱 소스가 하네스 시험을 고르는 것은 전체 경로나 모듈 이름이 적혀 있을 때만이다.
-6. **놓치던 시험을 넣는다.** 저장소를 훑는 도구를 불러 쓰는 시험과 `tests/domains/test_foms_namespace_imports.py`(3초, 두 주 동안 CI 를 네 번 깨뜨린 것을 잡는다)는 늘 돌린다. 도구를 부르는 줄로 가려내므로 손으로 적은 목록은 없다. 지금은 스물한 파일이 걸리고, 그 가운데 열하나가 새로 늘 돌게 된다. 늘 도는 시험에 이름이 나온 것은 "찾았다"로 치지 않고 더 찾는다.
+6. **놓치던 시험을 넣는다.** 저장소를 훑는 도구를 불러 쓰는 시험과 `tests/domains/test_foms_namespace_imports.py`(3초, 두 주 동안 CI 를 네 번 깨뜨린 것을 잡는다)는 늘 돌린다. 도구를 부르는 줄로 가려내므로 손으로 적은 목록은 없다. 만들고 나서 세어 보니 스물일곱 파일이 걸리고, 그 가운데 열다섯이 새로 늘 돌게 된다(도구의 다른 함수만 빌려 쓰는 시험도 몇 개 들어오지만 다 합쳐 3초쯤이다). 늘 도는 시험에 이름이 나온 것은 "찾았다"로 치지 않고 더 찾는다.
 7. **같은 훑기는 한 파일에서 한 번만 한다.** test_failopen_inventory · test_rev_99 · test_state_guard · test_table_version_counter 가 저장소를 두세 번씩 훑는 것을 한 번으로 줄인다(한 번에 5~11초). `test_audit_coverage_inventory.py` 가 이미 그렇게 한다.
 8. **문서는 CI 와 같은 잣대로 본다.** `docs/` 아래 전부와 `.md` 는 문서다. 앱이 읽는 `docs/harness/foms_*.json` 만 소스로 둔다. `deploy_push.py` 로 올릴 때는 커밋한 파일만 본다.
 
@@ -136,7 +136,7 @@
 1. 하네스 시험과 문서 시험을 일꾼 넷으로 나눠 돌린다(`-n auto --dist loadfile`).
 2. 앱 시험 조각을 셋에서 넷으로 늘리고, 조각을 나누는 시간표(`tests/ci_shard_durations.json`, 12-01 것)를 새로 잰다.
 3. PostgreSQL 시험도 일꾼을 나눠 본다. PR 에서 여러 번 돌려 흔들리지 않을 때만 남긴다.
-4. 하네스 CI 는 꾸러미를 손으로 고르지 않고 `requirements-dev.txt` 를 그대로 깐다. 12-23 에 새 시험이 쓰는 꾸러미가 그 목록에 없어 하네스 CI 가 깨졌다.
+4. (12-23 끝남: 하네스 CI 가 `uv sync --locked` 로 전부 깐다.) 하네스 CI 는 꾸러미를 손으로 고르지 않고 `requirements-dev.txt` 를 그대로 깐다. 12-23 에 새 시험이 쓰는 꾸러미가 그 목록에 없어 하네스 CI 가 깨졌다.
 5. 저장소가 공개라 GitHub 의 CI 시간은 돈이 들지 않는다. 한꺼번에 도는 일은 스무 개가 한도인데 지난 60시간에 그만큼 찬 것은 0.3분뿐이라 조각을 하나 늘려도 밀리지 않는다.
 
 ## 4. 효과

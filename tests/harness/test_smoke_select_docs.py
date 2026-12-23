@@ -135,15 +135,14 @@ def test_docs_only_push_with_no_match_and_no_doc_guard_runs_the_always_set(tmp_p
 
 
 # --- docs/harness 의 .md 는 하네스를 건드린 푸시 -----------------------------------------------------
-def test_harness_markdown_only_push_runs_every_harness_test(tmp_path):
-    extra = {"tests/harness/test_other_guard.py": "# smoke-select: repo-guard\ndef test_g(): pass\n"}
+def test_harness_markdown_only_push_runs_the_harness_tests_that_name_it(tmp_path):
+    """하네스 문서는 표지 없는 하네스 시험에서도 이름을 찾는다. 다른 문서는 표지 단 것에서만 찾는다."""
+    extra = {"tests/harness/test_names.py": "p = ['docs/harness/policy/X.md', 'docs/guides/X_GUIDE.md']\n"}
+    assert set(pick(tmp_path, ["docs/harness/policy/X.md"], extra)["tests"]) >= {"tests/harness/test_names.py"}
     res = pick(tmp_path, ["docs/harness/policy/X.md"], extra)
-    assert not res["full"], res["reason"]
-    for t in ("tests/harness/test_h.py", "tests/harness/test_other_guard.py"):
-        assert t in res["tests"]
-    assert "tests/performance/test_p.py" not in res["tests"]  # 문서만 바뀐 길은 성능 시험을 붙이지 않는다
-    plain = pick(tmp_path, ["docs/guides/X.md"], {**extra, "tests/domains/test_reads.py": "p = 'docs/guides/X.md'\n"})
-    assert "tests/harness/test_h.py" not in plain["tests"]
+    assert not {"tests/harness/test_h.py", "tests/performance/test_p.py"} & set(res["tests"])
+    plain = pick(tmp_path, ["docs/guides/X_GUIDE.md"], {**extra, "tests/domains/test_reads.py": "p = 'docs/guides/X_GUIDE.md'\n"})
+    assert "tests/harness/test_names.py" not in plain["tests"] and "tests/domains/test_reads.py" in plain["tests"]
 
 
 # --- 실제 저장소: 설계서 §4 의 문서 5개 -------------------------------------------------------------
@@ -180,11 +179,10 @@ def test_real_repo_a_doc_push_is_a_handful_of_tests(doc):
     assert len(res["tests"]) <= 10, res["tests"]  # 예전에는 379개
 
 
-def test_real_repo_harness_doc_push_runs_every_harness_test():
-    res = sel.select(["docs/harness/policy/DECISIONS.md"], ROOT)
+def test_real_repo_harness_doc_push_runs_only_the_tests_that_name_it():
+    res = sel.select(["CLAUDE.md"], ROOT)
     assert not res["full"], res["reason"]
-    every = {p.relative_to(ROOT).as_posix() for p in (ROOT / "tests/harness").rglob("test_*.py")}
-    assert every <= set(res["tests"])
+    assert "tests/harness/test_harness_drift_guard.py" in res["tests"] and len(res["tests"]) <= 25, res["tests"]
 
 
 # --- docs 를 통째로 훑는 시험 알아보기 ------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 """smoke_select 가 쓰는 글자 색인 — 바뀐 파일에 닿는 소스(SourceIndex)와 시험(TestPool)을 찾는다.
 
-설계서: docs/specs/2026-12-22-push-faster_SPEC.md §2.2.
+설계서: docs/specs/2026-12-22-push-faster_SPEC.md §2.2 · docs/specs/2026-12-23-push-faster-2_SPEC.md §3.1.
 
 예전에는 바뀐 파일의 이름이 어느 시험에도 안 나오면 시험을 전부 돌렸다. 그런 파일도 그것을 쓰는 소스에는 대개 시험이
 있다. 그래서 쓰는 소스를 세 단계까지 따라 올라가(`climb`) 그 소스의 시험을 고른다. 모듈 이름은 안 적고 화면 주소만
@@ -21,7 +21,10 @@ from typing import NamedTuple
 CLIMB_LEVELS = 3
 TEMPLATE_EXTS = {".html", ".htm", ".jinja", ".jinja2", ".j2"}
 WEB_EXTS = TEMPLATE_EXTS | {".js", ".mjs", ".css"}
-SKIP_WALK_DIRS = {".git", "node_modules", "venv", ".venv", "__pycache__", "backups", "docs", "tests", ".claude"}
+# 파이썬 도구를 부르는 자리(CI 설정 · 훅 설정 · 푸시 스크립트). 도구 이름은 여기에만 적혀 있는 일이 많다.
+CONFIG_EXTS = {".ps1", ".sh", ".json", ".yml", ".yaml"}
+# worktrees 는 .claude 아래 다른 창의 작업 폴더다.
+SKIP_WALK_DIRS = {".git", "node_modules", "venv", ".venv", "__pycache__", "backups", "docs", "tests", "worktrees"}
 
 # 이름만으로는 어느 모듈인지 모르는 흔한 이름 — 폴더 경로(foms.x · foms/x)가 함께 나와야 센다.
 COMMON_STEMS = {
@@ -70,19 +73,30 @@ class Address(NamedTuple):
 
 
 def naming_module(rel: str, texts: Mapping[str, str], among: Iterable[str]) -> set[str]:
-    """among 가운데 파이썬 소스 rel 의 모듈 이름을 낱말로 적은 파일. 흔한 이름이면 폴더 경로도 적은 것만."""
+    """among 가운데 파이썬 소스 rel 의 모듈 이름을 낱말로 적은 파일.
+
+    흔한 이름이면 폴더 경로도 적은 것만, 한 낱말 이름(undo · parcel)이면 폴더 경로나 파일 이름(undo.py)을 적은 것만.
+    """
     *parent, stem = rel[: -len(".py")].split("/")
     among = [r for r in among if r != rel]
     word = re.compile(rf"\b{re.escape(stem)}\b")
     hits = among if stem == "__init__" else [r for r in among if stem in texts[r] and word.search(texts[r])]
-    if not parent or (stem not in COMMON_STEMS and len(hits) <= max(EVERYDAY_MIN, len(among) * EVERYDAY_SHARE)):
+    everyday = stem in COMMON_STEMS or len(hits) > max(EVERYDAY_MIN, len(among) * EVERYDAY_SHARE)
+    if not parent or ("_" in stem and not everyday):
         return set(hits)
+    file_name = None if everyday else re.compile(rf"(?<![\w-]){re.escape(stem)}\.py\b")
     dotted = re.compile(r"\b" + r"\.".join(map(re.escape, parent)) + r"\b")
     folder = "/".join(parent)
     return {
         r for r in hits
         if folder in texts[r] or dotted.search(texts[r]) or (r.rpartition("/")[0] == folder and RELATIVE_IMPORT.search(texts[r]))
+        or (file_name and file_name.search(texts[r]))
     }
+
+
+def _word_start(text: str) -> re.Pattern[str]:
+    """text 가 낱말 첫머리에서 시작하는 자리 — `undo.js` 를 `sheet-undo.js` 에서 찾지 않는다."""
+    return re.compile(rf"(?<![\w-]){re.escape(text)}")
 
 
 def _address(full: str) -> Address | None:
@@ -137,6 +151,10 @@ class SourceIndex:
         return self._read(WEB_EXTS)
 
     @cached_property
+    def config(self) -> dict[str, str]:
+        return self._read(CONFIG_EXTS)
+
+    @cached_property
     def prefixes(self) -> dict[str, str]:
         """블루프린트 변수 이름 → url_prefix. 이름은 저장소에서 하나뿐이다(2026-12-22 실측 131개, 겹침 0)."""
         found: dict[str, str] = {}
@@ -145,11 +163,14 @@ class SourceIndex:
         return found
 
     def users(self, rel: str) -> list[str]:
-        """rel 의 이름을 적은 소스. 파이썬은 파이썬에서, 템플릿 · 정적 파일은 파이썬과 화면 파일에서 찾는다."""
+        """rel 의 이름을 적은 소스. 파이썬은 파이썬에서, 템플릿 · 정적 파일은 파이썬과 화면 파일에서, 둘 다 설정 파일에서도 찾는다."""
+        base = rel.rpartition("/")[2]
+        name = _word_start(rel if Path(base).stem in COMMON_STEMS else base)
+        configs = {r for r, text in self.config.items() if r != rel and base in text and name.search(text)}
         if rel.endswith(".py"):
-            return sorted(naming_module(rel, self.py, self.py))
+            return sorted(naming_module(rel, self.py, self.py) | configs)
         needle = rel.split("templates/", 1)[1] if "templates/" in rel else rel.rpartition("/")[2]
-        return sorted(r for texts in (self.py, self.web) for r, text in texts.items() if r != rel and needle in text)
+        return sorted(configs | {r for texts in (self.py, self.web) for r, text in texts.items() if r != rel and needle in text})
 
     def py_naming(self, needle: str) -> list[str]:
         """needle 을 글자로 적은 파이썬 소스(템플릿을 부르는 라우트)."""
@@ -274,7 +295,27 @@ class TestPool:
         return self._tests_of(naming_module(rel_src, self.code, self.code))
 
     def mentioning_name(self, text: str) -> set[str]:
-        return self._tests_of(p for p, body in self.code.items() if text in body)
+        """text(파일 이름 · 폴더 경로)를 낱말 첫머리에서 적은 시험."""
+        start = _word_start(text)
+        return self._tests_of(p for p, body in self.code.items() if text in body and start.search(body))
+
+    def scanning_through_tools(self, scan: re.Pattern[str]) -> set[str]:
+        """저장소를 훑는 도구(tools · tests 도우미)를 불러 쓰는 시험. 부르는 줄로 가려내므로 손으로 적은 목록이 없다."""
+        tools = _read_texts(self.root, (self.root / "tools").rglob("*.py"))
+        tools.update({p: t for p, t in self.helpers.items() if p.endswith(".py") and not p.startswith((VISUAL_DIR, "tests/harness/"))})
+        tests = {p: self.texts[p] for p in self.name_matchable() if not p.startswith("tests/harness/")}
+        found: set[str] = set()
+        for rel, text in tools.items():
+            stem = Path(rel).stem
+            if stem in ("__init__", "conftest") or not scan.search(text):
+                continue
+            folder = re.escape(rel.rpartition("/")[0].replace("/", "."))
+            called = re.compile(
+                rf"(?<![\w-]){re.escape(stem)}\.py\b|\b{folder}\.{re.escape(stem)}\b"
+                rf"|from\s+{folder}\s+import\s+(?:\([^)]*|[^\n(]*)\b{re.escape(stem)}\b"
+            )
+            found |= {p for p, body in tests.items() if p not in found and stem in body and called.search(body)}
+        return found
 
     def calling(self, addresses: list) -> set[str]:
         """화면 주소를 부르는 시험."""

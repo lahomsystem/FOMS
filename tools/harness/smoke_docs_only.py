@@ -1,4 +1,4 @@
-"""pre_push_smoke 빠른 길 판정 — 문서(docs/**/*.md)만 바뀐 푸시는 문서가 닿는 시험만 돌린다.
+"""pre_push_smoke 빠른 길 판정 — 문서(docs/ 아래 전부와 .md)만 바뀐 푸시는 문서가 닿는 시험만 돌린다.
 
 설계서: docs/specs/2026-11-07-test-run-speed_SPEC.md §2.2 · 좁히기 docs/specs/2026-12-20-push-smoke-doc-tests-narrow_SPEC.md.
 
@@ -25,20 +25,21 @@ from collections.abc import Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC_PATH = re.compile(r"^docs/.+\.md$")
+# docs/harness 에 있어도 앱이 읽는 허용 목록이다(쓰기 문지기 목록 따위). 문서가 아니라 소스로 본다.
+APP_LISTS = re.compile(r"^docs/harness/foms_\w+\.json$")
 SCAN_CALLS = {"glob", "rglob", "iterdir", "scandir", "listdir", "walk"}
 SCOPE_NODES = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def is_docs_only(paths: list[str]) -> bool:
-    """바뀐 파일이 하나 이상이고 모두 docs/ 아래 .md 면 True."""
+    """바뀐 파일이 하나 이상이고 모두 문서면 True(CI 의 문서 판정과 같은 잣대)."""
     cleaned = [p.strip().replace("\\", "/") for p in paths if p.strip()]
-    return bool(cleaned) and all(DOC_PATH.match(p) for p in cleaned)
+    return bool(cleaned) and all(is_doc_path(p) for p in cleaned)
 
 
 def is_doc_path(path: str) -> bool:
-    """문서로 보는 파일 — .md 이거나 docs/ 아래(시안 html 따위)."""
-    return path.endswith(".md") or path.startswith("docs/")
+    """문서로 보는 파일 — .md 이거나 docs/ 아래(시안 html 따위). 앱이 읽는 목록은 뺀다."""
+    return path.endswith(".md") or (path.startswith("docs/") and not APP_LISTS.match(path))
 
 
 def doc_needles(path: str) -> list[str]:

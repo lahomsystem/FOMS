@@ -1,6 +1,6 @@
 """가벼운 푸시 전 시험 — tools/harness/smoke_select.py 의 고르기 규칙.
 
-설계서: docs/specs/2026-12-22-push-faster_SPEC.md §2.2(처음 것은 2026-12-09-push-queue-lean-smoke_SPEC.md §2).
+설계서: docs/specs/2026-12-23-push-faster-2_SPEC.md §3.1(앞선 것은 2026-12-22-push-faster_SPEC.md §2.2).
 임시 저장소(파일 몇 개)에 주입해서 규칙마다 하나씩 본다. 이름이 바로 안 나올 때 찾아가는 규칙은 test_smoke_reach.py.
 """
 from __future__ import annotations
@@ -62,15 +62,16 @@ def test_nothing_changed_runs_only_the_always_set(tmp_path):
 
 @pytest.mark.parametrize("path", [
     "models.py", "app.py", "run.py", "db.py", "pyproject.toml", "uv.lock", "pytest.ini",
-    "setup.cfg", "tests/conftest.py", "foms/platform/app_factory.py", "foms/platform/brand_new_hook.py",
+    "setup.cfg", "tests/conftest.py", "foms/platform/__init__.py", "foms/platform/app_factory.py", "foms/platform/http.py",
 ])
 def test_a_file_every_screen_touches_runs_every_app_test(tmp_path, path):
-    """시험 전부 — 다만 하네스 시험과 시안 비교 도구 시험은 그 하네스 · 도구가 바뀌었을 때만."""
+    """시험 전부 — 다만 하네스 시험은 시험을 돌리는 바탕이, 시안 비교 도구 시험은 그 도구가 바뀌었을 때만."""
     res = pick(tmp_path, ["foms/services/orders/order_calc.py", path], TOOL_TREE)
     app_tests = {p for p in {**BASE_TREE, **TOOL_TREE} if "/test_" in p and not p.startswith("tests/harness/")}
     assert not res["full"] and app_tests - {"tests/visual/test_tool.py"} <= set(res["tests"])
     assert "tests/visual/test_tool.py" not in res["tests"]
-    assert ("tests/harness/test_h.py" in res["tests"]) == sel.touches_harness([path])
+    whole = {"requirements.txt", "pyproject.toml", "pytest.ini", "setup.cfg", "tests/conftest.py"}
+    assert ("tests/harness/test_h.py" in res["tests"]) == (path in whole)
     assert any(line.startswith("모든 화면에 닿는 파일이 바뀌어") and path in line for line in res["notes"])
 
 
@@ -87,7 +88,7 @@ def test_other_files_do_not_run_every_app_test(tmp_path, path):
 
 def test_many_changed_files_are_looked_up_one_by_one(tmp_path):
     """예전에는 바뀐 파일이 60개를 넘거나 고른 양이 60% 를 넘으면 전체로 돌았다."""
-    names = [f"mod{i}" for i in range(80)]
+    names = [f"mod_{i}" for i in range(80)]
     extra = {f"foms/x/{n}.py": "" for n in names}
     test = {"tests/domains/test_many.py": "\n".join(f"import {n}" for n in names)}
     res = pick(tmp_path, list(extra), {**extra, **test}, durations={"tests/domains/test_many.py": 1000.0})
@@ -158,25 +159,55 @@ def test_repo_guard_tag_counts_only_as_its_own_comment_line(tmp_path):
     assert "tests/harness/test_quotes_tag.py" not in res["tests"]
 
 
-@pytest.mark.parametrize("path", [
-    ".claude/hooks/order_hook.py", "tools/harness/deploy_push.py", "tests/harness/test_h.py",
-    "scripts/ops/pre_push_smoke.ps1", "docs/harness/policy/DECISIONS.md", "CLAUDE.md", "AGENTS.md", ".mcp.json",
+RELATED_TREE = {
+    **HARNESS_TREE,
+    "tools/harness/tidy_up.py": "X = 1\n",
+    "tests/harness/test_tidy_up_folders.py": "import other_name\n",
+    "tests/harness/test_calls_tidy.py": "import tidy_up\n",
+    ".claude/hooks/order-hook.py": "",
+    "tests/harness/test_order_hook.py": "def test_o(): pass\n",
+    "scripts/ops/ship_it.ps1": "python tools/harness/only_here.py\n",
+    "tools/harness/only_here.py": "",
+    "tests/harness/test_ship.py": "p = 'scripts/ops/ship_it.ps1'\n",
+    "tests/harness/test_reads_rules.py": "p = 'AGENTS.md'\n",
+    "tests/domains/test_calls_tidy.py": "p = 'tools/harness/tidy_up.py'\n",
+}
+
+
+@pytest.mark.parametrize("path, related", [
+    ("tools/harness/tidy_up.py", {"tests/harness/test_tidy_up_folders.py", "tests/harness/test_calls_tidy.py", "tests/domains/test_calls_tidy.py"}),
+    (".claude/hooks/order-hook.py", {"tests/harness/test_order_hook.py"}),
+    ("tests/harness/test_h.py", {"tests/harness/test_h.py"}),
+    ("scripts/ops/ship_it.ps1", {"tests/harness/test_ship.py"}),
+    ("tools/harness/only_here.py", {"tests/harness/test_ship.py"}),  # 부르는 자리가 ps1 하나뿐인 도구
 ])
-def test_harness_paths_trigger_every_harness_test(path):
-    assert sel.touches_harness(["foms/services/orders/order_calc.py", path])
+def test_a_harness_file_runs_only_its_related_harness_tests(tmp_path, path, related):
+    """이름이 나오는 시험 · 이름이 짝인 시험 · 그것을 부르는 파일의 시험. 나머지 하네스 시험은 CI 몫이다."""
+    tests = set(pick(tmp_path, [path], RELATED_TREE)["tests"])
+    assert tests == ALWAYS | {"tests/harness/test_guard.py"} | related
 
 
-@pytest.mark.parametrize("path", ["foms/services/orders/order_calc.py", "docs/AI_STATUS.md", "static/js/a.js",
-                                  "tests/domains/test_orders.py", "docs/specs/x_SPEC.md", "tools/ops/check.py"])
-def test_app_paths_do_not_trigger_harness_tests(path):
-    assert not sel.touches_harness([path])
+def test_a_harness_doc_runs_the_harness_tests_that_name_it(tmp_path):
+    assert set(pick(tmp_path, ["AGENTS.md"], RELATED_TREE)["tests"]) == {"tests/harness/test_reads_rules.py"}
 
 
-def test_harness_push_runs_every_harness_test(tmp_path):
-    res = pick(tmp_path, ["foms/services/orders/order_calc.py", "tests/harness/test_h.py"], HARNESS_TREE)
-    assert not res["full"], res["reason"]
-    for t in ("tests/harness/test_h.py", "tests/harness/test_guard.py", "tests/harness/test_tool_scan.py"):
-        assert t in res["tests"]
+def test_the_harness_conftest_runs_every_harness_test(tmp_path):
+    tree = {**RELATED_TREE, "tests/harness/conftest.py": "import harness_kit\n", "tests/harness/harness_kit.py": ""}
+    every = {p for p in {**BASE_TREE, **tree} if p.startswith("tests/harness/test_")}
+    for path in ("tests/harness/conftest.py", "tests/harness/harness_kit.py"):
+        tests = set(pick(tmp_path, [path], tree)["tests"])
+        assert every <= tests and "tests/domains/test_other.py" not in tests, path
+
+
+@pytest.mark.parametrize("line, found", [
+    ("from foms.services.orders import order_calc", True),
+    ("p = 'foms/services/orders/order_calc.py'", True),
+    ("order_calc = 1", False),
+])
+def test_an_app_source_picks_a_harness_test_only_by_its_full_name(tmp_path, line, found):
+    dotted = {"tests/harness/test_names_app.py": f"{line}\nimport foms.services.orders.order_calc\n" if line.startswith("from") else f"{line}\n"}
+    res = pick(tmp_path, ["foms/services/orders/order_calc.py"], dotted)
+    assert ("tests/harness/test_names_app.py" in res["tests"]) is found
 
 
 def test_real_repo_app_push_keeps_the_ratchet_and_status_budget_guards():
@@ -313,6 +344,7 @@ def test_changed_paths_merges_commits_dirty_and_untracked(tmp_path):
     (tmp_path / "d.py").write_text("1\n", encoding="utf-8")  # 새 파일
     (tmp_path / "b.py").unlink()  # 지운 파일도 바뀐 파일이다
     assert sel.changed_paths("origin/deploy", tmp_path) == ["a.py", "b.py", "c.py", "d.py"]
+    assert sel.changed_paths("origin/deploy", tmp_path, committed_only=True) == ["c.py"]
 
 
 # --- 출력 규약 ------------------------------------------------------------------------------
@@ -324,12 +356,30 @@ def test_cli_protocol_selected_paths_are_plain_lines(capsys):
     assert "tests/harness/test_test_run_speed.py" in lines
 
 
-def test_the_real_repo_harness_push_picks_harness_and_performance_dirs():
+def test_the_real_repo_harness_push_picks_only_what_is_related():
     res = sel.select(["tools/harness/smoke_docs_only.py"], ROOT)
     assert not res["full"], res["reason"]
-    for d in ("tests/harness/", "tests/performance/"):
-        every = {p.relative_to(ROOT).as_posix() for p in (ROOT / d.rstrip("/")).rglob("test_*.py")}
-        assert every <= set(res["tests"]), d
+    tests = set(res["tests"])
+    assert set(sel.TestPool(ROOT).under("tests/performance/")) <= tests
+    assert "tests/harness/test_test_run_speed.py" in tests and "tests/harness/test_session_worktree.py" not in tests
+
+
+def test_a_long_run_asks_to_stop_at_the_first_failure(tmp_path):
+    changed = ["foms/services/orders/order_calc.py"]
+    short, long = (pick(tmp_path, changed, durations={"tests/domains/test_orders.py": s}) for s in (10.0, 500.0))
+    assert not any("--maxfail=1" in line for line in sel.summary_lines(short))
+    assert any(line.startswith("# --maxfail=1") for line in sel.summary_lines(long))
+
+
+@pytest.mark.parametrize("changed, docs_only", [(["docs/a.md", "CLAUDE.md"], True), (["docs/a.md", "x.py"], False), (None, False)])
+def test_rule_first_on_a_docs_only_push_keeps_only_the_doc_rules(monkeypatch, capsys, changed, docs_only):
+    """git 이 실패하면(None) 문서만 바뀐 것으로 보지 않는다."""
+    monkeypatch.setattr(sel, "changed_paths", lambda *a, **k: changed)
+    assert sel.main(["--rule-first"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert any(line.startswith("# docs-only") for line in lines) is docs_only
+    assert "tests/harness/test_hook_log_hygiene.py" in lines  # AI_STATUS 글자 수
+    assert ("tests/harness/test_function_length_ratchet.py" in lines) is not docs_only
 
 
 # --- 정적 파일 · 템플릿 · 한글 경로 -----------------------------------------------------------

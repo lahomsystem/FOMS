@@ -33,6 +33,8 @@
 
 ### 2.2 ② 전체 시험은 모든 화면에 닿는 파일일 때만
 
+> 2026-12-23 에 바뀌었다: `requirements-dev.txt` 와 `foms/platform` 의 표 파일은 전체를 부르지 않고, 하네스를 고치면 관계있는 시험만 돌며, 한 낱말 이름은 폴더 경로나 `이름.py` 가 나와야 친다. 지금 규칙은 `docs/specs/2026-12-23-push-faster-2_SPEC.md` §3.1 이다.
+
 전체를 돌리는 파일: 루트 `models.py` · `app.py` · `run.py` · `db.py`, `requirements*.txt`, `pytest.ini` · `pyproject.toml` · `setup.cfg`, `tests/conftest.py`, `foms/platform/`(단 `blueprints.py` · `base_url.py` · `db_lock_timeout.py` 는 뺀다). 한 달에 커밋 70번쯤, 하루 두 번 남짓이다. 이때도 시안 비교 도구 시험과 표지 없는 하네스 시험은 그 도구 · 하네스가 바뀌었을 때만 돌린다.
 
 나머지는 모두 바뀐 파일에 닿는 시험만 돌린다. 바뀐 파일 수(60개) · 고른 양(60%) · 명령 줄 길이(30,000자)로 되돌아가던 규칙은 없앤다. 목록은 임시 파일로 넘긴다(`tools/harness/pytest_from_list.py`).

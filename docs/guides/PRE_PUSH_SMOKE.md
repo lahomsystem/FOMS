@@ -6,15 +6,17 @@
 
 `deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 가벼운 smoke → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되면 두 번까지 다시). 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`.
 
-가벼운 smoke 는 이 순서로 돈다. 설계서 `docs/specs/2026-12-22-push-faster_SPEC.md`(앞선 것 `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`), 결정 `docs/harness/policy/DECISIONS.md` 2026-12-22.
+가벼운 smoke 는 이 순서로 돈다. 설계서 `docs/specs/2026-12-23-push-faster-2_SPEC.md`(앞선 것 `docs/specs/2026-12-22-push-faster_SPEC.md` · `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`), 결정 `docs/harness/policy/DECISIONS.md` 2026-12-22.
 
 1. **규칙 검사** — 파일 · 함수 길이, 상태 문서 4,000자, 불러오기 규칙. 앱을 켜지 않아 15초쯤이면 끝나고, 걸리면 그 자리에서 멈춘다. 머리에 `# smoke-select: rule-first` 를 단 시험이 여기에 든다.
-2. **앱 켜기 · 디자인 lint · ruff** — 하나라도 걸리면 시험으로 넘어가지 않고 멈춘다.
-3. **바뀐 파일에 닿는 시험** — `tools/harness/smoke_select.py` 가 고른다. 파일 이름이나 화면 주소가 나오는 시험을 먼저 찾고, 하나도 없으면 그 파일을 쓰는 소스를 따라 올라가 찾는다. 성능 시험과 저장소 전체를 훑는 시험은 늘 돈다. 끝내 닿는 시험을 못 찾은 파일은 이름을 알려 준다.
+2. **앱 켜기 · 디자인 lint · ruff** — 하나라도 걸리면 시험으로 넘어가지 않고 멈춘다. 이 PC 에 깔린 ruff 가 `pyproject.toml` 의 판과 달라도 멈춘다. 문서만 고친 푸시는 앱 켜기와 ruff 를 건너뛴다.
+3. **바뀐 파일에 닿는 시험** — `tools/harness/smoke_select.py` 가 고른다. 파일 이름이나 화면 주소가 나오는 시험을 먼저 찾고, 하나도 없으면 그 파일을 쓰는 소스를 따라 올라가 찾는다. 성능 시험과 저장소 전체를 훑는 시험(훑는 도구를 불러 쓰는 것도)은 늘 돈다. 끝내 닿는 시험을 못 찾은 파일은 이름을 알려 준다.
 
-앱 시험을 전부 도는 것은 모든 화면에 닿는 파일(models.py · app.py · db.py · run.py · requirements · pytest 설정 · tests/conftest.py · foms/platform)이 바뀌었을 때뿐이다. 하네스 시험은 하네스를, 시안 비교 도구 시험은 `tools/qa` 를 고쳤을 때만 돈다. `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.**
+앱 시험을 전부 도는 것은 모든 화면에 닿는 파일(models.py · app.py · db.py · run.py · pyproject.toml · uv.lock · pytest 설정 · tests/conftest.py · foms/platform 의 `__init__.py` · `app_factory.py` · `http.py`)이 바뀌었을 때뿐이다. 하네스를 고치면 그 파일과 관계있는 하네스 시험만 돈다. 하네스 시험 전부는 pyproject.toml · uv.lock · pytest 설정 · 공용 conftest 가 바뀌었을 때만 돈다. 시안 비교 도구 시험은 `tools/qa` 를 고쳤을 때만 돈다. 3분 넘게 걸릴 묶음은 하나가 깨지면 거기서 멈춘다(`--maxfail=1`). `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.**
 
 같은 PC 에서 큰 시험은 한 번에 하나만 돈다(`tests/_big_run_lock.py`). 푸시 시험은 창에서 따로 돌린 시험보다 먼저 가고, 고른 파일이 8개 이하면 줄을 서지 않는다.
+
+`deploy_push.py` 는 커밋한 변경만 보고 시험을 고른다. 손으로 돌린 smoke 는 커밋 안 한 것도 본다. 자기 커밋만 올리는 `push_own_session_commits.py` 도 올리기 전에 규칙 검사와 ruff 를 돌린다(30초쯤).
 
 deploy CI 는 커밋마다 끝까지 돈다. perf-gate 가 취소되면 `ci_watch` 가 같은 가지 뒤 커밋의 perf-gate 로 대신 본다.
 

@@ -18,7 +18,7 @@
 
 ## Git (절대 규칙 — 코드 가드가 함께 강제)
 - 기본 push 대상은 `deploy`. **production push 는 사용자가 명시 요청할 때만.** "deploy 푸쉬" 는 절대 production 을 포함하지 않는다. 예외 하나: 사용자 말 맨 앞이나 맨 끝에 `핫픽스` 또는 `hotfix` 가 있으면(글 가운데는 아님. 맨 끝의 `hotfix 해` · `hotfix로 하자` 처럼 짧은 말이 붙은 것도 핫픽스다. `hotfix 하지 마` 처럼 말리는 글과 묻는 글은 아니다) 그 수정의 운영 승격 요청을 겸한다(절차 `docs/guides/LONG_TASK_PROMPTS.md` ⑤, 2026-12-06 · 12-22 · 12-23 넓힘).
-- production 승격 = 이 세션이 만든 커밋만 cherry-pick + PR(`python tools/harness/promote_own_to_production.py --session-id <id>`). deploy 전체 merge 는 "전체 푸쉬" 명시 시에만. cherry-pick 충돌 = 타 세션 의존 신호, 임의 해결 금지.
+- production 승격 = 이 세션이 만든 커밋만 cherry-pick + PR(`python tools/harness/promote_own_to_production.py --session-id <id>`). 승격을 요청받은 일이면 deploy 푸시 바로 뒤에 PR 도 열어 두 CI 를 함께 돌리고, 둘 다 초록이고 스테이징에서 확인한 뒤에만 병합한다. deploy 전체 merge 는 "전체 푸쉬" 명시 시에만. cherry-pick 충돌 = 타 세션 의존 신호, 임의 해결 금지.
 - deploy 는 `python tools/harness/deploy_push.py` 로 올린다(가벼운 smoke · 줄 서기 · 거절 시 재시도 · exit 0 이 완료 조건; `-Full`/`FOMS_SMOKE_FULL=1` 은 옛 전체, 전체 확인은 CI, 승격 가지는 PR CI 몫). push 뒤 CI green 까지가 완료(훅이 안내). 세션 격리 훅이 ask 하면 "전체 포함" 승인 또는 자기 몫만(`push_own_session_commits.py`).
 - 절차 전문·헬퍼·워크트리 함정: `AGENTS.md` §브랜치·푸시.
 

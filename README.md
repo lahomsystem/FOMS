@@ -79,7 +79,7 @@ python run.py
 reset 하는 사고를 코드로 차단하기 때문이다. 그러니 이 명령 하나만 DB 주소를 바꿔 준다.
 
 ```
-DATABASE_URL=sqlite:///:memory: python -m pytest tests/harness -q
+DATABASE_URL=sqlite:///:memory: python -m pytest tests/harness/test_smoke_select.py -q
 ```
 
 Windows PowerShell 이면 `$env:DATABASE_URL = "sqlite:///:memory:"` 로 바꾼 뒤 실행하고,

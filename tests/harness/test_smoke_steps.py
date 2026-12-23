@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -42,15 +43,19 @@ else:
 """
 
 
-def smoke(repo: Path, picked: list[str], rule_ok: bool = True, app: str = "", page_ok: bool = True) -> tuple[int, list[str], str]:
+def smoke(repo: Path, picked: list[str], rule_ok: bool = True, app: str = "", page_ok: bool = True,
+          docs_only: bool = False, stop_at_first: bool = False, dev: str = "") -> tuple[int, list[str], str]:
     """picked 를 고르는 임시 저장소에서 스크립트를 돌린다 → (종료 코드, 지나간 단계, 화면 글)."""
     files = {
         "app.py": LOG + f"\nlog('앱')\n{app}",
         RULE: LOG + f"\ndef test_rule():\n    log('규칙')\n    assert {rule_ok}\n",
         "tools/ops/build_frontend.py": LOG + "\nlog('빌드')\n",
-        "tools/harness/smoke_select.py": PICKER % (RULE, "\n".join(picked)),
+        "tools/harness/smoke_select.py": PICKER % (
+            ("# docs-only 문서만\n" if docs_only else "") + RULE, "\n".join(["# --maxfail=1 오래 돈다"] * stop_at_first + picked)),
         **{p: PAGE % page_ok for p in picked if p != RULE},
     }
+    if dev:
+        files["pyproject.toml"] = f'[dependency-groups]\ndev = [\n    "{dev}",  # 주석\n]\n'
     for rel, text in files.items():
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text(text, encoding="utf-8")
@@ -100,3 +105,29 @@ def test_only_rule_tests_left_means_nothing_more_to_run(tmp_path):
     code, steps, out = smoke(tmp_path, [RULE])
     assert (code, steps) == (0, ["규칙", "앱", "빌드", "고르기"]), out
     assert "더 돌릴 시험이 없다" in out
+
+
+def test_a_documents_only_push_skips_the_app_and_ruff(tmp_path):
+    """문서만 바뀌었으면 앱을 켜지 않고 ruff 도 돌지 않는다 — 앱이 깨져 있어도, ruff 판이 달라도 여기서는 모른다."""
+    code, steps, out = smoke(tmp_path, ["tests/test_page.py"], app="raise SystemExit(3)\n", docs_only=True, dev="ruff==0.0.1")
+    assert (code, steps) == (0, ["규칙", "빌드", "고르기", "시험 혼자 푸시=1"]), out
+    assert "앱 켜 보기와 ruff 는 건너뛴다" in out and "All checks passed" not in out
+
+
+@pytest.mark.parametrize("stop, ran", [(True, 1), (False, 2)])
+def test_a_long_run_stops_at_the_first_failure(tmp_path, stop, ran):
+    code, steps, out = smoke(tmp_path, ["tests/test_page.py", "tests/test_page2.py"], page_ok=False, stop_at_first=stop)
+    assert code == 1 and len([s for s in steps if s.startswith("시험")]) == ran, out
+
+
+def test_a_different_ruff_stops_the_push(tmp_path):
+    code, steps, out = smoke(tmp_path, ["tests/test_page.py"], dev="ruff==0.0.1")
+    assert (code, steps) == (1, ["규칙", "앱", "빌드"]), out
+    assert "pyproject.toml(ruff==0.0.1" in out
+
+
+def test_the_pinned_ruff_passes(tmp_path):
+    dev = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["dependency-groups"]["dev"]
+    pin = next(name for name in dev if name.startswith("ruff=="))
+    code, _, out = smoke(tmp_path, ["tests/test_page.py"], dev=pin)
+    assert code == 0, out

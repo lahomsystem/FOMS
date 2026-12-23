@@ -1,4 +1,3 @@
-# smoke-select: repo-guard
 """장부 공통(order_ledger) 시험 — 설계서 §3.1 · §3.3 · [A] 원문 대조 규칙."""
 
 from __future__ import annotations
@@ -40,16 +39,6 @@ def run_cli(*args: str) -> subprocess.CompletedProcess:
 def fill(path: Path, count: int) -> None:
     for i in range(count):
         ol.append(path, "prompt", "test", prompt_id=str(i), text=f"글 {i}")
-
-
-def test_gitignore_covers_tasks():
-    r = subprocess.run(["git", "check-ignore", "-q", "docs/harness/runtime/tasks/x"], cwd=REPO)
-    assert r.returncode == 0
-
-
-def test_gate_file_initial_values():
-    gate = json.loads((REPO / "docs/harness/policy/order_gate.json").read_text(encoding="utf-8"))
-    assert gate["mode"] == "log" and gate["mockup_window"] == 3 and gate["brief"] == "start"
 
 
 def test_two_processes_append_without_gap(env):

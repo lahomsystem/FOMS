@@ -1,4 +1,3 @@
-# smoke-select: repo-guard
 """Claude 의 명령 뒤 훅이 git 훅과 나눠 적는 몫 — `post-commit` 이 못 적은 커밋을 메운다(설계서 2026-12-22 2.2절).
 
 git 이 `post-commit` 을 부르지 않는 일(부딪히지 않은 merge · `cherry-pick --ff`)과 훅이 적지 못한 커밋을 적고,
