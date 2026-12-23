@@ -317,7 +317,7 @@ def test_photos_follow_replaced_drawing(client):
     with patch.object(ip, "successor_idents", return_value=moved):
         assert [p["id"] for p in ip.views_by_key(sd, rows)["new.png"]] == [kept]
         groups = ip.drawing_groups(sd, rows)
-        assert [(g["no"], g["of"], g["by"]) for g in groups] == [(1, 2, "검수담당")]
+        assert [(g["label"], g["by"]) for g in groups] == [("도면 1/2", "검수담당")]
         assert ip.drawing_groups(sd, rows, hidden_keys=["new.png"]) == []
     with patch.object(ip, "successor_idents", return_value={}):
         assert ip.views_by_key(sd, rows) == {}  # 품목이 취소돼 빠진 도면
