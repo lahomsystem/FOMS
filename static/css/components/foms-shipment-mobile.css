@@ -102,19 +102,6 @@
   font-weight: 700;
 }
 
-.erp-shipment-mobile-controls__check {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: var(--foms-text-primary);
-  font-size: calc(14px * var(--foms-fs, 1));
-}
-
-.erp-shipment-mobile-controls__check input {
-  width: 18px;
-  height: 18px;
-}
-
 .erp-shipment-mobile-controls__actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

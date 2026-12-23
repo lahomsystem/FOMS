@@ -1,9 +1,9 @@
 """ERP 주문 화면 알림톡 발송 흔적 — 모바일 가시성 + 단독 공유 흔적 계약 (2026-09-23).
 
 사용자 제보(2026-09-23): 모바일 주문 편집 화면에서 알림톡을 보냈는지 확인할 길이 없었다.
-원인은 다섯 갈래였고 각각을 여기서 고정한다.
+원인은 다섯 갈래였다. A(미발송 칩이 있으면 폰 흔적 줄을 통째로 감춤)는 그 줄을 쓰는 화면이 없어져
+2026-12-23 에 규칙과 시험을 함께 지웠고, 나머지 넷을 여기서 고정한다.
 
-A. 미발송 칩이 있으면 흔적 줄을 **통째로** 감춰서 같은 줄의 공유 링크 칩까지 사라졌다.
 B. 칩을 감춘 뒤 이력 패널로 가는 길이 없었다(CSS 주석이 말한 '시트의 발송 이력'이 없었다).
 C. 발송 진행·실패·완료 문구를 PC 전용 상태 줄에만 써서 모바일에서는 조용히 사라졌다.
 D. 저장 직후 화면 사본이 폼 수집본으로 바뀌며 발송 이력 키가 빠져 칩이 '아직 안 보냄'으로 되돌아갔다.
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import pathlib
-import re
 import shutil
 import subprocess
 import tempfile
@@ -63,23 +62,6 @@ function makeEl(tag) {
     return el;
 }
 """
-
-
-# --- A. 모바일 흔적 줄: 미발송 칩만 감춘다 --------------------------------------------
-
-
-def test_mobile_css_hides_only_none_chip_not_whole_row() -> None:
-    """미발송 칩이 있다고 줄째 감추면 같은 줄의 공유 칩이 함께 사라진다."""
-    css = _read("static/css/orders/erp-alimtalk-trace.css")
-    # 옛 규칙(줄째 감춤)은 없어야 한다.
-    assert ".erp-alimtalk-trace-slot--mobile:has(> .erp-alimtalk-trace--none) {" not in css
-    # 미발송 칩 자신만 감춘다.
-    assert re.search(
-        r"\.erp-alimtalk-trace-slot--mobile > \.erp-alimtalk-trace--none \{\s*display: none;", css)
-    # 줄은 '미발송 말고 다른 칩이 하나도 없을 때'만 감춘다(공유 칩이 있으면 남는다).
-    assert re.search(
-        r"\.erp-alimtalk-trace-slot--mobile:not\(:has\(> :not\(\.erp-alimtalk-trace--none\)\)\) "
-        r"\{\s*display: none;", css)
 
 
 # --- B. 모바일 시트에서 발송 이력 열기 --------------------------------------------------

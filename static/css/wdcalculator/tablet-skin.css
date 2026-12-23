@@ -364,16 +364,6 @@ html.wdc-tablet-pending .wdcalculator-container {
     font-variant-numeric: tabular-nums;
     color: var(--wdc2-ink);
   }
-  body.wdc-tablet-v2 .wdc2-win-empty {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    height: 44px;
-    padding: 0 12px;
-    color: #C6C2B8;
-    font-size: calc(16px * var(--foms-fs, 1));
-    font-weight: 700;
-  }
   /* 단가 — read-only 계산 미러(그린 틴트, 만질 수 없는 값). */
   body.wdc-tablet-v2 .wdc2-price {
     height: 44px;

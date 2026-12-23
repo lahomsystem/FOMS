@@ -50,17 +50,18 @@ def test_the_exam_reads_each_case_on_the_day_it_was_asked(world):  # noqa: F811
     from foms.services.ai_staff import evals_run
     from foms.services.cs_agent.state import KST
 
+    now = datetime.datetime.now(KST)
     turn_id = ev._turn(1, "합성 질문 같음", held_out=True, reply=ev.STAFF)
     ev._settings(past=1, risk=0)
-    (case,) = evals.build_eval_set(ev.db_session, ev.NOW).past
+    (case,) = evals.build_eval_set(ev.db_session, now).past
     assert case.turn_id == turn_id and case.asked_at is not None and case.asked_at.tzinfo is None
-    run = SimpleNamespace(now=lambda: ev.NOW)
+    run = SimpleNamespace(now=lambda: now)
     asked = evals_run._asked(run, case)
     assert asked.tzinfo is not None and asked.astimezone(KST) == asked
-    # 차례가 생긴 때(약 한 시간 전) — 지금이 아니다. 전체 검사는 오래 돌아 모듈을 읽은 때(NOW)와 차례를 만든 때가 벌어진다
-    assert 1800 < (ev.NOW - asked).total_seconds() < 5400
+    # 차례가 생긴 때(한 시간 전) — 지금이 아니다
+    assert 3500 < (now - asked).total_seconds() < 3700
     old = evals.EvalCase(turn_id=9, kind=evals.SET_PAST, brand="LAHOM", chat_id="c", question="q",
                          asked_at=datetime.datetime(2026, 11, 30, 15, 30))
     assert evals_run._asked(run, old).date() == datetime.date(2026, 12, 1)  # UTC 15:30 = KST 다음 날 00:30
     assert evals_run._asked(run, evals.EvalCase(turn_id=9, kind=evals.SET_PAST, brand="LAHOM", chat_id="c",
-                                                question="q")) == ev.NOW
+                                                question="q")) == now

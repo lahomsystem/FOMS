@@ -230,7 +230,7 @@ def test_2차_실측_원래_48_52_칸은_max_로_지킨다() -> None:
         assert f"min-height: {TAP}" in _decl(m, pre + "." + sel), sel
     assert f"min-height: max(48px, {TAP})" in _decl(m, pre + ".foms-tmf__finput")
     assert f"min-height: max(var(--foms-touch-target-min, 32px), {TAP})" in _decl(m, pre + ".foms-tablet-measure-chip")
-    for sel in ("foms-tmf__input", "foms-tablet-measure-context__btn", "foms-tablet-measure-actions__btn"):
+    for sel in ("foms-tablet-measure-context__btn", "foms-tablet-measure-actions__btn"):
         assert f"min-height: max(52px, {TAP})" in _decl(m, pre + "." + sel), sel
     assert f"height: max(52px, {TAP})" in _decl(m, pre + ".foms-tmf__num")
 
@@ -323,12 +323,12 @@ def test_2차_이웃_띄움_넓히기는_100퍼센트_미만에서만() -> None:
 def test_2차_바뀐_파일_핀은_20261122w() -> None:
     bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
     # 랜드스케이프 · 완료 · AS 대조 셋은 3차가, 실측은 4차가 다시 올렸다(아래 3 · 4차 핀 시험) — 나머지 셋은 2차 핀 그대로.
-    assert '@import url("../components/foms-tablet-side-sheet.css?v=20261122w")' in bundle
+    assert '@import url("../components/foms-tablet-side-sheet.css?v=20261223a")' in bundle
     # 도면 갤러리는 12-19 '도면팀 태블릿 = PC 화면'(설계서 §12)으로 다시 올렸다.
     assert '@import url("foms-tablet-drawing-gallery.css?v=20261219a")' in bundle
     # 시공 작업 모드는 12-17 '협력사 희망' 알약으로 다시 올렸다.
     assert '@import url("foms-tablet-construction.css?v=20261217a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261221p" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
+    assert "foms-tablet-bundle.css') }}?v=20261223a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
     cons = (ROOT / "templates/construction/partials/styles.html").read_text(encoding="utf-8")
     # 출고 열 · 하루치 출고표 시트는 4차가 다시 올렸다(아래 4차 핀 시험).
@@ -393,10 +393,10 @@ def test_3차_바뀐_파일_핀은_20261123a() -> None:
     bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
     assert '@import url("foms-tablet-as-compare.css?v=20261123a")' in bundle
     # 랜드스케이프는 12-19 '도면팀 태블릿 = PC 화면'(설계서 §12)으로 다시 올렸다.
-    assert '@import url("foms-tablet-landscape.css?v=20261219a")' in bundle
+    assert '@import url("foms-tablet-landscape.css?v=20261223a")' in bundle
     # 완료 그리드는 12-16 에 시공팀 사진 보기로 한 번 더 바뀌었다(test_completion_installer_no_amounts).
     assert '@import url("foms-tablet-completion-grid.css?v=20261216a")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261221p" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
+    assert "foms-tablet-bundle.css') }}?v=20261223a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
 
 
 # ── 4차 ────────────────────────────────────────────────────────────────────────────────────
@@ -444,15 +444,15 @@ def test_4차_실측_네이버_발송처리_띠_머리와_작은_단추() -> Non
 
 def test_4차_바뀐_파일_핀은_20261123b() -> None:
     bundle = (ROOT / "static/css/foundation/foms-tablet-bundle.css").read_text(encoding="utf-8")
-    assert '@import url("foms-tablet-measurement.css?v=20261123b")' in bundle
-    assert "foms-tablet-bundle.css') }}?v=20261221p" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
+    assert '@import url("foms-tablet-measurement.css?v=20261223a")' in bundle
+    assert "foms-tablet-bundle.css') }}?v=20261223a" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
     # 하루치 출고표 CSS 는 12-04 제품별 시공자 품목 줄 펼침으로 한 번 더 올랐다(test_shipment_item_workers_screens.py).
     assert "tablet-day-sheet.css') }}?v=20261211a" in ship
     # 출고 열 CSS 는 12-01 날짜 단추 "10 · AS 3"(답 116)으로 한 번 더 올랐다(test_shipment_date_button_as_count_1201.py).
     assert "shipment-dashboard-columns.css') }}?v=20261201s" in ship
     # dashboard-table-extras.css 는 12-08 AS 내용 창, 12-15 AS 내용 창 입력 칸 고정, 12-18 알림 짚은 줄 옅은 테두리로 올랐다(test_shipment_as_note_and_map.py · test_shipment_focus_order.py).
-    assert "dashboard-table-extras.css') }}?v=20261219b" in ship
+    assert "dashboard-table-extras.css') }}?v=20261223a" in ship
 
 
 def test_파트_맡기_P1_새_누름_칸은_보이는_44_이웃_틈_8_지금_칸은_그대로() -> None:

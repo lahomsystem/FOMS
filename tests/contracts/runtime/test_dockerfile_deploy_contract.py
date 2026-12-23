@@ -5,25 +5,20 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_dockerfile_pip_install_is_resilient_to_slow_package_downloads() -> None:
-    """Production Docker builds should tolerate transient PyPI read stalls."""
+def test_dockerfile_installs_the_locked_packages_and_tolerates_slow_downloads() -> None:
+    """이미지는 uv.lock 그대로 깔고(개발 도구 빼고), 내려받기가 느려도 여러 번 다시 해 본다."""
     dockerfile = (_REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 
-    assert "PIP_DISABLE_PIP_VERSION_CHECK=1" in dockerfile
-    assert "PIP_DEFAULT_TIMEOUT=120" in dockerfile
-    assert "PIP_RETRIES=10" in dockerfile
-    assert "PIP_NO_CACHE_DIR=1" in dockerfile
-    # pip self-upgrade omitted — Railway builds hit BrokenPipe on pip 25→26 fetch
-    assert "for attempt in 1 2 3 4 5" in dockerfile
-    assert "python -m pip install --timeout 120 --retries 10 setuptools wheel" in dockerfile
-    assert "python -m pip install --timeout 120 --retries 10 -r requirements.txt" in dockerfile
+    assert "RUN uv sync --locked --no-dev" in dockerfile
+    assert "UV_HTTP_TIMEOUT=120" in dockerfile
+    assert "UV_HTTP_RETRIES=10" in dockerfile
 
 
 def test_dockerfile_preserves_railway_runtime_entrypoint_contract() -> None:
-    """The Docker fallback must keep the shared requirements/start.sh contract."""
+    """The Docker image installs from the lock file and starts through start.sh."""
     dockerfile = (_REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 
-    assert "COPY requirements.txt ." in dockerfile
+    assert "COPY pyproject.toml uv.lock ./" in dockerfile
     assert 'CMD ["sh", "start.sh"]' in dockerfile
 
 
@@ -49,6 +44,8 @@ def test_predeploy_sh_has_no_bare_alembic_and_wait_branch_has_no_migration() -> 
     wait_branch = code.split('if [ "$1" = "wait" ]; then', 1)[1].split("\nfi", 1)[0]
     assert "wait_for_schema.py" in wait_branch
     assert "preflight_env.py" in wait_branch
+    # 앱은 스키마가 맞아야 켜진다 — 켜 보기는 반드시 기다린 뒤에 한다.
+    assert wait_branch.index("wait_for_schema.py") < wait_branch.index('start_check.py "$service"')
     assert "run_migrations" not in wait_branch and "alembic" not in wait_branch
     # 인자 없이 불렸는데 worker(USE_RQ_WORKER=1)면 마이그레이션 없이 wait worker 로 돌려야 한다
     # (대시보드 Config Path 가 비어 web 용 railway.toml 을 읽는 worker — 막으면 옛 배포에 묶인다).

@@ -22,8 +22,8 @@
     섹션 **안**이 설계라 그쪽에서는 봉쇄 대상이다.
 
 파서:
-    ``beautifulsoup4``(``requirements.txt:110``) + 표준 ``html.parser``. lxml 은
-    requirements 에 선언돼 있지 않으므로 쓰지 않는다.
+    ``beautifulsoup4`` + 표준 ``html.parser``. lxml 은
+    설치 목록에 선언돼 있지 않으므로 쓰지 않는다.
 """
 
 from __future__ import annotations

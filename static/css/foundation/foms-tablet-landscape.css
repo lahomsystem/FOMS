@@ -938,12 +938,6 @@
   body.erp-mobile-v2-layout .foms-tdash-tile--warning .foms-tdash-tile__value {
     color: var(--foms-color-warning-600, #d97706);
   }
-  body.erp-mobile-v2-layout .foms-tdash-tile--info {
-    border-color: var(--foms-color-info-500, #3b82f6);
-  }
-  body.erp-mobile-v2-layout .foms-tdash-tile--info .foms-tdash-tile__value {
-    color: var(--foms-color-info-600, #2563eb);
-  }
 
   /* --- 목업 01 컬럼 감축: 태블릿 가로 저우선 4열 은닉(연락처·주소·상세·열기).
      "PC 12컬럼 밀도 그대로 이식 = 반대 방향 함정"(목업 경고)의 근본 회피. 인덱스가 아니라

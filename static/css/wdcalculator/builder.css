@@ -9,8 +9,7 @@
 @media (max-width: 991.98px) {
   /* ===== 레거시/리니어 잔재 숨김 ===== */
   body.wd-builder .layout-header,
-  body.wd-builder .layout-global-nav,
-  body.wd-builder .wd-mtotal { display: none !important; }
+  body.wd-builder .layout-global-nav { display: none !important; }
   body.wd-builder {
     background: var(--foms-surface-overlay, #eef0f3);
     padding-top: 0 !important;
@@ -298,7 +297,6 @@
     display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 5px 10px;
     margin: 0 !important; padding: 10px 11px !important; border: 1px solid var(--foms-border-subtle);
     border-radius: 12px; background: var(--foms-color-neutral-50); }
-  body.wd-builder #estimatesListContainer .card[data-estimate-id] .estimate-notes-block,
   body.wd-builder #estimatesListContainer .card[data-estimate-id] hr { display: none !important; }
   body.wd-builder #estimatesListContainer .estimate-header-base,
   body.wd-builder #estimatesListContainer .estimate-header-options {

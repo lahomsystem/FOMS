@@ -17,7 +17,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 ## 하네스 정책 단일 기준
 
 - **앱 import 검증 성공 문자열(표준)**: `APP_OK` — `python -c "import app; print('APP_OK')"` 로 확인한다.
-- **브라우저**: 화면 확인·수동 재현·QA·디자인 검수는 Playwright(`requirements.txt` 의 `pytest-playwright`, 처음이면 `python -m playwright install chromium`)로 직접 띄워 화면을 찍고 읽는다. 서비스 워커가 얽힌 문제는 헤드리스만으로 결론 내지 않는다(`docs/guides/DEPLOY_PRODUCTION_STRESS_TEST.md`).
+- **브라우저**: 화면 확인·수동 재현·QA·디자인 검수는 Playwright(`pyproject.toml` 의 `pytest-playwright`, 처음이면 `python -m playwright install chromium`)로 직접 띄워 화면을 찍고 읽는다. 서비스 워커가 얽힌 문제는 헤드리스만으로 결론 내지 않는다(`docs/guides/DEPLOY_PRODUCTION_STRESS_TEST.md`).
 - **훅 fail-open**: 세션을 막지 않기 위해 예외를 삼키는 방식은 실패가 로그 등으로 남는 경우에만 허용한다. 묵시적 무시(조용한 swallow)는 금지한다.
 - **작업 레벨**: 코어 변경(DB/Auth/API, 배포 인프라, 하네스 인프라 — Hooks/Rules/Agents/검증 흐름)은 아래 공통 실행 프로토콜을 따른다. 단순 UI 변경·타이포는 바로 코딩한다. 코어 변경 게이트는 pre_push_smoke·branch protection 이 코드로 강제한다.
 - **작업 카드(일 지키기)**: 카드는 일 하나 — 일이 끝나면 닫는다(`python tools/harness/task_card_read.py close`). 큰 일 카드가 있으면 보고 글에 `task_card_read.py summary` 요약을 붙인다. 풀어 준 줄(`no-mockup` · `small` · `already`)은 사장님 화면에 그대로 보인다. 정본 `docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md`.
@@ -53,6 +53,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 ## 코딩 규약
 
 - **Python**: 함수 50줄 이하·한 가지 역할. docstring(목적·파라미터·반환값)·타입 힌트 필수(신규 함수). bare except 금지(구체적 예외 명시), 하드코딩 비밀키 절대 금지. API 응답 형식 통일 `{'success': True/False, 'data': ..., 'error': ...}`.
+- **새로 쓴 구역(`foms/areas/<구역>/` · foms 아래 core 폴더 · `frontend/<구역>/` · `templates/<구역>/`)**: `python -X utf8 tools/qa/clean_area.py` 의 기준을 예외 없이 지킨다(CI 가 막는다). 화면 · API 는 `routes.py`, 업무 규칙은 `service.py`, DB 읽기는 `queries.py`, 들어오는 값 검사는 `schemas.py`. 다른 구역은 `service.py` 만 부른다. 설명글은 무엇을 하는지와 왜 그런지만 짧게 쓴다. 날짜 · 정한 사람 · 바뀐 이력은 커밋 메시지에 적는다. 꼭 필요한 예외는 그 줄에 `# noqa: 규칙 — 까닭`.
 - **structured_data(JSONB) 수정 패턴 (필수)**:
   ```python
   import copy

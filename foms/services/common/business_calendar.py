@@ -64,7 +64,7 @@ def _generate_holidays_kr(year: int) -> Set[str]:
         import holidays  # type: ignore
     except Exception as exc:
         raise RuntimeError(
-            "holidays 패키지가 필요합니다. requirements.txt에 포함되어야 합니다."
+            "holidays 패키지가 필요합니다. pyproject.toml에 포함되어야 합니다."
         ) from exc
 
     kr = holidays.country_holidays("KR", years=[year])

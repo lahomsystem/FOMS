@@ -7,9 +7,12 @@ from __future__ import annotations
 
 from collections import Counter
 from decimal import Decimal
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from foms.services.partners.statement_calc import apply_width_minus, line_width, round_half_up
+
+if TYPE_CHECKING:
+    from models import PartnerStatement
 
 
 def _line_id(group: dict[str, Any], line: dict[str, Any]) -> tuple:

@@ -99,14 +99,6 @@ h6 {
     box-shadow: var(--shadow-s);
 }
 
-.glass-panel {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    border-radius: var(--radius-l);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    box-shadow: var(--shadow-m);
-}
-
 /* 4. COMPONENT OVERRIDES (Ready to activate) */
 
 /* Modern Cards */
@@ -308,23 +300,6 @@ h6 {
     }
 }
 
-.animate-fade-in {
-    animation: fadeIn 0.4s var(--ease-out) forwards;
-}
-
-/* Layout Utilities */
-.container-premium {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: var(--space-5);
-}
-
-.grid-dashboard {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--space-4);
-}
-
 /* 직원 화면 점검(2026-11-05) — 검색 줄(form.d-flex: 입력칸 + [검색])에서 입력칸에 밀려 단추 글자가
    '검/색' 두 줄로 꺾였다(수도권 · 수납장). 단추는 줄지 않고, 입력칸이 줄어든다. */
 :where(body:not(.pp-body)) form.d-flex > .btn {
@@ -346,11 +321,6 @@ h6 {
         --space-5: 16px;
         --space-6: 24px;
     }
-    .container-premium { padding: var(--space-3); }
-    .grid-dashboard {
-        grid-template-columns: 1fr;
-        gap: var(--space-3);
-    }
     h1 { font-size: 1.4rem; }
     h2 { font-size: 1.2rem; }
     h3 { font-size: 1.1rem; }
@@ -360,6 +330,5 @@ h6 {
     :root {
         --space-5: 12px;
     }
-    .grid-dashboard { gap: var(--space-2); }
     h1 { font-size: 1.25rem; }
 }

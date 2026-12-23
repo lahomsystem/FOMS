@@ -1,0 +1,99 @@
+# 코드 정리 2차 — 옛 코드와 기술 부채 목록 (2026-12-22)
+
+계획서 `2026-12-22-clean-code-plan.md` 의 부록이다. 옛 코드를 지우는 일을 맡은 세션이 여기서 자기 몫을 찾아 쓴다.
+줄 번호와 줄 수는 커밋 `a6a15e79d` 것이다. ✔ 는 총괄이 코드를 직접 열어 확인한 것이고, 나머지는 조사한 일꾼의 보고다. **✔ 가 없는 것은 지우기 전에 반드시 한 번 더 연다.**
+
+표시의 뜻
+
+- **지워도 됨**: 부르는 곳이 없거나, 어느 설정에서도 닿지 않는다.
+- **조건**: 운영 설정이나 데이터를 먼저 확인해야 한다. 확인 방법을 함께 적었다.
+- **시험 먼저**: 겉보기에는 옛 코드지만 지금 값이 거기서 나온다. 동작을 시험으로 고정한 뒤에 옮긴다.
+- **그대로 둠**: 옛 코드처럼 보여도 살아 있다. 지우면 안 된다.
+
+## 한눈에 보기
+
+겹치는 것을 빼고 어림하면 바로 지울 수 있는 것이 1만 1,000줄, 조건을 확인하면 지울 수 있는 것이 1만 4,000~1만 5,000줄, 시험을 먼저 만들어야 하는 것이 1,482줄이다. 아무 화면에서도 쓰지 않던 CSS 약 3,200줄은 D-1 에서 지웠다.
+제품 코드 전체가 약 64만 5,000줄이므로 모두 합쳐도 4~5%다. **FOMS 가 큰 까닭은 죽은 코드가 아니라 살아 있는 코드가 엉켜 있어서다.** 지우는 일은 먼저 하되, 그것만으로 깨끗해지지는 않는다.
+
+## 1. 켜고 끄는 스위치 (57개)
+
+운영의 실제 값은 보지 않았다. 문서에 "운영에서 켰다"고 적힌 것만 근거로 삼았으므로, 지우기 전에 사장님께 운영 값을 확인받는다.
+
+| 판정 | 스위치와 옛 쪽 | 줄 | 지킬 것 |
+|---|---|---|---|
+| 지워도 됨 ✔ | 옛 채널톡 작은 창: `foms/api/channel/channel_wam.py`(모든 주소가 410 을 돌려준다), `foms/services/channel_wam_{service,attachments,read_model,telemetry,view_models}.py`, `channel_quick_actions.py:181-232`, `templates/channel/`, `static/js/channel/`, `static/css/contexts/channel/` | 약 4,750 | `/w/<token>`(`channel_wam.py:368-374`), `wam_error.html`, `cs_draft_wam.py`, `/channel/wam/cs-draft*`, `WamEntryNonce` 는 살아 있다. 함께 고칠 곳: `foms/services/channel/__init__.py:12-32`, `realtime.py:156-181`, `request_limits.py:123`, `foms/platform/blueprints.py:105-107,181-187`, 시험 약 600줄 |
+| 조건 | `FOMS_NAVER_WORKBENCH_ENABLED` 꺼진 쪽: `templates/admin/naver_triage.html` 627, `naver_ingest.html` 377, `foms/web/admin/naver_ingest.py:1482-1516,2107-2134` | 약 1,150 | 스위치 자체는 둔다(스테이징은 일부 사람만 켜져 있다). `_triage_pane`, `_group_queue`, `_link_rows` 는 새 화면도 쓴다. 시험 파일 15개 |
+| 조건 | `FOMS_SHIP_PHONE_V2_ENABLED` 꺼진 쪽: `shipment_mobile_{controls,dates,queue}.html` 304, `shipment_dashboard_display.py:347-461`, `template_warm.py:58` | 약 440 | 폰의 [저장]이 `ship_pc_table=1` 을 붙여 새 화면을 끄는 경로가 있다(`web/shipment/dashboard.py:149`). `shipment_mobile_edit_sheet.html` 은 쓴다. 시험 파일 8개 |
+| 조건 | `FOMS_INLINE_EDIT_ENABLED` 켠 쪽: `inline-edit.js` 270, `foms-inline-edit.css` 58 | 약 330 | 운영에서 꺼져 있을 때만. 저장 API 는 `drawing-customer-send.js:157` 이 쓴다 |
+| 조건 | `ERP_MOBILE_V2_ENABLED` · `FOMS_V3_SHELL_COHORT` 꺼진 쪽 | 약 210 | 갈림길 130곳, 시험 파일 159개. 맨 나중에 한다 |
+| 조건 | `FOMS_OFFLINE_SW_ENABLED` 켠 쪽: `sync.js` 90, `foms/api/foms_offline.py` 49 | 약 180 | `static/sw.js` 는 절대 지우지 않는다(웹 알림이 쓴다) |
+| 조건 | `FOMS_BOTTOM_NAV_HTMX_ENABLED`(`bottom-nav-shell.js`) | 약 95 | - |
+| 조건 | `FOMS_V3_{AS,CONSTRUCTION,DRAWING}_THUMB_ENABLED`, `FOMS_TABLET_SPLIT_VIEW_ENABLED`, `FOMS_WIZARD_NEW_ORDER_ENABLED` | 약 70 | `wizard_new_order_enabled()` 는 둔다 |
+| 조건 | `ERP_ORDER_ENABLED` 꺼진 쪽 | 약 50 | - |
+| 지워도 됨 | 이름만 남은 것: `SOCKETIO_CLIENT_ENABLED`(`realtime.py:250-252`), `FOMS_DESIGN_TOKENS_V2_ENABLED`(`context_processors.py:372`), `flag_wizard`(:374), `flag_split_view`(:385) | 몇 줄 | - |
+| 조건 | `CHANNEL_{PUSH,COMMAND,WEBHOOK,WRITE_ACTION}_ENABLED`(점검표 `channel_integration.py:1337-1410` 만 읽는다), `FOMS_ERP_SPEC_CALC_ENABLED` | 몇 줄 | - |
+
+그대로 두는 스위치: `FOMS_DRAWING_BOARD_B4_ENABLED`(옛 PC 목록 311줄을 지금도 연다, `workbench_board.py:66-86`), `FOMS_ITEM_CONSTRUCTION_DONE_ENABLED`, `FOMS_PRODUCTION_DATE_SPLIT_ENABLED`, `FOMS_REMAKE_ENABLED`, `FOMS_CONSTRUCTION_GATE_ENABLED`(현장 비상 스위치), `FOMS_ERP_SPEC_PICKER_ENABLED`, `FOMS_SHIPMENT_AS_REC_CACHE_ENABLED`, `FOMS_RUM_BASELINE_ENABLED`, 되돌릴 수 없는 네이버 스위치 넷, 워커 반복 작업 스위치, `WEB_PUSH`, `ALIMTALK_AUTO`, `CHANNEL_{FUNCTION,INBOUND,INBOUND_CREATE}`, `WORKER_WATCHDOG`.
+값을 확인할 것: `NAVER_PARTIAL_CLAIM`, `CS_IMAGE_READ`. 사장님이 정하실 것: `FOMS_DRAWING_DEADLINE_ALERT_ENABLED`.
+
+스위치가 아닌 옛 코드: `foms/services/orders/offline_recovery.py` 371줄은 제품에서 부르는 곳이 없다 ✔ (지워도 됨).
+
+## 2. 옛 화면과 옛 주소
+
+**지워도 됨**
+
+- `/api/orders/<id>/tasks` 주소 넷 = `foms/api/tasks.py` 445줄 ✔ (`OrderTask` 모델은 둔다)
+- 올리기 초안: `foms/api/files/upload_intent.py` 152, `foms/services/orders/upload_intent.py` 241. 함께 고칠 곳 `foms/api/attachments.py:35-55`, `freelancer_order_rights.py:35`. `UploadDraft` 표는 둔다
+- 도면 창구의 옛 그림 보기 약 299줄: `erp-dashboard-gateway.js:37-48,85-218,239-338`, `erp-dashboard-detail-dom.js:812-862,876-877`. 같은 파일의 `openDrawingGatewayImageViewer`(220-237)와 `renderGatewayFiles` 는 살아 있다
+- 글 붙여넣기로 주문 읽기 276줄: `erp_orders_structured.py:1941-1960`, `order_text_parser.py` 256. 함께 고칠 곳 `freelancer_scope.py:164`
+- 아무도 부르지 않는 템플릿 넷 204줄: `dashboard_mobile_filters`, `order_detail_mobile_products`, `macros/foms_product_item`, `erp_mobile_v2_tab_notice`
+- 아무도 부르지 않는 JS 함수 13개 약 171줄: `erp-order-shared.js:1582,4986,4992,5116`, `image-export.js:155`, `mobile-enhance.js:552,723,1004`, `multi-add-picker.js:31`, `tablet-skin.js:558`, `partner-price-list.js:68`, `construction/dashboard.js:25`, `drawing/wizard.js:1677`
+- 쓰지 않는 주소: upload-tickets 159줄(`foms/api/files/upload_ticket_routes.py`, 서비스 `upload_ticket.py` 는 둔다) · wdc-estimate-sync 77(`foms/api/wdcalculator/blueprint.py:1331-1407`) · version-snapshot 74(`foms/api/drawing/wizard.py:1818-1891`) · as/classification 70 · wdcalculator/calculate 46 · presigned-urls 41(`foms/api/files/routes.py:345-385`, `request_limits.py:165`) · notifications/delete-all 33 · as/unschedule 26
+- 그림 둘: `foms-heart-master-1024.png`, `foms-spade-master-512.png`
+
+**조건**
+
+- 회사 지식의 옛 화면 2,791줄: `templates/brain/{index,item,ask}.html` 과 조각 11개, `static/js/brain/brain-*.js` 13개. `brain_ui` 스위치를 새 화면으로 고정한 뒤에(`foms/web/brain.py:207`). `card_neighbours`, `card_brain3d`, `tab_map` 은 새 화면도 쓴다
+- `/w/<token>` 약 150줄: 운영 접속 기록에 최근 요청이 없어야 한다
+- `foms/api/cs_agent_fix_proposals.py` 89줄: 사장님께 여쭙는다
+- `installer-pay` 의 closings/preview 31줄: 화면 파일 하나에 주소 이름이 남아 있다. 열어 보고 정한다
+- `/admin/change-reasons` 42 · 채널 delivery-status 40 · push/health 35 · brain/metrics 25 · 관리자 cs-agent/state 6
+- 옛 주소를 새 주소로 넘겨 주는 것: `/erp/orders/<id>`(`web/orders/edit.py:213`), `/orders`, `/orders/`, `/erp/dashboard/`, `?open=erp-beta`. 즐겨찾기가 남아 있을 수 있어 접속 기록으로 확인한다
+
+**시험 먼저** ✔
+
+- `static/js/runtime/` 의 여섯 파일 1,482줄은 어느 화면도 불러오지 않는다: `blueprint-viewer-global` 273, `layout-scripts-chat` 302, `foms-shell-mode-boot` 19, `foms-theme-boot` 27, `layout-head-init` 159, `layout-scripts-core` 702. 실제로 도는 코드는 `layout_head.html` 과 `layout_scripts.html` 안에 붙여 넣은 쪽이다. 그런데 시험 12개쯤과 `tools/perf/perf_scan.py:194` 가 쓰지 않는 쪽을 읽는다. **돌지 않는 코드를 지키는 시험**이라는 뜻이고, `chat` 은 이미 두 쪽 내용이 갈라졌다. 화면에 붙여 넣은 쪽을 파일로 빼고, 시험이 그 파일을 보게 바꾼 다음 옛 파일을 지운다.
+
+**살아 있는데 옛것처럼 보이는 것(지우지 않는다)**: `part-memory/match`, 협력사 단가표 · 거래명세서 · 결제, `rates`, `sales-commission`, 그 밖의 `installer-pay`, `ai-staff/evals/{grow,marks}`, `edit-photos` 지우기, `drawing-agent/digest`, 운영 점검 주소, `healthz`, `home_mine`, `home_crew`, `tablet-measure-form.js`, `erp-order-shared.js`.
+
+## 3. 옛 데이터 모양과 호환 코드
+
+- **견적–주문 연결 V2 네 파일 2,186줄 ✔**: `foms/services/orders/` 의 `estimate_order_link_runtime`, `backfill_estimate_order_links`, `audit_estimate_order_links`, `audit_wdc_link_cleanup`. 자기들끼리만 부르고, 읽기와 쓰기는 모두 V1 이 한다. V2 를 버리는 쪽을 권하며 사장님이 정하신다.
+- **옛 모양 주문이 지금도 새로 생길 수 있다 ✔**: `/add` 를 열면 '기존 주문' 탭이 먼저 뜬다(`templates/orders/add_order.html:14-16,29,365`). 옛 모양을 읽는 코드 약 1,070줄은 이 입구를 닫기 전에는 지울 수 없다. 확인할 값: `SELECT count(*), max(created_at) FROM orders WHERE is_erp_order IS NOT TRUE`
+- **`foms/services/security/` 7,133줄** 가운데 서비스가 실제로 쓰는 것은 3,057줄이고, 4,076줄은 손으로 돌리는 도구와 시험만 쓴다: `channel_order` 1,455(채널톡 글을 자동으로 주문으로 만드는 기능, 켠 적이 없다), `cutover` 838, `signing` 632, `backfill` 563, `auth_rate/state_ops` 295, 승인 도우미 293. 버릴지 사장님이 정하신다.
+  - **조심 ✔**: `models.py:3089` 가 `foms/services/security/cutover/families.py` 를 부른다. 이 파일을 먼저 지우면 네 서비스가 모두 켜지지 않는다. `foms/build_compatibility.json` 만 지우면 도커 빌드가 실패한다. 쓰지 않는 모델을 지우면 `foms/services/user_deletion.py` 가 깨지고, 마이그레이션 여섯 개가 모델의 상수를 부른다.
+- **지워도 됨**: 다시 내보내기만 하는 모듈 148줄(`foms/api/{auth/__init__,debug,orders/mutations}.py`, `foms/persistence/wdcalculator/`, `foms/services/{admin,channel}/__init__.py`, `foms/services/files/file_utils.py`, `foms/web/wdcalculator/__init__.py`, `foms/services/order_date_sync_event.py`. 함께 고칠 곳 `foms/services/orders/__init__.py:17,27`) · `foms/services/brain/copy_check.py` 103 · 쓰지 않는 관계 다섯(`OrderTask.owner_user`, `PasswordResetRequest.handled_by`, `Notification.read_by`, `ChannelInboundEventLog.created_order` · `created_task`)
+- **시험 먼저**
+  - `order.status` 한 칸에 AS · 물류 · 보류 · 삭제가 함께 들어 있다(`state_axes.py` 393줄)
+  - `read_construction`(`state_axes.py:268`)이 이제 아무도 쓰지 않는 JSON 을 읽는다
+  - 생산 보류가 두 곳에 있다: `workflow.hold` 와 `production.hold`(`foms/api/production/orders.py:1374`)
+  - 같은 값을 칸과 `structured_data` 에 두 번 쓴다: `erp_sync_columns.py` 151, `order_date_sync.py` 786
+  - 출고 설정의 옛 모양 약 80줄
+- **조건(운영 DB 의 개수를 봐야 한다)**: `as_info` 약 35 · `payments` 약 60(돈 표시) · 한글 단계 이름이 20개 넘는 파일에 · `construction_worker` 약 5 · `legacy_attachment_audit` 288 · `erp_flat_backfill`/`erp_flat_artifact` 487 · `check_legacy_only_success_after_cutover`
+- **그대로 둠**: `erp_policy.py`(부르는 곳 30), `persistence/main`(35), `load_text.py`, `as_cycle_service.py:232-300`, `as_content`, `blueprint_image_url`(`blueprint_projection.py` 437), `manager_names.py` 186, `wdcalculator_db.py` · `wdcalculator_models.py`, 옛 알림을 함께 읽는 부분, `DomainSideEffectOutbox.upload_ticket_id` · `upload_draft_id`, `backfill/crypto`
+- **쓰지 않는 표와 칸(DB 는 이번에 건드리지 않는다. 적어만 둔다)**: 표 `OrderASCycle`, `DrawingRevision`, `DrawingRevisionRequest`, `OrderImportArtifact`, `AddressLearningRequest`, 시험만 쓰는 `EstimateOrderLinkV2`, 도구만 쓰는 `ChannelInboundWorkerHeartbeat`, `ChannelCreateFlag`, `ChannelInboundKeyState`, `MaintenanceBackfill*`, `FeatureCutover*`, `WDCLinkRuntimeState`. 칸 `Order.channel_source_seq`, `OrderConstructionAttempt.legacy_seq`, `PartnerOrg.customer_messaging`, `ChannelManagerLink` 2, `ChannelDeliveryLog` 9, `ChannelInboundEventLog` 12
+
+## 4. 스크립트와 패키지
+
+- **지워도 됨 1,229줄**: `scripts/ops/` 의 `incident_smoke.ps1`, `clone_prod_to_deploy.ps1`, `check_admin.py`, `mobile_v2_railway_env.example`, `verify_mobile_v2_rollout.ps1`, `staging_mobile_v2_smoke.ps1` · `scripts/maintenance/start_foms_utf8.bat`(`foms_namespace_surface_tests.py` 를 함께 고친다) · `scripts/migrations/` 의 `run_alembic.ps1`, `backfill_erp_flat_columns.py` · `tools/perf/` 의 `real_chrome_stress_checkpoint`, `browser_primary_9x10_stress`, `fragment_tail_ttfb_diagnostic`, `measurement_osd_gap_check` · `tools/ops/list_active_users.py`
+- **`SCheduler/` 여섯 파일 약 1,965줄**도 지워도 된다. 함께 고칠 곳: `test_ptc_physical_exactness.py:33`, `.dockerignore`, `foms/README.md:27`. 그 밖에 `.gcloudignore` 와 nixpacks 줄
+- **조건 약 5,360줄**: 한 번 돌리고 끝난 옮기기 스크립트(`link_claim_mirror`, `freelancer_links`, `main_installers`, `notification_user_states`, `naver_group_key`, `link_match_keys`, `as_axis_status`, `as_schedule_links`, `deleted_at_{utc,core}`), 데이터 고치기 스크립트, `naver_claim_drill`, `naver_return_watch`, `count_heic_files`, 회사 지식 일회용 1,444, 탭 전환 측정 339. 운영에 이미 돌렸는지 먼저 확인한다
+- **그대로 둠**: 안내서에 이름이 있는 손 도구(`sync_local_to_railway.ps1`, `db_admin.py`, `rq_failed_jobs`, `feature_map`, `code_health` 등), `run.py`, `data/` 전부, 바깥에서 가져온 라이브러리 파일
+- **패키지 65개가 쓰임 없이 남아 있다**: 7개는 둔다(`pytest`, `pytest-xdist`, `pytest-playwright`, `iniconfig`, `pluggy` ✔ — CI 가 `requirements.txt` 만 설치한다. `python-Levenshtein`, `RapidFuzz` 는 `foms_address_learning.py:13` 이 쓴다), 3개는 확인한다(`setuptools`, `dnspython`, `zstandard`), **55개는 뺄 수 있다**. 거꾸로 쓰면서 적지 않은 것: `botocore`, `playwright`, `pywin32`, `Levenshtein`, `limits`, `onnxruntime`
+- **지우면 안 되는 문서**: `docs/harness/` 의 매니페스트 넷과 `*allowlist.json`, 오류 노출 목록, DOM 목록, `policy/` 의 `order_gate` · `ui_words` · `order-detail-2phase-contract`, `guides/` 의 `MIGRATION_*` · `RAILWAY_ENV_VARS` · `TEST_GUIDE` · `LONG_TASK_PROMPTS`, `context/analysis/*`, `context/wdcalculator-static-js-chunk-map.md`, `design/mockups/`, `AI_STATUS.md`. 서비스나 시험이 읽는다
+
+## 5. 찾은 버그 (복제할 때 그대로 옮기고, 고치는 일은 따로 한다)
+
+1. `foms/web/drawing/tablet_sheet.py:79,122` 가 도면 상태를 옛 자리(`drawing.status`)부터 읽는다. 기준 함수 `effective_drawing_status`(`confirm_drawing_gate.py`)와 순서가 반대라, 옛 주문에서 태블릿 도면의 상태가 다르게 보일 수 있다 ✔ (화면에서 재현하지는 않았다)
+2. 관리자 화면에서 저장한 메뉴가 배포할 때마다 저장소에 있던 값으로 돌아간다. `foms/web/admin/routes.py:36-37` 이 서버 자기 디스크의 `data/admin/menu_config.json` 에 쓰는데, 이 파일은 git 이 관리한다(`foms/services/menu_config.py:19`). 서버를 두 대로 늘리면 두 서버의 메뉴도 달라진다 ✔ (이 화면을 실제로 쓰는지는 확인하지 않았다)
+3. 시험 12개쯤이 어느 화면도 불러오지 않는 JS 를 지키고 있다(2절 '시험 먼저') ✔

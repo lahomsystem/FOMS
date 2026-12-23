@@ -270,17 +270,6 @@ body.erp-mobile-v2-layout {
 }
 
 /* 로딩 / 에러 상태 */
-.foms-tablet-sheet__state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--foms-space-3, 0.75rem);
-  padding: var(--foms-space-10, 2.5rem) var(--foms-space-4, 1rem);
-  color: var(--foms-text-secondary);
-  text-align: center;
-}
-
 .foms-tablet-sheet__spinner {
   width: 28px;
   height: 28px;
@@ -294,11 +283,6 @@ body.erp-mobile-v2-layout {
   to {
     transform: rotate(360deg);
   }
-}
-
-.foms-tablet-sheet__state--error p {
-  margin: 0;
-  color: var(--foms-color-danger-600, #dc2626);
 }
 
 .foms-tablet-sheet__retry {

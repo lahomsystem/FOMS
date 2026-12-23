@@ -166,6 +166,14 @@ def test_missing_file_raises_in_testing_and_debug(tmp_path: Path, testing: bool,
             asset_url("js/does-not-exist.js")
 
 
+def test_missing_build_output_does_not_break_the_screen(tmp_path: Path) -> None:
+    """빌드 결과는 저장소에 없다. 빌드하지 않은 작업 폴더에서도 화면은 떠야 한다."""
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    with _mini_app(static_dir, testing=True).test_request_context("/"):
+        assert asset_url("dist/not-built.js") == "/static/dist/not-built.js"
+
+
 def test_missing_file_in_production_warns_once_and_returns_bare_url(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

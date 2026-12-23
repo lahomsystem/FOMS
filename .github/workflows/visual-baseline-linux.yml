@@ -45,14 +45,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
 
       - name: Install dependencies
         if: steps.detect.outputs.missing != '0' || steps.detect.outputs.stale_linux != '0' || github.event_name == 'workflow_dispatch'
         run: |
-          python -m pip install --upgrade pip setuptools wheel
-          pip install -r requirements.txt
+          python -m pip install uv
+          UV_PROJECT_ENVIRONMENT="$pythonLocation" uv sync --locked --inexact
           playwright install chromium --with-deps
+          python tools/ops/build_frontend.py
 
       - name: Regenerate Linux baselines
         if: steps.detect.outputs.missing != '0' || steps.detect.outputs.stale_linux != '0' || github.event_name == 'workflow_dispatch'

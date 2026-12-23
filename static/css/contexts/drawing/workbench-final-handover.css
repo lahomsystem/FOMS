@@ -53,20 +53,7 @@
   border: 2px solid #8b5cf6;
   border-radius: 14px;
 }
-.dw-fh-card__title {
-  margin: 0;
-  font-size: calc(19px * var(--foms-fs, 1));
-  font-weight: 700;
-  line-height: 1.35;
-  color: #0f172a;
-}
 /* 영업 · 메모 · 안내를 한 줄로(사장님 12-20 "카드가 너무 높아") — 회색 상자를 없애고 글만 남긴다. */
-.dw-fh-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
-}
 .dw-fh-facts {
   display: flex;
   flex-wrap: wrap;
@@ -159,12 +146,6 @@ html.dw-fp-open, html.dw-fp-open body { overflow: hidden; }
   font-size: calc(16px * var(--foms-fs, 1));
 }
 .dw-fh-btn--go:hover, .dw-fh-btn--go:focus { background: #047857; color: #fff; }
-/* 보라 칸의 두 단추는 52px · 17px(시안 Workbench L36-37) — 꺼진 [생산으로 넘기기]도 같은 크기. 초록 칸 · 넘기기 창은 48px · 16px. */
-.dw-fh-btn.dw-fh-btn--lg {
-  height: 46px;
-  padding: 0 24px;
-  font-size: calc(16px * var(--foms-fs, 1));
-}
 
 /* [최종 도면 다시 보기] 로 옮겨 온 현재 버전 칸을 잠깐 짚어 준다 */
 #dw-current-version { scroll-margin-top: 84px; }

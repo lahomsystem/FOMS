@@ -403,8 +403,8 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
         ROOT / "templates/measurement/partials/dashboard_fragment.html"
     ).read_text(encoding="utf-8")
     for token in (
-        "foms-v2-domain-heroes.css') }}?v=20261211a",
-        "foms-route-strip.css') }}?v=20260901a",
+        "foms-v2-domain-heroes.css') }}?v=20261223a",
+        "foms-route-strip.css') }}?v=20261223a",
     ):
         assert token in dash
         assert token in frag_src
@@ -412,8 +412,7 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
     full = client.get("/erp/measurement").get_data(as_text=True)
     assert "foms-v2-domain-heroes.css" in full
     assert "foms-route-strip.css" in full
-    assert "v=20261211a" in full
-    assert "v=20260901a" in full
+    assert "v=20261223a" in full
 
     frag_resp = client.get(
         "/erp/measurement?view=fragment",
@@ -423,6 +422,5 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
     frag = frag_resp.get_data(as_text=True)
     assert "foms-v2-domain-heroes.css" in frag
     assert "foms-route-strip.css" in frag
-    assert "v=20261211a" in frag
-    assert "v=20260901a" in frag
+    assert "v=20261223a" in frag
     assert "<html" not in frag.lower()

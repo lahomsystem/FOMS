@@ -36,6 +36,9 @@ __all__ = [
 #: 버전 문자열 길이(sha256 16진 앞자리). 12자리 = 48비트라 자산 수백 개에서 충돌 걱정이 없다.
 ASSET_HASH_LENGTH = 12
 
+#: 빌드해야 생기는 파일의 폴더. 저장소에 없으므로 빌드 전에는 없는 것이 정상이다.
+_BUILT_PREFIX = "dist/"
+
 _READ_CHUNK_BYTES = 64 * 1024
 
 #: (static 폴더, 상대 경로) -> (파일 수정 시각 ns, 버전). 버전이 ``None`` 이면 "없는 파일".
@@ -117,7 +120,8 @@ def asset_url(path: str) -> str:
 
     Raises:
         AssetNotFoundError: 시험(``TESTING``)·개발(``DEBUG``) 모드에서 파일이 없을 때 —
-            템플릿 오타를 그 자리에서 잡는다.
+            템플릿 오타를 그 자리에서 잡는다. 빌드 결과(``dist/``)는 올리지 않는다
+            (이름이 맞는지는 ``tests/domains/test_frontend_build.py`` 가 본다).
     """
     app = current_app
     url = url_for("static", filename=path)
@@ -126,9 +130,9 @@ def asset_url(path: str) -> str:
     if version is not None:
         return f"{url}?v={version}"
 
-    if app.testing or app.debug:
+    if (app.testing or app.debug) and not path.startswith(_BUILT_PREFIX):
         raise AssetNotFoundError(f"asset_url: 정적 파일이 없다 — {path!r} (static={static_root!r})")
-    # 운영: 화면은 떠야 한다. 경고는 경로당 프로세스에서 한 번만 찍는다(렌더마다 도배 금지).
+    # 화면은 떠야 한다. 경고는 경로당 프로세스에서 한 번만 찍는다(렌더마다 도배 금지).
     if path not in _WARNED_MISSING:
         _WARNED_MISSING.add(path)
         logger.warning("asset_url: 정적 파일이 없어 버전 없이 내보낸다 — %s", path)

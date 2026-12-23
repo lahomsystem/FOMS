@@ -7,7 +7,7 @@
 #
 # 사용:
 #   sh predeploy.sh                      web — 환경변수 확인 → 마이그레이션 → 보정
-#   sh predeploy.sh wait <서비스이름>    worker|sidefx|cron — 환경변수 확인 → 스키마가 head 가 될 때까지 기다림
+#   sh predeploy.sh wait <서비스이름>    worker|sidefx|cron — 환경변수 확인 → 스키마가 head 가 될 때까지 기다림 → 켜 보기
 #                                        (마이그레이션은 하지 않는다 — web 이 소유)
 # 서비스 구분은 인자로 한다. 다만 인자 없이 불렸는데 USE_RQ_WORKER=1 이면 worker 가 web 용 설정 파일(railway.toml)을
 # 읽은 것이다(대시보드 Config Path 가 비어 있을 때 — 2026-12-21 스테이징 worker 가 실제로 그랬다). 이때 막으면
@@ -24,6 +24,8 @@ if [ "$1" = "wait" ]; then
   python tools/ops/preflight_env.py "$service"
   echo "[predeploy] $service service — waiting for schema (no migrations)"
   python tools/ops/wait_for_schema.py
+  # 스키마가 맞아야 앱이 켜지므로 기다린 뒤에 본다. 코드가 끊어졌을 때만 막는다(이전 배포가 그대로 돈다).
+  python tools/ops/start_check.py "$service"
   exit 0
 fi
 

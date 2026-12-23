@@ -122,29 +122,6 @@
   min-width: 0;
 }
 
-/* 모바일: 액션바(flex-wrap)에서 한 줄을 통째로 차지해 버튼 위에 눕는다.
-   좁은 폭이라 보낸 사람은 떨어뜨린 축약형으로 온다. */
-.erp-alimtalk-trace-slot--mobile {
-  flex: 1 0 100%;
-  padding-bottom: 0.15rem;
-}
-
-/* 2026-09-21 사용자 제보: '아직 안 보냄' 칩이 상시 노출돼 좁은 모바일 액션바를 더
-   답답하게 만든다. 미발송(--none)은 정보가 없는 상태라 모바일에서는 줄째 감춘다 —
-   보냄·문자·실패처럼 알아야 할 흔적이 생기면 그때 나타난다. 이력은 알림톡 시트의
-   발송 이력에서도 볼 수 있어 잃는 진입점이 없다. 데스크톱은 그대로(폭이 넉넉하다).
-   2026-09-23: 예전 규칙은 '미발송 칩이 있으면 줄째' 감춰서, 같은 줄의 공유 링크 칩
-   ([data-erp-share-trace])까지 함께 사라졌다. 이제 미발송 칩 자신만 감추고, 줄은
-   다른 칩이 하나도 없을 때만 감춘다(빈 줄의 여백이 액션바를 밀지 않게).
-   :has 미지원 구형 브라우저는 미발송 칩만 사라지고 빈 줄 여백이 남을 뿐이다(무해한 폴백). */
-.erp-alimtalk-trace-slot--mobile > .erp-alimtalk-trace--none {
-  display: none;
-}
-
-.erp-alimtalk-trace-slot--mobile:not(:has(> :not(.erp-alimtalk-trace--none))) {
-  display: none;
-}
-
 /* 이력 패널 */
 .erp-alimtalk-trace-count {
   font-size: 0.75rem;

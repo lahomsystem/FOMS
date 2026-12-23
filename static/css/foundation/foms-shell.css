@@ -108,10 +108,6 @@
     text-align: center;
   }
 
-  body.erp-mobile-v2-layout .erp-mobile-shell-header__eyebrow {
-    display: none;
-  }
-
   body.erp-mobile-v2-layout .erp-mobile-shell-header__title,
   body.erp-mobile-v2-layout .foms-shell-title {
     font-size: var(--foms-font-size-lg);
@@ -231,10 +227,6 @@
     color: var(--foms-text-secondary);
   }
 
-  body.erp-mobile-v2-layout .foms-chip-strip--sort {
-    margin-top: calc(var(--foms-space-2) * -1);
-  }
-
   body.erp-mobile-v2-layout .foms-mobile-empty {
     text-align: center;
     padding: var(--foms-space-8) var(--foms-space-4);
@@ -293,7 +285,7 @@
   }
 }
 
-/* 아래에서 올라오는 창(offcanvas)·팝업(modal)이 열린 동안 + 버튼을 숨긴다(foms-overlay-fab.js 가 html 에
+/* 아래에서 올라오는 창(offcanvas)·팝업(modal)이 열린 동안 + 버튼을 숨긴다(frontend/shell/overlay-fab.ts 가 html 에
    foms-overlay-open 을 단다). + 버튼(1050)이 offcanvas(1045)보다 위층이라 필터 창의 날짜 칸을 가렸다(2026-09-24). */
 html.foms-overlay-open body.erp-mobile-v2-layout .foms-shell-fab {
   display: none !important;

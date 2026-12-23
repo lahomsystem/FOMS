@@ -30,15 +30,12 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: "pip"
 
       - name: Install dependencies
         run: |
-          # CI-UV-01(2026-12-01): pip 로 20~48초 걸리던 설치를 uv 로 한다. 고르는 판은 requirements 그대로다 —
-          # 설치물을 캐시하지 않고 매번 새로 풀어, 열린 상한(rq · redis)의 최신판 감시는 그대로 산다.
-          # pip 처럼 설치 때 pyc 를 만들어 둔다(--compile-bytecode) — 안 그러면 일꾼마다 첫 import 에서 컴파일한다.
+          # 배포 이미지와 같은 uv.lock 을 깔고, 개발 도구(ruff 따위)를 더한다. pyproject.toml 과 어긋난 uv.lock 이면 여기서 멈춘다.
           python -m pip install uv
-          uv pip install --system --compile-bytecode setuptools wheel -r requirements.txt
+          UV_PROJECT_ENVIRONMENT="$pythonLocation" uv sync --locked --inexact --compile-bytecode
 
       - name: Compile Claude hooks
         run: python -m compileall -q .claude/hooks
@@ -55,5 +52,11 @@ jobs:
 
       - name: App import (APP_OK)
         run: python -c "import app; print('APP_OK')"
+        env:
+          DATABASE_URL: "sqlite:///:memory:"
+
+      # 단추를 누르거나 밤 작업이 돌 때에야 드러나는 끊어진 import · 템플릿 · 주소 이름 · 파일을 푸시 때 잡는다(2026-12-23).
+      - name: 끊어진 이름 검사
+        run: python -X utf8 -W ignore tools/qa/broken_refs.py
         env:
           DATABASE_URL: "sqlite:///:memory:"

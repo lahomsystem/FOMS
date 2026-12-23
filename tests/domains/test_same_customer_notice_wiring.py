@@ -26,7 +26,7 @@ ERP_JS_PARTIAL = ROOT / "templates/orders/partials/erp_order_js.html"
 STEP4 = ROOT / "templates/orders/wizard/step4_confirm.html"
 SHELL = ROOT / "templates/orders/wizard/wizard_shell.html"
 WIZARD_CSS = ROOT / "static/css/components/foms-wizard.css"
-PIN = "20261121e"
+PIN = "20261223a"
 PC_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130"}
 LOOKUP_URL = 'data-lookup-url="/api/orders/open-for-customer"'
 ADDRESS = "합성시 시험대로10길 20 2505동 1103호"

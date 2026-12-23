@@ -15,10 +15,15 @@
 ### 1. 의존 설치
 
 ```
-pip install -r requirements.txt
+pip install uv
+uv sync
 ```
 
+패키지는 저장소 안 `.venv` 폴더에 깔린다. 아래 명령은 그 환경을 켠 뒤에 돌린다
+(Windows 는 `.venv\Scripts\activate`, 그 밖에는 `source .venv/bin/activate`).
+
 파이썬은 3.12 기준이다(`Dockerfile` · `.github/workflows/ci.yml`).
+화면 코드(`frontend/`)를 빌드하려면 Node.js 24 도 설치한다. `python run.py` 가 서버를 켜기 전에 알아서 빌드한다.
 
 ### 2. PostgreSQL 준비
 
@@ -34,7 +39,7 @@ CREATE DATABASE furniture_orders;
 않는다). 키 이름 전체 목록은 `.env.example` 에 있다 — 값 없이 이름만 들어 있으니 복사해서 채운다.
 
 ```
-DATABASE_URL=postgresql+psycopg2://postgres:비밀번호@localhost/furniture_orders
+DATABASE_URL=postgresql://postgres:비밀번호@localhost/furniture_orders
 SECRET_KEY=아무-긴-임의-문자열
 FLASK_ENV=development
 ```

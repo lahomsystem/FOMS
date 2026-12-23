@@ -169,9 +169,6 @@
 }
 
 .wb-tab[aria-selected="true"] .wb-tab__n { background: var(--wb-accent-soft, #eaf1ff); color: var(--wb-accent, #2563eb); }
-/* v3 에서 탭은 처리·이력 2개뿐이라 이 변형은 탭에 안 붙는다. 취소·반품이 다시 탭으로
-   올라올 때를 위해 남긴다(칩 쪽 위험색은 .wb-chip--danger 가 따로 든다). */
-.wb-tab--danger .wb-tab__n { background: var(--wb-danger-soft, #fdeaea); color: var(--wb-danger, #b91c1c); }
 
 /* ── 필터 칩 (v3): 없어진 탭 2개(발주확인 전·취소·반품)가 여기로 내려왔다.
       칩은 같은 목록을 거를 뿐이라 탭처럼 보이면 안 된다 — 알약형·연한 배경. ── */
@@ -237,7 +234,6 @@
 #wb-bulk.on { display: flex; }
 #wb-bulk-n { font-weight: 700; color: var(--wb-accent, #2563eb); font-variant-numeric: tabular-nums; }
 .wb-bulk__spacer { flex: 1; }
-.wb-bulk__why { font-size: calc(11px * var(--wb-fs, 1)); color: var(--wb-muted); }
 /* 벌크 진행 문구 — 비어 있으면 자리를 차지하지 않는다(폴링 대신 여기로 말한다). */
 .wb-bulk__note { font-size: calc(11px * var(--wb-fs, 1)); color: var(--wb-accent, #2563eb); }
 .wb-bulk__note:empty { display: none; }

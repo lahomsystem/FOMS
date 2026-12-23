@@ -29,6 +29,8 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "data",
         "docs",
         "foms",
+        # 2026-12-23: 화면 코드(TypeScript) 소스와 그 빌드 설정(package.json · tsconfig.json · vite.config.mjs …)
+        "frontend",
         "migrations",
         "SCheduler",
         "scripts",
@@ -44,6 +46,7 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         ".gitattributes",
         ".gitignore",
         ".mcp.json",
+        ".npmrc",
         ".python-version",
         "AGENTS.md",
         "alembic.ini",
@@ -52,6 +55,8 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "db.py",
         "Dockerfile",
         "models.py",
+        "package-lock.json",
+        "package.json",
         "Procfile",
         # CI-PYTEST-01: pytest 설정 SSOT (2026-08-26 신설)
         "pytest.ini",
@@ -61,12 +66,13 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "railway-worker.toml",
         "railway-cron.toml",
         "railway-domain-sidefx.toml",
-        "requirements.txt",
-        # 코드 정리 1단계(2026-12-06): 개발 도구 목록과 ruff 설정
-        "requirements-dev.txt",
+        "pyproject.toml",
         "ruff.toml",
         "run.py",
         "start.sh",
+        "uv.lock",
+        "tsconfig.json",
+        "vite.config.mjs",
         "wdcalculator_db.py",
         "wdcalculator_models.py",
     }
