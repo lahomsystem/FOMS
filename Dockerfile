@@ -1,5 +1,15 @@
 # Railway Railpack 우회: "Error creating build plan with Railpack" 발생 시 Dockerfile 빌드 사용
 # Python 3.12 + requirements.txt + start.sh (railway.toml과 동일)
+
+# 화면 코드(frontend/)를 먼저 빌드한다. 여기서 실패하면 이미지가 만들어지지 않아 옛 서버가 계속 일한다.
+FROM node:24-slim AS web
+WORKDIR /web
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
+COPY tsconfig.json vite.config.mjs ./
+COPY frontend ./frontend
+RUN npm run build
+
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -41,6 +51,7 @@ COPY docs/harness/foms_ops_approval_operations.json /app/docs/harness/foms_ops_a
 
 # 앱 코드 복사
 COPY . .
+COPY --from=web /web/static/dist ./static/dist
 
 # start.sh 실행 (railway.toml startCommand와 동일)
 # USE_RQ_WORKER=1 → rq worker, 아니면 gunicorn

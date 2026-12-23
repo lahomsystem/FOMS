@@ -19,6 +19,7 @@ pip install -r requirements.txt
 ```
 
 파이썬은 3.12 기준이다(`Dockerfile` · `.github/workflows/ci.yml`).
+화면 코드(`frontend/`)를 빌드하려면 Node.js 24 도 설치한다. `python run.py` 가 서버를 켜기 전에 알아서 빌드한다.
 
 ### 2. PostgreSQL 준비
 
