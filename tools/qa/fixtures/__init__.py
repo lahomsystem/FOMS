@@ -2,6 +2,7 @@
 
 화면마다 `tools/qa/fixtures/<화면>.py` 가 자료를 심고, 이 틀이 앱을 띄운다.
 - 자료는 파일 SQLite 에 심는다. 운영 · 스테이징 DB 에는 붙지 않는다(DATABASE_URL 을 여기서 덮어쓴다).
+  비교 도구는 이 컴퓨터 안의 빈 임시 PostgreSQL 주소를 줄 수 있다(`database_url`). 바깥 주소는 거절한다.
 - 바깥으로 나가는 연결은 서버 안에서 막고 장부(`--egress-log`)에 적는다. 장부가 비어 있어야 바깥 요청 0 이다.
 - 서버는 별도 프로세스로 띄운다(앱을 읽기 전에 환경변수를 정해야 해서). 끝나면 프로세스를 끝내 포트를 닫는다.
 
@@ -27,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
@@ -122,28 +124,42 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--db", required=True)
     ap.add_argument("--egress-log", required=True)
+    ap.add_argument("--database-url", default="")
     a = ap.parse_args(argv)
 
     t0 = time.perf_counter()
+    if a.database_url and not _is_local(urllib.parse.urlsplit(a.database_url).hostname or "?"):
+        raise SystemExit("준비물 서버는 이 컴퓨터 안의 DB 에만 붙습니다")
     if os.path.exists(a.db):
         os.remove(a.db)
     open(a.egress_log, "w", encoding="utf-8").close()
-    os.environ["DATABASE_URL"] = "sqlite:///" + a.db.replace("\\", "/")
+    os.environ["DATABASE_URL"] = a.database_url or "sqlite:///" + a.db.replace("\\", "/")
     os.environ["SECRET_KEY"] = "fixture-local-secret"
     os.environ.setdefault("PYTHONUTF8", "1")
     os.chdir(a.tree)
     sys.path.insert(0, a.tree)
     install_egress_guard(a.egress_log)
 
+    from tools.qa import compare_server
+
+    recorders = compare_server.from_env(a.tree, Path(a.db).parent)
+
     from types import SimpleNamespace
 
-    from app import app as flask_app
     from db import Base, db_session, engine
     from models import User
+
+    if recorders:
+        recorders.clock.follow_in_db(engine)
+    if a.database_url:
+        Base.metadata.create_all(bind=engine)  # PostgreSQL 이면 앱이 뜰 때 표가 있는지부터 본다
+    from app import app as flask_app
     from foms.services.security.password_policy import hash_password
     from werkzeug.serving import make_server
 
     Base.metadata.create_all(bind=engine)
+    if recorders:
+        recorders.attach(flask_app, engine)
     flask_app.config["SESSION_COOKIE_SECURE"] = False
     user = User(username=LOGIN_USER, password=hash_password(LOGIN_PASSWORD), role="ADMIN",
                 name="비교 점검", is_active=True)
@@ -165,32 +181,38 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
 class FixtureServer:
     """준비물 서버를 별도 프로세스로 띄우고 끝낸다(with 문으로 쓴다)."""
 
-    def __init__(self, name: str, *, tree: Optional[str] = None, timeout: float = 90.0) -> None:
+    def __init__(self, name: str, *, tree: Optional[str] = None, timeout: float = 90.0,
+                 env: Optional[dict[str, str]] = None, database_url: Optional[str] = None) -> None:
         """Args:
             name: 화면 이름(`tools/qa/fixtures/<name>.py`).
             tree: 앱 코드 나무(기본은 이 저장소).
             timeout: 서버가 뜰 때까지 기다릴 초.
+            env: 이 서버에만 더 줄 환경변수.
+            database_url: SQLite 대신 쓸 이 컴퓨터 안의 빈 DB 주소.
         """
         self.name, self.tree, self.timeout = name, tree or str(REPO_ROOT), timeout
+        self.extra_env, self.database_url = env or {}, database_url or ""
         self.port = 0
         self.base_url = ""
         self.login = (LOGIN_USER, LOGIN_PASSWORD)
         self.logins = {"admin": self.login}
         self._tmp = tempfile.TemporaryDirectory(prefix="foms-fixture-")
         self.egress_log = str(Path(self._tmp.name) / "egress.log")
+        self.db_path = str(Path(self._tmp.name) / "qa.db")
+        self.effects_log = str(Path(self._tmp.name) / "effects.jsonl")
         self._proc: Optional[subprocess.Popen] = None
         self._log: Any = None
         self.log_path = ""
 
     def start(self) -> "FixtureServer":
         """프로세스를 띄우고 포트가 열릴 때까지 기다린다."""
-        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **self._prepare_roles()}
+        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **self._prepare_roles(), **self.extra_env}
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         self.log_path = str(Path(self._tmp.name) / "server.log")
         cmd = [sys.executable, "-m", f"tools.qa.fixtures.{self.name}", "--tree", self.tree, "--port", str(port),
-               "--db", str(Path(self._tmp.name) / "qa.db"), "--egress-log", self.egress_log]
+               "--db", self.db_path, "--egress-log", self.egress_log, "--database-url", self.database_url]
         # 출력은 파일로 보낸다. 관(PIPE)으로 잡고 안 읽으면 요청이 쌓여 관이 차고 서버가 멈춘다.
         self._log = open(self.log_path, "wb")
         self._proc = subprocess.Popen(cmd, cwd=str(REPO_ROOT), env=env, stdout=self._log, stderr=subprocess.STDOUT)

@@ -50,6 +50,8 @@ _BROWSER_REQUIRED: dict[str, str] = {
         "옛 커밋 나무를 띄워 견주는 음성 대조 — chromium + 준비물 서버 + git",
     "tests/visual/test_run_scenario.py":
         "할 일 대본 실행 — chromium 을 직접 띄운다(tools.qa.run_scenario)",
+    "tests/visual/test_same_styles.py":
+        "화면 비교 도구 — chromium + 준비물 서버 둘(tools.qa.same_styles)",
 }
 
 # 공용 픽스처 대신 브라우저나 라이브 서버를 스스로 띄우는 tools.qa 모듈.
@@ -59,6 +61,7 @@ _SELF_LAUNCH_MODULES = frozenset({
     "tools.qa.mockup_extract",
     "tools.qa.mockup_compare",
     "tools.qa.run_scenario",
+    "tools.qa.same_styles",
 })
 
 
