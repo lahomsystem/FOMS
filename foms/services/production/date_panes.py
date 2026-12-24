@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 from foms.services.orders.drawing_confirm_partial import item_ref
 from foms.services.production.date_groups import DateGroup, date_done_map, groups_for_kind, key_day
+from foms.services.production.materials_card import day_cell
 from foms.services.production.ship_dates import pane_key, pane_slots
 from foms.services.production_dashboard_display import (
     _production_material,
@@ -74,6 +75,8 @@ def apply_group(copy: dict[str, Any], group: DateGroup) -> None:
     copy['v3_material'] = view.get('material', copy.get('v3_material'))
     if not copy.get('is_as') and 'drawing_label' in copy:  # 도면 수도 그 날 몫만(주문 전체 수가 아니라)
         copy['drawing_label'] = f"도면 {len(group.keys)}장" if group.keys else '도면 없음'
+    if copy.get('mat'):  # 자재 칸도 그 날 도면만 센다(사장님 2026-12-24)
+        copy['mat'] = day_cell(copy['mat'], group.day)
     if view.get('done') and copy.get('home_view') == 'prod':
         copy['home_view'] = 'done'
         copy['home_stage'] = DATE_DONE_STAGE

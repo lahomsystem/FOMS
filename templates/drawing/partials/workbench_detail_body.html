@@ -2154,10 +2154,9 @@
                 data-view-url="{{ view_url }}" data-filename="{{ fname }}" data-drawing-num="{{ loop.index }}"
                 onclick="toggleRevisionTargetCard(this)">
                 <input type="checkbox" class="revision-target-checkbox d-none" value="{{ fkey }}">
-                <div class="drawing-target-preview mb-2"
-                  style="height: 80px; overflow: hidden; border-radius: 6px; background: #f8f9fa;">
+                <div class="drawing-target-preview mb-2">
                   {% if is_image and view_url %}
-                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;" {%
+                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" {%
                     if fkey %} data-storage-key="{{ fkey }}" {% endif %}>
                   {% else %}
                   <div class="d-flex align-items-center justify-content-center h-100">

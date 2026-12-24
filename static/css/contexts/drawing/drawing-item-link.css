@@ -1,15 +1,17 @@
 /* 도면 전달 창(#dwTransferModal) — 교체 대상 그림 전체 보이기 · "어느 제품 도면인가요?" 제품 고르기.
    시안 docs/design/mockups/drawing-item-link-mockup.html(12-24 승인). 단추 바탕 · 작은 그림은 workbench-fix.css 의 .dfx-chip · .dfx-thumb. */
 
-/* 교체 대상 그림 — 잘리지 않고 도면 전체가 보이게 */
-#dw-transfer-target-cards .drawing-target-preview {
+/* 교체 대상 · 수정 요청 대상(#dwRevisionModal) 그림 — 잘리지 않고 도면 전체가 보이게 */
+#dw-transfer-target-cards .drawing-target-preview,
+#dw-revision-target-cards .drawing-target-preview {
     height: 170px;
     overflow: hidden;
     border-radius: 6px;
     background: #f8f9fa;
 }
 
-#dw-transfer-target-cards .drawing-target-preview img {
+#dw-transfer-target-cards .drawing-target-preview img,
+#dw-revision-target-cards .drawing-target-preview img {
     width: 100%;
     height: 100%;
     object-fit: contain;

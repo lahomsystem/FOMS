@@ -138,9 +138,9 @@
     if (!d.cells_html) { return; }
     toArr(root.querySelectorAll('[data-foms-home-dayrow="' + d.order_id + '"]')).forEach(function (row) {
       var steps = row.querySelector('.fpc-steps');
-      var st = row.querySelector('.fpc-st');
-      if (!steps) { return; }
-      steps.outerHTML = d.cells_html;
+      var st = row.querySelector('.fpc-st'); if (!steps) { return; }
+      var mat = steps.querySelector('[data-foms-mat-day]'); steps.outerHTML = d.cells_html; // 날짜 줄 자재 칸은 그 날 몫 그대로(받은 칸은 주문 전체 수)
+      if (mat && row.querySelector('[data-foms-mat]')) { row.querySelector('[data-foms-mat]').replaceWith(mat); }
       if (st && d.status_html) { st.outerHTML = d.status_html; }
       row.classList.toggle('is-late', d.late === 'late');
       row.classList.toggle('is-tight', d.late === 'tight');

@@ -52,11 +52,11 @@
         {% set _as_n = _imgs | selectattr('view_only') | list | length %}
         {% set _first_n = _imgs | length - _as_n %}
         {% macro dwg_cap_text(f) -%}{% if f.view_only %}{{ T('AS 도면 {i} / {n}', i=f.as_no, n=_as_n) }}{% else %}{{ T('도면 {i} / {n}', i=f.no or 1, n=_first_n) }}{% endif %}{%- endmacro %}
-        {% if order.dw_wait and _imgs %}<div class="foms-prod-page__dwband" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>{% endif %}
+        {% if order.day_tabs %}{# 나눠 시공 주문만 — 그날 도면만 보기(사장님 2026-12-24), 다른 날은 이 단추로 #}<nav class="foms-prod-page__days" data-foms-sheet-days aria-label="{{ T('시공일마다 도면 보기') }}">{% for d in order.day_tabs %}<a class="foms-prod-page__day{% if d.on %} is-on{% endif %}" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=order.id, day=d.day) }}"{% if d.on %} aria-current="date"{% endif %}><b>{{ d.label }}</b> {{ T('도면 {n}장', n=d.count) }}</a>{% endfor %}</nav>{% endif %}{% if order.dw_wait and _imgs %}<div class="foms-prod-page__dwband" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>{% endif %}
         {% if order.is_as and _imgs and (order.as_content or not order.as_drawing_count) %}{# AS 도면이 있어도 내용을 띄운다(사장님 2026-12-22 "AS 건 상세 들어가면 as 내용이 안보여" #6033) #}<div class="foms-prod-page__dwband is-as" data-foms-sheet-as-band><b>{{ T('AS 내용') }}</b><span{{ no_tr() }}>{% for line in (order.as_content or '').splitlines() if line.strip() %}<i>{{ line.strip() }}</i>{% else %}{{ T('AS 도면도 AS 내용도 아직 없어요') }}{% endfor %}</span></div>{% endif %}
         {% if _imgs %}
         {% if order.is_as %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ dwg_cap_text(_imgs[0]) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr if prod_lang() == 'en' else _imgs[0].title }}{% endif %}</p>
-        {% elif prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=_imgs[0].no or 1, n=_imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 {{ _imgs[0].no or 1 }} / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
+        {% elif prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=_imgs[0].no or 1, n=order.day_total or _imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 {{ _imgs[0].no or 1 }} / {{ order.day_total or _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
         <button type="button" class="foms-prod-page__main-btn" data-foms-sheet-dwg-open aria-label="{{ T('도면 크게 보기') }}">
           <img class="foms-prod-page__main" data-foms-sheet-dwg-main src="{{ _imgs[0].view }}" alt="{{ _imgs[0].label }}" decoding="async">
         </button>
@@ -69,7 +69,7 @@
         {% elif order.dw_wait %}
         <div class="foms-prod-page__nodwg is-wait" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>
         {% else %}
-        <p class="foms-prod-page__nodwg">{{ T('도면 전달본이 아직 없어요.') }}</p>
+        <p class="foms-prod-page__nodwg">{{ T('이 날 제품의 도면이 아직 없어요.') if order.day_pick else T('도면 전달본이 아직 없어요.') }}</p>
         {% endif %}
         {% if order.drawing_files %}
         <div class="foms-prod-page__thumbs" data-foms-sheet-dwg-thumbs>
@@ -80,7 +80,7 @@
                     data-foms-sheet-dwg-th="{{ _k.i }}"
                     data-foms-erp-attachment-view-url="{{ f.view }}"
                     data-foms-erp-attachment-download-url="{{ f.download }}"
-                    data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" data-foms-sheet-dwg-no="{{ f.no or loop.index }}"{% if order.is_as %} data-foms-sheet-dwg-cap="{{ dwg_cap_text(f) }}"{% endif %}{% if f.view_only %} data-foms-sheet-dwg-view-only{% endif %} aria-label="{{ T('AS 도면 {nums}', nums=f.as_no) if f.view_only else T('도면 {nums}', nums=f.no or loop.index) }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · {{ T('생산 기록') }}{% endif %}">
+                    data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" data-foms-sheet-dwg-no="{{ f.no or loop.index }}"{% if order.is_as %} data-foms-sheet-dwg-cap="{{ dwg_cap_text(f) }}"{% elif order.day_total %} data-foms-sheet-dwg-cap="{{ T('도면 {i} / {n}', i=f.no or 1, n=order.day_total) }}"{% endif %}{% if f.view_only %} data-foms-sheet-dwg-view-only{% endif %} aria-label="{{ T('AS 도면 {nums}', nums=f.as_no) if f.view_only else T('도면 {nums}', nums=f.no or loop.index) }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · {{ T('생산 기록') }}{% endif %}">
               <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ f.cap or f.no or loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">{{ T('생산 기록') }}</b>{% endif %}
             </button>
             {% set _k.i = _k.i + 1 %}

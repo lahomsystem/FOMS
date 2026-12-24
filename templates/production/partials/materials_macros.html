@@ -6,5 +6,5 @@
    이름이 없어 머리를 빼고, 스크립트가 처음 받은 머리를 그대로 쓴다. 태블릿 날짜 줄(fph_row) · PC 공정 칸(pc_steps)이 같이 쓴다. #}
 {% macro mat_cell(r) -%}
 {%- set m = r.mat %}{% set ok = m.done >= m.total -%}
-<span class="fmat-cell{% if ok %} is-ok{% endif %}" role="button" tabindex="0" aria-haspopup="dialog" data-foms-mat="{{ r.id }}"{% if r.customer_name %} data-foms-mat-head="{{ r.customer_name }} #{{ r.id }}{% if r.v3_product_label %} · {{ r.v3_product_label }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}"{% endif %}>{{ T('자재') }}<small{{ no_tr(ok and m.summary) }}>{% if ok %}{{ m.summary or T('다 넣음') }}{% elif m.done %}{{ T('도면 {k}/{n} 넣음', k=m.done, n=m.total) }}{% else %}{{ T('미입력 · 도면 0/{n}', n=m.total) }}{% endif %}</small></span>
+<span class="fmat-cell{% if ok %} is-ok{% endif %}" role="button" tabindex="0" aria-haspopup="dialog" data-foms-mat="{{ r.id }}"{% if m.day %} data-foms-mat-day="{{ m.day }}"{% endif %}{% if r.customer_name %} data-foms-mat-head="{{ r.customer_name }} #{{ r.id }}{% if r.v3_product_label %} · {{ r.v3_product_label }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}"{% endif %}>{{ T('자재') }}<small{{ no_tr(ok and m.summary) }}>{% if ok %}{{ m.summary or T('다 넣음') }}{% elif m.done %}{{ T('도면 {k}/{n} 넣음', k=m.done, n=m.total) }}{% else %}{{ T('미입력 · 도면 0/{n}', n=m.total) }}{% endif %}</small></span>
 {%- endmacro %}
