@@ -13,8 +13,6 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
       data-settlement-pane="{{ name }}" aria-labelledby="foms-settle-tab-{{ name }}" tabindex="0"
 {%- endmacro %}
 <link rel="stylesheet" href="{{ asset_url('dist/settlement.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-operations.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-products.css') }}">
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-channel.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
@@ -145,7 +143,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
     {# 감춘 탭은 너비가 0 이라 그래프를 그릴 수 없다. 탭을 열 때 스크립트가 다시 그린다. #}
     <div {{ pane_attrs('ops') }} hidden>
       <div class="s-pane-mount" id="foms-settle-ops-mount" data-settlement-mount="ops">
-        {% include 'cs/partials/settlement_operations_body.html' %}
+        {% include 'settlement/ops.html' %}
       </div>
     </div>
 
@@ -157,7 +155,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 
     <div {{ pane_attrs('products') }} hidden>
       <div class="s-pane-mount" id="foms-settle-products-mount" data-settlement-mount="products">
-        {% include 'cs/partials/settlement_products_body.html' %}
+        {% include 'settlement/products.html' %}
       </div>
     </div>
 
@@ -181,12 +179,6 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
   </div>
 </div>
 <script src="{{ asset_url('dist/settlement.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/operations.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/products-core.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/products-cards.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/products-charts.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/products-quality.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/products.js') }}" defer></script>
 {% if can_view_channel_settlement %}<script src="{{ asset_url('js/settlement/channel.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
