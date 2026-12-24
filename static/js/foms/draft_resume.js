@@ -138,6 +138,7 @@
           // 조각 교체(foms:erp-shell-fragment-swapped)로 이 띠가 통째로 갈린 뒤에 응답이
           // 오면, 떨어져 나간 옛 DOM 을 손대 봐야 화면에 반영되지 않는다. 그때는 건너뛴다
           // (새 띠는 자기 목록을 다시 받아 그린다).
+          if (window.fomsOfflineForget) window.fomsOfflineForget("order-draft:" + draft.draft_key);
           try {
             // isConnected 가 false 일 때만 건너뛴다(구형 브라우저는 이 속성이 없다).
             if (ctx.root && ctx.root.isConnected !== false) {

@@ -1,11 +1,17 @@
 /**
- * P2-03 offline form queue + service worker registration (default off via flag).
+ * 끊긴 동안 누른 저장을 기기(IndexedDB)에 넣고 지우는 곳 + 서비스 워커 등록.
+ * 넣어 둔 것을 다시 보내는 일은 offline-queue.js 가 한다.
  */
 (function () {
   "use strict";
 
   var DB_NAME = "foms-offline-v1";
   var STORE = "pending-writes";
+  var HOLD_LOCK = "foms-offline-hold:";
+  var STORE_WAIT_MS = 1000;
+  var heldHere = {};
+  // 초안을 적는 화면이 열려 있는 동안 열어 두는 DB. 떠나는 순간에는 새로 열 틈이 없어 적은 글을 놓친다.
+  var kept = null;
 
   function openDb() {
     return new Promise(function (resolve, reject) {
@@ -22,30 +28,128 @@
     });
   }
 
-  window.fomsOfflineQueueWrite = function (entry) {
+  function closeKept() {
+    if (kept) kept.close();
+    kept = null;
+  }
+
+  function keepDbOpen() {
     return openDb().then(function (db) {
+      closeKept();
+      kept = db;
+      db.onversionchange = closeKept;
+      db.onclose = function () { kept = null; };
+    }).catch(function () {
+      /* 미리 열지 못하면 넣을 때마다 연다. */
+    });
+  }
+
+  /** 열어 둔 DB 가 있으면 그것으로, 없거나 끊겼으면 새로 열어 트랜잭션을 만든다. */
+  function begin(mode) {
+    if (kept) {
+      try {
+        return Promise.resolve({ tx: kept.transaction(STORE, mode), db: null });
+      } catch (e) {
+        closeKept();
+      }
+    }
+    return openDb().then(function (db) {
+      return { tx: db.transaction(STORE, mode), db: db };
+    });
+  }
+
+  /** 트랜잭션 하나를 열어 work(store) 를 하고, 끝난 뒤 work 가 돌려준 요청의 결과를 준다. */
+  function inStore(mode, work) {
+    return begin(mode).then(function (opened) {
       return new Promise(function (resolve, reject) {
-        var tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).add(
-          Object.assign({ createdAt: Date.now() }, entry || {})
-        );
+        var tx = opened.tx;
+        var req = work(tx.objectStore(STORE));
         tx.oncomplete = function () {
-          resolve(true);
+          resolve(req ? req.result : undefined);
         };
-        tx.onerror = function () {
+        tx.onerror = tx.onabort = function () {
           reject(tx.error);
         };
+      }).finally(function () {
+        if (opened.db) opened.db.close();
       });
+    });
+  }
+
+  /** 기기 저장소는 드물게 끝내 답하지 않는다. ms 안에 끝나지 않으면 실패로 쳐서 기다리던 일이 이어지게 한다. */
+  function within(promise, ms) {
+    return Promise.race([promise, new Promise(function (resolve, reject) {
+      setTimeout(reject, ms, new Error("no answer in " + ms + "ms"));
+    })]);
+  }
+
+  function inStoreSoon(mode, work) {
+    return within(inStore(mode, work), STORE_WAIT_MS);
+  }
+
+  function currentSubject() {
+    var cfg = document.getElementById("foms-sw-config");
+    return (cfg && cfg.getAttribute("data-foms-subject")) || "";
+  }
+
+  /** 기기에 넣을 수 있는 보통 객체로 바꾼다. CSRF 값은 보낼 때 새로 붙으므로 뺀다. */
+  function plainHeaders(headers) {
+    var out = {};
+    new Headers(headers || {}).forEach(function (value, name) {
+      if (name !== "x-csrf-token") out[name] = value;
+    });
+    return out;
+  }
+
+  function notify(failed) {
+    try {
+      window.dispatchEvent(new CustomEvent("foms:sync-changed", {
+        detail: { source: "flush", failed: failed },
+      }));
+    } catch (e) {
+      /* CustomEvent 미지원 — 배지 갱신만 빠진다. */
+    }
+  }
+
+  /** key 가 같은 내 것을 지운다. upto 를 주면 그 번호까지만, since 를 주면 그 시각부터 넣은 것만 지운다. */
+  function dropKey(store, key, upto, since) {
+    var subject = currentSubject();
+    store.openCursor().onsuccess = function (ev) {
+      var cursor = ev.target.result;
+      if (!cursor) return;
+      var item = cursor.value;
+      var mine = item.key === key && item.subject === subject;
+      if (mine && !(item.id > upto) && !(item.createdAt < since)) cursor.delete();
+      cursor.continue();
+    };
+  }
+
+  /** 기기에 넣고, 다 넣은 뒤 그 번호를 준다. */
+  window.fomsOfflineQueueWrite = function (entry) {
+    var item = Object.assign({ createdAt: Date.now(), subject: currentSubject() }, entry || {});
+    item.headers = plainHeaders(item.headers);
+    return inStore("readwrite", function (store) {
+      var req = store.add(item);
+      if (item.key) {
+        req.onsuccess = function () {
+          dropKey(store, item.key, req.result - 1, item.since);
+        };
+      }
+      return req;
+    }).then(function (id) {
+      if (window.fomsOfflineStore.onAdded) window.fomsOfflineStore.onAdded();
+      return id;
     });
   };
 
   window.fomsOfflineEnabled = function () {
-    if (window.FOMS_OFFLINE_SW_ENABLED === true) {
-      return true;
-    }
-    return !!document.querySelector("[data-offline-sw='true']");
+    return window.FOMS_OFFLINE_SW_ENABLED === true || !!document.querySelector("[data-offline-sw='true']");
   };
 
+  /**
+   * options.key 를 주면 같은 key 로 넣어 둔 옛것을 새것으로 갈아 끼운다(options.since 앞의 것은 남긴다).
+   * options.earlier 는 보냈지만 답을 받지 못한 앞 본문들이다.
+   */
   window.fomsOfflineEnqueueRequest = function (url, options) {
     if (!window.fomsOfflineEnabled() || !window.fomsOfflineQueueWrite) {
       return Promise.reject(new Error("offline queue disabled"));
@@ -56,48 +160,80 @@
       method: options.method || "GET",
       headers: options.headers || {},
       body: options.body || null,
+      key: options.key || null,
+      earlier: options.earlier || [],
+      since: options.since || 0,
     });
   };
 
-  function flushQueue() {
-    if (!navigator.onLine) return Promise.resolve(0);
-    return openDb().then(function (db) {
-      return new Promise(function (resolve) {
-        var tx = db.transaction(STORE, "readwrite");
-        var store = tx.objectStore(STORE);
-        var req = store.getAll();
-        req.onsuccess = function () {
-          var items = req.result || [];
-          var failed = false; // B7: flush 실패(전송 실패 배지) 신호.
-          var chain = Promise.resolve();
-          items.forEach(function (item) {
-            chain = chain.then(function () {
-              return fetch(item.url, {
-                method: item.method || "PUT",
-                headers: item.headers || { "Content-Type": "application/json" },
-                body: item.body || null,
-                credentials: "same-origin",
-              }).then(function (res) {
-                if (res.ok) store.delete(item.id);
-                else failed = true;
-              });
-            });
-          });
-          chain.then(function () {
-            // B7: flush 결과를 sync 배지에 통지(기존 flush 로직 무변경, 이벤트 발행만).
-            try {
-              window.dispatchEvent(new CustomEvent("foms:sync-changed", {
-                detail: { source: "flush", failed: failed },
-              }));
-            } catch (e) {
-              /* CustomEvent 미지원 — 배지 갱신 생략(무해). */
-            }
-            resolve(items.length);
-          });
-        };
+  /** key 로 넣어 둔 것을 지운다. upto 와 since 는 dropKey 와 같다. */
+  window.fomsOfflineForget = function (key, upto, since) {
+    return inStore("readwrite", function (store) {
+      dropKey(store, key, upto, since);
+    }).then(function () {
+      notify(false);
+    }).catch(function (err) {
+      console.warn("[foms-sync] forget failed", err);
+    });
+  };
+
+  function readAll() {
+    return inStoreSoon("readonly", function (store) { return store.getAll(); });
+  }
+
+  function remove(id) {
+    return inStoreSoon("readwrite", function (store) { store.delete(id); });
+  }
+
+  /** 아직 남아 있는 것에만 표시를 남긴다. 그사이 지워진 것을 되살리지 않는다. */
+  function mark(id, changes) {
+    return inStoreSoon("readwrite", function (store) {
+      store.get(id).onsuccess = function (ev) {
+        if (ev.target.result) store.put(Object.assign(ev.target.result, changes));
+      };
+    });
+  }
+
+  /** key 로 넣어 둔 내 것 가운데 가장 나중 것. 없으면 null. */
+  function newest(key) {
+    return readAll().then(function (items) {
+      return items.filter(function (item) {
+        return item.key === key && item.subject === currentSubject();
+      }).pop() || null;
+    });
+  }
+
+  /**
+   * 화면이 스스로 저장할 key 라서 큐가 보내지 않게 잡아 둔다. 다른 탭도 알도록 Web Lock 을 함께 잡고,
+   * 탭이 닫히면 저절로 풀린다.
+   */
+  window.fomsOfflineHold = function (key) {
+    if (heldHere[key]) return;
+    heldHere[key] = true;
+    if (!navigator.locks) return;
+    navigator.locks.request(HOLD_LOCK + key, { mode: "shared" }, function () {
+      return new Promise(function () {});
+    }).catch(function () {
+      /* 잠금을 못 잡아도 이 탭 안에서는 held 가 막는다. */
+    });
+  };
+
+  function isHeld(key) {
+    if (!key) return Promise.resolve(false);
+    if (heldHere[key]) return Promise.resolve(true);
+    if (!navigator.locks) return Promise.resolve(false);
+    return navigator.locks.query().then(function (found) {
+      return (found.held || []).some(function (lock) {
+        return lock.name === HOLD_LOCK + key;
       });
     });
   }
+
+  /** offline-queue.js 와 draft-device.js 가 함께 쓰는 도구. onAdded 는 offline-queue.js 가 채운다. */
+  window.fomsOfflineStore = Object.assign(window.fomsOfflineStore || {}, {
+    run: inStoreSoon, within: within, keepOpen: keepDbOpen, subject: currentSubject, plainHeaders: plainHeaders, notify: notify,
+    all: readAll, remove: remove, mark: mark, newest: newest, isHeld: isHeld,
+  });
 
   // SW 등록 SSOT — 전 페이지(데스크톱 포함)에서 이 helper 한 곳만
   // navigator.serviceWorker.register 를 호출한다(a2hs-prompt / mobile-push 는 경유).
@@ -154,14 +290,6 @@
     // 새 SW 가 제어권을 잡는 순간(controller null→활성)에도 subject 를 재통지한다.
     navigator.serviceWorker.addEventListener("controllerchange", fomsPostSubjectToSw);
   }
-
-  window.addEventListener("online", function () {
-    flushQueue().then(function (count) {
-      if (count && window.fomsShowToast) {
-        window.fomsShowToast("오프라인 변경 " + count + "건 동기화");
-      }
-    });
-  });
 
   document.addEventListener("DOMContentLoaded", function () {
     var root = document.querySelector("[data-erp-mobile-shell][data-offline-sw='true']");

@@ -136,6 +136,11 @@
   z-index: 20;
 }
 
+.foms-wizard__autosave.is-warning {
+  color: var(--foms-color-warning-700, #b45309);
+  background: var(--foms-color-warning-50, #fffbeb);
+}
+
 .foms-wizard__autosave.is-visible {
   opacity: 1;
 }

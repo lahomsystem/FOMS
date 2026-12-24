@@ -82,8 +82,10 @@
 <script src="{{ url_for('static', filename='js/foms/voice-input.js') }}?v=20261002a" defer></script>
 {% if flag_offline_sw %}
 <script src="{{ url_for('static', filename='js/foms/sync.js') }}?v=20260724a" defer></script>
+<script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
 {% endif %}
 <script src="{{ url_for('static', filename='js/foms/draft.js') }}?v=20261026b" defer></script>
+<script src="{{ asset_url('js/foms/draft-device.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/foms/photo-capture.js') }}?v=20260531b" defer></script>
 <script src="{{ url_for('static', filename='js/foms/product-item.js') }}?v=20260915j" defer></script>
 <script src="{{ url_for('static', filename='js/foms/attachment-preview-zoom.js') }}?v=20260914a" defer></script>
