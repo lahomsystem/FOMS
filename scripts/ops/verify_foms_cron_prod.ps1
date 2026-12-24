@@ -16,20 +16,11 @@ function Invoke-RailwayQuiet {
     }
 }
 
-Write-Host "[1/3] GraphQL dry-run (production FOMS-cron)" -ForegroundColor Cyan
-$dryRun = python tools/ops/railway_configure_cron_service.py --target production --dry-run 2>&1 | Out-String
-Write-Host $dryRun
-
-$required = @(
-    '"startCommand": "python tools/cron/nightly.py"',
-    '"cronSchedule": "0 17 * * *"',
-    '"railwayConfigFile": "railway-cron.toml"'
-)
-foreach ($needle in $required) {
-    if ($dryRun -notmatch [regex]::Escape($needle)) {
-        Write-Host "[FAIL] Missing expected config: $needle" -ForegroundColor Red
-        exit 1
-    }
+Write-Host "[1/3] Service settings vs table (production FOMS-cron, read-only)" -ForegroundColor Cyan
+python tools/ops/railway_service_settings.py --target production --service cron
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[FAIL] cron settings differ from tools/ops/railway_service_settings.py" -ForegroundColor Red
+    exit 1
 }
 Write-Host "[OK] production cron config fields present" -ForegroundColor Green
 

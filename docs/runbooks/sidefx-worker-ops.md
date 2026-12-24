@@ -10,12 +10,12 @@ SIDEFX-00 소관이며 이 packet 은 consumer mechanics 만 소유한다.
 |---|---|
 | `tools/ops/run_domain_side_effect_outbox.py` | worker: delivery(claim/lease/dispatch/DONE·retry·DEAD) + expiry scan(만료 lease 회수) + retention scan(purge) + heartbeat |
 | `tools/ops/check_sidefx_readiness.py` | readiness: heartbeat 신선도·scan lag·PENDING lag·DEAD count fail-closed 판정 |
-| `railway-domain-sidefx.toml` | 별도 Railway service config |
+| `tools/ops/railway_service_settings.py` | Railway 서비스 설정 정본 표 · 비교 · 넣기 |
 | `foms/services/sidefx_worker.py` | mechanics + handler registry(하류가 채움) + readiness 평가 |
 
 ## 배포 (오케스트레이터)
 
-1. Railway 대시보드 > 새 service > Settings > Config Path `railway-domain-sidefx.toml`.
+1. Railway 대시보드 > 새 service > 시작 명령과 배포 전 명령은 `python tools/ops/railway_service_settings.py --target <staging|production> --service sidefx --apply` 로 넣는다.
 2. env: 이 service 에 `DATABASE_URL` 를 web 과 동일 인스턴스로 연결.
    `STORAGE_DELETE` 는 `R2_*`, `ALIMTALK_SEND` 는 web 과 같은 `SOLAPI_*`(발신번호·브랜드
    프로필 포함)가 필요하다. 키가 없으면 알림톡 행은 재시도 후 DEAD 가 된다.
@@ -34,7 +34,7 @@ SIDEFX-00 소관이며 이 packet 은 consumer mechanics 만 소유한다.
    > (`register_handler("ALIMTALK_SEND", ...)`) → ③ 그 다음에야 web 에
    > `FOMS_ALIMTALK_AUTO_ENABLED=1`. 웹을 먼저 켜면 handler 없는 행이 약 43분 뒤 DEAD 가
    > 되고, DEAD 도 `(effect_type, dedupe_key)` UNIQUE 를 180일간 점유한다.
-3. start command(자동, toml 정본):
+3. start command(정본 표와 같다):
    ```
    python tools/ops/run_domain_side_effect_outbox.py --loop --interval 5 --expiry-scan-interval 300 --retention-scan-interval 86400
    ```

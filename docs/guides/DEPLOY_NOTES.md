@@ -26,7 +26,7 @@
 |------|-------------|-----------------|
 | Replica 수 | 2 | Settings → Replicas = 2 |
 | Branch | deploy 또는 동일 | production |
-| Start Command | `sh start.sh` (railway.toml) | 동일 |
+| Start Command | `sh start.sh` (정본 표 `tools/ops/railway_service_settings.py`) | 동일 |
 | gunicorn workers | `-w 2` (start.sh) | 코드에 이미 반영 |
 | gunicorn timeout | `--timeout 120` (초) | 요청이 120초 넘으면 워커 종료. 대용량 업로드는 Direct Upload(R2 presigned) 사용 권장. |
 | **REDIS_URL** | Redis 서비스에서 참조 | **필수** — 실시간 알림·채팅 동작을 위해 Web 서비스에 REDIS_URL 설정. 없으면 다중 워커/레플리카에서 알림 미전달. |
@@ -35,16 +35,15 @@
 | 항목 | 스테이징 값 | 프로덕션에 적용 |
 |------|-------------|-----------------|
 | 서비스 존재 | Worker 서비스 있음 | 없으면 생성 |
-| Config Path | `railway-worker.toml` | Settings → Config Path = railway-worker.toml |
-| Start Command | `rq worker default --url $REDIS_URL` | Procfile/railway-worker.toml |
+| Start Command · 배포 전 명령 · 드레인 | 정본 표 `tools/ops/railway_service_settings.py` | `python tools/ops/railway_service_settings.py --target production --apply` |
 | 환경변수 | `USE_RQ_WORKER=1`, `REDIS_URL` | 동일 설정 |
 | GitHub 연결 | 같은 repo, branch | 같은 repo, branch = production |
 
 ### 절차
 1. 프로덕션 프로젝트 열기
 2. Web 서비스: Replicas 2로 설정 (Settings → Scale)
-3. Worker 서비스: 스테이징과 동일하게 생성·설정 (Config Path, USE_RQ_WORKER=1, REDIS_URL)
-4. 배포 후 로그에서 `rq worker default` 기동 확인
+3. Worker 서비스: 스테이징과 동일하게 생성·설정 (서비스 설정, USE_RQ_WORKER=1, REDIS_URL)
+4. 배포 후 `python tools/ops/railway_service_settings.py --target production` 이 exit 0 인지 확인
 
 ---
 
