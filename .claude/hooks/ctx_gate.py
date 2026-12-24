@@ -2,7 +2,7 @@
 
 stdin으로 {"session_id": ..., "transcript_path": ...} 페이로드를 받아 transcript
 JSONL 끝에서 가장 최근 assistant 항목의 `message.usage`를 읽어 **현재 창 점유**를
-구하고, 문턱(기본 15만 토큰, 2026-12-06 — 자동 압축 20만 전에 울리게)을 넘으면 additionalContext로 "progress ledger·AI_STATUS를
+구하고, 문턱(기본 27만 토큰, 2026-12-24 — Opus 5.6 자동 압축 창 35만 전에 울리게)을 넘으면 additionalContext로 "progress ledger·AI_STATUS를
 굳혀라" 지시를 주입한다.
 
 점유 = input_tokens + cache_read_input_tokens + cache_creation_input_tokens.
@@ -54,7 +54,8 @@ STATE_FILE = ".ctx_gate_state.json"
 # transcript 끝에서 이만큼만 되읽어 최신 usage를 찾는다(전체 파싱 금지 — 수 MB).
 TAIL_SCAN_BYTES = 512 * 1024
 COOLDOWN_SEC = 1800  # 발동 후 30분은 무출력(스팸 방지)
-DEFAULT_GATE_TOKENS = 150_000  # 2026-12-06: 창의 55%(55만)는 너무 늦었다 → 절대 토큰. FOMS_CTX_GATE_TOKENS 로 조절
+# Opus 5.6 창 35만(실제 압축은 약 31만 7천)보다 먼저 울린다. 창을 바꾸면 함께 바꾼다(2026-12-24).
+DEFAULT_GATE_TOKENS = 270_000
 
 REMINDER = (
     "[CTX-GATE] 지금 창 {used:,} 토큰 (문턱 {threshold:,}). 지금이 정리 시점이다 — "
