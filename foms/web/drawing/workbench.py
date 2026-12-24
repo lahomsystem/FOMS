@@ -13,6 +13,7 @@ from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
+from foms.services.drawing.sales_side_rights import is_sales_side
 from foms.services.erp_permissions import (
     build_mine_sql_filter,
     mine_membership_clause,
@@ -1606,16 +1607,15 @@ def _detail_button_permissions(current_user, order, s_data, drawing_status, late
     )
     can_open_transfer = bool(can_transfer and not transfer_gated_by_revision_checklist)
     can_toggle_revision_check = is_drawing_participant
-    can_sales_domain = _can_modify_sales_domain(current_user, order, s_data, False, None)
+    sales_side = is_sales_side(current_user, order, s_data)
     # 수정요청/수령확정=영업측 전용(도면팀에는 안 보임). 관리자는 예외로 무조건 통과.
-    can_request_revision = bool(is_admin or (can_sales_domain and not is_drawing_team))
+    can_request_revision = sales_side
     # 고객컨펌 완료는 도면팀도 모든 주문에서 한다(2026-12-21 사장님 — 서버 판정과 같은 잣대).
     can_confirm_receipt = bool(
-        (is_admin or is_drawing_team or (can_sales_domain and not is_drawing_team))
-        and drawing_status == 'TRANSFERRED'
+        (sales_side or is_drawing_team) and drawing_status == 'TRANSFERRED'
     )
     # 수정요청 취소=영업측 전용(전달취소의 대칭축). 상태 게이트(RETURNED)는 템플릿에서 처리.
-    can_cancel_revision_request = bool(is_admin or (can_sales_domain and not is_drawing_team))
+    can_cancel_revision_request = sales_side
     can_cancel_transfer = False
     if latest_transfer:
         if current_user is not None and current_user.role == 'ADMIN':

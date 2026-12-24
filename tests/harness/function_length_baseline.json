@@ -108,7 +108,6 @@
     "foms/services/orders/dashboard_dto.py::build_orders_row_dtos": 105,
     "foms/services/orders/dashboard_read_model.py::build_orders_dashboard_queries": 174,
     "foms/services/orders/dashboard_read_model.py::compute_orders_summary_slice": 118,
-    "foms/services/orders/drawing_customer_send_view.py::build_customer_send_view": 107,
     "foms/services/orders/drawing_receipt_command.py::record_drawing_receipt": 104,
     "foms/services/orders/erp_policy_tasks.py::build_auto_tasks": 105,
     "foms/services/orders/order_transition_service.py::transition_order": 176,
