@@ -26,7 +26,6 @@
     {% include 'partials/shared/erp_mobile_shell.html' %}
   {% endif %}
   <div class="foms-shell-desktop-only">
-  <!-- Modern Header -->
   <header class="erp-pro-header">
     <h1 class="erp-pro-header__title">
       <i class="fas fa-truck-loading"></i>
@@ -229,7 +228,7 @@
             <h5 class="modal-title" id="shipmentAsRecommendModalLabel">AS 일정 추천</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <!-- §2.6: compact groups (no nested cards); fullscreen-sm improves small-viewport scanning -->
+          {# 묶음마다 상자를 겹치지 않는다. 작은 화면에서는 창이 화면을 가득 채운다. #}
           <div class="modal-body">
             <div id="shipment-as-rec-status" class="small text-muted mb-2" role="status"></div>
             <div id="shipment-as-rec-progress" class="progress mb-3 d-none" style="height: 6px;">
@@ -257,9 +256,8 @@
             </h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <!-- 지도 = 카카오 지도 JS SDK. SDK 는 모달을 처음 열 때 공용 모듈
-               static/js/common/foms-schedule-map.js 가 lazy 주입한다(여기서 CDN script 금지 · 가드 G2).
-               키 SSOT = geocode_config.KAKAO_JS_API_KEY (AS 대시보드와 동일). -->
+          {# 카카오 지도 SDK 는 창을 처음 열 때 static/js/common/foms-schedule-map.js 가 불러온다. 여기에 CDN script 를 두지 않는다.
+             열쇠는 geocode_config.KAKAO_JS_API_KEY 하나를 함께 쓴다. #}
           <div class="modal-body p-0">
             <div id="scheduleMapContainer" class="schedule-map-container" data-kakao-js-key="{{ kakao_js_key or '' }}"></div>
             <div id="scheduleMapRouteInfo" class="p-3">
@@ -955,7 +953,7 @@
   <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>
   {% endif %}
   {% endif %}
-</div><!-- end erp-pro -->
+</div>
 
 {% if erp_mobile_v2_enabled %}
   {% include 'partials/shared/foms_attachment_preview_modal.html' %}
