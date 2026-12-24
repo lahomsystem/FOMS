@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from foms.areas.settlement.routes import sync
+from foms.areas.settlement.routes import summary, sync
 
 __all__ = ["NEW_VIEWS"]
 
 #: endpoint 이름 → 새 view.
-NEW_VIEWS = {**sync.NEW_VIEWS}
+NEW_VIEWS = {**sync.NEW_VIEWS, **summary.NEW_VIEWS}
