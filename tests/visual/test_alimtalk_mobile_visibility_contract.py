@@ -195,7 +195,7 @@ process.stdout.write(JSON.stringify({ next, own }) + '\n');
 def test_save_carries_trace_keys_but_never_sends_them() -> None:
     """PUT 에는 싣지 않는다 — 서버는 폼 값을 받으므로 낡은 사본이 새 이력(멱등 키)을 덮는다."""
     shared = _read("static/js/orders/erp-order-shared.js")
-    preserved = _extract_block(shared, "const preservedTopLevelKeys = [", "];")
+    preserved = _extract_block(shared, "var ERP_PRESERVED_TOP_LEVEL_KEYS = [", "];")
     assert "alimtalk_measurement" not in preserved
     assert "alimtalk_share" not in preserved
     assert ("erpCarryLocalOnlyKeys(structured_data, window.__erpLastStructuredData);\n"

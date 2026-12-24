@@ -182,7 +182,7 @@ def _erp_form_structured(stale_shipment: dict) -> dict:
     """ERP 편집 폼이 실제로 보내는 모양의 structured PUT 본문.
 
     폼 JS는 `shipment`를 페이지 로드 시점 스냅샷에서 통째로 복사해 되돌려 보낸다
-    (erp-order-shared.js `preservedTopLevelKeys`).
+    (erp-order-shared.js `ERP_PRESERVED_TOP_LEVEL_KEYS`).
     """
     return {
         "workflow": {"stage": "AS_RECEIVED"},

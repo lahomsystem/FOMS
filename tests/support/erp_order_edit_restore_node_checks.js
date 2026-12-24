@@ -1,161 +1,248 @@
 /**
- * 저장된 주문을 열어 보기만 하고 나가면, 다시 열 때 '저장하지 않은 작성 내용이 있습니다' 안내가 뜨지 않는다.
- *
- * 실제 파일 둘을 함께 돌린다: 품목에 단가 묶음을 붙이는 erp-spec-calc.js 와 작업본을 남기는 erp-order-autosave.js.
- * 단가 묶음은 폼을 읽을 때마다 시각이 새로 찍히고, 계산기 제품 목록이 늦게 오면 나중에 붙는다.
- * 둘 다 사람이 고친 것이 아니다. 사람이 고친 것은 하나도 놓치지 않는지도 함께 본다.
+ * '저장하지 않은 작성 내용이 있습니다' 안내 — 뜰 때만 뜨고, 답하기 전에는 지워지지 않는다.
+ * 이어쓰면 무엇이 돌아오는지는 erp_order_resume_node_checks.js 가 본다.
  */
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
+const { NAME, assertEq, browserWithUnsavedName, makeServer, openOrder } = require("./erp_order_page_sandbox.js");
 
-const read = (name) => fs.readFileSync(path.join(__dirname, "..", "..", "static", "js", "orders", name), "utf8");
-const SPEC_CALC = read("erp-spec-calc.js");
-const AUTOSAVE = read("erp-order-autosave.js");
-const SAVED_ORDER = { customer: "시험손님", product_name: "시험장", spec_width: "3000", option_detail: "", price: "100000" };
-
-function assertEq(actual, expected, label) {
-    if (actual !== expected) {
-        throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-    }
-}
-
-/**
- * 저장된 주문을 연다. `browser` 는 브라우저에 남는 저장소, `server` 는 지금 서버에 있는 주문 내용과 버전 번호다.
- * `products` 가 거짓이면 계산기 제품 목록이 아직 안 와서 단가 묶음이 붙지 않는다.
- */
-function openOrder({ browser, server = {}, version = 5, products = true }) {
-    const fields = { ...SAVED_ORDER, ...server };
-    const onWindow = {};
-    const cell = (name) => ({ get value() { return fields[name]; }, set value(next) { fields[name] = next; } });
-    const plain = (extra) => ({ style: { display: "none" }, addEventListener() {}, textContent: "", ...extra });
-    const elements = {
-        "erp-order-config": plain({ getAttribute: (name) => (name === "data-current-user-id" ? "3" : "") }),
-        "erp-order": plain(), "erp-orderer-select": { value: "라홈" }, "erp-customer-name": cell("customer"),
-        "erp-restore-banner": plain(), "erp-restore-time": plain(), "erp-restore-resume": plain(), "erp-restore-discard": plain(),
-    };
-    const row = {
-        __erpPricing: { enabled: products, product_id: products ? 1 : null, option_rows: [] },
-        querySelector: (selector) => (selector.includes("spec_width") ? cell("spec_width") : selector.includes("price") ? cell("price") : null),
-    };
-    let reads = 0;
-    class MovingClock extends Date {  // 폼을 읽을 때마다 시각이 다르다
-        toISOString() { reads += 1; return new Date(1700000000000 + reads * 1000).toISOString(); }
-    }
-    const sandbox = {
-        document: {
-            readyState: "complete", visibilityState: "visible", addEventListener() {},
-            getElementById: (id) => elements[id] || null, querySelector: () => null, querySelectorAll: () => [],
-        },
-        localStorage: {
-            getItem: (key) => browser.get(key) ?? null, setItem: (key, value) => browser.set(key, String(value)),
-            removeItem: (key) => browser.delete(key),
-        },
-        addEventListener: (type, handler) => { onWindow[type] = handler; },
-        setTimeout: () => 1, clearTimeout() {}, console, Date: MovingClock,
-        ORDER_ID: 7, ERP_ORDER_ENABLED: true, ERP_SPEC_PICKER_ENABLED: true, isErpOrderDraftMode: () => false,
-        __erpStructuredLoadSucceeded: true, __erpLastMutationVersion: version,
-        erpCollectStructured() {
-            const { customer, ...item } = fields;
-            sandbox.ErpSpecCalc.collectPricing(row, item);
-            return { parties: { customer: { name: customer } }, items: [item] };
-        },
-    };
-    sandbox.window = sandbox;
-    vm.createContext(sandbox);
-    vm.runInContext(SPEC_CALC, sandbox, { filename: "erp-spec-calc.js" });
-    vm.runInContext(AUTOSAVE, sandbox, { filename: "erp-order-autosave.js" });
-    return {
-        fields,
-        productsArrive() { Object.assign(row.__erpPricing, { enabled: true, product_id: 1 }); },
-        pricing: () => sandbox.erpCollectStructured().items[0].pricing,
-        isDirty: () => sandbox.fomsErpAutosave.isDirty(),
-        asks: () => elements["erp-restore-banner"].style.display !== "none",
-        resume: () => elements["erp-restore-resume"].onclick(),
-        savesWith: () => sandbox.__erpLastMutationVersion,
-        leave: () => onWindow.beforeunload(),
-    };
-}
-
-/** 고객 이름을 고치다 저장하지 않고 나간 브라우저. `old` 면 예전 화면이 남긴 작업본(형식 번호 · 버전 번호가 없다). */
-function browserWithUnsavedName({ old = false, products = true } = {}) {
-    const browser = new Map();
-    const page = openOrder({ browser, products });
-    page.fields.customer = "고치던이름";
-    page.leave();
-    assertEq(browser.size, 1, "고치다 나가면 작업본이 하나 남는다");
-    if (old) {
-        const [key, saved] = [...browser][0];
-        const { format, base_version, ...before } = JSON.parse(saved);
-        browser.set(key, JSON.stringify(before));
-    }
-    return browser;
-}
-
-function scenarioLookingLeavesNothing() {
-    for (const late of [false, true]) {
-        const label = late ? "제품 목록이 늦게 온 때" : "제때 온 때";
+async function scenarioLookingLeavesNothing() {
+    for (const products of [true, false]) {
+        const label = products ? "제품 목록이 제때 온 때" : "늦게 온 때";
         const browser = new Map();
-        const page = openOrder({ browser, products: !late });
+        const server = makeServer();
+        const page = await openOrder({ browser, server, products });
         page.productsArrive();
-        assertEq(page.pricing().computed_at === page.pricing().computed_at, false, "단가 묶음의 시각은 읽을 때마다 다르다");
+        await page.tick(5000);  // 단가 묶음에 찍히는 시각이 달라진다
         page.leave();
         assertEq(browser.size, 0, `열어 보기만 하고 나가면 작업본이 없다 · ${label}`);
-        assertEq(openOrder({ browser, server: { customer: "다른직원이고친이름" } }).asks(), false, `다시 열어도 안내가 없다 · ${label}`);
+        server.edit((sd) => { sd.parties.customer.name = "다른직원이고친이름"; });
+        assertEq((await openOrder({ browser, server })).asks(), false, `다시 열어도 안내가 없다 · ${label}`);
     }
 }
 
-function scenarioEveryEditIsCaught() {
-    const edits = { customer: "고친이름", product_name: "다른장", spec_width: "3100", option_detail: "조명", price: "120000" };
-    for (const [field, value] of Object.entries(edits)) {
-        const browser = new Map();
-        const page = openOrder({ browser });
-        page.fields[field] = value;
+const PAID = { deposit_confirmed: true, deposit_confirmed_by: "시험직원", balance_confirmed: true, balance_method: "카드" };
+/** 입금 확인을 누른다. 저장된 주문은 누르는 순간 서버에 저장되고, 화면 사본도 함께 바뀐다. */
+function confirmPayment(page, server) {
+    const screen = page.sandbox.__erpLastStructuredData;
+    [server.order.structured_data, screen].forEach((sd) => { sd.payment = { ...sd.payment, ...PAID }; });
+}
+
+/** 화면 사본은 바뀌지만 사람이 이 폼에서 고친 것은 아닌 일들. */
+async function scenarioTheseAreNotEdits() {
+    const row = { id: "r1", after_index: 0, product_name: "손으로 쓴 줄", spec: "", color: "", quantity: "1", amount: "1000", affects_total: false };
+    const doings = {
+        "PUSH 를 보냈다": (page) => page.push("channeltalk_push", "measurement"),
+        "입금을 확인했다": confirmPayment,
+        "견적서 탭을 열어 보았다": (page) => { page.sandbox.__erpLastStructuredData.estimate_preview = { manual_rows: [] }; },
+        "손으로 쓴 줄이 있는 견적서를 열어 보았다": (page) => { page.sandbox.__erpLastStructuredData.estimate_preview = { manual_rows: [row] }; },
+    };
+    for (const [label, act] of Object.entries(doings)) {
+        // 서버를 다녀온 줄은 칸 차례가 다르다
+        const saved = label.startsWith("손으로") ? { estimate_preview: { manual_rows: [Object.fromEntries(Object.entries(row).reverse())] } } : {};
+        const [server, browser] = [makeServer(saved), new Map()];
+        const page = await openOrder({ browser, server });
+        act(page, server);
         page.leave();
-        assertEq(openOrder({ browser }).asks(), true, `${field} 을 고치다 나갔으면 다시 열 때 묻는다`);
+        assertEq([browser.size, (await openOrder({ browser, server })).asks()], [0, false], `안내가 뜨지 않는다 · ${label}`);
     }
 }
 
 /** 탭 왕복 · PUSH 가 묻는 '바뀜'. 단가 묶음이 붙은 주문은 늘 참이라, 폼을 다시 그리지 않고 PUSH 앞에서 먼저 저장한다. */
-function scenarioOtherScreensStillSeeLahomOrdersAsChanged() {
-    assertEq(openOrder({ browser: new Map() }).isDirty(), true, "단가 묶음이 붙은 주문은 열어 보기만 해도 '바뀜'이다");
-    const plain = openOrder({ browser: new Map(), products: false });
-    assertEq(plain.isDirty(), false, "단가 묶음이 없는 주문은 열어 보기만 하면 '바뀜'이 아니다");
-    plain.fields.customer = "고친이름";
-    assertEq(plain.isDirty(), true, "단가 묶음이 없는 주문은 고치면 '바뀜'이다");
+async function scenarioOtherScreensStillSeeLahomOrdersAsChanged() {
+    const isDirty = (page) => page.sandbox.fomsErpAutosave.isDirty();
+    assertEq(isDirty(await openOrder()), true, "단가 묶음이 붙은 주문은 열어 보기만 해도 '바뀜'이다");
+    const plain = await openOrder({ products: false });
+    assertEq(isDirty(plain), false, "단가 묶음이 없는 주문은 열어 보기만 하면 '바뀜'이 아니다");
+    await plain.edit(NAME, "고친이름");
+    assertEq(isDirty(plain), true, "단가 묶음이 없는 주문은 고치면 '바뀜'이다");
+    assertEq((await openOrder({ isNew: true })).sandbox.fomsErpAutosave.hasUnsavedEdits(), true, "견줄 기준이 없으면 고친 것이 있다고 본다");
 }
 
-function scenarioResumeSavesWithTheVersionItWasWrittenOn() {
-    const page = openOrder({ browser: browserWithUnsavedName(), server: { price: "90000" }, version: 8 });
-    assertEq(page.asks(), true, "고치던 내용이 있으면 묻는다");
-    assertEq(page.savesWith(), 8, "이어쓰기 전에는 지금 버전으로 저장한다");
-    page.resume();
-    assertEq(page.fields.customer, "고치던이름", "이어쓰면 고치던 이름이 돌아온다");
-    assertEq(page.savesWith(), 5, "이어쓴 뒤에는 고칠 때 본 버전으로 저장한다 — 그사이 누가 고쳤으면 서버가 알아챈다");
-    assertEq(page.asks(), false, "이어쓰면 안내가 닫힌다");
+async function scenarioIgnoredNoticeKeepsTheWork() {
+    const browser = await browserWithUnsavedName();
+    for (let i = 0; i < 2; i += 1) {
+        const page = await openOrder({ browser });
+        assertEq(page.asks(), true, "답하지 않은 안내는 다시 열 때마다 뜬다");
+        await page.tick(5000);
+        page.leave();
+    }
+    const other = await openOrder({ browser });
+    await other.edit("erp-notes", "새로 쓴 비고");
+    other.leave();
+    const both = await openOrder({ browser });
+    both.discard();
+    assertEq([both.asks(), both.asked.length], [true, 1], "안내를 둔 채 새로 쓴 것을 버리면, 그 전에 쓰던 것을 다시 묻는다");
+    both.resume();
+    assertEq([both.value(NAME), both.value("erp-notes")], ["고치던이름", ""], "그 전에 쓰던 내용이 그대로 있다");
+
+    const undone = await openOrder({ browser });
+    await undone.edit("erp-notes", "썼다가");
+    await undone.tick(1000);
+    await undone.edit("erp-notes", "");
+    undone.leave();
+    const last = await openOrder({ browser });
+    assertEq(last.asks(), true, "새로 쓴 것을 도로 지워도 그 전에 쓰던 것은 남는다");
+    last.discard();
+    last.leave();
+    assertEq([last.asks(), browser.size], [false, 0], "버리면 남는 것이 없다");
+
+    for (const note of ["하나", "둘", "셋", "넷"]) {
+        const page = await openOrder({ browser });
+        await page.edit("erp-notes", note);
+        page.leave();
+    }
+    const many = await openOrder({ browser });
+    while (many.asks()) many.discard();
+    assertEq(many.asked.length, 3, "답하지 않은 작업본은 새것부터 셋까지만 둔다");
+
+    const full = await browserWithUnsavedName();
+    full.set = () => { throw new Error("저장 공간이 찼다"); };
+    (await openOrder({ browser: full })).leave();
+    const crowded = await openOrder({ browser: full });
+    assertEq(crowded.asks(), true, "저장 공간이 차서 자리를 못 옮겨도 작업본은 남는다");
+    crowded.discard();
+    assertEq([full.size, (await openOrder({ browser: full })).asks()], [0, false], "그래도 버리면 다시 묻지 않는다");
 }
 
-function scenarioOldLeftovers() {
-    const doubtful = browserWithUnsavedName({ old: true });
-    assertEq(openOrder({ browser: doubtful }).asks(), false, "예전 화면이 단가 묶음과 함께 남긴 작업본은 묻지 않는다");
+async function scenarioSavingSettlesTheNotice() {
+    const server = makeServer();
+    const edited = await browserWithUnsavedName({ server });
+    const page = await openOrder({ browser: edited, server });
+    await page.edit("erp-notes", "새로 쓴 비고");
+    await page.save();
+    page.leave();
+    assertEq(edited.size, 0, "안내를 둔 채 다른 것을 고쳐 저장하면 그 전 작업본은 정리된다");
+
+    const untouched = await browserWithUnsavedName({ server });
+    const pushed = await openOrder({ browser: untouched, server });
+    confirmPayment(pushed, server);
+    await pushed.save();  // PUSH 앞 저장처럼 고친 것 없이 저장만 된다
+    pushed.leave();
+    const again = await openOrder({ browser: untouched, server });
+    assertEq(again.asks(), true, "고친 것 없이 저장만 됐으면 작업본이 남는다. 그 앞에 입금을 확인했어도 같다");
+    await again.save();
+    again.resume();
+    again.leave();
+    assertEq(untouched.size, 1, "저장한 화면에서 이어쓰고 나가도 작업본이 남는다");
+    await again.save();
+    assertEq([again.asked, server.customer()], [[], "고치던이름"], "내 저장 때문에 번호가 오른 것은 남이 고친 것이 아니라 묻지 않는다");
+
+    const busy = makeServer();
+    const older = await browserWithUnsavedName({ server: busy });
+    busy.edit((sd) => { sd.notes = { measurement_note: "다른 직원이 쓴 메모" }; });
+    const resumed = await openOrder({ browser: older, server: busy });
+    await resumed.save();
+    resumed.resume();
+    await resumed.save();
+    assertEq(resumed.asked.length, 1, "쓰던 뒤에 다른 직원이 고쳤으면, 그 화면을 한 번 저장했어도 이어쓴 것을 저장할 때 묻는다");
+}
+
+/** 같은 주문을 두 창에 띄워 두거나 한 창에서 다른 주문으로 갈아 끼워도, 서로의 작업본을 지우거나 섞지 않는다. */
+async function scenarioOtherWindowsAreLeftAlone() {
+    const server = makeServer();
+    const browser = new Map();
+    const idle = await openOrder({ browser, server });
+    const writing = await openOrder({ browser, server });
+    await writing.edit(NAME, "고치던이름");
+    await writing.tick(1000);
+    idle.leave();
+    assertEq(browser.size, 1, "고치지 않은 창을 닫아도 다른 창이 쓰던 작업본은 남는다");
+
+    const second = await openOrder({ browser, server });  // 안내를 띄우며 작업본을 기다리는 자리로 옮긴다
+    await idle.edit("erp-notes", "이 창에서 쓴 비고");
+    await idle.save();
+    assertEq((await openOrder({ browser, server })).asks(), true, "다른 창에서 고쳐 저장해도, 그 창이 안내한 적 없는 작업본은 남는다");
+    second.sandbox.ORDER_ID = 8;
+    await second.save();
+    assertEq([...browser.keys()].filter((key) => key.includes(":o8")), [], "다른 주문 자리에 이 주문의 작업본을 적지 않는다");
+}
+
+/** 쓰던 창을 둔 채 같은 주문을 다른 창에서 열면, 그 창이 안내하며 쓰던 것을 기다리는 자리로 옮긴다. 쓰던 창은 계속 쓴다. */
+async function scenarioOpeningTheSameOrderWhileWriting() {
+    const start = async () => {
+        const [server, browser] = [makeServer(), new Map()];
+        const writing = await openOrder({ browser, server });
+        await writing.edit(NAME, "반쯤쓴이름");
+        await writing.tick(1000);
+        assertEq((await openOrder({ browser, server })).asks(), true, "쓰는 중에 다른 창에서 열면 거기서도 묻는다");
+        await writing.edit(NAME, "다쓴이름");
+        return { server, browser, writing };
+    };
+    const saved = await start();
+    await saved.writing.save();
+    saved.writing.leave();
+    assertEq([(await openOrder(saved)).asks(), saved.browser.size], [false, 0], "마저 써서 저장했으면, 쓰다 만 것을 다시 묻지 않는다");
+
+    const left = await start();
+    left.writing.leave();
+    const again = await openOrder(left);
+    again.resume();
+    assertEq(again.value(NAME), "다쓴이름", "저장하지 않고 나갔으면 마지막에 쓴 것을 되살린다");
+    again.leave();
+    const last = await openOrder(left);
+    last.discard();
+    assertEq([last.asks(), left.browser.size], [false, 0], "같은 창이 쓰다 만 앞엣것은 따로 묻지 않는다");
+}
+
+async function scenarioOldLeftovers() {
+    const doubtful = await browserWithUnsavedName({ old: true });
+    assertEq((await openOrder({ browser: doubtful })).asks(), false, "예전 화면이 단가 묶음과 함께 남긴 작업본은 묻지 않는다");
     assertEq(doubtful.size, 0, "묻지 않은 작업본은 지운다");
 
-    const plain = openOrder({ browser: browserWithUnsavedName({ old: true, products: false }), products: false, version: 8 });
+    const plain = await openOrder({ browser: await browserWithUnsavedName({ old: true, products: false }), products: false });
     assertEq(plain.asks(), true, "단가 묶음이 없는 예전 작업본은 진짜 고친 것이라 묻는다");
     plain.resume();
     assertEq(plain.savesWith(), null, "버전을 모르는 작업본은 번호 없이 저장해 덮어쓸지 늘 묻게 한다");
 }
 
-function scenarioSameAsServerIsDropped() {
-    const browser = browserWithUnsavedName();
-    assertEq(openOrder({ browser, server: { customer: "고치던이름" } }).asks(), false, "서버 내용과 같아졌으면 묻지 않는다");
+async function scenarioSameAsServerIsDropped() {
+    const server = makeServer();
+    const browser = await browserWithUnsavedName({ server });
+    server.edit((sd) => { Object.assign(sd.parties.customer, { name: "고치던이름" }); sd.workflow.history = ["단계 기록"]; });
+    assertEq((await openOrder({ browser, server })).asks(), false, "서버 내용과 같아졌으면 묻지 않는다. 단계에 딸린 기록은 이 폼에서 고치는 것이 아니다");
     assertEq(browser.size, 0, "서버 내용과 같은 작업본은 지운다");
 }
 
-scenarioLookingLeavesNothing();
-scenarioEveryEditIsCaught();
-scenarioOtherScreensStillSeeLahomOrdersAsChanged();
-scenarioResumeSavesWithTheVersionItWasWrittenOn();
-scenarioOldLeftovers();
-scenarioSameAsServerIsDropped();
-console.log("ok");
+async function scenarioNewOrderNoticeStaysToo() {
+    const browser = new Map();
+    const page = await openOrder({ browser, isNew: true });
+    await page.edit(NAME, "쓰던새손님");
+    page.leave();
+    const ignored = await openOrder({ browser, isNew: true });
+    assertEq(ignored.asks(), true, "새 주문도 쓰다 나가면 다시 열 때 묻는다");
+    ignored.leave();
+    assertEq((await openOrder({ browser, isNew: true })).asks(), true, "새 주문도 답하지 않고 나가면 작업본이 남는다");
+
+    const emptied = new Map();
+    const undone = await openOrder({ browser: emptied, isNew: true });
+    await undone.edit(NAME, "썼다가");
+    await undone.tick(1000);
+    await undone.edit(NAME, "");
+    undone.leave();
+    assertEq(emptied.size, 0, "쓴 것을 도로 지우면 작업본도 지운다");
+
+    const other = await openOrder({ browser });
+    await other.edit("erp-notes", "다른 주문의 비고");
+    await other.save();
+    other.leave();
+    assertEq((await openOrder({ browser, isNew: true })).asks(), true, "다른 주문을 저장해도 쓰던 새 주문은 남는다");
+    const draft = await openOrder({ browser, isNew: true });
+    draft.sandbox.ORDER_ID = 7;  // 서버가 초안에 번호를 주었다
+    await draft.edit(NAME, "쓰던새손님");
+    draft.leave();
+    await (await openOrder({ browser })).save();
+    assertEq(browser.size, 0, "그 초안을 주문 화면에서 저장했으면 작업본도 지운다");
+}
+
+(async () => {
+    await scenarioLookingLeavesNothing();
+    await scenarioTheseAreNotEdits();
+    await scenarioOtherScreensStillSeeLahomOrdersAsChanged();
+    await scenarioIgnoredNoticeKeepsTheWork();
+    await scenarioSavingSettlesTheNotice();
+    await scenarioOtherWindowsAreLeftAlone();
+    await scenarioOpeningTheSameOrderWhileWriting();
+    await scenarioOldLeftovers();
+    await scenarioSameAsServerIsDropped();
+    await scenarioNewOrderNoticeStaysToo();
+    console.log("ok");
+})().catch((error) => { console.error(error); process.exit(1); });

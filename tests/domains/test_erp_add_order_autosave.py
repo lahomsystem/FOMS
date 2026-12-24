@@ -195,38 +195,23 @@ def test_saved_order_opens_at_the_stage_the_server_sent() -> None:
 
 
 def test_edit_mode_autosave_wiring() -> None:
-    """저장된 주문 편집(edit_order)에도 autosave 작업본+복원이 배선됐는지(JS+템플릿)."""
+    """저장된 주문 편집(edit_order)도 자동 저장 스크립트를 싣고 새 주문 모드를 끈다. 동작은 바로 아래 시험이 돌려 본다."""
     root = Path(__file__).resolve().parents[2]
-    js = (root / "static/js/orders/erp-order-autosave.js").read_text(encoding="utf-8")
     edit_order = (root / "templates/orders/edit_order.html").read_text(encoding="utf-8")
-    # JS: edit 모드 경로 존재.
-    assert "function isEditMode()" in js
-    assert "function saveEditLocal()" in js
-    assert "function editLocalStorageKey()" in js
-    assert "maybeOfferEditRestore" in js
-    assert '"local-edit"' in js
-    assert "function captureEditBaseline()" in js
-    assert "function isEditPayloadDirty(payload)" in js
-    assert "if (!isEditPayloadDirty(payload))" in js
-    assert "if (!isEditPayloadDirty(snap.payload))" in js
-    assert 'closest(".erp-payment-confirm-btn")' in js
-    assert 'window.addEventListener("beforeunload", function ()' in js
-    assert "saveEditLocal();" in js
-    assert "function restoreSnapshotPayment(sd, set)" in js
-    assert 'set("erp-deposit-amount", formatSnapshotAmount(payment.deposit));' in js
-    assert 'set("erp-free-input-text", freeInputParts.text || "");' in js
-    assert "window.__erpLastStructuredData = sd;" in js
-    assert "erpInvalidateEstimateCache" in js
-    # 편집 작업본은 localStorage만(라이브 주문 PUT 금지) — saveServer를 edit에서 호출하지 않음.
-    assert "라이브 주문" in js
-    # edit_order가 autosave 스크립트를 로드하고 draft 모드를 끈다.
     assert 'erp_order_js.html' in edit_order
     assert "window.__ERP_ORDER_DRAFT_MODE = false" in edit_order
+    # 입금 확인 단추는 글 칸이 아니라서 누른 것을 따로 받아 작업본을 적는다.
+    js = (root / "static/js/orders/erp-order-autosave.js").read_text(encoding="utf-8")
+    assert 'closest(".erp-payment-confirm-btn")' in js
 
 
-def test_opening_a_saved_order_leaves_no_unsaved_notice() -> None:
-    """라홈 주문을 열어 보기만 해도 '저장하지 않은 작성 내용' 안내가 뜨던 일(2026-12-24) — 실제 스크립트를 node 로 돌려 본다."""
+def test_unsaved_work_notice_and_resume() -> None:
+    """'저장하지 않은 작성 내용' 안내(2026-12-24) — 열어 보기만 하면 안 뜨고, 답하기 전에는 지워지지 않고, 이어쓰면 빠지는 칸이 없다.
+
+    실제 스크립트를 node 로 돌려 본다.
+    """
     run_wdcalculator_node_check("tests/support/erp_order_edit_restore_node_checks.js")
+    run_wdcalculator_node_check("tests/support/erp_order_resume_node_checks.js")
 
 
 def test_mobile_edit_template_has_restore_banner() -> None:

@@ -95,8 +95,6 @@ def test_shared_js_saves_and_loads_discount_list() -> None:
     assert "discounts: window.erpGetDiscountItems()" in shared
     assert "window.erpSetDiscountItems(paymentData.discounts, paymentData.discount)" in shared
     assert "discounts: Array.isArray(pay.discounts) ? pay.discounts : null" in shared
-    autosave = (ROOT / "static/js/orders/erp-order-autosave.js").read_text(encoding="utf-8")
-    assert "window.erpSetDiscountItems(payment.discounts, payment.discount)" in autosave
 
 
 def test_expr_row_amount_is_server_computed() -> None:
