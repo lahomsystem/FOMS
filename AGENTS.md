@@ -54,6 +54,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 
 - **Python**: 함수 50줄 이하·한 가지 역할. docstring(목적·파라미터·반환값)·타입 힌트 필수(신규 함수). bare except 금지(구체적 예외 명시), 하드코딩 비밀키 절대 금지. API 응답 형식 통일 `{'success': True/False, 'data': ..., 'error': ...}`.
 - **새로 쓴 구역(`foms/areas/<구역>/` · foms 아래 core 폴더 · `frontend/<구역>/` · `templates/<구역>/`)**: `python -X utf8 tools/qa/clean_area.py` 의 기준을 예외 없이 지킨다(CI 가 막는다). 화면 · API 는 `routes.py`, 업무 규칙은 `service.py`, DB 읽기는 `queries.py`, 들어오는 값 검사는 `schemas.py`. 다른 구역은 `service.py` 만 부른다. 설명글은 무엇을 하는지와 왜 그런지만 짧게 쓴다. 날짜 · 정한 사람 · 바뀐 이력은 커밋 메시지에 적는다. 꼭 필요한 예외는 그 줄에 `# noqa: 규칙 — 까닭`.
+- **지금 옮기는 구역 (2026-12-24 부터)**: 정산과 완료. 이 두 구역에 새 기능을 넣는 일은 잠시 미루고, 급한 수정은 바로 한다. 어떤 파일이 드는지는 `python -X utf8 tools/qa/areas.py --list 정산`(또는 `--list 완료`)으로 본다. 다 옮기면 이 줄을 지운다.
 - **structured_data(JSONB) 수정 패턴 (필수)**:
   ```python
   import copy

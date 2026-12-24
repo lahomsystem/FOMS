@@ -9,7 +9,7 @@ from tools.qa import feature_list as fl
 from tools.qa import screen_features as sf
 from tools.qa.areas import AREAS, SHARED, area_of, is_product, tracked
 
-AREA = "정산 · 완료"
+AREA = "정산"
 
 
 @pytest.fixture(scope="module")
