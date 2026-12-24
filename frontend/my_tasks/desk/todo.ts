@@ -1,0 +1,113 @@
+/** 서랍의 '할 일': AS 도면 확인 · 고객 컨펌 · 잔금 · 도면팀 작업 중. */
+import { html, NOTHING, type Html } from '../../shell/html';
+import { orderAddress } from '../lib/links';
+import { NOT_MINE, ONLY_LOOKS, workingBox } from '../lib/parts';
+import { cameText, confirmBadge, dayAndLeft, isSentOnce } from '../lib/text';
+import type { AsDrawing, Confirm, DrawingFile, MyTasks, Payment } from '../lib/types';
+import { dotted, item, who } from './item';
+
+type Tone = 'new' | 'open' | 'late';
+type ButtonTone = 'open' | 'warn' | 'ok';
+
+interface Button {
+  act: string;
+  /** 이 일을 할 수 있어야 단추를 둔다. */
+  needs: string;
+  tone: ButtonTone;
+  text: string;
+}
+
+const BADGES: Record<Tone, string> = { new: 'dwrd-st--new', open: 'dwrd-st--open', late: 'mytask-st--late' };
+const BUTTONS: Record<ButtonTone, string> = { open: 'dwrd-ab--open', warn: 'mytask-ab--warn', ok: 'dwrd-ab--ok' };
+
+const REVISE: Button = { act: 'revise', needs: 'revise', tone: 'warn', text: '수정 요청' };
+const CONFIRM: Button = { act: 'confirm', needs: 'confirm', tone: 'ok', text: '고객컨펌 완료' };
+const SENT: Button[] = [{ act: 'resend', needs: 'send', tone: 'open', text: '다시 보내기' }, REVISE, CONFIRM];
+const UNSENT: Button[] = [REVISE, { act: 'send', needs: 'send', tone: 'open', text: '고객에게 보내기' }, CONFIRM];
+const AS_BUTTONS: Button[] = [
+  { act: 'as-revise', needs: 'revise', tone: 'warn', text: '수정 요청' },
+  { act: 'as-confirm', needs: 'confirm', tone: 'ok', text: '확인' },
+];
+
+function badge(tone: Tone, text: string): Html {
+  return text ? html`<span class="dwrd-st ${BADGES[tone]}">${text}</span>` : NOTHING;
+}
+
+/** 줄 오른쪽 작은 그림. 누르면 크게 본다. */
+function picture(act: 'zoom' | 'as-zoom', id: number, name: string, files: readonly DrawingFile[]): Html {
+  const first = files[0];
+  if (!first) return NOTHING;
+  const many = files.length > 1 ? ` ${files.length}장` : '';
+  return html`<button type="button" class="dwrd-pen mytask-pen" data-mytask-act="${act}" data-mytask-id="${id}"
+    aria-label="${name} 도면${many} 크게 보기"><span class="dwrd-pen-thumb mytask-pen-thumb"><img src="${first.thumb}" alt=""></span></button>`;
+}
+
+function orderLink(id: number, isAs = false): Html {
+  return html`<a class="dwrd-ab dwrd-ab--open mytask-desk-order" href="${orderAddress(id, 'desk', isAs)}">주문 열기</a>`;
+}
+
+function buttons(id: number, list: readonly Button[], can: readonly string[], whyNot: string): Html {
+  if (!can.length) return html`<span class="mytask-not-mine">${whyNot}</span>`;
+  const shown = list.filter(({ needs }) => can.includes(needs)).map(({ act, tone, text }) => html`<button type="button"
+    class="dwrd-ab ${BUTTONS[tone]}" data-mytask-act="${act}" data-mytask-id="${id}">${text}</button>`);
+  return html`${shown}`;
+}
+
+function asRow(row: AsDrawing, today: string): Html {
+  const visit = row.visit ? `방문 ${dayAndLeft(row.visit, today)}` : '방문일 미정';
+  return item({
+    title: who(row.id, row.name),
+    badge: badge('new', row.came_at ? cameText(row.came_at, today).join(' ') : ''),
+    line: dotted(row.round, html`<span class="dwrd-visit">${visit}</span>`),
+    text: row.what,
+    picture: picture('as-zoom', row.id, row.name, row.files),
+    actions: html`${orderLink(row.id, true)}${buttons(row.id, AS_BUTTONS, row.can, ONLY_LOOKS)}`,
+  });
+}
+
+function confirmRow(row: Confirm, today: string): Html {
+  const due = row.due ? `시공 ${dayAndLeft(row.due, today)}` : '시공일 미정';
+  return item({
+    title: who(row.id, row.name),
+    badge: badge(row.late ? 'late' : 'new', confirmBadge(row)),
+    line: dotted(row.round, html`<span class="dwrd-due">${due}</span>`),
+    text: row.sub,
+    picture: picture('zoom', row.id, row.name, row.files),
+    actions: html`${orderLink(row.id)}${buttons(row.id, isSentOnce(row) ? SENT : UNSENT, row.can, NOT_MINE)}`,
+  });
+}
+
+function paymentRow(row: Payment, today: string): Html {
+  const due = row.due ? html`<span class="dwrd-due">시공 ${dayAndLeft(row.due, today)}</span>` : '';
+  return item({
+    title: who(row.id, row.name),
+    badge: badge('open', `잔금 ${row.amount}`),
+    line: dotted(due, row.item, row.phone),
+    actions: orderLink(row.id),
+  });
+}
+
+function section(title: string, rows: readonly Html[], isLate = false): Html {
+  if (!rows.length) return NOTHING;
+  return html`<div class="dwrd-sec ${isLate ? 'dwrd-sec--late' : ''}">${title}</div>${rows}`;
+}
+
+function asBox(rows: readonly AsDrawing[], today: string): Html {
+  if (!rows.length) return NOTHING;
+  return html`<div class="dwrd-as-box">
+    <div class="dwrd-as-head">AS 도면 확인 ${rows.length}</div>${rows.map((row) => asRow(row, today))}
+  </div>`;
+}
+
+export function todoBody(data: MyTasks, opened: ReadonlySet<string>): Html {
+  const { today, as_drawings: drawings, confirms, payments, waiting } = data;
+  const late = confirms.filter((row) => row.late).map((row) => confirmRow(row, today));
+  const open = confirms.filter((row) => !row.late).map((row) => confirmRow(row, today));
+  const isDone = !drawings.length && !confirms.length && !payments.length;
+  return html`${asBox(drawings, today)}
+    ${section(`고객 컨펌 늦음 ${late.length} · 이틀 넘음`, late, true)}
+    ${section(`고객 컨펌 기다리는 중 ${open.length}`, open)}
+    ${section(`잔금 미수 · 시공 임박 ${payments.length}`, payments.map((row) => paymentRow(row, today)))}
+    ${isDone ? html`<div class="dwrd-empty">할 일을 모두 마쳤습니다.</div>` : NOTHING}
+    ${workingBox(waiting, opened)}`;
+}

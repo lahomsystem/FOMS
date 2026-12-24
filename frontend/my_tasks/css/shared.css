@@ -1,0 +1,28 @@
+/* 휴대폰 창과 PC 서랍이 똑같이 쓰는 조각. 딱지는 휴대폰용 묶음에만 있어 PC 에서도 보이게 여기에 따로 적는다. */
+.mytask-no { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 600; color: var(--foms-text-secondary, #64748b); }
+
+.mytask-chip { flex-shrink: 0; margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
+.mytask-chip--risk { background: var(--foms-color-danger-50, #fef2f2); color: var(--foms-color-danger-600, #dc2626); }
+.mytask-chip--warn { background: var(--foms-color-warning-50, #fffbeb); color: var(--foms-color-warning-700, #b45309); }
+.mytask-chip--ok { background: var(--foms-color-success-50, #ecfdf5); color: var(--foms-color-success-600, #059669); }
+
+/* 창을 받는 동안 누른 단추 */
+[data-mytask-act][aria-busy='true'] { opacity: .5; cursor: progress; }
+
+/* 새 목록을 못 받았을 때 맨 위에 두는 줄 */
+.mytask-stale { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--foms-color-warning-50, #fffbeb); color: var(--foms-color-warning-700, #b45309); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; word-break: keep-all; }
+body.erp-mobile-v2-layout .mytask-stale button[data-mytask-retry] { flex: none; padding: 6px 12px; }
+.mytask-stale button { flex: none; white-space: nowrap; }
+
+/* 날짜 미정 줄의 날짜 칸 */
+.mytask-date { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 6px 10px 8px 4px; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary, #64748b); }
+.mytask-date input { width: calc(136px * var(--foms-fs, 1)); min-height: 36px; }
+.mytask-none { padding: 0 12px; font-size: calc(12.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-color-warning-700, #b45309); white-space: nowrap; }
+
+/* 접어 두는 줄: 도면팀 작업 중 · 시공이 끝난 주문의 잔금 */
+.mytask-fold { border: 1px solid var(--foms-border-subtle, #e2e8f0); border-radius: 12px; background: var(--foms-surface-base, #fff); font-size: calc(13.5px * var(--foms-fs, 1)); }
+.mytask-fold-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mytask-fold ul { margin: 0; padding: 0 12px 10px; list-style: none; }
+.mytask-fold li { display: flex; align-items: baseline; gap: 6px; padding: 6px 0; border-top: 1px solid var(--foms-border-subtle, #e2e8f0); }
+.mytask-fold li a { display: flex; flex: 1; align-items: center; gap: 6px; min-height: 36px; color: inherit; text-decoration: none; }
+.mytask-fold-end { margin-left: auto; font-weight: 700; white-space: nowrap; }
