@@ -45,6 +45,11 @@ def test_every_dist_tag_matches_the_vite_config():
     assert _wrong_tags(_dist_tags(), entries) == []
 
 
+def test_every_built_file_is_called_by_a_template():
+    built = {name for group in _vite_entries().values() for name in group}
+    assert built == {name for name, _ in _dist_tags()}
+
+
 def test_every_vite_entry_has_a_source():
     entries = _vite_entries()
     assert sorted(entries) == ["SCREEN_SCRIPTS", "SHARED_SCRIPTS", "STYLES"]
