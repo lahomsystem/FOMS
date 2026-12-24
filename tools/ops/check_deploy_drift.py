@@ -10,15 +10,14 @@
 있으면 누락이다. `ci_watch.py` 가 "CI 가 초록인가"를 보는 자리라면, 이 도구는
 "그래서 그게 서버에 올라갔는가"를 본다 — 서로 다른 질문이고, 이번 건은 뒤엣것만 틀렸다.
 
-읽기 전용이다. `railway link` 를 건드리지 않는다(프로젝트 id 를 `railway list --json`
-에서 이름으로 찾고, 나머지는 GraphQL 로 id 를 명시해 조회한다 — 링크 오염 함정 회피).
+읽기 전용이다. `railway link` 를 건드리지 않는다 — railway_api.py 의 표에 적힌 번호로 조회한다.
 
 사용:
     python tools/ops/check_deploy_drift.py                 # 두 환경 모두
     python tools/ops/check_deploy_drift.py --target production
     python tools/ops/check_deploy_drift.py --json
 
-종료 코드: 0=일치(또는 배포 진행 중) · 1=누락 발견 · 2=판정 불가(토큰·CLI·API·fetch 문제).
+종료 코드: 0=일치(또는 배포 진행 중) · 1=누락 발견 · 2=판정 불가(토큰·API·fetch 문제).
 판정 불가를 0 으로 뭉개지 않는다 — 조용한 초록이 이번 사건의 본질이었다.
 
 판정 전에 `git fetch origin deploy production` 을 한다(2026-11-02). 로컬 ref 가 낡으면
@@ -31,39 +30,30 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import shutil
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-GRAPHQL_URL = "https://backboard.railway.com/graphql/v2"
-# UA 가 없으면 같은 토큰·같은 쿼리도 403 이다(2026-09-11 실측).
-USER_AGENT = "railwayapp/4.0.0"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-# 배포가 아직 굴러가는 중인 상태들. 이건 누락이 아니다.
-IN_FLIGHT = frozenset(
-    {"BUILDING", "DEPLOYING", "INITIALIZING", "QUEUED", "WAITING", "NEEDS_APPROVAL"}
-)
-LIVE = frozenset({"SUCCESS"})
+from tools.ops import railway_api  # noqa: E402
+from tools.ops.railway_api import IN_FLIGHT, LIVE, RailwayError, commit_of  # noqa: E402
 
 
 @dataclass(frozen=True)
 class Target:
     label: str
     project: str
-    environment: str
-    service: str  # 프로젝트마다 웹 서비스 이름이 다르다: 운영 web, 스테이징 FOMS
     git_ref: str
 
 
 TARGETS: tuple[Target, ...] = (
-    Target("production", "FOMS-PRODUCTION", "production", "web", "origin/production"),
-    Target("staging", "FOMS-DEV", "production", "FOMS", "origin/deploy"),
+    Target("production", "FOMS-PRODUCTION", "origin/production"),
+    Target("staging", "FOMS-DEV", "origin/deploy"),
 )
 
 
@@ -71,102 +61,20 @@ class Undetermined(RuntimeError):
     """판정 불가 — 초록으로 뭉개면 안 되는 상황."""
 
 
-def _token() -> str:
-    token = os.environ.get("RAILWAY_TOKEN")
-    if token:
-        return token
-    config = Path.home() / ".railway" / "config.json"
-    if not config.exists():
-        raise Undetermined(
-            "railway 토큰이 없다 — `railway login` 하거나 RAILWAY_TOKEN 을 설정하라"
-        )
-    try:
-        return json.loads(config.read_text(encoding="utf-8"))["user"]["token"]
-    except (json.JSONDecodeError, KeyError) as exc:
-        raise Undetermined(f"~/.railway/config.json 에서 토큰을 못 읽었다: {exc}") from exc
-
-
-def _graphql(token: str, query: str) -> dict[str, Any]:
-    request = urllib.request.Request(
-        GRAPHQL_URL,
-        data=json.dumps({"query": query}).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {token}",
-            "User-Agent": USER_AGENT,
-            "Content-Type": "application/json",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise Undetermined(f"Railway GraphQL 호출 실패: {exc}") from exc
-    if payload.get("errors"):
-        raise Undetermined(f"Railway GraphQL 오류: {payload['errors']}")
-    return payload["data"]
-
-
-def _project_ids() -> dict[str, str]:
-    """프로젝트 이름 -> id. `railway list --json` 은 링크를 바꾸지 않는다."""
-    # Windows 에서는 railway 가 .CMD 라 PATH 문자열만으로는 못 찾는다(WinError 2).
-    # nvm4w 는 전역 CLI 를 node 버전별로 격리하므로, 버전을 바꾸면 사라진 것처럼 보인다.
-    railway = shutil.which("railway")
-    if not railway:
-        raise Undetermined(
-            "railway CLI 를 찾을 수 없다 — 설치했는지, nvm4w 로 node 버전을 바꾸지 않았는지 보라"
-        )
-    try:
-        proc = subprocess.run(
-            [railway, "list", "--json"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=60,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise Undetermined(f"railway CLI 실행 실패: {exc}") from exc
-    if proc.returncode != 0:
-        raise Undetermined(f"railway list 실패(exit {proc.returncode}): {proc.stderr.strip()[:200]}")
-    try:
-        projects = json.loads(proc.stdout)
-    except json.JSONDecodeError as exc:
-        raise Undetermined(f"railway list 출력이 JSON 이 아니다: {exc}") from exc
-    return {p["name"]: p["id"] for p in projects if p.get("name") and p.get("id")}
-
-
 def _resolve(token: str, project_id: str, target: Target) -> tuple[str, str]:
-    data = _graphql(
-        token,
-        f'query{{ project(id:"{project_id}"){{ '
-        "services{edges{node{id name}}} environments{edges{node{id name}}} } }",
-    )
-    project = data.get("project") or {}
-    services = {e["node"]["name"]: e["node"]["id"] for e in project.get("services", {}).get("edges", [])}
-    environments = {
-        e["node"]["name"]: e["node"]["id"] for e in project.get("environments", {}).get("edges", [])
-    }
-    if target.service not in services:
-        raise Undetermined(
-            f"{target.project} 에 서비스 '{target.service}' 가 없다 (있는 것: {sorted(services)})"
-        )
-    if target.environment not in environments:
-        raise Undetermined(
-            f"{target.project} 에 환경 '{target.environment}' 가 없다 (있는 것: {sorted(environments)})"
-        )
-    return environments[target.environment], services[target.service]
+    """(환경 번호, 웹 서비스 번호)."""
+    railway = railway_api.TARGETS[target.label]
+    services = railway_api.service_ids(project_id, token=token)
+    name = railway.services["web"]
+    if name not in services:
+        raise Undetermined(f"{target.project} 에 서비스 '{name}' 가 없다 (있는 것: {sorted(services)})")
+    return railway.environment, services[name]
 
 
 def _deployments(
     token: str, project_id: str, environment_id: str, service_id: str
 ) -> list[dict[str, Any]]:
-    data = _graphql(
-        token,
-        "query{ deployments(first:20, input:{"
-        f'projectId:"{project_id}", environmentId:"{environment_id}", serviceId:"{service_id}"'
-        "}){ edges{ node{ id status createdAt meta } } } }",
-    )
-    return [e["node"] for e in data.get("deployments", {}).get("edges", [])]
+    return railway_api.deployments(project_id, environment_id, service_id, 20, token=token)
 
 
 def _live_descendant(deployments: list[dict[str, Any]], head: str) -> str:
@@ -174,7 +82,7 @@ def _live_descendant(deployments: list[dict[str, Any]], head: str) -> str:
     for node in deployments:
         if (node.get("status") or "") not in LIVE:
             continue
-        sha = ((node.get("meta") or {}).get("commitHash")) or ""
+        sha = commit_of(node)
         if not sha:
             continue
         proc = subprocess.run(
@@ -222,10 +130,6 @@ class Result:
 
 
 def check(target: Target, token: str, project_ids: dict[str, str]) -> Result:
-    if target.project not in project_ids:
-        raise Undetermined(
-            f"Railway 에 프로젝트 '{target.project}' 가 없다 (있는 것: {sorted(project_ids)})"
-        )
     project_id = project_ids[target.project]
     environment_id, service_id = _resolve(token, project_id, target)
     deployments = _deployments(token, project_id, environment_id, service_id)
@@ -236,8 +140,7 @@ def check(target: Target, token: str, project_ids: dict[str, str]) -> Result:
 
     # 브랜치 머리가 배포 목록 어딘가에 있으면 Railway 는 그 커밋을 집었다.
     for node in deployments:
-        meta = node.get("meta") or {}
-        if (meta.get("commitHash") or "") == head:
+        if commit_of(node) == head:
             status = node.get("status") or "?"
             if status in LIVE or status in IN_FLIGHT:
                 return Result(
@@ -258,7 +161,7 @@ def check(target: Target, token: str, project_ids: dict[str, str]) -> Result:
 
     # 없으면 누락이다. 실제로 살아 있는 최신 배포와 견준다.
     live = next((n for n in deployments if (n.get("status") or "") in LIVE), deployments[0])
-    live_sha = ((live.get("meta") or {}).get("commitHash")) or ""
+    live_sha = commit_of(live)
     behind = 0
     missed: list[str] = []
     if live_sha:
@@ -296,18 +199,18 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         _fetch(targets)
-        token = _token()
-        project_ids = _project_ids()
-    except Undetermined as exc:
+        token = railway_api.read_token()
+    except (Undetermined, RailwayError) as exc:
         print(f"[판정 불가] {exc}", file=sys.stderr)
         return 2
 
+    project_ids = {t.project: railway_api.TARGETS[t.label].project for t in targets}
     results: list[Result] = []
     undetermined = False
     for target in targets:
         try:
             results.append(check(target, token, project_ids))
-        except Undetermined as exc:
+        except (Undetermined, RailwayError) as exc:
             undetermined = True
             results.append(Result(target.label, ok=False, undetermined=True, note=str(exc)))
 
