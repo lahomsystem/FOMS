@@ -234,7 +234,7 @@ def test_old_order_form_autosave_is_dropped_quietly(ctx, site) -> None:
 def test_nothing_is_deleted_before_the_person_says_ok(ctx, site) -> None:
     page, other = open_page(ctx, site), open_page(ctx, site)
     waiting: list = []
-    page.on("dialog", waiting.append)
+    page.on("dialog", lambda dialog: waiting.append(dialog))
     body = json.dumps({"payload": {"data": {"customer_name": "시험손님가"}}})
     left(other, [rec("old", 25, subject="7", body=body)])
     page.evaluate("setTimeout(() => dispatchEvent(new Event('online')), 50)")

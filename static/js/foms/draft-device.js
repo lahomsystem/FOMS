@@ -29,7 +29,6 @@
     other: ["서버에 저장하지 못해 이 기기에 보관했습니다. 잠시 뒤 다시 저장합니다.",
       "저장되지 않았습니다. 잠시 뒤 다시 저장합니다."],
   };
-  var bindAutosave = proto.bindAutosave;
   var loadFromServer = proto.load;
   var headers = proto._headers;
   var deleteOnServer = proto.deleteDraft;
@@ -155,11 +154,6 @@
     });
   };
 
-  /** 못 보낸 것이 있으면 지금 화면 내용으로 다시 저장한다. */
-  proto._resend = function () {
-    if (this._unsent && document.visibilityState !== "hidden") this.flush({ quiet: true });
-  };
-
   /** 지난번에 남은 사본을 [복구]할 내용으로 바꾼다. 표식과 답 못 받은 본문도 사본의 것으로 맞춘다. */
   proto._openKept = function (copy) {
     var body = JSON.parse(copy.body);
@@ -216,17 +210,6 @@
       return self._forgetKept().then(function () {
         return true;
       });
-    });
-  };
-
-  proto.bindAutosave = function () {
-    var self = this;
-    bindAutosave.call(self);
-    window.addEventListener("online", function () {
-      self._resend();
-    });
-    document.addEventListener("visibilitychange", function () {
-      self._resend();
     });
   };
 })();

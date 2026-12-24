@@ -81,7 +81,11 @@
   // 기기에 사본을 두고 다시 보내는 일은 draft-device.js 가 아래 것들을 갈아 끼워 한다.
   FomsDraftClient.prototype._keep = function () { return Promise.resolve(0); };
   FomsDraftClient.prototype._saved = function () { this._unsent = false; };
-  FomsDraftClient.prototype._notSaved = function () { return false; };
+  FomsDraftClient.prototype._notSaved = function () {
+    this._unsent = true;
+    this._showAutosave("저장 안 됨", true);
+    return false;
+  };
   FomsDraftClient.prototype._stopTrying = function () { this._unsent = false; };
   FomsDraftClient.prototype._forgetKept = function () { this._unsent = false; return Promise.resolve(); };
 
@@ -229,6 +233,11 @@
     }, 2500);
   };
 
+  /** 못 보낸 것이 있으면 지금 화면 내용으로 다시 저장한다. */
+  FomsDraftClient.prototype._resend = function () {
+    if (this._unsent && document.visibilityState !== "hidden") this.flush({ quiet: true });
+  };
+
   FomsDraftClient.prototype.bindAutosave = function () {
     var self = this;
     var fields = self.root.querySelectorAll("[data-wizard-field]");
@@ -281,7 +290,12 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") {
         keepaliveSave();
+      } else {
+        self._resend();
       }
+    });
+    window.addEventListener("online", function () {
+      self._resend();
     });
   };
 

@@ -26,6 +26,8 @@ ORDER_API = "/api/orders/erp/draft/autosave"
 HOUR = 3600 * 1000
 OFFLINE_TEXT = "네트워크 오류가 발생했습니다. 다시 시도하세요."
 
+SHELL_SCRIPTS = "".join(f"<script src='/{name}'></script>" for name in SCRIPTS[:3])
+
 # 주소에 ?ask 를 붙이면 [복구]를 저절로 누르지 않는다.
 WIZARD = """
 <div id="w" data-draft-key="k1"><textarea id="f" data-wizard-field="notes"></textarea></div>
@@ -101,6 +103,7 @@ class Site:
         self.subject = "7"
         self.stuck = False  # 기기 저장소가 처음부터 답하지 않는 화면
         self.missing: tuple[str, ...] = ()  # 받지 못한 스크립트
+        self.scripts = SHELL_SCRIPTS
         self.pages = {"/wizard": WIZARD, "/order": ORDER}
         self.clock = 0
         site = self
@@ -154,8 +157,7 @@ class Site:
             "<script>window.toasts=[];window.fomsShowToast=function(t){toasts.push(t)};"
             "addEventListener('foms:sync-changed',function(){window.looked=true})</script>"
             f"{STUCK}<script>window.stuck={'true' if self.stuck else 'false'}</script>"
-            "<script src='/sync.js'></script><script src='/offline-queue.js'></script>"
-            "<script src='/foms-write.js'></script>"
+            f"{self.scripts}"
         )
         return self.reply(req, 200, page + self.pages.get(path, ""))
 
