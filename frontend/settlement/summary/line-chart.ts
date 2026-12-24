@@ -1,6 +1,6 @@
 /** 선 차트. 마우스나 화살표 글쇠로 자리를 고르면 세로선과 풍선말이 따라온다. */
 
-import { makeSvg } from '../lib/dom';
+import { fill, makeSvg } from '../lib/dom';
 import { axisText, gridMarks, makePlot, point, polyline } from './chart-axis';
 import type { ChartOptions, Plot } from './chart-axis';
 import type { Tooltip } from './tooltip';
@@ -85,7 +85,7 @@ export function drawLineChart(host: HTMLElement, tip: Tooltip, options: LineChar
   const max = Math.max(0, ...series.flatMap(({ values }) => values));
   const plot = makePlot(host.clientWidth || 640, options.height, { top: 16, right: 16, bottom: 28 }, max, 5);
   if (count < 1 || plot.innerWidth <= 0) {
-    host.replaceChildren();
+    fill(host);
     return;
   }
   const { width, height, left, top, innerWidth, innerHeight } = plot;
@@ -103,6 +103,6 @@ export function drawLineChart(host: HTMLElement, tip: Tooltip, options: LineChar
   const marks = series.flatMap((one) => seriesMarks(one, plot, x));
   const svg = makeSvg('svg', { width, height, role: 'img', 'aria-label': options.name },
     [...gridMarks(plot), ...labels, ...marks, cross, hit]);
-  host.replaceChildren(svg);
+  fill(host, svg);
   trackPoints(svg, hit, cross, plot, count, x, tip, options);
 }

@@ -73,7 +73,7 @@ export interface Board {
   /** '네이버 정산' 칸을 그리는지. 표 머리를 낸 서버의 표식을 그대로 따른다. */
   readonly showChannelColumn: boolean;
   data: RowsData | null;
-  /** 저장을 보내고 답을 기다리는 동안 참이다. */
+  /** 저장을 보낸 뒤 목록을 다시 받을 때까지 참이다. 그동안 누른 저장은 보내지 않는다. */
   busy: boolean;
   /** 청구 양식을 연 주문. */
   issueOrderId: string | null;

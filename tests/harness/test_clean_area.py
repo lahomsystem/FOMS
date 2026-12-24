@@ -71,6 +71,7 @@ BAD = {
     "안 쓰는 CSS": ("frontend/sample/page.css", GOOD["frontend/sample/page.css"] + ".nobody { color: red; }\n", "쓰는 화면이 없는 .nobody"),
     "빈 catch": ("frontend/sample/page.ts", "try { go(); } catch (e) {}\n", "빈 catch"),
     "전역 이름": ("frontend/sample/page.ts", "window.go = 1;\n", "window 에 매단"),
+    "옛 크롬에 없는 함수": ("frontend/sample/page.ts", "box.replaceChildren(row);\n", "크롬 86 앞 판에 없는"),
     "회사 칸": (SERVICE, GOOD[SERVICE].replace("sum(prices)", "sum(p.company_id for p in prices)"), "회사 칸을 다룬다"),
     "환경변수": (SERVICE, "import os\n\n" + GOOD[SERVICE] + '\nKEY = os.environ["KEY"]\n', "환경변수를 읽는다"),
     "바탕을 건너뛴 DB": (SERVICE, "from db import db_session\n" + GOOD[SERVICE] + "\nX = db_session\n", "foms/core 를 거치지"),

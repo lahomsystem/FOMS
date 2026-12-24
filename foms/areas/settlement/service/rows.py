@@ -224,7 +224,7 @@ def _day_text(day: datetime.date | None) -> str | None:
 def _checked_filters(
     period: str, settlement: str, channel: str, aging: str, date_from: str | None, date_to: str | None
 ) -> ListFilters:
-    """고른 값을 확인해 거르개로 묶는다. 판매 채널은 회사마다 달라서 어떤 글자든 받는다."""
+    """고른 값을 확인해 필터로 묶는다. 판매 채널은 회사마다 달라서 어떤 글자든 받는다."""
     _check_choice("period 는", period, _PERIODS)
     _check_choice("settlement 는", settlement, _SETTLEMENTS)
     if aging:
@@ -254,7 +254,7 @@ def _day_span(date_from: str | None, date_to: str | None) -> tuple[str, str] | t
 
 
 def _passes(row: ListRow, filters: ListFilters) -> bool:
-    """밀린 기간을 뺀 나머지 거르개를 모두 지나는 줄인지."""
+    """밀린 기간을 뺀 나머지 필터에 모두 맞는 줄인지."""
     wanted = filters["settlement"]
     return (
         _in_span(row["completion_date"], filters["date_from"], filters["date_to"])

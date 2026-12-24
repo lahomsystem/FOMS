@@ -1,6 +1,6 @@
 /** 주문 한 줄 = 한 건인 수금 목록. */
 
-import { find, make, setHidden } from '../lib/dom';
+import { fill, find, make, setHidden } from '../lib/dom';
 import { formatCount } from '../lib/money';
 import { exactWon, monthDay, NAVER_STATUS, shortDay } from './model';
 import type { Board, NaverSettlement, Row } from './model';
@@ -160,7 +160,7 @@ function orderRow(row: Row, worstAging: string, showChannelColumn: boolean): HTM
 export function renderRows(board: Board): void {
   const body = part(board.root, 'rows');
   if (!body) return;
-  body.replaceChildren();
+  fill(body);
   const rows = board.data?.rows || [];
   setHidden(find(board.root, '[data-settlement-ops-empty="rows"]'), rows.length > 0);
   setHidden(part(board.root, 'gridwrap'), rows.length === 0);

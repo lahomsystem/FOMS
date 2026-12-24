@@ -1,6 +1,6 @@
 /** 요약 · 분석 카드가 함께 쓰는 작은 부품. 폭과 색은 CSS 변수로 넘기고 꾸밈은 CSS 가 맡는다. */
 
-import { find, make, setHidden, withStyle } from '../lib/dom';
+import { fill, find, make, setHidden, withStyle } from '../lib/dom';
 import { formatCount, formatMan, formatWonAsMan, toMan } from '../lib/money';
 import { REVENUE_COLOR } from './model';
 import type { TipRow, Tooltip } from './tooltip';
@@ -76,7 +76,7 @@ export function amountAndCount(className: string, amount: number | undefined, co
 /** 가로 막대 한 줄씩. 폭이 퍼센트라 감춰진 탭에서 그려도 눌리지 않는다. */
 export function drawBars(host: HTMLElement | null, tip: Tooltip, items: readonly BarItem[]): void {
   const longest = Math.max(0, ...items.map((item) => item.amount));
-  host?.replaceChildren(...items.map((item) => {
+  fill(host, ...items.map((item) => {
     const ratio = longest > 0 ? item.amount / longest : 0;
     const bar = withStyle(make('div', 's-bbar'), {
       '--s-bar-pct': `${(ratio * LONGEST_BAR).toFixed(2)}%`, '--s-bar-color': item.color,
@@ -112,7 +112,7 @@ export function makeRamp(amounts: readonly (number | undefined)[]): Ramp {
 export function drawRampLegend(host: HTMLElement | null, edges: RampEdges | null): void {
   const [low, middle, high] = (edges ?? [0, 0, 0]).map(formatMan);
   const labels = edges ? [`${low} 미만`, `${low}~${middle}`, `${middle}~${high}`, `${high} 이상`] : [];
-  host?.replaceChildren(...labels.map((label, index) => {
+  fill(host, ...labels.map((label, index) => {
     const key = withStyle(make('i', 's-lg-rect'), { '--s-lg-color': RAMP_COLORS[index] ?? REVENUE_COLOR });
     return make('span', 's-lg', [key, label]);
   }));

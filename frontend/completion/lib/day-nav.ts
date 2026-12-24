@@ -4,7 +4,7 @@ import { html, type Html } from './html';
 import { doneDay } from './orders';
 import type { Row } from './types';
 
-/** 오늘까지 며칠을 단추로 둘까. 월요일에도 지난주 날이 보이도록 이레를 둔다. */
+/** 오늘까지 며칠을 단추로 둘까. 월요일에도 지난주 날이 보이도록 7일을 둔다. */
 const NEAR_DAYS = 7;
 
 /** 이미 늦은 날부터 놓인 줄을 날짜마다 제목 줄과 상자로 묶는다. */
@@ -59,7 +59,7 @@ function calendarButton({ attr, today, wide }: DayNav): Html {
   </span>`;
 }
 
-/** 전체 · 오늘 · 어제 · 지난 이레 · 달력에서 고른 날. */
+/** 전체 · 오늘 · 어제 · 지난 7일 · 달력에서 고른 날. */
 export function dayNavHtml(nav: DayNav): Html {
   const nearDays = parseDay(nav.today) ? Array.from({ length: NEAR_DAYS }, (_, i) => shiftIso(nav.today, -i)) : [];
   const isFar = nav.selected !== 'all' && !nearDays.includes(nav.selected);

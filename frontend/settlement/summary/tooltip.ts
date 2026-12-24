@@ -1,6 +1,6 @@
 /** 차트 위에 뜨는 풍선말. 화면 하나에 상자 하나를 돌려 쓴다. */
 
-import { find, make, uiZoom, withStyle } from '../lib/dom';
+import { fill, find, make, uiZoom, withStyle } from '../lib/dom';
 
 export interface TipRow {
   value: string;
@@ -39,7 +39,7 @@ export function createTooltip(root: HTMLElement): Tooltip {
   return {
     show(x, y, title, rows) {
       if (!box) return;
-      box.replaceChildren(make('div', 's-tt-title', title), ...rows.map(tipLine));
+      fill(box, make('div', 's-tt-title', title), ...rows.map(tipLine));
       box.classList.add('s-on');
       place(box, x, y);
     },

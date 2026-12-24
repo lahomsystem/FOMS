@@ -383,7 +383,7 @@ class ListTotals(TypedDict):
 
 
 class ListFilters(TypedDict):
-    """목록에 건 거르개. 날짜 구간을 고르지 않았으면 날짜가 `None` 이다."""
+    """목록에 건 필터. 날짜 구간을 고르지 않았으면 날짜가 `None` 이다."""
 
     period: str
     settlement: str
