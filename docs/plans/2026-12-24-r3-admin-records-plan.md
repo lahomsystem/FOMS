@@ -32,7 +32,7 @@
 | `/admin/notifications` · `/admin/api/users` | 40 | 알림(8번) | 알림 받을 사람을 고르는 화면과 그 목록이다. 템플릿도 알림 것이다 |
 | 관리자 강제 진행(`admin_override.py` · `stage_override_admin.py` · `foms-admin-override.js`) | 816 | 주문(20번) | 주문 단계 규칙이다. 다른 구역 화면 열 개가 이 JS 를 싣는다 |
 | `erp_flat_audit.py` | 342 | 주문(20번) | 주문 칸 점검이다. 운영 점검 주소가 읽기만 한다 |
-| `audit_wdc_link_cleanup.py` | 738 | 지울 것 목록 | 시험만 부른다(확인). `clean-code-legacy.md` 4절이 이미 지울 후보로 적었다 |
+| `audit_wdc_link_cleanup.py` | 738 | 지울 것 목록 | 시험만 부른다(확인). `2026-12-22-clean-code-legacy.md` 4절이 이미 지울 후보로 적었다 |
 | 기록을 남기는 도구 일곱(`audit_writer` · `security_log_writer` · `order_action_audit` · `audit_order_context` · `audit_message_display` · `error_logging` · `user_activity`) | 2,096 | 공용 틀(21번) | 4-1 에 적었다 |
 | 운영 명령 승인 도구(`ops_approval*` 셋 · `ops_control_root`) | 1,079 | 공용 틀(21번) | `tools/ops` 의 명령들과 `services/security` 가 쓰는 도구다. 화면은 이 가운데 함수 하나만 부른다 |
 | `rum-baseline.js` | 187 | 공용 틀(21번) | 공용 틀이 모든 화면에 싣는다. 스위치로 가를 수 없다 |
@@ -117,18 +117,20 @@
 | `user_deletion` 의 넷 | 첨부 보이기 · 상담 AI 지식 · 사용자 화면 | 새 본체는 `company_admin/service`. 옛 자리는 R3-f1 에서 한 줄로 바꾼다 |
 | `rum_aggregate` 의 셋 | `tools/perf/rum_report.py` | 위와 같다. Redis 열쇠 이름은 글자까지 같아야 한다 |
 | `menu_config.load_menu_config` | 모든 화면의 메뉴(`context_processors.py`) | 옛 자리 그대로. 읽는 쪽은 공용 틀 것이다 |
-| `foms.web.auth` 의 `TEAMS` · `ROLES` | 팀 메뉴 · 사용자 화면 | `foms/core/auth.py` 로 다시 내놓는다 |
+| `foms.web.auth` 의 `TEAMS` · `ROLES` | 팀 메뉴 · 사용자 화면 · 알림 · 모든 화면의 메뉴 | 두 표를 `foms/core/auth.py` 로 옮기고, 옛 자리는 거기서 불러온다. 지금 쓰는 곳은 고치지 않아도 된다 |
 | blueprint(`admin_bp` · `team_menus_bp` · `auth_bp` …) | `blueprints.py` 와 다른 구역 관리자 화면 다섯 | 이름과 endpoint 를 그대로 둔다. 새 view 는 스위치가 옛 주소에 나란히 단다 |
 | `audit-tables.css`(알림 화면) · `user-notif-choice.js` · `.css`(알림 것을 사용자 고치기 화면이 실음) | | 옛 파일을 그대로 싣는다. 알림 구역이 옮길 때 끊는다 |
 
-### 4-3. `foms/core/` 에 더할 것 (R3-c0)
+### 4-3. 바탕에 더할 것 (R3-c0)
+
+`foms/core` 는 `foms.web` 과 `foms.api` 를 부르지 못한다(`clean_area.py core` 가 막는다. 확인). 거기 있는 것이 필요하면 본체를 아래로 옮기고, 옛 자리가 아래에서 불러오게 한다.
 
 | 파일 | 더하는 것 | 까닭 |
 |---|---|---|
-| `auth.py` | `roles_required`(옛 `role_required` 와 같은 안내 글 · 돌려보내기 · '권한 없는 접근' 기록) · `is_platform_operator`(지금은 관리자와 같다) · `check_password` · `TEAMS` · `ROLES` | 구역 코드는 `foms.web` 을 부르지 못한다. 운영 점검 화면은 `is_platform_operator` 만 쓴다 — 여러 회사가 쓰게 되면 회사 관리자와 프로그램 운영자를 여기 한 곳에서 가른다 |
-| `settings.py` | 프로그램 전체 설정 쓰기 · 비밀 값 읽기 | 백업 심박이 `system_settings` 에 쓰고 환경변수의 비밀 값을 읽는다 |
-| `cache.py`(새로) | Redis 문과 이름 짓기(회사마다 · 프로그램 전체) | 측정 집계가 Redis 에 쓴다. 구역 코드는 열쇠 이름을 직접 짓지 못한다 |
-| `jobs.py` | 초안 첨부 지우기 예약 | 지금은 `foms.api` 의 숨은 함수를 부른다 |
+| `foms/core/auth.py` | `roles_required`(옛 `role_required` 와 같은 안내 글 · 돌려보내기 · '권한 없는 접근' 기록) · `is_platform_operator`(지금은 관리자와 같다) · `check_password` · `TEAMS` 와 `ROLES` 의 본체 | 구역 코드는 `foms.web` 을 부르지 못한다. 운영 점검 화면은 `is_platform_operator` 만 쓴다 — 여러 회사가 쓰게 되면 회사 관리자와 프로그램 운영자를 여기 한 곳에서 가른다 |
+| `foms/core/settings.py` | 프로그램 전체 설정 쓰기 · 비밀 값 읽기 | 백업 심박이 `system_settings` 에 쓰고 환경변수의 비밀 값을 읽는다 |
+| `foms/core/cache.py`(새로) | Redis 문과 이름 짓기(회사마다 · 프로그램 전체) | 측정 집계가 Redis 에 쓴다. 구역 코드는 열쇠 이름을 직접 짓지 못한다 |
+| `foms/services/order_draft_attachments.py` | 초안 첨부 지우기 예약의 본체(지금은 `foms/api/erp_order_draft.py` 의 `_enqueue_draft_attachment_cleanup` 과 그 도우미) | 구역 코드도 `foms.api` 를 부르지 못한다. 초안은 주문 구역(20번) 것이라 `foms/core` 에는 두지 않는다. 옛 자리 둘과 새 화면이 여기서 불러온다 |
 
 ## 5. 준비물과 장면 (가장 먼저 만든다)
 
@@ -138,8 +140,9 @@
   - 파일 열람 기록: 행위 종류마다 · 옛 방식 기록 · 주문 번호와 파일 열쇠로 거를 줄. 변경 기록: 내 변경이 없는 계정 · 있는 계정 · 되돌릴 수 있는 것과 없는 것.
   - 사용자: 승인 대기 · 재설정 요청 대기 · 꺼진 계정 · 옛 비밀번호 방식 계정 · 관리자가 한 명일 때와 두 명일 때 · 협력사 · 프리랜서 · 2공장 생산 · AS 담당 기사 · 팀 기본과 메뉴가 다른 사람 · 지우려는데 걸린 자료가 있는 계정.
   - 팀 메뉴: 잠긴 메뉴 · 누군가의 메뉴가 하나도 남지 않는 저장(거절) · 두 사람이 함께 고친 충돌. 미등록 초안: 보낸 적 있는 것(첨부 있음 · 없음)과 보낸 적 없는 것.
-  - 백업: 심박 없음 · 방금 · 늦음. 승인: 대기 · 이미 승인 · 기한 지남 · 다 씀 · 번호 모양이 틀림. 점검: 어긋난 주문과 맞는 주문 · 살아 있는 워커와 멈춘 워커. 측정: 받는 값과 거르는 값.
-- 주소 목록 `tools/qa/urls/` 여덟: `records_read` · `records_screens` · `operations_read` · `operations_write` · `operations_screens` · `company_admin_read` · `company_admin_write` · `company_admin_screens`(PC 와 휴대폰). 주소마다 계정 넷으로 거절 장면까지 적는다.
+  - 백업: 심박 없음 · 방금 · 늦음(심박은 설정 한 줄이라 준비물 하나에 셋을 함께 담지 못한다. 정산의 `FOMS_FIXTURE_CHANNEL_SYNC` 처럼 환경변수로 고르고, 표의 `ApiRun` 과 `ScreenRun` 에 `env` 를 달리 적어 셋을 한 번씩 돌린다). 승인: 대기 · 이미 승인 · 기한 지남 · 다 씀 · 번호 모양이 틀림. 점검: 어긋난 주문과 맞는 주문 · 살아 있는 워커와 멈춘 워커. 측정: 받는 값과 거르는 값.
+- 주소 목록 `tools/qa/urls/` 여덟: `records_read` · `records_screens` · `operations_read` · `operations_write` · `operations_screens` · `company_admin_read` · `company_admin_write` · `company_admin_screens`(PC 와 휴대폰). 주소마다 계정 넷(`admin` · `cs_manager` · `sales` · `partner`)으로 거절 장면까지 적는다. 꺼진 계정은 로그인하지 못하니 사용자 목록에만 나온다.
+  - 주소 목록에는 머리글을 적을 수 없다. 서명 없이 온 심박(거절)은 목록에 적고, 서명이 맞는 심박은 측정처럼 R3-b2 의 시험을 옛 코드와 새 코드로 한 번씩 돌려 본다.
   - 이 구역의 화면은 거의 모두 서버가 그려서 HTML 로 보낸다. 새 화면은 새 틀로 그려 HTML 이 늘 다르기 때문에, [비교]로는 내용이 같은지 알 수 없다. 거르기 · 쪽 넘기기 · 계정마다 달라지는 화면은 장면 목록(`*_screens`)에도 모두 적어, 보이는 글과 모양을 [화면]이 견주게 한다.
 - 견주기 도구가 읽는 표 `tools/qa/profiles/<구역>.py` 와 시험 목록 `tools/qa/test_lists/<구역>.txt` 는 `records` · `operations` · `company_admin` 셋씩 만든다(쓰는 법은 `tools/qa/area_profiles.py` 맨 위). 하나로 묶을 수는 없다. 도구가 표의 파일 이름을 그대로 스위치 이름과 `foms/areas/` 의 폴더 이름으로 쓴다(확인). 준비물 칸에는 셋 다 `admin_records` 를 적는다.
   - 덩이마다 화면이 여럿이다. 표의 `page` 에는 첫 화면을 적고, 나머지 화면은 장면과 누를 것(`shots` · `presses` · `stage_steps`)에서 `go("<주소>")` 로 열어 함께 본다. `root` 에는 화면의 뿌리를 쉼표로 이어 모두 적는다. 차례로 누르며 보낸 요청까지 견줄 것은 눌러 보는 묶음(`tools/qa/behave/`)에 적는다.
@@ -156,15 +159,15 @@
 
 | 번호 | 할 일 | 만드는 · 고치는 파일 | 끝났다는 기준 | 앞선 작업 | 누구 |
 |---|---|---|---|---|---|
-| R3-a1 | 경계를 도구에 옮긴다. 1절대로 넣고 빼고, 기능 목록을 다시 뽑아 '새 위치' 칸을 채운다. 한 파일에 섞인 곳은 1절의 표로 나눈다 | `tools/qa/areas.py` · 기능 목록 · 이 계획 1절 | `areas.py --list` 에 1절에서 넣기로 한 파일이 모두 있고 빼기로 한 파일은 없다 · 한 파일에 섞인 곳마다 어느 함수가 이 구역 것인지 1절 표에 적혀 있고 지금 코드와 맞다 · '새 위치'에 빈칸이 없다 | — | fixer(Sonnet) medium |
+| R3-a1 | 경계를 도구에 옮긴다. 1절대로 넣고 빼고, 기능 목록을 다시 뽑고, '주소'와 '뒤에서 도는 일' 절의 '새 위치' 칸을 채운다(나머지 절은 앞선 두 구역처럼 비워 둔다. 옮길 자리는 3절과 4-2 의 표에 있다). 새 폴더 셋(`foms/areas/` · `frontend/` · `templates/` 아래의 `records` · `operations` · `company_admin`)을 이 구역으로 세는 줄을 `AREAS` 맨 앞에 더한다. 지금은 `operations/service/drift.py` 나 `records/routes/changes.py` 가 공용 틀로 세어진다. 한 파일에 섞인 곳은 1절의 표로 나눈다 | `tools/qa/areas.py` · 기능 목록 · 이 계획 1절 | `areas.py --list` 에 1절에서 넣기로 한 파일이 모두 있고 빼기로 한 파일은 없다 · 한 파일에 섞인 곳마다 어느 함수가 이 구역 것인지 1절 표에 적혀 있고 지금 코드와 맞다 · 두 절의 '새 위치'에 빈칸이 없다 · `area_of` 에 3절 표의 새 파일 이름을 넣으면 모두 이 구역이 나온다 | — | fixer(Sonnet) medium |
 | R3-b1 | 준비물 · 주소 목록 여덟 · 견주기 표 셋 · 눌러 보는 묶음을 만든다(5절). 옛 코드끼리 견줘 다른 것이 0 이고 빈 장면이 없는지 본다 | `tools/qa/fixtures/admin_records.py` · `tools/qa/urls/` 여덟 · `tools/qa/profiles/` 셋 · `tools/qa/behave/` | 옛 대 옛 [비교] · [화면] 0, `screen_features.py` 0, 5절 갈래마다 장면이 있다 | a1 | fixer(Opus) high |
-| R3-b2 | 시험 표 셋과 시험 목록 셋을 만들고 지금 있는 시험을 표로 돌린다. 시험이 없는 넷(백업 상태 · 승인 · 메뉴 저장 · 변경 기록)과 1절 '지켜야 할 것'을 옛 코드에 대고 시험으로 고정한다. 측정은 가짜 Redis 를 끼워 받기부터 보고까지 보는 시험을 더한다(7절 작은 시험 3) | `tests/support/{records,operations,company_admin}_paths.py` · `tools/qa/test_lists/` 셋 · 새 시험(자리는 시범을 따른다) | 옛 코드로 모두 초록, 지켜야 할 것마다 시험 이름이 있다 | a1 | fixer(Opus) high |
-| R3-c0 | 바탕. 4-3 을 만들고 세 구역의 빈 틀(폴더 · 빈 `NEW_VIEWS` · `new_areas.py` 세 줄 · `vite.config.mjs` 엔트리)을 놓는다. 스위치 화면의 endpoint 가 어느 `NEW_VIEWS` 에도 없다는 시험을 단다. 감사 범위 도구가 새 구역의 저장 주소까지 셈에 넣게 고친다(7절 작은 시험 1). 뒤에 옮기는 구역도 이것으로 지킨다 | `foms/core/{auth,settings,cache,jobs}.py` · `foms/platform/new_areas.py` · `vite.config.mjs` · `tools/harness/audit_coverage_scan.py` · `tests/domains/test_audit_coverage_inventory.py` | [앱] · [깨끗] core · [틀림] · 스위치 셋이 스위치 화면에 보인다 · 새 코드에서 기록을 일부러 빼면 감사 범위 시험이 빨개진다(`roles_required` 를 단 주소도) | a1 | fixer(Opus) high |
-| R3-c1 | 보안 로그와 파일 열람 기록 화면(서버 · 템플릿 · CSS · TS) | 3-1 의 첫째 · 셋째 · 다섯째 줄 | [시험] · [빌드] · 새 대 옛 [비교] · [화면] 0(자정 앞뒤 두 시각) | b1 · b2 · c0 | fixer(Opus) high |
-| R3-c2 | 변경 기록과 변경 사유 화면 | 3-1 의 둘째 · 넷째 줄 | 위와 같다. 되돌리기 단추가 옛 주소를 그대로 부른다 | b1 · b2 · c0 | fixer(Sonnet) high |
+| R3-b2 | 시험 표 셋과 시험 목록 셋을 만들고 지금 있는 시험을 표로 돌린다. 시험이 없는 넷(백업 상태 · 승인 · 메뉴 저장 · 변경 기록)과 1절 '지켜야 할 것'을 옛 코드에 대고 시험으로 고정한다. 측정은 가짜 Redis 를 끼워 받기부터 보고까지 보는 시험을 더한다(7절 작은 시험 3). 서명이 맞는 백업 심박이 설정 줄에 남기는 값도 시험으로 본다(5절) | `tests/support/{records,operations,company_admin}_paths.py` · `tools/qa/test_lists/` 셋 · 새 시험(자리는 시범을 따른다) | 옛 코드로 모두 초록, 지켜야 할 것마다 시험 이름이 있다 | a1 | fixer(Opus) high |
+| R3-c0 | 바탕. 4-3 을 만들고 세 구역의 빈 틀을 놓는다: 폴더 · 3절 표대로 나눈 `routes/` 파일과 그것을 모으는 `routes/__init__.py` · `new_areas.py` 세 줄 · `vite.config.mjs` 엔트리와 그 엔트리가 가리키는 빈 `main.ts` · `main.css`. 빈 표는 `NEW_VIEWS = MappingProxyType({})` 로 적는다(`{}` 는 `clean_area.py` 가 '모듈 전역에 자료를 담는다'로 막는다. 확인). 스위치 화면의 endpoint 가 어느 `NEW_VIEWS` 에도 없다는 시험을 단다. 감사 범위 도구가 새 구역의 저장 주소까지 셈에 넣게 고친다(7절 작은 시험 1). 뒤에 옮기는 구역도 이것으로 지킨다 | `foms/core/{auth,settings,cache}.py` · `foms/web/auth/routes.py` · `foms/services/order_draft_attachments.py` · `foms/api/erp_order_draft.py` · `foms/web/admin/sent_unregistered_drafts.py` · 세 구역의 빈 틀 · `foms/platform/new_areas.py` · `vite.config.mjs` · `tools/harness/audit_coverage_scan.py` · `tests/domains/test_audit_coverage_inventory.py` | [앱] · [깨끗] core 와 새 구역 셋 · [빌드] · [틀림] · 스위치 셋이 스위치 화면에 보인다 · 새 코드에서 기록을 일부러 빼면 감사 범위 시험이 빨개진다(`roles_required` 를 단 주소도) | a1 | fixer(Opus) high |
+| R3-c1 | 보안 로그와 파일 열람 기록 화면(서버 · 템플릿 · CSS · TS) | 3-1 의 첫째 · 셋째 · 다섯째 줄(`css/changes.css` 는 R3-c2 몫) | [시험] · [빌드] · 새 대 옛 [비교] · [화면] 0(자정 앞뒤 두 시각) | b1 · b2 · c0 | fixer(Opus) high |
+| R3-c2 | 변경 기록과 변경 사유 화면 | 3-1 의 둘째 · 넷째 줄 · `css/changes.css` | 위와 같다. 되돌리기 단추가 옛 주소를 그대로 부른다 | b1 · b2 · c0 | fixer(Sonnet) high |
 | R3-c3 | 백업 상태 화면 · 백업 심박 주소 · 승인 화면 | 3-2 의 첫째 · 둘째 줄 | [시험] · [비교] · [화면] 0. 서명 · 비밀번호 다시 묻기 · 한 번만 쓰기를 [틀림] 으로 본다 | b1 · b2 · c0 | fixer(Opus) high |
 | R3-c4 | 측정 받기 · 측정 보고 · 어긋남 점검 · 워커 심박(화면 없음) | 3-2 의 셋째 · 넷째 줄 · `docs/harness/foms_audit_coverage_allowlist.json`(측정 받기는 기록하지 않는다는 줄) | [시험] · [비교] 0. 어긋남 점검과 워커 심박의 응답이 글자 그대로 같다. 측정 둘은 [비교]로 볼 수 없으니 R3-b2 의 시험을 옛 코드와 새 코드로 한 번씩 돌려(`area_tests.py operations`) 열쇠 이름 · 쌓인 값 · 보고의 답이 같은지 본다 | b1 · b2 · c0 | fixer(Opus) high |
-| R3-c5 | 관리자 홈 · 메뉴 저장 · 미등록 초안 · 팀 메뉴 | 3-3 의 첫째 ~ 셋째 줄 | [시험] · [빌드] · [비교] · [화면] 0 | b1 · b2 · c0 · 10절 1번의 답 | fixer(Sonnet) high |
+| R3-c5 | 관리자 홈 · 메뉴 저장 · 미등록 초안 · 팀 메뉴 | 3-3 의 첫째 ~ 셋째 줄 | [시험] · [빌드] · [비교] · [화면] 0. '메뉴 관리' 탭을 빼기로 하셨으면 관리자 홈 장면만 따로 `ScreenRun` 하나로 두고 `without=("#adminTabs", "#adminTabContent")` 를 적어 나머지가 0 인지 본다. `POST /admin/update_menu` 는 새 표에 넣지 않는다. 스위치를 켜도 옛 코드가 답하고, R3-f1 에서 옛 코드와 함께 없앤다 | b1 · b2 · c0 · 10절 1번의 답 | fixer(Sonnet) high |
 | R3-c6 | 사용자 목록 · 추가 · 승인 · 거절 · 재설정 처리 · 지우기 | 3-3 의 `routes/users.py` · `service/user_form.py` · `user_requests.py` · `user_removal.py` · `queries/users.py` · `users.html` · `user_add.html` · `css/users.css` | [시험] · [빌드] · [비교] · [화면] 0(PC · 휴대폰). 마지막 관리자 · 자기 자신 · 걸린 자료를 [틀림] 으로 본다 | b1 · b2 · c0 | fixer(Opus) high |
 | R3-c7 | 사용자 고치기 | `routes/user_edit.py` · `service/user_save.py` · `menu_choice_form.py` · `user_edit.html` · `users/menu-choice.ts` | 위와 같다. `--must-run` 으로 돌지 않은 갈래가 없다 | c6 | fixer(Opus) high(모자라면 올린다) |
 | R3-d1 | 기록 보기 비교: 지침서 3절 6번의 다섯 가지 · 계정 넷의 거절 장면 | 고치지 않는다(보고만) | 다른 것 0, 보고에 본 장면 수를 적는다 | c1 · c2 | reviewer(Opus) high |
@@ -178,8 +181,9 @@
 ### 차례
 
 1. R3-a1
-2. R3-b1 ∥ R3-b2 ∥ R3-c0 (파일이 겹치지 않는다)
+2. R3-b1 ∥ R3-b2 ∥ R3-c0. 고치는 파일은 겹치지 않지만 서로 기댄다. 도구 시험(`tests/harness/test_area_tools.py`)이 표마다 새 구역 폴더(c0)와 시험 목록(b2)이 있는지 보기 때문이다. c0 → b2 → b1 차례로 합치고, 셋을 다 합친 뒤 한 번에 올린다. `area_tests.py` 도 셋이 합쳐진 뒤에야 돈다
 3. R3-c1 ∥ R3-c2 ∥ R3-c3 ∥ R3-c4 ∥ R3-c5 ∥ R3-c6 → R3-c7 (여섯을 함께 돌려도 된다. c7 만 c6 뒤)
+   - 같은 덩이의 작업이 함께 손대는 파일은 셋이다: `main.ts` · `main.css` · `tests/support/<구역>_paths.py`. 일꾼은 자기 사본에서 자기 줄만 넣어 돌려 보고 그 줄을 보고에 적는다. 총괄이 합칠 때 모아 넣는다. `routes/__init__.py` 는 c0 이 다 만들어 두므로 손대지 않는다
 4. R3-d1 ∥ R3-d2 → R3-e1 → R3-e2. 그동안 R3-d3 → R3-e3
 5. R3-f1 (덩이마다 자리 잡은 뒤 한 번에)
 
@@ -209,7 +213,7 @@
 
 ## 8. 옛 동작대로 옮기고 따로 보고할 것
 
-1. 관리자 홈에서 저장한 메뉴는 서버 디스크의 파일에 들어가서, 배포하면 저장소에 있던 값으로 돌아가고 서버 두 대 가운데 한 대에만 들어간다(`clean-code-legacy.md` 5절 2번에 이미 있다). 새 구역 규칙(파일에 쓰기 · 모듈에 담아 두기 금지)과도 부딪힌다 → 10절.
+1. 관리자 홈에서 저장한 메뉴는 서버 디스크의 파일에 들어가서, 배포하면 저장소에 있던 값으로 돌아가고 서버 두 대 가운데 한 대에만 들어간다(`2026-12-22-clean-code-legacy.md` 5절 2번에 이미 있다). 새 구역 규칙(파일에 쓰기 · 모듈에 담아 두기 금지)과도 부딪힌다 → 10절.
 2. `/admin/change-reasons` 로 가는 링크를 템플릿과 화면 스크립트에서 찾지 못했다(확인). 쓰는지는 운영 접속 기록을 봐야 안다.
 3. 사용자 목록은 모든 사용자를 읽은 뒤 서버에서 가른다. 사람이 열 배로 늘면 느려진다(재지 않았다).
 4. 보안 로그의 거르기 목록은 요즘 5,000줄에서만 뽑는다. 오래된 행위 종류는 목록에 나오지 않는다.
