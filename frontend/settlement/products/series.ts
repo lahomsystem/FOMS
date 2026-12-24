@@ -1,6 +1,6 @@
 /** 시리즈 카드의 범례와 막대. 아래 표는 series-table.ts 가 그린다. */
 
-import { find, make, setText, withStyle } from '../lib/dom';
+import { fill, find, make, setText, withStyle } from '../lib/dom';
 import { pct, won, wonUnit } from './format';
 import { wordOf } from './frame';
 import type { Frame } from './frame';
@@ -66,11 +66,11 @@ export function renderSeries(frame: Frame): void {
   const list = find(root, '[data-products-series]');
   const table = find(root, '[data-products-series-table]');
   if (!list || !table) return;
-  find(root, '[data-products-series-legend]')?.replaceChildren(
+  fill(find(root, '[data-products-series-legend]'),
     ...model.seriesGroups.map((group) => make('span', 's-lg', [swatch(group.color), group.label])),
   );
-  list.replaceChildren();
-  table.replaceChildren();
+  fill(list);
+  fill(table);
   const families = model.families.filter((family) => family.sum.series.size > 0);
   const withSales = families.filter((family) => family.sum[view.choices.se] > 0).length;
   setText(find(root, '[data-products-series-sub]'), `도어 라인별 · 시리즈 정보가 있는 ${withSales}개 제품군`);

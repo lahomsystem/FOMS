@@ -1,6 +1,6 @@
 /** 월별 추이 카드. 매출이 큰 제품군 다섯과 나머지를 작은 차트로 늘어놓는다. */
 
-import { find, make, setText } from '../lib/dom';
+import { fill, find, make, setText } from '../lib/dom';
 import { monthKo, num, rich, won } from './format';
 import type { RichPart } from './format';
 import type { Frame } from './frame';
@@ -111,8 +111,8 @@ export function renderTrend(frame: Frame): void {
   const host = find(root, '[data-products-trend]');
   if (!host) return;
   const note = find(root, '[data-products-trend-note]');
-  host.replaceChildren();
-  note?.replaceChildren();
+  fill(host);
+  fill(note);
   const first = model.months[0];
   const last = lastMonth(model);
   if (!first || !last) {

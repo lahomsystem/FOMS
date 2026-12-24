@@ -1,6 +1,6 @@
 /** 분류를 얼마나 믿을 수 있는지 보여 주는 카드. 기타로 간 몫, 분류 안 된 품목, 검산 줄이다. */
 
-import { find, make, tableHead, withStyle } from '../lib/dom';
+import { fill, find, make, tableHead, withStyle } from '../lib/dom';
 import { count, num, pctText, rich, wonUnit } from './format';
 import type { RichPart } from './format';
 import type { Frame } from './frame';
@@ -82,11 +82,11 @@ function allocationSpans(check: NonNullable<ProductsData['allocation_check']>): 
 
 export function renderUnmapped({ root, model }: Frame): void {
   const { data } = model;
-  find(root, '[data-products-coverage]')?.replaceChildren(...boxesOf(data.coverage ?? {}).map(boxNode));
+  fill(find(root, '[data-products-coverage]'), ...boxesOf(data.coverage ?? {}).map(boxNode));
   const table = find(root, '[data-products-unmapped]');
   if (table) {
     const list = (data.unmapped_top ?? []).filter((item): item is unknown[] => Boolean(item && item.length));
-    table.replaceChildren(tableHead(['품목명(원문)', '건수', '품목가 합(할인 전)', '1건 평균']), unmappedBody(list));
+    fill(table, tableHead(['품목명(원문)', '건수', '품목가 합(할인 전)', '1건 평균']), unmappedBody(list));
   }
-  find(root, '[data-products-alloc]')?.replaceChildren(...allocationSpans(data.allocation_check ?? {}));
+  fill(find(root, '[data-products-alloc]'), ...allocationSpans(data.allocation_check ?? {}));
 }

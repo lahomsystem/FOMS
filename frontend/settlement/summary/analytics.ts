@@ -1,6 +1,6 @@
 /** 분석 탭의 담당자 · 단계 · 부서 차감 · 수금 · AS 카드. */
 
-import { find, setHidden, setText } from '../lib/dom';
+import { fill, find, setHidden, setText } from '../lib/dom';
 import { formatCount, formatWon, formatWonAsMan, sumOf } from '../lib/money';
 import { renderAnalyticsChannels } from './channels';
 import { renderAnalyticsKpis } from './kpi';
@@ -74,7 +74,7 @@ function renderCollection({ root, data, tip }: Screen): void {
   const { kpi = {}, aging = [] } = data;
   const overpaid = kpi.overpaid_total ?? 0;
   const empty = sumOf(aging, (row) => row.count) === 0;
-  find(root, '#foms-settle-an-collect')?.replaceChildren(
+  fill(find(root, '#foms-settle-an-collect'),
     statBox('수금 근사 · 예약금', formatWonAsMan(kpi.collected_deposit), '원', '완료월 귀속', 's-dbox s-dbox--col'),
     statBox('수금 근사 · 잔금(입금 확인분)', formatWonAsMan(kpi.collected_balance), '원', '완료월 귀속', 's-dbox s-dbox--col'),
   );
@@ -99,12 +99,12 @@ function renderAfterService({ root, data }: Screen): void {
   const completed = data.kpi?.completed_count ?? 0;
   showEmpty(root, 'an_as', total === 0);
   setText(find(root, '[data-settlement-an-as-sub]'), `기간 완료 ${formatCount(completed)}건 중 AS ${formatCount(total)}건`);
-  find(root, '#foms-settle-an-as')?.replaceChildren(...(total === 0 ? [] : [
+  fill(find(root, '#foms-settle-an-as'), ...(total === 0 ? [] : [
     statBox('AS 유상', formatCount(paid), '건', formatWon(status.as_billing_paid_amount)),
     statBox('AS 무상', formatCount(status.as_billing_free_count), '건', '청구 없음'),
     statBox('AS 미확정', formatCount(status.as_billing_undecided_count), '건', '청구 판정 전'),
   ]));
-  find(root, '#foms-settle-an-as-meters')?.replaceChildren(
+  fill(find(root, '#foms-settle-an-as-meters'),
     ...(total === 0 ? [] : [meterRow(`유상 비중 (AS ${formatCount(total)}건 중 ${formatCount(paid)}건)`, shareOf(paid, total))]),
     meterRow(`정산 청구완료 ${formatCount(issued)}건 / 대기 ${formatCount(status.pending_count)}건`, shareOf(issued, completed)),
   );

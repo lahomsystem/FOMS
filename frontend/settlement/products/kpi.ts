@@ -1,6 +1,6 @@
 /** 맨 위 카드 넷. */
 
-import { find, make, withStyle } from '../lib/dom';
+import { fill, find, make, withStyle } from '../lib/dom';
 import { count, pct, pctText, rich, won, wonUnit } from './format';
 import type { RichPart } from './format';
 import type { Frame } from './frame';
@@ -73,5 +73,5 @@ function cardNode(card: Card): HTMLElement {
 }
 
 export function renderKpis({ root, model }: Frame): void {
-  find(root, '[data-products-kpis]')?.replaceChildren(...cardsOf(model).map(cardNode));
+  fill(find(root, '[data-products-kpis]'), ...cardsOf(model).map(cardNode));
 }

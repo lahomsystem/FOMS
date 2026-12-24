@@ -1,6 +1,6 @@
 /** 막대 차트. 묶음마다 폭 전체가 마우스와 키보드로 짚는 자리다. */
 
-import { makeSvg } from '../lib/dom';
+import { fill, makeSvg } from '../lib/dom';
 import { axisText, gridMarks, makePlot, point, polyline } from './chart-axis';
 import type { ChartOptions, Plot } from './chart-axis';
 import type { Tooltip } from './tooltip';
@@ -147,7 +147,7 @@ export function drawColumnChart(host: HTMLElement, tip: Tooltip, options: Column
   const edge = { top: options.captions ? 26 : 16, right: 10, bottom: options.twoLineLabels ? 40 : 28 };
   const plot = makePlot(host.clientWidth || 400, options.height, edge, axisMax(options), options.tickCount ?? 4);
   if (!groups.length || plot.innerWidth <= 0) {
-    host.replaceChildren();
+    fill(host);
     return;
   }
   const band = plot.innerWidth / groups.length;
@@ -155,7 +155,7 @@ export function drawColumnChart(host: HTMLElement, tip: Tooltip, options: Column
   const columns = groups.map((group, index) => groupMark(group, centers[index] ?? 0, band, plot, options));
   // 짚는 자리는 비교 선보다 위에 두어야 선 위에서도 막대가 잡힌다.
   const hits = columns.map((mark, index) => hitArea(mark, index, plot.left + index * band, band, plot, tip, options));
-  host.replaceChildren(makeSvg('svg', {
+  fill(host, makeSvg('svg', {
     width: plot.width, height: plot.height, role: 'img', 'aria-label': options.name,
   }, [...gridMarks(plot), ...columns, ...(line ? lineMarks(line, centers, plot) : []), ...hits]));
 }

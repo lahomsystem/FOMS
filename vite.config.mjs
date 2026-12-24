@@ -61,6 +61,7 @@ export default defineConfig({
     outDir: OUT_DIR,
     // 여러 번 나누어 빌드하므로 저마다 비우면 앞서 나온 파일이 지워진다. 비우는 일은 buildAll 이 한 번만 한다.
     emptyOutDir: false,
+    // 빌드는 새 문법만 낮춘다. 이 브라우저에 없는 함수는 tsconfig 의 lib(ES2020)와 clean_area.py 가 막는다.
     target: ['chrome80', 'safari14'],
     modulePreload: false,
     // 줄이면 옛 브라우저에 맞춘다며 규칙과 값을 바꿔 쓴다. 적은 그대로 내보낸다.

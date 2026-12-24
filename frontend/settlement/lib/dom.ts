@@ -57,6 +57,13 @@ export function withStyle<T extends HTMLElement>(node: T, styles: Record<string,
   return node;
 }
 
+/** 안에 든 것을 비우고 새로 채운다. replaceChildren 은 크롬 86 부터 있어 쓰지 않는다. */
+export function fill(box: Element | null, ...children: Child[]): void {
+  if (!box) return;
+  box.textContent = '';
+  box.append(...children);
+}
+
 export function setText(node: Element | null, text: string): void {
   if (node) node.textContent = text;
 }

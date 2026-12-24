@@ -3,7 +3,7 @@
  * 네이버 몫은 그 채널에 이미 들어 있는 돈이라, 조각 안에 끼워 보일 뿐 합계에 더하지 않는다.
  */
 
-import { find, make, setHidden, setText, tableHead, tableRow, withStyle } from '../lib/dom';
+import { fill, find, make, setHidden, setText, tableHead, tableRow, withStyle } from '../lib/dom';
 import { formatCount, formatWon, formatWonAsMan, sumOf } from '../lib/money';
 import { channelColor, NAVER_COLOR, shareOf, showEmpty } from './model';
 import type { BrandChannel, Screen } from './model';
@@ -129,7 +129,7 @@ function drawMeasure({ root, tip }: Screen, brands: readonly BrandChannel[], mea
   const total = sumOf(brands, (brand) => brand[`${measure}_revenue`]);
   const segments = brands.flatMap((brand, index) => (
     amountsOf(brand, measure).revenue > 0 ? [summarySegment(brand, index, measure, total, tip)] : []));
-  find(root, selector)?.replaceChildren(...segments);
+  fill(find(root, selector), ...segments);
 }
 
 export function renderSummaryChannels(screen: Screen): void {
@@ -145,7 +145,7 @@ export function renderSummaryChannels(screen: Screen): void {
   setText(find(root, '[data-settlement-channel-total="expected"]'), empty ? '' : formatWon(expectedTotal));
   drawMeasure(screen, shown, 'actual', '#foms-settle-channel-bar');
   drawMeasure(screen, shown, 'expected', '#foms-settle-channel-plan-bar');
-  find(root, '#foms-settle-channel-legend')?.replaceChildren(
+  fill(find(root, '#foms-settle-channel-legend'),
     ...shown.flatMap((brand, index) => legendRows(brand, index, actualTotal, expectedTotal)));
 }
 
@@ -195,8 +195,8 @@ export function renderAnalyticsChannels({ root, data }: Screen): void {
   setHidden(table.closest('.s-atbl'), empty);
   setText(find(root, '[data-settlement-an-channel-sub]'),
     revenueTotal > 0 ? `${labels} · 실제 매출(시공완료) 출고가` : '기간 · 건수 기준(매출 0원)');
-  bar.replaceChildren(...brands.flatMap((brand, index) => analyticsSegment(brand, index, revenueTotal, countTotal)));
-  table.replaceChildren(...(empty ? [] : [
+  fill(bar, ...brands.flatMap((brand, index) => analyticsSegment(brand, index, revenueTotal, countTotal)));
+  fill(table, ...(empty ? [] : [
     tableHead(['채널', '매출', '건수', '건당 평균']), make('tbody', '', brands.flatMap(tableRows)),
   ]));
 }

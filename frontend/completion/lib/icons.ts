@@ -1,4 +1,4 @@
-/** 완료 화면의 그림 글자. */
+/** 완료 화면의 아이콘. */
 import { html } from './html';
 
 export const ICON = {
