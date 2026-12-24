@@ -21,13 +21,13 @@ from __future__ import annotations
 import pytest
 
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, user_can
-from foms.services.settlement_channel_access import (
+from tests.domains.test_auth_finance import _make_user
+from tests.support.settlement_paths import (
     ACCOUNTING_TEAM,
     SETTLEMENT_CHANNEL_POLICY_ID,
     SETTLEMENT_CHANNEL_SYNC_POLICY_ID,
     can_view_channel_settlement,
 )
-from tests.domains.test_auth_finance import _make_user
 
 #: (role, team, is_active, 기대) 8행. 계약서 §1 매트릭스 그대로다.
 _MATRIX = [

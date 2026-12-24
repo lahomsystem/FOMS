@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.domains.test_completion_as_after_done_photos import _HTML, JS, _payload, _photo
+from tests.domains.test_completion_as_after_done_photos import _HTML, _payload, _photo
+from tests.support.completion_paths import script_body
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -79,9 +80,9 @@ def _open(browser, orders: list[dict], query: str):
         url = route.request.url
         if "/api/orders/completion" in url:
             return route.fulfill(status=200, content_type="application/json", body=payload)
-        if "/static/js/cs/" in url:
-            name = url.split("/static/js/cs/", 1)[1].split("?")[0]
-            return route.fulfill(status=200, content_type="application/javascript", body=(JS / name).read_bytes())
+        script = script_body(url)
+        if script is not None:
+            return route.fulfill(status=200, content_type="application/javascript", body=script)
         return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=_HTML)
 
     page = browser.new_page(viewport={"width": 1400, "height": 900})

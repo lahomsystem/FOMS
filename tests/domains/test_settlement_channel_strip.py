@@ -31,14 +31,8 @@ from typing import Any
 
 import pytest
 
-import foms.api.cs.settlement_channel as api_module
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.settlement_channel import (
-    STRIP_TAB_KEY,
-    build_channel_dashboard,
-    build_channel_strip,
-)
 from models import NaverSettleSyncRun
 
 # 권한 매트릭스·시드 SSOT 재사용(복제 금지).
@@ -54,6 +48,12 @@ from tests.domains.test_settlement_channel_api import (
     _daily,
     _seed_basic,
 )
+from tests.support.settlement_paths import (
+    STRIP_TAB_KEY,
+    build_channel_dashboard,
+    build_channel_strip,
+    settlement_channel_api,
+)
 
 API_URL = "/api/settlement/channel"
 
@@ -66,7 +66,7 @@ _STRIP_KEYS = {"settled_amount", "expected_amount", "exception_count",
 
 #: 라우트가 아직 없으면 HTTP 절은 통째로 skip 한다(위 핸드셰이크 참조).
 _ROUTE_PENDING = pytest.mark.skipif(
-    not hasattr(api_module, "STRIP_VIEW"),
+    not hasattr(settlement_channel_api, "STRIP_VIEW"),
     reason="W2-A route pending — API 모듈에 STRIP_VIEW 가 아직 없다",
 )
 

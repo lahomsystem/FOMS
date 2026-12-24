@@ -36,19 +36,14 @@ from tests.domains.test_settlement_dashboard_render import (
     _tab_panels,
 )
 from tests.domains.test_settlement_dashboard_render import CSS_ASSET as SUMMARY_CSS  # noqa: E402
+from tests.support import settlement_paths as paths
 from tests.support.asset_urls import asset_url_call
 
-SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
-PARTIAL_TEMPLATE = "templates/cs/partials/settlement_products_body.html"
-CSS_ASSET = "css/settlement/settlement-products.css"
+SHELL_TEMPLATE = f"templates/{paths.SHELL_TEMPLATE}"
+PARTIAL_TEMPLATE = f"templates/{paths.PRODUCTS_TEMPLATE}"
+CSS_ASSET = paths.PRODUCTS_CSS
 #: 로드 순서대로(조각 4개 → 진입점). 파일당 300줄 래칫 때문에 나눴다.
-JS_ASSETS = (
-    "js/settlement/products-core.js",
-    "js/settlement/products-cards.js",
-    "js/settlement/products-charts.js",
-    "js/settlement/products-quality.js",
-    "js/settlement/products.js",
-)
+JS_ASSETS = paths.PRODUCTS_JS
 ALL_ASSETS = (CSS_ASSET,) + JS_ASSETS
 
 TAB_ID = "foms-settle-tab-products"

@@ -59,6 +59,7 @@ from tests.domains.test_auth_finance import (  # noqa: E402
 
 # --- M1 집계 시드 헬퍼 재사용 ---------------------------------------------------
 from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
+from tests.support import settlement_paths as paths
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -71,10 +72,9 @@ _SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
 _FRAGMENT_URL = f"{PAGE_URL}?view=fragment"
 
 #: M3 가 만드는 화면 소스 4종. 계약 검사(외부 CDN·금지 패턴)는 **이 표면 안에서만** 한다.
-BODY_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
-FULL_TEMPLATE = "templates/cs/settlement_dashboard.html"
-CSS_ASSET = "css/settlement/settlement-dashboard.css"
-JS_ASSET = "js/settlement/dashboard.js"
+BODY_TEMPLATE = f"templates/{paths.SHELL_TEMPLATE}"
+FULL_TEMPLATE = f"templates/{paths.PAGE_TEMPLATE}"
+CSS_ASSET, JS_ASSET = paths.SUMMARY_CSS, paths.SUMMARY_JS
 
 _TEMPLATE_SOURCES = (BODY_TEMPLATE, FULL_TEMPLATE)
 _STATIC_ASSETS = (CSS_ASSET, JS_ASSET)

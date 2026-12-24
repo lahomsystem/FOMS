@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support import completion_paths as paths
 from tests.support.whole_document_sql import assert_thin_read, capture_reads, whole_document_refs
 from tests.support.whole_document_sql import self_check as _whole_document_self_check
 
@@ -260,12 +261,10 @@ def test_completion_api_focus_order_outside_browse_window(client, app) -> None:
 
 def _old_chosung_ids(base, query: str) -> list[int]:
     """옛 길 그대로: 최신 2,000건을 줄째 읽어 같은 맞춤 함수로 거르고 500건에서 자른다."""
-    from foms.api.cs import dashboard as dash
-
-    candidates = base.order_by(Order.id.desc()).limit(dash._COMPLETION_CHOSUNG_SCAN_LIMIT).all()
+    candidates = base.order_by(Order.id.desc()).limit(paths._COMPLETION_CHOSUNG_SCAN_LIMIT).all()
     return [
-        o.id for o in candidates if dash._completion_order_matches_query(o, query)
-    ][: dash._COMPLETION_SEARCH_LIMIT]
+        o.id for o in candidates if paths._completion_order_matches_query(o, query)
+    ][: paths._COMPLETION_SEARCH_LIMIT]
 
 
 def _mk_order(name, *, phone="010-2000-0000", address="서울", product="붙박이", manager=None, sd="auto"):
@@ -287,8 +286,6 @@ def _mk_order(name, *, phone="010-2000-0000", address="서울", product="붙박�
 
 
 def test_chosung_new_path_matches_old_path_in_ids_and_order(app) -> None:
-    from foms.api.cs import dashboard as dash
-
     with app.app_context():
         _mk_order("홍길동")                                             # 이름만
         _mk_order("김철수", address="가나다동 12")                        # 주소만(ㄱㄴㄷ)
@@ -302,52 +299,46 @@ def test_chosung_new_path_matches_old_path_in_ids_and_order(app) -> None:
         _mk_order("무관한사람", address="부산", product="책장")
         db_session.commit()
 
-        base = dash._completion_base_query(db_session)
+        base = paths._completion_base_query(db_session)
         for q in ("ㅎㄱㄷ", "ㄱㄴㄷ", "ㅂㅇㅎ", "ㅇㅅㅅ", "ㅅㅇㅈ", "ㅁㄱㅎ", "ㅋㅋㅋ"):
-            new_ids = [o.id for o in dash._load_chosung_matches(base, q)]
+            new_ids = [o.id for o in paths._load_chosung_matches(base, q)]
             assert new_ids == _old_chosung_ids(base, q), q
-        assert [o.customer_name for o in dash._load_chosung_matches(base, "ㅎㄱㄷ")] == ["홍길동"]
-        assert len(dash._load_chosung_matches(base, "ㄱㄴㄷ")) >= 4
+        assert [o.customer_name for o in paths._load_chosung_matches(base, "ㅎㄱㄷ")] == ["홍길동"]
+        assert len(paths._load_chosung_matches(base, "ㄱㄴㄷ")) >= 4
 
 
 def test_chosung_new_path_caps_at_500_and_keeps_order(app) -> None:
-    from foms.api.cs import dashboard as dash
-
     with app.app_context():
         for i in range(520):
             _mk_order(f"가나다{i}", phone=f"010-3000-{i:04d}")
         db_session.commit()
-        base = dash._completion_base_query(db_session)
-        new_ids = [o.id for o in dash._load_chosung_matches(base, "ㄱㄴㄷ")]
-        assert len(new_ids) == dash._COMPLETION_SEARCH_LIMIT
+        base = paths._completion_base_query(db_session)
+        new_ids = [o.id for o in paths._load_chosung_matches(base, "ㄱㄴㄷ")]
+        assert len(new_ids) == paths._COMPLETION_SEARCH_LIMIT
         assert new_ids == _old_chosung_ids(base, "ㄱㄴㄷ")
         assert new_ids == sorted(new_ids, reverse=True)
 
 
 def test_chosung_new_path_respects_narrowed_base_like_mine_filter(app) -> None:
     """내 것만 보기·협력사 거르기는 base 에 걸려 있다 — 줄인 base 로도 옛 길과 같아야 한다."""
-    from foms.api.cs import dashboard as dash
-
     with app.app_context():
         rows = [_mk_order(f"가나다{i}") for i in range(6)]
         db_session.commit()
         mine_ids = [rows[1].id, rows[4].id]
-        base = dash._completion_base_query(db_session).filter(Order.id.in_(mine_ids))
-        new_ids = [o.id for o in dash._load_chosung_matches(base, "ㄱㄴㄷ")]
+        base = paths._completion_base_query(db_session).filter(Order.id.in_(mine_ids))
+        new_ids = [o.id for o in paths._load_chosung_matches(base, "ㄱㄴㄷ")]
         assert new_ids == _old_chosung_ids(base, "ㄱㄴㄷ") == sorted(mine_ids, reverse=True)
 
 
 def test_chosung_search_reads_whole_rows_only_for_matched_orders(app) -> None:
     """줄째(structured_data 통째) 읽는 쿼리는 맞은 주문 번호만 건다 — 2,000건 줄째 읽기 금지."""
 
-    from foms.api.cs import dashboard as dash
-
     with app.app_context():
         for i in range(30):
             _mk_order(f"가나다{i}" if i < 3 else f"마바사{i}")
         db_session.commit()
         found, reads = capture_reads(db_session.get_bind(),
-                                     lambda: dash._load_completion_orders(db_session, search_q="ㄱㄴㄷ"))
+                                     lambda: paths._load_completion_orders(db_session, search_q="ㄱㄴㄷ"))
         assert len(found) == 3
         order_selects = [r for r in reads if "FROM orders" in r.sql and r.sql.lstrip().upper().startswith("SELECT")]
         assert len(order_selects) == 2
@@ -415,14 +406,12 @@ def test_chosung_scan_window_cap_and_second_read_with_thousands_of_orders(app) -
     첫 읽기 번호가 정확히 최신 2,000건(창 밖 60건 제외)이고, 맞은 주문이 600건이어도 결과 · 줄째 읽기 번호는 가장 새 500건이다.
     맞은 주문이 다섯 건뿐이면 줄째 읽기도 그 다섯 건만이다(훑은 주문이 30건을 넘어도 전부 줄째 읽지 않는다).
     """
-    from foms.api.cs import dashboard as dash
-
     with app.app_context():
         named = seed_chosung_window(db_session)
         db_session.commit()
         assert len(named) == CHOSUNG_OUTSIDE + CHOSUNG_WINDOW
         in_window = sorted(named)[-CHOSUNG_WINDOW:]
-        base = dash._completion_base_query(db_session)
+        base = paths._completion_base_query(db_session)
         cases = {
             "ㄱㄴㄷ": [i for i in sorted(in_window, reverse=True) if named[i].startswith("가나다")][:500],
             "ㅎㄱㄷ": [i for i in sorted(in_window, reverse=True) if named[i] == "홍길동"],
@@ -430,7 +419,7 @@ def test_chosung_scan_window_cap_and_second_read_with_thousands_of_orders(app) -
         assert len(cases["ㄱㄴㄷ"]) == 500 and len(cases["ㅎㄱㄷ"]) == len(CHOSUNG_SPECIAL)
         for q, want in cases.items():
             found, reads = capture_reads(db_session.get_bind(),
-                                         lambda: dash._load_completion_orders(db_session, search_q=q))
+                                         lambda: paths._load_completion_orders(db_session, search_q=q))
             selects = _order_selects(reads)
             assert len(selects) == 2, (q, [r.sql[:100] for r in selects])
             first, second = selects

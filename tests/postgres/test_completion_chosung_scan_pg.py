@@ -6,10 +6,9 @@ SQLite 시험은 ``structured_data["parties"]["customer"]`` 가 JSON 글자로 �
 """
 from __future__ import annotations
 
-from foms.api.cs import dashboard as dash
-from foms.services.cs.completion_chosung_scan import completion_order_matches_query, load_chosung_matches
 from models import Order
 from tests.domains.test_completion_search_api import CHOSUNG_SPECIAL, CHOSUNG_WINDOW, seed_chosung_window
+from tests.support import completion_paths as paths
 from tests.support.whole_document_sql import assert_thin_read, capture_reads, whole_document_refs
 
 # 1번 읽기 허용 목록 — 맞춰 볼 칸 일곱과 parties.customer 가지 하나.
@@ -33,8 +32,8 @@ def _mk(session, name, *, phone="010-2000-0000", address="서울", product="붙�
 
 
 def _old_ids(base, query):
-    candidates = base.order_by(Order.id.desc()).limit(dash._COMPLETION_CHOSUNG_SCAN_LIMIT).all()
-    return [o.id for o in candidates if completion_order_matches_query(o, query)][: dash._COMPLETION_SEARCH_LIMIT]
+    candidates = base.order_by(Order.id.desc()).limit(paths._COMPLETION_CHOSUNG_SCAN_LIMIT).all()
+    return [o.id for o in candidates if paths.completion_order_matches_query(o, query)][: paths._COMPLETION_SEARCH_LIMIT]
 
 
 def test_chosung_new_path_matches_old_path_on_postgres(pg_session):
@@ -50,10 +49,10 @@ def test_chosung_new_path_matches_old_path_on_postgres(pg_session):
     _mk(pg_session, "무관한사람", address="부산", product="책장")
     pg_session.flush()
 
-    base = dash._completion_base_query(pg_session)
+    base = paths._completion_base_query(pg_session)
     for q in ("ㅎㄱㄷ", "ㄱㄴㄷ", "ㅂㅇㅎ", "ㅇㅅㅅ", "ㅅㅇㅈ", "ㄷㄹㅇㄹ", "ㅋㅋㅋ"):
-        assert [o.id for o in load_chosung_matches(base, q)] == _old_ids(base, q), q
-    assert [o.customer_name for o in load_chosung_matches(base, "ㅅㅇㅈ")] == ["다른이름"]
+        assert [o.id for o in paths.load_chosung_matches(base, q)] == _old_ids(base, q), q
+    assert [o.customer_name for o in paths.load_chosung_matches(base, "ㅅㅇㅈ")] == ["다른이름"]
 
 
 def _branch(sd):
@@ -73,7 +72,7 @@ def test_chosung_first_read_never_carries_the_whole_document(pg_session):
             _mk(pg_session, "가나다사", sd=None), _mk(pg_session, "가나다아", sd={"parties": ["x"]})]
     pg_session.flush()
     found, reads = capture_reads(pg_session.get_bind(),
-                                 lambda: load_chosung_matches(dash._completion_base_query(pg_session), "ㅎㄱㄷ"))
+                                 lambda: paths.load_chosung_matches(paths._completion_base_query(pg_session), "ㅎㄱㄷ"))
     assert [o.customer_name for o in found] == ["홍길동"]
     assert len(reads) == 2, [r.sql for r in reads]
     assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=["parties", "customer"], names=FIRST_READ_NAMES)
@@ -110,14 +109,14 @@ def test_screen_search_reads_whole_rows_only_for_matched_orders_any_length(pg_se
     for i in range(20):
         _mk(pg_session, f"마바사{i}", address="부산", product="책장")
     pg_session.flush()
-    base = dash._completion_base_query(pg_session)
+    base = paths._completion_base_query(pg_session)
     by_id = {o.id: o.customer_name for o in base.all()}
     for q, names in want_names.items():
         want = _old_ids(base, q) if names is None else [i for i in sorted(by_id, reverse=True) if by_id[i] in names]
         if names is None:
             assert 0 < len(want) < len(by_id), (q, want)
         found, reads = capture_reads(pg_session.get_bind(),
-                                     lambda: dash._load_completion_orders(pg_session, search_q=q))
+                                     lambda: paths._load_completion_orders(pg_session, search_q=q))
         assert [o.id for o in found] == want, q
         order_reads = [r for r in reads if r.names is not None]
         assert_thin_read(order_reads[0], columns=FIRST_READ_COLUMNS, binds=["parties", "customer"],
@@ -140,7 +139,7 @@ def test_chosung_scan_window_cap_and_second_read_with_thousands_of_orders_pg(pg_
     named = seed_chosung_window(pg_session)
     assert len(named) == 2060
     in_window = sorted(named)[-CHOSUNG_WINDOW:]
-    base = dash._completion_base_query(pg_session)
+    base = paths._completion_base_query(pg_session)
     cases = {
         "ㄱㄴㄷ": [i for i in sorted(in_window, reverse=True) if named[i].startswith("가나다")][:500],
         "ㅎㄱㄷ": [i for i in sorted(in_window, reverse=True) if named[i] == "홍길동"],
@@ -148,7 +147,7 @@ def test_chosung_scan_window_cap_and_second_read_with_thousands_of_orders_pg(pg_
     assert len(cases["ㄱㄴㄷ"]) == 500 and len(cases["ㅎㄱㄷ"]) == len(CHOSUNG_SPECIAL)
     for q, want in cases.items():
         found, reads = capture_reads(pg_session.get_bind(),
-                                     lambda: dash._load_completion_orders(pg_session, search_q=q))
+                                     lambda: paths._load_completion_orders(pg_session, search_q=q))
         order_reads = [r for r in reads if r.names is not None]
         assert len(order_reads) == 2, (q, [r.sql[:100] for r in order_reads])
         first, second = order_reads

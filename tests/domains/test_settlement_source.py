@@ -21,8 +21,6 @@ import json
 import pytest
 
 from db import db_session
-from foms.services import settlement_aggregation, settlement_rows
-from foms.services import settlement_source as ss
 from tests.domains.settlement_source_helpers import (
     CONSUMERS,
     SHAPES,
@@ -32,11 +30,12 @@ from tests.domains.settlement_source_helpers import (
     uncovered_reads,
 )
 from tests.services.integrations.naver_list_snapshot_helpers import traced
+from tests.support import settlement_paths as paths
 
 #: 음성 대조군이 빼는 경로 — 예약금·잔금·현금영수증이 모두 이 갈래에서 나온다.
 DROPPED = ("payment",)
 #: 품목 단가 폴백 — 품목합이 저장되지 않은 주문의 출고가가 여기서 나온다.
-DROPPED_PRICE = ("items", ss.ARRAY_ITEMS, "price")
+DROPPED_PRICE = ("items", paths.ARRAY_ITEMS, "price")
 
 _AGG_CASES = (("2026-09", "2026-10", "day"), ("2025-11", "2026-10", "week"),
               ("2026-02", "2026-03", "month"), ("2030-01", "2030-01", "day"))
@@ -68,7 +67,7 @@ def test_consumers_read_only_projected_paths():
     assert (("parties", "customer", "name"), "get") in ops
     assert (("schedule", "construction", "date"), "get") in ops
 
-    missing = uncovered_reads(ops, ss.SETTLEMENT_SD_SPEC)
+    missing = uncovered_reads(ops, paths.SETTLEMENT_SD_SPEC)
     assert not missing, f"투영 밖 경로를 읽는다 — SETTLEMENT_SD_SPEC 에 더하라: {sorted(missing)}"
 
 
@@ -77,11 +76,11 @@ def test_coverage_check_catches_a_dropped_path_negative_control():
     ops = _trace_consumers()
 
     assert (("payment", "deposit"), "contains") in uncovered_reads(
-        ops, spec_without(ss.SETTLEMENT_SD_SPEC, DROPPED))
+        ops, spec_without(paths.SETTLEMENT_SD_SPEC, DROPPED))
     assert (DROPPED_PRICE, "get") in uncovered_reads(
-        ops, spec_without(ss.SETTLEMENT_SD_SPEC, DROPPED_PRICE))
+        ops, spec_without(paths.SETTLEMENT_SD_SPEC, DROPPED_PRICE))
     # 통째 마디(차감 목록)를 잘게 자르면 순회 접근이 걸린다.
-    sliced = copy.deepcopy(ss.SETTLEMENT_SD_SPEC)
+    sliced = copy.deepcopy(paths.SETTLEMENT_SD_SPEC)
     sliced["settlement"] = {"deductions": {"department": None}, "cash_receipt": None}
     assert (("settlement", "deductions"), "iter") in uncovered_reads(ops, sliced)
 
@@ -90,7 +89,7 @@ def test_coverage_check_catches_a_dropped_path_negative_control():
 def test_each_consumer_answers_the_same_on_the_projection(label):
     """모양마다·소비자마다 투영 문서의 답 == 통째 원본의 답."""
     sd, attrs = SHAPES[label]
-    projected = ss.project_settlement_sd(copy.deepcopy(sd))
+    projected = paths.project_settlement_sd(copy.deepcopy(sd))
     for name, consume in CONSUMERS.items():
         full = consume(row_for(copy.deepcopy(sd), attrs))
         thin = consume(row_for(copy.deepcopy(projected), attrs))
@@ -102,10 +101,10 @@ def test_projection_negative_control_changes_answers():
     fallback_sd, attrs = SHAPES["품목합-폴백-단가모양"]
     consume = CONSUMERS["aggregation._settlement_row"]
     full = consume(row_for(copy.deepcopy(fallback_sd), attrs))
-    no_price = ss.project_settlement_sd(copy.deepcopy(fallback_sd),
-                                        spec_without(ss.SETTLEMENT_SD_SPEC, DROPPED_PRICE))
-    no_payment = ss.project_settlement_sd(copy.deepcopy(fallback_sd),
-                                          spec_without(ss.SETTLEMENT_SD_SPEC, DROPPED))
+    no_price = paths.project_settlement_sd(copy.deepcopy(fallback_sd),
+                                           spec_without(paths.SETTLEMENT_SD_SPEC, DROPPED_PRICE))
+    no_payment = paths.project_settlement_sd(copy.deepcopy(fallback_sd),
+                                             spec_without(paths.SETTLEMENT_SD_SPEC, DROPPED))
 
     assert consume(row_for(no_price, attrs))["shipping_price"] != full["shipping_price"]
     assert consume(row_for(no_payment, attrs))["deposit"] != full["deposit"]
@@ -114,23 +113,23 @@ def test_projection_negative_control_changes_answers():
 def test_projection_drops_unread_branches_and_keeps_item_count():
     """안 읽는 큰 갈래는 빠지고, 품목은 원소 수·순서를 그대로 둔 채 단가만 남는다."""
     sd, _attrs = SHAPES["품목합-폴백-단가모양"]
-    projected = ss.project_settlement_sd(copy.deepcopy(sd))
+    projected = paths.project_settlement_sd(copy.deepcopy(sd))
 
     assert not {"quests", "site", "workflow", "notes"} & set(projected)
     assert len(projected["items"]) == len(sd["items"])
     assert projected["items"][0] == {"price": "1,000,000"}
     assert projected["items"][-1] == {}, "단가 없는 원소도 자리는 남는다"
     assert projected["items"][5] == "dict 아닌 원소"
-    assert "deposit" not in ss.project_settlement_sd({"payment": {}})["payment"]
-    assert ss.project_settlement_sd({"payment": {"deposit": None}}) == {"payment": {"deposit": None}}
-    assert ss.project_settlement_sd("문자") == "문자"
-    assert ss.project_settlement_sd(None) is None
+    assert "deposit" not in paths.project_settlement_sd({"payment": {}})["payment"]
+    assert paths.project_settlement_sd({"payment": {"deposit": None}}) == {"payment": {"deposit": None}}
+    assert paths.project_settlement_sd("문자") == "문자"
+    assert paths.project_settlement_sd(None) is None
 
 
 def _outputs() -> tuple[list, list]:
-    aggregates = [settlement_aggregation.aggregate_settlement(
+    aggregates = [paths.aggregate_settlement(
         db_session, month_from=mf, month_to=mt, granularity=g) for mf, mt, g in _AGG_CASES]
-    rows = [settlement_rows.list_settlement_rows(db_session, include_naver_settlement=inc, **case)
+    rows = [paths.list_settlement_rows(db_session, include_naver_settlement=inc, **case)
             for case in _ROW_CASES for inc in (False, True)]
     return aggregates, rows
 
@@ -144,12 +143,12 @@ def test_screen_outputs_match_the_full_document_path(app, monkeypatch):
     assert projected[0][0]["kpi"]["completed_count"] > 0, "빈 결과끼리 같다는 거짓 통과"
     assert projected[1][0]["total_count"] == len(SHAPES)
 
-    monkeypatch.setattr(ss, "project_settlement_sd", lambda raw, spec=None: raw)
+    monkeypatch.setattr(*paths.patch_target("project_settlement_sd"), lambda raw, spec=None: raw)
     full = _outputs()
     assert json.dumps(projected, ensure_ascii=False) == json.dumps(full, ensure_ascii=False)
 
     # 음성 대조군: 예약금 갈래를 뺀 투영이면 같은 비교가 갈린다.
-    dropped = spec_without(ss.SETTLEMENT_SD_SPEC, DROPPED)
-    monkeypatch.setattr(ss, "project_settlement_sd",
-                        lambda raw, spec=None: ss._project(raw, dropped))
+    dropped = spec_without(paths.SETTLEMENT_SD_SPEC, DROPPED)
+    monkeypatch.setattr(*paths.patch_target("project_settlement_sd"),
+                        lambda raw, spec=None: paths._project(raw, dropped))
     assert json.dumps(_outputs(), ensure_ascii=False) != json.dumps(full, ensure_ascii=False)

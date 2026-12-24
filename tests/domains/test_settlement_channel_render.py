@@ -47,18 +47,18 @@ from tests.domains.test_settlement_dashboard_render import (  # noqa: E402
     _fragment_html,
     _login_allowed,
 )
+from tests.support import settlement_paths as paths
 
 _ROOT = Path(__file__).resolve().parents[2]
 
 #: 이 작업이 소유한 마크업.
-BODY_TEMPLATE = "templates/cs/partials/settlement_channel_body.html"
+BODY_TEMPLATE = f"templates/{paths.CHANNEL_TEMPLATE}"
 #: 셸이 include 를 걸어야 하는 대상.
-_TEMPLATE_NAME = "cs/partials/settlement_channel_body.html"
+_TEMPLATE_NAME = paths.CHANNEL_TEMPLATE
 #: 셸 템플릿(탭 버튼·pane·자산 링크가 사는 곳).
-_SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
+_SHELL_TEMPLATE = f"templates/{paths.SHELL_TEMPLATE}"
 
-CSS_ASSET = "css/settlement/settlement-channel.css"
-JS_ASSET = "js/settlement/channel.js"
+CSS_ASSET, JS_ASSET = paths.CHANNEL_CSS, paths.CHANNEL_JS
 _STATIC_ASSETS = (CSS_ASSET, JS_ASSET)
 
 _CHANNEL_TAB_ID = "foms-settle-tab-channel"

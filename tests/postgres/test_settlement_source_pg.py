@@ -24,16 +24,15 @@ import re
 import pytest
 from sqlalchemy import event, select
 
-from foms.services import settlement_aggregation, settlement_rows
-from foms.services import settlement_source as ss
 from models import Order
 from tests.domains.settlement_source_helpers import SHAPES, seed_shapes, spec_without
+from tests.support import settlement_paths as paths
 
 
 @pytest.fixture
 def sql_projection(pg_session):
     """SQL 투영이 실제로 걸리는 서버인지 확인한다(PostgreSQL 16+)."""
-    if not ss.supports_sql_projection(pg_session):
+    if not paths.supports_sql_projection(pg_session):
         pytest.skip("PostgreSQL 16 미만 — JSON_OBJECT ABSENT ON NULL 이 없어 파이썬 투영으로 떨어진다")
     return pg_session
 
@@ -61,12 +60,12 @@ def test_sql_projection_equals_the_python_reference(sql_projection):
     # 왕복 전 키 순서라 비교 기준이 못 된다).
     full = dict(session.execute(
         select(Order.id, Order.structured_data).where(Order.id.in_(ids))).all())
-    rows = ss.fetch_settlement_rows(session, (Order.id, Order.customer_name),
-                                    (Order.id.in_(ids),))
+    rows = paths.fetch_settlement_rows(session, (Order.id, Order.customer_name),
+                                       (Order.id.in_(ids),))
 
     assert len(rows) == len(ids) == len(SHAPES) + 5 + 3
     for row in rows:
-        expected = ss.project_settlement_sd(full[row.id])
+        expected = paths.project_settlement_sd(full[row.id])
         assert row.structured_data == expected, row.customer_name
         assert (json.dumps(row.structured_data, ensure_ascii=False)
                 == json.dumps(expected, ensure_ascii=False)), f"{row.customer_name}: 키 순서"
@@ -77,11 +76,11 @@ def test_sql_projection_equals_the_python_reference(sql_projection):
 
 
 def _outputs(session) -> tuple[list, list]:
-    aggregates = [settlement_aggregation.aggregate_settlement(
+    aggregates = [paths.aggregate_settlement(
         session, month_from=mf, month_to=mt, granularity=g)
         for mf, mt, g in (("2026-09", "2026-10", "day"), ("2025-11", "2026-10", "week"),
                           ("2030-01", "2030-01", "month"))]
-    rows = [settlement_rows.list_settlement_rows(session, include_naver_settlement=inc, **case)
+    rows = [paths.list_settlement_rows(session, include_naver_settlement=inc, **case)
             for case in (dict(), dict(period="31"), dict(settlement="issued"),
                          dict(aging="D91_PLUS"))
             for inc in (False, True)]
@@ -100,19 +99,19 @@ def test_screen_outputs_match_the_full_document_path(sql_projection, monkeypatch
     def _full_fetch(db, columns, criteria):
         return db.query(*columns, Order.structured_data).filter(*criteria).all()
 
-    monkeypatch.setattr(settlement_aggregation, "fetch_settlement_rows", _full_fetch)
-    monkeypatch.setattr(settlement_rows, "fetch_settlement_rows", _full_fetch)
+    monkeypatch.setattr(*paths.patch_target("aggregation.fetch_settlement_rows"), _full_fetch)
+    monkeypatch.setattr(*paths.patch_target("rows.fetch_settlement_rows"), _full_fetch)
     full = _outputs(session)
     assert json.dumps(projected, ensure_ascii=False) == json.dumps(full, ensure_ascii=False)
 
     # 음성 대조군: 예약금 갈래를 뺀 SQL 투영이면 같은 비교가 갈린다.
-    dropped = spec_without(ss.SETTLEMENT_SD_SPEC, ("payment",))
+    dropped = spec_without(paths.SETTLEMENT_SD_SPEC, ("payment",))
 
     def _dropped_fetch(db, columns, criteria):
-        return db.execute(ss.settlement_rows_statement(columns, criteria, dropped)).all()
+        return db.execute(paths.settlement_rows_statement(columns, criteria, dropped)).all()
 
-    monkeypatch.setattr(settlement_aggregation, "fetch_settlement_rows", _dropped_fetch)
-    monkeypatch.setattr(settlement_rows, "fetch_settlement_rows", _dropped_fetch)
+    monkeypatch.setattr(*paths.patch_target("aggregation.fetch_settlement_rows"), _dropped_fetch)
+    monkeypatch.setattr(*paths.patch_target("rows.fetch_settlement_rows"), _dropped_fetch)
     assert json.dumps(_outputs(session), ensure_ascii=False) != json.dumps(full, ensure_ascii=False)
 
 
@@ -127,9 +126,9 @@ def test_settlement_reads_never_select_the_document_body(sql_projection, pg_engi
 
     event.listen(pg_engine, "before_cursor_execute", _record)
     try:
-        settlement_aggregation.aggregate_settlement(
+        paths.aggregate_settlement(
             session, month_from="2026-09", month_to="2026-10", granularity="day")
-        settlement_rows.list_settlement_rows(session, include_naver_settlement=True)
+        paths.list_settlement_rows(session, include_naver_settlement=True)
     finally:
         event.remove(pg_engine, "before_cursor_execute", _record)
 
@@ -153,9 +152,9 @@ def test_empty_object_node_is_valid_sql_and_matches_python(sql_projection):
 
     full = dict(session.execute(
         select(Order.id, Order.structured_data).where(Order.id.in_(ids))).all())
-    rows = session.execute(ss.settlement_rows_statement(
+    rows = session.execute(paths.settlement_rows_statement(
         (Order.id,), (Order.id.in_(ids),), spec)).all()
 
     assert len(rows) == len(ids)
     for row in rows:
-        assert row.structured_data == ss.project_settlement_sd(full[row.id], spec), row.id
+        assert row.structured_data == paths.project_settlement_sd(full[row.id], spec), row.id

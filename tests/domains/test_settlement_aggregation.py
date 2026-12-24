@@ -26,26 +26,26 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.api.cs.dashboard import SETTLEMENT_DEPARTMENTS
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.erp_policy_constants import (
     ORDER_SETTLEMENT_ALERT_TARGET_STATUSES,
     STAGE_LABELS,
 )
-from foms.services.settlement_aggregation import (
+from models import ExternalOrderLink, Order
+from tests.support.completion_paths import (
+    SETTLEMENT_DEPARTMENT_OPTIONS,
+    SETTLEMENT_DEPARTMENTS,
+    _completion_month_key,
+    _completion_row,
+    _format_krw,
+)
+from tests.support.settlement_paths import (
     aggregate_settlement,
     aging_bucket,
     completion_day_key,
     completion_month_key,
     week_key,
 )
-from foms.web.cs.completion_dashboard import (
-    SETTLEMENT_DEPARTMENT_OPTIONS,
-    _completion_month_key,
-    _completion_row,
-    _format_krw,
-)
-from models import ExternalOrderLink, Order
 
 # aging 5버킷 고정 순서(브리프 §3).
 AGING_BUCKET_ORDER = ("LE7", "D8_30", "D31_60", "D61_90", "D91_PLUS")

@@ -43,22 +43,22 @@ from pathlib import Path
 import pytest
 from flask import render_template
 
+from tests.support import settlement_paths as paths
 from tests.support.asset_urls import asset_url_call
 
 _ROOT = Path(__file__).resolve().parents[2]
 
 #: 이 작업이 소유한 산출물 3종. 계약 검사는 **이 표면 안에서만** 한다.
-BODY_TEMPLATE = "templates/cs/partials/settlement_operations_body.html"
-CSS_ASSET = "css/settlement/settlement-operations.css"
-JS_ASSET = "js/settlement/operations.js"
+BODY_TEMPLATE = f"templates/{paths.OPERATIONS_TEMPLATE}"
+CSS_ASSET, JS_ASSET = paths.OPERATIONS_CSS, paths.OPERATIONS_JS
 
 _STATIC_ASSETS = (CSS_ASSET, JS_ASSET)
 _ALL_SOURCES = (BODY_TEMPLATE,) + tuple(f"static/{a}" for a in _STATIC_ASSETS)
 
 #: 셸이 include 를 걸어야 하는 대상(배선 테스트가 이 이름으로 판정한다).
-_TEMPLATE_NAME = "cs/partials/settlement_operations_body.html"
+_TEMPLATE_NAME = paths.OPERATIONS_TEMPLATE
 #: 셸 템플릿 — **이 작업은 편집하지 않는다.** 배선 여부만 읽는다.
-_SHELL_TEMPLATE = "templates/cs/partials/settlement_dashboard_body.html"
+_SHELL_TEMPLATE = f"templates/{paths.SHELL_TEMPLATE}"
 #: 목업 잔재. "예정" 은 목업이 미구현 카드에 달아 둔 배지였다 —
 #: 수금 예정 시리즈 · 채널 수수료 자동 대사 · 월 마감 잠금 · 연체 알림톡이 전부 그 배지를 달고 있었고
 #: 넷 다 근거 데이터/발송 배선이 시스템에 없어 이 화면에서 통째로 뺐다.
