@@ -23,6 +23,7 @@ CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-draw
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
 PIN = "?v=20261221d"
+JS_PIN = "?v=20261224a"  # AS 요청 칸을 넣은 판(12-24)
 CSS_PIN = "?v=20261224a"  # 재시공 출처 색을 더한 판(12-21)
 DISMISS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-dismiss.js"
 AS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-as.js"
@@ -48,7 +49,7 @@ def test_drawer_on_for_drawing_team_and_admin(client, monkeypatch, who):
     for path in ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}"):
         html = _html(client, user, path, monkeypatch, switch=True)
         assert html.count("data-dwrd-root") == 1, path
-        assert f"workbench-request-drawer.css{CSS_PIN}" in html and f"workbench-request-drawer.js{PIN}" in html
+        assert f"workbench-request-drawer.css{CSS_PIN}" in html and f"workbench-request-drawer.js{JS_PIN}" in html
         assert f"workbench-request-drawer-live.js{PIN}" in html
 
 
@@ -71,7 +72,7 @@ def test_partial_pins_and_no_inline_style():
     assert f"css/contexts/drawing/workbench-request-drawer.css') }}}}{CSS_PIN}" in src
     for name in ("js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js",
                  "js/drawing/workbench-request-drawer-dismiss.js", "js/drawing/workbench-request-drawer-as.js"):
-        assert f"{name}') }}}}{PIN}" in src, name
+        assert f"{name}') }}}}{JS_PIN if name.endswith('drawer.js') else PIN}" in src, name
     assert not re.search(r"\sstyle\s*=", src)
     for js in (JS, LIVE, DISMISS, AS):
         text = js.read_text(encoding="utf-8")
