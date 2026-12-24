@@ -45,6 +45,8 @@ MEASURING = ("/api/foms/rum",)
 SETTLE_MS = 900
 #: 화면 하나가 뜨기를 기다리는 시간. 컴퓨터가 바쁘면 30초(기본값)를 넘기고, 그러면 비교 전체가 멈춘다.
 LOAD_LIMIT_MS = 240_000
+#: 단추 하나를 누르려고 기다리는 시간. 넘으면 맨 위에 있는지 직접 보고 누른다
+PRESS_LIMIT_MS = 10_000
 #: Windows 는 연결 번호를 16,384개만 나눠 주고, 한 번 쓴 번호는 2분 동안 다시 주지 않는다. 화면 하나가 200개쯤 쓴다.
 BUSY_PORTS = 10_000
 PAGES_PER_CHECK = 5
@@ -123,6 +125,16 @@ def wait_for_ports() -> None:
         time.sleep(10)
 
 
+PRESS_IF_ON_TOP = """el => {
+  el.scrollIntoView({block: "center"});
+  const box = el.getBoundingClientRect();
+  const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  if (!top || !el.contains(top)) return false;
+  top.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, view: window}));
+  return true;
+}"""
+
+
 def press(page: Any, selector: str) -> str:
     """보이는 첫 번째 것을 누른다. 누르지 못하면 까닭을, 눌렀으면 빈 글을 돌려준다."""
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -133,6 +145,9 @@ def press(page: Any, selector: str) -> str:
     try:
         target.first.click()
     except PlaywrightTimeoutError as err:
+        # 휴대폰에서 화면이 옆으로 넘치면 Playwright 가 누를 자리를 잘못 짚는다. 맨 위에 있으면 눌림을 직접 보낸다
+        if target.first.evaluate(PRESS_IF_ON_TOP):
+            return ""
         cover = re.findall(r"(<[^>]+>).* intercepts pointer events", str(err))
         return f"{selector} 가려짐({cover[-1]})" if cover else f"{selector} 눌리지 않음"
     return ""
@@ -162,6 +177,7 @@ class Browser:
         from tools.qa.mockup_extract import make_context
 
         context = make_context(pw, scene.size)
+        context.set_default_timeout(PRESS_LIMIT_MS)
         context.set_default_navigation_timeout(LOAD_LIMIT_MS)
         context.add_cookies([{"name": k, "value": v, "url": self.base} for k, v in self.cookies[scene.who].items()])
         return context

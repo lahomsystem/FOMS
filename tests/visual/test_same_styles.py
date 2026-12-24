@@ -75,3 +75,21 @@ def test_a_button_that_cannot_be_pressed_is_reported_not_fatal() -> None:
         assert page.inner_text("#free") == "1"
         assert same_styles.press(page, "#gone") == "#gone 없음"
         assert same_styles.press(page, "#under").startswith('#under 가려짐(<div id="lid"')
+
+
+def test_a_button_on_a_page_wider_than_the_phone_is_pressed() -> None:
+    """화면이 옆으로 넘쳐도 가려지지 않은 단추는 눌리고, 가려진 단추는 여전히 까닭을 돌려준다."""
+    with sync_playwright() as pw:
+        page = make_context(pw, "phone").new_page()
+        page.set_default_timeout(1_500)
+        page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><p id="long">긴 글</p>'
+                         '<div style="height:3000px"></div><button id="low" onclick="this.textContent = 1">가</button>'
+                         '<svg width="50" height="50"><rect id="bar" width="50" height="50" onclick="this.id = `hit`"/></svg>'
+                         '<div style="position:relative"><button id="under">나</button>'
+                         '<i id="lid" style="position:absolute;inset:0"></i></div><div style="height:3000px"></div>')
+        page.evaluate("document.querySelector('#long').style.width = '1200px'")
+        assert same_styles.press(page, "#low") == ""
+        assert page.inner_text("#low") == "1"
+        assert same_styles.press(page, "#bar") == ""
+        assert page.locator("#hit").count() == 1
+        assert "가려짐" in same_styles.press(page, "#under")
