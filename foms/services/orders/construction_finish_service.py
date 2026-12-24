@@ -14,10 +14,13 @@ AS가 열려 있는 주문은 완료로 넘어가지 않는다").
 """
 from __future__ import annotations
 
+import datetime
 from typing import Any, Optional
 
 from flask import jsonify
 
+from foms.services.datetime_kst import get_today_kst
+from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.cs_complete_service import (
     apply_cs_complete_side_effects,
     request_hash,
@@ -86,6 +89,30 @@ def finish_gate_response(code: str):
     return jsonify({"success": False, "code": code, "message": message, "error": message}), 409
 
 
+def can_close_main_flow(order: Any) -> bool:
+    """지금 이 주문을 완료로 닫을 수 있는가 — :func:`close_main_flow` 가 닫지 않는 경우를 한곳에서 판정한다."""
+    stage = read_main_stage(order)
+    if stage not in CLOSABLE_STAGES or read_hold(order) == "HELD":
+        return False
+    if read_as_status(order) in OPEN_AS_STATUSES:
+        return False
+    if remake_open(order):   # 재시공이 열려 있으면 재방문 [시공 완료]만 닫는다(설계서 2026-12-16 §5)
+        return False
+    return not items_gate_blocks(order.structured_data, "COMPLETED", current=stage)
+
+
+def asks_finish_on_as_register(order: Any, today: Optional[datetime.date] = None) -> bool:
+    """사무실 AS 접수 때 "시공 완료로 처리할까요?"를 물을 주문인가(사장님 2026-12-24).
+
+    단계는 시공인데 시공일이 모두 지났고(오늘 시공은 묻지 않는다) 지금 완료로 닫을 수 있는 주문만이다.
+    시공일이 안 적힌 주문은 끝났는지 알 길이 없어 묻지 않는다.
+    """
+    if read_main_stage(order) != "CONSTRUCTION" or not can_close_main_flow(order):
+        return False
+    dates = all_construction_dates(order.structured_data)
+    return bool(dates) and dates[-1] < (today or get_today_kst()).isoformat()
+
+
 def close_main_flow(
     db: Any,
     order: Any,
@@ -110,15 +137,9 @@ def close_main_flow(
     Returns:
         완료로 닫았으면 True.
     """
+    if not can_close_main_flow(order):
+        return False
     stage = read_main_stage(order)
-    if stage not in CLOSABLE_STAGES or read_hold(order) == "HELD":
-        return False
-    if read_as_status(order) in OPEN_AS_STATUSES:
-        return False
-    if remake_open(order):   # 재시공이 열려 있으면 재방문 [시공 완료]만 닫는다(설계서 2026-12-16 §5)
-        return False
-    if items_gate_blocks(order.structured_data, "COMPLETED", current=stage):
-        return False
     command_id = "CONSTRUCTION_COMPLETE" if stage == "CONSTRUCTION" else "CS_COMPLETE"
     transition_order(
         db, command_id=command_id, order_id=order.id, actor_user_id=actor_user_id,
@@ -131,12 +152,14 @@ def close_main_flow(
     return True
 
 
-#: 시공팀 AS 접수 앞 시공 끝 처리의 진행 기록 글.
+#: AS 접수 앞 시공 끝 처리의 진행 기록 글.
 AS_REGISTER_CLOSE_NOTE = "시공 끝 + AS 접수 -> 최종 완료"
 
 
 def close_before_as_register(db: Any, order_id: int, actor_user: Any) -> bool:
-    """시공팀 AS 접수 앞 — 시공 · CS 에 머문 주문이면 시공 끝 처리부터 한다(질문 창 답 "시공 끝 + AS 접수").
+    """AS 접수 앞 — 시공 · CS 에 머문 주문이면 시공 끝 처리부터 한다(질문 창 답 "시공 끝 + AS 접수").
+
+    시공팀 접수는 늘, 사무실 접수는 확인 창에서 [네, 시공 끝났어요]를 골랐을 때만 부른다(2026-12-24).
 
     보류 중 · 이미 완료 · 이미 열린 AS · 남은 제품이 있으면 아무것도 안 하고 False(단계 그대로, AS 만 열린다).
     전이가 거절되면(초안 · 단계 경합) 되돌리고 False — AS 접수 자체는 막지 않는다.
@@ -144,7 +167,7 @@ def close_before_as_register(db: Any, order_id: int, actor_user: Any) -> bool:
     Args:
         db: 요청 세션(커밋은 AS 접수 본체가 한다).
         order_id: 대상 주문.
-        actor_user: 접수한 시공팀 사람.
+        actor_user: 접수한 사람.
 
     Returns:
         완료로 닫았으면 True.
@@ -163,6 +186,8 @@ def close_before_as_register(db: Any, order_id: int, actor_user: Any) -> bool:
 __all__ = [
     "AS_REGISTER_CLOSE_NOTE",
     "CLOSABLE_STAGES",
+    "asks_finish_on_as_register",
+    "can_close_main_flow",
     "close_before_as_register",
     "FINISH_GATE_MESSAGES",
     "POLICY_CONSTRUCTION_COMPLETE",
