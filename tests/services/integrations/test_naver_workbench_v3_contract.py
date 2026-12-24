@@ -342,12 +342,12 @@ def test_pane_route_returns_only_the_fragment(client, workbench_on):
     assert "붙박이장" in body
 
 
-def test_pane_route_is_absent_when_the_gate_is_off(client):
-    """게이트 OFF 사용자의 화면에는 이 경로가 없다 — 404 다(403 이 아니라)."""
+def test_pane_route_opens_without_the_gate(client):
+    """pane 은 게이트를 보지 않는다."""
     _login(client)
     link = _collected(order_no="N-V3-PANE-OFF", product="붙박이장")
 
-    assert client.get(f"{PANE_PATH}?link_id={link.id}").status_code == 404
+    assert client.get(f"{PANE_PATH}?link_id={link.id}").status_code == 200
 
 
 def test_pane_route_requires_a_link_id(client, workbench_on):

@@ -919,7 +919,6 @@ def _workbench_link_url(viewer: Any, rows: list[dict[str, Any]]) -> Optional[str
         return None
     from foms.services.feature_flags import is_naver_workbench_enabled
 
-    # 게이트 off 인 사람에게 링크를 내면 옛 트리아지 화면으로 떨어진다 — 없는 길이다.
     if not is_naver_workbench_enabled(getattr(viewer, "id", None)):
         return None
     from flask import url_for

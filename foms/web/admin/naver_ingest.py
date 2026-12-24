@@ -32,9 +32,6 @@ from foms.services.auth.freelancer_scope import is_freelancer_user
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.datetime_kst import (format_datetime_kst, get_today_kst,
                                         now_kst, now_utc_naive)
-from foms.services.feature_flags import (
-    is_naver_workbench_enabled as _is_naver_workbench_enabled,
-)
 from foms.services.integrations.naver_commerce.constants import SELLER_CENTER_URL
 # 뱃지 숫자 엔드포인트가 쓴다. 모듈 상단 import 다 — 함수 안 지연 import 는 계층 래칫
 # (tests/contracts/runtime/test_layer_dependency_ratchet.py)이 새로 늘어나는 것을 막는다.
@@ -1184,7 +1181,6 @@ def _history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
         "quantity": sum(quantities) if quantities else None,
         "amount": sum(amounts) if amounts else None,
         "payment": lead["payment"],
-        "discount_total": sum(row["payment"]["discount"] for row in group),
         # 승격은 집 단위다 — 한 건이라도 취소·반품이면 promote_link_to_order 가 막는다
         # (promotion.py). 화면도 같은 판정으로 버튼을 잠가야 헛클릭이 안 난다.
         "claim_blocking": any(row["claim_blocking"] for row in group),
@@ -1201,9 +1197,6 @@ def _history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
                               statuses=statuses),
         "pending_link_id": pending[0]["id"] if pending else None,
         "pending_count": len(pending),
-        "next_step": ("주문 만들기" if pending
-                      else ("규격 입력" if lead["order_id"]
-                            and not order_has_spec_rows(lead["_order"]) else "")),
         # 펼침 목록도 대표 먼저(map_group·도크·확인 화면과 같은 순서 규칙).
         "members": [lead, *rest],
     }
@@ -1477,50 +1470,18 @@ def _link_rows(db, *, status: Optional[str], page: int,
 @login_required
 @role_required(["ADMIN"])
 def naver_ingest_dashboard():
-    """수집 이력·워터마크·만료일을 한 화면에 보여준다(읽기 전용).
+    """본진(``naver_ingest_triage``)의 '전체 이력' 탭으로 보낸다.
 
-    워크벤치 게이트가 켜진 사용자는 본진(``naver_ingest_triage``)의 '전체 이력' 탭으로
-    보낸다 — 두 URL 왕복을 없애는 것이 개편의 출발점이었다. 걸어 둔 필터는 그대로 넘긴다
-    (조건을 잃으면 사용자가 방금 좁힌 목록을 다시 만들어야 한다).
-    게이트가 꺼져 있으면 이 화면이 예전 그대로 뜬다.
+    걸어 둔 필터는 그대로 넘긴다(조건을 잃으면 사용자가 방금 좁힌 목록을 다시 만들어야 한다).
     """
-    from foms.services.feature_flags import is_naver_workbench_enabled
-
-    if is_naver_workbench_enabled(session.get("user_id")):
-        status_arg = (request.args.get("status") or "").strip().upper()
-        return redirect(url_for(
-            "admin.naver_ingest_triage",
-            tab="all",
-            status=status_arg if status_arg in VALID_STATUSES else None,
-            place="PENDING" if (request.args.get("place") or "").strip().upper() == "PENDING" else None,
-            page=request.args.get("page", type=int) or None,
-        ))
-
-    db = get_db()
-    status = (request.args.get("status") or "").strip().upper()
-    try:
-        page = max(1, int(request.args.get("page", 1)))
-    except (TypeError, ValueError):
-        page = 1
-
-    place_pending = (request.args.get("place") or "").strip().upper() == "PENDING"
-    rows, total = _link_rows(db, status=status if status in VALID_STATUSES else None,
-                             page=page, place_pending=place_pending)
-    counts = _status_group_counts(db)
-    place_pending_count = _place_pending_group_count(db)
-    return render_template(
-        "admin/naver_ingest.html",
-        rows=rows,
-        total=total,
-        page=page,
-        page_size=PAGE_SIZE,
-        status=status if status in VALID_STATUSES else "",
-        counts=counts,
-        place_pending=place_pending,
-        place_pending_count=place_pending_count,
-        watermark=_watermark_view(db),
-        expiry=_expiry_view(db),
-    )
+    status_arg = (request.args.get("status") or "").strip().upper()
+    return redirect(url_for(
+        "admin.naver_ingest_triage",
+        tab="all",
+        status=status_arg if status_arg in VALID_STATUSES else None,
+        place="PENDING" if (request.args.get("place") or "").strip().upper() == "PENDING" else None,
+        page=request.args.get("page", type=int) or None,
+    ))
 
 
 def _place_view(link: ExternalOrderLink) -> dict[str, Any]:
@@ -1702,14 +1663,6 @@ def _triage_pane(db, link: ExternalOrderLink, *,
             "product_id": product_order.get("productId"),
             "inflow_path": product_order.get("inflowPath"),
         },
-        # CS 흐름은 ① 주문 만들기 ② ERP 규격 입력까지다. 담당자 지정은 이 단계가 아니라
-        # 고객 통화 → 실측일 지정 → 실측 스케줄링 시점에 한다(2026-08-17 사용자 확정).
-        "steps": {
-            "order_created": bool(link.order_id),
-            "spec_filled": order_has_spec_rows(order),
-            # 추가결제는 사람이 확인을 끝낸 뒤에 발송처리한다(업무 규칙 T16-H).
-            "reviewed": link.reviewed_at is not None,
-        },
         # 발주확인·발송처리 처리 이력(멱등 기록). 값이 있으면 다시 부르지 않는다 — T16-G.
         "fulfillment": (link.triage_state or {}).get("fulfillment") or {},
         # 우리가 **일부 선택 취소**한 행인가(결정 5). pane 이 이 행 자신의 CANCEL_DONE 을
@@ -1887,7 +1840,7 @@ def _snapshot_projection(db, raw=None):
     )
 
 
-def _fetch_links(db, *criteria, display: bool, order_by=None, limit=None, orm: bool = False):
+def _fetch_links(db, *criteria, display: bool, order_by=None, limit=None):
     """링크 행을 읽는다 — ``display`` 가 문서의 두께만 정한다.
 
     술어·정렬·상한은 모든 모드가 **같다**. 다른 것은 ``raw_snapshot`` 자리에 무엇이
@@ -1898,8 +1851,6 @@ def _fetch_links(db, *criteria, display: bool, order_by=None, limit=None, orm: b
       (:mod:`foms.web.admin.naver_list_snapshot`). 2026-10-02 까지는 ORM 인스턴스째
       (스냅샷 통째, 스테이징 1,241행 출력 5.5MB) 읽었다. 남긴 경로 안에서는 원본과 키·값·순서가
       같아서 목록 결과가 그대로다 — 추적 계약 테스트가 "목록이 읽는 경로 ⊆ 투영"을 잡는다.
-    - ``orm=True`` — ORM 인스턴스(스냅샷 통째). 행이 목록 밖(pane)으로 나가는 옛 화면
-      (:func:`_queue_links` 게이트 OFF 경로)만 쓴다.
 
     Args:
         db: 요청 스코프 DB 세션.
@@ -1907,56 +1858,24 @@ def _fetch_links(db, *criteria, display: bool, order_by=None, limit=None, orm: b
         display: True 면 목록용 :class:`naver_list_snapshot.ListLink`, False 면 :class:`_ThinLink`.
         order_by: 정렬식 튜플(없으면 정렬 없음).
         limit: 조회 상한(없으면 없음).
-        orm: True 면 ``display`` 와 무관하게 ORM 인스턴스를 준다.
 
     Returns:
         링크 행 목록.
     """
-    if display and not orm:
+    if display:
         return fetch_list_links(db, *criteria, order_by=order_by, limit=limit)
-    if orm:
-        query = db.query(ExternalOrderLink).filter(*criteria)
-    elif getattr(db.get_bind().dialect, "name", "") == "postgresql":
+    if getattr(db.get_bind().dialect, "name", "") == "postgresql":
         statement = thin_snapshot_statement(
             _THIN_COLUMNS, lambda raw: _snapshot_projection(db, raw), criteria,
             order_by=order_by, limit=limit)
         return [_ThinLink(*row) for row in db.execute(statement).all()]
-    else:
-        query = db.query(*_THIN_COLUMNS,
-                         _snapshot_projection(db).label("raw_snapshot")).filter(*criteria)
+    query = db.query(*_THIN_COLUMNS,
+                     _snapshot_projection(db).label("raw_snapshot")).filter(*criteria)
     if order_by:
         query = query.order_by(*order_by)
     if limit is not None:
         query = query.limit(limit)
-    rows = query.all()
-    return rows if orm else [_ThinLink(*row) for row in rows]
-
-
-def _queue_links(db, *, display: bool = True) -> tuple[list[Any], bool]:
-    """확인 대기 큐의 원천 링크 — 아직 사람이 보지 않은 수집분.
-
-    큐에는 두 종류가 같이 온다: 아직 주문이 없는 수집분(``COLLECTED`` — 여기서 "주문
-    만들기")과 주문은 생겼지만 사람이 아직 안 본 건(``LINKED`` + ``reviewed_at`` NULL).
-
-    Args:
-        db: 요청 스코프 DB 세션.
-        display: True 면 ORM 인스턴스(스냅샷 통째) — 게이트 OFF 화면이 이 행을 그대로
-            :func:`_triage_pane` 에 넘기므로 목록 문서로 줄이면 안 된다. False 면 얇은 행.
-
-    Returns:
-        ``(링크 목록(최신순), 조회 상한에 걸렸는지)``.
-    """
-    links = _fetch_links(
-        db,
-        ExternalOrderLink.channel == "NAVER",
-        ExternalOrderLink.sync_status.in_(("COLLECTED", "LINKED")),
-        ExternalOrderLink.reviewed_at.is_(None),
-        display=display,
-        orm=display,
-        order_by=(ExternalOrderLink.created_at.desc(), ExternalOrderLink.id.desc()),
-        limit=QUEUE_LINK_FETCH_LIMIT,
-    )
-    return links, len(links) == QUEUE_LINK_FETCH_LIMIT
+    return [_ThinLink(*row) for row in query.all()]
 
 
 def _orders_by_id(db, links: list[ExternalOrderLink]) -> dict[int, Order]:
@@ -2098,45 +2017,18 @@ def naver_ingest_triage():
 
     if _viewer_is_freelancer() and not (is_naver_workbench_enabled(session.get("user_id"))
                                         and _can_view_history()):
-        # 프리랜서에게 여는 것은 워크벤치의 이력 탭뿐이다 — 옛 화면(게이트 OFF)은 처리 큐라 안 연다.
+        # 프리랜서에게 여는 것은 워크벤치의 이력 탭뿐이다.
         abort(404)
-    if is_naver_workbench_enabled(session.get("user_id")):
-        # 서버 렌더 시간을 응답 헤더로 드러낸다(2026-09-11). 이 화면은 코드가 3주 만에
-        # 12배로 커지는 동안 계측이 한 곳도 없어, "탭 왕복이 느리다"는 신고를 숫자로
-        # 판정할 수 없었다. /erp/dashboard 와 **같은 배선**이라 두 화면을 나란히 잰다.
-        _t0 = time.perf_counter()
-        _body = _render_workbench(db)
-        _render_ms = (time.perf_counter() - _t0) * 1000.0
-        response = make_response(_body)
-        apply_ept_b7_render_headers(response, route_id="naver_ingest_triage",
-                                    render_ms=_render_ms)
-        return response
-
-    # --- 아래는 게이트 OFF 경로(롤백 경로) — 예전 화면 그대로 둔다 ---
-    pending, truncated = _queue_links(db)
-    selected_id = request.args.get("link_id", type=int)
-    selected = next((row for row in pending if row.id == selected_id), None)
-    if selected is None and selected_id:
-        # 확인 완료된 건은 큐에서 빠지지만 **대조 pane 은 열 수 있어야 한다** — 발주확인·
-        # 발송처리 버튼이 거기 있고, 확인을 끝낸 뒤에 처리할 일도 있다(T16-H).
-        selected = _link_by_id(db, selected_id)
-    if selected is None and pending:
-        selected = pending[0]
-
-    queue = _group_queue(pending, _orders_by_id(db, pending), truncated=truncated)
-    selected_group = next(
-        (group for group in queue if selected is not None and selected.id in group["link_ids"]),
-        None,
-    )
-    return render_template(
-        "admin/naver_triage.html",
-        queue=queue,
-        pending_count=sum(len(group["link_ids"]) for group in queue),
-        group_count=len(queue),
-        selected=_triage_pane(db, selected) if selected is not None else None,
-        selected_group=selected_group,
-        sales_users=_active_sales_users(db),
-    )
+    # 서버 렌더 시간을 응답 헤더로 드러낸다(2026-09-11). 이 화면은 코드가 3주 만에
+    # 12배로 커지는 동안 계측이 한 곳도 없어, "탭 왕복이 느리다"는 신고를 숫자로
+    # 판정할 수 없었다. /erp/dashboard 와 **같은 배선**이라 두 화면을 나란히 잰다.
+    _t0 = time.perf_counter()
+    _body = _render_workbench(db)
+    _render_ms = (time.perf_counter() - _t0) * 1000.0
+    response = make_response(_body)
+    apply_ept_b7_render_headers(response, route_id="naver_ingest_triage",
+                                render_ms=_render_ms)
+    return response
 
 
 def _ghost_view(db) -> dict[str, Any]:
@@ -2601,9 +2493,6 @@ def _pane_context(db, link: Optional[ExternalOrderLink],
         # 문장을 고치는 것은 ADMIN 만(거부 실행은 MANAGER 까지). 라우트도 같은 조건이다.
         "return_reject_can_manage": _request_role() == "ADMIN",
         "return_reject_reason_max": RETURN_REJECT_REASON_MAX,
-        # sales_users 는 워크벤치 두 템플릿 어디서도 안 쓴다 — 넣어 두면
-        # pane 조각 요청마다 User 전 행 조회가 1회씩 헛돈다(리뷰 M-5).
-        # 게이트 OFF 경로(naver_triage.html)는 자기 자리에서 따로 부른다.
     }
 
 
@@ -2655,7 +2544,7 @@ def _render_workbench(db) -> str:
         # 이 화면을 연 직후 브라우저가 배지 숫자를 따로 물으면(`/triage/pending-count`)
         # 같은 계산을 처음부터 다시 돌던 것이 캐시 적중이 된다.
         if active_sort == "new":
-            remember_triage_pending_count(actionable, workbench=True)
+            remember_triage_pending_count(actionable)
     else:
         # 이력 탭은 처리 목록·칩·pane 을 **그리지 않는다**(템플릿의 `active_tab == 'work'`
         # 블록 밖). 그런데도 처리 목록 전체를 계산해 이력 탭 render 의 대부분을 썼다
@@ -2664,10 +2553,9 @@ def _render_workbench(db) -> str:
         # 같은 정의라 배지 캐시(최대 30초)를 그대로 쓴다. 캐시가 비었으면 얇은 경로로 센다.
         groups, work_truncated = [], False
         with phase("wb_tab_count"):
-            # 이 함수는 게이트가 켜진 사용자에게만 불린다(`naver_ingest_triage`) — 모집단은
-            # 언제나 워크벤치 쪽이다. 프리랜서는 처리 탭이 없어 그 배지 수도 세지 않는다.
+            # 프리랜서는 처리 탭이 없어 그 배지 수도 세지 않는다.
             actionable = (0 if _viewer_is_freelancer()
-                          else int(get_triage_pending_count(db, workbench=True)))
+                          else int(get_triage_pending_count(db)))
     # nav 뱃지(`inject_status_list` → `get_triage_pending_count`)는 **템플릿 렌더 중**
     # 돌면서 같은 `_work_groups` 를 한 번 더 계산한다. 30초 캐시가 콜드면 그 두 번째
     # 계산이 통째로 더해진다 — 스테이징 실측 콜드 render 1,387ms 중 nvbadge 가 428ms
@@ -2796,13 +2684,8 @@ def naver_ingest_triage_pane() -> Any:
         ``link_id``: 열 링크 id(필수).
 
     Returns:
-        pane 조각 HTML(레이아웃 없음). 게이트 OFF 는 404(그 화면에는 이 경로가 없다),
-        ``link_id`` 누락은 400, 없는 링크는 404.
+        pane 조각 HTML(레이아웃 없음). ``link_id`` 누락은 400, 없는 링크는 404.
     """
-    from foms.services.feature_flags import is_naver_workbench_enabled
-
-    if not is_naver_workbench_enabled(session.get("user_id")):
-        abort(404)
     link_id = request.args.get("link_id", type=int)
     if not link_id:
         abort(400)
@@ -2848,13 +2731,8 @@ def naver_ingest_triage_detail() -> str:
         ``link_id``: 열 링크 id(필수).
 
     Returns:
-        상세 조각 HTML(레이아웃 없음). 게이트 OFF 는 404(그 화면에는 이 경로가 없다),
-        ``link_id`` 누락은 400, 없는 링크는 404.
+        상세 조각 HTML(레이아웃 없음). ``link_id`` 누락은 400, 없는 링크는 404.
     """
-    from foms.services.feature_flags import is_naver_workbench_enabled
-
-    if not is_naver_workbench_enabled(session.get("user_id")):
-        abort(404)
     link_id = request.args.get("link_id", type=int)
     if not link_id:
         abort(400)
@@ -2899,8 +2777,7 @@ def naver_ingest_triage_pending_count():
         ``{"success": True, "data": {"count": int}}``.
     """
     db = get_db()
-    count = get_triage_pending_count(
-        db, workbench=_is_naver_workbench_enabled(session.get("user_id")))
+    count = get_triage_pending_count(db)
     return jsonify({"success": True, "data": {"count": int(count)}, "error": None})
 
 
@@ -3777,7 +3654,7 @@ def _work_groups(db, *, display: bool = True,
     두 목록을 따로 두면 같은 집이 화면마다 다른 숫자로 세어지고, 사람은 한 집을 끝내려고
     탭을 오간다. 하나로 합치고 갈래는 필터 칩(:func:`_group_matches_filter`)이 맡는다.
 
-    원천 1 = 확인 큐(:func:`_queue_links` — ``COLLECTED|LINKED`` + ``reviewed_at`` NULL),
+    원천 1 = 확인 큐(``COLLECTED|LINKED`` + ``reviewed_at`` NULL),
     원천 2 = :func:`_place_groups` (확인은 끝나 큐에서 빠졌지만 아직 발주확인 전인 집).
     같은 집이 양쪽에 있으면 **큐 쪽 dict 를 채택**하고 ``place_pending`` 만 합친다.
 
@@ -5188,20 +5065,6 @@ def _group_queue(links: list[ExternalOrderLink], orders: dict,
     return queue
 
 
-def _active_sales_users(db) -> list[dict[str, Any]]:
-    """담당자로 지정 가능한 활성 SALES 사용자(보류함 계정 제외)."""
-    from foms.services.integrations.naver_commerce.constants import OWNER_USERNAME
-    from foms.services.orders.order_mutation_policy import normalize_team
-    from models import User
-
-    rows = db.query(User).filter(User.is_active.is_(True)).all()
-    return [
-        {"id": u.id, "name": u.name or u.username}
-        for u in rows
-        if normalize_team(u.team) == "SALES" and u.username != OWNER_USERNAME
-    ]
-
-
 @admin_bp.route("/admin/naver-ingest/<int:link_id>/create-order", methods=["POST"])
 @login_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
@@ -6505,16 +6368,12 @@ def naver_ingest_order_search(link_id: int) -> str:
         ``q``: 검색어(이름·전화·주문번호). 짧으면 조회하지 않고 그렇게 말한다.
 
     Returns:
-        결과 조각 HTML(레이아웃 없음). 게이트 OFF 는 404(그 화면에는 이 경로가 없다),
-        없는 링크는 404.
+        결과 조각 HTML(레이아웃 없음). 없는 링크는 404.
     """
-    from foms.services.feature_flags import is_naver_workbench_enabled
     from foms.services.integrations.naver_commerce.order_candidates import (
         search_orders_for_attach,
     )
 
-    if not is_naver_workbench_enabled(session.get("user_id")):
-        abort(404)
     db = get_db()
     link = _link_by_id(db, link_id)
     if link is None:

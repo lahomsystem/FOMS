@@ -82,9 +82,11 @@ def test_work_groups_match_the_full_orm_path(sql_projection, monkeypatch):
                  for sort in ingest.WORKBENCH_SORTS}
     real = ingest._fetch_links
 
-    def _orm_fetch(db, *criteria, display, order_by=None, limit=None, orm=False):
-        return real(db, *criteria, display=display, order_by=order_by, limit=limit,
-                    orm=orm or display)
+    def _orm_fetch(db, *criteria, display, order_by=None, limit=None):
+        if not display:
+            return real(db, *criteria, display=display, order_by=order_by, limit=limit)
+        return (db.query(ExternalOrderLink).filter(*criteria)
+                .order_by(*(order_by or ())).limit(limit).all())
 
     monkeypatch.setattr(ingest, "_fetch_links", _orm_fetch)
     session.expunge_all()

@@ -2,7 +2,7 @@
 
 고정하는 것:
 
-* 큐에는 **확인 대기(`reviewed_at IS NULL`)한 `LINKED` 건만** 뜬다.
+* 처리 목록에는 **확인 대기(`reviewed_at IS NULL`)이거나 발주확인이 남은 주문만** 뜬다.
 * "확인 완료"는 사람이 누른 사실만 기록한다 — 시스템이 "다 채웠는지" 추측하지 않는다.
 * 담당자 지정은 `set_sales_assignee()` 경유라 owner 교체·이벤트가 따라온다
   (`OrderAssignment` 직접 생성 금지).
@@ -13,6 +13,7 @@ from __future__ import annotations
 from db import db_session
 from foms.services.orders.order_create import create_order
 from models import ExternalOrderLink, SecurityLog, User
+from tests.services.integrations._markup import is_disabled, open_tag
 
 _SEQ = [0]
 
@@ -55,8 +56,23 @@ def _collected_link(*, order_no: str, product: str, amount: int,
     return link
 
 
-def _ingested_order(owner: User, *, reviewed: bool = False,
-                    memo: str = "") -> ExternalOrderLink:
+def _rows(body: str) -> list[str]:
+    """처리 목록의 줄(``<a class="wb-row" …</a>``)들."""
+    return [chunk.split("</a>")[0] for chunk in body.split('<a class="wb-row')[1:]]
+
+
+def _row(body: str, needle: str) -> str:
+    """처리 목록에서 그 글자가 든 줄 하나."""
+    return next(row for row in _rows(body) if needle in row)
+
+
+def _pane(body: str) -> str:
+    """오른쪽 상세 칸."""
+    return body.split('id="wb-pane"')[1]
+
+
+def _ingested_order(owner: User, *, reviewed: bool = False, memo: str = "",
+                    order_no: str = "1", placed: bool = False) -> ExternalOrderLink:
     """수집 주문 1건 + 링크를 만든다(수집 파이프라인이 만드는 모양)."""
     order = create_order(
         db_session,
@@ -71,14 +87,15 @@ def _ingested_order(owner: User, *, reviewed: bool = False,
     db_session.flush()
     link = ExternalOrderLink(
         channel="NAVER", external_id=f"PO-{_uid()}", order_id=order.id,
-        sync_status="LINKED",
+        sync_status="LINKED", external_order_no=order_no,
+        place_order_status="OK" if placed else None,
         raw_snapshot={
-            "order": {"orderId": "1", "ordererName": "김주문", "ordererTel": "010-1111-2222"},
+            "order": {"orderId": order_no, "ordererName": "김주문", "ordererTel": "010-1111-2222"},
             "productOrder": {
                 "productOrderId": "PO-1", "productName": "붙박이장",
                 "productOption": "색상: 화이트 / 폭: 2400", "totalPaymentAmount": 1250000,
                 "sellerProductCode": "LAHOM-1", "shippingDueDate": "2026-08-20",
-                "shippingMemo": memo,
+                "shippingMemo": memo, "placeOrderStatus": "OK" if placed else None,
                 "shippingAddress": {"name": "이수취", "tel1": "010-3333-4444",
                                     "baseAddress": "서울 강남구 1", "detailedAddress": "101호"},
             },
@@ -102,20 +119,21 @@ def test_triage_requires_admin(app, client):
     assert client.get("/admin/naver-ingest/triage").status_code in (301, 302, 401, 403)
 
 
-def test_queue_shows_only_unreviewed_linked_rows(auth_client):
-    """확인 완료분과 보류/실패 건은 큐에 뜨지 않는다."""
+def test_queue_shows_only_rows_with_work_left(auth_client):
+    """확인도 발주확인도 끝난 주문과 보류 건은 처리 목록에 뜨지 않는다."""
     owner = _sales()
-    pending = _ingested_order(owner)
-    done = _ingested_order(owner, reviewed=True)
+    pending = _ingested_order(owner, order_no="N-10", placed=True)
+    done = _ingested_order(owner, order_no="N-11", placed=True, reviewed=True)
     db_session.add(ExternalOrderLink(channel="NAVER", external_id="PO-HOLD",
+                                     external_order_no="N-12", place_order_status="OK",
                                      sync_status="PENDING_REVIEW"))
     db_session.commit()
 
-    pending_id, done_id = pending.external_id, done.external_id
+    pending_id, done_id = pending.id, done.id
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert pending_id in body
-    assert done_id not in body
-    assert "PO-HOLD" not in body
+    assert len(_rows(body)) == 1
+    assert f'data-link-id="{pending_id}"' in _rows(body)[0]
+    assert f'data-link-id="{done_id}"' not in body
 
 
 def test_option_text_is_shown_prominently(auth_client):
@@ -130,9 +148,9 @@ def test_pane_compares_naver_original_with_foms_values(auth_client):
     """원본과 FOMS 현재 값을 나란히 보여줘야 무엇이 어긋났는지 사람이 판단한다."""
     _ingested_order(_sales())
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "네이버 원본" in body and "FOMS 현재 값" in body
-    assert "김주문" in body  # 주문자(수취인과 다름)도 보여야 한다
-    assert "LAHOM-1" in body
+    pane = _pane(body)
+    assert "네이버 원본" in pane and "FOMS 현재 값" in pane
+    assert "이수취" in pane and "010-3333-4444" in pane and "서울 강남구 1 101호" in pane
 
 
 def test_pane_shows_cs_two_steps_not_assignment(auth_client):
@@ -141,31 +159,28 @@ def test_pane_shows_cs_two_steps_not_assignment(auth_client):
     담당자 지정은 접수 단계가 아니라 고객 통화 → 실측일 지정 → 실측 스케줄링 시점에 한다
     (2026-08-17 사용자 확정) — 화면이 그 순서를 강요하면 안 된다.
     """
-    _ingested_order(_sales())
-    body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "주문 만들기" in body and "ERP 규격 입력" in body
-    assert "담당자 지정은 실측 일정 잡을 때" in body
-    # 규격이 비었으면 지금 할 일을 짚어 준다.
-    assert "편집기에서 제품 규격을 채우세요" in body
+    _ingested_order(_sales("고를영업"))
+    pane = _pane(auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True))
+    assert "주문 만들기" in pane and "ERP 규격 입력" in pane
+    assert "담당자 지정" not in pane and "고를영업" not in pane
 
 
 def test_done_button_is_not_locked_by_missing_spec_or_assignee(auth_client):
-    """규격·담당자가 비어도 '확인 완료'를 막지 않는다 — 경고만 띄운다."""
+    """규격·담당자가 비어도 '확인 완료'를 막지 않는다 — 할 일만 알려 준다."""
     _ingested_order(_sales())
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    done = body.split('id="triage-done"')[1].split(">")[0]
-    assert "disabled" not in done
-    assert "규격이 아직 비어 있습니다" in body
+    assert not is_disabled(body, "wb-review-done")
+    assert "규격 입력할 차례" in _rows(body)[0]
 
 
 def test_spec_filled_order_shows_done_state(auth_client):
-    """규격이 들어간 주문은 2단계까지 완료로 보이고 경고가 사라진다."""
+    """규격이 들어간 주문은 다음 할 일이 발송으로 넘어간다."""
     from db import db_session as sess
     from models import Order
     from sqlalchemy.orm.attributes import flag_modified
     import copy
 
-    link = _ingested_order(_sales())
+    link = _ingested_order(_sales(), placed=True)
     order = sess.get(Order, int(link.order_id))
     data = copy.deepcopy(order.structured_data or {})
     data["items"] = [{"product_name": "붙박이장", "spec_rows": [{"w": 2400, "h": 2400}]}]
@@ -174,8 +189,9 @@ def test_spec_filled_order_shows_done_state(auth_client):
     sess.commit()
 
     body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link.id}").get_data(as_text=True)
-    assert "규격 입력됨" in body
-    assert "규격이 아직 비어 있습니다" not in body
+    row = _rows(body)[0]
+    assert "발송할 차례" in row
+    assert "규격 입력할 차례" not in row
 
 
 def test_queue_badge_shows_next_step(auth_client):
@@ -183,8 +199,8 @@ def test_queue_badge_shows_next_step(auth_client):
     _collected_link(order_no="N-300", product="아직 주문 전", amount=100000)
     _ingested_order(_sales())
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert '<span class="badge bg-primary">주문 만들기</span>' in body
-    assert '<span class="badge bg-primary">규격 입력</span>' in body
+    assert '<span class="badge bg-primary">주문 만들기</span>' in _row(body, "아직 주문 전")
+    assert "규격 입력할 차례" in _row(body, 'data-row-kind="spec"')
 
 
 def test_create_order_response_carries_edit_url(auth_client):
@@ -219,16 +235,15 @@ def test_cancelled_link_shows_badge_and_locks_create_button(auth_client):
     link = _collected_link(order_no="N-200", product="취소된 붙박이장", amount=500000,
                            claim_status="CANCEL_REQUEST")
     body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link.id}").get_data(as_text=True)
-    assert "취소 요청" in body
-    assert "disabled" in body.split('id="triage-create-order"')[1].split(">")[0]
+    assert "취소 요청" in _rows(body)[0]
+    assert is_disabled(body, "wb-create")
 
 
 def test_normal_link_keeps_create_button_enabled(auth_client):
     """정상 건은 잠그지 않는다 — 경고가 남발되면 아무도 안 본다."""
     link = _collected_link(order_no="N-201", product="정상 붙박이장", amount=500000)
     body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link.id}").get_data(as_text=True)
-    button = body.split('id="triage-create-order"')[1].split(">")[0]
-    assert "disabled" not in button
+    assert not is_disabled(body, "wb-create")
 
 
 def test_queue_groups_one_household_into_one_row(auth_client):
@@ -240,9 +255,9 @@ def test_queue_groups_one_household_into_one_row(auth_client):
     _collected_link(order_no="N-100", product="TYPE A (반옷장)", amount=30000)
     _collected_link(order_no="N-100", product="길이추가(1cm)", amount=0)
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "외 2건" in body          # 대표 + 나머지 2건
-    assert "1주문" in body             # 묶음 수
-    assert "상품주문 3건" in body     # 실제 링크 수
+    assert len(_rows(body)) == 1
+    assert "3건 묶음" in _rows(body)[0]
+    assert "상품주문 3건" in _pane(body)
 
 
 def test_queue_lead_is_the_expensive_main_product(auth_client):
@@ -250,19 +265,18 @@ def test_queue_lead_is_the_expensive_main_product(auth_client):
     _collected_link(order_no="N-101", product="길이추가(1cm)", amount=0)
     _collected_link(order_no="N-101", product="라홈 붙박이장 본품", amount=496000)
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    lead_pos = body.index("라홈 붙박이장 본품")
-    addon_pos = body.index("길이추가(1cm)")
-    assert lead_pos < addon_pos      # 대표가 먼저 나온다
+    assert "라홈 붙박이장 본품" in _rows(body)[0]
+    assert "길이추가(1cm)" not in _rows(body)[0]
 
 
 def test_group_members_list_lead_first(auth_client):
-    """펼침 목록도 대표(본품) 먼저 — 0원 구성이 첫 줄이면 본품을 찾아 헤맨다."""
+    """상세의 상품주문 표도 대표(본품) 먼저 — 0원 구성이 첫 줄이면 본품을 찾아 헤맨다."""
     _collected_link(order_no="N-104", product="구성 옵션 A", amount=0)
     _collected_link(order_no="N-104", product="구성 옵션 B", amount=20000)
     _collected_link(order_no="N-104", product="대표 본품", amount=900000)
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    members = body.split('id="naver-grp-')[1]
-    assert members.index("대표 본품") < members.index("구성 옵션 A")
+    table = _pane(body).split("상품주문 3건")[1]
+    assert table.index("대표 본품") < table.index("구성 옵션 A")
 
 
 def test_queue_splits_groups_by_address(auth_client):
@@ -270,8 +284,8 @@ def test_queue_splits_groups_by_address(auth_client):
     _collected_link(order_no="N-102", product="본품 A", amount=500000, detail="101호")
     _collected_link(order_no="N-102", product="본품 B", amount=400000, detail="202호")
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "2주문" in body
-    assert "외 1건" not in body
+    assert len(_rows(body)) == 2
+    assert "건 묶음" not in "".join(_rows(body))
 
 
 def test_create_order_button_targets_the_group_lead(auth_client):
@@ -279,7 +293,8 @@ def test_create_order_button_targets_the_group_lead(auth_client):
     _collected_link(order_no="N-103", product="옵션", amount=10000)
     lead = _collected_link(order_no="N-103", product="본품", amount=700000)
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert f'data-link-id="{lead.id}"' in body
+    assert f'data-link-id="{lead.id}"' in _rows(body)[0]
+    assert "본품" in _pane(body)
 
 
 def test_done_button_carries_every_link_in_the_group(auth_client):
@@ -287,40 +302,41 @@ def test_done_button_carries_every_link_in_the_group(auth_client):
     first = _ingested_order(_sales())
     second = ExternalOrderLink(
         channel="NAVER", external_id=f"PO-{_uid()}", order_id=first.order_id,
-        sync_status="LINKED", raw_snapshot=first.raw_snapshot,
+        sync_status="LINKED", external_order_no=first.external_order_no,
+        raw_snapshot=first.raw_snapshot,
     )
     db_session.add(second)
     db_session.commit()
     first_id, second_id = first.id, second.id
 
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    marker = 'data-link-ids="'
-    assert marker in body
-    ids = set(body.split(marker)[1].split('"')[0].split(","))
+    ids = set(open_tag(body, "wb-review-done")
+              .split('data-link-ids="')[1].split('"')[0].split(","))
     assert {str(first_id), str(second_id)} <= ids
 
 
-def test_pane_shows_shipping_memo_from_product_order(auth_client):
+def test_detail_shows_shipping_memo_from_product_order(auth_client):
     """배송메모는 productOrder.shippingMemo 에 있다 — 원본에서 읽으므로 과거 수집분도
     재처리 없이 그대로 보인다(2026-08-14 실필드 확인)."""
-    _ingested_order(_sales(), memo="문 앞에 놓아주세요")
-    body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "배송 메모" in body and "문 앞에 놓아주세요" in body
+    link_id = _ingested_order(_sales(), memo="문 앞에 놓아주세요").id
+    body = auth_client.get(
+        f"/admin/naver-ingest/triage/detail?link_id={link_id}").get_data(as_text=True)
+    assert "문 앞에 놓아주세요" in body
+    assert "김주문" in body  # 주문자(수취인과 다름)도 보여야 한다
 
 
 def test_pane_links_to_the_order_editor_not_a_second_spec_form(auth_client):
     """규격 입력은 편집기가 SSOT — 작업대는 링크만 준다(계산 규칙 이중화 방지)."""
     link = _ingested_order(_sales())
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert f"/edit_order/{link.order_id}" in body or f"order_id={link.order_id}" in body \
-        or f"/{link.order_id}" in body
-    assert "주문 열어서 규격 채우기" in body
+    anchor = _pane(body).split("ERP 규격 입력")[0].rsplit("<a", 1)[1]
+    assert f"/{link.order_id}?open=erp-order" in anchor
 
 
 def test_empty_queue_is_explicit(auth_client):
-    """빈 화면이 아니라 '확인할 주문이 없습니다'로 말해야 한다."""
+    """빈 화면이 아니라 처리할 주문이 없다고 말해야 한다."""
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "확인할 주문이 없습니다" in body
+    assert "지금 처리할 주문이 없어요" in body
 
 
 # --------------------------------------------------------------------------- #
@@ -329,15 +345,16 @@ def test_empty_queue_is_explicit(auth_client):
 
 def test_mark_reviewed_removes_row_from_queue(auth_client):
     """확인 완료를 누르면 큐에서 빠진다."""
-    link = _ingested_order(_sales())
-    link_id, external_id = link.id, link.external_id
+    link_id = _ingested_order(_sales(), placed=True).id
+    before = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
+    assert f'data-link-id="{link_id}"' in before
     response = auth_client.post(f"/admin/naver-ingest/{link_id}/review", json={})
     assert response.status_code == 200 and response.get_json()["success"] is True
 
     db_session.expire_all()
     assert db_session.get(ExternalOrderLink, link_id).reviewed_at is not None
     body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert external_id not in body
+    assert _rows(body) == []
 
 
 def test_mark_reviewed_records_who_did_it(auth_client):
@@ -446,43 +463,13 @@ def test_assignee_rejects_non_sales_user(auth_client):
     assert response.get_json()["success"] is False
 
 
-def test_holding_account_is_not_offered_as_an_assignee(auth_client):
-    """보류함 계정을 담당자로 고를 수 있으면 미배정이 해소되지 않는다."""
-    from foms.services.integrations.naver_commerce.ingest import OWNER_USERNAME
-
-    db_session.add(User(username=OWNER_USERNAME, password="pw-not-committed",
-                        name="미배정 (네이버 수집)", role="STAFF", team="SALES",
-                        is_active=True))
-    db_session.commit()
-    _ingested_order(_sales("진짜영업"))
-    body = auth_client.get("/admin/naver-ingest/triage").get_data(as_text=True)
-    assert "진짜영업" in body
-    assert "미배정 (네이버 수집)" not in body
 
 
 # --------------------------------------------------------------------------- #
 # 취소·반품 건의 큐 이탈 (03 감사 결함 #4)
 # --------------------------------------------------------------------------- #
 
-def test_cancelled_link_can_still_be_marked_done(auth_client):
-    """취소·반품 건도 큐에서 뺄 수 있어야 한다(03 감사 결함 #4).
 
-    이 건들은 주문을 만들 수 없다(서버가 400). 그런데 카드 footer 가
-    ``{% if not selected.order_id %}`` 로 배타 분기라, 주문 없는 건은 '확인 완료'
-    버튼을 아예 만나지 못했다. 결과: 취소·반품 집이 영원히 큐에 남는다.
-    플레이오토의 최대 불만("쇼핑몰에서 직접 처리하세요")을 그대로 재현한 셈이다.
-    """
-    link = _collected_link(order_no="N-DONE-CANCEL", product="취소된 붙박이장",
-                           amount=500000, claim_status="CANCEL_DONE")
-    body = auth_client.get(
-        f"/admin/naver-ingest/triage?link_id={link.id}").get_data(as_text=True)
-
-    assert 'id="triage-done"' in body, "취소·반품 건에도 확인 완료 버튼이 있어야 한다"
-    done = body.split('id="triage-done"')[1].split(">")[0]
-    assert "disabled" not in done
-    assert str(link.id) in body.split('data-link-ids="')[1].split('"')[0]
-    # 주문 만들기는 여전히 잠겨 있어야 한다 — 큐에서 빼는 것과 만드는 것은 다른 일이다.
-    assert "disabled" in body.split('id="triage-create-order"')[1].split(">")[0]
 
 
 def test_collected_link_without_claim_also_has_done_button(auth_client):
@@ -491,20 +478,10 @@ def test_collected_link_without_claim_also_has_done_button(auth_client):
     body = auth_client.get(
         f"/admin/naver-ingest/triage?link_id={link.id}").get_data(as_text=True)
 
-    assert 'id="triage-done"' in body
-    assert "disabled" not in body.split('id="triage-create-order"')[1].split(">")[0]
+    assert not is_disabled(body, "wb-review-done")
+    assert not is_disabled(body, "wb-create")
 
 
-def test_assignee_control_stays_on_the_order_side_only(auth_client):
-    """담당자 지정은 주문이 있어야 의미가 있다 — 주문 없는 건에는 나오면 안 된다.
-
-    footer 분기를 푸는 김에 담당자 select 까지 딸려 나오면, CS 가 '지금 지정해야 하나'
-    로 읽는다. 담당자 지정은 실측 일정 단계 일이다(도메인 규칙 5).
-    """
-    link = _collected_link(order_no="N-NOASSIGN", product="붙박이장", amount=300000)
-    body = auth_client.get(
-        f"/admin/naver-ingest/triage?link_id={link.id}").get_data(as_text=True)
-    assert 'id="triage-assignee"' not in body
 
 
 def test_review_route_accepts_link_without_order(auth_client):
