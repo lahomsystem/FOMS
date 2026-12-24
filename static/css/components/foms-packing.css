@@ -1,16 +1,4 @@
-/* 출고 패킹 체크리스트 (B6). 시트 + 카드 트리거 배지. */
-
-/* 카드 트리거 영역 */
-.erp-shipment-mobile-card__packing {
-  display: flex;
-  padding: 0 12px 12px;
-}
-
-.foms-packing-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+/* 출고 패킹 체크리스트 (B6). */
 
 .foms-packing-badge {
   display: inline-flex;
@@ -309,18 +297,11 @@
   .foms-packing-depart--armed { animation: none; }
 }
 
-/* v2 출고 카드: 출발 보고됨 라벨(패킹 N/M 대체) */
-.erp-shipment-mobile-card__packing .foms-packing-departed-label {
-  color: #198754;
-  font-weight: 700;
-}
-
 @media (prefers-color-scheme: dark) {
   .foms-packing-row {
     border-bottom-color: rgba(255, 255, 255, 0.12);
   }
-  .foms-packing-departed,
-  .erp-shipment-mobile-card__packing .foms-packing-departed-label {
+  .foms-packing-departed {
     color: #2fb872;
   }
   .foms-packing-actions {

@@ -105,19 +105,6 @@ def test_measurement_mobile_date_chip_uses_compact_two_row_layout(
     )
 
 
-def test_shipment_mobile_date_chip_uses_compact_two_row_layout(
-    page, visual_live_server_erp_v2
-) -> None:
-    page.set_viewport_size({"width": 390, "height": 760})
-    _login(page, visual_live_server_erp_v2)
-
-    page.goto(f"{visual_live_server_erp_v2}/erp/shipment", wait_until="networkidle")
-
-    _assert_compact_two_row_chip(
-        _date_chip_metrics(page, ".erp-shipment-mobile-date-chip")
-    )
-
-
 def test_dashboard_tower_calendar_cell_contains_counts(
     page, visual_live_server_erp_v2
 ) -> None:

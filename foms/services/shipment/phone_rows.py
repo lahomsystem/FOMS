@@ -94,7 +94,7 @@ def _sd(order: Any) -> dict[str, Any]:
 
 
 def row_time_text(order: Any) -> str:
-    """줄 시공시간 글 — 출고 칸 값, 없으면 주문서 시공 시간(지금 폰 카드 ``shipment_meta.construction_time`` 과 같은 규칙)."""
+    """줄 시공시간 글 — 출고 칸 값, 없으면 주문서 시공 시간."""
     sd = _sd(order)
     shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
     plan = ((sd.get('schedule') or {}).get('construction') or {}) if isinstance(sd.get('schedule'), dict) else {}

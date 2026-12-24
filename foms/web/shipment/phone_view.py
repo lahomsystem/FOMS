@@ -1,7 +1,7 @@
 """폰 출고 화면 새 판 — 하루 출고표 · '내 주문' 2주 일정표 · 검색 결과 자료 조립(설계서
 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §5 · §6 ③ · ④).
 
-라우트(``dashboard.erp_shipment_dashboard``)가 스위치를 켠 사람의 폰 요청에만 부른다. 줄 자료는 순수 함수
+라우트(``dashboard.erp_shipment_dashboard``)가 폰 요청에만 부른다. 줄 자료는 순수 함수
 (``foms.services.shipment.phone_rows``)가 만들고, 여기서는 그것을 엮고 검색 쿼리 하나만 낸다.
 
 - 하루 출고표: 라우트가 이미 읽고 칸을 붙인 줄(rows)로 하루치 출고표 묶음을 만든다(쿼리 0, PC 표와 같은 묶음 차례).

@@ -24,22 +24,6 @@
   display: none;
 }
 
-/* 카드 메뉴의 'QR 라벨' 링크(새 탭 인쇄). */
-.foms-qr-label-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--foms-border, #d0d5dd);
-  border-radius: 10px;
-  background: var(--foms-surface, #fff);
-  color: inherit;
-  font-size: calc(13px * var(--foms-fs, 1));
-  font-weight: 600;
-  text-decoration: none;
-}
-
 /* 풀스크린 스캔 오버레이. */
 .foms-qr-scan {
   position: fixed;

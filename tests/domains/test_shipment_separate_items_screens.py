@@ -114,10 +114,10 @@ def test_name_picker_data_marks_separate_names_last_with_zero_count(app, client,
     _order("가짜우리줄", workers=["가짜우리A"])
     _order("가짜협력사줄", workers=["가짜부산지사"])
     _mixed()
-    _login(client, monkeypatch, tablet=True)  # 한 응답에 PC 표 감싸개 · 태블릿 하루치 출고표 둘 다
+    _login(client, monkeypatch, tablet=True)  # 한 응답에 폰 화면 · PC 표 감싸개 · 태블릿 하루치 출고표 셋 다
     html = client.get(f"/erp/shipment?date={_d(1)}").get_data(as_text=True)
     blobs = re.findall(r"data-ship-people='([^']*)'", html)
-    assert len(blobs) == 2 and blobs[0] == blobs[1]
+    assert len(blobs) == 3 and blobs[0] == blobs[1] == blobs[2]
     people = json.loads(blobs[0])
     sep = [p for p in people if "sep" in p]
     assert [(p["name"], p["sep"], p["count"]) for p in sep] == [

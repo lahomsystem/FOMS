@@ -187,27 +187,23 @@ def _checked_f1(code: str, **extra) -> dict:
                        "issue": None}], "updated_at": None, "layout": "factory", **extra}
 
 
-def test_phone_cards_swap_trigger_only_for_mixed_and_load_assets_once(client, monkeypatch):
+def test_phone_sheets_swap_trigger_only_for_mixed_and_load_assets_once(client, monkeypatch):
     _login(client, monkeypatch)
     mixed = _order("pm", f2=True, packing=_checked_f1("pm"))
     plain = _order("pp", f2=False)
     html = client.get("/erp/shipment?view=fragment", headers=SHELL).get_data(as_text=True)
-    assert html.count("data-foms-pf-trigger") == 1 and html.count("foms-packing-factory.js?v=") == 1
+    assert html.count("foms-packing-factory.js?v=") == 1
     assert html.count("foms-packing-factory-view.js?v=") == 1 and html.count("foms-packing-factory.css?v=") == 1
-    card = html.split(f'data-order-id="{mixed}">', 1)[1].split("</button>", 1)[0]
-    # 공장 이름은 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips · JS facText 가 같은 꼴), 글은 그대로
-    assert ('<span data-pf-label>패킹 <em class="foms-fac foms-fac--1">1공장</em> 1/4 · '
-            '<em class="foms-fac foms-fac--2">2공장</em> 0/3</span>') in card
-    plain_btn = html.split(f'data-order-id="{plain}">', 1)[0].rsplit("<button", 1)[1]
+
+    def button(oid: int) -> str:
+        """폰 세부 창의 포장 단추 여는 태그."""
+        res = client.get(f"/erp/shipment/tablet-sheet/{oid}?date={get_today_kst().isoformat()}&face=phone", headers=SHELL)
+        assert res.status_code == 200
+        return res.get_data(as_text=True).split("패킹 열기</span>", 1)[0].rsplit("<button", 1)[1]
+
+    assert "data-foms-pf-trigger" in button(mixed) and f'data-order-id="{mixed}"' in button(mixed)
+    plain_btn = button(plain)
     assert "data-foms-packing-trigger" in plain_btn and "data-foms-pf-trigger" not in plain_btn
-
-
-def test_phone_card_shows_departed_after_auto_depart(client, monkeypatch):
-    _login(client, monkeypatch)
-    oid = _order("pd", f2=True, packing=_checked_f1("pd", departed_at="2026-11-24T00:40:00+00:00", departed_by_name="김시공"))
-    html = client.get("/erp/shipment?view=fragment", headers=SHELL).get_data(as_text=True)
-    card = html.split(f'data-order-id="{oid}">', 1)[1].split("</button>", 1)[0]
-    assert '<span class="foms-packing-departed-label" data-pf-label>출발 보고됨</span>' in card
 
 
 def test_plain_day_has_no_factory_packing_trace(client, monkeypatch):

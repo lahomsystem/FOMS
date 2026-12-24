@@ -573,8 +573,7 @@ def erp_measurement_dashboard():
     # (dashboard_main.html 의 mobile_width_surfaces 게이트) 배치 조회·행 조립도 건너뛴다.
     if mobile_v2_active and wants_mobile_width_surfaces():
         # W2-3(N+1 제거): 행당 ~5쿼리(첨부/미리보기/타임라인/담당자) 대신 배치 1회 조회.
-        # 출고 대시보드(build_shipment_mobile_queue_rows)와 동일 패턴. mobile_v2 비활성이면
-        # 이 블록 자체가 실행되지 않아 불필요 쿼리가 없다.
+        # mobile_v2 비활성이면 이 블록 자체가 실행되지 않아 불필요 쿼리가 없다.
         _batch_ctx = build_mobile_queue_batch_context(db, rows)
         for _o in rows:
             _row = build_mobile_queue_order_row(db, _o, current_user, batch_ctx=_batch_ctx)

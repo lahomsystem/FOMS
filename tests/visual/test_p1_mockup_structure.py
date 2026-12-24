@@ -549,37 +549,23 @@ def test_queue_card_v2_supports_pc_workflow_action_parity() -> None:
 
 
 def test_p1_shipment_mobile_v2_home_ia_parity() -> None:
-    """탭4 출고: 모바일 v2가 실측형 셸/칩/날짜/queue-card-v2/FAB 셀렉터를 사용한다."""
-    body = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(
-        encoding="utf-8"
-    )
-    controls = (
-        ROOT / "templates/shipment/partials/shipment_mobile_controls.html"
-    ).read_text(encoding="utf-8")
-    dates = (
-        ROOT / "templates/shipment/partials/shipment_mobile_dates.html"
-    ).read_text(encoding="utf-8")
-    queue = (
-        ROOT / "templates/shipment/partials/shipment_mobile_queue.html"
-    ).read_text(encoding="utf-8")
-    for selector in ("foms-shell-body", "foms-mobile-v2-dashboard", "foms-shell-fab"):
-        assert selector in body, selector
-    for selector in ("foms-mobile-filter-bar", "chip-strip", "foms-chip-strip"):
-        assert selector in controls, selector
-    for selector in (
-        "erp-shipment-mobile-date-chip",
-        "erp-shipment-mobile-date-chip__meta",
+    """탭4 출고: 폰 하루 출고표가 셸 · 날짜 칩 · 줄 · [주문 생성] 셀렉터를 사용한다."""
+    for name, selectors in (
+        ("shipment_phone", ("foms-shell-body", "foms-mobile-v2-dashboard")),
+        ("shipment_phone_head", ("ship-ph-hbtn--add",)),
+        ("shipment_phone_day", ("ship-ph-dates", "ship-ph-chip", "ship-ph-card")),
+        ("shipment_phone_rows", ("ship-ph-row",)),
     ):
-        assert selector in dates, selector
-    for selector in ("foms-mobile-queue-list", "foms-section-header", "render_queue_card_v2"):
-        assert selector in queue, selector
+        src = (ROOT / f"templates/shipment/partials/{name}.html").read_text(encoding="utf-8")
+        for selector in selectors:
+            assert selector in src, (name, selector)
 
 
 def test_p1_shipment_dashboard_renders_home_ia(
     client,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Cohort 출고 대시보드 HTML이 홈 IA 셸/칩/FAB DOM 훅을 렌더한다."""
+    """Cohort 출고 대시보드 HTML이 폰 하루 출고표 DOM 훅을 렌더한다."""
     user = _login_admin(client)
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
@@ -591,11 +577,9 @@ def test_p1_shipment_dashboard_renders_home_ia(
     for selector in (
         "foms-shell-body",
         "foms-mobile-v2-dashboard",
-        "chip-strip",
-        "foms-chip-strip",
-        "foms-section-header",
-        "erp-shipment-mobile-queue",
-        "foms-shell-fab",
+        "ship-ph-dates",
+        "ship-ph-chip",
+        "ship-ph-hbtn--add",
     ):
         assert selector in html, selector
 
@@ -878,7 +862,6 @@ def test_p1_workflow_tabs_use_clean_queue_card_v2() -> None:
     for rel in (
         "templates/measurement/partials/mobile_list.html",
         "templates/construction/partials/mobile_queue.html",
-        "templates/shipment/partials/shipment_mobile_queue.html",
         "templates/orders/partials/history_dashboard_body.html",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8")

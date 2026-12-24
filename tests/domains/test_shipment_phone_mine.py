@@ -9,7 +9,7 @@
 - 13 "오늘 전체 출고표" — '내 주문' 화면의 [저장]도 오늘 전체 출고표.
 - 14 "숫자 없이 '전체'".
 - 17 "끝에는 준비 배지, 종류는 둘째 줄".
-스위치(FOMS_SHIP_PHONE_V2)를 끈 사람 = 지금 카드 화면 · 지금 쿼리 그대로. 이름 · 전화 · 주소는 지어낸 값.
+이름 · 전화 · 주소는 지어낸 값.
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def _seed() -> dict[str, int]:
     }
 
 
-def _login(client, monkeypatch, *, on: bool = True, team: str = "SALES", role: str = "STAFF", name: str = ME) -> int:
+def _login(client, monkeypatch, *, team: str = "SALES", role: str = "STAFF", name: str = ME) -> int:
     n = next(_seq)
     user = User(username=f"pm_{n}", password=generate_password_hash("x"), role=role, team=team, name=name,
                 is_active=True)
@@ -102,12 +102,6 @@ def _login(client, monkeypatch, *, on: bool = True, team: str = "SALES", role: s
     db_session.commit()
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    if on:
-        monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
-        monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", str(user.id))
-    else:
-        monkeypatch.delenv("FOMS_SHIP_PHONE_V2_ENABLED", raising=False)
-        monkeypatch.delenv("FOMS_SHIP_PHONE_V2_COHORT", raising=False)
     with client.session_transaction() as sess:
         sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
     return user.id
@@ -359,29 +353,9 @@ def test_주문_만들기는_떠_있지_않고_머리_줄_끝에(app, client, mo
     assert ('has-x' in head) is (mode == "search")  # [찾기 닫기]가 있을 때만 찾기 칸 오른쪽 자리를 비운다
 
 
-def test_끈_사람의_떠_있는_주문_만들기는_그대로(app, client, monkeypatch):
-    _seed()
-    _login(client, monkeypatch, on=False)
-    body = _get(client, URL)
-    assert f'<a class="foms-shell-fab" href="{ADD_HREF}" aria-label="주문 생성">' in body  # 같은 주소 · 같은 이름(대조)
-    assert "ship-ph-hbtn--add" not in body
-
-
 # --------------------------------------------------------------------------- #
-# 스위치 꺼짐 · 쿼리
+# 쿼리
 # --------------------------------------------------------------------------- #
-def test_끈_사람은_ship_view_를_모른다(app, client, monkeypatch):
-    _seed()
-    _login(client, monkeypatch, on=False)
-    plain_url, view_url = f"{URL}?date={_d(0)}", f"{URL}?date={_d(0)}&ship_view=mine"
-    client.get(plain_url, headers=SHELL)
-    plain, viewed = _statements(client, plain_url), _statements(client, view_url)
-    assert plain == viewed
-    body = _get(client, view_url)
-    assert "erp-shipment-mobile-queue" in body and "ship-ph-tabs" not in body and "data-ship-ph" not in body
-    assert "가짜남의주문" in body  # 지금 카드는 '전체'(쿠키 없음)
-
-
 def test_내_주문_쿼리는_줄_수와_상관없고_거르기는_한_번(app, client, monkeypatch):
     import foms.web.shipment.dashboard as dash
 

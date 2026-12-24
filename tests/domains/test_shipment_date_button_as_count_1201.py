@@ -64,17 +64,10 @@ def _strip_numbers(html: str, day: str) -> dict:
     out = {"pc": (int(re.search(r'erp-scheduler-count">(\d+)<', pc).group(1)),
                   int(m.group(1)) if (m := re.search(r'erp-scheduler-count-as">AS (\d+)<', pc)) else 0),
            "tab": re.search(r"<em>(.*?)</em>", tab).group(1)}
-    if f'data-shipment-date-chip="{day}"' in html:
-        chip = _cut(html, f'data-shipment-date-chip="{day}"', "</a>")
-        count = re.search(r'erp-shipment-mobile-date-chip__count">(.*?)</span>\n', chip).group(1)
-        out["phone"] = re.sub(r"<[^>]+>", "", count)
+    chip = re.search(rf'<a class="ship-ph-chip[^"]*" href="[^"]*date={day}[^"]*"[^>]*>.*?</b><span>(.*?)</span></a>', html, flags=re.S)
+    if chip:
+        out["phone"] = re.sub(r"<[^>]+>", "", chip.group(1))
     return out
-
-
-def _chip_class(html: str, day: str) -> list[str]:
-    """폰 날짜 칩 <a> 의 class 낱말들."""
-    m = re.search(r'<a\s+class="([^"]*)"\s+href="[^"]*"\s+data-shipment-date-chip="' + day + '"', html)
-    return m.group(1).split()
 
 
 # ── 집계 ───────────────────────────────────────────────────────────────────────
@@ -127,8 +120,7 @@ def test_buttons_add_up_to_the_table_rows_on_pc_tablet_and_phone(app, client, mo
     assert nums["tab"] == '3 · <span class="foms-ship-day__as">AS 3</span>'
     assert nums["phone"] == "3 · AS 3"
     assert 'class="foms-ship-days has-as"' in html
-    assert "has-as" in _chip_class(html, _d(1)) and "has-as" not in _chip_class(html, _d(2))
-    assert '<span class="erp-shipment-mobile-date-chip__as">AS 3</span>' in _cut(html, f'data-shipment-date-chip="{_d(1)}"', "</a>")
+    assert html.count('<i class="ship-ph-chip__as">AS 3</i>') == 1
     # 대조군: AS 줄이 없는 날은 지금처럼 숫자 하나(단추 · 줄 · 칩 모두 옛 글 그대로)
     other = _strip_numbers(html, _d(2))
     assert other["pc"] == (1, 0) and other["tab"] == "1건" and other["phone"] == "1"
@@ -161,13 +153,13 @@ def test_mine_search_and_partner_filters_keep_the_sum(app, client, monkeypatch) 
 
 
 def test_rows_on_a_day_without_as_rows_render_like_before(app, client, monkeypatch) -> None:
-    """AS 줄이 하나도 없는 14일 — 띠에 .has-as 가 안 붙고(단추 폭 그대로) 칩도 76px 그대로."""
+    """AS 줄이 하나도 없는 14일 — 띠에 .has-as 가 안 붙고(단추 폭 그대로) 폰 칩에도 AS 수가 없다."""
     _order("가짜단추AS없음", stage="CONSTRUCTION", cons=_d(1))
     _login(client, monkeypatch, tablet=True)
     html = client.get(f"{URL}?date={_d(1)}").get_data(as_text=True)
     assert 'class="foms-ship-days" role="group"' in html and "has-as" not in html
     assert "<em>1건</em>" in _cut(html, f'data-ship-day="{_d(1)}"', "</a>")
-    assert "erp-scheduler-count-as" not in html and "erp-shipment-mobile-date-chip__as" not in html
+    assert "erp-scheduler-count-as" not in html and "ship-ph-chip__as" not in html
 
 
 def test_route_query_count_does_not_grow_with_as_orders(app, client, monkeypatch) -> None:
@@ -216,9 +208,6 @@ def test_css_widens_buttons_keeps_font_and_uses_as_row_colors() -> None:
     main = _read("templates/shipment/partials/dashboard_main.html")
     assert '<span class="badge bg-danger erp-scheduler-count-as">AS {{ item.as_count }}</span>' in main  # PC AS 줄 딱지 색
     assert "shipment-dashboard-columns.css') }}" in main
-    mobile = re.sub(r"\s+", " ", _read("static/css/components/foms-shipment-mobile.css"))
-    assert ".erp-shipment-mobile-date-chip.has-as { flex: 0 0 auto; }" in mobile
-    assert "var(--foms-stage-drawing" in mobile.split(".erp-shipment-mobile-date-chip__as {")[1].split("}")[0]  # 폰 AS 카드 색
     for rel in ("templates/shipment/dashboard.html", "templates/shipment/partials/dashboard_fragment.html"):
         assert "foms-shipment-mobile.css') }}" in _read(rel), rel
 

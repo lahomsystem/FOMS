@@ -18,7 +18,7 @@
 예외:
     ``.foms-shell-fab`` 은 주문 대시보드 타워 분기에서 **섹션의 형제**로 두는 것이 설계다
     (``foms-mobile-v2-surfaces-hide.css:4`` 주석 "타워 섹션의 형제 노드"). 그래서 주문
-    대시보드 봉쇄 목록에는 넣지 않는다. 반대로 시공·생산·출고·실측·이력 표면은 FAB 이
+    대시보드 봉쇄 목록에는 넣지 않는다. 반대로 시공·생산·실측·이력 표면은 FAB 이
     섹션 **안**이 설계라 그쪽에서는 봉쇄 대상이다.
 
 파서:
@@ -53,7 +53,7 @@ ORDERS_QUEUE_MARKERS = (
 )
 
 #: 같은 봉쇄 계약을 태우는 다른 모바일 v2 표면.
-#: (테스트 id, URL, 섹션 선택자, 마커들) — 이 표면들은 FAB 이 섹션 안이 설계다.
+#: (테스트 id, URL, 섹션 선택자, 마커들) — FAB 이 있는 표면은 섹션 안이 설계다.
 CROSS_SURFACE_CASES = (
     pytest.param(
         "/erp/construction/dashboard",
@@ -64,7 +64,7 @@ CROSS_SURFACE_CASES = (
     pytest.param(
         "/erp/shipment",
         ".foms-mobile-v2-dashboard.erp-shipment-mobile-v2",
-        (".foms-shell-fab",),
+        (".ship-ph-hbtn--add",),
         id="shipment",
     ),
     pytest.param(
