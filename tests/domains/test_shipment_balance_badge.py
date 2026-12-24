@@ -65,7 +65,6 @@ def test_PC표와_태블릿_줄에_배지와_이름판_값이_실린다(app, cli
     paid, zero = _seed()
     _login(client, monkeypatch, on=False)
     body = _get(client, f"{URL}?date={_d(0)}&ship_pc_table=1")
-    assert "balance-badge" in body
     for prefix in ("shipment-row-", "shipment-tgrid-row-"):
         yes, no = _row(body, f"{prefix}{paid}"), _row(body, f"{prefix}{zero}")
         assert yes.count(BADGE) == 1 and 'data-ship-pay="1"' in yes, prefix
@@ -110,7 +109,7 @@ def test_시공_기사님_화면에는_아무것도_없다(app, client, monkeypa
     seen = [_get(client, url) for url in urls]
     assert any("가짜완납" in body for body in seen)  # 빈 화면이라 통과하는 것이 아니다
     for url, body in zip(urls, seen):
-        assert "잔금 완료" not in body and "data-ship-pay" not in body and "balance-badge" not in body, url
+        assert "잔금 완료" not in body and "data-ship-pay" not in body, url
 
 
 def test_시공자_고르는_창_제목은_고객_이름이다(app, client, monkeypatch):
@@ -143,7 +142,7 @@ def test_이름판_안내_문구와_저장_그림():
 def test_PC_고객_칸이_좁아도_이름이_눌리지_않는다(cell, same_line):
     """100% 배율이면 고객 칸이 82px 이라 배지가 이름을 15px 로 눌렀다(2026-12-24 스테이징 실측)."""
     sync_api = pytest.importorskip("playwright.sync_api")
-    css = (ROOT / "static/css/contexts/shipment/balance-badge.css").read_text(encoding="utf-8")
+    css = (ROOT / "static/css/contexts/shipment/separate-install.css").read_text(encoding="utf-8")
     with sync_api.sync_playwright() as p:
         if not Path(p.chromium.executable_path).exists():
             pytest.skip("크롬이 깔려 있지 않다")

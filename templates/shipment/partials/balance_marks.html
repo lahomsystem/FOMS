@@ -1,5 +1,5 @@
 {#- 출고 '잔금 완료' 표기(사장님 2026-12-24, 시안 docs/design/mockups/pc-shipment-balance-paid-badge.html 안 2) — PC 표 · 태블릿 하루치 출고표 · 폰이 같이 쓴다.
     paid = foms/services/shipment/balance_badge.py(balance_paid): True 확인 누름 · False 아직 · None 볼 수 없는 사람(아무것도 안 그림).
-    pay_attr 는 시공자 단추를 감싼 칸에 단다 — 이름판(tablet-ship-assign.js)이 읽어 안내 한 줄을 넣는다. 모양 = static/css/contexts/shipment/balance-badge.css. -#}
+    pay_attr 는 시공자 단추를 감싼 칸에 단다 — 이름판(tablet-ship-assign.js)이 읽어 안내 한 줄을 넣는다. 모양 = static/css/contexts/shipment/separate-install.css. -#}
 {%- macro paid_badge(paid) -%}{% if paid %}<span class="ship-paid">잔금 완료</span>{% endif %}{%- endmacro -%}
 {%- macro pay_attr(paid) -%}{% if paid is not none %} data-ship-pay="{{ '1' if paid else '0' }}"{% endif %}{%- endmacro -%}
