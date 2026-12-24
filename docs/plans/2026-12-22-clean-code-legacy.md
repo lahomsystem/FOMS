@@ -167,6 +167,7 @@
 
 - `FOMS_INLINE_EDIT_ENABLED`(제품 바로 고치기): 꺼져 있지만 쓸지 말지를 사장님이 정하실 일이라 그대로 두었다.
 - `FOMS_V3_AS_THUMB_ENABLED`, `FOMS_TABLET_SPLIT_VIEW_ENABLED`: 고칠 결함이 걸려 있어 AS 구역과 태블릿 화면을 옮길 때 함께 본다.
+- 실측 화면의 `data-erp-order-active="true"`: 지금 스크립트는 읽지 않지만, 배포 전에 열어 둔 탭의 옛 스크립트가 읽는다. 이번 것이 운영에 나간 뒤 그다음 배포에서 시험 하나(`test_measurement_fragment_still_starts_the_script_of_an_open_tab`)와 함께 지운다.
 - 나머지 스위치의 옛 쪽은 그 구역을 새로 쓸 때 지운다.
 - 견줄 때 쓰는 자료 `tools/qa/fixtures/phone_sheets.py` 에는 `FOMS_SHIP_PHONE_V2_*` 값이 남아 있다. 옛 코드와 견줄 때 필요하다.
 

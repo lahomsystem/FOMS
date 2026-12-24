@@ -8,7 +8,10 @@
   href="{{ asset_url('css/contexts/measurement/measurement-sales-delivery.css') }}">
 <link rel="stylesheet"
   href="{{ asset_url('css/contexts/measurement/measurement-mobile-glance.css') }}">
-<div class="erp-pro erp-mobile-shell erp-measurement-dashboard" data-today-date="{{ today_date }}"
+{# data-erp-order-active 를 지금 스크립트는 읽지 않는다. 배포 전에 실측 화면을 연 탭에는 이 값을 보고서야 단추를 붙이던
+   옛 dashboard.js · manual-rows.js 가 살아 있어서, 값이 없으면 새로 고칠 때까지 실측 화면의 단추가 모두 멈춘다.
+   이 값을 읽지 않는 스크립트가 운영에 나간 뒤, 그다음 배포에서 지운다. #}
+<div class="erp-pro erp-mobile-shell erp-measurement-dashboard" data-erp-order-active="true" data-today-date="{{ today_date }}"
   data-selected-date="{{ selected_date }}" data-search-q="{{ search_q }}"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}

@@ -423,3 +423,11 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
     assert hashed_asset_ref("css/components/foms-v2-domain-heroes.css") in frag
     assert hashed_asset_ref("css/measurement/foms-route-strip.css") in frag
     assert "<html" not in frag.lower()
+
+
+def test_measurement_fragment_still_starts_the_script_of_an_open_tab(client):
+    """배포 전에 연 탭의 옛 스크립트는 이 값이 true 여야 단추를 붙인다. 템플릿에서 값을 지울 때 이 시험도 함께 지운다."""
+    _login_erp_admin(client)
+    fragment = client.get("/erp/measurement?foms_shell=fragment", headers={"X-FOMS-ERP-SHELL": "1"}).get_data(as_text=True)
+    assert "<html" not in fragment.lower()
+    assert 'erp-measurement-dashboard" data-erp-order-active="true"' in fragment
