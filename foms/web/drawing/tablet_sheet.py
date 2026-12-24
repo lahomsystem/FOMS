@@ -31,7 +31,7 @@ from foms.services.orders.drawing_transfer import (
     order_by_wizard_sheets,
     replace_same_sheet_files,
 )
-from foms.services.orders.drawing_transfer_plan import changed_line, changed_numbers, plan_transfer_files
+from foms.services.orders.drawing_transfer_plan import changed_line, changed_numbers, pending_send_mode, plan_transfer_files
 from foms.services.erp_policy import has_pending_unchecked_drawing_revision_requests
 from foms.services.drawing_wizard_defaults import build_wizard_defaults
 from foms.web.drawing.workbench import (
@@ -94,14 +94,15 @@ def _hotfix_sheet_view(order: Order, sd: dict) -> dict:
     요청(지금 글) → 자리 계산 거절(지금 글). '바뀐 도면' 줄 = ``plan_transfer_files`` → ``changed_numbers`` → ``changed_line``(작업실 · 마법사와 같은 계산).
 
     Returns:
-        ``{reason, changed_line, sheet_ids}`` — ``sheet_ids`` 는 화면이 R1 미리 보기(보내기 전 확인)에 싣는 대기 시트.
+        ``{reason, changed_line, sheet_ids, mode}`` — ``sheet_ids`` · ``mode`` 는 화면이 R1 미리 보기(보내기 전 확인)에 싣는 대기 시트.
     """
     pending = materialize_pending_snapshot(order)
     files = [{'key': p['key'], 'filename': p['filename'], 'sheet_id': p['sheet_id'], 'sig': p.get('sig') or ''} for p in pending]
     new_files = order_by_wizard_sheets(materialize_transfer_attachments(order.id, files), sd)
     old_files = list(sd.get('drawing_current_files') or [])
     status = effective_drawing_status(sd, default='PENDING')
-    plan = plan_transfer_files(old_files, new_files, sd, drawing_status=status, hotfix=True, mode='', replace_target_keys=[],
+    mode = pending_send_mode('', status)
+    plan = plan_transfer_files(old_files, new_files, sd, drawing_status=status, hotfix=True, mode=mode, replace_target_keys=[],
                                is_retransfer=False, picks={})
     if unhandled_requests(sd):
         reason = MESSAGES[FACTORY_REQUEST_OPEN]
@@ -110,21 +111,17 @@ def _hotfix_sheet_view(order: Order, sd: dict) -> dict:
     else:
         reason = SHEET_TRANSFER_BLOCKED_TEXT if new_files and plan.error else ''
     changed = '' if plan.error else changed_line(changed_numbers(old_files, plan.updated_files, plan.pairs))
-    return {'reason': reason, 'changed_line': changed, 'sheet_ids': [p['sheet_id'] for p in pending]}
+    return {'reason': reason, 'changed_line': changed, 'sheet_ids': [p['sheet_id'] for p in pending], 'mode': mode}
 
 
 def _sheet_transfer_replaced_count(sd: dict) -> int:
-    """'시트 전달'이 이전 도면을 최신 도면으로 교체하면 교체될 장수를, 아니면 0 을 돌려준다.
+    """'시트 전달'로 새 판이 들어와 바뀔 옛 도면 장수(없으면 0) — 시트에 미리 적어 보인다.
 
-    영업 고객컨펌 완료 전(TRANSFERRED)에 mode 없이 다시 보내면 ``perform_drawing_transfer`` 가
-    REPLACE_ALL 로 처리한다(2026-09-30 주문 5331). 시트에 그 사실을 미리 적어 보인다.
+    같은 시트의 옛 판만 바뀐다(replace_same_sheet_files, 2026-10-04 주문 5407). 영업 고객컨펌 전(TRANSFERRED)도 같다
+    (``pending_send_mode``, 사장님 2026-12-24 — 전에는 전체 교체라 다른 시트 도면이 모두 빠졌다).
     """
-    drawing_status = ((sd.get('drawing') or {}).get('status') or sd.get('drawing_status') or 'PENDING').upper()
     current_files = sd.get('drawing_current_files')
     current_files = current_files if isinstance(current_files, list) else []
-    if drawing_status == 'TRANSFERRED':
-        return len(current_files)
-    # 그 밖의 상태도 같은 시트의 옛 판은 바뀐다(replace_same_sheet_files, 2026-10-04 주문 5407).
     dw = sd.get('drawing_wizard')
     pending = dw.get('pending') if isinstance(dw, dict) else None
     pending_files = [

@@ -104,7 +104,7 @@
     <button type="button"
             class="foms-drawing-sheet__btn foms-drawing-sheet__btn--ghost foms-drawing-sheet__transfer"
             data-foms-drawing-transfer
-            data-order-id="{{ order_id }}"{% if fix %} data-foms-drawing-fix data-foms-fix-sheets="{{ fix.sheet_ids | join(',') }}"{% endif %}
+            data-order-id="{{ order_id }}"{% if fix %} data-foms-drawing-fix data-foms-fix-sheets="{{ fix.sheet_ids | join(',') }}" data-foms-fix-mode="{{ fix.mode }}"{% endif %}
             {% if transfer_block_reason %}disabled aria-describedby="dw-sheet-transfer-reason"{% elif not has_pending %}disabled title="전달할 저장 시트가 없습니다"{% endif %}>
       <i class="fas fa-paper-plane" aria-hidden="true"></i> 시트 전달
     </button>
@@ -119,7 +119,7 @@
   <p class="foms-drawing-sheet__muted" id="dw-sheet-transfer-reason">{{ transfer_block_reason }}</p>
   {% endif %}
   {% if can_transfer and not transfer_block_reason and transfer_replaced_count %}
-  <p class="foms-drawing-sheet__muted" data-foms-drawing-latest-notice>지금 보내면 이전 도면 {{ transfer_replaced_count }}장은 빠지고 이번 도면이 최신 도면으로 교체됩니다.</p>
+  <p class="foms-drawing-sheet__muted" data-foms-drawing-latest-notice>지금 보내면 같은 시트의 이전 도면 {{ transfer_replaced_count }}장이 새 도면으로 바뀝니다. 다른 도면은 그대로 남습니다.</p>
   {% endif %}
 </div>
 {% endif %}
