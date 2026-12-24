@@ -1,5 +1,5 @@
 /**
- * ERP Order 자동저장 (add_order 전용).
+ * ERP Order 자동저장 — 새 주문(add_order)과 저장된 주문(edit_order)이 함께 쓴다.
  *
  * 2계층 안전망:
  *  - localStorage 즉시 미러(700ms debounce): 같은 기기 새로고침/탭이탈/크래시 복구. DB 비용 0.
@@ -25,6 +25,8 @@
 
   // 편집 작업본의 형식 번호. 번호가 없으면 2026-12-24 전 화면이 남긴 작업본이다(isOldFalseEditSnap).
   var EDIT_SNAP_FORMAT = 2;
+  // 답을 기다리는 작업본은 새것부터 이만큼만 둔다.
+  var MAX_WAITING_SNAPS = 3;
 
   var _localTimer = null;
   var _serverTimer = null;
@@ -37,6 +39,14 @@
   // 명시 저장 뒤에는 자동저장을 멈춘다. 떠나는 화면이 방금 저장한 내용을 기기에 다시 써서
   // 다음에 열 때 미저장으로 보이는 일을 막는다. 사용자가 다시 입력(schedule)하면 풀린다.
   var _suspended = false;
+  /** edit: 안내만 띄우고 아직 답([이어쓰기] · [버리기])을 못 받은 작업본(새것부터). 지금 고치는 내용과 자리를 따로 쓴다. */
+  var _waiting = [];
+  /** 저장을 시작할 때 고친 것이 있었는가와 그때 주문 번호(settleEditSnaps). */
+  var _savedEdits = false;
+  var _versionBeforeSave = null;
+  /** 저장을 시작할 때의 폼 내용과, 그 뒤 저장이 끝나기 전에 사람이 더 썼는가. */
+  var _savingJson = null;
+  var _typedWhileSaving = false;
 
   /** 공유 PC에서 logout 후 타 사용자 PII 노출 방지: user id별 localStorage 키. */
   function resolveCurrentUserId() {
@@ -96,38 +106,92 @@
     return LS_KEY_PREFIX + ":edit:" + (uid ? "u" + uid : "anon") + ":o" + resolvedEditOrderId();
   }
 
-  function clearEditLocal() {
-    try {
-      localStorage.removeItem(editLocalStorageKey());
-    } catch (e) {}
+  function waitingStorageKey() {
+    return editLocalStorageKey() + ":waiting";
   }
 
-  function readEditLocalSnap() {
+  function readJson(key) {
     try {
-      var raw = localStorage.getItem(editLocalStorageKey());
-      if (!raw) return null;
-      var snap = JSON.parse(raw);
-      return snap && snap.payload ? snap : null;
+      return JSON.parse(localStorage.getItem(key) || "null");
     } catch (e) {
       return null;
     }
   }
 
+  function removeKey(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
   /**
-   * edit: 폼이 바뀌었는지 비교할 때 쓰는 문자열. 품목마다 붙는 단가 묶음(items[].pricing)은 뺀다.
-   * 제품명 · 규격 · 옵션 · 금액 칸에서 계산해 붙이는 값이라, 사람이 고치면 그 칸에서 이미 드러난다.
-   * 넣고 비교하면 열어 보기만 해도 바뀐 것이 된다 — 폼을 읽을 때마다 시각(computed_at)이 새로 찍히고,
-   * 제품 목록이 늦게 오면 단가 묶음도 나중에 붙는다.
+   * 이 화면이 적은 작업본인가. 작업본에는 화면을 열 때마다 새로 짓는 표식(draft_token)이 함께 적힌다.
+   * 아니면 남의 것(지난번 · 다른 창)이라, 답을 받기 전에는 지우지 않는다.
    */
+  function isMine(snap) {
+    return !!(snap && snap.payload) && snap.payload.draft_token === draftToken();
+  }
+
+  /** 이 화면이 적어 둔 편집 작업본을 지운다. */
+  function clearEditLocal() {
+    if (isMine(readJson(editLocalStorageKey()))) removeKey(editLocalStorageKey());
+  }
+
+  /** 답을 기다리는 작업본을 브라우저에 적는다. 적었으면 true. */
+  function writeWaiting(snaps) {
+    if (!snaps.length) {
+      removeKey(waitingStorageKey());
+      return true;
+    }
+    try {
+      localStorage.setItem(waitingStorageKey(), JSON.stringify(snaps));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * 답을 기다리는 작업본을 하나씩 change 에 넘기고, 돌려받은 것만 남긴다. 브라우저에 적힌 목록은 다시 읽어 고친다 —
+   * 그사이 다른 창이 저장하며 지운 작업본을 되살리지 않게.
+   */
+  function updateWaiting(change) {
+    _waiting = _waiting.map(change).filter(Boolean);
+    writeWaiting((readJson(waitingStorageKey()) || []).map(change).filter(Boolean));
+  }
+
+  /**
+   * edit: 사람이 이 폼에서 고치고 [저장]해야 남는 것만 추린다. 폼을 읽을 때 딸려 오는 나머지까지 견주면 열어 보기만
+   * 하거나 PUSH 만 보내도 '고친 것'이 된다. 빼는 것:
+   *  - 화면 사본에서 그대로 옮겨 싣는 키(PUSH 기록 · AS 기록 …). 그 가운데 사람이 고치는 시공 담당자와 견적서 손줄은 남긴다.
+   *  - 단계 말고 workflow 에 딸린 기록
+   *  - 입금 확인 · 잔금 결제수단: 누르는 순간 서버에 저장된다. 초안은 [저장]해야 남으니 그대로 둔다.
+   *  - 품목마다 붙는 단가 묶음(pricing): 제품명 · 규격 · 옵션 · 금액 칸에서 계산한 값이라 고치면 그 칸에서 드러난다.
+   *    읽을 때마다 시각(computed_at)이 새로 찍히고, 제품 목록이 늦게 오면 나중에 붙는다.
+   */
+  function editedParts(sd) {
+    var parts = Object.assign({}, sd);
+    window.ERP_PRESERVED_TOP_LEVEL_KEYS.forEach(function (key) { delete parts[key]; });
+    parts.workers = (sd.shipment || {}).construction_workers;
+    parts.workflow = (sd.workflow || {}).stage;
+    // 손줄은 값만 정한 차례로 견준다 — 서버를 다녀오면 칸 차례가 바뀌고, 견적서 탭은 열기만 해도 빈 목록을 만든다.
+    parts.estimate_rows = hasEstimatePreviewContent(sd) ? sd.estimate_preview.manual_rows.map(function (row) {
+      return [row.after_index, row.product_name, row.spec, row.color, row.quantity, row.amount, row.affects_total === true];
+    }) : undefined;
+    if (!window.erpIsDraftBackedOrder()) {
+      parts.payment = Object.assign({}, sd.payment);
+      Object.keys(parts.payment).forEach(function (key) {
+        if (/_confirmed|^balance_method/.test(key)) delete parts.payment[key];
+      });
+    }
+    parts.items = (sd.items || []).map(function (item) { return Object.assign({}, item, { pricing: undefined }); });
+    return parts;
+  }
+
+  /** edit: 폼이 바뀌었는지 비교할 때 쓰는 문자열. 화면을 열 때마다 새로 짓는 표식(draft_token)은 뺀다. */
   function editCompareJson(payload) {
     var sd = payload && payload.structured_data;
-    if (!sd || !Array.isArray(sd.items)) return JSON.stringify(payload);
-    var items = sd.items.map(function (item) {
-      return Object.assign({}, item, { pricing: undefined });
-    });
-    return JSON.stringify(Object.assign({}, payload, {
-      structured_data: Object.assign({}, sd, { items: items }),
-    }));
+    return JSON.stringify(Object.assign({}, payload, { draft_token: undefined, structured_data: sd ? editedParts(sd) : sd }));
   }
 
   /** 단가 묶음이 붙은 품목이 있나 — 제품 이름이 계산기 제품 목록과 같은 라홈 주문. */
@@ -136,27 +200,24 @@
     return Array.isArray(items) && items.some(function (item) { return !!(item && item.pricing); });
   }
 
-  /** edit: 서버 로드 직후 폼 상태를 baseline으로 고정. */
+  /** edit: 서버 로드 직후 폼 상태(collectPayload)를 baseline으로 고정. */
   function captureEditBaseline() {
-    if (!isEditMode()) {
-      _editBaselineJson = null;
-      return;
-    }
-    try {
-      _editBaselineJson = editCompareJson(collectPayload());
-    } catch (e) {
-      _editBaselineJson = null;
-    }
+    _editBaselineJson = isEditMode() ? JSON.stringify(collectPayload()) : null;
   }
 
   /** edit: baseline 대비 실제 필드 변경이 있는지. */
   function isEditPayloadDirty(payload) {
     if (!isEditMode() || !_editBaselineJson) return false;
     try {
-      return editCompareJson(payload) !== _editBaselineJson;
+      return editCompareJson(payload) !== editCompareJson(JSON.parse(_editBaselineJson));
     } catch (e) {
       return false;
     }
+  }
+
+  /** edit: 사람이 고치고 저장하지 않은 것이 있나. 모르면 있다고 본다 — 폼을 새로 그려도 되는지 정할 때 쓴다. */
+  function hasUnsavedEdits() {
+    return !_editBaselineJson || isEditPayloadDirty(collectPayload());
   }
 
   function saveEditLocal() {
@@ -175,6 +236,8 @@
         edit: true,
         // 어느 버전의 주문을 보고 고쳤는지. 이어쓰기를 누르면 이 번호로 저장한다(showRestoreBanner).
         base_version: window.__erpLastMutationVersion,
+        // 그때 서버 단계. 작업본의 단계와 같으면 단계는 안 건드린 것이다(restoredStage).
+        base_stage: ((window.__erpLastStructuredData || {}).workflow || {}).stage,
         payload: payload,
       };
       localStorage.setItem(editLocalStorageKey(), JSON.stringify(snap));
@@ -303,7 +366,7 @@
     return false;
   }
 
-  function showIndicator(text) {
+  function showIndicator(text, ms) {
     var el = document.getElementById("erp-autosave-indicator");
     if (!el) return;
     el.textContent = text || "✓ 자동저장됨";
@@ -311,7 +374,7 @@
     clearTimeout(el.__hideTimer);
     el.__hideTimer = setTimeout(function () {
       el.classList.add("d-none");
-    }, 2200);
+    }, ms || 2200);
   }
 
   // ── localStorage 계층 ──────────────────────────────────────────────
@@ -320,8 +383,8 @@
     try {
       var payload = collectPayload();
       if (!hasMeaningfulContent(payload)) {
-        // 빈 폼이면 기존 스냅샷 제거(이미 비웠으면 복원 배너 안 뜨게).
-        localStorage.removeItem(localStorageKey());
+        // 빈 폼이면 이 화면이 적은 것을 지운다(이미 비웠으면 복원 배너 안 뜨게). 답을 안 한 안내의 작업본은 남긴다.
+        if (isMine(readLocal())) clearLocal();
         return;
       }
       var snap = {
@@ -436,6 +499,7 @@
   function schedule() {
     // 실제 사용자 입력은 저장 후 중단(_suspended)을 해제한다(편집 재개).
     _suspended = false;
+    _typedWhileSaving = true;
     if (isAddDraftMode()) {
       clearTimeout(_localTimer);
       _localTimer = setTimeout(saveLocal, LOCAL_DEBOUNCE_MS);
@@ -560,6 +624,10 @@
             // 번호를 모르는 옛 작업본은 비워 둔다 — 그러면 저장할 때 늘 묻는다.
             var base = info.snap.base_version;
             window.__erpLastMutationVersion = typeof base === "number" ? base : null;
+            // 이제 이 화면이 고치는 내용이다 — 기다리는 자리에서 빼고 고치는 자리에 적는다.
+            dropWaiting(info.snap);
+            _suspended = false;
+            saveEditLocal();
           }
           showIndicator("작성 내용을 불러왔습니다");
         }
@@ -570,9 +638,13 @@
       discardBtn.onclick = function () {
         if (!confirm("저장하지 않은 수정 내용을 버리시겠습니까?")) return;
         if (source === "local-edit") {
-          // 편집 작업본만 폐기. 라이브 주문/ORDER_ID는 건드리지 않는다.
-          clearEditLocal();
+          // 이 작업본만 버린다. 저장된 주문과 지금 고치는 내용은 건드리지 않는다.
+          dropWaiting(info.snap);
           hide();
+          if (_waiting.length) {
+            offerWaiting();
+            showIndicator("버렸습니다. 그보다 먼저 쓰던 내용도 남아 있습니다.", 6000);
+          }
           return;
         }
         clearLocal();
@@ -591,133 +663,49 @@
     }
   }
 
-  function normalizeSnapshotPayment(sd) {
-    if (typeof window._erpNormalizePaymentData === "function") return window._erpNormalizePaymentData(sd || {});
-    var payment = sd && sd.payment && typeof sd.payment === "object" ? sd.payment : {};
-    var legacy = sd && sd.payments && typeof sd.payments === "object" ? sd.payments : {};
-    var totals = sd && sd.totals && typeof sd.totals === "object" ? sd.totals : {};
-    return {
-      deposit: autosaveCoerceAmount(payment.deposit || legacy.deposit || totals.deposit_amount),
-      discount: autosaveCoerceAmount(payment.discount || totals.discount_amount),
-      discounts: Array.isArray(payment.discounts) ? payment.discounts : null,
-      free_input: autosaveTextValue(payment.free_input || legacy.free_input),
-      cash_receipt: autosaveTextValue(payment.cash_receipt || legacy.cash_receipt),
-      balance_note: autosaveTextValue(payment.balance_note),
-      deposit_confirmed: !!payment.deposit_confirmed,
-      deposit_confirmed_at: payment.deposit_confirmed_at || null,
-      deposit_confirmed_by: payment.deposit_confirmed_by || null,
-      deposit_confirmed_by_user_id: payment.deposit_confirmed_by_user_id || null,
-      balance_confirmed: !!payment.balance_confirmed,
-      balance_confirmed_at: payment.balance_confirmed_at || null,
-      balance_confirmed_by: payment.balance_confirmed_by || null,
-      balance_confirmed_by_user_id: payment.balance_confirmed_by_user_id || null,
-      balance_method: payment.balance_method || null,
-      balance_method_text: payment.balance_method_text || null,
-    };
-  }
-
-  function formatSnapshotAmount(amount) {
-    if (typeof window.erpFormatDepositDisplay === "function") return window.erpFormatDepositDisplay(amount);
-    var value = autosaveCoerceAmount(amount);
-    return value > 0 ? value.toLocaleString("ko-KR") + "원" : "0원";
-  }
-
-  function splitSnapshotFreeInput(value) {
-    if (typeof window.erpSplitFreeInputForForm === "function") return window.erpSplitFreeInputForForm(value);
-    return { text: String(value || "").trim(), amount: 0 };
-  }
-
-  function restoreSnapshotPayment(sd, set) {
-    var payment = normalizeSnapshotPayment(sd);
-    if (!sd.payment || typeof sd.payment !== "object") sd.payment = {};
-    sd.payment = Object.assign({}, sd.payment, payment);
-
-    set("erp-deposit-amount", formatSnapshotAmount(payment.deposit));
-    set("erp-discount-amount", formatSnapshotAmount(payment.discount));
-    if (typeof window.erpSetDiscountItems === "function") {
-      window.erpSetDiscountItems(payment.discounts, payment.discount);
-    }
-
-    var freeInputParts = splitSnapshotFreeInput(payment.free_input);
-    set("erp-free-input-text", freeInputParts.text || "");
-    set(
-      "erp-free-input-amount",
-      autosaveCoerceAmount(freeInputParts.amount) > 0 ? formatSnapshotAmount(freeInputParts.amount) : ""
-    );
-    set("erp-cash-receipt", payment.cash_receipt || "");
-    set("erp-balance-note", payment.balance_note || "");
-
-    if (typeof window.erpSetBalanceNoteSectionOpen === "function") {
-      window.erpSetBalanceNoteSectionOpen(!!payment.balance_note, { clearValue: false });
-    }
-    if (typeof window._erpUpdatePaymentConfirmUI === "function") {
-      window._erpUpdatePaymentConfirmUI("deposit", payment);
-      window._erpUpdatePaymentConfirmUI("balance", payment);
-    }
-  }
-
-  /** 서버 draft 없이 localStorage만 있는 경우(오프라인 등) 폼 직접 채움. */
+  /**
+   * 작업본을 폼에 되살린다. 서버에서 불러올 때와 같은 함수(erpFillOrderForm)로 채워 어느 칸도 빠지지 않는다.
+   * 폼에 없는 것(입금 확인 · 도면 상태 · PUSH 기록 …)은 서버에서 막 불러온 화면 사본을 그대로 쓴다 — 작업본에 든 것은
+   * 쓰던 때의 옛 값이다. 새 주문과 초안은 작업본이 전부라 거기서 가져온다.
+   */
   function applyLocalSnapshot(snap) {
     if (!snap || !snap.payload) return;
-    var p = snap.payload;
-    var sd = p.structured_data || {};
-    function set(id, v) {
-      var el = document.getElementById(id);
-      if (el) el.value = v == null ? "" : v;
-    }
-    function check(id, v) {
-      var el = document.getElementById(id);
-      if (el) el.checked = !!v;
-    }
-    set("erp-received-date", p.received_date);
-    set("erp-received-time", p.received_time);
-    set("erp-notes", p.notes);
-    set("erp-happy-call", (sd.flags && sd.flags.happy_call) || "");
-    var cust = (sd.parties && sd.parties.customer) || {};
-    set("erp-customer-name", cust.name);
-    set("erp-customer-phone", cust.phone);
-    var orderer = (sd.parties && sd.parties.orderer) || {};
-    set("erp-orderer", orderer.name);
-    var mgr = (sd.parties && sd.parties.manager) || {};
-    set("erp-manager", typeof window.erpManagerNamesFromSd === "function"
-      ? window.erpManagerNamesFromSd(sd).join(", ") : mgr.name);
-    var site = sd.site || {};
-    set("erp-address", site.address_full || site.address_main || "");
-    var meas = (sd.schedule && sd.schedule.measurement) || {};
-    set("erp-measurement-date", meas.date);
-    var cons = (sd.schedule && sd.schedule.construction) || {};
-    set("erp-construction-date", cons.date);
-    check("erp-self-measurement", p.is_self_measurement);
-    check("erp-regional-order", p.is_regional);
-    set("erp-regional-construction-type", p.construction_type);
-    set("erp-partner-load-date", p.shipping_scheduled_date);
-    if (typeof window.erpSyncRegionalConstructionTypeVisibility === "function") {
-      try { window.erpSyncRegionalConstructionTypeVisibility({ clear: false }); } catch (e) {}
-    }
-    // 품목 복원
-    var wrap = document.getElementById("erp-items");
-    if (wrap && typeof window.erpNewItemRow === "function") {
-      var items = Array.isArray(sd.items) ? sd.items : [];
-      if (items.length) {
-        wrap.innerHTML = "";
-        items.forEach(function (it) {
-          wrap.appendChild(window.erpNewItemRow(it));
-        });
-        if (typeof window.erpRefreshItemRowIndices === "function") window.erpRefreshItemRowIndices();
-        if (typeof window.erpOpenFirstItemRow === "function") window.erpOpenFirstItemRow();
-        if (typeof window.erpRecalcItemsTotal === "function") window.erpRecalcItemsTotal();
-      }
-    }
-    restoreSnapshotPayment(sd, set);
-    // 임시 저장 스냅샷은 폼 수집본이라 서버 소유 발송 기록(알림톡·도면방 PUSH)이 없다 —
-    // 그대로 갈아끼우면 발송 흔적 칩이 '안 보냄'으로 돌아간다. 저장 경로와 같은 규칙으로 옮겨 담는다.
-    if (typeof window.erpCarryLocalOnlyKeys === "function") {
-      window.erpCarryLocalOnlyKeys(sd, window.__erpLastStructuredData);
-    }
-    window.__erpLastStructuredData = sd;
+    var mine = snap.payload.structured_data || {};
+    var saved = (!window.erpIsDraftBackedOrder() && window.__erpLastStructuredData) || mine;
+    var sd = Object.assign({}, mine, {
+      workflow: { stage: restoredStage((saved.workflow || {}).stage, (mine.workflow || {}).stage, snap.base_stage) },
+      shipment: {
+        construction_workers: (mine.shipment || {}).construction_workers,
+        item_workers: (saved.shipment || {}).item_workers,
+      },
+    });
+    window.erpCarryLocalOnlyKeys(sd, saved); // '도면 없음' 칸은 도면 상태를 보고 잠근다
+
+    // 번호 뒤에 메모를 적어 둔 전화는 [수동입력]을 켜 둔다. 안 켜면 번호 모양을 맞추면서 메모가 지워진다.
+    var phone = ((mine.parties || {}).customer || {}).phone || "";
+    var manualPhone = document.getElementById("erp-manual-phone-input");
+    if (manualPhone && window.formatPhoneAuto(phone) !== phone) manualPhone.checked = true;
+
+    window.erpFillOrderForm(Object.assign({}, snap.payload, { structured_data: sd }));
+    window._erpUpdatePaymentConfirmUI("deposit", saved.payment || {});
+    window._erpUpdatePaymentConfirmUI("balance", saved.payment || {});
+    window.erpBindAutosizeTextareas(document.getElementById("erp-order") || document);
+
+    // 견적서에 손으로 넣은 줄은 폼 칸이 아니라 화면 사본에 있다.
+    if (mine.estimate_preview) saved.estimate_preview = mine.estimate_preview;
+    window.__erpLastStructuredData = saved;
     window.__erpStructuredLoadSucceeded = true;
-    if (typeof window.erpRecalcItemsTotal === "function") window.erpRecalcItemsTotal();
     if (typeof window.erpInvalidateEstimateCache === "function") window.erpInvalidateEstimateCache();
+  }
+
+  /**
+   * 이어쓸 때 보여 줄 단계. 쓰던 사람이 한 칸 올려 둔 것만 살리고, 그 밖에는 지금 서버 단계다(저장할 때와 같은 규칙).
+   * 작업본의 단계가 쓰던 때의 서버 단계(baseStage) 그대로면 단계는 안 건드린 것이다.
+   */
+  function restoredStage(savedStage, mineStage, baseStage) {
+    var raised = mineStage !== baseStage
+      && window.FOMS_STAGE_OVERRIDE.classifyMove(savedStage, mineStage) === "advance";
+    return raised ? mineStage : savedStage || mineStage || "";
   }
 
   function maybeOfferRestore() {
@@ -760,21 +748,51 @@
     return snap.format !== EDIT_SNAP_FORMAT && hasItemPricing(snap.payload);
   }
 
-  /** 편집 모드: baseline과 다른 미저장 작업본만 복원 배너 제시. */
+  /**
+   * 편집 모드: 저장하지 않고 나간 작업본이 있으면 안내한다. 지난번에 답을 안 한 것도 함께 본다.
+   * 안내한 작업본은 기다리는 자리로 옮긴다 — 그대로 두면 이 화면이 고친 것을 적거나 지울 때 함께 사라진다.
+   */
   function maybeOfferEditRestore() {
     if (!isEditMode()) return;
     if (!_editBaselineJson) captureEditBaseline();
-    var snap = readEditLocalSnap();
-    if (!snap) return;
-    if (isOldFalseEditSnap(snap)) {
-      clearEditLocal();
-      return;
-    }
-    if (!isEditPayloadDirty(snap.payload)) {
-      clearEditLocal();
-      return;
-    }
-    showRestoreBanner("local-edit", { snap: snap, timeText: relTime(snap.ts) });
+    var writers = [];
+    _waiting = [readJson(editLocalStorageKey())]
+      .concat(readJson(waitingStorageKey()) || [])
+      .filter(function (snap) {
+        if (!snap || !snap.payload || writers.indexOf(snap.payload.draft_token) >= 0) return false;
+        writers.push(snap.payload.draft_token); // 다른 창이 아직 쓰고 있으면 옮긴 뒤에 또 적는다 — 새것 하나만 남긴다
+        return !isOldFalseEditSnap(snap) && isEditPayloadDirty(snap.payload);
+      })
+      .slice(0, MAX_WAITING_SNAPS);
+    if (writeWaiting(_waiting)) removeKey(editLocalStorageKey());
+    offerWaiting();
+  }
+
+  function offerWaiting() {
+    if (!_waiting.length) return;
+    showRestoreBanner("local-edit", { snap: _waiting[0], timeText: relTime(_waiting[0].ts) });
+  }
+
+  /** 작업본 하나를 치운다. 저장 공간이 차서 자리를 못 옮겼으면 고치는 자리에 그대로 있으니 거기서도 지운다. */
+  function dropWaiting(snap) {
+    updateWaiting(function (other) { return other.ts === snap.ts ? null : other; });
+    if ((readJson(editLocalStorageKey()) || {}).ts === snap.ts) removeKey(editLocalStorageKey());
+  }
+
+  /**
+   * edit: 저장이 끝나면 작업본을 정리한다. 이 화면이 적은 것은 저장했으니 지운다 — 같은 주문을 연 다른 창이 안내하며
+   * 기다리는 자리로 옮겨 둔 것까지. 이 화면이 안내한 것은, 고친 것을 저장했으면 그 앞의 일이라 함께 지운다.
+   * 고친 것 없이 저장만 된 때(PUSH 앞 저장 등)는 남기고 번호만 옮긴다 — 안 옮기면 이어쓴 뒤 저장할 때 고친 사람이
+   * 없는데도 '다른 사용자가 먼저 수정했습니다'라고 묻는다.
+   */
+  function settleEditSnaps() {
+    clearEditLocal();
+    var offered = _waiting.map(function (snap) { return snap.ts; });
+    updateWaiting(function (snap) {
+      if (isMine(snap) || (_savedEdits && offered.indexOf(snap.ts) >= 0)) return null;
+      if (!_savedEdits && snap.base_version === _versionBeforeSave) snap.base_version = window.__erpLastMutationVersion;
+      return snap;
+    });
   }
 
   function start() {
@@ -815,7 +833,13 @@
 
   // 명시 저장이 시작되면 바로 멈춘다. 끝나길 기다리면 그 사이의 자동저장이 주문을 초안으로 되돌린다.
   document.addEventListener("erp:order-saving", function () {
+    saveEditLocal(); // 저장이 안 되면(덮어쓰기 취소 · 연결 끊김) 방금 쓴 것까지 작업본으로 남는다. 저장되면 지운다
     _suspended = true;
+    var payload = collectPayload();
+    _savedEdits = isEditPayloadDirty(payload);
+    _savingJson = JSON.stringify(payload);
+    _typedWhileSaving = false;
+    _versionBeforeSave = window.__erpLastMutationVersion;
     clearTimeout(_localTimer);
     clearTimeout(_serverTimer);
   });
@@ -823,16 +847,21 @@
   // 명시 저장 성공 시 자동저장 흔적 정리(add draft + edit 작업본) → 재진입 복원 배너 미표시.
   document.addEventListener("erp:order-saved", function () {
     _suspended = true;
-    clearLocal();
-    clearEditLocal();
+    // 새 주문의 작업본은 그 주문을 저장했을 때만 지운다 — 다른 주문을 저장했다고 쓰던 새 주문이 사라지면 안 된다.
+    if (isAddDraftMode() || (readLocal() || {}).order_id === resolvedEditOrderId()) clearLocal();
+    settleEditSnaps();
     _lastServerJson = null;
     _unsent = false;
     _editBaselineJson = null;
     clearTimeout(_localTimer);
     clearTimeout(_serverTimer);
     // 저장 후 폼 상태가 baseline — 재입력 전 이탈 시 복원 배너 오인 방지.
-    if (isEditMode()) {
-      captureEditBaseline();
+    captureEditBaseline();
+    if (_typedWhileSaving && isEditMode()) {
+      // 저장이 오가는 동안 쓴 글은 이번 저장에 실리지 않았다 — 저장한 내용을 기준으로 두고 작업본에 적는다.
+      _editBaselineJson = _savingJson;
+      _suspended = false;
+      saveEditLocal();
     }
   });
 
@@ -862,7 +891,7 @@
   }
 
   window.__ERP_AUTOSAVE_BOUND = true;
-  window.fomsErpAutosave = { clearLocal: clearLocal, saveServer: saveServer, start: start, isDirty: isDirty, recaptureBaseline: recaptureBaseline };
+  window.fomsErpAutosave = { clearLocal: clearLocal, saveServer: saveServer, start: start, isDirty: isDirty, hasUnsavedEdits: hasUnsavedEdits, recaptureBaseline: recaptureBaseline };
 
   // erp-order-shared.js가 surface를 준비한 뒤 시작. ERP 탭이 늦게 활성화되는
   // 경우(?open=erp-order 아님)도 탭 최초 표시에서 start.

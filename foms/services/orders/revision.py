@@ -257,6 +257,15 @@ def lock_order_row(session: Session, order_id: int) -> Optional[Order]:
     )
 
 
+def bump_mutation_version(order: Order) -> None:
+    """이 모듈 밖에서 주문을 직접 고치는 길이 주문 번호를 1 올린다(커밋은 호출자 몫).
+
+    안 올리면 이 주문을 먼저 열어 둔 화면의 저장이 그대로 통과해, 방금 고친 값이 화면에 남은 옛 값으로 되돌아간다.
+    잠그지 않고 읽은 주문도 맞게 세도록 DB 가 더한다 — flush 앞까지 ``order.mutation_version`` 은 숫자가 아니라 SQL 식이다.
+    """
+    order.mutation_version = Order.mutation_version + 1
+
+
 def execute_single_order_write(
     session: Session,
     *,

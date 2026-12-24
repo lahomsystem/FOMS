@@ -289,7 +289,7 @@ def _change_reason(code: Any, note: Any) -> tuple[Optional[str], Optional[str]]:
 def _base_check(session: Any, row: ErpActionProposal, order: Any, base_version: Any) -> None:
     """기준 판 — 미리 보기를 지금 주문으로 다시 계산해 '지금' 값이 바뀌었으면 새 값 · 판으로 갱신 · 커밋하고 409.
 
-    판 번호를 올리지 않는 쓰기(시공일 쓰기 길)도 있어 판 번호가 아니라 '지금' 값을 견준다. 받은 판이 제안의 판과 다르면
+    판 번호를 올리지 않는 쓰기도 있어 판 번호가 아니라 '지금' 값을 견준다. 받은 판이 제안의 판과 다르면
     (낡은 카드를 보고 누름) 값이 같아도 409 다.
     """
     fresh = fns.preview(row.action, order, row.params or {})

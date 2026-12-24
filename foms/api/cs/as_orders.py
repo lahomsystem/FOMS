@@ -580,6 +580,9 @@ def api_as_register(order_id):
 
     선택 필드 ``finish_construction: true`` — 사무실 접수 확인 창의 [네, 시공 끝났어요]. 시공일이 지난 시공 단계
     주문이면 완료로 닫고 AS 를 연다(같은 거래). 응답 ``main_flow_closed`` 가 닫았는지 알려 준다.
+
+    응답 ``base_mutation_version`` 은 접수 바로 앞 번호다. 주문 화면은 이 번호가 자기가 본 번호와 같을 때만 새 번호로
+    이어 저장한다 — 다르면 화면을 연 뒤에 주문이 바뀐 것이라, 그냥 저장하면 화면에 남은 옛 내용으로 되돌린다(2026-12-24).
     """
     data = request.get_json(silent=True) or {}
     user = get_user_by_id(session.get("user_id"))
@@ -603,15 +606,23 @@ def api_as_register(order_id):
     keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))
     undo_order, undo_before = _undo_before(order_id, data, construction)
     office_finish = not construction and data.get("finish_construction") is True
+    base_version = _locked_version(order_id)
     closed = (construction or (office_finish and _asks_finish(order_id))) and close_before_as_register(
         get_db(), order_id, user)
+    if not closed:  # 시공 끝 처리가 거절되면 되돌리면서 잠금도 풀린다 — 접수 바로 앞 번호를 다시 읽는다
+        base_version = _locked_version(order_id)
     result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
         keep_workers=bool(keep_workers),
         undo_hook=as_register_hook(get_db(), undo_order, undo_before, user_id=session.get("user_id"),
                                    closed=bool(closed)) if undo_before else None,
     )
-    return _with_construction_push(order_id, result, user, closed, office_finish)
+    return _with_construction_push(order_id, result, user, closed, office_finish, base_version)
+
+
+def _locked_version(order_id: int) -> Optional[int]:
+    """지금 주문 번호. 행을 잠그고 읽어, 접수가 끝날 때까지 다른 저장이 끼어들지 못한다."""
+    return get_db().query(Order.mutation_version).filter(Order.id == order_id).with_for_update().scalar()
 
 
 def _asks_finish(order_id: int) -> bool:
@@ -642,11 +653,12 @@ def _undo_before(order_id, data, construction):
     return (order, capture(get_db(), order)) if order is not None else (None, None)
 
 
-def _with_construction_push(order_id, result, user, closed=False, office_finish=False):
+def _with_construction_push(order_id, result, user, closed=False, office_finish=False, base_version=None):
     """시공팀 접수가 성공하면 AS방에도 바로 보내고 결과를 응답 ``channel_push`` 에 싣는다(사장님 2026-12-14).
 
     ``closed`` 는 접수 앞에서 시공 끝 처리(완료로 닫기)를 했는가다. 접수가 실패하면 그 처리도 되돌린다.
     ``office_finish`` 는 사무실이 [네, 시공 끝났어요]를 골랐는가 — 닫았는지(``main_flow_closed``)만 싣는다.
+    ``base_version`` 은 접수 바로 앞 번호 — 성공한 접수에는 늘 싣는다(``base_mutation_version``).
     """
     resp = make_response(result)
     body = resp.get_json(silent=True) if resp.status_code == 200 else None
@@ -654,13 +666,12 @@ def _with_construction_push(order_id, result, user, closed=False, office_finish=
         if closed:
             get_db().rollback()
         return resp
-    if not is_construction_member(user):
-        if not office_finish:
-            return resp
+    body["base_mutation_version"] = base_version
+    installer = is_construction_member(user)
+    if installer or office_finish:
         body["main_flow_closed"] = bool(closed)
-        return jsonify(body), 200
-    body["main_flow_closed"] = bool(closed)
-    body["channel_push"] = push_as_room_after_register(get_db(), user, order_id)
+    if installer:
+        body["channel_push"] = push_as_room_after_register(get_db(), user, order_id)
     return jsonify(body), 200
 
 

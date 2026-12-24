@@ -60,10 +60,9 @@ def test_js_mirrors_share_presets_and_format():
 
 
 def test_payment_normalizers_keep_balance_method_fields():
-    """자동 저장·최종 저장이 결제수단을 지우지 않도록 3곳 정규화에 두 필드가 있어야 한다."""
+    """자동 저장·최종 저장이 결제수단을 지우지 않도록 2곳 정규화에 두 필드가 있어야 한다."""
     for rel in (
         "static/js/orders/erp-order-shared.js",
-        "static/js/orders/erp-order-autosave.js",
         "static/js/foms/tablet-measure-form.js",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8")

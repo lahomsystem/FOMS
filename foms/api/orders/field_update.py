@@ -65,6 +65,7 @@ from foms.services.orders.as_log import append_system_log
 from foms.services.orders.construction_type import normalize_regional_construction_type
 from foms.services.orders.manager_names import normalize_manager_party, normalize_name_list
 from foms.services.orders.order_field_change_writer import record_field_changes
+from foms.services.orders.revision import bump_mutation_version
 from foms.services.orders.structured_diff import diff_structured
 from foms.services.partners.notify import notify_partner_as_visit
 from foms.services.notifications.date_change import date_change_fields
@@ -177,6 +178,10 @@ _LEDGER_SD_TWIN: dict[str, str] = {
     "measurement_date": "schedule.measurement.date",
     "scheduled_date": "schedule.construction.date",
 }
+
+#: ``structured_data`` 에는 없지만 주문 화면이 저장할 때 함께 보내는 평면 컬럼. 여기서 바꾸면 먼저 열어 둔 주문 화면의
+#: 값이 옛것이 되므로 주문 번호를 올린다.
+_ORDER_FORM_COLUMNS: frozenset[str] = frozenset({"construction_type", "shipping_scheduled_date"})
 
 #: 불리언 컬럼 — ``None`` 과 ``False`` 는 같은 뜻이라 op 는 항상 ``set`` 이다.
 _LEDGER_BOOL_FIELDS: frozenset[str] = frozenset({
@@ -1176,6 +1181,9 @@ def update_order_field_from_payload(
             twin_path = _LEDGER_SD_TWIN.get(field)
             if twin_path is None or twin_path not in {c.get("path") for c in ledger_changes}:
                 ledger_changes.append(flat_change)
+        # 주문 화면에도 있는 값이 정말 바뀌었을 때만 번호를 올린다(단계 전환은 위에서 엔진이 이미 올렸다).
+        if structured_data != old_sd_snapshot or (flat_change is not None and field in _ORDER_FORM_COLUMNS):
+            bump_mutation_version(order)
         change_set_id = str(uuid.uuid4())
         recorded_rows = record_field_changes(
             db, ledger_changes,

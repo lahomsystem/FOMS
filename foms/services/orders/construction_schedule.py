@@ -34,6 +34,7 @@ from foms.services.orders.construction_dates import all_construction_dates, pick
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.item_construction_done import is_split_order, remaining_lines
 from foms.services.orders.order_field_change_writer import record_field_changes
+from foms.services.orders.revision import bump_mutation_version
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.structured_diff import diff_structured
 from foms.services.partners.schedule_request import REQUEST_CLOSED_STAGES, clean_date, request_open
@@ -365,6 +366,8 @@ def write_construction_schedule(
         except Exception:  # noqa: BLE001 — 생산팀 알림 실패도 저장을 막지 않는다
             log_handled_exception("construction schedule production alert")
 
+    if sd != old_sd:
+        bump_mutation_version(order)  # 이 주문을 먼저 열어 둔 화면이 저장할 때 바뀐 것을 안다
     order.structured_data = sd
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)
