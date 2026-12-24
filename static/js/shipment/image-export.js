@@ -189,8 +189,8 @@
         var nameDiv = td.querySelector('div');
         if (nameDiv) {
             var clone = nameDiv.cloneNode(true);
-            // 자가실측 등 화면 전용 뱃지는 이미지에서 제외.
-            Array.prototype.forEach.call(clone.querySelectorAll('.badge'), function (badge) {
+            // 자가실측 · 잔금 완료 등 화면 전용 뱃지는 이미지에서 제외.
+            Array.prototype.forEach.call(clone.querySelectorAll('.badge, .ship-paid'), function (badge) {
                 if (badge.parentNode) badge.parentNode.removeChild(badge);
             });
             result.name = (clone.textContent || '').replace(/\s+/g, ' ').trim();

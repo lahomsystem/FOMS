@@ -1,4 +1,4 @@
-{% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}
+{% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}{% from 'shipment/partials/balance_marks.html' import paid_badge %}
 
 <section class="erp-shipment-mobile-queue foms-mobile-queue-section" aria-label="출고 모바일 작업 큐">
   <div class="erp-shipment-mobile-queue__summary foms-section-header section-header">
@@ -148,7 +148,8 @@
             show_orderer=true,
             defer_product=true,
             defer_attachments=true,
-            product_slot=product_slot
+            product_slot=product_slot,
+            name_badge=paid_badge(meta.balance_paid|default(none))
           ) }}
         </div>
       {% endfor %}

@@ -34,6 +34,7 @@ from foms.services.partners.schedule_request import request_text, wish_day_reque
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import can_edit_shipment
 from foms.services.orders.order_mutation_policy import normalize_team
+from foms.services.shipment.balance_badge import balance_paid
 from foms.services.shipment.item_lines import build_item_lines
 from foms.services.notifications.recipients import receiving_manager_names
 from foms.services.orders.manager_names import normalize_name_list
@@ -236,6 +237,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         'orderer': card.get('orderer_name') or '',
         'urgent': bool((card.get('alerts') or {}).get('urgent')),
         'unpaid': unpaid,
+        'paid': balance_paid(order, user),
         'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
         'product': product,
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),

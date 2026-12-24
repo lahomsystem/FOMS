@@ -114,12 +114,23 @@ def _settings_people(worker_settings: list, separate_installers: list | None = N
     return out
 
 
+def _phone_rows(ship_phone: dict[str, Any]) -> list[dict[str, Any]]:
+    """화면에 그릴 줄 사전 전부(날짜 묶음 · 하루 출고표 묶음)."""
+    rows = [r for d in ship_phone.get('days') or [] for r in d.get('rows') or []]
+    return rows + [r for g in (ship_phone.get('day') or {}).get('groups') or [] for r in g.get('rows') or []]
+
+
+def hide_balance(ship_phone: dict[str, Any]) -> dict[str, Any]:
+    """잔금 표기를 볼 수 없는 사람(시공 기사님 · 프리랜서)의 줄에서 '잔금 완료'를 뺀다(사장님 2026-12-24)."""
+    for row in _phone_rows(ship_phone):
+        row['paid'] = None
+    return ship_phone
+
+
 def hide_outsource(ship_phone: dict[str, Any]) -> dict[str, Any]:
     """시공 기사님 화면 목록 줄에서 외주 시공 표시를 뺀다 — '외주 시공' 배지 · '외주 …' 이름(사장님 2026-12-11
     '기사님 화면 목록 줄에서만 빼기'). 세부 창 · 출고 담당 화면은 그대로 둔다. 줄 사전을 그 자리에서 고친다."""
-    rows = [r for d in ship_phone.get('days') or [] for r in d.get('rows') or []]
-    rows += [r for g in (ship_phone.get('day') or {}).get('groups') or [] for r in g.get('rows') or []]
-    for row in rows:
+    for row in _phone_rows(ship_phone):
         row['badges'] = [b for b in row.get('badges') or [] if b[0] != 'outsource']
         row['outsource'] = []
     return ship_phone
@@ -183,4 +194,4 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
     return out
 
 
-__all__ = ['build_ship_phone', 'hide_outsource', 'search_pairs']
+__all__ = ['build_ship_phone', 'hide_balance', 'hide_outsource', 'search_pairs']
