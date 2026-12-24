@@ -1,6 +1,6 @@
 """생산 탭 날짜 장 'AS · 날짜 미정' 묶음(설계서 ``docs/specs/2026-12-24-as-request-drawer-flow_SPEC.md`` 5절 · 시안 ④).
 
-* 고르기: 열린 AS · 잡힌 방문일 없음 · 최신 차수 도면을 보냄(보냄 · 확인함) · 지금 AS 건의 차수 · [AS 생산 완료] 전.
+* 고르기: 열린 AS · 잡힌 방문일 없음 · 최신 차수 도면을 보냄(보냄 · 확인함) · 지금 AS 건의 차수 · [AS 생산 완료] 전이거나 오늘 누름.
 * 자리: 날짜별 장의 AS 묶음 바로 아래만. 지난 7일 · 그 뒤 · 지난 출고일 · 출고일 없음 장에는 없다.
 * 숫자: 띠 · 출고 · AS · 만들 것 어디에도 안 든다. 조회 횟수도 늘지 않는다.
 이름은 모두 지어낸 값이다.
@@ -119,15 +119,26 @@ def test_production_done_leaves_and_undo_returns():
     assert _nodate_ids(_order(undone)) == [2418]
 
 
+@pytest.mark.parametrize("ts, stays", [
+    ("2026-12-23T14:59:59", False), ("2026-12-23T15:00:00", True), ("2026-12-24T14:59:59", True)],
+    ids=["yesterday-last-second", "today-first-second", "today-last-second"])
+def test_production_done_stays_until_the_day_ends(ts, stays):
+    """누른 그날(한국 날짜)은 '생산 완료'로 남아 [취소]할 수 있고, 다음 날 빠진다. 적힌 때는 UTC 다."""
+    sd = _sd()
+    sd["shipment"]["as_log"] = [{"type": "production", "done": True, "round": 1, "cycle_id": "c1", "by": "한생산", "ts": ts}]
+    rows = [r for r in _rows(_order(sd)) if r.get("as_nodate")]
+    assert [r["as_done"]["by"] for r in rows] == (["한생산"] if stays else [])
+
+
 @pytest.mark.parametrize("sent_at, status, back", [
-    ("2026-12-24T05:00:01", "TRANSFERRED", True), ("2026-12-24T05:00:01", "CONFIRMED", True),
-    ("2026-12-24T04:59:59", "TRANSFERRED", False), ("2026-12-24T05:00:01", "CANCELLED", False), ("", "TRANSFERRED", False)])
+    ("2026-12-23T05:00:01", "TRANSFERRED", True), ("2026-12-23T05:00:01", "CONFIRMED", True),
+    ("2026-12-23T04:59:59", "TRANSFERRED", False), ("2026-12-23T05:00:01", "CANCELLED", False), ("", "TRANSFERRED", False)])
 def test_new_drawing_after_production_done_comes_back(sent_at, status, back):
     """[AS 생산 완료] 뒤에 보낸 새 도면은 다시 나오고 단추도 다시 눌린다. 먼저 보낸 것 · 그만둔 차수는 완료를 풀지 않는다."""
     second = {**_round(status, rid="r2"), "history": [{"action": "TRANSFER", "at": sent_at}]}
     sd = _sd(_round("CONFIRMED"), second)
     sd["shipment"]["as_log"] = [{"type": "production", "done": True, "round": 1, "cycle_id": "c1", "by": "한생산",
-                                 "ts": "2026-12-24T05:00:00"}]
+                                 "ts": "2026-12-23T05:00:00"}]
     assert _nodate_ids(_order(sd)) == ([2418] if back else [])
     dated = [r for r in _rows(_order(sd, visits=(DAY,))) if not r.get("as_nodate")]
     assert [r["as_done"] is None for r in dated] == [back]  # 방문일이 있는 줄도 같은 규칙
@@ -263,7 +274,8 @@ def test_done_without_date_then_visit_moves_row_as_done(client, cohort, cookies)
     _open(client, cookies)
     url = f"/api/orders/{oid}/production/as-done"
     assert client.post(url, json={"done": True}).get_json()["success"] is True
-    assert HEAD not in _pane(client)
+    group = _group(_pane(client))  # 화면을 새로 열어도 그날은 남아 있어 취소할 수 있다
+    assert f'data-foms-home-revisit="{oid}"' in group and "✓ 생산 완료" in group and "취소</button>" in group and "fph-asdone\"" not in group
     assert client.post(url, json={"done": False}).get_json()["data"]["as_done"] is None
     assert f'data-foms-home-revisit="{oid}"' in _group(_pane(client))
     client.post(url, json={"done": True})
