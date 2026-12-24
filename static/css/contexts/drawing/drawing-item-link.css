@@ -64,7 +64,7 @@
     text-decoration: underline;
 }
 
-.dip-chip {
+.dfx-chip.dip-chip {
     padding: 6px 14px;
     line-height: 1.35;
     text-align: left;

@@ -60,6 +60,23 @@ def _replace_first_drawing(page, png: Path) -> None:
     page.wait_for_url("**/*tab=timeline*")
 
 
+def test_item_button_keeps_the_mockup_padding() -> None:
+    """workbench-fix.css 를 나중에 불러도 제품 단추 여백은 시안(6px 14px) 그대로다. 서버 없이 스타일만 잰다."""
+    folder = Path(__file__).resolve().parents[2] / "static/css/contexts/drawing"
+    styles = "".join(f"<style>{(folder / name).read_text(encoding='utf-8')}</style>"
+                     for name in ("drawing-item-link.css", "workbench-fix.css"))  # 화면이 부르는 순서
+    with sync_api.sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except Exception as exc:  # 주 CI 는 브라우저가 없다
+            pytest.skip(f"크롬 없음: {exc}")
+        page = browser.new_page()
+        page.set_content(f'{styles}<button class="dfx-chip dip-chip">안방 붙박이장<small>시공 12/28(월)</small></button>')
+        padding = page.locator(".dip-chip").evaluate("el => getComputedStyle(el).padding")
+        browser.close()
+    assert padding == "6px 14px"
+
+
 def test_item_pick_reaches_the_order_from_the_screen(tmp_path) -> None:
     pytest.importorskip("tools.qa.mockup_compare")  # 화면 시험 도구가 없는 가지(운영 승격 가지)에서는 건너뛴다
     from PIL import Image
