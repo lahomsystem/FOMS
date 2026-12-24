@@ -106,3 +106,38 @@
 .fmat .pk-btns .later { padding: 12px 18px; font-size: calc(16px * var(--foms-fs, 1)); }
 .fmat-back.is-ro [data-mat-w] { display: none; }
 .fmat-toast { position: fixed; bottom: 30px; left: 50%; z-index: 1096; padding: 14px 22px; border-radius: 12px; background: #1f2430; color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; transform: translateX(-50%); }
+
+/* ---------- 좁은 화면(휴대폰 · 세로로 세운 태블릿) — 도면 목록은 위쪽 가로 줄, 자재 칸은 그 아래 전체 폭 ---------- */
+@media (max-width: 899.98px) {
+  .fmat-back { padding: 8px; }
+  .fmat { max-height: calc(100vh / var(--foms-ui-zoom, 1) - 16px); max-height: calc(100dvh / var(--foms-ui-zoom, 1) - 16px); }
+  .fmat .shead { padding: 10px 12px; }
+  .fmat .shead .t { min-width: 0; overflow-wrap: anywhere; }
+  .fmat .shead .x { flex: none; white-space: nowrap; }
+  .fmat .sbody { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .fmat .dlist { padding: 10px 12px; border-right: 0; border-bottom: 1px solid #e3e6ee; }
+  .fmat .dlist h4 { margin: 0 0 8px; }
+  .fmat [data-mat-list] { display: flex; gap: 8px; overflow-x: auto; }
+  .fmat .dwg { flex: 0 0 auto; width: 250px; max-width: 82%; margin-bottom: 0; }
+  .fmat .dwg:only-child { width: 100%; max-width: none; }
+  .fmat .dwg > div:last-child { min-width: 0; }
+  .fmat .matpane { padding: 12px; }
+  .fmat .mphead { flex-wrap: wrap; }
+  .fmat .copy { margin-left: 0; }
+  .fmat .mrow { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 12px; }
+  .fmat .mrow.dup { margin-left: 12px; }
+  .fmat .mname { min-width: 0; overflow-wrap: anywhere; }
+  .fmat .mname small { max-width: 100%; }
+  .fmat .mname small, .fmat .dupadd { word-break: keep-all; }
+  .fmat .mrow .model { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+  .fmat .pkgrp { flex-direction: column; gap: 6px; }
+  .fmat .pkcat { width: auto; padding-top: 0; }
+  .fmat .sfoot { gap: 10px; padding: 10px 12px; }
+  .fmat .sum { min-width: 0; max-height: 84px; overflow-y: auto; }
+  .fmat .sfoot .save { flex: none; padding: 14px 22px; }
+}
+@media (max-width: 599.98px) {
+  .fmat .step { gap: 6px; }
+  .fmat .step button { width: 48px; height: 52px; }
+  .fmat .step .n { width: 58px; height: 52px; }
+}
