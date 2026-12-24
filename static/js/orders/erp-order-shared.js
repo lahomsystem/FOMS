@@ -378,6 +378,11 @@ var formatPhoneAuto =
     };
 window.formatPhoneAuto = formatPhoneAuto;
 
+/** 연락처 칸에 번호 말고 메모도 적혀 있나(숫자 · 빈칸 · 번호에 쓰는 기호가 아닌 글자). */
+function erpPhoneHasMemo(value) {
+    return /[^0-9\s()+.-]/.test(String(value || ""));
+}
+
 var getOrdererValue =
     window.getOrdererValue ||
     function getOrdererValue() {
@@ -2477,6 +2482,8 @@ function erpFillOrderForm(data) {
     try {
         const erpManualPhone = document.getElementById('erp-manual-phone-input');
         const erpPhoneEl = document.getElementById('erp-customer-phone');
+        // 번호 뒤에 메모를 적어 둔 전화는 [수동입력]을 켜 둔다. 안 켜면 번호 모양을 맞추면서 메모가 지워진다.
+        if (erpManualPhone && erpPhoneEl && erpPhoneHasMemo(erpPhoneEl.value)) erpManualPhone.checked = true;
         if ((!erpManualPhone || !erpManualPhone.checked) && erpPhoneEl && !/\n/.test(erpPhoneEl.value || '')) {
             erpPhoneEl.value = formatPhoneAuto(erpPhoneEl.value);
         }
@@ -2930,9 +2937,19 @@ function erpIsNewOrderWizardUrl(url) {
     }
 }
 
+/** 대시보드 나눠 보기의 옆 칸(?pane=1)에 열린 주문 화면인가. */
+function erpInDashboardPane() {
+    return document.body.classList.contains('foms-edit-pane');
+}
+
+/** 저장한 뒤 다른 화면으로 간다. 옆 칸에서 저장했으면 칸이 아니라 바깥 창을 옮긴다. */
+function erpLeaveTo(url) {
+    (erpInDashboardPane() ? window.parent : window).location.href = url;
+}
+
 function erpNavigateAfterStructuredSave(targetUrl) {
     if (!targetUrl) {
-        window.location.href = '/erp/dashboard';
+        erpLeaveTo('/erp/dashboard');
         return;
     }
 
@@ -2940,7 +2957,7 @@ function erpNavigateAfterStructuredSave(targetUrl) {
     try {
         target = new URL(targetUrl, window.location.origin);
     } catch (e) {
-        window.location.href = targetUrl;
+        erpLeaveTo(targetUrl);
         return;
     }
 
@@ -2954,6 +2971,7 @@ function erpNavigateAfterStructuredSave(targetUrl) {
             ref.search === target.search &&
             ref.hash === target.hash &&
             target.pathname !== window.location.pathname &&
+            !erpInDashboardPane() &&
             window.history &&
             window.history.length > 1
         ) {
@@ -2969,7 +2987,7 @@ function erpNavigateAfterStructuredSave(targetUrl) {
         // Fall through to normal navigation when referrer parsing is unavailable.
     }
 
-    window.location.href = target.href;
+    erpLeaveTo(target.href);
 }
 
 /**
@@ -3537,9 +3555,9 @@ async function erpSaveStructuredOnce(opts = {}) {
         }
         if (doRedirect) {
             if (redirectUrlOverride) {
-                window.location.href = redirectUrlOverride;
+                erpLeaveTo(redirectUrlOverride);
             } else if (isErpOrderDraftMode()) {
-                window.location.href = erpAppendFocusOrderParam('/erp/dashboard', targetId);
+                erpLeaveTo(erpAppendFocusOrderParam('/erp/dashboard', targetId));
             } else {
                 const referrerInput = document.querySelector('input[name="referrer"]');
                 let targetUrl = referrerInput ? referrerInput.value : document.referrer;

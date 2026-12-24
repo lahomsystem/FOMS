@@ -522,8 +522,9 @@ def test_split_shell_rail_internal_scroll_capped() -> None:
     master/detail columns) scroll inside their own tracks; master/detail get
     min-height:0 so the grid columns can shrink below content (the rail already did)."""
     css = _read(SPLIT_CSS)
-    assert "max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem)" in css
-    assert "overflow: hidden" in css
+    # 높이를 못 박고 줄도 그 안에 묶는다. 하나라도 빠지면 긴 목록이 줄을 늘려 옆 칸의 [저장]이 화면 아래로 잘린다.
+    assert re.search(r"[^-]height: calc\(calc\(100dvh / var\(--foms-ui-zoom, 1\)\) - 4rem\);\s*overflow: hidden;", css)
+    assert "grid-template-rows: minmax(0, 1fr);" in css
     # side-tab (pre-existing) + master + detail each need min-height:0.
     assert _norm(css).count("min-height: 0") >= 3
 

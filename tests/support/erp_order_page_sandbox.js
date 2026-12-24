@@ -68,6 +68,7 @@ function fakeItemRow(item, products) {
 /**
  * 주문 하나를 가진 서버. 저장은 If-Match 가 지금 번호와 맞아야 받는다(없으면 428, 다르면 409).
  * AS 접수는 번호와 상관없이 받고, 시공 담당자를 비우고, 접수 바로 앞 번호를 함께 돌려준다 — 진짜 서버와 같다.
+ * 새 주문은 초안 번호를 보내면 그 초안에, 안 보내면 새 초안에 적는다(진짜 서버의 규칙은 test_erp_waiting_drafts.py 가 본다).
  * `meanwhile` 을 넣으면 답하기 앞에 한 번씩 불린다 — 기다리는 동안 사람이 하는 일을 흉내 낸다.
  */
 function makeServer(change = {}) {
@@ -76,6 +77,9 @@ function makeServer(change = {}) {
         calls: [],
         broken: false, // 참이면 주문을 다시 못 읽는다
         meanwhile: null,
+        drafts: [], // 새 주문 초안. 새것이 앞이다
+        lastDraftId: 100,
+        promoted: 0, // 이미 [저장]한 초안의 번호. 자동 저장은 여기에 아무것도 적지 않는다
         order: {
             received_date: "2026-12-01", received_time: "", notes: "", is_self_measurement: false, is_regional: false,
             construction_type: "", shipping_scheduled_date: "",
@@ -91,6 +95,22 @@ function makeServer(change = {}) {
         edit(write) { write(server.order.structured_data); server.version += 1; },
         customer: () => server.order.structured_data.parties.customer.name,
         read: () => ({ success: true, mutation_version: server.version, ...copy(server.order) }),
+        /** 초안에 적기 · 안내할 초안 묻기 · 버리기. */
+        answerDraft(url, asked) {
+            const { drafts } = server;
+            if (!asked) return { draft: drafts.length ? { order_id: drafts[0].id, draft_token: drafts[0].token, has_content: true, updated_at_ms: drafts[0].at } : null };
+            if (url.endsWith("/discard")) {
+                server.drafts = drafts.filter((one) => one.id !== asked.order_id);
+                return {};
+            }
+            if (server.promoted && asked.order_id === server.promoted) return { order_id: null };
+            const draft = drafts.find((one) => one.id === asked.order_id || one.token === asked.draft_token)
+                || { id: (server.lastDraftId += 1) };
+            asked.structured_data.meta = { ...asked.structured_data.meta, draft: true };
+            Object.assign(draft, { token: asked.draft_token, written: asked, at: now });
+            server.drafts = [draft, ...drafts.filter((one) => one !== draft)];
+            return { order_id: draft.id, mutation_version: 1 };
+        },
         answer(url, { method = "GET", headers = {}, body } = {}) {
             if (url.endsWith("/as/register")) {
                 const base = server.version;
@@ -100,6 +120,9 @@ function makeServer(change = {}) {
                 server.order.shipping_scheduled_date = asked.shipping_scheduled_date || server.order.shipping_scheduled_date;
                 return [200, { success: true, mutation_version: server.version, base_mutation_version: base, construction_workers: [] }];
             }
+            if (url.includes("/erp/draft")) return [200, { success: true, ...server.answerDraft(url, body && JSON.parse(body)) }];
+            const draft = server.drafts.find((one) => url.endsWith(`/api/orders/${one.id}/structured`));
+            if (draft) return [200, { success: true, mutation_version: 1, ...copy(draft.written) }];
             if (!url.endsWith(`/api/orders/${ORDER_ID}/structured`)) return [200, { success: true }];
             if (method === "GET") {
                 server.calls.push("읽기");
@@ -196,6 +219,7 @@ async function openOrder({ server = makeServer(), browser = new Map(), products 
             await settle();
         }
         now = end;
+        await settle();
     }
     const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
 
@@ -221,7 +245,10 @@ async function openOrder({ server = makeServer(), browser = new Map(), products 
         item: (name) => items.children[0].querySelector(`"${name}"`),
         productsArrive() { items.children.forEach((row) => Object.assign(row.__erpPricing, { enabled: true, product_id: 1 })); },
         asks: () => elements["erp-restore-banner"].style.display !== "none",
-        resume: () => elements["erp-restore-resume"].onclick(),
+        async resume() {
+            elements["erp-restore-resume"].onclick();
+            await settle();
+        },
         discard: () => elements["erp-restore-discard"].onclick(),
         savesWith: () => sandbox.__erpLastMutationVersion,
         save: () => sandbox.erpSaveStructured({ redirect: false }),

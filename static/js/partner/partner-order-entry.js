@@ -74,6 +74,8 @@
       if (manual && manual.checked) return;
       input.value = formatPhone(input.value);
     }
+    // 번호 뒤에 메모를 적어 둔 연락처는 "수동입력"을 켜 둔다. 안 켜면 칸을 지나가기만 해도 메모가 지워진다.
+    if (manual && /[^0-9\s()+.-]/.test(input.value)) manual.checked = true;
     ['input', 'blur', 'change'].forEach(function (type) { input.addEventListener(type, apply); });
     if (manual) manual.addEventListener('change', apply);
   }

@@ -1,6 +1,6 @@
 /**
  * '저장하지 않은 작성 내용이 있습니다' 안내 — 뜰 때만 뜨고, 답하기 전에는 지워지지 않는다.
- * 이어쓰면 무엇이 돌아오는지는 erp_order_resume_node_checks.js 가 본다.
+ * 이어쓰면 무엇이 돌아오는지는 erp_order_resume_node_checks.js, 새 주문은 erp_order_new_draft_node_checks.js 가 본다.
  */
 const { NAME, assertEq, browserWithUnsavedName, makeServer, openOrder } = require("./erp_order_page_sandbox.js");
 
@@ -71,7 +71,7 @@ async function scenarioIgnoredNoticeKeepsTheWork() {
     const both = await openOrder({ browser });
     both.discard();
     assertEq([both.asks(), both.asked.length], [true, 1], "안내를 둔 채 새로 쓴 것을 버리면, 그 전에 쓰던 것을 다시 묻는다");
-    both.resume();
+    await both.resume();
     assertEq([both.value(NAME), both.value("erp-notes")], ["고치던이름", ""], "그 전에 쓰던 내용이 그대로 있다");
 
     const undone = await openOrder({ browser });
@@ -103,6 +103,25 @@ async function scenarioIgnoredNoticeKeepsTheWork() {
     assertEq([full.size, (await openOrder({ browser: full })).asks()], [0, false], "그래도 버리면 다시 묻지 않는다");
 }
 
+/** 안내를 둔 채 새로 쓰다가 [이어쓰기]를 눌러도, 새로 쓴 것이 덮이지 않고 다음에 다시 묻는다. */
+async function scenarioResumeKeepsWhatWasJustTyped() {
+    const browser = await browserWithUnsavedName();
+    const page = await openOrder({ browser });
+    await page.edit("erp-notes", "방금 쓴 비고");
+    await page.resume();
+    assertEq([page.value(NAME), page.value("erp-notes")], ["고치던이름", ""], "먼저 쓰던 것이 돌아온다");
+    await page.edit("erp-phone-note", "이어서 씀");
+    page.leave();
+    const next = await openOrder({ browser });
+    await next.resume();
+    assertEq([next.value(NAME), next.value("erp-phone-note")], ["고치던이름", "이어서 씀"], "이어서 쓴 것이 먼저 나온다");
+    next.leave();
+    const last = await openOrder({ browser });
+    last.discard();
+    await last.resume();
+    assertEq([last.value(NAME), last.value("erp-notes")], ["시험손님", "방금 쓴 비고"], "그때 새로 쓴 것도 그대로 있다");
+}
+
 async function scenarioSavingSettlesTheNotice() {
     const server = makeServer();
     const edited = await browserWithUnsavedName({ server });
@@ -110,8 +129,14 @@ async function scenarioSavingSettlesTheNotice() {
     await page.edit("erp-notes", "새로 쓴 비고");
     await page.save();
     page.leave();
-    assertEq(edited.size, 0, "안내를 둔 채 다른 것을 고쳐 저장하면 그 전 작업본은 정리된다");
+    const reopened = await openOrder({ browser: edited, server });
+    assertEq(reopened.asks(), true, "안내를 둔 채 다른 것을 고쳐 저장해도, 먼저 쓰던 것은 남아 다시 묻는다");
+    await reopened.resume();
+    assertEq(reopened.value(NAME), "고치던이름", "이어쓰면 먼저 쓰던 것이 돌아온다");
+    await reopened.save();
+    assertEq(reopened.asked.length, 1, "그 뒤에 저장한 것을 덮게 되므로 저장할 때 묻는다");
 
+    server.edit((sd) => { sd.parties.customer.name = "시험손님"; });
     const untouched = await browserWithUnsavedName({ server });
     const pushed = await openOrder({ browser: untouched, server });
     confirmPayment(pushed, server);
@@ -120,7 +145,7 @@ async function scenarioSavingSettlesTheNotice() {
     const again = await openOrder({ browser: untouched, server });
     assertEq(again.asks(), true, "고친 것 없이 저장만 됐으면 작업본이 남는다. 그 앞에 입금을 확인했어도 같다");
     await again.save();
-    again.resume();
+    await again.resume();
     again.leave();
     assertEq(untouched.size, 1, "저장한 화면에서 이어쓰고 나가도 작업본이 남는다");
     await again.save();
@@ -131,7 +156,7 @@ async function scenarioSavingSettlesTheNotice() {
     busy.edit((sd) => { sd.notes = { measurement_note: "다른 직원이 쓴 메모" }; });
     const resumed = await openOrder({ browser: older, server: busy });
     await resumed.save();
-    resumed.resume();
+    await resumed.resume();
     await resumed.save();
     assertEq(resumed.asked.length, 1, "쓰던 뒤에 다른 직원이 고쳤으면, 그 화면을 한 번 저장했어도 이어쓴 것을 저장할 때 묻는다");
 }
@@ -175,7 +200,7 @@ async function scenarioOpeningTheSameOrderWhileWriting() {
     const left = await start();
     left.writing.leave();
     const again = await openOrder(left);
-    again.resume();
+    await again.resume();
     assertEq(again.value(NAME), "다쓴이름", "저장하지 않고 나갔으면 마지막에 쓴 것을 되살린다");
     again.leave();
     const last = await openOrder(left);
@@ -190,7 +215,7 @@ async function scenarioOldLeftovers() {
 
     const plain = await openOrder({ browser: await browserWithUnsavedName({ old: true, products: false }), products: false });
     assertEq(plain.asks(), true, "단가 묶음이 없는 예전 작업본은 진짜 고친 것이라 묻는다");
-    plain.resume();
+    await plain.resume();
     assertEq(plain.savesWith(), null, "버전을 모르는 작업본은 번호 없이 저장해 덮어쓸지 늘 묻게 한다");
 }
 
@@ -202,47 +227,16 @@ async function scenarioSameAsServerIsDropped() {
     assertEq(browser.size, 0, "서버 내용과 같은 작업본은 지운다");
 }
 
-async function scenarioNewOrderNoticeStaysToo() {
-    const browser = new Map();
-    const page = await openOrder({ browser, isNew: true });
-    await page.edit(NAME, "쓰던새손님");
-    page.leave();
-    const ignored = await openOrder({ browser, isNew: true });
-    assertEq(ignored.asks(), true, "새 주문도 쓰다 나가면 다시 열 때 묻는다");
-    ignored.leave();
-    assertEq((await openOrder({ browser, isNew: true })).asks(), true, "새 주문도 답하지 않고 나가면 작업본이 남는다");
-
-    const emptied = new Map();
-    const undone = await openOrder({ browser: emptied, isNew: true });
-    await undone.edit(NAME, "썼다가");
-    await undone.tick(1000);
-    await undone.edit(NAME, "");
-    undone.leave();
-    assertEq(emptied.size, 0, "쓴 것을 도로 지우면 작업본도 지운다");
-
-    const other = await openOrder({ browser });
-    await other.edit("erp-notes", "다른 주문의 비고");
-    await other.save();
-    other.leave();
-    assertEq((await openOrder({ browser, isNew: true })).asks(), true, "다른 주문을 저장해도 쓰던 새 주문은 남는다");
-    const draft = await openOrder({ browser, isNew: true });
-    draft.sandbox.ORDER_ID = 7;  // 서버가 초안에 번호를 주었다
-    await draft.edit(NAME, "쓰던새손님");
-    draft.leave();
-    await (await openOrder({ browser })).save();
-    assertEq(browser.size, 0, "그 초안을 주문 화면에서 저장했으면 작업본도 지운다");
-}
-
 (async () => {
     await scenarioLookingLeavesNothing();
     await scenarioTheseAreNotEdits();
     await scenarioOtherScreensStillSeeLahomOrdersAsChanged();
     await scenarioIgnoredNoticeKeepsTheWork();
+    await scenarioResumeKeepsWhatWasJustTyped();
     await scenarioSavingSettlesTheNotice();
     await scenarioOtherWindowsAreLeftAlone();
     await scenarioOpeningTheSameOrderWhileWriting();
     await scenarioOldLeftovers();
     await scenarioSameAsServerIsDropped();
-    await scenarioNewOrderNoticeStaysToo();
     console.log("ok");
 })().catch((error) => { console.error(error); process.exit(1); });

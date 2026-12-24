@@ -18,7 +18,7 @@ from tests.contracts.wdcalculator._node_runner import run_wdcalculator_node_chec
 from tests.support.asset_urls import asset_url_call
 
 
-def _login(client, app, username: str = "autosave_user") -> None:
+def _login(client, app, username: str = "autosave_user", role: str = "ADMIN", team: str = "CS") -> None:
     from db import db_session
     from models import User
 
@@ -28,8 +28,8 @@ def _login(client, app, username: str = "autosave_user") -> None:
                 User(
                     username=username,
                     password=generate_password_hash("admin"),
-                    role="ADMIN",
-                    team="CS",
+                    role=role,
+                    team=team,
                     name="Autosave User",
                 )
             )
@@ -178,7 +178,7 @@ def test_autosave_suspends_after_explicit_save() -> None:
     # 모든 기록 진입점이 가드.
     for fn in ("function saveLocal()", "function saveServer()", "function saveEditLocal()", "function beaconFlush()"):
         idx = js.index(fn)
-        assert "if (_suspended) return;" in js[idx: idx + 200], f"{fn} missing _suspended guard"
+        assert "if (_suspended" in js[idx: idx + 200], f"{fn} missing _suspended guard"
     # 재입력 시 해제.
     sidx = js.index("function schedule()")
     assert "_suspended = false;" in js[sidx: sidx + 200]

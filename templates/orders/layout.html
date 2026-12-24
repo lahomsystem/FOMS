@@ -16,6 +16,8 @@
 {% if show_new_order_wizard %}{% set _ = _body_classes.append('foms-wizard-active') %}{% endif %}
 {# 태블릿 실측 견적 iframe: ?embedded=1 → 글로벌 네비·모바일 크롬 은닉. #}
 {% if request.args.get('embedded') == '1' %}{% set _ = _body_classes.append('foms-edit-embedded') %}{% endif %}
+{# 대시보드 나눠 보기의 옆 칸(split-shell.js): ?pane=1 → 메뉴와 알림은 바깥 화면이 맡는다. #}
+{% if request.args.get('pane') == '1' %}{% set _ = _body_classes.append('foms-edit-pane') %}{% endif %}
 <body
     class="{{ _body_classes|join(' ') }}"
     style="width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box;">

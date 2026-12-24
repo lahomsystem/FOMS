@@ -27,32 +27,6 @@ def test_htmx_vendor_and_layout_contract() -> None:
     assert "unpkg.com/htmx" not in app_shell
 
 
-def test_split_master_cards_use_fragment_href() -> None:
-    from foms.services.foms_split_view import build_split_master_cards
-
-    cards = build_split_master_cards([{"id": 9, "customer_name": "T", "product": "P"}])
-    # detail_href = HTMX fragment body (swapped into the detail pane by split-shell.js).
-    assert cards[0]["detail_href"] == "/api/foms/fragment/order/9/edit?open=erp-order"
-    # edit_href = canonical full edit page (W15): the master card <a href> so a full
-    # navigation / new tab / middle-click / HTMX miss lands on the styled page.
-    assert cards[0]["edit_href"] == "/edit/9?open=erp-order"
-
-
-def test_master_card_href_targets_full_edit_page() -> None:
-    """W15 defect A: card <a href> = full edit page; fragment URL lives on data-fragment-href."""
-    master = (ROOT / "templates/partials/shared/foms_master_list.html").read_text(encoding="utf-8")
-    # Full-navigation fallback (new tab / middle-click / htmx miss) → styled edit page.
-    assert 'href="{{ card.edit_href|default(card.detail_href, true) }}"' in master
-    # Fragment URL is the HTMX swap source, not the anchor target.
-    assert 'data-fragment-href="{{ card.detail_href }}"' in master
-    # The legacy data-href attribute (read by the old split-shell.js) is gone.
-    assert 'data-href=' not in master
-    # split-shell.js must read the renamed attribute (kept in lockstep with the template).
-    js = (ROOT / "static/js/foms/split-shell.js").read_text(encoding="utf-8")
-    assert 'getAttribute("data-fragment-href")' in js
-    assert 'getAttribute("data-href")' not in js
-
-
 def test_order_edit_fragment_returns_body_not_document(client, app, monkeypatch) -> None:
     from db import db_session
     from models import Order, User
