@@ -18,18 +18,21 @@ _PRODUCT_RULES = "foms.services.settlement_product_rules"
 _ROWS = "foms.services.settlement_rows"
 _SOURCE = "foms.services.settlement_source"
 
+_NEW_MONEY = "foms.areas.settlement.service.order_money"
+_NEW_ORDERS = "foms.areas.settlement.queries.orders"
+
 _CODE = {
     # 정산 요약
-    "AGING_BUCKETS": (f"{_AGGREGATION}:AGING_BUCKETS", ""),
-    "BRAND_GENERAL": (f"{_AGGREGATION}:BRAND_GENERAL", ""),
-    "BRAND_LAHOM": (f"{_AGGREGATION}:BRAND_LAHOM", ""),
+    "AGING_BUCKETS": (f"{_AGGREGATION}:AGING_BUCKETS", f"{_NEW_MONEY}:AGING_BUCKETS"),
+    "BRAND_GENERAL": (f"{_AGGREGATION}:BRAND_GENERAL", f"{_NEW_MONEY}:BRAND_GENERAL"),
+    "BRAND_LAHOM": (f"{_AGGREGATION}:BRAND_LAHOM", f"{_NEW_MONEY}:BRAND_OWN"),
     "MAX_RANGE_DAYS": (f"{_AGGREGATION}:MAX_RANGE_DAYS", "foms.areas.settlement.service.period:MAX_RANGE_DAYS"),
     "aggregate_settlement": (f"{_AGGREGATION}:aggregate_settlement", ""),
     "aggregation_row": (f"{_AGGREGATION}:_settlement_row", ""),
-    "aging_bucket": (f"{_AGGREGATION}:aging_bucket", ""),
-    "brand_channel_of": (f"{_AGGREGATION}:brand_channel_of", ""),
-    "completion_day_key": (f"{_AGGREGATION}:completion_day_key", ""),
-    "completion_month_key": (f"{_AGGREGATION}:completion_month_key", ""),
+    "aging_bucket": (f"{_AGGREGATION}:aging_bucket", f"{_NEW_MONEY}:aging_bucket"),
+    "brand_channel_of": (f"{_AGGREGATION}:brand_channel_of", f"{_NEW_MONEY}:brand_channel_of"),
+    "completion_day_key": (f"{_AGGREGATION}:completion_day_key", f"{_NEW_MONEY}:completion_day_key"),
+    "completion_month_key": (f"{_AGGREGATION}:completion_month_key", f"{_NEW_MONEY}:completion_month_key"),
     "parse_day_range": (f"{_AGGREGATION}:parse_day_range", "foms.areas.settlement.service.period:parse_day_range"),
     "week_key": (f"{_AGGREGATION}:week_key", "foms.areas.settlement.service.period:week_key"),
     # 정산 실무 목록
@@ -42,13 +45,13 @@ _CODE = {
     "list_row": (f"{_ROWS}:_settlement_row", ""),
     "list_settlement_rows": (f"{_ROWS}:list_settlement_rows", ""),
     # 정산에 쓰는 주문 값 읽기
-    "ARRAY_ITEMS": (f"{_SOURCE}:ARRAY_ITEMS", ""),
-    "SETTLEMENT_SD_SPEC": (f"{_SOURCE}:SETTLEMENT_SD_SPEC", ""),
-    "_project": (f"{_SOURCE}:_project", ""),
-    "fetch_settlement_rows": (f"{_SOURCE}:fetch_settlement_rows", ""),
-    "project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
-    "settlement_rows_statement": (f"{_SOURCE}:settlement_rows_statement", ""),
-    "supports_sql_projection": (f"{_SOURCE}:supports_sql_projection", ""),
+    "ARRAY_ITEMS": (f"{_SOURCE}:ARRAY_ITEMS", f"{_NEW_ORDERS}:ARRAY_ITEMS"),
+    "SETTLEMENT_SD_SPEC": (f"{_SOURCE}:SETTLEMENT_SD_SPEC", f"{_NEW_ORDERS}:SETTLEMENT_DOC_SPEC"),
+    "_project": (f"{_SOURCE}:_project", f"{_NEW_ORDERS}:_trim"),
+    "fetch_settlement_rows": (f"{_SOURCE}:fetch_settlement_rows", f"{_NEW_ORDERS}:fetch_order_rows"),
+    "project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", f"{_NEW_ORDERS}:trim_doc"),
+    "settlement_rows_statement": (f"{_SOURCE}:settlement_rows_statement", f"{_NEW_ORDERS}:order_rows_statement"),
+    "supports_sql_projection": (f"{_SOURCE}:supports_sql_projection", f"{_NEW_ORDERS}:supports_sql_projection"),
     # 제품별 정산
     "PRODUCTS_SD_SPEC": (f"{_PRODUCTS}:PRODUCTS_SD_SPEC", ""),
     "_order_lines": (f"{_PRODUCTS}:_order_lines", ""),
@@ -121,10 +124,12 @@ _CODE = {
 }
 
 _PATCHES = {
-    # 요약과 실무 목록이 저마다 가져다 쓰므로 두 자리를 따로 바꾼다.
+    # 화면마다 따로 옮기므로 같은 함수라도 쓰는 화면별로 자리를 적는다.
     "aggregation.fetch_settlement_rows": (f"{_AGGREGATION}:fetch_settlement_rows", ""),
     "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows", ""),
-    "project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "aggregation.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "rows.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "products.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
     "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
     "_enqueue": (f"{_CHANNEL_API}:_enqueue", "foms.areas.settlement.service.sync:_enqueue"),
     # 옛 코드는 부를 때마다 큐 모듈에서 읽고, 새 코드는 켤 때 가져다 둔 이름을 읽는다.

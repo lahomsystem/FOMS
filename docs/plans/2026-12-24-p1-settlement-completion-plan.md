@@ -28,7 +28,7 @@
 
 ### 어느 화면도 쓰지 않는 조각
 
-- `templates/cs/partials/tablet_completion_grid_body.html`(178)을 끼워 넣는 템플릿이 없다. `foms/platform/template_warm.py:62` 가 서버를 켤 때 미리 읽어 두기만 한다(확인).
+- `templates/cs/partials/tablet_completion_grid_body.html`(178)을 끼워 넣는 템플릿이 없다. `foms/services/common/template_warm.py:62` 가 서버를 켤 때 미리 읽어 두기만 한다(확인).
 - `static/js/foms/tablet-completion-sheet.js`(316)를 불러오는 템플릿도 없다(확인).
 - `GET /erp/completion/export.csv`(완료 내역 CSV) · `GET /erp/completion/tablet-sheet/<id>`(정산 시트) · `POST /api/orders/<id>/cash-receipt/issue`(현금영수증 발행)는 이 두 파일에서만 부른다. 그래서 지금은 어느 화면에도 누를 단추가 없다(이름을 모두 찾아 확인).
 - `static/css/foundation/foms-tablet-completion-grid.css`(781)는 태블릿 CSS 묶음에 아직 들어 있다. 지금 쓰이는 규칙이 얼마나 되는지는 P-1b-5 에서 확인한다.
@@ -152,7 +152,7 @@
 | 파일 | 처리 |
 |---|---|
 | `foms-complete-gate.js` · `.css`(네 군데에서 실음) | 시공 구역으로 넘겼다. 손대지 않는다 |
-| `tablet_completion_grid_body.html`(`template_warm.py:62`) | 끼워 넣는 템플릿이 없다. P-1f 에서 `template_warm.py` 의 한 줄과 함께 지운다(승인 뒤) |
+| `tablet_completion_grid_body.html`(`foms/services/common/template_warm.py:62`) | 끼워 넣는 템플릿이 없다. P-1f 에서 `template_warm.py` 의 한 줄과 함께 지운다(승인 뒤) |
 | `foms-tablet-completion-grid.css`(태블릿 묶음) | 살아 있는 규칙이 있는지 P-1b-5 에서 확인한 뒤 정한다. 그때까지 그대로 둔다 |
 
 ### 4-3. 이 구역이 부르는 다른 구역의 옛 코드
@@ -395,6 +395,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1b-7(앞부분) | 12-24 | 시험은 `tests/support/settlement_paths.py` · `completion_paths.py` 의 표를 거쳐 옛 코드나 새 코드를 부른다. 옮긴 이름은 표의 새 자리를 채운다. 옮기는 중인 구역은 `FOMS_NEW_AREAS=<구역> FOMS_NEW_AREAS_PARTIAL=1` 로 돌리고(빈 자리는 옛 코드를 쓴다), 다 옮긴 구역은 `FOMS_NEW_AREAS_PARTIAL` 없이 돌려 빠뜨린 자리를 찾는다. 준비물이 지나가지 않는 갈래의 시험은 b-3 · b-4 뒤에 쓴다 |
 | P-1c-2 | 12-24 | 구역을 앱에 다는 곳은 `foms/platform/new_areas.py` 한 곳이다. route 파일마다 `NEW_VIEWS = {옛 endpoint: 새 view}` 를 두고 `routes/__init__.py` 에서 모은다. 표준 대답은 `foms/core/answers.py` 를 쓴다 |
 | 기간 셈 | 12-24 | c-5 · c-6 · c-7 이 함께 쓰는 셈이라 `service/period.py` 로 먼저 옮겼다. 옛 함수들과 값 · 형 · 오류 글자를 141,979가지 견줘 다름 0. 기간을 비우면 제품별은 이번 달(`month_bounds`), 요약은 지난달과 이번 달(`recent_month_keys(오늘, 2)`)이다 |
+| P-1c-4 | 12-24 | `queries/orders.py`(주문 줄 읽기 · 문서 줄이기 · 채널 표), `service/order_money.py`(돈 · 날짜 · 밀린 기간 · 담당 · 브랜드), `service/cash_receipt.py`, `schemas.py`. 완료일은 요약 · 제품별이 `completion_date_of`(모양이 틀리면 오류), 실무 목록이 `completion_date_or_none`(건너뜀)을 쓴다. 옛 동작 그대로다. 요약은 `live_order_filters` 로 살아 있는 주문을 다 읽고 파이썬에서 끝난 주문을 고르고, 실무 목록은 `list_order_filters` 로 읽는다. 무작위 문서 30만 건과 두 DB 25,570줄씩을 견줘 다름 0. **돈 셈을 일부러 네 군데 틀리게 해도 기존 시험 182개가 모두 통과했다. c-5 · c-6 에서 같은 네 군데를 다시 틀리게 해 시험이 깨지는지 확인한다** |
 | P-1c-12 | 12-24 | `service/sync.py` 의 `backfill_start` · `request_sync`. 대기열에 들어간 일 18건까지 SQLite · PostgreSQL 에서 옛것과 같다. 옛 코드에 있던 '대기열 모듈이 없으면 503' 갈래는 일어날 수 없어 옮기지 않았다 |
 | P-1c-21 | 12-24 | `foms/areas/completion/service/` 의 `as_visits` · `work_days` · `remake_days` · `feed`. 시험 자리표의 `load_as_visits` 바꿔치기 자리는 비워 두었다. c-20 이 모듈을 거쳐 부르게 짠 다음 채운다 |
 | P-1c-14 | 12-24 | 템플릿과 CSS 는 만들었지만 c-15 와 함께 합친다. 클래스 59개를 옛 `dashboard.js` 가 붙이고 있어, 스크립트까지 옮겨야 '쓰는 화면이 없는 클래스' 검사를 통과한다. 완료 화면(c-23 · c-24)도 같다. 새 view 는 템플릿에 `company`(`brand_label` · `other_label`)를 넘겨야 한다 |
