@@ -95,7 +95,7 @@ function groupMark(group: ColumnGroup, center: number, band: number, plot: Plot,
   return makeSvg('g', { class: 's-cgrp' }, marks);
 }
 
-/** 비교 선. 축을 넘는 값은 맨 위에 붙이고, 넘어갔다는 표시를 남긴다. 풍선말은 본래 값을 보인다. */
+/** 비교 선. 축을 넘는 값은 맨 위에 붙이고, 넘어갔다는 표시를 남긴다. 말풍선은 본래 값을 보인다. */
 function lineMarks(line: CompareLine, centers: readonly number[], plot: Plot): SVGElement[] {
   const values = line.values.slice(0, centers.length);
   const points = values.map((value, index) => point(centers[index] ?? 0, plot.y(Math.min(value, plot.scaleTop))));
@@ -110,7 +110,7 @@ function lineMarks(line: CompareLine, centers: readonly number[], plot: Plot): S
   return marks;
 }
 
-/** 묶음 하나를 짚는 투명한 자리. 짚으면 막대가 도드라지고 풍선말이 뜬다. */
+/** 묶음 하나를 짚는 투명한 자리. 짚으면 막대가 도드라지고 말풍선이 뜬다. */
 function hitArea(
   mark: SVGGElement, index: number, x: number, band: number, plot: Plot, tip: Tooltip, options: ColumnChartOptions,
 ): SVGRectElement {

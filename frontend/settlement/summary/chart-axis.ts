@@ -76,7 +76,7 @@ export function polyline(points: string, color: string, width = 2): SVGPolylineE
 /** 선이 지나는 점. */
 export const point = (x: number, y: number): string => `${x.toFixed(1)},${y.toFixed(1)}`;
 
-/** 카드 귀퉁이의 작은 추세선. 마지막 구간만 색으로 짚는다. */
+/** 카드 모서리의 작은 추세선. 마지막 구간만 색으로 짚는다. */
 export function sparkline(values: readonly number[], accent: string): SVGSVGElement {
   const [width, height, edge] = [92, 30, 3];
   const last = values.length - 1;

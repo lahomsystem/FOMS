@@ -4,7 +4,7 @@ import { fill, make, uiZoom, withStyle } from '../lib/dom';
 
 export interface TipRow { label: string; value: string; color?: string }
 export interface TipContent { title: string; rows: readonly TipRow[] }
-/** 풍선말을 붙일 수 있는 요소. HTML 요소와 SVG 도형이 모두 여기에 든다. */
+/** 말풍선을 붙일 수 있는 요소. HTML 요소와 SVG 도형이 모두 여기에 든다. */
 type Hoverable = GlobalEventHandlers & Pick<Element, 'getBoundingClientRect'>;
 
 export interface Tip {
