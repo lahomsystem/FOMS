@@ -1,17 +1,14 @@
 /** 목록의 두 저장 단추. 잔금 입금 확인과 정산 비용 청구. */
 
+import { reasonOf } from '../lib/api';
 import { find, setHidden, setText } from '../lib/dom';
-import { postBalanceConfirm, postSettlementIssue, Refused } from './api';
+import { postBalanceConfirm, postSettlementIssue } from './api';
 import { rowById } from './model';
 import type { Board } from './model';
 import { clearNotice, part, showNotice } from './view';
 
 const OFFLINE = '네트워크 오류입니다. 잠시 후 다시 시도하세요.';
 const ALL_REQUIRED = '세 항목이 모두 있어야 청구가 기록됩니다.';
-
-function failureText(error: unknown): string {
-  return error instanceof Refused ? error.message : OFFLINE;
-}
 
 /** 안내 글에 적는 주문 이름. "시험손님가 #12" 꼴이다. */
 function orderName(board: Board, orderId: string): string {
@@ -29,7 +26,7 @@ export async function confirmBalance(board: Board, orderId: string): Promise<voi
     showNotice(board.root, 'ok', '잔금 입금을 확인했습니다.', `${name} — 목록을 다시 읽었습니다.`);
     await board.load();
   } catch (error) {
-    showNotice(board.root, 'error', '입금 확인에 실패했습니다.', failureText(error));
+    showNotice(board.root, 'error', '입금 확인에 실패했습니다.', reasonOf(error, OFFLINE));
   } finally {
     board.busy = false;
   }
@@ -89,7 +86,7 @@ export async function submitIssue(board: Board): Promise<void> {
     closeIssueForm(board);
     await board.load();
   } catch (error) {
-    showNotice(board.root, 'error', '정산 청구에 실패했습니다.', failureText(error));
+    showNotice(board.root, 'error', '정산 청구에 실패했습니다.', reasonOf(error, OFFLINE));
   } finally {
     board.busy = false;
     setSubmitDisabled(board, false);

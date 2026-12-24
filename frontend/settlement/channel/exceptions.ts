@@ -1,12 +1,12 @@
 /** 사람이 살펴봐야 할 것들. 아직 동기화하지 않았으면 없다고 하지 않고 모른다고 적는다. */
 
 import { make } from '../lib/dom';
-import { formatCount } from '../lib/money';
+import { formatCount, isNumber } from '../lib/money';
 import type { AgingBucket, Dashboard, Kpi, SettlementException } from './model';
 import { emptyBox, moneyCell, note } from './parts';
 import { dataTable } from './table';
 import type { Column } from './table';
-import { isNumber, stampText, UNKNOWN, wonText } from './text';
+import { stampText, UNKNOWN, wonText } from './text';
 
 const COLUMNS: readonly Column[] = [
   { key: 'label', title: '사유', kind: 'text' },

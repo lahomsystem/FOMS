@@ -2,8 +2,12 @@
 
 type Amount = number | null | undefined;
 
+export function isNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 function finite(value: Amount): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return isNumber(value) ? value : 0;
 }
 
 /** 원을 만원으로 반올림한다. 값이 없으면 0 이다. */
@@ -44,6 +48,16 @@ export function formatWonAsMan(won: Amount): string {
 /** 건수를 "1,234" 로 적는다. 값이 없으면 0 이다. */
 export function formatCount(count: Amount): string {
   return finite(count).toLocaleString('ko-KR');
+}
+
+/** 전체에서 차지하는 몫(%). 전체가 없으면 0 이다. */
+export function shareOf(value: number, total: number): number {
+  return total > 0 ? (value / total) * 100 : 0;
+}
+
+/** 몫(%)을 "12%" · "1% 미만" 으로 적는다. */
+export function roundedPercent(percent: number): string {
+  return percent < 1 ? '1% 미만' : `${Math.round(percent)}%`;
 }
 
 /** 줄마다 한 값을 골라 더한다. 숫자가 아닌 값은 0 으로 친다. */

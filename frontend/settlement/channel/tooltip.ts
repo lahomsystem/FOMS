@@ -1,9 +1,7 @@
 /** 네이버 정산 탭의 말풍선. 요약 탭의 것은 감춘 탭 안에서 뜨므로 이 탭의 상자를 따로 둔다. */
 
-import { fill, make, uiZoom, withStyle } from '../lib/dom';
-
-/** 말풍선과 창 끝 사이에 남기는 틈. */
-const EDGE = 8;
+import { fill, make, withStyle } from '../lib/dom';
+import { besidePointer } from '../lib/pointer';
 
 export interface TipLine {
   value: string;
@@ -30,14 +28,8 @@ export class Tip {
     const box = this.ownBox();
     fill(box, make('div', 's-ch-tip-title', title), ...lines.map(lineOf));
     box.classList.add('s-ch-on');
-    const size = box.getBoundingClientRect();
-    const overRight = x + 14 + size.width > window.innerWidth - EDGE;
-    const overBottom = y + 16 + size.height > window.innerHeight - EDGE;
-    const left = overRight ? x - size.width - 12 : x + 14;
-    const top = overBottom ? y - size.height - 12 : y + 16;
-    withStyle(box, {
-      '--s-ch-tip-x': `${Math.max(4, left) / uiZoom()}px`, '--s-ch-tip-y': `${Math.max(4, top) / uiZoom()}px`,
-    });
+    const { left, top } = besidePointer(box, x, y);
+    withStyle(box, { '--s-ch-tip-x': left, '--s-ch-tip-y': top });
   }
 
   hide(): void {

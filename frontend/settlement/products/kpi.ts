@@ -1,7 +1,8 @@
 /** 맨 위 카드 넷. */
 
 import { fill, find, make, withStyle } from '../lib/dom';
-import { count, pct, pctText, rich, won, wonUnit } from './format';
+import { shareOf } from '../lib/money';
+import { count, pctText, rich, won, wonUnit } from './format';
 import type { RichPart } from './format';
 import type { Frame } from './frame';
 import type { Basis, Model } from './model';
@@ -45,7 +46,7 @@ function topCard(model: Model): Card {
 
 function cardsOf(model: Model): Card[] {
   const { total } = model;
-  const rate = pct(total.actual, total.expected);
+  const rate = shareOf(total.actual, total.expected);
   return [
     { cls: 's-pr-kpi--plan', label: '예상 매출', chip: '시공일 기준', head: amountHead(won(total.expected), '원'),
       sub: ['품목 ', { b: `${count(total.expected_items)}개` }, ` · 할인 전 품목가 ${wonUnit(total.expected_raw)}`] },

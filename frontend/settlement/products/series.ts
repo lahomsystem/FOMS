@@ -1,7 +1,8 @@
 /** 시리즈 카드의 범례와 막대. 아래 표는 series-table.ts 가 그린다. */
 
 import { fill, find, make, setText, withStyle } from '../lib/dom';
-import { pct, won, wonUnit } from './format';
+import { shareOf } from '../lib/money';
+import { won, wonUnit } from './format';
 import { wordOf } from './frame';
 import type { Frame } from './frame';
 import type { Family, SeriesGroup } from './model';
@@ -24,7 +25,7 @@ function seriesBar(frame: Frame, sums: Sums, title: string): HTMLElement {
   for (const group of frame.model.seriesGroups) {
     const value = sums.get(group.key) ?? 0;
     if (!(value > 0)) continue;
-    const percent = pct(value, whole);
+    const percent = shareOf(value, whole);
     const piece = barPiece(group, percent);
     frame.tip.bind(piece, () => ({
       title: `${title} · ${group.label}`,

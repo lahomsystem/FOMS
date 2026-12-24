@@ -1,8 +1,8 @@
 /** 여러 금액을 한 막대에 쌓고 앞 기간을 점선으로 겹친 차트. 음수는 0 선 아래로 쌓는다. */
 
+import { largestOnAxis, overflowMark, point, polyline, roundTopBar } from '../lib/chart';
 import { fill, makeSvg } from '../lib/dom';
-import { point, polyline } from '../summary/chart-axis';
-import { chartHeight, chartSvg, label, makeFrame, roundTopBar } from './chart-frame';
+import { chartHeight, chartSvg, label, makeFrame } from './chart-frame';
 import type { Frame, TipText } from './chart-frame';
 import type { Tip } from './tooltip';
 
@@ -25,22 +25,15 @@ export interface StackChart {
 }
 
 const EDGE = { top: 18, right: 12, bottom: 30, left: 56 };
-/** 비교 선이 막대보다 커도 축은 막대의 이 배수까지만 늘린다. 더 늘리면 막대가 모두 납작해진다. */
-const LINE_HEADROOM = 1.5;
 /** 날 이름을 이보다 많이 적으면 글자가 겹친다. */
 const MOST_NAMES = 12;
-
-/** 한쪽 방향으로 축이 닿을 곳. 막대가 하나도 없을 때만 비교 선이 축을 정한다. */
-function reachOf(bars: number, line: number): number {
-  return bars > 0 ? Math.max(bars, Math.min(line, bars * LINE_HEADROOM)) : Math.max(0, line);
-}
 
 function sumWhere(layers: readonly Layer[], sign: 1 | -1): number {
   return layers.reduce((total, { value }) => total + Math.max(0, value * sign), 0);
 }
 
 function reach({ groups, line }: StackChart): { up: number; down: number } {
-  const longest = (sign: 1 | -1): number => reachOf(
+  const longest = (sign: 1 | -1): number => largestOnAxis(
     Math.max(0, ...groups.map((group) => sumWhere(group.layers, sign))),
     line.values.length ? Math.max(...line.values.map((value) => value * sign)) : 0,
   );
@@ -68,20 +61,13 @@ function stackMarks(layers: readonly Layer[], x: number, width: number, frame: F
   return [makeSvg('rect', { x, y: (frame.y(0) - 0.75).toFixed(1), width, height: 1.5, fill: 'var(--s-zero-bar)' })];
 }
 
-/** 축을 넘어간 값의 자리에 남기는 표시. */
-function clipMark(x: number, top: number, color: string): SVGPathElement {
-  const d = `M${(x - 4).toFixed(1)},${top + 5} L${x.toFixed(1)},${top} L${(x + 4).toFixed(1)},${top + 5} Z`;
-  return makeSvg('path', { class: 's-ch-clip', d, fill: color },
-    [makeSvg('title', {}, '축 위로 넘어간 구간입니다. 값은 툴팁에서 확인하세요.')]);
-}
-
 /** 앞 기간 비교 선. 축을 넘는 값은 끝에 붙이고, 넘어갔다는 표시를 남긴다. */
 function lineMarks({ line, groups }: StackChart, frame: Frame): SVGElement[] {
   const values = line.values.slice(0, groups.length);
   if (!values.length) return [];
   const held = values.map((value) => Math.max(-frame.down.top, Math.min(value, frame.up.top)));
   const clipped = values.flatMap((value, index) => (
-    value === held[index] ? [] : [clipMark(frame.center(index), frame.edge.top, line.color)]
+    value === held[index] ? [] : [overflowMark(frame.center(index), frame.edge.top, line.color, 's-ch-clip')]
   ));
   if (held.length < 2) return clipped;
   const path = polyline(held.map((value, index) => point(frame.center(index), frame.y(value))).join(' '), line.color);

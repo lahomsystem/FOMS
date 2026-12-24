@@ -1,11 +1,12 @@
 /** 월별 추이 카드. 매출이 큰 제품군 다섯과 나머지를 작은 차트로 늘어놓는다. */
 
+import { niceAxis } from '../lib/chart';
 import { fill, find, make, setText } from '../lib/dom';
 import { monthKo, num, rich, won } from './format';
 import type { RichPart } from './format';
 import type { Frame } from './frame';
 import type { Family, Model, TrendMode } from './model';
-import { drawMini, niceMax } from './trend-chart';
+import { drawMini } from './trend-chart';
 import type { Point } from './trend-chart';
 
 const TOP_PANELS = 5;
@@ -17,6 +18,9 @@ interface Panel {
   points: Point[];
   max: number;
 }
+
+/** 축의 끝값. 그릴 값이 없으면 1 이다. */
+const axisTop = (max: number): number => niceAxis(max, 1)?.top ?? 1;
 
 function pointsOf(model: Model, families: readonly Family[]): Point[] {
   return model.months.map((month) => {
@@ -94,14 +98,14 @@ function fillPanels(host: HTMLElement, frame: Frame): void {
   const { model, view, tip } = frame;
   const panels = panelsOf(model, view.choices.tr);
   // 함께 쓰는 눈금은 상위 칸으로만 정한다. '나머지'는 여러 제품군의 합이라 같이 재면 다른 칸이 납작해진다.
-  const shared = niceMax(Math.max(1, ...panels.filter((panel) => !panel.rest).map((panel) => panel.max)));
+  const shared = axisTop(Math.max(1, ...panels.filter((panel) => !panel.rest).map((panel) => panel.max)));
   const selected = model.data.selected_months ?? [];
   const now = model.today.slice(0, 7);
   for (const panel of panels) {
     const chart = make('div', 's-pr-tm-chart');
     // 차트 폭을 재야 해서 화면에 붙인 뒤에 그린다.
     host.append(make('div', 's-pr-tm', [panelHead(panel, frame), chart]));
-    const yMax = view.freeScale || panel.rest ? niceMax(panel.max) : shared;
+    const yMax = view.freeScale || panel.rest ? axisTop(panel.max) : shared;
     drawMini(chart, { label: panel.label, points: panel.points, yMax, selected, mode: view.choices.tr, now, tip });
   }
 }

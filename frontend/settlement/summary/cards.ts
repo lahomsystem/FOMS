@@ -1,10 +1,10 @@
 /** 요약 탭의 기간 줄과 미수금 · 정산 현황 · 단계 카드. */
 
 import { fill, find, make, setText, withStyle } from '../lib/dom';
-import { formatCount, formatTick, formatWon, formatWonAsMan, sumOf, toMan } from '../lib/money';
+import { formatCount, formatTick, formatWon, formatWonAsMan, shareOf, sumOf, toMan } from '../lib/money';
 import { daysBetween, fullRangeName, isDay, loadedAtText } from '../shell/period';
 import { drawColumnChart } from './column-chart';
-import { agingColor, deductionTotal, REVENUE_COLOR, shareOf, showEmpty } from './model';
+import { agingColor, deductionTotal, REVENUE_COLOR, showEmpty } from './model';
 import type { DateRange, LabeledAmount, Screen, SettlementStatus, StageAmount } from './model';
 import { amountAndCount, averageOf, meter, onHover, showNote } from './widgets';
 

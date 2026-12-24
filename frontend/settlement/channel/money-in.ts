@@ -1,10 +1,10 @@
 /** 돈이 어디로 들어오는지와, 일별 · 건별 합계가 서로 맞는지. */
 
 import { fill, make } from '../lib/dom';
-import { formatCount } from '../lib/money';
+import { formatCount, isNumber } from '../lib/money';
 import type { Dashboard, Deposit } from './model';
 import { cardHead, emptyBox, note, signed } from './parts';
-import { isNumber, wonText } from './text';
+import { wonText } from './text';
 
 /** 충전금으로 깎은 금액은 통장에 찍히지 않아 계좌 입금과 나눠 적는다. */
 function depositItem(deposit: Deposit): HTMLElement {

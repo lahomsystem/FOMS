@@ -1,14 +1,14 @@
 /** 수수료. 종류마다의 몫을 막대로 견주고, 아래에 한 건씩 적는다. */
 
 import { make, withStyle } from '../lib/dom';
-import { sumOf } from '../lib/money';
+import { isNumber, sumOf } from '../lib/money';
 import { kindColor } from './colors';
 import { ledgerFoot } from './ledger-foot';
 import type { Amount, CommissionShare, Dashboard } from './model';
 import { cardHead, emptyBox, note, signed } from './parts';
 import type { Query } from './query';
 import { ledgerTable } from './table';
-import { isNumber, ratioText, UNKNOWN, wonText } from './text';
+import { ratioText, UNKNOWN, wonText } from './text';
 
 /** 가장 긴 막대의 폭(%). 옆에 적는 금액과 붙지 않게 조금 남긴다. */
 const LONGEST = 92;

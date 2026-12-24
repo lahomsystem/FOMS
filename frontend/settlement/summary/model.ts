@@ -1,7 +1,7 @@
 /** 정산 집계 응답의 꼴과, 요약 · 분석 탭의 카드가 함께 쓰는 것. */
 
 import { find, setHidden } from '../lib/dom';
-import { sumOf } from '../lib/money';
+import { shareOf, sumOf } from '../lib/money';
 import { rangeName } from '../shell/period';
 import type { Period } from '../shell/period';
 import type { Tooltip } from './tooltip';
@@ -147,10 +147,6 @@ export function agingColor(index: number): string {
 }
 
 /** 전체에서 차지하는 비중(%). 전체가 0 이면 0 이다. */
-export function shareOf(value: number, total: number): number {
-  return total > 0 ? (value / total) * 100 : 0;
-}
-
 /** 실제가 예상의 몇 % 인지 적는다. 예상이 없으면 "—" 다. */
 export function rateText(actual: number, expected: number): string {
   return expected > 0 ? `${shareOf(actual, expected).toFixed(1)}%` : '—';

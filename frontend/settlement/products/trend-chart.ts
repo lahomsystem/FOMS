@@ -25,13 +25,6 @@ const PLOT_HEIGHT = HEIGHT - PAD.top - PAD.bottom;
 interface Layout { width: number; slot: number; planWidth: number; realWidth: number }
 
 /** 눈금 끝값을 읽기 좋은 수(1 · 2 · 2.5 · 5 · 10 의 배수)로 올린다. */
-export function niceMax(value: number): number {
-  if (value <= 0) return 1;
-  const unit = 10 ** Math.floor(Math.log10(value));
-  const times = value / unit;
-  return (times <= 1 ? 1 : times <= 2 ? 2 : times <= 2.5 ? 2.5 : times <= 5 ? 5 : 10) * unit;
-}
-
 function layoutOf(host: HTMLElement, chart: Chart): Layout {
   // 숨은 탭에서는 폭이 0 이라 300 으로 그려 두고, 탭이 열릴 때 다시 그린다.
   const width = Math.max(240, host.clientWidth || 300);
