@@ -1,7 +1,15 @@
 /* 출고 '잔금 완료' 배지 · 시공자 이름판 안내(사장님 2026-12-24, 시안 pc-shipment-balance-paid-badge.html 안 2).
    PC 표 · 태블릿 하루치 출고표 · 폰이 같이 쓴다. 색은 준비 배지 · 시공시간 칩과 겹치지 않게 재서 고른 연두색이다. */
-.ship-cust { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ship-cust__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 칸이 넓으면 배지가 이름 옆(긴 이름은 …). 칸이 125px 보다 좁으면 이름이 칸을 다 쓰고 배지가 아랫줄로 내려간다.
+   max-width 의 9999 곱셈은 '125px 보다 좁은가'를 0% / 100% 로 가르는 스위치다. */
+.ship-cust { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 6px; min-width: 0; }
+.ship-cust__n {
+  min-width: 0;
+  max-width: max(calc(100% - 72px * var(--foms-fs, 1)), min(100%, calc((125px * var(--foms-fs, 1) - 100%) * 9999)));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ship-paid {
   flex: 0 0 auto;
   display: inline-flex;

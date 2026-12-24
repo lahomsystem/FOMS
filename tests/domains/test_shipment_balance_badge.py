@@ -118,3 +118,25 @@ def test_이름판_안내_문구와_저장_그림():
     assert "[data-ship-pay]" in js and "아직 잔금 확인이 안 된 주문입니다" in js
     # [저장] 그림은 기사님께도 나간다 — 고객 이름에서 배지 글을 뺀다.
     assert ".badge, .ship-paid" in (ROOT / "static/js/shipment/image-export.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("cell,same_line", [(82, False), (104, False), (197, True)])
+def test_PC_고객_칸이_좁아도_이름이_눌리지_않는다(cell, same_line):
+    """100% 배율이면 고객 칸이 82px 이라 배지가 이름을 15px 로 눌렀다(2026-12-24 스테이징 실측)."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    css = (ROOT / "static/css/contexts/shipment/balance-badge.css").read_text(encoding="utf-8")
+    with sync_api.sync_playwright() as p:
+        if not Path(p.chromium.executable_path).exists():
+            pytest.skip("크롬이 깔려 있지 않다")
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.set_content(f'<style>{css}</style><div style="width:{cell}px;font-size:13px"><div class="ship-cust">'
+                         f'<span class="ship-cust__n">가나다</span>{BADGE}</div></div>')
+        clipped, name_y, badge_y = page.evaluate("""() => {
+            const n = document.querySelector('.ship-cust__n'), b = document.querySelector('.ship-paid');
+            const mid = e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; };
+            return [n.scrollWidth > n.clientWidth, mid(n), mid(b)];
+        }""")
+        browser.close()
+    assert not clipped
+    assert (abs(name_y - badge_y) < 6) is same_line
