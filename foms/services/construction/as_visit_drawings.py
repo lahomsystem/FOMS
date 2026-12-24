@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Iterable
 
 from foms.services.attachment_sort import attachment_sort_key
-from foms.services.files.list_thumb import mid_thumb_url
+from foms.services.files.list_thumb import PDF_TILE_URL, is_pdf_key, mid_thumb_url
 from foms.services.orders import as_drawing
 from models import OrderAttachment
 
@@ -22,6 +22,13 @@ OFFICE_TITLE = "사무실이 올린 AS 도면"
 
 def _view_url(key: str) -> str:
     return f"/api/files/view/{key}"
+
+
+def drawing_pic(key: str, thumbnail_key: str | None = None) -> str:
+    """도면 칸에 넣을 그림 주소 — 작은 그림, 없으면 원본. PDF 는 'PDF' 글자 그림(그대로 넣으면 깨진 그림이 된다)."""
+    if is_pdf_key(key):
+        return PDF_TILE_URL
+    return mid_thumb_url(key) or _view_url(thumbnail_key or key)
 
 
 def office_as_drawings(db: Any, order_ids: Iterable[Any]) -> dict[int, list]:
@@ -43,12 +50,12 @@ def office_as_drawings(db: Any, order_ids: Iterable[Any]) -> dict[int, list]:
 
 
 def as_drawing_items(sd: Any, office_atts: list | None = None) -> list[dict]:
-    """AS 도면 미리보기 목록 ``[{url, thumb, title}]`` — 사무실이 올린 것이 먼저, 그다음 차수 순서."""
+    """AS 도면 미리보기 목록 ``[{url, thumb, title, is_pdf}]`` — 사무실이 올린 것이 먼저, 그다음 차수 순서."""
     items = []
     for att in office_atts or []:
         key = str(att.storage_key)
-        thumb = mid_thumb_url(key) or (_view_url(att.thumbnail_key) if att.thumbnail_key else _view_url(key))
-        items.append({"url": _view_url(key), "thumb": thumb, "title": OFFICE_TITLE})
+        items.append({"url": _view_url(key), "thumb": drawing_pic(key, att.thumbnail_key), "title": OFFICE_TITLE,
+                      "is_pdf": is_pdf_key(key)})
     sd = sd if isinstance(sd, dict) else {}
     for rnd in as_drawing.rounds(sd):
         if rnd.get("status") == as_drawing.STATUS_CANCELLED:
@@ -57,7 +64,7 @@ def as_drawing_items(sd: Any, office_atts: list | None = None) -> list[dict]:
         for f in rnd.get("files") or []:
             key = str((f or {}).get("key") or "").strip() if isinstance(f, dict) else ""
             if key:
-                items.append({"url": _view_url(key), "thumb": mid_thumb_url(key) or _view_url(key), "title": title})
+                items.append({"url": _view_url(key), "thumb": drawing_pic(key), "title": title, "is_pdf": is_pdf_key(key)})
     return items
 
 

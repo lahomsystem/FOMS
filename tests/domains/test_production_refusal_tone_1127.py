@@ -23,6 +23,8 @@ _INSPECT_WHY = "영어 표 열쇠 — 시안 production-inspect-photos.html 의 
 KEEP_FORMAL: dict[tuple[str, str], str] = {
     ("foms/services/production/lang_en/remake.py", "이 장만 다시 만듭니다"):
         "영어 표 열쇠 — 시안 FactoryTablet.dc.html 의 재시공 카드 글 그대로이고 템플릿 home_remake.html 의 T('…') 원문과 같아야 영어 보기가 맞는다(시안 그대로 만들라는 사장님 지시, 2026-12-09)",
+    ("foms/services/production/lang_en/date.py", "방문일이 잡히면 그 날짜로 옮겨집니다"):
+        "영어 표 열쇠 — 시안 2026-12-24-as-request-drawer-flow-mockup.html ④ 의 '날짜 미정' 머리 글 그대로라 화면 원문과 같아야 영어 보기가 맞는다(시안 그대로 만들라는 사장님 지시)",
     **{("foms/services/production/lang_en/board.py", text): _INSPECT_WHY for text in (
         "시공기사의 출고 · 시공 탭에 보입니다",
         "아직 올린 사진이 없습니다.",

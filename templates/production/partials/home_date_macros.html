@@ -158,9 +158,9 @@
 {# 'AS' 줄의 배정된 기사(r.as_workers) — 사장님 2026-12-23 "as 섹션에는 배정 된 기사도 표기 해 줘". 없으면 '미정'. 태블릿 · 폰 · PC 같이 쓴다. #}
 {% macro fph_rvby(r) %}{% if r.home_view == 'asvisit' %}<span class="fph-rvby">{% if r.as_workers %}<i>{{ T('AS 기사') }}</i> <b{{ no_tr() }}>{{ r.as_workers | join(' · ') }}</b>{% else %}<b class="is-none">{{ T('AS 기사 미정') }}</b>{% endif %}</span>{% endif %}{% endmacro %}
 {% macro fph_revisit(r, can=False) %}
-<div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('재시공' if r.home_view == 'remake' else 'AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span>{{ fph_rvby(r) }}<span class="fph-dr__why">{% for w in r.why %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
+<div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('재시공' if r.home_view == 'remake' else 'AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{% if r.as_nodate %}<span class="fph-due is-none" data-foms-home-due><b>{{ T('날짜 미정') }}</b></span>{% else %}{{ fph_due(r, ship=False) }}{% endif %}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span>{{ fph_rvby(r) }}<span class="fph-dr__why">{% for w in r.why %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
 {% endmacro %}
-{# '재시공' 묶음 · 'AS' 묶음(d = 날짜 묶음 한 장의 remake_rows · as_rows) — 제작 완료 뒤, '시공만' 묶음 앞. #}
+{# '재시공' 묶음 · 'AS' 묶음 · 'AS · 날짜 미정' 묶음(d = 날짜 묶음 한 장의 remake_rows · as_rows · as_nodate_rows) — 제작 완료 뒤, '시공만' 묶음 앞. #}
 {% macro fph_revisit_groups(d, can=False) %}
 {%- if d.remake_rows %}
 <h3 class="fph-pane__g is-remake">{{ T('재시공') }} {{ d.remake_rows | length }}</h3>
@@ -169,6 +169,10 @@
 {%- if d.as_rows %}
 <h3 class="fph-pane__g is-asvisit">{{ T('AS') }} {{ d.as_rows | length }}</h3>
 {% for r in d.as_rows %}{{ fph_revisit(r, can) }}{% endfor %}
+{%- endif %}
+{%- if d.as_nodate_rows %}{# AS 도면은 왔고 방문일이 없는 주문(설계서 2026-12-24 5절 — 날짜 장만, 숫자 밖) #}
+<h3 class="fph-pane__g is-asnodate">{{ T('AS · 날짜 미정') }} {{ d.as_nodate_rows | length }} <small>{{ T('방문일이 잡히면 그 날짜로 옮겨집니다') }}</small></h3>
+{% for r in d.as_nodate_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
 {% endmacro %}
 {# 취소 줄(r.home_view 'cancel' — foms/services/production/cancel_rows.py, 사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서

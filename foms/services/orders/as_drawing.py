@@ -22,6 +22,7 @@ import uuid
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.orders.as_cycle_service import AS_COMPLETED, AS_NONE, current_cycle, cycle_status
+from foms.services.orders.as_drawing_drafts import DRAFTS_KEY, draft_send_items, merge_uploads
 from foms.services.orders.drawing_key_safety import as_drawing_keys
 from foms.services.orders.state_axes import read_as_status, read_main_stage
 
@@ -347,22 +348,11 @@ def _require_open(sd: Mapping, allowed: Iterable[str], message: str) -> dict:
     return cur
 
 
-def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str,
-                   note: str = "") -> dict:
-    """이번 차수 시트의 대기함 그림을 차수 파일로 옮긴다(작업중·수정 요청됨·확정 대기에서).
-
-    같은 시트의 옛 판은 그 자리에서 바꾸고, 다른 시트는 남긴다. 옮긴 대기함 항목은 지운다
-    (그 key 는 이제 차수 파일이 쓴다). 원래 최종 도면 키는 건드리지 않는다.
-
-    Returns:
-        ``{"round": 차수, "files": 이번에 보낸 파일, "replaced": 바뀐 시트 id}``.
-    """
-    cur = _require_open(sd, (STATUS_IN_PROGRESS, STATUS_RETURNED, STATUS_TRANSFERRED),
-                        "아직 AS 시트가 없어요. 마법사에서 AS 시트를 먼저 만들어 주세요.")
-    sheet_order = round_sheet_ids(sd, cur["round_id"])
+def _pending_sheet_items(sd: Mapping, sheet_order: list[str], now_iso: str) -> list[dict]:
+    """마법사 대기함에 있는 이번 차수 시트 그림을 보낼 항목으로 바꾼다(시트 순서)."""
     wiz = sd.get("drawing_wizard") if isinstance(sd.get("drawing_wizard"), dict) else {}
     pending = wiz.get("pending") if isinstance(wiz.get("pending"), dict) else {}
-    sent: list[dict] = []
+    items: list[dict] = []
     for sid in sheet_order:
         entry = pending.get(sid)
         if not isinstance(entry, dict) or not str(entry.get("key") or "").strip():
@@ -376,15 +366,35 @@ def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_is
         }
         if entry.get("sig"):
             item["sig"] = entry["sig"]
-        sent.append(item)
+        items.append(item)
+    return items
+
+
+def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str,
+                   note: str = "") -> dict:
+    """이번 차수 시트의 대기함 그림과 올린 파일(``drafts``)을 차수 파일로 옮긴다(작업중·수정 요청됨·확정 대기에서).
+
+    같은 시트의 옛 판은 그 자리에서 바꾸고, 다른 시트는 남긴다. 올린 파일은 이름이 같은 올린 파일만 바꾼다
+    (:func:`foms.services.orders.as_drawing_drafts.merge_uploads`). 옮긴 대기함 항목 · ``drafts`` 는 지운다
+    (그 key 는 이제 차수 파일이 쓴다). 원래 최종 도면 키는 건드리지 않는다.
+
+    Returns:
+        ``{"round": 차수, "files": 이번에 보낸 파일, "replaced": 바뀐 시트 id · 올린 파일 id}``.
+    """
+    cur = _require_open(sd, (STATUS_IN_PROGRESS, STATUS_RETURNED, STATUS_TRANSFERRED),
+                        "아직 AS 시트가 없어요. 마법사에서 AS 시트를 먼저 만들어 주세요.")
+    sheet_order = round_sheet_ids(sd, cur["round_id"])
+    sheets = _pending_sheet_items(sd, sheet_order, now_iso)
+    uploads = draft_send_items(cur, now_iso)
+    sent = sheets + uploads
     if not sent:
         raise ASDrawingError("NOTHING_TO_SEND",
-                             "보낼 AS 도면이 없어요. 마법사에서 [저장]을 먼저 눌러 주세요.", 400)
+                             "보낼 AS 도면이 없어요. 마법사에서 [저장]을 누르거나 도면 파일을 올려 주세요.", 400)
 
     previous = copy.deepcopy(cur.get("files") or [])
     files = [f for f in previous if isinstance(f, dict)]
     replaced: list[str] = []
-    for item in sent:
+    for item in sheets:
         for i, old in enumerate(files):
             if old.get("sheet_id") == item["sheet_id"]:
                 files[i] = item
@@ -392,12 +402,14 @@ def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_is
                 break
         else:
             files.append(item)
-    # 마법사 시트 순서로 줄 세운다(도면 장 번호 = 시트 순서).
+    replaced += merge_uploads(files, uploads)
+    # 마법사 시트 순서로 줄 세운다(도면 장 번호 = 시트 순서). 올린 파일은 그 뒤에 올린 순서로 남는다.
     rank = {sid: i for i, sid in enumerate(sheet_order)}
     files.sort(key=lambda f: rank.get(f.get("sheet_id"), len(rank)))
     cur["files"] = files
-    for item in sent:
-        pending.pop(item["sheet_id"], None)
+    for item in sheets:
+        sd["drawing_wizard"]["pending"].pop(item["sheet_id"], None)
+    cur.pop(DRAFTS_KEY, None)
     cur["status"] = STATUS_TRANSFERRED
     _history_append(cur, {"action": "TRANSFER", "at": now_iso, "by": actor_id, "by_name": actor_name,
                           "note": _clean_text(note, _MAX_NOTE), "files": copy.deepcopy(sent),
@@ -436,7 +448,7 @@ def request_revision(sd: dict, *, actor_id: Optional[int], actor_name: str, now_
 
 def cancel_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str,
                  reason: str = "") -> dict:
-    """한 번도 안 보낸 차수를 그만둔다. AS 시트는 남기고(이후 잠김), AS 접수는 건드리지 않는다."""
+    """한 번도 안 보낸 차수를 그만둔다. AS 시트와 올려 둔 파일은 남기고(이후 잠김), AS 접수는 건드리지 않는다."""
     cur = _require_open(sd, (STATUS_WAITING, STATUS_IN_PROGRESS),
                         "이미 보낸 AS 도면은 그만둘 수 없어요.")
     if any(h.get("action") == "TRANSFER" for h in cur.get("history") or [] if isinstance(h, dict)):

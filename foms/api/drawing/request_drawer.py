@@ -2,7 +2,8 @@
 
 * ``GET /erp/api/drawing-workbench/request-drawer`` — 서랍이 뜬 뒤 한 번 받아 온다. 쿼리 2개(약속 3개 이하).
   응답 ``{success, data: {today, items: [...]}, error}``(줄 꼴은 :mod:`~foms.services.drawing.request_drawer_rows`).
-* ``POST /erp/api/drawing-workbench/request-drawer/dismiss`` — '시공일 지남' 줄의 [확인]. ``{note_ids: [...]}`` 를 누른 사람 서랍에서만 뺀다.
+* ``POST /erp/api/drawing-workbench/request-drawer/dismiss`` — '시공일 지남' 줄 · 도면을 보낸 AS 줄의 [확인]. ``{note_ids: [...]}`` 를 누른 사람 서랍에서만
+  뺀다(AS 는 '끝남' 칩으로 옮긴다). 안 끝난 AS 가 섞여 있으면 409.
 * 스위치 ``FOMS_DRAWING_REQUEST_DRAWER`` 가 꺼지면 없는 길과 같은 404. 로그인 안 됨 401, 도면팀 · 관리자 아니면 403.
 * 템플릿 값 ``drawing_request_drawer_on`` — 서랍 뼈대를 그릴지(조회 없음, 작업실 라우트에 쿼리를 더하지 않는다).
 """
@@ -73,6 +74,9 @@ def api_request_drawer_dismiss():
                    auto_commit=False, action="NOTIFICATION_ARCHIVED", target_type="notification", target_id=min(ids),
                    detail={"bulk": count > 1, "count": count, "via": "request_drawer"})
         db.commit()
+    except request_drawer.UnfinishedASRequest as exc:
+        db.rollback()
+        return _fail(str(exc), 409)
     except Exception:
         db.rollback()
         raise

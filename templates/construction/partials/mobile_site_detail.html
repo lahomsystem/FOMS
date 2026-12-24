@@ -61,14 +61,14 @@
     {%- if _drawings %}
     <a class="fld-detail__drawing" href="{{ _drawings[0].url }}" target="_blank" rel="noopener"
       data-fld-drawing-stage data-fld-index="0" aria-label="도면 크게 보기">
-      <img src="{{ _drawings[0].url }}" alt="{{ _drawings[0].title|default('도면') }}" decoding="async" data-fld-drawing-img>
+      <img src="{{ _drawings[0].thumb if _drawings[0].is_pdf else _drawings[0].url }}" alt="{{ _drawings[0].title|default('도면') }}" decoding="async" data-fld-drawing-img>
       <span class="fld-detail__count" data-fld-drawing-count>1 / {{ _drawings|length }}</span>
     </a>
     {%- if _drawings|length > 1 %}
     <div class="fld-detail__thumbs" role="group" aria-label="도면 고르기">
       {%- for d in _drawings %}
       <button type="button" class="fld-detail__thumb{% if loop.first %} fld-detail__thumb--selected{% endif %}"
-        data-fld-thumb="{{ loop.index0 }}" data-fld-src="{{ d.url }}" data-fld-title="{{ d.title|default('도면') }}"
+        data-fld-thumb="{{ loop.index0 }}" data-fld-src="{{ d.url }}"{% if d.is_pdf %} data-fld-pic="{{ d.thumb }}"{% endif %} data-fld-title="{{ d.title|default('도면') }}"
         aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-label="도면 {{ loop.index }}{% if d.title %} {{ d.title }}{% endif %}">
         <img src="{{ d.thumb or d.url }}" alt="" loading="lazy" decoding="async">
       </button>
@@ -76,7 +76,7 @@
     </div>
     {%- endif %}
     <div data-fld-gallery data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-hidden="true" hidden>
-      {%- for d in _drawings %}
+      {%- for d in _drawings if not d.is_pdf %}{# PDF 는 크게 보기 창이 못 그린다 — 누르면 새 창에서 연다 #}
       <span data-foms-erp-attachment-view-url="{{ d.url }}" data-foms-erp-attachment-download-url="{{ d.url }}" data-foms-erp-attachment-label="{{ d.title|default('도면') }}"></span>
       {%- endfor %}
     </div>
