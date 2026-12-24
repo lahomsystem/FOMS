@@ -352,6 +352,10 @@ var formatPhoneAuto =
     window.formatPhoneAuto ||
     function formatPhoneAuto(value) {
         var digits = String(value || "").replace(/[^0-9]/g, "");
+        // 서울 국번은 두 자리다(서버 format_phone_filter 와 같은 모양). 9자리는 예전처럼 적은 그대로 둔다.
+        if (digits.length === 10 && digits.startsWith("02")) {
+            return "02-" + digits.slice(2, 6) + "-" + digits.slice(6);
+        }
         if (digits.length === 11) {
             return (
                 digits.slice(0, 3) +

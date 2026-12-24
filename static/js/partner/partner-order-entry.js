@@ -59,9 +59,10 @@
     });
   }
 
-  /** 우리 formatPhoneAuto 와 같은 규칙: 11자리 3-4-4, 10자리 3-3-4, 그 밖은 그대로. */
+  /** 우리 formatPhoneAuto 와 같은 규칙: 10자리 02 번호 2-4-4, 11자리 3-4-4, 10자리 3-3-4, 그 밖은 그대로. */
   function formatPhone(value) {
     var d = String(value || '').replace(/[^0-9]/g, '');
+    if (d.length === 10 && d.startsWith('02')) return '02-' + d.slice(2, 6) + '-' + d.slice(6);
     if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
     if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
     return value || '';

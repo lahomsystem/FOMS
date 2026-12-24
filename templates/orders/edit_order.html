@@ -37,14 +37,6 @@
         return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // ERP Order: 전화번호 자동 하이픈 포맷 (수동입력 체크 시 비활성)
-    function formatPhoneAuto(value) {
-        const digits = String(value || '').replace(/[^0-9]/g, '');
-        if (digits.length === 11) return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`;
-        if (digits.length === 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
-        return value || '';
-    }
-
     // 텍스트 영역 높이 자동 조절 함수
     function adjustTextareaHeight(textarea) {
         if (!textarea) return;
