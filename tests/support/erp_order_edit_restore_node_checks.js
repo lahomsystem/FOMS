@@ -99,7 +99,6 @@ function scenarioLookingLeavesNothing() {
         const page = openOrder({ browser, products: !late });
         page.productsArrive();
         assertEq(page.pricing().computed_at === page.pricing().computed_at, false, "단가 묶음의 시각은 읽을 때마다 다르다");
-        assertEq(page.isDirty(), false, `열어 보기만 하면 바뀐 것이 아니다 · ${label}`);
         page.leave();
         assertEq(browser.size, 0, `열어 보기만 하고 나가면 작업본이 없다 · ${label}`);
         assertEq(openOrder({ browser, server: { customer: "다른직원이고친이름" } }).asks(), false, `다시 열어도 안내가 없다 · ${label}`);
@@ -112,10 +111,18 @@ function scenarioEveryEditIsCaught() {
         const browser = new Map();
         const page = openOrder({ browser });
         page.fields[field] = value;
-        assertEq(page.isDirty(), true, `${field} 을 고치면 바뀐 것이다`);
         page.leave();
         assertEq(openOrder({ browser }).asks(), true, `${field} 을 고치다 나갔으면 다시 열 때 묻는다`);
     }
+}
+
+/** 탭 왕복 · PUSH 가 묻는 '바뀜'. 단가 묶음이 붙은 주문은 늘 참이라, 폼을 다시 그리지 않고 PUSH 앞에서 먼저 저장한다. */
+function scenarioOtherScreensStillSeeLahomOrdersAsChanged() {
+    assertEq(openOrder({ browser: new Map() }).isDirty(), true, "단가 묶음이 붙은 주문은 열어 보기만 해도 '바뀜'이다");
+    const plain = openOrder({ browser: new Map(), products: false });
+    assertEq(plain.isDirty(), false, "단가 묶음이 없는 주문은 열어 보기만 하면 '바뀜'이 아니다");
+    plain.fields.customer = "고친이름";
+    assertEq(plain.isDirty(), true, "단가 묶음이 없는 주문은 고치면 '바뀜'이다");
 }
 
 function scenarioResumeSavesWithTheVersionItWasWrittenOn() {
@@ -147,6 +154,7 @@ function scenarioSameAsServerIsDropped() {
 
 scenarioLookingLeavesNothing();
 scenarioEveryEditIsCaught();
+scenarioOtherScreensStillSeeLahomOrdersAsChanged();
 scenarioResumeSavesWithTheVersionItWasWrittenOn();
 scenarioOldLeftovers();
 scenarioSameAsServerIsDropped();

@@ -132,6 +132,12 @@
     }));
   }
 
+  /** 단가 묶음이 붙은 품목이 있나 — 제품 이름이 계산기 제품 목록과 같은 라홈 주문. */
+  function hasItemPricing(payload) {
+    var items = ((payload && payload.structured_data) || {}).items;
+    return Array.isArray(items) && items.some(function (item) { return !!(item && item.pricing); });
+  }
+
   /** edit: 서버 로드 직후 폼 상태를 baseline으로 고정. */
   function captureEditBaseline() {
     if (!isEditMode()) {
@@ -747,9 +753,7 @@
    * 고친 내용이 되돌아가므로 버린다.
    */
   function isOldFalseEditSnap(snap) {
-    if (snap.format === EDIT_SNAP_FORMAT) return false;
-    var items = (snap.payload.structured_data || {}).items;
-    return Array.isArray(items) && items.some(function (item) { return !!(item && item.pricing); });
+    return snap.format !== EDIT_SNAP_FORMAT && hasItemPricing(snap.payload);
   }
 
   /** 편집 모드: baseline과 다른 미저장 작업본만 복원 배너 제시. */
@@ -832,12 +836,14 @@
 
   /** 탭 복귀 시 서버 재조회로 DOM을 덮어써도 되는지 판단하기 위한 dirty 신호.
    *  미저장 편집이 있으면 true → 호출측이 재조회를 스킵해 입력을 보존한다.
-   *  데이터 보존 우선: 불확실하면 dirty로 본다(false negative=유실이 최악). */
+   *  데이터 보존 우선: 불확실하면 dirty로 본다(false negative=유실이 최악).
+   *  단가 묶음이 붙은 주문은 열어 보기만 해도 true 다. 그래야 탭을 오갈 때 폼을 다시 그리지 않아 펼쳐 둔
+   *  제품과 쓰던 할인 줄이 남고, PUSH 가 먼저 저장해서 다른 직원이 고쳤는지 서버가 본다. */
   function isDirty() {
     try {
       var payload = collectPayload();
       if (isEditMode()) {
-        return isEditPayloadDirty(payload);
+        return isEditPayloadDirty(payload) || (!!_editBaselineJson && hasItemPricing(payload));
       }
       if (isAddDraftMode()) {
         // 서버로 아직 flush 안 된 변경이 있으면 dirty(null 비교도 dirty로 안전측).
