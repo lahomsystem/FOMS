@@ -27,6 +27,14 @@ UNKNOWN = "예전에 저장하지 못한 내용 {}건은 누가 적었는지 알
 OLD = "하루가 지난 내용 1건은 저장하지 않았습니다. 시험손님가 님 주문을 확인해 주세요."
 KEPT = "서버에 저장하지 못해 이 기기에 보관했습니다. 잠시 뒤 다시 저장합니다."
 NOT_KEPT = "저장되지 않았습니다. 잠시 뒤 다시 저장합니다."
+# 진짜 화면의 차례. 배지를 맡은 foms-write.js 가 큐보다 먼저 돈다.
+APP_ORDER = "".join(f"<script defer src='/{name}'></script>"
+                    for name in ("foms-write.js", "sync.js", "offline-queue.js"))
+WATCH_BADGE = """window.badges = [];
+  setInterval(() => {
+    const el = document.querySelector('[data-foms-sync-badge]'), text = el ? el.textContent : '';
+    if (text !== (badges.at(-1) || '')) badges.push(text);
+  }, 20)"""
 
 
 def _draft(words: str, hours: float = 1, match: str | None = "t1", **more: object) -> dict:
@@ -216,3 +224,93 @@ def test_wizard_works_without_the_device_scripts(ctx, site, missing) -> None:
     assert site.drafts == {}
     page.close()
     assert site.drafts == {}
+
+
+def _open_with_badge(ctx, site, page=None):
+    """머리에 배지가 있는 화면을 진짜 차례대로 연다. 배지에 떴던 글은 window.badges 에 모인다."""
+    site.scripts = APP_ORDER
+    site.pages["/page"] = "<span data-foms-sync-badge hidden></span>"
+    page = page or ctx.new_page()
+    page.add_init_script(WATCH_BADGE)
+    page.goto(site.url + "/page")
+    return page
+
+
+def _leave_while_saving(ctx, site):
+    """적자마자 다른 화면으로 넘어간다. 떠나며 보낸 저장의 답은 3초 뒤에 온다."""
+    page = open_page(ctx, site, "/wizard")
+    type_words(page, "하나")
+    site.slow = 3
+    page.fill("#f", "하나 둘")
+    return _open_with_badge(ctx, site, page)
+
+
+def test_badge_never_shows_when_the_save_sent_on_leaving_arrives(ctx, site) -> None:
+    page = _leave_while_saving(ctx, site)
+    page.wait_for_timeout(300)
+    for target, event in [("window", "online"), ("document", "visibilitychange")]:
+        page.evaluate(f"{target}.dispatchEvent(new Event('{event}'))")
+    page.wait_for_function("window.looked === true")
+    page.wait_for_timeout(500)
+    assert (site.notes(), left(page), page.evaluate("badges")) == ("하나 둘", [], [])
+
+
+def test_badge_shows_when_the_save_could_not_be_sent(ctx, site) -> None:
+    site.answers["/save/1"] = 503
+    page = _open_with_badge(ctx, site)
+    page.wait_for_function("window.looked === true")
+    left(page, [rec("1", 1, subject="7")])
+    page.reload()
+    page.wait_for_function("badges.length > 0")
+    page.wait_for_timeout(500)
+    assert page.evaluate("badges") == ["전송 실패"]
+
+
+@pytest.mark.parametrize("reason", ["offline", "no queue"])
+def test_badge_shows_at_once_when_nothing_can_be_sent(ctx, site, reason) -> None:
+    page = _open_with_badge(ctx, site)
+    page.wait_for_function("window.looked === true")
+    left(page, [rec("1", 1, subject="7")])
+    if reason == "offline":
+        page.add_init_script("Object.defineProperty(navigator, 'onLine', { get: () => false })")
+    else:
+        site.missing = ("offline-queue.js",)
+    page.reload()
+    page.wait_for_timeout(700)
+    assert (page.evaluate("badges"), site.seen) == (["대기 1건"], [])
+
+
+def test_badge_shows_when_the_connection_drops(ctx, site) -> None:
+    page = _open_with_badge(ctx, site)
+    page.wait_for_function("window.looked === true")
+    left(page, [rec("1", 1, subject="7")])
+    ctx.set_offline(True)
+    page.wait_for_timeout(300)
+    assert page.evaluate("badges") == ["대기 1건"]
+
+
+@pytest.mark.parametrize("missing, told", [((), "기기에 보관됨"), (("draft-device.js",), "저장 안 됨")])
+def test_words_typed_while_offline_are_sent_once_when_connected(ctx, site, missing, told) -> None:
+    """기기 사본을 맡은 파일이 없어도 저장 안 된 것을 알리고, 다시 이어지면 한 번만 보낸다."""
+    site.missing = missing
+    page = open_page(ctx, site, "/wizard")
+    type_words(page, "하나")
+    ctx.set_offline(True)
+    type_words(page, "하나 둘")
+    assert status_of(page) == told
+    ctx.set_offline(False)
+    page.wait_for_timeout(700)
+    assert (site.notes(), status_of(page), len(site.seen)) == ("하나 둘", "✓ 자동저장됨", 2)
+
+
+@pytest.mark.parametrize("missing", [(), ("draft-device.js",)])
+def test_words_the_server_could_not_take_are_sent_when_looked_at_again(ctx, site, missing) -> None:
+    site.missing = missing
+    page = open_page(ctx, site, "/wizard")
+    site.answers[DRAFT_API] = 503
+    type_words(page, "하나")
+    assert status_of(page) == "저장 안 됨"
+    site.answers.clear()
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(500)
+    assert (site.notes(), len(site.seen)) == ("하나", 2)

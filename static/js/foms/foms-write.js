@@ -192,6 +192,12 @@
     window.fomsSyncPendingCount().then(paint);
   }
 
+  // 떠나온 화면이 보낸 저장은 답이 올 때까지 기기에도 남아 있다. 큐(offline-queue.js)가 있으면 큐가 보내 본 뒤
+  // 알려 줄 때 세고, 보낼 수 없으면(끊김 · 큐 없음) 바로 센다.
+  function refreshUnlessSending() {
+    if (navigator.onLine === false || !window.__FOMS_OFFLINE_QUEUE_BOUND) refresh();
+  }
+
   function onSyncChanged(ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.failed) {
@@ -206,11 +212,12 @@
   window.__FOMS_WRITE_BOUND = true;
 
   window.addEventListener('foms:sync-changed', onSyncChanged);
-  window.addEventListener('online', refresh);
+  window.addEventListener('online', refreshUnlessSending);
+  window.addEventListener('offline', refresh);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) refresh();
+    if (!document.hidden) refreshUnlessSending();
   });
-  document.addEventListener('DOMContentLoaded', refresh);
-  // deferred 로드가 DOMContentLoaded 이후에 실행될 수 있어 즉시 1회 동기화.
-  if (document.readyState !== 'loading') refresh();
+  document.addEventListener('DOMContentLoaded', refreshUnlessSending);
+  // DOMContentLoaded 가 지난 뒤에 실행되면 바로 한 번 맞춘다.
+  if (document.readyState === 'complete') refreshUnlessSending();
 })();
