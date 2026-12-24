@@ -99,7 +99,7 @@
     return got[1];
   }
 
-  async function open(oid, head) {
+  async function open(oid, head, day) {
     var root = modal();
     if (!root) { return; }
     bindModal(root);
@@ -113,6 +113,7 @@
     got.data.sheets.forEach(function (sh) { var w = T('{n}공장', { n: sh.factory || 1 }); if (facs.indexOf(w) < 0) { facs.push(w); } });
     root.querySelector('[data-mat-head]').textContent = (head || ('#' + oid)) + ' · ' + facs.join(' · ');
     root.classList.toggle('is-ro', !c.write);
+    c.cur = firstOf(got.data, day);
     load(c, got.data);
     M.picker.close(c);
     root.hidden = false;
@@ -133,11 +134,21 @@
     ctx = null;
   }
 
+  function dayOf(data, day) { return (day && data.days && data.days[day]) || null; }
+  /* 날짜 줄에서 열면 그 날 도면부터 — 아직 안 넣은 장이 있으면 그 장, 다 넣었으면 첫 장 */
+  function firstOf(data, day) {
+    var d = dayOf(data, day), sheets = data.sheets || [];
+    if (!d) { return 0; }
+    var mine = sheets.filter(function (sh) { return d.keys.indexOf(sh.key) >= 0; });
+    var pick = mine.filter(function (sh) { return sh.state === 'EMPTY'; })[0] || mine[0];
+    return Math.max(0, sheets.indexOf(pick));
+  }
   /* 카드 칸 글 — 서버가 준 summary(카드 칸 계산과 같은 값)를 그대로 쓴다 */
   function paintCells(oid, data) {
-    var done = data.done || 0, total = data.total || 0, ok = done >= total;
-    var text = ok ? (data.summary || T('다 넣음')) : (done ? T('도면 {k}/{n} 넣음', { k: done, n: total }) : T('미입력 · 도면 0/{n}', { n: total }));
     document.querySelectorAll('[data-foms-mat="' + oid + '"]').forEach(function (cell) {
+      var v = dayOf(data, cell.getAttribute('data-foms-mat-day')) || data; // 날짜 줄 칸은 그 날 몫(서버가 날마다 준 값)
+      var done = v.done || 0, total = v.total || 0, ok = done >= total;
+      var text = ok ? (v.summary || T('다 넣음')) : (done ? T('도면 {k}/{n} 넣음', { k: done, n: total }) : T('미입력 · 도면 0/{n}', { n: total }));
       cell.classList.toggle('is-ok', ok);
       var small = cell.querySelector('small');
       if (small) { small.textContent = text; }
@@ -205,7 +216,7 @@
     var oid = cell.getAttribute('data-foms-mat');
     var head = cell.getAttribute('data-foms-mat-head');
     if (head) { heads[oid] = head; }
-    open(oid, heads[oid]);
+    open(oid, head || heads[oid], cell.getAttribute('data-foms-mat-day'));
   }
 
   document.querySelectorAll('[data-foms-mat-head]').forEach(function (cell) { heads[cell.getAttribute('data-foms-mat')] = cell.getAttribute('data-foms-mat-head'); });

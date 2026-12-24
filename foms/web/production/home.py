@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import datetime
 import re
 import time
 
@@ -456,12 +457,16 @@ def erp_production_sheet_page(order_id: int):
     order = _home_order_or_404(db, order_id, user)
     flags = production_screen_flags(user, request)
     lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 태블릿 · PC 같다 · 답 257)
-    sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang)  # 도면 장마다 펜 기록(켬만 +1)
+    sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang, day=request.args.get('day'))  # 도면 장마다 펜 기록(켬만 +1)
     # PC 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n · 외 n · 상차/희망일 표, 설계서 §6-3 규칙 1 · 사장님 2026-11-25
     # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만
     # '시공 미정' 대신 '희망 12/3'(사장님 2026-12-01 답 113, 날짜 줄과 같은 글 · 쿼리 0) — 머리 · 주소 칸 작은 글(2026-12-02 답 200).
     today = get_today_kst()
     ship = {**ship_fields(order, today), **sheet['as_day_fields']}  # AS 주문은 첫 화면 AS 줄과 같은 날(12-22)
+    picked = sheet['day_pick']  # 나눔 주문에서 고른 시공일(?day=) — PC 머리 날도 그 날로(2026-12-24)
+    if picked:
+        only = datetime.date.fromisoformat(picked.day)
+        ship.update(ship_due=only, build_day=only, date_group={'day': picked.day})
     due = (pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
                    **ship}, today) if flags['pc_view'] else None)
     wish = wish_text(ship['ship_mark'], lang=lang)
