@@ -25,8 +25,8 @@ from alembic.script import ScriptDirectory
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateIndex
 
-from foms.services.settlement_channel import _case_scope, _commission_scope
 from models import NaverSettleCase, NaverSettleCommission
+from tests.support.settlement_paths import _case_scope, _commission_scope
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _MIGRATION_PATH = _REPO_ROOT / "migrations" / "versions" / "naversettle_02_expect_axis_index.py"

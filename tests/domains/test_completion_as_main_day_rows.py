@@ -8,13 +8,11 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-JS = ROOT / "static/js/cs"
-SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-day-rows.js", "completion-desk.js", "completion-viewer.js", "completion-remake.js", "completion-feed.js"]
+from tests.support.completion_paths import main_done, script_body, script_tags
+
 URL = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/>"
 
 
@@ -61,7 +59,7 @@ def _html(view: str) -> str:
 <div class="foms-cmp-phone"><div data-cmp-tabs><button data-tab="today"><span class="foms-cmp-tab__num"></span></button>
 <button data-tab="done"><span class="foms-cmp-tab__num"></span></button><button data-tab="as"><span class="foms-cmp-tab__num"></span></button></div>
 <section data-cmp-ring></section><div id="erp-completion-list"></div><button data-cmp-more hidden></button></div>
-</div>""" + "".join(f'<script src="/static/js/cs/{n}"></script>' for n in SCRIPTS) + "</body></html>"
+</div>""" + script_tags() + "</body></html>"
 
 
 def _open(sync_api, view: str):
@@ -72,9 +70,9 @@ def _open(sync_api, view: str):
         url = route.request.url
         if "/api/orders/completion" in url:
             return route.fulfill(status=200, content_type="application/json", body=payload)
-        if "/static/js/cs/" in url:
-            name = url.split("/static/js/cs/", 1)[1].split("?")[0]
-            return route.fulfill(status=200, content_type="application/javascript", body=(JS / name).read_bytes())
+        script = script_body(url)
+        if script is not None:
+            return route.fulfill(status=200, content_type="application/javascript", body=script)
         return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
 
     p = sync_api.sync_playwright().start()
@@ -171,6 +169,4 @@ def test_boss_phone_done_shows_main_day_row_with_badge() -> None:
     ({"main_installers": ["가짜본기사"]}, "COMPLETED", "", False),
 ])
 def test_server_marks_main_done_without_attempt_record(shipment, stage, day, expected) -> None:
-    from foms.services.cs.completion_feed import main_done
-
     assert main_done({"shipment": shipment, "workflow": {"stage": stage}}, day) is expected

@@ -1,0 +1,165 @@
+"""정산 구역 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표."""
+from __future__ import annotations
+
+from types import ModuleType
+from typing import Any
+
+from tests.support.area_paths import AreaPaths
+
+_ACCESS = "foms.services.settlement_channel_access"
+_AGGREGATION = "foms.services.settlement_aggregation"
+_CHANNEL = "foms.services.settlement_channel"
+_CHANNEL_API = "foms.api.cs.settlement_channel"
+_DEDUCTIONS = "foms.services.settlement_deductions"
+_DEDUCTION_SERVICE = "foms.services.settlement_deduction_service"
+_EXPORT = "foms.services.settlement_channel_export"
+_PRODUCTS = "foms.services.settlement_products"
+_PRODUCT_RULES = "foms.services.settlement_product_rules"
+_ROWS = "foms.services.settlement_rows"
+_SOURCE = "foms.services.settlement_source"
+
+_CODE = {
+    # 정산 요약
+    "AGING_BUCKETS": (f"{_AGGREGATION}:AGING_BUCKETS", ""),
+    "BRAND_GENERAL": (f"{_AGGREGATION}:BRAND_GENERAL", ""),
+    "BRAND_LAHOM": (f"{_AGGREGATION}:BRAND_LAHOM", ""),
+    "MAX_RANGE_DAYS": (f"{_AGGREGATION}:MAX_RANGE_DAYS", ""),
+    "aggregate_settlement": (f"{_AGGREGATION}:aggregate_settlement", ""),
+    "aging_bucket": (f"{_AGGREGATION}:aging_bucket", ""),
+    "brand_channel_of": (f"{_AGGREGATION}:brand_channel_of", ""),
+    "completion_day_key": (f"{_AGGREGATION}:completion_day_key", ""),
+    "completion_month_key": (f"{_AGGREGATION}:completion_month_key", ""),
+    "parse_day_range": (f"{_AGGREGATION}:parse_day_range", ""),
+    "week_key": (f"{_AGGREGATION}:week_key", ""),
+    # 정산 실무 목록
+    "NAVER_SETTLE_PENDING": (f"{_ROWS}:NAVER_SETTLE_PENDING", ""),
+    "NAVER_SETTLE_SETTLED": (f"{_ROWS}:NAVER_SETTLE_SETTLED", ""),
+    "NAVER_SETTLE_UNMATCHED": (f"{_ROWS}:NAVER_SETTLE_UNMATCHED", ""),
+    "PER_PAGE": (f"{_ROWS}:PER_PAGE", ""),
+    "_load_rows": (f"{_ROWS}:_load_rows", ""),
+    "_naver_settle_map": (f"{_ROWS}:_naver_settle_map", ""),
+    "list_settlement_rows": (f"{_ROWS}:list_settlement_rows", ""),
+    # 정산에 쓰는 주문 값 읽기
+    "ARRAY_ITEMS": (f"{_SOURCE}:ARRAY_ITEMS", ""),
+    "SETTLEMENT_SD_SPEC": (f"{_SOURCE}:SETTLEMENT_SD_SPEC", ""),
+    "_project": (f"{_SOURCE}:_project", ""),
+    "fetch_settlement_rows": (f"{_SOURCE}:fetch_settlement_rows", ""),
+    "project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "settlement_rows_statement": (f"{_SOURCE}:settlement_rows_statement", ""),
+    "supports_sql_projection": (f"{_SOURCE}:supports_sql_projection", ""),
+    # 제품별 정산
+    "PRODUCTS_SD_SPEC": (f"{_PRODUCTS}:PRODUCTS_SD_SPEC", ""),
+    "_order_lines": (f"{_PRODUCTS}:_order_lines", ""),
+    "aggregate_products": (f"{_PRODUCTS}:aggregate_products", ""),
+    "allocate": (f"{_PRODUCTS}:allocate", ""),
+    "FAMILY_CODES": (f"{_PRODUCT_RULES}:FAMILY_CODES", ""),
+    "SERIES_CODES": (f"{_PRODUCT_RULES}:SERIES_CODES", ""),
+    "family": (f"{_PRODUCT_RULES}:family", ""),
+    "series": (f"{_PRODUCT_RULES}:series", ""),
+    # 공제
+    "CHARGE_USER_NOT_FOUND_MSG": (f"{_DEDUCTION_SERVICE}:CHARGE_USER_NOT_FOUND_MSG", ""),
+    "issue_deduction": (f"{_DEDUCTION_SERVICE}:issue_deduction", ""),
+    "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
+    "void_deduction": (f"{_DEDUCTION_SERVICE}:void_deduction", ""),
+    "has_valid_deduction": (f"{_DEDUCTIONS}:has_valid_deduction", ""),
+    "is_valid_deduction": (f"{_DEDUCTIONS}:is_valid_deduction", ""),
+    "valid_deductions": (f"{_DEDUCTIONS}:valid_deductions", ""),
+    # 채널 정산 볼 권한
+    "ACCOUNTING_TEAM": (f"{_ACCESS}:ACCOUNTING_TEAM", ""),
+    "SETTLEMENT_CHANNEL_POLICY_ID": (f"{_ACCESS}:SETTLEMENT_CHANNEL_POLICY_ID", ""),
+    "SETTLEMENT_CHANNEL_SYNC_POLICY_ID": (f"{_ACCESS}:SETTLEMENT_CHANNEL_SYNC_POLICY_ID", ""),
+    "can_view_channel_settlement": (f"{_ACCESS}:can_view_channel_settlement", ""),
+    # 채널 정산
+    "settlement_channel": (_CHANNEL, ""),
+    "CHANNEL_MAX_RANGE_DAYS": (f"{_CHANNEL}:MAX_RANGE_DAYS", ""),
+    "LEDGER_BASIS_COLUMN": (f"{_CHANNEL}:_BASIS_COLUMN", ""),
+    "STALE_AFTER_HOURS": (f"{_CHANNEL}:STALE_AFTER_HOURS", ""),
+    "STRIP_TAB_KEY": (f"{_CHANNEL}:STRIP_TAB_KEY", ""),
+    "_LEDGER_AMOUNT_LABELS": (f"{_CHANNEL}:_LEDGER_AMOUNT_LABELS", ""),
+    "_LEDGER_SPEC": (f"{_CHANNEL}:_LEDGER_SPEC", ""),
+    "_axis_gap_counts": (f"{_CHANNEL}:_axis_gap_counts", ""),
+    "_case_scope": (f"{_CHANNEL}:_case_scope", ""),
+    "_commission_scope": (f"{_CHANNEL}:_commission_scope", ""),
+    "_ledger_filters": (f"{_CHANNEL}:_ledger_filters", ""),
+    "_previous_range": (f"{_CHANNEL}:_previous_range", ""),
+    "build_channel_dashboard": (f"{_CHANNEL}:build_channel_dashboard", ""),
+    "build_channel_strip": (f"{_CHANNEL}:build_channel_strip", ""),
+    "mask_account_no": (f"{_CHANNEL}:mask_account_no", ""),
+    # 채널 정산 API
+    "settlement_channel_api": (_CHANNEL_API, ""),
+    "SYNC_UNAVAILABLE_MESSAGE": (f"{_CHANNEL_API}:SYNC_UNAVAILABLE_MESSAGE", ""),
+    "_STATE_DUPLICATE": (f"{_CHANNEL_API}:_STATE_DUPLICATE", ""),
+    "_STATE_QUEUED": (f"{_CHANNEL_API}:_STATE_QUEUED", ""),
+    "_STATE_UNAVAILABLE": (f"{_CHANNEL_API}:_STATE_UNAVAILABLE", ""),
+    "_SYNC_AUDIT_SUFFIX": (f"{_CHANNEL_API}:_SYNC_AUDIT_SUFFIX", ""),
+    # 채널 정산 내보내기
+    "settlement_channel_export": (_EXPORT, ""),
+    "ALL_EXPORT_KINDS": (f"{_EXPORT}:ALL_EXPORT_KINDS", ""),
+    "CSV_COLUMNS": (f"{_EXPORT}:CSV_COLUMNS", ""),
+    "CSV_KINDS": (f"{_EXPORT}:CSV_KINDS", ""),
+    "EXPORT_KINDS": (f"{_EXPORT}:EXPORT_KINDS", ""),
+    "FILTER_FIELDS": (f"{_EXPORT}:FILTER_FIELDS", ""),
+    "SHEET_COLUMNS": (f"{_EXPORT}:SHEET_COLUMNS", ""),
+    "SHEET_KINDS": (f"{_EXPORT}:SHEET_KINDS", ""),
+    "_AXIS_FALLBACK": (f"{_EXPORT}:_AXIS_FALLBACK", ""),
+    "_BASIS_AWARE": (f"{_EXPORT}:_BASIS_AWARE", ""),
+    "_BASIS_COLUMN": (f"{_EXPORT}:_BASIS_COLUMN", ""),
+    "_ENUM_MAPS": (f"{_EXPORT}:_ENUM_MAPS", ""),
+    "_FILENAME_SLUG": (f"{_EXPORT}:_FILENAME_SLUG", ""),
+    "_MODELS": (f"{_EXPORT}:_MODELS", ""),
+    "_axis_expr": (f"{_EXPORT}:_axis_expr", ""),
+    "build_export_rows": (f"{_EXPORT}:build_export_rows", ""),
+    "csv_filename": (f"{_EXPORT}:csv_filename", ""),
+    "effective_basis": (f"{_EXPORT}:effective_basis", ""),
+    "export_filename": (f"{_EXPORT}:export_filename", ""),
+    "iter_csv_lines": (f"{_EXPORT}:iter_csv_lines", ""),
+    "iter_settlement_csv": (f"{_EXPORT}:iter_settlement_csv", ""),
+    "normalize_kind": (f"{_EXPORT}:normalize_kind", ""),
+}
+
+_PATCHES = {
+    # 요약과 실무 목록이 저마다 가져다 쓰므로 두 자리를 따로 바꾼다.
+    "aggregation.fetch_settlement_rows": (f"{_AGGREGATION}:fetch_settlement_rows", ""),
+    "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows", ""),
+    "project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
+    "_enqueue": (f"{_CHANNEL_API}:_enqueue", ""),
+}
+
+_FILES = {
+    # templates 아래 경로
+    "PAGE_TEMPLATE": ("cs/settlement_dashboard.html", ""),
+    "SHELL_TEMPLATE": ("cs/partials/settlement_dashboard_body.html", ""),
+    "CHANNEL_TEMPLATE": ("cs/partials/settlement_channel_body.html", ""),
+    "OPERATIONS_TEMPLATE": ("cs/partials/settlement_operations_body.html", ""),
+    "PRODUCTS_TEMPLATE": ("cs/partials/settlement_products_body.html", ""),
+    # static 아래 경로. 여러 개면 화면에 싣는 차례대로 적는다.
+    "SUMMARY_CSS": ("css/settlement/settlement-dashboard.css", ""),
+    "SUMMARY_JS": ("js/settlement/dashboard.js", ""),
+    "CHANNEL_CSS": ("css/settlement/settlement-channel.css", ""),
+    "CHANNEL_JS": ("js/settlement/channel.js", ""),
+    "OPERATIONS_CSS": ("css/settlement/settlement-operations.css", ""),
+    "OPERATIONS_JS": ("js/settlement/operations.js", ""),
+    "PRODUCTS_CSS": ("css/settlement/settlement-products.css", ""),
+    "PRODUCTS_JS": (
+        (
+            "js/settlement/products-core.js",
+            "js/settlement/products-cards.js",
+            "js/settlement/products-charts.js",
+            "js/settlement/products-quality.js",
+            "js/settlement/products.js",
+        ),
+        (),
+    ),
+}
+
+_TABLE = AreaPaths("settlement", _CODE, _PATCHES, _FILES)
+
+
+def __getattr__(name: str) -> Any:
+    return _TABLE.get(name)
+
+
+def patch_target(name: str) -> tuple[ModuleType, str]:
+    """바꿔치기할 (모듈, 속성 이름)을 준다."""
+    return _TABLE.patch_target(name)

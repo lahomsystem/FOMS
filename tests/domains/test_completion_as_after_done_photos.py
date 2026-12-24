@@ -14,9 +14,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.completion_paths import script_body, script_tags
+
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/cs"
-SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-day-rows.js", "completion-desk.js", "completion-viewer.js", "completion-remake.js", "completion-feed.js"]
 
 
 def test_feed_counts_finished_construction_before_as_as_done() -> None:
@@ -54,7 +55,7 @@ _HTML = """<!doctype html><html><head><meta charset="utf-8"></head><body>
 <div class="foms-cmp-desk"><div data-cmp-desk-days></div><input type="search" data-cmp-search>
 <section data-cmp-queue></section><section data-cmp-detail></section><section data-cmp-asbox></section></div>
 <div class="foms-cmp-phone"><div data-cmp-tabs></div><section data-cmp-ring></section><div id="erp-completion-list"></div><button data-cmp-more hidden></button></div>
-</div>""" + "".join(f'<script src="/static/js/cs/{n}"></script>' for n in SCRIPTS) + "</body></html>"
+</div>""" + script_tags() + "</body></html>"
 
 
 def test_as_after_done_shows_construction_photos_in_real_browser() -> None:
@@ -65,9 +66,9 @@ def test_as_after_done_shows_construction_photos_in_real_browser() -> None:
         url = route.request.url
         if "/api/orders/completion" in url:
             return route.fulfill(status=200, content_type="application/json", body=payload)
-        if "/static/js/cs/" in url:
-            name = url.split("/static/js/cs/", 1)[1].split("?")[0]
-            return route.fulfill(status=200, content_type="application/javascript", body=(JS / name).read_bytes())
+        script = script_body(url)
+        if script is not None:
+            return route.fulfill(status=200, content_type="application/javascript", body=script)
         return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=_HTML)
 
     with sync_api.sync_playwright() as p:

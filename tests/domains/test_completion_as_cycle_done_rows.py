@@ -12,10 +12,10 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.cs import completion_as_visits as av
 from models import Order
 from tests.domains.test_as_assignees import _complete
 from tests.domains.test_as_cancel import _login, _order, _register
+from tests.support.completion_paths import load_as_visits
 
 TODAY = datetime.date(2026, 12, 16)
 ADMIN = SimpleNamespace(as_installer=True, name="관리자", username="cd_admin")
@@ -47,7 +47,7 @@ def add_cycle_order(session, name, *, log=(), status="AS_RECEIVED", only_open=Fa
 
 
 def _rows(order, user=ADMIN):
-    return [r for r in av.load_as_visits(db_session, user, today=TODAY, period="recent") if r["order_id"] == order.id]
+    return [r for r in load_as_visits(db_session, user, today=TODAY, period="recent") if r["order_id"] == order.id]
 
 
 def test_day_line_stays_after_next_as_and_names_that_installer(app) -> None:

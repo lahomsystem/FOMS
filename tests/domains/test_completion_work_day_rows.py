@@ -9,14 +9,13 @@ from __future__ import annotations
 
 import datetime
 import json
-from pathlib import Path
 
 import pytest
 from sqlalchemy import text
 from werkzeug.security import generate_password_hash
 
-ROOT = Path(__file__).resolve().parents[2]
-JS = ROOT / "static/js/cs"
+from tests.support.completion_paths import load_as_visits, load_work_days, script_body, script_tags
+
 TODAY = datetime.date(2026, 12, 16)
 UID_A = "11111111-1111-4111-8111-111111111111"
 UID_B = "22222222-2222-4222-8222-222222222222"
@@ -104,10 +103,9 @@ def _seed(db_session):
 
 def test_work_days_partial_and_fail_rows_with_that_day_photos(app, visit_history) -> None:
     from db import db_session
-    from foms.services.cs import completion_work_days as wd
     with app.app_context():
         order, ids = _seed(db_session)
-        rows = [r for r in wd.load_work_days(db_session, _scope(db_session), today=TODAY, period="recent") if r["order_id"] == order.id]
+        rows = [r for r in load_work_days(db_session, _scope(db_session), today=TODAY, period="recent") if r["order_id"] == order.id]
         by_day = {r["visit_date"]: r for r in rows}
         assert sorted(by_day) == ["2026-12-08", "2026-12-09"]
         part, fail = by_day["2026-12-09"], by_day["2026-12-08"]
@@ -121,7 +119,6 @@ def test_work_days_partial_and_fail_rows_with_that_day_photos(app, visit_history
 def test_fail_without_started_visit_uses_that_day_unsealed_photos(app) -> None:
     """[시공 시작] 없이 못 한 날: 봉인 줄이 없으니 그날(KST) 올린, 다른 방문에 안 묶인 시공 사진으로 대신한다."""
     from db import db_session
-    from foms.services.cs import completion_work_days as wd
     from models import Order
     with app.app_context():
         order = Order(received_date="2026-11-20", customer_name="바로불가집", phone="010-0000-0001", address="가짜시", product="붙박이",
@@ -133,7 +130,7 @@ def test_fail_without_started_visit_uses_that_day_unsealed_photos(app) -> None:
         same_day = _att(db_session, order.id, "same", created=datetime.datetime(2026, 12, 10, 16, 0))  # KST 12-11 01:00
         _att(db_session, order.id, "other", created=datetime.datetime(2026, 12, 9, 3, 0))
         db_session.commit()
-        rows = [r for r in wd.load_work_days(db_session, _scope(db_session), today=TODAY, period="recent") if r["order_id"] == order.id]
+        rows = [r for r in load_work_days(db_session, _scope(db_session), today=TODAY, period="recent") if r["order_id"] == order.id]
         assert [(r["kind"], r["visit_date"], r["note"]) for r in rows] == [("fail", "2026-12-11", "제품 불량")]
         assert [p["id"] for p in rows[0]["photos"]] == [same_day.id]
 
@@ -141,8 +138,6 @@ def test_fail_without_started_visit_uses_that_day_unsealed_photos(app) -> None:
 def test_every_photo_of_the_day_is_returned_without_a_cap(app, visit_history) -> None:
     """그날 사진은 장수 제한 없이 모두 준다("다 보여 줘야 돼") — 못 한 날 줄과 AS 방문 줄 둘 다 15장."""
     from db import db_session
-    from foms.services.cs import completion_as_visits as av
-    from foms.services.cs import completion_work_days as wd
     from models import OrderConstructionAttempt
     with app.app_context():
         order, _ids = _seed(db_session)
@@ -153,9 +148,9 @@ def test_every_photo_of_the_day_is_returned_without_a_cap(app, visit_history) ->
         row = db_session.query(OrderConstructionAttempt).filter_by(order_id=order.id, status="REWORKED").one()
         row.evidence = {"before": [], "after": many}
         db_session.commit()
-        fail = next(r for r in wd.load_work_days(db_session, _scope(db_session), today=TODAY, period="recent")
+        fail = next(r for r in load_work_days(db_session, _scope(db_session), today=TODAY, period="recent")
                     if r["order_id"] == order.id and r["kind"] == "fail")
-        visit = next(r for r in av.load_as_visits(db_session, admin, today=TODAY, period="recent")
+        visit = next(r for r in load_as_visits(db_session, admin, today=TODAY, period="recent")
                      if r["order_id"] == order.id and r["visit_date"] == "2026-12-12")
         assert [p["id"] for p in fail["photos"]] == many and fail["photo_count"] == 15
         assert len(visit["photos"]) == visit["photo_count"] == 15
@@ -164,16 +159,14 @@ def test_every_photo_of_the_day_is_returned_without_a_cap(app, visit_history) ->
 def test_as_visit_rows_include_done_without_verdict_and_survive_next_receipt(app, visit_history) -> None:
     """AS 미결 방문일 · 판정 없이 [AS 처리 완료]로 끝낸 방문일 = 두 줄. 다음 AS 가 접수돼도 그대로."""
     from db import db_session
-    from foms.services.cs import completion_as_visits as av
-    from foms.services.cs import completion_work_days as wd
     with app.app_context():
         order, ids = _seed(db_session)
         admin = _admin(db_session, "wd_admin1")
 
         def snapshot():
             visits = [(r["visit_date"], r["verdict"], tuple(p["id"] for p in r["photos"]))
-                      for r in av.load_as_visits(db_session, admin, today=TODAY, period="recent") if r["order_id"] == order.id]
-            days = [(r["visit_date"], r["kind"]) for r in wd.load_work_days(db_session, _scope(db_session), today=TODAY, period="recent")
+                      for r in load_as_visits(db_session, admin, today=TODAY, period="recent") if r["order_id"] == order.id]
+            days = [(r["visit_date"], r["kind"]) for r in load_work_days(db_session, _scope(db_session), today=TODAY, period="recent")
                     if r["order_id"] == order.id]
             return visits, days
 
@@ -201,7 +194,6 @@ def test_completion_api_carries_work_days(app, client, visit_history) -> None:
 
 # ── 화면: 진짜 크롬 ───────────────────────────────────────────────────
 
-SCRIPTS = ["completion-cards.js", "completion-as-visit.js", "completion-day-rows.js", "completion-desk.js", "completion-viewer.js", "completion-remake.js", "completion-feed.js"]
 URL = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/>"
 
 
@@ -256,7 +248,7 @@ def _html(view: str, as_installer: bool = False) -> str:
 <div class="foms-cmp-phone"><div data-cmp-tabs><button data-tab="today"><span class="foms-cmp-tab__num"></span></button>
 <button data-tab="done"><span class="foms-cmp-tab__num"></span></button><button data-tab="as"><span class="foms-cmp-tab__num"></span></button></div>
 <section data-cmp-ring></section><div id="erp-completion-list"></div><button data-cmp-more hidden></button></div>
-</div>""" + "".join(f'<script src="/static/js/cs/{n}"></script>' for n in SCRIPTS) + "</body></html>"
+</div>""" + script_tags() + "</body></html>"
 
 
 def _open(view: str, today: str = "2026-12-16", as_installer: bool = False):
@@ -268,9 +260,9 @@ def _open(view: str, today: str = "2026-12-16", as_installer: bool = False):
         url = route.request.url
         if "/api/orders/completion" in url:
             return route.fulfill(status=200, content_type="application/json", body=payload)
-        if "/static/js/cs/" in url:
-            name = url.split("/static/js/cs/", 1)[1].split("?")[0]
-            return route.fulfill(status=200, content_type="application/javascript", body=(JS / name).read_bytes())
+        script = script_body(url)
+        if script is not None:
+            return route.fulfill(status=200, content_type="application/javascript", body=script)
         return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
 
     p = sync_api.sync_playwright().start()

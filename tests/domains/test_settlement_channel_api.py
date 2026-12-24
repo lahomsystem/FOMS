@@ -35,8 +35,6 @@ from sqlalchemy import event
 from db import db_session, engine
 from foms.services.audit_message_display import ACTION_LABELS
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services import settlement_channel as kernel
-from foms.services.settlement_channel import mask_account_no
 from models import (
     ExternalOrderLink,
     NaverSettleCase,
@@ -53,6 +51,7 @@ from models import (
 from tests.domains.test_auth_finance import _login, _make_user  # noqa: E402
 # D-03 매칭 주문 시드 — 실제 Order 행을 만든다(없는 FK id 금지 규율, rows API 테스트와 같은 헬퍼).
 from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
+from tests.support import settlement_paths as paths
 
 API_URL = "/api/settlement/channel"
 SYNC_URL = "/api/settlement/channel/sync"
@@ -373,9 +372,9 @@ def test_reversed_range_400(client, app):
 # --------------------------------------------------------------------------
 def test_mask_account_no_keeps_last_four_only():
     """마스킹 규칙 자체(구분자 제거 후 뒤 4자리)."""
-    assert mask_account_no("352-1234-567890") == "****7890"
-    assert mask_account_no("123") == "****"
-    assert mask_account_no(None) == ""
+    assert paths.mask_account_no("352-1234-567890") == "****7890"
+    assert paths.mask_account_no("123") == "****"
+    assert paths.mask_account_no(None) == ""
 
 
 def test_account_no_never_leaves_the_server(client, app):
@@ -606,13 +605,12 @@ def test_api_state_literals_equal_the_queue_constants():
     않는다 — 값이 갈리면 ``_SYNC_AUDIT_SUFFIX[state]`` KeyError(500·감사 행 유실)인데 그 이유를 말하는
     테스트가 이것이다(테스트 안 지역 import 라 API 모듈에 큐 의존이 생기지 않는다).
     """
-    import foms.api.cs.settlement_channel as api_module
     from foms.services.jobs import queue as queue_module
 
-    assert api_module._STATE_QUEUED == queue_module.SETTLE_ENQUEUE_QUEUED
-    assert api_module._STATE_DUPLICATE == queue_module.SETTLE_ENQUEUE_DUPLICATE
-    assert api_module._STATE_UNAVAILABLE == queue_module.SETTLE_ENQUEUE_UNAVAILABLE
-    assert set(api_module._SYNC_AUDIT_SUFFIX) == {
+    assert paths._STATE_QUEUED == queue_module.SETTLE_ENQUEUE_QUEUED
+    assert paths._STATE_DUPLICATE == queue_module.SETTLE_ENQUEUE_DUPLICATE
+    assert paths._STATE_UNAVAILABLE == queue_module.SETTLE_ENQUEUE_UNAVAILABLE
+    assert set(paths._SYNC_AUDIT_SUFFIX) == {
         queue_module.SETTLE_ENQUEUE_QUEUED, queue_module.SETTLE_ENQUEUE_DUPLICATE,
         queue_module.SETTLE_ENQUEUE_UNAVAILABLE}
 
@@ -753,16 +751,14 @@ def test_sync_queue_module_import_error_is_the_same_503(client, app, monkeypatch
     """
     import inspect
 
-    import foms.api.cs.settlement_channel as api_module
-
-    monkeypatch.setattr(api_module, "_enqueue", lambda *_a, **_k: ("unavailable", None))
+    monkeypatch.setattr(*paths.patch_target("_enqueue"), lambda *_a, **_k: ("unavailable", None))
     _login(client, _make_user(role="ADMIN"))
     resp = client.post(SYNC_URL, json={})
 
     assert resp.status_code == 503
     assert resp.get_json()["error"] == _SYNC_UNAVAILABLE_MESSAGE
-    assert api_module.SYNC_UNAVAILABLE_MESSAGE == _SYNC_UNAVAILABLE_MESSAGE
-    assert "아직 준비되지 않았습니다" not in inspect.getsource(api_module)
+    assert paths.SYNC_UNAVAILABLE_MESSAGE == _SYNC_UNAVAILABLE_MESSAGE
+    assert "아직 준비되지 않았습니다" not in inspect.getsource(paths.settlement_channel_api)
     assert _latest_sync_log().detail["reason"] == "unavailable"
 
 
@@ -1109,8 +1105,8 @@ def test_axis_gap_counts_answer_both_halves_in_one_call(client, app):
     """
     day = _seed_pay_axis(get_today_kst())
 
-    counts = kernel._axis_gap_counts(db_session, NaverSettleCase,
-                                     NaverSettleCase.pay_date, [], "NAVER", day, day)
+    counts = paths._axis_gap_counts(db_session, NaverSettleCase,
+                                    NaverSettleCase.pay_date, [], "NAVER", day, day)
 
     assert counts == (1, 1), "빈 몫(C) 1행 · 밀린 몫(B) 1행"
 
@@ -1125,12 +1121,12 @@ def test_axis_gap_counts_narrow_with_the_screen_predicate(client, app):
     day = _seed_pay_axis(get_today_kst())
     axis = NaverSettleCase.pay_date
 
-    wide = kernel._axis_gap_counts(db_session, NaverSettleCase, axis, [],
-                                   "NAVER", day, day)
-    scope = kernel._ledger_filters(NaverSettleCase, kernel._LEDGER_SPEC["case"],
-                                   {"q": "2026090300001"})
-    narrow = kernel._axis_gap_counts(db_session, NaverSettleCase, axis, scope,
-                                     "NAVER", day, day)
+    wide = paths._axis_gap_counts(db_session, NaverSettleCase, axis, [],
+                                  "NAVER", day, day)
+    scope = paths._ledger_filters(NaverSettleCase, paths._LEDGER_SPEC["case"],
+                                  {"q": "2026090300001"})
+    narrow = paths._axis_gap_counts(db_session, NaverSettleCase, axis, scope,
+                                    "NAVER", day, day)
 
     assert wide == (1, 1), "좁히기 전에는 두 몫이 실제로 있다"
     assert narrow == (0, 0), "창 안 행(A)만 남으면 빠진 몫이 없다"
@@ -1144,8 +1140,8 @@ def test_axis_gap_counts_replaced_the_two_count_helpers():
     이름 **0건**을 세는데(설계 §3 ④) 이 테스트가 스스로 그 grep 에 잡히기 때문이다. 판정
     범위는 설계가 요구한 두 이름보다 넓다(그 접미사를 쓰는 축 계수 헬퍼 전부).
     """
-    assert hasattr(kernel, "_axis_gap_counts")
-    survivors = sorted(name for name in vars(kernel) if name.endswith("_by_axis"))
+    assert hasattr(paths.settlement_channel, "_axis_gap_counts")
+    survivors = sorted(name for name in vars(paths.settlement_channel) if name.endswith("_by_axis"))
     assert survivors == [], f"옛 축 계수 헬퍼가 남아 있다: {survivors}"
 
 
@@ -1209,9 +1205,8 @@ def test_export_complete_axis_matches_the_screen_row_set(client, app):
 def test_sync_rejects_backfill_older_than_the_floor_and_future(client, app, monkeypatch):
     """백필 시작일은 오늘-400일 ~ 오늘 사이여야 한다 — 그 밖은 400 으로 막고 큐에 넣지 않는다."""
     calls: list = []
-    import foms.api.cs.settlement_channel as api_mod
     # ``_enqueue`` 는 ``(state, job_id)`` 를 돌려준다(CFO 후속 2차 E-02 · 3차 F-02 3상태).
-    monkeypatch.setattr(api_mod, "_enqueue",
+    monkeypatch.setattr(*paths.patch_target("_enqueue"),
                         lambda actor_user_id, backfill_from:
                         calls.append(backfill_from) or ("queued", "naver_settle_sync"))
     _login(client, _make_user(role="ADMIN"))
@@ -1393,8 +1388,8 @@ def test_ledger_totals_follow_the_same_filter_as_the_groups(client, app):
 def test_previous_range_uses_calendar_months_only_for_full_month_queries(
         granularity, date_from, date_to, expected):
     """전기 = ``month`` + 꽉 찬 달력 월이면 직전 같은 개월수의 달력 월, 그 밖은 같은 일수 직전 구간(감사 C-01)."""
-    prev = kernel._previous_range(datetime.date.fromisoformat(date_from),
-                                  datetime.date.fromisoformat(date_to), granularity)
+    prev = paths._previous_range(datetime.date.fromisoformat(date_from),
+                                 datetime.date.fromisoformat(date_to), granularity)
     assert tuple(day.isoformat() for day in prev) == expected
 
 
@@ -1429,9 +1424,7 @@ def test_ledger_amount_labels_cover_every_ledger_kind():
 
     `_build_ledger` 가 `_LEDGER_AMOUNT_LABELS[kind]` 를 그대로 읽으므로 두 표의 키 집합이 같아야 한다.
     """
-    from foms.services.settlement_channel import _LEDGER_AMOUNT_LABELS, _LEDGER_SPEC
-
-    assert set(_LEDGER_AMOUNT_LABELS) == set(_LEDGER_SPEC)
+    assert set(paths._LEDGER_AMOUNT_LABELS) == set(paths._LEDGER_SPEC)
 
 
 # --------------------------------------------------------------------------
@@ -1635,7 +1628,7 @@ def test_stale_threshold_is_28_hours_at_the_boundary(client, app, hours, stale):
     sync = _data(_get(client))["sync"]
 
     assert sync["stale"] is stale, (hours, sync)
-    assert sync["stale_after_hours"] == 28 == kernel.STALE_AFTER_HOURS
+    assert sync["stale_after_hours"] == 28 == paths.STALE_AFTER_HOURS
     assert sync["failed"] is False and sync["last_error"] is None and sync["never"] is False
 
 
@@ -1857,8 +1850,8 @@ def test_dashboard_adds_at_most_two_queries_for_amount_diff(client, app):
     date_from, date_to = today - datetime.timedelta(days=30), today + datetime.timedelta(days=14)
 
     def _full() -> dict:
-        return kernel.build_channel_dashboard(db_session, date_from=date_from, date_to=date_to,
-                                              today=today)
+        return paths.build_channel_dashboard(db_session, date_from=date_from, date_to=date_to,
+                                             today=today)
 
     _, without = _count_queries(_full)
     _matched_order(day, 900_000, "1100000", "2026090100061")

@@ -35,8 +35,6 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.settlement_aggregation import AGING_BUCKETS
-from foms.services.settlement_rows import PER_PAGE, list_settlement_rows
 
 # --- 권한 매트릭스 SSOT 재사용(복제 금지) ---------------------------------------
 from tests.domains.test_auth_finance import (  # noqa: E402
@@ -56,6 +54,7 @@ from tests.domains.test_settlement_ops_channel_column import (  # noqa: E402
     _seed_case,
     _seed_naver_order,
 )
+from tests.support.settlement_paths import AGING_BUCKETS, PER_PAGE, build_channel_dashboard, list_settlement_rows
 
 ROWS_URL = "/api/settlement/rows"
 
@@ -721,8 +720,6 @@ def test_rows_and_dashboard_agree_on_the_pay_settle_sum(client, app):
     Σ의 범위는 "그 주문에 붙은 정산 행 전부"(창 무관)다 — 창 밖(40일 전) 취소 행도 두 표면 모두
     합에 넣는다. 같은 주문에 대해 두 표면이 다른 숫자를 말하면 회계팀이 어느 쪽이 맞는지 알 수 없다(§3.1).
     """
-    from foms.services.settlement_channel import build_channel_dashboard
-
     today = get_today_kst()
     order_id = _seed_naver_order().id                      # 출고가 1,000,000
     _seed_case(order_id, expect=today - datetime.timedelta(days=1),
