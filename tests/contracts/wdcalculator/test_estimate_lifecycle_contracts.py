@@ -29,6 +29,7 @@ _ESTIMATE_LIFECYCLE_SCRIPTS: tuple[str, ...] = (
     "tests/support/wdcalculator_render_list_contract_node_checks.js",
     "tests/support/wdcalculator_search_load_contract_node_checks.js",
     "tests/support/wdcalculator_sidebar_delete_contract_node_checks.js",
+    "tests/support/wdcalculator_sidebar_unit_price_contract_node_checks.js",
     "tests/support/wdcalculator_url_bootstrap_contract_node_checks.js",
     "tests/support/wdcalculator_order_match_contract_node_checks.js",
 )
