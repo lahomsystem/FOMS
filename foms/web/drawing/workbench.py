@@ -102,6 +102,7 @@ from foms.services.drawing_workbench_production import (
 )
 from foms.services.datetime_kst import get_today_kst
 from foms.services.drawing_fix_requests_view import factory_requests_view, mark_focus
+from foms.services.production.drawing_item_link import item_link_view
 from foms.services.production.home_access import can_view_production_home
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, record_phase
@@ -2024,6 +2025,7 @@ def erp_drawing_workbench_detail(order_id):
         remake=remake_card_view(db, order, s_data, current_user),  # 재시공 카드(설계서 2026-12-16 §6) — 꺼지면 None
         # 생산·시공 단계 = 보내면 영업 확인 없이 바로 최종(전달 창 안내·기본 교체).
         drawing_hotfix_stage=is_drawing_hotfix_stage(order),
+        item_link=item_link_view(order, s_data),  # 제품마다 시공일이 다르면 전달 창에서 어느 제품 도면인지 묻는다 — 아니면 None
         hotfix_factory_pick=is_drawing_hotfix_stage(order) and can_set_sheet_factory(current_user),
         # 전달 창 기본 방식 = 추가: 생산·시공 단계의 한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트일 때
         # (서버가 방식 없는 전달을 더하는 조건과 같다 — 기본 "교체"가 다른 제품 도면을 지우지 않게).
