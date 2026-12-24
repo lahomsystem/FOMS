@@ -2478,7 +2478,10 @@ function erpFillOrderForm(data) {
     if (receivedTimeEl) receivedTimeEl.value = data.received_time || '';
     erpSetReceivedTimeControlValue(data.received_time || '');
     document.getElementById('erp-customer-name').value = sd?.parties?.customer?.name || '';
-    document.getElementById('erp-customer-phone').value = sd?.parties?.customer?.phone || '';
+    // 휴대폰 칸은 여러 줄이고 PC 칸은 한 줄이다. 한 줄 칸은 줄바꿈을 그냥 버려 두 번호가 붙으므로 ' / ' 로 잇는다.
+    const phoneCell = document.getElementById('erp-customer-phone');
+    const phoneText = String(sd?.parties?.customer?.phone || '');
+    phoneCell.value = phoneCell.tagName === 'TEXTAREA' ? phoneText : phoneText.trim().replace(/\s*\n\s*/g, ' / ');
     try {
         const erpManualPhone = document.getElementById('erp-manual-phone-input');
         const erpPhoneEl = document.getElementById('erp-customer-phone');

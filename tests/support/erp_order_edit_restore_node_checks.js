@@ -132,9 +132,19 @@ async function scenarioSavingSettlesTheNotice() {
     const reopened = await openOrder({ browser: edited, server });
     assertEq(reopened.asks(), true, "안내를 둔 채 다른 것을 고쳐 저장해도, 먼저 쓰던 것은 남아 다시 묻는다");
     await reopened.resume();
-    assertEq(reopened.value(NAME), "고치던이름", "이어쓰면 먼저 쓰던 것이 돌아온다");
+    assertEq([reopened.value(NAME), reopened.value("erp-notes")], ["고치던이름", "새로 쓴 비고"], "이어쓰면 먼저 쓰던 것이 돌아오고, 그사이 저장한 것도 그대로 있다");
     await reopened.save();
-    assertEq(reopened.asked.length, 1, "그 뒤에 저장한 것을 덮게 되므로 저장할 때 묻는다");
+    assertEq([reopened.asked, server.order.notes], [[], "새로 쓴 비고"], "남이 고친 것이 아니라 묻지 않고, 저장해도 지워지지 않는다");
+
+    const both = makeServer();
+    const twice = await browserWithUnsavedName({ server: both });
+    const later = await openOrder({ browser: twice, server: both });
+    await later.edit(NAME, "나중이름");
+    await later.save();
+    await later.resume();
+    assertEq(later.value(NAME), "고치던이름", "같은 칸을 둘 다 고쳤으면 먼저 쓰던 것이 돌아온다");
+    await later.save();
+    assertEq(later.asked.length, 1, "저장한 것을 덮게 되므로 묻는다");
 
     server.edit((sd) => { sd.parties.customer.name = "시험손님"; });
     const untouched = await browserWithUnsavedName({ server });

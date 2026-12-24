@@ -46,8 +46,7 @@
   var _waiting = [];
   /** 서버 초안에 적는 중인 요청이 모두 끝나면 끝나는 약속. */
   var _serverSaving = Promise.resolve();
-  /** 저장을 시작할 때 고친 것이 있었는가와 그때 주문 번호(settleEditSnaps). */
-  var _savedEdits = false;
+  /** 저장을 시작할 때의 버전 번호(settleEditSnaps). */
   var _versionBeforeSave = null;
   /** 저장을 시작할 때의 폼 내용과, 그 뒤 저장이 끝나기 전에 사람이 더 썼는가. */
   var _savingJson = null;
@@ -914,17 +913,41 @@
     if (isSnap(readJson(workStorageKey()))) removeKey(workStorageKey());
   }
 
+  /** 두 값이 같은가. 품목의 단가 묶음(pricing)은 읽을 때마다 시각이 새로 찍혀서 빼고 본다. */
+  function sameValue(a, b) {
+    function plain(value) { return JSON.stringify(value, function (key, one) { return key === "pricing" ? undefined : one; }); }
+    return plain(a) === plain(b);
+  }
+
+  /** 답을 기다리는 글(mine)에서 쓰던 사람이 안 건드린 칸(before 와 같은 칸)을 방금 저장한 값(saved)으로 바꾼다. 둘 다 고친 칸은 clashes 에 담는다. */
+  function takeSavedCells(mine, before, saved, clashes) {
+    if (sameValue(mine, before)) return saved;
+    if (![mine, before, saved].every(function (one) { return one && typeof one === "object" && !Array.isArray(one); })) {
+      if (!sameValue(saved, before) && !sameValue(saved, mine)) clashes.push(mine);
+      return mine;
+    }
+    var out = {};
+    Object.keys(Object.assign({}, saved, mine)).forEach(function (key) {
+      out[key] = takeSavedCells(mine[key], before[key], saved[key], clashes);
+    });
+    return out;
+  }
+
   /**
    * edit: 저장이 끝나면 작업본을 정리한다. 이 화면이 적은 것은 저장했으니 지운다 — 같은 주문을 연 다른 창이 안내하며
-   * 기다리는 자리로 옮겨 둔 것까지. 답을 안 한 안내의 작업본은 남긴다.
-   * 고친 것 없이 저장만 된 때(PUSH 앞 저장 등)는 번호도 옮긴다 — 안 옮기면 이어쓴 뒤 저장할 때 고친 사람이 없는데도
-   * '다른 사용자가 먼저 수정했습니다'라고 묻는다.
+   * 기다리는 자리로 옮겨 둔 것까지. 답을 안 한 안내의 작업본은 남기고, 방금 저장한 것을 그 글에 옮겨 적는다 — 안
+   * 옮기면 이어쓴 뒤 저장할 때 방금 저장한 것이 옛 값으로 되돌아간다. 번호도 옮긴다. 안 옮기면 고친 다른 사람이
+   * 없는데 '다른 사용자가 먼저 수정했습니다'라고 묻는다. 같은 칸을 둘 다 고쳤을 때는 그대로 두어 묻게 한다.
    */
   function settleEditSnaps() {
     clearEditLocal();
+    var before = JSON.parse(_editBaselineJson || "null");
+    var saved = JSON.parse(_savingJson || "null");
     updateWaiting(function (snap) {
       if (isMine(snap)) return null;
-      if (!_savedEdits && snap.base_version === _versionBeforeSave) snap.base_version = window.__erpLastMutationVersion;
+      var clashes = [];
+      if (before && saved) snap.payload = takeSavedCells(snap.payload, before, saved, clashes);
+      if (!clashes.length && snap.base_version === _versionBeforeSave) snap.base_version = window.__erpLastMutationVersion;
       return snap;
     });
   }
@@ -973,7 +996,6 @@
     saveEditLocal(); // 저장이 안 되면(덮어쓰기 취소 · 연결 끊김) 방금 쓴 것까지 작업본으로 남는다. 저장되면 지운다
     _suspended = true;
     var payload = collectPayload();
-    _savedEdits = isEditPayloadDirty(payload);
     _savingJson = JSON.stringify(payload);
     _typedWhileSaving = false;
     _versionBeforeSave = window.__erpLastMutationVersion;
