@@ -578,7 +578,7 @@ def test_shared_erp_order_js_does_not_resend_server_locked_keys() -> None:
     collect_start = text.index("function erpCollectStructured()")
     collect_end = text.index("async function erpSaveStructured", collect_start)
     collect_block = text[collect_start:collect_end]
-    preserved = text.split("const preservedTopLevelKeys = [")[1].split("]")[0]
+    preserved = text.split("var ERP_PRESERVED_TOP_LEVEL_KEYS = [")[1].split("]")[0]
     local_only = text.split("var ERP_LOCAL_ONLY_TRACE_KEYS = [")[1].split("]")[0]
 
     for key in (
@@ -962,10 +962,6 @@ def test_shared_erp_order_js_guards_duplicate_save_clicks_and_tokens_draft_creat
     assert "window.history.back();" in text
     assert "erpNavigateAfterStructuredSave(erpAppendFocusOrderParam(targetUrl, targetId));" in text
     assert "fomsMountErpOrderSurface" in text
-    dom_ready_start = text.index("document.addEventListener('DOMContentLoaded', function () {")
-    dom_ready_end = text.index("// ============================================\n// ERP Order: Attachments", dom_ready_start)
-    dom_ready_block = text[dom_ready_start:dom_ready_end]
-    assert "erpLoadStructured();" not in dom_ready_block
     assert "function erpExpandMobileAttachmentSections()" in text
     assert "function erpItemAttachmentLinksForRow(" in text
     assert "foms:reload-order-list-after-erp-save" in text

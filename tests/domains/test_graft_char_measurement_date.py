@@ -10,7 +10,8 @@ T14 가 처리기 본체(``foms/api/orders/field_update.py`` ``update_order_fiel
   표에는 ``2031-05-07`` 로, 납작 칸은 빈 값으로 갈린다. 답의 ``normalized_value`` 는 납작 칸 값이다.
 * 역할이 아니라 팀만 본다 — 영업팀 조회 전용(VIEWER)도 고친다(시험 레인). 정책 가드를 켜면 처리기 앞에서 403.
 * 승격 전 초안 · 완료 주문 · 지운 주문도 고친다(지운 주문은 관리자 뚫기 요청일 때만 404).
-* 같은 값을 다시 보내도 감사 한 줄과 알림톡 시도 한 번이 남는다. ``mutation_version`` 은 오르지 않는다.
+* 같은 값을 다시 보내도 감사 한 줄과 알림톡 시도 한 번이 남는다. ``mutation_version`` 은 값이 정말 바뀔 때만 1 오른다
+  (2026-12-24 바꿈 — 전에는 안 올라서, 먼저 열어 둔 주문 화면을 저장하면 여기서 고친 실측일이 옛 날짜로 되돌아갔다).
 * 답에 사유가 필요한가를 알리는 칸이 없고 사유 줄도 생기지 않는다.
 * 로그인 안 한 요청은 처리기의 401 이 아니라 로그인 화면 302 다.
 """
@@ -73,7 +74,8 @@ def _changed(before, after, op) -> dict:
             "field_changes": {f"schedule.measurement.date {op} {before} -> {after or None}": 1},
             "schedule_dates": {"+": added, "-": removed},
             "sd": {"schedule": (sched_b, sched_a)},
-            "flat": {"measurement_date": (before or "", after or ""), "erp_measurement_date": (before, after or None)}}
+            "flat": {"measurement_date": (before or "", after or ""), "erp_measurement_date": (before, after or None)},
+            "mutation_version": 1}
 
 
 def _audit_row(oid: int, before: str, after: str, count: int, text: str) -> tuple:
@@ -180,7 +182,8 @@ def test_값_칸이_없으면_실측일을_None_으로_적고_원장_줄은_없�
     gc.login_as(client, gc.make_user("ma-sales", team="SALES"))
     resp, d, rows = _save(client, _order())
     assert (resp.status_code, resp.get_json()) == (200, _body(""))
-    assert d == {"audit": {"ORDER_FIELD_UPDATED": 1}, "sd": {"schedule": (gc.ABSENT, {"measurement": {"date": None}})}}
+    assert d == {"audit": {"ORDER_FIELD_UPDATED": 1}, "mutation_version": 1,
+                 "sd": {"schedule": (gc.ABSENT, {"measurement": {"date": None}})}}
     assert rows["audit"][0][4]["after"] is None and rows["audit"][0][4]["change_count"] == 0
 
 

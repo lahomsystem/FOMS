@@ -1131,7 +1131,7 @@ window.erpSetStatus = erpSetStatus;
  *
  * 2026-09-23 사용자 제보: 저장(자동 저장 포함) 직후 화면 사본을 폼 수집본으로 갈아끼우면서
  * 이 두 키가 빠져, 발송 흔적 칩이 새로고침 전까지 '아직 안 보냄'으로 되돌아갔다.
- * preservedTopLevelKeys(PUT 에 되실어 보내는 목록)에 넣지 **않는** 이유: 서버는 폼이 보낸
+ * ERP_PRESERVED_TOP_LEVEL_KEYS(PUT 에 되실어 보내는 목록)에 넣지 **않는** 이유: 서버는 폼이 보낸
  * 값을 그대로 받으므로, 저장 왕복 사이에 서버가 새로 쓴 이력(자동 발송 등)을 화면의 낡은
  * 사본이 덮는다. alimtalk_measurement 는 중복 발송 멱등 판정(dedupe_key)이 서 있는 자리라
  * 덮이면 같은 예약 안내가 한 번 더 나간다. 서버 쪽 보존은 _OPERATIONAL_TOP_LEVEL_KEYS 와
@@ -2380,6 +2380,89 @@ async function erpLoadStructured(bootstrapData, options) {
     erpApplyAttachmentPermissionsFromBootstrap(data);
 
     const sd = data.structured_data || {};
+    erpFillOrderForm(data);
+    // 단계 강제 변경 가드의 base = **서버에 저장된** 단계. 아래 발주사/실측일 동기화가
+    // select 를 미리 앞당겨 놓아도 override 요청은 저장값 기준으로 나가야 한다.
+    if (window.FOMS_STAGE_OVERRIDE &&
+            typeof window.FOMS_STAGE_OVERRIDE.noteServerStage === 'function') {
+        window.FOMS_STAGE_OVERRIDE.noteServerStage(sd?.workflow?.stage || '');
+    }
+    // 지방주문 AS 재상차 모달 prefill용 flat 컬럼값 보관(structured_data에 없어 GET 응답에서 전달).
+    window.__erpShippingScheduledDate = data.shipping_scheduled_date || '';
+    // AS 건(cycle) 투영 — 재접수 모달의 모드·제목·지난 건 요약 정본(서버 as_cycle_view SSOT).
+    // structured_data 가 아니라 payload 루트라 여기서 따로 보관한다. 부트스트랩과
+    // GET /structured 가 같은 shape 라 첫 페인트와 새로고침 후 모달이 갈리지 않는다.
+    window.__erpAsCycle = (data.as_cycle && typeof data.as_cycle === 'object') ? data.as_cycle : null;
+
+    erpSetStatus('불러오기 완료');
+    const paymentData = _erpNormalizePaymentData(sd);
+    sd.payment = paymentData;
+    window.__erpLastStructuredData = sd;
+    window.__erpStructuredLoadSucceeded = true;
+    // 구조화 데이터가 도착했다는 신호. 이 데이터만 읽고 그리는 화면 조각(알림톡 발송 흔적
+    // 칩 등)이 로드 순서에 상관없이 다시 그릴 수 있게 한다.
+    document.dispatchEvent(new CustomEvent('foms:erp-structured-loaded'));
+    _erpUpdatePaymentConfirmUI('deposit', paymentData);
+    _erpUpdatePaymentConfirmUI('balance', paymentData);
+
+    // 첨부는 편집 본문(first paint)과 별개의 부가 패널이다.
+    // 초기 active ERP 탭에서는 구조화 필드만 먼저 채운 뒤 surface를 공개하고,
+    // 첨부는 후속 비동기로 붙여 흰 화면 체류 시간을 줄인다.
+    if (!deferAttachments && typeof erpLoadAttachments === 'function') {
+        await erpLoadAttachments();
+    }
+    if (typeof erpRenderItemAttachmentPanels === 'function') {
+        erpRenderItemAttachmentPanels();
+    }
+    erpBindAutosizeTextareas(document.getElementById('erp-order') || document);
+    // as_cycle 이 채워진 뒤라야 재접수 모달이 옳은 모드로 열린다 — 로드 끝에서 1회 소비.
+    erpMaybeOpenAsReintakeFromUrl();
+}
+
+/**
+ * AS 를 접수한 뒤, 고치던 것이 없는 화면을 서버의 최신 내용으로 바꾼다. 화면 내용을 다시 저장하면 그사이 다른 직원이
+ * 고친 것이 옛 내용으로 되돌아간다. 못 읽어도 접수는 끝난 일이라 화면을 그대로 둔다.
+ */
+async function erpShowLatestAfterAsRegister(orderId) {
+    const autosave = window.fomsErpAutosave;
+    try {
+        const res = await fetch(`/api/orders/${orderId}/structured`);
+        const latest = await res.json();
+        if (!latest.success || autosave.hasUnsavedEdits()) return; // 읽는 사이 쓰기 시작한 글을 덮지 않는다
+        await erpLoadStructured(latest, { deferAttachments: true });
+        autosave.recaptureBaseline(); // 사진 목록을 기다리는 동안 쓴 글은 고친 것이라, 기다리기 전에 잡는다
+        if (typeof window.erpInvalidateEstimateCache === 'function') window.erpInvalidateEstimateCache();
+        _erpLoadDeferredSurfaceDecorations();
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+/**
+ * 여러 날짜 칸 하나를 채운다. 달력이 기억하는 날짜도 함께 바꾼다 — 안 바꾸면 빈 칸인데 달력에는 옛 날짜가 골라져 있다.
+ */
+function erpFillDatesField(inputId, picker, value) {
+    const input = document.getElementById(inputId);
+    const text = value || '';
+    input.value = text;
+    if (!picker) return;
+    const dates = text.split(',').map(s => s.trim()).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
+    if (dates.length) {
+        picker.setDate(dates);
+    } else if (picker.selectedDates.length) {
+        picker.clear(false);  // 칸의 글까지 지우니 다시 넣는다
+        input.value = text;
+    }
+}
+
+/**
+ * 주문 폼의 칸을 모두 채운다. 서버에서 불러올 때(erpLoadStructured)와 작성하던 내용을 이어쓸 때(erp-order-autosave.js)가
+ * 같이 쓴다 — 칸이 늘면 여기만 고친다. 화면 사본 · 저장 번호 같은 전역은 부른 쪽이 정한다.
+ *
+ * @param {Object} data GET /structured 응답과 같은 모양(structured_data · received_date · notes …).
+ */
+function erpFillOrderForm(data) {
+    const sd = data.structured_data || {};
     const receivedDateEl = document.getElementById('erp-received-date');
     const receivedTimeEl = document.getElementById('erp-received-time');
     if (receivedDateEl) receivedDateEl.value = data.received_date || '';
@@ -2422,12 +2505,6 @@ async function erpLoadStructured(bootstrapData, options) {
     }
     document.getElementById('erp-workflow-stage').value = sd?.workflow?.stage || '';
     erpApplyAsStageDisplay();
-    // 단계 강제 변경 가드의 base = **서버에 저장된** 단계. 아래 발주사/실측일 동기화가
-    // select 를 미리 앞당겨 놓아도 override 요청은 저장값 기준으로 나가야 한다.
-    if (window.FOMS_STAGE_OVERRIDE &&
-            typeof window.FOMS_STAGE_OVERRIDE.noteServerStage === 'function') {
-        window.FOMS_STAGE_OVERRIDE.noteServerStage(sd?.workflow?.stage || '');
-    }
     const erpNotesEl = document.getElementById('erp-notes');
     if (erpNotesEl) erpNotesEl.value = data.notes || '';
     const erpHappyCallEl = document.getElementById('erp-happy-call');
@@ -2441,14 +2518,8 @@ async function erpLoadStructured(bootstrapData, options) {
     if (selfMeasEl) selfMeasEl.checked = !!data.is_self_measurement;
     const regionalEl = document.getElementById('erp-regional-order');
     if (regionalEl) regionalEl.checked = !!data.is_regional;
-    // 지방주문 AS 재상차 모달 prefill용 flat 컬럼값 보관(structured_data에 없어 GET 응답에서 전달).
-    window.__erpShippingScheduledDate = data.shipping_scheduled_date || '';
     const partnerLoadDateEl = document.getElementById('erp-partner-load-date');
     if (partnerLoadDateEl) partnerLoadDateEl.value = data.shipping_scheduled_date || '';
-    // AS 건(cycle) 투영 — 재접수 모달의 모드·제목·지난 건 요약 정본(서버 as_cycle_view SSOT).
-    // structured_data 가 아니라 payload 루트라 여기서 따로 보관한다. 부트스트랩과
-    // GET /structured 가 같은 shape 라 첫 페인트와 새로고침 후 모달이 갈리지 않는다.
-    window.__erpAsCycle = (data.as_cycle && typeof data.as_cycle === 'object') ? data.as_cycle : null;
     const regionalConstructionTypeEl = document.getElementById('erp-regional-construction-type');
     if (regionalConstructionTypeEl) {
         regionalConstructionTypeEl.value = data.construction_type || '';
@@ -2460,21 +2531,11 @@ async function erpLoadStructured(bootstrapData, options) {
     const addressDetail = site.address_detail || '';
     document.getElementById('erp-address').value = erpJoinSiteAddress(addressFull, addressDetail);
     document.getElementById('erp-address-note').value = sd?.notes?.address_note || '';
-    const measurementDateVal = sd?.schedule?.measurement?.date || '';
-    document.getElementById('erp-measurement-date').value = measurementDateVal;
-    if (window._erpMeasurementDatePicker && measurementDateVal) {
-        const dates = measurementDateVal.split(',').map(s => s.trim()).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
-        if (dates.length) window._erpMeasurementDatePicker.setDate(dates);
-    }
+    erpFillDatesField('erp-measurement-date', window._erpMeasurementDatePicker, sd?.schedule?.measurement?.date);
     const measurementTime = sd?.schedule?.measurement?.time || '';
     erpSetScheduleTimeControlValue('erp-measurement-time-select', 'erp-measurement-time', measurementTime);
     document.getElementById('erp-measurement-note').value = sd?.notes?.measurement_note || '';
-    const constructionDateVal = sd?.schedule?.construction?.date || '';
-    document.getElementById('erp-construction-date').value = constructionDateVal;
-    if (window._erpConstructionDatePicker && constructionDateVal) {
-        const dates = constructionDateVal.split(',').map(s => s.trim()).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
-        if (dates.length) window._erpConstructionDatePicker.setDate(dates);
-    }
+    erpFillDatesField('erp-construction-date', window._erpConstructionDatePicker, sd?.schedule?.construction?.date);
     const constructionTime = sd?.schedule?.construction?.time || sd?.shipment?.construction_time || '';
     erpSetScheduleTimeControlValue('erp-construction-time-select', 'erp-construction-time', constructionTime);
     document.getElementById('erp-construction-note').value = sd?.notes?.construction_note || '';
@@ -2492,15 +2553,7 @@ async function erpLoadStructured(bootstrapData, options) {
     erpRefreshItemRowIndices();
     erpOpenFirstItemRow();
 
-    erpSetStatus('불러오기 완료');
     const paymentData = _erpNormalizePaymentData(sd);
-    sd.payment = paymentData;
-    window.__erpLastStructuredData = sd;
-    window.__erpStructuredLoadSucceeded = true;
-    // 구조화 데이터가 도착했다는 신호. 이 데이터만 읽고 그리는 화면 조각(알림톡 발송 흔적
-    // 칩 등)이 로드 순서에 상관없이 다시 그릴 수 있게 한다.
-    document.dispatchEvent(new CustomEvent('foms:erp-structured-loaded'));
-    erpRecalcItemsTotal();
     const depositEl = document.getElementById('erp-deposit-amount');
     if (depositEl) {
         depositEl.value = erpFormatDepositDisplay(paymentData.deposit);
@@ -2534,22 +2587,28 @@ async function erpLoadStructured(bootstrapData, options) {
         erpSetBalanceNoteSectionOpen(!!paymentData.balance_note, { clearValue: false });
     }
     erpRecalcItemsTotal();
-    _erpUpdatePaymentConfirmUI('deposit', paymentData);
-    _erpUpdatePaymentConfirmUI('balance', paymentData);
-
-    // 첨부는 편집 본문(first paint)과 별개의 부가 패널이다.
-    // 초기 active ERP 탭에서는 구조화 필드만 먼저 채운 뒤 surface를 공개하고,
-    // 첨부는 후속 비동기로 붙여 흰 화면 체류 시간을 줄인다.
-    if (!deferAttachments && typeof erpLoadAttachments === 'function') {
-        await erpLoadAttachments();
-    }
-    if (typeof erpRenderItemAttachmentPanels === 'function') {
-        erpRenderItemAttachmentPanels();
-    }
-    erpBindAutosizeTextareas(document.getElementById('erp-order') || document);
-    // as_cycle 이 채워진 뒤라야 재접수 모달이 옳은 모드로 열린다 — 로드 끝에서 1회 소비.
-    erpMaybeOpenAsReintakeFromUrl();
 }
+window.erpFillOrderForm = erpFillOrderForm;
+
+/**
+ * 이 폼에 칸이 없는 최상위 키. 저장(PUT /structured)은 본문 전체로 JSONB 를 바꿔 끼우므로 화면 사본의 값을 그대로 되실어
+ * 보낸다(AS as_content 등). 사람이 이 폼에서 고친 것이 아니라서, 자동 저장은 '고친 것이 있나'를 볼 때 이 키를 뺀다
+ * (erp-order-autosave.js editedParts).
+ * 도면 축·퀘스트·고객확인(blueprint)은 싣지 않는다 — 서버가 폼 값과 무관하게 저장 순간의 서버값으로 고정한다
+ * (structured_form_projection.lock_server_owned_keys). 화면 사본에는 ERP_LOCAL_ONLY_TRACE_KEYS 로 옮겨 담는다.
+ */
+var ERP_PRESERVED_TOP_LEVEL_KEYS = [
+    'shipment',
+    'assignments',
+    'meta',
+    'estimate_preview',
+    'channeltalk_push',
+    'channeltalk_push_drawing',
+    'channeltalk_push_estimate',
+    'channeltalk_push_as',
+    'channeltalk_push_measure_room',
+];
+window.ERP_PRESERVED_TOP_LEVEL_KEYS = ERP_PRESERVED_TOP_LEVEL_KEYS;
 
 function erpCollectStructured() {
     const itemsWrap = document.getElementById('erp-items');
@@ -2623,24 +2682,9 @@ function erpCollectStructured() {
     const freeInputAmount = erpParseFreeInputAmount();
     const totals = erpBuildTotals(itemsTotal, depositAmount, discountAmount, freeInputAmount);
 
-    // PUT /structured 는 본문 전체로 JSONB를 교체함. 폼에 없는 최상위 키는 서버 스냅샷에서 유지 (AS as_content 등)
     const prevSd = (window.__erpLastStructuredData && typeof window.__erpLastStructuredData === 'object')
         ? window.__erpLastStructuredData
         : {};
-    // 도면 축·퀘스트·고객확인(blueprint)은 싣지 않는다 — 서버가 폼 값과 무관하게 저장 순간의
-    // 서버값으로 고정한다(structured_form_projection.lock_server_owned_keys). 화면 사본에는
-    // ERP_LOCAL_ONLY_TRACE_KEYS 로 옮겨 담는다.
-    const preservedTopLevelKeys = [
-        'shipment',
-        'assignments',
-        'meta',
-        'estimate_preview',
-        'channeltalk_push',
-        'channeltalk_push_drawing',
-        'channeltalk_push_estimate',
-        'channeltalk_push_as',
-        'channeltalk_push_measure_room',
-    ];
 
     // DATA-01: provenance(schema_version/confidence)는 서버 소유다. 폼은 전송하지 않는다
     // (서버가 old-wins 로 보존). totals 도 서버가 재계산하지만, 편집 폼 표시용으로만 담는다.
@@ -2765,7 +2809,7 @@ function erpCollectStructured() {
         items
     };
 
-    preservedTopLevelKeys.forEach(function (key) {
+    ERP_PRESERVED_TOP_LEVEL_KEYS.forEach(function (key) {
         if (!Object.prototype.hasOwnProperty.call(prevSd, key) || prevSd[key] == null) {
             return;
         }
@@ -3431,7 +3475,7 @@ async function erpSaveStructuredOnce(opts = {}) {
             );
             if (!wantsOverwrite) {
                 erpSetStatus('저장하지 않았습니다. 입력한 내용은 그대로 남아 있습니다.', true);
-                return { success: false, message: '다른 사용자의 수정과 충돌해 저장하지 않았습니다.' };
+                return { success: false, declined: true, message: '다른 사용자의 수정과 충돌해 저장하지 않았습니다.' };
             }
             // 사용자가 고를 때만 다시 보낸다. 그사이 또 409 면 같은 물음이 한 번 더 뜬다.
             return await erpSaveStructuredOnce({ ...opts, overwriteVersion: latestVersion });
@@ -4129,19 +4173,47 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     if (!regData.success) {
                         throw new Error(regData.message || 'AS 접수 등록 실패');
                     }
-                    if (typeof regData.mutation_version === 'number') {
+                    if (typeof regData.mutation_version === 'number'
+                            && regData.base_mutation_version === window.__erpLastMutationVersion) {
+                        // 접수 바로 앞 번호가 이 화면이 본 번호다 — 접수가 올린 번호를 이어받는다. 다르면 옛 번호를 그대로 둔다.
+                        // 그러면 아래에서 고치던 내용을 저장할 때 서버가 덮어쓸지 묻는다(409).
                         window.__erpLastMutationVersion = regData.mutation_version;
                     }
+                    const autosave = window.fomsErpAutosave; // 스크립트를 못 받은 화면에는 없다 — 그때는 고치던 것이 있다고 본다
+                    const nothingEdited = !!autosave && !autosave.hasUnsavedEdits();
                     // 접수는 시공자 칸을 비운다(AS 는 원래 시공자가 갈 수도, 다른 시공자 · AS 기사가 갈 수도 있다 — 설계서
                     // 2026-11-23-as-worker-blank-and-as-technicians). 서버가 돌려준 값으로 화면 칸과 기억해 둔 값을 맞춘다 —
                     // 안 맞추면 바로 아래 저장(erpSaveStructured)이 화면에 남은 옛 시공자를 다시 써 넣는다(2026-11-24 운영 제보).
+                    // 접수가 함께 바꾼 상차일 · 단계 · 접수 내용도 같은 까닭으로 맞춘다.
                     erpApplyAsRegisterWorkers(regData.construction_workers);
                     erpApplyAsOwnersAfterRegister(regData);
                     const asWorkerEl = document.getElementById('as-receive-worker-names');
                     if (asWorkerEl) asWorkerEl.value = '';
                     if (isRegionalNow && shipDateVal) {
                         window.__erpShippingScheduledDate = shipDateVal;
+                        const loadDateEl = document.getElementById('erp-partner-load-date');
+                        if (loadDateEl) loadDateEl.value = shipDateVal;
                     }
+                    if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
+                        window.__erpLastStructuredData = {};
+                    }
+                    if (!window.__erpLastStructuredData.workflow || typeof window.__erpLastStructuredData.workflow !== 'object') {
+                        window.__erpLastStructuredData.workflow = {};
+                    }
+                    const stageInput = document.getElementById('erp-workflow-stage');
+                    if (regData.main_flow_closed === true) {
+                        // 서버가 시공 완료로 닫았다 — 화면이 든 옛 단계(시공)도 맞춘다.
+                        window.__erpLastStructuredData.workflow.stage = 'COMPLETED';
+                        window.__erpAsReceivePreviousStage = 'COMPLETED';
+                        if (stageInput) stageInput.value = 'COMPLETED';
+                        window.FOMS_STAGE_OVERRIDE?.noteServerStage?.('COMPLETED');
+                    }
+                    if (!window.__erpLastStructuredData.shipment || typeof window.__erpLastStructuredData.shipment !== 'object') {
+                        window.__erpLastStructuredData.shipment = {};
+                    }
+                    window.__erpLastStructuredData.shipment.as_content = content;
+                    // 접수가 바꾼 칸은 사람이 고친 것이 아니다 — 여기까지를 자동 저장의 새 기준으로 삼는다.
+                    if (nothingEdited) autosave.recaptureBaseline();
 
                     const previewCtl = document.getElementById('as-receive-preview')
                         && document.getElementById('as-receive-preview')._asOrder;
@@ -4202,27 +4274,10 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     window.__erpAsReceiveSubmitted = true;
                     window.__erpAsReceiveDraftKey = '';
                     if (window.fomsAsReceiveDraft) window.fomsAsReceiveDraft.clear(targetId);
-                    if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
-                        window.__erpLastStructuredData = {};
-                    }
-                    if (!window.__erpLastStructuredData.workflow || typeof window.__erpLastStructuredData.workflow !== 'object') {
-                        window.__erpLastStructuredData.workflow = {};
-                    }
-                    if (regData.main_flow_closed === true) {
-                        // 서버가 시공 완료로 닫았다 — 화면이 든 옛 단계(시공)도 맞춘다.
-                        window.__erpLastStructuredData.workflow.stage = 'COMPLETED';
-                        window.__erpAsReceivePreviousStage = 'COMPLETED';
-                        const stageInput = document.getElementById('erp-workflow-stage');
-                        if (stageInput) stageInput.value = 'COMPLETED';
-                        window.FOMS_STAGE_OVERRIDE?.noteServerStage?.('COMPLETED');
-                    }
-                    // 그 밖에는 workflow.stage 를 건드리지 않는다 - AS 축은 본공정 stage 와
+                    // workflow.stage 는 건드리지 않고 표시만 바꾼다 - AS 축은 본공정 stage 와
                     // 직교하고(STATE-AS-01), 서버 _pin_form_stage_to_server 가 폐기한다.
+                    if (stageInput) stageInput.dataset.erpAsActive = '1'; // 최신 내용을 다시 읽어 채워도 AS 표시가 남는다
                     erpApplyAsStageDisplay(true);
-                    if (!window.__erpLastStructuredData.shipment || typeof window.__erpLastStructuredData.shipment !== 'object') {
-                        window.__erpLastStructuredData.shipment = {};
-                    }
-                    window.__erpLastStructuredData.shipment.as_content = content;
 
                     bootstrap.Modal.getInstance(modalEl)?.hide();
                     erpSetStatus('AS 접수 저장 중...');
@@ -4233,8 +4288,18 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     // 떠나지 않고 상태줄로 말한다(자동 이동은 실패를 삼켰다).
                     // 상태줄 글자만 바뀌면 됐는지 안 됐는지 모른다(2026-09-23 사용자 제보) —
                     // 결과를 눈에 띄는 알림으로도 띄운다.
-                    const saveResult = await erpSaveStructured({ redirect: false });
-                    if (saveResult && saveResult.success === true) {
+                    let failMsg = '';
+                    if (autosave && !autosave.hasUnsavedEdits()) {
+                        await erpShowLatestAfterAsRegister(targetId); // 고치던 것이 없으니 저장할 것도 없다
+                    } else {
+                        const saveResult = await erpSaveStructured({ redirect: false });
+                        if (!saveResult || saveResult.success !== true) {
+                            failMsg = saveResult && saveResult.declined
+                                ? 'AS 접수는 됐습니다. 고치던 내용은 아직 저장하지 않았고 화면에 그대로 있습니다.'
+                                : 'AS 접수는 등록됐지만 주문 저장에 실패했습니다. 저장을 다시 눌러 주세요.';
+                        }
+                    }
+                    if (!failMsg) {
                         erpSetStatus('AS 등록 완료');
                         // 흐름 1: 도면팀 부탁 결과를 같은 알림에 붙인다(서버 응답 as_drawing).
                         const drawingNote = regData.as_drawing === 'opened'
@@ -4244,7 +4309,6 @@ ${escapeHtml(sub)}</div>` : ''}`;
                             ? window.FomsAsFinishAsk.resultNote(finishAnswer, regData) : '';
                         erpNotifyAsReceiveResult('AS 접수 완료' + finishNote + drawingNote);
                     } else {
-                        const failMsg = 'AS 접수는 등록됐지만 주문 저장에 실패했습니다. 저장을 다시 눌러 주세요.';
                         erpSetStatus(failMsg, true);
                         alert(failMsg);
                     }
