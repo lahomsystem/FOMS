@@ -14,6 +14,7 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
+from tests.contracts.wdcalculator._node_runner import run_wdcalculator_node_check
 from tests.support.asset_urls import asset_url_call
 
 
@@ -188,6 +189,11 @@ def test_autosave_suspends_after_explicit_save() -> None:
     assert "erp:order-saving" in shared
 
 
+def test_saved_order_opens_at_the_stage_the_server_sent() -> None:
+    """하우드 시공 주문이 열자마자 '실측'으로 보이던 일(2026-12-24) — 실제 스크립트를 node 로 돌려 본다."""
+    run_wdcalculator_node_check("tests/support/erp_order_stage_open_order_node_checks.js")
+
+
 def test_edit_mode_autosave_wiring() -> None:
     """저장된 주문 편집(edit_order)에도 autosave 작업본+복원이 배선됐는지(JS+템플릿)."""
     root = Path(__file__).resolve().parents[2]
@@ -216,6 +222,11 @@ def test_edit_mode_autosave_wiring() -> None:
     # edit_order가 autosave 스크립트를 로드하고 draft 모드를 끈다.
     assert 'erp_order_js.html' in edit_order
     assert "window.__ERP_ORDER_DRAFT_MODE = false" in edit_order
+
+
+def test_opening_a_saved_order_leaves_no_unsaved_notice() -> None:
+    """라홈 주문을 열어 보기만 해도 '저장하지 않은 작성 내용' 안내가 뜨던 일(2026-12-24) — 실제 스크립트를 node 로 돌려 본다."""
+    run_wdcalculator_node_check("tests/support/erp_order_edit_restore_node_checks.js")
 
 
 def test_mobile_edit_template_has_restore_banner() -> None:

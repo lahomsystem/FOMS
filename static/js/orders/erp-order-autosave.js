@@ -25,6 +25,9 @@
   var GET_DRAFT_URL = "/api/orders/erp/draft";
   var DISCARD_URL = "/api/orders/erp/draft/discard";
 
+  // 편집 작업본의 형식 번호. 번호가 없으면 2026-12-24 전 화면이 남긴 작업본이다(isOldFalseEditSnap).
+  var EDIT_SNAP_FORMAT = 2;
+
   var _localTimer = null;
   var _serverTimer = null;
   var _lastServerJson = null;
@@ -112,6 +115,29 @@
     }
   }
 
+  /**
+   * edit: 폼이 바뀌었는지 비교할 때 쓰는 문자열. 품목마다 붙는 단가 묶음(items[].pricing)은 뺀다.
+   * 제품명 · 규격 · 옵션 · 금액 칸에서 계산해 붙이는 값이라, 사람이 고치면 그 칸에서 이미 드러난다.
+   * 넣고 비교하면 열어 보기만 해도 바뀐 것이 된다 — 폼을 읽을 때마다 시각(computed_at)이 새로 찍히고,
+   * 제품 목록이 늦게 오면 단가 묶음도 나중에 붙는다.
+   */
+  function editCompareJson(payload) {
+    var sd = payload && payload.structured_data;
+    if (!sd || !Array.isArray(sd.items)) return JSON.stringify(payload);
+    var items = sd.items.map(function (item) {
+      return Object.assign({}, item, { pricing: undefined });
+    });
+    return JSON.stringify(Object.assign({}, payload, {
+      structured_data: Object.assign({}, sd, { items: items }),
+    }));
+  }
+
+  /** 단가 묶음이 붙은 품목이 있나 — 제품 이름이 계산기 제품 목록과 같은 라홈 주문. */
+  function hasItemPricing(payload) {
+    var items = ((payload && payload.structured_data) || {}).items;
+    return Array.isArray(items) && items.some(function (item) { return !!(item && item.pricing); });
+  }
+
   /** edit: 서버 로드 직후 폼 상태를 baseline으로 고정. */
   function captureEditBaseline() {
     if (!isEditMode()) {
@@ -119,7 +145,7 @@
       return;
     }
     try {
-      _editBaselineJson = serverPayloadJson(collectPayload());
+      _editBaselineJson = editCompareJson(collectPayload());
     } catch (e) {
       _editBaselineJson = null;
     }
@@ -129,7 +155,7 @@
   function isEditPayloadDirty(payload) {
     if (!isEditMode() || !_editBaselineJson) return false;
     try {
-      return serverPayloadJson(payload) !== _editBaselineJson;
+      return editCompareJson(payload) !== _editBaselineJson;
     } catch (e) {
       return false;
     }
@@ -144,7 +170,15 @@
       return;
     }
     try {
-      var snap = { ts: Date.now(), order_id: resolvedEditOrderId(), edit: true, payload: payload };
+      var snap = {
+        format: EDIT_SNAP_FORMAT,
+        ts: Date.now(),
+        order_id: resolvedEditOrderId(),
+        edit: true,
+        // 어느 버전의 주문을 보고 고쳤는지. 이어쓰기를 누르면 이 번호로 저장한다(showRestoreBanner).
+        base_version: window.__erpLastMutationVersion,
+        payload: payload,
+      };
       localStorage.setItem(editLocalStorageKey(), JSON.stringify(snap));
       showIndicator("✓ 자동저장됨");
     } catch (e) {
@@ -518,6 +552,12 @@
           }
         } else {
           applyLocalSnapshot(info.snap);
+          if (source === "local-edit") {
+            // 고칠 때 본 버전 번호로 저장해야, 그사이 다른 직원이 고쳤을 때 서버가 알아채고 덮어쓸지 묻는다.
+            // 번호를 모르는 옛 작업본은 비워 둔다 — 그러면 저장할 때 늘 묻는다.
+            var base = info.snap.base_version;
+            window.__erpLastMutationVersion = typeof base === "number" ? base : null;
+          }
           showIndicator("작성 내용을 불러왔습니다");
         }
         hide();
@@ -707,12 +747,25 @@
       });
   }
 
+  /**
+   * 옛 화면이 남긴, 믿을 수 없는 작업본인가. 옛 화면은 단가 묶음이 붙는 주문이면 열어 보기만 해도 작업본을
+   * 남겼다. 그사이 다른 직원이 주문을 고쳤으면 진짜로 고치던 내용인지 구별할 수 없고, 이어쓰면 다른 직원이
+   * 고친 내용이 되돌아가므로 버린다.
+   */
+  function isOldFalseEditSnap(snap) {
+    return snap.format !== EDIT_SNAP_FORMAT && hasItemPricing(snap.payload);
+  }
+
   /** 편집 모드: baseline과 다른 미저장 작업본만 복원 배너 제시. */
   function maybeOfferEditRestore() {
     if (!isEditMode()) return;
     if (!_editBaselineJson) captureEditBaseline();
     var snap = readEditLocalSnap();
     if (!snap) return;
+    if (isOldFalseEditSnap(snap)) {
+      clearEditLocal();
+      return;
+    }
     if (!isEditPayloadDirty(snap.payload)) {
       clearEditLocal();
       return;
@@ -783,12 +836,14 @@
 
   /** 탭 복귀 시 서버 재조회로 DOM을 덮어써도 되는지 판단하기 위한 dirty 신호.
    *  미저장 편집이 있으면 true → 호출측이 재조회를 스킵해 입력을 보존한다.
-   *  데이터 보존 우선: 불확실하면 dirty로 본다(false negative=유실이 최악). */
+   *  데이터 보존 우선: 불확실하면 dirty로 본다(false negative=유실이 최악).
+   *  단가 묶음이 붙은 주문은 열어 보기만 해도 true 다. 그래야 탭을 오갈 때 폼을 다시 그리지 않아 펼쳐 둔
+   *  제품과 쓰던 할인 줄이 남고, PUSH 가 먼저 저장해서 다른 직원이 고쳤는지 서버가 본다. */
   function isDirty() {
     try {
       var payload = collectPayload();
       if (isEditMode()) {
-        return isEditPayloadDirty(payload);
+        return isEditPayloadDirty(payload) || (!!_editBaselineJson && hasItemPricing(payload));
       }
       if (isAddDraftMode()) {
         // 서버로 아직 flush 안 된 변경이 있으면 dirty(null 비교도 dirty로 안전측).

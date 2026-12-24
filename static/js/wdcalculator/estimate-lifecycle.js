@@ -51,6 +51,39 @@
                 });
         }
 
+        // 지금 목록에 그려진 단가 줄과 그 견적. 제품 목록이 더 늦게 오면 이 줄만 다시 채운다.
+        var unitMetaRows = [];
+
+        /** 저장된 견적 한 줄의 단가를 지금 가진 제품 목록으로 채운다. */
+        function fillUnitMetaRow(unitMetaRow, est) {
+            var productsState = window.WdCalculatorProductsState;
+            var products =
+                productsState && typeof productsState.getProducts === "function"
+                    ? productsState.getProducts()
+                    : [];
+            var sum = window.WdCalculatorUnitPriceMeta.deriveSavedEstimateUnitSummary(
+                est,
+                products,
+                formatNumber
+            );
+            window.WdCalculatorUnitPriceMeta.fillElementWithLines(unitMetaRow, sum, {
+                fallbackText: "단가 정보 없음",
+            });
+        }
+
+        // 제품 목록과 견적 목록은 따로 받는다. 견적이 먼저 오면 단가를 셈할 제품이 없어 '단가 정보 없음'으로
+        // 그려지므로, 제품이 온 뒤 단가 줄만 다시 채운다(목록은 그대로라 펼침 · 스크롤이 남는다).
+        if (
+            window.WdCalculatorProductsState &&
+            typeof window.WdCalculatorProductsState.onProductsChange === "function"
+        ) {
+            window.WdCalculatorProductsState.onProductsChange(function () {
+                unitMetaRows.forEach(function (row) {
+                    fillUnitMetaRow(row.element, row.estimate);
+                });
+            });
+        }
+
         function buildSidebarEstimateItem(est, totalPrice, productNameStr) {
             var item = documentRef.createElement("div");
             item.className = "list-group-item list-group-item-action p-3 border-bottom saved-estimate-row";
@@ -86,21 +119,10 @@
                 window.WdCalculatorUnitPriceMeta.isUnitPriceMetaVisible() &&
                 typeof window.WdCalculatorUnitPriceMeta.deriveSavedEstimateUnitSummary === "function"
             ) {
-                var productsForMeta =
-                    window.WdCalculatorProductsState &&
-                    typeof window.WdCalculatorProductsState.getProducts === "function"
-                        ? window.WdCalculatorProductsState.getProducts()
-                        : [];
                 unitMetaRow = documentRef.createElement("div");
                 unitMetaRow.className = "saved-estimate-unit-meta small text-muted mt-1";
-                var sum = window.WdCalculatorUnitPriceMeta.deriveSavedEstimateUnitSummary(
-                    est,
-                    productsForMeta,
-                    formatNumber
-                );
-                window.WdCalculatorUnitPriceMeta.fillElementWithLines(unitMetaRow, sum, {
-                    fallbackText: "단가 정보 없음",
-                });
+                fillUnitMetaRow(unitMetaRow, est);
+                unitMetaRows.push({ element: unitMetaRow, estimate: est });
             }
 
             var footer = documentRef.createElement("div");
@@ -189,6 +211,7 @@
                 savedEstimatesLoading.style.display = "block";
             }
             savedEstimatesList.innerHTML = "";
+            unitMetaRows = [];
             if (noSavedEstimates) {
                 noSavedEstimates.style.display = "none";
             }
@@ -890,7 +913,24 @@
             return true;
         }
 
+        var watchingProducts = false;
+
+        /** 제품 목록이 카드보다 늦게 오면 카드의 단가 줄이 비므로, 온 뒤에 카드 안쪽만 다시 채운다. */
+        function watchProductsOnce() {
+            var productsState = window.WdCalculatorProductsState;
+            if (watchingProducts || !productsState || typeof productsState.onProductsChange !== "function") {
+                return;
+            }
+            watchingProducts = true;
+            productsState.onProductsChange(function () {
+                (getEstimates() || []).forEach(function (estimate) {
+                    refreshEstimateCard(estimate.id);
+                });
+            });
+        }
+
         function renderEstimatesList() {
+            watchProductsOnce();
             var estimates = getEstimates() || [];
             var container = documentRef.getElementById("estimatesListContainer");
 
@@ -3582,6 +3622,7 @@ window.WdCalculatorOrderMatchUI = WdCalculatorOrderMatchUI;
 
     (function (ns) {
         var products = [];
+        var changeListeners = [];
 
         function configure(options) {
             var opts = options || {};
@@ -3596,12 +3637,28 @@ window.WdCalculatorOrderMatchUI = WdCalculatorOrderMatchUI;
 
         function setProducts(nextProducts) {
             products = Array.isArray(nextProducts) ? nextProducts : [];
+            changeListeners.forEach(function (listener) {
+                // 받는 쪽이 넘어져도 제품 고르기 칸은 채워져야 한다(loadProducts 가 바로 이어서 채운다).
+                try {
+                    listener(products);
+                } catch (error) {
+                    console.error("제품 목록에 맞춰 화면을 다시 채우지 못했습니다:", error);
+                }
+            });
             return products;
+        }
+
+        /** 제품 목록이 새로 들어올 때마다 부를 함수를 건다. */
+        function onProductsChange(listener) {
+            if (typeof listener === "function") {
+                changeListeners.push(listener);
+            }
         }
 
         ns.configure = configure;
         ns.getProducts = getProducts;
         ns.setProducts = setProducts;
+        ns.onProductsChange = onProductsChange;
     })(WdCalculatorProductsState);
 
     window.WdCalculatorProductsState = WdCalculatorProductsState;
