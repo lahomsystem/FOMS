@@ -60,6 +60,7 @@
 - **사장님 결정(글자 그대로)**: 2026-12-23 「시험이 양보하게 고치는 설계서 쓰기 (추천)」 · 「순위와 시험만 고치기 (추천)」
 - **받아들인 위험**: 푸시가 빨라지는 고침이 아니다. 창이 무거운 일을 하면 푸시는 그만큼 밀린다(위와 같은 때 푸시 시험이 얻는 CPU 가 18% 줄었다).
 - **다시 볼 때**: 올린 뒤 푸시가 열 번 쌓이거나 12-26 이 되면 다시 잰다. 되돌리는 기준은 설계서 5절에 있다.
+- **다시 잰 결과(2026-12-24)**: 푸시 67번을 보니 되돌리는 기준에 걸린 것이 없어 그대로 둔다. 시험 시간은 가운데값 152초로 기준(200초) 안이고, 시간 한도에 걸린 헛깨짐은 한 번이다. PC 가 100% 찼을 때 5ms 넘게 늦은 장이 52.3% 에서 11.2% 로 줄었다. 대신 그때 돈 푸시 하나는 시험이 656초(어림의 3.4배) 걸렸다. 빌드나 화면 확인처럼 시험이 아닌 일은 양보하지 않아서, 그런 일이 몰리면 창도 덜 나아지고 푸시도 더 밀린다.
 - **되돌리기**: 순위를 바꾼 커밋 하나를 revert 한다(시험 고침은 따로 커밋했다).
 - **영향**: `tests/_big_run_lock.py`, `tests/harness/{test_push_first_queue,post_commit_support,test_ledger_second_review,test_post_commit_ledger,test_session_commit_ledger,test_keep_ledger}.py`, `tests/domains/test_dashboard_redis_init_retry.py`, `tools/qa/fixtures/__init__.py`, `tools/qa/local_pg.py`, `tests/harness/test_fixture_server_port.py`, `docs/guides/PRE_PUSH_SMOKE.md` · 설계서 `docs/specs/2026-12-23-tests-yield_SPEC.md`
 - **키워드**: CPU 순위, BELOW_NORMAL, IDLE, big_run_lock, 화면 끊김, 커밋 원장 시험, 준비물 서버 포트 번호, 전체 시험 막기
@@ -85,6 +86,7 @@
 - **결정**: ① 말씀은 창마다 장부에 모두 적고, 압축된 뒤와 `fixer` · `mockup-judge` 가 시작할 때 글자 그대로 다시 넣는다. ② 판정 일꾼은 표지 없이 부르고 결과를 버리지 않는다. ③ 운영에 병합한 뒤 어느 말씀이 허락이었는지 보고에 적게 한다. 작업 카드와, 말씀을 '지시 · 지시 아님'으로 나누는 일은 없앤다. 막는 자리는 셸로 장부를 고치는 명령 하나뿐이다(12-14 「둘 다 막기」를 40줄로 지킴). 방식은 `log` 그대로다.
 - **사장님 결정(글자 그대로)**: 「이대로 만들기 (추천)」 · 허락 말씀이 없을 때 멈출지: 「7일은 기록만 하기 (추천)」 · hotfix 뒤에 짧은 말이 붙은 글: 「핫픽스로 보기 (추천)」 · 옛 장치를 재는 실험: 「미루고 새 장치로 재기 (추천)」
 - **왜**: 옛 장치는 1만 2천 줄이 넘는데 규칙이 막은 적이 0번이고 판정 결과의 42 ~ 44% 를 버렸다. 켜나 끄나 결과물이 같았고 시간은 두 배 넘게 들었다. 실제 결함을 찾은 것은 판정 일꾼뿐이었다.
+- **하루 본 결과(2026-12-24)**: 훅 고장 0번, 압축 뒤 말씀은 모두 들어갔다. 아무도 부르지 않던 옛 코드 44개 파일을 지웠다(설계서 8절).
 - **7일 뒤 볼 것**: `python tools/harness/keep_report.py` 가 찍는 값, 허락 말씀 없이 올린 병합 수, 화면을 안 띄운 채 올린 비율(10% 아래면 미룬 부분은 짓지 않는다).
 - **되돌리기**: `docs/harness/policy/order_gate.json` 의 `mode` 를 `off` 로(말씀은 계속 적힌다). 통째로는 갈아타기 커밋을 revert 한다.
 - **영향**: `.claude/hooks/keep/`, `.claude/settings.json`, `.claude/agents/*.md`, `tools/harness/{order_ledger_keep,order_ledger_policy,keep_report,push_followup}.py` · 설계서 `docs/specs/2026-12-22-keep-rebuild_SPEC.md`
