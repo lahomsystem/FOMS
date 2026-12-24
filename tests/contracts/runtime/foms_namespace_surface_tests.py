@@ -2127,14 +2127,27 @@ _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
 
 
 def _slg_iter_top_level_dirs(base: Path) -> set[str]:
-    """Return non-hidden, non-``__pycache__`` child directory names under ``base``."""
+    """``base`` 바로 아래에서 실제 파일이 든 폴더 이름만 모은다.
+
+    git 이 폴더를 지워도 작업 폴더에는 ``__pycache__`` 가 남는다. 그것만 든 폴더는 세지 않는다.
+    """
     if not base.is_dir():
         return set()
     return {
         p.name
         for p in base.iterdir()
-        if p.is_dir() and not p.name.startswith(".") and p.name != "__pycache__"
+        if p.is_dir()
+        and not p.name.startswith(".")
+        and any(f.is_file() and "__pycache__" not in f.relative_to(base).parts for f in p.rglob("*"))
     }
+
+
+def test_slg_top_level_dirs_skip_leftover_pycache_only(tmp_path: Path) -> None:
+    """지운 폴더의 찌꺼기는 세지 않고, 파일이 하나라도 든 새 폴더는 그대로 잡는다."""
+    for rel in ("gone/__pycache__/a.pyc", "gone/sub/__pycache__/b.pyc", "__pycache__/c.pyc", ".hid/d.py", "new/e.py", "deep/sub/f.txt"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("", encoding="utf-8")
+    assert _slg_iter_top_level_dirs(tmp_path) == {"new", "deep"}
 
 
 def _slg_py_paths_for_render_template_gate(repo_root: Path) -> list[Path]:
