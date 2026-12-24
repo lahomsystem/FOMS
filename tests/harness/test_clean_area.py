@@ -67,6 +67,7 @@ BAD = {
     "onclick": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + '<p onclick="go()"></p>\n', "on…= 으로"),
     "버전 번호": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + '<link href="/a.css?v=3">\n', "버전 번호"),
     "!important": ("frontend/sample/page.css", ".sample-total { color: red !important; }\n", "!important"),
+    "까닭 없는 !important": ("frontend/sample/page.css", ".sample-total { color: red !important; /* noqa: FOMS1 — */ }\n", "까닭이 없다"),
     "안 쓰는 CSS": ("frontend/sample/page.css", GOOD["frontend/sample/page.css"] + ".nobody { color: red; }\n", "쓰는 화면이 없는 .nobody"),
     "빈 catch": ("frontend/sample/page.ts", "try { go(); } catch (e) {}\n", "빈 catch"),
     "전역 이름": ("frontend/sample/page.ts", "window.go = 1;\n", "window 에 매단"),
@@ -99,3 +100,12 @@ def test_core_and_queries_may_do_what_areas_may_not(tmp_path: Path) -> None:
 def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:
     text = 'def total(prices):\n    import json  # noqa: PLC0415 — 처음 부를 때만 필요하고 무겁다\n    return json.dumps(prices)\n'
     assert not found(build(tmp_path, {**GOOD, SERVICE: text, "foms/core/money.py": ""}))
+
+
+@pytest.mark.parametrize("path, text", [
+    (SERVICE, GOOD[SERVICE] + '\nKEY = "lahom"  # noqa: FOMS1 — 화면이 읽는 답의 이름이다\n'),
+    ("frontend/sample/page.css", ".sample-total { color: red !important; } /* noqa: FOMS1 — Bootstrap 이 강제한다 */\n"),
+    ("frontend/sample/page.ts", 'export const go = (): string => "lahom"; // noqa: FOMS1 — 서버가 주는 이름이다\n'),
+])
+def test_a_forbidden_word_with_a_reason_passes(tmp_path: Path, path: str, text: str) -> None:
+    assert not found(build(tmp_path, {**GOOD, path: text}))
