@@ -36,6 +36,8 @@ from foms.services.orders.revision import (
 from foms.services.orders.drawing_key_safety import split_deletable_keys
 from foms.services.orders.drawing_assignee_write import maybe_auto_assign_wizard_saver
 from foms.services.orders.drawing_transfer import clean_sheet_id, clean_sheet_sig
+from foms.services.orders.confirm_drawing_gate import effective_drawing_status
+from foms.services.orders.drawing_transfer_plan import pending_send_mode
 from foms.services.orders.drawing_factory import factory_by_sheet
 from foms.services.orders.drawing_blank_sheet import NO_SHEET_TO_SEND_MESSAGE, blank_sheet_ids
 from foms.services.orders.item_no_drawing import is_no_drawing
@@ -1735,7 +1737,7 @@ def transfer_pending_as(db, order, current_user, note: str):
 def api_post_drawing_wizard_transfer_pending(order_id):
     """전달 대기 도면을 담당자에게 전달한다(transfer-drawing 과 동일 효과 + 스냅샷 + pending 비움).
 
-    body ``{note, mode}`` (mode in APPEND/REPLACE_ALL, 미지정이면 상태로 결정). pending 각 항목을
+    body ``{note, mode}`` (mode in APPEND/REPLACE_ALL, 미지정이면 보낸 시트의 옛 판만 교체 — ``pending_send_mode``). pending 각 항목을
     ``files=[{key, filename}]`` 로 조립해 공용 전달 처리(``perform_drawing_transfer``)를
     호출한다(알림·drawing_current_files·status·히스토리 SSOT 재사용). 전달 성공 후 각 대기
     시트 상태를 버전 스냅샷으로 저장하고 pending 을 비운다. 응답 ``{success, data:{count, message}}``.
@@ -1762,12 +1764,12 @@ def api_post_drawing_wizard_transfer_pending(order_id):
         # [저장] 창의 보내기는 AS 도면 보내기다 — 원래 최종 도면으로 가지 않는다(화면은 그대로).
         if is_as_drawing_stage(order):
             return transfer_pending_as(db, order, current_user, note)
-        # 미지정('')이면 perform_drawing_transfer 가 상태로 정한다(확정 전 재전달 = 전체 교체).
         mode = (data.get('mode') or '').upper()
         if mode not in ('APPEND', 'REPLACE_ALL'):
             mode = ''
 
         sd_now = _load_structured_data(order)
+        mode = pending_send_mode(mode, effective_drawing_status(sd_now, default='PENDING'))
         pending_items = _alive_pending_list(sd_now)
         if not pending_items:
             return jsonify({'success': False, 'message': '전달할 대기 도면이 없습니다.'}), 400

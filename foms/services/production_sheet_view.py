@@ -23,7 +23,7 @@ from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
 from foms.services.production.date_groups import order_date_groups
 from foms.services.production.date_sheet import date_sheet_view
-from foms.services.production.sheet_day import apply_sheet_day
+from foms.services.production.sheet_day import apply_sheet_day, items_on_day
 from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
 from foms.services.production.lang import EN, KO
@@ -344,6 +344,18 @@ def _attach_as(db: Any, order: Order, sd: dict[str, Any], sheet: dict[str, Any],
         sheet['drawing_files'] = as_items + sheet['drawing_files']
 
 
+def _day_items_view(sd: dict[str, Any], items: list[Any], groups: list[Any], picked: Any) -> dict[str, Any]:
+    """한 시공일만 볼 때의 품목 칸(머리 제품 이름 · 만들 것 · 총 자수 · 색상) — 그 날 품목으로만 다시 센다."""
+    mine = items_on_day(sd, items, groups, picked)
+    return {
+        'total_units_display': _prod_sheet_total_units(mine),
+        'spec_rows_view': _prod_sheet_spec_rows_view(mine),
+        'cancelled_rows_view': _prod_sheet_spec_rows_view(items_on_day(sd, cancelled_after_confirm(sd), groups, picked)),
+        'product_label': _production_product_label(mine),
+        'material': _production_material(mine[0] if mine else None),
+    }
+
+
 def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool = False,
                                 today: datetime.date | None = None, notes: bool = False, lang: str = KO,
                                 day: Any = None) -> dict[str, Any]:
@@ -414,6 +426,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 그 날 도면만(사장님 2026-12-24) — 고른 날이 없으면 None
         if sheet['day_pick']:
             sheet['construction_label'] = _construction_label(day)
+            sheet.update(_day_items_view(sd, items, groups, sheet['day_pick']))
         sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
         # 파트 계정 · 파트도 반장도 아닌 생산팀 = 공정 단추 읽기 전용 + 한 줄(설계서 §15.4 · '승인 때 고친 것' 5 — 공정 API 403 과 같은 판정)
         # · 반장에게 장이 모두 남의 공장인 주문(비평 C02 — 공정 API 403 OTHER_FACTORY 와 같은 판정, 글 = 남의 공장 카드 글)

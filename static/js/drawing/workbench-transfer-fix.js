@@ -101,6 +101,8 @@
   function refresh() {
     if (!active()) { return; }
     window.clearTimeout(timer);
+    var modeEl = document.getElementById('dw-transfer-mode');
+    if (modeEl && !modeEl.value) { window.FomsFixSend.setChanged(changedEl(), null); return; }   // 방식을 고르기 전에는 바뀔 도면을 모른다
     timer = window.setTimeout(function () {
       window.FomsFixSend.preview(cfg().order_id, sendPlan()).then(function (plan) {
         window.FomsFixSend.setChanged(changedEl(), plan);
