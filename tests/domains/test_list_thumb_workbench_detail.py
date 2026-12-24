@@ -179,6 +179,9 @@ def test_pc_modal_target_cards_keep_original_but_lazy(client, monkeypatch):
         for img in imgs:
             assert img["src"].startswith(VIEW), img
             assert img.get("loading") == "lazy"
+            assert not img.get("style") and not img.parent.get("style")  # 자르던 인라인 모양이 CSS(전체 보이기)를 덮지 않는다(12-24)
+    css = (ROOT / "static/css/contexts/drawing/drawing-item-link.css").read_text(encoding="utf-8")
+    assert "#dw-revision-target-cards .drawing-target-preview img {" in css and "drawing-item-link.css" in str(soup)
     rev_card = soup.select_one(f'#dw-revision-target-cards .drawing-target-card[data-key="{keys["png"]}"]')
     assert rev_card["data-view-url"] == VIEW + keys["png"]       # 무대(previewRevisionTargetCard) = 원본
 

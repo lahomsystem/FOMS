@@ -23,6 +23,7 @@ from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
 from foms.services.production.date_groups import order_date_groups
 from foms.services.production.date_sheet import date_sheet_view
+from foms.services.production.sheet_day import apply_sheet_day
 from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
 from foms.services.production.lang import EN, KO
@@ -326,8 +327,26 @@ def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.dat
     return view
 
 
+def _attach_as(db: Any, order: Order, sd: dict[str, Any], sheet: dict[str, Any], today: datetime.date, *, notes: bool) -> None:
+    """AS 주문의 칸(내용 · AS 도면 · AS 줄이 서는 날)을 시트에 싣는다. AS 가 아니면 빈 값만."""
+    # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
+    office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
+    sheet.update(as_sheet_fields(order, sd, office_atts))
+    as_day = as_sheet_day(order, today)  # AS 줄이 서는 날(첫 화면과 같은 날) — 없으면 시공일 글 그대로
+    sheet['as_day_fields'] = as_day_fields(as_day)
+    if as_day:
+        sheet['construction_label'] = _construction_label(as_day.isoformat())
+    if sheet['is_as']:
+        # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
+        as_items = as_sheet_items(sd, office_atts)
+        for item in as_items if notes else ():
+            item['note'] = None
+        sheet['drawing_files'] = as_items + sheet['drawing_files']
+
+
 def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool = False,
-                                today: datetime.date | None = None, notes: bool = False, lang: str = KO) -> dict[str, Any]:
+                                today: datetime.date | None = None, notes: bool = False, lang: str = KO,
+                                day: Any = None) -> dict[str, Any]:
     """작업 시트 뷰 모델. 쿼리: current run 1 + 도면 게이트 + 변경 알림(OrderEvent IN) — 옆 시트와 같다.
     ``full`` 이면 그 주문 표시 줄 +1(카드를 쓴 주문의 완료 판정 · 파트 진행, 설계서 2026-11-23 §4-3).
 
@@ -338,6 +357,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         notes: ``full`` 일 때 도면 장마다 펜 기록 ``note``(작업 시트 화면만, 설계서 2026-11-28 §2-2 · 약속 3).
             스위치가 켜졌을 때만 기록 머리 읽기 +1 이고, '생산 기록 먼저 보기'를 켠 사람은 큰 그림 주소가 합친 그림이다.
         lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). PC 는 한글.
+        day: ``full`` 일 때 볼 시공일(주소 ``?day=``) — 날짜 나눔 주문이면 그 날 도면만(:mod:`~foms.services.production.sheet_day`).
     """
     sd = _ensure_dict(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소 품목 · "도면 없음" 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM · 설계서 2026-12-16 (B))
@@ -387,22 +407,14 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         sheet.update(_full_sheet_extras(sd, items, construction_date, stage_label, marks, today or get_today_kst(), user))
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
-        # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
-        office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
-        sheet.update(as_sheet_fields(order, sd, office_atts))
-        as_day = as_sheet_day(order, today or get_today_kst())  # AS 줄이 서는 날(첫 화면과 같은 날) — 없으면 시공일 글 그대로
-        sheet['as_day_fields'] = as_day_fields(as_day)
-        if as_day:
-            sheet['construction_label'] = _construction_label(as_day.isoformat())
-        if sheet['is_as']:
-            # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
-            as_items = as_sheet_items(sd, office_atts)
-            for item in as_items if notes else ():
-                item['note'] = None
-            sheet['drawing_files'] = as_items + sheet['drawing_files']
+        _attach_as(db, order, sd, sheet, today or get_today_kst(), notes=notes)
         # 2공장(설계서 2026-11-23 §4-14): 섞인 주문만 공장 줄 · 공장 단추(한 공장 주문은 None — 지금 시트 그대로). 같은 표시 줄(쿼리 0)
         sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
-        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=order_date_groups(order, sd))  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
+        groups = order_date_groups(order, sd)
+        sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 그 날 도면만(사장님 2026-12-24) — 고른 날이 없으면 None
+        if sheet['day_pick']:
+            sheet['construction_label'] = _construction_label(day)
+        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
         # 파트 계정 · 파트도 반장도 아닌 생산팀 = 공정 단추 읽기 전용 + 한 줄(설계서 §15.4 · '승인 때 고친 것' 5 — 공정 API 403 과 같은 판정)
         # · 반장에게 장이 모두 남의 공장인 주문(비평 C02 — 공정 API 403 OTHER_FACTORY 와 같은 판정, 글 = 남의 공장 카드 글)
         lock = steps_lock(user)
