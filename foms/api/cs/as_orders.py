@@ -35,7 +35,7 @@ from foms.platform.db_lock_timeout import (
     lock_wait_timeout_payload,
 )
 from foms.services.orders.remake_state import remake_block_body
-from foms.services.orders.construction_finish_service import close_before_as_register
+from foms.services.orders.construction_finish_service import asks_finish_on_as_register, close_before_as_register
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.structured_put_guards import can_read_ref_order
 from db import get_db
@@ -577,6 +577,9 @@ def api_as_register(order_id):
     선택 필드 ``drawing_request: {memo}`` — 접수 창의 '도면팀에 정확한 도면 부탁'(설계서
     ``2026-11-11-as-drawing-after-completion`` §4.1). 접수와 같은 mutation 안에서 AS 도면 차수를
     WAITING 으로 연다. 응답 ``as_drawing`` 은 ``opened``·``already_open``·``not_as_stage``.
+
+    선택 필드 ``finish_construction: true`` — 사무실 접수 확인 창의 [네, 시공 끝났어요]. 시공일이 지난 시공 단계
+    주문이면 완료로 닫고 AS 를 연다(같은 거래). 응답 ``main_flow_closed`` 가 닫았는지 알려 준다.
     """
     data = request.get_json(silent=True) or {}
     user = get_user_by_id(session.get("user_id"))
@@ -599,14 +602,36 @@ def api_as_register(order_id):
     # 닫은 뒤에 판정하면 단계가 완료라 시공자 칸이 비고, 시공 기사가 완료 탭 · 내 주문에서 자기 주문을 못 본다.
     keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))
     undo_order, undo_before = _undo_before(order_id, data, construction)
-    closed = construction and close_before_as_register(get_db(), order_id, user)
+    office_finish = not construction and data.get("finish_construction") is True
+    closed = (construction or (office_finish and _asks_finish(order_id))) and close_before_as_register(
+        get_db(), order_id, user)
     result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
         keep_workers=bool(keep_workers),
         undo_hook=as_register_hook(get_db(), undo_order, undo_before, user_id=session.get("user_id"),
                                    closed=bool(closed)) if undo_before else None,
     )
-    return _with_construction_push(order_id, result, user, closed)
+    return _with_construction_push(order_id, result, user, closed, office_finish)
+
+
+def _asks_finish(order_id: int) -> bool:
+    order = get_db().get(Order, order_id)
+    return order is not None and asks_finish_on_as_register(order)
+
+
+@erp_orders_as_bp.route("/<int:order_id>/as/finish-ask", methods=["GET"])
+@login_required
+@erp_construction_edit_required
+def api_as_finish_ask(order_id):
+    """AS 접수 앞에 "시공 완료로 처리할까요?"를 물을지 — ``{success, data: {ask}, error}``(읽기만).
+
+    시공팀 접수는 묻지 않아도 늘 시공 끝으로 닫으므로 ``ask`` 가 거짓이다.
+    """
+    order, err = _load_active_order(get_db(), order_id)
+    if err:
+        return jsonify({"success": False, "data": None, "error": "주문을 찾을 수 없습니다."}), 404
+    ask = not is_construction_member(get_user_by_id(session.get("user_id"))) and asks_finish_on_as_register(order)
+    return jsonify({"success": True, "data": {"ask": ask}, "error": None})
 
 
 def _undo_before(order_id, data, construction):
@@ -617,10 +642,11 @@ def _undo_before(order_id, data, construction):
     return (order, capture(get_db(), order)) if order is not None else (None, None)
 
 
-def _with_construction_push(order_id, result, user, closed=False):
+def _with_construction_push(order_id, result, user, closed=False, office_finish=False):
     """시공팀 접수가 성공하면 AS방에도 바로 보내고 결과를 응답 ``channel_push`` 에 싣는다(사장님 2026-12-14).
 
     ``closed`` 는 접수 앞에서 시공 끝 처리(완료로 닫기)를 했는가다. 접수가 실패하면 그 처리도 되돌린다.
+    ``office_finish`` 는 사무실이 [네, 시공 끝났어요]를 골랐는가 — 닫았는지(``main_flow_closed``)만 싣는다.
     """
     resp = make_response(result)
     body = resp.get_json(silent=True) if resp.status_code == 200 else None
@@ -629,7 +655,10 @@ def _with_construction_push(order_id, result, user, closed=False):
             get_db().rollback()
         return resp
     if not is_construction_member(user):
-        return resp
+        if not office_finish:
+            return resp
+        body["main_flow_closed"] = bool(closed)
+        return jsonify(body), 200
     body["main_flow_closed"] = bool(closed)
     body["channel_push"] = push_as_room_after_register(get_db(), user, order_id)
     return jsonify(body), 200

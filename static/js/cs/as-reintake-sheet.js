@@ -258,9 +258,13 @@
     var submitBtn = q('[data-as-reintake-submit]');
     state.submitting = true;
     if (submitBtn) submitBtn.disabled = true;
-    setStatus('접수하는 중...');
     var orderId = state.orderId;
     try {
+      // 시공일이 지났는데 시공 단계인 주문이면 시공 완료도 같이 할지 먼저 묻는다.
+      var finish = window.FomsAsFinishAsk ? await window.FomsAsFinishAsk.ask(orderId) : 'no';
+      if (finish === 'cancel') return;
+      if (finish === 'yes') payload.finish_construction = true;
+      setStatus('접수하는 중...');
       var res = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/as/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -276,6 +280,8 @@
       toast(data.is_new_cycle && cycleNo > 1
         ? cycleNo + '번째 AS로 접수했어요.'
         : 'AS 접수 내용을 저장했어요.');
+      var finishNote = window.FomsAsFinishAsk ? window.FomsAsFinishAsk.resultNote(finish, data) : '';
+      if (finishNote && data.main_flow_closed !== true) window.alert('AS 접수 완료' + finishNote);
       window.location.href = incompleteTabUrl(orderId);
     } catch (err) {
       var message = (err && err.message) ? err.message : '네트워크 오류가 발생했습니다.';

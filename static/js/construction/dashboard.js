@@ -820,6 +820,13 @@
       return;
     }
     if (asBtn) asBtn.disabled = true;
+    // 사무실 · 관리자 접수면 시공 완료도 같이 할지 사진을 올리기 전에 묻는다(시공팀은 서버가 늘 닫아 안 묻는다).
+    const finish = window.FomsAsFinishAsk
+      ? await window.FomsAsFinishAsk.ask(orderId, document.getElementById('erpConstructionAsAcceptModal')) : 'no';
+    if (finish === 'cancel') {
+      if (asBtn) asBtn.disabled = false;
+      return;
+    }
 
     try {
       const oldIds = isReupload && CURRENT_USER_ID != null
@@ -842,6 +849,7 @@
         body: JSON.stringify({
           as_content: asContent,
           source_screen: 'erp_construction_dashboard',
+          finish_construction: finish === 'yes' || undefined,
           reception_attachment_ids: (result.results || []).map(function (r) { return r && r.attachment && r.attachment.id; }).filter(Boolean)
         })
       });
@@ -854,6 +862,7 @@
       if (statusEl) statusEl.innerHTML = '<span class="text-success">AS 접수 등록 완료. (접수일·상태 반영)</span>';
       // 시공팀 접수는 서버가 AS방에도 바로 보낸다 — 실패만 알린다(접수는 남는다)
       if (registerData.channel_push && !registerData.channel_push.sent) window.alert(registerData.channel_push.message);
+      if (finish === 'yes' && registerData.main_flow_closed !== true) window.alert('AS 접수 완료' + window.FomsAsFinishAsk.resultNote(finish, registerData));
       const modalEl = document.getElementById('erpConstructionAsAcceptModal');
       if (modalEl) {
         const modal = bootstrap.Modal.getInstance(modalEl);

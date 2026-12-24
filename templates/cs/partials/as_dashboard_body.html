@@ -793,6 +793,8 @@
 <script src="{{ asset_url('js/cs/as-dashboard-columns.js') }}" defer data-foms-run-once="as-dashboard-columns"></script>
 {# 모바일 재접수 바텀시트 배선(T4). body 파셜에 둬야 fast-tab 프래그먼트 스왑에도 실린다
    (erp-shell activateScripts 가 swap 마다 재실행 → 파일 자체가 싱글턴 가드를 든다). #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
+<script src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer data-foms-run-once="as-finish-ask"></script>
 <script src="{{ asset_url('js/cs/as-reintake-sheet.js') }}" defer data-foms-run-once="as-reintake-sheet"></script>
 {# 회차 차트 현재 건 머리의 [AS 접수 취소] 단추(문서 위임 · 파일 자체가 싱글턴 가드). 주문 화면과 같은 파일이다. #}
 <script src="{{ asset_url('js/orders/erp-as-cancel.js') }}" defer data-foms-run-once="erp-as-cancel"></script>
