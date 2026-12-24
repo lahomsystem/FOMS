@@ -89,11 +89,12 @@ _CODE = {
     "mask_account_no": (f"{_CHANNEL}:mask_account_no", ""),
     # 채널 정산 API
     "settlement_channel_api": (_CHANNEL_API, ""),
-    "SYNC_UNAVAILABLE_MESSAGE": (f"{_CHANNEL_API}:SYNC_UNAVAILABLE_MESSAGE", ""),
-    "_STATE_DUPLICATE": (f"{_CHANNEL_API}:_STATE_DUPLICATE", ""),
-    "_STATE_QUEUED": (f"{_CHANNEL_API}:_STATE_QUEUED", ""),
-    "_STATE_UNAVAILABLE": (f"{_CHANNEL_API}:_STATE_UNAVAILABLE", ""),
-    "_SYNC_AUDIT_SUFFIX": (f"{_CHANNEL_API}:_SYNC_AUDIT_SUFFIX", ""),
+    "SYNC_UNAVAILABLE_MESSAGE": (f"{_CHANNEL_API}:SYNC_UNAVAILABLE_MESSAGE",
+                                 "foms.areas.settlement.routes.sync:SYNC_UNAVAILABLE_MESSAGE"),
+    "_STATE_DUPLICATE": (f"{_CHANNEL_API}:_STATE_DUPLICATE", "foms.areas.settlement.service.sync:STATE_DUPLICATE"),
+    "_STATE_QUEUED": (f"{_CHANNEL_API}:_STATE_QUEUED", "foms.areas.settlement.service.sync:STATE_QUEUED"),
+    "_STATE_UNAVAILABLE": (f"{_CHANNEL_API}:_STATE_UNAVAILABLE", "foms.areas.settlement.service.sync:STATE_UNAVAILABLE"),
+    "_SYNC_AUDIT_SUFFIX": (f"{_CHANNEL_API}:_SYNC_AUDIT_SUFFIX", "foms.areas.settlement.service.sync:_AUDIT_SUFFIX"),
     # 채널 정산 내보내기
     "settlement_channel_export": (_EXPORT, ""),
     "ALL_EXPORT_KINDS": (f"{_EXPORT}:ALL_EXPORT_KINDS", ""),
@@ -125,7 +126,10 @@ _PATCHES = {
     "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows", ""),
     "project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
     "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
-    "_enqueue": (f"{_CHANNEL_API}:_enqueue", ""),
+    "_enqueue": (f"{_CHANNEL_API}:_enqueue", "foms.areas.settlement.service.sync:_enqueue"),
+    # 옛 코드는 부를 때마다 큐 모듈에서 읽고, 새 코드는 켤 때 가져다 둔 이름을 읽는다.
+    "enqueue_naver_settle_sync": ("foms.services.jobs.queue:enqueue_naver_settle_sync",
+                                  "foms.areas.settlement.service.sync:enqueue_naver_settle_sync"),
 }
 
 _FILES = {
