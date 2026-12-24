@@ -46,7 +46,7 @@ _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "failopen_scan.py"
 #: 169 → 168 (2026-10-01 성능 P1-4): 출고 AS 추천 후보 풀의 직렬 지오코딩(로거 없는 catch)을 없앴다.
 #: 150 → 147 (2026-12-24 코드 정리): 부르는 화면이 없는 주소를 지우면서 그 안의 무로깅 broad catch 3건이
 #: 함께 사라졌다.
-_SWALLOW_BASELINE = 147
+_SWALLOW_BASELINE = 146
 
 
 def _load_scanner():

@@ -37,7 +37,7 @@
     <div class="wb-bar wb-bar--head">
         {# 폰에서 ERP 로 돌아가는 길(2026-09-28 모바일 2단계). 이 화면은 admin 레이아웃이라
            v2 모바일 하단 탭이 없다 — 셸(erp_mobile_shell)을 여기 싣지 않은 까닭은 셸의
-           하단 탭이 HTMX 로 #main-content 를 ERP 조각으로 갈아 끼우고(/admin 화면이 통째로
+           하단 탭이 #main-content 를 ERP 조각으로 갈아 끼우고(/admin 화면이 통째로
            다른 화면이 된다), 코호트 판정·전용 CSS 묶음·body 클래스가 /erp 경로에만 걸려
            있기 때문이다. 데스크톱은 전역 nav 가 같은 일을 하므로 CSS 가 폰에서만 보인다. #}
         <a class="wb-back" href="{{ url_for('erp_dashboard.erp_dashboard') }}"

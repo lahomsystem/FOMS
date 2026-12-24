@@ -90,7 +90,7 @@ CDN_SYNC_ALLOWLIST: frozenset[str] = frozenset()
 FRAGMENT_REPLAYED_GLOBAL_LISTENER_BASELINE: dict[str, int] = {
     "js/foms/a2hs-prompt.js": 1,
     "js/foms/alpine-store.js": 2,
-    "js/foms/bottom-nav-shell.js": 4,
+    "js/foms/bottom-nav-shell.js": 3,
     "js/foms/haptic.js": 1,
     "js/foms/kv-copy.js": 1,
     "js/foms/lightbox.js": 1,

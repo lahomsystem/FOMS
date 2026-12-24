@@ -112,12 +112,12 @@ def test_drawing_gallery_tile_640_phone_card_320_viewer_original(app, monkeypatc
 
     import foms.services.drawing_workbench_display as dwd
 
-    monkeypatch.setattr(dwd, "drawing_thumb_enabled", lambda **k: True)
     order = _order()
     png = f"orders/{order.id}/drawing/a.png"
     svg = f"orders/{order.id}/drawing/b"  # 확장자 없는 옛 key — 그림이지만 작은 그림 · 640 대상이 아니다
     files = dwd.resolve_row_image_list(order.id, [{"key": png, "filename": "a.png"},
-                                                  {"key": svg, "filename": "b.png"}], db_session)
+                                                  {"key": svg, "filename": "b.png"}], db_session,
+                                       mobile_v2_active=True)
     assert [(f["thumb_url"] if "thumb_url" in f else None, f["mid_url"]) for f in files] == [
         (_thumb(png), _mid(png)), (None, None)]
     card_thumb = dwd.pick_row_thumbnail_url(files)

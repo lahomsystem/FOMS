@@ -248,7 +248,7 @@ def _login_v2(client, monkeypatch) -> None:
     [
         ("foms_shell=fragment", True),
         ("view=queue&foms_shell=fragment", False),
-        ("view=fragment", True),  # 예전 표식(bottom-nav-shell.js · 예전 리다이렉트)도 그대로 받는다
+        ("view=fragment", True),  # 예전 표식(예전 리다이렉트)도 그대로 받는다
     ],
 )
 def test_server_reads_marker_and_keeps_view_queue(client, monkeypatch, query: str, tower: bool) -> None:

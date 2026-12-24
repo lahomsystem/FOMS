@@ -8,8 +8,7 @@
   href="{{ asset_url('css/contexts/measurement/measurement-sales-delivery.css') }}">
 <link rel="stylesheet"
   href="{{ asset_url('css/contexts/measurement/measurement-mobile-glance.css') }}">
-<div class="erp-pro erp-mobile-shell erp-measurement-dashboard" data-erp-order-active="{{ 'true' if erp_order_enabled else 'false' }}"
-  data-erp-active="{{ 'true' if erp_order_enabled else 'false' }}" data-today-date="{{ today_date }}"
+<div class="erp-pro erp-mobile-shell erp-measurement-dashboard" data-today-date="{{ today_date }}"
   data-selected-date="{{ selected_date }}" data-search-q="{{ search_q }}"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -45,14 +44,6 @@
   {% include 'measurement/partials/naver_dispatch_strip.html' %}
   </div>{# /.foms-shell-desktop-only #}
 
-  {% if not erp_order_enabled %}
-  <div class="erp-pro-alert erp-pro-alert--warning">
-    <div class="erp-pro-alert__icon"><i class="fas fa-exclamation-triangle"></i></div>
-    <div class="erp-pro-alert__content">
-      <span>ERP Order 기능이 비활성입니다. (환경변수 <code>ERP_ORDER_ENABLED=true</code> 필요)</span>
-    </div>
-  </div>
-  {% else %}
   {# 광폭 마우스 PC(foms_ptr=fine + foms_vw=wide)에선 이 표면이 CSS 로 꺼지므로 렌더하지 않고
      표식만 남긴다 — 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다
      (판정 feature_flags.wants_mobile_width_surfaces, 표식 mobile_surface_omitted_marker.html). #}
@@ -1171,7 +1162,6 @@
   </div>
   </div>
   {% endif %}{# /desktop_queue_surfaces — PC 실측 표 #}
-  {% endif %}
 </div><!-- end erp-pro -->
 
 {% if erp_mobile_v2_enabled %}

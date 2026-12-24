@@ -23,7 +23,6 @@ from flask import Blueprint, g, jsonify, make_response, request
 from db import get_db
 from foms.api.channel.channel_integration import run_manual_push
 from foms.api.cs.as_orders import register_as_from_payload
-from foms.api.files.blueprint import ASYNC_ATTACHMENT_THUMBNAIL
 from foms.api.files.common import get_erp_media_max_size
 from foms.api.files.order_routes import ATTACHMENT_ADDED, emit_attachment_event
 from foms.api.files.routes import build_file_view_url
@@ -119,8 +118,6 @@ def _store_file(order_id: int, f, as_log_id: str, sort_order: int | None) -> Ord
 
 def _after_files(attachments: list[OrderAttachment]) -> None:
     invalidate_dashboard_families(*ATTACHMENT_DASHBOARD_FAMILIES)
-    if not ASYNC_ATTACHMENT_THUMBNAIL:
-        return
     for a in attachments:
         if a.file_type == "image" and a.storage_key:
             schedule_order_attachment_thumbnail_generation(a.id, a.storage_key)

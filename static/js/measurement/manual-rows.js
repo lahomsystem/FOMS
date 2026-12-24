@@ -224,8 +224,7 @@
 
     function initManualRows() {
         var container = document.querySelector('.erp-pro');
-        var erpActive = container && (container.dataset.erpOrderActive || container.dataset.erpActive || 'false');
-        if (!container || erpActive !== 'true') return;
+        if (!container) return;
 
         var tbody = document.querySelector('.measurement-table tbody');
         if (!tbody) return;

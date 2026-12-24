@@ -77,7 +77,7 @@ def storage(monkeypatch):
     fake = _RecordingStorage()
     monkeypatch.setattr(storage_module, "_storage_instance", fake)
     # 비동기 썸네일 스레드를 띄우지 않는다 — 결정성.
-    monkeypatch.setattr(order_routes, "ASYNC_ATTACHMENT_THUMBNAIL", False)
+    monkeypatch.setattr(order_routes, "schedule_order_attachment_thumbnail_generation", lambda *a: None)
     return fake
 
 

@@ -11,7 +11,6 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.construction_dashboard_display import (
     construction_stage_badge_modifier,
-    construction_thumb_enabled,
     enrich_construction_mobile_rows,
 )
 from models import Order, OrderAttachment, User
@@ -60,17 +59,8 @@ def test_construction_stage_badge_modifier_in_progress():
     assert construction_stage_badge_modifier("시공대기") == "--construction"
 
 
-def test_construction_thumb_enabled_respects_env(monkeypatch):
-    monkeypatch.delenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", raising=False)
-    assert construction_thumb_enabled() is False
-    assert construction_thumb_enabled(mobile_v2_active=True) is True
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "true")
-    assert construction_thumb_enabled() is True
-
-
 @patch("foms.services.construction_dashboard_display.build_file_view_url", return_value="/files/const-thumb")
 def test_enrich_construction_mobile_rows_from_structured_files(mock_url, monkeypatch):
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "true")
     rows = [
         {
             "id": 99,
@@ -82,7 +72,7 @@ def test_enrich_construction_mobile_rows_from_structured_files(mock_url, monkeyp
             },
         }
     ]
-    enrich_construction_mobile_rows(rows, MagicMock())
+    enrich_construction_mobile_rows(rows, MagicMock(), mobile_v2_active=True)
 
     assert rows[0]["stage_badge_modifier"] == "--construction"
     assert rows[0]["construction_thumb_active"] is True
@@ -93,7 +83,6 @@ def test_enrich_construction_mobile_rows_from_structured_files(mock_url, monkeyp
 
 
 def test_enrich_construction_mobile_rows_skips_thumb_when_disabled(monkeypatch):
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "false")
     rows = [{"id": 1, "stage": "시공완료", "structured_data": {}}]
     enrich_construction_mobile_rows(rows, MagicMock())
 
@@ -105,7 +94,6 @@ def test_enrich_construction_mobile_rows_skips_thumb_when_disabled(monkeypatch):
 
 @patch("foms.services.construction_dashboard_display.build_file_view_url", return_value="/files/att-thumb")
 def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypatch, app):
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "true")
     order = _create_construction_order()
     db_session.add(
         OrderAttachment(
@@ -120,7 +108,7 @@ def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypat
     db_session.commit()
 
     rows = [{"id": order.id, "stage": "시공대기", "structured_data": {}}]
-    enrich_construction_mobile_rows(rows, db_session)
+    enrich_construction_mobile_rows(rows, db_session, mobile_v2_active=True)
 
     # 썸네일 없는 그림 행 = 320px 작은 그림 길, 크게 보기 = 원본
     assert rows[0]["thumbnail_url"] == "/api/files/thumb/const/measure.jpg"
@@ -130,7 +118,6 @@ def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypat
 
 @patch("foms.services.construction_dashboard_display.build_file_view_url", side_effect=lambda key: f"/files/{key}")
 def test_enrich_construction_mobile_rows_drawing_only_excludes_measurement(mock_url, monkeypatch, app):
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "true")
     order = _create_construction_order()
     db_session.add(
         OrderAttachment(
@@ -156,7 +143,7 @@ def test_enrich_construction_mobile_rows_drawing_only_excludes_measurement(mock_
     db_session.commit()
 
     rows = [{"id": order.id, "stage": "시공대기", "structured_data": {}, "attachments_count": 99}]
-    enrich_construction_mobile_rows(rows, db_session, drawing_only=True)
+    enrich_construction_mobile_rows(rows, db_session, mobile_v2_active=True, drawing_only=True)
 
     assert rows[0]["drawing_preview_only"] is True
     assert rows[0]["attachments_count"] == 1
@@ -233,7 +220,6 @@ def test_construction_mobile_queue_numbered_pagination(client, monkeypatch):
     증상: 무한스크롤은 앞으로만 로딩되고 이전 페이지로 못 돌아감 → 번호 페이저로 교체.
     """
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "false")
     user = _login_plain_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -290,7 +276,6 @@ def test_construction_default_browse_scopes_to_construction_over_newer_noncon(cl
     import datetime
 
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "false")
     user = _login_plain_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -351,7 +336,6 @@ def test_construction_default_browse_scopes_to_construction_over_newer_noncon(cl
 
 def test_construction_dashboard_renders_v11_badge(client, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "false")
     user = _login_as_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -376,7 +360,6 @@ def test_construction_dashboard_renders_v11_badge(client, monkeypatch):
 
 def test_construction_mobile_completed_renders_reupload_as_and_edit(client, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "false")
     user = _login_plain_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -523,7 +506,6 @@ def test_construction_dashboard_focus_order_with_q_excludes_sibling_matches(clie
 def test_construction_team_mobile_card_renders_drawing_lightbox(mock_url, client, monkeypatch):
     """시공팀 모바일 카드: 도면만 썸네일 + lightbox gallery 바인딩."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_CONSTRUCTION_THUMB_ENABLED", "true")
     user = _login_as_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 

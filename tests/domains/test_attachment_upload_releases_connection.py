@@ -26,6 +26,7 @@ class _Storage:
         self.deleted: list[str] = []
         self.in_txn_at_upload: list[bool] = []
         self.delete_raises = False
+        self.scheduled: list[tuple] = []
 
     def upload_file(self, file_obj, filename, folder="uploads"):
         self.in_txn_at_upload.append(bool(db_session().in_transaction()))
@@ -35,9 +36,6 @@ class _Storage:
 
     def get_file_type(self, filename):
         return "image" if filename.lower().endswith((".png", ".jpg", ".jpeg")) else "file"
-
-    def _generate_thumbnail(self, file_obj, unique_filename, folder, file_type, storage_key=None):
-        return None
 
     def delete_file(self, key):
         if self.delete_raises:
@@ -50,7 +48,7 @@ class _Storage:
 def storage(monkeypatch):
     fake = _Storage()
     monkeypatch.setattr(storage_module, "_storage_instance", fake)
-    monkeypatch.setattr(order_routes, "ASYNC_ATTACHMENT_THUMBNAIL", False)
+    monkeypatch.setattr(order_routes, "schedule_order_attachment_thumbnail_generation", lambda *a: fake.scheduled.append(a))
     return fake
 
 
@@ -98,7 +96,8 @@ def test_uploaded_file_is_deleted_when_db_write_fails(client, storage, monkeypat
     monkeypatch.setattr(order_routes, "emit_attachment_event", _boom)
     res = _post(client, oid)
     assert res.status_code == 500
-    assert storage.uploaded and set(storage.uploaded) <= set(storage.deleted)  # 본 파일 + 썸네일
+    assert storage.uploaded and set(storage.uploaded) <= set(storage.deleted)
+    assert storage.scheduled == []  # 행이 안 남으면 썸네일도 맡기지 않는다
     assert db_session.query(OrderAttachment).filter_by(order_id=oid).count() == 0
 
 

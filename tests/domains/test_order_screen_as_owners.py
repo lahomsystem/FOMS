@@ -33,7 +33,7 @@ def _as_order_with_two_cycles(client) -> int:
 
 def _render(app, tpl: str, oid: int) -> str:
     with app.test_request_context("/"):
-        return render_template(tpl, order=_reload(oid), erp_order_enabled=True)
+        return render_template(tpl, order=_reload(oid))
 
 
 def test_edit_page_shows_main_installer_as_technician_and_history_line(client) -> None:
