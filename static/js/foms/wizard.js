@@ -1354,6 +1354,7 @@
       }
       var toast = root.querySelector("#foms-wizard-recover");
       if (!toast) return;
+      if (remote.kept) toast.querySelector("span").textContent = "저장하지 못한 내용이 있습니다.";
       toast.classList.add("is-visible");
       toast._remote = remote;
     });

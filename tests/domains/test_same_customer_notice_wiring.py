@@ -27,6 +27,7 @@ STEP4 = ROOT / "templates/orders/wizard/step4_confirm.html"
 SHELL = ROOT / "templates/orders/wizard/wizard_shell.html"
 WIZARD_CSS = ROOT / "static/css/components/foms-wizard.css"
 PIN = "20261223a"
+CSS_PIN = "20261224a"
 PC_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130"}
 LOOKUP_URL = 'data-lookup-url="/api/orders/open-for-customer"'
 ADDRESS = "합성시 시험대로10길 20 2505동 1103호"
@@ -157,7 +158,7 @@ def test_wizard_shell_pins_css_and_loads_the_script():
         + '" defer></script>'
     )
 
-    assert "css/components/foms-wizard.css') }}?v=" + PIN in shell, "CSS 를 고쳤으면 핀을 올린다"
+    assert "css/components/foms-wizard.css') }}?v=" + CSS_PIN in shell, "CSS 를 고쳤으면 핀을 올린다"
     assert shell.count(tag) == 1
     assert shell.index("js/foms/wizard.js") < shell.index(tag)
 

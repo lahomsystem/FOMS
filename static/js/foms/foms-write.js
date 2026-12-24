@@ -3,9 +3,10 @@
  *
  * window.fomsWriteFetch(url, opts):
  *   - fetch 시도. HTTP 응답(성공/4xx/5xx)은 그대로 반환한다.
- *   - 네트워크 실패(TypeError)면 오프라인 게이트 활성 시 sync.js 큐(fomsOfflineEnqueueRequest)
- *     에 적재하고 { queued: true } 를 반환 + foms:sync-changed 이벤트를 발행한다.
- *     게이트 off(운영 기본)면 원 에러를 그대로 재throw 한다.
+ *   - 네트워크 실패(TypeError)면 원 에러를 그대로 다시 던져 화면이 실패를 알린다.
+ *   - `opts.queue === true` 로 부른 저장만, 오프라인 게이트가 켜져 있으면 기기 큐
+ *     (fomsOfflineEnqueueRequest)에 넣고 { queued: true } 를 돌려준다. 나중에 저절로 다시 가도
+ *     괜찮은 저장에만 쓴다. 기기에 넣지 못하면 원 에러를 던진다.
  *
  * window.fomsSyncPendingCount(): IndexedDB pending-writes 큐 항목 수(Promise<number>).
  *   sync.js 는 openDb/count 를 export 하지 않으므로 동일 DB(name/store/version)를 소형 open 한다.
@@ -34,15 +35,20 @@
     });
   }
 
-  // 큐 항목 수 — 배지 카운트 SSOT. 어떤 실패도 0 으로 안전 폴백(배지는 부가정보라 무해).
+  // 큐에 남은 내 것의 수 — 배지 카운트 SSOT. 같은 기기를 쓴 다른 사람 것은 세지 않는다.
+  // 어떤 실패도 0 으로 안전 폴백(배지는 부가정보라 무해).
   window.fomsSyncPendingCount = function () {
     if (!('indexedDB' in window)) return Promise.resolve(0);
+    var cfg = document.getElementById('foms-sw-config');
+    var subject = (cfg && cfg.getAttribute('data-foms-subject')) || '';
     return openDb().then(function (db) {
       return new Promise(function (resolve) {
         try {
           var tx = db.transaction(STORE, 'readonly');
-          var req = tx.objectStore(STORE).count();
-          req.onsuccess = function () { resolve(req.result || 0); };
+          var req = tx.objectStore(STORE).getAll();
+          req.onsuccess = function () {
+            resolve(req.result.filter(function (item) { return item.subject === subject; }).length);
+          };
           req.onerror = function () { resolve(0); };
         } catch (err) {
           resolve(0);
@@ -59,15 +65,17 @@
     }
   }
 
-  // 공용 쓰기 래퍼. 오프라인(네트워크 실패)일 때만 큐 적재로 폴백한다.
+  // 공용 쓰기 래퍼. 큐에 넣겠다고 밝힌 저장만 네트워크 실패 때 기기에 넣는다.
   window.fomsWriteFetch = function (url, opts) {
     opts = opts || {};
     return fetch(url, opts).catch(function (err) {
       var offline = window.fomsOfflineEnabled && window.fomsOfflineEnabled();
-      if (err instanceof TypeError && offline && window.fomsOfflineEnqueueRequest) {
+      if (opts.queue === true && err instanceof TypeError && offline && window.fomsOfflineEnqueueRequest) {
         return window.fomsOfflineEnqueueRequest(url, opts).then(function () {
           dispatchSyncChanged({ source: 'enqueue' });
           return { queued: true };
+        }, function () {
+          throw err;
         });
       }
       throw err;
@@ -81,7 +89,7 @@
   //   window.fomsMutationFetch(url, opts) 는 절대 reject 하지 않고 항상
   //   { ok, kind, status, data, message } 를 resolve 한다 — 호출자는 result.ok
   //   만 보면 되므로 무음 실패(누락된 catch)가 구조적으로 불가능해진다.
-  //     kind: 'ok' | 'queued'(오프라인 큐 적재) | 'timeout' | 'network' |
+  //     kind: 'ok' | 'queued'(queue: true 로 부른 저장이 기기에 들어감) | 'timeout' | 'network' |
   //           'malformed' | '403' | '409' | '428' | 'error'(기타 4xx/5xx)
   //   API policy/state 는 건드리지 않는다 — 서버 응답을 그대로 분류만 한다
   //   (API-ERROR-01 의 {success,error|message} 4xx 형식과 정합).
@@ -184,6 +192,12 @@
     window.fomsSyncPendingCount().then(paint);
   }
 
+  // 떠나온 화면이 보낸 저장은 답이 올 때까지 기기에도 남아 있다. 큐(offline-queue.js)가 있으면 큐가 보내 본 뒤
+  // 알려 줄 때 세고, 보낼 수 없으면(끊김 · 큐 없음) 바로 센다.
+  function refreshUnlessSending() {
+    if (navigator.onLine === false || !window.__FOMS_OFFLINE_QUEUE_BOUND) refresh();
+  }
+
   function onSyncChanged(ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.failed) {
@@ -198,11 +212,12 @@
   window.__FOMS_WRITE_BOUND = true;
 
   window.addEventListener('foms:sync-changed', onSyncChanged);
-  window.addEventListener('online', refresh);
+  window.addEventListener('online', refreshUnlessSending);
+  window.addEventListener('offline', refresh);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) refresh();
+    if (!document.hidden) refreshUnlessSending();
   });
-  document.addEventListener('DOMContentLoaded', refresh);
-  // deferred 로드가 DOMContentLoaded 이후에 실행될 수 있어 즉시 1회 동기화.
-  if (document.readyState !== 'loading') refresh();
+  document.addEventListener('DOMContentLoaded', refreshUnlessSending);
+  // DOMContentLoaded 가 지난 뒤에 실행되면 바로 한 번 맞춘다.
+  if (document.readyState === 'complete') refreshUnlessSending();
 })();

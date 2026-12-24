@@ -279,9 +279,9 @@ def test_finished_wizard_navigations_replace_history() -> None:
 
 def test_shell_pins_bumped() -> None:
     shell = (ROOT / "templates/orders/wizard/wizard_shell.html").read_text(encoding="utf-8")
-    assert "js/foms/draft.js') }}?v=20261026b" in shell
-    for name in ("wizard.js", "wizard-send.js"):
-        assert f"js/foms/{name}') }}}}?v=2026102" in shell, name
+    assert "js/foms/draft.js') }}?v=20261224a" in shell
+    assert "js/foms/wizard.js') }}?v=20261224a" in shell
+    assert "js/foms/wizard-send.js') }}?v=20261027a" in shell
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
