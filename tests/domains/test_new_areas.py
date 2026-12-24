@@ -10,6 +10,7 @@ import time_machine
 from flask import Flask
 
 from db import db_session
+from foms.areas.completion import routes as completion
 from foms.areas.settlement import routes as settlement
 from foms.areas.settlement.routes import sync
 from foms.platform import area_switch, new_areas
@@ -85,15 +86,19 @@ def _run(status: str, **columns: Any) -> int:
 
 def _small_app() -> Flask:
     small = Flask(__name__)
-    for endpoint in settlement.NEW_VIEWS:
+    for endpoint in [*settlement.NEW_VIEWS, *completion.NEW_VIEWS]:
         small.add_url_rule(f"/{endpoint}", endpoint, lambda: "old")
     return small
 
 
-def test_every_new_view_is_attached_to_the_real_app(app) -> None:
-    assert app.extensions["area_switch"]["settlement"] == "정산"
-    for endpoint, new_view in settlement.NEW_VIEWS.items():
-        assert app.view_functions[endpoint] is not new_view
+@pytest.mark.parametrize("area, name, views", [
+    ("settlement", "정산", settlement.NEW_VIEWS), ("completion", "완료", completion.NEW_VIEWS),
+])
+def test_every_new_view_is_attached_to_the_real_app(app, area, name, views) -> None:
+    assert app.extensions["area_switch"][area] == name
+    assert views
+    for endpoint in views:
+        assert app.view_functions[endpoint].__code__.co_filename == area_switch.__file__
 
 
 def test_unknown_endpoint_stops_the_app(monkeypatch) -> None:
