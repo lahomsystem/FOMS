@@ -134,6 +134,12 @@ def _outputs() -> tuple[list, list]:
     return aggregates, rows
 
 
+def _swap_projection(monkeypatch, swapped) -> None:
+    """요약과 실무 목록이 문서를 줄일 때 부르는 함수를 바꿔 끼운다."""
+    for screen in ("aggregation", "rows"):
+        monkeypatch.setattr(*paths.patch_target(f"{screen}.project_settlement_sd"), swapped)
+
+
 def test_screen_outputs_match_the_full_document_path(app, monkeypatch):
     """화면 응답 전체 — 투영 경로 == 통째 원본 경로(옛 동작). 음성 대조군 포함."""
     seed_shapes(db_session)
@@ -143,12 +149,12 @@ def test_screen_outputs_match_the_full_document_path(app, monkeypatch):
     assert projected[0][0]["kpi"]["completed_count"] > 0, "빈 결과끼리 같다는 거짓 통과"
     assert projected[1][0]["total_count"] == len(SHAPES)
 
-    monkeypatch.setattr(*paths.patch_target("project_settlement_sd"), lambda raw, spec=None: raw)
+    _swap_projection(monkeypatch, lambda raw, spec=None: raw)
     full = _outputs()
     assert json.dumps(projected, ensure_ascii=False) == json.dumps(full, ensure_ascii=False)
 
-    # 음성 대조군: 예약금 갈래를 뺀 투영이면 같은 비교가 갈린다.
+    # 음성 대조군: 예약금 갈래를 뺀 투영이면 요약도 실무 목록도 저마다 갈린다.
     dropped = spec_without(paths.SETTLEMENT_SD_SPEC, DROPPED)
-    monkeypatch.setattr(*paths.patch_target("project_settlement_sd"),
-                        lambda raw, spec=None: paths._project(raw, dropped))
-    assert json.dumps(_outputs(), ensure_ascii=False) != json.dumps(full, ensure_ascii=False)
+    _swap_projection(monkeypatch, lambda raw, spec=None: paths._project(raw, dropped))
+    for screen, thin, whole in zip(("요약", "실무 목록"), _outputs(), full, strict=True):
+        assert json.dumps(thin, ensure_ascii=False) != json.dumps(whole, ensure_ascii=False), screen
