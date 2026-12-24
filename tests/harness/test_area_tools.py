@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import shlex
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,7 +28,7 @@ from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
 from tools.qa.side_by_side import differ
-from tools.qa.stage_same import Reply, masked, outline, outside_repository, redrawn
+from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn
 from tools.qa.wrong_copies import read_report
 from tools.qa.wrong_copies import verdict as wrong_verdict
 from tools.qa.wrong_list import Wrong, wrongs_in
@@ -79,6 +81,13 @@ def test_each_comparison_becomes_a_command():
     assert "--sizes tablet" in desk.command and "tools/qa/urls/made_up_pc.txt" in desk.command
     assert "same_actions.py made_up " in scenes.command and "--only pc_search,pc_days" in scenes.command
     assert all("--new-env FOMS_NEW_AREAS=made_up --must-run foms/areas/made_up" in job.command for job in work.values())
+
+
+def test_a_screen_run_can_choose_its_data_and_leave_a_part_out():
+    late = ScreenRun("late", "made_up_home.txt", ("pc",), env=("FOMS_FIXTURE_BEAT=late",), without=("#tabs", ".tab-body > p"))
+    job = jobs("made_up", replace(MADE_UP, screens=(late,)))["screens-late-pc"]
+    assert job.env == ("FOMS_FIXTURE_BEAT=late",)
+    assert shlex.split(job.command)[-4:] == ["--without", "#tabs", "--without", ".tab-body > p"]
 
 
 def test_comparisons_are_picked_by_kind_and_name():
@@ -247,6 +256,30 @@ def test_staging_answers_stay_out_of_the_repository(tmp_path):
     assert outside_repository(str(tmp_path)) == tmp_path.resolve()
     with pytest.raises(argparse.ArgumentTypeError):
         outside_repository(str(QA / "out"))
+
+
+def test_blocked_answers_are_never_compared(monkeypatch):
+    """막힌 답(429)끼리는 늘 같다. 견주지 않고 멈춰야 한다."""
+    left = [429, 429, 200, *[429] * 9]
+    monkeypatch.setattr("tools.qa.stage_same.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("tools.qa.before_after.Client.send", lambda *_: (left.pop(0), {}, "<p>"))
+    stage = Stage.__new__(Stage)
+    assert stage.get("/x") == (200, "<p>")
+    with pytest.raises(TooMany):
+        stage.get("/x")
+
+
+def test_the_switch_goes_back_to_old_even_after_being_blocked(monkeypatch):
+    rests, turned = [], []
+
+    def turn(mode):
+        turned.append(mode)
+        if len(turned) < 3:
+            raise TooMany
+
+    monkeypatch.setattr("tools.qa.stage_same.time.sleep", rests.append)
+    back_to_old(turn)
+    assert (turned, rests) == (["old"] * 3, [300, 300])
 
 
 # 일부러 틀리게 바꾼 사본

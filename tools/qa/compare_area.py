@@ -71,9 +71,10 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
         add(f"api-{run.name}", command("tools/qa/before_after.py", area, profile, run.clock, "--urls", f"tools/qa/urls/{run.urls}", *flags),
             run.env, run.pg)
     for run in profile.screens:
+        left_out = [word for selector in run.without for word in ("--without", selector)]
         for size in run.sizes:
             add(f"screens-{run.name}-{size}", command("tools/qa/same_styles.py", area, profile, run.clock, "--sizes", size, "--show", "40",
-                                                      "--urls", f"tools/qa/urls/{run.urls}"))
+                                                      "--urls", f"tools/qa/urls/{run.urls}", *left_out), run.env)
     for run in profile.behave:
         only = ["--only", ",".join(run.only)] if run.only else []
         add(f"behave-{run.name}", command(f"tools/qa/same_actions.py {run.script}", area, profile, run.clock, "--show", "25", *only))
