@@ -25,6 +25,7 @@ _CODE = {
     "BRAND_LAHOM": (f"{_AGGREGATION}:BRAND_LAHOM", ""),
     "MAX_RANGE_DAYS": (f"{_AGGREGATION}:MAX_RANGE_DAYS", ""),
     "aggregate_settlement": (f"{_AGGREGATION}:aggregate_settlement", ""),
+    "aggregation_row": (f"{_AGGREGATION}:_settlement_row", ""),
     "aging_bucket": (f"{_AGGREGATION}:aging_bucket", ""),
     "brand_channel_of": (f"{_AGGREGATION}:brand_channel_of", ""),
     "completion_day_key": (f"{_AGGREGATION}:completion_day_key", ""),
@@ -38,6 +39,7 @@ _CODE = {
     "PER_PAGE": (f"{_ROWS}:PER_PAGE", ""),
     "_load_rows": (f"{_ROWS}:_load_rows", ""),
     "_naver_settle_map": (f"{_ROWS}:_naver_settle_map", ""),
+    "list_row": (f"{_ROWS}:_settlement_row", ""),
     "list_settlement_rows": (f"{_ROWS}:list_settlement_rows", ""),
     # 정산에 쓰는 주문 값 읽기
     "ARRAY_ITEMS": (f"{_SOURCE}:ARRAY_ITEMS", ""),
