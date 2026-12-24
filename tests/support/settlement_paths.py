@@ -18,8 +18,14 @@ _PRODUCT_RULES = "foms.services.settlement_product_rules"
 _ROWS = "foms.services.settlement_rows"
 _SOURCE = "foms.services.settlement_source"
 
+_NEW_CHANNEL_API = "foms.areas.settlement.routes.channel"
+_NEW_CHANNEL_QUERIES = "foms.areas.settlement.queries.channel"
+_NEW_COLUMNS = "foms.areas.settlement.service.channel.columns"
+_NEW_DASHBOARD = "foms.areas.settlement.service.channel.dashboard"
+_NEW_LEDGER_QUERIES = "foms.areas.settlement.queries.channel_ledger"
 _NEW_MONEY = "foms.areas.settlement.service.order_money"
 _NEW_ORDERS = "foms.areas.settlement.queries.orders"
+_NEW_STRIP = "foms.areas.settlement.service.channel.strip"
 _NEW_SUMMARY = "foms.areas.settlement.service.summary"
 
 _CODE = {
@@ -76,23 +82,23 @@ _CODE = {
     "SETTLEMENT_CHANNEL_SYNC_POLICY_ID": (f"{_ACCESS}:SETTLEMENT_CHANNEL_SYNC_POLICY_ID", ""),
     "can_view_channel_settlement": (f"{_ACCESS}:can_view_channel_settlement", ""),
     # 채널 정산
-    "settlement_channel": (_CHANNEL, ""),
-    "CHANNEL_MAX_RANGE_DAYS": (f"{_CHANNEL}:MAX_RANGE_DAYS", ""),
-    "LEDGER_BASIS_COLUMN": (f"{_CHANNEL}:_BASIS_COLUMN", ""),
-    "STALE_AFTER_HOURS": (f"{_CHANNEL}:STALE_AFTER_HOURS", ""),
-    "STRIP_TAB_KEY": (f"{_CHANNEL}:STRIP_TAB_KEY", ""),
-    "_LEDGER_AMOUNT_LABELS": (f"{_CHANNEL}:_LEDGER_AMOUNT_LABELS", ""),
-    "_LEDGER_SPEC": (f"{_CHANNEL}:_LEDGER_SPEC", ""),
-    "_axis_gap_counts": (f"{_CHANNEL}:_axis_gap_counts", ""),
-    "_case_scope": (f"{_CHANNEL}:_case_scope", ""),
-    "_commission_scope": (f"{_CHANNEL}:_commission_scope", ""),
-    "_ledger_filters": (f"{_CHANNEL}:_ledger_filters", ""),
-    "_previous_range": (f"{_CHANNEL}:_previous_range", ""),
-    "build_channel_dashboard": (f"{_CHANNEL}:build_channel_dashboard", ""),
-    "build_channel_strip": (f"{_CHANNEL}:build_channel_strip", ""),
-    "mask_account_no": (f"{_CHANNEL}:mask_account_no", ""),
+    "settlement_channel": (_CHANNEL, _NEW_LEDGER_QUERIES),
+    "CHANNEL_MAX_RANGE_DAYS": (f"{_CHANNEL}:MAX_RANGE_DAYS", f"{_NEW_STRIP}:MAX_RANGE_DAYS"),
+    "LEDGER_BASIS_COLUMN": (f"{_CHANNEL}:_BASIS_COLUMN", f"{_NEW_LEDGER_QUERIES}:BASIS_COLUMNS"),
+    "STALE_AFTER_HOURS": (f"{_CHANNEL}:STALE_AFTER_HOURS", f"{_NEW_STRIP}:STALE_AFTER_HOURS"),
+    "STRIP_TAB_KEY": (f"{_CHANNEL}:STRIP_TAB_KEY", f"{_NEW_STRIP}:STRIP_TAB_KEY"),
+    "_LEDGER_AMOUNT_LABELS": (f"{_CHANNEL}:_LEDGER_AMOUNT_LABELS", f"{_NEW_COLUMNS}:LEDGER_AMOUNT_LABELS"),
+    "_LEDGER_SPEC": (f"{_CHANNEL}:_LEDGER_SPEC", f"{_NEW_COLUMNS}:LEDGER_SPEC"),
+    "_axis_gap_counts": (f"{_CHANNEL}:_axis_gap_counts", f"{_NEW_LEDGER_QUERIES}:_axis_gap_counts"),
+    "_case_scope": (f"{_CHANNEL}:_case_scope", f"{_NEW_CHANNEL_QUERIES}:case_scope"),
+    "_commission_scope": (f"{_CHANNEL}:_commission_scope", f"{_NEW_CHANNEL_QUERIES}:commission_scope"),
+    "_ledger_filters": (f"{_CHANNEL}:_ledger_filters", f"{_NEW_LEDGER_QUERIES}:_ledger_filters"),
+    "_previous_range": (f"{_CHANNEL}:_previous_range", f"{_NEW_DASHBOARD}:previous_range"),
+    "build_channel_dashboard": (f"{_CHANNEL}:build_channel_dashboard", f"{_NEW_DASHBOARD}:build_channel_dashboard"),
+    "build_channel_strip": (f"{_CHANNEL}:build_channel_strip", f"{_NEW_STRIP}:build_channel_strip"),
+    "mask_account_no": (f"{_CHANNEL}:mask_account_no", f"{_NEW_COLUMNS}:mask_account_no"),
     # 채널 정산 API
-    "settlement_channel_api": (_CHANNEL_API, ""),
+    "settlement_channel_api": (_CHANNEL_API, _NEW_CHANNEL_API),
     "SYNC_UNAVAILABLE_MESSAGE": (f"{_CHANNEL_API}:SYNC_UNAVAILABLE_MESSAGE",
                                  "foms.areas.settlement.routes.sync:SYNC_UNAVAILABLE_MESSAGE"),
     "_STATE_DUPLICATE": (f"{_CHANNEL_API}:_STATE_DUPLICATE", "foms.areas.settlement.service.sync:STATE_DUPLICATE"),

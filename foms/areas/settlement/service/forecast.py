@@ -12,13 +12,14 @@ from collections.abc import Callable, Iterable
 from typing import NamedTuple, TypeVar
 
 from foms.areas.settlement.schemas import (
+    NAVER_CHANNEL,
     BrandSales,
     Forecast,
     ForecastBucket,
     ForecastTotals,
     SummaryRow,
 )
-from foms.areas.settlement.service.order_money import BRAND_GENERAL, BRAND_OWN, NAVER_CHANNEL
+from foms.areas.settlement.service.order_money import BRAND_GENERAL, BRAND_OWN
 from foms.areas.settlement.service.period import week_key
 from foms.core.company import current_company
 

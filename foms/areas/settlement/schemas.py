@@ -6,6 +6,7 @@ from typing import Any, Literal, TypedDict
 
 __all__ = [
     "DEPARTMENTS",
+    "NAVER_CHANNEL",
     "AgingCode",
     "AgingEntry",
     "AsBillingTotals",
@@ -43,6 +44,9 @@ DEPARTMENTS: tuple[tuple[str, str], ...] = (
     ("CONSTRUCTION", "시공팀"),
     ("CUSTOMER", "고객"),
 )
+
+#: 네이버로 들어온 주문과 정산에 적힌 채널 값.
+NAVER_CHANNEL = "NAVER"
 
 #: 주문 문서에서 남길 자리. 키마다 그 아래에서 남길 자리를 적고, `None` 이면 통째로 남긴다.
 DocSpec = dict[str, Any]

@@ -15,10 +15,9 @@ from sqlalchemy.orm import Session, scoped_session
 
 from foms.areas.settlement.queries.orders import DEFAULT_CHANNEL
 from foms.areas.settlement.queries.products import fetch_product_orders
-from foms.areas.settlement.schemas import ProductsReport
+from foms.areas.settlement.schemas import NAVER_CHANNEL, ProductsReport
 from foms.areas.settlement.service.order_money import (
     BRAND_OWN,
-    NAVER_CHANNEL,
     brand_channel_of,
     completion_date_of,
     completion_day_key,

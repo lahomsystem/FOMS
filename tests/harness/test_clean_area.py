@@ -76,6 +76,8 @@ BAD = {
     "바탕을 건너뛴 DB": (SERVICE, "from db import db_session\n" + GOOD[SERVICE] + "\nX = db_session\n", "foms/core 를 거치지"),
     "글자로 쓴 SQL": (SERVICE, "from sqlalchemy import text\n" + GOOD[SERVICE] + '\nX = text("select 1")\n', "foms/core 를 거치지"),
     "직접 지은 캐시 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = "foms:sample"\n', "이름을 직접 지었다"),
+    "밑줄로 이은 캐시 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = "foms_sample:list"\n', "이름을 직접 지었다"),
+    "값을 끼운 방 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = f"foms_sample_{total}"\n', "이름을 직접 지었다"),
     "전역에 담은 자료": (SERVICE, GOOD[SERVICE] + "\nSEEN: dict[int, str] = {}\n", "전역에 자료를"),
     "함수에 붙인 기억": (SERVICE, "from functools import lru_cache\n" + GOOD[SERVICE] + "\nX = lru_cache\n", "전역에 자료를"),
     "global": (SERVICE, "TOTAL = 0\n\n\ndef total(prices):\n    global TOTAL\n    TOTAL = sum(prices)\n    return TOTAL\n", "PLW0603"),
@@ -89,6 +91,10 @@ BAD = {
 def test_each_rule_catches_its_example(tmp_path: Path, path: str, text: str, says: str) -> None:
     lines = found(build(tmp_path, {**GOOD, path: text}))
     assert any(says in line for line in lines), lines
+
+
+def test_a_column_name_is_not_taken_for_a_cache_name(tmp_path: Path) -> None:
+    assert not found(build(tmp_path, {**GOOD, SERVICE: GOOD[SERVICE] + '\nKEY = "foms_order_id"\n'}))
 
 
 def test_core_and_queries_may_do_what_areas_may_not(tmp_path: Path) -> None:
