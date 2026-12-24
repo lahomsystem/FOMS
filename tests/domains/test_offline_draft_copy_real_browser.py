@@ -215,6 +215,7 @@ def test_leaving_before_opening_ends_keeps_the_words(ctx, site) -> None:
     page = ctx.new_page()
     page.goto(site.url + "/wizard?ask")
     page.fill("#f", "새로 적음")
+    site.page_slow = 0.2  # 진짜 인터넷만큼. 0초 만에 다음 화면이 오면 떠나는 화면이 기기에 다 적기 전에 닫힌다
     page.goto(site.url + "/page")
     assert kept_words(page) == ["하나 둘", "새로 적음"]
     page.close()
