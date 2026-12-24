@@ -454,10 +454,10 @@ def test_asset_pins_current():
     # erp-pro.css 핀은 뒤 작업이 올릴 수 있다(2026-10-02 20261002t) — 이 작업 핀보다 오래되지만 않으면 된다.
     erp_pro_pin = _read("templates/partials/shared/layout_head.html").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
     assert erp_pro_pin >= "20261001d", erp_pro_pin
-    assert "04-filter-table-badges-buttons.css?v=20261223a" in _read("static/css/foundation/erp-pro.css")
+    assert "04-filter-table-badges-buttons.css?v=20261224a" in _read("static/css/foundation/erp-pro.css")
     entry = _read("static/js/orders/erp-dashboard-entry.js")
     assert "erp-dashboard-quest.js?v=20260930a" in entry
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in entry  # 2026-11-21 일괄 바꾸기 검수 전 알림
+    assert "erp-dashboard-detail-dom.js?v=20261224a" in entry  # 2026-11-21 일괄 바꾸기 검수 전 알림
     for rel in ("templates/orders/dashboard.html", "templates/orders/partials/dashboard_main.html"):
         assert "foms-v2-cs-hero.css') }}?v=20260921a" in _read(rel)
     assert ".erp-btn-retransition" in _read("static/css/foundation/erp-pro/04-filter-table-badges-buttons.css")
