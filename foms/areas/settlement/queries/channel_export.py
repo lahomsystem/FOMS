@@ -113,4 +113,6 @@ def read_export_rows(db: Session | scoped_session, scope: ExportScope) -> Iterat
         model.channel == span.channel, day >= span.date_from, day <= span.date_to, *_picked(scope)
     )
     in_order = rows.order_by(day.asc(), model.id.asc())
-    yield from db.scalars(in_order.execution_options(yield_per=_CHUNK))
+    # 받는 사람이 도중에 끊어도 DB 에서 읽던 자리를 닫는다.
+    with db.scalars(in_order.execution_options(yield_per=_CHUNK)) as found:
+        yield from found
