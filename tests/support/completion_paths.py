@@ -8,6 +8,7 @@ from tests.support.area_paths import ROOT, AreaPaths
 
 _API = "foms.api.cs.dashboard"
 _AS_VISITS = "foms.services.cs.completion_as_visits"
+_NEW_AS_VISITS = "foms.areas.completion.service.as_visits"
 _CHOSUNG = "foms.services.cs.completion_chosung_scan"
 _WEB = "foms.web.cs.completion_dashboard"
 
@@ -25,20 +26,20 @@ _CODE = {
     "completion_order_matches_query": (f"{_CHOSUNG}:completion_order_matches_query", ""),
     "load_chosung_matches": (f"{_CHOSUNG}:load_chosung_matches", ""),
     # AS 방문 줄
-    "VERDICT_TYPE": (f"{_AS_VISITS}:VERDICT_TYPE", ""),
-    "_in_period": (f"{_AS_VISITS}:_in_period", ""),
-    "_loads": (f"{_AS_VISITS}:_loads", ""),
-    "as_log_entries": (f"{_AS_VISITS}:as_log_entries", ""),
-    "attach_photos": (f"{_AS_VISITS}:attach_photos", ""),
-    "build_visit_row": (f"{_AS_VISITS}:build_visit_row", ""),
-    "can_see_visit": (f"{_AS_VISITS}:can_see_visit", ""),
-    "feed": (f"{_AS_VISITS}:feed", ""),
-    "load_as_visits": (f"{_AS_VISITS}:load_as_visits", ""),
-    "visit_entries": (f"{_AS_VISITS}:visit_entries", ""),
+    "VERDICT_TYPE": (f"{_AS_VISITS}:VERDICT_TYPE", f"{_NEW_AS_VISITS}:VERDICT_TYPE"),
+    "_in_period": (f"{_AS_VISITS}:_in_period", f"{_NEW_AS_VISITS}:_in_period"),
+    "_loads": (f"{_AS_VISITS}:_loads", f"{_NEW_AS_VISITS}:_loads"),
+    "as_log_entries": (f"{_AS_VISITS}:as_log_entries", f"{_NEW_AS_VISITS}:as_log_entries"),
+    "attach_photos": (f"{_AS_VISITS}:attach_photos", f"{_NEW_AS_VISITS}:attach_photos"),
+    "build_visit_row": (f"{_AS_VISITS}:build_visit_row", f"{_NEW_AS_VISITS}:build_visit_row"),
+    "can_see_visit": (f"{_AS_VISITS}:can_see_visit", f"{_NEW_AS_VISITS}:can_see_visit"),
+    "feed": (f"{_AS_VISITS}:feed", f"{_NEW_AS_VISITS}:feed"),
+    "load_as_visits": (f"{_AS_VISITS}:load_as_visits", f"{_NEW_AS_VISITS}:load_as_visits"),
+    "visit_entries": (f"{_AS_VISITS}:visit_entries", f"{_NEW_AS_VISITS}:visit_entries"),
     # 날마다 한 일 · 본 시공 끝남 · 재시공
-    "load_work_days": ("foms.services.cs.completion_work_days:load_work_days", ""),
-    "main_done": ("foms.services.cs.completion_feed:main_done", ""),
-    "remake_days": ("foms.services.cs.completion_remake_days:remake_days", ""),
+    "load_work_days": ("foms.services.cs.completion_work_days:load_work_days", "foms.areas.completion.service.work_days:load_work_days"),
+    "main_done": ("foms.services.cs.completion_feed:main_done", "foms.areas.completion.service.feed:main_done"),
+    "remake_days": ("foms.services.cs.completion_remake_days:remake_days", "foms.areas.completion.service.remake_days:remake_days"),
     # 완료 화면
     "SETTLEMENT_DEPARTMENT_OPTIONS": (f"{_WEB}:SETTLEMENT_DEPARTMENT_OPTIONS", ""),
     "_cash_receipt_issued": (f"{_WEB}:_cash_receipt_issued", ""),
