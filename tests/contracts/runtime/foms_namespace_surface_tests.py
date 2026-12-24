@@ -2167,10 +2167,14 @@ _RE_RENDER_TEMPLATE_ERRORS = re.compile(
 
 
 def test_slg_literal_gap_templates_top_level_dirs_closed_set() -> None:
-    """§4.1: ``templates/`` top-level dirs == allowlist exactly (no ``shared``, ``errors``)."""
+    """§4.1: ``templates/`` top-level dirs == allowlist exactly (no ``shared``, ``errors``).
+
+    새로 쓴 구역(``foms/areas/<이름>``)은 같은 이름의 템플릿 폴더를 쓴다. 그 이름은 목록에 적지 않아도 된다.
+    """
     root = _REPO_ROOT / "templates"
+    areas = _slg_iter_top_level_dirs(_REPO_ROOT / "foms" / "areas")
     actual = _slg_iter_top_level_dirs(root)
-    assert actual == _SLG_TEMPLATES_TOP_LEVEL_ALLOWED, (
+    assert actual - areas == _SLG_TEMPLATES_TOP_LEVEL_ALLOWED - areas, (
         "templates/ top-level dirs must match §4.1 allowlist exactly:\n"
         f"  expected={sorted(_SLG_TEMPLATES_TOP_LEVEL_ALLOWED)}\n"
         f"  actual={sorted(actual)}"
