@@ -415,6 +415,8 @@ def _shipment_meta(order: Any, sd: dict[str, Any], shipment: Any, sep: Any) -> d
         "packing_split": packing_glance(sd),
         # 협력사 주문 "입금 대기"(설계서 2026-11-03-partner-statement §5.7) — 라우트가 행에 붙인 값(PC 표 · 태블릿과 같은 값).
         "partner_payment_pending": bool(getattr(order, "partner_payment_pending", False)),
+        # '잔금 완료' 배지(사장님 2026-12-24) — 라우트가 행에 붙인 값. 볼 수 없는 사람은 None.
+        "balance_paid": getattr(order, "balance_paid", None),
         # 상차 줄(§4-15) — enrich_shipment_rows 가 붙인 값. 카드 dl 한 줄은 "상차" 칸 + 뒤 글(load_detail).
         "load_text": getattr(order, "shipment_load_text", None),
         "load_detail": (getattr(order, "shipment_load_text", None) or "")[len("상차 "):],

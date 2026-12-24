@@ -1,0 +1,29 @@
+/* 출고 '잔금 완료' 배지 · 시공자 이름판 안내(사장님 2026-12-24, 시안 pc-shipment-balance-paid-badge.html 안 2).
+   PC 표 · 태블릿 하루치 출고표 · 폰이 같이 쓴다. 색은 준비 배지 · 시공시간 칩과 겹치지 않게 재서 고른 연두색이다. */
+.ship-cust { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ship-cust__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ship-paid {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: #e3f58c;
+  color: #3f5200;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* 이름판 안내 한 줄 */
+.ship-pop-pay {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+.ship-pop-pay.is-paid { background: #e3f58c; color: #3f5200; }
+.ship-pop-pay.is-not { background: #ffe1c9; color: #9a3412; }

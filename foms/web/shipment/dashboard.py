@@ -47,10 +47,11 @@ from foms.services.shipment.item_load import item_load_lines, load_places
 from foms.services.shipment.separate_install import (
     KIND_LABELS, as_row_view, judge_order, known_names, names_sd, row_names_sd, row_shows_main, separate_map,
 )
+from foms.services.shipment.balance_badge import balance_paid, sees_balance
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import _is_installer, phone_assign_view, phone_drawings, phone_sheet_context
 from foms.services.production.inspect_photo_field import attach_row_counts
-from foms.web.shipment.phone_view import build_ship_phone, hide_outsource, search_pairs
+from foms.web.shipment.phone_view import build_ship_phone, hide_balance, hide_outsource, search_pairs
 from foms.services.shipment.phone_scope import VIEW_MINE, phone_scope, table_args as phone_table_args
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production_read_model import fetch_production_current_run_ids
@@ -815,6 +816,7 @@ def erp_shipment_dashboard():
     _unpaid = unpaid_order_ids(db, [r.id for r in rows if getattr(r, 'partner_org_id', None)])
     for r in rows:
         r.partner_payment_pending = r.id in _unpaid
+        r.balance_paid = balance_paid(r, current_user)  # '잔금 완료' 배지 — 볼 수 없는 사람은 None(쿼리 0)
 
     apply_erp_display_fields_to_orders(rows)
 
@@ -929,6 +931,8 @@ def erp_shipment_dashboard():
         )
         if _is_installer(current_user):  # 기사님 목록 줄엔 외주 시공 표시를 뺀다(세부 창은 그대로 — 사장님 2026-12-11)
             hide_outsource(ship_phone)
+        if not sees_balance(current_user):
+            hide_balance(ship_phone)
         attach_row_counts(db, ship_phone, current_user, selected_date)  # 줄마다 검수 사진 장수
 
     # 엑셀 내려받기(사장님 2026-12-21) — 화면 출고 표와 같은 줄 · 같은 순서로 일자 · 대리점 · 현장 주소 · 고객 연락처.
@@ -999,6 +1003,7 @@ def erp_shipment_dashboard():
         ship_as_rec_rows=ship_as_rec_rows,
         # PC 출고표 '준비' 칸(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만) — 줄마다 r.ship_ready.
         ship_ready_col=ship_ready_col,
+        ship_balance=sees_balance(current_user),  # '잔금 완료' 배지 모양 파일을 싣는가
         # 폰 새 화면(③ 하루 출고표 · 검색 결과) 자료 — 스위치를 켠 사람의 폰 요청만, 그 밖 None(지금 카드 화면 그대로).
         ship_phone=ship_phone,
         # 맨 위 재시공 묶음(사장님 "맨 위 재시공 묶음") — 스위치 · PC 표면만, 프리랜서는 끈다.
