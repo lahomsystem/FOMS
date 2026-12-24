@@ -91,7 +91,7 @@ def summary_totals(
         month_from, month_to: 첫 달과 마지막 달("YYYY-MM"). 날짜가 오면 보지 않는다.
         granularity: 그래프를 나누는 단위.
         date_from, date_to: 첫날과 마지막 날("YYYY-MM-DD").
-        partner_org: 발주사 번호. "all" 이면 발주사가 있는 주문 전부, 비어 있으면 모든 주문이다.
+        partner_org: 협력사 번호. "all" 이면 협력사가 있는 주문 전부, 비어 있으면 모든 주문이다.
 
     Raises:
         ValueError: 단위나 기간이 틀렸다. 글은 화면이 그대로 보여 준다.
