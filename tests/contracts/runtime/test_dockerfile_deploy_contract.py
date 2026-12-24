@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from tools.ops.railway_service_settings import SETTINGS
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -22,16 +24,14 @@ def test_dockerfile_preserves_railway_runtime_entrypoint_contract() -> None:
     assert 'CMD ["sh", "start.sh"]' in dockerfile
 
 
-def test_railway_tomls_have_predeploy_commands() -> None:
-    """네 서비스 toml 모두 preDeployCommand 가 있고, worker · sidefx · cron 은 wait 갈래다."""
-    assert 'preDeployCommand = "sh predeploy.sh"' in (_REPO_ROOT / "railway.toml").read_text(encoding="utf-8")
-    for toml, name in (
-        ("railway-worker.toml", "worker"),
-        ("railway-domain-sidefx.toml", "sidefx"),
-        ("railway-cron.toml", "cron"),
-    ):
-        text = (_REPO_ROOT / toml).read_text(encoding="utf-8")
-        assert f'preDeployCommand = "sh predeploy.sh wait {name}"' in text
+def test_every_railway_service_has_a_predeploy_command() -> None:
+    """마이그레이션은 web 만 하고, worker · sidefx · cron 은 wait 갈래다."""
+    assert {name: values["preDeployCommand"] for name, values in SETTINGS.items()} == {
+        "web": ["sh predeploy.sh"],
+        "worker": ["sh predeploy.sh wait worker"],
+        "sidefx": ["sh predeploy.sh wait sidefx"],
+        "cron": ["sh predeploy.sh wait cron"],
+    }
 
 
 def test_predeploy_sh_has_no_bare_alembic_and_wait_branch_has_no_migration() -> None:
@@ -48,7 +48,7 @@ def test_predeploy_sh_has_no_bare_alembic_and_wait_branch_has_no_migration() -> 
     assert wait_branch.index("wait_for_schema.py") < wait_branch.index('start_check.py "$service"')
     assert "run_migrations" not in wait_branch and "alembic" not in wait_branch
     # 인자 없이 불렸는데 worker(USE_RQ_WORKER=1)면 마이그레이션 없이 wait worker 로 돌려야 한다
-    # (대시보드 Config Path 가 비어 web 용 railway.toml 을 읽는 worker — 막으면 옛 배포에 묶인다).
+    # (서비스 설정이 web 것으로 잘못 들어간 worker — 막으면 옛 배포에 묶인다).
     guard = code.split('if [ "$1" = "wait" ]; then', 1)[0]
     assert '[ "${USE_RQ_WORKER:-}" = "1" ]' in guard
     assert "set -- wait worker" in guard and "RAILWAY_SERVICE_NAME" in guard

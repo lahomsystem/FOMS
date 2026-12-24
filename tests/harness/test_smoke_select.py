@@ -77,7 +77,7 @@ def test_a_file_every_screen_touches_runs_every_app_test(tmp_path, path):
 
 @pytest.mark.parametrize("path", [
     "foms/platform/blueprints.py", "foms/platform/base_url.py", "foms/models.py", "foms/web/app.py", "tools/db.py",
-    "migrations/versions/abc.py", "Dockerfile", "railway.toml", "perf_budgets.json", ".github/workflows/ci.yml",
+    "migrations/versions/abc.py", "Dockerfile", "Procfile", "perf_budgets.json", ".github/workflows/ci.yml",
     "scripts/ops/pre_push_smoke.ps1", "tools/harness/smoke_select.py",
 ])
 def test_other_files_do_not_run_every_app_test(tmp_path, path):

@@ -2,7 +2,7 @@
 
 진짜 ``sh`` 로 start.sh 를 돌리되, ``gunicorn`` · ``python`` 을 env 만 찍는 가짜로 바꿔 끼운다.
 WORKER 갈래(USE_RQ_WORKER=1)가 음성 대조군이다. SIDEFX · cron 은 start.sh 를 안 거친다
-(railway-domain-sidefx.toml · railway-cron.toml 의 startCommand) — 그것도 함께 지킨다.
+(tools/ops/railway_service_settings.py 의 startCommand) — 그것도 함께 지킨다.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+
+from tools.ops.railway_service_settings import SETTINGS
 
 ROOT = Path(__file__).resolve().parents[3]
 START_SH = ROOT / "start.sh"
@@ -74,9 +76,9 @@ def test_start_sh_limits_only_inside_web_branch() -> None:
         assert text.index(key) > else_at, f"{key} 가 web 갈래(else) 밖에 있다"
 
 
-@pytest.mark.parametrize("toml", ["railway-domain-sidefx.toml", "railway-cron.toml"])
-def test_start_sh_not_used_by_sidefx_or_cron(toml) -> None:
-    text = (ROOT / toml).read_text(encoding="utf-8")
-    assert "start.sh" not in text.split("startCommand", 1)[1].splitlines()[0]
+@pytest.mark.parametrize("service", ["sidefx", "cron"])
+def test_start_sh_not_used_by_sidefx_or_cron(service) -> None:
+    command = str(SETTINGS[service]["startCommand"])
+    assert "start.sh" not in command
     for key in KEYS:
-        assert key not in text
+        assert key not in command
