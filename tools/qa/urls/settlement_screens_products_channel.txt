@@ -1,0 +1,106 @@
+# 정산 화면의 제품별 · 네이버 정산 탭에서 누르는 장면. PC · 태블릿 · 휴대폰에서 모두 눌리는 것만 적었다.
+#   python -X utf8 tools/qa/compare_area.py settlement <새 코드 폴더> screens --only 'screens-products-channel-*'
+# 집중 보기는 휴대폰에 단추가 없어 settlement_screens.txt 에 있다.
+# 한 계정 · 한 크기의 장면은 같은 브라우저를 이어 쓴다. 글자 크기는 브라우저에 남으므로 뒤에 두고 누른 만큼 되돌린다.
+
+# 화면 열기: 계정과 주소
+/erp/settlement
+/erp/settlement?tab=analytics
+/erp/settlement?tab=channel
+/erp/settlement?tab=products
+@accounting /erp/settlement
+@accounting_staff /erp/settlement?tab=channel
+@cs_manager /erp/settlement?tab=channel
+@sales /erp/settlement
+
+# 탭 옮기기
+/erp/settlement >> .s-ch-strip-open
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-tab="channel"]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-tab="products"]
+/erp/settlement >> [data-settlement-tab="analytics"]
+/erp/settlement >> [data-settlement-tab="channel"]
+/erp/settlement >> [data-settlement-tab="commission"]
+/erp/settlement >> [data-settlement-tab="installer-pay"]
+/erp/settlement >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-tab="products"]
+
+# 제품별: 기간 · 정렬 · 보기 바꾸기 · 제품 고르기 · 그래프
+/erp/settlement >> [data-settlement-preset="this_year"] >> [data-settlement-tab="products"] >> rect.s-pr-hit
+/erp/settlement >> [data-settlement-tab="products"] >> .s-pr-tm:nth-child(6) rect.s-pr-hit
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-ch="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-ch="expected"] >> [data-products-ch="actual"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-se="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-se="expected"] >> [data-products-se="actual"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-sort="actual"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-sort="actual"] >> [data-products-sort="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-sort="orders"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-sort="orders"] >> button.s-pr-name
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-tr="actual"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-tr="actual"] >> [data-products-trscale]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-tr="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-tr="expected"] >> [data-products-tr="expected"] >> rect.s-pr-hit
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-trscale]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-trscale] >> [data-products-trscale]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-preset="last_3_months"] >> [data-products-trscale]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-preset="last_month"] >> [data-settlement-preset="this_year"] >> rect.s-pr-hit
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-preset="this_year"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-tab="summary"] >> [data-settlement-tab="products"]
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name[data-products-fam="OTHER"]
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name[data-products-fam="SWING"]
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name[data-products-fam="SWING"] >> button.s-pr-name[data-products-fam="SLIDING"]
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name[data-products-fam="SWING"] >> button.s-pr-name[data-products-fam="SWING"]
+/erp/settlement >> [data-settlement-tab="products"] >> rect.s-pr-hit
+/erp/settlement?tab=products >> [data-products-sort="actual"]
+
+# 네이버 정산: 장부 · 기간 · 쪽 · 보류 칸 · 묶음 펼치기 · 내보내기 차림표 · 동기화 부탁
+/erp/settlement >> [data-settlement-tab="channel"] >> #foms-settle-ch-waterfall rect.s-ch-ghit
+/erp/settlement >> [data-settlement-tab="channel"] >> .s-ch-raw summary
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-export-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-export-btn] >> .s-ch-export-note
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-export-btn] >> [data-settlement-ch-export-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-export-btn] >> [data-settlement-ch-sync-state]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-kpi="holdback"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-kpi="holdback"] >> [data-settlement-ch-kpi="holdback"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-kpi="holdback"] >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-kpi="settled"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="commission"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="commission"] >> [data-settlement-ch-export-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="commission"] >> [data-settlement-ch-ledger="case"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="commission"] >> [data-settlement-ch-ledger="exceptions"] >> [data-settlement-ch-ledger="commission"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="exceptions"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="exceptions"] >> [data-settlement-ch-ledger="case"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="vat"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="vat"] >> [data-settlement-ch-export-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-sync-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-kpi="holdback"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-ledger="commission"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-ledger="exceptions"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-ledger="vat"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-page="2"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-page="2"] >> [data-settlement-ch-ledger="commission"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-page="2"] >> [data-settlement-ch-page="1"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_3_months"] >> [data-settlement-ch-page="2"] >> [data-settlement-ch-page="3"] >> [data-settlement-ch-page="4"] >> [data-settlement-ch-page="5"] >> [data-settlement-ch-page="6"] >> [data-settlement-ch-page="7"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> .s-ch-raw summary
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> [data-settlement-ch-export-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> [data-settlement-ch-ledger="commission"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> [data-settlement-ch-ledger="commission"] >> .s-ch-raw summary
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> [data-settlement-ch-ledger="exceptions"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> [data-settlement-ch-ledger="vat"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> [data-settlement-ch-page="2"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="last_month"] >> summary.s-ch-group-sum
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="this_year"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-preset="this_year"] >> [data-settlement-ch-backfill-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-tab="summary"]
+/erp/settlement >> [data-settlement-tab="channel"] >> rect.s-ch-ghit
+/erp/settlement >> [data-settlement-tab="channel"] >> summary.s-ch-group-sum
+
+# 글자 크기(누른 만큼 되돌린다)
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-fs-step="1"] >> [data-settlement-fs-step="1"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-fs-step="-1"] >> [data-settlement-fs-step="-1"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-fs-step="1"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-fs-step="-1"]

@@ -171,6 +171,8 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
 
     users = _make_role_users(User, db_session, logins or {})
     seed(SimpleNamespace(flask_app=flask_app, db_session=db_session, user=user, users=users))
+    if recorders:
+        compare_server.move_settings_to_db()
     db_session.remove()
     print(f"SEEDED in {time.perf_counter() - t0:.1f}s", flush=True)
 
