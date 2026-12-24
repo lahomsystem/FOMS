@@ -26,7 +26,7 @@ CASES: list[tuple[str, str]] = [
     ("ask", f"cat <<'EOF' | python -\nurl = '{_API}'\nq = 'mutation{{tcpProxyDelete(id:1)}}'\nEOF"),
     ("ask", "python tools/ops/railway_pitr.py --list"),
     ("ask", "python -m tools.ops.railway_pitr --list"),
-    ("ask", "python -u tools/ops/railway_configure_cron_service.py --help"),
+    ("ask", "python -u tools/ops/railway_service_settings.py --help"),
     ("ask", "uv run python tools/ops/railway_pitr.py --list"),
     ("allow", f"curl -s {_API} -d '{{\"query\":\"query{{me{{id}}}}\"}}'"),
     ("allow", "python tools/perf/prod_route_latency_compare.py --help"),

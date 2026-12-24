@@ -53,17 +53,17 @@ python -c "import app; print('APP_OK')"
 ```
 
 1. Railway 프로젝트 **FOMS-PRODUCTION** → 서비스 **FOMS-cron** → 같은 repo, **production** 브랜치 (운영 cron)
-2. Settings → **Config Path**: `railway-cron.toml`
+2. 시작 명령 · 배포 전 명령 · 예약 시각은 서비스 설정에 넣는다(정본 표 `tools/ops/railway_service_settings.py`)
 3. Variables: Web과 동일 `DATABASE_URL`, `SECRET_KEY` 등
-4. `railway-cron.toml:7-8` — UTC 17:00 = KST 02:00, `cleanup_order_drafts.py --execute`
+4. UTC 17:00 = KST 02:00, `python tools/cron/nightly.py`
 
 설정 재적용 (GraphQL):
 
 ```powershell
-python tools/ops/railway_configure_cron_service.py --target production
+python tools/ops/railway_service_settings.py --target production --service cron --apply
 ```
 
-검증 (변경 없음, dry-run + 로그):
+검증 (변경 없음, 설정 비교 + 로그):
 
 ```powershell
 powershell -NoProfile -File scripts/ops/verify_foms_cron_prod.ps1

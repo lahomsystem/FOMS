@@ -19,10 +19,10 @@ import os
 import re
 from pathlib import Path
 
+from tools.ops.railway_service_settings import SETTINGS
 from tests.support.worker_jobs import jobs, load_supervisor, worker_branch_of_start_sh
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_WORKER_TOML = _REPO_ROOT / "railway-worker.toml"
 _PROCFILE = _REPO_ROOT / "Procfile"
 SUPERVISOR_SOURCE = _REPO_ROOT / "tools" / "ops" / "worker_supervisor.py"
 
@@ -82,11 +82,9 @@ def test_supervisor_installs_term_and_int_handlers(monkeypatch, tmp_path) -> Non
 
 def test_no_deploy_entrypoint_bypasses_start_sh() -> None:
     """rq 를 직접 부르는 시작 명령이 남아 있으면 그 경로만 감독 없이 뜬다."""
-    for path in (_WORKER_TOML, _PROCFILE):
-        for line in _code_lines(path.read_text(encoding="utf-8")):
-            assert "rq worker" not in line, (
-                f"{path.name} 이 rq 를 직접 띄운다 — start.sh 를 거쳐야 감독자가 붙는다"
-            )
+    assert SETTINGS["worker"]["startCommand"] == "sh start.sh"
+    for line in _code_lines(_PROCFILE.read_text(encoding="utf-8")):
+        assert "rq worker" not in line, "Procfile 이 rq 를 직접 띄운다 — start.sh 를 거쳐야 감독자가 붙는다"
 
 
 # --------------------------------------------------------------------------- #

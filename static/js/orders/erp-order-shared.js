@@ -4049,11 +4049,19 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     return;
                 }
                 submitBtn.disabled = true;
+                // 시공일이 지났는데 시공 단계인 주문이면 시공 완료도 같이 할지 먼저 묻는다(창을 닫으면 접수도 멈춘다).
+                const finishAnswer = window.FomsAsFinishAsk
+                    ? await window.FomsAsFinishAsk.ask(targetId, modalEl) : 'no';
+                if (finishAnswer === 'cancel') {
+                    submitBtn.disabled = false;
+                    return;
+                }
                 const origHtml = submitBtn.innerHTML;
                 submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> 처리 중...';
 
                 // 지방주문 + 상차일 입력 시 AS 등록 payload에 포함(정본 경로에서 원자적 저장).
                 const regPayload = { as_content: content };
+                if (finishAnswer === 'yes') regPayload.finish_construction = true;
                 // 최초 접수의 무상/유상 "추정". 확정·전환은 POST /as/billing 소관이며,
                 // 재접수 시에는 서버가 이 두 필드를 무시하고 기존 판정을 보존한다.
                 const billingType = selectedBillingType();
@@ -4178,7 +4186,15 @@ ${escapeHtml(sub)}</div>` : ''}`;
                     if (!window.__erpLastStructuredData.workflow || typeof window.__erpLastStructuredData.workflow !== 'object') {
                         window.__erpLastStructuredData.workflow = {};
                     }
-                    // workflow.stage 는 건드리지 않는다 - AS 축은 본공정 stage 와
+                    if (regData.main_flow_closed === true) {
+                        // 서버가 시공 완료로 닫았다 — 화면이 든 옛 단계(시공)도 맞춘다.
+                        window.__erpLastStructuredData.workflow.stage = 'COMPLETED';
+                        window.__erpAsReceivePreviousStage = 'COMPLETED';
+                        const stageInput = document.getElementById('erp-workflow-stage');
+                        if (stageInput) stageInput.value = 'COMPLETED';
+                        window.FOMS_STAGE_OVERRIDE?.noteServerStage?.('COMPLETED');
+                    }
+                    // 그 밖에는 workflow.stage 를 건드리지 않는다 - AS 축은 본공정 stage 와
                     // 직교하고(STATE-AS-01), 서버 _pin_form_stage_to_server 가 폐기한다.
                     erpApplyAsStageDisplay(true);
                     if (!window.__erpLastStructuredData.shipment || typeof window.__erpLastStructuredData.shipment !== 'object') {
@@ -4202,11 +4218,9 @@ ${escapeHtml(sub)}</div>` : ''}`;
                         const drawingNote = regData.as_drawing === 'opened'
                             ? ' · 도면팀에 AS 도면을 부탁했어요'
                             : (regData.as_drawing === 'already_open' ? ' · 도면팀이 이미 AS 도면을 그리고 있어요' : '');
-                        if (drawingNote) {
-                            erpNotifyAsReceiveResult('AS 접수 완료' + drawingNote);
-                        } else {
-                            erpNotifyAsReceiveResult('AS 접수 완료');
-                        }
+                        const finishNote = window.FomsAsFinishAsk
+                            ? window.FomsAsFinishAsk.resultNote(finishAnswer, regData) : '';
+                        erpNotifyAsReceiveResult('AS 접수 완료' + finishNote + drawingNote);
                     } else {
                         const failMsg = 'AS 접수는 등록됐지만 주문 저장에 실패했습니다. 저장을 다시 눌러 주세요.';
                         erpSetStatus(failMsg, true);

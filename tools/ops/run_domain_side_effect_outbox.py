@@ -34,7 +34,7 @@ SIDEFX-00 outbox 를 소비하는 delivery/expiry/retention worker 다. 세 loop
 그 밖의 effect_type(CACHE_INVALIDATE 등)은 아직 handler 가 없다 — 그 종류의
 행이 쌓이는 도메인을 켜기 전에 handler 를 먼저 배포해야 한다.
 
-배포: ``railway-domain-sidefx.toml`` 별도 service, start command
+배포: 별도 Railway service(설정 정본 ``tools/ops/railway_service_settings.py``), start command
 ``python tools/ops/run_domain_side_effect_outbox.py --loop --interval 5
 --expiry-scan-interval 300 --retention-scan-interval 86400``.
 
