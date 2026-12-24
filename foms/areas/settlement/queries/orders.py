@@ -35,6 +35,7 @@ __all__ = [
     "SETTLEMENT_DOC_SPEC",
     "channel_map",
     "fetch_order_rows",
+    "for_partner",
     "list_order_filters",
     "live_order_filters",
     "order_rows_statement",
@@ -63,6 +64,11 @@ SETTLEMENT_DOC_SPEC: DocSpec = {
 }
 
 
+def for_partner(filters: tuple[Any, ...], partner_org: str) -> tuple[Any, ...]:
+    """협력사를 골랐으면 그 협력사 주문만 남기는 조건을 맨 뒤에 붙인다."""
+    return (*filters, partner_order_clause(partner_org)) if partner_org else filters
+
+
 def live_order_filters(partner_org: str = "") -> tuple[Any, ...]:
     """지우지 않은 ERP 주문 전부. 정산 요약은 이것으로 읽고, 시공을 마친 주문은 읽은 뒤에 고른다.
 
@@ -70,15 +76,13 @@ def live_order_filters(partner_org: str = "") -> tuple[Any, ...]:
 
     `Order.dashboard_active_filter()` 를 쓰면 완료하고 60일이 지난 주문이 빠져 지난달 매출이 사라진다.
     """
-    filters = (Order.active_filter(), Order.is_erp_order.is_(True))
-    return (*filters, partner_order_clause(partner_org)) if partner_org else filters
+    return for_partner((Order.active_filter(), Order.is_erp_order.is_(True)), partner_org)
 
 
 def list_order_filters(partner_org: str = "") -> tuple[Any, ...]:
     """정산 실무 목록이 보는 주문. 시공 완료 · AS 접수 · AS 완료 주문만이다."""
     settled = Order.status.in_(ORDER_SETTLEMENT_ALERT_TARGET_STATUSES)
-    filters = (*live_order_filters(), settled)
-    return (*filters, partner_order_clause(partner_org)) if partner_org else filters
+    return for_partner((*live_order_filters(), settled), partner_org)
 
 
 def trim_doc(raw: Any, spec: DocSpec | None = None) -> Any:

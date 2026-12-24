@@ -22,7 +22,7 @@ class CompletionAsk:
         words: 찾는 말. 비어 있으면 찾지 않는다.
         focus_order_id: 이 주문 하나만 본다.
         mine_only: 자기가 맡은 주문만 볼 수 있는 사람이다.
-        partner_org: 이 거래처 주문만 본다. 비어 있으면 모두 본다.
+        partner_org: 이 협력사 주문만 본다. 비어 있으면 모두 본다.
         period: recent 는 최근 한 달, older 는 그보다 지난 것. 그 밖은 기간을 가리지 않는다.
         worker: 관리자가 고른 시공 기사 이름.
         manager: 관리자가 고른 영업 담당 이름.

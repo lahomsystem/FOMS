@@ -49,7 +49,7 @@ def _live_orders(db: Db) -> Query:
 
 
 def in_partner(query: Query, partner_org: str) -> Query:
-    """거래처를 고른 사람에게는 그 거래처 주문만 남긴다. 고르지 않았으면 그대로 둔다."""
+    """협력사를 고른 사람에게는 그 협력사 주문만 남긴다. 고르지 않았으면 그대로 둔다."""
     return query.filter(partner_order_clause(partner_org)) if partner_org else query
 
 

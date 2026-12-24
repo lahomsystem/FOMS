@@ -289,8 +289,8 @@ class ProductsReport(TypedDict):
         range: 조회 기간의 `date_from` · `date_to`.
         families: 제품군 (`code`, `label`). 화면에 보이는 차례다.
         series: 시리즈 (`code`, `label`). 화면에 보이는 차례다.
-        period: 제품군마다 조회 기간의 예상 · 실적 매출, 품목 수, 주문 수, 채널과 시리즈별 몫.
-        trend: 끝 달까지 열두 달(`months`)과 달 · 제품군별 예상 · 실적(`by_month`).
+        period: 제품군마다 조회 기간의 예상 · 실제 매출, 품목 수, 주문 수, 채널과 시리즈별 몫.
+        trend: 끝 달까지 열두 달(`months`)과 달 · 제품군별 예상 · 실제(`by_month`).
         selected_months: 조회 기간이 걸친 달.
         top_names: 제품군마다 [제품명, 건수].
         unmapped_top: '기타'로 간 [제품명, 건수, 품목 금액 합].
