@@ -178,6 +178,11 @@ def test_a_data_folder_this_tool_did_not_make_is_kept(server, runs):
 # --- 어떻게 켜는가 -----------------------------------------------------------------------------
 
 
+def test_a_folder_given_as_a_relative_path_stays_where_it_was_meant():
+    """프로그램은 서버 폴더에서 돈다. 상대 경로를 그대로 넘기면 그 안에서 다시 찾아 엉뚱한 자리를 본다."""
+    assert tool.LocalServer({"FOMS_PG_TEST_DIR": "pg"}).data == Path.cwd() / "pg" / "data"
+
+
 @windows_only
 def test_programs_run_at_below_normal_priority_without_holding_our_output(server, runs, monkeypatch):
     """부른 쪽의 순위를 물려받으면 푸시 때(IDLE) 켠 서버가 계속 느리다. 순위를 정해서 넘기는지 본다."""
@@ -236,13 +241,18 @@ def test_the_notice_counts_only_database_skips(monkeypatch):
 
 
 @windows_only
-def test_real_server_starts_survives_damage_and_tidies(server):
+def test_real_server_starts_survives_damage_and_tidies(server, tmp_path):
     try:
         tool.find_programs(server.env)
     except tool.Unusable as exc:
         pytest.skip(str(exc))
+    window = tmp_path / "window"
+    window.mkdir()
     try:
-        first = server.ensure()
+        with pytest.MonkeyPatch.context() as here:
+            here.chdir(window)
+            first = server.ensure()
+        window.rmdir()  # 서버가 켠 창의 작업 폴더를 붙들면, 그 창은 다 쓴 폴더를 지우지 못한다
         pid = server.running_pid()
         assert server.ensure() == first and server.running_pid() == pid, "켜져 있으면 그대로 써야 한다"
 

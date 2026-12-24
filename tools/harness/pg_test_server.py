@@ -170,7 +170,7 @@ class LocalServer:
     def __init__(self, env: Mapping[str, str] | None = None) -> None:
         self.env = os.environ if env is None else env
         self.default_home = _default_home(self.env)
-        self.home = Path(self.env.get("FOMS_PG_TEST_DIR", "").strip() or self.default_home)
+        self.home = Path(self.env.get("FOMS_PG_TEST_DIR", "").strip() or self.default_home).absolute()
         self.data = self.home / "data"
         self.log = self.home / "server.log"
         self.password_file = self.home / "password.txt"
@@ -232,12 +232,13 @@ class LocalServer:
         """PostgreSQL 프로그램 하나를 돌린다.
 
         ``pg_ctl start`` 의 출력은 받지 않는다. 뒤에 남는 서버가 출력 통로를 물고 있어 부른 쪽이 끝나지 않는다.
+        서버 폴더에서 돌린다. 켠 창의 작업 폴더에서 돌리면, 서버가 켜져 있는 동안 그 폴더를 지울 수 없다.
         """
         out = subprocess.PIPE if keep_output else subprocess.DEVNULL
         done = subprocess.run(
             [str(find_programs(self.env) / program), *args],
             stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT if keep_output else out,
-            close_fds=True, creationflags=PRIORITY, timeout=timeout, check=False,
+            close_fds=True, creationflags=PRIORITY, timeout=timeout, check=False, cwd=self.home,
             env={k: v for k, v in self.env.items() if not k.upper().startswith("PG")},
         )
         # 한글 윈도우의 initdb 는 cp949 로 말한다.
