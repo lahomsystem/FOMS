@@ -73,6 +73,7 @@
 {# SW 등록 SSOT(window.fomsRegisterServiceWorker) — a2hs-prompt / mobile-push 가 경유하므로
    그 스크립트들보다 먼저 전역 로드한다(defer 실행 순서로 helper 선정의 보장). #}
 <script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
 {# 알림 센터 SSOT: PC topnav·모바일 셸·태블릿 레일 공통 시트 + defer JS (layout 1회 include). #}
 {% if current_user %}
 {% include 'partials/shared/erp_mobile_notification_panel.html' %}

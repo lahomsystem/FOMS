@@ -52,6 +52,14 @@ class OrderDraftConflictError(Exception):
         self.current = current
 
 
+class OrderDraftUnchanged(Exception):
+    """Raised when the incoming content already is what the row holds, so nothing is written."""
+
+    def __init__(self, current: dict[str, Any]) -> None:
+        super().__init__("UNCHANGED")
+        self.current = current
+
+
 class OrderDraftNotFoundError(LookupError):
     """Raised when a server-only write targets a draft the user does not own.
 
@@ -241,6 +249,27 @@ def _apply_draft_fields(
         row.order_id = order_id
 
 
+def _check_not_stale(
+    row: OrderDraft, validated: dict[str, Any], if_match: str | None, late: bool
+) -> None:
+    """저장된 행을 덮어도 되는지 본다.
+
+    답이 화면에 닿지 못해 똑같은 내용이 다시 오면 충돌이 아니므로 행을 고치지 않고
+    ``OrderDraftUnchanged`` 를 낸다. 표식(If-Match)이 다르거나, 늦게 온 저장에 표식이 아예 없는데
+    내용까지 다르면 ``OrderDraftConflictError`` 를 낸다.
+    """
+    expected = parse_updated_at(if_match)
+    stale = late and not if_match
+    if expected is not None and row.updated_at:
+        stale = row.updated_at.replace(microsecond=0) != expected.replace(microsecond=0)
+    if not stale and not late:
+        return
+    if row.payload == validated:
+        raise OrderDraftUnchanged(draft_to_api_dict(row))
+    if stale:
+        raise OrderDraftConflictError(draft_to_api_dict(row))
+
+
 def _insert_or_recover_draft(
     db: Session,
     *,
@@ -250,6 +279,7 @@ def _insert_or_recover_draft(
     validated: dict[str, Any],
     now: datetime.datetime,
     order_id: int | None,
+    late: bool = False,
 ) -> OrderDraft:
     """INSERT a draft; on (user_id, draft_key) race, UPDATE the winner row."""
     row = OrderDraft(
@@ -273,6 +303,8 @@ def _insert_or_recover_draft(
         raced = get_draft(db, user_id, key)
         if raced is None:
             raise
+        if late:
+            _check_not_stale(raced, validated, None, late)
         _apply_draft_fields(
             raced,
             step=step,
@@ -295,6 +327,7 @@ def upsert_draft(
     payload: dict[str, Any],
     if_match: str | None = None,
     order_id: int | None = None,
+    late: bool = False,
 ) -> OrderDraft | None:
     """Create or update draft with optional optimistic concurrency (If-Match).
 
@@ -306,6 +339,10 @@ def upsert_draft(
     닫기만 해도 생기던 빈 초안 행을 막는다(2026-10-26 설계서
     ``docs/plans/2026-10-26-wizard-empty-draft-cleanup-spec.md`` D1). 행이 이미 있으면 빈
     payload 라도 지금처럼 고친다(사용자가 일부러 다 지운 것일 수 있다).
+
+    ``late`` 는 끊긴 동안 기기에 남았다가 늦게 온 저장이다. 고치려던 초안이 그사이 등록되거나
+    버려져 없으면 되살리지 않고 ``OrderDraftNotFoundError`` 를 낸다. 이미 있는 초안을 덮어도
+    되는지는 :func:`_check_not_stale` 이 가린다.
     """
     key = draft_key.strip()
     if not key:
@@ -317,11 +354,7 @@ def upsert_draft(
 
     existing = get_draft(db, user_id, key)
     if existing is not None:
-        expected = parse_updated_at(if_match)
-        if if_match and expected is not None and existing.updated_at:
-            stored = existing.updated_at.replace(microsecond=0)
-            if stored != expected.replace(microsecond=0):
-                raise OrderDraftConflictError(draft_to_api_dict(existing))
+        _check_not_stale(existing, validated, if_match, late)
         _apply_draft_fields(
             existing,
             step=step,
@@ -333,6 +366,8 @@ def upsert_draft(
         db.flush()
         return existing
 
+    if late and if_match:
+        raise OrderDraftNotFoundError(key)
     if is_blank_draft_data(validated.get("data"), today_kst=get_today_kst().strftime("%Y-%m-%d")):
         return None
 
@@ -344,6 +379,7 @@ def upsert_draft(
         validated=validated,
         now=now,
         order_id=order_id,
+        late=late,
     )
 
 

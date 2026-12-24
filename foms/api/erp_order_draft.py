@@ -25,6 +25,8 @@ from foms.services.order_draft_service import (
     SEND_KIND_ALIMTALK,
     SEND_KIND_CHANNEL_MEASURE,
     OrderDraftConflictError,
+    OrderDraftNotFoundError,
+    OrderDraftUnchanged,
     delete_draft,
     draft_to_api_dict,
     format_updated_at,
@@ -385,8 +387,16 @@ def api_put_order_draft() -> tuple[Any, int]:
             payload=payload,
             if_match=if_match,
             order_id=order_id_int,
+            late=bool(request.headers.get("X-Foms-Late")),
         )
         db.commit()
+    except OrderDraftUnchanged as exc:
+        db.rollback()
+        same = {key: exc.current[key] for key in ("updated_at", "step")}
+        return jsonify({"success": True, "saved": True, "unchanged": True, **same}), 200
+    except OrderDraftNotFoundError:
+        db.rollback()
+        return jsonify({"success": False, "error": "DRAFT_GONE"}), 410
     except OrderDraftConflictError as exc:
         db.rollback()
         return (

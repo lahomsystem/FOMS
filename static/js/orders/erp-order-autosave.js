@@ -6,9 +6,7 @@
  *  - 서버 draft 자동저장(2.5s debounce + blur + beforeunload beacon): 교차기기/스토리지 청소 생존.
  *    의미 있는 내용이 있을 때만 서버 draft를 생성/갱신한다(빈 draft row 폭증 방지).
  *
- * 승격(명시 저장)은 기존 PUT /orders/<id>/structured(erpSaveStructured)가 담당한다.
- * 자동저장 엔드포인트(/orders/erp/draft/autosave)는 검증·단계전환·side-effect 없이
- * 부분 입력만 보존한다.
+ * 명시 저장은 PUT /orders/<id>/structured 가 맡고, 자동저장 주소는 검증·단계 전환 없이 입력만 보존한다.
  *
  * 재실행 안전(idempotent): window.__ERP_AUTOSAVE_BOUND 싱글톤 가드.
  */
@@ -34,10 +32,10 @@
   var _started = false;
   /** edit 모드: 서버에서 폼을 채운 직후 baseline. 변경 없으면 작업본 저장/복원 배너 금지. */
   var _editBaselineJson = null;
-  // 명시 저장(erp:order-saved) 후 자동저장을 일시 중단한다. 저장 직후 페이지 이탈로
-  // visibilitychange/beforeunload가 발화하면 saveLocal/saveEditLocal이 "방금 저장한"
-  // 내용을 localStorage에 다시 써서, 다음 진입 시 정상 저장건이 미저장 복원 배너로
-  // 오인되는 버그를 막는다. 사용자가 다시 입력(schedule)하면 해제한다.
+  // 저장이 서버에 가지 못했다. 다시 이어지거나 화면을 다시 볼 때 그때의 양식으로 한 번 더 저장한다.
+  var _unsent = false;
+  // 명시 저장 뒤에는 자동저장을 멈춘다. 떠나는 화면이 방금 저장한 내용을 기기에 다시 써서
+  // 다음에 열 때 미저장으로 보이는 일을 막는다. 사용자가 다시 입력(schedule)하면 풀린다.
   var _suspended = false;
 
   /** 공유 PC에서 logout 후 타 사용자 PII 노출 방지: user id별 localStorage 키. */
@@ -377,7 +375,8 @@
         return res.json();
       })
       .then(function (data) {
-        if (data && data.success) {
+        _unsent = !(data && data.success);
+        if (!_unsent) {
           if (data.order_id && typeof window.erpSetOrderId === "function" && !(window.ORDER_ID > 0)) {
             window.erpSetOrderId(data.order_id);
           }
@@ -392,14 +391,15 @@
       })
       .catch(function () {
         _lastServerJson = null;
-        if (window.fomsOfflineEnqueueRequest) {
-          window.fomsOfflineEnqueueRequest(AUTOSAVE_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: json,
-          });
-        }
+        _unsent = true;
       });
+  }
+
+  /** 못 보낸 저장이 있으면 지금 양식으로 다시 저장한다. */
+  function resendUnsent() {
+    if (!_unsent) return;
+    clearTimeout(_serverTimer);
+    saveServer();
   }
 
   function beaconFlush() {
@@ -410,8 +410,7 @@
     var json = serverPayloadJson(payload);
     try {
       if (navigator.sendBeacon) {
-        // sendBeacon은 커스텀 헤더를 못 실으므로 CSRF 토큰을 body에 주입한다
-        // (WRITE-GUARD-01: 서버 가드가 JSON body의 csrf_token을 헤더 대체로 인정).
+        // sendBeacon 은 머리글을 못 실어 CSRF 토큰을 본문에 넣는다(서버가 본문의 csrf_token 도 받는다).
         var beaconBody = json;
         try {
           var withToken = JSON.parse(json);
@@ -485,9 +484,13 @@
         saveEditLocal();
       }
     });
+    window.addEventListener("online", resendUnsent);
     // 모바일 백그라운드 전환(앱 전환/전화 수신) 시 flush — beforeunload 미발화 대비.
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState !== "hidden") return;
+      if (document.visibilityState !== "hidden") {
+        resendUnsent();
+        return;
+      }
       if (isAddDraftMode()) {
         saveLocal();
         beaconFlush();
@@ -574,6 +577,7 @@
         }
         clearLocal();
         _lastServerJson = null;
+        _unsent = false;
         fetch(DISCARD_URL, {
           method: "POST",
           credentials: "same-origin",
@@ -809,8 +813,7 @@
     }
   }
 
-  // 명시 저장 '시작' 즉시 자동저장 중단. 저장 성공 이벤트(erp:order-saved)만으로는
-  // PUT 왕복 사이에 발화한 디바운스 타이머/beacon 이 승격된 주문을 draft 로 되돌린다.
+  // 명시 저장이 시작되면 바로 멈춘다. 끝나길 기다리면 그 사이의 자동저장이 주문을 초안으로 되돌린다.
   document.addEventListener("erp:order-saving", function () {
     _suspended = true;
     clearTimeout(_localTimer);
@@ -819,12 +822,11 @@
 
   // 명시 저장 성공 시 자동저장 흔적 정리(add draft + edit 작업본) → 재진입 복원 배너 미표시.
   document.addEventListener("erp:order-saved", function () {
-    // 저장 직후 페이지 이탈(visibilitychange/beforeunload)이 방금 저장한 내용을
-    // 다시 쓰지 못하게 중단. 사용자가 다시 입력하면 schedule()에서 해제된다.
     _suspended = true;
     clearLocal();
     clearEditLocal();
     _lastServerJson = null;
+    _unsent = false;
     _editBaselineJson = null;
     clearTimeout(_localTimer);
     clearTimeout(_serverTimer);
