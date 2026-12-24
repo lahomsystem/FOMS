@@ -68,6 +68,7 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "uv.lock",
         "tsconfig.json",
         "vite.config.mjs",
+        "vitest.config.mjs",
         "wdcalculator_db.py",
         "wdcalculator_models.py",
     }
