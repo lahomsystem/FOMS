@@ -42,6 +42,21 @@ def test_company_defaults_to_first_company_with_old_brand_words():
     )
 
 
+def test_company_series_table_keeps_the_old_order():
+    codes = [code for code, _label, _words in company.current_company().series_rules]
+
+    assert codes == [
+        "LORA", "BOTTEGA", "LUNA", "HABAN", "MONTA", "IRIS", "MONET", "LIRA", "HAUD", "MOCHA", "JENA",
+        "MAGAZINE", "SWANY", "VANILLA", "ARA", "PRIMO", "CONVERTIBLE", "LUMI", "WINDOW", "ROUND", "LED",
+    ]
+    for code, label, words in company.current_company().series_rules:
+        assert words == (("리라", "린다") if code == "LIRA" else ("윈도우",) if code == "WINDOW" else (label,))
+
+
+def test_company_names_the_models_that_mean_sliding_when_a_digit_follows():
+    assert company.current_company().sliding_model_names == ("스와니", "루나", "모카")
+
+
 def test_unknown_company_stops_instead_of_using_another_one():
     token = company.company_id.set(999)
     try:
