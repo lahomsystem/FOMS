@@ -14,23 +14,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 
-GRAPHQL_URL = "https://backboard.railway.com/graphql/v2"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-#: (프로젝트, 환경, 서비스 → Railway 에 적힌 이름)
-TARGETS: dict[str, tuple[str, str, dict[str, str]]] = {
-    "production": (
-        "cbe0af66-875b-460c-88f6-780dd705f45c", "57587e48-dc52-42f7-9991-e70895a0ee50",
-        {"web": "web", "worker": "WORKER", "cron": "FOMS-cron", "sidefx": "SIDEFX"},
-    ),
-    "staging": (
-        "65ffbdc5-9bdf-4c17-a8d7-b1bc3615143a", "d7156ab5-8d7d-4a55-99ed-1054d0a02f7d",
-        {"web": "FOMS", "worker": "worker", "cron": "FOMS-cron", "sidefx": "SIDEFX"},
-    ),
-}
+from tools.ops.railway_api import TARGETS, RailwayError, commit_of, graphql  # noqa: E402
 
 #: 빌드는 네 서비스 모두 루트 Dockerfile 이다(Railway 가 스스로 찾는다). Dockerfile 서비스의 startCommand 는
 #: 셸 없이 실행되므로 ``&&`` 같은 셸 문법을 쓰면 첫 명령만 돈다(2026-09-29).
@@ -72,6 +62,8 @@ query($project: String!) { project(id: $project) { services { edges { node { id 
   serviceInstances { edges { node { environmentId startCommand preDeployCommand drainingSeconds healthcheckPath
     cronSchedule restartPolicyType railwayConfigFile latestDeployment { status meta } } } } } } } } }
 """
+# 안전 장치(tools/harness/guard_policy.py)는 실행하는 파일만 읽고, 그 안에 Railway 주소(backboard.railway.com)와 바꾸는
+# 명령이 함께 있을 때만 실행 전에 묻는다. API 를 호출하는 코드는 railway_api.py 에 있으므로 주소를 여기에도 적어 둔다.
 _UPDATE = """
 mutation($service: String!, $environment: String!, $input: ServiceInstanceUpdateInput!) {
   serviceInstanceUpdate(serviceId: $service, environmentId: $environment, input: $input) }
@@ -79,23 +71,10 @@ mutation($service: String!, $environment: String!, $input: ServiceInstanceUpdate
 
 
 def _graphql(query: str, variables: dict[str, object]) -> dict:
-    """로컬 Railway CLI 로그인으로 부른다. 토큰은 메모리로만 쓰고 출력하지 않는다."""
-    user = json.loads((Path.home() / ".railway" / "config.json").read_text(encoding="utf-8")).get("user") or {}
-    token = user.get("accessToken") or user.get("token")
-    if not token:
-        raise SystemExit("Railway 로그인이 없습니다. railway login 을 먼저 하세요.")
-    request = urllib.request.Request(
-        GRAPHQL_URL, data=json.dumps({"query": query, "variables": variables}).encode("utf-8"), method="POST",
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "railway-cli/4.0.0"},
-    )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            body = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise SystemExit(f"Railway API HTTP {exc.code}") from exc
-    if body.get("errors"):
-        raise SystemExit(f"Railway API 오류: {json.dumps(body['errors'], ensure_ascii=False)}")
-    return body["data"]
+        return graphql(query, variables)
+    except RailwayError as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 def differences(expected: dict[str, object], actual: dict[str, object]) -> dict[str, tuple[object, object]]:
@@ -130,7 +109,7 @@ def report(service: str, instance: dict) -> bool:
     applied_diff = differences(SETTINGS[service], applied)
     from_file = meta.get("fileServiceManifest") or {}
     config_file = instance.get("railwayConfigFile")
-    print(f"[{service}] 마지막 배포 {deployment.get('status')} {str(meta.get('commitHash') or '')[:8]}")
+    print(f"[{service}] 마지막 배포 {deployment.get('status')} {commit_of(deployment)[:8]}")
     for label, diff in (("서비스 설정", setting_diff), ("배포에 적용된 값", applied_diff)):
         print(f"  {label}: {'표와 같음' if not diff else '다름'}")
         for key, (want, have) in diff.items():
