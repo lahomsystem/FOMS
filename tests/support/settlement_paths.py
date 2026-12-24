@@ -22,9 +22,14 @@ _NEW_CHANNEL_API = "foms.areas.settlement.routes.channel"
 _NEW_CHANNEL_QUERIES = "foms.areas.settlement.queries.channel"
 _NEW_COLUMNS = "foms.areas.settlement.service.channel.columns"
 _NEW_DASHBOARD = "foms.areas.settlement.service.channel.dashboard"
+_NEW_DEDUCTIONS = "foms.areas.settlement.service.deductions"
+_NEW_DEDUCTION_QUERIES = "foms.areas.settlement.queries.deductions"
+_NEW_EXPORT = "foms.areas.settlement.service.channel.export"
+_NEW_EXPORT_QUERIES = "foms.areas.settlement.queries.channel_export"
 _NEW_LEDGER_QUERIES = "foms.areas.settlement.queries.channel_ledger"
 _NEW_MONEY = "foms.areas.settlement.service.order_money"
 _NEW_ORDERS = "foms.areas.settlement.queries.orders"
+_NEW_ROWS = "foms.areas.settlement.service.rows"
 _NEW_STRIP = "foms.areas.settlement.service.channel.strip"
 _NEW_SUMMARY = "foms.areas.settlement.service.summary"
 
@@ -43,14 +48,14 @@ _CODE = {
     "parse_day_range": (f"{_AGGREGATION}:parse_day_range", "foms.areas.settlement.service.period:parse_day_range"),
     "week_key": (f"{_AGGREGATION}:week_key", "foms.areas.settlement.service.period:week_key"),
     # 정산 실무 목록
-    "NAVER_SETTLE_PENDING": (f"{_ROWS}:NAVER_SETTLE_PENDING", ""),
-    "NAVER_SETTLE_SETTLED": (f"{_ROWS}:NAVER_SETTLE_SETTLED", ""),
-    "NAVER_SETTLE_UNMATCHED": (f"{_ROWS}:NAVER_SETTLE_UNMATCHED", ""),
-    "PER_PAGE": (f"{_ROWS}:PER_PAGE", ""),
-    "_load_rows": (f"{_ROWS}:_load_rows", ""),
-    "_naver_settle_map": (f"{_ROWS}:_naver_settle_map", ""),
-    "list_row": (f"{_ROWS}:_settlement_row", ""),
-    "list_settlement_rows": (f"{_ROWS}:list_settlement_rows", ""),
+    "NAVER_SETTLE_PENDING": (f"{_ROWS}:NAVER_SETTLE_PENDING", f"{_NEW_ROWS}:NAVER_SETTLE_PENDING"),
+    "NAVER_SETTLE_SETTLED": (f"{_ROWS}:NAVER_SETTLE_SETTLED", f"{_NEW_ROWS}:NAVER_SETTLE_SETTLED"),
+    "NAVER_SETTLE_UNMATCHED": (f"{_ROWS}:NAVER_SETTLE_UNMATCHED", f"{_NEW_ROWS}:NAVER_SETTLE_UNMATCHED"),
+    "PER_PAGE": (f"{_ROWS}:PER_PAGE", f"{_NEW_ROWS}:PER_PAGE"),
+    "_load_rows": (f"{_ROWS}:_load_rows", f"{_NEW_ROWS}:load_rows"),
+    "_naver_settle_map": (f"{_ROWS}:_naver_settle_map", f"{_NEW_ROWS}:naver_settlements"),
+    "list_row": (f"{_ROWS}:_settlement_row", f"{_NEW_ROWS}:list_row"),
+    "list_settlement_rows": (f"{_ROWS}:list_settlement_rows", f"{_NEW_ROWS}:list_settlement_rows"),
     # 정산에 쓰는 주문 값 읽기
     "ARRAY_ITEMS": (f"{_SOURCE}:ARRAY_ITEMS", f"{_NEW_ORDERS}:ARRAY_ITEMS"),
     "SETTLEMENT_SD_SPEC": (f"{_SOURCE}:SETTLEMENT_SD_SPEC", f"{_NEW_ORDERS}:SETTLEMENT_DOC_SPEC"),
@@ -69,13 +74,13 @@ _CODE = {
     "family": (f"{_PRODUCT_RULES}:family", "foms.areas.settlement.service.product_rules:family"),
     "series": (f"{_PRODUCT_RULES}:series", "foms.areas.settlement.service.product_rules:series"),
     # 공제
-    "CHARGE_USER_NOT_FOUND_MSG": (f"{_DEDUCTION_SERVICE}:CHARGE_USER_NOT_FOUND_MSG", ""),
-    "issue_deduction": (f"{_DEDUCTION_SERVICE}:issue_deduction", ""),
-    "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
-    "void_deduction": (f"{_DEDUCTION_SERVICE}:void_deduction", ""),
+    "CHARGE_USER_NOT_FOUND_MSG": (f"{_DEDUCTION_SERVICE}:CHARGE_USER_NOT_FOUND_MSG", f"{_NEW_DEDUCTIONS}:CHARGE_USER_NOT_FOUND_MSG"),
+    "issue_deduction": (f"{_DEDUCTION_SERVICE}:issue_deduction", f"{_NEW_DEDUCTIONS}:issue_deduction"),
+    "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", f"{_NEW_DEDUCTION_QUERIES}:lock_order_row"),
+    "void_deduction": (f"{_DEDUCTION_SERVICE}:void_deduction", f"{_NEW_DEDUCTIONS}:void_deduction"),
     "has_valid_deduction": (f"{_DEDUCTIONS}:has_valid_deduction", ""),
     "is_valid_deduction": (f"{_DEDUCTIONS}:is_valid_deduction", ""),
-    "valid_deductions": (f"{_DEDUCTIONS}:valid_deductions", ""),
+    "valid_deductions": (f"{_DEDUCTIONS}:valid_deductions", f"{_NEW_MONEY}:valid_deductions"),
     # 채널 정산 볼 권한
     "ACCOUNTING_TEAM": (f"{_ACCESS}:ACCOUNTING_TEAM", ""),
     "SETTLEMENT_CHANNEL_POLICY_ID": (f"{_ACCESS}:SETTLEMENT_CHANNEL_POLICY_ID", ""),
@@ -106,40 +111,51 @@ _CODE = {
     "_STATE_UNAVAILABLE": (f"{_CHANNEL_API}:_STATE_UNAVAILABLE", "foms.areas.settlement.service.sync:STATE_UNAVAILABLE"),
     "_SYNC_AUDIT_SUFFIX": (f"{_CHANNEL_API}:_SYNC_AUDIT_SUFFIX", "foms.areas.settlement.service.sync:_AUDIT_SUFFIX"),
     # 채널 정산 내보내기
-    "settlement_channel_export": (_EXPORT, ""),
-    "ALL_EXPORT_KINDS": (f"{_EXPORT}:ALL_EXPORT_KINDS", ""),
-    "CSV_COLUMNS": (f"{_EXPORT}:CSV_COLUMNS", ""),
-    "CSV_KINDS": (f"{_EXPORT}:CSV_KINDS", ""),
-    "EXPORT_KINDS": (f"{_EXPORT}:EXPORT_KINDS", ""),
-    "FILTER_FIELDS": (f"{_EXPORT}:FILTER_FIELDS", ""),
-    "SHEET_COLUMNS": (f"{_EXPORT}:SHEET_COLUMNS", ""),
-    "SHEET_KINDS": (f"{_EXPORT}:SHEET_KINDS", ""),
-    "_AXIS_FALLBACK": (f"{_EXPORT}:_AXIS_FALLBACK", ""),
-    "_BASIS_AWARE": (f"{_EXPORT}:_BASIS_AWARE", ""),
-    "_BASIS_COLUMN": (f"{_EXPORT}:_BASIS_COLUMN", ""),
-    "_ENUM_MAPS": (f"{_EXPORT}:_ENUM_MAPS", ""),
-    "_FILENAME_SLUG": (f"{_EXPORT}:_FILENAME_SLUG", ""),
-    "_MODELS": (f"{_EXPORT}:_MODELS", ""),
-    "_axis_expr": (f"{_EXPORT}:_axis_expr", ""),
-    "build_export_rows": (f"{_EXPORT}:build_export_rows", ""),
-    "csv_filename": (f"{_EXPORT}:csv_filename", ""),
-    "effective_basis": (f"{_EXPORT}:effective_basis", ""),
-    "export_filename": (f"{_EXPORT}:export_filename", ""),
-    "iter_csv_lines": (f"{_EXPORT}:iter_csv_lines", ""),
-    "iter_settlement_csv": (f"{_EXPORT}:iter_settlement_csv", ""),
-    "normalize_kind": (f"{_EXPORT}:normalize_kind", ""),
+    "settlement_channel_export": (_EXPORT, _NEW_EXPORT),
+    "ALL_EXPORT_KINDS": (f"{_EXPORT}:ALL_EXPORT_KINDS", f"{_NEW_EXPORT}_columns:ALL_EXPORT_KINDS"),
+    "CSV_COLUMNS": (f"{_EXPORT}:CSV_COLUMNS", f"{_NEW_EXPORT}_columns:CSV_COLUMNS"),
+    "CSV_KINDS": (f"{_EXPORT}:CSV_KINDS", f"{_NEW_EXPORT}_columns:EXPORT_KINDS"),
+    "EXPORT_KINDS": (f"{_EXPORT}:EXPORT_KINDS", f"{_NEW_EXPORT}_columns:EXPORT_KINDS"),
+    "FILTER_FIELDS": (f"{_EXPORT}:FILTER_FIELDS", f"{_NEW_EXPORT_QUERIES}:FILTER_FIELDS"),
+    "SHEET_COLUMNS": (f"{_EXPORT}:SHEET_COLUMNS", f"{_NEW_EXPORT}_columns:SHEET_COLUMNS"),
+    "SHEET_KINDS": (f"{_EXPORT}:SHEET_KINDS", f"{_NEW_EXPORT}_columns:SHEET_KINDS"),
+    "_AXIS_FALLBACK": (f"{_EXPORT}:_AXIS_FALLBACK", f"{_NEW_EXPORT_QUERIES}:_AXIS_FALLBACK"),
+    "_BASIS_AWARE": (f"{_EXPORT}:_BASIS_AWARE", f"{_NEW_EXPORT_QUERIES}:BASIS_AWARE"),
+    "_BASIS_COLUMN": (f"{_EXPORT}:_BASIS_COLUMN", f"{_NEW_LEDGER_QUERIES}:BASIS_COLUMNS"),
+    "_ENUM_MAPS": (f"{_EXPORT}:_ENUM_MAPS", f"{_NEW_COLUMNS}:ENUM_MAPS"),
+    "_FILENAME_SLUG": (f"{_EXPORT}:_FILENAME_SLUG", f"{_NEW_EXPORT}:_FILENAME_SLUG"),
+    "_MODELS": (f"{_EXPORT}:_MODELS", f"{_NEW_EXPORT_QUERIES}:_MODELS"),
+    "_axis_expr": (f"{_EXPORT}:_axis_expr", f"{_NEW_EXPORT_QUERIES}:_axis_expr"),
+    "build_export_rows": (f"{_EXPORT}:build_export_rows", f"{_NEW_EXPORT}:build_export_rows"),
+    "csv_filename": (f"{_EXPORT}:csv_filename", f"{_NEW_EXPORT}:export_filename"),
+    "effective_basis": (f"{_EXPORT}:effective_basis", f"{_NEW_EXPORT_QUERIES}:effective_basis"),
+    "export_filename": (f"{_EXPORT}:export_filename", f"{_NEW_EXPORT}:export_filename"),
+    "iter_csv_lines": (f"{_EXPORT}:iter_csv_lines", f"{_NEW_EXPORT}:iter_csv_lines"),
+    "iter_settlement_csv": (f"{_EXPORT}:iter_settlement_csv", f"{_NEW_EXPORT}:iter_csv_lines"),
+    "normalize_kind": (f"{_EXPORT}:normalize_kind", f"{_NEW_EXPORT}:normalize_kind"),
 }
 
 _PATCHES = {
     # 화면마다 따로 옮기므로 같은 함수라도 쓰는 화면별로 자리를 적는다.
     "aggregation.fetch_settlement_rows": (f"{_AGGREGATION}:fetch_settlement_rows",
                                           "foms.areas.settlement.queries.summary:fetch_order_rows"),
-    "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows", ""),
+    "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows",
+                                   "foms.areas.settlement.queries.rows:fetch_order_rows"),
     "aggregation.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", f"{_NEW_ORDERS}:trim_doc"),
-    "rows.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "rows.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", f"{_NEW_ORDERS}:trim_doc"),
     "products.project_settlement_sd": (
         f"{_SOURCE}:project_settlement_sd", "foms.areas.settlement.queries.orders:trim_doc"),
-    "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
+    # 옛 주소 모듈과 새 view 모듈이 켤 때 가져다 둔 집계 함수 이름.
+    "api.aggregate_settlement": ("foms.api.cs.settlement:aggregate_settlement",
+                                 "foms.areas.settlement.routes.summary:summary_totals"),
+    "api.list_settlement_rows": ("foms.api.cs.settlement:list_settlement_rows",
+                                 "foms.areas.settlement.routes.summary:list_settlement_rows"),
+    "api.aggregate_products": ("foms.api.cs.settlement:aggregate_products",
+                               "foms.areas.settlement.routes.products:aggregate_products"),
+    "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", f"{_NEW_DEDUCTION_QUERIES}:lock_order_row"),
+    "deductions.datetime": (f"{_DEDUCTION_SERVICE}:datetime", "foms.core.clock:datetime"),
+    "deductions.notify": ("foms.api.cs.settlement_deductions:notify_freelancer_deduction",
+                          "foms.areas.settlement.routes.ledger:notify_freelancer_deduction"),
     "_enqueue": (f"{_CHANNEL_API}:_enqueue", "foms.areas.settlement.service.sync:_enqueue"),
     # 옛 코드는 부를 때마다 큐 모듈에서 읽고, 새 코드는 켤 때 가져다 둔 이름을 읽는다.
     "enqueue_naver_settle_sync": ("foms.services.jobs.queue:enqueue_naver_settle_sync",
