@@ -68,10 +68,10 @@ def plain_order(sheets: int = 1, *, day: int | str | None = None, started: bool 
     Args:
         sheets: 확정 도면 장수.
         day: 시공일이 오늘부터 며칠 뒤인지. 안 주면 첫 화면이 처음 펴는 날. ``"none"`` 이면 시공일이 없다.
-        started: True 면 제작 중, False 면 제작 대기. ``CONSTRUCTION`` 에서 True 면 제작을 끝낸 회차가 남고, 제작할 수
+        started: True 면 제작 중, False 면 제작 대기(실제 대기 주문처럼 제작 기록이 아예 없다). ``CONSTRUCTION`` 에서 True 면 제작을 끝낸 회차가 남고, 제작할 수
             없는 단계(도면 · 컨펌 · AS)에서는 보지 않는다.
         name: 고객 이름(안 주면 겹치지 않게 짓는다).
-        done: 완료로 켜 둘 공정 열쇠들(공정 칸만 켠다. 표시 줄은 :func:`put_mark`).
+        done: 완료로 켜 둘 공정 열쇠들(공정 칸만 켠다. 표시 줄은 :func:`put_mark`). 주면 대기 주문에도 제작 기록이 생긴다.
         extra: ``structured_data`` 맨 위 칸에 덧붙일 값.
         stage: 주문 단계(:data:`STAGES`). ``"AS_RECEIVED"`` 는 AS 접수 주문이라 ``day`` 가 AS 방문일이 된다.
         cancelled: True 면 그 단계에서 방금 취소(휴지통)한 주문.
@@ -97,7 +97,7 @@ def plain_order(sheets: int = 1, *, day: int | str | None = None, started: bool 
           "site": {"address_full": "가짜시"}, "schedule": schedule,
           "items": [{"product_name": "붙박이장", "spec_width": "2400", "spec_depth": "600", "spec_height": "2300",
                      "color": "화이트"}],
-          "drawing_current_files": files, "production": {"steps": steps}, **(extra or {})}
+          "drawing_current_files": files, **({"production": {"steps": steps}} if started or done else {}), **(extra or {})}
     order = Order(received_date=today.isoformat(), customer_name=name, phone="010-0000-0000", address="가짜시",
                   product="가짜장", manager_name="가짜담당", status=stage, is_erp_order=True,
                   erp_stage_code=workflow, erp_construction_date=None if as_order else date, structured_data=sd)

@@ -13,8 +13,12 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from tests.domains.test_production_pc_sheet import HOME, TABLET, _edit, _login, _order, _seed_five, _user, cohort  # noqa: F401
+from tests.domains.test_production_pc_sheet import TABLET, _login, _order, _seed_five, cohort  # noqa: F401
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import press_edit
+from tests.support.production_orders import worker
+from tests.support.production_part_claim_seed import fresh
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW_JS = ROOT / "static/js/production/foms-production-pc-sheet.js"
@@ -22,8 +26,8 @@ WRITE_JS = ROOT / "static/js/production/foms-production-pc-sheet-write.js"
 
 
 def test_창_틀_스크립트는_PC_날짜_찾기만_쓰기는_고치기_켬만(client, cohort) -> None:
-    order, _ = _seed_five()
-    admin = _login(client, _user("관리", role="ADMIN", team="CS"))
+    order = fresh(_seed_five().id)
+    admin = _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
     for url in (HOME + f"?day={order.erp_construction_date}", HOME + "?tab=all"):
         html = client.get(url).get_data(as_text=True)
         assert html.count("data-foms-pc-sheet-box") == 1 and 'data-edit="0"' in html, url
@@ -34,7 +38,7 @@ def test_창_틀_스크립트는_PC_날짜_찾기만_쓰기는_고치기_켬만(
         html = client.get(url).get_data(as_text=True)
         assert "data-foms-pc-sheet-box" not in html and "foms-production-pc-sheet" not in html, url
     _login(client, admin)
-    _edit(client)
+    press_edit(client)
     html = client.get(HOME + f"?day={order.erp_construction_date}").get_data(as_text=True)
     assert 'data-edit="1"' in html and "foms-production-pc-sheet-write.js?v=" in html
     assert html.count("data-foms-sheet-confirm hidden") == 1  # [모두 체크] 확인 창 = 작업 시트와 같은 조각
@@ -49,9 +53,9 @@ def test_도면_카드_읽기를_못_하는_사람은_PC_공정_칸이_글만(cl
     import foms.services.production.pc_view as pc_view
     from foms.services.production.part_access import VIEW_NONE
 
-    order, _ = _seed_five()
+    order = fresh(_seed_five().id)
     url = HOME + f"?day={order.erp_construction_date}"
-    _login(client, _user("관리", role="ADMIN", team="CS"))
+    _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
     on = client.get(url).get_data(as_text=True)
     assert on.count('data-foms-pc-sheet="') >= 3 and "data-foms-pc-sheet-box" in on
     monkeypatch.setattr(pc_view, "part_view_mode", lambda user: VIEW_NONE)
@@ -66,15 +70,15 @@ def _sheet(client, oid: int) -> str:
 
 def test_PC_로_연_작업_시트_공정_칸은_같은_창_태블릿은_그대로(client, cohort) -> None:
     """둘째 판(2026-11-24 지휘): 작업 시트의 PC/태블릿 가르기는 이 화면이 이미 쓰는 pc_view(pc.css · 보기 전용 표 · 시공일 D-n 과 같은 판정)."""
-    order, _ = _seed_five()
+    order = fresh(_seed_five().id)
     oid, bare_id = order.id, _order("빈도면", 0).id
-    admin = _login(client, _user("관리", role="ADMIN", team="CS"))
+    admin = _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
     view = _sheet(client, oid)  # 보기 전용 — 칸은 div, 누르면 보기 창(단추 · 물음 · 쓰기 파일 없음)
     assert view.count('tabindex="0" role="button" aria-haspopup="dialog" data-foms-pc-sheet="') == 3
     assert view.count("data-foms-pc-sheet-box") == 1 and "foms-production-pc-sheet.js?v=" in view
     assert "pc-sheet-write.js" not in view and "data-foms-pc-sheet-ask" not in view and "data-foms-sheet-confirm" not in view
     _login(client, admin)
-    _edit(client)
+    press_edit(client)
     edit = _sheet(client, oid)  # [고치기] — 확인 창은 시트 것 하나(겹치지 않음). 2026-11-27 "도면이 주, 작업 시트는 보기": 도면 있는 주문은
     # [고치기]여도 칸이 보기 줄(체크 칸 없음) — 누르면 같은 도면 목록 창(옛 단언 'data-foms-sheet-step="cut"' → 없음)
     assert edit.count('aria-haspopup="dialog" data-foms-pc-sheet="') == 3 and 'data-foms-sheet-step="cut"' not in edit
@@ -82,8 +86,8 @@ def test_PC_로_연_작업_시트_공정_칸은_같은_창_태블릿은_그대�
     assert edit.count("data-foms-sheet-confirm hidden") == 1 and "pc-sheet-write.js?v=" in edit and "data-foms-pc-sheet-ask" in edit
     assert edit.index("foms-production-sheet-page.js") < edit.index("foms-production-pc-sheet.js") < edit.index("pc-sheet-write.js")
     assert "data-foms-pc-sheet" not in _sheet(client, bare_id)  # 도면 0장 = 지금 그대로(통째 손 체크)
-    part = _login(client, _user("재단", part="cut"))  # 파트 계정 — 잠금 안내 글 그대로, 칸은 보기 창
-    _edit(client)
+    part = _login(client, worker("cut", name="재단"))  # 파트 계정 — 잠금 안내 글 그대로, 칸은 보기 창
+    press_edit(client)
     locked = _sheet(client, oid)
     assert "data-foms-sheet-steps-locked" in locked and locked.count('data-foms-pc-sheet="') == 3 and part.id
     _login(client, admin, TABLET)  # 음성 대조 — 태블릿 시트에는 표지 · 창 · 스크립트 하나도 없다

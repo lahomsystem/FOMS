@@ -15,14 +15,22 @@ from pathlib import Path
 from foms.services.common.erp_navigation_contract import ERP_PRIMARY_NAV_PATHS
 from foms.services.datetime_kst import get_today_kst
 from foms.services.foms_split_view import _CALCULATOR_ITEM
-from tests.domains.test_production_parts_screen import _files, _get, _login, _order, _seed_day, _user, cohort  # noqa: F401
+from foms.services.production.part_constants import PART_CUT
+from tests.support.production_open_home import HOME, PC, cohort, open_home  # noqa: F401
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import plain_order, put_mark, worker
+from tests.support.production_part_claim_seed import login
+from tests.support.production_roles import FIRST_WORK
+from tests.support.production_words_factory import TAB_CHANGES
+from tests.support.production_words_home import TAB_DATE, TAB_FIND, TAB_REMAINING
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 BOARD = "/erp/production/dashboard"
 HOME_CSS = ROOT / "static/css/contexts/production/home.css"
 SHEET_CSS = ROOT / "static/css/contexts/production/sheet.css"
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
+# 관리자 · 읽기 전용이 [도면으로 보기]를 누르면 앱은 공정 차례와 상관없이 늘 이 판을 연다
+ADMIN_PART = PART_CUT
 
 
 def _day(offset: int) -> str:
@@ -51,66 +59,83 @@ def _tablet_rules(css: str) -> str:
     return "\n".join(part.split("\n}\n", 1)[0] for part in css.split(TABLET)[1:])
 
 
+def _page(client, url: str) -> str:
+    """생산 화면이 아닌 화면 하나를 연다 — 열려야 한다."""
+    resp = client.get(url)
+    assert resp.status_code == 200, resp.status_code
+    return resp.get_data(as_text=True)
+
+
+def _seed_day(me, park) -> None:
+    """내일 장 = 주문 둘(도면 3장 · 2장)에 맡음 · 완료 표시 넷, 여기에 도면 기다림 주문 하나."""
+    a = plain_order(3, day=1, started=False, name="한빛")
+    b = plain_order(2, day=1, started=False, name="늘봄")
+    plain_order(0, day=1, stage="DRAWING", name="오하람")
+    put_mark(a, 0, FIRST_WORK, "NEED", me)
+    put_mark(a, 1, FIRST_WORK, "NEED", park)
+    put_mark(a, 2, FIRST_WORK, "DONE", me)
+    put_mark(b, 0, FIRST_WORK, "BASIC", park)
+
+
 # --------------------------------------------------------------------------- #
 # ② 위 탭
 # --------------------------------------------------------------------------- #
-def test_태블릿_위_탭은_넷이고_도면_카드_보드가_없다_파트_계정은_셋(client, cohort):
+def test_태블릿_위_탭은_넷이고_도면_카드_보드가_없다_파트_계정은_셋(client, cohort):  # noqa: F811
     """태블릿 위 탭(2026-11-28 흐름 §3-1 · 답 30): 관리자 · 반장 · 읽기 전용 = 날짜 · 작업 중 · 남은 공정 · 바뀐 것 · 찾기(다섯),
     파트 계정 = 날짜 · 내 공정 · 바뀐 것 · 찾기(넷 — '남은 공정'은 원래 없다, D50). 도면 카드 보드 탭은 여전히 없다."""
-    _order("한빛", _files("oa", 2))
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    for url in (HOME, HOME + "?tab=steps", HOME + "?tab=changes", HOME + "?tab=all"):
-        html = _get(client, url)
-        assert _tabs(html) == ["날짜", "작업 중", "남은 공정", "바뀐 것", "찾기"], url
+    plain_order(2, day=1, started=False, name="한빛")
+    admin = worker(None, name="관리자", team="CS", role="ADMIN")
+    for tab in (None, "steps", "changes", "all"):
+        html = open_home(client, admin, tab=tab)
+        assert _tabs(html) == [TAB_DATE, "작업 중", TAB_REMAINING, TAB_CHANGES, TAB_FIND], tab
         assert "data-foms-home-partstab" not in html and "data-foms-home-board" not in html and f'href="{BOARD}"' not in _nav(html)
-    _login(client, _user("김재단", part="cut"))
-    assert _tabs(_get(client, HOME)) == ["날짜", "내 공정", "바뀐 것", "찾기"]
+    mine = worker(FIRST_WORK, name="김재단")
+    assert _tabs(open_home(client, mine, tab=None)) == [TAB_DATE, "내 공정", TAB_CHANGES, TAB_FIND]
 
 
-def test_도면_카드_화면은_주소로_그대로_열리고_날짜_탭이_켜진다(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+def test_도면_카드_화면은_주소로_그대로_열리고_날짜_탭이_켜진다(client, cohort):  # noqa: F811
+    me, park = worker(FIRST_WORK, name="김재단"), worker(FIRST_WORK, name="박재단")
     _seed_day(me, park)
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    html = _get(client, HOME + f"?tab=parts&part=cut&day={_day(1)}")
+    html = open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), part=FIRST_WORK, day=_day(1))
     assert 'data-foms-home-tab="parts"' in html and "data-pp-card " in html and 'data-pp-pane="' in html
     on = re.findall(r'<a class="foms-prod-home__navtab is-on"[^>]*>([^<]+)', _nav(html))
-    assert on == ["날짜"] and _parts_links(html) == []  # 카드 화면에는 단추가 없다(판만)
+    assert on == [TAB_DATE] and _parts_links(html) == []  # 카드 화면에는 단추가 없다(판만)
 
 
 # --------------------------------------------------------------------------- #
 # ② [도면 카드로 보기]
 # --------------------------------------------------------------------------- #
-def test_도면_카드로_보기는_관리자_읽기_전용_태블릿에_고른_날_그대로(client, cohort):
-    _order("한빛", _files("oa", 2))
-    _order("모레집", _files("om", 1), day=2)
-    for who in (_user("관리자", team="CS", role="ADMIN"), _user("상담", team="CS"), _user("생산사람")):
-        _login(client, who)
-        html = _get(client, HOME)
-        assert _parts_links(html) == [f"{HOME}?tab=parts&amp;part=cut&amp;day={_day(1)}"]
+def test_도면_카드로_보기는_관리자_읽기_전용_태블릿에_고른_날_그대로(client, cohort):  # noqa: F811
+    plain_order(2, day=1, started=False, name="한빛")
+    plain_order(1, day=2, started=False, name="모레집")
+    for who in (worker(None, name="관리자", team="CS", role="ADMIN"),
+                worker(None, name="상담", team="CS"), worker(None, name="생산사람")):
+        html = open_home(client, who, tab=None)
+        assert _parts_links(html) == [f"{HOME}?tab=parts&amp;part={ADMIN_PART}&amp;day={_day(1)}"]
         # 단추는 그날 제목 줄 안(제목 · 작은 글 다음) — 띠에서 다른 날을 고르면 장을 바꿔 끼우며 단추의 날도 바뀐다
         h2 = re.search(r'<h2 class="fph-pane__h">.*?</h2>', html, re.S).group(0)
         assert h2.index("</small>") < h2.index("data-foms-home-partslink")
-        assert _parts_links(_get(client, HOME + f"?day={_day(2)}")) == [f"{HOME}?tab=parts&amp;part=cut&amp;day={_day(2)}"]
-        frag = _get(client, HOME + f"?day={_day(2)}&view=day")
-        assert _parts_links(frag) == [f"{HOME}?tab=parts&amp;part=cut&amp;day={_day(2)}"]
+        later = open_home(client, None, tab=None, day=_day(2))
+        assert _parts_links(later) == [f"{HOME}?tab=parts&amp;part={ADMIN_PART}&amp;day={_day(2)}"]
+        frag = open_home(client, None, tab=None, day=_day(2), view="day")
+        assert _parts_links(frag) == [f"{HOME}?tab=parts&amp;part={ADMIN_PART}&amp;day={_day(2)}"]
     # 대조군: 단추가 가는 주소가 실제로 그날 카드 화면이다
-    cards = _get(client, HOME + f"?tab=parts&part=cut&day={_day(2)}")
+    cards = open_home(client, None, part=ADMIN_PART, day=_day(2))
     assert f'data-pp-pane="{_day(2)}"' in cards
 
 
-def test_도면_카드로_보기는_파트_계정_PC_폰에는_없다(client, cohort):
-    _order("한빛", _files("oa", 2))
-    _login(client, _user("김재단", part="cut"))  # 파트 계정 태블릿 — 날짜 탭은 반장과 같은 줄 목록 + 내 파트 판 링크(2026-11-29)
-    html = _get(client, HOME)
-    assert _parts_links(html) == [f"{HOME}?tab=parts&amp;part=cut&amp;day={_day(1)}"] and "data-pp-card " not in html
-    admin = _user("관리자", team="CS", role="ADMIN")
-    _login(client, admin, ptr="fine")  # 마우스 PC
-    assert _parts_links(_get(client, HOME)) == []
-    _login(client, admin)  # 폰 — 화면 긴 변 844 < 992 라 가로로 돌려도 카드를 못 본다
-    client.set_cookie("foms_scr", "844", domain="localhost")
-    assert _parts_links(_get(client, HOME)) == []
-    client.set_cookie("foms_scr", "1176", domain="localhost")  # 대조군: 같은 사람 · 태블릿
-    assert len(_parts_links(_get(client, HOME))) == 1
+def test_도면_카드로_보기는_파트_계정_PC_폰에는_없다(client, cohort):  # noqa: F811
+    plain_order(2, day=1, started=False, name="한빛")
+    # 파트 계정 태블릿 — 날짜 탭은 반장과 같은 줄 목록 + 내 파트 판 링크(2026-11-29)
+    html = open_home(client, worker(FIRST_WORK, name="김재단"), tab=None)
+    assert _parts_links(html) == [f"{HOME}?tab=parts&amp;part={FIRST_WORK}&amp;day={_day(1)}"] and "data-pp-card " not in html
+    admin = worker(None, name="관리자", team="CS", role="ADMIN")
+    assert _parts_links(open_home(client, admin, tab=None, device=PC)) == []  # 마우스 PC
+    # 폰 — 화면 긴 변 844 < 992 라 가로로 돌려도 카드를 못 본다. 대조군과는 긴 변 값 하나만 다르게 둔다
+    phone = {"foms_ptr": "coarse", "foms_scr": "844"}
+    assert _parts_links(open_home(client, None, tab=None, device=phone)) == []
+    tablet = {"foms_ptr": "coarse", "foms_scr": "1176"}  # 대조군: 같은 사람 · 태블릿
+    assert len(_parts_links(open_home(client, None, tab=None, device=tablet))) == 1
 
 
 def test_도면_카드로_보기_꼴은_장갑_크기와_글자_배율(client) -> None:
@@ -129,10 +154,9 @@ def _bell(html: str, ns: str) -> str:
     return m.group(0)
 
 
-def test_알림_종은_제목_줄_다시_받기_묶음에_레일과_같은_훅(client, cohort):
-    _order("한빛", _files("oa", 1))
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    html = _get(client, HOME)
+def test_알림_종은_제목_줄_다시_받기_묶음에_레일과_같은_훅(client, cohort):  # noqa: F811
+    plain_order(1, day=1, started=False, name="한빛")
+    html = open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), tab=None)
     tools = html[html.index('class="foms-prod-home__tools"'):]
     tools = tools[: tools.index("</header>")]
     bell = _bell(tools, "foms-prod-home")
@@ -148,10 +172,9 @@ def test_알림_종은_제목_줄_다시_받기_묶음에_레일과_같은_훅(c
     assert "document.querySelectorAll('[data-foms-notif-badge]')" in js and "closest('[data-foms-notif-open]')" in js
 
 
-def test_전체_화면_시트도_위_줄에_종(client, cohort):
-    order = _order("한빛", _files("oa", 1))
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    html = _get(client, f"/erp/production/sheet/{order.id}")
+def test_전체_화면_시트도_위_줄에_종(client, cohort):  # noqa: F811
+    order = plain_order(1, day=1, started=False, name="한빛")
+    html = open_sheet(client, worker(None, name="관리자", team="CS", role="ADMIN"), order)
     bar = html[html.index('class="foms-prod-page__bar"'):]
     bar = bar[: bar.index("</header>")]
     assert "data-foms-notif-badge" in _bell(bar, "foms-prod-page")
@@ -171,13 +194,12 @@ def test_종은_가로_태블릿에서_레일이_보일_때만() -> None:
 # --------------------------------------------------------------------------- #
 # ③ 레일 — 글은 모든 화면이 같고 생산 화면에서만 CSS 로 셋을 숨긴다
 # --------------------------------------------------------------------------- #
-def test_레일_글은_생산_첫_화면과_다른_화면이_바이트까지_같다(client, cohort):
-    _order("한빛", _files("oa", 1))
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    home = _rail(_get(client, HOME))
+def test_레일_글은_생산_첫_화면과_다른_화면이_바이트까지_같다(client, cohort):  # noqa: F811
+    plain_order(1, day=1, started=False, name="한빛")
+    home = _rail(open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), tab=None))
     # (같은 생산 강조로 견주던 옛 보드는 2026-11-27 지웠다)
     # 다른 탭 화면 — 강조 칸만 다르다(강조 표식을 지우면 같다)
-    other = _rail(_get(client, "/erp/shipment"))
+    other = _rail(_page(client, "/erp/shipment"))
 
     def _plain(rail: str) -> str:
         return rail.replace(" is-active", "").replace('aria-current="page"', "")
@@ -225,14 +247,14 @@ def test_레일_셋은_생산_화면_몸통이_있을_때만_숨긴다() -> None
 # --------------------------------------------------------------------------- #
 # 옛 보드 — 메뉴에서 빠졌고(2026-11-21) 라우트도 지웠다(2026-11-27 "legacy 보드 없애")
 # --------------------------------------------------------------------------- #
-def test_옛_보드는_PC_폰_메뉴에서_빠지고_주소는_남는다(client, cohort):
+def test_옛_보드는_PC_폰_메뉴에서_빠지고_주소는_남는다(client, cohort):  # noqa: F811
     """2026-11-21(설계서 production-pc-viewer §9 · §10 R1): PC · 폰 메뉴 · 9탭 계약의 생산 칸은 첫 화면.
     2026-11-27(설계서 production-legacy-board-removal §0-1-3): 옛 보드 라우트를 지웠다 — 주소는 404(넘겨주기 없음)."""
-    assert BOARD not in ERP_PRIMARY_NAV_PATHS and "/erp/production/home" in ERP_PRIMARY_NAV_PATHS
+    assert BOARD not in ERP_PRIMARY_NAV_PATHS and HOME in ERP_PRIMARY_NAV_PATHS
     shell = (ROOT / "templates/partials/shared/erp_mobile_shell.html").read_text(encoding="utf-8")
     assert "production_nav_href()" in shell  # 폰 아래 메뉴 — 첫 화면(한 곳 판정)
     sub = (ROOT / "templates/partials/shared/erp_sub_nav.html").read_text(encoding="utf-8")
     assert "production_nav_href()" in sub  # PC 둘째 줄 메뉴
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
+    login(client, worker(None, name="관리자", team="CS", role="ADMIN"))
     resp = client.get(BOARD)
     assert resp.status_code == 404 and "foms-prod-home-page" not in resp.get_data(as_text=True)

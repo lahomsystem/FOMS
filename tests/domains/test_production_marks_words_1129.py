@@ -26,9 +26,12 @@ from foms.services.production_change_alerts import _build_change_lists, _factory
 from foms.services import production_home_days as phd
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun
 from tests.domains.test_production_multi_holder_board import cohort  # noqa: F401
-from tests.domains.test_production_multi_parts import _get, _tablet, _user
 from tests.domains.test_production_part_board import _board, _files, _order, _today
 from tests.domains.test_production_part_board import _user as _board_user
+from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_home_step_panel_seed import get_html as _get
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import login
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -133,12 +136,10 @@ def _bars_seed() -> tuple[str, str]:
 
 def test_tablet_and_pc_strip_bars_follow_holders(client, cohort) -> None:
     tomorrow, d4 = _bars_seed()
-    _tablet(client, _user("최보기"))  # 읽기 전용 = 새 흐름 문 안(막대 띠)
-    bars = _strip_rows(_get(client, HOME))
+    bars = _strip_rows(open_home(client, worker(None, name="최보기"), tab=None))  # 읽기 전용 = 새 흐름 문 안(막대 띠)
     assert '<rect class="is-p"' in bars[tomorrow] and '<rect class="is-w"' in bars[tomorrow]  # 윤봄 작업 중 · 정하늘 미정
     assert '<rect class="is-w"' in bars[d4] and 'is-p' not in bars[d4]  # 옛 막대: 작업 중(보라) 하나
-    admin = _user("정관리", role="ADMIN", team="CS")
-    login(client, admin)
+    login(client, worker(None, name="정관리", role="ADMIN", team="CS"))
     for name, value in PC_COOKIES.items():
         client.set_cookie(name, value, domain="localhost")
     pc = _strip_rows(_get(client, HOME))
@@ -151,7 +152,8 @@ def test_tablet_and_pc_strip_bars_follow_holders(client, cohort) -> None:
 def test_bar_recount_adds_no_query(client, cohort) -> None:
     from tests.domains.test_production_home_query_count import _count_queries
     _bars_seed()
-    _tablet(client, _user("최보기"))
+    login(client, worker(None, name="최보기"))
+    set_cookies(client, TABLET)
     assert client.get(HOME).status_code == 200
     _resp, q_small = _count_queries(lambda: client.get(HOME))
     for j in range(6):
@@ -171,8 +173,7 @@ def test_step_cells_share_one_width_and_head_names_steps_once(client, cohort) ->
     assert ".fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }" in phone
     assert ".fph-dr__steps.has-hd { grid-column: 1 / 3; padding-left: 10px; }" in phone  # 140 · 150% 펴기 = 모든 줄(열이 맞게)
     _bars_seed()
-    _tablet(client, _user("최보기"))
-    html = _get(client, HOME)
+    html = open_home(client, worker(None, name="최보기"), tab=None)
     head = re.search(r'<h3 class="fph-pane__g has-sl">(.*?)</h3>', html, re.S)
     assert head and head.group(1) == ('<span class="fph-pane__sl" aria-hidden="true"><span>재단</span>'
                                       '<span>조립</span><span>검수</span></span>만들 것 2')  # 엣지는 보기만 — 칸 셋(2026-12-10)
@@ -187,8 +188,7 @@ def test_changes_and_search_say_none_when_nobody_holds(client, cohort) -> None:
     db_session.add(OrderEvent(order_id=nobody.id, event_type="CONSTRUCTION_DATE_CHANGED", created_at=_later(),
                               payload={"from": "2026-12-01", "to": "2026-12-03"}))
     db_session.commit()
-    _tablet(client, _user("최보기"))
-    changes = _get(client, f"{HOME}?tab=changes")
+    changes = open_home(client, worker(None, name="최보기"), tab="changes")
     meta = re.search(rf'data-foms-home-inbox="{nobody.id}".*?<div class="fph-al__meta">(.*?)</div>', changes, re.S).group(1)
     assert meta.startswith("재단 미정")  # 옛: "재단 작업 중"
     search = _get(client, f"{HOME}?tab=all")

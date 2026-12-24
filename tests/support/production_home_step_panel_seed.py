@@ -10,6 +10,7 @@ from db import db_session
 from foms.api.production.orders import _PRODUCTION_STEP_DEFS
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.production_roles import FIRST_WORK
 
 HOME = "/erp/production/home"
 #: 태블릿 가로(터치 + 넓은 창 + 화면 긴 변 1280)
@@ -84,7 +85,7 @@ def seed_cut_queue():
     c = add_order("한지우", 3, hold="고객 연락 기다림", handle="블랙", color="화이트",
                items=(("키큰장", "600", "600", "2300"),), started=datetime.datetime(2026, 11, 20, 7, 10))
     d = add_order("오민재", 5, pngs=0)
-    e = add_order("엣지집", 4, done=("cut",), pngs=0, pdfs=1)
+    e = add_order("엣지집", 4, done=(FIRST_WORK,), pngs=0, pdfs=1)
     return a, b, c, d, e
 
 

@@ -14,7 +14,9 @@ from db import db_session
 from foms.services.production.lang import EN
 from foms.services.production_sheet_view import build_production_sheet_view
 from models import OrderAttachment
-from tests.domains.test_production_sheet_page import _make_user, _seed_order
+from tests.domains.test_production_sheet_page import _seed_order
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import user_of, worker
 
 _AS_FILES = [
     {"key": "orders/1/as/a.png", "filename": "a.png", "sheet_id": "s1"},
@@ -40,7 +42,7 @@ def _view(client, order, user, **kw):
 
 
 def test_AS_도면이_맨_앞_처음_도면은_그대로_뒤(client) -> None:
-    user = _make_user(client, "as_sheet_a", "PRODUCTION")
+    user = user_of(worker(None))
     order = _seed_order()
     base = _view(client, order, user)["drawing_files"]
     _make_as(order, files=_AS_FILES, content="문짝 틀어짐")
@@ -64,7 +66,8 @@ def _office(order, name: str, kind: str | None = "drawing", file_type: str = "im
 
 def test_사무실이_올린_AS_도면도_시트에_나온다(client) -> None:
     """12-22 사장님 "정인숙은 as도면이 있는데 왜 표시가안돼" — 도면팀 차수 없이 첨부로만 있는 AS 도면."""
-    user = _make_user(client, "as_sheet_office", "PRODUCTION")
+    who = worker(None)
+    user = user_of(who)
     order = _seed_order()
     _make_as(order)
     _office(order, "office.png")
@@ -73,7 +76,7 @@ def test_사무실이_올린_AS_도면도_시트에_나온다(client) -> None:
     files = _view(client, order, user, notes=True)["drawing_files"]
     assert [f["key"] for f in files] == ["orders/office/office.png", *_FIRST_KEYS]
     assert (files[0]["kind"], files[0]["cap"], files[0]["view_only"], files[0]["note"]) == ("image", "AS 1", True, None)
-    html = client.get(f"/erp/production/sheet/{order.id}").get_data(as_text=True)
+    html = open_sheet(client, who, order)
     assert "orders/office/office.png" in html and "photo.png" not in html
     assert "AS 도면도 AS 내용도 아직 없어요" not in html
     _make_as(order, files=_AS_FILES)
@@ -83,14 +86,14 @@ def test_사무실이_올린_AS_도면도_시트에_나온다(client) -> None:
 
 
 def test_일반_주문은_AS_첨부가_있어도_시트에_안_나온다(client) -> None:
-    user = _make_user(client, "as_sheet_plain", "PRODUCTION")
+    user = user_of(worker(None))
     order = _seed_order()
     _office(order, "office.png")
     assert [f["key"] for f in _view(client, order, user)["drawing_files"]] == _FIRST_KEYS
 
 
 def test_AS_내용만_있으면_목록은_처음_도면만(client) -> None:
-    user = _make_user(client, "as_sheet_b", "PRODUCTION")
+    user = user_of(worker(None))
     order = _seed_order()
     base = _view(client, order, user)["drawing_files"]
     _make_as(order, content="문짝 틀어짐")
@@ -100,7 +103,7 @@ def test_AS_내용만_있으면_목록은_처음_도면만(client) -> None:
 
 
 def test_AS_도면도_내용도_없으면_빈_칸(client) -> None:
-    user = _make_user(client, "as_sheet_c", "PRODUCTION")
+    user = user_of(worker(None))
     order = _seed_order()
     _make_as(order)
     sheet = _view(client, order, user)
@@ -109,7 +112,7 @@ def test_AS_도면도_내용도_없으면_빈_칸(client) -> None:
 
 
 def test_일반_주문은_AS_칸_빈_값_처음_도면_그대로(client) -> None:
-    user = _make_user(client, "as_sheet_d", "PRODUCTION")
+    user = user_of(worker(None))
     order = _seed_order()
     sheet = _view(client, order, user)
     assert (sheet["is_as"], sheet["as_content"], sheet["as_drawing_count"]) == (False, "", 0)
@@ -119,7 +122,7 @@ def test_일반_주문은_AS_칸_빈_값_처음_도면_그대로(client) -> None
 
 
 def test_장_수는_처음_도면_수_영어_보기도_안_깨진다(client) -> None:
-    user = _make_user(client, "as_sheet_e", "PRODUCTION")
+    user = user_of(worker(None))
     order = _seed_order()
     before = _view(client, order, user)
     _make_as(order, files=_AS_FILES, content="문짝 틀어짐")

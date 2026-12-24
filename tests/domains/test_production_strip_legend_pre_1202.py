@@ -14,10 +14,10 @@ from pathlib import Path
 
 from tests.domains.test_production_flow_c2_screen import _seed_strip, _strip
 from tests.domains.test_production_multi_holder_board import cohort  # noqa: F401
-from tests.domains.test_production_multi_parts import _get, _tablet, _user
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 HOME_CSS = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8").replace("\r\n", "\n")
 FOUR = ('<span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업 중</span>'
         '<span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span>')
@@ -25,8 +25,8 @@ FOUR = ('<span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업
 
 def test_tablet_legend_ends_with_pre_measure_swatch(client, cohort):
     _seed_strip()
-    _tablet(client, _user("최보기"))
-    legend = re.search(r'<p class="fph-lg" aria-hidden="true">(.*?)</p>', _strip(_get(client, HOME)), re.S).group(1)
+    page = open_home(client, worker(None, name="최보기"), tab=None)
+    legend = re.search(r'<p class="fph-lg" aria-hidden="true">(.*?)</p>', _strip(page), re.S).group(1)
     assert legend == FOUR + '<span><i class="is-m"></i>실측 전</span>'  # 옛: 앞 네 칸만
 
 

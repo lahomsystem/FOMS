@@ -19,12 +19,18 @@ from pathlib import Path
 
 import pytest
 
-from foms.services.production.part_constants import PRODUCTION_PART_LABELS
+from foms.services.production.part_constants import PART_ASSEMBLE, PART_CUT, PART_EDGE, PRODUCTION_PART_LABELS
 from tests.domains.test_production_home_query_count import _count_queries
-from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, _post, cohort  # noqa: F401
-from tests.support.production_factory_seed import HOME_NONE
-from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.domains.test_production_multi_holder_board import _act, _node, _post
+from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.production_factory_seed import HOME_NONE
+from tests.support.production_find import card_of
+from tests.support.production_open_home import HOME, cohort, open_home  # noqa: F401
+from tests.support.production_part_claim_seed import ONE, login, make_order, make_user
+from tests.support.production_roles import FIRST_WORK, LAST_WORK, NEXT_WORK
+from tests.support.production_words_factory import TAB_CHANGES
+from tests.support.production_words_home import TAB_REMAINING
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -39,52 +45,55 @@ def test_labels_come_from_the_one_part_name_source():
 @pytest.mark.parametrize("part,label", [(p, lb) for p, lb in PARTS if p != "edge"])
 def test_part_account_board_says_part_start(client, cohort, part, label):
     # 검수는 재단 · 조립이 끝나야 열린다(검수 전 칸 — 엣지는 2026-12-10 부터 보기만이라 안 본다) — 앞 두 칸을 켜 둔 주문으로 잰다
-    order = make_order(2, steps_done=("cut", "assemble") if part == "inspect" else ())
-    act = _act(_card(_page(client, make_user(f"가짜{label}", part=part)), order.keys[0]))
-    assert f'data-pp-act="take">{label} 시작</button>' in act
+    order = make_order(2, steps_done=(FIRST_WORK, NEXT_WORK) if part == LAST_WORK else ())
+    act = _act(card_of(open_home(client, make_user(f"가짜{label}", part=part), day="none"), order))
+    assert f'data-pp-act="take">{work_words.start(part)}</button>' in act
     assert ">작업 시작<" not in act  # 옛 글 없음
-    others = [lb for _, lb in PARTS if lb != label]
-    assert not any(f">{lb} 시작<" in act for lb in others)  # 음성 대조 — 다른 파트 이름을 쓰지 않는다
+    others = [work_words.start(key) for key, lb in PARTS if lb != label]
+    assert not any(f">{word}<" in act for word in others)  # 음성 대조 — 다른 파트 이름을 쓰지 않는다
 
 
 def test_edge_board_has_no_start_button(client, cohort):
     """엣지 판 = 보기만(사장님 2026-12-10) — 파트 계정 · 반장 · 관리자 누구에게도 [엣지 시작]이 없다."""
     order = make_order(2)
-    for who in (make_user("박엣지", part="edge"), make_user("박반장", lead=True), make_user("관리", team="CS", role="ADMIN")):
-        page = _page(client, who, HOME_NONE + "&tab=parts&part=edge")
-        act = _act(_card(page, order.keys[0]))
-        assert "<button" not in act and "엣지 시작" not in page, who.name
+    for who in (make_user("박엣지", part=PART_EDGE), make_user("박반장", lead=True), make_user("관리", team="CS", role="ADMIN")):
+        page = open_home(client, who, part=PART_EDGE, day="none")
+        act = _act(card_of(page, order))
+        assert "<button" not in act and work_words.start(PART_EDGE) not in page, who.name
 
 
 def test_lead_and_admin_boards_say_picked_part_start(client, cohort):
     order = make_order(2)
     lead = make_user("박반장", lead=True)
-    asm = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=assemble"), order.keys[0]))
-    assert 'data-pp-act="take">조립 시작</button>' in asm and 'data-pp-act="check"' not in asm  # 11-28 흐름: 미정 칸 시작만
-    cut = _act(_card(_page(client, make_user("관리", team="CS", role="ADMIN"), HOME_NONE + "&tab=parts&part=cut"), order.keys[0]))
-    assert 'data-pp-act="basic">기본</button>' in cut and 'data-pp-act="take">재단 시작</button>' in cut  # [기본]은 그대로
-    view = _act(_card(_page(client, make_user("상담", team="CS"), HOME_NONE + "&tab=parts&part=cut"), order.keys[0]))
+    asm = _act(card_of(open_home(client, lead, part=PART_ASSEMBLE, day="none"), order))
+    assert f'data-pp-act="take">{work_words.start(PART_ASSEMBLE)}</button>' in asm and 'data-pp-act="check"' not in asm  # 11-28 흐름: 미정 칸 시작만
+    admin = make_user("관리", team="CS", role="ADMIN")
+    cut = _act(card_of(open_home(client, admin, part=PART_CUT, day="none"), order))
+    assert f'data-pp-act="basic">{work_words.BASIC}</button>' in cut and f'data-pp-act="take">{work_words.start(PART_CUT)}</button>' in cut  # [기본]은 그대로
+    view = _act(card_of(open_home(client, make_user("상담", team="CS"), part=PART_CUT, day="none"), order))
     assert "<button" not in view  # 보기만 = 단추 없음(그대로)
 
 
 def test_js_redraw_window_and_notice_use_the_same_word(client, cohort, tmp_path):
     order = make_order(3, run=False)  # 첫 카드 = 제작 시작도 같이
-    me = make_user("박조립", part="assemble")
+    me = make_user("박조립", part=PART_ASSEMBLE)
     page = tmp_path / "assemble.html"
-    page.write_text(_page(client, me), encoding="utf-8")
-    took = _post(client, me, {"order_id": order.id, "drawing_key": order.keys[0], "part": "assemble", "action": "take",
+    page.write_text(open_home(client, me, day="none"), encoding="utf-8")
+    took = _post(client, me, {"order_id": order.id, "drawing_key": order.keys[0], "part": PART_ASSEMBLE, "action": "take",
                               "seen": "none", "seen_me": "none"})
     assert took["success"] is True and took["data"]["run_started"] is True
     res = _node(page, {"posts": [took], "steps": [
         {"do": "parity"}, {"do": "click", "key": order.keys[0], "act": "take"}, {"do": "run"}, {"do": "card", "key": order.keys[1]}]})
     out = res["out"]
     assert out[0]["cards"] == 3 and out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸([조립 시작] 포함)
-    w = out[1]["modal"]
-    assert (w["title"], w["run"]["text"], w["line"]) == ("조립 시작할까요?", "조립 시작", "미정 → 작업 중 · 박조립")  # 11-27 앞말 미정
-    assert w["body"] == "이 주문 첫 도면이라 제작 시작도 같이 돼요."  # 제작 시작 한 줄은 그대로
-    assert out[2]["status"] == "조립 시작했어요 · 제작 시작도 같이 됐어요" and out[2]["modal"]["hidden"] is True
+    w, started = out[1]["modal"], work_words.start(PART_ASSEMBLE)
+    assert (w["title"], w["run"]["text"], w["line"]) == (
+        work_words.start_ask(PART_ASSEMBLE), started, f"{work_words.NOBODY} → {work_words.WORKING} · {me.name}")  # 11-27 앞말 미정
+    assert w["body"] == work_words.FIRST_SHEET_STARTS  # 제작 시작 한 줄은 그대로
+    assert out[2]["status"] == f"{started}했어요 · 제작 시작도 같이 됐어요" and out[2]["modal"]["hidden"] is True
     act = out[3]["card"]["act"]
-    assert [(a["tag"], a["act"], a["text"]) for a in act[0]["kids"]] == [("button", "basic", "조립 없음"), ("button", "take", "조립 시작")]
+    assert [(a["tag"], a["act"], a["text"]) for a in act[0]["kids"]] == [
+        ("button", "basic", work_words.NO_ASSEMBLY), ("button", "take", started)]
 
 
 def test_source_contract_start_words_and_untouched_words():
@@ -109,18 +118,18 @@ def test_source_contract_start_words_and_untouched_words():
 # --------------------------------------------------------------------------- #
 # 일 2 — 쓰기 뒤 '남은 공정' 바로 반영
 # --------------------------------------------------------------------------- #
-COUNTS = "/erp/production/home?view=counts"
+COUNTS = f"{HOME}?view=counts"
 FRESH = JS / "foms-production-parts-fresh.js"
 FRESH_HARNESS = ROOT / "tests/support/production_parts_fresh_node_check.js"
-ADMIN_TABS = [{"href": "/erp/production/home", "small": None}, {"href": "/erp/production/home?tab=steps", "small": "3"},
-              {"href": "/erp/production/home?tab=changes", "small": "0"}, {"href": "/erp/production/home?tab=all", "small": None}]
-HERE = "/erp/production/home?tab=parts&part=cut&day=none"
+ADMIN_TABS = [{"href": HOME, "small": None}, {"href": f"{HOME}?tab=steps", "small": "3"},
+              {"href": f"{HOME}?tab=changes", "small": "0"}, {"href": f"{HOME}?tab=all", "small": None}]
+HERE = f"{HOME}?tab=parts&part={FIRST_WORK}&day=none"
 
 
 def _nav(html: str) -> dict:
     """위 탭 숫자 — '남은 공정 N' · '바뀐 것 N'(서버가 그린 화면)."""
-    steps = re.search(r'남은 공정 <small(?: data-unit="건")?>(\d+)</small>', html)  # 단위 '건'(UI 평가 D4 — 문 안만)
-    changed = re.search(r'바뀐 것 <small(?: data-unit="건")?(?: class="is-hot")?>(\d+)</small>', html)
+    steps = re.search(TAB_REMAINING + r' <small(?: data-unit="건")?>(\d+)</small>', html)  # 단위 '건'(UI 평가 D4 — 문 안만)
+    changed = re.search(TAB_CHANGES + r' <small(?: data-unit="건")?(?: class="is-hot")?>(\d+)</small>', html)
     return {"making": int(steps.group(1)) if steps else None, "changed": int(changed.group(1))}
 
 
@@ -138,7 +147,7 @@ def _old(counts: dict) -> dict:
 
 
 def _take(client, who, order, j: int) -> dict:
-    return _post(client, who, {"order_id": order.id, "drawing_key": order.keys[j], "part": "cut", "action": "take",
+    return _post(client, who, {"order_id": order.id, "drawing_key": order.keys[j], "part": FIRST_WORK, "action": "take",
                                "seen": "none", "seen_me": "none"})
 
 
@@ -148,13 +157,13 @@ def test_counts_view_matches_the_drawn_tabs_and_moves_with_first_card(client, co
     login(client, admin)
     before = _counts(client)
     assert set(before) == {"making", "changed", "mine", "crew"}  # 태블릿 문 안(쿠키 없음 = 넓은 화면으로 봄) — 새 탭 숫자 키도
-    assert _old(before) == _nav(_page(client, admin, HOME_NONE + "&tab=parts&part=cut"))  # 화면과 같은 함수 · 같은 묘비
+    assert _old(before) == _nav(open_home(client, admin, part=FIRST_WORK, day="none"))  # 화면과 같은 함수 · 같은 묘비
     took = _take(client, admin, order, 0)
     assert took["data"]["run_started"] is True  # 첫 카드 = 제작 시작(STARTING_ACTIONS)
     after = _counts(client)
     assert after["making"] == before["making"] + 1 and after["changed"] == before["changed"]
-    assert _old(after) == _nav(_page(client, admin, HOME_NONE + "&tab=parts&part=cut"))  # 다시 그린 화면과 같다
-    # 음성 대조 — 둘째 카드 [재단 시작]은 주문 칸을 안 바꾼다(제작 시작 · 공정 칸 없음) → 옛 숫자 그대로, 작업 중 장만 +1
+    assert _old(after) == _nav(open_home(client, admin, part=FIRST_WORK, day="none"))  # 다시 그린 화면과 같다
+    # 음성 대조 — 둘째 카드 [시작]은 주문 칸을 안 바꾼다(제작 시작 · 공정 칸 없음) → 옛 숫자 그대로, 작업 중 장만 +1
     again = _take(client, admin, order, 1)
     assert again["data"]["run_started"] is False and again["data"]["order_step"] is None
     now = _counts(client)
@@ -170,7 +179,7 @@ def test_start_cancel_rollback_recounts_and_remaining_number_goes_down(client, c
     assert _take(client, admin, order, 0)["data"]["run_started"] is True
     during = client.get(COUNTS).get_json()
     assert during["data"]["counts"]["making"] == before["making"] + 1
-    cancel = {"order_id": order.id, "drawing_key": order.keys[0], "part": "cut", "action": "release", "seen": "need",
+    cancel = {"order_id": order.id, "drawing_key": order.keys[0], "part": FIRST_WORK, "action": "release", "seen": "need",
               "seen_me": "held", "seen_by": admin.id}
     released = _post(client, admin, cancel)["data"]
     assert (released["run_cancelled"], released["run_started"], released["order_step"]) == (True, False, None)
@@ -188,11 +197,11 @@ def test_start_cancel_rollback_recounts_and_remaining_number_goes_down(client, c
 def test_counts_view_is_lighter_than_a_screen_and_the_write_path_is_unchanged(client, cohort):
     admin = make_user("관리", team="CS", role="ADMIN")
     order = make_order(4, run=False)
-    _page(client, admin, HOME_NONE + "&tab=steps")  # warmup(첫 요청의 한 번뿐인 쿼리 빼기)
+    open_home(client, admin, tab="steps", day="none")  # warmup(첫 요청의 한 번뿐인 쿼리 빼기)
     _counts(client)
     _, q_counts = _count_queries(lambda: client.get(COUNTS))
     _, q_steps = _count_queries(lambda: client.get(HOME_NONE + "&tab=steps"))
-    _, q_parts = _count_queries(lambda: client.get(HOME_NONE + "&tab=parts&part=cut"))
+    _, q_parts = _count_queries(lambda: client.get(f"{HOME_NONE}&tab=parts&part={FIRST_WORK}"))
     # 태블릿 문 안 숫자 길은 '작업 중 N'(2026-11-28 흐름)을 세려고 표시 줄 한 번을 더 읽는다 — 표시 줄을 안 읽는 '남은 공정' 화면과 같고
     # 도면 카드 화면보다 가볍다. 문 밖(PC)은 지금 그대로 한 번 적다.
     assert q_counts <= q_steps and q_counts < q_parts, (q_counts, q_steps, q_parts)
@@ -202,8 +211,8 @@ def test_counts_view_is_lighter_than_a_screen_and_the_write_path_is_unchanged(cl
     client.delete_cookie("foms_ptr", domain="localhost")
     assert q_counts == q_counts_pc + 1, (q_counts, q_counts_pc)
     assert q_counts <= 11  # 첫 화면 절대 상한(test_production_home_query_count ABS_QUERY_CAP)과 같은 줄
-    body = {"order_id": order.id, "drawing_key": order.keys[0], "part": "cut", "action": "take", "seen": "none", "seen_me": "none"}
-    resp, q_write = _count_queries(lambda: client.post("/api/production/part-marks", json=body))
+    body = {"order_id": order.id, "drawing_key": order.keys[0], "part": FIRST_WORK, "action": "take", "seen": "none", "seen_me": "none"}
+    resp, q_write = _count_queries(lambda: client.post(ONE, json=body))
     assert resp.status_code == 200 and resp.get_json()["data"]["run_started"] is True
     assert "counts" not in resp.get_json()["data"]  # 쓰기 응답에 숫자 읽기를 얹지 않았다
     print(f"QUERIES counts={q_counts} steps={q_steps} parts={q_parts} write_first_card={q_write}")
@@ -230,7 +239,7 @@ def _fresh(want: dict) -> list:
 def test_js_written_event_drops_tab_copies_and_recounts_only_on_order_change(client, cohort):
     admin = make_user("관리", team="CS", role="ADMIN")
     make_order(2, run=False)
-    assert hashed_asset_ref("js/production/foms-production-parts-fresh.js") in _page(client, admin, HOME_NONE + "&tab=parts&part=cut")
+    assert hashed_asset_ref("js/production/foms-production-parts-fresh.js") in open_home(client, admin, part=FIRST_WORK, day="none")
     reply = client.get(COUNTS).get_json()  # 진짜 서버 답
     reply["data"]["counts"]["changed"] = 2  # '바뀐 것' 빨간 점 켜짐도 본다(숫자만 바꾼 같은 꼴)
     making = reply["data"]["counts"]["making"]
@@ -238,7 +247,7 @@ def test_js_written_event_drops_tab_copies_and_recounts_only_on_order_change(cli
         {"type": "foms:prod-parts-written", "detail": {"action": "take", "data": {"run_started": True, "order_step": None}}},
         {"type": "foms:prod-parts-written", "detail": {"action": "take", "data": {"run_started": False, "order_step": None}}},
         {"type": "foms:prod-parts-written", "detail": {"action": "done", "data": {"run_started": False,
-                                                                                 "order_step": {"key": "cut", "done": True}}}},
+                                                                                 "order_step": {"key": FIRST_WORK, "done": True}}}},
         {"type": "foms:prod-parts-written", "detail": {"action": "bulk", "data": {"run_started": [], "order_steps": []}}},
         {"type": "foms:prod-parts-written", "detail": {"action": "complete", "data": {}}},
         {"type": "foms:part-card-updated", "detail": {"key": "x"}}]})
@@ -255,9 +264,9 @@ def test_js_written_event_drops_tab_copies_and_recounts_only_on_order_change(cli
 
 def test_js_part_account_without_steps_tab_never_recounts():
     tabs = [ADMIN_TABS[0], ADMIN_TABS[2], ADMIN_TABS[3]]  # 파트 계정 = '남은 공정' 탭 없음(D50)
-    out = _fresh({"tabs": tabs, "here": "/erp/production/home", "reply": {"success": True, "data": {"counts": {}}},
+    out = _fresh({"tabs": tabs, "here": HOME, "reply": {"success": True, "data": {"counts": {}}},
                   "steps": [{"type": "foms:prod-parts-written", "detail": {"action": "take", "data": {"run_started": True}}}]})
-    assert out[0]["calls"] == [] and out[0]["dropped"] == ["/erp/production/home"] + [t["href"] for t in tabs]
+    assert out[0]["calls"] == [] and out[0]["dropped"] == [HOME] + [t["href"] for t in tabs]
 
 
 def test_source_contract_written_event_and_script_order():

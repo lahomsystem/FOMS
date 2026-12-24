@@ -12,59 +12,51 @@ from __future__ import annotations
 import datetime
 import re
 import time
-from itertools import count
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production.late_rule import production_late_level
-from foms.services.production.pc_view import EDIT_COOKIE, EDIT_TTL_SECONDS, production_screen_flags
+from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH, EDIT_TTL_SECONDS, production_screen_flags
 from foms.services.production.write_access import can_write_production
-from models import Order, User
+from models import Order
 from tests.domains.test_production_home_changes import _date_changed
 from tests.domains.test_production_home_changes import _order as _changed_order
 from tests.support.asset_urls import asset_url_call
-from tests.support.production_home_step_panel_seed import HOME, add_order, get_html, set_cookies
+from tests.support.production_factory_seed import set_cookies
+from tests.support.production_home_step_panel_seed import add_order, get_html
+from tests.support.production_open_home import HOME, PC, TABLET, cohort, open_home  # noqa: F401
+from tests.support.production_open_sheet import SHEET, open_sheet
+from tests.support.production_orders import lead, worker
+from tests.support.production_part_claim_seed import login
 
 ROOT = Path(__file__).resolve().parents[2]
-PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
-TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
-TABS = ("", "?tab=steps", "?tab=changes", "?tab=all")
+#: 확인 줄에서 쓰는 탭 이름표 → 화면을 열 때 고르는 탭
+TABS = {"": None, "?tab=steps": "steps", "?tab=changes": "changes", "?tab=all": "all"}
 #: 쓰기 표식 — 공정 [끝] · 작업 시트 단추 · 판 [끝] · 시트 공정 칸 · [불량]
 WRITE = ("data-foms-home-step-done", "data-tablet-sheet-action", "data-foms-step-finish", "data-foms-sheet-step=",
          "data-foms-sheet-defect-toggle")
 ACK = 'data-kanban-action="change-ack"'
 PC_ONLY = ("data-tip=", "data-foms-pc-due", "foms-prod-home is-pc", "pc.css?v=", "foms-production-edit.js", 'class="fpc-',
            '<nav class="erp-pro-nav"')
-_seq = count(1)
 
 
-@pytest.fixture
-def cohort(monkeypatch):
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
-def _login(client, who: str) -> User:
-    team, role = {"admin": ("CS", "ADMIN"), "prod": ("PRODUCTION", "STAFF"), "cs": ("CS", "STAFF"),
-                  "sales": ("SALES", "STAFF"), "drawing": ("DRAWING", "STAFF")}[who]
-    user = User(username=f"pcv_{who}_{next(_seq)}", password=generate_password_hash("pw"), role=role, team=team,
-                name=f"{who}사람", is_active=True, production_lead=True if who == "prod" else None)  # 생산팀 = 반장(승인 때 고친 것 5)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
-    return user
+def _login(client, who: str) -> None:
+    """``prod`` 는 생산 반장, 나머지는 그 팀의 맡은 공정 없는 계정(``admin`` 은 관리자)."""
+    if who == "prod":
+        login(client, lead(name="prod사람"))
+        return
+    team = {"admin": "CS", "cs": "CS", "sales": "SALES", "drawing": "DRAWING"}[who]
+    login(client, worker(None, name=f"{who}사람", team=team, role="ADMIN" if who == "admin" else "STAFF"))
 
 
 def _edit(client, issued: float | str | None) -> None:
-    client.delete_cookie(EDIT_COOKIE, domain="localhost", path="/erp/production")
+    client.delete_cookie(EDIT_COOKIE, domain="localhost", path=EDIT_COOKIE_PATH)
     if issued is not None:
         value = issued if isinstance(issued, str) else str(int(issued))
-        client.set_cookie(EDIT_COOKIE, value, domain="localhost", path="/erp/production")
+        client.set_cookie(EDIT_COOKIE, value, domain="localhost", path=EDIT_COOKIE_PATH)
 
 
 def _no_date_order(name: str) -> Order:
@@ -102,11 +94,12 @@ def _seed() -> dict[str, Order]:
 
 
 def _sheet(order: Order) -> str:
-    return f"/erp/production/sheet/{order.id}"
+    return f"{SHEET}/{order.id}"
 
 
-def _all_pages(client, orders) -> dict[str, str]:
-    pages = {tab or "date": get_html(client, HOME + tab) for tab in TABS}
+def _all_pages(client, orders, *, device: dict[str, str] | None) -> dict[str, str]:
+    """탭 넷과 작업 시트. 시트는 [고치기] 쿠키를 건드리지 않도록 주소로 바로 받는다(기기 쿠키는 앞에서 연 그대로)."""
+    pages = {key or "date": open_home(client, None, tab=tab, device=device) for key, tab in TABS.items()}
     pages["sheet"] = get_html(client, _sheet(orders["edge"]))
     return pages
 
@@ -172,30 +165,28 @@ def test_화면_판정_표() -> None:
 # PC 보기 전용 — 응답에 쓰기 표식 0
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("who", ["admin", "prod", "cs", "sales"])
-def test_PC_보기_전용은_쓰기_단추와_쓰기_JS_가_없다(client, cohort, who) -> None:
+def test_PC_보기_전용은_쓰기_단추와_쓰기_JS_가_없다(client, cohort, who) -> None:  # noqa: F811
     orders = _seed()
     _login(client, who)
-    set_cookies(client, PC)
     writer = who in ("admin", "prod")
-    for name, html in _all_pages(client, orders).items():
+    for name, html in _all_pages(client, orders, device=PC).items():
         for mark in WRITE:
             assert mark not in html, (who, name, mark)
         assert "foms-reason-sheet.js" not in html and "foms-admin-override.js" not in html, (who, name)
         assert ("보기 전용" in html) and ("data-foms-pc-editband" not in html), (who, name)
         assert ('data-foms-prod-edit="on"' in html) is writer, (who, name)
         assert ("foms-production-edit.js" in html) is writer, (who, name)
-    pages = _all_pages(client, orders)
+    pages = _all_pages(client, orders, device=PC)
     # [확인했어요]는 PC 보기 전용에서도 보는 사람 모두(§13 결정 5) — CS · 영업도 있다(그 배선 JS 만 같이)
     assert ACK in pages["?tab=changes"] and "tablet-domain-sheets.js" in pages["?tab=changes"], who
     for name in ("date", "?tab=steps", "?tab=all"):
         assert "tablet-domain-sheets.js" not in pages[name], name
 
 
-def test_PC_보기_전용_작업_시트는_공정_칸을_보기만으로_그린다(client, cohort) -> None:
+def test_PC_보기_전용_작업_시트는_공정_칸을_보기만으로_그린다(client, cohort) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "admin")
-    set_cookies(client, PC)
-    html = get_html(client, _sheet(orders["edge"]))
+    html = open_sheet(client, None, orders["edge"], device=PC)
     steps = html.split('aria-label="공정"', 1)[1].split("</section>", 1)[0]
     assert steps.count('<div class="foms-prod-page__step is-view') == 3 and "<button" not in steps
     assert 'class="foms-prod-page__foot"' not in html
@@ -209,19 +200,18 @@ def test_PC_보기_전용_작업_시트는_공정_칸을_보기만으로_그린�
 # [고치기] — 관리자 · 생산팀 + 2시간 안 쿠키
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("who", ["admin", "prod"])
-def test_고치기_켬이면_태블릿과_같은_쓰기_단추(client, cohort, who) -> None:
+def test_고치기_켬이면_태블릿과_같은_쓰기_단추(client, cohort, who) -> None:  # noqa: F811
     orders = _seed()
     _login(client, who)
-    set_cookies(client, PC)
     _edit(client, time.time() - 60)
-    steps = get_html(client, HOME + "?tab=steps")
+    steps = open_home(client, None, tab="steps", device=PC)
     assert "data-foms-pc-editband" in steps and "고치는 중이에요 — 누르면 바로 저장돼요" in steps
     assert 'data-foms-prod-edit="off"' in steps and "보기 전용" not in steps
     # 재단 줄: 가재단(재단 중) — 같은 [끝] 계약(data-foms-home-step-done · POST /production/steps, foms-production-home.js)
     assert f'data-foms-home-step-done data-order-id="{orders["cut"].id}" data-step-key="cut"' in steps
     # 보류 줄은 [끝] 대신 보류 글
     assert f'data-order-id="{orders["hold"].id}" data-step-key=' not in steps and "보류 · 자재 기다림</span>" in steps and "보류 중" not in steps
-    sheet = get_html(client, _sheet(orders["edge"]))
+    sheet = open_sheet(client, None, orders["edge"], device=PC, edit=True)
     for mark in ('data-tablet-sheet-action="production-cancel"', 'data-tablet-sheet-action="production-hold"',
                  'data-foms-sheet-line="cut"', "data-foms-sheet-defect-toggle", "tablet-domain-sheets.js",  # 공정 = 보기 줄(도면 있는 주문)
                  "foms-reason-sheet.js"):
@@ -230,23 +220,21 @@ def test_고치기_켬이면_태블릿과_같은_쓰기_단추(client, cohort, w
 
 
 @pytest.mark.parametrize("issued", [lambda: time.time() - EDIT_TTL_SECONDS - 5, lambda: time.time() + 3600, lambda: "nope"])
-def test_고치기_쿠키가_2시간_지났거나_이상하면_보기_전용(client, cohort, issued) -> None:
+def test_고치기_쿠키가_2시간_지났거나_이상하면_보기_전용(client, cohort, issued) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "admin")
-    set_cookies(client, PC)
     _edit(client, issued())
-    for name, html in _all_pages(client, orders).items():
+    for name, html in _all_pages(client, orders, device=PC).items():
         assert not any(mark in html for mark in WRITE), name
         assert "data-foms-pc-editband" not in html and 'data-foms-prod-edit="on"' in html, name
 
 
 @pytest.mark.parametrize("who", ["cs", "sales"])
-def test_CS_영업은_고치기가_없고_쿠키를_심어도_보기만(client, cohort, who) -> None:
+def test_CS_영업은_고치기가_없고_쿠키를_심어도_보기만(client, cohort, who) -> None:  # noqa: F811
     orders = _seed()
     _login(client, who)
-    set_cookies(client, PC)
     _edit(client, time.time() - 60)
-    pages = _all_pages(client, orders)
+    pages = _all_pages(client, orders, device=PC)
     for name, html in pages.items():
         assert not any(mark in html for mark in WRITE), name
         assert "data-foms-prod-edit" not in html and "data-foms-pc-editband" not in html, name
@@ -256,32 +244,30 @@ def test_CS_영업은_고치기가_없고_쿠키를_심어도_보기만(client, 
 # --------------------------------------------------------------------------- #
 # 태블릿 · 쿠키 없음
 # --------------------------------------------------------------------------- #
-def test_태블릿_쓰기_팀은_지금_그대로_CS_는_단추가_없다(client, cohort) -> None:
+def test_태블릿_쓰기_팀은_지금_그대로_CS_는_단추가_없다(client, cohort) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "prod")
-    set_cookies(client, TABLET)
     _edit(client, time.time() - 60)  # 태블릿에서는 [고치기]가 없고 쿠키도 상관없다
-    steps = get_html(client, HOME + "?tab=steps")
+    steps = open_home(client, None, tab="steps", device=TABLET)
     assert "data-foms-home-step-done" in steps or "data-foms-step-finish" in steps
-    pages = _all_pages(client, orders)
+    pages = _all_pages(client, orders, device=TABLET)
     assert 'data-tablet-sheet-action="production-cancel"' in pages["sheet"] and ACK in pages["?tab=changes"]
     for name, html in pages.items():
         for mark in PC_ONLY + ("data-foms-prod-edit", "보기 전용"):
             assert mark not in html, (name, mark)
     _login(client, "cs")
-    pages = _all_pages(client, orders)
+    pages = _all_pages(client, orders, device=TABLET)
     for name, html in pages.items():
         assert not any(mark in html for mark in WRITE), name
     assert ACK in pages["?tab=changes"]  # CS 는 쓰기 단추가 없어도 [확인했어요]는 있다(§13 결정 5)
 
 
 @pytest.mark.parametrize("cookies", [PC, TABLET, None])
-def test_확인했어요는_보는_사람_모두에게_기기_무관(client, cohort, cookies) -> None:
+def test_확인했어요는_보는_사람_모두에게_기기_무관(client, cohort, cookies) -> None:  # noqa: F811
     """도면팀(2단계에 보기를 연 팀)도 PC · 태블릿 · 쿠키 없음 모두 [확인했어요]가 있고, 누르면 200 — 쓰기 단추는 없다."""
     orders = _seed()
     _login(client, "drawing")
-    set_cookies(client, cookies)
-    changes = get_html(client, HOME + "?tab=changes")
+    changes = open_home(client, None, tab="changes", device=cookies)
     cards = changes.count("data-foms-home-inbox=")
     assert cards and changes.count(ACK) == cards and "tablet-domain-sheets.js" in changes
     assert not any(mark in get_html(client, HOME + "?tab=steps") for mark in WRITE)
@@ -289,11 +275,10 @@ def test_확인했어요는_보는_사람_모두에게_기기_무관(client, coh
     assert resp.status_code == 200 and resp.get_json()["success"] is True
 
 
-def test_쿠키_없는_첫_요청은_쓰기_단추를_안_그리고_PC_꼴도_아니다(client, cohort) -> None:
+def test_쿠키_없는_첫_요청은_쓰기_단추를_안_그리고_PC_꼴도_아니다(client, cohort) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "prod")
-    set_cookies(client, None)
-    for name, html in _all_pages(client, orders).items():
+    for name, html in _all_pages(client, orders, device=None).items():
         assert not any(mark in html for mark in WRITE), name
         assert not any(mark in html for mark in PC_ONLY), name
 
@@ -306,20 +291,19 @@ WRITE_MARK = "<template data-foms-write-omitted></template>"
     ("cs", None, 0), ("sales", None, 0),  # 보기 팀은 다시 받아도 단추가 없다 — 표식 없음
     ("prod", PC, 0), ("prod", TABLET, 0), ("admin", PC, 0),  # 기기를 알면 표식 없음
 ])
-def test_쿠키_없는_첫_요청의_쓰기_팀만_단추_자리에_되돌림_표식(client, cohort, who, cookies, want) -> None:
+def test_쿠키_없는_첫_요청의_쓰기_팀만_단추_자리에_되돌림_표식(client, cohort, who, cookies, want) -> None:  # noqa: F811
     """사이트 데이터를 지운 공장 태블릿(사장님 11-21): 첫 화면에 단추 대신 표식 + 되돌림 스크립트 — 터치 기기면 다시 받는다."""
     orders = _seed()
     _login(client, who)
-    set_cookies(client, cookies)
-    steps = get_html(client, HOME + "?tab=steps")
-    sheet = get_html(client, _sheet(orders["edge"]))
+    steps = open_home(client, None, tab="steps", device=cookies)
+    sheet = open_sheet(client, None, orders["edge"], device=cookies)
     assert steps.count(WRITE_MARK) == want and sheet.count(WRITE_MARK) == want, (who, cookies)
     for html in (steps, sheet):
         assert ("js/runtime/foms-wide-surface-recover.js?v=" in html) is bool(want)
         if want:
             assert not any(mark in html for mark in WRITE)  # 표식 자리 = 단추를 뺀 자리
     # 셸 조각(레일 · 아래 메뉴로 온 '내 공정')도 같은 몸통이라 같은 표식
-    frag = get_html(client, HOME + "?tab=steps&view=fragment", headers={"X-FOMS-ERP-SHELL": "1"})
+    frag = open_home(client, None, tab="steps", device=cookies, shell=True)
     assert frag.count(WRITE_MARK) == want
     # 쓰기 단추가 없는 탭(날짜 · 바뀐 것 · 찾기)은 다시 받을 까닭이 없다
     for tab in ("", "?tab=changes", "?tab=all"):
@@ -347,26 +331,24 @@ def test_되돌림_JS_는_터치_기기에서만_쓰기_표식을_다시_받는�
 # --------------------------------------------------------------------------- #
 # PC 꼴 — 둘째 줄 메뉴 · 시공일 칸 · 누가 · 언제 · 늦음. [보드 →] 는 2026-11-27 옛 보드와 함께 없앴다.
 # --------------------------------------------------------------------------- #
-def test_PC_에는_ERP_둘째_줄_메뉴_하나이고_보드_길은_없다(client, cohort) -> None:
+def test_PC_에는_ERP_둘째_줄_메뉴_하나이고_보드_길은_없다(client, cohort) -> None:  # noqa: F811
     _seed()
     _login(client, "cs")
-    set_cookies(client, PC)
-    for tab in TABS:
-        html = get_html(client, HOME + tab)
+    for tab, picked in TABS.items():
+        html = open_home(client, None, tab=picked, device=PC)
         assert html.count('<nav class="erp-pro-nav"') == 1, tab
         nav = html.split('<nav class="erp-pro-nav"', 1)[1].split("</nav>", 1)[0]
         assert re.search(r'class="erp-pro-nav-item active"\s+href="/erp/production/', nav), tab
         assert "data-foms-home-board" not in html and "/erp/production/dashboard" not in html, tab
     # 셸 조각(view=fragment + 셸 머리글)도 같은 몸통이라 같은 메뉴(parity)
-    frag = get_html(client, HOME + "?view=fragment", headers={"X-FOMS-ERP-SHELL": "1"})
+    frag = open_home(client, None, tab=None, device=PC, shell=True)
     assert frag.count('<nav class="erp-pro-nav"') == 1 and "pc.css?v=" in frag
 
 
-def test_모든_탭의_모든_줄에_시공일_칸(client, cohort) -> None:
+def test_모든_탭의_모든_줄에_시공일_칸(client, cohort) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "admin")
-    set_cookies(client, PC)
-    found = get_html(client, HOME + "?tab=all")
+    found = open_home(client, None, tab="all", device=PC)
     rows = found.count("data-foms-home-job ")
     assert rows >= len(orders) and found.count("data-foms-pc-due") == rows
     nodate = found.split(f'data-foms-home-dayrow="{orders["nodate"].id}"', 1)[1].split('<div class="fpc-r', 1)[0]
@@ -377,26 +359,25 @@ def test_모든_탭의_모든_줄에_시공일_칸(client, cohort) -> None:
     # 여러 시공일: 가장 가까운 날 + 외 n
     multi = found.split(f'data-foms-home-dayrow="{orders["multi"].id}"', 1)[1].split('<div class="fpc-r', 1)[0]
     assert "<span>D-6</span><small>외 1</small>" in multi
-    steps = get_html(client, HOME + "?tab=steps")
+    steps = open_home(client, None, tab="steps", device=PC)
     lines = steps.count("data-foms-home-qrow=") + steps.split('data-foms-home-stepq="', 1)[1].count('<div class="fpc-r')
     assert lines and steps.count("data-foms-pc-due") == lines
-    changes = get_html(client, HOME + "?tab=changes")
+    changes = open_home(client, None, tab="changes", device=PC)
     cards = changes.count("data-foms-home-inbox=")
     assert cards and changes.count("data-foms-pc-due") == cards
     for off in (1, 2):
         key = (get_today_kst() + datetime.timedelta(days=off)).isoformat()
-        pane = get_html(client, HOME + f"?view=day&day={key}")
+        pane = open_home(client, None, tab=None, view="day", day=key, device=PC)
         assert pane.count("data-foms-home-dayrow=") == pane.count("data-foms-pc-due") > 0, key
 
 
-def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:
+def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:  # noqa: F811
     """2026-11-23 설계서 §4-10 B8 로 바뀐 결정: 공정 칸 아래 이름(완료한 사람 · 담당 · 미정)은 태블릿 날짜 장에도 선다 — 단 태블릿은
     이름만(시각 · 마우스 글 data-tip 없음). 누가 · **언제**(마우스 글)는 PC 에만 그대로."""
     orders = _seed()
     _login(client, "prod")
-    set_cookies(client, PC)
     key = (get_today_kst() + datetime.timedelta(days=2)).isoformat()
-    pane = get_html(client, HOME + f"?view=day&day={key}")
+    pane = open_home(client, None, tab=None, view="day", day=key, device=PC)
     row = pane.split(f'data-foms-home-dayrow="{orders["edge"].id}"', 1)[1].split('<div class="fpc-r', 1)[0]
     # 시드: 재단 김재단 2026-11-21T00:12Z = KST 11/21 09:12, 회차 시작 2026-11-20 23:40Z = KST 11/21 08:40
     assert 'data-tip="재단 완료 · 김재단 · 11/21 09:12" tabindex="0" aria-label="재단 완료 · 김재단 · 11/21 09:12"' in row
@@ -406,8 +387,7 @@ def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:
     assert row.count('<span class="fpc-s__m is-none"><b>미정</b></span>') == 2
     assert 'data-tip="조립 · 지금 여기"' in row and 'data-tip="검수 · 미정"' in row and 'data-tip="엣지' not in row and "(아직)" not in row and '· 아직"' not in row  # 카드 안 쓴 칸 마우스 글(11-27 '아직' → '미정')
     assert 'data-tip="제작 시작 11/21 08:40"' in row
-    set_cookies(client, TABLET)
-    tablet = get_html(client, HOME + f"?view=day&day={key}")
+    tablet = open_home(client, None, tab=None, view="day", day=key, device=TABLET)
     trow = tablet.split(f'data-foms-home-dayrow="{orders["edge"].id}"', 1)[1].split("</a>", 1)[0]
     assert "data-tip=" not in tablet and "11/21 09:12" not in tablet  # 태블릿 = 이름만, 시각 · 마우스 글 없음
     assert '<span class="fph-dr__steps has-hd" aria-label="공정">' in trow
@@ -416,11 +396,10 @@ def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:
     assert 'title="재단 완료 · 김재단"' in trow and '<span class="visually-hidden">조립 · 담당 미정</span>' in trow  # 네모 아래 공정 이름 없음(G7 · G8 11-29)
 
 
-def test_늦은_줄은_띠와_까닭_한_줄(client, cohort) -> None:
+def test_늦은_줄은_띠와_까닭_한_줄(client, cohort) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "admin")
-    set_cookies(client, PC)
-    found = get_html(client, HOME + "?tab=all")
+    found = open_home(client, None, tab="all", device=PC)
     # 내일 시공 + 제작 대기 = 일하는 날 0~1 ≤ 2 → 요일과 상관없이 늦음
     wait = found.split(f'data-foms-home-dayrow="{orders["wait"].id}"', 1)[0].rsplit("<div ", 1)[1]
     assert "is-late" in wait
@@ -470,7 +449,7 @@ def test_고치기_JS_는_세션_쿠키_한_경로_새_API_없음() -> None:
 # 바로가기 order= — PC 줄도 태블릿처럼 테두리(설계서 §9-10)
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("param", ["order", "focus_order"])
-def test_PC_바로가기_주문은_그_날_장과_줄_테두리(client, cohort, param) -> None:
+def test_PC_바로가기_주문은_그_날_장과_줄_테두리(client, cohort, param) -> None:  # noqa: F811
     orders = _seed()
     _login(client, "cs")
     set_cookies(client, PC)

@@ -19,18 +19,20 @@ import json
 import re
 from pathlib import Path
 
-import pytest
-from flask import url_for
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.web.production.home as home_view
 from db import db_session
 from foms.services.production import pen_record
 from models import Order
-from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
-from tests.support.production_part_claim_seed import login, make_order, make_user
 from tests.support.node_check_runners import run_node_check
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.production_find import card_of
+from tests.support.production_open_home import cohort, open_home  # noqa: F401
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import plain_order, worker
+from tests.support.production_part_claim_seed import login
+from tests.support.production_roles import FIRST_WORK
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -75,12 +77,6 @@ def _run(page: Path, steps: list[dict], **want) -> list[dict]:
     return run_node_check(CHECK, page, steps, **want)
 
 
-@pytest.fixture
-def cohort(monkeypatch):
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
 def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, note_on=(1,), old_on=(2,), note: dict | None = None,
                  others: tuple = ()) -> None:
     """서버 일꾼(ⓑ) 약속 흉내 — 판 카드 note · note_old, 판 설정 pen(스위치 켬일 때만 — 꺼지면 키가 없다)."""
@@ -112,7 +108,7 @@ def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, no
 
 def _seed(client):
     """확정 그림 도면 셋 주문 — 확정 도면 칸은 실데이터처럼 원본 주소(/api/files/view/…)를 가진다."""
-    seed = make_order(3)
+    seed = plain_order(3, day="none", name="가짜고객")
     order = db_session.get(Order, seed.id)
     sd = copy.deepcopy(order.structured_data)
     for f in sd["drawing_current_files"]:
@@ -120,29 +116,18 @@ def _seed(client):
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
-    login(client, make_user("김재단", part="cut"))
-    set_cookies(client, TABLET)
+    login(client, worker(FIRST_WORK, name="김재단"))
     return seed
 
 
 def _home(client) -> str:
-    resp = client.get(PART_NONE)
-    assert resp.status_code == 200, resp.status_code
-    return resp.get_data(as_text=True)
+    return open_home(client, None, day="none")
 
 
 def _stable(html: str) -> str:
     """요청마다 바뀌는 값(CSRF 토큰 · 받아 오기 첫 시각)만 지운다."""
     html = re.sub(r'(name="csrf-token" content=")[^"]*', r"\1", html)
     return re.sub(r'(data-pp-since=")[^"]*', r"\1", html)
-
-
-def _card(html: str, no: int) -> str:
-    for card in re.findall(r"<article class=\"pp-card[^>]*>.*?</article>", html, flags=re.S):
-        head = card.split(">", 1)[0]
-        if "data-pp-card" in head and f'data-no="{no}"' in head:
-            return card
-    raise AssertionError(f"카드 {no} 없음")
 
 
 def _sheet_note(monkeypatch) -> None:
@@ -162,9 +147,9 @@ def _sheet_note(monkeypatch) -> None:
 def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_note_old(client, cohort, monkeypatch) -> None:
     monkeypatch.setenv(pen_record.SWITCH_ENV, "1")
     _fake_server(monkeypatch)
-    _seed(client)
+    seed = _seed(client)
     html = _home(client)
-    one, two, three = _card(html, 1), _card(html, 2), _card(html, 3)
+    one, two, three = (card_of(html, seed, sheet) for sheet in range(3))
     head = one.split(">", 1)[0]
     assert (f'data-note-v="3"' in head and 'data-note-by="김재단"' in head and 'data-note-at="11/27 16:40"' in head
             and f'data-note-url="{NOTE["view_url"]}"' in head and "data-note-old" not in head)
@@ -214,13 +199,11 @@ def test_켬_쓰기_문이_없으면_기록_쓰기_쓰는_줄_0(client, cohort, 
     assert not re.search(r"foms-production-pen(?!-owners)", html)  # 이름 단추 JS(pen-owners)는 보기만 하는 사람도 받는다
 
 
-def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch, app) -> None:
+def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch) -> None:
     monkeypatch.setenv(pen_record.SWITCH_ENV, "1")
     seed = _seed(client)
     _sheet_note(monkeypatch)
-    with app.test_request_context():
-        url = url_for("erp_production_page.erp_production_sheet_page", order_id=seed.id)
-    html = client.get(url).get_data(as_text=True)
+    html = open_sheet(client, None, seed)
     th = re.search(r'<button type="button" class="foms-prod-page__th[^"]*"\s+data-foms-sheet-dwg-th="0".*?</button>', html, flags=re.S).group(0)
     assert '<b class="pp-ptag pp-ptag--th">생산 기록</b>' in th and "· 생산 기록\"" in th
     assert html.count("pp-ptag--th") == 1 and hashed_asset_ref("css/contexts/production/pen-record.css") in html

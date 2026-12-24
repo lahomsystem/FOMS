@@ -28,8 +28,9 @@ from foms.services.production.part_mark_gates import (
 from foms.services.production.pc_sheet import build_part_sheet
 from models import Order
 from tests.domains.test_production_hold_blocks_hand_check import STEPS, _state
-from tests.domains.test_production_pc_sheet import _login, _order, _user
+from tests.domains.test_production_pc_sheet import _login, _order
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, login, pane_html, queue_html
+from tests.support.production_orders import lead, worker
 
 SD = {"drawing_current_files": [{"key": "k1"}], "production": {"steps": []}}
 
@@ -66,7 +67,7 @@ def test_step_cell_gate_is_the_same_table_as_the_card_gate(sd, on, off_card):
 def test_turning_on_while_revising_is_refused_without_write_and_turning_off_works(client, who):
     oid = _order("가짜고침", 0, done=("assemble",)).id  # 도면 0장(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 고친 뒤에도 켜기는 409 STEP_PER_SHEET)
     _revise(oid)
-    user = _user("반장") if who == "반장" else _user("정관리", role="ADMIN", team="CS")
+    user = lead(name="반장") if who == "반장" else worker(None, name="정관리", role="ADMIN", team="CS")
     _login(client, user, {"foms_ptr": "coarse"})
     before = _state(oid)
     res = client.post(STEPS.format(oid), json={"key": "cut", "done": True})
@@ -91,7 +92,7 @@ def test_pc_sheet_hides_all_while_revising_but_keeps_turn_off():
 def test_pc_sheet_api_while_revising_has_no_all(client, cohort):
     order = _order("가짜창", 2)
     _revise(order.id)
-    _login(client, _user("정관리", role="ADMIN", team="CS"))
+    _login(client, worker(None, name="정관리", role="ADMIN", team="CS"))
     data = client.get(f"/api/production/part-sheet?order_id={order.id}&part=cut").get_json()["data"]
     assert data["all"] is False and data["can_write"] is True
 

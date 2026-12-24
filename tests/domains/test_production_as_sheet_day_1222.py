@@ -19,7 +19,10 @@ from foms.services.production.lang import EN
 from foms.services.production.revisit_rows import build_revisit_rows
 from foms.services.production_sheet_view import build_production_sheet_view
 from models import Order, OrderScheduleDate
-from tests.domains.test_production_sheet_page import _make_user, _seed_order
+from tests.domains.test_production_sheet_page import _seed_order
+from tests.support.production_factory_seed import PC
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import user_of, worker
 
 T = datetime.date(2026, 12, 22)
 
@@ -81,26 +84,23 @@ def _due(html: str) -> str:
 def test_시트_머리_고객_칸에_AS_방문일(client) -> None:
     day = get_today_kst() + datetime.timedelta(days=1)
     md = f"{day.month}/{day.day}"
-    _make_user(client, "as_day_route", "PRODUCTION")
+    who = worker(None)
     order = _seed_as(day)
-    url = f"/erp/production/sheet/{order.id}"
-    page = client.get(url).get_data(as_text=True)
+    page = open_sheet(client, who, order)
     assert _due(page).startswith(f"시공 {md} (") and "시공 미정" not in page
-    client.set_cookie("foms_ptr", "fine", domain="localhost")
-    pc = client.get(url).get_data(as_text=True)
+    pc = open_sheet(client, None, order, device=PC)
     assert "data-foms-pc-due" in pc
     assert md in _due(pc) and "내일" in _due(pc) and "시공일 없음" not in _due(pc)
 
 
 def test_AS_방문일이_없으면_지금_글_그대로(client) -> None:
-    _make_user(client, "as_day_none", "PRODUCTION")
-    order = _seed_as(None)
-    assert _due(client.get(f"/erp/production/sheet/{order.id}").get_data(as_text=True)) == "시공 미정"
+    page = open_sheet(client, worker(None), _seed_as(None))
+    assert _due(page) == "시공 미정"
 
 
 def test_영어_보기도_날이_나온다(client) -> None:
     day = get_today_kst() + datetime.timedelta(days=1)
-    user = _make_user(client, "as_day_en", "PRODUCTION")
+    user = user_of(worker(None))
     sheet = build_production_sheet_view(db_session, _seed_as(day), user, full=True, lang=EN)
     assert sheet["construction_none"] is False
     assert re.fullmatch(rf"{day.month}/{day.day} \([A-Z][a-z]{{2}}\)", sheet["construction_label"])

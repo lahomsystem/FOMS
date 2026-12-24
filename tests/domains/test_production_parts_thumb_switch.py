@@ -9,8 +9,9 @@ import io
 import pytest
 from PIL import Image
 
-from tests.domains.test_production_parts_screen import (  # noqa: F401 — fixture 도 가져온다
-    _files, _login, _order, _thumb, _user, storage)
+from tests.domains.test_production_parts_screen import _files, _order, _thumb, storage  # noqa: F401 — fixture 도 가져온다
+from tests.support.production_orders import worker
+from tests.support.production_part_claim_seed import login
 
 
 # --------------------------------------------------------------------------- #
@@ -34,7 +35,7 @@ def worker_switch(monkeypatch, storage):
 
 def test_thumb_switch_on_missing_store_schedules_and_redirects_to_original(client, storage, worker_switch):
     order = _order("한빛", _files("oa", 2))
-    _login(client, _user("김재단", part="cut"))
+    login(client, worker("cut", name="김재단"))
     resp = _thumb(client, order.id, "oa/d0.png")
     assert resp.status_code == 302 and resp.headers["Location"] == "https://r2.example/oa/d0.png?sig=1"
     assert "no-store" in resp.headers["Cache-Control"]
@@ -44,7 +45,7 @@ def test_thumb_switch_on_missing_store_schedules_and_redirects_to_original(clien
 def test_thumb_switch_on_serves_stored_thumb_immutable(client, storage, worker_switch):
     order = _order("한빛", _files("oa", 2))
     storage.puts["oa/pthumb720_d0.png.jpg"] = b"\xff\xd8stored"
-    _login(client, _user("김재단", part="cut"))
+    login(client, worker("cut", name="김재단"))
     resp = _thumb(client, order.id, "oa/d0.png")
     assert resp.status_code == 200 and resp.data == b"\xff\xd8stored"
     assert "immutable" in resp.headers["Cache-Control"] and worker_switch == []
@@ -52,7 +53,7 @@ def test_thumb_switch_on_serves_stored_thumb_immutable(client, storage, worker_s
 
 def test_thumb_switch_on_keeps_gatekeeping_404(client, storage, worker_switch):
     order = _order("한빛", _files("oa", 1))
-    _login(client, _user("김재단", part="cut"))
+    login(client, worker("cut", name="김재단"))
     assert _thumb(client, order.id, "ob/d0.png").status_code == 404
     assert worker_switch == []
 
@@ -62,6 +63,6 @@ def test_thumb_switch_off_by_default_renders_in_web(client, storage, monkeypatch
     monkeypatch.setattr("foms.web.production.part_thumb.schedule_part_thumb",
                         lambda key: (_ for _ in ()).throw(AssertionError("꺼짐이면 예약하지 않는다")))
     order = _order("한빛", _files("oa", 2))
-    _login(client, _user("김재단", part="cut"))
+    login(client, worker("cut", name="김재단"))
     resp = _thumb(client, order.id, "oa/d0.png")
     assert resp.status_code == 200 and Image.open(io.BytesIO(resp.data)).size == (720, 288)

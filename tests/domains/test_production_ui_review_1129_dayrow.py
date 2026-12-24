@@ -15,8 +15,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tests.domains.test_production_selfclaim_screens import HOME, _get, _login, _mark, _order, _user, cohort  # noqa: F401
+from tests.domains.test_production_selfclaim_screens import _mark
 from tests.support.color_contrast import contrast_ratio, hex_rgb
+from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_home_step_panel_seed import get_html as _get
+from tests.support.production_open_home import HOME, cohort, open_home  # noqa: F401
+from tests.support.production_orders import plain_order, worker
+from tests.support.production_part_claim_seed import login
 from tests.support.source_scan_helpers import css_blocks as _blocks
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,16 +52,16 @@ def _rules(css: str, selector: str) -> str:
 # G7 · G8 — 네모 아래 사람 이름, 이름 줄 없음
 # --------------------------------------------------------------------------- #
 def test_g7_g8_name_sits_under_each_box_on_tablet_and_phone_and_the_name_line_is_gone(client, cohort) -> None:
-    kim, park = _user("김재단", "cut"), _user("박재단", "cut")
-    order = _order("한여름", 4)
+    kim, park = worker("cut", name="김재단"), worker("cut", name="박재단")
+    order = plain_order(4, day=0, name="한여름")
     for j in range(3):
-        _mark(order, j, "cut", "DONE", kim)
-    _mark(order, 3, "cut", "NEED", park)
-    idle = _order("서가을", 2)  # 대조 — 아무도 안 잡은 주문은 네 칸 모두 '미정'
+        _mark(order, j, "DONE", kim)
+    _mark(order, 3, "NEED", park)
+    idle = plain_order(2, day=0, name="서가을")  # 대조 — 아무도 안 잡은 주문은 네 칸 모두 '미정'
     oid, iid = order.id, idle.id
-    lead = _user("반장")
+    login(client, worker(None, name="반장"))
     for phone in (False, True):
-        _login(client, lead)
+        set_cookies(client, TABLET)
         if phone:
             _phone(client)
         html = _get(client, HOME)
@@ -96,16 +101,15 @@ def test_g7_g8_css_name_is_15px_always_shown_and_box_widens_instead_of_cutting()
 # D4 — 날짜 줄 완료 네모 체크 = 찾기 탭 체크
 # --------------------------------------------------------------------------- #
 def test_d4_done_box_has_the_same_check_as_the_search_tab(client, cohort) -> None:
-    kim = _user("김재단", "cut")
+    kim = worker("cut", name="김재단")
     steps = [{"key": k, "label": lb, "done": k == "cut", "at": "2026-11-29T01:00:00+00:00" if k == "cut" else None,
               "by_name": "김재단" if k == "cut" else None, "via": "sheet" if k == "cut" else None}
              for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]
-    order = _order("윤봄", 2, steps=steps)
+    order = plain_order(2, day=0, name="윤봄", extra={"production": {"steps": steps}})
     for j in range(2):
-        _mark(order, j, "cut", "DONE", kim)
+        _mark(order, j, "DONE", kim)
     oid = order.id
-    _login(client, _user("반장"))
-    row = _row(_get(client, HOME), oid)
+    row = _row(open_home(client, worker(None, name="반장"), tab=None), oid)
     assert row.count('<span class="fph-dr__st is-done"') == 1
     assert f"<i>{CHECK}</i>" in row and row.count(CHECK) == 1  # 완료 칸에만
     assert row.count("<i></i>") == 2  # 대조 — 안 끝난 칸은 빈 네모(엣지 칸은 날짜 줄에 없다 — 2026-12-10 보기만)

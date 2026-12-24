@@ -9,7 +9,9 @@ from pathlib import Path
 
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
-from tests.domains.test_production_sheet_page import SHEET_URL, _make_user, _seed_order
+from tests.domains.test_production_sheet_page import _seed_order
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import worker
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -19,13 +21,12 @@ def _scroll(html: str) -> str:
 
 
 def test_보류_중이고_사유가_있으면_보류_사유가_공정_칸_바로_위(client) -> None:
-    _make_user(client, "g3_hold_on", "PRODUCTION")
     order = _seed_order()
     sd = dict(order.structured_data)
     sd["production"] = {**sd["production"], "hold": {"active": True, "reason": "자재 기다림", "at": now_utc_naive().isoformat()}}
     order.structured_data = sd
     db_session.commit()
-    scroll = _scroll(client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True))
+    scroll = _scroll(open_sheet(client, worker(None), order))
     hold = scroll.find("보류 · <strong>자재 기다림</strong>")
     steps = scroll.find('aria-label="공정"')
     assert 0 <= hold < steps
@@ -35,21 +36,19 @@ def test_보류_중이고_사유가_있으면_보류_사유가_공정_칸_바로
 
 
 def test_보류가_아니면_공정이_맨_위_그대로(client) -> None:
-    _make_user(client, "g3_hold_off", "PRODUCTION")
     order = _seed_order()
-    scroll = _scroll(client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True))
+    scroll = _scroll(open_sheet(client, worker(None), order))
     assert "callout--hold" not in scroll
     assert scroll[: scroll.find('aria-label="공정"')].count("<section") == 1
 
 
 def test_보류_사유가_없으면_줄을_그리지_않는다(client) -> None:
-    _make_user(client, "g3_hold_noreason", "PRODUCTION")
     order = _seed_order()
     sd = dict(order.structured_data)
     sd["production"] = {**sd["production"], "hold": {"active": True, "reason": "", "at": now_utc_naive().isoformat()}}
     order.structured_data = sd
     db_session.commit()
-    scroll = _scroll(client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True))
+    scroll = _scroll(open_sheet(client, worker(None), order))
     assert "callout--hold" not in scroll
 
 

@@ -23,6 +23,7 @@ from tests.support.confirm_seed import (
     seed_user,
     upload_final_drawing,
 )
+from tests.support.production_open_sheet import open_sheet
 
 _BLOCKED = "data-production-start-blocked"
 _OVERRIDE = {"admin_override": True, "override_reason": "현장 구두 확인 — 옛 도면 그대로 제작"}
@@ -30,9 +31,7 @@ _OVERRIDE = {"admin_override": True, "override_reason": "현장 구두 확인 �
 
 def _sheet(client, order_id: int) -> str:
     """전체 화면 작업 시트(옛 생산 보드 PC 표 · 폰 큐 · 칸반 · 옆 시트는 2026-11-27 지움 — 막힌 이유 글은 작업 시트가 그린다)."""
-    resp = client.get(f"/erp/production/sheet/{order_id}")
-    assert resp.status_code == 200
-    return resp.get_data(as_text=True)
+    return open_sheet(client, None, order_id, device=None)
 
 
 def _start(client, order_id: int, body: dict | None = None):

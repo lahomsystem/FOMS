@@ -34,13 +34,14 @@ def _sheet_queries(client, oid):
 
 def test_작업_시트_알림_보냄_줄과_쿼리_수(client, monkeypatch):
     """켬 + 안 내려온 주문만 기록 줄 PK 읽기 +1(§8 표). 끔이면 줄도 쿼리도 없다. 내려온 주문은 늘 그대로."""
-    from tests.domains.test_production_home_tabs import _make_user
     from tests.domains.test_production_v7_screens import _sheet_order
+    from tests.support.production_orders import lead
+    from tests.support.production_part_claim_seed import login
 
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
     monkeypatch.delenv(alert.ENABLED_ENV, raising=False)
-    _make_user(client, "dda_sheet", "PRODUCTION")
+    login(client, lead())
     wait = _sheet_order("가기다림", "DRAWING", 3, drawing_assignees=[{"id": 1, "name": "장가짜"}]).id
     made = _sheet_order("나생산", "PRODUCTION", 3).id
     db_session.add(SystemSetting(setting_key=alert.STATE_KEY, version=1, setting_value={"sent": {

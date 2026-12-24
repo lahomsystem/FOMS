@@ -33,7 +33,8 @@ from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_
 from foms.services.request_write_guard import load_write_guard_manifest
 from foms.services.storage import StorageAdapter
 from models import Notification, NotificationUserState, Order, OrderEvent, PartnerOrg, SecurityLog
-from tests.support.production_factory_seed import TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_factory_seed import factory_user, mixed_order
+from tests.support.production_open_home import cohort, open_home  # noqa: F401 (cohort 는 픽스처)
 from tests.support.production_part_claim_seed import code, fresh, login, make_order, make_user, mark
 from tests.support.production_steps_seed import mark_order_inspected
 
@@ -354,17 +355,8 @@ def test_routes_are_in_both_manifests_as_production_edit_guard():
         assert guard[name] == {"mode": "guard", "rule": rule}
 
 
-@pytest.fixture
-def cohort(monkeypatch):
-    """도면 판은 모바일 v2 셸 + 터치 기기에서만 그린다(test_production_factory_screens 와 같은 준비)."""
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
-def _board(client, user, url: str = "/erp/production/home?tab=parts&day=none") -> str:  # 파트 계정 판 = 도면 카드 화면(11-29)
-    login(client, user)
-    set_cookies(client, TABLET)
-    return client.get(url).get_data(as_text=True)
+def _board(client, user) -> str:  # 파트 계정 판 = 도면 카드 화면(11-29). 태블릿 화면이어야 판을 그린다
+    return open_home(client, user, day="none")
 
 
 def _card_opts(html: str, oid: int) -> dict[int, list[dict] | None]:
@@ -383,7 +375,7 @@ def _modal(html: str) -> str:
     return html[start:html.index('<div class="pp-view"', start)]
 
 
-def test_board_button_only_on_own_factory_unblocked_cards_and_dialog_only_for_requesters(client, sent, who, cohort):
+def test_board_button_only_on_own_factory_unblocked_cards_and_dialog_only_for_requesters(client, sent, who, cohort):  # noqa: F811
     seed = mixed_order(4, f2=(2, 3))
     sids = [f["sheet_id"] for f in fresh(seed.id).structured_data["drawing_current_files"]]
     html = _board(client, who.part)
@@ -397,21 +389,21 @@ def test_board_button_only_on_own_factory_unblocked_cards_and_dialog_only_for_re
     assert _post(client, seed.id, [0], seed=seed).status_code == 200
     blocked = _card_opts(_board(client, who.part), seed.id)
     assert blocked == {1: None, 2: [{"no": 2, "sheet_id": sids[1]}]}   # 막힌 카드는 단추 없음 · 남은 카드 창에서도 막힌 장이 빠진다
-    readonly = _board(client, who.readonly, "/erp/production/home?tab=parts&day=none")   # 읽기 전용은 '도면 카드' 화면에서 판을 본다
+    readonly = _board(client, who.readonly)   # 읽기 전용은 '도면 카드' 화면에서 판을 본다
     assert _card_opts(readonly, seed.id) == {1: None, 2: None} and 'id="foms-part-request-modal"' not in readonly
 
 
-def test_lead_dialog_lists_own_factory_only_and_admin_lists_all(client, sent, who, cohort):
+def test_lead_dialog_lists_own_factory_only_and_admin_lists_all(client, sent, who, cohort):  # noqa: F811
     """창 고르기 = 판 단추와 같은 함수 — 반장은 자기 공장 장만(사장님 답), 관리자는 두 공장 모두."""
     seed = mixed_order(4, f2=(2, 3))
     sids = [f["sheet_id"] for f in fresh(seed.id).structured_data["drawing_current_files"]]
-    lead = _card_opts(_board(client, who.lead, "/erp/production/home?tab=parts&day=none"), seed.id)
+    lead = _card_opts(_board(client, who.lead), seed.id)
     assert lead == {1: [{"no": 1, "sheet_id": sids[0]}, {"no": 2, "sheet_id": sids[1]}]} | {2: lead[1]}
-    admin = _card_opts(_board(client, who.admin, "/erp/production/home?tab=parts&day=none"), seed.id)
+    admin = _card_opts(_board(client, who.admin), seed.id)
     assert admin[1] == [{"no": n + 1, "sheet_id": sids[n]} for n in range(4)]
 
 
-def test_order_whose_drawings_are_all_blocked_shows_no_button(client, sent, who, cohort):
+def test_order_whose_drawings_are_all_blocked_shows_no_button(client, sent, who, cohort):  # noqa: F811
     """대조군: 고를 도면이 0장인 주문(도면 모두 막힘)은 어느 카드에도 단추가 없다."""
     seed = mixed_order(2, f2=())
     login(client, who.lead)

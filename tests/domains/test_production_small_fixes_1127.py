@@ -3,34 +3,31 @@ from __future__ import annotations
 
 import re
 
-from db import db_session
-
 from foms.services.audit_message_display import action_label
 from foms.services.production.pc_sheet import state_word
 from foms.services.production_home_read_model import production_home_stage, production_home_steps
-from tests.domains.test_production_selfclaim_screens import HOME, _get, _login, _mark, _order, _user, cohort  # noqa: F401
+from tests.domains.test_production_selfclaim_screens import _mark
 from tests.domains.test_production_transition_guard_api import _login as _guard_login
 from tests.domains.test_production_transition_guard_api import _make_order_with_hold, _make_user
+from tests.support.production_open_home import cohort, open_home  # noqa: F401
+from tests.support.production_orders import lead, plain_order, worker
 
 
-def _keys(html: str, name: str) -> list[str]:
-    return re.findall(rf'data-pp-card[^>]*data-key="{name}/d(\d)\.png"', html)
+def _keys(html: str, order) -> list[str]:
+    """판에 놓인 이 주문의 도면 번호(0부터)를 놓인 차례대로."""
+    prefix = order.keys[0].split("/")[0]
+    return re.findall(rf'data-pp-card[^>]*data-key="{prefix}/d(\d)\.png"', html)
 
 
 def test_파트_계정_판은_내_작업을_빼고_반장_판은_그대로(client, cohort) -> None:
-    me, park = _user("김민준", "cut"), _user("박재단", "cut")
-    order = _order("새집", 5)
-    _mark(order, 2, "cut", "NEED", me)  # 내 작업
-    _mark(order, 3, "cut", "NEED", park)  # 남의 작업
-    _mark(order, 4, "cut", "DONE", me)  # 완료
-    _login(client, me)
+    me, park = worker("cut", name="김민준"), worker("cut", name="박재단")
+    order = plain_order(5, day=0, name="새집")
+    _mark(order, 2, "NEED", me)  # 내 작업
+    _mark(order, 3, "NEED", park)  # 남의 작업
+    _mark(order, 4, "DONE", me)  # 완료
     # 내 작업(2)은 판 밖 '내 공정' 탭(2026-11-28 흐름 — 11-27 '맨 앞'을 대신함) → 미정 → 남의 작업 → 완료
-    assert _keys(_get(client, f"{HOME}?tab=parts"), "새집") == ["0", "1", "3", "4"]
-    boss = _user("박반장")
-    boss.production_lead = True
-    db_session.commit()
-    _login(client, boss)
-    assert _keys(_get(client, f"{HOME}?tab=parts&part=cut"), "새집") == ["0", "1", "2", "3", "4"]  # 반장 판: 미정 → 담당(번호 순) → 완료, 내 작업 앞세우기 없음
+    assert _keys(open_home(client, me), order) == ["0", "1", "3", "4"]
+    assert _keys(open_home(client, lead(name="박반장"), part="cut"), order) == ["0", "1", "2", "3", "4"]  # 반장 판: 미정 → 담당(번호 순) → 완료, 내 작업 앞세우기 없음
 
 
 def test_단계_글은_재단_작업_중_PC_창_상태는_미정() -> None:

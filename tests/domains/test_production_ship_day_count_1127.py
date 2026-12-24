@@ -20,16 +20,17 @@ from foms.services import production_home_read_model as home_read_model
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_home_read_model import build_production_home
 from tests.domains.test_production_home_ship_dates import (
-    HOME,
     PC,
     _iso,
-    _login,
     _md,
     _order,
-    _pane,
     _partner,
     _row_html,
 )
+from tests.support.production_find import pane_of as _pane
+from tests.support.production_open_home import HOME
+from tests.support.production_orders import user_of, worker
+from tests.support.production_part_claim_seed import login
 
 
 def _label(off: int) -> str:
@@ -52,7 +53,7 @@ def _ship(row: str) -> str:
 
 
 def test_태블릿_날짜_탭_상차_주문은_상차_표_뒤에_내일_시공일_표에는_D_n_없음(client) -> None:
-    _login(client)
+    login(client, worker(None))
     load = _order("상차내일가짜", _iso(4), regional=True, loading=_iso(1))
     plain = _order("보통가짜", _iso(4))
     wish = _order("희망가짜", None, stage="DRAWING", partner=_partner(), wish=_iso(4))
@@ -80,7 +81,7 @@ def test_태블릿_날짜_탭_상차_주문은_상차_표_뒤에_내일_시공�
 
 
 def test_찾기_탭도_상차_주문은_상차일_기준(client) -> None:
-    _login(client)
+    login(client, worker(None))
     load = _order("상차찾기가짜", _iso(4), regional=True, loading=_iso(1))
     plain = _order("보통찾기가짜", _iso(4))
     html = client.get(HOME + "?tab=all").get_data(as_text=True)
@@ -92,7 +93,7 @@ def test_찾기_탭도_상차_주문은_상차일_기준(client) -> None:
 
 
 def test_PC_시공일_칸은_그대로(client) -> None:
-    _login(client, role="ADMIN", team="CS")
+    login(client, worker(None, team="CS", role="ADMIN"))
     load = _order("상차PC가짜", _iso(4), regional=True, loading=_iso(1))
     for k, v in PC.items():
         client.set_cookie(k, v, domain="localhost")
@@ -103,13 +104,14 @@ def test_PC_시공일_칸은_그대로(client) -> None:
 
 
 def test_상차일_오늘_지남_색과_읽기_모델(client) -> None:
-    user = _login(client)
+    who = worker(None)
+    login(client, who)
     today_load = _order("상차오늘가짜", _iso(3), regional=True, loading=_iso(0))
     past_load = _order("상차지남가짜", _iso(3), regional=True, loading=_iso(-2))
     far_load = _order("상차멀리가짜", _iso(9), regional=True, loading=_iso(5))
     no_build = _order("상차만가짜", None, regional=True, loading=_iso(2))
     wish = _order("희망모델가짜", None, stage="DRAWING", partner=_partner(), wish=_iso(4))
-    rows, _stats = build_production_home(db_session, user)
+    rows, _stats = build_production_home(db_session, user_of(who))
     by = {r["id"]: r for r in rows}
     assert by[today_load.id]["ship_mark"] == {"k": "상차", "md": _md(0), "sub": "오늘", "state": "today", "build_md": _plain(3)}
     assert by[past_load.id]["ship_mark"] == {"k": "상차", "md": _md(-2), "sub": "2일 지남", "state": "past", "build_md": _plain(3)}
@@ -170,7 +172,7 @@ def _qdue(row: str) -> str:
 
 
 def test_남은_공정_줄과_곧_올_것도_지방_상차는_상차일_기준(client) -> None:
-    _login(client)
+    login(client, worker(None))
     load = _order("상차줄가짜", _iso(4), regional=True, loading=_iso(1))
     wrong = _order("늦은상차줄가짜", _iso(3), regional=True, loading=_iso(5))
     past = _order("지난상차줄가짜", _iso(3), regional=True, loading=_iso(-2))
@@ -208,7 +210,7 @@ def test_남은_공정_줄과_곧_올_것도_지방_상차는_상차일_기준(c
 
 def test_시공일이_여럿인_늦은_상차_주문은_장마다_그_장의_시공일_글(client) -> None:
     """상차(+5)가 가장 이른 시공일(+3)보다 뒤 → 시공 +3 · +8 장에 선다. 상차 표 남은 날은 둘 다 상차일, 시공일 글은 그 장의 날."""
-    _login(client)
+    login(client, worker(None))
     two = _order("두날상차가짜", f"{_iso(3)}, {_iso(8)}", regional=True, loading=_iso(5))
     ship5 = f'<span class="fph-due" data-foms-home-ship><i>상차</i><b>{_md(5)}</b><small>D-5</small></span>'
     for off in (3, 8):
@@ -218,7 +220,7 @@ def test_시공일이_여럿인_늦은_상차_주문은_장마다_그_장의_시
 
 
 def test_PC_는_늦은_상차_주문도_남은_공정도_그대로(client) -> None:
-    _login(client, role="ADMIN", team="CS")
+    login(client, worker(None, team="CS", role="ADMIN"))
     wrong = _order("늦은상차PC가짜", _iso(3), regional=True, loading=_iso(5))
     load = _order("상차공정PC가짜", _iso(4), regional=True, loading=_iso(1))
     _run(load)

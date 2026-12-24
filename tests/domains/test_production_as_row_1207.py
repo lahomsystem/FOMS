@@ -14,8 +14,10 @@ from foms.services.production.as_row import as_drawing_label
 from foms.services.production.lang import EN
 from db import db_session
 from models import OrderAttachment
-from tests.domains.test_production_home_tabs import HOME, _add_order, _make_user
-from tests.support.production_home_step_panel_seed import set_cookies
+from tests.support.production_factory_seed import set_cookies
+from tests.support.production_open_home import HOME
+from tests.support.production_orders import lead, plain_order
+from tests.support.production_part_claim_seed import fresh, login
 
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}  # 마우스 기기 = PC 판(태블릿 날짜 판 · 전체 판은 기본)
 
@@ -25,8 +27,9 @@ _AS_FILES = [
 ]
 
 
-def _make_as(order, *, files=None, content: str = "") -> None:
+def _make_as(seeded, *, files=None, content: str = "") -> None:
     """주문을 AS 계열 상태로 바꾸고 AS 도면 차수 · 접수 내용을 넣는다(단계는 생산 그대로)."""
+    order = fresh(seeded.id)
     sd = copy.deepcopy(order.structured_data)
     if files is not None:
         sd["as_drawing"] = {"rounds": [{"round_id": "asd_1", "status": "CONFIRMED", "files": files}]}
@@ -43,8 +46,8 @@ def _html(client, query: str = "") -> str:
 
 
 def test_AS_주문_도면_칸은_AS_도면_장수와_AS_칩(client) -> None:
-    _make_user(client, "as_row_a", "PRODUCTION")
-    _make_as(_add_order("PRODUCTION", "김소현에이에스", 1, with_run=True), files=_AS_FILES, content="문짝 틀어짐")
+    login(client, lead())
+    _make_as(plain_order(0, day=1, name="김소현에이에스"), files=_AS_FILES, content="문짝 틀어짐")
     for query in ("", "?tab=all"):
         html = _html(client, query)
         assert "김소현에이에스" in html, query
@@ -53,8 +56,8 @@ def test_AS_주문_도면_칸은_AS_도면_장수와_AS_칩(client) -> None:
 
 
 def test_사무실이_올린_AS_도면도_장수에_든다(client) -> None:
-    _make_user(client, "as_row_office", "PRODUCTION")
-    order = _add_order("PRODUCTION", "정사무에이에스", 1, with_run=True)
+    login(client, lead())
+    order = plain_order(0, day=1, name="정사무에이에스")
     _make_as(order, content="문짝 틀어짐")
     db_session.add(OrderAttachment(order_id=order.id, filename="o.png", file_type="image", file_size=1, category="as",
                                    as_kind="drawing", storage_key="orders/office/o.png"))
@@ -64,11 +67,11 @@ def test_사무실이_올린_AS_도면도_장수에_든다(client) -> None:
 
 
 def test_PC_판도_AS_칩과_도면_칸(client) -> None:
-    _make_user(client, "as_row_pc", "PRODUCTION")
+    login(client, lead())
     set_cookies(client, PC)
-    _make_as(_add_order("PRODUCTION", "김소현피씨", 1, with_run=True), files=_AS_FILES)
-    _make_as(_add_order("PRODUCTION", "박내용피씨", 1, with_run=True), content="문짝 틀어짐")
-    _add_order("PRODUCTION", "일반피씨", 1, with_run=True)
+    _make_as(plain_order(0, day=1, name="김소현피씨"), files=_AS_FILES)
+    _make_as(plain_order(0, day=1, name="박내용피씨"), content="문짝 틀어짐")
+    plain_order(0, day=1, name="일반피씨")
     for query in ("", "?tab=all"):
         html = _html(client, query)
         assert 'class="fpc-dw is-as"' in html and "fpc-r" in html, query
@@ -77,22 +80,22 @@ def test_PC_판도_AS_칩과_도면_칸(client) -> None:
 
 
 def test_AS_도면_없으면_도면_자리에_AS_내용(client) -> None:
-    _make_user(client, "as_row_b", "PRODUCTION")
-    _make_as(_add_order("PRODUCTION", "박내용에이에스", 1, with_run=True), content="문짝 틀어짐")
+    login(client, lead())
+    _make_as(plain_order(0, day=1, name="박내용에이에스"), content="문짝 틀어짐")
     html = _html(client)
     assert "AS: 문짝 틀어짐" in html and 'class="fph-as">AS</em>' in html
     assert "AS 도면 없음" not in html and "AS 도면 2장" not in html
 
 
 def test_AS_도면도_내용도_없으면_AS_도면_없음(client) -> None:
-    _make_user(client, "as_row_c", "PRODUCTION")
-    _make_as(_add_order("PRODUCTION", "최빈에이에스", 1, with_run=True))
+    login(client, lead())
+    _make_as(plain_order(0, day=1, name="최빈에이에스"))
     assert "AS 도면 없음" in _html(client)
 
 
 def test_일반_주문은_AS_칩도_AS_글도_없다(client) -> None:
-    _make_user(client, "as_row_d", "PRODUCTION")
-    _add_order("PRODUCTION", "일반주문", 1, with_run=True)
+    login(client, lead())
+    plain_order(0, day=1, name="일반주문")
     for query in ("", "?tab=all"):
         html = _html(client, query)
         assert "일반주문" in html, query

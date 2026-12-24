@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from foms.services.production import steps as steps_mod
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_mark_gates import inspect_gate, step_cell_gate
 from foms.services.production.part_progress import (
     cards_used,
@@ -24,9 +25,12 @@ from foms.services.production.part_progress import (
     part_progress,
     step_api_extras,
 )
+from tests.support.production_roles import FIRST_WORK, LOOK, rest_after
 from tests.support.production_steps_seed import inspected_steps
 
 KEYS = ("k1", "k2", "k3", "k4", "k5")
+#: 일하는 공정 전부(차례대로).
+WORK = (FIRST_WORK, *rest_after(FIRST_WORK))
 
 
 def _sd(n: int = 5, *, on: tuple[str, ...] = ()) -> dict:
@@ -58,7 +62,7 @@ def test_part_progress_card_part_counts_sheets_and_basic_finishes_cut():
     progress = part_progress(_sd(on=("cut",)), marks, "cut")  # 옛 칸이 켜져 있어도 카드가 기준(§4-2 옛 칸)
     assert (progress["uses_cards"], progress["done"], progress["done_n"], progress["total_n"]) == (True, False, 3, 5)
     assert progress["left_keys"] == ["k4", "k5"]
-    edge_basic = [_m(k, "edge", "BASIC") for k in KEYS]  # BASIC 은 재단만 완료로 친다
+    edge_basic = [_m(k, "edge", "BASIC") for k in KEYS]  # BASIC 은 재단 · 조립만 완료로 친다
     assert part_progress(_sd(), edge_basic, "edge")["done"] is False
 
 
@@ -75,7 +79,7 @@ def test_zero_drawings_falls_back_to_the_step_even_with_cards():
 
 
 def test_factory_argument_counts_only_that_factorys_sheets():
-    # 3단계(§4-14): k4 · k5 = 2공장. 1공장 재단 3장 완료면 1공장은 완료, 2공장은 2장 미완료 — 주문 전체는 미완료(대조군).
+    # 3단계(§4-14): k4 · k5 = 2공장. 1공장 첫 작업 3장 완료면 1공장은 완료, 2공장은 2장 미완료 — 주문 전체는 미완료(대조군).
     sd = dict(_sd(), drawing_factory={"files": {"k4": 2, "k5": 2}})
     marks = [_m(k, "cut", "DONE") for k in ("k1", "k2", "k3")]
     assert part_done(sd, marks, "cut", factory=1) is True
@@ -88,14 +92,14 @@ def test_factory_argument_counts_only_that_factorys_sheets():
 # --------------------------------------------------------------------------- #
 # §4-3 제작 완료 — 다섯 줄 + 도면 0장
 # --------------------------------------------------------------------------- #
-ALL_FOUR_BY_CARDS = _all("cut") + _all("edge") + _all("assemble") + _all("inspect")  # 옛 엣지 줄이 섞여 있어도 안 센다
+ALL_FOUR_BY_CARDS = [m for part in PRODUCTION_PART_KEYS for m in _all(part)]  # 옛 엣지 줄이 섞여 있어도 안 센다
 COMPLETE_ROWS = [
     # (이름, sd, marks, ready)
     ("no_cards_no_steps", _sd(), [], True),
-    ("no_cards_some_steps", _sd(on=("cut", "edge")), [], False),
-    ("no_cards_four_steps", _sd(on=("cut", "edge", "assemble", "inspect")), [], True),
-    ("cards_four_done_mixed", _sd(on=("edge",)), _all("cut") + _all("assemble") + _all("inspect"), True),
-    ("cards_one_short", _sd(on=("cut", "edge", "assemble", "inspect")), ALL_FOUR_BY_CARDS[:-1], False),
+    ("no_cards_some_steps", _sd(on=(FIRST_WORK, LOOK)), [], False),
+    ("no_cards_four_steps", _sd(on=PRODUCTION_PART_KEYS), [], True),
+    ("cards_four_done_mixed", _sd(on=(LOOK,)), [m for part in WORK for m in _all(part)], True),
+    ("cards_one_short", _sd(on=PRODUCTION_PART_KEYS), ALL_FOUR_BY_CARDS[:-1], False),
 ]
 
 

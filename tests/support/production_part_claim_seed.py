@@ -87,7 +87,7 @@ def patch_sd(oid: int, **production: Any) -> None:
     """주문 ``structured_data.production`` 칸을 고친다(보류 등 — deepcopy → 재대입 → flag_modified)."""
     order = db_session.get(Order, oid)
     sd = copy.deepcopy(order.structured_data)
-    sd["production"].update(production)
+    sd.setdefault("production", {}).update(production)  # 제작 대기 주문에는 제작 기록이 아직 없다
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()

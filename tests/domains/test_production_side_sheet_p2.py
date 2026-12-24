@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.domains.test_production_sheet_page import _make_user
 from tests.support.asset_urls import asset_url_call, css_bundle, entry_chain
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -49,10 +50,10 @@ def test_레일_브랜드_아래_화면_크기_단추() -> None:
 
 
 def test_레일_렌더에_화면_크기_단추가_들어간다(client, monkeypatch) -> None:
-    user = _make_user(client, "p2_prod_rail", "PRODUCTION")
+    who = worker(None)
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    html = client.get("/erp/production/home").get_data(as_text=True)
+    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(who.id))
+    html = open_home(client, who, tab=None)
     rail = html[html.index('class="foms-tablet-rail"'):]
     rail = rail[: rail.index("</nav>")]
     assert 'class="foms-ui-zoom foms-ui-zoom--rail"' in rail

@@ -15,7 +15,8 @@ from db import db_session
 from foms.services.production.part_mark_gates import HOLD_ACTIVE, HOLD_LEAD_MESSAGE, HOLD_MESSAGE, step_cell_gate
 from foms.services.production.pc_sheet import build_part_sheet
 from models import Order, OrderEvent
-from tests.domains.test_production_pc_sheet import _login, _order, _user
+from tests.domains.test_production_pc_sheet import _login, _order
+from tests.support.production_orders import lead, worker
 
 STEPS = "/api/orders/{}/production/steps"
 
@@ -57,7 +58,7 @@ def test_gate_refuses_turning_on_while_on_hold_with_the_card_message():
 
 def test_hand_check_on_held_order_is_refused_without_write(client):
     oid = _order("오세린", 2, hold="자재 기다림").id
-    _login(client, _user("반장"), {"foms_ptr": "coarse"})
+    _login(client, lead(name="반장"), {"foms_ptr": "coarse"})
     before = _state(oid)
     res = client.post(STEPS.format(oid), json={"key": "cut", "done": True})
     body = res.get_json()
@@ -68,7 +69,7 @@ def test_hand_check_on_held_order_is_refused_without_write(client):
 
 def test_uncheck_still_works_while_on_hold_and_check_works_after_release(client):
     oid = _order("남궁하늘", 0, done=("cut",), hold="자재 기다림").id  # 도면 0장(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 켜기는 누구든 409 STEP_PER_SHEET)
-    _login(client, _user("반장"), {"foms_ptr": "coarse"})
+    _login(client, lead(name="반장"), {"foms_ptr": "coarse"})
     res = client.post(STEPS.format(oid), json={"key": "cut", "done": False})
     assert res.status_code == 200 and res.get_json()["success"] is True
     steps, _version, events = _state(oid)
@@ -81,7 +82,7 @@ def test_uncheck_still_works_while_on_hold_and_check_works_after_release(client)
 
 def test_order_not_on_hold_is_unchanged(client):
     oid = _order("황보민재", 0).id  # 도면 0장(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 켜기는 누구든 409 STEP_PER_SHEET)
-    _login(client, _user("반장"), {"foms_ptr": "coarse"})
+    _login(client, lead(name="반장"), {"foms_ptr": "coarse"})
     res = client.post(STEPS.format(oid), json={"key": "assemble", "done": True})
     assert res.status_code == 200 and _state(oid)[0]["assemble"] is True
     before = _state(oid)
@@ -92,7 +93,7 @@ def test_order_not_on_hold_is_unchanged(client):
 
 def test_admin_is_refused_too(client):
     oid = _order("제갈하늘", 2, hold="자재 기다림").id
-    _login(client, _user("정관리", role="ADMIN", team="CS"), {"foms_ptr": "coarse"})
+    _login(client, worker(None, name="정관리", role="ADMIN", team="CS"), {"foms_ptr": "coarse"})
     res = client.post(STEPS.format(oid), json={"key": "inspect", "done": True})
     assert res.status_code == 409 and res.get_json()["data"]["code"] == HOLD_ACTIVE
 
@@ -108,6 +109,6 @@ def test_pc_sheet_hides_check_all_on_held_order():
 
 def test_pc_sheet_api_on_held_order_has_no_check_all(client, cohort):
     order = _order("윤하린", 2, hold="자재 기다림")
-    _login(client, _user("정관리", role="ADMIN", team="CS"))
+    _login(client, worker(None, name="정관리", role="ADMIN", team="CS"))
     data = client.get(f"/api/production/part-sheet?order_id={order.id}&part=cut").get_json()["data"]
     assert data["all"] is False and data["can_write"] is True

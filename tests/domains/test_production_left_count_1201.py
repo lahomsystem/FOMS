@@ -18,7 +18,9 @@ import re
 
 from tests.domains.test_production_flow_read import _done, _order, _take, cohort  # noqa: F401
 from tests.domains.test_production_flow_screen import HOME, _body, _node, _page, _people, _post
-from tests.domains.test_production_parts_screen import _first_pane, _get, _login, _parts_block, _seed_day, _user
+from tests.domains.test_production_parts_screen import _first_pane, _parts_block, _seed_day
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
 
 
 def _chip(html: str) -> tuple[str, str, str]:
@@ -29,10 +31,9 @@ def _chip(html: str) -> tuple[str, str, str]:
 
 
 def test_part_tablet_board_counts_only_sheets_still_to_do(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker("cut", name="김재단"), worker("cut", name="박재단")
     _seed_day(me, park)  # 판(내 카드 d0 은 내 공정): 박재단 작업 중 · 김재단 완료 · 박재단 기본 · 안 봄
-    _login(client, me)
-    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
+    block = _parts_block(_first_pane(open_home(client, me)))
     assert block.count("data-pp-card ") == 4
     assert _chip(block) == ("남은 도면", "left", "2")  # 옛: '남은 도면 4'(끝난 두 장 — 내 완료 · 남의 기본까지 셌다)
     assert 'data-pp-count="done">1<' in block  # '완료' 칸은 그대로(내가 끝낸 장)
@@ -41,10 +42,10 @@ def test_part_tablet_board_counts_only_sheets_still_to_do(client, cohort):
 
 
 def test_control_lead_board_keeps_every_card_in_its_count(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker("cut", name="김재단"), worker("cut", name="박재단")
     _seed_day(me, park)
-    _login(client, _user("정반장", role="ADMIN", team=None))
-    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts&part=cut")))
+    boss = worker(None, name="정반장", role="ADMIN", team=None)
+    block = _parts_block(_first_pane(open_home(client, boss, part="cut")))
     assert _chip(block) == ("전체 도면", "all", str(block.count("data-pp-card ")))  # 모든 카드(끝난 장 포함) — 지금 그대로
     assert block.count("data-pp-card ") == 5 and 'data-pp-count="left"' not in block
 

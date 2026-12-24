@@ -24,18 +24,19 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import Order
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import factory_user, mixed_order, set_factory_done
-from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, login, pane_html, set_cookies
-from tests.support.production_part_claim_seed import login as login_person
+from tests.support.production_home_step_panel_seed import add_order, login, pane_html
+from tests.support.production_open_home import cohort, open_home  # noqa: F401 — cohort 는 fixture
+from tests.support.production_open_sheet import open_sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_sheet_confirm_node_checks.js"
 PARTS_JS = "static/js/production/foms-production-sheet-parts.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 FACTORY_JS = "static/js/production/foms-production-sheet-factory.js"
-ALL_STEPS = ("cut", "edge", "assemble", "inspect")
 HOLD = "자재 기다림"
 
 
@@ -69,11 +70,6 @@ def _patch(order: Order, *, stage: str | None = None, dates: str | None = None) 
     db_session.commit()
 
 
-def _sheet(client, oid: int) -> str:
-    set_cookies(client, TABLET)
-    return get_html(client, f"/erp/production/sheet/{oid}")
-
-
 def _act(action: str, oid: int) -> str:
     return f'[data-tablet-sheet-action="{action}"][data-order-id="{oid}"]'
 
@@ -85,13 +81,13 @@ def test_작업_시트_생산_단추는_앱_창으로_묻고_같은_주소로_�
     login(client, lead=True)  # 반장 — 작업 시트 쓰기 단추가 있는 사람
     wait = add_order("가람대기집", 1, run=False)
     first, second = get_today_kst() + datetime.timedelta(days=1), get_today_kst() + datetime.timedelta(days=9)
-    making = add_order("가람제작집", 1, done=ALL_STEPS, hold=HOLD)
+    making = add_order("가람제작집", 1, done=PRODUCTION_PART_KEYS, hold=HOLD)
     _patch(making, dates=f"{first.isoformat()}, {second.isoformat()}")
-    done = add_order("가람완료집", 1, done=ALL_STEPS)
+    done = add_order("가람완료집", 1, done=PRODUCTION_PART_KEYS)
     _patch(done, stage="CONSTRUCTION")
     split = f"시공일이 {_md(first)} · {_md(second)} 두 번이에요. 제품이 모두 제작됐나요?"
 
-    pages = {oid: _sheet(client, oid) for oid in (wait.id, making.id, done.id)}
+    pages = {oid: open_sheet(client, None, oid) for oid in (wait.id, making.id, done.id)}
     for page in pages.values():  # 창 조각 하나 · 같은 주소(그려서 확인)
         assert page.count("data-foms-sheet-confirm hidden") == 1
         assert hashed_asset_ref("js/production/foms-production-sheet-parts.js") in page
@@ -121,8 +117,7 @@ def test_작업_시트_생산_단추는_앱_창으로_묻고_같은_주소로_�
 def test_작업_시트_공장_단추도_앱_창으로_묻는다_Node(client, tmp_path) -> None:
     seed = mixed_order(3, f2=(2,))
     set_factory_done(seed.id, 2, [seed.keys[2]])
-    login_person(client, factory_user("정관리", role="ADMIN", team="CS"))
-    page = _sheet(client, seed.id)
+    page = open_sheet(client, factory_user("정관리", role="ADMIN", team="CS"), seed.id)
     assert page.count("data-foms-sheet-confirm hidden") == 1 and hashed_asset_ref("js/production/foms-production-sheet-factory.js") in page
     tag = re.search(r'<button [^>]*data-foms-sheet-factory="2" data-done="0"[^>]*>(.*?)</button>', page)
     label = html_lib.unescape(re.sub(r"<[^>]+>", "", tag.group(1))).strip()
@@ -133,13 +128,10 @@ def test_작업_시트_공장_단추도_앱_창으로_묻는다_Node(client, tmp
     ]})
 
 
-def test_남은_공정_판_보류_해제도_앱_창_공정을_안_체크하는_계정은_기본_창_Node(client, tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")  # '내 공정' 판 = 생산 첫 화면 코호트(test_production_my_steps_confirm 과 같다)
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
+def test_남은_공정_판_보류_해제도_앱_창_공정을_안_체크하는_계정은_기본_창_Node(client, tmp_path, cohort) -> None:  # noqa: F811
     held = add_order("가람보류집", 1, hold=HOLD)
-    set_cookies(client, TABLET)
     login(client)  # 반장 — '내 공정' 판에 [끝] 확인 창 조각이 이미 있다
-    page = get_html(client, HOME + "?tab=steps")
+    page = open_home(client, None, tab="steps")
     pane = pane_html(page, held.id)
     assert 'data-tablet-sheet-action="production-hold"' in pane and 'data-hold-active="1"' in pane
     assert page.count("data-foms-sheet-confirm hidden") == 1 and hashed_asset_ref("js/foms/tablet-domain-sheets.js") in page
@@ -149,7 +141,7 @@ def test_남은_공정_판_보류_해제도_앱_창_공정을_안_체크하는_�
     ]})
     # 공정을 체크하지 않는 생산팀 계정 — 판의 [보류]는 있지만 창 조각이 없는 화면이라 지금 기본 창(④)
     login(client, "가람보기", lead=False)
-    page = get_html(client, HOME + "?tab=steps")
+    page = open_home(client, None, tab="steps")
     if 'data-tablet-sheet-action="production-hold"' not in page:
         pytest.skip("이 계정에는 판 [보류]가 없다")
     assert "data-foms-sheet-confirm" not in page

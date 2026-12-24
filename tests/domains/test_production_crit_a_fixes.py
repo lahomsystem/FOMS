@@ -25,9 +25,11 @@ from foms.services.production.part_mark_gates import HOLD_MESSAGE, REVISING_MESS
 from foms.services.production.part_mark_write import NOT_IN_PRODUCTION_MESSAGE
 from foms.services.production.sync_blocks import DONE_WHY
 from models import ProductionPartMark
-from tests.support.production_factory_seed import PART_NONE, PC, TABLET, factory_user, mixed_order, put_mark, set_cookies
+from tests.support import production_words_work as work_words
+from tests.support.production_factory_seed import factory_user, mixed_order, put_mark, set_cookies
+from tests.support.production_open_home import HOME, PC, TABLET, open_home
+from tests.support.production_open_sheet import open_sheet
 from tests.support.production_part_claim_seed import (
-    HOME_MINE,
     check_step,
     code,
     fresh,
@@ -38,15 +40,18 @@ from tests.support.production_part_claim_seed import (
     patch_sd,
 )
 from tests.domains.test_production_home_query_count import _count_queries
+from tests.support.production_find import row_of
+from tests.support.production_roles import FIRST_WORK, LAST_WORK, LOOK, NEXT_WORK, label
 from tests.support.production_steps_read import steps_read
 from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"
-STEPS = "/erp/production/home?tab=steps"
+STEPS = f"{HOME}?tab=steps"
 SYNC = "/api/production/part-marks"
 F2_CHIP = str(factory_chips("2공장 작업"))
 ELSEWHERE_WHY = "2공장에서 작업하는 도면이에요."
+HELD_TEXT = work_words.hold_for("자재 기다림")  # 이 파일이 주문에 거는 보류 글
 
 
 @pytest.fixture
@@ -55,15 +60,12 @@ def cohort(monkeypatch):
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
 
 
-def _page(client, url: str, cookies: dict = TABLET) -> str:
-    set_cookies(client, cookies)
+def _page(client, url: str) -> str:
+    """화면에 적힌 링크를 그대로 따라간다(태블릿)."""
+    set_cookies(client, TABLET)
     resp = client.get(url)
     assert resp.status_code == 200, url
     return resp.get_data(as_text=True)
-
-
-def _row(page: str, oid: int) -> str:
-    return page.split(f'data-foms-home-qrow="{oid}"', 1)[1].split('data-foms-home-qrow="', 1)[0].split("곧 올 것", 1)[0]
 
 
 def _pane(page: str, oid: int) -> str:
@@ -94,8 +96,7 @@ def test_steps_api_refuses_an_order_whose_sheets_are_all_in_the_other_factory(cl
     got = steps_read(client, only2.id)
     assert (got["locked"], got["locked_note"]) == (True, ELSEWHERE_WHY)
     assert steps_read(client, mixed.id)["locked"] is False
-    set_cookies(client, TABLET)  # 공정 칸이 단추로 그려지는 기기(터치)
-    sheet = client.get(f"/erp/production/sheet/{only2.id}").get_data(as_text=True)
+    sheet = open_sheet(client, None, only2)  # 공정 칸이 단추로 그려지는 기기(터치)
     # 도면 있는 주문의 공정 칸 = 보기 줄(사장님 2026-11-27 "도면이 주, 작업 시트는 보기") — 잠금 글은 그대로, 누를 체크 칸 없음
     assert f"data-foms-sheet-steps-locked>{ELSEWHERE_WHY}</p>" in sheet and 'data-foms-sheet-line="cut"' in sheet
     assert "data-foms-sheet-step=" not in sheet.split('aria-label="공정"', 1)[1].split("</section>", 1)[0]
@@ -120,11 +121,11 @@ def test_whole_step_expand_on_an_other_factory_order_is_refused_before_writing(c
     order.structured_data = sd
     db_session.commit()
     login(client, factory_user("최반장", factory=2, lead=True))  # 대조군 — 그 공장 반장은 공장 문을 지나 다음 문(도면 여러 장, 사장님 2026-11-27)
-    passed = check_step(client, only2.id, "assemble", True)
+    passed = check_step(client, only2.id, NEXT_WORK, True)
     assert passed.status_code == 409 and code(passed) == "STEP_PER_SHEET" and "expanded" not in passed.get_json()["data"]
     assert db_session.query(ProductionPartMark).filter_by(order_id=only2.id).count() == 0  # 풀어 쓰기 없음 · 쓰기 0
     login(client, factory_user("박반장", lead=True))
-    refused = check_step(client, only2.id, "cut", True)
+    refused = check_step(client, only2.id, FIRST_WORK, True)
     assert refused.status_code == 403 and code(refused) == "OTHER_FACTORY"
     assert "expanded" not in (refused.get_json().get("data") or {})
 
@@ -133,22 +134,21 @@ def test_my_steps_screen_draws_no_finish_for_other_factory_orders_and_puts_them_
     only2 = mixed_order(1, f2=(0,))  # 도면 1장 — 공장 막힘("2공장 작업")이 도면 막힘보다 먼저
     mine = make_order(0)  # 대조군 — [끝]이 남는 도면 0장 주문(사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
     login(client, factory_user("박반장", lead=True))
-    page = _page(client, STEPS)
-    cut = page.split('data-foms-home-stepq="cut"', 1)[1].split('data-foms-home-stepq="assemble"', 1)[0]
+    page = open_home(client, None, tab="steps")
+    cut = page.split(f'data-foms-home-stepq="{FIRST_WORK}"', 1)[1].split(f'data-foms-home-stepq="{NEXT_WORK}"', 1)[0]
     assert cut.index(f'data-foms-home-qrow="{mine.id}"') < cut.index(f'data-foms-home-qrow="{only2.id}"')  # 남의 공장 줄은 끝으로
-    row = _row(page, only2.id)
+    row = row_of(page, only2)
     assert "data-foms-home-step-done" not in row and f'<span class="fph-qr__hold is-elsewhere" title="{ELSEWHERE_WHY}">{F2_CHIP}</span>' in row
     assert f'<div class="fph-qr is-elsewhere" data-foms-home-qrow="{only2.id}"' in page  # 날짜 탭 남의 공장 줄과 같은 이름(꾸밈은 CSS 몫)
-    assert f'data-foms-home-step-done data-order-id="{mine.id}"' in _row(page, mine.id)  # 대조군 — 내 공장 주문
-    pane = _pane(_page(client, STEPS + f"&order={only2.id}"), only2.id)
+    assert f'data-foms-home-step-done data-order-id="{mine.id}"' in row_of(page, mine)  # 대조군 — 내 공장 주문
+    pane = _pane(open_home(client, None, tab="steps", order=only2), only2.id)
     assert "data-foms-step-finish" not in pane and f"<b>{F2_CHIP}</b><span>{ELSEWHERE_WHY}</span>" in pane
-    set_cookies(client, PC)
     client.set_cookie("foms_prod_edit", str(int(time.time())), domain="localhost", path="/erp/production")  # [고치기] 켬
-    pc = client.get(STEPS).get_data(as_text=True)
+    pc = open_home(client, None, tab="steps", device=PC)
     assert f'data-foms-home-step-done data-order-id="{only2.id}"' not in pc and f'<span class="fpc-hold is-elsewhere" title="{ELSEWHERE_WHY}">' in pc
     login(client, make_user("오관리", role="ADMIN", team="CS"))  # 관리자 = 두 공장 — 공장 막힘 없음(도면이 있어 [끝] 자리는 막힘 칸, 사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
-    admin_row = _row(_page(client, STEPS), only2.id)
-    assert "is-elsewhere" not in admin_row and ">재단 0/1 · 1장 미완료</a>" in admin_row
+    admin_row = row_of(open_home(client, None, tab="steps"), only2)
+    assert "is-elsewhere" not in admin_row and f">{label(FIRST_WORK)} 0/1 · 1장 미완료</a>" in admin_row
 
 
 # --------------------------------------------------------------------------- #
@@ -156,25 +156,25 @@ def test_my_steps_screen_draws_no_finish_for_other_factory_orders_and_puts_them_
 # --------------------------------------------------------------------------- #
 def test_part_that_uses_cards_shows_left_sheets_and_links_to_the_board(client, cohort):
     order = make_order(3)
-    kim = make_user("김재단", part="cut")
-    put_mark(order, 0, "cut", "DONE", kim)
+    kim = make_user("김재단", part=FIRST_WORK)
+    put_mark(order, 0, FIRST_WORK, "DONE", kim)
     bare = make_order(0)  # 대조군 — 도면 칸을 안 쓴 주문(도면 0장 — 도면이 있으면 [끝] 자리가 막힌다, 사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
     login(client, make_user("박반장", lead=True))
     refused = check_step(client, order.id, "cut", True)
     assert refused.status_code == 409 and code(refused) == "PART_USES_CARDS"
     why = refused.get_json()["error"]
-    page = _page(client, STEPS)
+    page = open_home(client, None, tab="steps")
     href = f"/erp/production/home?tab=parts&amp;part=cut&amp;order={order.id}"
-    row = _row(page, order.id)
+    row = row_of(page, order)
     assert "data-foms-home-step-done" not in row and "data-foms-sheet-parts" not in row
     assert f'<a class="fph-qr__hold is-cards" href="{href}" data-foms-step-cards title="{why}">재단 1/3 · 2장 미완료</a>' in row
-    assert f'data-foms-home-step-done data-order-id="{bare.id}"' in _row(page, bare.id)
-    pane = _pane(_page(client, STEPS + f"&order={order.id}"), order.id)
+    assert f'data-foms-home-step-done data-order-id="{bare.id}"' in row_of(page, bare)
+    pane = _pane(open_home(client, None, tab="steps", order=order), order.id)
     assert f'<a class="fph-sp__hold is-cards" href="{href}" data-foms-step-cards><b>재단 1/3 · 2장 미완료</b><span>{why}</span></a>' in pane
     board = _page(client, href.replace("&amp;", "&"))  # 누른 곳 = 그 주문 도면 판(카드가 선 날 장)
     assert board.count(f'data-pp-card data-order-id="{order.id}"') == 3
-    phone = _page(client, STEPS, {"foms_ptr": "coarse", "foms_vw": "narrow"})
-    assert f'href="{href}" data-foms-step-cards' in _row(phone, order.id)  # 판이 없는 화면(폰 · 세로)도 같은 칸
+    phone = open_home(client, None, tab="steps", device={"foms_ptr": "coarse", "foms_vw": "narrow"})
+    assert f'href="{href}" data-foms-step-cards' in row_of(phone, order)  # 판이 없는 화면(폰 · 세로)도 같은 칸
 
 
 def test_my_steps_query_count_is_unchanged_by_the_new_blocks(client, cohort):
@@ -182,13 +182,13 @@ def test_my_steps_query_count_is_unchanged_by_the_new_blocks(client, cohort):
     login(client, factory_user("박반장", lead=True))
     set_cookies(client, TABLET)
     order = make_order(3)
-    put_mark(order, 0, "cut", "DONE", make_user("김재단", part="cut"))
+    put_mark(order, 0, FIRST_WORK, "DONE", make_user("김재단", part=FIRST_WORK))
     client.get(STEPS)
     small = _count_queries(lambda: client.get(STEPS))[1]
     for _ in range(3):
         mixed_order(2, f2=(0, 1))
         extra = make_order(3)
-        put_mark(extra, 1, "cut", "NEED", make_user("이시영", part="cut"))
+        put_mark(extra, 1, FIRST_WORK, "NEED", make_user("이시영", part=FIRST_WORK))
     resp, big = _count_queries(lambda: client.get(STEPS))
     assert big == small and resp.get_data(as_text=True).count("data-foms-step-cards") >= 4, (small, big)
 
@@ -207,9 +207,9 @@ def test_sync_carries_each_orders_block_in_the_same_single_read(client):
         if seed is done:
             order.erp_stage_code = "CONSTRUCTION"
         db_session.commit()
-    kim = make_user("김재단", part="cut")
-    put_mark(free, 0, "cut", "NEED", kim)
-    put_mark(free, 1, "cut", "NEED", kim)  # 바뀐 표시 줄이 둘인 주문도 막힘은 한 번
+    kim = make_user("김재단", part=FIRST_WORK)
+    put_mark(free, 0, FIRST_WORK, "NEED", kim)
+    put_mark(free, 1, FIRST_WORK, "NEED", kim)  # 바뀐 표시 줄이 둘인 주문도 막힘은 한 번
     login(client, kim)
     data = _synced(client, free.id, held.id, whole.id, part.id, done.id)["data"]
     blocks = data["blocks"]
@@ -223,10 +223,10 @@ def test_sync_carries_each_orders_block_in_the_same_single_read(client):
 
 def _hold_flow(client, tmp_path):
     order = make_order(2)
-    kim = make_user("김재단", part="cut")
+    kim = make_user("김재단", part=FIRST_WORK)
     login(client, kim)
     page = tmp_path / "kim.html"
-    page.write_text(_page(client, PART_NONE), encoding="utf-8")
+    page.write_text(open_home(client, None, tab="parts", day="none"), encoding="utf-8")
     boss = make_user("박반장", lead=True)  # 보류 API 는 반장 · 관리자만(2026-11-29 답 54)
     login(client, boss)
     held = client.post(f"/api/orders/{order.id}/production/hold", json={"active": True, "reason": "자재 기다림"})
@@ -248,7 +248,7 @@ def test_js_sync_redraws_the_orders_cards_as_held_and_back(client, cohort, tmp_p
                        "steps": [{"do": "sync"}, {"do": "card", "key": order.keys[0]}, {"do": "card", "key": order.keys[1]},
                                  {"do": "sync"}, {"do": "card", "key": order.keys[0]}]})
     for card in (res["out"][1]["card"], res["out"][2]["card"]):
-        assert card["act"] == [{"tag": "button", "cls": "fph-wi pp-act pp-st-hold", "act": None, "text": "보류 · 자재 기다림", "kids": []}]
+        assert card["act"] == [{"tag": "button", "cls": "fph-wi pp-act pp-st-hold", "act": None, "text": HELD_TEXT, "kids": []}]
     assert res["out"][1]["counts"]["unseen"] == ["0"]  # 막힌 안 본 장은 [남은 n장 모두 기본]에서 빠진다(판이 그릴 때와 같다)
     back = res["out"][4]["card"]["act"][0]  # 보류가 풀리면 단추가 돌아온다
     assert [k["act"] for k in back["kids"]] == ["basic", "take"]
@@ -259,15 +259,15 @@ def test_js_sync_skips_a_card_in_the_confirm_window_and_draws_it_on_the_next_syn
     """30초 받아 오기의 막힘 칸도 표시 줄처럼 확인 창 · 저장 중 카드는 건너뛴다(누르는 칸이 바뀌지 않게) — 저장이 끝난 뒤 다음 받아 오기에서
     막힘 칸. 같은 판의 다른 카드는 바로 막힘 칸."""
     order = make_order(2)
-    kim = make_user("김재단", part="cut")
+    kim = make_user("김재단", part=FIRST_WORK)
     login(client, kim)
     page = tmp_path / "kim.html"
-    page.write_text(_page(client, PART_NONE), encoding="utf-8")
-    took = mark(client, order, 0, "cut", "take", "none")  # 확인 창에서 누를 [작업 시작]의 진짜 답(보류 전에 저장됨)
+    page.write_text(open_home(client, None, tab="parts", day="none"), encoding="utf-8")
+    took = mark(client, order, 0, FIRST_WORK, "take", "none")  # 확인 창에서 누를 [작업 시작]의 진짜 답(보류 전에 저장됨)
     assert took.status_code == 200
     patch_sd(order.id, hold={"active": True, "reason": "자재 기다림"})  # 그사이 사무실이 보류
     held = _synced(client, order.id)
-    hold_chip = {"tag": "button", "cls": "fph-wi pp-act pp-st-hold", "act": None, "text": "보류 · 자재 기다림", "kids": []}
+    hold_chip = {"tag": "button", "cls": "fph-wi pp-act pp-st-hold", "act": None, "text": HELD_TEXT, "kids": []}
     res = _node(page, {"sync": True, "posts": [took.get_json()], "gets": [held, held],
                        "steps": [{"do": "card", "key": order.keys[0]}, {"do": "click", "key": order.keys[0], "act": "take"},
                                  {"do": "sync"}, {"do": "card", "key": order.keys[0]}, {"do": "card", "key": order.keys[1]},
@@ -277,7 +277,8 @@ def test_js_sync_skips_a_card_in_the_confirm_window_and_draws_it_on_the_next_syn
     assert out[4]["card"]["act"] == [hold_chip]  # 같은 주문 다른 카드는 바로
     assert out[5]["sent"] == 1 and out[5]["modal"]["hidden"]
     after = out[7]["card"]["act"][0]  # 저장이 끝난 뒤 다음 받아 오기 = 막힘 칸(내 작업 한 층 — 시작 취소는 보류에도 된다)
-    assert after["cls"] == "pp-two is-mine" and [k["text"] for k in after["kids"]] == ["재단 시작 취소", "보류 · 자재 기다림"]
+    assert after["cls"] == "pp-two is-mine" and [k["text"] for k in after["kids"]] == [
+        work_words.start_cancel(FIRST_WORK), HELD_TEXT]
 
 
 def test_js_refusal_redraws_every_card_of_that_order_at_once(client, cohort, tmp_path):
@@ -307,13 +308,13 @@ def test_head_line_receive_time_follows_every_sync():
 # C09 — 제작 완료 뒤 그 주문 카드
 # --------------------------------------------------------------------------- #
 def test_js_complete_from_the_last_inspect_card_drops_undo_for_that_order(client, cohort, tmp_path):
-    order = make_order(2, steps_done=("cut", "edge", "assemble"))
-    kang = make_user("강검수", part="inspect")
+    order = make_order(2, steps_done=(FIRST_WORK, LOOK, NEXT_WORK))
+    kang = make_user("강검수", part=LAST_WORK)
     login(client, kang)
     for j in (0, 1):
         assert mark(client, order, j, "inspect", "take", "none").status_code == 200
     assert mark(client, order, 0, "inspect", "done", "need").status_code == 200
-    html = _page(client, HOME_MINE)  # 도면 2(내 작업) · 도면 1(오늘 끝낸 것) = '내 공정' 탭(2026-11-28 흐름)
+    html = open_home(client, None, tab="mine")  # 도면 2(내 작업) · 도면 1(오늘 끝낸 것) = '내 공정' 탭(2026-11-28 흐름)
     cfg = json.loads(unescape(re.search(r'data-foms-parts-config="([^"]+)"', html).group(1)))
     assert cfg["done_block"] == {"kind": "done", "text": "제작 완료", "why": DONE_WHY, "code": "NOT_IN_PRODUCTION"}
     page = tmp_path / "kang.html"

@@ -20,21 +20,18 @@ import pytest
 
 from foms.services.common import erp_navigation_contract as enc
 from foms.services.datetime_kst import get_today_kst
-from tests.domains.test_production_parts_screen import _files, _get, _login, _order, _seed_day, _user
+from tests.support import production_words_work as work_words
+from tests.support.production_find import day_button
+from tests.support.production_open_home import HOME, PC, cohort, get_home, open_home  # noqa: F401
+from tests.support.production_orders import plain_order, put_mark, worker
+from tests.support.production_roles import FIRST_WORK, LOOK, NEXT_WORK, label
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 JS_DIR = ROOT / "static/js/production"
 DAYS_JS = JS_DIR / "foms-production-home-days.js"
 HOME_JS = JS_DIR / "foms-production-home.js"
 SHELL_JS = ROOT / "static/js/runtime/erp-shell.js"
 OFFLINE = "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."
-
-
-@pytest.fixture
-def cohort(monkeypatch):
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
 
 
 def _day(offset: int) -> str:
@@ -45,32 +42,39 @@ def _pane_keys(html: str) -> list[str]:
     return re.findall(r'data-foms-home-daypane="([^"]+)"', html)
 
 
-def _seed_two_days(me, park) -> None:
+def _seed_two_days(me, park) -> str:
     """내일 = 처음 여는 장(한빛 3장 · 늘봄 2장, 띠의 날 줄은 내일부터 — 사장님 2026-11-25) + 모레(모레집 4장) — 모레 카드는
     첫 응답에 없어야 한다.
-    (모레집 줄 자체는 오늘 장 아래 '미리 보기'에 설 수 있다 — 카드 열쇠 ``om/`` 로 가른다.)"""
-    _seed_day(me, park)
-    _order("모레집", _files("om", 4), day=2)
+    (모레집 줄 자체는 오늘 장 아래 '미리 보기'에 설 수 있다 — 그래서 카드 열쇠로 가르며, 모레집 도면 열쇠의 앞부분을 돌려준다.)
+    내일 장의 표시는 김재단 맡음 1 · 박재단 맡음 1 · 김재단 끝 1 · 박재단 기본 1 · 안 봄 1, 여기에 도면 기다림 주문 하나."""
+    a = plain_order(3, day=1, started=False, name="한빛")
+    b = plain_order(2, day=1, started=False, name="늘봄")
+    plain_order(0, day=1, stage="DRAWING", name="오하람")
+    put_mark(a, 0, FIRST_WORK, "NEED", me)
+    put_mark(a, 1, FIRST_WORK, "NEED", park)
+    put_mark(a, 2, FIRST_WORK, "DONE", me)
+    put_mark(b, 0, FIRST_WORK, "BASIC", park)
+    later = plain_order(4, day=2, started=False, name="모레집")
+    return later.keys[0].split("/")[0]
 
 
 # --------------------------------------------------------------------------- #
 # ② 고른 날만 — 파트 계정 · 관리자 '도면 카드' · 읽기 전용
 # --------------------------------------------------------------------------- #
-def test_part_account_first_response_has_only_chosen_day_and_day_fragment_brings_another(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
-    _seed_two_days(me, park)
-    _login(client, me)
-    html = _get(client, HOME + "?tab=parts")  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
+def test_part_account_first_response_has_only_chosen_day_and_day_fragment_brings_another(client, cohort):  # noqa: F811
+    me, park = worker(FIRST_WORK, name="김재단"), worker(FIRST_WORK, name="박재단")
+    later = _seed_two_days(me, park)
+    html = open_home(client, me)  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     assert _pane_keys(html) == [_day(1)]
     assert html.count('data-pp-pane="') == 1 and html.count("data-pp-card ") == 4  # 5장 중 내가 담은 1장은 '내 공정' 탭(2026-11-28 흐름)
-    assert 'data-key="om/' not in html  # 다른 날 카드 0(미리 보기 줄은 카드가 아니다)
+    assert f'data-key="{later}/' not in html  # 다른 날 카드 0(미리 보기 줄은 카드가 아니다)
     assert html.count('data-foms-home-daybtn="') == 15  # 띠 단추 · 숫자는 그대로 다 있다
-    later_btn = re.search(rf'data-foms-home-daybtn="{_day(2)}".*?</a>', html, re.S).group(0)
+    later_btn = day_button(html, _day(2))
     assert "<b>1</b><small> / 1</small>" in later_btn  # 띠 숫자는 모든 날을 센다
     # 겉틀(확인 창 · 크게 보기 · 설정)은 화면에 한 번 — 조각에는 없다
     assert html.count('id="foms-part-confirm-modal"') == 1 and html.count("data-pp-viewer") == 1
 
-    resp = client.get(HOME + f"?tab=parts&day={_day(2)}&view=day")
+    resp = get_home(client, None, day=_day(2), view="day")
     frag = resp.get_data(as_text=True)
     assert resp.status_code == 200 and resp.headers["X-FOMS-HOME-DAY"] == _day(2)
     assert _pane_keys(frag) == [_day(2)] and frag.count("data-pp-card ") == 4 and "모레집" in frag
@@ -79,44 +83,41 @@ def test_part_account_first_response_has_only_chosen_day_and_day_fragment_brings
     assert 'class="fph-pane__now"' not in frag  # 도면 카드 화면 = 판만(파트 계정 날짜 탭은 2026-11-29부터 반장과 같은 줄 목록)
 
 
-def test_admin_parts_tab_and_readonly_day_fragment(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
-    _seed_two_days(me, park)
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    html = _get(client, HOME + "?tab=parts&part=assemble")
-    assert _pane_keys(html) == [_day(1)] and 'data-key="om/' not in html
+def test_admin_parts_tab_and_readonly_day_fragment(client, cohort):  # noqa: F811
+    me, park = worker(FIRST_WORK, name="김재단"), worker(FIRST_WORK, name="박재단")
+    later = _seed_two_days(me, park)
+    html = open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), part=NEXT_WORK)
+    assert _pane_keys(html) == [_day(1)] and f'data-key="{later}/' not in html
     # '도면 카드' 탭의 날 링크는 탭 · 파트를 싣는다(조각 주소도 같은 링크에서 나온다)
     link = re.search(rf'<a [^>]*data-foms-home-daybtn="{_day(2)}"[^>]*>', html).group(0)
-    assert f'href="{HOME}?tab=parts&amp;part=assemble&amp;day={_day(2)}"' in link
-    frag = _get(client, HOME + f"?tab=parts&part=assemble&day={_day(2)}&view=day")
+    assert f'href="{HOME}?tab=parts&amp;part={NEXT_WORK}&amp;day={_day(2)}"' in link
+    frag = open_home(client, None, part=NEXT_WORK, day=_day(2), view="day")
     assert _pane_keys(frag) == [_day(2)] and frag.count("data-pp-card ") == 4
-    assert 'class="fph-pane__now"' not in frag and 'data-pp-act="take">조립 시작<' in frag  # '도면 카드' 탭 = 판만, 고른 파트(엣지는 보기만이라 조립으로 — 2026-12-10)
-    assert re.search(r'class="pp-part is-on"[^>]*part=assemble&amp;day=' + _day(2), frag)
+    assert 'class="fph-pane__now"' not in frag and f'data-pp-act="take">{work_words.start(NEXT_WORK)}<' in frag  # '도면 카드' 탭 = 판만, 고른 파트(엣지는 보기만이라 조립으로 — 2026-12-10)
+    assert re.search(rf'class="pp-part is-on"[^>]*part={NEXT_WORK}&amp;day=' + _day(2), frag)
 
-    _login(client, _user("상담", team="CS"))  # 읽기 전용 — 조각에도 쓰기 단추가 없다
-    frag = _get(client, HOME + f"?tab=parts&part=cut&day={_day(2)}&view=day")
+    office = worker(None, name="상담", team="CS")  # 읽기 전용 — 조각에도 쓰기 단추가 없다
+    frag = open_home(client, office, part=FIRST_WORK, day=_day(2), view="day")
     assert frag.count("data-pp-card ") == 4 and 'data-pp-act="' not in frag
 
 
-def test_plain_account_and_mouse_pc_get_day_fragment_without_board(client, cohort):
+def test_plain_account_and_mouse_pc_get_day_fragment_without_board(client, cohort):  # noqa: F811
     """대조군: 파트 없는 계정 · 마우스 PC 는 판 없이 그 날 줄만(조각 길은 같다)."""
-    _order("내일집", _files("ot", 1))
-    _order("모레집", [], stage="DRAWING", day=2)  # 도면 기다림 — 미리 보기에 안 서고 그 날 장에만
-    _login(client, _user("생산"), ptr="fine")
-    html = _get(client, HOME)
+    plain_order(1, day=1, started=False, name="내일집")
+    plain_order(0, day=2, stage="DRAWING", name="모레집")  # 도면 기다림 — 미리 보기에 안 서고 그 날 장에만
+    html = open_home(client, worker(None, name="생산"), tab=None, device=PC)
     assert _pane_keys(html) == [_day(1)] and "모레집" not in html and "data-pp-card" not in html
-    frag = _get(client, HOME + f"?day={_day(2)}&view=day")
+    frag = open_home(client, None, tab=None, day=_day(2), view="day", device=PC)
     assert "모레집" in frag and "data-pp-card" not in frag and "내일집" not in frag
 
 
 # --------------------------------------------------------------------------- #
 # ③ 셸 조각 — 서버
 # --------------------------------------------------------------------------- #
-def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):  # noqa: F811
+    me, park = worker(FIRST_WORK, name="김재단"), worker(FIRST_WORK, name="박재단")
     _seed_two_days(me, park)
-    _login(client, me)
-    resp = client.get(HOME + "?tab=parts&view=fragment", headers={enc.ERP_SHELL_REQUEST_HEADER: "1"})
+    resp = get_home(client, me, view="fragment", shell=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200 and resp.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) == "1"
     assert "<!DOCTYPE" not in body and "<body" not in body and "data-foms-prod-home" in body
@@ -126,10 +127,10 @@ def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):
     assert _pane_keys(body) == [_day(1)]
     assert body.index("foms-production-home-days.js?v=") < body.index("data-foms-prod-home")  # 조각 맨 앞(먼저 묶임)
     # 전체 페이지: 날 고르기 JS 는 머리에 — 공용 defer 스크립트(셸 · 메뉴 …)보다 먼저 돈다(죽은 누름 구간 줄이기)
-    page = _get(client, HOME)
+    page = open_home(client, None, tab=None)
     assert page.index("foms-production-home-days.js?v=") < page.index("</head>") < page.index("js/runtime/erp-shell.js?v=")
     # 대조군: 셸 머리글이 없으면 온전한 페이지(view=fragment 만으로는 조각이 아니다)
-    full = client.get(HOME + "?view=fragment")
+    full = get_home(client, None, tab=None, view="fragment")
     assert full.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) != "1" and "<!DOCTYPE" in full.get_data(as_text=True)
 
 
@@ -304,15 +305,14 @@ def test_home_urls_are_built_in_one_place():
     assert "'?day='" not in HOME_JS.read_text(encoding="utf-8")
 
 
-def test_home_href_rules(client, cohort):
-    _order("내일집", _files("ot", 1))
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    html = _get(client, HOME + f"?tab=parts&part=edge&day={_day(1)}")
+def test_home_href_rules(client, cohort):  # noqa: F811
+    plain_order(1, day=1, started=False, name="내일집")
+    html = open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), part=LOOK, day=_day(1))
     reload = re.search(r'<a [^>]*data-foms-home-reload[^>]*>', html).group(0)
-    assert f'href="{HOME}?tab=parts&amp;part=edge&amp;day={_day(1)}"' in reload
-    edge = re.search(r'<a class="pp-part[^"]*"[^>]*>엣지</a>', html).group(0)
-    assert f'href="{HOME}?tab=parts&amp;part=edge&amp;day={_day(1)}"' in edge
-    steps = _get(client, HOME + "?tab=steps")
+    assert f'href="{HOME}?tab=parts&amp;part={LOOK}&amp;day={_day(1)}"' in reload
+    look_button = re.search(rf'<a class="pp-part[^"]*"[^>]*>{label(LOOK)}</a>', html).group(0)
+    assert f'href="{HOME}?tab=parts&amp;part={LOOK}&amp;day={_day(1)}"' in look_button
+    steps = open_home(client, None, tab="steps")
     assert f'data-foms-home-reload data-foms-erp-no-shell="1" href="{HOME}?tab=steps"' in steps  # 날 · 파트 없음
 
 

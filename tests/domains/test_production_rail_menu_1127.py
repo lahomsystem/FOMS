@@ -7,7 +7,10 @@ from __future__ import annotations
 
 import re
 
-from tests.domains.test_production_multi_parts import _get, _tablet, _user, cohort  # noqa: F401
+from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_home_step_panel_seed import get_html as _get
+from tests.support.production_open_home import cohort  # noqa: F401 — 픽스처
+from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import login
 
 FIVE = ["도면", "생산", "출고", "AS", "시공", "완료"]
@@ -34,18 +37,23 @@ def _drawer_labels(html: str) -> list[str]:
     return re.findall(r'erp-mobile-menu-drawer__label">([^<]+)<', drawer)
 
 
+def _tablet(client, who) -> None:
+    login(client, who)
+    set_cookies(client, TABLET)
+
+
 def _phone(client, who) -> None:
     login(client, who)
     client.set_cookie("foms_scr", "844", domain="localhost")
 
 
 def test_생산팀_태블릿_레일은_여섯만_차례대로(client, cohort):  # noqa: F811
-    _tablet(client, _user("김재단"))
+    _tablet(client, worker(None, name="김재단"))
     assert _rail_titles(_get(client, "/erp/production/home")) == FIVE
 
 
 def test_빠진_화면에_들어가_있어도_레일은_여섯_강조_없음(client, cohort):  # noqa: F811
-    _tablet(client, _user("김재단"))
+    _tablet(client, worker(None, name="김재단"))
     html = _get(client, "/erp/dashboard")
     assert _rail_titles(html) == FIVE
     rail = html[html.index('<nav class="foms-tablet-rail"'):].split("</nav>", 1)[0]
@@ -58,22 +66,22 @@ def test_빠진_화면에_들어가_있어도_레일은_여섯_강조_없음(cli
 
 
 def test_빠진_화면도_주소로_열린다(client, cohort):  # noqa: F811
-    _tablet(client, _user("김재단"))
+    _tablet(client, worker(None, name="김재단"))
     for path in ("/erp/dashboard", "/erp/measurement", "/erp/history"):
         resp = client.get(path, follow_redirects=True)
         assert resp.status_code == 200, (path, resp.status_code)
 
 
 def test_다른_팀과_관리자_레일은_그대로(client, cohort):  # noqa: F811
-    for who, expected in ((_user("영업", team="SALES"), FULL),
-                          (_user("관리자", team="CS", role="ADMIN"), FULL_WITH_MONEY),
-                          (_user("협력", team="PRODUCTION", role="ADMIN"), FIVE_WITH_MONEY)):
+    for who, expected in ((worker(None, name="영업", team="SALES"), FULL),
+                          (worker(None, name="관리자", team="CS", role="ADMIN"), FULL_WITH_MONEY),
+                          (worker(None, name="협력", role="ADMIN"), FIVE_WITH_MONEY)):
         _tablet(client, who)
         assert _rail_titles(_get(client, "/erp/shipment")) == expected, who
 
 
 def test_폰_아래_메뉴와_더보기는_그대로(client, cohort):  # noqa: F811
-    _phone(client, _user("김재단"))
+    _phone(client, worker(None, name="김재단"))
     html = _get(client, "/erp/shipment")
     # 생산팀 폰은 태블릿과 같은 여섯 칸 — 대시보드 · 실측 · 이력이 빠진다(2026-12-20 보이는 메뉴 설계서 §4-2 가)
     assert _bottom_labels(html)[:4] == ["생산", "출고", "시공", "계산기"]

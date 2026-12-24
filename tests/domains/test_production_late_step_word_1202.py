@@ -11,10 +11,10 @@ import pytest
 
 from foms.services.production.late_rule import late_spot, production_late_view
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
-from tests.domains.test_production_home_tabs import _add_order
 from tests.domains.test_production_late_rule import MON, _d, _row
 from tests.domains.test_production_polish_days_1201 import _iso, _late, _login, _pane
 from tests.domains.test_production_polish_days_1201 import _row as _day_row
+from tests.support.production_orders import plain_order
 
 
 @pytest.mark.parametrize(("stage", "done", "word"), [
@@ -37,5 +37,5 @@ def test_control_not_started_held_and_finished_words_unchanged() -> None:
 def test_date_row_shows_stage_word(client) -> None:
     """태블릿 날짜 줄 단계 칸 아래 작은 글(PC 줄과 같은 값)."""
     _login(client, lead=True)
-    oid = _add_order("PRODUCTION", "재단가짜", 1, with_run=True).id  # 제작 시작 · 재단 전 = 재단 중
+    oid = plain_order(0, day=1, name="재단가짜").id  # 제작 시작 · 재단 전 = 재단 중
     assert _late(_day_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 재단&nbsp;단계"  # 끝 '재단 단계'는 붙임 빈칸(답 242 (다))

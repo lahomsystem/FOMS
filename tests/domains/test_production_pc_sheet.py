@@ -14,101 +14,66 @@ from __future__ import annotations
 
 import datetime
 import re
-import time
-from itertools import count
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst
-from foms.services.production.pc_view import EDIT_COOKIE
-from models import Order, ProductionPartMark, ProductionRun, User
-from tests.domains.test_production_home_query_count import _count_queries
+from models import ProductionPartMark
+from tests.support import production_words_work as work_words
+from tests.support.production_factory_seed import set_cookies
+from tests.support.production_find import row_of
+from tests.support.production_open_home import PC, TABLET, cohort, open_home  # noqa: F401
+from tests.support.production_orders import PlainOrder, lead, plain_order, put_mark, worker
+from tests.support.production_part_claim_seed import Person, fresh, login, make_user, patch_sd
+from tests.support.production_roles import FIRST_WORK, LOOK, NEXT_WORK, label, rest_after
+from tests.support.query_count import count_queries as _count_queries
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 API = "/api/production/part-sheet"
-PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
-TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 # 2026-11-24 00:16 UTC = KST 11/24 09:16 · 2026-11-23 23:10 UTC = KST 11/24 08:10
 T1 = datetime.datetime(2026, 11, 24, 0, 16)
 T0 = datetime.datetime(2026, 11, 23, 23, 10)
-_seq = count(1)
 
 
-@pytest.fixture
-def cohort(monkeypatch):
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
-def _user(name: str, *, role: str = "STAFF", team: str = "PRODUCTION", part: str | None = None, lead: bool | None = None) -> User:
-    """시험 계정 — 이름이 "반장"이면 반장으로 지정한다('승인 때 고친 것' 5 — 파트 없는 생산팀이 저절로 반장이 아니다)."""
-    lead = (name == "반장") if lead is None else lead
-    user = User(username=f"pcsh_{next(_seq)}", password=generate_password_hash("x"), role=role, team=team, name=name,
-                is_active=True, production_part=part, production_lead=lead or None)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
-def _partner() -> User:
+def _partner() -> Person:
     from models import PartnerOrg
 
     org = PartnerOrg(name="가짜협력")
     db_session.add(org)
     db_session.commit()
-    user = User(username=f"pcsh_{next(_seq)}", password=generate_password_hash("x"), role="PARTNER", team=None,
-                name="협력", is_active=True, partner_org_id=org.id)
-    db_session.add(user)
-    db_session.commit()
+    return make_user("협력", role="PARTNER", team=None, partner_org_id=org.id)
+
+
+def _login(client, user: Person, cookies: dict | None = PC) -> Person:
+    login(client, user)
+    set_cookies(client, cookies or {})
     return user
 
 
-def _login(client, user: User, cookies: dict | None = PC) -> User:
-    with client.session_transaction() as sess:
-        sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
-    for key in ("foms_ptr", "foms_vw", "foms_scr"):
-        client.delete_cookie(key, domain="localhost")
-    for key, value in (cookies or {}).items():
-        client.set_cookie(key, value, domain="localhost")
-    return user
+def _order(name: str, n: int, *, done=(), hold: str | None = None, run: bool = True) -> PlainOrder:
+    """시공일이 내일인 주문. ``done`` 공정 칸은 작업 시트에서 손으로 켠 것으로 둔다(켠 때 11/24 10:20).
 
-
-def _edit(client) -> None:
-    client.set_cookie(EDIT_COOKIE, str(int(time.time()) - 60), domain="localhost", path="/erp/production")
-
-
-def _order(name: str, n: int, *, done=(), hold: str | None = None, run: bool = True, off: int = 1) -> Order:
-    day = (get_today_kst() + datetime.timedelta(days=off)).isoformat()
-    steps = [{"key": k, "label": lb, "done": k in done, "at": "2026-11-24T01:20:00+00:00" if k in done else None,
-              "by_name": "박반장" if k in done else None, "via": "sheet" if k in done else None}
-             for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]
-    production: dict = {"steps": steps}
-    if hold:
-        production["hold"] = {"active": True, "reason": hold}
+    도면은 시트 신원이 없는 파일 도면이다(신원 없는 도면을 쓰는 길까지 함께 지나간다).
+    """
+    # 품목은 폭만 적는다 — 창의 품목 글이 "붙박이장 · W2400" 한 줄이 되게.
+    items = [{"product_name": "붙박이장", "spec_width": "2400"}]
     files = [{"key": f"orders/pcs/{name}_{j}.png", "filename": f"{name}-도면{j + 1}.png"} for j in range(n)]
-    sd = {"workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": name, "phone": "010-0000-0000"}},
-          "schedule": {"construction": {"date": day}}, "items": [{"product_name": "붙박이장", "spec_width": "2400"}],
-          "production": production, "drawing_current_files": files}
-    order = Order(received_date=day, customer_name=name, phone="010-0000-0000", address="가짜시", product="붙박이장",
-                  status="PRODUCTION", is_erp_order=True, erp_stage_code="PRODUCTION", erp_construction_date=day,
-                  structured_data=sd)
-    db_session.add(order)
-    db_session.flush()
-    if run:
-        db_session.add(ProductionRun(order_id=order.id, status="IN_PROGRESS", steps=[], defects=[], is_current=True,
-                                     started_at=T0))
-    db_session.commit()
+    made = plain_order(n, day=1, started=run, name=name, done=done, extra={"items": items, "drawing_current_files": files})
+    order = PlainOrder(made.id, tuple(f["key"] for f in files), name)
+    if done:
+        steps = fresh(order.id).structured_data["production"]["steps"]
+        patch_sd(order.id, steps=[dict(s, at="2026-11-24T01:20:00+00:00", via="sheet") if s["done"] else s
+                                  for s in steps])
+    if hold:
+        patch_sd(order.id, hold={"active": True, "reason": hold})
     return order
 
 
-def _mark(order: Order, j: int, part: str, state: str, who: User, *, handed: str | None = None) -> None:
+def _mark(order: PlainOrder, j: int, part: str, state: str, who: Person, *, handed: str | None = None) -> None:
     fin = state in ("DONE", "BASIC")
     db_session.add(ProductionPartMark(
-        order_id=order.id, drawing_key=f"orders/pcs/{order.customer_name}_{j}.png", part=part, state=state,
+        order_id=order.id, drawing_key=order.keys[j], part=part, state=state,
         picked_by_user_id=None if state == "BASIC" else who.id, picked_by_name=None if state == "BASIC" else who.name,
         picked_at=T0, done_by_user_id=who.id if fin else None, done_by_name=who.name if fin else None,
         done_at=T1 if fin else None, handed_from_name=handed, handed_at=T1 if handed else None,
@@ -116,16 +81,14 @@ def _mark(order: Order, j: int, part: str, state: str, who: User, *, handed: str
     db_session.commit()
 
 
-def _seed_five() -> tuple[Order, dict[str, int]]:
-    """도면 5장 재단: 완료 2(김재단) · 작업 필요 1(박재단, 박엣지에서 바뀜) · 안 봄 2. 사람은 id 로 돌려준다(요청 뒤 세션이 닫힌다)."""
-    people = {k: _user(v) for k, v in (("kim", "김재단"), ("park", "박재단"))}
+def _seed_five() -> PlainOrder:
+    """도면 5장 재단: 완료 2(김재단) · 작업 필요 1(박재단, 박엣지에서 바뀜) · 안 봄 2."""
+    kim, park = worker(None, name="김재단"), worker(None, name="박재단")
     order = _order("구슬기", 5)
     for j in (0, 1):
-        _mark(order, j, "cut", "DONE", people["kim"])
-    _mark(order, 2, "cut", "NEED", people["park"], handed="박엣지")
-    ids = {k: u.id for k, u in people.items()}
-    order_id = order.id
-    return db_session.get(Order, order_id), ids
+        _mark(order, j, FIRST_WORK, "DONE", kim)
+    _mark(order, 2, FIRST_WORK, "NEED", park, handed="박엣지")
+    return order
 
 
 def _get(client, order, part: str):
@@ -137,125 +100,120 @@ def _post(client, url: str, body: dict):
     return client.post(url, json=body)
 
 
-def _row(html: str, order_id: int) -> str:
-    return html.split(f'data-foms-home-dayrow="{order_id}"', 1)[1].split('<div class="fpc-r', 1)[0]
-
-
-def _day(order: Order) -> str:
-    return f"{HOME}?view=day&day={order.erp_construction_date}"
+def _page(client, order: PlainOrder, device: dict[str, str] = PC) -> str:
+    """이 주문의 시공일을 고른 첫 화면(로그인은 지금 그대로)."""
+    return open_home(client, None, tab=None, view="day", day=fresh(order.id).erp_construction_date, device=device)
 
 
 # --------------------------------------------------------------------------- #
 # 칸 — 누름 칸은 도면 있는 줄만, 모양 · 글은 그대로
 # --------------------------------------------------------------------------- #
-def test_칸은_도면이_있는_줄만_누름_칸이고_태블릿은_그대로(client, cohort) -> None:
-    order, _ = _seed_five()
+def test_칸은_도면이_있는_줄만_누름_칸이고_태블릿은_그대로(client, cohort) -> None:  # noqa: F811
+    order = _seed_five()
     bare = _order("빈도면", 0)
-    _login(client, _user("관리", role="ADMIN", team="CS"))
-    html = client.get(_day(order)).get_data(as_text=True)
-    row = _row(html, order.id)
+    _login(client, worker(None, name="관리", team="CS", role="ADMIN"))
+    html = _page(client, order)
+    row = row_of(html, order)
     assert row.count('role="button" aria-haspopup="dialog" data-foms-pc-sheet=') == 3  # 칸 셋 — 엣지는 보기만이라 칸이 없다(2026-12-10)
-    for key in ("cut", "assemble", "inspect"):
+    for key in (FIRST_WORK, *rest_after(FIRST_WORK)):
         assert f'data-foms-pc-sheet="{key}"' in row
-    assert 'data-foms-pc-sheet="edge"' not in row
+    assert f'data-foms-pc-sheet="{LOOK}"' not in row
     # 지금 글 그대로 — 마우스 글 · 칸 이름 · 칸 아래 이름(누름 칸 표지는 aria-label 뒤에만 붙는다)
     # 바뀐 때는 오늘이면 시각 · 어제면 "어제" · 그 전이면 날짜(part_holders.handed_text) — 준비물 시각이 고정(11/24)이라 셋 다 받는다
-    assert re.search(r'data-tip="재단 2/5 · 3장 미완료 · 박재단 작업 중 · 박엣지에서 바뀜(?: [0-9:]+| · 어제| · [0-9]+/[0-9]+)" tabindex="0" aria-label="[^"]+" role="button"', row)
-    assert ">재단 2/5</span>" in row
-    assert "data-foms-pc-sheet" not in _row(html, bare.id)  # 음성 대조 — 도면 0장 줄은 지금 그대로(창 없음)
-    _login(client, _user("태블릿"), TABLET)
-    tablet = client.get(_day(order)).get_data(as_text=True)
+    assert re.search(rf'data-tip="{label(FIRST_WORK)} 2/5 · 3장 미완료 · 박재단 {work_words.WORKING} · 박엣지에서 바뀜'
+                     r'(?: [0-9:]+| · 어제| · [0-9]+/[0-9]+)" tabindex="0" aria-label="[^"]+" role="button"', row)
+    assert f">{label(FIRST_WORK)} 2/5</span>" in row
+    assert "data-foms-pc-sheet" not in row_of(html, bare)  # 음성 대조 — 도면 0장 줄은 지금 그대로(창 없음)
+    _login(client, worker(None, name="태블릿"), TABLET)
+    tablet = _page(client, order, TABLET)
     assert "data-foms-pc-sheet" not in tablet and "foms-production-pc-sheet" not in tablet
 
 
 # --------------------------------------------------------------------------- #
 # 창 자료
 # --------------------------------------------------------------------------- #
-def test_창_자료는_도면_판_글_그대로와_시각(client, cohort) -> None:
-    order, _ = _seed_five()
-    _login(client, _user("관리", role="ADMIN", team="CS"))
-    body = _get(client, order, "cut").get_json()
+def test_창_자료는_도면_판_글_그대로와_시각(client, cohort) -> None:  # noqa: F811
+    order = _seed_five()
+    _login(client, worker(None, name="관리", team="CS", role="ADMIN"))
+    body = _get(client, order, FIRST_WORK).get_json()
     assert body["success"] is True and body["error"] is None
     d = body["data"]
-    assert (d["label"], d["total"], d["done_n"], d["customer_name"], d["order_id"]) == ("재단", 5, 2, "구슬기", order.id)
+    assert (d["label"], d["total"], d["done_n"], d["customer_name"], d["order_id"]) == (label(FIRST_WORK), 5, 2, "구슬기", order.id)
     assert d["can_write"] is True and d["all"] is False and d["hand_off"] is False
     assert d["has_run"] is True and d["start_note"] is None and isinstance(d["me"], int)
     assert d["notice"] == "도면 3장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요."  # 거절 글 그대로(승인 때 고친 것 2)
     rows = d["rows"]
     assert [r["label"] for r in rows] == [f"도면 {i}/5" for i in range(1, 6)]
-    assert [r["word"] for r in rows] == ["재단 완료", "재단 완료", "작업 중", "미정", "미정"]  # 옛 "재단 끝"(K4)
+    assert [r["word"] for r in rows] == [work_words.done(FIRST_WORK)] * 2 + [work_words.WORKING] + [work_words.NOBODY] * 2  # 옛 "재단 끝"(K4)
     assert [r["act"] for r in rows] == ["uncheck", "uncheck", "check", "check", "check"]
     # 줄 글 = 사람마다 "시작 …" · "완료 …"(옛 한 명짜리 줄 — 요약 칸에서 푼 목록, K6)
     assert rows[0]["lines"] == ["시작 김재단 · 11/24 08:10", "완료 김재단 · 11/24 09:16"]
     assert rows[2]["lines"] == ["시작 박재단 · 11/24 08:10"] and rows[2]["note"] is None
     assert rows[2]["handed"] == "박엣지에서 바뀜 11/24 09:16"  # 작업 시트 바뀐 기록 꼴(시각까지)
     assert rows[2]["seen"] == "need" and "seen_by" not in rows[2]  # [완료 처리] = check 한 요청 — 본 담당을 안 보낸다
-    assert rows[3]["lines"] == ["담당 미정"] and rows[3]["block"] is None and rows[3]["item"] == "붙박이장 · W2400"
+    assert rows[3]["lines"] == [work_words.NOBODY_OWNER] and rows[3]["block"] is None and rows[3]["item"] == "붙박이장 · W2400"
     assert rows[0]["thumb"].startswith("/erp/production/parts/thumb/") and rows[0]["image"] is True
-    assert d["sheets"] == 5 and d["parts"]["cut"]["uses_cards"] is True and d["keys"][0].endswith("_0.png")
+    assert d["sheets"] == 5 and d["parts"][FIRST_WORK]["uses_cards"] is True and d["keys"][0].endswith("_0.png")
     # 그 줄 공정 칸 = 첫 화면이 그린 칸과 바이트까지 같다(체크 뒤 그대로 바꿔 끼운다)
-    page = _row(client.get(_day(order)).get_data(as_text=True), order.id)
+    page = row_of(_page(client, order), order)
     assert d["cells_html"] in page and d["status_html"] in page and d["late"] in (None, "late", "tight")
     # 다른 파트 = "미정"(11-27), 담당 미정
-    asm = _get(client, order, "assemble").get_json()["data"]
+    asm = _get(client, order, NEXT_WORK).get_json()["data"]
     # 아무도 안 시작한 파트라도 도면 5장 주문 = [모두 완료 처리] 없음(사장님 2026-11-27 "도면 두 장 이상이면 막기") · 도면마다 [완료 처리]는 그대로
-    assert {r["word"] for r in asm["rows"]} == {"미정"} and asm["all"] is False and asm["notice"] is None
+    assert {r["word"] for r in asm["rows"]} == {work_words.NOBODY} and asm["all"] is False and asm["notice"] is None
     assert {r["act"] for r in asm["rows"]} == {"check"}
     # 엣지 = 보기만(2026-12-10) — 줄은 보이되 단추 · [모두 완료 처리] · 손 체크 해제가 없다
-    edge = _get(client, order, "edge").get_json()["data"]
-    assert {r["word"] for r in edge["rows"]} == {"미정"} and {r["act"] for r in edge["rows"]} == {None}
+    edge = _get(client, order, LOOK).get_json()["data"]
+    assert {r["word"] for r in edge["rows"]} == {work_words.NOBODY} and {r["act"] for r in edge["rows"]} == {None}
     assert edge["all"] is False and edge["hand_off"] is False
 
 
-def test_제작_회차_없는_주문은_창_머리_한_줄_태블릿과_같은_글(client, cohort) -> None:
+def test_제작_회차_없는_주문은_창_머리_한_줄_태블릿과_같은_글(client, cohort) -> None:  # noqa: F811
     oid = _order("노을빛", 2, run=False).id
-    me = _login(client, _user("반장"))
-    me_id = me.id
-    d = _get(client, oid, "cut").get_json()["data"]
-    assert d["has_run"] is False and d["start_note"] == "이 주문 첫 도면이라 제작 시작도 같이 돼요." and d["me"] == me_id
+    me = _login(client, lead(name="반장"))
+    d = _get(client, oid, FIRST_WORK).get_json()["data"]
+    assert d["has_run"] is False and d["start_note"] == work_words.FIRST_SHEET_STARTS and d["me"] == me.id
     modal = (ROOT / "static/js/production/foms-production-parts-modal.js").read_text(encoding="utf-8")
     assert "'" + d["start_note"] + "'" in modal  # 태블릿 도면 판 창의 지금 글과 하나(새 글 없음)
 
 
-def test_막힌_주문도_완료한_장의_체크_해제는_남고_되돌림_판정은_서버_2분(client, cohort) -> None:
+def test_막힌_주문도_완료한_장의_체크_해제는_남고_되돌림_판정은_서버_2분(client, cohort) -> None:  # noqa: F811
     """셋째 판 1 · 4: 보류 중에도 완료 취소는 되므로 [체크 해제]는 남는다. undo_releases = 보는 사람이 맡고 2분 안에 완료한 장만."""
-    boss, kim = _user("반장"), _user("김재단")
+    boss, kim = lead(name="반장"), worker(None, name="김재단")
     order = _order("한빛", 4, hold="자재 기다림")
-    oid, name = order.id, order.customer_name
-    ids = (boss.id, kim.id)
+    oid = order.id
     quick = T0 + datetime.timedelta(seconds=40)
 
-    def add(j: int, uid: int, uname: str, done_at: datetime.datetime) -> None:
-        db_session.add(ProductionPartMark(order_id=oid, drawing_key=f"orders/pcs/{name}_{j}.png", part="cut", state="DONE",
-                                          picked_by_user_id=uid, picked_by_name=uname, picked_at=T0, done_by_user_id=uid,
-                                          done_by_name=uname, done_at=done_at, updated_by_user_id=uid, updated_at=done_at))
-    add(0, ids[0], "반장", quick)  # 내가 맡고 40초 뒤 완료 = PC [체크] 흔적
-    add(1, ids[0], "반장", T1)  # 내가 맡고 66분 뒤 완료 = 진짜 맡았던 장
-    add(2, ids[1], "김재단", quick)  # 남이 맡고 완료
-    db_session.commit()
-    _login(client, db_session.get(User, ids[0]))
-    rows = _get(client, oid, "cut").get_json()["data"]["rows"]
+    def add(j: int, who: Person, done_at: datetime.datetime) -> None:
+        put_mark(order, j, FIRST_WORK, "DONE", who, picked_at=T0, done_at=done_at)
+
+    add(0, boss, quick)  # 내가 맡고 40초 뒤 완료 = PC [체크] 흔적
+    add(1, boss, T1)  # 내가 맡고 66분 뒤 완료 = 진짜 맡았던 장
+    add(2, kim, quick)  # 남이 맡고 완료
+    _login(client, boss)
+    rows = _get(client, oid, FIRST_WORK).get_json()["data"]["rows"]
     assert [r["act"] for r in rows] == ["uncheck", "uncheck", "uncheck", None]
     assert [r["undo_releases"] for r in rows] == [True, False, False, False]
 
 
-def test_손_체크_파트는_도면_판_손_체크_글과_통째_해제(client, cohort) -> None:
-    order = _order("황보민재", 3, done=("cut",))
-    _login(client, _user("반장"))
-    d = _get(client, order, "cut").get_json()["data"]
-    assert d["hand_off"] is True and d["all"] is False and d["hand"] == "재단 완료 · 박반장"
-    assert {(r["word"], r["note"], r["act"]) for r in d["rows"]} == {("재단 완료 · 박반장", "작업 시트에서 완료", None)}
+def test_손_체크_파트는_도면_판_손_체크_글과_통째_해제(client, cohort) -> None:  # noqa: F811
+    order = _order("황보민재", 3, done=(FIRST_WORK,))
+    _login(client, lead(name="반장"))
+    d = _get(client, order, FIRST_WORK).get_json()["data"]
+    assert d["hand_off"] is True and d["all"] is False and d["hand"] == work_words.done_by(FIRST_WORK, "박반장")
+    assert {(r["word"], r["note"], r["act"]) for r in d["rows"]} == {
+        (work_words.done_by(FIRST_WORK, "박반장"), "작업 시트에서 완료", None)}
     assert d["rows"][0]["lines"] == ["완료 박반장 · 11/24 10:20"] and d["can_write"] is True
 
 
-def test_막힘은_서버_글_그대로(client, cohort) -> None:
-    kim = _user("김재단")
+def test_막힘은_서버_글_그대로(client, cohort) -> None:  # noqa: F811
+    kim = worker(None, name="김재단")
     hold_id = _order("오세린", 2, hold="자재 기다림").id
     order = _order("윤서아", 2)
     for j in (0, 1):
-        _mark(order, j, "cut", "DONE", kim)
+        _mark(order, j, FIRST_WORK, "DONE", kim)
     oid = order.id
-    _login(client, _user("관리", role="ADMIN", team="CS"))
+    _login(client, worker(None, name="관리", team="CS", role="ADMIN"))
     held = _get(client, hold_id, "cut").get_json()["data"]
     assert {(r["block"] or {}).get("text") for r in held["rows"]} == {"보류 · 자재 기다림"}
     assert {r["act"] for r in held["rows"]} == {None}  # 막힌 미완료 장 = 단추 없음(서버가 늘 409, 셋째 판 1)
@@ -268,32 +226,33 @@ def test_막힘은_서버_글_그대로(client, cohort) -> None:
 @pytest.mark.parametrize("who,status,write", [("admin", 200, True), ("boss", 200, True), ("part", 200, False),
                                               ("plain", 200, False), ("cs", 200, False), ("noteam", 200, False),
                                               ("otherteam", 403, False), ("partner", 403, False)])
-def test_권한_보기는_생산_화면_보는_직원_쓰기는_관리자_반장(client, cohort, who, status, write) -> None:
-    order, _ = _seed_five()
+def test_권한_보기는_생산_화면_보는_직원_쓰기는_관리자_반장(client, cohort, who, status, write) -> None:  # noqa: F811
+    order = _seed_five()
     # plain = 파트도 반장도 아닌 생산팀(보기만) — 반장 따로 지정 뒤 단추 없음(공정 칸 잠금 steps_lock 과 같은 한 규칙)
-    user = {"admin": lambda: _user("관리", role="ADMIN", team="CS"), "boss": lambda: _user("반장"),
-            "plain": lambda: _user("생산보기"),
-            "part": lambda: _user("재단", part="cut"), "cs": lambda: _user("상담", team="CS"),
+    user = {"admin": lambda: worker(None, name="관리", team="CS", role="ADMIN"), "boss": lambda: lead(name="반장"),
+            "plain": lambda: worker(None, name="생산보기"),
+            "part": lambda: worker(FIRST_WORK, name="재단"), "cs": lambda: worker(None, name="상담", team="CS"),
             # 팀 없는 직원 = 보기만(설계서 옛 생산 보드 없애기 §4, 2026-11-27) · 목록 밖 팀 글자 = 못 봄
-            "noteam": lambda: _user("팀없음", team=None), "otherteam": lambda: _user("다른팀", team="WAREHOUSE"),
+            "noteam": lambda: worker(None, name="팀없음", team=None),
+            "otherteam": lambda: worker(None, name="다른팀", team="WAREHOUSE"),
             "partner": lambda: _partner()}[who]()
     _login(client, user)
-    resp = _get(client, order, "cut")
+    resp = _get(client, order, FIRST_WORK)
     assert resp.status_code == status, resp.get_json()
     if status == 200:
         assert resp.get_json()["data"]["can_write"] is write
 
 
-def test_창_단추_권한은_쓰기_길과_한_규칙_보기만_생산팀은_둘_다_막힘(client, cohort) -> None:
+def test_창_단추_권한은_쓰기_길과_한_규칙_보기만_생산팀은_둘_다_막힘(client, cohort) -> None:  # noqa: F811
     """can_write(단추) = 공정 칸 손 체크([모두 체크] · 통째 해제) = 도면마다 [체크] — 반장 · 관리자만(반장 따로 지정 뒤)."""
-    oid = _order("가온", 1).id  # 도면 1장(여러 장은 공정 칸 켜기가 막힌다 — 사장님 2026-11-27)
-    key = "orders/pcs/가온_0.png"
-    _login(client, _user("생산보기"))
+    order = _order("가온", 1)  # 도면 1장(여러 장은 공정 칸 켜기가 막힌다 — 사장님 2026-11-27)
+    oid, key = order.id, order.keys[0]
+    _login(client, worker(None, name="생산보기"))
     assert _get(client, oid, "cut").get_json()["data"]["can_write"] is False
     assert _post(client, f"/api/orders/{oid}/production/steps", {"key": "cut", "done": True}).status_code == 403
     assert _post(client, "/api/production/part-marks", {"order_id": oid, "drawing_key": key, "part": "cut", "action": "take",
                                                        "seen": "none"}).status_code == 403
-    _login(client, _user("반장"))  # 대조군 — 반장은 단추가 있고 두 길 모두 된다
+    _login(client, lead(name="반장"))  # 대조군 — 반장은 단추가 있고 두 길 모두 된다
     assert _get(client, oid, "cut").get_json()["data"]["can_write"] is True
     assert _post(client, "/api/production/part-marks", {"order_id": oid, "drawing_key": key, "part": "cut", "action": "take",
                                                        "seen": "none"}).status_code == 200
@@ -304,10 +263,11 @@ def test_창_단추_권한은_쓰기_길과_한_규칙_보기만_생산팀은_�
     assert edge.status_code == 403 and edge.get_json()["data"]["code"] == "STEP_VIEW_ONLY"
 
 
-def test_질의가_틀리면_400_없는_주문_404_쿼리_셋(client, cohort) -> None:
-    order, _ = _seed_five()
-    _login(client, _user("관리", role="ADMIN", team="CS"))
-    for qs in ("order_id=abc&part=cut", f"order_id={order.id}&part=paint", f"order_id={order.id}", "part=cut"):
+def test_질의가_틀리면_400_없는_주문_404_쿼리_셋(client, cohort) -> None:  # noqa: F811
+    order = _seed_five()
+    _login(client, worker(None, name="관리", team="CS", role="ADMIN"))
+    for qs in ("order_id=abc&part=cut", f"order_id={order.id}&part=paint", f"order_id={order.id}",
+               "part=cut"):
         assert client.get(f"{API}?{qs}").status_code == 400, qs
     assert client.get(f"{API}?order_id=999999&part=cut").status_code == 404
     assert _get(client, order, "cut").status_code == 200  # warmup
@@ -320,11 +280,11 @@ def test_질의가_틀리면_400_없는_주문_404_쿼리_셋(client, cohort) ->
 # --------------------------------------------------------------------------- #
 
 
-def test_완료_처리_한_요청_뒤_칸이_3_5_그리고_완료_취소(client, cohort) -> None:
-    order, _ = _seed_five()
-    oid, name = order.id, order.customer_name
-    _login(client, _user("관리", role="ADMIN", team="CS"))
-    key, held = f"orders/pcs/{name}_3.png", f"orders/pcs/{name}_2.png"
+def test_완료_처리_한_요청_뒤_칸이_3_5_그리고_완료_취소(client, cohort) -> None:  # noqa: F811
+    order = _seed_five()
+    oid = order.id
+    _login(client, worker(None, name="관리", team="CS", role="ADMIN"))
+    key, held = order.keys[3], order.keys[2]
 
     def mark(drawing_key: str, action: str, seen: str, **extra) -> dict:
         resp = _post(client, "/api/production/part-marks", {"order_id": oid, "drawing_key": drawing_key, "part": "cut",
@@ -348,11 +308,11 @@ def test_완료_처리_한_요청_뒤_칸이_3_5_그리고_완료_취소(client,
     assert d["rows"][2]["word"] == "재단 완료" and ">재단 3/5</span>" in d["cells_html"]
 
 
-def test_모두_체크는_공정_칸_길_그대로이고_칸이_채워진다(client, cohort) -> None:
+def test_모두_체크는_공정_칸_길_그대로이고_칸이_채워진다(client, cohort) -> None:  # noqa: F811
     """2026-11-27 사장님 "도면이 주, 작업 시트는 보기": 도면이 있는 주문은 창에 [모두 완료 처리]가 없고 공정 칸 켜기도 409(옛 단언 — [모두 완료
     처리] 참 · 켜기 200 · 칸 둘 채움 — 를 막힘 단언으로). 손으로 켜 둔 옛 칸(재단)은 창 머리 [모두 완료 취소](끄기) 길이 그대로 남는다."""
     oid = _order("제갈하늘", 1, done=("cut",)).id
-    _login(client, _user("반장"))
+    _login(client, lead(name="반장"))
     before = _get(client, oid, "assemble").get_json()["data"]
     assert before["all"] is False and 'class="fpc-s is-done"' in before["cells_html"]  # 재단은 이미 칸 체크(손)
     resp = _post(client, f"/api/orders/{oid}/production/steps", {"key": "assemble", "done": True})

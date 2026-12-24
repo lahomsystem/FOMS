@@ -25,6 +25,8 @@ VIEW_ONLY: tuple[str, ...] = tuple(VIEW_ONLY_PARTS)
 #: 딸린 특별 규칙이 가장 적다(지금은 조립). 그런 공정이 하나도 안 남으면 첫 작업 공정을 쓴다.
 ANY_WORK: str = next(
     (part for part in WORK_PART_KEYS if part not in COLOR_LABEL_PARTS and part != LAST_WORK), FIRST_WORK)
+#: 보기만 하는 공정 하나. 그런 공정이 없어지면 작업 공정을 대신 준다 — 그래야 시험 파일이 열리고, 어긋난 시험만 하나씩 빨개진다.
+LOOK: str = next(iter(VIEW_ONLY), ANY_WORK)
 
 
 def label(part: str) -> str:

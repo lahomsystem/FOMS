@@ -19,7 +19,7 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parents[1]
 
 FILE_LIMIT = 289
-BORROW_LIMIT = 236
+BORROW_LIMIT = 218
 
 PREFIX = "test_production_"
 PIN_PREFIX = "test_production_pin_"

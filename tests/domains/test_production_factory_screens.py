@@ -15,8 +15,6 @@ from __future__ import annotations
 import datetime
 import re
 
-import pytest
-
 from tests.support.asset_urls import hashed_asset_ref
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
@@ -26,18 +24,19 @@ from foms.services.production_change_alerts import collect_production_change_ale
 from models import Order, OrderEvent, ProductionPartMark
 from tests.support.production_factory_seed import (
     HOME_NONE,
-    PART_NONE,
-    PC,
-    TABLET,
     chip_traces,
     factory_user,
     mixed_order,
     own_chip_css,
     put_mark,
-    set_cookies,
     set_factory_done,
 )
+from tests.support.production_open_home import PC, cohort, open_home  # noqa: F401 (cohort 는 다른 시험 파일도 가져다 쓴다)
+from tests.support.production_open_sheet import open_sheet
 from tests.support.production_part_claim_seed import BULK, fresh, login, mark, row
+from tests.support.production_roles import FIRST_WORK, LOOK, label
+from tests.support.production_words_complete import COMPLETE
+from tests.support.production_words_work import NOBODY_OWNER
 
 #: 공장 칩(사장님 2026-11-24 식별성 — 두 공장 모두 같은 칩, foms-factory-chip.css). 글은 그대로 "1공장" · "2공장".
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
@@ -47,13 +46,8 @@ CHIP_CSS = hashed_asset_ref("css/components/foms-factory-chip.css")
 MSG2 = "2공장에서 작업하는 도면이에요. [다시 받기]를 눌러 주세요."
 
 
-@pytest.fixture
-def cohort(monkeypatch):
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
 def _html(client, url: str = HOME_NONE) -> str:
+    """지금 로그인한 사람으로 주소를 그대로 연다. 다른 시험 파일이 가져다 쓴다."""
     res = client.get(url)
     assert res.status_code == 200
     return res.get_data(as_text=True)
@@ -129,14 +123,12 @@ def test_gate_function_reads_only_the_sheet_and_the_account():
 # --------------------------------------------------------------------------- #
 # 도면 판(§4-13 · §8-1)
 # --------------------------------------------------------------------------- #
-def test_board_puts_own_factory_first_and_other_factory_behind(client, cohort):
+def test_board_puts_own_factory_first_and_other_factory_behind(client, cohort):  # noqa: F811
     seed = mixed_order(5, f2=(3, 4))
-    edge2 = factory_user("최가은", factory=2, part="edge")
-    put_mark(seed, 3, "edge", "NEED", edge2)
-    edge1 = factory_user("박엣지", part="edge")
-    login(client, edge1)
-    set_cookies(client, TABLET)
-    html = _html(client, PART_NONE)
+    edge2 = factory_user("최가은", factory=2, part=LOOK)
+    put_mark(seed, 3, LOOK, "NEED", edge2)
+    edge1 = factory_user("박엣지", part=LOOK)
+    html = open_home(client, edge1, day="none")
     own = re.findall(r'data-pp-card data-order-id="%d" data-key="([^"]+)"' % seed.id, html)
     other = re.findall(r'data-pp-elsewhere data-order-id="%d" data-key="([^"]+)"' % seed.id, html)
     assert own == list(seed.keys[:3]) and other == list(seed.keys[3:])
@@ -150,30 +142,26 @@ def test_board_puts_own_factory_first_and_other_factory_behind(client, cohort):
     assert block.count('data-pp-why="2공장에서 작업하는 도면이에요."') == 2
 
 
-def test_second_factory_account_sees_the_reverse(client, cohort):
+def test_second_factory_account_sees_the_reverse(client, cohort):  # noqa: F811
     seed = mixed_order(5, f2=(3, 4))
-    edge2 = factory_user("최가은", factory=2, part="edge")
-    login(client, edge2)
-    set_cookies(client, TABLET)
-    html = _html(client, PART_NONE)
+    edge2 = factory_user("최가은", factory=2, part=LOOK)
+    html = open_home(client, edge2, day="none")
     own = re.findall(r'data-pp-card data-order-id="%d" data-key="([^"]+)"' % seed.id, html)
     assert own == list(seed.keys[3:]) and f'<h3 class="pp-otherg">{F1} 작업 3장 <span class="pp-fold__go" aria-hidden="true">›</span></h3></summary>' in html
     assert f'<span class="foms-prod-home__date"><b class="fph-fac-now">{F2}</b></span>' in html  # 위 줄 공장 표만(이름 붙는 제목 — 날짜 · 건수 글 뺌, 2026-11-26)
 
 
-def test_admin_gets_factory_picker_only_when_second_factory_exists(client, cohort):
+def test_admin_gets_factory_picker_only_when_second_factory_exists(client, cohort):  # noqa: F811
     admin = factory_user("정관리", role="ADMIN", team="CS")
-    login(client, admin)
-    set_cookies(client, TABLET)
     mixed_order(3, f2=())
-    html = _html(client, "/erp/production/home?tab=parts&part=cut&day=none")
+    html = open_home(client, admin, part=FIRST_WORK, day="none")
     assert 'aria-label="공장 고르기"' not in html and "pp-elsewhere" not in html and "factory=" not in html
     assert "foms-fac" not in html  # 2공장 장이 없으면 칩 · 칩 모양 파일 없음(바이트 그대로)
     seed = mixed_order(3, f2=(2,))
-    html = _html(client, "/erp/production/home?tab=parts&part=cut&day=none")
+    html = open_home(client, admin, part=FIRST_WORK, day="none")
     assert 'aria-label="공장 고르기"' in html and "factory=2" in html
     assert f'aria-current="page">{F1}</a>' in html and f'factory=2">{F2}</a>' in html  # 고르기 단추도 같은 칩
-    html2 = _html(client, "/erp/production/home?tab=parts&part=cut&day=none&factory=2")
+    html2 = open_home(client, admin, part=FIRST_WORK, day="none", factory=2)
     own = re.findall(r'data-pp-card data-order-id="%d" data-key="([^"]+)"' % seed.id, html2)
     assert own == [seed.keys[2]] and f'<h3 class="pp-otherg">{F1} 작업' in html2
 
@@ -200,54 +188,47 @@ def test_drawing_cell_two_lines_viewer_first_and_none_without_second_factory():
     assert drawing_cell({"drawing_current_files": [{"key": "k"}]}, 1) is None
 
 
-def test_lead_date_rows_group_other_factory_and_route_own_done(client, cohort):
+def test_lead_date_rows_group_other_factory_and_route_own_done(client, cohort):  # noqa: F811
     only2 = mixed_order(2, f2=(0, 1))
     done2 = mixed_order(3, f2=(2,))
     set_factory_done(done2.id, 2, [done2.keys[2]])
     boss1 = factory_user("박반장", lead=True)
     boss2 = factory_user("강반장", factory=2, lead=True)
-    login(client, boss1)
-    set_cookies(client, TABLET)
-    html = _html(client)
+    html = open_home(client, boss1, tab=None, day="none")
     head = html.index(f'<h3 class="fph-pane__g is-elsewhere">{F2} 작업 <small>1건</small></h3>')
     assert html.index(f'data-foms-home-dayrow="{only2.id}"') > head
     assert 'class="fph-dr is-w is-elsewhere"' in html  # 큰 글 '재단 미정'(담당 없음) = 미정 꼴(11-29 D7 — 남의 공장 줄 색은 그대로 흐림)
-    login(client, boss2)
-    html = _html(client)
-    done_at = html.index('<h3 class="fph-pane__g">제작 완료')
+    html = open_home(client, boss2, tab=None, day="none")
+    done_at = html.index(f'<h3 class="fph-pane__g">{COMPLETE}')
     assert html.index(f'#{done2.id} · {F2} 완료 · {F1} 제작 중') > done_at  # 내 공장 완료 = '제작 완료' 칸
     assert f'<span class="fph-fac is-me">{F2} 1장 <b class="is-ok">완료</b></span>' not in html  # 완료 칸으로 갔다(줄 아님)
 
 
-def test_pc_rows_are_combined_and_pc_sheet_marks_each_row(client, cohort):
+def test_pc_rows_are_combined_and_pc_sheet_marks_each_row(client, cohort):  # noqa: F811
     seed = mixed_order(3, f2=(2,))
     boss1 = factory_user("박반장", lead=True)
-    login(client, boss1)
-    set_cookies(client, PC)
-    html = _html(client)
+    html = open_home(client, boss1, tab=None, day="none", device=PC)
     assert "is-elsewhere" not in html  # PC 는 묶지 않는다(감독용)
     assert (f'<span class="fpc-dw is-split"><span class="fph-fac is-me">{F1} 2장</span>'
             f'<span class="fph-fac">{F2} 1장</span></span>') in html
-    data = client.get(f"/api/production/part-sheet?order_id={seed.id}&part=cut").get_json()["data"]
+    data = client.get(f"/api/production/part-sheet?order_id={seed.id}&part={FIRST_WORK}").get_json()["data"]
     assert [(r["factory_label"], r["act"]) for r in data["rows"]] == [("1공장", "check"), ("1공장", "check"), ("2공장", None)]
-    assert data["rows"][2]["other_factory"] is True and data["rows"][2]["lines"] == ["담당 미정"]  # 자세히 보임(줄 글 — 2026-11-25 multi-holder K6)
+    assert data["rows"][2]["other_factory"] is True and data["rows"][2]["lines"] == [NOBODY_OWNER]  # 자세히 보임(줄 글 — 2026-11-25 multi-holder K6)
     admin = factory_user("정관리", role="ADMIN", team="CS")
     login(client, admin)
-    data = client.get(f"/api/production/part-sheet?order_id={seed.id}&part=cut").get_json()["data"]
+    data = client.get(f"/api/production/part-sheet?order_id={seed.id}&part={FIRST_WORK}").get_json()["data"]
     assert [r["act"] for r in data["rows"]] == ["check", "check", "check"]
     plain = mixed_order(2, f2=())
-    data = client.get(f"/api/production/part-sheet?order_id={plain.id}&part=cut").get_json()["data"]
+    data = client.get(f"/api/production/part-sheet?order_id={plain.id}&part={FIRST_WORK}").get_json()["data"]
     assert all("factory" not in r and "other_factory" not in r for r in data["rows"])  # 한 공장 주문은 지금 그대로
 
 
-def test_work_sheet_marks_second_factory_thumbs(client, cohort):
+def test_work_sheet_marks_second_factory_thumbs(client, cohort):  # noqa: F811
     seed = mixed_order(3, f2=(1,))
-    login(client, factory_user("박반장", lead=True))
-    set_cookies(client, TABLET)
-    html = _html(client, f"/erp/production/sheet/{seed.id}")
+    html = open_sheet(client, factory_user("박반장", lead=True), seed.id)
     assert html.count(f'<span class="fpp-fac">{F2}</span>') == 1 and own_chip_css(html) == 1
     plain = mixed_order(2, f2=())
-    plain_html = _html(client, f"/erp/production/sheet/{plain.id}")
+    plain_html = open_sheet(client, None, plain.id)
     assert "fpp-fac" not in plain_html and chip_traces(plain_html) == 0  # 칩도 칩 모양 파일도 없다
 
 
@@ -267,13 +248,11 @@ def test_factory_move_event_shows_in_production_changes(client):
     assert db_session.query(ProductionPartMark).count() == 0
 
 
-def test_other_factory_only_order_cards_read_their_marks(client, cohort):
+def test_other_factory_only_order_cards_read_their_marks(client, cohort):  # noqa: F811
     """남의 공장 장만 있는 주문(날짜 줄 2공장 묶음)의 카드도 같은 표시 줄 읽기로 그린다 — 줄을 빼먹으면 '미정'으로 틀리게 보인다."""
     only1 = mixed_order(2, f2=())
-    edge1 = factory_user("박엣지", part="edge")
-    put_mark(only1, 0, "edge", "DONE", edge1)
-    login(client, factory_user("최가은", factory=2, part="edge"))
-    set_cookies(client, TABLET)
-    html = _html(client, PART_NONE)
+    edge1 = factory_user("박엣지", part=LOOK)
+    put_mark(only1, 0, LOOK, "DONE", edge1)
+    html = open_home(client, factory_user("최가은", factory=2, part=LOOK), day="none")
     card = html[html.index(f'data-pp-elsewhere data-order-id="{only1.id}" data-key="{only1.keys[0]}"'):]
-    assert "<span data-pp-elsewhere-text>엣지 완료 · 박엣지</span>" in card[:3000]
+    assert f"<span data-pp-elsewhere-text>{label(LOOK)} 완료 · 박엣지</span>" in card[:3000]

@@ -8,72 +8,62 @@
 
 from __future__ import annotations
 
+import copy
 import datetime
 import re
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
-
 from db import db_session
-from foms.api.production.orders import _PRODUCTION_STEP_DEFS
-from foms.services.datetime_kst import get_today_kst
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import (
     production_home_inbox,
     production_home_step_queues,
 )
-from models import Order, ProductionRun, User
+from models import Order
+from tests.support import production_words_work as work_words
 from tests.support.asset_urls import asset_url_call
+from tests.support.production_open_home import HOME, PC, TABLET, get_home, open_home
+from tests.support.production_orders import PlainOrder, first_open_day, lead, plain_order
+from tests.support.production_roles import FIRST_WORK, LAST_WORK, NEXT_WORK, VIEW_ONLY, label, rest_after
+from tests.support.production_words_complete import STAGE_FINISHED
+from tests.support.production_words_factory import TAB_CHANGES
+from tests.support.production_words_home import (
+    DRAWING_CONFIRM_WAIT,
+    NO_SHIP_DAY,
+    STAGE_DRAWING,
+    STAGE_WAITING,
+    TAB_DATE,
+    TAB_FIND,
+    TAB_REMAINING,
+    older_hidden,
+    past_ship_days,
+    tomorrow_sub,
+    working_stage,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
+#: 일을 하는 공정 모두 · 보기만 하는 공정까지 넣은 공정 모두(차례대로).
+WORK = (FIRST_WORK, *rest_after(FIRST_WORK))
+PARTS = (FIRST_WORK, *VIEW_ONLY, *rest_after(FIRST_WORK))
 
 
-def _make_user(client, username: str, team: str | None, role: str = "STAFF") -> User:
-    # 생산팀 = 관리자가 반장으로 지정한 계정(설계서 2026-11-23 '승인 때 고친 것' 5 — 자동 채우기 없음, prodlead_02)
-    user = User(username=username, password=generate_password_hash("pw"), role=role, team=team, name=username, is_active=True,
-                production_lead=True if team == "PRODUCTION" else None)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
-
-
-def _add_order(stage: str, name: str, day_offset: int | None, *, steps_done=(), with_run=False, hold=False,
-               deleted=False, orderer: str | None = None, manager: str | None = None) -> Order:
-    today = get_today_kst()
-    date = (today + datetime.timedelta(days=day_offset)).isoformat() if day_offset is not None else None
-    production = {"steps": [{"key": k, "label": l, "done": k in steps_done, "at": None, "by_name": None} for k, l in _PRODUCTION_STEP_DEFS]}
+def _order(name: str, day: int | None, *, stage: str = "PRODUCTION", started: bool = False, done: tuple[str, ...] = (),
+           hold: bool = False, cancelled: bool = False) -> PlainOrder:
+    """도면 없는 가장 단순한 주문에 이 시험이 보는 상태(다른 단계 · 시공일 없음 · 보류 · 취소)만 얹는다."""
+    made = plain_order(0, day=day or 0, started=started, name=name, done=done)
+    order = db_session.get(Order, made.id)
+    sd = copy.deepcopy(order.structured_data)
+    sd["workflow"]["stage"] = order.status = order.erp_stage_code = stage
+    if day is None:
+        sd["schedule"]["construction"]["date"] = order.erp_construction_date = None
     if hold:
-        production["hold"] = {"active": True, "reason": "자재 대기"}
-    parties = {"customer": {"name": name, "phone": "010-0000-0000"}}
-    if orderer is not None:
-        parties["orderer"] = {"name": orderer}
-    if manager is not None:
-        parties["manager"] = {"name": manager}
-    sd = {
-        "workflow": {"stage": stage},
-        "parties": parties,
-        "site": {"address_full": f"{name} 사는 곳"},
-        "schedule": {"construction": {"date": date}},
-        "items": [{"product_name": "거실장", "spec_width": "3100", "quantity": 1}],
-        "production": production,
-    }
-    order = Order(
-        received_date=today.isoformat(), customer_name=name, phone="010-0000-0000", address=f"{name} 사는 곳",
-        product="거실장", manager_name="관리", status="DELETED" if deleted else stage, is_erp_order=True,
-        structured_data=sd, erp_stage_code=stage, erp_construction_date=date,
-        deleted_at=datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) if deleted else None,
-    )
-    db_session.add(order)
+        sd["production"]["hold"] = {"active": True, "reason": "자재 대기"}
+    if cancelled:
+        order.status, order.deleted_at = "DELETED", now_utc_naive()
+    order.structured_data = sd
     db_session.commit()
-    if with_run:
-        db_session.add(ProductionRun(order_id=order.id, status="IN_PROGRESS", steps=[], defects=[], is_current=True))
-        db_session.commit()
-    return order
+    return made
 
 
 def _pane(html: str, key: str) -> str:
@@ -82,44 +72,39 @@ def _pane(html: str, key: str) -> str:
 
 
 def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> None:
-    _make_user(client, "tabs_prod_date", "PRODUCTION")
+    boss = lead()
     today = get_today_kst()
     # 띠의 날 줄은 내일부터 — 오늘 나가는 주문은 '지난 7일' 장(사장님 2026-11-25 "당일은 이미 시공 중 … 내일 부터")
-    _add_order("PRODUCTION", "내일엣지", 1, steps_done=("cut",), with_run=True)
-    _add_order("DRAWING", "내일도면", 1)
-    _add_order("CONSTRUCTION", "모레완료", 2)
-    _add_order("PRODUCTION", "오늘대기", 0)
-    _add_order("PRODUCTION", "사흘뒤대기", 3)
-    _add_order("PRODUCTION", "사흘전대기", -3)
-    _add_order("PRODUCTION", "오래된주문", -20)
-    _add_order("DRAWING", "날짜미정", None)
-    _add_order("DRAWING", "먼날주문", 30)
+    _order("내일엣지", 1, started=True, done=(FIRST_WORK,))
+    _order("내일도면", 1, stage="DRAWING")
+    _order("모레완료", 2, stage="CONSTRUCTION")
+    _order("오늘대기", 0)
+    _order("사흘뒤대기", 3)
+    _order("사흘전대기", -3)
+    _order("오래된주문", -20)
+    _order("날짜미정", None, stage="DRAWING")
+    _order("먼날주문", 30, stage="DRAWING")
 
-    response = client.get(HOME)
-    assert response.status_code == 200
-    html = response.get_data(as_text=True)
+    html = open_home(client, boss, tab=None, device=None)  # 기기 쿠키가 아직 없는 첫 요청
     # 첫 화면 = 날짜 탭. 제목 줄: 탭 넷 + 글자 크기 손잡이(①), 옛 "이번 주" 탭 없음
     assert 'data-foms-home-tab="date"' in html and "data-foms-home-date" in html
     assert "data-foms-fs-ctl" in html and ">이번 주<" not in html
-    for label in (">날짜</a>", ">남은 공정 <small>1</small></a>", ">바뀐 것 <small>0</small></a>", ">찾기</a>"):
-        assert label in html, label
+    for tab in (f">{TAB_DATE}</a>", f">{TAB_REMAINING} <small>1</small></a>", f">{TAB_CHANGES} <small>0</small></a>", f">{TAB_FIND}</a>"):
+        assert tab in html, tab
     assert "전체 9건" not in html  # 태블릿은 제목 옆 날짜 · 전체 건수 글이 없다(사장님 2026-11-26)
-    client.set_cookie("foms_ptr", "fine", domain="localhost")
-    assert "전체 9건" in client.get(HOME).get_data(as_text=True)  # PC 는 그대로 — 머리 숫자 = 실제 총계
-    client.delete_cookie("foms_ptr", domain="localhost")
+    pc = open_home(client, None, tab=None, device=PC)
+    assert "전체 9건" in pc  # PC 는 그대로 — 머리 숫자 = 실제 총계
     # 띠: 지난 7일(오늘까지) + 내일부터 11일 + 그 뒤 = 13줄, 아래 지난 출고일·출고일 없음 = 단추 15. 오늘 날 줄은 없다
     assert html.count('data-foms-home-daybtn="') == 15
     today_key = today.isoformat()
     assert f'data-foms-home-daybtn="{today_key}"' not in html and ">출고일 2주<small>" in html
-    first_key = (today + datetime.timedelta(days=1)).isoformat()
+    first_key = first_open_day().isoformat()
     first_btn = html.split(f'data-foms-home-daybtn="{first_key}"')[1].split("</a>")[0]
     assert 'aria-current="true"' in first_btn and "<b>1</b><small> / 2</small>" in first_btn
     assert "<rect" not in first_btn and "fph-sd__bar" not in first_btn  # 태블릿 띠는 막대를 뺐다(사장님 2026-11-26) — 글 · 숫자만
-    client.set_cookie("foms_ptr", "fine", domain="localhost")
-    pc_btn = client.get(HOME).get_data(as_text=True).split(f'data-foms-home-daybtn="{first_key}"')[1].split("</a>")[0]
+    pc_btn = pc.split(f'data-foms-home-daybtn="{first_key}"')[1].split("</a>")[0]
     # PC 도 막대: 만드는 중(담당 없음 = 미정, 11-29 답 67 줄과 같은 셈) + 도면 기다림
     assert '<rect class="is-w"' in pc_btn and '<rect class="is-x"' in pc_btn and '<rect class="is-p"' not in pc_btn
-    client.delete_cookie("foms_ptr", domain="localhost")
     # 날 단추 = 진짜 링크(스크립트 전에 눌러도 그 날로 간다) · 셸 조각 교체 제외(날 고르기 JS 가 받는다)
     next_key = (today + datetime.timedelta(days=2)).isoformat()
     next_btn = re.search(rf'<a [^>]*data-foms-home-daybtn="{next_key}"[^>]*>', html).group(0)
@@ -133,10 +118,11 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
     # 제목 작은 글 끝 = 도면 x/n 내려옴(띠와 같은 색 — 내일 시공 도면 주문은 마감이 지나 빨강, 설계서 2026-11-22 §5-2)
     assert '출고 2건 · 만들 것 1 · <span class="fph-dwst is-late">도면 1/2 내려옴</span>' in pane
     # 조립에 담당이 아무도 없어 큰 글 "조립 미정"(UI 평가 B2, 2026-11-28 — 옛 "조립 작업 중"). 엣지는 보기 전용이라 재단 다음이 곧 조립(2026-12-10)
-    assert "내일엣지" in pane and '<span class="fph-dr__sg">조립 미정' in pane and "조립 작업 중" not in pane and "내일도면" in pane
+    assert "내일엣지" in pane and f'<span class="fph-dr__sg">{label(NEXT_WORK)} {work_words.NOBODY}' in pane
+    assert working_stage(NEXT_WORK) not in pane and "내일도면" in pane
     assert pane.count("fph-dr__st is-done") == 1 and pane.count("fph-dr__st is-now") == 1  # 재단 끝 · 조립 지금
     # 순서 = 기다림(안 내려옴) → 만들 것(내려옴) → 제작 완료, 그날 주문만(미리 보기 · 밀린 것 없음)
-    assert pane.index(">도면·컨펌 기다림 1 <small>") < pane.index(">만들 것 1</h3>")
+    assert pane.index(f">{DRAWING_CONFIRM_WAIT} 1 <small>") < pane.index(">만들 것 1</h3>")
     assert "미리 보기" not in pane and "사흘뒤대기" not in pane and "사흘전대기" not in pane and "모레완료" not in pane
     # 띠: 시공 있는 줄마다 막대 밑 도면 글(지난 7일 · 그 뒤 포함, §5-1 · §14 답 2), 시공 없는 줄 · 아래 단추는 글 없음
     assert '<span class="fph-sd__dw is-late">도면 1/2</span>' in first_btn
@@ -150,7 +136,7 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
     for key in ("past", "none"):
         assert "fph-sd__dw" not in html.split(f'data-foms-home-daybtn="{key}"')[1].split("</a>")[0], key
     # 다른 날 = 같은 주소 + view=day 조각: 그 날 장 하나만(셸 · 띠 · 머리 없음), 머리글로 받은 날을 알린다
-    frag = client.get(HOME + f"?day={next_key}&view=day")
+    frag = get_home(client, None, tab=None, day=next_key, view="day", device=None)
     assert frag.status_code == 200 and frag.headers["X-FOMS-HOME-DAY"] == next_key
     assert frag.headers["Cache-Control"] == "no-store"
     body = frag.get_data(as_text=True)
@@ -159,7 +145,7 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
     assert "모레완료" in body and "fph-wi is-done" in body and "내일엣지" not in body
     # 묶음 장: 지난 7일(오늘 출고 포함) · 지난 시공일(7일 넘음) · 그 뒤 · 시공일 없음 — 각각 조각으로
     def day(key: str) -> str:
-        return client.get(HOME + f"?day={key}&view=day").get_data(as_text=True)
+        return open_home(client, None, tab=None, day=key, view="day", device=None)
     assert "사흘전대기" in day("recent") and "오늘대기" in day("recent") and "오래된주문" in day("past")
     assert "먼날주문" in day("later") and "날짜미정" in day("none")
     # 금액 없음(D7) · 작업 시트로 감
@@ -167,77 +153,76 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
 
     # ?day= 로 고른 날이 열린다. 모르는 값(오늘 열쇠 포함 — 오늘 날 줄이 없다)이면 내일(조각도 같다 — 머리글이 고른 날과
     # 달라 JS 가 실패로 본다)
-    picked = client.get(HOME + "?day=none").get_data(as_text=True)
+    picked = open_home(client, None, tab=None, day="none", device=None)
     assert 'data-foms-home-daypane="none">' in picked and f'data-foms-home-daypane="{first_key}"' not in picked
-    assert f'data-foms-home-daypane="{first_key}">' in client.get(HOME + "?day=뭐지").get_data(as_text=True)
-    assert client.get(HOME + "?day=뭐지&view=day").headers["X-FOMS-HOME-DAY"] == first_key
-    assert client.get(HOME + f"?day={today_key}&view=day").headers["X-FOMS-HOME-DAY"] == first_key
+    assert f'data-foms-home-daypane="{first_key}">' in open_home(client, None, tab=None, day="뭐지", device=None)
+    for unknown in ("뭐지", today_key):
+        piece = get_home(client, None, tab=None, day=unknown, view="day", device=None)
+        assert piece.headers["X-FOMS-HOME-DAY"] == first_key, unknown
     # 다른 탭에서 view=day 는 조각이 아니라 그 탭 페이지(날짜 · 도면 카드 탭만 날 조각이 있다)
-    steps = client.get(HOME + "?tab=steps&view=day")
+    steps = get_home(client, None, tab="steps", view="day", device=None)
     assert "X-FOMS-HOME-DAY" not in steps.headers and 'data-foms-home-tab="steps"' in steps.get_data(as_text=True)
 
 
 def test_바뀐_것_탭은_받은함에_취소_주문과_확인_단추(client) -> None:
-    _make_user(client, "tabs_prod_changes", "PRODUCTION")
-    _add_order("PRODUCTION", "만드는주문", 2, steps_done=("cut",), with_run=True)
-    _add_order("PRODUCTION", "취소된주문", 2, deleted=True)
+    _order("만드는주문", 2, started=True, done=(FIRST_WORK,))
+    _order("취소된주문", 2, cancelled=True)
 
-    html = client.get(HOME + "?tab=changes").get_data(as_text=True)
+    html = open_home(client, lead(), tab="changes", device=None)
     assert 'data-foms-home-tab="changes"' in html and "fph-inbox--page" in html
     # 받은함: 취소 주문(묘비) + [확인했어요](change-ack 계약)
     assert "취소된주문" in html and "주문 취소" in html
     assert 'data-kanban-action="change-ack"' in html
     assert "js/foms/tablet-domain-sheets.js" in html
     # 다른 탭은 그 JS 를 싣지 않는다
-    assert "js/foms/tablet-domain-sheets.js" not in client.get(HOME).get_data(as_text=True)
+    assert "js/foms/tablet-domain-sheets.js" not in open_home(client, None, tab=None, device=None)
 
 
 def test_내_공정_탭은_첫_미완_공정으로_줄을_세우고_보류는_단추가_없다(client) -> None:
-    _make_user(client, "tabs_prod_steps", "PRODUCTION")
     # [끝]은 쓰기 팀 + 태블릿(foms_ptr=coarse)에서만(쿠키 없는 첫 요청 · PC 는 안 그림, 설계서 2026-11-21-production-pc-viewer §4)
-    client.set_cookie("foms_ptr", "coarse", domain="localhost")
-    _add_order("PRODUCTION", "엣지차례", 3, steps_done=("cut",), with_run=True)
-    _add_order("PRODUCTION", "재단차례", 4, with_run=True)
-    _add_order("PRODUCTION", "보류중", 5, with_run=True, hold=True)
-    _add_order("PRODUCTION", "아직대기", 6)
-    _add_order("PRODUCTION", "다끝남", 2, steps_done=tuple(k for k, _ in _PRODUCTION_STEP_DEFS), with_run=True)
-    _add_order("DRAWING", "도면중", 8)
+    _order("엣지차례", 3, started=True, done=(FIRST_WORK,))
+    _order("재단차례", 4, started=True)
+    _order("보류중", 5, started=True, hold=True)
+    _order("아직대기", 6)
+    _order("다끝남", 2, started=True, done=PARTS)
+    _order("도면중", 8, stage="DRAWING")
 
-    html = client.get(HOME + "?tab=steps").get_data(as_text=True)
+    html = open_home(client, lead(), tab="steps", device=TABLET)
     assert 'data-foms-home-tab="steps"' in html
-    assert 'data-foms-home-steptab="cut" aria-selected="true" aria-controls="fph-q-cut">재단 <small>2</small>' in html
+    assert f'data-foms-home-steptab="{FIRST_WORK}" aria-selected="true" aria-controls="fph-q-{FIRST_WORK}">{label(FIRST_WORK)} <small>2</small>' in html
     # 엣지는 보기 전용 공정이라 '남은 공정' 탭이 재단 · 조립 · 검수 셋이다(2026-12-10)
-    assert 'data-foms-home-steptab="assemble" aria-selected="false" aria-controls="fph-q-assemble">조립 <small>1</small>' in html
-    assert 'data-foms-home-steptab="edge"' not in html and ">검수 <small>0</small>" in html and "도장" not in html
+    assert f'data-foms-home-steptab="{NEXT_WORK}" aria-selected="false" aria-controls="fph-q-{NEXT_WORK}">{label(NEXT_WORK)} <small>1</small>' in html
+    assert re.findall(r'data-foms-home-steptab="([^"]*)"', html) == list(WORK)
+    assert f">{label(LAST_WORK)} <small>0</small>" in html and "도장" not in html
     # 줄: 재단 칸에 재단차례(단추) + 보류중(단추 없이 보류), 조립 칸에 엣지차례(재단만 끝난 주문)
-    cut_q = html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="assemble"')[0]
+    cut_q = html.split(f'data-foms-home-stepq="{FIRST_WORK}"')[1].split(f'data-foms-home-stepq="{NEXT_WORK}"')[0]
     assert "재단차례" in cut_q and "보류중" in cut_q and "엣지차례" not in cut_q
-    assert cut_q.count("data-foms-home-step-done") == 1 and ">재단 완료<" in cut_q and ">보류<" in cut_q  # 옛 [재단 끝](2026-11-25 지휘 판결)
-    assemble_q = html.split('data-foms-home-stepq="assemble"')[1].split('data-foms-home-stepq="inspect"')[0]
-    assert "엣지차례" in assemble_q and 'data-step-key="assemble"' in assemble_q
+    assert cut_q.count("data-foms-home-step-done") == 1 and f">{work_words.done(FIRST_WORK)}<" in cut_q and f">{work_words.HOLD}<" in cut_q  # 옛 [재단 끝](2026-11-25 지휘 판결)
+    assemble_q = html.split(f'data-foms-home-stepq="{NEXT_WORK}"')[1].split(f'data-foms-home-stepq="{LAST_WORK}"')[0]
+    assert "엣지차례" in assemble_q and f'data-step-key="{NEXT_WORK}"' in assemble_q
     # 곧 올 것(사용자 11-10 ② 빈 화면 없이): 재단 = 제작 대기, 조립 = 재단 중(보류는 빼고), 검수 = 조립 중
-    assert "곧 올 것 <b>1</b><small>제작 대기 — 작업 시트에서 [제작 시작]</small>" in cut_q and "아직대기" in cut_q
+    assert f"곧 올 것 <b>1</b><small>{STAGE_WAITING} — 작업 시트에서 [제작 시작]</small>" in cut_q and "아직대기" in cut_q
     assemble_next = assemble_q.split("fph-q__nextlist")[1]
-    assert "곧 올 것 <b>1</b><small>재단 중</small>" in assemble_q and "재단차례" in assemble_next and "보류중" not in assemble_next
-    inspect_q = html.split('data-foms-home-stepq="inspect"')[1]
-    assert "검수에 와 있는 주문이 없어요." in inspect_q and "엣지차례" in inspect_q.split("fph-q__nextlist")[1]
+    assert f"곧 올 것 <b>1</b><small>{label(FIRST_WORK)} 중</small>" in assemble_q and "재단차례" in assemble_next and "보류중" not in assemble_next
+    inspect_q = html.split(f'data-foms-home-stepq="{LAST_WORK}"')[1]
+    assert f"{label(LAST_WORK)}에 와 있는 주문이 없어요." in inspect_q and "엣지차례" in inspect_q.split("fph-q__nextlist")[1]
     # 줄 밖 숫자: 제작 대기 1 · 검수 완료 1. 도면 주문은 아예 없음
     # 가운데 '도면 마감 지난 집'(2026-11-22 §5-4) — 도면중은 시공 8일 뒤라 마감 전
     assert "fph-stepnote" not in html  # 태블릿 '남은 공정' 맨 위 안내 줄은 뺐다(사장님 2026-11-26)
-    client.set_cookie("foms_ptr", "fine", domain="localhost")
-    assert "제작 대기 <b>1</b>건 · 도면 마감 지난 주문 <b>0</b>건 · 검수까지 끝난 것 <b>1</b>건" in client.get(HOME + "?tab=steps").get_data(as_text=True)  # PC 는 그대로
+    pc = open_home(client, None, tab="steps", device=PC)  # PC 는 그대로
+    assert f"{STAGE_WAITING} <b>1</b>건 · 도면 마감 지난 주문 <b>0</b>건 · {label(LAST_WORK)}까지 끝난 것 <b>1</b>건" in pc
     assert "도면중" not in html
     # 일의 양(판 장수) 글자 없음(D11)
     assert "판 " not in html
 
 
 def test_탭_값이_이상하거나_옛_탭이면_날짜(client) -> None:
-    _make_user(client, "tabs_prod_bad", "PRODUCTION")
+    boss = lead()
     for tab in ("뭐지", "week"):
-        html = client.get(HOME + f"?tab={tab}").get_data(as_text=True)
+        html = open_home(client, boss, tab=tab, device=None)
         assert 'data-foms-home-tab="date"' in html and "data-foms-home-date" in html, tab
     # 찾기 = 전체 주문 줄 목록
-    found = client.get(HOME + "?tab=all").get_data(as_text=True)
+    found = open_home(client, None, tab="all", device=None)
     assert 'data-foms-home-tab="all"' in found and "data-foms-home-list" in found and "data-foms-home-q" in found
 
 
@@ -245,25 +230,25 @@ def test_날짜_띠_규칙() -> None:
     today = datetime.date(2026, 11, 11)  # 수
 
     def _row(rid: int, date: str | None, view: str, stage: str, *, changed: bool = False, done: int = 0) -> dict:
-        steps = [{"key": k, "done": i < done, "now": False} for i, k in enumerate(("cut", "edge", "assemble", "inspect"))]
+        steps = [{"key": k, "done": i < done, "now": False} for i, k in enumerate(PARTS)]
         return {"id": rid, "construction_date": date, "home_view": view, "home_stage": stage, "has_changes": changed,
                 "home_steps": steps, "customer_name": f"집{rid}"}
 
     # 띠의 날 줄은 내일(11/12 목)부터 11일 — 오늘(11/11) 나가는 주문은 '지난 7일' 장(사장님 2026-11-25 "내일 부터")
     rows = [
-        _row(1, "2026-11-01", "wait", "도면 기다림"),            # 10일 지남 → past
-        _row(2, "2026-11-08", "prod", "제작 대기"),              # 3일 지남 → recent
-        _row(3, "2026-11-12", "prod", "제작 대기"),
+        _row(1, "2026-11-01", "wait", STAGE_DRAWING),            # 10일 지남 → past
+        _row(2, "2026-11-08", "prod", STAGE_WAITING),              # 3일 지남 → recent
+        _row(3, "2026-11-12", "prod", STAGE_WAITING),
         _row(4, "2026-11-12", "prod", "엣지 중", done=1),
         _row(5, "2026-11-12", "prod", "재단 중", changed=True),
-        _row(6, "2026-11-12", "wait", "도면 기다림"),
+        _row(6, "2026-11-12", "wait", STAGE_DRAWING),
         _row(7, "2026-11-12", "done", "제작 완료"),
-        _row(8, "2026-11-13", "wait", "도면 기다림"),
+        _row(8, "2026-11-13", "wait", STAGE_DRAWING),
         _row(9, "2026-11-14", "prod", "조립 중", done=2),
-        _row(10, "2026-11-22", "prod", "검수 완료", done=4),     # 오늘+11 = 띠의 마지막 날(옛 "검수 끝" — K4)
+        _row(10, "2026-11-22", "prod", STAGE_FINISHED, done=len(PARTS)),     # 오늘+11 = 띠의 마지막 날(옛 "검수 끝" — K4)
         _row(11, "2026-11-23", "wait", "컨펌 기다림"),           # 그 뒤
-        _row(12, None, "wait", "도면 기다림"),
-        _row(13, "2026-11-11", "prod", "제작 대기"),             # 오늘 = recent(오늘 날 줄이 없다)
+        _row(12, None, "wait", STAGE_DRAWING),
+        _row(13, "2026-11-11", "prod", STAGE_WAITING),             # 오늘 = recent(오늘 날 줄이 없다)
     ]
     days = production_home_days(rows, today, past_hidden=7)
     keys = [b["key"] for b in days["strip"]]
@@ -273,7 +258,7 @@ def test_날짜_띠_규칙() -> None:
     assert days["selected"] == "2026-11-12" and days["today_key"] == "2026-11-11"
     by = {b["key"]: b for b in days["panes"]}
     thu = by["2026-11-12"]
-    assert not thu["is_today"] and thu["label"] == "11/12" and thu["sub"] == "목 · 내일" and thu["title"] == "내일 11/12 (목)"
+    assert not thu["is_today"] and thu["label"] == "11/12" and thu["sub"] == tomorrow_sub("목") and thu["title"] == "내일 11/12 (목)"
     assert thu["total"] == 5 and thu["make"] == 3 and len(thu["wait_rows"]) == 1 and len(thu["done_rows"]) == 1
     # 만들 것 순서: 바뀐 것 → 덜 간 것부터(제작 대기 → 끝난 공정 적은 것, UI 평가 G1 2026-11-28 — 옛 '많이 간 것부터'는 [5, 4, 3])
     assert [r["id"] for r in thu["make_rows"]] == [5, 3, 4]
@@ -285,9 +270,9 @@ def test_날짜_띠_규칙() -> None:
     # 지난 7일 = 11/4 ~ 오늘(11/11)까지 — 오늘 출고 주문(13)도 여기
     assert by["recent"]["total"] == 2 and by["recent"]["show_day"] and by["recent"]["sub"] == "11/4~11/11"
     assert [r["id"] for r in by["recent"]["make_rows"]] == [2, 13] and by["recent"]["title"] == "지난 7일 11/4~11/11"
-    assert by["past"]["total"] == 1 and by["past"]["note"] == "더 오래된 7건은 안 보여요" and by["past"]["label"] == "지난 출고일"
+    assert by["past"]["total"] == 1 and by["past"]["note"] == older_hidden(7) and by["past"]["label"] == "지난 출고일"
     assert by["later"]["total"] == 1 and by["later"]["sub"] == "11/23~" and by["none"]["total"] == 1
-    assert by["none"]["label"] == "출고일 없음"
+    assert by["none"]["label"] == NO_SHIP_DAY
     # 미리 보기는 없다(2026-11-22 §5-2 — 그날 주문만). 띠 · 장 도면 글 = 내려옴 x / 그 줄 n(제작 완료 포함) + 마감 상태
     assert all("previews" not in b for b in days["panes"])
     assert thu["arrival"] == {"x": 4, "n": 5, "state": "late", "strip": "도면 4/5", "group": "도면 4/5 마감 지남",
@@ -301,7 +286,7 @@ def test_날짜_띠_규칙() -> None:
     # 기다림 묶음 머리: 하루 장 = 그날 마감, 시공일 없음 장 = 마감 없음 글, 여러 날 장 · 기다림 없는 장 = 없음(칸마다 마감)
     assert thu["wait_head"] == {"text": "마감 11/10 (화) 지났어요", "state": "late"}
     assert by["none"]["wait_head"] == {"text": "출고일이 없어 마감이 없어요", "state": ""}
-    assert by["past"]["title"] == "지난 출고일 (7일 넘음)" and by["none"]["title"] == "출고일 없음"
+    assert by["past"]["title"] == past_ship_days(7) and by["none"]["title"] == NO_SHIP_DAY
     assert by["later"]["wait_head"] is None and by["2026-11-14"]["wait_head"] is None
     # 고른 날: 아는 열쇠만 — 오늘 열쇠는 이제 장이 아니다
     assert production_home_days(rows, today, "past")["selected"] == "past"
@@ -322,24 +307,24 @@ def test_받은함과_공정_줄_규칙() -> None:
     rows = [
         {"id": 1, "customer_name": "가", "v3_product_label": "거실장", "home_stage": "조립 중", "day_label": "11/12 (목)",
          "home_alerts": [{"kind": "construction_date", "label": "시공일 변경", "detail": "11/10 → 11/12", "from_md": "11/10", "to_md": "11/12"}],
-         "home_view": "prod", "home_steps": [{"key": "cut", "done": True, "now": False}, {"key": "assemble", "done": False, "now": True}]},
-        {"id": 2, "customer_name": "나", "home_alerts": [], "home_view": "prod", "home_stage": "제작 대기", "home_steps": [{"key": "cut", "done": False, "now": False}]},
-        {"id": 3, "customer_name": "다", "home_alerts": [], "home_view": "prod", "home_stage": "보류", "hold_active": True,
-         "home_steps": [{"key": "cut", "done": True, "now": False}, {"key": "assemble", "done": False, "now": False}]},
-        {"id": 4, "customer_name": "라", "home_alerts": [], "home_view": "wait", "home_stage": "도면 기다림", "home_steps": []},
+         "home_view": "prod", "home_steps": [{"key": FIRST_WORK, "done": True, "now": False}, {"key": NEXT_WORK, "done": False, "now": True}]},
+        {"id": 2, "customer_name": "나", "home_alerts": [], "home_view": "prod", "home_stage": STAGE_WAITING, "home_steps": [{"key": FIRST_WORK, "done": False, "now": False}]},
+        {"id": 3, "customer_name": "다", "home_alerts": [], "home_view": "prod", "home_stage": work_words.HOLD, "hold_active": True,
+         "home_steps": [{"key": FIRST_WORK, "done": True, "now": False}, {"key": NEXT_WORK, "done": False, "now": False}]},
+        {"id": 4, "customer_name": "라", "home_alerts": [], "home_view": "wait", "home_stage": STAGE_DRAWING, "home_steps": []},
     ]
     inbox = production_home_inbox(rows, [{"id": 9, "customer_name": "마", "deleted_md": "11/8", "product_label": "신발장"}])
     assert [i["kind"] for i in inbox] == ["change", "cancelled"]
     assert inbox[0]["alerts"][0]["to_md"] == "11/12" and inbox[1]["day_label"] == "취소 11/8"
     queues = production_home_step_queues(rows)
     by_key = {q["key"]: q for q in queues["queues"]}
-    assert "edge" not in by_key  # 엣지는 보기 전용 — 남은 공정 줄이 없다(2026-12-10)
-    assert by_key["assemble"]["count"] == 2 and {r["id"] for r in by_key["assemble"]["rows"]} == {1, 3}
-    assert by_key["cut"]["count"] == 0 and queues["waiting"] == 1 and queues["finished"] == 0
+    assert set(by_key) == set(WORK)  # 엣지는 보기 전용 — 남은 공정 줄이 없다(2026-12-10)
+    assert by_key[NEXT_WORK]["count"] == 2 and {r["id"] for r in by_key[NEXT_WORK]["rows"]} == {1, 3}
+    assert by_key[FIRST_WORK]["count"] == 0 and queues["waiting"] == 1 and queues["finished"] == 0
     # 곧 올 것: 재단 = 제작 대기 줄, 조립 = 재단 줄(없음), 검수 = 조립 줄에서 보류를 뺀 것
-    assert [r["id"] for r in by_key["cut"]["incoming"]] == [2] and by_key["cut"]["incoming_label"] == "제작 대기"
-    assert by_key["assemble"]["incoming"] == [] and by_key["assemble"]["incoming_label"] == "재단 중"
-    assert [r["id"] for r in by_key["inspect"]["incoming"]] == [1] and by_key["inspect"]["incoming_label"] == "조립 중"
+    assert [r["id"] for r in by_key[FIRST_WORK]["incoming"]] == [2] and by_key[FIRST_WORK]["incoming_label"] == STAGE_WAITING
+    assert by_key[NEXT_WORK]["incoming"] == [] and by_key[NEXT_WORK]["incoming_label"] == f"{label(FIRST_WORK)} 중"
+    assert [r["id"] for r in by_key[LAST_WORK]["incoming"]] == [1] and by_key[LAST_WORK]["incoming_label"] == f"{label(NEXT_WORK)} 중"
 
 
 def test_액션_JS_게이트와_싣는_곳() -> None:

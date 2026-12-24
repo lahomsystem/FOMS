@@ -14,14 +14,11 @@ import pytest
 
 from db import db_session
 from models import Order
-from tests.domains.test_production_parts_screen import HOME, _login, _seed_day, _user
-
-
-@pytest.fixture
-def cohort(monkeypatch):
-    """모바일 v2 셸 코호트(모두) — 태블릿 표면의 서버 문 하나."""
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
+from tests.domains.test_production_parts_screen import _seed_day
+from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME, cohort  # noqa: F401 — 픽스처
+from tests.support.production_orders import worker
+from tests.support.production_part_claim_seed import login
 
 
 # --------------------------------------------------------------------------- #
@@ -37,24 +34,25 @@ def _frag(client, url: str, etag: str | None = None):
 
 @pytest.mark.parametrize("who", ["part", "readonly", "pc", "pc_writer"])
 def test_home_fragment_answers_304_until_something_changes(client, cohort, who):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker("cut", name="김재단"), worker("cut", name="박재단")
     ids = _seed_day(me, park)
     if who == "part":
-        _login(client, me)
+        login(client, me)
         url = HOME + "?tab=parts"  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     elif who == "readonly":
-        _login(client, _user("상담", team="CS"))
+        login(client, worker(None, name="상담", team="CS"))
         url = HOME + "?tab=parts&part=cut"
     elif who == "pc":
-        _login(client, _user("상담", team="CS"), ptr="fine")  # PC 보기 전용(쓰기 팀 아님)
+        login(client, worker(None, name="상담", team="CS"))  # PC 보기 전용(쓰기 팀 아님)
         url = HOME + "?tab=all"
     else:
         # 쓰기 팀 PC — [고치기] 단추의 서버 시각(data-foms-prod-edit-now · 초 단위)이 본문에 있다. 11-23 까지는 이 값이 ETag 에
         # 들어가 늘 200 이었고 운영 올림 perf-gate 의 조건부 304 확인이 초 경계에 따라 떨어졌다. 값은 본문에 두고 ETag 재료에서만
         # 뺀다. 전제: foms-production-edit.js 가 단추마다 받은 때부터 흐른 시간만 더하므로 304 로 옛 단추가 남아도 쿠키 시각은
         # 과거 쪽으로만 어긋난다(앞날 값 없음 — 서버는 pc_view.EDIT_CLOCK_SKEW_SECONDS 초 앞선 값까지만 받는다).
-        _login(client, me, ptr="fine")
+        login(client, me)
         url = HOME + "?tab=all"
+    set_cookies(client, PC if who.startswith("pc") else TABLET)
     first = _frag(client, url)
     body = first.get_data(as_text=True)
     assert first.status_code == 200 and first.headers.get("X-FOMS-ERP-FRAGMENT") == "1"
@@ -90,9 +88,10 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
     """
     clock = {"now": datetime.datetime(2026, 11, 22, 1, 2, 3, 456000)}
     monkeypatch.setattr("foms.services.production.part_board.now_utc_naive", lambda: clock["now"])
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker("cut", name="김재단"), worker("cut", name="박재단")
     _seed_day(me, park)
-    _login(client, me)
+    login(client, me)
+    set_cookies(client, TABLET)
     monkeypatch.setattr("foms.web.production.home._ETAG_VOLATILE", re.compile(rb"(?!)"))
     first = _frag(client, HOME + "?tab=parts")
     first_since = re.search(r'data-pp-since="([^"]*)"', first.get_data(as_text=True)).group(1)

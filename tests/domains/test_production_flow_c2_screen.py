@@ -19,11 +19,13 @@ import pytest
 from flask import template_rendered
 
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, _post, cohort  # noqa: F401
-from tests.domains.test_production_multi_parts import _get, _tablet, _user
 from tests.domains.test_production_part_board import _files, _order
 from foms.services.common.html_whitespace import trim_html_indentation
 from tests.support.color_contrast import hex_rgb, pair_distances
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE
+from tests.support.production_home_step_panel_seed import get_html as _get
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import Seed, finish, login, make_order, make_user, mark
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -197,8 +199,7 @@ def _seed_strip() -> None:
 
 def test_tablet_strip_draws_bars_and_legend_without_drawing_text(client, cohort):
     _seed_strip()
-    _tablet(client, _user("최보기"))  # 읽기 전용 = 새 흐름 문 안(작업 중 탭)
-    html = _get(client, HOME)
+    html = open_home(client, worker(None, name="최보기"), tab=None)  # 읽기 전용 = 새 흐름 문 안(작업 중 탭)
     strip = _strip(html)
     rows = re.findall(r'<a class="fph-sd[ "].*?</a>', strip, re.S)
     assert len(rows) == 13
@@ -241,7 +242,7 @@ def _old_strip(app, ctx: dict) -> str:
 
 def test_pc_and_door_outside_strips_are_byte_identical_to_before(app, client, cohort):
     _seed_strip()
-    _tablet(client, _user("최보기"))
+    login(client, worker(None, name="최보기"))
     client.set_cookie("foms_ptr", "fine", domain="localhost")  # PC(마우스)
     html, ctx = _captured(app, client, HOME)
     assert ctx["pc_view"] is True and ctx["flow"] is None

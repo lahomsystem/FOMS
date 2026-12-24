@@ -17,6 +17,11 @@ from tests.support.production_part_claim_seed import Person, login
 SHEET = "/erp/production/sheet"
 
 
+def press_edit(client) -> None:
+    """PC 에서 [고치기]를 누른 뒤로 만든다 — 그 뒤에 여는 생산 화면은 모두 고칠 수 있는 꼴이다."""
+    client.set_cookie(EDIT_COOKIE, str(int(time.time())), domain="localhost", path=EDIT_COOKIE_PATH)
+
+
 def get_sheet(client, who: Person | None, order: Any, *, device: dict[str, str] | None = TABLET, edit: bool = False):
     """작업 시트를 열고 응답을 그대로 돌려준다(막히는지 · 머리글이 맞는지 볼 때). 인자는 :func:`open_sheet` 와 같다."""
     if who is not None:
@@ -24,7 +29,7 @@ def get_sheet(client, who: Person | None, order: Any, *, device: dict[str, str] 
     set_cookies(client, device or {})
     client.delete_cookie(EDIT_COOKIE, domain="localhost", path=EDIT_COOKIE_PATH)
     if edit:
-        client.set_cookie(EDIT_COOKIE, str(int(time.time())), domain="localhost", path=EDIT_COOKIE_PATH)
+        press_edit(client)
     return client.get(f"{SHEET}/{getattr(order, 'id', order)}")
 
 

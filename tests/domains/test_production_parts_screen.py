@@ -15,20 +15,24 @@ import shutil
 import subprocess
 from itertools import count
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from PIL import Image
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.datetime_kst import get_today_kst
+from foms.services.production.part_constants import PART_ASSEMBLE, PART_CUT, PRODUCTION_PART_KEYS
 from foms.services.sales_commission.settings import load_settings, save_freelancer
-from models import Order, PartnerOrg, ProductionPartMark, User
+from models import Order, PartnerOrg
+from tests.support import production_words_home as home_words
+from tests.support import production_words_work as work_words
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
+from tests.support.production_open_home import HOME, PC, TABLET, cohort, open_home  # noqa: F401 — 픽스처
+from tests.support.production_orders import PlainOrder, plain_order, put_mark, worker
+from tests.support.production_part_claim_seed import Person, login, make_user
+from tests.support.production_roles import LAST_WORK, label
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 PARTS_JS = ROOT / "static/js/production/foms-production-parts.js"
 VIEWER_JS = ROOT / "static/js/production/foms-production-parts-viewer.js"
 SYNC_JS = ROOT / "static/js/production/foms-production-parts-sync.js"
@@ -41,65 +45,29 @@ _MONEY = "4,812,300"  # 시드 주문 금액 — 화면 어디에도 나오면 �
 # --------------------------------------------------------------------------- #
 # 시드
 # --------------------------------------------------------------------------- #
-def _user(name: str, *, team: str | None = "PRODUCTION", role: str = "STAFF", part: str | None = None,
-          partner_org_id: int | None = None) -> tuple[int, str, str]:
-    user = User(username=f"pps_{next(_seq)}", password=generate_password_hash("x"), role=role, team=team, name=name,
-                is_active=True, production_part=part, partner_org_id=partner_org_id)
-    db_session.add(user)
-    db_session.commit()
-    return user.id, user.username, user.role
-
-
-def _login(client, who: tuple[int, str, str], *, ptr: str = "coarse") -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"], sess["username"], sess["role"] = who
-    client.set_cookie("foms_ptr", ptr, domain="localhost")
-
-
-@pytest.fixture
-def cohort(monkeypatch):
-    """모바일 v2 셸 코호트(모두) — 태블릿 표면의 서버 문 하나."""
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
 def _files(prefix: str, n: int, ext: str = "png") -> list[dict]:
     return [{"key": f"{prefix}/d{j}.{ext}", "filename": f"d{j}.{ext}", "sheet_id": f"{prefix}-s{j}"} for j in range(n)]
 
 
-def _order(name: str, files: list[dict], *, stage: str = "PRODUCTION", day: int = 1) -> Order:
-    when = (get_today_kst() + datetime.timedelta(days=day)).isoformat()
-    sd = {"workflow": {"stage": stage}, "parties": {"customer": {"name": name, "phone": "010-0000-0000"}},
-          "schedule": {"construction": {"date": when}}, "drawing_current_files": files,
-          "items": [{"product_name": "붙박이장", "spec_width": "2400", "unit_price": 4812300, "price": "4,812,300"}],
-          "payment": {"total_amount": 4812300, "total_display": _MONEY}}
-    order = Order(received_date=when, customer_name=name, phone="010-0000-0000", address="서울", product="붙박이장",
-                  status=stage, is_erp_order=True, erp_stage_code=stage, erp_construction_date=when, structured_data=sd)
-    db_session.add(order)
-    db_session.commit()
-    return order
+def _order(name: str, files: list[dict], *, stage: str = "PRODUCTION") -> PlainOrder:
+    """내일 시공 · 제작 기록 없는 주문 — 도면 장 열쇠는 ``files`` 그대로고 금액을 함께 심는다."""
+    money = {"items": [{"product_name": "붙박이장", "spec_width": "2400", "unit_price": 4812300, "price": "4,812,300"}],
+             "payment": {"total_amount": 4812300, "total_display": _MONEY}}
+    return plain_order(0, day=1, name=name, stage=stage, started=False, extra={"drawing_current_files": files, "production": None, **money})
 
 
-def _mark(order: Order, key: str, part: str, state: str, *, picked: tuple | None = None, done: tuple | None = None,
-          names: tuple[str | None, str | None] = (None, None), sheet_id: str | None = None) -> None:
-    db_session.add(ProductionPartMark(
-        order_id=order.id, drawing_key=key, part=part, state=state, sheet_id=sheet_id,
-        picked_by_user_id=picked[0] if picked else None, picked_by_name=names[0],
-        done_by_user_id=done[0] if done else None, done_by_name=names[1],
-        updated_by_user_id=(done or picked)[0] if (done or picked) else None, updated_at=now_utc_naive(),
-    ))
-    db_session.commit()
+def _seed_day(me: Person, park: Person) -> dict:
+    """내일(처음 여는 장) 생산 주문 둘(3장 · 2장) + 도면 기다림 하나 — 김재단 맡음 1 · 박재단 맡음 1 · 김재단 끝 1 · 박재단 기본 1 · 안 봄 1.
 
-
-def _seed_day(me: tuple, park: tuple) -> dict:
-    """내일(처음 여는 장) 생산 주문 둘(3장 · 2장) + 도면 기다림 하나 — 김재단 맡음 1 · 박재단 맡음 1 · 김재단 끝 1 · 박재단 기본 1 · 안 봄 1."""
+    이 파일은 '기본'이 있는 재단 판을 본다. 공정 차례가 바뀌어도 그대로여야 해서 차례 이름 대신 ``PART_CUT`` 을 쓴다.
+    """
     a = _order("한빛", _files("oa", 3))
     b = _order("늘봄", _files("ob", 2))
     wait = _order("오하람", [], stage="DRAWING")
-    _mark(a, "oa/d0.png", "cut", "NEED", picked=me, names=("김재단", None))
-    _mark(a, "oa/d1.png", "cut", "NEED", picked=park, names=("박재단", None))
-    _mark(a, "oa/d2.png", "cut", "DONE", picked=me, done=me, names=("김재단", "김재단"))
-    _mark(b, "ob/d0.png", "cut", "BASIC", done=park, names=(None, "박재단"))
+    put_mark(a, "oa/d0.png", PART_CUT, "NEED", me)
+    put_mark(a, "oa/d1.png", PART_CUT, "NEED", park)
+    put_mark(a, "oa/d2.png", PART_CUT, "DONE", me)
+    put_mark(b, "ob/d0.png", PART_CUT, "BASIC", park)
     return {"a": a.id, "b": b.id, "wait": wait.id}
 
 
@@ -113,38 +81,31 @@ def _parts_block(pane: str) -> str:
     return pane.split('class="fph-parts"')[1].split('class="fph-pane__now"')[0]
 
 
-def _get(client, url: str) -> str:
-    resp = client.get(url)
-    assert resp.status_code == 200, resp.status_code
-    return resp.get_data(as_text=True)
-
-
 # --------------------------------------------------------------------------- #
 # 파트 계정 + 코호트
 # --------------------------------------------------------------------------- #
 def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker(PART_CUT, name="김재단"), worker(PART_CUT, name="박재단")
     ids = _seed_day(me, park)
-    _login(client, me)
-    html = _get(client, HOME + "?tab=parts")
+    html = open_home(client, me)
     pane = _first_pane(html)
     block = _parts_block(pane)
 
     assert block.count("data-pp-card ") == 4 and 'data-key="oa/d0.png"' not in block.split("data-pp-awaybox", 1)[0]  # 3 + 2 장 — 내가 담은 d0 은 '내 공정' 탭(11-28)
     assert all(f'data-pp-view="{view}"' in block for view in ("all", "done"))  # 칸 = 전체 도면 · 완료 둘('내 작업'만 없앰 — 11-28 답 10)
     assert 'data-pp-count="left">2<' in block and 'data-pp-view="need"' not in block and 'data-pp-count="done">1<' in block  # 칸 숫자 = 뺀 뒤 · 남은 = 끝난 장(내 완료 · 남의 기본) 뺌(12-01 답 100)
-    assert 'data-pp-act="bulk"' in block and "<span>미정 <span data-pp-count=\"unseen\">1</span>장<span data-pp-all hidden> 모두</span> 기본</span>" in block  # 한 장 = \"미정 1장 기본\"(D6 ① · 12-01 답 100)
+    assert 'data-pp-act="bulk"' in block and f'<span>{work_words.NOBODY} <span data-pp-count="unseen">1</span>장<span data-pp-all hidden> 모두</span> {work_words.BASIC}</span>' in block  # 한 장 = \"미정 1장 기본\"(D6 ① · 12-01 답 100)
     assert block.count('data-pp-act="basic"') == 2 and block.count('data-pp-act="take"') == 1  # 안 본 장 하나 + 박재단이 작업 중인 장의 [기본](2026-12-23)
-    assert "<b>박재단 작업\u00a0중</b>" in block and "pp-st-taken" in block and 'data-pp-act="join">재단 같이&nbsp;작업</button>' in block
-    assert "<b>기본</b><small>박재단</small>" in block and "재단 완료 · 김재단" in block
+    assert f"<b>{work_words.working_by('박재단')}</b>" in block and "pp-st-taken" in block and f'data-pp-act="join">{work_words.join(PART_CUT)}</button>' in block
+    assert f"<b>{work_words.BASIC}</b><small>박재단</small>" in block and work_words.done_by(PART_CUT, "김재단") in block
     # 도면 카드 화면은 판만 — 지금 장(줄 목록)은 날짜 탭에(2026-11-29 사장님 "나머지 파트도 반장과 같이 주문 건 리스트")
-    assert 'class="fph-pane__now"' not in pane and "data-foms-home-dayrow=" in (date := _first_pane(_get(client, HOME))) and "data-pp-card " not in date
+    assert 'class="fph-pane__now"' not in pane and "data-foms-home-dayrow=" in (date := _first_pane(open_home(client, None, tab=None))) and "data-pp-card " not in date
     assert 'class="fph-date has-parts"' in html
     # '도면·컨펌 기다림' 연두 칩 — 카드 위 · 마감 · 까닭(2026-11-22 §5-3)은 test_production_v7_screens 가 본다
     assert "pp-wait" in block and "오하람" in block and f"#{ids['wait']}" in block
     # 위 줄 = 파트 이름 + 내 이름, '내 공정' 탭 없음(D50)
-    assert '<h1 class="foms-prod-home__title">재단 <span class="foms-prod-home__me">김재단</span></h1>' in html
-    assert ">남은 공정 <small>" not in html
+    assert f'<h1 class="foms-prod-home__title">{label(PART_CUT)} <span class="foms-prod-home__me">김재단</span></h1>' in html
+    assert f">{home_words.TAB_REMAINING} <small>" not in html
     # 확인 창 하나 · id 겹침 0 · 금액 0
     assert html.count('id="foms-part-confirm-modal"') == 1
     ids_all = re.findall(r'\sid="([^"]+)"', html)
@@ -157,11 +118,10 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
 
 
 def test_other_part_has_no_basic_and_no_other_part_buttons(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
-    asm = _user("이검수", part="inspect")  # 기본이 없는 파트(조립은 11-28 부터 [조립 없음])
+    me, park = worker(PART_CUT, name="김재단"), worker(PART_CUT, name="박재단")
+    asm = worker(LAST_WORK, name="이검수")  # 기본이 없는 파트(조립은 11-28 부터 [조립 없음])
     _seed_day(me, park)
-    _login(client, asm)
-    html = _get(client, HOME + "?tab=parts")
+    html = open_home(client, asm)
     block = _parts_block(_first_pane(html))
     assert block.count("data-pp-card ") == 5
     assert 'data-pp-act="basic"' not in block and 'data-pp-act="bulk"' not in block  # '기본'은 재단 · 조립('조립 없음')에만 — 검수 판에는 없다
@@ -178,60 +138,56 @@ def test_other_part_has_no_basic_and_no_other_part_buttons(client, cohort):
 
 
 def test_part_account_steps_tab_hidden_and_redirected_on_any_device(client, cohort):
-    me = _user("김재단", part="cut")
+    me = worker("cut", name="김재단")
     _order("한빛", _files("oa", 1))
-    for ptr in ("coarse", "fine"):
-        _login(client, me, ptr=ptr)
-        html = _get(client, HOME + "?tab=steps")
+    for device in (TABLET, PC):
+        html = open_home(client, me, tab="steps", device=device)
         assert 'data-foms-home-tab="date"' in html and ">남은 공정 <small" not in html
     # 대조군: 파트 없는 생산 계정은 '내 공정' 탭 그대로
-    _login(client, _user("생산사람"))
-    html = _get(client, HOME + "?tab=steps")
+    html = open_home(client, worker(None, name="생산사람"), tab="steps")
     assert 'data-foms-home-tab="steps"' in html and ">남은 공정 <small" in html
 
 
 def test_part_account_on_mouse_device_gets_no_cards(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker(PART_CUT, name="김재단"), worker(PART_CUT, name="박재단")
     _seed_day(me, park)
-    _login(client, me, ptr="fine")
-    html = _get(client, HOME)
+    html = open_home(client, me, tab=None, device=PC)
     assert "data-pp-card" not in html and "fph-parts" not in html and "parts.css" not in html
     assert "foms-part-confirm-modal" not in html and "foms-production-parts" not in html
-    assert '<h1 class="foms-prod-home__title">생산</h1>' in html
+    assert f'<h1 class="foms-prod-home__title">{home_words.TITLE}</h1>' in html
 
 
 # --------------------------------------------------------------------------- #
 # 관리자 · 읽기 전용 '도면 카드' 탭(D55)
 # --------------------------------------------------------------------------- #
 def test_admin_parts_tab_has_picker_and_chosen_part_buttons(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker(PART_CUT, name="김재단"), worker(PART_CUT, name="박재단")
     _seed_day(me, park)
-    _login(client, _user("관리자", team="CS", role="ADMIN"))
-    date_html = _get(client, HOME)
+    date_html = open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), tab=None)
     assert "data-foms-home-partslink" in date_html and "data-pp-card" not in date_html  # 날짜 탭 = 줄 목록 + [도면 카드로 보기](11-21)
 
-    html = _get(client, HOME + "?tab=parts&part=cut")
+    html = open_home(client, None, part=PART_CUT)
     pane = _first_pane(html)
     assert 'data-foms-home-tab="parts"' in html and 'class="fph-pane__now"' not in pane  # 고른 파트 한 판만
     picker = pane.split('class="pp-parts"')[1].split("</nav>")[0]
-    assert [p for p in ("재단", "엣지", "조립", "검수") if f">{p}</a>" in picker] == ["재단", "엣지", "조립", "검수"]
-    assert re.search(r'class="pp-part is-on"[^>]*tab=parts&amp;part=cut', picker)
+    names = [label(key) for key in PRODUCTION_PART_KEYS]
+    assert [p for p in names if f">{p}</a>" in picker] == names
+    assert re.search(rf'class="pp-part is-on"[^>]*tab=parts&amp;part={PART_CUT}', picker)
     # 관리자 칸 숫자 = 그 파트 전체(맡은 장 둘 · 끝난 장 둘), 남이 맡은 장만 [재단 완료](check) = 둘(11-28 흐름: 안 본 장 바로 완료는 시작 창 안)
     assert 'data-pp-count="need">2<' in pane and 'data-pp-count="done">2<' in pane
     assert pane.count('data-pp-act="check"') == 2 and pane.count('data-pp-act="undo"') == 2 and 'data-pp-act="done"' not in pane
     assert html.count('id="foms-part-confirm-modal"') == 1 and "foms-production-parts.js?v=" in html
 
-    html = _get(client, HOME + "?tab=parts&part=assemble")
+    html = open_home(client, None, part=PART_ASSEMBLE)
     pane = _first_pane(html)
-    assert 'data-pp-act="take">조립 시작<' in pane and 'data-pp-act="basic">조립 없음<' in pane  # 조립 판 = 재단 판과 같은 꼴(11-28)
-    assert '"part": "assemble"' in html.replace("&#34;", '"')
+    assert f'data-pp-act="take">{work_words.start(PART_ASSEMBLE)}<' in pane and f'data-pp-act="basic">{work_words.NO_ASSEMBLY}<' in pane  # 조립 판 = 재단 판과 같은 꼴(11-28)
+    assert f'"part": "{PART_ASSEMBLE}"' in html.replace("&#34;", '"')
 
 
 def test_readonly_staff_sees_badges_only_no_modal_no_write_binding(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker("cut", name="김재단"), worker("cut", name="박재단")
     _seed_day(me, park)
-    _login(client, _user("상담", team="CS"))
-    html = _get(client, HOME + "?tab=parts&part=cut")
+    html = open_home(client, worker(None, name="상담", team="CS"), part="cut")
     pane = _first_pane(html)
     assert pane.count("data-pp-card ") == 5
     assert 'data-pp-act="' not in html and '<button type="button" class="foms-prod-home__btn' not in pane.split("pp-grid")[1]
@@ -245,12 +201,10 @@ def test_readonly_staff_sees_badges_only_no_modal_no_write_binding(client, cohor
 
 def test_parts_tab_needs_tablet_and_staff(client, cohort):
     _order("한빛", _files("oa", 1))
-    admin = _user("관리자", team="CS", role="ADMIN")
-    _login(client, admin, ptr="fine")  # 마우스 PC — 단추 없음, 주소로 와도 날짜
-    html = _get(client, HOME + "?tab=parts")
+    admin = worker(None, name="관리자", team="CS", role="ADMIN")
+    html = open_home(client, admin, device=PC)  # 마우스 PC — 단추 없음, 주소로 와도 날짜
     assert "data-foms-home-partslink" not in html and 'data-foms-home-tab="date"' in html and "data-pp-card" not in html
-    _login(client, _user("김재단", part="cut"))  # 파트 계정 태블릿도 '도면 카드' 화면을 연다(2026-11-29 — 날짜 탭은 줄 목록)
-    html = _get(client, HOME + "?tab=parts")
+    html = open_home(client, worker(PART_CUT, name="김재단"))  # 파트 계정 태블릿도 '도면 카드' 화면을 연다(2026-11-29 — 날짜 탭은 줄 목록)
     assert "data-foms-home-partslink" not in html and 'data-foms-home-tab="parts"' in html and "data-pp-card" in html
 
 
@@ -266,20 +220,19 @@ def _normalize(html: str) -> str:
 
 @pytest.mark.parametrize("who", ["admin", "prod"])
 def test_date_tab_html_equals_before_except_parts_link(client, cohort, monkeypatch, who):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker(PART_CUT, name="김재단"), worker(PART_CUT, name="박재단")
     _seed_day(me, park)
-    account = _user("관리자", team="CS", role="ADMIN") if who == "admin" else _user("생산사람")
-    _login(client, account)
-    now = _normalize(_get(client, HOME))
+    account = worker(None, name="관리자", team="CS", role="ADMIN") if who == "admin" else worker(None, name="생산사람")
+    now = _normalize(open_home(client, account, tab=None))
     tab_line = re.search(r'<a class="fph-pane__cards" data-foms-home-partslink [^>]*>도면으로 보기<svg [^>]*>(<path [^>]*/>)+</svg></a>', now)
     assert tab_line, "태블릿 코호트 직원에게는 [도면 카드로 보기] 가 있어야 한다"
     # 파트 규칙을 끈 화면 = P15-5 전 화면(판 · 탭 · '내 공정' 숨김 모두 없음)
     monkeypatch.setattr("foms.web.production.home.part_view_mode", lambda user: "none")
-    before = _normalize(_get(client, HOME))
-    flow = re.findall(r'<a class="foms-prod-home__navtab" href="/erp/production/home\?tab=crew" data-flow-tab="crew">작업 중 <small data-flow-count="crew" data-unit="장">\d+</small></a>\n|'
+    before = _normalize(open_home(client, None, tab=None))
+    flow = re.findall(rf'<a class="foms-prod-home__navtab" href="{HOME}\?tab=crew" data-flow-tab="crew">{work_words.WORKING} <small data-flow-count="crew" data-unit="장">\d+</small></a>\n|'
                       r'<script src="/static/js/production/foms-production-flow\.js\?v=[^"]+" defer></script>\n', now)  # 2026-11-28 흐름 탭 · 스크립트도 뺀다
     assert len(flow) == 2 and re.sub("|".join(map(re.escape, [tab_line.group(0), *flow])), "", now).replace(' data-unit="건"', "", 2) == before  # 단위(D4)도 문 안만
-    assert '>남은 공정 <small data-unit="건">' in now and "fph-pane__now" not in now and "parts.css" not in now
+    assert f'>{home_words.TAB_REMAINING} <small data-unit="건">' in now and "fph-pane__now" not in now and "parts.css" not in now
 
 
 # --------------------------------------------------------------------------- #
@@ -416,7 +369,7 @@ def _thumb(client, order_id: int, key: str):
 
 def test_thumb_is_white_backed_720_jpeg_cached_once(client, storage):
     order = _order("한빛", _files("oa", 2))
-    _login(client, _user("김재단", part="cut"))
+    login(client, worker(PART_CUT, name="김재단"))
     resp = _thumb(client, order.id, "oa/d0.png")
     assert resp.status_code == 200 and resp.mimetype == "image/jpeg"
     cc = resp.headers["Cache-Control"]
@@ -434,9 +387,8 @@ def test_thumb_is_white_backed_720_jpeg_cached_once(client, storage):
 
 def test_thumb_refuses_other_order_old_key_non_image_and_outsiders(client, storage):
     a, b, pdf = _order("한빛", _files("oa", 1)), _order("늘봄", _files("ob", 1)), _order("서류", _files("oc", 1, ext="pdf"))
-    a_id, b_id, pdf_id, a_sd = a.id, b.id, pdf.id, dict(a.structured_data)
-    a, b, pdf = SimpleNamespace(id=a_id), SimpleNamespace(id=b_id), SimpleNamespace(id=pdf_id)
-    _login(client, _user("김재단", part="cut"))
+    a_sd = dict(db_session.get(Order, a.id).structured_data)
+    login(client, worker(PART_CUT, name="김재단"))
     assert _thumb(client, a.id, "ob/d0.png").status_code == 404  # 남의 주문 key
     assert _thumb(client, a.id, "oa/d1.png").status_code == 404  # 지금 확정 도면이 아닌 key(교체된 옛 key 꼴)
     assert _thumb(client, pdf.id, "oc/d0.pdf").status_code == 404  # 그림이 아닌 파일 → 카드는 파일 표
@@ -453,28 +405,27 @@ def test_thumb_refuses_other_order_old_key_non_image_and_outsiders(client, stora
     org = PartnerOrg(name=f"협력{next(_seq)}")
     db_session.add(org)
     db_session.commit()
-    _login(client, _user("협력직원", team=None, role="PARTNER", partner_org_id=org.id))
+    login(client, make_user("협력직원", team=None, role="PARTNER", partner_org_id=org.id))
     refused = _thumb(client, b.id, "ob/d0.png")
     assert refused.status_code in (302, 403) and refused.mimetype != "image/jpeg"  # 협력사 문지기가 먼저 돌려보낸다
-    fl = _user("프리영업", team="SALES")
-    save_freelancer(db_session, fl[0], {"match_name": f"프리{next(_seq)}", "start_month": "2020-01", "tax_type": "NONE",
+    fl = worker(None, name="프리영업", team="SALES")
+    save_freelancer(db_session, fl.id, {"match_name": f"프리{next(_seq)}", "start_month": "2020-01", "tax_type": "NONE",
                                         "active": True}, base_version=load_settings(db_session)[0], actor_user_id=None)
     db_session.commit()
-    _login(client, fl)
+    login(client, fl)
     refused = _thumb(client, b.id, "ob/d0.png")
     assert refused.status_code in (302, 403, 404) and refused.mimetype != "image/jpeg"  # 프리랜서 문지기(남의 주문)
     # 우리 직원이라도 생산 첫 화면을 볼 수 없으면(목록 밖 팀 글자 — 도면 · 시공 · 출고는 2026-11-21 보는 팀, 팀 없는 직원은
     # 2026-11-27 부터 보기만 — 설계서 옛 생산 보드 없애기 §4) 이 길의 문지기가 403
-    _login(client, _user("다른팀사람", team="WAREHOUSE"))
+    login(client, worker(None, name="다른팀사람", team="WAREHOUSE"))
     assert _thumb(client, b.id, "ob/d0.png").status_code == 403
 
 
 def test_cards_point_images_at_thumb_route_lazily(client, cohort):
-    me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
+    me, park = worker(PART_CUT, name="김재단"), worker(PART_CUT, name="박재단")
     ids = _seed_day(me, park)
     _order("서류", _files("oc", 1, ext="pdf"))
-    _login(client, me)
-    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
+    block = _parts_block(_first_pane(open_home(client, me)))
     imgs = re.findall(r'<img class="pp-thumb" src="([^"]+)" loading="lazy"', block.split("data-pp-awaybox", 1)[0])  # 숨은 묶음(크게 보기에서 넘길 내 장)은 따로
     assert len(imgs) == 4 and f"/erp/production/parts/thumb/{ids['a']}?key=oa/d1.png" in [i.replace("%2F", "/") for i in imgs]  # d0 = 내 공정
     assert 'class="pp-img pp-file" href="/api/files/view/oc/d0.pdf"' in block and "<b>PDF</b>" in block
@@ -482,15 +433,14 @@ def test_cards_point_images_at_thumb_route_lazily(client, cohort):
 
 def test_replaced_drawing_line_and_cap_notice(client, cohort, monkeypatch):
     """바뀐 도면(D56) 한 줄 · 200장 캡은 조용히 자르지 않고 글로 알린다(§15.6 안전 캡)."""
-    me = _user("김재단", part="cut")
+    me = worker(PART_CUT, name="김재단")
     order = _order("한빛", _files("oa", 3))
     # 옛 판(교체돼 지금 확정 도면에 없는 key)에 같은 시트 신원으로 재단 완료 — 새 판 카드에 전 판 진행 한 줄
-    _mark(order, "oa/old0.png", "cut", "DONE", picked=me, done=me, names=("김재단", "김재단"), sheet_id="oa-s0")
-    _login(client, me)
-    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
-    assert block.count('class="pp-replaced"') == 1 and "옛 도면으로 재단 완료(김재단)" in block
+    put_mark(order, "oa/old0.png", PART_CUT, "DONE", me, sheet_id="oa-s0")
+    block = _parts_block(_first_pane(open_home(client, me)))
+    assert block.count('class="pp-replaced"') == 1 and work_words.old_done(PART_CUT, "김재단") in block
     assert 'data-pp-count="unseen">3<' in block  # 새 판은 안 봄부터
     monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
-    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
+    block = _parts_block(_first_pane(open_home(client, None)))
     assert block.count("data-pp-card ") == 2 and "1장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요." in block
     assert 'data-pp-count="left">3<' in block  # 숫자는 캡과 무관하게 모두 센다

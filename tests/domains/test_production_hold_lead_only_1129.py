@@ -17,10 +17,10 @@ import re
 from db import db_session
 from models import Order
 from tests.domains.test_production_finish_path_1129 import PARTS, _hold
-from tests.domains.test_production_sheet_app_confirm_1127 import PARTS_JS, SHEETS_JS, _act, _run, _sheet
+from tests.domains.test_production_sheet_app_confirm_1127 import PARTS_JS, SHEETS_JS, _act, _run
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_home_step_panel_seed import add_order
-from tests.support.production_part_claim_seed import login
+from tests.support.production_open_sheet import open_sheet
 
 NO_RELEASE = "data-foms-sheet-no-release"
 TELL = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."
@@ -35,8 +35,7 @@ def _complete_tag(page: str) -> str:
 def test_검수_직원은_보류_물음_창_없이_안내_글만_Node(client, tmp_path) -> None:
     han = factory_user("한검수", part="inspect")
     oid = add_order("정하늘", 2, done=PARTS, pngs=0).id
-    login(client, han)
-    page = _sheet(client, oid)  # 연 때는 보류 아님 — [제작 완료]가 보인다
+    page = open_sheet(client, han, oid)  # 연 때는 보류 아님 — [제작 완료]가 보인다
     assert NO_RELEASE in _complete_tag(page)
     _hold(oid)  # 그 사이 반장이 보류
     reply = client.post(f"/api/orders/{oid}/production/complete", json={})
@@ -53,8 +52,7 @@ def test_검수_직원은_보류_물음_창_없이_안내_글만_Node(client, tm
 def test_반장과_관리자는_지금처럼_묻고_풀고_진행한다_Node(client, tmp_path) -> None:
     oid = add_order("윤봄", 2, done=PARTS, pngs=0).id
     for who in (factory_user("박반장", lead=True), factory_user("정관리", role="ADMIN", team="CS")):  # 대조군 — 표시 0 · 물음 창 → release_hold
-        login(client, who)
-        page = _sheet(client, oid)
+        page = open_sheet(client, who, oid)
         assert NO_RELEASE not in _complete_tag(page), who.name
         _run(tmp_path, page, {"scripts": [PARTS_JS, SHEETS_JS], "cohort": False, "app": [
             {"sel": _act("production-complete", oid), "title": "제작을 완료할까요?", "body": "", "yes": "제작 완료",

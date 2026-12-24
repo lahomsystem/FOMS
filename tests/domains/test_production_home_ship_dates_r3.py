@@ -30,19 +30,20 @@ from foms.services.production.ship_dates import (
 )
 from foms.services.production_home_read_model import build_production_home, production_home_day_plain, production_home_groups
 from tests.domains.test_production_home_ship_dates import (
-    HOME,
     PC,
     TODAY,
     _cell,
     _iso,
-    _login,
     _md,
     _order,
-    _pane,
     _row_html,
     _sd,
     _ship,
 )
+from tests.support.production_find import pane_of as _pane
+from tests.support.production_open_home import HOME
+from tests.support.production_orders import user_of, worker
+from tests.support.production_part_claim_seed import login
 
 D = datetime.date
 
@@ -69,7 +70,7 @@ def test_3_상차가_가장_이른_시공일보다_뒤면_시공일_같거나_�
 
 
 def test_3_화면_상차가_시공보다_뒤인_주문은_시공일_장에_상차_표와(client) -> None:
-    _login(client)
+    login(client, worker(None))
     wrong = _order("상차뒤가짜", _iso(3), regional=True, loading=_iso(6))
     pane = _pane(client.get(HOME + f"?day={_iso(3)}&view=day").get_data(as_text=True), _iso(3))
     row = _row_html(pane, wrong.id)
@@ -109,7 +110,7 @@ def test_2_늦음_줄과_마우스_글의_날_이름() -> None:
 
 
 def test_2_PC_지방_주문_늦음_줄은_상차(client) -> None:
-    _login(client, role="ADMIN", team="CS")
+    login(client, worker(None, team="CS", role="ADMIN"))
     load = _order("상차늦음가짜", _iso(6), regional=True, loading=_iso(2))
     plain = _order("보통늦음가짜", _iso(2))
     for k, v in PC.items():
@@ -125,7 +126,7 @@ def test_2_PC_지방_주문_늦음_줄은_상차(client) -> None:
 # 1 — 날짜 묶음을 말하는 글은 '출고'
 # --------------------------------------------------------------------------- #
 def test_1_장_제목_작은_글_마감_없음_글은_출고(client) -> None:
-    _login(client)
+    login(client, worker(None))
     _order("옛날가짜", _iso(-20))
     _order("날없음가짜", None, stage="DRAWING")
     past = _pane(client.get(HOME + "?day=past&view=day").get_data(as_text=True), "past")
@@ -140,11 +141,12 @@ def test_1_장_제목_작은_글_마감_없음_글은_출고(client) -> None:
 
 
 def test_1_찾기_묶음_이름과_PC_내_공정_머리는_출고(client) -> None:
-    user = _login(client)
+    who = worker(None)
+    login(client, who)
     _order("옛날가짜", _iso(-20))
     _order("날없음가짜", None, stage="DRAWING")
     _order("앞날가짜", _iso(3))
-    rows, stats = build_production_home(db_session, user)
+    rows, stats = build_production_home(db_session, user_of(who))
     labels = [g["label"] for g in production_home_groups(rows, get_today_kst(), past_hidden=stats["past_hidden"])]
     assert labels[-2:] == ["출고일 없음", "지난 출고일 (7일 넘음)"]
     found = client.get(HOME + "?tab=all").get_data(as_text=True)
@@ -161,7 +163,7 @@ def test_1_찾기_묶음_이름과_PC_내_공정_머리는_출고(client) -> Non
 # 경계 SQL — 날짜 꼴이 아닌 상차 예정일은 파이썬과 같이 버린다(SQLite · PostgreSQL 같은 식)
 # --------------------------------------------------------------------------- #
 def test_날짜_꼴이_아닌_상차_예정일은_SQL_도_버린다(client) -> None:
-    _login(client)
+    login(client, worker(None))
     today = get_today_kst()
     cutoff = (today - datetime.timedelta(days=7)).isoformat()
     cases = {

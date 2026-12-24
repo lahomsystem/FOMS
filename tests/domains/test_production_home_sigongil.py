@@ -14,9 +14,11 @@ import pytest
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_home_read_model import production_home_day
 from tests.domains.test_production_home import _add_drawing_transfer
-from tests.domains.test_production_home_tabs import HOME, _add_order, _make_user, _pane
-from tests.domains.test_production_parts_screen import _files, _login, _order, _first_pane, _user
-from tests.support.production_home_step_panel_seed import TABLET, add_order, get_html, login, set_cookies
+from tests.domains.test_production_parts_screen import _files, _first_pane, _order
+from tests.support.production_find import pane_of as _pane
+from tests.support.production_home_step_panel_seed import add_order, login
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import lead, plain_order, worker
 
 _DUE = re.compile(r'<span class="fph-due([^"]*)" data-foms-home-due>(?:<i>시공</i>)?<b>([^<]+)</b>(?:<small>([^<]+)</small>)?</span>')
 
@@ -41,15 +43,14 @@ def cohort(monkeypatch):
 
 
 def test_날짜_탭_고른_날_큰_줄과_작은_칸에_시공일이_늘_보이고_바뀜은_날을_안_가린다(client) -> None:
-    _make_user(client, "sg_date", "PRODUCTION")
-    today_row = _add_order("PRODUCTION", "오늘집", 0, with_run=True)
-    changed = _add_order("PRODUCTION", "바뀐집", 0, with_run=True)
+    today_row = plain_order(0, day=0, name="오늘집")
+    changed = plain_order(0, day=0, name="바뀐집")
     _add_drawing_transfer(changed)
-    wait = _add_order("DRAWING", "도면집", 0)
-    done = _add_order("CONSTRUCTION", "완료집", 0)
-    later = _add_order("PRODUCTION", "모레집", 3, with_run=True)
+    wait = plain_order(0, day=0, name="도면집", stage="DRAWING")
+    done = plain_order(0, day=0, name="완료집", stage="CONSTRUCTION", started=False)
+    later = plain_order(0, day=3, name="모레집")
     # 오늘 나가는 주문은 '지난 7일' 장에 선다(띠의 날 줄은 내일부터, 사장님 2026-11-25) — 줄의 시공일 표는 그대로 '오늘'
-    pane = _pane(client.get(HOME + "?day=recent").get_data(as_text=True), "recent")
+    pane = _pane(open_home(client, lead(), tab="date", day="recent"), "recent")
 
     row = _block(pane, f'data-foms-home-dayrow="{today_row.id}">')
     assert _dues(row) == [("is-today", _label(0), "")] and _label(0).startswith("오늘 ")
@@ -68,24 +69,24 @@ def test_날짜_탭_고른_날_큰_줄과_작은_칸에_시공일이_늘_보이�
     # 다른 날 주문은 그 날 장에서 같은 표 + D-n
     assert f'data-foms-home-dayrow="{later.id}"' not in pane
     key3 = (get_today_kst() + datetime.timedelta(days=3)).isoformat()
-    row = _block(_pane(client.get(HOME + f"?day={key3}&view=day").get_data(as_text=True), key3),
-                 f'data-foms-home-dayrow="{later.id}">')
+    pane = _pane(open_home(client, None, tab="date", day=key3, view="day"), key3)
+    row = _block(pane, f'data-foms-home-dayrow="{later.id}">')
     assert _dues(row) == [("", _label(3), "D-3")]
 
 
 def test_내일_지난_날_시공일_없음_장도_줄마다_날을_단다(client) -> None:
-    _make_user(client, "sg_days", "PRODUCTION")
-    tomorrow = _add_order("PRODUCTION", "내일집", 1, with_run=True)
-    past = _add_order("PRODUCTION", "밀린집", -2, with_run=True)
-    none = _add_order("PRODUCTION", "날없는집", None, with_run=True)
-    none_wait = _add_order("DRAWING", "날없는도면", None)
+    tomorrow = plain_order(0, day=1, name="내일집")
+    past = plain_order(0, day=-2, name="밀린집")
+    none = plain_order(0, day="none", name="날없는집")
+    none_wait = plain_order(0, day="none", name="날없는도면", stage="DRAWING")
 
     key = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
-    row = _block(_pane(client.get(HOME + f"?day={key}").get_data(as_text=True), key), f'data-foms-home-dayrow="{tomorrow.id}">')
+    pane = _pane(open_home(client, lead(), tab="date", day=key), key)
+    row = _block(pane, f'data-foms-home-dayrow="{tomorrow.id}">')
     assert _dues(row) == [("", _label(1), "")] and _label(1).startswith("내일 ")
-    pane = _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
+    pane = _pane(open_home(client, None, tab="date", day="recent", view="day"), "recent")
     assert _dues(_block(pane, f'data-foms-home-dayrow="{past.id}">')) == [("is-past", _label(-2), "2일 지남")]
-    pane = _pane(client.get(HOME + "?day=none&view=day").get_data(as_text=True), "none")
+    pane = _pane(open_home(client, None, tab="date", day="none", view="day"), "none")
     # 시공일 없음 = '시공' 머리말 없이 노란 점선 표(무채색 금지)
     row = _block(pane, f'data-foms-home-dayrow="{none.id}">')
     assert '<span class="fph-due is-none" data-foms-home-due><b>시공일 없음</b></span>' in row
@@ -95,24 +96,22 @@ def test_내일_지난_날_시공일_없음_장도_줄마다_날을_단다(clien
 
 def test_찾기_줄마다_시공일_지난_시공일_묶음_안에서도(client) -> None:
     """찾기 탭 묶음 머리줄이 화면 밖으로 굴러가도, '지난 시공일(7일 넘음)' 묶음 안에서도 줄마다 날이 보인다."""
-    _make_user(client, "sg_all", "PRODUCTION")
-    a = _add_order("PRODUCTION", "앞날찾기", 4, with_run=True)
-    old = _add_order("PRODUCTION", "옛찾기", -20, with_run=True)
-    n = _add_order("DRAWING", "없음찾기", None)
+    a = plain_order(0, day=4, name="앞날찾기")
+    old = plain_order(0, day=-20, name="옛찾기")
+    n = plain_order(0, day="none", name="없음찾기", stage="DRAWING")
     _add_drawing_transfer(a)
-    html = client.get(HOME + "?tab=all").get_data(as_text=True)
+    html = open_home(client, lead(), tab="all")
     for order, want in ((a, ("", _label(4), "D-4")), (old, ("is-past", _label(-20), "20일 지남")), (n, ("is-none", "시공일 없음", ""))):
-        name = _block(html, f'<span class="foms-prod-home__name"><b>{order.customer_name}</b> <small>#{order.id}</small>', "</span></span>")
-        assert _dues(name + "</span>") == [want], order.customer_name
+        name = _block(html, f'<span class="foms-prod-home__name"><b>{order.name}</b> <small>#{order.id}</small>', "</span></span>")
+        assert _dues(name + "</span>") == [want], order.name
     # 바뀐 줄은 바뀐 글 줄도 그대로
     assert "도면 재전달" in _block(html, f'<b>앞날찾기</b> <small>#{a.id}</small>', "</a>")
 
 
 def test_바뀐_것_받은함_장에_시공일_표(client) -> None:
-    _make_user(client, "sg_chg", "PRODUCTION")
-    a = _add_order("PRODUCTION", "받은함집", 2, with_run=True)
+    a = plain_order(0, day=2, name="받은함집")
     _add_drawing_transfer(a)
-    html = client.get(HOME + "?tab=changes").get_data(as_text=True)
+    html = open_home(client, lead(), tab="changes")
     card = _block(html, f'data-foms-home-inbox="{a.id}"', "확인했어요")
     name = _block(card, 'class="fph-al__name">', "</div>")
     assert name.startswith(f"받은함집 <small>#{a.id}</small>") and _dues(name) == [("", _label(2), "")]
@@ -124,25 +123,22 @@ def test_내_공정_줄과_오른쪽_판에_시공일(client, cohort) -> None:
     login(client, "공정사람")
     a = add_order("판첫집", 1)
     b = add_order("판둘집", 4)
-    set_cookies(client, TABLET)
-    html = get_html(client, HOME + "?tab=steps")
+    html = open_home(client, None, tab="steps")
     cut = html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="edge"')[0]
     for order, off, sub in ((a, 1, ""), (b, 4, "D-4")):
         row = _block(cut, f'data-foms-home-qrow="{order.id}"', "</div>\n  ")
         assert f'<span class="fph-qr__due">시공<b>{_label(off)}</b></span>' in row
         # 고른 줄(a) 판은 화면에, 다른 줄(b) 판은 누를 때 받는 조각(view=panel, 2026-11-22)
-        src = cut if order is a else get_html(client, HOME + f"?tab=steps&order={order.id}&view=panel&step=cut")
+        src = cut if order is a else open_home(client, None, tab="steps", order=order, view="panel", step="cut")
         pane = _block(src, f'data-foms-step-pane="{order.id}"', "</h2>")
         assert _dues(pane) == [("", _label(off), sub)]
 
 
 def test_도면_카드와_카드_판_작은_칸에_시공일(client, cohort) -> None:
-    me = _user("김재단", part="cut")
     a = _order("카드집", _files("sga", 2))
     wait = _order("카드도면집", [], stage="DRAWING")
     nodraw = _order("카드빈집", [])
-    _login(client, me)
-    pane = _first_pane(get_html(client, HOME + "?tab=parts"))  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
+    pane = _first_pane(open_home(client, worker("cut", name="김재단")))  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     block = pane.split('class="fph-parts"')[1].split('class="fph-pane__now"')[0]
     cards = re.findall(rf'data-pp-card data-order-id="{a.id}".*?</article>', block, re.S)
     assert len(cards) == 2

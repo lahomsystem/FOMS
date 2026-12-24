@@ -15,8 +15,6 @@ import datetime
 import re
 from itertools import count
 
-from werkzeug.security import generate_password_hash
-
 from db import db_session
 from foms.services import production_home_read_model as home_read_model
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
@@ -39,12 +37,17 @@ from foms.services.production.ship_dates import (
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home, production_home_counts, production_home_groups
 from foms.services.shipment_dashboard_helpers import extract_all_construction_dates
-from models import Order, PartnerOrg, ProductionPartMark, User
+from models import Order, PartnerOrg, ProductionPartMark
+from tests.support import production_words_home as home_words
+from tests.support.production_find import pane_of
+from tests.support.production_open_home import PC, open_home
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import user_of, worker
+from tests.support.production_roles import FIRST_WORK
 
 D = datetime.date
 TODAY = D(2026, 11, 25)  # 수
-HOME = "/erp/production/home"
-PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
+ONE_MORE = f"<small>{home_words.others(1)}</small>"  # 다른 시공일 하나를 알리는 표
 _seq = count(1)
 
 
@@ -106,7 +109,7 @@ def test_A_아무_날짜도_없으면_빈_목록() -> None:
 # --------------------------------------------------------------------------- #
 # B · G — 띠 놓기
 # --------------------------------------------------------------------------- #
-def _row(rid: int, *days: D, view: str = "prod", stage: str = "제작 대기") -> dict:
+def _row(rid: int, *days: D, view: str = "prod", stage: str = home_words.STAGE_WAITING) -> dict:
     return {"id": rid, "customer_name": f"집{rid}", "ship_days": list(days), "ship_due": due_day(days, TODAY),
             "home_view": view, "home_stage": stage, "home_steps": [], "has_changes": False}
 
@@ -122,7 +125,7 @@ def test_B_남은_날마다_서고_남은_날이_없으면_가장_늦은_지난_
         _row(3, D(2026, 11, 10), D(2026, 11, 12)),   # 가장 늦은 날도 7일 넘게 지남 → 지난 출고일
         _row(4, D(2026, 11, 25), D(2026, 11, 26)),   # 오늘 + 내일 → 내일만(오늘 출고는 이미 나가고 있다)
         _row(5),                                     # 출고일 없음
-        _row(6, D(2026, 11, 26), view="wait", stage="도면 기다림"),
+        _row(6, D(2026, 11, 26), view="wait", stage=home_words.STAGE_DRAWING),
     ]
     days = production_home_days(rows, TODAY)
     by = {p["key"]: p for p in days["panes"]}
@@ -139,7 +142,7 @@ def test_B_남은_날마다_서고_남은_날이_없으면_가장_늦은_지난_
 
 def test_D_시공일이_여럿이면_장마다_그_장의_날로_판정_표시() -> None:
     """같은 주문이 두 장에 서면 장마다 그 날 — 마감 · 시공일 표가 장의 날을 따른다(행 판정 날은 첫 장의 날)."""
-    row = _row(7, D(2026, 11, 26), D(2026, 12, 2), view="wait", stage="도면 기다림")
+    row = _row(7, D(2026, 11, 26), D(2026, 12, 2), view="wait", stage=home_words.STAGE_DRAWING)
     attach_drawing_arrival([row], TODAY)
     by = {p["key"]: p for p in production_home_days([row], TODAY)["panes"]}
     first, second = by["2026-11-26"]["wait_rows"][0], by["2026-12-02"]["wait_rows"][0]
@@ -180,26 +183,17 @@ def test_D_판정_날은_놓는_날과_같다_내일_이후_가장_가까운_날
     for days in ([D(2026, 11, 25), D(2026, 11, 30)], [D(2026, 11, 20), D(2026, 11, 25)], [D(2026, 11, 26)]):
         assert due_day(days, TODAY) == placed_days(days, TODAY)[0]  # 판정 날 = 첫 장의 날
     # 도면 마감 · 늦음 = 판정 날(납작 열 construction_date 가 아니다)
-    row = {**_row(1, D(2026, 11, 20), D(2026, 12, 4), view="wait", stage="도면 기다림"), "construction_date": "2026-11-20"}
+    row = {**_row(1, D(2026, 11, 20), D(2026, 12, 4), view="wait", stage=home_words.STAGE_DRAWING),
+           "construction_date": "2026-11-20"}
     attach_drawing_arrival([row], TODAY)
     assert row["dw_deadline"] == drawing_deadline(D(2026, 12, 4)) and row["dw_state"] == "calm"
-    prod = {**_row(2, D(2026, 11, 20), D(2026, 11, 26), stage="제작 대기"), "construction_date": "2026-12-30"}
+    prod = {**_row(2, D(2026, 11, 20), D(2026, 11, 26)), "construction_date": "2026-12-30"}
     assert production_late_level(prod, TODAY) == "late"  # 내일 출고인데 시작 전
 
 
 # --------------------------------------------------------------------------- #
 # 화면 — 시드
 # --------------------------------------------------------------------------- #
-def _login(client, *, team: str = "PRODUCTION", role: str = "STAFF") -> User:
-    user = User(username=f"ship_{next(_seq)}", password=generate_password_hash("x"), role=role, team=team,
-                name="생산가짜", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
-    return user
-
-
 def _iso(off: int) -> str:
     return (get_today_kst() + datetime.timedelta(days=off)).isoformat()
 
@@ -273,7 +267,7 @@ def test_출고_화면과_같은_날짜_지방_상차_예정일만_다르다(cli
 # --------------------------------------------------------------------------- #
 def test_C_납작_열이_옛날이어도_출고일이_남은_주문은_캡에_안_밀리고_출고일_장에(client, monkeypatch) -> None:
     """경계 SQL(live_condition)은 ship_dates 와 같은 뜻 — 출고일이 7일 안 · 앞날인 주문만 다 읽고, 나머지는 캡 대상."""
-    user = _login(client)
+    user = user_of(worker(None, name="생산가짜"))
     partner = _partner()
     multi = _order("옛첫날가짜", f"{_iso(-40)}, {_iso(3)}")                         # 납작 열 -40, 남은 날 +3
     load_recent = _order("상차지난가짜", _iso(5), regional=True, loading=_iso(-2))    # 상차 -2(시공 +5 보다 앞) → 지난 7일
@@ -306,55 +300,49 @@ def test_C_납작_열이_옛날이어도_출고일이_남은_주문은_캡에_�
 # --------------------------------------------------------------------------- #
 # E — 띠 글 · 줄 표, 음성 대조군
 # --------------------------------------------------------------------------- #
-def _pane(html: str, key: str) -> str:
-    return html.split(f'data-foms-home-daypane="{key}"')[1].split("data-foms-home-daypane=")[0]
-
-
 def _row_html(pane: str, oid: int) -> str:
     return re.search(rf'(<a class="fph-(?:dr|wi)[^"]*"[^>]*/{oid}"[^>]*>.*?</a>)', pane, re.S).group(1)
 
 
 def test_E_띠_글과_상차_희망일_표_보통_주문은_그대로(client) -> None:
-    _login(client)
+    who = worker(None, name="생산가짜")
     orders = _six(_partner())
     today_order = _order("오늘출고가짜", _iso(0))
-    html = client.get(HOME).get_data(as_text=True)
+    html = open_home(client, who, tab=None, device=None)
     strip = html.split('<aside class="fph-strip"', 1)[1].split("</aside>", 1)[0]
     assert strip.startswith(' aria-label="출고일 2주">') and '<div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small>' in strip
     assert re.search(r'data-foms-home-daybtn="past"[^>]*>지난 출고일 0건</a>', strip)
-    assert re.search(r'data-foms-home-daybtn="none"[^>]*>출고일 없음 1건</a>', strip)
+    assert re.search(rf'data-foms-home-daybtn="none"[^>]*>{home_words.NO_SHIP_DAY} 1건</a>', strip)
     assert 'class="foms-prod-home__date"' not in html  # 태블릿은 날짜 · 전체 건수 글이 없다(사장님 2026-11-26)
-    client.set_cookie("foms_ptr", "fine", domain="localhost")
-    pc_html = client.get(HOME).get_data(as_text=True)
-    client.delete_cookie("foms_ptr", domain="localhost")
+    pc_html = open_home(client, None, tab=None, device=PC)
     head = re.search(r'<span class="foms-prod-home__date">(.*?)</span>', pc_html).group(1)
     assert head.endswith(" · 전체 7건")  # PC 는 그대로 — 주문 수는 한 번(두날가짜는 장 둘)
     # 지방 + 상차 예정일 → 상차 날 장, 줄 = 진짜 시공일 표 + 같은 모양 '상차 M/D'(이름 칸 바로 뒤 — 이름을 더 줄이지 않는다).
     # 남은 날은 상차일로 세어 상차 표 뒤에(사장님 2026-11-27 "상차일 기준으로 바꾸기") — 시공일 표는 날만
-    load = _row_html(_pane(client.get(HOME + f"?day={_iso(2)}&view=day").get_data(as_text=True), _iso(2)),
+    load = _row_html(pane_of(open_home(client, None, tab=None, day=_iso(2), view="day", device=None), _iso(2)),
                      orders["load"].id)
     build6 = home_read_model.production_home_day(get_today_kst() + datetime.timedelta(days=6), get_today_kst())["label"]
     assert (f'<span class="fph-due" data-foms-home-due><i>시공</i><b>{build6}</b></span></span>'
             f'<span class="fph-due" data-foms-home-ship><i>상차</i><b>{_md(2)}</b><small>D-2</small></span>') in load
     # 희망일만 있는 협력사 주문 → 희망일 장(기다림 칸), 시공일 표 자리에 '희망 M/D' 한 번(사장님 2026-12-01 답 113 — 옛 '시공일 없음' + '희망일 M/D')
-    wish = _row_html(_pane(client.get(HOME + f"?day={_iso(7)}&view=day").get_data(as_text=True), _iso(7)),
+    wish = _row_html(pane_of(open_home(client, None, tab=None, day=_iso(7), view="day", device=None), _iso(7)),
                      orders["wish"].id)
     assert wish.startswith('<a class="fph-wi has-why" ')  # 기다림 칸은 이미 줄을 넘긴다
     assert re.search(rf'<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>{_md(7)}</b></span><b class="fph-wi__nm">희망가짜</b>'
                      r'<small>[^<]*</small><span class="fph-wi__why">', wish)
-    assert "data-foms-home-ship" not in wish and "시공일 없음" not in wish
+    assert "data-foms-home-ship" not in wish and home_words.NO_INSTALL_DAY not in wish
     # 시공일 둘(하나 지남) → 남은 날 장에는 남은 시공일로
-    two_pane = _pane(client.get(HOME + f"?day={_iso(4)}&view=day").get_data(as_text=True), _iso(4))
+    two_pane = pane_of(open_home(client, None, tab=None, day=_iso(4), view="day", device=None), _iso(4))
     assert "data-foms-home-ship" not in _row_html(two_pane, orders["two"].id)
-    recent = _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
+    recent = pane_of(open_home(client, None, tab=None, day="recent", view="day", device=None), "recent")
     # 지난 7일 장은 출고 탭처럼 지난 시공일에도 한 줄(사장님 2026-12-22 "출고 탭과 똑같이 세기"), 오늘 출고도 이 장
     assert recent.count(f'data-foms-home-dayrow="{orders["two"].id}"') == 1 and f"/{today_order.id}\"" in recent
     # 지방인데 상차 예정일이 없으면 시공일 장, 표 없음
-    noload = _row_html(_pane(client.get(HOME + f"?day={_iso(5)}&view=day").get_data(as_text=True), _iso(5)),
+    noload = _row_html(pane_of(open_home(client, None, tab=None, day=_iso(5), view="day", device=None), _iso(5)),
                        orders["noload"].id)
     assert "data-foms-home-ship" not in noload
     # 음성 대조군: 시공일 하나뿐인 보통 주문은 예전과 같은 줄 · 같은 글(그 날 장 · 시공 표 · 표 없음)
-    plain_pane = _pane(client.get(HOME + f"?day={_iso(3)}&view=day").get_data(as_text=True), _iso(3))
+    plain_pane = pane_of(open_home(client, None, tab=None, day=_iso(3), view="day", device=None), _iso(3))
     plain = _row_html(plain_pane, orders["plain"].id)
     head = home_read_model.production_home_day(get_today_kst() + datetime.timedelta(days=3), get_today_kst())
     assert (f'<b>보통가짜</b> <small>#{orders["plain"].id}</small><span class="fph-due" data-foms-home-due><i>시공</i>'
@@ -363,18 +351,16 @@ def test_E_띠_글과_상차_희망일_표_보통_주문은_그대로(client) ->
 
 
 def test_E_PC_시공일_칸에_상차_표_늦음은_출고일로(client) -> None:
-    _login(client, role="ADMIN", team="CS")
+    who = worker(None, name="생산가짜", team="CS", role="ADMIN")
     orders = _six(_partner())
-    for k, v in PC.items():
-        client.set_cookie(k, v, domain="localhost")
-    pane = client.get(HOME + f"?day={_iso(2)}&view=day").get_data(as_text=True)
+    pane = open_home(client, who, tab=None, day=_iso(2), view="day", device=PC)
     cell = pane.split(f'data-foms-home-dayrow="{orders["load"].id}"', 1)[1].split('<span class="fpc-st', 1)[0]
     head = pane.split(f'data-foms-home-dayrow="{orders["load"].id}"', 1)[0].rsplit("<div ", 1)[1]
     md6 = f"{(get_today_kst() + datetime.timedelta(days=6)).month}/{(get_today_kst() + datetime.timedelta(days=6)).day} ("
     assert f"<b>{md6}" in cell and "<span>D-6</span>" in cell and f"<span>상차 {_md(2)}</span>" in cell
     assert "is-late" in head  # 상차 모레인데 시작 전(제작 대기 늦음 = 일하는 날 2일 이하) — 기준 = 출고일
     # 음성 대조군: 보통 주문 ① 칸은 지금 글 그대로
-    plain = client.get(HOME + f"?day={_iso(3)}&view=day").get_data(as_text=True)
+    plain = open_home(client, None, tab=None, day=_iso(3), view="day", device=PC)
     plain_cell = plain.split(f'data-foms-home-dayrow="{orders["plain"].id}"', 1)[1].split('<span class="fpc-st', 1)[0]
     assert "<span>D-3</span>" in plain_cell and "상차" not in plain_cell and "희망일" not in plain_cell
     row = {"structured_data": orders["plain"].structured_data, "ship_days": [get_today_kst() + datetime.timedelta(days=3)],
@@ -390,80 +376,71 @@ def _cell(html: str, oid: int) -> str:
 
 def test_D_오늘과_앞날_시공_주문은_앞날로_판정_장_늦음_PC_칸_찾기(client) -> None:
     """[오늘, +5] 주문은 +5 로 판정한다 — +5 장의 시공일 표 · 늦음 · PC 칸 · 찾기 묶음이 +5 하나만 시공인 주문과 같다."""
-    user = _login(client, role="ADMIN", team="CS")
+    who = worker(None, name="생산가짜", team="CS", role="ADMIN")
     two = _order("오늘닷새가짜", f"{_iso(0)}, {_iso(5)}")
     one = _order("닷새만가짜", _iso(5))
-    rows, _stats = build_production_home(db_session, user)
+    rows, _stats = build_production_home(db_session, user_of(who))
     by = {r["id"]: r for r in rows}
     today = get_today_kst()
     plus5 = today + datetime.timedelta(days=5)
     assert by[two.id]["ship_due"] == by[one.id]["ship_due"] == plus5 and by[two.id]["day_key"] == _iso(5)
-    assert by[two.id]["day_label"] == by[one.id]["day_label"] and not by[two.id]["day_label"].startswith("오늘")
+    assert by[two.id]["day_label"] == by[one.id]["day_label"] and not by[two.id]["day_label"].startswith(home_words.TODAY)
     assert production_late_level(by[two.id], today) == production_late_level(by[one.id], today)
     groups = production_home_groups(rows, today)
     assert [(g["key"], sorted(r["id"] for r in g["rows"])) for g in groups] == [(_iso(5), sorted([two.id, one.id]))]
     # 날짜 탭(태블릿 · 폰 줄): +5 장에 두 주문, 시공일 표 글이 같다
-    pane = _pane(client.get(HOME + f"?day={_iso(5)}&view=day").get_data(as_text=True), _iso(5))
+    pane = pane_of(open_home(client, who, tab=None, day=_iso(5), view="day", device=None), _iso(5))
     due = re.compile(r'<span class="fph-due[^"]*" data-foms-home-due>.*?</span>')
     assert due.search(_row_html(pane, two.id)).group(0) == due.search(_row_html(pane, one.id)).group(0)
     # 지난 7일 장에는 오늘 시공 몫으로 한 줄(2026-12-22 출고 탭과 똑같이) — +5 하나뿐인 주문은 서지 않는다
-    recent = _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
+    recent = pane_of(open_home(client, None, tab=None, day="recent", view="day", device=None), "recent")
     assert recent.count(f'data-foms-home-dayrow="{two.id}"') == 1 and f"/{one.id}\"" not in recent
     # PC: ① 칸 · 늦음 줄 · 줄 꼴이 +5 하나뿐인 주문과 같고, 다른 시공일은 '외 1'
-    for k, v in PC.items():
-        client.set_cookie(k, v, domain="localhost")
-    pc = _pane(client.get(HOME + f"?day={_iso(5)}&view=day").get_data(as_text=True), _iso(5))
+    pc = pane_of(open_home(client, None, tab=None, day=_iso(5), view="day", device=PC), _iso(5))
     two_cell, one_cell = _cell(pc, two.id), _cell(pc, one.id)
-    assert "<small>외 1</small>" in two_cell and "<small>외 1</small>" not in one_cell
-    assert two_cell.replace("<small>외 1</small>", "") == one_cell
-    assert "오늘 시공" not in two_cell and "<span>오늘</span>" not in two_cell
+    assert ONE_MORE in two_cell and ONE_MORE not in one_cell
+    assert two_cell.replace(ONE_MORE, "") == one_cell
+    assert f"{home_words.TODAY} {home_words.INSTALL}" not in two_cell and f"<span>{home_words.TODAY}</span>" not in two_cell
 
 
 def test_D_PC_늦음_줄_글(client) -> None:
     """PC 상태 칸 아래 늦음 줄 — 내일 출고인데 시작 전 = '늦음 — 내일 시공, 아직 시작 전'. 오늘 · 내일 시공 주문은 내일로 센다."""
-    _login(client, role="ADMIN", team="CS")
+    who = worker(None, name="생산가짜", team="CS", role="ADMIN")
     tomorrow = _order("내일늦음가짜", _iso(1))
     both = _order("오늘내일가짜", f"{_iso(0)}, {_iso(1)}")
-    for k, v in PC.items():
-        client.set_cookie(k, v, domain="localhost")
-    pc = _pane(client.get(HOME + f"?day={_iso(1)}&view=day").get_data(as_text=True), _iso(1))
+    pc = pane_of(open_home(client, who, tab=None, day=_iso(1), view="day", device=PC), _iso(1))
     for oid in (tomorrow.id, both.id):
-        assert '<small>늦음 — 내일 시공, 아직 시작 전</small>' in _cell(pc, oid), oid
+        assert f"<small>{home_words.LATE_TOMORROW_NOT_STARTED}</small>" in _cell(pc, oid), oid
     head = pc.split(f'data-foms-home-dayrow="{both.id}"', 1)[0].rsplit("<div ", 1)[1]
     assert "is-late" in head
 
 
 def test_D_PC_작업_시트_머리에_상차_희망일_표(client) -> None:
-    _login(client, role="ADMIN", team="CS")
+    who = worker(None, name="생산가짜", team="CS", role="ADMIN")
     ids = {key: order.id for key, order in _six(_partner()).items()}  # 요청 뒤에는 세션이 닫혀 객체를 못 읽는다
-    for k, v in PC.items():
-        client.set_cookie(k, v, domain="localhost")
-    html = client.get(f"/erp/production/sheet/{ids['load']}").get_data(as_text=True)
+    html = open_sheet(client, who, ids["load"], device=PC)
     head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', html).group(1)
     assert head.endswith(f" · 상차 {_md(2)}"), head
-    html = client.get(f"/erp/production/sheet/{ids['wish']}").get_data(as_text=True)  # 희망일 = '희망 M/D' 한 번(답 113)
+    html = open_sheet(client, None, ids["wish"], device=PC)  # 희망일 = '희망 M/D' 한 번(답 113)
     head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', html).group(1)
     assert head == f"희망 {_md(7)}", head
-    plain = client.get(f"/erp/production/sheet/{ids['plain']}").get_data(as_text=True)
+    plain = open_sheet(client, None, ids["plain"], device=PC)
     head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', plain).group(1)
     assert "상차" not in head and "희망일" not in head and head.startswith("시공 ")  # 음성 대조군
 
 
 def test_G_오늘_출고_주문의_아침_칩_보기는_지난_7일_장(client) -> None:
-    me = User(username=f"ship_{next(_seq)}", password=generate_password_hash("x"), role="STAFF", team="PRODUCTION",
-              name="김재단가짜", is_active=True, production_part="cut")
-    db_session.add(me)
-    db_session.commit()
+    me = user_of(worker(FIRST_WORK, name="김재단가짜"))
     order = _order("오늘칩가짜", _iso(0), files=[{"key": "ochip/d0.png", "filename": "d0.png"}])
     old = now_utc_naive() - datetime.timedelta(days=2)
-    db_session.add(ProductionPartMark(order_id=order.id, drawing_key="ochip/d0.png", part="cut", state="NEED",
+    db_session.add(ProductionPartMark(order_id=order.id, drawing_key="ochip/d0.png", part=FIRST_WORK, state="NEED",
                                       picked_by_user_id=me.id, picked_by_name=me.name, picked_at=old,
                                       updated_by_user_id=me.id, updated_at=old))
     db_session.commit()
     rows, _stats = build_production_home(db_session, me)
     row = next(r for r in rows if r["id"] == order.id)
-    assert row["day_label"].startswith("오늘 ") and row["day_key"] == _iso(0)  # 줄 표 · 찾기 묶음은 오늘 그대로
-    chip = morning_chip(db_session, me, "cut", rows, get_today_kst())
+    assert row["day_label"].startswith(f"{home_words.TODAY} ") and row["day_key"] == _iso(0)  # 줄 표 · 찾기 묶음은 오늘 그대로
+    chip = morning_chip(db_session, me, FIRST_WORK, rows, get_today_kst())
     # [보기] = 그 주문이 선 장(오늘 날 줄은 없다 — 지난 7일), 글은 그 날
     assert chip["count"] == 1 and chip["days"][0]["key"] == "recent"
     assert chip["days"][0]["label"].startswith(f"출고 {_md(0)} (")
