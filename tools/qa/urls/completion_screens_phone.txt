@@ -1,0 +1,79 @@
+# 완료 화면에서 누르는 장면(휴대폰). tools/qa/fixtures/completion.py 자료와 함께 phone 크기로 돌린다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 서버의 오늘도 같이 멈추려고 FOMS_COMPARE_CLOCK 을 꼭 준다
+# (안 주면 서버는 진짜 오늘로 그려서 날짜 · 달이 달라지고 못 누르는 장면이 생긴다).
+#   FOMS_COMPARE_CLOCK=2026-12-16T14:00:00+09:00 python -X utf8 tools/qa/same_styles.py --old <옛> --new <새> --data completion --as admin --sizes phone \
+#       --clock 2026-12-16T14:00:00+09:00 --urls tools/qa/urls/completion_screens_phone.txt
+# 저장하거나 밖으로 보내는 단추(사진 올리기 · AS 접수 저장 · 정산 저장)는 누르지 않는다.
+# 'AS 더 보기'는 자료가 20줄이 안 돼 눌리지 않아 뺐다. 날짜 · 고르기 · 찾기 칸은 누르는 것만으로는
+# 화면이 달라지지 않는다(값을 넣어야 한다). 찾기는 주소의 ?q= 로 본다.
+
+# 화면 열기: 계정마다
+/erp/completion
+@accounting /erp/completion
+@accounting_staff /erp/completion
+@cs_manager /erp/completion
+@sales /erp/completion
+@production /erp/completion
+@installer /erp/completion
+@as_installer /erp/completion
+@freelancer /erp/completion
+@viewer /erp/completion
+
+# 주소로 여는 상태: 찾는 말 · 주문 짚기
+/erp/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%A7%90%EC%9D%BC
+/erp/completion?q=%EC%97%86%EB%8A%94%EB%A7%90
+/erp/completion?focus_order=513
+@installer /erp/completion?focus_order=555
+
+# 관리자: 날짜 고르기 · 줄 펼치기 · 사진 보기
+/erp/completion >> [data-cmp-day="all"]
+/erp/completion >> [data-cmp-day]:nth-of-type(3)
+/erp/completion >> [data-cmp-day="2026-12-11"]
+/erp/completion >> [data-cmp-day="2026-12-12"]
+/erp/completion >> .foms-cmp-row
+/erp/completion >> [data-cmp-day="2026-12-11"] >> [data-cmp-vview]
+/erp/completion >> [data-cmp-day="2026-12-11"] >> [data-cmp-vview] >> [data-viewer-close]
+/erp/completion >> [data-cmp-day="2026-12-12"] >> .foms-cmp-row.is-visit.as-ok
+/erp/completion >> [data-cmp-day="2026-12-11"] >> [data-cmp-view]
+/erp/completion >> [data-cmp-day="2026-12-11"] >> [data-cmp-view] >> [data-viewer-step="1"]
+/erp/completion >> [data-cmp-day="2026-12-11"] >> [data-cmp-view] >> .foms-cmp-viewer__frame img
+
+# sales: 탭 · 카드 · 창
+@sales /erp/completion >> [data-tab="week"]
+@sales /erp/completion >> [data-tab="done"]
+@sales /erp/completion >> [data-tab="as"]
+@sales /erp/completion >> [data-tab="remake"]
+
+# installer: 탭 · 카드 · 창
+@installer /erp/completion >> [data-tab="today"]
+@installer /erp/completion >> [data-tab="done"]
+@installer /erp/completion >> [data-tab="as"]
+@installer /erp/completion >> [data-tab="remake"]
+
+# as_installer: 탭 · 카드 · 창
+@as_installer /erp/completion >> [data-tab="today"]
+@as_installer /erp/completion >> [data-tab="done"]
+@as_installer /erp/completion >> [data-tab="as"]
+@as_installer /erp/completion >> [data-tab="remake"]
+
+# 담당 · 기사마다 다른 가지
+@sales /erp/completion >> [data-tab="done"] >> [data-cmp-more]
+@sales /erp/completion >> [data-tab="week"] >> [data-cmp-view]
+@sales /erp/completion >> [data-tab="week"] >> [data-cmp-as]
+@sales /erp/completion >> [data-tab="week"] >> [data-cmp-as] >> [data-sheet-cancel]
+@sales /erp/completion >> [data-tab="done"] >> .foms-cmp-row
+@installer /erp/completion >> [data-tab="done"] >> [data-cmp-more]
+@installer /erp/completion >> [data-tab="remake"] >> .foms-cmp-card.is-remake
+@installer /erp/completion >> [data-cmp-view]:not([disabled])
+@installer /erp/completion >> [data-cmp-view]:not([disabled]) >> [data-viewer-close]
+@as_installer /erp/completion >> .foms-cmp-thumb
+@as_installer /erp/completion >> .foms-cmp-thumb >> .foms-cmp-viewer__frame img
+@as_installer /erp/completion >> .foms-cmp-thumb >> [data-viewer-close]
+@installer /erp/completion >> [data-tab="done"] >> .foms-cmp-row >> [data-viewer-close]
+@as_installer /erp/completion >> [data-tab="done"] >> [data-cmp-vview]
+@as_installer /erp/completion >> [data-tab="done"] >> .foms-cmp-row
+
+# 협력사 고르기(쿠키가 남아 뒤의 화면까지 거른다. 맨 끝에 두고 빈 값으로 푼다)
+/erp/completion?partner_org=1
+/erp/completion?partner_org=all
+/erp/completion?partner_org=
