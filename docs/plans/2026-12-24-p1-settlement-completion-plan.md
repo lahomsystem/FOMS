@@ -383,6 +383,8 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | 작업 | 끝난 날 | 뒤 작업이 알아야 할 것 |
 |---|---|---|
 | P-1a-1 | 12-24 | 구역 21개, 기능 목록 정산 351 · 완료 208 |
+| P-1b-1 | 12-24 | 정산 준비물은 `tools/qa/fixtures/settlement.py`(주문 247건, 네이버 자료까지 함께 심는다). 읽기 주소 154개는 `tools/qa/urls/settlement_read.txt`. 옛 코드끼리 견줘 낮 · 월말 자정 · PostgreSQL 모두 다름 0 |
+| P-1b-2 | 12-24 | 네이버 준비물은 `tools/qa/fixtures/settlement_channel.py`, 주소 180개는 `tools/qa/urls/settlement_channel.txt`. 동기화 상태는 환경값 `FOMS_FIXTURE_CHANNEL_SYNC` 로 고른다(failed · first_failed · quota · none · ok · running · broken). 네이버 코드를 옮긴 뒤에는 `none` · `broken` · `ok` 세 상태로도 견준다 — 이 셋에서만 도는 줄이 있다 |
 | P-1b-6 | 12-24 | 표는 `docs/plans/areas/settlement-completion-tests.md`. P-1f 가 끝나면 그 문서도 지운다 |
 | P-1c-3 | 12-24 | 아래 다섯 가지 |
 
