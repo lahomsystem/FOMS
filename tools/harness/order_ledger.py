@@ -1,11 +1,9 @@
-"""사장님 지시 장부 공통 도구(설계서 §3.1 · §3.3 · [A] 원문 대조 규칙).
+"""사장님 말씀 장부 공통 도구 — 자리 찾기 · 잠금 · 읽기 · 덧붙이기.
 
 장부는 모두 git 밖 `docs/harness/runtime/tasks/` 에 줄 단위 JSON 으로 덧붙인다.
 줄마다 번호 n 과 앞 줄 지문 p 를 넣어 사슬을 만들고, 파일마다 `_heads/<상대 경로>.head`
 에 마지막 줄 번호와 지문을 따로 적어 끝 줄 잘라내기 · 통째 삭제를 잡는다.
-
-명령: mode · set <칸> <값> · verify [카드] · prune · check-approval
-끝 코드: 0 됨 · 1 장부가 깨짐 · 2 쓰임 오류 · 3 원문 · 승인 대조 실패.
+깨진 장부 다시 만들기 · 확인 · 오래된 창 치우기는 `order_ledger_keep.py` 에 있다.
 """
 
 from __future__ import annotations
@@ -28,12 +26,8 @@ KST = timezone(timedelta(hours=9))
 RUNTIME_REL = "docs/harness/runtime/tasks"
 GATE_REL = "docs/harness/policy/order_gate.json"
 MODES = ("off", "log", "enforce")
-BRIEF_MODES = ("start", "rewrite", "deny")
 
-# 뺄 머리(기계 글)는 이 셋뿐이다(일꾼 결과 · 일꾼 보고 · 다른 창의 에이전트가 보낸 글). 그 밖의 꺾쇠 글은 사장님 글로 적는다([A1]).
-MACHINE_HEADS = ("<task-notification", "<agent-message", "<cross-session-message")
-
-# 줄 종류와 칸 이름의 정본. 다른 파일은 이 표의 이름만 쓴다(§3.3).
+# 줄 종류와 칸 이름의 정본. 다른 파일은 이 표의 이름만 쓴다. `ask` 와 `closed` 는 옛 장부에만 남아 있다.
 LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
     "owner.jsonl": {
         "prompt": ("prompt_id", "text"),
@@ -43,76 +37,9 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         # promoted = 운영 병합이 확인됐다(upto = 병합 명령 때의 마지막 말씀 번호) · lost = 깨져서 못 읽은 줄의 자리(`order_ledger_keep`).
         "closed": ("tool_use_id",), "promoted": ("upto", "pr", "bg", "tool_use_id"), "lost": (),
     },
-    "edits.jsonl": {
-        "edit": ("path", "root", "tool", "agent_type", "sha", "existed", "tool_use_id"),
-        "shell": ("path", "root", "sha", "tool_use_id"),
-        "shell-commit": ("path", "root", "sha", "commit", "existed", "tool_use_id"),
-        # 창이 훅에 잡히기 전에 만들어 옮기지 않은 커밋(order_commits, 2026-12-12). 세는 줄이 아니다.
-        "commit-skip": ("commit", "why"),
-    },
-    "state.jsonl": {
-        "pre": ("tool_use_id", "path", "existed"),
-        "planner_call": ("tool_use_id",),
-        # name 은 Agent 호출에 이름을 붙였을 때만 있다(SendMessage 가 이 이름으로도 보낸다).
-        # tree · tree_main · tree_main_mode 는 표지가 맞는 호출에서 지문을 떴을 때만 있다([E1], `tree_print.py`).
-        # tree_main_mode 는 메인을 혼자 쓰는 곳으로 볼지(`solo`) 겹칠 때만 버릴지(`overlap`) — 없는 옛 줄은 `overlap`. tamper_no · tamper_upto 는 부를 때 "셸이 장부를 건드림" 번호 · 마지막 tamper 줄, last_no 는 그때의 마지막 장부 항목 번호(`judge_tamper.py`).
-        "judge_call": ("tool_use_id", "card", "items", "tagged", "name", "tree", "tree_main", "tree_main_mode", "tamper_no", "tamper_upto", "last_no"),
-        # 가벼운 카드 때 부른 판정 호출(brief.py) — 그 사이 큰 일이 돼도 '가벼운 카드'로 버린다(judge_light.py · 8차 검토 4).
-        "judge_light": ("tool_use_id", "card"),
-        # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어 meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
-        # tool_use_id 는 시작할 때 meta.json 을 읽었으면 그 판정 호출 번호, 못 읽었으면 빈 글.
-        "judge_agent": ("agent_id", "tool_use_id"),
-        # 판정 일꾼 보고를 한 번 맡았다는 표시([E1], 12-12 7판). 같은 일꾼의 두 번째 Stop 부터는 버린다.
-        "judge_seen": ("tool_use_id", "agent_id"),
-        # 판정 일꾼에게 덧말(SendMessage)이 간 표시([C] · [E1]). 켜는 방식과 상관없이 적고, 이 줄이 있는
-        # 일꾼의 보고는 어느 길로 오든 버린다(enforce 에서 거절해 글이 안 갔으면 적지 않는다).
-        # tool_use_id 는 SendMessage 의 것, name 은 이름으로 보냈을 때의 이름, call 은 그 판정 호출 번호다. 이름으로 보내 일꾼 번호를 아직 모르면 agent_id 는 빈 글이고, [E1] 은 call 로 잇는다.
-        "judge_sent": ("agent_id", "tool_use_id", "name", "call"),
-        "compact": ("count",),
-        "promoted": (),
-        "notified": ("what",),
-    },
-    "events.jsonl": {
-        "open": ("base_commit",),
-        "attached": ("session", "starts"),
-        "moved": ("to",),
-        "reopened": ("session",),  # 다시 연 창(옛 줄에는 없다)
-        "closed": ("ends",),
-        "order": ("pick", "text", "part"),
-        "cover": ("mockup", "lines", "state", "viewport", "data", "sha", "anchor", "url", "scope", "real_state", "login"),
-        "clause": ("order", "index", "text"), "not-order": ("pick", "why"), "replace": ("item", "pick", "part"),  # `task_card_words.py`
-        "goal": ("criterion", "cmd", "for", "watch"),
-        "check": ("item", "kind", "auto"),
-        # 판정 줄들의 report 는 판정 일꾼 보고 글(verdicts/<agent>.md)의 sha256 이다([E1]). auto · upto 는 "셸이 장부를 건드림" 판정에만 붙는다(`judge_tamper.py`).
-        "verdict": ("item", "result", "evidence", "quote", "agent", "report", "auto", "upto"),
-        "goal_check": ("item", "clause", "target", "measures", "counterexample", "result",
-                       "agent", "report"),
-        "new_area": ("file", "what", "result", "agent", "report"),
-        "allow": ("item", "pick"),
-        "short": ("item", "pick", "auto", "upto", "seen"),  # auto · upto · seen(답 줄 시각)은 "셸이 장부를 건드림" 승인에만(`task_card_items`)
-        "uncover": ("item", "pick"),
-        "force": ("items", "pick"),
-        "no-mockup": ("reason",),
-        "small": ("file", "reason"),
-        "already": ("claim", "evidence", "for"),
-        "research": ("path", "note"),
-        "wording": ("text", "meaning", "basis"),
-        "compare": ("report", "sha", "cover", "code", "mode", "total", "covered", "mockup"),
-        "staged": ("commit",),
-        "tamper": ("file", "why"),
-    },
-    "gate_log.jsonl": {
-        "gate": ("session", "card", "device", "rule", "would", "did", "ms", "reasons", "remaining", "agent", "written", "items"),
-        "gate-set": ("field", "old", "new"),
-        "pruned": ("what",),
-        "unknown-head": ("session", "head"),
-        # 덜 붙은 묶음(훅이 붙이다 죽음)을 걷어낸 표시. kept 번까지 남기고 dropped 줄을 뺐다.
-        "rolled-back": ("file", "kept", "dropped"),
-        # 셸이 장부를 건드렸는데 그 카드의 events 가 깨져 거기 못 적을 때([A3] 장부 감시).
-        "tamper": ("session", "card", "file", "why"),
-    },
+    # 덜 붙은 묶음(훅이 붙이다 죽음)을 걷어낸 표시. kept 번까지 남기고 dropped 줄을 뺐다.
+    "gate_log.jsonl": {"rolled-back": ("file", "kept", "dropped")},
     "hook_errors.jsonl": {"error": ("session", "device", "err", "notified")},
-    "labels.jsonl": {"label": ("card", "device", "rule", "label", "report")},
 }
 COMMON_FIELDS = ("n", "p", "t", "by", "k")
 
@@ -400,7 +327,7 @@ def _check_kind(path: Path, kind: str, fields: dict[str, Any]) -> None:
 def append_planned(path: Path | str, by: str, plan: Any, /) -> list[dict[str, Any]]:
     """잠금 하나 안에서 장부를 읽고, `plan(줄들)` 이 낸 [(종류, 칸 사전), …] 를 한 묶음으로 덧붙인다.
 
-    읽기와 덧붙이기 사이에 다른 프로세스의 줄이 끼지 않는다(항목 번호를 세어 줄을 만드는 쪽이 쓴다).
+    읽기와 덧붙이기 사이에 다른 프로세스의 줄이 끼지 않는다(이미 적은 줄을 보고 새 줄을 정하는 쪽이 쓴다).
     `plan` 안에서 같은 장부를 다시 읽거나 덧붙이면 잠금을 못 잡는다 — 받은 줄만 쓴다. `plan` 이 예외를 내면
     아무것도 안 붙고, 묶음은 다 붙거나 하나도 안 남는다(`_settle_batch`). 덧붙인 줄들을 낸다(빈 목록 = 없음).
     """
@@ -418,7 +345,7 @@ def append_planned(path: Path | str, by: str, plan: Any, /) -> list[dict[str, An
         texts: list[str] = []
         base = prev = fingerprint(lines[-1]) if lines else "0"
         for kind, fields in planned:
-            row = {"n": len(lines) + len(out) + 1, "p": prev, "t": min(str(fields.pop("_at", None) or now_kst()), now_kst()), "by": by, "k": kind, **fields}  # `_at` = 미뤄 적는 줄의 일어난 때(셸 명령 뒤 훅 시각, `edits_defer`) — 장부 칸으로 남지 않고, 지금보다 늦게는 못 쓴다
+            row = {"n": len(lines) + len(out) + 1, "p": prev, "t": now_kst(), "by": by, "k": kind, **fields}
             texts.append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
             prev = fingerprint(texts[-1])
             out.append(row)
@@ -439,17 +366,6 @@ def _append_lines(path: Path, texts: list[str]) -> None:
         fh.write("".join(t + "\n" for t in texts))
 
 
-def is_machine_text(text: str) -> bool:
-    """맨 앞이 `MACHINE_HEADS` 가운데 하나인 글인가. `<span` 같은 꺾쇠 글은 아니다."""
-    return text.lstrip().startswith(MACHINE_HEADS)
-
-
-def log_gate(device: str, rule: str, **fields: Any) -> dict[str, Any]:
-    """`gate_log.jsonl` 에 한 줄(막았거나 막았을 일)."""
-    return append(tasks_root() / "_log" / "gate_log.jsonl", "gate", device, device=device,
-                  rule=rule, session=session_id(), **fields)
-
-
 def log_error(device: str, err: str, session: str | None = None) -> dict[str, Any]:
     """`hook_errors.jsonl` 에 훅 고장 한 줄."""
     return append(tasks_root() / "_log" / "hook_errors.jsonl", "error", device, device=device,
@@ -461,38 +377,7 @@ def log_error(device: str, err: str, session: str | None = None) -> dict[str, An
 def load_gate() -> dict[str, Any]:
     """`order_gate.json` 을 읽는다. 없으면 처음 값."""
     p = gate_path()
-    base: dict[str, Any] = {"mode": "log", "devices": {}, "brief": "start", "mockup_window": 3}
+    base: dict[str, Any] = {"mode": "log", "devices": {}}
     if p.is_file():
         base.update(json.loads(p.read_text(encoding="utf-8")))
     return base
-
-
-def mode(device: str | None = None) -> str:
-    """지금 켜는 방식. 환경 변수 `FOMS_ORDER_GATE` 가 먼저, 장치별 칸은 `log` 로 내리는 데만 쓴다."""
-    env = os.environ.get("FOMS_ORDER_GATE")
-    gate = load_gate()
-    value = env if env in MODES else gate.get("mode", "log")
-    if device and value == "enforce" and gate.get("devices", {}).get(device) == "log":
-        return "log"
-    return value
-
-
-def set_field(field: str, value: str) -> dict[str, Any]:
-    """`order_gate.json` 의 칸 하나를 바꾸고 `gate_log.jsonl` 에 남긴다(본문은 `order_ledger_checks`)."""
-    import order_ledger_checks as chk
-    return chk.set_field(field, value)
-
-
-# ---------------------------------------------------------------- 명령줄
-
-def main(argv: list[str] | None = None) -> int:
-    """명령줄 들머리(본문은 `order_ledger_checks.main`)."""
-    import order_ledger_checks as chk
-    return chk.main(argv)
-
-
-if __name__ == "__main__":
-    for _s in (sys.stdout, sys.stderr):
-        if hasattr(_s, "reconfigure"):
-            _s.reconfigure(encoding="utf-8")
-    sys.exit(main())

@@ -3,9 +3,8 @@
 - `git_dirs`: `.git` 을 읽어 git 폴더 · 공유 git 폴더 · HEAD reflog 를 찾는다(`git rev-parse` · `git log -g` 와 같은 답).
 - `post_rewrite_hook.ensure`: 창 열 때 훅이 git 을 띄우지 않는다.
 - `record_git_commit_ledger._head_reflog`: reflog 파일을 먼저 읽는다.
-- `order_commits.tree_digest`: 작업 폴더 파일이 커밋 안 내용과 같다고 blob 번호로 증명될 때만 그 지문을 쓴다.
 - `guard_shell` 의 커밋류 동작 낱말은 커밋 원장과 같고, 커밋류가 없는 길과 있는 길은 같은 저장소를 찾는다.
-- `sha_builtin`: hashlib 과 같은 값. `CardData`: dataclass 를 뺀 뒤에도 기본값 · 같음 · 보여 주기가 같다.
+- `sha_builtin`: hashlib 과 같은 값.
 """
 from __future__ import annotations
 
@@ -24,12 +23,10 @@ sys.path.insert(0, str(ROOT / ".claude" / "hooks"))
 
 import git_dirs  # noqa: E402
 import guard_shell  # noqa: E402
-import order_commits as oc  # noqa: E402
 import post_rewrite_hook  # noqa: E402
 import pre_command_head as pch  # noqa: E402
 import record_git_commit_ledger as rgcl  # noqa: E402
 import sha_builtin  # noqa: E402
-from task_card_state_load import CardData  # noqa: E402
 
 
 def _git(cwd: Path, *args: str, **kw) -> str:
@@ -175,66 +172,6 @@ def test_commit_ledger_falls_back_to_git_when_file_unreadable(repos, monkeypatch
     assert rgcl._head_reflog(str(main)) == want
 
 
-# ---------------------------------------------------------------- 커밋 안 내용 지문
-
-def _commit(repo: Path, rel: str, data: bytes, msg: str) -> tuple[str, str]:
-    (repo / rel).write_bytes(data)
-    _git(repo, "add", rel)
-    _git(repo, "commit", "-q", "-m", msg)
-    full, files, _when, blobs = oc.git_show(repo, "HEAD")
-    return full, dict(zip([r for _, r in files], blobs))[rel]
-
-
-@pytest.mark.parametrize("crlf", [False, True])
-def test_tree_digest_equals_cat_file_digest(repos, crlf):
-    main, _ = repos
-    _git(main, "config", "core.autocrlf", "true" if crlf else "false")
-    data = "가\r\n나\r\n".encode() if crlf else "가\n나\n".encode()
-    _full, blob = _commit(main, "k.txt", data, "지문")
-    if crlf:  # autocrlf 면 작업 폴더는 CRLF 그대로, 커밋 안은 LF 다
-        assert b"\r\n" in (main / "k.txt").read_bytes()
-    want = oc.blob_digests(main, [blob])[blob]
-    assert oc.tree_digest(main, "k.txt", blob) == want
-    assert want == hashlib.sha256("가\n나\n".encode()).hexdigest()
-
-
-def test_tree_digest_refuses_when_file_differs(repos):
-    main, _ = repos
-    _full, blob = _commit(main, "k.txt", b"one\n", "a")
-    (main / "k.txt").write_bytes(b"two\n")  # 커밋 뒤 바뀜
-    assert oc.tree_digest(main, "k.txt", blob) is None
-    (main / "k.txt").unlink()
-    assert oc.tree_digest(main, "k.txt", blob) is None
-    assert oc.tree_digest(main, "k.txt", "ab" * 32) is None  # SHA-256 저장소 꼴
-
-
-def test_sync_commits_rows_same_with_and_without_tree_digest(repos, monkeypatch):
-    """작업 폴더로 잰 줄과 `git cat-file` 로 잰 줄이 같다. 다 증명되면 `cat-file` 은 띄우지 않는다."""
-    main, _ = repos
-    full, blob = _commit(main, "k.txt", b"same\n", "sync")
-    (main / "m.txt").write_bytes(b"m1\n")
-    _git(main, "add", "m.txt")
-    _git(main, "commit", "-q", "-m", "m")
-    full2 = _git(main, "rev-parse", "HEAD")
-    (main / "m.txt").write_bytes(b"m2\n")  # 둘째 커밋 파일은 작업 폴더가 달라져 git 으로 잰다
-    monkeypatch.setattr(oc, "edits_path", lambda s: main.parent / "tasks" / f"{s}.jsonl")
-    monkeypatch.setattr(oc, "session_start", lambda s, e: None)
-    monkeypatch.setattr(oc, "ledger_roots", lambda r: [str(main)])
-    asked: list[list[str]] = []
-    real = oc.blob_digests
-    monkeypatch.setattr(oc, "blob_digests", lambda root, blobs: asked.append(list(blobs)) or real(root, blobs))
-    monkeypatch.setattr(oc.ol, "append_planned", lambda path, by, plan: [{"k": k, **f} for k, f in plan([])])
-    monkeypatch.setattr(oc.scl, "session_shas", lambda root, s: [full, full2])
-    got = {r["path"]: r["sha"] for r in oc.sync_commits(main, "s1")}
-    assert got["k.txt"] == hashlib.sha256(b"same\n").hexdigest()
-    assert got["m.txt"] == hashlib.sha256(b"m1\n").hexdigest()
-    assert len(asked) == 1 and len(asked[0]) == 1  # m.txt 하나만 git 으로
-    (main / "m.txt").write_bytes(b"m1\n")
-    asked.clear()
-    assert {r["path"]: r["sha"] for r in oc.sync_commits(main, "s1")} == got
-    assert asked == []  # 다 증명되면 cat-file 을 띄우지 않는다
-
-
 # ---------------------------------------------------------------- 커밋류 명령 가리기 · 저장소 찾기
 
 _ACTION_SAMPLES = ("git commit -m x", "git cherry-pick abc", "git revert abc", "git merge side", "git -C d commit")
@@ -259,7 +196,7 @@ def test_plain_and_commit_roads_find_same_repo(repos):
         assert got is not None and got == shell_repo(cmd, cwd, repo), (cmd, cwd)
 
 
-# ---------------------------------------------------------------- sha · CardData
+# ---------------------------------------------------------------- sha
 
 def test_sha_builtin_equals_hashlib():
     for data in (b"", b"abc", "가나다".encode() * 1000):
@@ -269,31 +206,6 @@ def test_sha_builtin_equals_hashlib():
     h.update(b"a")
     h.update(b"b")
     assert h.hexdigest() == hashlib.sha256(b"ab").hexdigest()
-
-
-def test_card_data_defaults_equality_and_repr(tmp_path):
-    a = CardData(name="w-1", repo_root=tmp_path, window=0)
-    b = CardData(name="w-1", repo_root=tmp_path, window=0)
-    assert a == b and a is not b and a.status == "open"
-    assert a.events == [] and a.sessions == [] and a.edits == [] and a.problems == {} and a.gate_tampers == []
-    a.events.append({"k": "x"})
-    assert b.events == [] and a != b  # 목록 칸은 객체마다 따로다
-    assert repr(b) == (f"CardData(name='w-1', repo_root={tmp_path!r}, window=0, status='open', events=[], sessions=[], "
-                       "owner=[], edits=[], state=[], problems={}, gate_tampers=[])")
-    assert a != "w-1"
-    with pytest.raises(TypeError):
-        hash(a)
-
-
-def test_card_data_replace_matches_dataclasses_replace(tmp_path):
-    """`dataclasses.replace` 를 쓰던 곳(`task_card_items._then`)이 `CardData.replace` 로 같은 값을 얻는다."""
-    a = CardData(name="w-1", repo_root=tmp_path, window=3, events=[{"t": "1"}], owner=[{"t": "2"}])
-    b = a.replace(events=[], owner=[{"t": "0"}])
-    assert b is not a and a.events == [{"t": "1"}]  # 옛 값은 그대로
-    assert (b.name, b.repo_root, b.window, b.events, b.owner) == ("w-1", tmp_path, 3, [], [{"t": "0"}])
-    assert b.edits is a.edits  # 안 바꾼 칸은 같은 객체(dataclasses.replace 와 같다)
-    with pytest.raises(TypeError):
-        a.replace(nope=1)
 
 
 # ---------------------------------------------------------------- 커밋 명령 앞 HEAD 적기

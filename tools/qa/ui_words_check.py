@@ -1,6 +1,6 @@
 """화면 글에 쓰지 않을 낱말 검사(설계서 [H1], U14).
 
-`docs/harness/policy/ui_words.json` 의 낱말 목록으로, 이 카드가 고친 화면 파일의 **더한 줄만** 훑는다.
+`docs/harness/policy/ui_words.json` 의 낱말 목록으로, 고친 화면 파일의 **더한 줄만** 훑는다.
 옛 글은 건드리지 않아서 한 줄 고치다가 옛 글을 다 고칠 일이 없다.
 
 잡는 것
@@ -10,7 +10,6 @@
   ④ 한 기능을 두 이름으로 부름(목록의 groups — 한 파일에 같은 묶음의 이름이 둘 이상 나옴)
 
 명령
-  python tools/qa/ui_words_check.py --task <카드>        카드가 고친 화면 파일의 더한 줄
   python tools/qa/ui_words_check.py --diff <파일|->       통 diff 글(`git diff -U0`)의 더한 줄
   python tools/qa/ui_words_check.py --file <화면 파일>    그 파일 전체를 더한 줄로 본다(낱말 표만 낼 때)
 
@@ -22,16 +21,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Iterable
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "tools" / "harness"))
-
-import order_ledger as ol  # noqa: E402
-
 WORDS_REL = "docs/harness/policy/ui_words.json"
 CHECK_EXT = (".html", ".js")
 HANGUL = re.compile(r"[가-힣]")
@@ -185,44 +179,6 @@ def added_lines(diff_text: str) -> dict[str, list[tuple[int, str]]]:
     return out
 
 
-def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
-
-
-def file_added_lines(root: Path, base: str, rel: str) -> list[tuple[int, str]]:
-    """기준 커밋 뒤로 `rel` 에 더해진 줄. 기준에 없던 새 파일은 전체를 더한 줄로 본다."""
-    full = root / rel
-    if not full.is_file():
-        return []
-    if _git(root, "cat-file", "-e", f"{base}:{rel}").returncode != 0:
-        text = full.read_text(encoding="utf-8", errors="replace")
-        return list(enumerate(text.splitlines(), 1))
-    diff = _git(root, "diff", "-U0", "--no-color", base, "--", rel).stdout
-    return added_lines(diff).get(rel, [])
-
-
-def task_files(card: str, repo_root: Path | None = None) -> tuple[str, list[tuple[Path, str]]]:
-    """카드의 기준 커밋과, 센 줄에 있는 화면 파일(일한 작업 폴더, 상대 경로). 약한 줄은 뺀다."""
-    import task_card_state_load as load
-
-    data = load.load_card(card, repo_root)
-    base = next((r.get("base_commit") for r in data.events if r.get("k") == "open"), "") or "HEAD"
-    roots = load.work_roots(data)  # 커밋 줄의 뿌리(늘 메인 폴더)가 아니라 일한 폴더에서 읽는다
-    seen = {rel: (roots.get(rel) or Path(str(row.get("root") or data.repo_root)), rel)
-            for row, rel in load.counted_edits(data) if load.is_screen(rel)}
-    return str(base), list(seen.values())
-
-
-def check_task(card: str, words: dict[str, Any], repo_root: Path | None = None) -> list[dict]:
-    """카드가 고친 화면 파일의 더한 줄을 훑는다."""
-    base, files = task_files(card, repo_root)
-    out: list[dict] = []
-    for root, rel in files:
-        out += check_lines(rel, file_added_lines(root, base, rel), words)
-    return out
-
-
 def report(findings: list[dict]) -> str:
     """사람이 읽는 결과 글. 잡힌 낱말과 바꿀 말을 한 줄씩 적는다."""
     if not findings:
@@ -234,7 +190,6 @@ def report(findings: list[dict]) -> str:
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="화면 글에 쓰지 않을 낱말 검사")
     g = p.add_mutually_exclusive_group(required=True)
-    g.add_argument("--task", help="작업 카드 이름")
     g.add_argument("--diff", help="git diff -U0 글이 든 파일(표준 입력은 -)")
     g.add_argument("--file", help="화면 파일 하나를 전부 더한 줄로 본다")
     p.add_argument("--words", help="낱말 목록 파일(기본 ui_words.json)")
@@ -249,15 +204,13 @@ def main(argv: list[str] | None = None) -> int:
     a = _build_parser().parse_args(argv)
     try:
         words = load_words(Path(a.words) if a.words else None)
-        if a.task:
-            found = check_task(a.task, words)
-        elif a.diff:
+        if a.diff:
             text = sys.stdin.read() if a.diff == "-" else Path(a.diff).read_text(encoding="utf-8")
             found = [f for p, ls in added_lines(text).items() for f in check_lines(p, ls, words)]
         else:
             src = Path(a.file).read_text(encoding="utf-8")
             found = check_lines(Path(a.file).as_posix(), enumerate(src.splitlines(), 1), words)
-    except (OSError, ValueError, KeyError, ol.LedgerError) as exc:
+    except (OSError, ValueError, KeyError) as exc:
         print(f"쓰임 오류: {exc}", file=sys.stderr)
         return 2
     print(report(found))

@@ -2,22 +2,18 @@
 
     python tools/qa/mockup_compare.py --mockup <html> --mock-state "<탭> > <단추>" \
         --url <주소> --state "<탭> > <줄> > <단추>" --viewport pc --scope "<선택자나 제목>" \
-        [--task <카드> --cover <칸 번호>] [--data installer_pay [--tree <옛 판 나무>]] [--base local|staging] \
-        [--login admin|installer|shipper]
-    python tools/qa/mockup_compare.py --task <카드> --coverage
+        [--data installer_pay [--tree <옛 판 나무>]] [--base local|staging] [--login admin|installer|shipper] [--out <폴더>]
     python tools/qa/mockup_compare.py --url <주소> --words-only
 
 끝 코드: 0 같음 · 1 다름(상태 단계를 못 누른 것 포함) · 2 도구 오류 · 3 빈 화면.
 상태 단계는 글자(탭 · 단추 · 링크 이름)나 `css=<선택자>` 로 적는다. 견주기 자체는 mockup_diff 가 한다.
-`--task --cover` 면 주소 · 영역 · 실제 상태 · 로그인 이름표 · 자료를 "부를 때 준 값 → 시안 칸 줄 → 그 칸의 지난 보고서" 차례로 채운다.
-로그인 이름표만 적는다(계정 · 비밀번호는 카드 · 보고서에 없다): 준비물 서버는 `LOGINS`, 스테이징은 환경 변수 `FOMS_COMPARE_USER_<이름표>` ·
+로그인 이름표만 적는다(계정 · 비밀번호는 보고서에 없다): 준비물 서버는 `LOGINS`, 스테이징은 환경 변수 `FOMS_COMPARE_USER_<이름표>` ·
 `FOMS_COMPARE_PASSWORD_<이름표>`(없으면 `FOMS_COMPARE_USER` · `FOMS_COMPARE_PASSWORD`).
 설계서: docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md [D] · [H3] · §6.2.
 """
 from __future__ import annotations
 
 import argparse
-import datetime
 import os
 import re
 import sys
@@ -26,24 +22,19 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[2]
-for _p in (str(REPO), str(REPO / "tools" / "harness")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 
 from tools.qa import mockup_diff as md  # noqa: E402
 from tools.qa import mockup_extract as mx  # noqa: E402
 from tools.qa.mockup_compare_report import (  # noqa: E402
-    BY, CODE_NAMES, DIFF, EMPTY, SAME, TOOL, coverage, draw_images, screen_files, screen_shas_lf, words_table,
-    write_report)
+    CODE_NAMES, DIFF, EMPTY, SAME, TOOL, draw_images, words_table, write_report)
 
 NOT_IN_REAL = "시안의 단추 · 창이 실제에 없음"
 MOCK_WAIT_MS, REAL_WAIT_MS, RETRY_MS = 1500, 15000, 250
 DATA_START = {"installer_pay": "/erp/settlement", "installer_dayoff": "/erp/construction/dashboard",
               "installer_dayoff:shipper": "/erp/shipment"}
-LOGIN_LABELS = ("admin", "installer", "shipper")  # task_card_items.LOGIN_LABELS · tools/qa/fixtures.LOGIN_LABELS 와 같은 낱말
-# (이어받을 값 이름, 시안 칸 줄 칸 이름, 보고서 칸 이름, 알림에 쓸 말)
-INHERIT = (("url", "url", "url", "주소"), ("scope", "scope", "scope", "영역"), ("state", "real_state", "state", "실제 상태"),
-           ("login", "login", "login", "로그인"), ("data", "data", "data", "자료"))
+LOGIN_LABELS = ("admin", "installer", "shipper")  # tools/qa/fixtures.LOGIN_LABELS 와 같은 낱말
 STAGING_ENV = ("FOMS_COMPARE_STAGING_URL", "FOMS_COMPARE_USER", "FOMS_COMPARE_PASSWORD")
 OUTSIDE = re.compile(r"^https?://(?!127\.0\.0\.1[:/]|localhost[:/])")
 
@@ -281,122 +272,14 @@ def compare_rows(mock: dict, real: dict) -> list[dict]:
     return rows
 
 
-# ---------------- 카드 ----------------
-def _cover_row(task: str, cover: int) -> tuple[Any, dict]:
-    import task_card_state_items as tci
-    import task_card_state_load as tcl
-
-    data = tcl.load_card(task, REPO)
-    for it in tci.build_items(data):
-        if it["no"] == cover and it["kind"] == "cover":
-            return data, it["row"]
-    raise LookupError(f"카드 {task} 에 시안 칸 {cover} 이 없습니다")
-
-
-def anchor_check(row: dict) -> tuple[str | None, bool]:
-    """시안 지문이 카드와 다르면 닻으로 줄 범위를 다시 찾는다. (알림 글, 닻을 찾았나)."""
-    import task_card_state_load as tcl
-
-    path = Path(str(row.get("mockup") or ""))
-    path = path if path.is_absolute() else REPO / path
-    if not row.get("sha") or tcl.same_text_sha(path, row.get("sha")):  # 줄바꿈만 다른 것은 바뀐 것이 아니다
-        return None, True
-    anchor = str(row.get("anchor") or "")
-    needle = anchor
-    if anchor.startswith("#"):
-        needle = f'id="{anchor[1:]}"'
-    elif anchor.startswith("."):
-        needle = anchor[1:]
-    lines = path.read_text(encoding="utf-8").split("\n")
-    hits = [i for i, s in enumerate(lines, 1) if needle and needle in s]
-    if not hits:
-        return f"시안이 바뀌었는데 닻 '{anchor}' 을 못 찾음", False
-    old = str(row.get("lines") or "")
-    span = [int(n) for n in re.findall(r"\d+", old)[:2]] or [hits[0]]
-    width = span[-1] - span[0]
-    return f"시안이 바뀜: 옛 줄 L{old} → 새 줄 L{hits[0]}-{hits[0] + width}", True
-
-
-def screen_shas(data: Any) -> dict[str, str]:
-    """카드가 고친 화면 파일(templates/ · static/)마다 지금 파일 지문(파일 그대로).
-
-    파일은 `work_roots` 가 고른 작업 폴더에서 읽는다 — 커밋 줄의 뿌리(늘 메인 폴더)는 믿지 않는다.
-    카드를 읽는 폴더와 고친 폴더가 달라도 장부의 마지막 지문과 같은 파일을 재야 "다시 확인" 이 헛되이 나오지 않는다.
-    줄바꿈만 다른 경우를 위한 LF 지문은 `screen_shas_lf`(보고서 쪽)가 함께 적는다.
-    """
-    return {rel: mx.file_sha256(path) for rel, path in screen_files(data).items()}
-
-
-def last_report_values(data: Any, cover: int) -> dict[str, Any]:
-    """그 시안 칸의 지난 비교 보고서들에서 칸마다 가장 나중의 비어 있지 않은 값(보고서가 없어졌으면 건너뜀)."""
-    import json
-
-    found: dict[str, Any] = {}
-    done = [e for e in data.events if e.get("k") == "compare" and e.get("cover") == cover and e.get("report")]
-    for ev in reversed(done[-20:]):
-        try:
-            body = json.loads((Path(data.card_dir) / str(ev["report"])).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for key in (k[2] for k in INHERIT):
-            if body.get(key) and key not in found:
-                found[key] = body[key]
-    return found
-
-
-def fill_from_cover(a: argparse.Namespace, row: dict, last: dict[str, Any] | None = None) -> list[str]:
-    """`--task --cover` 면 비어 있는 값을 채운다: 부를 때 준 값 → 시안 칸 줄 → 그 칸의 지난 보고서(`last`).
-
-    지난 보고서에서 이어받은 값은 보고서 메모에 남길 글로 돌려준다.
-    """
-    a.mockup = a.mockup or str(row.get("mockup") or "")
-    a.mock_state = a.mock_state or str(row.get("state") or "")
-    a.viewport = a.viewport or str(row.get("viewport") or "pc")
-    if a.mockup and not Path(a.mockup).is_absolute():
-        a.mockup = str(REPO / a.mockup)
-    taken = []
-    for attr, row_key, report_key, label in INHERIT:
-        if getattr(a, attr, None):
-            continue
-        if row.get(row_key):
-            setattr(a, attr, str(row[row_key]))
-        elif (last or {}).get(report_key):
-            setattr(a, attr, str(last[report_key]))
-            taken.append(f"{label}={last[report_key]}")
-    return [f"지난 보고서에서 이어받음: {', '.join(taken)}"] if taken else []
-
-
-def _out_dir(a: argparse.Namespace, data: Any) -> Path:
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    if data is not None:
-        return Path(data.card_dir) / "compare" / f"{stamp}-{a.cover}"
-    return Path(a.out or tempfile.mkdtemp(prefix="mockup_compare_"))
-
-
-def _note_ledger(data: Any, a: argparse.Namespace, report: Path, code: int) -> None:
-    import order_ledger as ol
-
-    rel = report.relative_to(data.card_dir).as_posix()
-    ol.append(Path(data.card_dir) / "events.jsonl", "compare", BY, report=rel,
-              sha=mx.file_sha256(report), cover=a.cover, code=code)
-
-
 def compare(a: argparse.Namespace) -> tuple[int, Path]:
     """한 번 견주기. (끝 코드, report.json 경로)."""
-    data, notes = None, []
-    if a.task:
-        data, row = _cover_row(a.task, a.cover)
-        notes += fill_from_cover(a, row, last_report_values(data, a.cover))
-        msg, ok = anchor_check(row)
-        if msg:
-            notes.append(msg)
-        if not ok:
-            raise LookupError(msg)
+    notes: list[str] = []
     if not a.mockup:
         raise LookupError("--mockup 이 없습니다")
     check_login(a)
     a.viewport = a.viewport or "pc"
-    out = _out_dir(a, data)
+    out = Path(a.out or tempfile.mkdtemp(prefix="mockup_compare_"))
     with tempfile.TemporaryDirectory(prefix="mockup_compare_") as td:
         tmp = Path(td)
         mock, real, missing = run_capture(a, tmp)
@@ -410,11 +293,7 @@ def compare(a: argparse.Namespace) -> tuple[int, Path]:
         else:
             code = DIFF if md.has_difference(rows) else SAME
         draw_images(out, tmp, mock, real, rows, mx.VIEWPORTS[a.viewport]["device_scale_factor"])
-    report = write_report(a, out, code, rows, notes, mock, real, screen_shas(data) if data else {},
-                          screen_shas_lf(data) if data else {})
-    if data is not None:
-        _note_ledger(data, a, report, code)
-    return code, report
+    return code, write_report(a, out, code, rows, notes, real)
 
 
 def words_only(a: argparse.Namespace) -> int:
@@ -435,13 +314,11 @@ def words_only(a: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="시안과 실제 화면을 견주어 보고서를 남깁니다")
-    for name in ("--mockup", "--mock-state", "--url", "--state", "--scope", "--task", "--data", "--tree", "--out"):
+    for name in ("--mockup", "--mock-state", "--url", "--state", "--scope", "--data", "--tree", "--out"):
         ap.add_argument(name, default=None if name not in ("--mock-state", "--state") else "")
     ap.add_argument("--viewport", default=None, choices=sorted(mx.VIEWPORTS))
     ap.add_argument("--login", default=None, help="로그인 이름표: " + " · ".join(LOGIN_LABELS))
-    ap.add_argument("--cover", type=int, default=0)
     ap.add_argument("--base", default="local", choices=("local", "staging"))
-    ap.add_argument("--coverage", action="store_true")
     ap.add_argument("--words-only", action="store_true")
     return ap
 
@@ -449,10 +326,6 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
     try:
-        if a.coverage:
-            if not a.task:
-                raise LookupError("--coverage 에는 --task 가 있어야 합니다")
-            return coverage(a.task)[0]
         if a.words_only:
             return words_only(a)
         code, report = compare(a)

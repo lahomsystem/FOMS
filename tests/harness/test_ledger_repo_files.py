@@ -24,4 +24,4 @@ def test_ledger_files_are_ignored_by_git(probe):
 
 def test_gate_file_initial_values():
     gate = json.loads((REPO / "docs/harness/policy/order_gate.json").read_text(encoding="utf-8"))
-    assert gate["mode"] == "log" and gate["mockup_window"] == 3 and gate["brief"] == "start"
+    assert gate == {"mode": "log", "devices": {}}

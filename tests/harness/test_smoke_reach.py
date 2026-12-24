@@ -381,7 +381,7 @@ def test_tests_that_scan_through_a_helper_always_run():
 # --- 폴더 이름 없이 부르는 도구 · 조각으로 적은 준비물 폴더 ---------------------------------------------
 @pytest.mark.parametrize("changed, line", [
     ("tools/harness/paths.py", "from paths import root"),
-    (".claude/hooks/orderkeep/edits.py", "import edits"),
+    (".claude/hooks/keep/edits.py", "import edits"),
 ])
 def test_a_tool_called_without_its_folder_name_finds_its_test(tmp_path, changed, line):
     files = {changed: "", "tests/domains/test_tool.py": f"def test_x():\n    {line}\n", "tests/domains/test_other.py": "paths = edits = 1\n"}

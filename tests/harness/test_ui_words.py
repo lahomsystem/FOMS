@@ -2,21 +2,18 @@
 
 from __future__ import annotations
 
+import io
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "tools" / "harness"))
 sys.path.insert(0, str(REPO / "tools" / "qa"))
 
-import order_ledger as ol  # noqa: E402
 import ui_words_check as uw  # noqa: E402
 
-SID = "bbbb2222-0000"
 WORDS = uw.load_words()
 
 
@@ -85,65 +82,18 @@ def test_diff_only_added_lines_are_read():
     assert [(f["line"], f["found"]) for f in found] == [(4, "정본 자리")]
 
 
-# ---------------------------------------------------------------- 카드 명령(--task)
+# ---------------------------------------------------------------- 명령
 
-def git(repo: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
-                       capture_output=True, text=True, encoding="utf-8", check=True)
-    return r.stdout.strip()
-
-
-@pytest.fixture()
-def card(tmp_path, monkeypatch):
-    """옛 글에 같은 낱말이 있는 저장소와, 그 위에 열린 카드."""
-    gate = tmp_path / "gate.json"
-    gate.write_text(json.dumps({"mode": "log", "mockup_window": 3}), encoding="utf-8")
-    monkeypatch.setenv("FOMS_ORDER_TASKS_ROOT", str(tmp_path / "tasks"))
-    monkeypatch.setenv("FOMS_ORDER_GATE_FILE", str(gate))
-    repo = tmp_path / "repo"
-    (repo / "templates").mkdir(parents=True)
-    git(repo, "init", "-q")
-    (repo / "templates" / "old.html").write_text("<p>옛 정본 자리 글</p>\n", encoding="utf-8")
-    (repo / "templates" / "weak.html").write_text("<p>저장</p>\n", encoding="utf-8")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "base")
-    base = git(repo, "rev-parse", "HEAD")
-    name = "w-1211-bbbb2222"
-    ev = ol.tasks_root() / name / "events.jsonl"
-    ol.append(ev, "open", "test", base_commit=base)
-    ol.append(ev, "attached", "test", session=SID, starts={"owner": 1, "edits": 1, "state": 1})
-    return name, repo
-
-
-def edit(repo: Path, rel: str, kind: str = "edit") -> None:
-    path = ol.tasks_root() / "_sessions" / SID / "edits.jsonl"
-    fields = {"path": str(repo / rel), "root": str(repo), "sha": "x", "tool_use_id": rel}
-    if kind == "edit":
-        fields.update(tool="Edit", agent_type="", existed=True)
-    ol.append(path, kind, "test", **fields)
-
-
-def test_task_reads_only_added_lines_of_counted_files(card):
-    name, repo = card
-    old = repo / "templates" / "old.html"
-    old.write_text(old.read_text(encoding="utf-8") + "<p>새 정본 자리 글</p>\n", encoding="utf-8")
-    (repo / "templates" / "weak.html").write_text("<p>저장 위 낱말 글</p>\n", encoding="utf-8")
-    (repo / "templates" / "new.html").write_text("<p>신뢰도 보기</p>\n", encoding="utf-8")
-    edit(repo, "templates/old.html")
-    edit(repo, "templates/new.html")
-    edit(repo, "templates/weak.html", "shell")  # 약한 줄에만 있는 파일은 훑지 않는다
-    found = uw.check_task(name, WORDS, repo)
-    assert sorted((f["path"], f["line"], f["found"]) for f in found) == [
-        ("templates/new.html", 1, "신뢰도"), ("templates/old.html", 2, "정본 자리")]
-
-
-def test_cli_exit_codes(card, capsys):
-    name, repo = card
-    edit(repo, "templates/old.html")
-    assert uw.main(["--task", name]) == 0
+def test_the_command_reads_a_diff_or_a_whole_file(tmp_path, monkeypatch, capsys):
+    """`--diff` 는 더한 줄만, `--file` 은 파일 전체를 본다. 끝 코드는 0 없음 · 1 잡힘 · 2 쓰임 오류."""
+    page, diff = tmp_path / "a.html", tmp_path / "a.diff"
+    page.write_text("<p>옛 정본 자리 글</p>\n<p>저장</p>\n", encoding="utf-8")
+    diff.write_text("--- a/templates/a.html\n+++ b/templates/a.html\n@@ -1,0 +2 @@\n+<p>저장</p>\n", encoding="utf-8")
+    assert uw.main(["--diff", str(diff)]) == 0
     assert "잡힌 것 없음" in capsys.readouterr().out
-    old = repo / "templates" / "old.html"
-    old.write_text(old.read_text(encoding="utf-8") + "<p>① 정본 자리</p>\n", encoding="utf-8")
-    assert uw.main(["--task", name]) == 1
+    assert uw.main(["--file", str(page)]) == 1
     assert "건 잡힘" in capsys.readouterr().out
-    assert uw.main(["--task", "없는카드"]) == 2
+    monkeypatch.setattr(sys, "stdin", io.StringIO(diff.read_text(encoding="utf-8").replace("저장", "① 정본 자리")))
+    assert uw.main(["--diff", "-"]) == 1
+    assert "templates/a.html:2" in capsys.readouterr().out
+    assert uw.main(["--file", str(tmp_path / "없는 파일.html")]) == 2

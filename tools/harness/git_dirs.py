@@ -68,17 +68,6 @@ def common_dir(wt: str | Path) -> Path | None:
     return path if path.is_dir() else None
 
 
-def index_file(wt: str | Path) -> Path | None:
-    """작업 폴더 `wt` 의 index 파일(`git rev-parse --git-path index` 와 같은 답 — worktree 면 그 worktree 의 것).
-
-    `GIT_INDEX_FILE` 이 걸려 있으면 git 이 그것을 따르므로 None(부르는 쪽이 git 에 묻는다). git 폴더를 못 찾아도 None.
-    """
-    if os.environ.get("GIT_INDEX_FILE"):
-        return None
-    gitdir = git_dir(wt)
-    return None if gitdir is None else gitdir / "index"
-
-
 def head_reflog(wt: str | Path, limit: int) -> list[tuple[str, str, str]] | None:
     """HEAD reflog 최근 `limit` 줄(새것부터) — (커밋 번호, `HEAD@{<unix 초>}`, 동작 글).
 

@@ -1,4 +1,4 @@
-"""장부 공통(order_ledger) 시험 — 설계서 §3.1 · §3.3 · [A] 원문 대조 규칙."""
+"""말씀 장부 공통(order_ledger) 시험 — 줄 번호와 지문의 사슬, 끝 표시, 묶음 덧붙이기."""
 
 from __future__ import annotations
 
@@ -11,23 +11,17 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-TOOL = REPO / "tools" / "harness" / "order_ledger.py"
+TOOL = REPO / "tools" / "harness" / "order_ledger_keep.py"
 sys.path.insert(0, str(REPO / "tools" / "harness"))
 
 import order_ledger as ol  # noqa: E402
-import order_ledger_checks as chk  # noqa: E402
 
 
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
-    """임시 장부 뿌리와 임시 켜는 방식 파일."""
+    """임시 장부 뿌리."""
     root = tmp_path / "tasks"
-    gate = tmp_path / "order_gate.json"
-    gate.write_text((REPO / "docs/harness/policy/order_gate.json").read_text(encoding="utf-8"),
-                    encoding="utf-8")
     monkeypatch.setenv("FOMS_ORDER_TASKS_ROOT", str(root))
-    monkeypatch.setenv("FOMS_ORDER_GATE_FILE", str(gate))
-    monkeypatch.delenv("FOMS_ORDER_GATE", raising=False)
     return root
 
 
@@ -101,72 +95,10 @@ def test_unknown_kind_rejected(env):
     with pytest.raises(ol.LedgerError):
         ol.append(path, "no-such-kind", "t")
     with pytest.raises(ol.LedgerError):
-        ol.append(path, "edit", "t")  # edits.jsonl 의 종류는 owner.jsonl 에 못 쓴다
+        ol.append(path, "error", "t")  # hook_errors.jsonl 의 종류는 owner.jsonl 에 못 쓴다
+    with pytest.raises(ol.LedgerError):
+        ol.append(path.with_name("edits.jsonl"), "edit", "t")  # 표에 없는 장부 이름
     assert not path.exists()
-
-
-def test_span_head_is_not_machine_head():
-    assert not ol.is_machine_text('<span class="demo-amt">1</span> 이거 고쳐줘')
-    assert ol.is_machine_text("<task-notification>done</task-notification>")
-    assert ol.is_machine_text("  <agent-message from=x>")
-
-
-def _ask_and_answer(env: Path, ask_q: str, picked: str) -> None:
-    path = env / "_sessions" / "abcd1234-zz" / "owner.jsonl"
-    ol.append(path, "ask", "t", tool_use_id="tu1", qs=[{"q": ask_q, "options": ["a", "b"]}],
-              tag=ask_q)
-    ol.append(path, "answer", "t", tool_use_id="tu1", q=ask_q, picked=picked)
-
-
-def test_approval_with_tag_passes(env):
-    _ask_and_answer(env, "다르게 해도 되나요? [카드 w-1211 #3 #5]", "다르게 하기")
-    r = run_cli("check-approval", "--pick", "abcd1234:2", "--card", "w-1211", "--items", "3,5")
-    assert r.returncode == 0, r.stdout
-
-
-def test_approval_without_tag_exit_3(env):
-    _ask_and_answer(env, "다음으로 무엇을 할까요?", "다르게 하기")
-    r = run_cli("check-approval", "--pick", "abcd1234:2", "--card", "w-1211", "--items", "3")
-    assert r.returncode == 3
-
-
-def test_approval_answer_containing_geudaero_exit_3(env):
-    _ask_and_answer(env, "다르게 해도 되나요? [카드 w-1211 #3]", "시안 그대로")
-    r = run_cli("check-approval", "--pick", "abcd1234:2", "--card", "w-1211", "--items", "3")
-    assert r.returncode == 3
-
-
-def test_approval_wrong_card_or_item_exit_3(env):
-    _ask_and_answer(env, "다르게 해도 되나요? [카드 w-1211 #3]", "다르게 하기")
-    for card, items in (("w-other", "3"), ("w-1211", "4")):
-        r = run_cli("check-approval", "--pick", "abcd1234:2", "--card", card, "--items", items)
-        assert r.returncode == 3
-
-
-def test_part_matches_whole_sentences_only():
-    text = "버튼을 키워 주세요. 색은 파랑으로 하세요! 계속"
-    assert chk.part_matches(text, "버튼을  키워 주세요.")
-    assert chk.part_matches(text, "계속")
-    assert chk.part_matches(text, "버튼을 키워 주세요. 색은 파랑으로 하세요!")
-    assert not chk.part_matches(text, "버튼을 키워")
-
-
-def test_set_mode_enforce_logs(env):
-    assert run_cli("mode").stdout.strip() == "log"
-    r = run_cli("set", "mode", "enforce")
-    assert r.returncode == 0, r.stderr
-    assert run_cli("mode").stdout.strip() == "enforce"
-    rows = ol.read(env / "_log" / "gate_log.jsonl")
-    assert rows[-1]["k"] == "gate-set" and rows[-1]["new"] == "enforce"
-    assert run_cli("set", "mode", "bogus").returncode == 2
-
-
-def test_device_downgrade_and_env_override(env, monkeypatch):
-    ol.set_field("mode", "enforce")
-    ol.set_field("devices.judge", "log")
-    assert ol.mode("judge") == "log" and ol.mode("turn_end") == "enforce"
-    monkeypatch.setenv("FOMS_ORDER_GATE", "off")
-    assert ol.mode() == "off"
 
 
 def test_main_root_follows_worktree_gitfile(tmp_path):
@@ -179,7 +111,7 @@ def test_main_root_follows_worktree_gitfile(tmp_path):
     assert ol.main_root(work) == main.resolve()
 
 
-# ---------------------------------------------------------------- 뒤처진 끝 표시 · 치우기(2026-12-13 검토 지적)
+# ---------------------------------------------------------------- 뒤처진 끝 표시(2026-12-13 검토 지적)
 
 def _head(path: Path) -> dict:
     return json.loads(ol.head_path(path).read_text(encoding="utf-8"))
@@ -251,22 +183,6 @@ def test_lagging_head_with_changed_line_still_fails(env):
     assert run_cli("verify").returncode == 1
     ol.head_path(path).write_text(json.dumps({"n": 6, "h": _head(path)["h"]}) + "\n", encoding="utf-8")
     assert run_cli("verify").returncode == 1
-
-
-def test_prune_removes_session_heads_too(env):
-    """오래된 창을 치우면 끝 표시도 함께 지워 verify 가 '통째로 없어짐' 을 내지 않는다."""
-    old = env / "_sessions" / "old-session" / "owner.jsonl"
-    keep = env / "_sessions" / "new-session" / "owner.jsonl"
-    fill(old, 2)
-    fill(keep, 2)
-    long_ago = 1_000_000_000
-    for p in (env / "_sessions" / "old-session").rglob("*"):
-        os.utime(p, (long_ago, long_ago))
-    gone = chk.prune(days=60)
-    assert "old-session" in gone and not old.parent.exists()
-    assert not (env / "_heads" / "_sessions" / "old-session").exists()
-    assert ol.head_path(keep).is_file()
-    assert chk.verify() == {}
 
 
 # ---------------------------------------------------------------- 묶음 덧붙이기 · 첫 끝 표시(2026-12-13 Fable 검토 지적)

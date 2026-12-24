@@ -18,7 +18,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 FILE_NAME = "hook_ms.log"
 # `git -C 폴더 commit …` 의 `commit` 처럼 git 바로 뒤 첫 낱말(앞에 붙는 -C · -c 값과 --옵션은 건너뛴다).
@@ -115,26 +115,6 @@ def read(log_dir: Path) -> list[dict[str, Any]]:
         if isinstance(row, dict) and isinstance(row.get("ms"), (int, float)):
             rows.append(row)
     return rows
-
-
-def label(row: dict[str, Any]) -> str:
-    """보고에 보일 사건 이름. git 이 든 Bash 는 따로 묶는다."""
-    hook = str(row.get("hook"))
-    return f"{hook}(git)" if row.get("git") else hook
-
-
-def samples(log_dir: Path, cutoff: datetime, sessions: Iterable[str]) -> list[dict[str, Any]]:
-    """기간 안에 그 창들에서 잰 줄들."""
-    wanted = set(sessions)
-    out = []
-    for row in read(log_dir):
-        try:
-            when = datetime.fromisoformat(str(row.get("t")))
-        except ValueError:
-            continue
-        if when >= cutoff and row.get("session") in wanted:
-            out.append(row)
-    return out
 
 
 def prune(log_dir: Path, days: int, now: datetime | None = None) -> None:
