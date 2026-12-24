@@ -10,6 +10,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 브랜치: deploy (스테이징) → production (운영)
 
 ## 진행 중
+- [12-24] **계산기 단가 빔 · 주문 수정 화면 단계가 '실측'으로 보이던 것** deploy. 운영은 말씀 기다림
 - [12-24] **Railway 설정 파일(railway*.toml) 없앰** 운영 #1414 #1415. 값 바꾸기 · 확인은 `tools/ops/railway_service_settings.py`
 - [12-24] **Opus 5.6 압축 창 35만** deploy. 남음: 12-28 다시 재기(DECISIONS 12-24)
 - [12-24] **제품마다 시공일이 다르면 전달 창에서 도면의 제품 고르기 → 생산 탭은 그날 도면만** 운영 #1413 #1417. 전달 모드 직접 고르기 · 태블릿 [시트 전달]은 보낸 시트만 #1418
