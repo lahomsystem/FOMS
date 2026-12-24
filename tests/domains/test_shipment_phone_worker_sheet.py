@@ -27,7 +27,7 @@ def _two_items(oid: int) -> None:
 
 def test_세부_창에_시공자_고르기_단추가_그려진다(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     body = _sheet(client, ids["ready"], _d(0))
     assert "data-ship-worker-cell" in body and f'data-order-id="{ids["ready"]}"' in body
     cell = re.search(r"<button[^>]*data-ship-worker-cell[^>]*>", body).group(0)
@@ -39,7 +39,7 @@ def test_세부_창에_시공자_고르기_단추가_그려진다(app, client, m
 def test_제품이_둘이면_제품마다_단추와_이름판_자료(app, client, monkeypatch):
     ids = _seed()
     _two_items(ids["ready"])
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     body = _sheet(client, ids["ready"], _d(0))
     assert body.count("data-item-index=") == 2 and "data-items=" in body
     assert "가짜신발장" in body and "data-iw-label=" in body
@@ -47,7 +47,7 @@ def test_제품이_둘이면_제품마다_단추와_이름판_자료(app, client
 
 def test_화면_뿌리에_사람_목록과_권한이_실린다(app, client, monkeypatch):
     _seed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     page = _get(client, "/erp/shipment")
     root = re.search(r"<section[^>]*data-ship-ph[^>]*>", page).group(0)
     people = json.loads(html.unescape(re.search(r"data-ship-people='([^']*)'", root).group(1)))
@@ -56,6 +56,6 @@ def test_화면_뿌리에_사람_목록과_권한이_실린다(app, client, monk
 
 def test_지정_권한이_없으면_단추가_없다(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True, team="SALES")
+    _login(client, monkeypatch, team="SALES")
     body = _sheet(client, ids["ready"], _d(0))
     assert "data-ship-worker-cell" not in body

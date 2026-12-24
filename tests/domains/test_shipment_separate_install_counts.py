@@ -142,9 +142,9 @@ def _numbers(html: str, day: str) -> dict:
                int(m.group(1)) if (m := re.search(r'erp-scheduler-count-separate">별도 (\d+)<', pc)) else 0),
         "tab": re.sub(r"<[^>]+>", "", re.search(r"<em>(.*?)</em>", _cut(html, f'data-ship-day="{day}"', "</a>")).group(1)),
     }
-    if f'data-shipment-date-chip="{day}"' in html:
-        chip = _cut(html, f'data-shipment-date-chip="{day}"', "</a>")
-        out["phone"] = re.sub(r"<[^>]+>", "", re.search(r'erp-shipment-mobile-date-chip__count">(.*?)</span>\n', chip).group(1))
+    chip = re.search(rf'<a class="ship-ph-chip[^"]*" href="[^"]*date={day}[^"]*"[^>]*>.*?</b><span>(.*?)</span></a>', html, flags=re.S)
+    if chip:
+        out["phone"] = re.sub(r"<[^>]+>", "", chip.group(1))
     return out
 
 
@@ -169,7 +169,7 @@ def test_day_numbers_on_pc_tablet_and_phone_add_up_to_table_rows(app, client, mo
     assert sum(a for _i, a, _c in rows) == 1
     assert 'class="foms-ship-days has-as has-sep"' in html
     assert '<span class="foms-ship-day__sep">별도 3</span>' in html
-    assert '<span class="erp-shipment-mobile-date-chip__sep">별도 3</span>' in html
+    assert '<i class="ship-ph-chip__sep">별도 3</i>' in html
     # 대조군: 별도가 없는 날은 지금 모양 그대로(오늘 = 0건)
     other = _numbers(html, _d(0))
     assert other["tab"] == "0건" and other["phone"] == "0" and other["pc"] == (0, 0, 0)
@@ -270,16 +270,17 @@ def test_tablet_day_sheet_people_units_and_group_order(app, client, monkeypatch)
     assert grid.rindex("foms-tablet-shipgrid__card--sep") > grid.rindex("foms-tablet-shipgrid__card\"")
 
 
-def test_phone_cards_show_teal_border_badges_and_split_units(app, client, monkeypatch) -> None:
+def test_phone_rows_show_badges_and_sheet_splits_units(app, client, monkeypatch) -> None:
     ids = _seed()
-    _login(client, monkeypatch, tablet=True)  # 모바일 셸 켬 · 창 쿠키 없음 = 폰 카드 표면도 그린다(안전 폴백)
+    _login(client, monkeypatch, tablet=True)  # 모바일 셸 켬 · 창 쿠키 없음 = 폰 화면도 그린다(안전 폴백)
     html = client.get(f"{URL}?date={_d(1)}").get_data(as_text=True)
-    cards = html.split('class="erp-shipment-mobile-card erp-shipment-mobile-card--with-detail')[1:]
-    by_id = {int(re.search(r'data-order-id="(\d+)"', c).group(1)): c for c in cards}
-    assert by_id[ids["outsource"]].startswith(" erp-shipment-mobile-card--sep")
-    assert 'data-sep-kind="outsource">외주 시공<' in by_id[ids["outsource"]]
-    assert "erp-shipment-mobile-card--sep" not in by_id[ids["our_a"]][:120]
-    assert "(우리 9.0 · 별도 7.0)" in by_id[ids["mixed"]]
+    rows = {int(i): row for i, row in re.findall(r'data-ship-ph-row="(\d+)"(.*?)</button>', html, flags=re.S)}
+    assert 'data-sep-kind="outsource">외주 시공<' in rows[ids["outsource"]]
+    assert "data-sep-kind" not in rows[ids["our_a"]]
+    sep = _cut(html, 'class="ship-ph-card ship-ph-card--sep"', "</div>\n</div>")
+    assert "별도 시공 3건 <span>· 건수 제외</span>" in sep and f'data-ship-ph-row="{ids["outsource"]}"' in sep
+    sheet = client.get(f"{URL}/tablet-sheet/{ids['mixed']}?date={_d(1)}&face=phone").get_data(as_text=True)
+    assert "(우리 9.0 · 별도 7.0)" in sheet
 
 
 def test_range_view_uses_span_judgement(app, client, monkeypatch) -> None:

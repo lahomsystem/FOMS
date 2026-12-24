@@ -89,7 +89,7 @@ def packing_state(sd: Any, day_items: Optional[list] = None) -> dict[str, Any]:
     Returns:
         ``{checked, total, persisted, done, text}`` — ``done`` = 줄이 있고 모두 체크(사장님 2026-12-03 답 1 "패킹 체크가 다 끝나면").
         패킹을 한 번도 안 연 주문(저장 없음)은 1공장 목록이면 기본 목록 수(체크 0), 공장 꼴이면 공장 줄 수(체크 0) — 늘 ``done`` 아님.
-        ``text`` = "3/6" · 공장 꼴 두 공장이면 "1공장 3/4 · 2공장 0/3"(지금 폰 카드 · 시공 태블릿과 같은 글).
+        ``text`` = "3/6" · 공장 꼴 두 공장이면 "1공장 3/4 · 2공장 0/3"(시공 태블릿과 같은 글).
     """
     persisted = stored_packing(sd) is not None
     if is_factory_layout(sd):

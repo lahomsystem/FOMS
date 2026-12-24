@@ -108,9 +108,7 @@ ALL_DASHBOARD_FAMILIES: Final[tuple[str, ...]] = (
 #   - production: production_read_model.fetch_production_attachment_counts +
 #     production_dashboard_display has_media.
 #   - drawing: drawing_workbench_display 가 OrderAttachment.thumbnail_key 조회.
-#   - shipment: shipment_read_model 자체엔 첨부 read 없으나 모바일 v2 큐
-#     (build_shipment_mobile_queue_rows → build_mobile_queue_order_row)가 첨부
-#     카운트·미리보기를 읽으므로 포함.
+#   - shipment: 목록은 첨부를 읽지 않지만 아래 원칙에 따라 포함.
 #   - history: history_read_model / history 라우트에 첨부 read 없음 → 제외.
 # 애매하면 포함(과무효화 > 과소무효화) 원칙을 따른다.
 ATTACHMENT_DASHBOARD_FAMILIES: Final[frozenset[str]] = frozenset(

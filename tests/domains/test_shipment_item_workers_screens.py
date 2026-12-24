@@ -239,12 +239,9 @@ def test_order_form_and_phone_edit_lock_worker_field_with_answer_text() -> None:
     assert "trigger.dataset.itemSplit === '1'" in edit and "delete payload.construction_workers" in edit
 
 
-def test_phone_sheet_edit_button_marks_split_orders(app, client, monkeypatch) -> None:
-    from foms.web.shipment import dashboard as ship_dash
-
+def test_phone_sheet_edit_button_marks_split_orders(app, client) -> None:
     ids = _seed_day()
     _login(client)
-    monkeypatch.setattr(ship_dash, "is_ship_phone_v2_enabled", lambda _uid: True)
     split = client.get(f"/erp/shipment/tablet-sheet/{ids['split']}?date={_d(1)}&face=phone").get_data(as_text=True)
     single = client.get(f"/erp/shipment/tablet-sheet/{ids['single']}?date={_d(1)}&face=phone").get_data(as_text=True)
     assert 'data-item-split="1">출고 정보 수정</button>' in split

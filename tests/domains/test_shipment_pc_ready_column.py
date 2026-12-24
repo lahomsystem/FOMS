@@ -1,12 +1,11 @@
 """PC 출고표 '준비' 칸 · 줄 왼쪽 띠 · 오른쪽 세부 창 '준비' 칸 — 설계서 2026-12-03-mobile-shipment-my-schedule §4.4 · §6 ② · §7.
 
-- 스위치 FOMS_SHIP_PHONE_V2(사람 번호)를 끄면 화면 · 쿼리 모두 지금 그대로(칸 · 링크 · 띠 · colspan 10).
-- 켜면 11칸: '시공시간' 뒤에 '준비'(나머지 순서 그대로), colspan 11, AS 줄 · 외주 시공 줄은 빈칸(지방 상차 · 협력사 시공은 배지).
+- 표 칸: '시공시간' 뒤에 '준비'(나머지 순서 그대로), AS 줄 · 외주 시공 줄은 빈칸(지방 상차 · 협력사 시공은 배지).
 - 칸 너비: dashboard-columns.js 에 ready 열쇠(저장 폭은 열쇠로 읽어 옛 값이 산다).
 - [이미지 저장] 그림에는 '준비' 칸이 없다(사용자 원문 "이미지 저장 시 에는 이 내용은 필요없어") — image-export.js 칸 목록.
-- 세부 창 '준비' 칸은 face=pc(pc-ship-sheet.js 가 붙인다) · 스위치 켠 사람만, 태블릿 서랍은 그대로.
+- 세부 창 '준비' 칸은 face=pc(pc-ship-sheet.js 가 붙인다)만, 태블릿 서랍은 그대로.
 - CSS 색은 목업 색 계열 + 사장님 상태 배지 기준(11-13: 쌍마다 ΔE ≥ 10 · 색약 흉내 ≥ 6) · 무채색 없음 · PC 띠는 PC 문지기 안 · 글자 calc(Npx * var(--foms-fs, 1)) 13px 이상.
-- 쿼리: 줄 3 → 9 에도 PC 표 쿼리 수 그대로(켬 = 끔), 세부 창은 제작 중 주문만 +2.
+- 쿼리: 줄 3 → 9 에도 PC 표 쿼리 수 그대로, 세부 창은 제작 중 주문만 +2.
 """
 from __future__ import annotations
 
@@ -14,7 +13,6 @@ import re
 from itertools import combinations
 from pathlib import Path
 
-import pytest
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
@@ -43,7 +41,7 @@ def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def _login(client, monkeypatch, *, on: bool, username: str = "ready_col_admin", team: str = "CS", role: str = "ADMIN"):
+def _login(client, monkeypatch, *, username: str = "ready_col_admin", team: str = "CS", role: str = "ADMIN"):
     user = User(username=username, password=generate_password_hash("x"), role=role, team=team, name=username, is_active=True)
     db_session.add(user)
     db_session.commit()
@@ -51,12 +49,6 @@ def _login(client, monkeypatch, *, on: bool, username: str = "ready_col_admin", 
         sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
     for name, value in MOUSE_PC.items():
         client.set_cookie(name, value, domain="localhost")
-    if on:
-        monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
-        monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", str(user.id))
-    else:
-        monkeypatch.delenv("FOMS_SHIP_PHONE_V2_ENABLED", raising=False)
-        monkeypatch.delenv("FOMS_SHIP_PHONE_V2_COHORT", raising=False)
     return user
 
 
@@ -110,20 +102,8 @@ def _ready_cell(row: str) -> str:
 # --------------------------------------------------------------------------- #
 # 표
 # --------------------------------------------------------------------------- #
-def test_스위치_끄면_지금_표_그대로(client, monkeypatch):
-    _login(client, monkeypatch, on=False)
-    _seed()
-    html = client.get(f"{URL}?date={get_today_kst().isoformat()}").get_data(as_text=True)
-    table = _table(html)
-    assert re.findall(r'<th[^>]*data-col-key="(\w+)"', table) == OLD_KEYS
-    assert re.findall(r'<col data-col-key="(\w+)"', table) == OLD_KEYS
-    assert 'data-col-key="ready"' not in html and "data-ready=" not in html and "ship-rb" not in html
-    assert "ready-badge.css" not in html and "준비" not in table
-    assert set(re.findall(r'colspan="(\d+)"', table)) == {"11"}
-
-
-def test_스위치_켜면_시공시간_뒤_준비_칸(client, monkeypatch):
-    _login(client, monkeypatch, on=True)
+def test_시공시간_뒤_준비_칸(client, monkeypatch):
+    _login(client, monkeypatch)
     ids = _seed()
     html = client.get(f"{URL}?date={get_today_kst().isoformat()}").get_data(as_text=True)
     table = _table(html)
@@ -148,7 +128,7 @@ def test_스위치_켜면_시공시간_뒤_준비_칸(client, monkeypatch):
 
 def test_영업팀도_보기만_칸은_같다(client, monkeypatch):
     """준비 칸은 읽기 칸 — 출고 편집 권한(D31)과 상관없이 같은 배지."""
-    _login(client, monkeypatch, on=True, username="ready_col_sales", team="SALES", role="STAFF")
+    _login(client, monkeypatch, username="ready_col_sales", team="SALES", role="STAFF")
     ids = _seed()
     html = client.get(f"{URL}?date={get_today_kst().isoformat()}&mine=0").get_data(as_text=True)
     table = _table(html)
@@ -180,23 +160,18 @@ def test_이미지_저장_그림에는_준비_칸이_없다():
 # --------------------------------------------------------------------------- #
 # 세부 창
 # --------------------------------------------------------------------------- #
-def test_세부_창_준비_칸은_face_pc_와_스위치_켠_사람만(client, monkeypatch):
+def test_세부_창_준비_칸은_face_pc_만(client, monkeypatch):
     day = get_today_kst().isoformat()
-    user = _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     ids = _seed()
     sheet = f"{URL}/tablet-sheet/{ids['make']}?date={day}"
     pc = client.get(sheet + "&face=pc").get_data(as_text=True)
     assert 'data-ship-ready="make"' in pc and '<div class="foms-ship-sheet__card-title">준비</div>' in pc
     assert pc.count('class="ship-steps__i') == 5 and pc.count('class="ship-proc__i') == 3  # 공정 칸 = 재단 · 조립 · 검수(엣지는 보기 전용)
     assert re.search(r'<span class="ship-rd__k">생산</span><span class="ship-rd__v">제작 대기</span>', pc)  # 회차 없음
-    tablet_on = client.get(sheet).get_data(as_text=True)
-    assert "ship-rd" not in tablet_on  # 태블릿 서랍(face 없음)은 그대로
+    assert "ship-rd" not in client.get(sheet).get_data(as_text=True)  # 태블릿 서랍(face 없음)은 그대로
     for name in ("outsource", "as"):
         assert "ship-rd" not in client.get(f"{URL}/tablet-sheet/{ids[name]}?date={day}&face=pc").get_data(as_text=True)
-    monkeypatch.delenv("FOMS_SHIP_PHONE_V2_COHORT")
-    off = client.get(sheet + "&face=pc").get_data(as_text=True)
-    assert off == tablet_on == client.get(sheet).get_data(as_text=True)  # 끈 사람 = 지금 서랍 그대로
-    assert user.id
 
 
 def test_pc_세부_창_js_가_face_pc_를_붙인다():
@@ -356,9 +331,8 @@ def _count(client, url: str) -> int:
     return len(seen)
 
 
-@pytest.mark.parametrize("on", [False, True], ids=["끔", "켬"])
-def test_pc_표_쿼리_수는_줄_수와_스위치와_무관(client, monkeypatch, on):
-    _login(client, monkeypatch, on=on, username=f"ready_q_{on}")
+def test_pc_표_쿼리_수는_줄_수와_무관(client, monkeypatch):
+    _login(client, monkeypatch, username="ready_q")
     day = get_today_kst().isoformat()
     stages = ["DRAWING", "PRODUCTION", "CONSTRUCTION"]
     for i in range(3):
@@ -369,16 +343,13 @@ def test_pc_표_쿼리_수는_줄_수와_스위치와_무관(client, monkeypatch
     for i in range(6):
         _order(f"가짜쿼리{10 + i}", stages[i % 3])
     big = _count(client, url)
-    assert big - small <= 0, (on, small, big)
+    assert big - small <= 0, (small, big)
     html = client.get(url).get_data(as_text=True)
-    assert html.count('class="shipment-ready-cell"') == (9 if on else 0)
-    # 스위치를 켜도 PC 표 쿼리는 늘지 않는다 — 끈 값과 견준다(같은 시험 안에서 다시 잰다)
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "false")
-    assert _count(client, url) == big
+    assert html.count('class="shipment-ready-cell"') == 9
 
 
 def test_세부_창_쿼리는_제작_중만_2개_더(client, monkeypatch):
-    _login(client, monkeypatch, on=True, username="ready_sheet_q")
+    _login(client, monkeypatch, username="ready_sheet_q")
     day = get_today_kst().isoformat()
     ids = {stage: _order(f"가짜창{stage}", stage) for stage in ("DRAWING", "PRODUCTION", "CONSTRUCTION")}
     client.get(f"{URL}/tablet-sheet/{ids['DRAWING']}?date={day}")  # 데우기(첫 요청의 사람 · 설정 읽기)

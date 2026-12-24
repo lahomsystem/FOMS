@@ -5,7 +5,7 @@
    '내 주문' 줄 · 날짜 머리는 검색 결과와 같은 규칙(.ship-ph-row--find · .ship-ph-day__h — 목업 B 줄).
    ------------------------------------------------------------
    마크업 = templates/shipment/partials/shipment_phone*.html, 움직임 = static/js/shipment/phone-ship-sheet.js.
-   스위치(FOMS_SHIP_PHONE_V2)를 켠 사람의 폰에만 실린다(dashboard_main.html 링크 줄).
+   폰에만 실린다(dashboard_main.html 링크 줄).
    준비 배지 · 단계 띠 · 상자 = ready-badge.css(색은 재서 고른 값 — 여기서 안 바꾼다). 줄 왼쪽 띠는 그 파일의
    [data-ready] 가 주는 --ship-rd-band 를 읽는다. 별도 시공 종류 배지 = separate-install.css(.ship-sep-kb).
    별도 시공 묶음 색 = 별도 시공 설계서 §8 청록(#0f766e · #f0fdfa · #115e59 · #99d8cf) — 목업 노랑이 아니다.

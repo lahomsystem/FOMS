@@ -117,7 +117,7 @@ def test_shipment_phone_x_ignore_on_mobile_surface_only(client, monkeypatch) -> 
     _login(client, monkeypatch, "pvs_ship_xignore")
     body = _body(client, "/erp/shipment", PHONE)
     assert body.count("x-ignore") == 1
-    sec = re.search(r'<section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2" x-ignore', body)
+    sec = re.search(r'<section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph" x-ignore', body)
     assert sec, "폰 출고 모바일 표면에 x-ignore 가 없다"
     root = re.search(r'<div class="erp-pro erp-mobile-shell erp-dashboard-shipment"[^>]*>', body).group(0)
     assert "x-ignore" not in root

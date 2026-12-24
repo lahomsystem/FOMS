@@ -1,4 +1,4 @@
-"""상차 줄 다섯 자리(설계서 2026-11-23 §4-15 · §8-8, 3단계 ⑦ A) — 출고 탭 하루치 출고표 · PC 표 · 폰 카드 · 출고 옆 시트 머리 · 시공 탭 첫 화면.
+"""상차 줄 네 자리(설계서 2026-11-23 §4-15 · §8-8, 3단계 ⑦ A) — 출고 탭 하루치 출고표 · PC 표 · 출고 옆 시트 머리 · 시공 탭 첫 화면.
 
 글은 ``load_line.load_split_by_item`` 하나다 — 제품마다 고른 상차지로 센다(2026-12-07, 옛 장 수 ``drawing_factory.load_split`` 대신). 여기서는 자리와 "없으면 한 글자도 안
 나옴"을 고정한다 — 출고 조각 압축 크기 예산이 27바이트밖에 안 남아, 2공장 장이 없는 날의 응답은 바탕과 같아야 한다.
@@ -36,7 +36,6 @@ SEP = '<span class="foms-fac-sep"> · </span>'
 MIXED_HTML = ('<span class="foms-fac-line"><span class="foms-fac-line__in"><span class="foms-fac-seg">상차 '
               f'<span class="foms-fac-nw">{F1} 1개</span></span><span class="foms-fac-seg">{SEP}'
               f'<span class="foms-fac-nw">{F2} 1개</span></span></span></span>')
-PHONE_HTML = MIXED_HTML.replace('<span class="foms-fac-seg">상차 ', '<span class="foms-fac-seg">')
 _seq = itertools.count(1)
 
 
@@ -100,15 +99,16 @@ def test_load_text_only_for_mixed_orders():
 
 
 def test_shipment_fragment_draws_load_split_in_grid_pc_and_phone(client, monkeypatch):
-    """쿠키 없음(모든 표면) — 하루치 출고표 표식 · PC 표 작은 줄 · 폰 dl 한 줄, 모양 파일은 한 번. 1공장 주문 줄에는 없다."""
+    """쿠키 없음(모든 표면) — 하루치 출고표 상차지 단추 · 폰 줄 상차지 칩 둘, 모양 파일은 넓은 화면 · 폰 화면에 한 번씩. 1공장 주문 줄에는 섞인 표식이 없다."""
     _login(client, monkeypatch)
     mixed = _order("가짜섞임", f2=True)
     plain = _order("가짜평범", f2=False)
     html = _fragment(client)
-    assert html.count(CSS_FILE) == 1
+    assert html.count(CSS_FILE) == 2
     assert f'data-ship-load>{MIXED_HTML}</span>' not in html  # 하루치 출고표 고객 칸 글 — 상차지 단추로 바뀜(2026-12-07)
     assert html.count(f'<div class="small foms-load-split" data-shipment-load>{MIXED_HTML}</div>') == 0  # PC 표 고객 칸 — 상차지 단추로 바뀜(2026-12-07)
-    assert html.count(f'<dt>상차</dt><dd class="foms-load-split" data-shipment-load>{PHONE_HTML}</dd>') == 1  # 폰 카드
+    assert html.count(f'data-ship-row-load data-load-places="1,2" data-load-chips data-order-id="{mixed}"') == 1  # 폰 줄
+    assert f'data-load-places="1,2" data-load-chips data-order-id="{plain}"' not in html
     grid_plain = html.split(f'id="shipment-tgrid-row-{plain}"', 1)[1].split("</tr>", 1)[0]
     assert "foms-load-split" not in grid_plain
     grid_mixed = html.split(f'id="shipment-tgrid-row-{mixed}"', 1)[1].split("</tr>", 1)[0]
@@ -127,7 +127,7 @@ def test_no_mixed_order_no_trace_in_fragment(client, monkeypatch, cookies):
     _order("가짜평범1", f2=False)
     _order("가짜평범2", f2=False)
     html = _fragment(client, cookies)
-    for token in ("foms-load-split", "data-ship-load", "data-shipment-load", "load_split", "상차 1공장", "<dt>상차</dt>", "foms-fac"):
+    for token in ("foms-load-split", "data-ship-load", 'data-load-places="1,2"', "load_split", "상차 1공장", "foms-fac"):
         assert token not in html, token
 
 
@@ -163,15 +163,13 @@ def test_construction_first_screen_row_and_css_gate(app):
 
 
 def test_templates_gate_every_spot_with_no_output_when_absent():
-    """다섯 자리 · 모양 파일이 모두 조건 안에 있고, 조건 밖에 새 공백 · 빈 칸이 없다(구조 시험)."""
+    """네 자리 · 모양 파일이 모두 조건 안에 있고, 조건 밖에 새 공백 · 빈 칸이 없다(구조 시험)."""
     grid = (ROOT / "templates/shipment/partials/tablet_ship_grid.html").read_text(encoding="utf-8")
     assert "shipment_load_text" not in grid and "factory_line_chips" not in grid  # 하루치 출고표 상차 글 · 칩은 상차지 단추로 바뀜(2026-12-07)
     assert "load_all(" in grid and "load_pick(" in grid
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
     assert "<div class=\"small foms-load-split\" data-shipment-load>" not in main  # PC 표 고객 칸 공장 칩은 상차 칸으로 바뀜
     assert "{% if rows|selectattr('shipment_load_text')|first is defined %}" in main
-    phone = (ROOT / "templates/shipment/partials/shipment_mobile_queue.html").read_text(encoding="utf-8")
-    assert "</div>{% if meta.load_text %}" in phone
     sheet = (ROOT / "templates/shipment/partials/tablet_sheet.html").read_text(encoding="utf-8")
     assert "{% if load_text %}" in sheet
     cons = (ROOT / "templates/construction/partials/tablet_first_body.html").read_text(encoding="utf-8")
@@ -259,15 +257,14 @@ def _order_by_item(name: str, *, f2: bool = True) -> int:
 
 
 def test_item_chips_in_pc_phone_and_grid(client, monkeypatch):
-    """PC 표 제품 줄 · 하루치 출고표 제품 줄 · 폰 카드 제품 줄 — 도면이 묶인 제품에만 칩, 안 묶인 제품은 이름만."""
+    """PC 표 제품 줄 · 하루치 출고표 제품 줄은 이름만 · 폰 줄은 상차지 칩 둘."""
     _login(client, monkeypatch, username="item-fac")
     oid = _order_by_item("가짜제품칩")
     html = _fragment(client)
     assert html.count(ITEM_SPLIT + '<span class="ship-iw-pn">붙박이장</span>') == 0  # PC 표 제품 줄 — 만든 공장 칩은 상차 칸으로 바뀜(2026-12-07)
     assert html.count('<span class="ship-iw-pn">붙박이장</span>') == 1 and html.count('<span class="ship-iw-pn">화장대</span>') == 1
     assert '<span class="ship-iw-pn">신발장</span>' in html  # 도면이 안 묶인 제품은 칩 없이 이름만
-    assert f'data-shipment-item-factory>{ITEM_SPLIT}붙박이장</div>' in html  # 폰 카드 제품 줄
-    assert f'data-shipment-item-factory>{ITEM_F2}화장대</div><div data-shipment-item-factory>신발장</div>' in html
+    assert f'data-ship-row-load data-load-places="1,2" data-load-chips data-order-id="{oid}"' in html  # 폰 줄
     assert '<span class="foms-tablet-shipgrid__pname-t">붙박이장 외 2</span>' in html  # 접힌 "외 N" 줄 — 칩 없이 글만(상차지 단추로 바뀜)
     assert oid and "상차 " in html  # 상차 줄은 그대로
 
@@ -276,14 +273,12 @@ def test_item_chips_absent_for_first_factory_only(client, monkeypatch):
     _login(client, monkeypatch, username="item-fac-none")
     _order_by_item("가짜제품없음", f2=False)
     html = _fragment(client)
-    for token in ("foms-fac", "data-shipment-item-factory", "foms-factory-chip.css"):
+    for token in ("foms-fac", 'data-load-places="1,2"', "foms-factory-chip.css"):
         assert token not in html, token
 
 
 def test_item_chips_in_side_sheets(client, monkeypatch):
     _login(client, monkeypatch, username="item-fac-sheet")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", "all")
     oid = _order_by_item("가짜시트제품칩")
     plain = _order_by_item("가짜시트제품평범", f2=False)
     tab = client.get(f"/erp/shipment/tablet-sheet/{oid}").get_data(as_text=True)
