@@ -694,7 +694,7 @@ def test_as_receive_success_shows_visible_notice():
     화면에서는 fomsShowToast 가 보이지 않으므로 alert 으로 떨어져야 한다.
     """
     js = _shared_js()
-    assert "erpNotifyAsReceiveResult('AS 접수 완료')" in js
+    assert "erpNotifyAsReceiveResult('AS 접수 완료' + finishNote + drawingNote)" in js
     helper = js[js.index("function erpNotifyAsReceiveResult("):]
     helper = helper[: helper.index("\n}\n")]
     assert "erpToastVisibleHere()" in helper

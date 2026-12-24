@@ -1,0 +1,58 @@
+/* AS 접수 앞 "시공 완료로 처리할까요?" 확인 창 — 주문 화면 · 시공 탭 · 폰 AS 다시 접수가 같이 쓴다. */
+.foms-as-finish {
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px 20px 18px;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.28);
+  background: #ffffff;
+  color: #1f2933;
+}
+
+.foms-as-finish::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.foms-as-finish__text p {
+  margin: 0 0 6px;
+  font-size: calc(16px * var(--foms-fs, 1));
+  line-height: 1.5;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.foms-as-finish__text p:last-child {
+  font-weight: 700;
+}
+
+.foms-as-finish__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.foms-as-finish__btn {
+  flex: 1 1 auto;
+  min-height: calc(44px / var(--foms-ui-zoom, 1));
+  padding: 8px 10px;
+  border: 1px solid #c5ced8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2933;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.foms-as-finish__btn--yes {
+  border-color: #1d6fd8;
+  background: #1d6fd8;
+  color: #ffffff;
+}
+
+.foms-as-finish__btn:focus-visible {
+  outline: 3px solid #9cc4f5;
+  outline-offset: 1px;
+}
