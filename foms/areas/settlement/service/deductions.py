@@ -150,7 +150,7 @@ def _change(
     if_match: str | None,
     edit: Callable[[dict[str, Any]], dict[str, Any]],
 ) -> SavedDeduction:
-    """정산 칸을 `edit` 으로 고치고 합계 · 지난 일 · 보안 기록 · 주문 버전을 함께 맞춘다."""
+    """정산 칸을 `edit` 으로 고치고 합계 · 주문 이력 · 보안 기록 · 주문 버전을 함께 맞춘다."""
     saved: dict[str, Any] = {}
 
     def mutate(session: Session | scoped_session, locked: list[Order]) -> dict[int, list[str]]:

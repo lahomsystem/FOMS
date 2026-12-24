@@ -299,7 +299,7 @@ def test_void_answer_and_everything_it_leaves(client, app, told):
     assert told[:2] == ["commit", ("notify", oid, "DED-1", True, actor_id)]
 
 
-# --- 판 번호 -----------------------------------------------------------------
+# --- 버전 --------------------------------------------------------------------
 @pytest.mark.parametrize("call", [_issue, _void])
 def test_someone_else_saved_first(client, app, told, call):
     oid = _order([_entry()])
