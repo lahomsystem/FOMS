@@ -3,8 +3,9 @@
  * 받아오는 일은 워커가 하므로, 진행을 2초마다 묻고 자료가 바뀌었는지를 10초마다 살핀다.
  */
 
-import { getData, postData, reasonOf, Refused } from './api';
-import type { Envelope } from './api';
+import { reasonOf, Refused } from '../lib/api';
+import type { Envelope } from '../lib/api';
+import { getData, postData } from './api';
 import { backfillMinutes } from './backfill';
 import type { Board } from './board';
 import type { Dashboard, SyncRun } from './model';

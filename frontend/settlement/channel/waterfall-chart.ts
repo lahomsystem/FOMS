@@ -1,8 +1,9 @@
 /** 결제한 금액에서 하나씩 더하고 빼 정산 금액에 이르는 차트. 앞 단계가 끝난 높이에서 다음 단계가 시작한다. */
 
+import { roundTopBar } from '../lib/chart';
 import { fill, makeSvg } from '../lib/dom';
 import { formatTick, toMan } from '../lib/money';
-import { chartHeight, chartSvg, label, makeFrame, roundTopBar } from './chart-frame';
+import { chartHeight, chartSvg, label, makeFrame } from './chart-frame';
 import type { Frame } from './chart-frame';
 import { DOWN_COLOR, TOTAL_COLOR, UP_COLOR } from './colors';
 import { signedWonText, wonText } from './text';

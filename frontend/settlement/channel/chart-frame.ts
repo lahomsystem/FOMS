@@ -1,11 +1,12 @@
 /** 네이버 정산 차트가 함께 쓰는 바탕. 취소와 환급이 음수로 오므로 0 선을 사이에 두고 위아래로 그린다. */
 
+import { niceAxis } from '../lib/chart';
+import type { Axis } from '../lib/chart';
 import { makeSvg, uiZoom } from '../lib/dom';
-import { point, polyline } from '../summary/chart-axis';
+import { onPoint } from '../lib/pointer';
 import { tickText } from './text';
 import type { Tip, TipLine } from './tooltip';
 
-const NICE_STEPS = [1, 2, 2.5, 5, 10];
 const UP_TICKS = 4;
 const DOWN_TICKS = 2;
 
@@ -16,10 +17,8 @@ interface Edge {
   left: number;
 }
 
-interface Axis {
-  top: number;
-  ticks: number[];
-}
+/** 그릴 값이 없을 때의 축. */
+const EMPTY_AXIS: Axis = { top: 0, ticks: [0] };
 
 export interface Frame {
   width: number;
@@ -39,23 +38,14 @@ export function chartHeight(): number {
   return Math.max(280, Math.min(400, Math.round((window.innerHeight / uiZoom()) * 0.32)));
 }
 
-/** 0 부터 `max` 까지를 읽기 좋은 수로 나눈다. */
-function niceAxis(max: number, wanted: number): Axis {
-  if (!(max > 0)) return { top: 0, ticks: [0] };
-  const unit = 10 ** Math.floor(Math.log10(max / wanted));
-  const step = unit * (NICE_STEPS.find((nice) => max / (nice * unit) <= wanted) ?? 10);
-  const count = Math.ceil(max / step);
-  return { top: count * step, ticks: Array.from({ length: count + 1 }, (_, index) => Math.round(index * step)) };
-}
-
 /** 그릴 자리를 잡는다. 폭이 없거나 모든 값이 0 이면 그릴 수 없어 null 이다. */
 export function makeFrame(
   width: number, height: number, edge: Edge, count: number, reach: { up: number; down: number },
 ): Frame | null {
   const innerWidth = width - edge.left - edge.right;
   const innerHeight = height - edge.top - edge.bottom;
-  const up = niceAxis(reach.up, UP_TICKS);
-  const down = niceAxis(reach.down, DOWN_TICKS);
+  const up = niceAxis(reach.up, UP_TICKS) ?? EMPTY_AXIS;
+  const down = niceAxis(reach.down, DOWN_TICKS) ?? EMPTY_AXIS;
   const span = up.top + down.top;
   if (!count || innerWidth <= 0 || innerHeight <= 0 || span <= 0) return null;
   const band = innerWidth / count;
@@ -89,18 +79,6 @@ export function label(
   return makeSvg('text', { class: className, x, y, 'text-anchor': anchor }, text);
 }
 
-/** 윗모서리만 둥근 막대. */
-export function roundTopBar(
-  x: number, y: number, width: number, height: number, radius: number, color: string,
-): SVGPathElement {
-  const corner = Math.min(radius, width / 2, height);
-  const path = [
-    `M${x},${y + height}`, `L${x},${y + corner}`, `Q${x},${y} ${x + corner},${y}`, `L${x + width - corner},${y}`,
-    `Q${x + width},${y} ${x + width},${y + corner}`, `L${x + width},${y + height}`, 'Z',
-  ];
-  return makeSvg('path', { d: path.join(' '), fill: color });
-}
-
 export interface TipText {
   title: (index: number) => string;
   lines: (index: number) => TipLine[];
@@ -120,12 +98,7 @@ function hitArea(frame: Frame, group: SVGElement, index: number, tip: Tip, text:
     group.classList.remove('s-ch-on');
     tip.hide();
   };
-  hit.addEventListener('pointermove', (event) => enter(event.clientX, event.clientY));
-  hit.addEventListener('focus', () => {
-    const { left, top, width } = hit.getBoundingClientRect();
-    enter(left + width / 2, top + 30);
-  });
-  for (const gone of ['pointerleave', 'blur']) hit.addEventListener(gone, leave);
+  onPoint(hit, enter, leave);
   return hit;
 }
 
@@ -136,21 +109,4 @@ export function chartSvg(
   const hits = groups.map((group, index) => hitArea(frame, group, index, tip, text));
   return makeSvg('svg', { width: frame.width, height: frame.height, role: 'img', 'aria-label': name },
     [...gridMarks(frame), ...marks, ...hits]);
-}
-
-/** 숫자 카드 모서리의 작은 추세선. 마지막 구간만 색으로 짚는다. 값이 둘은 있어야 그린다. */
-export function miniTrend(values: readonly number[], accent: string): SVGSVGElement {
-  const low = Math.min(...values);
-  const span = Math.max(...values) - low || 1;
-  const spots = values.map((value, index) => (
-    point(3 + (index * 86) / (values.length - 1), 27 - ((value - low) / span) * 24)
-  ));
-  const [cx = '', cy = ''] = (spots[spots.length - 1] ?? '').split(',');
-  return makeSvg('svg', { width: 92, height: 30, 'aria-hidden': 'true' }, [
-    polyline(spots.join(' '), '#c3cad4', 1.5),
-    makeSvg('polyline', {
-      points: spots.slice(-2).join(' '), fill: 'none', stroke: accent, 'stroke-width': 2, 'stroke-linecap': 'round',
-    }),
-    makeSvg('circle', { cx, cy, r: 3, fill: accent, stroke: 'var(--s-surface)', 'stroke-width': 1.5 }),
-  ]);
 }

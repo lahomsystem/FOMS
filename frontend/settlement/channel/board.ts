@@ -1,7 +1,8 @@
 /** 네이버 정산 탭 한 화면. 조건에 맞는 답을 받아 카드와 장부를 한꺼번에 그린다. */
 
+import { OFFLINE, reasonOf } from '../lib/api';
 import { fill, find } from '../lib/dom';
-import { getData, reasonOf } from './api';
+import { getData } from './api';
 import { BackfillBanner } from './backfill';
 import { drawDaily, drawFlow } from './flow';
 import { holdbackPanel, HOLDBACK_PANEL_ID } from './holdback';
@@ -9,14 +10,13 @@ import { kpiTiles } from './kpi';
 import { LedgerPanel } from './ledger';
 import type { Dashboard, LedgerKind } from './model';
 import { drawDeposits, drawReconcile } from './money-in';
-import { setHidden } from './parts';
+import { hideWithClass } from './parts';
 import type { Query, View } from './query';
 import { SyncHead } from './sync-head';
 import { Tip } from './tooltip';
 
 type State = 'loading' | 'error' | 'empty' | 'ready';
 
-const OFFLINE = '정산 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.';
 
 /** 장부마다 있는 날짜. 없는 날짜는 고르지 못하게 잠근다. */
 const LEDGER_BASES: Record<LedgerKind, readonly string[]> = {
@@ -129,9 +129,9 @@ export class Board {
   /** 실패하면 숫자도 함께 감춘다. 남겨 두면 옛 값이 지금 조건의 값으로 읽힌다. */
   private showState(state: State, reason = ''): void {
     for (const name of ['loading', 'error', 'empty']) {
-      setHidden(part(this.root, `[data-settlement-ch-${name}]`), name !== state);
+      hideWithClass(part(this.root, `[data-settlement-ch-${name}]`), name !== state);
     }
-    for (const card of Object.values(this.cards)) setHidden(card, state === 'error');
+    for (const card of Object.values(this.cards)) hideWithClass(card, state === 'error');
     this.root.setAttribute('aria-busy', String(state === 'loading'));
     if (reason) part(this.root, '[data-settlement-ch-error-detail]').textContent = reason;
   }
@@ -151,7 +151,7 @@ export class Board {
   private drawKpis(data: Dashboard): void {
     const toggle = (): boolean => {
       this.holdbackOpen = !this.holdbackOpen;
-      setHidden(part(this.root, `#${HOLDBACK_PANEL_ID}`), !this.holdbackOpen);
+      hideWithClass(part(this.root, `#${HOLDBACK_PANEL_ID}`), !this.holdbackOpen);
       return this.holdbackOpen;
     };
     fill(this.cards.kpi,

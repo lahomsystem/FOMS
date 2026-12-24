@@ -1,10 +1,10 @@
 /** 분석 탭의 담당자 · 단계 · 부서 차감 · 수금 · AS 카드. */
 
 import { fill, find, setHidden, setText } from '../lib/dom';
-import { formatCount, formatWon, formatWonAsMan, sumOf } from '../lib/money';
+import { formatCount, formatWon, formatWonAsMan, shareOf, sumOf } from '../lib/money';
 import { renderAnalyticsChannels } from './channels';
 import { renderAnalyticsKpis } from './kpi';
-import { agingColor, deductionTotal, OWED_COLOR, shareOf, showEmpty } from './model';
+import { agingColor, deductionTotal, OWED_COLOR, showEmpty } from './model';
 import type { Screen } from './model';
 import { ANALYTICS_TREND, renderTrend, renderUnknownCompletion } from './trend';
 import { averageOf, drawBars, drawRampLegend, makeRamp, meterRow, showNote, statBox } from './widgets';

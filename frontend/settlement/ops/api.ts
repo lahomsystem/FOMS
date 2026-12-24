@@ -1,66 +1,28 @@
-/** 실무 탭이 서버와 주고받는 일. 실패 글이 다른 탭과 달라 따로 둔다. */
+/** 실무 탭이 서버와 주고받는 일. */
 
+import { getData, postData, reasonOrStatus, withQuery } from '../lib/api';
+import type { Envelope } from '../lib/api';
 import { chosenRange } from '../lib/period-range';
 import type { Filters, RowsData } from './model';
 
 const ROWS_FALLBACK = '/api/settlement/rows';
 
-interface Body {
-  success?: unknown;
-  data?: RowsData;
-  error?: unknown;
-  message?: unknown;
-}
-
-/** 서버가 답은 했지만 받아들이지 않았다. 글은 직원에게 그대로 보여 준다. */
-export class Refused extends Error {}
-
 /** 화면 틀의 기간 줄이 골라 둔 시공일 범위를 붙여 목록 주소를 만든다. */
 export function rowsUrl(root: HTMLElement, filters: Filters): string {
-  const base = root.getAttribute('data-rows-url') || ROWS_FALLBACK;
-  const params = [
-    `period=${encodeURIComponent(filters.period)}`,
-    `settlement=${encodeURIComponent(filters.settlement)}`,
-    `channel=${encodeURIComponent(filters.channel)}`,
-    `aging=${encodeURIComponent(filters.bucket)}`,
-    `page=${encodeURIComponent(filters.page)}`,
-  ];
+  const { period, settlement, channel, bucket, page } = filters;
   const range = chosenRange(root.closest('[data-settlement-date-range]'));
-  if (range) params.push(`date_from=${range.from}`, `date_to=${range.to}`);
-  return `${base}${base.indexOf('?') === -1 ? '?' : '&'}${params.join('&')}`;
+  return withQuery(root.getAttribute('data-rows-url') || ROWS_FALLBACK, {
+    period, settlement, channel, aging: bucket, page, ...(range && { date_from: range.from, date_to: range.to }),
+  });
 }
 
-function reasonOf(response: Response, body: Body | null): string {
+function refusalText(response: Response, body: Envelope<unknown> | null): string {
   if (response.status === 403) return '이 목록을 볼 권한이 없습니다. 관리자에게 권한을 요청하세요.';
-  if (body && (body.error || body.message)) return String(body.error || body.message);
-  return `서버 응답 오류 (HTTP ${response.status})`;
+  return reasonOrStatus(body?.error || body?.message, response);
 }
 
-function readBody(response: Response): Promise<Body | null> {
-  return (response.json() as Promise<Body | null>).catch(() => null);
-}
-
-export async function fetchRows(url: string): Promise<RowsData> {
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json' },
-  });
-  const body = await readBody(response);
-  if (!response.ok || !body || body.success !== true || !body.data) {
-    throw new Refused(reasonOf(response, body));
-  }
-  return body.data;
-}
-
-async function postJson(url: string, payload: object): Promise<void> {
-  const response = await fetch(url, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const body = await readBody(response);
-  if (!response.ok || !body || body.success !== true) throw new Refused(reasonOf(response, body));
+export function fetchRows(url: string): Promise<RowsData> {
+  return getData<RowsData>(url, refusalText);
 }
 
 function orderUrl(orderId: string, tail: string): string {
@@ -68,13 +30,13 @@ function orderUrl(orderId: string, tail: string): string {
 }
 
 /** 잔금이 들어온 것을 확인했다고 기록한다. */
-export function postBalanceConfirm(orderId: string): Promise<void> {
-  return postJson(orderUrl(orderId, 'payment-confirm'), { type: 'balance', confirmed: true });
+export async function postBalanceConfirm(orderId: string): Promise<void> {
+  await postData(orderUrl(orderId, 'payment-confirm'), { type: 'balance', confirmed: true }, refusalText);
 }
 
 /** 부서에 귀속되는 정산 비용을 청구한다. */
-export function postSettlementIssue(
+export async function postSettlementIssue(
   orderId: string, claim: { department: string; amount: number; reason: string },
 ): Promise<void> {
-  return postJson(orderUrl(orderId, 'settlement/issue'), claim);
+  await postData(orderUrl(orderId, 'settlement/issue'), claim, refusalText);
 }

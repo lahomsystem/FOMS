@@ -3,7 +3,7 @@
 import { make } from '../lib/dom';
 import { formatCount } from '../lib/money';
 import type { Dashboard, HoldAmounts, Holdback } from './model';
-import { cardHead, emptyBox, moneyCell, note, setHidden } from './parts';
+import { cardHead, emptyBox, moneyCell, note, hideWithClass } from './parts';
 import { dataTable, valueCell } from './table';
 import type { Column } from './table';
 import { signedWonText, UNKNOWN, wonText } from './text';
@@ -48,7 +48,7 @@ export function holdbackPanel({ holdback, sync }: Dashboard, open: boolean): HTM
     '일별 정산 행 기준 · 부호는 네이버 원본 그대로 — 같은 금액이 음수 뒤 양수로 다시 오면 보류와 해제의 짝입니다',
   )]);
   panel.id = HOLDBACK_PANEL_ID;
-  setHidden(panel, !open);
+  hideWithClass(panel, !open);
   if (holdback.balance) panel.append(balanceNote(holdback.balance));
   panel.append(holdback.rows.length ? dayTable(holdback) : emptyBox(sync, '이 기간에 지급 보류·한도 보류 행이 없습니다.'));
   return panel;

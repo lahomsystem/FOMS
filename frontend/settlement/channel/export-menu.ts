@@ -1,8 +1,8 @@
 /** CSV 내려받기 메뉴. 앱 안의 브라우저는 스크립트로 만든 파일을 못 받아서, 서버 주소로 바로 잇는다. */
 
+import { withQuery } from '../lib/api';
 import { fill, find, make } from '../lib/dom';
-import { withQuery } from './api';
-import { setHidden } from './parts';
+import { hideWithClass } from './parts';
 import type { LedgerKind } from './model';
 import type { Query } from './query';
 
@@ -47,7 +47,7 @@ export class ExportMenu {
   toggle(open: boolean): void {
     if (open) this.fill();
     this.button?.setAttribute('aria-expanded', String(open));
-    if (this.menu) setHidden(this.menu, !open);
+    if (this.menu) hideWithClass(this.menu, !open);
   }
 
   private fill(): void {

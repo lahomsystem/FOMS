@@ -2,7 +2,7 @@
 
 import { fill, make } from '../lib/dom';
 import { daysBetween } from '../shell/period';
-import { setHidden } from './parts';
+import { hideWithClass } from './parts';
 import type { Query } from './query';
 import { addDays, UNKNOWN } from './text';
 
@@ -28,7 +28,7 @@ export class BackfillBanner {
   draw(receiving: boolean): void {
     if (!this.line.isConnected) this.bar.append(this.line);
     const start = uncoveredUntil(this.query);
-    setHidden(this.line, !receiving && !start);
+    hideWithClass(this.line, !receiving && !start);
     if (receiving) {
       fill(this.line, make('span', 's-ch-backfill-text',
         '받아오는 중입니다… 워커가 창을 나눠 순서대로 받아옵니다. 반영되면 화면을 다시 읽습니다.'));

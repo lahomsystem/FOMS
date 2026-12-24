@@ -1,8 +1,9 @@
 /** 언제 받아온 자료인지, 지금 받아오는 중인지를 적는 맨 윗줄. */
 
 import { fill, make, withStyle } from '../lib/dom';
+import { isNumber } from '../lib/money';
 import type { Dashboard, SyncRun, SyncStatus } from './model';
-import { agoText, isNumber, stampText, UNKNOWN } from './text';
+import { agoText, stampText, UNKNOWN } from './text';
 
 const FINAL_NOTE = '(이 날짜 이전 정정은 [이 구간 받아오기]로만 반영 · 매월 1일 자동 백필)';
 

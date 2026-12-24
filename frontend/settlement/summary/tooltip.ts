@@ -1,6 +1,7 @@
 /** 차트 위에 뜨는 말풍선. 화면 하나에 상자 하나를 돌려 쓴다. */
 
-import { fill, find, make, uiZoom, withStyle } from '../lib/dom';
+import { fill, find, make, withStyle } from '../lib/dom';
+import { besidePointer } from '../lib/pointer';
 
 export interface TipRow {
   value: string;
@@ -14,24 +15,12 @@ export interface Tooltip {
   hide: () => void;
 }
 
-const EDGE = 8;
-
 function tipLine(row: TipRow): HTMLElement {
   const line = make('div', 's-tt-row');
   if (row.color) line.append(withStyle(make('i', 's-tt-key'), { '--s-key-color': row.color }));
   line.append(make('span', 's-tt-val', row.value));
   if (row.label) line.append(make('span', 's-tt-lbl', row.label));
   return line;
-}
-
-function place(box: HTMLElement, x: number, y: number): void {
-  const { width, height } = box.getBoundingClientRect();
-  const left = x + 14 + width > window.innerWidth - EDGE ? x - width - 12 : x + 14;
-  const top = y + 16 + height > window.innerHeight - EDGE ? y - height - 12 : y + 16;
-  withStyle(box, {
-    '--s-tt-x': `${Math.max(4, left) / uiZoom()}px`,
-    '--s-tt-y': `${Math.max(4, top) / uiZoom()}px`,
-  });
 }
 
 export function createTooltip(root: HTMLElement): Tooltip {
@@ -41,7 +30,8 @@ export function createTooltip(root: HTMLElement): Tooltip {
       if (!box) return;
       fill(box, make('div', 's-tt-title', title), ...rows.map(tipLine));
       box.classList.add('s-on');
-      place(box, x, y);
+      const { left, top } = besidePointer(box, x, y);
+      withStyle(box, { '--s-tt-x': left, '--s-tt-y': top });
     },
     hide() {
       box?.classList.remove('s-on');

@@ -1,8 +1,9 @@
 /** 정산 화면 '실무' 탭을 켠다. 탭을 처음 열 때 목록을 받고, 필터 · 쪽 · 저장 단추를 잇는다. */
 
+import { OFFLINE, reasonOf } from '../lib/api';
 import { closestTo, find } from '../lib/dom';
 import { closeIssueForm, confirmBalance, openIssueForm, submitIssue } from './actions';
-import { fetchRows, Refused, rowsUrl } from './api';
+import { fetchRows, rowsUrl } from './api';
 import { exportCsv } from './csv';
 import type { Board, Filters, RowsData } from './model';
 import { renderAging, renderBucketChip, renderFoot, renderKpis, renderPager } from './summary';
@@ -10,7 +11,6 @@ import { renderRows } from './table';
 import { clearNotice, showState, syncChips } from './view';
 
 const OPS_TAB = 'ops';
-const UNREACHABLE = '정산 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.';
 
 class OpsBoard implements Board {
   readonly filters: Filters = { period: 'all', settlement: 'all', channel: 'all', bucket: '', page: 1 };
@@ -34,7 +34,7 @@ class OpsBoard implements Board {
       this.accept(data);
     } catch (error) {
       if (request !== this.lastRequest) return;
-      showState(this.root, 'error', error instanceof Refused ? error.message : UNREACHABLE);
+      showState(this.root, 'error', reasonOf(error, OFFLINE));
     }
   }
 

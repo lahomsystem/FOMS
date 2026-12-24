@@ -5,7 +5,7 @@ import { isNegative, wonText } from './text';
 import type { Amount, SyncStatus } from './model';
 
 /** 감추거나 다시 보인다. `hidden` 보다 앞서는 display 규칙이 있어 클래스도 함께 붙인다. */
-export function setHidden(node: HTMLElement, hidden: boolean): void {
+export function hideWithClass(node: HTMLElement, hidden: boolean): void {
   node.hidden = hidden;
   node.classList.toggle('s-ch-hidden', hidden);
 }
