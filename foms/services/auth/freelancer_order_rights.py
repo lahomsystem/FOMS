@@ -58,6 +58,12 @@ OWN_ORDER_ENDPOINTS: dict[str, tuple[str, ...]] = {endpoint: _ORDER_ID for endpo
     "erp_orders_as.api_as_start",
     "erp_orders_as.api_as_upload_anchor",
     "erp_orders_as.api_as_verdict",
+    # AS 도면 — 보기 · 확인 · 수정 요청만. 요청 · 제작 시작 · 보내기 · 보내기 취소는 열지 않는다.
+    "erp_orders_as_drawing.api_as_drawing_get",
+    "erp_orders_as_drawing.api_as_drawing_confirm",
+    "erp_orders_as_drawing.api_as_drawing_request_revision",
+    # 영업 '내 할 일' — 내 주문의 보내기 · 고객컨펌 창
+    "my_tasks.order_dialogs",
     # 도면 받기 · 수정 요청(영업 쪽) · 도면 담당 정하기
     "erp_orders_blueprint.api_blueprint_complete",
     "erp_orders_blueprint.api_delete_blueprint",
