@@ -5,7 +5,7 @@ import { onTestFinished } from 'vitest';
 const JINJA = /\{#[\s\S]*?#\}|\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g;
 
 /** 템플릿 원문에서 Jinja 태그만 걷어 낸다. 갈래와 반복은 안쪽 내용이 한 번씩 남는다. */
-function plainHtml(template: string): string {
+export function plainHtml(template: string): string {
   return template.replace(JINJA, '');
 }
 
