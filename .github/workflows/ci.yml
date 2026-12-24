@@ -91,11 +91,12 @@ jobs:
         node-version: "24"
         cache: 'npm'
 
-    - name: Build frontend (type check and bundle)
+    - name: Build and test frontend (type check, bundle, Vitest)
       if: matrix.shard == 1
       run: |
         npm ci
         npm run build
+        npm test
 
     # CI-DOCSCOPE-01: 문서만 바뀐 커밋이 최근 100 런 중 44 건이었다. 그 커밋에도
     # 6,000+ 개 전체 스위트가 통째로 돌았다.
