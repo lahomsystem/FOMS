@@ -72,7 +72,7 @@
 <div id="foms-sw-config" data-foms-subject="{{ current_user.id if current_user else '' }}" hidden></div>
 {# SW 등록 SSOT(window.fomsRegisterServiceWorker) — a2hs-prompt / mobile-push 가 경유하므로
    그 스크립트들보다 먼저 전역 로드한다(defer 실행 순서로 helper 선정의 보장). #}
-<script src="{{ url_for('static', filename='js/foms/sync.js') }}?v=20260724a" defer></script>
+<script src="{{ url_for('static', filename='js/foms/sync.js') }}?v=20261224a" defer></script>
 <script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
 {# 알림 센터 SSOT: PC topnav·모바일 셸·태블릿 레일 공통 시트 + defer JS (layout 1회 include). #}
 {% if current_user %}
@@ -1686,6 +1686,6 @@
     <script src="{{ url_for('static', filename='js/orders/erp-dashboard-entry.js') }}?v=20261224a" defer></script>
     {# 주문·생산·시공 상세 펼침의 제품 여러 건 목록+상세 공용 도우미. 조각(fragment)에 두면 탭 전환마다 다시 읽혀 여기서 한 번만 싣는다. #}
     <script src="{{ url_for('static', filename='js/foms/order-items-md.js') }}?v=20260929a" defer></script>
-    <script src="{{ url_for('static', filename='js/foms/draft_resume.js') }}?v=20261116a" defer></script>
+    <script src="{{ url_for('static', filename='js/foms/draft_resume.js') }}?v=20261224a" defer></script>
     {% endif %}
 {{ mark('shell_scripts') }}
