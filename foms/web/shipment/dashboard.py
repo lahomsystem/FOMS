@@ -1003,7 +1003,6 @@ def erp_shipment_dashboard():
         ship_as_rec_rows=ship_as_rec_rows,
         # PC 출고표 '준비' 칸(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만) — 줄마다 r.ship_ready.
         ship_ready_col=ship_ready_col,
-        ship_balance=sees_balance(current_user),  # '잔금 완료' 배지 모양 파일을 싣는가
         # 폰 새 화면(③ 하루 출고표 · 검색 결과) 자료 — 스위치를 켠 사람의 폰 요청만, 그 밖 None(지금 카드 화면 그대로).
         ship_phone=ship_phone,
         # 맨 위 재시공 묶음(사장님 "맨 위 재시공 묶음") — 스위치 · PC 표면만, 프리랜서는 끈다.
