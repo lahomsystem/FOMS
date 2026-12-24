@@ -1,7 +1,7 @@
 /** AS 접수 작은 창: 고칠 것을 적어 보낸다. */
-import { html, setHtml, type Html } from './html';
+import { html, setHtml, type Html } from '../../shell/html';
 import { announceChange } from './screen-life';
-import { toast } from './shared-scripts';
+import { toast } from '../../shell/shared-scripts';
 import type { Order } from './types';
 
 function sheetBody(order: Order): Html {

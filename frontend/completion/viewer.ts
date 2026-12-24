@@ -1,7 +1,7 @@
 /** 사진 크게 보기 창: 열고 닫기, 사진 넘기기, 원본으로 바꿔 끼우기. */
-import { setHtml } from './lib/html';
+import { setHtml } from '../shell/html';
 import { pickPhotos } from './lib/photo-upload';
-import { closeBigPhoto, isBigPhotoOpen, openBigPhotos } from './lib/shared-scripts';
+import { closeBigPhoto, isBigPhotoOpen, openBigPhotos } from '../shell/shared-scripts';
 import type { PhotoKind, ViewerOrder } from './lib/types';
 import { clearKeepMark, leaveViewerStep, pushViewerStep, repushViewerStep, takeOwnBack } from './lib/viewer-history';
 import { shotsOf, viewerPanel, type Shot, type ViewerContent } from './lib/viewer-panel';

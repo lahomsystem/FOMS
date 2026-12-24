@@ -74,6 +74,8 @@ BAD = {
     "옛 크롬에 없는 함수": ("frontend/sample/page.ts", "box.replaceChildren(row);\n", "크롬 86 앞 판에 없는"),
     "회사 칸": (SERVICE, GOOD[SERVICE].replace("sum(prices)", "sum(p.company_id for p in prices)"), "회사 칸을 다룬다"),
     "환경변수": (SERVICE, "import os\n\n" + GOOD[SERVICE] + '\nKEY = os.environ["KEY"]\n', "환경변수를 읽는다"),
+    "남의 화면 코드 부르기": ("frontend/sample/page.ts", "import { won } from '../other/lib/won';\n\nexport const go = (): string => won(1);\n", "다른 구역의 화면 코드"),
+    "공용 조각이 구역 부르기": ("frontend/shell/start.ts", "import { won } from '../sample/page';\n\nexport const go = (): string => won(1);\n", "다른 구역의 화면 코드"),
     "바탕을 건너뛴 DB": (SERVICE, "from db import db_session\n" + GOOD[SERVICE] + "\nX = db_session\n", "foms/core 를 거치지"),
     "글자로 쓴 SQL": (SERVICE, "from sqlalchemy import text\n" + GOOD[SERVICE] + '\nX = text("select 1")\n', "foms/core 를 거치지"),
     "직접 지은 캐시 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = "foms:sample"\n', "이름을 직접 지었다"),

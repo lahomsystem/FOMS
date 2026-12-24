@@ -1,6 +1,6 @@
 /** 사진 크게 보기 창의 그림: 가운데 사진, 아래 작은 그림 줄, PC 에서만 보이는 오른쪽 칸. */
 import { factRows, memoBox, orderFacts, orderPageUrl } from './detail';
-import { html, NOTHING, type Html } from './html';
+import { html, NOTHING, type Html } from '../../shell/html';
 import { asText, photosOf } from './orders';
 import { isVideo } from './parts';
 import { state } from './state';

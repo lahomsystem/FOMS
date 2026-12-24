@@ -2,12 +2,12 @@
 import { doneCountLabel, visitDeskRow, visitDetail } from './as-visit';
 import { constructionChips } from './cards';
 import { orderDetail } from './desk-detail';
-import { dayWithWeekday } from './lib/dates';
+import { dayWithWeekday } from '../shell/dates';
 import { dayGroupsHtml, dayNavHtml } from './lib/day-nav';
 import {
   asOrders, desk, doneRows, filterAs, keepSelection, kindFromStatus, kindInAsBox, PAGE, searchWord, selectedRow, type AsFilter,
 } from './lib/desk-choice';
-import { html, setHtml, type Html } from './lib/html';
+import { html, setHtml, type Html } from '../shell/html';
 import { doneOrders, findOrder, finishedCount, isVisitId } from './lib/lists';
 import {
   allPhotoCount, asWorker, doneDay, firstPhotoKind, firstWorker, isAsDone, isAsOpen, salesManagerText,

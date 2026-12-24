@@ -1,6 +1,7 @@
 /** PC 세 칸에서 고른 것(날짜 · 찾는 말 · AS 걸러 보기 · 고른 집)과, 그에 따라 칸마다 보일 집. */
-import { isInDay } from './dates';
-import { doneOrders, findOrder, findVisit, finishedRows, isVisitId, openAsOrders, remakeOrders } from './lists';
+import {
+  doneOrders, findOrder, findVisit, finishedRows, isInDay, isVisitId, openAsOrders, remakeOrders,
+} from './lists';
 import { asDay, doneDay, isAsDone, isAsOpen } from './orders';
 import { state } from './state';
 import type { Order, PhotoKind, Row } from './types';

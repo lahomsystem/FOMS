@@ -1,6 +1,6 @@
 /** 재시공 묶음. 완전히 끝난 집이 아니므로 완료와 따로 보여 준다. */
 import { numberedRow, remakeCard } from './cards';
-import { html, NOTHING, type Html } from './lib/html';
+import { html, NOTHING, type Html } from '../shell/html';
 import { remakeOrders } from './lib/lists';
 import { firstWorker } from './lib/orders';
 import { emptyNote, sectionHead } from './lib/parts';

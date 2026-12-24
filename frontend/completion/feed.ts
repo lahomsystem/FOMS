@@ -1,7 +1,7 @@
 /** 목록을 서버에서 받아 폰과 PC 화면을 그리고, 단추를 잇는다. */
 import { bindDesk, focusOrder, renderDesk } from './desk';
 import { openAsSheet } from './lib/as-sheet';
-import { html, setHtml } from './lib/html';
+import { html, setHtml } from '../shell/html';
 import { findOrder, needsOlder } from './lib/lists';
 import { emptyNote } from './lib/parts';
 import { pickPhotos } from './lib/photo-upload';
