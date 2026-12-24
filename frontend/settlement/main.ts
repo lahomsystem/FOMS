@@ -3,6 +3,8 @@
 import { startScreen } from '../shell/start';
 import { getJson, offlineReply } from './lib/api';
 import { closestTo } from './lib/dom';
+import { setUpOps } from './ops/main';
+import { setUpProducts } from './products/tab';
 import { leaveFocusOnEscape, setUpFocusMode } from './shell/focus-mode';
 import { setUpFontScale } from './shell/font-scale';
 import { initialPeriod, setUpPeriod } from './shell/period';
@@ -114,6 +116,8 @@ function start(root: HTMLElement): void {
   setUpFontScale(root);
   listenWhileOnScreen(root, board.redraw);
   void board.load();
+  setUpOps(root);
+  setUpProducts(root);
   setUpUrlState(root, ownScript);
 }
 
