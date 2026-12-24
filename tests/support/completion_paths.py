@@ -23,7 +23,7 @@ _CODE = {
     "_completion_order_matches_query": (f"{_API}:_completion_order_matches_query", f"{_NEW_SEARCH}:order_matches"),
     "_load_chosung_matches": (f"{_API}:_load_chosung_matches", f"{_NEW_SEARCH}:load_chosung_matches"),
     "_load_completion_orders": (f"{_API}:_load_completion_orders", f"{_NEW_SEARCH}:load_completion_orders"),
-    "SETTLEMENT_DEPARTMENTS": (f"{_API}:SETTLEMENT_DEPARTMENTS", ""),
+    "SETTLEMENT_DEPARTMENTS": (f"{_API}:SETTLEMENT_DEPARTMENTS", "foms.areas.settlement.service.deductions:DEPARTMENT_CODES"),
     # 초성 검색
     "completion_order_matches_query": (f"{_CHOSUNG}:completion_order_matches_query", f"{_NEW_SEARCH}:order_matches"),
     "load_chosung_matches": (f"{_CHOSUNG}:load_chosung_matches", f"{_NEW_SEARCH}:load_chosung_matches"),

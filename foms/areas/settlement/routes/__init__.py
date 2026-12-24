@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from foms.areas.settlement.routes import channel, page, products, summary, sync
+from foms.areas.settlement.routes import channel, ledger, page, products, summary, sync
 
 __all__ = ["NEW_VIEWS"]
 
 #: endpoint 이름 → 새 view.
 NEW_VIEWS = {
     **channel.NEW_VIEWS,
+    **ledger.NEW_VIEWS,
     **page.NEW_VIEWS,
     **products.NEW_VIEWS,
     **summary.NEW_VIEWS,

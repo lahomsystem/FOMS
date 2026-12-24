@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 __all__ = [
     "DEPARTMENTS",
     "NAVER_CHANNEL",
     "AgingCode",
     "AgingEntry",
+    "AgingOption",
+    "AgingSummary",
     "AsBillingTotals",
     "BrandSales",
     "ChannelSales",
@@ -21,13 +23,19 @@ __all__ = [
     "Forecast",
     "ForecastBucket",
     "ForecastTotals",
+    "ListFilters",
+    "ListPage",
+    "ListRow",
+    "ListTotals",
     "ManagerSales",
+    "NaverSettlement",
     "OrderMoney",
     "PeriodTotals",
     "ProductsReport",
     "ReceiptState",
     "RevenueBucket",
     "SalesTotals",
+    "SettlementList",
     "SettlementStatus",
     "StageEntry",
     "Summary",
@@ -308,3 +316,117 @@ class ProductsReport(TypedDict):
     unmapped_top: list[list[Any]]
     coverage: dict[str, Any]
     allocation_check: dict[str, int]
+
+
+class NaverSettlement(TypedDict):
+    """주문 한 건에 붙은 네이버 정산을 하나로 묶은 값.
+
+    Attributes:
+        status: 정산이 끝남 · 기다리는 중 · 붙은 정산이 없음.
+        settle_expect_date: 가장 이른 정산 예정일.
+        settle_complete_date: 가장 늦은 정산 완료일.
+        amount: 정산 예정 금액의 합.
+        pay_settle_amount: 결제 정산 금액의 합.
+    """
+
+    status: Literal["SETTLED", "PENDING", "UNMATCHED"]
+    settle_expect_date: str | None
+    settle_complete_date: str | None
+    amount: int | None
+    pay_settle_amount: int | None
+
+
+class ListRow(TypedDict):
+    """'실무' 탭의 한 줄. 돈의 뜻은 `OrderMoney` 와 같고, 칸 차례가 화면과의 약속이다.
+
+    Attributes:
+        completion_date: 시공한 날("YYYY-MM-DD"). 모르면 빈 글자다.
+        deposit_confirmed: 예약금이 들어온 것을 확인했는지.
+        paid: 잔금을 다 받았는지.
+        receivable: 받을 돈이 남았는지.
+        elapsed_days: 시공한 날부터 오늘까지 지난 날 수. 시공일을 모르면 `None` 이다.
+        aging: 못 받은 돈이 밀린 기간. 받을 돈이 없거나 시공일을 모르면 빈 글자다.
+        settlement_issued: 취소하지 않은 공제가 있는지.
+        naver_settlement: 네이버 정산. 볼 수 있는 사람의 줄에만 있고, 네이버 주문이 아니면 `None` 이다.
+    """
+
+    order_id: int
+    customer_name: str
+    status: str
+    channel: str
+    channel_label: str
+    completion_date: str
+    shipping_price: int | None
+    deposit: int | None
+    deposit_confirmed: bool
+    balance: int | None
+    overpaid: int
+    paid: bool
+    receivable: bool
+    elapsed_days: int | None
+    aging: AgingCode | Literal[""]
+    aging_label: str
+    cash_receipt_state: ReceiptState
+    settlement_issued: bool
+    naver_settlement: NotRequired[NaverSettlement | None]
+
+
+class ListTotals(TypedDict):
+    """거른 주문 전체의 합계. 모르는 금액은 빼고 더한다."""
+
+    shipping_price: int
+    deposit: int
+    balance: int
+    overpaid: int
+    receivable_count: int
+    unknown_completion_count: int
+
+
+class ListFilters(TypedDict):
+    """목록에 건 거르개. 날짜 구간을 고르지 않았으면 날짜가 `None` 이다."""
+
+    period: str
+    settlement: str
+    channel: str
+    aging: str
+    date_from: str | None
+    date_to: str | None
+
+
+class AgingOption(TypedDict):
+    """고를 수 있는 밀린 기간 하나."""
+
+    code: AgingCode
+    label: str
+
+
+class AgingSummary(AgingOption):
+    """밀린 기간 하나의 집 수와 못 받은 돈."""
+
+    count: int
+    amount: int
+
+
+class ListPage(TypedDict):
+    """목록 한 쪽. `total_count` 는 거른 주문 전체의 수다."""
+
+    rows: list[ListRow]
+    page: int
+    per_page: int
+    total_count: int
+    total_pages: int
+
+
+class SettlementList(ListPage):
+    """'실무' 탭의 답. 합계는 이 쪽이 아니라 거른 주문 전체의 값이다.
+
+    Attributes:
+        aging_summary: 밀린 기간을 고르기 전 주문으로 셈한 막대.
+        as_of: 지난 날 수를 센 기준 날. 한국 날짜다.
+    """
+
+    totals: ListTotals
+    filters: ListFilters
+    aging_options: list[AgingOption]
+    aging_summary: list[AgingSummary]
+    as_of: str
