@@ -1,8 +1,9 @@
 /** 네이버 정산 탭의 표. 좁은 화면에서는 줄이 카드로 접히므로 칸마다 열 이름을 달아 둔다. */
 
 import { make } from '../lib/dom';
+import { isNumber } from '../lib/money';
 import { moneyCell, note } from './parts';
-import { isNumber, UNKNOWN } from './text';
+import { UNKNOWN } from './text';
 import type { LedgerKind, Row } from './model';
 
 export interface Column {

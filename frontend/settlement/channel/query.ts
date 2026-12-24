@@ -1,9 +1,10 @@
 /** 네이버 정산 탭이 지금 무엇을 보고 있는지. 조건은 화면이 고르고, 서버가 답에 적어 준 값이 늘 이긴다. */
 
+import { withQuery } from '../lib/api';
 import { chosenRange } from '../lib/period-range';
-import { withQuery } from './api';
+import { koreanToday } from '../lib/today';
 import type { Dashboard, LedgerKind, Row } from './model';
-import { addDays, koreanToday } from './text';
+import { addDays } from './text';
 
 /** 장부 단추. 예외는 서버에 따로 묻지 않고 받아 둔 답에서 꺼내 보인다. */
 export type View = 'case' | 'commission' | 'vat' | 'exceptions';

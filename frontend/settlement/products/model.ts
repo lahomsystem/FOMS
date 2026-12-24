@@ -1,6 +1,7 @@
 /** 서버가 준 제품별 집계를 카드들이 읽는 꼴로 정리한다. */
 
-import { kstToday, num } from './format';
+import { koreanToday } from '../lib/today';
+import { num } from './format';
 
 export type Basis = 'expected' | 'actual';
 export type SortKey = Basis | 'orders';
@@ -151,6 +152,6 @@ export function buildModel(data: ProductsData): Model {
   return {
     data, families, total, seriesLabels, ...grouped,
     months: (data.trend?.months ?? []).slice().sort(),
-    today: kstToday(),
+    today: koreanToday(),
   };
 }

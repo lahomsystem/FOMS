@@ -1,5 +1,7 @@
 /** 실무 탭이 주고받는 자료의 꼴과, 화면에 적는 꼴로 바꾸는 작은 셈. */
 
+import { isNumber } from '../lib/money';
+
 export interface NaverSettlement {
   status?: string | null;
   settle_complete_date?: string | null;
@@ -88,7 +90,7 @@ export const NAVER_STATUS: Record<string, { text: string; style: string }> = {
 
 /** 값이 숫자면 "1,234,000" 으로, 아니면 null 로 돌려준다. 0 과 '값 없음'을 섞지 않는다. */
 export function exactWon(value: unknown): string | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('ko-KR') : null;
+  return isNumber(value) ? value.toLocaleString('ko-KR') : null;
 }
 
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;

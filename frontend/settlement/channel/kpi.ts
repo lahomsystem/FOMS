@@ -1,13 +1,13 @@
 /** 맨 위의 숫자 카드 여섯. 받은 돈과 받을 돈은 절대 더해서 보이지 않는다. */
 
+import { trendLine } from '../lib/chart';
 import { make, withStyle } from '../lib/dom';
-import { formatCount, sumOf } from '../lib/money';
-import { miniTrend } from './chart-frame';
+import { formatCount, isNumber, sumOf } from '../lib/money';
 import { DOWN_COLOR, HOLDBACK_COLOR, LAYERS, MATCH_COLOR } from './colors';
 import { HOLDBACK_PANEL_ID } from './holdback';
 import type { Amount, DailyBucket, Dashboard } from './model';
 import { signed } from './parts';
-import { isNumber, previousName, ratioText, signedWonText, wonText } from './text';
+import { previousName, ratioText, signedWonText, wonText } from './text';
 
 /** 앞 기간과 견준 변화. 이보다 작으면 그대로라고 적는다(%). */
 const FLAT = 0.05;
@@ -45,7 +45,7 @@ function changeLine({ change, missing }: Tile, previous: string): HTMLElement {
 function tileOf(tile: Tile, previous: string): HTMLElement {
   const middle = make('div', 's-ch-kpi-mid', [make('span', signed('s-ch-kpi-value', tile.amount), tile.value)]);
   if (tile.trend && tile.trend.length > 1) {
-    middle.append(make('span', 's-ch-kpi-spark', [miniTrend(tile.trend, tile.color)]));
+    middle.append(make('span', 's-ch-kpi-spark', [trendLine(tile.trend, tile.color, (place) => place.toFixed(1))]));
   }
   const node = make('div', 's-ch-kpi-tile', [
     make('div', 's-ch-kpi-label', tile.label), middle, changeLine(tile, previous), make('div', 's-ch-kpi-sub', tile.sub),

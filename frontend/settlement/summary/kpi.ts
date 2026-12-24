@@ -1,8 +1,8 @@
 /** 맨 위 숫자 카드. 요약 탭 석 장과 분석 탭 넉 장을 그린다. */
 
+import { trendLine } from '../lib/chart';
 import { fill, find, make, withStyle } from '../lib/dom';
 import { formatCount, formatWon, formatWonAsMan, toMan } from '../lib/money';
-import { sparkline } from './chart-axis';
 import { deductionTotal, OWED_COLOR, periodNames, PLAN_LINE_COLOR, REVENUE_COLOR } from './model';
 import type { Forecast, Screen } from './model';
 import { meter } from './widgets';
@@ -60,7 +60,7 @@ function tile(kpi: Kpi, versus: string): HTMLElement {
   const middle = make('div', 's-kpi-mid', [make('span', 's-kpi-value', [kpi.value, make('i', '', kpi.unit)])]);
   const trend = kpi.trend ?? [];
   if (trend.length > 1 && Math.max(...trend) > 0) {
-    middle.append(make('span', 's-kpi-spark', [sparkline(trend, accent)]));
+    middle.append(make('span', 's-kpi-spark', [trendLine(trend, accent, String)]));
   }
   const node = make('div', 's-kpi s-fam', [make('div', 's-kpi-label', kpi.label), middle]);
   if (kpi.percent !== undefined) node.append(meter(kpi.percent, '', 's-meter s-kpi-meter'));

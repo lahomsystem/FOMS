@@ -1,12 +1,14 @@
 /** 요약 탭에 한 줄로 보이는 네이버 정산. 요약 탭의 숫자와 기준 날짜가 달라 따로 적는다. */
 
+import { withQuery } from '../lib/api';
 import { fill, find, make } from '../lib/dom';
 import { formatCount } from '../lib/money';
-import { getData, withQuery } from './api';
+import { koreanToday } from '../lib/today';
+import { getData } from './api';
 import type { StripAnswer } from './model';
-import { setHidden } from './parts';
+import { hideWithClass } from './parts';
 import { defaultRange } from './query';
-import { agoText, isNegative, koreanToday, shortWonText } from './text';
+import { agoText, isNegative, shortWonText } from './text';
 
 function stripItem(name: string, value: string, negative = false): HTMLElement {
   return make('span', 's-ch-strip-item', [
@@ -53,5 +55,5 @@ export async function fillStrip(shell: ParentNode, channelRoot: HTMLElement): Pr
     make('span', 's-ch-strip-axis', `${answer.basis_label || '정산 예정일 기준'} · ${channel}`),
     ...stripBody(answer), openButton(shell, answer.strip.tab_key || 'channel'),
   );
-  setHidden(host, false);
+  hideWithClass(host, false);
 }

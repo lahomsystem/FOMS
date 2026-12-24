@@ -1,6 +1,6 @@
 /** 숫자와 날짜를 네이버 정산 탭의 글로 바꾼다. 음수의 빼기표를 지우지 않고, 모르는 값은 0 이 아니라 '—' 로 적는다. */
 
-import { formatMan, formatTick, toMan } from '../lib/money';
+import { formatMan, formatTick, isNumber, toMan } from '../lib/money';
 import { isDay } from '../shell/period';
 import type { Amount, Dashboard, DailyBucket } from './model';
 
@@ -8,16 +8,9 @@ export const UNKNOWN = '—';
 const HOUR_MS = 3600000;
 const DAY_MS = 86400000;
 
-const KOREAN_DAY = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-});
 const KOREAN_STAMP = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
 });
-
-export function isNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
 
 export function isNegative(value: Amount): boolean {
   return isNumber(value) && value < 0;
@@ -57,11 +50,6 @@ export function ratioText(ratio: number | null | undefined, digits = 1): string 
 export function previousName(range: Dashboard['range']): string {
   const { from, to } = range.prev ?? {};
   return isDay(from) && isDay(to) ? `전기(${from.slice(5)}~${to.slice(5)})` : '전기';
-}
-
-/** 한국의 오늘. */
-export function koreanToday(): string {
-  return KOREAN_DAY.format(new Date());
 }
 
 export function addDays(day: string, days: number): string {
