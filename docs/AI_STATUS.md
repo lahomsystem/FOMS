@@ -10,6 +10,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 브랜치: deploy (스테이징) → production (운영)
 
 ## 진행 중
+- [12-24] **출고 고객 이름 옆 '잔금 완료' 배지** deploy. 운영은 아직
 - [12-23] **보안 강화 작업** — 운영 · 스테이징 DB 접속 방법 바뀜(AGENTS.md)
 - [12-23] **공장 최종 검수 사진** 운영 #1397. SPEC inspect-photos
 - [12-24] **시험 · 버전 숫자 설계서 셋** — GitHub 먼저 · 숫자 자동 deploy(운영은 승격 도구가 올림). 생산 시험 모으는 중
