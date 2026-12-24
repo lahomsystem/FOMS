@@ -1,5 +1,5 @@
 /** 완료 화면의 아이콘. */
-import { html } from './html';
+import { html } from '../../shell/html';
 
 export const ICON = {
   check: html`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

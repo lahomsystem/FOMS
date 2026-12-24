@@ -1,5 +1,5 @@
 /** 폰 화면의 카드와 줄: 시공 기사 · 영업 · 관리자가 보는 집 하나씩. */
-import { html, NOTHING, type Html } from './lib/html';
+import { html, NOTHING, type Html } from '../shell/html';
 import { ICON } from './lib/icons';
 import { asText, asWorker, firstWorker, isAsDone, isAsOpen, itemsText, photosOf } from './lib/orders';
 import { AS_OPEN_CHIP, photoButton, photoCountChip, thumbInner } from './lib/parts';

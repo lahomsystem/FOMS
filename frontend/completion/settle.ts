@@ -1,5 +1,5 @@
 /** 비용 청구 창. 창의 틀은 템플릿에 있고 여기서는 열고, 채우고, 보낸다. */
-import { hideModal, showModal } from './lib/shared-scripts';
+import { hideModal, showModal } from '../shell/shared-scripts';
 
 /** 부서를 고르면 그 부서 사람까지 고를 수 있는 곳. */
 const TEAMS_WITH_MEMBERS = ['SALES', 'DRAWING', 'PRODUCTION', 'CONSTRUCTION'];
