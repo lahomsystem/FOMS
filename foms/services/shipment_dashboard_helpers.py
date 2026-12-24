@@ -118,8 +118,9 @@ def extract_as_visit_dates(order):
 
     structured_data = getattr(order, 'structured_data', None)
     if isinstance(structured_data, dict):
-        schedule = structured_data.get('schedule') or {}
-        visit = (schedule.get('as_visit') or {}).get('date') or ''
+        schedule = structured_data.get('schedule')
+        as_visit = schedule.get('as_visit') if isinstance(schedule, dict) else None
+        visit = (as_visit.get('date') if isinstance(as_visit, dict) else None) or ''
         for d in str(visit).split(','):
             if d.strip():
                 dates.add(d.strip())
