@@ -39,7 +39,6 @@
 /erp/settlement >> #foms-settle-pane-summary .s-tblv summary
 /erp/settlement >> [data-settlement-tab="analytics"] >> #foms-settle-pane-analytics .s-tblv summary
 /erp/settlement >> rect.s-ghit
-/erp/settlement >> [data-settlement-ch-strip-open]
 
 # 실무: 구간 · 거르기 · 쪽 넘기기 · 발행 입력창
 /erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"]
