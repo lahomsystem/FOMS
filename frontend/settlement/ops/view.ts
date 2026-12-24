@@ -1,6 +1,6 @@
-/** 실무 탭의 상태 자리(불러오는 중 · 실패 · 저장 결과)와 거름 칩을 맞춘다. */
+/** 실무 탭의 상태 자리(불러오는 중 · 실패 · 저장 결과)와 필터 칩을 맞춘다. */
 
-import { find, findAll, setHidden, setText } from '../lib/dom';
+import { fill, find, findAll, setHidden, setText } from '../lib/dom';
 import type { Filters } from './model';
 
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -19,8 +19,8 @@ export function showState(root: HTMLElement, state: LoadState, detail = ''): voi
   root.setAttribute('aria-busy', String(state === 'loading'));
   if (state !== 'ready') {
     setHidden(find(root, '[data-settlement-ops-empty="rows"]'), true);
-    part(root, 'foot')?.replaceChildren();
-    part(root, 'pager')?.replaceChildren();
+    fill(part(root, 'foot'));
+    fill(part(root, 'pager'));
   }
   if (state === 'error' && detail) setText(part(root, 'error-detail'), detail);
 }
@@ -38,7 +38,7 @@ export function clearNotice(root: HTMLElement): void {
   setHidden(part(root, 'notice'), true);
 }
 
-/** 지금 거름 값에 맞춰 칩의 눌림 표시를 바꾼다. */
+/** 지금 필터 값에 맞춰 칩의 눌림 표시를 바꾼다. */
 export function syncChips(root: HTMLElement, filters: Filters): void {
   for (const group of findAll(root, '[data-settlement-ops-filter]')) {
     const key = group.getAttribute('data-settlement-ops-filter');

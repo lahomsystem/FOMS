@@ -83,7 +83,7 @@ class SummaryBoard {
   }
 }
 
-/** 창과 문서에 다는 듣기. 화면이 다른 화면으로 바뀌면 모두 떼어, 다시 들어왔을 때 겹치지 않게 한다. */
+/** 창과 문서에 다는 이벤트. 화면이 다른 화면으로 바뀌면 모두 떼어, 다시 들어왔을 때 겹치지 않게 한다. */
 function listenWhileOnScreen(root: HTMLElement, onResize: () => void): void {
   let timer = 0;
   const resized = (): void => {

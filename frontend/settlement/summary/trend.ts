@@ -1,6 +1,6 @@
 /** 예상과 실제 매출의 추이. 요약 탭과 분석 탭이 자리만 바꿔 같은 차트를 그린다. */
 
-import { find, make, setHidden, setText, tableHead, tableRow, uiZoom, withStyle } from '../lib/dom';
+import { fill, find, make, setHidden, setText, tableHead, tableRow, uiZoom, withStyle } from '../lib/dom';
 import { formatCount, formatMan, formatWon, sumOf, toMan } from '../lib/money';
 import { dayName, isDay } from '../shell/period';
 import type { Granularity } from '../shell/period';
@@ -184,7 +184,7 @@ function legendItem(color: string, label: string, keyClass: string): HTMLElement
 /** 범례의 표시는 차트에 그린 모양을 따른다. 막대면 네모, 선이면 선이다. */
 function drawLegend(trend: Trend, host: HTMLElement | null, cumulative: boolean): void {
   const keyClass = cumulative ? 's-lg-line' : 's-lg-rect';
-  host?.replaceChildren(
+  fill(host,
     legendItem(cumulative ? PLAN_LINE_COLOR : PLAN_COLOR, '예상', keyClass),
     legendItem(REVENUE_COLOR, '실제', keyClass),
     ...(trend.compare ? [legendItem(PREVIOUS_COLOR, `${trend.names.previous} 실제`, 's-lg-line')] : []),
@@ -212,7 +212,7 @@ function fillTable(trend: Trend, table: HTMLElement | null): void {
       ...(compare ? [before ? man(before.revenue) : '—'] : []),
     ]);
   });
-  table?.replaceChildren(tableHead(titles), make('tbody', '', rows));
+  fill(table, tableHead(titles), make('tbody', '', rows));
 }
 
 export function renderTrend(screen: Screen, place: TrendPlace): void {
@@ -226,8 +226,8 @@ export function renderTrend(screen: Screen, place: TrendPlace): void {
   showEmpty(screen.root, place.empty, empty);
   setHidden(find(screen.root, place.tableWrap), empty);
   if (empty) {
-    host.replaceChildren();
-    legend?.replaceChildren();
+    fill(host);
+    fill(legend);
     setText(note, '시공일 기준 · 이 기간에 시공일이 잡힌 주문이 없습니다');
     return;
   }

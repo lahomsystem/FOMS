@@ -1,12 +1,12 @@
 /** 제품별 집계를 받아 오는 일. */
 
+import { chosenRange } from '../lib/period-range';
 import type { ProductsData } from './model';
 
 /** 받아 오지 못했을 때의 안내. 받은 자료를 그리다 멈춰도 같은 글을 쓴다. */
 export const UNREACHABLE = '정산 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.';
 
 const FALLBACK_URL = '/api/settlement/products';
-const RANGE_PATTERN = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
 
 export type Reply =
   | { ok: true; data: ProductsData }
@@ -17,9 +17,9 @@ interface Body { success?: unknown; data?: ProductsData; error?: unknown }
 /** 셸이 적어 둔 조회 기간을 붙인 주소. 적힌 것이 없으면 서버 기본(이번 달)으로 묻는다. */
 export function productsUrl(root: HTMLElement, shell: HTMLElement): string {
   const base = root.getAttribute('data-products-url') || FALLBACK_URL;
-  const [, from, to] = RANGE_PATTERN.exec(shell.getAttribute('data-settlement-date-range') ?? '') ?? [];
-  if (!from || !to) return base;
-  const query = new URLSearchParams({ date_from: from, date_to: to });
+  const range = chosenRange(shell);
+  if (!range) return base;
+  const query = new URLSearchParams({ date_from: range.from, date_to: range.to });
   return `${base}${base.includes('?') ? '&' : '?'}${query.toString()}`;
 }
 

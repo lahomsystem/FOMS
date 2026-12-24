@@ -1,6 +1,6 @@
 /** 맨 위 숫자 카드. 요약 탭 석 장과 분석 탭 넉 장을 그린다. */
 
-import { find, make, withStyle } from '../lib/dom';
+import { fill, find, make, withStyle } from '../lib/dom';
 import { formatCount, formatWon, formatWonAsMan, toMan } from '../lib/money';
 import { sparkline } from './chart-axis';
 import { deductionTotal, OWED_COLOR, periodNames, PLAN_LINE_COLOR, REVENUE_COLOR } from './model';
@@ -71,7 +71,7 @@ function tile(kpi: Kpi, versus: string): HTMLElement {
 
 function drawTiles({ root, data }: Screen, selector: string, kpis: readonly Kpi[]): void {
   const versus = `vs ${periodNames(data.range).previous}`;
-  find(root, selector)?.replaceChildren(...kpis.map((kpi) => tile(kpi, versus)));
+  fill(find(root, selector), ...kpis.map((kpi) => tile(kpi, versus)));
 }
 
 /** 출고가를 아직 못 매긴 주문은 건수에만 들어간다. 금액이 작아 보이는 까닭을 함께 적는다. */

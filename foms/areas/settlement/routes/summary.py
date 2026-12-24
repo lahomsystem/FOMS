@@ -53,7 +53,7 @@ def summary() -> Response | tuple[Response, int]:
 
 @login_required
 def rows() -> Response | tuple[Response, int]:
-    """시공을 마친 주문의 목록 한 쪽. 거르개를 고르지 않으면 모두 보여 준다."""
+    """시공을 마친 주문의 목록 한 쪽. 필터를 고르지 않으면 모두 보여 준다."""
     user = current_user()
     if denied := refuse_other_teams(user):
         return denied

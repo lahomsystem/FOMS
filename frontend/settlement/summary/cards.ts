@@ -1,6 +1,6 @@
 /** 요약 탭의 기간 줄과 미수금 · 정산 현황 · 단계 카드. */
 
-import { find, make, setText, withStyle } from '../lib/dom';
+import { fill, find, make, setText, withStyle } from '../lib/dom';
 import { formatCount, formatTick, formatWon, formatWonAsMan, sumOf, toMan } from '../lib/money';
 import { daysBetween, fullRangeName, isDay, loadedAtText } from '../shell/period';
 import { drawColumnChart } from './column-chart';
@@ -52,7 +52,7 @@ export function renderAging(screen: Screen): void {
   const rows = data.aging ?? [];
   const empty = sumOf(rows, (row) => row.count) === 0;
   showEmpty(root, 'aging', empty);
-  if (empty) find(root, '#foms-settle-aging-chart')?.replaceChildren();
+  if (empty) fill(find(root, '#foms-settle-aging-chart'));
   else drawAging(screen, rows);
 
   const oldest = rows[rows.length - 1];
@@ -108,7 +108,7 @@ export function renderSettlementStatus({ root, data }: Screen): void {
   ].every((value) => !value);
   setText(find(root, '[data-settlement-status-sub]'), `기간 완료 ${formatCount(completed)}건 기준`);
   showEmpty(root, 'settlement_status', nothingDone);
-  body.replaceChildren(...(completed === 0
+  fill(body, ...(completed === 0
     ? [make('div', 's-srow-sub', '이 기간에 완료된 주문이 없어 정산 처리 대상도 없습니다.')]
     : statusLines(status, completed, deduction)));
 }
@@ -136,6 +136,6 @@ export function renderStages({ root, data, tip }: Screen): void {
   const values = Math.max(0, ...amounts) > 0 ? amounts : stages.map((stage) => stage.count ?? 0);
   const largest = Math.max(0, ...values);
   showEmpty(root, 'stages', stages.length === 0);
-  find(root, '#foms-settle-stages')?.replaceChildren(...stages.map((stage, index) => (
+  fill(find(root, '#foms-settle-stages'), ...stages.map((stage, index) => (
     stageRow(stage, largest > 0 ? (values[index] ?? 0) / largest : 0, tip))));
 }

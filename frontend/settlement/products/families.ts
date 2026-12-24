@@ -1,6 +1,6 @@
 /** 제품군별 매출 목록. */
 
-import { find, make, withStyle } from '../lib/dom';
+import { fill, find, make, withStyle } from '../lib/dom';
 import { count, pctText, rich, wonUnit } from './format';
 import type { Frame } from './frame';
 import type { Entry, Family, Model, SortKey } from './model';
@@ -157,7 +157,7 @@ function fillList(host: HTMLElement, frame: Frame): void {
 export function renderFamilies(frame: Frame): void {
   const host = find(frame.root, '[data-products-families]');
   if (!host) return;
-  host.replaceChildren();
+  fill(host);
   if (!frame.model.families.some(hasSales)) {
     host.append(make('div', 's-empty', '이 기간에는 시공일이 잡힌 주문이 없습니다.'));
     return;

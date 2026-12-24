@@ -39,7 +39,7 @@ FORBIDDEN = {
               (r"\sstyle=", "style= 로 적은 모양"), (r"\son\w+=\"", "on…= 으로 적은 움직임"), (r"\?v=\d", "손으로 적은 버전 번호")],
     ".css": [(r"!important", "!important")],
     ".ts": [(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", "빈 catch"), (r"\bwindow(?:\.\w+|\[[^\]]+\])\s*=(?!=)", "window 에 매단 전역 이름"),
-            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳")],
+            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳"), (r"\.replaceChildren\(", "크롬 86 앞 판에 없는 함수")],
 }
 FORBIDDEN[".tsx"] = FORBIDDEN[".ts"]
 #: 여러 회사가 함께 쓰게 하려고 구역 코드에만 막는 것. 회사를 정하고 거르는 일은 foms/core 가 한다.

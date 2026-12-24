@@ -1,6 +1,6 @@
 /**
- * document 와 window 에 거는 듣기의 수명.
- * 셸은 화면을 바꿀 때 뿌리를 갈아 끼우고 스크립트를 다시 돌린다. 떠난 화면의 듣기를 스스로 떼지 않으면 겹쳐 쌓인다.
+ * document 와 window 에 다는 이벤트를 화면과 함께 거둔다.
+ * 셸은 화면을 바꿀 때 뿌리를 갈아 끼우고 스크립트를 다시 돌린다. 떠난 화면의 이벤트를 스스로 떼지 않으면 겹쳐 쌓인다.
  */
 const CHANGED = 'foms:completion-changed';
 const SWAPPED = 'foms:main-content-swapped';

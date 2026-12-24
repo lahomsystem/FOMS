@@ -1,4 +1,4 @@
-/** 정산 화면 '실무' 탭을 켠다. 탭을 처음 열 때 목록을 받고, 거름 · 쪽 · 저장 단추를 잇는다. */
+/** 정산 화면 '실무' 탭을 켠다. 탭을 처음 열 때 목록을 받고, 필터 · 쪽 · 저장 단추를 잇는다. */
 
 import { closestTo, find } from '../lib/dom';
 import { closeIssueForm, confirmBalance, openIssueForm, submitIssue } from './actions';
@@ -41,7 +41,7 @@ class OpsBoard implements Board {
   private accept(data: RowsData): void {
     this.data = data;
     if (data.filters) {
-      // 거름 값은 서버가 알아들은 것을 따른다.
+      // 필터 값은 서버가 알아들은 것을 따른다.
       this.filters.period = data.filters.period;
       this.filters.settlement = data.filters.settlement;
       this.filters.channel = data.filters.channel;
@@ -59,7 +59,7 @@ class OpsBoard implements Board {
   }
 }
 
-/** 거름을 바꾸면 첫 쪽부터 다시 받는다. */
+/** 필터를 바꾸면 첫 쪽부터 다시 받는다. */
 function reload(board: OpsBoard, page = 1): void {
   board.filters.page = page;
   clearNotice(board.root);
@@ -77,7 +77,7 @@ function pickChip(board: OpsBoard, chip: HTMLElement): void {
   if (key !== 'settlement' && key !== 'channel') return;
   if (board.filters[key] === value) return;
   board.filters[key] = value;
-  board.filters.bucket = ''; // 거름이 바뀌면 골라 둔 구간은 뜻을 잃는다.
+  board.filters.bucket = ''; // 필터가 바뀌면 골라 둔 구간은 맞지 않는다.
   syncChips(board.root, board.filters);
   reload(board);
 }
@@ -124,7 +124,7 @@ function bindControls(board: OpsBoard): void {
   });
 }
 
-/** 화면 틀이 루트에 적는 지금 탭과 시공일 범위를 지켜본다. 루트가 사라지면 듣기도 함께 사라진다. */
+/** 화면 틀이 루트에 적는 지금 탭과 시공일 범위를 지켜본다. 루트가 사라지면 지켜보는 일도 함께 끝난다. */
 function watchShell(board: OpsBoard, shell: HTMLElement): void {
   let opened = false;
   const openIfShown = (): void => {
