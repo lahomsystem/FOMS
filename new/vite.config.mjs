@@ -1,0 +1,81 @@
+import { rmSync } from 'node:fs';
+import { defineConfig } from 'vite';
+
+// 이 파일만 .mjs 다. package.json 에 "type": "module" 을 적으면 저장소의 옛 .js 가 모두 ES 모듈로 읽혀 require() 가 깨진다.
+// 이름은 templates 의 asset_url('dist/<이름>.js') · asset_url('dist/<이름>.css') 와 같다.
+// 파일 이름에 해시를 넣지 않는다. 배포 중에는 새 화면이 옛 서버에 파일을 달라고 할 수 있어, 이름이 바뀌면 404 가 난다.
+const OUT_DIR = 'static/dist';
+
+// 어느 화면에서나 문서마다 한 번만 도는 스크립트. <script type="module"> 로 싣는다.
+const SHARED_SCRIPTS = {
+  'overlay-fab': 'frontend/shell/overlay-fab.ts',
+};
+
+// 화면 조각에 들어 있어 화면을 열 때마다 다시 도는 스크립트. <script defer> 로 싣는다.
+// 브라우저는 주소가 같은 모듈을 한 번만 돌리므로 모듈로 내지 않고, 파일 하나에 다 담은 보통 스크립트(iife)로 낸다.
+// 여러 엔트리가 함께 쓰는 코드는 파일마다 따로 들어가서, 그 안의 변수는 서로 이어지지 않는다.
+const SCREEN_SCRIPTS = {
+  'settlement': 'frontend/settlement/main.ts',
+  'settlement-channel': 'frontend/settlement/channel.ts',
+  'completion': 'frontend/completion/main.ts',
+};
+
+const STYLES = {
+  'settlement.css': 'frontend/settlement/main.css',
+  'settlement-channel.css': 'frontend/settlement/channel.css',
+  'completion.css': 'frontend/completion/main.css',
+};
+
+/** 화면 스크립트 하나를 빌드하는 환경. iife 는 한 번에 엔트리 하나만 낼 수 있어 파일마다 따로 둔다. */
+function screenEnvironment([name, source]) {
+  const environment = {
+    consumer: 'client',
+    build: {
+      rolldownOptions: {
+        input: { [name]: source },
+        output: { format: 'iife', strict: true, entryFileNames: '[name].js' },
+      },
+    },
+  };
+  // 환경 이름에는 '-' 를 쓸 수 없다.
+  return [name.replaceAll('-', '_'), environment];
+}
+
+/** 폴더를 비우고 차례로 빌드한다. 하나라도 실패하면 다시 비워, 일부만 나온 폴더를 다 된 빌드로 잘못 보지 않게 한다. */
+async function buildAll(builder) {
+  const clear = () => rmSync(OUT_DIR, { recursive: true, force: true });
+  clear();
+  try {
+    for (const environment of Object.values(builder.environments)) {
+      await builder.build(environment);
+    }
+  } catch (error) {
+    clear();
+    throw error;
+  }
+}
+
+export default defineConfig({
+  publicDir: false,
+  build: {
+    outDir: OUT_DIR,
+    // 여러 번 나누어 빌드하므로 저마다 비우면 앞서 나온 파일이 지워진다. 비우는 일은 buildAll 이 한 번만 한다.
+    emptyOutDir: false,
+    target: ['chrome80', 'safari14'],
+    modulePreload: false,
+    // 줄이면 옛 브라우저에 맞춘다며 규칙과 값을 바꿔 쓴다. 적은 그대로 내보낸다.
+    cssMinify: false,
+  },
+  builder: { buildApp: buildAll },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          input: { ...SHARED_SCRIPTS, ...STYLES },
+          output: { entryFileNames: '[name].js', assetFileNames: '[name][extname]' },
+        },
+      },
+    },
+    ...Object.fromEntries(Object.entries(SCREEN_SCRIPTS).map(screenEnvironment)),
+  },
+});

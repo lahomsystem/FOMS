@@ -1,0 +1,167 @@
+# 정산 읽기 주소. tools/qa/fixtures/settlement.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 과 2026-12-01T00:30:00+09:00 이다.
+# 네이버 정산 주소(/api/settlement/channel...)는 따로 둔 목록에 있다.
+
+# 화면: 정산을 볼 수 있는 계정
+/erp/settlement
+@accounting /erp/settlement
+@accounting_staff /erp/settlement
+# 화면: 볼 수 없는 계정. 시공 · 프리랜서 · 협력사는 자기 첫 화면으로 돌려보낸다
+@cs_manager /erp/settlement => 403
+@sales /erp/settlement => 403
+@production /erp/settlement => 403
+@installer /erp/settlement => 302
+@freelancer /erp/settlement => 302
+@viewer /erp/settlement => 403
+@partner /erp/settlement => 302
+
+# 집계: 계정마다. 회계 일반 직원에게는 담당자별 매출을 주지 않는다
+/api/settlement/aggregates
+@accounting /api/settlement/aggregates
+@accounting_staff /api/settlement/aggregates
+@cs_manager /api/settlement/aggregates => 403
+@sales /api/settlement/aggregates => 403
+@production /api/settlement/aggregates => 403
+@installer /api/settlement/aggregates => 403
+@freelancer /api/settlement/aggregates => 403
+@viewer /api/settlement/aggregates => 403
+@partner /api/settlement/aggregates => 403
+
+# 집계: 묶는 단위
+/api/settlement/aggregates?granularity=day
+/api/settlement/aggregates?granularity=week
+/api/settlement/aggregates?granularity=month
+/api/settlement/aggregates?granularity=year => 400
+# 집계: 달 범위. 이번 달, 지난달, 해를 넘김, 열두 달, 자료 없는 달, 다 받은 달, 0원인 달, 담당 표기가 갈린 달
+/api/settlement/aggregates?month_from=2026-12&month_to=2026-12&granularity=day
+/api/settlement/aggregates?month_from=2026-11&month_to=2026-11&granularity=week
+/api/settlement/aggregates?month_from=2025-12&month_to=2026-01&granularity=day
+/api/settlement/aggregates?month_from=2025-12&month_to=2026-01&granularity=week
+/api/settlement/aggregates?month_from=2026-12&month_to=2027-01&granularity=month
+/api/settlement/aggregates?month_from=2026-01&month_to=2026-12&granularity=month
+/api/settlement/aggregates?month_from=2026-01&month_to=2026-12&granularity=week
+/api/settlement/aggregates?month_from=2024-02&month_to=2024-02&granularity=day
+/api/settlement/aggregates?month_from=2026-03&month_to=2026-03&granularity=month
+/api/settlement/aggregates?month_from=2026-04&month_to=2026-04&granularity=month
+/api/settlement/aggregates?month_from=2026-08&month_to=2026-08&granularity=week
+# 집계: 잘못 적은 달
+/api/settlement/aggregates?month_from=2026-13&month_to=2026-13 => 400
+/api/settlement/aggregates?month_from=202612&month_to=2026-12 => 400
+/api/settlement/aggregates?month_from=2026-12&month_to=abc => 400
+/api/settlement/aggregates?month_from=2026-12&month_to=2026-11 => 400
+/api/settlement/aggregates?month_from=2025-11&month_to=2026-12 => 400
+# 집계: 날짜 범위. 하루, 달 가운데, 달을 꽉 채움, 해를 넘김, 자료 없는 날
+/api/settlement/aggregates?date_from=2026-12-10&date_to=2026-12-10
+/api/settlement/aggregates?date_from=2026-12-13&date_to=2026-12-14&granularity=week
+/api/settlement/aggregates?date_from=2026-11-20&date_to=2026-12-05&granularity=month
+/api/settlement/aggregates?date_from=2026-11-01&date_to=2026-11-30&granularity=month
+/api/settlement/aggregates?date_from=2026-10-01&date_to=2026-12-31&granularity=month
+/api/settlement/aggregates?date_from=2025-12-20&date_to=2026-01-10&granularity=day
+/api/settlement/aggregates?date_from=2025-12-20&date_to=2026-01-10&granularity=week
+/api/settlement/aggregates?date_from=2026-12-16&date_to=2027-01-05&granularity=week
+/api/settlement/aggregates?date_from=2024-02-01&date_to=2024-02-29&granularity=day
+# 집계: 잘못 적은 날짜
+/api/settlement/aggregates?date_from=2026-12-10 => 400
+/api/settlement/aggregates?date_to=2026-12-10 => 400
+/api/settlement/aggregates?date_from=2026-02-30&date_to=2026-03-01 => 400
+/api/settlement/aggregates?date_from=20261210&date_to=2026-12-11 => 400
+/api/settlement/aggregates?date_from=2026-12-10&date_to=2026-12-01 => 400
+/api/settlement/aggregates?date_from=2025-01-01&date_to=2026-12-31 => 400
+# 집계: 협력사 거르기
+/api/settlement/aggregates?partner_org=all
+/api/settlement/aggregates?partner_org=1
+/api/settlement/aggregates?partner_org=999
+/api/settlement/aggregates?partner_org=abc
+/api/settlement/aggregates?partner_org=1&month_from=2026-01&month_to=2026-12&granularity=month
+
+# 건별 목록: 계정마다
+/api/settlement/rows
+@accounting /api/settlement/rows
+@accounting_staff /api/settlement/rows
+@cs_manager /api/settlement/rows => 403
+@sales /api/settlement/rows => 403
+@production /api/settlement/rows => 403
+@installer /api/settlement/rows => 403
+@freelancer /api/settlement/rows => 403
+@viewer /api/settlement/rows => 403
+@partner /api/settlement/rows => 403
+# 건별 목록: 쪽 넘기기
+/api/settlement/rows?page=2
+/api/settlement/rows?page=3
+/api/settlement/rows?page=99
+/api/settlement/rows?page=0
+/api/settlement/rows?page=-1
+/api/settlement/rows?page=abc
+# 건별 목록: 기간
+/api/settlement/rows?period=7
+/api/settlement/rows?period=30
+/api/settlement/rows?period=31
+/api/settlement/rows?period=5 => 400
+/api/settlement/rows?date_from=2026-12-01&date_to=2026-12-09
+/api/settlement/rows?date_from=2026-12-10&date_to=2026-12-10&page=2
+/api/settlement/rows?date_from=2024-02-01&date_to=2024-02-29
+/api/settlement/rows?date_from=2026-12-10 => 400
+/api/settlement/rows?date_to=2026-12-10 => 400
+/api/settlement/rows?date_from=2026-12-10&date_to=2026-12-01 => 400
+/api/settlement/rows?date_from=2026-02-30&date_to=2026-03-01 => 400
+/api/settlement/rows?date_from=2025-01-01&date_to=2026-12-31 => 400
+# 건별 목록: 정산 상태, 판매처(일반은 퍼센트 글자로 적는다), 밀린 날수
+/api/settlement/rows?settlement=pending
+/api/settlement/rows?settlement=issued
+/api/settlement/rows?settlement=none => 400
+/api/settlement/rows?channel=NAVER
+/api/settlement/rows?channel=%EC%9D%BC%EB%B0%98
+/api/settlement/rows?channel=OTHER
+/api/settlement/rows?aging=LE7
+/api/settlement/rows?aging=D8_30
+/api/settlement/rows?aging=D31_60
+/api/settlement/rows?aging=D61_90
+/api/settlement/rows?aging=D91_PLUS
+/api/settlement/rows?aging=D1 => 400
+/api/settlement/rows?period=30&settlement=pending&channel=NAVER
+/api/settlement/rows?settlement=issued&date_from=2026-11-01&date_to=2026-12-31
+# 건별 목록: 협력사 거르기
+/api/settlement/rows?partner_org=all
+/api/settlement/rows?partner_org=1
+/api/settlement/rows?partner_org=999
+/api/settlement/rows?partner_org=abc
+
+# 제품별 매출: 계정마다
+/api/settlement/products
+@accounting /api/settlement/products
+@accounting_staff /api/settlement/products
+@cs_manager /api/settlement/products => 403
+@sales /api/settlement/products => 403
+@production /api/settlement/products => 403
+@installer /api/settlement/products => 403
+@freelancer /api/settlement/products => 403
+@viewer /api/settlement/products => 403
+@partner /api/settlement/products => 403
+# 제품별 매출: 기간
+/api/settlement/products?date_from=2026-12-01&date_to=2026-12-31
+/api/settlement/products?date_from=2026-11-15&date_to=2026-12-05
+/api/settlement/products?date_from=2025-12-20&date_to=2026-01-10
+/api/settlement/products?date_from=2026-04-01&date_to=2026-04-30
+/api/settlement/products?date_from=2024-02-01&date_to=2024-02-29
+/api/settlement/products?date_from=2026-12-10 => 400
+/api/settlement/products?date_to=2026-12-10 => 400
+/api/settlement/products?date_from=2026-12-10&date_to=2026-12-01 => 400
+/api/settlement/products?date_from=2026-02-30&date_to=2026-03-01 => 400
+/api/settlement/products?date_from=2025-01-01&date_to=2026-12-31 => 400
+# 제품별 매출: 협력사 거르기
+/api/settlement/products?partner_org=all
+/api/settlement/products?partner_org=1
+/api/settlement/products?partner_org=999
+/api/settlement/products?partner_org=abc
+
+# 화면에서 협력사를 고르면 쿠키에 남아 다음 요청에도 걸린다. 마지막 줄이 쿠키를 비운다
+/erp/settlement?partner_org=1
+/erp/settlement
+/api/settlement/aggregates
+/api/settlement/rows
+/api/settlement/products
+/api/settlement/rows?partner_org=all
+/erp/settlement?partner_org=all
+/api/settlement/rows
+/erp/settlement?partner_org=
+/api/settlement/rows
