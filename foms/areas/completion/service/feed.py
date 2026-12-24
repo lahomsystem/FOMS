@@ -20,15 +20,15 @@ from foms.services.orders.item_construction_done import remaining_summary
 from foms.services.shipment.main_installers import has_main, main_applies, main_names
 from models import Order, OrderConstructionAttempt
 
-# 화면 갈래 — 시공팀 ①, 영업 ④, 그 밖(관리자 · CS 등) ⑤. PC 는 갈래와 상관없이 ③ 꼴로 그린다.
+# 휴대폰 화면의 갈래: 시공팀은 field, 영업은 sales, 그 밖(관리자 · CS 등)은 boss. PC 는 갈래와 상관없이 같은 모양이다.
 VIEW_FIELD = "field"
 VIEW_SALES = "sales"
 VIEW_BOSS = "boss"
 _SALES_TEAMS = frozenset({"SALES", "MEASURE"})
 
-# 끝난 것 목록 기본 기간(시안 ① 135-152 "최근 30일"). 더 지난 것은 ``older=1`` 로 따로 받는다.
+# 끝난 것 목록이 처음에 보이는 날수. 더 지난 것은 ``older=1`` 로 따로 받는다.
 RECENT_DAYS = 30
-# 이번 주 집계 — 끝남 · AS · 남음 갈래(시안 ① 44-65, ⑤ 고리).
+# 이번 주 집계에서 '끝남' 과 'AS' 로 세는 상태. 나머지는 '남음' 이다.
 DONE_STATUSES = frozenset({"CS", "COMPLETED", "AS_COMPLETED"})
 AS_OPEN_STATUSES = frozenset({"AS_RECEIVED"})
 # 재시공 칸 상태 말 — 기사님 폰 카드(construction/partials/mobile_site_card.html)와 같은 말.
@@ -43,7 +43,7 @@ _WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
 
 
 def completion_view_for(user: Any) -> str:
-    """보는 사람의 화면 갈래를 정한다(관리자는 팀과 상관없이 ⑤)."""
+    """보는 사람의 화면 갈래를 정한다(관리자는 팀과 상관없이 boss)."""
     if not user:
         return VIEW_BOSS
     if (getattr(user, "role", None) or "").strip().upper() == "ADMIN":
