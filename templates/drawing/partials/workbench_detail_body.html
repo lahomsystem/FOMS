@@ -1958,7 +1958,7 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215h" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215e" defer></script>
+        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261224a" defer></script>
         {#- 보낼 장마다 공장 같이 고르기(사장님 12-22 "바로 반영 창에서만 같이 고르게") — 모양은 공장 칸 그대로 -#}
         {%- if hotfix_factory_pick %}
         {%- if not sheet_factory %}
@@ -1984,7 +1984,7 @@
           <strong>교체:</strong> 선택한 도면만 새 파일로 교체 (다중 선택 가능)<br>
           <strong>전체 교체:</strong> 기존 도면 전부 삭제 후 새 파일로 대체<br>
           {% if dw_keep_on %}<strong>기존 유지:</strong> 고객컨펌 받은 지금 도면을 그대로 최종 도면으로 올림<br>{% endif %}
-          <strong>도면 마법사 시트:</strong> 방식과 상관없이 같은 시트의 옛 판은 이번 판으로 바뀝니다. 다른 시트 도면은 그대로 남습니다.
+          <strong>도면 마법사 시트:</strong> '추가'로 보내도 같은 시트의 옛 도면은 새 도면으로 바뀝니다. '전체 교체'로 보내면 이번에 보내지 않은 도면은 모두 빠집니다.
         </div>
         {% if drawing_hotfix_stage %}
         {#- data-foms-no-autodismiss: runtime/script.js 가 5초 뒤 .alert 를 모두 닫아 이 안내와 확인 글 꼬리(submitTransfer)가 사라졌다 -#}
@@ -1995,21 +1995,24 @@
         </div>
         {% endif %}
         {% if drawing_status == 'TRANSFERRED' and drawing_files %}
-        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note">
+        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>
           <i class="fas fa-sync" aria-hidden="true"></i>
-          영업이 아직 고객컨펌을 마치지 않았습니다. 지금 보내면 이전 도면 {{ drawing_files|length }}장은 빠지고
-          <strong>이번 도면이 최신 도면으로 교체</strong>됩니다. 다른 제품 도면을 한 장 더 보탤 때만 '추가'를 고르세요.
+          이미 보낸 도면이 {{ drawing_files|length }}장 있습니다. 고친 도면만 보낼 때는 <strong>교체</strong>, 빠진 도면을 더 보낼 때는 <strong>추가</strong>,
+          모든 도면을 다시 보낼 때는 <strong>전체 교체</strong>를 고르세요.
         </div>
         {% endif %}
         <div class="mb-3">
           <label class="form-label fw-bold">전달 모드</label>
           <select class="form-select" id="dw-transfer-mode" onchange="toggleTransferTargetCards()">
             {# 확정된 주문에 다시 보낼 때 기본 = 교체(SPEC 2026-10-27 C) — 추가면 고친 도면과 옛 도면이 둘 다 최종이 된다.
-               한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트면 기본 = 추가(SPEC 2026-11-20 §7.2) — 교체면 앞 제품 도면이 사라진다. #}
+               한 장뿐인 최종 도면과 전달 대기 시트가 서로 다른 시트면 기본 = 추가(SPEC 2026-11-20 §7.2) — 교체면 앞 제품 도면이 사라진다.
+               영업 고객컨펌 전에 다시 보낼 때는 미리 고르지 않는다(사장님 2026-12-24) — '전체 교체'가 골라져 있어 한 장만 보내면 나머지가 빠졌다. #}
+            {% set dw_must_pick = drawing_status == 'TRANSFERRED' and drawing_files %}
             {% set dw_replace_default = (drawing_status == 'RETURNED' or (drawing_status == 'CONFIRMED' and drawing_files)) and not transfer_default_append %}
+            {% if dw_must_pick %}<option value="" selected>전달 모드를 골라 주세요</option>{% endif %}
             <option value="APPEND" {% if drawing_status != 'TRANSFERRED' and not dw_replace_default %}selected{% endif %}>추가 (Append)</option>
             <option value="REPLACE" {% if dw_replace_default %}selected{% endif %}>교체 (Replace)</option>
-            <option value="REPLACE_ALL" {% if drawing_status=='TRANSFERRED' %}selected{% endif %}>전체 교체 (Replace All)</option>
+            <option value="REPLACE_ALL" {% if drawing_status=='TRANSFERRED' and not dw_must_pick %}selected{% endif %}>전체 교체 (Replace All)</option>
             {% if dw_keep_on %}<option value="KEEP">기존 유지</option>{% endif %}
           </select>
         </div>
@@ -3062,7 +3065,13 @@
 
     async function submitTransfer() {
       const submitBtn = document.getElementById('btn-submit-transfer');
-      const pickedMode = String(document.getElementById('dw-transfer-mode')?.value || 'APPEND').toUpperCase();
+      const modeSelect = document.getElementById('dw-transfer-mode');
+      if (modeSelect && !modeSelect.value) {   // 이미 보낸 주문 — 전달 모드를 직접 골라야 보낸다
+        showWorkbenchToast('전달 모드를 골라 주세요.', 'error');
+        modeSelect.focus();
+        return;
+      }
+      const pickedMode = String(modeSelect?.value || 'APPEND').toUpperCase();
       const keepCurrent = pickedMode === 'KEEP';   // 기존 유지 — 서버에는 keep_current + APPEND, 파일 없음
       const mode = keepCurrent ? 'APPEND' : pickedMode;
       const note = String(document.getElementById('dw-transfer-note')?.value || '').trim();
@@ -3180,7 +3189,7 @@
           if (!data.cancelled) showWorkbenchToast(data.message || '도면 전달 실패', 'error');
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-check"></i> 전달 완료';
+            submitBtn.textContent = '전달하기';
           }
           return;
         }
@@ -3191,7 +3200,7 @@
         showWorkbenchToast(e.message || '도면 전달 중 오류가 발생했습니다.', 'error');
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.innerHTML = '<i class="fas fa-check"></i> 전달 완료';
+          submitBtn.textContent = '전달하기';
         }
       }
     }

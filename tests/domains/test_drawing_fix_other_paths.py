@@ -116,6 +116,28 @@ def test_control_tablet_sheet_send_in_the_drawing_stage_is_unchanged(client, qui
     assert sd_of(oid)["drawing_status"] == "TRANSFERRED"
 
 
+@pytest.mark.parametrize("stage", ["DRAWING", "PRODUCTION"])
+def test_tablet_sheet_resend_before_sales_confirm_keeps_other_drawings(client, quiet, team, stage):
+    """이미 보낸 세 장 가운데 한 장만 다시 보내면 그 장만 바뀐다(사장님 2026-12-24 "보낸 시트만 바꾸기" — 전에는 나머지가 빠졌다)."""
+    oid = make_order(stage=stage, assignees=(team.drawer.id,), extra={"drawing_status": "TRANSFERRED"})
+    login(client, team.drawer)
+    if stage == "PRODUCTION":                                          # 보내기 전 '바뀐 도면' 줄도 같은 계산
+        seed_pending(oid, "s1")
+        soup = _sheet(client, oid)
+        assert soup.select_one("[data-foms-drawing-transfer]")["data-foms-fix-mode"] == "APPEND"
+        assert soup.select_one("[data-foms-drawing-fix-box] .dfx-changed").get_text(strip=True) == "바뀐 도면: 도면 2 (고침)"
+    res = _sheet_send(client, oid, note="문짝")
+    assert res.status_code == 200, res.get_json()
+    assert names(sd_of(oid)) == ["s0.png", "s1-v2.png", "s2.png"]
+
+
+def test_control_pending_send_with_replace_all_still_replaces_everything(client, quiet, team):
+    oid = make_order(stage="DRAWING", assignees=(team.drawer.id,), extra={"drawing_status": "TRANSFERRED"})
+    login(client, team.drawer)
+    assert _sheet_send(client, oid, note="", mode="REPLACE_ALL").status_code == 200
+    assert names(sd_of(oid)) == ["s1-v2.png"]
+
+
 # --- M 관리 시트 조각 -------------------------------------------------------------------
 
 

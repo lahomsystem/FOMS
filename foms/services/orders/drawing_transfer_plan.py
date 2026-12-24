@@ -201,6 +201,15 @@ def plan_transfer_files(old_files: list, new_files: list, sd: Any, *, drawing_st
     return plan
 
 
+def pending_send_mode(mode: str, drawing_status: str) -> str:
+    """대기 시트를 한꺼번에 보내는 길(태블릿 '시트 전달' · ``transfer-pending``)의 방식 — 보낸 시트의 옛 판만 바꾼다(사장님 2026-12-24).
+
+    영업 고객컨펌 전(TRANSFERRED)에 방식이 비면 전체 교체가 되어, 한 장만 다시 보내도 다른 시트 도면이 모두 빠졌다. 마법사 [저장] 창과
+    같이 ``APPEND`` 로 보내면 같은 시트 자리 교체 규칙이 그 시트만 바꾼다. 부른 쪽이 방식을 정했거나 다른 상태면 그대로 둔다.
+    """
+    return "APPEND" if not mode and drawing_status == "TRANSFERRED" else mode
+
+
 def keep_current_plan(old_files: list) -> FilePlan:
     """최종 도면 올리기 '기존 유지' — 도면 목록은 지금 그대로(새 파일이 곧 지금 도면이라 더하거나 바꾸지 않는다)."""
     return FilePlan(list(old_files), "APPEND", False, False, [])

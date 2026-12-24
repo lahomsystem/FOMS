@@ -112,7 +112,7 @@
       return;
     }
     var sheets = String(btn.getAttribute("data-foms-fix-sheets") || "").split(",").filter(Boolean);
-    var asked = await F.gate(orderId, { sheets: sheets, mode: "" }, function (plan) {
+    var asked = await F.gate(orderId, { sheets: sheets, mode: btn.getAttribute("data-foms-fix-mode") || "" }, function (plan) {
       return [plan.changed_line, F.HOTFIX_TEXT].filter(Boolean).join("\n\n");
     }, null, "전달 대기 중인 저장 시트를 담당자에게 전달할까요?");   // 미리 보기를 못 받으면 지금 확인 글(셋째 판 1)
     if (!asked.ok) return;
@@ -146,7 +146,7 @@
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          // mode 미지정 — 서버가 상태로 정한다(확정 전 재전달은 전체 교체).
+          // mode 미지정 — 서버가 보낸 시트의 옛 도면만 바꾼다(pending_send_mode).
           body: JSON.stringify({ note: "" }),
         }
       );
