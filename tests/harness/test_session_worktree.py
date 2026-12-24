@@ -240,6 +240,15 @@ def test_cleanup_force_path_mismatch_refuses(repo: Path, tmp_path: Path) -> None
     assert r.returncode == 2
 
 
+def test_cleanup_refuses_one_folder_together_with_remove(repo: Path, tmp_path: Path) -> None:
+    """내 폴더 하나만 지우려다 끝난 남의 폴더까지 지운 일이 세 번 있었다(9월 · 10월 · 12월 24일)."""
+    mine, other = _make_wt(repo, tmp_path, "mine"), _make_wt(repo, tmp_path, "other")
+    r = _run(repo, "cleanup", "--remove", "--force-path", str(mine), "--yes", *NOW)
+    assert mine.exists() and other.exists(), r.stdout
+    assert r.returncode == 2
+    assert "--remove" in r.stderr
+
+
 def test_sync_conflict_then_ledger_only_recovers_and_scope_is_own(repo: Path, tmp_path: Path, monkeypatch) -> None:
     """F1 회귀: rebase 충돌 → 해결 → `rebase --continue`가 post-rewrite 훅을 발화시켜
     ledger를 승계하므로 `sync --ledger-only`가 own 판정을 유지한다."""

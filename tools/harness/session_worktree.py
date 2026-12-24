@@ -338,6 +338,9 @@ def _cleanup_verdict(root: Path, it: dict, args: argparse.Namespace) -> tuple[st
 
 def cmd_cleanup(args: argparse.Namespace) -> int:
     """작업 폴더 정리. 기본 dry-run 보고, --remove 시 지워도 되는 것만 제거(판정 `_cleanup_verdict`)."""
+    if args.force_path and args.remove:  # 하나만 지우려다 끝난 남의 폴더까지 지운 일이 세 번 있었다
+        print("[refuse] --force-path 는 그 폴더 하나만, --remove 는 끝난 폴더를 모두 지웁니다. 하나만 지우려면 --remove 를 빼십시오", file=sys.stderr)
+        return EXIT_REFUSE
     root = repo_root()
     for name in ("deploy", "production"):
         if _git(root, "fetch", "origin", name, check=False)[0] != 0:
@@ -480,12 +483,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--allow-foreign", action="store_true")
     s.set_defaults(fn=cmd_sync)
     cl = sub.add_parser("cleanup", help="세션 worktree 정리 (기본 dry-run)")
-    cl.add_argument("--remove", action="store_true")
+    cl.add_argument("--remove", action="store_true", help="끝난 작업 폴더를 모두 지운다(다른 창 것도 포함)")
     cl.add_argument("--min-idle-hours", type=float, default=24,
                     help="마지막 git 움직임이 이 시간 안이면 남긴다(기본 24)")
     cl.add_argument("--discard-ignored", action="store_true",
                     help="git 이 관리하지 않는 파일(사진 등)이 있어도 지운다 — 목록을 확인한 뒤에만")
-    cl.add_argument("--force-path", default=None)
+    cl.add_argument("--force-path", default=None, help="이 폴더 하나만 지운다(--yes 와 함께, --remove 와는 못 씀)")
     cl.add_argument("--yes", action="store_true")
     cl.set_defaults(fn=cmd_cleanup)
     args = p.parse_args(argv)
