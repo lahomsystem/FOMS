@@ -1,8 +1,5 @@
-# 정산 화면에서 누르는 장면. tools/qa/fixtures/settlement.py 자료와 함께 PC 크기로 돌린다.
-# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 서버의 오늘도 같이 멈추려고 FOMS_COMPARE_CLOCK 을 꼭 준다
-# (안 주면 서버는 진짜 오늘로 그려서 날짜 · 달이 달라지고 못 누르는 장면이 생긴다).
-#   FOMS_COMPARE_CLOCK=2026-12-16T14:00:00+09:00 python -X utf8 tools/qa/same_styles.py --old <옛> --new <새> --data settlement --as admin --sizes pc \
-#       --clock 2026-12-16T14:00:00+09:00 --urls tools/qa/urls/settlement_screens.txt
+# 정산 화면에서 누르는 장면. 탭 여섯을 두루 보고, 집중 보기는 여기에서만 본다. 휴대폰에는 그 단추가 없어 PC · 태블릿 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py settlement <새 코드 폴더> screens --only 'screens-main-*'
 # 저장하거나 밖으로 보내는 단추(발행 확인 · 마감하기 · 동기화 · 내려받기)는 누르지 않는다. 저장은 다른 목록이 본다.
 # 한 계정 · 한 크기의 장면은 같은 브라우저를 이어 쓴다. 집중 보기와 글자 크기는 브라우저에 남으므로
 # 맨 뒤에 두고 누른 만큼 되돌린다.
@@ -111,6 +108,12 @@
 /erp/settlement >> [data-settlement-focus]
 /erp/settlement >> [data-settlement-focus-exit]
 /erp/settlement >> [data-settlement-tab="analytics"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-focus]
 /erp/settlement >> [data-settlement-focus-exit]
 /erp/settlement >> [data-settlement-fs-step="1"]
 /erp/settlement >> [data-settlement-fs-step="-1"]
