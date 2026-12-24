@@ -22,6 +22,7 @@ from typing import Any, Iterable, Optional
 
 from foms.services.erp_template_filters import strip_product_w_filter
 from foms.services.orders.schedule_row_kind import row_as_keeps_units, row_as_visit_too, row_is_as
+from foms.services.shipment.balance_badge import balance_confirmed
 from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
 from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
@@ -161,7 +162,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         items: 그날 품목.
 
     Returns:
-        ``{id, customer, time, tone, product, load, address, workers, outsource, is_as, as_visit_too, ready, badges, separate, units}``.
+        ``{id, customer, paid, time, tone, product, load, address, workers, outsource, is_as, as_visit_too, ready, badges, separate, units}``.
     """
     time = row_time_text(order)
     badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
@@ -171,6 +172,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
     return {
         'id': order.id,
         'customer': str(getattr(order, 'customer_name', None) or '').strip() or '-',
+        'paid': balance_confirmed(order),  # '잔금 완료' 배지 — 볼 수 없는 사람은 라우트가 뺀다(phone_view.hide_balance)
         'time': time,
         'tone': time_tone(time),
         'product': product_text(items, order),

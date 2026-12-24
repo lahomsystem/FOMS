@@ -35,6 +35,7 @@
 {% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}
 {# 상차지 — 단추 묶음 · 읽기 칩 · 칸 제목(공용 매크로, PC · 폰과 같은 모양). #}
 {% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}
+{% from 'shipment/partials/balance_marks.html' import paid_badge, pay_attr %}
 {%- macro _ship_cols() -%}
 <colgroup>
   <col class="foms-tablet-shipgrid__col-no"><col class="foms-tablet-shipgrid__col-agency"><col class="foms-tablet-shipgrid__col-product">
@@ -103,7 +104,7 @@
       {%- set _ld_places = (r.load_places if r.load_places is defined and r.load_places else []) %}
       {%- set _ld_on = (not row.is_as) and (_ld_refs|length > 0) %}
       <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row{% if _marks and not _il_open %} has-sep-marks{% endif %}{% if _ld_on %} has-load{% endif %}{% if _il_open %} is-items{% endif %}" data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}" data-load-places="{{ _ld_places|join(',') }}" data-load-n="{{ _ld_refs|length }}"
-        data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}">
+        data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}"{{ pay_attr(r.balance_paid|default(none)) }}>
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
         {%- if _il_open %}
@@ -138,7 +139,7 @@
           {{- r.address or '-' -}}
         </td>
         <td class="foms-tablet-shipgrid__customer">
-          <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>
+          <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>{{ paid_badge(r.balance_paid|default(none)) }}
           {#- 시공 줄인데 같은 날 AS 방문도 있다(schedule_row_kind) — 고객 칸 표식 한 마디. 시공시간 칸은 폭이 좁아 말줄임된다. -#}
           {%- if row.as_visit_too %}<span class="foms-tablet-shipgrid__flag" data-ship-as-too>AS 방문도</span>{% endif %}
           {%- if r.partner_request_text is defined and r.partner_request_text %}<span class="foms-tablet-shipgrid__flag" data-shipment-partner-request>협력사 희망 · 확정 대기</span>{% endif %}
