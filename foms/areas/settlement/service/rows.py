@@ -173,8 +173,8 @@ def list_row(
     드러난다. 연락처 · 주소 · 현금영수증 번호도 넣지 않는다.
     """
     doc = read_doc(order.structured_data)
-    money = order_money(doc)
     day_key = completion_day_key(completion_date_or_none(doc))
+    money = order_money(doc)
     elapsed = elapsed_days(day_key, today)
     paid = is_paid(doc)
     receivable = is_receivable(paid=paid, balance=money["balance"])
