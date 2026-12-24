@@ -63,12 +63,23 @@ class ApiRun:
 
 @dataclass(frozen=True)
 class ScreenRun:
-    """장면 목록 하나를 크기마다 열어 규칙 · 모양 · 글을 견준다(`same_styles.py`)."""
+    """장면 목록 하나를 크기마다 열어 규칙 · 모양 · 글을 견준다(`same_styles.py`).
+
+    Attributes:
+        name: 결과에 적을 이름(영문 소문자 · 숫자 · -).
+        urls: `tools/qa/urls/` 의 파일.
+        sizes: 열어 볼 화면 크기.
+        clock: 시계를 멈출 시각.
+        env: 준비물에 줄 환경변수(`이름=값`).
+        without: 새 화면에서 일부러 뺀 부분의 선택자. 양쪽 화면에서 지우고 나머지를 견준다.
+    """
 
     name: str
     urls: str
     sizes: tuple[str, ...] = SIZES
     clock: str = DAY
+    env: tuple[str, ...] = ()
+    without: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

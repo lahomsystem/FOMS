@@ -8,7 +8,8 @@
 화면이 보내는 저장 요청은 모두 막는다. 계정은 저장소 밖에 있다(`docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
 옛 코드 → 새 코드 → 옛 코드로 세 번 본다. 그사이 누가 자료를 고쳐 달라진 것을 새 코드 탓으로 돌리지 않으려는 것이다.
 답이 HTML 인 주소는 새 틀로 그려서 늘 '다름' 이다(API 줄의 '화면 HTML'). 눈에 보이는 것이 같은지는 screen 이 본다.
-종료 코드: 0 같음 · 1 다른 것이 있음 · 2 로그인하지 못했거나 스위치가 안 바뀜.
+한 사람이 한 시간에 1,200번까지만 부를 수 있다. 넘으면 견주기를 멈추고, 풀릴 때까지 기다렸다가 스위치를 옛 코드로 돌려놓는다.
+종료 코드: 0 같음 · 1 다른 것이 있음 · 2 로그인하지 못했거나 스위치가 안 바뀜 · 요청이 너무 잦아 막힘.
 """
 from __future__ import annotations
 
@@ -38,6 +39,8 @@ SECRET = Path.home() / ".claude/projects/c--DEV-FOMS/secrets/claude_master.json"
 URLS = Path(__file__).resolve().parent / "urls"
 #: 요청이 잦다고 막혔을 때 다시 보내기 전에 쉬는 시간(초).
 RESTS = (20, 20, 20)
+#: 막힌 채로 스위치를 돌려놓을 때 쉬는 시간(초)과 해 보는 횟수. 제한은 한 시간이면 풀린다.
+UNBLOCK_REST, UNBLOCK_TRIES = 300, 14
 #: 스테이징은 일꾼이 여럿이라 스위치를 저마다 기억한다. 준비물 서버보다 조금 더 쉰다(초).
 SLOWER = 1
 #: 주소에서 가리지 않는 값: 고르는 말과 날짜. 나머지는 손님 이름이나 번호일 수 있다.
@@ -54,6 +57,13 @@ HIDE_URGENT = """(() => { const style = document.createElement('style'); style.t
 Turn = Callable[[str], None]
 
 
+class TooMany(RuntimeError):
+    """요청이 너무 잦아 스테이징이 막았다. 막힌 답끼리는 늘 같으므로 더 견주면 '같음' 이라고 잘못 답한다."""
+
+    def __init__(self) -> None:
+        super().__init__("요청이 너무 잦아 스테이징이 막았습니다. 한 시간 뒤에 다시 돌려 주세요. api 와 screen 을 나눠 돌리면 덜 부릅니다")
+
+
 class Reply(NamedTuple):
     """스테이징의 답 하나. 부를 때마다 바뀌는 것은 지웠다."""
 
@@ -63,7 +73,7 @@ class Reply(NamedTuple):
 
 
 class Stage(Client):
-    """스테이징에 관리 계정으로 로그인한 연결. 요청이 잦다고 막히면(429) 쉬었다가 다시 보낸다."""
+    """스테이징에 관리 계정으로 로그인한 연결. 요청이 잦다고 막히면(429) 쉬었다가 다시 보내고, 그래도 막히면 TooMany."""
 
     def __init__(self) -> None:
         super().__init__(BASE, PC_UA)
@@ -72,12 +82,12 @@ class Stage(Client):
             raise RuntimeError("스테이징에 로그인하지 못했습니다")
 
     def send(self, visit: Visit, step: int = 0) -> Answer:
-        for seconds in RESTS:
+        for seconds in (*RESTS, 0):
             answer = super().send(visit, step)
             if answer[0] != 429:
                 return answer
             time.sleep(seconds)
-        return super().send(visit, step)
+        raise TooMany
 
     def ask(self, path: str) -> Reply:
         code, heads, body = self.send(Visit("", path))
@@ -166,6 +176,8 @@ def walk(page: Any, profile: AreaProfile, steps: list[Step], troubles: list[str]
 
     def snap(name: str) -> None:
         page.wait_for_timeout(1500)
+        if any(one.startswith("실패 429 ") for one in troubles):
+            raise TooMany
         lines.extend([SCENE + name, *read(page, profile.screen(), BASE), *sorted(troubles)])
         troubles.clear()
 
@@ -216,6 +228,20 @@ def outside_repository(text: str) -> Path:
     return folder
 
 
+def back_to_old(turn: Turn) -> None:
+    """스위치를 옛 코드로 돌려놓는다. 막혀 있으면 풀릴 때까지 기다린다. 그냥 끝내면 모두가 새 화면을 보는 채로 남는다."""
+    for _ in range(UNBLOCK_TRIES):
+        try:
+            turn("old")
+        except TooMany:
+            print(f"막혀서 스위치를 아직 못 돌려놓았습니다. {UNBLOCK_REST // 60}분 뒤에 다시 합니다. 끄지 말고 기다려 주세요", flush=True)
+            time.sleep(UNBLOCK_REST)
+        else:
+            print("스위치를 옛 코드로 돌려놓았습니다", flush=True)
+            return
+    raise RuntimeError("스위치가 새 코드인 채입니다. /admin/area-switches 에서 '옛 코드'로 돌려 주세요")
+
+
 def run(area: str, what: str, sizes: list[str], folder: Path) -> int:
     """고른 것을 견주고 다른 것의 수를 돌려준다. 어떻게 끝나든 스위치를 옛 코드로 돌려놓는다."""
     from playwright.sync_api import sync_playwright
@@ -234,8 +260,7 @@ def run(area: str, what: str, sizes: list[str], folder: Path) -> int:
             with sync_playwright() as pw:
                 bad += sum(compare_screen(pw, stage, turn, profile, size, folder) for size in sizes)
     finally:
-        turn("old")
-        print("스위치를 옛 코드로 돌려놓았습니다", flush=True)
+        back_to_old(turn)
     return bad
 
 

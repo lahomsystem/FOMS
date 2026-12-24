@@ -16,7 +16,7 @@ import pytest
 from itsdangerous import URLSafeTimedSerializer
 
 from tools.qa import local_pg
-from tools.qa.before_after import Visit, changed_lines, clean, flashed, is_html, verdicts
+from tools.qa.before_after import Client, Visit, changed_lines, clean, flashed, is_html, verdicts
 from tools.qa.compare_area import judge
 from tools.qa.compare_server import SQL_HEADER
 
@@ -123,6 +123,14 @@ def test_the_notice_after_saving_is_read_from_the_session(notice: str) -> None:
     session = URLSafeTimedSerializer("key")
     assert notice in flashed(session.dumps({"user_id": 1, "_flashes": [["success", notice]]}))
     assert [flashed(other) for other in (session.dumps({"user_id": 1}), "theme-dark", "")] == ["", "", ""]
+
+
+@pytest.mark.parametrize(("heads", "entered"), [
+    ({"Location": "/"}, True), ({"location": "/"}, True), ({"location": "/login?next=/"}, False), ({}, False)])
+def test_login_reads_the_answer_whatever_the_case_of_its_headers(monkeypatch: pytest.MonkeyPatch, heads: dict[str, str], entered: bool) -> None:
+    """스테이징은 머리글 이름을 소문자로 보낸다. 들어갔는데 못 들어갔다고 하면 도구가 거기서 멈춘다."""
+    monkeypatch.setattr(Client, "send", lambda *_: (302, heads, ""))
+    assert Client(BASE, "").login("a", "b") is entered
 
 
 def test_same_code_is_reported_as_the_same(runs: dict[str, tuple[int, str]]) -> None:
