@@ -1,9 +1,9 @@
 /** 실무 탭이 서버와 주고받는 일. 실패 글이 다른 탭과 달라 따로 둔다. */
 
+import { chosenRange } from '../lib/period-range';
 import type { Filters, RowsData } from './model';
 
 const ROWS_FALLBACK = '/api/settlement/rows';
-const DATE_RANGE = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
 
 interface Body {
   success?: unknown;
@@ -25,12 +25,8 @@ export function rowsUrl(root: HTMLElement, filters: Filters): string {
     `aging=${encodeURIComponent(filters.bucket)}`,
     `page=${encodeURIComponent(filters.page)}`,
   ];
-  const shell = root.closest('[data-settlement-date-range]');
-  const range = shell && DATE_RANGE.exec(shell.getAttribute('data-settlement-date-range') || '');
-  if (range) {
-    params.push(`date_from=${encodeURIComponent(range[1] || '')}`);
-    params.push(`date_to=${encodeURIComponent(range[2] || '')}`);
-  }
+  const range = chosenRange(root.closest('[data-settlement-date-range]'));
+  if (range) params.push(`date_from=${range.from}`, `date_to=${range.to}`);
   return `${base}${base.indexOf('?') === -1 ? '?' : '&'}${params.join('&')}`;
 }
 

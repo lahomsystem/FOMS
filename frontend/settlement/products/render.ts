@@ -1,6 +1,6 @@
 /** 받아 둔 모델로 카드를 모두 다시 그린다. */
 
-import { find, findAll, setHidden } from '../lib/dom';
+import { fill, find, findAll, setHidden } from '../lib/dom';
 import { renderChannels } from './channels';
 import { SEGMENT_KEYS } from './controls';
 import { renderFamilies } from './families';
@@ -26,7 +26,7 @@ function syncControls({ root, view }: Frame): void {
 function renderRange({ root, model }: Frame): void {
   const node = find(root, '[data-products-range]');
   if (!node) return;
-  node.replaceChildren();
+  fill(node);
   const range = model.data.range ?? {};
   const from = range.date_from || '';
   const to = range.date_to || '';

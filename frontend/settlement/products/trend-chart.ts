@@ -73,7 +73,7 @@ function monthLabel(chart: Chart, month: string, centre: number): SVGElement {
     `${Number(month.slice(5, 7))}월`);
 }
 
-/** 마우스와 자판이 닿는 달 한 칸. */
+/** 마우스를 올리거나 Tab 키로 옮겨 갈 수 있는 달 한 칸. */
 function hitArea(chart: Chart, point: Point, centre: number, slot: number): SVGElement {
   const { month, expected, actual } = point;
   const area = makeSvg('rect', {

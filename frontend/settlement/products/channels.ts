@@ -1,6 +1,6 @@
 /** 채널별 제품 구성 막대. 회사 브랜드 칸 안에 네이버 몫을 겹쳐 그린다. */
 
-import { find, make, withStyle } from '../lib/dom';
+import { fill, find, make, withStyle } from '../lib/dom';
 import { orderedFamilies } from './families';
 import { pct, won, wonUnit } from './format';
 import { wordOf } from './frame';
@@ -111,7 +111,7 @@ function emptyNote(basis: Basis): HTMLElement {
 export function renderChannels({ root, model, view, tip }: Frame): void {
   const host = find(root, '[data-products-channels]');
   if (!host) return;
-  host.replaceChildren();
+  fill(host);
   const basis = view.choices.ch;
   if (!(model.total[basis] > 0)) {
     host.append(emptyNote(basis));

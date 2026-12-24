@@ -1,6 +1,6 @@
 /** 제품별 탭의 풍선 도움말. 상자 하나를 돌려 쓴다. */
 
-import { make, uiZoom, withStyle } from '../lib/dom';
+import { fill, make, uiZoom, withStyle } from '../lib/dom';
 
 export interface TipRow { label: string; value: string; color?: string }
 export interface TipContent { title: string; rows: readonly TipRow[] }
@@ -11,7 +11,7 @@ export interface Tip {
   /** 마우스 옆에 띄운다. 화면 밖으로 나가면 반대쪽으로 뒤집는다. */
   show: (x: number, y: number, content: TipContent) => void;
   hide: () => void;
-  /** 요소에 마우스를 올리거나 자판으로 글자 커서를 옮기면 뜨게 한다. */
+  /** 요소에 마우스를 올리거나 Tab 키로 옮겨 가면 뜨게 한다. */
   bind: (node: Hoverable, content: () => TipContent) => void;
 }
 
@@ -35,7 +35,7 @@ function place(box: HTMLElement, x: number, y: number): void {
 export function createTip(box: HTMLElement | null): Tip {
   const show: Tip['show'] = (x, y, content) => {
     if (!box) return;
-    box.replaceChildren(make('div', 's-tt-title', content.title), ...content.rows.map(tipLine));
+    fill(box, make('div', 's-tt-title', content.title), ...content.rows.map(tipLine));
     box.classList.add('s-on');
     place(box, x, y);
   };
