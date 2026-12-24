@@ -1,5 +1,5 @@
 /** 폰 맨 위 '이번 주' 고리. */
-import { html, type Html } from './html';
+import { html, type Html } from '../../shell/html';
 
 const CIRCUMFERENCE = 251.3;
 

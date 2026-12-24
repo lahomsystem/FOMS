@@ -1,5 +1,5 @@
 /** 불러온 주문에서 화면의 묶음마다 보일 줄을 고른다. */
-import { isInDay, shiftIso } from './dates';
+import { shiftIso } from '../../shell/dates';
 import {
   byDoneDayDesc, constructionDay, datedByConstruction, doneDay, hasConstruction, isAsDone, isAsOpen, isConstructionDone, isDone,
   isRepeatedOnConstructionDay,
@@ -59,6 +59,15 @@ export function remakeOrders(): Order[] {
 
 export function repeatedOnConstructionDay(): Order[] {
   return allOrders().filter(isRepeatedOnConstructionDay).map(datedByConstruction);
+}
+
+/** iso 가 고른 날에 드는가. 'all' 은 이번 주(월~일), 빈 값은 언제든. */
+export function isInDay(iso: string | null | undefined, day: string, today: string): boolean {
+  if (!day) return true;
+  if (!iso) return false;
+  if (day !== 'all') return iso === day;
+  const monday = shiftIso(today, -((new Date(`${today}T00:00:00`).getDay() + 6) % 7));
+  return iso >= monday && iso <= shiftIso(monday, 6);
 }
 
 export function visitsOn(day: string): Visit[] {

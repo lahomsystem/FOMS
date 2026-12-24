@@ -3,9 +3,9 @@ import { doneCountLabel, visitPhoneRow } from './as-visit';
 import {
   asVisitCard, constructionChips, constructionDayRow, doneRow, numberedRow, salesAsCard, salesWeekCard, todayCard,
 } from './cards';
-import { dayWord } from './lib/dates';
+import { dayWord } from '../shell/dates';
 import { dayGroupsHtml, dayNavHtml } from './lib/day-nav';
-import { html, NOTHING, setHtml, type Html } from './lib/html';
+import { html, NOTHING, setHtml, type Html } from '../shell/html';
 import {
   asDoneThisWeek, doneOrders, doneThisWeekOrders, doneTodayOrders, finishedCount, finishedRows, openAsOrders, remakeOrders,
   repeatedOnConstructionDay, visitsOn, withVisits,

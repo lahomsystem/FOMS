@@ -28,6 +28,8 @@ from pygments.token import Comment, Text
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = "core"
+#: 모든 구역의 화면이 함께 쓰는 조각. 규칙은 core 와 함께 본다.
+SHELL = "frontend/shell"
 LONGEST_FILE = {".py": 500, ".ts": 300, ".tsx": 300, ".css": 500, ".html": 300}
 LONGEST_FUNCTION = 50
 SAME_WORDS, SAME_LINES = 50, 5
@@ -58,6 +60,8 @@ BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
 EXCUSED_WORD = re.compile(r"(?:#|//|/\*)\s*noqa:\s*FOMS1\s+—\s*[^\s*]")
 #: 구역 안에서 부르는 차례. 뒤의 것이 앞의 것을 부르면 안 된다.
 LAYERS = ("routes", "service", "queries", "schemas")
+#: 화면 코드가 다른 화면 코드를 부르는 줄.
+SCREEN_IMPORT = re.compile(r"""\bfrom\s+['"](\.[^'"]+)['"]""")
 
 
 class Area:
@@ -65,7 +69,7 @@ class Area:
 
     def __init__(self, root: Path, name: str) -> None:
         self.root, self.name = root, name
-        folders = [root / "foms/core"] if name == CORE else [root / part / name for part in ("foms/areas", "frontend", "templates")]
+        folders = [root / "foms/core", root / SHELL] if name == CORE else [root / part / name for part in ("foms/areas", "frontend", "templates")]
         self.files = {f: f.read_text(encoding="utf-8") for folder in folders for f in sorted(folder.rglob("*")) if f.suffix in LONGEST_FILE}
         self.trees = {f: ast.parse(text) for f, text in self.files.items() if f.suffix == ".py"}
 
@@ -138,6 +142,12 @@ class Area:
             for line, module in imports(self.root, path, tree):
                 if wrong := self._wrong_import(path.relative_to(self.root).with_suffix("").parts, module.split(".")):
                     yield f"{self._at(path, line)} {wrong}({module})"
+        mine = {SHELL, f"frontend/{self.name}"}
+        for path, text in self.files.items():
+            for found in SCREEN_IMPORT.finditer(text) if path.suffix == ".ts" else ():
+                there = (path.parent / found[1]).resolve().relative_to(self.root.resolve()).parts
+                if "/".join(there[:2]) not in mine:
+                    yield f"{self._at(path, text.count(chr(10), 0, found.start()) + 1)} 다른 구역의 화면 코드를 부른다({found[1]})"
 
     def _wrong_import(self, here: tuple[str, ...], there: list[str]) -> str | None:
         layer = next((part for part in here[3:] if part in LAYERS), "") if self.name != CORE else ""

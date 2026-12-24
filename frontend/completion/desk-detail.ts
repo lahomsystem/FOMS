@@ -1,7 +1,7 @@
 /** PC 가운데 칸: 고른 집 하나의 사진 · 사인 · 메모. */
 import { asOpenBadge } from './cards';
 import { detailTop, factRows, memoBox, orderFacts, settlementButton } from './lib/detail';
-import { html, type Html } from './lib/html';
+import { html, type Html } from '../shell/html';
 import { asText, isAsDone, isConstructionDone, photosOf } from './lib/orders';
 import { AS_OPEN_CHIP, emptyNote, photoButton, thumbInner } from './lib/parts';
 import { state } from './lib/state';

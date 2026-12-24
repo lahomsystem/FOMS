@@ -1,5 +1,5 @@
 /** 여러 묶음이 함께 쓰는 작은 조각: 배지 · 제목 줄 · 빈 목록 글 · 사진 단추. */
-import { html, type Html } from './html';
+import { html, type Html } from '../../shell/html';
 import type { Photo, PhotoKind } from './types';
 
 export const AS_OPEN_CHIP = html`<span class="foms-cmp-chip is-alert">AS 접수</span>`;

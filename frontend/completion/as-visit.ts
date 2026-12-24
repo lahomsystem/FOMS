@@ -1,7 +1,7 @@
 /** AS 방문과 미완료로 다녀온 날: 목록의 줄, PC 자세히 칸, 사진 크게 보기. */
-import { dayWithWeekday } from './lib/dates';
+import { dayWithWeekday } from '../shell/dates';
 import { detailTop, orderPageUrl, settlementButton } from './lib/detail';
-import { html, type Html } from './lib/html';
+import { html, type Html } from '../shell/html';
 import { ICON } from './lib/icons';
 import { findVisit } from './lib/lists';
 import { emptyNote } from './lib/parts';
