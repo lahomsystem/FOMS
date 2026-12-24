@@ -10,21 +10,23 @@ _API = "foms.api.cs.dashboard"
 _AS_VISITS = "foms.services.cs.completion_as_visits"
 _NEW_AS_VISITS = "foms.areas.completion.service.as_visits"
 _CHOSUNG = "foms.services.cs.completion_chosung_scan"
+_NEW_ROWS = "foms.areas.completion.service.rows"
+_NEW_SEARCH = "foms.areas.completion.service.search"
 _WEB = "foms.web.cs.completion_dashboard"
 
 _CODE = {
     # 완료 목록 API
-    "_COMPLETION_CHOSUNG_SCAN_LIMIT": (f"{_API}:_COMPLETION_CHOSUNG_SCAN_LIMIT", ""),
-    "_COMPLETION_SEARCH_LIMIT": (f"{_API}:_COMPLETION_SEARCH_LIMIT", ""),
-    "_att_view_url": (f"{_API}:_att_view_url", ""),
-    "_completion_base_query": (f"{_API}:_completion_base_query", ""),
-    "_completion_order_matches_query": (f"{_API}:_completion_order_matches_query", ""),
-    "_load_chosung_matches": (f"{_API}:_load_chosung_matches", ""),
-    "_load_completion_orders": (f"{_API}:_load_completion_orders", ""),
+    "_COMPLETION_CHOSUNG_SCAN_LIMIT": (f"{_API}:_COMPLETION_CHOSUNG_SCAN_LIMIT", f"{_NEW_SEARCH}:CHOSUNG_SCAN_LIMIT"),
+    "_COMPLETION_SEARCH_LIMIT": (f"{_API}:_COMPLETION_SEARCH_LIMIT", f"{_NEW_SEARCH}:SEARCH_LIMIT"),
+    "_att_view_url": (f"{_API}:_att_view_url", f"{_NEW_ROWS}:photo_url"),
+    "_completion_base_query": (f"{_API}:_completion_base_query", f"{_NEW_SEARCH}:completion_query"),
+    "_completion_order_matches_query": (f"{_API}:_completion_order_matches_query", f"{_NEW_SEARCH}:order_matches"),
+    "_load_chosung_matches": (f"{_API}:_load_chosung_matches", f"{_NEW_SEARCH}:load_chosung_matches"),
+    "_load_completion_orders": (f"{_API}:_load_completion_orders", f"{_NEW_SEARCH}:load_completion_orders"),
     "SETTLEMENT_DEPARTMENTS": (f"{_API}:SETTLEMENT_DEPARTMENTS", ""),
     # 초성 검색
-    "completion_order_matches_query": (f"{_CHOSUNG}:completion_order_matches_query", ""),
-    "load_chosung_matches": (f"{_CHOSUNG}:load_chosung_matches", ""),
+    "completion_order_matches_query": (f"{_CHOSUNG}:completion_order_matches_query", f"{_NEW_SEARCH}:order_matches"),
+    "load_chosung_matches": (f"{_CHOSUNG}:load_chosung_matches", f"{_NEW_SEARCH}:load_chosung_matches"),
     # AS 방문 줄
     "VERDICT_TYPE": (f"{_AS_VISITS}:VERDICT_TYPE", f"{_NEW_AS_VISITS}:VERDICT_TYPE"),
     "_in_period": (f"{_AS_VISITS}:_in_period", f"{_NEW_AS_VISITS}:_in_period"),
@@ -41,7 +43,7 @@ _CODE = {
     "main_done": ("foms.services.cs.completion_feed:main_done", "foms.areas.completion.service.feed:main_done"),
     "remake_days": ("foms.services.cs.completion_remake_days:remake_days", "foms.areas.completion.service.remake_days:remake_days"),
     # 완료 화면
-    "SETTLEMENT_DEPARTMENT_OPTIONS": (f"{_WEB}:SETTLEMENT_DEPARTMENT_OPTIONS", ""),
+    "SETTLEMENT_DEPARTMENT_OPTIONS": (f"{_WEB}:SETTLEMENT_DEPARTMENT_OPTIONS", "foms.areas.settlement.schemas:DEPARTMENTS"),
     "_cash_receipt_issued": (f"{_WEB}:_cash_receipt_issued", ""),
     "_cash_receipt_state": (f"{_WEB}:_cash_receipt_state", ""),
     "_completion_amounts_visible": (f"{_WEB}:_completion_amounts_visible", ""),
@@ -53,9 +55,9 @@ _CODE = {
 
 _PATCHES = {
     # 완료 API 는 모듈을 거쳐 load_as_visits 를 부르므로 그 모듈에서 바꾼다.
-    "load_as_visits": (f"{_AS_VISITS}:load_as_visits", ""),
-    "_COMPLETION_RECENT_LIMIT": (f"{_API}:_COMPLETION_RECENT_LIMIT", ""),
-    "_COMPLETION_BROWSE_LIMIT": (f"{_API}:_COMPLETION_BROWSE_LIMIT", ""),
+    "load_as_visits": (f"{_AS_VISITS}:load_as_visits", f"{_NEW_AS_VISITS}:load_as_visits"),
+    "_COMPLETION_RECENT_LIMIT": (f"{_API}:_COMPLETION_RECENT_LIMIT", f"{_NEW_SEARCH}:RECENT_LIMIT"),
+    "_COMPLETION_BROWSE_LIMIT": (f"{_API}:_COMPLETION_BROWSE_LIMIT", f"{_NEW_SEARCH}:BROWSE_LIMIT"),
 }
 
 _FILES = {
