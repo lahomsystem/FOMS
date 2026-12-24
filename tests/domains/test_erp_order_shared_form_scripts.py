@@ -8,7 +8,6 @@ import pytest
 
 from db import db_session
 from models import Order, User
-from tests.contracts.wdcalculator._node_runner import run_wdcalculator_node_check
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
 
 
@@ -1022,11 +1021,6 @@ def test_shared_erp_order_js_syncs_stage_from_measurement_date() -> None:
     assert "syncWorkflowStageByMeasurementDate();" in text
     assert "mEl.addEventListener('change', syncWorkflowStageByMeasurementDate);" in text
     assert "mEl.addEventListener('input', syncWorkflowStageByMeasurementDate);" in text
-
-
-def test_saved_order_opens_at_the_stage_the_server_sent() -> None:
-    """하우드 시공 주문이 열자마자 '실측'으로 보이던 일(2026-12-24) — 실제 스크립트를 node 로 돌려 본다."""
-    run_wdcalculator_node_check("tests/support/erp_order_stage_open_order_node_checks.js")
 
 
 def test_shared_erp_order_js_persists_deposit_adjusted_final_totals() -> None:

@@ -189,6 +189,11 @@ def test_autosave_suspends_after_explicit_save() -> None:
     assert "erp:order-saving" in shared
 
 
+def test_saved_order_opens_at_the_stage_the_server_sent() -> None:
+    """하우드 시공 주문이 열자마자 '실측'으로 보이던 일(2026-12-24) — 실제 스크립트를 node 로 돌려 본다."""
+    run_wdcalculator_node_check("tests/support/erp_order_stage_open_order_node_checks.js")
+
+
 def test_edit_mode_autosave_wiring() -> None:
     """저장된 주문 편집(edit_order)에도 autosave 작업본+복원이 배선됐는지(JS+템플릿)."""
     root = Path(__file__).resolve().parents[2]
