@@ -156,6 +156,8 @@ _PATCHES = {
     "deductions.datetime": (f"{_DEDUCTION_SERVICE}:datetime", "foms.core.clock:datetime"),
     "deductions.notify": ("foms.api.cs.settlement_deductions:notify_freelancer_deduction",
                           "foms.areas.settlement.routes.ledger:notify_freelancer_deduction"),
+    "deductions.log": ("foms.api.cs.settlement_deductions:log_handled_exception",
+                       "foms.areas.settlement.routes.ledger:log_handled_exception"),
     "_enqueue": (f"{_CHANNEL_API}:_enqueue", "foms.areas.settlement.service.sync:_enqueue"),
     # 옛 코드는 부를 때마다 큐 모듈에서 읽고, 새 코드는 켤 때 가져다 둔 이름을 읽는다.
     "enqueue_naver_settle_sync": ("foms.services.jobs.queue:enqueue_naver_settle_sync",
@@ -170,6 +172,8 @@ _FILES = {
     "OPERATIONS_TEMPLATE": ("cs/partials/settlement_operations_body.html", ""),
     "PRODUCTS_TEMPLATE": ("cs/partials/settlement_products_body.html", ""),
     # static 아래 경로. 여러 개면 화면에 싣는 차례대로 적는다.
+    "PAGE_STYLE": ("css/settlement/settlement-dashboard.css", "dist/settlement.css"),
+    "PAGE_SCRIPT": ("js/settlement/dashboard.js", "dist/settlement.js"),
     "SUMMARY_CSS": ("css/settlement/settlement-dashboard.css", ""),
     "SUMMARY_JS": ("js/settlement/dashboard.js", ""),
     "CHANNEL_CSS": ("css/settlement/settlement-channel.css", ""),
