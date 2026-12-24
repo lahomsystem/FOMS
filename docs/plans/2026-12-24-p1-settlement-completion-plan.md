@@ -32,7 +32,7 @@
 - `static/js/foms/tablet-completion-sheet.js`(316)를 불러오는 템플릿도 없다(확인).
 - `GET /erp/completion/export.csv`(완료 내역 CSV) · `GET /erp/completion/tablet-sheet/<id>`(정산 시트) · `POST /api/orders/<id>/cash-receipt/issue`(현금영수증 발행)는 이 두 파일에서만 부른다. 그래서 지금은 어느 화면에도 누를 단추가 없다(이름을 모두 찾아 확인).
 - `static/css/foundation/foms-tablet-completion-grid.css`(781)는 태블릿 CSS 묶음에 아직 들어 있다. 지금 쓰이는 규칙이 얼마나 되는지는 P-1b-5 에서 확인한다.
-- 주소 셋은 옛 동작 그대로 옮긴다. 쓰이지 않는 조각과 JS 는 새로 쓰지 않고 P-1f 에서 승인을 받아 지운다. 주소까지 없앨지는 사장님께 여쭌다(10절).
+- 이 세 기능(주소 셋과 그 조각 · JS)은 새 코드에 옮기지 않는다(9절 6번). 옛 코드는 P-1f 에서 다른 옛 코드와 함께 지운다.
 
 ## 2. 한 구역이냐 둘이냐 — 둘로 나눈다
 
@@ -52,7 +52,7 @@
 정한 것.
 - 폴더: `foms/areas/settlement/` · `foms/areas/completion/`, `frontend/settlement/` · `frontend/completion/`, `templates/settlement/` · `templates/completion/`.
 - 스위치 이름: `settlement` · `completion`.
-- 공제 발행 · 공제 취소 · 현금영수증 발행(저장하는 주소 셋)은 정산 구역에 둔다. 정산 장부(`sd["settlement"]`)에 쓰는 일이기 때문이다. 완료 화면은 같은 주소를 그대로 부른다.
+- 공제 발행 · 공제 취소(저장하는 주소 둘)는 정산 구역에 둔다. 정산 장부(`sd["settlement"]`)에 쓰는 일이기 때문이다. 완료 화면은 같은 주소를 그대로 부른다.
 - 함께 쓰는 것은 정산 구역 `service` 가 갖고, 완료 구역은 그것만 부른다(구역끼리는 `service` 만).
 - 버린 길(한 구역): 폴더가 하나라 단순하지만 위 1 · 2번을 잃는다. 파일도 Python 만 7,000줄 가까이 한 폴더에 모인다.
 
@@ -69,10 +69,10 @@
 | `foms/api/cs/settlement.py`(225) | `routes/summary.py` · `routes/products.py` | 요약 · 실무 API 둘, 제품별 API 하나 | 110 · 50 | 새로 |
 | `foms/api/cs/settlement_channel.py`(566) | `routes/channel.py` | 네이버 정산 읽기와 CSV 내려받기 | 260 | 새로 |
 | 〃 | `routes/sync.py` | 동기화를 대기열에 넣기, 진행 읽기 | 150 | 새로 |
-| `foms/api/cs/settlement_deductions.py`(123) + `foms/api/cs/dashboard.py:417~486` | `routes/ledger.py` | 공제 발행 · 취소, 현금영수증 발행 | 170 | 새로 |
+| `foms/api/cs/settlement_deductions.py`(123) | `routes/ledger.py` | 공제 발행 · 취소 | 110 | 새로 |
 | `settlement_channel_access.py`(75) | `foms/core/auth.py`(판정) + `service/access.py` | 누가 무엇을 보는지(담당자별 매출 칸, 네이버 탭) | 60 | 새로 |
 | `settlement_deductions.py`(73) + `settlement_deduction_service.py`(313) | `service/deductions.py` | 유효 공제 읽기, 공제 발행 · 취소 | 330 | 그대로(56 · 52줄 함수 둘만 나눈다) |
-| `completion_dashboard.py` 의 `_cash_receipt_issued` · `_cash_receipt_state`(:89~125) + `dashboard.py` 의 발행 | `service/cash_receipt.py` | 현금영수증 상태 읽기와 발행 | 110 | 새로 |
+| `completion_dashboard.py` 의 `_cash_receipt_issued` · `_cash_receipt_state`(:89~125) | `service/cash_receipt.py` | 현금영수증을 요청했는지 · 발행했는지 읽기(c-4 에서 만든다) | 40 | 새로 |
 | `settlement_source.py`(194) | `queries/orders.py` | 정산에 쓸 주문을 필요한 칸만 골라 읽기, 모집단 거르기 | 260 | 그대로 + 거르기 합침 |
 | `settlement_aggregation.py`(1,320) | `service/order_money.py` | 주문 한 건의 돈 읽기(출고가 · 예약금 · 잔금 · 과입금 · 공제 · 달 키). 요약과 실무 탭이 따로 갖던 것을 한 번만 | 220 | 새로 |
 | 〃 | `service/summary.py` | 요약 · 분석 탭 집계(달 · 주 · 부서 · 채널 · 밀린 기간) | 430 | 새로 |
@@ -94,16 +94,16 @@
 
 | 옛 파일(줄) | 새 파일 | 맡는 일 | 어림 | 구분 |
 |---|---|---|---|---|
-| `foms/web/cs/completion_dashboard.py`(525) | `routes/page.py` | 완료 화면, 시트 조각, 완료 내역 CSV | 160 | 새로 |
-| `foms/api/cs/dashboard.py`(486, 현금영수증 뺀 나머지) | `routes/api.py` | `GET /api/orders/completion` | 90 | 새로 |
-| `completion_dashboard.py` 의 `_completion_row`(75줄) · `_completion_sheet_context`(70줄) | `service/rows.py` | 완료 줄 한 건 만들기. 둘이 겹치는 셈을 한 번만 | 230 | 새로 |
+| `foms/web/cs/completion_dashboard.py`(525) | `routes/page.py` | 완료 화면 | 100 | 새로 |
+| `foms/api/cs/dashboard.py`(486, 현금영수증 발행 뺀 나머지) | `routes/api.py` | `GET /api/orders/completion` | 90 | 새로 |
+| `completion_dashboard.py` 의 `_completion_row`(75줄) | `service/rows.py` | 완료 줄 한 건 만들기 | 150 | 새로 |
 | `dashboard.py` 의 `_load_completion_orders`(:122) · `_week_scope_query`(:342) | `queries.py` | 완료 주문 훑기 · 검색 · 기간 · 내 것만 | 260 | 새로 |
 | `cs/completion_chosung_scan.py`(71) + 검색 갈래 | `service/search.py` | 이름 · 초성 검색 | 150 | 그대로 + 합침 |
 | `cs/completion_feed.py`(296) | `service/feed.py` | 보는 사람의 갈래 정하기, 목록 묶기 | 290 | 그대로 |
 | `cs/completion_as_visits.py`(334) | `service/as_visits.py` | AS 방문 줄 | 320 | 그대로 |
 | `cs/completion_work_days.py`(237) | `service/work_days.py` | 여러 날 시공 줄 | 240 | 그대로(69줄 함수만 나눔) |
 | `cs/completion_remake_days.py`(95) | `service/remake_days.py` | 재제작 줄 | 95 | 그대로 |
-| `completion_dashboard.py:487~525` | `service/export.py` | 완료 내역 CSV 만들기 | 60 | 새로 |
+| `completion_dashboard.py` 의 시트 조각(`_completion_sheet_context`)과 CSV(:487~525), `dashboard.py:417~486`(현금영수증 발행) | 옮기지 않는다 | 단추가 없는 기능 셋(9절 6번) | — | 뺌 |
 | (없음) | `service/__init__.py` · `schemas.py` | 내놓는 이름, 줄 모양 | 110 | 새로 |
 | `auth/freelancer_screens/completion.py`(58) | 옮기지 않는다 | 프리랜서가 볼 수 있는 화면 목록 조각. 권한 구역의 것이다. endpoint 이름이 그대로라 손댈 일이 없다 | — | 그대로 둠 |
 
@@ -127,7 +127,7 @@
 |---|---|---|
 | `static/js/cs/completion-*.js` 8개(1,538). 모두 300줄 아래다 | `frontend/completion/main.ts`(엔트리) + 8개 | 1,500 |
 | `foms-completion-desk.css`(926) · `-field`(671) · `-mobile`(57) | `frontend/completion/css/` 5개(500줄 아래로) | 1,600 |
-| `completion_dashboard_body.html`(131) · `completion_scripts.html`(9) · `completion_styles.html`(4) · `completion_dashboard.html`(3) · `_fragment.html`(1) · `tablet_completion_sheet.html`(125) | `templates/completion/` `page.html` · `fragment.html` · `body.html` · `sheet.html` | 270 |
+| `completion_dashboard_body.html`(131) · `completion_scripts.html`(9) · `completion_styles.html`(4) · `completion_dashboard.html`(3) · `_fragment.html`(1) | `templates/completion/` `page.html` · `fragment.html` · `body.html` | 150 |
 
 - 화면 글은 한 글자도 바꾸지 않는다. 옛 화면이 곧 시안이다(`same_styles.py` 가 글과 모양을 글자 그대로 비교한다).
 
@@ -166,12 +166,12 @@
 | `foms.web.auth`(`login_required` · `log_access` · `get_user_by_id`) | `foms/core/auth.py` 를 거친다(`foms.web` 은 걸린다) |
 | `foms.api.files.build_file_view_url` | `foms/core/files.py` 를 거친다(`foms.api` 는 걸린다) |
 | `datetime_kst` | `foms/core/clock.py` |
-| `common.erp_shell_http` · `ept_b7_profile` · `request_utils`(셸 조각 응답과 머리글) | `routes` 에서 옛 함수를 그대로 부른다. 화면 셸 구역이 옮겨질 때 끊는다 |
+| `common.erp_shell_http` · `ept_b7_profile` · `request_utils` · `partner_order_filter`(셸 조각 응답과 머리글, 발주사 거르기 값 읽기) | `routes` 에서 옛 함수를 그대로 부른다. 화면 셸 구역이 옮겨질 때 끊는다 |
 | AS · 시공 · 재제작 · 출고 · 검색 · 권한 · 파일 · 네이버 쪽 service 스무 개쯤(`as_cycle_status`, `as_board`, `remake_state`, `main_installers`, `erp_permissions`, `list_thumb`, `settle_enums`, `sales_commission.calc.COMPLETED_STAGES` 등) | `service` 에서 옛 함수를 그대로 부른다(쓰는 파일 맨 위의 import 한 줄). 그 구역이 옮겨질 때 그 줄만 바꾼다 |
 
 - 여러 회사 설계서의 "옛 코드를 하나도 부르지 않는다"는 바깥 회사에 구역을 열 때의 조건이다. 시범 구역은 아직 여기에 닿지 않는다. 사장님 말씀 "완전한 클린코드로 복제"와 어긋나 보일 수 있어 적어 둔다: 이번에 끊지 못하는 줄은 위 표가 전부이고, 주인 구역이 옮겨질 때 끊는다.
 
-### 4-4. `foms/core/` 에 처음 만든 것 — 얇은 파일 아홉 개(합쳐 300줄 남짓)
+### 4-4. `foms/core/` 에 처음 만든 것 — 얇은 파일 열 개(합쳐 300줄 남짓)
 
 미리 만들지 않는다는 M-0 을 따라, 이 두 구역이 실제로 쓰는 것만 만든다. 모두 옛 함수를 부르기만 하고, 본체는 주인 구역이 옮겨질 때 들어온다.
 
@@ -186,8 +186,9 @@
 | `jobs.py` | 대기열에 넣기(네이버 정산 동기화). 공제 알림은 영업 수수료 쪽이 직접 보낸다 | `foms.services.jobs` 직접 import 금지 |
 | `files.py` | 파일 보기 · 내려받기 주소 | `foms.api` 금지 |
 | `settings.py` | 저장된 설정 한 줄 읽기(네이버 동기화 상태) | `SystemSetting` 직접 읽기 금지 |
+| `answers.py` | 표준 대답 두 가지: `done(data)` · `refused(message, status)` | 새 API 가 모두 같은 모양(`success` · `data` · `error`)으로 답한다. 옛 응답 모양이 다른 주소는 옛 모양을 지킨다 |
 
-- 응답의 키 이름 `lahom` · `LAHOM`(`settlement_aggregation.py:95`, `settlement_products.py:241`)은 화면 JS 가 그대로 읽는다. 바꾸면 응답이 달라지므로 옛 이름을 두고 그 줄에 `# noqa: 규칙 — 까닭` 을 단다. 이름을 바꾸는 일은 옛 코드를 지운 뒤에 화면과 함께 한다.
+- 응답의 키 이름 `lahom` · `LAHOM`(`settlement_aggregation.py:95`, `settlement_products.py:241`)은 화면 JS 가 그대로 읽는다. 바꾸면 응답이 달라지므로 옛 이름을 두고 그 줄에 `# noqa: FOMS1 — 까닭` 을 단다(글자로 찾는 규칙의 예외는 규칙 이름이 `FOMS1` 이다). 이름을 바꾸는 일은 옛 코드를 지운 뒤에 화면과 함께 한다.
 - 업무 규칙(발주사 이름에 낱말이 들었거나 네이버 주문이면 그 브랜드)은 코드에 둔다. 여러 회사 설계서 8절이 업무 규칙을 설정으로 빼지 말라고 한다.
 
 ## 5. 옛 동작을 고정하는 준비물과 시험 (P-1b)
@@ -230,8 +231,8 @@
 ### 5-3. 주소 목록(장면)
 
 - 읽기: 주소 15개 가운데 읽기 11개를 계정마다, 기간 · 탭 · 거르기 값마다.
-- 저장: 공제 발행(되는 것 · 시공팀 403 · 없는 주문 404 · 단계 아님 400 · 버전 안 맞음 409) · 공제 취소(되는 것 · 사유 없음 400 · 없는 번호 404 · 이미 취소 409) · 현금영수증 발행(되는 것 · 403 · 404 · 400 · 409) · 동기화 넣기(넣음 · 이미 있음 · 대기열 없음 503 · 지난 기간 다시 받기).
-- 내려받기: 완료 내역 CSV(금액을 보는 계정과 못 보는 계정) · 네이버 정산 CSV(종류마다).
+- 저장: 공제 발행(되는 것 · 시공팀 403 · 없는 주문 404 · 단계 아님 400 · 버전 안 맞음 409) · 공제 취소(되는 것 · 사유 없음 400 · 없는 번호 404 · 이미 취소 409) · 동기화 넣기(넣음 · 이미 있음 · 대기열 없음 503 · 지난 기간 다시 받기).
+- 내려받기: 네이버 정산 CSV(종류마다). 완료 내역 CSV · 시트 조각 · 현금영수증 발행은 옮기지 않으므로 견주지 않는다(9절 6번).
 - 화면: 정산은 PC 에서 탭마다, 완료는 PC · 태블릿 · 폰에서 갈래(boss · sales · field)마다.
 
 고정이 됐다는 기준: 스위치 없이 자기 자신과 비교해 다른 것이 0 이고, `--must-run` 에 옛 파일을 넣었을 때 돌지 않은 줄이 "일부러 안 도는 줄"만 남는다.
@@ -319,7 +320,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-5 | 요약 · 분석 집계와 예상 매출, `GET /api/settlement/aggregates` | `service/summary.py`, `service/forecast.py`, `routes/summary.py` | [깨끗] 0, [시험] `test_settlement_aggregation.py` · `test_settlement_forecast.py` · `test_settlement_dashboard_api.py` 를 새 코드로, [비교] 다른 것 0 | c-4, c-2 | c-6 · c-7 · c-8 | fixer(opus) high |
 | P-1c-6 | 실무 탭 줄 목록, `GET /api/settlement/rows` | `service/rows.py`, `routes/summary.py` 에 덧붙임(c-5 뒤에) | [시험] `test_settlement_rows_api.py` 를 새 코드로, [비교] 다른 것 0 | c-4, c-5(같은 파일) | c-7 · c-8 | fixer(opus) high |
 | P-1c-7 | 제품별 집계, `GET /api/settlement/products` | `service/products.py`, `service/product_rules.py`, `routes/products.py`(파일이 겹치지 않게 따로 둔다) | [시험] `test_settlement_products*.py` 를 새 코드로, [비교] 다른 것 0 | c-4 | c-5 · c-6 · c-8 | fixer(sonnet) high |
-| P-1c-8 | 공제 발행 · 취소와 현금영수증 발행(저장 주소 셋) | `service/deductions.py`, `service/cash_receipt.py`, `routes/ledger.py` | [시험] `test_settlement_deductions.py` · `test_cash_receipt_issue_api.py` 를 새 코드로, [비교]를 `settlement_write.txt` 로 돌려 응답 · DB 의 모든 줄 · 대기열이 같음(주문 문서의 칸 차례까지) | c-1, c-2, b-4 | c-5 · c-6 · c-7 | fixer(opus) high |
+| P-1c-8 | 공제 발행 · 취소(저장 주소 둘). 현금영수증 발행은 옮기지 않는다(9절 6번). 발행 여부 읽기는 정산 화면이 쓰므로 c-4 에서 옮긴다 | `service/deductions.py`, `routes/ledger.py` | [시험] `test_settlement_deductions.py` 를 새 코드로, [비교]를 `settlement_write.txt` 로 돌려 응답 · DB 의 모든 줄 · 대기열이 같음(주문 문서의 칸 차례까지) | c-1, c-2, b-4 | c-5 · c-6 · c-7 | fixer(opus) high |
 | P-1c-9 | 네이버 정산 읽기 앞쪽: 표 읽기 · 요약 띠 · 탭 틀 | `queries/channel.py`, `service/channel/columns.py` · `strip.py` · `dashboard.py` | [깨끗] 0, [시험] `test_settlement_channel_strip.py` 를 새 코드로 | c-1, b-2 | c-4~c-8 | fixer(opus) high |
 | P-1c-10 | 네이버 정산 읽기 뒤쪽: 장부 · 맞춰 보기, `GET /api/settlement/channel` | `service/channel/ledger.py` · `recon.py`, `routes/channel.py` | [시험] `test_settlement_channel_api.py` 의 동작 부분을 새 코드로, [비교]를 `settlement_channel.txt` 로 다른 것 0 | c-9 | c-12 | fixer(opus) high |
 | P-1c-11 | 네이버 정산 CSV 내려받기(묶음 500줄 · 줄 끝 · 머리 글자 · 계좌 가리기 · 파일 이름 · 내려받은 기록) | `service/channel_export.py`, `queries/channel_export.py`, `routes/channel.py` 에 덧붙임(c-10 뒤에) | [시험] `test_settlement_channel_export_api.py` · `test_settlement_channel_export.py` 의 동작 부분, [비교]에서 내려받은 글이 바이트까지 같고 기록 줄이 같음 | c-9, c-10(같은 파일) | c-12 | fixer(opus) high |
@@ -343,7 +344,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 |---|---|---|---|---|---|---|
 | P-1c-20 | 완료 주문 읽기 · 검색 · 줄 만들기, `GET /api/orders/completion`(응답 형식은 옛 그대로) | `foms/areas/completion/queries.py`, `service/search.py` · `rows.py`, `routes/api.py`, `schemas.py` | [깨끗] 0, [시험] `test_completion_tab_feed.py` · `test_completion_search_api.py` 의 동작 부분 · `tests/postgres/test_completion_chosung_scan_pg.py` 를 새 코드로, [비교]를 PC · 폰으로 다른 것 0, SQL 횟수가 늘지 않음 | c-1, c-2, b-3, c-4(유효 공제 · 현금영수증 상태를 정산 `service` 에서 받는다) | 정산 쪽 모두 | fixer(opus) high |
 | P-1c-21 | AS 방문 · 여러 날 시공 · 재제작 · 갈래 정하기를 옮긴다(본문 그대로, import 와 설명글만) | `service/as_visits.py` · `work_days.py` · `remake_days.py` · `feed.py` | [깨끗] 0, [시험] `test_completion_as_visits.py` · `tests/postgres/test_completion_as_visits_pg.py` 를 새 코드로 | c-1 | 모두 | fixer(sonnet) medium |
-| P-1c-22 | 완료 화면 주소 셋(화면 · 시트 조각 · CSV)과 프리랜서 · 협력사 권한 | `routes/page.py`, `service/export.py`, `service/__init__.py`, `templates/completion/sheet.html` | [시험] `tests/security/test_freelancer_screen_completion.py` · `test_partner_completion.py` 를 새 코드로, [비교]에서 CSV 가 바이트까지 같고 금액을 못 보는 계정에는 금액 칸이 없음 | c-20, c-21 | c-23 | fixer(sonnet) high |
+| P-1c-22 | 완료 화면 주소와 프리랜서 · 협력사 권한. 시트 조각과 CSV 는 옮기지 않는다(9절 6번) | `routes/page.py`, `service/__init__.py` | [시험] `tests/security/test_freelancer_screen_completion.py` · `test_partner_completion.py` 를 새 코드로, [비교]에서 금액을 못 보는 계정에는 금액 칸이 없음 | c-20, c-21 | c-23 | fixer(sonnet) high |
 | P-1c-23 | 완료 화면의 템플릿과 CSS(boss · sales · field 갈래, 비용 청구 창) | `templates/completion/page.html` · `fragment.html` · `body.html`, `frontend/completion/css/` 5개 | [빌드], [깨끗] 0 | c-3 | 정산 화면 모두 | fixer(opus) high |
 | P-1c-24 | 완료 화면의 TS 9개(싣는 차례 cards → as-visit → day-rows → desk → viewer → settle → remake → feed 를 import 차례로 지킨다) | `frontend/completion/main.ts` + 8개 | [빌드], [화면]을 `--sizes pc,tablet,phone` 으로 갈래마다 다른 것 0 | c-23, c-22 | 정산 화면 모두 | 같은 일꾼 fixer(opus) high |
 
@@ -389,6 +390,9 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1b-6 | 12-24 | 표는 `docs/plans/areas/settlement-completion-tests.md`. P-1f 가 끝나면 그 문서도 지운다 |
 | P-1c-1 | 12-24 | `get_user_by_id` 는 두지 않았다. 부르던 두 곳(`foms/api/cs/dashboard.py:360 · 434`)은 `current_user()` 로 바꾼다. 제품 시리즈 이름(`settlement_product_rules.py` 의 `SERIES_RULES` 와 모델 이름 정규식)은 회사마다 다른 값이라 P-1c-7 에서 `foms/core/company.py` 의 `Company` 로 옮기고, '앞에서부터 첫 일치' 같은 규칙만 구역에 둔다. 큐 모듈을 못 불러와 503 을 주는 옛 갈래(`settlement_channel.py:316`)는 P-1c-12 에서 어떻게 지킬지 정한다 |
 | P-1c-3 | 12-24 | 아래 다섯 가지 |
+| P-1b-7(앞부분) | 12-24 | 시험은 `tests/support/settlement_paths.py` · `completion_paths.py` 의 표를 거쳐 옛 코드나 새 코드를 부른다. 옮긴 이름은 표의 새 자리를 채운다. 옮기는 중인 구역은 `FOMS_NEW_AREAS=<구역> FOMS_NEW_AREAS_PARTIAL=1` 로 돌리고(빈 자리는 옛 코드를 쓴다), 다 옮긴 구역은 `FOMS_NEW_AREAS_PARTIAL` 없이 돌려 빠뜨린 자리를 찾는다. 준비물이 지나가지 않는 갈래의 시험은 b-3 · b-4 뒤에 쓴다 |
+| P-1c-2 | 12-24 | 구역을 앱에 다는 곳은 `foms/platform/new_areas.py` 한 곳이다. route 파일마다 `NEW_VIEWS = {옛 endpoint: 새 view}` 를 두고 `routes/__init__.py` 에서 모은다. 표준 대답은 `foms/core/answers.py` 를 쓴다 |
+| P-1c-14 | 12-24 | 템플릿과 CSS 는 만들었지만 c-15 와 함께 합친다. 클래스 59개를 옛 `dashboard.js` 가 붙이고 있어, 스크립트까지 옮겨야 '쓰는 화면이 없는 클래스' 검사를 통과한다. 완료 화면(c-23 · c-24)도 같다. 새 view 는 템플릿에 `company`(`brand_label` · `other_label`)를 넘겨야 한다 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
 
@@ -418,9 +422,9 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 
 ### 먼저 해 볼 작은 시험 셋
 
-1. 스위치: 가장 작은 읽기 주소 하나를 새 view 로 이어, 권한 · 머리글 · 요청 앞뒤에 도는 것들이 그대로인지 본다(P-1c-2).
+1. 스위치: 가장 작은 읽기 주소 하나를 새 view 로 이어, 권한 · 머리글 · 요청 앞뒤에 도는 것들이 그대로인지 본다(P-1c-2). **됐다(2026-12-24).**
 2. CSS 를 Vite 로 내는 길과 스크립트가 탭 조각에서 다시 도는지(P-1c-3). **됐다(2026-12-24).** 다만 `type="module"` 은 같은 주소를 한 번만 돌려서, 화면 스크립트는 한 파일로 묶어(iife) `defer` 로 싣는다. 자세한 것은 6-7.
-3. 옛 시험을 새 코드로 돌리는 장치가 시험 두세 개에서 되는지(P-1b-7 의 첫 일).
+3. 옛 시험을 새 코드로 돌리는 장치가 시험 두세 개에서 되는지(P-1b-7 의 첫 일). **첫 주소에서 됐다(2026-12-24).** 넓게는 c-4 · c-9 에서 다시 본다.
 
 셋 가운데 하나라도 안 되면 그 뒤 작업을 시작하지 않고 계획부터 고친다.
 
@@ -434,7 +438,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 4. 현금영수증 발행과 완료 API 가 모든 오류를 넓게 잡아 500 으로 돌린다. `clean_area.py` 의 넓은 except 금지(BLE001)에 걸리므로, 잡는 범위는 그대로 두고 그 줄에 까닭을 적은 예외를 단다.
 5. `can_view_channel_settlement` 가 `is_accounting_or_admin` 과 같은 함수다. 하나로 둔다(동작은 같다).
 6. 아래 계층이 위 계층을 부른다(`settlement_aggregation` → `foms.web.cs.completion_dashboard`, `foms/api/cs/settlement.py` → `foms.web.cs.settlement_dashboard`, 함수 안 import 둘). 새 구조에서 저절로 풀린다(동작은 같다).
-7. 화면에서 누를 길이 없는 주소가 셋이다(1절).
+7. 정산 화면의 '현금영수증 발행 대기 N건'과 '요청 · 미발행' 표시는 발행함을 누를 단추가 없어 줄지 않는다. 표시는 옛 그대로 옮기고, 이 칸을 둘지는 나중에 따로 정한다.
 
 ## 9. 정한 것
 
@@ -443,6 +447,8 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 3. 응답의 키 이름 `lahom` · `LAHOM` 은 옛 그대로 둔다.
 4. 스테이징에서 네이버 동기화 단추는 누르지 않는다.
 5. 비교 도구는 서버를 둘 띄우므로 이 PC 에서 한 번에 하나만 돌린다.
+6. 완료 화면에 단추가 없어 아무도 쓸 수 없는 기능 셋은 새 코드에서 뺀다(2026-12-24 답). ① 완료 내역 CSV 내려받기 ② 완료된 주문의 정산 내용을 옆에 펼쳐 보는 창 ③ '현금영수증 발행함' 표시. 이미 저장된 발행 기록을 읽어 정산 화면에 보여 주는 것은 그대로 옮긴다.
+7. 정산 마감은 다음 달 10일쯤이다(2026-12-24 답). 전 직원이 새 정산 화면을 쓰는 날은 마감 바로 뒤로 잡고, 새 화면으로 마감을 한 번 치러 숫자를 확인한 다음에 옛 코드를 지운다. 빠르면 1월 마감 뒤에 바꾸고 2월 마감 뒤에 지운다.
 
 알아 둘 것 두 가지.
 
@@ -451,6 +457,4 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 
 ## 10. 사장님께 여쭐 것
 
-1. 완료 내역 CSV 내려받기 · 정산 시트 · 현금영수증 발행은 옛 태블릿 화면에서만 쓰던 기능이고, 지금은 어느 화면에도 단추가 없다. 새 코드에 옮길지, 이번에 없앨지.
-2. 정산을 달마다 며칠에 마감하는지. 마감 바로 뒤에 새 화면으로 바꾸고, 다음 마감을 한 번 넘긴 뒤에 옛 코드를 지운다.
-3. 관리자만 먼저 새 화면을 보는 며칠 동안, 관리자 계정으로 정산 화면을 실제로 써 볼 사람이 있는지. 그동안 회계팀은 옛 화면을 본다.
+1. 관리자만 먼저 새 화면을 보는 며칠 동안, 관리자 계정으로 정산 화면을 실제로 써 볼 사람이 있는지. 그동안 회계팀은 옛 화면을 본다.
