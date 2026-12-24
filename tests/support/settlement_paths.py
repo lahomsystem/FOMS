@@ -164,6 +164,14 @@ _PATCHES = {
                                   "foms.areas.settlement.service.sync:enqueue_naver_settle_sync"),
 }
 
+_OLD_PRODUCTS_JS = (
+    "js/settlement/products-core.js",
+    "js/settlement/products-cards.js",
+    "js/settlement/products-charts.js",
+    "js/settlement/products-quality.js",
+    "js/settlement/products.js",
+)
+
 _FILES = {
     # templates 아래 경로
     "PAGE_TEMPLATE": ("cs/settlement_dashboard.html", ""),
@@ -181,16 +189,9 @@ _FILES = {
     "OPERATIONS_CSS": ("css/settlement/settlement-operations.css", ""),
     "OPERATIONS_JS": ("js/settlement/operations.js", ""),
     "PRODUCTS_CSS": ("css/settlement/settlement-products.css", ""),
-    "PRODUCTS_JS": (
-        (
-            "js/settlement/products-core.js",
-            "js/settlement/products-cards.js",
-            "js/settlement/products-charts.js",
-            "js/settlement/products-quality.js",
-            "js/settlement/products.js",
-        ),
-        (),
-    ),
+    "PRODUCTS_JS": (_OLD_PRODUCTS_JS, ()),
+    # 제품별 탭을 움직이려고 화면이 싣는 스크립트. 새 화면은 탭을 모두 한 파일로 묶는다.
+    "PRODUCTS_PAGE_SCRIPTS": (_OLD_PRODUCTS_JS, ("dist/settlement.js",)),
 }
 
 _TABLE = AreaPaths("settlement", _CODE, _PATCHES, _FILES)
