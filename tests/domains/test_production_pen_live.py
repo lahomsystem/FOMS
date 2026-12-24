@@ -15,7 +15,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -114,20 +113,10 @@ def test_진단_띠_한_줄_지연_숫자() -> None:
     assert line.endswith(" · 저지연 캔버스 안 씀(검은 화면이라 끔) · 예측 점 없음 · rawupdate 없음")
 
 
-def test_원문_계약() -> None:
-    live = (JS / "foms-production-pen-live.js").read_text(encoding="utf-8")
-    ink = (JS / "foms-production-pen-ink.js").read_text(encoding="utf-8")
-    assert len(live.splitlines()) < 300 and "innerHTML" not in live and "=>" not in live and not re.search(r"(?<![\w.])(const|let)\s", live)
-    assert "desynchronized: true" not in live and "getContext('2d')" in live  # 저지연 캔버스 = 공장 태블릿에서 닿는 동안 검은 화면(11-29) — 다시 넣으면 실패
-    assert "getPredictedEvents" in live and "window.FomsPenStat = { line: line }" in live
-    assert ".points.push" not in live and "s.objs.push" not in live  # 값은 pen-ink 만 고친다 — 그리기 몫은 읽기만
-    assert "getPredictedEvents" not in ink and "pairs(a.obj.points)" not in ink  # 사건마다 선 전체를 글로 다시 짓지 않는다
-    assert "s.hist.push(snap())" in ink and "var a = s.objs.slice();" in ink and "JSON.stringify(s.objs)); if (s.hist" not in ink
-    assert "'polyline'" not in ink and "JSON.stringify(s.objs) !==" not in ink  # 선은 path(중점 곡선) · dirty 는 바뀜 번호
-    pen = (JS / "foms-production-pen.js").read_text(encoding="utf-8")
-    assert "function put(el, k, val) { if (el && el[k] !== val) { el[k] = val; } }" in pen and ".textContent = " not in pen.split("function sync()", 1)[1].split("function load(", 1)[0]  # 단추 글 · 속성은 값이 달라질 때만
-    css = (ROOT / "static/css/contexts/production/pen-record.css").read_text(encoding="utf-8")
-    assert ".pp-vimg { -webkit-tap-highlight-color: transparent; }" in css  # 펜을 댈 때마다 그림 칸(button)이 번쩍이지 않게
+def test_캔버스는_모두_보통_캔버스로_연다() -> None:
+    """저지연 캔버스(desynchronized)는 공장 태블릿에서 펜이 닿는 동안 화면을 검게 만든다(11-29). 쓰는 캔버스 · 예측 꼬리 캔버스 · 저장 PNG 셋 다 본다."""
+    pen, png = _run(FILES, [{"do": "stroke", "tool": "pen", "pred": [[3, 1]], "path": [[100, 100], [140, 100], [180, 100]]}, {"do": "png"}])
+    assert (pen["opened"], png["opened"]) == ([["2d", None], ["2d", None]], [["2d", None]])
 
 
 def _circle(n: int = 60, cx: float = 700, cy: float = 500, r: float = 200) -> list[list[float]]:

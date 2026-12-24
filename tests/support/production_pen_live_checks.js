@@ -4,7 +4,8 @@
 // step: {do:'stroke', tool, color, width, path:[[x,y]…], co(사건 하나에 묶을 점 수), pred:[[x,y]…](사건마다 예측 점)} · {do:'undo'|'redo'|'png'|'reopen'} ·
 // {do:'text', x, y, value} · {do:'fill', n}(짧은 선 n 개). 쓰는 층 rect = viewBox × scale(argv 의 scale — 없으면 1, 2 = 두 배 확대)라 scale 1 이면 x · y 가 곧 기록 좌표다.
 // 결과 stdout JSON {out:[{objs, svg, undo, redo, dirty, png, writes:{down, move, up}, json:{down, dirty}, live, calls(쓰는 캔버스에 부른 이름별 수),
-//   trail(step.trace 일 때 — 쓰는 캔버스 moveTo · lineTo · quadraticCurveTo 차례), limit, canvases, stat}…]}.
+//   trail(step.trace 일 때 — 쓰는 캔버스 moveTo · lineTo · quadraticCurveTo 차례), limit, canvases, stat,
+//   opened(앞 걸음 뒤로 getContext 를 부른 값 [꼴, 설정 | null]… — 첫 걸음에는 판을 열 때 부른 것도 든다)}…]}.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +18,7 @@ const want = JSON.parse(process.argv[2]);
 const D = fakeDom();
 const count = { phase: '', svg: { down: 0, move: 0, up: 0 }, json: { down: 0 }, live: 0, limit: 0 };
 const svgNodes = new Set();
+const opened = [];
 function track(n) { // SVG 마디 쓰기 수 — 어느 걸음(down · move · up) 안에서 고쳤는지
   svgNodes.add(n);
   const set = n.setAttribute.bind(n);
@@ -30,7 +32,7 @@ function canvas() {
   const c = D.makeEl('canvas');
   const ops = [];
   const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => { ops.push([k].concat(a)); return undefined; }), set: (t, k, v) => { t[k] = v; ops.push(['=' + String(k), v]); return true; } });
-  c.getContext = () => g;
+  c.getContext = (kind, options) => { opened.push([kind, options || null]); return g; };
   c.ops = ops;
   c.toBlob = (cb) => cb({ ops: crypto.createHash('sha256').update(JSON.stringify(ops)).digest('hex').slice(0, 16), n: ops.length, w: c.width, h: c.height,
     q: ops.filter((o) => o[0] === 'quadraticCurveTo').length, l: ops.filter((o) => o[0] === 'lineTo').length });
@@ -149,7 +151,7 @@ const flush = () => new Promise((ok) => setImmediate(ok));
     count.phase = '';
     out.push({ do: s.do, objs: ink.objects(), base: ink.base(), svg: svgShape(), undo: ink.canUndo(), redo: ink.canRedo(), dirty, png,
       writes: count.svg, json: count.json, live: liveOps() - ops0, calls, trail: s.trace ? drawn.filter((o) => /^(moveTo|lineTo|quadraticCurveTo|stroke|clearRect|drawImage)$/.test(o[0])).map((o) => o.map((v) => (typeof v === 'object' ? 'el' : v))) : null,
-      limit: count.limit, canvases: stage.querySelectorAll('canvas').length,
+      limit: count.limit, canvases: stage.querySelectorAll('canvas').length, opened: opened.splice(0),
       stat: ctx.FomsPenStat ? ctx.FomsPenStat.line() : null });
   }
   process.stdout.write(realJSON.stringify({ out }));

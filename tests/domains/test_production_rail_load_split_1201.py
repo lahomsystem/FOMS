@@ -13,7 +13,6 @@ from __future__ import annotations
 import datetime
 import re
 from itertools import count
-from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
@@ -22,9 +21,9 @@ from foms.services.datetime_kst import get_today_kst
 from models import User
 from tests.support.query_count import count_queries as _count
 from tests.support.order_test_helpers import make_rail_order as _order
+from tests.support.production_css import px, scales, value
 from tests.support.production_open_home import HOME
 
-ROOT = Path(__file__).resolve().parents[2]
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 LOAD = '<small class="fph-sd__ld">상차&nbsp;{}</small>'
 _seq = count(1)
@@ -117,12 +116,17 @@ def test_PC_띠도_같은_숫자와_머리_글(client) -> None:
 
 
 def test_상차_작은_글은_한_줄_아래_줄_키는_날짜_칸_안에서() -> None:
-    """'상차 N'은 숫자 아래 한 줄(블록) — 두 줄 칸의 줄 키를 날짜 칸(.fph-sd__d 1.15)과 같게, 칸 글자 크기를 큰 숫자와 같게 해
-    두 줄 합이 늘 날짜 칸보다 낮다(글자 150% 에서 첫 줄이 0.3px 높아져 줄이 커졌던 것 — 12-01 실화면)."""
-    css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
-    assert ".fph-sd__n:has(> .fph-sd__ld) { font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.15; }" in css
-    assert ".fph-sd__n b { font-size: calc(15px * var(--foms-fs, 1));" in css  # 큰 숫자와 같은 크기
-    assert ".fph-sd__ld { display: block; white-space: normal; word-break: keep-all; }" in css  # 시공 · 취소가 붙으면 ' · ' 에서만 꺾임
+    """'상차 N'은 숫자 아래 한 줄(블록) — 숫자 칸 두 줄(큰 숫자 + 상차)이 날짜 칸 두 줄(날짜 + 요일)보다 높지 않아 줄 키가 안 커진다
+    (글자 150% 에서 첫 줄이 0.3px 높아져 줄이 커졌던 것 — 12-01 실화면)."""
+    home, box = "home.css", ".fph-sd__n:has(> .fph-sd__ld)"
+    assert value(home, ".fph-sd__ld", "display") == "block" and value(home, ".fph-sd__ld", "white-space") == "normal"
+    assert value(home, ".fph-sd__ld", "word-break") == "keep-all"  # 시공 · 취소가 붙으면 ' · ' 에서만 꺾임
+    size = {sel: value(home, sel, "font-size") for sel in (box, ".fph-sd__n b", ".fph-sd__n small", ".fph-sd__d b", ".fph-sd__d small")}
+    assert all(map(scales, size.values())), size
+    assert size[box] == size[".fph-sd__n b"]  # 칸 글자가 큰 숫자보다 크면 그 줄만 높아진다
+    line = {sel: float(value(home, sel, "line-height")) for sel in (box, ".fph-sd__d")}
+    count = line[box] * (px(size[".fph-sd__n b"]) + px(size[".fph-sd__n small"]))
+    assert count <= line[".fph-sd__d"] * (px(size[".fph-sd__d b"]) + px(size[".fph-sd__d small"])), (count, size, line)
 
 
 

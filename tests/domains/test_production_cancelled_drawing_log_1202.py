@@ -16,15 +16,12 @@ from __future__ import annotations
 import html as htmllib
 import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
-
-import pytest
 
 from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  _cohort = 준비물(새 흐름 셸)
     SHEET, TABLET, UIDS, _cancel, _cohort, _get, _login, _order, _user,
 )
+from tests.support.production_record_log import log_lines
 from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,33 +51,6 @@ def test_취소된_도면_key는_품목_취소로_빠진_장만() -> None:
 # --------------------------------------------------------------------------- #
 # 바뀐 기록 머리 글(renderLog)
 # --------------------------------------------------------------------------- #
-NODE_LOG = r"""
-const fs = require('fs');
-function el(tag) { return { tag, kids: [], textContent: '', setAttribute() {}, appendChild(c) { this.kids.push(c); } }; }
-global.window = {};
-global.document = { addEventListener() {}, createElement: el, createTextNode: (t) => ({ text: t }), querySelector: () => null };
-eval(fs.readFileSync(process.argv[2], 'utf8'));
-const items = JSON.parse(process.argv[3]);
-const args = JSON.parse(process.argv[4]);
-const list = el('ul');
-window.FomsSheetParts.renderLog.apply(null, [list, items].concat(args));
-const out = list.kids.map((li) => li.kids.map((k) => (k.text != null ? k.text : k.textContent)).join(''));
-process.stdout.write(JSON.stringify(out));
-"""
-
-
-def _render(tmp_path: Path, items: list[dict], args: list) -> list[str]:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node 없음")
-    script = tmp_path / "log.js"
-    script.write_text(NODE_LOG, encoding="utf-8")
-    proc = subprocess.run([node, str(script), str(SHEET_PARTS), json.dumps(items, ensure_ascii=False), json.dumps(args)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60)
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
-
-
 AT = "2026-12-02T01:%02d:00+00:00"
 ITEMS = [
     {"part": "cut", "drawing_key": "o/s2.png", "kind": "take", "by_name": "김재단가짜", "at": AT % 0},
@@ -91,18 +61,18 @@ ITEMS = [
 ]
 
 
-def test_바뀐_기록_머리_취소된_도면과_옛_도면을_가른다(tmp_path) -> None:
-    lines = _render(tmp_path, ITEMS, [["o/s0.png", "o/s1-v2.png"], ["o/s2.png"]])
+def test_바뀐_기록_머리_취소된_도면과_옛_도면을_가른다() -> None:
+    lines = log_lines(ITEMS, ["o/s0.png", "o/s1-v2.png"], ["o/s2.png"])
     assert f"{label('cut')} 취소된 도면: 김재단가짜 시작 12/2 10:00 → 김재단가짜 작업 멈춤 10:09" in lines  # 옛: "재단 옛 도면: 김재단가짜 시작 …"
     assert f"{label('cut')} 옛 도면: 박재단가짜 시작 12/2 10:01 → 박재단가짜 작업 멈춤 10:05" in lines  # 대조군 — 도면이 바뀐 진짜 옛 도면
     assert f"{label('cut')} 도면 2/2: 박재단가짜 시작 12/2 10:05" in lines
     assert len(lines) == 3
 
 
-def test_대조군_취소_목록을_안_넘기면_지금처럼_옛_도면(tmp_path) -> None:
+def test_대조군_취소_목록을_안_넘기면_지금처럼_옛_도면() -> None:
     """자료가 없는 화면(옛 캐시 · 취소 없는 주문)은 지금 글 그대로 — 넷째 값이 없거나 빈 목록이면 "옛 도면"."""
     for args in ([["o/s0.png", "o/s1-v2.png"]], [["o/s0.png", "o/s1-v2.png"], []]):
-        lines = _render(tmp_path, ITEMS, args)
+        lines = log_lines(ITEMS, *args)
         assert sum(1 for x in lines if x.startswith(f"{label('cut')} 옛 도면: ")) == 2 and not [x for x in lines if "취소된 도면" in x]
 
 

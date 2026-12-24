@@ -7,18 +7,26 @@
 
 대조군: 같은 장 날짜 판 카드(다시 시작 아님)는 바뀐 것 이름 그대로 · 도면만 바뀐 다시 시작 카드는 표 없음
 (``test_production_restart_card_no_tag_1202``). 이름은 모두 지어낸 값이다.
+표가 카드의 어느 줄에 어떤 차례로 서는지도 여기서 본다(맨 아래 시험).
 """
 from __future__ import annotations
 
 import datetime
+import re
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.production.part_constants import PART_CUT
 from models import OrderEvent
 from tests.domains.test_production_restart_card_1201 import HOME, MINE, RESTART, _html, cohort  # noqa: F401
 from tests.domains.test_production_restart_card_no_tag_1202 import _card, _seed, _tag
 from tests.support import production_words_factory as factory_words
 from tests.support.drawing_fix_transfer_seed import quiet, team  # noqa: F401  quiet · team = 준비물
+from tests.support.production_factory_seed import mixed_order
+from tests.support.production_find import card_of
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
+from tests.support.production_part_claim_seed import patch_sd
 
 
 def _date_moved(oid: int) -> None:
@@ -54,3 +62,36 @@ def test_control_drawing_only_restart_card_still_has_no_tag(client, cohort, quie
     oh, oid, new = _seed(client, team)
     card = _card(_html(client, oh, MINE), new)
     assert RESTART in card and _tag(card) == []
+
+
+def _day_tags(html, order, sheet):
+    """이 카드 시공일 줄에 선 표 글을 나온 차례대로. 표가 다른 줄에도 있으면 실패한다."""
+    card = card_of(html, order, sheet)
+    (line,) = re.findall(r'<div class="pp-duerow">(.*?)</div>', card, re.S)
+    tags = re.findall(r'<em class="pp-chg">([^<]*)</em>', line)
+    assert card.count("pp-chg") == len(tags), "표가 시공일 줄 밖에도 있습니다"
+    return tags
+
+
+def test_change_tags_sit_on_the_install_day_line(client, cohort):
+    """바뀜 표는 시공일 줄에 한 번만 선다. 이름 줄에 두면 긴 표가 손님 이름을 한 글자로 밀어냈다(실화면 2026-11-26).
+
+    수정 제작이면 그 자리에 "수정 제작"이 서고, 품목 취소 표는 바뀜 표 뒤에 선다. 남의 공장 카드에는 바뀜 표만 선다.
+    막힌 칸이 같은 말을 할 때 표를 빼는 것은 test_production_part_card_one_revising_1202 가 본다.
+    """
+    cancelled = {"at": "2026-12-01T01:00:00", "by_user_id": None, "reason": "customer_change", "note": None, "source": "after_confirm"}
+    vanity = {"items": [{"uid": "u1", "product_name": "붙박이장"}, {"uid": "u2", "product_name": "화장대", "cancel": cancelled}]}
+    same, moved, remade = (mixed_order(2, f2=(1,), extra=extra) for extra in (None, vanity, None))  # 둘째 도면은 2공장
+    patch_sd(remade.id, rework={"active": True, "count": 1, "reason": "치수", "keys": list(remade.keys)})
+    now, today = now_utc_naive(), get_today_kst()
+    tomorrow, later = ((today + datetime.timedelta(days=n)).isoformat() for n in (1, 2))
+    for order in (moved, remade):  # 한 시간 전에 생산에 들어왔고, 방금 시공일이 하루 밀렸다
+        for kind, at, was, to in (("STAGE_CHANGED", now - datetime.timedelta(hours=1), "CONFIRM", "PRODUCTION"),
+                                  ("CONSTRUCTION_DATE_CHANGED", now, tomorrow, later)):
+            db_session.add(OrderEvent(order_id=order.id, event_type=kind, created_at=at, payload={"from": was, "to": to}))
+    db_session.commit()
+    html = open_home(client, worker(PART_CUT), day="none")
+    assert [_day_tags(html, order, 0) for order in (same, moved, remade)] == [
+        [], [factory_words.INSTALL_DAY_CHANGED, "화장대 취소"], ["수정 제작"]]
+    assert [_day_tags(html, order, 1) for order in (same, moved, remade)] == [
+        [], [factory_words.INSTALL_DAY_CHANGED], [factory_words.INSTALL_DAY_CHANGED]]

@@ -10,15 +10,20 @@
 * 진단 띠(?pendebug=1): 쓰기 화면에서만 사건 줄 · 세는 수. 같은 주소에서만 획 요약을 펜 진단 로그(POST /api/production/pen-log)로 보낸다
   (12-10 사장님 "서버에서 실시간 확인" — pen-touch.js 는 모으기만, 보내기는 pen.js). 주소에 없으면 요청 0 — 단 2026-12-10 ~ 12-24(KST)
   동안은 주소 없이도 로그만 보낸다(사장님 "주소쓰기 너무 힘들어 그냥 니가 주소에 박아 줘"; 띠는 여전히 주소에서만, 날짜 지나면 저절로 꺼짐).
+* 펜이 닿을 때 다시 쓰는 것(사장님 11-29 "펜으로 쓸때 딜레이가 있다"): 값이 같은 단추는 그대로 두고 그림 칸은 번쩍이지 않는다.
+  선을 그리는 몫은 test_production_pen_live.py.
 도우미(_page · _run)는 test_production_pen_record_screen 것을 쓴다. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
 
 import re
 
-from tests.domains.test_production_pen_record_screen import JS, _page, _run, cohort  # noqa: F401 — cohort 는 fixture
+from tests.domains.test_production_pen_record_screen import JS, LINE_A, LINE_B, ROOT, _page, _run, cohort  # noqa: F401 — cohort 는 fixture
+from tests.support.node_check_runners import run_node_check
+from tests.support.production_css import value
 
 OPEN = [{"do": "open", "no": 2}, {"do": "write"}]
+BAR_CHECK = ROOT / "tests/support/production_pen_bar_write_node_checks.js"
 
 
 def _p(t, x, y, b=1, p=0.5, k="pen", pid=7):
@@ -256,3 +261,13 @@ def test_쓰는_화면_두_손가락은_넓게_닿아도_키우고_한_손가락
     _w0, pinched, _w, dragged = out[2:]
     assert pinched["zoom"]["scale"] == 2
     assert dragged["zoom"] == pinched["zoom"]
+
+
+def test_펜을_댈_때마다_값이_같은_단추는_다시_쓰지_않고_그림_칸은_번쩍이지_않는다(client, cohort, monkeypatch, tmp_path) -> None:
+    """같은 값을 다시 써도 태블릿은 화면을 다시 그려 펜이 늦어진다 — 둘째 획부터는 쓰는 줄 단추가 달라질 것이 없다."""
+    page = _page(client, monkeypatch, tmp_path)
+    out = run_node_check(BAR_CHECK, page, OPEN + [{"do": "pointer", "path": LINE_A}, {"do": "pointer", "path": LINE_B}])
+    assert len(out[-1]["objs"]) == 2
+    _, first, second = "|".join(out[-1]["bar_writes"]).split("down")
+    assert "save disabled" in first and second.strip("|") == "", (first, second)  # 첫 획은 [저장]을 풀고, 둘째 획은 아무것도 안 쓴다
+    assert value("pen-record.css", ".pp-vimg", "-webkit-tap-highlight-color") == "transparent"  # 안드로이드 크롬 누름 빛

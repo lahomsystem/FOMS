@@ -15,8 +15,9 @@ import re
 from itertools import combinations
 from pathlib import Path
 
-from tests.support.asset_urls import asset_url_call
+from tests.support.asset_urls import asset_calls
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.production_css import px, scales, value
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS_DIR = ROOT / "static/css/contexts/production"
@@ -218,19 +219,25 @@ def test_상태_글_대비_4_5_이상_무채색_바탕_없음() -> None:
 
 
 def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
-    pc, home = _css("pc.css"), _css("home.css")
-    want = {".fph-strip__h small": 14, ".fph-sd__n small": 14, ".fph-sf small": 14, ".fph-sd__d small": 14}  # 날 줄 요일 · D-n 13 → 14(UI 평가 D5, 날짜 칸 94px)
-    for sel, px in want.items():
-        # PC 응답에서만 싣는 pc.css 의 .is-pc 덩이 — 같은 글이 태블릿(home.css)에서는 12px 그대로
-        m = re.search(r"((?:\.foms-prod-home\.is-pc [^{,]+,\s*)*\.foms-prod-home\.is-pc [^{,]+)\{([^}]*)\}",
-                      pc[pc.index(".foms-prod-home.is-pc " + sel):])
-        assert m and f"calc({px}px * var(--foms-fs, 1))" in m.group(2), sel
-        assert re.search(re.escape(sel) + r" \{[^}]*font-size: calc\(12px \* var\(--foms-fs, 1\)\)", home), sel
-    # 칸 폭 · 줄 키는 그대로 — 띠 날 줄 격자(88 · 62px × 배율)와 줄 키 48px
-    assert "grid-template-columns: calc(88px * var(--foms-fs, 1)) minmax(0, 1fr) calc(62px * var(--foms-fs, 1));" in home
-    assert "min-height: 48px;" in re.search(r"\n\.fph-sd \{([^}]*)\}", home).group(1)
-    styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
-    for name in ("home.css", "parts.css", "pc.css"):
-        assert asset_url_call(f"css/contexts/production/{name}") in styles, name
-    assert asset_url_call("css/contexts/production/sheet.css") in sheet and asset_url_call("css/contexts/production/pc.css") in sheet
+    """PC 날짜 띠의 작은 글은 13px 아래로 줄이지 않고 태블릿보다 크다. 태블릿 규칙(home.css)은 그대로 두고 PC 응답에서만 싣는 pc.css 가 키운다."""
+    for sel in (".fph-strip__h small", ".fph-sd__n small", ".fph-sf small", ".fph-sd__d small"):
+        pc, tablet = value("pc.css", f".foms-prod-home.is-pc {sel}", "font-size"), value("home.css", sel, "font-size")
+        assert scales(pc) and scales(tablet), sel
+        assert px(pc) >= 13 and px(pc) > px(tablet), (sel, pc, tablet)
+    # 날 줄 — 날짜 · 막대 · 숫자 세 칸. 옆 칸은 글자 크기를 따라가고 막대가 남는 폭을 받는다.
+    # '내 공정' 띠 → 날짜 탭 띠 → PC 띠 차례로 글이 길고 커지니 옆 칸도 앞의 띠보다 좁지 않다
+    side = []
+    for name, sel, wide in (
+        ("home.css", ".fph-sd", ""),
+        ("home.css", "[data-foms-home-date] .fph-sd", "@media (min-width: 992px)"),
+        ("pc.css", ".foms-prod-home.is-pc .fph-sd", "@media (min-width: 992px)"),
+    ):
+        cols = re.fullmatch(r"(calc\(.+?\)\)) minmax\(0, 1fr\) (calc\(.+?\)\))", value(name, sel, "grid-template-columns", within=wide) or "")
+        assert cols and all(map(scales, cols.groups())), (name, sel)
+        side.append([px(col) for col in cols.groups()])
+    assert all(wider >= narrow for before, after in zip(side, side[1:]) for narrow, wider in zip(before, after)), side
+    assert px(value("home.css", ".fph-sd", "min-height")) >= 44  # 손으로 누르는 칸
+    # PC 첫 화면과 작업 시트가 저마다 필요한 꾸밈 파일을 모두 부른다
+    for page, names in (("partials/home_styles.html", ("home", "parts", "pc")), ("sheet.html", ("sheet", "pc"))):
+        called = asset_calls((ROOT / "templates/production" / page).read_text(encoding="utf-8"))
+        assert {f"css/contexts/production/{name}.css" for name in names} <= set(called), page

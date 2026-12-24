@@ -5,6 +5,12 @@
 """
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
 
 from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.steps import production_steps_missing
@@ -17,9 +23,15 @@ from tests.domains.test_production_complete_requires_inspect import (
     _read,
     _user,
 )
+from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_roles import LAST_WORK, label
 from tests.support.production_steps_seed import inspected_steps
 from tests.support.production_steps_read import steps_read
+
+REFUSAL_CHECK = Path(__file__).resolve().parents[2] / "tests/support/production_complete_refusal_node_checks.js"
+SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
+OFFLINE = "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."
 
 
 # --------------------------------------------------------------------------- #
@@ -31,19 +43,42 @@ def test_모든_제작_완료_단추는_같은_완료_API_로_간다() -> None:
     assert '"/production/complete"' in _read("static/js/foms/tablet-domain-sheets.js")
 
 
-def test_거절_글이_엉뚱한_연결_끊김_글로_덮이지_않는다() -> None:
-    """409 는 서버 글을 그대로 보인다 — '연결이 끊겼어요' 는 진짜 연결 실패(catch · network)에서만."""
-    sheets = _read("static/js/foms/tablet-domain-sheets.js")
-    i = sheets.index("function submitTransition(")
-    body = sheets[i:sheets.index("function productionStart(", i)]
-    assert 'window.alert(PT(failed.message || failed.error || "처리하지 못했어요"));' in body
-    assert body.index("연결이 끊겼어요") > body.index(".catch(function (err)")
-    # 공용 쓰기 래퍼는 서버 글을 먼저 쓴다(409 기본 글 '충돌' 은 서버 글이 없을 때만)
-    write = _read("static/js/foms/foms-write.js")
-    assert "extractServerMessage(data) || STATUS_MESSAGES[res.status]" in write
-    # 관리자는 사유를 적고 한 번 더 보낼 수 있다(재시도 목록에 같은 글자)
-    retry = _read("static/js/foms/foms-admin-override.js").split("var RETRYABLE_CODES")[1].split("]")[0]
-    assert "'STEPS_INCOMPLETE'" in retry
+def _complete_presses(client, tmp_path, cases: list[dict], write: list) -> dict:
+    """작업 시트의 [제작 완료]를 경우마다 새로 눌러 본다 — 서버 답은 경우가 정한 것."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node 없음")
+    _login(client, _user(part=None, lead=True))  # 반장
+    oid = _order(production={"steps": inspected_steps()})
+    set_cookies(client, TABLET)
+    path = tmp_path / "sheet.html"
+    path.write_text(client.get(f"{SHEET}/{oid}").get_data(as_text=True), encoding="utf-8")
+    want = json.dumps({"order_id": oid, "cases": cases, "write": write}, ensure_ascii=False)
+    proc = subprocess.run([node, str(REFUSAL_CHECK), str(path), want], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_거절_글이_엉뚱한_연결_끊김_글로_덮이지_않는다(client, tmp_path) -> None:
+    """409 는 서버 글을 그대로 보인다 — '연결이 끊겼어요' 는 진짜 연결 실패에서만. 관리자는 사유를 적고 한 번 더 보낸다."""
+    sheet = ["static/js/foms/foms-reason-sheet.js", "static/js/foms/foms-admin-override.js", SHEETS_JS]
+    refused = [409, {"success": False, "code": "STEPS_INCOMPLETE", "message": "검수까지 끝나야 해요(서버 글)"}]
+    again = [409, {"success": False, "code": "STEPS_INCOMPLETE", "message": "두 번째 서버 글"}]
+    case = lambda replies, role="STAFF", scripts=sheet: {"scripts": scripts, "role": role, "replies": replies, "reason": "급해요"}  # noqa: E731
+    got = _complete_presses(client, tmp_path, [
+        case([refused]), case([[409, {"success": False, "error": "error 칸 글"}]]), case([[409, {"success": False}]]),
+        case([refused], scripts=[SHEETS_JS]), case([None]), case([refused, again], role="ADMIN"),
+        case([refused, [200, {"success": True}]], role="ADMIN")],
+        [refused, [409, {"success": False}]])
+    plain, forced = got["pressed"][:5], got["pressed"][5:]
+    assert [p["alerts"] for p in plain] == [
+        [refused[1]["message"]], ["error 칸 글"], ["처리하지 못했어요"], [refused[1]["message"]], [OFFLINE]]
+    assert all(p["posts"] == [{}] and p["asked"] is None and p["reload"] == 0 for p in plain)
+    resent = [{}, {"admin_override": True, "override_reason": "급해요"}]
+    assert forced == [{"alerts": ["두 번째 서버 글"], "posts": resent, "reload": 0, "asked": "관리자 권한으로 진행"},
+                      {"alerts": [], "posts": resent, "reload": 1, "asked": "관리자 권한으로 진행"}]
+    # 공용 쓰기 래퍼(카드 · PC 시트의 [제작 완료])도 서버 글이 먼저다 — '충돌' 글은 서버 글이 없을 때만
+    assert got["write"] == [refused[1]["message"], "다른 요청과 충돌했습니다. 새로고침 후 다시 시도하세요."]
 
 
 def test_일괄_화면이_막힌_주문을_알린다() -> None:

@@ -10,6 +10,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.production_css import mentions, px, value
+from tests.support.production_find import buttons, card_of
+from tests.support.production_home_render import cohort  # noqa: F401  준비물
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import plain_order, worker
+from tests.support.production_roles import LAST_WORK
+
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8").replace("\r\n", "\n")
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
@@ -48,12 +55,21 @@ def test_가장_큰_꼴_빈_몫() -> None:
     assert ".pp-grid[data-pp-grid]:not(.is-need) .pp-actbox { min-height: var(--pp-act-min); justify-content: flex-end; }" in body
 
 
-def test_수정_요청은_카드에_없고_말풍선은_막힌_칸_바로_위() -> None:
-    body = _block()
-    # [도면 수정 요청]은 크게 보기 아래 줄(2026-11-29 G5) — 카드엔 보이지 않는 표만이라 단추 칸 위 자리 규칙이 없다(카드 키 44px 줄음)
-    assert ".pp-req" not in body and ".pp-card .pp-req { display: none; }" in CSS
-    assert ".pp-grid[data-pp-grid]:not(.is-need) .pp-why { bottom: 62px; }" in body
-    assert re.search(r'<span class="pp-req" data-pp-req data-pp-req-opts="[^"]*"></span>\s*\{%- endif %\}\s*(?:\{%- if c\.insp %\}.*?</div>\s*\{%- endif %\}\s*)?<div class="pp-actbox" data-pp-actbox>', TPL, re.S)
+def test_수정_요청은_카드에_없고_말풍선은_막힌_칸_바로_위(client, cohort) -> None:  # noqa: F811
+    # [도면 수정 요청]은 크게 보기 아래 줄에 있다 — 카드에는 단추 칸 앞에 보이지 않는 표만 남는다
+    order = plain_order(1)
+    card = card_of(open_home(client, worker(LAST_WORK), tab="parts"), order)
+    before, actbox = card.split("data-pp-actbox", 1)
+    assert re.findall(r"<(\w+)[^>]*\sdata-pp-req[\s>]", before) == ["span"] and "data-pp-req" not in actbox
+    assert not [b for b in buttons(card) if "수정" in b]
+    assert value("parts.css", ".pp-card .pp-req", "display") == "none" and all(r.props.get("display") == "none" for r in mentions("parts.css", "pp-req"))
+    # 말풍선은 단추 칸 맨 앞에 숨어 있다가, 그 칸 바닥의 막힌 단추 한 줄 바로 위에 뜬다(단추와 겹치지 않고 떨어지지도 않는다)
+    assert re.match(r'>\s*<p [^>]*class="pp-why"[^>]*\shidden[\s>]', actbox)
+    grid = ".pp-grid[data-pp-grid]:not(.is-need)"
+    tablet = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
+    one_line = px(value("parts.css", f"{grid} .pp-card:has([data-pp-tag])", "--pp-act-min", within=tablet))
+    assert 0 <= px(value("parts.css", f"{grid} .pp-why", "bottom", within=tablet)) - one_line <= 6
+    assert value("parts.css", ".pp-why", "position") == "absolute" and value("parts.css", ".pp-actbox", "position") == "relative"
 
 
 def test_반장_재단_판_표시와_새_글_없음() -> None:

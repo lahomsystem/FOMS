@@ -180,6 +180,16 @@ def card_of(html: str, order: Any, sheet: int = 0) -> str:
     raise AssertionError(f"주문 {_order_id(order)}번의 {sheet + 1}번째 도면 카드가 화면에 없습니다. 화면에 있는 카드: {shown}")
 
 
+def pieces(fragment: str) -> list[list[str]]:
+    """이 조각 바로 아래에 있는 것들을 나온 차례대로 — 저마다 클래스 이름 목록으로 준다. 그 안쪽의 것은 넣지 않는다."""
+    found, end = [], 0
+    for element in _elements(fragment)[1:]:
+        if element.start >= end:
+            found.append((element.attrs.get("class") or "").split())
+            end = element.end
+    return found
+
+
 class _Buttons(HTMLParser):
     """단추마다 눈에 보이는 글을 모은다. 숨긴 것과 아이콘(화면 읽기에서 뺀 것 · 그림)은 읽지 않는다."""
 

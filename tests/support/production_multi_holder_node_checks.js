@@ -9,6 +9,7 @@
 //   {do:'status'} 알림 칸 글 · class(2026-11-29 D7 — 누른 카드 가까이 .is-near · 6초 뒤 .is-out).
 // [시작 취소] 창 미리 보기(GET …/part-marks/cancel-preview, 2026-11-27)는 쓰기 · 받아 오기 기록(calls)과 따로 previews 에 주소를 적고
 // want.previews 의 답을 차례로 준다(없으면 run_cancelled:false). 답이 '__hang' 이면 안 옴, {__hold: 답} 이면 {do:'answer'} 때 온다.
+// '__reject' 는 약속이 거절되고 '__throw' 는 fetch 가 바로 던진다(끊긴 통신).
 // 카드 단추를 누른 step 은 창 모습을 적은 뒤 한 박자 기다린다(사람 손처럼 — 미리 보기 답이 온 뒤 다음 step).
 // "누구에게 줄까요?" 창의 받을 사람 목록(GET …/part-marks/receivers, 2026-11-28)은 다른 GET 처럼 want.gets 의 답을 차례로 받고 calls 에 남는다.
 // 서버 답(posts · gets)은 파이썬이 진짜 API 로 받은 JSON 이다(가짜 글 없음). 결과는 stdout JSON {out: [...], calls: [...]}.
@@ -82,11 +83,14 @@ const ctx = {
       const reply = previewReplies.length ? previewReplies.shift() : { success: true, data: { run_cancelled: false } };
       const answer = (r) => ({ ok: !(r && r.__status >= 400), status: (r && r.__status) || 200, json: () => Promise.resolve(r && r.__status ? r.body : r) });
       if (reply === '__hang') { return new Promise(() => {}); }
+      if (reply === '__reject') { return Promise.reject(new Error('net')); }  // 끊긴 통신 — 약속이 거절됨
+      if (reply === '__throw') { throw new Error('net'); }  // fetch 가 바로 던짐
       if (reply && reply.__hold) { return new Promise((resolve) => { held.push(() => resolve(answer(reply.__hold))); }); }
       return Promise.resolve(answer(reply));
     }
     calls.push({ url, method: isGet ? 'GET' : opts.method, body: isGet ? null : JSON.parse(opts.body) });
     const next = isGet ? gets.shift() : posts.shift();
+    if (next === '__hang') { return new Promise(() => {}); }  // 저장 답을 붙들어 둔다 — 저장 중인 창 모습(D14 잠금)
     const status = next && next.__status ? next.__status : 200;
     const data = next && next.__status ? next.body : next;
     return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(data || { success: true, data: {} }) });
@@ -202,6 +206,8 @@ function counts() {
       const b = body.querySelector('[data-pp-act="bulk"]');
       const all = b && b.querySelector('[data-pp-all]');
       out.push({ do: 'bulkword', hidden: b ? b.hidden : null, count: b ? text(b.querySelector('[data-pp-count="unseen"]')) : null, all_hidden: all ? all.hidden : null });
+    } else if (s.do === 'elsewhere') { // 남의 공장 카드의 글 한 줄씩(받아 오기가 다시 그린 것까지)
+      out.push({ do: 'elsewhere', lines: body.querySelectorAll('[data-pp-elsewhere-text]').map(text) });
     } else if (s.do === 'head') {
       out.push({ do: 'head', text: text(body.querySelector('[data-pp-unseen-text]')) });
     } else if (s.do === 'wait') { // 받을 사람 목록 같은 읽기 답이 창에 그려질 때까지 한 박자
@@ -228,6 +234,8 @@ function counts() {
       held.splice(0).forEach((f) => f());
       await tick(); await tick();
       out.push({ do: 'answer', modal: modalState() });
+    } else if (s.do === 'locks') { // 창 안에 보이는 단추마다 [글, 잠김] — 저장하는 동안 잠기는지(D14)
+      out.push({ do: 'locks', locks: [].slice.call(modal.querySelectorAll('button')).filter((b) => !b.hidden).map((b) => [text(b), !!b.disabled]) });
     } else if (s.do === 'status') { // 알림 칸 글 · 꼴(누른 카드 가까이 · 6초 뒤 숨김 — 2026-11-29 D7)
       const box = body.querySelector('[data-foms-home-status]');
       out.push({ do: 'status', status: text(box), status_cls: box.getAttribute('class') });

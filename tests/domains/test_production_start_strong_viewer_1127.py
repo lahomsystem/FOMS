@@ -11,25 +11,48 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
+from html import unescape
 from pathlib import Path
 
 import pytest
 
-from foms.services.production.part_constants import WORK_PART_KEYS
+from foms.services.production.part_constants import BASIC_WORDS, WORK_PART_KEYS
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_css as css
 from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import HOME_NONE
 from tests.support.production_part_claim_seed import HOME_MINE, login, make_order, make_user, mark
-from tests.support.production_roles import label as part_label
+from tests.support.production_roles import BEFORE_LAST, label as part_label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
-TPL = ROOT / "templates/production/partials/home_parts.html"
 VIEWER_CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 PRI = "foms-prod-home__btn foms-prod-home__btn--pri"
 LEAD_CUT = HOME_NONE + "&tab=parts&part=cut"
+_BTN = re.compile(r'<button\b[^>]*?class="([^"]*)"[^>]*>(.*?)</button>', re.S)
+
+
+def _plain(text: str) -> str:
+    return unescape(text).replace("\xa0", " ")
+
+
+def _buttons(html: str, drawing_key: str) -> list[tuple[str, bool]]:
+    """그 장 카드의 아래 단추 → (단추 글, 진한 남색인가). 이름 칸 · [완료] 칸은 진해지는 일이 없어 목록에서 뺀다."""
+    act = _act(_card(html, drawing_key))
+    found = [(_plain(body), "foms-prod-home__btn--pri" in cls.split())
+             for cls, body in _BTN.findall(act) if "foms-prod-home__btn" in cls.split()]
+    assert act.count("btn--pri") == sum(strong for _, strong in found), act  # 그 밖의 칸은 진하지 않다
+    return found
+
+
+def _redraw_diffs(tmp_path, name: str, html: str) -> list:
+    """서버가 그린 칸과 JS 가 다시 그린 칸의 다른 곳(클래스까지 본다)."""
+    page = tmp_path / f"{name}.html"
+    page.write_text(html, encoding="utf-8")
+    return _node(page, {"posts": [], "steps": [{"do": "parity"}]})["out"][0]["diffs"]
 
 
 def _press(client, who, order, j, action, seen, part="cut"):
@@ -43,7 +66,7 @@ def _press(client, who, order, j, action, seen, part="cut"):
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("part,label", (("inspect", part_label("inspect")),))  # 조립은 11-28 부터 재단 꼴([조립 없음][조립 시작]) · 엣지는 12-10 부터 보기만(단추 없음)
 def test_part_account_start_is_strong_like_cut(client, cohort, part, label):
-    order = make_order(2, steps_done=WORK_PART_KEYS[:-1] if part == "inspect" else ())
+    order = make_order(2, steps_done=BEFORE_LAST if part == "inspect" else ())
     act = _act(_card(_page(client, make_user(f"가짜{label}", part=part)), order.keys[0]))
     assert f'<button type="button" class="{PRI} pp-act" data-pp-act="take">{label} 시작</button>' in act
     assert act.count("btn--pri") == 1  # 진한 단추는 한 칸에 하나
@@ -60,7 +83,8 @@ def test_cut_account_and_lead_boards_are_unchanged(client, cohort):
     cut = _act(_card(_page(client, make_user("김재단", part="cut")), order.keys[0]))
     assert f'<button type="button" class="{PRI}" data-pp-act="take">{work_words.start("cut")}</button>' in cut  # 본보기 = 그대로
     lead = make_user("박반장", lead=True)
-    for part, label in (("cut", part_label("cut")), ("assemble", part_label("assemble"))):
+    for part in (p for p in WORK_PART_KEYS if p in BASIC_WORDS):  # 미정 칸이 [기본 꼴][시작]인 공정
+        label = part_label(part)
         act = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=" + part), order.keys[0]))
         assert f'data-pp-act="take">{label} 시작</button>' in act and "btn--pri" not in act  # 반장 칸 [<파트> 시작]은 옅게 그대로
         assert 'data-pp-act="check"' not in act  # 11-28 흐름: 미정 칸에 [<파트> 완료] 없음(시작 창 안 바로 완료)
@@ -74,7 +98,7 @@ def test_cut_account_and_lead_boards_are_unchanged(client, cohort):
 
 
 def test_js_redraw_draws_the_same_strong_start(client, cohort, tmp_path):
-    order = make_order(3, steps_done=WORK_PART_KEYS[:-1])
+    order = make_order(3, steps_done=BEFORE_LAST)
     me = make_user("박검수", part="inspect")
     page = tmp_path / "inspect.html"
     page.write_text(_page(client, me), encoding="utf-8")
@@ -91,16 +115,29 @@ def test_js_redraw_draws_the_same_strong_start(client, cohort, tmp_path):
     assert res[1]["card"]["act"] == [{"tag": "button", "cls": "foms-prod-home__btn pp-act", "act": "take", "text": work_words.start("inspect"), "kids": []}]  # 반장 = 옅게 · 시작만
 
 
-def test_source_contract_strong_start_and_viewer_width():
-    crew = (JS / "foms-production-parts-crew.js").read_text(encoding="utf-8")
-    tpl = TPL.read_text(encoding="utf-8")
-    assert "'foms-prod-home__btn' + (o.mine ? ' foms-prod-home__btn--pri' : '') + (o.cut ? '' : ' pp-act'), LABEL + ' 시작', 'take'" in crew
-    assert ('<button type="button" class="foms-prod-home__btn{% if pb.mine %} foms-prod-home__btn--pri{% endif %} pp-act" data-pp-act="take">'
-            '{{ pb.part_label }} 시작</button>') in tpl  # 11-28 흐름: 반장 · 관리자 엣지 칸도 같은 줄(진하게는 파트 계정만)
-    assert tpl.count("btn--pri") == 5  # 재단 시작(파트 계정) · 파트 시작(새) · 같이 작업 · 기본인 장의 같이 작업(2026-12-23) · 다시 시작('내 공정'만 — 12-01 답 98) — 반장 칸에는 없다
-    css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
-    assert ".pp-vact .foms-prod-home__btn--pri { min-width: 250px; }" in css  # 크게 보기에서 재단 계정과 같은 꼴(CSS 는 그대로)
-    assert len(crew.splitlines()) <= 224  # 12-23: 작업 중인 장에 남은 기본 이름 +1 · 기본 옆 같이 작업 칸 · 확인 창 글 +36 · 12-01: 다시 시작 카드 다시 그리기(답 98) +6
+def test_strong_button_by_person_and_card_state(client, cohort, tmp_path):
+    """미정 · 남이 작업 중 · 기본인 장 · 내가 끝낸 장 · 내 작업 — 진한 단추는 파트 계정의 [시작]과 [같이 작업]뿐이다."""
+    order = make_order(5)
+    me, other = make_user("김재단", part="cut"), make_user("이재단", part="cut")
+    for who, j, action, seen in ((other, 1, "take", "none"), (other, 2, "basic", "none"), (me, 3, "take", "none"),
+                                 (me, 3, "done", "need"), (me, 4, "take", "none")):
+        _press(client, who, order, j, action, seen)
+    basic, take = (work_words.BASIC, False), work_words.start("cut")
+    join, undone = _plain(work_words.join("cut")), (f"{work_words.done('cut')} 취소", False)
+    lead_on_basic = [(f"{work_words.BASIC} 취소", False), ("같이 작업", False)]
+    states = ("미정", "남이 작업 중", "기본인 장", "내가 끝낸 장", "내 작업")  # 도면 차례 그대로
+    staff = {"미정": [basic, (take, True)], "남이 작업 중": [basic, (join, True)], "기본인 장": [(join, True)],
+             "내가 끝낸 장": [undone], "내 작업": [(work_words.start_cancel("cut"), False)]}
+    boss = {"미정": [basic, (take, False)], "남이 작업 중": [], "기본인 장": lead_on_basic, "내가 끝낸 장": [undone], "내 작업": []}
+    nothing = dict.fromkeys(states, [])
+    for who, url, want in ((me, None, staff), (make_user("박반장", lead=True), LEAD_CUT, boss),
+                           (make_user("상담", team="CS"), LEAD_CUT, nothing)):
+        html = _page(client, who, url) if url else _page(client, who)
+        assert dict(zip(states, (_buttons(html, k) for k in order.keys))) == want, (who.name, url)
+        if who.name != "상담":  # JS 가 다시 그려도 같은 진하기(보기만 판은 단추가 없다)
+            assert _redraw_diffs(tmp_path, f"board{who.id}", html) == [], url
+    pri = ".pp-vact .foms-prod-home__btn--pri"  # 크게 보기에서도 진한 단추는 재단 계정과 같은 너비
+    assert css.value("parts.css", pri, "min-width") == "250px"
 
 
 # --------------------------------------------------------------------------- #

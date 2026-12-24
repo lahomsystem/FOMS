@@ -5,6 +5,8 @@
 //   hold 가 있으면 첫 응답이 409 HOLD_ACTIVE — 같은 창에 "보류를 해제하고 진행할까요?" → [보류 해제하고 진행] = 같은 몸통 + release_hold.
 //   tell 이 있으면(보류를 못 푸는 사람) 409 HOLD_ACTIVE(reply) 뒤 창 0 · 상태 줄에 tell 한 줄 · 다시 보냄 0.
 // · plain(기본 창 길): 누르면 window.confirm 한 번(지금 글 그대로) · 앱 창은 그대로 숨김 · POST 한 번.
+// · steps(글만 보는 길): 단추(sel)를 누르고 서버 답(replies = [[상태, 몸통], …])을 차례로 넣은 뒤, 그동안 기본 창 · 알림에 들어간 글과 보낸 요청을
+//   {"out": [{confirm, alert, sent}, …]} 로 돌려준다(OK 는 안 찍는다). retry 를 주면 관리자 뚫기 창이 그 답을 받은 것으로 친다.
 // 가짜 DOM = production_fake_dom.js.
 'use strict';
 const assert = require('assert');
@@ -139,7 +141,24 @@ async function plainFlow(f) {
   await answer(200, { success: true, data: {} });
 }
 
+async function saidFlow(f) {
+  const btn = $(f.sel);
+  assert.ok(btn, f.sel);
+  const from = { confirm: calls.confirm.length, alert: calls.alert.length, fetch: calls.fetch.length };
+  ctx.FomsAdminOverride = f.retry ? { retry: () => Promise.resolve(f.retry) } : undefined;
+  click(btn);
+  for (const [status, data] of f.replies || []) { await answer(status, data); }
+  return { confirm: calls.confirm.slice(from.confirm), alert: calls.alert.slice(from.alert),
+    sent: calls.fetch.slice(from.fetch).map((c) => [c.url, c.body]) };
+}
+
 (async () => {
+  if (want.steps) {
+    const out = [];
+    for (const f of want.steps) { out.push(await saidFlow(f)); }
+    console.log(JSON.stringify({ out }));
+    process.exit(0);
+  }
   for (const f of want.app || []) { await appFlow(f); }
   for (const f of want.plain || []) { await plainFlow(f); }
   console.log('OK');

@@ -5,7 +5,8 @@
 쓰기 · 판정 · DB 시험은 ``test_production_assemble_none_1128.py``. 1280 × 720 실화면(글자 배율 · 한 줄에 서는지)은 지휘가 본다.
 
 되돌리면 실패: 조립 판에 [조립 없음]이 없기 · 서버가 그린 칸과 JS 가 다시 그린 칸이 다르기 · 조립 창 · 알림 글에 "기본"이 남기 ·
-JS 에 "조립 없음" 글을 박기(글은 서버 설정 ``part_config.basic`` 하나). 대조군: 재단 판 글 · 엣지 판(단추 없음)은 그대로.
+JS 에 "조립 없음" 글을 박기(글은 서버 설정 ``part_config.basic`` 하나 —
+설정 글을 다른 글로 바꿔 넣고 눌러 본다). 대조군: 재단 판 글 · 엣지 판(단추 없음)은 그대로.
 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -15,14 +16,22 @@ import pathlib
 import re
 from html import unescape
 
+from foms.services.production.part_constants import BASIC_WORDS
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, cohort  # noqa: F401
+from tests.support import production_css as css
 from tests.support import production_words_work as work_words
-from tests.support.production_factory_seed import HOME_NONE
-from tests.support.production_part_claim_seed import BULK, ONE, login, make_order, make_user, mark
+from tests.support.node_check_runners import run_node_check
+from tests.support.production_factory_seed import HOME_NONE, factory_user, mixed_order
+from tests.support.production_page_scripts import production_scripts
+from tests.support.production_part_claim_seed import BULK, HISTORY, ONE, login, make_order, make_user, mark
+from tests.support.production_record_log import log_lines
 from tests.support.production_roles import label
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
+#: 설정 글을 바꿔 넣을 낱말 — 앱 어디에도 없는 글. 토씨('으로' · '을')가 맞게 받침으로 끝난다.
+NEW_WORDS = {"cut": {"full": "밑작업", "short": "밑작", "ask": "밑작업으로 넘길까요?", "unseen": "손 안 댄 도면"},
+             "assemble": {"full": "조립 생략", "short": "생략", "ask": "조립을 건너뛸 도면인가요?", "unseen": "남은 도면"}}
 
 
 def _board(part: str) -> str:
@@ -109,33 +118,130 @@ def test_js_assemble_none_windows_and_toasts(client, cohort, tmp_path):  # noqa:
     assert (theirs["title"], theirs["line"], theirs["note"]) == (f"{work_words.NO_ASSEMBLY}을 취소할까요?", f"{work_words.NO_ASSEMBLY} → 미정", f"최조립이 {work_words.NO_ASSEMBLY}으로 한 도면이에요")
 
 
-def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting():
+def _file(tmp_path, name: str, html: str) -> pathlib.Path:
+    page = tmp_path / f"{name}.html"
+    page.write_text(html, encoding="utf-8")
+    return page
+
+
+def _press_with_new_words(client, tmp_path, part: str, names: tuple[str, str]) -> None:
+    """파트 계정 판에서 [기본 꼴] → 취소 → 일괄, 반장 판에서 남의 장 취소 창 — 모든 글이 바꿔 넣은 설정 글이다."""
+    word, unseen = NEW_WORDS[part]["full"], NEW_WORDS[part]["unseen"]
+    order = make_order(3)
+    me, boss = make_user(names[0], part=part), make_user(names[1], lead=True)
+    k = order.keys
+    one = {"order_id": order.id, "drawing_key": k[0], "part": part, "action": "basic", "seen": "none", "seen_me": "none"}
+    undo = {**one, "action": "undo", "seen": "basic", "seen_cancel": False}
+    bulk = {"part": part, "seen": "none", "items": [{"order_id": order.id, "drawing_key": key} for key in k]}
+    html = _page(client, me)
+    assert f"미정 3장 모두 {word}" in re.sub(r"<[^>]+>", "", html)  # 판 머리의 일괄 단추 글
+    if part == "assemble":
+        assert work_words.NO_ASSEMBLY not in html  # 템플릿도 글을 따로 적지 않는다
+    page = _file(tmp_path, part, html)
+    replies = [_api(client, me, ONE, one), _api(client, me, ONE, undo), _api(client, me, BULK, bulk)]
+    out = _node(page, {"posts": replies, "steps": [
+        {"do": "parity"},                                                                        # 0
+        {"do": "click", "key": k[0], "act": "basic"}, {"do": "run"}, {"do": "card", "key": k[0]},  # 1 2 3
+        {"do": "click", "key": k[0], "act": "undo"}, {"do": "run"}, {"do": "card", "key": k[0]},   # 4 5 6
+        {"do": "bulk"}, {"do": "run"}, {"do": "head"}]})["out"]                                    # 7 8 9
+    assert out[0]["diffs"] == []  # 서버가 그린 칸 = JS 가 다시 그린 칸
+    ask, back, many = out[1]["modal"], out[4]["modal"], out[7]["modal"]
+    assert (ask["title"], ask["line"], ask["run"]["text"]) == (NEW_WORDS[part]["ask"], f"미정 → {word} · {me.name}", word)
+    assert out[2]["status"] == f"{word}으로 처리했어요"
+    done = out[3]["card"]["act"]
+    assert (done[0]["text"], done[1]["kids"][-1]["text"]) == (f"{word} · {me.name}", f"{word} 취소")
+    assert (back["title"], back["line"], back["run"]["text"]) == (f"{word}을 취소할까요?", f"{word} → 미정", f"{word} 취소")
+    assert out[5]["status"] == f"{word} 취소했어요"
+    assert [kid["text"] for kid in out[6]["card"]["act"][0]["kids"]] == [word, work_words.start(part)]
+    assert (many["title"], many["line"], many["run"]["text"]) == (f"3장을 {word}으로 할까요?", f"미정 → {word} · {me.name}", f"3장 {word}으로")
+    assert (out[8]["status"], out[9]["text"]) == (f"3장 {word}으로 했어요", f"{unseen} 없어요")
+    lead = _file(tmp_path, f"{part}-lead", _page(client, boss, _board(part)))
+    theirs = _node(lead, {"steps": [{"do": "click", "key": k[1], "act": "undo"}]})["out"][0]["modal"]
+    assert theirs["note"] == f"{me.name}이 {word}으로 한 도면이에요"
+
+
+def _lose_the_race(client, tmp_path, part: str, names: tuple[str, str]) -> None:
+    """내 창이 열린 사이 남이 먼저 처리했으면(409) 창 계획 줄이 "지금: <설정 글> · 이름"."""
+    word = NEW_WORDS[part]["full"]
+    order = make_order(1)
+    me, boss = make_user(names[0], part=part), make_user(names[1], lead=True)
+    page = _file(tmp_path, f"{part}-lost", _page(client, me))
+    login(client, boss)
+    assert mark(client, order, 0, part, "basic", "none").status_code == 200
+    login(client, me)
+    lost = mark(client, order, 0, part, "basic", "none")
+    assert lost.status_code == 409, lost.get_json()
+    out = _node(page, {"posts": [{"__status": 409, "body": lost.get_json()}],
+                       "steps": [{"do": "click", "key": order.keys[0], "act": "basic"}, {"do": "run"}]})["out"]
+    assert out[1]["modal"]["line"] == f"지금: {word} · {boss.name}"
+
+
+def _sync_other_factory(client, tmp_path, part: str, names: tuple[str, str]) -> None:
+    """받아 오기로 남의 공장 카드 글을 다시 그릴 때도 설정 글."""
+    word = NEW_WORDS[part]["full"]
+    order = mixed_order(2, f2=(1,))
+    me, other = factory_user(names[0], part=part), factory_user(names[1], factory=2, part=part)
+    page = _file(tmp_path, f"{part}-far", _page(client, me))
+    login(client, other)
+    assert mark(client, order, 1, part, "basic", "none").status_code == 200
+    login(client, me)
+    synced = client.get(f"{ONE}?order_ids={order.id}&since=2000-01-01T00:00:00").get_json()
+    out = run_node_check(ROOT / "tests/support/production_multi_holder_node_checks.js", page,
+                         [{"do": "elsewhere"}, {"do": "sync"}, {"do": "elsewhere"}], sync=True, gets=[synced])
+    assert (out[0]["lines"], out[2]["lines"]) == (["미정"], [f"{word} · {other.name}"])
+
+
+def _walk_with_new_words(client, tmp_path, monkeypatch, part: str, names: tuple[str, ...]) -> None:
+    """설정 글을 바꿔 넣고 판을 눌러 본다 — 누르기 · 진 경합 · 받아 오기."""
+    monkeypatch.setitem(BASIC_WORDS, part, {**BASIC_WORDS[part], **NEW_WORDS[part]})
+    _press_with_new_words(client, tmp_path, part, names[0:2])  # 판의 장 수를 세니 주문이 하나뿐인 처음에
+    _lose_the_race(client, tmp_path, part, names[2:4])
+    _sync_other_factory(client, tmp_path, part, names[4:6])
+
+
+def _beside_another_worker(client, tmp_path) -> None:
+    """남이 먼저 시작한 재단 도면에도 남는 [기본] 단추까지 설정 글."""
+    order = make_order(1)
+    me, other = make_user("오재단", part="cut"), make_user("육재단", part="cut")
+    login(client, other)
+    assert mark(client, order, 0, "cut", "take", "none").status_code == 200
+    html = _page(client, me)
+    assert f'data-pp-act="basic">{NEW_WORDS["cut"]["full"]}</button>' in _act(_card(html, order.keys[0]))
+    assert _node(_file(tmp_path, "cut-beside", html), {"steps": [{"do": "parity"}]})["out"][0]["diffs"] == []
+
+
+def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting(client, cohort, tmp_path, monkeypatch):  # noqa: F811
     for name in ("parts", "parts-crew", "parts-modal", "parts-sync", "parts-claim", "parts-cancel", "parts-give", "drawing-request",
-                 "sheet-parts"):
+                 "sheet-parts"):  # 눌러 보지 않는 갈래까지 — JS 어디에도 조립 글을 따로 적지 않는다
         text = (JS / f"foms-production-{name}.js").read_text(encoding="utf-8")
         code = "\n".join(re.sub(r"//.*$", "", line) for line in re.sub(r"/\*.*?\*/", "", text, flags=re.S).splitlines())
-        assert work_words.NO_ASSEMBLY not in code and "'없음'" not in code, name  # 글은 서버 설정(part_config.basic) · 서버 기록 낱말(word)에서만
-    modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
-    for piece in ("title: BASIC.ask, line: '미정 → ' + BASIC.word + ' · ' + NAME, run: BASIC.word, tone: 'basic'",
-                  "title: BASIC.undo_ask, line: BASIC.word + ' → 미정', run: BASIC.undo, tone: 'unbasic'",
-                  "title: cards.length + '장을 ' + BASIC.toward + ' 할까요?'", "run: cards.length + '장 ' + BASIC.toward",
-                  "' ' + BASIC.toward + ' 한 도면이에요'", "'지금: ' + BASIC.word"):
-        assert piece in modal, piece
-    crew = (JS / "foms-production-parts-crew.js").read_text(encoding="utf-8")
-    assert "el('button', 'foms-prod-home__btn pp-pick-basic', BASIC.word, 'basic')" in crew and "st === 'basic' ? BASIC.undo" in crew
-    parts = (JS / "foms-production-parts.js").read_text(encoding="utf-8")
-    assert "var IS_CUT = !!cfg.basic;" in parts and "p.action === 'basic' ? BASIC.toward + ' 처리했어요'" in parts
-    assert "item.word || KIND[item.kind] || item.kind" in (JS / "foms-production-sheet-parts.js").read_text(encoding="utf-8")
-    assert "(cfg.basic || {}).word || '기본'" in (JS / "foms-production-parts-sync.js").read_text(encoding="utf-8")
-    tpl = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
-    assert "{% set is_cut = pb.basic is not none %}" in tpl and 'data-pp-act="basic">{{ pb.basic.word }}</button>' in tpl
-    assert "모두</span> {{ pb.basic.word }}</span>" in tpl and f"{work_words.NO_ASSEMBLY}</button>" not in tpl  # 템플릿도 글을 박지 않는다
-    css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
-    assert ".pp-two > .pp-pick-basic { white-space: normal; word-break: keep-all; line-height: 1.05; }" in css
-    scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-drawing-request.js') }}" in scripts  # 11-29 e: 크게 보기 아래 줄에서 연다(G5)
-    for name in ("parts-modal", "parts-crew", "parts", "parts-sync"):
-        assert f"foms-production-{name}.js') }}}}" in scripts, name
+        assert work_words.NO_ASSEMBLY not in code and "'없음'" not in code, name
+    _walk_with_new_words(client, tmp_path, monkeypatch, "assemble", ("최조립", "박반장", "정조립", "윤반장", "삼조립", "사조립"))
+
+
+def test_js_cut_words_come_from_the_same_setting_too(client, cohort, tmp_path, monkeypatch):  # noqa: F811
+    _walk_with_new_words(client, tmp_path, monkeypatch, "cut", ("김재단", "강반장", "손재단", "문반장", "일재단", "이재단"))
+    _beside_another_worker(client, tmp_path)
+
+
+def test_assemble_history_line_and_script_tags_and_long_word_wraps(client, cohort, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(BASIC_WORDS, "assemble", {**BASIC_WORDS["assemble"], **NEW_WORDS["assemble"]})
+    word = NEW_WORDS["assemble"]["full"]
+    order = make_order(1)
+    me = make_user("최조립", part="assemble")
+    login(client, me)
+    assert mark(client, order, 0, "assemble", "basic", "none").status_code == 200
+    assert mark(client, order, 0, "assemble", "undo", "basic").status_code == 200
+    items = client.get(HISTORY, query_string={"order_id": order.id, "part": "assemble"}).get_json()["data"]["items"]
+    html = _page(client, me)
+    log = log_lines(items, order.keys)
+    assert re.search(rf": {me.name} {word} [0-9/: ]+ → {me.name} {word} 취소 [0-9:]+$", log[-1]), log
+    loaded = [name for name, _defer in production_scripts(html)]
+    assert {"drawing-request", "parts-claim", "parts-modal", "parts-crew", "parts", "parts-sync"} <= set(loaded), loaded
+    at = loaded.index  # parts.js 는 읽히는 순간 claim · modal · crew 를 잡는다
+    assert at("parts-claim") < min(at("parts-modal"), at("parts-crew")) and max(at("parts-modal"), at("parts-crew")) < at("parts")
+    pick = ".pp-two > .pp-pick-basic"  # 긴 글은 넘치지 않고 낱말에서만 두 줄
+    assert [css.value("parts.css", pick, p) for p in ("white-space", "word-break", "line-height")] == ["normal", "keep-all", "1.05"]
 
 
 def test_history_line_words_for_none_and_rework():

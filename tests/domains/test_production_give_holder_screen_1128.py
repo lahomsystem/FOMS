@@ -9,15 +9,23 @@
 """
 from __future__ import annotations
 
+import json
 import pathlib
+import re
+import shutil
+import subprocess
 
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, cohort  # noqa: F401
 from tests.support.asset_urls import asset_url_call
+from tests.support.production_css import mentions
 from tests.support.production_factory_seed import HOME_NONE
 from tests.support.production_part_claim_seed import ONE, login, make_order, make_user, mark
+from tests.support.production_record_log import log_lines
+from tests.support.production_roles import label
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RECEIVERS = "/api/production/part-marks/receivers"
+WAIT_CHECK = ROOT / "tests/support/production_give_wait_node_checks.js"
 
 
 def _read(rel: str) -> str:
@@ -61,6 +69,7 @@ def test_js_lead_picks_who_gets_the_drawing(client, cohort, tmp_path):  # noqa: 
         ("김재단 시작 취소", "remove", False), ("담당 바꾸기 ›", "give", True), ("같이 작업", "join", True), ("대신 완료", "check", False)]
     ask_one = out[1]["modal"]  # "누구에게 줄까요?" — 맨 앞 '나', 그다음 이름 순 · 아무도 미리 고르지 않음 · 실행 잠김
     assert out[1]["sent"] == 1 and (calls[0]["method"], calls[0]["body"]) == ("GET", None)
+    assert calls[0]["url"].startswith(RECEIVERS + "?") and not any("is-on" in c["cls"] for c in ask_one["choices"])
     assert f"order_id={order.id}" in calls[0]["url"] and f"target_user_id={kim.id}" in calls[0]["url"] and "part=cut" in calls[0]["url"]
     assert (ask_one["title"], ask_one["line"], ask_one["close"], ask_one["body"], ask_one["err"]) == ("누구에게 줄까요?", "담당 김재단", "닫기", "", "")
     assert ask_one["note"].startswith("김재단이 ") and ask_one["note"].endswith("부터 작업 중인 도면이에요.")
@@ -114,31 +123,61 @@ def test_js_give_window_when_the_list_fails_or_nobody_else_can_take(client, coho
 
 
 # --------------------------------------------------------------------------- #
-# 화면 — 글 · 싣는 순서 · 핀
+# 화면 — 기다리는 동안 · 옛 카드 · 바뀐 기록 · 싣는 순서
 # --------------------------------------------------------------------------- #
-def test_give_modal_words_and_wiring():
-    give = _read("static/js/production/foms-production-parts-give.js")
-    for words in ("'누구에게 줄까요?'", "'받을 사람을 불러오는 중…'", "'받을 사람을 못 불러왔어요. 닫고 다시 눌러 주세요.'",
-                  "'이 도면을 받을 수 있는 다른 사람이 없어요.'", "'나 (' + p.name + ')'", "run: '담당 바꾸기'", "locked: true",
-                  "/api/production/part-marks/receivers", "ASK_MS = 3000", "data-pp-give"):
-        assert words in give, words
-    assert "aria-pressed', 'true'" not in give and give.count("is-on") == 1 and "var on = start && p.me;" in give  # 담당 바꾸기 창은 '나'를 미리 골라 두지 않는다 — 반장 시작 창만 '나' 눌린 모습(D7 2026-11-29)
-    assert "method: 'POST'" not in give  # 쓰기는 parts.js 의 send() 하나
-    crew = _read("static/js/production/foms-production-parts-crew.js")
-    assert "[['give', '담당 바꾸기 ›', 'taken', seats[0].uid, true]]" in crew  # 한 명이어도 바로 실행하지 않는다(seats = 내 자리 + 남 — 반장 자기 카드도, 시뮬 ③)
-    assert "[['takeover', '담당 바꾸기', 'taken', left[0].uid]]" not in crew
-    assert "run: MINE ? '담당 바꾸기' : '다음'" in crew and "next: MINE ? null : 'give'" in crew
-    modal = _read("static/js/production/foms-production-parts-modal.js")
-    assert "['give', '담당 바꾸기 ›', 'taken', null, true]" in modal
-    parts = _read("static/js/production/foms-production-parts.js")
-    for piece in ("action === 'give' ? give.plan(cards[0], seat)", "action === 'give' ? 'takeover' : action",
-                  "if (p.to != null && body.action === 'takeover') { body.to_user_id = p.to; }", "data.gave.to.name + '에게 줬어요'", "'담당 바꾸기': '담당 바꿨어요'",
-                  "who.hasAttribute('data-pp-give') ? 'to' : 'target'", "if (pending.next) { openModal(pending.next"):
-        assert piece in parts, piece
-    sheet = _read("static/js/production/foms-production-sheet-parts.js")
-    assert "var to = item.to_name || who;" in sheet and "who + ': ' + (item.from_name ? item.from_name + ' → ' : '')" in sheet
-    css = _read("static/css/contexts/production/parts.css")
-    assert ".pp-mchoices.pp-mchoices--give { max-height: 236px; overflow-y: auto;" in css
+def _give_wait(page: pathlib.Path, elapsed: int, steps: list) -> list:
+    """받을 사람 목록 답이 안 오는 동안 elapsed(ms)만큼 지난 창."""
+    node = shutil.which("node")
+    assert node, "node must be on PATH for JS checks"
+    want = {"hang": RECEIVERS, "elapsed": elapsed, "steps": steps}
+    proc = subprocess.run([node, str(WAIT_CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
+                          encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)["out"]
+
+
+def test_give_modal_words_and_wiring(client, cohort, tmp_path):  # noqa: F811
+    """목록을 기다리는 동안의 글과 3초 · 명단 없는 옛 카드의 [담당 바꾸기 ›] · 파트 계정 자리 고르기 창의 실행 단추 글."""
+    order = make_order(2)
+    kim, oh, choi, lead = (make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("최재단", part="cut"),
+                           make_user("박반장", lead=True))
+    login(client, kim)
+    assert mark(client, order, 0, "cut", "take", "none").status_code == 200
+    assert mark(client, order, 1, "cut", "take", "none").status_code == 200
+    login(client, choi)
+    assert mark(client, order, 1, "cut", "join", "need").status_code == 200
+    html = _page(client, lead, CUT_ADMIN)
+    page = tmp_path / "lead.html"
+    page.write_text(html, encoding="utf-8")
+    held, go = {"do": "click", "key": order.keys[0], "act": "held"}, {"do": "choice", "text": "담당 바꾸기 ›"}
+    steps = [held, go, {"do": "timers"}, {"do": "modal"}]
+
+    waiting = _give_wait(page, 2999, steps)
+    assert [(m["modal"]["body"], m["modal"]["err"]) for m in (waiting[1], waiting[3])] == [("받을 사람을 불러오는 중…", "")] * 2
+    gave_up = _give_wait(page, 3000, steps)[3]["modal"]  # 3초가 되면 그만 기다린다
+    assert (gave_up["body"], gave_up["err"]) == ("", "받을 사람을 못 불러왔어요. 닫고 다시 눌러 주세요.")
+
+    page.write_text(re.sub(r' data-pp-crew="[^"]*"', "", html), encoding="utf-8")  # 같이 작업하는 사람 명단이 없는 옛 카드
+    old = _node(page, {"steps": [held, go]})["out"]
+    assert ("담당 바꾸기 ›", "give", True) in [(c["text"], c["choice"], c["next"]) for c in old[0]["modal"]["choices"]]
+    assert old[1]["modal"]["title"] == "누구에게 줄까요?"
+
+    page.write_text(_page(client, oh), encoding="utf-8")  # 파트 계정은 자리만 고르면 바로 자기가 받는다 — [다음]이 아니다
+    seat = _node(page, {"steps": [{"do": "click", "key": order.keys[1], "act": "held"}]})["out"][0]["modal"]
+    assert (seat["title"], seat["run"]["text"]) == ("누구와 담당을 바꿀까요?", "담당 바꾸기")
+
+
+def test_바뀐_기록은_누가_누구에게_줬는지_적고_긴_사람_목록은_창_안에서_넘긴다():
+    took = {"part": "cut", "kind": "takeover", "at": "2026-11-28T01:00:00+00:00"}
+    items = [dict(took, drawing_key="a", by_name="박반장", from_name="김재단", to_name="오재단"),
+             dict(took, drawing_key="b", by_name="오재단", from_name="김재단", to_name="오재단"),
+             dict(took, drawing_key="c", by_name="최재단")]
+    head = f"{label('cut')} 도면"
+    assert log_lines(items, ["a", "b", "c"], []) == [
+        f"{head} 1/3: 박반장: 김재단 → 오재단으로 바뀜 11/28 10:00", f"{head} 2/3: 오재단으로 바뀜 11/28 10:00",
+        f"{head} 3/3: 최재단으로 바뀜 11/28 10:00"]
+    rows = [rule.props for rule in mentions("parts.css", "pp-mchoices--give")]
+    assert any(p.get("max-height") == "236px" and p.get("overflow-y") == "auto" for p in rows)
 
 
 def test_give_script_is_loaded_between_crew_and_parts():

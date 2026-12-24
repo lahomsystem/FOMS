@@ -4,6 +4,7 @@
 
 * 작업 시트: 제작 완료 단계 · 반장 · 관리자 화면에만 고르기 창(도면 줄 · 공정 넷). 반장에게 남의 공장 도면은 안 골라진다.
 * Node: [수정 제작] → 고르기 창 → [다음] → 지금 사유 창 + 한 줄 → 사유 + 고른 것을 같은 주소로 한 번 → 다시 받은 화면 상태 줄에 알림.
+* Node: [완료 취소] → 도면 2장 이상이면 고르기 창(글이 바뀐다) → 고른 도면만 한 번. 1장 · 도면 없는 주문은 지금 묻기 창.
 * 알람 거는 줄(``orders.py``): 수정 제작 · 보류 걸기 · 풀기 · 불량 + 보류를 푸는 길 셋 — 커밋 전 note · 커밋 바로 뒤 flush, 되감은 길은 flush 없음.
 
 되돌리면 실패: 파트 계정 화면에 창이 실림 · 0개인데 [다음]이 눌림 · 고른 것이 몸에 안 실림 · 공용 사유 창 파일이 바뀜 · flush 가 커밋 전.
@@ -21,10 +22,12 @@ import pytest
 from sqlalchemy.orm import scoped_session
 
 from foms.services.production import floor_alarm
+from foms.services.production.part_constants import WORK_PART_KEYS
 from tests.domains.test_production_rework_pick_1128 import PARTS, _all_done, _complete, _no_drawing_done, _rework
 from tests.domains.test_production_rework_pick_1128 import people  # noqa: F401  # 준비물(fixture)
 from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.production_css import rules
 from tests.support.production_factory_seed import TABLET, mixed_order, set_cookies
 from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login, make_order, patch_sd
@@ -35,7 +38,7 @@ NODE_CHECK = ROOT / "tests/support/production_rework_pick_node_checks.js"
 REWORK_JS = "static/js/production/foms-production-sheet-rework.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 REASON_JS = "static/js/foms/foms-reason-sheet.js"
-PICK_HTML = "templates/production/partials/sheet_rework_pick.html"
+UNDO_CHECK = ROOT / "tests/support/production_rework_undo_node_checks.js"
 
 
 # --------------------------------------------------------------------------- #
@@ -165,8 +168,9 @@ def test_도면_없는_주문은_공정_고르기_창이고_그_밖_화면에는
     seed = _no_drawing_done(client, steps_done=PARTS)
     box = _pick_box(_sheet(client, seed.id))
     assert 'data-foms-rework-pick="steps"' in box and ">다시 할 공정을 골라 주세요</h2>" in box
-    assert re.findall(r'data-foms-rework-item="(\w+)" data-foms-rework-word="([^"]+)"', box) == [
-        ("cut", label("cut")), ("assemble", label("assemble")), ("inspect", label("inspect"))]  # 엣지는 보기 전용이라 고를 수 없다(2026-12-10)
+    picks = re.findall(r'data-foms-rework-item="(\w+)" data-foms-rework-word="([^"]+)"', box)
+    assert picks == [(part, label(part)) for part in WORK_PART_KEYS]  # 엣지는 보기 전용이라 고를 수 없다(2026-12-10)
+    assert "카드" not in re.sub(r"<[^>]+>", "", box)
     assert f">다시 할 공정이 없으면 [{work_words.UNDO_DONE}]를 눌러 주세요.</p>" in box and "<img" not in box
 
     making = make_order(2)  # 제작 중 — 단추가 없으니 창도 없다(알림을 보일 스크립트만)
@@ -178,14 +182,14 @@ def test_도면_없는_주문은_공정_고르기_창이고_그_밖_화면에는
     assert 'data-tablet-sheet-action="production-rework"' not in page
 
 
-def _run_node(tmp_path, page: str, want: dict) -> None:
+def _run_node(tmp_path, page: str, want: dict, check: Path = NODE_CHECK) -> None:
     node = shutil.which("node")
     if node is None:
         pytest.skip("node 없음")
     path = tmp_path / "page.html"
     path.write_text(page, encoding="utf-8")
     want = {"scripts": [REASON_JS, REWORK_JS, SHEETS_JS], **want}
-    proc = subprocess.run([node, str(NODE_CHECK), str(path), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
+    proc = subprocess.run([node, str(check), str(path), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
                           encoding="utf-8", timeout=120)
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr
 
@@ -209,31 +213,33 @@ def test_고르기_창은_고른_것을_사유_창_몸에_얹어_한_번_보낸�
         "post": {"steps": ["assemble", "inspect"]}, "message": f"수정 제작을 시작했어요. {label('assemble')} · {label('inspect')}를 다시 해요."})
 
 
+def test_완료_취소는_도면을_골라_그_도면만_보낸다_Node(client, people, tmp_path) -> None:
+    login(client, people["admin"])
+    many, one = mixed_order(3, f2=(2,)), mixed_order(1, f2=())
+    for seed in (many, one):
+        _all_done(seed, people["cut"])
+        assert _complete(client, seed.id).status_code == 200
+    plain = _no_drawing_done(client, steps_done=PARTS)
+    login(client, people["lead"])
+    _run_node(tmp_path, _sheet(client, many.id), {
+        "mode": "pick", "order_id": many.id, "key": many.keys[1], "done": "제작 완료 취소했어요",
+        "undo": ["완료를 취소할 도면을 골라 주세요", work_words.UNDO_DONE, "고른 도면만 검수가 미정으로 돌아가요. 안 고른 도면은 완료 그대로예요."],
+        "rework": ["다시 만들 도면을 골라 주세요", "다음", f"다시 만들 도면이 없으면 [{work_words.UNDO_DONE}]를 눌러 주세요."]}, UNDO_CHECK)
+    for seed in (one, plain):
+        _run_node(tmp_path, _sheet(client, seed.id), {
+            "mode": "plain", "order_id": seed.id, "ask": "완료를 취소하고 제작 중으로 되돌릴까요?"}, UNDO_CHECK)
+    _run_node(tmp_path, _sheet(client, many.id), {  # 고르기 스크립트를 못 받아도 [수정 제작]은 눌린다
+        "mode": "nobox", "scripts": [REASON_JS, SHEETS_JS], "order_id": many.id, "title": "수정 제작으로 되돌릴까요?"}, UNDO_CHECK)
+
+
 # --------------------------------------------------------------------------- #
-# 3. 원문 계약 — 새 파일은 요청을 안 보내고, 공용 사유 창은 생산 호출만 바뀐다
+# 3. 돌려서는 볼 수 없는 약속 — 공용 사유 창은 안 바꾼다 · 고르기 창 글자는 글자 크기 설정을 따른다
 # --------------------------------------------------------------------------- #
 def test_files_contract() -> None:
-    read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")  # noqa: E731
-    js = read(REWORK_JS)
-    assert "fetch(" not in js and "XMLHttpRequest" not in js and len(js.splitlines()) < 300
-    assert "window.FomsSheetRework = { ask: ask, undo: undo, note: note, done: done };" in js
-    assert "' 다시 해요. 그 공정만 미완료로 돌아가요.'" in js and "가 모두 미정으로 돌아가요.'" in js
-    sheets = read(SHEETS_JS)
-    assert "if (!pick || !pick.ask(btn, reason)) reason();" in sheets and "if (pick) pick.note(note);" in sheets
-    assert 'title: "수정 제작으로 되돌릴까요?",' in sheets and 'detailLabel: "수정 제작 사유(안 적어도 돼요)",' in sheets  # 11-28 고친 글 그대로
-    assert 'window.FomsSheetRework.done(orderId, data.message, path);' in sheets  # 11-29: 다른 단추도 결과 글(시뮬 ⑥) — 수정 제작은 서버 글 그대로
     for rel in (REASON_JS, "templates/partials/shared/foms_reason_sheet.html"):  # 공용 사유 창은 다른 화면도 쓴다 — 안 바꾼다
-        assert "rework" not in read(rel), rel
-    for rel in (REWORK_JS, PICK_HTML):
-        text = re.sub(r"/\*.*?\*/|\{#.*?#\}|//[^\n]*", "", read(rel), flags=re.S)
-        assert "카드" not in text, rel
-    sheet = read("templates/production/sheet.html")
-    assert sheet.count("{% include 'production/partials/sheet_rework_pick.html' %}") == 1
-    assert f"foms-production-sheet-rework.js') }}}}" in sheet
-    for rel in ("foms/services/production/rework_sheets.py", "foms/services/production/part_progress.py", "foms/services/production/steps.py",
-                "foms/services/production_sheet_view.py"):
-        assert len(read(rel).splitlines()) < 500, rel
-    css = read("static/css/contexts/production/sheet.css")
-    for rule in re.findall(r"^\.fpp-rwk[^{]*\{[^}]*\}", css, flags=re.M):
-        for size in re.findall(r"font-size:\s*([^;]+);", rule):
-            assert re.fullmatch(r"calc\(\d+px \* var\(--foms-fs, 1\)\)", size.strip()), rule
+        text = re.sub(r"/\*.*?\*/|\{#.*?#\}|(?<![:\w])//[^\n]*", "", (ROOT / rel).read_text(encoding="utf-8"), flags=re.S)
+        assert "rework" not in text.lower(), rel
+    sizes = [rule.props["font-size"] for rule in rules("sheet.css")
+             if "font-size" in rule.props and any(".fpp-rwk" in picker for picker in rule.selectors)]
+    knob = r"var\(--foms-fs, 1\)"
+    assert sizes and all(re.fullmatch(rf"calc\((\d+px \* {knob}|{knob} \* \d+px)\)", size) for size in sizes), sizes

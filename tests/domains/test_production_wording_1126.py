@@ -8,24 +8,55 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
+from datetime import timedelta
 from pathlib import Path
 
+from db import db_session
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.production.part_constants import PART_ASSEMBLE, PART_CUT, PRODUCTION_PART_KEYS
+from foms.services.production.pc_sheet import state_word
 from foms.services.production.pc_view import _step_cells
+from models import OrderEvent, ProductionPartMark
 from tests.support import production_words_work as work_words
 from tests.support import production_words_factory as factory_words, production_words_home as home_words
 from tests.support.asset_urls import entry_chain
+from tests.support.node_check_runners import run_node_check
+from tests.support.production_find import card_of
 from tests.support.production_home_render import cohort, home_pages, day_md, seeded  # noqa: F401  틀을 그린 화면(준비물)
-from tests.support.production_roles import label
+from tests.support.production_open_home import open_home
+from tests.support.production_open_sheet import open_sheet
+from tests.support.production_orders import lead, plain_order, put_mark, worker
+from tests.support.production_part_claim_seed import BULK, login, make_order, mark
+from tests.support.production_roles import FIRST_WORK, LAST_WORK, label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static" / "js" / "production"
 TPL = ROOT / "templates" / "production"
+PART_BUTTONS = ROOT / "tests/support/production_multi_holder_node_checks.js"
+REQUEST_COUNTS = ROOT / "tests/support/production_request_counts_node_checks.js"
+SHEET_BUTTONS = ROOT / "tests/support/production_sheet_confirm_node_checks.js"
 STALE = "다른 사람이 먼저 바꿨어요. [다시 받기]를 눌러 주세요."
 
 
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def _saved(tmp_path: Path, html: str) -> Path:
+    """그린 화면을 파일로 적는다 — 단추를 눌러 보는 Node 도구가 읽는다."""
+    page = tmp_path / "page.html"
+    page.write_text(html, encoding="utf-8")
+    return page
+
+
+def _pressed(client, who, order, j: int, action: str, seen: str) -> dict:
+    """``who`` 가 재단 도면 한 장을 누른 진짜 서버 답."""
+    login(client, who)
+    resp = mark(client, order, j, PART_CUT, action, seen)
+    assert resp.status_code == 200, resp.get_json()
+    return resp.get_json()
 
 
 def test_board_head_tab_name_follows_the_viewer():
@@ -56,19 +87,36 @@ def test_reload_instruction_is_one_sentence_on_board_refusals():
         assert text.endswith(tail) and "위 [다시 받기]" not in text and "다시 받아 주세요" not in text, text
 
 
-def test_toast_says_what_was_pressed_and_stays_quiet_for_zero():
-    parts = _read(JS / "foms-production-parts.js")
-    assert ("/(완료|시작|취소)$/.test(p.run || '')) ? p.run + '했어요' : / 같이 작업$/.test(p.run || '') ? p.run + ' 시작했어요' : "
-            "p.action === 'basic' ? BASIC.toward + ' 처리했어요' : (SAID[p.run] || '저장했어요')") in parts
-    assert "var SAID = { '담당 바꾸기': '담당 바꿨어요' };" in parts  # [<파트> 같이 작업] = "엣지 같이 작업 시작했어요"(11-27)
-    assert "var text = changed ? changed + '장 ' + BASIC.toward + ' 했어요' : '';" in parts  # 글은 서버 설정(11-28 — 재단 "기본으로" · 조립 "조립 없음으로")
-    assert '"toward": f"{full}으로"' in _read(ROOT / "foms/services/production/part_constants.py")
+def test_toast_says_what_was_pressed_and_stays_quiet_for_zero(client, cohort, tmp_path):
+    """재단 [시작] · [기본] 한 장씩과 [남은 N장 모두 기본]을 눌러 알림 글을 본다. 나머지 알림은 다른 시험이 눌러서 지킨다.
+
+    - 완료 · 취소: test_production_multi_holder_fixes.py::test_lead_half_done_card_has_own_undo_row_and_js_sends_check_and_self_target ·
+      test_production_direct_done_undo_1127.py::test_js_cut_undo_window_unseen_cell_and_counts
+    - 같이 작업: test_production_part_named_buttons_1127.py::test_js_redraw_windows_and_notices_follow_the_button
+    - 담당 바꾸기: test_production_multi_holder_board.py::test_lead_window_join_and_swap_follow_who_can_be_picked
+    - 조립 없음: test_production_assemble_none_screen_1128.py::test_js_assemble_none_windows_and_toasts
+    """
+    kim, order = worker(PART_CUT), make_order(4)
+    page = _saved(tmp_path, open_home(client, kim, day="none"))
+    start = _pressed(client, kim, order, 3, "take", "none")
+    one = _pressed(client, kim, order, 0, "basic", "none")
+    rest = {"part": PART_CUT, "seen": "none", "items": [{"order_id": order.id, "drawing_key": k} for k in order.keys[1:3]]}
+    first, again = (client.post(BULK, json=rest).get_json() for _ in range(2))  # 둘째 답 = 이미 다 기본이라 바뀐 장이 없다
+    assert [m["changed"] for m in again["data"]["applied"]] == [False, False] and not again["data"]["skipped"]
+    out = run_node_check(PART_BUTTONS, page, [
+        {"do": "click", "key": order.keys[3], "act": "take"}, {"do": "run"},
+        {"do": "click", "key": order.keys[0], "act": "basic"}, {"do": "run"}, {"do": "bulk"}, {"do": "run"}], posts=[start, one, first])
+    assert [(o["sent"], o["status"]) for o in out[1::2]] == [
+        (1, "재단 시작했어요"), (1, "기본으로 처리했어요"), (1, "2장 기본으로 했어요")]
+    quiet = run_node_check(PART_BUTTONS, page, [{"do": "bulk"}, {"do": "run"}], posts=[again])[1]
+    assert (quiet["sent"], quiet["modal"]["hidden"], quiet["status"]) == (1, True, "")  # 0장이면 안 띄운다
 
 
 def test_production_cancel_button_and_dialog_words():
     for path in (TPL / "sheet.html",):  # 옆 시트(tablet_sheet.html)는 2026-11-27 지움
         html = _read(path)
-        assert 'data-tablet-sheet-action="production-cancel" data-order-id="{{ order.id }}">제작 시작 취소</button>' in html, path.name
+        assert ('data-tablet-sheet-action="production-cancel" data-order-id="{{ order.id }}">'
+                + work_words.START_ORDER + ' 취소</button>') in html, path.name
     sheets = _read(ROOT / "static" / "js" / "foms" / "tablet-domain-sheets.js")
     assert f'actionLabel: "{work_words.START_ORDER} 취소",' in sheets and 'cancelLabel: "닫기",' in sheets
     assert 'if (btn) btn.textContent = text || "취소";' in sheets  # 다른 사유 창은 열 때마다 [취소]로 되돌린다
@@ -80,17 +128,23 @@ def test_owner_words_for_people_orders_dialogs_and_defect(home_pages):
     from foms.services.production.pc_sheet import START_NOTE  # noqa: PLC0415
 
     assert BLOCKER_LABELS["no_owner"] == "도면 담당 없음"
-    assert "'label': '영업', 'name': manager" in _read(ROOT / "foms" / "services" / "production_home_read_model.py")
     assert START_NOTE == work_words.FIRST_SHEET_STARTS
-    parts = _read(TPL / "partials" / "home_parts.html")
-    assert "도면 나온 {{ pp.drawn_orders }}건" in parts and "파트 일이 끝난 주문" in parts and "집</small>" not in parts
-    assert "도면 마감 지난 주문 <b>" in _read(TPL / "partials" / "home_pc_steps.html")  # 태블릿 안내 줄은 뺐다(11-26)
-    assert "fph-stepnote" not in _read(TPL / "partials" / "home_steps.html")
-    modal = _read(JS / "foms-production-parts-modal.js")
-    assert "p.closeText || '닫기';" in modal and f"'{work_words.FIRST_SHEET_STARTS}'" in modal
-    assert "data-pp-modal-close>닫기</button>" in _read(TPL / "partials" / "home_parts_overlays.html")
     for name in ("steps", "steps_extra"):  # 그린 화면 — 작은 창 스위치 끔 · 켬 두 단추 다
         assert "</svg>불량 알리기</button>" in home_pages["ko"][name]
+
+
+def test_part_board_counts_orders_and_its_window_closes_with_close(client, cohort, tmp_path):
+    """파트 판 머리와 제작 완료 묶음은 '집'이 아니라 건 · 주문으로 세고, 확인 창은 [닫기]로 닫는다. 첫 도면이면 제작 시작도 같이 된다고 알린다."""
+    first, _finished = plain_order(started=False), plain_order(stage="CONSTRUCTION")
+    html = open_home(client, worker(LAST_WORK))
+    assert re.findall(r'<h2 class="fph-pane__h">.*?<small>(.*?)</small></h2>', html)[0] == "출고 2건 · 도면 나온 1건"
+    assert "제작 완료 1 <small>파트 일이 끝난 주문</small>" in re.findall(r'<h3 class="fph-pane__g">(.*?)</h3>', html)
+    page = _saved(tmp_path, open_home(client, worker(FIRST_WORK)))
+    for board in (html, page.read_text(encoding="utf-8")):
+        assert "</small>" in board and not re.search(r"집\s*</small>", board)
+        assert re.findall(r"data-pp-modal-close>(.*?)</button>", board) == ["닫기"]
+    opened = run_node_check(PART_BUTTONS, page, [{"do": "click", "key": first.keys[0], "act": "take"}])[0]["modal"]
+    assert (opened["close"], opened["body"]) == ("닫기", work_words.FIRST_SHEET_STARTS)
 
 
 def test_top_tab_is_named_for_what_it_counts():
@@ -99,6 +153,8 @@ def test_top_tab_is_named_for_what_it_counts():
 
 
 def test_change_tag_names_what_changed():
+    """표에 적는 말. 표가 화면에 서는 자리와 차례는 test_production_restart_card_build_tag_1202.py 가 그린 화면으로 지킨다 —
+    보통 줄 = test_change_tags_sit_on_the_install_day_line, 다시 시작 카드 = test_restart_card_keeps_build_date_tag."""
     from foms.services.production.change_tag import change_tag  # noqa: PLC0415
 
     assert change_tag([{"kind": "construction_date"}]) == factory_words.INSTALL_DAY_CHANGED
@@ -106,18 +162,6 @@ def test_change_tag_names_what_changed():
     assert change_tag([{"kind": "construction_date"}, {"kind": "drawing"}]) == "시공일 · 도면 바뀜"  # D6 ② — "외 1건" 대신 이름
     assert change_tag([{"kind": "drawing"}, {"kind": "drawing"}, {"kind": "factory"}]) == "도면 · 공장 바뀜"  # 같은 이름은 한 번
     assert change_tag([{"kind": "something_new"}]) == "바뀜" and change_tag([]) == "" and change_tag(None) == ""
-    parts = _read(TPL / "partials" / "home_parts.html")
-    tag = "<em class=\"pp-chg\">{{ c.chg_text or '바뀜' }}</em>"
-    # 표는 시공일 줄에(이름 줄에 두면 긴 표가 손님 이름을 한 글자로 밀어냈다 — 실화면 2026-11-26). 전체 도면 칸 · 작업 필요 칸
-    # 날짜 판 카드는 수정 제작 표가 먼저(시뮬 ⑦ 2026-11-29 — 같은 자리 · 같은 꼴), 남의 공장 카드는 바뀜 표만.
-    # '내 공정' 다시 시작 카드(c.restart)는 바뀜 표에서 '도면'을 뺀다(사장님 2026-12-02 답 197 — 단추 글과 같은 말 두 번) · 카드에서
-    # 막힌 칸이 같은 말을 그리면(said_below) 표를 안 그린다(답 207 ② 파트 직원 · 답 242 (가) 반장 · 관리자)
-    # 품목 하나만 취소된 주문은 그 뒤에 같은 꼴 '화장대 취소'(사장님 2026-12-02 답 204 — 다시 시작 카드에도, test_production_item_cancel_tag_1202)
-    # 다시 시작 카드는 '도면'을 뺀 서버 글 c.restart_chg 만("시공일 바뀜" — 사장님 2026-12-02 답 219, test_production_restart_card_build_tag_1202)
-    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}'
-                       '{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}' + tag
-                       + '{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>') == 1
-    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}' + tag + '{% endif %}</div>') == 1 and parts.count(tag) == 2
 
 
 def test_lead_picker_title_is_one_line_and_short_notices():
@@ -157,16 +201,30 @@ def test_empty_day_shows_only_none_word(home_pages):
     assert "{% if not loop.first %} {% endif %}" in strip and "t.tail" not in strip and "{% if not loop.first %} · {% endif %}" not in strip  # '없음'이 보이는 날 = 숫자를 뺀 날(같은 조건)
 
 
-def test_undo_button_is_named_after_its_done_button():
-    parts = _read(TPL / "partials" / "home_parts.html")
-    assert parts.count('data-pp-act="undo">{{ pb.part_label }} 완료 취소</button>') == 2  # 내 몫만 완료 줄(파트 계정 · 반장)
-    assert ("data-pp-act=\"undo\">{{ (pb.part_label ~ ' 완료 취소') if c.state == 'done' else pb.basic.undo if pb.basic else '기본 취소' }}</button>"
-            in parts)  # 기본 = [기본 취소](11-26 가) · 조립 = [조립 없음 취소](11-28 — 글은 서버 basic_view)
-    crew = _read(JS / "foms-production-parts-crew.js")
-    assert "st === 'basic' ? BASIC.undo : LABEL + ' 완료 취소'" in crew and crew.count("run: LABEL + ' 완료 취소'") == 3  # 3 = 바로 완료 취소 창(11-27)
-    modal = _read(JS / "foms-production-parts-modal.js")
-    assert "title: LABEL + ' 완료를 취소할까요?'" in modal and "run: LABEL + ' 완료 취소', tone: 'need'" in modal
-    assert "title: BASIC.undo_ask, line: BASIC.word + ' → 미정', run: BASIC.undo" in modal  # 11-26 가 · 11-27 안 봄 → 미정
+def test_undo_button_is_named_after_its_done_button(client, cohort, tmp_path):
+    """카드의 되돌리기 단추 · 누르면 뜨는 창 · 창의 실행 단추가 모두 완료 단추와 짝이 되는 말이다.
+
+    반장이 바로 완료한 장의 창은 test_production_direct_done_undo_1127.py::test_js_cut_undo_window_unseen_cell_and_counts 가,
+    [조립 없음 취소]는 test_production_assemble_none_screen_1128.py 가 지킨다.
+    """
+    kim, boss, order = worker(PART_CUT, name="김재단"), lead(name="박반장"), make_order(4)
+    for who, j, action, seen in ((kim, 0, "take", "none"), (boss, 0, "join", "need"), (kim, 0, "done", "need"),  # 도면 1 = 김재단 몫만 완료
+                                 (kim, 1, "take", "none"), (boss, 1, "join", "need"), (boss, 1, "done", "need"),  # 도면 2 = 박반장 몫만 완료
+                                 (kim, 2, "take", "none"), (kim, 2, "done", "need"), (kim, 3, "basic", "none")):  # 도면 3 = 완료 · 4 = 기본
+        _pressed(client, who, order, j, action, seen)
+    undo, ask = f"{label(PART_CUT)} {work_words.UNDO_DONE}", f"{label(PART_CUT)} 완료를 취소할까요?"
+    half, basic = f"{label(PART_CUT)} 1/2 완료 → 작업 중", ("기본을 취소할까요?", "기본 → 미정", "기본 취소")
+    done = work_words.done(PART_CUT)
+    for who, part, windows in (
+            (kim, None, {0: (ask, f"{half} · 김재단", undo), 2: (ask, f"{done} → 작업 중 · 김재단", undo), 3: basic}),
+            (boss, PART_CUT, {1: (ask, f"{half} · 박반장", undo), 2: (ask, f"{done} → 김재단 작업 중", undo), 3: basic})):
+        html = open_home(client, who, part=part, day="none")
+        for j, (_title, _line, run) in windows.items():  # 서버가 그린 단추
+            assert re.findall(r'data-pp-act="undo">([^<]*)</button>', card_of(html, order, j)) == [run], (who.name, j)
+        steps = [s for j in windows for s in ({"do": "click", "key": order.keys[j], "act": "undo"}, {"do": "close"})]
+        out = run_node_check(PART_BUTTONS, _saved(tmp_path, html), [{"do": "parity"}, *steps])
+        assert out[0]["diffs"] == [], who.name  # 판이 다시 그린 카드 = 서버가 그린 카드(단추 글까지)
+        assert [(m["title"], m["line"], m["run"]["text"]) for m in (o["modal"] for o in out[1::2])] == list(windows.values()), who.name
 
 
 def test_hold_reason_reads_the_same_on_every_screen(home_pages):
@@ -217,31 +275,74 @@ def test_basic_and_step_undo_buttons_are_paired_names():
     assert "msg.textContent = u.error || (u.name + ' ' + u.label + ' 완료');" in steps  # 띠 글은 그대로
 
 
-def test_confirm_and_pc_state_words_say_working_but_audit_keeps_need():
-    """사장님 2026-11-26 나 "화면 글만 '작업 중'으로" — 확인 창 · 빈 이름 자리 · PC 상태 칸. 감사 글은 "작업 필요" 그대로."""
-    modal = _read(JS / "foms-production-parts-modal.js")
-    assert "line: '미정 → 작업 중 · ' + NAME" in modal and "' 완료 → 작업 중 · ' + NAME" in modal
-    # [완료] 창 앞말 = 작업 중(미정 도면 바로 완료는 네 파트 모두 "미정" — 11-27): "작업 중 → 재단 완료 · 박반장"
-    assert "=== 'none' ? '미정 ' : '작업 중 ';" in modal and "line: from + '→ ' + LABEL + ' 완료 · ' + NAME" in modal
-    crew = _read(JS / "foms-production-parts-crew.js")
-    assert "line: '작업 중 → ' + LABEL" in crew and "half(cr) + ' → 작업 중 · ' + NAME" in crew
-    assert "(o.mine ? '다른 사람 작업 중' : '작업 중')" in crew
-    assert "('다른 사람 작업 중' if pb.mine else '작업 중')" in _read(TPL / "partials" / "home_parts.html")
-    for text in (modal, crew):
-        assert "'작업 필요" not in text and "작업 필요 · '" not in text and "→ 작업 필요 · '" not in text  # 따옴표 안 글(주석은 그대로)
-    assert '.replace("작업 필요", "작업 중")' in _read(ROOT / "foms/services/production/pc_sheet.py")
+def test_confirm_and_pc_state_words_say_working_but_audit_keeps_need(client, cohort, tmp_path):
+    """사장님 2026-11-26 나 "화면 글만 '작업 중'으로" — 확인 창 · 빈 이름 자리 · PC 상태 칸. 감사 글은 "작업 필요" 그대로.
+    완료를 되돌리는 창의 "→ 작업 중 · 이름"은 test_undo_button_is_named_after_its_done_button 이 본다."""
+    kim, boss, order = worker(PART_CUT, name="김재단"), lead(name="박반장"), make_order(4)
+    for who, j, action, seen in ((kim, 0, "take", "none"), (kim, 1, "take", "none"), (boss, 1, "join", "need"),
+                                 (kim, 3, "take", "none")):  # 도면 1 혼자 · 2 둘이 · 3 미정 · 4 = 누가 하는지 이름이 비었다
+        _pressed(client, who, order, j, action, seen)
+    db_session.query(ProductionPartMark).filter_by(order_id=order.id, drawing_key=order.keys[3], part=PART_CUT).update(
+        {"picked_by_user_id": None, "picked_by_name": None, "holders": None})
+    db_session.commit()
+    done, plans = work_words.done(PART_CUT), []
+    for who, board, windows, head in (
+            (kim, {"tab": "mine"}, {(0, "done"): f"작업 중 → {done} · 김재단", (1, "done"): f"작업 중 → {label(PART_CUT)} 1/2 완료 · 김재단"}, None),
+            (kim, {"day": "none"}, {(2, "take"): "미정 → 작업 중 · 김재단"}, "다른 사람 작업 중"),
+            (boss, {"part": PART_CUT, "day": "none"}, {(2, "take"): "미정 → 작업 중 · 박반장", (2, "check"): f"미정 → {done} · 박반장",
+                               (0, "check"): f"작업 중 → {done} · 박반장"}, "작업 중")):
+        html = open_home(client, who, **board)
+        steps = [{"do": "plan", "key": order.keys[j], "act": act} for j, act in windows]
+        *asked, drawn = run_node_check(PART_BUTTONS, _saved(tmp_path, html), [*steps, {"do": "parity"}])
+        assert [o["plan"]["line"] for o in asked] == list(windows.values()) and drawn["diffs"] == [], (who.name, board, drawn["diffs"])
+        plans += [o["plan"] for o in asked]
+        if head:  # 이름이 비면 — 판이 다시 그려도 같은 말(위 diffs)
+            assert re.findall(r'class="pp-held__who"><b>([^<]*)</b>', card_of(html, order, 3)) == [head], who.name
+    page = _saved(tmp_path, open_home(client, kim, day="none"))
+    _pressed(client, boss, order, 2, "take", "none")  # 김재단이 [기본] 창을 연 사이 박반장이 먼저 시작했다
+    login(client, kim)
+    late = mark(client, order, 2, PART_CUT, "basic", "none")
+    lost = run_node_check(PART_BUTTONS, page, [{"do": "click", "key": order.keys[2], "act": "basic"}, {"do": "run"}],
+                          posts=[{"__status": late.status_code, "body": late.get_json()}])[1]["modal"]
+    assert (late.status_code, lost["line"]) == (409, "지금: 박반장 작업 중")
+    assert "작업 필요" not in json.dumps([*plans, lost], ensure_ascii=False)
+    assert state_word(PART_CUT, "need", None) == work_words.WORKING  # PC 상태 칸
     assert 'else "작업 필요"' in _read(ROOT / "foms/services/production/part_mark_notes.py")  # 감사 낱말은 그대로
 
 
-def test_unseen_text_and_bulk_button_count_the_same_cards():
-    """사장님 2026-11-26 다 "두 숫자를 같게" — '안 본 도면 N장'도 막힌(보류 · 도면 고치는 중) 장을 빼고 센다(서버 · JS 둘 다)."""
-    board = _read(ROOT / "foms/services/production/part_board.py")
-    assert '"unseen": bulk_count(cards),' in board
-    assert 'return sum(1 for c in cards if c["state"] == "none" and not c.get("order_block") and not c.get("order_card"))' in board
-    assert "unseen: bulkable(card) ? 1 : 0, look: bulkable(card) ? 1 : 0" in _read(JS / "foms-production-parts.js")
-    req = _read(JS / "foms-production-drawing-request.js")
-    assert "var look = Math.max(0, Number(text.getAttribute('data-pp-unseen-text') || 0) - 1);" in req
-    assert "text.textContent = (words ? words.unseen : '안 본 도면') + (look ? ' ' : ' 없어요');" in req  # 조립 판 "미정 도면"(11-28)
+def _unseen_counts(html):
+    """판 머리 글과 일괄 단추에 적힌 장수."""
+    head = re.search(r'<span class="pp-unseen" data-pp-unseen-text="(\d+)">(.*?)</span>', html)
+    return re.sub(r"<[^>]+>", "", head.group(2)), re.search(r'<span data-pp-count="unseen">(\d+)</span>', html).group(1)
+
+
+def test_unseen_text_and_bulk_button_count_the_same_cards(client, cohort, tmp_path):  # noqa: F811
+    """사장님 2026-11-26 다 "두 숫자를 같게" — '안 본 도면 N장'과 일괄 단추가 늘 같은 장을 센다.
+
+    막힌 장(보류 · 도면 고치는 중)과 도면이 없는 주문의 카드는 둘 다 빼고 센다. 누르거나 도면 수정을 요청해 수가 바뀔 때도 같다.
+    """
+    order, held = make_order(3), make_order(2, extra={"production": {"hold": {"active": True, "reason": "자재 기다림"}}})
+    make_order(0)  # 도면이 없는 주문 — 조립 판에 '도면 없음' 카드 한 장
+    cutter, assembler = worker(PART_CUT), worker(PART_ASSEMBLE)
+    for who, part in ((cutter, PART_CUT), (assembler, PART_ASSEMBLE)):
+        put_mark(order, 2, part, "BASIC", who)
+        put_mark(held, 1, part, "BASIC", who)
+    cut, assemble = (open_home(client, who, day="none") for who in (cutter, assembler))
+    assert _unseen_counts(cut) == ("안 본 도면 2장", "2") and _unseen_counts(assemble) == ("미정 도면 2장", "2")
+
+    login(client, cutter)
+    undo = mark(client, held, 1, PART_CUT, "undo", "basic").get_json()
+    basic = mark(client, order, 0, PART_CUT, "basic", "none").get_json()
+    look = [{"do": "head"}, {"do": "bulkword"}]
+    out = run_node_check(PART_BUTTONS, _saved(tmp_path, cut), [
+        {"do": "click", "key": held.keys[1], "act": "undo"}, {"do": "run"}, *look,   # 보류 장의 '기본'을 풀어도 그대로
+        {"do": "click", "key": order.keys[0], "act": "basic"}, {"do": "run"}, *look], posts=[undo, basic])
+    assert [(out[i]["text"], out[i + 1]["count"]) for i in (2, 6)] == [("안 본 도면 2장", "2"), ("안 본 도면 1장", "1")]
+
+    out = run_node_check(REQUEST_COUNTS, _saved(tmp_path, assemble), [{"key": order.keys[j], "no": j + 1} for j in (2, 0, 1)])
+    assert out == [{"head": "미정 도면 2장", "count": "2", "hidden": False, "all_hidden": False},  # 이미 정한 장은 안 줄어든다
+                   {"head": "미정 도면 1장", "count": "1", "hidden": False, "all_hidden": True},
+                   {"head": "미정 도면 없어요", "count": "0", "hidden": True, "all_hidden": False}]
 
 
 def test_other_part_words_are_mijeong_and_working():
@@ -259,16 +360,62 @@ def test_new_sheet_says_edit_make_not_remake():
     assert "재제작{% if" not in sheet
 
 
-def test_big_button_default_dialog_texts_match_production_buttons():
-    """사장님 2026-11-26 다 — 큰 단추 인터넷 기본 창 글: 실패 알림은 서버 글만, 묻는 글은 해요체. 출고 저장 글은 그대로."""
+def _said(tmp_path: Path, html: str, *steps: dict) -> list[dict]:
+    """작업 시트 단추를 차례로 눌러 그때마다 인터넷 기본 창 · 알림에 들어간 글과 보낸 요청을 받는다(앱 창 JS 는 싣지 않는다)."""
+    return run_node_check(SHEET_BUTTONS, _saved(tmp_path, html), list(steps), scripts=["static/js/foms/tablet-domain-sheets.js"], cohort=False)
+
+
+def _button(action: str, order, *replies: list, **more) -> dict:
+    return {"sel": f'[data-tablet-sheet-action="{action}"][data-order-id="{order.id}"]', "replies": replies, **more}
+
+
+def test_big_button_default_dialog_texts_match_production_buttons(client, tmp_path):
+    """사장님 2026-11-26 다 — 큰 단추 인터넷 기본 창 글: 묻는 글은 해요체, 시공일이 둘이면 그 안내를, 보류 중이면 보류라는 말을 앞에 붙인다."""
+    boss = lead()
+    first, second = get_today_kst() + timedelta(days=1), get_today_kst() + timedelta(days=9)
+    wait = plain_order(started=False)
+    making = plain_order(done=PRODUCTION_PART_KEYS, extra={"schedule": {"construction": {"date": f"{first}, {second}"}}})
+    saved, held = [200, {"success": True, "data": {}}], {"success": False, "code": "HOLD_ACTIVE", "message": "보류 중"}
+    start, = _said(tmp_path, open_sheet(client, boss, wait), _button("production-start", wait, saved))
+    assert start == {"confirm": ["제작을 시작할까요?"], "alert": [], "sent": [[f"/api/orders/{wait.id}/production/start", {}]]}
+    done, why, no_why = _said(
+        tmp_path, open_sheet(client, boss, making), _button("production-complete", making, saved),
+        _button("production-complete", making, [409, {**held, "hold": {"reason": "자재 기다림"}}], saved),
+        _button("production-complete", making, [409, held], saved))
+    ask = (f"제작을 완료할까요?\n\n시공일이 {first.month}/{first.day} · {second.month}/{second.day} 두 번이에요. 제품이 모두 제작됐나요?")
+    url = f"/api/orders/{making.id}/production/complete"
+    assert done == {"confirm": [ask], "alert": [], "sent": [[url, {}]]}
+    twice = [[url, {}], [url, {"release_hold": True}]]
+    assert why == {"confirm": [ask, "보류 중인 주문이에요 (사유: 자재 기다림)\n보류를 해제하고 진행할까요?"], "alert": [], "sent": twice}
+    assert no_why == {"confirm": [ask, "보류 중인 주문이에요\n보류를 해제하고 진행할까요?"], "alert": [], "sent": twice}
+
+
+def test_big_button_failure_alert_is_the_server_text_only(client, tmp_path):
+    """실패 알림은 서버 글만("오류:" 머리 없음), 서버 글이 비면 한 문장. 사유 창을 못 불러오면 새로고침하라고 한다. 출고 저장 글은 그대로."""
+    order = plain_order()
+    db_session.add_all([  # 생산에 들어온 뒤 시공일이 바뀌었다 — 작업 시트에 [확인했어요]가 선다
+        OrderEvent(order_id=order.id, event_type="CUSTOMER_CONFIRMED", payload={"from": "CONFIRM", "to": "PRODUCTION"},
+                   created_at=now_utc_naive() - timedelta(days=9)),
+        OrderEvent(order_id=order.id, event_type="CONSTRUCTION_DATE_CHANGED", payload={"from": "2026-11-10", "to": "2026-11-12"},
+                   created_at=now_utc_naive() - timedelta(hours=1))])
+    db_session.commit()
+    said, empty = [400, {"success": False, "message": "도면이 바뀌어서 막았어요."}], [400, {"success": False}]
+    held = open_sheet(client, lead(), plain_order(extra={"production": {"hold": {"active": True, "reason": "자재"}}}))
+    held_button = {"sel": '[data-tablet-sheet-action="production-hold"][data-hold-active="1"]'}
+    ack = {"sel": f'[data-kanban-action="change-ack"][data-order-id="{order.id}"]'}
+    out = _said(tmp_path, open_sheet(client, lead(), order),
+                _button("production-complete", order, said), _button("production-complete", order, empty),
+                _button("production-complete", order, empty, retry={"ok": False, "data": {"message": "관리자도 못 해요."}}),
+                _button("production-complete", order, empty, retry={"ok": False, "data": {}}),
+                {**ack, "replies": [said]}, {**ack, "replies": [empty]},
+                _button("production-cancel", order), _button("production-hold", order))
+    out += _said(tmp_path, held, {**held_button, "replies": [said]}, {**held_button, "replies": [empty]})
+    server, blank = "도면이 바뀌어서 막았어요.", "처리하지 못했어요"
+    no_sheet = "사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요."
+    assert [x["alert"] for x in out] == [[server], [blank], ["관리자도 못 해요."], [blank], [server], [blank], [no_sheet], [no_sheet],
+                                         [server], [blank]]
+    assert [len(x["sent"]) for x in out] == [1, 1, 1, 1, 1, 1, 0, 0, 1, 1]
     js = _read(ROOT / "static/js/foms/tablet-domain-sheets.js")
-    assert '"오류: " + (data.message || "처리 실패")' not in js and js.count('"처리하지 못했어요"') == 4
-    assert 'window.alert(PT(data.message || "처리하지 못했어요"));' in js
-    assert '"제작을 시작할까요?"' in js and r'"제작을 완료할까요?";' in js and r'plain: title + (note ? "\n\n" + note : "")' in js  # 기본 창 글 그대로(11-27 앱 창은 본문 줄)
-    assert "var note = productionSplitNote(orderId);" in js
-    assert 'var note = "보류 중인 주문이에요";' in js  # 11-29 r: 기본 창 글을 앱 창 꼴(holdAsk)과 한 함수로 — 글은 그대로
-    assert js.count("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.") == 2
-    assert "시작하시겠습니까" not in js and "완료하시겠습니까" not in js and "불러오지 못했습니다" not in js
     assert 'window.alert("오류: " + (data.message || "저장 실패"));' in js  # 출고 저장 글은 그대로
     assert "js/foms/tablet-domain-sheets.js" in entry_chain("shipment-entry")
 
@@ -283,23 +430,14 @@ def _py_strings(path: Path) -> str:
                      if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs)
 
 
-def test_production_screen_says_drawing_fix_in_progress_like_the_sheet_badge():
-    """사장님 2026-11-26 "도면 수정 중"으로 — 생산 화면 도면 칸 · 공정 줄 · 제작 시작 막힘 · 바뀐 것 글이 작업 시트 배지와 같은 말."""
-    svc = ROOT / "foms" / "services"
-    card = _py_strings(svc / "production" / "part_card_state.py")
-    fix = _py_strings(svc / "orders" / "drawing_fix.py")
-    gate = _py_strings(svc / "orders" / "confirm_drawing_gate.py")
-    alerts = _py_strings(svc / "production_change_alerts.py") + "\n" + _py_strings(svc / "production" / "change_items.py")
-    gates = _py_strings(svc / "production" / "part_mark_gates.py")
-    arrival = _py_strings(svc / "production" / "drawing_arrival.py")
-    assert work_words.REVISING_TAG in card.splitlines()
-    assert " 수정 중" in fix.splitlines() and " 수정 중이라 빼요." in fix.splitlines() and " 수정 중이라 뺐어요." in fix.splitlines()
-    assert "도면 수정 중이라 아직 제작을 시작할 수 없어요. 영업 담당(" in gate
-    assert work_words.REVISING_TAG in alerts.splitlines()
-    steps = re.sub(r"\{#.*?#\}", "", _read(TPL / "partials" / "home_steps.html"), flags=re.S)  # Jinja 주석 뺌
-    assert work_words.REVISING_NOTE in gates.splitlines() and work_words.REVISING_TAG in arrival.splitlines()
-    for src in (card, fix, gate, alerts, steps, gates, arrival):
-        assert "고치는 중" not in src
+def test_production_screen_says_drawing_fix_in_progress_like_the_sheet_badge(client, cohort):
+    """사장님 2026-11-26 "도면 수정 중"으로 — 태블릿 '남은 공정' 줄의 빨간 표와 단추 자리도 작업 시트 배지와 같은 말."""
+    order = plain_order(extra={"drawing_status": "RETURNED"})
+    steps = open_home(client, lead(), tab="steps", order=order)
+    row = steps.split(f'data-foms-home-qrow="{order.id}"')[1]
+    assert re.findall(r'<span class="(fph-qr__hold\w*)">(.*?)</span>', row) == [
+        ("fph-qr__holdtag", work_words.REVISING_TAG), ("fph-qr__hold", work_words.REVISING_TAG)]
+    assert "고치는 중" not in steps
 
 
 def test_no_pan_word_loading_text_and_replaced_label_say_drawing(home_pages):

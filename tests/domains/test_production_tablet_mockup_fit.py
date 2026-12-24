@@ -10,11 +10,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.production_css import value
+from tests.support.production_find import card_of, pieces
 from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import plain_order, put_mark, worker
+from tests.support.production_roles import ANY_WORK, LAST_WORK
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME_CSS = ROOT / "static/css/contexts/production/home.css"
-PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
 ZOOM_CSS = ROOT / "static/css/components/foms-ui-zoom.css"
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
 
@@ -67,21 +71,34 @@ def test_다시_받기_돌림_그림은_가로_태블릿에서만_보인다(home
     assert ".foms-prod-home__btn-ic { display: block;" in _last_tablet_block()
 
 
-def test_파트_카드_이름은_도면_n_N_을_다음_줄로_보내고_재단_완료는_바닥에() -> None:
-    css = PARTS_CSS.read_text(encoding="utf-8")
-    assert ".pp-card .pp-ln { flex-wrap: wrap; row-gap: 0; }" in css
-    assert ".pp-card .pp-ln .fph-dr__nm { flex: 0 1 auto; }" in css
-    assert "grid-template-rows: repeat(4, min-content) 1fr;" in css
-    assert ".pp-grid.is-need .pp-img { grid-column: 1; grid-row: 1 / -1;" in css
-    assert ".pp-grid.is-need .pp-actbox { grid-row: 5; align-self: end; }" in css
-    # 최종 검수 사진 줄이 있는 카드(2026-12-23)는 한 줄 더 — 사진 줄 바로 아래가 단추
-    assert ".pp-grid.is-need .pp-card:has(> .pp-insp) > .pp-actbox { grid-row: 6; }" in css
-    assert ".pp-grid.is-need .pp-card .pp-req" not in css and ".pp-card .pp-req { display: none; }" in css  # 2026-11-29 G5 — 카드엔 보이지 않는 표만
-    # 작업 필요 카드의 오른쪽 글 줄(이름 줄 링크 · 시공 줄 · 품목 · 바뀐 도면 · 다른 파트) 뒤 = 단추 칸. 2026-11-23 §8-1 · CSS 계약:
-    # 이름 줄 = 작업 시트 링크(a.pp-ln.pp-sheetlink), 시공일 표는 늘 .pp-duerow 로 감싼다(카드 키 그대로 — 감싸기 전에도 같은 자리의 줄).
-    tpl = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
-    card = tpl.split("<article", 1)[1].split("</article>", 1)[0]
-    kids = re.findall(r"^\s{8}(<(?:div|span|button|a)[^>]*class=\"([^\"]+)\"|\{% if c\.replaced %\})", card, re.M)
-    assert [k[1].split("{%")[0] or "replaced" for k in kids] == [
-        "pp-img", "pp-img pp-file", "pp-ln pp-sheetlink", "pp-duerow", "fph-dr__pr pp-item", "replaced", "fph-dr__by pp-by",
-        "pp-req", "pp-insp", "pp-actbox"]  # [도면 수정 요청] 표(2026-11-25 D4 — 있을 때만 · 2026-11-29 G5 단추는 크게 보기 아래 줄, 카드엔 안 보임)
+def _pieces(client, who, order) -> list[str]:
+    """이 사람이 보는 카드의 조각 이름(첫 pp- 클래스)을 차례대로."""
+    found = pieces(card_of(open_home(client, who, tab="parts"), order))
+    return [next((name for name in names if name.startswith("pp-")), f"pp- 이름 없는 조각 {names}") for names in found]
+
+
+def test_파트_카드_이름은_도면_n_N_을_다음_줄로_보내고_재단_완료는_바닥에(client, cohort) -> None:  # noqa: F811
+    # 이름이 길거나 글자가 크면 '도면 n/N'이 다음 줄로 내려간다(이름이 한 글자로 줄지 않는다)
+    assert value("parts.css", ".pp-card .pp-ln", "flex-wrap") == "wrap"
+    assert value("parts.css", ".pp-card .pp-ln .fph-dr__nm", "flex") == "0 1 auto"
+    # 카드 조각의 차례 — 시공일 표는 늘 제 줄(.pp-duerow)에, 단추 칸이 맨 끝. [도면 수정 요청] 표(.pp-req)를 숨기는 꾸밈은 card_height_1127 이 본다
+    order, me = plain_order(1), worker(ANY_WORK)
+    texts = ["pp-ln", "pp-duerow", "pp-item", "pp-by"]
+    assert _pieces(client, me, order) == ["pp-img", *texts, "pp-req", "pp-actbox"]
+    assert _pieces(client, worker(LAST_WORK), order) == ["pp-img", *texts, "pp-req", "pp-insp", "pp-actbox"]  # 최종 검수 사진 줄은 단추 바로 앞
+    folder = order.keys[0].split("/")[0]
+    put_mark(order, f"{folder}/old.png", ANY_WORK, "DONE", me, sheet_id=f"{folder}-s0")  # 바뀌기 전 도면을 끝낸 표시 — 바뀐 도면 한 줄이 는다
+    assert _pieces(client, me, order) == ["pp-img", *texts[:3], "pp-replaced", texts[3], "pp-req", "pp-actbox"]
+    # '작업 필요' 카드는 그림이 왼쪽을 다 쓰고 오른쪽은 글 네 줄 · 남는 자리(1fr) — 단추는 그 끝 줄 바닥에 붙는다
+    grid, card = ".pp-grid.is-need", ".pp-grid.is-need .pp-card"
+
+    def at(kind: str, piece: str) -> str | None:
+        return value("parts.css", f"{card}{kind} > {piece}", "grid-row") or value("parts.css", f"{grid} {piece}", "grid-row")
+
+    rows = {kind: (value("parts.css", card + kind, "grid-template-rows"), at(kind, ".pp-img"), at(kind, ".pp-actbox"))
+            for kind in ("", ":has(> .pp-insp)", ":has(> .pp-colorhd)")}
+    assert rows == {"": ("repeat(4, min-content) 1fr", "1 / -1", "5"),
+                    ":has(> .pp-insp)": ("repeat(4, min-content) 1fr min-content", "1 / -1", "6"),  # 검수 사진 줄이 5, 단추는 그 아래
+                    ":has(> .pp-colorhd)": ("repeat(5, min-content) 1fr", "2 / -1", "6")}  # 색 이름표가 맨 위 한 줄
+    assert value("parts.css", f"{card} > .pp-insp", "grid-row") == "5" and value("parts.css", f"{card} > .pp-colorhd", "grid-row") == "1"
+    assert value("parts.css", f"{grid} .pp-img", "grid-column") == "1" and value("parts.css", f"{grid} .pp-actbox", "align-self") == "end"

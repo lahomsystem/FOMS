@@ -15,9 +15,15 @@ from itertools import combinations
 from pathlib import Path
 
 from tests.support.asset_urls import css_bundle
-from tests.domains.test_production_selfclaim_css import _block, _css, _rule, _tokens
+from tests.domains.test_production_selfclaim_css import _css, _rule
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.production_css import color, px, resolve, tokens, value
+from tests.support.production_factory_seed import factory_user, mixed_order
+from tests.support.production_find import row_of
 from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
+from tests.support.production_open_home import open_home
+from tests.support.production_part_claim_seed import login
+from tests.support.source_scan_helpers import css_blocks as _block
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -34,7 +40,7 @@ def _code(css: str) -> str:
 # ── C12 읽기 기준 ─────────────────────────────────────────────────────────────
 
 def test_흐린_글_빨강_글은_모든_바탕에서_4_5_테두리는_3_이상() -> None:
-    tok = _tokens("home.css", "parts.css", "pc.css", "sheet.css")
+    tok = tokens("home.css", "parts.css", "pc.css", "sheet.css")
     assert (tok["--fph-text3"], tok["--fph-danger"], tok["--fph-line2"], tok["--fph-warn-50"]) == ("#626a76", "#b91c1c", "#7f8794", "#fffbeb")
     # 작업 시트 · PC 도 같은 값(화면마다 회색 · 빨강이 다르지 않게) — PC 빨강 글은 이미 따로(--fpc-danger-ink = 같은 #b91c1c)
     assert (tok["--fpp-text3"], tok["--fpp-danger"], tok["--fpp-line2"]) == ("#626a76", "#b91c1c", "#7f8794")
@@ -62,7 +68,7 @@ def test_탭_숫자_줄_흐림은_없고_흰_글_대비는_4_5() -> None:
     tablet = _block(home, TABLET)
     navnum = _rule(tablet, ".foms-prod-home__navtab.is-on small")
     assert "opacity" not in navnum and "color: inherit" in navnum
-    tok = _tokens("home.css")
+    tok = tokens("home.css")
     assert contrast_ratio((255, 255, 255), hex_rgb(tok["--fph-brand"])) >= 4.5  # 고른 탭(남색 칠) 위 흰 숫자
     # 보류 · 도면 고치는 중 줄: 통째 흐림(.7 — 글 2.73 ~ 3.67) 대신 바탕색, 줄 안 글은 그 바탕에서 4.5 이상.
     # 바탕은 막힘 옅은 주황(G6 2026-11-29 — 옛 --fph-warn-50 호박은 이제 미정 색)
@@ -121,46 +127,59 @@ def test_보류는_화면마다_도면_칸_보류_색() -> None:
     badge = _rule(sheet, ".foms-prod-page__badge--hold")
     assert "background: var(--fpp-hold-50)" in badge and "color: var(--fpp-hold-700)" in badge
     assert "var(--fpp-hold-50)" in _rule(sheet, ".foms-prod-page__btn.is-active")
-    tok = _tokens("home.css", "sheet.css")
+    tok = tokens("home.css", "sheet.css")
     assert contrast_ratio(hex_rgb(tok["--fph-hold-700"]), hex_rgb(tok["--fph-hold-50"])) >= 4.5  # 옛 흰 글 주황 배지 3.19
     assert contrast_ratio(hex_rgb(tok["--fpp-hold-700"]), hex_rgb(tok["--fpp-hold-50"])) >= 4.5
+
+
+#: '내 공정' [끝] 자리 막힘이 서는 곳 — 태블릿 줄 끝 · 줄의 작은 표 · 오른쪽 판, PC 줄 끝
+END_BLOCKS = [("home.css", f".fph-{spot}.is-{kind}") for spot in ("qr__hold", "qr__holdtag", "sp__hold") for kind in ("cards", "elsewhere")]
+END_BLOCKS += [("pc.css", ".fpc-hold.is-cards"), ("pc.css", ".fpc-hold.is-elsewhere")]
+
+
+def _paint(name: str, sel: str, part: str) -> str:
+    """막힘 꼴이 칠하는 색 — 제 규칙에 없으면 바탕이 되는 보류 규칙의 색이 그대로 남는다(테두리는 줄여 적은 border 도 본다)."""
+    asked = ("border-color", "border") if part == "border-color" else (part,)
+    for rule in (sel, sel.rsplit(".", 1)[0]):
+        val = value(name, rule, *asked)
+        if val:
+            return resolve(val, tokens(name)).split()[-1].lower()
+    raise AssertionError((name, sel, part))
 
 
 def test_끝_자리_막힘_둘은_보류_색을_안_쓴다() -> None:
     """'내 공정' [끝] 자리 막힘(비평 갈래 가 C02 · C03) — 도면 칸을 쓴 주문(is-cards)은 도면 판 '엣지 · 조립 미완료' 노랑,
     장이 모두 남의 공장(is-elsewhere)은 도면 판 남의 공장 칸(흰 바탕 · 회색 테두리) · 줄은 공장 색 점선. 보류 색은 보류 · 도면 고치는 중에만.
-    G6(2026-11-29) 뒤에도 남은 장 노랑은 그대로(사장님 답 52 "옛 결정은 지키고 줄임")."""
-    home, pc = _css("home.css"), _css("pc.css")
-    tok = _tokens("home.css", "pc.css")
-    for k, v in (("--fph-pre-50", "#fef08a"), ("--fph-pre-300", "#eab308"), ("--fph-pre-700", "#805a36")):
-        assert f"{k}: {v};" in home and f"{k}:" not in _code(_css("parts.css")), k  # 판 없는 '내 공정' 도 싣는 첫 화면 파일로
-        assert tok[k.replace("fph", "fpc")] == v, k  # PC 는 자기 접두사 같은 값
-    blocks = {sel: _rule(home, sel) for sel in (".fph-qr__hold.is-cards", ".fph-qr__holdtag.is-cards", ".fph-qr__hold.is-elsewhere",
-                                                ".fph-qr__holdtag.is-elsewhere", ".fph-sp__hold.is-cards", ".fph-sp__hold.is-elsewhere")}
-    blocks.update({sel: _rule(pc, sel) for sel in (".fpc-hold.is-cards", ".fpc-hold.is-elsewhere")})
-    for sel, body in blocks.items():
-        assert "hold" not in body, sel  # --fph-hold-* · --fpc-hold* 를 덮어 쓴다(보류 색이 남지 않음)
-        assert "background" in body or sel.startswith(".fpc-hold.is-elsewhere"), sel  # PC 남의 공장은 원래 흰 바탕 그대로
-    for sel in (".fph-qr__hold.is-cards", ".fph-sp__hold.is-cards", ".fpc-hold.is-cards"):
-        assert "pre-50)" in blocks[sel] and "pre-700)" in blocks[sel] and "text-decoration: none" in blocks[sel], sel  # 링크 밑줄 없음
-        assert "outline: 3px solid" in _rule(home if sel.startswith(".fph") else pc, sel + ":focus-visible"), sel
-    assert "min-height: 44px" in blocks[".fph-qr__hold.is-cards"]  # 세로 · 폰 줄 끝 누름 칸(전 40px)
-    for sel in (".fph-qr__hold.is-elsewhere", ".fph-sp__hold.is-elsewhere"):
-        assert "var(--fph-surface)" in blocks[sel] and "var(--fph-line2)" in blocks[sel], sel
-    assert "border: 2px dashed" in _rule(home, ".fph-qr.is-elsewhere")
-    assert "var(--foms-fac2-line)" in _rule(home, ".fph-qr.is-elsewhere:has(.foms-fac--2)")
-    assert "var(--fph-danger)" in _rule(home, ".fph-qr.is-elsewhere.is-chg")
-    # 글 대비 — 노랑 칸 · 흰 칸 위 글 4.5 이상
-    assert contrast_ratio(hex_rgb(tok["--fph-pre-700"]), hex_rgb(tok["--fph-pre-50"])) >= 4.5
-    assert contrast_ratio(hex_rgb(tok["--fph-text"]), hex_rgb(tok["--fph-surface"])) >= 4.5
-    # 템플릿은 class 이름만 — 꼴 이름은 step_block.kind 그대로(도면 칸 = cards)
-    steps = _read("templates/production/partials/home_steps.html")
-    panel = _read("templates/production/partials/home_step_panel.html")
-    macros = _read("templates/production/partials/home_pc_macros.html")
-    assert '<a class="fph-qr__hold is-cards"' in steps and '<span class="fph-qr__hold is-{{ r.step_block.kind }}"' in steps
-    assert '<span class="fph-qr__holdtag is-{{ r.step_block.kind }}">' in steps
-    assert '<a class="fph-sp__hold is-cards"' in panel and '<div class="fph-sp__hold is-{{ p.step_block.kind }}">' in panel
-    assert '<a class="fpc-hold is-cards"' in macros and '<span class="fpc-hold is-{{ r.step_block.kind }}"' in macros
+    노랑 값(사장님 답 52)은 test_production_status_palette_g6.py 의 갈래 표에, 화면의 글 · 링크는 test_production_crit_a_fixes.py 에 있다."""
+    tok = tokens("home.css", "pc.css")
+    for step in ("50", "300", "700"):
+        assert tok[f"--fph-pre-{step}"] == tok[f"--fpc-pre-{step}"], step  # 첫 화면과 PC 가 같은 노랑
+    assert not {"--fph-pre-50", "--fph-pre-300", "--fph-pre-700"} & set(tokens("parts.css"))  # 도면 판이 없는 '내 공정'도 싣는 첫 화면 파일에만
+    for name, sel in END_BLOCKS:
+        pre = "--fpc" if name == "pc.css" else "--fph"
+        back, ink, line = (_paint(name, sel, part) for part in ("background", "color", "border-color"))
+        want = (tok[f"{pre}-pre-50"], tok[f"{pre}-pre-700"], tok[f"{pre}-pre-300"])
+        assert (back, ink, line) == want if "is-cards" in sel else (back in ("#fff", "#ffffff") and (ink, line) == (tok[f"{pre}-text"], tok[f"{pre}-line2"])), sel
+        assert contrast_ratio(hex_rgb(ink), hex_rgb("#ffffff" if back == "#fff" else back)) >= 4.5, sel
+    for name, sel in (("home.css", ".fph-qr__hold"), ("home.css", ".fph-sp__hold"), ("pc.css", ".fpc-hold")):  # 누르면 도면 판으로 가는 링크
+        assert value(name, f"{sel}.is-cards", "text-decoration") == "none", sel
+        ring = value(name, f"{sel}.is-cards:focus-visible", "outline")
+        assert "solid" in ring and px(ring) >= 3, sel  # 자판 초점 테두리
+    assert px(value("home.css", ".fph-qr__hold.is-cards", "min-height")) >= 44  # 세로 · 폰 줄 끝 누름 칸
+    # 남의 공장 줄 — 점선, 급히 바뀐 줄은 실선 빨강
+    assert "dashed" in value("home.css", ".fph-qr.is-elsewhere", "border")
+    assert value("home.css", ".fph-qr.is-elsewhere:has(.foms-fac--2)", "border-color") == "var(--foms-fac2-line)"
+    assert value("home.css", ".fph-qr.is-elsewhere.is-chg", "border-style") == "solid"
+    assert color("home.css", ".fph-qr.is-elsewhere.is-chg", "border-color") == tok["--fph-danger"]
+
+
+def test_남의_공장_주문은_줄_표와_판에도_제_꼴로_나온다(client, cohort) -> None:  # noqa: F811
+    """[끝] 자리 말고 같은 막힘을 보이는 두 곳 — 줄의 작은 표와 오른쪽 판. 보류 꼴이 아니라 남의 공장 꼴이다."""
+    order = mixed_order(1, f2=(0,))
+    login(client, factory_user("박반장", lead=True))
+    page = open_home(client, None, tab="steps", order=order)
+    assert 'class="fph-qr__holdtag is-elsewhere"' in row_of(page, order)
+    assert 'class="fph-sp__hold is-elsewhere"' in page.split(f'data-foms-step-pane="{order.id}"', 1)[1].split("</section>", 1)[0]
 
 
 def test_기다림은_막힘_주황_주말은_빨강_아님_받은함_바뀜은_빨강() -> None:
@@ -173,7 +192,7 @@ def test_기다림은_막힘_주황_주말은_빨강_아님_받은함_바뀜은_
     assert "color: var(--fph-wait-700)" in _rule(home, ".fph-wi.has-why > small")
     assert "fill: var(--fph-hold-700)" in _rule(home, ".fph-sd__bar rect.is-x")
     # 띠 막대 조각 넷(완료 · 만드는 중 · 제작 대기 · 기다림)은 짝마다 정상 10 · 색약 6 이상, 기다림도 무채색이 아니다
-    tok = _tokens("home.css")
+    tok = tokens("home.css")
     assert tok["--fph-wait-50"] == tok["--fph-hold-50"] and tok["--fph-wait-700"] == tok["--fph-hold-700"]
     seg = {"f": tok["--fph-ok"], "p": tok["--fph-brand"], "w": "#f59e0b", "x": tok["--fph-hold-700"]}
     assert "fill: #f59e0b" in _rule(home, ".fph-sd__bar rect.is-w")

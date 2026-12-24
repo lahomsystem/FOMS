@@ -16,11 +16,12 @@ import re
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from tests.support import production_words_complete as complete_words
-from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, set_cookies
+from tests.support.production_page_scripts import production_scripts
 from tests.support.production_part_claim_seed import BULK, HOME_MINE, ONE, login, make_order, make_user, mark, patch_sd
 from tests.support.production_roles import label
 from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
@@ -29,7 +30,6 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"
 JS = ROOT / "static/js/production"
 CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8").replace("\r\n", "\n")
-TPL = ROOT / "templates/production/partials"
 TOUCH = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
 FINISH = "제작 완료도 같이"
 LINE = "마지막 도면이에요. 제작 완료하면 시공 대기로 넘어가요."
@@ -298,25 +298,65 @@ def test_D14_반장_검수_완료_창에도(client, cohort, tmp_path):
     assert [c["body"].get("action") for c in res["calls"]] == ["check", None] and res["out"][1]["status"] == MADE
 
 
-def test_D14_꼴_싣는_차례_저장_중_잠금():
-    overlays = (TPL / "home_parts_overlays.html").read_text(encoding="utf-8")
-    foot = overlays.split('<div class="foms-prod-change-modal__foot">', 1)[1].split("</div>", 1)[0]
-    assert foot.index("data-pp-modal-run>확인</button>") < foot.index("data-pp-finish hidden>제작 완료도 같이</button>")  # 실행 단추 = 아래 줄 첫 run
-    assert 'class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--done" data-pp-modal-run data-pp-finish hidden>' in foot
-    modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
-    assert "if (finish) { finish.hidden = true; }" in modal  # 창 글이 바뀌면(제작 완료 물음 · 진 경합 · 다른 창) 닫힌다
-    assert "'[data-pp-choice], [data-pp-direct], [data-pp-finish]'" in modal  # 저장 중 잠금
-    parts = (JS / "foms-production-parts.js").read_text(encoding="utf-8")
-    assert "window.FomsPartsFinish.offer(pending, action, cards[0]);" in parts
-    assert "(data.order_ready || fac || (data.date_ready && p.date)) && p.action !== 'bulk' && !(p.offered && !p.finish)" in parts
-    finish = (JS / "foms-production-parts-finish.js").read_text(encoding="utf-8")
-    # 요청은 나눠 시공 날짜 완료 한 곳뿐(2026-12-17 §8-2) — 이어 보내기는 그 창 실행 단추(같은 실행 길)
-    assert finish.count("fetch(") == 1 and "/production/date-done" in finish and "run.click();" in finish
-    scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
-    order = [scripts.index(f"foms-production-parts{n}.js") for n in ("-modal", "-crew", "-give", "-finish", "-near", "")]
-    assert order == sorted(order)
-    for name in ("parts-finish", "parts-near", "parts", "parts-modal"):
-        assert asset_url_call(f"js/production/foms-production-{name}.js") + '" defer' in scripts, name
-    assert "parts.css') }}" in (TPL / "home_styles.html").read_text(encoding="utf-8")
-    for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
-        assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name
+def test_D14_그린_화면의_단추_꼴과_싣는_차례(client, cohort, tmp_path):
+    kang, _order = _inspect_order(client)
+    html = _page(client, kang, HOME_MINE, tmp_path, "kang").read_text(encoding="utf-8")
+    soup = BeautifulSoup(html, "html.parser")
+    [btn] = soup.select("[data-pp-modal] [data-pp-finish]")
+    assert btn.has_attr("hidden") and btn.has_attr("data-pp-modal-run") and "pp-mgo--done" in btn["class"]  # 닫힌 채 · 실행 길 · 완료 색
+    assert btn.get_text(strip=True) == FINISH
+    served = production_scripts(html)
+    chain = ["parts-modal", "parts-crew", "parts-give", "parts-finish", "parts-near", "parts"]  # 창 글 → 창 조각들 → 쓰기
+    assert [pair for pair in served if pair[0] in chain] == [(name, True) for name in chain]
+    assert soup.select('link[rel="stylesheet"][href*="contexts/production/parts.css"]')
+
+
+def test_D14_저장하는_동안_창의_단추는_모두_잠긴다(client, cohort, tmp_path):
+    kang, order = _inspect_order(client)
+    lead = make_user("박반장", lead=True)
+    fresh, worked = make_order(3, run=False), make_order(2)
+    login(client, make_user("김재단", part="cut"))
+    _ok(mark(client, worked, 0, "cut", "take", "none"))
+    mine = _page(client, kang, HOME_MINE, tmp_path, "kang")
+    board = _page(client, lead, CUT_ADMIN, tmp_path, "lead")
+    cases = (  # (화면, 창을 여는 누름, 저장을 보내는 누름) — 검수 마지막 장 · 바로 완료 글이 있는 시작 창 · 반장 고르기 창
+        (mine, {"do": "click", "key": order.keys[1], "act": "done"}, {"do": "run"}),
+        (board, {"do": "click", "key": fresh.keys[0], "act": "take"}, {"do": "run"}),
+        (board, {"do": "click", "key": worked.keys[0], "act": "held"}, {"do": "choice", "text": "김재단 시작 취소"}),
+    )
+    for page, opening, saving in cases:
+        res = _node(page, {"posts": ["__hang"], "steps": [opening, {"do": "locks"}, saving, {"do": "locks"}]})
+        before, during = res["out"][1]["locks"], res["out"][3]["locks"]
+        assert res["out"][2]["sent"] == 1 and len(before) == len(during) >= 3, opening
+        assert not any(locked for _text, locked in before) and all(locked for _text, locked in during), (opening, during)
+
+
+def test_D14_창_글이_바뀌면_제작_완료도_같이_는_닫힌다(client, cohort, tmp_path):
+    kang, order = _inspect_order(client)
+    page = _page(client, kang, HOME_MINE, tmp_path, "kang")
+    login(client, make_user("윤검수", part="inspect"))
+    lost = mark(client, order, 1, "inspect", "done", "need")  # 남이 먼저 맡은 장 — 서버의 진짜 경합 거절 글
+    assert lost.status_code == 409
+    login(client, kang)
+    last = _ok(mark(client, order, 1, "inspect", "done", "need"))
+    refusal = {"__status": 409, "body": lost.get_json()}
+    for posts, title in (([refusal], "검수 완료할까요?"), ([last, refusal], complete_words.COMPLETE_ASK)):
+        res = _node(page, {"posts": posts, "steps": [
+            {"do": "click", "key": order.keys[1], "act": "done"}, {"do": "press", "sel": "[data-pp-finish]"}]})
+        assert res["out"][0]["modal"]["finish"]["hidden"] is False
+        shown = res["out"][1]["modal"]
+        assert (shown["title"], shown["lost"], shown["finish"]["hidden"]) == (title, True, True), posts
+
+
+def test_D14_일괄_처리_뒤에는_제작_완료를_묻지_않는다(client, cohort, tmp_path):
+    order = make_order(2)
+    choi = make_user("최조립", part="assemble")
+    page = _page(client, choi, f"{HOME_NONE}&tab=parts&part=assemble", tmp_path, "choi")
+    login(client, choi)
+    done = _ok(client.post(BULK, json={"part": "assemble", "seen": "none",
+                                       "items": [{"order_id": order.id, "drawing_key": key} for key in order.keys]}))
+    # 지금 서버의 일괄 답에는 물음 칸이 없다. 답에 실려 와도 일괄 처리 뒤에는 창이 다시 열리지 않아야 한다
+    done["data"]["order_ready"] = {"order_id": order.id}
+    res = _node(page, {"posts": [done], "steps": [{"do": "bulk"}, {"do": "run"}]})
+    ran = res["out"][1]
+    assert ran["sent"] == 1 and ran["modal"]["hidden"] and [c["url"] for c in res["calls"]] == [BULK]

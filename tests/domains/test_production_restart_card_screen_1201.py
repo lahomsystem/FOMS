@@ -21,11 +21,13 @@ from tests.domains.test_production_restart_card_1201 import (  # noqa: F401  coh
     RESTART,
     _html,
     _press,
+    _seed,
     _send,
     cohort,
 )
 from tests.support import production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import key, make_order, quiet, team  # noqa: F401  quiet · team = 준비물
+from tests.support.node_check_runners import run_node_check
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.production_roles import label
@@ -34,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 TPL = ROOT / "templates/production/partials"
 CSS = ROOT / "static/css/contexts/production/my-steps.css"
+REDRAW_CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"  # 서버가 그린 칸 ↔ JS 가 다시 그린 칸
 SHOWN = RESTART.replace(chr(0xA0), " ")  # Node 시험 장치는 칸 글의 빈칸을 한 칸으로 줄인다
 
 
@@ -84,6 +87,21 @@ def test_sync_redraws_restart_as_join_when_someone_took_the_new_sheet(client, co
     assert card["state"] == "need" and card["acts"] == [["join", SHOWN]]  # JS 다시 그리기 = 서버 규칙(남이 작업 중 → 같이 작업)
     assert res["out"][2]["modal"]["title"] == f"{label('cut')} 같이 작업할까요?"
     assert 'data-pp-act="join">' + RESTART in _html(client, kim, MINE)  # 서버가 다시 그려도 같은 단추
+
+
+def test_restart_button_is_strong_like_start(client, cohort, quiet, team, tmp_path):
+    """새 도면이 미정일 때도, 남이 먼저 작업 중일 때도 [다시 시작]은 [재단 시작]처럼 진한 남색이다. JS 가 다시 그려도 같다."""
+    oh, kim, oid = _seed(client, team)
+    new = key(oid, "s1-v2")
+    page = tmp_path / "mine.html"
+    for act in ("take", "join"):
+        if act == "join":
+            _press(client, kim, oid, new, "take", "none")
+        html = _html(client, oh, MINE)
+        (cls, got, text), = re.findall(r'<button\b[^>]*class="([^"]+)"[^>]*data-pp-act="([a-z]+)"[^>]*>(.*?)</button>', _card(html, new), re.S)
+        assert (got, text) == (act, RESTART) and "foms-prod-home__btn--pri" in cls.split()
+        page.write_text(html, encoding="utf-8")
+        assert run_node_check(REDRAW_CHECK, page, [{"do": "parity"}])[0]["diffs"] == [], act
 
 
 def test_date_board_has_no_restart_button_and_assets(client, cohort, quiet, team):

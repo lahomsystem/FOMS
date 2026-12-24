@@ -14,15 +14,11 @@
 """
 from __future__ import annotations
 
-import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
-import pytest
-
 from tests.support.asset_urls import asset_url_call
+from tests.support.production_record_log import log_lines
 
 ROOT = Path(__file__).resolve().parents[2]
 PROD_JS = ROOT / "static/js/production"
@@ -115,30 +111,9 @@ def test_공정_칸_알림은_누른_공정_이름을_붙인다() -> None:
     modal = _read(PROD_JS / "foms-production-parts-modal.js")
     assert "p.run + '했어요'" in parts
     assert "run: LABEL + ' 완료'" in modal and "run: LABEL + ' 완료 취소'" in modal
-    label = "재단"
-    for done, want in ((True, "재단 완료했어요"), (False, "재단 완료 취소했어요")):
-        assert (label + (" 완료했어요" if done else " 완료 취소했어요")).strip() == want
-        assert (label + (" 완료" if done else " 완료 취소")) + "했어요" == want  # 카드 알림 글과 한 글자도 같다
 
 
-NODE_LOG = r"""
-const fs = require('fs');
-function el(tag) { return { tag, kids: [], textContent: '', setAttribute() {}, appendChild(c) { this.kids.push(c); } }; }
-global.window = {};
-global.document = { addEventListener() {}, createElement: el, createTextNode: (t) => ({ text: t }), querySelector: () => null };
-eval(fs.readFileSync(process.argv[2], 'utf8'));
-const items = JSON.parse(process.argv[3]);
-const list = el('ul');
-window.FomsSheetParts.renderLog(list, items, ['k1', 'k2', 'k3']);
-const out = list.kids.map((li) => li.kids.map((k) => (k.text != null ? k.text : k.textContent)).join(''));
-process.stdout.write(JSON.stringify(out));
-"""
-
-
-def test_바뀐_기록_줄_원문(tmp_path) -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node 없음")
+def test_바뀐_기록_줄_원문() -> None:
     at = "2026-11-27T01:%02d:00+00:00"
     items = [
         {"part": "cut", "drawing_key": "k1", "kind": "take", "by_name": "김재단", "at": at % 0},
@@ -152,12 +127,7 @@ def test_바뀐_기록_줄_원문(tmp_path) -> None:
         {"part": "cut", "drawing_key": "", "kind": "step_on", "via": "part_marks", "at": at % 30},
         {"part": "cut", "drawing_key": "", "kind": "step_off", "via": "part_marks", "at": at % 31},
     ]
-    script = tmp_path / "log.js"
-    script.write_text(NODE_LOG, encoding="utf-8")
-    proc = subprocess.run([node, str(script), str(SHEET_PARTS), json.dumps(items, ensure_ascii=False)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60)
-    assert proc.returncode == 0, proc.stderr
-    lines = json.loads(proc.stdout)
+    lines = log_lines(items, ["k1", "k2", "k3"])
     assert lines == [  # 같은 공정은 '칸'(도면 없는 기록) 줄이 도면 줄보다 앞(renderLog 정렬 그대로)
         "재단 칸: 도면 모두 완료 11/27 10:30 → 도면 미완료 — 완료 취소 처리 10:31",  # 11-28 겹친 '완료' 뺌
         "재단 도면 1/3: 김재단 시작 11/27 10:00 → 박엣지 같이 작업 10:05 → 김재단 완료 10:10 → 김재단 완료 취소 10:11"

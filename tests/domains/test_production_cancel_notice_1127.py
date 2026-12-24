@@ -21,7 +21,6 @@
 """
 from __future__ import annotations
 
-from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
@@ -34,6 +33,7 @@ from tests.domains.test_production_home_query_count import _count_queries
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _lead
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
 from tests.support import production_words_work as work_words
+from tests.support.production_page_scripts import production_scripts
 from tests.support.production_part_claim_seed import (
     HOME_MINE,
     current_runs,
@@ -46,7 +46,6 @@ from tests.support.production_part_claim_seed import (
     patch_sd,
 )
 
-ROOT = Path(__file__).resolve().parents[2]
 PREVIEW = "/api/production/part-marks/cancel-preview"
 CANCEL_LINE = f"이 주문에서 시작한 도면이 이것뿐이라 {work_words.START_ORDER}도 같이 취소돼요."
 FIRST_LINE = work_words.FIRST_SHEET_STARTS
@@ -352,7 +351,7 @@ def test_js_release_dialog_shows_the_line_only_when_the_server_says_so(client, c
         {"do": "click", "key": k[1], "act": "release"}, {"do": "modal"}, {"do": "run"},  # 10 11 12  도면 2 취소 — 줄 없음 · 회차 그대로
         {"do": "click", "key": k[0], "act": "release"}, {"do": "modal"}, {"do": "run"}]})  # 13 14 15  마지막 도면 — 줄 · 같이 취소
     out, calls, previews = res["out"], res["calls"], res["previews"]
-    assert out[0]["modal"]["body"] == FIRST_LINE and out[1]["status"] == "재단 시작했어요 · 제작 시작도 같이 됐어요"
+    assert out[0]["modal"]["body"] == FIRST_LINE and out[1]["status"] == f"재단 시작했어요 · {work_words.START_ORDER}도 같이 됐어요"
     opened = out[2]["modal"]  # 답이 오기 전 — 지금 창 그대로 + 실행 잠금(줄 없음)
     assert (opened["title"], opened["line"], opened["run"]["text"]) == ("재단 시작을 취소할까요?", "담당 김재단 → 미정", "재단 시작 취소")
     assert opened["body"] == "" and opened["run"]["locked"] is True
@@ -428,7 +427,7 @@ def test_js_lead_choice_dialog_names_the_button_and_co_working(client, cohort, t
     assert out[3]["modal"]["body"] == ""
     pick = out[4]["modal"]  # 반장 고르기 창 — 같은 자리, 어느 단추인지 말하는 글(단추 글 그대로)
     assert pick["title"].startswith("김재단 ") and pick["title"].endswith("작업 중")
-    assert pick["body"] == "[김재단 시작 취소]를 누르면 제작 시작도 같이 취소돼요."
+    assert pick["body"] == f"[김재단 시작 취소]를 누르면 {work_words.START_ORDER}도 같이 취소돼요."
     assert [c["text"] for c in pick["choices"]] == ["김재단 시작 취소", "담당 바꾸기 ›", "같이 작업", "대신 완료"]  # 11-28 [담당 바꾸기 ›] = 다음 창
     assert previews[2] == _as_query(remove) and len(previews) == 3
     assert out[5]["sent"] == 1 and out[5]["status"] == "김재단 시작 취소했어요" + CANCELLED_TAIL
@@ -444,33 +443,24 @@ def test_js_lead_choice_dialog_names_the_button_and_co_working(client, cohort, t
     assert [q["action"] for q in map(_query, got["previews"])] == ["release"]
 
 
-def test_source_contract_one_line_one_judge_and_sizes():
-    js = {name: (ROOT / f"static/js/production/foms-production-{name}.js").read_text(encoding="utf-8")
-          for name in ("parts", "parts-modal", "parts-cancel", "parts-crew", "parts-claim")}
-    modal = js["parts-cancel"]  # 취소 창 조각은 창 글 파일에서 이 파일로 옮겼다(11-27 덧붙임 둘 — 300줄 래칫)
-    assert "fetch(" not in js["parts-modal"] and "cancelLine: cancelLine" not in js["parts-modal"]
-    assert modal.count(CANCEL_LINE) == 1 and all(CANCEL_LINE not in text for name, text in js.items() if name != "parts-cancel")
-    assert modal.count("fetch(") == 1 and "'/api/production/part-marks/cancel-preview'" in modal and "method: 'GET'" in modal
-    assert modal.index("try {") < modal.index("fetch(") < modal.index("} catch (e)") and "data.success === true" in modal
-    line = next(text for text in modal.splitlines() if "var asks" in text)  # 화면은 누름 이름만 고른다 — 판정 조건은 적지 않는다
-    assert "ASKS.indexOf(c[0]) >= 0" in line and "var ASKS = ['release', 'remove', 'undo'];" in modal
-    assert modal.count(f"'를 누르면 {work_words.START_ORDER}도 같이 취소돼요.'") == 1  # 고르기 창 글 — 단추 글은 늘 '취소'로 끝나 토씨 '를' 고정
-    for word in ("data-pp-first", "hold", "defect", "cr.n", "run_started"):
-        assert word not in modal[modal.index("var CANCEL_LINE"):], word
-    assert "M.cancelLine(pending, p, " in js["parts"] and "M.cancelLine = cancelLine;" in modal
-    assert all(len(text.splitlines()) <= 299 for text in js.values())  # 래칫 = 300줄 미만
-    write = (ROOT / "foms/services/production/part_mark_write.py").read_text(encoding="utf-8")
-    assert write.count("plan_start_rollback(") == 1 and len(write.splitlines()) <= 499  # 판정을 부르는 곳은 쓰기 · 미리 보기가 같은 한 줄
-    assert write.index("closing = plan_start_rollback(") < write.index("if dry:") < write.index("steps, started = apply_order_changes(")
-    api = (ROOT / "foms/api/production/part_marks.py").read_text(encoding="utf-8")
-    assert 'mark_one(db, user, override, req, dry=True)' in api and 'methods=["GET"]' in api
-    tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name in ("parts", "parts-modal", "parts-cancel"):
-        assert f"foms-production-{name}.js') }}}}\" defer" in tpl, name
-    order = [tpl.index(f"foms-production-parts{n}.js") for n in ("-modal", "-cancel", "-crew", "")]
-    assert order == sorted(order)  # 창 글 → 취소 창 조각(창 글에 붙는다) → 여러 명 칸 → 쓰기
-    overlay = (ROOT / "templates/production/partials/home_parts_overlays.html").read_text(encoding="utf-8")
-    assert overlay.count('class="pp-mbody" data-pp-modal-body hidden') == 1  # 줄 자리 = 첫 도면 줄과 같은 칸(새 칸 · 새 CSS 없음)
+def test_js_line_needs_a_successful_answer_and_a_dead_network_leaves_the_window_open(client, cohort, tmp_path):
+    kim = _kim()
+    order = _took(client, kim)
+    page = tmp_path / "kim.html"
+    page.write_text(_page(client, kim, HOME_MINE), encoding="utf-8")
+    refused = {"success": False, "data": {"run_cancelled": True}}  # 성공이 아닌 답 — 참이 실려 있어도 믿지 않는다
+    steps = [{"do": "click", "key": order.keys[0], "act": "release"}, {"do": "modal"}, {"do": "close"}] * 3
+    res = _node(page, {"previews": [refused, "__reject", "__throw"], "steps": steps})  # 끊긴 통신 = 약속 거절 · 바로 던짐
+    for i in (1, 4, 7):  # 3초를 기다리지 않고 바로 — 줄 없이, 실행 단추는 풀린 채
+        shown = res["out"][i]["modal"]
+        assert (shown["hidden"], shown["body"], shown["run"]["locked"]) == (False, "", False), i
+    assert len(res["previews"]) == 3 and res["calls"] == []
+
+
+def test_card_scripts_are_served_in_order_with_defer(client, cohort):
+    served = production_scripts(_page(client, _kim()))
+    chain = ["parts-modal", "parts-cancel", "parts-crew", "parts"]  # 창 글 → 취소 창 조각(창 글에 붙는다) → 여러 명 칸 → 쓰기
+    assert [pair for pair in served if pair[0] in chain] == [(name, True) for name in chain]
 
 
 @pytest.mark.parametrize("action", sorted(PREVIEW_ACTIONS))
