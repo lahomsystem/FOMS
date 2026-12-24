@@ -61,7 +61,6 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "pytest.ini",
         "predeploy.sh",
         "README.md",
-        "railway-cron.toml",
         "pyproject.toml",
         "ruff.toml",
         "run.py",
