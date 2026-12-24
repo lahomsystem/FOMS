@@ -61,6 +61,9 @@ _PATCHES = {
 }
 
 _FILES = {
+    # 완료 화면을 열 때 고르는 틀(온 화면 · 조각).
+    "PAGE_TEMPLATE": ("cs/completion_dashboard.html", "completion/page.html"),
+    "FRAGMENT_TEMPLATE": ("cs/partials/completion_dashboard_fragment.html", "completion/fragment.html"),
     # static 아래 경로. 화면에 싣는 차례대로 적는다.
     "SCRIPTS": (
         (
