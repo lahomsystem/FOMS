@@ -13,7 +13,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
       data-settlement-pane="{{ name }}" aria-labelledby="foms-settle-tab-{{ name }}" tabindex="0"
 {%- endmacro %}
 <link rel="stylesheet" href="{{ asset_url('dist/settlement.css') }}">
-{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-channel.css') }}">{% endif %}
+{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('dist/settlement-channel.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
@@ -160,7 +160,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
     </div>
 
     {% if can_view_channel_settlement %}<div {{ pane_attrs('channel') }} hidden>
-      {% include 'cs/partials/settlement_channel_body.html' %}
+      {% include 'settlement/channel.html' %}
     </div>{% endif %}
 
     <div {{ pane_attrs('commission') }} hidden>
@@ -179,7 +179,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
   </div>
 </div>
 <script src="{{ asset_url('dist/settlement.js') }}" defer></script>
-{% if can_view_channel_settlement %}<script src="{{ asset_url('js/settlement/channel.js') }}" defer></script>{% endif %}
+{% if can_view_channel_settlement %}<script src="{{ asset_url('dist/settlement-channel.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-edit.js') }}" defer></script>
