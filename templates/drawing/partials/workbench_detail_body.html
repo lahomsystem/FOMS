@@ -1969,6 +1969,15 @@
         {%- endif %}
         <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
         {% endif %}
+        {#- 교체 대상 그림 전체 보이기 · 제품마다 시공일이 다른 주문의 "어느 제품 도면인가요?"(12-24 승인 시안 drawing-item-link-mockup) -#}
+        <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/drawing-item-link.css') }}">
+        {% if item_link %}
+        {% if not drawing_hotfix_stage %}
+        <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-fix.css') }}">
+        <script src="{{ asset_url('js/drawing/drawing-fix-picks.js') }}" defer></script>
+        {% endif %}
+        <script src="{{ asset_url('js/drawing/drawing-item-link.js') }}" defer></script>
+        {% endif %}
         {% set dw_keep_on = (hv_card|default(false)) and not drawing_hotfix_stage and drawing_files %}
         <div class="mb-3 small text-muted">
           <strong>추가:</strong> 기존 도면 유지, 새 도면 추가<br>
@@ -2020,10 +2029,9 @@
               <div class="drawing-target-card border rounded p-2 text-center" data-key="{{ fkey }}"
                 onclick="toggleDrawingTargetCard(this)">
                 <input type="checkbox" class="drawing-target-checkbox d-none" value="{{ fkey }}">
-                <div class="drawing-target-preview mb-2"
-                  style="height: 80px; overflow: hidden; border-radius: 6px; background: #f8f9fa;">
+                <div class="drawing-target-preview mb-2">
                   {% if is_image and view_url %}
-                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;" {%
+                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" {%
                     if fkey %} data-storage-key="{{ fkey }}" {% endif %}>
                   {% else %}
                   <div class="d-flex align-items-center justify-content-center h-100">
@@ -2058,6 +2066,13 @@
         </div>
         <script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>
         <script src="{{ asset_url('js/drawing/partner-option-review.js') }}" defer></script>
+        {% endif %}
+        {% if item_link %}
+        {#- 제품마다 시공일이 다른 주문 — 남는 지금 도면 가운데 제품이 안 정해진 것(drawing-item-link.js 가 채운다) -#}
+        <div class="mb-3" data-dip-current hidden>
+          <label class="form-label fw-bold">지금 도면</label>
+          <div data-dip-current-rows></div>
+        </div>
         {% endif %}
         <div class="mb-3">
           <label class="form-label fw-bold" for="dw-transfer-note">메모{% if drawing_hotfix_stage %}<span class="dfx-must">꼭 적기</span>{% endif %}</label>
@@ -2224,7 +2239,7 @@
 </div>
 
 <script id="erp-drawing-workbench-config"
-  type="application/json">{{ { "use_direct_upload": use_direct_upload, "order_id": order.id, "drawing_status": drawing_status, "drawing_files": drawing_files, "history_json": history_json, "current_order_assignee_ids": (order.structured_data.get('assignments') or {}).get('drawing_assignee_user_ids') or [] }|tojson }}</script>
+  type="application/json">{{ { "use_direct_upload": use_direct_upload, "order_id": order.id, "drawing_status": drawing_status, "drawing_files": drawing_files, "item_link": item_link|default(none), "history_json": history_json, "current_order_assignee_ids": (order.structured_data.get('assignments') or {}).get('drawing_assignee_user_ids') or [] }|tojson }}</script>
 <script>
   (function () {
     const _cfg = JSON.parse(document.getElementById('erp-drawing-workbench-config').textContent);
@@ -2527,6 +2542,8 @@
       }
 
       previewEl.classList.remove('d-none');
+      // 제품마다 시공일이 다른 주문 — 파일 줄에서 어느 제품 도면인지 묻는다(drawing-item-link.js 가 그린다).
+      if (previewId === 'dw-transfer-preview' && window.FomsItemLink && window.FomsItemLink.render(true)) return;
       const items = Array.from(files).map((file, idx) => {
         const isImage = file.type.startsWith('image/');
         const escapedName = escapePreviewHtml(file.name);
@@ -3091,6 +3108,9 @@
         }
       }
 
+      // 제품마다 시공일이 다른 주문 — 도면마다 제품을 골라야 보낸다(빠진 줄을 빨갛게 보인다).
+      if (window.FomsItemLink && !window.FomsItemLink.check()) return;
+
       let confirmMsg = '';
       if (mode === 'REPLACE_ALL') {
         confirmMsg = drawingStatus === 'TRANSFERRED'
@@ -3147,6 +3167,7 @@
           ack_order_made: ack.orderMade,
         };
         if (keepCurrent) payload.keep_current = true;
+        if (window.FomsItemLink) payload.item_links = window.FomsItemLink.links(createdFiles, files);
         const sheetFactories = fix && window.FomsHotfixFactory ? window.FomsHotfixFactory.collect(document.getElementById('dwTransferModal'), createdFiles, files) : null;
         if (sheetFactories && sheetFactories.length) payload.sheet_factories = sheetFactories;
         const data = fix
@@ -3521,7 +3542,7 @@
 <script src="{{ url_for('static', filename='js/foms/drawing-remove-one.js') }}?v=20261208a" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-stray-files.js') }}?v=20261027b" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/as-room-push.js') }}?v=20261111a" defer></script>
-<script src="{{ url_for('static', filename='js/drawing/workbench-as.js') }}?v=20261218a" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-as.js') }}?v=20261224a" defer></script>
 {%- if sheet_factory and sheet_factory.can_set %}
 <script src="{{ url_for('static', filename='js/drawing/sheet-factory.js') }}?v=20261124a" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-sheet-factory.js') }}?v=20261124b" defer></script>

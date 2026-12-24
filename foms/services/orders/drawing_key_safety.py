@@ -143,7 +143,7 @@ def drawing_keys_in_use(sd: Any) -> frozenset[str]:
 
 
 def as_drawing_keys(sd: Any) -> set[str]:
-    """``as_drawing.rounds[*]`` 의 파일·이력(``files``·``previous_files``)이 가리키는 key 집합.
+    """``as_drawing.rounds[*]`` 의 파일·올려 둔 파일(``drafts``)·이력(``files``·``previous_files``)이 가리키는 key 집합.
 
     차수 규칙 정본은 :mod:`foms.services.orders.as_drawing` 이고, 이 함수는 삭제 판정 쪽이 그
     모듈을 부르지 않도록(순환 방지) 같은 모양만 읽는다.
@@ -155,6 +155,7 @@ def as_drawing_keys(sd: Any) -> set[str]:
         if not isinstance(rnd, Mapping):
             continue
         keys |= _file_keys(rnd.get("files"))
+        keys |= _file_keys(rnd.get("drafts"))   # 올려 두고 아직 보내지 않은 파일(as_drawing_drafts)
         for h in rnd.get("history") or []:
             if isinstance(h, Mapping):
                 keys |= _file_keys(h.get("files"))

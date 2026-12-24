@@ -87,6 +87,19 @@ def mid_thumb_url(key: str | None) -> str | None:
     return list_thumb_url(key, MID_THUMB_LONG_EDGE)
 
 
+#: PDF 는 ``<img>`` 로 그릴 수 없다 — 그림 칸에 대신 넣는 'PDF' 글자 그림(흰 바탕 · 빨강, 도면 작업실 AS 카드와 같은 색).
+PDF_TILE_URL = (
+    "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22226%22%3E"
+    "%3Crect width=%22320%22 height=%22226%22 fill=%22%23fff5f5%22/%3E%3Ctext x=%22160%22 y=%22132%22 text-anchor=%22middle%22 "
+    "font-family=%22sans-serif%22 font-weight=%22800%22 font-size=%2256%22 fill=%22%23b91c1c%22%3EPDF%3C/text%3E%3C/svg%3E"
+)
+
+
+def is_pdf_key(key: str | None) -> bool:
+    """PDF 파일 key 인지(확장자만 본다)."""
+    return (key or "").strip().lower().endswith(".pdf")
+
+
 def is_list_thumb_source(key: str | None) -> bool:
     """작은 그림을 만들 수 있는 원본 key 인지(그림 확장자 · 파생 파일 아님)."""
     text = (key or "").strip()

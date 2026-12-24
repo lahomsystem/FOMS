@@ -52,12 +52,16 @@
       a.href = f.view_url;
       a.target = '_blank';
       a.rel = 'noopener';
-      var img = el('img');
-      img.loading = 'lazy';
-      // 칸(96x68)은 320px 작은 그림, 링크(a.href)는 원본 — 그림이 아니면 small_url 이 없어 지금 주소.
-      img.src = f.small_url || f.view_url;
-      img.alt = f.name || 'AS 도면';
-      a.appendChild(img);
+      if (/\.pdf$/i.test(f.key || '')) {   // PDF 는 그림으로 못 그린다 — 도면 작업실 카드와 같은 'PDF' 칸
+        a.appendChild(el('b', 'dw-as-files__pdf', 'PDF'));
+      } else {
+        var img = el('img');
+        img.loading = 'lazy';
+        // 칸(96x68)은 320px 작은 그림, 링크(a.href)는 원본 — 작은 그림을 못 만드는 파일은 지금 주소.
+        img.src = f.small_url || f.view_url;
+        img.alt = f.name || 'AS 도면';
+        a.appendChild(img);
+      }
       a.appendChild(el('span', null, f.name || 'AS 도면'));
       li.appendChild(a);
       ul.appendChild(li);

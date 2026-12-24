@@ -68,8 +68,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.measurement import erp_measurement_bp
     from foms.api.erp_map import erp_map_bp
     from foms.api.drawing import (
-        erp_orders_as_drawing_bp,
-        erp_orders_drawing_bp,
+        erp_orders_as_drawing_bp, erp_orders_as_drawing_files_bp, erp_orders_drawing_bp,
         erp_orders_drawing_remove_bp,
         erp_orders_draftsman_bp,
         erp_orders_item_cancel_bp,
@@ -142,6 +141,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(erp_orders_sheet_factory_bp)  # 도면 장의 공장 지정(설계서 2026-11-23 §7, DRAWING_TEAM)
     app.register_blueprint(erp_orders_drawing_fix_bp)  # [수정 시작] · [수정 취소](설계서 2026-11-25 N1 · N2, DRAWING_TEAM)
     app.register_blueprint(erp_orders_as_drawing_bp)
+    app.register_blueprint(erp_orders_as_drawing_files_bp)  # AS 도면 파일 올리기 · 빼기(설계서 2026-12-24 §3, DRAWING_TEAM)
     app.register_blueprint(erp_orders_drawing_wizard_bp)
     app.register_blueprint(erp_orders_production_bp)
     app.register_blueprint(erp_orders_factory_done_bp)  # 공장마다 제작 완료(설계서 2026-11-23 §7 factory-done, PRODUCTION_EDIT)

@@ -13,6 +13,7 @@ from typing import Any, Optional
 from foms.services.orders.regional_auto_share import TRANSFER_UPLOAD_FIELD, after_drawing_upload, is_transfer_upload
 from foms.services.construction.done_photos import mark_signatures
 from foms.services.orders.as_drawing import drawing_starter_may_upload_as_photo
+from foms.services.orders.as_round_images import as_round_images
 from foms.services.orders.as_upload_anchor import lock_as_upload_anchor, mark_reception_photos
 from foms.services.error_logging import log_handled_exception
 
@@ -386,7 +387,9 @@ def api_order_attachments_list(order_id):
                     # 2b(옛 도면은 행만 휴지통·파일 보존) 전에는 삭제가 7일 뒤 파일 purge 를 예약해
                     # 전달 이력 링크·비교 탭이 쓰는 파일을 지운다. R4 전처럼 화면에서 삭제 길을 닫는다.
                     item["can_delete"] = False
-        return jsonify({"success": True, "attachments": items})
+        # 도면팀이 보낸 AS 도면은 첨부가 아니라서 따로 싣는다(읽기만 — 설계서 2026-12-24-as-request-drawer-flow §4).
+        return jsonify({"success": True, "attachments": items,
+                        "as_rounds": as_round_images(order.structured_data, current_user)})
     except Exception as e:
         log_handled_exception()
         return jsonify({"success": False, "message": str(e)}), 500

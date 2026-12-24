@@ -42,6 +42,10 @@ WORDS: dict[str, object] = {
     "외 {n}장": "+{n} more", "도면 {n}": "Drawing {n}",
     # 'AS' 줄 [AS 생산 완료] 칸(home_date_macros.fph_asdone — 사장님 2026-12-22 "완료 버튼 하나는 만들어"). 영어 취소 단추 글 = '생산 완료 취소'
     "AS 생산 완료": "AS production done", "생산 완료": "Production done", "생산 완료 취소": "Cancel done",
+    # 'AS · 날짜 미정' 묶음 — AS 도면은 왔고 방문일이 아직 없는 주문(설계서 2026-12-24 5절). PC 머리는 수가 붙은 한 글이다.
+    # '미정' 은 어디서나 To do 라 'AS 기사 미정' 과 같은 꼴로 적는다
+    "AS · 날짜 미정": "AS · To do (no date)", "AS · 날짜 미정 {n}": "AS · To do (no date) {n}", "날짜 미정": "To do (no date)",
+    "방문일이 잡히면 그 날짜로 옮겨집니다": "Moves to that date once the visit is set",
     # ── 줄 · 칸 ─────────────────────────────────────────────────────
     # 시공일이 없는 주문(날짜 줄 표 · 카드 · PC 시공일 칸 · 작업 시트 머리) — 사장님 답 261 "\"Install: not set\"" (다른 '미정' = To do 그대로)
     "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "Install: not set", "함": "done", "지남": "passed",

@@ -3,7 +3,7 @@
 - ``GET  /api/orders/<id>/drawing/as``                   지금 차수·지난 차수·시작할 수 있는지
 - ``POST /api/orders/<id>/drawing/as/start``             도면팀이 시작(AS 접수가 없으면 접수까지)
 - ``POST /api/orders/<id>/drawing/as/request``           AS 화면에서 도면팀에 부탁(열린 AS 접수에 붙임)
-- ``POST /api/orders/<id>/drawing/as/transfer``          이번 차수 AS 시트 그림을 보냄
+- ``POST /api/orders/<id>/drawing/as/transfer``          이번 차수 AS 시트 그림과 올린 파일을 보냄
 - ``POST /api/orders/<id>/drawing/as/confirm``           영업·AS 담당이 확인(한 명이면 끝)
 - ``POST /api/orders/<id>/drawing/as/request-revision``  영업·AS 담당이 고쳐 달라고 함
 - ``POST /api/orders/<id>/drawing/as/cancel``            한 번도 안 보낸 차수를 그만둠
@@ -120,6 +120,8 @@ _AUDIT_ACTIONS = {
     "confirm": "AS_DRAWING_CONFIRMED",
     "request-revision": "AS_DRAWING_REVISION_REQUESTED",
     "cancel": "AS_DRAWING_CANCELLED",
+    "files-add": "AS_DRAWING_FILES_ADDED",   # as_drawing_files.py
+    "file-remove": "AS_DRAWING_FILE_REMOVED",
 }
 
 
@@ -369,7 +371,7 @@ def api_as_drawing_request(order_id: int):
 
 
 def run_as_transfer(order_id: int, user: Any, note: str = ""):
-    """이번 차수 AS 시트 대기함 그림을 보낸다 — ``/drawing/as/transfer`` 와 마법사 ``transfer-pending``
+    """이번 차수 AS 시트 대기함 그림과 올린 파일을 보낸다 — ``/drawing/as/transfer`` 와 마법사 ``transfer-pending``
     (시공이 끝난 주문) 이 같이 부른다. 권한은 부르는 쪽이 판정한다.
 
     Returns:
@@ -395,7 +397,7 @@ def run_as_transfer(order_id: int, user: Any, note: str = ""):
 
 @erp_orders_as_drawing_bp.route("/<int:order_id>/drawing/as/transfer", methods=["POST"])
 def api_as_drawing_transfer(order_id: int):
-    """이번 차수 AS 시트의 대기함 그림을 차수 파일로 보낸다. 영업 담당 · CS 팀에 알린다."""
+    """이번 차수 AS 시트의 대기함 그림과 올린 파일을 차수 파일로 보낸다. 영업 담당 · CS 팀에 알린다."""
     user, err = _guard(DRAWING_POLICY_ID)
     if err:
         return err

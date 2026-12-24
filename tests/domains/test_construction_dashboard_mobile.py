@@ -599,7 +599,7 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     assert "foms-complete-gate.css" in frag
     assert "foms-packing.css" in frag
     assert "foms-construction-mobile-card.css" in frag
-    assert "v=20261213c" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
+    assert "v=20261224a" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
     # 화면 밖 카드 미루기(2026-11-19)로 카드 CSS 에 첫 핀을 달았다 — 기기 캐시의 옛 CSS 를 끊는다.
     assert "foms-construction-mobile-card.css?v=20261223a" in full
     assert "foms-construction-mobile-card.css?v=20261223a" in frag

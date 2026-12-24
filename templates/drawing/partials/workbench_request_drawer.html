@@ -2,7 +2,7 @@
     시안 docs/design/mockups/2026-12-20-drawing-request-drawer-mockup.html 223-228 · 237-253줄).
     스위치가 켜지고 대상(도면팀 · 관리자)일 때만 목록 · 상세 본문이 include 한다. 뼈대만 빈 채로 그리고,
     줄 · 숫자는 화면이 뜬 뒤 JS 가 GET 한 번으로 받아 와 채운다(§3-3 — 라우트에 쿼리를 더하지 않는다). -#}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-request-drawer.css') }}?v=20261221d">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-request-drawer.css') }}?v=20261224a">
 <div class="dwrd" data-dwrd-root data-dwrd-url="/erp/api/drawing-workbench/request-drawer">
   <button type="button" class="dwrd-tab" data-dwrd-tab aria-controls="dwrd-drawer" aria-expanded="false" title="받은 요청 · 알림 열기">
     <span class="dwrd-tab-ic" aria-hidden="true">📥</span>
@@ -29,5 +29,7 @@
     <div class="dwrd-foot"><span>요청을 누르면 그 주문의 요청사항 칸이 열려요.</span><a href="#" data-dwrd-bell>알림 전체 보기 →</a></div>
   </aside>
 </div>
-<script src="{{ url_for('static', filename='js/drawing/workbench-request-drawer.js') }}?v=20261221d" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-request-drawer-as.js') }}?v=20261221d" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-request-drawer.js') }}?v=20261224a" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-request-drawer-live.js') }}?v=20261221d" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-request-drawer-dismiss.js') }}?v=20261221d" defer></script>

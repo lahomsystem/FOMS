@@ -86,7 +86,7 @@
       stage.setAttribute('href', src);
       var img = stage.querySelector('[data-fld-drawing-img]');
       if (img) {
-        img.src = src;
+        img.src = thumb.getAttribute('data-fld-pic') || src;   // PDF 는 'PDF' 글자 그림
         img.alt = thumb.getAttribute('data-fld-title') || '도면';
       }
       var count = stage.querySelector('[data-fld-drawing-count]');
@@ -109,11 +109,14 @@
     // 갤러리 스크립트가 묶지 않았으면(뷰어 없음) 링크 그대로 새 창에서 연다.
     if (!gallery._fomsErpAttachmentPreviewGalleryBound) return;
     var nodes = gallery.querySelectorAll('[data-foms-erp-attachment-view-url]');
-    var idx = parseInt(stage.getAttribute('data-fld-index') || '0', 10);
-    if (isNaN(idx) || idx < 0 || idx >= nodes.length) idx = 0;
-    if (!nodes[idx]) return;
+    // 갤러리에는 그림만 있다. PDF 는 여기 없어서 링크 그대로 새 창에서 열린다.
+    var href = stage.getAttribute('href') || '';
+    var node = Array.prototype.find.call(nodes, function (n) {
+      return n.getAttribute('data-foms-erp-attachment-view-url') === href;
+    });
+    if (!node) return;
     ev.preventDefault();
-    nodes[idx].click();
+    node.click();
   }
 
   // ---- 완료 증빙(사진 장수 · 서명) ------------------------------------------

@@ -18,6 +18,7 @@ from foms.services.construction.as_board import (
     round_verdict,
     round_visit_date,
 )
+from foms.services.construction.as_visit_drawings import drawing_pic
 from foms.services.construction.drawing_glance import drawing_glance
 from foms.services.construction_dashboard_display import _is_drawing_file_entry
 from foms.services.datetime_kst import format_datetime_kst
@@ -116,7 +117,7 @@ def _drift_text(sd: dict, db: Any, viewer: Any) -> str:
 def _tile(att: Any, kind: str, label: str) -> dict:
     key = str(att.storage_key or "")
     is_video = str(att.file_type or "") == "video"
-    thumb = None if is_video else (mid_thumb_url(key) or (_view_url(att.thumbnail_key) if att.thumbnail_key else _view_url(key)))
+    thumb = None if is_video else drawing_pic(key, att.thumbnail_key)
     return {"kind": kind, "label": "영상" if is_video else label, "video": is_video,
             "href": _view_url(key), "thumb": thumb, "name": att.filename or ""}
 
@@ -178,7 +179,7 @@ def _as_drawings(sd: dict, office_items: list | None = None) -> dict:
         for f in rnd.get("files") or []:
             key = str((f or {}).get("key") or "").strip() if isinstance(f, dict) else ""
             if key:
-                items.append({"cap": cap, "href": _view_url(key), "src": mid_thumb_url(key) or _view_url(key)})
+                items.append({"cap": cap, "href": _view_url(key), "src": drawing_pic(key)})
         memo = str(rnd.get("memo") or "").strip()
         if memo:
             who = str(rnd.get("opened_by_name") or "").strip()

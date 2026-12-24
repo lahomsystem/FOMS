@@ -1167,6 +1167,9 @@
 .fph-pane__g.is-remake, .fph-pane__g.is-asvisit { margin-top: 10px; padding-top: 8px; border-top: 2px solid; }
 .fph-pane__g.is-remake { color: #7c2d12; border-top-color: #7c2d12; }
 .fph-pane__g.is-asvisit { color: #7c3aed; border-top-color: #7c3aed; }
+/* 'AS · 날짜 미정' 묶음(설계서 2026-12-24 5절 · 시안 ④) — AS 묶음과 같은 보라, 점선으로 가른다 */
+.fph-pane__g.is-asnodate { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #7c3aed; color: #7c3aed; }
+.fph-pane__g.is-asnodate small { color: #64748b; font-weight: 700; }
 .fpc-r.is-remake .fpc-st b { color: #7c2d12; }
 .fpc-r.is-asvisit .fpc-st b { color: #7c3aed; }
 /* 재시공 · AS 줄 안쪽: 이름 · 품목 링크(작업 시트)는 줄 칸에 그대로 녹이고, 도면 칸(fph_rvdw)은 상태 글 + 장마다 새 창 링크 */
