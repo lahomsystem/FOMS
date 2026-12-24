@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from flask import Flask
 
+from foms.areas.completion import routes as completion
 from foms.areas.settlement import routes as settlement
 from foms.platform import area_switch
 
@@ -17,3 +18,4 @@ def install_new_areas(app: Flask) -> None:
         KeyError: 새 view 표에 없는 endpoint 를 적었다. 앱이 켜지지 않는다.
     """
     area_switch.install(app, "settlement", "정산", settlement.NEW_VIEWS)
+    area_switch.install(app, "completion", "완료", completion.NEW_VIEWS)
