@@ -8,7 +8,7 @@
 
 1. 구역과 스위치를 둘로 나눈다: `settlement`(정산 화면과 정산 장부에 쓰는 일) · `completion`(완료 화면).
 2. 구역 경계를 네 군데 다시 정했다(1절). 두 구역의 주소는 정산 10개, 완료 5개로 모두 15개다.
-3. `foms/core/` 에는 옛 함수를 감싸는 얇은 파일 여덟 개만 만든다(4절).
+3. `foms/core/` 에는 옛 함수를 감싸는 얇은 파일 아홉 개만 만든다(4절).
 4. 작업은 모두 42개다: P-1a 1 · P-1b 7 · P-1c 24 · P-1d 6 · P-1e 2 · P-1f 2 (6절).
 5. 운영에서는 정산을 먼저 바꾸고, 정산이 자리 잡은 뒤에 완료를 바꾼다.
 
@@ -171,20 +171,21 @@
 
 - 여러 회사 설계서의 "옛 코드를 하나도 부르지 않는다"는 바깥 회사에 구역을 열 때의 조건이다. 시범 구역은 아직 여기에 닿지 않는다. 사장님 말씀 "완전한 클린코드로 복제"와 어긋나 보일 수 있어 적어 둔다: 이번에 끊지 못하는 줄은 위 표가 전부이고, 주인 구역이 옮겨질 때 끊는다.
 
-### 4-4. `foms/core/` 에 처음 만들 것 — 얇은 파일 여덟 개(합쳐 450줄쯤)
+### 4-4. `foms/core/` 에 처음 만든 것 — 얇은 파일 아홉 개(합쳐 300줄 남짓)
 
 미리 만들지 않는다는 M-0 을 따라, 이 두 구역이 실제로 쓰는 것만 만든다. 모두 옛 함수를 부르기만 하고, 본체는 주인 구역이 옮겨질 때 들어온다.
 
 | 파일 | 내놓는 것 | 까닭 |
 |---|---|---|
-| `db.py` | 지금 요청의 DB 세션. 회사가 정해지지 않으면 오류(지금은 늘 1번) | `db` 직접 import 금지. DB 문장은 늘지 않는다 |
+| `db.py` | 지금 요청의 DB 세션. 등록되지 않은 회사 번호면 오류(지금은 늘 1번) | `db` 직접 import 금지. DB 문장은 늘지 않는다 |
 | `auth.py` | 지금 로그인한 사람, 로그인 요구, `is_accounting_or_admin` · `ACCOUNTING_TEAM`, 기록 남기기 | `foms.web` 금지. 권한 판정을 여러 구역이 쓴다 |
-| `clock.py` | KST 오늘 · KST 지금 · UTC 지금, 그리고 서버 시각 그대로(옛 동작을 지키려고. 8절) | 시각이 세 가지로 섞여 있다 |
+| `clock.py` | KST 오늘 · KST 지금 · UTC 지금, KST 글자로 바꾸기, UTC 로 맞추기, 그리고 서버 시각 그대로(옛 동작을 지키려고. 8절) | 시각이 세 가지로 섞여 있다 |
 | `company.py` | 지금 회사, 회사 설정 읽기(매출 비중을 나누는 브랜드 낱말과 표시 이름) | 구역 코드에 회사 이름 글자 금지. 1번 회사의 기본값은 이 파일의 표에 둔다(DB 에서 읽으면 SQL 횟수가 늘어 비교가 실패한다) |
 | `money.py` | 잔금 · 과입금 · 원 표시 | 돈 셈은 한 곳에서 |
 | `order_doc.py` | 주문 문서 읽기(금액 칸), 쓰기(잠그고 버전을 올리는 길 · 복사 → 고침 → 다시 넣기 → 바뀜 표시) | 주문 문서 쓰는 길을 하나로 |
-| `jobs.py` | 대기열에 넣기(네이버 정산 동기화, 알림 push) | `foms.services.jobs` 직접 import 금지 |
-| `files.py` | 파일 보기 주소 | `foms.api` 금지 |
+| `jobs.py` | 대기열에 넣기(네이버 정산 동기화). 공제 알림은 영업 수수료 쪽이 직접 보낸다 | `foms.services.jobs` 직접 import 금지 |
+| `files.py` | 파일 보기 · 내려받기 주소 | `foms.api` 금지 |
+| `settings.py` | 저장된 설정 한 줄 읽기(네이버 동기화 상태) | `SystemSetting` 직접 읽기 금지 |
 
 - 응답의 키 이름 `lahom` · `LAHOM`(`settlement_aggregation.py:95`, `settlement_products.py:241`)은 화면 JS 가 그대로 읽는다. 바꾸면 응답이 달라지므로 옛 이름을 두고 그 줄에 `# noqa: 규칙 — 까닭` 을 단다. 이름을 바꾸는 일은 옛 코드를 지운 뒤에 화면과 함께 한다.
 - 업무 규칙(발주사 이름에 낱말이 들었거나 네이버 주문이면 그 브랜드)은 코드에 둔다. 여러 회사 설계서 8절이 업무 규칙을 설정으로 빼지 말라고 한다.
@@ -306,7 +307,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 
 | 번호 | 할 일 | 만드는 · 고치는 파일 | 끝났다는 기준 | 앞선 작업 | 함께 | 누구 |
 |---|---|---|---|---|---|---|
-| P-1c-1 | `foms/core/` 의 파일 여덟 개를 만든다(4-4). `is_accounting_or_admin` 본체를 옮기고 옛 자리는 한 줄로 바꾼다 | `foms/core/` 8개, `foms/services/settlement_channel_access.py`, `tests/domains/test_core_base.py` | [앱], `python -X utf8 tools/qa/clean_area.py core`(이름은 도구의 CORE 상수를 따른다. 확인 못 함) 0, `python -m pytest tests/domains/test_core_base.py tests/domains/test_settlement_channel_access.py -q` | 없음 | c-3 | fixer(opus) high |
+| P-1c-1 | `foms/core/` 의 파일 아홉 개를 만든다(4-4). `is_accounting_or_admin` 본체를 옮기고 옛 자리는 한 줄로 바꾼다 | `foms/core/` 9개, `foms/services/settlement_channel_access.py`, `tests/domains/test_core_base.py` | [앱], `python -X utf8 tools/qa/clean_area.py core`(이름은 도구의 CORE 상수를 따른다. 확인 못 함) 0, `python -m pytest tests/domains/test_core_base.py tests/domains/test_settlement_channel_access.py -q` | 없음 | c-3 | fixer(opus) high |
 | P-1c-2 | 두 구역의 빈 틀을 만들고 스위치를 단다. 가장 작은 읽기 주소 하나(`GET /api/settlement/channel/sync/progress`)만 새 view 로 이어 스위치 끈 채 · 켠 채 비교한다. routes 파일마다 `NEW_VIEWS` 표를 내놓고 구역의 `__init__.py` 가 정해진 파일 목록에서 모으게 한다(여러 일꾼이 한 파일을 고치지 않게) | `foms/areas/settlement/__init__.py`, `foms/areas/completion/__init__.py`, `foms/areas/settlement/routes/sync.py`(진행 읽기만), `foms/platform/blueprints.py` | [앱], [비교]를 그 주소 하나로 돌려 다른 것 0 이고 `--must-run foms/areas/settlement/routes/sync.py` 가 돎. 스위치를 끄면 옛 코드가 돎 | c-1, b-2 | c-3 | fixer(opus) high |
 | P-1c-3 | CSS 를 `frontend/<구역>/` 에서 `static/dist` 로 내는 길을 만든다(지금은 TS 엔트리 하나만 옮겨 봤다). 엔트리 넷(`settlement` · `settlement-channel` · `completion` · 각 CSS)을 미리 등록한다. 셸이 탭 조각을 갈아 끼울 때 `type="module"` 스크립트가 다시 도는지, 옛 `defer` 스크립트(수수료 · 시공비)와 차례가 맞는지 작은 화면으로 확인한다. Vite 설정은 문서를 먼저 확인한다 | `vite.config.mjs`, `frontend/settlement/main.ts` · `channel.ts` · `frontend/completion/main.ts`(빈 엔트리), 엔트리 CSS 셋 | [빌드], 빌드한 CSS 가 `asset_url` 로 실리고 조각을 두 번 갈아 끼워도 엔트리가 한 번씩 붙음(Playwright 로 찍어 확인) | 없음 | c-1 · c-2 | fixer(opus) high |
 
@@ -386,6 +387,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1b-1 | 12-24 | 정산 준비물은 `tools/qa/fixtures/settlement.py`(주문 247건, 네이버 자료까지 함께 심는다). 읽기 주소 154개는 `tools/qa/urls/settlement_read.txt`. 옛 코드끼리 견줘 낮 · 월말 자정 · PostgreSQL 모두 다름 0 |
 | P-1b-2 | 12-24 | 네이버 준비물은 `tools/qa/fixtures/settlement_channel.py`, 주소 180개는 `tools/qa/urls/settlement_channel.txt`. 동기화 상태는 환경값 `FOMS_FIXTURE_CHANNEL_SYNC` 로 고른다(failed · first_failed · quota · none · ok · running · broken). 네이버 코드를 옮긴 뒤에는 `none` · `broken` · `ok` 세 상태로도 견준다 — 이 셋에서만 도는 줄이 있다 |
 | P-1b-6 | 12-24 | 표는 `docs/plans/areas/settlement-completion-tests.md`. P-1f 가 끝나면 그 문서도 지운다 |
+| P-1c-1 | 12-24 | `get_user_by_id` 는 두지 않았다. 부르던 두 곳(`foms/api/cs/dashboard.py:360 · 434`)은 `current_user()` 로 바꾼다. 제품 시리즈 이름(`settlement_product_rules.py` 의 `SERIES_RULES` 와 모델 이름 정규식)은 회사마다 다른 값이라 P-1c-7 에서 `foms/core/company.py` 의 `Company` 로 옮기고, '앞에서부터 첫 일치' 같은 규칙만 구역에 둔다. 큐 모듈을 못 불러와 503 을 주는 옛 갈래(`settlement_channel.py:316`)는 P-1c-12 에서 어떻게 지킬지 정한다 |
 | P-1c-3 | 12-24 | 아래 다섯 가지 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
