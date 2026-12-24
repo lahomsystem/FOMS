@@ -6,9 +6,8 @@ purge 도구·보존기간·전용 config 파일은 2026-08 에 다 만들어졌
 코드도 테스트도 전부 green 인 채로 1개월 넘게 아무것도 지워지지 않은 것이다.
 
 그래서 고정하는 계약은 "purge 도구가 동작한다"가 아니라 **"purge 명령이 실제로 도는 cron 의
-startCommand 안에 있다"** 이다. 같은 문자열이 세 곳(config-as-code 정본 · GraphQL 사본 ·
-검증 스크립트 needle)에 흩어져 있으므로 셋의 일치도 함께 고정한다 — 어긋나면 어느 쪽이
-도는지 알 수 없고, 그게 이번 실패의 모양이었다.
+startCommand 안에 있다"** 이다. startCommand 의 정본은 ``tools/ops/railway_service_settings.py`` 의
+표이고, 실제 Railway 설정이 표와 같은지는 그 도구가 본다.
 
 2026-09-29: 문자열 계약만으로는 부족했다. purge 가 ``A && B && C`` 로 **적혀** 있었지만
 FOMS-cron 은 실제로 루트 Dockerfile 로 빌드되고, Dockerfile 서비스의 startCommand 는 셸 없이
@@ -21,14 +20,12 @@ exec 되어 **첫 명령만** 돌았다(운영 만료 receipt 2952건 잔존). �
 from __future__ import annotations
 
 import re
-import tomllib
 from pathlib import Path
 
 from tools.cron.nightly import NIGHTLY_STEPS
+from tools.ops.railway_service_settings import SETTINGS
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_CRON_TOML = _REPO_ROOT / "railway-cron.toml"
-_CONFIGURE_TOOL = _REPO_ROOT / "tools" / "ops" / "railway_configure_cron_service.py"
 _VERIFY_SCRIPT = _REPO_ROOT / "scripts" / "ops" / "verify_foms_cron_prod.ps1"
 
 _NIGHTLY_START_COMMAND = "python tools/cron/nightly.py"
@@ -48,9 +45,8 @@ _SHELL_SYNTAX = re.compile(r"&&|\|\||[;|<>$`]")
 
 
 def _cron_start_command() -> str:
-    """config-as-code 정본(``railway-cron.toml``)의 startCommand."""
-    with _CRON_TOML.open("rb") as handle:
-        return tomllib.load(handle)["deploy"]["startCommand"]
+    """정본 표의 cron startCommand."""
+    return str(SETTINGS["cron"]["startCommand"])
 
 
 def test_cron_start_command_is_the_nightly_runner() -> None:
@@ -85,32 +81,16 @@ def test_shell_syntax_detector_catches_the_old_chained_command() -> None:
 
 
 def test_no_railway_start_command_relies_on_a_shell() -> None:
-    """모든 railway*.toml startCommand 에 셸 연산자가 없다(셸 없이 exec 돼도 뜻이 같다)."""
-    offenders = []
-    for toml_path in sorted(_REPO_ROOT.glob("railway*.toml")):
-        with toml_path.open("rb") as handle:
-            command = tomllib.load(handle).get("deploy", {}).get("startCommand", "")
-        if _SHELL_SYNTAX.search(command):
-            offenders.append(f"{toml_path.name}: {command}")
+    """모든 서비스 startCommand 에 셸 연산자가 없다(셸 없이 exec 돼도 뜻이 같다)."""
+    offenders = [name for name, values in SETTINGS.items() if _SHELL_SYNTAX.search(str(values["startCommand"]))]
     assert not offenders, offenders
 
 
-def test_configure_tool_command_matches_config_as_code() -> None:
-    """GraphQL 로 대시보드에 심는 사본이 toml 정본과 글자까지 같다."""
-    source = _CONFIGURE_TOOL.read_text(encoding="utf-8")
-    assert _cron_start_command() in source, (
-        "tools/ops/railway_configure_cron_service.py 의 CRON_START_COMMAND 가 "
-        "railway-cron.toml 과 어긋났다 — 어느 쪽이 도는지 알 수 없게 된다."
-    )
-
-
-def test_verify_script_expects_the_same_command() -> None:
-    """운영 검증 스크립트의 needle 도 같은 문자열이다(통과해도 옛 값이면 의미 없다)."""
+def test_verify_script_uses_the_settings_table() -> None:
+    """운영 검증 스크립트는 값을 따로 적지 않고 정본 표와 맞춰 보는 도구를 부른다."""
     source = _VERIFY_SCRIPT.read_text(encoding="utf-8")
-    assert _cron_start_command() in source, (
-        "scripts/ops/verify_foms_cron_prod.ps1 의 기대 startCommand 가 "
-        "railway-cron.toml 과 어긋났다."
-    )
+    assert "tools/ops/railway_service_settings.py --target production --service cron" in source
+    assert "--apply" not in source
 
 
 def test_no_orphan_purge_cron_config_file() -> None:
@@ -118,6 +98,5 @@ def test_no_orphan_purge_cron_config_file() -> None:
     orphan = _REPO_ROOT / "railway-cron-receipt-purge.toml"
     assert not orphan.exists(), (
         "railway-cron-receipt-purge.toml 이 돌아왔다 — 이 파일은 어느 프로젝트에도 서비스로 "
-        "등록되지 않아 purge 가 한 번도 실행되지 않는 원인이었다. 배선은 railway-cron.toml 에 "
-        "체이닝돼 있다."
+        "등록되지 않아 purge 가 한 번도 실행되지 않는 원인이었다. 배선은 tools/cron/nightly.py 에 있다."
     )
