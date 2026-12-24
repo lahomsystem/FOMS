@@ -16,10 +16,11 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
+from tests.support.production_open_sheet import SHEET
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-sheet-swipe.js"
-SHEET_URL = "/erp/production/sheet/{id}"
+SHEET_URL = SHEET + "/{id}"
 
 
 def _read(rel: str) -> str:

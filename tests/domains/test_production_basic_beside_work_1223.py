@@ -10,6 +10,7 @@ import pytest
 
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE
 from tests.support.production_part_claim_seed import HOME_MINE, finish, login, make_order, make_user, mark, row
+from tests.support.production_roles import rest_after
 from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 from tests.support.web_page_helpers import tablet_page_html
 
@@ -81,7 +82,7 @@ def test_join_is_refused_after_inspect_done(client):
     login(client, make_user("이시영", part="cut"))
     assert mark(client, order, 0, "cut", "basic", "none").status_code == 200
     login(client, make_user("박반장", lead=True))
-    for part in ("assemble", "inspect"):  # 엣지는 보기만
+    for part in rest_after("cut"):  # 엣지는 보기만
         res = finish(client, order, 0, part)
         assert res.status_code == 200, (part, res.get_json())
     login(client, make_user("김재단", part="cut"))

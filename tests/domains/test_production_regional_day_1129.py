@@ -29,9 +29,9 @@ from foms.services.production.ship_dates import build_only_days
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
 from models import Order, User
+from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries as _count
 
-HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 _seq = count(1)
 

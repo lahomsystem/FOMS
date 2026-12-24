@@ -35,6 +35,7 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.production_roles import BEFORE_LAST
 
 
 def _names(oid: int, key: str, part: str = "cut") -> list[tuple[str, bool]]:
@@ -362,7 +363,7 @@ def _inspect_two(client, order):
     """재단 · 조립 완료(관리) → 윤검수 · 강검수가 같이 검수(아직 아무도 완료 안 함). (관리, 강검수)."""
     admin = make_user("관리", team="CS", role="ADMIN")
     login(client, admin)
-    for part in ("cut", "assemble"):
+    for part in BEFORE_LAST:
         finish(client, order, 0, part)
     yun, kang = make_user("윤검수", part="inspect"), make_user("강검수", part="inspect")
     for who in (yun, kang):

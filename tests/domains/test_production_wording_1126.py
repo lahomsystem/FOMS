@@ -12,8 +12,11 @@ import re
 from pathlib import Path
 
 from foms.services.production.pc_view import _step_cells
+from tests.support import production_words_work as work_words
+from tests.support import production_words_factory as factory_words, production_words_home as home_words
 from tests.support.asset_urls import entry_chain
 from tests.support.production_home_render import cohort, home_pages, day_md, seeded  # noqa: F401  틀을 그린 화면(준비물)
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static" / "js" / "production"
@@ -67,7 +70,7 @@ def test_production_cancel_button_and_dialog_words():
         html = _read(path)
         assert 'data-tablet-sheet-action="production-cancel" data-order-id="{{ order.id }}">제작 시작 취소</button>' in html, path.name
     sheets = _read(ROOT / "static" / "js" / "foms" / "tablet-domain-sheets.js")
-    assert 'actionLabel: "제작 시작 취소",' in sheets and 'cancelLabel: "닫기",' in sheets
+    assert f'actionLabel: "{work_words.START_ORDER} 취소",' in sheets and 'cancelLabel: "닫기",' in sheets
     assert 'if (btn) btn.textContent = text || "취소";' in sheets  # 다른 사유 창은 열 때마다 [취소]로 되돌린다
     assert sheets.count("setReasonCloseText(") == 3  # 정의 1 + 부르는 곳 2(되돌리기 창 · 보류 창)
 
@@ -78,13 +81,13 @@ def test_owner_words_for_people_orders_dialogs_and_defect(home_pages):
 
     assert BLOCKER_LABELS["no_owner"] == "도면 담당 없음"
     assert "'label': '영업', 'name': manager" in _read(ROOT / "foms" / "services" / "production_home_read_model.py")
-    assert START_NOTE == "이 주문 첫 도면이라 제작 시작도 같이 돼요."
+    assert START_NOTE == work_words.FIRST_SHEET_STARTS
     parts = _read(TPL / "partials" / "home_parts.html")
     assert "도면 나온 {{ pp.drawn_orders }}건" in parts and "파트 일이 끝난 주문" in parts and "집</small>" not in parts
     assert "도면 마감 지난 주문 <b>" in _read(TPL / "partials" / "home_pc_steps.html")  # 태블릿 안내 줄은 뺐다(11-26)
     assert "fph-stepnote" not in _read(TPL / "partials" / "home_steps.html")
     modal = _read(JS / "foms-production-parts-modal.js")
-    assert "p.closeText || '닫기';" in modal and "'이 주문 첫 도면이라 제작 시작도 같이 돼요.'" in modal
+    assert "p.closeText || '닫기';" in modal and f"'{work_words.FIRST_SHEET_STARTS}'" in modal
     assert "data-pp-modal-close>닫기</button>" in _read(TPL / "partials" / "home_parts_overlays.html")
     for name in ("steps", "steps_extra"):  # 그린 화면 — 작은 창 스위치 끔 · 켬 두 단추 다
         assert "</svg>불량 알리기</button>" in home_pages["ko"][name]
@@ -92,14 +95,14 @@ def test_owner_words_for_people_orders_dialogs_and_defect(home_pages):
 
 def test_top_tab_is_named_for_what_it_counts():
     body = _read(TPL / "partials" / "home_body.html")
-    assert ">남은 공정 <" in body and ">내 공정 <" not in body  # 반장 혼자 할 일이 아니라 공장 전체의 남은 공정
+    assert f">{home_words.TAB_REMAINING} <" in body and ">내 공정 <" not in body  # 반장 혼자 할 일이 아니라 공장 전체의 남은 공정
 
 
 def test_change_tag_names_what_changed():
     from foms.services.production.change_tag import change_tag  # noqa: PLC0415
 
-    assert change_tag([{"kind": "construction_date"}]) == "시공일 바뀜"
-    assert change_tag([{"kind": "drawing"}]) == "도면 바뀜" and change_tag([{"kind": "factory"}]) == "공장 바뀜"
+    assert change_tag([{"kind": "construction_date"}]) == factory_words.INSTALL_DAY_CHANGED
+    assert change_tag([{"kind": "drawing"}]) == factory_words.DRAWING_CHANGED and change_tag([{"kind": "factory"}]) == factory_words.FACTORY_CHANGED
     assert change_tag([{"kind": "construction_date"}, {"kind": "drawing"}]) == "시공일 · 도면 바뀜"  # D6 ② — "외 1건" 대신 이름
     assert change_tag([{"kind": "drawing"}, {"kind": "drawing"}, {"kind": "factory"}]) == "도면 · 공장 바뀜"  # 같은 이름은 한 번
     assert change_tag([{"kind": "something_new"}]) == "바뀜" and change_tag([]) == "" and change_tag(None) == ""
@@ -208,7 +211,7 @@ def test_basic_and_step_undo_buttons_are_paired_names():
     """사장님 2026-11-26 가 "둘 다 맞추기" — 기본 무르기 = [기본 취소], '남은 공정' 띠 = [<공정> 완료 취소]."""
     assert "'되돌리기'" not in _read(JS / "foms-production-parts.js")  # 알림은 규칙(…취소 → 했어요)으로 "기본 취소했어요"
     steps = _read(JS / "foms-production-home-steps.js")
-    assert "btn.textContent = u.busy ? '취소하는 중…' : u.label + ' 완료 취소';" in steps
+    assert f"btn.textContent = u.busy ? '취소하는 중…' : u.label + ' {work_words.UNDO_DONE}';" in steps
     assert "u.error = '취소하지 못했어요. ' + failText(result);" in steps
     assert "G.api.setStatus('취소했어요. ' + u.name + ' — 다시 ' + u.label + ' 줄로 가요')" in steps
     assert "msg.textContent = u.error || (u.name + ' ' + u.label + ' 완료');" in steps  # 띠 글은 그대로
@@ -289,12 +292,12 @@ def test_production_screen_says_drawing_fix_in_progress_like_the_sheet_badge():
     alerts = _py_strings(svc / "production_change_alerts.py") + "\n" + _py_strings(svc / "production" / "change_items.py")
     gates = _py_strings(svc / "production" / "part_mark_gates.py")
     arrival = _py_strings(svc / "production" / "drawing_arrival.py")
-    assert "도면 수정 중" in card.splitlines()
+    assert work_words.REVISING_TAG in card.splitlines()
     assert " 수정 중" in fix.splitlines() and " 수정 중이라 빼요." in fix.splitlines() and " 수정 중이라 뺐어요." in fix.splitlines()
     assert "도면 수정 중이라 아직 제작을 시작할 수 없어요. 영업 담당(" in gate
-    assert "도면 수정 중" in alerts.splitlines()
+    assert work_words.REVISING_TAG in alerts.splitlines()
     steps = re.sub(r"\{#.*?#\}", "", _read(TPL / "partials" / "home_steps.html"), flags=re.S)  # Jinja 주석 뺌
-    assert "도면 수정 중이라 지금은 못 눌러요. 새 도면이 오면 다시 돼요." in gates.splitlines() and "도면 수정 중" in arrival.splitlines()
+    assert work_words.REVISING_NOTE in gates.splitlines() and work_words.REVISING_TAG in arrival.splitlines()
     for src in (card, fix, gate, alerts, steps, gates, arrival):
         assert "고치는 중" not in src
 
@@ -313,7 +316,7 @@ def test_no_pan_word_loading_text_and_replaced_label_say_drawing(home_pages):
 def test_card_start_note_says_drawing_work_start():
     """사장님 2026-11-26 3 — 첫 도면 카드 맡기로 열린 회차의 단계 기록 · 감사 글: "제작 시작 (도면 작업 시작)"."""
     run = _py_strings(ROOT / "foms" / "services" / "production" / "start_run.py")
-    assert "제작 시작 (도면 작업 시작)" in run.splitlines() and "도면 작업 시작" in run.splitlines()
+    assert f"{work_words.START_ORDER} (도면 작업 시작)" in run.splitlines() and "도면 작업 시작" in run.splitlines()
     assert "첫 맡기" not in run
 
 
@@ -329,7 +332,7 @@ def test_factory_request_notice_uses_the_reject_notice_voice_and_numbers():
 
 def test_pc_step_cell_not_started_says_mijeong():
     """PC 공정 칸 — 안 한 칸 '아직' → '미정' · 마우스 글 '엣지 · 미정' · '조립 · 지금 여기'(사장님 2026-11-27 "'미정'으로 맞추기")."""
-    steps = [{"key": "cut", "label": "재단", "done": True, "by": "김재단", "at_label": "11/21 09:12"},
-             {"key": "assembly", "label": "조립", "now": True}, {"key": "edge", "label": "엣지"}]
+    steps = [{"key": "cut", "label": label("cut"), "done": True, "by": "김재단", "at_label": "11/21 09:12"},
+             {"key": "assembly", "label": label("assemble"), "now": True}, {"key": "edge", "label": label("edge")}]
     got = [(c["tip"], c["cell"]) for c in _step_cells({"home_steps": steps})]
-    assert got == [("재단 완료 · 김재단 · 11/21 09:12", "김재단 11/21"), ("조립 · 지금 여기", "지금 여기"), ("엣지 · 미정", "미정")]
+    assert got == [(f"{work_words.done('cut')} · 김재단 · 11/21 09:12", "김재단 11/21"), (f"{label('assemble')} · 지금 여기", "지금 여기"), (f"{label('edge')} · 미정", "미정")]

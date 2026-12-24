@@ -23,7 +23,10 @@ from foms.services.production import lang
 from foms.services.production.lang import tr_html, tr_text
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_lang_date import HOME, _day, _get, _norm, _order, _section, _set_lang
+from tests.support import production_words_work as work_words
+from tests.support import production_words_complete as complete_words, production_words_factory as factory_words
 from tests.support.production_part_claim_seed import make_user
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_lang_text_checks.js"
@@ -33,26 +36,26 @@ HUMAN = {"가람", "구름", "솔바람", "노을", "하늘", "새벽", "붙박�
 
 #: (한글 조각, 영어) — 화면에 실제로 그려지는 꼴(시안 · 설계서 §3 낱말).
 CASES = [
-    ("엣지 시작", "Start Edging"), ("엣지 시작할까요?", "Start Edging?"), ("엣지 완료했어요", "Edging marked done"),
-    ("재단 완료", "Cutting done"), ("재단 완료 취소", "Cancel Cutting done"), ("엣지 시작\xa0취소", "Cancel Edging start"),
-    ("엣지 같이\xa0작업", "Join Edging"), ("재단 완료 · 박반장", "Cutting done · 박반장"), ("이시영 완료", "이시영 done"),
-    ("같은 색 3장", "Same color ×3"), ("전체 도면", "All drawings"), ("제작 완료할까요?", "Mark production complete?"),
+    (work_words.start("edge"), "Start Edging"), (work_words.start_ask("edge"), "Start Edging?"), (f"{label('edge')} 완료했어요", "Edging marked done"),
+    (work_words.done("cut"), "Cutting done"), (f"{work_words.done('cut')} 취소", "Cancel Cutting done"), (f"{work_words.start('edge')}\xa0취소", "Cancel Edging start"),
+    (f"{label('edge')} 같이\xa0작업", "Join Edging"), (f"{work_words.done('cut')} · 박반장", "Cutting done · 박반장"), ("이시영 완료", "이시영 done"),
+    ("같은 색 3장", "Same color ×3"), ("전체 도면", "All drawings"), (complete_words.COMPLETE_ASK, "Mark production complete?"),
     ("내일 12/4 (금)", "Tomorrow 12/4 (Fri)"), ("12/6 (일)", "12/6 (Sun)"), ("금 · 내일", "Fri · Tomorrow"), ("토 · D-2", "Sat · D-2"),
     ("도면 · 시공일 바뀜", "Drawing · Install date changed"), ("보류 · 자재 기다림", "On hold · 자재 기다림"),
-    ("재단 미정 27장 ›", "Cutting · To do 27 ›"), ("· 엣지 1장", "· Edging 1 drawing"), ("1장 기본으로 했어요", "1 drawing marked standard"),
+    (f"{label('cut')} 미정 27장 ›", "Cutting · To do 27 ›"), (f"· {label('edge')} 1장", "· Edging 1 drawing"), ("1장 기본으로 했어요", "1 drawing marked standard"),
     ("3장 기본으로 했어요", "3 drawings marked standard"), ("2공장", "Factory 2"), ("이시영 · 김재단 외\xa01 작업\xa0중", "이시영 · 김재단 +1 · In progress"),
-    ("엣지 완료했어요 · 내 공정에 담았어요 · 제작 시작도 같이 됐어요", "Edging marked done · Added to My work · Production started too"),
+    (f"{label('edge')} 완료했어요 · 내 공정에 담았어요 · {work_words.START_ORDER}도 같이 됐어요", "Edging marked done · Added to My work · Production started too"),
     ("지금: 다른 사람 작업 중", "Now: Someone else · In progress"),
     ("담당을 박엣지에서 김재단으로 바꿀까요?", "Change owner from 박엣지 to 김재단?"), ("담당을 박엣지에서 오기로 바꿀까요?", "Change owner from 박엣지 to 오기?"),
-    ("박반장이 작업 시트에서 재단 칸을 작업 완료 처리했어요. 다시 해야 하면 박반장에게 말해 주세요.",
+    (f"박반장이 작업 시트에서 {label('cut')} 칸을 작업 완료 처리했어요. 다시 해야 하면 박반장에게 말해 주세요.",
      "박반장 marked the Cutting box done on the work sheet. To redo it, tell 박반장."),
-    ("보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요.", "This order is on hold. Ask a lead to release it."),
-    ("아직 검수할 수 없어요. 엣지(박엣지 작업 중) · 조립(담당 미정)이 미완료예요. 완료되면 검수할 수 있어요.",
+    (work_words.HOLD_NOTE, "This order is on hold. Ask a lead to release it."),
+    (f"아직 검수할 수 없어요. {label('edge')}(박엣지 작업 중) · {label('assemble')}({work_words.NOBODY_OWNER})이 미완료예요. 완료되면 검수할 수 있어요.",
      "Inspection cannot start yet. Not done yet: Edging (박엣지 · In progress) · Assembly (To do (no owner)). You can inspect when they are done."),
     ("이시영 · 김재단 외 2명이 먼저 시작했어요.", "이시영 · 김재단 +2 started first."),
-    ("[엣지 시작 취소] · [재단 완료 취소]를 누르면 제작 시작도 같이 취소돼요.",
+    (f"[{work_words.start_cancel('edge')}] · [{work_words.done('cut')} 취소]를 누르면 {work_words.START_ORDER}도 같이 취소돼요.",
      "If you tap [Cancel Edging start] · [Cancel Cutting done], the production start is cancelled too."),
-    ("2공장에 미완료가 있어요 — 엣지 1장 · 검수 2장", "Factory 2 has work not done — Edging 1 · Inspection 2"),
+    (f"2공장에 미완료가 있어요 — {label('edge')} 1장 · {label('inspect')} 2장", "Factory 2 has work not done — Edging 1 · Inspection 2"),
     ("김가짜 #3 · 도면 3장이 모두 완료됐어요. 제작 완료하면 시공 대기로 넘어가요.",
      "김가짜 #3 · All 3 drawings are done. Completing moves this order to Waiting for install."),
     ("붙박이장 · Tomorrow 12/4 (Fri) 출고", "붙박이장 · Shipping Tomorrow 12/4 (Fri)"),
@@ -85,14 +88,14 @@ def test_korean_is_untouched_and_unknown_stays():
     for ko, _en in CASES:
         assert tr_text(ko, "ko") == ko
     assert all(tr_text(s, "en") == s for s in SAME)
-    html = Markup('<b aria-label="겨울바뀜 도면 1/3 크게 보기">엣지 시작</b>')
+    html = Markup(f'<b aria-label="겨울바뀜 도면 1/3 크게 보기">{work_words.start("edge")}</b>')
     assert tr_html(html, "ko") is html  # 한글은 받은 HTML 그대로(같은 객체 — 글자 하나 안 바뀜)
 
 
 def test_pattern_order_and_anchoring():
     # 고정 글이 긴 열쇠 먼저 · 같으면 받는 글이 정해진 자리 먼저('{part} 완료'가 '{name} 완료'보다)
-    assert tr_text("재단 완료", "en") == "Cutting done" and tr_text("박엣지 완료", "en") == "박엣지 done"
-    assert tr_text("엣지 시작 취소", "en") == "Cancel Edging start" and tr_text("박엣지 시작 취소", "en") == "Cancel 박엣지's start"
+    assert tr_text(work_words.done("cut"), "en") == "Cutting done" and tr_text("박엣지 완료", "en") == "박엣지 done"
+    assert tr_text(work_words.start_cancel("edge"), "en") == "Cancel Edging start" and tr_text("박엣지 시작 취소", "en") == "Cancel 박엣지's start"
     # 아무 글 자리만 있는 열쇠('{rel} {word}' — 문장 조립용)는 조각에 안 맞는다(대조군: 문장 조립으로는 쓰인다)
     keys = [k for _p, k, _n in lang._patterns()]
     assert "{rel} {word}" not in keys and "{part} 완료 취소" in keys
@@ -101,9 +104,9 @@ def test_pattern_order_and_anchoring():
 
 
 def test_tr_html_changes_text_and_reading_attributes_only():
-    html = Markup('<p class="pp-why" data-pp-why="보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요.">'
-                  '<b>겨울바뀜</b> <span aria-label="겨울바뀜 도면 1/3 크게 보기">엣지 시작&nbsp;취소</span>'
-                  '<small data-pp-other="cut">재단</small></p>')
+    html = Markup(f'<p class="pp-why" data-pp-why="{work_words.HOLD_NOTE}">'
+                  f'<b>겨울바뀜</b> <span aria-label="겨울바뀜 도면 1/3 크게 보기">{work_words.start("edge")}&nbsp;취소</span>'
+                  f'<small data-pp-other="cut">{label("cut")}</small></p>')
     out = tr_html(html, "en")
     assert isinstance(out, Markup)
     assert 'data-pp-why="This order is on hold. Ask a lead to release it."' in out
@@ -129,7 +132,7 @@ def test_script_without_table_is_korean():
     cases = [ko for ko, _en in CASES]
     out = _node(cases, None)
     assert out["text"] == cases  # 한글 화면 = 표 없음 = 받은 글 그대로
-    assert out["tree"]["nodes"] == [" 엣지 시작 ", "겨울바뀜", "같은 색 3장"]
+    assert out["tree"]["nodes"] == [f" {work_words.start('edge')} ", "겨울바뀜", "같은 색 3장"]
 
 
 # --------------------------------------------------------------------------- #
@@ -181,16 +184,16 @@ def test_board_pages_unchanged_for_korean(client, board, monkeypatch):
     _set_lang(lead.id, "en")
     stored = {url: _norm(_get(client, who, url=url)) for who, url in _pages(lead, edge)}
     assert stored == off  # 스위치 꺼짐 — 계정 칸이 영어여도 바이트 그대로
-    assert ">조립 시작<" in off[f"{HOME}?tab=parts&day={_day(1)}"] and "출고일 2주" in off[f"{HOME}?tab=mine"]
+    assert f">{work_words.start('assemble')}<" in off[f"{HOME}?tab=parts&day={_day(1)}"] and "출고일 2주" in off[f"{HOME}?tab=mine"]
 
 
 # --------------------------------------------------------------------------- #
 # 카드 좁은 줄 — 공정 이름만 줄임(사장님 답 262 "나 · 공정 이름만 줄임")
 # --------------------------------------------------------------------------- #
 def test_card_lines_use_short_words_only_inside_the_card_filter():
-    snippet = Markup('<div class="pp-duerow"><span class="fph-due"><i>시공</i><b>내일 12/4 (금)</b></span><em class="pp-chg">시공일 바뀜</em></div>'
-                     '<span class="fph-dr__by pp-by"><span class="fph-by" aria-label="재단 · 미정"><i>재단</i> 미정</span>'
-                     '<span class="fph-by"><i>조립</i> 조립 없음</span><span class="fph-by"><i>검수</i> 완료</span></span>')
+    snippet = Markup(f'<div class="pp-duerow"><span class="fph-due"><i>시공</i><b>내일 12/4 (금)</b></span><em class="pp-chg">{factory_words.INSTALL_DAY_CHANGED}</em></div>'
+                     f'<span class="fph-dr__by pp-by"><span class="fph-by" aria-label="{label("cut")} · 미정"><i>{label("cut")}</i> 미정</span>'
+                     f'<span class="fph-by"><i>{label("assemble")}</i> {work_words.NO_ASSEMBLY}</span><span class="fph-by"><i>{label("inspect")}</i> 완료</span></span>')
     card = tr_html(snippet, "en", lang.CARD_SCOPE)
     for text in ("<i>Install</i>", "<b>Tom. 12/4 (Fri)</b>", ">Changed<", "<i>Cut</i> To do", "<i>Asm</i> No assembly", "<i>Insp</i> Done"):
         assert text in card, text

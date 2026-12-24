@@ -26,9 +26,12 @@ from tests.support.production_factory_seed import PC, TABLET, factory_user, set_
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.production_page_get import get_page as _page
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFECTS = "/erp/production/home?tab=defects"
+DEFECTS = f"{HOME}?tab=defects"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 
 
@@ -58,7 +61,7 @@ def _photo(order_id: int, user_id: int, *, deleted: bool = False) -> tuple[int, 
 
 def _defect(order_id: int, hour: int, **fields) -> int:
     at = kst_day_start_utc(get_today_kst()) + datetime.timedelta(hours=hour)
-    row = ProductionDefect(order_id=order_id, reason="파손", reported_at=at, reported_by_name="박엣지", reported_by_label="엣지",
+    row = ProductionDefect(order_id=order_id, reason="파손", reported_at=at, reported_by_name="박엣지", reported_by_label=label("edge"),
                            customer_name="정하늘", product_label="붙박이장", **fields)
     db_session.add(row)
     db_session.commit()
@@ -88,7 +91,7 @@ def test_tab_line_shows_memo_and_photo(client, cohort, monkeypatch):
     lead, order, key, both, plain, lost = _world()
     html = _page(client, lead, DEFECTS)
     line = _line(html, both)
-    assert (f'<a class="fdf-memo" href="/erp/production/sheet/{order.id}">문짝 모서리가 찍혔어요</a>') in line
+    assert (f'<a class="fdf-memo" href="{SHEET}/{order.id}">문짝 모서리가 찍혔어요</a>') in line
     assert (f'<a class="fdf-ph" href="/api/files/view/{key}" target="_blank" rel="noopener" data-foms-defect-photo'
             f' data-download-url="/api/files/download/{key}" aria-label="정하늘 불량 사진 크게 보기">'
             f'<img src="/api/files/thumb/{key}" alt="" width="48" height="48" loading="lazy" decoding="async"></a>') in line

@@ -23,6 +23,7 @@ from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_flow_screen import HOME, HOME_CREW, _page
 from tests.support.production_factory_seed import put_mark
 from tests.support.production_part_claim_seed import login, make_user, mark
+from tests.support.production_roles import label
 
 HEAD = re.compile(r'<span class="pp-colorhd([^"]*)"(?: data-pp-cw="\d+")?><b>(.*?)</b>(<small data-pp-colorn[^>]*>.*?</small>)?</span>', re.S)
 
@@ -85,8 +86,8 @@ def test_작업_중_탭_전체_칩은_재단_카드만_이름표_다른_파트�
     login(client, builder)
     assert mark(client, o["gaRam"], 0, "assemble", "take", "none").status_code == 200
     scr = _screen(_page(client, lead, HOME_CREW))
-    by_part = re.findall(r'<h3 class="fpf-g">([^<]+) <small>· (재단|엣지|조립) (\d)장</small></h3>', scr)
-    assert by_part == [("김재단", "재단", "1"), ("박조립", "조립", "1")]  # 엣지 칩 없음(보기만)
+    by_part = re.findall(rf'<h3 class="fpf-g">([^<]+) <small>· ({label("cut")}|{label("edge")}|{label("assemble")}) (\d)장</small></h3>', scr)
+    assert by_part == [("김재단", label("cut"), "1"), ("박조립", label("assemble"), "1")]  # 엣지 칩 없음(보기만)
     assert "김엣지" not in scr
     cut_card = scr[scr.index("김재단 <small>"):scr.index("박조립 <small>")]
     asm_card = scr[scr.index("박조립 <small>"):]

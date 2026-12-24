@@ -25,6 +25,7 @@ import pytest
 from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  _cohort = 준비물(새 흐름 셸)
     SHEET, TABLET, UIDS, _cancel, _cohort, _get, _login, _order, _user,
 )
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 PROD_JS = ROOT / "static/js/production"
@@ -92,9 +93,9 @@ ITEMS = [
 
 def test_바뀐_기록_머리_취소된_도면과_옛_도면을_가른다(tmp_path) -> None:
     lines = _render(tmp_path, ITEMS, [["o/s0.png", "o/s1-v2.png"], ["o/s2.png"]])
-    assert "재단 취소된 도면: 김재단가짜 시작 12/2 10:00 → 김재단가짜 작업 멈춤 10:09" in lines  # 옛: "재단 옛 도면: 김재단가짜 시작 …"
-    assert "재단 옛 도면: 박재단가짜 시작 12/2 10:01 → 박재단가짜 작업 멈춤 10:05" in lines  # 대조군 — 도면이 바뀐 진짜 옛 도면
-    assert "재단 도면 2/2: 박재단가짜 시작 12/2 10:05" in lines
+    assert f"{label('cut')} 취소된 도면: 김재단가짜 시작 12/2 10:00 → 김재단가짜 작업 멈춤 10:09" in lines  # 옛: "재단 옛 도면: 김재단가짜 시작 …"
+    assert f"{label('cut')} 옛 도면: 박재단가짜 시작 12/2 10:01 → 박재단가짜 작업 멈춤 10:05" in lines  # 대조군 — 도면이 바뀐 진짜 옛 도면
+    assert f"{label('cut')} 도면 2/2: 박재단가짜 시작 12/2 10:05" in lines
     assert len(lines) == 3
 
 
@@ -102,7 +103,7 @@ def test_대조군_취소_목록을_안_넘기면_지금처럼_옛_도면(tmp_pa
     """자료가 없는 화면(옛 캐시 · 취소 없는 주문)은 지금 글 그대로 — 넷째 값이 없거나 빈 목록이면 "옛 도면"."""
     for args in ([["o/s0.png", "o/s1-v2.png"]], [["o/s0.png", "o/s1-v2.png"], []]):
         lines = _render(tmp_path, ITEMS, args)
-        assert sum(1 for x in lines if x.startswith("재단 옛 도면: ")) == 2 and not [x for x in lines if "취소된 도면" in x]
+        assert sum(1 for x in lines if x.startswith(f"{label('cut')} 옛 도면: ")) == 2 and not [x for x in lines if "취소된 도면" in x]
 
 
 # --------------------------------------------------------------------------- #

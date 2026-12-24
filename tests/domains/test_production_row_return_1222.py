@@ -6,6 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from tests.support.production_open_home import HOME
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -30,7 +32,7 @@ def test_높이는_링크가_아니라_줄_상자로_잰다():
 def _run(**want):
     node = shutil.which("node")
     assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(ROOT / "tests/support/production_row_return_checks.js"), json.dumps(want)],
+    proc = subprocess.run([node, str(ROOT / "tests/support/production_row_return_checks.js"), json.dumps({"home": HOME, **want})],
                           capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)
@@ -39,7 +41,7 @@ def _run(**want):
 def test_생산으로_돌아오면_눌렀던_줄이_같은_높이에_온다():
     out = _run(back=True, pressedTop=306, freshTop=2490)
     assert out["opening"], "누른 줄에 표시가 붙어야 한다"
-    assert out["backHref"] == "/erp/production/home?day=2026-12-24"
+    assert out["backHref"] == f"{HOME}?day=2026-12-24"
     assert out["rowTop"] == 306 and out["scrolled"] == 2490 - 306
 
 

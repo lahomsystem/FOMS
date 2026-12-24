@@ -24,8 +24,11 @@ from tests.domains.test_production_restart_card_1201 import (  # noqa: F401  coh
     _send,
     cohort,
 )
+from tests.support import production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import key, make_order, quiet, team  # noqa: F401  quiet · team = 준비물
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -55,11 +58,11 @@ def test_restart_button_posts_a_plain_take_and_reloads_my_steps(client, cohort, 
                                  "steps": [{"do": "card", "key": new}, {"do": "click", "key": new, "act": "take"}, {"do": "run"}]})
     before = res["out"][0]["card"]
     assert before["acts"] == [["take", SHOWN]] and before["state"] == "none"
-    assert res["out"][1]["modal"]["title"] == "재단 시작할까요?" and res["out"][1]["modal"]["run"] == "재단 시작"  # 지금 창 글 그대로
+    assert res["out"][1]["modal"]["title"] == work_words.start_ask("cut") and res["out"][1]["modal"]["run"] == work_words.start("cut")  # 지금 창 글 그대로
     posted = [c["body"] for c in res["calls"] if c["method"] == "POST"]
     assert posted == [{"order_id": oid, "drawing_key": new, "part": "cut", "action": "take", "seen": "none", "seen_me": "none"}]
     shown = res["out"][2]["screen"]
-    assert shown["cards"] == [new + "@cut"] and shown["status"].startswith("재단 시작했어요") and res["left"] == []  # 화면을 다시 받음
+    assert shown["cards"] == [new + "@cut"] and shown["status"].startswith(f"{label('cut')} 시작했어요") and res["left"] == []  # 화면을 다시 받음
     assert RESTART not in _card(after, new) and 'data-pp-act="release"' in _card(after, new)  # 보통 내 작업 칸
 
 
@@ -79,7 +82,7 @@ def test_sync_redraws_restart_as_join_when_someone_took_the_new_sheet(client, co
                                  "steps": [{"do": "sync"}, {"do": "card", "key": new}, {"do": "click", "key": new, "act": "join"}]})
     card = res["out"][1]["card"]
     assert card["state"] == "need" and card["acts"] == [["join", SHOWN]]  # JS 다시 그리기 = 서버 규칙(남이 작업 중 → 같이 작업)
-    assert res["out"][2]["modal"]["title"] == "재단 같이 작업할까요?"
+    assert res["out"][2]["modal"]["title"] == f"{label('cut')} 같이 작업할까요?"
     assert 'data-pp-act="join">' + RESTART in _html(client, kim, MINE)  # 서버가 다시 그려도 같은 단추
 
 
@@ -89,7 +92,7 @@ def test_date_board_has_no_restart_button_and_assets(client, cohort, quiet, team
     oid = make_order(3, assignees=(team.drawer.id,))
     _press(client, oh, oid, key(oid, "s1"), "take", "none")
     _send(client, team, oid)
-    board = _card(_html(client, oh, "/erp/production/home?tab=parts"), key(oid, "s1-v2"))
+    board = _card(_html(client, oh, f"{HOME}?tab=parts"), key(oid, "s1-v2"))
     assert "data-pp-restart" not in board and RESTART not in board and 'data-pp-act="basic"' in board  # [기본][재단 시작] 그대로
     css = CSS.read_text(encoding="utf-8")
     assert ".fpf-mine .pp-restart { padding: 0 8px; white-space: normal; word-break: keep-all; line-height: 1.15; text-align: center; }" in css

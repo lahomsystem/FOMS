@@ -18,8 +18,10 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.production.change_tag import REVISION_REQUEST_LABEL, REVISION_TAG, change_tag
 from foms.services.production.part_board import card_item_parts, card_item_text, sort_cards
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production_change_alerts import _build_change_lists
 from tests.domains.test_production_part_board import _board, _files, _mark, _order, _today, _user
+from tests.support import production_words_factory as factory_words, production_words_work as work_words
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTS_CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -82,7 +84,7 @@ def test_d10_inspect_board_pre_blocked_last_with_hold_as_one_group(app) -> None:
     held = _order("이겨울", _files("h2", 1))
     _hold(held)
     for order, key in ((ready, "r1/d0.png"), (finished, "f1/d0.png")):
-        for part in ("cut", "edge", "assemble"):
+        for part in PRODUCTION_PART_KEYS[:-1]:
             _mark(order, key, part, "DONE", picked=cutter, done=cutter)
     _mark(finished, "f1/d0.png", "inspect", "DONE", picked=cutter, done=cutter)
     cards = _today(_board(admin, "inspect"))["cards"]
@@ -162,8 +164,8 @@ def test_g12_revision_request_only_reads_drawing_revising() -> None:
     resend = {"action": "TRANSFER", "transferred_at": at, "by_user_name": "김도면"}
     only = _dth_alerts(request)
     assert [a["label"] for a in only] == [REVISION_REQUEST_LABEL] == ["도면 수정 요청"]  # '바뀐 것' 줄 글 = 단추 글(D6 ④)
-    assert change_tag(only) == REVISION_TAG == "도면 수정 중"
-    assert change_tag(_dth_alerts(request, request)) == "도면 수정 중"
-    assert change_tag(_dth_alerts(resend)) == "도면 바뀜"  # 대조: 새 도면이 온 줄
-    assert change_tag(_dth_alerts(request, resend)) == "도면 바뀜"  # 대조: 섞이면 바뀐 것 이름(같은 이름은 한 번 — D6 ②)
-    assert change_tag([{"kind": "drawing"}]) == "도면 바뀜" and change_tag([]) == ""
+    assert change_tag(only) == REVISION_TAG == work_words.REVISING_TAG
+    assert change_tag(_dth_alerts(request, request)) == work_words.REVISING_TAG
+    assert change_tag(_dth_alerts(resend)) == factory_words.DRAWING_CHANGED  # 대조: 새 도면이 온 줄
+    assert change_tag(_dth_alerts(request, resend)) == factory_words.DRAWING_CHANGED  # 대조: 섞이면 바뀐 것 이름(같은 이름은 한 번 — D6 ②)
+    assert change_tag([{"kind": "drawing"}]) == factory_words.DRAWING_CHANGED and change_tag([]) == ""

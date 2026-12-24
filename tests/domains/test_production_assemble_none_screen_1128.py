@@ -16,8 +16,10 @@ import re
 from html import unescape
 
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import HOME_NONE
 from tests.support.production_part_claim_seed import BULK, ONE, login, make_order, make_user, mark
+from tests.support.production_roles import label
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -44,23 +46,23 @@ def test_assemble_board_is_drawn_like_the_cut_board(client, cohort):  # noqa: F8
     login(client, choi)
     assert mark(client, order, 2, "assemble", "basic", "none").status_code == 200
     mine = _page(client, choi)  # 조립 계정 자기 판(날짜 탭)
-    row = ('<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">조립 없음</button>'
-           '<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take">조립 시작</button></div>')
+    row = (f'<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{work_words.NO_ASSEMBLY}</button>'
+           f'<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take">{work_words.start("assemble")}</button></div>')
     assert _act(_card(mine, order.keys[0])).strip() == row + "</div>"  # 재단 [기본][재단 시작]과 같은 꼴 · 같은 색(진한 단추는 [조립 시작] 하나)
     done = _act(_card(mine, order.keys[2]))
-    assert ">조립 없음 · 최조립</span>" in done and 'data-pp-act="undo">조립 없음 취소</button>' in done and "기본" not in done
+    assert f">{work_words.NO_ASSEMBLY} · 최조립</span>" in done and f'data-pp-act="undo">{work_words.NO_ASSEMBLY} 취소</button>' in done and "기본" not in done
     assert '<span class="pp-unseen" data-pp-unseen-text="2">미정 도면 <b>2</b>장</span>' in mine
-    assert '<span>미정 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> 조립 없음</span>' in mine  # 한 장이면 '모두' 숨김(D6 ①) · '남은' → '미정'(12-01 답 100)
-    assert _config(mine)["basic"] == {"word": "조립 없음", "short": "없음", "toward": "조립 없음으로", "ask": "조립할 것이 없는 도면인가요?",
-                                      "undo": "조립 없음 취소", "undo_ask": "조립 없음을 취소할까요?", "unseen": "미정 도면"}
+    assert f'<span>미정 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> {work_words.NO_ASSEMBLY}</span>' in mine  # 한 장이면 '모두' 숨김(D6 ①) · '남은' → '미정'(12-01 답 100)
+    assert _config(mine)["basic"] == {"word": work_words.NO_ASSEMBLY, "short": "없음", "toward": f"{work_words.NO_ASSEMBLY}으로", "ask": "조립할 것이 없는 도면인가요?",
+                                      "undo": f"{work_words.NO_ASSEMBLY} 취소", "undo_ask": f"{work_words.NO_ASSEMBLY}을 취소할까요?", "unseen": "미정 도면"}
     board = _page(client, lead, _board("assemble"))  # 반장 — 재단 판과 같은 한 줄 꼴(11-28 흐름: [조립 완료]는 시작 창 안)
     assert '<div class="fph-parts" data-pp-pane=' in board and "pp-finrow" not in board
     assert _act(_card(board, order.keys[0])).strip() == (
-        '<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">조립 없음</button>'
-        '<button type="button" class="foms-prod-home__btn" data-pp-act="take">조립 시작</button></div></div>')
+        f'<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{work_words.NO_ASSEMBLY}</button>'
+        f'<button type="button" class="foms-prod-home__btn" data-pp-act="take">{work_words.start("assemble")}</button></div></div>')
     edge = _page(client, lead, _board("edge"))  # 대조군 — 엣지 · 검수 판에는 없다(사장님 "조립만")
     assert 'data-pp-act="basic"' not in edge and 'data-pp-act="bulk"' not in edge and "pp-finrow" not in edge and _config(edge)["basic"] is None
-    assert '<i>조립</i> 없음' in _card(edge, order.keys[2]) and '<i>조립</i> 미정' in _card(edge, order.keys[0])  # 다른 파트 줄 낱말
+    assert f'<i>{label("assemble")}</i> 없음' in _card(edge, order.keys[2]) and f'<i>{label("assemble")}</i> 미정' in _card(edge, order.keys[0])  # 다른 파트 줄 낱말
     cut = _page(client, lead, _board("cut"))  # 대조군 — 재단 판 글은 한 글자도 안 바뀐다
     assert 'data-pp-act="basic">기본</button>' in cut and "안 본 도면 <b>3</b>장" in cut
     assert '<span>미정 <span data-pp-count="unseen">3</span>장<span data-pp-all> 모두</span> 기본</span>' in cut and _config(cut)["basic"]["word"] == "기본"
@@ -84,18 +86,18 @@ def test_js_assemble_none_windows_and_toasts(client, cohort, tmp_path):  # noqa:
     out, calls = res["out"], res["calls"]
     assert out[0]["cards"] == 4 and out[0]["diffs"] == []  # 서버가 그린 칸 = JS 가 다시 그린 칸
     ask = out[1]["modal"]
-    assert (ask["title"], ask["line"], ask["run"]["text"], ask["close"]) == ("조립할 것이 없는 도면인가요?", "미정 → 조립 없음 · 최조립", "조립 없음", "닫기")
-    assert out[2]["sent"] == 1 and calls[0]["body"] == one and out[2]["status"] == "조립 없음으로 처리했어요"
+    assert (ask["title"], ask["line"], ask["run"]["text"], ask["close"]) == ("조립할 것이 없는 도면인가요?", f"미정 → {work_words.NO_ASSEMBLY} · 최조립", work_words.NO_ASSEMBLY, "닫기")
+    assert out[2]["sent"] == 1 and calls[0]["body"] == one and out[2]["status"] == f"{work_words.NO_ASSEMBLY}으로 처리했어요"
     done = out[3]["card"]
-    assert done["state"] == "basic" and done["act"][0]["text"] == "조립 없음 · 최조립" and done["act"][1]["kids"][1]["text"] == "조립 없음 취소"
+    assert done["state"] == "basic" and done["act"][0]["text"] == f"{work_words.NO_ASSEMBLY} · 최조립" and done["act"][1]["kids"][1]["text"] == f"{work_words.NO_ASSEMBLY} 취소"
     assert out[3]["counts"]["unseen"] == ["3"]  # 판 머리 일괄 단추 숫자도 같이 준다
     back = out[4]["modal"]
-    assert (back["title"], back["line"], back["run"]["text"]) == ("조립 없음을 취소할까요?", "조립 없음 → 미정", "조립 없음 취소")
-    assert out[5]["sent"] == 1 and calls[1]["body"] == undo and out[5]["status"] == "조립 없음 취소했어요"
-    assert [kid["text"] for kid in out[6]["card"]["act"][0]["kids"]] == ["조립 없음", "조립 시작"]
+    assert (back["title"], back["line"], back["run"]["text"]) == (f"{work_words.NO_ASSEMBLY}을 취소할까요?", f"{work_words.NO_ASSEMBLY} → 미정", f"{work_words.NO_ASSEMBLY} 취소")
+    assert out[5]["sent"] == 1 and calls[1]["body"] == undo and out[5]["status"] == f"{work_words.NO_ASSEMBLY} 취소했어요"
+    assert [kid["text"] for kid in out[6]["card"]["act"][0]["kids"]] == [work_words.NO_ASSEMBLY, work_words.start("assemble")]
     many = out[7]["modal"]
-    assert (many["title"], many["line"], many["run"]["text"]) == ("4장을 조립 없음으로 할까요?", "미정 → 조립 없음 · 최조립", "4장 조립 없음으로")
-    assert out[8]["sent"] == 1 and calls[2]["body"] == bulk and out[8]["status"] == "4장 조립 없음으로 했어요"
+    assert (many["title"], many["line"], many["run"]["text"]) == (f"4장을 {work_words.NO_ASSEMBLY}으로 할까요?", f"미정 → {work_words.NO_ASSEMBLY} · 최조립", f"4장 {work_words.NO_ASSEMBLY}으로")
+    assert out[8]["sent"] == 1 and calls[2]["body"] == bulk and out[8]["status"] == f"4장 {work_words.NO_ASSEMBLY}으로 했어요"
     assert out[9]["card"]["state"] == "basic" and out[10]["diffs"] == []
     assert out[11]["text"] == "미정 도면 없어요"  # 판 머리 글도 조립 말(재단 판 "안 본 도면 없어요")
 
@@ -104,7 +106,7 @@ def test_js_assemble_none_windows_and_toasts(client, cohort, tmp_path):  # noqa:
     res = _node(lead, {"steps": [{"do": "parity"}, {"do": "click", "key": k[1], "act": "undo"}]})
     assert res["out"][0]["cards"] == 4 and res["out"][0]["diffs"] == []
     theirs = res["out"][1]["modal"]
-    assert (theirs["title"], theirs["line"], theirs["note"]) == ("조립 없음을 취소할까요?", "조립 없음 → 미정", "최조립이 조립 없음으로 한 도면이에요")
+    assert (theirs["title"], theirs["line"], theirs["note"]) == (f"{work_words.NO_ASSEMBLY}을 취소할까요?", f"{work_words.NO_ASSEMBLY} → 미정", f"최조립이 {work_words.NO_ASSEMBLY}으로 한 도면이에요")
 
 
 def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting():
@@ -112,7 +114,7 @@ def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting():
                  "sheet-parts"):
         text = (JS / f"foms-production-{name}.js").read_text(encoding="utf-8")
         code = "\n".join(re.sub(r"//.*$", "", line) for line in re.sub(r"/\*.*?\*/", "", text, flags=re.S).splitlines())
-        assert "조립 없음" not in code and "'없음'" not in code, name  # 글은 서버 설정(part_config.basic) · 서버 기록 낱말(word)에서만
+        assert work_words.NO_ASSEMBLY not in code and "'없음'" not in code, name  # 글은 서버 설정(part_config.basic) · 서버 기록 낱말(word)에서만
     modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
     for piece in ("title: BASIC.ask, line: '미정 → ' + BASIC.word + ' · ' + NAME, run: BASIC.word, tone: 'basic'",
                   "title: BASIC.undo_ask, line: BASIC.word + ' → 미정', run: BASIC.undo, tone: 'unbasic'",
@@ -127,7 +129,7 @@ def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting():
     assert "(cfg.basic || {}).word || '기본'" in (JS / "foms-production-parts-sync.js").read_text(encoding="utf-8")
     tpl = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
     assert "{% set is_cut = pb.basic is not none %}" in tpl and 'data-pp-act="basic">{{ pb.basic.word }}</button>' in tpl
-    assert "모두</span> {{ pb.basic.word }}</span>" in tpl and "조립 없음</button>" not in tpl  # 템플릿도 글을 박지 않는다
+    assert "모두</span> {{ pb.basic.word }}</span>" in tpl and f"{work_words.NO_ASSEMBLY}</button>" not in tpl  # 템플릿도 글을 박지 않는다
     css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
     assert ".pp-two > .pp-pick-basic { white-space: normal; word-break: keep-all; line-height: 1.05; }" in css
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")

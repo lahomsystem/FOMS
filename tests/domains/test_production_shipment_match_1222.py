@@ -18,6 +18,7 @@ from foms.services.production_home_days import PRODUCTION_HOME_STRIP_DAYS
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
 from models import Order, OrderAttachment, OrderScheduleDate
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_order
 
 DAYS = PRODUCTION_HOME_STRIP_DAYS  # 날짜 띠가 날마다 한 장씩 세우는 만큼(내일부터) — 그 뒤는 '그 뒤' 한 장으로 모인다
@@ -73,7 +74,7 @@ def _as(*pairs, ship=True) -> int:
 
 def _html(client, cookies, day: str) -> str:
     set_cookies(client, cookies)
-    res = client.get(f"/erp/production/home?day={day}")
+    res = client.get(f"{HOME}?day={day}")
     assert res.status_code == 200
     return res.get_data(as_text=True)
 

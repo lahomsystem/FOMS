@@ -23,11 +23,12 @@ from foms.services.production.floor_alarm_timed import due_by_factory
 from foms.services.production.ship_dates import SHIP_BUILD, SHIP_LOAD, live_condition, ship_dates, ship_fields
 from foms.services.production_home_read_model import build_production_home, production_home_counts
 from models import Order, User
+from tests.support import production_words_home as home_words
+from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries as _count
 
 D = datetime.date
 TODAY = D(2026, 11, 29)  # 일
-HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 _seq = count(1)
 
@@ -160,7 +161,7 @@ def test_61_실측_단계_주문은_그날_장_기다림_칸에_실측_전_줄�
     pre_id, others = pre.id, (gone.id, nodate.id, far.id)  # 요청 뒤에는 세션이 닫혀 객체를 못 읽는다
     pane = _pane(client, _iso(2))
     assert "<small>출고 2건 · 만들 것 1" in pane  # 출고 화면과 같은 건수, 만들 것은 생산 주문만
-    wait = pane.split('<h3 class="fph-pane__g">도면·컨펌 기다림 1 ', 1)[1].split("<h3", 1)[0]
+    wait = pane.split(f'<h3 class="fph-pane__g">{home_words.DRAWING_CONFIRM_WAIT} 1 ', 1)[1].split("<h3", 1)[0]
     line = re.search(rf'<span class="fph-wi has-why" data-foms-home-pre="{pre_id}">(.*?)</span></span>\s*</div>', wait, re.S)
     assert line, wait
     assert f'<b class="fph-wi__nm">실측가짜집</b><small>#{pre_id} · 붙박이장</small>' in line.group(1)

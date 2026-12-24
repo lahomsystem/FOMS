@@ -17,9 +17,12 @@ from pathlib import Path
 
 import pytest
 
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
+from tests.support import production_words_complete as complete_words
 from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import BULK, HOME_MINE, ONE, login, make_order, make_user, mark, patch_sd
+from tests.support.production_roles import label
 from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,7 +91,7 @@ def _outside(css: str, head: str) -> str:
 def _inspect_order(client, *, done_first: bool = True):
     """검수만 남은 2장 주문 — 강검수가 두 장 [검수 시작], ``done_first`` 면 도면 1 [검수 완료]."""
     kang = make_user("강검수", part="inspect")
-    order = make_order(2, steps_done=("cut", "edge", "assemble"))
+    order = make_order(2, steps_done=PRODUCTION_PART_KEYS[:-1])
     login(client, kang)
     for j in (0, 1):
         _ok(mark(client, order, j, "inspect", "take", "none"))
@@ -159,7 +162,7 @@ def test_D7_누른_뒤_알림_글은_누른_카드_가까이_6초_뒤_숨김(cli
         {"do": "bulk"}, {"do": "run"}]})
     out = res["out"]
     took = out[1]
-    assert took["sent"] == 1 and took["status"].startswith("재단 시작했어요")
+    assert took["sent"] == 1 and took["status"].startswith(f"{label('cut')} 시작했어요")
     assert set(took["status_cls"].split()) >= {"foms-prod-home__status", "is-near"} and "is-below" not in took["status_cls"]
     assert "is-out" in out[3]["status_cls"] and out[3]["status"] == took["status"]  # 6초 뒤 숨김 — 글은 그대로
     # 카드 밖 단추(판 머리 [남은 N장 모두 기본]) = 그 단추 바로 아래, 숨김은 새 글마다 풀린다
@@ -231,7 +234,7 @@ def test_D14_마지막_장이_아니면_지금_창_그대로(client, cohort, tmp
 def test_D14_화면에_그_주문_장이_다_없으면_보이지_않고_예전처럼_묻는다(client, cohort, tmp_path):
     """도면 1 은 다른 검수 직원이 검수(내 '내 공정'에 없음) — 이 화면만으로 마지막 장을 모르니 단추 없이, 서버가 order_ready 를 주면 예전 창."""
     yoon, kang = make_user("윤검수", part="inspect"), make_user("강검수", part="inspect")
-    order = make_order(2, steps_done=("cut", "edge", "assemble"))
+    order = make_order(2, steps_done=PRODUCTION_PART_KEYS[:-1])
     login(client, yoon)
     _ok(mark(client, order, 0, "inspect", "take", "none"))
     _ok(mark(client, order, 0, "inspect", "done", "need"))
@@ -244,7 +247,7 @@ def test_D14_화면에_그_주문_장이_다_없으면_보이지_않고_예전�
     res = _node(page, {"posts": [last], "steps": [{"do": "click", "key": order.keys[1], "act": "done"}, {"do": "run"}]})
     assert res["out"][0]["modal"]["finish"]["hidden"]
     after = res["out"][1]["modal"]
-    assert not after["hidden"] and after["title"] == "제작 완료할까요?" and after["close"] == "나중에"  # 지금 이어 묻기 그대로
+    assert not after["hidden"] and after["title"] == complete_words.COMPLETE_ASK and after["close"] == "나중에"  # 지금 이어 묻기 그대로
     assert after["finish"]["hidden"]
 
 

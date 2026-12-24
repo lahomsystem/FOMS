@@ -11,6 +11,7 @@ from itertools import count
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
+from tests.support.production_roles import BEFORE_LAST
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -141,14 +142,14 @@ def test_admin_marks_any_part_and_overrides_someone_elses(client):
     _login(client, admin)
     refused = _one(client, order, 1, "edge", "take", "none")  # 엣지는 보기만 — 관리자도 못 누른다(2026-12-10)
     assert refused.status_code == 403 and _code(refused) == "PART_VIEW_ONLY" and _row(order, 1, "edge") is None
-    for part in ("cut", "assemble"):
+    for part in BEFORE_LAST:
         resp = _one(client, order, 1, part, "take", "none")
         assert resp.status_code == 200, (part, resp.get_json())
         assert _row(order, 1, part).picked_by_name == "관리자"
     # 검수는 그 장의 재단 · 조립이 완료돼야(엣지는 안 본다) 맡는다 — 관리자도 똑같이 막힌다(2026-11-23 §4-7 B11)
     early = _one(client, order, 1, "inspect", "take", "none")
     assert early.status_code == 409 and _code(early) == "INSPECT_NOT_READY"
-    for part in ("cut", "assemble"):
+    for part in BEFORE_LAST:
         assert _one(client, order, 1, part, "done", "need").status_code == 200
     assert _one(client, order, 1, "inspect", "take", "none").status_code == 200
     assert _row(order, 1, "inspect").picked_by_name == "관리자"
@@ -220,7 +221,7 @@ def test_other_parts_have_no_basic_and_bad_pairs_are_400(client):
     assert _row(order, 0, "edge") is None
     _login(client, _user("관리", team="CS", role="ADMIN"))  # 검수 앞 조건(재단 · 조립)을 먼저 채운다
     for j in (0, 1):
-        for part in ("cut", "assemble"):
+        for part in BEFORE_LAST:
             for action, seen in (("take", "none"), ("done", "need")):
                 assert _one(client, order, j, part, action, seen).status_code == 200
     _login(client, _user("한검수", part="inspect"))

@@ -16,10 +16,13 @@ from foms.services.production.lang_reply import localize_block, reply_text
 from tests.domains.test_production_lang_date import (  # noqa: F401 — 준비물(seeded · cohort)을 같이 쓴다
     HUMAN, _get, _norm, _section, _set_lang, cohort, seeded,
 )
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login
+from tests.support.production_roles import label
 
-STEPS = "/erp/production/home?tab=steps"
+STEPS = f"{HOME}?tab=steps"
 HANGUL = re.compile(r"[가-힣]+")
 #: 보류 사유(사람이 적은 글)
 STEP_HUMAN = HUMAN | {"자재"}
@@ -91,7 +94,7 @@ def _row(**kw):
 def test_step_panel_words_take_lang_and_korean_is_unchanged():
     ko = production_home_step_panel(_row(), "assemble", None)
     en = production_home_step_panel(_row(), "assemble", None, "en")
-    assert (ko["prev"], ko["color"], ko["pic"]["label"], ko["next_step"]) == ("재단 완료 · 박반장", "화이트 · 손잡이 블랙", "도면 없음", "검수")
+    assert (ko["prev"], ko["color"], ko["pic"]["label"], ko["next_step"]) == (f"{work_words.done('cut')} · 박반장", "화이트 · 손잡이 블랙", "도면 없음", label("inspect"))
     assert (en["prev"], en["color"], en["pic"]["label"]) == ("Cutting done · 박반장", "화이트 · Handle 블랙", "No drawing")
     assert en["sub"] == ko["sub"] == "붙박이장 · W2400"  # 품목 · 규격은 사람이 적은 글
     first = production_home_step_panel(_row(v3_product_label=""), "cut", None, "en")
@@ -99,11 +102,11 @@ def test_step_panel_words_take_lang_and_korean_is_unchanged():
 
 
 def test_blocks_and_finished_sentences_become_english_sentence_by_sentence():
-    block = {"kind": "cards", "text": "재단 2/5 · 3장 미완료", "why": "도면 3장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요.",
+    block = {"kind": "cards", "text": f"{label('cut')} 2/5 · 3장 미완료", "why": "도면 3장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요.",
              "code": "PART_USES_CARDS"}
     assert localize_block(block, "ko") is block
     en = localize_block(block, "en")
-    assert en["text"] == "Cutting 2/5 · 3 left" and en["why"].startswith("Drawings not done: 3.") and block["text"] == "재단 2/5 · 3장 미완료"
+    assert en["text"] == "Cutting 2/5 · 3 left" and en["why"].startswith("Drawings not done: 3.") and block["text"] == f"{label('cut')} 2/5 · 3장 미완료"
     assert reply_text("2공장 작업", "en") == "Factory 2 work"  # 도면 판과 같은 글(같은 표 · 같은 규칙)
     assert reply_text("도면 2 · 3 수정 중", "en") == "Drawing 2 · 3 being fixed"
-    assert reply_text("표에 없는 글", "en") == "표에 없는 글" and reply_text("도면 수정 중", "ko") == "도면 수정 중"
+    assert reply_text("표에 없는 글", "en") == "표에 없는 글" and reply_text(work_words.REVISING_TAG, "ko") == work_words.REVISING_TAG

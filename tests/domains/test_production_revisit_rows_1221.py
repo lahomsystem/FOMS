@@ -17,6 +17,8 @@ from foms.services.production_home_days import production_home_days
 from foms.services.production.revisit_rows import build_revisit_rows
 from models import Order, OrderScheduleDate
 
+from tests.support.production_roles import FIRST_WORK, label as part_label
+
 TODAY = datetime.date(2026, 12, 21)
 DAY = datetime.date(2026, 12, 22)
 KEY = DAY.isoformat()
@@ -24,7 +26,7 @@ KEY = DAY.isoformat()
 
 def _prod_row(rid: int, *, sep: bool = False) -> dict:
     """12/22 만들 것 줄(생산 단계) 하나 — 장이 읽는 칸만."""
-    row = {"id": rid, "home_view": "make", "home_stage": "재단", "ship_days": [DAY], "ship_due": DAY, "build_day": DAY,
+    row = {"id": rid, "home_view": "make", "home_stage": part_label(FIRST_WORK), "ship_days": [DAY], "ship_due": DAY, "build_day": DAY,
            "ship_kind": "시공", "structured_data": {}, "home_steps": [], "customer_name": f"손님{rid}", "v3_product_label": "장롱"}
     if sep:
         row["sep"] = {"badges": [{"k": "partner", "w": "협력사 시공"}]}

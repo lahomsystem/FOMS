@@ -33,6 +33,7 @@ from models import OrderEvent, ProductionPartMark, SecurityLog
 from tests.domains.test_production_home_query_count import _count_queries
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _lead
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_part_claim_seed import (
     HOME_MINE,
     current_runs,
@@ -47,9 +48,9 @@ from tests.support.production_part_claim_seed import (
 
 ROOT = Path(__file__).resolve().parents[2]
 PREVIEW = "/api/production/part-marks/cancel-preview"
-CANCEL_LINE = "이 주문에서 시작한 도면이 이것뿐이라 제작 시작도 같이 취소돼요."
-FIRST_LINE = "이 주문 첫 도면이라 제작 시작도 같이 돼요."
-CANCELLED_TAIL = " · 제작 시작도 같이 취소됐어요"
+CANCEL_LINE = f"이 주문에서 시작한 도면이 이것뿐이라 {work_words.START_ORDER}도 같이 취소돼요."
+FIRST_LINE = work_words.FIRST_SHEET_STARTS
+CANCELLED_TAIL = f" · {work_words.START_ORDER}도 같이 취소됐어요"
 
 
 def _kim():
@@ -453,7 +454,7 @@ def test_source_contract_one_line_one_judge_and_sizes():
     assert modal.index("try {") < modal.index("fetch(") < modal.index("} catch (e)") and "data.success === true" in modal
     line = next(text for text in modal.splitlines() if "var asks" in text)  # 화면은 누름 이름만 고른다 — 판정 조건은 적지 않는다
     assert "ASKS.indexOf(c[0]) >= 0" in line and "var ASKS = ['release', 'remove', 'undo'];" in modal
-    assert modal.count("'를 누르면 제작 시작도 같이 취소돼요.'") == 1  # 고르기 창 글 — 단추 글은 늘 '취소'로 끝나 토씨 '를' 고정
+    assert modal.count(f"'를 누르면 {work_words.START_ORDER}도 같이 취소돼요.'") == 1  # 고르기 창 글 — 단추 글은 늘 '취소'로 끝나 토씨 '를' 고정
     for word in ("data-pp-first", "hold", "defect", "cr.n", "run_started"):
         assert word not in modal[modal.index("var CANCEL_LINE"):], word
     assert "M.cancelLine(pending, p, " in js["parts"] and "M.cancelLine = cancelLine;" in modal

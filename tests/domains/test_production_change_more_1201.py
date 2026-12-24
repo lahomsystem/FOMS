@@ -26,9 +26,9 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.change_more import alert_text, change_head, change_line, change_more
 from models import Order, OrderEvent, ProductionRun
 from tests.support.production_home_step_panel_seed import get_html, login, set_cookies
+from tests.support.production_open_home import HOME
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}

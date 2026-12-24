@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 from db import db_session
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import complete_block_body, step_api_extras
 from models import Order
@@ -77,5 +78,5 @@ def test_order_card_order_shows_the_server_left_line_not_no_drawings(client, qui
 def test_zero_sheet_cards_with_no_sheet_at_all_keep_the_no_drawings_line():
     # 음성 대조군: 카드를 썼다고 적혔지만 장이 하나도 없는 자료(서버는 지금 이 꼴을 안 만든다)면 옛 글 그대로
     parts = {k: {"uses_cards": True, "done": False, "done_n": 0, "total_n": 0, "left_n": 0, "via": None}
-             for k in ("cut", "edge", "assemble", "inspect")}
+             for k in PRODUCTION_PART_KEYS}
     assert _why({"sheets": 0, "parts": parts}) == NO_DRAWINGS

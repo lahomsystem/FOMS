@@ -20,10 +20,14 @@ import pytest
 
 from foms.services.production import part_progress
 from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import PC
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, pane_html, set_cookies
 from tests.support.production_home_step_panel_seed import login as home_login
+from tests.support.production_open_home import HOME as HOME_URL
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import check_step
+from tests.support.production_roles import FIRST_WORK, label
 
 TAB_MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
 PC_MSG = "도면이 있는 주문은 도면 목록 창에서 완료해 주세요."
@@ -63,11 +67,11 @@ def test_pc_steps_row_hover_word_names_the_pc_window(client, cohort):
     set_cookies(client, PC)
     _pc_edit(client)
     html = get_html(client, HOME + "?tab=steps")
-    href = f"/erp/production/home?tab=parts&amp;part=cut&amp;order={many}"
-    assert (f'<a class="fpc-hold is-cards" href="{href}" data-foms-step-cards title="{PC_MSG}">재단 0/3 · 3장 미완료</a>'
+    href = f"{HOME_URL}?tab=parts&amp;part=cut&amp;order={many}"
+    assert (f'<a class="fpc-hold is-cards" href="{href}" data-foms-step-cards title="{PC_MSG}">{label("cut")} 0/3 · 3장 미완료</a>'
             in _row(html, many))  # 옛 title = "[도면으로 보기]에서 …"
     assert TAB_MSG not in html
-    assert 'data-foms-home-step-done' in _row(html, zero) and ">재단 완료</button>" in _row(html, zero)
+    assert 'data-foms-home-step-done' in _row(html, zero) and f">{work_words.done('cut')}</button>" in _row(html, zero)
 
 
 def test_tablet_keeps_the_button_name(client, cohort):
@@ -75,8 +79,8 @@ def test_tablet_keeps_the_button_name(client, cohort):
     home_login(client)
     set_cookies(client, TABLET)
     html = get_html(client, HOME + f"?tab=steps&order={many}")
-    assert f'data-foms-step-cards title="{TAB_MSG}">재단 0/3 · 3장 미완료</a>' in _row(html, many)
-    assert f"<b>재단 0/3 · 3장 미완료</b><span>{TAB_MSG}</span></a>" in pane_html(html, many)
+    assert f'data-foms-step-cards title="{TAB_MSG}">{label(FIRST_WORK)} 0/3 · 3장 미완료</a>' in _row(html, many)
+    assert f"<b>{label(FIRST_WORK)} 0/3 · 3장 미완료</b><span>{TAB_MSG}</span></a>" in pane_html(html, many)
     assert PC_MSG not in html
 
 
@@ -89,7 +93,7 @@ def test_refusal_and_sheet_data_follow_the_device(client, cohort, cookies, want)
         _pc_edit(client)
     res = check_step(client, many, "cut", True)  # 낡은 화면에서 누른 켜기
     assert res.status_code == 409 and res.get_json()["error"] == want and res.get_json()["data"]["code"] == "STEP_PER_SHEET"
-    page = get_html(client, f"/erp/production/sheet/{many}")
+    page = get_html(client, f"{SHEET}/{many}")
     if cookies is None:  # 모르는 기기 = 쓰기 단추 · 공정 자료를 안 싣는다(pc_view.production_screen_flags — 지금 그대로)
         assert PC_MSG not in page
     else:

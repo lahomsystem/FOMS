@@ -19,6 +19,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.order_event_display import generate_change_description
 from foms.services.production.part_board import build_part_board
+from foms.services.production.part_constants import PRODUCTION_PART_DEFS
 from foms.services.production.part_holders import attach_part_holders, handed_text, part_holder, since_text
 from foms.services.production.part_mark_gates import HOLD_MESSAGE, REVISING_MESSAGE, inspect_gate
 from foms.services.production.part_screen import morning_chip
@@ -26,6 +27,8 @@ from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
 from models import Order, ProductionPartMark, ProductionRun, User
 from tests.domains.test_production_flow_read import my_steps_of
+from tests.support import production_words_work as work_words
+from tests.support.production_roles import BEFORE_LAST, label
 
 TODAY = datetime.date(2026, 11, 24)
 _seq = count(1)
@@ -60,35 +63,36 @@ def test_칸_아래_이름_다섯_꼴() -> None:
              _m("k2", "cut", "BASIC", None, None, "박재단", Y), _m("k3", "cut", "NEED", "최재단", Y), _m("k4", "cut", "NONE"),
              _m("k0", "edge", "NEED", "김민준", T, handed="박엣지", hat=T), _m("k1", "edge", "NEED", "최가은", T)]
     cut = part_holder(sd, marks, "cut", {"by": ""}, TODAY)
-    assert (cut["kind"], cut["name"], cut["tail"], cut["old"], cut["label"]) == ("held", "최재단", "", True, "재단 3/5")
-    assert cut["aria"] == "재단 3/5 · 2장 미완료 · 최재단 작업 중 · 어제부터"  # 태블릿 글 — 시각 없음
-    assert cut["tip"] == "재단 3/5 · 2장 미완료 · 최재단 작업 중"  # PC 마우스 글(카드 부분일 때만 새 글)
+    assert (cut["kind"], cut["name"], cut["tail"], cut["old"], cut["label"]) == ("held", "최재단", "", True, f"{label('cut')} 3/5")
+    assert cut["aria"] == f"{label('cut')} 3/5 · 2장 미완료 · 최재단 작업 중 · 어제부터"  # 태블릿 글 — 시각 없음
+    assert cut["tip"] == f"{label('cut')} 3/5 · 2장 미완료 · 최재단 작업 중"  # PC 마우스 글(카드 부분일 때만 새 글)
     edge = part_holder(sd, marks, "edge", {"by": ""}, TODAY)
     assert (edge["kind"], edge["name"], edge["tail"], edge["old"]) == ("held", "김민준", "바뀜", False)  # 바뀜이 외 n 보다 앞
     assert "박엣지에서 바뀜" in edge["aria"] and "14:20" not in edge["aria"] and "함께 하는 사람 최가은" in edge["aria"]
     assert "박엣지에서 바뀜 14:20" in edge["tip"]
     none = part_holder(sd, marks, "assemble", {"by": ""}, TODAY)
-    assert (none["kind"], none["name"], none["label"], none["tip"]) == ("none", "미정", "조립", None)  # 카드 안 씀 = 지금 마우스 글
+    assert (none["kind"], none["name"], none["label"], none["tip"]) == ("none", "미정", label("assemble"), None)  # 카드 안 씀 = 지금 마우스 글
     # 모두 카드로 완료 — 마지막으로 완료한 사람 + 외 n
     done = [_m(f"k{i}", "cut", "DONE", n, Y, n, T + datetime.timedelta(minutes=i)) for i, n in enumerate(["가", "나", "다", "가", "나"])]
     full = part_holder(sd, done, "cut", {"by": ""}, TODAY)
-    assert (full["kind"], full["name"], full["tail"], full["label"]) == ("done", "나", "외 2", "재단")
+    assert (full["kind"], full["name"], full["tail"], full["label"]) == ("done", "나", "외 2", label("cut"))
     # 손 체크(카드 안 쓴 파트) — 체크한 사람, 외 n 없음
     hand = part_holder({**sd, "production": {"steps": [{"key": "cut", "done": True, "by_name": "박반장"}]}}, [], "cut",
                        {"by": "박반장"}, TODAY)
-    assert (hand["kind"], hand["name"], hand["tail"], hand["aria"]) == ("done", "박반장", "", "재단 완료 · 박반장")
+    assert (hand["kind"], hand["name"], hand["tail"], hand["aria"]) == ("done", "박반장", "", f"{work_words.done('cut')} · 박반장")
 
 
 def test_단계_칸_둘째_줄은_지금_공정이_카드_부분일_때만() -> None:
     sd = {**_files(5), "production": {"steps": []}}
-    steps = [{"key": k, "label": lb, "done": False} for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]
-    rows = [{"id": 1, "home_view": "prod", "home_stage": "재단 작업 중", "home_steps": steps, "structured_data": sd},
-            {"id": 2, "home_view": "prod", "home_stage": "재단 작업 중", "home_steps": steps, "structured_data": sd},
+    steps = [{"key": k, "label": lb, "done": False} for k, lb in PRODUCTION_PART_DEFS]
+    rows = [{"id": 1, "home_view": "prod", "home_stage": f"{label('cut')} 작업 중", "home_steps": steps, "structured_data": sd},
+            {"id": 2, "home_view": "prod", "home_stage": f"{label('cut')} 작업 중", "home_steps": steps, "structured_data": sd},
             {"id": 3, "home_view": "wait", "home_steps": steps, "structured_data": sd}]
     marks = {1: [_m("k0", "cut", "DONE", "김재단", Y, "김재단", T), _m("k1", "cut", "DONE", "김재단", Y, "김재단", T),
                  _m("k2", "cut", "DONE", "김재단", Y, "김재단", T)]}
     attach_part_holders(rows, marks, TODAY)
-    assert rows[0]["part_miss"] == "2장 미완료" and rows[0]["part_holders"][0]["label"] == "재단 3/5"
+    at = [k for k, _ in PRODUCTION_PART_DEFS].index("cut")  # 담당 칸은 공정 칸과 같은 차례다
+    assert rows[0]["part_miss"] == "2장 미완료" and rows[0]["part_holders"][at]["label"] == f"{label('cut')} 3/5"
     assert rows[1]["part_miss"] == "" and [h["name"] for h in rows[1]["part_holders"]] == ["미정"] * 4  # 대조군: 카드 안 씀
     assert "part_holders" not in rows[2]  # 안 내려온 주문(기다림 칸)은 공정 칸이 없다
 
@@ -153,11 +157,11 @@ def _card(pane: dict, name: str, j: int) -> dict:
 
 def test_손_체크한_파트는_모든_장_완료_막힘_까닭은_서버_글(app) -> None:
     me, admin = _user("김재단", "cut"), _user("관리", role="ADMIN", team="CS")
-    hand = _order("손체크집", 2, steps=[{"key": "cut", "label": "재단", "done": True, "by_name": "박반장"}])
+    hand = _order("손체크집", 2, steps=[{"key": "cut", "label": label("cut"), "done": True, "by_name": "박반장"}])
     _order("빈집", 1)
     pane = _pane(me)
     c = _card(pane, "손체크집", 0)
-    assert (c["state"], c["hand"]["text"], c["in_done"], c["in_need"]) == ("hand", "재단 완료 · 박반장", False, False)
+    assert (c["state"], c["hand"]["text"], c["in_done"], c["in_need"]) == ("hand", f"{work_words.done('cut')} · 박반장", False, False)
     assert c["hand"]["why"] == "박반장이 작업 시트에서 재단 칸을 작업 완료 처리했어요. 다시 해야 하면 박반장에게 말해 주세요."
     assert pane["counts"]["unseen"] == 1 and pane["counts"]["done"] == 0  # 미정 · 내가 완료에서 빠짐(§4-2 판 숫자)
     assert _card(_pane(admin), "손체크집", 1)["in_done"] is True  # 관리자 '완료' 에는 셈
@@ -173,14 +177,14 @@ def test_보류_도면_고치는_중_검수_전은_막힌_칸(app) -> None:
     fixing = _order("고침집", 1, status="RETURNED")
     pre = _order("검수집", 2)
     cut = _user("김재단", "cut")
-    for part in ("cut", "assemble"):  # 엣지는 보기만이라 검수 앞 조건이 아니다
+    for part in BEFORE_LAST:  # 엣지는 보기만이라 검수 앞 조건이 아니다
         _mark(pre, 0, part, "DONE" if part != "cut" else "BASIC", cut)
     pane = _pane(me)
     assert _card(pane, "보류집", 0)["block"] == {"kind": "hold", "text": "보류 · 자재 기다림", "why": HOLD_MESSAGE, "code": "HOLD_ACTIVE"}
     assert _card(pane, "고침집", 0)["block"]["kind"] == "revise" and _card(pane, "고침집", 0)["block"]["why"] == REVISING_MESSAGE
     ready, waiting = _card(pane, "검수집", 0), _card(pane, "검수집", 1)
     assert ready["block"] is None  # 앞 셋이 완료(재단 기본도 완료)된 장은 열림
-    assert waiting["block"]["text"] == "재단 · 조립 미완료"
+    assert waiting["block"]["text"] == f"{' · '.join(label(p) for p in BEFORE_LAST)} 미완료"
     marks = db_session.query(ProductionPartMark).filter_by(order_id=pre.id).all()
     assert waiting["block"]["why"] == inspect_gate(pre.structured_data, marks, "검수집/d1.png", "inspect", "take").message
     keys = [c["key"] for c in pane["cards"]]

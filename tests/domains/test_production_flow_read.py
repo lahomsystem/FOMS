@@ -29,10 +29,11 @@ from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home, production_home_day
 from models import Order, ProductionPartMark, ProductionRun, User
 from tests.domains.test_production_home_query_count import _count_queries_and_marks
+from tests.support import production_words_home as home_words
 from tests.support.production_factory_seed import PC, TABLET, mixed_order, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import Person, login, make_user, mark
 
-HOME = "/erp/production/home"
 #: 파트 계정 태블릿의 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록)
 PARTS = HOME + "?tab=parts"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
@@ -181,10 +182,10 @@ def test_flow_config_only_inside_the_door_and_counts_keys(client, cohort):
     kim, lead = make_user("김재단", part="cut"), make_user("박반장", lead=True)
     _order("정하늘", 2)
     page = _ctx(client, kim, PARTS)
-    assert page["flow"] == {"tab": "mine", "mine_href": "/erp/production/home?tab=mine"}
+    assert page["flow"] == {"tab": "mine", "mine_href": f"{HOME}?tab=mine"}
     assert page["part_config"]["flow"] == page["flow"] and {"mine", "crew"} <= set(page["counts"])
     parts = _ctx(client, lead, HOME + "?tab=parts&part=cut")
-    assert parts["part_config"]["flow"] == {"tab": "crew", "mine_href": "/erp/production/home?tab=crew"}
+    assert parts["part_config"]["flow"] == {"tab": "crew", "mine_href": f"{HOME}?tab=crew"}
     phone = _ctx(client, kim, HOME, PHONE)  # 폰도 판은 그린다(태블릿 가로 CSS 만 보임) — 흐름 키는 없다
     assert phone["part_config"] is not None and "flow" not in phone["part_config"] and phone["flow"] is None
     assert "mine" not in phone["counts"] and "crew" not in phone["counts"]
@@ -320,7 +321,7 @@ def test_order_card_key_without_number_does_not_break_sorting():
 
     cards = [{"order_id": 7, "customer_name": "정하늘", "day_key": "", "key": "@order", "no": 0, "of": 0},
              {"order_id": 7, "customer_name": "정하늘", "day_key": "", "key": "x/d0.png", "no": 1, "of": 1}]
-    days = group_days(cards, {7: ("none", "출고일 없음")})
+    days = group_days(cards, {7: ("none", home_words.NO_SHIP_DAY)})
     assert days[0]["count"] == 2 and days[0]["orders"][0]["cards"] == cards
 
 
@@ -347,7 +348,7 @@ def test_crew_people_groups_co_working_in_both_and_none_counts(client, cohort):
     page = _ctx(client, lead, HOME + "?tab=crew")
     crew = page["crew"]
     assert crew["part"] == "all" and [p["key"] for p in crew["parts"]] == ["all", "cut", "assemble", "inspect"]  # 엣지 칸은 없다(보기만)
-    assert crew["parts"][0]["href"] == "/erp/production/home?tab=crew" and crew["parts"][1]["href"].endswith("tab=crew&part=cut")
+    assert crew["parts"][0]["href"] == f"{HOME}?tab=crew" and crew["parts"][1]["href"].endswith("tab=crew&part=cut")
     groups = [(g["part"], g["name"], [c["key"] for c in g["cards"]]) for g in crew["people"]]
     assert groups == [("cut", "김재단", [k[0], k[1]]), ("cut", "오재단", [k[1], k[2]]), ("assemble", "박조립", [k[0]])]  # 답 32
     assert crew["people"][0]["part_label"] == "재단" and crew["hidden"] == 0

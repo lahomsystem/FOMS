@@ -18,9 +18,10 @@ from werkzeug.security import generate_password_hash
 from db import db_session, engine
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries as _count_queries
 
-HOME_URL = "/erp/production/home"
+HOME_URL = HOME
 #: 파트 계정 태블릿의 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록, 판은 [도면으로 보기] = ?tab=parts)
 PART_URL = HOME_URL + "?tab=parts"
 

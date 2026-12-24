@@ -24,12 +24,16 @@ from foms.services.production.drawing_arrival import day_md, deadline_head, SOON
 from foms.services.production.item_cancel_tag import cancel_short, cancel_tag
 from foms.services.production.late_rule import production_late_view
 from foms.services.production.lang_en import SCRIPT, WORDS
+from foms.services.production.part_constants import PRODUCTION_PART_DEFS
 from models import Order, ProductionRun, User
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
+from tests.support import production_words_home as home_words
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_roles import label
 
-HOME = "/erp/production/home"
 HANGUL = re.compile(r"[가-힣]+")
 #: 사람이 적은 글(설계서 §2-2) + 언어 이름 단추 '한' — 영어 화면에 남아도 되는 한글.
 HUMAN = {"가람", "구름", "솔바람", "노을", "하늘", "새벽", "붙박이장", "영업가짜", "박반장", "한"}
@@ -40,8 +44,7 @@ def _day(off: int) -> str:
 
 
 def _order(name: str, *, stage: str = "PRODUCTION", run: bool = True, hold: bool = False, done=(), off: int = 1) -> int:
-    steps = [{"key": k, "label": lb, "done": k in done} for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"),
-                                                                       ("inspect", "검수"))]
+    steps = [{"key": k, "label": lb, "done": k in done} for k, lb in PRODUCTION_PART_DEFS]
     sd = {"schedule": {"construction": {"date": _day(off)}}, "items": [{"product_name": "붙박이장", "spec_width": "2400"}],
           "workflow": {"stage": stage}, "production": {"steps": steps, **({"hold": {"active": True, "reason": "자재"}} if hold else {})},
           "parties": {"customer": {"name": name}, "manager": {"name": "영업가짜"}},
@@ -175,7 +178,7 @@ def test_pc_and_sheet_follow_the_account_language_too(client, seeded, monkeypatc
     _set_lang(lead.id, "en")
     english_pc = _norm(_get(client, lead, cookies=PC))
     assert english_pc != korean_pc and 'lang="en"' in english_pc and "View only" in english_pc and "보기 전용" in korean_pc
-    assert 'lang="en"' in _get(client, lead, url=f"/erp/production/sheet/{ids['hold']}", cookies=PC)
+    assert 'lang="en"' in _get(client, lead, url=f"{SHEET}/{ids['hold']}", cookies=PC)
 
 
 # --------------------------------------------------------------------------- #
@@ -184,7 +187,7 @@ def test_pc_and_sheet_follow_the_account_language_too(client, seeded, monkeypatc
 def _row(**kw) -> dict:
     today = get_today_kst()
     row = {"home_stage": "보류", "home_view": "prod", "home_has_run": True, "ship_kind": "시공",
-           "home_steps": [{"key": "cut", "label": "재단", "done": False}], "ship_due": today + datetime.timedelta(days=1)}
+           "home_steps": [{"key": "cut", "label": label("cut"), "done": False}], "ship_due": today + datetime.timedelta(days=1)}
     row.update(kw)
     return row
 
@@ -192,14 +195,14 @@ def _row(**kw) -> dict:
 def test_late_line_is_a_whole_sentence_per_language():
     today = get_today_kst()
     ko, en = production_late_view(_row(), today), production_late_view(_row(), today, lang="en")
-    assert ko["line"] == "늦음 — 내일 시공, 아직 재단에서 보류" and en["line"] == "Late — install tomorrow, on hold at Cutting"
+    assert ko["line"] == f"늦음 — 내일 시공, 아직 {label('cut')}에서 보류" and en["line"] == "Late — install tomorrow, on hold at Cutting"
     assert ko["tip"] == en["tip"]  # PC 마우스 글은 늘 한글
     wish = _row(ship_kind="희망일", ship_mark={"k": "희망일", "md": "12/3"}, home_has_run=False)
     assert production_late_view(wish, today)["line"].startswith("늦음 — 희망 내일 12/3, 아직 시작 전 보류")
     assert production_late_view(wish, today, lang="en")["line"] == "Late — wish date tomorrow 12/3, on hold before start"
-    past = _row(ship_due=today - datetime.timedelta(days=3), home_stage="재단 작업 중")
+    past = _row(ship_due=today - datetime.timedelta(days=3), home_stage=f"{label('cut')} 작업 중")
     assert production_late_view(past, today, lang="en")["line"] == "Late — install 3 days ago, still at Cutting"
-    assert production_late_view(past, today)["line"] == "늦음 — 시공 3일 지남, 아직 재단 단계"
+    assert production_late_view(past, today)["line"] == f"늦음 — 시공 3일 지남, 아직 {label('cut')} 단계"
 
 
 def test_other_server_words_take_lang_and_korean_is_unchanged():
@@ -216,7 +219,7 @@ def test_stored_alert_words_stay_korean_inside_an_english_request(app, monkeypat
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     from types import SimpleNamespace
     from foms.web.production.blueprint import bind_production_lang, bound_production_lang
-    with app.test_request_context("/erp/production/home"):
+    with app.test_request_context(HOME):
         assert bind_production_lang(SimpleNamespace(production_lang="en")) == "en" and bound_production_lang() == "en"
         assert day_md(datetime.date(2026, 12, 4)) == "12/4 (금)"
 
@@ -243,7 +246,7 @@ def test_tablet_six_tabs_shorten_two_tab_words_only_in_english(client, seeded, m
     assert "In progress" not in six and "Steps left" not in six
     _set_lang(lead.id, None)
     korean = nav(_get(client, lead))
-    assert ">작업 중 <small" in korean and ">남은 공정 <small" in korean  # 대조군: 한글 그대로
+    assert ">작업 중 <small" in korean and f">{home_words.TAB_REMAINING} <small" in korean  # 대조군: 한글 그대로
     assert lang.t("작업 중", "en") == "In progress" and lang.t("탭 줄: 작업 중", "en") == "Working"  # 뼈대 낱말은 그대로
     css = (Path(__file__).resolve().parents[2] / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     assert '.foms-prod-home-page[lang="en"] .foms-prod-home__nav--tight .foms-prod-home__navtab { padding: 0 5px; }' in css

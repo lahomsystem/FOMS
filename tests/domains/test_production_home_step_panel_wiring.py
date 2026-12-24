@@ -29,6 +29,7 @@ from tests.support.production_home_step_panel_seed import (
 )
 from tests.support.query_count import count_queries as _count
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
+from tests.support.production_roles import label as part_label
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_home_steps_node_checks.js"
@@ -61,7 +62,7 @@ def test_끝_불량_보류는_지금_API_길을_부른다_Node(client, cohort, t
     # 고르지 않은 줄(보류 한지우)의 판은 누를 때 받는 조각 — 서버가 그린 진짜 조각을 가짜 fetch 가 돌려준다
     held = tmp_path / f"panel_{c.id}.html"
     held.write_text(get_html(client, panel_url("cut", c.id)), encoding="utf-8")
-    want = {"first": a.id, "first_name": "박서준", "hold": c.id, "next": b.id, "key": "cut", "label": "재단", "pin": None,
+    want = {"home": HOME, "first": a.id, "first_name": "박서준", "hold": c.id, "next": b.id, "key": "cut", "label": part_label("cut"), "pin": None,
             "other_tab": "assemble", "other_url": f"{HOME}?tab=steps&order={pic.id}", "viewer": pic.id, "panels": {str(c.id): str(held)}}
     proc = subprocess.run([node, str(NODE_CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True,
                           text=True, encoding="utf-8", timeout=60)
@@ -90,7 +91,7 @@ def test_판_하나_받기_마지막_누름_실패_다시_해_보기_옮겨_간_
         f = tmp_path / f"panel_{o.id}.html"
         f.write_text(get_html(client, panel_url("cut", o.id)), encoding="utf-8")
         panels[str(o.id)] = str(f)
-    want = {"b": b.id, "d": d.id, "extra": c.id, "key": "cut", "panels": panels}
+    want = {"home": HOME, "b": b.id, "d": d.id, "extra": c.id, "key": "cut", "panels": panels}
     proc = subprocess.run([node, str(PANE_CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True,
                           text=True, encoding="utf-8", timeout=60)
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr

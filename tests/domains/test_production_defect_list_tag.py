@@ -32,6 +32,7 @@ from models import ProductionDefect
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
 from tests.support.freelancer_production_home_seed import make_order
 from tests.support.production_factory_seed import factory_user
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.query_count import count_queries_only as _count
 
@@ -150,7 +151,7 @@ def test_tag_only_on_open_defects_in_14_days_on_card_and_field_list(world):
         # 자리: '보류' 표 바로 뒤(가), 보류가 아니면 단계 표 바로 뒤(마). 표는 링크 — 폰 알림과 같은 '불량' 탭 주소.
         assert f'<span class="foms-hold-tag">보류</span>{CARD_TAG}' in _card(html, world.ga.id), name
         assert f'foms-stage-badge--production">생산</span>{CARD_TAG}' in _card(html, world.ma.id), name
-    assert PRODUCTION_DEFECTS_HREF == f"/erp/production/home?tab={defect_board.DEFECTS_TAB}"
+    assert PRODUCTION_DEFECTS_HREF == f"{HOME}?tab={defect_board.DEFECTS_TAB}"
     field = _html(client, f"/erp/dashboard/field-ops?date={_tomorrow()}")
     for oid in world.tagged:  # 줄 전체가 주문 상세 링크 — 표는 보이기만(링크 안 링크 없음)
         assert _field_row(field, oid).count(f'</span>{FIELD_TAG}') == 1, oid

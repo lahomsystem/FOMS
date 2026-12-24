@@ -32,10 +32,9 @@ from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_home_step_panel_seed import get_html as _get
 from tests.support.production_open_home import open_home
 from tests.support.production_orders import worker
-from tests.support.production_part_claim_seed import login
+from tests.support.production_part_claim_seed import HOME, login
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 CSS = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8").replace("\r\n", "\n")
 NEAR_JS = (ROOT / "static/js/production/foms-production-parts-near.js").read_text(encoding="utf-8").replace("\r\n", "\n")
 PC_COOKIES = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}

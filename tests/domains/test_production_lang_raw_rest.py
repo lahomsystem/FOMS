@@ -22,6 +22,7 @@ from tests.domains.test_production_defect_board_resolve import _defect
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_lang_date import HOME, _get, _set_lang
 from tests.domains.test_production_lang_raw import _order as _raw_order, _Split
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import make_user
 
 HANGUL = re.compile(r"[가-힣]+")
@@ -82,7 +83,7 @@ def test_english_sheet_keeps_human_words_inside_markers(client, human, monkeypat
     lead, plain, held = human
     _set_lang(lead.id, "en")
     for seed in (plain, held):
-        html = _get(client, lead, url=f"/erp/production/sheet/{seed.id}")
+        html = _get(client, lead, url=f"{SHEET}/{seed.id}")
         inside, outside = _split_from(html, '<section class="foms-prod-page"', "tablet-domain-sheets.js")
 
         assert set(HANGUL.findall(outside)) - {"한"} == set(), set(HANGUL.findall(outside))
@@ -93,5 +94,5 @@ def test_english_sheet_keeps_human_words_inside_markers(client, human, monkeypat
 def test_korean_account_has_no_markers(client, human, monkeypatch):
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, plain, _held = human
-    for url in (f"{HOME}?tab=steps", f"{HOME}?tab=changes", f"{HOME}?tab=all", f"{HOME}?tab=defects", f"/erp/production/sheet/{plain.id}"):
+    for url in (f"{HOME}?tab=steps", f"{HOME}?tab=changes", f"{HOME}?tab=all", f"{HOME}?tab=defects", f"{SHEET}/{plain.id}"):
         assert 'translate="no"' not in _get(client, lead, url=url), url

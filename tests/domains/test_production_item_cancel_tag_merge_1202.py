@@ -24,6 +24,7 @@ from tests.domains.test_production_item_cancel_tag_1202 import (
 )
 from tests.domains.test_production_restart_card_1201 import MINE, RESTART, _html, cohort  # noqa: F401  cohort = 준비물
 from tests.domains.test_production_restart_card_no_tag_1202 import _card, _seed, _tag
+from tests.support import production_words_factory as factory_words
 from tests.support.drawing_fix_transfer_seed import patch, quiet, team  # noqa: F401  quiet · team = 준비물
 from tests.support.production_factory_seed import PC
 
@@ -52,7 +53,7 @@ def test_다시_시작_카드는_도면_바뀜_없이_품목_취소_표만(clien
     card = _card(_html(client, oh, MINE), new)
     assert RESTART in card and _tag(card) == ["화장대 취소"]  # 답 197 — "도면 바뀜" 없음, 답 204 — 품목 취소 표는 붙는다
     board = _card(_html(client, oh, HOME + "?tab=parts"), new)
-    assert RESTART not in board and _tag(board) == ["도면 바뀜", "화장대 취소"]  # 같은 장 날짜 판 카드는 둘 다
+    assert RESTART not in board and _tag(board) == [factory_words.DRAWING_CHANGED, "화장대 취소"]  # 같은 장 날짜 판 카드는 둘 다
 
 
 def test_희망일_주문_줄에_희망_글과_품목_취소_표(client) -> None:

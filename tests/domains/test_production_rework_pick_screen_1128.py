@@ -23,9 +23,12 @@ from sqlalchemy.orm import scoped_session
 from foms.services.production import floor_alarm
 from tests.domains.test_production_rework_pick_1128 import PARTS, _all_done, _complete, _no_drawing_done, _rework
 from tests.domains.test_production_rework_pick_1128 import people  # noqa: F401  # 준비물(fixture)
+from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import TABLET, mixed_order, set_cookies
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login, make_order, patch_sd
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_rework_pick_node_checks.js"
@@ -118,7 +121,7 @@ def test_보류를_푸는_다른_길도_알람을_건다(client, people, alarm) 
 # --------------------------------------------------------------------------- #
 def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
-    resp = client.get(f"/erp/production/sheet/{oid}")
+    resp = client.get(f"{SHEET}/{oid}")
     assert resp.status_code == 200
     return resp.get_data(as_text=True)
 
@@ -150,7 +153,7 @@ def test_작업_시트에_도면_고르기_창이_실린다(client, people) -> N
     assert box.count('foms-fac foms-fac--1">1공장</em>') == 2 and box.count('foms-fac foms-fac--2">2공장</em>') == 1
     assert re.search(r"<button [^>]*data-foms-rework-next disabled>다음</button>", box)
     assert re.search(r"<button [^>]*data-foms-rework-close>닫기</button>", box)
-    assert ">다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.</p>" in box
+    assert f">다시 만들 도면이 없으면 [{work_words.UNDO_DONE}]를 눌러 주세요.</p>" in box
     assert "카드" not in re.sub(r"<[^>]+>", "", box)
 
     login(client, people["admin"])  # 관리자는 두 공장 다 고른다
@@ -163,8 +166,8 @@ def test_도면_없는_주문은_공정_고르기_창이고_그_밖_화면에는
     box = _pick_box(_sheet(client, seed.id))
     assert 'data-foms-rework-pick="steps"' in box and ">다시 할 공정을 골라 주세요</h2>" in box
     assert re.findall(r'data-foms-rework-item="(\w+)" data-foms-rework-word="([^"]+)"', box) == [
-        ("cut", "재단"), ("assemble", "조립"), ("inspect", "검수")]  # 엣지는 보기 전용이라 고를 수 없다(2026-12-10)
-    assert ">다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.</p>" in box and "<img" not in box
+        ("cut", label("cut")), ("assemble", label("assemble")), ("inspect", label("inspect"))]  # 엣지는 보기 전용이라 고를 수 없다(2026-12-10)
+    assert f">다시 할 공정이 없으면 [{work_words.UNDO_DONE}]를 눌러 주세요.</p>" in box and "<img" not in box
 
     making = make_order(2)  # 제작 중 — 단추가 없으니 창도 없다(알림을 보일 스크립트만)
     page = _sheet(client, making.id)
@@ -196,14 +199,14 @@ def test_고르기_창은_고른_것을_사유_창_몸에_얹어_한_번_보낸�
     _run_node(tmp_path, _sheet(client, seed.id), {
         "order_id": seed.id, "kind": "drawings", "pick": [seed.keys[1], seed.keys[0]],
         "locked": {"key": seed.keys[2], "why": "2공장에서 작업하는 도면이에요."},
-        "note": "도면 1 · 2번(2장)을 다시 만들어요. 재단 · 조립 · 검수가 모두 미정으로 돌아가요.",
+        "note": f"도면 1 · 2번(2장)을 다시 만들어요. {label('cut')} · {label('assemble')} · {label('inspect')}가 모두 미정으로 돌아가요.",
         "post": {"keys": [seed.keys[0], seed.keys[1]]}, "message": "수정 제작을 시작했어요. 도면 2장을 다시 만들어요."})
 
     plain = _no_drawing_done(client, steps_done=PARTS)
     _run_node(tmp_path, _sheet(client, plain.id), {
         "order_id": plain.id, "kind": "steps", "pick": ["inspect", "assemble"], "locked": None,
-        "note": "조립 · 검수를 다시 해요. 그 공정만 미완료로 돌아가요.",
-        "post": {"steps": ["assemble", "inspect"]}, "message": "수정 제작을 시작했어요. 조립 · 검수를 다시 해요."})
+        "note": f"{label('assemble')} · {label('inspect')}를 다시 해요. 그 공정만 미완료로 돌아가요.",
+        "post": {"steps": ["assemble", "inspect"]}, "message": f"수정 제작을 시작했어요. {label('assemble')} · {label('inspect')}를 다시 해요."})
 
 
 # --------------------------------------------------------------------------- #

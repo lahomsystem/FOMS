@@ -20,9 +20,10 @@ from foms.services.production.change_tag import change_tag
 from foms.services.production_change_alerts import DRAWING_FIX_LINE_LABELS, collect_production_change_alerts
 from models import Order
 from tests.domains.test_production_changed_sheet_tag_1201 import _on_board, _tags
+from tests.support import production_words_factory as factory_words, production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import key, login, make_order, patch, quiet, send, team  # noqa: F401  quiet · team = 준비물
 
-REVISING, CHANGED, NONE = "도면 수정 중", "도면 바뀜", (False, "")
+REVISING, CHANGED, NONE = work_words.REVISING_TAG, factory_words.DRAWING_CHANGED, (False, "")
 
 
 def _fix(client, oid: int, how: str) -> None:
@@ -83,5 +84,5 @@ def test_tag_rule_with_other_changes():
     assert change_tag([start, stop, start]) == REVISING  # 취소 뒤 다시 시작
     assert change_tag([reject, start]) == REVISING  # 반려해도 도면팀이 고치는 중이면 그대로
     assert change_tag([stop, start, request]) == REVISING  # 영업 수정 요청은 아직 열려 있다
-    assert change_tag([date, stop, start]) == change_tag([stop, start, date]) == "시공일 바뀜"  # 다른 바뀐 것은 그대로
+    assert change_tag([date, stop, start]) == change_tag([stop, start, date]) == factory_words.INSTALL_DAY_CHANGED  # 다른 바뀐 것은 그대로
     assert change_tag([resend, stop, start]) == change_tag([stop, start, resend]) == CHANGED

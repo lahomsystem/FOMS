@@ -20,7 +20,9 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.production.home_access import PRODUCTION_HOME_PATH, can_view_production_home
 from foms.services.production.nav_target import production_nav_href, production_order_href
 from models import PartnerOrg
+from tests.support import production_words_home as home_words
 from tests.support.production_access_support import PEOPLE, login, make_order, make_user, ns
+from tests.support.production_open_home import HOME
 
 #: 옛 생산 보드 주소 — 어디에도 링크로 남지 않아야 한다(2026-11-27).
 OLD_BOARD_PATH = "/erp/production/dashboard"
@@ -122,7 +124,7 @@ def test_push_deep_link_opens_changes_tab():
     notif = Notification(order_id=1, notification_type="PRODUCTION_ORDER_CHANGED", target_type="TEAM",
                          target_team="CS", title="t", message="m")
     from types import SimpleNamespace
-    assert open_target(notif, None, SimpleNamespace(team="PRODUCTION", role="STAFF", partner_org_id=None), phone=True).url.startswith("/erp/production/home?tab=changes")
+    assert open_target(notif, None, SimpleNamespace(team="PRODUCTION", role="STAFF", partner_org_id=None), phone=True).url.startswith(f"{HOME}?tab=changes")
 
 
 def test_search_focus_link_and_return_key(app):
@@ -133,14 +135,14 @@ def test_search_focus_link_and_return_key(app):
     order = SimpleNamespace(id=42, erp_stage_code="PRODUCTION", status="PRODUCTION", structured_data={})
     with app.test_request_context("/"):
         g.current_user = ns("STAFF", "DRAWING")
-        assert build_order_queue_focus_href(order, search_query="가짜") == "/erp/production/home?order=42"
+        assert build_order_queue_focus_href(order, search_query="가짜") == f"{HOME}?order=42"
         assert resolve_edit_return_back_endpoint("erp_production_dashboard") == "erp_production_page.erp_production_home"
         # 첫 화면을 못 보던 사람(팀 없음)도 이제 첫 화면 — 옛 열쇠 글자는 받아서 첫 화면으로(2026-11-27)
         g.current_user = ns("STAFF", None)
-        assert build_order_queue_focus_href(order, search_query="가짜") == "/erp/production/home?order=42"
+        assert build_order_queue_focus_href(order, search_query="가짜") == f"{HOME}?order=42"
         assert resolve_edit_return_back_endpoint("erp_production_dashboard") == "erp_production_page.erp_production_home"
         g.current_user = ns("STAFF", "WAREHOUSE")  # 목록 밖 팀 글자도 주소는 첫 화면(볼 수 있는지는 첫 화면 문지기가 본다)
-        assert build_order_queue_focus_href(order, search_query="가짜") == "/erp/production/home?order=42"
+        assert build_order_queue_focus_href(order, search_query="가짜") == f"{HOME}?order=42"
 
 
 def test_board_state_link_opens_production_home(app):
@@ -186,7 +188,7 @@ def test_home_days_focus_unknown_order_keeps_auto():
     from foms.services.production_home_days import production_home_days
 
     today = date(2026, 11, 23)
-    rows = [{"id": 1, "construction_date": "2026-11-25", "home_view": "prod", "home_stage": "제작 대기", "home_steps": []}]
+    rows = [{"id": 1, "construction_date": "2026-11-25", "home_view": "prod", "home_stage": home_words.STAGE_WAITING, "home_steps": []}]
     days = production_home_days(rows, today, None, focus_order=999)
     assert days["auto"] is True and days["focus"] is None
     days = production_home_days(rows, today, None, focus_order=1)

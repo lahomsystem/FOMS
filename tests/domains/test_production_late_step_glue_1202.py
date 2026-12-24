@@ -15,17 +15,19 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
+from foms.services.production.part_constants import WORK_PART_KEYS
 from models import ProductionRun
 from tests.domains.test_production_polish_days_1201 import _iso, _late, _login, _order, _pane, _row
+from tests.support.production_roles import BEFORE_LAST, label
 
-STEPS = (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))
+STEPS = tuple((part, label(part)) for part in WORK_PART_KEYS)
 
 
 def _running(name: str, done: tuple[str, ...] = (), hold: dict | None = None) -> int:
     """내일 시공 · 제작 회차가 있는 생산 주문(``done`` = 끝난 공정 칸)."""
     production = {"steps": [{"key": k, "label": lb, "done": k in done} for k, lb in STEPS]}
     if "edge" in done:  # 옛 자료 — 엣지 칸이 남아 있는 주문
-        production["steps"].insert(1, {"key": "edge", "label": "엣지", "done": True})
+        production["steps"].insert(1, {"key": "edge", "label": label("edge"), "done": True})
     if hold:
         production["hold"] = hold
     oid = _order(name, _iso(1), production=production)
@@ -42,10 +44,10 @@ def _no_grade(text: str) -> str:
 
 
 @pytest.mark.parametrize("done, tail", [
-    ((), "늦음 — 내일 시공, 아직 재단&nbsp;단계"),  # 옛: "… 아직 재단 단계"(130% 에서 "단계"만 다음 줄)
-    (("cut",), "빠듯 — 내일 시공, 아직 조립&nbsp;단계"),
-    (("cut", "assemble"), "빠듯 — 내일 시공, 아직 검수&nbsp;단계"),
-    (("cut", "edge"), "빠듯 — 내일 시공, 아직 조립&nbsp;단계"),  # 옛 엣지 칸이 켜져 있어도 늦음 글은 조립부터
+    ((), f"늦음 — 내일 시공, 아직 {label('cut')}&nbsp;단계"),  # 옛: "… 아직 재단 단계"(130% 에서 "단계"만 다음 줄)
+    (("cut",), f"빠듯 — 내일 시공, 아직 {label('assemble')}&nbsp;단계"),
+    (BEFORE_LAST, f"빠듯 — 내일 시공, 아직 {label('inspect')}&nbsp;단계"),
+    (("cut", "edge"), f"빠듯 — 내일 시공, 아직 {label('assemble')}&nbsp;단계"),  # 옛 엣지 칸이 켜져 있어도 늦음 글은 조립부터
 ])
 def test_step_name_and_word_stage_are_glued(client, done, tail):
     _login(client, lead=True)
@@ -59,4 +61,4 @@ def test_controls_other_last_words_unchanged(client):
     held = _running("보류가짜", hold={"active": True, "reason": "자재", "by_name": "반장가짜"})  # 재단에서 멈춤
     pane = _pane(client, _iso(1))
     assert _late(_row(pane, wait)) == "늦음 — 내일 시공, 아직 시작&nbsp;전"
-    assert _late(_row(pane, held)) == "늦음 — 내일 시공, 아직 재단에서&nbsp;보류"  # 답 247 (나) — 옛 "… 재단에서 보류"
+    assert _late(_row(pane, held)) == f"늦음 — 내일 시공, 아직 {label('cut')}에서&nbsp;보류"  # 답 247 (나) — 옛 "… 재단에서 보류"

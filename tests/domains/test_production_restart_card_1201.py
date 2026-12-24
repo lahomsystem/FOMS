@@ -20,17 +20,18 @@ from db import db_session
 from foms.services.orders import drawing_fix as fx
 from foms.services.production.part_board import index_marks, replaced_info
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import ProductionPartMark
 from tests.domains.test_production_flow_read import _capture  # noqa: F401
 from tests.support.drawing_fix_transfer_seed import key, make_order, quiet, send, sd_of, team  # noqa: F401  quiet · team = 준비물
 from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import ONE, events, login, make_user, row
 from tests.support.web_page_helpers import tablet_page_html as _html
 
-HOME = "/erp/production/home"
 MINE = HOME + "?tab=mine"
 RESTART = "도면이 바뀌었어요 — 다시" + chr(0xA0) + "시작"  # 사장님이 본 글 그대로(답 98 물음 글) — '다시 시작'은 붙인 칸(큰 글자 꺾임)
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 
 
 @pytest.fixture

@@ -21,13 +21,14 @@ import pytest
 from foms.services.production.part_mark_gates import HOLD_LEAD_MESSAGE, HOLD_MESSAGE, hold_message
 from tests.domains.test_production_factory_done import _all_done, _api
 from tests.support.production_factory_seed import TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import code, login, make_order, make_user, mark, patch_sd
 from tests.support.web_page_helpers import tablet_page_html as _page
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STAFF = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."
 LEAD = "보류 중인 주문이에요. 작업 시트에서 [보류 해제]를 눌러 주세요."
-HOME = "/erp/production/home"
 SYNC = "/api/production/part-marks"
 
 
@@ -49,7 +50,7 @@ def test_two_texts_and_the_button_name_on_the_sheet(client):
     seed = _held()
     login(client, make_user("박반장", lead=True))
     set_cookies(client, TABLET)
-    sheet = client.get(f"/erp/production/sheet/{seed.id}").get_data(as_text=True)
+    sheet = client.get(f"{SHEET}/{seed.id}").get_data(as_text=True)
     assert '</svg>보류 해제</button>' in sheet  # 글 속 [보류 해제] = 작업 시트 단추 글 그대로
 
 

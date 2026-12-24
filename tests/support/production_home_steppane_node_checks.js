@@ -12,13 +12,14 @@ const vm = require('vm');
 const { fakeDom } = require('./production_fake_dom.js');
 
 const root = path.resolve(__dirname, '..', '..');
-const want = JSON.parse(process.argv[3]); // {b, d, key, panels: {id: 조각 파일}}
+const want = JSON.parse(process.argv[3]); // {home: 생산 첫 화면 주소, b, d, key, panels: {id: 조각 파일}}
+if (!want.home) throw new Error('want.home(생산 첫 화면 주소)을 넘겨야 합니다');
 const D = fakeDom();
 const body = D.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const pending = [];
 const calls = { replace: [] };
 const location = {
-  href: 'http://127.0.0.1/erp/production/home?tab=steps', origin: 'http://127.0.0.1', pathname: '/erp/production/home', search: '?tab=steps',
+  href: `http://127.0.0.1${want.home}?tab=steps`, origin: 'http://127.0.0.1', pathname: want.home, search: '?tab=steps',
   replace(u) { calls.replace.push(u); }, assign() {}, reload() {},
 };
 const ctx = {

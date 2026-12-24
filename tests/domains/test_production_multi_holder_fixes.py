@@ -29,8 +29,10 @@ from foms.services.production.part_board import replaced_info
 from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import MarkSnapshot
 from models import SecurityLog
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import HISTORY, ONE, code, events, login, make_order, make_user, mark, row
+from tests.support.production_roles import label
 from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -276,15 +278,15 @@ def test_changed_drawing_cell_says_n_others_without_myeong_and_names_from_the_li
     t = mc.to_iso(datetime.datetime(2026, 11, 25, 0, 0))
     three = [mc.member(1, "이시영", t), mc.member(2, "김재단", t), mc.member(3, "박재단", t)]
     info = replaced_info(1, {"key": "new", "sheet_id": "sh"}, {"new"}, {(1, "sh"): [_old_row(5, three)]}, "cut")
-    assert info["label"] == "옛 도면으로 재단 중(이시영 · 김재단 외 1)"  # 칸 글 — "외 1명" 아님
+    assert info["label"] == f"옛 도면으로 {label('cut')} 중(이시영 · 김재단 외 1)"  # 칸 글 — "외 1명" 아님
     assert info["prev"]["cut"] == {"state": "need", "name": "이시영 · 김재단 외 1"}  # 첫 사람 한 명이 아니라 목록
     two_done = [mc.member(1, "이시영", t, done_at=t, done_uid=1, done_name="이시영"),
                 mc.member(2, "김재단", t, done_at=t, done_uid=9, done_name="박반장")]
     done = replaced_info(1, {"key": "new", "sheet_id": "sh"}, {"new"}, {(1, "sh"): [_old_row(6, two_done)]}, "cut")
-    assert done["label"] == "옛 도면으로 재단 완료(이시영 · 박반장)" and done["prev"]["cut"]["name"] == "이시영 · 박반장"
+    assert done["label"] == f"옛 도면으로 {work_words.done('cut')}(이시영 · 박반장)" and done["prev"]["cut"]["name"] == "이시영 · 박반장"
     one = [mc.member(1, "김재단", t)]  # 대조 — 한 명짜리 줄은 지금 글 그대로
     single = replaced_info(1, {"key": "new", "sheet_id": "sh"}, {"new"}, {(1, "sh"): [_old_row(7, one)]}, "cut")
-    assert single["label"] == "옛 도면으로 재단 중(김재단)" and single["prev"]["cut"]["name"] == "김재단"
+    assert single["label"] == f"옛 도면으로 {label('cut')} 중(김재단)" and single["prev"]["cut"]["name"] == "김재단"
 
 
 # --------------------------------------------------------------------------- #
@@ -300,7 +302,7 @@ def test_half_done_sheet_is_already_done_and_release_ask_names_only_pending():
     assert work_block_message(work, from_factory=1, to_factory=2, people=work_people(key, rows, work)) == (
         "2공장으로 옮길 수 없어요 — 1공장에서 이시영이 재단을 이미 완료한 장이에요. 이미 완료한 장은 옮기지 않아요.")
     # 판단 근거 — 남은 김재단이 시작 취소하면 남은 사람이 모두 완료라 저절로 완료(Q6): 시작 취소 부탁으로는 옮길 수 없다
-    left = decide_mark(MarkSnapshot.from_row(rows[0]), action="release", seen="need", actor_id=2, admin=False, label="재단")
+    left = decide_mark(MarkSnapshot.from_row(rows[0]), action="release", seen="need", actor_id=2, admin=False, label=label("cut"))
     assert left.target == "DONE"
     held = [mc.member(1, "김민준", t), mc.member(2, "박엣지", t), mc.member(3, "최엣지", t)]
     rows = [_old_row(2, held, drawing_key=key, part="edge")]

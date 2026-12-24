@@ -17,6 +17,7 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import OrderEvent
 from tests.domains.test_production_restart_card_1201 import HOME, MINE, RESTART, _html, cohort  # noqa: F401
 from tests.domains.test_production_restart_card_no_tag_1202 import _card, _seed, _tag
+from tests.support import production_words_factory as factory_words
 from tests.support.drawing_fix_transfer_seed import quiet, team  # noqa: F401  quiet · team = 준비물
 
 
@@ -33,7 +34,7 @@ def test_restart_tag_drops_only_the_drawing_word():
     from foms.services.production.change_tag import restart_tag  # noqa: PLC0415  고치기 전에는 없는 함수(대조군 시험은 그대로 돈다)
 
     date, drawing, factory = {"kind": "construction_date"}, {"kind": "drawing"}, {"kind": "factory"}
-    assert restart_tag([date, drawing]) == "시공일 바뀜" and restart_tag([drawing, date]) == "시공일 바뀜"
+    assert restart_tag([date, drawing]) == factory_words.INSTALL_DAY_CHANGED and restart_tag([drawing, date]) == factory_words.INSTALL_DAY_CHANGED
     assert restart_tag([drawing, factory, date]) == "공장 · 시공일 바뀜"  # 다른 종류도 '도면'만 뺀다
     assert restart_tag([drawing]) == "" and restart_tag([{"kind": "drawing", "label": "도면 수정 요청"}]) == ""
     assert restart_tag([]) == "" and restart_tag(None) == ""
@@ -44,7 +45,7 @@ def test_restart_card_keeps_build_date_tag(client, cohort, quiet, team):
     _date_moved(oid)
     card = _card(_html(client, oh, MINE), new)
     assert f'data-pp-act="take">{RESTART}</button>' in card  # 단추 글 그대로
-    assert _tag(card) == ["시공일 바뀜"]  # 옛: [] (답 197 — 통째로 빠짐)
+    assert _tag(card) == [factory_words.INSTALL_DAY_CHANGED]  # 옛: [] (답 197 — 통째로 빠짐)
     board = _card(_html(client, oh, HOME + "?tab=parts"), new)  # 대조군: 같은 장 날짜 판 카드는 바뀐 것 이름 그대로
     assert _tag(board) == ["시공일 · 도면 바뀜"] and RESTART not in board
 

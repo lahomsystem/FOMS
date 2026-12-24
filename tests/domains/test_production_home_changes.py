@@ -25,7 +25,8 @@ from foms.services.production_home_changes import (
 )
 from models import Order, OrderEvent, ProductionRun, User
 
-HOME = "/erp/production/home"
+from tests.support.production_open_home import HOME
+
 UTC = datetime.datetime
 
 

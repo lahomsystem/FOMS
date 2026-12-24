@@ -22,14 +22,16 @@ from html import unescape
 from sqlalchemy import event
 
 from db import engine
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, cohort  # noqa: F401
+from tests.support import production_words_complete as complete_words
 from tests.support.production_factory_seed import PART_NONE, factory_user, mixed_order, put_mark
 from tests.support.production_part_claim_seed import login, make_order, mark
 
 SYNC = "/api/production/part-marks"
 PAST = "2000-01-01T00:00:00"
 FUTURE = "2100-01-01T00:00:00"  # 바뀐 표시 줄 0 — 평소 받기
-DONE3 = ("cut", "edge", "assemble")
+DONE3 = PRODUCTION_PART_KEYS[:-1]
 
 
 def _sync(client, oid: int, since: str = PAST) -> dict:
@@ -68,7 +70,7 @@ def _board_finish(client, who, key: str):
 
 
 def _ready(oid: int, sheets: int = 2) -> dict:
-    return {"order_id": oid, "factory": None, "sheets": sheets, "run": "제작 완료"}
+    return {"order_id": oid, "factory": None, "sheets": sheets, "run": complete_words.COMPLETE}
 
 
 def test_다른_검수_직원이_마지막_장을_끝내면_받아_오기에_생기고_완료_취소하면_사라진다(client, cohort) -> None:  # noqa: F811
@@ -123,7 +125,7 @@ def test_섞인_주문은_내_공장_재료만(client, cohort) -> None:  # noqa:
     put_mark(seed, 2, "inspect", "DONE", other)  # 2공장 장을 남(오검수)이 다 끝냄 · 1공장 장은 아직
     login(client, two)
     got = _sync(client, seed.id)["data"]["finish"][str(seed.id)]
-    assert got is not None and got["factory"] == 2 and got["run"] == "2공장 제작 완료"
+    assert got is not None and got["factory"] == 2 and got["run"] == f"2공장 {complete_words.COMPLETE}"
     assert got == _board_finish(client, two, seed.keys[2])
     login(client, one)
     assert _sync(client, seed.id)["data"]["finish"] == {str(seed.id): None}
@@ -192,7 +194,7 @@ def test_JS_받아_오기가_받은_값으로_단추를_넣고_뺀다_카드_키
     before, mid, after = (out[0]["card"], out[1]["card"]), (out[3]["card"], out[4]["card"]), (out[6]["card"], out[7]["card"])
     assert [_has_finish(c["act"]) for c in before] == [[], []]  # 열 때는 강검수 작업 중 — 단추 없음
     assert (mid[0]["state"], mid[1]["state"]) == ("done", "done")
-    assert [_has_finish(c["act"]) for c in mid] == [["제작 완료"], ["제작 완료"]]  # 다시 받기 없이 생김(두 장 다 — 판과 같은 꼴)
+    assert [_has_finish(c["act"]) for c in mid] == [[complete_words.COMPLETE], [complete_words.COMPLETE]]  # 다시 받기 없이 생김(두 장 다 — 판과 같은 꼴)
     assert [_has_finish(c["act"]) for c in after] == [[], []]  # 완료 취소 뒤 사라짐
     assert [c["key"] for c in before + mid + after] == [seed.keys[0], seed.keys[1]] * 3  # 카드 키 그대로
     assert [c["method"] for c in res["calls"]] == ["GET", "GET"]  # 받아 오기 둘뿐(쓰기 · 다시 받기 0)
@@ -202,4 +204,4 @@ def test_JS_받아_오기가_받은_값으로_단추를_넣고_뺀다_카드_키
     assert mark(client, seed, 1, "inspect", "done", "need").status_code == 200
     board = _page(client, han, PART_NONE)
     for j, card in enumerate(mid):
-        assert _has_finish(card["act"]) == ["제작 완료"] and 'data-pp-act="finish">제작 완료</button>' in _act(_card(board, seed.keys[j]))
+        assert _has_finish(card["act"]) == [complete_words.COMPLETE] and f'data-pp-act="finish">{complete_words.COMPLETE}</button>' in _act(_card(board, seed.keys[j]))

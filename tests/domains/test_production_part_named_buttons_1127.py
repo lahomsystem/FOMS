@@ -16,16 +16,19 @@ from pathlib import Path
 
 import pytest
 
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS, WORK_PART_KEYS
 from tests.support.asset_urls import asset_url_call
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import HOME_NONE
 from tests.support.production_part_claim_seed import HOME_MINE, login, make_order, make_user, mark
+from tests.support.production_roles import label as part_label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 TPL = ROOT / "templates/production/partials"
 CSS = ROOT / "static/css/contexts/production/parts.css"
-PARTS = (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))  # 엣지는 보기만 하는 공정(2026-12-10) — 누르는 단추가 없다
+PARTS = tuple((part, part_label(part)) for part in WORK_PART_KEYS)  # 엣지는 보기만 하는 공정(2026-12-10) — 누르는 단추가 없다
 
 
 def _press(client, who, order, j, part, action, seen, **extra):
@@ -37,7 +40,7 @@ def _press(client, who, order, j, part, action, seen, **extra):
 
 @pytest.mark.parametrize("part,label", PARTS)
 def test_part_account_card_buttons_say_part_name(client, cohort, part, label):
-    order = make_order(3, steps_done=("cut", "edge", "assemble") if part == "inspect" else ())
+    order = make_order(3, steps_done=PRODUCTION_PART_KEYS[:-1] if part == "inspect" else ())
     me, other = make_user(f"김{label}", part=part), make_user(f"최{label}", part=part)
     _press(client, me, order, 0, part, "take", "none")  # 도면 1 = 내 작업 한 층
     _press(client, other, order, 1, part, "take", "none")  # 도면 2 = 남이 작업 중
@@ -74,18 +77,18 @@ def test_js_redraw_windows_and_notices_follow_the_button(client, cohort, tmp_pat
     out = res["out"]
     assert out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸
     join = out[1]["modal"]
-    assert (join["title"], join["run"]["text"]) == ("재단 같이 작업할까요?", "재단 같이 작업")
+    assert (join["title"], join["run"]["text"]) == (f"{part_label('cut')} 같이 작업할까요?", f"{part_label('cut')} 같이 작업")
     assert join["line"] == "최재단 작업 중 → 최재단 · 박재단 작업 중"
-    assert out[2]["status"] == "재단 같이 작업 시작했어요"  # 누른 단추 말 + 시작했어요
-    assert [b["text"] for b in out[3]["card"]["act"][0]["kids"]] == ["재단 시작 취소", "재단 완료"]  # JS 다시 그리기도 파트 이름
+    assert out[2]["status"] == f"{part_label('cut')} 같이 작업 시작했어요"  # 누른 단추 말 + 시작했어요
+    assert [b["text"] for b in out[3]["card"]["act"][0]["kids"]] == [work_words.start_cancel("cut"), work_words.done("cut")]  # JS 다시 그리기도 파트 이름
     crew_rel = out[4]["modal"]  # 남은 사람이 있는 내 시작 취소(crew 창)
-    assert (crew_rel["title"], crew_rel["run"]["text"]) == ("재단 시작을 취소할까요?", "재단 시작 취소")
+    assert (crew_rel["title"], crew_rel["run"]["text"]) == (f"{part_label('cut')} 시작을 취소할까요?", work_words.start_cancel("cut"))
     assert crew_rel["line"] == "최재단 · 박재단 작업 중 → 최재단 작업 중"
     assert out[6]["modal"]["line"] == "미정 → 작업 중 · 박재단"  # 옛 "→ 작업 중 · 박재단"(앞말 없음)
-    assert [b["text"] for b in out[8]["card"]["act"][0]["kids"]] == ["재단 시작 취소", "재단 완료"]
+    assert [b["text"] for b in out[8]["card"]["act"][0]["kids"]] == [work_words.start_cancel("cut"), work_words.done("cut")]
     solo = out[9]["modal"]
-    assert (solo["title"], solo["line"], solo["run"]["text"]) == ("재단 시작을 취소할까요?", "담당 박재단 → 미정", "재단 시작 취소")
-    assert out[10]["status"] == "재단 시작 취소했어요"
+    assert (solo["title"], solo["line"], solo["run"]["text"]) == (f"{part_label('cut')} 시작을 취소할까요?", "담당 박재단 → 미정", work_words.start_cancel("cut"))
+    assert out[10]["status"] == f"{work_words.start('cut')} 취소했어요"
 
 
 def test_lead_windows_say_mijeong_for_every_part_and_picker_keeps_names(client, cohort, tmp_path):

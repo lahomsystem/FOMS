@@ -34,6 +34,7 @@ from tests.domains.test_production_cancel_notice_1127 import (
 )
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _check, _lead
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_part_claim_seed import (
     HOME_MINE,
     BULK,
@@ -44,8 +45,9 @@ from tests.support.production_part_claim_seed import (
     mark,
     patch_sd,
 )
+from tests.support.production_roles import label
 
-UNDO_LINE = "이 주문에서 작업한 도면이 이것뿐이라 제작 시작도 같이 취소돼요."
+UNDO_LINE = f"이 주문에서 작업한 도면이 이것뿐이라 {work_words.START_ORDER}도 같이 취소돼요."
 
 
 def _undo(order, j: int = 0, seen: str = "done", seen_me: str = "none", **extra) -> dict:
@@ -202,7 +204,7 @@ def test_js_basic_undo_dialog_and_part_account_done_undo(client, cohort, tmp_pat
         {"do": "click", "key": basic.keys[0], "act": "undo"}, {"do": "modal"}, {"do": "run"}]})  # 3 4 5
     out = res["out"]
     back = out[1]["modal"]  # 작업 중으로만 돌아가는 완료 취소 — 묻지만 답이 거짓이라 줄이 없다
-    assert (back["title"], back["line"], back["body"]) == ("재단 완료를 취소할까요?", "재단 완료 → 작업 중 · 김재단", "")
+    assert (back["title"], back["line"], back["body"]) == (f"{label('cut')} 완료를 취소할까요?", f"{work_words.done('cut')} → 작업 중 · 김재단", "")
     shown = out[4]["modal"]
     assert (shown["title"], shown["line"], shown["run"]["text"], shown["body"]) == ("기본을 취소할까요?", "기본 → 미정", "기본 취소", UNDO_LINE)
     assert out[5]["sent"] == 1 and out[5]["status"] == "기본 취소했어요" + CANCELLED_TAIL
@@ -230,7 +232,7 @@ def test_js_other_dialogs_ask_nothing(client, cohort, tmp_path):
         titles += [o["modal"]["title"] for o in res["out"] if o["do"] == "click"]
         assert res["previews"] == [] and res["calls"] == []
         assert all(o["modal"]["run"]["locked"] is False for o in res["out"] if o["do"] == "click")
-    assert titles == ["재단 시작할까요?", "기본으로 처리할까요?", "재단 같이 작업할까요?", "담당을 오재단에서 김재단으로 바꿀까요?", "재단 완료할까요?"]
+    assert titles == [work_words.start_ask("cut"), "기본으로 처리할까요?", f"{label('cut')} 같이 작업할까요?", "담당을 오재단에서 김재단으로 바꿀까요?", f"{label('cut')} 완료할까요?"]
     fresh_order = make_order(1, run=False)
     page = tmp_path / "lead.html"
     page.write_text(_page(client, lead, CUT_ADMIN), encoding="utf-8")
@@ -256,6 +258,6 @@ def test_js_choice_dialog_names_every_flagged_button_in_one_line(client, cohort,
     res = _node(page, {"previews": [*real, made_no, made_yes, made_yes, made_yes], "steps": [
         click, {"do": "modal"}, {"do": "close"}, click, {"do": "modal"}, {"do": "close"}, click, {"do": "modal"}]})
     bodies = [o["modal"]["body"] for o in res["out"] if o["do"] == "modal"]
-    assert bodies == ["", "[오재단 시작 취소]를 누르면 제작 시작도 같이 취소돼요.",
-                      "[김재단 시작 취소] · [오재단 시작 취소]를 누르면 제작 시작도 같이 취소돼요."]
+    assert bodies == ["", f"[오재단 시작 취소]를 누르면 {work_words.START_ORDER}도 같이 취소돼요.",
+                      f"[김재단 시작 취소] · [오재단 시작 취소]를 누르면 {work_words.START_ORDER}도 같이 취소돼요."]
     assert len(res["previews"]) == 6 and res["calls"] == []

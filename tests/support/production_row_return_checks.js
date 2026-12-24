@@ -4,10 +4,11 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const want = JSON.parse(process.argv[2]); // {back: '생산'을 눌러 돌아왔나, pressedTop: 누른 때 줄 높이, freshTop: 새로 뜬 첫 화면의 줄 높이}
+const want = JSON.parse(process.argv[2]); // {home: 생산 첫 화면 주소, back: '생산'을 눌러 돌아왔나, pressedTop: 누른 때 줄 높이, freshTop: 새로 뜬 첫 화면의 줄 높이}
+if (!want.home) throw new Error('want.home(생산 첫 화면 주소)을 넘겨야 합니다');
 const code = fs.readFileSync(path.resolve(__dirname, '..', '..', 'static/js/production/foms-production-row-return.js'), 'utf8');
 const SHEET = '/erp/production/sheet/7';
-const HOME = '/erp/production/home';
+const HOME = want.home;
 const store = {};
 const storage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
 

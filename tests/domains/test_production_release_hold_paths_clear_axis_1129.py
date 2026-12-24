@@ -24,13 +24,14 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.construction_finish_service import finish_gate_code
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.state_axes import read_hold, read_main_stage
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_factory_seed import factory_user, put_mark
 from tests.support.production_part_claim_seed import Seed, login, make_order
 from tests.support.quest_seed import confirm_quest_completed
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 PATHS = ("start_waiting", "start_confirm", "complete", "rework", "cancel")
 #: 길마다 끝난 뒤 단계(= 상태 글)와 남기는 보류 풀림 사건의 via(제작 시작 취소는 자기 사건 PRODUCTION_CANCELLED 에만 적는다).
 AFTER_STAGE = {"start_waiting": "PRODUCTION", "start_confirm": "PRODUCTION", "complete": "CONSTRUCTION",

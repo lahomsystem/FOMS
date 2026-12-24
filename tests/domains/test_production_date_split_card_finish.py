@@ -16,8 +16,10 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order
 from tests.domains.test_production_date_split_sheet import A, B, UIDS, split_6385
+from tests.support import production_words_complete as complete_words
 from tests.support.production_factory_seed import factory_user, put_mark
 from tests.support.production_part_claim_seed import fresh, login, make_order, mark
+from tests.support.production_roles import BEFORE_LAST
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
 SYNC = "/api/production/part-marks"
@@ -44,7 +46,7 @@ def insp():
 def _ready_before_inspect(seed, who) -> None:
     """재단 · 조립을 모든 장에 완료로 심는다(검수 순서 막힘을 비킨다 — 엣지는 보기 전용)."""
     for j in range(len(seed.keys)):
-        for part in ("cut", "assemble"):
+        for part in BEFORE_LAST:
             put_mark(seed, j, part, "DONE", who)
 
 
@@ -94,7 +96,7 @@ def test_6385_마지막_날_몫은_지금처럼_주문_통째_제작_완료(clie
     data = _inspect(client, seed, 5)  # 뒷 날(마지막) 몫의 마지막 도면
     assert "date_ready" not in data
     assert data["order_ready"] == {"order_id": seed.id}
-    assert _finish(client, seed.id) == {"order_id": seed.id, "factory": None, "sheets": 6, "run": "제작 완료"}
+    assert _finish(client, seed.id) == {"order_id": seed.id, "factory": None, "sheets": 6, "run": complete_words.COMPLETE}
 
 
 def test_뒷_날을_먼저_끝내도_마지막_날은_날짜_묻기가_아니다(client, insp):
@@ -132,7 +134,7 @@ def test_음성_대조군_나눔이_아니면_응답과_재료가_지금_그대�
     assert _finish(client, seed.id) is None  # 앞 날 넷이 끝나도 날짜 재료 없음
     data = _inspect(client, seed, 5)
     assert set(data) == PLAIN_KEYS and data["order_ready"] == {"order_id": seed.id}
-    assert _finish(client, seed.id) == {"order_id": seed.id, "factory": None, "sheets": 6, "run": "제작 완료"}
+    assert _finish(client, seed.id) == {"order_id": seed.id, "factory": None, "sheets": 6, "run": complete_words.COMPLETE}
 
 
 def test_화면은_date_ready_로도_묻고_날짜_완료_API_로_보낸다():
@@ -140,7 +142,7 @@ def test_화면은_date_ready_로도_묻고_날짜_완료_API_로_보낸다():
     finish = (JS / "foms-production-parts-finish.js").read_text(encoding="utf-8")
     assert "(data.order_ready || fac || (data.date_ready && p.date))" in parts
     assert "pend.date = dr && dr.date && !data.order_ready && !fac ? dr.date : null;" in finish
-    assert "pending.run = dayLabel(pending.date) + ' 제작 완료';" in finish  # 실행 단추 [12/16 제작 완료]
+    assert f"pending.run = dayLabel(pending.date) + ' {complete_words.COMPLETE}';" in finish  # 실행 단추 [12/16 제작 완료]
     assert "label: day + ' 제품'" in finish  # 창 제목 "12/16 제품 제작 완료할까요?"
     assert "/production/date-done" in finish
     for name in ("foms-production-parts.js", "foms-production-parts-finish.js"):

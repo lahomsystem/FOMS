@@ -35,6 +35,7 @@ from foms.services.production.part_progress import complete_state, mark_finished
 from foms.services.production.pc_sheet import state_word
 from foms.services.production.sheet_step_lines import step_line
 from models import ProductionPartMark, SecurityLog
+from tests.support import production_words_work as work_words
 from tests.support.production_part_claim_seed import (
     BULK,
     HISTORY,
@@ -51,6 +52,7 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.production_roles import label
 from tests.support.query_count import count_queries as _count
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -202,14 +204,14 @@ def test_progress_lines_count_none_as_finished():
     two = [mk("k0", "DONE", "오조립"), mk("k1", "BASIC", "최조립")]
     progress = part_progress(sd, two, "assemble")
     assert (progress["done_n"], progress["total_n"], progress["done"]) == (2, 3, False)  # "조립 2/3"(완료 1 + 조립 없음 1)
-    assert step_line(sd, two, "assemble", today)["text"] == "조립 2/3 완료 · 조립 없음 1장 · 미정"
+    assert step_line(sd, two, "assemble", today)["text"] == f"{label('assemble')} 2/3 완료 · {work_words.NO_ASSEMBLY} 1장 · 미정"
     full = [mk("k0", "BASIC", "최조립"), mk("k1", "BASIC", "최조립"), mk("k2", "DONE", "오조립")]
     line = step_line(sd, full, "assemble", today)
-    assert line["done"] is True and line["text"].startswith("조립 완료 · 조립 없음 2장 · 오조립 ")
+    assert line["done"] is True and line["text"].startswith(f"{work_words.done('assemble')} · {work_words.NO_ASSEMBLY} 2장 · 오조립 ")
     cell = part_holder(sd, [mk(f"k{j}", "BASIC", "최조립") for j in range(3)], "assemble", {}, today)  # 날짜 줄 조립 칸 — 모두 조립 없음
-    assert (cell["kind"], cell["name"], cell["aria"]) == ("done", "최조립", "조립 완료 · 최조립")  # 칸 아래 이름 = 누른 사람(재단 기본과 같다)
+    assert (cell["kind"], cell["name"], cell["aria"]) == ("done", "최조립", f"{work_words.done('assemble')} · 최조립")  # 칸 아래 이름 = 누른 사람(재단 기본과 같다)
     cut = [SimpleNamespace(**{**vars(mk(f"k{j}", "BASIC", "김재단")), "part": "cut"}) for j in range(3)]
-    assert step_line(sd, cut, "cut", today)["text"].startswith("재단 완료 · 기본 3장")  # 대조군 — 재단 글 그대로
+    assert step_line(sd, cut, "cut", today)["text"].startswith(f"{work_words.done('cut')} · 기본 3장")  # 대조군 — 재단 글 그대로
     edge = [SimpleNamespace(**{**vars(mk("k0", "BASIC", "박엣지")), "part": "edge"})]  # 생길 길이 없는 값 — 끝으로 세지 않는다
     assert part_progress(sd, edge, "edge")["done_n"] == 0
 

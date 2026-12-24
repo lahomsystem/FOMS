@@ -28,6 +28,8 @@ from foms.services.production.part_constants import production_part_columns
 from models import Order, User
 from tests.domains.test_production_home_query_count import HOME_URL, PC_COOKIES
 from tests.domains.test_production_selfclaim_query_count import _login, _measure, _seed
+from tests.support import production_words_home as home_words, production_words_work as work_words
+from tests.support.production_open_sheet import SHEET
 
 TABLET = {"foms_ptr": "coarse"}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
@@ -96,7 +98,7 @@ def test_파트_계정_태블릿_날짜_탭은_반장과_같은_줄_목록이고
     links = _partslinks(page)
     assert len(links) == 1 and "tab=parts" in links[0] and "part=cut" in links[0] and "day=" in links[0]
     assert "도면으로 보기" in page
-    assert '내 공정 <small data-flow-count="mine"' in page and "남은 공정" not in page  # 위 탭 줄 그대로(파트 계정 탭)
+    assert '내 공정 <small data-flow-count="mine"' in page and home_words.TAB_REMAINING not in page  # 위 탭 줄 그대로(파트 계정 탭)
 
 
 def test_날_조각도_줄_목록과_내_파트_판_링크(client, cohort):
@@ -118,7 +120,7 @@ def test_도면으로_보기는_내_파트_그_날_판_쓰기_단추와_아침_�
     assert _tab(page) == "parts"
     cfg = _config(page)
     assert cfg["mode"] == "part" and cfg["part"] == "cut" and cfg["writable"] is True and cfg["flow"]["tab"] == "mine"
-    assert "data-pp-card " in page and 'data-pp-act="take"' in page and "재단 시작" in page  # [재단 시작] 쓰기 단추
+    assert "data-pp-card " in page and 'data-pp-act="take"' in page and work_words.start("cut") in page  # [재단 시작] 쓰기 단추
     assert "data-pp-mchip" in page and "어제부터 내 작업" in page  # 아침 칩 = 판 머리(전과 같은 자리)
     assert 'data-pp-count="left"' in page and "남은 도면" in page and 'data-pp-act="bulk"' in page  # 판 머리 칸 · 일괄
     assert "data-foms-home-dayrow=" not in page  # 판 화면은 판만(반장 '도면 카드' 화면과 같은 꼴)
@@ -146,7 +148,7 @@ def test_남의_파트_주소는_내_첫_파트_판(client, cohort):
     page = _page(client, f"{HOME_URL}?tab=parts&part=assemble")
     cfg = _config(page)
     assert _tab(page) == "parts" and cfg["part"] == "cut" and cfg["mode"] == "part"
-    assert 'data-pp-act="take"' in page and "재단 시작" in page and "조립 시작" not in page
+    assert 'data-pp-act="take"' in page and work_words.start("cut") in page and work_words.start("assemble") not in page
     _login(client, "박엣지", part="edge")  # 엣지 계정은 판은 열리지만 보기만 — 시작 단추가 없다(2026-12-10)
     page = _page(client, f"{HOME_URL}?tab=parts&part=cut")
     assert _config(page)["part"] == "edge" and _config(page)["writable"] is False and 'data-pp-act="take"' not in page
@@ -182,7 +184,7 @@ def test_작업_시트_공정_줄은_새_판_주소(client, cohort):
     me = _login(client, "김재단5", part="cut")
     _seed(5000, 2, me)
     oid = _first_order()
-    page = _page(client, f"/erp/production/sheet/{oid}")
+    page = _page(client, f"{SHEET}/{oid}")
     assert f'href="{HOME_URL}?tab=parts&amp;part=cut&amp;order={oid}" data-foms-sheet-line="cut"' in page
     assert "part=edge&amp;order=" not in page  # 남의 파트 줄은 지금처럼 글만(내 파트 줄만 판으로)
 

@@ -18,6 +18,7 @@ import pytest
 
 from foms.services.production import mark_crew as mc
 from foms.services.production import part_mark_write
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import MarkSnapshot, holder_rows
 from tests.domains.test_production_cancel_notice_1127 import _pair
@@ -82,9 +83,9 @@ def test_admin_own_take_then_done_on_every_part_undoes_to_working(client, frozen
     order = make_order(1)
     login(client, _admin())
     assert code(mark(client, order, 0, "edge", "take", "none")) == "PART_VIEW_ONLY"  # 엣지는 보기만(2026-12-10) — 관리자도 못 누른다
-    for part in ("cut", "assemble", "inspect"):
+    for part in WORK_PART_KEYS:
         assert finish(client, order, 0, part).status_code == 200
-    for part in ("inspect", "assemble", "cut"):
+    for part in WORK_PART_KEYS[::-1]:
         res = mark(client, order, 0, part, "undo", "done", seen_me="done")
         assert res.status_code == 200 and res.get_json()["data"]["mark"]["state"] == "need", part
         assert row(order.id, order.keys[0], part).state == "NEED"

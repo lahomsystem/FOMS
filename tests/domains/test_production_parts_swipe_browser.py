@@ -19,6 +19,7 @@ import pytest
 from db import db_session
 from models import ProductionPartMark
 from tests.domains.test_production_flow_read import PARTS, _order, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_user, mark
 
@@ -208,7 +209,7 @@ def test_담은_장도_크게_보기_차례에_남는다(app, cohort, browser): 
     assert _where(page)[0] == "2 / 2"
     _drag(page, 400)
     assert _where(page)[0] == "1 / 2" and "가람" in _where(page)[1]
-    assert "재단 완료" in _says(page.locator("[data-pp-v-act]"))
+    assert work_words.done("cut") in _says(page.locator("[data-pp-v-act]"))
     page.reload(wait_until="domcontentloaded")  # 다시 받은 판도 같다
     page.wait_for_function("window.FomsPartsSwipe")
     _card(page, b).locator("[data-pp-open]").first.click()

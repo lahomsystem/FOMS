@@ -25,6 +25,8 @@ from foms.services.production_home_read_model import build_production_home
 from foms.services.production_sheet_view import build_production_sheet_view
 from models import Order, OrderAttachment, ProductionDrawingNote, User
 
+from tests.support.production_open_sheet import SHEET
+
 SWITCH = pen_record.SWITCH_ENV
 _seq = count(1)
 
@@ -190,7 +192,7 @@ def test_sheet_page_shows_composed_picture_first_for_first_viewer(app, client, m
     viewer = _user("박반장", first=True)
     with client.session_transaction() as sess:
         sess["user_id"], sess["username"], sess["role"] = viewer.id, viewer.username, viewer.role
-    html = client.get(f"/erp/production/sheet/{order_id}").get_data(as_text=True)
+    html = client.get(f"{SHEET}/{order_id}").get_data(as_text=True)
     assert f'data-foms-sheet-dwg-main src="{composed}"' in html
 
 

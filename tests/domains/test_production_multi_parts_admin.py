@@ -22,6 +22,7 @@ from sqlalchemy.schema import CreateTable
 
 import models
 from db import db_session
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import SecurityLog, User
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _admin_client,
@@ -118,7 +119,7 @@ def test_edit_form_checks_saved_parts_and_list_shows_all_parts(app):
     uid = _make_user(team="PRODUCTION")
     assert _edit(admin, uid, production_parts=["cut", "edge"]).status_code == 302
     html = admin.get(f"/admin/users/edit/{uid}").get_data(as_text=True)
-    checked = [k for k in ("cut", "edge", "assemble", "inspect") if f'value="{k}" checked>' in html]
+    checked = [k for k in PRODUCTION_PART_KEYS if f'value="{k}" checked>' in html]
     assert checked == ["cut", "edge"] and '<legend class="form-label fs-6 mb-2">생산 파트 (선택)</legend>' in html
     _make_user(team="PRODUCTION")  # 대조군: 파트 없는 생산팀은 '생산팀' 그대로(지금 글)
     listing = admin.get("/admin/users").get_data(as_text=True)

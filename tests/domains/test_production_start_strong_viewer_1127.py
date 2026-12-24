@@ -17,9 +17,12 @@ from pathlib import Path
 
 import pytest
 
+from foms.services.production.part_constants import WORK_PART_KEYS
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import HOME_NONE
 from tests.support.production_part_claim_seed import HOME_MINE, login, make_order, make_user, mark
+from tests.support.production_roles import label as part_label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -38,9 +41,9 @@ def _press(client, who, order, j, action, seen, part="cut"):
 # --------------------------------------------------------------------------- #
 # 일 1 — [<파트> 시작] 진하게
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("part,label", (("inspect", "검수"),))  # 조립은 11-28 부터 재단 꼴([조립 없음][조립 시작]) · 엣지는 12-10 부터 보기만(단추 없음)
+@pytest.mark.parametrize("part,label", (("inspect", part_label("inspect")),))  # 조립은 11-28 부터 재단 꼴([조립 없음][조립 시작]) · 엣지는 12-10 부터 보기만(단추 없음)
 def test_part_account_start_is_strong_like_cut(client, cohort, part, label):
-    order = make_order(2, steps_done=("cut", "assemble") if part == "inspect" else ())
+    order = make_order(2, steps_done=WORK_PART_KEYS[:-1] if part == "inspect" else ())
     act = _act(_card(_page(client, make_user(f"가짜{label}", part=part)), order.keys[0]))
     assert f'<button type="button" class="{PRI} pp-act" data-pp-act="take">{label} 시작</button>' in act
     assert act.count("btn--pri") == 1  # 진한 단추는 한 칸에 하나
@@ -55,9 +58,9 @@ def test_edge_account_board_has_no_start_button(client, cohort):
 def test_cut_account_and_lead_boards_are_unchanged(client, cohort):
     order = make_order(2)
     cut = _act(_card(_page(client, make_user("김재단", part="cut")), order.keys[0]))
-    assert f'<button type="button" class="{PRI}" data-pp-act="take">재단 시작</button>' in cut  # 본보기 = 그대로
+    assert f'<button type="button" class="{PRI}" data-pp-act="take">{work_words.start("cut")}</button>' in cut  # 본보기 = 그대로
     lead = make_user("박반장", lead=True)
-    for part, label in (("cut", "재단"), ("assemble", "조립")):
+    for part, label in (("cut", part_label("cut")), ("assemble", part_label("assemble"))):
         act = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=" + part), order.keys[0]))
         assert f'data-pp-act="take">{label} 시작</button>' in act and "btn--pri" not in act  # 반장 칸 [<파트> 시작]은 옅게 그대로
         assert 'data-pp-act="check"' not in act  # 11-28 흐름: 미정 칸에 [<파트> 완료] 없음(시작 창 안 바로 완료)
@@ -65,13 +68,13 @@ def test_cut_account_and_lead_boards_are_unchanged(client, cohort):
     assert "<button" not in edge  # 엣지 판은 반장 칸에도 단추가 없다(보기만)
     admin = _act(_card(_page(client, make_user("관리", team="CS", role="ADMIN"), HOME_NONE + "&tab=parts&part=assemble"),
                        order.keys[0]))
-    assert '<button type="button" class="foms-prod-home__btn" data-pp-act="take">조립 시작</button>' in admin and "btn--pri" not in admin  # 조립 = [조립 없음][조립 시작] 한 줄
+    assert f'<button type="button" class="foms-prod-home__btn" data-pp-act="take">{work_words.start("assemble")}</button>' in admin and "btn--pri" not in admin  # 조립 = [조립 없음][조립 시작] 한 줄
     view = _act(_card(_page(client, make_user("상담", team="CS"), HOME_NONE + "&tab=parts&part=assemble"), order.keys[0]))
     assert "<button" not in view  # 보기만 = 단추 없음
 
 
 def test_js_redraw_draws_the_same_strong_start(client, cohort, tmp_path):
-    order = make_order(3, steps_done=("cut", "assemble"))
+    order = make_order(3, steps_done=WORK_PART_KEYS[:-1])
     me = make_user("박검수", part="inspect")
     page = tmp_path / "inspect.html"
     page.write_text(_page(client, me), encoding="utf-8")
@@ -80,12 +83,12 @@ def test_js_redraw_draws_the_same_strong_start(client, cohort, tmp_path):
     assert took["success"] is True
     out = _node(page, {"posts": [took], "steps": [{"do": "parity"}, {"do": "card", "key": order.keys[1]}]})["out"]
     assert out[0]["cards"] == 3 and out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸
-    assert out[1]["card"]["act"] == [{"tag": "button", "cls": PRI + " pp-act", "act": "take", "text": "검수 시작", "kids": []}]
+    assert out[1]["card"]["act"] == [{"tag": "button", "cls": PRI + " pp-act", "act": "take", "text": work_words.start("inspect"), "kids": []}]
     lead = tmp_path / "lead.html"
     lead.write_text(_page(client, make_user("박반장", lead=True), HOME_NONE + "&tab=parts&part=inspect"), encoding="utf-8")
     res = _node(lead, {"posts": [], "steps": [{"do": "parity"}, {"do": "card", "key": order.keys[1]}]})["out"]
     assert res[0]["diffs"] == []
-    assert res[1]["card"]["act"] == [{"tag": "button", "cls": "foms-prod-home__btn pp-act", "act": "take", "text": "검수 시작", "kids": []}]  # 반장 = 옅게 · 시작만
+    assert res[1]["card"]["act"] == [{"tag": "button", "cls": "foms-prod-home__btn pp-act", "act": "take", "text": work_words.start("inspect"), "kids": []}]  # 반장 = 옅게 · 시작만
 
 
 def test_source_contract_strong_start_and_viewer_width():
@@ -143,16 +146,16 @@ def test_lead_done_drawing_viewer_shows_card_done_line(client, cohort, tmp_path)
     park, _oh, lead, order = _seed(client)
     html = _page(client, lead, LEAD_CUT)
     card = _act(_card(html, order.keys[0]))
-    assert '<span class="fph-wi pp-act pp-st-done pp-not-done">재단 완료 · 박재단</span>' in card  # 카드 글(원본)
+    assert f'<span class="fph-wi pp-act pp-st-done pp-not-done">{work_words.done("cut")} · 박재단</span>' in card  # 카드 글(원본)
     out = _viewer(html, tmp_path, [{"do": "open", "no": n} for n in (1, 2, 3, 4, 5, 6)])
     done = out[0]
-    assert _acts(done) == [("", "재단 완료 · 박재단"), ("undo", "재단 완료 취소")]
+    assert _acts(done) == [("", f"{work_words.done('cut')} · 박재단"), ("undo", f"{work_words.done('cut')} 취소")]
     assert done["acts"][0]["cls"] == "fph-wi pp-st-done"  # 카드 완료 줄 색 클래스 그대로(새 배지 없음)
-    assert _acts(out[1]) == [("", "재단 완료 · 오재단"), ("undo", "재단 완료 취소")]
+    assert _acts(out[1]) == [("", f"{work_words.done('cut')} · 오재단"), ("undo", f"{work_words.done('cut')} 취소")]
     # (나) 자기 몫만 완료 — 고치기 전과 글자까지 같다(글 칸 안 붙음, 단추 셋 그대로)
     half = _acts(out[5])
-    assert [p for p, _ in half] == ["held", "check", "undo"] and half[1:] == [("check", "재단 완료"), ("undo", "재단 완료 취소")]
-    assert half[0][1].count("재단 1/2 완료") == 1  # 이름 칸 둘째 줄 한 번뿐
+    assert [p for p, _ in half] == ["held", "check", "undo"] and half[1:] == [("check", work_words.done("cut")), ("undo", f"{work_words.done('cut')} 취소")]
+    assert half[0][1].count(f"{part_label('cut')} 1/2 완료") == 1  # 이름 칸 둘째 줄 한 번뿐
     # 그대로인 것 — 기본(완료 아님) · 남이 작업 중(다) · 미정(라)
     assert _acts(out[2]) == [("", "기본 · 박재단"), ("undo", "기본 취소"), ("join", "같이 작업")]  # 기본인 장에도 같이 작업(2026-12-23)
     assert [p for p, _ in _acts(out[3])] == ["held", "check"] and "오재단" not in _acts(out[3])[0][1]  # 글 칸 안 붙음
@@ -163,10 +166,10 @@ def test_part_account_viewer_adds_only_own_done_line(client, cohort, tmp_path):
     park, _oh, _lead, order = _seed(client)
     html = _page(client, park)
     out = _viewer(html, tmp_path, [{"do": "open", "no": n} for n in (1, 2, 5, 7)])
-    assert _acts(out[0]) == [("", "재단 완료 · 박재단"), ("undo", "재단 완료 취소")]  # 내 완료 — 지휘 11-27 이 한 가지만 바뀜
-    assert _acts(out[1]) == [("", "재단 완료 · 오재단")]  # 남의 완료 글 칸 = 그대로(단추 없음)
+    assert _acts(out[0]) == [("", f"{work_words.done('cut')} · 박재단"), ("undo", f"{work_words.done('cut')} 취소")]  # 내 완료 — 지휘 11-27 이 한 가지만 바뀜
+    assert _acts(out[1]) == [("", f"{work_words.done('cut')} · 오재단")]  # 남의 완료 글 칸 = 그대로(단추 없음)
     assert [p for p, _ in _acts(out[2])] == ["basic", "take"]
-    assert _acts(out[3]) == [("undo", "재단 완료 취소")]  # 내 몫만 완료 = 고치기 전 그대로(글 칸 안 붙음)
+    assert _acts(out[3]) == [("undo", f"{work_words.done('cut')} 취소")]  # 내 몫만 완료 = 고치기 전 그대로(글 칸 안 붙음)
     mine = _viewer(_page(client, park, HOME_MINE), tmp_path, [{"do": "open", "no": 4}])  # 내 작업은 '내 공정' 탭(2026-11-28 흐름)
     assert [p for p, _ in _acts(mine[0])] == ["release", "done"]  # 내 작업 [재단 시작 취소][재단 완료] = 그대로
 
@@ -176,8 +179,8 @@ def test_need_view_hides_done_line_so_viewer_adds_nothing(client, cohort, tmp_pa
     html = _page(client, lead, LEAD_CUT)
     out = _viewer(html, tmp_path, [{"do": "view", "v": "need"}, {"do": "open", "no": 1}, {"do": "close"},
                                    {"do": "view", "v": "done"}, {"do": "open", "no": 1}])
-    assert _acts(out[1]) == [("undo", "재단 완료 취소")]  # 작업 중 칸 = 카드에 완료 줄이 숨어 있다 → 지금 그대로
-    assert _acts(out[4]) == [("", "재단 완료 · 박재단"), ("undo", "재단 완료 취소")]  # 완료 칸 = 완료 줄이 보인다
+    assert _acts(out[1]) == [("undo", f"{work_words.done('cut')} 취소")]  # 작업 중 칸 = 카드에 완료 줄이 숨어 있다 → 지금 그대로
+    assert _acts(out[4]) == [("", f"{work_words.done('cut')} · 박재단"), ("undo", f"{work_words.done('cut')} 취소")]  # 완료 칸 = 완료 줄이 보인다
 
 
 def test_source_contract_viewer_copies_card_text_only():

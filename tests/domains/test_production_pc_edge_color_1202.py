@@ -25,6 +25,7 @@ import pytest
 from foms.services.production.pc_sheet import build_part_sheet
 from tests.domains.test_production_item_cancel_tag_1202 import _cohort, _get, _login, _order, _user  # noqa: F401  _cohort = 준비물
 from tests.support.production_factory_seed import PC
+from tests.support.production_open_home import HOME
 
 ROOT = Path(__file__).resolve().parents[2]
 PROD_JS = ROOT / "static/js/production"
@@ -178,7 +179,7 @@ def test_진짜_PC_화면에서_재단_창만_줄_맨_위에_이름표(client, t
     order.structured_data = sd
     db_session.commit()
     day = order.erp_construction_date
-    html = _get(client, admin, f"/erp/production/home?day={day}", PC)
+    html = _get(client, admin, f"{HOME}?day={day}", PC)
     sheets = {part: client.get(f"{API}?order_id={oid}&part={part}").get_json()["data"] for part in ("cut", "assemble")}
     js = [str(PROD_JS / "foms-production-sheet-parts.js"), str(PC_SHEET)]
     out = _open(tmp_path, html, {"oid": oid, "sheets": sheets, "js": js})
@@ -203,7 +204,7 @@ def test_빨간_글은_넷_밖_색만(client, tmp_path) -> None:
     sd["items"][0]["color"] = "화이트"  # 첫 장 = 화이트 · 화이트 오크(색 둘, 드문 쪽만 빨강)
     order.structured_data = sd
     db_session.commit()
-    html = _get(client, admin, f"/erp/production/home?day={order.erp_construction_date}", PC)
+    html = _get(client, admin, f"{HOME}?day={order.erp_construction_date}", PC)
     sheets = {part: client.get(f"{API}?order_id={oid}&part={part}").get_json()["data"] for part in ("cut", "assemble")}
     out = _open(tmp_path, html, {"oid": oid, "sheets": sheets, "js": [str(PROD_JS / "foms-production-sheet-parts.js"), str(PC_SHEET)]})
     assert [(r["text"], r["rare"]) for r in out["cut"]] == [

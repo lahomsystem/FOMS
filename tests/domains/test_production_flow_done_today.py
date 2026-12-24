@@ -16,15 +16,16 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, to_utc_naive
 from foms.services.production.part_board_ctx import fetch_part_marks
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production_home_read_model import build_production_home
 from models import Order, ProductionPartMark, User
 from tests.domains.test_production_flow_read import Seed, _ctx, _done, _order, _q, _take, cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 
-HOME = "/erp/production/home"
 MINE = HOME + "?tab=mine"
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만 하는 공정 — 누를 수 없다(2026-12-10)
+PARTS = WORK_PART_KEYS  # 엣지는 보기만 하는 공정 — 누를 수 없다(2026-12-10)
 
 
 @pytest.fixture

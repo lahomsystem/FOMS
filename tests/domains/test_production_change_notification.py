@@ -22,6 +22,8 @@ from foms.services.notifications.production_change import (
     finalize_production_change_alert,
 )
 from models import Notification, NotificationUserState, Order
+from tests.support import production_words_home as home_words
+from tests.support.production_open_home import HOME
 from tests.support.users import make_user as _make_user
 from tests.support.session_login import login_user as _login
 
@@ -92,7 +94,7 @@ def test_push_type_is_registered():
     )
     # 딥링크는 주문 상세가 아니라 생산 첫 화면 '바뀐 것' 탭이어야 한다(이 알림의 작업 화면, 2026-11-21 §9-6).
     # 생산팀이 열면 생산 첫 화면 '바뀐 것' 탭의 그 주문(설계서 2026-12-17 §4-2).
-    assert open_target(notif, None, SimpleNamespace(team="PRODUCTION", role="STAFF", partner_org_id=None), phone=True).url.startswith("/erp/production/home?tab=changes")
+    assert open_target(notif, None, SimpleNamespace(team="PRODUCTION", role="STAFF", partner_org_id=None), phone=True).url.startswith(f"{HOME}?tab=changes")
 
 
 # --- 게이트 ----------------------------------------------------------------
@@ -256,7 +258,7 @@ def test_cancelled_kind_alert(app):
         actor_user_id=None, actor_name="admin",
     )
     assert created is True
-    assert all("주문 취소" in n.title for n in notifs)
+    assert all(home_words.ORDER_CANCELLED in n.title for n in notifs)
 
 
 def test_finalize_is_safe(app):

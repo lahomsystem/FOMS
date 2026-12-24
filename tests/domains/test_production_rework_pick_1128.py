@@ -23,6 +23,7 @@ from sqlalchemy import event
 
 from db import db_session, engine
 from foms.services.orders.drawing_factory import factory_done_entry
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS, WORK_PART_KEYS
 from foms.services.production.part_progress import cards_used, parts_in_use, parts_progress
 from foms.services.production.part_steps_sync import plan_part_step_changes
 from foms.services.production.rework_sheets import (
@@ -48,9 +49,10 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.production_roles import label
 
-PARTS = ("cut", "edge", "assemble", "inspect")  # 준비물은 옛 엣지 기록까지 네 파트로 심는다(엣지는 판정에 안 든다 — 2026-12-10)
-WORK = ("cut", "assemble", "inspect")  # 다시 만들 때 미정이 되고 완료 판정에 드는 일하는 파트
+PARTS = PRODUCTION_PART_KEYS  # 준비물은 옛 엣지 기록까지 네 파트로 심는다(엣지는 판정에 안 든다 — 2026-12-10)
+WORK = WORK_PART_KEYS  # 다시 만들 때 미정이 되고 완료 판정에 드는 일하는 파트
 ALL_LEFT = "미완료가 있어요 — 재단 {n}장 · 조립 {n}장 · 검수 {n}장"
 
 
@@ -433,7 +435,7 @@ def test_옛_수정_제작_기록은_지금_판정_그대로다() -> None:
 
 
 def test_끝난_뒤_알림_글은_낱말_받침에_맞는다() -> None:
-    assert ReworkPick(steps=("cut",)).message() == "수정 제작을 시작했어요. 재단을 다시 해요."
-    assert ReworkPick(steps=("cut", "edge")).message() == "수정 제작을 시작했어요. 재단 · 엣지를 다시 해요."
-    assert ReworkPick(steps=PARTS).message() == "수정 제작을 시작했어요. 재단 · 엣지 · 조립 · 검수를 다시 해요."
+    assert ReworkPick(steps=("cut",)).message() == f"수정 제작을 시작했어요. {label('cut')}을 다시 해요."
+    assert ReworkPick(steps=("cut", "edge")).message() == f"수정 제작을 시작했어요. {label('cut')} · {label('edge')}를 다시 해요."
+    assert ReworkPick(steps=PARTS).message() == f"수정 제작을 시작했어요. {' · '.join(label(p) for p in PARTS)}를 다시 해요."
     assert ReworkPick(entries=({"key": "k"},), numbers=(1,), factories=(1,)).message() == "수정 제작을 시작했어요. 도면 1장을 다시 만들어요."

@@ -24,9 +24,9 @@ from foms.services.datetime_kst import get_today_kst
 from models import User
 from tests.support.query_count import count_queries as _count
 from tests.support.order_test_helpers import make_rail_order as _order
+from tests.support.production_open_home import HOME
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 TAGS = '<small class="fph-sd__ld">{}</small>'
 NB = "&nbsp;"  # 낱말과 숫자 사이 안 꺾이는 빈칸 — 좁은 칸에서 '시공' / '1' 로 갈리지 않게(PC 14px 실측)

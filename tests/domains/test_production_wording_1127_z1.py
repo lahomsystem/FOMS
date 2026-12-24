@@ -11,6 +11,7 @@ from pathlib import Path
 
 from foms.services.production import pc_sheet
 from foms.services.production.part_progress import NO_DRAWINGS_MESSAGE
+from tests.support import production_words_work as work_words
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
@@ -27,7 +28,7 @@ def test_확인_창_띄어쓰기_두_군데만() -> None:
     assert 'var text = "완료를 취소하고 제작 중으로 되돌릴까요?";' in js
     assert "제작대기로 되돌릴까요" not in js and "제작중으로 되돌릴까요" not in js
     # 그 밖의 글은 그대로 — 단추 · 사유 칸 이름
-    assert 'actionLabel: "제작 시작 취소",' in js and 'detailLabel: "제작 취소 사유 (선택)",' in js
+    assert f'actionLabel: "{work_words.START_ORDER} 취소",' in js and 'detailLabel: "제작 취소 사유 (선택)",' in js
     assert 'ask(btn, { title: text, yes: "완료 취소", plain: text }' in js
 
 

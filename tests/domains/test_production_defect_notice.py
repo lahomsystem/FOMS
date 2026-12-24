@@ -33,7 +33,9 @@ from foms.services.sales_commission.links import REL_CREATOR, REL_ORDERER, clear
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Notification, NotificationUserState, Order, OrderFreelancerLink, PartnerOrg, User
 from tests.support.production_floor_alarm_seed import count_queries
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.support.production_roles import LOOK, label
 
 NOTIFY = defect_board.NOTIFY_ENV
 TYPE = "PRODUCTION_DEFECT_ALERT"
@@ -319,12 +321,12 @@ def test_bell_text_falls_back_without_customer_or_reporter():
 
 def test_push_is_p1_high_without_reason_and_opens_the_defects_tab(app):
     note = Notification(id=91, order_id=5801, notification_type=TYPE, title="[생산] 불량 — 정하늘",
-                        message="주문 #5801 — 파손 · 엣지 박엣지가 알렸어요", is_urgent=False)
+                        message=f"주문 #5801 — 파손 · {label(LOOK)} 박엣지가 알렸어요", is_urgent=False)
     payload = push_sender._build_payload(note, "정하늘")
     assert (payload["title"], payload["body"]) == ("생산 불량", "정하늘 #5801 · 불량을 알렸습니다. 눌러서 확인해 주세요")
     assert "파손" not in payload["title"] + payload["body"] and "박엣지" not in payload["body"]
     assert payload["data"]["deep_link"] == "/erp/notifications/91/open"  # 열면 불량 탭으로 간다
-    assert PRODUCTION_DEFECTS_HREF == "/erp/production/home?tab=defects"
+    assert PRODUCTION_DEFECTS_HREF == f"{HOME}?tab=defects"
     assert PRODUCTION_DEFECTS_HREF.endswith(f"tab={defect_board.DEFECTS_TAB}")
     assert push_sender._should_push(note) is True and push_sender._urgency(note) == "high"
     assert TYPE in push_sender._DEFAULT_P1_TYPES and TYPE in push_sender._HIGH_URGENCY_TYPES

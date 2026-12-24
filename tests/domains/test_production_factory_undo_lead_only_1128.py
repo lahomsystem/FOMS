@@ -20,12 +20,14 @@ import pytest
 
 from db import db_session
 from foms.services.production.part_access import factory_uncomplete_lead_only_message
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH
 from models import Order, OrderEvent
 from tests.support.production_factory_seed import PC, TABLET, factory_user, mixed_order, put_mark, set_cookies, set_factory_done
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "915"}
 F2 = '<em class="foms-fac foms-fac--2">2공장</em>'
 UNDO_BTN = 'data-foms-sheet-factory="2" data-done="0"'
@@ -69,7 +71,7 @@ def _sheet(client, oid: int, device: dict, *, edit: bool = False) -> str:
     client.delete_cookie(EDIT_COOKIE, domain="localhost", path=EDIT_COOKIE_PATH)
     if edit:
         client.set_cookie(EDIT_COOKIE, str(int(time.time())), domain="localhost", path=EDIT_COOKIE_PATH)
-    res = client.get(f"/erp/production/sheet/{oid}")
+    res = client.get(f"{SHEET}/{oid}")
     assert res.status_code == 200
     return res.get_data(as_text=True)
 

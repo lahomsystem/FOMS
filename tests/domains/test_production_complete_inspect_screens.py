@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.steps import production_steps_missing
 from tests.domains.test_production_complete_requires_inspect import (
     _all_off,
@@ -16,6 +17,7 @@ from tests.domains.test_production_complete_requires_inspect import (
     _read,
     _user,
 )
+from tests.support.production_roles import LAST_WORK, label
 from tests.support.production_steps_seed import inspected_steps
 from tests.support.production_steps_read import steps_read
 
@@ -54,7 +56,7 @@ def test_시트_두_곳은_뷰_모델의_같은_판정으로_그린다() -> None
     page = _read("templates/production/sheet.html")
     assert "{% set _inspected = order.complete_ready %}" in page
     assert "steps_done >= (order.steps | length)" not in page  # 템플릿이 스스로 세지 않는다
-    assert "검수까지 끝나면 눌러요" in page
+    assert f"{label(LAST_WORK)}까지 끝나면 눌러요" in page
 
 
 def test_공정_API_는_같은_함수의_답을_싣는다(client) -> None:
@@ -79,7 +81,7 @@ def test_모두_켰다가_모두_끄면_규칙_밖으로_돌아간다(client) ->
         return resp.get_json()["data"]["complete_ready"]
 
     assert steps_read(client, oid)["complete_ready"] is True
-    keys = ("cut", "assemble", "inspect")
+    keys = WORK_PART_KEYS
     assert [_toggle(k, True) for k in keys] == [False, False, True]
     assert [_toggle(k, False) for k in keys] == [False, False, True]
     assert client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True}).status_code == 403  # 엣지 칸은 못 켠다

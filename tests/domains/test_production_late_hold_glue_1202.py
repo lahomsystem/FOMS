@@ -21,18 +21,21 @@ import re
 import pytest
 
 from db import db_session
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import ProductionRun
 from tests.domains.test_production_late_step_glue_1202 import _no_grade, _running
 from tests.domains.test_production_polish_days_1201 import _iso, _late, _login, _md, _order, _pane, _partner, _row
+from tests.support.production_open_home import HOME
+from tests.support.production_roles import label
 
 HOLD = {"active": True, "reason": "자재", "by_name": "반장가짜"}
 
 
 @pytest.mark.parametrize("done, tail", [
-    ((), "늦음 — 내일 시공, 아직 재단에서&nbsp;보류"),  # 옛: "… 아직 재단에서 보류"
-    (("cut",), "늦음 — 내일 시공, 아직 조립에서&nbsp;보류"),  # 엣지는 보기만이라 재단 다음은 곧바로 조립(2026-12-10)
-    (("cut", "edge"), "빠듯 — 내일 시공, 아직 조립에서&nbsp;보류"),
-    (("cut", "edge", "assemble"), "빠듯 — 내일 시공, 아직 검수에서&nbsp;보류"),
+    ((), f"늦음 — 내일 시공, 아직 {label('cut')}에서&nbsp;보류"),  # 옛: "… 아직 재단에서 보류"
+    (("cut",), f"늦음 — 내일 시공, 아직 {label('assemble')}에서&nbsp;보류"),  # 엣지는 보기만이라 재단 다음은 곧바로 조립(2026-12-10)
+    (("cut", "edge"), f"빠듯 — 내일 시공, 아직 {label('assemble')}에서&nbsp;보류"),
+    (PRODUCTION_PART_KEYS[:-1], f"빠듯 — 내일 시공, 아직 {label('inspect')}에서&nbsp;보류"),
 ])
 def test_hold_last_word_is_glued_to_the_step(client, done, tail):
     _login(client, lead=True)
@@ -62,10 +65,10 @@ def test_hold_glue_in_wish_loading_and_past_forms(client):
     past = _with_run(_order("지난보류가짜", _iso(-3), production={"hold": HOLD}))
     past_start = _order("지난시작전가짜", _iso(-3), production={"hold": HOLD})
     tomorrow = _pane(client, _iso(1))
-    assert _late(_row(tomorrow, wish)) == f"늦음 — 희망 내일 {_md(1)}, 아직 재단에서&nbsp;보류"
-    assert _late(_row(tomorrow, load)) == "늦음 — 내일 상차, 아직 재단에서&nbsp;보류"
+    assert _late(_row(tomorrow, wish)) == f"늦음 — 희망 내일 {_md(1)}, 아직 {label('cut')}에서&nbsp;보류"
+    assert _late(_row(tomorrow, load)) == f"늦음 — 내일 상차, 아직 {label('cut')}에서&nbsp;보류"
     recent = _pane(client, "recent")
-    assert _late(_row(recent, past)) == "늦음 — 시공 3일 지남, 아직 재단에서&nbsp;보류"
+    assert _late(_row(recent, past)) == f"늦음 — 시공 3일 지남, 아직 {label('cut')}에서&nbsp;보류"
     assert _late(_row(recent, past_start)) == "늦음 — 시공 3일 지남, 아직 시작&nbsp;전&nbsp;보류"  # 답 251
 
 
@@ -76,10 +79,10 @@ def test_controls_stage_and_single_char_and_pc_unchanged(client):
     wait = _order("대기가짜", _iso(1))
     held = _running("보류가짜", hold=HOLD)
     pane = _pane(client, _iso(1))
-    assert _late(_row(pane, step)) == "늦음 — 내일 시공, 아직 재단&nbsp;단계"
+    assert _late(_row(pane, step)) == f"늦음 — 내일 시공, 아직 {label('cut')}&nbsp;단계"
     assert _late(_row(pane, wait)) == "늦음 — 내일 시공, 아직 시작&nbsp;전"
     client.set_cookie("foms_ptr", "fine")
-    pc = client.get(f"/erp/production/home?day={_iso(1)}&view=day").get_data(as_text=True)
+    pc = client.get(f"{HOME}?day={_iso(1)}&view=day").get_data(as_text=True)
     row = pc.split(f'data-foms-home-dayrow="{held}"', 1)[1].split('data-foms-home-dayrow="', 1)[0]
-    assert re.search(r"늦음 — 내일 시공, 아직 재단에서 보류</small>", row)
+    assert re.search(rf"늦음 — 내일 시공, 아직 {label('cut')}에서 보류</small>", row)
     assert "&nbsp;보류" not in pc

@@ -24,8 +24,11 @@ from foms.services.production.part_mark_gates import HOLD_MESSAGE
 from models import Order
 from tests.domains.test_drawing_request_js import BOARD_CHECK, _node as _rq_node
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _act, _card, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
+from tests.support import production_words_complete as complete_words
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user, mark, patch_sd, row
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 RECEIVERS = "/api/production/part-marks/receivers"
@@ -68,8 +71,8 @@ def test_undo_row_puts_name_on_its_own_line_server_and_js(client, cohort, tmp_pa
     assert mark(client, order, 0, "cut", "done", "need").status_code == 200
     html = _page(client, kim, PART_NONE)
     card = _card(html, order.keys[0])
-    assert '<span>재단 완료<span class="pp-who"><span class="pp-sep"> · </span>김재단</span></span>' in card
-    assert '>재단 완료 · 김재단</span>' in card  # 완료 칸 글(넓은 칸 · 다른 칸 보기)은 지금 글 그대로
+    assert f'<span>{work_words.done("cut")}<span class="pp-who"><span class="pp-sep"> · </span>김재단</span></span>' in card
+    assert f'>{work_words.done("cut")} · 김재단</span>' in card  # 완료 칸 글(넓은 칸 · 다른 칸 보기)은 지금 글 그대로
     page = tmp_path / "kim.html"
     page.write_text(html, encoding="utf-8")
     res = _node(page, {"steps": [{"do": "parity"}]})
@@ -85,7 +88,7 @@ def test_day_row_keeps_work_in_progress_words_together(client, cohort):  # noqa:
     login(client, lead)
     assert mark(client, order, 0, "cut", "take", "none").status_code == 200
     html = _page(client, lead, HOME_NONE)
-    assert '<span class="fph-dr__ing">재단 작업&nbsp;중</span>' in html
+    assert f'<span class="fph-dr__ing">{label("cut")} 작업&nbsp;중</span>' in html
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     assert ".fph-dr__ing { word-break: keep-all; }" in css
 
@@ -163,7 +166,8 @@ def test_sheet_buttons_leave_one_line_after_reload():
                           text=True, encoding="utf-8", timeout=60, cwd=str(ROOT))
     assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
-    assert [o["text"] for o in out] == ["제작 시작했어요", "제작 완료했어요", "제작 완료 취소했어요", "제작 시작 취소했어요",
+    assert [o["text"] for o in out] == [f"{work_words.START_ORDER}했어요", f"{complete_words.COMPLETE}했어요",
+                                        f"{complete_words.COMPLETE} 취소했어요", f"{work_words.START_ORDER} 취소했어요",
                                         "보류했어요", "보류 해제했어요", "수정 제작을 시작했어요. 도면 1장을 다시 만들어요."]
     assert all(o["cls"] == "is-ok" and o["ms"] == [6000] and o["later"] == "" and o["left"] == 0 for o in out)  # 6초 뒤 지움 · 한 번만
     sheets = (ROOT / "static/js/foms/tablet-domain-sheets.js").read_text(encoding="utf-8")
@@ -202,4 +206,4 @@ def test_replaced_label_says_old_drawing(app):
     _mark(order, "ob/old2.png", "cut", "DONE", picked=me, done=me, sheet_id="S-D")
     pane = _today(_board(me))
     assert _pane_card(pane, "ob/new.png")["replaced"]["label"] == "옛 도면은 기본(박재단)"
-    assert _pane_card(pane, "ob/new2.png")["replaced"]["label"] == "옛 도면으로 재단 완료(박재단)"
+    assert _pane_card(pane, "ob/new2.png")["replaced"]["label"] == f"옛 도면으로 {work_words.done('cut')}(박재단)"

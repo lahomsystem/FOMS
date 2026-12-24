@@ -32,7 +32,9 @@ from tests.domains.test_production_flow_read import (  # noqa: F401 — cohort =
     cohort,
 )
 from tests.support.production_factory_seed import TABLET, factory_user
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_roles import label
 
 KEY = "@order"
 
@@ -61,13 +63,13 @@ def test_date_row_cell_names_the_order_card_worker_and_finisher(client, cohort):
     bare = _order("정하늘", 0)
     _press(client, kim, bare.id, "cut", "take", "none")
     cut = _row_of(_ctx(client, lead), bare.id)["part_holders"][0]
-    assert (cut["kind"], cut["name"], cut["label"]) == ("held", "김재단", "재단 0/1")  # "미정" 이 아니다(조사 3 · 10)
-    assert cut["aria"].startswith("재단 0/1 · 1장 미완료")
+    assert (cut["kind"], cut["name"], cut["label"]) == ("held", "김재단", f"{label('cut')} 0/1")  # "미정" 이 아니다(조사 3 · 10)
+    assert cut["aria"].startswith(f"{label('cut')} 0/1 · 1장 미완료")
     _press(client, kim, bare.id, "cut", "done", "need")
     cut = _row_of(_ctx(client, lead), bare.id)["part_holders"][0]
-    assert (cut["kind"], cut["name"], cut["label"]) == ("done", "김재단", "재단")
+    assert (cut["kind"], cut["name"], cut["label"]) == ("done", "김재단", label("cut"))
     other = _row_of(_ctx(client, lead), bare.id)["part_holders"][1]
-    assert (other["kind"], other["label"]) == ("none", "조립")  # 주문 카드를 안 쓴 파트는 지금 그대로
+    assert (other["kind"], other["label"]) == ("none", label("assemble"))  # 주문 카드를 안 쓴 파트는 지금 그대로
 
 
 def test_morning_chip_counts_an_overnight_order_card(client, cohort):
@@ -174,7 +176,7 @@ def test_pc_part_sheet_window_and_work_sheet_do_not_say_drawing_one_of_one(clien
     login(client, lead)
     data = client.get(f"/api/production/part-sheet?order_id={oid}&part=cut").get_json()["data"]
     assert data["total"] == 0 and data["rows"] == [] and data["notice"] is None
-    page = client.get(f"/erp/production/sheet/{oid}")
+    page = client.get(f"{SHEET}/{oid}")
     assert page.status_code == 200 and "도면 1/1" not in page.get_data(as_text=True)
     from foms.services.production_sheet_view import build_production_sheet_view  # noqa: PLC0415
     from models import User  # noqa: PLC0415

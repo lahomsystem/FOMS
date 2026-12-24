@@ -18,12 +18,13 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from foms.services.production.part_constants import WORK_PART_KEYS
 from models import Order, OrderEvent
 from tests.support.production_factory_seed import factory_user, put_mark
 from tests.support.production_part_claim_seed import fresh, login, make_order
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용 — 완료 판정에 안 든다
+PARTS = WORK_PART_KEYS  # 엣지는 보기 전용 — 완료 판정에 안 든다
 D16, D17 = "2026-12-16", "2026-12-17"
 U1, U2, U3 = (f"00000000-0000-4000-8000-{n:012d}" for n in range(1, 4))
 

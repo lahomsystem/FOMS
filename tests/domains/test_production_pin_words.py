@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import datetime
 import inspect
+import re
 from functools import partial
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.production import change_tag, floor_alarm_text, mark_crew, part_access, part_mark_gates
 from foms.services.production.date_panes import DATE_DONE_STAGE
 from foms.services.production.home_day import _day_count
+from foms.services.production.home_step_panel import STEP_PANEL_RUN_START
 from foms.services.production.part_constants import basic_word
 from foms.services.production.part_holders import HOLDER_NONE
 from foms.services.production.pc_sheet import START_NOTE
@@ -82,6 +84,7 @@ APP = {
     "work.HOLD": ("보류한 주문의 단계 글", lambda: work.HOLD, lambda: _stage("PRODUCTION", held=True)),
     "work.HOLD_NOTE": ("누름 거절 글", lambda: work.HOLD_NOTE, lambda: part_mark_gates.HOLD_MESSAGE),
     "work.LEAD_ONLY": ("권한 거절 글", lambda: work.LEAD_ONLY, lambda: part_access.LEAD_ONLY_STEPS_MESSAGE),
+    "work.START_ORDER": ("첫 화면 공정 칸의 앞 공정 줄", lambda: work.START_ORDER, lambda: STEP_PANEL_RUN_START),
     "work.FIRST_SHEET_STARTS": ("PC 창 머리 글", lambda: work.FIRST_SHEET_STARTS, lambda: START_NOTE),
     "work.BASIC": ("기본 낱말", lambda: work.BASIC, lambda: basic_word(FIRST_WORK)),
     "work.NO_ASSEMBLY": ("조립의 기본 낱말", lambda: work.NO_ASSEMBLY, lambda: basic_word(ASSEMBLE)),
@@ -284,3 +287,10 @@ def test_그린_화면에_장부의_글이_있다(client, cohort) -> None:  # no
     wrong = [f"{name}: '{where}' 화면에서 {piece()!r} 을 못 찾았습니다" for name, (where, piece) in SCREEN.items()
              if piece() not in screens[where]]
     assert not wrong, "장부의 글이 화면에 없습니다.\n" + "\n".join(wrong) + HELP
+
+
+def test_시작_전_주문_시트의_단추도_같은_시작_글이다(client, cohort) -> None:  # noqa: F811
+    """``START_ORDER`` 는 두 곳에 나온다. 위 표는 첫 화면의 공정 칸만 보므로 작업 시트의 시작 단추는 여기서 맞춘다."""
+    sheet = open_sheet(client, lead(), plain_order(started=False))
+    buttons = re.findall(r'data-tablet-sheet-action="production-start"[^>]*>([^<]*)</button>', sheet)
+    assert buttons == [work.START_ORDER]

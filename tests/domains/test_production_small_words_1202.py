@@ -28,8 +28,10 @@ from foms.services.production.part_progress import STEP_PER_SHEET_MESSAGE
 from models import Notification
 from tests.domains.test_drawing_revision_edit import _edit, _login, _order, _request, _user, quiet  # noqa: F401  quiet = 준비물
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _press, cohort  # noqa: F401  cohort = 준비물
+from tests.support import production_words_work as work_words
 from tests.support.production_home_render import home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물 — cohort 는 위에서 들인 것을 쓴다)
 from tests.support.production_part_claim_seed import make_order, make_user
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,8 +43,8 @@ def test_others_start_cancel_title_uses_the_button_words(client, cohort, tmp_pat
     page = tmp_path / "lead.html"
     page.write_text(_page(client, lead, CUT_ADMIN), encoding="utf-8")
     plan = _node(page, {"steps": [{"do": "plan", "key": order.keys[0], "act": "release"}]})["out"][0]["plan"]
-    assert plan["title"] == "이시영 재단 시작을 취소할까요?"  # 옛: "이시영 작업 시작을 취소할까요?"
-    assert (plan["run"], plan["line"]) == ("재단 시작 취소", "담당 이시영 → 미정")  # 단추 글과 같은 말 · 줄은 그대로
+    assert plan["title"] == f"이시영 {label('cut')} 시작을 취소할까요?"  # 옛: "이시영 작업 시작을 취소할까요?"
+    assert (plan["run"], plan["line"]) == (work_words.start_cancel("cut"), "담당 이시영 → 미정")  # 단추 글과 같은 말 · 줄은 그대로
 
 
 def test_order_record_titles_say_jejak():

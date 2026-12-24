@@ -30,6 +30,7 @@ from foms.services.orders.admin_override import ADMIN_OVERRIDE_EVENT, GATE_CODES
 from foms.services.production import complete_move as complete_move_mod
 from foms.services.production import part_progress as progress_mod
 from foms.services.production import steps as steps_mod
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS, WORK_PART_KEYS
 from foms.services.production.steps import (
     STEPS_INCOMPLETE_CODE,
     STEPS_INCOMPLETE_MESSAGE,
@@ -177,7 +178,7 @@ def test_판정은_첫_화면_검수_완료와_같다() -> None:
     """공정 칸을 쓴 주문에서 서버 판정 == 첫 화면 큰 글자 '검수 완료'(옛 '검수 끝' — K4, 제작 중 · run 있음) — 두 화면이 같은 말.
 
     한 칸도 안 켠 주문은 규칙 밖이라 판정은 참이지만 첫 화면은 '검수 완료' 가 아니다(공정을 안 쓴 주문을 검수 완료라 하지 않는다)."""
-    cases = [{"production": {"steps": inspected_steps(upto=k)}} for k in ("cut", "edge", "assemble", "inspect")]
+    cases = [{"production": {"steps": inspected_steps(upto=k)}} for k in PRODUCTION_PART_KEYS]
     cases += [{"production": {"steps": [{"key": "inspect", "done": True}]}}]
     for sd in cases:
         big, _small, _view = production_home_stage("PRODUCTION", True, production_home_steps(sd, mark_now=True), False)
@@ -341,7 +342,7 @@ def _finish_part(client, oid: int, key: str, part: str) -> None:
 def test_파트_카드로_네_칸이_켜지면_완료된다(client) -> None:
     oid, key = _part_order()
     assert production_complete_ready(_fresh(oid).structured_data) is True  # 카드 전 = 한 칸도 안 켬(규칙 밖)
-    for part in ("cut", "assemble", "inspect"):  # 엣지는 보기만이라 카드를 못 누른다(403) — 판정에도 안 든다
+    for part in WORK_PART_KEYS:  # 엣지는 보기만이라 카드를 못 누른다(403) — 판정에도 안 든다
         _finish_part(client, oid, key, part)
         if part != "inspect":  # 첫 카드가 칸을 켜는 순간부터 공정을 쓴 주문 — 4칸 전엔 막힌다
             assert production_complete_ready(_fresh(oid).structured_data) is False, part

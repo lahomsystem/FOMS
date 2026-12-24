@@ -21,11 +21,12 @@ import pytest
 from db import db_session
 from foms.services.production import complete_order as complete_order_mod
 from foms.services.production.part_access import LEAD_ONLY_STEPS_CODE, RELEASE_LEAD_ONLY_MESSAGE
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import Order, OrderEvent, ProductionRun, SecurityLog
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark
 from tests.support.production_part_claim_seed import login
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 DONE_REPLY = {"success": True, "message": "제작이 완료됐어요. (시공 대기로 바뀜)", "new_status": "CONSTRUCTION"}
 
 

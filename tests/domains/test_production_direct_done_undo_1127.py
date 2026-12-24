@@ -23,6 +23,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.production import mark_crew as mc
 from foms.services.production.part_card_crew import crew_view
+from foms.services.production.part_constants import WORK_PART_KEYS
 from tests.domains.test_production_lead_direct_done_1127 import (
     CUT_LEAD_NONE,
     ASM_ADMIN,
@@ -35,6 +36,7 @@ from tests.domains.test_production_lead_direct_done_1127 import (
 )
 from tests.domains.test_production_multi_holder_api import _audits, _names
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _act, _card, _crew, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_part_claim_seed import (
     BULK,
     code,
@@ -49,6 +51,7 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -204,7 +207,7 @@ def test_part_account_own_undo_keeps_working(client):
 def test_gates_stay_inspect_done_blocks_hold_allows_and_card_started_run_rolls_back(client):
     login(client, _lead())
     order = make_order(1)
-    for part in ("cut", "assemble", "inspect"):  # 엣지는 보기만 — 검수 앞 조건은 재단 · 조립
+    for part in WORK_PART_KEYS:  # 엣지는 보기만 — 검수 앞 조건은 재단 · 조립
         assert _check(client, order, 0, part).status_code == 200
     res = _undo(client, order, 0)
     assert (res.status_code, code(res)) == (409, "INSPECT_DONE_FIRST")  # 검수 완료 뒤 앞 공정 취소 금지 그대로
@@ -306,13 +309,13 @@ def test_js_assemble_window_line_and_proxy_control(client, cohort, tmp_path):
     asm = tmp_path / "assemble.html"
     asm.write_text(_page(client, admin, ASM_ADMIN), encoding="utf-8")
     out = _node(asm, {"steps": [{"do": "click", "key": order.keys[0], "act": "undo"}]})["out"]
-    assert (out[0]["modal"]["title"], out[0]["modal"]["line"]) == ("조립 완료를 취소할까요?", "조립 완료 → 미정")
+    assert (out[0]["modal"]["title"], out[0]["modal"]["line"]) == (f"{label('assemble')} 완료를 취소할까요?", f"{work_words.done('assemble')} → 미정")
     cut = tmp_path / "cut.html"
     cut.write_text(_page(client, admin, CUT_ADMIN), encoding="utf-8")
     out = _node(cut, {"steps": [{"do": "click", "key": order.keys[1], "act": "undo"}, {"do": "close"},
                                 {"do": "click", "key": order.keys[0], "act": "undo"}]})["out"]
-    assert out[0]["modal"]["line"] == "재단 완료 → 이시영 작업 중"  # 대신 완료한 도면 = 지금 창 그대로
-    assert out[2]["modal"]["line"] == "재단 완료 → 미정"
+    assert out[0]["modal"]["line"] == f"{work_words.done('cut')} → 이시영 작업 중"  # 대신 완료한 도면 = 지금 창 그대로
+    assert out[2]["modal"]["line"] == f"{work_words.done('cut')} → 미정"
 
 
 def test_js_409_and_synced_mark_redraw_unseen(client, cohort, tmp_path):

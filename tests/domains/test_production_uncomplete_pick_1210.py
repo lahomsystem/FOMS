@@ -15,12 +15,13 @@ import pytest
 from db import db_session
 from foms.api.production.part_history import UNCOMPLETE_WORD, history_word
 from foms.services.orders.drawing_factory import factory_done_entry
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_progress import parts_progress
 from models import ProductionPartMark
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark
 from tests.support.production_part_claim_seed import events, fresh, login, make_order, step
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 
 
 @pytest.fixture

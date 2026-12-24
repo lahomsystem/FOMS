@@ -24,9 +24,10 @@ from tests.support.production_factory_seed import PC, factory_user
 from tests.support.production_part_claim_seed import make_order, make_user
 from tests.support.production_page_get import get_page as _page
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 JS = hashed_asset_ref("js/production/foms-production-defect-report.js")
 CSS = hashed_asset_ref("css/contexts/production/defect-report.css")
@@ -68,7 +69,7 @@ def _node():
 def test_switch_off_keeps_chip_flow_everywhere(client, cohort):
     lead = factory_user("박반장", factory=1, lead=True)
     order = make_order(1)
-    sheet = f"/erp/production/sheet/{order.id}"
+    sheet = f"{SHEET}/{order.id}"
     pages = [_page(client, lead, sheet), _page(client, lead, sheet, PHONE), _page(client, make_user("정관리", role="ADMIN"), sheet, _edit(PC))]
     sp.login(client)
     sp.seed_cut_queue()
@@ -86,7 +87,7 @@ def test_switch_off_keeps_chip_flow_everywhere(client, cohort):
 def test_switch_on_sheet_opens_dialog_instead_of_chips(client, cohort, extra_on):
     lead = factory_user("박반장", factory=1, lead=True)
     order = make_order(1)
-    html = _page(client, lead, f"/erp/production/sheet/{order.id}")
+    html = _page(client, lead, f"{SHEET}/{order.id}")
     assert OPEN_SHEET in html
     assert "data-foms-sheet-defect-toggle" not in html and "data-foms-sheet-defect-reasons" not in html
     assert html.count("data-foms-defect-report hidden") == 1 and html.count(JS) == 1 and html.count(CSS) == 1
@@ -106,7 +107,7 @@ def test_switch_on_phone_pc_edit_and_not_without_write_buttons(client, cohort, e
     lead = factory_user("박반장", factory=1, lead=True)
     admin = make_user("정관리", role="ADMIN")
     order = make_order(1)
-    sheet = f"/erp/production/sheet/{order.id}"
+    sheet = f"{SHEET}/{order.id}"
     for html in (_page(client, lead, sheet, PHONE), _page(client, admin, sheet, _edit(PC))):
         assert "data-foms-defect-open" in html and html.count("data-foms-defect-report hidden") == 1 and html.count(JS) == 1
     client.delete_cookie("foms_prod_edit", domain="localhost")
@@ -134,7 +135,7 @@ def test_dialog_flow_node(client, cohort, extra_on, tmp_path):
     lead = factory_user("박반장", factory=1, lead=True)
     order = make_order(1)
     page = tmp_path / "sheet.html"
-    page.write_text(_page(client, lead, f"/erp/production/sheet/{order.id}"), encoding="utf-8")
+    page.write_text(_page(client, lead, f"{SHEET}/{order.id}"), encoding="utf-8")
     proc = subprocess.run([node, str(ROOT / "tests/support/production_defect_report_node_checks.js"), str(page),
                            json.dumps({"order_id": order.id, "name": "가짜고객"}, ensure_ascii=False)],
                           capture_output=True, text=True, encoding="utf-8", timeout=60)

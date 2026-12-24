@@ -24,6 +24,8 @@ from db import db_session
 from models import PartnerOrg
 from tests.support.freelancer_production_home_seed import client_for, designate, named_user
 from tests.support.production_access_support import login, make_order, make_user
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 
 ROOT = Path(__file__).resolve().parents[2]
 OLD_BOARD = "/erp/production/dashboard"
@@ -137,7 +139,7 @@ def test_시공팀은_새_첫_화면과_작업_시트를_지금처럼_연다(app
     order_id = make_order("가짜옛길고객다").id
     client = app.test_client()
     login(client, _plain(make_user("old1127_cons_view", "STAFF", "CONSTRUCTION")))
-    for path in ("/erp/production/home", f"/erp/production/sheet/{order_id}"):
+    for path in (HOME, f"{SHEET}/{order_id}"):
         resp = client.get(path)
         assert resp.status_code == 200, (path, resp.status_code, resp.headers.get("Location"))
 

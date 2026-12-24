@@ -26,6 +26,7 @@ from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.node_check_runners import run_node_check
+from tests.support.production_open_home import HOME
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
@@ -104,7 +105,7 @@ def test_창이_없는_읽기_전용은_크게만(client, cohort) -> None:
     seed = mixed_order(2, f2=())
     login(client, make_user("남생산", team="PRODUCTION"))
     set_cookies(client, TABLET)
-    html = client.get("/erp/production/home?tab=parts&day=none").get_data(as_text=True)  # 읽기 전용은 '도면 카드' 화면에서 판을 본다
+    html = client.get(f"{HOME}?tab=parts&day=none").get_data(as_text=True)  # 읽기 전용은 '도면 카드' 화면에서 판을 본다
     assert _cards(html, seed.id) and 'id="foms-part-request-modal"' not in html
     bottom = BOTTOM.search(html)
     assert bottom and not bottom.group(1)  # [크게]는 누구나, [도면 수정 요청]은 창이 있는 사람만

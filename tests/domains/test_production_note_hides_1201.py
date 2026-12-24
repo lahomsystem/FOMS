@@ -19,6 +19,7 @@ from pathlib import Path
 from tests.domains.test_production_flow_read import _order, _take, cohort  # noqa: F401
 from tests.domains.test_production_flow_screen import HOME, _body, _node, _page, _people, _post
 from tests.support.production_part_claim_seed import HOME_MINE
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTS_CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -40,7 +41,7 @@ def test_note_of_a_card_taken_off_the_board_hides_after_six_seconds(client, coho
         {"do": "click", "key": order.keys[0], "act": "take"}, {"do": "run"}, {"do": "later"}]})
     ran, later = res["out"][1], res["out"][2]
     assert ran["screen"]["cards"] == [order.keys[1]]  # 담은 카드는 판에서 빠졌다(내 공정으로)
-    assert ran["screen"]["status"] == later["screen"]["status"] == "재단 시작했어요 · 내 공정에 담았어요"  # 글은 그대로
+    assert ran["screen"]["status"] == later["screen"]["status"] == f"{label('cut')} 시작했어요 · 내 공정에 담았어요"  # 글은 그대로
     assert not _cls(ran) & {"is-near", "is-below", "is-out"}  # 6초 전: 화면 아래 가운데에 보인다(자리 그대로)
     assert "is-out" in _cls(later) and "is-near" not in _cls(later)  # 6초 뒤: 숨는다(옛: 그대로 남아 다음 카드 단추를 가렸다)
 
@@ -58,7 +59,7 @@ def test_note_that_moves_down_when_the_screen_reloads_still_hides(client, cohort
                                  "steps": [{"do": "click", "key": order.keys[0], "act": "done"}, {"do": "run"}, {"do": "later"}]})
     ran, later = res["out"][1], res["out"][2]
     assert ran["screen"]["done"] == [order.keys[0]] and res["left"] == []  # 화면을 다시 받아 그 카드는 '오늘 끝낸 것'으로 갔다
-    assert ran["screen"]["status"] == later["screen"]["status"] == "재단 완료했어요"
+    assert ran["screen"]["status"] == later["screen"]["status"] == f"{label('cut')} 완료했어요"
     assert not _cls(ran) & {"is-near", "is-out"}  # 누른 카드가 빠져 아래 가운데로(R2 — 들어온 다른 카드 위에 안 남는다)
     assert "is-out" in _cls(later)  # 걸어 둔 6초 숨김이 그대로 간다(옛: 옮기며 숨김을 놓쳐 남았다)
 
@@ -74,7 +75,7 @@ def test_control_card_that_stays_keeps_the_near_note_and_hides_too(client, cohor
                                  "observe": True, "hold": HOLD,
                                  "steps": [{"do": "click", "key": order.keys[0], "act": "take"}, {"do": "run"}, {"do": "later"}]})
     ran, later = res["out"][1], res["out"][2]
-    assert ran["screen"]["cards"] == list(order.keys) and ran["screen"]["status"] == "재단 시작했어요"  # 반장 판 = 카드가 안 빠진다
+    assert ran["screen"]["cards"] == list(order.keys) and ran["screen"]["status"] == f"{label('cut')} 시작했어요"  # 반장 판 = 카드가 안 빠진다
     assert "is-near" in _cls(ran) and "is-out" not in _cls(ran)  # 지금처럼 누른 카드 가까이
     assert {"is-near", "is-out"} <= _cls(later)  # 6초 뒤 숨김 — 전과 같다
 

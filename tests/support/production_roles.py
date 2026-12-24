@@ -19,6 +19,8 @@ FIRST_WORK: str = WORK_PART_KEYS[0]
 NEXT_WORK: str = WORK_PART_KEYS[1]
 #: 마지막 작업 공정(지금은 검수).
 LAST_WORK: str = WORK_PART_KEYS[-1]
+#: 마지막 작업 공정 앞에 끝나 있어야 하는 작업 공정들(보기만 하는 공정은 뺀다).
+BEFORE_LAST: tuple[str, ...] = WORK_PART_KEYS[:-1]
 #: 보기만 하는 공정 묶음(단추가 없다).
 VIEW_ONLY: tuple[str, ...] = tuple(VIEW_ONLY_PARTS)
 #: 시험이 공정을 가리지 않을 때 예로 드는 공정. 색 이름표가 없고, 앞 공정을 기다리는 마지막 공정도 아닌 첫 작업 공정이라

@@ -27,6 +27,8 @@ from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from foms.services.production_change_alerts import DRAWING_FIX_LINE_LABELS
 from foms.services.production.change_tag import REVISION_REQUEST_LABEL
 from foms.services.production_home_read_model import _day_count, production_home_stage
+from tests.support import production_words_complete as complete_words, production_words_factory as factory_words
+from tests.support.production_roles import FIRST_WORK, label
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL_CALL = re.compile(r"""\bT\(\s*(['"])((?:\\.|(?!\1).)*)\1""")
@@ -112,15 +114,15 @@ def test_slot_names_match_between_korean_key_and_english_values(table_name):
 
 def test_value_words_reaching_templates_are_in_the_table():
     """틀이 값으로 부르는 글(T(r.home_stage) · T(s.label) · T(r.dw_blocker.label) …)도 표에 있다."""
-    stages = {production_home_stage(raw, run, [{"label": "재단", "done": False}], hold)[0]
+    stages = {production_home_stage(raw, run, [{"label": label(FIRST_WORK), "done": False}], hold)[0]
               for raw in ("DRAWING", "CONFIRM", "PRODUCTION", "CONSTRUCTION") for run in (True, False) for hold in (True, False)}
     stages |= {production_home_stage("PRODUCTION", True, [{"label": "x", "done": True}], False)[0]}
-    assert PRODUCTION_FINISHED_STAGE in stages and "재단 작업 중" in stages
+    assert PRODUCTION_FINISHED_STAGE in stages and f"{label(FIRST_WORK)} 작업 중" in stages
     values = {
         *"월화수목금토일", *PRODUCTION_PART_LABELS.values(), *BLOCKER_LABELS.values(), PRE_MEASURE_LABEL,
         SHIP_BUILD, SHIP_LOAD, SHIP_WISH, "취소", "발주", "영업", "함", "지남", "반장", NO_DATE_WAIT_HEAD["text"],
-        *DRAWING_FIX_LINE_LABELS.values(), REVISION_REQUEST_LABEL, ITEM_CANCEL_LABEL, "시공일 변경", "공장 바뀜", "도면 재전달",
-        "도면 바뀜(바로 반영)", *("{part}" + tail for tail in STAGE_TAILS),
+        *DRAWING_FIX_LINE_LABELS.values(), REVISION_REQUEST_LABEL, ITEM_CANCEL_LABEL, "시공일 변경", factory_words.FACTORY_CHANGED, "도면 재전달",
+        f"{factory_words.DRAWING_CHANGED}(바로 반영)", *("{part}" + tail for tail in STAGE_TAILS),
     }
     assert {v for v in values if v not in WORDS} == set()
     assert {s for s in stages if HANGUL.search(stage_words(s))} == set()  # 단계 큰 글은 모두 영어로(공정 이름 + 꼬리 포함)
@@ -168,7 +170,7 @@ def test_core_words_always_get_the_same_english():
                 if not all(any(w in v.lower() for w in want) for v in _values(entry)):
                     bad[key] = (word, CORE[word], entry)
     assert bad == {}
-    assert _core_hits("시작 전 보류") == ["보류"] and _core_hits("제작 완료 전") == ["제작 완료"]  # 대조군: 두 낱말 뼈대가 먼저
+    assert _core_hits("시작 전 보류") == ["보류"] and _core_hits(f"{complete_words.COMPLETE} 전") == [complete_words.COMPLETE]  # 대조군: 두 낱말 뼈대가 먼저
     assert WORDS["도면 {n}장"] == ("{n} drawing", "{n} drawings") and WORDS["보류"] == CORE["보류"]
 
 

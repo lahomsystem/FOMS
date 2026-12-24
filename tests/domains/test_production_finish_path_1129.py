@@ -20,13 +20,16 @@ import copy
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from foms.services.production.part_constants import WORK_PART_KEYS
 from models import Order
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, cohort  # noqa: F401
+from tests.support import production_words_complete as complete_words, production_words_work as work_words
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, factory_user, mixed_order, put_mark, set_cookies, set_factory_done
 from tests.support.production_home_step_panel_seed import add_order, get_html
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import HOME_MINE, login, mark
 
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용(2026-12-10) — 공정 칸 · 완료 판정에 안 든다
+PARTS = WORK_PART_KEYS  # 엣지는 보기 전용(2026-12-10) — 공정 칸 · 완료 판정에 안 든다
 FINISH = 'data-pp-act="finish"'
 SHEET_DONE = 'data-tablet-sheet-action="production-complete"'
 
@@ -39,7 +42,7 @@ def _all_done(seed, sheets, who, *, inspect=True) -> None:
 
 def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
-    page = get_html(client, f"/erp/production/sheet/{oid}")
+    page = get_html(client, f"{SHEET}/{oid}")
     return page.split('class="foms-prod-page__foot"', 1)[1].split('class="foms-prod-page__statusrow"', 1)[0]
 
 
@@ -66,11 +69,11 @@ def test_검수_카드에_제작_완료가_보이고_다른_사람에게는_없�
     _hold(held.id)
     board = _page(client, han)
     mine, other = _act(_card(board, ready.keys[0])), _act(_card(board, ready.keys[1]))
-    assert mine.strip() == ('<span class="fph-wi pp-act pp-st-done pp-not-done">검수 완료 · 한검수</span><div class="pp-two is-mine pp-mkdone pp-only-done">'
-                            '<button type="button" class="foms-prod-home__btn pp-release" data-pp-act="undo">검수 완료&nbsp;취소</button>'
-                            '<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="finish">제작 완료</button></div></div>')
-    assert other.strip() == ('<div class="pp-two is-mine pp-mkdone"><span class="fph-wi pp-act pp-st-done">검수 완료 · 오검수</span>'
-                             '<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="finish">제작 완료</button></div></div>')
+    assert mine.strip() == (f'<span class="fph-wi pp-act pp-st-done pp-not-done">{work_words.done("inspect")} · 한검수</span><div class="pp-two is-mine pp-mkdone pp-only-done">'
+                            f'<button type="button" class="foms-prod-home__btn pp-release" data-pp-act="undo">{work_words.done("inspect")}&nbsp;취소</button>'
+                            f'<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="finish">{complete_words.COMPLETE}</button></div></div>')
+    assert other.strip() == (f'<div class="pp-two is-mine pp-mkdone"><span class="fph-wi pp-act pp-st-done">{work_words.done("inspect")} · 오검수</span>'
+                             f'<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="finish">{complete_words.COMPLETE}</button></div></div>')
     for seed in (zero, half, held):  # 0/4 · 검수 남음 · 보류 — 대조군
         for key in seed.keys:
             assert FINISH not in _card(board, key), (seed.id, key)
@@ -105,7 +108,7 @@ def test_검수_카드_제작_완료를_누르면_묻고_제작_완료_API(clien
     res = _node(page, {"posts": [reply.get_json()], "steps": [{"do": "click", "key": seed.keys[0], "act": "finish"}, {"do": "timers"},
                                                              {"do": "run"}]})
     modal = res["out"][0]["modal"]
-    assert modal["title"] == "제작 완료할까요?" and modal["run"]["text"] == "제작 완료" and modal["close"] == "나중에"
+    assert modal["title"] == complete_words.COMPLETE_ASK and modal["run"]["text"] == complete_words.COMPLETE and modal["close"] == "나중에"
     assert modal["body"] == "가짜고객 #%d · 도면 2장이 모두 완료됐어요. 제작 완료하면 시공 대기로 넘어가요." % seed.id
     assert modal["run"]["locked"] is True  # 0.8초 잠금(마지막 장 물음과 같다)
     assert [(c["method"], c["url"], c["body"]) for c in res["calls"]] == [("POST", f"/api/orders/{seed.id}/production/complete", {})]
@@ -129,7 +132,7 @@ def test_2공장_검수_카드는_자기_공장_제작_완료만(client, cohort,
                                                              {"do": "timers"}, {"do": "run"}]})
     assert res["out"][0]["diffs"] == []
     modal = res["out"][1]["modal"]
-    assert modal["title"] == "2공장 제작 완료할까요?" and modal["run"]["text"] == "2공장 제작 완료"
+    assert modal["title"] == f"2공장 {complete_words.COMPLETE_ASK}" and modal["run"]["text"] == f"2공장 {complete_words.COMPLETE}"
     assert "1공장은 아직 제작 중이에요." in modal["body"]
     assert [(c["url"], c["body"]) for c in res["calls"]] == [(f"/api/orders/{seed.id}/production/factory-done", {"factory": 2, "done": True})]
 
@@ -210,6 +213,6 @@ def test_공정_0_4_제작_완료_물음_글(client) -> None:
     for pngs in (0, 2):
         oid = add_order(f"강단비{pngs}", 2, pngs=pngs).id
         set_cookies(client, TABLET)
-        page = get_html(client, f"/erp/production/sheet/{oid}")
+        page = get_html(client, f"{SHEET}/{oid}")
         assert "<small data-foms-sheet-steps-count>0/3</small>" in page and SHEET_DONE in page, pngs
         assert client.post(f"/api/orders/{oid}/production/complete", json={}).status_code == 200, pngs

@@ -27,6 +27,7 @@ from tests.domains.test_production_step_expand_screens import _RUN, FAKE_DOM, _n
 from tests.support.production_factory_seed import PC
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, set_cookies
 from tests.support.production_home_step_panel_seed import login as home_login
+from tests.support.production_open_home import HOME as HOME_URL
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW_JS = ROOT / "static/js/production/foms-production-pc-sheet.js"
@@ -67,7 +68,7 @@ def test_pc_block_link_lands_on_date_tab_with_the_part_to_open(client, cohort):
     steps = get_html(client, HOME + "?tab=steps")
     for oid, part in ((cut, "cut"), (asm, "assemble")):
         href = _block_href(steps, oid)
-        assert href == f"/erp/production/home?tab=parts&part={part}&order={oid}"  # 링크 주소는 그대로(태블릿 '도면 카드'와 같은 주소)
+        assert href == f"{HOME_URL}?tab=parts&part={part}&order={oid}"  # 링크 주소는 그대로(태블릿 '도면 카드'와 같은 주소)
         page = get_html(client, href)
         assert 'data-foms-home-tab="date"' in page
         assert f'data-foms-pc-sheet-open="{part}"' in _box(page)  # 옛: 표지 없음 → 테두리만

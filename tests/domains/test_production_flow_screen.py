@@ -15,12 +15,11 @@ from pathlib import Path
 from tests.domains.test_production_flow_read import _done, _join, _order, _take, cohort  # noqa: F401
 from tests.support.node_check_runners import run_page_check
 from tests.support.production_factory_seed import PC, TABLET
-from tests.support.production_part_claim_seed import HOME_MINE, ONE, Person, login, make_user
+from tests.support.production_part_claim_seed import HOME, HOME_MINE, ONE, Person, login, make_user
 from tests.support.production_page_get import get_page
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_flow_node_checks.js"
-HOME = "/erp/production/home"
 HOME_CREW = HOME + "?tab=crew"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 TPL = ROOT / "templates/production/partials"
@@ -49,7 +48,7 @@ def _screen(html: str) -> str:
 
 
 def _node(html: str, tmp_path: Path, want: dict) -> dict:
-    return run_page_check(CHECK, html, tmp_path, want)
+    return run_page_check(CHECK, html, tmp_path, {"href": HOME, **want})
 
 
 def _post(client, who: Person, body: dict) -> dict:
@@ -84,7 +83,7 @@ def test_tab_rows_part_four_lead_admin_readonly_five_with_counts(client, cohort)
         tabs = _tabs(_page(client, who))
         assert tabs[:2] == ["날짜", "작업 중 3"] and tabs[2].startswith("남은 공정 ") and tabs[3:] == ["바뀐 것 0", "찾기"], who.name
     html = _page(client, lead, HOME_CREW)
-    assert '<a class="foms-prod-home__navtab is-on" href="/erp/production/home?tab=crew" data-flow-tab="crew" aria-current="page">작업 중 <small data-flow-count="crew" data-unit="장">3</small></a>' in html  # 단위 장(UI 평가 D4)
+    assert f'<a class="foms-prod-home__navtab is-on" href="{HOME_CREW}" data-flow-tab="crew" aria-current="page">작업 중 <small data-flow-count="crew" data-unit="장">3</small></a>' in html  # 단위 장(UI 평가 D4)
     # 숫자가 None 인 탭(남은 공정 · 바뀐 것 · 찾기) — 숫자 칸을 숨겨 두고 흐름 JS 가 ?view=counts 로 채운다
     for url in (HOME + "?tab=changes", HOME + "?tab=all"):
         page = _page(client, kim, url)
@@ -97,10 +96,10 @@ def test_pc_and_phone_tab_row_is_byte_for_byte_the_old_one(client, cohort):
     kim, _oh, _asm, lead = _people()
     order = _order("정하늘", 2)
     _take(client, kim, order, 0)
-    old = ('\n\n<a class="foms-prod-home__navtab is-on" href="/erp/production/home" aria-current="page">날짜</a>\n'
-           '{steps}<a class="foms-prod-home__navtab" href="/erp/production/home?tab=changes">바뀐 것 <small>0</small></a>\n'
-           '<a class="foms-prod-home__navtab" href="/erp/production/home?tab=all">찾기</a>\n')
-    steps = '<a class="foms-prod-home__navtab" href="/erp/production/home?tab=steps">남은 공정 <small>1</small></a>\n'
+    old = (f'\n\n<a class="foms-prod-home__navtab is-on" href="{HOME}" aria-current="page">날짜</a>\n'
+           f'{{steps}}<a class="foms-prod-home__navtab" href="{HOME}?tab=changes">바뀐 것 <small>0</small></a>\n'
+           f'<a class="foms-prod-home__navtab" href="{HOME}?tab=all">찾기</a>\n')
+    steps = f'<a class="foms-prod-home__navtab" href="{HOME}?tab=steps">남은 공정 <small>1</small></a>\n'
     for who, cookies in ((lead, PC), (kim, PC), (kim, PHONE), (lead, PHONE)):
         html = _page(client, who, HOME, cookies)
         assert _nav(html) == old.format(steps="" if who is kim else steps), (who.name, cookies)

@@ -23,9 +23,10 @@ from models import User
 from tests.domains.test_production_defect_board_resolve import _defect
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
 from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 
-DEFECTS = "/erp/production/home?tab=defects"
+DEFECTS = f"{HOME}?tab=defects"
 HANGUL = re.compile(r"[가-힣]+")
 #: 사람이 적은 글(손님 · 처리한 사람 · 반장 이름 · 품목)
 HUMAN = {"정하늘", "박반장", "박엣지", "붙박이장", "한"}
@@ -94,7 +95,7 @@ def test_report_dialog_and_confirm_shell_are_english(client, world, monkeypatch)
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     monkeypatch.setenv("FOMS_PRODUCTION_DEFECT_EXTRA", "on")
     _set_lang(world, "en")
-    html = _page(client, world, "/erp/production/home?tab=steps")  # 창은 쓰기 단추가 있는 판 화면에 한 번
+    html = _page(client, world, f"{HOME}?tab=steps")  # 창은 쓰기 단추가 있는 판 화면에 한 번
     for text in ("What kind of defect?", ">Material defect</button>", "Add photo", 'placeholder="One line (optional)"', ">Send</button>",
                  "data-foms-sheet-confirm-no>Close</button>"):
         assert text in html, text

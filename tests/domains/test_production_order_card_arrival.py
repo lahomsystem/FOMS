@@ -17,6 +17,7 @@ from pathlib import Path
 
 from db import db_session
 from foms.services.production.order_card_carry import VIA_ORDER_CARD
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import complete_ready
 from foms.services.production.sheet_parts import sheet_part_extras
@@ -34,9 +35,10 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     team,
 )
 from tests.support.production_part_claim_seed import HISTORY, ONE, check_step, code, events, login, make_user, step
+from tests.support.production_roles import label
 
 ORDER = "@order"
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만 — 작업 공정은 셋(2026-12-10)
+PARTS = WORK_PART_KEYS  # 엣지는 보기만 — 작업 공정은 셋(2026-12-10)
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_pc_sheet_node_checks.js"
 
@@ -301,10 +303,10 @@ def test_history_heads_the_order_card_as_no_drawing_and_hides_the_clear_line(cli
     keys = sheet_part_extras(db_session.get(Order, oid).structured_data, order_marks(db_session, oid))["current_keys"]
     assert keys == [ORDER]  # 0장 + @order 줄 = part_progress.sheet_keys 와 같은 꼴
     lines = _log(tmp_path, [i for i in _items(client, oid) if i["kind"] != "step_on"], keys)
-    assert len(lines) == 1 and lines[0].startswith("재단 도면 없음: 김재단 시작 ")  # "옛 도면" 이 아니다
+    assert len(lines) == 1 and lines[0].startswith(f"{label('cut')} 도면 없음: 김재단 시작 ")  # "옛 도면" 이 아니다
     new = _arrive(client, team, oid)
     items = _items(client, oid)
     assert [i["kind"] for i in items if i["via"] == VIA_ORDER_CARD] == ["done", "done"]  # 미정 돌리기 줄(order_card)은 안 보임
     lines = _log(tmp_path, [i for i in items if i["kind"] != "step_on"], new)
-    assert [line.split(":")[0] for line in lines] == ["재단 도면 없음", "재단 도면 1/2", "재단 도면 2/2"]
+    assert [line.split(":")[0] for line in lines] == [f"{label('cut')} 도면 없음", f"{label('cut')} 도면 1/2", f"{label('cut')} 도면 2/2"]
     assert not any("order_card" in line for line in lines)

@@ -22,8 +22,8 @@ from foms.services.production_home_changes import change_when_label
 from models import User
 from tests.domains.test_production_home_changes import _date_changed, _drawing_entry, _login, _order, _user
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME
 
-HOME = "/erp/production/home"
 HANGUL = re.compile(r"[가-힣]+")
 #: 사람이 적은 글 — 손님 · 바꾼 사람 · 보는 사람 이름 · 품목 · 주소 · 메모 본문 · 언어 단추 '한'
 HUMAN = {"영업바꿈", "도면바꿈", "지운집", "나영업", "다도면", "가생산", "거실장", "사는", "곳", "상판", "깊이", "한"}

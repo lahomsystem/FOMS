@@ -18,7 +18,9 @@ from pathlib import Path
 import pytest
 
 from tests.domains.test_production_factory_screens import F2, _html, cohort  # noqa: F401 (fixture)
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, put_mark, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,10 +108,10 @@ def test_undo_row_is_rendered_for_my_done_card(client, cohort):
     login(client, me)
     set_cookies(client, TABLET)
     html = _html(client, PART_NONE)
-    assert '<span class="fph-wi pp-act pp-st-done pp-not-done">조립 완료 · 박조립</span>' in html
-    assert ('<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>조립 완료<span class="pp-who"><span class="pp-sep"> · </span>'
+    assert f'<span class="fph-wi pp-act pp-st-done pp-not-done">{work_words.done("assemble")} · 박조립</span>' in html
+    assert (f'<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>{work_words.done("assemble")}<span class="pp-who"><span class="pp-sep"> · </span>'
             '박조립</span></span><button type="button" '  # 이름은 다음 줄(D6 ⑥ 2026-11-29)
-            'class="foms-prod-home__btn pp-undo" data-pp-act="undo">조립 완료 취소</button></div>') in html
+            f'class="foms-prod-home__btn pp-undo" data-pp-act="undo">{work_words.done("assemble")} 취소</button></div>') in html
 
 
 def test_undo_visible_in_all_and_done_hidden_only_in_need_view():
@@ -135,7 +137,7 @@ def test_order_arg_marks_only_that_orders_cards(client, cohort, arg):
     set_cookies(client, TABLET)
     plain = _html(client, PART_NONE)
     assert not re.search(r'<article class="pp-card[^"]* is-focus"', plain)  # 대조군: order= 없으면 테두리 0
-    html = _html(client, f"/erp/production/home?tab=parts&{arg}={seed.id}")
+    html = _html(client, f"{HOME}?tab=parts&{arg}={seed.id}")
     focused = re.findall(r'<article class="pp-card[^"]* is-focus"\s+data-pp-card data-order-id="(\d+)"', html)
     assert focused == [str(seed.id)] * 3
     assert not re.search(r'<article class="pp-card[^"]* is-focus"\s+data-pp-card data-order-id="%d"' % other.id, html)
@@ -145,7 +147,7 @@ def test_order_arg_marks_elsewhere_cards_too(client, cohort):
     seed = mixed_order(5, f2=(3, 4))
     login(client, factory_user("박엣지", part="edge"))
     set_cookies(client, TABLET)
-    block = _elsewhere(_html(client, f"/erp/production/home?tab=parts&order={seed.id}"))
+    block = _elsewhere(_html(client, f"{HOME}?tab=parts&order={seed.id}"))
     assert block.count('class="pp-card is-elsewhere is-focus"') == 2
 
 

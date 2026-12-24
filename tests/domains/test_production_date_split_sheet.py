@@ -17,13 +17,17 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.item_construction_view import SPLIT_PRODUCTION_NOTE, split_production_note
 from foms.services.production.date_groups import date_groups, write_date_done
+from foms.services.production.part_constants import WORK_PART_KEYS
 from models import Order
+from tests.support import production_words_complete as complete_words, production_words_work as work_words
 from tests.support.production_factory_seed import TABLET, factory_user, put_mark, set_cookies
 from tests.support.production_part_claim_seed import fresh, login, make_order
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용 — 완료 판정에 안 든다
+PARTS = WORK_PART_KEYS  # 엣지는 보기 전용 — 완료 판정에 안 든다
 #: 오늘에 기대 날짜를 잡는다(오늘 묶음은 '지난 7일' 장으로 가니 내일 · 모레).
 A = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
 B = (get_today_kst() + datetime.timedelta(days=2)).isoformat()
@@ -63,7 +67,7 @@ def split_6385():
 
 def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
-    res = client.get(f"/erp/production/sheet/{oid}")
+    res = client.get(f"{SHEET}/{oid}")
     assert res.status_code == 200
     return res.get_data(as_text=True)
 
@@ -82,8 +86,8 @@ def test_6385_sheet_has_one_button_per_date(client, people):
     assert html.count("data-foms-sheet-date=") == 2
     assert f'foms-prod-page__btn--off" data-foms-sheet-date="{A}" data-done="1"' in html
     assert f'foms-prod-page__btn--pri" data-foms-sheet-date="{B}" data-done="1"' in html
-    assert f"<b>{_label(A)} 제작 완료</b>" in html and f"<b>{_label(B)} 제작 완료</b>" in html
-    assert html.index(f"<b>{_label(A)} 제작 완료</b>") < html.index(f"<b>{_label(B)} 제작 완료</b>")  # 날 순
+    assert f"<b>{_label(A)} {complete_words.COMPLETE}</b>" in html and f"<b>{_label(B)} {complete_words.COMPLETE}</b>" in html
+    assert html.index(f"<b>{_label(A)} {complete_words.COMPLETE}</b>") < html.index(f"<b>{_label(B)} {complete_words.COMPLETE}</b>")  # 날 순
     assert f'data-foms-sheet-date-why="{_label(A)} 제품에 미완료가 있어요 — ' in html  # 덜 끝난 날 = 회색 + 서버 까닭
     assert 'data-tablet-sheet-action="production-complete"' not in html  # [제작 완료] 자리를 날짜 단추가 대신
     assert "data-production-split-note" not in html  # 옛 확인 창 글은 안 쓴다
@@ -97,8 +101,8 @@ def test_6385_sheet_has_one_button_per_date(client, people):
     flag_modified(order, "structured_data")
     db_session.commit()
     html = _sheet(client, seed.id)
-    assert f'data-foms-sheet-date="{A}" data-done="0"' in html and f"<b>{_label(A)} 완료 취소</b>" in html  # 관리자만
-    assert f"<b>{_label(B)} 제작 완료</b>" in html
+    assert f'data-foms-sheet-date="{A}" data-done="0"' in html and f"<b>{_label(A)} {work_words.UNDO_DONE}</b>" in html  # 관리자만
+    assert f"<b>{_label(B)} {complete_words.COMPLETE}</b>" in html
 
 
 def test_inspect_account_sees_only_ready_date_button(client, people):
@@ -128,7 +132,7 @@ def test_crew_card_day_is_its_date_group(client, people, monkeypatch):
     seed = split_6385()
     login(client, people["admin"])
     set_cookies(client, TABLET)
-    res = client.get("/erp/production/home?tab=crew&part=cut")
+    res = client.get(f"{HOME}?tab=crew&part=cut")
     assert res.status_code == 200
     html = res.get_data(as_text=True)
     days = {}

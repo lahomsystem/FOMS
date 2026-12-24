@@ -23,6 +23,8 @@ from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
 from models import Order, User
 
+from tests.support import production_words_complete as complete_words
+
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
 D15, D16, D17 = datetime.date(2026, 12, 15), datetime.date(2026, 12, 16), datetime.date(2026, 12, 17)
 #: 품목 uid 는 36자(uuid 꼴)여야 읽힌다.
@@ -142,7 +144,7 @@ def test_date_done_group_stands_in_done_bucket(client):
     days = production_home_days(rows, D15)
     (r16,) = _rows_of(days, "2026-12-16", order.id)
     (r17,) = _rows_of(days, "2026-12-17", order.id)
-    assert r16["home_view"] == "done" and r16["home_stage"] == "제작 완료"
+    assert r16["home_view"] == "done" and r16["home_stage"] == complete_words.COMPLETE
     assert r17["home_view"] == "prod"
     assert r16 in next(p for p in days["panes"] if p["key"] == "2026-12-16")["done_rows"]
 

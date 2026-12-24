@@ -22,19 +22,21 @@ from pathlib import Path
 
 import pytest
 
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
+from tests.support import production_words_complete as complete_words
 from tests.support.asset_urls import asset_url_call
 from tests.support.production_factory_seed import factory_user, mixed_order
 from tests.support.production_home_step_panel_seed import TABLET, add_order, get_html, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.production_sheet_get import get_sheet as _sheet
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 PORTRAIT = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "1280"}  # 세로로 든 태블릿(긴 변 1280)
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 DEVICES = (("태블릿", TABLET, False), ("휴대폰", PHONE, False), ("PC 고치기 켬", PC, True))
-ALL_STEPS = ("cut", "edge", "assemble", "inspect")
+ALL_STEPS = PRODUCTION_PART_KEYS
 #: 주문 전체를 옮기는 시트 단추(G10 — 반장 · 관리자만)
 WHOLE = ('data-tablet-sheet-action="production-hold"', 'data-tablet-sheet-action="production-start"',
          'data-tablet-sheet-action="production-cancel"', 'data-tablet-sheet-action="production-complete"', "data-foms-sheet-factory=")
@@ -86,7 +88,7 @@ def test_G10_파트_계정_작업_시트는_불량_알리기만(client, name, ro
             finish = part == "inspect" and key == "making"  # 공정 넷 끝 = 검수 파트 계정만 [제작 완료](답 63 — test_production_finish_path_1129)
             for btn in WHOLE:
                 assert (btn in foot) == (finish and btn == WHOLE[3]), (name, label, key, btn)
-            assert ">보류<" not in foot and ">보류 해제<" not in foot and ("제작 완료" in foot) == finish, (name, label, key)
+            assert ">보류<" not in foot and ">보류 해제<" not in foot and (complete_words.COMPLETE in foot) == finish, (name, label, key)
 
 
 @pytest.mark.parametrize("name,role,team,part,lead", ALLOWED)

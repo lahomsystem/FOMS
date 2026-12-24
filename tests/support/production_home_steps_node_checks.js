@@ -18,7 +18,8 @@ const { fakeDom } = require('./production_fake_dom.js');
 const root = path.resolve(__dirname, '..', '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const html = fs.readFileSync(process.argv[2], 'utf8');
-const want = JSON.parse(process.argv[3]); // {first, hold, next, key, label, me, pin, other_tab, other_url, viewer, panels: {id: 조각 파일}}
+const want = JSON.parse(process.argv[3]); // {home: 생산 첫 화면 주소, first, hold, next, key, label, me, pin, other_tab, other_url, viewer, panels: {id: 조각 파일}}
+if (!want.home) throw new Error('want.home(생산 첫 화면 주소)을 넘겨야 합니다');
 const D = fakeDom();
 const { dispatch, docListeners, focused } = D;
 // ── 문서 · 창 ──
@@ -27,7 +28,7 @@ const calls = { fetch: [], replaceState: [], replace: [], assign: [], viewer: []
 let fetchReply = () => ({ success: true, data: {} });
 const store = {};
 const location = {
-  href: 'http://127.0.0.1/erp/production/home?tab=steps', origin: 'http://127.0.0.1', pathname: '/erp/production/home', search: '?tab=steps',
+  href: `http://127.0.0.1${want.home}?tab=steps`, origin: 'http://127.0.0.1', pathname: want.home, search: '?tab=steps',
   replace(u) { calls.replace.push(u); }, assign(u) { calls.assign.push(u); }, reload() { calls.replace.push('reload'); },
 };
 const document = {
@@ -97,8 +98,8 @@ const pane = (id) => $(`[data-foms-step-pane="${id}"]`);
   dispatch(link, 'click'); // 받은 판은 남는다 — 다시 누르면 요청 0
   assert.strictEqual(calls.fetch.length, 0, '받은 판 다시 누름 요청 0');
   assert.ok(pane(want.first).hidden && !pane(want.hold).hidden);
-  assert.strictEqual(calls.replaceState.pop(), `/erp/production/home?tab=steps&order=${want.hold}`);
-  assert.strictEqual($('[data-foms-home-reload]').getAttribute('href'), `/erp/production/home?tab=steps&order=${want.hold}`);
+  assert.strictEqual(calls.replaceState.pop(), `${want.home}?tab=steps&order=${want.hold}`);
+  assert.strictEqual($('[data-foms-home-reload]').getAttribute('href'), `${want.home}?tab=steps&order=${want.hold}`);
   // 보류 줄 판엔 [끝] 이 없다
   assert.strictEqual(pane(want.hold).querySelector('[data-foms-step-finish]'), null);
   // 2) 공정 탭 = 그 탭의 고른 줄 주소
@@ -116,7 +117,7 @@ const pane = (id) => $(`[data-foms-step-pane="${id}"]`);
   await flush(); await flush();
   const stepCall = (done) => ({ url: `/api/orders/${want.first}/production/steps`, method: 'POST', body: { key: want.key, done } });
   assert.deepStrictEqual(calls.fetch, [stepCall(true)]);
-  assert.deepStrictEqual(calls.replace, [`http://127.0.0.1/erp/production/home?tab=steps&order=${want.next}`]);
+  assert.deepStrictEqual(calls.replace, [`http://127.0.0.1${want.home}?tab=steps&order=${want.next}`]);
   const status = $('[data-foms-home-status]');
   assert.ok(status.classList.contains('is-undo') && status.querySelector('span').textContent === `${want.first_name} ${want.label} 완료`, status.textContent);
   assert.strictEqual(status.querySelector('[data-foms-step-undo]').textContent, `${want.label} 완료 취소`);
@@ -145,7 +146,7 @@ const pane = (id) => $(`[data-foms-step-pane="${id}"]`);
   dispatch(status.querySelector('[data-foms-step-undo]'), 'click');
   await flush(); await flush();
   assert.deepStrictEqual(calls.fetch, [stepCall(false)]);
-  assert.deepStrictEqual(calls.replace, [`http://127.0.0.1/erp/production/home?tab=steps&order=${want.first}`]);
+  assert.deepStrictEqual(calls.replace, [`http://127.0.0.1${want.home}?tab=steps&order=${want.first}`]);
   assert.ok(status.textContent.startsWith(`취소했어요. ${want.first_name} — 다시 ${want.label} 줄로 가요`) && !status.classList.contains('is-undo'), status.textContent);
   // 6) 실패: 저장 실패 = 판 글 · 단추 풀림 · 이동 0. 되돌리기 실패 = 띠가 붉게 + 글, 단추는 남는다
   calls.fetch.length = 0;
@@ -184,7 +185,7 @@ const pane = (id) => $(`[data-foms-step-pane="${id}"]`);
   assert.ok(keys.length === 2 && keys.every((k) => typeof k === 'string' && k.length >= 8) && keys[0] !== keys[1], JSON.stringify(keys));
   // 7) [보류] → 사유 창 → 보류 API(주소는 그 줄로 먼저 맞춘다 — 새로고침 뒤 같은 줄)
   dispatch(bot.querySelector('[data-tablet-sheet-action="production-hold"]'), 'click');
-  assert.strictEqual(calls.replaceState.pop(), `/erp/production/home?tab=steps&order=${want.first}`);
+  assert.strictEqual(calls.replaceState.pop(), `${want.home}?tab=steps&order=${want.first}`);
   assert.strictEqual(calls.reason.length, 1);
   calls.reason[0].onSubmit('', '자재 기다림');
   await flush(); await flush();

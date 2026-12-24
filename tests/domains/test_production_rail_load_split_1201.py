@@ -22,9 +22,9 @@ from foms.services.datetime_kst import get_today_kst
 from models import User
 from tests.support.query_count import count_queries as _count
 from tests.support.order_test_helpers import make_rail_order as _order
+from tests.support.production_open_home import HOME
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 LOAD = '<small class="fph-sd__ld">상차&nbsp;{}</small>'
 _seq = count(1)

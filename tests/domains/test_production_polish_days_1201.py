@@ -30,8 +30,11 @@ from foms.services.production_home_days import production_home_days
 from foms.services.production.pc_view import pc_due
 from models import Order, PartnerOrg, User
 
+from tests.support import production_words_home as home_words
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
+
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 _seq = count(1)
 PARTS_CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
 STYLES = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
@@ -176,7 +179,7 @@ def _head(pane: str) -> str:
 
 
 def _wait_head(pane: str) -> str:
-    return re.search(r'<h3 class="fph-pane__g">도면·컨펌 기다림 \d+ <small>(.*?)</small>', pane, re.S).group(1)
+    return re.search(rf'<h3 class="fph-pane__g">{home_words.DRAWING_CONFIRM_WAIT} \d+ <small>(.*?)</small>', pane, re.S).group(1)
 
 
 def test_d6_pre_measure_only_day_is_not_red(client):
@@ -204,7 +207,7 @@ def test_d6_control_late_drawing_wait_still_red(client):
 
 def _bucket_row(rid: int, view: str, *, pre: bool = False) -> dict:
     day = get_today_kst() + datetime.timedelta(days=1)
-    row = {"id": rid, "home_view": view, "home_stage": "제작 대기" if view == "prod" else "실측 전", "ship_days": [day],
+    row = {"id": rid, "home_view": view, "home_stage": home_words.STAGE_WAITING if view == "prod" else "실측 전", "ship_days": [day],
            "ship_due": day, "build_day": day, "ship_kind": "시공", "structured_data": {}, "home_steps": []}
     if view == "wait":
         row.update(dw_state="late", dw_deadline=day - datetime.timedelta(days=3), home_pre=pre)
@@ -268,16 +271,16 @@ def test_113_wish_order_row_says_wish_once(client):
     oid = _order("협력희망가짜", None, partner_org_id=_partner(), wish=_iso(3))
     row = _row(_pane(client, _iso(3)), oid)
     assert f'<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>{_md(3)}</b></span>' in row
-    assert "시공일 없음" not in row and "data-foms-home-ship" not in row  # 옛 '시공일 없음' + '희망일 12/3' 두 표 없음
+    assert home_words.NO_INSTALL_DAY not in row and "data-foms-home-ship" not in row  # 옛 '시공일 없음' + '희망일 12/3' 두 표 없음
 
 
 def test_113_wish_order_sheet_head_tablet_and_pc(client):
     _login(client, lead=True)
     oid = _order("협력희망가짜", None, partner_org_id=_partner(), wish=_iso(3))
-    tablet = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
+    tablet = client.get(f"{SHEET}/{oid}").get_data(as_text=True)
     assert f'<span class="foms-prod-page__due">희망 {_md(3)}</span>' in _sheet_head(tablet) and "시공 미정" not in _sheet_head(tablet)
     client.set_cookie("foms_ptr", "fine")
-    pc = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
+    pc = client.get(f"{SHEET}/{oid}").get_data(as_text=True)
     assert re.search(rf'data-foms-pc-due>희망 {_md(3)}</span>', pc)
 
 
@@ -289,8 +292,8 @@ def test_113_control_confirmed_plain_and_no_wish_orders_unchanged(client):
     plain = _order("시공일없는가짜", None)
     row = _row(_pane(client, _iso(3)), confirmed)
     assert "<i>시공</i>" in _due(row) and "희망" not in row
-    assert "<b>시공일 없음</b>" in _row(_pane(client, "none"), plain)
-    head = _sheet_head(client.get(f"/erp/production/sheet/{plain}").get_data(as_text=True))
+    assert f"<b>{home_words.NO_INSTALL_DAY}</b>" in _row(_pane(client, "none"), plain)
+    head = _sheet_head(client.get(f"{SHEET}/{plain}").get_data(as_text=True))
     assert '<span class="foms-prod-page__due">시공 미정</span>' in head
 
 
@@ -300,9 +303,9 @@ def test_113_pc_due_cell_values():
     wish = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": {"k": "희망일", "md": "12/4"}}, today)
     assert (wish["md"], wish["mark"], wish.get("wish"), wish["state"]) == ("희망 12/4", None, True, "none")
     none = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": None}, today)
-    assert none["md"] == "시공일 없음" and not none.get("wish")
+    assert none["md"] == home_words.NO_INSTALL_DAY and not none.get("wish")
     load = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": {"k": "상차", "md": "12/2"}}, today)
-    assert load["md"] == "시공일 없음" and load["mark"] == {"k": "상차", "md": "12/2"}
+    assert load["md"] == home_words.NO_INSTALL_DAY and load["mark"] == {"k": "상차", "md": "12/2"}
 
 
 # ── 답 115 상차일 장 '출고 9 · 상차 1' ─────────────────────────────────────────────────────────

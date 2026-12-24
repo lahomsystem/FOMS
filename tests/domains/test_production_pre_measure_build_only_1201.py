@@ -17,9 +17,9 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, User
+from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries as _count
 
-HOME = "/erp/production/home"
 _seq = count(1)
 
 

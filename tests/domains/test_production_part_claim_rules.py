@@ -14,6 +14,7 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS, WORK_PART_KEYS
 from foms.services.production.part_progress import complete_ready
 from foms.services.production_sheet_view import build_production_sheet_view
 from models import ProductionPartMark, SecurityLog, User
@@ -31,6 +32,7 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.production_roles import BEFORE_LAST
 from tests.support.production_steps_read import steps_read
 
 
@@ -130,7 +132,7 @@ def test_card_part_all_done_step_cannot_be_turned_off_by_hand(client):
 
 def test_old_step_without_via_on_card_part_is_judged_by_cards(client):
     """3판 전 옛 칸(``via`` 없음)이 켜져 있어도 카드를 쓴 파트면 카드가 기준 — 완료 판정 · 손 체크 모두."""
-    order = make_order(3, steps_done=("cut", "edge", "assemble", "inspect"), by_name="옛사람")
+    order = make_order(3, steps_done=PRODUCTION_PART_KEYS, by_name="옛사람")
     _seed(order.id, order.keys[0], "cut", "DONE", done_by="김재단")
     assert "via" not in step(order.id, "cut")
     login(client, make_user("박반장", lead=True))
@@ -158,14 +160,14 @@ def test_control_order_without_cards_step_check_is_unchanged(client):
 # --------------------------------------------------------------------------- #
 # §4-3 제작 완료 — 부르는 곳마다 같은 답
 # --------------------------------------------------------------------------- #
-_ALL = ("cut", "edge", "assemble", "inspect")
+_ALL = PRODUCTION_PART_KEYS
 ROWS = {
     # 이름: (확정 도면 장 수, 손으로 켠 칸, 카드 표시 {파트: 완료 장 수} — 그 밖 장은 없음, 되는가)
     "no_cards_no_steps": (2, (), {}, True),
     "no_cards_some_steps": (2, ("cut", "edge"), {}, False),
     "no_cards_four_steps": (2, _ALL, {}, True),
     # 엣지는 보기만(2026-12-10) — 엣지 칸 · 엣지 카드가 비어 있어도 제작 완료가 되고, 옛 엣지 기록이 덜 끝났어도 막지 않는다
-    "no_cards_without_edge": (2, ("cut", "assemble", "inspect"), {}, True),
+    "no_cards_without_edge": (2, WORK_PART_KEYS, {}, True),
     "cards_without_edge": (2, (), {"cut": 2, "assemble": 2, "inspect": 2}, True),
     "cards_old_edge_rows_unfinished_do_not_block": (2, (), {"cut": 2, "assemble": 2, "inspect": 2, "edge": 1}, True),
     "cards_four_done_mixed": (2, ("edge",), {"cut": 2, "assemble": 2, "inspect": 2}, True),
@@ -261,7 +263,7 @@ def test_old_inspect_claim_can_be_released_but_not_finished_or_taken_over(client
 
 
 def test_hand_checked_parts_count_for_inspect(client):
-    order = make_order(1, steps_done=("cut", "assemble"))  # 엣지 칸은 비어 있어도 된다(2026-12-10)
+    order = make_order(1, steps_done=BEFORE_LAST)  # 엣지 칸은 비어 있어도 된다(2026-12-10)
     login(client, make_user("윤검수", part="inspect"))
     assert mark(client, order, 0, "inspect", "take", "none").status_code == 200
 
@@ -269,7 +271,7 @@ def test_hand_checked_parts_count_for_inspect(client):
 def test_inspected_sheet_blocks_undo_of_an_earlier_part(client):
     order = make_order(1)
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("cut", "assemble", "inspect"):
+    for part in WORK_PART_KEYS:
         finish(client, order, 0, part)
     undo = mark(client, order, 0, "assemble", "undo", "done")
     assert undo.status_code == 409 and code(undo) == "INSPECT_DONE_FIRST"
@@ -281,7 +283,7 @@ def test_inspected_sheet_blocks_undo_of_an_earlier_part(client):
 def test_order_ready_only_after_the_inspect_card_that_completes_the_order(client):
     order = make_order(1)
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("cut", "assemble"):
+    for part in BEFORE_LAST:
         assert finish(client, order, 0, part).get_json()["data"]["order_ready"] is None
     assert mark(client, order, 0, "inspect", "take", "none").get_json()["data"]["order_ready"] is None
     done = mark(client, order, 0, "inspect", "done", "need").get_json()["data"]

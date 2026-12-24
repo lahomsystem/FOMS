@@ -12,12 +12,14 @@
 """
 from __future__ import annotations
 
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_factory_seed import TABLET, factory_user, set_cookies
 from tests.support.production_home_step_panel_seed import add_order, get_html
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 NOTICE_JS = hashed_asset_ref("js/production/foms-production-sheet-rework.js")
 COMPLETE = 'data-tablet-sheet-action="production-complete"'
 #: 반장 · 관리자 전용(``order.can_revert``) — 검수 직원 화면에 하나라도 생기면 안 된다
@@ -28,7 +30,7 @@ LEAD_ONLY = ('data-tablet-sheet-action="production-hold"', 'data-tablet-sheet-ac
 
 def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
-    return get_html(client, f"/erp/production/sheet/{oid}")
+    return get_html(client, f"{SHEET}/{oid}")
 
 
 def _lead_only(page: str) -> list[str]:

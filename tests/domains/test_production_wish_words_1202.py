@@ -18,12 +18,16 @@ import re
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production.late_rule import production_late_view
+from foms.services.production.part_constants import PRODUCTION_PART_DEFS
 from foms.services.production.ship_dates import wish_text
 from models import ProductionRun
 from tests.domains.test_production_polish_days_1201 import _iso, _login, _md, _order, _pane, _partner
 from tests.domains.test_production_polish_days_1201 import _row as _day_row
+from tests.support import production_words_home as home_words
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 
-STEPS = "/erp/production/home?tab=steps"
+STEPS = f"{HOME}?tab=steps"
 
 
 def _addr(html: str) -> str:
@@ -36,13 +40,13 @@ def _qrow(html: str, oid: int) -> str:
 
 def _prod(production: dict | None = None) -> dict:
     return production or {"steps": [{"key": k, "label": l, "done": False} for k, l in
-                                    (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]}
+                                    PRODUCTION_PART_DEFS]}
 
 
 def test_wish_order_sheet_address_says_wish(client):
     _login(client, lead=True)
     oid = _order("협력희망가짜", None, partner_org_id=_partner(), wish=_iso(3))
-    sheet = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
+    sheet = client.get(f"{SHEET}/{oid}").get_data(as_text=True)
     assert f"· 희망 {_md(3)}" in _addr(sheet) and "시공 미정" not in _addr(sheet)  # 옛: "실측 - · 시공 미정"
 
 
@@ -50,7 +54,7 @@ def test_wish_order_late_line_says_wish_date():
     """늦음 글의 날 = 같은 "희망 12/3"(옛 "희망일 D-3" · "내일 희망일") — 마우스 글(일하는 날)은 그대로."""
     today = get_today_kst()
     day = today + datetime.timedelta(days=1)
-    row = {"home_stage": "제작 대기", "home_view": "prod", "home_steps": [], "home_has_run": False, "hold_active": False,
+    row = {"home_stage": home_words.STAGE_WAITING, "home_view": "prod", "home_steps": [], "home_has_run": False, "hold_active": False,
            "ship_days": [day], "ship_due": day, "ship_kind": "희망일", "ship_mark": {"k": "희망일", "md": f"{day.month}/{day.day}"}}
     view = production_late_view(row, today)
     # 옛: "늦음 — 내일 희망일, 아직 시작 전" — 남은 날 말 '내일'은 답 219 에서 되살림(test_production_wish_late_word_1202)
@@ -69,8 +73,8 @@ def test_wish_order_rows_on_date_and_steps_tabs(client):
     assert late == f"늦음 — 희망 내일 {_md(1)}, 아직 시작&nbsp;전"  # 남은 날 말 '내일'(답 219)
     html = client.get(STEPS).get_data(as_text=True)
     row = _qrow(html, cutting)
-    assert f'<span class="fph-qr__due">희망<b>{_md(2)}</b>' in row and "시공일 없음" not in row  # 옛: "시공<b>시공일 없음</b>"
-    nxt = html.split(f'/erp/production/sheet/{waiting}"', 1)[1].split("</a>", 1)[0]
+    assert f'<span class="fph-qr__due">희망<b>{_md(2)}</b>' in row and home_words.NO_INSTALL_DAY not in row  # 옛: "시공<b>시공일 없음</b>"
+    nxt = html.split(f'{SHEET}/{waiting}"', 1)[1].split("</a>", 1)[0]
     assert f"<em>희망 {_md(1)}</em>" in nxt  # 곧 올 것 — 옛: "<em>시공일 없음</em>"
 
 
@@ -80,8 +84,8 @@ def test_control_confirmed_and_plain_orders_keep_words(client):
     org = _partner()
     confirmed = _order("협력확정가짜", _iso(3), partner_org_id=org, wish=_iso(4))
     plain = _order("시공일없는가짜", None)
-    sheet = client.get(f"/erp/production/sheet/{confirmed}").get_data(as_text=True)
+    sheet = client.get(f"{SHEET}/{confirmed}").get_data(as_text=True)
     assert "· 시공 " in _addr(sheet) and "희망" not in _addr(sheet)
-    assert "· 시공 미정" in _addr(client.get(f"/erp/production/sheet/{plain}").get_data(as_text=True))
+    assert "· 시공 미정" in _addr(client.get(f"{SHEET}/{plain}").get_data(as_text=True))
     assert wish_text({"k": "희망일", "md": "12/3"}) == "희망 12/3"
     assert wish_text({"k": "상차", "md": "12/3"}) == "" and wish_text(None) == ""

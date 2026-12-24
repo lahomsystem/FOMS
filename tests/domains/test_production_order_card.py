@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_mark_gates import ORDER_CARD_DONE_MESSAGE, ORDER_CARD_LEFT_MESSAGE
 from foms.services.production.part_progress import complete_block_body, complete_state, part_progress
 from foms.services.production.part_marks_query import order_marks
@@ -35,9 +36,10 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.production_roles import rest_after
 
 KEY = "@order"
-PARTS = ("cut", "assemble", "inspect")  # 일을 막는 파트 — 엣지는 2026-12-10 부터 보기만
+PARTS = WORK_PART_KEYS  # 일을 막는 파트 — 엣지는 2026-12-10 부터 보기만
 
 
 def _card(n_done: tuple[str, ...] = (), *, run: bool = True) -> Seed:
@@ -256,7 +258,7 @@ def test_cut_by_order_card_and_the_rest_by_hand_also_completes(client, people):
     card = _card()
     _finish(client, people["kim"], card, "cut")
     login(client, people["lead"])
-    for part in ("assemble", "inspect"):
+    for part in rest_after("cut"):
         assert check_step(client, card.id, part, True).status_code == 200
     sd, marks = _state(card.id)
     assert complete_state(sd, marks)["ready"] is True and complete_block_body(sd, marks) is None

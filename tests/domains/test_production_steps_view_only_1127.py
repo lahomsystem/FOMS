@@ -23,23 +23,28 @@ from pathlib import Path
 import pytest
 
 from db import db_session
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_mark_gates import STEP_PER_SHEET, step_cell_gate
 from foms.services.production.part_progress import STEP_PER_SHEET_MESSAGE, WHOLE_STEP_MAX_SHEETS, per_sheet_only, step_api_extras
 from foms.services.production.pc_sheet import build_part_sheet
 from foms.services.production.sheet_step_lines import sheet_step_lines
 from models import ProductionPartMark, SecurityLog
+from tests.support import production_words_work as work_words
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, pane_html, set_cookies
 from tests.support.production_home_step_panel_seed import login as home_login
 from tests.support.production_part_claim_seed import check_step, code, events, fresh, login, make_order, make_user, patch_sd, step
 from tests.support.node_pure_call import node_html_check
+from tests.support.production_open_home import HOME as HOME_URL
+from tests.support.production_open_sheet import SHEET as SHEET_URL
+from tests.support.production_roles import label as part_label
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
 MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만(2026-12-10) — 공정 줄 · 칸이 없다
+PARTS = WORK_PART_KEYS  # 엣지는 보기만(2026-12-10) — 공정 줄 · 칸이 없다
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
-SHEET = "/erp/production/sheet/{}"
+SHEET = SHEET_URL + "/{}"
 BASE = datetime.datetime(2026, 11, 27, 0, 30)
 
 
@@ -174,12 +179,12 @@ def test_basic_cut_sheets_keep_the_card_word_and_late_ones_are_counted():
     _put(seed, 1, "assemble", "NEED", "한조립")
     _put(seed, 2, "assemble", "NEED", "서조립", at=BASE + datetime.timedelta(minutes=9))
     lines = sheet_step_lines(fresh(seed.id).structured_data, _marks(seed.id), datetime.date(2026, 11, 27))
-    assert lines["cut"]["text"] == "재단 완료 · 기본 1장 · 오재단 · 김재단 11/27 10:30"
-    assert lines["assemble"]["text"] == "조립 한조립 · 박조립 외 1 11/27 09:30부터 작업 중"
+    assert lines["cut"]["text"] == f"{work_words.done('cut')} · 기본 1장 · 오재단 · 김재단 11/27 10:30"
+    assert lines["assemble"]["text"] == f"{part_label('assemble')} 한조립 · 박조립 외 1 11/27 09:30부터 작업 중"
     partial = make_order(3)
     _put(partial, 0, "cut", "BASIC", "김재단")
     lines = sheet_step_lines(fresh(partial.id).structured_data, _marks(partial.id), datetime.date(2026, 11, 27))
-    assert lines["cut"]["text"] == "재단 1/3 완료 · 기본 1장 · 미정"
+    assert lines["cut"]["text"] == f"{part_label('cut')} 1/3 완료 · 기본 1장 · 미정"
 
 
 def test_three_people_line_uses_the_card_name_line():
@@ -187,7 +192,7 @@ def test_three_people_line_uses_the_card_name_line():
     for j, name in enumerate(("김재단", "오재단", "서재단")):
         _put(seed, j, "cut", "DONE", name, at=BASE + datetime.timedelta(minutes=j))
     lines = sheet_step_lines(fresh(seed.id).structured_data, _marks(seed.id), datetime.date(2026, 11, 27))
-    assert lines["cut"]["text"] == "재단 완료 · 서재단 · 오재단 외 1 11/27 09:32"  # 마지막에 완료한 사람부터 둘까지, 나머지 "외 n"
+    assert lines["cut"]["text"] == f"{work_words.done('cut')} · 서재단 · 오재단 외 1 11/27 09:32"  # 마지막에 완료한 사람부터 둘까지, 나머지 "외 n"
 
 
 # --------------------------------------------------------------------------- #
@@ -203,8 +208,8 @@ def test_tablet_lead_sheet_has_three_lines_no_checkbox_and_links_to_the_drawing_
     assert "data-foms-sheet-step=" not in box and "<i><svg" not in box  # 체크 칸 · 체크 네모 0
     lines = _lines(page)
     assert list(lines) == list(PARTS)
-    assert [v["text"] for v in lines.values()] == ["재단 김재단 11/27 09:30부터 작업 중", "조립 미정", "검수 미정"]
-    assert {k: v["href"] for k, v in lines.items()} == {k: f"/erp/production/home?tab=parts&part={k}&order={seed.id}" for k in PARTS}
+    assert [v["text"] for v in lines.values()] == [f"{part_label('cut')} 김재단 11/27 09:30부터 작업 중", f"{part_label('assemble')} 미정", f"{part_label('inspect')} 미정"]
+    assert {k: v["href"] for k, v in lines.items()} == {k: f"{HOME_URL}?tab=parts&part={k}&order={seed.id}" for k in PARTS}
     assert lines["cut"]["tag"] == "a" and "is-now" in lines["cut"]["cls"]  # 지금 공정 표시는 그대로
     # 공정 칸은 오른쪽 맨 위(11-21 결정) — 보류 사유 · 공정 다음이 바뀐 것 · 만들 것
     side = page.split('class="foms-prod-page__side-scroll"', 1)[1]
@@ -222,13 +227,13 @@ def test_hand_cell_keeps_the_turn_off_way_for_writers_and_swaps_to_the_line(clie
     page = get_html(client, SHEET.format(seed.id))
     box = _box(page)
     assert box.count("data-foms-sheet-step=") == 1 and 'data-foms-sheet-step="cut" aria-pressed="true"' in box
-    assert ('<span>재단</span> <small class="fpp-note is-ok" data-foms-sheet-step-meta data-foms-sheet-cardnote>'
+    assert (f'<span>{part_label("cut")}</span> <small class="fpp-note is-ok" data-foms-sheet-step-meta data-foms-sheet-cardnote>'
             '완료 · 박반장 · 작업 시트에서 완료</small>') in box
     after = _lines(page)["cut"]
-    assert after["hidden"] and after["text"] == "재단 미정" and after["href"].endswith(f"part=cut&order={seed.id}")
+    assert after["hidden"] and after["text"] == f"{part_label('cut')} 미정" and after["href"].endswith(f"part=cut&order={seed.id}")
     reply = {"steps": [{"key": k, "done": False} for k in PARTS], "complete_ready": True, "sheets": 1, "per_sheet": MSG,
              "parts": {k: {"uses_cards": False, "done": False, "done_n": 0, "total_n": 1, "left_n": 1, "via": None} for k in PARTS}}
-    _node(tmp_path, page, {"key": "cut", "mode": "off", "reply": reply, "text": "재단 미정"})
+    _node(tmp_path, page, {"key": "cut", "mode": "off", "reply": reply, "text": f"{part_label('cut')} 미정"})
     # 회색 [제작 완료] = 칸 이름 대신 서버 자료로 남은 공정(옛 글 "공정 0칸()" 이 나오면 실패)
     _node(tmp_path, page, {"mode": "why", "text": "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 조립 · 검수)"})
 
@@ -240,14 +245,14 @@ def test_part_account_and_readonly_get_the_same_lines_with_their_own_links(clien
     page = get_html(client, SHEET.format(seed.id))
     lines = _lines(page)
     assert "data-foms-sheet-step=" not in _box(page)  # 파트 계정 = 손 체크 칸도 보기 줄(끄기 길 없음)
-    assert lines["cut"]["text"] == "재단 완료 · 박반장 · 작업 시트에서 완료" and lines["cut"]["tag"] == "div"
-    assert lines["assemble"]["href"] == f"/erp/production/home?tab=parts&part=assemble&order={seed.id}"  # 내 파트 = 도면 카드 화면(2026-11-29 — 옛 날짜 탭 판 자리)
+    assert lines["cut"]["text"] == f"{work_words.done('cut')} · 박반장 · 작업 시트에서 완료" and lines["cut"]["tag"] == "div"
+    assert lines["assemble"]["href"] == f"{HOME_URL}?tab=parts&part=assemble&order={seed.id}"  # 내 파트 = 도면 카드 화면(2026-11-29 — 옛 날짜 탭 판 자리)
     assert {k: lines[k]["href"] for k in ("cut", "inspect")} == {"cut": None, "inspect": None} and "edge" not in lines
     login(client, make_user("가짜상담", team="CS"))
     page = get_html(client, SHEET.format(seed.id))
     lines = _lines(page)
-    assert lines["assemble"]["href"] == f"/erp/production/home?tab=parts&part=assemble&order={seed.id}"  # 보기만 = 도면 카드 화면
-    assert lines["cut"]["text"] == "재단 완료 · 박반장 · 작업 시트에서 완료" and "data-foms-sheet-step=" not in _box(page)
+    assert lines["assemble"]["href"] == f"{HOME_URL}?tab=parts&part=assemble&order={seed.id}"  # 보기만 = 도면 카드 화면
+    assert lines["cut"]["text"] == f"{work_words.done('cut')} · 박반장 · 작업 시트에서 완료" and "data-foms-sheet-step=" not in _box(page)
 
 
 def test_part_account_lock_note_stays_on_the_lines(client):
@@ -295,12 +300,12 @@ def test_my_steps_one_sheet_row_is_a_link_and_zero_sheet_keeps_the_button(client
     home_login(client)  # 반장
     set_cookies(client, TABLET)
     html = get_html(client, HOME + "?tab=steps")
-    href = f"/erp/production/home?tab=parts&amp;part=cut&amp;order={one.id}"
+    href = f"{HOME_URL}?tab=parts&amp;part=cut&amp;order={one.id}"
     row = html.split(f'data-foms-home-qrow="{one.id}"', 1)[1].split('data-foms-home-qrow="', 1)[0]
-    assert f'<a class="fph-qr__hold is-cards" href="{href}" data-foms-step-cards title="{MSG}">재단 0/1 · 1장 미완료</a>' in row
+    assert f'<a class="fph-qr__hold is-cards" href="{href}" data-foms-step-cards title="{MSG}">{part_label("cut")} 0/1 · 1장 미완료</a>' in row
     assert "data-foms-home-step-done" not in row
     pane = pane_html(get_html(client, HOME + f"?tab=steps&order={one.id}"), one.id)
-    assert f'<a class="fph-sp__hold is-cards" href="{href}" data-foms-step-cards><b>재단 0/1 · 1장 미완료</b><span>{MSG}</span></a>' in pane
+    assert f'<a class="fph-sp__hold is-cards" href="{href}" data-foms-step-cards><b>{part_label("cut")} 0/1 · 1장 미완료</b><span>{MSG}</span></a>' in pane
     assert "data-foms-step-finish" not in pane
     zero_row = html.split(f'data-foms-home-qrow="{zero.id}"', 1)[1].split('data-foms-home-qrow="', 1)[0]
     assert f'data-foms-home-step-done data-order-id="{zero.id}" data-step-key="cut"' in zero_row  # 대조군

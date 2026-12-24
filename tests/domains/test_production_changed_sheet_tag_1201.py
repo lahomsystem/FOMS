@@ -26,6 +26,7 @@ from foms.services.production_change_alerts import _build_change_lists, _drawing
 from models import Order, OrderEvent
 from tests.domains.test_production_part_board import _board, _today
 from tests.domains.test_production_part_board import _user as _board_user
+from tests.support import production_words_factory as factory_words, production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401  quiet · team = 시험 준비물
     key,
     login,
@@ -38,8 +39,8 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401  quiet · te
     team,
 )
 
-CHANGED = "도면 바뀜"
-REVISING = "도면 수정 중"  # 새 도면이 오기 전 [수정 시작]만 온 장(사장님 2026-12-02 답 194)
+CHANGED = factory_words.DRAWING_CHANGED
+REVISING = work_words.REVISING_TAG  # 새 도면이 오기 전 [수정 시작]만 온 장(사장님 2026-12-02 답 194)
 
 
 def _on_board(oid: int) -> None:
@@ -106,7 +107,7 @@ def test_control_lines_that_do_not_know_the_sheet_still_mark_every_sheet():
     # [수정 시작] 줄만 온 장 = "도면 수정 중"(사장님 2026-12-02 답 194 — 전에는 '도면 바뀜'), 열쇠 없는 옛 줄이라 모든 장
     assert all(change_tag(ct.card_alerts([item], e, entries)) == REVISING for e in entries)
     date = {"kind": "construction_date", "label": "시공일 변경"}
-    assert all(change_tag(ct.card_alerts([date], e, entries)) == "시공일 바뀜" for e in entries)  # 시공일 = 주문 전체
+    assert all(change_tag(ct.card_alerts([date], e, entries)) == factory_words.INSTALL_DAY_CHANGED for e in entries)  # 시공일 = 주문 전체
 
 
 def test_targets_from_sent_files_and_successor_chain():

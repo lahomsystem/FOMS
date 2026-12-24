@@ -27,6 +27,7 @@ from tests.domains.test_production_home_changes import _date_changed
 from tests.domains.test_production_home_changes import _order as _changed_order
 from tests.support.production_access_support import ACK_PATH, WRITE_ENDPOINTS, login, make_user
 from tests.support.production_home_step_panel_seed import add_order, set_cookies
+from tests.support.production_open_sheet import SHEET
 
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
@@ -203,7 +204,7 @@ def test_partner_cannot_open_production_pages(client):
     db_session.add(org)
     db_session.commit()
     login(client, make_user("tl_partner", "PARTNER", None, partner_org_id=org.id))
-    for path in (PRODUCTION_HOME_PATH, f"/erp/production/sheet/{seed.cut}"):
+    for path in (PRODUCTION_HOME_PATH, f"{SHEET}/{seed.cut}"):
         resp = client.get(path)
         assert resp.status_code in (302, 403), (path, resp.status_code)
         assert "가짜팀없음재단" not in resp.get_data(as_text=True), path

@@ -11,6 +11,7 @@ import pytest
 
 from foms.services.production.factory_item_chips import attach_item_factory_chips, item_factory_chips
 from tests.support.production_factory_seed import PC, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login
 
 UID_A, UID_B, UID_C = ("a" * 36, "b" * 36, "c" * 36)
@@ -84,7 +85,7 @@ def test_pc_home_shows_chips_per_product_and_tablet_is_unchanged(client, cohort)
     plain = mixed_order(3, f2=(), extra={"items": _sd([])["items"]})
     login(client, factory_user("박반장", lead=True))
     set_cookies(client, PC)
-    html = client.get("/erp/production/home").get_data(as_text=True)
+    html = client.get(HOME).get_data(as_text=True)
     text = _pr(html, seed.id)
     assert text.count(F1) == 2 and text.count(F2) == 1 and "슬라이딩 " + F1 in text and "붙박이 " + F1 + " " + F2 in text
     assert text.rstrip().endswith("아일랜드")  # 연결 없는 제품은 칩 없음
@@ -93,7 +94,7 @@ def test_pc_home_shows_chips_per_product_and_tablet_is_unchanged(client, cohort)
     # 칩 줄은 줄 수 제한 없이 다 보인다(칩 뒤 크기 · 색상 글이 잘리던 것 — 2026-12-07 · 12-08)
     assert f'data-foms-home-dayrow="{seed.id}"' in html and '<span class="fpc-pr is-fac">' in html
     set_cookies(client, TABLET)
-    tablet = client.get("/erp/production/home").get_data(as_text=True)
+    tablet = client.get(HOME).get_data(as_text=True)
     assert "fpc-pr" not in tablet
 
 

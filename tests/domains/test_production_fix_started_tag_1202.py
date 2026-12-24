@@ -13,9 +13,10 @@ from foms.services.production import change_tag as ct
 from foms.services.production.change_tag import REVISION_REQUEST_LABEL, change_tag
 from foms.services.production_change_alerts import DRAWING_FIX_LINE_LABELS
 from tests.domains.test_production_changed_sheet_tag_1201 import _on_board, _tags
+from tests.support import production_words_factory as factory_words, production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import key, login, make_order, quiet, send, team  # noqa: F401  quiet · team = 준비물
 
-REVISING, CHANGED, NONE = "도면 수정 중", "도면 바뀜", (False, "")
+REVISING, CHANGED, NONE = work_words.REVISING_TAG, factory_words.DRAWING_CHANGED, (False, "")
 
 
 def test_fix_start_reads_revising_until_the_new_drawing_comes(client, quiet, team):

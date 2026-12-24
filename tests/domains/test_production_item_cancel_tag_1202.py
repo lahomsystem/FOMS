@@ -26,15 +26,19 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.item_cancel_tag import cancel_tag
 from models import Order, OrderEvent, ProductionRun, User
 from foms.services.orders.drawing_receipt_command import DRAWING_RECEIPT_CONFIRM
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production_home_read_model import build_production_home
 from tests.domains.test_production_change_entered_at_1202 import (  # noqa: F401  clock · quiet · who = 준비물
     _changes, _complete, _engine, _labels, _post, _rework, _t, _uncomplete, clock, quiet, who,
 )
 from tests.domains.test_production_change_entered_at_1202 import _order as _ea_order
+from tests.support import production_words_home as home_words
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET as SHEET_URL
+from tests.support.production_roles import label
 
-HOME = "/erp/production/home"
-SHEET = "/erp/production/sheet/{}"
+SHEET = SHEET_URL + "/{}"
 UIDS = ("aaaaaaaa-0000-4000-8000-0000000000a1", "bbbbbbbb-0000-4000-8000-0000000000b2", "cccccccc-0000-4000-8000-0000000000c3")
 ITEMS = (("붙박이장", "2400", "600", "2300"), ("드레스룸", "3000", "620", "2400"), ("화장대", "1200", "450", "750"))
 TAG = '<em class="fph-rwk">화장대 취소</em>'
@@ -85,7 +89,7 @@ def _order(name: str, *, off: int = 2, cancel_source: str | None = None) -> tupl
     sd = {"workflow": {"stage": "PRODUCTION"}, "drawing_status": "CONFIRMED", "items": items, "drawing_current_files": files,
           "parties": {"customer": {"name": name, "phone": "010-0000-0000"}, "manager": {"name": "영업가짜"}},
           "schedule": {"construction": {"date": build}}, "site": {"address_full": "가짜시 숲속로 12"},
-          "production": {"steps": [{"key": k, "label": k, "done": False} for k in ("cut", "edge", "assemble", "inspect")]}}
+          "production": {"steps": [{"key": k, "label": k, "done": False} for k in PRODUCTION_PART_KEYS]}}
     order = Order(received_date=get_today_kst().isoformat(), customer_name=name, phone="010-0000-0000", address="가짜시",
                   product="붙박이장", status="PRODUCTION", manager_name="영업가짜", is_erp_order=True, erp_stage_code="PRODUCTION",
                   erp_construction_date=build, structured_data=sd)
@@ -136,7 +140,7 @@ def _qrow(html: str, oid: int) -> str:
 
 
 def _job(html: str, oid: int) -> str:
-    found = re.search(rf'<a class="foms-prod-home__job[^"]*"\s+href="/erp/production/sheet/{oid}".*?</a>', html, re.S)
+    found = re.search(rf'<a class="foms-prod-home__job[^"]*"\s+href="{SHEET_URL}/{oid}".*?</a>', html, re.S)
     assert found, f"찾기 줄 #{oid} 없음"
     return found.group(0)
 
@@ -247,7 +251,7 @@ def test_바뀐_것_품목_취소_줄과_확인한_것(scene) -> None:
     card = html.split(f'data-foms-home-inbox="{oid}">', 1)[1].split("확인했어요", 1)[0]
     assert ('<li class="is-item_cancel"><b>품목 취소</b> <span class="fph-al__d">화장대</span>'
             '<span class="fph-al__m">영업 영업서가짜 · 방금 · 고객 변심</span></li>') in card
-    assert "재단 작업 중 · 붙박이장, 드레스룸</div>" in card
+    assert f"{label('cut')} 작업 중 · 붙박이장, 드레스룸</div>" in card
     _ack(client, lead, oid)
     html = _get(client, lead, HOME + "?tab=changes")
     assert f'data-foms-home-inbox="{oid}"' not in html
@@ -320,10 +324,10 @@ def test_주문_통째_취소는_지금_그대로_표를_겹치지_않는다(sce
     db_session.commit()
     pane = _get(client, lead, HOME + f"?day={_iso(2)}&view=day")
     line = re.search(rf'data-foms-home-cancel="{oid}">(.*?)</span>\n', pane, re.S).group(1)
-    assert '<em class="fph-cx">주문 취소</em>' in line and "화장대" not in line and "fph-rwk" not in line
+    assert f'<em class="fph-cx">{home_words.ORDER_CANCELLED}</em>' in line and "화장대" not in line and "fph-rwk" not in line
     changes = _get(client, lead, HOME + "?tab=changes")
     tomb = changes.split(f'data-foms-home-inbox="{oid}">', 1)[1].split("확인했어요", 1)[0]
-    assert "<b>주문 취소</b>" in tomb and "품목 취소" not in tomb
+    assert f"<b>{home_words.ORDER_CANCELLED}</b>" in tomb and "품목 취소" not in tomb
 
 
 def test_PC_날짜_줄은_표_찾기_줄은_바뀐_글(scene) -> None:
@@ -374,7 +378,7 @@ def test_쿼리_수_그대로(scene) -> None:
     db_session.commit()
     screens = {
         "날짜": (scene["lead"], HOME, None), "날짜 장": (scene["lead"], HOME + f"?day={_iso(2)}&view=day", None),
-        "내 공정": (scene["cut"], HOME + "?tab=mine", TABLET), "남은 공정": (scene["lead"], HOME + "?tab=steps", None),
+        "내 공정": (scene["cut"], HOME + "?tab=mine", TABLET), home_words.TAB_REMAINING: (scene["lead"], HOME + "?tab=steps", None),
         "바뀐 것": (scene["lead"], HOME + "?tab=changes", None), "찾기": (scene["lead"], HOME + "?tab=all", None),
         "작업 시트": (scene["lead"], SHEET.format(oid), None),
     }

@@ -23,9 +23,12 @@ from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import NEW_STALE_MESSAGE, MarkSnapshot, action_target
 from models import SecurityLog, User
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_factory_seed import PART_NONE
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import (HISTORY, HOME_MINE, Seed, code, events, login, make_order, make_user,
                                                        mark, patch_sd, row)
+from tests.support.production_roles import FIRST_WORK, label
 
 RECEIVERS = "/api/production/part-marks/receivers"
 NOW = datetime.datetime(2026, 11, 28, 5, 20)
@@ -52,7 +55,7 @@ def _crew(oid: int, key: str, part: str = "cut") -> list[tuple[str, bool]]:
 # --------------------------------------------------------------------------- #
 def test_decide_gives_a_none_drawing_and_keeps_take_rules():
     assert action_target("takeover", "none") == "NEED" and action_target("take", "none") == "NEED"
-    base = dict(action="takeover", seen="none", actor_id=LEAD, admin=True, actor_name="박반장", now=NOW, label="재단")
+    base = dict(action="takeover", seen="none", actor_id=LEAD, admin=True, actor_name="박반장", now=NOW, label=label(FIRST_WORK))
     given = decide_mark(MarkSnapshot(), **base, to_uid=KIM, to_name="김재단")
     assert (given.kind, given.target, given.action, given.to_uid, given.to_name, given.target_uid, given.target_name) == (
         "apply", "NEED", "takeover", KIM, "김재단", None, "")
@@ -201,7 +204,7 @@ def test_js_lead_start_window_picks_a_person(client, cohort, tmp_path):  # noqa:
     out, calls = res["out"], res["calls"]
     opened, loaded, picked = out[0]["modal"], out[1]["modal"], out[2]["modal"]
     assert (opened["title"], opened["line"], opened["run"], opened["choices"]) == (
-        "재단 시작할까요?", "미정 → 작업 중 · 박반장", {"text": "재단 시작", "hidden": False, "locked": False}, [])  # 지금 창 그대로 · 실행 열림
+        work_words.start_ask("cut"), "미정 → 작업 중 · 박반장", {"text": work_words.start("cut"), "hidden": False, "locked": False}, [])  # 지금 창 그대로 · 실행 열림
     gets = [c for c in calls if c["method"] == "GET"]
     assert len(gets) == 4 and all(c["url"].startswith(RECEIVERS + "?") and "part=cut" in c["url"] for c in gets)
     assert f"drawing_key={order.keys[0]}".replace("/", "%2F") in gets[0]["url"] and "target_user_id" not in gets[0]["url"]
@@ -210,17 +213,17 @@ def test_js_lead_start_window_picks_a_person(client, cohort, tmp_path):  # noqa:
     assert loaded["choices_cls"] == "pp-mchoices pp-mchoices--who pp-mchoices--give" and all(
         c["cls"] == "foms-prod-change-modal__btn pp-mbtn pp-mwho" + (" is-on" if c["pressed"] == "true" else "") for c in loaded["choices"])  # 같은 꼴(눌린 '나'는 고른 꼴 is-on)
     assert (loaded["line"], loaded["run"]["locked"], loaded["body"], loaded["err"]) == ("미정 → 작업 중 · 박반장", False, "", "")
-    assert picked["line"] == "미정 → 작업 중 · 김재단" and picked["run"]["text"] == "재단 시작"  # 실행 단추 글은 그대로
+    assert picked["line"] == "미정 → 작업 중 · 김재단" and picked["run"]["text"] == work_words.start("cut")  # 실행 단추 글은 그대로
     assert [c["pressed"] for c in picked["choices"]] == ["false", "true", "false"]
     posts = [c["body"] for c in calls if c["method"] == "POST"]
     assert posts == [give, plain, me, direct]  # 요청은 누름마다 한 번 — 바로 완료는 지금 check 그대로(받는 사람 칸 없음)
     assert out[3]["sent"] == 1 and out[3]["status"] == "김재단에게 줬어요" and out[3]["modal"]["hidden"] is True
     card = out[4]["card"]
     assert card["state"] == "need" and card["act"][0]["text"].startswith("김재단 작업 중")
-    assert [a["act"] for a in card["act"]] == ["held", "check"] and card["act"][1]["text"] == "재단 완료"
-    assert out[7]["status"] == "재단 시작했어요" and out[11]["status"] == "재단 시작했어요"  # 대조군 · '나' = 지금 동작
+    assert [a["act"] for a in card["act"]] == ["held", "check"] and card["act"][1]["text"] == work_words.done("cut")
+    assert out[7]["status"] == f"{label('cut')} 시작했어요" and out[11]["status"] == f"{label('cut')} 시작했어요"  # 대조군 · '나' = 지금 동작
     assert out[10]["modal"]["line"] == "미정 → 작업 중 · 박반장"
-    assert out[14]["modal"]["line"] == "미정 → 작업 중 · 오재단" and out[15]["status"] == "재단 완료했어요"
+    assert out[14]["modal"]["line"] == "미정 → 작업 중 · 오재단" and out[15]["status"] == f"{label('cut')} 완료했어요"
 
 
 def test_js_part_account_window_has_no_people_and_failed_list_keeps_todays_window(client, cohort, tmp_path):  # noqa: F811
@@ -242,7 +245,7 @@ def test_js_part_account_window_has_no_people_and_failed_list_keeps_todays_windo
     failed = res["out"][3]["modal"]  # 목록을 못 받음 · 3초 넘김 — 지금 창 그대로(빨간 글 없음 · 실행 열림)
     assert (failed["err"], failed["choices"], failed["body"], failed["run"]["locked"]) == ("", [], "", False)
     assert [c["body"] for c in res["calls"] if c["method"] == "POST"] == [_body(order, 0, "take")]
-    assert res["out"][4]["status"] == "재단 시작했어요"
+    assert res["out"][4]["status"] == f"{label('cut')} 시작했어요"
 
 
 def test_js_crew_tab_assemble_none_card_lists_assemble_people(client, cohort, tmp_path):  # noqa: F811
@@ -250,7 +253,7 @@ def test_js_crew_tab_assemble_none_card_lists_assemble_people(client, cohort, tm
     order = make_order(1)
     asm, lead = make_user("박조립", part="assemble"), make_user("박반장", lead=True)
     make_user("김재단", part="cut")
-    url = "/erp/production/home?tab=crew&part=assemble"
+    url = f"{HOME}?tab=crew&part=assemble"
     html = _page(client, lead, url)
     none = html[html.index('class="fpf-none'):]
     assert re.search(rf'data-key="{re.escape(order.keys[0])}"[^>]*data-part="assemble"', none)
@@ -261,7 +264,7 @@ def test_js_crew_tab_assemble_none_card_lists_assemble_people(client, cohort, tm
     res = _node(page, {"gets": lists, "posts": [_post(client, lead, give)], "steps": [
         {"do": "click", "key": order.keys[0], "act": "take"}, {"do": "wait"}, {"do": "who", "index": 1}, {"do": "run"}]})
     out, calls = res["out"], res["calls"]
-    assert out[0]["modal"]["title"] == "조립 시작할까요?" and "part=assemble" in calls[0]["url"]
+    assert out[0]["modal"]["title"] == work_words.start_ask("assemble") and "part=assemble" in calls[0]["url"]
     assert [c["text"] for c in out[1]["modal"]["choices"]] == ["나 (박반장)", "박조립"]  # 재단 사람(김재단)은 없다
     assert out[2]["modal"]["line"] == "미정 → 작업 중 · 박조립"
     assert [c["body"] for c in calls if c["method"] == "POST"] == [give] and out[3]["status"] == "박조립에게 줬어요"

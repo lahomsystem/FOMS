@@ -43,6 +43,7 @@ from tests.domains.test_production_cancel_notice_undo_1127 import UNDO_LINE, _un
 from tests.domains.test_production_home_query_count import _count_queries
 from tests.domains.test_production_lead_direct_done_1127 import _check, _lead
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_part_claim_seed import (
     HOME_MINE,
     code,
@@ -365,7 +366,7 @@ def test_js_lead_choice_window_stops_and_keeps_its_buttons(client, cohort, tmp_p
         {"do": "click", "key": shown.keys[0], "act": "held"}, {"do": "modal"}, pick, pick,     # 0 1 2 3
         {"do": "click", "key": hidden.keys[0], "act": "held"}, {"do": "modal"}, pick, pick]})  # 4 5 6 7
     out = res["out"]
-    line = "[김재단 시작 취소]를 누르면 제작 시작도 같이 취소돼요."
+    line = f"[김재단 시작 취소]를 누르면 {work_words.START_ORDER}도 같이 취소돼요."
     buttons = [c["text"] for c in out[1]["modal"]["choices"]]
     assert out[1]["modal"]["body"] == line and buttons == ["김재단 시작 취소", "담당 바꾸기 ›", "같이 작업", "대신 완료"]
     stop = out[2]["modal"]  # 고르기 창 그대로 — 단추 넷 · 서버 글 · 줄만 새 답으로(사라짐)
@@ -402,7 +403,7 @@ def test_js_choice_window_sends_each_buttons_own_value(client, cohort, tmp_path)
     res = _node(page, {"posts": [stop, done], "previews": [real[0], made_yes, *real], "steps": [
         click, {"do": "modal"}, {"do": "choice", "text": "오재단 시작 취소"}, {"do": "choice", "text": "김재단 시작 취소"}]})
     out = res["out"]
-    assert out[1]["modal"]["body"] == "[오재단 시작 취소]를 누르면 제작 시작도 같이 취소돼요."
+    assert out[1]["modal"]["body"] == f"[오재단 시작 취소]를 누르면 {work_words.START_ORDER}도 같이 취소돼요."
     assert (out[2]["modal"]["hidden"], out[2]["modal"]["err"], out[2]["modal"]["body"]) == (False, MESSAGE, "")  # 진짜 답으로 줄이 사라짐
     assert [c["text"] for c in out[2]["modal"]["choices"]][:2] == ["김재단 시작 취소", "오재단 시작 취소"]
     assert out[3]["status"] == "김재단 시작 취소했어요"
@@ -431,8 +432,8 @@ def test_js_undo_window_stops_and_reasks(client, cohort, tmp_path):
     assert out[1]["modal"]["body"] == UNDO_LINE
     stopped = out[2]["modal"]
     assert (stopped["hidden"], stopped["lost"], stopped["err"], stopped["body"]) == (False, False, MESSAGE, "")
-    assert stopped["run"] == {"text": "재단 완료 취소", "hidden": False, "locked": False} and stopped["line"] == "재단 완료 → 미정"
-    assert out[3]["modal"]["hidden"] is True and out[3]["status"] == "재단 완료 취소했어요"
+    assert stopped["run"] == {"text": f"{work_words.done('cut')} 취소", "hidden": False, "locked": False} and stopped["line"] == f"{work_words.done('cut')} → 미정"
+    assert out[3]["modal"]["hidden"] is True and out[3]["status"] == f"{work_words.done('cut')} 취소했어요"
     assert [c["body"].get("seen_cancel") for c in res["calls"]] == [True, False] and len(res["previews"]) == 2
 
 

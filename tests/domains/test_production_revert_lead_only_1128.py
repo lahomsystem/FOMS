@@ -25,6 +25,7 @@ from foms.services.production.part_access import (
     can_override_marks,
     can_revert_completed,
 )
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.write_access import PRODUCTION_WRITE_DENIED_MESSAGE
 from models import Order
 from tests.support.production_home_step_panel_seed import TABLET, add_order
@@ -32,7 +33,7 @@ from tests.support.production_part_claim_seed import login, make_user
 from tests.support.order_run_event_snapshot import order_snapshot as _snapshot
 from tests.support.production_sheet_get import get_sheet as _sheet
 
-ALL_STEPS = ("cut", "edge", "assemble", "inspect")
+ALL_STEPS = PRODUCTION_PART_KEYS
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "915"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 UNCOMPLETE_BTN = 'data-tablet-sheet-action="production-uncomplete"'

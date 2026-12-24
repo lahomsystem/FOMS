@@ -26,6 +26,7 @@ from db import db_session
 from foms.services.order_event_display import translate_admin_override_gates
 from foms.services.orders.admin_override import ADMIN_OVERRIDE_EVENT, GATE_CODES, GATE_DRAWING_REVISING
 from foms.services.production.factory_home import factory_ready
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_mark_gates import DRAWING_REVISING, HOLD_MESSAGE, REVISING_MESSAGE
 from foms.services.production.part_mark_write import order_ready
 from models import Order, OrderEvent, ProductionRun
@@ -33,7 +34,7 @@ from tests.support.production_factory_seed import factory_user, mixed_order, put
 from tests.support.production_part_claim_seed import fresh, login, make_order
 from tests.support.production_steps_seed import inspected_steps, mark_order_inspected
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 REASON = "시험 — 도면 고치는 중 건너뜀"
 
 

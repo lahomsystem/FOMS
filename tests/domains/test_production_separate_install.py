@@ -29,8 +29,8 @@ from foms.services.production import floor_alarm_timed
 from foms.services.production.separate_rows import is_outsource_order, stored_sep_map
 from models import Order, OrderScheduleDate, ProductionRun, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from tests.support.production_open_home import HOME
 
-HOME = "/erp/production/home"
 SHIP = "/erp/shipment"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 _seq = itertools.count(1)

@@ -18,6 +18,9 @@ import re
 from tests.domains.test_production_late_hold_glue_1202 import HOLD, _with_run
 from tests.domains.test_production_late_step_glue_1202 import _running
 from tests.domains.test_production_polish_days_1201 import _iso, _late, _login, _md, _order, _pane, _partner, _row
+from tests.support import production_words_home as home_words
+from tests.support.production_open_home import HOME
+from tests.support.production_roles import FIRST_WORK, label
 
 GLUED = "시작&nbsp;전&nbsp;보류"
 
@@ -55,11 +58,11 @@ def test_controls_other_tails_and_pc_unchanged(client):
     wait = _order("대기가짜", _iso(1))
     start_hold = _order("피시시작전가짜", _iso(1), production={"hold": HOLD})
     pane = _pane(client, _iso(1))
-    assert _late(_row(pane, held)) == "늦음 — 내일 시공, 아직 재단에서&nbsp;보류"
-    assert _late(_row(pane, step)) == "늦음 — 내일 시공, 아직 재단&nbsp;단계"
+    assert _late(_row(pane, held)) == f"늦음 — 내일 시공, 아직 {label(FIRST_WORK)}에서&nbsp;보류"
+    assert _late(_row(pane, step)) == f"늦음 — 내일 시공, 아직 {label(FIRST_WORK)}&nbsp;단계"
     assert _late(_row(pane, wait)) == "늦음 — 내일 시공, 아직 시작&nbsp;전"
     client.set_cookie("foms_ptr", "fine")
-    pc = client.get(f"/erp/production/home?day={_iso(1)}&view=day").get_data(as_text=True)
+    pc = client.get(f"{HOME}?day={_iso(1)}&view=day").get_data(as_text=True)
     row = pc.split(f'data-foms-home-dayrow="{start_hold}"', 1)[1].split('data-foms-home-dayrow="', 1)[0]
-    assert re.search(r"늦음 — 내일 시공, 아직 시작 전 보류</small>", row)
+    assert re.search(rf"{home_words.LATE_TOMORROW_NOT_STARTED} 보류</small>", row)
     assert "&nbsp;보류" not in pc and "시작&nbsp;전" not in pc

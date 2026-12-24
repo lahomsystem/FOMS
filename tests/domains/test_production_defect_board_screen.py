@@ -22,11 +22,14 @@ from foms.services.production.defect_board import SWITCH_ENV
 from foms.services.production.defect_board_read import kst_day_start_utc
 from models import Order, ProductionDefect
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
+from tests.support import production_words_home as home_words
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_open_home import HOME
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.production_page_get import get_page as _page
+from tests.support.production_roles import label
 
-HOME = "/erp/production/home"
 DEFECTS = HOME + "?tab=defects"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 
@@ -42,7 +45,7 @@ def _switch_off_by_default(monkeypatch):
 
 
 def _defect(order_id: int, at: datetime.datetime, reason: str = "파손", **fields) -> int:
-    values = dict(order_id=order_id, reason=reason, reported_at=at, reported_by_name="박엣지", reported_by_label="엣지",
+    values = dict(order_id=order_id, reason=reason, reported_at=at, reported_by_name="박엣지", reported_by_label=label("edge"),
                   customer_name="스냅샷이름", product_label="스냅샷 품목")
     values.update(fields)
     row = ProductionDefect(**values)
@@ -92,7 +95,7 @@ def test_switch_off_keeps_tab_row_and_reads_nothing(client, cohort):
     _defect(order.id, _today_at(0, 30))
     html = _page(client, lead, HOME)
     assert '<nav class="foms-prod-home__nav" aria-label="화면">' in html and "foms-prod-home__nav--tight" not in html
-    assert _tabs(html) == ["날짜", "작업 중 0", "남은 공정 1", "바뀐 것 0", "찾기"]
+    assert _tabs(html) == ["날짜", "작업 중 0", f"{home_words.TAB_REMAINING} 1", "바뀐 것 0", "찾기"]
     assert 'data-unit="장"' in _nav(html) and 'data-unit="건"' in _nav(html)  # 단위 그대로(UI 평가 D4)
     assert "defects.css" not in html
     # 주소로 열어도 날짜 탭(스위치 꺼짐 — resolve_home_tab)
@@ -114,9 +117,9 @@ def test_tab_row_gets_defects_tab_without_units_on_tablet(client, cohort, board_
     html = _page(client, lead, HOME)
     nav = _nav(html)
     assert '<nav class="foms-prod-home__nav foms-prod-home__nav--tight" aria-label="화면">' in html
-    assert _tabs(html) == ["날짜", "작업 중 0", "남은 공정 1", "바뀐 것 0", "불량 2", "찾기"]
+    assert _tabs(html) == ["날짜", "작업 중 0", f"{home_words.TAB_REMAINING} 1", "바뀐 것 0", "불량 2", "찾기"]
     assert "data-unit" not in nav  # '건 · 장' 빼기(답 141)
-    assert re.search(r'href="/erp/production/home\?tab=defects">불량 <small class="is-hot">2</small></a>', nav)
+    assert re.search(rf'href="{HOME}\?tab=defects">불량 <small class="is-hot">2</small></a>', nav)
 
 
 def test_defects_tab_zero_is_plain_and_pc_phone_rows_agree(client, cohort, board_on):
@@ -172,11 +175,11 @@ def test_list_groups_order_nth_outside_and_cancelled(client, cohort, board_on):
     assert "불량 <small class=\"is-hot\">3</small>" in _nav(html)  # 오늘 수 = 목록의 오늘 묶음(휴지통 · 어제 뺌)
     row = body[body.index(f'data-foms-defect="{ids["jung_2"]}"'):body.index(f'data-foms-defect="{ids["done"]}"')]
     assert "이 주문 두 번째" in row and 'class="fdf-tag is-break">파손</span>' in row and "<i>반장</i> 박반장" in row
-    assert f'href="/erp/production/sheet/{orders["jung"]}"' in row and "정하늘" in row and "fph-due" in row  # 첫 화면 행 값
+    assert f'href="{SHEET}/{orders["jung"]}"' in row and "정하늘" in row and "fph-due" in row  # 첫 화면 행 값
     done = body[body.index(f'data-foms-defect="{ids["done"]}"'):body.index(f'data-foms-defect="{ids["gone"]}"')]
-    assert "서겨울" in done and "신발장 · W900" in done and f'href="/erp/production/sheet/{orders["done"]}"' in done
+    assert "서겨울" in done and "신발장 · W900" in done and f'href="{SHEET}/{orders["done"]}"' in done
     gone = body[body.index(f'data-foms-defect="{ids["gone"]}"'):body.index(f'data-foms-defect="{ids["jung_1"]}"')]
-    assert "<b>취소</b>" in gone and "윤봄" in gone and "/erp/production/sheet/" not in gone  # 지운 주문은 링크 없음
+    assert "<b>취소</b>" in gone and "윤봄" in gone and f"{SHEET}/" not in gone  # 지운 주문은 링크 없음
     first = body[body.index(f'data-foms-defect="{ids["jung_1"]}"'):]
     assert "이 주문 두 번째" not in first.split("data-foms-defect=")[1]
     assert ' style="' not in body and "<script" not in body
@@ -191,7 +194,7 @@ def test_empty_list_and_pc_rows(client, cohort, board_on):
     _defect(order.id, _today_at(0, 30), reason="자재 불량")
     pc = _list(_page(client, admin, DEFECTS, PC))
     assert 'class="fpc-r fpc-r--mini fdf-pr"' in pc and 'class="fdf-tag is-mat">자재 불량</span>' in pc
-    assert f'<a class="fpc-nm" href="/erp/production/sheet/{order.id}"><b>강가을</b>' in pc
+    assert f'<a class="fpc-nm" href="{SHEET}/{order.id}"><b>강가을</b>' in pc
 
 
 def test_notification_order_param_marks_only_that_orders_rows_pc_and_phone(client, cohort, board_on):

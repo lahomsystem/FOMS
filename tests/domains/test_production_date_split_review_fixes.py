@@ -36,6 +36,7 @@ from tests.domains.test_auto_advance_production_split import (  # noqa: F401  # 
     _table,
     engine,
 )
+from tests.support import production_words_complete as complete_words
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -124,10 +125,10 @@ def test_normal_split_still_groups():
 # ── 3. 날짜 완료 단추 · 이벤트 칸 · 후보 읽기 ──
 
 def test_row_finish_only_on_that_day_row():
-    fin = {"order_id": 1, "date": "2026-12-16", "run": "12/16 제작 완료"}
+    fin = {"order_id": 1, "date": "2026-12-16", "run": f"12/16 {complete_words.COMPLETE}"}
     assert row_finish({"date_group": {"day": "2026-12-16"}}, fin) == {"finish": fin, "group_day": "2026-12-16"}
     assert row_finish({"date_group": {"day": "2026-12-17"}}, fin) == {"finish": None, "group_day": "2026-12-17"}
-    whole = {"order_id": 1, "factory": None, "run": "제작 완료"}
+    whole = {"order_id": 1, "factory": None, "run": complete_words.COMPLETE}
     assert row_finish({"date_group": {"day": "2026-12-17"}}, whole)["finish"] == whole
     assert row_finish({"id": 1}, fin) == {"finish": fin, "group_day": ""}   # 나눔 줄이 아니면 그대로
 

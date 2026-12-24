@@ -27,11 +27,11 @@ from tests.domains.test_production_polish_days_1201 import (
     _row,
 )
 from tests.support.color_contrast import hex_rgb, pair_distances
+from tests.support.production_open_home import HOME
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
 TPL = ROOT / "templates/production"
-HOME = "/erp/production/home"
 
 
 def _pc_pane(client, key: str) -> str:

@@ -13,6 +13,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import can_view_order_amounts
 from models import Order
+from tests.support.production_open_home import HOME
 from tests.support.session_login import login_new_user
 
 _make_user = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
@@ -84,11 +85,11 @@ def _bottom_nav(html: str) -> tuple[list[str], list[str]]:
 def test_생산팀_세로_하단_탭은_생산이_첫_칸이고_생산_홈으로_간다(client, monkeypatch) -> None:
     user = _make_user(client, "p1_prod_tabs", team="PRODUCTION")
     _enable_v2(monkeypatch, user.id)
-    html = client.get("/erp/production/home").get_data(as_text=True)
+    html = client.get(HOME).get_data(as_text=True)
     ids, hrefs = _bottom_nav(html)
     # 대시보드는 생산팀 기본 메뉴에서 빠졌다(2026-12-20 보이는 메뉴 설계서 §4-2 가 — 폰도 태블릿처럼 여섯 칸)
     assert ids == ["production", "shipment", "construction"]
-    assert hrefs[0].endswith("/erp/production/home")
+    assert hrefs[0].endswith(HOME)
 
 
 def test_CS_세로_하단_탭은_그대로(client, monkeypatch) -> None:
@@ -97,7 +98,7 @@ def test_CS_세로_하단_탭은_그대로(client, monkeypatch) -> None:
     html = client.get("/erp/shipment").get_data(as_text=True)  # 옛 생산 보드는 2026-11-27 없앴다 — 다른 ERP 화면의 아래 탭으로 본다
     ids, hrefs = _bottom_nav(html)
     assert ids[0] == "dashboard" and "production" not in ids
-    assert not any(h.endswith("/erp/production/home") for h in hrefs)
+    assert not any(h.endswith(HOME) for h in hrefs)
 
 
 # ── D7: 금액 가리기 ──

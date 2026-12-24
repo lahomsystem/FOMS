@@ -28,6 +28,7 @@ from foms.services.production import floor_alarm
 from foms.services.production import floor_alarm_text as T
 from foms.services.production.floor_alarm_text import pulled_forward
 from models import Order, User
+from tests.support import production_words_factory as factory_words
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_floor_alarm_seed import (
     SWITCH,
@@ -79,7 +80,7 @@ def _texts(uid: int) -> list[tuple[str, str, str]]:
 def test_hold_stops_people_working_and_finishers_and_release_closes_it(floor):
     order, wire = floor["order"], floor["wire"]
     fire("hold", order, floor["lead"], reason="자재 기다림")
-    expected = ("STOP_HOLD", "멈추세요 — 보류됐어요", f"{WHERE}\n박반장이 보류했어요. 사유: 자재 기다림")
+    expected = ("STOP_HOLD", factory_words.ALARM_STOP_HOLD, f"{WHERE}\n박반장이 보류했어요. 사유: 자재 기다림")
     assert _texts(floor["kim"].id) == [expected] and _texts(floor["park"].id) == [expected]
     assert _texts(floor["oh"].id) == [("STOP_HOLD", "주문이 보류됐어요", expected[2])]  # 완료한 사람도 전체 화면(2026-12-09)
     assert alarms(floor["lead"].id) == []  # 누른 본인(음성)
@@ -166,7 +167,7 @@ def test_cancel_paths_stop_people_working(floor):
     assert _texts(floor["lead"].id)[-1] == ("STOP_CANCELLED", "품목이 취소됐어요", f"{WHERE}\n어느 품목인지 주문 화면에서 확인해 주세요.")
     # 바로 반영(drawing_hotfix)은 이 길에서 적지 않는다 — 옛 key 를 아는 전달 API 가 적는다(§6-3).
     before = len(alarms())
-    _change(order.id, "drawing_hotfix", "도면 바뀜", floor["draw"])
+    _change(order.id, "drawing_hotfix", factory_words.DRAWING_CHANGED, floor["draw"])
     assert len(alarms()) == before
 
 

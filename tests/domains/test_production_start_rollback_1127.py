@@ -41,6 +41,7 @@ from tests.domains.test_production_home_query_count import _count_queries
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _check, _lead
 from tests.domains.test_production_multi_holder_api import _audits
 from tests.domains.test_production_multi_holder_board import _node, _page, _post, cohort  # noqa: F401
+from tests.support import production_words_work as work_words
 from tests.support.production_part_claim_seed import (
     BULK,
     current_runs,
@@ -56,7 +57,7 @@ from tests.support.production_part_claim_seed import (
     step,
 )
 
-FIRST_LINE = "이 주문 첫 도면이라 제작 시작도 같이 돼요."
+FIRST_LINE = work_words.FIRST_SHEET_STARTS
 
 
 def _kim():
@@ -481,9 +482,9 @@ def test_js_status_says_start_was_cancelled_too_and_first_drawing_line_returns(c
         {"do": "card", "key": k[0]}]})
     out, calls = res["out"], res["calls"]
     assert [c["body"] for c in calls] == [take, sent]  # 화면이 보내는 몸 = 위에서 진짜 API 에 보낸 몸
-    assert out[0]["modal"]["body"] == FIRST_LINE and out[1]["status"] == "재단 시작했어요 · 제작 시작도 같이 됐어요"
+    assert out[0]["modal"]["body"] == FIRST_LINE and out[1]["status"] == f"{work_words.start('cut')}했어요 · {work_words.START_ORDER}도 같이 됐어요"
     assert out[2]["modal"]["body"] == ""  # 제작이 시작돼 다른 도면도 첫 도면 안내가 없다
-    assert out[5]["sent"] == 1 and out[5]["status"] == "재단 시작 취소했어요 · 제작 시작도 같이 취소됐어요"  # 11-27 누른 단추 [재단 시작 취소] 그대로
+    assert out[5]["sent"] == 1 and out[5]["status"] == f"{work_words.start_cancel('cut')}했어요 · {work_words.START_ORDER}도 같이 취소됐어요"  # 11-27 누른 단추 [재단 시작 취소] 그대로
     assert out[6]["modal"]["body"] == FIRST_LINE  # 되돌려진 뒤에는 그 주문 모든 도면이 다시 '첫 도면'
     assert out[8]["card"]["state"] == "none"
 
@@ -492,7 +493,7 @@ def test_source_contract_status_words_pair_and_js_size():
     from pathlib import Path
 
     js = (Path(__file__).resolve().parents[2] / "static/js/production/foms-production-parts.js").read_text(encoding="utf-8")
-    assert "' · 제작 시작도 같이 됐어요' : data.run_cancelled ? ' · 제작 시작도 같이 취소됐어요' : ''" in js
+    assert f"' · {work_words.START_ORDER}도 같이 됐어요' : data.run_cancelled ? ' · {work_words.START_ORDER}도 같이 취소됐어요' : ''" in js
     assert "c.setAttribute('data-pp-first', '1')" in js and len(js.splitlines()) <= 299
     write = Path(part_mark_write.__file__).read_text(encoding="utf-8")
     assert len(write.splitlines()) <= 499

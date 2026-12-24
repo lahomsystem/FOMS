@@ -19,7 +19,11 @@ from foms.services.production.lang_sheet import line_words
 from tests.domains.test_production_lang_date import (  # noqa: F401 — 준비물(seeded · cohort)을 같이 쓴다
     HUMAN, _get, _norm, _set_lang, cohort, seeded,
 )
+from tests.support import production_words_work as work_words
+from tests.support import production_words_complete as complete_words, production_words_home as home_words
 from tests.support.production_factory_seed import PC
+from tests.support.production_open_sheet import SHEET
+from tests.support.production_roles import label
 
 HANGUL = re.compile(r"[가-힣]+")
 #: 사람이 적은 글 — 보류 사유 · 주소 · 규격 · 전화 칸
@@ -27,7 +31,7 @@ SHEET_HUMAN = HUMAN | {"자재", "가짜시"}
 
 
 def _url(ids, key="hold") -> str:
-    return f"/erp/production/sheet/{ids[key]}"
+    return f"{SHEET}/{ids[key]}"
 
 
 def _visible(html: str) -> set[str]:
@@ -47,7 +51,7 @@ def test_switch_off_sheet_markup_is_the_same_even_for_english_column(client, see
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     _set_lang(lead.id, None)
     assert _norm(_get(client, lead, url=_url(ids))) == korean  # 켬 + 한글 계정도 같다
-    assert "제작 시작 취소" in korean and "상세" in korean and "data-foms-prod-words" not in korean  # 대조군
+    assert f"{work_words.START_ORDER} 취소" in korean and "상세" in korean and "data-foms-prod-words" not in korean  # 대조군
 
 
 def test_english_account_sees_english_tablet_sheet(client, seeded, monkeypatch):
@@ -93,12 +97,12 @@ def test_no_install_date_reads_install_not_set(client, seeded, monkeypatch):
     sd["schedule"] = {}
     order.structured_data, order.erp_construction_date = sd, None
     db_session.commit()
-    korean = _get(client, lead, url=f"/erp/production/sheet/{oid}")
+    korean = _get(client, lead, url=f"{SHEET}/{oid}")
     assert "시공 미정" in korean and "Install: not set" not in korean  # 대조군: 한글 그대로
     _set_lang(lead.id, "en")
-    html = _get(client, lead, url=f"/erp/production/sheet/{oid}")
+    html = _get(client, lead, url=f"{SHEET}/{oid}")
     assert "Install: not set" in html and "Install To do" not in html
-    assert lang.t("시공일 없음", "en") == "Install: not set" and lang.t("미정", "en") == "To do"  # 다른 '미정'은 To do 그대로
+    assert lang.t(home_words.NO_INSTALL_DAY, "en") == "Install: not set" and lang.t("미정", "en") == "To do"  # 다른 '미정'은 To do 그대로
 
 
 #: 태블릿에 남았던 한글 둘 — 연결이 끊겼을 때 · 서버 글이 없을 때 경고 창 기본 글(tablet-domain-sheets.js) · [수정 제작] 고르기 창의
@@ -107,11 +111,11 @@ LEFTOVER = [
     ("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.", "Connection lost. Tap again once you are back online."),
     ("처리하지 못했어요", "Could not save. Try again."),
     ("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.", "Could not open the reason box. Refresh and try again."),
-    ("재단 · 엣지를 다시 해요. 그 공정만 미완료로 돌아가요.", "Redo Cutting · Edging. Only the chosen steps go back to not done."),
-    ("검수를 다시 해요. 그 공정만 미완료로 돌아가요.", "Redo Inspection. Only the chosen steps go back to not done."),
-    ("도면 2번(1장)을 다시 만들어요. 재단 · 엣지 · 조립 · 검수가 모두 미정으로 돌아가요.",
+    (f"{label('cut')} · {label('edge')}를 다시 해요. 그 공정만 미완료로 돌아가요.", "Redo Cutting · Edging. Only the chosen steps go back to not done."),
+    (f"{label('inspect')}를 다시 해요. 그 공정만 미완료로 돌아가요.", "Redo Inspection. Only the chosen steps go back to not done."),
+    (f"도면 2번(1장)을 다시 만들어요. {label('cut')} · {label('edge')} · {label('assemble')} · {label('inspect')}가 모두 미정으로 돌아가요.",
      "Remake drawing 2 (1 drawing). Cutting · Edging · Assembly · Inspection all go back to To do."),
-    ("도면 1 · 3번(2장)을 다시 만들어요. 재단 · 엣지 · 조립 · 검수가 모두 미정으로 돌아가요.",
+    (f"도면 1 · 3번(2장)을 다시 만들어요. {label('cut')} · {label('edge')} · {label('assemble')} · {label('inspect')}가 모두 미정으로 돌아가요.",
      "Remake drawings 1 · 3 (2 drawings). Cutting · Edging · Assembly · Inspection all go back to To do."),
 ]
 
@@ -187,7 +191,7 @@ PACKING = [
     ("한 번 더 탭해 확정", "Tap again to confirm"), ("보고 중...", "Reporting..."), ("출발 보고 완료", "Departure report done"),
     ("1공장 줄은 1공장에서 체크해요. 내 공장(2공장) 줄만 체크할 수 있어요.",
      "Factory 1 rows are checked at Factory 1. You can check only your factory (Factory 2) rows."),
-    ("2공장 제작 완료 뒤에 상차 완료할 수 있어요.", "Factory 2 can mark loading done only after it is Complete."),
+    (f"2공장 {complete_words.COMPLETE} 뒤에 상차 완료할 수 있어요.", "Factory 2 can mark loading done only after it is Complete."),
     ("출고 패킹 수정 권한이 없습니다.", "You cannot change the shipping packing."),
 ]
 

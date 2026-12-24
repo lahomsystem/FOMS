@@ -24,12 +24,12 @@ from foms.services.production.defect_board_read import kst_day_start_utc
 from tests.domains.test_production_defect_board_resolve import _defect
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, factory_user
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import make_user
 from tests.support.production_page_get import get_page
 
 ROOT = Path(__file__).resolve().parents[2]
 SWITCH = SWITCH_ENV
-HOME = "/erp/production/home"
 DEFECTS = HOME + "?tab=defects"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 
@@ -87,7 +87,7 @@ def test_tab_count_keeps_resolved_lines(client, cohort):
     """탭 숫자 = 오늘 알린 수 — 처리해도 그대로(답 134)."""
     _world()
     html = _page(client, factory_user("박반장", factory=1, lead=True))
-    assert re.search(r'href="/erp/production/home\?tab=defects"[^>]*>불량 <small class="is-hot">2</small></a>', html)
+    assert re.search(rf'href="{HOME}\?tab=defects"[^>]*>불량 <small class="is-hot">2</small></a>', html)
 
 
 def test_part_account_sees_resolved_text_but_no_buttons(client, cohort):

@@ -14,6 +14,7 @@ from models import User
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_roles import label
 
 
 def _set_lang(user, value) -> None:
@@ -54,7 +55,7 @@ def test_api_refusals_follow_the_pressing_account_language(client, cohort, monke
 
 def test_finished_sentences_match_by_shape_and_keep_human_words():
     assert reply_text("보류 중인 주문이에요. (사유: 자재 기다림)", "en") == "This order is on hold. (Reason: 자재 기다림)"
-    assert reply_text("미완료가 있어요 — 재단 3장 · 엣지 1장", "en") == "Not finished yet — Cutting 3 drawings · Edging 1 drawing"
+    assert reply_text(f"미완료가 있어요 — {label('cut')} 3장 · {label('edge')} 1장", "en") == "Not finished yet — Cutting 3 drawings · Edging 1 drawing"
     assert reply_text("도면 2장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요.", "en").startswith("Drawings not done: 2.")
     assert reply_text("보류 중인 주문이에요. (사유: 자재 기다림)", "ko") == "보류 중인 주문이에요. (사유: 자재 기다림)"
     assert reply_text("서버가 처음 보는 글", "en") == "서버가 처음 보는 글"  # 맞는 꼴이 없으면 한글 그대로

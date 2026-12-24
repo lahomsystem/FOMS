@@ -21,6 +21,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.production.part_mark_gates import HOLD_LEAD_MESSAGE, REVISING_MESSAGE
 from models import Order, PartnerOrg, ProductionPartMark, ProductionRun
 from tests.domains.test_drawing_production_hotfix import _order as hotfix_order, _send, _user as hotfix_user
+from tests.support import production_words_complete as complete_words
 from tests.support.drawing_fix_workbench_seed import key, login, make_order, make_user, patch
 
 SYNC = "/api/production/part-marks"
@@ -217,7 +218,7 @@ def test_complete_uncomplete_and_production_cancel_bump_the_version(client, quie
     _run(oid)
     login(client, make_user("한관리", team=None, role="ADMIN"))
     _bumps(client, oid, lambda: client.post(f"/api/orders/{oid}/production/complete", json={}),
-           lambda b: b["all"] is not None and b["all"]["text"] == "제작 완료" and b["all"]["code"] == "NOT_IN_PRODUCTION")
+           lambda b: b["all"] is not None and b["all"]["text"] == complete_words.COMPLETE and b["all"]["code"] == "NOT_IN_PRODUCTION")
     _bumps(client, oid, lambda: client.post(f"/api/orders/{oid}/production/uncomplete", json={}), lambda b: b["all"] is None)
     assert client.post(f"/api/orders/{oid}/production/hold", json={"active": True, "reason": "자재"}).status_code == 200
     _bumps(client, oid, lambda: client.post(f"/api/orders/{oid}/production/cancel", json={}),

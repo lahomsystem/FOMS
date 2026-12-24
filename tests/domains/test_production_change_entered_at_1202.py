@@ -38,10 +38,12 @@ from foms.services.production_change_alerts import collect_production_change_ale
 from foms.services.production_home_read_model import build_production_home
 from models import Order, OrderAttachment, OrderEvent, User
 
+from tests.support import production_words_factory as factory_words
+
 T0 = datetime.datetime(2026, 11, 30, 0, 0, 0)
 _H = "c" * 64
 DATE = "시공일 변경"
-HOTFIX = "도면 바뀜(바로 반영)"
+HOTFIX = f"{factory_words.DRAWING_CHANGED}(바로 반영)"
 IN_PRODUCTION = [DATE, HOTFIX, REVISION_REQUEST_LABEL]
 
 

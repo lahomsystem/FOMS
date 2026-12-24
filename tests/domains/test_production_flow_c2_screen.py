@@ -26,10 +26,9 @@ from tests.support.production_factory_seed import HOME_NONE, PART_NONE
 from tests.support.production_home_step_panel_seed import get_html as _get
 from tests.support.production_open_home import open_home
 from tests.support.production_orders import worker
-from tests.support.production_part_claim_seed import Seed, finish, login, make_order, make_user, mark
+from tests.support.production_part_claim_seed import HOME, Seed, finish, login, make_order, make_user, mark
 
 ROOT = Path(__file__).resolve().parents[2]
-HOME = "/erp/production/home"
 DIRECT = "이미 끝난 작업이면 바로 완료"
 HOME_CSS = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8").replace("\r\n", "\n")
 PARTS_CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8").replace("\r\n", "\n")

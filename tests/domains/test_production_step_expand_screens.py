@@ -36,7 +36,10 @@ from tests.domains.test_production_my_steps_confirm import PHONE
 from tests.domains.test_production_step_expand import PC, _fixing
 from tests.support.production_home_step_panel_seed import HOME, SHELL, TABLET, add_order, get_html, set_cookies
 from tests.support.production_home_step_panel_seed import login as home_login
+from tests.support.production_open_home import HOME as HOME_URL
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import check_step, login, make_user
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 FAKE_DOM = (ROOT / "tests/support/production_fake_dom.js").as_posix()
@@ -79,8 +82,8 @@ def test_node_my_steps_row_dialog_shows_the_new_body(client, cohort, tmp_path):
     page = get_html(client, HOME + "?tab=steps&view=fragment", SHELL)
     row = page.split(f'data-foms-home-qrow="{ready}"', 1)[1].split('data-foms-home-qrow="', 1)[0]
     assert "data-foms-home-step-done" not in row and "data-foms-sheet-parts" not in row
-    assert (f'<a class="fph-qr__hold is-cards" href="/erp/production/home?tab=parts&amp;part=cut&amp;order={ready}" data-foms-step-cards '
-            f'title="{STEP_PER_SHEET_MESSAGE}">재단 0/3 · 3장 미완료</a>') in row
+    assert (f'<a class="fph-qr__hold is-cards" href="{HOME_URL}?tab=parts&amp;part=cut&amp;order={ready}" data-foms-step-cards '
+            f'title="{STEP_PER_SHEET_MESSAGE}">{label("cut")} 0/3 · 3장 미완료</a>') in row
     assert f'data-foms-home-step-done data-order-id="{bare}"' in page  # 대조군 — 도면 없는 줄은 [끝] 그대로
 
 
@@ -197,7 +200,7 @@ def test_node_pc_window_all_button_asks_with_the_new_body(client, cohort, tmp_pa
     scripts = ["static/js/production/foms-production-sheet-parts.js", "static/js/production/foms-production-pc-sheet-write.js",
                "static/js/production/foms-production-pc-sheet.js"]
     for oid, text in ((ready, None), (plain, None), (one, None)):
-        page = get_html(client, f"/erp/production/sheet/{oid}")
+        page = get_html(client, f"{SHEET}/{oid}")
         answer = {f"/api/production/part-sheet?order_id={oid}&part=cut":
                   client.get(f"/api/production/part-sheet?order_id={oid}&part=cut").get_json()}
         assert ("fix" in answer[next(iter(answer))]["data"]) is (oid == ready)

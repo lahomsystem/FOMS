@@ -30,6 +30,7 @@ from foms.services.production import defect_board
 from models import PRODUCTION_DEFECT_REASON_CHECK_SQL, Order, OrderEvent, ProductionDefect, SecurityLog, User
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.support.production_roles import label
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "proddefect_01_board.py"
@@ -102,7 +103,7 @@ def test_reporter_label_by_role(app):
     edge = make_user("박엣지", part="edge")
     sales = make_user("서하나", team="SALES")
     labels = {p.name: defect_board.reporter_label(db_session.get(User, p.id)) for p in (admin, lead, edge, sales)}
-    assert labels == {"정관리": "관리자", "박반장": "반장", "박엣지": "엣지", "서하나": "영업"}
+    assert labels == {"정관리": "관리자", "박반장": "반장", "박엣지": label("edge"), "서하나": "영업"}
     assert defect_board.reporter_label(None) == ""
 
 

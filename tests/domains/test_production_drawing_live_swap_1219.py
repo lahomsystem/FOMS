@@ -26,6 +26,7 @@ from tests.domains.test_drawing_production_hotfix import (  # noqa: F401 - 고�
     pushes,
 )
 from tests.domains.test_auth_finance import _make_user
+from tests.support import production_words_factory as factory_words
 
 ROOT = Path(__file__).resolve().parents[2]
 SYNC = "/api/production/part-marks"
@@ -204,7 +205,7 @@ def test_client_files_are_wired_and_pinned():
     flow = _read("static/js/production/foms-production-flow.js")
     scripts = _read("templates/production/partials/home_scripts.html")
     assert len(live.splitlines()) <= 300
-    assert "production_drawing_changed" in live and "join_production_floor" in live and "T('방금 도면 바뀜')" in live
+    assert "production_drawing_changed" in live and "join_production_floor" in live and f"T('방금 {factory_words.DRAWING_CHANGED}')" in live
     assert "bound.liveSeen = " in live and "bound.liveSeen(blocks)" in sync and "bound.flowReload = " in flow
     assert "bound.flowReload" in live
     # 새 JS 는 받아 오기 JS 뒤 · 새로 읽기(fresh) JS 앞
@@ -223,4 +224,4 @@ def test_client_keeps_the_badge_per_device_and_in_try_catch():
 
 
 def test_english_word_for_the_badge_exists():
-    assert SCRIPT["방금 도면 바뀜"] == "Drawing just changed"
+    assert SCRIPT[f"방금 {factory_words.DRAWING_CHANGED}"] == "Drawing just changed"

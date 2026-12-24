@@ -23,6 +23,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production import lang
 from foms.services.production.lang import raw_attr, raw_text, tr_html, tr_text
+from foms.services.production.part_constants import PRODUCTION_PART_DEFS
 from models import Order, ProductionRun
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_lang_date import HOME, _day, _get, _section, _set_lang
@@ -141,7 +142,7 @@ def test_script_marker_is_nothing_in_korean():
 # --------------------------------------------------------------------------- #
 def _order(name: str, product: str, color: str, manager: str, *, hold: str = "") -> Seed:
     keys = tuple(f"rw/{name}/{j}.png" for j in range(2))
-    steps = [{"key": k, "label": lb, "done": False} for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]
+    steps = [{"key": k, "label": lb, "done": False} for k, lb in PRODUCTION_PART_DEFS]
     sd = {"schedule": {"construction": {"date": _day(1)}}, "items": [{"product_name": product, "spec_width": "2400", "color": color}],
           "workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": name}, "manager": {"name": manager}},
           "production": {"steps": steps, **({"hold": {"active": True, "reason": hold}} if hold else {})},

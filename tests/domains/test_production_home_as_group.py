@@ -13,6 +13,7 @@ import pytest
 from db import db_session
 from models import Order
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
+from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_order
 from foms.services.datetime_kst import get_today_kst
 
@@ -45,7 +46,7 @@ def _order(name: str, *, load: bool = False, as_: bool = False) -> int:
 def _html(client, cookies, extra: str = "") -> str:
     login(client, factory_user("박반장", lead=True))
     set_cookies(client, cookies)
-    return client.get(f"/erp/production/home?day={_day()}{extra}").get_data(as_text=True)
+    return client.get(f"{HOME}?day={_day()}{extra}").get_data(as_text=True)
 
 
 def _pos(html: str, oid: int) -> int:
@@ -103,6 +104,6 @@ def test_english_heads(client, cohort, monkeypatch, cookies):
     _set_lang(person.id, "en")
     login(client, person)
     set_cookies(client, cookies)
-    html = client.get(f"/erp/production/home?day={_day()}").get_data(as_text=True)
+    html = client.get(f"{HOME}?day={_day()}").get_data(as_text=True)
     heads = re.findall(r'<h3 class="fph-pane__g is-(?:load|asmake)">(.*?)</h3>', html)
     assert 'lang="en"' in html and [h.split(" <small>")[0] for h in heads] == ["Loading", "AS jobs"], heads

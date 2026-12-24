@@ -49,7 +49,9 @@ from tests.domains.test_production_my_steps_confirm import PHONE
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, set_cookies
 from tests.support.production_home_step_panel_seed import login as home_login
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import check_step, code, events, finish, fresh, login, make_order, make_user, step
+from tests.support.production_roles import BEFORE_LAST, label
 from tests.support.production_steps_read import steps_read
 
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
@@ -274,7 +276,7 @@ def test_inspect_expand_passes_each_drawing_through_the_inspect_gate_or_writes_n
     """둘째 판 3 이던 것 — 검수 통째 켜기도 도면 3장 주문이면 준비 여부와 상관없이 409 STEP_PER_SHEET · 쓰기 0(사장님 2026-11-27).
     대조군: 도면 0장 주문의 검수 손 칸은 전과 똑같이(문 없이 칸만 켬 — 옛 대조군 도면 1장은 사장님 2026-11-27 "도면이 주, 작업 시트는 보기" 뒤로 409)."""
     login(client, make_user("가짜반장", lead=True))
-    for steps_done in ((), ("cut", "assemble")):
+    for steps_done in ((), BEFORE_LAST):
         many = make_order(3, steps_done=steps_done)
         _fixing(many.id, 1)
         _refused_per_sheet(check_step(client, many.id, "inspect", True), many.id, fresh(many.id).mutation_version)
@@ -337,7 +339,7 @@ def test_steps_rows_show_fixing_in_the_finish_slot_only_when_nothing_else_is_lef
         assert hold in _row(page, stuck) and "data-foms-home-step-done" not in _row(page, stuck)  # [끝] 자리 · 그 모양
         assert f'fph-qr is-revise" data-foms-home-qrow="{stuck}"' in page
         # 막힌 도면이 있어도 남은 장이 더 있는 도면 3장 주문 = [끝] 대신 여러 장 막힘 칸(사장님 2026-11-27)
-        assert "data-foms-home-step-done" not in _row(page, ready) and "재단 0/3 · 3장 미완료" in _row(page, ready)
+        assert "data-foms-home-step-done" not in _row(page, ready) and f"{label('cut')} 0/3 · 3장 미완료" in _row(page, ready)
         assert "data-foms-sheet-parts" not in _row(page, plain) and "fph-qr__hold" not in _row(page, plain)  # 대조군(도면 0장 — 묻지 않음)
         assert "data-foms-home-step-done" in _row(page, plain)
         assert "fph-qr__holdtag\">도면 2 수정 중" not in _row(page, ready)  # 남은 장이 있으면 새 표시 없이 [끝]
@@ -360,8 +362,8 @@ def test_work_sheet_and_my_steps_rows_carry_the_new_body_only_when_blocked(clien
     _fixing(ready, 1)
     home_login(client)
     set_cookies(client, TABLET)
-    sheet = get_html(client, f"/erp/production/sheet/{ready}")
+    sheet = get_html(client, f"{SHEET}/{ready}")
     data = _confirm(sheet.split('aria-label="공정"', 1)[1])
     assert data["fix"] == {"done": 2, "numbers": [2], "tail": "도면 2는 수정 중이라 빼요."} and data["sheets"] == 3
     assert ">도면 2 수정 중<" in sheet  # 작업 시트 배지(통째는 지금 글 "도면 수정 중")
-    assert "fix" not in _confirm(get_html(client, f"/erp/production/sheet/{plain}").split('aria-label="공정"', 1)[1])
+    assert "fix" not in _confirm(get_html(client, f"{SHEET}/{plain}").split('aria-label="공정"', 1)[1])

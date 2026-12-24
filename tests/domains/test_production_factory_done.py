@@ -19,6 +19,7 @@ import inspect
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
+from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
 import foms.api.production.orders as prod_api
 import foms.services.production.complete_order as complete_order_mod
@@ -26,6 +27,7 @@ import foms.services.production.factory_complete as factory_complete_mod
 from db import db_session
 from foms.services.orders.drawing_factory import factory_done_entry
 from foms.services.orders.structured_form_projection import lock_server_owned_keys
+from foms.services.production.part_constants import WORK_PART_KEYS
 from models import Order, OrderEvent
 from tests.support.production_factory_seed import (
     TABLET,
@@ -37,9 +39,11 @@ from tests.support.production_factory_seed import (
     set_cookies,
     set_factory_done,
 )
+from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import fresh, login, mark
+from tests.support.production_roles import BEFORE_LAST
 
-PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용(2026-12-10) — 완료 판정에 안 든다
+PARTS = WORK_PART_KEYS  # 엣지는 보기 전용(2026-12-10) — 완료 판정에 안 든다
 
 #: 공장 칩(2026-11-24 식별성) — 화면 글의 공장 이름만 칩으로 감싼다.
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
@@ -219,7 +223,7 @@ def test_rework_and_cancel_clear_marks_and_factory_undo(client, people):
 def test_card_write_asks_factory_ready_and_single_factory_keeps_order_ready(client, people):
     seed = mixed_order(3, f2=(2,))
     for j in range(3):
-        for part in ("cut", "assemble"):
+        for part in BEFORE_LAST:
             put_mark(seed, j, part, "DONE", people["insp1"])
     login(client, people["insp2"])
     assert mark(client, seed, 2, "inspect", "take", "none").status_code == 200
@@ -229,7 +233,7 @@ def test_card_write_asks_factory_ready_and_single_factory_keeps_order_ready(clie
     assert ready["message"] == "2공장 도면 1장이 모두 완료됐어요. 1공장은 아직 제작 중이에요."
     plain = mixed_order(2, f2=())
     for j in range(2):
-        for part in ("cut", "assemble"):
+        for part in BEFORE_LAST:
             put_mark(plain, j, part, "DONE", people["insp1"])
     put_mark(plain, 0, "inspect", "DONE", people["insp1"])
     login(client, people["insp1"])
@@ -275,7 +279,7 @@ def test_one_body_for_complete_and_last_factory():
 
 def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
-    res = client.get(f"/erp/production/sheet/{oid}")
+    res = client.get(f"{SHEET}/{oid}")
     assert res.status_code == 200
     return res.get_data(as_text=True)
 
@@ -296,7 +300,7 @@ def test_work_sheet_factory_buttons(client, people):
     assert html.count("data-foms-sheet-factory=") == 2 and f"<b>{F1} 제작 완료</b>" in html and f"<b>{F2} 제작 완료</b>" in html
     set_factory_done(seed.id, 2, [seed.keys[2]])
     html = _sheet(client, seed.id)
-    assert f"{F2} 완료(강검수 11/24 16:10)" in html and f"<b>{F2} 완료 취소</b>" in html
+    assert f"{F2} 완료(강검수 11/24 16:10)" in html and f"<b>{F2} {work_words.UNDO_DONE}</b>" in html
     assert 'data-tablet-sheet-action="production-complete"' in html  # 남은 공장 하나 = 지금 [제작 완료]
     plain = mixed_order(2, f2=())
     html = _sheet(client, plain.id)

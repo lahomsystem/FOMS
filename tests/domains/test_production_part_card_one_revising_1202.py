@@ -16,11 +16,12 @@ import re
 
 from tests.domains.test_production_changed_sheet_tag_1201 import _on_board
 from tests.domains.test_production_restart_card_1201 import HOME, MINE, _html, cohort  # noqa: F401  cohort = 준비물
+from tests.support import production_words_work as work_words
 from tests.support.drawing_fix_transfer_seed import key, login, make_order, quiet, team  # noqa: F401  quiet · team = 준비물
 from tests.support.production_part_claim_seed import ONE, make_user
 
 BOARD = HOME + "?tab=parts"
-REVISING = "도면 수정 중"
+REVISING = work_words.REVISING_TAG
 BLOCK = 'pp-st-revise" aria-disabled="true"'
 
 
@@ -55,7 +56,7 @@ def test_part_staff_cards_say_revising_once(client, cohort, quiet, team):
     assert BLOCK in board and f">{REVISING}</button>" in board
     assert _tag(board) == []  # 옛: ['도면 수정 중']
     mine = _card(_html(client, oh, MINE), key(oid, "s0"))  # '내 공정' 내 작업 카드 — [재단 시작 취소] 옆 막힌 칸
-    assert 'data-pp-act="release">재단 시작&nbsp;취소</button>' in mine and BLOCK in mine
+    assert f'data-pp-act="release">{work_words.start("cut")}&nbsp;취소</button>' in mine and BLOCK in mine
     assert _tag(mine) == []  # 옛: ['도면 수정 중']
 
 

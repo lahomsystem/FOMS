@@ -24,13 +24,14 @@ from foms.services.production.part_access import (
     can_complete_order,
     factory_complete_lead_only_message,
 )
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, pane_html, seed_cut_queue, set_cookies
 from tests.support.production_home_step_panel_seed import login as panel_login
 from tests.support.production_part_claim_seed import login, mark
 from tests.support.order_run_event_snapshot import order_snapshot as _snapshot
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = PRODUCTION_PART_KEYS
 #: 못 하게 된 생산팀 — (이름, role, 파트)
 BLOCKED = (("김재단", "STAFF", "cut"), ("박엣지", "STAFF", "edge"), ("최조립", "STAFF", "assemble"), ("오파트없음", "STAFF", None),
            ("이매니저", "MANAGER", None))
@@ -135,7 +136,7 @@ def test_카드_길_마지막_검수_뒤_제작_완료는_검수_파트_계정�
     insp = factory_user("한검수", part="inspect")
     plain = mixed_order(2, f2=())
     for j in range(2):
-        for part in ("cut", "edge", "assemble"):
+        for part in PRODUCTION_PART_KEYS[:-1]:
             put_mark(plain, j, part, "DONE", insp)
     put_mark(plain, 0, "inspect", "DONE", insp)
     # 대조군: 같은 준비가 된 주문이라도 재단 파트 계정은 제작 완료 API 가 막힌다
@@ -154,7 +155,7 @@ def test_카드_길_섞인_주문_공장_완료도_검수_파트_계정은_그�
     insp2 = factory_user("강검수", factory=2, part="inspect")
     seed = mixed_order(3, f2=(2,))
     for j in range(3):
-        for part in ("cut", "edge", "assemble"):
+        for part in PRODUCTION_PART_KEYS[:-1]:
             put_mark(seed, j, part, "DONE", insp2)
     login(client, factory_user("강재단", factory=2, part="cut"))  # 대조군
     _denied(client.post(f"/api/orders/{seed.id}/production/factory-done", json={"factory": 2, "done": True}), "factory", F2_DONE)

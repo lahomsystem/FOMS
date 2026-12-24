@@ -20,9 +20,9 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.production import materials
 from models import Order, ProductionMaterial, User
+from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries
 
-HOME = "/erp/production/home"
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 MARKS = ("fmat-cell", "has-mat", "data-foms-mat", "materials.css", "foms-production-materials", "foms-prod-home__mat", "/erp/production/materials")

@@ -18,10 +18,13 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.production.part_constants import PRODUCTION_PART_DEFS, PRODUCTION_PART_KEYS, WORK_PART_KEYS
 from models import Order, OrderEvent, User
+from tests.support import production_words_complete as complete_words, production_words_home as home_words
+from tests.support.production_open_home import HOME
+from tests.support.production_roles import label
 from tests.support.query_count import count_queries as _count
 
-HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 _seq = count(1)
 
@@ -47,8 +50,7 @@ def _md(day: datetime.date) -> str:
 def _order(name: str, build: str | None, *, stage: str = "PRODUCTION", done: tuple[str, ...] = (),
            gone_hours: float | None = None) -> int:
     """생산 주문 하나 — ``gone_hours`` 를 주면 그만큼 전에 지운(휴지통) 주문."""
-    steps = [{"key": k, "label": lb, "done": k in done} for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"),
-                                                                       ("inspect", "검수"))]
+    steps = [{"key": k, "label": lb, "done": k in done} for k, lb in PRODUCTION_PART_DEFS]
     sd = {"schedule": {"construction": {"date": build}} if build else {},
           "items": [{"product_name": "붙박이장", "spec_width": "1800"}],
           "workflow": {"stage": stage}, "production": {"steps": steps},
@@ -104,10 +106,10 @@ def test_취소_주문은_그날_장_맨_아래_묶음에_서고_숫자에_안_�
     tail = pane.rsplit('<h3 class="fph-pane__g', 1)[1]  # 맨 아래 묶음
     assert tail.startswith(' is-cancel">취소 1 <small>만들지 않아요</small></h3>')
     line = _cancel(pane, gone)
-    assert '<em class="fph-cx">주문 취소</em><b class="fph-wi__nm">취소된가짜</b>' in line and f"<small>#{gone} · 붙박이장</small>" in line
+    assert f'<em class="fph-cx">{home_words.ORDER_CANCELLED}</em><b class="fph-wi__nm">취소된가짜</b>' in line and f"<small>#{gone} · 붙박이장</small>" in line
     deleted = (now_utc_naive() - datetime.timedelta(hours=5)).replace(tzinfo=datetime.timezone.utc)
     kst = deleted.astimezone(datetime.timezone(datetime.timedelta(hours=9))).date()
-    assert f'<span class="fph-wi__why"><span>{_md(kst)} 취소</span> · <span>조립까지 함</span></span>' in line  # 지운 때는 한국 시각 날
+    assert f'<span class="fph-wi__why"><span>{_md(kst)} 취소</span> · <span>{label("assemble")}까지 함</span></span>' in line  # 지운 때는 한국 시각 날
     assert "href" not in line and "fph-dr__st" not in line  # 누를 수 없고 공정 칸 없음
     assert f'data-foms-home-dayrow="{gone}"' not in pane and f"/sheet/{gone}" not in pane
 
@@ -194,7 +196,7 @@ def test_띠_밖_묶음도_같은_꼴_지난_7일_출고일_없음(client) -> No
     none = _order("날없는취소가짜", None, gone_hours=1)
     html = client.get(HOME).get_data(as_text=True)
     assert _strip_n(html, "recent").endswith(CX.format(1))
-    assert re.search(r'data-foms-home-daybtn="none"[^>]*>출고일 없음 0건<small class="is-cancel">취소 1</small></a>', html)
+    assert re.search(rf'data-foms-home-daybtn="none"[^>]*>{home_words.NO_SHIP_DAY} 0건<small class="is-cancel">취소 1</small></a>', html)
     assert f'data-foms-home-cancel="{past}"' in _pane(client, "recent")
     assert f'data-foms-home-cancel="{none}"' in _pane(client, "none")
 
@@ -214,7 +216,7 @@ def test_바뀐_것에서_확인해도_날짜_장에는_14일_남는다(client) 
 def test_PC_장도_같은_묶음(client) -> None:
     _login(client)
     _order("PC보통가짜", _iso(2))
-    gone = _order("PC취소가짜", _iso(2), stage="CONSTRUCTION", done=("cut", "assemble", "inspect"), gone_hours=3)
+    gone = _order("PC취소가짜", _iso(2), stage="CONSTRUCTION", done=WORK_PART_KEYS, gone_hours=3)
     for k, v in PC.items():
         client.set_cookie(k, v, domain="localhost")
     html = client.get(HOME + f"?day={_iso(2)}").get_data(as_text=True)
@@ -222,7 +224,7 @@ def test_PC_장도_같은_묶음(client) -> None:
     pane = html.split(f'data-foms-home-daypane="{_iso(2)}"')[1]
     assert '<span class="fph-cx">취소 1</span>' in _head(pane)
     row = pane.split(f'<div class="fpc-r fpc-r--mini is-cancel" data-foms-home-cancel="{gone}">', 1)[1].split("</div>", 1)[0]
-    assert '<b class="fph-cx">주문 취소</b><small><span>' in row and " 취소</span> · <span>제작 완료</span></small>" in row
+    assert f'<b class="fph-cx">{home_words.ORDER_CANCELLED}</b><small><span>' in row and f" 취소</span> · <span>{complete_words.COMPLETE}</span></small>" in row
     assert '<b>PC취소가짜</b>' in row and "href" not in row and 'class="fpc-due' in row
     assert _strip_n(html, _iso(2)) == "<b>1</b><small> / 1</small>" + CX.format(1)
 
@@ -231,7 +233,7 @@ def test_취소_때_어디까지_만들었나() -> None:
     from foms.services.production.cancel_rows import made_to
 
     def sd(*done):
-        return {"production": {"steps": [{"key": k, "done": k in done} for k in ("cut", "edge", "assemble", "inspect")]}}
+        return {"production": {"steps": [{"key": k, "done": k in done} for k in PRODUCTION_PART_KEYS]}}
     assert made_to("PRODUCTION", sd("cut", "assemble")) == "조립까지 함"
     assert made_to("PRODUCTION", sd("cut", "edge")) == "재단까지 함"  # 엣지는 보기만(2026-12-10) — 옛 엣지 체크는 세지 않는다
     assert made_to("생산", sd("cut", "edge", "assemble", "inspect")) == "검수까지 함"

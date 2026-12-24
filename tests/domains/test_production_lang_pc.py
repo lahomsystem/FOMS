@@ -18,7 +18,10 @@ from foms.services.production.defect_board import SWITCH_ENV as DEFECT_SWITCH
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_lang_date import HOME, HUMAN, _day, _get, _norm, _set_lang, seeded  # noqa: F401
 from tests.domains.test_production_lang_raw import _Split, _split, human_words  # noqa: F401
+from tests.support import production_words_home as home_words, production_words_work as work_words
 from tests.support.production_factory_seed import PC
+from tests.support.production_open_sheet import SHEET
+from tests.support.production_roles import label
 
 HANGUL = re.compile(r"[가-힣]+")
 #: 사람이 적은 글(§2-2) + 언어 단추 '한' + 시트의 보류 사유 · 주소.
@@ -60,7 +63,7 @@ def test_english_pc_pages_and_sheet_have_no_hangul_left(client, seeded, monkeypa
     lead, ids = seeded
     _set_lang(lead.id, "en")
     seen = {}
-    for url in (*PAGES, f"/erp/production/sheet/{ids['hold']}", f"/erp/production/sheet/{ids['asm']}"):
+    for url in (*PAGES, f"{SHEET}/{ids['hold']}", f"{SHEET}/{ids['asm']}"):
         html = _get(client, lead, url=url, cookies=PC)
         assert 'lang="en"' in html and _visible(html) == set(), url
         seen[url] = html
@@ -69,7 +72,7 @@ def test_english_pc_pages_and_sheet_have_no_hangul_left(client, seeded, monkeypa
         assert text in date, text
     steps = seen[PAGES[1]]
     assert "orders at Cutting" in steps and "Earliest ship date first" in steps and "Previous step" in steps
-    assert "Install " in seen[f"/erp/production/sheet/{ids['hold']}"]
+    assert "Install " in seen[f"{SHEET}/{ids['hold']}"]
 
 
 def test_pc_human_words_stay_korean(client, human_words, monkeypatch):
@@ -109,11 +112,11 @@ def test_pc_drawing_list_api_names_the_drawing_and_marks_people(client, human_wo
 
 #: PC 공정 칸 마우스 글(part_holders._pc_tip) — 서버 · 화면 스크립트가 같은 영어(스크립트는 API 로 다시 그린 칸을 바꾼다).
 TIPS = [
-    ("엣지 0/2 · 2장 미완료 · 기타 작업 중", "Edging 0/2 · 2 left · 기타 · In progress"),
-    ("엣지 0/2 · 2장 미완료 · 담당 미정", "Edging 0/2 · 2 left · To do (no owner)"),
-    ("재단 1/3 · 2장 미완료 · 김재단 외 1 작업 중 · 박엣지에서 바뀜 14:20 · 함께 하는 사람 오재단",
+    (f"{label('edge')} 0/2 · 2장 미완료 · 기타 작업 중", "Edging 0/2 · 2 left · 기타 · In progress"),
+    (f"{label('edge')} 0/2 · 2장 미완료 · {work_words.NOBODY_OWNER}", "Edging 0/2 · 2 left · To do (no owner)"),
+    (f"{label('cut')} 1/3 · 2장 미완료 · 김재단 외 1 작업 중 · 박엣지에서 바뀜 14:20 · 함께 하는 사람 오재단",
      "Cutting 1/3 · 2 left · 김재단 +1 · In progress · Taken over from 박엣지 14:20 · Working with 오재단"),
-    ("재단 1/3 · 2장 미완료 · 김재단 작업 중 · 박엣지에서 바뀜 · 어제", "Cutting 1/3 · 2 left · 김재단 · In progress · Taken over from 박엣지 · Yesterday"),
+    (f"{label('cut')} 1/3 · 2장 미완료 · 김재단 작업 중 · 박엣지에서 바뀜 · 어제", "Cutting 1/3 · 2 left · 김재단 · In progress · Taken over from 박엣지 · Yesterday"),
 ]
 
 
@@ -181,7 +184,7 @@ def test_pc_strip_reads_dwg_only_in_the_strip_and_tab_words_shorten_with_the_def
     assert ">Steps <small" in html and "Steps left" not in html.split('<nav class="foms-prod-home__nav', 1)[1].split("</nav>", 1)[0]
     _set_lang(lead.id, None)
     korean = _get(client, lead, url=f"{HOME}?day={_day(1)}", cookies=PC)
-    assert ">남은 공정 <small" in korean and re.search(r'class="fph-sd__dw is-[^"]*">도면 \d+/\d+', korean)  # 대조군
+    assert f">{home_words.TAB_REMAINING} <small" in korean and re.search(r'class="fph-sd__dw is-[^"]*">도면 \d+/\d+', korean)  # 대조군
 
 
 def test_english_status_column_is_wider_only_for_english():
