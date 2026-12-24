@@ -55,9 +55,10 @@ def test_크기와_색을_끝까지_풀어_준다(sample):
     assert css.color("x", ".side > .box:is(.on, .off)") == "#112233"
     assert css.tokens("x") == {"--a": "#112233", "--b": "#112233", "--c": "#445566", "--d": "calc(1px + 2px)"}
     assert css.px("3px solid var(--a)") == 3.0 and css.px("auto calc(84px * var(--foms-fs, 1))") == 84.0
+    assert [css.px(val) for val in (".5px", "-4px", "2px solid #e5e7eb", "1px solid rgb(0 0 0 / 10%)")] == [0.5, -4.0, 2.0, 1.0]
 
 
-@pytest.mark.parametrize("val", ["auto", "4px 12px", "calc(2 * 20px)", "max(44px, 2rem)", None])
+@pytest.mark.parametrize("val", ["auto", "0", "4px 12px", "4px 1rem", "0 12px", "12px 50%", "calc(2 * 20px)", "max(44px, 2rem)", "var(--a, 4px)", None])
 def test_크기_하나로_읽을_수_없으면_실패한다(val):
     with pytest.raises(AssertionError, match="크기 하나로 읽을 수 없는 값"):
         css.px(val)
@@ -68,22 +69,30 @@ def test_크기_하나로_읽을_수_없으면_실패한다(val):
     (".box { border: 1px solid blue; }", "border-color", ""),
     (".box { padding: 0; padding-top: 4px; padding: 0; }", "padding-top", ""),
     (NARROW + " { .box { color: red; } } .box { color: blue; }", "color", NARROW),
+    (NARROW + " { .box { color: red; } } @media (pointer: coarse) { .box { color: blue; } }", "color", NARROW),
+    (NARROW + " { @supports (gap: 1px) { .box { color: red; } } .box { color: blue; } }", "color", f"{NARROW} > @supports (gap: 1px)"),
 ])
 def test_화면에서_지는_값이면_돌려주지_않고_알린다(read, text, prop, within):
     read(text)
-    with pytest.raises(AssertionError, match="화면에 이기는 값은"):
+    with pytest.raises(AssertionError, match="에 밀립니다"):
         css.value("x", ".box", prop, within=within)
+
+
+def test_다른_조건이_앞에_있으면_나중에_적은_쪽을_돌려준다(read):
+    read(f"@media (pointer: coarse) {{ .box {{ color: blue; }} }} {NARROW} {{ .box {{ color: red; }} }}")
+    assert css.value("x", ".box", "color", within=NARROW) == "red" and css.value("x", ".box", "color") is None
 
 
 @pytest.mark.parametrize("text", [
     ".box { display: none !important; } .box { display: block; }",
     ".box { display: block; } .box { display: none !important; }",
     f".box {{ display: none !important; }} {NARROW} {{ .box {{ display: block; }} }}",
+    f"@media (pointer: coarse) {{ .box {{ display: none !important; }} }} {NARROW} {{ .box {{ display: block; }} }}",
 ])
 def test_important_가_끼면_돌려주지_않고_알린다(read, text):
     read(text)
     with pytest.raises(AssertionError, match="!important"):
-        css.value("x", ".box", "display", within=NARROW if "@media" in text else "")
+        css.value("x", ".box", "display", within=NARROW if NARROW in text else "")
 
 
 def test_이름만_비슷한_속성은_겹친다고_보지_않는다(read):

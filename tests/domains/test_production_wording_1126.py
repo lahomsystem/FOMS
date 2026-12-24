@@ -298,14 +298,17 @@ def test_confirm_and_pc_state_words_say_working_but_audit_keeps_need(client, coh
         plans += [o["plan"] for o in asked]
         if head:  # 이름이 비면 — 판이 다시 그려도 같은 말(위 diffs)
             assert re.findall(r'class="pp-held__who"><b>([^<]*)</b>', card_of(html, order, 3)) == [head], who.name
-    page = _saved(tmp_path, open_home(client, kim, day="none"))
-    _pressed(client, boss, order, 2, "take", "none")  # 김재단이 [기본] 창을 연 사이 박반장이 먼저 시작했다
-    login(client, kim)
-    late = mark(client, order, 2, PART_CUT, "basic", "none")
-    lost = run_node_check(PART_BUTTONS, page, [{"do": "click", "key": order.keys[2], "act": "basic"}, {"do": "run"}],
-                          posts=[{"__status": late.status_code, "body": late.get_json()}])[1]["modal"]
-    assert (late.status_code, lost["line"]) == (409, "지금: 박반장 작업 중")
-    assert "작업 필요" not in json.dumps([*plans, lost], ensure_ascii=False)
+    for board, j, act, seen, who, first, now in (  # 창을 연 사이 — 박반장이 먼저 시작했다 / 다른 태블릿에서 시작을 취소했다
+            ({"day": "none"}, 2, "basic", "none", boss, "take", "박반장 작업 중"), ({"tab": "mine"}, 0, "done", "need", kim, "release", "담당 미정")):
+        page = _saved(tmp_path, open_home(client, kim, **board))
+        _pressed(client, who, order, j, first, seen)
+        login(client, kim)
+        late = mark(client, order, j, PART_CUT, act, seen)
+        lost = run_node_check(PART_BUTTONS, page, [{"do": "click", "key": order.keys[j], "act": act}, {"do": "run"}],
+                              posts=[{"__status": late.status_code, "body": late.get_json()}])[1]["modal"]
+        assert (late.status_code, lost["line"]) == (409, f"지금: {now}")
+        plans.append(lost)
+    assert "작업 필요" not in json.dumps(plans, ensure_ascii=False)
     assert state_word(PART_CUT, "need", None) == work_words.WORKING  # PC 상태 칸
     assert 'else "작업 필요"' in _read(ROOT / "foms/services/production/part_mark_notes.py")  # 감사 낱말은 그대로
 

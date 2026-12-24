@@ -10,7 +10,9 @@
 - `px(값)` · `scales(값)` — `calc(15px * var(--foms-fs, 1))` 은 15.0 이고, 글자 크기 손잡이를 따라간다.
 - `color(파일, 고르개, 속성)` — `var(--토큰)` 을 끝까지 풀어 준다. 대비는 `color_contrast` 로 잰다.
 
-찾은 값이 화면에서 지는 값이면(뒤에 겹치는 속성이 있다 · `!important` 가 있다) 돌려주지 않고 까닭을 말하며 실패한다.
+찾은 값이 화면에서 지는 값이면(뒤에 겹치는 속성이 있다 · 다른 조건의 같은 고르개가 뒤에 온다 · `!important` 가 있다)
+돌려주지 않고 까닭을 말하며 실패한다. 두 조건이 한꺼번에 맞을 수 없는 사이인지는 따지지 않는다. 더 센 고르개가
+따로 있는지는 모른다.
 """
 from __future__ import annotations
 
@@ -22,6 +24,8 @@ from typing import NamedTuple
 CSS_DIR = Path(__file__).resolve().parents[2] / "static/css/contexts/production"
 FONT_KNOB = "var(--foms-fs"
 _KNOB_SIZE = re.compile(r"calc\((-?[\d.]+px) \* var\(--foms-fs, 1\)\)")
+_NUMBER = re.compile(r"(?<![\w.#-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:%|[a-z]+)?")
+_NOT_SIZE = re.compile(r"\b(?:var|rgba?|hsla?)\([^()]*\)|#[0-9a-fA-F]+\b")  # 토큰 이름과 색에 든 숫자는 크기가 아니다
 _VAR = re.compile(r"var\((--[\w-]+)(?:,\s*((?:[^()]|\((?:[^()]|\([^()]*\))*\))*))?\)")  # 대신 값 안의 괄호는 두 겹까지
 
 _SIDES = ("top", "right", "bottom", "left")
@@ -134,25 +138,28 @@ def value(name: str, selector: str, *props: str, within: str = "") -> str | None
     """이 고르개가 이 조건에서 정한 값. 속성을 여럿 주면(`"border-color", "border"`) 그 가운데 맨 나중에 적은 것이다."""
     asked, found, winner = frozenset().union(*map(longhands, props)), None, ""
     for rule in rules_for(name, selector):
-        here = " > ".join(rule.within) == within
+        where = " > ".join(rule.within)
+        here = where == within
+        if where and not within:  # 조건을 묻지 않았으면 조건 밖의 값만 본다
+            continue
         for prop, val in rule.props.items():
-            if not asked & longhands(prop) or not (here or not rule.within):
+            if not asked & longhands(prop):
                 continue
             assert "!important" not in val, f"{name} 의 {selector} 는 !important 때문에 차례로 가릴 수 없습니다: {prop}: {val}"
             if here and prop in props:
                 found, winner = val, ""
             elif here or found is not None:
-                winner = f"{prop}: {val}"
-    assert not winner, f"{name} 의 {selector} 에서 화면에 이기는 값은 {props} 가 아니라 `{winner}` 입니다. 이 값을 함께 물어보십시오."
+                winner = f"{prop}: {val}" + ("" if here else f" ({where or '조건 밖'})")
+    assert not winner, f"{name} 의 {selector} 에서 {props} 는 뒤에 온 `{winner}` 에 밀립니다. 화면에 나오는 값을 물어보십시오."
     return found
 
 
 def px(val: str | None) -> float:
-    """이 값에 든 크기 하나. 글자 크기 손잡이를 곱한 값은 손잡이가 1일 때의 크기다. 크기가 여럿이거나 다른 셈이 있으면 실패한다."""
-    plain = _KNOB_SIZE.sub(r"\1", val or "")
-    sizes = re.findall(r"(-?\d+(?:\.\d+)?)px", plain)
-    assert len(sizes) == 1 and not re.search(r"\b(calc|min|max|clamp)\(", plain), f"크기 하나로 읽을 수 없는 값: {val!r}"
-    return float(sizes[0])
+    """이 값에 든 크기 하나. 글자 크기 손잡이를 곱한 값은 손잡이가 1일 때의 크기다. 숫자가 여럿이거나 다른 셈이 있으면 실패한다."""
+    plain = _NOT_SIZE.sub(" ", _KNOB_SIZE.sub(r"\1", val or ""))
+    sizes = _NUMBER.findall(plain)
+    assert len(sizes) == 1 and sizes[0].endswith("px") and not re.search(r"\b(calc|min|max|clamp)\(", plain), f"크기 하나로 읽을 수 없는 값: {val!r}"
+    return float(sizes[0].removesuffix("px"))
 
 
 def scales(val: str | None) -> bool:

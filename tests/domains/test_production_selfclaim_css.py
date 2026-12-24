@@ -130,8 +130,9 @@ def test_칸_아래_이름은_어느_폭에서도_숨기지_않고_자리표시_
     assert {rule.within[0] for rule in narrow} == {"@media (min-width: 992px)", "@media (max-width: 991.98px)"}
     for rule in narrow + mentions(home, "fph-dr__hd") + mentions(home, "has-hd"):  # 두 줄로 접히는 좁은 판은 무엇이든 자리만 바꾼다
         assert rule.props.get("display") != "none" and rule.props.get("visibility") != "hidden", rule
-    for rule in mentions(home, "fph-dr__hd"):  # 폰에서 글자를 줄이지도 않는다
-        assert not (PHONE_WIDTH in " ".join(rule.within) and "font-size" in rule.props), rule
+    usual = px(value(home, ".fph-dr__hd", "font-size"))
+    for rule in mentions(home, "fph-dr__hd"):  # 글자를 평소보다 줄이지도 않는다
+        assert px(rule.props.get("font-size", f"{usual}px")) >= usual, rule
     # 자리표시 키(F2) — 아직 안 그린 줄의 어림 키. 두 줄로 접히는 좁은 판과 폰이 한 줄 꼴보다 크다
     guess = [(rule.within, rule.props["contain-intrinsic-size"]) for rule in rules_for(home, ".fph-dr")
              if "contain-intrinsic-size" in rule.props]
@@ -210,15 +211,20 @@ def test_옮기지_말_것() -> None:
     assert not [rule for rule in mentions("parts.css", "pp-modal") if any(key.startswith("--fph-") for key in rule.props)]
 
 
-def test_쓰는_토큰은_모두_어딘가에서_정한다() -> None:
+def test_쓰는_토큰은_같은_화면에_싣는_파일이_정한다() -> None:
     """정하지 않은 토큰을 대신 값 없이 쓰면 그 줄이 통째로 버려져 색 · 크기가 소리 없이 사라진다."""
-    sheets = [*sorted(path.name for path in CSS_DIR.glob("*.css")), "../../components/foms-factory-chip.css"]
+    chip = "../../components/foms-factory-chip.css"
+    sheets = [*sorted(path.name for path in CSS_DIR.glob("*.css")), chip]
     every = [(name, key, val) for name in sheets for rule in rules(name) for key, val in rule.props.items()]
-    known = {key for _, key, _ in every if key.startswith("--")}
-    for script in (ROOT / "static/js/production").glob("*.js"):  # 화면이 재서 넣어 주는 값
-        known |= set(re.findall(r"setProperty\('(--[\w-]+)'", script.read_text(encoding="utf-8")))
+    home_page = "".join((ROOT / "templates/production/partials" / part).read_text(encoding="utf-8") for part in ("home_styles.html", "home_body.html"))
+    first = {name for name in sheets if f"/{Path(name).name}'" in home_page}  # 첫 화면이 함께 싣는 파일. 나머지(작업 시트 · 자재 화면)는 저마다 제 토큰만 쓴다
+    assert {"home.css", "parts.css", "pc.css", chip} <= first and "sheet.css" not in first
+    measured = {token for script in (ROOT / "static/js/production").glob("*.js")  # 화면이 재서 넣어 주는 값
+                for token in re.findall(r"setProperty\('(--[\w-]+)'", script.read_text(encoding="utf-8"))}
+    known = {name: measured | {key for other, key, _ in every if key.startswith("--") and other in (first if name in first else {name})}
+             for name in sheets}
     used = [(name, key, token) for name, key, val in every for token in re.findall(r"var\((--[\w-]+)\s*\)", val)]
-    assert len(used) > 100 and not [use for use in used if use[2] not in known]
+    assert len(used) > 100 and not [use for use in used if use[2] not in known[use[0]]]
 
 
 def test_남의_공장_줄은_점선이고_공장_색은_칩_파일_것을_쓴다() -> None:

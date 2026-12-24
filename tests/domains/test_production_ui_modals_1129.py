@@ -305,6 +305,8 @@ def test_D14_그린_화면의_단추_꼴과_싣는_차례(client, cohort, tmp_pa
     [btn] = soup.select("[data-pp-modal] [data-pp-finish]")
     assert btn.has_attr("hidden") and btn.has_attr("data-pp-modal-run") and "pp-mgo--done" in btn["class"]  # 닫힌 채 · 실행 길 · 완료 색
     assert btn.get_text(strip=True) == FINISH
+    first, second = soup.select("[data-pp-modal] [data-pp-modal-run]")  # [검수 완료] 다음이 [제작 완료도 같이]
+    assert second is btn and set(btn["class"]) == {*first["class"], "pp-mgo--done"}  # 같은 단추 꼴에 완료 색만 더했다
     served = production_scripts(html)
     chain = ["parts-modal", "parts-crew", "parts-give", "parts-finish", "parts-near", "parts"]  # 창 글 → 창 조각들 → 쓰기
     assert [pair for pair in served if pair[0] in chain] == [(name, True) for name in chain]
