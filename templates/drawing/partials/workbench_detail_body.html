@@ -1995,7 +1995,7 @@
         </div>
         {% endif %}
         {% if drawing_status == 'TRANSFERRED' and drawing_files %}
-        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note">
+        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>
           <i class="fas fa-sync" aria-hidden="true"></i>
           이미 보낸 도면이 {{ drawing_files|length }}장 있습니다. 고친 도면만 보낼 때는 <strong>교체</strong>, 빠진 도면을 더 보낼 때는 <strong>추가</strong>,
           모든 도면을 다시 보낼 때는 <strong>전체 교체</strong>를 고르세요.
