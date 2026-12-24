@@ -1,5 +1,10 @@
 /** PC 자세히 칸과 크게 보기 창 옆 칸이 함께 쓰는 조각. */
+import { dayWithWeekday } from './dates';
 import { html, type Html } from './html';
+import { itemsText } from './orders';
+import type { ViewerOrder } from './types';
+
+type Fact = readonly [label: string, value: string];
 
 export function orderPageUrl(orderId: number): string {
   return `/edit/${orderId}?open=erp-order`;
@@ -12,7 +17,19 @@ export function detailTop(chip: Html, name: string | null | undefined, number: s
   </div>`;
 }
 
-export function factRows(facts: readonly (readonly [label: string, value: string])[]): Html[] {
+/** 집 하나를 알려 주는 네 줄. 놓는 차례는 부르는 쪽이 정한다. */
+export function orderFacts(order: ViewerOrder, isAs: boolean): Record<'day' | 'workers' | 'sales' | 'items', Fact> {
+  const workers = (isAs && order.as_workers) || order.workers || [];
+  const day = isAs ? order.as_visit_date : order.construction_iso;
+  return {
+    day: [isAs ? 'AS 방문일' : '시공일', day ? dayWithWeekday(day) : '미정'],
+    workers: [isAs ? 'AS 기사' : '시공 기사', workers.join(' · ') || '미정'],
+    sales: ['영업 담당', order.manager_name || '-'],
+    items: ['품목', itemsText(order) || '-'],
+  };
+}
+
+export function factRows(facts: readonly Fact[]): Html[] {
   return facts.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`);
 }
 

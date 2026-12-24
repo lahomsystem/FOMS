@@ -1,7 +1,8 @@
 /** 불러온 주문에서 화면의 묶음마다 보일 줄을 고른다. */
 import { isInDay, shiftIso } from './dates';
 import {
-  asBuildDayRow, buildDay, builtBefore, byDoneDayDesc, doneDay, hasBuild, isAsDone, isAsOpen, isDone, needsBuildDayRow,
+  byDoneDayDesc, constructionDay, datedByConstruction, doneDay, hasConstruction, isAsDone, isAsOpen, isConstructionDone, isDone,
+  isRepeatedOnConstructionDay,
 } from './orders';
 import { state } from './state';
 import type { Order, Row, Visit } from './types';
@@ -34,7 +35,7 @@ export function doneOrders(): Order[] {
 
 export function doneTodayOrders(): Order[] {
   return state.orders.filter((order) => doneDay(order) === state.today
-    && (isDone(order) || hasBuild(order) || (isAsOpen(order) && builtBefore(order))));
+    && (isDone(order) || hasConstruction(order) || (isAsOpen(order) && isConstructionDone(order))));
 }
 
 export function doneThisWeekOrders(): Order[] {
@@ -56,8 +57,8 @@ export function remakeOrders(): Order[] {
     .sort((a, b) => visitDay(a).localeCompare(visitDay(b)) || b.id - a.id);
 }
 
-export function buildDayRows(): Order[] {
-  return allOrders().filter(needsBuildDayRow).map(asBuildDayRow);
+export function repeatedOnConstructionDay(): Order[] {
+  return allOrders().filter(isRepeatedOnConstructionDay).map(datedByConstruction);
 }
 
 export function visitsOn(day: string): Visit[] {
@@ -71,13 +72,13 @@ export function withVisits(rows: readonly Row[], day = ''): Row[] {
 
 /** 완료 묶음. day 가 'all' 이면 이번 주, 빈 값이면 불러온 것 모두. */
 export function finishedRows(day: string): Row[] {
-  const onDay = (order: Order) => !day || (day === 'all' ? order.this_week : buildDay(order) === day);
-  const rows = allOrders().filter((order) => hasBuild(order) && onDay(order)).map(asBuildDayRow).sort(byDoneDayDesc);
+  const onDay = (order: Order) => !day || (day === 'all' ? order.this_week : constructionDay(order) === day);
+  const rows = allOrders().filter((order) => hasConstruction(order) && onDay(order)).map(datedByConstruction).sort(byDoneDayDesc);
   return withVisits(rows, day);
 }
 
 export function finishedCount(day: string): number {
-  return allOrders().filter((order) => hasBuild(order) && buildDay(order) === day).length + visitsOn(day).length;
+  return allOrders().filter((order) => hasConstruction(order) && constructionDay(order) === day).length + visitsOn(day).length;
 }
 
 /** 고른 날이 처음 불러온 30일보다 앞이면 지난 것을 더 불러와야 한다. */

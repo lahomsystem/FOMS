@@ -1,23 +1,23 @@
 /** PC 가운데 칸: 고른 집 하나의 사진 · 사인 · 메모. */
-import { asOpenBadge } from '../day-rows';
-import { remakeChip } from '../remake';
-import { dayWithWeekday } from './dates';
-import { detailTop, factRows, memoBox, settlementButton } from './detail';
-import { html, type Html } from './html';
-import { asText, builtBefore, isAsDone, photosOf } from './orders';
-import { AS_OPEN_CHIP, emptyNote, photoButton, thumbInner } from './parts';
-import { state } from './state';
-import type { Order, Photo, PhotoKind } from './types';
+import { asOpenBadge } from './cards';
+import { detailTop, factRows, memoBox, orderFacts, settlementButton } from './lib/detail';
+import { html, type Html } from './lib/html';
+import { asText, isAsDone, isConstructionDone, photosOf } from './lib/orders';
+import { AS_OPEN_CHIP, emptyNote, photoButton, thumbInner } from './lib/parts';
+import { state } from './lib/state';
+import type { Order, Photo, PhotoKind } from './lib/types';
+import { remakeChip } from './remake';
 
 export function orderDetail(order: Order, kind: PhotoKind): Html {
   const isAs = kind === 'as';
+  const { day, workers, sales, items } = orderFacts(order, isAs);
   // 시공을 끝낸 뒤 AS 가 접수된 집은 시공 사진도 함께 보인다.
-  const buildPhotos = isAs && builtBefore(order) ? photosOf(order, 'construction') : [];
+  const constructionPhotos = isAs && isConstructionDone(order) ? photosOf(order, 'construction') : [];
   return html`
     ${detailTop(statusChip(order, isAs), order.customer_name, `#${order.id}`, order.id)}
-    <dl class="foms-cmp-facts">${facts(order, isAs)}</dl>
+    <dl class="foms-cmp-facts">${factRows([day, workers, sales, items])}</dl>
     ${photoBlock(order, kind, photosOf(order, kind))}
-    ${buildPhotos.length ? photoBlock(order, 'construction', buildPhotos) : ''}
+    ${constructionPhotos.length ? photoBlock(order, 'construction', constructionPhotos) : ''}
     <div class="foms-cmp-memos${isAs ? ' is-two' : ''}">
       ${isAs ? memoBox('고칠 것', asText(order), '적힌 내용이 없습니다')
         : [signCell(order), memoBox('기사님이 남긴 말', order.completion_note, '없음')]}
@@ -33,17 +33,6 @@ function statusChip(order: Order, isAs: boolean): Html {
   if (isAs) return isAsDone(order) ? html`<span class="foms-cmp-chip">AS 끝</span>` : AS_OPEN_CHIP;
   if (order.remake) return remakeChip(order);
   return html`<span class="foms-cmp-chip">완료</span>${asOpenBadge(order)}`;
-}
-
-function facts(order: Order, isAs: boolean): Html[] {
-  const workers = (isAs && order.as_workers) || order.workers || [];
-  const day = isAs ? order.as_visit_date : order.construction_iso;
-  return factRows([
-    [isAs ? 'AS 방문일' : '시공일', day ? dayWithWeekday(day) : '미정'],
-    [isAs ? 'AS 기사' : '시공 기사', workers.join(' · ') || '미정'],
-    ['영업 담당', order.manager_name || '-'],
-    ['품목', order.items_label || order.product_summary || '-'],
-  ]);
 }
 
 function photoBlock(order: Order, kind: PhotoKind, photos: readonly Photo[]): Html {

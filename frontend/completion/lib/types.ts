@@ -64,7 +64,7 @@ export interface Order extends ViewerOrder {
   as_photo_count?: number;
   remake?: Remake | null;
   /** 본 시공일 줄로 그리는 사본에만 단다. */
-  onBuildDay?: true;
+  onConstructionDay?: true;
   isVisit?: undefined;
 }
 

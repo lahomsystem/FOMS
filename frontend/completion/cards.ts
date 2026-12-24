@@ -1,7 +1,7 @@
 /** 폰 화면의 카드와 줄: 시공 기사 · 영업 · 관리자가 보는 집 하나씩. */
 import { html, NOTHING, type Html } from './lib/html';
 import { ICON } from './lib/icons';
-import { asText, asWorker, firstWorker, isAsDone, itemsText, photosOf } from './lib/orders';
+import { asText, asWorker, firstWorker, isAsDone, isAsOpen, itemsText, photosOf } from './lib/orders';
 import { AS_OPEN_CHIP, photoButton, photoCountChip, thumbInner } from './lib/parts';
 import { joinDots } from './lib/text';
 import type { Order, Photo, PhotoKind } from './lib/types';
@@ -28,7 +28,7 @@ function crewLine(text: string): Html {
 }
 
 /** 시공 사진 네 칸. 다섯 장부터는 넷째 칸에 남은 장수를 적는다. */
-function buildThumbs(order: Order): Html {
+function constructionThumbs(order: Order): Html {
   const photos = photosOf(order, 'construction');
   if (!photos.length) return NOTHING;
   const label = '사진 크게 보기';
@@ -66,7 +66,7 @@ export function todayCard(order: Order, canUpload: boolean): Html {
     ${cardName(order)}
     ${addressLine(order)}
     ${order.worker_count ? crewLine(`${order.worker_count}명 · ${firstWorker(order)}`) : ''}
-    ${buildThumbs(order)}
+    ${constructionThumbs(order)}
     ${todayActions(order, canUpload)}
     <div class="foms-cmp-card__posted">${postedText(order)}</div>
   </article>`;
@@ -132,7 +132,7 @@ export function salesWeekCard(order: Order): Html {
     ${cardName(order)}
     <div class="foms-cmp-card__sub">${itemsText(order)}</div>
     ${worker ? crewLine(`시공 기사 ${worker}`) : ''}
-    ${buildThumbs(order)}
+    ${constructionThumbs(order)}
     <button type="button" class="foms-cmp-btn is-as" data-cmp-as="${order.id}">${ICON.wrench}AS 접수</button>
   </article>`;
 }
@@ -182,4 +182,18 @@ export function doneRow(order: Order): Html {
 /** 주문 번호까지 적는 한 줄. */
 export function numberedRow(order: Order, sub: string, chips: Html | Html[], kind: PhotoKind = 'construction'): Html {
   return rowHtml(order, kind, html`${order.customer_name}<small>#${order.id}</small>`, sub, chips);
+}
+
+export function asOpenBadge(order: Order): Html {
+  return isAsOpen(order) ? AS_OPEN_CHIP : NOTHING;
+}
+
+/** 사진 장수와, AS 가 접수된 집이면 'AS 접수' 배지. */
+export function constructionChips(order: Order): Html[] {
+  return [photoCountChip(order.photo_count), asOpenBadge(order)];
+}
+
+/** 시공을 끝낸 뒤 AS 가 걸린 집을 본 시공일에도 보여 주는 줄. 끝난 집 숫자에는 세지 않는다. */
+export function constructionDayRow(order: Order): Html {
+  return numberedRow(order, itemsText(order), constructionChips(order));
 }
