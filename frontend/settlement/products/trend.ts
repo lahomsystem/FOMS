@@ -71,6 +71,11 @@ function panelHead(panel: Panel, frame: Frame): HTMLElement {
   return head;
 }
 
+/** 자료가 있는 마지막 달. 자료가 없으면 빈 글자다. */
+function lastMonth(model: Model): string {
+  return model.months[model.months.length - 1] ?? '';
+}
+
 function noteParts(model: Model, freeScale: boolean): RichPart[] {
   const parts: RichPart[] = freeScale
     ? ['칸마다 세로 눈금이 다릅니다 — ', { b: '모양(오르내림)' }, '을 비교할 때 쓰고, 크기는 칸끼리 비교하지 마세요.']
@@ -81,7 +86,7 @@ function noteParts(model: Model, freeScale: boolean): RichPart[] {
   if (model.months.includes(now)) {
     parts.push(` ${monthKo(now)}은 진행 중이라 실제가 ${Number(model.today.slice(8, 10))}일까지만 들어 있습니다.`);
   }
-  if ((model.months.at(-1) ?? '') > now) parts.push(' 이후 달은 시공일이 잡힌 만큼만 예상이 있습니다.');
+  if (lastMonth(model) > now) parts.push(' 이후 달은 시공일이 잡힌 만큼만 예상이 있습니다.');
   return parts;
 }
 
@@ -109,7 +114,7 @@ export function renderTrend(frame: Frame): void {
   host.replaceChildren();
   note?.replaceChildren();
   const first = model.months[0];
-  const last = model.months.at(-1);
+  const last = lastMonth(model);
   if (!first || !last) {
     host.append(make('div', 's-empty', '월별 추이 자료가 없습니다.'));
     return;
