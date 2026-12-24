@@ -29,8 +29,8 @@ _CODE = {
     "load_chosung_matches": (f"{_CHOSUNG}:load_chosung_matches", f"{_NEW_SEARCH}:load_chosung_matches"),
     # AS 방문 줄
     "VERDICT_TYPE": (f"{_AS_VISITS}:VERDICT_TYPE", f"{_NEW_AS_VISITS}:VERDICT_TYPE"),
-    "_in_period": (f"{_AS_VISITS}:_in_period", f"{_NEW_AS_VISITS}:_in_period"),
-    "_loads": (f"{_AS_VISITS}:_loads", f"{_NEW_AS_VISITS}:_loads"),
+    "_in_period": (f"{_AS_VISITS}:_in_period", f"{_NEW_AS_VISITS}:in_period"),
+    "_loads": (f"{_AS_VISITS}:_loads", f"{_NEW_AS_VISITS}:parse_json"),
     "as_log_entries": (f"{_AS_VISITS}:as_log_entries", f"{_NEW_AS_VISITS}:as_log_entries"),
     "attach_photos": (f"{_AS_VISITS}:attach_photos", f"{_NEW_AS_VISITS}:attach_photos"),
     "build_visit_row": (f"{_AS_VISITS}:build_visit_row", f"{_NEW_AS_VISITS}:build_visit_row"),

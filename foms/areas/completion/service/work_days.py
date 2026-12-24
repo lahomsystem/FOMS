@@ -54,11 +54,11 @@ def _evidence_ids(evidence: Any) -> list[int]:
 def _fail_entries_in_period(history: Any, period: str, today: datetime.date) -> list[dict[str, Any]]:
     """못 한 날 기록 가운데 그 기간에 드는 것(못 읽는 항목은 뺀다)."""
     if isinstance(history, str):
-        history = av._loads(history)
+        history = av.parse_json(history)
     if not isinstance(history, list):
         return []
     return [e for e in history if isinstance(e, dict) and av.kst_parts(e.get("failed_at"))[0]
-            and av._in_period(av.kst_parts(e.get("failed_at"))[0], period, today)]
+            and av.in_period(av.kst_parts(e.get("failed_at"))[0], period, today)]
 
 
 def _period_attempts(db: Any, scope_ids: Any, period: str, today: datetime.date, names: set[str] | None = None) -> list[Any]:
@@ -269,7 +269,7 @@ def load_work_days(db: Any, scope_query: Any, *, today: datetime.date, period: s
     if own and keep is not None:
         rows = _own_rows_only(rows, orders, keep, own)
     needle = (query_text or "").strip().lower()
-    rows = [r for r in rows if r["visit_date"] and av._in_period(r["visit_date"], period, today)
+    rows = [r for r in rows if r["visit_date"] and av.in_period(r["visit_date"], period, today)
             and (not needle or needle in f"{r['customer_name']} {r['order_id']}".lower())]
     _fill_photos(db, rows, sealed, view_url or (lambda key: key))
     rows.sort(key=lambda r: (r["visit_date"], r["visit_time"], r["id"]), reverse=True)
