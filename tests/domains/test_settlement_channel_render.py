@@ -421,8 +421,8 @@ _CHANNEL_MARKUP_NEEDLES = (
     # 있는 자리다. 여기 등재해 두면 게이트 밖 사용자에게 앵커가 0 이라는 사실을 권한
     # 테스트가 자동으로 못 박는다(회계 축의 존재 자체가 새어 나가지 않는다).
     _STRIP_HOOK,
-    CSS_ASSET,
-    JS_ASSET,
+    paths.CHANNEL_PAGE_STYLE,
+    paths.CHANNEL_PAGE_SCRIPT,
 )
 
 
@@ -526,9 +526,10 @@ def test_channel_script_tag_is_deferred_in_the_render(client, app):
     _login_allowed(client)
 
     html = _fragment_html(client)
-    tag = next((m.group(0) for m in _SCRIPT_TAG_RE.finditer(html) if JS_ASSET in m.group(0)), None)
+    script = paths.CHANNEL_PAGE_SCRIPT
+    tag = next((m.group(0) for m in _SCRIPT_TAG_RE.finditer(html) if script in m.group(0)), None)
 
-    assert tag, f"{JS_ASSET} script 태그가 렌더에 없다"
+    assert tag, f"{script} script 태그가 렌더에 없다"
     assert re.search(r"\bdefer\b", tag), tag
 
 

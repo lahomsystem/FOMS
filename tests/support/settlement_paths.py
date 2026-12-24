@@ -186,6 +186,9 @@ _FILES = {
     "SUMMARY_JS": ("js/settlement/dashboard.js", ""),
     "CHANNEL_CSS": ("css/settlement/settlement-channel.css", ""),
     "CHANNEL_JS": ("js/settlement/channel.js", ""),
+    # 권한이 있는 사람의 화면에만 실리는 파일.
+    "CHANNEL_PAGE_STYLE": ("css/settlement/settlement-channel.css", "dist/settlement-channel.css"),
+    "CHANNEL_PAGE_SCRIPT": ("js/settlement/channel.js", "dist/settlement-channel.js"),
     "OPERATIONS_CSS": ("css/settlement/settlement-operations.css", ""),
     "OPERATIONS_JS": ("js/settlement/operations.js", ""),
     "PRODUCTS_CSS": ("css/settlement/settlement-products.css", ""),
