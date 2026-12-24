@@ -20,8 +20,10 @@ from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 ONE = "/api/production/part-marks"
 BULK = "/api/production/part-marks/basic"
 HISTORY = "/api/production/part-history"
+#: 생산 첫 화면 주소. 도구 상자에서 이 줄 하나만 주소를 직접 적고, 나머지는 여기서 가져다 쓴다.
+HOME = "/erp/production/home"
 #: '내 공정' 탭(2026-11-28 흐름 — 파트 계정 태블릿) — 내가 담은 카드 · 오늘 끝낸 카드가 날짜 판과 같은 조각으로 모인다.
-HOME_MINE = "/erp/production/home?tab=mine"
+HOME_MINE = f"{HOME}?tab=mine"
 _seq = count(1)
 
 

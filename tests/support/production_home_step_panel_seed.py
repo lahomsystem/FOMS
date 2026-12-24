@@ -10,9 +10,9 @@ from db import db_session
 from foms.api.production.orders import _PRODUCTION_STEP_DEFS
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.production_part_claim_seed import HOME
 from tests.support.production_roles import FIRST_WORK
 
-HOME = "/erp/production/home"
 #: 태블릿 가로(터치 + 넓은 창 + 화면 긴 변 1280)
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 SHELL = {"X-FOMS-ERP-SHELL": "1"}

@@ -13,13 +13,13 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order, ProductionPartMark, User
 from tests.support.asset_urls import hashed_asset_ref
-from tests.support.production_part_claim_seed import Person, Seed, make_order, make_user
+from tests.support.production_part_claim_seed import HOME, Person, Seed, make_order, make_user
 
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
-HOME_NONE = "/erp/production/home?day=none"
+HOME_NONE = f"{HOME}?day=none"
 #: 파트 계정 태블릿의 그 날 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록, 판은 [도면으로 보기] = ?tab=parts).
-PART_NONE = "/erp/production/home?tab=parts&day=none"
+PART_NONE = f"{HOME}?tab=parts&day=none"
 
 #: 포장 묶음(css_bundles/foms-packing-factory.html)은 칩 CSS 와 이 파일을 한 벌로 부른다.
 _CHIP_CSS, _PACKING_CSS = "css/components/foms-factory-chip.css", "css/components/foms-packing-factory.css"

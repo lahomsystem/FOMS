@@ -37,7 +37,7 @@ from foms.services.production.part_constants import (
     production_parts_label,
 )
 from models import SecurityLog, User
-from tests.domains.test_production_part_board import _board, _today
+from tests.domains.test_production_part_board import _board
 from tests.domains.test_production_selfclaim_query_count import MEASURED, _measure
 from tests.support import production_words_work as work_words
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
@@ -233,6 +233,11 @@ def test_readonly_staff_still_cannot_write(client):
 # --------------------------------------------------------------------------- #
 # 4. 판 — 고르기 · 주소 part · 다른 파트 줄 '내 담당'
 # --------------------------------------------------------------------------- #
+def _first_pane(board: dict) -> dict:
+    """처음 펴는 날의 판. ``plain_order`` 가 날짜를 안 주면 넣는 날과 같은 날이다."""
+    return board["panes"][first_open_day().isoformat()]
+
+
 def test_board_picks_only_my_parts_and_falls_back_to_my_first(app):
     me = _user(worker(name="김두파", parts=["cut", "edge"]))
     plain_order(2, started=False)
@@ -250,7 +255,7 @@ def test_board_picks_only_my_parts_and_falls_back_to_my_first(app):
     assert (sub["mode"], sub["part"], sub["writable"], sub["pick"], sub["url_part"]) == ("sub", "assemble", True, False, "assemble")
     sub_edge = _board(boss, part="edge")  # 반장도 엣지 판은 보기만
     assert (sub_edge["mode"], sub_edge["part"], sub_edge["writable"], sub_edge["view_only"]) == ("sub", "edge", False, True)
-    assert len(sub["parts"]) == 4 and _today(sub)["cards"] and not _today(sub)["cards"][0]["badge"]
+    assert len(sub["parts"]) == 4 and _first_pane(sub)["cards"] and not _first_pane(sub)["cards"][0]["badge"]
     lead_two = _board(_user(lead(name="반장두파"), parts=["cut", "edge"]), part="inspect")  # 반장이 이긴다 — 네 파트 고르기
     assert (lead_two["mode"], lead_two["part"], lead_two["writable"], lead_two["pick"]) == ("sub", "inspect", True, False)
     assert [p["key"] for p in lead_two["parts"]] == list(ALL)
@@ -265,7 +270,7 @@ def test_other_part_line_says_mine_only_for_my_second_part(app):
     put_mark(order, 1, NEXT_WORK, "NEED", single)
 
     def words(who: Person) -> list[dict]:
-        cards = {c["key"]: {o["part"]: (o["word"], o["tone"]) for o in c["others"]} for c in _today(_board(_user(who), FIRST_WORK))["cards"]}
+        cards = {c["key"]: {o["part"]: (o["word"], o["tone"]) for o in c["others"]} for c in _first_pane(_board(_user(who), FIRST_WORK))["cards"]}
         return [cards[key] for key in order.keys]
 
     mine = words(me)

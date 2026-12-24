@@ -22,11 +22,10 @@ from urllib.parse import urlencode
 import pytest
 
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
-from tests.support.production_part_claim_seed import Person, login
+from tests.support.production_part_claim_seed import HOME, Person, login
 
 __all__ = ["HOME", "PC", "PHONE", "TABLET", "cohort", "get_home", "open_home"]
 
-HOME = "/erp/production/home"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 
 
