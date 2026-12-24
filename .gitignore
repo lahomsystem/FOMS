@@ -12,6 +12,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# 화면 코드의 공용 함수 폴더는 저장소에 넣는다
+!/frontend/**/lib/
 lib64/
 parts/
 sdist/
