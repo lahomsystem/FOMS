@@ -158,7 +158,6 @@ def test_empty_work_list_says_nothing_to_do_and_points_to_history(client, workbe
     with client.application.test_request_context():
         href = url_for("admin.naver_ingest_triage", tab="all")
     assert f'class="wb-empty__go" href="{href}">이력 보기</a>' in empty
-    assert "확인할 주문이 없습니다" not in body
     assert 'style="' not in empty
 
     monkeypatch.setattr(naver_ingest, "_can_view_history", lambda: False)

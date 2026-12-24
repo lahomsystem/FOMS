@@ -294,13 +294,13 @@ def test_search_carries_the_deposit_sentence(client, workbench_on):
 # 3. 권한·게이트 — 검색은 개인정보를 연다
 # --------------------------------------------------------------------------- #
 
-def test_search_is_closed_when_the_workbench_gate_is_off(client, monkeypatch):
-    """게이트 OFF 면 404 다 — 그 화면에는 이 경로가 없다(pane 과 같은 규율)."""
+def test_search_stays_open_when_the_workbench_gate_is_off(client, monkeypatch):
+    """게이트 OFF 여도 찾아보기는 열린다 — 읽기만 하는 화면 조각은 게이트를 안 본다(pane 과 같은 규율)."""
     monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "0")
     _login(client)
     link = _collected()
 
-    assert _search(client, link, "박아버지").status_code == 404
+    assert _search(client, link, "박아버지").status_code == 200
 
 
 def test_search_404s_for_an_unknown_link(client, workbench_on):

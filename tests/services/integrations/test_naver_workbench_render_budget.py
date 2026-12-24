@@ -261,7 +261,7 @@ def test_history_tab_reuses_the_badge_cache(client, workbench_on, monkeypatch):
     """배지 캐시가 살아 있으면 이력 탭은 목록을 아예 안 센다 — 그 값을 그대로 쓴다."""
     _seed_mixed(db_session)
     _login(client)
-    tc.remember_triage_pending_count(41, workbench=True)
+    tc.remember_triage_pending_count(41)
     seen = _spy_work_groups(monkeypatch)
 
     html = client.get(TRIAGE_URL + "?tab=all").get_data(as_text=True)
@@ -276,15 +276,15 @@ def test_work_tab_writes_through_only_for_default_sort(client, workbench_on, mon
 
     _seed_mixed(db_session)
     _login(client)
-    seen: list[tuple[int, bool]] = []
+    seen: list[int] = []
     monkeypatch.setattr(ingest, "remember_triage_pending_count",
-                        lambda value, *, workbench: seen.append((int(value), workbench)))
+                        lambda value: seen.append(int(value)))
 
     client.get(TRIAGE_URL + "?s=due")
     assert seen == [], "임박순 정렬의 수를 배지 캐시에 넣었다(음성 대조군)"
 
     html = client.get(TRIAGE_URL).get_data(as_text=True)
-    assert seen == [(_tab_count(html), True)]
+    assert seen == [_tab_count(html)]
 
 
 def test_pending_count_after_work_tab_is_a_cache_hit(client, workbench_on, monkeypatch):
@@ -307,7 +307,7 @@ def test_pending_count_after_work_tab_is_a_cache_hit(client, workbench_on, monke
 def _counting_compute(monkeypatch, value: int) -> list[int]:
     calls: list[int] = []
 
-    def _compute(db, *, workbench=False):
+    def _compute(db):
         calls.append(1)
         return value
 
@@ -326,13 +326,13 @@ def test_second_process_reads_the_shared_value(monkeypatch):
     monkeypatch.setattr(tc, "get_dashboard_redis", lambda: fake)
     calls = _counting_compute(monkeypatch, 9)
 
-    assert tc.get_triage_pending_count(object(), workbench=True) == 9
-    key = tc.SHARED_KEY_PREFIX + tc._cache_key(True)
+    assert tc.get_triage_pending_count(object()) == 9
+    key = tc.SHARED_KEY_PREFIX + tc._CACHE_KEY
     assert fake.store[key] == "9"
     assert fake.ttl[key] == tc.TRIAGE_COUNT_CACHE_TTL_SEC, "신선도 약속(30초)이 바뀌었다"
 
     _forget_process_cache()
-    assert tc.get_triage_pending_count(object(), workbench=True) == 9
+    assert tc.get_triage_pending_count(object()) == 9
     assert calls == [1]
 
 
@@ -341,11 +341,11 @@ def test_without_redis_each_process_computes_negative_control(monkeypatch):
     monkeypatch.setattr(tc, "get_dashboard_redis", lambda: None)
     calls = _counting_compute(monkeypatch, 9)
 
-    assert tc.get_triage_pending_count(object(), workbench=True) == 9
-    assert tc.get_triage_pending_count(object(), workbench=True) == 9
+    assert tc.get_triage_pending_count(object()) == 9
+    assert tc.get_triage_pending_count(object()) == 9
     assert calls == [1], "Redis 가 없어도 프로세스 캐시는 그대로 돌아야 한다"
     _forget_process_cache()
-    assert tc.get_triage_pending_count(object(), workbench=True) == 9
+    assert tc.get_triage_pending_count(object()) == 9
     assert calls == [1, 1]
 
 
@@ -354,26 +354,9 @@ def test_broken_redis_falls_back_to_process_cache(monkeypatch):
     monkeypatch.setattr(tc, "get_dashboard_redis", lambda: _BrokenRedis())
     calls = _counting_compute(monkeypatch, 5)
 
-    assert tc.get_triage_pending_count(object(), workbench=True) == 5
-    assert tc.get_triage_pending_count(object(), workbench=True) == 5
+    assert tc.get_triage_pending_count(object()) == 5
+    assert tc.get_triage_pending_count(object()) == 5
     assert calls == [1]
-
-
-def test_populations_keep_separate_shared_slots(monkeypatch):
-    """게이트 on/off 모집단은 공유 칸도 따로다 — 같은 칸이면 서로의 수를 읽는다."""
-    fake = _FakeRedis()
-    monkeypatch.setattr(tc, "get_dashboard_redis", lambda: fake)
-
-    def _compute(db, *, workbench=False):
-        return 1 if workbench else 2
-
-    monkeypatch.setattr(tc, "compute_triage_pending_count", _compute)
-
-    assert tc.get_triage_pending_count(object(), workbench=True) == 1
-    assert tc.get_triage_pending_count(object(), workbench=False) == 2
-    _forget_process_cache()
-    assert tc.get_triage_pending_count(object(), workbench=True) == 1
-    assert tc.get_triage_pending_count(object(), workbench=False) == 2
 
 
 def test_remember_fills_the_shared_cache(monkeypatch):
@@ -382,10 +365,10 @@ def test_remember_fills_the_shared_cache(monkeypatch):
     monkeypatch.setattr(tc, "get_dashboard_redis", lambda: fake)
     calls = _counting_compute(monkeypatch, 99)
 
-    tc.remember_triage_pending_count(12, workbench=True)
+    tc.remember_triage_pending_count(12)
     _forget_process_cache()
 
-    assert tc.get_triage_pending_count(object(), workbench=True) == 12
+    assert tc.get_triage_pending_count(object()) == 12
     assert calls == []
 
 

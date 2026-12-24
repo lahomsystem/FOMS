@@ -12,11 +12,13 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.integrations.naver_commerce import app_expiry
 from foms.services.integrations.naver_commerce import watermark as wm
+from foms.web.admin.naver_ingest import HISTORY_STATUS_CHIPS
 from models import ExternalOrderLink, SecurityLog
+from tests.services.integrations._markup import open_tag
 
 
-#: 행 배지 식별자. 필터 버튼과 문구가 같아 title 로 가른다.
-PENDING_BADGE_TITLE = "네이버 판매자센터에서 발주확인이 아직 안 된 상품주문이 있습니다"
+#: 수집 이력 화면 — `/admin/naver-ingest` 는 이리로 넘어온다.
+HISTORY = "/admin/naver-ingest/triage?tab=all"
 
 
 def _link(external_id: str = "PO-1", status: str = "LINKED", **kwargs) -> ExternalOrderLink:
@@ -28,6 +30,22 @@ def _link(external_id: str = "PO-1", status: str = "LINKED", **kwargs) -> Extern
     return link
 
 
+def _rows(body: str) -> list[str]:
+    """이력 표의 행(``<tr>…</tr>``)들."""
+    tbody = body.split('class="wb-cmp wb-hist"')[1].split("<tbody>")[1].split("</tbody>")[0]
+    return ["<tr" + chunk.split("</tr>")[0] for chunk in tbody.split("<tr")[1:]]
+
+
+def _row(body: str, needle: str) -> str:
+    """이력 표에서 그 글자가 든 행 하나."""
+    return next(row for row in _rows(body) if needle in row)
+
+
+def _in_rows(body: str, needle: str) -> bool:
+    """이력 표 어느 행에든 그 글자가 있는지."""
+    return any(needle in row for row in _rows(body))
+
+
 def test_dashboard_requires_admin_role(app, client):
     """관리자 전용 — 비로그인은 화면을 못 본다(원본에 실번호·주소가 있다)."""
     response = client.get("/admin/naver-ingest")
@@ -36,47 +54,51 @@ def test_dashboard_requires_admin_role(app, client):
 
 def test_dashboard_lists_links_with_status_counts(auth_client):
     """이력과 상태별 건수가 함께 나와야 '봐야 할 게 있나'를 한눈에 답한다."""
-    _link("PO-1", "LINKED")
-    _link("PO-2", "PENDING_REVIEW", failure_reason="필수 값 누락: address")
-    _link("PO-3", "FAILED", failure_reason="HTTP 500")
+    _link("PO-1", "LINKED", external_order_no="N-1")
+    _link("PO-2", "PENDING_REVIEW", external_order_no="N-2",
+          failure_reason="필수 값 누락: address")
+    _link("PO-3", "FAILED", external_order_no="N-3", failure_reason="HTTP 500")
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    assert "PO-1" in body and "PO-2" in body and "PO-3" in body
-    assert "확인 필요" in body
-    assert "필수 값 누락: address" in body
+    body = auth_client.get(HISTORY).get_data(as_text=True)
+    assert len(_rows(body)) == 3
+    assert "확인 필요" in _row(body, "n-2")
+    assert "필수 값 누락: address" in _row(body, "n-2")
+    assert "HTTP 500" in _row(body, "n-3")
 
 
 def test_history_shows_payment_and_claim(auth_client):
-    """정산 확인용 결제·할인 칸과 취소 표식(T14-F). 원본에서 읽으니 과거분도 보인다."""
-    _link("PO-PAY").raw_snapshot = {
+    """정산 확인용 결제 칸과 취소 표식(T14-F). 원본에서 읽으니 과거분도 보인다."""
+    link = _link("PO-PAY")
+    link.raw_snapshot = {
         "order": {"orderId": "N-9", "paymentDate": "2026-08-14T16:27:12.156+09:00",
                   "paymentMeans": "신용카드"},
         "productOrder": {"productOrderId": "PO-PAY", "productName": "붙박이장",
-                         "productDiscountAmount": 11000,
                          "claimStatus": "CANCEL_REQUEST"},
     }
     db_session.commit()
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    assert "2026-08-14T16:27" in body
-    assert "신용카드" in body
-    assert "11,000" in body
-    assert "취소 요청" in body
+    link_id = link.id
+
+    assert "취소 요청" in _row(auth_client.get(HISTORY).get_data(as_text=True), "붙박이장")
+    detail = auth_client.get(
+        f"/admin/naver-ingest/triage/detail?link_id={link_id}").get_data(as_text=True)
+    assert "2026-08-14T16:27" in detail
+    assert "신용카드" in detail
 
 
 def test_status_filter_narrows_the_list(auth_client):
     """보류만 골라 보는 경로가 있어야 사람이 처리할 큐가 된다."""
-    _link("PO-OK", "LINKED")
-    _link("PO-HOLD", "PENDING_REVIEW")
-    body = auth_client.get("/admin/naver-ingest?status=PENDING_REVIEW").get_data(as_text=True)
-    assert "PO-HOLD" in body and "PO-OK" not in body
+    _link("PO-OK", "LINKED", external_order_no="N-OK")
+    _link("PO-HOLD", "PENDING_REVIEW", external_order_no="N-HOLD")
+    body = auth_client.get(HISTORY + "&status=PENDING_REVIEW").get_data(as_text=True)
+    assert _in_rows(body, "n-hold") and not _in_rows(body, "n-ok")
 
 
 def test_unknown_status_filter_is_ignored_not_queried(auth_client):
     """임의 문자열이 그대로 쿼리에 들어가지 않는다(닫힌집합)."""
-    _link("PO-1", "LINKED")
-    body = auth_client.get("/admin/naver-ingest?status=DROP%20TABLE").get_data(as_text=True)
-    assert "PO-1" in body
+    _link("PO-1", "LINKED", external_order_no="N-1")
+    body = auth_client.get(HISTORY + "&status=DROP%20TABLE").get_data(as_text=True)
+    assert _in_rows(body, "n-1")
 
 
 def test_history_groups_one_household_into_one_row(auth_client):
@@ -90,12 +112,14 @@ def test_history_groups_one_household_into_one_row(auth_client):
                         "productOrder": {"productOrderId": "PO-G2", "productName": "옵션",
                                          "totalPaymentAmount": 10000}})
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    assert "외 1건" in body
-    # 대표(금액 최대)가 제목이고, 구성은 펼침 영역에 들어간다.
-    assert "본품" in body and 'id="naver-hist-' in body
+    body = auth_client.get(HISTORY).get_data(as_text=True)
+    assert len(_rows(body)) == 1
+    row = _row(body, "n-500")
+    assert "2건 묶음" in row
+    # 대표(금액 최대)가 제목이다.
+    assert "본품" in row
     # 금액은 묶음 합계.
-    assert "910,000" in body
+    assert "910,000" in row
 
 
 def test_history_filter_keeps_sibling_rows_of_the_group(auth_client):
@@ -109,17 +133,18 @@ def test_history_filter_keeps_sibling_rows_of_the_group(auth_client):
                         "productOrder": {"productOrderId": "PO-BAD", "productName": "실패 구성",
                                          "totalPaymentAmount": 1000}})
 
-    body = auth_client.get("/admin/naver-ingest?status=FAILED").get_data(as_text=True)
-    assert "PO-BAD" in body
-    assert "PO-OK" in body          # 같은 집의 정상 줄도 보인다
-    assert "HTTP 500" in body
+    body = auth_client.get(HISTORY + "&status=FAILED").get_data(as_text=True)
+    row = _row(body, "n-501")
+    assert "2건 묶음" in row and "501,000" in row     # 같은 집의 정상 줄도 함께 센다
+    assert "정상 본품" in row
+    assert "HTTP 500" in row
 
 
 def test_watermark_and_last_error_are_visible(auth_client):
     """실패했는데 화면이 조용하면 수집이 멈춘 걸 아무도 모른다."""
     wm.record_failure(db_session, error="naver down")
     db_session.commit()
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
+    body = auth_client.get(HISTORY).get_data(as_text=True)
     assert "naver down" in body
     assert "워터마크는 전진하지 않았습니다" in body
 
@@ -130,13 +155,13 @@ def test_expiry_warning_shows_when_close(auth_client):
     # 한국 00~09시에 하루 늦어 D-4 가 된다.
     app_expiry.set_expiry_date(db_session, get_today_kst() + timedelta(days=3))
     db_session.commit()
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
+    body = auth_client.get(HISTORY).get_data(as_text=True)
     assert "D-3" in body and "갱신 필요" in body
 
 
 def test_missing_expiry_is_called_out(auth_client):
     """만료일을 모르면 경고를 못 보낸다는 사실 자체를 화면이 말해야 한다."""
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
+    body = auth_client.get(HISTORY).get_data(as_text=True)
     assert "미등록" in body
 
 
@@ -216,34 +241,11 @@ def test_status_counts_are_group_units_not_link_rows(auth_client):
         _link(f"PO-G1-{idx}", "COLLECTED", external_order_no="N-G1")
     _link("PO-G2", "COLLECTED", external_order_no="N-G2")
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    assert "수집됨(생성 전) 2주문" in body
+    body = auth_client.get(HISTORY).get_data(as_text=True)
+    assert f"{dict(HISTORY_STATUS_CHIPS)['COLLECTED']} 2주문" in body
     assert "전체 2주문" in body
 
 
-def test_cancelled_group_cannot_be_promoted_from_history(auth_client):
-    """취소·반품 건은 서버가 400 으로 막는다 — 목록 버튼도 같이 잠근다(헛클릭 제거)."""
-    link = _link("PO-CLAIM", "COLLECTED", external_order_no="N-CLAIM")
-    link.raw_snapshot = {
-        "order": {"orderId": "N-CLAIM"},
-        "productOrder": {"productOrderId": "PO-CLAIM", "productName": "붙박이장",
-                         "claimStatus": "CANCEL_DONE"},
-    }
-    db_session.commit()
-
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    assert "취소·반품 진행 중 — 주문을 만들 수 없습니다." in body
-    assert "disabled" in body.split('naver-create-order-btn')[1].split('</button>')[0]
-
-
-def test_normal_collected_group_keeps_create_button_enabled(auth_client):
-    """정상 수집분은 그대로 만들 수 있어야 한다(차단이 과녁을 넘지 않는다)."""
-    _link("PO-OKBTN", "COLLECTED", external_order_no="N-OKBTN")
-
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    button = body.split('naver-create-order-btn')[1].split('</button>')[0]
-    assert "disabled" not in button
-    assert "취소·반품 진행 중" not in body
 
 
 def test_place_order_status_shows_pending_badge(auth_client):
@@ -260,9 +262,9 @@ def test_place_order_status_shows_pending_badge(auth_client):
     }
     db_session.commit()
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    # 필터 버튼에도 같은 문구가 있으므로 **행 배지**(title 로 구분)를 본다.
-    assert PENDING_BADGE_TITLE in body
+    body = auth_client.get(HISTORY).get_data(as_text=True)
+    row = _row(body, "n-place")
+    assert "발주확인 할 차례" in row and "발주확인 완료" not in row
 
 
 def test_confirmed_place_order_has_no_pending_badge(auth_client):
@@ -275,8 +277,9 @@ def test_confirmed_place_order_has_no_pending_badge(auth_client):
     }
     db_session.commit()
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-    assert PENDING_BADGE_TITLE not in body
+    body = auth_client.get(HISTORY).get_data(as_text=True)
+    row = _row(body, "n-place-ok")
+    assert "발주확인 완료" in row and "발주확인 할 차례" not in row
 
 
 def test_place_pending_filter_narrows_to_unconfirmed_groups(auth_client):
@@ -295,9 +298,9 @@ def test_place_pending_filter_narrows_to_unconfirmed_groups(auth_client):
                                           "placeOrderStatus": "NOT_YET"}}
     db_session.commit()
 
-    body = auth_client.get("/admin/naver-ingest?place=PENDING").get_data(as_text=True)
-    assert "PO-PF-NY" in body
-    assert "PO-PF-OK" not in body
+    body = auth_client.get(HISTORY + "&place=PENDING").get_data(as_text=True)
+    assert _in_rows(body, "n-pf-ny")
+    assert not _in_rows(body, "n-pf-ok")
 
 
 def test_place_pending_filter_counts_unknown_as_pending(auth_client):
@@ -305,8 +308,8 @@ def test_place_pending_filter_counts_unknown_as_pending(auth_client):
     _link("PO-PF-NULL", "COLLECTED", external_order_no="N-PF-NULL")
     db_session.commit()
 
-    body = auth_client.get("/admin/naver-ingest?place=PENDING").get_data(as_text=True)
-    assert "PO-PF-NULL" in body
+    body = auth_client.get(HISTORY + "&place=PENDING").get_data(as_text=True)
+    assert _in_rows(body, "n-pf-null")
 
 
 def test_place_filter_combines_with_status_filter(auth_client):
@@ -318,9 +321,9 @@ def test_place_filter_combines_with_status_filter(auth_client):
     db_session.commit()
 
     body = auth_client.get(
-        "/admin/naver-ingest?status=PENDING_REVIEW&place=PENDING").get_data(as_text=True)
-    assert "PO-PF-MIX" in body
-    assert "PO-PF-OTHER" not in body
+        HISTORY + "&status=PENDING_REVIEW&place=PENDING").get_data(as_text=True)
+    assert _in_rows(body, "n-pf-mix")
+    assert not _in_rows(body, "n-pf-other")
 
 
 def test_relation_defaults_to_new(auth_client):
@@ -335,35 +338,11 @@ def test_run_result_alert_is_not_auto_dismissed(auth_client):
 
     전역 스크립트가 ``.alert`` 을 5초 뒤 제거한다. 실패 사유가 그렇게 증발하면 사람이
     무엇이 왜 실패했는지 영영 못 읽는다 — 실행 결과 칸은 opt-out 해야 한다.
-    triage 화면은 ``ecc484cb`` 에서 이미 처리됐고, 이력 화면이 남아 있었다.
     """
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
-
-    marker = 'id="naver-run-result"'
-    assert marker in body
-    tag = body[body.index(marker) - 60:body.index(marker) + 200]
-    assert "data-foms-no-autodismiss" in tag, tag
+    body = auth_client.get(HISTORY).get_data(as_text=True)
+    assert "data-foms-no-autodismiss" in open_tag(body, "wb-run-result")
 
 
-def test_pagination_links_keep_place_filter(auth_client, monkeypatch):
-    """페이지를 넘겨도 걸어 둔 필터가 풀리면 안 된다(03 감사 결함 #8).
-
-    라우트는 ``place`` 를 읽는데(`naver_ingest.py:364`) 페이지 링크는 ``status`` 만
-    넘겼다. '발주확인 전'으로 거른 뒤 2페이지로 가면 필터 없는 전체 목록이 나온다.
-    """
-    from foms.web.admin import naver_ingest as mod
-
-    monkeypatch.setattr(mod, "PAGE_SIZE", 1, raising=False)
-    for idx in range(3):
-        _link(f"PO-PG-{idx}", "COLLECTED", external_order_no=f"N-PG-{idx}",
-              place_order_status="NOT_YET")
-    db_session.commit()
-
-    body = auth_client.get("/admin/naver-ingest?place=PENDING").get_data(as_text=True)
-    nav = body[body.index("pagination"):]
-    nav = nav[:nav.index("</nav>")]
-    assert "page=2" in nav, nav
-    assert "place=PENDING" in nav, nav
 
 
 def _split_shipment_link(external_id: str, *, order_no: str, address: str,
@@ -397,7 +376,7 @@ def test_history_falls_back_to_order_no_when_group_key_missing(auth_client):
     _link("PO-NOGK-A", "COLLECTED", external_order_no="N-NOGK")
     _link("PO-NOGK-B", "COLLECTED", external_order_no="N-NOGK")
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
+    body = auth_client.get(HISTORY).get_data(as_text=True)
     assert "전체 1주문" in body
 
 
@@ -411,7 +390,7 @@ def test_history_splits_by_address_like_the_triage_queue(auth_client):
     _split_shipment_link("PO-SPLIT-A", order_no="N-SPLIT", address="서울 강남구 1")
     _split_shipment_link("PO-SPLIT-B", order_no="N-SPLIT", address="부산 해운대구 9")
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
+    body = auth_client.get(HISTORY).get_data(as_text=True)
     assert "전체 2주문" in body, "배송지가 다르면 이력에서도 두 집이어야 한다"
 
 
@@ -420,5 +399,5 @@ def test_history_still_groups_same_address_into_one(auth_client):
     _split_shipment_link("PO-SAME-A", order_no="N-SAME", address="서울 강남구 1")
     _split_shipment_link("PO-SAME-B", order_no="N-SAME", address="서울 강남구 1")
 
-    body = auth_client.get("/admin/naver-ingest").get_data(as_text=True)
+    body = auth_client.get(HISTORY).get_data(as_text=True)
     assert "전체 1주문" in body

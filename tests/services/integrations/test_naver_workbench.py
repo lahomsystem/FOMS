@@ -138,19 +138,18 @@ def _row_count(body: str) -> int:
 # 게이트
 # --------------------------------------------------------------------------- #
 
-def test_gate_off_keeps_the_old_screen(client):
-    """게이트가 꺼져 있으면 지금 화면 그대로다 — 기본값은 off."""
+def test_workbench_renders_without_the_gate(client):
+    """화면은 게이트를 보지 않는다 — 꺼져 있어도 워크벤치다."""
     _login(client)
     _collected(order_no="N-WB-OFF", product="붙박이장", amount=100000)
 
     body = client.get(TRIAGE_PATH).get_data(as_text=True)
 
-    assert "naver-workbench" not in body
-    assert "수집 주문 확인" in body, "옛 화면 헤더가 그대로 있어야 한다"
+    assert "naver-workbench" in body
 
 
 def test_gate_on_renders_the_workbench(client, workbench_on):
-    """게이트를 켠 사용자만 워크벤치를 본다."""
+    """게이트를 켜도 같은 워크벤치다."""
     _login(client)
     _collected(order_no="N-WB-ON", product="붙박이장", amount=100000)
 
@@ -906,16 +905,6 @@ def test_ingest_dashboard_redirects_to_the_workbench_when_gate_is_on(client, wor
 
     assert response.status_code in (301, 302)
     assert "/admin/naver-ingest/triage" in response.headers["Location"]
-
-
-def test_ingest_dashboard_keeps_working_when_gate_is_off(client):
-    """게이트가 꺼져 있으면 옛 관리 화면이 그대로다 — 롤백이 실제로 된다."""
-    _login(client)
-
-    response = client.get("/admin/naver-ingest")
-
-    assert response.status_code == 200
-    assert "네이버 주문 수집" in response.get_data(as_text=True)
 
 
 def test_redirect_carries_the_history_filter_over(client, workbench_on):
