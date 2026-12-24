@@ -13,6 +13,7 @@ from models import Order, ProductionMaterial, ProductionMaterialNone
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture · 도우미
     _idents, _login, _material, _order, _person, _switch_off_by_default, events, put, switch_on, uses,
 )
+from tests.support.production_css import px, value
 
 
 def _bump_key(order_id: int) -> None:
@@ -138,3 +139,15 @@ def test_reorder_and_promote_leave_who_did_it_without_touching_updated_at(client
     new_id = done.get_json()["data"]["material"]["id"]
     db_session.expire_all()
     assert db_session.get(ProductionMaterial, new_id).updated_by_name == "박반장"
+
+
+def test_narrow_screen_modal_keeps_quantity_inside():
+    """좁은 화면 자재 창 — 도면 목록이 위로 가고 수량 칸이 이름 옆에 남는다(2026-12-24 휴대폰에서 창 밖으로 잘려 수량을 못 넣음)."""
+    css, narrow = "materials.css", "@media (max-width: 899.98px)"
+    assert value(css, ".fmat .sbody", "grid-template-columns") == "300px 1fr"  # 대조군 — PC · 가로 태블릿은 목록이 왼쪽
+    assert value(css, ".fmat .sbody", "grid-template-columns", within=narrow) == "minmax(0, 1fr)"
+    assert value(css, ".fmat .mrow", "grid-template-columns", within=narrow) == "minmax(0, 1fr) auto"
+    assert value(css, ".fmat .mrow .model", "grid-column", within=narrow) == "1 / -1"
+    phone = "@media (max-width: 599.98px)"
+    step = 2 * px(value(css, ".fmat .step button", "width", within=phone)) + px(value(css, ".fmat .step .n", "width", within=phone))
+    assert step <= 180  # 폭 360px 휴대폰에서 이름 칸이 남는 크기

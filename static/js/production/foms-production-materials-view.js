@@ -167,11 +167,20 @@
     });
   }
 
+  /* 휴대폰은 도면 목록이 가로 줄이다 — 고른 도면이 줄 밖에 있으면 보이는 자리로 옮긴다(PC · 태블릿은 가로로 넘치지 않아 그대로) */
+  function showCur(ctx) {
+    var list = ctx.root.querySelector('[data-mat-list]'), el = list.children[ctx.cur];
+    if (!el || list.scrollWidth <= list.clientWidth) { return; }
+    list.scrollLeft += el.getBoundingClientRect().left - list.getBoundingClientRect().left;
+  }
+
   M.render = function (ctx) {
     var R = function (sel) { return ctx.root.querySelector(sel); };
     var s = ctx.st[ctx.cur], sh = ctx.sheets[ctx.cur];
+    var moved = ctx.seen !== ctx.cur || !R('[data-mat-list] .dwg');
     if (!R('[data-mat-list] .dwg')) { drawList(ctx); }
     ctx.root.querySelectorAll('[data-mat-list] .dwg').forEach(function (el, i) { el.classList.toggle('on', i === ctx.cur); });
+    if (moved) { showCur(ctx); ctx.seen = ctx.cur; }
     R('[data-mat-cur]').textContent = T('도면 {no}', { no: sh.no });
     R('[data-mat-none]').hidden = s.none || !ctx.write;
     R('[data-mat-add]').hidden = s.none || !ctx.write;
