@@ -346,12 +346,6 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-20 | 완료 주문 읽기 · 검색 · 줄 만들기, `GET /api/orders/completion`(응답 형식은 옛 그대로) | `foms/areas/completion/queries.py`, `service/search.py` · `rows.py`, `routes/api.py`, `schemas.py` | [깨끗] 0, [시험] `test_completion_tab_feed.py` · `test_completion_search_api.py` 의 동작 부분 · `tests/postgres/test_completion_chosung_scan_pg.py` 를 새 코드로, [비교]를 PC · 폰으로 다른 것 0, SQL 횟수가 늘지 않음 | c-1, c-2, b-3, c-4(유효 공제 · 현금영수증 상태를 정산 `service` 에서 받는다) | 정산 쪽 모두 | fixer(opus) high |
 | P-1c-21 | AS 방문 · 여러 날 시공 · 재제작 · 갈래 정하기를 옮긴다(본문 그대로, import 와 설명글만) | `service/as_visits.py` · `work_days.py` · `remake_days.py` · `feed.py` | [깨끗] 0, [시험] `test_completion_as_visits.py` · `tests/postgres/test_completion_as_visits_pg.py` 를 새 코드로 | c-1 | 모두 | fixer(sonnet) medium |
 | P-1c-22 | 완료 화면 주소와 프리랜서 · 협력사 권한. 시트 조각과 CSV 는 옮기지 않는다(9절 6번) | `routes/page.py`, `service/__init__.py` | [시험] `tests/security/test_freelancer_screen_completion.py` · `test_partner_completion.py` 를 새 코드로, [비교]에서 금액을 못 보는 계정에는 금액 칸이 없음 | c-20, c-21 | c-23 | fixer(sonnet) high |
-| P-1c-6 | 12-24 | `service/rows.py`, `queries/rows.py`. 실무 목록의 합계 칸 이름과 차례까지 옛것과 같다. 받은 돈이 다 들어온 주문의 잔금도 '미수 잔금 합'에 더하는 옛 셈을 그대로 옮겼다(8절 8번) |
-| P-1c-8 | 12-24 | `service/deductions.py`, `queries/deductions.py`, `routes/ledger.py`. 공제를 넣고 취소할 때 주문 문서의 칸 차례와 발행 번호 모양까지 옛것과 같다. 현금영수증을 발행했다고 적는 주소는 옮기지 않았다(9절 6번) |
-| P-1c-11 | 12-24 | `service/channel/export.py` · `export_columns.py`, `queries/channel_export.py`. 내려받은 글은 바이트까지 같다. 옛 모듈의 `EXPORT_KINDS` 를 `test_settlement_channel_render.py` 가 부르므로 P-1f 에서 함께 고친다. 옛 모듈을 부르는 코드는 `foms/api/cs/settlement_channel.py` 하나이고, `foms/services/sales_commission/export.py` 는 설명 글에 이름만 적혀 있다 |
-| P-1c-16 · 17 | 12-24 | `frontend/settlement/ops/` · `products/`, `css/ops.css` · `products.css`, `templates/settlement/ops.html` · `products.html`. 세 크기에서 달라진 요소 0. 다른 화면에서 셸로 옮겨 올 때 네이버 띠 요청이 집계 요청보다 먼저 가는 차례 하나가 다르다. 네이버 탭(c-18)까지 옮긴 뒤 다시 보고, 같아져야 스위치를 켠다 |
-| P-1c-18 · 19 | 12-24 | `frontend/settlement/channel.ts` · `channel/`, `css/channel-panels.css` · `channel-ledger.css`, `templates/settlement/channel.html`. 누를 수 있는 장면은 세 크기 모두 달라진 요소 0, 동작 545가지에서 다른 것 0. 동기화가 어디까지 왔는지 읽는 부분은 옛 화면이 서버 답을 잘못 꺼내 늘 '워커가 시작하기를 기다리는 중입니다' 로 보인다. 그대로 옮겼고, 고칠지는 따로 여쭙는다 |
-| 스위치를 바꾸는 순간 | 12-24 | 옛 스크립트가 남아 있는 탭에 새 화면이 들어오면 둘이 함께 돌아 완료 화면의 사진 창이 두 겹으로 떴다. 새 화면은 `frontend/shell/start.ts` 의 `startScreen` 으로 시작한다. 옛 스크립트가 보이면 화면을 한 번 새로 연다. 옛 코드를 지울 때 이 갈래(`oldScript`)도 지운다 |
 | P-1c-23 | 완료 화면의 템플릿과 CSS(boss · sales · field 갈래, 비용 청구 창) | `templates/completion/page.html` · `fragment.html` · `body.html`, `frontend/completion/css/` 5개 | [빌드], [깨끗] 0 | c-3 | 정산 화면 모두 | fixer(opus) high |
 | P-1c-24 | 완료 화면의 TS 9개(싣는 차례 cards → as-visit → day-rows → desk → viewer → settle → remake → feed 를 import 차례로 지킨다) | `frontend/completion/main.ts` + 8개 | [빌드], [화면]을 `--sizes pc,tablet,phone` 으로 갈래마다 다른 것 0 | c-23, c-22 | 정산 화면 모두 | 같은 일꾼 fixer(opus) high |
 
@@ -415,7 +409,18 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-13 | 12-24 | `foms/areas/settlement/routes/page.py`. 이제 `FOMS_NEW_AREAS=settlement` 하나로 새 정산 화면이 열린다. 볼 수 있는 사람을 가리는 문은 `routes/access.py` 하나로 충분해 `service/access.py` 는 만들지 않았다 |
 | P-1c-22 | 12-24 | `foms/areas/completion/routes/page.py`. 이제 `FOMS_NEW_AREAS=completion` 하나로 새 완료 화면이 열린다. 모든 계정 · 세 크기 157장면에서 달라진 요소 0. 다른 구역에 내놓을 이름은 없어 `service/__init__.py` 는 비어 있다 |
 | 새 구역 | 12-24 | 영업의 '내 할 일'은 다른 창이 처음부터 새 코드(`foms/areas/my_tasks/`)로 만든다. 옛 코드가 없는 새 기능이라 스위치에는 넣지 않는다 |
-| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 요약 81곳 · 제품별 191곳 · 공제 44곳은 시험이 잡지 못했다. 모두 메웠다. 남은 묶음(실무 목록 · 내려받기 · 네이버 · 완료)도 검토에서 나온 빈 곳을 메우기 전에는 스위치를 켜지 않는다 |
+| P-1c-6 | 12-24 | `service/rows.py`, `queries/rows.py`. 실무 목록의 합계 칸 이름과 차례까지 옛것과 같다. 받은 돈이 다 들어온 주문의 잔금도 '미수 잔금 합'에 더하는 옛 셈을 그대로 옮겼다(8절 8번) |
+| P-1c-8 | 12-24 | `service/deductions.py`, `queries/deductions.py`, `routes/ledger.py`. 공제를 넣고 취소할 때 주문 문서의 칸 차례와 발행 번호 모양까지 옛것과 같다. 현금영수증을 발행했다고 적는 주소는 옮기지 않았다(9절 6번) |
+| P-1c-11 | 12-24 | `service/channel/export.py` · `export_columns.py`, `queries/channel_export.py`. 내려받은 글은 바이트까지 같다. 옛 모듈의 `EXPORT_KINDS` 를 `test_settlement_channel_render.py` 가 부르므로 P-1f 에서 함께 고친다. 옛 모듈을 부르는 코드는 `foms/api/cs/settlement_channel.py` 하나이고, `foms/services/sales_commission/export.py` 는 설명 글에 이름만 적혀 있다 |
+| P-1c-16 · 17 | 12-24 | `frontend/settlement/ops/` · `products/`, `css/ops.css` · `products.css`, `templates/settlement/ops.html` · `products.html`. 세 크기에서 달라진 요소 0. 다른 화면에서 셸로 옮겨 올 때 요청이 가는 차례 하나가 달랐는데, 네이버 탭(c-18)까지 옮긴 뒤 다시 보니 같아졌다 |
+| P-1c-18 · 19 | 12-24 | `frontend/settlement/channel.ts` · `channel/`, `css/channel-panels.css` · `channel-ledger.css`, `templates/settlement/channel.html`. 누를 수 있는 장면은 세 크기 모두 달라진 요소 0, 동작 545가지에서 다른 것 0. 동기화가 어디까지 왔는지 읽는 부분은 옛 화면이 서버 답을 잘못 꺼내 늘 '워커가 시작하기를 기다리는 중입니다' 로 보인다. 그대로 옮겼고, 고칠지는 따로 여쭙는다 |
+| 스위치를 바꾸는 순간 | 12-24 | 옛 스크립트가 남아 있는 탭에 새 화면이 들어오면 둘이 함께 돌아 완료 화면의 사진 창이 두 겹으로 떴다. 새 화면은 `frontend/shell/start.ts` 의 `startScreen` 으로 시작한다. 옛 스크립트가 보이면 화면을 한 번 새로 연다. 옛 코드를 지울 때 이 갈래(`oldScript`)도 지운다 |
+| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 시험이 못 잡는 곳이 많았다(요약 81곳 · 제품별 191곳 · 공제 44곳, 실무 목록 · 내려받기 · 네이버 · 완료도 마찬가지). 모두 시험을 더해 메웠다. 화면 코드의 시험은 `tests/frontend/` 에 424개다. 틀리게 고쳐도 답과 화면이 달라지지 않는 곳만 남겼다 |
+| P-1d-1 | 12-24 | 정산 읽기 주소 154개를 낮 · 월말 자정 · PostgreSQL 에서, 저장 · 내려받기 135개를 두 DB 에서, 네이버 180개를 견줬다. 다른 것은 화면 글 속의 파일 이름 14곳(옛 JS · CSS 이름이 새 이름으로 바뀐 줄)뿐이다 |
+| P-1d-2 | 12-24 | 다섯 탭을 세 크기에서 눌러 본 497장면에서 달라진 요소 0. 나란히 붙인 그림과 스위치를 바꾸는 순간도 같다. 겹친 함수를 한 벌로 모은 뒤 처음부터 다시 견줘도 같았다. 휴대폰의 네이버 탭 37장면은 화면이 옆으로 넘치면 도구가 누를 자리를 잘못 짚던 탓에 빠져 있었다. 도구를 고쳐 마저 견줬다(모두 달라진 요소 0) |
+| P-1d-3 · 4 | 12-24 | 완료 읽기 182개 · 저장 25개에서 다른 것 0. 화면은 계정과 크기를 바꿔 가며 본 157장면에서 달라진 요소 0 |
+| P-1d-5 | 12-24 | 검토 셋(정산 서버 · 완료 · 화면)에서 막아야 할 것 0. 돈 셈은 따로 한 번 더 검토했다: 함수 짝 18,311가지 · 주소 1,480개(두 DB) · 섞은 저장 144가지 · 앞 기간 셈 147,471가지에서 다른 것 0. 보지 못한 것은 네이버에서 새로 받아 오는 일과 자료가 아주 많을 때의 속도다 |
+| P-1d-6 | 12-24 | 스테이징의 진짜 꼴 자료로 견줬다. 완료: 주소 93개 · PC 28 · 태블릿 28 · 휴대폰 15장면에서 다른 것은 화면 글 속 파일 이름 3곳뿐. 정산: 주소 174개도 같다(파일 이름 3곳). 정산 화면은 겹친 함수를 모은 코드를 올린 뒤에 본다 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
 
@@ -423,7 +428,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 2. 템플릿에는 옛 태그가 있던 바로 그 자리에 `<script src="{{ asset_url('dist/<이름>.js') }}" defer></script>` 와 `<link rel="stylesheet" href="{{ asset_url('dist/<이름>.css') }}">` 를 둔다.
 3. CSS 엔트리는 `@import` 를 옛 파일이 실리던 차례대로 적는다. TS 에서 CSS 를 부르지 않는다. 줄이기(minify)는 껐다 — 켜면 규칙 수가 달라진다.
 4. 화면 스크립트는 탭을 옮겨 다시 열 때마다 처음부터 다시 돈다. `document` · `window` 에 거는 것은 두 번 걸리지 않게 한다. 엔트리끼리는 변수를 나눠 쓰지 못하므로 DOM 속성이나 이벤트로 주고받는다.
-5. `npm run build` 다음에 `tests/domains/test_frontend_build.py` 를 돌린다. 이 시험은 아직 아무 템플릿도 부르지 않는 엔트리를 봐주고 있다. 두 구역 화면을 다 옮기면 그 봐주기를 없앤다.
+5. `npm run build` 다음에 `tests/domains/test_frontend_build.py` 를 돌린다. 빌드 설정에 적힌 파일마다 부르는 템플릿이 있는지, 태그가 그 파일에 맞는지를 본다.
 6. 화면 코드의 시험은 `tests/frontend/<구역>/` 에 쓰고 `npm test` 로 돌린다(CI 도 돌린다). 진짜 템플릿을 읽어 화면을 만들고, 서버 답만 흉내 낸다. 막대 폭 · 색 · 글자 잘림 같은 겉모습은 보지 못하므로 그것은 화면 비교 도구로 본다.
 
 ## 7. 위험한 곳과 막는 방법
