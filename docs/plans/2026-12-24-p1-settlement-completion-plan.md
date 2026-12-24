@@ -77,6 +77,7 @@
 | `settlement_aggregation.py`(1,320) | `service/order_money.py` | 주문 한 건의 돈 읽기(출고가 · 예약금 · 잔금 · 과입금 · 공제 · 달 키). 요약과 실무 탭이 따로 갖던 것을 한 번만 | 220 | 새로 |
 | 〃 | `service/summary.py` | 요약 · 분석 탭 집계(달 · 주 · 부서 · 채널 · 밀린 기간) | 430 | 새로 |
 | 〃 | `service/forecast.py` | 예상 매출 | 260 | 새로 |
+| 〃 | `service/period.py` | 기간 셈(달 · 날짜 범위 읽기, 바로 앞 기간, 달 키 · 주 키). 요약 · 실무 · 제품별 · 예상 매출이 함께 쓴다 | 170 | 그대로(제품별과 API 에 따로 있던 달 세기를 합침) |
 | `settlement_rows.py`(622) | `service/rows.py` | 실무 탭의 줄 목록과 거르기 · 쪽 나누기 | 330 | 새로 |
 | `settlement_products.py`(279) | `service/products.py` | 제품별 집계와 금액 나눠 싣기 | 240 | 새로(98줄 함수 나눔) |
 | `settlement_product_rules.py`(240) | `service/product_rules.py` | 제품을 가족으로 묶는 규칙 | 230 | 그대로(54줄 함수만 나눔) |
@@ -387,12 +388,17 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1a-1 | 12-24 | 구역 21개, 기능 목록 정산 351 · 완료 208 |
 | P-1b-1 | 12-24 | 정산 준비물은 `tools/qa/fixtures/settlement.py`(주문 247건, 네이버 자료까지 함께 심는다). 읽기 주소 154개는 `tools/qa/urls/settlement_read.txt`. 옛 코드끼리 견줘 낮 · 월말 자정 · PostgreSQL 모두 다름 0 |
 | P-1b-2 | 12-24 | 네이버 준비물은 `tools/qa/fixtures/settlement_channel.py`, 주소 180개는 `tools/qa/urls/settlement_channel.txt`. 동기화 상태는 환경값 `FOMS_FIXTURE_CHANNEL_SYNC` 로 고른다(failed · first_failed · quota · none · ok · running · broken). 네이버 코드를 옮긴 뒤에는 `none` · `broken` · `ok` 세 상태로도 견준다 — 이 셋에서만 도는 줄이 있다 |
+| P-1b-3 | 12-24 | 완료 준비물은 `tools/qa/fixtures/completion.py` · `completion_as.py`, 읽기 주소 182개는 `tools/qa/urls/completion_read.txt`. 옛 코드끼리 견줘 다름 0. 최근 1,000건 상한과 초성 2,000건 상한까지는 주문을 심지 않아 그 두 줄은 지나가지 않는다(200건 · 500건 상한은 지나간다) |
 | P-1b-6 | 12-24 | 표는 `docs/plans/areas/settlement-completion-tests.md`. P-1f 가 끝나면 그 문서도 지운다 |
 | P-1c-1 | 12-24 | `get_user_by_id` 는 두지 않았다. 부르던 두 곳(`foms/api/cs/dashboard.py:360 · 434`)은 `current_user()` 로 바꾼다. 제품 시리즈 이름(`settlement_product_rules.py` 의 `SERIES_RULES` 와 모델 이름 정규식)은 회사마다 다른 값이라 P-1c-7 에서 `foms/core/company.py` 의 `Company` 로 옮기고, '앞에서부터 첫 일치' 같은 규칙만 구역에 둔다. 큐 모듈을 못 불러와 503 을 주는 옛 갈래(`settlement_channel.py:316`)는 P-1c-12 에서 어떻게 지킬지 정한다 |
 | P-1c-3 | 12-24 | 아래 다섯 가지 |
 | P-1b-7(앞부분) | 12-24 | 시험은 `tests/support/settlement_paths.py` · `completion_paths.py` 의 표를 거쳐 옛 코드나 새 코드를 부른다. 옮긴 이름은 표의 새 자리를 채운다. 옮기는 중인 구역은 `FOMS_NEW_AREAS=<구역> FOMS_NEW_AREAS_PARTIAL=1` 로 돌리고(빈 자리는 옛 코드를 쓴다), 다 옮긴 구역은 `FOMS_NEW_AREAS_PARTIAL` 없이 돌려 빠뜨린 자리를 찾는다. 준비물이 지나가지 않는 갈래의 시험은 b-3 · b-4 뒤에 쓴다 |
 | P-1c-2 | 12-24 | 구역을 앱에 다는 곳은 `foms/platform/new_areas.py` 한 곳이다. route 파일마다 `NEW_VIEWS = {옛 endpoint: 새 view}` 를 두고 `routes/__init__.py` 에서 모은다. 표준 대답은 `foms/core/answers.py` 를 쓴다 |
+| 기간 셈 | 12-24 | c-5 · c-6 · c-7 이 함께 쓰는 셈이라 `service/period.py` 로 먼저 옮겼다. 옛 함수들과 값 · 형 · 오류 글자를 141,979가지 견줘 다름 0. 기간을 비우면 제품별은 이번 달(`month_bounds`), 요약은 지난달과 이번 달(`recent_month_keys(오늘, 2)`)이다 |
+| P-1c-12 | 12-24 | `service/sync.py` 의 `backfill_start` · `request_sync`. 대기열에 들어간 일 18건까지 SQLite · PostgreSQL 에서 옛것과 같다. 옛 코드에 있던 '대기열 모듈이 없으면 503' 갈래는 일어날 수 없어 옮기지 않았다 |
+| P-1c-21 | 12-24 | `foms/areas/completion/service/` 의 `as_visits` · `work_days` · `remake_days` · `feed`. 시험 자리표의 `load_as_visits` 바꿔치기 자리는 비워 두었다. c-20 이 모듈을 거쳐 부르게 짠 다음 채운다 |
 | P-1c-14 | 12-24 | 템플릿과 CSS 는 만들었지만 c-15 와 함께 합친다. 클래스 59개를 옛 `dashboard.js` 가 붙이고 있어, 스크립트까지 옮겨야 '쓰는 화면이 없는 클래스' 검사를 통과한다. 완료 화면(c-23 · c-24)도 같다. 새 view 는 템플릿에 `company`(`brand_label` · `other_label`)를 넘겨야 한다 |
+| P-1c-23 | 12-24 | 템플릿 3개와 CSS 5개를 만들었고 c-24 와 함께 합친다. CSS 규칙은 311개에서 297개로 줄었다(아무 화면도 쓰지 않는 것만 뺐다). 옛 파일의 글자를 붙들고 있는 시험 9개는 옛 파일을 지울 때(P-1f) 함께 고친다 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
 
