@@ -34,7 +34,6 @@ from tests.support.production_words_home import TAB_REMAINING
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
-TPL = ROOT / "templates/production/partials/home_parts.html"
 PARTS = (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))
 
 
@@ -94,25 +93,6 @@ def test_js_redraw_window_and_notice_use_the_same_word(client, cohort, tmp_path)
     act = out[3]["card"]["act"]
     assert [(a["tag"], a["act"], a["text"]) for a in act[0]["kids"]] == [
         ("button", "basic", work_words.NO_ASSEMBLY), ("button", "take", started)]
-
-
-def test_source_contract_start_words_and_untouched_words():
-    crew = (JS / "foms-production-parts-crew.js").read_text(encoding="utf-8")
-    modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
-    parts = (JS / "foms-production-parts.js").read_text(encoding="utf-8")
-    tpl = TPL.read_text(encoding="utf-8")
-    assert tpl.count('data-pp-act="take">{{ pb.part_label }} 시작</button>') == 2 and 'data-pp-act="take">작업 시작<' not in tpl  # 11-28 흐름: 반장 · 파트 엣지 칸이 한 줄로
-    assert "LABEL + ' 시작', 'take')" in crew and "'작업 시작', 'take'" not in crew
-    assert "title: LABEL + ' 시작할까요?'" in modal and "run: LABEL + ' 시작'" in modal and "작업을 시작할까요" not in modal
-    # 알림 = 누른 단추 말 + 했어요("엣지 시작했어요") — 정규식이 '시작'으로 끝나는 단추를 그대로 받는다
-    assert "/(완료|시작|취소)$/.test(p.run || '')) ? p.run + '했어요'" in parts
-    # 11-27 오후 [같이 작업] · [시작 취소]에도 파트 이름(사장님 "둘 다 파트 이름 붙이기") — 자세한 글은 test_production_part_named_buttons_1127
-    assert "LABEL + ' 같이\\u00a0작업', 'join'" in crew and 'data-pp-act="release">{{ pb.part_label }} 시작&nbsp;취소</button>' in tpl
-    assert "run: LABEL + ' 시작 취소'" in modal and "p.run + ' 시작했어요'" in parts
-    sheet = (JS / "foms-production-sheet-parts.js").read_text(encoding="utf-8")
-    assert "take: '시작'" in sheet and "'작업 시작'" not in sheet  # 작업 시트 바뀐 기록 낱말 — 단추 말과 맞춤(11-27, test_production_record_words_tone_1127)
-    viewer = (JS / "foms-production-parts-viewer.js").read_text(encoding="utf-8")
-    assert "copy = el.cloneNode(true)" in viewer and "시작" not in viewer  # 크게 보기는 카드 단추를 복사(글을 따로 짓지 않음)
 
 
 # --------------------------------------------------------------------------- #

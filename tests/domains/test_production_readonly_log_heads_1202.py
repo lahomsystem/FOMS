@@ -122,19 +122,23 @@ const document = {
   addEventListener: (t, f) => { (D.docListeners[t] = D.docListeners[t] || []).push(f); }, contains: (n) => body.contains(n),
 };
 const ctx = { console, document, CustomEvent: function CustomEvent() {},
-  fetch: () => Promise.resolve({ json: () => Promise.resolve({ success: true, data: { items } }) }) };
+  fetch: (url) => (url === process.argv[6] ? Promise.resolve({ json: () => Promise.resolve({ success: true, data: { items } }) })
+    : Promise.reject(new Error('모르는 주소 ' + url))) };
 ctx.window = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(process.argv[5], 'utf8'), ctx);
+const js = fs.readFileSync(process.argv[5], 'utf8');
+vm.runInContext(js, ctx);
+vm.runInContext(js, ctx); // 셸이 화면을 다시 끼우면 같은 JS 가 또 돈다 — 그래도 한 번 누르면 한 번만 펼친다
 D.dispatch(body.querySelector('[data-foms-sheet-loglink]'), 'click');
 setTimeout(() => {
   const list = body.querySelector('[data-foms-sheet-log]');
+  if (list.hidden) { throw new Error('한 번 눌렀는데 목록이 도로 접혔다 — 누름이 두 벌로 묶였다'); }
   process.stdout.write(JSON.stringify(list.children.map((li) => li.textContent.split(':')[0])));
 }, 40);
 """
 
 
-def _heads(tmp_path: Path, html: str, items: list[dict], name: str) -> list[str]:
+def _heads(tmp_path: Path, html: str, items: list[dict], name: str, history: str) -> list[str]:
     node = shutil.which("node")
     if node is None:
         pytest.skip("node 없음")
@@ -142,7 +146,7 @@ def _heads(tmp_path: Path, html: str, items: list[dict], name: str) -> list[str]
     script.write_text(NODE_TOGGLE, encoding="utf-8")
     page.write_text(html, encoding="utf-8")
     data.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
-    proc = subprocess.run([node, str(script), str(FAKE_DOM), str(page), str(data), str(SHEET_PARTS)], capture_output=True, text=True,
+    proc = subprocess.run([node, str(script), str(FAKE_DOM), str(page), str(data), str(SHEET_PARTS), history], capture_output=True, text=True,
                           encoding="utf-8", timeout=60)
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)
@@ -154,7 +158,7 @@ def test_읽기만_하는_사람이_누른_바뀐_기록_머리가_쓰는_사람
     _login(client, lead, TABLET)
     items = client.get(HISTORY, query_string={"order_id": oid}).get_json()["data"]["items"]
     url = SHEET.format(oid)
-    heads = {name: _heads(tmp_path, _get(client, who, url, cookies), items, name)
+    heads = {name: _heads(tmp_path, _get(client, who, url, cookies), items, name, f"{HISTORY}?order_id={oid}")
              for name, who, cookies in (("lead", lead, TABLET), ("sales", sales, TABLET), ("cs", cs, TABLET), ("admin_pc", admin, PC))}
     assert heads["lead"] == ["재단 취소된 도면", "재단 도면 1/2"]  # 대조군 — 쓰는 사람(지금도 이 글, 지금 도면에 없는 장이 앞)
     for name in ("sales", "cs", "admin_pc"):

@@ -73,6 +73,22 @@ def test_expired_entry_revalidates_with_if_none_match(sim: dict) -> None:
     assert sim["stale"]["lastSwap"] == "<div>/erp/shipment?foms_shell=fragment</div>"
 
 
+def test_production_home_is_asked_again_after_a_minute(sim: dict, tmp_path: Path) -> None:
+    """나갔다가 70초 뒤 다시 들어가면 생산 첫 화면은 다시 묻고 출고는 쥔 것을 쓴다.
+
+    셸이 생산 첫 화면을 5분 쥐고 있으면 도면을 받은 뒤에도 탭으로 돌아왔을 때 옛 배지와 '도면 확정 대기'가 남는다.
+    """
+    both = ["/erp/production/home", "/erp/shipment"]
+    assert sim["hold"] == {"first": both, "again": ["/erp/production/home"]}
+    src = SHELL_JS.read_text(encoding="utf-8")
+    minute = src.split("var FRESH_TTL_PATHS = [", 1)[1].split("];", 1)[0]
+    without = minute.replace("'/erp/production/home',", "")
+    assert without != minute, "1분만 쥐는 화면 목록의 모양이 바뀌었다 — 대조군 치환을 갱신하라"
+    copy = tmp_path / "erp-shell.js"
+    copy.write_text(src.replace(minute, without), encoding="utf-8")
+    assert _run(copy)["hold"] == {"first": both, "again": []}  # 목록에서 빼면 5분 쥔다
+
+
 def test_seed_survives_full_navigation_but_not_user_switch(sim: dict) -> None:
     seed = sim["seed"]
     assert seed["pagehideListeners"] == 0  # 떠나는 길(pagehide)에서 stringify · setItem 을 하지 않는다

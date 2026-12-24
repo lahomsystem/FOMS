@@ -215,7 +215,7 @@ function snap(extra) {
     meta: q('[data-pp-pmeta]') && !q('[data-pp-pmeta]').hidden ? txt(q('[data-pp-pmeta]')) : null,
     show: q('[data-pp-pshow]') && !q('[data-pp-pshow]').hidden ? meOr((pressed('[data-pp-show]') || { getAttribute: () => '' }).getAttribute('data-pp-show')) : null, // 내 기록 = 'me'(12-19 이름 단추)
     write: q('[data-pp-pen-open]') ? { hidden: q('[data-pp-pen-open]').hidden, text: txt(q('[data-pp-pen-open]')) } : null,
-    zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, inking: !!(pen && pen.inking()), text_open: textBox ? !textBox.hidden : null,
+    zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, moved: [img, ink].map((n) => (n && n.style.transform) || ''), inking: !!(pen && pen.inking()), text_open: textBox ? !textBox.hidden : null,
     dbg: body.querySelector('[data-pp-pendbg]') ? { hidden: body.querySelector('[data-pp-pendbg]').hidden, text: body.querySelector('[data-pp-pendbg]').textContent } : null,
     loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen, names: viewer.querySelectorAll('[data-pp-show]').map(txt),
     req: q('[data-pp-note-req]') ? q('[data-pp-note-req]').hidden : null, pen_note: ctx.FomsPenOwners && ctx.FomsPartRequest ? ctx.FomsPenOwners.penNote(ctx.FomsPartRequest.state()) : null,

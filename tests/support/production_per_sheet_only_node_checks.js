@@ -49,10 +49,12 @@ vm.createContext(ctx);
 const $ = (s) => body.querySelector(s);
 const page = $('[data-foms-prod-sheet-page]');
 page.dispatchEvent = () => true; // 가짜 DOM 에 없는 것 — 공정 응답 뒤 공장 단추 알림(sheet-parts render)
-if (want.mode === 'stale') { // 낡은 화면 — 도면 0장 때 그린 체크 칸 그대로인데 그사이 도면이 왔다(서버 자료만 새 것)
+if (want.mode === 'stale' || want.mode === 'cards') { // cards = 그 공정을 카드로 작업한 적이 있는 주문 · stale = 낡은 화면 — 도면 0장 때 그린 체크 칸 그대로인데 그사이 도면이 왔다(서버 자료만 새 것)
   const holder = $('[data-foms-sheet-parts]');
   const info = JSON.parse(holder.getAttribute('data-foms-sheet-parts'));
-  holder.setAttribute('data-foms-sheet-parts', JSON.stringify(Object.assign(info, { sheets: 1, per_sheet: want.msg })));
+  const parts = Object.assign({}, info.parts);
+  if (want.mode === 'cards') { parts[want.key] = Object.assign({}, parts[want.key], { uses_cards: true }); }
+  holder.setAttribute('data-foms-sheet-parts', JSON.stringify(Object.assign(info, { sheets: 1, per_sheet: want.msg, parts })));
 }
 for (const rel of ['static/js/production/foms-production-sheet-parts.js', 'static/js/production/foms-production-sheet-page.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), ctx, { filename: rel });
@@ -99,8 +101,8 @@ const msg = $('[data-foms-sheet-stepmsg]');
         assert.strictEqual(after.hidden, false);
         assert.strictEqual(after.textContent.replace(/\s+/g, ' ').trim(), want.text);
       }
-    } else { // zero
-      assert.ok(box.hidden, '도면 0장 = 묻지 않는다');
+    } else { // zero · cards(장별 글을 내지 않고 서버에 묻는다 — 카드가 남았으면 서버가 그 글로 답한다)
+      assert.ok(box.hidden, '묻지 않는다');
       assert.ok(msg.hidden, '칸 아래 글 없음');
       assert.deepStrictEqual(posts().map((c) => c.body), [{ key: want.key, done: true }]);
     }

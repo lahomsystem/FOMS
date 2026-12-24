@@ -196,6 +196,7 @@ def test_work_sheet_shows_the_reason_without_dialog_or_request_and_turn_off_is_u
     assert "per_sheet" not in _sheet_parts(zero_page)  # 대조군 — 도면 0장 자료 그대로
     _node(tmp_path, zero_page, {"key": "cut", "mode": "zero"})
     _node(tmp_path, zero_page, {"key": "assemble", "mode": "stale", "msg": MSG})  # 낡은 화면(체크 칸 + 새 자료) = 칸 아래 서버 글 · 요청 0
+    _node(tmp_path, zero_page, {"key": "assemble", "mode": "cards", "msg": MSG})  # 카드로 작업한 공정 = 이 글 대신 서버가 답한다
 
 
 def test_work_sheet_js_contract():

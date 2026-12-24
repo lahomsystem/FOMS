@@ -243,26 +243,6 @@ def test_아래_단추_줄은_가로_태블릿에서만_바닥에_붙는다() ->
     assert ".foms-prod-page__btn:disabled > * { pointer-events: none; }" in head
 
 
-def test_시트_JS는_공정을_체크하면_제작_완료를_바로_바꾼다() -> None:
-    """11-21 서버도 같은 규칙: 공정 API 응답의 complete_ready(서버 한 함수)로 단추를 바꾼다 — 응답이 없을 때만
-    (오프라인 줄 세움) 칸 모양으로 미리 보인다. 단추는 시트 루트 안에서만 찾는다(옆 시트 갈래는 2026-11-27 지움)."""
-    js = (ROOT / "static/js/production/foms-production-sheet-page.js").read_text(encoding="utf-8")
-    assert "function syncComplete(serverReady)" in js and "[data-foms-sheet-complete]" in js and "[data-foms-sheet-complete-hint]" in js
-    assert "typeof serverReady === 'boolean' ? serverReady" in js
-    assert "buttons.every(function (b) { return b.getAttribute('aria-pressed') === 'true'; })" in js
-    # 오프라인 미리 판정도 서버와 같다 — 한 칸도 안 켰으면 규칙 밖(파랑, 11-21 "공정 칸을 쓴 주문만 막기")
-    assert "|| buttons.every(function (b) { return b.getAttribute('aria-pressed') !== 'true'; })" in js
-    assert "renderSteps(payload.steps, payload.complete_ready)" in js and "syncComplete(serverReady);" in js
-    assert js.count("syncComplete();") == 1  # 목록 없이 한 칸만 바꿀 때(오프라인 줄 세움)
-    assert "var completeBtn = page.querySelector('[data-foms-sheet-complete]');" in js and "var completeBase = 'foms-prod-page__btn';" in js
-    assert ".foms-prod-sheet" not in js and "completeScope" not in js  # 옛 옆 시트 갈래(루트 밖 단추 · 옆 시트 단추 꼴) 없음
-    assert "completeBase + '--pri'" in js and "completeBase + '--off'" in js
-    # 지금 여기 · 연결 한 줄은 전체 화면 시트에만(옆 시트에는 data-foms-sheet-net 이 없다)
-    assert "var nowText = netEl ? '지금 여기' : '';" in js and "(isNow ? nowText : '')" in js
-    assert "navigator.onLine !== false && !netFailed" in js
-    # 옆 시트 템플릿은 2026-11-27 옛 생산 보드와 함께 지웠다(JS 의 옆 시트 갈래는 sheet-page.js 몫 — 뒤에 정리).
-
-
 def test_오른쪽_칸은_공정_바뀐_것_만들_것_고객_순서(client) -> None:
     """11-21 사용자 결정 — 바닥 단추 줄을 고정해(53d1c5bb6) 굴러가는 칸이 작아졌고, 공정 칸을 켜야 [제작 완료]가
     풀리므로 공정 4칸 줄을 위로. 마크업 순서 = 읽기 · 키보드 순서(CSS order 아님). 보류 사유는 공정 바로 위(11-26 사장님

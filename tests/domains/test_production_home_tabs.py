@@ -41,6 +41,7 @@ from tests.support.production_words_home import (
     tomorrow_sub,
     working_stage,
 )
+from tests.support.source_scan_helpers import css_blocks
 
 ROOT = Path(__file__).resolve().parents[2]
 #: 일을 하는 공정 모두 · 보기만 하는 공정까지 넣은 공정 모두(차례대로).
@@ -343,19 +344,16 @@ def test_액션_JS_게이트와_싣는_곳() -> None:
 
 
 def test_글자_크기_손잡이를_따라가는_CSS() -> None:
-    """px 글자는 ``calc(Npx * var(--foms-fs, 1))`` 꼴이어야 탭별 글자 크기가 먹는다(foms-ui-zoom.css 규칙)."""
-    css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
-    assert not re.findall(r"font-size:\s*\d+px", css)
-    assert css.count("var(--foms-fs, 1)") > 60
-    # 띠가 화면 높이를 쓸 때는 전역 화면 크기 배율로 나눈다
-    assert "calc(100dvh / var(--foms-ui-zoom, 1) - var(--fph-bar-h, 73px))" in css
-    # 글자가 커지면 글자가 든 칸 폭도 같이(R8) — 큰 줄 도면 칸 · 내 공정 시공일 칸
-    assert "auto calc(108px * var(--foms-fs, 1))" in css  # 섞인 주문 "2공장 12장 완료" 한 줄(2026-11-24)
-    assert "calc(150px * var(--foms-fs, 1)) 190px" in css
-    # 바뀐 줄은 품목 줄 두 줄까지(S5) — 바뀐 내용이 말줄임에 안 묻힌다
-    # 큰 줄 품목·치수 글은 모두 두 줄까지(S5 · M3) — 바뀐 줄 전용 규칙은 없다
-    assert ".fph-dr__pr { font-size: calc(14px * var(--foms-fs, 1)); color: var(--fph-text2); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;" in css
-    assert ".fph-dr.is-chg .fph-dr__pr" not in css and css.count(".fph-dr__pr {") == 1
+    """글자와 글자가 든 칸 폭은 탭별 글자 크기(``--foms-fs``)를 함께 따라간다 — 폭 · 크기 숫자는 안 본다."""
+    text = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    sizes = {size.strip() for size in re.findall(r"font-size:\s*([^;}]+)", css)}
+    assert len(sizes) > 1 and {size for size in sizes if "var(--foms-fs, 1)" not in size} <= {"0"}
+    for row in ("\n.fph-qr", "\n.fph-dr"):  # 내 공정 시공일 칸 · 큰 줄 도면 칸 — 글자가 커지면 칸도 같이(R8)
+        widths = css_blocks(css, row).split("grid-template-columns:")[1].split(";")[0]
+        assert "* var(--foms-fs, 1))" in widths, (row, widths)
+    item = css_blocks(css, ".fph-dr__pr")  # 큰 줄 품목 · 치수 글은 두 줄까지(S5 · M3) — 바뀐 줄만 다르게 두지 않는다
+    assert "white-space: normal" in item and "-webkit-line-clamp: 2" in item and "nowrap" not in item
 
 
 def test_옆_시트는_글자를_크게_키워도_단추와_주소가_안_잘린다() -> None:

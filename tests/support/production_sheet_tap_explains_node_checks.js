@@ -2,6 +2,7 @@
 // tests/domains/test_production_sheet_tap_explains.py 가 부른다. 시트 JS + 도메인 시트 JS(제작 완료 POST 길)를 같이 돌린다.
 // mode=complete: 회색 [제작 완료] 누름 = 상태 줄에 남은 공정 · 요청 0 · 확인 창 0 → 칸을 켜 3칸(재단 · 조립 · 검수 — 엣지는 보기만이라 칸이 없다, 2026-12-10)이 되면 파랑 → 누르면 확인 창 + 완료 POST.
 // mode=locked: 잠긴 공정 칸(파트 계정) 누름 = 상태 줄에 잠금 글 · 요청 0.
+// mode=answer: 칸 하나(press)를 눌렀을 때 서버가 answer({status, json} | 끊김이면 null)로 답하면 화면이 어떻게 되는지 찍는다(판단은 파이썬 시험).
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -38,6 +39,10 @@ const ctx = {
   fetch: (url, opts) => {
     const b = opts && opts.body ? JSON.parse(opts.body) : null;
     calls.fetch.push({ url, method: opts && opts.method, body: b });
+    if (want.mode === 'answer') {
+      const a = want.answer;
+      return a ? Promise.resolve({ ok: a.status < 400, status: a.status, json: () => Promise.resolve(a.json) }) : Promise.reject(new Error('끊김'));
+    }
     let data = { success: true, data: {} };
     if (/\/production\/steps$/.test(url)) {
       if (b.done) { done.add(b.key); } else { done.delete(b.key); }
@@ -74,6 +79,16 @@ const all = (want.labels || []).join(' · ');
     return;
   }
   const btn = $('[data-foms-sheet-complete]');
+  if (want.mode === 'answer') {
+    const cell = step(want.press);
+    D.dispatch(cell, 'click');
+    await flush();
+    console.log(JSON.stringify({ on: cell.getAttribute('aria-pressed') === 'true', again: !cell.disabled, ready: !btn.hasAttribute('aria-disabled'),
+      said: status().textContent, bad: status().classList.contains('is-bad'), net: $('[data-foms-sheet-net]').textContent.trim(),
+      notes: WORK.map((k) => step(k).querySelector('[data-foms-sheet-step-meta]').textContent.trim()) }));
+    console.log('OK');
+    return;
+  }
   assert.strictEqual(btn.getAttribute('aria-disabled'), 'true');
   assert.ok(!btn.hasAttribute('disabled') && !btn.disabled, '진짜 disabled 는 없다');
   // 1) 회색 누름(안쪽 글 조각) = 상태 줄 글 · 요청 0 · 확인 창 0

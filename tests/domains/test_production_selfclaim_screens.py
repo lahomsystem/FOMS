@@ -21,16 +21,21 @@ import pytest
 
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.part_constants import PART_CUT, PART_EDGE
+from tests.support import production_words_complete as complete_words
 from tests.support import production_words_work as work_words
-from tests.support.asset_urls import asset_url_call
+from tests.support.node_check_runners import run_page_check
+from tests.support.production_factory_seed import TABLET, factory_user, mixed_order
 from tests.support.production_find import card_of, row_of
 from tests.support.production_open_home import cohort, open_home  # noqa: F401
 from tests.support.production_open_sheet import SHEET, open_sheet
 from tests.support.production_orders import lead, plain_order, put_mark, worker
-from tests.support.production_roles import FIRST_WORK, label, rest_after
+from tests.support.production_part_claim_seed import login
+from tests.support.production_press import claim, done
+from tests.support.production_roles import FIRST_WORK, LAST_WORK, label, rest_after
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
+FLOW_CHECK = ROOT / "tests/support/production_flow_node_checks.js"
 NEW_JS = ("foms-production-parts-claim.js", "foms-production-parts-modal.js", "foms-production-sheet-parts.js")
 TOUCHED_JS = NEW_JS + ("foms-production-parts.js", "foms-production-parts-viewer.js", "foms-production-parts-sync.js",
                        "foms-production-sheet-page.js", "foms-production-home-steps.js",
@@ -227,62 +232,122 @@ def test_JS_크기_문법_innerHTML_없음(name) -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_새_JS_는_화면마다_한_번_싣는_차례() -> None:
-    claim = (JS / "foms-production-parts-claim.js").read_text(encoding="utf-8")
-    modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
-    sheet = (JS / "foms-production-sheet-parts.js").read_text(encoding="utf-8")
-    assert "if (bound.claim === root || board.root !== root) { return; }" in claim
-    assert "if (bound.modal === root) { return; }" in modal and "if (!S.bound) {" in sheet
-    assert not re.search(r"fetch\s*\(|fomsMutationFetch|XMLHttpRequest|sendBeacon", claim), "쓰기는 parts.js send() 하나"
-    # 창 글 JS 에는 요청이 없다. 읽기 하나 — [시작 취소] 창 미리 보기 GET(사장님 2026-11-27 "창에도 미리 알리기") — 는 창 글에 붙는
-    # parts-cancel.js 로 옮겼다(11-27 덧붙임 둘, 300줄 래칫). 쓰기는 여전히 parts.js send() 하나
-    cancel = (JS / "foms-production-parts-cancel.js").read_text(encoding="utf-8")
-    assert "if (bound.cancel === root) { return; }" in cancel
-    for src in (modal, cancel):
-        assert not re.search(r"method: 'POST'|fomsMutationFetch|XMLHttpRequest|sendBeacon", src), "쓰기는 parts.js send() 하나"
-    assert not re.search(r"fetch\s*\(", modal)
-    assert len(re.findall(r"fetch\s*\(", cancel)) == 1 and "fetch(ASK_URL + '?' + qs, { method: 'GET'," in cancel
-    assert not re.search(r"method: 'POST'|fomsMutationFetch", sheet), "시트 JS 의 POST 는 시트 공정 길 하나"
-    tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    order = [tpl.index(f"js/production/foms-production-parts{n}.js") for n in ("-viewer", "-claim", "-modal", "-cancel", "-crew", "", "-sync")]
-    assert order == sorted(order)
-    for name in ("parts", "parts-claim", "parts-modal", "parts-crew", "parts-sync"):  # 11-28 흐름: 카드 파트 · 담으면 빼기 · 반장 미정 칸 시작만
-        assert tpl.count(asset_url_call(f"js/production/foms-production-{name}.js") + '" defer') == 1, name
+def test_판_JS_를_두_번_실어도_한_번_누르면_창_하나_요청_하나(client, cohort, tmp_path) -> None:  # noqa: F811
+    """셸이 화면 조각을 다시 끼우면 판 JS 가 또 돈다 — 그래도 누름 · 받아 오기 시계가 두 벌이 되지 않는다."""
+    order = plain_order(1)
+    html = open_home(client, worker(PART_CUT), device=TABLET)
+    got = run_page_check(FLOW_CHECK, html, tmp_path, {
+        "twice": True, "posts": [claim(client, None, order, part=PART_CUT).get_json()],
+        "steps": [{"do": "click", "key": order.keys[0], "act": "take"}, {"do": "run"}]})
+    once, twice = got["bound"]
+    assert once[0] > 5 and once[1] > 0 and twice == once, "두 번째 싣기가 누름이나 시계를 또 묶었다"
+    opened, ran = got["out"]
+    assert not opened["modal"]["hidden"] and ran["modal"]["hidden"] and ran["sent"] == 1
+    assert [(c["method"], c["body"]["action"]) for c in got["calls"] if c["method"] != "GET"] == [("POST", "take")]
 
 
-def test_창_초점_가두기_되돌리기_막힘_이어_뜨는_창_잠금() -> None:
-    modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
-    parts = (JS / "foms-production-parts.js").read_text(encoding="utf-8")
-    sync = (JS / "foms-production-parts-sync.js").read_text(encoding="utf-8")
-    assert "n.inert = true" in modal and "n.inert = false" in modal  # 창 밖 판은 inert
-    assert "e.key !== 'Tab'" in modal and "last.focus()" in modal and "first.focus()" in modal  # 초점 가두기
-    assert "cards.find(o.key[0], o.key[1])" in modal  # 연 단추가 다시 그려졌으면 같은 카드로 초점
-    # 연 단추가 문서에 있어도 숨었으면 가지 않고, 다 숨었으면 늘 보이는 판 머리 거르개(고른 칸)로
-    assert "n.offsetParent !== null && !n.closest('[hidden]')" in modal and "[data-pp-view].is-on" in modal
-    assert "var next = pick.filter(shown)[0];" in modal
-    # 목록 없는 창(제작 완료 물음)은 빈 줄을 안 남긴다
-    assert "list.hidden = !items.length;" in modal
+def test_첫_화면은_판_JS_를_쓰는_차례대로_한_번씩_싣는다(client, cohort) -> None:  # noqa: F811
+    """뒤 조각이 앞 조각의 이름(FomsPartsBoard · FomsPartsModal)을 쓴다 — 빠지거나 앞뒤가 바뀌면 단추가 먹지 않는다."""
+    plain_order(1)
+    html = open_home(client, worker(PART_CUT), device=TABLET)
+    names = re.findall(r'<script src="[^"]*/foms-production-parts(-[a-z]+)?\.js[^"]*" defer', html)
+    assert len(names) == len(set(names)), names
+    used = [names.index(n) for n in ("-viewer", "-claim", "-modal", "-cancel", "-crew", "", "-sync")]
+    assert used == sorted(used), names
+
+
+def test_생산_판과_작업_시트의_쓰기_요청은_정한_파일에서만() -> None:
+    """쓰기 길이 하나라야 잠금 · 두 번 누름 막기 · 거절 글이 한곳에서 지켜진다. 나머지 조각은 읽기(GET)만 한다."""
+    write = re.compile(r"method:\s*'(?!GET')|fomsMutationFetch|XMLHttpRequest|sendBeacon")
+    writers = {f.stem.removeprefix("foms-production-") for f in JS.glob("*.js")
+               if re.match(r"foms-production-(parts|sheet)", f.name) and write.search(f.read_text(encoding="utf-8"))}
+    assert writers == {"parts", "parts-finish", "sheet-page", "sheet-date", "sheet-factory"}
+
+
+def test_창이_뜨면_뒤_판은_못_누르고_초점은_창_안에서_돌다가_누른_카드로(client, cohort, tmp_path) -> None:  # noqa: F811
+    order = plain_order(2)
+    key, look = order.keys[0], {"do": "window"}
+    take = {"do": "click", "key": key, "act": "take"}
+    html = open_home(client, lead(), part=FIRST_WORK, device=TABLET)
+    taken = claim(client, None, order, part=FIRST_WORK).get_json()
+    out = run_page_check(FLOW_CHECK, html, tmp_path, {"posts": [taken], "steps": [
+        take, look, {"do": "tab", "at": "last"}, {"do": "tab", "at": "first", "back": True}, {"do": "close"}, look,
+        take, {"do": "run"}, look]})["out"]
+    opened, end, start, closed, ran = out[1]["window"], out[2], out[3], out[5]["window"], out[8]["window"]
+    assert opened["behind"] == "inert" and opened["focus"][0] == "window"
+    assert end["kept"] and start["kept"] and end["from"] != end["to"]
+    assert [end["from"], end["to"]] == [start["to"], start["from"]]  # 끝 단추에서 Tab = 첫 단추로, 첫 단추에서 Shift+Tab = 끝 단추로
+    assert closed["hidden"] and closed["behind"] == "free" and closed["focus"] == [key, work_words.start(FIRST_WORK)]
+    assert ran["hidden"] and ran["behind"] == "free" and ran["focus"][0] == key  # 단추가 다시 그려져도 그 카드로
+
+
+def test_시작한_카드가_판에서_빠지면_초점은_판_머리_거르개로(client, cohort, tmp_path) -> None:  # noqa: F811
+    """공정 담당 화면에서는 시작한 카드가 '내 공정'으로 옮겨 간다 — 돌아갈 단추가 숨었으니 늘 보이는 거르개로 간다."""
+    order = plain_order(2)
+    html = open_home(client, worker(FIRST_WORK), device=TABLET)
+    taken = claim(client, None, order, part=FIRST_WORK).get_json()
+    out = run_page_check(FLOW_CHECK, html, tmp_path, {"posts": [taken], "steps": [
+        {"do": "click", "key": order.keys[0], "act": "take"}, {"do": "run"}, {"do": "window"}]})["out"]
+    assert order.keys[0] not in out[1]["screen"]["cards"]
+    assert out[2]["window"]["hidden"] and out[2]["window"]["focus"][0] == "filter"
+
+
+def _finish_before_inspect(order, *, left: tuple[str, ...] = ()) -> None:
+    """검수 앞 공정을 도면마다 끝내 둔다(``left`` 의 공정은 남긴다)."""
+    for sheet in range(len(order.keys)):
+        for part in {FIRST_WORK, *rest_after(FIRST_WORK)} - {LAST_WORK, *left}:
+            put_mark(order, sheet, part, "DONE", worker(part))
+
+
+def _asks_after_last(client, tmp_path, order, me, title: str, url: str, body: dict) -> None:
+    """``me`` 가 둘째 장을 검수 완료하면 ``title`` 을 이어 묻는다 — 잠깐은 안 눌리고, 풀린 뒤에 누르면 ``url`` 로 간다."""
+    claim(client, me, order, 1, LAST_WORK)
+    html = open_home(client, me, tab="mine", device=TABLET)
+    posts = [done(client, None, order, 1, LAST_WORK).get_json(), client.post(url, json=body).get_json()]
+    run = {"do": "run"}
+    got = run_page_check(FLOW_CHECK, html, tmp_path, {"posts": posts, "hold": 500, "steps": [
+        {"do": "click", "key": order.keys[1], "act": "done"}, run, {"do": "window"}, run, {"do": "later"}, run]})
+    window, early, late = got["out"][2]["window"], got["out"][3], got["out"][5]
+    assert window["title"] == title and window["list_hidden"]  # 도면 줄이 없는 창은 빈 목록 자리를 안 남긴다
+    assert window["locked"] and early["sent"] == 0  # [검수 완료]를 잇달아 두 번 눌러도 제작 완료가 안 나간다
+    last = [c for c in got["calls"] if c["method"] == "POST"][-1]
+    assert late["sent"] and (last["url"], last["body"]) == (url, body)
+
+
+def test_마지막_검수_뒤에_이어_묻는_제작_완료는_잠깐_안_눌린다(client, cohort, tmp_path) -> None:  # noqa: F811
+    order, me = mixed_order(2, f2=()), factory_user("가짜검수1", part=LAST_WORK)
+    _finish_before_inspect(order)
+    put_mark(order, 0, LAST_WORK, "DONE", worker(LAST_WORK))  # 남이 검수한 장 — 내 화면만 보고는 마지막 장인 줄 모른다
+    _asks_after_last(client, tmp_path, order, me, complete_words.COMPLETE_ASK, f"/api/orders/{order.id}/production/complete", {})
     css = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
-    assert ".foms-prod-home .pp-modal .foms-prod-change-modal__list[hidden] { display: none; }" in css
-    assert "var LOCK_MS = 800;" in modal and "run.setAttribute('aria-disabled', 'true');" in modal
-    assert "pending.busy || pending.locked" in parts  # 두 번 누름 · 잠금 중 누름은 버린다
-    assert "(data.order_ready || fac || (data.date_ready && p.date)) && p.action !== 'bulk'" in parts and "'/production/complete'" in parts
-    assert "M.lost(text, M.nowLine(data.mark));" in parts and "body.seen_by" in parts
-    assert "claim.busy(card)" in parts and "window.FomsPartsClaim.recheck(card)" in sync  # 받아 오기가 열린 말풍선 · 창을 안 덮음
-    claim = (JS / "foms-production-parts-claim.js").read_text(encoding="utf-8")
-    assert "var WHY_MS = 6000;" in claim and "whyTimer = window.setTimeout(hideWhy, WHY_MS);" in claim  # 말풍선은 저절로 닫힌다
+    assert re.search(r"\.foms-prod-change-modal__list\[hidden\]\s*\{\s*display:\s*none", css)  # 숨긴 목록이 자리를 안 차지한다
 
 
-def test_작업_시트_JS_는_새_파일이_없으면_지금_그대로() -> None:
-    page = (JS / "foms-production-sheet-page.js").read_text(encoding="utf-8")
-    assert "var sp = window.FomsSheetParts;" in page and "if (sp && !btn.hasAttribute('data-foms-sheet-asked'))" in page
-    assert "sp && sp.refused(page, result) ? '' : failText(result)" in page
-    assert "var why = window.FomsSheetParts && window.FomsSheetParts.why(page);" in page and "completeBlockedText()" in page
-    sheet = (JS / "foms-production-sheet-parts.js").read_text(encoding="utf-8")
-    # 옛 손 체크 확인 창(ask · body)은 탈 길이 없어 뺐다(사장님 2026-11-27 "도면이 주" — 도면 있는 주문은 켜기 전에 서버 글, 0장은 바로)
-    assert "function ask(" not in sheet and "stepMsg(page, info.per_sheet)" in sheet
-    assert "if (!done) { go(); return; }" in sheet  # 끌 때는 묻지 않는다
-    assert "part.uses_cards" in sheet and "/api/production/part-history?order_id=" in sheet
+def test_2공장_몫이_다_되면_2공장_제작_완료를_이어_묻는다(client, cohort, tmp_path) -> None:  # noqa: F811
+    order, me = mixed_order(2, f2=(1,)), factory_user("가짜검수2", factory=2, part=LAST_WORK)
+    _finish_before_inspect(order)
+    _asks_after_last(client, tmp_path, order, me, "2공장 " + complete_words.COMPLETE_ASK,
+                     f"/api/orders/{order.id}/production/factory-done", {"factory": 2, "done": True})
+
+
+@pytest.mark.parametrize("who", ["검수 담당", "반장"])  # 반장에게는 제작 완료 재료(finish)가 안 와서, 앞 공정 낱말만 보고 풀린다
+def test_막힌_까닭_말풍선은_받아_오기가_안_덮고_저절로_닫힌_뒤에_풀린다(client, cohort, tmp_path, who) -> None:  # noqa: F811
+    order, first, me = plain_order(), worker(FIRST_WORK), lead() if who == "반장" else worker(LAST_WORK)
+    _finish_before_inspect(order, left=(FIRST_WORK,))
+    claim(client, first, order, 0, FIRST_WORK)
+    html = open_home(client, me, part=LAST_WORK, device=TABLET)
+    done(client, first, order, 0, FIRST_WORK)  # 화면을 연 뒤에 앞 공정이 끝났다
+    login(client, me)
+    since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
+    news = client.get(f"/api/production/part-marks?order_ids={order.id}&since={since}").get_json()
+    get, sync = {"match": "/api/production/part-marks?", "json": news}, {"do": "sync"}
+    card = {"do": "card", "key": order.keys[0]}
+    out = run_page_check(FLOW_CHECK, html, tmp_path, {"gets": [get, get], "hold": 5000, "steps": [
+        {"do": "why", "key": order.keys[0]}, sync, card, {"do": "later"}, card, sync, card]})["out"]
+    why, reading, closed, opened = out[0]["why"], out[2], out[4], out[6]
+    assert label(FIRST_WORK) in why and reading["why"] == why and reading["card"]["acts"] == []  # 읽는 동안은 카드를 안 바꾼다
+    assert closed["why"] == "" and closed["card"]["acts"] == []  # 저절로 닫힘
+    assert opened["card"]["acts"] == [["take", work_words.start(LAST_WORK)]]  # 다음 받아 오기에서 풀린다
 
 
 def test_PC_완료_칸_날짜는_아주_넓은_화면에서만() -> None:

@@ -9,13 +9,11 @@
 """
 from __future__ import annotations
 
-import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 from tests.domains.test_production_flow_read import _done, _join, _order, _take, cohort  # noqa: F401
+from tests.support.node_check_runners import run_page_check
 from tests.support.production_factory_seed import PC, TABLET
 from tests.support.production_part_claim_seed import HOME_MINE, ONE, Person, login, make_user
 from tests.support.production_page_get import get_page
@@ -51,15 +49,7 @@ def _screen(html: str) -> str:
 
 
 def _node(html: str, tmp_path: Path, want: dict) -> dict:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    page, spec = tmp_path / "flow.html", tmp_path / "want.json"  # 서버 답(화면 HTML)이 길어 명령 줄이 아니라 파일로 넘긴다
-    page.write_text(html, encoding="utf-8")
-    spec.write_text(json.dumps(want, ensure_ascii=False), encoding="utf-8")
-    proc = subprocess.run([node, str(CHECK), str(page), str(spec)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
+    return run_page_check(CHECK, html, tmp_path, want)
 
 
 def _post(client, who: Person, body: dict) -> dict:

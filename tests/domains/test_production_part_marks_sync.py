@@ -22,6 +22,7 @@ from foms.services.sales_commission.settings import load_settings, save_freelanc
 from models import Order, PartnerOrg, ProductionPartMark
 from tests.support import production_words_work as work_words
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.node_check_runners import run_page_check
 from tests.support.production_open_home import PC, cohort, open_home  # noqa: F401 — 픽스처
 from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import Person, login, make_user
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SYNC = "/api/production/part-marks"
 SYNC_JS = ROOT / "static/js/production/foms-production-parts-sync.js"
 PARTS_JS = ROOT / "static/js/production/foms-production-parts.js"
+FLOW_NODE = ROOT / "tests/support/production_flow_node_checks.js"
 VIEWER_JS = ROOT / "static/js/production/foms-production-parts-viewer.js"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
 TPL = ROOT / "templates/production"
@@ -291,24 +293,24 @@ def test_sync_js_reuses_parts_card_fixer_not_a_copy():
     assert "pending.cards.indexOf(card) >= 0" in parts
 
 
-def test_parts_js_binds_writes_only_with_modal():
-    """읽기 전용(확인 창 없음)은 parts.js 가 카드 고치기만 내보내고 누름 · 쓰기를 묶지 않는다(D55 · P15-7)."""
-    src = PARTS_JS.read_text(encoding="utf-8")
-    export = src.index("window.FomsPartsCards = { apply: applyMark")
-    stop = src.index("if (!modal) { return; }")
-    click = src.index("root.addEventListener('click'")
-    assert export < stop < click and src.count("addEventListener(") == 1  # 누름은 창 문 뒤(화면마다 한 번)
-    # Esc 는 창 문 뒤에서 내보내고, 문서 리스너는 viewer 가 문서에 한 번만 단다(셸 조각 교체로 다시 돌아도 안 쌓인다, 11-14)
-    assert src.index("window.FomsPartsCards.onEscape = function") > stop and "document.addEventListener" not in src
-    assert "if (!root || !board || !modal)" not in src  # 창이 없어도 고치기는 내보낸다
-    assert "var WRITABLE = !!(modal && cfg.writable);" in src
-    render = src[src.index("function renderAct("):src.index("function applyMark(")]
-    # 안 봄 · 작업 필요 · 완료 칸은 crew.render 가 같은 문(writable)으로 그린다(multi-holder M2 · 안 봄은 11-27 crew 로 옮김) —
-    # 안 봄 칸도 쓸 수 있는 사람만 단추
-    assert "crew.render(card, box, opts)" in render and "writable: WRITABLE" in render
-    crew = (PARTS_JS.parent / "foms-production-parts-crew.js").read_text(encoding="utf-8")
-    assert "} else if (!o.writable) {" in crew and "var canUndo = o.writable &&" in crew
-    assert "if (!o.writable) { return true; } // 보기만 = 단추 없음" in crew
+def test_읽기만_하는_판은_눌러도_일이_없고_받아_온_카드에도_단추가_없다(client, cohort, tmp_path):
+    """쓰는 단추는 서버가 쓸 수 있다고 적고 확인 창도 그린 판에만 선다(D55 · P15-7) — 하나만 빠져도 누름 · 단추가 없다."""
+    order_id, (key,) = _order(1)
+    pages = {"보기만": open_home(client, worker(None, name="상담", team="CS"), part=PART_CUT)}
+    pages["관리자"] = page = open_home(client, worker(None, name="관리자", team="CS", role="ADMIN"), part=PART_CUT)
+    pages["쓸 수 없다고 적힌 판"] = page.replace("&#34;writable&#34;: true", "&#34;writable&#34;: false")
+    pages["확인 창이 없는 판"] = page.replace(" data-pp-modal ", " ")
+    assert len(set(pages.values())) == 4  # 두 판은 정말 한 자리씩 다르다
+    _mark(order_id, key, PART_CUT, "NEED", now_utc_naive(), who=worker(PART_CUT, name="김재단"), name="김재단")
+    since = re.search(r'data-pp-since="([^"]+)"', page).group(1)
+    want = {"gets": [{"match": SYNC, "json": _get(client, [order_id], since).get_json()}],
+            "steps": [{"do": "sync"}, {"do": "card", "key": key}]}
+    cards = {who: run_page_check(FLOW_NODE, html, tmp_path, want)["out"][1]["card"] for who, html in pages.items()}
+    assert {who: card["state"] for who, card in cards.items()} == dict.fromkeys(pages, "need")  # 받아 온 것은 모두 그린다
+    assert [who for who, card in cards.items() if card["acts"]] == ["관리자"]
+    press = {"steps": [{"do": "click", "key": key, "act": "take"}, {"do": "settle"}]}
+    res = run_page_check(FLOW_NODE, pages["확인 창이 없는 판"], tmp_path, press)
+    assert res["out"][0]["modal"] is None and res["calls"] == []
 
 
 def test_broken_image_becomes_text_on_card_and_viewer():

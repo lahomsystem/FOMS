@@ -23,9 +23,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 import foms.web.production.home as home_view
 from db import db_session
-from foms.services.production import pen_record
+from foms.services.production import drawing_note_write, pen_record
 from models import Order
-from tests.support.node_check_runners import run_node_check
+from tests.support.node_check_runners import eval_in_node, run_node_check
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_find import card_of
 from tests.support.production_open_home import cohort, open_home  # noqa: F401
@@ -210,30 +210,21 @@ def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch) -> 
 
 
 # --------------------------------------------------------------------------- #
-# 원문 계약 — 래칫 · 손가락 구분 · 공용 쓰기 길 · 꺼짐이면 하는 일 없음
+# 돌려서는 볼 수 없는 규칙 — 파일 길이 · 옛 브라우저 문법 · 인라인 스타일 · CSS 치수
 # --------------------------------------------------------------------------- #
-def test_원문_계약() -> None:
-    pen = (JS / "foms-production-pen.js").read_text(encoding="utf-8")
-    ink = (JS / "foms-production-pen-ink.js").read_text(encoding="utf-8")
-    live = (JS / "foms-production-pen-live.js").read_text(encoding="utf-8")
-    viewer = (JS / "foms-production-parts-viewer.js").read_text(encoding="utf-8")
-    zoom = (JS / "foms-production-parts-zoom.js").read_text(encoding="utf-8")
-    for name, src in (("pen", pen), ("ink", ink), ("live", live), ("viewer", viewer), ("zoom", zoom)):
+def test_펜_화면_파일은_300줄_아래이고_옛_문법과_글자_크기_규칙을_지킨다() -> None:
+    for name in ("pen", "pen-ink", "pen-live", "parts-viewer", "parts-zoom"):
+        src = (JS / f"foms-production-{name}.js").read_text(encoding="utf-8")
         assert len(src.splitlines()) < 300, name
         assert "innerHTML" not in src and "=>" not in src and not re.search(r"(?<![\w.])(const|let)\s", src), name  # ES5 꼴
         assert "style=\"" not in src and "onerror" not in src, name
-    assert "e.pointerType === 'touch'" in ink and "e.preventDefault(); // 호환 mouse" in ink  # 손가락은 확대 · 이동(14번 답 "펜으로만")
-    assert "MAX_OBJS = 20000" in ink and "MAX_NUMS = 2000" in ink and "MAX_TEXT = 40" in ink and "BASE_W = 1478" in ink
-    assert "window.fomsMutationFetch" in pen and "var data = body.data || {}; // 앞 층 거절은 data: null" in pen  # parts.js post() · handle() 과 같은 길
-    assert "REFUSE[data.code || body.code] || REFUSE.SAVE_FAILED" in pen and "opts.headers['X-CSRFToken'] = window.fomsCsrfToken()" in pen
-    assert "'/api/production/drawing-notes'" in pen and "form.append('ink', blob, 'ink.png')" in pen
-    assert "!held" in zoom and "t.refuse(e)" in zoom and "ink.style.transform = img.style.transform" in zoom
-    assert "if (!card || !viewer || penEditing()) { return; }" in viewer  # 쓰는 동안 다시 안 그림(§6-3 끝)
     css = CSS.read_text(encoding="utf-8")
-    assert ".pp-pbar { flex: 0 0 52px; height: 52px;" in css and "--pp-pen: #5a67d8;" in css
     assert "56px" not in css  # 큰 단추 없음(9번 답)
     for size in re.findall(r"font-size:\s*([^;]+);", css):
         assert re.fullmatch(r"calc\(\d+px \* var\(--foms-fs, 1\)\)", size.strip()), size
+    bar = re.search(r"^\.pp-pbar \{ flex: 0 0 (\d+)px; height: (\d+)px;", css, flags=re.M)
+    mag = re.search(r"^\.pp-mag \{[^}]*\btop: (\d+)px;", css, flags=re.M)
+    assert bar and mag and (*bar.groups(), mag.group(1)) == ("52",) * 3  # 머리 줄은 52px 한 줄, 돋보기 칸은 그 바로 아래에서 시작한다
 
 
 # --------------------------------------------------------------------------- #
@@ -312,6 +303,31 @@ def test_지우개는_댄_것_하나만_도구_고르면_색_굵기_자리_비�
     assert objs[4] == {"type": "text", "x": 800, "y": 200, "text": "선반 간격 320", "fill": "#1c62d6", "fontSize": 38}
 
 
+def test_긴_글은_서버가_받는_글자_수까지만_남고_저장된다(client, cohort, monkeypatch, tmp_path) -> None:
+    page = _page(client, monkeypatch, tmp_path)
+    typed = "가" * (drawing_note_write.MAX_TEXT_CHARS + 5)
+    out = _run(page, [{"do": "open", "no": 2}, {"do": "write"}, {"do": "tool", "v": "text"},
+                      {"do": "text", "x": 800, "y": 200, "value": typed}, {"do": "btn", "v": "save"}])
+    objs = _payload(out[-1]["writes"][0])["objects"]
+    assert [o["text"] for o in objs] == [typed[:drawing_note_write.MAX_TEXT_CHARS]]
+    assert drawing_note_write.clean_objects(objs) == objs  # 화면이 보낸 것을 서버가 거절하지 않는다
+
+
+def test_확대하면_쓴_선도_그림을_따라오고_쓰는_중에는_휠로_안_커진다(client, cohort, monkeypatch, tmp_path) -> None:
+    page = _page(client, monkeypatch, tmp_path)
+    wheel = {"t": "wheel", "x": 300, "y": 300}
+    out = _run(page, [{"do": "open", "no": 2}, {"do": "write"}, {"do": "pointer", "path": LINE_A}, {"do": "ev", "list": [wheel]},
+                      {"do": "ev", "list": [{"t": "pointerdown", "k": "mouse", "x": 400, "y": 400}, wheel]}])
+    zoomed, writing = out[3], out[4]
+    assert zoomed["zoom"]["scale"] > 1 and "scale(" in zoomed["moved"][0] and zoomed["moved"][1] == zoomed["moved"][0]
+    assert writing["inking"] and writing["zoom"] == zoomed["zoom"]
+
+
+def test_화면이_막는_기록_개수는_서버_한도와_같다() -> None:
+    # 화면이 더 적으면 일찍 막히고, 더 많으면 다 쓴 뒤에 저장이 거절된다
+    assert eval_in_node(JS / "foms-production-pen-ink.js", "window.FomsPenInk.MAX_OBJS") == drawing_note_write.MAX_OBJECTS
+
+
 def test_다_지우고_저장은_DELETE_먼저_보기와_바꾸기(client, cohort, monkeypatch, tmp_path) -> None:
     page = _page(client, monkeypatch, tmp_path, first=True)
     old = [{"type": "pen", "points": [100, 100, 300, 100], "stroke": "#000000", "strokeWidth": 3},
@@ -384,11 +400,13 @@ def test_앞_층_거절_꼴에도_죽지_않고_코드가_없으면_SAVE_FAILED_
     gate = {"ok": False, "kind": "403", "status": 403, "data": {"success": False, "data": None, "error": "권한 문 글", "message": "권한 문 글", "code": "X"}, "message": "권한 문 글"}
     big = {"ok": False, "kind": "error", "status": 413, "data": {"success": False, "message": "큰 몸 글", "error": {"code": "REQUEST_BODY_TOO_LARGE"}}, "message": "큰 몸 글"}
     bare = {"ok": False, "kind": "error", "status": 413, "data": {"success": False, "error": {"code": "REQUEST_BODY_TOO_LARGE"}}, "message": "처리에 실패했습니다. (HTTP 413)"}
+    coded = {"ok": False, "kind": "error", "status": 413, "data": {"success": False, "data": None, "code": "NOTE_TOO_LARGE"}, "message": "처리에 실패했습니다. (HTTP 413)"}
     html404 = {"ok": False, "kind": "malformed", "status": 404, "data": {}, "message": "서버 응답을 해석하지 못했습니다."}
     out = _run(page, [{"do": "open", "no": 2}, {"do": "write"}, {"do": "pointer", "path": LINE_A}]
-               + [{"do": "btn", "v": "save"}] * 4, writes=[gate, big, bare, html404])
+               + [{"do": "btn", "v": "save"}] * 5, writes=[gate, big, bare, html404, coded])
     texts = [o["toast"] for o in out[3:]]
-    assert texts == ["권한 문 글", "큰 몸 글", "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요."]
+    assert texts == ["권한 문 글", "큰 몸 글", "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.", "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
+                     "기록이 너무 많아요. 조금 지우고 다시 저장해 주세요."]  # 마지막 — 코드가 data 밖에 있어도 그 코드의 글
     for o in out[3:]:
         assert (o["editing"], len(o["objs"]), o["save"]["disabled"]) == (True, 1, False)  # 쓴 것은 그대로 — 다시 누를 수 있다
     for w in out[-1]["writes"]:

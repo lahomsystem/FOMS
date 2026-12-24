@@ -5,6 +5,7 @@
  *
  *   marker   — 링크의 view=queue 가 조각 요청에 남고 표식은 foms_shell 로 간다.
  *   stale    — TTL 이 지난 줄도 ETag 를 남겨 If-None-Match 를 보내고 304 면 그 html 로 스왑한다.
+ *   hold     — 나갔다가 70초 뒤 다시 들어간다: 1분만 쥐는 화면은 다시 묻고 5분 쥐는 화면은 쥔 것을 쓴다.
  *   seed     — 받은 뒤 한가한 틈에 적은 씨앗으로 새 문서가 If-None-Match 를 보낸다(다른 사용자면 지운다). pagehide 는 비어 있다.
  *   dedupe   — 같은 곳 스왑이 도는 중 다시 누름 · 스왑 끝 1초 안 다시 누름은 요청 · 스왑을 늘리지 않는다. 1초 뒤 누름은 다시 그린다.
  *   prewarm  — 첫 웜업: 아래 탭 순서 → 예전 PRIMARY 앞 3개. 서랍 몫은 서랍을 열 때(신선한 것 · 데이터 절약 · 아래 탭 없음이면 뺌).
@@ -31,6 +32,20 @@ async function stale() {
   await b.advance(11 * 60 * 1000);
   await b.shell.navigateByShell(ORIGIN + '/erp/shipment');
   return { calls: b.calls, lastSwap: b.swaps[b.swaps.length - 1] };
+}
+
+async function hold() {
+  const b = boot({ path: '/erp/as' });
+  const visitBoth = async () => {
+    const before = b.calls.length;
+    await b.shell.navigateByShell(ORIGIN + '/erp/production/home');
+    await b.shell.navigateByShell(ORIGIN + '/erp/shipment');
+    return b.calls.slice(before).map((c) => c.url.split('?')[0]);
+  };
+  const first = await visitBoth();
+  await b.shell.navigateByShell(ORIGIN + '/erp/as');
+  await b.advance(70 * 1000);
+  return { first, again: await visitBoth() };
 }
 
 async function seed() {
@@ -244,7 +259,7 @@ async function overlay() {
 }
 
 (async function run() {
-  const out = { marker: await marker(), stale: await stale(), seed: await seed(), dedupe: await dedupe(), prewarm: await prewarm(), drawerDefer: await drawerDefer(), yield: await yieldToUser(), overlay: await overlay() };
+  const out = { marker: await marker(), stale: await stale(), hold: await hold(), seed: await seed(), dedupe: await dedupe(), prewarm: await prewarm(), drawerDefer: await drawerDefer(), yield: await yieldToUser(), overlay: await overlay() };
   process.stdout.write(JSON.stringify(out) + '\n');
 })().catch((err) => {
   process.stderr.write(String((err && err.stack) || err) + '\n');
