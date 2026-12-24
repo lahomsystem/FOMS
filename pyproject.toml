@@ -46,7 +46,7 @@ dependencies = [
     "solapi==5.0.3",
     "sqlalchemy==2.0.54",
     # 이름을 부르는 코드는 없지만 빼면 안 된다. ZoneInfo 가 서울 시간대를 여기서 읽는다.
-    "tzdata==2025.2",
+    "tzdata==2026.6",
     "urllib3==2.8.1",
     "werkzeug==3.1.9",
     "whitenoise==6.12.0",
