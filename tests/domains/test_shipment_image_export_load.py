@@ -21,7 +21,7 @@ def test_load_values_read_from_data_attributes_with_chip_colors() -> None:
 
 def test_load_summary_line_in_header_and_pins() -> None:
     assert "data-load-summary" in EXPORT and "두 곳 들르는 건" in EXPORT
-    assert "SHIP_JS_V = '20261223b'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
+    assert "SHIP_JS_V = '20261224a'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
 
 
 def test_three_screens_save_through_shared_helper() -> None:
