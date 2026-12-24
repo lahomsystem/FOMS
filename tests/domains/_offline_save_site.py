@@ -100,6 +100,7 @@ class Site:
         self.logged_out: bool | str = False
         self.lose = self.html = False  # 저장하고 답을 끊기 · 재시작 중인 서버의 HTML 502
         self.slow = 0.0  # 초안 저장에 늦게 답하는 초
+        self.page_slow = 0.0  # 화면을 늦게 주는 초
         self.subject = "7"
         self.stuck = False  # 기기 저장소가 처음부터 답하지 않는 화면
         self.missing: tuple[str, ...] = ()  # 받지 못한 스크립트
@@ -150,6 +151,7 @@ class Site:
             return self.reply(req, 200, {"success": True, "draft": self.drafts.get("k1")})
         if path == "/login":
             return self.reply(req, 200, "<!doctype html>login")
+        time.sleep(self.page_slow)
         page = (
             "<!doctype html><meta charset=utf-8><meta name=csrf-token content=TOK>"
             f"<script>{self.csrf}</script><body data-offline-sw='true'>"
