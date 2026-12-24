@@ -2,8 +2,7 @@
 
 이 스위트가 red 로 잡아야 하는 것:
 
-1. 분류 규칙 이탈 — 운영 데이터로 검증한 정본 순서(비용 먼저·리폼 원문 판정·무몰딩 먼저·
-   수납장은 옷장 낱말 없을 때만·도어 좁은 규칙)가 깨지는 것.
+1. 분류 규칙 이탈 — ``test_settlement_product_rules.py`` 가 본다.
 2. 배분 오차 — 제품군 합이 요약 탭 예상 매출(``forecast.expected_revenue``)과, 실제 합이
    ``kpi.revenue`` 와 1원이라도 갈리는 것. 같은 구간·같은 주문이라 항등식이어야 한다.
 3. 투영 누락 — 이 탭의 판정이 :data:`PRODUCTS_SD_SPEC` 밖 경로를 읽기 시작하는 것.
@@ -41,8 +40,6 @@ from tests.support.settlement_paths import (
     SERIES_CODES,
     aggregate_settlement,
     brand_channel_of,
-    family,
-    series,
 )
 
 API_URL = "/api/settlement/products"
@@ -90,38 +87,8 @@ def _period_sum(data: dict, field: str) -> int:
 
 
 # ==========================================================================
-# 1. 분류 규칙
+# 1. 배분 (분류 규칙은 test_settlement_product_rules.py)
 # ==========================================================================
-@pytest.mark.parametrize("name,expected_family,expected_series", [
-    ("로라 무몰딩 여닫이", "NOMOLD_SWING", "LORA"),
-    ("보테가 슬라이딩", "SLIDING", "BOTTEGA"),
-    ("아라 무몰딩 붙박이장", "NOMOLD_SWING", "ARA"),
-    ("냉장고장(리폼)", "REFRIG_REFORM", "BASIC"),
-    ("냉장고장", "REFRIG", "BASIC"),
-    ("철거비", "EXTRA", "BASIC"),
-    ("붙박이장 철거", "EXTRA", "BASIC"),
-    ("발주방 등록 전", "PLACEHOLDER", "BASIC"),
-    ("외 3건", "PLACEHOLDER", "BASIC"),
-    ("", "PLACEHOLDER", "BASIC"),
-    (None, "PLACEHOLDER", "BASIC"),
-    ("수납장", "STORAGE", "BASIC"),
-    ("시스템 붙박이장", "SWING", "BASIC"),
-    ("투도어 무몰딩 붙박이장", "NOMOLD_SWING", "BASIC"),
-    ("도어 교체", "DOOR", "BASIC"),
-    ("공틀", "DOOR", "BASIC"),
-    ("모카 1000 슬라이딩", "SLIDING", "MOCHA"),
-    ("스와니1200", "SLIDING", "SWANY"),
-    ("몰딩 여닫이 120cm", "MOLD_SWING", "BASIC"),
-    ("TV월 플렉스", "TV_WALL", "BASIC"),
-    ("led 선반장", "STORAGE", "LED"),
-    ("알수없는물건", "OTHER", "BASIC"),
-])
-def test_family_and_series_rules(name, expected_family, expected_series):
-    """정본 규칙의 대표 이름 — 순서 의존 갈래(비용·리폼·무몰딩·도어·수납) 포함."""
-    assert family(name) == expected_family
-    assert series(name) == expected_series
-
-
 def test_allocate_is_exact_largest_remainder():
     """몫 합이 정확히 총액이고, 남은 원은 나머지 큰 순(같으면 앞)으로 간다."""
     assert paths.allocate(1_000_001, [1, 1, 1]) == [333_334, 333_334, 333_333]
