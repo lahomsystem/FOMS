@@ -232,4 +232,4 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
     for name, pin in (("home.css", "20261224a"), ("parts.css", "20261223d"), ("pc.css", "20261210ev")):  # home · parts 11-29 q: D6 ⑥ 꺾임
         assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name
-    assert "css/contexts/production/sheet.css') }}?v=20261222asl" in sheet and "css/contexts/production/pc.css') }}?v=20261210ev" in sheet
+    assert "css/contexts/production/sheet.css') }}?v=20261224a" in sheet and "css/contexts/production/pc.css') }}?v=20261210ev" in sheet
