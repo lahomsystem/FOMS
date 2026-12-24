@@ -166,8 +166,6 @@ def test_as_dashboard_mobile_v2_wiring_contract():
     # 카드 CSS 링크는 body 파셜에 있어야 fast-tab 프래그먼트(head 없음)에도 실려 FOUC가 없다
     assert "foms-as-mobile-card.css" in body_src
     assert "erp-as-mobile-list__sticky" in body_src
-    assert "foms-mobile-v2-tab-notice" not in body_src
-    assert "모바일 홈 대시보드 v2" not in body_src
     # 카드 마크업은 공용 단일 카드 파티얼로 이동(SSOT)
     assert "foms-stage-badge{{ r.stage_badge_modifier }}" in card_src
     assert "erp-as-mobile-card__thumb" in card_src

@@ -311,14 +311,14 @@ def test_gateway_640_rule_matches_server_and_320_unchanged():
     assert sum(1 for small, _ in expected if small) >= 4 and sum(1 for small, _ in expected if not small) >= 6
 
 
-def test_replace_target_cards_640_with_original_fallback():
+def test_revision_target_cards_640_with_original_fallback():
     files = [{"key": "orders/7/drawing/a.png", "filename": "a.png"},
              {"key": "orders/7/drawing/b.heic", "filename": "b.heic"},
              {"key": "orders/7/drawing/c.pdf", "filename": "c.pdf"}]
     html = _node([(_GATEWAY, _read(_GATEWAY)), (_ATTACH, _read(_ATTACH))],
                  "__drawingCurrentFilesByOrder[7] = input;"
                  "process.stdout.write(JSON.stringify(buildDrawingTargetCards(7, 'orders/7/drawing/a.png',"
-                 " {role: 'replace', includeNone: true})));", files)
+                 " {role: 'revision'})));", files)
     imgs = re.findall(r"<img [^>]*>", html)
     assert len(imgs) == 2  # PDF 는 그림 칸이 없다
     assert imgs[0].startswith(f'<img src="{_mid("orders/7/drawing/a.png")}" '
@@ -337,7 +337,7 @@ _PIN = "20261120m"
 
 def test_changed_assets_repinned():
     entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert f"erp-dashboard-attachments.js?v={_PIN}" in entry
+    assert entry.split("erp-dashboard-attachments.js?v=", 1)[1].split("'", 1)[0] >= _PIN
     # 게이트웨이는 뒤 작업이 정당하게 올린다(2026-12-19 두 손가락 확대 뒤 그림 튐 고침, 20261219a) — "이 작업 핀보다 오래되지 않았다".
     assert entry.split("erp-dashboard-gateway.js?v=", 1)[1].split("'", 1)[0] >= _PIN
     # core 는 뒤 작업이 정당하게 올린다(2026-11-25 MY_ROLE 빈 값 덮기 고침, 20261125a) — "이 작업 핀보다 오래되지 않았다".

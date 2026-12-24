@@ -1594,14 +1594,6 @@ function erpGetItemIndexFromRow(rowEl) {
     return Number.isInteger(n) && n >= 0 ? n : -1;
 }
 
-function erpGetItemNameByIndex(index) {
-    if (!Number.isInteger(index) || index < 0) return '';
-    const row = erpGetItemRows().find((r) => erpGetItemIndexFromRow(r) === index);
-    if (!row) return '';
-    const nameEl = row.querySelector('[data-erp="product_name"]');
-    return String(nameEl?.value || '').trim();
-}
-
 function erpRefreshItemRowIndices() {
     const rows = erpGetItemRows();
     rows.forEach((row, idx) => {
@@ -5023,18 +5015,6 @@ function erpEnsureAttachmentPreviewModalZoomReset() {
     });
 }
 
-function erpResetAttachmentPreviewZoom(img) {
-    if (typeof window.fomsResetAttachmentPreviewZoom === 'function') {
-        window.fomsResetAttachmentPreviewZoom(img);
-    }
-}
-
-function erpApplyAttachmentPreviewZoom(img) {
-    if (typeof window.fomsApplyAttachmentPreviewZoom === 'function') {
-        window.fomsApplyAttachmentPreviewZoom(img);
-    }
-}
-
 function erpBindAttachmentPreviewImageZoom(bodyEl, attachmentId) {
     if (typeof window.fomsBindAttachmentPreviewImageZoom !== 'function') return;
     window.fomsBindAttachmentPreviewImageZoom(bodyEl, {
@@ -5151,68 +5131,6 @@ function erpOpenAttachmentPreview(attachmentId) {
     modal.show();
 
     // Keep preview media on stable app routes; direct R2 signed URLs expire in long-lived modals.
-}
-
-async function erpDoDirectUploadOne(originalFile, category, itemIndex, preFetchedSess) {
-    let file = originalFile;
-    if (typeof window.compressImageFile === 'function') {
-        try { file = await window.compressImageFile(originalFile, { quality: 0.8, pngToJpeg: !!(window.fomsIsPhotoCategory && window.fomsIsPhotoCategory(category || 'measurement')) }); } catch (e) { console.warn('Compression failed', e); }
-    }
-
-    let sess = preFetchedSess;
-    if (!sess || !sess.success || !sess.upload_url) {
-        const folder = `orders/${ORDER_ID}/${category || 'attachments'}`;
-        const sessRes = await fetch('/api/upload/session', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename: file.name, size: file.size, folder: folder })
-        });
-        sess = await sessRes.json();
-
-        if (!sessRes.ok || !sess.success || !sess.upload_url) {
-            const fd = new FormData();
-            fd.append('file', file);
-            fd.append('category', category || 'measurement');
-            if (itemIndex != null) fd.append('item_index', String(itemIndex));
-            const res = await fetch(`/api/orders/${ORDER_ID}/attachments`, { method: 'POST', body: fd });
-            const data = await res.json();
-            return data.success ? { success: true, attachment: data.attachment } : data;
-        }
-    }
-    const fallbackForm = async () => {
-        const fd = new FormData();
-        fd.append('file', file);
-        fd.append('category', category || 'measurement');
-        if (itemIndex != null) fd.append('item_index', String(itemIndex));
-        const res = await fetch(`/api/orders/${ORDER_ID}/attachments`, { method: 'POST', body: fd });
-        const d = await res.json();
-        return d.success ? { success: true, attachment: d.attachment } : d;
-    };
-    let putRes;
-    try {
-        putRes = await fetch(sess.upload_url, {
-            method: 'PUT',
-            headers: { 'Content-Type': file.type || 'application/octet-stream' },
-            body: file
-        });
-    } catch (_) {
-        return fallbackForm();
-    }
-    if (!putRes.ok) {
-        return fallbackForm();
-    }
-    const completeRes = await fetch(`/api/orders/${ORDER_ID}/attachments/complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            key: sess.key,
-            filename: file.name,
-            category: category,
-            item_index: itemIndex == null ? null : itemIndex,
-            size: file.size
-        })
-    });
-    return await completeRes.json();
 }
 
 function erpResolveCommonAttachmentInput(source) {

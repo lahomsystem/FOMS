@@ -418,26 +418,6 @@ def test_shared_row_is_read_not_polluted(client, db):
     assert db_session.get(Notification, notif_id).is_read is False  # 공유 row 불변
 
 
-@pytest.mark.parametrize("role", ["VIEWER", "STAFF", "MANAGER"])
-def test_delete_all_is_admin_only_not_ancillary(client, db, role):
-    """delete-all(공유 row 하드삭제)은 ADMIN 전용 — ancillary allowlist 로 새지 않는다."""
-    user = _mk_user(f"as_del_{role.lower()}", role=role, team="CS")
-    uid = user.id
-    _mk_notification(target_type="ALL")
-    _login(client, uid, f"as_del_{role.lower()}", role)
-    resp = client.post("/erp/api/notifications/delete-all", headers=WRITE_HEADERS)
-    assert resp.status_code == 403
-
-
-def test_delete_all_admin_allowed(client, db):
-    """ADMIN 만 delete-all 200 (scope 대조군)."""
-    admin = _mk_user("as_del_admin", role="ADMIN")
-    aid = admin.id
-    _mk_notification(target_type="ALL")
-    _login(client, aid, "as_del_admin", "ADMIN")
-    assert client.post("/erp/api/notifications/delete-all", headers=WRITE_HEADERS).status_code == 200
-
-
 # ===========================================================================
 # 7. static 계약 — actor-owned endpoint 가 manifest 에서 ancillary 로 분류됨
 # ===========================================================================

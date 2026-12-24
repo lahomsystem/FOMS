@@ -37,7 +37,6 @@ docs/
 !docs/harness/foms_feature_cutover_modes.json
 !docs/harness/foms_ops_approval_operations.json
 backups/
-SCheduler
 *.dump
 *.bak
 *.tmp

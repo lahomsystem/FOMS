@@ -64,7 +64,7 @@ def _documents(lat: float = 37.5, lng: float = 127.0) -> dict:
 
 @pytest.fixture
 def converter(monkeypatch: pytest.MonkeyPatch) -> FOMSAddressConverter:
-    """학습·고급처리 의존을 걷어낸 변환기(외부 호출 축만 검사).
+    """고급 처리 의존을 걷어낸 변환기(외부 호출 축만 검사).
 
     프로세스 전역 캐시를 매 케이스마다 비운다 — 앞 케이스의 실패가 600초 TTL 로
     남아 다음 케이스의 API 호출을 건너뛰면 판정이 뒤집힌다.
@@ -74,10 +74,6 @@ def converter(monkeypatch: pytest.MonkeyPatch) -> FOMSAddressConverter:
     inst.base_url = "https://dapi.kakao.com/v2/local/search/address.json"
     inst.keyword_url = "https://dapi.kakao.com/v2/local/search/keyword.json"
 
-    class _NoLearning:
-        def suggest_correction(self, address: str) -> None:
-            return None
-
     class _NoProcessor:
         def process_address(self, address: str) -> str:
             return address
@@ -85,9 +81,7 @@ def converter(monkeypatch: pytest.MonkeyPatch) -> FOMSAddressConverter:
         def extract_address_components(self, address: str) -> dict:
             return {"city": None, "district": None, "dong": None}
 
-    inst.learning_system = _NoLearning()
     inst.advanced_processor = _NoProcessor()
-    inst.ai_enabled = False
     monkeypatch.setattr(ac, "kakao_rest_headers", lambda: {"Authorization": "KakaoAK test"})
     monkeypatch.setattr(ac.time, "sleep", lambda *_a, **_k: None)
     yield inst
@@ -252,7 +246,7 @@ def test_legacy_return_shapes_unchanged(converter: FOMSAddressConverter,
 
 
 # --------------------------------------------------------------------------- #
-# 6단계 simplified 폴백 — 동네 중심 좌표를 언제 써도 되는가 (GEO-COARSE-01)
+# 5단계 simplified 폴백 — 동네 중심 좌표를 언제 써도 되는가 (GEO-COARSE-01)
 # --------------------------------------------------------------------------- #
 class _Components:
     """구성 요소를 지정한 값으로 돌려주는 고급처리기 대역."""

@@ -3,6 +3,8 @@
 계획서 `2026-12-22-clean-code-plan.md` 의 부록이다. 옛 코드를 지우는 일을 맡은 세션이 여기서 자기 몫을 찾아 쓴다.
 줄 번호와 줄 수는 커밋 `a6a15e79d` 것이다. ✔ 는 총괄이 코드를 직접 열어 확인한 것이고, 나머지는 조사한 일꾼의 보고다. **✔ 가 없는 것은 지우기 전에 반드시 한 번 더 연다.**
 
+**'지워도 됨' 은 12-24 에 지웠다(D-2).** 무엇을 지우고 무엇을 남겼는지는 6절에 적었다. 1~5절은 12-22 에 조사한 내용 그대로다.
+
 표시의 뜻
 
 - **지워도 됨**: 부르는 곳이 없거나, 어느 설정에서도 닿지 않는다.
@@ -12,7 +14,7 @@
 
 ## 한눈에 보기
 
-겹치는 것을 빼고 어림하면 바로 지울 수 있는 것이 1만 1,000줄, 조건을 확인하면 지울 수 있는 것이 1만 4,000~1만 5,000줄, 시험을 먼저 만들어야 하는 것이 1,482줄이다. 아무 화면에서도 쓰지 않던 CSS 약 3,200줄은 D-1 에서 지웠다.
+겹치는 것을 빼고 어림하면 바로 지울 수 있는 것이 1만 1,000줄(12-24 에 지웠다), 조건을 확인하면 지울 수 있는 것이 1만 4,000~1만 5,000줄, 시험을 먼저 만들어야 하는 것이 1,482줄이다. 아무 화면에서도 쓰지 않던 CSS 약 3,200줄은 D-1 에서 지웠다.
 제품 코드 전체가 약 64만 5,000줄이므로 모두 합쳐도 4~5%다. **FOMS 가 큰 까닭은 죽은 코드가 아니라 살아 있는 코드가 엉켜 있어서다.** 지우는 일은 먼저 하되, 그것만으로 깨끗해지지는 않는다.
 
 ## 1. 켜고 끄는 스위치 (57개)
@@ -49,7 +51,7 @@
 - 아무도 부르지 않는 템플릿 넷 204줄: `dashboard_mobile_filters`, `order_detail_mobile_products`, `macros/foms_product_item`, `erp_mobile_v2_tab_notice`
 - 아무도 부르지 않는 JS 함수 13개 약 171줄: `erp-order-shared.js:1582,4986,4992,5116`, `image-export.js:155`, `mobile-enhance.js:552,723,1004`, `multi-add-picker.js:31`, `tablet-skin.js:558`, `partner-price-list.js:68`, `construction/dashboard.js:25`, `drawing/wizard.js:1677`
 - 쓰지 않는 주소: upload-tickets 159줄(`foms/api/files/upload_ticket_routes.py`, 서비스 `upload_ticket.py` 는 둔다) · wdc-estimate-sync 77(`foms/api/wdcalculator/blueprint.py:1331-1407`) · version-snapshot 74(`foms/api/drawing/wizard.py:1818-1891`) · as/classification 70 · wdcalculator/calculate 46 · presigned-urls 41(`foms/api/files/routes.py:345-385`, `request_limits.py:165`) · notifications/delete-all 33 · as/unschedule 26
-- 그림 둘: `foms-heart-master-1024.png`, `foms-spade-master-512.png`
+- 옛 스페이드 그림 `foms-spade-master-512.png`. 하트 그림 `foms-heart-master-1024.png` 는 지금 앱 아이콘의 원본이라 남긴다(12-24 바로잡음)
 
 **조건**
 
@@ -89,7 +91,7 @@
 - **`SCheduler/` 여섯 파일 약 1,965줄**도 지워도 된다. 함께 고칠 곳: `test_ptc_physical_exactness.py:33`, `.dockerignore`, `foms/README.md:27`. 그 밖에 `.gcloudignore` 와 nixpacks 줄
 - **조건 약 5,360줄**: 한 번 돌리고 끝난 옮기기 스크립트(`link_claim_mirror`, `freelancer_links`, `main_installers`, `notification_user_states`, `naver_group_key`, `link_match_keys`, `as_axis_status`, `as_schedule_links`, `deleted_at_{utc,core}`), 데이터 고치기 스크립트, `naver_claim_drill`, `naver_return_watch`, `count_heic_files`, 회사 지식 일회용 1,444, 탭 전환 측정 339. 운영에 이미 돌렸는지 먼저 확인한다
 - **그대로 둠**: 안내서에 이름이 있는 손 도구(`sync_local_to_railway.ps1`, `db_admin.py`, `rq_failed_jobs`, `feature_map`, `code_health` 등), `run.py`, `data/` 전부, 바깥에서 가져온 라이브러리 파일
-- **패키지 65개가 쓰임 없이 남아 있다**: 7개는 둔다(`pytest`, `pytest-xdist`, `pytest-playwright`, `iniconfig`, `pluggy` ✔ — CI 가 `requirements.txt` 만 설치한다. `python-Levenshtein`, `RapidFuzz` 는 `foms_address_learning.py:13` 이 쓴다), 3개는 확인한다(`setuptools`, `dnspython`, `zstandard`), **55개는 뺄 수 있다**. 거꾸로 쓰면서 적지 않은 것: `botocore`, `playwright`, `pywin32`, `Levenshtein`, `limits`, `onnxruntime`
+- **패키지**: 쓰지 않는 것이 많았다. D-3 에서 정리했고 결과는 7절에 있다
 - **지우면 안 되는 문서**: `docs/harness/` 의 매니페스트 넷과 `*allowlist.json`, 오류 노출 목록, DOM 목록, `policy/` 의 `order_gate` · `ui_words` · `order-detail-2phase-contract`, `guides/` 의 `MIGRATION_*` · `RAILWAY_ENV_VARS` · `TEST_GUIDE` · `LONG_TASK_PROMPTS`, `context/analysis/*`, `context/wdcalculator-static-js-chunk-map.md`, `design/mockups/`, `AI_STATUS.md`. 서비스나 시험이 읽는다
 
 ## 5. 찾은 버그 (복제할 때 그대로 옮기고, 고치는 일은 따로 한다)
@@ -97,3 +99,51 @@
 1. `foms/web/drawing/tablet_sheet.py:79,122` 가 도면 상태를 옛 자리(`drawing.status`)부터 읽는다. 기준 함수 `effective_drawing_status`(`confirm_drawing_gate.py`)와 순서가 반대라, 옛 주문에서 태블릿 도면의 상태가 다르게 보일 수 있다 ✔ (화면에서 재현하지는 않았다)
 2. 관리자 화면에서 저장한 메뉴가 배포할 때마다 저장소에 있던 값으로 돌아간다. `foms/web/admin/routes.py:36-37` 이 서버 자기 디스크의 `data/admin/menu_config.json` 에 쓰는데, 이 파일은 git 이 관리한다(`foms/services/menu_config.py:19`). 서버를 두 대로 늘리면 두 서버의 메뉴도 달라진다 ✔ (이 화면을 실제로 쓰는지는 확인하지 않았다)
 3. 시험 12개쯤이 어느 화면도 불러오지 않는 JS 를 지키고 있다(2절 '시험 먼저') ✔
+
+## 6. D-2 에서 지운 것과 남긴 것 (2026-12-24)
+
+파일 81개를 없앴다. 지운 줄은 제품 코드가 1만 1,180줄이고, 시험과 문서까지 더하면 1만 4,430줄이다. 화면과 동작은 그대로다.
+
+| 지운 것 | 지운 줄(시험 포함) |
+|---|---|
+| 채널톡의 옛 주문 화면: `channel_wam*` 파일들, `templates/channel/`, `static/js/channel/`, `static/css/contexts/channel/` | 5,496 |
+| 주문 쪽 주소 열 개: 할 일 넷, 올리기 초안 셋, 올리기 표 둘, 글에서 주문 읽기 하나. 시험만 부르던 `offline_recovery.py` | 2,888 |
+| 아무도 돌리지 않는 스크립트, `SCheduler/`, 옛 스페이드 그림과 그 그림을 만들던 도구 | 2,128 |
+| 부르는 곳이 없는 화면 스크립트 함수, 템플릿 넷, 그 때문에 쓸 곳이 없어진 CSS 규칙 63개 | 1,392 |
+| 그 밖의 주소 일곱 개: `wdc-estimate-sync`, `wdcalculator/calculate`, `version-snapshot`, `as/classification`, `as/unschedule`, `presigned-urls`, `notifications/delete-all` | 1,181 |
+| 다시 내보내기만 하던 모듈, 쓰는 곳이 없던 파일, `models.py` 의 쓰지 않는 관계 다섯 | 713 |
+| ERP 대시보드의 '도면 전달' 창. 2월 13일에 여는 단추가 없어져 아무도 열 수 없던 창이다(사장님 12-23 「지우기 (추천)」) | 630 |
+| 이름만 남은 스위치 넷 | 9 |
+
+**목록에 있었지만 남긴 것**
+
+- `foms-heart-master-1024.png`: 지금 앱 아이콘의 원본 그림이다.
+- `tools/perf/fragment_tail_ttfb_diagnostic.py`: 안내서 `docs/guides/NETWORK_EDGE_TAIL_FIX.md` 가 쓰라고 적어 둔 도구다.
+- DB 의 표와 칸은 하나도 건드리지 않았다. `UploadDraft` 표에 옛 줄이 있을 수 있어 치우는 코드 `upload_cleanup.py` 도 남겼다.
+- 옛 기록을 화면에 보여 줄 때 쓰는 이름표(`FILE_PRESIGNED`, `DRAWING_WIZARD_SNAPSHOT_SAVED`, `NOTIFICATIONS_DELETED`)도 남겼다. 기록은 그대로 있으므로 이름표를 지우면 화면에 코드 이름이 그대로 보인다.
+
+**지우다가 새로 찾은 것(아직 그대로 있다)**
+
+- 도면을 보낼 때 바꿀 도면을 한 장만 적는 `replace_target_key`: 이제 이 값을 보내는 화면이 없다. 받는 쪽(`foms/api/drawing/erp_orders_drawing.py` 의 `replace_target_key`)만 지울 수 있다. 저장된 옛 기록은 `workbench.py` 와 `link_target.py` 가 아직 읽는다.
+- 완료 화면의 태블릿 격자: `tablet_completion_grid_body.html` 을 넣는 화면이 없고, `tablet-completion-sheet.js` 는 이 파일만 부른다. 정산 · 완료 구역(P-1)에서 한 번 더 확인하고 지운다.
+- `foms/services/security/signing/signing_keys.py` 의 `wam_not_before()`: 부르는 곳이 없다.
+- `foms/api/drawing/wizard.py` 의 `_append_sheet_version` 에서 `stale_keys` 를 주지 않을 때의 갈래: 부르는 곳이 하나뿐이고 언제나 값을 준다.
+- `foms/api/channel/channel_integration.py:72` 의 `_FILENAME_FORBIDDEN`: 글자 `\/` 때문에 파이썬이 경고를 낸다. 지금은 문제가 없지만 앞으로 나올 파이썬에서는 오류가 된다.
+- 도면 시트의 버전 파일(`versions/` 아래 JSON)은 시트마다 서른 개까지만 두고 더 오래된 것을 지운다. 이때 도면을 보내는 두 곳(`foms/api/drawing/wizard.py`, `foms/api/drawing/erp_orders_drawing.py`)은 다른 기록이 그 파일을 아직 쓰는지 확인하지 않고 지운다. 확인하는 함수 `_deletable_after` 는 시트를 저장할 때만 부른다. 예전부터 그랬고 문제가 난 적은 없다. 도면 구역을 옮길 때 두 곳도 확인하고 지우게 한다.
+- 쓰기 장부 `docs/harness/foms_write_guard_manifest.json` 의 `guard_count`: 이 숫자를 보는 코드가 없고, 적힌 숫자가 실제 항목 수와 오래전부터 달랐다. 이번에는 지운 만큼만 줄였다.
+
+## 7. D-3 에서 뺀 패키지와 남긴 패키지 (2026-12-24)
+
+서버에 깔리는 패키지가 178개에서 99개로 줄었다. 남은 패키지의 버전은 하나도 바뀌지 않았다.
+
+- `pyproject.toml` 의 서버 목록에는 우리 코드가 직접 부르는 39개만 적는다. 나머지는 이 39개에 딸려 오고, 버전은 `uv.lock` 이 고정한다.
+- 시험 도구(`pytest`, `pytest-xdist`, `pytest-playwright`)는 서버 목록에서 개발 목록으로 옮겼다. 이제 서버에는 깔리지 않는다.
+- 부르는 코드가 없어도 남긴 것이 둘 있다. `gunicorn` 은 서버를 켜는 명령이고, `tzdata` 는 파이썬이 서울 시간대를 읽는 자료다.
+- 주소를 고칠 때 맨 먼저 찾아보던 '주소 학습' 코드도 지웠다(약 230줄). 배운 내용을 담는 파일이 비어 있고 채우는 코드도 없어서, 언제나 찾은 것 없이 다음 단계로 넘어갔다. `Levenshtein` 을 쓰던 곳은 여기뿐이었다. DB 의 표 `AddressLearningRequest` 는 남겼다.
+- 시험 `tests/domains/test_requirements_pinned.py` 가 서버 목록을 지킨다. 우리 코드가 부르지 않는 패키지를 서버 목록에 적으면 실패한다.
+
+**확인한 것**
+
+- 새 목록만 깐 환경에서 네 서비스의 배포 직전 검사가 모두 통과했다(web 8개, 워커 16개, SIDEFX 1개, 밤 작업 19개를 켜 봄).
+- 주소 목록은 앞뒤가 같고, 우리 모듈은 두 환경에서 모두 불러와진다.
+- 켜진 서버가 실제로 읽던 패키지 가운데 없어진 것은 `Levenshtein`, 거기에 딸린 `rapidfuzz`, `setuptools` 가 심어 두던 `_distutils_hack` 뿐이다.

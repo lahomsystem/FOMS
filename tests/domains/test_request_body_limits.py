@@ -31,7 +31,6 @@ _MIB = 1024 * 1024
 # category, path, whole-body cap in bytes (mirrors the REQUEST-LIMIT-01 manifest)
 _CATEGORIES = [
     ("telemetry", "/api/foms/rum", 2 * _KIB),
-    ("telemetry", "/channel/wam/api/telemetry", 2 * _KIB),
     ("login", "/login", 16 * _KIB),
     ("legacy", "/api/orders/1/attachments", 50 * _MIB + 256 * _KIB),
     # 이미지 업로드 표면: 핸들러 자체 상한(10 MiB / 15 MiB)보다 커야 한다.

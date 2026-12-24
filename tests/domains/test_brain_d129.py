@@ -1,7 +1,7 @@
 """온톨로지 바로잡기(설계서 7.8 · ⑤-6 · 사장님 D129) — 칸 · 링크 · 공정 단계 유형 · 제약. 음성 대조군을 같은 모집단에서 같이 센다.
 
 다음 1 가격 규칙 근거 종류별 연결 개수 · 끝 · 다음 2 사장님 결정 틀 · ``decided_by`` · ``supersedes`` 유효 끝 · 다음 3 공정 단계 ·
-``at_step`` · ``erp:stage/`` · 다음 5 옆 링크 · ``part_of`` · 다음 6 바깥 사본 링크 · 지문 · D84 합성 재현 · 다음 7 규격 · 제품 라인 ·
+``at_step`` · ``erp:stage/`` · 다음 5 옆 링크 · ``part_of`` · 다음 6 바깥 사본 링크 · 지문 · 다음 7 규격 · 제품 라인 ·
 옵션 틀 · 다음 13 관찰 일어난 때 · 다음 14 맞서는 짝 · 고리 · 은퇴 가리킴 · 값 목록 검사 · 정책 종류(D124).
 합성 항목 · 합성 계정 · 꾸민 수만(실제 금액 · 손님 글 · 직원 이름 없음).
 """
@@ -18,7 +18,6 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain import constants as c
 from foms.services.brain.apply import apply_change
 from foms.services.brain.card import item_card
-from foms.services.brain.copy_check import copy_mismatch, macro_refs, mismatched, text_digest, unlinked_macros
 from foms.services.brain.errors import (
     BrainExternalRefError, BrainLinkLimitError, BrainLinkRuleError, BrainShapeError, BrainTargetError,
 )
@@ -260,8 +259,7 @@ def test_old_part_kind_applies_to_links_stay_readable_and_removable(admin):
 # ── 다음 6 · 바깥 사본 ───────────────────────────────────────────────────
 def test_copy_in_points_at_external_copies_with_digest_only(admin):
     create(db_session, admin, "common/depth", item_type="spec", name="합성 깊이", payload={"value": 1, "unit": "mm"})
-    digest = text_digest("합성   매크로 글\n")
-    assert digest == text_digest("합성 매크로 글") and len(digest) == 64  # 띄어쓰기만 다르면 같은 지문
+    digest = "a" * 64  # 사본 글의 지문은 16진수 64자다
     _add(admin, "copy_in", "common/depth", "macro:m100", payload={"seen_digest": digest, "checked_at": "2026-11-01"})
     for ref in ("store:prod-1#size", "screen:cs/settings", "form:quote-sheet"):
         _add(admin, "copy_in", "common/depth", ref)
@@ -274,25 +272,6 @@ def test_copy_in_points_at_external_copies_with_digest_only(admin):
     chips = {e["ref"]: e for e in item_card(db_session, viewer_of(admin), "common/depth", today=TODAY)["external"]}
     assert chips["macro:m100"]["copy_ref"] is True and chips["macro:m100"]["checked_at"] == "2026-11-01"
     assert "seen_digest" not in chips["macro:m100"]
-    assert macro_refs(db_session, TODAY) == {"macro:m100"}
-    assert unlinked_macros(["m100", "M300", "m200"], macro_refs(db_session, TODAY)) == ["m200", "m300"]
-
-
-def test_d84_style_mismatches_are_caught_with_synthetic_values():
-    """D84 네 건 꼴(운임 표 · 실측비 · 실측 뒤 기간 · 기본 몰딩)을 꾸민 수 · 말로 재현 — 넷 다 잡고, 맞는 사본은 통과."""
-    cases = [
-        ((11, 22, 33), "합성 운임 가 11 · 나 25 · 다 33"),  # 표 한 칸이 다름
-        ((7,), "합성 실측비 5"),  # 값이 다름
-        ((5, 7), "실측 뒤 3~4일 안에 합성 안내"),  # 기간이 다름
-        (("기본 몰딩",), "합성 상품은 몰딩 선택"),  # 고른 값 이름이 없음
-    ]
-    assert all(mismatched(pointed, text) for pointed, text in cases)
-    assert copy_mismatch((11, 22, 33), cases[0][1]) == {"extra": ["25"], "missing": ["22"]}
-    assert copy_mismatch(("기본 몰딩",), cases[3][1]) == {"extra": [], "missing": ["기본 몰딩"]}
-    good = [((11, 22, 33), "합성 운임 가 11 · 나 22 · 다 33"), ((7,), "합성 실측비 7"),
-            ((5, 7), "실측 뒤 5~7일 안에 합성 안내"), (("기본 몰딩",), "합성 상품은 기본 몰딩 포함"),
-            ((1500,), "합성 최소 1,500mm")]
-    assert not any(mismatched(pointed, text) for pointed, text in good)  # 대조군(쉼표 숫자도 같은 값)
 
 
 # ── 다음 7 · 규격 · 제품 라인 · 옵션 틀 ───────────────────────────────────

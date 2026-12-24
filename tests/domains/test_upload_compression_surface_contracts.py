@@ -89,7 +89,6 @@ def test_order_screen_and_tablet_measure_uploads_shrink_photos() -> None:
     """공용 올리기를 안 거치던 두 길도 사진을 줄여 올린다(태블릿 실측 · AS 접수 예비 길)."""
     shared = _read(ROOT / "static/js/orders/erp-order-shared.js")
     assert "pngToJpeg: receiveAsKind !== 'drawing'" in shared
-    assert "window.fomsIsPhotoCategory(category || 'measurement')" in shared
     tablet = _read(ROOT / "static/js/foms/tablet-measure-form.js")
     assert "window.compressImageFile(files[i], { quality: 0.8, pngToJpeg: photo })" in tablet
     assert 'fd.append("file", file);' in tablet
@@ -185,7 +184,7 @@ _SEND = re.compile(r"""\.append\(\s*['"]file['"]\s*,\s*([\w.\[\]]+)|\bbody:\s*([
 _FORM_HOLDERS = {"body", "fd", "form", "formData", "text"}  # 폼 · 글 통째(사진 아님)
 _SENDS_SHRUNK = {
     "static/js/foms/wizard-attachments.js": ({"file"}, [r"compressImageFile\(raw,", r"shrink\s*\.then\(function \(file\)"]),
-    "static/js/orders/erp-order-shared.js": ({"upFile", "file"}, [r"upFile = await window\.compressImageFile\(files\[i\]", r"file = await window\.compressImageFile\(originalFile"]),
+    "static/js/orders/erp-order-shared.js": ({"upFile"}, [r"upFile = await window\.compressImageFile\(files\[i\]"]),
     "static/js/production/foms-production-drawing-request.js": ({"file"}, [r"return shrink\(original\)\.then\(function \(file\)"]),
     "static/js/partner/partner-as-receive.js": ({"small"}, [r"var small = window\.PartnerShrink \? await window\.PartnerShrink\.file\(f\)"]),
     "static/js/partner/partner-portal.js": ({"file"}, [r"file = await window\.PartnerShrink\.file\(file"]),

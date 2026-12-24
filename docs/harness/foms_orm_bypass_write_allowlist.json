@@ -19,12 +19,6 @@
       "reason": "notification_user_states.archived_at only."
     },
     {
-      "path": "foms/api/notifications/__init__.py",
-      "func": "api_notifications_delete_all",
-      "signal": "UNTRACKED_TABLE",
-      "reason": "notifications hard delete (admin); no versioned table touched."
-    },
-    {
       "path": "foms/services/auth/freelancer_designation.py",
       "func": "hide_stale_notifications",
       "signal": "UNTRACKED_TABLE",

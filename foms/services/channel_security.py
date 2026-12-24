@@ -26,7 +26,6 @@ from foms.services.security.backfill.crypto import lp
 from foms.services.security.signing.signing_keys import (
     resolve_legacy_secret,
     resolve_secret_key_list,
-    wam_not_before,
 )
 
 __all__ = [
@@ -34,7 +33,6 @@ __all__ = [
     "verify_channel_webhook_token",
     "require_channel_signature",
     "verify_wam_short_link_token",
-    "verify_wam_session_token",
 ]
 
 logger = logging.getLogger(__name__)
@@ -513,25 +511,6 @@ def accept_webhook(
     return 200, {"status": "accepted", "receipt_id": receipt_id}
 
 
-def _rejected_by_wam_cutoff(payload: Any) -> bool:
-    """ACTIVE ``wam_not_before`` cutoff 이전에 발급된(iat) WAM 토큰인가(FORCE/compromise 무효화).
-
-    legacy/EMPTY(cutoff None)나 iat 부재 payload 는 거부하지 않는다(회귀 0).
-    """
-    cutoff = wam_not_before()
-    if cutoff is None or not isinstance(payload, dict):
-        return False
-    iat = payload.get("iat")
-    if not isinstance(iat, (int, float)):
-        return False
-    # wam_not_before 는 naive UTC(now_utc_naive 규약) — UTC 로 해석해 epoch 로 변환한다
-    # (naive.timestamp() 는 로컬TZ 로 오해석하므로 금지).
-    from datetime import timezone
-
-    cutoff_epoch = cutoff.replace(tzinfo=timezone.utc).timestamp()
-    return iat < cutoff_epoch
-
-
 def verify_wam_short_link_token(token: str, max_age: int = 30 * 24 * 3600) -> dict[str, Any] | None:
     """Validate a WAM short-link token and expand compact payload aliases."""
     try:
@@ -573,20 +552,4 @@ def verify_wam_short_link_token(token: str, max_age: int = 30 * 24 * 3600) -> di
         return None
     except BadSignature:
         logger.warning("[ChannelSecurity] Invalid WAM short link token")
-        return None
-
-
-def verify_wam_session_token(token: str, max_age: int = 300) -> dict[str, Any] | None:
-    """Validate the WAM session cookie token."""
-    try:
-        payload = _wam_serializer("session").loads(token, max_age=max_age)
-        if _rejected_by_wam_cutoff(payload):
-            logger.warning("[ChannelSecurity] WAM session token predates active signing cutoff")
-            return None
-        return _normalize_wam_payload(payload)
-    except SignatureExpired:
-        logger.warning("[ChannelSecurity] WAM session token expired")
-        return None
-    except BadSignature:
-        logger.warning("[ChannelSecurity] Invalid WAM session token")
         return None

@@ -1,8 +1,8 @@
-"""생산 넘어간 주문의 도면 수정 D2 — 다른 보내는 두 곳(사장님 "두 곳 모두 되게 만들기", 2026-11-25 지휘 L · M).
+"""생산 넘어간 주문의 도면 수정 D2 — 작업실 창 말고 다른 보내는 길(사장님 "두 곳 모두 되게 만들기", 2026-11-25 지휘 L · M).
 
-* L ERP 대시보드 [도면 전달] 창: 파일 + ``replace_target_key`` 꼴 본문 그대로 생산 단계 규칙(메모 400 → 파일 고르기 400 → 작업된 도면
-  409 → ack 200, 교체 대상은 안 씀) · 그 밖 단계는 전과 같음(대조). 창 JS(erp-dashboard-drawing-fix.js + 공용 조각)는 R1 로 단계를 묻고
-  생산 단계일 때만 칸을 켠다 — 고름은 파일마다 · 같은 도면 두 번 못 고름 · 확인 글은 '바뀐 도면' 줄(대조: 그 밖 단계는 아무것도 안 켬).
+* L 교체 대상 한 장(``replace_target_key``)을 함께 적은 본문: 생산 단계 규칙을 그대로 거친다(메모 400 → 파일 고르기 400 → 작업된 도면
+  409 → ack 200, 교체 대상은 안 씀) · 그 밖 단계는 전과 같음(대조). 이 본문을 보내던 ERP 대시보드 [도면 전달] 창은 여는 단추가 없어
+  2026-12-24 에 지웠고(사장님 12-23 「지우기」), 서버가 받는 꼴은 그대로라 시험을 남긴다.
 * M 태블릿 갤러리 '시트 전달'(transfer-pending): 생산 단계 메모 400 → 409 → ack 200 · 그 밖 단계 대조. 관리 시트 조각은 생산 단계에서
   메모 칸 · '바뀐 도면' 줄(서버 전달과 같은 계산) · 막는 까닭(서버와 같은 판정) · 도면팀 누구나 단추. JS 는 메모 없으면 안 보냄 ·
   확인 한 번 · 409 → 확인 창 → ack · 서버 글은 시트 안 칸(alert 없음).
@@ -34,8 +34,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401  quiet · te
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-JS = [ROOT / p for p in ("static/js/drawing/drawing-fix-send.js", "static/js/drawing/drawing-fix-picks.js",
-                         "static/js/orders/dashboard/erp-dashboard-drawing-fix.js", "static/js/foms/tablet-drawing-gallery.js")]
+JS = [ROOT / p for p in ("static/js/drawing/drawing-fix-send.js", "static/js/foms/tablet-drawing-gallery.js")]
 NOTE_MSG = "공장에 남길 메모를 적어 주세요."
 HOTFIX = "생산·시공 단계라 영업 확인 없이 바로 최종 도면이 되고 생산팀에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다."
 
@@ -53,39 +52,39 @@ def _run(scenario: str) -> dict:
     return json.loads(proc.stdout)
 
 
-# --- L 서버 길(대시보드 창 본문 꼴) ------------------------------------------------------
+# --- L 서버 길(교체 대상 한 장을 함께 적은 본문) ------------------------------------------
 
 
-def _dash(client, oid: int, *, note: str, pick: str | None, **extra):
-    """ERP 대시보드 [도면 전달] 창이 보내는 꼴 — 올린 파일 + 교체 대상 한 장 + 수정본 표지."""
-    upload = {"key": manual_key(oid, "dash"), "filename": "dash.pdf", **({"replace_of": pick} if pick else {})}
+def _send_with_target(client, oid: int, *, note: str, pick: str | None, **extra):
+    """올린 파일 + 교체 대상 한 장 + 수정본 표지."""
+    upload = {"key": manual_key(oid, "one"), "filename": "one.pdf", **({"replace_of": pick} if pick else {})}
     return client.post(f"/api/orders/{oid}/transfer-drawing", json={
         "note": note, "files": [upload], "is_retransfer": True, "replace_target_key": key(oid, "s2"),
         "replace_target_number": 3, **extra})
 
 
-def test_dashboard_body_goes_through_the_production_rules(client, quiet, team):
+def test_body_with_one_target_goes_through_the_production_rules(client, quiet, team):
     oid = make_order(assignees=(team.drawer.id,))
     put_mark(oid, key(oid, "s1"), "cut", "DONE", sheet_id="s1")
     login(client, team.other)                                          # 담당 아닌 도면팀
-    assert _code(_dash(client, oid, note="", pick=None)) == "NOTE_REQUIRED"
-    assert _code(_dash(client, oid, note="손잡이", pick=None)) == "PICK_TARGET"
-    res = _dash(client, oid, note="손잡이", pick=key(oid, "s1"))
+    assert _code(_send_with_target(client, oid, note="", pick=None)) == "NOTE_REQUIRED"
+    assert _code(_send_with_target(client, oid, note="손잡이", pick=None)) == "PICK_TARGET"
+    res = _send_with_target(client, oid, note="손잡이", pick=key(oid, "s1"))
     assert res.status_code == 409 and [w["ident"] for w in res.get_json()["data"]["warnings"]] == ["sheet:s1"]
-    res = _dash(client, oid, note="손잡이", pick=key(oid, "s1"), ack_worked=["sheet:s1"])
+    res = _send_with_target(client, oid, note="손잡이", pick=key(oid, "s1"), ack_worked=["sheet:s1"])
     assert res.status_code == 200, res.get_json()
     sd = sd_of(oid)
-    assert names(sd) == ["s0.png", "dash.pdf", "s2.png"]                # 시트가 없으니 교체 대상(도면 3)은 안 쓰임
+    assert names(sd) == ["s0.png", "one.pdf", "s2.png"]                # 시트가 없으니 교체 대상(도면 3)은 안 쓰임
     assert last_transfer(sd)["changed"] == {"replaced": [2], "added": [], "removed": []}
 
 
-def test_control_dashboard_body_in_the_drawing_stage_is_unchanged(client, quiet, team):
+def test_control_body_with_one_target_in_the_drawing_stage_is_unchanged(client, quiet, team):
     oid = make_order(stage="DRAWING", assignees=(team.drawer.id,))
     login(client, team.drawer)
-    res = _dash(client, oid, note="", pick=None)
+    res = _send_with_target(client, oid, note="", pick=None)
     assert res.status_code == 200, res.get_json()
     sd = sd_of(oid)
-    assert sd["drawing_status"] == "TRANSFERRED" and names(sd) == ["s0.png", "s1.png", "dash.pdf"]
+    assert sd["drawing_status"] == "TRANSFERRED" and names(sd) == ["s0.png", "s1.png", "one.pdf"]
     assert "changed" not in last_transfer(sd)
 
 
@@ -190,18 +189,7 @@ def test_control_tablet_sheet_in_other_stages_is_unchanged(client, quiet, team, 
     assert btn is not None and not btn.has_attr("data-foms-drawing-fix")
 
 
-# --- L · M 화면 JS(node) ----------------------------------------------------------------
-
-
-def test_dashboard_window_turns_the_rules_on_only_for_production_orders():
-    out = _run("dash_hotfix")
-    assert out["opened"] and out["active"] and out["onlyShown"] == [True, True] and out["replaceHidden"] and out["picksShown"]
-    assert out["noteCheck"] == NOTE_MSG and out["noteErrorShown"] is True
-    assert out["secondRowFirstOff"] is True and out["pickCheck"] == "바꿀 도면을 골라 주세요." and out["readyCheck"] == ""
-    assert [f["replace_of"] for f in out["attached"]] == ["k/d1.png", "NEW"]
-    assert out["changed"] == "바뀐 도면: 도면 2 (고침)" and out["confirms"] == [f"바뀐 도면: 도면 2 (고침)\n\n{HOTFIX}"]
-    plain = _run("dash_plain")                                         # 대조: 그 밖 단계는 아무것도 안 켬
-    assert not plain["active"] and plain["onlyShown"] == [False, False] and not plain["replaceHidden"] and not plain["picksShown"]
+# --- M 화면 JS(node) --------------------------------------------------------------------
 
 
 def test_tablet_sheet_send_needs_memo_asks_once_and_keeps_messages_in_the_sheet():
@@ -211,5 +199,6 @@ def test_tablet_sheet_send_needs_memo_asks_once_and_keeps_messages_in_the_sheet(
     posts = [c["body"] for c in sent["calls"] if c["method"] == "POST"]
     assert [p["ack_worked"] for p in posts] == [[], ["sheet:s1"]] and all(p["note"] == "문짝 손잡이 위치" for p in posts)
     assert len(sent["dialogs"]) == 1 and sent["reloaded"] is True and sent["alerts"] == []
+    assert sent["confirms"] == [f"바뀐 도면: 도면 2 (고침)\n\n{HOTFIX}"]
     refused = _run("tablet_refused")
     assert refused["message"] == "공장 수정 요청을 [반영 완료]나 [요청 반려]로 처리한 뒤에 보낼 수 있어요." and refused["alerts"] == []

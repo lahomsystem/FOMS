@@ -1,7 +1,7 @@
 """SECRET-02 — static credential-literal scan gate.
 
 Detects hardcoded, credential-shaped string literals committed to source under
-``foms/``, ``SCheduler/`` and ``app.py``. A finding is a bare module/class-level
+``foms/`` and ``app.py``. A finding is a bare module/class-level
 constant whose *name* matches a credential token (SECRET / PASSWORD / API_KEY /
 TOKEN / PRIVATE_KEY / VAPID) and whose *value* is a direct string literal that
 looks like an actual secret (12+ chars, not an identifier / env-name / CLI flag).
@@ -197,10 +197,10 @@ def scan_files(files: Iterable[Path]) -> list[Finding]:
 
 
 def default_targets(root: Path | None = None) -> list[Path]:
-    """Return the SECRET-02 scan surface: foms/, SCheduler/ .py files and app.py."""
+    """Return the SECRET-02 scan surface: foms/ .py files and app.py."""
     base = root or REPO_ROOT
     files: list[Path] = []
-    for sub in ("foms", "SCheduler"):
+    for sub in ("foms",):
         sub_dir = base / sub
         if sub_dir.is_dir():
             files.extend(sorted(sub_dir.rglob("*.py")))
@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
             "docs/harness/foms_secret_literal_allowlist.json"
         )
         return 1
-    print("[SECRET-02] OK - no un-allowlisted credential literals in foms/, SCheduler/, app.py")
+    print("[SECRET-02] OK - no un-allowlisted credential literals in foms/, app.py")
     return 0
 
 

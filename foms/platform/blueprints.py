@@ -91,7 +91,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.wdcalculator import wdcalculator_bp
     from foms.web.admin import admin_bp, ops_ingest_bp
     from foms.api.attachments import attachments_bp
-    from foms.api.tasks import tasks_bp
     from foms.api.events import events_bp
     from foms.api.quest import quest_bp
     from foms.api.erp_orders_blueprint import erp_orders_blueprint_bp
@@ -102,8 +101,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
         channel_functions_bp,
         channel_integration_bp,
         channel_shortlink_bp,
-        channel_wam_api_bp,
-        channel_wam_bp,
         channel_webhooks_bp,
     )
     from foms.services.notifications.realtime_notifications import register_realtime_socketio_handlers
@@ -115,7 +112,6 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.fragment import foms_fragment_bp
     from foms.api.ops_drift import ops_drift_bp
     from foms.api.ops_worker_heartbeat import ops_worker_heartbeat_bp
-    # OPS-ROUTE-01: foms.api.debug.debug_bp 는 의도적으로 미등록(무인증 /debug-db 봉쇄).
 
     # --- Registration sequence (frozen): ERP page blueprints ---
     app.register_blueprint(erp_dashboard_bp)
@@ -164,9 +160,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(admin_bp)
     app.register_blueprint(ops_ingest_bp)
     app.register_blueprint(dashboards_bp)
-    # Auxiliary APIs: attachments / tasks / events / quest / structured order payloads
+    # Auxiliary APIs: attachments / events / quest / structured order payloads
     app.register_blueprint(attachments_bp)
-    app.register_blueprint(tasks_bp)
     app.register_blueprint(events_bp)
     app.register_blueprint(quest_bp)
     app.register_blueprint(erp_orders_blueprint_bp)
@@ -177,13 +172,11 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(order_pages_bp)
     app.register_blueprint(order_edit_bp)
     app.register_blueprint(order_trash_bp)
-    # Channel: three modules, six registrations (channel_wam exports three blueprints)
+    # Channel: four modules, one blueprint each
     app.register_blueprint(channel_integration_bp)
     app.register_blueprint(channel_functions_bp)
     app.register_blueprint(channel_webhooks_bp)
     app.register_blueprint(channel_shortlink_bp)
-    app.register_blueprint(channel_wam_bp)
-    app.register_blueprint(channel_wam_api_bp)
     # Kakao: 알림톡 수동 발송(미리보기 + 발송) — 채널톡과 독립된 얇은 계층
     app.register_blueprint(kakao_bp)
     app.register_blueprint(share_view_bp)
@@ -203,7 +196,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     # 겹치지 않아(/api/foms/ops/*) shadowing 이 없고, 규약대로 **뒤에만** 덧붙인다.
     app.register_blueprint(ops_drift_bp)
     app.register_blueprint(ops_worker_heartbeat_bp)
-    # OPS-ROUTE-01: debug_bp 미등록 → deployed 앱에 /debug-db 라우트 0.
+    # OPS-ROUTE-01: 로그인 없이 열리던 /debug-db 는 코드까지 지웠다. 다시 만들지 않는다(시험 test_ops_route_containment).
 
     # --- Lane: 외부 협력사 화면(PARTNER-02) — /partner(HTML) · /api/partner(JSON). 경로가 고유해
     # shadowing 이 없고 규약대로 **뒤에만** 덧붙인다. 협력사 세션은 문지기 허용 목록만 지난다.
@@ -262,8 +255,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(cs_agent_send_api_bp)
 
     # --- Lane: AI 초안 채널톡 안 작은 창(WAM — 설계서 17.2.2) — 빈 틀 화면(/channel/wam/cs-draft, 로그인 없음 · 글 없음).
-    # 글 · 보내기는 서명된 앱 함수(/api/channel/functions)로만. 옛 /channel/wam 블루프린트와 따로라 그 410 앞 검사를 타지
-    # 않는다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    # 글 · 보내기는 서명된 앱 함수(/api/channel/functions)로만. 옛 /channel/wam/ 410 안내(channel_wam.py)와는
+    # 블루프린트가 따로다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
     from foms.web.cs_draft_wam import cs_draft_wam_bp
 
     app.register_blueprint(cs_draft_wam_bp)

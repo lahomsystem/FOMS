@@ -142,7 +142,7 @@ def test_put_preserves_server_versions_when_absent_in_payload(client, monkeypatc
     first = _put(client, order_id, _state())
     base = first.get_json()["data"]["updated_at"]
 
-    # 서버 소유 versions 를 직접 심는다(version-snapshot 이 넣는 포인터 모사, updated_at 불변).
+    # 서버 소유 versions 를 직접 심는다(전달 때 스냅샷이 넣는 포인터 모사, updated_at 불변).
     db_session.expire_all()
     o = db_session.query(Order).filter_by(id=order_id).first()
     sd = copy.deepcopy(o.structured_data)

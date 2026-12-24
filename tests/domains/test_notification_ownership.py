@@ -172,25 +172,6 @@ def test_ack_is_independent_of_read(client, db):
 
 
 # ---------------------------------------------------------------------------
-# delete-all: 관리자 전용
-# ---------------------------------------------------------------------------
-
-def test_delete_all_non_admin_returns_403(client, db):
-    viewer = _mk_user("del_v", "Viewer", role="VIEWER")
-    _login(client, viewer)
-    resp = client.post("/erp/api/notifications/delete-all", headers=WRITE_HEADERS)
-    assert resp.status_code == 403
-
-
-def test_delete_all_admin_allowed(client, db):
-    admin = _mk_user("del_admin", "Admin", role="ADMIN")
-    _mk_notification(target_type="ALL")
-    _login(client, admin)
-    resp = client.post("/erp/api/notifications/delete-all", headers=WRITE_HEADERS)
-    assert resp.status_code == 200
-
-
-# ---------------------------------------------------------------------------
 # write guard
 # ---------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 """
-ERP 주문 구조화 데이터 API (structured GET/PUT, parse-text, erp/draft).
+ERP 주문 구조화 데이터 API (structured GET/PUT, erp/draft).
 """
 
 import copy
@@ -88,7 +88,6 @@ from foms.services.erp_sync_columns import (
 )
 from foms.services.orders.structured_form_projection import project_structured_form, recompute_totals
 from foms.services.orders.erp_automation import apply_auto_tasks
-from foms.services.orders.order_text_parser import parse_order_text
 from foms.services.geocode_helpers import extract_address_from_structured_data
 from foms.services.jobs.queue import enqueue_geocode_order_address
 from foms.services.kakao_alimtalk import maybe_send_measure_alimtalk
@@ -1936,28 +1935,6 @@ def api_put_order_structured(order_id):
     except Exception as e:
         db.rollback()
         logger.exception("[ERP_ORDER] structured PUT 오류: %s", e)
-        return jsonify({'success': False, 'message': str(e)}), 500
-
-
-@erp_orders_structured_bp.route('/orders/parse-text', methods=['POST'])
-@login_required
-@role_required(['ADMIN', 'MANAGER', 'STAFF'])
-def api_parse_order_text():
-    """텍스트 붙여넣기 → 구조화 파싱(미리보기용). 저장은 하지 않음."""
-    start_time = time.perf_counter()
-    try:
-        payload = request.get_json(silent=True) or {}
-        raw_text = (payload.get('raw_text') or '').strip()
-        if not raw_text:
-            return jsonify({'success': False, 'message': 'raw_text가 필요합니다.'}), 400
-
-        structured = parse_order_text(raw_text)
-        
-        total_time = (time.perf_counter() - start_time) * 1000
-        logger.info(f"parse-text latency - TOTAL: {total_time:.1f}ms")
-        return jsonify({'success': True, 'structured_data': structured})
-    except Exception as e:
-        logger.exception("[ERP_ORDER] parse-text 오류: %s", e)
         return jsonify({'success': False, 'message': str(e)}), 500
 
 

@@ -9,13 +9,12 @@
 - 처음에는 전부 접힘(내 묶음도 — is-me·"나" 배지는 유지, 2026-09-29), 펼침 상태는 화면 안에서만(localStorage 없음),
   mine 모드는 탭·모두 펼치기 없이 전부 펼침
 - 줄의 📷 n = 이미지 미리보기 수(PDF 제외), 넘긴 주문은 "실측 완료" 알약
-- CSS 는 덧붙이기만(기존 규칙 원문 해시 고정), 탭·시트 JS 는 await 없이 즉시 동작
+- 탭·시트 JS 는 await 없이 즉시 동작
 - erp-quest-approve.js 는 복원 직전 이벤트 하나만 더 쏜다
 """
 
 from __future__ import annotations
 
-import hashlib
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -47,9 +46,6 @@ QUEST_JS = "static/js/foms/erp-quest-approve.js"
 LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
 ERP_SHELL_JS = "static/js/runtime/erp-shell.js"
 
-#: 통합 화면 이전 운영 CSS 원문(LF 정규화) — 2026-09-23 deploy 4d4df0baf 기준. 이 앞부분은 한 글자도 안 바뀐다.
-# 2026-11-09 탭별 글자 배율: 이전 규칙의 font-size px 를 calc(Npx * var(--foms-fs, 1)) 로 일괄 변환(규칙 내용 그대로)
-GLANCE_CSS_BASE_SHA256 = "0e1e60ceebe5e47ded964ded17b91d9e1ae2595e8baac2f06730e7f1ff645485"
 GLANCE_CSS_APPEND_MARKER = "/* ══ 통합 화면(체크리스트"
 
 
@@ -200,16 +196,11 @@ def test_unified_row_photo_count_is_images_only_and_handed_pill(client, monkeypa
     assert "넘김 1" in glance
 
 
-# ------------------------------------------------------------ C. CSS 덧붙이기만
+# ------------------------------------------------------------ C. 통합 화면 CSS
 
-def test_glance_css_is_append_only():
+def test_glance_css_has_unified_screen_rules():
     css = _read(GLANCE_CSS).replace("\r\n", "\n")
-    idx = css.index(GLANCE_CSS_APPEND_MARKER)
-    base = css[:idx].rstrip("\n") + "\n"
-    assert hashlib.sha256(base.encode("utf-8")).hexdigest() == GLANCE_CSS_BASE_SHA256, (
-        "통합 화면 이전 규칙 원문이 바뀌었다 — 새 규칙은 파일 끝에 덧붙이기만 한다"
-    )
-    added = css[idx:]
+    added = css[css.index(GLANCE_CSS_APPEND_MARKER):]
     required = [
         ".foms-meas-glance--unified {",
         "overflow: visible;",

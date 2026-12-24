@@ -44,7 +44,9 @@ _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "failopen_scan.py"
 #: 179 → 172 (2026-09-29): 브리핑 보드 API ``foms/api/personal_board.py`` 삭제로 7건이 사라졌다.
 #: 172 → 169 (2026-09-29 도면 2b M9): 수령 확정·전달 취소·창구 업로드 완료 마지막 catch 에 로거를 달았다.
 #: 169 → 168 (2026-10-01 성능 P1-4): 출고 AS 추천 후보 풀의 직렬 지오코딩(로거 없는 catch)을 없앴다.
-_SWALLOW_BASELINE = 150
+#: 150 → 147 (2026-12-24 코드 정리): 부르는 화면이 없는 주소를 지우면서 그 안의 무로깅 broad catch 3건이
+#: 함께 사라졌다.
+_SWALLOW_BASELINE = 147
 
 
 def _load_scanner():

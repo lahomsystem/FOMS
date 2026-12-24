@@ -60,7 +60,6 @@ from foms.services.orders.as_cycle_service import (
     reopen_as_cycle,
     resync_completed_cycle_billing,
     schedule_as_cycle,
-    set_as_classification,
     start_as_cycle,
     unschedule_as_cycle,
     workers_kept_stage,
@@ -1092,34 +1091,6 @@ def api_as_schedule(order_id):
     return jsonify({"success": True, "message": message, "visit_date": result_date})
 
 
-@erp_orders_as_bp.route("/<int:order_id>/as/unschedule", methods=["POST"])
-@login_required
-@erp_edit_required
-def api_as_unschedule(order_id):
-    """AS 방문일 취소: current cycle 방문 날짜/시각을 명시 transition 으로 clear(상태 불변)."""
-    db = get_db()
-    order, err = _load_active_order(db, order_id)
-    if err:
-        return err
-    data = request.get_json() or {}
-    user_id = session.get("user_id")
-    try:
-        unschedule_as_cycle(
-            db, order_id=order_id, actor_user_id=user_id,
-            reason=str(data.get("reason") or "방문일 취소"), cycle_id=data.get("cycle_id"),
-            scope_hash=_scope_hash("AS_UNSCHEDULE", order_id),
-            request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
-            sd_hook=lambda sd: append_system_log(sd, text="방문일 취소"),
-            legacy_bridge=True,
-        )
-    except Exception as exc:  # noqa: BLE001
-        return _as_error_response(db, exc)
-    _audit_as(order, "AS_SCHEDULE_CANCELED", user_id)
-    db.commit()
-    _invalidate_shipment_asrec_caches("api_as_unschedule")
-    return jsonify({"success": True, "message": "AS 방문일이 취소되었습니다."})
-
-
 @erp_orders_as_bp.route("/<int:order_id>/as/start", methods=["POST"])
 @login_required
 @erp_edit_required
@@ -1258,43 +1229,6 @@ def api_as_cancel(order_id: int):
             "mutation_version": getattr(order, "mutation_version", None),
         },
         "error": None,
-    })
-
-
-@erp_orders_as_bp.route("/<int:order_id>/as/classification", methods=["POST"])
-@login_required
-@erp_edit_required
-def api_as_classification(order_id):
-    """AS 분류 토글: current cycle 의 as_pending/as_blueprint/sales_delivery 를 갱신(상태·main 불변)."""
-    db = get_db()
-    order, err = _load_active_order(db, order_id)
-    if err:
-        return err
-    data = request.get_json() or {}
-    user_id = session.get("user_id")
-    field = str(data.get("field") or "")
-    value = bool(data.get("value"))
-    try:
-        set_as_classification(
-            db, order_id=order_id, actor_user_id=user_id, field=field, value=value,
-            cycle_id=data.get("cycle_id"), scope_hash=_scope_hash("SET_AS_CLASSIFICATION", order_id),
-            request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
-        )
-    except Exception as exc:  # noqa: BLE001
-        return _as_error_response(db, exc)
-    _audit_as(order, "AS_CATEGORY_CHANGED", user_id, note=f"{field}: {value}",
-              extra={"field": field, "value": value})
-    db.commit()
-    _invalidate_shipment_asrec_caches("api_as_classification", record_only=True, shipment=True)
-    shipment = (order.structured_data or {}).get("shipment") or {}
-    return jsonify({
-        "success": True,
-        "message": "AS 분류가 업데이트되었습니다.",
-        "field": field,
-        "value": value,
-        "as_pending": shipment.get("as_pending") is True,
-        "as_blueprint": shipment.get("as_blueprint") is True,
-        "sales_delivery": shipment.get("sales_delivery") is True,
     })
 
 
@@ -2428,9 +2362,7 @@ __all__ = [
     "api_as_complete",
     "api_as_register",
     "api_as_schedule",
-    "api_as_unschedule",
     "api_as_reopen",
-    "api_as_classification",
     "api_as_billing",
     "api_as_fault",
     "api_as_log_append",

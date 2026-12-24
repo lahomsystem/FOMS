@@ -106,31 +106,8 @@
             );
             // MULTI-MGR-01: 담당자 여러 명(대표가 맨 앞) — 서버 order_manager_names 와 같은 규칙.
             const managerNames = (function (m) { m = m && typeof m === 'object' ? m : { name: m }; const p = String(m.name || '').split(/[,/\n]/).map(function (s) { return s.trim(); }).filter(Boolean); if (p.length === 1 && Array.isArray(m.names) && m.names.indexOf(p[0]) !== -1) { return [p[0]].concat(m.names.filter(function (n) { return n !== p[0]; })); } return p; })((sd.parties || {}).manager);
-            const manager = managerNames.join(', ') || '-';
             const stage = (((sd.workflow || {}).stage)) || '-';
-            const urgent = ((sd.flags || {}).urgent) || false;
             __drawingCurrentFilesByOrder[orderId] = Array.isArray(sd.drawing_current_files) ? sd.drawing_current_files : [];
-
-            // 담당팀: 현재 단계의 담당팀으로 자동 계산
-            const STAGE_TO_TEAM = {
-              'RECEIVED': 'CS',
-              'MEASURE': 'SALES',
-              'DRAWING': 'DRAWING',
-              'CONFIRM': 'SALES',
-              'PRODUCTION': 'PRODUCTION',
-              'CONSTRUCTION': 'CONSTRUCTION',
-              'CS': 'CS',
-              'COMPLETED': 'CS',
-              'AS': 'CS'
-            };
-            let ownerTeam = STAGE_TO_TEAM[stage] || '-';
-            // 실측/고객컨펌에서 발주사에 '라홈' 포함 시 라홈팀(CS)으로 변경
-            if (stage === 'MEASURE' || stage === 'CONFIRM') {
-              const ordererName = (((sd.parties || {}).orderer || {}).name || '').trim();
-              if (ordererName && ordererName.includes('라홈')) {
-                ownerTeam = 'CS';
-              }
-            }
 
             // 첨부: 2단에서 채움. 프리로드에 attachments 가 있으면 즉시 파싱
             let aList = [];
@@ -330,15 +307,12 @@
                 ? assignments.drawing_assignee_user_ids.map(x => Number(x)).filter(x => Number.isFinite(x))
                 : [];
               const hasAssignee = assignees.length > 0 || assigneeIds.length > 0;
-              const myIdNum = Number(MY_ID);
-              const isAssigned = assignees.some(u => Number(u.id) === myIdNum) || assigneeIds.includes(myIdNum);
               const isDrawingTeam = (MY_TEAM === 'DRAWING');
               const isSalesTeam = (MY_TEAM === 'SALES');
               // Manager matches current user name? or admin
               const isManager = managerNames.indexOf(MY_NAME) !== -1;
               const isAdmin = (MY_ROLE === 'ADMIN');
               const canDrawingAssign = canEdit || isDrawingTeam || isAdmin;
-              const canDrawingWork = (isDrawingTeam || isAssigned || isAdmin) && hasAssignee;
 
               // P0-21: User.name(자기수정 가능) 이 innerHTML 로 들어가므로 escape.
               const assigneeNames = escapeHtml(
@@ -362,81 +336,18 @@
                 assignBtn = '<button class="btn btn-outline-primary btn-sm" onclick="openDraftsmanAssignModal(' + orderId + ')"><i class="fas fa-user-plus"></' + 'i> 담당자 지정</' + 'button>';
               }
 
-              let statusBadge = '';
-              let mainBtn = '';
-
-
-              // --- [수정] 상태별 버튼 로직 강화 ---
-
+              let statusBadge = '<span class="badge bg-secondary ms-2">작업중</span>';
               if (drawingStatus === 'TRANSFERRED') {
                 statusBadge = '<span class="badge bg-warning text-dark ms-2">확정 대기중</span>';
-                if (canEdit && (isSalesTeam || isManager || isAdmin)) {
-                  mainBtn = '<div class="d-flex gap-2"><button class="btn btn-success flex-grow-1" onclick="confirmDrawingReceipt(' + orderId + ')"><i class="fas fa-check-double"></' + 'i> 고객컨펌 완료</' + 'button><button class="btn btn-warning" onclick="openRevisionRequestModal(' + orderId + ')"><i class="fas fa-undo"></' + 'i> 수정 요청</' + 'button></div>';
-                } else {
-                  if (canDrawingWork) {
-                    mainBtn = '<div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1" onclick="openTransferDrawingModal(' + orderId + ', true)"><i class="fas fa-sync"></' + 'i> 재전송</' + 'button><button class="btn btn-outline-danger" onclick="cancelDrawingTransfer(' + orderId + ')"><i class="fas fa-times"></' + 'i> 전달 취소</' + 'button></div><div class="text-muted small mt-1"><i class="fas fa-info-circle"></' + 'i> 재전송 시 <span class="text-danger fw-bold">기존 파일이 삭제</span>되고 새 파일로 대체됩니다.</div>';
-                  } else {
-                    mainBtn = '<button class="btn btn-secondary" disabled>확정 대기중</button>';
-                  }
-                }
               } else if (drawingStatus === 'RETURNED') {
                 statusBadge = '<span class="badge bg-danger ms-2">수정 요청됨</span>';
-                // 수정 요청 상태: 미반영 요청이 없을 때만 수정본 전달 가능
-                if (canDrawingWork) {
-                  if (uncheckedRequestCount > 0) {
-                    mainBtn = '<button class="btn btn-primary" disabled title="요청사항에서 모든 수정 요청을 반영 완료한 뒤 전달할 수 있습니다."><i class="fas fa-paper-plane"></' + 'i> 수정본 전달 (재전송)</' + 'button><div class="text-danger small mt-1"><i class="fas fa-exclamation-triangle"></' + 'i> 미반영 요청이 있어 전달할 수 없습니다. 작업대 요청사항에서 반영 완료를 먼저 눌러주세요.</div>';
-                  } else {
-                    mainBtn = '<button class="btn btn-primary" onclick="openTransferDrawingModal(' + orderId + ', true)"><i class="fas fa-paper-plane"></' + 'i> 수정본 전달 (재전송)</' + 'button><div class="text-danger small mt-1"><i class="fas fa-exclamation-triangle"></' + 'i> 수정 요청 사항을 확인 후 다시 전달해주세요.</div>';
-                  }
-                } else if (canEdit && (isAdmin || ((isSalesTeam || isManager) && !isDrawingTeam))) {
-                  // 수정요청을 낸 영업측: 요청 철회(전달취소의 대칭축) 가능.
-                  mainBtn = '<button class="btn btn-outline-warning" onclick="cancelDrawingRevisionRequest(' + orderId + ')"><i class="fas fa-rotate-left"></' + 'i> 수정요청 취소</' + 'button><div class="text-muted small mt-1"><i class="fas fa-info-circle"></' + 'i> 취소해도 요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다.</div>';
-                } else {
-                  mainBtn = '<button class="btn btn-secondary" disabled>수정 작업 대기중</button>';
-                }
-              } else {
-                statusBadge = '<span class="badge bg-secondary ms-2">작업중</span>';
-                if (canDrawingWork) {
-                  mainBtn = '<button class="btn btn-primary" onclick="openTransferDrawingModal(' + orderId + ', false)"><i class="fas fa-paper-plane"></' + 'i> 도면 전달</' + 'button>';
-                } else {
-                  // 담당자 미지정이면 도면 전달 불가
-                  if (!hasAssignee) {
-                    mainBtn = `<small class="text-muted">도면 작업 대기중 (담당자 미지정)</small>`;
-                  } else {
-                    mainBtn = `<button class="btn btn-secondary" disabled>작업 관리는 담당자만 가능</button>`;
-                  }
-                }
               }
-              const gatewayHistoryHtml = renderDrawingGatewayTimeline(drawHistory);
-
-              const transferEvents = drawHistory.filter(h => h && h.action === 'TRANSFER');
-              const latestTransfer = transferEvents.length ? transferEvents[transferEvents.length - 1] : null;
-              const prevTransfer = transferEvents.length > 1 ? transferEvents[transferEvents.length - 2] : null;
-              const latestFiles = Array.isArray((latestTransfer || {}).files) ? latestTransfer.files : [];
-              const prevFiles = Array.isArray((prevTransfer || {}).files) ? prevTransfer.files : [];
-              const compareFilesHtml = '<div class="row g-2"><div class="col-md-6"><div class="border rounded p-2 h-100 bg-light">' +
-                '<div class="fw-semibold small mb-1">이전본 ' + (prevTransfer ? '' : '(없음)') + '</div>' +
-                '<div class="small text-muted mb-2">' + (prevTransfer ? escapeHtml(prevTransfer.transferred_at || '-') : '-') + '</div>' +
-                (prevTransfer ? renderGatewayFiles(prevFiles, 'wb_prev_' + orderId) : '<div class="text-muted small">비교할 이전 전달본이 없습니다.</div>') +
-                '</div></div><div class="col-md-6"><div class="border rounded p-2 h-100 bg-light">' +
-                '<div class="fw-semibold small mb-1">최신본 ' + (latestTransfer ? '' : '(없음)') + '</div>' +
-                '<div class="small text-muted mb-2">' + (latestTransfer ? escapeHtml(latestTransfer.transferred_at || '-') : '-') + '</div>' +
-                (latestTransfer ? renderGatewayFiles(latestFiles, 'wb_latest_' + orderId) : '<div class="text-muted small">최신 전달본이 없습니다.</div>') +
-                '</div></div></div>';
 
               let currentTaskText = '도면 담당자가 도면 전달을 진행해 주세요.';
               if (!hasAssignee) currentTaskText = '도면 담당자를 먼저 지정해야 합니다.';
               else if (drawingStatus === 'TRANSFERRED') currentTaskText = '주문 담당자가 고객컨펌 완료 또는 수정 요청을 선택해야 합니다.';
               else if (drawingStatus === 'RETURNED') currentTaskText = '도면 담당자가 요청사항 반영 후 수정본을 전달해야 합니다.';
               else if (drawingStatus === 'CONFIRMED') currentTaskText = '고객컨펌 완료가 기록됐습니다. 다음 단계 진행을 확인해 주세요.';
-              const checklist = [
-                { label: '도면 담당자 지정', ok: hasAssignee },
-                { label: '최신 전달본 확인', ok: latestFiles.length > 0 || (Array.isArray(sd.drawing_current_files) && sd.drawing_current_files.length > 0) },
-                { label: '요청사항 검토', ok: drawingStatus !== 'RETURNED' || uncheckedRequestCount === 0 },
-              ];
-              const checklistHtml = '<div class="bg-white border rounded p-2 mb-2"><div class="small fw-semibold mb-1"><i class="fas fa-list-check text-primary"></' + 'i> 작업 체크리스트</div>' + checklist.map(function (item) {
-                return '<div class="small ' + (item.ok ? 'text-success' : 'text-secondary') + '"><i class="fas ' + (item.ok ? 'fa-check-circle' : 'fa-circle') + '"></' + 'i> ' + escapeHtml(item.label) + '</div>';
-              }).join('') + '</div>';
 
               const latestEvent = drawHistory.length ? drawHistory[drawHistory.length - 1] : null;
               const latestAction = (latestEvent && latestEvent.action) || '';
@@ -705,7 +616,6 @@
 
             // shown 시점(애니메이션 완료)에 스크롤 정렬
             collapseEl.addEventListener('shown.bs.collapse', function () {
-              const orderId = this.id.replace('order-detail-collapse-', '');
               const alignDetailUnderNavbar = () => {
                 const nav = document.querySelector('nav.navbar');
                 const navHeight = nav ? nav.offsetHeight : 56;
@@ -809,58 +719,6 @@
               }
             }
 
-            const drawingThumb = e.target.closest('.erp-drawing-gateway-thumb');
-            if (drawingThumb) {
-              const viewUrl = drawingThumb.dataset.viewUrl || '#';
-              const downloadUrl = drawingThumb.dataset.downloadUrl || viewUrl;
-              const filename = drawingThumb.dataset.filename || '';
-              const fileType = drawingThumb.dataset.fileType || 'image';
-              if (typeof openAttachmentPreviewModal === 'function') {
-                openAttachmentPreviewModal(0, viewUrl, downloadUrl, filename, fileType);
-              }
-            }
-
-            const openDrawingAttBtn = e.target.closest('.erp-btn-open-drawing-attachments');
-            if (openDrawingAttBtn) {
-              const orderId = Number(openDrawingAttBtn.dataset.orderId);
-              if (typeof openAttachmentsPreview === 'function') {
-                openAttachmentsPreview(orderId, 'drawing');
-              }
-            }
-
-            const confirmReceiptBtn = e.target.closest('.erp-btn-confirm-drawing-receipt');
-            if (confirmReceiptBtn) {
-              const orderId = Number(confirmReceiptBtn.dataset.orderId);
-              if (typeof confirmDrawingReceipt === 'function') {
-                confirmDrawingReceipt(orderId);
-              }
-            }
-
-            const revisionReqBtn = e.target.closest('.erp-btn-open-revision-request');
-            if (revisionReqBtn) {
-              const orderId = Number(revisionReqBtn.dataset.orderId);
-              if (typeof openRevisionRequestModal === 'function') {
-                openRevisionRequestModal(orderId);
-              }
-            }
-
-            const cancelTransferBtn = e.target.closest('.erp-btn-cancel-drawing-transfer');
-            if (cancelTransferBtn) {
-              const orderId = Number(cancelTransferBtn.dataset.orderId);
-              if (typeof cancelDrawingTransfer === 'function') {
-                cancelDrawingTransfer(orderId);
-              }
-            }
-
-            const openTransferBtn = e.target.closest('.erp-btn-open-transfer-drawing');
-            if (openTransferBtn) {
-              const orderId = Number(openTransferBtn.dataset.orderId);
-              const isRetransfer = String(openTransferBtn.dataset.retransfer || 'false') === 'true';
-              if (typeof openTransferDrawingModal === 'function') {
-                openTransferDrawingModal(orderId, isRetransfer);
-              }
-            }
-
             // 첨부파일 미리보기 버튼 — 생산·시공 페이지는 자기 처리기가 있어 비킨다(한 클릭에 한 번만).
             const attBtn = e.target.closest('.erp-btn-attachments-preview');
             if (attBtn && !document.querySelector('.erp-dashboard-production, .erp-construction-dashboard')) {
@@ -871,10 +729,6 @@
             }
           });
           }
-
-          // 도면 수정 창구 이미지 뷰어 초기화 (프래그먼트 재스왑 시 DOM 새로 바인딩)
-          window.__fomsDrawingGatewayViewerBound = false;
-          initDrawingGatewayImageViewer();
 
           // 작업 큐: 다중 선택 후 상태 일괄 변경
           (function () {

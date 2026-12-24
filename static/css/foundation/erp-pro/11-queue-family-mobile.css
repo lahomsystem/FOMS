@@ -116,19 +116,6 @@
     color: var(--foms-text-secondary);
   }
 
-  .erp-mobile-queue-filters__check {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    font-size: calc(14px * var(--foms-fs, 1));
-    color: var(--foms-text-primary);
-  }
-
-  .erp-mobile-queue-filters__check input {
-    width: 18px;
-    height: 18px;
-  }
-
   .erp-mobile-queue-filters__actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

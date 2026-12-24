@@ -176,7 +176,7 @@
 
   /** 왼쪽 기둥형 — 기둥 폭 Wc. */
   function column(inp, o, Wc, mv) {
-    var P = pk(), A = inp.area, W = A.x1 - A.x0, H = A.y1 - A.y0, HEAD = P.HEAD, GAP = P.GAP, cw = P.corner(inp, A);
+    var P = pk(), A = inp.area, H = A.y1 - A.y0, HEAD = P.HEAD, GAP = P.GAP, cw = P.corner(inp, A);
     var res = newRes('column'), same = o.sameScale !== false, big = bigGroups(inp);
     var leftKeys = (o.photoFirst === false ? big.smallKeys.concat(['photo']) : ['photo'].concat(big.smallKeys)).filter(inBand(inp, mv));
     if (!leftKeys.length) { return null; }   // 기둥에 넣을 것이 없으면 위 띠형과 같다

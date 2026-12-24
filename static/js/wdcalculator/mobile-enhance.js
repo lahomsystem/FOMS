@@ -400,21 +400,6 @@
       syncHero();
     }
 
-    var lastFinalText = null;
-    function syncFinal() {
-      var fp = document.getElementById("finalPrice");
-      var out = document.querySelector("[data-wd-final]");
-      if (!fp || !out) return;
-      var v = (fp.textContent || "0원").trim();
-      out.textContent = v;
-      if (lastFinalText !== null && v !== lastFinalText) {
-        out.classList.remove("wd-pulse");
-        void out.offsetWidth; // reflow → 애니메이션 재시작
-        out.classList.add("wd-pulse");
-      }
-      lastFinalText = v;
-    }
-
     /* ---- 기본 구성 카드: collapsed accordion 요약 + 라이브 단가칩 + 구성 소계 ----
        공유 렌더러(renderBaseComponentRow)는 건드리지 않고, 렌더된 행을 모바일에서만
        progressive-disclosure 카드로 향상. 소계는 기존 가격 엔진을 단일 행으로
@@ -548,10 +533,6 @@
       forEachNode(root.querySelectorAll('input[type="number"]'), function (inp) {
         if (!inp.getAttribute("inputmode")) inp.setAttribute("inputmode", "numeric");
       });
-    }
-    function relabelFinalTitle() {
-      var t = document.querySelector(".final-summary-card .card-title");
-      if (t) t.textContent = "최종 견적";
     }
     function buildBaseToolbar(rowEl) {
       var body = rowEl.querySelector(".card-body");
@@ -717,32 +698,6 @@
       }
       container.addEventListener("input", scheduleBaseRefresh);
       container.addEventListener("change", scheduleBaseRefresh);
-    }
-
-    /* ---- 할인·배송 → 하단 collapsed accordion (고급/선택 설정) ---- */
-    function buildAdvancedAccordion() {
-      var scroll = document.querySelector(".wdcalculator-main-scroll");
-      if (!scroll || document.querySelector(".wd-macc")) return;
-      var rows = Array.prototype.slice.call(scroll.children).filter(function (el) {
-        return (
-          el.classList &&
-          el.classList.contains("row") &&
-          el.classList.contains("mt-4") &&
-          (el.querySelector("#globalCouponValue") || el.querySelector("#shippingCost"))
-        );
-      });
-      if (!rows.length) return;
-      var details = document.createElement("details");
-      details.className = "wd-macc";
-      details.innerHTML =
-        '<summary class="wd-macc__sum"><span class="wd-macc__title">⚙ 할인 · 배송 설정</span>' +
-        '<span class="wd-macc__chev">▾</span></summary>' +
-        '<div class="wd-macc__body"></div>';
-      scroll.appendChild(details);
-      var body = details.querySelector(".wd-macc__body");
-      rows.forEach(function (r) {
-        body.appendChild(r);
-      });
     }
 
     /* ---- 추가 옵션 / 비고: 아이콘 토글 → 불러오기|직접 세그먼트 (목업 동일) ----
@@ -995,29 +950,6 @@
           toggleSection();
         }
       });
-    }
-
-    /* ---- 비고 섹션 → 기본 접힌 아코디언 (사용자 요청) ----
-       비고는 선택 입력이라 기본 접어 화면을 간결하게. 헤더 '📝 비고'만 보이고
-       탭하면 펼쳐 입력. 호스트의 #notesContainer / #btnAddNote 노드를 그대로 이동
-       (이벤트·렌더링 유지). */
-    function buildNotesAccordion() {
-      var notesContainer = document.getElementById("notesContainer");
-      if (!notesContainer) return;
-      var section = notesContainer.closest(".mb-3");
-      if (!section || section.querySelector(".wd-nacc")) return;
-      section.classList.add("wd-nacc-host");
-      var details = document.createElement("details");
-      details.className = "wd-nacc";
-      details.innerHTML =
-        '<summary class="wd-nacc__sum"><span class="wd-nacc__title">📝 비고</span>' +
-        '<span class="wd-nacc__chev">▾</span></summary>' +
-        '<div class="wd-nacc__body"></div>';
-      var body = details.querySelector(".wd-nacc__body");
-      while (section.firstChild) {
-        body.appendChild(section.firstChild);
-      }
-      section.appendChild(details);
     }
 
     function enable() {

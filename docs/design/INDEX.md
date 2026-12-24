@@ -170,14 +170,14 @@ v1.0 audit 오류 정정 + 외부 LLM 평가 5건 + 사용자 지적 2건 흡수
 4. ✅ **(3회차) Claude Code SSOT 재검증 완료** — v1.1 SSOT 9.2/10, 의미적 stale 0건 확인
 5. 🟡 **4회차 독립 LLM blind 평가** — 점수 비공개 prompt로 self-confirming bias 차단
 6. ✅ `docs/harness/policy/DECISIONS.md`에 Decision Log D01~D10 등록 (2026-05-31)
-7. 🟡 보완 액션 Top 3 — FAB overlap 시각 검증·Railway Cron ops 등록 (`scripts/ops/verify_mobile_v2_rollout.ps1` preflight OK)
+7. 🟡 보완 액션 Top 3 — FAB overlap 시각 검증·Railway Cron ops 등록 (그때 쓰던 점검 스크립트 preflight OK — 스크립트는 2026-12-24 에 지웠다)
 8. ✅ P0-01~07 코드·테스트 완료 — cohort Day 1~7 ops rollout + KPI RUM baseline 운영 확인
 9. ✅ P0-00 포함 P0 8개 PR 58h(약 7 작업일) 코드 게이트 통과 — ops(cohort 일지·Cron deploy)만 잔여
 10. ✅ P1-01~07 **코드 wiring·게이트** 완료 — flag default OFF, pytest/visual/UX smoke PASS (`MIGRATION_ROADMAP.md` P1 게이트)
 10b. **P1 목업 시각 레이어 (진행 중 — wiring gate #10과 분리)** — DoD: `P1_VISUAL_DOD.md` · DOM ~65% / mockup 1:1 ~45% (2026-05-31 갭 재검증) · C01 `foms_app_shell.html` · 홈 §6.2 (chip-strip 제거, 작업 큐 full-page, compact card, filter bottom sheet, workflow-stage action, thumb, mobile_chunk) · tablet split master · 상세 KV 4섹션+C07 lightbox · wizard C14+attachments · §6.3 도면/§6.5 AS camera bar · `test_p1_mockup_*` + staging smoke
 11. ✅ P2-01~08 코드·게이트 완료 — `test_p2_gate.py` + `test_p2_htmx_fragment.py` + visual **15** PASS
 12. ✅ P3-01~04 코드·게이트 완료 — `test_p3_gate.py` **6** tests, `FOMS_BOTTOM_NAV_HTMX_ENABLED` default OFF
-13. 🟡 사용자 cohort (안중훈씨) 7일 사용 일지 + 인터뷰 — env template: `scripts/ops/mobile_v2_railway_env.example`
+13. 🟡 사용자 cohort (안중훈씨) 7일 사용 일지 + 인터뷰 — 환경변수 목록: `docs/runbooks/mobile-v2-railway-ops.md`
 14. 🟡 P2/P3 ops — `FOMS_OFFLINE_SW_ENABLED` · `FOMS_BOTTOM_NAV_HTMX_ENABLED` cohort 실기기 검증 (`test_mobile_device_qa_contract.py` contract PASS)
 15. ✅ 출고 모바일 sticky search/filter — `shipment_mobile_controls.html` (optional P0 gap)
 

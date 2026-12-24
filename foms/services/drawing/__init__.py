@@ -1,5 +1,1 @@
-"""Canonical drawing service surface."""
-
-from foms.services import erp_product_items, erp_template_filters
-
-__all__ = ["erp_product_items", "erp_template_filters"]
+"""도면을 다루는 서비스. 쓸 모듈을 바로 import 한다."""

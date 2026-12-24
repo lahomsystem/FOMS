@@ -3,14 +3,13 @@
 
 계획서: docs/plans/2026-03-02-construction-completion-dashboard-plan.md
 - 시공 완료·AS 접수 건의 사진 리뷰 및 비용 청구/정산 거점.
-- 태블릿 가로 코호트(v2): 사진 리뷰 리스트 대신 금액 그리드 + KPI + 기간/정산
-  필터 + 정산 사이드 시트 + CSV 내보내기(목업 v8 P9, spec W17/T2 완료 프레임).
+- PC 와 태블릿이 같은 세 칸 사진 화면을 본다. 금액이 담긴 행은 CSV 내보내기에서만 만든다.
 """
 import csv
 import io
 import time
 
-from flask import Blueprint, g, make_response, render_template, request, url_for
+from flask import Blueprint, g, make_response, render_template, request
 
 from foms.services.erp_permissions import can_view_order_amounts, is_order_related_to_user
 from db import get_db
@@ -85,16 +84,6 @@ def _completion_md(completion_date: str | None) -> str:
     if len(parts) != 3 or not (parts[1].isdigit() and parts[2].isdigit()):
         return "-"
     return f"{int(parts[1])}/{int(parts[2])}"
-
-
-def _completion_period_label(period: str) -> str:
-    """기간 코드("YYYY-MM")를 표시 라벨("{월}월")로 변환(빈값/비정상=전체)."""
-    if not period or "-" not in period:
-        return "전체"
-    month_part = period.split("-", 1)[1]
-    if not month_part.isdigit():
-        return "전체"
-    return f"{int(month_part)}월"
 
 
 def _cash_receipt_issued(settlement: dict | None) -> bool:
@@ -223,57 +212,6 @@ def _build_tablet_completion_rows(orders: list, with_amounts: bool = True) -> li
     return [_completion_row(order, with_amounts=with_amounts) for order in orders]
 
 
-def _build_completion_period_options(rows: list[dict]) -> list[dict]:
-    """행 목록에 존재하는 완료 월을 내림차순 옵션 리스트로 만든다.
-
-    Args:
-        rows: 태블릿 완료 행 dict 리스트(month_key 포함).
-
-    Returns:
-        [{"value": "YYYY-MM", "label": "{년}년 {월}월"}] 내림차순.
-    """
-    keys = sorted(
-        {row.get("month_key") for row in rows if row.get("month_key")},
-        reverse=True,
-    )
-    options: list[dict] = []
-    for key in keys:
-        year, month = key.split("-")
-        options.append({"value": key, "label": f"{int(year)}년 {int(month)}월"})
-    return options
-
-
-def _compute_completion_kpis(rows: list[dict], today) -> dict:
-    """작업 세트(AS 토글 후·기간/정산 필터 전) KPI 집계.
-
-    Args:
-        rows: 태블릿 완료 행 dict 리스트(작업 세트).
-        today: KST 오늘 date(get_today_kst()).
-
-    Returns:
-        this_month/pending/unpaid_total(+display)/cash_receipt_requests dict.
-    """
-    this_month_key = f"{today.year:04d}-{today.month:02d}"
-    this_month = pending = unpaid_total = cash_receipt_requests = 0
-    for row in rows:
-        if row.get("month_key") == this_month_key:
-            this_month += 1
-        if not row.get("settlement_issued"):
-            pending += 1
-        balance = row.get("balance_amount")
-        if not row.get("paid") and isinstance(balance, int) and balance > 0:
-            unpaid_total += balance
-        if row.get("cash_receipt_state") == "requested":
-            cash_receipt_requests += 1
-    return {
-        "this_month": this_month,
-        "pending": pending,
-        "unpaid_total": unpaid_total,
-        "unpaid_total_display": f"{unpaid_total:,}",
-        "cash_receipt_requests": cash_receipt_requests,
-    }
-
-
 def _filter_completion_rows(rows: list[dict], *, period: str, settlement: str) -> list[dict]:
     """기간(월)·정산 상태로 완료 행을 필터한다.
 
@@ -295,35 +233,8 @@ def _filter_completion_rows(rows: list[dict], *, period: str, settlement: str) -
     return result
 
 
-def _paginate(rows: list[dict], page: int, per_page: int = 60) -> tuple[list[dict], dict]:
-    """행 리스트를 페이지네이션한다(페이지 [1, total_pages] 클램프).
-
-    Args:
-        rows: 필터된 행 리스트.
-        page: 요청 페이지(1-base).
-        per_page: 페이지당 행 수(기본 60, perf 상한).
-
-    Returns:
-        (page_rows, page_meta). total_pages 는 빈 결과라도 최소 1.
-    """
-    total_count = len(rows)
-    total_pages = max(1, (total_count + per_page - 1) // per_page)
-    page = max(1, min(page, total_pages))
-    start = (page - 1) * per_page
-    page_rows = rows[start:start + per_page]
-    page_meta = {
-        "page": page,
-        "total_pages": total_pages,
-        "total_count": total_count,
-        "has_prev": page > 1,
-        "has_next": page < total_pages,
-        "per_page": per_page,
-    }
-    return page_rows, page_meta
-
-
 def _completion_query_params() -> dict:
-    """완료 대시보드/내보내기 공용 쿼리 파라미터 파싱.
+    """완료 CSV 내보내기의 쿼리 파라미터 파싱.
 
     Returns:
         q/period/settlement/page/as_include dict. as_include: fbar 미존재=기본 ON,
@@ -343,7 +254,7 @@ def _completion_query_params() -> dict:
 def _completion_working_and_filtered(
     user, params: dict, with_amounts: bool = True
 ) -> tuple[list[dict], list[dict]]:
-    """완료 큐 로드 → 행 빌드 → AS 토글 → 기간/정산 필터(대시보드·CSV 공용 SSOT).
+    """완료 큐 로드 → 행 빌드 → AS 토글 → 기간/정산 필터(CSV 내보내기가 쓴다).
 
     로드는 사진 리뷰 리스트와 동일 SSOT 로더(_load_completion_orders)로 뽑아 검색·focus·
     mine 파리티를 유지한다(api 순환 회피 위해 함수-지역 import). AS 토글 OFF 면 AS 완료건
@@ -383,46 +294,6 @@ def _completion_amounts_visible(user) -> bool:
     금액 보드 대신 사진 화면을 보고, 정산 시트 · CSV 에도 금액이 실리지 않는다 — 화면에서 숨기는 게 아니라 값 자체를 안 보낸다.
     """
     return can_view_order_amounts(user) and feed.completion_view_for(user) != feed.VIEW_FIELD
-
-
-def _build_completion_cohort_context(user, search_q: str) -> tuple[list[dict], dict]:
-    """모바일 코호트(v2) 태블릿 완료 그리드 컨텍스트(행 + 메타) 구성.
-
-    Args:
-        user: 로그인 사용자.
-        search_q: 검색어(메타 표시·export_url 보존용).
-
-    Returns:
-        (tablet_completion_rows, tablet_completion_meta).
-    """
-    params = _completion_query_params()
-    show_amounts = _completion_amounts_visible(user)  # 생산팀(D7) · 시공 기사는 금액 열·미수 합계 없음
-    working_set, filtered = _completion_working_and_filtered(user, params, with_amounts=show_amounts)
-    kpis = _compute_completion_kpis(working_set, get_today_kst())
-    period_options = _build_completion_period_options(working_set)
-    page_rows, page_meta = _paginate(filtered, params["page"])
-    export_url = url_for(
-        'erp_completion_page.erp_completion_export',
-        q=search_q or None,
-        period=params["period"] or None,
-        settlement=params["settlement"] or None,
-        as_include=('1' if params["as_include"] else '0'),
-        fbar='1',
-    )
-    meta = {
-        "kpis": kpis,
-        "filters": {
-            "q": search_q or "",
-            "period": params["period"],
-            "period_options": period_options,
-            "settlement": params["settlement"],
-            "as_include": params["as_include"],
-        },
-        "page": {**page_meta, "period_label": _completion_period_label(params["period"])},
-        "export_url": export_url,
-        "show_amounts": show_amounts,
-    }
-    return page_rows, meta
 
 
 def _completion_construction_photos(db, order_id: int) -> list[dict]:
@@ -553,8 +424,7 @@ def _completion_sheet_context(db, order, user) -> dict:
 def erp_completion_dashboard():
     """시공 완료 대시보드: 완료·AS 건 목록 + 시공 사진 갤러리.
 
-    태블릿 금액 그리드(서버 렌더)는 모바일 코호트(v2)에서만 데이터를 적재한다
-    (PC/legacy 는 기존 클라이언트 사진 리뷰 리스트만 사용 — 서버 쿼리 추가 없음).
+    목록은 화면이 따로 불러온다. 여기서는 주문을 미리 읽지 않는다.
     """
     user = getattr(g, "current_user", None)
     is_construction_team = bool(user and getattr(user, "team", None) == "CONSTRUCTION")
@@ -617,10 +487,9 @@ def erp_completion_tablet_sheet(order_id: int):
 @erp_completion_page_bp.route('/completion/export.csv')
 @login_required
 def erp_completion_export():
-    """완료 그리드 현재 필터(q/period/settlement/as_include)의 CSV 내보내기(UTF-8 BOM).
+    """완료 주문을 주소에 적힌 조건(q/period/settlement/as_include)대로 CSV 로 내보낸다(UTF-8 BOM).
 
-    대시보드 코호트 분기와 동일 load+build+AS-toggle+filter 파이프라인을 재사용한다
-    (_completion_working_and_filtered SSOT). 페이지네이션 없이 필터 전체를 내보낸다.
+    쪽을 나누지 않고 조건에 맞는 주문을 모두 담는다(_completion_working_and_filtered).
     """
     user = getattr(g, "current_user", None)
     show_amounts = _completion_amounts_visible(user)  # 생산팀(D7) · 시공 기사 CSV 엔 금액 열이 없다

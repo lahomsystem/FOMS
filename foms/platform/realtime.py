@@ -154,28 +154,6 @@ def init_realtime_bootstrap(
             rum_ingest_limit
         )(rum_ingest_view)
 
-    # WAM telemetry 수집(scoped) rate limit — token+order 및 canonical client
-    # (remote_addr, PROXY-01) 각 per-minute. 두 버킷 모두 신뢰 불가 XFF 로
-    # 우회할 수 없다(WAM-TELEMETRY-01).
-    wam_telemetry_limit = os.environ.get(
-        "CHANNEL_WAM_TELEMETRY_RATE_LIMIT",
-        "120 per minute",
-    )
-    wam_telemetry_view = app.view_functions.get("channel_wam_api.wam_telemetry")
-    if wam_telemetry_view is not None:
-        from foms.api.channel.channel_wam import (
-            wam_telemetry_ip_rate_key,
-            wam_telemetry_token_rate_key,
-        )
-
-        limited = limiter.limit(
-            wam_telemetry_limit, key_func=wam_telemetry_token_rate_key
-        )(wam_telemetry_view)
-        limited = limiter.limit(
-            wam_telemetry_limit, key_func=wam_telemetry_ip_rate_key
-        )(limited)
-        app.view_functions["channel_wam_api.wam_telemetry"] = limited
-
     # ACCOUNT-SELF-01: 셀프 가입 신청·비밀번호 재설정 요청(무인증 POST) rate limit.
     # GET(폼 표시)은 제한하지 않는다. 버킷 키는 **canonical client IP**(remote_addr,
     # PROXY-01) 고정 — 기본 rate_limit_key 는 세션 쿠키 hash 를 우선하는데 익명
@@ -248,9 +226,6 @@ def init_realtime_bootstrap(
         app.config["SOCKETIO_AVAILABLE"] = False
         app.config["_SOCKETIO_INSTANCE"] = None
 
-    app.config["SOCKETIO_CLIENT_ENABLED"] = (
-        os.environ.get("SOCKETIO_CLIENT_ENABLED", "").lower() in ("true", "1", "yes")
-    )
     app.config["SOCKETIO_ALLOW_POLLING_FALLBACK"] = (
         os.environ.get("SOCKETIO_ALLOW_POLLING_FALLBACK", "").lower()
         in ("true", "1", "yes")

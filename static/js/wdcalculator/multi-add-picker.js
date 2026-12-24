@@ -28,15 +28,6 @@
         return !!(window.matchMedia && window.matchMedia("(max-width: 991.98px)").matches);
     }
 
-    function escapeHtmlSafe(value) {
-        if (typeof window.escapeHtml === "function") {
-            return window.escapeHtml(value);
-        }
-        var div = document.createElement("div");
-        div.textContent = value == null ? "" : String(value);
-        return div.innerHTML;
-    }
-
     function formatNumberSafe(value) {
         if (typeof window.formatNumber === "function") {
             return window.formatNumber(value);

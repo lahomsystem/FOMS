@@ -863,7 +863,7 @@ class FOMSPhotoCapture {
 주문 상세에서 erporder 제품 항목(N개)을 다중 표시하고, CS 부서 등록 후 **실측 시 영업·실측 담당자가 모바일에서 즉시 인라인 편집** 가능하도록 한다. erporder의 12필드 + spec_rows 다중 행을 모바일 친화적으로 표현.
 
 ### 파일
-- 매크로: `templates/macros/foms_product_item.html`
+- 마크업: 주문 상세 `templates/orders/partials/order_detail_mobile_v2.html`, 새 주문 마법사 `templates/orders/wizard/step2_products.html`
 - CSS: `static/css/components/foms-product-item.css`
 - JS: `static/js/foms/product-item.js`
 - API: `foms/api/erp_orders_structured.py` (기존 PATCH 활용)
@@ -889,21 +889,6 @@ class FOMSPhotoCapture {
 | construction_date | `data-erp="construction_date"` | date picker |
 | extra_input | `data-erp="extra_input"` | textarea |
 | attachments[] | `erp-item-attachments-input` | photo grid + capture |
-
-### Props (Jinja2 매크로)
-```jinja2
-{% macro foms_product_item(item, idx, order_id, can_edit=true, collapsed=false) %}
-  ...
-{% endmacro %}
-```
-
-| Prop | 타입 | 기본 |
-|---|---|---|
-| `item` | dict | required (structured_data items[idx]) |
-| `idx` | int | required |
-| `order_id` | int | required |
-| `can_edit` | bool | true (권한 체크) |
-| `collapsed` | bool | false (첫 항목 펼침, 나머지 접힘 권장) |
 
 ### 마크업 (펼친 상태)
 ```html

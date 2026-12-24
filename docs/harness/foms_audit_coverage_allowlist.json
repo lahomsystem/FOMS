@@ -15,24 +15,12 @@
       "reason": "승격 전 draft 폐기 — 업무 대상이 아직 존재하지 않는다(ORDER_DRAFT_CREATED 로만 남는다)."
     },
     {
-      "key": "foms/api/erp_orders_structured.py::api_parse_order_text",
-      "reason": "붙여넣기 텍스트 파싱 프리뷰 — DB 를 바꾸지 않는다(POST 인 이유는 본문 길이)."
-    },
-    {
-      "key": "foms/api/wdcalculator/blueprint.py::api_wdcalculator_calculate",
-      "reason": "계산기 계산 — 저장 없는 프리뷰."
-    },
-    {
       "key": "foms/api/wdcalculator/blueprint.py::api_wdcalculator_estimate",
       "reason": "견적 계산 프리뷰 — 저장은 save_estimate 소관."
     },
     {
       "key": "foms/api/foms_rum.py::ingest_rum_event",
       "reason": "브라우저 성능 텔레메트리 수집 — 사람의 업무 행위가 아니다."
-    },
-    {
-      "key": "foms/api/channel/channel_wam.py::wam_telemetry",
-      "reason": "채널톡 위젯 텔레메트리 — 업무 행위가 아니다."
     },
     {
       "key": "foms/api/channel/channel_webhooks.py::handle_webhook",
@@ -89,18 +77,6 @@
     {
       "key": "foms/api/files/direct_upload.py::api_upload_session_batch",
       "reason": "다중 업로드 세션 발급 — 위와 같은 이유(등록 시점에 파일별로 기록된다)."
-    },
-    {
-      "key": "foms/api/files/upload_intent.py::api_create_upload_draft",
-      "reason": "업로드 DRAFT id 발급(멱등, Order 불변) — 확정(finalize)만 기록한다."
-    },
-    {
-      "key": "foms/api/files/upload_intent.py::api_cancel_upload_draft",
-      "reason": "DRAFT 취소(Order 불변·첨부 미생성) — 취소된 준비 단계는 물어볼 대상이 아니다."
-    },
-    {
-      "key": "foms/api/files/upload_ticket_routes.py::api_issue_upload_ticket",
-      "reason": "업로드 ticket 발급 — 확정(complete)에서 첨부가 생기고 그때 FILE_UPLOADED 가 남는다."
     },
     {
       "key": "foms/api/erp_orders_blueprint.py::api_upload_blueprint",

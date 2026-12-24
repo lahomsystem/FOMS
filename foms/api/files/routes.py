@@ -39,7 +39,6 @@ _FILE_NOT_FOUND_MSG = "파일을 찾을 수 없습니다."
 
 #: ``access_logs.action`` 태그 (AUDIT-LOG T6). 조회 화면은 없다 — SQL 전용(스펙 §3-1).
 ACTION_FILE_VIEW = "FILE_VIEW"
-ACTION_FILE_PRESIGNED = "FILE_PRESIGNED"
 ACTION_FILE_DOWNLOAD = "FILE_DOWNLOAD"
 
 
@@ -112,7 +111,7 @@ def _is_deleted_inspect_photo(storage_key: str) -> bool:
 
 
 def _deny_file_access(storage_key: str):
-    """view/download/presigned 공용 권한 게이트 (FILE-01).
+    """view/thumb/download 공용 권한 게이트 (FILE-01).
 
     요청 key 의 소유 order 를 canonical key path 또는 attachment row 로 resolve 한 뒤
     order read scope 를 적용한다. resolve 되지 않는 raw/비정규 key 는 거부한다(arbitrary
@@ -192,7 +191,7 @@ def _record_file_access(
     비-사용자 트래픽으로 오염시킨다(스펙 §4 T6).
 
     Args:
-        action: ``FILE_VIEW``/``FILE_PRESIGNED``/``FILE_DOWNLOAD``.
+        action: ``FILE_VIEW``/``FILE_DOWNLOAD``.
         storage_key: 접근 대상 object key.
         dedupe_window_seconds: dedupe 창(초). ``None`` 이면 매 건 기록.
     """
@@ -233,17 +232,11 @@ files_bp = Blueprint("files", __name__, url_prefix="/api/files")
 
 
 def _with_no_store(response):
-    """Prevent browser/SW reuse of short-lived storage redirects and URL JSON."""
+    """Prevent browser/SW reuse of short-lived storage redirects."""
     response.headers["Cache-Control"] = "no-store, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
-
-
-def _no_store_json(payload: dict, status: int = 200):
-    response = jsonify(payload)
-    response.status_code = status
-    return _with_no_store(response)
 
 
 @files_bp.route("/view/<path:storage_key>", methods=["GET"])
@@ -358,49 +351,6 @@ def thumb(storage_key: str):
     except Exception:
         logger.exception("작은 그림 오류")
         return jsonify({"success": False, "message": "파일을 처리하는 중 오류가 발생했습니다."}), 500
-
-
-@files_bp.route("/presigned-urls/<path:storage_key>", methods=["GET"])
-@login_required
-def presigned_urls(storage_key: str):
-    """R2/S3 직접 링크용 presigned URL 반환. 미리보기/다운로드 시 앱 경유 없이 최단 경로."""
-    try:
-        if ".." in storage_key or storage_key.startswith("/"):
-            return _no_store_json({"success": False, "message": "비정상적인 경로입니다."}, 400)
-
-        denied = _deny_file_access(storage_key)
-        if denied:
-            status, message = denied
-            return _no_store_json({"success": False, "message": message}, status)
-
-        storage = get_storage()
-        if storage.storage_type in ["r2", "s3"]:
-            url = storage.get_download_url(storage_key, expires_in=3600)
-            if not url:
-                return _no_store_json({"success": False, "message": "파일을 찾을 수 없습니다."}, 404)
-            # 서명 URL 발급 = 앱 밖에서 열람 가능한 권한을 넘기는 것 — dedupe 없이 매 건 기록.
-            _record_file_access(ACTION_FILE_PRESIGNED, storage_key)
-            return _no_store_json({"success": True, "view_url": url, "download_url": url})
-
-        # 로컬 모드는 서명 URL 을 발급하지 않고 앱 경유 URL 만 돌려준다(접근 아님 — 미계측).
-        return _no_store_json(
-            {
-                "success": True,
-                "view_url": build_file_view_url(storage_key),
-                "download_url": build_file_download_url(storage_key),
-            }
-        )
-    except Exception:
-        logger.exception("presigned-urls 오류")
-        return (
-            _no_store_json(
-                {
-                    "success": False,
-                    "message": "파일을 처리하는 중 오류가 발생했습니다.",
-                },
-                500,
-            )
-        )
 
 
 @files_bp.route("/download/<path:storage_key>", methods=["GET"])

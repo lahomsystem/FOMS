@@ -123,7 +123,6 @@ class BodyCap(NamedTuple):
 # Ordered manifest; first pattern that matches wins.
 _MANIFEST: tuple[BodyCap, ...] = (
     BodyCap(r"^/api/foms/rum$", _TELEMETRY_CAP, 0, "telemetry"),
-    BodyCap(r"^/channel/wam/api/telemetry$", _TELEMETRY_CAP, 0, "telemetry"),
     BodyCap(r"^/login$", _LOGIN_CAP, 0, "login"),
     BodyCap(r"^/api/orders/\d+/attachments$", _LEGACY_CAP, _LEGACY_MAX_FILES, "legacy"),
     BodyCap(
@@ -169,7 +168,6 @@ _MANIFEST: tuple[BodyCap, ...] = (
 _EXCLUDED_PATTERNS: tuple[str, ...] = (
     r"^/api/upload/session",
     r"^/api/orders/\d+/attachments/complete$",
-    r"^/api/files/presigned-urls/",
 )
 
 _NORMAL_CAP_ENTRY = BodyCap(r".*", _NORMAL_CAP, 0, "normal")

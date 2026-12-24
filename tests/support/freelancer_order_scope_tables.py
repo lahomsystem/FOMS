@@ -20,8 +20,8 @@ NON_ORDER_INT_ARGS: dict[str, set[str]] = {
     "attachments.api_order_attachments_delete": {"attachment_id"},
     "attachments.api_order_attachments_patch": {"attachment_id"},
 }
-# 주문 번호를 핸들러가 key 에서 찾아 ``user_can_read_order`` 로 보는 것(파일 관문 4종 — 작은 그림 포함).
-HANDLER_CHECKED = {"files.view", "files.thumb", "files.presigned_urls", "files.download"}
+# 주문 번호를 핸들러가 key 에서 찾아 ``user_can_read_order`` 로 보는 것(파일 관문 3종 — 작은 그림 포함).
+HANDLER_CHECKED = {"files.view", "files.thumb", "files.download"}
 # AS 주문만 그리는 조각 — 실측 단계 시드는 핸들러 404(범위 404 와 같은 모양)라 내 주문은 문지기 통과로 본다(내 AS 주문
 # 200 은 tests/security/test_freelancer_screen_completion.py).
 STAGE_ONLY_HANDLERS = {"erp_as_page.erp_as_card_detail", "erp_as_page.erp_as_timeline"}
@@ -49,7 +49,7 @@ NO_ORDER_ID = {
     "erp_order_draft.api_upload_order_draft_attachment", "erp_order_draft_send.api_draft_alimtalk_preview",
     "erp_order_draft_send.api_draft_alimtalk_send", "erp_order_draft_send.api_draft_channel_push_preview",
     "erp_order_draft_send.api_draft_channel_push_send", "address.search",
-    "erp_orders_structured.api_parse_order_text", "events.api_change_reason_codes",
+    "events.api_change_reason_codes",
     "notifications.api_urgent_targets",
     # 통합 검색 JSON(긴급 호출 주문 고르기) — 검색어만 받는다. 결과는 서비스가 연결 표의 내 주문으로 좁힌다.
     "foms_search.api_foms_search", "foms_search.api_foms_search_fragment",
@@ -75,7 +75,7 @@ _SHARE_ROW_ARGS = {
 NON_ORDER_INT_ARGS.update(_SHARE_ROW_ARGS)
 HANDLER_CHECKED |= set(_SHARE_ROW_ARGS)
 HANDLER_CHECKED |= {f"wdcalculator.api_wdcalculator_{n}" for n in ("save_estimate", "match_order", "unmatch_order")}
-NO_ORDER_ID |= {f"wdcalculator.api_wdcalculator_{n}" for n in ("calculate", "search_estimates", "estimate", "search_orders")}
+NO_ORDER_ID |= {f"wdcalculator.api_wdcalculator_{n}" for n in ("search_estimates", "estimate", "search_orders")}
 
 # 네이버 수집 이력(11-11 사용자 결정 — freelancer_screens/naver_history.py) — 받는 번호는 수집 링크(link_id)이고 주문 번호가
 # 아니다. 회사 영업과 같게 남의 집도 '내 담당만'을 끄거나 원본 보기로 본다(다른 아이디 추가 결제 찾기). 시험:

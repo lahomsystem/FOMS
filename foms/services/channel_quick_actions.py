@@ -1,23 +1,19 @@
 """
 ChannelTalk quick actions service (Phase D).
-- 읽기 전용 Quick Action: 명령어 처리 및 WAM 데이터 조회
-- 주문 요약, 일정 요약, 담당 요약, 첨부파일 목록 조회 지원
+- 읽기 전용 Quick Action: 명령어 처리
+- 주문 요약, 일정 요약, 담당 요약 조회 지원
 """
 
 from __future__ import annotations
 
-from copy import deepcopy
 import logging
 from typing import Any
 
 from foms.persistence.main.db import get_db
-from foms.persistence.main.models import Order, OrderAttachment
+from foms.persistence.main.models import Order
 from foms.services.channel_identity import get_user_by_manager_id
-from foms.services.erp_display import _ensure_dict, _erp_get_stage, apply_erp_display_fields
-from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.orders.manager_names import order_manager_label
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.storage import get_storage
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +33,6 @@ __all__ = [
     "STATUS_MAP",
     "parse_foms_command",
     "process_foms_command",
-    "get_order_summary_for_wam",
-    "get_order_attachments_for_wam",
 ]
 
 
@@ -176,57 +170,3 @@ def process_foms_command(text: str, manager_id: str | None = None) -> dict[str, 
         return _no_data_result()
 
     return _text_result(_COMMAND_FORMATTERS[cmd_type](order))
-
-
-def get_order_summary_for_wam(order_id: int) -> dict[str, Any] | None:
-    """Return a read-only summary payload for the WAM view."""
-    db = get_db()
-    order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
-    if not order:
-        return None
-
-    sd = _ensure_dict(order.structured_data)
-    display_order = order
-    if is_erp_order_record(order) and sd:
-        display_order = deepcopy(order)
-        apply_erp_display_fields(display_order)
-
-    if is_erp_order_record(order):
-        status_kr = _erp_get_stage(order, sd)
-    else:
-        status_kr = STATUS_MAP.get(display_order.status, display_order.status)
-
-    return {
-        "order_id": display_order.id,
-        "customer_name": display_order.customer_name,
-        "phone": display_order.phone,
-        "address": display_order.address,
-        "status_kr": status_kr,
-        "product": display_order.product,
-        "measurement_date": display_order.measurement_date or "-",
-        "construction_date": display_order.scheduled_date or "-",
-        "manager_name": order_manager_label(display_order.structured_data, display_order.manager_name) or "-",
-    }
-
-
-def get_order_attachments_for_wam(order_id: int) -> list[dict[str, Any]]:
-    """Return attachment metadata with presigned URLs for the WAM view."""
-    db = get_db()
-    attachments = db.query(OrderAttachment).filter(OrderAttachment.order_id == order_id).order_by(OrderAttachment.id.desc()).all()  # perf-ok: single-order attachments
-
-    storage = get_storage()
-    files: list[dict[str, Any]] = []
-    for att in attachments:
-        if att.storage_key:
-            url = storage.get_download_url(att.storage_key, expires_in=3600)
-            if url:
-                files.append(
-                    {
-                        "id": att.id,
-                        "name": att.filename,
-                        "type": att.file_type,
-                        "url": url,
-                        "category": att.category,
-                    }
-                )
-    return files

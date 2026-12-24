@@ -1,5 +1,1 @@
-"""Canonical CS service surface."""
-
-from foms.services import as_content_safety
-
-__all__ = ["as_content_safety"]
+"""완료 화면과 AS 를 다루는 서비스. 쓸 모듈을 바로 import 한다."""

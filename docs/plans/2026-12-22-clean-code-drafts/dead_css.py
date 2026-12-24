@@ -3,7 +3,7 @@
     python -X utf8 dead_css.py [--all] [--fix] [CSS 파일이나 폴더 ...]
 
 템플릿 · JS · TypeScript · 파이썬에서 이름을 모아, CSS 선택자가 요구하는 이름이 하나라도 없으면 '죽음'이라고 한다.
-이름을 이어 붙여 만드는 것(`'is-' + kind`, `{{ ns }}__bell` 처럼)일 수 있으면 죽었다고 하지 않는다.
+이름을 이어 붙여 만드는 것(`'is-' + kind`, `{{ ns }}__bell` 처럼)일 수 있으면 죽었다고 하지 않는다. 다만 이어 붙일 뒷부분도 코드 어딘가에 나와야 한다.
 묶인 선택자는 죽은 것만 빼고, 남는 선택자가 없으면 규칙을 지운다. 한 설명 아래 규칙이 모두 지워지면 그 설명도 지운다.
 빈 `@media` 와 아무도 부르지 않는 `@keyframes` 도 지운다. 규칙을 지워서 새로 남는 `@keyframes` 가 있으므로 0 이 나올 때까지 돌린다.
 """
@@ -22,6 +22,8 @@ VENDOR = ("flatpickr", "fc-", "select2", "swiper", "leaflet", "ql-", "toast", "m
 #: 짧은 앞머리(`s-` · `pp-` …)가 변수와 이어지는 자리를 사람이 열어 보고, 이 이름은 거기서 나오지 않는다고 확인한 것(2026-12-23).
 #: `s-` 는 날짜 숫자만, `pp-` · `wb-` · `wd-` · `as-` 는 요소 id 와 저장 번호에만 붙는다.
 CHECKED = ("s-ip-", "s-ch-ops-", "s-pane-", "s-spacer", "pp-", "wb-", "wd-mtotal", "as-content-input", "f-btn-group")
+#: 저장 번호나 뒤에 다른 클래스를 붙일 때만 이어지는 앞머리(2026-12-23 확인). 클래스 이름을 만들지 않는다.
+KEYS = ("pp-as-", "foms-urgent-", "foms-urgent-pick")
 #: 회사 지식 화면의 디자인 시스템 원본. 그 구역을 새로 쓸 때 함께 정리한다.
 KEEP = "contexts/brain/ds/"
 
@@ -40,12 +42,13 @@ class Names:
         after = r"(?=\{\{|\$\{|\{[a-zA-Z_(]|%s|%\(|['\"`]\s*(?:\+|~|%(?!\})|\.concat|\.format))"
         self.names = set(re.findall(r"[A-Za-z0-9_-]+", text))
         heads = set(re.findall(rf"(?<![A-Za-z0-9_-])([A-Za-z][A-Za-z0-9_-]*){after}", text)) | set(re.findall(r"([A-Za-z][A-Za-z0-9_-]*[-_])(?=['\"`]|\{%)", text))
-        self.heads = tuple(h for h in heads if h[-1] in "-_" or len(h) >= 4)
+        self.heads = tuple(h for h in heads if h not in KEYS and (h[-1] in "-_" or len(h) >= 4))
         self.tails = tuple(set(re.findall(r"(?:\}|(?:\+|~)\s*['\"`])((?:__|--)[A-Za-z0-9_-]+)", text)))
 
     def joined(self, name: str) -> bool:
-        heads = tuple(h for h in self.heads if len(h) >= 4) if name.startswith(CHECKED) else self.heads
-        return name.startswith(heads) or name.endswith(self.tails)
+        heads = [h for h in self.heads if name.startswith(h) and (len(h) >= 4 or not name.startswith(CHECKED))]
+        rests = [name[len(h):] for h in heads] + [name[: -len(t)] for t in self.tails if name.endswith(t)]
+        return any(r.isdigit() or r in self.names or r.replace("-", "_") in self.names or self.joined(r) for r in rests if r)
 
     def alive(self, name: str) -> bool:
         return name in self.names or name.startswith(VENDOR) or self.joined(name)

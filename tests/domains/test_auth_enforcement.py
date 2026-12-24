@@ -195,10 +195,10 @@ def test_viewer_denied_wdc_estimate_but_allowed_master(client, app, policy_on):
     assert _denied(client.post("/api/wdcalculator/save-estimate", json={}))
 
 
-def test_viewer_calculate_allowed_pure_calc(client, app, policy_on):
-    """VIEWER 도 WDC calculate 는 통과(pure calc, DB 무변경 — §2.1 line 154)."""
+def test_viewer_wdc_calculate_policy_allowed(client, app, policy_on):
+    """VIEWER 도 WDC_CALCULATE 라우트는 통과한다(§2.1 line 154). 빈 본문이라 아무것도 바뀌지 않는다."""
     _login(client, _make_user("viewer-calc", role="VIEWER"))
-    resp = client.post("/api/wdcalculator/calculate", json={})
+    resp = client.post("/api/wdcalculator/additional-options/categories", json={})
     assert _gate_passed(resp)
 
 

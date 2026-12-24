@@ -149,36 +149,6 @@
     }
 
     /**
-     * @param {HTMLTableElement} tableEl
-     * @param {string} colKey
-     */
-    function removeExportColumn(tableEl, colKey) {
-        const headerRow = tableEl.querySelector('thead tr:last-child');
-        if (!headerRow) return;
-
-        const targetHeader = headerRow.querySelector('th[data-col-key="' + colKey + '"]');
-        if (!targetHeader) return;
-
-        const headerCells = Array.from(headerRow.children);
-        const columnIndex = headerCells.indexOf(targetHeader);
-        if (columnIndex < 0) return;
-
-        const targetCol = tableEl.querySelector('colgroup col[data-col-key="' + colKey + '"]');
-        if (targetCol) {
-            targetCol.remove();
-        }
-
-        targetHeader.remove();
-
-        tableEl.querySelectorAll('tbody tr').forEach(function (row) {
-            const cells = row.querySelectorAll('td');
-            if (cells[columnIndex]) {
-                cells[columnIndex].remove();
-            }
-        });
-    }
-
-    /**
      * @returns {Record<string, number>}
      */
     function buildExportColumnWidths() {

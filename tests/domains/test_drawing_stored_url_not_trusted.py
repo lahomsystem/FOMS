@@ -147,27 +147,21 @@ def test_confirmed_files_and_tablet_rows_rebuild_urls_from_key(app):
 
 def test_erp_gateway_js_builds_urls_from_key_only():
     js = _read("static/js/orders/dashboard/erp-dashboard-gateway.js")
-    body = js[js.index("function gatewayViewUrl"):js.index("function isGatewayImageFile")]
+    body = js[js.index("function gatewayViewUrl"):js.index("function openDrawingGatewayImageViewer")]
     assert "view_url" not in body and "download_url" not in body
-    assert "REVISION_CANCELLED: '수정요청 취소'" in js
     entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert "erp-dashboard-gateway.js?v=20261219a" in entry
+    assert "erp-dashboard-gateway.js?v=20261224a" in entry
 
 
 def test_cancel_guidance_no_longer_claims_files_are_deleted():
-    """취소 안내 3곳이 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 핀 연쇄."""
-    detail_dom = _read("static/js/orders/dashboard/erp-dashboard-detail-dom.js")
-    drawing_js = _read("static/js/orders/dashboard/erp-dashboard-drawing.js")
+    """취소 안내가 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 핀 연쇄."""
     body = _read("templates/drawing/partials/workbench_detail_body.html")
-    for text in (detail_dom, drawing_js, body):
-        assert not re.search(r"참고 파일이 (함께 )?삭제", text)
-    assert "취소해도 요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in detail_dom
-    assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in drawing_js
+    assert not re.search(r"참고 파일이 (함께 )?삭제", body)
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in body
     entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in entry
-    assert "erp-dashboard-drawing.js?v=20261216d" in entry
-    assert "erp-dashboard-entry.js') }}?v=20261219a" in _read("templates/partials/shared/layout_scripts.html")
+    assert "erp-dashboard-detail-dom.js?v=20261224a" in entry
+    assert "erp-dashboard-drawing.js?v=20261224a" in entry
+    assert "erp-dashboard-entry.js') }}?v=20261224a" in _read("templates/partials/shared/layout_scripts.html")
     grid = _read("templates/orders/partials/dashboard_grid.html")
     assert "REVISION_CANCELLED" in grid and "수정요청 취소" in grid
 
@@ -189,4 +183,4 @@ def test_detail_summary_latest_event_labels_cover_cancel_and_confirm():
         ("ERP_ORDER_CHANGED", "주문 변경"),
     ):
         assert f"{action}: '{label}'" in block, action
-    assert "erp-dashboard-detail-dom.js?v=20261216d" in _read("static/js/orders/erp-dashboard-entry.js")
+    assert "erp-dashboard-detail-dom.js?v=20261224a" in _read("static/js/orders/erp-dashboard-entry.js")

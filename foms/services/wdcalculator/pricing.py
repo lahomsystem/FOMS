@@ -8,8 +8,6 @@
   추가금) + 추가 옵션 줄(이름 · 단가 · 수량). 높이는 화면 계산에 없다(값에 안 들어간다 — 제작 조건 검사에만 쓴다).
 - :func:`aggregate_totals` = ``wdcComputeAggregateTotals``(견적 여러 개 합 · 쿠폰 · 운임). CS 견적은 쿠폰 0 · 운임 빼고 쓴다.
 - :func:`option_rows` — 옵션 id(``카테고리id:옵션id``)를 서버 옵션 목록에서 찾아 화면의 옵션 줄 꼴(``카테고리 > 옵션``)로.
-- :func:`calculate_estimate` · :func:`apply_coupon` — 옛 ``/api/wdcalculator/calculate`` 함수를 값 그대로 옮긴 것(가로만 ·
-  옵션 수량 무시). 계산기 길의 값은 바꾸지 않는다(설계서 17.4 경계) — 화면과 같은 값은 :func:`compute_estimate` 다.
 
 JS 와 같게 하려고 숫자는 JS ``Number()`` 규칙으로 읽고(:func:`js_number`), 계산은 같은 순서의 배정밀도 실수다. 원 단위는
 JS ``Math.round`` (:func:`won`)다. 네트워크 · DB 가 없다 — 계산기 설정 읽기는 :mod:`.catalog`.
@@ -24,7 +22,7 @@ from typing import Any, Iterable, Mapping, Optional, Sequence
 
 __all__ = [
     "BRAND_HAUD", "BRAND_LAHOM", "PRICING_TYPES", "EstimateInputError", "EstimateMath", "WidthInputError",
-    "aggregate_totals", "apply_coupon", "calculate_estimate", "compute_estimate", "find_product", "js_number",
+    "aggregate_totals", "compute_estimate", "find_product", "js_number",
     "option_rows", "product_brand", "won",
 ]
 
@@ -352,34 +350,3 @@ def option_rows(refs: Iterable[tuple[str, Any]], categories: Sequence[Any]) -> l
             raise KeyError("모르는 옵션 id")
         rows.append({**index[ref], "quantity": quantity})
     return rows
-
-
-# ── 옛 서버 계산(계산기 API 값 그대로) ──────────────────────────────────
-def calculate_estimate(product, width_mm, additional_options=None):
-    """옛 견적 계산(``/api/wdcalculator/calculate``) — 가로만 · 옵션 단가 합(수량 무시). 값은 옮기기 전과 같다."""
-    if not product:
-        return 0
-    base_price = 0
-    if product['pricing_type'] == '1m':
-        meters = width_mm / 1000
-        base_price = meters * product.get('price_1m', 0)
-    elif product['pricing_type'] == '30cm':
-        units_30cm = width_mm // 300
-        remainder_mm = width_mm % 300
-        units_1cm = -(-remainder_mm // 10)  # 남는 mm 는 1cm 로 올린다(화면과 같게)
-        base_price = (units_30cm * product.get('price_30cm', 0)) + (units_1cm * product.get('price_1cm', 0))
-    additional_price = 0
-    if additional_options:
-        for option in additional_options:
-            if isinstance(option, dict) and 'price' in option:
-                additional_price += float(option.get('price', 0))
-    return base_price + additional_price
-
-
-def apply_coupon(total_price, coupon_type, coupon_value):
-    """쿠폰가 적용(옛 API 그대로 — CS 견적은 쿠폰을 쓰지 않는다)."""
-    if coupon_type == 'percentage':
-        return total_price - (total_price * (float(coupon_value) / 100))
-    elif coupon_type == 'fixed':
-        return max(0, total_price - float(coupon_value))
-    return total_price

@@ -2,8 +2,8 @@
   "version": 1,
   "policy_ssot": "foms/services/orders/order_mutation_policy.py",
   "description": "AUTH-01 URL-map inventory: 모든 cookie-auth state-changing route 의 policy_id. mode=guard 는 order_mutation_policy.evaluate_policy 로 §2.1 정책 enforce(before_request enforce_order_mutation_policy). mode=exempt 는 서명 검증 webhook/Function·anonymous RUM 처럼 쿠키 세션 미사용 자기 정책으로 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 미분류=static gate fail(tests/domains/test_auth_enforcement.py).",
-  "exempt_count": 5,
-  "guard_count": 396,
+  "exempt_count": 4,
+  "guard_count": 381,
   "routes": {
     "admin.discard_sent_unregistered_draft": {
       "mode": "guard",
@@ -185,31 +185,6 @@
       "policy_id": "ADMIN_OPS",
       "rule": "/admin/update_menu"
     },
-    "attachments.api_cancel_upload_draft": {
-      "mode": "guard",
-      "policy_id": "STAFF_MUTATION",
-      "rule": "/api/upload-drafts/<int:draft_id>/cancel"
-    },
-    "attachments.api_complete_upload_ticket": {
-      "mode": "guard",
-      "policy_id": "STAFF_MUTATION",
-      "rule": "/api/upload-tickets/<int:ticket_id>/complete"
-    },
-    "attachments.api_create_upload_draft": {
-      "mode": "guard",
-      "policy_id": "STAFF_MUTATION",
-      "rule": "/api/orders/<int:order_id>/upload-drafts"
-    },
-    "attachments.api_finalize_upload_draft": {
-      "mode": "guard",
-      "policy_id": "STAFF_MUTATION",
-      "rule": "/api/upload-drafts/<int:draft_id>/finalize"
-    },
-    "attachments.api_issue_upload_ticket": {
-      "mode": "guard",
-      "policy_id": "STAFF_MUTATION",
-      "rule": "/api/orders/<int:order_id>/upload-tickets"
-    },
     "attachments.api_order_attachments_complete": {
       "mode": "guard",
       "policy_id": "STAFF_MUTATION",
@@ -330,11 +305,6 @@
       "policy_id": "STAFF_MUTATION",
       "rule": "/api/channel/push-manual"
     },
-    "channel_wam_api.wam_telemetry": {
-      "mode": "exempt",
-      "reason": "WAM provider session token 인증(쿠키 세션 미사용); WAM 블루프린트 retired.",
-      "rule": "/channel/wam/api/telemetry"
-    },
     "channel_webhooks.handle_webhook": {
       "mode": "exempt",
       "reason": "ChannelTalk provider webhook - HMAC x-signature 검증이 인증(쿠키 세션 미사용).",
@@ -415,11 +385,6 @@
       "policy_id": "ERP_EDIT",
       "rule": "/api/orders/<int:order_id>/as/cancel"
     },
-    "erp_orders_as.api_as_classification": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/as/classification"
-    },
     "erp_orders_as.api_as_close_no_visit": {
       "mode": "guard",
       "policy_id": "ERP_EDIT",
@@ -499,11 +464,6 @@
       "mode": "guard",
       "policy_id": "ERP_EDIT",
       "rule": "/api/orders/<int:order_id>/as/start"
-    },
-    "erp_orders_as.api_as_unschedule": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/as/unschedule"
     },
     "erp_orders_as.api_as_upload_anchor": {
       "mode": "guard",
@@ -664,11 +624,6 @@
       "mode": "guard",
       "policy_id": "DRAWING_ASSIGNED",
       "rule": "/api/orders/<int:order_id>/drawing-wizard/transfer-pending"
-    },
-    "erp_orders_drawing_wizard.api_post_drawing_wizard_version_snapshot": {
-      "mode": "guard",
-      "policy_id": "DRAWING_ASSIGNED",
-      "rule": "/api/orders/<int:order_id>/drawing-wizard/version-snapshot"
     },
     "erp_orders_drawing_wizard.api_put_drawing_wizard": {
       "mode": "guard",
@@ -875,11 +830,6 @@
       "policy_id": "STAFF_MUTATION",
       "rule": "/api/orders/erp/draft/autosave"
     },
-    "erp_orders_structured.api_parse_order_text": {
-      "mode": "guard",
-      "policy_id": "STAFF_MUTATION",
-      "rule": "/api/orders/parse-text"
-    },
     "erp_orders_structured.api_patch_order_structured_fields": {
       "mode": "guard",
       "policy_id": "ERP_EDIT",
@@ -1019,11 +969,6 @@
       "mode": "guard",
       "policy_id": "ARCHIVE_OWN_NOTIFICATION",
       "rule": "/erp/api/notifications/archive-all"
-    },
-    "notifications.api_notifications_delete_all": {
-      "mode": "guard",
-      "policy_id": "MASTER_MUTATION",
-      "rule": "/erp/api/notifications/delete-all"
     },
     "notifications.api_notifications_mark_all_read": {
       "mode": "guard",
@@ -1455,35 +1400,10 @@
       "policy_id": "STAFF_MUTATION",
       "rule": "/api/storage_dashboard/order/<int:order_id>/field"
     },
-    "tasks.api_order_tasks_create": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/tasks"
-    },
-    "tasks.api_order_tasks_delete": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/tasks/<int:task_id>"
-    },
-    "tasks.api_order_tasks_update": {
-      "mode": "guard",
-      "policy_id": "ERP_EDIT",
-      "rule": "/api/orders/<int:order_id>/tasks/<int:task_id>"
-    },
     "team_menus.team_menus_save": {
       "mode": "guard",
       "policy_id": "ACCOUNT_ADMIN",
       "rule": "/admin/team-menus/save"
-    },
-    "wdcalculator.api_orders_wdc_estimate_sync": {
-      "mode": "guard",
-      "policy_id": "WDC_ESTIMATE",
-      "rule": "/api/orders/<int:order_id>/wdc-estimate-sync"
-    },
-    "wdcalculator.api_wdcalculator_calculate": {
-      "mode": "guard",
-      "policy_id": "WDC_CALCULATE",
-      "rule": "/api/wdcalculator/calculate"
     },
     "wdcalculator.api_wdcalculator_delete_category": {
       "mode": "guard",

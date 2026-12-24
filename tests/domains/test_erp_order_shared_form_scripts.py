@@ -1482,7 +1482,7 @@ def test_mobile_attachment_preview_uses_viewport_sized_modal() -> None:
     assert ".erp-order-mobile-form .erp-attachment-preview-actions .btn" not in css_text
     assert "max-width: min(92vw, 36rem)" not in css_text
     assert "../components/foms-form-field.css?v=20261223a" in mobile_bundle
-    assert "foms-mobile-surfaces.css') }}?v=20261223a" in layout_head
+    assert "foms-mobile-surfaces.css') }}?v=20261224a" in layout_head
 
 
 def test_mobile_erp_autosize_textarea_overrides_80px_floor() -> None:
@@ -1549,8 +1549,6 @@ def test_attachment_preview_image_zoom_supports_in_modal_gestures() -> None:
     assert "erp-attachment-preview-img--dragging" in css_text
 
     assert "function erpBindAttachmentPreviewImageZoom(bodyEl, attachmentId)" in erp_js
-    assert "function erpApplyAttachmentPreviewZoom(img)" in erp_js
-    assert "function erpResetAttachmentPreviewZoom(img)" in erp_js
     assert "fomsBindAttachmentPreviewImageZoom" in erp_js
     assert "fomsOpenLightboxUrl" not in erp_js
     assert "function erpReleaseAttachmentPreviewModalFocus(modalEl)" in erp_js

@@ -470,7 +470,6 @@ var WdCalculatorBaseComponentsUI = window.WdCalculatorBaseComponentsUI || {};
                 : component.widthMm != null && component.widthMm !== ""
                   ? component.widthMm
                   : "";
-        var productId = component.productId != null ? component.productId : "";
         var price30 = (component.manualPricing && component.manualPricing.price_30cm) != null
             ? component.manualPricing.price_30cm
             : "";

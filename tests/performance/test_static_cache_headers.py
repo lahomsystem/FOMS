@@ -196,7 +196,7 @@ def test_foms_tokens_fetched_once_per_page(app, client) -> None:
     `erp-pro/01-intro-tokens.css` 의 무버전 `@import url("../foms-tokens.css")` 가 URL 이 달라
     같은 파일을 두 번 받았고, 두 번째는 HTML → erp-pro → 01-intro-tokens → foms-tokens 직렬
     사슬의 넷째 단이었다(스테이징 407→528→662→793ms). 실제 렌더 결과로 잰다:
-    erp-pro 를 싣는 두 레이아웃(공용 layout_head 화면, 채널톡 WAM 레이아웃) 모두에서
+    erp-pro 를 싣는 두 레이아웃(공용 layout_head 화면, 채널톡 오류 화면) 모두에서
     ① 어떤 로컬 CSS 파일도 서로 다른 URL 로 두 번 받지 않고 ② 토큰은 정확히 한 번
     ③ erp-pro.css 보다 먼저 받는다.
     """
@@ -204,7 +204,7 @@ def test_foms_tokens_fetched_once_per_page(app, client) -> None:
     assert resp.status_code == 200, f"/login 렌더 실패: {resp.status_code}"
     pages = {"layout_head(/login)": resp.get_data(as_text=True)}
     with app.test_request_context("/channel/wam/"):
-        pages["channel/wam/layout.html"] = render_template("channel/wam/layout.html")
+        pages["channel/wam_error.html"] = render_template("channel/wam_error.html", message="x")
 
     for name, html in pages.items():
         fetched = _stylesheet_fetches(html)

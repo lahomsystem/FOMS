@@ -266,8 +266,8 @@ _REVISION_API = [
 def test_order_dashboard_revision_request_photo(browser, photos, direct) -> None:
     lines = (TPL / "orders/partials/dashboard_modals.html").read_text(encoding="utf-8").splitlines()
     start = next(i for i, ln in enumerate(lines) if 'id="erpDrawingRevisionModal"' in ln)
-    end = next(i for i in range(start, len(lines)) if "Drawing Transfer Modal" in lines[i])
-    modal = "\n".join(lines[start:end])
+    modal = "\n".join(lines[start:])  # 수정 요청 창이 파일의 마지막 창이다
+    assert modal.count('class="modal fade"') == 1
     assert "{{" not in modal and "submitDrawingRevision()" in modal
     body = (f'<div id="erp-dashboard-config" data-use-direct-upload="{"true" if direct else "false"}"></div>'
             '<button type="button" id="open" onclick="openRevisionRequestModal(5)">수정 요청</button>' + modal)

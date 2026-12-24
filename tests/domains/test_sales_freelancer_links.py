@@ -252,18 +252,6 @@ def test_staff_draft_has_no_creator(app):
     assert _assigned(oid) == []
 
 
-def test_offline_merge_path(app):
-    from foms.services.orders.offline_recovery import _apply_entry
-
-    f = _freelancer()
-    oid = _order(_sd(""))
-    order = db_session.get(Order, oid)
-    _apply_entry(db_session, order, "structured_data_merge", {"parties": _sd(MATCH)["parties"]})
-    db_session.commit()
-    assert _links(oid) == {(f.id, REL_MANAGER_PRIMARY)}
-    assert _assigned(oid) == []
-
-
 def test_flat_audit_shim_is_untouched(app):
     from foms.services.orders.erp_flat_audit import audit_orders, classify_order
 
