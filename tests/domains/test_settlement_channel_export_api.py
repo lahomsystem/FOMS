@@ -32,11 +32,6 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.settlement_channel_export import (
-    CSV_COLUMNS,
-    EXPORT_KINDS,
-    export_filename,
-)
 from models import SecurityLog
 
 # 권한 매트릭스·시드 SSOT 재사용(복제 금지).
@@ -48,6 +43,7 @@ from tests.domains.test_settlement_channel_api import (
     _daily,
     _seed_basic,
 )
+from tests.support.settlement_paths import CSV_COLUMNS, EXPORT_KINDS, export_filename
 
 EXPORT_URL = "/api/settlement/channel/export.csv"
 

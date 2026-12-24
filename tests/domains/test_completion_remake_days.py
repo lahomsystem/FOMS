@@ -11,14 +11,13 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.cs import completion_work_days as wd
-from foms.services.cs.completion_remake_days import remake_days
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.orders import remake_state as rs
 from models import Order, OrderConstructionAttempt
 from tests.domains.test_completion_work_day_rows import (  # noqa: F401 - visit_history 는 시험 준비물
     UID_A, UID_B, _admin, _att, _scope, visit_history,
 )
+from tests.support.completion_paths import load_work_days, remake_days
 
 NAMES = ("가짜 붙박이장", "가짜 신발장", "가짜 화장대")
 
@@ -58,7 +57,7 @@ def _register(client, name: str, order: Order, refs: list[str], **extra) -> None
 
 def _rows(order_id: int, period: str = "recent") -> list[dict]:
     db_session.expire_all()
-    return [r for r in wd.load_work_days(db_session, _scope(db_session), today=get_today_kst(), period=period)
+    return [r for r in load_work_days(db_session, _scope(db_session), today=get_today_kst(), period=period)
             if r["order_id"] == order_id]
 
 

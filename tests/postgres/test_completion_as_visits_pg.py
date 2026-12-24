@@ -9,8 +9,8 @@ from __future__ import annotations
 import datetime
 from types import SimpleNamespace
 
-from foms.services.cs import completion_as_visits as av
 from tests.domains.test_completion_as_visits import _verdict, seed_out_of_scope_as_orders, seed_prefilter_samples
+from tests.support.completion_paths import _att_view_url, load_as_visits
 from tests.support.whole_document_sql import (
     assert_thin_read,
     capture_reads,
@@ -41,10 +41,10 @@ def test_verdict_prefilter_gives_same_lines_in_same_order(pg_session):
     cases = [dict(period=""), dict(period="recent"), dict(period="older"), dict(period="", query_text="PGPF-rounds"),
              dict(period="", focus_order_id=ids["rounds"]), dict(period="", focus_order_id=ids["not_list"])]
     for kwargs in cases:
-        new = av.load_as_visits(pg_session, ADMIN, today=TODAY, prefilter=True, **kwargs)
-        old = av.load_as_visits(pg_session, ADMIN, today=TODAY, prefilter=False, **kwargs)
+        new = load_as_visits(pg_session, ADMIN, today=TODAY, prefilter=True, **kwargs)
+        old = load_as_visits(pg_session, ADMIN, today=TODAY, prefilter=False, **kwargs)
         assert _ids(new) == _ids(old), kwargs
-    mine = [r for r in av.load_as_visits(pg_session, ADMIN, today=TODAY, period="") if r["order_id"] in ids.values()]
+    mine = [r for r in load_as_visits(pg_session, ADMIN, today=TODAY, period="") if r["order_id"] in ids.values()]
     assert {r["order_id"] for r in mine} == {ids["none"], ids["recent"], ids["older"], ids["rounds"]}
 
 
@@ -76,10 +76,10 @@ def test_verdict_prefilter_adds_condition_without_extra_queries(pg_session):
     ids = seed_prefilter_samples(pg_session, "PGQ")
     pg_session.flush()
     only_mine = lambda q: q.filter(Order.id.in_(ids.values()))  # noqa: E731
-    on, _ = _capture(pg_session, lambda: av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent",
-                                                           scope_filter=only_mine))
-    off, _ = _capture(pg_session, lambda: av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent",
-                                                            scope_filter=only_mine, prefilter=False))
+    on, _ = _capture(pg_session, lambda: load_as_visits(pg_session, ADMIN, today=TODAY, period="recent",
+                                                        scope_filter=only_mine))
+    off, _ = _capture(pg_session, lambda: load_as_visits(pg_session, ADMIN, today=TODAY, period="recent",
+                                                         scope_filter=only_mine, prefilter=False))
     # 1번: as_log 가지만 받는 첫 읽기 · 2번: 기간에 줄이 생기는 주문만 줄째 읽기.
     # 3번: 판정 없이 [AS 처리 완료]로 끝낸 방문(none)의 사진 — 줄마다가 아니라 묶음으로 한 번만 읽는다.
     assert len(on) == 3, on
@@ -113,7 +113,7 @@ def test_first_read_is_only_the_verdict_as_log_for_every_caller(pg_session):
     for user in (ADMIN, STAFF):
         for kwargs in cases:
             _, reads = capture_reads(pg_session.get_bind(),
-                                     lambda: av.load_as_visits(pg_session, user, today=TODAY, **kwargs))
+                                     lambda: load_as_visits(pg_session, user, today=TODAY, **kwargs))
             first = reads[0]
             assert_thin_read(first, columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
             focus = kwargs.get("focus_order_id")
@@ -150,10 +150,10 @@ def test_verdict_prefilter_drops_orders_without_verdict_record(pg_session):
         (dict(period="", focus_order_id=ids["not_list"]), 0, 1),
     ]
     for kwargs, want_on, want_off in cases:
-        _, on = _capture(pg_session, lambda: av.load_as_visits(pg_session, ADMIN, today=TODAY,
-                                                               scope_filter=only_mine, **kwargs))
-        _, off = _capture(pg_session, lambda: av.load_as_visits(pg_session, ADMIN, today=TODAY,
-                                                                scope_filter=only_mine, prefilter=False, **kwargs))
+        _, on = _capture(pg_session, lambda: load_as_visits(pg_session, ADMIN, today=TODAY,
+                                                            scope_filter=only_mine, **kwargs))
+        _, off = _capture(pg_session, lambda: load_as_visits(pg_session, ADMIN, today=TODAY,
+                                                             scope_filter=only_mine, prefilter=False, **kwargs))
         assert on[0] == want_on, (kwargs, on[0])
         assert off[0] == want_off, (kwargs, off[0])
 
@@ -200,7 +200,6 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session, 
        그 뒤에는 완료 기록 줄이 보일 때의 사진 읽기 한 번만 허용한다.
     3. 돌려준 줄은 켬 · 끔 맞대기가 아니라 표본에서 따로 셈한 줄과 순서까지 같다.
     """
-    from foms.api.cs import dashboard as dash
     from models import Order
 
     # 영업 계정이면 프리랜서 설정을 따로 읽는다(요청 안에서는 한 번). 여기서 셀 읽기가 아니라 시험 밖 DB 를 부르므로 끈다.
@@ -231,8 +230,8 @@ def test_screen_arguments_read_thin_and_second_read_only_hit_orders(pg_session, 
                 needle = kwargs.get("query_text", "")
                 want_lines = [f"asv-{ids[k]}-{v}" for k, v in lines
                               if sees_lines and (not needle or needle.lower() in f"pgscr-{k} {ids[k]}")]
-                rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(
-                    pg_session, user, today=TODAY, scope_filter=scope, view_url=dash._att_view_url, **kwargs))
+                rows, reads = capture_reads(pg_session.get_bind(), lambda: load_as_visits(
+                    pg_session, user, today=TODAY, scope_filter=scope, view_url=_att_view_url, **kwargs))
                 assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
                 assert sorted(row[0] for row in reads[0].rows) == sorted(verdict_ids & in_scope), label
                 assert not outside & {row[0] for row in reads[0].rows}, label
@@ -273,7 +272,6 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
     기간마다 첫 읽기가 판정 · 완료 든 주문 전부(36건)를 받고, 두 번째 읽기는 기간에 줄이 생기는 주문 번호와 정확히 같아야 한다 —
     "판정 든 주문이 많으면 기간 무관 전부 줄째 읽기"로 바뀌면 최근 화면에서 깨진다.
     """
-    from foms.api.cs import dashboard as dash
 
     ids = seed_prefilter_samples(pg_session, "PGBIG")
     seed_out_of_scope_as_orders(pg_session, "PGBIG")
@@ -286,8 +284,8 @@ def test_second_read_stays_on_hit_orders_even_with_many_verdict_orders(pg_sessio
            "recent": {ids["none"], ids["recent"], ids["rounds"]},
            "older": {ids["older"], ids["rounds"]} | set(olds)}
     for period, hit_orders in hit.items():
-        rows, reads = capture_reads(pg_session.get_bind(), lambda: av.load_as_visits(
-            pg_session, boss, today=TODAY, period=period, view_url=dash._att_view_url))
+        rows, reads = capture_reads(pg_session.get_bind(), lambda: load_as_visits(
+            pg_session, boss, today=TODAY, period=period, view_url=_att_view_url))
         assert_thin_read(reads[0], columns=FIRST_READ_COLUMNS, binds=FIRST_READ_BINDS, names=FIRST_READ_NAMES)
         assert sorted(row[0] for row in reads[0].rows) == sorted(verdict_ids), period
         # 완료 기록 줄(none)이 있는 기간만 사진을 묶음으로 한 번 더 읽는다(주문이 많아도 한 번).
@@ -307,6 +305,6 @@ def test_office_completed_cycle_passes_the_db_filter(pg_session):
     never = add_cycle_order(pg_session, "PG차수열림", only_open=True)
     pg_session.flush()
     for prefilter in (True, False):
-        rows = av.load_as_visits(pg_session, ADMIN, today=TODAY, period="recent", prefilter=prefilter)
+        rows = load_as_visits(pg_session, ADMIN, today=TODAY, period="recent", prefilter=prefilter)
         mine = [(r["order_id"], r["visit_date"], r["installer"]) for r in rows if r["order_id"] in (done.id, never.id)]
         assert mine == [(done.id, "2026-12-10", "가짜이기복")], prefilter
