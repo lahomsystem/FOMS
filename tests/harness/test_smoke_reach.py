@@ -299,8 +299,11 @@ RULE_FILES = {
 
 
 def test_the_rule_tests_are_listed_and_need_no_conftest(capsys):
-    """푸시 전 시험은 이 파일들을 `--noconftest` 로 돌린다. conftest 의 준비물을 받는 시험에 표지를 달면 여기서 걸린다."""
-    assert sel.main(["--rule-first"]) == 0
+    """푸시 전 시험은 이 파일들을 `--noconftest` 로 돌린다. conftest 의 준비물을 받는 시험에 표지를 달면 여기서 걸린다.
+
+    바뀐 파일은 직접 준다. 안 주면 지금 가지를 읽어서, 문서만 고친 푸시에서는 규칙 시험이 빠진 목록이 나온다.
+    """
+    assert sel.main(["--rule-first", "--paths", "app.py"]) == 0
     listed = capsys.readouterr().out.split()
     assert RULE_FILES <= set(listed)
     for rel in listed:
