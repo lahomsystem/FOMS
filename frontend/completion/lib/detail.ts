@@ -1,6 +1,6 @@
 /** PC 자세히 칸과 크게 보기 창 옆 칸이 함께 쓰는 조각. */
-import { dayWithWeekday } from './dates';
-import { html, type Html } from './html';
+import { dayWithWeekday } from '../../shell/dates';
+import { html, type Html } from '../../shell/html';
 import { itemsText } from './orders';
 import type { ViewerOrder } from './types';
 

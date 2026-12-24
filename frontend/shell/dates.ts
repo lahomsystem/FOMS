@@ -48,12 +48,3 @@ export function dayWithWeekday(iso: string): string {
   const day = parseDay(iso.slice(0, 10));
   return day ? `${iso.slice(5, 10)}(${weekdayOf(day)})` : iso;
 }
-
-/** iso 가 고른 날에 드는가. 'all' 은 이번 주(월~일), 빈 값은 언제든. */
-export function isInDay(iso: string | null | undefined, day: string, today: string): boolean {
-  if (!day) return true;
-  if (!iso) return false;
-  if (day !== 'all') return iso === day;
-  const monday = shiftIso(today, -((new Date(`${today}T00:00:00`).getDay() + 6) % 7));
-  return iso >= monday && iso <= shiftIso(monday, 6);
-}

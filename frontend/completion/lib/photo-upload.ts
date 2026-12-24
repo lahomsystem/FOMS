@@ -1,6 +1,6 @@
 /** 끝난 집에 사진을 더 올린다. 이미 올라온 사진은 그대로 두고 뒤에 붙인다. */
 import { announceChange } from './screen-life';
-import { toast } from './shared-scripts';
+import { toast } from '../../shell/shared-scripts';
 import { state } from './state';
 import type { ViewerOrder } from './types';
 
