@@ -10,6 +10,7 @@ from foms.areas.settlement.queries.orders import (
     DEFAULT_CHANNEL,
     channel_map,
     fetch_order_rows,
+    for_partner,
     live_order_filters,
 )
 from models import Order
@@ -36,9 +37,6 @@ def fetch_summary_orders(db: Session | scoped_session, partner_org: str = "") ->
 
 def fetch_stage_orders(db: Session | scoped_session, partner_org: str = "") -> list[Any]:
     """진행 단계가 적혀 있고 아직 끝나지 않은 주문의 단계와 문서를 읽는다."""
-    criteria = (
-        *live_order_filters(partner_org),
-        Order.erp_stage_code.isnot(None),
-        ~Order.erp_stage_code.in_(_FINISHED_STAGES),
-    )
+    in_progress = (Order.erp_stage_code.isnot(None), ~Order.erp_stage_code.in_(_FINISHED_STAGES))
+    criteria = for_partner((*live_order_filters(), *in_progress), partner_org)
     return fetch_order_rows(db, (Order.erp_stage_code,), criteria)

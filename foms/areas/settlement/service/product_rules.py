@@ -126,7 +126,7 @@ def _blank_or_fee(full: str, body: str) -> str | None:
 def _named_family(full: str, body: str) -> str | None:
     """고유한 낱말이 있는 제품군."""
     if "냉장고" in body:
-        # 리폼 표시는 대개 맨 끝 괄호에 있어 몸통에는 없다. 그래서 온 글에서 찾는다.
+        # 리폼 표시는 대개 맨 끝 괄호에 있어 몸통에는 없다. 그래서 이름 전체에서 찾는다.
         return "REFRIG_REFORM" if "리폼" in full else "REFRIG"
     for code, words in _NAMED_WORDS:
         if _has(body, words):
