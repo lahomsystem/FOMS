@@ -406,7 +406,10 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-14 · 15 | 12-24 | `frontend/settlement/`(TS 22개, CSS 2개), `templates/settlement/`(`page` · `body` · `summary` · `analytics`). 실무 · 제품 · 네이버 탭은 c-16 ~ c-18 에서 채운다. 새 view 는 템플릿에 `company` 를 넘겨야 한다 |
 | P-1c-20 | 12-24 | `foms/areas/completion/queries.py` · `schemas.py`, `service/search.py` · `rows.py`, `routes/api.py`. 옛 파일을 지울 때 고칠 시험은 `test_list_thumb_more_slots.py` · `test_mine_filter_scoped_screens.py` · `test_erp_permissions.py` · `foms_namespace_surface_tests.py` 다 |
 | P-1c-23 · 24 | 12-24 | `frontend/completion/`(TS 와 CSS 5개), `templates/completion/`(`page` · `body` · `fragment`). 사진을 올린 뒤 단추는 목록을 다시 받을 때까지 잠겨 있다(옛 화면과 같다). c-22 가 이 화면을 주소에 잇는다 |
-| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 요약 81곳 · 제품별 191곳은 시험이 잡지 못했다. 이 둘을 메우기 전에는 정산 스위치를 켜지 않는다 |
+| P-1c-13 | 12-24 | `foms/areas/settlement/routes/page.py`. 이제 `FOMS_NEW_AREAS=settlement` 하나로 새 정산 화면이 열린다. 볼 수 있는 사람을 가리는 문은 `routes/access.py` 하나로 충분해 `service/access.py` 는 만들지 않았다 |
+| P-1c-22 | 12-24 | `foms/areas/completion/routes/page.py`. 이제 `FOMS_NEW_AREAS=completion` 하나로 새 완료 화면이 열린다. 모든 계정 · 세 크기 157장면에서 달라진 요소 0. 다른 구역에 내놓을 이름은 없어 `service/__init__.py` 는 비어 있다 |
+| 새 구역 | 12-24 | 영업의 '내 할 일'은 다른 창이 처음부터 새 코드(`foms/areas/my_tasks/`)로 만든다. 옛 코드가 없는 새 기능이라 스위치에는 넣지 않는다 |
+| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 요약 81곳 · 제품별 191곳은 시험이 잡지 못했다. 제품별은 `test_settlement_product_rules.py` · `test_settlement_products_sums.py` 로 메웠다. 요약까지 메우기 전에는 정산 스위치를 켜지 않는다 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
 
