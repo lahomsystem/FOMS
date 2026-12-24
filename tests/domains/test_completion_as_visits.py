@@ -103,7 +103,8 @@ def test_no_verdict_orders_skipped_and_period(app) -> None:
 def test_completion_api_carries_as_visits(client, app) -> None:
     """GET /api/orders/completion 응답에 as_visits 배열이 실린다."""
     with app.app_context():
-        order = _order("API고객")
+        seen_now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat()  # 화면은 오늘을 기준으로 거른다
+        order = _order("API고객", log=[{"id": "v1", "ts": seen_now, "type": "verdict", "round": 1, "verdict": "resolved"}])
         _user("av_api", "API관리자", as_installer=True)
         client.post("/login", data={"username": "av_api", "password": "x"}, follow_redirects=True)
         body = client.get("/api/orders/completion?period=recent").get_json()
