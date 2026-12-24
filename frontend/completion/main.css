@@ -1,1 +1,6 @@
 /* 완료 화면의 스타일을 싣는 차례대로 모은다. */
+@import './css/frame.css';
+@import './css/phone.css';
+@import './css/cards.css';
+@import './css/desk.css';
+@import './css/viewer.css';
