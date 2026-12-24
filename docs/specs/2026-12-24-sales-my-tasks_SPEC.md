@@ -1,7 +1,7 @@
 # 영업 '내 할 일' 설계서
 
 - 날짜: 2026-12-24 · 상태: 승인(2026-12-24 사장님) · 두 차례 검토에서 나온 것 모두 반영
-- 시안: `docs/design/mockups/2026-12-24-sales-my-tasks-mockup.html`(열어 보는 파일). 줄 번호는 같은 이름 폴더의 `app.js` · `new.css` 기준이다.
+- 시안: `docs/design/mockups/2026-12-24-sales-my-tasks-mockup.html`(열어 보는 파일). 줄 번호는 `docs/design/mockups/2026-12-24-sales-my-tasks/` 폴더의 `new.css` 와, `app-1.js` · `app-2.js` 를 이어 붙인 것(아래에서 `app.js` 라고 적는다) 기준이다. 볼 때는 `cat app-1.js app-2.js | sed -n '279,282p'` 처럼 이어서 본다.
 - 사장님 말씀: "도면과 마찬가지로, 영업도 휴대폰, PC 등에서 본인 담당의 테스크를 모아 확인 처리 할 수 있는 대시보드나 drawer 버튼을 만들어 … 영업 persona로 예를 들어 위 as 도면 확인도 erporder에 들어가야 확인이 되니, 사람이 일일이 기억해서 찾아가야 확인가능,/ 고객 컨펌이 늦어지는것도 확인이 어렵고 / 본인담당 주문건의 스케쥴 관리도 지금 별도로 개개인이 파악 하고 있어"
 - 고르신 답: 휴대폰 = "2 + 단추는 플로팅으로 꾹 누르고 드래그 하면 어디든 놓을 수 있게 해" · 덧붙인 세 가지 = "모두 그대로 두기" · 설계서 = "승인 · 이대로 만들기" · 내 폰 문자 = "링크 만든 날부터 세기" · 홈 위험 주문 = "홈도 함께 고치기" · 생산 [AS 생산 완료] = "그날 하루는 남겨 두기"
 
@@ -92,7 +92,7 @@
 - 맨 아래 '날짜 미정'
   - 실측: 지금 '실측일 미정' 목록과 같은 판정(`measurement_undated.py`). '추후통보' 같은 글이 날짜 칸에 들어 있는 주문도 미정이므로 SQL 날짜 조건으로 거르지 않는다.
   - 시공: 도면 · 고객컨펌 · 생산 · 시공 단계인데 시공일이 하나도 없는 주문
-  - AS: AS 가 열려 있는데 방문일이 없는 주문(영업 전달은 배정이 없거나 기준 실측일이 지워진 것, 택배는 뺌)
+  - AS: AS 가 열려 있는데 방문일이 없는 주문. 생산의 'AS · 날짜 미정'과 같이 오늘 이후나 지난 7일 안의 방문일이 있으면 넣지 않는다(영업 전달은 배정이 없거나 기준 실측일이 지워진 것, 택배는 뺌)
 - 날짜 넣기: 실측일 · 시공일은 그 자리에서 고른다. 고르면 시안의 작은 창으로 한 번 확인한 뒤 저장한다(잘못 고른 날짜가 바로 저장되지 않게). AS 방문일은 AS 화면에서 정하므로 '방문일 미정'만 적는다.
 
 ## 5. 휴대폰
@@ -151,23 +151,30 @@
 
 두 주소 모두 `Cache-Control: private, no-store` 를 단다(고객 이름 · 전화가 브라우저에 남지 않게).
 
-`GET /api/my-tasks` — 목록 전체. 날짜는 `YYYY-MM-DD` 로 주고 글은 화면이 만든다. `kind` 는 `construction` · `measurement` · `as` 셋이다.
+`GET /api/my-tasks` — 목록 전체. 날짜는 `YYYY-MM-DD`, 시각은 `YYYY-MM-DDTHH:MM`(모두 한국 시각)이고 모르면 빈 글이다. `kind` 는 `construction` · `measurement` · `as` 셋이다. 답은 `{success, data, error}` 의 `data` 자리에 아래 모양으로 담는다.
 
 ```json
-{"counts": {"todo": 8, "late": 2},
+{"today": "2026-12-24",
+ "counts": {"todo": 8, "late": 2},
  "as_drawings": [{"id": 9101, "name": "", "phone": "", "round": "1차", "came_at": "2026-12-24T14:20", "what": "", "visit": "2026-12-28",
-                  "files": [{"no": 1, "key": "", "name": "", "thumb": "", "view": "", "download": ""}], "can": ["confirm", "revise"]}],
- "confirms": [{"id": 9102, "name": "", "phone": "", "round": "2차", "state": "sent", "since": "2026-12-18T14:10", "days": 6, "late": true,
-               "sub": "", "due": "2026-12-29", "files": [], "can": ["send", "revise", "confirm"]}],
+                  "files": [{"no": 1, "key": "", "name": "", "thumb": "", "view": "", "download": "", "pdf": false}], "can": ["confirm", "revise"]}],
+ "confirms": [{"id": 9102, "name": "", "phone": "", "round": "2차", "state": "sent", "since": "2026-12-18T14:10", "days": 6, "just_now": false, "late": true,
+               "sub": "12/18 14:10 알림톡 · 링크 열림 2번", "due": "2026-12-29", "files": [], "can": ["send", "revise", "confirm"]}],
  "payments": [{"id": 9073, "name": "", "phone": "", "amount": "48만", "due": "2026-12-26", "item": ""}],
- "waiting": [{"id": 9093, "name": "", "days": 4}],
+ "waiting": [{"id": 9093, "name": "", "days": 4, "just_now": false}],
  "schedule": [{"date": "2026-12-24", "kind": "construction", "id": 9051, "name": "", "phone": "", "item": "", "address": "", "tag": ["risk", "출고 전"]}],
  "undated": [{"kind": "measurement", "id": 9128, "name": "", "item": "", "can_set": true}]}
 ```
 
-`confirms.state` 는 `unsure`(나갔는지 모름) · `sent`(보냄) · `link`(링크만 만듦) · `append`(더 온 도면을 안 보냄) · `failed`(실패) · `unsent`(안 보냄) 가운데 하나다(3절 표의 차례).
+- `confirms.state` 는 `unsure`(나갔는지 모름) · `sent`(보냄) · `link`(링크만 만듦) · `append`(더 온 도면을 안 보냄) · `failed`(실패) · `unsent`(안 보냄) 가운데 하나다(3절 표의 차례).
+- 서버가 만드는 글은 `sub` · `round` · `amount` · `item` · `tag` 뿐이다. '도면 온 지 n일', '보낸 지 n일', '방금', 'D-2' 는 화면이 `days` · `just_now` · `today` 로 만든다. `sub` 에는 날수를 넣지 않는다(`unsent` 는 '고객에게 아직 안 보냄').
+- `days` 는 세는 날을 모르면 `null`, `just_now` 는 한 시간 안이면 참이다. `tag` 는 없으면 `null` 이다.
+- 화면 글(휴대폰 왼쪽 / PC 오른쪽 딱지): 보냄 = '방금 · 오늘 · n일' / '방금 보냄 · 오늘 보냄 · 보낸 지 n일', 링크만 만듦 = 왼쪽은 같음 / '방금 만듦 · 오늘 만듦 · 링크 만든 지 n일'(보냈는지 모르므로 '보낸 지'라고 적지 않는다), 안 보냄 · 실패 · 추가 도면 = '안 보냄' / '오늘 온 도면 · 도면 온 지 n일', 나갔는지 모름 = '확인 필요' / '확인 필요'. 휴대폰의 `unsent` 둘째 줄은 앞에 '도면 온 지 n일 · '(오늘이면 '오늘 온 도면 · ')을 붙인다.
+- `can` 이 비면 단추 대신 "지정된 주문 담당자만 처리할 수 있습니다."를 적는다.
+- `as_drawings.visit` · `confirms.due` 는 오늘 이후 가장 가까운 날이다. 없으면 `due` 는 마지막으로 지난 시공일, `visit` 는 지난 7일 안의 방문일을 준다.
+- AS 일정과 'AS · 날짜 미정'의 품목 자리(`item`)는 AS 접수 내용 첫 줄(60자까지)이고, 비었으면 품목 이름이다.
 
-`GET /api/my-tasks/orders/<번호>/dialogs` — 그 주문의 보내기 · 컨펌 창 HTML. 내 주문이 아니면 404.
+`GET /api/my-tasks/orders/<번호>/dialogs` — 그 주문의 보내기 · 컨펌 창. `data.html` 에 HTML 을 담는다. 내 주문이 아니면 404, 고객 컨펌 묶음에서 이미 빠진 주문이면 409.
 
 **함께 쓰려고 옮기는 것(하는 일은 그대로)**
 
@@ -247,7 +254,7 @@
 | 3. PC 서랍 | fixer · high | 손잡이 · 서랍, 도면 서랍과 함께 있을 때 | `frontend/my_tasks/drawer.ts` · `drawer.css` | 1440 · 1920 폭과 80% 배율에서 시안 일치, 어느 화면에서도 다른 단추를 가리지 않음 |
 | 4. 처리 창 | fixer · high | 7절의 창과 JS 넷 고치기, 깨지는 시험 맞추기 | `frontend/my_tasks/actions*.ts` · `actions.css`, 7절의 JS 넷과 새 신호 파일, `workbench_detail_body.html`(script 한 줄), 7절 9번의 시험 | 주문 두 개를 이어서 처리해도 됨, 보내기 한 번에 요청도 한 번, 보내는 중 안 닫히고 끝나면 닫힘, 도면 작업실 동작 그대로 |
 | 5. 검토 | reviewer · high | 권한 · 조회 계획 · 두 번 묶임 · 시안 대조 | — | 찾은 것을 모두 고침 |
-| 7. 홈 잔금 | 총괄 | [잔금 확인]을 누른 주문을 홈의 '잔금 미수 · 시공 임박'과 달력 줄의 '잔금 n만'에서 뺀다 | `dashboard_control_tower.py` | 누른 주문은 빠지고 안 누른 주문은 남는 시험 |
+| 7. 홈 잔금 | 총괄 | [잔금 확인]을 누른 주문을 홈의 '잔금 미수 · 시공 임박'과 달력 줄의 '잔금 n만'에서 뺀다. 새 구역이 함께 쓸 셈은 `balance_due.py`(남은 잔금) · `glance_rules.py`(금액 · 품목 글, 3영업일, 출고 전 기준)로 뗀다 | `dashboard_control_tower.py`, 새 파일 둘 | 누른 주문은 빠지고 안 누른 주문은 남는 시험 |
 | 8. 생산 취소 | 총괄 | 생산 'AS · 날짜 미정'에서 [AS 생산 완료]를 누른 주문을 그날(KST)은 '생산 완료 · [취소]'로 남기고 다음 날 뺀다 | `as_nodate_rows.py` | 오늘 누른 것은 남고 어제 누른 것은 빠지는 시험 |
 | 6. 스테이징 | 총괄 | 스위치를 켜고 가상 주문(`CLAUDE-TEST-`)으로 처음부터 끝까지 | — | 할 일 셋 · 일정 · 날짜 넣기까지 시안과 나란히 비교, 서버 시간 재기 |
 
