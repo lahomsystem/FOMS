@@ -2,9 +2,8 @@
 
 스펙 `docs/specs/2026-08-22-naver-workbench-relation-and-cancel_SPEC.md` (D1~D4).
 
-**왜 필요한가**: 관계 축 UI 가 옛 화면(`naver_triage.html`)에만 있어서, 게이트를 켠 계정은
-추가결제·재결제 업무를 화면에서 아예 할 수 없었다. 라우트·판정 로직은 살아 있었고 화면만
-없었다 — 그 자리를 이 파일이 문다.
+라우트·판정 로직이 살아 있어도 화면에 단추가 없으면 추가결제·재결제 업무를 할 수 없다 —
+그 자리를 이 파일이 문다.
 """
 
 from __future__ import annotations

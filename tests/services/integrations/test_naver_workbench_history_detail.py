@@ -182,12 +182,12 @@ def test_detail_of_a_missing_link_is_404(client, workbench_on):
     assert _detail(client, 999_999).status_code == 404
 
 
-def test_detail_is_absent_when_the_gate_is_off(client):
-    """게이트 OFF 인 사용자에게는 **그 경로가 없다**(404) — pane 과 같은 규칙."""
+def test_detail_opens_without_the_gate(client):
+    """상세는 게이트를 보지 않는다 — pane 과 같은 규칙."""
     _login(client)
     link = _linked(order_no="N-HIST-GATEOFF", product="붙박이장", amount=500_000)
 
-    assert _detail(client, link.id).status_code == 404
+    assert _detail(client, link.id).status_code == 200
 
 
 def test_detail_route_is_read_only(client, workbench_on):

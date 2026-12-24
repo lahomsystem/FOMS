@@ -59,7 +59,6 @@ def test_no_visible_queue_jargon(rel):
 # 11-08 사용자 "네이버 도구 글자 고치기" — 관리자 네이버 도구 상태 글의 "큐" · "워커", 휴대폰 홈 타워 링크를
 # 그리는 스크립트(서버 서식은 이미 "작업 목록에서"). 핀도 함께 올려야 기기에 닿는다.
 @pytest.mark.parametrize("rel", [
-    "templates/admin/naver_ingest.html",
     "static/js/admin/naver-workbench.js",
     "templates/partials/shared/naver_bulk_dispatch_button.html",
     "static/js/foms/mobile-tower.js",
