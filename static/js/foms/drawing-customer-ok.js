@@ -23,6 +23,8 @@
   var HANDOVER_ID = 'dwHandoverModal';
   var PENDING = 'FINAL_DRAWING_PENDING';
   var busy = false;
+  // 끝남 신호(drawing-customer-signal.js). 안 실렸으면(옛 화면이 캐시에 남은 경우) 아무도 받지 않은 것으로 본다.
+  function signal() { return window.FOMSCustomerDialog || { finished: function () { return false; }, waiting: function () {} }; }
 
   function q(root, sel) { return root ? root.querySelector(sel) : null; }
   function attr(el, name) { return el ? String(el.getAttribute(name) || '') : ''; }
@@ -121,15 +123,20 @@
       customer_ok_note: String((q(root, '#dw-ok-note') || {}).value || '').trim().slice(0, 200) || null,
     };
     if (scope && scope.body) Object.assign(body, scope.body);
+    signal().waiting(root, true);
     var res = await postJson('/api/orders/' + encodeURIComponent(orderId) + '/confirm-drawing-receipt', body);
+    signal().waiting(root, false);
     if (res.thrown || !res.data.success) {
       // ① 실패 — 아무것도 안 바뀌었다. 사유만 보인다.
       show(errEl, '확정하지 못했어요 — ' + (res.data.message || res.data.error || (res.thrown ? '네트워크 오류' : ('HTTP ' + res.status))));
-      busy = false;
+      // 그새 다른 주문의 창으로 갈아 끼웠으면 새 창의 잠금은 풀지 않는다.
+      if (document.getElementById(OK_ID) === root) busy = false;
       if (btn) btn.disabled = false;
       return;
     }
-    notify('고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.');
+    var doneText = '고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.';
+    if (signal().finished(root, { orderId: orderId, dialog: 'ok', message: doneText })) return;
+    notify(doneText);
     window.location.href = stayUrl(orderId);
   }
 
