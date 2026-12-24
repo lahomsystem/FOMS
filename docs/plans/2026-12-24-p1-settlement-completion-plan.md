@@ -346,6 +346,11 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-20 | 완료 주문 읽기 · 검색 · 줄 만들기, `GET /api/orders/completion`(응답 형식은 옛 그대로) | `foms/areas/completion/queries.py`, `service/search.py` · `rows.py`, `routes/api.py`, `schemas.py` | [깨끗] 0, [시험] `test_completion_tab_feed.py` · `test_completion_search_api.py` 의 동작 부분 · `tests/postgres/test_completion_chosung_scan_pg.py` 를 새 코드로, [비교]를 PC · 폰으로 다른 것 0, SQL 횟수가 늘지 않음 | c-1, c-2, b-3, c-4(유효 공제 · 현금영수증 상태를 정산 `service` 에서 받는다) | 정산 쪽 모두 | fixer(opus) high |
 | P-1c-21 | AS 방문 · 여러 날 시공 · 재제작 · 갈래 정하기를 옮긴다(본문 그대로, import 와 설명글만) | `service/as_visits.py` · `work_days.py` · `remake_days.py` · `feed.py` | [깨끗] 0, [시험] `test_completion_as_visits.py` · `tests/postgres/test_completion_as_visits_pg.py` 를 새 코드로 | c-1 | 모두 | fixer(sonnet) medium |
 | P-1c-22 | 완료 화면 주소와 프리랜서 · 협력사 권한. 시트 조각과 CSV 는 옮기지 않는다(9절 6번) | `routes/page.py`, `service/__init__.py` | [시험] `tests/security/test_freelancer_screen_completion.py` · `test_partner_completion.py` 를 새 코드로, [비교]에서 금액을 못 보는 계정에는 금액 칸이 없음 | c-20, c-21 | c-23 | fixer(sonnet) high |
+| P-1c-6 | 12-24 | `service/rows.py`, `queries/rows.py`. 실무 목록의 합계 칸 이름과 차례까지 옛것과 같다. 받은 돈이 다 들어온 주문의 잔금도 '미수 잔금 합'에 더하는 옛 셈을 그대로 옮겼다(8절 8번) |
+| P-1c-8 | 12-24 | `service/deductions.py`, `queries/deductions.py`, `routes/ledger.py`. 공제를 넣고 취소할 때 주문 문서의 칸 차례와 발행 번호 모양까지 옛것과 같다. 현금영수증을 발행했다고 적는 주소는 옮기지 않았다(9절 6번) |
+| P-1c-11 | 12-24 | `service/channel/export.py` · `export_columns.py`, `queries/channel_export.py`. 내려받은 글은 바이트까지 같다. 옛 모듈의 `EXPORT_KINDS` 를 `test_settlement_channel_render.py` 가 부르고 `foms/services/sales_commission/export.py` 가 옛 모듈을 부르므로 P-1f 에서 함께 고친다 |
+| P-1c-16 · 17 | 12-24 | `frontend/settlement/ops/` · `products/`, `css/ops.css` · `products.css`, `templates/settlement/ops.html` · `products.html`. 세 크기에서 달라진 요소 0. 다른 화면에서 셸로 옮겨 올 때 네이버 띠 요청이 집계 요청보다 먼저 가는 차례 하나가 다르다. 네이버 탭(c-18)까지 옮긴 뒤 다시 보고, 같아져야 스위치를 켠다 |
+| 스위치를 바꾸는 순간 | 12-24 | 옛 스크립트가 남아 있는 탭에 새 화면이 들어오면 둘이 함께 돌아 완료 화면의 사진 창이 두 겹으로 떴다. 새 화면은 `frontend/shell/start.ts` 의 `startScreen` 으로 시작한다. 옛 스크립트가 보이면 화면을 한 번 새로 연다. 옛 코드를 지울 때 이 갈래(`oldScript`)도 지운다 |
 | P-1c-23 | 완료 화면의 템플릿과 CSS(boss · sales · field 갈래, 비용 청구 창) | `templates/completion/page.html` · `fragment.html` · `body.html`, `frontend/completion/css/` 5개 | [빌드], [깨끗] 0 | c-3 | 정산 화면 모두 | fixer(opus) high |
 | P-1c-24 | 완료 화면의 TS 9개(싣는 차례 cards → as-visit → day-rows → desk → viewer → settle → remake → feed 를 import 차례로 지킨다) | `frontend/completion/main.ts` + 8개 | [빌드], [화면]을 `--sizes pc,tablet,phone` 으로 갈래마다 다른 것 0 | c-23, c-22 | 정산 화면 모두 | 같은 일꾼 fixer(opus) high |
 
@@ -409,7 +414,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-13 | 12-24 | `foms/areas/settlement/routes/page.py`. 이제 `FOMS_NEW_AREAS=settlement` 하나로 새 정산 화면이 열린다. 볼 수 있는 사람을 가리는 문은 `routes/access.py` 하나로 충분해 `service/access.py` 는 만들지 않았다 |
 | P-1c-22 | 12-24 | `foms/areas/completion/routes/page.py`. 이제 `FOMS_NEW_AREAS=completion` 하나로 새 완료 화면이 열린다. 모든 계정 · 세 크기 157장면에서 달라진 요소 0. 다른 구역에 내놓을 이름은 없어 `service/__init__.py` 는 비어 있다 |
 | 새 구역 | 12-24 | 영업의 '내 할 일'은 다른 창이 처음부터 새 코드(`foms/areas/my_tasks/`)로 만든다. 옛 코드가 없는 새 기능이라 스위치에는 넣지 않는다 |
-| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 요약 81곳 · 제품별 191곳은 시험이 잡지 못했다. 제품별은 `test_settlement_product_rules.py` · `test_settlement_products_sums.py` 로 메웠다. 요약까지 메우기 전에는 정산 스위치를 켜지 않는다 |
+| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 요약 81곳 · 제품별 191곳 · 공제 44곳은 시험이 잡지 못했다. 모두 메웠다. 남은 묶음(실무 목록 · 내려받기 · 네이버 · 완료)도 검토에서 나온 빈 곳을 메우기 전에는 스위치를 켜지 않는다 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
 
@@ -432,7 +437,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | CSV 형식 | 완료 CSV: 머리 글자(BOM) · 머리 줄 · AS 건 표시 · 파일 이름. 네이버 CSV: 머리 글자 · 줄 끝 · 500줄 묶음 · 계좌 가리기 · 파일 이름 규칙 · 내려받은 기록(`settlement_channel_export.py:335~`) | 내려받은 글을 바이트까지 비교한다. 501줄 준비물로 묶음 경계를 지난다. 엑셀에서 한 번 열어 한글이 깨지지 않는지 본다 |
 | SQL 횟수 | 정산 목록은 주문 문서를 통째로 읽지 않고 칸만 골라 읽는다(`settlement_source.py`). SQLite 와 PostgreSQL 의 갈래가 다르다 | `queries/orders.py` 는 본문을 그대로 옮긴다. [비교]가 횟수가 늘면 실패한다. `--db pg` 로 한 번 더 돌린다. `foms/core/db.py` · `company.py` 는 DB 문장을 더하지 않는다 |
 | 정산 틀 안에 옛 탭이 남는다 | 수수료 · 시공비 탭의 옛 스크립트가 틀의 DOM 표지(`data-settlement-tab` 등)를 읽고, `settlement-url-state.js` 가 맨 끝에 실려 탭 단추를 누른다 | 표지 이름 · id · 탭 차례를 그대로 둔다. 옛 스크립트가 읽는 표지를 c-14 일꾼에게 목록으로 넘긴다. c-3 에서 스크립트 차례를 먼저 확인한다 |
-| 열어 둔 화면과 저장된 값 | 집중 모드 · 글자 크기를 `localStorage` 에 둔다(`dashboard.js`). 화면을 열어 둔 채 스위치가 바뀔 수 있다 | 키 이름과 값 형식을 그대로 둔다. 주소 · 응답 형식이 같으므로 옛 화면이 새 API 를 불러도 된다([비교]가 보증한다). 옛 정적 파일은 P-1f 까지 그대로 둔다 |
+| 열어 둔 화면과 저장된 값 | 집중 모드 · 글자 크기를 `localStorage` 에 둔다(`dashboard.js`). 화면을 열어 둔 채 스위치가 바뀔 수 있다 | 키 이름과 값 형식을 그대로 둔다. 주소 · 응답 형식이 같으므로 옛 화면이 새 API 를 불러도 된다([비교]가 보증한다). 옛 정적 파일은 P-1f 까지 그대로 둔다. 옛 스크립트가 남은 탭에 새 화면이 들어오면 화면을 한 번 새로 연다(6-7) |
 | 준비물이 지나가지 않는 갈래 | 비교 도구는 준비물이 지나간 길만 본다 | `--must-run` 이 알려 주는 돌지 않은 줄을 P-1b-7 · P-1d-1 에서 시험으로 메운다 |
 | 금지 낱말 | 브랜드 이름 글자(`settlement_aggregation.py:95~100`), 설명글의 날짜와 이력(읽은 파일 거의 모두) | 낱말은 `foms/core/company.py` 로, 설명글은 옮기면서 뺀다. 응답의 키 이름은 옛 그대로 둔다(9절) |
 | 다른 창이 그사이에 옛 코드를 고친다 | 계획서의 5단계(그사이 수정 반영) | 구역 파일을 고친 커밋을 날마다 `git log -- <옛 파일>` 로 보고 새 코드에도 넣는다. 옮기는 동안 그 구역의 새 기능 요청은 미룬다(승인받음) |
@@ -456,6 +461,7 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 5. `can_view_channel_settlement` 가 `is_accounting_or_admin` 과 같은 함수다. 하나로 둔다(동작은 같다).
 6. 아래 계층이 위 계층을 부른다(`settlement_aggregation` → `foms.web.cs.completion_dashboard`, `foms/api/cs/settlement.py` → `foms.web.cs.settlement_dashboard`, 함수 안 import 둘). 새 구조에서 저절로 풀린다(동작은 같다).
 7. 정산 화면의 '현금영수증 발행 대기 N건'과 '요청 · 미발행' 표시는 발행함을 누를 단추가 없어 줄지 않는다. 표시는 옛 그대로 옮기고, 이 칸을 둘지는 나중에 따로 정한다.
+8. 정산 실무 탭의 '미수 잔금 합'이 이미 다 받은 주문의 잔금까지 더한다(`foms/services/settlement_rows.py` 의 `_totals`). 같은 화면의 밀린 기간 막대는 받은 주문을 뺀다. 고칠지는 따로 여쭌다. 고치면 옛 코드와 새 코드를 함께 고친다.
 
 ## 9. 정한 것
 
