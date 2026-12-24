@@ -145,7 +145,7 @@ async function scenarioWaitingWorkSurvivesAsRegister() {
     registering.leave();
     const again = await openOrder({ browser, server });
     assertEq(again.asks(), true, "안내를 둔 채 접수만 하고 나가도 작업본이 남는다");
-    again.resume();
+    await again.resume();
     again.agree = false;
     await again.save();
     assertEq(again.asked, [CONFLICT], "접수가 주문을 바꿨으니, 이어쓴 것을 저장할 때는 덮어쓸지 묻는다");
@@ -166,7 +166,7 @@ async function scenarioTypingWhileSaving() {
     page.leave();
     const again = await openOrder({ browser, server });
     assertEq(again.asks(), true, "그대로 나가도 작업본으로 남는다");
-    again.resume();
+    await again.resume();
     await again.save();
     assertEq([again.asked, server.order.structured_data.notes.phone_note], [[], "저장하는 동안 쓴 글"], "이어쓰고 저장하면 묻지 않고 들어간다");
     await page.registerAs();

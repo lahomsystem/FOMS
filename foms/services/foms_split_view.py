@@ -50,8 +50,13 @@ _CALCULATOR_ITEM: dict[str, str] = {
 }
 
 
-def build_split_master_cards(orders: list[dict[str, Any]], *, active_order_id: int | None = None) -> list[dict[str, Any]]:
-    """Build master pane card descriptors from dashboard order rows."""
+def build_split_master_cards(
+    orders: list[dict[str, Any]], *, active_order_id: int | None = None, can_open: bool = True,
+) -> list[dict[str, Any]]:
+    """Build master pane card descriptors from dashboard order rows.
+
+    ``can_open`` 이 거짓이면(주문 화면을 열 권한이 없는 사용자) 옆 칸 주소를 비워, 옆 칸에 요약만 보여 준다.
+    """
     cards: list[dict[str, Any]] = []
     for row in orders[:30]:
         oid = int(row.get("id") or 0)
@@ -78,11 +83,9 @@ def build_split_master_cards(orders: list[dict[str, Any]], *, active_order_id: i
                 "phone": str(row.get("phone") or "-"),
                 "address": str(row.get("address") or "-"),
                 "manager": str(row.get("manager_name") or "-"),
-                # detail_href = HTMX fragment body (split-shell.js swaps this into the
-                # detail pane). edit_href = canonical full edit page — used as the card
-                # <a href> so a full navigation / new tab / middle-click (or any HTMX
-                # miss) lands on the styled page instead of a raw fragment document (W15).
-                "detail_href": f"/api/foms/fragment/order/{oid}/edit?open=erp-order",
+                # 옆 칸(iframe)에 여는 주문 화면. pane=1 이면 위 · 아래 메뉴와 알림을 뺀다(orders/layout.html).
+                # edit_href 는 새 탭 · 가운데 클릭으로 열 때의 온전한 화면이다.
+                "detail_href": f"/edit/{oid}?open=erp-order&pane=1" if can_open else "",
                 "edit_href": f"/edit/{oid}?open=erp-order",
                 "active": active_order_id is not None and oid == active_order_id,
             }

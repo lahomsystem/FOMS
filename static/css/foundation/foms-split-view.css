@@ -30,8 +30,28 @@
   /* Grid geometry lives on the base so the escape hatch (forced split) lays out
      correctly too; it is inert until `display: grid` is set below. */
   grid-template-columns: 72px 360px minmax(0, 1fr);
+  /* 줄 높이를 화면에 묶는다. auto 로 두면 목록이 긴 만큼 줄이 늘어나, 목록도 못 굴리고 옆 칸의 [저장]도 화면 아래로 잘린다. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
   background: var(--foms-surface-overlay, #f3f4f6);
+}
+
+/* 옆 칸의 주문 화면(iframe). 스스로 구르고, 다 열릴 때까지는 그 자리에 주문 요약을 보여 준다. */
+.foms-split-detail__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  visibility: hidden;
+}
+
+.foms-split-detail.is-loaded .foms-split-detail__frame {
+  visibility: visible;
+}
+
+.foms-split-detail.is-loaded .foms-split-detail-placeholder {
+  display: none;
 }
 
 .foms-split-enabled {
@@ -71,7 +91,7 @@
        detail) scrolls INSIDE its own track. Without this the grid row grows to the
        tallest column's content, so the rail's own overflow-y:auto never engages and
        a long permission menu pushes the page instead of scrolling in the rail. */
-    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
+    height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
     overflow: hidden;
   }
 
@@ -176,10 +196,9 @@
   }
 
   .foms-split-detail {
-    /* Same as master: allow the detail column to scroll internally within the
-       capped shell instead of stretching the grid row. */
+    position: relative;
     min-height: 0;
-    overflow: auto;
+    overflow: hidden;
     background: var(--foms-surface-base, #fff);
   }
 

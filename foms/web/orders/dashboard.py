@@ -10,7 +10,7 @@ from foms.services.erp_dashboard_search import search_query_tokens, visible_orde
 from foms.services.foms_unified_search import is_chosung_query
 from sqlalchemy import and_
 from foms.services.common.partner_order_filter import partner_filter_args, partner_filter_value, partner_order_clause
-from foms.services.erp_permissions import can_edit_erp, can_view_order_amounts
+from foms.services.erp_permissions import can_edit_construction_schedule, can_edit_erp, can_view_order_amounts
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter, is_list_freelancer
 from foms.services.orders.mobile_delete_guard import build_mobile_delete_context
 from foms.services.erp_order_flags import is_erp_order_record
@@ -649,6 +649,7 @@ def erp_dashboard():
         master_cards=build_split_master_cards(
             paginated_orders,
             active_order_id=request.args.get('order', type=int) or None,
+            can_open=can_edit_construction_schedule(current_user),
         ) if split_enabled else [],
         side_items=build_split_side_items(current_user) if split_enabled else [],
     )

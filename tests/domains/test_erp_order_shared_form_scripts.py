@@ -1804,7 +1804,7 @@ def test_shared_erp_order_js_save_redirect_focuses_saved_row() -> None:
     assert "u.searchParams.set('focus_order', String(orderId))" in helper_block
 
     # 성공 리다이렉트 양 분기 모두 helper 를 통과한다
-    assert "window.location.href = erpAppendFocusOrderParam('/erp/dashboard', targetId);" in text
+    assert "erpLeaveTo(erpAppendFocusOrderParam('/erp/dashboard', targetId));" in text
     assert "erpNavigateAfterStructuredSave(erpAppendFocusOrderParam(targetUrl, targetId));" in text
 
     # 소비자(대시보드 focus_order 딥링크) 계약 유지

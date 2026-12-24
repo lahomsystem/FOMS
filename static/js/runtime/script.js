@@ -34,6 +34,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const manualPhoneCheckbox = document.getElementById('manual_phone_input');
 
     phoneInputs.forEach(function(phoneInput) {
+        // 번호 뒤에 메모를 적어 둔 전화는 [수동입력]을 켜 둔다. 안 켜면 번호 모양을 맞추면서 메모가 지워진다.
+        if (manualPhoneCheckbox && /[^0-9\s()+.-]/.test(phoneInput.value)) manualPhoneCheckbox.checked = true;
         // 페이지 로드 시 초기 포맷팅 적용
         applyConditionalPhoneFormatting(phoneInput);
 

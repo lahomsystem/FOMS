@@ -62,6 +62,20 @@ body.foms-edit-embedded .erp-est-viewport-inner {
   margin-right: auto;
 }
 
+/* 대시보드 나눠 보기의 옆 칸(?pane=1) — 메뉴는 바깥 화면에 있으니 숨기고, 저장 줄을 맨 아래에 붙인다. */
+body.foms-edit-pane {
+  --foms-shell-header-h: 0px;
+  --foms-shell-bottom-nav-h: 0px;
+}
+
+body.foms-edit-pane .skip-link,
+body.foms-edit-pane .layout-header,
+body.foms-edit-pane .layout-global-nav,
+body.foms-edit-pane .foms-tablet-rail,
+body.foms-edit-pane .erp-mobile-shell-chrome {
+  display: none !important;
+}
+
 /* --- outer 탭 pane 가시성(TAB-PANE-NEST-01) ---------------------------------
    부트스트랩은 `.tab-content > .tab-pane { display:none }` 로만 비활성 pane 을 접는다.
    ERP pane 은 모바일 코호트 래퍼(#erp-order-form-legacy / #erp-order-form-mobile)

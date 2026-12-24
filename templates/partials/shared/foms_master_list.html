@@ -9,7 +9,7 @@
     class="foms-master-card{% if card.active %} is-active{% endif %}"
     data-foms-master-card
     data-order-id="{{ card.order_id }}"
-    data-fragment-href="{{ card.detail_href }}"
+    data-detail-href="{{ card.detail_href }}"
     data-customer="{{ card.title|e }}"
     data-stage="{{ card.stage|default(card.meta, true)|e }}"
     data-phone="{{ card.phone|default('-', true)|e }}"
