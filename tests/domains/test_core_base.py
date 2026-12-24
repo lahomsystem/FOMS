@@ -13,7 +13,7 @@ from flask import g, get_flashed_messages, session
 
 import db as old_db
 from foms.api.files import routes as old_files
-from foms.core import auth, clock, company, files, jobs, money, order_doc, settings
+from foms.core import answers, auth, clock, company, files, jobs, money, order_doc, settings
 from foms.core import db as core_db
 from foms.services import (
     datetime_kst,
@@ -331,3 +331,14 @@ def test_read_setting_gives_the_saved_value_or_nothing(app, stored, read):
 
     assert settings.read_setting(old_db.db_session, "core_base_test") == read
     assert settings.read_setting(old_db.db_session, "없는 이름") == {}
+
+
+# --- answers ---------------------------------------------------------------
+
+def test_answers_have_the_same_three_boxes(app):
+    with app.test_request_context():
+        assert answers.done({"id": 1}).get_json() == {"success": True, "data": {"id": 1}, "error": None}
+        assert answers.done().get_json() == {"success": True, "data": None, "error": None}
+        answer, status = answers.refused("권한이 없습니다.", 403)
+        assert answer.get_json() == {"success": False, "data": None, "error": "권한이 없습니다."}
+        assert status == 403

@@ -12,6 +12,8 @@ from typing import Any, Callable
 
 from flask import Flask
 
+from foms.platform.new_areas import install_new_areas
+
 
 @dataclass(frozen=True)
 class BlueprintBindings:
@@ -487,6 +489,8 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(drawing_as_search_bp)
     from foms.api.production import production_inspect_photos_bp  # 최종 검수 사진 JSON API(설계서 2026-12-23, 쓰기 CSRF · PRODUCTION_PART_MARK)
     app.register_blueprint(production_inspect_photos_bp)
+
+    install_new_areas(app)  # 새로 쓴 구역. 옛 주소를 모두 등록한 뒤에 단다
 
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
