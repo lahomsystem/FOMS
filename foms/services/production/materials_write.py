@@ -20,11 +20,13 @@ from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
+from foms.services.production.date_groups import order_date_groups
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.materials_label import sheet_labels
 from foms.services.production.materials import (
     MaterialRefusal,
     card_summary,
+    day_progress,
     clean_model_no,
     clean_name,
     clean_qty,
@@ -67,6 +69,15 @@ def _use_view(row: ProductionMaterialUse) -> dict[str, Any]:
     }
 
 
+def use_totals(rows: Any) -> dict[tuple[str, str, str], Decimal]:
+    """기록 줄들의 자재별 합계(이름 · 갈래 · 단위)."""
+    totals: dict[tuple[str, str, str], Decimal] = {}
+    for row in rows:
+        slot = (row.material_name, row.category, row.unit)
+        totals[slot] = totals.get(slot, Decimal(0)) + Decimal(str(row.qty))
+    return totals
+
+
 def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
     """이 주문의 도면 장 목록 + 장마다 기록 · 없음 표지 · 바뀜 여부(쿼리 3 — 주문 · 기록 · 표지).
 
@@ -87,11 +98,7 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
         uses.setdefault(row.drawing_ident, []).append(row)
     nones = {row.drawing_ident: row for row in db.query(ProductionMaterialNone).filter(ProductionMaterialNone.order_id == int(order_id)).all()}
     sheets, done = [], 0
-    totals: dict[tuple[str, str, str], Decimal] = {}
-    for rows in uses.values():  # 카드 칸 글과 같은 셈 — 빠진 장에 넣은 기록도 합계에 든다
-        for row in rows:
-            slot = (row.material_name, row.category, row.unit)
-            totals[slot] = totals.get(slot, Decimal(0)) + Decimal(str(row.qty))
+    totals = use_totals(row for rows in uses.values() for row in rows)  # 카드 칸 글과 같은 셈 — 빠진 장에 넣은 기록도 합계에 든다
     pairs = current_factories(order.structured_data)
     labels = sheet_labels(order.structured_data, [entry for entry, _factory in pairs])
     for number, ((entry, factory), label) in enumerate(zip(pairs, labels), 1):
@@ -108,7 +115,13 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
             "lines": [_use_view(r) for r in rows],
             "none": ({"by_name": mark.by_name, "at": mark.at.isoformat() if mark.at else None} if mark is not None else None),
         })
-    return {"order_id": int(order_id), "total": len(sheets), "done": done, "summary": card_summary(totals), "sheets": sheets}
+    view = {"order_id": int(order_id), "total": len(sheets), "done": done, "summary": card_summary(totals), "sheets": sheets}
+    groups = order_date_groups(order)
+    if groups:  # 날짜 나눔 주문 — 날짜 줄 자재 칸을 그 날 몫으로 다시 칠할 값(2026-12-24)
+        by_ident = {ident: use_totals(rows) for ident, rows in uses.items()}
+        view["days"] = day_progress([entry for entry, _factory in pairs], {g.day: list(g.keys) for g in groups},
+                                    set(uses) | set(nones), by_ident)
+    return view
 
 
 # --------------------------------------------------------------------------- #
