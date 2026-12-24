@@ -398,8 +398,15 @@ P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함�
 | P-1c-4 | 12-24 | `queries/orders.py`(주문 줄 읽기 · 문서 줄이기 · 채널 표), `service/order_money.py`(돈 · 날짜 · 밀린 기간 · 담당 · 브랜드), `service/cash_receipt.py`, `schemas.py`. 완료일은 요약 · 제품별이 `completion_date_of`(모양이 틀리면 오류), 실무 목록이 `completion_date_or_none`(건너뜀)을 쓴다. 옛 동작 그대로다. 요약은 `live_order_filters` 로 살아 있는 주문을 다 읽고 파이썬에서 끝난 주문을 고르고, 실무 목록은 `list_order_filters` 로 읽는다. 무작위 문서 30만 건과 두 DB 25,570줄씩을 견줘 다름 0. **돈 셈을 일부러 네 군데 틀리게 해도 기존 시험 182개가 모두 통과했다. c-5 · c-6 에서 같은 네 군데를 다시 틀리게 해 시험이 깨지는지 확인한다** |
 | P-1c-12 | 12-24 | `service/sync.py` 의 `backfill_start` · `request_sync`. 대기열에 들어간 일 18건까지 SQLite · PostgreSQL 에서 옛것과 같다. 옛 코드에 있던 '대기열 모듈이 없으면 503' 갈래는 일어날 수 없어 옮기지 않았다 |
 | P-1c-21 | 12-24 | `foms/areas/completion/service/` 의 `as_visits` · `work_days` · `remake_days` · `feed`. 시험 자리표의 `load_as_visits` 바꿔치기 자리는 비워 두었다. c-20 이 모듈을 거쳐 부르게 짠 다음 채운다 |
-| P-1c-14 | 12-24 | 템플릿과 CSS 는 만들었지만 c-15 와 함께 합친다. 클래스 59개를 옛 `dashboard.js` 가 붙이고 있어, 스크립트까지 옮겨야 '쓰는 화면이 없는 클래스' 검사를 통과한다. 완료 화면(c-23 · c-24)도 같다. 새 view 는 템플릿에 `company`(`brand_label` · `other_label`)를 넘겨야 한다 |
-| P-1c-23 | 12-24 | 템플릿 3개와 CSS 5개를 만들었고 c-24 와 함께 합친다. CSS 규칙은 311개에서 297개로 줄었다(아무 화면도 쓰지 않는 것만 뺐다). 옛 파일의 글자를 붙들고 있는 시험 9개는 옛 파일을 지울 때(P-1f) 함께 고친다 |
+| P-1b-4 | 12-24 | 저장 · 내려받기 장면은 `tools/qa/urls/settlement_write.txt`(135개) · `completion_write.txt`(25개). 여기 없는 것은 시공팀 계정의 저장, CSRF 거절, 판 번호가 어긋난 409, 동기화 '이미 대기 중', 큐가 없을 때 503, 로그인하지 않은 401 이다. 이 여섯은 시험이 지킨다 |
+| P-1b-5 | 12-24 | 누르는 장면은 `settlement_screens.txt`(PC 95) · `completion_screens_pc.txt`(PC · 태블릿 51) · `completion_screens_phone.txt`(폰 55). 없는 것은 날짜 · 고르기 · 검색 칸에 적는 일, 저장 · 올리기 · 보내기 단추, 'AS 더 보기'다. 태블릿 CSS `foms-tablet-completion-grid.css` 의 규칙 104개는 어느 화면에도 닿지 않아 P-1f 에서 옛 코드와 함께 지운다. 그 전에 `tools/qa/fixtures/completion.py` · `settlement.py` 가 현금영수증 발행 주소로 자료를 심는 부분을 바꾼다 |
+| P-1c-5 | 12-24 | `service/summary.py` · `forecast.py`, `queries/summary.py`, `routes/summary.py`. 협력사 조건은 `queries/orders.py` 의 `for_partner` 한 곳에서만 붙인다. 두 DB 에서 옛것과 다름 0 |
+| P-1c-7 | 12-24 | `service/products.py` · `product_rules.py`, `queries/products.py`, `routes/products.py`. 시리즈 이름과 모델 이름 규칙은 회사마다 다른 값이라 `foms/core/company.py` 의 `Company` 에 두었다 |
+| P-1c-9 · 10 | 12-24 | `service/channel/`(`columns` · `strip` · `dashboard` · `ledger` · `recon`), `queries/channel.py` · `channel_ledger.py`, `routes/channel.py` · `access.py`. `queries/channel.py` 의 `read_order_settlements` 는 c-6 이 쓴다. `routes/access.py` 는 정산 주소가 모두 쓰는 문이다 |
+| P-1c-14 · 15 | 12-24 | `frontend/settlement/`(TS 22개, CSS 2개), `templates/settlement/`(`page` · `body` · `summary` · `analytics`). 실무 · 제품 · 네이버 탭은 c-16 ~ c-18 에서 채운다. 새 view 는 템플릿에 `company` 를 넘겨야 한다 |
+| P-1c-20 | 12-24 | `foms/areas/completion/queries.py` · `schemas.py`, `service/search.py` · `rows.py`, `routes/api.py`. 옛 파일을 지울 때 고칠 시험은 `test_list_thumb_more_slots.py` · `test_mine_filter_scoped_screens.py` · `test_erp_permissions.py` · `foms_namespace_surface_tests.py` 다 |
+| P-1c-23 · 24 | 12-24 | `frontend/completion/`(TS 와 CSS 5개), `templates/completion/`(`page` · `body` · `fragment`). 사진을 올린 뒤 단추는 목록을 다시 받을 때까지 잠겨 있다(옛 화면과 같다). c-22 가 이 화면을 주소에 잇는다 |
+| 시험 빈 곳 | 12-24 | 검토할 때 코드를 일부러 틀리게 해 보니 요약 81곳 · 제품별 191곳은 시험이 잡지 못했다. 이 둘을 메우기 전에는 정산 스위치를 켜지 않는다 |
 
 화면 코드와 CSS 를 싣는 법(P-1c-3):
 
