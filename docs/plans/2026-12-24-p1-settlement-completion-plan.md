@@ -243,17 +243,18 @@ python -X utf8 tools/qa/before_after.py --old . --new . --data settlement --as a
 
 ### 5-4. 지금 있는 시험(이름에 settle · completion · cash_receipt · deduction 이 든 50개 파일)
 
-정규식으로 어림한 값이다. P-1b-6 에서 reviewer 가 파일마다 확정한다.
+P-1b-6 에서 파일마다 읽어 확정했다. 파일별 갈래 · 지울 함수 이름 · 남길 까닭은 `docs/plans/areas/settlement-completion-tests.md` 에 있다.
 
-| 갈래 | 파일 | 줄 | 시험 | 처리 |
-|---|---|---|---|---|
-| 동작을 보는 시험 | 31 | 9,547 | 393 | 그대로 쓴다. 이 가운데 4개(`test_naver_settle_sync*.py`)는 네이버 구역 것이라 건드리지 않는다 |
-| 글자만 보는 시험 | 8 | 2,763 | 130 | 새 화면이 `same_styles.py` · `clean_area.py` 를 통과한 뒤 P-1f 에서 지운다 |
-| 섞인 시험 | 11 | 8,969 | 409 | 동작 부분은 남기고 글자 부분만 P-1f 에서 지운다 |
+| 갈래 | 파일 | 시험 함수 | 처리 |
+|---|---|---|---|
+| 동작을 보는 시험 | 35 | 526 | 그대로 쓴다. 이 가운데 4개(`test_naver_settle_sync*.py`)는 네이버 구역 것이라 건드리지 않는다 |
+| 섞인 시험 | 15 | 406 | 옛 코드의 글자만 보는 함수가 217개, 동작을 보는 함수가 189개다. 글자만 보는 것 가운데 192개는 새 화면이 `same_styles.py` · `clean_area.py` 를 통과한 뒤 P-1f 에서 지우고, 25개는 남긴다(수수료 탭 16 · 시공과 생산 4 · 네이버 4 · 저장소 전체 규칙 1) |
+| 통째로 글자만 보는 파일 | 0 | 0 | 없다 |
 
 - 그대로 쓸 큰 것: `test_settlement_aggregation.py`(58) · `test_settlement_rows_api.py`(34) · `test_settlement_channel_export_api.py`(29) · `test_settlement_dashboard_api.py`(22) · `test_settlement_forecast.py`(21) · `test_settlement_channel_strip.py`(23) · `test_settlement_deductions.py`(19) · `test_completion_as_visits.py`(12) · `test_completion_tab_feed.py`(9) · `test_cash_receipt_issue_api.py`(7) · `tests/postgres/` 셋 · `tests/security/` 둘.
 - 글자를 읽는 큰 것: `test_settlement_dashboard_render.py`(1,872줄. `in js` 방식 64번) · `test_settlement_channel_render.py`(1,572줄. 116번) · `test_settlement_operations_render.py`(1,011줄. 52번). 옛 파일 길을 읽으므로 옛 파일이 있는 동안은 그대로 통과한다.
-- 걸림돌: 동작 시험 가운데 여럿이 옛 모듈을 바로 import 하거나 옛 모듈 이름으로 바꿔치기(monkeypatch)한다. 그대로 두면 새 코드를 한 번도 지나가지 않는다. P-1b-7 에서 시험이 부르는 길을 `tests/support/settlement_paths.py` 한 곳으로 모아, 환경변수 `FOMS_NEW_AREAS` 에 따라 옛 · 새를 고르게 한다. 몇 개 파일이 해당하는지는 세지 못했다.
+- 걸림돌: 동작 시험 가운데 여럿이 옛 모듈을 바로 import 하거나 옛 모듈 이름으로 바꿔치기(monkeypatch)한다. 그대로 두면 새 코드를 한 번도 지나가지 않는다. P-1b-7 에서 시험이 부르는 길을 `tests/support/settlement_paths.py` 한 곳으로 모아, 환경변수 `FOMS_NEW_AREAS` 에 따라 옛 · 새를 고르게 한다. 옛 모듈을 바로 부르는 파일은 27개(65줄), 바꿔치기는 12개 파일 40곳이고 그 가운데 옛 정산 · 완료 모듈을 겨누는 것은 7개 파일 15곳이다. 크롬으로 옛 JS 파일을 바로 싣는 시험이 18개 있어, 파일 길도 같은 한 곳에서 받게 한다.
+- 지우기 전에 할 일: 돈 규칙을 글자로만 보는 시험은 동작을 보는 시험으로 바꾼 뒤에 지운다(표 6절). 그려진 화면과 옛 소스를 한 함수에서 함께 보는 10개는 함수를 남기고 글자 줄만 뗀다(표 4절).
 
 ## 6. 작업 목록 (모두 42개)
 
@@ -377,6 +378,22 @@ python -X utf8 tools/qa/before_after.py --old . --new . --data settlement --as a
 
 같은 파일을 둘이 고치는 일을 피한 곳: `routes/summary.py`(c-5 → c-6) · `routes/channel.py`(c-10 → c-11) · `routes/sync.py`(c-2 → c-12) · `vite.config.mjs`(c-3 에서 엔트리를 모두 등록) · 구역 `__init__.py`(c-2 에서 모으는 틀을 만든다).
 
+### 6-7. 끝난 작업에서 정해진 것
+
+| 작업 | 끝난 날 | 뒤 작업이 알아야 할 것 |
+|---|---|---|
+| P-1a-1 | 12-24 | 구역 21개, 기능 목록 정산 351 · 완료 208 |
+| P-1b-6 | 12-24 | 표는 `docs/plans/areas/settlement-completion-tests.md`. P-1f 가 끝나면 그 문서도 지운다 |
+| P-1c-3 | 12-24 | 아래 다섯 가지 |
+
+화면 코드와 CSS 를 싣는 법(P-1c-3):
+
+1. `frontend/<구역>/` 에 `.ts` · `.css` 를 두고 `vite.config.mjs` 의 `SCREEN_SCRIPTS` · `STYLES` 에 한 줄씩 적는다. 네 엔트리(`settlement` · `settlement-channel` · `completion` 과 CSS)는 이미 적혀 있다.
+2. 템플릿에는 옛 태그가 있던 바로 그 자리에 `<script src="{{ asset_url('dist/<이름>.js') }}" defer></script>` 와 `<link rel="stylesheet" href="{{ asset_url('dist/<이름>.css') }}">` 를 둔다.
+3. CSS 엔트리는 `@import` 를 옛 파일이 실리던 차례대로 적는다. TS 에서 CSS 를 부르지 않는다. 줄이기(minify)는 껐다 — 켜면 규칙 수가 달라진다.
+4. 화면 스크립트는 탭을 옮겨 다시 열 때마다 처음부터 다시 돈다. `document` · `window` 에 거는 것은 두 번 걸리지 않게 한다. 엔트리끼리는 변수를 나눠 쓰지 못하므로 DOM 속성이나 이벤트로 주고받는다.
+5. `npm run build` 다음에 `tests/domains/test_frontend_build.py` 를 돌린다. 이 시험은 아직 아무 템플릿도 부르지 않는 엔트리를 봐주고 있다. 두 구역 화면을 다 옮기면 그 봐주기를 없앤다.
+
 ## 7. 위험한 곳과 막는 방법
 
 | 위험 | 어디(확인한 곳) | 막는 방법 |
@@ -398,7 +415,7 @@ python -X utf8 tools/qa/before_after.py --old . --new . --data settlement --as a
 ### 먼저 해 볼 작은 시험 셋
 
 1. 스위치: 가장 작은 읽기 주소 하나를 새 view 로 이어, 권한 · 머리글 · 요청 앞뒤에 도는 것들이 그대로인지 본다(P-1c-2).
-2. CSS 를 Vite 로 내는 길과 `type="module"` 스크립트가 탭 조각에서 다시 도는지(P-1c-3).
+2. CSS 를 Vite 로 내는 길과 스크립트가 탭 조각에서 다시 도는지(P-1c-3). **됐다(2026-12-24).** 다만 `type="module"` 은 같은 주소를 한 번만 돌려서, 화면 스크립트는 한 파일로 묶어(iife) `defer` 로 싣는다. 자세한 것은 6-7.
 3. 옛 시험을 새 코드로 돌리는 장치가 시험 두세 개에서 되는지(P-1b-7 의 첫 일).
 
 셋 가운데 하나라도 안 되면 그 뒤 작업을 시작하지 않고 계획부터 고친다.
