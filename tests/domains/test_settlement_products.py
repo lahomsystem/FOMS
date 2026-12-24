@@ -289,11 +289,11 @@ def test_projection_answers_equal_full_document(app, monkeypatch):
                                                    date_to="2026-10-07"), ensure_ascii=False)
 
     projected = run()
-    monkeypatch.setattr(*paths.patch_target("project_settlement_sd"), lambda raw, spec=None: raw)
+    monkeypatch.setattr(*paths.patch_target("products.project_settlement_sd"), lambda raw, spec=None: raw)
     full = run()
     assert projected == full
     dropped = spec_without(paths.PRODUCTS_SD_SPEC, ("items", paths.ARRAY_ITEMS, "product_name"))
-    monkeypatch.setattr(*paths.patch_target("project_settlement_sd"), lambda raw, spec=None: paths._project(raw, dropped))
+    monkeypatch.setattr(*paths.patch_target("products.project_settlement_sd"), lambda raw, spec=None: paths._project(raw, dropped))
     assert run() != full
 
 
