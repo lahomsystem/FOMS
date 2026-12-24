@@ -40,7 +40,6 @@ def _read(rel: str) -> str:
 
 def test_image_list_returns_all_images_without_db_query(monkeypatch) -> None:
     """sd 에 view_url 이 전부 있으면 조회 0회 — 파일 수와 무관(N+1 재발 방지)."""
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     db = MagicMock()
     files = [
         {
@@ -68,7 +67,6 @@ def test_image_list_returns_all_images_without_db_query(monkeypatch) -> None:
 
 def test_image_list_filters_non_image_entries(monkeypatch) -> None:
     """_is_image_file 필터 — PDF 등 비이미지 전달본은 뷰어 대상에서 제외."""
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     db = MagicMock()
     files = [
         {"key": "drawings/spec.pdf", "filename": "spec.pdf", "view_url": "/v/spec.pdf"},
@@ -84,7 +82,6 @@ def test_image_list_filters_non_image_entries(monkeypatch) -> None:
 
 def test_image_list_single_query_for_legacy_entries_and_thumb_fallback(monkeypatch) -> None:
     """view_url 없는 레거시 항목이 여러 개여도 조회는 1회, 썸네일은 thumbnail_key 우선."""
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     attachment = MagicMock()
     attachment.storage_key = "k1.png"
     attachment.thumbnail_key = "thumbs/k1.png"
@@ -109,11 +106,10 @@ def test_image_list_single_query_for_legacy_entries_and_thumb_fallback(monkeypat
 
 
 def test_image_list_empty_when_thumbnails_disabled(monkeypatch) -> None:
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "false")
     db = MagicMock()
     files = [{"key": "a.png", "filename": "a.png", "view_url": "/v/a.png"}]
 
-    assert resolve_row_image_list(1, files, db, mobile_v2_active=True) == []
+    assert resolve_row_image_list(1, files, db, mobile_v2_active=False) == []
     assert pick_row_thumbnail_url([]) is None
 
 
@@ -178,7 +174,6 @@ def _drawing_order_with_files() -> Order:
 def test_gallery_card_carries_image_only_viewer_payload(client, monkeypatch) -> None:
     """카드 thumb 이 뷰어 마커 + 이미지만 담긴 파일 JSON 을 싣는다(PDF 제외)."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     user = _login_drawing_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     _drawing_order_with_files()

@@ -61,7 +61,7 @@ def env_bool_or_mobile_v2(key: str, *, mobile_v2_active: bool = False) -> bool:
     Explicit ``false`` / ``0`` still disables rollout.
 
     Args:
-        key: Environment variable name (e.g. ``FOMS_V3_DRAWING_THUMB_ENABLED``).
+        key: Environment variable name (e.g. ``FOMS_V3_AS_THUMB_ENABLED``).
         mobile_v2_active: Whether ERP mobile v2 shell is active for the user.
 
     Returns:

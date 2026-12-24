@@ -1,10 +1,8 @@
 {#
 ERP Order Tab Pane (shared between add_order and edit_order)
-- Requires: erp_order_enabled
 - Optional: order (for edit_order); add_order may pass none.
 - JS expects a tab button with id="erp-order-tab" to hook tab shown events.
 #}
-{% set erp_order_feature_enabled = erp_order_enabled %}
 {# add_order passes true; edit leaves unset → false (no legacy erp_beta_default_stage_received). #}
 {% set erp_order_default_stage_received = erp_order_default_stage_received if erp_order_default_stage_received is defined else false %}
 {% set erp_order_active = erp_order_active or false %}
@@ -35,17 +33,12 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                 </span>
                 {% endif %}
                 <span class="badge bg-success d-none erp-autosave-toast" id="erp-autosave-indicator" aria-live="polite">✓ 자동저장됨</span>
-                <span class="badge {% if erp_order_feature_enabled %}bg-success{% else %}bg-secondary{% endif %}">
-                    {% if erp_order_feature_enabled %}ON{% else %}OFF{% endif %}
+                <span class="badge bg-success">
+                    ON
                 </span>
             </div>
         </div>
         <div class="card-body foms-page-form">
-            {% if not erp_order_feature_enabled %}
-            <div class="alert alert-secondary mb-0">
-                ERP Order 패널은 현재 비활성입니다.
-            </div>
-            {% else %}
             <div class="alert alert-info py-2" id="erp-draft-banner" style="display:none;" data-foms-no-autodismiss>
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -633,7 +626,6 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                 {% endif %}
 
             </div>
-            {% endif %}
         </div>
     </div>
 </div>

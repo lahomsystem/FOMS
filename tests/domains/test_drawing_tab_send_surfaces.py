@@ -36,7 +36,7 @@ def _row(**overrides) -> dict:
 
 def test_queue_card_shows_round_text_and_customer_chip(app):
     soup = _render_partial(app, "drawing/partials/workbench_mobile_queue_card.html",
-                           r=_row(round_text="2차", latest_request_is_customer=True), drawing_thumb_enabled=False)
+                           r=_row(round_text="2차", latest_request_is_customer=True))
     chips = [c.get_text(" ", strip=True) for c in soup.select(".foms-drawing-queue-card__chip")]
     assert "2차" in chips and "고객 요청" in chips
     assert not any(re.fullmatch(r"v\d+", c) for c in chips)
@@ -46,7 +46,7 @@ def test_queue_card_shows_round_text_and_customer_chip(app):
 
 def test_queue_card_without_customer_request_has_no_customer_chip(app):
     soup = _render_partial(app, "drawing/partials/workbench_mobile_queue_card.html",
-                           r=_row(round_text="1차", latest_request_is_customer=False), drawing_thumb_enabled=False)
+                           r=_row(round_text="1차", latest_request_is_customer=False))
     assert soup.select(".foms-drawing-queue-card__chip.is-customer") == []
     assert "1차" in [c.get_text(strip=True) for c in soup.select(".foms-drawing-queue-card__chip")]
 
@@ -54,7 +54,7 @@ def test_queue_card_without_customer_request_has_no_customer_chip(app):
 def test_queue_card_before_server_round_text_still_says_n_cha(app):
     """S1 값이 아직 없을 때(round_text 없음)도 'vN' 이 아니라 'N차' 로 읽힌다."""
     soup = _render_partial(app, "drawing/partials/workbench_mobile_queue_card.html",
-                           r=_row(), drawing_thumb_enabled=False)
+                           r=_row())
     chips = [c.get_text(strip=True) for c in soup.select(".foms-drawing-queue-card__chip")]
     assert "2차" in chips and "v2" not in chips
 

@@ -1,6 +1,5 @@
 /**
- * P3-01: ERP mobile bottom-nav shell navigation + chrome sync after fragment swap.
- * Uses HTMX ajax when FOMS_BOTTOM_NAV_HTMX_ENABLED; always syncs active tab + header.
+ * P3-01: ERP mobile bottom-nav tap feedback + active tab · header sync after fragment swap.
  */
 (function () {
   "use strict";
@@ -67,21 +66,6 @@
     }, 320);
   }
 
-  function clearNavPending() {
-    document.querySelectorAll(".erp-mobile-bottom-nav__item.is-nav-pending").forEach(function (el) {
-      el.classList.remove("is-nav-pending");
-      el.removeAttribute("aria-busy");
-    });
-  }
-
-  function setNavPending(el) {
-    clearNavPending();
-    if (el) {
-      el.classList.add("is-nav-pending");
-      el.setAttribute("aria-busy", "true");
-    }
-  }
-
   function initBottomNavTapFeedback() {
     var nav = document.querySelector(".erp-mobile-bottom-nav");
     if (!nav || nav.getAttribute("data-tap-feedback") === "1") return;
@@ -122,103 +106,6 @@
     }
   }
 
-  function dispatchShellSwapped(url) {
-    try {
-      document.dispatchEvent(
-        new CustomEvent("foms:erp-shell-fragment-swapped", { detail: { url: url || "" } })
-      );
-      document.dispatchEvent(
-        new CustomEvent("foms:main-content-swapped", { detail: { url: url || "" } })
-      );
-    } catch (e) {
-      /* ignore */
-    }
-  }
-
-  function activateScripts(container) {
-    if (!container) return;
-    container.querySelectorAll("script").forEach(function (old) {
-      var s = document.createElement("script");
-      if (old.type) s.type = old.type;
-      if (old.src) {
-        s.src = old.src;
-        s.async = old.async;
-        s.defer = old.defer;
-      } else {
-        s.textContent = old.textContent;
-      }
-      old.parentNode.replaceChild(s, old);
-    });
-  }
-
-  function navigateBottomNavHtmx(href, navId) {
-    var target = document.getElementById("main-content");
-    if (!target || !window.htmx) {
-      clearNavPending();
-      if (window.FOMS_ERP_SHELL && window.FOMS_ERP_SHELL.navigateByShell) {
-        window.FOMS_ERP_SHELL.navigateByShell(href);
-      } else {
-        window.location.href = href;
-      }
-      return;
-    }
-    var url = new URL(href, window.location.origin);
-    url.searchParams.set("view", "fragment");
-    var requestId = Date.now();
-    navigateBottomNavHtmx._requestId = requestId;
-    var pendingTimeout = window.setTimeout(function () {
-      if (navigateBottomNavHtmx._requestId !== requestId) return;
-      clearNavPending();
-      window.location.href = href;
-    }, 12000);
-    window.htmx
-      .ajax("GET", url.toString(), {
-        target: "#main-content",
-        swap: "innerHTML",
-        headers: {
-          "X-FOMS-ERP-SHELL": "1",
-          "X-Requested-With": "XMLHttpRequest",
-        },
-      })
-      .then(function () {
-        if (navigateBottomNavHtmx._requestId !== requestId) return;
-        window.clearTimeout(pendingTimeout);
-        clearNavPending();
-        activateScripts(target);
-        if (window.history && window.history.pushState) {
-          window.history.pushState({ fomsBottomNavHtmx: true }, "", href);
-        }
-        syncMobileChrome(navId, url.pathname);
-        dispatchShellSwapped(href);
-      })
-      .catch(function () {
-        if (navigateBottomNavHtmx._requestId !== requestId) return;
-        window.clearTimeout(pendingTimeout);
-        clearNavPending();
-        window.location.href = href;
-      });
-  }
-
-  function onBottomNavClick(ev) {
-    var shell = document.querySelector("[data-erp-mobile-shell]");
-    if (!shell) return;
-    var link = ev.target.closest(".erp-mobile-bottom-nav a[href][data-foms-nav-id]");
-    if (!link) return;
-    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || link.target === "_blank") return;
-
-    var htmxEnabled = shell.getAttribute("data-bottom-nav-htmx") === "true";
-    if (!htmxEnabled) return;
-
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-    setNavPending(link);
-    var href = link.getAttribute("href");
-    if (window.FOMS_ERP_MINE_ONLY && typeof window.FOMS_ERP_MINE_ONLY.decorateShellUrl === "function") {
-      href = window.FOMS_ERP_MINE_ONLY.decorateShellUrl(href);
-    }
-    navigateBottomNavHtmx(href, link.getAttribute("data-foms-nav-id"));
-  }
-
   function onFragmentSwapped(ev) {
     var shell = document.querySelector("[data-erp-mobile-shell]");
     if (!shell) return;
@@ -239,7 +126,6 @@
   if (window.__FOMS_BOTTOM_NAV_SHELL_BOUND) return;
   window.__FOMS_BOTTOM_NAV_SHELL_BOUND = true;
 
-  document.addEventListener("click", onBottomNavClick, true);
   document.addEventListener("foms:erp-shell-fragment-swapped", onFragmentSwapped);
   document.addEventListener("DOMContentLoaded", function () {
     initBottomNavTapFeedback();

@@ -23,10 +23,11 @@ import io
 import re
 from datetime import date
 from pathlib import Path
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from botocore.exceptions import ClientError
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_drawing as drawing_routes
@@ -34,6 +35,7 @@ import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
 from db import db_session
 from foms.services.construction_dashboard_display import _collect_preview_items
+from foms.services.order_attachment_thumbnail import _generate_order_attachment_thumbnail_background
 from models import Order, OrderAttachment, User
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,6 +49,7 @@ class _Storage:
     def __init__(self) -> None:
         self.uploaded: list[str] = []
         self.thumb_folders: list[str] = []
+        self.scheduled: list[tuple] = []
 
     # multipart
     def upload_file(self, file_obj, filename, folder="uploads"):
@@ -59,7 +62,7 @@ class _Storage:
 
     def _generate_thumbnail(self, file_obj, unique_filename, folder, file_type, storage_key=None):
         self.thumb_folders.append(folder)
-        return None
+        return f"/fake/{folder}/thumb_{unique_filename}"
 
     # direct
     def generate_direct_upload_key(self, filename, folder):
@@ -84,7 +87,7 @@ class _Storage:
 def storage(monkeypatch):
     fake = _Storage()
     monkeypatch.setattr(storage_module, "_storage_instance", fake)
-    monkeypatch.setattr(order_routes, "ASYNC_ATTACHMENT_THUMBNAIL", False)
+    monkeypatch.setattr(order_routes, "schedule_order_attachment_thumbnail_generation", lambda *a: fake.scheduled.append(a))
     monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
     return fake
 
@@ -140,7 +143,14 @@ def test_multipart_drawing_upload_is_stored_under_drawing_and_transfers(client, 
     assert up.status_code == 200, up.get_json()
     key = up.get_json()["attachment"]["storage_key"]
     assert key.startswith(f"orders/{oid}/drawing/"), key
-    # 썸네일도 같은 폴더 변수를 쓴다.
+    # 썸네일도 같은 폴더에 만든다. 뒤에서 도는 작업을 진짜 코드로 여기서 바로 돌린다.
+    storage.generate_thumbnail_from_storage_key = MethodType(
+        storage_module.StorageAdapter.generate_thumbnail_from_storage_key, storage
+    )
+    storage.bucket_name, storage.client = "test", MagicMock()
+    storage.client.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")
+    storage.client.get_object.return_value = {"Body": io.BytesIO(b"\x89PNG fake")}
+    _generate_order_attachment_thumbnail_background(*storage.scheduled[0])
     assert storage.thumb_folders == [f"orders/{oid}/drawing"]
     row = db_session.query(OrderAttachment).filter_by(order_id=oid, storage_key=key).one()
     assert row.category == "drawing"

@@ -11,7 +11,6 @@ from foms.services.error_logging import log_handled_exception
 
 from foms.web.auth import get_user_by_id, login_required
 from foms.api.files.blueprint import (
-    ASYNC_ATTACHMENT_THUMBNAIL,
     attachments_bp,
 )
 from foms.api.files.common import (
@@ -34,7 +33,7 @@ from foms.services.files.upload_authz import (
 from foms.services.files.drawing_upload_guard import ACK_FIELD as DRAWING_ACK_FIELD, drawing_final_ack_block
 from foms.services.files.upload_policy import DIRECT_UPLOAD_ALLOWED_CONTENT_TYPES
 from db import get_db
-from foms.services.order_attachment_heic import is_heic_filename, schedule_order_attachment_post_upload
+from foms.services.order_attachment_heic import schedule_order_attachment_post_upload
 from foms.services.production.inspect_photos import is_inspect_photo_key
 from foms.services.storage import get_storage
 from models import Order, OrderAttachment
@@ -320,10 +319,8 @@ def api_order_attachments_complete(order_id):
         db.refresh(attachment)
         storage_key = getattr(attachment, "storage_key", None)
         thumbnail_key = getattr(attachment, "thumbnail_key", None)
-        # HEIC 는 썸네일 설정과 상관없이 JPEG 로 바꾼다(끝나면 썸네일까지) — SPEC 2026-11-04-heic-to-jpeg §2-2.
-        if file_type == "image" and storage_key and not thumbnail_key and (
-            ASYNC_ATTACHMENT_THUMBNAIL or is_heic_filename(storage_key)
-        ):
+        # HEIC 는 JPEG 로 바꾼 뒤 썸네일을 만든다 — SPEC 2026-11-04-heic-to-jpeg §2-2.
+        if file_type == "image" and storage_key and not thumbnail_key:
             schedule_order_attachment_post_upload(attachment.id, storage_key)
 
         payload = serialize_attachment(

@@ -3,7 +3,6 @@ ERP Order mobile-v2 tab pane.
 - Preserves ERP JS ids/data hooks from erp_order_tab.html.
 - Desktop/non-cohort rendering stays on the legacy partial.
 #}
-{% set erp_order_feature_enabled = erp_order_enabled %}
 {# add_order passes true; edit leaves unset → false (no legacy erp_beta_default_stage_received). #}
 {% set erp_order_default_stage_received = erp_order_default_stage_received if erp_order_default_stage_received is defined else false %}
 {% set erp_order_active = erp_order_active or false %}
@@ -16,11 +15,6 @@ ERP Order mobile-v2 tab pane.
 <div class="tab-pane fade{% if erp_order_active %} show active{% endif %}" id="erp-order" role="tabpanel" lang="ko" data-erp-surface="1"{% if erp_order_active %} data-erp-ready="1"{% endif %}>
     <div class="card erp-order-mobile-card" data-erp-order-id="{{ order.id if order is defined and order else 0 }}">
         <div class="card-body foms-page-form erp-order-mobile-form">
-            {% if not erp_order_feature_enabled %}
-            <div class="alert alert-secondary mb-0">
-                ERP Order 패널은 현재 비활성입니다.
-            </div>
-            {% else %}
             {% if erp_is_naver_intake %}
             {# 2026-09-21: 모바일에서는 이 칩이 네이버 원본 서랍의 입구다(플로팅 FAB 대신).
                data-erp-order-source 계약·문구는 그대로, 남은 항목 배지는 FAB 와 같은 클래스로 함께 갱신. #}
@@ -586,7 +580,6 @@ ERP Order mobile-v2 tab pane.
                 </div>
                 {% endif %}
             </footer>
-            {% endif %}
         </div>
     </div>
 </div>

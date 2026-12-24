@@ -243,7 +243,6 @@ def inject_status_list() -> dict[str, Any]:
                 lambda _db=db, _uid=current_user.id: get_triage_pending_count(
                     _db, workbench=is_naver_workbench_enabled(_uid)))
 
-    erp_order_enabled = env_bool("ERP_ORDER_ENABLED", default=True)
     shell_variant = _current_shell_variant()
     erp_mobile_v2_enabled = is_mobile_v2_shell(shell_variant)
     use_direct_upload_env = env_bool("USE_DIRECT_UPLOAD", default=True)
@@ -264,7 +263,6 @@ def inject_status_list() -> dict[str, Any]:
         "admin_switch_users": admin_switch_users,
         "impersonating_from_id": impersonating_from_id,
         "naver_triage_pending": naver_triage_pending,
-        "erp_order_enabled": erp_order_enabled,
         # ORDER-FLAG-01: 체크박스 활성 여부 — 서버 게이트와 같은 판정(라홈시스템은 영업도).
         "can_toggle_order_flags": can_toggle_order_flags(current_user),
         "can_toggle_factory2_flag": can_toggle_factory2_flag(current_user),
@@ -373,18 +371,12 @@ def inject_foms_flags() -> dict[str, Any]:
         "flag_inline": env_bool("FOMS_INLINE_EDIT_ENABLED"),
         # 현장 스펙 피커(ERP order 항목 ▾ 선택 UI + 저장 스냅샷). 기본 on,
         # 비활성화하려면 FOMS_ERP_SPEC_PICKER_ENABLED=false.
-        # (2026-08-04 자동 가격계산 제거로 개명 — 구 FOMS_ERP_SPEC_CALC_ENABLED는
-        #  기존 배포 환경변수 호환을 위해 fallback으로만 읽는다.)
-        "flag_spec_picker": env_bool(
-            "FOMS_ERP_SPEC_PICKER_ENABLED",
-            env_bool("FOMS_ERP_SPEC_CALC_ENABLED", True),
-        ),
+        "flag_spec_picker": env_bool("FOMS_ERP_SPEC_PICKER_ENABLED", True),
         # split 셸 마크업은 v2 셸 전용: 그 스타일(foms-split-view.css 기본 은닉 포함)이
         # v2 전용 surfaces 번들(layout_head shell_variant=='v2' 게이트)로만 로드된다.
         "foms_split_enabled": mobile_v2 and split_flag,
         "flag_rum_baseline": env_bool("FOMS_RUM_BASELINE_ENABLED", True),
         "flag_offline_sw": env_bool("FOMS_OFFLINE_SW_ENABLED"),
-        "flag_bottom_nav_htmx": env_bool("FOMS_BOTTOM_NAV_HTMX_ENABLED"),
         # 재시공(장 하나만 다시 만들기) 스위치 FOMS_REMAKE_ENABLED — 꺼지면 기사님 [재시공 접수] 단추 · 시트가 아예 없다.
         "flag_remake": remake_enabled(),
         **production_template_flags(),  # 생산 화면 스위치(flag_floor_alarm 현장 알람 · flag_pen_record 펜 기록 — 기본 꺼짐, 거짓이면 새 마크업 0)
