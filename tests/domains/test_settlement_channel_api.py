@@ -630,7 +630,7 @@ def test_sync_enqueues_and_writes_audit(client, app, monkeypatch):
         seen.update({"actor": actor_user_id, "backfill_from": backfill_from})
         return "queued"
 
-    monkeypatch.setattr(queue_module, "enqueue_naver_settle_sync", _fake)
+    monkeypatch.setattr(*paths.patch_target("enqueue_naver_settle_sync"), _fake)
     user = _make_user(role="STAFF", team="ACCOUNTING")
     # 요청 뒤에는 세션이 정리돼 ORM 인스턴스가 detach 된다 — id 를 먼저 뽑아 둔다.
     user_id = user.id
@@ -666,12 +666,11 @@ def test_sync_audit_window_defaults_to_rolling_thirty_days(client, app, monkeypa
 
     큐에 들어가지 않은 요청에 job id 를 적으면 "그 job 을 보라"는 거짓 단서가 된다.
     """
-    from foms.services.jobs import queue as queue_module
 
     today = get_today_kst()
     _login(client, _make_user(role="ADMIN"))
 
-    monkeypatch.setattr(queue_module, "enqueue_naver_settle_sync",
+    monkeypatch.setattr(*paths.patch_target("enqueue_naver_settle_sync"),
                         lambda actor_user_id=None, **_kwargs: "queued")
     assert client.post(SYNC_URL, json={}).get_json()["data"] == {
         "queued": True, "reason": "queued", "job_id": "naver_settle_sync"}
@@ -682,7 +681,7 @@ def test_sync_audit_window_defaults_to_rolling_thirty_days(client, app, monkeypa
     assert detail["job_id"] == "naver_settle_sync"
 
     # 음성: 이미 대기 중(duplicate)이면 job_id 는 None — 창은 그래도 적는다.
-    monkeypatch.setattr(queue_module, "enqueue_naver_settle_sync",
+    monkeypatch.setattr(*paths.patch_target("enqueue_naver_settle_sync"),
                         lambda actor_user_id=None, **_kwargs: "duplicate")
     assert client.post(SYNC_URL, json={}).get_json()["data"] == {
         "queued": False, "reason": "duplicate", "job_id": None}
@@ -697,9 +696,8 @@ def test_sync_reports_already_queued_without_lying(client, app, monkeypatch):
 
     감사 메시지 꼬리 "(이미 대기 중)"은 **이 상태에만** 붙는다(F-02 — 옛 코드는 큐 부재에도 붙였다).
     """
-    from foms.services.jobs import queue as queue_module
 
-    monkeypatch.setattr(queue_module, "enqueue_naver_settle_sync",
+    monkeypatch.setattr(*paths.patch_target("enqueue_naver_settle_sync"),
                         lambda actor_user_id=None, **_kwargs: "duplicate")
     _login(client, _make_user(role="ADMIN"))
     resp = client.post(SYNC_URL, json={})
@@ -720,9 +718,8 @@ def test_sync_unavailable_is_503_with_the_fixed_message_and_audited(client, app,
     있습니다"라고 말했고 감사 행에도 "(이미 대기 중)"이 붙어, 장애 뒤 감사로 복원할 수 없었다.
     음성 대조: 메시지에 "(이미 대기 중)" 이 없어야 한다.
     """
-    from foms.services.jobs import queue as queue_module
 
-    monkeypatch.setattr(queue_module, "enqueue_naver_settle_sync",
+    monkeypatch.setattr(*paths.patch_target("enqueue_naver_settle_sync"),
                         lambda actor_user_id=None, **_kwargs: "unavailable")
     _login(client, _make_user(role="ADMIN"))
     before = db_session.query(SecurityLog).filter(
