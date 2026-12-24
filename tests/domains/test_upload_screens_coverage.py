@@ -27,6 +27,7 @@ EXEMPT = {
     "static/js/admin/notices-images.js": "공지 그림은 서버가 다시 그린다(foms/services/notices/images.py 가 긴 변 맞춰 LANCZOS 로 줄임)",
     "static/js/admin/partner-price-list.js": "협력사 단가표 HTML 파일만 받는다(accept .html)",
     "static/js/drawing/wizard.js": "도면 마법사가 그린 시트 PNG · 그림 조각이다(가는 선을 지키려고 줄이지 않는다)",
+    "static/js/drawing/workbench-as-files.js": "AS 도면(그림 · PDF)이다. 가는 치수선이 흐려지지 않게 원본 그대로 보낸다(설계서 2026-12-24)",
     "static/js/orders/estimate-preview.js": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
     "static/js/production/foms-production-inspect-upload.js": "최종 검수 사진은 하자 다툼 때 보는 증거라 줄이지 않고 원본을 보낸다(설계서 2026-12-23)",
     "static/js/shipment/orderer-logos.js": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
