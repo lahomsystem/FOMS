@@ -240,7 +240,7 @@ def test_nothing_is_deleted_before_the_person_says_ok(ctx, site) -> None:
     page.evaluate("setTimeout(() => dispatchEvent(new Event('online')), 50)")
     other.wait_for_timeout(700)
     assert [d.message for d in waiting] == [
-        "하루가 지난 내용 1건은 저장하지 않았습니다. 시험손님가 님 주문을 확인해 주세요."
+        "하루가 지난 내용 1건은 저장하지 않았습니다. 시험손님가 님 주문을 확인하고, 빠진 내용이 있으면 다시 적어 주세요."
     ]
     assert len(left(other)) == 1
     waiting[0].accept()

@@ -73,7 +73,7 @@ def test_old_unknown_and_other_peoples_saves_are_not_sent(ctx, site) -> None:
     assert site.paths() == ["/save/mine"]
     assert [r["url"] for r in left(page)] == ["/save/other"]
     assert said == [
-        "하루가 지난 내용 1건은 저장하지 않았습니다. 시험손님가 님 주문을 확인해 주세요.\n"
+        "하루가 지난 내용 1건은 저장하지 않았습니다. 시험손님가 님 주문을 확인하고, 빠진 내용이 있으면 다시 적어 주세요.\n"
         "예전에 저장하지 못한 내용 1건은 누가 적었는지 알 수 없어 저장하지 않았습니다."
     ]
     assert "인터넷이 끊긴 동안 적은 내용 1건을 저장했습니다." in toasts_of(page)

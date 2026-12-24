@@ -336,6 +336,11 @@
   display: flex;
 }
 
+/* 안내 글이 길어도 단추 글자가 두 줄로 쪼개지지 않게 한다 */
+.foms-wizard__recover-toast .foms-btn {
+  flex: none;
+}
+
 .foms-wizard__photo-actions {
   display: flex;
   gap: 8px;

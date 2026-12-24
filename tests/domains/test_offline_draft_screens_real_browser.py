@@ -19,6 +19,7 @@ from tests.domains._offline_save_site import (  # noqa: F401 - 고정값(fixture
     site,
 )
 
+WIZARD_CSS = ROOT / "static/css/components/foms-wizard.css"
 SHELL = (ROOT / "templates/orders/wizard/wizard_shell.html").read_text(encoding="utf-8")
 DIALOGS = re.search(r'(<div class="foms-wizard__recover-toast".*?)\{% include', SHELL, re.S).group(1)
 REAL_WIZARD = f"""
@@ -52,17 +53,34 @@ def _open_real_wizard(ctx, site, copy: dict):
     return page
 
 
-def test_recover_strip_says_the_words_are_on_this_device(ctx, site) -> None:
+def test_recover_strip_says_unsaved_words_remain(ctx, site) -> None:
     site.answers[DRAFT_API] = 503
     page = _open_real_wizard(ctx, site, _copy("시험손님가"))
     page.wait_for_selector("#foms-wizard-recover.is-visible")
-    assert "저장하지 못한 내용이 이 기기에 남아 있습니다." in page.inner_text("#foms-wizard-recover")
+    assert "저장하지 못한 내용이 있습니다." in page.inner_text("#foms-wizard-recover")
     site.answers.clear()
     page.click("#foms-wizard-recover-btn")
     assert page.input_value("#wiz-customer-name") == "시험손님가"
     page.wait_for_timeout(1800)
     assert site.drafts["k1"]["payload"]["data"]["customer_name"] == "시험손님가"
     assert left(page) == []
+
+
+def test_recover_button_keeps_its_word_on_one_line(ctx) -> None:
+    """안내 글이 여러 줄로 넘어가도 [복구] 두 글자는 한 줄에 있다."""
+    page = ctx.new_page()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.set_content(f"<style>{WIZARD_CSS.read_text('utf-8')}</style>{DIALOGS}")
+    page.eval_on_selector("#foms-wizard-recover", """el => {
+        el.classList.add("is-visible");
+        el.querySelector("span").textContent = "저장하지 못한 내용이 있습니다. ".repeat(4);
+    }""")
+    lines = page.eval_on_selector("#foms-wizard-recover-btn", """el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+    }""")
+    assert lines == 1
 
 
 @pytest.mark.parametrize("choice, on_server, copies", [
