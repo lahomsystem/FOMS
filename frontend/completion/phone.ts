@@ -1,13 +1,14 @@
 /** 폰 화면: 탭 숫자, 이번 주 고리, 보는 사람마다 다른 목록. */
 import { doneCountLabel, visitPhoneRow } from './as-visit';
-import { asVisitCard, doneRow, numberedRow, salesAsCard, salesWeekCard, todayCard } from './cards';
-import { buildChips, buildDayRow } from './day-rows';
+import {
+  asVisitCard, constructionChips, constructionDayRow, doneRow, numberedRow, salesAsCard, salesWeekCard, todayCard,
+} from './cards';
 import { dayWord } from './lib/dates';
 import { dayGroupsHtml, dayNavHtml } from './lib/day-nav';
 import { html, NOTHING, setHtml, type Html } from './lib/html';
 import {
-  asDoneThisWeek, buildDayRows, doneOrders, doneThisWeekOrders, doneTodayOrders, finishedCount, finishedRows,
-  openAsOrders, remakeOrders, visitsOn, withVisits,
+  asDoneThisWeek, doneOrders, doneThisWeekOrders, doneTodayOrders, finishedCount, finishedRows, openAsOrders, remakeOrders,
+  repeatedOnConstructionDay, visitsOn, withVisits,
 } from './lib/lists';
 import { allPhotoCount, asText, asWorker, byDoneDayDesc, byDoneTime, doneDay, firstWorker, salesManagerText } from './lib/orders';
 import { AS_OPEN_CHIP, asDoneChip, emptyNote, sectionHead } from './lib/parts';
@@ -72,12 +73,12 @@ function drawRing(root: HTMLElement): void {
 
 function doneListRow(row: Row): Html {
   if (row.isVisit) return visitPhoneRow(row);
-  return row.onBuildDay ? buildDayRow(row) : doneRow(row);
+  return row.onConstructionDay ? constructionDayRow(row) : doneRow(row);
 }
 
 /** 끝난 것을 날짜별로. 오늘 카드가 위에 있으면 오늘 것은 빼서 겹치지 않게 한다. */
 function doneSection(isBelowToday: boolean): Html {
-  const rows = withVisits([...doneOrders(), ...buildDayRows()]).filter((row) => !isBelowToday || doneDay(row) !== state.today);
+  const rows = withVisits([...doneOrders(), ...repeatedOnConstructionDay()]).filter((row) => !isBelowToday || doneDay(row) !== state.today);
   return html`
     ${sectionHead('끝난 것', '날짜별', isBelowToday ? '' : 'is-first')}
     ${rows.length ? dayGroupsHtml(rows, state.today, doneListRow, 'foms-cmp-list') : emptyNote('끝난 것이 없습니다')}`;
@@ -128,7 +129,7 @@ function salesList(): Html {
 
 function managerDoneRow(row: Row): Html {
   if (row.isVisit) return visitPhoneRow(row);
-  return numberedRow(row, joinDots([firstWorker(row), salesManagerText(row)]) || '-', buildChips(row));
+  return numberedRow(row, joinDots([firstWorker(row), salesManagerText(row)]) || '-', constructionChips(row));
 }
 
 function managerDoneSection(): Html {
