@@ -87,6 +87,21 @@ def add_waiting_naver(db: Any, orders: dict[str, int]) -> None:
     db.commit()
 
 
+def add_base_cost_order(db: Any) -> int:
+    """정산 기준 비용이 적힌 주문을 만든다. 공제를 넣고 빼면 최종 비용이 다시 셈해진다.
+
+    정산 화면에 나오지 않게 ERP 주문이 아닌 것으로 둔다. 다른 주문 번호가 밀리지 않게 맨 뒤에 넣는다.
+    """
+    from models import Order
+
+    order = Order(received_date="2026-11-20", customer_name="시험손님비용", phone="010-0000-0000",
+                  address="서울 어딘가 1", product="붙박이장", status="COMPLETED", is_erp_order=False,
+                  structured_data={"workflow": {"stage": "COMPLETED"}, "settlement": {"base_cost": 500000}})
+    db.add(order)
+    db.commit()
+    return order.id
+
+
 def seed(ctx: Any) -> None:
     """계정 · 주문 · 공제 · 현금영수증 · AS · 네이버 정산을 차례로 넣는다."""
     people.finish(ctx)
@@ -104,6 +119,7 @@ def seed(ctx: Any) -> None:
     ctx.db_session.add_all([ctx.user, *ctx.users.values()])  # 저장 API 가 끝나며 떼어 놓은 계정을 다시 붙인다
     settlement_channel.add_channel(ctx)
     add_waiting_naver(ctx.db_session, orders)
+    orders["base_cost"] = add_base_cost_order(ctx.db_session)
     named = " ".join(f"{name}={number}" for name, number in orders.items())
     print(f"SEEDED settlement orders={len(settlement_orders.CASES)} {named}", flush=True)
 
