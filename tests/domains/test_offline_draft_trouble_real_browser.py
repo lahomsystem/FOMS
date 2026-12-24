@@ -115,6 +115,26 @@ def test_words_kept_on_the_device_are_said_so(ctx, site) -> None:
     assert (status_of(page), toasts_of(page), kept_words(page)) == ("저장 안 됨", KEPT, ["하나"])
 
 
+@pytest.mark.parametrize("hours, sent", [(25, []), (23, ["적어 둔 글"])])
+def test_day_old_copy_is_offered_when_its_draft_is_opened(ctx, site, hours, sent) -> None:
+    """하루가 지난 사본은 그 초안을 바로 열어도 저절로 가지 않고 [복구]할지 묻는다. 하루가 안 됐으면 저절로 간다."""
+    _on_server(site, "서버에 있던 글")
+    other = open_page(ctx, site)
+    copy = _draft("적어 둔 글", hours, subject="7", key="order-draft:k1")
+    left(other, [copy | {"headers": {"x-if-match": site.drafts["k1"]["updated_at"]}}])
+    other.close()
+    page = open_page(ctx, site, "/wizard?ask")
+    said = alerts_of(page)
+    page.wait_for_timeout(1500)
+    assert [s["body"]["payload"]["data"]["notes"] for s in site.seen] == sent
+    assert page.evaluate("offered.payload.data.notes") == "적어 둔 글"
+    assert site.notes() == (sent[0] if sent else "서버에 있던 글")
+    page.evaluate("client.applyRemote(offered)")
+    type_words(page, "적어 둔 글에 더 적음")
+    page.wait_for_timeout(500)
+    assert (site.notes(), kept_words(page), said) == ("적어 둔 글에 더 적음", [], [])
+
+
 @pytest.mark.parametrize("told", [True, False])
 def test_conflicting_copy_is_let_go_after_a_day(ctx, site, told) -> None:
     """고르지 않은 충돌 사본도 하루가 지나면 한 번 알리고 지워, 배지가 영영 남지 않는다."""
