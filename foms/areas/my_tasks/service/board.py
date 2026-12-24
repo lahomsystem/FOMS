@@ -14,6 +14,7 @@ from foms.areas.my_tasks.service.gather import gather
 from foms.areas.my_tasks.service.payments import payments, unpaid, unpaid_after
 from foms.areas.my_tasks.service.schedule import overdue, schedule
 from foms.areas.my_tasks.service.undated import undated, unplanned
+from foms.areas.my_tasks.service.unowned import unowned
 from foms.areas.my_tasks.service.waiting import waiting
 
 __all__ = ["my_tasks"]
@@ -46,4 +47,5 @@ def my_tasks(db: Session | scoped_session, user: Any, now: datetime.datetime) ->
         schedule=planned,
         undated=undated(got),
         unplanned=unplanned(got),
+        unowned=unowned(db, user, got.today),
     )

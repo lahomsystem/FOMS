@@ -1,7 +1,7 @@
 /** 서랍의 '내 일정': 시공일이 지난 주문, 날짜별 시공 · 실측 · AS, 날짜 미정. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from '../lib/links';
-import { dateBox, tagChip, unpaidBox, unplannedBox } from '../lib/parts';
+import { dateBox, tagChip, unownedBox, unpaidBox, unplannedBox } from '../lib/parts';
 import { dayAndLeft, dayText, kindWord } from '../lib/text';
 import type { MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
 import { dotted, item, who } from './item';
@@ -47,11 +47,12 @@ function days(rows: readonly ScheduleRow[], today: string): Html[] {
 }
 
 export function scheduleBody(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, overdue, unpaid_after: unpaid, schedule, undated, unplanned } = data;
-  if (![overdue, unpaid, schedule, undated, unplanned].some((rows) => rows.length)) {
+  const { today, overdue, unpaid_after: unpaid, schedule, undated, unplanned, unowned } = data;
+  if (![overdue, unpaid, schedule, undated, unplanned, unowned].some((rows) => rows.length)) {
     return html`<div class="dwrd-empty">잡힌 일정이 없습니다.</div>`;
   }
-  return html`${overdue.length ? dayHead(`시공일 지남 ${overdue.length}`, true) : NOTHING}
+  return html`${unownedBox(unowned, today, opened, 'desk')}
+    ${overdue.length ? dayHead(`시공일 지남 ${overdue.length}`, true) : NOTHING}
     ${overdue.map((row) => lateRow(row, today))}
     ${unpaidBox(unpaid, opened, 'desk')}
     ${days(schedule, today)}

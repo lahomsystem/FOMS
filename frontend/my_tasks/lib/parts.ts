@@ -1,8 +1,8 @@
 /** 휴대폰 창과 PC 서랍이 똑같이 그리는 조각. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from './links';
-import { dayText, kindWord, waitingText } from './text';
-import type { Payment, Tag, UndatedRow, Unplanned, Waiting } from './types';
+import { dayAndLeft, dayText, kindWord, waitingText } from './text';
+import type { Payment, Tag, UndatedRow, Unowned, Unplanned, Waiting } from './types';
 
 /** 누를 수 있는 일이 없는 줄에 단추 대신 적는 글. */
 export const NOT_MINE = '지정된 주문 담당자만 처리할 수 있습니다.';
@@ -64,6 +64,18 @@ function orderLine(id: number, name: string, end: string, on: 'phone' | 'desk'):
   return html`<li><a href="${orderAddress(id, on)}">
     <b>${name}</b> ${orderNo(id)}<span class="mytask-fold-end">${end}</span>
   </a></li>`;
+}
+
+/** 관리자에게만 보이는, 챙길 담당이 없는 주문. 주문을 열어 담당을 넣으면 그 사람 목록으로 옮겨 간다. */
+export function unownedBox(rows: readonly Unowned[], today: string, opened: ReadonlySet<string>, on: 'phone' | 'desk'): Html {
+  if (!rows.length) return NOTHING;
+  const late = rows.filter(({ due }) => due && due < today).length;
+  const title = html`담당 없는 주문 <b>${rows.length}건</b>${late ? ` · 시공일 지남 ${late}건` : ''}`;
+  const list = rows.map(({ id, name, manager, due }) => {
+    const day = due ? `시공 ${dayAndLeft(due, today)}` : '시공일 미정';
+    return orderLine(id, name, manager ? `${manager} · ${day}` : day, on);
+  });
+  return foldBox('unowned', title, list, opened);
 }
 
 /** 시공은 끝났는데 잔금이 남은 주문. */

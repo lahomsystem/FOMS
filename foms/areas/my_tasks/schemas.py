@@ -21,6 +21,7 @@ __all__ = [
     "ScheduleRow",
     "Tag",
     "UndatedRow",
+    "Unowned",
     "Unplanned",
     "Waiting",
 ]
@@ -201,6 +202,20 @@ class Unplanned(TypedDict):
     item: str
 
 
+class Unowned(TypedDict):
+    """시공이 안 끝났는데 챙길 담당이 없는 주문 한 건.
+
+    Attributes:
+        manager: 담당 칸에 적힌 이름. 비었으면 빈 글이다.
+        due: 다가오는 시공일. 없으면 마지막으로 지난 시공일이고, 그것도 없으면 빈 글이다.
+    """
+
+    id: int
+    name: str
+    manager: str
+    due: str
+
+
 class MyTasks(TypedDict):
     """'내 할 일' 창 하나에 담는 것 전부.
 
@@ -211,6 +226,7 @@ class MyTasks(TypedDict):
         schedule: 오늘부터 잡힌 일정.
         undated: 날짜를 아직 못 정한 주문.
         unplanned: 실측한 지 한 달이 넘도록 시공일이 없는 주문.
+        unowned: 누구의 창에도 안 나오는 주문. 관리자에게만 준다.
     """
 
     today: str
@@ -224,3 +240,4 @@ class MyTasks(TypedDict):
     schedule: list[ScheduleRow]
     undated: list[UndatedRow]
     unplanned: list[Unplanned]
+    unowned: list[Unowned]

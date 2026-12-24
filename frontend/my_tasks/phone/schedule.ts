@@ -1,7 +1,7 @@
 /** 내 일정 탭: 시공일이 지난 주문, 날짜별 시공 · 실측 · AS, 끝에 날짜 미정. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from '../lib/links';
-import { dateBox, orderNo, tagChip, unpaidBox, unplannedBox } from '../lib/parts';
+import { dateBox, orderNo, tagChip, unownedBox, unpaidBox, unplannedBox } from '../lib/parts';
 import { dayLeft, dayText, kindWord } from '../lib/text';
 import type { MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
 import { callLink, section } from './row';
@@ -55,8 +55,8 @@ function undatedRow(row: UndatedRow, today: string): Html {
 }
 
 export function scheduleList(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, overdue, unpaid_after: unpaid, schedule, undated, unplanned } = data;
-  if (![overdue, unpaid, schedule, undated, unplanned].some((rows) => rows.length)) {
+  const { today, overdue, unpaid_after: unpaid, schedule, undated, unplanned, unowned } = data;
+  if (![overdue, unpaid, schedule, undated, unplanned, unowned].some((rows) => rows.length)) {
     return html`<div class="foms-tower__empty">잡힌 일정이 없습니다.</div>`;
   }
   const days = [...new Set(schedule.map(({ date }) => date))].map((day) => {
@@ -64,7 +64,8 @@ export function scheduleList(data: MyTasks, opened: ReadonlySet<string>): Html {
     const rows = schedule.filter(({ date }) => date === day).map(dayRow);
     return section(`${isToday ? '오늘 ' : ''}${dayText(day)}`, isToday ? '' : dayLeft(day, today), NOTHING, rows);
   });
-  return html`${overdue.length
+  return html`${unownedBox(unowned, today, opened, 'phone')}
+    ${overdue.length
     ? section(`시공일 지남 ${overdue.length}건`, '', NOTHING, overdue.map((row) => lateRow(row, today))) : NOTHING}
     ${unpaidBox(unpaid, opened, 'phone')}
     ${days}

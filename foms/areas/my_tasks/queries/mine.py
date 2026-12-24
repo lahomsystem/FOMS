@@ -31,7 +31,7 @@ from foms.services.orders.schedule_row_kind import (
 )
 from models import Order, OrderAssignment
 
-__all__ = ["BEFORE_DRAWING_STAGES", "MineOrder", "my_orders"]
+__all__ = ["BEFORE_DRAWING_STAGES", "MineOrder", "my_orders", "unbuilt_orders"]
 
 #: 도면이 영업에게 와 있는 상태.
 _ARRIVED = "TRANSFERRED"
@@ -137,6 +137,15 @@ def my_orders(db: Session | scoped_session, user: Any, only: int | None = None) 
         only: 주면 그 번호의 주문만 본다. 내 주문이 아니면 빈 목록이다.
     """
     scope = _scope() if only is None else and_(Order.id == only, _scope())
+    return _read(db, scope, _mine(user, scope))
+
+
+def unbuilt_orders(db: Session | scoped_session) -> list[MineOrder]:
+    """누구 것인지 가리지 않고, 시공이 아직 안 끝난 주문 전부. 조회는 한 번이다."""
+    return _read(db, _scope(), Order.erp_stage_code.in_(_DRAWING_STAGES))
+
+
+def _read(db: Session | scoped_session, *conditions: Any) -> list[MineOrder]:
     drawing_stage = Order.erp_stage_code.in_(_DRAWING_STAGES)
     as_open = Order.as_axis_status.in_(AS_OPEN_VALUES)
     doc = Order.structured_data
@@ -159,7 +168,7 @@ def my_orders(db: Session | scoped_session, user: Any, only: int | None = None) 
             Order.regional_blueprint_sent,
             Order.regional_order_upload,
         )
-        .filter(scope, _mine(user, scope))
+        .filter(*conditions)
         .order_by(Order.id)
         .all()
     )

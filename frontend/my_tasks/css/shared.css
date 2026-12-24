@@ -24,5 +24,5 @@ body.erp-mobile-v2-layout .mytask-stale button[data-mytask-retry] { flex: none; 
 .mytask-fold-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mytask-fold ul { margin: 0; padding: 0 12px 10px; list-style: none; }
 .mytask-fold li { display: flex; align-items: baseline; gap: 6px; padding: 6px 0; border-top: 1px solid var(--foms-border-subtle, #e2e8f0); }
-.mytask-fold li a { display: flex; flex: 1; align-items: center; gap: 6px; min-height: 36px; color: inherit; text-decoration: none; }
+.mytask-fold li a { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 36px; color: inherit; text-decoration: none; }
 .mytask-fold-end { margin-left: auto; font-weight: 700; white-space: nowrap; }
