@@ -38,7 +38,7 @@ def add_event(
     payload: dict[str, Any],
     actor_id: int,
 ) -> None:
-    """주문의 지난 일에 한 줄을 더한다."""
+    """주문 이력에 한 줄을 더한다."""
     db.add(
         OrderEvent(
             order_id=order_id, event_type=event_type, payload=payload, created_by_user_id=actor_id
