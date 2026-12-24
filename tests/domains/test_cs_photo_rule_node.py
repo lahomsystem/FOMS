@@ -76,7 +76,7 @@ def test_an_approved_node_text_becomes_the_rule(app):
 
 @pytest.mark.parametrize("kwargs", [
     {"status": "draft"}, {"visibility": "internal"}, {"superseded": True}, {"valid_to": datetime.date(2026, 12, 1)},
-    {"valid_from": datetime.date(2027, 1, 1)}, {"brand": "HAUD"}, {"text": f"[내부] {NODE_BODY}"}, {"text": "  "},
+    {"valid_from": datetime.date(2999, 1, 1)}, {"brand": "HAUD"}, {"text": f"[내부] {NODE_BODY}"}, {"text": "  "},
     {"key": "image_read_rule/other"},
 ])
 def test_a_node_that_is_not_in_force_is_ignored(app, kwargs):
