@@ -113,6 +113,25 @@ def test_시공_기사님_화면에는_아무것도_없다(app, client, monkeypa
         assert "잔금 완료" not in body and "data-ship-pay" not in body and "balance-badge" not in body, url
 
 
+def test_시공자_고르는_창_제목은_고객_이름이다(app, client, monkeypatch):
+    """시안대로 '고객 · 제품' — 대리점 이름과 줄 번호는 안 나온다(사장님 2026-12-24)."""
+    paid, _zero = _seed()
+    order = db_session.get(Order, paid)
+    sd = copy.deepcopy(order.structured_data)
+    sd.setdefault("parties", {})["orderer"] = {"name": "가짜대리점"}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    _login(client, monkeypatch, on=False)
+    body = _get(client, f"{URL}?date={_d(0)}&ship_pc_table=1")
+    assert "가짜대리점" in body
+    titles = re.findall(r'data-(?:iw-)?label="([^"]* · [^"]*)"', body)
+    assert sum(t.startswith("가짜완납 · ") for t in titles) >= 2, titles  # PC 표 · 태블릿 표
+    assert not any("가짜대리점" in t for t in titles)
+    js = (ROOT / "static/js/shipment/tablet-ship-assign.js").read_text(encoding="utf-8")
+    assert "번 · " not in js
+
+
 def test_이름판_안내_문구와_저장_그림():
     js = (ROOT / "static/js/shipment/tablet-ship-assign.js").read_text(encoding="utf-8")
     assert "[data-ship-pay]" in js and "아직 잔금 확인이 안 된 주문입니다" in js

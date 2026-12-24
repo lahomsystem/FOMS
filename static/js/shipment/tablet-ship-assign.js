@@ -49,7 +49,6 @@
     if (p.off) return '쉼';
     return p.count + '건' + (p.units > 0.05 ? ' · ' + (Math.round(p.units * 10) / 10).toFixed(1) + '자' : '');
   }
-  function circled(n) { return n >= 1 && n <= 20 ? String.fromCharCode(0x2460 + n - 1) : String(n); }
   // AS 줄은 AS 기사(출고 설정)를 먼저, 시공 줄은 AS 기사를 숨긴다(그 줄에 이미 들어 있는 이름은 보인다).
   function shownPeople(on) {
     var isAs = cell.getAttribute('data-is-as') === '1', sep = window.FomsShipAssignSep; // 별도 이름은 sep 묶음으로(AS 줄은 든 이름만)
@@ -177,15 +176,14 @@
     if (I()) btn = I().expand(btn, ctx); // 태블릿 접힌 줄(품목 여럿 · 같은 사람)은 그 자리에서 품목 줄로 펼친다(§8.3)
     cell = btn;
     changed = false;
-    var hold = btn.closest('[data-items]'), pre = hold ? 'data-iw-' : 'data-', head = hold || btn, pay = btn.closest('[data-ship-pay]'); // 품목 칸은 감싼 칸이 번호 · 제목
+    var hold = btn.closest('[data-items]'), pre = hold ? 'data-iw-' : 'data-', head = hold || btn, pay = btn.closest('[data-ship-pay]'); // 품목 칸은 감싼 칸이 제목
     pop = document.createElement('div');
     pop.className = 'foms-ship-names' + (btn.closest('[data-ship-ph]') ? ' is-sheet' : ''); // 폰 세부 창에서 열면 아래에서 올라오는 시트
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', '시공자 고르기');
     pop.innerHTML =
       '<div class="foms-ship-names__top"><div class="foms-ship-names__head">' +
-      '<div class="foms-ship-names__title">' + (Number(head.getAttribute(pre + 'no')) ? esc(circled(Number(head.getAttribute(pre + 'no')))) + '번 · ' : '') +
-      esc(head.getAttribute(pre + 'label') || '') + '</div>' +
+      '<div class="foms-ship-names__title">' + esc(head.getAttribute(pre + 'label') || '') + '</div>' +
       '<p class="foms-ship-names__hint">누르면 바로 저장돼요 · 한 명 더 누르면 함께 가요</p></div>' +
       '<button type="button" class="foms-ship-names__close" data-ship-act="close" aria-label="닫기">✕</button></div>' + (!pay ? '' : pay.getAttribute('data-ship-pay') === '1' ? // 잔금 안내(사장님 2026-12-24) — 배정은 막지 않는다
         '<p class="ship-pop-pay is-paid">잔금 완료</p>' : '<p class="ship-pop-pay is-not">아직 잔금 확인이 안 된 주문입니다</p>') +
