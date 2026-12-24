@@ -40,6 +40,7 @@ from foms.services.estimate_service import (
     resolve_manager_phone_from_map,
     resolve_manager_phone_from_measurement_settings,
 )
+from foms.services.orders.as_round_images import add_as_rounds, as_round_images
 from foms.services.orders.board_state_display import build_board_state, production_run_ids_for
 from foms.services.orders.drawing_confirm_partial_view import cancel_label
 from foms.services.orders.manager_names import manager_label_from_parties
@@ -284,7 +285,7 @@ def mobile_attachment_categories(attachments: list[dict[str, Any]]) -> list[dict
             cat = "measurement"
         buckets[cat].append(att)
     return [
-        {"key": key, "label": label, "items": buckets[key]}
+        {"key": key, "label": label, "items": buckets[key], "count": len(buckets[key])}
         for key, label in _MOBILE_ATTACHMENT_CATEGORY_ORDER
         if buckets[key]
     ]
@@ -957,6 +958,11 @@ def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None
         item_count=len([i for i in (sd.get("items") or []) if isinstance(i, dict)]),
     )
     common_attachment_categories = mobile_attachment_categories(common_attachments)
+    # 도면팀 AS 도면은 AS 사진이 놓이는 칸에 함께 — 제품이 하나면 사진이 그 제품 칸에 있다(_group_attachments_by_item_index).
+    add_as_rounds(
+        product_items[0]["attachment_categories"] if len(product_items) == 1 else common_attachment_categories,
+        as_round_images(sd, current_user),
+    )
     timeline_events = (
         batch_ctx.timeline_by_order.get(order.id, [])
         if batch_ctx is not None

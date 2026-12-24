@@ -6,6 +6,7 @@
 하나씩 정하므로 같은 사람이 60초 간격으로 낸 요청 둘도 각자 제 짝을 찾는다.
 '수정요청 고침' 알림은 요청의 ``edited_at`` 과 짝지어 처음 알림과 한 줄로 합친다(시각은 고친 쪽). 짝을 못 찾은 알림은
 요청 상태를 꾸며 내지 않고 '확인 전 / 확인함'으로만 보인다(주문 기록에 요청이 아예 없는 옛 알림).
+AS 알림은 차수마다 한 줄이라 :mod:`~foms.services.drawing.request_drawer_as` 가 만든다(2026-12-24).
 """
 
 from __future__ import annotations
@@ -43,11 +44,12 @@ T_REMAKE = "REMAKE_REGISTERED"  # 재시공 접수(사장님 12-21 "요청 알�
 TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS, T_REMAKE)
 
 #: 주문 기록에서 읽는 JSONB 조각(쿼리 2 — 통째로 읽지 않는다).
-SD_PIECES: tuple[str, ...] = ("drawing_transfer_history", DRAWING_FIX_KEY, "assignments", "drawing_assignees",
-                              as_drawing.AS_DRAWING_KEY, "remake")
+#: 마지막 셋은 AS 방문일을 읽는 데 쓴다(``as_round_visit.round_visit_date``).
+SD_PIECES: tuple[Any, ...] = ("drawing_transfer_history", DRAWING_FIX_KEY, "assignments", "drawing_assignees",
+                              as_drawing.AS_DRAWING_KEY, "remake", ("schedule", "as_visit"), ("shipment", "as_log"),
+                              "as_lifecycle")
 
 PARTNER_TAIL = "(협력사)"
-_AS_OPEN = (as_drawing.STATUS_WAITING, as_drawing.STATUS_IN_PROGRESS, as_drawing.STATUS_RETURNED)
 _UNFINISHED = ("open", "new")
 #: 재시공에서 도면팀 몫이 남은 상태(작업실 상세의 재시공 카드가 뜨는 상태와 같다 — workbench_board.remake_card_view).
 _REMAKE_OPEN = (remake_state.RECEIVED, remake_state.DRAWING_FIX)
@@ -213,13 +215,6 @@ def _seen_status(note: Mapping[str, Any]) -> str:
     return "seen" if note.get("read_at") or note.get("ack_at") else "new"
 
 
-def _as_status(order: Mapping[str, Any]) -> tuple[str, str]:
-    """(상태, 회차 부탁 글). 열린 회차가 접수 · 작업 중 · 다시 요청이면 미완료, 그 밖(도면 감 · 확인 · 없음)은 반영 완료."""
-    sd = {as_drawing.AS_DRAWING_KEY: order.get("as_drawing") if isinstance(order.get("as_drawing"), dict) else {}}
-    view = as_drawing.round_view(sd, as_drawing.current_round(sd)) or {}
-    return ("open" if view.get("status") in _AS_OPEN else "done"), str(view.get("memo") or "")
-
-
 def _is_partner(note: Mapping[str, Any], req: Optional[Mapping[str, Any]]) -> bool:
     if isinstance(req, Mapping) and req.get("partner_org_id") is not None:
         return True
@@ -244,14 +239,14 @@ def _due(order: Optional[Mapping[str, Any]]) -> str:
 
 def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping[str, Any]], *, me_id: Any,
                 today: datetime.date, open_url_of) -> list[dict[str, Any]]:
-    """알림(새것부터) · 주문 조각 → 서랍 줄(새것부터).
+    """알림(새것부터) · 주문 조각 → 서랍 줄(새것부터). AS 알림은 건너뛴다(``request_drawer_as.build_as_items`` 몫).
 
     ``notes`` 한 건 = ``{id, type, title, message, by, by_name, created_at, order_id, read_at, ack_at, archived_at}``.
     ``orders[id]`` = ``{customer, due, stage, history, fix, assignments, drawing_assignees, as_drawing}``(지워진 주문은 빼고 넘긴다).
     ``open_url_of(note)`` = 주문 없는 알림을 열 주소.
     """
     notes = [dict(n, t=_ts(n.get("created_at"))) for n in notes]
-    notes = [n for n in notes if n.get("order_id") is None or n["order_id"] in orders]
+    notes = [n for n in notes if n["type"] not in T_AS and (n.get("order_id") is None or n["order_id"] in orders)]
     factory_c, sales_c, cancel_c = [], [], []
     for oid, order in orders.items():
         factory_c += _factory_requests(oid, order)
@@ -295,10 +290,12 @@ def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping
         item = _item(n, cand, orders.get(n.get("order_id")), me_id=me_id, open_url_of=open_url_of, today=today,
                      group=group)
         if n.get("archived_at") and item["status"] != "open":
-            continue  # 종에서 보관한 줄 — 안 끝난 요청만 남긴다
+            continue  # 종에서 보관한 줄 — 안 끝난 요청만 남긴다(시공일 지난 줄은 아래에서 뺀다)
         if item["due"] and item["due"] < today.isoformat():
             if item["status"] not in _UNFINISHED:
                 continue  # 시공일 지난 주문 — 끝난 것은 뺀다
+            if n.get("archived_at") or n.get("dismissed_at"):
+                continue  # 시공일 지난 줄은 [확인]을 누르면 안 끝났어도 뺀다(사장님 12-23 "확인 하면 없어지게")
             item["late"] = True
         items.append(item)
     items.sort(key=lambda it: (it["at"], it["id"]), reverse=True)
@@ -322,9 +319,7 @@ def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Option
     elif kind in T_DEADLINE:
         src = "deadline"
     elif kind in T_AS:
-        src = "as"
-        status, memo = _as_status(order or {})
-        state.update(status=status, text=memo or state["text"])
+        src = "as"  # 상태 · 제목 · 방문일은 request_drawer_as 가 차수에서 정한다
     elif kind == T_REMAKE:
         src = "remake"
         cycle = remake_state.open_cycle({"remake": (order or {}).get("remake")}) or {}

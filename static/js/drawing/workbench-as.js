@@ -5,7 +5,7 @@
  * - [AS 도면 시작]   POST /api/orders/<id>/drawing/as/start
  *                    AS 접수가 없으면 접수까지 하고, 체크가 켜져 있으면 채널톡 AS방 접수
  *                    (지금 AS PUSH: POST /api/channel/push-manual push_kind='as')를 잇는다.
- * - [AS 도면 보내기] POST .../drawing/as/transfer
+ * - [AS 도면 보내기] POST .../drawing/as/transfer (ERP 에서 그린 도면 + 올린 파일. 올리기 · 빼기는 workbench-as-files.js)
  * - [확인했어요]     POST .../drawing/as/confirm
  * - [고쳐 주세요]    POST .../drawing/as/request-revision {reason}
  * - [그만두기]       POST .../drawing/as/cancel
@@ -49,6 +49,27 @@
   function base() {
     var c = card();
     return c ? '/api/orders/' + encodeURIComponent(c.getAttribute('data-order-id') || '') : '';
+  }
+
+  /** 저장하는 동안 카드 단추를 모두 잠근다(두 번 눌러도 한 번만 간다). 원래 잠겨 있던 단추는 그대로 둔다. */
+  function lock(on) {
+    var c = card();
+    if (!c) return;
+    c.querySelectorAll('button').forEach(function (b) {
+      if (on && !b.disabled) { b.disabled = true; b.setAttribute('data-dw-as-locked', '1'); }
+      if (!on && b.hasAttribute('data-dw-as-locked')) { b.disabled = false; b.removeAttribute('data-dw-as-locked'); }
+    });
+  }
+
+  /** 보낸 바로 뒤 — 새로 읽기 전에 머리 상태와 안내부터 바꾼다(시안 2026-12-24 ②). */
+  function showSent() {
+    var state = card().querySelector('[data-dw-as-state]');
+    if (state) {
+      state.textContent = '보냈어요 · 확인 기다림';
+      state.className = 'dw-as-status is-transferred';
+    }
+    var note = card().querySelector('[data-dw-as-note]');
+    if (note) note.textContent = '보냈습니다. 요청 알림에 ‘완료’로 표시되고, 주문 이미지 섹션 AS와 생산 탭에 나옵니다.';
   }
 
   function reloadSoon(ms) { window.setTimeout(function () { window.location.reload(); }, ms || 600); }
@@ -168,7 +189,6 @@
   };
 
   var DONE_TEXT = {
-    transfer: '보냈어요. 영업 담당과 AS 담당이 확인해요.',
     confirm: '확인했어요.',
     revision: '고쳐 달라고 보냈어요.',
     cancel: 'AS 도면을 그만뒀어요.',
@@ -190,16 +210,23 @@
     if (!run) return;
     var pending = run(btn);
     if (!pending) return;
-    btn.disabled = true;
+    lock(true);
     var r = await pending;
     if (!r.ok) {
-      btn.disabled = false;
+      lock(false);
       if (r.message) setStatus(r.message, false);
       return;
     }
-    setStatus(DONE_TEXT[name] || '저장했어요.', true);
-    reloadSoon(900);
+    if (name === 'transfer') {
+      setStatus('', true);
+      showSent();
+    } else {
+      setStatus(DONE_TEXT[name] || '저장했어요.', true);
+    }
+    reloadSoon(name === 'transfer' ? 1500 : 900);
   }
+
+  window.FomsDrawingAsCard = { card: card, base: base, lock: lock, setStatus: setStatus, reloadSoon: reloadSoon };
 
   document.addEventListener('click', function (ev) {
     var t = ev.target && ev.target.closest ? ev.target : null;

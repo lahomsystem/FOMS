@@ -4693,7 +4693,7 @@ async function erpUploadItemAttachmentsPromptless(inputElement) {
 function erpExpandMobileAttachmentSections() {
     if (!erpIsMobileFormContext()) return;
     const items = Array.isArray(__erpAttachments) ? __erpAttachments : [];
-    if (!items.length) return;
+    if (!items.length && !(window.erpAsRounds && window.erpAsRounds.count())) return;
 
     const collapseIds = [
         'erp-mobile-collapse-attachments-body',
@@ -4781,8 +4781,9 @@ function erpRenderAttachments() {
     if (!wrap) return;
     const items = Array.isArray(__erpAttachments) ? __erpAttachments : [];
     const isMobileLayout = erpIsMobileAttachmentLayout();
+    const hasAsRounds = !!(window.erpAsRounds && window.erpAsRounds.count());  // 도면팀 AS 도면(erp-order-as-rounds.js)
     wrap.classList.toggle('erp-attachment-tile-grid', isMobileLayout);
-    if (!items.length) {
+    if (!items.length && !hasAsRounds) {
         wrap.innerHTML = `<div class="col-12 erp-attachment-empty">
 <div class="small text-muted">첨부된 파일이 없습니다.</div>
 </div>`;
@@ -4801,7 +4802,7 @@ function erpRenderAttachments() {
     if (isMobileLayout) {
         const sections = order
             .map((key) => ({ key, list: grouped[key] || [] }))
-            .filter((section) => section.list.length > 0);
+            .filter((section) => section.list.length > 0 || (section.key === 'as' && hasAsRounds));
         if (!sections.length) {
             wrap.innerHTML = `<div class="erp-attachment-empty small text-muted">첨부된 파일이 없습니다.</div>`;
             erpRenderItemAttachmentPanels();
@@ -4809,6 +4810,7 @@ function erpRenderAttachments() {
         }
         wrap.innerHTML = sections.map(({ key, list }) => {
             const label = ERP_ATTACHMENT_CATEGORY_LABELS[key] || key;
+            if (key === 'as' && hasAsRounds) return window.erpAsRounds.sectionHtml(label, list);
             return `
 <div class="erp-attachment-group-header">
     <div class="fw-semibold">${label}</div>
@@ -4889,6 +4891,7 @@ style="height: 220px;">
     wrap.innerHTML = order.map((key) => {
         const list = grouped[key] || [];
         const label = ERP_ATTACHMENT_CATEGORY_LABELS[key] || key;
+        if (key === 'as' && hasAsRounds) return window.erpAsRounds.sectionHtml(label, list);
         if (!list.length && key === 'production') return '';  // '생산'은 그림이 있을 때만(빈 무리를 그리지 않는다)
         if (!list.length) {
             return `
@@ -4930,6 +4933,7 @@ async function erpLoadAttachments() {
         const data = await res.json();
         if (!data.success) throw new Error(data.message || '첨부 목록 조회 실패');
         const loaded = data.attachments || [];
+        if (window.erpAsRounds) window.erpAsRounds.set(data.as_rounds);
         // 옛 도면은 뒤로(원래 순서 유지) — 갤러리·전체화면 넘김 순서가 같게 배열 자체를 정렬한다.
         // 도면팀 최종본은 전달 순번대로 맨 앞에(목록 API drawing_final_rank), 나머지는 서버 순서 그대로.
         const finals = loaded.filter((a) => !a.is_superseded && a.drawing_final_rank)

@@ -257,6 +257,8 @@ ACTION_LABELS: dict[str, str] = {
     "AS_DRAWING_CONFIRMED": "AS 도면 확인",
     "AS_DRAWING_REVISION_REQUESTED": "AS 도면 수정 요청",
     "AS_DRAWING_CANCELLED": "AS 도면 그만둠",
+    "AS_DRAWING_FILES_ADDED": "AS 도면 파일 올림",
+    "AS_DRAWING_FILE_REMOVED": "AS 도면 파일 뺌",
     "DRAWING_GATEWAY_FILE_UPLOADED": "도면 창구 파일 업로드",
     "BLUEPRINT_UPLOAD_ISSUED": "도면 업로드 발급",
     "BLUEPRINT_UPLOADED": "도면 업로드",

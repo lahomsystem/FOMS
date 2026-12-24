@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AS 요청 흐름</title>
+<!-- AS 요청 흐름 시안(사장님 2026-12-24 "도면 알림에 AS 요청은 별도로 보여주게 만들어 > 도면 팀에서 처리 완료 > 저장은 이미지 섹션 AS > 생산 탭 AS 섹션").
+     설계서 docs/specs/2026-12-24-as-request-drawer-flow_SPEC.md. 탭 넷 = 화면 넷. 모양은 지금 화면의 CSS 를 그대로 불러 쓴다.
+     새로 만드는 모양은 아래 <style> 의 "새 모양" 뿐이다. 이름 · 번호는 지어낸 것. 오늘 = 2026-12-24(목). -->
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../static/css/contexts/drawing/workbench-request-drawer.css">
+<link rel="stylesheet" href="../../../static/css/contexts/drawing/workbench-as.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/home.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/pc.css">
+<style>
+/* ── 시안 틀(실제 화면에는 없음) ── */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #eef1f5; color: #1e293b; font-family: 'Pretendard', 'Malgun Gothic', sans-serif; font-size: 15px; line-height: 1.5; }
+.mk-tabs { position: sticky; top: 0; z-index: 2000; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: #312e81; }
+.mk-tabs button { border: 0; border-radius: 9px; padding: 8px 14px; background: transparent; color: #c7d2fe; font: inherit; font-weight: 700; cursor: pointer; }
+.mk-tabs button[aria-selected="true"] { background: #fff; color: #312e81; }
+.mk-note { margin: 14px 20px 0; padding: 10px 14px; border-radius: 10px; background: #e0e7ff; color: #312e81; font-weight: 600; max-width: 1040px; }
+.mk-page { padding: 14px 20px 40px; }
+.mk-box { max-width: 1040px; padding: 16px 18px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.mk-box h2 { margin: 0 0 6px; font-size: 18px; }
+[hidden] { display: none !important; }
+.btn { display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 11px; background: #fff; color: #334155; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn-success { background: #198754; border-color: #198754; color: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+.muted { color: #64748b; font-size: 13px; }
+.sheet { display: block; width: 100%; height: 100%; background: #fff; }
+#p-drawer .dwrd-drawer { position: relative; z-index: 1; height: 820px; width: 500px; margin-left: auto; }
+
+/* ── 새 모양 1: 서랍의 AS 칸(긴급 상자와 같은 꼴, AS 분홍) ── */
+.dwrd-as-box { border: 2px solid var(--dwrd-a-bd); border-radius: 14px; background: #fdf2f8; padding: 10px 10px 4px; margin-bottom: 14px; }
+.dwrd-as-head { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; color: var(--dwrd-a-fg); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; }
+.dwrd-as-head span { margin-left: auto; color: #198754; }
+.dwrd-as-box .dwrd-it { border-color: #fbcfe8; }
+.dwrd-visit { color: #be185d; font-weight: 700; white-space: nowrap; }
+
+/* ── 새 모양 2: AS 카드의 파일 올리기 ── */
+.dw-as-send { margin: 8px 0; padding: 10px 12px; border: 1px dashed #f1aeb5; border-radius: 8px; background: #fff8f9; }
+.dw-as-send__title { margin-bottom: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.dw-as-send ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dw-as-send li { width: 116px; font-size: calc(12px * var(--foms-fs, 1)); }
+.dw-as-send__pic { display: grid; place-items: center; width: 116px; height: 82px; overflow: hidden; border: 1px solid #dee2e6; border-radius: 6px; background: #fff; }
+.dw-as-send__pic b { color: #b91c1c; font-size: calc(20px * var(--foms-fs, 1)); }
+.dw-as-send__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-as-send__drop { min-height: 32px; border: 1px solid #fca5a5; border-radius: 6px; background: #fff; color: #b91c1c; font: inherit; font-weight: 700; cursor: pointer; width: 100%; }
+
+/* ── 새 모양 3: 이미지 섹션 AS ── */
+.gal-h { display: flex; justify-content: space-between; margin: 14px 0 4px; font-weight: 600; }
+.gal-h i { min-width: 22px; padding: 1px 8px; border-radius: 6px; background: #0d6efd; color: #fff; font-style: normal; font-size: 12px; text-align: center; }
+.gal-sub { margin: 8px 0 6px; font-size: 13px; font-weight: 700; color: #be185d; }
+.gal-sub small { color: #64748b; font-weight: 500; }
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.gal > div { padding: 8px; border: 1px solid #dee2e6; border-radius: 8px; background: #fff; }
+.gal .pic { height: 150px; border-radius: 6px; overflow: hidden; }
+.gal .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+.badge-as { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 6px; background: #fce7f3; border: 1px solid #f472b6; color: #be185d; font-size: 12px; font-weight: 800; }
+
+/* ── 새 모양 4: 생산 AS '날짜 미정' ── */
+.fph-pane__g.is-asnodate { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #7c3aed; color: #7c3aed; }
+.fph-pane__g.is-asnodate small { color: #64748b; font-weight: 700; }
+@media (max-width: 767.98px) { #p-drawer .dwrd { display: block; } #p-drawer .dwrd-drawer { width: 100%; } .mk-page { padding: 12px 16px 32px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="dw" viewBox="0 0 120 84"><rect x="14" y="10" width="92" height="56" fill="none" stroke="#334155" stroke-width="1.5"/><path d="M45 10v56M76 10v56M45 38h31" stroke="#334155" fill="none"/><path d="M14 74h92M14 71v6M106 71v6" stroke="#2563eb" fill="none"/><path d="M79 28l24 20" stroke="#dc2626" stroke-width="2"/></symbol></svg>
+<nav class="mk-tabs" role="tablist">
+  <button role="tab" data-p="p-drawer" aria-selected="true">① 받은 요청 · 알림</button>
+  <button role="tab" data-p="p-card" aria-selected="false">② 도면 보내기</button>
+  <button role="tab" data-p="p-image" aria-selected="false">③ 주문 이미지 섹션</button>
+  <button role="tab" data-p="p-prod" aria-selected="false">④ 생산 탭</button>
+</nav>
+
+<main id="p-drawer">
+  <p class="mk-note">AS 요청만 따로 모은 칸을 긴급 바로 아래에 둡니다. 도면을 보내면 줄에 ‘완료’가 붙고, [확인]을 누르거나 7일이 지나면 ‘끝남’으로 옮겨집니다.</p>
+  <div class="mk-page"><div class="dwrd" id="dwrd"><aside class="dwrd-drawer">
+    <div class="dwrd-head">
+      <div class="dwrd-title"><h2>받은 요청 · 알림</h2><span class="dwrd-sum">안 본 것 3 · 미완료 5</span><button class="dwrd-x" aria-label="닫기">✕</button></div>
+      <div class="dwrd-chips" id="chips"></div>
+      <div class="dwrd-opts"><label class="dwrd-sw"><input type="checkbox"><span class="dwrd-knob"></span>안 본 것만</label><label class="dwrd-sw"><input type="checkbox"><span class="dwrd-knob"></span>미완료만</label><label class="dwrd-sw"><input type="checkbox"><span class="dwrd-knob"></span>내 주문만</label><span class="dwrd-range">시공일 가까운 순</span></div>
+    </div>
+    <div class="dwrd-body" id="dbody"></div>
+    <div class="dwrd-foot"><span>요청을 누르면 그 주문의 요청사항 칸이 열려요.</span><a href="#">알림 전체 보기 →</a></div>
+  </aside></div></div>
+</main>
+
+<main id="p-card" hidden>
+  <p class="mk-note">지금 있는 AS 도면 카드에 [도면 파일 올리기]를 더합니다. ERP에서 그린 도면과 올린 파일을 함께 보낼 수 있습니다.</p>
+  <div class="mk-page"><div class="mk-box"><h2>#2418 정하늘</h2>
+    <section class="dw-as-card">
+      <div class="dw-as-head"><span class="dw-as-badge">AS</span><strong>AS 도면 1차</strong><span class="dw-as-status is-in_progress" id="cst">도면팀 작업중</span><span class="muted">박영업 · 12/24 10:20</span></div>
+      <p class="dw-as-memo" style="margin:0 0 4px">오른쪽 문짝이 바닥에 닿습니다. 문짝 높이를 줄여 다시 그려 주세요.</p>
+      <p class="muted" style="margin:0 0 4px">AS 접수 12/23 · 문짝 걸림 · 방문일 미정</p>
+      <div class="dw-as-send" id="send">
+        <div class="dw-as-send__title">보낼 도면 <span id="n1">3</span>장</div>
+        <ul>
+          <li><span class="dw-as-send__pic"><svg class="sheet"><use href="#dw"/></svg></span><span class="dw-as-send__name">1. 붙박이장 AS</span><span class="muted">ERP에서 그림</span></li>
+          <li><span class="dw-as-send__pic"><svg class="sheet"><use href="#dw"/></svg></span><span class="dw-as-send__name">문짝-수정.jpg</span><button class="dw-as-send__drop">빼기</button></li>
+          <li><span class="dw-as-send__pic"><b>PDF</b></span><span class="dw-as-send__name">옆면-치수.pdf</span><button class="dw-as-send__drop">빼기</button></li>
+        </ul>
+      </div>
+      <div class="dw-as-actions" id="acts">
+        <button class="btn btn-primary">AS 도면 그리기</button>
+        <button class="btn">도면 파일 올리기</button>
+        <button class="btn btn-success" id="sendbtn">AS 도면 보내기 (<span id="n2">3</span>장)</button>
+        <button class="btn">AS 도면 그만두기</button>
+      </div>
+      <p class="muted" style="margin:8px 0 0" id="cmsg">그림과 PDF를 올릴 수 있습니다. 보내기 전에는 다른 사람에게 보이지 않습니다.</p>
+    </section></div></div>
+</main>
+
+<main id="p-image" hidden>
+  <p class="mk-note">도면팀이 보낸 AS 도면이 주문의 이미지 섹션 ‘AS’에 자동으로 들어갑니다. 원래 최종 도면은 ‘도면’에 그대로 있습니다.</p>
+  <div class="mk-page"><div class="mk-box"><h2>공통 첨부</h2>
+    <div class="gal-h">도면<i>1</i></div>
+    <div class="gal"><div><div class="pic"><svg class="sheet"><use href="#dw"/></svg></div><div class="row"><span>최종 도면 1.png</span><button class="btn">보기</button></div></div></div>
+    <div class="gal-h">AS<i>4</i></div>
+    <div class="gal-sub">도면팀 AS 도면 · 1차 <small>12/24 14:10 · 이도면이 보냄</small></div>
+    <div class="gal">
+      <div><span class="badge-as">AS 도면</span><div class="pic"><svg class="sheet"><use href="#dw"/></svg></div><div class="row"><span>1. 붙박이장 AS</span><button class="btn">보기</button></div></div>
+      <div><span class="badge-as">AS 도면</span><div class="pic"><svg class="sheet"><use href="#dw"/></svg></div><div class="row"><span>문짝-수정.jpg</span><button class="btn">보기</button></div></div>
+      <div><span class="badge-as">AS 도면</span><div class="pic" style="display:grid;place-items:center;background:#fff5f5;color:#b91c1c;font-weight:800;font-size:24px">PDF</div><div class="row"><span>옆면-치수.pdf</span><button class="btn">보기</button></div></div>
+    </div>
+    <div class="gal-sub">AS 사진</div>
+    <div class="gal"><div><div class="pic" style="background:linear-gradient(135deg,#fde68a,#fca5a5)"></div><div class="row"><span>현장사진.jpg</span><span><button class="btn">보기</button> <button class="btn">삭제</button></span></div></div></div>
+  </div></div>
+</main>
+
+<main id="p-prod" hidden>
+  <p class="mk-note">날짜별 화면의 AS 섹션 아래에 ‘날짜 미정’ 묶음을 둡니다. 도면팀이 AS 도면을 보낸 주문만 나오고, 방문일이 잡히면 그 날짜의 AS로 옮겨집니다.</p>
+  <div class="mk-page"><div class="mk-box foms-prod-home is-pc" style="max-width:1160px"><section class="fph-pane fpc-pane">
+    <h2 class="fph-pane__h">12월 28일 (월) <small>출고 6 · AS 1 · 만들 것 4</small></h2>
+    <h3 class="fph-pane__g is-asvisit">AS 1</h3>
+    <div class="fpc-r fpc-r--mini is-asvisit"><span class="fpc-due"><b>12/28(월)</b><span>D-2</span></span><span class="fpc-st"><b>AS</b></span><a class="fpc-who"><span class="fpc-nm"><b>오가람</b><small>#2391</small></span><span class="fpc-pr">주방 상부장</span></a>
+      <span class="fpc-by"><span class="fph-rvdw is-has"><b>AS 도면</b><a href="#">AS 도면 1</a></span><span class="fph-rvby"><i>AS 기사</i> <b>한기사</b></span><span class="fph-by">경첩 교체</span></span><div class="fph-asdone-cell"><button class="fph-asdone">AS 생산 완료</button></div></div>
+    <h3 class="fph-pane__g is-asnodate">AS · 날짜 미정 2 <small>방문일이 잡히면 그 날짜로 옮겨집니다</small></h3>
+    <div class="fpc-r fpc-r--mini is-asvisit"><span class="fpc-due is-none"><b>날짜 미정</b></span><span class="fpc-st"><b>AS</b></span><a class="fpc-who"><span class="fpc-nm"><b>정하늘</b><small>#2418</small></span><span class="fpc-pr">붙박이장 문짝</span></a>
+      <span class="fpc-by"><span class="fph-rvdw is-has"><b>AS 도면</b><a href="#">AS 도면 1</a><a href="#">AS 도면 2</a><a href="#">AS 도면 3</a></span><span class="fph-rvby"><b class="is-none">AS 기사 미정</b></span><span class="fph-by">오른쪽 문짝이 바닥에 닿음</span></span><div class="fph-asdone-cell"><button class="fph-asdone">AS 생산 완료</button></div></div>
+    <div class="fpc-r fpc-r--mini is-asvisit"><span class="fpc-due is-none"><b>날짜 미정</b></span><span class="fpc-st"><b>AS</b></span><a class="fpc-who"><span class="fpc-nm"><b>윤바다</b><small>#2405</small></span><span class="fpc-pr">신발장 선반</span></a>
+      <span class="fpc-by"><span class="fph-rvdw is-has"><b>AS 도면</b><a href="#">AS 도면 1</a></span><span class="fph-rvby"><i>AS 기사</i> <b>한기사</b></span><span class="fph-by">선반 한 장 추가</span></span><div class="fph-asdone-cell"><button class="fph-asdone">AS 생산 완료</button></div></div>
+  </section></div></div>
+</main>
+<script>
+var S = { src: 'all', gone: false };
+var AS = [
+  { id: 1, un: 1, t: 'AS 도면 요청', o: '#2418 정하늘', w: '박영업 · 12/24 10:20', v: '방문일 미정', x: '오른쪽 문짝이 바닥에 닿습니다. 문짝 높이를 줄여 다시 그려 주세요.', st: 'open' },
+  { id: 2, un: 1, t: 'AS 도면 고쳐 달라는 요청', o: '#2377 강이슬', w: '김담당 · 12/24 09:05', v: '방문 12/29(화)', x: '손잡이 위치를 왼쪽으로 옮겨 주세요.', st: 'open' },
+  { id: 3, un: 0, t: 'AS 도면 요청', o: '#2391 오가람', w: '박영업 · 12/22 15:40', v: '방문 12/28(월)', x: '상부장 경첩 자리를 다시 표시해 주세요.', st: 'done', sub: '이도면이 12/24 14:10에 AS 도면 1장을 보냈습니다.' }];
+function asCard(i) {
+  return '<div class="dwrd-it' + (i.un ? ' is-unseen' : '') + '"><div class="dwrd-it-top"><span class="dwrd-src dwrd-src--as">AS</span><span class="dwrd-it-title">' + i.t + '</span><span class="dwrd-it-st"><span class="dwrd-st dwrd-st--' + i.st + '">' + (i.st === 'done' ? '완료' : '미완료') + '</span></span></div>' +
+    '<div class="dwrd-it-ord"><b>' + i.o + '</b> · ' + i.w + ' · <span class="dwrd-visit">' + i.v + '</span></div><div class="dwrd-it-txt">' + i.x + '</div>' + (i.sub ? '<div class="dwrd-it-sub is-ok">' + i.sub + '</div>' : '') +
+    '<div class="dwrd-it-acts"><button class="dwrd-ab dwrd-ab--open">작업실에서 열기 →</button>' + (i.st === 'done' && !S.gone ? '<button class="dwrd-ab dwrd-ab--ok" data-ok>확인</button>' : '') + '</div></div>';
+}
+function plain(cls, name, t, o, w, x) {
+  return '<div class="dwrd-it"><div class="dwrd-it-top"><span class="dwrd-src dwrd-src--' + cls + '">' + name + '</span><span class="dwrd-it-title">' + t + '</span><span class="dwrd-it-st"><span class="dwrd-st dwrd-st--open">미완료</span></span></div><div class="dwrd-it-ord"><b>' + o + '</b> · ' + w + '</div><div class="dwrd-it-txt">' + x + '</div><div class="dwrd-it-acts"><button class="dwrd-ab dwrd-ab--open">작업실에서 열기 →</button></div></div>';
+}
+function draw() {
+  var names = [['all', '전체', 3], ['urgent', '긴급', 1], ['factory', '공장', 0], ['sales', '영업', 0], ['partner', '협력사', 0], ['as', 'AS', 2], ['remake', '재시공', 0], ['done', '끝남', 0]];
+  document.getElementById('chips').innerHTML = names.map(function (n) { return '<button class="dwrd-chip' + (n[0] === 'urgent' ? ' dwrd-chip--urgent' : '') + '" data-src="' + n[0] + '" aria-pressed="' + (S.src === n[0]) + '">' + n[1] + (n[2] ? '<i>' + n[2] + '</i>' : '') + '</button>'; }).join('');
+  var urg = '<div class="dwrd-urgent-box"><div class="dwrd-ub-head">⚠ 긴급 1건 — 먼저 봐 주세요</div>' + plain('urgent', '긴급', '긴급 호출', '#2432 최나무', '김담당 · 12/24 11:30', '오늘 안에 도면이 필요합니다.') + '</div>';
+  var list = AS.filter(function (i) { return i.st === 'open' || !S.gone; });
+  var as = '<div class="dwrd-as-box"><div class="dwrd-as-head">AS 요청 2건' + (S.gone ? '' : '<span>완료 1건</span>') + '</div>' + list.map(asCard).join('') + '</div>';
+  var rest = '<div class="dwrd-sec">시공 12/28(월) · D-2</div>' + plain('sales', '영업', '도면 수정 요청', '#2440 한들판', '박영업 · 12/24 09:50', '서랍 한 단을 더 넣어 주세요.') + '<div class="dwrd-sec">시공 12/30(수) · D-4</div>' + plain('partner', '협력사', '도면 수정 요청', '#2447 서강물', '협력사 · 12/23 17:10', '걸레받이 높이를 확인해 주세요.');
+  var h = { all: urg + as + rest, urgent: urg, as: as, done: S.gone ? asCard(AS[2]) : '' }[S.src];
+  document.getElementById('dbody').innerHTML = h || '<div class="dwrd-empty">볼 요청 · 알림이 없어요.</div>';
+}
+function count() { var n = document.querySelectorAll('#send li').length; n1.textContent = n; n2.textContent = n; }
+var n1 = document.getElementById('n1'), n2 = document.getElementById('n2');
+document.addEventListener('click', function (e) {
+  var t = e.target, p = t.closest('[data-p]'), c = t.closest('[data-src]');
+  if (p) { document.querySelectorAll('[data-p]').forEach(function (b) { var on = b === p; b.setAttribute('aria-selected', on); document.getElementById(b.dataset.p).hidden = !on; }); window.scrollTo(0, 0); }
+  if (c) { S.src = c.dataset.src; draw(); }
+  if (t.closest('[data-ok]')) { S.gone = true; draw(); }
+  if (t.closest('.dw-as-send__drop')) { t.closest('li').remove(); count(); }
+  if (t.closest('#sendbtn')) { document.getElementById('cst').textContent = '보냈어요 · 확인 기다림'; document.getElementById('cst').className = 'dw-as-status is-transferred'; document.getElementById('sendbtn').disabled = true; document.getElementById('cmsg').textContent = '보냈습니다. 요청 알림에 ‘완료’로 표시되고, 주문 이미지 섹션 AS와 생산 탭에 나옵니다.'; }
+  if (t.closest('a')) e.preventDefault();
+});
+draw();
+</script>
+</body>
+</html>

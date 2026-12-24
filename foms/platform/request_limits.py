@@ -137,6 +137,7 @@ _MANIFEST: tuple[BodyCap, ...] = (
     BodyCap(r"^/api/erp/orderer-logos(/[A-Za-z0-9_-]+)?$", _ORDERER_LOGO_CAP, 1, "orderer_logo"),
     # 신규주문 마법사 첨부(폰 사진·동영상)와 도면창구 업로드 폴백은 레거시 첨부와 같은
     # 성격의 multipart 업로드다(핸들러 자체 상한 20 MiB 이미지 / 동영상).
+    BodyCap(r"^/api/orders/\d+/drawing/as/files$", _LEGACY_CAP, _LEGACY_MAX_FILES, "legacy"),  # AS 도면 파일(as_drawing_files.py)
     BodyCap(r"^/api/erp/order-draft/attachments$", _LEGACY_CAP, _LEGACY_MAX_FILES, "legacy"),
     # 공장 [도면 수정 요청] 사진(설계서 2026-11-25 N3 — 영업 창구 업로드와 같은 저장 자리 · 같은 상한). 빠지면 1 MiB 기본 캡에
     # 걸려 휴대폰 사진이 413 이다(위 10-29 협력사 사고와 같은 꼴).

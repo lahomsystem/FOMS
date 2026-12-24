@@ -1,14 +1,15 @@
 /* 도면 작업실 "요청 · 알림" 서랍 — 받아 오기 · 정렬 · 거르기 · 묶음 · 그리기(설계서 2026-12-20-drawing-request-drawer §2 · §3 · §6).
  * 시안 docs/design/mockups/2026-12-20-drawing-request-drawer-mockup.html 272-421줄을 dwrd- 이름으로 옮겼다.
- * 묶음 순서 = 긴급 상자 → 시공일 지남(미완료만) → 시공일별(가까운 순) → 시공일 미정. 같은 날은 받은 시각 새것부터.
- * 순수 함수는 module.exports 로도 내보낸다(node 시험). 새 신호를 듣는 일은 workbench-request-drawer-live.js 몫. */
+ * 묶음 순서 = 긴급 상자 → AS 칸(-as.js) → 시공일 지남(미완료만) → 시공일별(가까운 순) → 시공일 미정. 같은 날은 받은 시각 새것부터.
+ * 순수 함수는 module.exports 로도 내보낸다(node 시험). 새 신호를 듣는 일은 workbench-request-drawer-live.js, [확인]은 -dismiss.js 몫. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
-  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./workbench-request-drawer-as.js') : root.FOMSRequestDrawerAS);
+  if (node) { module.exports = api; return; }
   root.FOMSRequestDrawer = api;
   api.boot();
-})(typeof window !== 'undefined' ? window : this, function () {
+})(typeof window !== 'undefined' ? window : this, function (AS) {
   'use strict';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', remake: '재시공', deadline: '마감' };
@@ -23,8 +24,8 @@
   }
   function dayMs(ymd) { var p = String(ymd || '').split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
   function unfinished(it) { return it.status === 'open' || it.status === 'new'; }
-  // 반영 완료 · 요청 취소됨 · 반려(상태 글 없음) = 끝난 요청 — 기본 목록에서 빼고 '끝남' 칩에서만 본다
-  function finished(it) { return it.status === 'done' || it.status === 'cancel' || it.status === ''; }
+  // 반영 완료 · 요청 취소됨 · 반려(상태 글 없음) = 끝난 요청 — 기본 목록에서 빼고 '끝남' 칩에서만 본다. 막 끝낸 AS 는 AS 칸에 남는다
+  function finished(it) { return (it.status === 'done' && !AS.kept(it)) || it.status === 'cancel' || it.status === ''; }
   function isLate(it) { return !!it.late && unfinished(it); }
 
   // "시공 12/21(월) · D-1" — 서버가 영업일 D-day(dday)를 주면 그 숫자를, 없으면 달력 날 수를 쓴다.
@@ -56,15 +57,17 @@
     return true;
   }
 
-  // [{kind:'urgent'|'late'|'due'|'none', due, items}] — 긴급이 먼저, 지난 것은 미완료만
+  // [{kind:'urgent'|'as'|'as-done'|'late'|'due'|'none', due, items}] — 긴급이 먼저, 그다음 AS, 지난 것은 미완료만
   function groups(items, st) {
     var list = items.filter(function (it) { return visible(it, st) && (!it.late || unfinished(it)); }).slice().sort(byDue);
-    var out = [], urg = [], late = [], last = null;
+    var out = [], urg = [], late = [], last = null, as = AS.group(list, st);
+    list = list.filter(function (it) { return !AS.isAs(it); });
     list.forEach(function (it) {
       if (it.urgent) urg.push(it);
       else if (isLate(it)) late.push(it);
     });
     if (urg.length) out.push({ kind: 'urgent', items: urg });
+    if (as) out.push(as);
     if (late.length) out.push({ kind: 'late', items: late });
     list.forEach(function (it) {
       if (it.urgent || isLate(it)) return;
@@ -96,18 +99,19 @@
   }
 
   function card(it, today, showDue) {
-    var st = ST[it.status];
+    var as = AS.isAs(it), st = as && it.status === 'done' ? '완료' : ST[it.status];
     var head = '<div class="dwrd-it-top"><span class="dwrd-src dwrd-src--' + esc(it.src) + '">' + esc(SRC[it.src] || '') + '</span>' +
       '<span class="dwrd-it-title">' + esc(it.title) + '</span>' +
       (st ? '<span class="dwrd-it-st"><span class="dwrd-st dwrd-st--' + it.status + '">' + st + '</span></span>' : '') + '</div>';
     var who = [esc(it.who), esc(it.at_text)].filter(Boolean).join(' · ');
     var ordName = it.order_id != null ? '<b>#' + esc(it.order_id) + (it.customer ? ' ' + esc(it.customer) : '') + '</b> · ' : '';
     var ord = '<div class="dwrd-it-ord">' + ordName + who +
-      (showDue && it.due ? ' · <span class="dwrd-due">' + esc(dueLabel(it, today)) + '</span>' : '') + '</div>';
+      (as ? AS.visitHtml(it) : showDue && it.due ? ' · <span class="dwrd-due">' + esc(dueLabel(it, today)) + '</span>' : '') + '</div>';
     var txt = (it.target || it.text) ? '<div class="dwrd-it-txt">' +
       (it.target ? '<span class="dwrd-target">대상: ' + esc(it.target) + '</span>' : '') + esc(it.text || '') + '</div>' : '';
     var sub = it.sub && it.sub[1] ? '<div class="dwrd-it-sub' + (it.sub[0] === 'ok' ? ' is-ok' : ' is-note') + '">' + esc(it.sub[1]) + '</div>' : '';
-    var acts = '<div class="dwrd-it-acts"><button type="button" class="dwrd-ab dwrd-ab--open" data-dwrd-open="' + esc(it.id) + '">작업실에서 열기 →</button></div>';
+    var acts = '<div class="dwrd-it-acts"><button type="button" class="dwrd-ab dwrd-ab--open" data-dwrd-open="' + esc(it.id) + '">작업실에서 열기 →</button>' +
+      (isLate(it) || AS.confirmable(it) ? '<button type="button" class="dwrd-ab dwrd-ab--ok" data-dwrd-dismiss="' + esc(it.id) + '" title="' + AS.okTitle(it) + '">확인</button>' : '') + '</div>';
     var pen = '';
     if (it.pen && it.pen.url) {
       var by = it.pen.by ? ' · ' + esc(it.pen.by) : '';
@@ -126,7 +130,8 @@
         return '<div class="dwrd-urgent-box"><div class="dwrd-ub-head">⚠ 긴급 ' + g.items.length + '건 — 먼저 봐 주세요</div>' +
           g.items.map(function (it) { return card(it, today, true); }).join('') + '</div>';
       }
-      var head = g.kind === 'late' ? '<div class="dwrd-sec dwrd-sec--late">시공일 지남</div>'
+      if (g.kind === 'as') return '<div class="dwrd-as-box">' + AS.headHtml(g.items) + g.items.map(function (it) { return card(it, today); }).join('') + '</div>';
+      var head = g.kind === 'as-done' ? '' : g.kind === 'late' ? '<div class="dwrd-sec dwrd-sec--late">시공일 지남</div>'
         : '<div class="dwrd-sec">' + (g.kind === 'due' ? esc(dueLabel(g.items[0], today)) : '시공일 미정') + '</div>';
       return head + g.items.map(function (it) { return card(it, today, g.kind === 'late'); }).join('');
     }).join('');

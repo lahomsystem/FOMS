@@ -27,6 +27,7 @@ from foms.services.orders.as_drawing import (
     round_sheet_ids,
     rounds,
 )
+from foms.services.orders.as_drawing_drafts import round_drafts
 from foms.services.orders.as_drawing_views import room_push_round
 from foms.services.orders.as_log import current_reception_entry
 from foms.services.orders.as_schedule_link import read_as_visit_date
@@ -47,12 +48,54 @@ _STATUS_LABELS = {
     STATUS_CANCELLED: "그만둠",
 }
 
+#: 실행판 AS 카드 머리의 상태 글(시안 2026-12-24 ②). 없는 상태는 목록과 같은 글을 쓴다.
+_CARD_STATUS_LABELS = {
+    STATUS_WAITING: "도면팀 대기중",
+    STATUS_IN_PROGRESS: "도면팀 작업중",
+    STATUS_TRANSFERRED: "보냈어요 · 확인 기다림",
+}
+
 
 def _visit_text(sd: Mapping[str, Any]) -> str:
     raw = str(read_as_visit_date(dict(sd)) or "").strip()
     if len(raw) >= 10 and raw[4] == "-" and raw[7] == "-":
         return f"AS 방문 {raw[5:10]}"
     return f"AS 방문 {raw}" if raw else "AS 방문 미정"
+
+
+def _month_day(raw: Any) -> str:
+    """``2026-12-23`` → ``12/23``. 날짜 모양이 아니면 받은 글 그대로."""
+    text = str(raw or "").strip()
+    return f"{text[5:7]}/{text[8:10]}" if len(text) >= 10 and text[4] == text[7] == "-" else text
+
+
+def _card_reception_line(open_as: Mapping[str, Any], sd: Mapping[str, Any]) -> str:
+    """카드의 AS 접수 한 줄 — ``AS 접수 12/23 · 문짝 걸림 · 방문일 미정``."""
+    visit = _month_day(read_as_visit_date(dict(sd)))
+    received = _month_day(open_as.get("received_date"))
+    parts = (f"AS 접수 {received}".strip(), open_as.get("content"), f"방문 {visit}" if visit else "방문일 미정")
+    return " · ".join(str(p) for p in parts if p)
+
+
+def _pending_sheets(sd: Mapping[str, Any], rnd: Mapping[str, Any]) -> list[tuple[str, dict]]:
+    """이번 차수 시트 중 마법사 대기함에 그림이 있는 것 ``(시트 id, 대기 항목)`` — 보내기와 같은 조건 · 순서."""
+    wizard = sd.get("drawing_wizard") if isinstance(sd.get("drawing_wizard"), Mapping) else {}
+    pending = wizard.get("pending") if isinstance(wizard.get("pending"), Mapping) else {}
+    out = []
+    for sid in round_sheet_ids(sd, str(rnd.get("round_id") or "")):
+        entry = pending.get(sid)
+        if isinstance(entry, dict) and str(entry.get("key") or "").strip():
+            out.append((sid, entry))
+    return out
+
+
+def _send_items(sd: Mapping[str, Any], rnd: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """카드 '보낼 도면' 목록 — ERP 에서 그린 그림 다음에 올린 파일. 도면팀 화면에만 싣는다."""
+    numbers = {sid: n for n, sid in enumerate(round_sheet_ids(sd, str(rnd.get("round_id") or "")), start=1)}
+    items = [{"id": "", "name": f"{numbers[sid]}. {entry.get('sheet_name') or 'AS 도면'}", **_file_pic(entry["key"])}
+             for sid, entry in _pending_sheets(sd, rnd)]
+    return items + [{"id": d["id"], "name": d.get("name") or d.get("filename") or "AS 도면", **_file_pic(d["key"])}
+                    for d in round_drafts(rnd)]
 
 
 def as_round_row_fields(sd: Mapping[str, Any], *, is_drawing_assignee: bool,
@@ -79,9 +122,6 @@ def as_round_row_fields(sd: Mapping[str, Any], *, is_drawing_assignee: bool,
         STATUS_RETURNED: f"AS 고쳐 달라고 함 · {no}차",
         STATUS_TRANSFERRED: f"AS 확인 기다림 · {no}차",
     }.get(status, f"AS 도면 · {no}차")
-    wizard = sd.get("drawing_wizard") if isinstance(sd.get("drawing_wizard"), Mapping) else {}
-    pending = wizard.get("pending") if isinstance(wizard.get("pending"), Mapping) else {}
-    round_sheets = set(round_sheet_ids(sd, str(rnd.get("round_id") or "")))
     return {
         "as_round_no": no,
         "as_round_status": status,
@@ -99,7 +139,7 @@ def as_round_row_fields(sd: Mapping[str, Any], *, is_drawing_assignee: bool,
         "primary_action_icon": "fa-magic" if drawing_turn else "fa-external-link-alt",
         "primary_action_query": "",
         "file_count": len(rnd.get("files") or []),
-        "pending_count": len([sid for sid in pending if sid in round_sheets]),
+        "pending_count": len(_pending_sheets(sd, rnd)) + len(round_drafts(rnd)),
         "my_todo": bool((drawing_turn and is_drawing_assignee)
                         or (status == STATUS_TRANSFERRED and is_sales_owner)),
         "post_drawing_receipt": False,
@@ -118,7 +158,18 @@ def as_search_hit_row_fields() -> dict[str, Any]:
     }
 
 
-def _files_view(files: Any) -> list[dict[str, str]]:
+def _file_pic(key: Any) -> dict[str, Any]:
+    """파일 칸 그림에 쓸 값. 저장된 URL 은 믿지 않는다 — key 로만 같은 출처 주소를 만든다(작업실 갤러리와 같은 규칙)."""
+    text = str(key or "").strip()
+    return {
+        "view_url": "/api/files/view/" + text,
+        # 칸 그림 = 320px 작은 그림 길(만들 수 없는 key 면 빈 값 → 원본). 링크(href)는 view_url 원본.
+        "thumb_url": list_thumb_url(text) or "",
+        "is_pdf": text.lower().endswith((".pdf", "_pdf")),
+    }
+
+
+def _files_view(files: Any) -> list[dict[str, Any]]:
     out = []
     for f in files if isinstance(files, list) else []:
         key = str((f or {}).get("key") or "").strip() if isinstance(f, Mapping) else ""
@@ -126,10 +177,7 @@ def _files_view(files: Any) -> list[dict[str, str]]:
             continue
         out.append({
             "name": str(f.get("name") or f.get("filename") or "AS 도면"),
-            # 저장된 URL 은 믿지 않는다 — key 로만 같은 출처 주소를 만든다(작업실 갤러리와 같은 규칙).
-            "view_url": "/api/files/view/" + key,
-            # 96x68 칸 그림 = 320px 작은 그림 길(만들 수 없는 key 면 빈 값 → 원본). 링크(href)는 view_url 원본.
-            "thumb_url": list_thumb_url(key) or "",
+            **_file_pic(key),
         })
     return out
 
@@ -141,6 +189,7 @@ def _round_brief(sd: Mapping[str, Any], rnd: Mapping[str, Any]) -> dict[str, Any
         "no": round_no(sd, rnd),
         "status": status,
         "status_label": _STATUS_LABELS.get(status, status),
+        "card_status_label": _CARD_STATUS_LABELS.get(status) or _STATUS_LABELS.get(status, status),
         "memo": rnd.get("memo") or "",
         "registered_as": bool(rnd.get("registered_as")),
         "opened_by_name": rnd.get("opened_by_name") or "",
@@ -172,14 +221,9 @@ def build_as_drawing_detail(order: Any, sd: Mapping[str, Any], user: Any) -> dic
         open_as = {
             "received_date": str(cycle.get("received_date") or ""),
             "content": as_content_html_to_text(shipment.get("as_content") or "")[:300],
-            "visit": _visit_text(sd),
         }
-    pending_count = 0
-    if cur:
-        wizard = sd.get("drawing_wizard") if isinstance(sd.get("drawing_wizard"), Mapping) else {}
-        pending = wizard.get("pending") if isinstance(wizard.get("pending"), Mapping) else {}
-        sheets = set(round_sheet_ids(sd, str(cur.get("round_id") or "")))
-        pending_count = len([sid for sid in pending if sid in sheets])
+        open_as["line"] = _card_reception_line(open_as, sd)
+    send_items = _send_items(sd, cur) if cur and drawing_ok else []
     status = (current or {}).get("status")
     usable = as_stage and not is_partner
     push_verdict = judge_as_push(dict(sd))
@@ -189,11 +233,13 @@ def build_as_drawing_detail(order: Any, sd: Mapping[str, Any], user: Any) -> dic
         "current": current,
         "past": [_round_brief(sd, r) for r in rounds(sd) if not cur or r.get("round_id") != cur.get("round_id")],
         "open_as": open_as,
-        "pending_count": pending_count,
+        "pending_count": len(send_items),
+        "send_items": send_items,
         "can_start": bool(usable and drawing_ok and cur is None),
         "can_draw": bool(usable and drawing_ok and cur is not None),
         "can_send": bool(usable and drawing_ok and status in (STATUS_IN_PROGRESS, STATUS_RETURNED, STATUS_TRANSFERRED)
-                         and pending_count > 0),
+                         and bool(send_items)),
+        "can_upload": bool(usable and drawing_ok and cur is not None),
         "can_cancel": bool(usable and drawing_ok and status in (STATUS_WAITING, STATUS_IN_PROGRESS)
                            and not (current or {}).get("sent")),
         "can_review": bool(usable and review_ok and status == STATUS_TRANSFERRED),

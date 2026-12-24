@@ -53,6 +53,7 @@ _MIME_MAP = {
     "gif": "image/gif", "webp": "image/webp",
     "mp4": "video/mp4", "mov": "video/quicktime", "avi": "video/avi",
     "mkv": "video/x-matroska", "webm": "video/webm",
+    "pdf": "application/pdf",  # 도면팀이 올린 AS 도면(as_drawing_files)
 }
 
 #: 서명 URL 유효기간(초). PC 수동 푸쉬와 같은 값.

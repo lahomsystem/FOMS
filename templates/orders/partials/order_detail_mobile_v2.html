@@ -2,7 +2,7 @@
 {% from 'orders/partials/as_drift_banner.html' import render_as_schedule_drift_banner %}
 
 {% macro mobile_attach_grid(attachments, order_id, show_add=false) -%}
-  {% if attachments %}
+  {% if attachments or show_add %}
     <div class="attach-grid foms-attach-grid" data-foms-attachment-preview-gallery>
       {% for att in attachments %}
         {% if att.view_url or att.thumb_url %}
@@ -38,12 +38,41 @@
   {% endif %}
 {%- endmacro %}
 
+{# 도면팀이 보낸 AS 도면(시안 2026-12-24 ③) — 읽기만. 카드 하나가 단추 하나라 넘기기 목록에 두 번 들어가지 않는다. PDF 는 새 창. #}
+{% macro mobile_as_rounds(as_rounds) -%}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-images.css') }}">
+  <div class="foms-as-img" data-foms-attachment-preview-gallery>
+    {% for rnd in as_rounds %}
+      <div class="foms-as-img__sub">도면팀 AS 도면 · {{ rnd.no }}차 <small>{{ rnd.sent_label }}</small></div>
+      <div class="foms-as-img__grid">
+        {% for f in rnd.files %}
+          {% if f.is_image %}
+            <button type="button" class="foms-as-img__card" data-foms-attachment-preview
+              data-foms-attachment-view-url="{{ f.view_url }}" data-foms-attachment-label="{{ f.name }}"
+              data-foms-attachment-download-url="{{ f.download_url }}" title="{{ f.filename }}">
+              <span class="foms-as-img__badge">AS 도면</span>
+              <span class="foms-as-img__pic"><img src="{{ f.thumbnail_url }}" alt="" loading="lazy" decoding="async"></span>
+              <span class="foms-as-img__row"><span class="foms-as-img__name">{{ f.name }}</span><span class="foms-as-img__btn">보기</span></span>
+            </button>
+          {% else %}
+            <a class="foms-as-img__card" href="{{ f.view_url }}" target="_blank" rel="noopener" title="{{ f.filename }}">
+              <span class="foms-as-img__badge">AS 도면</span>
+              <span class="foms-as-img__pic foms-as-img__pic--pdf">{{ 'PDF' if f.is_pdf else '파일' }}</span>
+              <span class="foms-as-img__row"><span class="foms-as-img__name">{{ f.name }}</span><span class="foms-as-img__btn">보기</span></span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
 {% macro mobile_attach_category_panel(categories, order_id, show_add=false) -%}
   {% if categories %}
-    {% set attach_total = categories|map(attribute='items')|map('length')|sum %}
+    {% set attach_total = categories|map(attribute='count')|sum %}
     {% set attach_summary_parts = [] %}
     {% for cat in categories %}
-      {% set _ = attach_summary_parts.append(cat.label ~ ' ' ~ (cat['items']|length)) %}
+      {% set _ = attach_summary_parts.append(cat.label ~ ' ' ~ cat.count) %}
     {% endfor %}
     <div class="foms-mobile-attach-panel foms-mobile-attach-panel--collapsed" data-foms-mobile-attach-panel>
       <button
@@ -68,7 +97,7 @@
                 aria-selected="{{ 'true' if loop.first else 'false' }}"
                 aria-controls="foms-mobile-attach-panel-{{ order_id }}-{{ cat.key }}">
                 {{ cat.label }}
-                <span class="foms-mobile-attach-tab__count">{{ cat['items']|length }}</span>
+                <span class="foms-mobile-attach-tab__count">{{ cat.count }}</span>
               </button>
             {% endfor %}
           </div>
@@ -81,6 +110,10 @@
             data-foms-mobile-attach-tabpanel="{{ cat.key }}">
             {% if categories|length == 1 %}
               <div class="foms-mobile-attach-tabpanel__label">{{ cat.label }}</div>
+            {% endif %}
+            {% if cat.as_rounds %}
+              {{ mobile_as_rounds(cat.as_rounds) }}
+              {% if cat['items'] %}<div class="foms-as-img__sub">AS 사진</div>{% endif %}
             {% endif %}
             {{ mobile_attach_grid(cat['items'], order_id, show_add=show_add and loop.last) }}
           </div>

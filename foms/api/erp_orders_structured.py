@@ -33,6 +33,7 @@ from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_PRODUCT,
 )
 from foms.services.orders.as_cycle_view import as_cycle_detail_payload
+from foms.services.orders.as_drawing_files import without_drafts
 from foms.services.orders.construction_type import normalize_regional_construction_type
 from foms.services.orders.manager_names import normalize_manager_party
 from foms.services.orders.stage_override import normalize_main_stage, override_pins_stage
@@ -1042,7 +1043,7 @@ def api_get_order_structured(order_id):
             'success': True,
             'order_id': order.id,
             'raw_order_text': order.raw_order_text,
-            'structured_data': order.structured_data,
+            'structured_data': without_drafts(order.structured_data),  # 보내기 전 AS 도면 파일은 싣지 않는다
             'structured_schema_version': order.structured_schema_version,
             'structured_confidence': order.structured_confidence,
             'structured_updated_at': _updated_at.strftime('%Y-%m-%d %H:%M:%S') if _updated_at is not None else None,
