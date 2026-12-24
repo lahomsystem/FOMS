@@ -149,7 +149,7 @@
         <td class="foms-tablet-shipgrid__time">{% if time_text %}{{ time_text }}{% elif plan_time %}<span class="foms-tablet-shipgrid__dim">{{ plan_time }}</span>{% endif %}</td>
         <td class="foms-tablet-shipgrid__sales">{{ (r|manager_label) or '' }}</td>
         <td class="foms-tablet-shipgrid__worker"{% if _wk_main %} data-ship-main-row{% endif %}
-          {%- if _il_multi and _wk_assign %} {{ iw_attrs(_il, r, row.no, ((r.orderer_name or '') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}>
+          {%- if _il_multi and _wk_assign %} {{ iw_attrs(_il, r, ((r.customer_name or '-') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}>
           {%- if _il_open %}
           {{ iw_stack(_il, _wk_assign, _sepv, '위와 같음 · 이 품목만 바꾸기') }}
           {%- if _marks %}<span class="shipment-wk-marks ship-iw__marks">{{ _marks }}</span>{% endif %}
@@ -158,8 +158,8 @@
           {%- if _wk_assign %}
           <button type="button" class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}" data-ship-worker-cell
             data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}"
-            data-units="{{ '%.1f'|format(row.units) }}" data-is-as="{{ '1' if row.is_as else '0' }}" data-no="{{ row.no }}"
-            data-label="{{ r.orderer_name or ('AS' if row.is_as else '') }} · {{ product_text }}"
+            data-units="{{ '%.1f'|format(row.units) }}" data-is-as="{{ '1' if row.is_as else '0' }}"
+            data-label="{{ r.customer_name or '-' }} · {{ product_text }}"
             data-workers='{{ _names|tojson }}'{% if _il and _il.per_item and _il.lines|length == 1 and _il.lines[0].ref %} data-item-ref="{{ _il.lines[0].ref }}"{% endif %} aria-label="시공자 고르기{% if _names %} — 지금 {{ _names|join(', ') }}{% endif %}">
           {%- else %}
           <span class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}">

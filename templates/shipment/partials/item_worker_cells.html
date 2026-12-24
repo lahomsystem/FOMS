@@ -4,7 +4,7 @@
    - 위 품목과 사람이 같은 칸(is-cont)은 사람 색만 이어 그려 한 칸처럼 읽히고 이름은 첫 칸에만 — 누를 수 있는 사람에게는
      '이 품목만 바꾸기'(PC 는 마우스를 올리면, 태블릿은 늘 "위와 같음 · 이 품목만 바꾸기")가 보인다.
    - 빈 품목 = 빨간 '＋ 시공자'(위 빈 품목에 이어진 칸은 첫 칸에만). 외주 · 협력사 이름 옆에 종류 배지.
-   - 이름판 자료는 감싸는 칸(td)의 data-items 한 번(iw_attrs — 판 제목은 data-iw-no · data-iw-label, 칸의 data-label 은 카드 글이라 따로)
+   - 이름판 자료는 감싸는 칸(td)의 data-items 한 번(iw_attrs — 판 제목은 data-iw-label(고객 · 제품), 칸의 data-label 은 카드 글이라 따로)
      — 단추에는 품목 자리(data-item-index)와 그 품목 이름(data-workers)만.
    이름판 · 다시 그리기 = static/js/shipment/ship-item-workers.js(같은 모양을 그린다). 모양 = pc-card-table.css · tablet-day-sheet.css. #}
 {%- macro iw_inner(ln, can_assign, view, same_text) -%}
@@ -12,8 +12,8 @@
 {%- else %}<span class="ship-iw__blob">{% for w in ln.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if view and w.name in view.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}"><span class="ship-iw__n">{{ w.name }}{% if loop.last and ln.workers|length > 2 %} 외 {{ ln.workers|length - 2 }}{% endif %}</span>{% if w.label %}<span class="ship-sep-kb" data-sep-kind="{{ w.kind }}">{{ w.label }}</span>{% endif %}</span>{% endfor %}</span>{% endif -%}
 {%- if ln.cont and can_assign %}<span class="ship-iw__same">{{ same_text }}</span>{% endif -%}
 {%- endmacro -%}
-{%- macro iw_attrs(items, r, no, label) -%}
-data-items='{{ items.json|tojson }}' data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}" data-iw-no="{{ no }}" data-iw-label="{{ label }}"
+{%- macro iw_attrs(items, r, label) -%}
+data-items='{{ items.json|tojson }}' data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}" data-iw-label="{{ label }}"
 {%- endmacro -%}
 {%- macro iw_stack(items, can_assign, view, same_text) -%}
 <div class="ship-iw">
