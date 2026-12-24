@@ -48,6 +48,12 @@ def _switch_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FOMS_MY_TASKS", "1")
 
 
+@pytest.fixture(autouse=True)
+def _same_now(monkeypatch: pytest.MonkeyPatch) -> None:
+    """주소로 불러도 준비물과 같은 때(NOW)로 답하게 한다. 실제 오늘을 보면 준비물의 시공일이 지난 뒤부터 깨진다."""
+    monkeypatch.setattr("foms.areas.my_tasks.routes.board.now_kst", lambda: NOW)
+
+
 @pytest.fixture
 def seller(app) -> User:
     return make_seller()

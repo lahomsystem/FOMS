@@ -230,7 +230,7 @@ def test_옛_칸에만_왔다고_적힌_도면은_컨펌_대기가_아니고_도
 )
 def test_도면이_도면팀에_있는지(seller, stage, status, expected):
     doc = {"drawing_status": status} if status else {}
-    number = put_order(seller, stage, **doc)
+    number = put_order(seller, stage, stage_at=recent(), **doc)
     assert being_drawn(_one(seller, number)) is expected
 
 

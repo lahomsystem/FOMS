@@ -288,8 +288,8 @@ def test_오늘_시공이_끝난_주문은_시공_완료라고_적는다(seller,
 
 
 def test_시공이_끝났다는데_갈_날이_남은_주문에는_다_됐다고_적지_않는다(seller):
-    assert _tags(seller, "COMPLETED", FAR) == []
-    assert _tags(seller, "COMPLETED", FAR, **OWES) == [("warn", "잔금 48만")]
+    assert _tags(seller, "COMPLETED", FAR, stage_at=recent()) == []
+    assert _tags(seller, "COMPLETED", FAR, stage_at=recent(), **OWES) == [("warn", "잔금 48만")]
 
 
 @pytest.mark.parametrize(("status", "text"), [
