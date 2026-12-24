@@ -327,6 +327,23 @@ def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.dat
     return view
 
 
+def _attach_as(db: Any, order: Order, sd: dict[str, Any], sheet: dict[str, Any], today: datetime.date, *, notes: bool) -> None:
+    """AS 주문의 칸(내용 · AS 도면 · AS 줄이 서는 날)을 시트에 싣는다. AS 가 아니면 빈 값만."""
+    # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
+    office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
+    sheet.update(as_sheet_fields(order, sd, office_atts))
+    as_day = as_sheet_day(order, today)  # AS 줄이 서는 날(첫 화면과 같은 날) — 없으면 시공일 글 그대로
+    sheet['as_day_fields'] = as_day_fields(as_day)
+    if as_day:
+        sheet['construction_label'] = _construction_label(as_day.isoformat())
+    if sheet['is_as']:
+        # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
+        as_items = as_sheet_items(sd, office_atts)
+        for item in as_items if notes else ():
+            item['note'] = None
+        sheet['drawing_files'] = as_items + sheet['drawing_files']
+
+
 def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool = False,
                                 today: datetime.date | None = None, notes: bool = False, lang: str = KO,
                                 day: Any = None) -> dict[str, Any]:
@@ -390,19 +407,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         sheet.update(_full_sheet_extras(sd, items, construction_date, stage_label, marks, today or get_today_kst(), user))
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
-        # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
-        office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
-        sheet.update(as_sheet_fields(order, sd, office_atts))
-        as_day = as_sheet_day(order, today or get_today_kst())  # AS 줄이 서는 날(첫 화면과 같은 날) — 없으면 시공일 글 그대로
-        sheet['as_day_fields'] = as_day_fields(as_day)
-        if as_day:
-            sheet['construction_label'] = _construction_label(as_day.isoformat())
-        if sheet['is_as']:
-            # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
-            as_items = as_sheet_items(sd, office_atts)
-            for item in as_items if notes else ():
-                item['note'] = None
-            sheet['drawing_files'] = as_items + sheet['drawing_files']
+        _attach_as(db, order, sd, sheet, today or get_today_kst(), notes=notes)
         # 2공장(설계서 2026-11-23 §4-14): 섞인 주문만 공장 줄 · 공장 단추(한 공장 주문은 None — 지금 시트 그대로). 같은 표시 줄(쿼리 0)
         sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
         groups = order_date_groups(order, sd)
