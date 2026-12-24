@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from foms.services.orders.construction_dates import split_date_text
+from foms.services.orders.item_construction_done import order_construction_dates
 from foms.services.production.date_complete import day_label
 from foms.services.production.date_groups import DateGroup
 
@@ -38,4 +40,17 @@ def apply_sheet_day(sheet: dict[str, Any], groups: list[DateGroup], day: Any) ->
     return picked
 
 
-__all__ = ["apply_sheet_day"]
+def items_on_day(sd: Any, items: list[Any], groups: list[DateGroup], picked: DateGroup) -> list[Any]:
+    """그 날 만들 품목만("만들 것"도 그날만 — 사장님 2026-12-24). 날이 다른 묶음 날인 품목을 뺀다. 날을 모르는 품목은 모든 날에 남는다.
+
+    Args:
+        sd: 주문 ``structured_data``(품목 날이 비면 주문 시공일을 물려받는다 — 묶음 정하기와 같은 규칙).
+        items: 거를 품목(취소 품목 목록도 받는다).
+        groups: 이 주문의 날짜 묶음. picked: 고른 날의 묶음.
+    """
+    others = {group.day for group in groups} - {picked.day}
+    fallback = order_construction_dates(sd)
+    return [it for it in items if ((split_date_text(it.get("construction_date")) or fallback or [None])[0]) not in others]
+
+
+__all__ = ["apply_sheet_day", "items_on_day"]

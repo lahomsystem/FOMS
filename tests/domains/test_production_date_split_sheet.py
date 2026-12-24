@@ -237,3 +237,29 @@ def test_day_with_all_material_done_is_ready_even_if_other_day_is_not(client, pe
     assert data["days"][A]["done"] == 0
     plain = make_order(2)
     assert "days" not in client.get(f"/api/orders/{plain.id}/production/materials").get_json()["data"]
+
+
+def test_sheet_day_shows_only_that_day_products(client, people):
+    """작업 시트 '만들 것' · 총 자수 · 머리 제품 이름도 그날 제품만(사장님 2026-12-24 답). 날 없이 열면 전부."""
+    seed = split_6385()
+    order = db_session.get(Order, seed.id)
+    sd = copy.deepcopy(order.structured_data)
+    for j, item in enumerate(sd["items"]):
+        item.update(spec_rows=[{"spec_width": "3000"}], color=f"색{j}")
+    sd["items"].append({"uid": "00000000-0000-4000-8000-000000000099", "product_name": "취소장", "construction_date": B,
+                        "cancel": {"at": "2026-12-01T00:00:00", "source": "after_confirm"}, "spec_rows": [{"spec_width": "900"}]})
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    login(client, people["admin"])
+
+    def view(html: str) -> tuple:
+        rows = re.findall(r'<li class="foms-prod-page__item[^"]*"><span[^>]*>([^<]+)<', html)
+        title = re.search(r'foms-prod-page__title-prod"[^>]*> · ([^<]*)<', html).group(1)
+        return rows, title, re.search(r"총 자수 ([\d.]+)", html).group(1), re.search(r'foms-prod-page__clr"[^>]*>([^<]*)<', html).group(1)
+
+    whole = _sheet(client, seed.id)
+    first, second = ["붙박이장", "신발장", "화장대", "책상"], ["드레스룸", "수납장"]
+    assert view(whole) == ([*first, *second, "취소장"], ", ".join(first + second), "60.0", "색0")
+    assert view(_day_sheet(client, seed.id, A)) == (first, ", ".join(first), "40.0", "색0")
+    assert view(_day_sheet(client, seed.id, B)) == ([*second, "취소장"], ", ".join(second), "20.0", "색4")
