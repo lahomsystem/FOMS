@@ -130,7 +130,7 @@ def test_revision_answer_follows_same_sheet_rule(client, people, pushes, final_s
     (("s-A",), "PRODUCTION", "RETURNED", "REPLACE"),
     (("s-A", "s-B"), "PRODUCTION", "CONFIRMED", "REPLACE"),  # 대조: 같은 시트가 섞임
     (("s-B",), "CONFIRM", "CONFIRMED", "REPLACE"),     # 대조: 생산·시공 단계가 아니면 그대로
-    (("s-B",), "PRODUCTION", "TRANSFERRED", "REPLACE_ALL"),  # 대조: 확정 전 재전달 = 전체 교체
+    (("s-B",), "PRODUCTION", "TRANSFERRED", ""),  # 확정 전 재전달 = 미리 고르지 않는다(사장님 2026-12-24)
 ])
 def test_workbench_transfer_window_default_follows_same_rule(
         client, people, pushes, pending, stage, status, expected):

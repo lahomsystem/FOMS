@@ -24,7 +24,7 @@
     try { return JSON.parse((byId('erp-drawing-workbench-config') || {}).textContent || '{}') || {}; } catch (e) { return {}; }
   }
   function active() { return !!(cfg().item_link && window.FomsFixPicks); }
-  function mode() { return String((byId('dw-transfer-mode') || {}).value || 'APPEND').toUpperCase(); }
+  function mode() { var el = byId('dw-transfer-mode'); return el ? String(el.value).toUpperCase() : 'APPEND'; }   // 빈 글 = 아직 안 골랐다
   function uploads() {
     var input = byId('dw-transfer-files');
     return mode() === 'KEEP' || !input || !input.files ? [] : Array.prototype.slice.call(input.files);
@@ -44,7 +44,7 @@
     var now = (c.drawing_files || []).filter(function (f) { return f && f.key; });
     var how = mode();
     if (how === 'KEEP') { return now; }
-    if (how === 'REPLACE_ALL') { return []; }
+    if (how === 'REPLACE_ALL' || !how) { return []; }
     var sheets = checked('#dw-transfer-pending-cards .dw-pending-checkbox:checked');
     var picks = fixPicks();
     if (!picks && how === 'APPEND' && c.drawing_status === 'RETURNED' && now.length === 1) { return []; }   // 한 장뿐인 수정본 = 그 장을 바꾼다

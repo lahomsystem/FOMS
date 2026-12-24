@@ -35,8 +35,19 @@ def test_workbench_transfer_modal_shows_latest_notice_before_confirm():
     body = WORKBENCH.read_text(encoding="utf-8")
     assert "{% if drawing_status == 'TRANSFERRED' and drawing_files %}" in body
     assert "dw-transfer-latest-notice" in body
-    assert "이번 도면이 최신 도면으로 교체" in body
+    assert "이미 보낸 도면이 {{ drawing_files|length }}장 있습니다." in body
     assert "최신 도면으로 교체됩니다. 진행할까요?" in body
+
+
+def test_workbench_send_waits_for_a_picked_mode_and_never_says_done_on_failure():
+    """이미 보낸 주문은 전달 모드를 골라야 보내고, 거절되면 단추 글이 처음 글('전달하기')로 돌아온다(사장님 2026-12-24)."""
+    body = WORKBENCH.read_text(encoding="utf-8")
+    send = body[body.index("async function submitTransfer()"):body.index("async function submitRevision()")]
+    assert send.index("if (modeSelect && !modeSelect.value)") < send.index("const pickedMode") < send.index("confirm(")
+    assert "전달 완료'" not in send.replace("'도면 전달 완료'", "")
+    assert send.count("submitBtn.textContent = '전달하기';") == 2
+    assert ">전달하기</button>" in body
+    assert "이번에 보내지 않은 도면은 모두 빠집니다" in body and "다른 시트 도면은 그대로 남습니다" not in body
 
 
 def _render_sheet(app, client, status: str) -> str:
