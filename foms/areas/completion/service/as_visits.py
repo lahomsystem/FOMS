@@ -46,6 +46,8 @@ __all__ = [
     "build_visit_row",
     "photo_fields",
     "attach_photos",
+    "in_period",
+    "parse_json",
     "load_as_visits",
 ]
 
@@ -261,7 +263,7 @@ def build_visit_row(order: Any, sd: dict[str, Any], entries: list[dict[str, Any]
     }
 
 
-def _in_period(day: str, period: str, today: datetime.date) -> bool:
+def in_period(day: str, period: str, today: datetime.date) -> bool:
     """recent = 최근 30일, older = 그 이전, 빈 값 = 전부(완료 목록과 같은 기준)."""
     cutoff = feed.recent_cutoff_iso(today)
     if period == "recent":
@@ -335,7 +337,7 @@ def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = ""
         cycles = (sd.get("as_lifecycle") or {}).get("cycles")
         for e in visit_entries(entries) + cycle_done_entries(entries, cycles, order.status):
             row = build_visit_row(order, sd, entries, e, workers)
-            if not row or not _in_period(row["visit_date"], period, today):
+            if not row or not in_period(row["visit_date"], period, today):
                 continue
             if not can_see_visit(user, order, row["installer"]):
                 continue
@@ -351,16 +353,16 @@ def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = ""
 
 def _has_line_in_period(log: Any, cycles: Any, status: Any, period: str, today: datetime.date) -> bool:
     """JSON 경로 결과에 그 기간의 줄이 될 기록이 있는지(``load_as_visits`` 의 줄 조건과 같다)."""
-    log, cycles = (_loads(v) if isinstance(v, str) else v for v in (log, cycles))
+    log, cycles = (parse_json(v) if isinstance(v, str) else v for v in (log, cycles))
     log = log if isinstance(log, list) else []
     for e in visit_entries(log) + cycle_done_entries(log, cycles, status):
         day = verdict_visit_day(e)
-        if day and _in_period(day, period, today):
+        if day and in_period(day, period, today):
             return True
     return False
 
 
-def _loads(raw: str) -> Any:
+def parse_json(raw: str) -> Any:
     """문자열 JSON 을 읽는다. 못 읽으면 None."""
     try:
         return json.loads(raw)
