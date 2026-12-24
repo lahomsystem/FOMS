@@ -43,8 +43,8 @@
     if (files.length > MAX_FILES) return '한 번에 ' + MAX_FILES + '개까지 올릴 수 있습니다.';
     var total = 0;
     for (var i = 0; i < files.length; i += 1) {
-      if (!NAME_OK.test(files[i].name)) return '‘' + files[i].name + '’은 올릴 수 없습니다. 그림과 PDF만 올려 주세요.';
-      if (!files[i].size) return '‘' + files[i].name + '’은 내용이 없는 파일입니다.';
+      if (!NAME_OK.test(files[i].name)) return '‘' + files[i].name + '’ 파일은 올릴 수 없습니다. 그림과 PDF만 올려 주세요.';
+      if (!files[i].size) return '‘' + files[i].name + '’ 파일은 내용이 비어 있습니다.';
       total += files[i].size;
     }
     if (total > MAX_TOTAL) return '한 번에 50MB까지 올릴 수 있습니다. 나누어 올려 주세요.';
