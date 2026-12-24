@@ -97,11 +97,16 @@ def _views_part(views: int, last_viewed: datetime.datetime | None) -> str:
     return ""
 
 
-def failed_text(attempt: Send | None) -> str:
-    """마지막 시도가 성공이 아닐 때 화면에 적는 글. 시도가 없거나 보냈으면 ""."""
+def failed_text(attempt: Send | None, when: str | None = None) -> str:
+    """마지막 시도가 성공이 아닐 때 화면에 적는 글. 시도가 없거나 보냈으면 "".
+
+    Args:
+        attempt: 마지막 시도.
+        when: 시도한 때를 적을 글. 안 주면 도면 작업실에서 쓰는 꼴로 적는다.
+    """
     if attempt is None or attempt.status == "sent":
         return ""
-    when = _when(attempt.at)
+    when = _when(attempt.at) if when is None else when
     if attempt.status == "in_flight":
         return f"{when} {attempt.channel} 보내는 중이었음(결과 모름)"
     if attempt.error == "network":

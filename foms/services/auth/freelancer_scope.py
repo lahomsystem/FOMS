@@ -180,6 +180,9 @@ FREELANCER_ALLOWED_ENDPOINTS: frozenset[str] = frozenset({
     "share_api.api_share_history_page",
     # ── 수수료: 내 수수료 화면(언제나 본인 것)
     "sales_commission_web.my_commission",
+    # ── 영업 '내 할 일'
+    # 목록 — 주문 번호를 받지 않고, 조회가 언제나 본인 담당 주문만 고른다.
+    "my_tasks.my_tasks_list",
 })
 
 # 허용한 endpoint 중 일부 방법만 여는 것. GET 을 열면 HEAD 도 연다.
