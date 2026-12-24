@@ -92,14 +92,6 @@
   </div>
   {% endif %}
 
-  {% if not erp_order_enabled %}
-  <div class="erp-pro-alert erp-pro-alert--warning">
-    <div class="erp-pro-alert__icon"><i class="fas fa-exclamation-triangle"></i></div>
-    <div class="erp-pro-alert__content">
-      <span>ERP Order 기능이 비활성입니다. (환경변수 <code>ERP_ORDER_ENABLED=true</code> 필요)</span>
-    </div>
-  </div>
-  {% else %}
   <div class="erp-pro-card">
     <div class="erp-as-top-tabs erp-as-desktop-nav border-bottom mb-3{% if erp_mobile_v2_enabled %} d-none d-md-block{% endif %}">
       <ul class="nav nav-tabs nav-fill border-bottom-0">
@@ -566,7 +558,6 @@
       {% endif %}
     </div>
   </div>
-  {% endif %}
 </div><!-- end erp-pro -->
 
 <datalist id="datalist-construction-workers"></datalist>

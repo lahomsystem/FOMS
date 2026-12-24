@@ -7,34 +7,17 @@ from typing import Any
 from foms.api.files import build_file_download_url, build_file_view_url
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.drawing_confirm_cleanup import stray_drawing_rows
-from foms.services.feature_flags import env_bool_or_mobile_v2
 from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
 from foms.services.order_attachment_permissions import can_delete_order_attachment
 from models import OrderAttachment, User
 
 __all__ = [
     "build_stray_drawing_files",
-    "drawing_thumb_enabled",
     "pick_row_thumbnail_url",
     "resolve_row_image_list",
 ]
 
 _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
-
-
-def drawing_thumb_enabled(*, mobile_v2_active: bool = False) -> bool:
-    """Return whether mobile drawing card thumbnails are enabled.
-
-    Args:
-        mobile_v2_active: ERP mobile v2 cohort active for current user.
-
-    Returns:
-        True when explicit env is truthy, or env unset and ``mobile_v2_active``.
-    """
-    return env_bool_or_mobile_v2(
-        "FOMS_V3_DRAWING_THUMB_ENABLED",
-        mobile_v2_active=mobile_v2_active,
-    )
 
 
 def _is_image_file(file_entry: dict[str, Any]) -> bool:
@@ -100,7 +83,7 @@ def resolve_row_image_list(
         작은 칸 주소 ``thumb_url``(첨부 행 썸네일 또는 320px 작은 그림 길)과 태블릿 갤러리 칸 주소 ``mid_url``(640 길,
         그림이 아니면 None)이 붙는다. 썸네일 비활성/이미지 0장이면 [].
     """
-    if not drawing_thumb_enabled(mobile_v2_active=mobile_v2_active):
+    if not mobile_v2_active:
         return []
 
     entries = _collect_image_entries(drawing_files)

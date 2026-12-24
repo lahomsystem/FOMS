@@ -78,7 +78,7 @@ class _ShareStorage:
 def storage(monkeypatch):
     fake = _ShareStorage()
     monkeypatch.setattr(storage_module, "_storage_instance", fake)
-    monkeypatch.setattr(order_routes, "ASYNC_ATTACHMENT_THUMBNAIL", False)
+    monkeypatch.setattr(order_routes, "schedule_order_attachment_thumbnail_generation", lambda *a: None)
     audit_writer.reset_dedupe_cache()
     yield fake
     audit_writer.reset_dedupe_cache()

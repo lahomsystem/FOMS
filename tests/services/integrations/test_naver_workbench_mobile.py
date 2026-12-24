@@ -159,7 +159,7 @@ def test_head_has_phone_back_link_to_erp_dashboard(client, workbench_on, monkeyp
     head = body[body.index('class="wb-bar wb-bar--head"'):body.index('class="wb-bar__title"')]
     assert f'class="wb-back" href="{href}"' in head
     assert 'aria-label="ERP 대시보드로 돌아가기"' in head
-    # 셸(하단 탭)은 싣지 않았다 — HTMX 조각 교체가 /admin 화면을 통째로 갈아 끼운다.
+    # 셸(하단 탭)은 싣지 않았다 — 조각 교체가 /admin 화면을 통째로 갈아 끼운다.
     assert "erp-mobile-bottom-nav" not in body
 
 

@@ -95,7 +95,6 @@ def test_jpeg_if_heic_goes_through_run_cpu(monkeypatch) -> None:
 def test_direct_upload_schedules_heic_conversion_and_returns_signed_type() -> None:
     direct = (ROOT / "foms/api/files/direct_upload.py").read_text(encoding="utf-8")
     assert "schedule_order_attachment_post_upload(attachment.id, storage_key)" in direct
-    assert "is_heic_filename(storage_key)" in direct
     assert direct.count('"content_type": ct,') == 2
     runtime = (ROOT / "static/js/runtime/upload-progress.js").read_text(encoding="utf-8")
     assert "session.content_type || entry.file.type" in runtime

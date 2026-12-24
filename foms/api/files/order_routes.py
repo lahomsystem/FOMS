@@ -23,7 +23,6 @@ from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.api.files.blueprint import (
-    ASYNC_ATTACHMENT_THUMBNAIL,
     attachments_bp,
 )
 from foms.platform.db_lock_timeout import (
@@ -500,22 +499,12 @@ def api_order_attachments_upload(order_id):
             return jsonify({"success": False, "message": "파일 업로드 실패: " + result.get("message", "알 수 없는 오류")}), 500
 
         storage_key = result.get("key")
-        thumbnail_key = None
-        try:
-            if file_type == "image" and hasattr(storage, "_generate_thumbnail") and not ASYNC_ATTACHMENT_THUMBNAIL:
-                unique_filename = storage_key.rsplit("/", 1)[-1] if storage_key else None
-                if unique_filename:
-                    file.seek(0)
-                    storage._generate_thumbnail(file, unique_filename, folder, "image", storage_key=storage_key)
-                    thumbnail_key = f"{folder}/thumb_{unique_filename}"
-        except Exception:
-            thumbnail_key = None
 
         # 새 트랜잭션: 주문과 순서 번호를 다시 읽어 적는다. 적다가 실패하면 올린 파일을 지운다.
         try:
             order = db.query(Order).filter(Order.id == order_id).first()  # perf-ok: 요청 하나에 한 번 다시 읽음(반복문 아님)
             if not order:
-                _discard_uploaded_files(storage, [storage_key, thumbnail_key])
+                _discard_uploaded_files(storage, [storage_key])
                 return jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404
             if category == "as":
                 # 첫 commit 으로 풀린 주문 단위 잠금을 다시 잡은 뒤 번호를 센다(같은 키 — 두 장이 같은 번호를 받지 않게).
@@ -524,7 +513,7 @@ def api_order_attachments_upload(order_id):
                 db, order_id, category, as_log_id, request.form.get("sort_order")
             )
             if not ok_sort:
-                _discard_uploaded_files(storage, [storage_key, thumbnail_key])
+                _discard_uploaded_files(storage, [storage_key])
                 return jsonify({"success": False, "message": sort_err}), 400
             attachment = OrderAttachment(
                 order_id=order_id,
@@ -537,7 +526,6 @@ def api_order_attachments_upload(order_id):
                 as_kind=parse_as_kind(request.form.get("as_kind"), category),
                 file_size=file_size,
                 storage_key=storage_key,
-                thumbnail_key=thumbnail_key,
                 user_id=session.get("user_id"),
             )
             db.add(attachment)
@@ -548,7 +536,7 @@ def api_order_attachments_upload(order_id):
                 db.rollback()
             except Exception:
                 log_handled_exception("order_routes rollback")
-            _discard_uploaded_files(storage, [storage_key, thumbnail_key])
+            _discard_uploaded_files(storage, [storage_key])
             raise
         if category == "drawing":
             # 도면팀 넘기기 창 업로드는 표지로 걸러 낸다. 직접 올린 도면만 관리자에게 묻는다(예외는 삼킴).
@@ -556,7 +544,7 @@ def api_order_attachments_upload(order_id):
                 after_drawing_upload(db, order, [attachment.id])
         _invalidate_attachment_caches()
         db.refresh(attachment)
-        if ASYNC_ATTACHMENT_THUMBNAIL and file_type == "image" and storage_key and not thumbnail_key:
+        if file_type == "image" and storage_key:
             schedule_order_attachment_thumbnail_generation(attachment.id, storage_key)
 
         current_user = _current_user()

@@ -4,8 +4,8 @@
 기존과 100% 동일해야 하고(회귀 0), on이면 카탈로그 lazy-load + ▾ 피커 부착 +
 저장 스냅샷(manual_override 고정) 수집만 배선된다. 가격엔진(WDC pricing-core)
 연동·금액 자동기입·읽기전용 잠금은 존재해서는 안 된다(재도입 가드).
-플래그도 함께 개명: env FOMS_ERP_SPEC_PICKER_ENABLED(구 FOMS_ERP_SPEC_CALC_ENABLED
-fallback 유지) → 컨텍스트 flag_spec_picker → window.ERP_SPEC_PICKER_ENABLED.
+플래그: env FOMS_ERP_SPEC_PICKER_ENABLED → 컨텍스트 flag_spec_picker →
+window.ERP_SPEC_PICKER_ENABLED.
 
 DB 비의존 정적 계약 + context-processor 플래그(기본 on) 동작을 함께 검증한다.
 """
@@ -244,13 +244,10 @@ def test_order_js_template_lazy_includes_module_only_when_flag_on() -> None:
 
 
 # ----- 플래그 게이트(context processor): 기본 on, 명시적 off만 비활성 -----
-def _flags_for_user(app, monkeypatch, env_value, legacy_env_value=None):
+def _flags_for_user(app, monkeypatch, env_value):
     monkeypatch.delenv("FOMS_ERP_SPEC_PICKER_ENABLED", raising=False)
-    monkeypatch.delenv("FOMS_ERP_SPEC_CALC_ENABLED", raising=False)
     if env_value is not None:
         monkeypatch.setenv("FOMS_ERP_SPEC_PICKER_ENABLED", env_value)
-    if legacy_env_value is not None:
-        monkeypatch.setenv("FOMS_ERP_SPEC_CALC_ENABLED", legacy_env_value)
     user = User(
         username="spec_calc_ctx",
         password=generate_password_hash("x"),
@@ -279,14 +276,3 @@ def test_inject_foms_flags_spec_picker_explicit_disable(
 ) -> None:
     """FOMS_ERP_SPEC_PICKER_ENABLED=false 일 때만 비활성(긴급 킬스위치)."""
     assert _flags_for_user(app, monkeypatch, "false")["flag_spec_picker"] is False
-
-
-def test_inject_foms_flags_spec_picker_legacy_env_fallback(
-    app, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """구 FOMS_ERP_SPEC_CALC_ENABLED=false도 킬스위치로 유효(배포 env 호환)."""
-    flags = _flags_for_user(app, monkeypatch, None, legacy_env_value="false")
-    assert flags["flag_spec_picker"] is False
-    # 신규 이름이 설정되면 구 이름보다 우선한다.
-    flags = _flags_for_user(app, monkeypatch, "true", legacy_env_value="false")
-    assert flags["flag_spec_picker"] is True

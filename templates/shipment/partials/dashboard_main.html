@@ -68,14 +68,6 @@
   </div>{# /.foms-shell-desktop-only #}
   {# 편집 칸은 라우트가 넘기는 can_edit_shipment(관리자 · CS · 출고팀, D31)로만 연다. 주문 수정 링크 · [확인]은 can_edit_order_here. #}
 
-  {% if not erp_order_enabled %}
-  <div class="erp-pro-alert erp-pro-alert--warning">
-    <div class="erp-pro-alert__icon"><i class="fas fa-exclamation-triangle"></i></div>
-    <div class="erp-pro-alert__content">
-      <span>ERP Order 기능이 비활성입니다. (환경변수 <code>ERP_ORDER_ENABLED=true</code> 필요)</span>
-    </div>
-  </div>
-  {% else %}
   {# 광폭 마우스 PC(foms_ptr=fine + foms_vw=wide)에선 이 표면이 CSS 로 꺼지므로 렌더하지 않고
      표식만 남긴다 — 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다
      (판정 feature_flags.wants_mobile_width_surfaces, 표식 mobile_surface_omitted_marker.html). #}
@@ -953,7 +945,6 @@
   {% if _dayoff_admin %}{# 시공팀 휴무 신청 — 머리 단추 · 폰 노란 줄 · 신청 목록 · 안 됨 창(시안 ③ ④). 문서 위임 + 싱글턴 가드라 문서당 한 번만 싣는다. #}
   <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin-views.js') }}?v=20261218a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/dayoff-admin.js') }}?v=20261218a" defer></script>
-  {% endif %}
   {% endif %}
 </div><!-- end erp-pro -->
 

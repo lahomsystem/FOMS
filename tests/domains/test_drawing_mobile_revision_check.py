@@ -139,9 +139,6 @@ class _UploadStorage:
     def get_file_type(self, filename):
         return "image"
 
-    def _generate_thumbnail(self, *a, **k):
-        return None
-
 
 def _hidden_on_phone(tag) -> bool:
     """자신이나 조상에 `d-none`(또는 hidden 속성)이 있으면 폰 폭(<992px)에서 안 보인다."""
@@ -314,7 +311,7 @@ def test_phone_check_unblocks_retransfer_end_to_end(client, monkeypatch):
     # 업로드가 돌려준 key 로 전달 API 를 부른다. 합성 key 를 쓰면 M10(업로드가 전달에서 빠짐)이
     # 가려진다 — 이 흐름은 2c-1(M10) 전까지 400 이었다.
     monkeypatch.setattr(storage_module, "_storage_instance", _UploadStorage())
-    monkeypatch.setattr(order_routes, "ASYNC_ATTACHMENT_THUMBNAIL", False)
+    monkeypatch.setattr(order_routes, "schedule_order_attachment_thumbnail_generation", lambda *a: None)
     uploaded = client.post(
         f"/api/orders/{order_id}/attachments",
         data={"file": (io.BytesIO(b"PNG-v2"), "plan-2.png"), "category": "drawing",

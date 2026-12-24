@@ -13,7 +13,6 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.drawing_workbench_display import (
-    drawing_thumb_enabled,
     resolve_row_image_list,
 )
 from foms.web.drawing.workbench import (
@@ -115,16 +114,6 @@ def _multi_drawing_order():
 
 def _multi_keys(order):
     return f"orders/{order.id}/drawing/living.png", f"orders/{order.id}/drawing/kitchen.png"
-
-
-def test_drawing_thumb_enabled_respects_env(monkeypatch):
-    monkeypatch.delenv("FOMS_V3_DRAWING_THUMB_ENABLED", raising=False)
-    assert drawing_thumb_enabled() is False
-    assert drawing_thumb_enabled(mobile_v2_active=True) is True
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
-    assert drawing_thumb_enabled() is True
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "false")
-    assert drawing_thumb_enabled(mobile_v2_active=True) is False
 
 
 def test_drawing_workbench_displays_construction_date_column(client, monkeypatch):
@@ -246,24 +235,22 @@ def test_drawing_workbench_revision_dropzone_supports_scoped_clipboard_file_past
 
 def test_resolve_row_image_list_uses_small_route_without_query(monkeypatch):
     """저장 view_url 이 있으면 첨부 행 조회 0 그대로 — 카드 칸 주소만 320px 작은 그림 길(SPEC 2026-11-19 §3-3)."""
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     db = MagicMock()
     files = [{"key": "k1.png", "filename": "k1.png", "view_url": "/api/files/view/k1.png"}]
-    listed = resolve_row_image_list(1, files, db)
+    listed = resolve_row_image_list(1, files, db, mobile_v2_active=True)
     db.query.assert_not_called()
     assert listed[0]["view_url"] == "/api/files/view/k1.png"  # 크게 보기(뷰어)는 원본
     assert listed[0]["thumb_url"] == "/api/files/thumb/k1.png"
 
 
 def test_resolve_row_image_list_uses_attachment_thumb_key(monkeypatch):
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     attachment = MagicMock()
     attachment.storage_key = "k1.png"
     attachment.thumbnail_key = "thumbs/k1.png"
     db = MagicMock()
     db.query.return_value.filter.return_value.all.return_value = [attachment]
     files = [{"key": "k1.png", "filename": "k1.png"}]
-    url = resolve_row_image_list(42, files, db)[0]["thumb_url"]
+    url = resolve_row_image_list(42, files, db, mobile_v2_active=True)[0]["thumb_url"]
     assert url == "/api/files/thumb/k1.png"  # 옛 300px 썸네일이 있어도 작은 그림 길 우선(no-store 302 는 캐시가 안 된다)
 
 
@@ -303,7 +290,6 @@ def test_drawing_workbench_mobile_queue_card_renders_erp_edit_cta(client, monkey
 
 def test_drawing_workbench_mobile_markup_with_v2_and_thumb(client, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     user = _login_drawing_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     _drawing_order()
@@ -321,23 +307,9 @@ def test_drawing_workbench_mobile_markup_with_v2_and_thumb(client, monkeypatch):
     assert "erp-pro-card__header--filter d-none d-lg-block" in body
 
 
-def test_drawing_workbench_thumb_hidden_when_flag_off(client, monkeypatch):
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "false")
-    user = _login_drawing_admin(client)
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    _drawing_order()
-
-    response = client.get("/erp/drawing-workbench")
-    assert response.status_code == 200
-    body = response.get_data(as_text=True)
-    assert "foms-drawing-queue-card__thumb" not in body
-
-
 def test_drawing_workbench_mobile_single_list_my_first(client, monkeypatch):
     """단일 리스트 + '내 차례' 서버 우선정렬. 목업 §5.2 '내 차례/상대 차례' 그룹 구분 노출(번호 페이저)."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_DRAWING_THUMB_ENABLED", "true")
     user = _login_drawing_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     _drawing_order()
