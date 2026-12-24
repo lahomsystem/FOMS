@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 #: 새 코드로 시험할 구역을 쉼표로 적는 환경변수. foms/platform/area_switch.py 의 LOCAL_ENV 와 같다.
 AREAS_ENV = "FOMS_NEW_AREAS"
+#: 아직 옮기는 중인 구역을 시험할 때 1 로 둔다. 새 자리가 빈 이름은 옛 자리를 쓴다.
+#: 다 옮긴 구역은 이 값 없이 돌려야 빠뜨린 자리가 드러난다.
+PARTIAL_ENV = "FOMS_NEW_AREAS_PARTIAL"
 
 #: (옛 자리, 새 자리). 코드의 자리는 "모듈:이름" 이나 "모듈" 이고, 화면 파일의 자리는 경로다.
 CodePlace = tuple[str, str]
@@ -60,6 +63,8 @@ class AreaPaths:
     def _pick(self, name: str, place: tuple[Any, Any]) -> Any:
         old, new = place
         if self.area not in os.environ.get(AREAS_ENV, "").split(","):
+            return old
+        if not new and os.environ.get(PARTIAL_ENV) == "1":
             return old
         if not new:
             raise NewPlaceMissingError(
