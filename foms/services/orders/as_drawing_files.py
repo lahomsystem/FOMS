@@ -74,15 +74,15 @@ def check_file(filename: Any, head: bytes, size: int) -> str:
     if not name:
         raise ASDrawingError("NO_FILE", "올릴 파일을 골라 주세요.", 400)
     if size <= 0:
-        raise ASDrawingError("EMPTY_FILE", f"‘{name}’은 내용이 없는 파일입니다.", 400)
+        raise ASDrawingError("EMPTY_FILE", f"‘{name}’ 파일은 내용이 비어 있습니다.", 400)
     if size > MAX_FILE_BYTES:
         raise ASDrawingError("FILE_TOO_LARGE",
-                             f"‘{name}’은 너무 큽니다. {MAX_FILE_BYTES // (1024 * 1024)}MB까지 올릴 수 있습니다.", 413)
+                             f"‘{name}’ 파일은 너무 큽니다. {MAX_FILE_BYTES // (1024 * 1024)}MB까지 올릴 수 있습니다.", 413)
     ext = os.path.splitext(name)[1].lstrip(".").lower()
     kind = file_kind(head)
     if kind is not None and (ext == "pdf" if kind == "pdf" else ext in _IMAGE_EXTS):
         return kind
-    raise ASDrawingError("BAD_FILE_TYPE", f"‘{name}’은 올릴 수 없습니다. 그림과 PDF만 올려 주세요.", 400)
+    raise ASDrawingError("BAD_FILE_TYPE", f"‘{name}’ 파일은 올릴 수 없습니다. 그림과 PDF만 올려 주세요.", 400)
 
 
 def require_uploadable(sd: Mapping[str, Any]) -> dict:

@@ -3,6 +3,7 @@
 기록은 따로 칸을 두지 않고 AS 기록(``sd['shipment']['as_log']``)에 ``type="production"`` 한 줄씩 쌓는다(append-only) —
 누가 · 언제 눌렀고 취소했는지가 AS 기록 화면에 그대로 남는다. 지금 상태 = 지금 회차(round) · 지금 접수 건(cycle_id)의
 지워지지 않은 마지막 production 줄의 ``done``. 미결 판정으로 회차가 바뀌거나 새 접수 건이 열리면 다시 '아직'이 된다.
+생산 완료를 누른 뒤에 새 AS 도면이 오면 그 도면으로 다시 만들어야 하므로 역시 '아직'이 된다(2026-12-24).
 """
 
 from __future__ import annotations
@@ -12,7 +13,9 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.services.datetime_kst import format_datetime_kst
+from foms.services.datetime_kst import format_datetime_kst, parse_iso_as_utc
+from foms.services.orders.as_drawing import STATUS_CANCELLED, rounds
+from foms.services.orders.as_drawing_sent import last_transfer
 from foms.services.orders.as_log import append_production_log, current_as_cycle_id, current_as_round
 from foms.services.orders.revision import execute_order_mutation
 from foms.services.production.order_write_helpers import _request_hash, _scope_hash
@@ -34,8 +37,18 @@ def _round_of(entry: dict) -> int:
         return 1
 
 
+def _drawing_sent_after(sd: dict, done_ts: Any) -> bool:
+    """생산 완료를 누른 시각 뒤에 보낸 AS 도면이 있는가. 시각을 못 읽으면 False(누른 완료를 그대로 둔다). 그만둔 차수는 뺀다."""
+    done_at = parse_iso_as_utc(done_ts)
+    if done_at is None:
+        return False
+    sent = (parse_iso_as_utc((last_transfer(r) or {}).get("at")) for r in rounds(sd) if r.get("status") != STATUS_CANCELLED)
+    return any(at is not None and at > done_at for at in sent)
+
+
 def as_production_state(sd: Any) -> Optional[dict[str, Any]]:
-    """지금 회차 · 접수 건의 생산 완료 상태. 완료면 ``{"by", "ts", "at_text"}``(KST "MM/DD HH:MM"), 아니면 None. 쿼리 0."""
+    """지금 회차 · 접수 건의 생산 완료 상태. 완료면 ``{"by", "ts", "at_text"}``(KST "MM/DD HH:MM"), 아니면 None. 쿼리 0.
+    누른 뒤에 새 AS 도면이 왔으면 None(공장이 새 도면을 놓치지 않게)."""
     if not isinstance(sd, dict):
         return None
     round_no, cycle_id = current_as_round(sd), current_as_cycle_id(sd)
@@ -47,6 +60,8 @@ def as_production_state(sd: Any) -> Optional[dict[str, Any]]:
     if last is None or last.get("done") is not True:
         return None
     ts = last.get("ts")
+    if _drawing_sent_after(sd, ts):
+        return None
     return {"by": str(last.get("by") or ""), "ts": ts, "at_text": format_datetime_kst(ts, "%m/%d %H:%M") if ts else ""}
 
 

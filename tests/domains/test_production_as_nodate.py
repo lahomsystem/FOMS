@@ -19,6 +19,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production import lang, revisit_rows as rr
 from foms.services.production.as_nodate_rows import is_nodate_as
+from foms.services.production.as_production_done import with_production_done
 from foms.services.production.revisit_rows import build_revisit_rows, read_revisit_rows
 from foms.services.production.ship_dates import PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT
 from foms.services.production_home_days import PRODUCTION_HOME_STRIP_DAYS, production_home_days
@@ -116,6 +117,21 @@ def test_production_done_leaves_and_undo_returns():
     undone = copy.deepcopy(sd)
     undone["shipment"]["as_log"].append({"type": "production", "done": False, "round": 1, "cycle_id": "c1", "by": "한생산"})
     assert _nodate_ids(_order(undone)) == [2418]
+
+
+@pytest.mark.parametrize("sent_at, status, back", [
+    ("2026-12-24T05:00:01", "TRANSFERRED", True), ("2026-12-24T05:00:01", "CONFIRMED", True),
+    ("2026-12-24T04:59:59", "TRANSFERRED", False), ("2026-12-24T05:00:01", "CANCELLED", False), ("", "TRANSFERRED", False)])
+def test_new_drawing_after_production_done_comes_back(sent_at, status, back):
+    """[AS 생산 완료] 뒤에 보낸 새 도면은 다시 나오고 단추도 다시 눌린다. 먼저 보낸 것 · 그만둔 차수는 완료를 풀지 않는다."""
+    second = {**_round(status, rid="r2"), "history": [{"action": "TRANSFER", "at": sent_at}]}
+    sd = _sd(_round("CONFIRMED"), second)
+    sd["shipment"]["as_log"] = [{"type": "production", "done": True, "round": 1, "cycle_id": "c1", "by": "한생산",
+                                 "ts": "2026-12-24T05:00:00"}]
+    assert _nodate_ids(_order(sd)) == ([2418] if back else [])
+    dated = [r for r in _rows(_order(sd, visits=(DAY,))) if not r.get("as_nodate")]
+    assert [r["as_done"] is None for r in dated] == [back]  # 방문일이 있는 줄도 같은 규칙
+    assert (with_production_done(sd, None, True) is not None) is back
 
 
 @pytest.mark.parametrize("day", [TODAY, DAY, TODAY + datetime.timedelta(days=40), _ago(3)], ids=["today", "strip", "later", "recent"])
