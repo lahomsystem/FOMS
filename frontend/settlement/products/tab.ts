@@ -1,16 +1,18 @@
 /** 제품별 탭을 켠다. 탭이 처음 열릴 때 받아 오고, 공통 기간이 바뀌면 다시 받는다. */
 
+import { OFFLINE } from '../lib/api';
 import { closestTo, find, setHidden, setText } from '../lib/dom';
+import { stopWhenRemoved, watchAttribute } from '../lib/watch';
 import { applyClick, initialView } from './controls';
 import type { Frame } from './frame';
 import { buildModel } from './model';
 import type { Model } from './model';
 import { renderAll } from './render';
-import { getProducts, productsUrl, UNREACHABLE } from './request';
+import { getProducts, productsUrl } from './request';
 import { createTip } from './tooltip';
 import type { Tip } from './tooltip';
 import { renderTrend } from './trend';
-import { stopWhenRemoved, watchAttribute, watchWidth } from './watch';
+import { watchWidth } from './watch';
 
 const TAB_ATTRIBUTE = 'data-settlement-active-tab';
 const RANGE_ATTRIBUTE = 'data-settlement-date-range';
@@ -60,7 +62,7 @@ class ProductsTab {
     const reply = await getProducts(productsUrl(this.root, this.shell));
     if (request !== this.lastRequest) return; // 늦게 온 답이 새 기간 화면을 덮지 않게 버린다.
     if (!reply.ok) {
-      this.show(reply.denied ? 'denied' : 'error', reply.message);
+      this.show(reply.status === 403 ? 'denied' : 'error', reply.message);
       return;
     }
     try {
@@ -68,7 +70,7 @@ class ProductsTab {
       this.show('ready');
       this.redraw();
     } catch {
-      this.show('error', UNREACHABLE);
+      this.show('error', OFFLINE);
     }
   }
 

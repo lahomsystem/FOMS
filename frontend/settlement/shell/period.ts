@@ -4,6 +4,7 @@
  */
 
 import { closestTo, find, findAll } from '../lib/dom';
+import { koreanToday } from '../lib/today';
 
 export type Granularity = 'day' | 'week' | 'month';
 
@@ -60,21 +61,9 @@ function formatInKorea(locale: string, parts: Intl.DateTimeFormatOptions): strin
   }
 }
 
-function koreanToday(): string | null {
-  const text = formatInKorea('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
-  return isDay(text) ? text : null;
-}
-
-/** 오늘. 한국 날짜를 알 수 없으면 기기 달력을 따른다. */
-function today(): string {
-  const now = new Date();
-  return koreanToday() ?? `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 /** 숫자를 언제 받아 왔는지 알리는 글. "조회 (날짜) 09:04 (KST)" */
 export function loadedAtText(): string {
   const day = koreanToday();
-  if (!day) return '';
   const time = formatInKorea('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
   return time === null ? `조회 ${day} (KST)` : `조회 ${day} ${time} (KST)`;
 }
@@ -91,7 +80,7 @@ function lastDay(day: string): string {
 }
 
 function presetRange(preset: string): { from: string; to: string } {
-  const base = today();
+  const base = koreanToday();
   if (preset === 'last_month') {
     const from = firstDay(base, 1);
     return { from, to: lastDay(from) };
@@ -117,7 +106,7 @@ export function rangeName(from: string | null | undefined, to: string | null | u
   const year = (day: string): string => `${day.slice(2, 4)}년 `;
   const name = (day: string): string => (wholeMonths ? `${monthOf(day)}월` : dayName(day));
   if (yearOf(from) !== yearOf(to)) return `${year(from)}${name(from)}~${year(to)}${name(to)}`;
-  const prefix = yearOf(from) === yearOf(today()) ? '' : year(from);
+  const prefix = yearOf(from) === yearOf(koreanToday()) ? '' : year(from);
   if (!wholeMonths) return `${prefix}${name(from)}~${name(to)}`;
   return prefix + (monthOf(from) === monthOf(to) ? name(to) : `${monthOf(from)}~${name(to)}`);
 }

@@ -1,7 +1,9 @@
 /** 막대 차트. 묶음마다 폭 전체가 마우스와 키보드로 짚는 자리다. */
 
+import { largestOnAxis, overflowMark, point, polyline, roundTopBar } from '../lib/chart';
 import { fill, makeSvg } from '../lib/dom';
-import { axisText, gridMarks, makePlot, point, polyline } from './chart-axis';
+import { onPoint } from '../lib/pointer';
+import { axisText, gridMarks, makePlot } from './chart-axis';
 import type { ChartOptions, Plot } from './chart-axis';
 import type { Tooltip } from './tooltip';
 
@@ -38,17 +40,6 @@ export interface ColumnChartOptions extends ChartOptions {
   tickCount?: number;
 }
 
-/** 비교 선이 막대보다 커도 축은 막대의 이 배수까지만 늘린다. 더 늘리면 막대가 모두 납작해진다. */
-const LINE_HEADROOM = 1.5;
-
-/** 윗모서리만 둥근 막대. */
-function roundTopPath(x: number, y: number, width: number, height: number, radius: number): string {
-  const r = Math.min(radius, width / 2, height);
-  const [right, bottom] = [x + width, y + height];
-  return `M${x},${bottom} L${x},${y + r} Q${x},${y} ${x + r},${y}`
-    + ` L${right - r},${y} Q${right},${y} ${right},${y + r} L${right},${bottom} Z`;
-}
-
 /** 묶음 안 막대 하나의 왼쪽 자리와 폭. 칸이 좁아도 이웃 막대와 틈이 남게 한다. */
 function barSpot(
   center: number, band: number, index: number, count: number, overlay: boolean,
@@ -72,9 +63,9 @@ function barMarks(
   const height = bar.value > 0 ? Math.max(3, (bar.value / plot.scaleTop) * plot.innerHeight) : 0;
   const marks: SVGElement[] = [];
   if (height > 0) {
-    marks.push(makeSvg('path', { d: roundTopPath(spot.x, floor - height, spot.width, height, 4), fill: bar.color }));
+    marks.push(roundTopBar(spot.x, floor - height, spot.width, height, 4, bar.color));
   } else if (showStub) {
-    marks.push(makeSvg('path', { d: roundTopPath(spot.x, floor - 1.5, spot.width, 1.5, 0), fill: 'var(--s-zero-bar)' }));
+    marks.push(roundTopBar(spot.x, floor - 1.5, spot.width, 1.5, 0, 'var(--s-zero-bar)'));
   }
   if (bar.caption) {
     marks.push(axisText(spot.x + spot.width / 2, floor - height - 6, bar.caption, 'middle', 's-cap-t'));
@@ -101,11 +92,7 @@ function lineMarks(line: CompareLine, centers: readonly number[], plot: Plot): S
   const points = values.map((value, index) => point(centers[index] ?? 0, plot.y(Math.min(value, plot.scaleTop))));
   const marks: SVGElement[] = points.length > 1 ? [polyline(points.join(' '), line.color)] : [];
   values.forEach((value, index) => {
-    if (value <= plot.scaleTop) return;
-    const x = centers[index] ?? 0;
-    const d = `M${(x - 4).toFixed(1)},${plot.top + 5} L${x.toFixed(1)},${plot.top} L${(x + 4).toFixed(1)},${plot.top + 5} Z`;
-    const title = makeSvg('title', {}, '축 위로 넘어간 구간입니다. 값은 툴팁에서 확인하세요.');
-    marks.push(makeSvg('path', { class: 's-clip-mark', d, fill: line.color }, [title]));
+    if (value > plot.scaleTop) marks.push(overflowMark(centers[index] ?? 0, plot.top, line.color, 's-clip-mark'));
   });
   return marks;
 }
@@ -125,21 +112,14 @@ function hitArea(
     mark.classList.remove('s-on');
     tip.hide();
   };
-  hit.addEventListener('pointermove', (event) => show(event.clientX, event.clientY));
-  hit.addEventListener('pointerleave', hide);
-  hit.addEventListener('focus', () => {
-    const box = hit.getBoundingClientRect();
-    show(box.left + box.width / 2, box.top + 30);
-  });
-  hit.addEventListener('blur', hide);
+  onPoint(hit, show, hide);
   return hit;
 }
 
-/** 축에 담을 가장 큰 값. 막대가 하나도 없을 때만 비교 선이 축을 정한다. */
 function axisMax(options: ColumnChartOptions): number {
   const bars = Math.max(0, ...options.groups.flatMap((group) => group.bars.map((bar) => bar.value)));
   const line = options.line?.values.length ? Math.max(...options.line.values) : 0;
-  return bars > 0 ? Math.max(bars, Math.min(line, bars * LINE_HEADROOM)) : line;
+  return largestOnAxis(bars, line);
 }
 
 export function drawColumnChart(host: HTMLElement, tip: Tooltip, options: ColumnChartOptions): void {

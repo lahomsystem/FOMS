@@ -1,6 +1,6 @@
 /** 제품별 탭의 숫자 · 글 표기. */
 
-import { formatMan, formatTick } from '../lib/money';
+import { formatTick, formatWon, formatWonAsMan, shareOf } from '../lib/money';
 import { make } from '../lib/dom';
 
 /** 문장 조각. 그냥 글자이거나, 굵게 적을 글자이거나, 모양을 따로 주는 글자다. */
@@ -14,11 +14,11 @@ export function num(value: unknown): number {
 
 /** 원을 "4,411만" 으로 적는다. */
 export function won(value: unknown): string {
-  return formatMan(num(value) / 10000);
+  return formatWonAsMan(num(value));
 }
 
 export function wonUnit(value: unknown): string {
-  return `${won(value)}원`;
+  return formatWon(num(value));
 }
 
 /** 차트 세로 눈금. */
@@ -32,22 +32,13 @@ export function count(value: unknown): string {
   return Math.round(num(value)).toLocaleString('ko-KR');
 }
 
-export function pct(part: number, whole: number): number {
-  return whole > 0 ? (part / whole) * 100 : 0;
-}
-
 export function pctText(part: number, whole: number, digits = 1): string {
-  return whole > 0 ? `${pct(part, whole).toFixed(digits)}%` : '-';
+  return whole > 0 ? `${shareOf(part, whole).toFixed(digits)}%` : '-';
 }
 
 /** "2026-03" 을 "3월" 이나 "2026년 3월" 로 적는다. */
 export function monthKo(month: string, withYear = false): string {
   return `${withYear ? `${month.slice(0, 4)}년 ` : ''}${Number(month.slice(5, 7))}월`;
-}
-
-/** 서울 기준 오늘(YYYY-MM-DD). */
-export function kstToday(): string {
-  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 function richNode(part: RichPart): Node | string {

@@ -2,12 +2,12 @@
 
 import { fill, find, make, setHidden, withStyle } from '../lib/dom';
 import { formatCount, formatMan, toMan } from '../lib/money';
+import { pagesToShow } from '../lib/pages';
 import type { Bucket, RowsData, Totals } from './model';
 import { part } from './view';
 
 const BAR_MAX_PCT = 72;
 /** 지금 쪽 앞뒤로 보여 줄 쪽 번호 수. */
-const PAGER_WINDOW = 2;
 
 interface Kpi {
   key: string;
@@ -120,15 +120,9 @@ function pageButton(
 
 /** 첫 쪽 · 끝 쪽 · 지금 쪽 앞뒤만 내고, 건너뛴 자리에는 … 를 둔다. */
 function pageNumbers(page: number, total: number): HTMLElement[] {
-  const nodes: HTMLElement[] = [];
-  let previous = 0;
-  for (let number = 1; number <= total; number += 1) {
-    if (number !== 1 && number !== total && Math.abs(number - page) > PAGER_WINDOW) continue;
-    if (previous && number - previous > 1) nodes.push(make('span', 's-ops-page-gap', '…'));
-    nodes.push(pageButton(String(number), number, `${number}페이지`, { current: number === page }));
-    previous = number;
-  }
-  return nodes;
+  return pagesToShow(page, total).map((number) => (number === null
+    ? make('span', 's-ops-page-gap', '…')
+    : pageButton(String(number), number, `${number}페이지`, { current: number === page })));
 }
 
 export function renderPager(root: HTMLElement, data: RowsData): void {

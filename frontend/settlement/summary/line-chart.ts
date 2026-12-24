@@ -1,7 +1,8 @@
 /** 선 차트. 마우스나 화살표 키로 자리를 고르면 세로선과 말풍선이 따라온다. */
 
+import { point, polyline } from '../lib/chart';
 import { fill, makeSvg } from '../lib/dom';
-import { axisText, gridMarks, makePlot, point, polyline } from './chart-axis';
+import { axisText, gridMarks, makePlot } from './chart-axis';
 import type { ChartOptions, Plot } from './chart-axis';
 import type { Tooltip } from './tooltip';
 

@@ -6,7 +6,7 @@ import { caseLedger } from './case-ledger';
 import { commissionLedger } from './commission';
 import { exceptionList } from './exceptions';
 import type { Dashboard } from './model';
-import { note, setHidden } from './parts';
+import { note, hideWithClass } from './parts';
 import type { Query, View } from './query';
 import { wonText } from './text';
 import { vatLedger } from './vat';
@@ -40,9 +40,9 @@ class LedgerTools {
     const { view, search } = this.query;
     const isList = view === 'exceptions';
     this.name.textContent = `${NAMES[view]} 원장`;
-    setHidden(this.type, isList);
-    setHidden(this.search, isList);
-    setHidden(this.note, !isList);
+    hideWithClass(this.type, isList);
+    hideWithClass(this.search, isList);
+    hideWithClass(this.note, !isList);
     if (!isList) this.fillTypes();
     if (document.activeElement !== this.search) this.search.value = search;
   }
@@ -82,7 +82,7 @@ export class LedgerPanel {
     const count = find(switcher, '[data-settlement-ch-exception-count]');
     if (count) count.textContent = data ? ` ${formatCount(data.exception_totals?.total)}` : '';
     const basis = find(switcher, '[data-settlement-ch-switch-tools]');
-    if (basis) setHidden(basis, view === 'exceptions');
+    if (basis) hideWithClass(basis, view === 'exceptions');
   }
 
   draw(): void {

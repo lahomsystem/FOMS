@@ -1,7 +1,8 @@
 /** 정산 화면을 켠다. 이 스크립트는 화면이 열릴 때마다 처음부터 다시 돈다. */
 
 import { startScreen } from '../shell/start';
-import { getJson, offlineReply } from './lib/api';
+import { getReply, reasonOrStatus, withQuery } from './lib/api';
+import type { Envelope } from './lib/api';
 import { closestTo } from './lib/dom';
 import { setUpOps } from './ops/main';
 import { setUpProducts } from './products/tab';
@@ -19,10 +20,15 @@ import { createTooltip } from './summary/tooltip';
 import type { Tooltip } from './summary/tooltip';
 import { renderTrend, SUMMARY_TREND } from './summary/trend';
 
+const OFFLINE = '집계 서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.';
 const RESIZE_WAIT_MS = 150;
 
 // 스크립트가 도는 동안에만 읽을 수 있는 값이라 맨 먼저 잡아 둔다.
 const ownScript = document.currentScript;
+
+function refusalText(response: Response, body: Envelope<unknown> | null): string {
+  return reasonOrStatus(body?.error, response);
+}
 
 /** 집계를 받아 요약 · 분석 탭에 그리는 일을 맡는다. */
 class SummaryBoard {
@@ -46,7 +52,7 @@ class SummaryBoard {
     this.lastRequest += 1;
     const request = this.lastRequest;
     this.show('loading');
-    const reply = await getJson<Aggregates>(this.url());
+    const reply = await getReply<Aggregates>(this.url(), refusalText, OFFLINE);
     if (request !== this.lastRequest) return; // 늦게 온 답이 새 화면을 덮지 않게 버린다.
     if (!reply.ok) {
       this.show(reply.status === 403 ? 'denied' : 'error', reply.message);
@@ -57,7 +63,7 @@ class SummaryBoard {
     try {
       this.redraw();
     } catch {
-      this.show('error', offlineReply().message);
+      this.show('error', OFFLINE);
     }
   };
 
@@ -78,8 +84,7 @@ class SummaryBoard {
   private url(): string {
     const base = this.root.getAttribute('data-aggregates-url') || '/api/settlement/aggregates';
     const { granularity, from, to } = this.period;
-    const query = new URLSearchParams({ granularity, date_from: from, date_to: to });
-    return `${base}${base.includes('?') ? '&' : '?'}${query.toString()}`;
+    return withQuery(base, { granularity, date_from: from, date_to: to });
   }
 }
 

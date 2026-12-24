@@ -4,8 +4,8 @@
  */
 
 import { fill, find, make, setHidden, setText, tableHead, tableRow, withStyle } from '../lib/dom';
-import { formatCount, formatWon, formatWonAsMan, sumOf } from '../lib/money';
-import { channelColor, NAVER_COLOR, shareOf, showEmpty } from './model';
+import { formatCount, formatWon, formatWonAsMan, roundedPercent, shareOf, sumOf } from '../lib/money';
+import { channelColor, NAVER_COLOR, showEmpty } from './model';
 import type { BrandChannel, Screen } from './model';
 import { averageOf, onHover } from './widgets';
 
@@ -38,10 +38,6 @@ function amountsOf(brand: BrandChannel, measure: Measure): Amounts {
     naverRevenue: brand[`naver_${measure}_revenue`] ?? 0,
     naverCount: brand[`naver_${measure}_count`] ?? 0,
   };
-}
-
-function roundedPercent(percent: number): string {
-  return percent < 1 ? '1% 미만' : `${Math.round(percent)}%`;
 }
 
 /** 네이버 조각 안의 글. 좁으면 이름을 빼고, 더 좁으면 비운다. */
