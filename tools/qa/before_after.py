@@ -120,6 +120,11 @@ def multipart(form: dict[str, str]) -> tuple[bytes, str]:
     return out + f"--{mark}--\r\n".encode(), f"multipart/form-data; boundary={mark}"
 
 
+def header(heads: dict[str, str], name: str) -> str:
+    """머리글 하나. 없으면 빈 글. 스테이징은 이름을 소문자로 보내서 크고 작은 글자를 가리지 않는다."""
+    return next((value for given, value in heads.items() if given.lower() == name.lower()), "")
+
+
 def flashed(cookie: str) -> str:
     """세션 쿠키에 실린 안내 글. 쿠키는 서명이 그때그때 달라 통째로 견줄 수 없어서 이 글만 꺼낸다. 다른 쿠키면 빈 글."""
     packed, body = cookie.startswith("."), cookie.lstrip(".").split(".")[0]
@@ -189,7 +194,7 @@ class Client:
         _, _, page = self.send(Visit("", "/"))
         token = re.search(r'name="csrf-token" content="([^"]+)"', page)
         self.token = token.group(1) if token else ""
-        return "Location" in heads and "/login" not in heads["Location"]
+        return "/login" not in (header(heads, "Location") or "/login")
 
 
 def clean(text: str, base: str) -> str:
@@ -220,8 +225,7 @@ def changed_lines(old: list[str], new: list[str]) -> list[str]:
 
 def is_html(heads: dict[str, str], body: str) -> bool:
     """답이 화면인지. Flask 는 꼴을 적지 않은 글도 text/html 로 보내므로, 태그로 시작하는지까지 본다."""
-    kind = next((value for name, value in heads.items() if name.lower() == "content-type"), "")
-    return kind.startswith("text/html") and body.lstrip().startswith("<")
+    return header(heads, "Content-Type").startswith("text/html") and body.lstrip().startswith("<")
 
 
 def verdicts(visit: Visit, old: Answer, new: Answer) -> list[tuple[str, list[str]]]:
