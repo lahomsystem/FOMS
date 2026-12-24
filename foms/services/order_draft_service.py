@@ -10,6 +10,7 @@ from sqlalchemy import String, and_, cast, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.orm.exc import StaleDataError
 
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.order_draft_blank import is_blank_draft_data
@@ -270,6 +271,14 @@ def _check_not_stale(
         raise OrderDraftConflictError(draft_to_api_dict(row))
 
 
+def _flush_changed(db: Session, key: str) -> None:
+    """고친 초안을 DB 로 보낸다. 바로 그때 [등록]이나 [삭제]가 초안을 지웠으면 없어진 초안으로 답한다."""
+    try:
+        db.flush()
+    except StaleDataError as exc:
+        raise OrderDraftNotFoundError(key) from exc
+
+
 def _insert_or_recover_draft(
     db: Session,
     *,
@@ -306,14 +315,9 @@ def _insert_or_recover_draft(
         if late:
             _check_not_stale(raced, validated, None, late)
         _apply_draft_fields(
-            raced,
-            step=step,
-            validated=validated,
-            now=now,
-            draft_key=key,
-            order_id=order_id,
+            raced, step=step, validated=validated, now=now, draft_key=key, order_id=order_id
         )
-        db.flush()
+        _flush_changed(db, key)
         return raced
     return row
 
@@ -356,14 +360,9 @@ def upsert_draft(
     if existing is not None:
         _check_not_stale(existing, validated, if_match, late)
         _apply_draft_fields(
-            existing,
-            step=step,
-            validated=validated,
-            now=now,
-            draft_key=key,
-            order_id=order_id,
+            existing, step=step, validated=validated, now=now, draft_key=key, order_id=order_id
         )
-        db.flush()
+        _flush_changed(db, key)
         return existing
 
     if late and if_match:
