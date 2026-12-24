@@ -199,6 +199,7 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
         'remake_rows': remake_rows, 'as_rows': as_rows,
+        'as_nodate_rows': [],  # 'AS · 날짜 미정' 묶음 — 날짜 장만 flags 로 받는다. 어떤 숫자에도 안 든다(설계서 2026-12-24 5절)
         'is_today': False, 'is_weekend': False, 'show_day': False, 'note': '', 'hidden': 0,
         'arrival': arrival_line(rows, today), 'wait_head': None,
     }
@@ -309,6 +310,12 @@ def _place_orders(rows: list[dict[str, Any]], today: datetime.date) -> dict[str,
     return placed
 
 
+def _nodate_not_in(nodate: list[dict[str, Any]], day_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """'AS · 날짜 미정' 줄 가운데 그 장에 아직 없는 것 — 이미 선 주문은 두 번 세우지 않는다(AS 묶음과 같은 규칙)."""
+    here = {r.get('id') for r in day_rows}
+    return [r for r in nodate if r['id'] not in here]
+
+
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
@@ -346,7 +353,8 @@ def production_home_days(
     어떤 숫자 · 막대 · 처음 여는 장 고르기에도 안 든다.
 
     ``revisit_rows`` = 출고 탭이 그날 시공으로 세는 '재시공' · 'AS' 줄(:mod:`foms.services.production.revisit_rows`, 12-21) — 그날 장의 두 묶음
-    (:func:`_place_revisits`). 장 머리 '출고' · 띠 전체 · 빈 날 판정에만 들고, 만들 것 · 막대 · 도면 x/n · 기다림에는 안 든다.
+    (:func:`_place_revisits`). 날이 없는 'AS · 날짜 미정' 줄(``as_nodate``)은 날짜 장마다 같은 묶음(``as_nodate_rows``)으로 달고 어떤 숫자에도 안 든다.
+    장 머리 '출고' · 띠 전체 · 빈 날 판정에만 들고, 만들 것 · 막대 · 도면 x/n · 기다림에는 안 든다.
     """
     today = today or get_today_kst()
     focus_row = next((r for r in rows if r.get('id') == focus_order), None) if focus_order is not None else None
@@ -374,7 +382,8 @@ def production_home_days(
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}
 
-    visits = _place_revisits(revisit_rows, by_key, today)
+    nodate = [r for r in revisit_rows or [] if r.get('as_nodate')]  # 날이 없는 줄 — 놓을 날이 없어 날짜 장마다 같은 묶음으로 단다
+    visits = _place_revisits([r for r in revisit_rows or [] if not r.get('as_nodate')], by_key, today)
     def _bucket(key: str, **flags: Any) -> dict[str, Any]:  # 글(label · sub · title · note)은 bucket_words 한 곳 — 영어 그림이 같은 함수를 쓴다
         words = bucket_words(key, today, past_hidden=past_hidden)
         note = {'note': words['note']} if words['note'] else {}
@@ -385,7 +394,8 @@ def production_home_days(
     strip = [_bucket(PANE_RECENT, show_day=True)]
     for offset in range(1, PRODUCTION_HOME_STRIP_DAYS + 1):
         day = today + datetime.timedelta(days=offset)
-        strip.append(_bucket(day.isoformat(), is_weekend=day.weekday() >= 5, wait_head=wait_head_for_day(day, today)))
+        strip.append(_bucket(day.isoformat(), is_weekend=day.weekday() >= 5, wait_head=wait_head_for_day(day, today),
+                             as_nodate_rows=_nodate_not_in(nodate, by_key.get(day.isoformat(), []))))
     strip.append(_bucket(PANE_LATER, show_day=True))
     footer = [
         _bucket(PANE_PAST, show_day=True, hidden=past_hidden),

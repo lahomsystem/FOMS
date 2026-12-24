@@ -1,5 +1,6 @@
 {# 완료 주문 AS 도면 카드 — 설계서 docs/specs/2026-11-11-as-drawing-after-completion_SPEC.md §4.
-   값은 workbench.build_as_drawing_detail(조회 0). 버튼 동작은 static/js/drawing/workbench-as.js.
+   값은 workbench.build_as_drawing_detail(조회 0). 버튼 동작은 static/js/drawing/workbench-as.js,
+   파일 올리기 · 빼기는 workbench-as-files.js(설계서 docs/specs/2026-12-24-as-request-drawer-flow_SPEC.md §3 · 시안 ②).
    원래 최종 도면은 이 카드 어디서도 바뀌지 않는다. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-as.css') }}?v=20261218a">
 {% set asd = as_drawing %}
@@ -10,12 +11,12 @@
   <div class="dw-as-head">
     <span class="dw-as-badge">AS</span>
     <strong>AS 도면 {{ cur.no }}차</strong>
-    <span class="dw-as-status is-{{ cur.status|lower }}">{{ cur.status_label }}</span>
-    <span class="small text-muted">{{ cur.opened_by_name }}{% if cur.opened_at %} · {{ cur.opened_at }}{% endif %}</span>
+    <span class="dw-as-status is-{{ cur.status|lower }}" data-dw-as-state>{{ cur.card_status_label }}</span>
+    <span class="dw-as-muted">{{ cur.opened_by_name }}{% if cur.opened_at %} · {{ cur.opened_at }}{% endif %}</span>
   </div>
   {% if cur.memo %}<p class="dw-as-memo mb-1">{{ cur.memo }}</p>{% endif %}
   {% if asd.open_as %}
-  <p class="small text-muted mb-1">AS 접수 {{ asd.open_as.received_date }} · {{ asd.open_as.content }} · {{ asd.open_as.visit }}</p>
+  <p class="dw-as-muted mb-1">{{ asd.open_as.line }}</p>
   {% endif %}
   {% if cur.last_revision and cur.status == 'RETURNED' %}
   <p class="small dw-as-revision mb-1">고쳐 달라고 한 것: {{ cur.last_revision }}</p>
@@ -23,18 +24,33 @@
   {% if cur.files %}
   <ul class="dw-as-files list-unstyled mb-2">
     {% for f in cur.files %}
-    <li><a href="{{ f.view_url }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ f.thumb_url or f.view_url }}" alt="{{ f.name }}"><span>{{ f.name }}</span></a></li>
+    <li>{% if f.is_pdf %}<a href="{{ f.view_url }}" target="_blank" rel="noopener"><b class="dw-as-files__pdf">PDF</b>{% else %}<a href="{{ f.view_url }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ f.thumb_url or f.view_url }}" alt="{{ f.name }}">{% endif %}<span>{{ f.name }}</span></a></li>
     {% endfor %}
   </ul>
   {% endif %}
+  {% if asd.send_items %}
+  <div class="dw-as-send" data-dw-as-send>
+    <div class="dw-as-send__title">보낼 도면 <span data-dw-as-send-count>{{ asd.send_items|length }}</span>장</div>
+    <ul>
+      {% for s in asd.send_items %}
+      <li><span class="dw-as-send__pic">{% if s.is_pdf %}<b>PDF</b>{% else %}<img loading="lazy" decoding="async" src="{{ s.thumb_url or s.view_url }}" alt="">{% endif %}</span><span class="dw-as-send__name" title="{{ s.name }}">{{ s.name }}</span>{% if s.id %}<button type="button" class="dw-as-send__drop" data-dw-as-file-drop="{{ s.id }}" aria-label="{{ s.name }} 빼기">빼기</button>{% else %}<span class="dw-as-muted">ERP에서 그림</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   <div class="dw-as-actions">
     {% if asd.can_draw %}
-    <a class="btn btn-sm btn-primary" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }}" target="_blank" rel="noopener"><i class="fas fa-magic"></i> AS 도면 그리기</a>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }}" target="_blank" rel="noopener">AS 도면 그리기</a>
+    {% endif %}
+    {% if asd.can_upload %}
+    <button type="button" class="btn btn-sm dw-as-btn" data-dw-as-file-pick>도면 파일 올리기</button>
+    <input type="file" class="d-none" data-dw-as-file-input multiple data-foms-no-capture tabindex="-1" aria-hidden="true"
+      accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,image/png,image/jpeg,image/gif,image/webp,application/pdf">
     {% endif %}
     {% if asd.can_send %}
-    <button type="button" class="btn btn-sm btn-success" data-dw-as-act="transfer" data-count="{{ asd.pending_count }}"><i class="fas fa-paper-plane"></i> AS 도면 보내기 ({{ asd.pending_count }}장)</button>
-    {% elif asd.can_draw and cur.status in ('IN_PROGRESS', 'RETURNED') %}
-    <span class="small text-muted">마법사에서 AS 시트를 그리고 [저장]을 누르면 여기서 보낼 수 있어요.</span>
+    <button type="button" class="btn btn-sm btn-success" data-dw-as-act="transfer" data-count="{{ asd.pending_count }}">AS 도면 보내기 (<span data-dw-as-send-count>{{ asd.pending_count }}</span>장)</button>
+    {% elif asd.can_upload and cur.status == 'TRANSFERRED' %}
+    <button type="button" class="btn btn-sm btn-success" disabled>AS 도면 보내기 ({{ cur.files|length }}장)</button>
     {% endif %}
     {% if asd.can_review %}
     <button type="button" class="btn btn-sm btn-success" data-dw-as-act="confirm"><i class="fas fa-check"></i> 확인했어요</button>
@@ -47,9 +63,21 @@
     <button type="button" class="btn btn-sm btn-outline-secondary" data-dw-as-act="channel">채널톡 AS방에 접수 올리기</button>
     {% endif %}
     {% if asd.can_cancel %}
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-dw-as-act="cancel">AS 도면 그만두기</button>
+    <button type="button" class="btn btn-sm dw-as-btn" data-dw-as-act="cancel">AS 도면 그만두기</button>
     {% endif %}
   </div>
+  {% if asd.can_upload %}
+  <p class="dw-as-muted dw-as-note" data-dw-as-note>
+    {%- if asd.send_items -%}
+    그림과 PDF를 올릴 수 있습니다. 보내기 전에는 다른 사람에게 보이지 않습니다.
+    {%- elif cur.status == 'TRANSFERRED' -%}
+    보냈습니다. 요청 알림에 ‘완료’로 표시되고, 주문 이미지 섹션 AS와 생산 탭에 나옵니다.
+    {%- else -%}
+    마법사에서 AS 시트를 그려 [저장]을 누르거나, 그림과 PDF를 올리면 여기서 보낼 수 있습니다.
+    {%- endif -%}
+  </p>
+  <script src="{{ asset_url('js/drawing/workbench-as-files.js') }}" defer></script>
+  {% endif %}
   {% if asd.can_review %}
   <div class="dw-as-revision-form d-none" data-dw-as-revision-form>
     <label class="small fw-semibold" for="dw-as-revision-reason">무엇을 고쳐야 하나요</label>

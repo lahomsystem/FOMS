@@ -67,6 +67,12 @@
 .dwrd-urgent-box { border: 2px solid var(--dwrd-u-bd); border-radius: 14px; background: #fff5f5; padding: 10px 10px 4px; margin-bottom: 14px; }
 .dwrd-ub-head { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--dwrd-u-fg); font-size: calc(14px * var(--foms-fs, 1)); margin: 0 2px 8px; }
 .dwrd-urgent-box .dwrd-it { border-color: #fecaca; }
+/* AS 칸 — 긴급 상자와 같은 꼴, AS 분홍(시안 2026-12-24-as-request-drawer-flow-mockup.html 35-41줄) */
+.dwrd-as-box { border: 2px solid var(--dwrd-a-bd); border-radius: 14px; background: #fdf2f8; padding: 10px 10px 4px; margin-bottom: 14px; }
+.dwrd-as-head { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; color: var(--dwrd-a-fg); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; }
+.dwrd-as-head span { margin-left: auto; color: #198754; }
+.dwrd-as-box .dwrd-it { border-color: #fbcfe8; }
+.dwrd-visit { color: #be185d; font-weight: 700; white-space: nowrap; }
 .dwrd-sec { font-size: calc(12.5px * var(--foms-fs, 1)); font-weight: 800; color: var(--dwrd-ink3); margin: 4px 2px 8px; letter-spacing: .3px; }
 .dwrd-sec--late { color: var(--dwrd-u-fg); } /* 시공일 지남 묶음(사장님 12-20 — 시안 밖, 긴급 빨강 글만 빌림) */
 

@@ -162,3 +162,124 @@
     color: #6c757d;
     font-size: calc(12px * var(--foms-fs, 1));
 }
+
+/* 파일 올려 보내기(설계서 2026-12-24-as-request-drawer-flow §3 · 시안 ②) — 보낼 도면 목록과 단추 모양은 시안 값 그대로. */
+.dw-as-muted {
+    color: #64748b;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dw-as-note { margin: 8px 0 0; }
+
+/* 전역 .btn 이 테두리를 없애고 안쪽 여백을 키우는 !important 규칙이라, 시안 값도 !important 로 되돌린다.
+   주문 화면의 AS 도면 칸(erp-as-drawing-panel.js)도 dw-as-actions 를 쓰므로 작업실 카드로 좁힌다. */
+#dw-as-card .dw-as-actions .btn {
+    padding: 5px 11px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+}
+
+/* 폰은 단추 높이가 44px 다. 링크로 된 [AS 도면 그리기]도 글이 가운데 오게 한다. */
+#dw-as-card .dw-as-actions a.btn { display: inline-flex; align-items: center; }
+
+#dw-as-card .dw-as-actions .dw-as-btn {
+    background: #fff !important;
+    color: #334155 !important;
+}
+
+#dw-as-card .dw-as-actions .btn-primary {
+    border-color: #2563eb !important;
+    background: #2563eb !important;
+}
+
+#dw-as-card .dw-as-actions .btn-success {
+    border-color: #198754 !important;
+    background: #198754 !important;
+}
+
+#dw-as-card .dw-as-actions .btn:disabled { opacity: .5; }
+
+.dw-as-files__pdf {
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 68px;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 6px;
+    background: var(--foms-surface, #fff);
+    color: #b91c1c;
+    font-size: calc(18px * var(--foms-fs, 1));
+}
+
+.dw-as-send {
+    margin: 8px 0;
+    padding: 10px 12px;
+    border: 1px dashed #f1aeb5;
+    border-radius: 8px;
+    background: #fff8f9;
+}
+
+.dw-as-send__title {
+    margin-bottom: 6px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
+.dw-as-send ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dw-as-send li {
+    width: 116px;
+    font-size: calc(12px * var(--foms-fs, 1));
+}
+
+.dw-as-send__pic {
+    display: grid;
+    place-items: center;
+    width: 116px;
+    height: 82px;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.dw-as-send__pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.dw-as-send__pic b {
+    color: #b91c1c;
+    font-size: calc(20px * var(--foms-fs, 1));
+}
+
+.dw-as-send__name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dw-as-send__drop {
+    width: 100%;
+    min-height: 32px;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    background: #fff;
+    color: #b91c1c;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.dw-as-send__drop:disabled { opacity: .5; cursor: default; }

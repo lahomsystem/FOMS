@@ -112,3 +112,26 @@ def test_site_detail_drawing_tab_puts_as_drawing_first(client, monkeypatch) -> N
     panel = html.split('data-fld-panel="drawing"', 1)[1]
     assert "/api/files/view/as/office-dw.png" in panel.split("data-fld-index", 2)[1]  # 첫 장이 AS 도면
     assert f'alt="{OFFICE_TITLE}"' in panel
+
+
+def test_pdf_as_drawing_is_not_drawn_as_broken_image(client, monkeypatch) -> None:
+    """도면팀이 올린 PDF — 그림 칸에는 'PDF' 글자 그림, 크게 보기 창에는 넣지 않고 링크로 연다."""
+    from foms.services.channel_draft_push import _infer_mime
+    from foms.services.construction.as_installer_detail import _as_drawings
+
+    sd = {"as_drawing": {"rounds": [{"round_id": "r1", "status": as_drawing.STATUS_TRANSFERRED,
+                                     "files": [{"key": "dw/side.pdf"}, {"key": "dw/r1.png"}]}]}}
+    pdf, png = as_drawing_items(sd, [])
+    assert pdf["is_pdf"] and pdf["thumb"].startswith("data:image/svg+xml") and pdf["url"].endswith("/dw/side.pdf")
+    assert not png["is_pdf"] and not png["thumb"].startswith("data:")
+    assert [i["src"].startswith("data:") for i in _as_drawings(sd)["items"]] == [True, False]
+    assert _infer_mime("AS-1.pdf", "image") == "application/pdf"
+
+    oid = _as_site(client, monkeypatch)
+    _att(oid, key="as/office-dw.pdf", file_type="file")
+    _att(oid, key="as/office-dw2.png")
+    panel = _site(client, oid).split('data-fld-panel="drawing"', 1)[1].split('data-fld-panel="info"', 1)[0]
+    assert 'src="/api/files/view/as/office-dw.pdf"' not in panel.replace("data-fld-src", "data-x")
+    assert 'href="/api/files/view/as/office-dw.pdf"' in panel
+    assert 'data-foms-erp-attachment-view-url="/api/files/view/as/office-dw.pdf"' not in panel
+    assert 'data-foms-erp-attachment-view-url="/api/files/view/as/office-dw2.png"' in panel

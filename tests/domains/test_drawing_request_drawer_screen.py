@@ -25,6 +25,7 @@ LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
 PIN = "?v=20261221d"
 CSS_PIN = "?v=20261221d"  # 재시공 출처 색을 더한 판(12-21)
 DISMISS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-dismiss.js"
+AS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-as.js"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
@@ -69,10 +70,10 @@ def test_partial_pins_and_no_inline_style():
     src = PARTIAL.read_text(encoding="utf-8")
     assert f"css/contexts/drawing/workbench-request-drawer.css') }}}}{CSS_PIN}" in src
     for name in ("js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js",
-                 "js/drawing/workbench-request-drawer-dismiss.js"):
+                 "js/drawing/workbench-request-drawer-dismiss.js", "js/drawing/workbench-request-drawer-as.js"):
         assert f"{name}') }}}}{PIN}" in src, name
     assert not re.search(r"\sstyle\s*=", src)
-    for js in (JS, LIVE, DISMISS):
+    for js in (JS, LIVE, DISMISS, AS):
         text = js.read_text(encoding="utf-8")
         assert not re.search(r"style\s*=\s*\\?[\"']", text), js.name
         assert ".style." not in text, js.name
@@ -95,7 +96,7 @@ def test_css_does_not_reserve_room_for_handle():
 
 
 def test_js_under_300_lines():
-    for js in (JS, LIVE, DISMISS):
+    for js in (JS, LIVE, DISMISS, AS):
         assert len(js.read_text(encoding="utf-8").splitlines()) <= 300, js.name
 
 
@@ -122,7 +123,7 @@ def test_drawer_js_contracts_for_reload_reason_write_header_and_note_ids():
 
 @needs_node
 def test_node_check():
-    for js in (JS, LIVE, DISMISS):
+    for js in (JS, LIVE, DISMISS, AS):
         subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, timeout=60)
 
 

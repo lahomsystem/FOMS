@@ -45,6 +45,7 @@ from foms.services.request_utils import get_preserved_filter_args, redirect_if_l
 from foms.services.order_edit_view_context import build_order_edit_get_context
 from foms.services.jobs.queue import enqueue_geocode_order_address
 from foms.services.orders.as_cycle_view import as_cycle_detail_payload
+from foms.services.orders.as_drawing_files import without_drafts
 from foms.services.orders.construction_type import normalize_regional_construction_type
 from foms.services.orders.order_flag_permissions import can_toggle_order_flags
 from foms.services.orders.order_field_change_writer import record_field_changes
@@ -866,7 +867,7 @@ def _build_erp_order_bootstrap(order, user=None):
         'success': True,
         'order_id': order.id,
         'raw_order_text': order.raw_order_text or '',
-        'structured_data': order.structured_data or {},
+        'structured_data': without_drafts(order.structured_data or {}),  # 보내기 전 AS 도면 파일은 싣지 않는다
         'structured_schema_version': getattr(order, 'structured_schema_version', None),
         'structured_confidence': getattr(order, 'structured_confidence', None),
         'structured_updated_at': updated_at_str,

@@ -20,6 +20,8 @@
 - AS 줄마다 ``as_done``(생산 탭 [AS 생산 완료] — :mod:`foms.services.production.as_production_done`, 2026-12-22 사장님 "AS도 생산에서
   만들거나 자재를 챙겨야 되니깐 완료 버튼 하나는 만들어"). 아직이면 None.
 - AS 줄마다 ``as_workers``(배정된 AS 기사 — 사장님 2026-12-23 "as 섹션에는 배정 된 기사도 표기 해 줘"). 비면 화면이 '미정'.
+- AS 도면을 보냈는데 방문일이 없는 주문은 날 없는 줄(``as_nodate`` 켬 · ``build_day`` None)로 맨 뒤에 낸다 — 날짜 장마다 'AS · 날짜 미정' 묶음
+  (:mod:`foms.services.production.as_nodate_rows`, 2026-12-24). 후보는 같은 쿼리에 조건만 더해 읽는다.
 - AS 가 별도 시공(출고 설정의 별도 상자)이면 출고 건수가 아니라 '별도'로 센다(출고 탭도 별도 시공 묶음 줄 수로 센다) — 줄 ``sep_count`` 켬.
 """
 from __future__ import annotations
@@ -36,6 +38,7 @@ from foms.services.construction_read_model import CONSTRUCTION_ALL_STAGE_CODES
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders import remake_state as rs
 from foms.services.orders.as_content_text import as_factory_text, without_money
+from foms.services.production.as_nodate_rows import NODATE_WORD, is_nodate_as, nodate_candidate_clause
 from foms.services.production.as_production_done import as_production_state
 from foms.services.orders.schedule_row_kind import (
     AS_ORDER_STATUSES, SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status,
@@ -70,13 +73,14 @@ _WHY_CAP = 100  # AS 내용 글 줄 길이(너무 긴 접수 글은 …)
 
 
 def revisit_candidates(db: Any, user: Any, today: datetime.date, *, partner_org: str = "") -> list[Order]:
-    """지난 7일부터 그 뒤까지 재시공 재방문(스위치 켬 · 열린 건) 또는 AS 시공일 · 방문일이 있는 주문. 쿼리 1(일정 줄은 같은 쿼리에 붙여 읽는다 — N+1 없음)."""
+    """지난 7일부터 그 뒤까지 재시공 재방문(스위치 켬 · 열린 건) 또는 AS 시공일 · 방문일이 있는 주문,
+    그리고 AS 도면을 보낸 열린 AS('날짜 미정' 후보). 쿼리 1(일정 줄은 같은 쿼리에 붙여 읽는다 — N+1 없음)."""
     start = (today - datetime.timedelta(days=PAST_DAYS)).isoformat()  # 지난 7일 장 · 그 뒤 장에도 선다(12-22)
 
     def _on(*kinds: str) -> Any:
         return Order.schedule_dates.any(and_(OrderScheduleDate.kind.in_(kinds), OrderScheduleDate.date >= start))
 
-    conds = [and_(Order.status.in_(AS_ORDER_STATUSES), _on("construction", "as_visit"))]
+    conds = [and_(Order.status.in_(AS_ORDER_STATUSES), _on("construction", "as_visit")), nodate_candidate_clause()]
     if rs.enabled():
         conds.append(_on(rs.VISIT_KIND))
     query = build_production_orders_query(db, user, "", "", production_home_mine_only(user), partner_org,
@@ -98,7 +102,7 @@ def _day(text: Any) -> datetime.date | None:
         return None
 
 
-def _base(order: Order, day: datetime.date, today: datetime.date, view: str, label: str, why: list[dict[str, Any]]) -> dict[str, Any]:
+def _base(order: Order, day: datetime.date | None, today: datetime.date, view: str, label: str, why: list[dict[str, Any]]) -> dict[str, Any]:
     """줄 하나 — 시공일 표 · 이름 · 번호 · 품목 · 사유(``why`` 조각 목록). 링크는 템플릿이 작업 시트 주소로 단다. 이미 읽은 칸만(쿼리 0)."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     parties = sd.get("parties") if isinstance(sd.get("parties"), dict) else {}
@@ -106,7 +110,7 @@ def _base(order: Order, day: datetime.date, today: datetime.date, view: str, lab
     head = production_home_day(day, today)
     row: dict[str, Any] = {
         "id": order.id, "customer_name": str(customer.get("name") or order.customer_name or "").strip() or "-",
-        "v3_product_label": label or "품목 없음", "home_view": view, "structured_data": {}, "ship_days": [day], "ship_due": day,
+        "v3_product_label": label or "품목 없음", "home_view": view, "structured_data": {}, "ship_days": [day] if day else [], "ship_due": day,
         "build_day": day, "ship_mark": None, "day_label": head["label"], "day_sub": head["sub"], "day_is_today": head["is_today"],
         "sep": None, "sep_count": False, "why": why,
     }
@@ -175,15 +179,23 @@ def _line_bits(text: str) -> list[dict[str, Any]]:
     return bits
 
 
-def _as_row(order: Order, day: datetime.date, today: datetime.date, lang: str = KO) -> dict[str, Any]:
+def _as_row(order: Order, day: datetime.date | None, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """AS 줄 — 품목 = 그날 품목, 사유 = AS 접수 내용, 비었으면 금액 · 입금 글을 뺀 메모, 그것도 없으면 'AS 내용 없음'."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    label = _production_product_label(visible_items_for_dates(order, day.isoformat())) or str(order.product or "").strip()
+    label = _production_product_label(visible_items_for_dates(order, day.isoformat() if day else None)) or str(order.product or "").strip()
     row = _base(order, day, today, AS_VIEW, label,
                 _line_bits(as_factory_text(sd)) or [{"t": t("AS 내용 없음", lang), "raw": False}])
     row["dw"] = as_drawing(sd, None)  # 사무실 AS 도면은 read_revisit_rows 가 한 번에 읽어 다시 채운다
     row["as_workers"] = as_worker_names(sd)
     row["as_done"] = as_production_state(sd)  # [AS 생산 완료] 칸(2026-12-22) — 이 회차 · 접수 건에 누가 · 언제 눌렀나(쿼리 0)
+    return row
+
+
+def _nodate_row(order: Order, today: datetime.date, lang: str) -> dict[str, Any]:
+    """'AS · 날짜 미정' 줄 — AS 줄 그대로에 시공일 칸만 '날짜 미정'(설계서 2026-12-24 5절). 품목은 주문의 모든 품목."""
+    row = _as_row(order, None, today, lang)
+    row["as_nodate"] = True
+    row["pc_due"] = {**row["pc_due"], "md": NODATE_WORD, "state": "none"}
     return row
 
 
@@ -199,11 +211,12 @@ def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map
         lang: ``'ko'`` · ``'en'`` — 까닭 · 상태 낱말.
 
     Returns:
-        줄 목록(``home_view`` = ``'remake'`` · ``'asvisit'``, ``build_day`` = 그 줄의 날).
+        줄 목록(``home_view`` = ``'remake'`` · ``'asvisit'``, ``build_day`` = 그 줄의 날). 맨 뒤는 '날짜 미정' 줄(``as_nodate``, 최근 주문부터).
     """
     remakes: list[tuple[datetime.date, int, dict[str, Any]]] = []
     asses: list[tuple[datetime.date, int, dict[str, Any]]] = []
     remake_on = rs.enabled()
+    orders = list(orders)  # 아래에서 두 번 돈다
     for order in orders:
         as_days: set[datetime.date] = set()
         if is_as_status(order):  # 출고 탭 'AS n' 줄(AS 방문일 · 본 흐름이 닫힌 옛 AS 의 시공일) — 같은 판정 as_row_days(12-22 시안 ③)
@@ -233,7 +246,12 @@ def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map
             for day in visits:
                 if _in_panes(day, today) and day not in as_days:  # 같은 날 AS 줄로 이미 센 주문은 한 번만
                     remakes.append((day, order.id, _remake_row(order, day, today, lang)))
-    return [row for _d, _i, row in sorted(remakes, key=lambda x: x[:2])] + [row for _d, _i, row in sorted(asses, key=lambda x: x[:2])]
+    stood: dict[int, set[datetime.date]] = {}
+    for day, oid, _row in asses:
+        stood.setdefault(oid, set()).add(day)
+    nodates = [_nodate_row(o, today, lang) for o in sorted(orders, key=lambda o: o.id, reverse=True) if is_nodate_as(o, today, stood.get(o.id, ()))]
+    return ([row for _d, _i, row in sorted(remakes, key=lambda x: x[:2])]
+            + [row for _d, _i, row in sorted(asses, key=lambda x: x[:2])] + nodates)
 
 
 def read_revisit_rows(db: Any, user: Any, today: datetime.date, *, partner_org: str = "", lang: str = KO) -> list[dict[str, Any]]:
