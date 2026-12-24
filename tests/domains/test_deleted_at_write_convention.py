@@ -94,7 +94,8 @@ def _repo_root() -> pathlib.Path:
 def _population(root: pathlib.Path) -> list[pathlib.Path]:
     """게이트 모집단 — ``foms/``·``tools/``·``scripts/`` 전체 + 루트 최상위 ``*.py``.
 
-    ``tests/``·``migrations/``·``docs/`` 는 프로덕션 쓰기 경로가 아니라 뺀다.
+    ``tests/``·``migrations/``·``docs/`` 는 프로덕션 쓰기 경로가 아니라 뺀다. 화면을 견줄 때
+    빈 시험 DB 에 지어낸 자료를 심는 ``tools/qa/fixtures/`` 도 같은 까닭으로 뺀다.
 
     Args:
         root: 저장소 루트.
@@ -108,7 +109,8 @@ def _population(root: pathlib.Path) -> list[pathlib.Path]:
         if base_dir.is_dir():
             files.extend(sorted(base_dir.rglob("*.py")))
     files.extend(sorted(root.glob("*.py")))
-    return files
+    fixtures = root / "tools" / "qa" / "fixtures"
+    return [path for path in files if not path.is_relative_to(fixtures)]
 
 
 def _collect_deleted_at_writes() -> dict[str, list[str]]:
