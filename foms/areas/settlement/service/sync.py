@@ -8,13 +8,13 @@ from typing import Any
 from sqlalchemy.orm import Session, scoped_session
 
 from foms.areas.settlement.queries.sync import latest_run
+from foms.areas.settlement.schemas import NAVER_CHANNEL
 from foms.core.auth import log_access
 from foms.core.clock import now_utc_naive
 from foms.core.jobs import NAVER_SETTLE_JOB_ID, SETTLE_ENQUEUE_QUEUED, enqueue_naver_settle_sync
 from foms.services.integrations.naver_commerce.settle_sync import default_sync_window
 
 __all__ = [
-    "CHANNEL",
     "STATE_DUPLICATE",
     "STATE_QUEUED",
     "STATE_UNAVAILABLE",
@@ -22,9 +22,6 @@ __all__ = [
     "latest_progress",
     "request_sync",
 ]
-
-#: 정산을 받아 오는 채널. 지금은 네이버 하나뿐이다.
-CHANNEL = "NAVER"
 
 #: 대기열에 넣은 결과 세 가지.
 STATE_QUEUED = SETTLE_ENQUEUE_QUEUED
@@ -75,7 +72,7 @@ def request_sync(actor_user_id: int, backfill_from: str | None, today: date) -> 
         action="NAVER_SETTLE_SYNC_REQUEST",
         target_type="settlement_channel",
         detail={"queued": state == STATE_QUEUED, "reason": state,
-                "backfill_from": backfill_from, "channel": CHANNEL,
+                "backfill_from": backfill_from, "channel": NAVER_CHANNEL,
                 "job_id": job_id, "from": window_from, "to": window_to},
     )
     return state, job_id
@@ -98,7 +95,7 @@ def latest_progress(db: Session | scoped_session) -> dict[str, Any] | None:
 
     시각은 UTC 다. 아직 끝나지 않은 실행의 걸린 시간은 지금까지로 센다.
     """
-    run = latest_run(db, CHANNEL)
+    run = latest_run(db, NAVER_CHANNEL)
     if run is None:
         return None
     seconds = ((run.finished_at or now_utc_naive()) - run.started_at).total_seconds()
