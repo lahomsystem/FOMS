@@ -20,6 +20,7 @@ _SOURCE = "foms.services.settlement_source"
 
 _NEW_MONEY = "foms.areas.settlement.service.order_money"
 _NEW_ORDERS = "foms.areas.settlement.queries.orders"
+_NEW_SUMMARY = "foms.areas.settlement.service.summary"
 
 _CODE = {
     # 정산 요약
@@ -27,8 +28,8 @@ _CODE = {
     "BRAND_GENERAL": (f"{_AGGREGATION}:BRAND_GENERAL", f"{_NEW_MONEY}:BRAND_GENERAL"),
     "BRAND_LAHOM": (f"{_AGGREGATION}:BRAND_LAHOM", f"{_NEW_MONEY}:BRAND_OWN"),
     "MAX_RANGE_DAYS": (f"{_AGGREGATION}:MAX_RANGE_DAYS", "foms.areas.settlement.service.period:MAX_RANGE_DAYS"),
-    "aggregate_settlement": (f"{_AGGREGATION}:aggregate_settlement", ""),
-    "aggregation_row": (f"{_AGGREGATION}:_settlement_row", ""),
+    "aggregate_settlement": (f"{_AGGREGATION}:aggregate_settlement", f"{_NEW_SUMMARY}:summary_totals"),
+    "aggregation_row": (f"{_AGGREGATION}:_settlement_row", f"{_NEW_SUMMARY}:summary_row"),
     "aging_bucket": (f"{_AGGREGATION}:aging_bucket", f"{_NEW_MONEY}:aging_bucket"),
     "brand_channel_of": (f"{_AGGREGATION}:brand_channel_of", f"{_NEW_MONEY}:brand_channel_of"),
     "completion_day_key": (f"{_AGGREGATION}:completion_day_key", f"{_NEW_MONEY}:completion_day_key"),
@@ -125,9 +126,10 @@ _CODE = {
 
 _PATCHES = {
     # 화면마다 따로 옮기므로 같은 함수라도 쓰는 화면별로 자리를 적는다.
-    "aggregation.fetch_settlement_rows": (f"{_AGGREGATION}:fetch_settlement_rows", ""),
+    "aggregation.fetch_settlement_rows": (f"{_AGGREGATION}:fetch_settlement_rows",
+                                          "foms.areas.settlement.queries.summary:fetch_order_rows"),
     "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows", ""),
-    "aggregation.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "aggregation.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", f"{_NEW_ORDERS}:trim_doc"),
     "rows.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
     "products.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
     "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
