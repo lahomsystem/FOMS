@@ -685,6 +685,21 @@ function erpSyncRegionalConstructionTypeVisibility(options = {}) {
     erpSyncPartnerLoadDateVisibility();
 }
 
+/** 저장된 주문이고 서버 단계가 주문접수를 지났는가(새 주문 · 초안은 언제나 아니다). */
+function erpSavedStagePastReceived() {
+    if (erpIsDraftBackedOrder()) return false;
+    var sd = window.__erpLastStructuredData;
+    var stage = String((sd && sd.workflow && sd.workflow.stage) || "").trim();
+    return stage !== "" && stage !== "RECEIVED" && stage !== "주문접수";
+}
+
+/**
+ * 발주사가 라홈이 아니면 '본공정 단계'를 '실측'으로 맞춘다 — 새 주문을 쓸 때의 기본값이다
+ * (docs/specs/2026-03-04-erp-add-orderer-workflow-default.md).
+ *
+ * 저장된 주문은 서버 단계가 정본이다. 사람이 발주사를 바꿨을 때만 부르고, 그때도 주문접수인
+ * 주문만 한 칸 올려 보여 준다(실측일을 넣을 때의 syncWorkflowStageByMeasurementDate 와 같은 규칙).
+ */
 var syncWorkflowStageByOrderer =
     window.syncWorkflowStageByOrderer ||
     function syncWorkflowStageByOrderer() {
@@ -693,7 +708,7 @@ var syncWorkflowStageByOrderer =
             _erpRefreshDepositCoinVisual();
         }
         var orderer = (typeof getOrdererValue === "function" ? getOrdererValue() : "").trim();
-        if (orderer === "라홈") return;
+        if (orderer === "라홈" || erpSavedStagePastReceived()) return;
         var stageEl = document.getElementById("erp-workflow-stage");
         if (stageEl && stageEl.querySelector('option[value="MEASURE"]')) {
             stageEl.value = "MEASURE";
@@ -3586,7 +3601,14 @@ window.erpTogglePayment = async function(btn, pType) {
     document.getElementById('erp-orderer-select')?.addEventListener('change', syncWorkflowStageByOrderer);
     document.getElementById('erp-orderer')?.addEventListener('input', syncWorkflowStageByOrderer);
     document.getElementById('erp-orderer')?.addEventListener('change', syncWorkflowStageByOrderer);
-    syncWorkflowStageByOrderer();
+    if (isErpOrderDraftMode()) {
+        syncWorkflowStageByOrderer();
+    } else {
+        // 저장된 주문은 여기 오기 전에 서버 단계로 이미 채워졌을 수 있다. 단계는 건드리지 않고
+        // 발주사에 딸린 규격 셈 · 예약금 그림만 맞춘다.
+        erpRefreshSpecCalcForOrderer();
+        _erpRefreshDepositCoinVisual();
+    }
 
     // ORDER-FLAG-01: 라홈시스템·지방주문은 견적 공급자·지방 대시보드 모집단을 가르는 값이라
     // 켤 때와 끌 때 모두 확인한다. document 캡처에 두는 이유는 순서다 — 자동저장(pane 캡처)과
