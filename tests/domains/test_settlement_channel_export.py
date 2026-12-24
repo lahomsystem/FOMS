@@ -42,8 +42,6 @@ import pytest
 from db import db_session
 from foms.services.audit_message_display import ACTION_LABELS
 from foms.services.integrations.naver_commerce import settle_enums
-from foms.services import settlement_channel as kernel
-from foms.services import settlement_channel_export as export
 from models import (
     NaverSettleCase,
     NaverSettleCommission,
@@ -51,6 +49,7 @@ from models import (
     NaverVatCase,
     NaverVatDaily,
 )
+from tests.support import settlement_paths as paths
 from tests.support.query_count import count_queries as _count_queries
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -320,8 +319,8 @@ _SEEDERS = {
 def _lines(kind: str, *, date_from: datetime.date = _DAY,
            date_to: datetime.date = _DAY, **kwargs) -> list[str]:
     """CSV 줄 목록(첫 줄은 BOM+헤더)."""
-    return list(export.iter_csv_lines(db_session, kind=kind, date_from=date_from,
-                                      date_to=date_to, **kwargs))
+    return list(paths.iter_csv_lines(db_session, kind=kind, date_from=date_from,
+                                     date_to=date_to, **kwargs))
 
 
 def _parsed(kind: str, **kwargs) -> list[list[str]]:
@@ -340,7 +339,7 @@ def _row_map(kind: str, **kwargs) -> dict[str, str]:
 
 def _module_source() -> str:
     """내보내기 커널 소스."""
-    return pathlib.Path(export.__file__).read_text(encoding="utf-8")
+    return pathlib.Path(paths.settlement_channel_export.__file__).read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -348,10 +347,10 @@ def _module_source() -> str:
 # ---------------------------------------------------------------------------
 def test_export_kinds_are_the_five_agreed_kinds():
     """5종이다 — 4종이면 settle/daily 13필드가 어느 파일에도 안 들어간다."""
-    assert export.EXPORT_KINDS == (
+    assert paths.EXPORT_KINDS == (
         "settle_daily", "settle_case", "commission", "vat_daily", "vat_case")
-    assert export.CSV_KINDS == export.EXPORT_KINDS, "별칭 상수가 갈렸다"
-    assert set(export.CSV_COLUMNS) == set(export.EXPORT_KINDS)
+    assert paths.CSV_KINDS == paths.EXPORT_KINDS, "별칭 상수가 갈렸다"
+    assert set(paths.CSV_COLUMNS) == set(paths.EXPORT_KINDS)
 
 
 def test_catalogue_has_exactly_47_entries():
@@ -362,7 +361,7 @@ def test_catalogue_has_exactly_47_entries():
 
 def test_every_catalogue_field_is_exported():
     """**47필드 소진 계약** — 카탈로그의 모든 필드가 5종 CSV 열 합집합 안에 있다."""
-    exported = {column for columns in export.CSV_COLUMNS.values()
+    exported = {column for columns in paths.CSV_COLUMNS.values()
                 for _header, column, _tag in columns}
     missing = [(number, field, column)
                for number, field, columns in _CATALOGUE
@@ -381,26 +380,26 @@ def test_catalogue_entry_without_column_is_not_a_row_field():
         assert "total_elements" not in all_columns, "행 필드가 됐다면 CSV 에 실어야 한다"
 
 
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_every_model_column_is_exported(kind):
     """모델의 업무 컬럼 전량이 그 kind 의 CSV 에 있다(공통 메타만 뺀다)."""
     wanted = set(_MODELS[kind].__table__.columns.keys()) - _COMMON_META
-    exported = {column for _header, column, _tag in export.CSV_COLUMNS[kind]}
+    exported = {column for _header, column, _tag in paths.CSV_COLUMNS[kind]}
     assert wanted - exported == set(), f"{kind} 에서 빠진 컬럼: {sorted(wanted - exported)}"
     assert exported - wanted == set(), f"{kind} 에 없는 컬럼: {sorted(exported - wanted)}"
 
 
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_common_meta_is_never_exported(kind):
     """``raw_snapshot``·``synced_at`` 같은 메타는 CSV 에 넣지 않는다."""
-    exported = {column for _header, column, _tag in export.CSV_COLUMNS[kind]}
+    exported = {column for _header, column, _tag in paths.CSV_COLUMNS[kind]}
     assert not (exported & _COMMON_META), sorted(exported & _COMMON_META)
 
 
 # ---------------------------------------------------------------------------
 # 2. 헤더 — 1줄, 순서 고정
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_headers_are_pinned_in_contract_order(app, kind):
     """헤더는 정확히 1줄이고 **순서까지** 계약이다(회계 프로그램 매핑이 순서를 기억한다)."""
     rows = _parsed(kind)
@@ -408,17 +407,17 @@ def test_headers_are_pinned_in_contract_order(app, kind):
     assert len(rows) == 1, "시드가 없는데 데이터 행이 나왔다"
 
 
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_header_row_matches_column_spec(app, kind):
     """실제로 내보낸 헤더가 :data:`CSV_COLUMNS` 와 같다(핀과 스펙이 함께 움직이는지)."""
-    spec = [header for header, _column, _tag in export.CSV_COLUMNS[kind]]
+    spec = [header for header, _column, _tag in paths.CSV_COLUMNS[kind]]
     assert _parsed(kind)[0] == spec
 
 
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_headers_are_unique_within_one_file(kind):
     """한 파일 안에서 헤더 이름이 겹치지 않는다(임포터가 열을 못 고른다)."""
-    headers = [header for header, _column, _tag in export.CSV_COLUMNS[kind]]
+    headers = [header for header, _column, _tag in paths.CSV_COLUMNS[kind]]
     assert len(headers) == len(set(headers)), "중복 헤더"
 
 
@@ -440,7 +439,7 @@ def test_bom_appears_exactly_once(app):
     assert body.count("﻿") == 1
 
 
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_every_line_ends_with_crlf(app, kind):
     """모든 줄이 ``\\r\\n`` 으로 끝난다."""
     _SEEDERS[kind]()
@@ -486,7 +485,7 @@ def test_account_no_is_masked_in_csv(app):
     """계좌번호는 CSV 에서도 뒤 4자리만 — 화면만 가리는 구멍을 만들지 않는다."""
     _seed_daily()
     cells = _row_map("settle_daily")
-    assert cells["계좌번호(마스킹)"] == kernel.mask_account_no(_ACCOUNT_NO) == "****7890"
+    assert cells["계좌번호(마스킹)"] == paths.mask_account_no(_ACCOUNT_NO) == "****7890"
     assert _ACCOUNT_NO not in "".join(_lines("settle_daily"))
 
 
@@ -523,10 +522,10 @@ def test_boolean_column_is_y_or_n(app):
 
 def test_every_enum_label_column_has_a_catalogue(app):
     """라벨 열마다 카탈로그가 있다(없으면 렌더 시점에 KeyError)."""
-    for kind, columns in export.CSV_COLUMNS.items():
+    for kind, columns in paths.CSV_COLUMNS.items():
         for header, column, tag in columns:
             if tag == "enum_label":
-                assert column in export._ENUM_MAPS, (kind, header, column)
+                assert column in paths._ENUM_MAPS, (kind, header, column)
 
 
 # ---------------------------------------------------------------------------
@@ -534,30 +533,30 @@ def test_every_enum_label_column_has_a_catalogue(app):
 # ---------------------------------------------------------------------------
 def test_filename_is_ascii_and_dated():
     """파일명은 ASCII 만 쓴다(한글 파일명은 RFC 5987 인코딩 함정에 걸린다)."""
-    name = export.export_filename("settle_case", datetime.date(2026, 8, 3),
-                                  datetime.date(2026, 9, 2))
+    name = paths.export_filename("settle_case", datetime.date(2026, 8, 3),
+                                 datetime.date(2026, 9, 2))
     assert name == "naver_settle_case_20260803_20260902.csv"
     assert name.isascii()
 
 
-@pytest.mark.parametrize("kind", export.EXPORT_KINDS)
+@pytest.mark.parametrize("kind", paths.EXPORT_KINDS)
 def test_filename_is_ascii_for_every_kind(kind):
     """5종 전부 ASCII 파일명이고 ``.csv`` 로 끝난다."""
-    name = export.export_filename(kind, _DAY, _DAY)
+    name = paths.export_filename(kind, _DAY, _DAY)
     assert name.isascii() and name.endswith(".csv"), name
     assert name.startswith("naver_settle_")
 
 
 def test_filename_alias_is_the_same_function():
     """계약서 초안 이름(``csv_filename``)이 같은 함수다."""
-    assert export.csv_filename is export.export_filename
-    assert export.iter_settlement_csv is export.iter_csv_lines
+    assert paths.csv_filename is paths.export_filename
+    assert paths.iter_settlement_csv is paths.iter_csv_lines
 
 
 def test_filename_rejects_unknown_kind():
     """허용 밖 종류는 파일명 단계에서 막힌다."""
     with pytest.raises(ValueError):
-        export.export_filename("bogus", _DAY, _DAY)
+        paths.export_filename("bogus", _DAY, _DAY)
 
 
 # ---------------------------------------------------------------------------
@@ -566,57 +565,57 @@ def test_filename_rejects_unknown_kind():
 def test_span_over_max_range_raises_korean_value_error(app):
     """구간 폭이 상한을 넘으면 한글 사유의 :class:`ValueError`."""
     start = datetime.date(2026, 1, 1)
-    too_wide = start + datetime.timedelta(days=kernel.MAX_RANGE_DAYS)
+    too_wide = start + datetime.timedelta(days=paths.CHANNEL_MAX_RANGE_DAYS)
     with pytest.raises(ValueError) as excinfo:
-        export.iter_csv_lines(db_session, kind="settle_case",
-                              date_from=start, date_to=too_wide)
+        paths.iter_csv_lines(db_session, kind="settle_case",
+                             date_from=start, date_to=too_wide)
     message = str(excinfo.value)
-    assert str(kernel.MAX_RANGE_DAYS) in message
+    assert str(paths.CHANNEL_MAX_RANGE_DAYS) in message
     assert any("가" <= ch <= "힣" for ch in message), f"한글 사유가 아니다: {message}"
 
 
 def test_max_range_boundary_is_allowed(app):
     """상한 **정확히** 400일은 통과한다(경계에서 한 칸 어긋나지 않게)."""
     start = datetime.date(2026, 1, 1)
-    edge = start + datetime.timedelta(days=kernel.MAX_RANGE_DAYS - 1)
-    assert export.iter_csv_lines(db_session, kind="settle_case",
-                                 date_from=start, date_to=edge) is not None
+    edge = start + datetime.timedelta(days=paths.CHANNEL_MAX_RANGE_DAYS - 1)
+    assert paths.iter_csv_lines(db_session, kind="settle_case",
+                                date_from=start, date_to=edge) is not None
 
 
 def test_max_range_days_is_the_kernel_constant():
     """새 상한을 발명하지 않고 조회 커널의 상수를 그대로 쓴다."""
-    assert kernel.MAX_RANGE_DAYS == 400
+    assert paths.CHANNEL_MAX_RANGE_DAYS == 400
     assert "MAX_RANGE_DAYS" in _module_source()
 
 
 def test_reversed_range_raises(app):
     """시작일이 종료일보다 뒤면 거절한다."""
     with pytest.raises(ValueError):
-        export.iter_csv_lines(db_session, kind="settle_case",
-                              date_from=_DAY, date_to=_DAY - datetime.timedelta(days=1))
+        paths.iter_csv_lines(db_session, kind="settle_case",
+                             date_from=_DAY, date_to=_DAY - datetime.timedelta(days=1))
 
 
 @pytest.mark.parametrize("kind", ["", None, "bogus", "vat", "settle"])
 def test_unknown_kind_raises_at_call_time(app, kind):
     """허용 밖 종류는 **호출 시점에** 터진다(스트림이 시작된 뒤면 반쪽 파일이 내려간다)."""
     with pytest.raises(ValueError):
-        export.iter_csv_lines(db_session, kind=kind, date_from=_DAY, date_to=_DAY)
+        paths.iter_csv_lines(db_session, kind=kind, date_from=_DAY, date_to=_DAY)
 
 
 def test_short_kind_aliases_resolve(app):
     """계약서 초안의 짧은 이름(``case``·``daily``)도 같은 파일을 낸다."""
-    assert export.normalize_kind("case") == "settle_case"
-    assert export.normalize_kind("daily") == "settle_daily"
-    assert export.export_filename("case", _DAY, _DAY) == \
-        export.export_filename("settle_case", _DAY, _DAY)
+    assert paths.normalize_kind("case") == "settle_case"
+    assert paths.normalize_kind("daily") == "settle_daily"
+    assert paths.export_filename("case", _DAY, _DAY) == \
+        paths.export_filename("settle_case", _DAY, _DAY)
 
 
 def test_filter_is_refused_where_it_has_no_meaning(app):
     """일자 단위 표는 유형·검색 조건을 받지 않는다 — 조용히 버리면 화면과 다른 파일이 나간다."""
     with pytest.raises(ValueError):
-        export.iter_csv_lines(db_session, kind="vat_daily", date_from=_DAY,
-                              date_to=_DAY, filters={"q": "2026"})
-    assert export.FILTER_FIELDS["vat_daily"] == ((), ())
+        paths.iter_csv_lines(db_session, kind="vat_daily", date_from=_DAY,
+                             date_to=_DAY, filters={"q": "2026"})
+    assert paths.FILTER_FIELDS["vat_daily"] == ((), ())
 
 
 def test_filter_narrows_the_rows(app):
@@ -632,8 +631,8 @@ def test_filter_narrows_the_rows(app):
 def test_header_line_does_not_run_the_query(app):
     """첫 줄(헤더)만 받아도 조회가 일어나지 않는다 — 전량 적재 금지의 실측."""
     _seed_case()
-    stream = export.iter_csv_lines(db_session, kind="settle_case",
-                                   date_from=_DAY, date_to=_DAY)
+    stream = paths.iter_csv_lines(db_session, kind="settle_case",
+                                  date_from=_DAY, date_to=_DAY)
     (first, count) = _count_queries(lambda: next(iter(stream)))
     assert first.startswith("﻿")
     assert count == 0, f"헤더를 내는 데 SQL 이 {count}회 돌았다"
@@ -657,16 +656,16 @@ def test_rows_are_scoped_to_the_channel(app):
 
 def test_basis_column_map_matches_the_kernel():
     """기준일 축 표가 조회 커널과 한 글자도 다르지 않다 — 갈리면 화면에서 본 행이 파일에 없다."""
-    assert export._BASIS_COLUMN == kernel._BASIS_COLUMN
+    assert paths._BASIS_COLUMN == paths.LEDGER_BASIS_COLUMN
 
 
 def test_build_export_rows_yields_cells_in_column_order(app):
     """:func:`build_export_rows` 는 헤더 없이 셀 목록만 낸다(라우트가 헤더를 두 번 쓰지 않게)."""
     _seed_vat_daily()
-    rows = list(export.build_export_rows(db_session, kind="vat_daily",
-                                         date_from=_DAY, date_to=_DAY))
+    rows = list(paths.build_export_rows(db_session, kind="vat_daily",
+                                        date_from=_DAY, date_to=_DAY))
     assert len(rows) == 1
-    assert len(rows[0]) == len(export.CSV_COLUMNS["vat_daily"])
+    assert len(rows[0]) == len(paths.CSV_COLUMNS["vat_daily"])
     assert rows[0][0] == "2026-09-01"
 
 
@@ -792,17 +791,17 @@ def test_sheet_kind_is_not_one_of_the_five_source_kinds():
     7열 발췌를 :data:`EXPORT_KINDS` 에 끼우면 모델 컬럼 정확 일치 계약
     (``test_every_model_column_is_exported``)을 약화시켜야 한다. 그래서 레지스트리를 따로 둔다.
     """
-    assert "settle_case_sheet" not in export.EXPORT_KINDS
-    assert export.SHEET_KINDS == ("settle_case_sheet",)
-    assert export.ALL_EXPORT_KINDS == export.EXPORT_KINDS + export.SHEET_KINDS
+    assert "settle_case_sheet" not in paths.EXPORT_KINDS
+    assert paths.SHEET_KINDS == ("settle_case_sheet",)
+    assert paths.ALL_EXPORT_KINDS == paths.EXPORT_KINDS + paths.SHEET_KINDS
     # 소진 계약 무흔들림 증거: CSV_COLUMNS 는 여전히 5종 그대로다.
-    assert set(export.CSV_COLUMNS) == set(export.EXPORT_KINDS)
-    assert set(export.SHEET_COLUMNS) == set(export.SHEET_KINDS)
+    assert set(paths.CSV_COLUMNS) == set(paths.EXPORT_KINDS)
+    assert set(paths.SHEET_COLUMNS) == set(paths.SHEET_KINDS)
 
 
 def test_sheet_columns_are_pinned_in_contract_order():
     """7열의 **순서가 계약**이다(회계 프로그램 import 매핑이 순서를 기억한다)."""
-    columns = export.SHEET_COLUMNS["settle_case_sheet"]
+    columns = paths.SHEET_COLUMNS["settle_case_sheet"]
     assert tuple(header for header, _c, _t in columns) == _SHEET_HEADERS
     assert tuple(column for _h, column, _t in columns) == _SHEET_COLUMN_NAMES
     # 금액 4열은 money, 날짜 2열은 date, 이름 1열은 text 다.
@@ -815,15 +814,15 @@ def test_sheet_columns_are_pinned_in_contract_order():
 
 def test_sheet_reuses_the_case_axis_and_filters():
     """행 집합·축·조건은 건별 표와 **같은 규칙**이다(화면에서 좁힌 그대로 파일에 걸린다)."""
-    assert export._MODELS["settle_case_sheet"] is export._MODELS["settle_case"]
-    assert export._AXIS_FALLBACK["settle_case_sheet"] == \
-        export._AXIS_FALLBACK["settle_case"]
-    assert export.FILTER_FIELDS["settle_case_sheet"] == \
-        export.FILTER_FIELDS["settle_case"]
-    assert "settle_case_sheet" in export._BASIS_AWARE
-    assert export._FILENAME_SLUG["settle_case_sheet"] == "sheet"
-    assert export.normalize_kind("sheet") == "settle_case_sheet"
-    assert export.normalize_kind("case_sheet") == "settle_case_sheet"
+    assert paths._MODELS["settle_case_sheet"] is paths._MODELS["settle_case"]
+    assert paths._AXIS_FALLBACK["settle_case_sheet"] == \
+        paths._AXIS_FALLBACK["settle_case"]
+    assert paths.FILTER_FIELDS["settle_case_sheet"] == \
+        paths.FILTER_FIELDS["settle_case"]
+    assert "settle_case_sheet" in paths._BASIS_AWARE
+    assert paths._FILENAME_SLUG["settle_case_sheet"] == "sheet"
+    assert paths.normalize_kind("sheet") == "settle_case_sheet"
+    assert paths.normalize_kind("case_sheet") == "settle_case_sheet"
 
 
 def test_sheet_emits_bom_once_header_once_and_crlf(app):
@@ -880,11 +879,11 @@ _D1, _D2 = datetime.date(2026, 1, 1), datetime.date(2026, 9, 17)
 
 def test_export_filename_carries_the_axis_when_it_is_not_expect():
     """실효 축이 예정일이 아니면 파일명이 축을 말한다(축만 바꿔 받아도 안 덮어쓴다)."""
-    assert export.export_filename("settle_case", _D1, _D2, basis="complete") == \
+    assert paths.export_filename("settle_case", _D1, _D2, basis="complete") == \
         "naver_settle_case_complete_20260101_20260917.csv"
-    assert export.export_filename("settle_case_sheet", _D1, _D2, basis="pay") == \
+    assert paths.export_filename("settle_case_sheet", _D1, _D2, basis="pay") == \
         "naver_settle_sheet_pay_20260101_20260917.csv"
-    assert export.export_filename("settle_case", _D1, _D2, basis="basis") == \
+    assert paths.export_filename("settle_case", _D1, _D2, basis="basis") == \
         "naver_settle_case_basis_20260101_20260917.csv"
 
 
@@ -895,17 +894,17 @@ def test_export_filename_has_no_axis_slug_when_the_axis_was_rolled_back():
     축은 예정일이다(기본값 / 수수료 표엔 결제일 컬럼이 없어 되돌림 / 부가세는 축 선택 무의미).
     이름 없는 축을 파일명이 말하면 그게 곧 거짓말이다.
     """
-    assert export.export_filename("settle_case", _D1, _D2) == \
+    assert paths.export_filename("settle_case", _D1, _D2) == \
         "naver_settle_case_20260101_20260917.csv"
-    assert export.export_filename("settle_case", _D1, _D2, basis="expect") == \
+    assert paths.export_filename("settle_case", _D1, _D2, basis="expect") == \
         "naver_settle_case_20260101_20260917.csv"
-    assert export.export_filename("commission", _D1, _D2, basis="pay") == \
+    assert paths.export_filename("commission", _D1, _D2, basis="pay") == \
         "naver_settle_commission_20260101_20260917.csv"
-    assert export.export_filename("vat_case", _D1, _D2, basis="complete") == \
+    assert paths.export_filename("vat_case", _D1, _D2, basis="complete") == \
         "naver_settle_vat_case_20260101_20260917.csv"
 
 
-@pytest.mark.parametrize("kind", list(export.ALL_EXPORT_KINDS))
+@pytest.mark.parametrize("kind", list(paths.ALL_EXPORT_KINDS))
 @pytest.mark.parametrize("basis", ["expect", "complete", "basis", "pay"])
 def test_effective_basis_matches_the_axis_expression(kind, basis):
     """``effective_basis`` 가 고른 이름 = ``_axis_expr`` 이 고른 컬럼(4축 × 6종 매트릭스).
@@ -915,17 +914,17 @@ def test_effective_basis_matches_the_axis_expression(kind, basis):
     F10 T3(2026-09-03)으로 ``_axis_expr`` 의 ``model`` 인자가 사라져 **호출 서명만** 갱신했다.
     판정 규칙(이름 = 컬럼)은 그대로다 — 이제 이름은 ``effective_basis`` 한 곳에서만 나온다.
     """
-    model = export._MODELS[kind]
-    name = export.effective_basis(kind, basis)
-    expression = export._axis_expr(kind, basis)
+    model = paths._MODELS[kind]
+    name = paths.effective_basis(kind, basis)
+    expression = paths._axis_expr(kind, basis)
 
     if name == "expect" and kind not in ("vat_daily", "vat_case"):
         # 되돌림이 일어났다는 뜻이다 — 예정일을 **직접** 고른 요청과 같은 식이어야 한다
         # (예정일 축만 조회일로 되돌리므로 단일 컬럼이 아니라 coalesce 식일 수 있다).
-        expected = export._axis_expr(kind, "expect")
+        expected = paths._axis_expr(kind, "expect")
     else:
         # 되돌림이 없었다는 뜻이다 — 이름이 가리키는 그 컬럼 하나가 곧 축이다.
-        expected = getattr(model, export._BASIS_COLUMN[name])
+        expected = getattr(model, paths._BASIS_COLUMN[name])
     assert str(expression) == str(expected), (kind, basis, name)
     assert name in ("expect", "complete", "basis", "pay")
 
@@ -938,27 +937,27 @@ def test_axis_expr_has_no_model_parameter():
     음성 대조군: 어긋난 모델을 넘길 **자리 자체가 없다**. 옛 서명은 호출자가 다른 모델을
     주면 파일명이 말하는 축과 실제 행 집합이 조용히 갈렸다.
     """
-    assert tuple(inspect.signature(export._axis_expr).parameters) == ("kind", "basis")
+    assert tuple(inspect.signature(paths._axis_expr).parameters) == ("kind", "basis")
 
 
 def test_effective_basis_rolls_back_where_the_column_is_missing():
     """되돌림 지점을 이름으로 못 박는다 — 수수료 표엔 결제일 컬럼이 없다."""
-    assert export.effective_basis("commission", "pay") == "expect"
-    assert export.effective_basis("commission", "complete") == "complete"
-    assert export.effective_basis("settle_case", "pay") == "pay"
-    assert export.effective_basis("settle_case_sheet", "complete") == "complete"
+    assert paths.effective_basis("commission", "pay") == "expect"
+    assert paths.effective_basis("commission", "complete") == "complete"
+    assert paths.effective_basis("settle_case", "pay") == "pay"
+    assert paths.effective_basis("settle_case_sheet", "complete") == "complete"
     # 축 셀렉터가 뜻이 없는 표는 그 표의 고정 축을 돌려준다.
-    assert export.effective_basis("settle_daily", "complete") == "expect"
-    assert export.effective_basis("vat_case", "complete") == "basis"
-    assert export.effective_basis("vat_daily", "pay") == "basis"
+    assert paths.effective_basis("settle_daily", "complete") == "expect"
+    assert paths.effective_basis("vat_case", "complete") == "basis"
+    assert paths.effective_basis("vat_daily", "pay") == "basis"
 
 
 def test_case_search_fields_match_the_ledger_kernel():
     """건별 검색 필드가 조회 커널과 **같은 3개**다 — 갈리면 화면에서 본 행이 파일에 없다."""
-    assert export.FILTER_FIELDS["settle_case"][1] == kernel._LEDGER_SPEC["case"][4]
-    assert export.FILTER_FIELDS["settle_case"][1] == \
+    assert paths.FILTER_FIELDS["settle_case"][1] == paths._LEDGER_SPEC["case"][4]
+    assert paths.FILTER_FIELDS["settle_case"][1] == \
         ("order_id", "product_order_id", "purchaser_name")
-    assert export.FILTER_FIELDS["settle_case"][0] == kernel._LEDGER_SPEC["case"][3]
+    assert paths.FILTER_FIELDS["settle_case"][0] == paths._LEDGER_SPEC["case"][3]
 
 
 # ---------------------------------------------------------------------------
@@ -970,18 +969,18 @@ def test_filename_carries_type_and_search_slugs():
     검색어 본문은 파일명에 넣지 않는다 — 구매자명(PII)·비ASCII 가 다운로드 폴더에 남고 RFC 5987
     함정에 걸린다. 셋 다 ASCII 다. 음성: 조건이 없으면 예전 이름 그대로.
     """
-    typed = export.export_filename("settle_case", _DAY, _DAY,
-                                   type_code="NORMAL_SETTLE_AFTER_CANCEL")
-    searched = export.export_filename("settle_case", _DAY, _DAY, q="홍길동")
-    both = export.export_filename("settle_case", _DAY, _DAY, basis="complete",
-                                  type_code="PROD_ORDER", q="x")
+    typed = paths.export_filename("settle_case", _DAY, _DAY,
+                                  type_code="NORMAL_SETTLE_AFTER_CANCEL")
+    searched = paths.export_filename("settle_case", _DAY, _DAY, q="홍길동")
+    both = paths.export_filename("settle_case", _DAY, _DAY, basis="complete",
+                                 type_code="PROD_ORDER", q="x")
 
     assert typed == "naver_settle_case_type-normal_settle_after_cancel_20260901_20260901.csv"
     assert searched == "naver_settle_case_q_20260901_20260901.csv"
     assert "홍길동" not in searched
     assert both == "naver_settle_case_complete_type-prod_order_q_20260901_20260901.csv"
     assert all(name.isascii() for name in (typed, searched, both))
-    assert export.export_filename("settle_case", _DAY, _DAY) == \
+    assert paths.export_filename("settle_case", _DAY, _DAY) == \
         "naver_settle_case_20260901_20260901.csv"
 
 
@@ -993,15 +992,15 @@ def test_filter_rejects_a_type_outside_the_catalogue(app):
     그 kind 의 필드가 아니라 거절된다.
     """
     with pytest.raises(ValueError) as excinfo:
-        export.iter_csv_lines(db_session, kind="settle_case", date_from=_DAY, date_to=_DAY,
-                              filters={"type": "NOPE"})
+        paths.iter_csv_lines(db_session, kind="settle_case", date_from=_DAY, date_to=_DAY,
+                             filters={"type": "NOPE"})
     message = str(excinfo.value)
     assert "'NOPE'" in message and "settle_case" in message
     assert any("가" <= ch <= "힣" for ch in message), f"한글 사유가 아니다: {message}"
 
     for code in ("PROD_ORDER", "NORMAL_SETTLE_AFTER_CANCEL"):     # product_order_type · settle_type
-        assert export.iter_csv_lines(db_session, kind="settle_case", date_from=_DAY,
-                                     date_to=_DAY, filters={"type": code}) is not None
+        assert paths.iter_csv_lines(db_session, kind="settle_case", date_from=_DAY,
+                                    date_to=_DAY, filters={"type": code}) is not None
     with pytest.raises(ValueError):
-        export.iter_csv_lines(db_session, kind="commission", date_from=_DAY, date_to=_DAY,
-                              filters={"type": "NORMAL_SETTLE_AFTER_CANCEL"})
+        paths.iter_csv_lines(db_session, kind="commission", date_from=_DAY, date_to=_DAY,
+                             filters={"type": "NORMAL_SETTLE_AFTER_CANCEL"})

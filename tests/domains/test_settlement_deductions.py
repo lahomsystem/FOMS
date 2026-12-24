@@ -18,21 +18,25 @@ from sqlalchemy import text
 
 from db import db_session
 import foms.services.auth.freelancer_scope as freelancer_scope
-from foms.services import settlement_deduction_service as service
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.sales_commission.calc import sales_deduction_total
 from foms.services.sales_commission.settings import load_settings, save_freelancer
-from foms.services.settlement_aggregation import aggregate_settlement
-from foms.services.settlement_deductions import (
-    has_valid_deduction,
-    is_valid_deduction,
-    valid_deductions,
-)
-from foms.services.settlement_rows import list_settlement_rows
-from foms.web.cs.completion_dashboard import _completion_row, _completion_settlement_memo
 from models import OrderFreelancerLink, Order, OrderEvent, OrderMutationReceipt, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user, policy_on  # noqa: F401 — 픽스처 재사용
 from tests.domains.test_settlement_aggregation import _seed_order
+from tests.support.completion_paths import _completion_row, _completion_settlement_memo
+from tests.support.settlement_paths import (
+    CHARGE_USER_NOT_FOUND_MSG,
+    aggregate_settlement,
+    has_valid_deduction,
+    is_valid_deduction,
+    issue_deduction,
+    list_settlement_rows,
+    lock_order_row,
+    patch_target,
+    valid_deductions,
+    void_deduction,
+)
 
 _VOIDED = {"voided_at": "2026-11-06T10:00:00+09:00", "voided_by": 1, "void_reason": "잘못 넣음"}
 
@@ -259,7 +263,6 @@ def test_sales_deduction_requires_a_person(client, app):
 
 def test_charge_person_errors_do_not_tell_missing_from_other_team(client, app):
     """D29: 없는 번호 · 다른 부서 사람 · 비활성 사람이 같은 답 — 번호를 바꿔 직원 명단 · 부서를 알아내지 못한다."""
-    from foms.services.settlement_deduction_service import CHARGE_USER_NOT_FOUND_MSG
     oid = _order_with([])
     _login(client, _make_user(role="STAFF", team="ACCOUNTING"))
     drawer = _make_user(role="STAFF", team="DRAWING")
@@ -274,8 +277,8 @@ def test_charge_person_errors_do_not_tell_missing_from_other_team(client, app):
 def test_two_sequential_issues_both_persist_and_bump_version(client, app, monkeypatch):
     """잠금 길을 탄다 — 잠금 조회를 부르고, 버전이 1씩 오르고, FINANCE_MUTATION receipt 가 남는다."""
     locked: list[int] = []
-    real_lock = service.lock_order_row
-    monkeypatch.setattr(service, "lock_order_row", lambda db, oid: locked.append(oid) or real_lock(db, oid))
+    real_lock = lock_order_row
+    monkeypatch.setattr(*patch_target("lock_order_row"), lambda db, oid: locked.append(oid) or real_lock(db, oid))
     oid = _order_with([])
     _login(client, _make_user(role="STAFF", team="CS"))
     start = _reload(oid).mutation_version
@@ -317,8 +320,8 @@ def test_issue_rereads_row_under_lock_so_a_concurrent_save_is_kept(app):
                                     {"sd": json.dumps(fresh_sd, ensure_ascii=False), "id": oid})
     assert "payment" not in stale.structured_data, "세션에는 아직 낡은 값이 있다(대조)"
 
-    service.issue_deduction(db_session, order_id=oid, actor=actor,
-                            data={"department": "CUSTOMER", "amount": 5000, "reason": "가상"})
+    issue_deduction(db_session, order_id=oid, actor=actor,
+                    data={"department": "CUSTOMER", "amount": 5000, "reason": "가상"})
     db_session.commit()
 
     saved = _reload(oid).structured_data
@@ -334,8 +337,8 @@ def test_void_removes_amount_from_final_cost_and_resets_status(app):
     order.structured_data = sd
     db_session.commit()
 
-    service.void_deduction(db_session, order_id=oid, deduction_id="DED-1",
-                           actor=_make_user(role="ADMIN"), reason="가상")
+    void_deduction(db_session, order_id=oid, deduction_id="DED-1",
+                   actor=_make_user(role="ADMIN"), reason="가상")
     db_session.commit()
 
     settlement = _reload(oid).structured_data["settlement"]

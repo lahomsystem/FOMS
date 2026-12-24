@@ -22,20 +22,20 @@ import pytest
 
 from db import db_session
 from foms.services.kakao_alimtalk import resolve_brand
-from foms.services.settlement_aggregation import (
-    BRAND_GENERAL,
-    BRAND_LAHOM,
-    MAX_RANGE_DAYS,
-    aggregate_settlement,
-    brand_channel_of,
-    parse_day_range,
-)
-from foms.services.settlement_rows import list_settlement_rows
 from tests.domains.test_auth_finance import _login, _make_user  # noqa: E402
 from tests.domains.test_settlement_aggregation import (  # noqa: E402
     _link_channel,
     _money,
     _seed_order,
+)
+from tests.support.settlement_paths import (
+    BRAND_GENERAL,
+    BRAND_LAHOM,
+    MAX_RANGE_DAYS,
+    aggregate_settlement,
+    brand_channel_of,
+    list_settlement_rows,
+    parse_day_range,
 )
 
 API_URL = "/api/settlement/aggregates"

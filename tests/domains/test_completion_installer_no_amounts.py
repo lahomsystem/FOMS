@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.web.cs.completion_dashboard import _completion_amounts_visible
 from models import Order
+from tests.support.completion_paths import _completion_amounts_visible
 from tests.support.session_login import login_new_user
 
 _make_user = partial(login_new_user, role="STAFF", name_suffix="", returns="user")

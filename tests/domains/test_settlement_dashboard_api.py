@@ -44,7 +44,6 @@ from foms.services.orders.order_mutation_policy import (
     evaluate_policy,
     user_can,
 )
-from foms.services.settlement_aggregation import aggregate_settlement
 
 # --- 권한 매트릭스 SSOT 재사용 -------------------------------------------------
 # 복제 금지: AUTH-FINANCE-01 이 확정한 허용/거부 actor 와 로그인·사용자 생성 헬퍼를
@@ -58,6 +57,7 @@ from tests.domains.test_auth_finance import (  # noqa: E402
 
 # --- M1 집계 시드 헬퍼 재사용 ---------------------------------------------------
 from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
+from tests.support.settlement_paths import aggregate_settlement
 
 # --------------------------------------------------------------------------
 # 대상 표면 — SPEC §5/§6 이 고정한 URL. 둘 다 GET 전용 읽기 라우트다.
