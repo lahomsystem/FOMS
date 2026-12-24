@@ -29,7 +29,7 @@ export interface Ramp {
   edges: RampEdges | null;
 }
 
-/** 마우스를 올리면 풍선말을 띄우고, 벗어나면 감춘다. */
+/** 마우스를 올리면 말풍선을 띄우고, 벗어나면 감춘다. */
 export function onHover(node: HTMLElement, tip: Tooltip, title: string, rows: readonly TipRow[]): void {
   node.addEventListener('pointermove', (event) => tip.show(event.clientX, event.clientY, title, rows));
   node.addEventListener('pointerleave', () => tip.hide());

@@ -89,7 +89,7 @@ function summarySegment(brand: BrandChannel, index: number, measure: Measure, to
     ...(naver ? [{ color: NAVER_COLOR, value: naverValue, label: '그중 네이버' }] : []),
   ]);
   naver?.addEventListener('pointermove', (event) => {
-    event.stopPropagation(); // 바깥 조각의 풍선말이 덮어쓰지 않게 한다.
+    event.stopPropagation(); // 바깥 조각의 말풍선이 덮어쓰지 않게 한다.
     tip.show(event.clientX, event.clientY, `${brand.label} 중 네이버 · ${MEASURE_NAMES[measure]}`, [
       { color: NAVER_COLOR, value: naverValue, label: '매출' },
       { value: `${formatCount(amounts.naverCount)}건`, label: '네이버 주문' },

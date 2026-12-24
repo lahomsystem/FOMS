@@ -1,4 +1,4 @@
-/** 차트 위에 뜨는 풍선말. 화면 하나에 상자 하나를 돌려 쓴다. */
+/** 차트 위에 뜨는 말풍선. 화면 하나에 상자 하나를 돌려 쓴다. */
 
 import { fill, find, make, uiZoom, withStyle } from '../lib/dom';
 

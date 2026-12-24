@@ -1,4 +1,4 @@
-/** 선 차트. 마우스나 화살표 글쇠로 자리를 고르면 세로선과 풍선말이 따라온다. */
+/** 선 차트. 마우스나 화살표 키로 자리를 고르면 세로선과 말풍선이 따라온다. */
 
 import { fill, makeSvg } from '../lib/dom';
 import { axisText, gridMarks, makePlot, point, polyline } from './chart-axis';
@@ -42,7 +42,7 @@ function seriesMarks(series: LineSeries, plot: Plot, x: (index: number) => numbe
   return marks;
 }
 
-/** 마우스나 화살표 글쇠로 자리를 고르면 세로선과 풍선말을 보인다. */
+/** 마우스나 화살표 키로 자리를 고르면 세로선과 말풍선을 보인다. */
 function trackPoints(
   svg: SVGSVGElement, hit: SVGElement, cross: SVGElement, plot: Plot, count: number,
   x: (index: number) => number, tip: Tooltip, options: LineChartOptions,
