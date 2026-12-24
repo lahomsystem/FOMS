@@ -54,14 +54,14 @@ _CODE = {
     "settlement_rows_statement": (f"{_SOURCE}:settlement_rows_statement", f"{_NEW_ORDERS}:order_rows_statement"),
     "supports_sql_projection": (f"{_SOURCE}:supports_sql_projection", f"{_NEW_ORDERS}:supports_sql_projection"),
     # 제품별 정산
-    "PRODUCTS_SD_SPEC": (f"{_PRODUCTS}:PRODUCTS_SD_SPEC", ""),
-    "_order_lines": (f"{_PRODUCTS}:_order_lines", ""),
-    "aggregate_products": (f"{_PRODUCTS}:aggregate_products", ""),
-    "allocate": (f"{_PRODUCTS}:allocate", ""),
-    "FAMILY_CODES": (f"{_PRODUCT_RULES}:FAMILY_CODES", ""),
-    "SERIES_CODES": (f"{_PRODUCT_RULES}:SERIES_CODES", ""),
-    "family": (f"{_PRODUCT_RULES}:family", ""),
-    "series": (f"{_PRODUCT_RULES}:series", ""),
+    "PRODUCTS_SD_SPEC": (f"{_PRODUCTS}:PRODUCTS_SD_SPEC", "foms.areas.settlement.queries.products:PRODUCTS_SD_SPEC"),
+    "_order_lines": (f"{_PRODUCTS}:_order_lines", "foms.areas.settlement.service.products:_order_lines"),
+    "aggregate_products": (f"{_PRODUCTS}:aggregate_products", "foms.areas.settlement.service.products:aggregate_products"),
+    "allocate": (f"{_PRODUCTS}:allocate", "foms.areas.settlement.service.products:allocate"),
+    "FAMILY_CODES": (f"{_PRODUCT_RULES}:FAMILY_CODES", "foms.areas.settlement.service.product_rules:FAMILY_CODES"),
+    "SERIES_CODES": (f"{_PRODUCT_RULES}:SERIES_CODES", "foms.areas.settlement.service.product_rules:SERIES_CODES"),
+    "family": (f"{_PRODUCT_RULES}:family", "foms.areas.settlement.service.product_rules:family"),
+    "series": (f"{_PRODUCT_RULES}:series", "foms.areas.settlement.service.product_rules:series"),
     # 공제
     "CHARGE_USER_NOT_FOUND_MSG": (f"{_DEDUCTION_SERVICE}:CHARGE_USER_NOT_FOUND_MSG", ""),
     "issue_deduction": (f"{_DEDUCTION_SERVICE}:issue_deduction", ""),
@@ -131,7 +131,8 @@ _PATCHES = {
     "rows.fetch_settlement_rows": (f"{_ROWS}:fetch_settlement_rows", ""),
     "aggregation.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", f"{_NEW_ORDERS}:trim_doc"),
     "rows.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
-    "products.project_settlement_sd": (f"{_SOURCE}:project_settlement_sd", ""),
+    "products.project_settlement_sd": (
+        f"{_SOURCE}:project_settlement_sd", "foms.areas.settlement.queries.orders:trim_doc"),
     "lock_order_row": (f"{_DEDUCTION_SERVICE}:lock_order_row", ""),
     "_enqueue": (f"{_CHANNEL_API}:_enqueue", "foms.areas.settlement.service.sync:_enqueue"),
     # 옛 코드는 부를 때마다 큐 모듈에서 읽고, 새 코드는 켤 때 가져다 둔 이름을 읽는다.
