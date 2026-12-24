@@ -78,6 +78,8 @@ CSS_ASSET, JS_ASSET = paths.SUMMARY_CSS, paths.SUMMARY_JS
 
 _TEMPLATE_SOURCES = (BODY_TEMPLATE, FULL_TEMPLATE)
 _STATIC_ASSETS = (CSS_ASSET, JS_ASSET)
+# 화면 HTML 이 싣는 파일. 새 화면에서는 묶음 파일의 이름이라 저장소에는 없다.
+_PAGE_ASSETS = (paths.PAGE_STYLE, paths.PAGE_SCRIPT)
 _ALL_SETTLEMENT_SOURCES = _TEMPLATE_SOURCES + tuple(f"static/{a}" for a in _STATIC_ASSETS)
 
 #: 스펙 §7 이 목업에서 **빼라고 한** 것들의 흔적. 하나라도 남으면 화면이 없는 데이터를
@@ -408,7 +410,7 @@ def test_settlement_assets_are_not_empty(rel):
     assert len(_read(rel).strip()) > 200, f"{rel} 가 사실상 비어 있다"
 
 
-@pytest.mark.parametrize("asset", _STATIC_ASSETS)
+@pytest.mark.parametrize("asset", _PAGE_ASSETS)
 def test_rendered_fragment_carries_pinned_assets(client, app, asset):
     """실제 렌더된 프래그먼트 HTML 에도 핀이 붙은 링크가 실린다.
 
@@ -429,7 +431,7 @@ def test_full_document_render_also_carries_pinned_assets(client, app):
 
     html = _full_html(client)
 
-    for asset in _STATIC_ASSETS:
+    for asset in _PAGE_ASSETS:
         assert asset in html, f"{asset} 링크가 전체 문서 렌더에 없다"
         assert _pins_for(asset, html), f"{asset} 전체 문서 링크에 ?v= 핀이 없다"
 
@@ -454,7 +456,7 @@ def test_dashboard_script_tag_is_deferred_in_rendered_fragment(client, app):
     """렌더 결과의 `<script>` 태그에도 `defer` 가 살아 있다."""
     _login_allowed(client)
 
-    tag = _script_tag_containing(_fragment_html(client), JS_ASSET)
+    tag = _script_tag_containing(_fragment_html(client), paths.PAGE_SCRIPT)
 
     assert re.search(r"\bdefer\b", tag), tag
 
