@@ -128,6 +128,7 @@
       case 'toggle': S.open = S.open === key ? '' : key; draw(); keepTop(key); break;
       case 'tab': S.tab = a.getAttribute('data-tab'); S.open = ''; draw(); var bx = $('.foms-tower__sheet-body') || $('.dwrd-body'); if (bx) bx.scrollTop = 0; break;
       case 'dw': S.dwOpen = !S.dwOpen; draw(); break;
+      case 'gone': S.goneOpen = !S.goneOpen; draw(); break;
       case 'jump': S.tab = 'todo'; draw(); toBox('smooth'); break;
       case 'drawer': S.drawer = !S.drawer; draw(); break;
       case 'sheet': S.sheet = !S.sheet; draw(); break;
@@ -147,7 +148,7 @@
       case 'do-as-ok': closeModal(); drop(key); draw(); toast('확인했어요.'); break;
       case 'do-as-rev': if (!memo('무엇을 고쳐야 하는지 적어 주세요.')) return; toDrawing(key); closeModal(); draw(); toast('수정 요청 전송 완료'); break;
       case 'do-rev': if (!memo('수정 요청 메모를 입력해주세요.')) return; toDrawing(key); closeModal(); draw(); toast('수정 요청 전송 완료'); break;
-      case 'do-ok': closeModal(); drop(key); draw(); toast('고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.'); break; case 'do-date': saveDate(a.getAttribute('data-for'), a.getAttribute('data-v')); break;
+      case 'do-ok': closeModal(); drop(key); S.sc.forEach(function (x) { if (String(x.id) === num) x.step = '생산 전'; }); draw(); toast('고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.'); break; case 'do-date': saveDate(a.getAttribute('data-for'), a.getAttribute('data-v')); break;
       case 'do-send':
         var c = find(key), mine = $('#nc2').checked;
         c.link = mine; c.sent = '12/24 16:00 ' + (mine ? '링크만 만듦' : '알림톡'); c.open = mine ? '보냈는지는 기록되지 않음' : '링크 아직 안 열림'; c.days = 0;
