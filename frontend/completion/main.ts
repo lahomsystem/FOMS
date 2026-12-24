@@ -1,4 +1,5 @@
 /** 완료 화면의 시작 파일. 화면을 열 때마다 처음부터 다시 돈다. */
+import { startScreen } from '../shell/start';
 import { bindVisitPhotos } from './as-visit';
 import { fitDesk } from './desk';
 import { reload, startFeed } from './feed';
@@ -22,5 +23,4 @@ function start(root: HTMLElement): void {
   });
 }
 
-const root = document.querySelector<HTMLElement>('.erp-completion[data-completion-view]');
-if (root) start(root);
+startScreen('.erp-completion[data-completion-view]', 'FomsCompletion', start);

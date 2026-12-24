@@ -1,7 +1,8 @@
 /** 정산 화면을 켠다. 이 스크립트는 화면이 열릴 때마다 처음부터 다시 돈다. */
 
+import { startScreen } from '../shell/start';
 import { getJson, offlineReply } from './lib/api';
-import { closestTo, find } from './lib/dom';
+import { closestTo } from './lib/dom';
 import { leaveFocusOnEscape, setUpFocusMode } from './shell/focus-mode';
 import { setUpFontScale } from './shell/font-scale';
 import { initialPeriod, setUpPeriod } from './shell/period';
@@ -101,8 +102,6 @@ function listenWhileOnScreen(root: HTMLElement, onResize: () => void): void {
 }
 
 function start(root: HTMLElement): void {
-  if (root.dataset.settlementMounted) return;
-  root.dataset.settlementMounted = '1';
   const period = initialPeriod();
   const board = new SummaryBoard(root, period, createTooltip(root));
   setUpPeriod(root, period, { onReload: () => void board.load(), onRedraw: board.redrawTrend });
@@ -118,5 +117,4 @@ function start(root: HTMLElement): void {
   setUpUrlState(root, ownScript);
 }
 
-const screenRoot = find(document, '[data-foms-settlement-dashboard]');
-if (screenRoot) start(screenRoot);
+startScreen('[data-foms-settlement-dashboard]', '__FOMS_SETTLEMENT_DASHBOARD_BOUND', start);
