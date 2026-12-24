@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Confirm } from '../../../frontend/my_tasks/lib/types';
-import { dateBox, unplannedBox, workingBox } from '../../../frontend/my_tasks/lib/parts';
+import { dateBox, unownedBox, unplannedBox, workingBox } from '../../../frontend/my_tasks/lib/parts';
 import { cameText, confirmBadge, confirmLeft, confirmSub, dayAndLeft, dayLeft, waitingText } from '../../../frontend/my_tasks/lib/text';
 import { setHtml, type Html } from '../../../frontend/shell/html';
 
@@ -71,4 +71,16 @@ it('날짜 미정 줄은 시공일만 고를 수 있고, 고객 이름에 든 �
   expect([input?.getAttribute('min'), input?.getAttribute('aria-label')]).toEqual([TODAY, '<b>가"나 시공일']);
   expect(words(drawn(dateBox({ ...row, kind: 'measurement', can_set: false }, TODAY)))).toBe('실측일 미정');
   expect(words(drawn(dateBox({ ...row, kind: 'as', can_set: false }, TODAY)))).toBe('방문일 미정');
+});
+
+it('담당 없는 주문은 시공일이 지난 건수를 함께 적고, 펼치면 적힌 이름과 시공일이 나온다', () => {
+  const rows = [
+    { id: 1, name: '김가상', manager: '', due: '2026-12-22' },
+    { id: 2, name: '이가상', manager: '없는직원', due: '2026-12-28' },
+    { id: 3, name: '박가상', manager: '', due: '' },
+  ];
+  expect(words(drawn(unownedBox(rows, TODAY, new Set(), 'desk')))).toBe('담당 없는 주문 3건 · 시공일 지남 1건');
+  const lines = [...drawn(unownedBox(rows, TODAY, new Set(['unowned']), 'desk')).querySelectorAll('li')].map(words);
+  expect(lines).toEqual(['김가상 #1시공 12/22(화) · 2일 지남', '이가상 #2없는직원 · 시공 12/28(월) · D-4', '박가상 #3시공일 미정']);
+  expect(drawn(unownedBox([], TODAY, new Set(), 'desk')).childElementCount).toBe(0);
 });

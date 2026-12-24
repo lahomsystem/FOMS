@@ -11,7 +11,7 @@ const LONGEST_REASON = 500;
 export function askAsConfirm({ id }: AsDrawing, pressed: HTMLElement): void {
   const dialog = makeDialog({
     size: 'modal-sm',
-    body: questionBody('이 AS 도면을 확인했어요. 도면팀에 알려요.'),
+    body: questionBody('이 AS 도면을 확인할까요? 도면팀에 알림이 갑니다.'),
     submit: html`<button type="button" class="btn btn-primary" data-first data-mytask-submit>확인</button>`,
   });
   onSubmit(dialog, () => void submit(dialog, () => send(`/api/orders/${id}/drawing/as/confirm`, {}), '확인했어요.'));

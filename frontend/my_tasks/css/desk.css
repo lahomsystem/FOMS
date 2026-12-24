@@ -10,6 +10,12 @@ body:has([data-dwrd-root]:not([hidden])) .mytask-desk .dwrd-tab { top: max(78%, 
   body:has([data-dwrd-root]:not([hidden])) .mytask-desk .dwrd-tab { top: calc(58% - 232px * var(--foms-fs, 1)); }
 }
 
+/* 노트북 폭에서는 표가 화면 끝까지 와서, 손잡이를 옆 여백만큼 얇게 해 표의 칸을 가리지 않는다. 글자 크기는 그대로다. */
+@media (max-width: 1719.98px) {
+  .mytask-desk .dwrd-tab { width: 28px; border-radius: 10px 0 0 10px; }
+  .mytask-desk .dwrd-tab-cnt, .mytask-desk .dwrd-tab-urg { min-width: 22px; padding: 2px 0; border-radius: 8px; white-space: nowrap; }
+}
+
 /* 도면팀 서랍은 어두운 화면에서도 밝다. 좁은 화면에서 어둡게 연 뒤 넓힌 때를 위해 함께 쓰는 조각의 색도 밝게 묶는다. */
 [data-theme='dark'] .mytask-desk {
   --foms-surface-base: #fff;

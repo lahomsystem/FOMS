@@ -108,6 +108,16 @@ export interface Unplanned {
   item: string;
 }
 
+/** 시공이 안 끝났는데 챙길 담당이 없는 주문 한 건. 관리자에게만 온다. */
+export interface Unowned {
+  id: number;
+  name: string;
+  /** 담당 칸에 적힌 이름. 비었으면 빈 글자. */
+  manager: string;
+  /** 다가오는 시공일이나 마지막으로 지난 시공일. 없으면 빈 글자. */
+  due: string;
+}
+
 /** 단추에 적는 숫자. */
 export interface Counts {
   todo: number;
@@ -132,4 +142,5 @@ export interface MyTasks {
   schedule: ScheduleRow[];
   undated: UndatedRow[];
   unplanned: Unplanned[];
+  unowned: Unowned[];
 }

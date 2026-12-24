@@ -7,7 +7,7 @@ from typing import Any
 from foms.services.feature_flags import env_bool
 from foms.services.orders.order_mutation_policy import normalize_team
 
-__all__ = ["enabled", "shown_to"]
+__all__ = ["enabled", "is_admin", "shown_to"]
 
 _SWITCH = "FOMS_MY_TASKS"
 _SALES_TEAM = "SALES"
@@ -16,6 +16,11 @@ _SALES_TEAM = "SALES"
 def enabled() -> bool:
     """스위치를 켰는지. 기본은 꺼짐이다."""
     return env_bool(_SWITCH, False)
+
+
+def is_admin(user: Any) -> bool:
+    """관리자인지."""
+    return str(getattr(user, "role", None) or "").strip().upper() == "ADMIN"
 
 
 def shown_to(user: Any) -> bool:
@@ -27,6 +32,4 @@ def shown_to(user: Any) -> bool:
         return False
     if not getattr(user, "is_active", False) or getattr(user, "partner_org_id", None) is not None:
         return False
-    if str(getattr(user, "role", None) or "").strip().upper() == "ADMIN":
-        return True
-    return normalize_team(getattr(user, "team", None)) == _SALES_TEAM
+    return is_admin(user) or normalize_team(getattr(user, "team", None)) == _SALES_TEAM

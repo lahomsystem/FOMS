@@ -39,6 +39,8 @@ body.erp-mobile-v2-layout .mytask-acts .foms-drawing-action-bar__btn { min-heigh
 .mytask-plan .foms-tower__field-time .foms-tower__mark { margin-right: 4px; }
 .mytask-plan .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: inherit; white-space: nowrap; }
 .mytask-undated { align-items: center; }
+/* 비어 있을 때 나오는 '연도-월-일' 글이 끝까지 보이는 폭 */
+.mytask-sheet .mytask-date input { width: calc(150px * var(--foms-fs, 1)); padding-inline: 8px; }
 [data-theme='dark'] .mytask-sheet .mytask-none { color: #fbbf24; }
 
 /* 아주 좁은 화면에서는 주문 번호를 자르지 않고 아랫줄로 내린다. */
