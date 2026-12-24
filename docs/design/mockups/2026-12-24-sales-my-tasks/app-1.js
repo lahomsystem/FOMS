@@ -30,9 +30,12 @@
         { id: 9069, nm: '윤표본', won: 120, due: '2026-12-28', item: '주방 싱크대' }
       ],
       dw: [{ id: 9093, nm: '장임시', days: 4 }, { id: 9098, nm: '임가정', days: 3 }],
+      gone: [{ id: 9028, nm: '노견본', d: '2026-12-19', won: 35 }, { id: 9017, nm: '구연습', d: '2026-12-11', won: 80 }],
       sc: [
-        { d: '2026-12-24', k: 'construction', id: 9051, nm: '서견본', item: '붙박이장', addr: '시험로 3' },
-        { d: '2026-12-24', k: 'construction', id: 9055, nm: '안연습', item: '신발장', addr: '시험로 21', chip: ['risk', '출고 전'] },
+        { d: '2026-12-22', k: 'construction', id: 9044, nm: '문가정', item: '붙박이장', addr: '시험로 14', step: '시공 완료 전' },
+        { d: '2026-12-18', k: 'construction', id: 9036, nm: '배모의', item: '주방 싱크대', addr: '시험로 6', step: '출고 전', won: 64 },
+        { d: '2026-12-24', k: 'construction', id: 9051, nm: '서견본', item: '붙박이장', addr: '시험로 3', done: true },
+        { d: '2026-12-24', k: 'construction', id: 9055, nm: '안연습', item: '신발장', addr: '시험로 21', step: '출고 전' },
         { d: '2026-12-24', k: 'measure', id: 9130, nm: '한가상', item: '붙박이장', addr: '시험로 8' },
         { d: '2026-12-24', k: 'as', id: 8990, nm: '오예시', item: '경첩 교체', addr: '시험로 15' },
         { d: '2026-12-26', k: 'construction', id: 9073, nm: '조연습', item: '신발장', addr: '시험로 7' },
@@ -40,13 +43,17 @@
         { d: '2026-12-28', k: 'as', id: 9101, nm: '이예시', item: '문짝 수정', addr: '시험로 11' },
         { d: '2026-12-29', k: 'construction', id: 9102, nm: '김가상', item: '붙박이장', addr: '시험로 1' },
         { d: '2026-12-30', k: 'measure', id: 9133, nm: '신보기', item: '드레스룸', addr: '시험로 42' },
-        { d: '2027-01-06', k: 'construction', id: 9110, nm: '최보기', item: '주방 싱크대', addr: '시험로 9' },
-        { d: '', k: 'measure', id: 9128, nm: '권시험', item: '붙박이장', addr: '시험로 27' },
+        { d: '2027-01-05', k: 'construction', id: 9080, nm: '표가상', item: '붙박이장', addr: '시험로 22' },
+        { d: '2027-01-06', k: 'construction', id: 9110, nm: '최보기', item: '주방 싱크대', addr: '시험로 9', won: 210 },
+        { d: '2027-01-08', k: 'construction', id: 9093, nm: '장임시', item: '드레스룸', addr: '시험로 12' },
+        { d: '2027-01-08', k: 'construction', id: 9098, nm: '임가정', item: '신발장', addr: '시험로 40', won: 55 },
+        { d: '2027-01-13', k: 'construction', id: 9133, nm: '신보기', item: '드레스룸', addr: '시험로 42', step: '실측 12/30', won: 260 },
         { d: '', k: 'construction', id: 9115, nm: '정시험', item: '신발장', addr: '시험로 18' },
         { d: '', k: 'construction', id: 9121, nm: '강모의', item: '붙박이장', addr: '시험로 33' },
-        { d: '', k: 'as', id: 9087, nm: '박견본', item: '서랍 앞판 제작', addr: '시험로 5' }
+        { d: '', k: 'as', id: 9087, nm: '박견본', item: '서랍 앞판 제작', addr: '시험로 5' },
+        { d: '', k: 'measure', id: 9128, nm: '권시험', item: '붙박이장', addr: '시험로 27' }
       ],
-      tab: 'todo', open: '', dwOpen: false, drawer: PC, sheet: false
+      tab: 'todo', open: '', dwOpen: false, goneOpen: false, drawer: PC, sheet: false
     };
   }
   var S = fresh();
@@ -59,16 +66,25 @@
   function drop(key) { var p = key.split(':'); S[p[0]] = S[p[0]].filter(function (x) { return String(x.id) !== p[1]; }); if (S.open === key) S.open = ''; }
   function undated() { return S.sc.filter(function (x) { return !x.d; }).length; } function saveDate(id, v) { var x = S.sc.filter(function (s) { return String(s.id) === id; })[0]; closeModal(); x.d = v; S.cf.forEach(function (c) { if (String(c.id) === id && x.k === 'construction') c.due = v; }); draw(); toast(x.nm + ' ' + KIND[x.k] + '일을 ' + md(x.d) + '로 저장했습니다.'); }
 
-  /* 일정 줄 딱지 — 할 일이 남았을 때만. 처리하면 저절로 없어진다 */
-  function chipOf(x) {
-    if (x.chip) return x.chip;
-    var pay = S.pay.filter(function (p) { return p.id === x.id; })[0];
-    if (x.k === 'construction' && pay) return ['warn', '잔금 ' + pay.won + '만'];
-    if (x.k === 'construction' && S.cf.some(function (c) { return c.id === x.id; })) return ['warn', '고객컨펌 전'];
-    if (x.k === 'as' && S.as.some(function (a) { return a.id === x.id; })) return ['warn', 'AS 도면 확인 전'];
-    return null;
+  /* 시공 줄 딱지 — 시공일까지 남은 것을 빠짐없이 적는다: 어디까지 왔나 하나 + 남은 잔금 하나. 남은 것이 없으면 '확인 끝', 시공까지 마쳤으면 '시공 완료'.
+     시공일이 지났거나 3영업일 안(12/25 는 쉬는 날이라 12/30 까지)이면 빨강, 그보다 멀면 노랑 */
+  var TODAY = '2026-12-24', NEAR = '2026-12-30';
+  function has(list, x) { return list.some(function (y) { return y.id === x.id; }); }
+  function chipsOf(x) {
+    if (x.k === 'as') return has(S.as, x) ? [['warn', 'AS 도면 확인 전']] : [];
+    if (x.k !== 'construction') return [];
+    if (x.done) return [['ok', '✓ 시공 완료']];
+    var tone = x.d <= NEAR ? 'risk' : 'warn', out = [];
+    var step = has(S.cf, x) ? '고객컨펌 전' : has(S.dw, x) ? '도면 작업 중' : x.step;
+    var pay = S.pay.filter(function (p) { return p.id === x.id; })[0], won = pay ? pay.won : x.won;
+    if (step) out.push([tone, step]);
+    if (won) out.push([tone, '잔금 ' + won + '만']);
+    return out.length ? out : [['ok', '✓ 확인 끝']];
   }
-  function chip(x) { var c = chipOf(x); return c ? '<span class="foms-tower__chip foms-tower__chip--' + c[0] + '">' + c[1] + '</span>' : ''; }
+  function chips(x) { return chipsOf(x).map(function (c) { return '<span class="foms-tower__chip foms-tower__chip--' + c[0] + '">' + c[1] + '</span>'; }); }
+  /* 탭의 빨간 숫자 — 시공일이 지났거나 코앞인데 남은 것이 있는 시공 */
+  function urgent() { return S.sc.filter(function (x) { return x.d && x.k === 'construction' && chipsOf(x)[0][0] === 'risk'; }).length; }
+  function overdue() { return S.sc.filter(function (x) { return x.d && x.d < TODAY; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; }); }
   function mark(k) { return '<i class="foms-tower__mark foms-tower__mark--' + k + '" aria-hidden="true"></i>'; }
   function when(iso) { return md(iso) + ' · ' + dday(iso); }
 
@@ -137,6 +153,11 @@
     return '<div class="nt-dw"><button type="button" class="nt-dw-btn" data-act="dw" aria-expanded="' + S.dwOpen + '"><span>도면팀 작업 중 <b>' + S.dw.length + '건</b>' + (two ? ' · 이틀 넘음 ' + two + '건' : '') + '</span><i class="fas fa-chevron-' + (S.dwOpen ? 'up' : 'down') + '" aria-hidden="true"></i></button>' +
       (S.dwOpen ? '<ul>' + S.dw.map(function (x) { return '<li><b>' + x.nm + '</b> <span class="nt-no">#' + x.id + '</span><span class="nt-dw-day">' + (x.days ? x.days + '일' : '방금 요청') + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
   }
+  function goneLine() {
+    if (!S.gone.length) return '';
+    return '<div class="nt-dw"><button type="button" class="nt-dw-btn" data-act="gone" aria-expanded="' + S.goneOpen + '"><span>잔금 미수 · 시공 끝남 <b>' + S.gone.length + '건</b></span><i class="fas fa-chevron-' + (S.goneOpen ? 'up' : 'down') + '" aria-hidden="true"></i></button>' +
+      (S.goneOpen ? '<ul>' + S.gone.map(function (x) { return '<li data-sc="' + x.id + '"><a class="nt-dw-link" href="#" data-act="order"><b>' + x.nm + '</b> <span class="nt-no">#' + x.id + '</span><span class="nt-dw-day">시공 ' + md(x.d) + ' · ' + x.won + '만</span></a></li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
   function todoHTML() {
     var h = '';
     if (S.as.length) h += sec('AS 도면 확인 ' + S.as.length + '건', '도면 온 시각', '', S.as.map(asRow).join(''));
@@ -149,20 +170,21 @@
   /* ── 휴대폰: 내 일정 ────────────────────────────────────── */
   function days() {
     var ds = [];
-    S.sc.forEach(function (x) { if (x.d && ds.indexOf(x.d) < 0) ds.push(x.d); });
+    S.sc.forEach(function (x) { if (x.d >= TODAY && ds.indexOf(x.d) < 0) ds.push(x.d); });
     return ds.sort();
   }
   var RANK = { construction: 0, measure: 1, as: 2 };
   function onDay(d) { return S.sc.filter(function (x) { return x.d === d; }).sort(function (a, b) { return RANK[a.k] - RANK[b.k]; }); }
   function scRow(x) {
-    return '<div class="foms-tower__field nt-sc" data-sc="' + x.id + '"><a class="foms-tower__field-main" href="#" data-act="order">' +
-      '<span class="foms-tower__field-time">' + mark(x.k) + KIND[x.k] + '</span><span class="foms-tower__field-body">' +
-      '<span class="foms-tower__field-line"><span class="foms-tower__field-name">' + x.nm + ' <span class="nt-no">#' + x.id + '</span></span>' + chip(x) + '</span>' +
-      '<span class="foms-tower__field-addr">' + x.item + ' · 서울시 가상구 ' + x.addr + '</span></span></a>' +
+    var over = x.d < TODAY, c = chips(x);
+    return '<div class="foms-tower__field nt-sc' + (over ? ' foms-tower__field--risk is-late' : '') + '" data-sc="' + x.id + '"><a class="foms-tower__field-main" href="#" data-act="order">' +
+      '<span class="foms-tower__field-time">' + mark(x.k) + KIND[x.k] + (over ? '<small>' + dday(x.d) + '</small>' : '') + '</span><span class="foms-tower__field-body">' +
+      '<span class="foms-tower__field-line"><span class="foms-tower__field-name">' + x.nm + ' <span class="nt-no">#' + x.id + '</span></span>' + (c[0] || '') + '</span>' +
+      '<span class="foms-tower__field-line"><span class="foms-tower__field-addr">' + (over ? md(x.d) + ' · ' + x.item : x.item + ' · 서울시 가상구 ' + x.addr) + '</span>' + (c[1] || '') + '</span></span></a>' +
       '<a class="foms-tower__field-call" href="#" data-act="call" aria-label="' + x.nm + ' 고객에게 전화"><i class="fas fa-phone" aria-hidden="true"></i></a></div>';
   }
   function dateBox(x) {
-    if (x.k === 'as') return '<span class="nt-none">방문일 미정</span>';
+    if (x.k !== 'construction') return '<span class="nt-none">' + (x.k === 'as' ? '방문일' : '실측일') + ' 미정</span>';
     return '<label class="nt-date"><span>' + KIND[x.k] + '일</span><input type="date" class="form-control form-control-sm erp-dashboard-date-input" data-date="' + x.id + '" min="2026-12-24" aria-label="' + x.nm + ' ' + KIND[x.k] + '일"></label>';
   }
   function unRow(x) {
@@ -172,8 +194,9 @@
       '<span class="foms-tower__field-addr">' + x.item + '</span></span></a>' + dateBox(x) + '</div>';
   }
   function schedHTML() {
-    var h = days().map(function (d) {
-      return sec((d === '2026-12-24' ? '오늘 ' : '') + md(d), d === '2026-12-24' ? '' : dday(d), '', onDay(d).map(scRow).join(''));
+    var od = overdue(), h = od.length ? sec('시공일 지남 ' + od.length + '건', '', '', od.map(scRow).join('')) : '';
+    h += goneLine() + days().map(function (d) {
+      return sec((d === TODAY ? '오늘 ' : '') + md(d), d === TODAY ? '' : dday(d), '', onDay(d).map(scRow).join(''));
     }).join('');
     var un = S.sc.filter(function (x) { return !x.d; });
     if (un.length) h += sec('날짜 미정 ' + un.length + '건', '', '', un.map(unRow).join(''));
@@ -182,7 +205,7 @@
   function tabs() {
     return '<div class="foms-tower__daytabs nt-tabs" role="tablist">' +
       '<button type="button" role="tab" class="foms-tower__daytab' + (S.tab === 'todo' ? ' is-active' : '') + '" data-act="tab" data-tab="todo" aria-selected="' + (S.tab === 'todo') + '">할 일 <span class="foms-tower__daytab-n">' + total() + '</span></button>' +
-      '<button type="button" role="tab" class="foms-tower__daytab' + (S.tab === 'sched' ? ' is-active' : '') + '" data-act="tab" data-tab="sched" aria-selected="' + (S.tab === 'sched') + '">내 일정</button></div>';
+      '<button type="button" role="tab" class="foms-tower__daytab' + (S.tab === 'sched' ? ' is-active' : '') + '" data-act="tab" data-tab="sched" aria-selected="' + (S.tab === 'sched') + '">내 일정' + (urgent() ? ' <span class="foms-tower__daytab-n is-late">' + urgent() + '</span>' : '') + '</button></div>';
   }
   function listHTML() { return S.tab === 'todo' ? todoHTML() : schedHTML(); }
 
@@ -245,18 +268,21 @@
   }
   function pcSched() {
     function one(x) {
-      return pit({ sc: x.id, title: mark(x.k) + ' ' + KIND[x.k] + ' ' + who(x), st: x.d ? chip(x) : dateBox(x), ord: x.item + (x.d ? ' · 서울시 가상구 ' + x.addr : '') });
+      var over = x.d && x.d < TODAY;
+      return pit({ sc: x.id, title: mark(x.k) + ' ' + KIND[x.k] + ' <a class="nt-go" href="#" data-act="order">' + who(x) + '</a>', st: x.d ? '<span class="nt-chips">' + chips(x).join('') + '</span>' : dateBox(x),
+        ord: over ? '<span class="nt-over">' + when(x.d) + '</span> · ' + x.item : x.item + (x.d ? ' · 서울시 가상구 ' + x.addr : '') });
     }
-    var h = days().map(function (d) { return '<div class="dwrd-sec nt-day">' + (d === '2026-12-24' ? '오늘 ' + md(d) : when(d)) + '</div>' + onDay(d).map(one).join(''); }).join('');
+    var od = overdue(), h = od.length ? '<div class="dwrd-sec dwrd-sec--late nt-day">시공일 지남 ' + od.length + '</div>' + od.map(one).join('') : '';
+    h += goneLine() + days().map(function (d) { return '<div class="dwrd-sec nt-day">' + (d === TODAY ? '오늘 ' + md(d) : when(d)) + '</div>' + onDay(d).map(one).join(''); }).join('');
     var un = S.sc.filter(function (x) { return !x.d; });
     if (un.length) h += '<div class="dwrd-sec nt-day">날짜 미정 ' + un.length + '</div>' + un.map(one).join('');
     return h;
   }
-  function chipBtn(tab, t, n) { return '<button type="button" class="dwrd-chip" data-act="tab" data-tab="' + tab + '" aria-pressed="' + (S.tab === tab) + '">' + t + (n == null ? '' : '<i>' + n + '</i>') + '</button>'; }
+  function chipBtn(tab, t, n, late) { return '<button type="button" class="dwrd-chip' + (late ? ' dwrd-chip--urgent' : '') + '" data-act="tab" data-tab="' + tab + '" aria-pressed="' + (S.tab === tab) + '">' + t + (n ? '<i>' + n + '</i>' : '') + '</button>'; }
   function pcHTML() {
     return '<button type="button" class="dwrd-tab' + (S.drawer ? ' is-open' : '') + '" data-act="drawer" aria-expanded="' + S.drawer + '"><span class="dwrd-tab-ic" aria-hidden="true">✅</span><span class="dwrd-tab-vt">내 할 일</span><span class="dwrd-tab-cnt">' + total() + '</span>' + (lates() ? '<span class="dwrd-tab-urg">늦음<br>' + lates() + '</span>' : '') + '</button>' +
       (S.drawer ? '<aside class="dwrd-drawer" aria-label="내 할 일"><div class="dwrd-head"><div class="dwrd-title"><h2>내 할 일</h2><span class="dwrd-sum">내 담당 주문만</span><button type="button" class="dwrd-x" data-act="drawer" aria-label="닫기">✕</button></div>' +
-        '<div class="dwrd-chips">' + chipBtn('todo', '할 일', total()) + chipBtn('sched', '내 일정') + '</div></div><div class="dwrd-body">' + (S.tab === 'todo' ? pcTodo() : pcSched()) + '</div>' +
+        '<div class="dwrd-chips">' + chipBtn('todo', '할 일', total()) + chipBtn('sched', '내 일정', urgent(), true) + '</div></div><div class="dwrd-body">' + (S.tab === 'todo' ? pcTodo() : pcSched()) + '</div>' +
         '<div class="dwrd-foot"><span>처리하면 목록에서 빠집니다.</span><a href="#" data-act="else">알림 전체 보기 →</a></div></aside>' : '');
   }
 
