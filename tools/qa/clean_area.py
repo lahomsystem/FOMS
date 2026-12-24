@@ -4,6 +4,7 @@
 
 보는 자리는 ``foms/areas/<구역>/`` · ``frontend/<구역>/`` · ``templates/<구역>/`` 와, 모두가 쓰는 ``foms/core/`` 다.
 꼭 필요한 예외는 그 줄에 ``# noqa: 규칙 — 까닭`` 으로 적는다. 까닭이 없으면 걸린다.
+글자를 찾아 막는 것(회사 이름 · ``!important`` …)의 규칙 이름은 ``FOMS1`` 이다. CSS 는 ``/* noqa: FOMS1 — 까닭 */`` 으로 적는다.
 종료 코드: 0 모두 지킴 · 1 어긴 곳이 있음 · 2 없는 구역.
 
 여기서 보지 못해 사람이 읽어야 하는 것: 이름이 하는 일을 말하는가, 시험이 동작을 보는가, 목록 화면이 주문 문서를 통째로 읽는가.
@@ -53,7 +54,8 @@ ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading"
                      "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
 #: 이력은 커밋 메시지에 적는다.
 HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
-BARE_NOQA = re.compile(r"#\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*\S)")
+BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
+EXCUSED_WORD = re.compile(r"(?:#|//|/\*)\s*noqa:\s*FOMS1\s+—\s*[^\s*]")
 #: 구역 안에서 부르는 차례. 뒤의 것이 앞의 것을 부르면 안 된다.
 LAYERS = ("routes", "service", "queries", "schemas")
 
@@ -96,9 +98,12 @@ class Area:
     def _words(self) -> Iterator[str]:
         for path, text in self.files.items():
             company = ONE_COMPANY.get(path.suffix, []) if self.name != CORE else []
+            lines = text.split("\n")
             for shape, what in [*FORBIDDEN.get(path.suffix, []), *company]:
                 for found in re.finditer(shape, text, re.M):
-                    yield f"{self._at(path, text.count(chr(10), 0, found.start()) + 1)} {what}"
+                    line = text.count("\n", 0, found.start())
+                    if not EXCUSED_WORD.search(lines[line]):
+                        yield f"{self._at(path, line + 1)} {what}"
 
     def _globals(self) -> Iterator[str]:
         """모듈 맨 위에 만들어 두고 나중에 채우는 빈 그릇. 서버 하나를 여러 회사가 쓰면 자료가 섞인다."""
