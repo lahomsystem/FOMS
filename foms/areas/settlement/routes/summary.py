@@ -6,17 +6,16 @@ from typing import Any
 
 from flask import Response, request
 
+from foms.areas.settlement.routes.access import refuse_other_teams
 from foms.areas.settlement.service.period import recent_month_keys
 from foms.areas.settlement.service.summary import summary_totals
 from foms.core.answers import done, refused
-from foms.core.auth import current_user, is_accounting_or_admin, login_required
+from foms.core.auth import current_user, login_required
 from foms.core.clock import get_today_kst
 from foms.core.db import get_db
 from foms.services.common.partner_order_filter import partner_filter_value
 
 __all__ = ["NEW_VIEWS"]
-
-_DENIED = "정산 대시보드 열람 권한이 없습니다."
 
 #: 담당자별 매출은 직원의 실적이라 관리자와 매니저에게만 보낸다.
 _MANAGER_ROLES = ("ADMIN", "MANAGER")
@@ -27,8 +26,8 @@ _MANAGER_KEYS = ("managers", "managers_total")
 def summary() -> Response | tuple[Response, int]:
     """고른 기간의 요약. 기간을 고르지 않으면 지난달과 이번 달을 날마다 나누어 낸다."""
     user = current_user()
-    if not is_accounting_or_admin(user):
-        return refused(_DENIED, 403)
+    if denied := refuse_other_teams(user):
+        return denied
     last_month, this_month = recent_month_keys(get_today_kst(), 2)
     try:
         totals: dict[str, Any] = dict(

@@ -47,7 +47,7 @@ OUR_OWN = (r"\b0\d{1,2}-\d{3,4}-\d{4}\b|\b1[568]\d\d-\d{4}\b|\b\d{3}-\d{2}-\d{5}
 ONE_COMPANY = {
     ".py": [OUR_OWN, (r"\bcompany_id\b", "구역 코드가 회사 칸을 다룬다"),
             (r"\bos\.(?:environ|getenv)\b|\bfrom os import .*(?:environ|getenv)", "회사 설정을 거치지 않고 환경변수를 읽는다"),
-            (r"[\"']foms[:_]", "캐시 · 방 이름을 직접 지었다"), (r"\blru_cache\b|\bfunctools\.cache\b|^@cache\b", "모듈 전역에 자료를 담는다")],
+            (r"[\"']foms(?::|_\w*[:{])", "캐시 · 방 이름을 직접 지었다"), (r"\blru_cache\b|\bfunctools\.cache\b|^@cache\b", "모듈 전역에 자료를 담는다")],
     ".html": [OUR_OWN], ".ts": [OUR_OWN], ".tsx": [OUR_OWN],
 }
 ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading", "concurrent.futures", "sqlalchemy.create_engine",

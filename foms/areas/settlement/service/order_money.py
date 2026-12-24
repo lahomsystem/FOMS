@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.settlement.schemas import AgingCode, DeductionEntry, OrderMoney
+from foms.areas.settlement.schemas import NAVER_CHANNEL, AgingCode, DeductionEntry, OrderMoney
 from foms.areas.settlement.service.period import day_to_date
 from foms.core import money
 from foms.core.company import current_company
@@ -18,7 +18,6 @@ __all__ = [
     "AGING_BUCKETS",
     "BRAND_GENERAL",
     "BRAND_OWN",
-    "NAVER_CHANNEL",
     "aging_bucket",
     "as_billing_paid_amount",
     "brand_channel_of",
@@ -36,8 +35,6 @@ __all__ = [
     "payment_of",
     "valid_deductions",
 ]
-
-NAVER_CHANNEL = "NAVER"
 
 #: 매출 비중의 두 칸. 화면이 이 값을 그대로 읽는다.
 BRAND_GENERAL = "GENERAL"
