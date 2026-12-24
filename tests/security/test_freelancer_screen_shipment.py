@@ -168,10 +168,10 @@ def test_shipment_search_and_out_of_panel_range_are_scoped(w, app):
 
 def test_shipment_mobile_queue_is_scoped(w, app, monkeypatch):
     _v2(monkeypatch, w.fl, w.staff)
-    body = _get(app, w.fl, "/erp/shipment?mine=0")
+    body = _get(app, w.fl, "/erp/shipment?ship_view=all")
     _assert_only_own(body, w, own_names=(OWN, OWN_AS))
-    assert "erp-shipment-mobile-card" in body
-    assert OTHER in _get(app, w.staff, "/erp/shipment?mine=0")
+    assert f'data-ship-ph-row="{w.own}"' in body and f'data-ship-ph-row="{w.other}"' not in body
+    assert f'data-ship-ph-row="{w.other}"' in _get(app, w.staff, "/erp/shipment?ship_view=all")
 
 
 def test_shipment_company_wide_panels_and_tools_are_hidden(w, app):

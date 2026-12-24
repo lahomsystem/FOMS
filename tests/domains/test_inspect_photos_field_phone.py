@@ -66,7 +66,7 @@ def _counts(body: str) -> list[str]:
 
 def test_출고_줄은_있는_주문만_장수를_적고_쿼리는_주문_수와_상관없다(app, client, monkeypatch):
     ids = ship._seed()
-    ship._login(client, monkeypatch, on=True)
+    ship._login(client, monkeypatch)
     url = f"{ship.URL}?date={ship._d(0)}"
     assert _counts(ship._get(client, url)) == []
     zero = [s for s in ship._statements(client, url) if _NEW_TABLE in s]
@@ -84,7 +84,7 @@ def test_출고_줄은_있는_주문만_장수를_적고_쿼리는_주문_수와
 
 def test_출고_세부_창은_도면마다_보이고_없으면_안내_글(app, client, monkeypatch):
     ids = ship._seed()
-    ship._login(client, monkeypatch, on=True)
+    ship._login(client, monkeypatch)
     body = ship._sheet(client, ids["ready"], ship._d(0))
     assert "아직 올라온 사진이 없습니다." in body and _viewer(body) == []
     first, second = _drawings(ids["ready"], 2)
@@ -155,7 +155,7 @@ def test_도면_없이_만든_주문은_도면_번호_대신_도면_없음이라
     from foms.services.production.order_card import order_entry
 
     ids = ship._seed()
-    ship._login(client, monkeypatch, on=True)
+    ship._login(client, monkeypatch)
     _photo(ids["ready"], order_entry(), "o1")
     body = ship._sheet(client, ids["ready"], ship._d(0))
     assert "도면 없음 · 검수 가짜검수" in body and "도면 1/1" not in body

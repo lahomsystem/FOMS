@@ -41,7 +41,7 @@ def test_tablet_grid_folded_product_plain_without_chips(client, monkeypatch):
 
 def test_phone_rows_show_load_chip_not_made_factory_chips(client, monkeypatch):
     """폰 출고 줄: 만든 공장 칩은 없고(상차지 칩으로 바뀜), 제품 글은 평범하다."""
-    _phone_login(client, monkeypatch, on=True, team="CS")
+    _phone_login(client, monkeypatch, team="CS")
     _order_by_item("가짜폰칩")
     body = _get(client, f"/erp/shipment?date={_d(0)}")
     assert '<span class="ship-ph-row__pr">붙박이장 외 2</span>' in body
@@ -50,7 +50,7 @@ def test_phone_rows_show_load_chip_not_made_factory_chips(client, monkeypatch):
 
 
 def test_phone_rows_plain_day_has_no_made_factory_trace(client, monkeypatch):
-    _phone_login(client, monkeypatch, on=True, team="CS")
+    _phone_login(client, monkeypatch, team="CS")
     _order_by_item("가짜폰평범", f2=False)
     body = _get(client, f"/erp/shipment?date={_d(0)}")
     assert '<span class="ship-ph-row__pr">붙박이장 외 2</span>' in body

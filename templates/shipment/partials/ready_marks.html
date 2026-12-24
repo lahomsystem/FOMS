@@ -1,6 +1,6 @@
 {# 출고 준비 상태 그림(설계서 2026-12-03-mobile-shipment-my-schedule §3 · §4) — 배지 · 세부 창 '준비' 칸.
    자료 = foms/services/shipment/readiness.py(ship_readiness · ready_detail, 쿼리 0). 모양 = static/css/contexts/shipment/ready-badge.css.
-   PC 출고표 '준비' 칸 · PC 오른쪽 세부 창이 쓴다(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만 — 끈 사람은 이 조각을 안 부른다).
+   PC 출고표 '준비' 칸 · PC 오른쪽 세부 창이 쓴다.
    [이미지 저장] 그림은 칸 이름(data-label)으로 자기 칸만 읽어 이 칸이 안 나간다(image-export.js COLUMNS). 인라인 style 없음. #}
 
 {% macro ready_badge(ready) -%}

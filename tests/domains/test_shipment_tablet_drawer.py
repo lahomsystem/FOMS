@@ -159,7 +159,6 @@ def test_shipment_list_and_sheets_show_latest_as_memo(client, monkeypatch) -> No
     assert json.dumps("준비 자재") in row.split("data-as-note-choices=", 1)[1]  # tojson 은 한글을 \u 로 적는다
     assert "준비 자재" not in row.split("data-as-note-choices=", 1)[0]
     tablet = _sheet(client, order.id, date_query)
-    monkeypatch.setattr("foms.web.shipment.dashboard.is_ship_phone_v2_enabled", lambda _: True)
     phone = _sheet(client, order.id, f"{date_query}&face=phone")
     for html in (tablet, phone):
         assert "레일 교체\n원형봉 교체" in html

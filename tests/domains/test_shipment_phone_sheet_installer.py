@@ -12,7 +12,7 @@ from tests.domains.test_shipment_phone_schedule import _d, _login, _seed, _sheet
 
 def test_시공팀은_QR_라벨과_주문_열기가_없다(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True, team="CONSTRUCTION")
+    _login(client, monkeypatch, team="CONSTRUCTION")
     body = _sheet(client, ids["ready"], _d(0))
     assert "패킹 열기" in body
     assert "QR 라벨" not in body and "주문 열기" not in body and "ship-ph-sheet__foot" not in body
@@ -21,7 +21,7 @@ def test_시공팀은_QR_라벨과_주문_열기가_없다(app, client, monkeypa
 
 def test_다른_팀은_그대로_보인다(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     body = _sheet(client, ids["ready"], _d(0))
     assert "QR 라벨" in body and "주문 열기" in body
 

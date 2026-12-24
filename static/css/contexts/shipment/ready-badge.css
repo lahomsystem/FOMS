@@ -7,7 +7,7 @@
    '제작 완료' · '도면 늦음' 바탕은 옆 칸 시공시간 알약(오전 #dbeafe · 오후 #fde2ec)과도 같은 기준. 값을 바꾸면
    tests/domains/test_shipment_pc_ready_column.py 가 다시 잰다(목업 값보다 이 기준이 앞선다).
    자료 = foms/services/shipment/readiness.py, 마크업 = templates/shipment/partials/ready_marks.html · dashboard_main.html '준비' 칸.
-   스위치(FOMS_SHIP_PHONE_V2)를 켠 사람에게만 실린다(dashboard_main.html 링크 줄). 인라인 style 없음.
+   dashboard_main.html 링크 줄이 싣는다. 인라인 style 없음.
    배지 · 단계 띠 · 상자 모양은 폰 · PC 공용(이 파일 위쪽), PC 표 줄 띠 · 칸 · 오른쪽 창 자리는 PC 문지기(마우스 · 992 이상) 안.
    글자 크기 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 13px — PC 는 80% 배율로 보므로 줄이지 않는다.
    ============================================================= */

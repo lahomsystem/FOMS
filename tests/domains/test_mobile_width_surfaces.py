@@ -331,7 +331,7 @@ def test_erp_shell_drops_warm_cache_when_surface_becomes_visible() -> None:
 MOBILE_ONLY_BUILDERS = [
     ("/erp/dashboard", "foms.web.orders.dashboard", "build_mobile_control_tower"),
     ("/erp/measurement", "foms.services.erp_mobile_order_display", "build_mobile_queue_batch_context"),
-    ("/erp/shipment", "foms.web.shipment.dashboard", "build_shipment_mobile_queue_rows"),
+    ("/erp/shipment", "foms.web.shipment.dashboard", "build_ship_phone"),
     # 생산 탭(옛 보드 칸반)은 2026-11-27 지웠다.
 ]
 

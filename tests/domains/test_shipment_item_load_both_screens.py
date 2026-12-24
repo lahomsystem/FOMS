@@ -59,8 +59,6 @@ def test_grid_chip_pair_for_both_and_no_both_button_in_rows(client, monkeypatch)
 def test_pc_sheet_has_both_button_on(client, monkeypatch):
     """PC 세부 창(face=pc) — 제품 줄마다 [1][2] + [두 곳] 단추, 12 제품은 셋 다 켜짐. 바깥 칸은 instant 저장."""
     _login(client, monkeypatch, username="both-pc")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")  # PC 창 크기는 스위치 켠 사람만(끈 사람은 지금 서랍 그대로)
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", "all")
     oid = _order_by_item("가짜두곳PC")
     uid = _set_both(oid)
     body = client.get(f"/erp/shipment/tablet-sheet/{oid}?face=pc").get_data(as_text=True)
@@ -89,8 +87,6 @@ def test_tablet_sheet_uses_tab_size_and_only_that_day_products(client, monkeypat
 def test_phone_sheet_has_both_button(client, monkeypatch):
     """폰 세부 창(face=phone) — 제품 줄마다 [두 곳] 단추, 12 제품은 켜짐 · 만든 공장 글은 그대로."""
     _login(client, monkeypatch, username="both-phone")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", "all")
     oid = _order_by_item("가짜두곳폰")
     uid = _set_both(oid)
     res = client.get(f"/erp/shipment/tablet-sheet/{oid}?face=phone")
@@ -105,8 +101,6 @@ def test_phone_sheet_has_both_button(client, monkeypatch):
 def test_read_only_viewer_sees_chips_without_buttons(client, monkeypatch):
     """출고 수정 권한이 없는 사람(영업팀) — 세 세부 창 모두 단추 없이 칩 둘만."""
     _login(client, monkeypatch, username="both-ro", role="STAFF", team="SALES")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", "all")
     oid = _order_by_item("가짜두곳읽기")
     _set_both(oid)
     for url in (f"/erp/shipment/tablet-sheet/{oid}", f"/erp/shipment/tablet-sheet/{oid}?face=pc",

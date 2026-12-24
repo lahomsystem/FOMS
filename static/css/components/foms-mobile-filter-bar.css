@@ -44,7 +44,6 @@
 
   /* 셸 안 컨트롤 래퍼: 이중 좌우 패딩 제거 + 칩 bleed 클립 방지 */
   body.erp-mobile-v2-layout .foms-shell-body .erp-measurement-mobile-filters,
-  body.erp-mobile-v2-layout .foms-shell-body .erp-shipment-mobile-controls,
   body.erp-mobile-v2-layout .foms-shell-body .erp-mobile-queue-filters,
   body.erp-mobile-v2-layout .foms-shell-body .erp-history-mobile-filters,
   body.erp-mobile-v2-layout .foms-shell-body .erp-as-mobile-controls,
@@ -60,10 +59,6 @@
   /* AS/도면: 레거시 quick-actions flex-wrap이 칩 스트립 스크롤을 깨뜨리지 않게 */
   body.erp-mobile-v2-layout .foms-shell-body .foms-chip-strip.erp-as-mobile-controls__quick-actions {
     flex-wrap: nowrap;
-    margin-top: 0;
-  }
-
-  body.erp-mobile-v2-layout .foms-shell-body .erp-shipment-mobile-controls .foms-chip-strip {
     margin-top: 0;
   }
 }

@@ -1,8 +1,8 @@
 """폰 출고 세부 창(아래에서 올라오는 창) 자료 — 설계서 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §4.1 · §4.2 · §8.1.
 
-시트 라우트(``dashboard.erp_shipment_tablet_sheet``)의 ``face=phone`` 갈래가 부른다(스위치를 켠 사람만). 줄을 누를 때 한 번
-받는다 — 목록은 이 값을 미리 읽지 않는다. 지금 폰 카드가 보이던 것(§4.2 표 '새 자리'가 세부 창인 것)을 같은 판정으로 모은다:
-긴급 · 발주사 · 담당 셋(영업 전화) · 입금 대기 · 협력사 희망일 · 패킹 · 추천 취소 · 할 일 단추(카드 단추와 같은 판정) · 도면 수.
+시트 라우트(``dashboard.erp_shipment_tablet_sheet``)의 ``face=phone`` 갈래가 부른다. 줄을 누를 때 한 번
+받는다 — 목록은 이 값을 미리 읽지 않는다. §4.2 표 '새 자리'가 세부 창인 것을 모은다:
+긴급 · 발주사 · 담당 셋(영업 전화) · 입금 대기 · 협력사 희망일 · 패킹 · 추천 취소 · 할 일 단추 · 도면 수.
 카드 행 빌더(``build_mobile_queue_order_row``)를 이 주문 하나의 좁은 묶음 값으로 불러 판정을 하나로 둔다(첨부 목록 · 미리보기 ·
 타임라인은 싣지 않는다 — 도면 미리보기는 [도면 n장]을 누를 때 ``part=drawings`` 로 따로 받는다).
 """
@@ -55,7 +55,7 @@ _DRAWING_WORKBENCH = 'erp_drawing_workbench.erp_drawing_workbench_detail'
 
 
 def _names(shipment: dict[str, Any], key: str, single: str = '') -> list[str]:
-    """출고 칸 이름 목록(도면 담당 · 시공자) — 지금 폰 카드와 같은 규칙(도면 담당은 옛 한 칸 값도 읽는다)."""
+    """출고 칸 이름 목록(도면 담당 · 시공자) — 도면 담당은 옛 한 칸 값도 읽는다."""
     raw = shipment.get(key)
     names = [str(v).strip() for v in (raw if isinstance(raw, list) else []) if str(v or '').strip()]
     if not names and single and shipment.get(single):
@@ -74,9 +74,9 @@ def _site_extra(shipment: dict[str, Any]) -> list[str]:
 
 
 def _todo(card: dict[str, Any], order_id: int, detail_href: str) -> Optional[dict[str, str]]:
-    """할 일 단추 — 지금 폰 카드 아래 줄 단추와 같은 판정(생산 단계로 넘기기 · 도면 창구 · 막힌 까닭).
+    """할 일 단추(생산 단계로 넘기기 · 도면 창구 · 막힌 까닭).
 
-    카드에서 바로 누르던 승인 · 다시 넘기기는 주문 화면의 같은 칸(``#foms-detail-quest``)으로 보낸다 — 권한 · 확인 창은 거기서.
+    승인 · 다시 넘기기는 주문 화면의 같은 칸(``#foms-detail-quest``)으로 보낸다 — 권한 · 확인 창은 거기서.
     """
     quest = card.get('current_quest') or {}
     board = card.get('board_state') or {}

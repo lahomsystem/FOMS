@@ -1,7 +1,6 @@
-{# 폰 [출고 정보 수정] 시트 + 저장 스크립트 — 지금 카드 화면(shipment_mobile_queue.html)과 폰 새 화면(shipment_phone.html,
-   설계서 2026-12-03-mobile-shipment-my-schedule §4.2 '시트 · 스크립트는 공용 조각으로 빼 옛 · 새 갈래가 같이 쓴다')이 같이 싣는다.
-   부르는 쪽이 can_edit_shipment 로 감싼다. ship_phone_edit_reload 를 켠 새 화면만 저장 뒤 'foms:ship-phone-edit-saved' 를 알려
-   화면을 다시 받는다(phone-ship-sheet.js) — 지금 카드 화면 출력은 한 글자도 그대로다. -#}
+{# 폰 [출고 정보 수정] 시트 + 저장 스크립트 — 폰 화면(shipment_phone.html)이 싣는다.
+   부르는 쪽이 can_edit_shipment 로 감싼다. 저장 뒤 'foms:ship-phone-edit-saved' 를 알려
+   화면을 다시 받는다(phone-ship-sheet.js). -#}
 <div class="offcanvas offcanvas-bottom" tabindex="-1" id="erp-shipment-mobile-edit-sheet" aria-labelledby="erp-shipment-mobile-edit-title">
   <div class="offcanvas-header">
     <div>
@@ -166,8 +165,8 @@
         }
         if (sheetEl && typeof bootstrap !== 'undefined') {
           bootstrap.Offcanvas.getOrCreateInstance(sheetEl).hide();
-        }{% if ship_phone_edit_reload|default(false) %}
-        document.dispatchEvent(new CustomEvent('foms:ship-phone-edit-saved', { detail: { orderId: orderId } }));{% endif %}
+        }
+        document.dispatchEvent(new CustomEvent('foms:ship-phone-edit-saved', { detail: { orderId: orderId } }));
       } catch (error) {
         setError(errorEl, String((error && error.message) || error || '저장 중 오류가 발생했습니다.'));
       } finally {

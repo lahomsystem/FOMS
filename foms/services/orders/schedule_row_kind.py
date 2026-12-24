@@ -152,14 +152,6 @@ def as_visit_text(*, same_day: bool, other_days: Iterable[str] = ()) -> str:
     return "AS 방문 " + " · ".join(marks) if marks else ""
 
 
-def row_as_visit_text(row: Any) -> str:
-    """시공 줄에 붙일 AS 방문 글(읽기 모델이 붙인 값). 안 붙었으면 "AS 방문도" 여부로만 정한다."""
-    text = getattr(row, ROW_AS_VISIT_TEXT_ATTR, None)
-    if isinstance(text, str):
-        return text
-    return AS_VISIT_TOO_TEXT if row_as_visit_too(row) else ""
-
-
 def as_status_clause(entity: Any) -> Any:
     """SQL — AS 상태 주문."""
     return entity.status.in_(AS_ORDER_STATUSES)

@@ -55,7 +55,6 @@ WARM_TEMPLATES: Sequence[str] = (
     "orders/partials/dashboard_mobile_filter_sheet.html",  # 22ms
     "orders/partials/dashboard_mobile_v2_body.html",    # 22ms
     "partials/shared/mobile_queue_pager.html",          # 19ms
-    "shipment/partials/shipment_mobile_queue.html",     # 19ms
     "cs/partials/as_mobile_controls.html",              # 18ms
     "partials/shared/erp_mobile_shell.html",            # 17ms
     "orders/partials/dashboard_mobile_tower.html",      # 16ms
