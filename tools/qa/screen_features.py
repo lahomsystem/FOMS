@@ -151,8 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     listed = Listed()
     for scene, result in zip(scenes, results):
-        if result["missing"]:
-            missing.setdefault("누를 곳이 없음 " + result["missing"], scene.text)
+        if result["stuck"]:
+            missing.setdefault("누를 곳이 없음 " + result["stuck"], scene.text)
         for line in check(a.area, listed, result["seen"], own):
             missing.setdefault(line, scene.text)
     for line, where in missing.items():
