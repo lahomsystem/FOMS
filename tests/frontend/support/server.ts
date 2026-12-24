@@ -12,7 +12,7 @@ export interface Sent {
 
 type Answer = () => Response;
 /** 요청을 보고 답을 고른다. */
-type Reply = (sent: Sent) => Answer | Promise<Answer>;
+export type Reply = (sent: Sent) => Answer | Promise<Answer>;
 
 export function json(body: unknown, status = 200): Answer {
   return () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
