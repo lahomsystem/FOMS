@@ -11,7 +11,8 @@
     POST /edit/1 form {"name": "가", "photo": "@png"} => 302   폼 전송. "@png" 는 작은 그림 파일
     @installer PUT /api/orders/1 {"text": ""} => 403      다른 계정으로, 거절되는 것까지 비교
 `=> 번호` 가 없으면 200번대여야 한다. 저장 요청마다 DB 의 모든 줄을 비교하고, 끝에는 대기열에 넣은 일 · 실시간 신호 · 바깥으로 보내려던 요청의 내용을 비교한다.
-다음도 실패로 본다: 응답 머리글이 다름 · SQL 횟수가 늘어남 · 비교한 주소가 없음 · `--must-run` 의 함수가 하나도 돌지 않음.
+주소마다 답의 판정을 한 줄 적고, 늘어난 SQL 과 다르게 저장된 줄은 답이 다르더라도 따로 한 줄씩 적는다. 답이 화면이면 번호 뒤에 HTML 이라고 적는다.
+다음도 실패로 본다: 응답 머리글이 다름 · 폼을 저장한 뒤 뜨는 안내 글(flash)이 다름 · SQL 횟수가 늘어남 · 비교한 주소가 없음 · `--must-run` 의 함수가 하나도 돌지 않음.
 종료 코드: 0 모두 같음 · 1 다른 것이 있음 · 2 서버가 못 뜸 · 로그인 실패 · 주소 목록을 못 읽음.
 
 이 도구가 못 보는 것: 견본 자료가 지나가지 않는 갈래. `--must-run` 이 돌지 않은 줄을 알려 주니 그 줄은 시험이나 눈으로 확인한다.
@@ -32,6 +33,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,12 +64,16 @@ NOISE = [
     (re.compile(r"pbkdf2:[\w:$]+"), "PASSWORD"),
 ]
 
+#: 세션 쿠키에 실려 다음 화면에 한 번 뜨는 안내 글(flash). 머리글과 함께 견준다.
+NOTICE = "안내 글"
 #: 같아야 하는 응답 머리글.
-HEADERS = ("Content-Type", "Cache-Control", "Vary", "Location", "Set-Cookie", "X-FOMS-ERP-FRAGMENT", "X-FOMS-ERP-FRAGMENT-TIER")
+HEADERS = ("Content-Type", "Cache-Control", "Vary", "Location", "Set-Cookie", NOTICE, "X-FOMS-ERP-FRAGMENT", "X-FOMS-ERP-FRAGMENT-TIER")
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 LINE = re.compile(r"(?:@(?P<who>\w+)\s+)?(?:(?P<method>GET|POST|PUT|PATCH|DELETE)\s+)?(?P<path>/\S*)"
                   r"(?:\s+(?P<form>form\s+)?(?P<body>\{.*\}))?(?:\s+=>\s*(?P<status>\d{3}))?")
+#: 서버의 답 하나: (상태 번호, 머리글, 본문).
+Answer = tuple[int, dict[str, str], str]
 
 
 @dataclass(frozen=True)
@@ -114,6 +120,18 @@ def multipart(form: dict[str, str]) -> tuple[bytes, str]:
     return out + f"--{mark}--\r\n".encode(), f"multipart/form-data; boundary={mark}"
 
 
+def flashed(cookie: str) -> str:
+    """세션 쿠키에 실린 안내 글. 쿠키는 서명이 그때그때 달라 통째로 견줄 수 없어서 이 글만 꺼낸다. 다른 쿠키면 빈 글."""
+    packed, body = cookie.startswith("."), cookie.lstrip(".").split(".")[0]
+    try:
+        raw = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
+        session = json.loads(zlib.decompress(raw) if packed else raw)
+    except (ValueError, zlib.error):
+        return ""
+    notices = session.get("_flashes") if isinstance(session, dict) else None
+    return json.dumps(notices, ensure_ascii=False) if notices else ""
+
+
 class _StayPut(urllib.request.HTTPRedirectHandler):
     """다른 주소로 보내는 응답을 따라가지 않고 그대로 돌려준다."""
 
@@ -130,8 +148,8 @@ class Client:
         self.cookies: dict[str, str] = {}
         self.opener = urllib.request.build_opener(_StayPut())
 
-    def send(self, visit: Visit, step: int = 0) -> tuple[int, dict[str, str], str]:
-        """(상태 번호, 머리글, 본문). 3xx · 4xx · 5xx 도 예외 없이 돌려준다."""
+    def send(self, visit: Visit, step: int = 0) -> Answer:
+        """서버의 답. 3xx · 4xx · 5xx 도 예외 없이 돌려준다."""
         headers = {"User-Agent": self.agent, "Origin": self.base, "Referer": self.base + "/", compare_server.STEP_HEADER: str(step),
                    "Cookie": "; ".join(f"{k}={v}" for k, v in self.cookies.items())}
         data = None
@@ -151,17 +169,18 @@ class Client:
         except urllib.error.HTTPError as err:
             res = err
         with res:
-            return res.status, {**dict(res.headers.items()), "Set-Cookie": self._keep_cookies(res)}, res.read().decode("utf-8", "replace")
+            return res.status, {**dict(res.headers.items()), **self._keep_cookies(res)}, res.read().decode("utf-8", "replace")
 
-    def _keep_cookies(self, res: Any) -> str:
-        """받은 쿠키를 담아 두고, 값을 뺀 이름과 속성만 비교용 글로 돌려준다."""
-        shown = []
+    def _keep_cookies(self, res: Any) -> dict[str, str]:
+        """받은 쿠키를 담아 두고, 비교할 것만 돌려준다: 값을 뺀 이름과 속성, 안내 글."""
+        shown, notices = [], ""
         for raw in res.headers.get_all("Set-Cookie") or []:
             pair, _, attributes = raw.partition(";")
             name, _, value = pair.partition("=")
             self.cookies[name] = value
             shown.append(f"{name};{attributes}")
-        return " | ".join(sorted(shown))
+            notices += flashed(value)
+        return {"Set-Cookie": " | ".join(sorted(shown)), NOTICE: notices}
 
     def login(self, user: str, password: str) -> bool:
         """로그인 폼으로 들어간다."""
@@ -199,25 +218,42 @@ def changed_lines(old: list[str], new: list[str]) -> list[str]:
     return out
 
 
-def compare(visit: Visit, old: Client, new: Client, step: int = 0) -> tuple[str, list[str]]:
-    """같은 요청을 양쪽에 보내 (판정, 다른 줄)을 돌려준다."""
+def is_html(heads: dict[str, str], body: str) -> bool:
+    """답이 화면인지. Flask 는 꼴을 적지 않은 글도 text/html 로 보내므로, 태그로 시작하는지까지 본다."""
+    kind = next((value for name, value in heads.items() if name.lower() == "content-type"), "")
+    return kind.startswith("text/html") and body.lstrip().startswith("<")
+
+
+def verdicts(visit: Visit, old: Answer, new: Answer) -> list[tuple[str, list[str]]]:
+    """[(판정, 다른 줄)]. 첫째는 답이고, 새 코드가 SQL 을 더 부르면 하나가 더 붙는다.
+
+    새 틀로 그린 화면은 HTML 이 늘 다르다. 답이 다르다고 거기서 멈추면 늘어난 SQL 이 가려진다.
+    """
+    (code, heads, body), (new_code, new_heads, new_body) = old, new
+    if code != new_code:
+        return [(f"다름 상태 {code} -> {new_code}", [new_body[:200]])]
+    if not visit.expects(code):
+        return [(f"다름 양쪽 다 {code} (바란 번호 {visit.status or '200번대'})", [heads.get("Location", ""), " ".join(body[:400].split())[:200]])]
+    before, after = (int(some[compare_server.SQL_HEADER]) for some in (heads, new_heads))
+    more = [(f"다름 SQL {before}번 -> {after}번", [])] if after > before else []
+    moved = [f"{name}: {heads.get(name)} -> {new_heads.get(name)}" for name in HEADERS if heads.get(name) != new_heads.get(name)]
+    if moved:
+        return [("다름 머리글", moved), *more]
+    shown = f"{code} HTML" if is_html(heads, body) and is_html(new_heads, new_body) else str(code)
+    if body == new_body:
+        return [(f"같음 {shown} {len(body):,}자 SQL {before}->{after}", []), *more]
+    return [(f"다름 {shown} {len(body):,}자 -> {len(new_body):,}자 SQL {before}->{after}",
+             changed_lines(body.splitlines(), new_body.splitlines())), *more]
+
+
+def compare(visit: Visit, old: Client, new: Client, step: int = 0) -> list[tuple[str, list[str]]]:
+    """같은 요청을 양쪽에 함께 보내고, 실행할 때마다 바뀌는 것을 지워 판정한다."""
+    def ask(client: Client) -> Answer:
+        code, heads, body = client.send(visit, step)
+        return code, {name: clean(value, client.base) for name, value in heads.items()}, clean(body, client.base)
+
     with ThreadPoolExecutor(2) as pool:
-        (code_a, head_a, body_a), (code_b, head_b, body_b) = pool.map(lambda c: c.send(visit, step), (old, new))
-    left, right = clean(body_a, old.base), clean(body_b, new.base)
-    if code_a != code_b:
-        return f"다름 상태 {code_a} -> {code_b}", [right[:200]]
-    if not visit.expects(code_a):
-        return f"다름 양쪽 다 {code_a} (바란 번호 {visit.status or '200번대'})", [head_a.get("Location", ""), " ".join(left[:400].split())[:200]]
-    seen = [[clean(str(head.get(h)), c.base) for h in HEADERS] for head, c in ((head_a, old), (head_b, new))]
-    heads = [f"{h}: {a} -> {b}" for h, a, b in zip(HEADERS, *seen) if a != b]
-    if heads:
-        return "다름 머리글", heads
-    if left != right:
-        return f"다름 {code_a} {len(left):,}자 -> {len(right):,}자", changed_lines(left.splitlines(), right.splitlines())
-    before, after = (int(head[compare_server.SQL_HEADER]) for head in (head_a, head_b))
-    if after > before:
-        return f"다름 SQL {before}번 -> {after}번", []
-    return f"같음 {code_a} {len(left):,}자 SQL {before}->{after}", []
+        return verdicts(visit, *pool.map(ask, (old, new)))
 
 
 def db_rows(server: FixtureServer) -> list[str]:
@@ -375,15 +411,15 @@ def compare_all(visits: list[Visit], servers: list[FixtureServer], args: argpars
     asked = [x for v in visits for x in ([v, v.as_fragment()] if v.method == "GET" and v.path.startswith("/erp/") else [v])]
     bad, known = 0, []
     for step, visit in enumerate(asked, 1):
-        verdict, lines = compare(visit, *clients[visit.who or args.who], step=step)
-        if visit.method != "GET" and verdict.startswith("같음"):
-            saved = changed_lines(*map(db_rows, servers))  # 뒤의 저장이 덮어 쓰기 전에 본다
-            if saved and saved != known:
-                verdict, lines, known = "다름 저장된 줄", saved, saved
-        bad += verdict.startswith("다름")
-        print(f"{verdict:<44} {visit.text[:140]}")
-        for line in lines[: args.show]:
-            print("      ", line[:220])
+        found = compare(visit, *clients[visit.who or args.who], step=step)
+        saved = changed_lines(*map(db_rows, servers)) if visit.method != "GET" else []  # 뒤의 저장이 덮어 쓰기 전에 본다
+        if saved and saved != known:
+            found, known = [*found, ("다름 저장된 줄", saved)], saved
+        for verdict, lines in found:
+            bad += verdict.startswith("다름")
+            print(f"{verdict:<44} {visit.text[:140]}")
+            for line in lines[: args.show]:
+                print("      ", line[:220])
     bad += compare_leftovers(servers, args.show)
     bad += print_line_report(servers[1], args.must_run)
     print(f"\n비교 {len(asked)} · 다름 {bad}")

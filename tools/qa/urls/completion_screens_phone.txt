@@ -1,8 +1,5 @@
 # 완료 화면에서 누르는 장면(휴대폰). tools/qa/fixtures/completion.py 자료와 함께 phone 크기로 돌린다.
-# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 서버의 오늘도 같이 멈추려고 FOMS_COMPARE_CLOCK 을 꼭 준다
-# (안 주면 서버는 진짜 오늘로 그려서 날짜 · 달이 달라지고 못 누르는 장면이 생긴다).
-#   FOMS_COMPARE_CLOCK=2026-12-16T14:00:00+09:00 python -X utf8 tools/qa/same_styles.py --old <옛> --new <새> --data completion --as admin --sizes phone \
-#       --clock 2026-12-16T14:00:00+09:00 --urls tools/qa/urls/completion_screens_phone.txt
+#   python -X utf8 tools/qa/compare_area.py completion <새 코드 폴더> screens --only 'screens-hand-*'
 # 저장하거나 밖으로 보내는 단추(사진 올리기 · AS 접수 저장 · 정산 저장)는 누르지 않는다.
 # 'AS 더 보기'는 자료가 20줄이 안 돼 눌리지 않아 뺐다. 날짜 · 고르기 · 찾기 칸은 누르는 것만으로는
 # 화면이 달라지지 않는다(값을 넣어야 한다). 찾기는 주소의 ?q= 로 본다.

@@ -1,0 +1,300 @@
+"""옛 화면과 새 화면을 견주는 도구들(tools/qa/)의 셈을 본다. GitHub 와 브라우저는 부르지 않는다.
+
+표(tools/qa/profiles/)에 적은 파일과 묶음이 정말 있는지, 견주기 결과를 옳게 읽는지, 손님 이름을 가리는지가 여기서 드러난다.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from PIL import Image
+from sqlalchemy import create_engine, text
+
+from foms.platform.area_switch import SETTING_KEY
+from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun, area_names, profile_of
+from tools.qa.area_tests import LISTS, environments, listed
+from tools.qa.before_after import read_list
+from tools.qa.behave.tab import merged_reads, request_line, request_lines
+from tools.qa.compare_area import chosen, jobs, judge
+from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
+from tools.qa.fixture_browser import shows_new_code
+from tools.qa.page_steps import click, fill, go, key, narrow
+from tools.qa.page_text import rounded
+from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
+from tools.qa.same_actions import STOPPED, Record, differences, verdict
+from tools.qa.side_by_side import differ
+from tools.qa.stage_same import Reply, masked, outline, outside_repository, redrawn
+from tools.qa.wrong_copies import read_report
+from tools.qa.wrong_copies import verdict as wrong_verdict
+from tools.qa.wrong_list import Wrong, wrongs_in
+
+QA = Path(__file__).resolve().parents[2] / "tools/qa"
+
+# 구역 표
+
+
+@pytest.mark.parametrize("area", area_names())
+def test_everything_the_table_names_is_there(area):
+    profile = profile_of(area)
+    assert (QA.parents[1] / "foms/areas" / area).is_dir()
+    assert (QA / "fixtures" / f"{profile.fixture}.py").is_file()
+    assert all((QA / "urls" / run.urls).is_file() for run in (*profile.api, *profile.screens))
+    assert listed(read_list(str(LISTS / profile.tests)))
+
+
+@pytest.mark.parametrize("area", area_names())
+def test_every_group_of_scenes_is_run_by_the_table(area):
+    """장면을 만들어 놓고 표에 적지 않거나, 표에 적은 이름이 틀리면 그 장면은 아무도 돌리지 않는다."""
+    runs = profile_of(area).behave
+    for script in {run.script for run in runs}:
+        scenes = importlib.import_module(f"tools.qa.behave.{script}").RUNS
+        names = [(name,) for run in runs if run.script == script for name in run.only] or [()]
+        assert [shape for shape in names if not any(scene.chosen(shape) for scene in scenes)] == []
+        assert [scene.name for scene in scenes if not any(scene.chosen(shape) for shape in names)] == []
+
+
+def test_an_unknown_area_says_what_is_there():
+    with pytest.raises(LookupError, match=", ".join(area_names())):
+        profile_of("no_such_area")
+
+
+# 견주기를 GitHub 로 보내는 명령
+
+MADE_UP = AreaProfile(
+    page="/erp/made-up", root=".made-up", fixture="made_up", tests="made_up.txt",
+    api=(ApiRun("read-phone", "made_up_read.txt", phone=True), ApiRun("read-pg", "made_up_read.txt", pg=True)),
+    screens=(ScreenRun("desk", "made_up_pc.txt", ("pc", "tablet")),),
+    behave=(BehaveRun("pc", "made_up", ("pc_search", "pc_days")), BehaveRun("photo", "made_up_photo")),
+)
+
+
+def test_each_comparison_becomes_a_command():
+    work = jobs("made_up", MADE_UP)
+    phone, desk, scenes = work["api-read-phone"], work["screens-desk-tablet"], work["behave-pc"]
+    assert "--phone" in phone.command and not phone.pg
+    assert work["api-read-pg"].pg and "--db pg" in work["api-read-pg"].command
+    assert "--sizes tablet" in desk.command and "tools/qa/urls/made_up_pc.txt" in desk.command
+    assert "same_actions.py made_up " in scenes.command and "--only pc_search,pc_days" in scenes.command
+    assert all("--new-env FOMS_NEW_AREAS=made_up --must-run foms/areas/made_up" in job.command for job in work.values())
+
+
+def test_comparisons_are_picked_by_kind_and_name():
+    work = jobs("made_up", MADE_UP)
+    assert [job.name for job in chosen(work, "screens", "")] == ["made-up-screens-desk-pc", "made-up-screens-desk-tablet"]
+    assert [job.name for job in chosen(work, "all", "*-photo")] == ["made-up-behave-photo"]
+    with pytest.raises(LookupError):
+        chosen(work, "api", "behave-*")
+
+
+def test_the_remote_script_keeps_the_exit_code():
+    script = Job("one", "python x.py", env=("A=b c",)).script()
+    assert "export 'A=b c'" in script and script.endswith("exit $code\n")
+    assert (exit_code(["비교 3", "exit 1"]), exit_code([]), exit_code(["준비하다 멈춤"])) == (1, NEVER_RAN, NEVER_RAN)
+
+
+def test_folders_where_people_work_are_not_sent(tmp_path):
+    copy, worktree, main = (tmp_path / name for name in ("copy", "worktree", "main"))
+    (copy / ".git").mkdir(parents=True)
+    (main / ".git/worktrees/worktree").mkdir(parents=True)
+    (worktree / "foms").mkdir(parents=True)
+    (worktree / ".git").write_text("gitdir: ../main/.git/worktrees/worktree")
+    assert [is_working_folder(folder) for folder in (copy, worktree, worktree / "foms", main)] == [False, True, True, True]
+
+
+# 결과 읽기
+
+SAME_LINES = ["같음 DB 10줄", "같음 새 코드가 돌았음", "같음 200 5자  /api/x"]
+
+
+@pytest.mark.parametrize(
+    ("code", "lines", "verdict_word", "why"),
+    [
+        (0, SAME_LINES, "같음", "견줌 1"),
+        (0, [*SAME_LINES, "같음 admin pc a: 장면 9 · 2번째에 같아짐"], "같음", "견줌 2 · 다시 해서 같아짐 1"),
+        (1, [*SAME_LINES, "다름 200 5자 -> 6자  /api/y", "     -a", "     +b"], "다름 1", "견줌 2 · 내용 1"),
+        (1, ["빈 장면 admin pc a: 장면 1", "멈춤 admin pc b: 장면 4"], "다름 2", "견줌 2 · 빈 장면 1 · 멈춤 1"),
+        (1, ["다름 pc /x", "      요소 1,204 가운데 0 다름 · 규칙 27"], "다름 1", "견줌 1 · CSS 규칙만 1"),
+        (1, ["다름 pc /x", "      요소 1,204 가운데 3 다름 · 규칙 27"], "다름 1", "견줌 1 · 요소 1"),
+        (1, ["다름 pc /x  누르지 못함: 옛 화면 눌림 · 새 화면 [y] 없음"], "다름 1", "견줌 1 · 한쪽만 못 누름 1"),
+        (1, ["다름 pc /x  누르지 못함: 옛 화면 [y] 없음 · 새 화면 [y] 없음"], "다름 1", "견줌 1 · 둘 다 못 누름 1"),
+        (1, [*SAME_LINES, "다름 DB 1줄", "다름 저장된 줄  PUT /api/z"], "다름 2", "견줌 1 · DB 1 · 저장한 것 1"),
+        (1, SAME_LINES, "못 돎", "종료 코드 1"),
+        (0, ["같음 DB 10줄"], "못 돎", "종료 코드 0"),
+        (NEVER_RAN, [], "못 돎", "종료 코드 3"),
+    ],
+)
+def test_a_comparison_passes_only_when_it_saw_something_and_all_of_it_is_the_same(code, lines, verdict_word, why):
+    said, more = judge(code, lines)
+    assert said == verdict_word and more.startswith(why)
+
+
+def test_on_staging_a_screen_that_broke_is_not_a_redrawn_one():
+    old = Reply(200, "<p>옛", html=True)
+    assert redrawn(old, Reply(200, "<p>새", html=True))
+    assert not redrawn(old, Reply(500, "<p>오류", html=True)) and not redrawn(old, Reply(200, "{}", html=False))
+
+
+def test_reading_the_switch_itself_is_not_counted():
+    engine = create_engine("sqlite://")
+
+    def app(_environ, start_response):
+        with engine.connect() as db:
+            for name in (SWITCH_KEY, "another", "another"):
+                db.execute(text("select :name as system_settings"), {"name": name})
+        return start_response("200 OK", [])
+
+    assert SqlCounter(engine).wrap(app)({}, lambda _status, headers: headers) == [(SQL_HEADER, "2")]
+    assert SWITCH_KEY == SETTING_KEY
+
+
+SCENES = ["### 처음", "DIV||가", "### 둘", "보냄 GET /a", "### 셋", "DIV||나"]
+
+
+def test_two_records_are_the_same_only_when_they_saw_enough():
+    full = Record(SCENES, saw_area=True)
+    assert verdict(full, Record(SCENES, saw_area=True)) == "같음"
+    assert verdict(full, Record([*SCENES, "DIV||다"], saw_area=True)) == "다름"
+    assert verdict(Record(SCENES, saw_area=False), full) == "빈 장면"
+    assert verdict(Record(SCENES[:3], True), Record(SCENES[:3], True)) == "빈 장면"
+    stopped = Record([*SCENES, STOPPED + "끊김"], True)
+    assert verdict(stopped, stopped) == "멈춤"
+
+
+def test_differences_show_the_scene_and_the_place():
+    long = "DIV|" + "가" * 500
+    old, new = (Record([*SCENES[:4], "### 셋", long + end], True) for end in ("옛", "새"))
+    shown = differences(old, new, 10)
+    assert shown[0] == "### 셋" and shown[1].endswith("옛") and shown[2].endswith("새")
+    assert differences(old, Record(SCENES[:4], True), 10)[0] == "### 셋 / 없음"
+
+
+def test_reads_asked_again_and_again_count_once_but_every_save_counts():
+    sent = ["GET /poll", "POST /save", "GET /list", "GET /poll", "POST /save"]
+    assert merged_reads(sent, "/poll") == ["POST /save", "GET /list", "POST /save", "GET /poll"]
+    assert request_lines(sent, ["/half_drawn.png"], "") == [f"보냄 {one}" for one in ("POST /save", "POST /save", "GET /list", "GET /poll")]
+
+
+def test_a_form_is_recorded_with_everything_it_sent():
+    """관리 화면은 폼을 통째로 보낸다. 주소만 적으면 칸 하나를 빠뜨린 새 폼도 같다고 나온다."""
+    file = '------WebKitFormBoundary{0}\r\nContent-Disposition: form-data; name="csrf_token"\r\n\r\n{0}.x\r\n------WebKitFormBoundary{0}--'
+    bodies = ("csrf_token=a.b-c&team=CS", "csrf_token=d.e_f&team=CS", "csrf_token=a", file.format("Ab1"), file.format("Zz9"))
+    asked = (SimpleNamespace(method="POST", url="http://x/admin/users/3", post_data_buffer=body.encode()) for body in bodies)
+    one, same, short, sent_file, same_file = (request_line(request, "http://x") for request in asked)
+    assert one == same == "POST BASE/admin/users/3 csrf_token=&team=CS" != short and sent_file == same_file
+
+
+def test_reads_of_the_layout_count_but_not_their_place():
+    sent = ["GET /api/notices", "POST /save", "GET /api/notices", "GET /list"]
+    assert request_lines(sent, ["/a.png"], None) == [f"보냄 {sent[n]}" for n in (1, 3, 0, 2)] + ["그림 /a.png"]
+
+
+def test_numbers_split_only_by_the_order_of_sums_read_the_same():
+    assert rounded("d=M250.20000000000002,1") == rounded("d=M250.20000000000005,1") == "d=M250.2,1"
+    assert rounded("253.31999999999999 253.32 1.5") == "253.32 253.32 1.5"
+
+
+def test_pictures_differ_only_by_what_the_eye_can_see(tmp_path):
+    paths = [tmp_path / f"{n}.png" for n in range(4)]
+    for path, level, size in zip(paths, (100, 102, 110, 100), ((4, 4), (4, 4), (4, 4), (4, 5))):
+        Image.new("RGB", size, (100, 100, level)).save(path)
+    assert differ(paths[0], paths[1]) == ("", 16)
+    assert differ(paths[0], paths[2])[0].startswith("다른 점 16개")
+    assert differ(paths[0], paths[3])[0].startswith("크기가 다름")
+
+
+# 시험 목록
+
+
+def test_a_line_that_finds_no_test_stops_the_run():
+    with pytest.raises(LookupError, match="no_such"):
+        listed(["tests/harness/test_area_tools.py", "tests/domains/no_such_*.py"])
+
+
+def test_the_new_screen_is_known_by_its_script_or_by_the_mark_in_the_table():
+    page = '<script src="/static/dist/my-tasks.js?v=1"></script>'
+    assert shows_new_code(page, "my_tasks", "") and shows_new_code("dist/completion.js", "completion", "")
+    assert not shows_new_code(page, "tasks", "") and not shows_new_code("dist/overlay-fab.js", "my_tasks", "")
+    assert shows_new_code('<main class="ops-new">', "operations", "ops-new") and not shows_new_code(page, "my_tasks", "ops-new")
+
+
+def test_only_the_new_side_turns_the_switch_on(monkeypatch):
+    monkeypatch.setenv("FOMS_NEW_AREAS", "left_on_by_someone")
+    sides = environments(["settlement", "completion"])
+    assert "FOMS_NEW_AREAS" not in sides["옛 코드"]
+    assert (sides["새 코드"]["FOMS_NEW_AREAS"], sides["새 코드"]["FOMS_NEW_AREAS_PARTIAL"]) == ("settlement,completion", "1")
+
+
+# 손님 정보 가리기
+
+
+def test_what_is_typed_never_shows_in_a_name():
+    assert "시험손님" not in fill("[data-search]", "시험손님").name
+    assert [go(f"/admin/logs{query}").name for query in ("", "?user=시험손님&page=2", "?시험손님")] == [
+        "열기 /admin/logs", "열기 /admin/logs?user=…&page=…", "열기 /admin/logs?…"]
+    assert [step.name for step in (click("[x]", 2), key("Escape"), narrow(-240))] == ["누름 [x] [2]", "글쇠 Escape", "창 폭 -240"]
+
+
+def test_staging_output_hides_names_and_numbers():
+    assert masked("/api/x?q=%EA%B0%80&focus_order=512&period=older&from=2026-12-01") == "/api/x?q=…&focus_order=…&period=older&from=2026-12-01"
+    assert outline("- P|class=a|홍길동 010-1234|모양=block") == "- P|class=a|가 000-0000"
+    assert outline("- 주소=/erp/x?q=%ED%99%8D&page=2") == "- 가=/erp/x?q=가&page=0"
+
+
+def test_staging_answers_stay_out_of_the_repository(tmp_path):
+    assert outside_repository(str(tmp_path)) == tmp_path.resolve()
+    with pytest.raises(argparse.ArgumentTypeError):
+        outside_repository(str(QA / "out"))
+
+
+# 일부러 틀리게 바꾼 사본
+
+CODE = '''"""설명"""
+import logging
+logger = logging.getLogger("x")
+
+
+def total(rows: list, keep: bool = True) -> int:
+    logger.info("셈 %s", len(rows))
+    if keep and len(rows) > 2:
+        return 0
+    if keep and len(rows) > 2:
+        return 1
+    return sum(row for row in rows if row)
+'''
+
+
+def test_each_wrong_copy_changes_one_place_and_still_reads():
+    wrongs = wrongs_in("x.py", CODE)
+    copies = {wrong.applied(CODE) for wrong in wrongs}
+    assert len(copies) == len(wrongs) and CODE not in copies
+    for copy in copies:
+        compile(copy, "x.py", "exec")
+    names = " / ".join(wrong.name for wrong in wrongs)
+    assert "x.py:8 > 를 >= 로" in names and "x.py:10 > 를 >= 로" in names and "x.py:12 거르는 조건을 뺌" in names
+    assert "x.py:1 " not in names and "x.py:3 " not in names and "x.py:7 " not in names
+
+
+def test_the_second_of_two_same_lines_is_changed():
+    second = next(wrong for wrong in wrongs_in("x.py", CODE) if wrong.name.startswith("x.py:10 > "))
+    assert second.applied(CODE).splitlines()[7:10:2] == ["    if keep and len(rows) > 2:", "    if keep and len(rows) >= 2:"]
+    with pytest.raises(LookupError):
+        Wrong("없는 자리", "x.py", "if keep", "", nth=2).applied(CODE)
+
+
+@pytest.mark.parametrize(
+    ("cases", "said"),
+    [
+        ('<testcase name="a"/>', "놓침"),
+        ('<testcase name="a"><failure message="x"/></testcase>', "잡음"),
+        ('<testcase name="tests.domains.test_x"><error message="collection failure"/></testcase>', "안 열림"),
+        ('<testcase name="tests/frontend/x.test.ts"><failure message="Unexpected token"/></testcase>', "안 열림"),
+    ],
+)
+def test_a_wrong_copy_is_caught_only_by_a_test_that_ran(tmp_path, cases, said):
+    report = tmp_path / "report.xml"
+    report.write_text(f"<testsuites><testsuite>{cases}</testsuite></testsuites>", encoding="utf-8")
+    assert wrong_verdict(read_report(report))[0] == said
+    assert wrong_verdict(read_report(tmp_path / "none.xml"))[0] == "안 열림"

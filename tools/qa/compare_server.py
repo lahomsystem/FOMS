@@ -25,6 +25,8 @@ EFFECTS_NAME = "effects.jsonl"
 STEP_HEADER = "X-QA-Step"
 SQL_HEADER = "X-QA-Sql"
 LINES_PATH = "/__qa__/lines"
+#: 구역 스위치 값이 든 줄(`foms/platform/area_switch.py` 의 SETTING_KEY). 아직 스위치가 없던 옛 코드와도 견주므로 불러 쓰지 않고 적는다.
+SWITCH_KEY = "area_switches"
 _SECRET_NAME = re.compile(r"key|token|secret|sign|password", re.I)
 _LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
@@ -191,16 +193,20 @@ def record_signals(effects: Effects) -> None:
 
 
 class SqlCounter:
-    """요청 하나가 부른 SQL 횟수. 요청은 스레드 하나에서 도므로 스레드마다 센다."""
+    """요청 하나가 부른 SQL 횟수. 요청은 스레드 하나에서 도므로 스레드마다 센다.
+
+    구역 스위치를 읽는 것은 세지 않는다. 3초에 한 번만 읽어서, 어느 요청에 걸리는지가 돌릴 때마다 다르다.
+    """
 
     def __init__(self, engine: Any) -> None:
         from sqlalchemy import event
 
         self._local = threading.local()
-        event.listen(engine, "before_cursor_execute", lambda *_: self._add())
+        event.listen(engine, "before_cursor_execute", self._add)
 
-    def _add(self) -> None:
-        self._local.count = getattr(self._local, "count", 0) + 1
+    def _add(self, _connection: Any, _cursor: Any, sql: str, values: Any, *_: Any) -> None:
+        if not ("system_settings" in sql and SWITCH_KEY in str(values)):
+            self._local.count = getattr(self._local, "count", 0) + 1
 
     def wrap(self, inner: Any) -> Any:
         """횟수를 0 에서 세고 응답 머리글에 싣는 WSGI 앱."""
@@ -269,6 +275,13 @@ class Recorders:
             return inner(environ, start_response)
 
         flask_app.wsgi_app = wsgi
+
+
+def move_settings_to_db() -> None:
+    """출고 설정 파일을 DB 로 미리 옮겨 둔다. 앱은 처음 읽을 때 옮기는데, 셸이 틈날 때 다른 화면을 받으며 읽어서 그때가 돌릴 때마다 다르다."""
+    from foms.services.erp_shipment_settings import load_erp_shipment_settings
+
+    load_erp_shipment_settings()
 
 
 def from_env(tree: str, folder: Path) -> Recorders | None:
