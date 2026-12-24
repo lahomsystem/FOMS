@@ -23,7 +23,7 @@ CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-draw
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
 PIN = "?v=20261221d"
-CSS_PIN = "?v=20261221d"  # 재시공 출처 색을 더한 판(12-21)
+CSS_PIN = "?v=20261224a"  # 재시공 출처 색을 더한 판(12-21)
 DISMISS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-dismiss.js"
 AS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-as.js"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
