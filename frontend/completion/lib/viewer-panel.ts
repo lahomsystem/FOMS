@@ -1,6 +1,5 @@
 /** 사진 크게 보기 창의 그림: 가운데 사진, 아래 작은 그림 줄, PC 에서만 보이는 오른쪽 칸. */
-import { dayWithWeekday } from './dates';
-import { factRows, memoBox, orderPageUrl } from './detail';
+import { factRows, memoBox, orderFacts, orderPageUrl } from './detail';
 import { html, NOTHING, type Html } from './html';
 import { asText, photosOf } from './orders';
 import { isVideo } from './parts';
@@ -134,14 +133,8 @@ export function viewerPanel(content: ViewerContent): Html {
 }
 
 function sideFacts(order: ViewerOrder, isAs: boolean): Html[] {
-  const workers = (isAs && order.as_workers) || order.workers || [];
-  const day = isAs ? order.as_visit_date : order.construction_iso;
-  return factRows([
-    [isAs ? 'AS 기사' : '시공 기사', workers.join(' · ') || '미정'],
-    ['영업 담당', order.manager_name || '-'],
-    ['품목', order.items_label || order.product_summary || '-'],
-    [isAs ? 'AS 방문일' : '시공일', day ? dayWithWeekday(day) : '미정'],
-  ]);
+  const { day, workers, sales, items } = orderFacts(order, isAs);
+  return factRows([workers, sales, items, day]);
 }
 
 function signBox({ signature }: ViewerOrder): Html {

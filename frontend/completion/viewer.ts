@@ -45,7 +45,7 @@ function addBox(): HTMLElement {
   return box;
 }
 
-/** 방문 기록은 건드리지 않는다. 창을 연 채 다른 집을 열면 그 기록을 그대로 다시 쓴다. */
+/** 브라우저 기록은 건드리지 않는다. 창을 연 채 다른 집을 열면 그 기록을 그대로 다시 쓴다. */
 function removeBox(): void {
   if (!viewer) return;
   viewer.box.remove();

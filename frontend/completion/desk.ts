@@ -1,12 +1,12 @@
 /** PC 화면: 완료 목록 · 자세히 · AS 목록 세 칸. 칸마다 안쪽에서 따로 넘겨 본다. */
 import { doneCountLabel, visitDeskRow, visitDetail } from './as-visit';
-import { buildChips } from './day-rows';
+import { constructionChips } from './cards';
+import { orderDetail } from './desk-detail';
 import { dayWithWeekday } from './lib/dates';
 import { dayGroupsHtml, dayNavHtml } from './lib/day-nav';
 import {
   asOrders, desk, doneRows, filterAs, keepSelection, kindFromStatus, kindInAsBox, PAGE, searchWord, selectedRow, type AsFilter,
 } from './lib/desk-choice';
-import { orderDetail } from './lib/desk-detail';
 import { html, setHtml, type Html } from './lib/html';
 import { doneOrders, findOrder, finishedCount, isVisitId } from './lib/lists';
 import {
@@ -34,13 +34,13 @@ function queueRow(order: Order, kind: PhotoKind, isAs: boolean, sub: string, chi
   </button>`;
 }
 
-function buildSub(order: Order): string {
+function workerAndSales(order: Order): string {
   return joinDots([firstWorker(order) || '기사 미정', salesManagerText(order)]);
 }
 
 function doneQueueRow(row: Row): Html {
   if (row.isVisit) return visitDeskRow(row, desk.selected);
-  return queueRow(row, 'construction', false, buildSub(row), buildChips(row));
+  return queueRow(row, 'construction', false, workerAndSales(row), constructionChips(row));
 }
 
 function asSub(order: Order): string {
@@ -49,7 +49,7 @@ function asSub(order: Order): string {
   if (isAsOpen(order)) {
     return `${order.as_visit_date ? `${dayWithWeekday(order.as_visit_date)} 방문` : '방문 날짜 미정'} · ${worker}`;
   }
-  return isAsDone(order) ? `${dayWithWeekday(doneDay(order))} 끝 · ${worker}` : buildSub(order);
+  return isAsDone(order) ? `${dayWithWeekday(doneDay(order))} 끝 · ${worker}` : workerAndSales(order);
 }
 
 function asChip(order: Order): Html {
