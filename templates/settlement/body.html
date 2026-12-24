@@ -1,0 +1,233 @@
+{# 정산 화면의 본문. 다른 화면에서 탭으로 들어오면 이 파일만 나가므로 스타일과 스크립트도 여기에서 싣는다. #}
+{% set tabs = [
+  ('summary', '요약', '경영진'),
+  ('ops', '실무', '경리·수금'),
+  ('analytics', '분석', ''),
+  ('products', '제품별', ''),
+  ('channel', '네이버 정산', '정산 예정일 기준'),
+  ('commission', '영업 수수료', ''),
+  ('installer-pay', '설치 시공비', ''),
+] %}
+{% macro pane_attrs(name) -%}
+class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
+      data-settlement-pane="{{ name }}" aria-labelledby="foms-settle-tab-{{ name }}" tabindex="0"
+{%- endmacro %}
+<link rel="stylesheet" href="{{ asset_url('dist/settlement.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-operations.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-products.css') }}">
+{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-channel.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-dialogs.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-issues.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-charts.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-settings.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">
+<div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% set erp_sub_nav_active = 'settlement' %}
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-coins"></i>
+      <span>정산 대시보드</span>
+    </h1>
+    <div class="erp-pro-header__actions">
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_completion_page.erp_completion_dashboard') }}">
+        <i class="fas fa-clipboard-check"></i>
+        <span class="d-none d-md-inline">시공 완료</span>
+      </a>
+      {% if not is_sales_freelancer() %}
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('order_pages.index') }}">
+        <i class="fas fa-home"></i>
+        <span class="d-none d-md-inline">홈</span>
+      </a>
+      {% endif %}
+    </div>
+  </header>
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  {% if partner_channel_scope %}
+  <div class="alert alert-info" role="status" data-partner-channel-notice data-foms-no-autodismiss>
+    협력사 주문의 정산 자료를 보고 있습니다. 네이버 채널 원장은 전체 채널 자료로,
+    협력사 필터를 해제하면 볼 수 있습니다.
+  </div>
+  {% endif %}
+
+  <div id="foms-settlement-root" class="foms-settle foms-settlement-root"
+    data-foms-settlement-dashboard="1"
+    data-settlement-active-tab="summary"
+    data-aggregates-url="{{ url_for('settlement_api.api_settlement_aggregates') }}">
+
+    <div class="s-focusbar" data-settlement-focusbar>
+      <b>정산 대시보드</b>
+      <span class="s-fb-hint">집중 모드 — 상단 메뉴를 접었습니다. Esc 또는 오른쪽 버튼으로 돌아갑니다.</span>
+      <button type="button" class="s-fb-exit" data-settlement-focus-exit>메뉴 펼치기 (Esc)</button>
+    </div>
+
+    {# 탭 목록 안에는 탭만 둔다. 화면 읽어 주는 프로그램이 탭 수를 바르게 세게 하려는 것이다. #}
+    <div class="s-tabs">
+      <div class="s-tabs-list" role="tablist" aria-label="정산 대시보드 화면">
+      {% for name, label, hint in tabs if name != 'channel' or can_view_channel_settlement %}
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-{{ name }}" data-settlement-tab="{{ name }}"
+        aria-controls="foms-settle-pane-{{ name }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">
+        <span class="s-tab-name">{{ label }}</span>
+        {% if hint %}<span class="s-tab-hint">{{ hint }}</span>{% endif %}
+      </button>
+      {% endfor %}
+      </div>
+      <button type="button" class="s-tab s-tab--focus" data-settlement-focus aria-pressed="false"
+        title="상단 메뉴를 접고 화면 전체를 씁니다 (Esc 로 복귀)">
+        <span class="s-tab-name">⤢ 집중 모드</span>
+      </button>
+      <span class="s-fs" role="group" aria-label="글자 크기" data-settlement-fs>
+        <button type="button" class="s-fs__btn" data-settlement-fs-step="-1" aria-label="글자 작게" title="글자 작게">−</button>
+        <span class="s-fs__now" data-settlement-fs-now aria-live="polite">100%</span>
+        <button type="button" class="s-fs__btn" data-settlement-fs-step="1" aria-label="글자 크게" title="글자 크게">+</button>
+      </span>
+      <span class="s-tabs-meta">
+        <span class="s-who">관리자 · 회계팀 열람 · 매출 인식: 시공일 기준 · 예상 = 시공일 있는 주문 전부 · 실제 = 시공완료(완료 · AS접수 · AS완료)</span>
+        <span class="s-stamp" data-settlement-stamp></span>
+      </span>
+    </div>
+
+    {# 기간 바는 모든 탭이 함께 쓴다. 탭마다 따로 두면 고른 기간이 서로 어긋난다. #}
+    <nav class="s-filterbar" aria-label="기간 설정">
+      <span class="s-fb-label" id="foms-settle-fb-label">기간</span>
+      <span class="s-seg" role="group" aria-labelledby="foms-settle-fb-label">
+        <button type="button" data-settlement-preset="this_month" aria-pressed="true">이번 달</button>
+        <button type="button" data-settlement-preset="last_month" aria-pressed="false">지난 달</button>
+        <button type="button" data-settlement-preset="last_3_months" aria-pressed="false">최근 3개월</button>
+        <button type="button" data-settlement-preset="this_year" aria-pressed="false">올해</button>
+      </span>
+      <span class="s-daterange">
+        <input type="date" class="s-date" data-settlement-date-from aria-label="조회 시작일">
+        <span aria-hidden="true">~</span>
+        <input type="date" class="s-date" data-settlement-date-to aria-label="조회 종료일">
+      </span>
+      <span class="s-fb-chart">
+        <span class="s-seg" role="group" aria-label="그래프 단위">
+          <button type="button" data-settlement-granularity="day" aria-pressed="true">일별</button>
+          <button type="button" data-settlement-granularity="week" aria-pressed="false">주별</button>
+          <button type="button" data-settlement-granularity="month" aria-pressed="false">월별</button>
+        </span>
+        <button type="button" class="s-toggle" data-settlement-compare aria-pressed="true">이전 기간 비교 <span class="s-knob" aria-hidden="true"></span></button>
+        <button type="button" class="s-toggle" data-settlement-cumulative aria-pressed="false">누적 보기 <span class="s-knob" aria-hidden="true"></span></button>
+      </span>
+      <span class="s-scope" data-settlement-range>조회 기간을 불러오는 중입니다.</span>
+      <span class="s-range-error" data-settlement-range-error role="alert" hidden></span>
+      <span class="s-note s-fb-chart">미수·aging 은 기간과 무관한 전체 집계 · 단계 카드는 현재 시점 스냅샷</span>
+    </nav>
+
+    {# 요약과 분석이 함께 쓰는 안내라 탭 밖에 둔다. 탭 안에 두면 다른 탭을 볼 때 실패한 줄 모른다.
+       Bootstrap 의 alert 는 5초 뒤 저절로 닫혀서 쓰지 않는다. #}
+    <div class="s-state s-state--loading" data-settlement-loading aria-live="polite">
+      <div class="s-state-title">집계를 불러오는 중입니다…</div>
+      <div class="s-state-detail">시공일 기준 전량 집계라 첫 조회에 몇 초가 걸릴 수 있습니다.</div>
+    </div>
+    <div class="s-state s-state--error s-hidden" data-settlement-error role="alert">
+      <div class="s-state-title">집계를 불러오지 못했습니다.</div>
+      <div class="s-state-detail" data-settlement-error-detail>네트워크 또는 서버 오류입니다.</div>
+      <button type="button" class="s-retry" data-settlement-retry>다시 시도</button>
+    </div>
+    <div class="s-state s-state--denied s-hidden" data-settlement-denied role="alert">
+      <div class="s-state-title">정산 대시보드 열람 권한이 없습니다.</div>
+      <div class="s-state-detail">이 화면은 ADMIN · MANAGER · CS/영업 담당만 볼 수 있습니다. 권한이 필요하면 관리자에게 요청하세요.</div>
+    </div>
+
+    <div {{ pane_attrs('summary') }}>
+      {% include 'settlement/summary.html' %}
+    </div>
+
+    {# 감춘 탭은 너비가 0 이라 그래프를 그릴 수 없다. 탭을 열 때 스크립트가 다시 그린다. #}
+    <div {{ pane_attrs('ops') }} hidden>
+      <div class="s-pane-mount" id="foms-settle-ops-mount" data-settlement-mount="ops">
+        {% include 'cs/partials/settlement_operations_body.html' %}
+      </div>
+    </div>
+
+    <div {{ pane_attrs('analytics') }} hidden>
+      <div class="s-pane-mount" id="foms-settle-analytics-mount" data-settlement-mount="analytics">
+        {% include 'settlement/analytics.html' %}
+      </div>
+    </div>
+
+    <div {{ pane_attrs('products') }} hidden>
+      <div class="s-pane-mount" id="foms-settle-products-mount" data-settlement-mount="products">
+        {% include 'cs/partials/settlement_products_body.html' %}
+      </div>
+    </div>
+
+    {% if can_view_channel_settlement %}<div {{ pane_attrs('channel') }} hidden>
+      {% include 'cs/partials/settlement_channel_body.html' %}
+    </div>{% endif %}
+
+    <div {{ pane_attrs('commission') }} hidden>
+      <div class="s-pane-mount" id="foms-settle-commission-mount">
+        {% include 'cs/partials/settlement_commission_body.html' %}
+      </div>
+    </div>
+
+    <div {{ pane_attrs('installer-pay') }} hidden>
+      <div class="s-pane-mount" id="foms-settle-installer-pay-mount">
+        {% include 'cs/partials/settlement_installer_pay_body.html' %}
+      </div>
+    </div>
+
+    <div class="s-tt" id="foms-settle-tooltip" role="tooltip"></div>
+  </div>
+</div>
+<script src="{{ asset_url('dist/settlement.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/operations.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-cards.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-charts.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-quality.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products.js') }}" defer></script>
+{% if can_view_channel_settlement %}<script src="{{ asset_url('js/settlement/channel.js') }}" defer></script>{% endif %}
+<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-edit.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-deduct.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-closing-detail.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-peek.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-rules.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-regions.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-extra.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-phone.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-extra.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-override.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-fix.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-fix2.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-region.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-edited.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-picks.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-as.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-pending.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-cells.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-check.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-inquiry.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-advance.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-manual.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-footbar.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-statement-img.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-adjust.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-charts.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-filters.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-kpis.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-rows.js') }}" defer></script>
+{# remake 는 앞 파일들의 함수를 감싸므로 그 뒤에, url 은 화면을 여는 table 앞에 싣는다. #}
+<script src="{{ asset_url('js/settlement/installer-pay-detail-remake.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-url.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-table.js') }}" defer></script>
