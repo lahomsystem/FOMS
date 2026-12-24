@@ -56,6 +56,7 @@ __all__ = [
     "ready_day",
     "remaining_groups",
     "row_finish",
+    "split_day_items",
     "split_groups",
     "write_date_done",
 ]
@@ -172,6 +173,21 @@ def order_date_groups(order: Any, sd: Any = None) -> list[DateGroup]:
     return split_groups(_sd(order.structured_data if sd is None else sd),
                         regional=getattr(order, "is_regional", False),
                         loading_date=getattr(order, "shipping_scheduled_date", None))
+
+
+def split_day_items(order: Any, sd: Any) -> dict[str, list[Any]]:
+    """도면이 이어졌는지와 상관없이 날짜가 갈리는 주문의 묶음 날 → 제품 줄. 스위치가 꺼졌거나 날이 하나거나 상차일 주문이면 ``{}``.
+
+    :func:`date_groups` 는 도면이 이어진 뒤에야 나누므로, 도면을 제품에 이어 주는 쪽(전달 창 제품 고르기)은 이 함수로 본다.
+    """
+    if not is_production_date_split_enabled():
+        return {}
+    by_day = _group_items(_sd(sd))
+    if len(by_day) < 2:
+        return {}
+    ship = ship_dates(_sd(sd), regional=bool(getattr(order, "is_regional", False)),
+                      loading_date=getattr(order, "shipping_scheduled_date", None), partner_org_id=None, stage_code=None)
+    return by_day if ship and ship[0][1] == SHIP_BUILD else {}
 
 
 def is_date_split(sd: Any) -> bool:
