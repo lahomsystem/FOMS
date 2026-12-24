@@ -106,7 +106,7 @@ def test_back_closes_big_photo_before_photo_sheet(phone) -> None:
 
 
 def _open_ship_sheet(page, base: str) -> None:
-    page.goto(base + "/erp/shipment?date=2026-12-24")
+    page.goto(base + "/erp/shipment")
     page.wait_for_load_state("networkidle")
     page.locator('[data-ship-ph-row]:has-text("잠금손님10")').locator("visible=true").first.tap()
     page.wait_for_timeout(1200)
