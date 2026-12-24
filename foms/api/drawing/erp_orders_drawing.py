@@ -85,6 +85,7 @@ from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_s
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.production import floor_alarm
+from foms.services.production.drawing_item_link import check_item_links, write_item_links
 from foms.services.production.part_steps_sync import (
     TRIGGER_TRANSFER,
     TRIGGER_TRANSFER_CANCEL,
@@ -268,7 +269,7 @@ def perform_drawing_transfer(
     note='', mode='', files=None, is_retransfer=False,
     replace_target_key='', replace_target_keys=None,
     emergency_override=False, override_reason='', prepare_structured=None,
-    ack_worked=None, ack_order_made=False, sheet_factories=None, keep_current=False,
+    ack_worked=None, ack_order_made=False, sheet_factories=None, keep_current=False, item_links=None,
 ):
     """도면 전달 핵심 처리 — ``transfer-drawing`` 및 작업실 ``transfer-pending`` 공용.
 
@@ -290,6 +291,7 @@ def perform_drawing_transfer(
     돌도록). 구조화 쓰기는 REV-00 엔진 콜백 안에서 하고 ``mutation_version`` 이 1 오른다.
 
     :param files: [{key, filename}] (이미 R2에 업로드된 참조). None/[] 이면 파일 미갱신.
+    :param item_links: 전달 창에서 고른 "어느 제품 도면인가요?" ``{도면 key: [제품 참조]}`` — 제품마다 시공일이 다른 주문만 쓴다.
     :param prepare_structured: 검증을 모두 통과한 뒤, 구조화 쓰기 **직전에** 전달이 만든
         ``s_data``(잠근 최신 행의 deepcopy)를 받아 같은 쓰기에 실을 변경을 더하는 콜러블.
         작업실 대기 시트 스냅샷(``wizard.stage_pending_snapshot``)이 쓴다 — 전달 커밋 뒤에 따로
@@ -407,6 +409,10 @@ def perform_drawing_transfer(
     updated_files = plan.updated_files
     replaced_target_numbers = plan.replaced_numbers
     sheet_replaced_numbers = plan.sheet_replaced_numbers
+    # 제품마다 시공일이 다른 주문 — 올린 도면마다 어느 제품 도면인지(12-24). 적기는 신원 이어받기 뒤 같은 사본에.
+    refused, item_links = check_item_links(order, s_data, item_links, new_files=new_files, updated_files=updated_files)
+    if refused is not None:
+        return refused
     # 보내기 전 확인(§2-3) — 시공 단계 409 ORDER_MADE · 작업이 닿은 도면 409 WORKED_DRAWING(ack_worked 면 지나감).
     marks = None
     if hotfix:
@@ -471,6 +477,7 @@ def perform_drawing_transfer(
             by_name=user_name, at_iso=now_utc_naive().isoformat() + '+00:00',
         )
         apply_hotfix_factory(db, order, s_data, current_user, factory_items)
+    write_item_links(s_data, item_links)
     # 생산·시공 단계: 새 key 는 파트 표시가 없어 '안 봄'이다 — 카드로 일한 파트의 공정 칸을 같은 사본에서 맞춘다
     # (설계서 §15.5 ②, 바로 반영 확정이 목록을 다시 쓴 뒤라 쓰기 직전에 본다).
     sync_steps_in_drawing_write(db, order, s_data, trigger=TRIGGER_TRANSFER,
@@ -768,6 +775,7 @@ def api_order_transfer_drawing(order_id):
             ack_worked=data.get('ack_worked'),   # 보내기 전 확인 창에서 물어본 도면 열쇠 목록
             ack_order_made=bool(data.get('ack_order_made')),
             sheet_factories=data.get('sheet_factories'), keep_current=bool(data.get('keep_current')),
+            item_links=data.get('item_links'),
         )
         if payload.get('success') and stale_keys:
             delete_stale_version_files(stale_keys)  # 커밋 뒤에만
