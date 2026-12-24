@@ -30,6 +30,12 @@ const partnerFormat = new Function(`${partnerSource.match(/ {2}function formatPh
     await reopened.save();
     assertEq(server.order.structured_data.parties.customer.phone, "010-0000-0000 남편분", "다른 칸만 고쳐 저장해도 메모가 남는다");
 
+    server.edit((sd) => { sd.parties.customer.phone = "010-0000-0000\n010-0000-0000 아내"; }); // 휴대폰에서 두 줄로 적었다
+    const joined = await openOrder({ server });
+    await joined.edit("erp-phone-note", "PC에서 다른 칸만 고침");
+    await joined.save();
+    assertEq(server.order.structured_data.parties.customer.phone, "010-0000-0000 / 010-0000-0000 아내", "한 줄 칸에서 저장해도 두 번호가 붙지 않는다");
+
     const numbers = JSON.parse(process.argv[2] || "[]");
     console.log(JSON.stringify(numbers.map((number) => [page.sandbox.formatPhoneAuto(number), partnerFormat(number)])));
 })().catch((error) => { console.error(error); process.exit(1); });
