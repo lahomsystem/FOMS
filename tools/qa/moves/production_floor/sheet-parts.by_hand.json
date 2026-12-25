@@ -1,6 +1,6 @@
 {
   "static/js/production/foms-production-sheet-parts.js:closeDialog": {
-    "why": "창 상태를 문서 대신 모듈 변수에 두고, 열려 있지 않으면 그 변수가 비어 있다.",
+    "why": "창 상태를 window 이름 대신 셸의 나눠 쓰는 자리에 두고, 열려 있지 않으면 비어 있다.",
     "test": "tests/frontend/production_floor/sheet-parts.test.ts::닫기 · 바탕 · Esc 로 닫으면 초점이 누른 단추로 돌아간다"
   },
   "static/js/production/foms-production-sheet-parts.js:open": {

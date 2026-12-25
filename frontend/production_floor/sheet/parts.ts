@@ -4,7 +4,7 @@ import { reasonText } from '../../shell/api';
 import { offer } from '../../shell/hub';
 import { listen, whileShown } from '../common/while-shown';
 import type { SheetParts } from '../lib/sheet-links';
-import { forgetConfirm, onConfirmKey, openConfirm, pressConfirm } from './parts-confirm';
+import { forgetConfirm, keepConfirm, onConfirmKey, openConfirm, pressConfirm } from './parts-confirm';
 import { renderLog, toggleLog } from './parts-log';
 import { readSteps, showStepMessage, type StepData, updateSteps } from './parts-steps';
 import { showWhy, whyNotComplete } from './parts-why';
@@ -69,6 +69,7 @@ function onClick({ target }: MouseEvent): void {
 }
 
 export function startSheetParts(): void {
+  keepConfirm();
   whileShown([listen(document, 'click', onClick), listen(document, 'keydown', onConfirmKey), forgetConfirm]);
   offer<SheetParts>('FomsSheetParts', {
     beforeToggle, refused, render, why: whyNotComplete, showWhy, renderLog, confirm: openConfirm,

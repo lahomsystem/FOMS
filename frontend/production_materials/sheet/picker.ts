@@ -31,7 +31,8 @@ export function closePicker(ctx: OpenSheet): void {
 export class Picker {
   private pid: number | null = null;
   private unit = '장';
-  private busy = false;
+  /** 본사 목록에 넣는 중인 창. 화면을 갈아 끼우면 창이 새로 생겨, 앞 화면의 답을 기다리지 않고 바로 넣을 수 있다. */
+  private busyRoot: HTMLElement | null = null;
 
   open(ctx: OpenSheet): void {
     this.pid = null;
@@ -99,9 +100,9 @@ export class Picker {
   /** 본사 목록에 넣지 못하면 줄도 넣지 않는다. */
   private async addListed(ctx: OpenSheet, name: string): Promise<boolean> {
     const s = stateOf(ctx);
-    this.busy = true;
+    this.busyRoot = ctx.root;
     const added = await addToList(name, this.unit);
-    this.busy = false;
+    if (this.busyRoot === ctx.root) this.busyRoot = null;
     if (typeof added === 'string') {
       ctx.toast(added);
       return false;
@@ -135,7 +136,7 @@ export class Picker {
   }
 
   async confirm(ctx: OpenSheet): Promise<void> {
-    if (this.busy) return;
+    if (this.busyRoot === ctx.root) return;
     const name = freeInput(ctx).value.trim().slice(0, 40);
     const done = name && toListBox(ctx).checked ? await this.addListed(ctx, name) : this.addRow(ctx, name);
     if (!done) return;
