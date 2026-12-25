@@ -52,7 +52,10 @@ OLD_FILES = re.compile(
     r"\.(?:css|js)[^>]*>(?:</script>)?"
     r"|/static/js/foms/tablet-bulk-select\.js\S*"  # 한꺼번에 싣는 파일 목록에 적힌 주소
 )
-NEW_FILES = re.compile(r"<(?:link|script)[^>]*/static/dist/(?:board|board-phone)\.(?:css|js)[^>]*>(?:</script>)?")
+NEW_FILES = re.compile(
+    r"<(?:link|script)[^>]*/static/dist/(?:board|board-phone)\.(?:css|js)[^>]*>(?:</script>)?"
+    r'|\?v=[0-9a-f]+(?=" alt="[^"]*" class="erp-lahom-logo)'  # 새 화면은 로고 주소에도 판 번호를 붙인다
+)
 #: 옛 화면이 태그에 바로 적던 모양을 새 화면은 class 로 적는다. 어느 class 가 어느 모양인지까지 견준다.
 MOVED_STYLES = {
     "board-head": "font-size: 1.1rem; font-weight: 700; color: #495057; background-color: #e9ecef;",
