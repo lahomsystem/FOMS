@@ -1,0 +1,2070 @@
+# base ba68c97ca2f8358292461e39ff872d82cdbc808e
+diff --git a/frontend/order_edit/panels/as-drift.ts b/frontend/order_edit/panels/as-drift.ts
+index 6974705f2..7573ff9bd 100644
+--- a/frontend/order_edit/panels/as-drift.ts
++++ b/frontend/order_edit/panels/as-drift.ts
+@@ -1,15 +1,27 @@
+ /** AS 날짜가 일정과 어긋나면 알려 준다. */
+ 
++declare global {
++  interface Window {
++    __FOMS_AS_DRIFT_BANNER_BOUND?: boolean;
++  }
++}
++
++/** 서버가 준 답. 본문을 못 읽어도 실패 답으로 만든다. */
++interface Reply {
++  ok: boolean;
++  status: number;
++  data: { success?: boolean; message?: string; error?: string };
++}
++
+ const HOOKS = '.js-as-banner-drift-relink, .js-as-banner-drift-ack, .js-as-banner-drift-unlink';
+ 
+ /**
+- * 응답 본문을 텍스트로 받아 방어적으로 JSON 파싱한다(선례: as-dashboard.js parseJsonResponse).
+- * 세션 만료 리다이렉트는 HTML 을 200 으로 돌려준다 — res.json() 을 바로 쓰면 SyntaxError 로
+- * 버튼이 아무 반응 없이 죽는다(무음 실패). 파싱 실패는 상태코드를 담은 실패 객체로 접는다.
++ * 답 본문을 글로 받아 조심해서 읽는다. 로그인이 끝나면 서버가 로그인 화면을 200 으로 돌려주는데,
++ * 곧바로 res.json() 을 쓰면 단추가 아무 말 없이 멈춘다. 못 읽으면 상태 번호를 담은 실패 답으로 만든다.
+  */
+-function parseJsonResponse(r) {
+-  return r.text().then(function (text) {
+-    let data = null;
++function parseJsonResponse(r: Response): Promise<Reply> {
++  return r.text().then((text) => {
++    let data: Reply['data'] | null = null;
+     try {
+       data = text ? JSON.parse(text) : null;
+     } catch (e) {
+@@ -22,7 +34,7 @@ function parseJsonResponse(r) {
+   });
+ }
+ 
+-function postJson(url, body) {
++function postJson(url: string, body: unknown): Promise<Reply> {
+   return fetch(url, {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+@@ -32,12 +44,12 @@ function postJson(url, body) {
+ }
+ 
+ /** 실패 사유를 사람이 읽을 문장으로. 없으면 fallback. */
+-function errorText(res, fallback) {
+-  const d = (res && res.data) || {};
++function errorText(res: Reply, fallback: string): string {
++  const d: Reply['data'] = (res && res.data) || {};
+   return String(d.message || d.error || fallback);
+ }
+ 
+-function showMessage(banner, text) {
++function showMessage(banner: Element | null, text: string): void {
+   const slot = banner ? banner.querySelector('[data-as-drift-banner-msg]') : null;
+   if (slot) {
+     slot.textContent = text;
+@@ -46,13 +58,13 @@ function showMessage(banner, text) {
+   window.alert(text);
+ }
+ 
+-/** 재적용 1단계 — 방문일 쓰기는 기존 SSOT(update_order_field)만 탄다. */
+-function writeAsVisitDate(orderId, refCurrentDate) {
++/** 다시 맞출 때 먼저 하는 일. 방문일은 늘 쓰는 길(update_order_field)로만 적는다. */
++function writeAsVisitDate(orderId: string, refCurrentDate: string): Promise<Reply> {
+   return postJson('/api/update_order_field', {
+     order_id: Number(orderId),
+     field_name: 'as_visit_date',
+     value: refCurrentDate,
+-  }).then(function (res) {
++  }).then((res) => {
+     if (!res.ok || res.data.success !== true) {
+       throw new Error(errorText(res, 'AS 방문일 저장에 실패했습니다.'));
+     }
+@@ -60,11 +72,11 @@ function writeAsVisitDate(orderId, refCurrentDate) {
+   });
+ }
+ 
+-function postScheduleLink(orderId, action) {
++function postScheduleLink(orderId: string, action: string): Promise<Reply> {
+   return postJson(
+     '/api/orders/' + encodeURIComponent(orderId) + '/as/schedule-link',
+     { action: action }
+-  ).then(function (res) {
++  ).then((res) => {
+     if (!res.ok || res.data.success !== true) {
+       throw new Error(errorText(res, '기준 일정 처리에 실패했습니다.'));
+     }
+@@ -72,52 +84,58 @@ function postScheduleLink(orderId, action) {
+   });
+ }
+ 
+-export function startAsDrift(): void {
+-  if (window.__FOMS_AS_DRIFT_BANNER_BOUND) return;
+-  window.__FOMS_AS_DRIFT_BANNER_BOUND = true;
++/** 되돌릴 수 없거나 따로 바뀐 값을 덮는 일은 먼저 묻는다. */
++function confirmed(banner: HTMLElement, isRelink: boolean, isUnlink: boolean): boolean {
++  if (isUnlink && !window.confirm('기준 일정 연결을 해제할까요? AS 방문일은 그대로 둡니다.')) return false;
++  // both_moved 는 방문일도 따로 바뀐 상태다. 다시 맞추면 그 값을 덮어쓴다.
++  if (isRelink && banner.dataset.driftState === 'both_moved'
++    && !window.confirm('AS 방문일이 따로 변경돼 있습니다. 기준 주문의 새 일정('
++      + (banner.dataset.refCurrentDate || '') + ')으로 덮어쓸까요?')) return false;
++  return true;
++}
+ 
+-  document.addEventListener('click', function (e) {
+-    var btn = e.target.closest ? e.target.closest(HOOKS) : null;
+-    if (!btn) return;
+-    e.preventDefault();
+-    e.stopPropagation();
+-    var banner = btn.closest('.foms-as-drift-banner');
+-    if (!banner) return;
+-    var orderId = banner.dataset.asOrderId;
+-    if (!orderId) return;
+-    var refCurrentDate = banner.dataset.refCurrentDate || '';
+-    var isRelink = btn.classList.contains('js-as-banner-drift-relink');
+-    var isUnlink = btn.classList.contains('js-as-banner-drift-unlink');
++function rewriteVisitDate(orderId: string, refCurrentDate: string): Promise<unknown> {
++  return refCurrentDate
++    ? writeAsVisitDate(orderId, refCurrentDate)
++    : Promise.reject(new Error('기준 주문의 새 일정을 알 수 없습니다.'));
++}
+ 
+-    if (isUnlink && !window.confirm('기준 일정 연결을 해제할까요? AS 방문일은 그대로 둡니다.')) return;
+-    // both_moved = 방문일도 따로 바뀐 상태 — 재적용은 그 값을 덮어쓴다(스펙 §4).
+-    if (isRelink && banner.dataset.driftState === 'both_moved'
+-      && !window.confirm('AS 방문일이 따로 변경돼 있습니다. 기준 주문의 새 일정('
+-        + refCurrentDate + ')으로 덮어쓸까요?')) return;
++function send(btn: HTMLButtonElement, banner: HTMLElement, orderId: string, action: string): void {
++  showMessage(banner, '');
++  btn.disabled = true;
++  const first = action === 'relink'
++    ? rewriteVisitDate(orderId, banner.dataset.refCurrentDate || '')
++    : Promise.resolve();
++  first
++    .then(() => postScheduleLink(orderId, action))
++    .then(() => {
++      // 띠의 글과 AS 탭 표시는 서버가 만든다. 여기서 다시 짜지 않고 화면을 다시 그린다.
++      window.location.reload();
++    })
++    .catch((err: unknown) => {
++      btn.disabled = false;
++      const message = err instanceof Error ? err.message : '';
++      showMessage(banner, String(message || err || '기준 일정 처리 중 오류가 발생했습니다.'));
++    });
++}
+ 
+-    var action = isRelink ? 'relink' : (isUnlink ? 'unlink' : 'ack');
+-    showMessage(banner, '');
+-    btn.disabled = true;
++function onClick(e: MouseEvent): void {
++  const btn = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(HOOKS) : null;
++  if (!btn) return;
++  e.preventDefault();
++  e.stopPropagation();
++  const banner = btn.closest<HTMLElement>('.foms-as-drift-banner');
++  if (!banner) return;
++  const orderId = banner.dataset.asOrderId;
++  if (!orderId) return;
++  const isRelink = btn.classList.contains('js-as-banner-drift-relink');
++  const isUnlink = btn.classList.contains('js-as-banner-drift-unlink');
++  if (!confirmed(banner, isRelink, isUnlink)) return;
++  send(btn, banner, orderId, isRelink ? 'relink' : (isUnlink ? 'unlink' : 'ack'));
++}
+ 
+-    var chain;
+-    if (isRelink) {
+-      chain = refCurrentDate
+-        ? writeAsVisitDate(orderId, refCurrentDate)
+-        : Promise.reject(new Error('기준 주문의 새 일정을 알 수 없습니다.'));
+-    } else {
+-      chain = Promise.resolve();
+-    }
+-    chain
+-      .then(function () {
+-        return postScheduleLink(orderId, action);
+-      })
+-      .then(function () {
+-        // 배너 문구·AS 탭 표시의 SSOT 는 서버다 — 클라에서 다시 조립하지 않고 다시 그린다.
+-        window.location.reload();
+-      })
+-      .catch(function (err) {
+-        btn.disabled = false;
+-        showMessage(banner, String((err && err.message) || err || '기준 일정 처리 중 오류가 발생했습니다.'));
+-      });
+-  });
++export function startAsDrift(): void {
++  if (window.__FOMS_AS_DRIFT_BANNER_BOUND) return; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++  window.__FOMS_AS_DRIFT_BANNER_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++  document.addEventListener('click', onClick);
+ }
+diff --git a/frontend/order_edit/panels/construction-done.ts b/frontend/order_edit/panels/construction-done.ts
+index 3df3f2a20..fa1902ac7 100644
+--- a/frontend/order_edit/panels/construction-done.ts
++++ b/frontend/order_edit/panels/construction-done.ts
+@@ -1,29 +1,60 @@
+ /** 품목마다 시공이 끝난 표시를 붙인다. */
++import { askReason as openReasonSheet } from '../../shell/bridges/reason-sheet';
+ import { offer } from '../../shell/hub';
+ 
++declare global {
++  interface Window {
++    __FOMS_ITEM_DONE_BOUND?: boolean;
++    __fomsItemDoneObserver?: MutationObserver | null;
++  }
++}
++
++/** 시공이 끝난 제품 하나. */
++interface DoneRecord {
++  uid?: string | number;
++  name?: string;
++  label?: string;
++}
++
++/** 서버가 #erp-items 에 적어 보낸 값. */
++interface DoneConfig {
++  records: DoneRecord[];
++  can_undo?: boolean;
++  order_id?: number | string;
++}
++
++/** 되돌리기 서버의 답. */
++interface UndoReply {
++  success?: boolean;
++  error?: string;
++  message?: string;
++}
++
++type OnReason = (reason: string) => void;
++
+ const HOST_SEL = '#erp-items[data-item-construction-done]';
+ const LINE_CLASS = 'erp-item-done-line';
+ const UNDO_SEL = '[data-erp-item-done-undo]';
+ const REASON_MAX = 200;
+ 
+-function safeJsonParse(val, fb) {
++function safeJsonParse(val: string | null, fb: unknown): unknown {
+   try {
+     const s = String(val || '').trim();
+     if (!s) return fb;
+-    const o = JSON.parse(s);
++    const o: unknown = JSON.parse(s);
+     return (o && typeof o === 'object') ? o : fb;
+   } catch (_) {
+     return fb;
+   }
+ }
+ 
+-function readConfig(host) {
+-  const cfg = safeJsonParse(host.getAttribute('data-item-construction-done'), null);
++function readConfig(host: Element): DoneConfig | null {
++  const cfg = safeJsonParse(host.getAttribute('data-item-construction-done'), null) as DoneConfig | null;
+   if (!cfg || !Array.isArray(cfg.records) || !cfg.records.length) return null;
+   return cfg;
+ }
+ 
+-function lineFor(record, canUndo) {
++function lineFor(record: DoneRecord, canUndo: boolean): HTMLDivElement {
+   const line = document.createElement('div');
+   line.className = LINE_CLASS;
+   const text = document.createElement('span');
+@@ -42,7 +73,7 @@ function lineFor(record, canUndo) {
+   return line;
+ }
+ 
+-function decorate(host) {
++function decorate(host: Element): void {
+   const cfg = readConfig(host);
+   if (!cfg) return;
+   cfg.records.forEach(function (record) {
+@@ -59,37 +90,26 @@ function decorate(host) {
+   });
+ }
+ 
+-/**
+- * 사유를 묻는다. 200자(REASON_MAX)를 넘기면 알린 뒤 적은 글을 채워 다시 묻는다(공용 사유 창은 손대지 않는다).
+- * @param {string} name 제품 이름
+- * @param {function(string): void} onReason
+- * @param {string} [prefill] 다시 열 때 채울 글
+- */
+-function askReason(name, onReason, prefill) {
+-  const tooLong = function (reason) {
+-    if (reason.length <= REASON_MAX) return false;
+-    window.alert('사유는 ' + REASON_MAX + '자까지 적을 수 있어요. 지금 ' + reason.length + '자예요.');
+-    askReason(name, onReason, reason);
+-    return true;
+-  };
+-  const sheet = window.FomsReasonSheet;
+-  const sheetEl = document.querySelector('[data-foms-reason-sheet]');
+-  if (sheet && typeof sheet.open === 'function' && sheetEl) {
+-    sheet.open({
+-      title: '시공 끝 되돌리기',
+-      actionLabel: '되돌리기',
+-      reasons: null,
+-      detailLabel: (name ? name + ' — ' : '') + '되돌리는 사유 (' + REASON_MAX + '자까지)',
+-      requireDetail: true,
+-      onSubmit: function (_code, detail) {
+-        const reason = String(detail || '').trim();
+-        if (!tooLong(reason)) onReason(reason);
+-      }
+-    });
+-    const box = sheetEl.querySelector('[data-foms-reason-detail]');
+-    if (box && prefill) box.value = prefill;
+-    return;
++/** 공용 사유 창으로 묻는다. 창이 없으면 거짓을 준다. */
++function askBySheet(name: string, onText: OnReason, prefill: string | undefined): boolean {
++  const opened = openReasonSheet({
++    title: '시공 끝 되돌리기',
++    actionLabel: '되돌리기',
++    reasons: null,
++    detailLabel: (name ? name + ' — ' : '') + '되돌리는 사유 (' + REASON_MAX + '자까지)',
++    requireDetail: true,
++    onSubmit: (_code, detail) => onText(String(detail || '').trim()),
++  });
++  if (!opened) return false;
++  const box = document.querySelector('[data-foms-reason-sheet] [data-foms-reason-detail]');
++  if (box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement) {
++    if (prefill) box.value = prefill;
+   }
++  return true;
++}
++
++/** 사유 창이 없는 화면에서는 브라우저 입력 창으로 묻는다. */
++function askByPrompt(name: string, onText: OnReason, prefill: string | undefined): void {
+   const typed = window.prompt((name ? name + ' ' : '') + '시공 끝 표시를 지웁니다. 사유를 적어 주세요(' + REASON_MAX + '자까지).',
+     prefill || '');
+   if (typed === null) return;
+@@ -98,10 +118,42 @@ function askReason(name, onReason, prefill) {
+     window.alert('사유를 적어 주세요.');
+     return;
+   }
+-  if (!tooLong(reason)) onReason(reason);
++  onText(reason);
+ }
+ 
+-async function sendUndo(btn, orderId, uid, reason) {
++/** 사유를 묻는다. 200자를 넘기면 알린 뒤 적은 글을 채워 다시 묻는다. */
++function askReason(name: string, onReason: OnReason, prefill?: string): void {
++  const accept = (reason: string): void => {
++    if (reason.length <= REASON_MAX) {
++      onReason(reason);
++      return;
++    }
++    window.alert('사유는 ' + REASON_MAX + '자까지 적을 수 있어요. 지금 ' + reason.length + '자예요.');
++    askReason(name, onReason, reason);
++  };
++  if (!askBySheet(name, accept, prefill)) askByPrompt(name, accept, prefill);
++}
++
++async function postUndo(orderId: number | string, uid: string, reason: string): Promise<void> {
++  const res = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/items/' + encodeURIComponent(uid)
++    + '/construction-done/undo', {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
++    credentials: 'same-origin',
++    body: JSON.stringify({ reason: reason })
++  });
++  let data: UndoReply | null = null;
++  try {
++    data = (await res.json()) as UndoReply | null;
++  } catch (_) {
++    data = null;
++  }
++  if (!data || !data.success) {
++    throw new Error((data && (data.error || data.message)) || '시공 끝 표시를 되돌리지 못했습니다.');
++  }
++}
++
++async function sendUndo(btn: HTMLButtonElement, orderId: number | string, uid: string, reason: string): Promise<void> {
+   if (btn.getAttribute('data-busy') === '1') return;
+   if (reason.length > REASON_MAX) {
+     window.alert('사유는 ' + REASON_MAX + '자까지 적을 수 있어요.');
+@@ -110,70 +162,57 @@ async function sendUndo(btn, orderId, uid, reason) {
+   btn.setAttribute('data-busy', '1');
+   btn.disabled = true;
+   try {
+-    const res = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/items/' + encodeURIComponent(uid)
+-      + '/construction-done/undo', {
+-      method: 'POST',
+-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+-      credentials: 'same-origin',
+-      body: JSON.stringify({ reason: reason })
+-    });
+-    let data = null;
+-    try {
+-      data = await res.json();
+-    } catch (_) {
+-      data = null;
+-    }
+-    if (!data || !data.success) {
+-      throw new Error((data && (data.error || data.message)) || '시공 끝 표시를 되돌리지 못했습니다.');
+-    }
++    await postUndo(orderId, uid, reason);
+     window.location.reload();
+   } catch (err) {
+-    window.alert(String((err && err.message) || err || '시공 끝 표시를 되돌리지 못했습니다.'));
++    const message = err instanceof Error ? err.message : '';
++    window.alert(String(message || err || '시공 끝 표시를 되돌리지 못했습니다.'));
+     btn.removeAttribute('data-busy');
+     btn.disabled = false;
+   }
+ }
+ 
+-function onClick(event) {
++function onClick(event: MouseEvent): void {
+   const target = event.target;
+-  const btn = target && target.closest ? target.closest(UNDO_SEL) : null;
++  const btn = target instanceof Element ? target.closest<HTMLButtonElement>(UNDO_SEL) : null;
+   if (!btn) return;
+   event.preventDefault();
+   const host = btn.closest(HOST_SEL);
+   const cfg = host ? readConfig(host) : null;
+   const uid = btn.getAttribute('data-uid') || '';
+   if (!cfg || !cfg.can_undo || !cfg.order_id || !uid) return;
+-  askReason(btn.getAttribute('data-name') || '', function (reason) {
+-    sendUndo(btn, cfg.order_id, uid, reason);
++  const orderId = cfg.order_id;
++  askReason(btn.getAttribute('data-name') || '', (reason) => {
++    void sendUndo(btn, orderId, uid, reason);
+   });
+ }
+ 
+ /**
+- * 지금 문서의 #erp-items 를 찾아 글을 달고 지켜본다. 옛 지켜보기는 끊는다(조각 교체마다 다시 부른다).
+- * 지켜보기는 window 에 하나만 둔다 — 파일이 두 번 실려도 앞 실행의 지켜보기까지 끊긴다.
++ * 지금 화면의 #erp-items 를 찾아 글을 달고 지켜본다. 화면을 갈아 끼울 때마다 다시 부른다.
++ * 앞 지켜보기를 끊을 수 있게 window 에 하나만 둔다. 옛 스크립트가 걸어 둔 것도 함께 끊긴다.
+  */
+-function start() {
+-  if (window.__fomsItemDoneObserver) {
+-    window.__fomsItemDoneObserver.disconnect();
+-    window.__fomsItemDoneObserver = null;
++function start(): void {
++  if (window.__fomsItemDoneObserver) { // noqa: FOMS1 — 옛 스크립트와 함께 쓰는 지켜보기 자리
++    window.__fomsItemDoneObserver.disconnect(); // noqa: FOMS1 — 옛 스크립트와 함께 쓰는 지켜보기 자리
++    window.__fomsItemDoneObserver = null; // noqa: FOMS1 — 옛 스크립트와 함께 쓰는 지켜보기 자리
+   }
+   const host = document.querySelector(HOST_SEL);
+   if (!host) return;
+   decorate(host);
+   if (typeof MutationObserver === 'function') {
+-    const observer = new MutationObserver(function () { decorate(host); });
++    const observer = new MutationObserver(() => decorate(host));
+     observer.observe(host, { childList: true, subtree: true });
+-    window.__fomsItemDoneObserver = observer;
++    window.__fomsItemDoneObserver = observer; // noqa: FOMS1 — 옛 스크립트와 함께 쓰는 지켜보기 자리
+   }
+ }
+ 
+ export function startConstructionDone(): void {
+-  offer('FomsItemConstructionDone', { start: start }, { forOldScripts: true });
++  offer('FomsItemConstructionDone', { start }, { forOldScripts: true });
+ 
+-  if (!window.__FOMS_ITEM_DONE_BOUND) {
+-    window.__FOMS_ITEM_DONE_BOUND = true;
++  if (!window.__FOMS_ITEM_DONE_BOUND) { // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++    window.__FOMS_ITEM_DONE_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
+     document.addEventListener('click', onClick);
+-    document.addEventListener('foms:main-content-swapped', function () { window.FomsItemConstructionDone.start(); });
++    document.addEventListener('foms:main-content-swapped', () => start());
+   }
+ 
+   if (document.readyState === 'loading') {
+diff --git a/frontend/order_edit/panels/construction-only.ts b/frontend/order_edit/panels/construction-only.ts
+index 568650483..febaf2ef0 100644
+--- a/frontend/order_edit/panels/construction-only.ts
++++ b/frontend/order_edit/panels/construction-only.ts
+@@ -1,185 +1,278 @@
+-/** 화면을 열 때 이벤트를 걸고 처음 한 번 할 일을 한다. */
++/** 출고팀 화면이다. 시공일과 시공 시간만 바꿀 수 있게 하고 나머지 칸은 잠근다. */
++import { erpReadScheduleTimeValue } from '../shared/times';
+ 
+-export function startConstructionOnly(): void {
+-  var config = document.getElementById('erp-order-config');
+-  if (!config || config.getAttribute('data-erp-construction-only') !== 'true') return;
+-  if (window.__fomsErpConstructionOnly) return;
+-  window.__fomsErpConstructionOnly = true;
++declare global {
++  interface Window {
++    __fomsErpConstructionOnly?: boolean;
++  }
++}
+ 
+-  var orderId = config.getAttribute('data-order-id');
+-  var OPEN_IDS = ['erp-construction-date', 'erp-construction-date-open', 'erp-construction-time-select', 'erp-construction-time', 'erp-construction-only-save', 'erp-construction-only-from'];
+-  var TIMES = ['', '오전', '오후', '종일'];
++/** 화면이 시공일 칸에 붙여 둔 달력. */
++type PickerPage = Window & {
++  _erpConstructionDatePicker?: { setDate?: (dates: string[]) => void } | null;
++};
+ 
+-  function safeJsonParse(val, fb) {
+-    try { var v = JSON.parse(val); return v == null ? fb : v; } catch (e) { return fb; }
+-  }
+-  function splitDates(text) {
+-    return String(text || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+-  }
+-  // 이 주문의 시공일(YYYY-MM-DD) — 둘 이상일 때만 옮길 날을 고른다.
+-  var knownDates = safeJsonParse(config.getAttribute('data-erp-construction-dates'), []);
+-  if (!Array.isArray(knownDates)) knownDates = [];
++/** 서버에 보내는 값. */
++interface Payload {
++  date: string;
++  time: string;
++  from_date?: string;
++}
+ 
+-  function todayIso() {
+-    var d = new Date();
+-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+-  }
+-  function shortLabel(iso) {
+-    var p = iso.split('-');
+-    return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : iso;
+-  }
+-  // 고르기 칸을 날 목록으로 다시 채운다 — 기본값은 오늘 이후 가장 가까운 날(모두 지났으면 마지막 날).
+-  function fillFromSelect(sel) {
+-    var today = todayIso();
+-    var upcoming = knownDates.filter(function (d) { return d >= today; });
+-    var pick = upcoming.length ? upcoming[0] : knownDates[knownDates.length - 1];
+-    sel.innerHTML = '';
+-    knownDates.forEach(function (d) {
+-      var o = document.createElement('option');
+-      o.value = d;
+-      o.textContent = shortLabel(d) + ' (' + d + ')';
+-      if (d === pick) o.selected = true;
+-      sel.appendChild(o);
+-    });
+-  }
+-  // 저장 뒤 서버가 준 날 목록으로 고르기 · 달력을 다시 맞춘다.
+-  function syncDates(all, split) {
+-    knownDates = split ? all.slice() : [];
+-    var picker = window._erpConstructionDatePicker;
+-    if (picker && typeof picker.setDate === 'function') picker.setDate(all);
+-    else {
+-      var dateEl = document.getElementById('erp-construction-date');
+-      if (dateEl) dateEl.value = all.join(', ');
+-    }
+-    var sel = fromBox();
+-    if (sel) fillFromSelect(sel);
+-  }
+-  function fromBox() {
+-    var wrap = document.getElementById('erp-construction-only-from-wrap');
+-    if (wrap) wrap.classList.toggle('d-none', knownDates.length < 2);
+-    return knownDates.length >= 2 ? document.getElementById('erp-construction-only-from') : null;
++/** 저장 서버의 답. */
++interface SaveReply {
++  success?: boolean;
++  error?: string;
++  message?: string;
++  data?: Saved;
++}
++
++interface Saved {
++  date?: string;
++  time?: string;
++  split?: boolean;
++  all_construction_dates?: unknown;
++  change_reason_required?: boolean;
++  change_set?: unknown;
++}
++
++const OPEN_IDS = ['erp-construction-date', 'erp-construction-date-open', 'erp-construction-time-select', 'erp-construction-time', 'erp-construction-only-save', 'erp-construction-only-from'];
++const TIMES = ['', '오전', '오후', '종일'];
++
++let config: HTMLElement | null = null;
++let orderId: string | null = null;
++/** 이 주문의 시공일(YYYY-MM-DD). 둘 이상일 때만 옮길 날을 고른다. */
++let knownDates: string[] = [];
++
++function safeJsonParse(val: string | null, fb: unknown): unknown {
++  try {
++    const v: unknown = JSON.parse(val ?? 'null');
++    return v == null ? fb : v;
++  } catch (e) {
++    return fb;
+   }
++}
++
++function splitDates(text: unknown): string[] {
++  return String(text || '').split(',').map((s) => s.trim()).filter(Boolean);
++}
++
++function todayIso(): string {
++  const d = new Date();
++  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
++}
++
++function shortLabel(iso: string): string {
++  const p = iso.split('-');
++  return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : iso;
++}
++
++/** 고르기 칸을 날 목록으로 다시 채운다. 처음 고른 날은 오늘 이후 가장 가까운 날이고, 모두 지났으면 마지막 날이다. */
++function fillFromSelect(sel: Element): void {
++  const today = todayIso();
++  const upcoming = knownDates.filter((d) => d >= today);
++  const pick = upcoming.length ? upcoming[0] : knownDates[knownDates.length - 1];
++  sel.innerHTML = '';
++  knownDates.forEach((d) => {
++    const o = document.createElement('option');
++    o.value = d;
++    o.textContent = shortLabel(d) + ' (' + d + ')';
++    if (d === pick) o.selected = true;
++    sel.appendChild(o);
++  });
++}
++
++function fromBox(): HTMLSelectElement | null {
++  const wrap = document.getElementById('erp-construction-only-from-wrap');
++  if (wrap) wrap.classList.toggle('d-none', knownDates.length < 2);
++  return knownDates.length >= 2 ? document.getElementById('erp-construction-only-from') as HTMLSelectElement | null : null;
++}
+ 
+-  // 달력 글에서 아는 날 가운데 빠진 날 · 새로 더한 날.
+-  function dateDiff(dates) {
+-    return {
+-      added: dates.filter(function (d) { return knownDates.indexOf(d) < 0; }),
+-      removed: knownDates.filter(function (d) { return dates.indexOf(d) < 0; })
+-    };
++/** 저장한 뒤 서버가 준 날 목록으로 고르기 칸과 달력을 다시 맞춘다. */
++function syncDates(all: string[], split: boolean): void {
++  knownDates = split ? all.slice() : [];
++  const picker = (window as PickerPage)._erpConstructionDatePicker;
++  if (picker && typeof picker.setDate === 'function') picker.setDate(all);
++  else {
++    const dateEl = document.getElementById('erp-construction-date') as HTMLInputElement | null;
++    if (dateEl) dateEl.value = all.join(', ');
+   }
+-  // 달력에서 아는 날 하나를 빼면 그 날이 옮길 날이다 — 고르기 칸을 그 날로 맞춘다.
+-  function syncFromPick() {
+-    var sel = fromBox();
+-    var dateEl = document.getElementById('erp-construction-date');
+-    if (!sel || !dateEl) return;
+-    var diff = dateDiff(splitDates(dateEl.value));
+-    if (diff.removed.length === 1) sel.value = diff.removed[0];
++  const sel = fromBox();
++  if (sel) fillFromSelect(sel);
++}
++
++/** 달력 글에서 아는 날 가운데 빠진 날과 새로 더한 날. */
++function dateDiff(dates: string[]): { added: string[]; removed: string[] } {
++  return {
++    added: dates.filter((d) => knownDates.indexOf(d) < 0),
++    removed: knownDates.filter((d) => dates.indexOf(d) < 0)
++  };
++}
++
++/** 달력에서 아는 날 하나를 빼면 그 날이 옮길 날이다. 고르기 칸을 그 날로 맞춘다. */
++function syncFromPick(): void {
++  const sel = fromBox();
++  const dateEl = document.getElementById('erp-construction-date') as HTMLInputElement | null;
++  if (!sel || !dateEl) return;
++  const diff = dateDiff(splitDates(dateEl.value));
++  if (diff.removed.length === 1) sel.value = diff.removed[0] ?? '';
++}
++
++function root(): Element {
++  return config?.closest('.card') || document.getElementById('main-content') || document.body;
++}
++
++function isOpen(el: Element): boolean {
++  if (OPEN_IDS.indexOf(el.id) >= 0) return true;
++  // 탭과 접기 단추는 보려고 누르는 것이라 그대로 둔다.
++  return !!el.closest('[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="collapse"], .nav-link, .flatpickr-calendar');
++}
++
++function lock(scope?: ParentNode | null): void {
++  (scope || root()).querySelectorAll<HTMLInputElement>('input, select, textarea, button').forEach((el) => {
++    if (isOpen(el) || el.hasAttribute('data-erp-co-locked')) return;
++    el.setAttribute('data-erp-co-locked', '');
++    el.disabled = true;
++  });
++  (scope || root()).querySelectorAll('[contenteditable="true"]').forEach((el) => el.setAttribute('contenteditable', 'false'));
++  const saveBtn = document.getElementById('erp-save-btn');
++  if (saveBtn) saveBtn.classList.add('d-none');
++}
++
++function note(text: string, isError: boolean): void {
++  const el = document.getElementById('erp-construction-only-msg');
++  if (!el) return;
++  el.textContent = text;
++  el.className = 'small mt-1 ' + (isError ? 'text-danger' : 'text-muted');
++}
++
++function readTime(): string {
++  return erpReadScheduleTimeValue('erp-construction-time-select', 'erp-construction-time');
++}
++
++/**
++ * 나눠 시공하는 주문에서는 달력에 새로 더한 날 하나가 옮길 새 날이다. 새로 더한 날이 없으면 날은 두고 시간만 바꾼다.
++ * 아는 날 하나가 빠지고 새 날 하나가 더해졌으면 빠진 날이 옮길 날이다(고르기 칸보다 달력이 먼저다).
++ */
++function pickDates(dates: string[], fromSel: HTMLSelectElement): { dates: string[]; sendFrom: boolean } {
++  const diff = dateDiff(dates);
++  if (diff.added.length === 1) {
++    if (diff.removed.length === 1) fromSel.value = diff.removed[0] ?? '';
++    return { dates: diff.added, sendFrom: true };
+   }
++  if (diff.added.length === 0 && dates.length) return { dates: dates.slice(0, 1), sendFrom: false };
++  return { dates, sendFrom: false };
++}
+ 
+-  function root() { return config.closest('.card') || document.getElementById('main-content') || document.body; }
+-  function isOpen(el) {
+-    if (OPEN_IDS.indexOf(el.id) >= 0) return true;
+-    // 탭 · 접기 단추는 보기 위한 것이라 둔다.
+-    return !!el.closest('[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="collapse"], .nav-link, .flatpickr-calendar');
++function dateError(count: number, split: boolean): string {
++  if (!count) return '시공일을 골라 주세요.';
++  return split ? '새 시공일을 하루만 골라 주세요.' : '여기서는 시공일을 하루만 정할 수 있어요. 여러 날은 CS팀에 말해 주세요.';
++}
++
++/** 화면에 적은 값으로 보낼 것을 만든다. 보낼 수 없으면 까닭을 알리고 null. */
++function readPayload(fromSel: HTMLSelectElement | null): Payload | null {
++  const dateEl = document.getElementById('erp-construction-date') as HTMLInputElement | null;
++  const written = splitDates(dateEl && dateEl.value);
++  const picked = fromSel ? pickDates(written, fromSel) : { dates: written, sendFrom: false };
++  if (picked.dates.length !== 1) {
++    note(dateError(picked.dates.length, !!fromSel), true);
++    return null;
+   }
+-  function lock(scope) {
+-    [].forEach.call((scope || root()).querySelectorAll('input, select, textarea, button'), function (el) {
+-      if (isOpen(el) || el.hasAttribute('data-erp-co-locked')) return;
+-      el.setAttribute('data-erp-co-locked', '');
+-      el.disabled = true;
+-    });
+-    [].forEach.call((scope || root()).querySelectorAll('[contenteditable="true"]'), function (el) { el.setAttribute('contenteditable', 'false'); });
+-    var save = document.getElementById('erp-save-btn');
+-    if (save) save.classList.add('d-none');
++  const payload: Payload = { date: picked.dates[0] ?? '', time: '' };
++  if (picked.sendFrom && fromSel?.value) payload.from_date = fromSel.value;
++  const time = String(readTime() || '').trim();
++  if (TIMES.indexOf(time) < 0) {
++    note('시간은 오전 · 오후 · 종일 중에서 골라 주세요.', true);
++    return null;
+   }
++  payload.time = time;
++  return payload;
++}
+ 
+-  function note(text, isError) {
+-    var el = document.getElementById('erp-construction-only-msg');
+-    if (!el) return;
+-    el.textContent = text;
+-    el.className = 'small mt-1 ' + (isError ? 'text-danger' : 'text-muted');
++function applySaved(saved: Saved, fromSel: HTMLSelectElement | null): void {
++  note('저장했어요 — 시공일 ' + saved.date + (saved.time ? ' ' + saved.time : ''), false);
++  if (fromSel && Array.isArray(saved.all_construction_dates)) {
++    syncDates(saved.all_construction_dates as string[], saved.split === true);
+   }
+-  function readTime() {
+-    if (typeof window.erpReadScheduleTimeValue === 'function') return window.erpReadScheduleTimeValue('erp-construction-time-select', 'erp-construction-time');
+-    var sel = document.getElementById('erp-construction-time-select');
+-    return sel ? sel.value : '';
++  if (saved.change_reason_required === true && saved.change_set) {
++    document.dispatchEvent(new CustomEvent('foms:change-reason-required', {
++      detail: { orderId: orderId, changeSet: saved.change_set, mode: 'full' }
++    }));
+   }
+-  function save() {
+-    var dateEl = document.getElementById('erp-construction-date');
+-    var dates = splitDates(dateEl && dateEl.value);
+-    var fromSel = fromBox();
+-    var sendFrom = false;
+-    if (fromSel) {
+-      // 나눠 시공하는 주문 — 달력에 새로 더한 날 하나가 옮길 새 날이다. 새로 더한 날이 없으면 날은 두고 시간만 바꾼다.
+-      // 아는 날 하나가 빠지고 새 날 하나가 더해졌으면 빠진 날이 옮길 날이다(고르기 칸보다 달력이 먼저).
+-      var diff = dateDiff(dates);
+-      var added = diff.added;
+-      if (added.length === 1) {
+-        if (diff.removed.length === 1) fromSel.value = diff.removed[0];
+-        dates = added;
+-        sendFrom = true;
+-      } else if (added.length === 0 && dates.length) dates = [dates[0]];
+-    }
+-    if (dates.length !== 1) {
+-      note(dates.length ? (fromSel ? '새 시공일을 하루만 골라 주세요.' : '여기서는 시공일을 하루만 정할 수 있어요. 여러 날은 CS팀에 말해 주세요.') : '시공일을 골라 주세요.', true);
+-      return;
+-    }
+-    var payload = { date: dates[0], time: '' };
+-    if (sendFrom && fromSel.value) payload.from_date = fromSel.value;
+-    var time = String(readTime() || '').trim();
+-    if (TIMES.indexOf(time) < 0) { note('시간은 오전 · 오후 · 종일 중에서 골라 주세요.', true); return; }
+-    payload.time = time;
+-    var btn = document.getElementById('erp-construction-only-save');
+-    btn.disabled = true;
+-    note('저장하는 중이에요…', false);
+-    fetch('/api/orders/' + encodeURIComponent(orderId) + '/construction-schedule', {
+-      method: 'POST', credentials: 'same-origin',
+-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+-      body: JSON.stringify(payload)
++}
++
++function send(payload: Payload, btn: HTMLButtonElement, fromSel: HTMLSelectElement | null): void {
++  btn.disabled = true;
++  note('저장하는 중이에요…', false);
++  fetch('/api/orders/' + encodeURIComponent(orderId ?? 'null') + '/construction-schedule', {
++    method: 'POST', credentials: 'same-origin',
++    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
++    body: JSON.stringify(payload)
++  })
++    .then((res) => res.json() as Promise<SaveReply | null>)
++    .then((data) => {
++      btn.disabled = false;
++      if (!data || data.success !== true) {
++        note((data && (data.error || data.message)) || '저장하지 못했어요.', true);
++        return;
++      }
++      applySaved(data.data || {}, fromSel);
+     })
+-      .then(function (res) { return res.json(); })
+-      .then(function (data) {
+-        btn.disabled = false;
+-        if (!data || data.success !== true) { note((data && (data.error || data.message)) || '저장하지 못했어요.', true); return; }
+-        var d = data.data || {};
+-        note('저장했어요 — 시공일 ' + d.date + (d.time ? ' ' + d.time : ''), false);
+-        if (fromSel && Array.isArray(d.all_construction_dates)) syncDates(d.all_construction_dates, d.split === true);
+-        if (d.change_reason_required === true && d.change_set) {
+-          document.dispatchEvent(new CustomEvent('foms:change-reason-required', {
+-            detail: { orderId: orderId, changeSet: d.change_set, mode: 'full' }
+-          }));
+-        }
+-      })
+-      .catch(function () { btn.disabled = false; note('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', true); });
+-  }
++    .catch(() => {
++      btn.disabled = false;
++      note('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', true);
++    });
++}
+ 
+-  function addSave() {
+-    var timeSel = document.getElementById('erp-construction-time-select');
+-    if (!timeSel || document.getElementById('erp-construction-only-save')) return;
+-    [].forEach.call(timeSel.options, function (o) { if (o.value === '__direct__') o.remove(); });
+-    var wrap = document.createElement('div');
+-    wrap.className = 'mt-2';
+-    wrap.innerHTML = '<div id="erp-construction-only-from-wrap" class="mb-2 d-none">' +
+-      '<label class="form-label small mb-1" for="erp-construction-only-from">어느 날을 옮길까요</label>' +
+-      '<select class="form-select form-select-sm" id="erp-construction-only-from"></select></div>' +
+-      '<button type="button" class="btn btn-sm btn-primary" id="erp-construction-only-save">시공일 저장</button>' +
+-      '<div id="erp-construction-only-msg" class="small mt-1 text-muted">출고팀은 시공일 · 시공시간만 바꿀 수 있어요. 다른 칸은 CS · 영업팀이 고쳐요.</div>';
+-    var field = timeSel.closest('.col-md-6') || timeSel.parentNode;
+-    field.appendChild(wrap);
+-    document.getElementById('erp-construction-only-save').addEventListener('click', save);
+-    var fromSel = fromBox();
+-    if (fromSel) fillFromSelect(fromSel);
+-    var dateEl = document.getElementById('erp-construction-date');
+-    if (dateEl) dateEl.addEventListener('change', syncFromPick);  // 달력이 바뀌면 고르기 칸도 맞춘다
+-  }
++function save(): void {
++  const fromSel = fromBox();
++  const payload = readPayload(fromSel);
++  if (!payload) return;
++  // 이 함수는 저장 단추를 눌러야 불리니 단추는 늘 있다.
++  send(payload, document.getElementById('erp-construction-only-save') as HTMLButtonElement, fromSel);
++}
++
++function addSave(): void {
++  const timeSel = document.getElementById('erp-construction-time-select') as HTMLSelectElement | null;
++  if (!timeSel || document.getElementById('erp-construction-only-save')) return;
++  Array.from(timeSel.options).forEach((o) => { if (o.value === '__direct__') o.remove(); });
++  const wrap = document.createElement('div');
++  wrap.className = 'mt-2';
++  wrap.innerHTML = '<div id="erp-construction-only-from-wrap" class="mb-2 d-none">' +
++    '<label class="form-label small mb-1" for="erp-construction-only-from">어느 날을 옮길까요</label>' +
++    '<select class="form-select form-select-sm" id="erp-construction-only-from"></select></div>' +
++    '<button type="button" class="btn btn-sm btn-primary" id="erp-construction-only-save">시공일 저장</button>' +
++    '<div id="erp-construction-only-msg" class="small mt-1 text-muted">출고팀은 시공일 · 시공시간만 바꿀 수 있어요. 다른 칸은 CS · 영업팀이 고쳐요.</div>';
++  const field = timeSel.closest('.col-md-6') || (timeSel.parentNode as Element); // 문서에 붙은 칸이라 부모가 있다.
++  field.appendChild(wrap);
++  wrap.querySelector('#erp-construction-only-save')?.addEventListener('click', save);
++  const fromSel = fromBox();
++  if (fromSel) fillFromSelect(fromSel);
++  const dateEl = document.getElementById('erp-construction-date');
++  if (dateEl) dateEl.addEventListener('change', syncFromPick); // 달력이 바뀌면 고르기 칸도 맞춘다.
++}
++
++function start(): void {
++  addSave();
++  lock();
++  new MutationObserver((records) => {
++    records.forEach((r) => {
++      r.addedNodes.forEach((n) => { if (n.nodeType === 1) lock(n.parentNode || (n as Element)); });
++    });
++  }).observe(root(), { childList: true, subtree: true });
++}
++
++export function startConstructionOnly(): void {
++  const found = document.getElementById('erp-order-config');
++  if (!found || found.getAttribute('data-erp-construction-only') !== 'true') return;
++  if (window.__fomsErpConstructionOnly) return; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++  window.__fomsErpConstructionOnly = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++
++  config = found;
++  orderId = found.getAttribute('data-order-id');
++  const dates = safeJsonParse(found.getAttribute('data-erp-construction-dates'), []);
++  knownDates = Array.isArray(dates) ? (dates as string[]) : [];
+ 
+-  function start() {
+-    addSave();
+-    lock();
+-    new MutationObserver(function (records) {
+-      records.forEach(function (r) { [].forEach.call(r.addedNodes, function (n) { if (n.nodeType === 1) lock(n.parentNode || n); }); });
+-    }).observe(root(), { childList: true, subtree: true });
+-  }
+   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+   else start();
+ }
+diff --git a/frontend/order_edit/panels/measure-done.ts b/frontend/order_edit/panels/measure-done.ts
+index 5ffec61f8..932dc9c1e 100644
+--- a/frontend/order_edit/panels/measure-done.ts
++++ b/frontend/order_edit/panels/measure-done.ts
+@@ -1,35 +1,64 @@
+-/** 실측을 끝내고 도면으로 넘긴다. */
++/** 실측을 끝내고 도면으로 넘긴다. 저장 → 도면 단계 → 영발방 보내기를 한 번에 한다. */
++import { ask } from '../../shell/hub';
+ import { erpAppendFocusOrderParam, erpSaveStructured } from '../shared/save';
++import { erpHasPriorChannelPush, erpPromptChannelPushResendNote } from './push-confirm';
++
++declare global {
++  interface Window {
++    __FOMS_ERP_MEASURE_DONE_BOUND?: boolean;
++  }
++}
++
++/** 도면 단계로 넘기는 서버의 답. */
++interface ApproveReply {
++  success?: boolean;
++  code?: string;
++  message?: string;
++  error?: string;
++  auto_transitioned?: boolean;
++}
++
++/** 방금 저장했으니 다시 저장하지 않고 보낸다. changeNote 가 있으면 다시 보내는 것이다. */
++type RunPush = (
++  btn: HTMLButtonElement,
++  pushKind: string,
++  retryState: { resendRecoveryUsed: boolean; changeNote: string | null },
++) => Promise<true | undefined>;
++
++/** 발송 기록 화면이 쓰는 셈. 칩 하나가 보낸 것 하나다. */
++type TraceModel = (data: unknown, nowMs: number) => { chips?: unknown[] } | null;
+ 
+ /** 제품명은 있는데 가로 치수 칸이 다 빈 제품 이름들(지금 화면 기준). */
+-function productsWithoutWidth() {
+-  const names = [];
+-  document.querySelectorAll('#erp-items .erp-item-row').forEach(function (row) {
+-    const nameInput = row.querySelector('[data-erp="product_name"]');
++function productsWithoutWidth(): string[] {
++  const names: string[] = [];
++  document.querySelectorAll('#erp-items .erp-item-row').forEach((row) => {
++    const nameInput = row.querySelector<HTMLInputElement>('[data-erp="product_name"]');
+     const name = String((nameInput && nameInput.value) || '').trim();
+     if (!name) return;
+-    const hasWidth = Array.prototype.some.call(row.querySelectorAll('[data-erp="spec_width"]'), function (input) {
+-      return String(input.value || '').trim() !== '';
+-    });
++    const widths = row.querySelectorAll<HTMLInputElement>('[data-erp="spec_width"]');
++    const hasWidth = Array.from(widths).some((input) => String(input.value || '').trim() !== '');
+     if (!hasWidth) names.push(name);
+   });
+   return names;
+ }
+ 
+-async function approveToDrawing(orderId) {
+-  const res = await fetch('/api/orders/' + orderId + '/quest/approve', {
+-    method: 'POST',
+-    headers: { 'Content-Type': 'application/json' },
+-    body: JSON.stringify({}),
+-  });
+-  let data;
++async function readApproveReply(res: Response): Promise<ApproveReply> {
+   try {
+-    data = await res.json();
++    return (await res.json()) as ApproveReply;
+   } catch (e) {
+     throw new Error(res.redirected || res.status === 401 || res.status === 403
+       ? '로그인이 만료되었습니다. 새로고침 후 다시 시도하세요.'
+       : '서버 응답을 읽을 수 없습니다 (HTTP ' + res.status + ')');
+   }
++}
++
++async function approveToDrawing(orderId: string): Promise<void> {
++  const res = await fetch('/api/orders/' + orderId + '/quest/approve', {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify({}),
++  });
++  const data = await readApproveReply(res);
+   if (!data.success) {
+     const detail = data.code ? ' (' + data.code + ')' : '';
+     throw new Error((data.message || data.error || '도면 단계로 넘기지 못했습니다') + detail);
+@@ -37,102 +66,117 @@ async function approveToDrawing(orderId) {
+   if (!data.auto_transitioned) throw new Error('승인은 기록됐지만 단계가 넘어가지 않았습니다. 관리자에게 확인하세요.');
+ }
+ 
+-function goDashboard(orderId) {
+-  let url = '/erp/dashboard';
+-  if (typeof window.erpAppendFocusOrderParam === 'function') url = window.erpAppendFocusOrderParam(url, orderId);
+-  else if (typeof erpAppendFocusOrderParam === 'function') url = erpAppendFocusOrderParam(url, orderId);
+-  window.location.href = url;
++/** 대시보드로 돌아간다. 방금 넘긴 주문 줄이 보이게 주소에 주문 번호를 붙인다. */
++function goDashboard(orderId: string): void {
++  window.location.href = erpAppendFocusOrderParam('/erp/dashboard', Number(orderId));
+ }
+ 
+-async function run(btn) {
+-  const orderId = btn.getAttribute('data-order-id');
+-  if (!orderId || btn.disabled) return;
++/** 정말 넘길지 묻는다. 가로 치수가 빈 제품은 막지 않고 묻는 창에 적는다. */
++function confirmRun(btn: HTMLButtonElement): boolean {
+   const missing = productsWithoutWidth();
+   const text = (btn.getAttribute('data-confirm') || '실측을 완료하고 도면 단계로 넘길까요?')
+     + '\n\n저장하고 도면 단계로 넘긴 뒤 영발방에 보냅니다.'
+     + (missing.length ? '\n\n가로 치수가 빈 제품: ' + missing.join(', ') : '');
+-  if (!window.confirm(text)) return;
+-
+-  // 영발을 보낸 적 있으면 바뀐 내용을 먼저 묻는다 — 취소하면 아무것도 하지 않는다(저장 · 넘기기 전에).
+-  let changeNote = null;
+-  if (typeof window.erpHasPriorChannelPush === 'function' && window.erpHasPriorChannelPush('measurement')
+-      && typeof window.erpPromptChannelPushResendNote === 'function') {
+-    changeNote = await window.erpPromptChannelPushResendNote('measurement');
+-    if (!changeNote) return;
+-  }
++  return window.confirm(text);
++}
+ 
++/** 저장하고 도면 단계로 넘긴다. 어느 쪽이든 안 되면 단추를 다시 살리고 거짓을 준다. */
++async function saveAndApprove(btn: HTMLButtonElement, orderId: string): Promise<boolean> {
+   btn.disabled = true;
+   const saved = await erpSaveStructured({ redirect: false });
+   if (!saved || saved.success !== true) {
+     btn.disabled = false;
+-    return;
++    return false;
+   }
+   try {
+     await approveToDrawing(orderId);
+   } catch (err) {
+     btn.disabled = false;
+-    window.alert('저장은 됐지만 도면 단계로 넘기지 못했습니다.\n' + String((err && err.message) || err));
+-    return;
+-  }
+-  let pushed = false;
+-  if (typeof window.erpRunChannelPush === 'function') {
+-    // 세 번째 인자가 있으면 저장을 다시 하지 않는다(방금 저장했다). changeNote 가 있으면 재전송.
+-    pushed = await window.erpRunChannelPush(btn, 'measurement', { resendRecoveryUsed: false, changeNote: changeNote });
++    const reason = err instanceof Error && err.message ? err.message : err;
++    window.alert('저장은 됐지만 도면 단계로 넘기지 못했습니다.\n' + String(reason));
++    return false;
+   }
++  return true;
++}
++
++async function sendMeasurePush(btn: HTMLButtonElement, changeNote: string | null): Promise<void> {
++  const runPush = ask<RunPush>('erpRunChannelPush');
++  const pushed = runPush ? await runPush(btn, 'measurement', { resendRecoveryUsed: false, changeNote }) : false;
+   if (!pushed) window.alert('도면 단계로 넘겼습니다. 영발방 전송은 되지 않았으니 PUSH 에서 영발로 다시 보내 주세요.');
++}
++
++async function run(btn: HTMLButtonElement): Promise<void> {
++  const orderId = btn.getAttribute('data-order-id');
++  if (!orderId || btn.disabled) return;
++  if (!confirmRun(btn)) return;
++
++  // 영발을 보낸 적 있으면 바뀐 내용을 먼저 묻는다. 취소하면 저장도 넘기기도 하지 않는다.
++  let changeNote: string | null = null;
++  if (erpHasPriorChannelPush('measurement')) {
++    changeNote = await erpPromptChannelPushResendNote('measurement');
++    if (!changeNote) return;
++  }
++
++  if (!(await saveAndApprove(btn, orderId))) return;
++  await sendMeasurePush(btn, changeNote);
+   goDashboard(orderId);
+ }
+ 
+-/* 단추 묶음 접기(2026-11-02 결정 D1) — 실측 끝 단추가 있을 때만 서버가 손잡이를 그린다(erp_order_tab_mobile.html).
+-   기본은 접힘, 기억하지 않는다(열 때마다 접힌 채 시작). 손잡이가 aria-expanded 와 몸통 hidden 을 같이 바꾼다. */
+-function setFold(toggle, open) {
+-  const body = document.getElementById(toggle.getAttribute('aria-controls'));
++/* 단추 묶음 접기. 실측 끝 단추가 있을 때만 서버가 손잡이를 그린다.
++   기본은 접힘이고 기억하지 않는다. 손잡이의 aria-expanded 와 몸통의 hidden 을 함께 바꾼다. */
++function setFold(toggle: Element, open: boolean): void {
++  const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+   toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+   if (body) body.hidden = !open;
+ }
+ 
+-/** 손잡이 오른쪽 "발송 N" — 발송 기록 모듈이 다시 그릴 때마다 같은 규칙(erpSendTraceModel)으로 센다. 새 API 없음. */
+-function updateFoldCount() {
+-  const count = document.querySelector('[data-erp-action-fold-count]');
+-  if (!count) return;
+-  let n = 0;
+-  if (typeof window.erpSendTraceModel === 'function') {
+-    try {
+-      const model = window.erpSendTraceModel(window.__erpLastStructuredData, Date.now());
+-      n = (model && model.chips) ? model.chips.length : 0;
+-    } catch (e) {
+-      n = 0;
+-    }
++function sentCount(): number {
++  const model = ask<TraceModel>('erpSendTraceModel');
++  if (!model) return 0;
++  try {
++    const result = model(window.__erpLastStructuredData, Date.now());
++    return result && result.chips ? result.chips.length : 0;
++  } catch (e) {
++    // 셈이 안 되면 숫자만 감춘다. 단추 쓰는 데에는 지장이 없다.
++    return 0;
+   }
++}
++
++/** 손잡이 오른쪽 "발송 N". 발송 기록이 다시 그려질 때마다 같은 규칙으로 센다. */
++function updateFoldCount(): void {
++  const count = document.querySelector<HTMLElement>('[data-erp-action-fold-count]');
++  if (!count) return;
++  const n = sentCount();
+   count.textContent = n ? '발송 ' + n : '';
+   count.hidden = !n;
+ }
+ 
+-function bindFoldCount() {
++function bindFoldCount(): void {
+   const slot = document.querySelector('[data-erp-action-fold-body] [data-erp-send-trace="fold"]');
+   if (!slot) return;
+   updateFoldCount();
+   if (typeof MutationObserver === 'function') new MutationObserver(updateFoldCount).observe(slot, { childList: true });
+ }
+ 
+-export function startMeasureDone(): void {
+-  if (!window.__FOMS_ERP_MEASURE_DONE_BOUND) {
+-    window.__FOMS_ERP_MEASURE_DONE_BOUND = true;
+-    document.addEventListener('click', function (event) {
+-      var target = event.target && event.target.closest ? event.target : null;
+-      if (!target) return;
+-      var toggle = target.closest('[data-erp-action-fold-toggle]');
+-      if (toggle) {
+-        event.preventDefault();
+-        setFold(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+-        return;
+-      }
+-      var btn = target.closest('[data-erp-measure-done]');
+-      if (!btn) return;
+-      event.preventDefault();
+-      run(btn);
+-    });
+-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFoldCount);
+-    else bindFoldCount();
++function onClick(event: MouseEvent): void {
++  const target = event.target instanceof Element ? event.target : null;
++  if (!target) return;
++  const toggle = target.closest('[data-erp-action-fold-toggle]');
++  if (toggle) {
++    event.preventDefault();
++    setFold(toggle, toggle.getAttribute('aria-expanded') !== 'true');
++    return;
+   }
++  const btn = target.closest<HTMLButtonElement>('[data-erp-measure-done]');
++  if (!btn) return;
++  event.preventDefault();
++  void run(btn);
++}
++
++export function startMeasureDone(): void {
++  if (window.__FOMS_ERP_MEASURE_DONE_BOUND) return; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++  window.__FOMS_ERP_MEASURE_DONE_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
++  document.addEventListener('click', onClick);
++  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFoldCount);
++  else bindFoldCount();
+ }
+diff --git a/frontend/order_edit/panels/same-customer.ts b/frontend/order_edit/panels/same-customer.ts
+index 288e528e6..6d45a6f9c 100644
+--- a/frontend/order_edit/panels/same-customer.ts
++++ b/frontend/order_edit/panels/same-customer.ts
+@@ -1,175 +1,219 @@
+-/** 화면을 열 때 이벤트를 걸고 처음 한 번 할 일을 한다. */
++/** 새 주문을 적는 중에 같은 고객의 진행 중인 주문이 있으면 알려 준다. */
++import { erpIsDraftBackedOrder, erpResolveCurrentOrderId } from '../shared/order-id';
++
++const TITLE = '이 고객의 진행 중인 주문이 있습니다';
++const OPEN_LABEL = '그 주문 열기';
++const PHONE_ID = 'erp-customer-phone';
++const ADDRESS_ID = 'erp-address';
++const ADDRESS_MODAL_ID = 'erpAddressSearchModal';
++const EMPTY_CLASS = 'visually-hidden';
++
++/** 서버가 알려 주는 진행 중 주문 한 건. */
++interface SameOrder {
++  order_id: number | string;
++  stage_label?: string;
++  construction_dates?: unknown;
++  address?: string;
++  url?: string;
++}
+ 
+-export function startSameCustomer(): void {
+-  var TITLE = '이 고객의 진행 중인 주문이 있습니다';
+-  var OPEN_LABEL = '그 주문 열기';
+-  var PHONE_ID = 'erp-customer-phone';
+-  var ADDRESS_ID = 'erp-address';
+-  var ADDRESS_MODAL_ID = 'erpAddressSearchModal';
+-  var EMPTY_CLASS = 'visually-hidden';
+-
+-  var box = document.getElementById('erp-same-customer-notice');
+-  if (!box) return;
+-  var lookupUrl = box.getAttribute('data-lookup-url') || '';
+-  if (!lookupUrl) return;
++interface Found {
++  orders?: unknown;
++  more?: number | string;
++}
+ 
+-  var lastKey = null;
+-  var requestSeq = 0;
+-  var denied = false;
++interface LookupReply {
++  success?: boolean;
++  data?: Found;
++}
+ 
+-  function fieldValue(id) {
+-      var el = document.getElementById(id);
+-      return el ? String(el.value || '').trim() : '';
+-  }
++let box: HTMLElement | null = null;
++let lookupUrl = '';
++let lastKey: string | null = null;
++let requestSeq = 0;
++let denied = false;
++let modalBound = false;
+ 
+-  /** 쓰고 있는 주문이 아직 등록 전(초안)인가 — 등록된 주문을 고칠 때는 묻지 않는다. */
+-  function isNewOrder() {
+-      if (typeof window.erpIsDraftBackedOrder === 'function') return !!window.erpIsDraftBackedOrder();
+-      return !!window.__ERP_ORDER_DRAFT_MODE;
+-  }
++function fieldValue(id: string): string {
++  const el = document.getElementById(id) as HTMLInputElement | null;
++  return el ? String(el.value || '').trim() : '';
++}
+ 
+-  /** 빼야 할 자기 주문 번호(초안 줄 · 복사본). */
+-  function currentOrderId() {
+-      var resolved = typeof window.erpResolveCurrentOrderId === 'function' ? window.erpResolveCurrentOrderId() : 0;
+-      return resolved || parseInt(box.getAttribute('data-order-id') || '0', 10) || 0;
+-  }
++/** 쓰고 있는 주문이 아직 등록 전(초안)인가. 등록된 주문을 고칠 때는 묻지 않는다. */
++function isNewOrder(): boolean {
++  return !!erpIsDraftBackedOrder();
++}
+ 
+-  /** '2026-11-17' → '11/17'. 꼴이 다르면 그대로 둔다. */
+-  function shortDate(value) {
+-      var match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(value || ''));
+-      return match ? parseInt(match[2], 10) + '/' + parseInt(match[3], 10) : String(value || '');
+-  }
++/** 빼야 할 자기 주문 번호(초안 줄 · 복사본). */
++function currentOrderId(): number {
++  return erpResolveCurrentOrderId() || parseInt(box?.getAttribute('data-order-id') || '0', 10) || 0;
++}
+ 
+-  /** 주문 한 줄 글: '주문 #5687 · 생산 단계 · 시공 11/5, 11/17 · 주소'. */
+-  function orderText(order) {
+-      var parts = ['주문 #' + order.order_id];
+-      if (order.stage_label) parts.push(order.stage_label + ' 단계');
+-      var dates = Array.isArray(order.construction_dates) ? order.construction_dates : [];
+-      if (dates.length) parts.push('시공 ' + dates.map(shortDate).join(', '));
+-      if (order.address) parts.push(order.address);
+-      return parts.join(' · ');
+-  }
++/** 연-월-일 꼴의 날은 월/일로 줄인다. 꼴이 다르면 그대로 둔다. */
++function shortDate(value: unknown): string {
++  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(value || ''));
++  return match ? Number(match[2]) + '/' + Number(match[3]) : String(value || '');
++}
+ 
+-  function hide() {
+-      box.classList.add(EMPTY_CLASS);
+-      box.replaceChildren();
+-  }
++/** 주문 한 줄 글. 번호 · 단계 · 시공일 · 주소를 차례로 잇는다. */
++function orderText(order: SameOrder): string {
++  const parts = ['주문 #' + order.order_id];
++  if (order.stage_label) parts.push(order.stage_label + ' 단계');
++  const dates: unknown[] = Array.isArray(order.construction_dates) ? order.construction_dates : [];
++  if (dates.length) parts.push('시공 ' + dates.map(shortDate).join(', '));
++  if (order.address) parts.push(order.address);
++  return parts.join(' · ');
++}
+ 
+-  /** JSON 이 아닌 응답(권한 밖 역할이 받는 로그인 화면 등)이면 null. */
+-  async function readJson(response) {
+-      var type = response.headers.get('Content-Type') || '';
+-      if (type.indexOf('application/json') === -1) return null;
+-      try {
+-          return await response.json();
+-      } catch (parseError) {
+-          return null;
+-      }
++function hide(): void {
++  if (!box) return;
++  box.classList.add(EMPTY_CLASS);
++  box.textContent = '';
++}
++
++/** JSON 이 아닌 답(권한 밖 역할이 받는 로그인 화면 따위)이면 null. */
++async function readJson(response: Response): Promise<LookupReply | null> {
++  const type = response.headers.get('Content-Type') || '';
++  if (type.indexOf('application/json') === -1) return null;
++  try {
++    return (await response.json()) as LookupReply;
++  } catch (parseError) {
++    return null;
+   }
++}
++
++function titleNode(): HTMLDivElement {
++  const title = document.createElement('div');
++  title.className = 'fw-bold';
++  const icon = document.createElement('i');
++  icon.className = 'fas fa-triangle-exclamation me-1';
++  icon.setAttribute('aria-hidden', 'true');
++  title.appendChild(icon);
++  title.appendChild(document.createTextNode(TITLE));
++  return title;
++}
+ 
+-  function render(data) {
+-      var orders = Array.isArray(data.orders) ? data.orders : [];
+-      if (!orders.length) {
+-          hide();
+-          return;
+-      }
+-      var title = document.createElement('div');
+-      title.className = 'fw-bold';
+-      var icon = document.createElement('i');
+-      icon.className = 'fas fa-triangle-exclamation me-1';
+-      icon.setAttribute('aria-hidden', 'true');
+-      title.appendChild(icon);
+-      title.appendChild(document.createTextNode(TITLE));
+-
+-      var rows = orders.map(function (order) {
+-          var row = document.createElement('div');
+-          row.appendChild(document.createTextNode(orderText(order) + ' '));
+-          if (order.url) {
+-              var link = document.createElement('a');
+-              link.className = 'alert-link text-nowrap';
+-              link.href = order.url;
+-              link.target = '_blank';
+-              link.rel = 'noopener';
+-              link.textContent = OPEN_LABEL;
+-              link.setAttribute('aria-label', OPEN_LABEL + ' (주문 #' + order.order_id + ')');
+-              row.appendChild(link);
+-          }
+-          return row;
+-      });
+-
+-      var more = parseInt(data.more, 10) || 0;
+-      var nodes = [title].concat(rows);
+-      if (more > 0) {
+-          var rest = document.createElement('div');
+-          rest.className = 'small';
+-          rest.textContent = '외 ' + more + '건';
+-          nodes.push(rest);
+-      }
+-      box.replaceChildren.apply(box, nodes);
+-      box.classList.remove(EMPTY_CLASS);
++function openLink(order: SameOrder, url: string): HTMLAnchorElement {
++  const link = document.createElement('a');
++  link.className = 'alert-link text-nowrap';
++  link.href = url;
++  link.target = '_blank';
++  link.rel = 'noopener';
++  link.textContent = OPEN_LABEL;
++  link.setAttribute('aria-label', OPEN_LABEL + ' (주문 #' + order.order_id + ')');
++  return link;
++}
++
++function orderRow(order: SameOrder): HTMLDivElement {
++  const row = document.createElement('div');
++  row.appendChild(document.createTextNode(orderText(order) + ' '));
++  if (order.url) row.appendChild(openLink(order, order.url));
++  return row;
++}
++
++function render(data: Found): void {
++  const orders = Array.isArray(data.orders) ? (data.orders as SameOrder[]) : [];
++  if (!orders.length) {
++    hide();
++    return;
++  }
++  const nodes: HTMLElement[] = [titleNode(), ...orders.map(orderRow)];
++  const more = parseInt(String(data.more), 10) || 0;
++  if (more > 0) {
++    const rest = document.createElement('div');
++    rest.className = 'small';
++    rest.textContent = '외 ' + more + '건';
++    nodes.push(rest);
+   }
++  if (!box) return;
++  box.textContent = '';
++  box.append(...nodes);
++  box.classList.remove(EMPTY_CLASS);
++}
+ 
+-  /**
+-   * 서버에 물어 한 줄을 그린다. 같은 입력이면 다시 묻지 않는다.
+-   * @param {string} phone 연락처 칸 값
+-   * @param {string} address 주소 칸 값
+-   */
+-  async function lookup(phone, address) {
+-      if (denied) return;
+-      var orderId = currentOrderId();
+-      var key = [phone, address, orderId].join('|');
+-      if (key === lastKey) return;
+-      lastKey = key;
+-      var mine = ++requestSeq;
+-      if (!phone && !address) {
+-          hide();
+-          return;
+-      }
+-      var params = new URLSearchParams({ phone: phone, address: address });
+-      if (orderId) params.set('exclude_order_id', String(orderId));
+-      try {
+-          var response = await fetch(lookupUrl + '?' + params.toString(), {
+-              credentials: 'same-origin',
+-              headers: { Accept: 'application/json' }
+-          });
+-          var data = response.status === 403 ? null : await readJson(response);
+-          if (response.status === 403 || data === null) {
+-              denied = true; // 막힌 역할 — 이 화면에서는 다시 묻지 않는다
+-              hide();
+-              return;
+-          }
+-          if (mine !== requestSeq) return; // 늦게 온 옛 응답은 버린다
+-          if (!response.ok || !data || !data.success) {
+-              hide();
+-              return;
+-          }
+-          render(data.data || {});
+-      } catch (error) {
+-          if (mine === requestSeq) hide();
+-          console.warn('[erp-same-customer-notice] 진행 중 주문 확인 실패', error);
+-      }
++/** 서버의 답을 화면에 옮긴다. mine 은 이 물음의 차례 번호다. */
++async function show(response: Response, mine: number): Promise<void> {
++  const data = response.status === 403 ? null : await readJson(response);
++  if (response.status === 403 || data === null) {
++    denied = true; // 막힌 역할이다. 이 화면에서는 다시 묻지 않는다.
++    hide();
++    return;
++  }
++  if (mine !== requestSeq) return; // 늦게 온 옛 답은 버린다.
++  if (!response.ok || !data || !data.success) {
++    hide();
++    return;
+   }
++  render(data.data || {});
++}
+ 
+-  function checkForm() {
+-      if (!isNewOrder()) return;
+-      lookup(fieldValue(PHONE_ID), fieldValue(ADDRESS_ID));
++/** 서버에 물어 한 줄을 그린다. 같은 값이면 다시 묻지 않는다. */
++async function lookup(phone: string, address: string): Promise<void> {
++  if (denied) return;
++  const orderId = currentOrderId();
++  const key = [phone, address, orderId].join('|');
++  if (key === lastKey) return;
++  lastKey = key;
++  const mine = ++requestSeq;
++  if (!phone && !address) {
++    hide();
++    return;
+   }
++  const params = new URLSearchParams({ phone, address });
++  if (orderId) params.set('exclude_order_id', String(orderId));
++  try {
++    const response = await fetch(lookupUrl + '?' + params.toString(), {
++      credentials: 'same-origin',
++      headers: { Accept: 'application/json' }
++    });
++    await show(response, mine);
++  } catch (error) {
++    if (mine === requestSeq) hide();
++    console.warn('[erp-same-customer-notice] 진행 중 주문 확인 실패', error);
++  }
++}
+ 
+-  [PHONE_ID, ADDRESS_ID].forEach(function (id) {
+-      var el = document.getElementById(id);
+-      if (!el) return;
+-      el.addEventListener('blur', checkForm);
+-      el.addEventListener('change', checkForm);
+-  });
+-  // 주소 찾기 창에서 고른 주소는 칸을 벗어나지 않고 들어온다 — 창이 닫힐 때 한 번 본다.
+-  document.addEventListener('hidden.bs.modal', function (event) {
+-      if (event.target && event.target.id === ADDRESS_MODAL_ID) checkForm();
++function checkForm(): void {
++  if (!box || !isNewOrder()) return;
++  void lookup(fieldValue(PHONE_ID), fieldValue(ADDRESS_ID));
++}
++
++function bindFields(): void {
++  [PHONE_ID, ADDRESS_ID].forEach((id) => {
++    const el = document.getElementById(id);
++    if (!el) return;
++    el.addEventListener('blur', checkForm);
++    el.addEventListener('change', checkForm);
+   });
++}
++
++/** 주소 찾기 창에서 고른 주소는 칸을 벗어나지 않고 들어온다. 창이 닫힐 때 한 번 본다. */
++function onModalHidden(event: Event): void {
++  if (event.target instanceof Element && event.target.id === ADDRESS_MODAL_ID) checkForm();
++}
++
++/** 화면이 새로 그려질 때마다 부른다. 새 알림 자리면 처음부터 다시 시작한다. */
++export function startSameCustomer(): void {
++  const found = document.getElementById('erp-same-customer-notice');
++  if (found && found === box) return;
++  lookupUrl = found?.getAttribute('data-lookup-url') || '';
++  box = lookupUrl ? found : null;
++  lastKey = null;
++  denied = false;
++  requestSeq += 1; // 앞 화면에서 물은 답이 새 자리에 그려지지 않게 한다.
++  if (!box) return;
++
++  bindFields();
++  if (!modalBound) {
++    modalBound = true;
++    document.addEventListener('hidden.bs.modal', onModalHidden);
++  }
+ 
+-  // 복사로 만든 주문에 도착했을 때 한 번(원본이 아직 진행 중이면 그 주문이 걸린다).
++  // 복사로 만든 주문에 왔을 때 한 번 본다. 원본이 아직 진행 중이면 그 주문이 걸린다.
+   if (box.getAttribute('data-copy-arrival') === 'true') {
+-      lookup(
+-          String(box.getAttribute('data-copy-phone') || '').trim(),
+-          String(box.getAttribute('data-copy-address') || '').trim()
+-      );
++    void lookup(
++      String(box.getAttribute('data-copy-phone') || '').trim(),
++      String(box.getAttribute('data-copy-address') || '').trim()
++    );
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-e8.script.by_hand.json b/tools/qa/moves/order/R20-e8.script.by_hand.json
+index e88c451f6..aad46ab21 100644
+--- a/tools/qa/moves/order/R20-e8.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e8.script.by_hand.json
+@@ -50,5 +50,41 @@
+   "static/js/orders/erp-as-drawing-panel.js:init": {
+     "why": "눌린 곳과 단추에 형을 붙였다. 듣는 것과 부르는 차례는 같다.",
+     "test": "tests/frontend/order_edit/e8a.test.ts"
+-  }
++  },
++  "productsWithoutWidth": {"why": "형을 붙였습니다. 빈 칸을 읽는 방식만 바뀌고 세는 법은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "approveToDrawing": {"why": "긴 함수를 답 읽기와 나눴습니다. 보내는 것과 실패 알림 글은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "goDashboard": {"why": "공유 모듈의 같은 주소 함수를 불러 씁니다. 가는 주소는 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "static/js/orders/erp-measure-done.js:run": {"why": "묻기 · 저장과 넘기기 · 알림 보내기로 나눴습니다. 부르는 차례는 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "setFold": {"why": "형을 붙였습니다. 접고 펴는 동작은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "updateFoldCount": {"why": "발송 수 세는 곳을 나눴습니다. 화면에 적는 글은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "askReason": {"why": "사유 창으로 묻기와 입력 창으로 묻기로 나눴습니다. 200자 확인과 글은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "sendUndo": {"why": "보내는 부분을 따로 뺐습니다. 실패하면 단추를 되살리는 것도 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "onClick": {"why": "형을 붙였습니다. 두 번 눌러도 한 번만 보내는 것은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "static/js/orders/erp-item-construction-done.js:start": {"why": "화면이 갈리면 창 전역을 거치지 않고 이 함수를 바로 부릅니다. 다는 줄은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "parseJsonResponse": {"why": "답에 형을 붙였습니다. 로그인 화면 · 빈 답을 거르는 법은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "writeAsVisitDate": {"why": "방문일 적기에 형을 붙였습니다. 보내는 값은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "postScheduleLink": {"why": "일정 연결 보내기에 형을 붙였습니다. 보내는 값은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "box": {"why": "화면이 갈리면 새 자리를 다시 잡는 모듈 값이 됐습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "lookupUrl": {"why": "화면이 갈리면 다시 읽는 모듈 값이 됐습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "isNewOrder": {"why": "공유 모듈의 같은 판정 함수를 불러 씁니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "currentOrderId": {"why": "공유 모듈의 같은 주문 번호 함수를 불러 씁니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "shortDate": {"why": "숫자 바꾸기 함수만 달라졌습니다. 적는 날짜 글은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "hide": {"why": "자리가 없을 때를 거르고 비우는 방식만 바꿨습니다. 보이는 것은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "static/js/orders/erp-same-customer-notice.js:render": {"why": "제목 · 줄 · 여는 링크를 만드는 함수로 나눴습니다. 만드는 모양은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "lookup": {"why": "답 보여 주기를 따로 뺐습니다. 묻는 주소와 늦은 답을 버리는 법은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "checkForm": {"why": "형을 붙였습니다. 읽는 칸은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "config": {"why": "시작 함수가 채우는 모듈 값이 됐습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "orderId": {"why": "시작 함수가 채우는 모듈 값이 됐습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "knownDates": {"why": "시작 함수가 채우는 모듈 값이 됐습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "static/js/orders/erp-construction-only.js:safeJsonParse": {"why": "형을 붙였습니다. 못 읽으면 빈 값을 주는 것은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "splitDates": {"why": "형을 붙였습니다. 날짜를 가르는 법은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "fillFromSelect": {"why": "형을 붙였습니다. 시간을 고르는 법은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "dateDiff": {"why": "빠진 날과 새 날 고르기에 형을 붙였습니다. 결과는 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "syncFromPick": {"why": "저장한 뒤 날 목록 맞추기를 따로 뺐습니다. 맞추는 값은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "root": {"why": "형을 붙였습니다. 찾는 자리는 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "lock": {"why": "형을 붙였습니다. 잠그는 칸은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "readTime": {"why": "공유 모듈의 같은 시간 읽기 함수를 불러 씁니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "save": {"why": "날 고르기 · 확인 · 값 읽기 · 보내기로 나눴습니다. 보내는 값과 알림 글은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "addSave": {"why": "단추를 만든 자리에서 바로 듣기를 답니다. 단추 모양은 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"},
++  "static/js/orders/erp-construction-only.js:start": {"why": "형을 붙였습니다. 잠그고 단추를 다는 차례는 같습니다.", "test": "tests/frontend/order_edit/e8b.test.ts"}
+ }
+diff --git a/tools/qa/moves/order/R20-e8.script.json b/tools/qa/moves/order/R20-e8.script.json
+index 0c34e222e..4ee6fcefc 100644
+--- a/tools/qa/moves/order/R20-e8.script.json
++++ b/tools/qa/moves/order/R20-e8.script.json
+@@ -125,6 +125,17 @@
+     "frontend/order_edit/panels/same-customer.ts": {
+       "about": "같은 손님의 다른 주문을 알려 준다.",
+       "from": [
++        "static/js/orders/erp-same-customer-notice.js:TITLE",
++        "static/js/orders/erp-same-customer-notice.js:OPEN_LABEL",
++        "static/js/orders/erp-same-customer-notice.js:PHONE_ID",
++        "static/js/orders/erp-same-customer-notice.js:ADDRESS_ID",
++        "static/js/orders/erp-same-customer-notice.js:ADDRESS_MODAL_ID",
++        "static/js/orders/erp-same-customer-notice.js:EMPTY_CLASS",
++        "static/js/orders/erp-same-customer-notice.js:box",
++        "static/js/orders/erp-same-customer-notice.js:lookupUrl",
++        "static/js/orders/erp-same-customer-notice.js:lastKey",
++        "static/js/orders/erp-same-customer-notice.js:requestSeq",
++        "static/js/orders/erp-same-customer-notice.js:denied",
+         "static/js/orders/erp-same-customer-notice.js:fieldValue",
+         "static/js/orders/erp-same-customer-notice.js:isNewOrder",
+         "static/js/orders/erp-same-customer-notice.js:currentOrderId",
+@@ -140,6 +151,11 @@
+     "frontend/order_edit/panels/construction-only.ts": {
+       "about": "시공 날짜만 따로 고친다.",
+       "from": [
++        "static/js/orders/erp-construction-only.js:config",
++        "static/js/orders/erp-construction-only.js:orderId",
++        "static/js/orders/erp-construction-only.js:OPEN_IDS",
++        "static/js/orders/erp-construction-only.js:TIMES",
++        "static/js/orders/erp-construction-only.js:knownDates",
+         "static/js/orders/erp-construction-only.js:safeJsonParse",
+         "static/js/orders/erp-construction-only.js:splitDates",
+         "static/js/orders/erp-construction-only.js:todayIso",
+diff --git a/tests/frontend/order_edit/e8b.test.ts b/tests/frontend/order_edit/e8b.test.ts
+new file mode 100644
+index 000000000..f77d3c18e
+--- /dev/null
++++ b/tests/frontend/order_edit/e8b.test.ts
+@@ -0,0 +1,424 @@
++/** 옛 스크립트 다섯 개와 새 코드를 같은 화면에서 돌려 견준다. */
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import driftScript from '../../../static/js/orders/as-drift-banner.js?raw';
++import onlyScript from '../../../static/js/orders/erp-construction-only.js?raw';
++import itemScript from '../../../static/js/orders/erp-item-construction-done.js?raw';
++import measureScript from '../../../static/js/orders/erp-measure-done.js?raw';
++import sameScript from '../../../static/js/orders/erp-same-customer-notice.js?raw';
++import { nextTurn } from '../support/turn';
++
++vi.mock('../../../frontend/order_edit/shared/save', async (load) => ({
++  ...(await load<Record<string, unknown>>()),
++  erpSaveStructured: (options: unknown) => Reflect.get(window, 'erpSaveStructured')(options),
++}));
++vi.mock('../../../frontend/order_edit/panels/push-confirm', () => ({
++  erpHasPriorChannelPush: (kind: string) => Reflect.get(window, 'erpHasPriorChannelPush')(kind),
++  erpPromptChannelPushResendNote: (kind: string) => Reflect.get(window, 'erpPromptChannelPushResendNote')(kind),
++}));
++
++const KINDS = {
++  measure: { old: measureScript, load: async () => (await import('../../../frontend/order_edit/panels/measure-done')).startMeasureDone },
++  item: { old: itemScript, load: async () => (await import('../../../frontend/order_edit/panels/construction-done')).startConstructionDone },
++  drift: { old: driftScript, load: async () => (await import('../../../frontend/order_edit/panels/as-drift')).startAsDrift },
++  same: { old: sameScript, load: async () => (await import('../../../frontend/order_edit/panels/same-customer')).startSameCustomer },
++  only: { old: onlyScript, load: async () => (await import('../../../frontend/order_edit/panels/construction-only')).startConstructionOnly },
++};
++const MARKS = ['__FOMS_ERP_MEASURE_DONE_BOUND', '__FOMS_ITEM_DONE_BOUND', '__fomsItemDoneObserver',
++  '__FOMS_AS_DRIFT_BANNER_BOUND', '__fomsErpConstructionOnly', 'FomsItemConstructionDone', 'FomsReasonSheet',
++  '__ERP_ORDER_DRAFT_MODE', '__erpLastStructuredData', '_erpConstructionDatePicker', 'bootstrap'];
++
++/** 답 하나. 글이면 JSON 이 아닌 답, null 이 아닌 객체면 JSON 답, Error 면 끊김. */
++type Answer = Record<string, unknown> | string | Error | { http: number; body: unknown };
++
++interface World {
++  answers?: Record<string, Answer[]>;
++  confirm?: boolean[];
++  prompt?: (string | null)[];
++  page?: Record<string, unknown>;
++  loading?: boolean;
++}
++
++interface Desk {
++  log: unknown[];
++  shot: () => void;
++  settle: () => Promise<void>;
++  /** 본문을 새것으로 바꾸고 다시 붙인다. */
++  swap: (html: string) => Promise<void>;
++  ready: () => void;
++}
++
++function reply(answer: Answer): Response {
++  if (answer instanceof Error) throw answer;
++  if (typeof answer === 'string') return new Response(answer, { headers: { 'Content-Type': 'text/html' } });
++  const coded = 'http' in answer;
++  return new Response(JSON.stringify(coded ? answer.body : answer), {
++    status: coded ? (answer.http as number) : 200,
++    headers: { 'Content-Type': 'application/json' },
++  });
++}
++
++function fakes(world: World, log: unknown[]): void {
++  const answers = new Map(Object.entries(world.answers ?? {}).map(([k, v]) => [k, [...v]]));
++  vi.stubGlobal('fetch', async (url: string, options: RequestInit = {}) => {
++    log.push(['fetch', url, options.method, options.credentials, options.headers, options.body]);
++    const queue = [...answers].find(([part]) => url.includes(part))?.[1];
++    return reply(queue?.shift() ?? { success: true });
++  });
++  vi.stubGlobal('location', {
++    origin: 'http://localhost', reload: () => log.push(['reload']),
++    set href(url: string) { log.push(['go', url]); },
++  });
++  const say = [...world.confirm ?? []];
++  const typed = [...world.prompt ?? []];
++  vi.stubGlobal('confirm', (text: string) => { log.push(['confirm', text]); return say.shift() ?? true; });
++  vi.stubGlobal('alert', (text: string) => { log.push(['alert', text]); });
++  vi.stubGlobal('prompt', (text: string, fill: string) => { log.push(['prompt', text, fill]); return typed.shift() ?? null; });
++  vi.spyOn(console, 'warn').mockImplementation((...words) => { log.push(['warn', words[0]]); });
++  Object.entries(world.page ?? {}).forEach(([k, v]) => Reflect.set(window, k, v));
++  if (world.loading) vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
++}
++
++let heard: [string, EventListenerOrEventListenerObject][] = [];
++
++function clear(): void {
++  heard.forEach(([type, fn]) => document.removeEventListener(type, fn));
++  heard = [];
++  MARKS.forEach((name) => Reflect.deleteProperty(window, name));
++  vi.restoreAllMocks();
++  vi.unstubAllGlobals();
++  vi.useRealTimers();
++  document.body.innerHTML = '';
++}
++
++async function play(kind: keyof typeof KINDS, side: 'old' | 'new', html: string, world: World, steps: (desk: Desk) => unknown) {
++  clear();
++  const log: unknown[] = [];
++  const add = document.addEventListener.bind(document);
++  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, fn: EventListenerOrEventListenerObject) => {
++    heard.push([type, fn]);
++    add(type, fn);
++  });
++  vi.useFakeTimers({ now: new Date(2026, 2, 5, 9, 0, 0), toFake: ['Date'] });
++  fakes(world, log);
++  document.body.innerHTML = html;
++  vi.resetModules();
++  const start = side === 'old' ? new Function(KINDS[kind].old) as () => void : await KINDS[kind].load();
++  start();
++  const settle = async () => { for (let i = 0; i < 8; i += 1) await nextTurn(); };
++  const shot = () => {
++    const values = [...document.querySelectorAll<HTMLInputElement>('input, select, textarea')].map((el) => [el.id, el.value]);
++    log.push(['shot', document.body.innerHTML, values]);
++  };
++  await settle();
++  shot();
++  await steps({
++    log, shot, settle,
++    swap: async (next) => { document.body.innerHTML = next; start(); await settle(); },
++    ready: () => { document.dispatchEvent(new Event('DOMContentLoaded')); },
++  });
++  await settle();
++  shot();
++  return log;
++}
++
++async function same(kind: keyof typeof KINDS, html: string, world: World, steps: (desk: Desk) => unknown) {
++  const before = await play(kind, 'old', html, world, steps);
++  const after = await play(kind, 'new', html, world, steps);
++  expect(after).toEqual(before);
++  return after;
++}
++
++const q = <T extends Element = HTMLElement>(selector: string) => document.querySelector(selector) as T;
++const click = (selector: string) => q(selector).click();
++const count = (log: unknown[], name: string) => log.filter((row) => (row as unknown[])[0] === name).length;
++const type = (selector: string, value: string, event = 'change') => {
++  q<HTMLInputElement>(selector).value = value;
++  q(selector).dispatchEvent(new Event(event));
++};
++
++afterEach(clear);
++
++describe('실측 끝', () => {
++  const html = `<div id="erp-items">
++    <div class="erp-item-row"><input data-erp="product_name" value="붙박이장"><input data-erp="spec_width" value=""></div>
++    <div class="erp-item-row"><input data-erp="product_name" value="신발장"><input data-erp="spec_width" value="900"></div>
++    <div class="erp-item-row"><input data-erp="product_name" value=" "></div></div>
++    <button data-erp-action-fold-toggle aria-controls="fold" aria-expanded="false"><span data-erp-action-fold-count></span></button>
++    <div id="fold" data-erp-action-fold-body hidden><div data-erp-send-trace="fold"></div></div>
++    <button data-erp-measure-done data-order-id="12"><b id="in">끝</b></button>`;
++  const page = (more: Record<string, unknown> = {}) => ({
++    erpAppendFocusOrderParam: (url: string, id: string) => `${url}?focus_order=${id}`,
++    erpSaveStructured: async () => ({ success: true }),
++    erpHasPriorChannelPush: () => false,
++    erpPromptChannelPushResendNote: async () => null,
++    erpRunChannelPush: async (_btn: unknown, kind: string, state: unknown) => { document.title = JSON.stringify([kind, state]); return true; },
++    erpSendTraceModel: () => ({ chips: [1, 2] }),
++    ...more,
++  });
++  const ok = { '/quest/approve': [{ success: true, auto_transitioned: true }] };
++  const run = async (desk: Desk) => { click('#in'); await desk.settle(); desk.log.push(['title', document.title]); document.title = ''; };
++
++  it('접고 펴고 발송 수를 센다', async () => {
++    const log = await same('measure', html, { page: page() }, async (desk) => {
++      click('[data-erp-action-fold-toggle]');
++      desk.shot();
++      click('[data-erp-action-fold-toggle]');
++      q('[data-erp-send-trace="fold"]').appendChild(document.createElement('i'));
++    });
++    expect(JSON.stringify(log)).toContain('발송 2');
++  });
++  it('세는 일이 안 되면 숫자를 감추고, 문서를 읽는 중이면 다 읽은 뒤에 센다', async () => {
++    await same('measure', html, { page: page({ erpSendTraceModel: () => { throw new Error('x'); } }) }, () => undefined);
++    await same('measure', html, { page: page(), loading: true }, (desk) => { desk.shot(); desk.ready(); });
++  });
++  it('저장하고 넘기고 보낸 뒤 대시보드로 간다', async () => {
++    const log = await same('measure', html, { page: page(), answers: ok }, run);
++    expect(JSON.stringify(log)).toContain('/erp/dashboard?focus_order=12');
++    await same('measure', html, { page: page({ erpRunChannelPush: async () => undefined }), answers: ok }, run);
++    await same('measure', html, { page: page({ erpRunChannelPush: undefined }), answers: ok }, run);
++  });
++  it('묻는 창에서 그만두거나 저장이 안 되면 넘기지 않는다', async () => {
++    await same('measure', html, { page: page(), confirm: [false] }, run);
++    await same('measure', html, { page: page({ erpSaveStructured: async () => null }) }, run);
++  });
++  it('보낸 적이 있으면 바뀐 내용을 먼저 묻는다', async () => {
++    await same('measure', html, { page: page({ erpHasPriorChannelPush: () => true }) }, run);
++    await same('measure', html, { page: page({ erpHasPriorChannelPush: () => true, erpPromptChannelPushResendNote: async () => '치수 변경' }), answers: ok }, run);
++  });
++  it.each<[string, Answer]>([
++    ['거절', { success: false, message: '권한 없음', code: 'NO' }],
++    ['까닭 없는 거절', { success: false }],
++    ['단계가 안 넘어감', { success: true }],
++    ['로그인 끝남', { http: 401, body: undefined }],
++    ['못 읽는 답', '<html>'],
++  ])('넘기기가 실패하면 알리고 멈춘다: %s', async (_name, answer) => {
++    const log = await same('measure', html, { page: page(), answers: { '/quest/approve': [answer] } }, run);
++    expect(count(log, 'alert')).toBe(1);
++  });
++});
++
++describe('제품마다 시공 끝', () => {
++  const cfg = JSON.stringify({ order_id: 7, can_undo: true, records: [{ uid: 'a', name: '붙박이장', label: '3/5 시공 끝' }, { uid: 'b' }, {}] });
++  const html = `<div class="card"><div id="erp-items" data-item-construction-done='${cfg}'>
++    <div class="erp-item-row" data-item-uid="a"><div>머리</div><div>몸</div></div>
++    <div class="erp-item-row" data-item-uid="b"></div></div></div>`;
++  const undo = '[data-uid="a"]';
++  const long = 'x'.repeat(201);
++  const sheetPage = (givens: string[], seen: unknown[]) => ({
++    FomsReasonSheet: {
++      open: (options: { onSubmit: (code: string, detail: string) => void } & Record<string, unknown>) => {
++        const box = q<HTMLTextAreaElement>('[data-foms-reason-detail]');
++        void Promise.resolve().then(() => {
++          // 앞서 적은 글은 창을 연 다음에 채운다.
++          seen.push([options.title, options.actionLabel, options.reasons, options.detailLabel, options.requireDetail, box.value]);
++          const given = givens.shift();
++          if (given !== undefined) options.onSubmit('', given);
++        });
++      },
++    },
++  });
++  const sheet = `${html}<div data-foms-reason-sheet><textarea data-foms-reason-detail></textarea></div>`;
++
++  it('줄을 달고, 줄이 새로 생기거나 화면을 갈면 다시 단다', async () => {
++    const log = await same('item', html, {}, async (desk) => {
++      q('[data-item-uid="b"]').innerHTML = '<span>새 줄</span>';
++      await desk.settle();
++      desk.shot();
++      document.body.innerHTML = html;
++      document.dispatchEvent(new Event('foms:main-content-swapped'));
++      await desk.settle();
++      desk.shot();
++      await desk.swap(html);
++    });
++    expect(JSON.stringify(log)).toContain('3/5 시공 끝');
++    await same('item', html, { loading: true }, (desk) => { desk.shot(); desk.ready(); });
++    await same('item', '<div id="erp-items" data-item-construction-done="{"></div>', {}, () => undefined);
++  });
++  it('사유 창으로 묻고, 길면 적은 글을 채워 다시 묻는다', async () => {
++    for (const side of ['old', 'new'] as const) {
++      const seen: unknown[] = [];
++      await play('item', side, sheet, { page: sheetPage([long, ' 잘못 눌렀어요 '], seen) }, async (desk) => {
++        click(undo);
++        await desk.settle();
++        expect(seen).toHaveLength(2);
++        expect(JSON.stringify(seen[1])).toContain(long);
++        expect(count(desk.log, 'reload')).toBe(1);
++        expect(JSON.stringify(desk.log)).toContain('잘못 눌렀어요');
++        expect(count(desk.log, 'alert')).toBe(1);
++      });
++    }
++    const once = async (side: 'old' | 'new') => play('item', side, sheet, { page: sheetPage(['까닭'], []) }, () => click(undo));
++    expect(await once('new')).toEqual(await once('old'));
++  });
++  it.each<[string, (string | null)[]]>([
++    ['그만둠', [null]], ['빈 글', ['  ']], ['길다가 그만둠', [long, null]], ['적음', [' 까닭 ']],
++  ])('사유 창이 없으면 입력 창으로 묻는다: %s', async (_name, prompt) => {
++    await same('item', html, { prompt }, () => click(undo));
++  });
++  it.each<[string, Answer]>([
++    ['거절', { success: false, error: '안 됩니다' }], ['메시지', { success: false, message: '권한' }],
++    ['못 읽는 답', '<html>'], ['끊김', new Error('끊김')],
++  ])('되돌리기가 실패하면 단추를 되살린다: %s', async (_name, answer) => {
++    await same('item', html, { prompt: ['까닭'], answers: { '/undo': [answer] } }, () => click(undo));
++  });
++  it('보내는 동안 다시 누르면 한 번만 보낸다', async () => {
++    const log = await same('item', html, { prompt: ['까닭', '까닭'] }, () => { click(undo); q(undo).removeAttribute('disabled'); click(undo); });
++    expect(count(log, 'fetch')).toBe(1);
++  });
++});
++
++describe('AS 기준 일정 띠', () => {
++  const html = (state: string, date: string) => `<div class="foms-as-drift-banner" data-as-order-id="31" data-ref-current-date="${date}" data-drift-state="${state}">
++    <button class="js-as-banner-drift-relink">다시</button><button class="js-as-banner-drift-ack">확인</button>
++    <button class="js-as-banner-drift-unlink">해제</button><span data-as-drift-banner-msg></span></div>`;
++  it.each([
++    ['relink', 'both_moved', '2026-03-09', true], ['relink', 'both_moved', '2026-03-09', false], ['relink', 'ref_moved', '', true],
++    ['ack', 'ref_moved', '2026-03-09', true], ['unlink', 'ref_moved', '', true], ['unlink', 'ref_moved', '', false],
++  ])('%s %s "%s" %s', async (which, state, date, yes) => {
++    await same('drift', html(state, date), { confirm: [yes] }, () => click(`.js-as-banner-drift-${which}`));
++  });
++  it.each<[string, Answer]>([
++    ['거절', { success: false, message: '안 됩니다' }], ['까닭 없음', { success: false }], ['로그인 화면', '<html>'],
++    ['빈 답', ''], ['500', { http: 500, body: { success: true } }], ['끊김', new Error('')],
++  ])('실패하면 띠에 적는다: %s', async (_name, answer) => {
++    for (const part of ['update_order_field', 'schedule-link']) {
++      await same('drift', html('ref_moved', '2026-03-09'), { answers: { [part]: [answer] } }, () => click('.js-as-banner-drift-relink'));
++    }
++  });
++  it('알림 칸이 없으면 알림 창을 쓰고, 화면을 갈아도 한 번만 보낸다', async () => {
++    const bare = html('ref_moved', '2026-03-09').replace('<span data-as-drift-banner-msg></span>', '');
++    const log = await same('drift', bare, {}, async (desk) => { await desk.swap(bare); click('.js-as-banner-drift-relink'); });
++    expect(count(log, 'fetch')).toBe(2);
++  });
++});
++
++describe('같은 손님의 진행 중 주문', () => {
++  const html = (more = '') => `<div id="erp-same-customer-notice" class="visually-hidden" data-lookup-url="/find" data-order-id="5" ${more}></div>
++    <input id="erp-customer-phone" value=""><input id="erp-address" value=""><div id="erpAddressSearchModal"></div><div id="other"></div>`;
++  const found = {
++    success: true,
++    data: { more: 2, orders: [
++      { order_id: 9, stage_label: '생산', construction_dates: ['2026-03-07', '모름'], address: '서울', url: '/edit/9' },
++      { order_id: 10 }] },
++  };
++  const page = { __ERP_ORDER_DRAFT_MODE: true };
++  const phone = async (desk: Desk, value = '010-0000-0000', event = 'blur') => { type('#erp-customer-phone', value, event); await desk.settle(); };
++  const closed = (selector: string) => q(selector).dispatchEvent(new Event('hidden.bs.modal', { bubbles: true }));
++
++  it('칸을 벗어나면 묻고 그린다. 같은 값은 다시 묻지 않고, 비우면 감춘다', async () => {
++    const log = await same('same', html(), { page, answers: { '/find': [found] } }, async (desk) => {
++      await phone(desk);
++      desk.shot();
++      await phone(desk, '010-0000-0000', 'change');
++      await phone(desk, '');
++    });
++    expect(count(log, 'fetch')).toBe(1);
++    expect(JSON.stringify(log)).toContain('시공 3/7, 모름');
++  });
++  it('주소 찾기 창이 닫힐 때와 복사로 왔을 때 본다', async () => {
++    const copy = 'data-copy-arrival="true" data-copy-phone=" 010-1 " data-copy-address="부산"';
++    await same('same', html(copy), { page, answers: { '/find': [found, { success: true }] } }, async (desk) => {
++      q<HTMLInputElement>('#erp-address').value = '대구';
++      closed('#other');
++      await desk.settle();
++      desk.shot();
++      closed('#erpAddressSearchModal');
++    });
++  });
++  it.each<[string, Answer]>([
++    ['403', { http: 403, body: {} }], ['로그인 화면', '<html>'], ['실패', { success: false }],
++    ['500', { http: 500, body: found }], ['끊김', new Error('끊김')],
++  ])('못 받으면 감춘다: %s', async (_name, answer) => {
++    await same('same', html(), { page, answers: { '/find': [found, answer, found] } }, async (desk) => {
++      await phone(desk);
++      await phone(desk, '1');
++      desk.shot();
++      await phone(desk, '2');
++    });
++  });
++  it('등록된 주문이거나 자리가 없으면 묻지 않는다', async () => {
++    await same('same', html(), {}, (desk) => phone(desk));
++    await same('same', '<input id="erp-customer-phone">', { page }, (desk) => phone(desk));
++    await same('same', html().replace('data-lookup-url="/find"', ''), { page }, (desk) => phone(desk));
++  });
++  it('화면을 갈면 처음부터 다시 본다. 창 듣기는 겹치지 않는다', async () => {
++    for (const side of ['old', 'new'] as const) {
++      const log = await play('same', side, html(), { page, answers: { '/find': [found, found] } }, async (desk) => {
++        await phone(desk);
++        await desk.swap(html());
++        await phone(desk);
++        type('#erp-customer-phone', '010-2');
++      });
++      expect(count(log, 'fetch')).toBe(3);
++    }
++    const log = await play('same', 'new', html(), { page }, async (desk) => {
++      await desk.swap(html());
++      q<HTMLInputElement>('#erp-address').value = '대전';
++      closed('#erpAddressSearchModal');
++    });
++    expect(count(log, 'fetch')).toBe(1);
++  });
++  it('화면을 갈기 전에 물은 답은 새 자리에 그리지 않는다', async () => {
++    let free: (value: Response) => void = () => undefined;
++    await play('same', 'new', html(), { page }, async (desk) => {
++      vi.stubGlobal('fetch', () => new Promise<Response>((done) => { free = done; }));
++      await phone(desk);
++      await desk.swap(html());
++      free(reply(found));
++      await desk.settle();
++      expect(q('#erp-same-customer-notice').textContent).toBe('');
++    });
++  });
++});
++
++describe('출고팀의 시공일 · 시공시간', () => {
++  const html = (dates: string[], attr = 'true') => `<div class="card"><div id="erp-order-config" data-erp-construction-only="${attr}" data-order-id="8" data-erp-construction-dates='${JSON.stringify(dates)}'></div>
++    <input id="name"><button id="erp-save-btn">저장</button><a class="nav-link"><button id="tab">탭</button></a><div contenteditable="true">글</div>
++    <input id="erp-construction-date"><div class="col-md-6"><select id="erp-construction-time-select"><option value=""></option><option value="오전">오전</option><option value="__direct__">직접</option><option value="밤">밤</option></select></div></div>`;
++  const two = ['2026-03-01', '2026-03-09'];
++  const save = async (desk: Desk, date: string, time = '오전') => {
++    type('#erp-construction-date', date);
++    q<HTMLSelectElement>('#erp-construction-time-select').value = time;
++    desk.shot();
++    click('#erp-construction-only-save');
++    await desk.settle();
++    desk.shot();
++  };
++  const changed = (desk: Desk) => document.addEventListener('foms:change-reason-required', (e) => desk.log.push(['event', (e as CustomEvent).detail]));
++
++  it('다른 칸을 잠그고 저장 단추를 단다. 새로 생긴 칸도 잠근다', async () => {
++    await same('only', html(two), {}, async () => { q('.card').insertAdjacentHTML('beforeend', '<div><textarea></textarea></div>'); });
++    await same('only', html(['2026-03-01']), { loading: true }, (desk) => { desk.shot(); desk.ready(); });
++    await same('only', html(two, 'false'), {}, () => undefined);
++    await same('only', html(two), {}, (desk) => desk.swap(html(two)));
++  });
++  it.each<[string, string[], string, string]>([
++    ['날 없음', two, '', '오전'], ['여러 날', ['2026-03-01'], '2026-03-02, 2026-03-03', '오전'],
++    ['나눈 주문에서 새 날 둘', two, '2026-03-02, 2026-03-03', ''], ['새 날 하나', two, '2026-03-01, 2026-03-09, 2026-03-12', ''],
++    ['한 날을 옮김', two, '2026-03-01, 2026-03-12', '종일'], ['시간만', two, '2026-03-01, 2026-03-09', '오전'],
++    ['못 고르는 시간', ['2026-03-01'], '2026-03-02', '밤'], ['지난 날뿐', ['2026-03-01', '2026-03-02'], '2026-03-04', ''],
++  ])('저장할 값을 고른다: %s', async (_name, dates, date, time) => {
++    await same('only', html(dates), {}, (desk) => save(desk, date, time));
++  });
++  it('저장한 뒤 날 목록을 다시 맞추고 바꾼 까닭을 묻게 한다', async () => {
++    const done = { success: true, data: { date: '2026-03-12', time: '오전', split: true, all_construction_dates: ['2026-03-09', '2026-03-12'], change_reason_required: true, change_set: 'c1' } };
++    const log = await same('only', html(two), { answers: { schedule: [done, { success: true, data: { date: '2026-03-13', all_construction_dates: ['2026-03-13'] } }] } }, async (desk) => {
++      changed(desk);
++      await save(desk, '2026-03-01, 2026-03-12');
++      await save(desk, '2026-03-12, 2026-03-13');
++    });
++    expect(count(log, 'event')).toBe(1);
++  });
++  it('달력이 있으면 달력에 날을 넘긴다', async () => {
++    const done = { success: true, data: { date: '2026-03-12', all_construction_dates: two, split: true } };
++    const seen: string[] = [];
++    const picker = { setDate: (dates: string[]) => { seen.push(dates.join('|')); } };
++    await same('only', html(two), { page: { _erpConstructionDatePicker: picker }, answers: { schedule: [done] } }, (desk) => save(desk, '2026-03-01, 2026-03-12'));
++    expect(seen).toEqual(['2026-03-01|2026-03-09', '2026-03-01|2026-03-09']);
++  });
++  it.each<[string, Answer]>([
++    ['거절', { success: false, error: '안 됩니다' }], ['까닭 없음', { success: false }], ['못 읽는 답', '<html>'], ['끊김', new Error('x')],
++  ])('저장이 안 되면 알린다: %s', async (_name, answer) => {
++    await same('only', html(two), { answers: { schedule: [answer] } }, (desk) => save(desk, '2026-03-12'));
++  });
++});
