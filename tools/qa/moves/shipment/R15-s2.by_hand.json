@@ -1,0 +1,42 @@
+{
+  "templates/shipment/partials/settings_body.html#1:renderWorkerCalendar": {
+    "why": "누른 날짜를 칸에 적힌 값 대신 그릴 때 정한 값에서 읽는다. 둘은 늘 같다",
+    "test": "tests/frontend/ship_setup/rows.test.ts::날짜를 누르면 쉬는 날로 넣고 다시 누르면 뺀다. 겹쳐 적힌 날짜는 하나로 본다"
+  },
+  "templates/shipment/partials/settings_body.html#1:initWorkerCalendar": {
+    "why": "적어 둔 해와 달을 parseInt 대신 Number 로 읽는다. 스스로 적은 정수라 값이 같다",
+    "test": "tests/frontend/ship_setup/rows.test.ts::이번 달부터 보이고, 앞뒤로 넘기면 해가 바뀐다"
+  },
+  "templates/shipment/partials/settings_body.html#1:collectSettings": {
+    "why": "긴 함수를 목록마다 하나씩 나누었다. 보내는 글은 칸 차례까지 옛것과 같다",
+    "test": "tests/frontend/ship_setup/save.test.ts::모든 목록을 읽어 판 번호와 함께 보낸다"
+  },
+  "templates/shipment/partials/settings_body.html#1:separateRowHtml": {
+    "why": "글자를 이어 붙이던 것을 html 조각을 주는 separateRow 로 바꾸었다",
+    "test": "tests/frontend/ship_setup/rows.test.ts::별도 시공을 더할 때마다 종류 단추의 묶음 이름이 다르고, 처음에는 외주가 골라져 있다"
+  },
+  "templates/shipment/partials/settings_body.html#1:settingsVersion": {
+    "why": "저장 단추를 켜는 startSaving 안의 version 으로 옮겼다",
+    "test": "tests/frontend/ship_setup/save.test.ts::받은 판 번호로 다음 저장을 보낸다. 번호가 없거나 숫자가 아니면 하나 올린다"
+  },
+  "static/js/shipment/orderer-logos.js:root": {
+    "why": "화면을 켤 때 startLogos 가 값을 넣는다",
+    "test": "tests/frontend/ship_setup/logos.test.ts::열자마자 받아 그린다. 이름에 든 꺾쇠는 글자로 보인다"
+  },
+  "static/js/shipment/orderer-logos.js:list": {
+    "why": "화면을 켤 때 startLogos 가 값을 넣는다",
+    "test": "tests/frontend/ship_setup/logos.test.ts::열자마자 받아 그린다. 이름에 든 꺾쇠는 글자로 보인다"
+  },
+  "static/js/shipment/orderer-logos.js:statusEl": {
+    "why": "화면을 켤 때 startLogos 가 값을 넣는다",
+    "test": "tests/frontend/ship_setup/logos.test.ts::목록을 못 받음(%s): 까닭을 빨갛게 적는다"
+  },
+  "static/js/shipment/orderer-logos.js:canEdit": {
+    "why": "화면을 켤 때 startLogos 가 값을 넣는다",
+    "test": "tests/frontend/ship_setup/logos.test.ts::고칠 수 없는 계정에는 이름이 잠겨 있고 단추와 더하는 칸이 없다"
+  },
+  "static/js/shipment/orderer-logos.js:call": {
+    "why": "쓰지 않는 오류 이름을 catch 에서 뺐다",
+    "test": "tests/frontend/ship_setup/logos.test.ts::목록을 못 받음(%s): 까닭을 빨갛게 적는다"
+  }
+}

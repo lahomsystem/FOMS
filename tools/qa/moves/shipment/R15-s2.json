@@ -1,0 +1,53 @@
+{
+  "moves": {
+    "frontend/ship_setup/off-days.ts": {
+      "about": "시공자 줄마다 붙는 쉬는 날 달력. 날짜를 누르면 쉬는 날로 넣고, 다시 누르면 뺀다.",
+      "from": [
+        "templates/shipment/partials/settings_body.html#1:parseOffDates",
+        "templates/shipment/partials/settings_body.html#1:pad2",
+        "templates/shipment/partials/settings_body.html#1:renderWorkerCalendar",
+        "templates/shipment/partials/settings_body.html#1:initWorkerCalendar"
+      ]
+    },
+    "frontend/ship_setup/read-lists.ts": {
+      "about": "화면에 적힌 목록을 읽어 저장할 꼴로 만든다.",
+      "from": ["templates/shipment/partials/settings_body.html#1:collectSettings"]
+    },
+    "frontend/ship_setup/new-row.ts": {
+      "about": "목록에 빈 줄을 더하고, 줄을 지운다.",
+      "from": [
+        "templates/shipment/partials/settings_body.html#1:sepSeq",
+        "templates/shipment/partials/settings_body.html#1:separateRowHtml"
+      ]
+    },
+    "frontend/ship_setup/save.ts": {
+      "about": "저장 단추. 다른 사람이 먼저 저장했으면 덮어쓰지 않도록 판 번호를 함께 보낸다.",
+      "from": [
+        "templates/shipment/partials/settings_body.html#1:settingsVersion"
+      ]
+    },
+    "frontend/ship_setup/logos.ts": {
+      "about": "발주사 로고 탭. 더하기 · 이름 바꾸기 · 그림 바꾸기 · 지우기는 누르는 즉시 저장한다.",
+      "from": [
+        "static/js/shipment/orderer-logos.js:root",
+        "static/js/shipment/orderer-logos.js:list",
+        "static/js/shipment/orderer-logos.js:statusEl",
+        "static/js/shipment/orderer-logos.js:canEdit",
+        "static/js/shipment/orderer-logos.js:API",
+        "static/js/shipment/orderer-logos.js:say",
+        "static/js/shipment/orderer-logos.js:el",
+        "static/js/shipment/orderer-logos.js:call",
+        "static/js/shipment/orderer-logos.js:send",
+        "static/js/shipment/orderer-logos.js:fileButton",
+        "static/js/shipment/orderer-logos.js:renderRow",
+        "static/js/shipment/orderer-logos.js:render",
+        "static/js/shipment/orderer-logos.js:refresh",
+        "static/js/shipment/orderer-logos.js:rename",
+        "static/js/shipment/orderer-logos.js:swapImage",
+        "static/js/shipment/orderer-logos.js:remove",
+        "static/js/shipment/orderer-logos.js:bindAdd"
+      ]
+    }
+  },
+  "screens": ["templates/ship_setup/body.html"]
+}

@@ -24,6 +24,7 @@ from foms.services.common.erp_shell_http import (
 )
 from foms.services.erp_permissions import can_edit_erp
 from foms.services.erp_shipment_settings import (
+    DEFAULT_ORDERER_OPTIONS,
     ERP_SHIPMENT_SETTINGS_KEY,
     load_erp_shipment_settings,
 )
@@ -62,9 +63,9 @@ def erp_shipment_settings():
     settings = load_erp_shipment_settings()
     current_user = getattr(g, "current_user", None)
     template_name = (
-        "shipment/settings_fragment.html"
+        "ship_setup/fragment.html"
         if wants_erp_shell_tab_body(request)
-        else "shipment/settings.html"
+        else "ship_setup/page.html"
     )
     response = make_response(
         render_template(
@@ -72,6 +73,7 @@ def erp_shipment_settings():
             settings=settings,
             settings_version=_current_settings_version(),
             can_edit_erp=can_edit_erp(current_user),
+            default_orderers=DEFAULT_ORDERER_OPTIONS,
         )
     )
     apply_erp_shell_fragment_headers(response, request)

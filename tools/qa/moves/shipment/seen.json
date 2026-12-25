@@ -68,7 +68,6 @@
   "static/js/construction/dayoff-sheet.js": ["e97c2685542e0600", "512d862c2ae58b11"],
   "static/js/shipment/dayoff-admin-views.js": ["75ba8238662b3a2b", "cc169747dd4372c1"],
   "static/js/shipment/dayoff-admin.js": ["49d61a80aca2e256", "5df930e142a9c1b9"],
-  "static/js/shipment/orderer-logos.js": ["eaa19d7c40dee57b", "85d4a1e83ba9a349"],
   "static/js/shipment/pc-ship-sheet.js": ["57f3223d65a74466", "b816d80113185733"],
   "static/js/shipment/phone-ship-sheet.js": ["3787cc18056c0806", "d4ee098e237d9116"],
   "static/js/shipment/shipment-entry.js": ["c3ceaf84d40d2489", "22fe722f28f0211b"],
@@ -1947,7 +1946,7 @@
     "foms/api/shipment/settings.py:_reference_policy_decision → foms/areas/ship_setup/routes/settings.py:_reference_policy_decision": {"old": "1d4069f8c0499693", "new": "4b42b3ea2f16b38c", "verdict": "다름"},
     "foms/api/shipment/settings.py:api_erp_shipment_settings_get → foms/areas/ship_setup/routes/settings.py:api_erp_shipment_settings_get": {"old": "605bdb8455e9f586", "new": "74bf0dd77fc28261", "verdict": "부르는 것이 다름", "calls": {"_current_settings_version → foms/areas/ship_setup/routes/settings.py:_current_settings_version": "foms/api/shipment/settings.py:_current_settings_version → foms/areas/ship_setup/routes/settings.py:_current_settings_version"}, "dropped": "@erp_shipment_bp.route('/api/erp/shipment-settings', methods=['GET'])"},
     "foms/api/shipment/settings.py:api_erp_shipment_settings_save → foms/areas/ship_setup/routes/settings.py:api_erp_shipment_settings_save": {"old": "79689fc684f9e05a", "new": "14887c856c6d3d96", "verdict": "다름", "dropped": "@erp_shipment_bp.route('/api/erp/shipment-settings', methods=['POST'])"},
-    "foms/api/shipment/settings.py:erp_shipment_settings → foms/areas/ship_setup/routes/settings.py:erp_shipment_settings": {"old": "80e250f7587fa91f", "new": "39b5c44aee113ff2", "verdict": "부르는 것이 다름", "calls": {"_current_settings_version → foms/areas/ship_setup/routes/settings.py:_current_settings_version": "foms/api/shipment/settings.py:_current_settings_version → foms/areas/ship_setup/routes/settings.py:_current_settings_version", "role_required → foms/core/access.py:role_required": "foms/web/auth/routes.py:role_required → foms/core/access.py:role_required"}, "dropped": "@erp_shipment_bp.route('/erp/shipment-settings')"},
+    "foms/api/shipment/settings.py:erp_shipment_settings → foms/areas/ship_setup/routes/settings.py:erp_shipment_settings": {"old": "80e250f7587fa91f", "new": "0b3083214f8b4a7c", "verdict": "다름", "dropped": "@erp_shipment_bp.route('/erp/shipment-settings')"},
     "foms/services/shipment/orderer_logos.py:LOGO_KEY_PREFIX → foms/areas/ship_setup/service/logos.py:LOGO_KEY_PREFIX": {"old": "cde96b1ee44d4b03", "new": "cde96b1ee44d4b03", "verdict": "같음"},
     "foms/services/shipment/orderer_logos.py:LOGO_MIMETYPES → foms/areas/ship_setup/service/logos.py:LOGO_MIMETYPES": {"old": "11c623b2fe761436", "new": "11c623b2fe761436", "verdict": "같음"},
     "foms/services/shipment/orderer_logos.py:MAX_ENTRIES → foms/areas/ship_setup/service/logos.py:MAX_ENTRIES": {"old": "716e9f52d9c83c10", "new": "716e9f52d9c83c10", "verdict": "같음"},
@@ -2015,18 +2014,15 @@
     "foms/services/shipment_reference.py:update_shipment_reference_lists → foms/areas/ship_setup/service/reference_save.py:update_shipment_reference_lists": {"old": "ada9d9236eda5cef", "new": "a3d60f4c57467e44", "verdict": "다름"},
     "foms/services/shipment_reference.py:validate_reference_payload → foms/areas/ship_setup/service/reference_rules.py:validate_reference_payload": {"old": "568a40e814572f38", "new": "07782ce0120ea8fd", "verdict": "다름"},
     "foms/services/storage.py:get_storage → foms/core/files.py:get_storage": {"old": "042fb23dc315693a", "new": "8d6bf3020c49cd4b", "verdict": "다름", "beside": true},
-    "foms/web/auth/routes.py:get_request_user → foms/core/access.py:get_request_user": {"old": "d6bbe857bb0effdf", "new": "d6bbe857bb0effdf", "verdict": "표대로만 다름", "beside": true},
-    "foms/web/auth/routes.py:get_user_by_id → foms/core/access.py:get_user_by_id": {"old": "bdde54f75bb8c9ba", "new": "cb66b0bbe82ea60e", "verdict": "표대로만 다름", "beside": true},
     "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log": {"old": "b4c03fca55a4b8a1", "new": "f2213920720d7d3c", "verdict": "다름", "beside": true},
-    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
-    "foms/web/auth/routes.py:role_required → foms/core/access.py:role_required": {"old": "47a1ca29f6845e98", "new": "77bdc25e0ade9504", "verdict": "부르는 것이 다름", "calls": {"log_access → foms/services/security_log_writer.py:record_security_log": "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log"}, "beside": true}
+    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/shipment/orderer_logos.py": "03f315f31d342a20",
     "foms/api/shipment/settings.py": "7a91968c298aec72",
     "foms/areas/ship_setup/routes/logos.py": "8c461f89a2ba2968",
-    "foms/areas/ship_setup/routes/settings.py": "aba30aaa0bd34c4a",
+    "foms/areas/ship_setup/routes/settings.py": "49d26731bff0d01c",
     "foms/areas/ship_setup/schemas/reference.py": "ecf2cf7486ef17a5",
     "foms/areas/ship_setup/service/__init__.py": "e69de29bb2d1d643",
     "foms/areas/ship_setup/service/logos.py": "e53d4072e3f2ed54",
@@ -2051,7 +2047,6 @@
     "foms/services/error_logging.py": "d8df80bfc2baa5ee",
     "foms/services/orders/order_mutation_policy.py": "10dabbaf032e3aa4",
     "foms/services/orders/structured_data_readers.py": "1dffef3c6c427f2a",
-    "foms/services/post_auth_navigation.py": "2c83632e449e3722",
     "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
     "foms/services/shipment/__init__.py": "4cdfc146e40312da",
     "foms/services/shipment/orderer_logos.py": "074e9b66c58773e2",
@@ -2063,6 +2058,55 @@
    },
    "rest": {},
    "text": "23732cc972b45959"
+  },
+  "R15-s2": {
+   "pairs": {
+    "static/js/shipment/orderer-logos.js:API → frontend/ship_setup/logos.ts:API": {"old": "28a866c7b73339bd", "new": "b0e60296edfaf65c", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:bindAdd → frontend/ship_setup/logos.ts:bindAdd": {"old": "979d3571db372b7c", "new": "a8db38e1dbe6121e", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:call → frontend/ship_setup/logos.ts:call": {"old": "9539d96bbebc6aac", "new": "7ed12bbb4e0f6246", "verdict": "다름"},
+    "static/js/shipment/orderer-logos.js:canEdit → frontend/ship_setup/logos.ts:canEdit": {"old": "bfd9a65008276c48", "new": "d6d700f4e5c1932a", "verdict": "다름"},
+    "static/js/shipment/orderer-logos.js:el → frontend/ship_setup/logos.ts:el": {"old": "24e61f1afad2d803", "new": "592e057df520485f", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:fileButton → frontend/ship_setup/logos.ts:fileButton": {"old": "7366758c70f3c2da", "new": "be67d7678c81bc0c", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:list → frontend/ship_setup/logos.ts:list": {"old": "ed6606e3f94c2c88", "new": "a330395cc0a53ad1", "verdict": "다름"},
+    "static/js/shipment/orderer-logos.js:refresh → frontend/ship_setup/logos.ts:refresh": {"old": "a0b2a805214f2f2f", "new": "80ea181c271346d5", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:remove → frontend/ship_setup/logos.ts:remove": {"old": "a862b4c89cfeb2be", "new": "decb560c3de9f345", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:rename → frontend/ship_setup/logos.ts:rename": {"old": "a1ea579e08219aad", "new": "2d260037eb1c2e6c", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:render → frontend/ship_setup/logos.ts:render": {"old": "ac7aefccbdbfc03c", "new": "e69262cfa9bb4bad", "verdict": "같음"},
+    "static/js/shipment/orderer-logos.js:renderRow → frontend/ship_setup/logos.ts:renderRow": {"old": "fe9391eb6ab8c953", "new": "c033e4e757fba8e1", "verdict": "선언만 다름"},
+    "static/js/shipment/orderer-logos.js:root → frontend/ship_setup/logos.ts:root": {"old": "9fa1bfd75ca86994", "new": "4813494d137e1631", "verdict": "다름"},
+    "static/js/shipment/orderer-logos.js:say → frontend/ship_setup/logos.ts:say": {"old": "ac67556f54c41ac4", "new": "d06f86a884db655e", "verdict": "같음"},
+    "static/js/shipment/orderer-logos.js:send → frontend/ship_setup/logos.ts:send": {"old": "65729bf94cf67077", "new": "54daa86e5e2e6405", "verdict": "같음"},
+    "static/js/shipment/orderer-logos.js:statusEl → frontend/ship_setup/logos.ts:statusEl": {"old": "eaed5b08adb254af", "new": "72b38e46d4bfc35f", "verdict": "다름"},
+    "static/js/shipment/orderer-logos.js:swapImage → frontend/ship_setup/logos.ts:swapImage": {"old": "9ea18eae885133a8", "new": "886674d0dd72cdfc", "verdict": "선언만 다름"},
+    "templates/shipment/partials/settings_body.html#1:collectSettings → frontend/ship_setup/read-lists.ts:collectSettings": {"old": "306223a9f814deea", "new": "54077031312d2711", "verdict": "다름"},
+    "templates/shipment/partials/settings_body.html#1:initWorkerCalendar → frontend/ship_setup/off-days.ts:initWorkerCalendar": {"old": "606ebd69c35eaf11", "new": "efb215f2ef4d6c0e", "verdict": "다름"},
+    "templates/shipment/partials/settings_body.html#1:pad2 → frontend/ship_setup/off-days.ts:pad2": {"old": "b9fe128b1b11879a", "new": "bdb9f1b0a672f37f", "verdict": "같음"},
+    "templates/shipment/partials/settings_body.html#1:parseOffDates → frontend/ship_setup/off-days.ts:parseOffDates": {"old": "be4411e15f53aa74", "new": "70373ebecf75bc91", "verdict": "선언만 다름"},
+    "templates/shipment/partials/settings_body.html#1:renderWorkerCalendar → frontend/ship_setup/off-days.ts:renderWorkerCalendar": {"old": "ede9f5033f06a4f8", "new": "aff2ae64e9ec4630", "verdict": "다름"},
+    "templates/shipment/partials/settings_body.html#1:sepSeq → frontend/ship_setup/new-row.ts:sepSeq": {"old": "378d3e300b0e4eba", "new": "378d3e300b0e4eba", "verdict": "선언만 다름"},
+    "templates/shipment/partials/settings_body.html#1:separateRowHtml → frontend/ship_setup/new-row.ts:separateRowHtml": {"old": "47f5308e334cf1c9", "new": "", "verdict": "없어짐"},
+    "templates/shipment/partials/settings_body.html#1:settingsVersion → frontend/ship_setup/save.ts:settingsVersion": {"old": "923c9bc90683fd4b", "new": "", "verdict": "없어짐"}
+   },
+   "reads": {
+    "frontend/ship_setup/logos.ts": "4061d2084de5b7c5",
+    "frontend/ship_setup/new-row.ts": "beeb59127f4fbcfd",
+    "frontend/ship_setup/off-days.ts": "a1f597be596bf5ae",
+    "frontend/ship_setup/read-lists.ts": "cb22337105af660c",
+    "frontend/ship_setup/save.ts": "cd65523d1e3affe8",
+    "static/js/shipment/orderer-logos.js": "eaa19d7c40dee57b",
+    "templates/ship_setup/body.html": "145f72f2011693d4",
+    "templates/shipment/partials/settings_body.html": "34dc19e399e1e06d"
+   },
+   "rest": {
+    "static/js/shipment/orderer-logos.js": "c91f4b54d6f0efb2"
+   },
+   "text": "56f2973b22c0204c"
+  },
+  "R15-s2-html": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "4ca9bab56641f676"
   }
  }
 }

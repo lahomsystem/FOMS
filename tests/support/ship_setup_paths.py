@@ -90,7 +90,15 @@ _PATCHES: dict[str, tuple[str, str]] = {
     "get_storage": ("foms.api.shipment.orderer_logos:get_storage", "foms.areas.ship_setup.routes.logos:get_storage"),
 }
 
-_TABLE = AreaPaths("ship_setup", _CODE, _PATCHES, {})
+#: 화면이 싣는 파일. 옛 화면은 저장 스크립트를 템플릿 안에 적어 두어 파일이 따로 없다.
+_FILES: dict[str, tuple[str, str]] = {
+    "LOGO_SCRIPT": ("js/shipment/orderer-logos.js", "dist/ship-setup.js"),
+    "SCREEN_CSS": ("css/components/foms-shipment-worker-calendar.css", "dist/ship-setup.css"),
+    "SAVE_SCRIPT": ("", "dist/ship-setup.js"),
+    "READ_LISTS": ("", "frontend/ship_setup/read-lists.ts"),
+}
+
+_TABLE = AreaPaths("ship_setup", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

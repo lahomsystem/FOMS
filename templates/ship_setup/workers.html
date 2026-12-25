@@ -1,0 +1,92 @@
+{# 시공자 탭: 시공자와 쉬는 날 달력 · AS 기사 · 별도 시공.
+#}      <div class="row">
+        {#- 시공팀 휴무 신청 칸. 신청을 받아 줄 수 있는 사람에게만 쉬는 날 스크립트가 채워서 보여 준다. -#}
+        <div class="col-12 mb-4 fdo-pc" data-fdo-admin-settings hidden></div>
+        <div class="col-12 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-hard-hat me-2"></i>시공자</div>
+            <div class="card-body">
+              <ul id="list-construction_workers" class="list-group list-group-flush mb-2 worker-settings-grid">
+                {% for v in (settings.construction_workers or []) %}
+                {% if v is mapping %}
+                  {% set worker_name = v.get('name') or '' %}
+                  {% set worker_capacity = v.get('capacity') %}
+                  {% set worker_off_dates = v.get('off_dates') or [] %}
+                  {% set worker_phone = v.get('phone') or '' %}
+                {% else %}
+                  {% set worker_name = v|string %}
+                  {% set worker_capacity = none %}
+                  {% set worker_off_dates = [] %}
+                  {% set worker_phone = '' %}
+                {% endif %}
+                <li class="list-group-item">
+                  <div class="worker-row-compact">
+                    <div class="worker-top">
+                      <input type="text" class="form-control form-control-sm setting-input setting-worker-name" data-key="construction_workers" value="{{ worker_name }}" placeholder="시공자">
+                      <input type="number" class="form-control form-control-sm setting-worker-capacity" value="{% if worker_capacity is not none %}{{ worker_capacity }}{% endif %}" placeholder="자수" min="0" step="1">
+                      <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                    </div>
+                    <input type="text" class="form-control form-control-sm setting-worker-phone" value="{{ worker_phone }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
+                    <input type="hidden" class="setting-worker-off-dates" value="{{ worker_off_dates|join(', ') }}">
+                    <div class="worker-calendar-panel d-flex flex-column gap-1">
+                      <div class="worker-cal-toolbar">
+                        <button type="button" class="worker-cal-nav btn-cal-prev" title="이전 달">&lsaquo;</button>
+                        <span class="worker-cal-label"></span>
+                        <button type="button" class="worker-cal-nav btn-cal-next" title="다음 달">&rsaquo;</button>
+                      </div>
+                      <div class="worker-cal-grid"></div>
+                      <div class="small text-muted worker-off-count">휴무 0일</div>
+                    </div>
+                  </div>
+                </li>
+                {% endfor %}
+              </ul>
+              <div class="fdo-set-legend">빨강 = 휴무(지금처럼 칸을 눌러 바로 넣고 뺄 수도 있음) · 노랑 = 기사님이 신청해서 기다리는 날</div>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="construction_workers"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
+        {# AS 기사는 이름만 적는다. 출고 일정의 AS 줄에서 고를 수 있고, 자수와 남은 인원에는 들어가지 않는다. #}
+        <div class="col-12 col-lg-6 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-tools me-2"></i>AS 기사</div>
+            <div class="card-body">
+              <p class="text-muted small mb-2">AS 줄에서 고를 수 있어요. 시공자도 AS 줄에서 고를 수 있어서 여기엔 AS 만 가는 분만 적으면 돼요.</p>
+              <ul id="list-as_technicians" class="list-group list-group-flush mb-2">
+                {% for v in (settings.as_technicians or []) %}
+                <li class="list-group-item d-flex gap-2 align-items-center px-0">
+                  <input type="text" class="form-control form-control-sm setting-input" data-key="as_technicians" value="{{ v }}" placeholder="AS 기사 이름">
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                </li>
+                {% endfor %}
+              </ul>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="as_technicians"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
+        {# 별도 시공은 우리 시공팀이 가지 않는 시공이다. 여기 이름을 시공자로 고른 주문은 출고 건수와 남은 자수에서 빠진다.
+           지방 상차는 프로그램이 알아서 가려내므로 여기에 적지 않는다. #}
+        <div class="col-12 col-lg-6 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-handshake me-2"></i>별도 시공</div>
+            <div class="card-body">
+              <p class="text-muted small mb-1">우리 시공팀이 가지 않는 시공을 적어요. 여기 이름을 시공자로 고른 주문은 출고 건수와 남은 자수에서 빠지고 따로 모여요.</p>
+              <p class="small mb-2 sep-auto-note">지방 상차는 적지 않아도 돼요. 지방 주문에 상차 예정일이 있으면 저절로 별도 시공으로 들어가요.</p>
+              <ul id="list-separate_installers" class="list-group list-group-flush mb-2">
+                {% for v in (settings.separate_installers or []) %}
+                <li class="list-group-item d-flex gap-2 align-items-center px-0 separate-installer-row">
+                  <input type="text" class="form-control form-control-sm setting-input setting-sep-name" data-key="separate_installers" value="{{ v.name }}" placeholder="이름 (예: 행거 외주팀)" aria-label="별도 시공 이름">
+                  <fieldset class="sep-kind-choice">
+                    <legend class="visually-hidden">종류</legend>
+                    <label class="sep-kind" data-kind="partner"><input type="radio" name="sep-kind-{{ loop.index }}" value="partner"{% if v.kind == 'partner' %} checked{% endif %}>협력사 지방 시공</label>
+                    <label class="sep-kind" data-kind="outsource"><input type="radio" name="sep-kind-{{ loop.index }}" value="outsource"{% if v.kind == 'outsource' %} checked{% endif %}>외주 시공</label>
+                  </fieldset>
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                </li>
+                {% endfor %}
+              </ul>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="separate_installers"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
+      </div>

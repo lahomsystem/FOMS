@@ -1,0 +1,36 @@
+{
+  "moves": {
+    "templates/ship_setup/page.html": {
+      "about": "출고 설정 화면을 주소로 바로 열 때.",
+      "from": ["templates/shipment/settings.html"]
+    },
+    "templates/ship_setup/fragment.html": {
+      "about": "다른 화면에서 메뉴로 넘어올 때 갈아 끼우는 출고 설정 화면.",
+      "from": ["templates/shipment/settings_fragment.html"]
+    },
+    "templates/ship_setup/body.html": {
+      "about": "출고 설정 화면의 탭 셋과 저장 단추.",
+      "from": ["templates/shipment/partials/settings_body.html"]
+    },
+    "templates/ship_setup/basic.html": {
+      "about": "기본 설정 탭: 시공시간 · 도면담당자 · 실측담당자 · 현장주소 · 발주사.",
+      "from": ["templates/shipment/partials/settings_body.html:27-114"]
+    },
+    "templates/ship_setup/workers.html": {
+      "about": "시공자 탭: 시공자와 쉬는 날 달력 · AS 기사 · 별도 시공.",
+      "from": ["templates/shipment/partials/settings_body.html:117-207"]
+    },
+    "templates/ship_setup/logos.html": {
+      "about": "발주사 로고 탭. 로고 줄은 화면 스크립트가 서버에서 받아 그린다.",
+      "from": ["templates/shipment/partials/orderer_logos_tab.html"]
+    },
+    "frontend/ship_setup/lists.css": {
+      "about": "시공자 카드와 쉬는 날 달력 · 별도 시공 줄의 모양.",
+      "from": ["static/css/components/foms-shipment-worker-calendar.css"]
+    }
+  },
+  "assets": {
+    "css/components/foms-shipment-worker-calendar.css": "dist/ship-setup.css",
+    "js/shipment/orderer-logos.js": ""
+  }
+}

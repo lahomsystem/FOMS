@@ -160,5 +160,5 @@ def test_write_requires_shipment_reference_policy(app, storage):
 def test_settings_page_has_orderer_logo_tab(auth_client, storage):
     html = auth_client.get("/erp/shipment-settings").get_data(as_text=True)
     assert "발주사 로고" in html and 'id="orderer-logos-root"' in html
-    assert "js/shipment/orderer-logos.js" in html
+    assert svc.LOGO_SCRIPT in html
     assert "영업 담당자 이름에 이 이름이 들어 있으면 도면에 이 로고가 들어갑니다." in html
