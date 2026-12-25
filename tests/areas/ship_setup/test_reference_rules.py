@@ -65,7 +65,7 @@ def test_보내지_않은_목록은_결과에_없다() -> None:
     assert set(value) == {"construction_time", "drawing_managers", "measurement_managers", "site_extra"}
 
 
-@pytest.mark.parametrize("payload", [None, [], "글자", 3, {"모름": 1, "가": 2}, {"drawing_manager": []}])
+@pytest.mark.parametrize("payload", [None, [], "글자", 3, {"모름": 1, "가": 2, "나": 3, "다": 4}, {"drawing_manager": []}])
 def test_몸이_이상하면_400(payload) -> None:
     assert _same("validate_reference_payload", payload)[2] == 400
 

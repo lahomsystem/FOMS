@@ -85,6 +85,33 @@ def test_linked_as_orders_are_listed(bench, client, name: str) -> None:
     assert rows[1]["linked_as_schedules"] == []
 
 
+def _notes(count: int) -> dict[str, Any]:
+    rows = [{"id": f"n{number}", "type": "memo", "text": f"메모 {number}", "ts": f"2026-12-0{number + 1}T10:00:00"}
+            for number in range(count)]
+    return {"workflow": {"stage": "CS"}, "shipment": {"as_log": rows}}
+
+
+AFTER_FIRST_LOOK = {
+    "메모 여덟": {"structured_data": _notes(8)},
+    "메모 아홉": {"structured_data": _notes(9)},
+    "문서가 사전이 아님": {"structured_data": ["글자"]},
+    "문서가 빔": {"structured_data": None},
+    "지운 주문": {"status": "DELETED", "deleted_at": "2026-12-16 09:00:00"},
+}
+
+
+@pytest.mark.parametrize("name", AFTER_FIRST_LOOK)
+def test_history_is_read_again(bench, client, name: str) -> None:
+    """추천을 저장해 둔 뒤 AS 주문이 바뀌어도 이력은 지금 값으로 그린다."""
+    def act(board: Board, mode: str) -> list[tuple]:
+        first = _show()(board, mode)
+        for as_id in board.as_ids:
+            board.change_order(as_id, **AFTER_FIRST_LOOK[name])
+        return [first, _show()(board, mode)]
+
+    bench.both(lambda: Board(client), act)
+
+
 def test_second_look_uses_what_was_saved(bench, client) -> None:
     """두 번째 볼 때는 바깥에 다시 묻지 않고, 이력은 새로 읽는다."""
     def twice(board: Board, mode: str) -> list:
