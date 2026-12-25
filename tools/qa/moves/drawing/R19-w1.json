@@ -1,0 +1,140 @@
+{
+  "moves": {
+    "foms/areas/drawing_wizard/service/validate.py": {
+      "about": "도면 마법사의 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_MAX_STATE_BYTES",
+        "foms/api/drawing/wizard.py:_MAX_SHEETS",
+        "foms/api/drawing/wizard.py:_MAX_OBJECTS_PER_SHEET",
+        "foms/api/drawing/wizard.py:_MAX_SHEET_NAME_LEN",
+        "foms/api/drawing/wizard.py:_MAX_FORM_VALUE_LEN",
+        "foms/api/drawing/wizard.py:_MAX_TEXT_LEN",
+        "foms/api/drawing/wizard.py:_MAX_TEXT_RUNS",
+        "foms/api/drawing/wizard.py:_ALLOWED_TEXT_SIZES",
+        "foms/api/drawing/wizard.py:_ALLOWED_ALIGNS",
+        "foms/api/drawing/wizard.py:_ALLOWED_OBJECT_TYPES",
+        "foms/api/drawing/wizard.py:_ALLOWED_STROKE_WIDTHS",
+        "foms/api/drawing/wizard.py:_PEN_MAX_POINTS",
+        "foms/api/drawing/wizard.py:_COLOR_RE",
+        "foms/api/drawing/wizard.py:_PART_LABELS",
+        "foms/api/drawing/wizard.py:_PART_SOURCES",
+        "foms/api/drawing/wizard.py:_PART_FIELDS",
+        "foms/api/drawing/wizard.py:_PART_HEAD_RE",
+        "foms/api/drawing/wizard.py:_PART_ARR_XY",
+        "foms/api/drawing/wizard.py:_PART_ARR_WH",
+        "foms/api/drawing/wizard.py:_REVIEW_FIELDS",
+        "foms/api/drawing/wizard.py:_REVIEW_KEY_RE",
+        "foms/api/drawing/wizard.py:_MAX_REVIEW_KEYS",
+        "foms/api/drawing/wizard.py:_CALC_FIELDS",
+        "foms/api/drawing/wizard.py:_CALC_MODES",
+        "foms/api/drawing/wizard.py:_CALC_RULES_RE",
+        "foms/api/drawing/wizard.py:_CALC_CHOICES",
+        "foms/api/drawing/wizard.py:_CALC_NUMBERS",
+        "foms/api/drawing/wizard.py:_CALC_MOD_NUMBERS",
+        "foms/api/drawing/wizard.py:_MAX_CALC_MODS",
+        "foms/api/drawing/wizard.py:_MAX_CALC_OUT_LEN",
+        "foms/api/drawing/wizard.py:_MAX_CALC_BYTES",
+        "foms/api/drawing/wizard.py:_MAX_PRODUCT_INDEX",
+        "foms/api/drawing/wizard.py:_MAX_LAYOUT_COLS",
+        "foms/api/drawing/wizard.py:_MAX_LAYOUT_ROWS",
+        "foms/api/drawing/wizard.py:_is_number",
+        "foms/api/drawing/wizard.py:_is_number_in_range",
+        "foms/api/drawing/wizard.py:_validate_text_runs",
+        "foms/api/drawing/wizard.py:_validate_text_object",
+        "foms/api/drawing/wizard.py:_validate_image_object",
+        "foms/api/drawing/wizard.py:_validate_part",
+        "foms/api/drawing/wizard.py:_is_part_arr",
+        "foms/api/drawing/wizard.py:_validate_calc_inputs",
+        "foms/api/drawing/wizard.py:_validate_review",
+        "foms/api/drawing/wizard.py:_validate_calc",
+        "foms/api/drawing/wizard.py:_validate_rotation",
+        "foms/api/drawing/wizard.py:_validate_stroke",
+        "foms/api/drawing/wizard.py:_validate_shape_object",
+        "foms/api/drawing/wizard.py:_validate_line_object",
+        "foms/api/drawing/wizard.py:_validate_pen_object",
+        "foms/api/drawing/wizard.py:_validate_object",
+        "foms/api/drawing/wizard.py:_validate_layout",
+        "foms/api/drawing/wizard.py:_validate_form",
+        "foms/api/drawing/wizard.py:_validate_sheet",
+        "foms/api/drawing/wizard.py:_count_dup_object_ids",
+        "foms/api/drawing/wizard.py:_validate_wizard_state"
+      ]
+    },
+    "foms/areas/drawing_wizard/queries/state.py": {
+      "about": "도면 마법사에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/api/drawing/wizard.py:_MEASURE_PHOTO_CATEGORIES",
+        "foms/api/drawing/wizard.py:_build_measure_photos"
+      ]
+    },
+    "foms/areas/drawing_wizard/routes/state.py": {
+      "about": "도면 마법사의 주소.",
+      "from": [
+        "foms/api/drawing/wizard.py:_MSG_NOT_FOUND",
+        "foms/api/drawing/wizard.py:_MSG_FORBIDDEN",
+        "foms/api/drawing/wizard.py:_MSG_STATE_VANISHED",
+        "foms/api/drawing/wizard.py:DRAWING_WIZARD_PUT_POLICY_ID",
+        "foms/api/drawing/wizard.py:api_get_drawing_wizard",
+        "foms/api/drawing/wizard.py:_run_wizard_mutation",
+        "foms/api/drawing/wizard.py:api_put_drawing_wizard"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/state.py": {
+      "about": "도면 마법사의 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_CLIENT_OWNED_STATE_KEYS",
+        "foms/api/drawing/wizard.py:_parse_item_index",
+        "foms/api/drawing/wizard.py:_product_spec",
+        "foms/api/drawing/wizard.py:_product_price",
+        "foms/api/drawing/wizard.py:_build_products",
+        "foms/api/drawing/wizard.py:_WizardStaleError",
+        "foms/api/drawing/wizard.py:_project_wizard_state"
+      ]
+    },
+    "foms/areas/drawing_wizard/queries/common.py": {
+      "about": "도면 마법사에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/api/drawing/wizard.py:_load_order"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/common.py": {
+      "about": "도면 마법사의 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_load_structured_data",
+        "foms/api/drawing/wizard.py:_lock_active_order",
+        "foms/api/drawing/wizard.py:_write_structured",
+        "foms/api/drawing/wizard.py:_can_save_wizard",
+        "foms/api/drawing/wizard.py:_invalidate_after_auto_assign"
+      ]
+    },
+    "foms/areas/drawing_wizard/routes/common.py": {
+      "about": "도면 마법사의 주소.",
+      "from": [
+        "foms/api/drawing/wizard.py:_audit_auto_assign",
+        "foms/api/drawing/wizard.py:_audit_wizard"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

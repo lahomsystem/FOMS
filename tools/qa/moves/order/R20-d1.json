@@ -1,0 +1,81 @@
+{
+  "moves": {
+    "foms/areas/order_detail/routes/page.py": {
+      "about": "휴대폰 주문 상세와 라벨 화면의 주소.",
+      "from": [
+        "foms/web/orders/dashboard.py:erp_order_mobile_detail",
+        "foms/web/orders/dashboard.py:erp_order_label"
+      ]
+    },
+    "foms/areas/order_detail/routes/fragment.py": {
+      "about": "주문이 지나온 길 조각의 주소.",
+      "from": [
+        "foms/api/fragment.py:order_timeline_fragment"
+      ]
+    },
+    "foms/areas/order_detail/routes/api.py": {
+      "about": "통화 기록과 QR 그림의 주소.",
+      "from": [
+        "foms/api/orders/__init__.py:api_order_call_log",
+        "foms/api/orders/__init__.py:api_order_qr_svg"
+      ]
+    },
+    "foms/areas/order_detail/service/call_log.py": {
+      "about": "고객과 통화한 것을 주문에 적는다.",
+      "from": [
+        "foms/api/orders/call_log.py:logger",
+        "foms/api/orders/call_log.py:CALL_RESULTS",
+        "foms/api/orders/call_log.py:_CALLS_CAP",
+        "foms/api/orders/call_log.py:_MEMO_MAX",
+        "foms/api/orders/call_log.py:CALL_LOGGED_COMMAND",
+        "foms/api/orders/call_log.py:CALL_LOG_POLICY_ID",
+        "foms/api/orders/call_log.py:_parse_payload",
+        "foms/api/orders/call_log.py:_append_call",
+        "foms/api/orders/call_log.py:_mutation_hashes",
+        "foms/api/orders/call_log.py:log_call_response"
+      ]
+    },
+    "foms/areas/order_detail/queries/call_log.py": {
+      "about": "고객과 통화한 것을 주문에 적는다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/api/orders/call_log.py:_resolve_by_name"
+      ]
+    },
+    "foms/areas/order_detail/service/qr.py": {
+      "about": "주문 상세로 가는 QR 그림을 만든다.",
+      "from": [
+        "foms/api/orders/qr.py:logger"
+      ]
+    },
+    "foms/areas/order_detail/queries/qr.py": {
+      "about": "주문 상세로 가는 QR 그림을 만든다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/api/orders/qr.py:_CACHE_CONTROL",
+        "foms/api/orders/qr.py:build_order_mobile_url",
+        "foms/api/orders/qr.py:render_order_qr_svg"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}
