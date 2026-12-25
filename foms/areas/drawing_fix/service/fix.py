@@ -52,7 +52,7 @@ from foms.services.orders.revision import execute_single_order_write, lock_order
 from foms.services.production import floor_alarm
 from models import Notification, OrderEvent
 
-#: REV-00 영수증 정책 id(시작 · 취소를 다른 도면 일과 섞지 않게 따로 둔다). 앞문 정책은 매니페스트의 ``DRAWING_TEAM``.
+#: 중복 방지 영수증에 적는 정책 이름(시작 · 취소를 다른 도면 일과 섞지 않게 따로 둔다). 앞문 정책은 매니페스트의 ``DRAWING_TEAM``.
 FIX_START_POLICY_ID = "DRAWING_FIX_START"
 FIX_STOP_POLICY_ID = "DRAWING_FIX_STOP"
 REJECT_POLICY_ID = "DRAWING_FIX_REJECT"
@@ -69,7 +69,7 @@ def _record_event(db: Any, order: Any, user: Any, event_type: str, payload: dict
     context = order_audit_context(order)
     log_access(describe_order_action(order_id=order.id, action=event_type, note=note, **context), user.id,
                auto_commit=False, action=event_type, target_type="order", target_id=int(order.id),
-               detail={**payload, **context}, db=db)  # 호출자 세션 — get_db() 를 새로 붙이지 않게
+               detail={**payload, **context}, db=db)  # 부르는 쪽 세션 — get_db() 를 새로 붙이지 않게
 
 
 def _record(db: Any, order: Any, user: Any, rows: list[dict[str, Any]], *, starting: bool) -> None:

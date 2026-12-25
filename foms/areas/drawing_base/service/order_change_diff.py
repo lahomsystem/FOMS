@@ -67,7 +67,7 @@ _ITEM_COMPARE_KEYS = (
 
 
 def _stage_code(sd: dict) -> str:
-    """workflow.stage → canonical code (DRAWING 등)."""
+    """``workflow.stage`` 를 단계 코드(DRAWING 따위)로 바꾼다."""
     raw = str(((sd or {}).get("workflow") or {}).get("stage") or "").strip()
     if not raw:
         return "RECEIVED"
@@ -80,7 +80,7 @@ def _stage_code(sd: dict) -> str:
 
 
 def _drawing_status(sd: dict) -> str:
-    """도면 상태 — 판정 정본(최상위 우선, 없으면 옛 중첩 drawing.status, 둘 다 없으면 PENDING)."""
+    """도면 상태 — 정하는 차례(최상위 우선, 없으면 옛 중첩 drawing.status, 둘 다 없으면 PENDING)."""
     return effective_drawing_status(sd, default="PENDING")
 
 

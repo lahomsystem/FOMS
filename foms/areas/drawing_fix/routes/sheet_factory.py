@@ -46,7 +46,7 @@ def _fail(refusal: SheetFactoryRefusal):
 
 
 def _asked(order_id: int, items: list[dict[str, Any]], payload: dict[str, Any]) -> dict[str, Any]:
-    """요청이 정한 저장 조건 — 화면이 본 버전 글 · 멱등 key · 영수증 해시 · 확인 창을 거쳤는지."""
+    """요청이 정한 저장 조건 — 화면이 본 버전 글 · 중복 방지 열쇠 · 영수증 해시 · 확인 창을 거쳤는지."""
     ask_confirm = payload.get("confirmed") is False
     if_match = (request.headers.get("If-Match") or "").strip().strip('"')
     idem = (str(payload.get("idempotency_key") or "").strip() or (request.headers.get("Idempotency-Key") or "").strip())[:64]
@@ -79,7 +79,7 @@ def _save(db: Any, user: Any, order_id: int, items: list[dict[str, Any]], asked:
         if refusal.status == 409 and refusal.code != CONFIRM_REQUIRED:  # 확인 물음은 거절이 아니다
             _refusal_audit(db, user, order_id, refusal)
         return _fail(refusal)
-    except RevisionError as rev:  # 주문 없음 404 · If-Match 어긋남 409 · 멱등 key 어긋남
+    except RevisionError as rev:  # 주문 없음 404 · If-Match 어긋남 409 · 중복 방지 열쇠 어긋남
         db.rollback()
         message = "주문을 찾을 수 없어요." if rev.status_code == 404 else _SAVE_FAILED
         return _fail(SheetFactoryRefusal(rev.status_code, rev.error_code or "SAVE_FAILED", message))
@@ -91,7 +91,7 @@ def _save(db: Any, user: Any, order_id: int, items: list[dict[str, Any]], asked:
 
 
 def _saved_data(order: Any, data: Optional[dict[str, Any]]) -> dict[str, Any]:
-    """저장한 뒤 화면에 줄 값. 같은 멱등 key 를 다시 보내 쓴 것이 없으면 저장된 모습을 읽어 준다."""
+    """저장한 뒤 화면에 줄 값. 같은 중복 방지 열쇠를 다시 보내 쓴 것이 없으면 저장된 모습을 읽어 준다."""
     if order is None:
         return data or {}
     if data is None:

@@ -78,7 +78,7 @@ def is_confirm_stage(raw: Any) -> bool:
 
 
 def effective_drawing_status(sd: Any, default: str = "NONE") -> str:
-    """도면 상태 판정 정본 — 최상위 ``drawing_status`` 우선, 없으면 중첩 ``drawing.status``.
+    """도면 상태를 정하는 한 곳 — 최상위 ``drawing_status`` 우선, 없으면 중첩 ``drawing.status``.
 
     빈 문자열은 없음으로 본다. 대문자로 돌려준다. 둘 다 없으면 ``default``.
     """
@@ -169,7 +169,7 @@ def revision_in_flight_block(sd: Any) -> Optional[GateBlock]:
 
 
 def drawing_revision_in_progress(sd: Any) -> bool:
-    """주문 **통째** "도면 고치는 중"인가 — 제작 시작 (a) 게이트 · 생산 보드 배지와 같은 술어(도면별 막힘은 ``drawing_fix``)."""
+    """주문 **통째** "도면 고치는 중"인가 — 제작 시작 (a) 게이트 · 생산 보드 배지와 같은 판정(도면별 막힘은 ``drawing_fix``)."""
     return revision_in_flight_block(sd) is not None
 
 

@@ -296,7 +296,7 @@ def apply_partial_confirm(
     at_iso: str,
     source: str = CANCEL_SOURCE_DRAWING_CONFIRM,
 ) -> dict[str, Any]:
-    """계획을 ``structured_data`` 에 제자리 적용한다(호출자가 deepcopy 한 dict).
+    """계획을 ``structured_data`` 에 제자리 적용한다(부르는 쪽이 deepcopy 한 dict).
 
     Returns:
         확정 이력 항목에 붙일 요약 ``{final_drawing_keys, excluded_drawings,

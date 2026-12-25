@@ -167,7 +167,7 @@ def sheet_work(key: str, marks: Iterable[Any], *, hand_parts: Iterable[str] = ()
     Returns:
         완료(재단 기본 포함)를 누른 사람이 있는 파트가 있으면 ``{kind: 'done', part, name}``(공정 순 첫 파트, 이름 = 완료를 누른 사람 —
         "재단 1/2 완료" 줄도 여기: 남은 사람이 시작 취소하면 저절로 완료라 시작 취소 부탁으로는 못 옮긴다), 작업하는 사람만 있으면
-        ``{kind: 'held', part, name}``(이름 = 아직 완료 안 누른 사람 이름 줄 "김민준 · 박엣지 외 1"), 표시 줄은 없는데
+        ``{kind: 'held', part, name}``(이름 = 아직 완료 안 누른 사람 이름 줄 "홍길동 · 김철수 외 1"), 표시 줄은 없는데
         손 체크한 공정이 있으면 ``{kind: 'hand', part, parts, name: ''}``.
         NONE 줄만 있거나 줄이 없고 손 체크도 없으면 None(일이 시작 안 된 장 — 옮길 수 있다).
     """
@@ -222,7 +222,7 @@ def work_block_message(work: dict[str, Any], *, from_factory: int, to_factory: i
         work: :func:`sheet_work` 결과.
         from_factory: 지금 공장.
         to_factory: 옮기려던 공장.
-        people: :func:`work_people`(주면 셋 이상을 "김민준 · 박엣지 외 1명이" 꼴로, 안 주면 ``work['name']``).
+        people: :func:`work_people`(주면 셋 이상을 "홍길동 · 김철수 외 1명이" 꼴로, 안 주면 ``work['name']``).
 
     Returns:
         해요체 한 문장 둘("2공장으로 옮길 수 없어요 — …").
@@ -232,7 +232,7 @@ def work_block_message(work: dict[str, Any], *, from_factory: int, to_factory: i
         labels = " · ".join(PRODUCTION_PART_LABELS.get(p, p) for p in work["parts"])
         return f"{head}{subject_particle(labels)} 이미 작업 완료된 주문이에요. 옮기려면 공정 칸 작업부터 취소해 주세요."
     part = PRODUCTION_PART_LABELS.get(work["part"], work["part"])
-    # 문장 속 이름 — 셋 이상이면 "김민준 · 박엣지 외 1명"(토씨는 지금 함수가 '명' 받침으로 고른다)
+    # 문장 속 이름 — 셋 이상이면 "홍길동 · 김철수 외 1명"(토씨는 지금 함수가 '명' 받침으로 고른다)
     name = mc.name_sentence(people or [str(work.get("name") or "")])
     if work["kind"] == "done":
         who = subject_particle(name) if name else "다른 사람이"

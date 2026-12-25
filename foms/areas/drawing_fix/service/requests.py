@@ -105,7 +105,7 @@ def forbidden_message(user: Any, sd: Any, entries: Iterable[dict[str, Any]]) -> 
 
 
 def can_request_drawing_fix(user: Any, order: Any, entries: Iterable[dict[str, Any]]) -> bool:
-    """공장 요청 술어 — 단계가 생산이고, 사람이 되고, 고른 도면이 모두 그 사람 몫인지(고른 도면이 없으면 사람 · 단계만).
+    """공장 요청을 할 수 있는지 — 단계가 생산이고, 사람이 되고, 고른 도면이 모두 그 사람 몫인지(고른 도면이 없으면 사람 · 단계만).
 
     Args:
         user: 누른 사람(이미 읽은 행). order: 주문. entries: 고른 확정 도면 항목.
@@ -165,7 +165,7 @@ def clean_note(raw: Any) -> str:
 
 
 def request_id(user_id: Any, idem_key: Optional[str]) -> str:
-    """요청 번호 — 멱등 열쇠가 있으면 (사람, 열쇠)에서 늘 같은 값(다시 보낸 요청이 같은 줄을 가리킨다), 없으면 새 값."""
+    """요청 번호 — 중복 방지 열쇠가 있으면 (사람, 열쇠)에서 늘 같은 값(다시 보낸 요청이 같은 줄을 가리킨다), 없으면 새 값."""
     if idem_key:
         return "fr_" + hashlib.sha256(f"{user_id}:{idem_key}".encode("utf-8")).hexdigest()[:12]
     return "fr_" + uuid.uuid4().hex[:12]

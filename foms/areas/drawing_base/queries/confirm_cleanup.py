@@ -17,7 +17,7 @@ _DRAWING_CATEGORY = "drawing"
 def load_structured_data_by_order(db: Any, order_ids: Iterable[int]) -> dict[int, Any]:
     """주문들의 ``structured_data`` — 이 세션에 이미 올라온 주문은 다시 읽지 않는다.
 
-    대시보드 호출자는 같은 요청에서 주문을 이미 읽었다. identity map 의 행을 그대로 쓰고,
+    대시보드는 같은 요청에서 주문을 이미 읽었다. identity map 의 행을 그대로 쓰고,
     없거나 structured_data 가 아직 안 읽힌 주문만 ``in_`` 한 번으로 읽는다(N+1 없음).
 
     Args:

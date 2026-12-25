@@ -122,7 +122,7 @@ def _display_dict(value: Dict[Any, Any]) -> str:
 
 
 def format_value_for_display(val: Any) -> str:
-    """변경 이력 from/to 표기 SSOT. JSON·dict/list repr 절대 금지."""
+    """변경 이력 from/to 표기를 정하는 한 곳. JSON 이나 dict · list 를 그대로 보여 주지 않는다."""
     if isinstance(val, str):
         return _display_text(val.strip())
     if isinstance(val, list):
@@ -357,7 +357,7 @@ def _change_parts(
     *,
     keep_item_add_rows: bool = True,
 ) -> List[str]:
-    """변경 항목별 ``라벨 before→after`` 조각 목록 (요약·전문 공용 조립 SSOT).
+    """변경 항목별 ``라벨 before→after`` 조각 목록 (요약과 전문이 함께 쓰는 조립 자리).
 
     Args:
         changes: history.changes 원본(또는 이미 humanize 된 사본).

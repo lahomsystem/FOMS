@@ -21,7 +21,7 @@ from models import Order
 
 logger = logging.getLogger(__name__)
 
-#: REV-00 receipt 정책 식별자(권한 판정에는 쓰지 않는다).
+#: 중복 방지 영수증에 적는 정책 이름(권한을 가릴 때는 쓰지 않는다).
 RECEIPT_POLICY_ID = "AS_DRAWING"
 
 

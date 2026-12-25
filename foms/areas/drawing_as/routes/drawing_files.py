@@ -56,7 +56,7 @@ def api_as_drawing_files_add(order_id: int):
     body = {"note": ", ".join(i["name"] for i in infos), "files": infos}
     result, err = _run(order_id, user, "files-add", body, _apply)
     if err or not result.get("added"):
-        # 저장하지 못했거나 같은 요청이 이미 저장됐다(멱등 재생) — 이번에 올린 파일은 쓰이지 않으니 치운다.
+        # 저장하지 못했거나, 같은 요청을 다시 보낸 것이라 이미 저장돼 있다 — 이번에 올린 파일은 쓰이지 않으니 치운다.
         _delete_unused(db, order_id, keys)
     if err:
         return err

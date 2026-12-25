@@ -252,7 +252,7 @@ def apply_drawing_order_change_alert(
 ) -> Tuple[Optional[Notification], bool]:
     """diff·게이트 후 history/pending/Notification 반영.
 
-    ``new_sd`` 를 in-place 수정한다. 호출자가 commit 후
+    ``new_sd`` 를 in-place 수정한다. 부르는 쪽이 commit 후
     ``finalize_drawing_order_change_alert`` 를 호출해야 한다.
 
     Returns:

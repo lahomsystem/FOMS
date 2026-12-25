@@ -255,7 +255,7 @@ def numbers_note(rows: list[dict[str, Any]]) -> str:
 
 
 def confirm_text(numbers: list[int], *, starting: bool) -> str:
-    """확인 창 본문 — 화면 JS 와 같은 글(시험 · 서버 쪽 정본).
+    """확인 창 본문 — 화면 JS 와 같은 글(시험 · 서버가 기준으로 삼는 글).
 
     시작 "도면 2를 고치는 중으로 표시할까요? 공장에서 도면 2만 작업이 막혀요." · 취소 "도면 2 수정을 취소할까요? 공장에서 도면 2를
     다시 작업할 수 있어요."(조사 을/를 = 숫자 끝소리 — :func:`~foms.services.orders.drawing_fix.number_topic` 과 같은 표).

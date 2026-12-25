@@ -34,7 +34,7 @@ from models import Order, OrderEvent, SecurityLog
 
 logger = logging.getLogger(__name__)
 
-#: 멱등 영수증 칸(같은 key 를 다른 도면 일과 섞지 않게 따로 둔다).
+#: 중복 방지 영수증 칸(같은 key 를 다른 도면 일과 섞지 않게 따로 둔다).
 SHEET_FACTORY_MUTATION_ID = "DRAWING_SHEET_FACTORY"
 MAX_ITEMS = 100
 

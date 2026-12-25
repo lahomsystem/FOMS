@@ -90,7 +90,7 @@ def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: A
     """알림 row 를 만들고 수신자 상태까지 같은 트랜잭션에 싣는다. 실패는 로그만 남긴다.
 
     Args:
-        db: 요청 세션(호출자가 commit).
+        db: 요청 세션(부르는 쪽이 commit).
         order: 대상 주문.
         kind: ``request``·``registered``·``transfer``·``revision``·``confirm``.
         round_no: 화면에 쓰는 차수 번호.
@@ -107,7 +107,7 @@ def notify_as_drawing(db: Any, order: Any, kind: str, *, round_no: int, actor: A
     if kind not in _TITLES:
         raise ValueError(f"unknown AS drawing notice kind: {kind}")
     actor_id = getattr(actor, "id", None)
-    # DB 쓰기 실패는 삼키지 않는다 — flush 가 깨진 세션으로 호출자가 commit 하면 더 나쁘다.
+    # DB 쓰기 실패는 삼키지 않는다 — flush 가 깨진 세션으로 부르는 쪽이 commit 하면 더 나쁘다.
     # 도면 전달 알림(erp_orders_drawing.perform_drawing_transfer)과 같은 규칙이다.
     created = []
     for target in _targets(order, kind, opener_id, sales_target):

@@ -176,7 +176,7 @@ def drop_superseded_drawing_rows(
     Args:
         db: SQLAlchemy 세션(모자란 structured_data 를 읽을 때만 쓴다).
         rows: ``order_id``·``category``·``storage_key`` 를 가진 첨부 행.
-        structured_data_by_order: 호출자가 이미 가진 ``{order_id: structured_data}``.
+        structured_data_by_order: 부르는 쪽이 이미 가진 ``{order_id: structured_data}``.
 
     Returns:
         옛 도면 행을 뺀 목록.
@@ -229,12 +229,12 @@ def finalize_drawing_files_on_confirm(
     """고객컨펌 완료본을 ``structured_data['drawing_current_files']`` 에 쓴다. 아무것도 지우지 않는다.
 
     Args:
-        db: 호출자 계약 유지용(확정은 DB 행을 건드리지 않는다).
-        order_id: 호출자 계약 유지용.
+        db: 부르는 쪽의 꼴을 맞추려고 받는다(확정은 DB 행을 건드리지 않는다).
+        order_id: 부르는 쪽의 꼴을 맞추려고 받는다.
         structured_data: 주문 ``structured_data``(제자리에서 고친다).
 
     Returns:
-        ``(확정본, 0)``. 두 번째 값은 호출자(``erp_orders_draftsman.py`` 고객컨펌 완료 라우트)가
+        ``(확정본, 0)``. 두 번째 값은 부르는 쪽(``erp_orders_draftsman.py`` 고객컨펌 완료 주소)이
         받아 두는 삭제 수다 — 확정은 더 이상 지우지 않으므로 늘 0 이다.
     """
     del db, order_id

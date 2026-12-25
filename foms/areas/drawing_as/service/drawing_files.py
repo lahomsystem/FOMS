@@ -117,7 +117,7 @@ def remove_draft(sd: dict, file_id: str) -> dict:
     """아직 보내지 않은 파일 하나를 뺀다. 이미 보냈거나 없는 파일이면 ``DRAFT_NOT_FOUND``(404).
 
     Returns:
-        ``{"round": 차수, "removed": 뺀 항목}``. 저장소 파일은 호출자가 commit 뒤에 치운다.
+        ``{"round": 차수, "removed": 뺀 항목}``. 저장소 파일은 부르는 쪽이 commit 뒤에 치운다.
     """
     cur = require_uploadable(sd)
     items = round_drafts(cur)

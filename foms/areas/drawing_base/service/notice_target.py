@@ -30,7 +30,7 @@ ADMIN_HANDLED_TARGET_ROLE = 'ADMIN'
 LINKED_RELATIONS = (REL_ORDERER, REL_CREATOR)
 
 #: 이 관계로 걸린 켜진 프리랜서가 받으면 그 주문은 개인영업 — 영업팀 전체로 되돌리지 않는다("그 개인한테만").
-#: 개인영업 판정 정본은 수수료 계산(``sales_commission.calc.resolve_owner`` — 발주사 칸 = 켜진 프리랜서 맞출 이름)이고,
+#: 개인영업인지는 수수료 계산(``sales_commission.calc.resolve_owner`` — 발주사 칸 = 켜진 프리랜서 맞출 이름)이고,
 #: 저장 훅이 같은 규칙으로 이 연결 줄을 만든다(``sales_commission.links.desired_links``).
 PERSONAL_SALES_RELATION = REL_ORDERER
 
@@ -45,7 +45,7 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
     외부 협력사 주문(``partner``) → CS 팀. 담당이 협력사 직원이라 알림을 받지 않으므로 우리 쪽은
     CS 가 챙긴다(이름으로 찾으면 같은 이름의 우리 직원에게 가거나 영업팀 전체로 퍼진다).
     자체 상표 → CS 팀. 그 밖은 **담당 영업 본인만** 받는다 — 팀과 이름을
-    함께 넣으면 수신자 resolver 가 합집합을 만들어 영업팀 전원에게 퍼진다. 담당 이름은 그 주문 알림을 실제로 받는 사람이
+    함께 넣으면 받을 사람을 찾는 쪽이 합집합을 만들어 영업팀 전원에게 퍼진다. 담당 이름은 그 주문 알림을 실제로 받는 사람이
     있을 때만 남긴다(``recipients.receiving_manager_names`` — 받는 사람 펼치기와 한 벌 규칙, J8). 이름만 같은 남의 주문
     프리랜서처럼 맞아도 받을 사람이 없으면 안 맞는 이름과 같다. 주문 번호 없이 부르면 예전처럼 계정 이름
     맞출 이름과 맞는지만 본다(``matching_manager_names``). 남은 이름이 없으면 알림이 사라지지 않게 영업팀 전체로 되돌린다.
@@ -93,7 +93,7 @@ def notice_target_user_ids(db: Any, target: NoticeTarget, order_id: Any) -> Set[
     """:func:`drawing_notice_target` 결과를 사람 id 로 — 알림 state 를 만드는 규칙과 같은 길로 센다.
 
     팀 · 역할 = 넓은 경로(켜진 우리 직원, 협력사 · 켜진 프리랜서 뺌), 이름 = 담당 이름 경로(켜진 프리랜서는 그 주문에
-    연결 줄이 있을 때만). ``recipients.resolve_recipients_for_notification`` 과 같은 두 정본 함수만 쓴다.
+    연결 줄이 있을 때만). ``recipients.resolve_recipients_for_notification`` 과 같은 두 함수만 쓴다.
 
     Args:
         db: 세션.

@@ -44,7 +44,7 @@ _AUDIT_ACTIONS = {
 
 
 def _audit(db, order_id: int, user: Any, command: str, body: dict, result: dict) -> None:
-    """행위 1건 = 감사 1행(같은 트랜잭션 — 호출자가 commit). 연락처·주소는 싣지 않는다."""
+    """행위 1건 = 감사 1행(같은 트랜잭션 — 부르는 쪽이 commit). 연락처·주소는 싣지 않는다."""
     order = whole_order(db, order_id)
     context = order_audit_context(order) if order is not None else {}
     action = _AUDIT_ACTIONS[command]

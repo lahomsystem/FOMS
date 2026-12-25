@@ -54,10 +54,10 @@ def apply_drawing_file_removed_alert(
     db: Any, order: Any, *, filename: str, reason: str, actor_user_id: int | None, actor_name: str,
     sheet_no: int | None = None,
 ) -> List[Notification]:
-    """알림 줄과 받는 사람 칸을 호출자 트랜잭션에 만든다(커밋은 호출자). 만든 줄 목록을 돌려준다.
+    """알림 줄과 받는 사람 칸을 부르는 쪽 트랜잭션에 만든다(커밋은 부르는 쪽). 만든 줄 목록을 돌려준다.
 
     받는 사람: 도면 담당자(``assignments.drawing_assignee_user_ids`` — 지은 사람 본인은 뺀다. 담당이 없으면 도면팀 전체) ·
-    주문 담당 영업(협력사 주문은 CS 팀). 실패해도 빼기를 막지 않게 호출자가 try 로 감싼다.
+    주문 담당 영업(협력사 주문은 CS 팀). 실패해도 빼기를 막지 않게 부르는 쪽이 try 로 감싼다.
     """
 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}

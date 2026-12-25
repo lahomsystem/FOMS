@@ -26,8 +26,8 @@ _INVALIDATED_FLAG = "customer_confirmation_invalidated"
 def invalidate_customer_confirmation(sd: dict, request_entry: dict) -> bool:
     """수정요청 순간 고객확인 표시를 무효로 한다(M16). 바꿨으면 True.
 
-    ``sd`` 는 호출자가 deepcopy 한 dict 이고 ``request_entry`` 는 방금 이력에 붙인
-    REQUEST_REVISION 항목이다(둘 다 제자리 수정 — 호출자가 재대입·flag_modified 한다).
+    ``sd`` 는 부르는 쪽이 deepcopy 한 dict 이고 ``request_entry`` 는 방금 이력에 붙인
+    REQUEST_REVISION 항목이다(둘 다 제자리 수정 — 부르는 쪽이 재대입·flag_modified 한다).
     """
     blueprint = sd.get("blueprint")
     if not isinstance(blueprint, dict) or blueprint.get("customer_confirmed") is not True:

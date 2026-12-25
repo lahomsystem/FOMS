@@ -36,11 +36,11 @@ def sales_recipient_ids(db: Any, order: Any, actor_user_id: int | None) -> list[
 def apply_drawing_handed_to_production_alert(
     db: Any, order: Any, *, actor_user_id: int | None, actor_name: str,
 ) -> List[Notification]:
-    """알림 줄과 받는 사람 칸을 호출자 트랜잭션에 만든다(커밋은 호출자). 만든 줄 목록을 돌려준다.
+    """알림 줄과 받는 사람 칸을 부르는 쪽 트랜잭션에 만든다(커밋은 부르는 쪽). 만든 줄 목록을 돌려준다.
 
-    실패해도 넘김을 막지 않게 호출자가 ``begin_nested`` + try 로 감싼다.
+    실패해도 넘김을 막지 않게 부르는 쪽이 ``begin_nested`` + try 로 감싼다.
 
-    :param db: 호출자 세션.
+    :param db: 부르는 쪽 세션.
     :param order: 생산으로 넘긴 주문.
     :param actor_user_id: 넘긴 사람(받는 사람에서 뺀다).
     :param actor_name: 만든 사람 이름 칸.

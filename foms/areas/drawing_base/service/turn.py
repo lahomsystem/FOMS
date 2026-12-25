@@ -6,7 +6,7 @@ from foms.services.erp_display import _normalize_date_to_yyyymmdd
 
 
 def _resolve_construction_date_display(order: Any, sd: dict[str, Any]) -> str:
-    """Return normalized construction date text for workbench list rows."""
+    """작업실 목록 줄에 적을 시공일 글."""
     raw = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
     if raw:
         if isinstance(raw, str):
@@ -24,7 +24,7 @@ def _resolve_construction_date_display(order: Any, sd: dict[str, Any]) -> str:
 
 
 def _history_event_at_raw(event: Mapping[str, Any]) -> str:
-    """Return the raw instant-ish timestamp from drawing history."""
+    """도면 이력 한 줄에 적힌 때를 적힌 그대로 돌려준다."""
     return str(event.get('transferred_at') or event.get('at') or event.get('updated_at') or '').strip()
 
 
@@ -47,7 +47,7 @@ def _build_drawing_turn(
     gated: bool = False,
     handover: str = '',
 ) -> dict[str, str]:
-    """Build order-level turn ribbon copy for the mobile handoff UI.
+    """휴대폰 전달 화면의 띠에 적을, 이 주문이 지금 누구 차례인지.
 
     ``handover`` = 생산 넘김 배지 값(``handover_badge_fields`` 의 ``'waiting'``/``'ready'``). 영업이 고객컨펌을 마쳐
     CONFIRMED 가 돼도 단계가 아직 고객컨펌이라 도면팀이 최종 도면을 올리고 생산으로 넘길 차례다 — '완료'가 아니다.

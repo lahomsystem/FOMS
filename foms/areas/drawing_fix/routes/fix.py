@@ -50,7 +50,7 @@ def _save(write: Callable[[Any, Any], dict[str, Any]], *, refusals: tuple[type[E
             db.commit()
             floor_alarm.flush(db)  # 생산 현장 알람 — 커밋 뒤(자기 커밋 · 예외 없음)
         else:
-            db.rollback()  # 잠금만 풀고 쓰기 · 버전 · 이벤트 0(멱등)
+            db.rollback()  # 잠금만 풀고 쓰기 · 버전 · 이벤트는 건드리지 않는다(같은 요청이 또 온 경우)
     except refusals as refusal:
         db.rollback()
         return {}, _fail(refusal.status, refusal.code, refusal.message)

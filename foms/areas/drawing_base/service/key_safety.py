@@ -139,7 +139,7 @@ def drawing_keys_in_use(sd: Any) -> frozenset[str]:
 def as_drawing_keys(sd: Any) -> set[str]:
     """``as_drawing.rounds[*]`` 의 파일·올려 둔 파일(``drafts``)·이력(``files``·``previous_files``)이 가리키는 key 집합.
 
-    차수 규칙 정본은 :mod:`foms.services.orders.as_drawing` 이고, 이 함수는 삭제 판정 쪽이 그
+    차수 규칙은 :mod:`foms.services.orders.as_drawing` 이고, 이 함수는 삭제 판정 쪽이 그
     모듈을 부르지 않도록(순환 방지) 같은 모양만 읽는다.
     """
     keys: set[str] = set()

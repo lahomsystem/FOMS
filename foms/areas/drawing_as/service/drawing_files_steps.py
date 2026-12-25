@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def _inspect(file: FileStorage) -> dict:
-    """파일 하나를 검사하고 멱등 지문에 쓸 값(이름 · 크기 · 내용 sha256)과 실제 종류를 돌려준다."""
+    """파일 하나를 검사하고 같은 요청인지 가리는 데 쓸 값(이름 · 크기 · 내용 sha256)과 실제 종류를 돌려준다."""
     stream = file.stream
     stream.seek(0, os.SEEK_END)
     size = stream.tell()

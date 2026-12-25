@@ -88,7 +88,7 @@ def can_upload_final_drawing(user: Any, order: Any) -> bool:
 
 
 def can_send_drawing(user: Any, order: Any) -> bool:
-    """도면 보내기 단추 · 서버 전달이 함께 쓰는 술어 — 지정 담당 · 관리자, 생산 · 시공 단계 수정본, 고객컨펌 단계 최종 도면."""
+    """도면 보내기 단추 · 서버 전달이 함께 쓰는 판정 — 지정 담당 · 관리자, 생산 · 시공 단계 수정본, 고객컨펌 단계 최종 도면."""
     if not user or not order:
         return False
     return bool(can_transfer_drawing(user, order) or can_fix_production_drawing(user, order)
