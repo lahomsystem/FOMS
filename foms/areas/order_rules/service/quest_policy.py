@@ -7,10 +7,14 @@ from typing import Any, Dict, List, Optional
 
 from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.policy_data import get_quest_templates
+from foms.core.company import current_company
 from foms.services.auth.partner_scope import is_partner_sd
 
 #: assignee 모드 quest 가 미승인일 때 ``missing`` 목록에 실리는 토큰(팀 코드가 아니다).
 ASSIGNEE_MISSING_TOKEN = "ASSIGNEE"
+
+#: 팀마다가 아니라 담당자 한 사람의 승인으로 끝나는 단계.
+ASSIGNEE_APPROVAL_STAGES = ("실측", "MEASURE", "도면", "DRAWING", "고객컨펌", "CONFIRM")
 
 
 def get_quest_template_for_stage(stage: Optional[str]) -> Optional[Dict[str, Any]]:
@@ -43,21 +47,52 @@ def get_next_stage_for_completed_quest(stage: Optional[str]) -> Optional[str]:
     return str(next_stage) if next_stage else None
 
 
-def check_quest_approvals_complete(sd: Dict[str, Any], stage: Optional[str]) -> tuple[bool, List[str]]:
-    """현재 단계 Quest의 필수 승인 완료 여부를 반환한다 — 승인 판정 SSOT.
+def _first_quest_of_stage(quests: List[Any], stage: str) -> Optional[Dict[str, Any]]:
+    """단계 이름 · 코드 · 화면 이름 가운데 하나라도 맞는 첫 할 일."""
+    stage_code = STAGE_NAME_TO_CODE.get(stage, stage)
+    aliases = {stage, stage_code, STAGE_LABELS.get(stage_code, "")} - {""}
+    for quest in quests:
+        if isinstance(quest, dict) and quest.get("stage") in aliases:
+            return quest
+    return None
 
-    quest 는 ``stage`` 의 별칭(원문·영문 코드·한글 라벨) 중 하나와 일치하는 **첫** 항목이다
+
+def _team_approved(team_approvals: Dict[Any, Any], team: Any) -> bool:
+    """이 팀이 승인했는가. 승인 칸은 dict 로도, 참 · 거짓만으로도 저장돼 있다."""
+    approval = team_approvals.get(str(team)) or team_approvals.get(team)
+    if isinstance(approval, dict):
+        return bool(approval.get("approved", False))
+    return bool(approval)
+
+
+def _team_approvals_complete(quest: Dict[str, Any], stage: str) -> tuple[bool, List[str]]:
+    """필수 팀이 모두 승인했는지와 아직 승인하지 않은 팀."""
+    required_teams = quest.get("required_approvals")
+    if not required_teams or not isinstance(required_teams, list):
+        required_teams = get_required_approval_teams_for_stage(stage)
+    if not required_teams:
+        return (True, [])
+
+    team_approvals = quest.get("team_approvals") or {}
+    if not isinstance(team_approvals, dict):
+        return (False, required_teams)
+
+    missing_teams = [team for team in required_teams if not _team_approved(team_approvals, team)]
+    return (not missing_teams, missing_teams)
+
+
+def check_quest_approvals_complete(sd: Dict[str, Any], stage: Optional[str]) -> tuple[bool, List[str]]:
+    """현재 단계 할 일의 필수 승인이 끝났는지 돌려준다. 승인 판정은 이 함수만 한다.
+
+    할 일은 ``stage`` 의 별칭(원문 · 영문 코드 · 한글 이름) 중 하나와 일치하는 **첫** 항목이다
     (``quest_approve_authz.find_stage_quest`` 와 같은 규칙). 판정 순서:
 
-    1. quest 없음 → ``(False, 필수 팀)``.
-    2. ``status == COMPLETED`` → ``(True, [])`` (모드 무관, 최우선).
+    1. 할 일 없음 → ``(False, 필수 팀)``.
+    2. ``status == COMPLETED`` → ``(True, [])``. 승인 방식보다 먼저 본다. 담당자 승인으로 끝난
+       할 일에는 팀 승인 기록이 없어서, 팀부터 보면 끝난 일을 막게 된다.
     3. ``approval_mode == assignee`` → ``assignee_approval.approved`` 로
        ``(True, [])`` / ``(False, [ASSIGNEE_MISSING_TOKEN])``.
-    4. 그 밖(team 모드) → ``team_approvals`` 로 팀별 판정. OPEN 이고 아무 팀도 승인하지
-       않았으면 필수 팀 전체를 missing 으로 돌려준다.
-
-    2026-09-17 전까지는 4 만 있어서, 담당자 승인으로 COMPLETED 된 고객컨펌 quest 를 생산
-    게이트(``_stage_quest_block``)가 ``missing=[CS, SALES]`` 로 거부했다(운영 제보).
+    4. 그 밖 → ``team_approvals`` 로 팀마다 판정한다.
     """
     if not stage:
         return (False, [])
@@ -66,103 +101,43 @@ def check_quest_approvals_complete(sd: Dict[str, Any], stage: Optional[str]) -> 
     if not isinstance(quests, list):
         return (False, [])
 
-    stage_code = STAGE_NAME_TO_CODE.get(stage, stage)
-    aliases = {stage, stage_code, STAGE_LABELS.get(stage_code, "")} - {""}
-    current_quest = None
-    for quest in quests:
-        if isinstance(quest, dict) and quest.get("stage") in aliases:
-            current_quest = quest
-            break
+    quest = _first_quest_of_stage(quests, stage)
+    if not quest:
+        return (False, get_required_approval_teams_for_stage(stage))
 
-    if not current_quest:
-        required_teams = get_required_approval_teams_for_stage(stage)
-        return (False, required_teams)
-
-    if str(current_quest.get("status", "OPEN")).upper() == "COMPLETED":
+    if str(quest.get("status", "OPEN")).upper() == "COMPLETED":
         return (True, [])
 
-    if current_quest.get("approval_mode") == "assignee":
-        approval = current_quest.get("assignee_approval")
+    if quest.get("approval_mode") == "assignee":
+        approval = quest.get("assignee_approval")
         if isinstance(approval, dict) and bool(approval.get("approved")):
             return (True, [])
         return (False, [ASSIGNEE_MISSING_TOKEN])
 
-    required_teams = current_quest.get("required_approvals")
-    if not required_teams or not isinstance(required_teams, list):
-        required_teams = get_required_approval_teams_for_stage(stage)
-    if not required_teams:
-        return (True, [])
-
-    team_approvals = current_quest.get("team_approvals") or {}
-    if not isinstance(team_approvals, dict):
-        return (False, required_teams)
-
-    quest_status = current_quest.get("status", "OPEN")
-    if quest_status == "OPEN":
-        all_unapproved = True
-        for team in required_teams:
-            team_key = str(team)
-            approval = team_approvals.get(team_key) or team_approvals.get(team)
-            if approval is not None:
-                if isinstance(approval, dict):
-                    if approval.get("approved", False):
-                        all_unapproved = False
-                        break
-                elif bool(approval):
-                    all_unapproved = False
-                    break
-        if all_unapproved:
-            return (False, required_teams)
-
-    missing_teams = []
-    for team in required_teams:
-        team_key = str(team)
-        approval = team_approvals.get(team_key) or team_approvals.get(team)
-        if approval is None:
-            missing_teams.append(team)
-        elif isinstance(approval, dict):
-            if not approval.get("approved", False):
-                missing_teams.append(team)
-        elif not bool(approval):
-            missing_teams.append(team)
-
-    return (len(missing_teams) == 0, missing_teams)
+    return _team_approvals_complete(quest, stage)
 
 
-#: 발주사 라홈 주문에서 **주관 팀**을 CS 로 바꾸는 단계(표시·배정 축).
-#: 승인 축(누가 누를 수 있는가)은 여기서 좁히지 않는다 — 2026-09-13 정정 참조.
-LAHOM_CS_OWNER_STAGES = ("실측", "MEASURE", "고객컨펌", "CONFIRM")
+#: 우리 브랜드 발주사 주문에서 **주관 팀**을 CS 로 바꾸는 단계(표시 · 배정에만 쓴다).
+#: 누가 승인할 수 있는지는 여기서 좁히지 않는다.
+LAHOM_CS_OWNER_STAGES = ("실측", "MEASURE", "고객컨펌", "CONFIRM")  # noqa: FOMS1 — 옛 코드와 같은 이름이라 그대로 둔다
 
 
 def resolve_required_approval_teams(
     stage: Optional[str],
     quest: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
-    """이 단계를 **누가 승인할 수 있는가** — 화면·서버·감사가 함께 쓰는 SSOT.
+    """이 단계를 **누가 승인할 수 있는가**. 화면 · 서버 · 감사가 함께 쓴다.
 
-    2026-09-13 정정. 그 전에는 이 판정이 세 곳(quest 생성·화면 표시·감사)에 각자 라홈
-    분기를 갖고 흩어져 있었고, 두 가지가 동시에 틀려 있었다.
+    실측 · 고객컨펌은 CS(자가실측)와 영업(방문실측)이 함께 주관하므로 어느 팀이든 승인할 수 있다.
+    우리 브랜드 발주사 주문의 ``owner_team=CS`` 는 "누가 주관하는가"(표시 · 배정)이고
+    "누가 승인할 수 있는가"와는 다르다. 이 함수는 승인만 답한다.
 
-    1. **업무 규칙이 달랐다.** 실측·고객컨펌의 주관 팀은 CS 와 영업 **둘 다**다
-       (사용자 확인 2026-09-13: CS 는 자가실측, 영업은 방문 실측). 그런데 템플릿 기본값은
-       ``["SALES"]`` 라 CS 가 자가실측을 못 눌렀고, 라홈 분기는 ``["CS"]`` 로 덮어써서
-       영업이 방문실측을 못 눌렀다. 양쪽이 서로 다른 한 팀을 배제하고 있었다.
-       (운영 신고: 영업팀이 라홈 주문 실측 완료를 누르자 403 — 실측 단계 라홈 344건이
-       그 상태였다.)
-    2. **화면과 서버가 다른 잣대를 썼다.** 서버는 ``required_approvals`` 로 판정하는데
-       화면은 그걸 안 보고 ``can_edit_erp``/도메인 권한으로만 판정해, **서버가 거부할
-       버튼을 화면이 내밀었다.**
-
-    라홈 주문의 ``owner_team=CS`` 는 그대로다 — "누가 주관하는가"(표시·배정)와
-    "누가 승인할 수 있는가"는 다른 축이고, 이 함수는 승인 축만 답한다.
-
-    저장값 취급: quest 에 이미 실린 ``required_approvals`` 가 정책보다 **좁으면 정책을
-    쓴다**. 옛 규칙으로 저장된 quest(``["CS"]`` 84건)를 마이그레이션 없이 오늘 바로 풀기
-    위해서다. 저장값이 정책과 같거나 더 넓으면 그대로 존중한다(수동으로 넓힌 경우 보존).
+    할 일에 저장된 ``required_approvals`` 가 정책보다 **좁으면 정책을 쓴다**. 예전 규칙으로
+    한 팀만 저장된 할 일이 남아 있기 때문이다. 저장값이 정책과 같거나 더 넓으면 그대로 쓴다.
 
     Args:
         stage: 단계(한글명 또는 영문 코드).
-        quest: 저장된 quest dict(없으면 정책만 본다).
+        quest: 저장된 할 일 dict(없으면 정책만 본다).
 
     Returns:
         승인 가능한 팀 코드 목록(정규화 전 원본 코드).
@@ -174,22 +149,32 @@ def resolve_required_approval_teams(
         return policy
     if not policy:
         return saved
-    # 저장값이 정책의 진부분집합이면 옛 규칙으로 좁혀진 것 — 정책이 이긴다.
+    # 저장값이 정책의 진부분집합이면 예전 규칙으로 좁혀진 것이라 정책을 따른다.
     if set(saved) < set(policy):
         return policy
     return saved
 
 
 def cs_owns_orderer_stages(sd: Optional[Dict[str, Any]]) -> bool:
-    """실측·고객컨펌(:data:`LAHOM_CS_OWNER_STAGES`)을 CS 가 주관하는 주문인가.
+    """실측 · 고객컨펌을 CS 가 주관하는 주문인가.
 
-    라홈 발주사, 그리고 외부 협력사 주문(PARTNER-02 — 실측은 협력사가 이미 했고 CS 가 받아 확인).
-    생성(:func:`create_quest_from_template`)과 표시(``erp_quest_display``)가 같은 규칙을 쓴다.
+    우리 브랜드 발주사 주문과 외부 협력사 주문(실측은 협력사가 이미 했고 CS 가 받아 확인)이 그렇다.
+    만들 때(:func:`create_quest_from_template`)와 보일 때(``quest_display``)가 같은 규칙을 쓴다.
     """
     if not isinstance(sd, dict):
         return False
     orderer_name = (((sd.get("parties") or {}).get("orderer") or {}).get("name") or "").strip()
-    return bool(orderer_name and "라홈" in orderer_name) or is_partner_sd(sd)
+    return bool(orderer_name and current_company().brand_keyword in orderer_name) or is_partner_sd(sd)
+
+
+def _blank_team_approvals(teams: List[Any]) -> Dict[str, Dict[str, Any]]:
+    """팀마다 아직 승인하지 않은 칸."""
+    return {str(team): {"approved": False, "approved_by": None, "approved_at": None} for team in teams if team}
+
+
+def _blank_assignee_approval() -> Dict[str, Any]:
+    """담당자가 아직 승인하지 않은 칸."""
+    return {"approved": False, "approved_by": None, "approved_by_name": None, "approved_at": None}
 
 
 def create_quest_from_template(
@@ -197,7 +182,7 @@ def create_quest_from_template(
     owner_person: Optional[str] = None,
     structured_data: Optional[Dict[str, Any]] = None,
 ) -> Optional[Dict[str, Any]]:
-    """템플릿 기반으로 Quest 객체를 생성한다."""
+    """단계의 틀로 할 일을 만든다."""
     if not stage:
         return None
 
@@ -209,16 +194,12 @@ def create_quest_from_template(
     required_teams = quest_template.get("required_approvals") or []
     owner_team = quest_template.get("owner_team") or ""
 
-    # 라홈 발주사는 **주관 팀**만 CS 로 바꾼다(표시·배정). 승인 축은 안 좁힌다 —
-    # 실측·고객컨펌은 CS·영업 둘 다 누른다(:func:`resolve_required_approval_teams`).
-    if stage in LAHOM_CS_OWNER_STAGES and structured_data:
-        if cs_owns_orderer_stages(structured_data):
-            owner_team = "CS"
+    # 주관 팀(표시 · 배정)만 바꾼다. 승인할 수 있는 팀은 좁히지 않는다.
+    if stage in LAHOM_CS_OWNER_STAGES:  # noqa: FOMS1 — 옛 코드와 같은 이름이라 그대로 둔다
+        owner_team = "CS" if cs_owns_orderer_stages(structured_data) else owner_team
 
-    assignee_based_stages = ["실측", "MEASURE", "도면", "DRAWING", "고객컨펌", "CONFIRM"]
-    is_assignee_based = stage in assignee_based_stages
-
-    quest = {
+    is_assignee_based = stage in ASSIGNEE_APPROVAL_STAGES
+    return {
         "stage": stage,
         "title": quest_template.get("title") or "",
         "description": quest_template.get("description") or "",
@@ -226,27 +207,9 @@ def create_quest_from_template(
         "owner_person": owner_person or "",
         "status": "OPEN",
         "required_approvals": required_teams,
-        "team_approvals": {},
+        "team_approvals": {} if is_assignee_based else _blank_team_approvals(required_teams),
         "approval_mode": "assignee" if is_assignee_based else "team",
-        "assignee_approval": None,
+        "assignee_approval": _blank_assignee_approval() if is_assignee_based else None,
         "created_at": now.isoformat(),
         "updated_at": now.isoformat(),
     }
-
-    if not is_assignee_based:
-        for team in required_teams:
-            if team:
-                quest["team_approvals"][str(team)] = {
-                    "approved": False,
-                    "approved_by": None,
-                    "approved_at": None,
-                }
-    else:
-        quest["assignee_approval"] = {
-            "approved": False,
-            "approved_by": None,
-            "approved_by_name": None,
-            "approved_at": None,
-        }
-
-    return quest

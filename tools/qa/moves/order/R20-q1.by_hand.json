@@ -26,5 +26,49 @@
   "OrderNotFoundError": {
     "why": "예외가 옛것과 새것 두 벌이면 except 가 못 잡아서, 새 파일은 옛 모듈의 클래스를 그대로 불러 쓴다",
     "test": "tests/areas/order_rules/test_same_q1b.py::test_one_class_for_each_error"
+  },
+  "resolve_current_quest": {
+    "why": "상태로 고르기와 때 순서로 고르기를 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_quest_panel_for_everyone"
+  },
+  "_assignee_display_names": {
+    "why": "담당자 번호를 모으는 일을 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_assignee_names_on_a_quest"
+  },
+  "resolve_order_role_assignees": {
+    "why": "실측 · 도면 · 시공 담당을 찾는 일을 함수 셋으로 나눴다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_people_on_an_order"
+  },
+  "_compute_can_assignee_approve": {
+    "why": "승인 방식 정하기를 함께 쓰는 함수로 빼고 설명글의 날짜를 뺐다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_who_can_approve_as_assignee"
+  },
+  "build_current_quest_payload": {
+    "why": "승인 방식 정하기를 함께 쓰는 함수로 뺐다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_quest_panel_for_everyone"
+  },
+  "assignee_user_ids_from_sd": {
+    "why": "번호로 읽을 수 있는 값을 뽑는 일을 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_assignee_names_on_a_quest"
+  },
+  "_user_id_name_map": {
+    "why": "직원 조회를 queries/quest_people.py 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_names_from_the_database"
+  },
+  "check_quest_approvals_complete": {
+    "why": "할 일 찾기와 팀마다 판정하기를 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_approvals_complete"
+  },
+  "cs_owns_orderer_stages": {
+    "why": "브랜드 낱말을 회사 설정에서 읽는다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_brand_follows_the_company_of_the_request"
+  },
+  "create_quest_from_template": {
+    "why": "빈 승인 칸 만들기를 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_new_quest"
+  },
+  "_stage_aliases": {
+    "why": "단계 이름표를 새 구역의 같은 표에서 읽는다(담긴 값은 옛 표와 같다)",
+    "test": "tests/areas/order_rules/test_same_q1a.py::test_quest_panel_for_everyone"
   }
 }
