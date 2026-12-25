@@ -124,6 +124,16 @@ it.each<[string, Reply, Reply[]]>([
   expect(posts(seen)).toHaveLength(2);
 });
 
+it('모두 거절당해도 남은 것이 없는지 한 번 확인한다', async () => {
+  const no: Reply = { status: 409, body: { success: false, error: '이미 보냈습니다.' } };
+  const seen = await same({ html: BULK, answers: { [`POST ${HOME}11/fulfillment`]: no, [`POST ${HOME}12/fulfillment`]: no, [PAGE]: page(BULK) } }, async (side) => {
+    for (const at of [11, 12]) await side.check(`.wb-pick[data-group-id="${at}"]`, true);
+    await side.click('#wb-bulk-confirm');
+    await side.wait(3500);
+  });
+  expect(seen.filter((line) => line.includes('fulfillment-progress'))).toHaveLength(1);
+});
+
 it('고른 것을 모두 지운다', async () => {
   await same({ html: BULK }, async (side) => { await side.check('.wb-pick[data-group-id="11"]', true); await side.click('#wb-bulk-clear'); });
   await same({ html: BULK, answers: { [STATE]: DONE } }, async (side) => { await side.check('#wb-pick-all', true); await side.check('#wb-pick-all', false); });

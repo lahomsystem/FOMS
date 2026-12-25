@@ -18,7 +18,6 @@ import { onPickClick, onRowClick } from './rows';
 import { submitExpiry } from '../manage/backfill';
 import { syncRefreshRunning } from '../manage/refresh_all';
 import { openHistoryDetail } from '../pane/load';
-import { readOfflistFlag, setPaneOfflist } from '../pane/offlist';
 import { initLayerOnPhone } from '../phone/layer';
 import { ACTIONS, proxyClick } from '../phone/primary';
 import { SHEETS, backdropHit, closeHistSheet, closeSheet, sheetTapTooSoon } from '../phone/sheets';
@@ -33,8 +32,6 @@ export function init() {
     restoreFindFromUrl();
     // 다른 사람이 돌리고 있으면 끝날 때까지 지켜본다.
     syncRefreshRunning();
-    // 연 집이 목록에 없는 집인지 서버가 적어 둔 것을 읽어 둔다.
-    setPaneOfflist(readOfflistFlag());
     const current = document.querySelector<HTMLElement>('.wb-row[aria-current="true"]');
     const id = current ? safeId(current.dataset.linkId) : '';
     if (initLayerOnPhone()) {

@@ -147,3 +147,13 @@ it('목록에서 지울 때 한 번 묻고, 마지막 하나는 지우지 않는
   const one = reject('1', FILLS('1').replace(/<span class="wb-reject__chip"><button class="wb-reject-fill" data-label="출고"[\s\S]*?<\/span>/, ''));
   expect(posts(await same({ html: one }, (side) => side.click('.wb-reject-drop')))).toEqual([]);
 });
+
+it('어느 집인지 모르면 보내지 않는다', async () => {
+  const forms: [string, 'cancel' | 'return'][] = [[cancel(), 'cancel'], [giveBack(), 'return']];
+  for (const [html, kind] of forms) {
+    const seen = await same({ html: html.replace(`confirm" data-link-id="11"`, 'confirm"') }, async (side) => { await fillIn(side, kind); await side.click(`#wb-${kind}-confirm`); });
+    expect(seen).toEqual([]);
+  }
+  const plan = desk('<button class="wb-plan-approve-confirm" data-kind="cancel">확인</button>');
+  expect(await same({ html: plan }, (side) => side.click('.wb-plan-approve-confirm'))).toEqual([]);
+});

@@ -13,6 +13,8 @@ export type Reply = string | 'cut' | { status?: number; body?: unknown; html?: s
 export interface Setup {
   /** `.naver-workbench` 안에 들어갈 HTML. */
   html: string;
+  /** 뿌리에 붙일 속성. */
+  root?: string;
   /** 뿌리 바깥(띠나 셸)에 둘 HTML. */
   outside?: string;
   url?: string;
@@ -23,6 +25,10 @@ export interface Setup {
   confirms?: boolean[];
   prompts?: (string | null)[];
   storage?: Record<string, string>;
+  /** 자리를 재면 돌려줄 값. 앞에서부터 처음 맞는 것을 쓴다. */
+  rects?: [string, { top?: number; bottom?: number; left?: number; right?: number; height?: number }][];
+  /** 뒤로가기 기록에 미리 심을 것. */
+  state?: unknown;
 }
 
 export interface Side {
@@ -36,12 +42,18 @@ export interface Side {
   wait(ms: number): Promise<void>;
   /** 화면을 적는다. */
   snap(name: string): void;
+  /** 너비가 바뀐다. */
+  width(isPhone: boolean): Promise<void>;
+  /** 창에서 일어난 일. */
+  fireWindow(name: string): Promise<void>;
   /** 뒤로가기. */
   back(state: unknown, url: string): Promise<void>;
   log: string[];
 }
 
 type Listener = [EventTarget, string, EventListenerOrEventListenerObject | null, boolean | AddEventListenerOptions | undefined];
+
+type WidthRun = (event: { matches: boolean }) => void;
 
 const ORIGIN = 'https://foms.test';
 
@@ -107,7 +119,16 @@ function fakeModal(log: string[]) {
   };
 }
 
-function stubs(setup: Setup, log: string[]): void {
+/** 자리를 재고 옮기는 일. 시험 화면에는 자리가 없어 정해 준 값을 돌려준다. */
+function stubPlaces(setup: Setup, log: string[]): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: Element) {
+    const known = setup.rects?.find(([selector]) => this.matches(selector))?.[1];
+    return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, ...known, toJSON: () => '' } as DOMRect;
+  });
+  Element.prototype.scrollIntoView = function scroll(this: Element, how?: unknown) { log.push(`부르기 ${this.id}${this.getAttribute('data-link-id') ?? ''} ${JSON.stringify(how)}`); };
+}
+
+function stubs(setup: Setup, log: string[], widths: WidthRun[]): void {
   const confirms = [...(setup.confirms ?? [])];
   const prompts = [...(setup.prompts ?? [])];
   vi.stubGlobal('fetch', fakeFetch(setup, log));
@@ -118,7 +139,8 @@ function stubs(setup: Setup, log: string[]): void {
   vi.stubGlobal('scrollTo', (...args: unknown[]) => { log.push(`화면 옮기기 ${JSON.stringify(args)}`); });
   vi.stubGlobal('bootstrap', { Modal: fakeModal(log) });
   vi.stubGlobal('location', fakeLocation(log));
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: Boolean(setup.isPhone) && query.includes('max-width'), media: query, addEventListener() { /* 너비는 바뀌지 않는다 */ } }));
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: Boolean(setup.isPhone) && query.includes('max-width'), media: query, addEventListener: (_name: string, run: WidthRun) => { widths.push(run); } }));
+  stubPlaces(setup, log);
   vi.stubGlobal('requestAnimationFrame', (done: FrameRequestCallback) => window.setTimeout(() => done(0), 16));
 }
 
@@ -151,7 +173,7 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 12; turn += 1) await nextTurn();
 }
 
-function handOf(log: string[]): Side {
+function handOf(log: string[], widths: WidthRun[]): Side {
   const need = <T extends Element = HTMLInputElement>(selector: string): T => {
     const el = document.querySelector<T>(selector);
     if (!el) throw new Error(`화면에 ${selector} 이 없습니다.`);
@@ -194,6 +216,15 @@ function handOf(log: string[]): Side {
       await after(`${ms}ms 뒤`);
     },
     snap(name) { log.push(`── ${name}`, pictureOf()); },
+    async width(isPhone) {
+      vi.stubGlobal('matchMedia', () => ({ matches: isPhone }));
+      widths.forEach((run) => { run({ matches: isPhone }); });
+      await after('너비');
+    },
+    async fireWindow(name) {
+      window.dispatchEvent(new Event(name));
+      await after(`창에서 ${name}`);
+    },
     async back(state, url) {
       window.history.replaceState(state, '', url);
       window.dispatchEvent(new PopStateEvent('popstate', { state }));
@@ -207,16 +238,17 @@ async function play(isOld: boolean, setup: Setup, act: (side: Side) => Promise<v
   vi.useFakeTimers({ now: new Date('2026-09-15T03:00:00Z'), toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
   // happy-dom 의 `window.location.href` 를 바꾸지 않고 주소만 옮긴다.
   (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(ORIGIN + (setup.url ?? '/admin/naver-ingest/triage'));
-  window.history.replaceState(null, '', window.location.href);
+  window.history.replaceState(setup.state ?? null, '', window.location.href);
   document.documentElement.removeAttribute('style');
   document.documentElement.removeAttribute('class');
   document.body.removeAttribute('style');
   document.body.removeAttribute('class');
-  document.body.innerHTML = `${setup.outside ?? ''}<div class="naver-workbench">${setup.html}</div>`;
+  document.body.innerHTML = `${setup.outside ?? ''}<div class="naver-workbench" ${setup.root ?? ''}>${setup.html}</div>`;
   localStorage.clear();
   sessionStorage.clear();
   Object.entries(setup.storage ?? {}).forEach(([name, value]) => { localStorage.setItem(name, value); });
-  stubs(setup, log);
+  const widths: WidthRun[] = [];
+  stubs(setup, log, widths);
   const letGo = trackListeners();
   try {
     if (isOld) new Function(oldText)();
@@ -226,11 +258,12 @@ async function play(isOld: boolean, setup: Setup, act: (side: Side) => Promise<v
     }
     await settle();
     log.push('── 처음', pictureOf());
-    await act(handOf(log));
+    await act(handOf(log, widths));
     log.push(`적어 둔 것 ${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`);
   } finally {
     letGo();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     vi.useRealTimers();
     document.body.innerHTML = '';
   }
@@ -242,5 +275,5 @@ export async function same(setup: Setup, act: (side: Side) => Promise<void>): Pr
   const before = await play(true, setup, act);
   const after = await play(false, setup, act);
   expect(after).toEqual(before);
-  return after.filter((line) => /^(요청|알림|물음|적기|새 탭|새로고침|이동|창 )/.test(line));
+  return after.filter((line) => /^(요청|알림|물음|적기|새 탭|새로고침|이동|창 |부르기)/.test(line));
 }

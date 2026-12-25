@@ -1,0 +1,338 @@
+{
+  "postJson": {
+    "why": "보내기와 받기가 같은 안쪽 함수를 쓴다. 주소 · 머리말 · 거절 까닭은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::발주확인은 한 번만 보내고 끝나면 화면을 새로 받는다"
+  },
+  "getJson": {
+    "why": "보내기와 받기가 같은 안쪽 함수를 쓴다. 주소 · 머리말 · 거절 까닭은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::발주확인은 한 번만 보내고 끝나면 화면을 새로 받는다"
+  },
+  "PHONE_QUERY": {
+    "why": "밖에서도 쓰게 이름을 열었고, 넓이를 묻는 글은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::줄을 누르면 상세가 열리고 목록으로 돌아온다"
+  },
+  "syncStickyHead": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/chrome.test.ts::머리줄 높이를 재어 넘긴다: 휴대폰 %s"
+  },
+  "toTopQueued": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/chrome.test.ts::한 화면 반을 넘게 내리면 맨 위로가 보인다: 휴대폰 %s"
+  },
+  "leaveLayer": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::줄을 누르면 상세가 열리고 목록으로 돌아온다"
+  },
+  "setLayerBusy": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::받는 동안에는 막대와 더 보기가 눌리지 않는다"
+  },
+  "stepLayer": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::앞뒤 집으로 넘어가고, 끝에서는 멈춘다"
+  },
+  "ACTIONS": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::막대의 단추는 본래 단추를 대신 누른다"
+  },
+  "PRIMARY_ORDER": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::막대의 단추는 본래 단추를 대신 누른다"
+  },
+  "pickPrimaryId": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::막대의 단추는 본래 단추를 대신 누른다"
+  },
+  "askPending": {
+    "why": "다른 파일과 함께 쓰던 값을 함수로 주고받게 했다. 값이 바뀌는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::묻는 동안 다른 집으로 넘어갔거나 그만두면 보내지 않는다"
+  },
+  "askBack": {
+    "why": "다른 파일과 함께 쓰던 값을 함수로 주고받게 했다. 값이 바뀌는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::묻는 동안 다른 집으로 넘어갔거나 그만두면 보내지 않는다"
+  },
+  "NAVER_SEND_IDS": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::더 보기에서 %s 을 누른다"
+  },
+  "askBackfill": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::지난 기간은 며칠인지 묻는다: %s ~ %s"
+  },
+  "SHEETS": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::수집 관리 카드는 창 안으로 옮겼다가 닫으면 제자리로 간다"
+  },
+  "sheetShownAt": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::수집 관리 카드는 창 안으로 옮겼다가 닫으면 제자리로 간다"
+  },
+  "sheetArmed": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::수집 관리 카드는 창 안으로 옮겼다가 닫으면 제자리로 간다"
+  },
+  "showSheet": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::수집 관리 카드는 창 안으로 옮겼다가 닫으면 제자리로 간다"
+  },
+  "onSheetClose": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::수집 관리 카드는 창 안으로 옮겼다가 닫으면 제자리로 간다"
+  },
+  "histSheetOpener": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::이력의 상태 창은 닫기 · 바깥 누르기로 닫고 가장자리는 닫지 않는다"
+  },
+  "openHistSheet": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::이력의 상태 창은 닫기 · 바깥 누르기로 닫고 가장자리는 닫지 않는다"
+  },
+  "onHistSheetClose": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::이력의 상태 창은 닫기 · 바깥 누르기로 닫고 가장자리는 닫지 않는다"
+  },
+  "MORE_FX_SEND": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::더 보기에서 %s 을 누른다"
+  },
+  "MORE_FX_QUIET": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::더 보기에서 %s 을 누른다"
+  },
+  "fillMoreSheet": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::더 보기에서 %s 을 누른다"
+  },
+  "moreItem": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/phone.test.ts::더 보기에서 %s 을 누른다"
+  },
+  "onClick": {
+    "why": "단추 이름과 할 일을 표로 적어 긴 갈래를 없앴다. 가리는 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::고르는 칸을 눌러도 줄은 열리지 않는다"
+  },
+  "onChange": {
+    "why": "칸 이름과 할 일을 표로 적었다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::찾는 말로 줄을 좁히고 숨은 줄의 고름을 푼다"
+  },
+  "onInput": {
+    "why": "칸 이름과 할 일을 표로 적었다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::찾는 말로 줄을 좁히고 숨은 줄의 고름을 푼다"
+  },
+  "init": {
+    "why": "목록 밖 표시를 시작할 때 읽지 않는다. 옛 스크립트에서도 뒤이은 선언이 읽은 값을 지워 늘 거짓이었다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::뒤로가기: %s"
+  },
+  "onRowClick": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::줄을 누르면 옆 창만 바꾸고 주소를 남긴다"
+  },
+  "onPopState": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::뒤로가기: %s"
+  },
+  "pickRowForView": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::줄을 누르면 옆 창만 바꾸고 주소를 남긴다"
+  },
+  "applyRowBadges": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::줄을 누르면 옆 창만 바꾸고 주소를 남긴다"
+  },
+  "openHistoryDetail": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::이력의 원본은 읽기만 하는 창으로 연다"
+  },
+  "loadPane": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::줄을 누르면 옆 창만 바꾸고 주소를 남긴다"
+  },
+  "paneOfflist": {
+    "why": "목록 밖 표시를 시작할 때 읽지 않는다. 옛 스크립트에서도 뒤이은 선언이 읽은 값을 지워 늘 거짓이었다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::뒤로가기: %s"
+  },
+  "softRefresh": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/list.test.ts::찾던 말은 옆 창 주소와 새로 받은 화면에도 남는다"
+  },
+  "watchFulfillment": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::발주확인은 한 번만 보내고 끝나면 화면을 새로 받는다"
+  },
+  "readFulfillmentState": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::발주확인은 한 번만 보내고 끝나면 화면을 새로 받는다"
+  },
+  "planToken": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::안내를 못 받으면 확인 단추를 잠근 채 둔다"
+  },
+  "renderClaimPlan": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::안내를 못 받으면 확인 단추를 잠근 채 둔다"
+  },
+  "readBulkProgress": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::모두 거절당해도 남은 것이 없는지 한 번 확인한다"
+  },
+  "submitConfirm": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::발주확인은 한 번만 보내고 끝나면 화면을 새로 받는다"
+  },
+  "submitRefresh": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::다시 읽기는 묻지 않고 보낸다"
+  },
+  "submitDispatch": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::발송처리도 같다"
+  },
+  "submitCreateOrder": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::주문 만들기는 새 탭에 열고 화면을 새로 받는다"
+  },
+  "submitAck": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::실패 알림을 닫으면 우리 기록만 지운다"
+  },
+  "submitRetry": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::실패한 주문은 실패했던 그 작업으로만 다시 보낸다"
+  },
+  "submitDetach": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-send.test.ts::붙인 것을 되돌릴 때 묻고, 그만두면 보내지 않는다"
+  },
+  "submitCancel": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::취소는 고른 까닭과 함께 한 번만 나간다"
+  },
+  "submitReturn": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::승인 칸이 없는 화면에서는 승인하지 않는다"
+  },
+  "submitClaimApprove": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::손님이 낸 %s 를 받아들인다"
+  },
+  "submitPlanClaimApprove": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::정리 카드에서 옛 결제의 %s 를 받아들이면 결과를 그 단추에 적는다"
+  },
+  "readRejectTemplates": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::목록에서 지울 때 한 번 묻고, 마지막 하나는 지우지 않는다"
+  },
+  "renderRejectTemplates": {
+    "why": "값의 꼴을 적고 되풀이 확인을 한 번으로 줄였다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::목록에서 지울 때 한 번 묻고, 마지막 하나는 지우지 않는다"
+  },
+  "submitReturnReject": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-claims.test.ts::반품 거부는 적은 말을 그대로 보내고, 비었으면 보내지 않는다"
+  },
+  "openOriginAct": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::옛 주문은 다시 읽지 못해도 열고, 못 읽었다고 알린다"
+  },
+  "submitOriginCancel": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::띠에서 옛 주문을 취소한다"
+  },
+  "submitOriginReturn": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::띠에서 옛 주문을 반품한다. 나간 것 \"%s\""
+  },
+  "applyPlanRelation": {
+    "why": "카드가 없을 때도 부를 수 있게 했다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::마친 카드를 닫으면 화면을 새로 받고, 안 마친 카드는 접기만 한다"
+  },
+  "applyPlanFork": {
+    "why": "카드가 없을 때도 부를 수 있게 했다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::마친 카드를 닫으면 화면을 새로 받고, 안 마친 카드는 접기만 한다"
+  },
+  "closeAllPlans": {
+    "why": "카드가 없을 때도 부를 수 있게 했다. 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::마친 카드를 닫으면 화면을 새로 받고, 안 마친 카드는 접기만 한다"
+  },
+  "submitReconcile": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::정리를 마치고 남은 일을 보여 준다: %s"
+  },
+  "showPlanResult": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::정리를 마치고 남은 일을 보여 준다: %s"
+  },
+  "seekToken": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::찾은 목록을 그대로 넣고, 못 찾으면 못 찾았다고 알린다"
+  },
+  "submitSeekAttach": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::찾은 주문에 붙인다: %j"
+  },
+  "submitPaneGhostDiscard": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::옆 창에서 휴지통으로 보낼 때는 화면의 칸에서 까닭을 읽는다"
+  },
+  "submitGhostRepayExpected": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::번호가 없는 단추는 아무것도 하지 않는다"
+  },
+  "submitGhostRepaySettled": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::번호가 없는 단추는 아무것도 하지 않는다"
+  },
+  "submitRefreshAll": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::모두 다시 읽기는 몇 집인지 묻고 보낸다"
+  },
+  "watchRefreshAll": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::모두 다시 읽기는 몇 집인지 묻고 보낸다"
+  },
+  "syncRefreshRunning": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::다른 사람이 돌리는 다시 읽기도 끝까지 따라간다"
+  },
+  "paintRefreshProgress": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::모두 다시 읽기는 몇 집인지 묻고 보낸다"
+  },
+  "submitOriginRefreshAll": {
+    "why": "단추를 잠그고 보내고 거절이면 알리고 다시 여는 되풀이를 한 함수로 모았다. 보내는 주소와 내용, 알리는 글, 지켜보는 때는 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::정리를 기다리는 옛 주문은 묻지 않고 다시 읽는다"
+  },
+  "watchRun": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::지금 수집은 끝날 때까지 지켜본다"
+  },
+  "submitBackfill": {
+    "why": "긴 함수를 뜻대로 나누었다. 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::지난 기간은 두 날짜를 모두 골라야 보낸다"
+  },
+  "watchBackfill": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::지난 기간이 끝내 안 끝나면 그만 묻는다"
+  },
+  "readRefreshRunning": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::다른 사람이 돌리는 다시 읽기도 끝까지 따라간다"
+  },
+  "readRefreshProgress": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::모두 다시 읽기는 몇 집인지 묻고 보낸다"
+  },
+  "readRunState": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::지금 수집은 끝날 때까지 지켜본다"
+  },
+  "readBackfillState": {
+    "why": "남은 수를 묻는 되풀이를 readState 하나로 모았다. 묻는 주소와 답을 못 받았을 때 하는 일은 전과 같다.",
+    "test": "tests/frontend/naver_desk/manage.test.ts::지난 기간이 끝내 안 끝나면 그만 묻는다"
+  },
+  "showSeekResult": {
+    "why": "옛 주문으로 가는 링크를 만드는 일을 결과 카드와 함께 쓴다. 보이는 줄은 전과 같다.",
+    "test": "tests/frontend/naver_desk/act-orders.test.ts::찾은 목록을 그대로 넣고, 못 찾으면 못 찾았다고 알린다"
+  }
+}
