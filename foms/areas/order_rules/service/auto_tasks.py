@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from foms.areas.order_rules.service.construction_dates import all_construction_dates, pick_nearest_date, split_date_text
 from foms.areas.order_rules.service.policy_data import get_policy, get_stage, get_task_templates, recommend_owner_team
-from foms.services.common.business_calendar import business_days_until
+from foms.services.common.business_calendar import add_business_days, business_days_until
 from foms.services.datetime_kst import get_today_kst, parse_datetime_utc
 from foms.services.error_logging import log_handled_exception
 
@@ -28,28 +28,15 @@ def _today_kst(now: Optional[datetime.datetime]) -> datetime.date:
     return _kst_date(now) or get_today_kst()
 
 
-def _business_days_until(date_iso: str):
-    """Lazy import to avoid eager business_calendar coupling at import time."""
-
-    return business_days_until(date_iso)
-
-
 @dataclass(frozen=True)
 class AutoTaskSpec:
+    """저절로 만들 할 일 하나."""
+
     auto_key: str
     title: str
     owner_team: Optional[str]
     due_date: Optional[str]
     meta: Dict[str, Any]
-
-
-def _parse_date(value: Any) -> Optional[datetime.date]:
-    try:
-        if not value:
-            return None
-        return datetime.date.fromisoformat(str(value))
-    except Exception:
-        return None
 
 
 def _schedule_dates(sd: Dict[str, Any], today: datetime.date) -> tuple:
@@ -70,166 +57,120 @@ def _due_text(picked: Optional[datetime.date], raw: Any) -> Optional[str]:
     return picked.isoformat() if picked else (str(raw or "") or None)
 
 
-def build_auto_tasks(sd: Dict[str, Any], now: Optional[datetime.datetime] = None) -> List[AutoTaskSpec]:
-    """structured_data 기반 자동 Task spec 목록을 만든다."""
-    now_dt = now  # None 이면 _today_kst 가 KST 오늘을 쓴다
-    out: List[AutoTaskSpec] = []
-    sd = sd or {}
+def _spec(auto_key: str, title: str, owner_team: Optional[str], due_date: Optional[str], **meta: Any) -> AutoTaskSpec:
+    return AutoTaskSpec(auto_key, title, owner_team, due_date, {"auto_key": auto_key, **meta})
 
-    policy = get_policy()
-    rules = (policy.get("rules") or {}) if isinstance(policy.get("rules"), dict) else {}
-    automation = (policy.get("automation") or {}) if isinstance(policy.get("automation"), dict) else {}
-    enabled_keys = set(automation.get("enabled_auto_keys") or [])
+
+def _dict_at(box: Dict[str, Any], key: str) -> Dict[str, Any]:
+    value = box.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def _enabled_keys(automation: Dict[str, Any]) -> set:
     if automation.get("enable_auto_tasks") is False:
-        enabled_keys = set()
+        return set()
+    return set(automation.get("enabled_auto_keys") or [])
 
-    stage = get_stage(sd) or ""
-    stage_updated_at = ((sd.get("workflow") or {}).get("stage_updated_at"))
-    owner_team = ((sd.get("assignments") or {}).get("owner_team")) or None
 
-    meas_date_s = (((sd.get("schedule") or {}).get("measurement") or {}).get("date"))
-    cons_date_s = (((sd.get("schedule") or {}).get("construction") or {}).get("date"))
-    meas_date, cons_date = _schedule_dates(sd, _today_kst(now_dt))
+def _urgent_task(sd: Dict[str, Any], owner_team: Optional[str], meas: Optional[datetime.date], cons: Optional[datetime.date]) -> List[AutoTaskSpec]:
+    """긴급 표시가 켜진 주문의 할 일. 마감은 시공일, 없으면 실측일이다."""
+    flags = sd.get("flags") or {}
+    if not flags.get("urgent"):
+        return []
+    schedule = sd.get("schedule") or {}
+    due = _due_text(cons, (schedule.get("construction") or {}).get("date")) or _due_text(meas, (schedule.get("measurement") or {}).get("date"))
+    return [_spec("AUTO_URGENT", "긴급 발주 팔로업", owner_team or "CS", due, reason=flags.get("urgent_reason"))]
 
-    urgent = bool((sd.get("flags") or {}).get("urgent"))
-    if urgent and "AUTO_URGENT" in enabled_keys:
-        out.append(
-            AutoTaskSpec(
-                auto_key="AUTO_URGENT",
-                title="긴급 발주 팔로업",
-                owner_team=owner_team or "CS",
-                due_date=_due_text(cons_date, cons_date_s) or _due_text(meas_date, meas_date_s),
-                meta={"auto_key": "AUTO_URGENT", "reason": (sd.get("flags") or {}).get("urgent_reason")},
-            )
-        )
 
-    blueprint_hours = int(rules.get("blueprint_sla_hours", 48) or 48)
-    if stage in ("DRAWING", "CONFIRM") and stage_updated_at and "AUTO_BLUEPRINT_48H" in enabled_keys:
-        try:
-            timestamp = datetime.datetime.fromisoformat(str(stage_updated_at))
-            due_at = timestamp + datetime.timedelta(hours=blueprint_hours)
-            out.append(
-                AutoTaskSpec(
-                    auto_key="AUTO_BLUEPRINT_48H",
-                    title="도면 48시간 SLA",
-                    owner_team=owner_team or "DRAWING",
-                    due_date=due_at.date().isoformat(),
-                    meta={"auto_key": "AUTO_BLUEPRINT_48H", "due_at": due_at.isoformat()},
-                )
-            )
-        except Exception:
-            log_handled_exception("policy task append")
+def _blueprint_task(sd: Dict[str, Any], owner_team: Optional[str], hours: int) -> List[AutoTaskSpec]:
+    """도면 · 고객컨펌 단계에 들어온 뒤 정한 시간 안에 끝낼 할 일."""
+    stage_updated_at = (sd.get("workflow") or {}).get("stage_updated_at")
+    if get_stage(sd) not in ("DRAWING", "CONFIRM") or not stage_updated_at:
+        return []
+    try:
+        due_at = datetime.datetime.fromisoformat(str(stage_updated_at)) + datetime.timedelta(hours=hours)
+    except (ValueError, OverflowError):
+        log_handled_exception("policy task append")
+        return []
+    return [_spec("AUTO_BLUEPRINT_48H", "도면 48시간 SLA", owner_team or "DRAWING", due_at.date().isoformat(), due_at=due_at.isoformat())]
 
-    if meas_date:
-        days_until = _business_days_until(meas_date.isoformat())
-        threshold = int(rules.get("measurement_imminent_business_days", 4) or 4)
-        if days_until is not None and 0 <= days_until <= threshold and "AUTO_MEASURE_D4" in enabled_keys:
-            out.append(
-                AutoTaskSpec(
-                    auto_key="AUTO_MEASURE_D4",
-                    title="실측 D-4 임박 체크",
-                    owner_team=owner_team or "MEASURE",
-                    due_date=meas_date.isoformat(),
-                    meta={
-                        "auto_key": "AUTO_MEASURE_D4",
-                        "measurement_date": meas_date.isoformat(),
-                        "d": days_until,
-                    },
-                )
-            )
 
-    if cons_date:
-        days_until = _business_days_until(cons_date.isoformat())
-        construction_threshold = int(rules.get("construction_imminent_business_days", 3) or 3)
-        production_threshold = int(rules.get("production_imminent_business_days", 2) or 2)
-        if days_until is not None and 0 <= days_until <= construction_threshold and "AUTO_CONSTRUCT_D3" in enabled_keys:
-            out.append(
-                AutoTaskSpec(
-                    auto_key="AUTO_CONSTRUCT_D3",
-                    title="시공 D-3 임박 체크",
-                    owner_team="CONSTRUCTION",
-                    due_date=cons_date.isoformat(),
-                    meta={
-                        "auto_key": "AUTO_CONSTRUCT_D3",
-                        "construction_date": cons_date.isoformat(),
-                        "d": days_until,
-                    },
-                )
-            )
-        if days_until is not None and 0 <= days_until <= production_threshold and "AUTO_PRODUCTION_D2" in enabled_keys:
-            out.append(
-                AutoTaskSpec(
-                    auto_key="AUTO_PRODUCTION_D2",
-                    title="생산 D-2 임박 체크",
-                    owner_team="PRODUCTION",
-                    due_date=cons_date.isoformat(),
-                    meta={
-                        "auto_key": "AUTO_PRODUCTION_D2",
-                        "construction_date": cons_date.isoformat(),
-                        "d": days_until,
-                    },
-                )
-            )
+def _near_task(auto_key: str, title: str, owner_team: str, day: datetime.date, date_name: str, threshold: int) -> List[AutoTaskSpec]:
+    """그날까지 남은 영업일이 정한 수 안이면 할 일을 만든다."""
+    days = business_days_until(day.isoformat())
+    if days is None or not 0 <= days <= threshold:
+        return []
+    return [_spec(auto_key, title, owner_team, day.isoformat(), **{date_name: day.isoformat(), "d": days})]
 
-    if automation.get("enable_stage_templates") is not False:
-        out.extend(build_stage_template_tasks(sd, now=now_dt))
 
+def _near_tasks(rules: Dict[str, Any], owner_team: Optional[str], meas: Optional[datetime.date], cons: Optional[datetime.date]) -> List[AutoTaskSpec]:
+    """실측 · 시공 · 생산이 코앞인 할 일."""
+    out: List[AutoTaskSpec] = []
+    if meas:
+        limit = int(rules.get("measurement_imminent_business_days", 4) or 4)
+        out += _near_task("AUTO_MEASURE_D4", "실측 D-4 임박 체크", owner_team or "MEASURE", meas, "measurement_date", limit)
+    if cons:
+        limit = int(rules.get("construction_imminent_business_days", 3) or 3)
+        out += _near_task("AUTO_CONSTRUCT_D3", "시공 D-3 임박 체크", "CONSTRUCTION", cons, "construction_date", limit)
+        limit = int(rules.get("production_imminent_business_days", 2) or 2)
+        out += _near_task("AUTO_PRODUCTION_D2", "생산 D-2 임박 체크", "PRODUCTION", cons, "construction_date", limit)
     return out
 
 
+def build_auto_tasks(sd: Dict[str, Any], now: Optional[datetime.datetime] = None) -> List[AutoTaskSpec]:
+    """주문 자료를 보고 저절로 만들 할 일 목록을 짠다. ``now`` 가 없으면 한국 시각 오늘을 쓴다."""
+    sd = sd or {}
+    policy = get_policy()
+    rules, automation = _dict_at(policy, "rules"), _dict_at(policy, "automation")
+    owner_team = (sd.get("assignments") or {}).get("owner_team") or None
+    meas, cons = _schedule_dates(sd, _today_kst(now))
+
+    enabled = _enabled_keys(automation)
+    tasks = _urgent_task(sd, owner_team, meas, cons)
+    tasks += _blueprint_task(sd, owner_team, int(rules.get("blueprint_sla_hours", 48) or 48))
+    tasks += _near_tasks(rules, owner_team, meas, cons)
+    out = [task for task in tasks if task.auto_key in enabled]
+    if automation.get("enable_stage_templates") is not False:
+        out.extend(build_stage_template_tasks(sd, now=now))
+    return out
+
+
+def _shifted(base: Optional[datetime.date], offset: Any) -> Optional[str]:
+    """기준일에서 영업일 며칠을 옮긴 날. 옮길 날수가 없거나 못 읽으면 기준일 그대로다."""
+    if not base:
+        return None
+    if offset is None:
+        return base.isoformat()
+    try:
+        return add_business_days(base, int(offset)).isoformat()
+    except (TypeError, ValueError, OverflowError):
+        return base.isoformat()
+
+
+def _blueprint_deadline(due: Dict[str, Any], sd: Dict[str, Any]) -> Optional[str]:
+    """단계에 들어온 때에서 정한 시간이 지난 한국 날짜."""
+    raw_timestamp = (sd.get("workflow") or {}).get("stage_updated_at")
+    # stage_updated_at 은 시간대 없는 UTC 와 +09:00 이 섞여 있어 UTC 로 맞춘 뒤 한국 날짜로 바꾼다.
+    timestamp = parse_datetime_utc(str(raw_timestamp)) if raw_timestamp else None
+    if timestamp is None:
+        return None
+    deadline = _kst_date(timestamp + datetime.timedelta(hours=int(due.get("offset_hours", 48) or 48)))
+    return deadline.isoformat() if deadline else None
+
+
 def _resolve_due_date(due: Dict[str, Any], sd: Dict[str, Any], now_dt: Optional[datetime.datetime]) -> Optional[str]:
+    """할 일 본에 적힌 마감 규칙을 날짜로 바꾼다."""
     if not isinstance(due, dict):
         return None
-    due_type = due.get("type")
+    due_type, offset = due.get("type"), due.get("offset_business_days")
     if due_type == "measurement_date":
-        base = _schedule_dates(sd, _today_kst(now_dt))[0]
-        if not base:
-            return None
-        offset_business_days = due.get("offset_business_days")
-        if offset_business_days is None:
-            return base.isoformat()
-        try:
-            from foms.services.common.business_calendar import add_business_days
-
-            return add_business_days(base, int(offset_business_days)).isoformat()
-        except Exception:
-            return base.isoformat()
+        return _shifted(_schedule_dates(sd, _today_kst(now_dt))[0], offset)
     if due_type == "construction_date":
-        base = _schedule_dates(sd, _today_kst(now_dt))[1]
-        if not base:
-            return None
-        offset_business_days = due.get("offset_business_days")
-        if offset_business_days is None:
-            return base.isoformat()
-        try:
-            from foms.services.common.business_calendar import add_business_days
-
-            return add_business_days(base, int(offset_business_days)).isoformat()
-        except Exception:
-            return base.isoformat()
+        return _shifted(_schedule_dates(sd, _today_kst(now_dt))[1], offset)
     if due_type == "blueprint_sla":
-        workflow = sd.get("workflow") or {}
-        raw_timestamp = workflow.get("stage_updated_at")
-        if not raw_timestamp:
-            return None
-        # stage_updated_at 은 naive UTC 와 +09:00 aware 가 섞여 있다 → UTC 로 정규화 후 KST 날짜.
-        timestamp = parse_datetime_utc(str(raw_timestamp))
-        if timestamp is None:
-            return None
-        offset_hours = int(due.get("offset_hours", 48) or 48)
-        deadline = _kst_date(timestamp + datetime.timedelta(hours=offset_hours))
-        return deadline.isoformat() if deadline else None
+        return _blueprint_deadline(due, sd)
     if due_type == "today":
-        offset_business_days = due.get("offset_business_days")
-        today = _today_kst(now_dt)
-        if offset_business_days is None:
-            return today.isoformat()
-        try:
-            from foms.services.common.business_calendar import add_business_days
-
-            return add_business_days(today, int(offset_business_days)).isoformat()
-        except Exception:
-            return today.isoformat()
+        return _shifted(_today_kst(now_dt), offset)
     return None
 
 

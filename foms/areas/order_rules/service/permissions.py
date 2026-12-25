@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from collections.abc import Iterable
+from typing import Any, List, Optional
 
 from foms.areas.order_rules.service.policy import team_has_capability
 from foms.areas.order_rules.service.policy_constants import DEFAULT_OWNER_TEAM_BY_STAGE
+
+
+def _int_ids(values: Iterable[Any]) -> List[int]:
+    """숫자로 읽히는 번호만 차례대로 남긴다."""
+    out = []
+    for value in values:
+        try:
+            out.append(int(value))
+        except (TypeError, ValueError):
+            continue
+    return out
 
 
 def get_assignee_ids(order, domain: str) -> List[int]:
@@ -14,34 +26,16 @@ def get_assignee_ids(order, domain: str) -> List[int]:
         return []
 
     assignments = order.structured_data.get("assignments") or {}
-
-    def _normalize_ids(values):
-        out = []
-        for value in values or []:
-            try:
-                out.append(int(value))
-            except (TypeError, ValueError):
-                continue
-        return out
-
     if domain == "SALES_DOMAIN":
-        return _normalize_ids(assignments.get("sales_assignee_user_ids") or [])
-    if domain == "DRAWING_DOMAIN":
-        ids = _normalize_ids(assignments.get("drawing_assignee_user_ids"))
-        if ids:
-            return ids
-        legacy = assignments.get("drawing_assignees") or order.structured_data.get("drawing_assignees") or []
-        legacy_ids = []
-        for assignee in legacy:
-            if not isinstance(assignee, dict):
-                continue
-            user_id = assignee.get("user_id", assignee.get("id"))
-            try:
-                legacy_ids.append(int(user_id))
-            except (TypeError, ValueError):
-                continue
-        return legacy_ids
-    return []
+        return _int_ids(assignments.get("sales_assignee_user_ids") or [])
+    if domain != "DRAWING_DOMAIN":
+        return []
+    ids = _int_ids(assignments.get("drawing_assignee_user_ids") or [])
+    if ids:
+        return ids
+    # 번호 칸이 생기기 전 주문은 담당자 묶음에 번호가 들어 있다.
+    legacy = assignments.get("drawing_assignees") or order.structured_data.get("drawing_assignees") or []
+    return _int_ids(person.get("user_id", person.get("id")) for person in legacy if isinstance(person, dict))
 
 
 def can_modify_domain(
@@ -154,7 +148,7 @@ def _is_active_internal(user) -> bool:
 
 
 def is_drawing_team_member(user) -> bool:
-    """도면팀 사람인지 — 관리자는 제외한다(설계서 2026-12-19 §12-3).
+    """도면팀 사람인지 — 관리자는 제외한다.
 
     도면 능력이 있는 팀(겸직 팀 포함)의 STAFF · MANAGER 만 True. 관리자 · 영업 · 생산 · 협력사 · 비활성은 False.
     관리자까지 넣어야 하는 곳은 이 함수 결과에 ``role == 'ADMIN'`` 을 따로 더한다.
@@ -172,7 +166,7 @@ def is_drawing_team_member(user) -> bool:
 
 
 def can_set_sheet_factory(user) -> bool:
-    """도면 장의 공장(1공장 · 2공장) 지정 권한 — 도면팀 누구나 + 관리자(설계서 2026-11-23 §5-1 · C3′). 주문을 받지 않는다.
+    """도면 장의 공장(1공장 · 2공장) 지정 권한 — 도면팀 누구나 + 관리자. 주문을 받지 않는다.
 
     그 주문 도면 담당이 아니어도, 담당이 없는 주문도 된다(전달 권한 :func:`can_transfer_drawing` 은 넓히지 않는다).
     앞문 정책 ``DRAWING_TEAM`` 은 MANAGER 를 팀과 상관없이 지나보내므로(정책 엔진 3단계) 생산팀 MANAGER 는 이 술어가 막는다.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Callable
 from typing import Any, Dict, Optional
 
 from foms.areas.order_rules.service.policy_constants import (
@@ -29,24 +30,20 @@ def _safe_read_json(path: str) -> Optional[Dict[str, Any]]:
             return None
         with open(path, "r", encoding="utf-8") as file:
             return json.load(file) or {}
-    except Exception:
+    except Exception:  # noqa: BLE001 — 정책 파일이 깨져도 기본값으로 화면을 연다
         return None
 
 
-def _get_mtime(path: str):
+def _get_mtime(path: str) -> Optional[float]:
     try:
         return os.path.getmtime(path)
-    except Exception:
+    except OSError:
         return None
 
 
-def get_policy() -> Dict[str, Any]:
-    """정책 JSON 로드(+ 캐시). 파일이 없거나 깨져도 기본값으로 동작."""
-    mtime = _get_mtime(_POLICY_PATH)
-    if _CACHE.get("policy") is not None and _CACHE.get("policy_mtime") == mtime:
-        return _CACHE["policy"]
-
-    default = {
+def _default_policy() -> Dict[str, Any]:
+    """정책 파일에 칸이 없을 때 그 칸을 채우는 값."""
+    return {
         "version": 1,
         "rules": {
             "blueprint_sla_hours": 48,
@@ -68,74 +65,48 @@ def get_policy() -> Dict[str, Any]:
         },
     }
 
-    loaded = _safe_read_json(_POLICY_PATH) or {}
-    merged = default
-    merged.update(
-        {
-            key: value
-            for key, value in loaded.items()
-            if key in ("version", "rules", "teams", "automation") and value is not None
-        }
-    )
-    if isinstance(default.get("rules"), dict) and isinstance(loaded.get("rules"), dict):
-        merged["rules"] = {**default["rules"], **loaded["rules"]}
-    if isinstance(default.get("teams"), dict) and isinstance(loaded.get("teams"), dict):
-        merged["teams"] = {**default["teams"], **loaded["teams"]}
-    if isinstance((default.get("teams") or {}).get("default_owner_team_by_stage"), dict) and isinstance(
-        ((loaded.get("teams") or {}).get("default_owner_team_by_stage")),
-        dict,
-    ):
-        merged["teams"]["default_owner_team_by_stage"] = {
-            **default["teams"]["default_owner_team_by_stage"],
-            **loaded["teams"]["default_owner_team_by_stage"],
-        }
-    if isinstance(default.get("automation"), dict) and isinstance(loaded.get("automation"), dict):
-        merged["automation"] = {**default["automation"], **loaded["automation"]}
 
-    _CACHE["policy_mtime"] = mtime
-    _CACHE["policy"] = merged
+def _default_templates() -> Dict[str, Any]:
+    return {"version": 1, "stages": {}}
+
+
+def _load_cached(name: str, mtime_name: str, path: str, make_default: Callable[[], Dict[str, Any]]) -> Dict[str, Any]:
+    """JSON 파일을 읽어 기본값 위에 덮는다. 파일이 그대로면 앞서 읽은 것을 돌려준다.
+
+    기본값에 있는 칸만 받고, 파일에 그 칸이 있으면 칸을 통째로 바꾼다(칸 안쪽까지 섞지 않는다).
+    """
+    mtime = _get_mtime(path)
+    if _CACHE.get(name) is not None and _CACHE.get(mtime_name) == mtime:
+        return _CACHE[name]
+
+    merged = make_default()
+    loaded = _safe_read_json(path) or {}
+    merged.update({key: value for key, value in loaded.items() if key in merged and value is not None})
+    _CACHE[mtime_name] = mtime
+    _CACHE[name] = merged
     return merged
+
+
+def get_policy() -> Dict[str, Any]:
+    """정책 JSON. 파일이 없거나 깨져도 기본값으로 동작한다."""
+    return _load_cached("policy", "policy_mtime", _POLICY_PATH, _default_policy)
 
 
 def get_task_templates() -> Dict[str, Any]:
-    """Stage task template JSON 로드(+ 캐시)."""
-    mtime = _get_mtime(_TEMPLATES_PATH)
-    if _CACHE.get("templates") is not None and _CACHE.get("tpl_mtime") == mtime:
-        return _CACHE["templates"]
-    default = {"version": 1, "stages": {}}
-    loaded = _safe_read_json(_TEMPLATES_PATH) or {}
-    merged = default
-    merged.update({key: value for key, value in loaded.items() if key in ("version", "stages") and value is not None})
-    if isinstance(default.get("stages"), dict) and isinstance(loaded.get("stages"), dict):
-        merged["stages"] = {**default["stages"], **loaded["stages"]}
-    _CACHE["tpl_mtime"] = mtime
-    _CACHE["templates"] = merged
-    return merged
+    """단계마다 저절로 만드는 할 일의 본."""
+    return _load_cached("templates", "tpl_mtime", _TEMPLATES_PATH, _default_templates)
 
 
 def get_quest_templates() -> Dict[str, Any]:
-    """Quest 템플릿 로드(+ 캐시)."""
-    mtime = _get_mtime(_QUEST_TEMPLATES_PATH)
-    if _CACHE.get("quest_templates") is not None and _CACHE.get("quest_tpl_mtime") == mtime:
-        return _CACHE["quest_templates"]
-
-    default = {"version": 1, "stages": {}}
-    loaded = _safe_read_json(_QUEST_TEMPLATES_PATH) or {}
-    merged = default
-    merged.update({key: value for key, value in loaded.items() if key in ("version", "stages") and value is not None})
-    if isinstance(default.get("stages"), dict) and isinstance(loaded.get("stages"), dict):
-        merged["stages"] = {**default["stages"], **loaded["stages"]}
-
-    _CACHE["quest_tpl_mtime"] = mtime
-    _CACHE["quest_templates"] = merged
-    return merged
+    """단계마다 승인받을 일의 본."""
+    return _load_cached("quest_templates", "quest_tpl_mtime", _QUEST_TEMPLATES_PATH, _default_templates)
 
 
 def get_stage(sd: Dict[str, Any]) -> Optional[str]:
     """Return workflow stage from structured_data."""
     try:
         return ((sd or {}).get("workflow") or {}).get("stage")
-    except Exception:
+    except Exception:  # noqa: BLE001 — 주문 자료의 모양이 어긋나도 단계 없음으로 본다
         return None
 
 

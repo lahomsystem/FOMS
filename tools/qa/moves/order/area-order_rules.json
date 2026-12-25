@@ -56,26 +56,15 @@
       ]
     },
     "foms/areas/order_rules/service/policy_request.py": {
-      "about": "들어온 요청이 주문을 바꿔도 되는지 문 앞에서 가린다.",
+      "about": "어느 주소가 어느 권한 정책을 따르는지 읽고, 화면에서 단추를 숨길지 정한다.",
       "from": [
         "foms/services/orders/order_mutation_policy.py:_REPO_ROOT",
         "foms/services/orders/order_mutation_policy.py:_MANIFEST_PATH",
         "foms/services/orders/order_mutation_policy.py:_ROUTE_POLICY",
-        "foms/services/orders/order_mutation_policy.py:_FALLBACK_POLICY",
         "foms/services/orders/order_mutation_policy.py:_EXEMPT",
         "foms/services/orders/order_mutation_policy.py:load_policy_manifest",
         "foms/services/orders/order_mutation_policy.py:policy_id_for_endpoint",
-        "foms/services/orders/order_mutation_policy.py:user_can",
-        "foms/services/orders/order_mutation_policy.py:_policy_active",
-        "foms/services/orders/order_mutation_policy.py:_is_json_namespace",
-        "foms/services/orders/order_mutation_policy.py:_current_user",
-        "foms/services/orders/order_mutation_policy.py:_order_id_from_request",
-        "foms/services/orders/order_mutation_policy.py:_active_ids_for",
-        "foms/services/orders/order_mutation_policy.py:_deny_response",
-        "foms/services/orders/order_mutation_policy.py:_audit",
-        "foms/services/orders/order_mutation_policy.py:enforce_order_mutation_policy",
-        "foms/services/orders/order_mutation_policy.py:register_order_mutation_policy",
-        "foms/services/orders/order_mutation_policy.py:_template_policy_can"
+        "foms/services/orders/order_mutation_policy.py:user_can"
       ]
     },
     "foms/areas/order_rules/service/permissions.py": {
@@ -1218,6 +1207,22 @@
       "from": [
         "foms/services/orders/revision.py:IF_MATCH_ENFORCED_CONFIG",
         "foms/services/orders/revision.py:if_match_enforced"
+      ]
+    },
+    "foms/areas/order_save/routes/policy_guard.py": {
+      "about": "들어온 요청이 자료를 바꿔도 되는지 문 앞에서 가린다.",
+      "from": [
+        "foms/services/orders/order_mutation_policy.py:_FALLBACK_POLICY",
+        "foms/services/orders/order_mutation_policy.py:_policy_active",
+        "foms/services/orders/order_mutation_policy.py:_is_json_namespace",
+        "foms/services/orders/order_mutation_policy.py:_current_user",
+        "foms/services/orders/order_mutation_policy.py:_order_id_from_request",
+        "foms/services/orders/order_mutation_policy.py:_active_ids_for",
+        "foms/services/orders/order_mutation_policy.py:_deny_response",
+        "foms/services/orders/order_mutation_policy.py:_audit",
+        "foms/services/orders/order_mutation_policy.py:enforce_order_mutation_policy",
+        "foms/services/orders/order_mutation_policy.py:register_order_mutation_policy",
+        "foms/services/orders/order_mutation_policy.py:_template_policy_can"
       ]
     }
   },

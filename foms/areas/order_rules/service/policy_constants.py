@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Dict, List, Tuple
+
+from foms.core.settings import data_file
 
 # 완료 대시보드·브리핑 보드 정산 알림: `Order.status` 필터 (단일 SSOT).
 # 소비: `foms.api.cs.dashboard` (TARGET_STATUSES alias).
@@ -71,8 +72,6 @@ STAGES_REQUIRING_TEAM: Dict[str, List[str]] = {
     "PRODUCTION": ['"생산"', '"PRODUCTION"'],
     "CONSTRUCTION": [],
 }
-_REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-_DATA_DIR = _REPO_ROOT / "data"
-_POLICY_PATH = str(_DATA_DIR / "erp_policy.json")
-_TEMPLATES_PATH = str(_DATA_DIR / "erp_task_templates.json")
-_QUEST_TEMPLATES_PATH = str(_DATA_DIR / "erp_quest_templates.json")
+_POLICY_PATH = str(data_file("erp_policy.json"))
+_TEMPLATES_PATH = str(data_file("erp_task_templates.json"))
+_QUEST_TEMPLATES_PATH = str(data_file("erp_quest_templates.json"))

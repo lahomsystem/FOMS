@@ -20,3 +20,4 @@ foms.core.auth: 역할 · 팀을 보는 문	role_required 와 팀 판정을 바�
 tools/qa/areas.py: 주문 구역의 경계	order-boundary.tsv 대로 넘겨받은 파일을 주문으로, 내보낸 파일을 그 구역으로 돌리고 새 폴더 열넷의 OLD_AREA 가 가리킬 이름을 둔다. in_step.py 가 구역의 파일을 이 표로 고른다	R20-a1 · in_step.py	tools/qa/areas.py
 주소가 없는 구역 폴더의 스위치	폴더를 만들면 스위치가 저절로 생긴다. order_upkeep 는 주소가 없어 켜도 달라지는 것이 없다. 스위치 화면에서 빼거나 그렇다고 보이게 한다	R20-c0	foms/platform/area_switch.py
 템플릿에서 회사 표시 이름을 읽는 자리	모든 템플릿이 current_company() 의 brand_label 을 값으로 넘기지 않고 바로 읽는다	잔금 배지 조각을 끼우는 화면 모두	templates/partials/shared/deposit_coin_badge.html
+권한 문지기를 새 것으로 바꿔 다는 줄	`register_order_mutation_policy(app)` 를 `foms/areas/order_save/routes/policy_guard.py` 의 것으로 부른다. 옛것과 함께 달면 요청마다 두 번 돌고 거부 기록도 두 번 남으니 하나만 단다	주소 전부	foms/platform/app_factory.py 의 문지기 다는 줄 · foms/services/orders/order_mutation_policy.py
