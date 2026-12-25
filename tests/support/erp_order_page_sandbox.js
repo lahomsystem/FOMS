@@ -118,7 +118,14 @@ function makeServer(change = {}) {
                 server.calls.push("접수");
                 server.edit((sd) => { sd.shipment = { ...sd.shipment, construction_workers: [], as_content: asked.as_content }; });
                 server.order.shipping_scheduled_date = asked.shipping_scheduled_date || server.order.shipping_scheduled_date;
-                return [200, { success: true, mutation_version: server.version, base_mutation_version: base, construction_workers: [] }];
+                return [200, { success: true, mutation_version: server.version, base_mutation_version: base, new_status: "AS_RECEIVED", construction_workers: [] }];
+            }
+            if (url.endsWith("/channel/push-manual")) {
+                const base = server.version;
+                const kind = JSON.parse(body).push_kind;
+                server.calls.push("PUSH");
+                server.edit((sd) => { sd[kind === "as" ? "channeltalk_push_as" : "channeltalk_push"] = { pushed: true }; });
+                return [200, { success: true, base_mutation_version: base, mutation_version: server.version }];
             }
             if (url.includes("/erp/draft")) return [200, { success: true, ...server.answerDraft(url, body && JSON.parse(body)) }];
             const draft = server.drafts.find((one) => url.endsWith(`/api/orders/${one.id}/structured`));

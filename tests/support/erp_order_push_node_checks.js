@@ -1,0 +1,86 @@
+/**
+ * PUSH 를 보낸 뒤 [저장]해도, 고친 다른 사람이 없으면 덮어쓸지 묻지 않는다.
+ *
+ * PUSH 는 보낸 기록을 적으면서 주문 번호를 올린다. 화면이 그 번호를 이어받지 않으면 옛 번호로 저장해 서버가 막는다.
+ * PUSH 단추와 [저장]을 진짜로 눌러 본다(erp_order_page_sandbox.js).
+ */
+const { NAME, assertEq, browserWithUnsavedName, makeServer, openOrder } = require("./erp_order_page_sandbox.js");
+
+const CONFLICT = "다른 사용자가 이 주문을 먼저 수정했습니다.";
+const colleagueEdits = (server) => server.edit((sd) => { sd.site.address_full = "다른 직원이 고친 주소"; });
+
+/** PUSH 단추를 누른다. AS 는 확인 창에서 [보내기]까지 누른 것으로 친다. */
+async function pressPush({ sandbox }, kind) {
+    const send = () => sandbox.fetch("/api/channel/push-manual", { method: "POST", body: JSON.stringify({ push_kind: "as" }) });
+    sandbox.document.getElementById("erp-conversion-text").value = "보낼 글";
+    Object.assign(sandbox, {
+        erpGenerateConversionText() {}, erpSliceConversionTextForChannelPush: (text) => text,
+        fomsConfirmAndSendAsPush: async () => (await send()).json(),
+    });
+    await sandbox.erpRunChannelPush(sandbox.document.getElementById("push-button"), kind);
+}
+
+async function scenarioSavingAfterPush(kind) {
+    const server = makeServer();
+    const page = await openOrder({ server });
+    await pressPush(page, kind);
+    assertEq(server.calls.includes("PUSH"), true, `PUSH 가 나갔다 · ${kind}`);
+    await page.edit("erp-notes", "PUSH 뒤에 쓴 비고");
+    await page.save();
+    assertEq([page.asked, server.order.notes], [[], "PUSH 뒤에 쓴 비고"], `혼자 쓰면 묻지 않고 저장된다 · ${kind}`);
+}
+
+async function scenarioColleagueEdited(kind) {
+    const server = makeServer();
+    const page = await openOrder({ server, products: false });
+    colleagueEdits(server);
+    page.agree = false;
+    await pressPush(page, kind);
+    await page.edit("erp-notes", "PUSH 뒤에 쓴 비고");
+    await page.save();
+    assertEq([page.asked, server.order.structured_data.site.address_full], [[CONFLICT], "다른 직원이 고친 주소"], `다른 직원이 고쳤으면 PUSH 를 보냈어도 묻는다 · ${kind}`);
+}
+
+/** 답하지 않은 안내가 있는 채로 PUSH 를 보냈다. 그 작업본을 이어써도 마찬가지다. */
+async function scenarioWaitingWork(someoneElse) {
+    const server = makeServer();
+    const browser = await browserWithUnsavedName({ server });
+    if (someoneElse) colleagueEdits(server);
+    const page = await openOrder({ browser, server, products: false });
+    await pressPush(page, "measurement");
+    page.leave();
+    const again = await openOrder({ browser, server });
+    await again.resume();
+    assertEq(again.value(NAME), "고치던이름", "쓰던 글이 돌아온다");
+    again.agree = false;
+    await again.save();
+    assertEq(again.asked, someoneElse ? [CONFLICT] : [], `이어쓴 것을 저장할 때 · 다른 직원이 ${someoneElse ? "고쳤다" : "안 고쳤다"}`);
+}
+
+/** PUSH 가 나가는 동안 쓴 글은 옛 번호로 적혀 있다. */
+async function scenarioTypingWhileSending() {
+    const [server, browser] = [makeServer(), new Map()];
+    const page = await openOrder({ browser, server, products: false });
+    server.meanwhile = async (request) => {
+        if (!request.includes("push-manual")) return;
+        server.meanwhile = null;
+        await page.edit(NAME, "보내는 동안 쓴 이름");
+        await page.tick(1000);
+    };
+    await pressPush(page, "measurement");
+    const again = await openOrder({ browser, server }); // 창이 갑자기 닫혔다
+    await again.resume();
+    await again.save();
+    assertEq([again.asked, server.customer()], [[], "보내는 동안 쓴 이름"], "이어쓰고 저장하면 묻지 않고 들어간다");
+}
+
+(async () => {
+    for (const kind of ["measurement", "as"]) {
+        await scenarioSavingAfterPush(kind);
+        await scenarioColleagueEdited(kind);
+    }
+    await scenarioWaitingWork(false);
+    await scenarioWaitingWork(true);
+    await scenarioTypingWhileSending();
+    console.log("ok");
+})().catch((error) => { console.error(error); process.exit(1); });
