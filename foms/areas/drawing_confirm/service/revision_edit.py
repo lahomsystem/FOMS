@@ -20,7 +20,7 @@ from foms.areas.drawing_confirm.service.revision_source import (
     SOURCE_SALES,
 )
 
-#: 고치기 전 내용으로 ``edits`` 에 남기는 필드(출처 필드는 있을 때만).
+#: 고치기 전 내용으로 ``edits`` 에 남기는 칸. 출처는 적혀 있을 때만 남긴다.
 _EDITABLE_FIELDS = (
     "note", "files", "files_count", "target_drawing_keys", "target_drawing_numbers",
     "target_drawing_key", "target_drawing_number",
@@ -29,16 +29,18 @@ _SOURCE_FIELDS = ("source", "received_via")
 
 
 class EditError(NamedTuple):
+    """고치기를 거절하는 까닭."""
+
     code: str
     message: str
     status: int
 
 
 class RevisionEditRequest(NamedTuple):
-    """검사를 통과한 본문. ``None`` 인 칸은 '보내지 않음 = 그대로'.
+    """검사를 통과한 본문. ``None`` 인 칸은 보내지 않은 것이라 그대로 둔다.
 
-    ``source_fields`` 는 **보낸 칸만** 담는다(``source``·``received_via`` 따로). 키가 없거나
-    null·빈 문자열이면 그 칸은 그대로다 — 수정요청 라우트의 '키 없음 = 지금과 같음'과 같은 뜻.
+    ``source_fields`` 에는 요청 출처(``source``)와 받은 경로(``received_via``) 가운데 보낸 것만 담는다.
+    빈 값으로 보낸 것도 보내지 않은 것으로 본다.
     """
     note: str | None
     files: list[dict] | None
@@ -46,12 +48,12 @@ class RevisionEditRequest(NamedTuple):
     target_keys: list[str] | None
 
 
-#: 바뀐 것이 하나도 없는 고치기(빈 본문·같은 값) — 쓰기·버전·알림 없이 400.
+#: 바뀐 것이 하나도 없는 고치기. 저장하지 않고 알림도 보내지 않는다.
 NOTHING_TO_EDIT = "NOTHING_TO_EDIT"
 
 
 def editable_revision_request(sd: Any) -> tuple[int | None, dict | None]:
-    """고칠 수 있는 마지막 수정요청의 (이력 위치, 항목). 없으면 ``(None, None)``."""
+    """고칠 수 있는 마지막 수정 요청의 (이력에서의 자리, 요청). 없으면 ``(None, None)``."""
     if not isinstance(sd, Mapping) or str(sd.get("drawing_status") or "").upper() != "RETURNED":
         return None, None
     history = sd.get("drawing_transfer_history")
@@ -76,20 +78,20 @@ def is_requester(user: Any, entry: Any) -> bool:
 
 
 def can_edit_revision_request(user: Any, entry: Any, *, is_admin: bool, sales_side: bool) -> bool:
-    """요청자 본인·배정 영업(영업 쪽)·관리자만."""
+    """요청한 사람, 그 주문의 영업 담당자, 관리자만 고칠 수 있다."""
     if entry is None or user is None:
         return False
     return bool(is_admin or sales_side or is_requester(user, entry))
 
 
 def parse_revision_edit_body(order_id: int, data: Any) -> tuple[RevisionEditRequest | None, EditError | None]:
-    """본문 검사(행 잠금·쓰기 전). files 는 2b 계약, 출처는 수정요청과 같은 엄격 규칙."""
+    """주문을 잠그기 전에 본문을 거른다. 참고 파일과 출처는 수정 요청을 낼 때와 같은 규칙으로 본다."""
     body = data if isinstance(data, Mapping) else {}
     note = body.get("note")
     if note is not None and not isinstance(note, str):
         return None, EditError("INVALID_REVISION_NOTE", "요청 내용이 올바르지 않습니다.", 400)
     if isinstance(note, str) and not note.strip():
-        # 수정요청 창의 '메모 필수'와 같다 — 요청 내용을 빈칸으로 만들 수 없다.
+        # 수정 요청 창에서 메모를 꼭 적어야 하듯, 고칠 때도 빈칸으로 만들 수 없다.
         return None, EditError("INVALID_REVISION_NOTE", "요청 내용을 적어 주세요.", 400)
     files = None
     raw_files = body.get("files")
@@ -119,7 +121,7 @@ def parse_revision_edit_body(order_id: int, data: Any) -> tuple[RevisionEditRequ
 
 
 def _parse_source_fields(body: Mapping[str, Any]) -> tuple[dict[str, str] | None, EditError | None]:
-    """출처·받은 경로를 **따로** 읽는다(보낸 칸만). 목록 밖 값은 수정요청과 같은 엄격 400."""
+    """요청 출처와 받은 경로를 따로 읽는다. 보낸 것만 담고, 목록에 없는 값이면 거절한다."""
     fields: dict[str, str] = {}
     for key, allowed in (("source", REVISION_SOURCES), ("received_via", tuple(RECEIVED_VIA_LABELS))):
         value = body.get(key)
@@ -132,7 +134,7 @@ def _parse_source_fields(body: Mapping[str, Any]) -> tuple[dict[str, str] | None
 
 
 def _apply_source_fields(target: dict, fields: Mapping[str, str]) -> None:
-    """보낸 칸만 반영한다. 받은 경로는 고객 요청에만 뜻이 있다(영업 의견·옛 항목이면 버린다)."""
+    """보낸 칸만 바꾼다. 받은 경로는 고객 요청에만 뜻이 있어, 영업 의견이거나 출처가 없는 옛 요청이면 버린다."""
     source = fields.get("source") or target.get("source")
     if source == SOURCE_SALES:
         target["source"] = SOURCE_SALES
@@ -144,11 +146,12 @@ def _apply_source_fields(target: dict, fields: Mapping[str, str]) -> None:
 
 
 def _file_keys(files: Any) -> list[str]:
+    """참고 파일의 key 목록."""
     return [str((f or {}).get("key") or "") for f in (files or []) if isinstance(f, Mapping)]
 
 
 def _changed(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
-    """고친 칸이 하나라도 실제로 바뀌었나(참고 파일은 key 목록으로 비교)."""
+    """실제로 바뀐 칸이 하나라도 있나. 참고 파일은 key 목록으로 견준다."""
     if _file_keys(before.get("files")) != _file_keys(after.get("files")):
         return True
     if list(before.get("target_drawing_keys") or []) != list(after.get("target_drawing_keys") or []):
@@ -157,6 +160,7 @@ def _changed(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 
 
 def _resolve_targets(current_files: list, keys: list[str]) -> tuple[list[str], list[int]] | EditError:
+    """고칠 도면의 (key 목록, 번호 목록)."""
     by_key = {}
     for idx, f in enumerate(current_files):
         key = ((f or {}).get("key") or "").strip() if isinstance(f, Mapping) else ""
@@ -165,7 +169,7 @@ def _resolve_targets(current_files: list, keys: list[str]) -> tuple[list[str], l
     if not keys and len(current_files) > 1:
         return EditError("INVALID_REVISION_TARGET", "수정 요청할 도면 번호를 선택해주세요.", 400)
     if not keys and len(by_key) == 1:
-        keys = list(by_key)  # 도면이 1장이면 수정요청 라우트처럼 그 도면이 대상이다
+        keys = list(by_key)  # 한 장뿐이면 고르지 않아도 그 도면이다
     numbers = []
     for key in keys:
         if key not in by_key:
@@ -174,47 +178,39 @@ def _resolve_targets(current_files: list, keys: list[str]) -> tuple[list[str], l
     return keys, numbers
 
 
-def apply_revision_edit(
-    sd: dict, req: RevisionEditRequest, *, user: Any, is_admin: bool, sales_side: bool, now_str: str,
-) -> tuple[dict | None, EditError | None]:
-    """잠근 뒤 deepcopy 한 ``sd`` 의 마지막 수정요청을 고친다(제자리). 고친 항목을 돌려준다.
-
-    호출자는 ``lock_order_row`` 로 잠근 주문의 ``structured_data`` 사본을 넘기고, 성공이면
-    ``execute_single_order_write`` 콜백 안에서 재대입·``flag_modified`` 한다.
-    """
-    if str(sd.get("drawing_status") or "").upper() != "RETURNED":
-        return None, EditError("REVISION_NOT_EDITABLE", "도면팀이 수정 중인 요청만 고칠 수 있습니다.", 409)
-    history = list(sd.get("drawing_transfer_history") or [])
-    last_idx = next((i for i in range(len(history) - 1, -1, -1)
-                     if isinstance(history[i], dict) and history[i].get("action") == "REQUEST_REVISION"), None)
-    if last_idx is None:
-        return None, EditError("REVISION_NOT_EDITABLE", "고칠 수정 요청을 찾을 수 없습니다.", 409)
+def _entry_to_edit(
+    sd: dict, history: list, *, user: Any, is_admin: bool, sales_side: bool,
+) -> tuple[int, dict] | EditError:
+    """고칠 요청의 (이력에서의 자리, 요청). 고칠 수 없으면 그 까닭."""
+    if not any(isinstance(entry, dict) and entry.get("action") == "REQUEST_REVISION" for entry in history):
+        return EditError("REVISION_NOT_EDITABLE", "고칠 수정 요청을 찾을 수 없습니다.", 409)
     idx, entry = editable_revision_request({**sd, "drawing_transfer_history": history})
-    if entry is None:
-        return None, EditError("REVISION_ALREADY_CHECKED",
-                               "도면팀이 이미 반영을 확인한 요청이라 고칠 수 없어요. 수정요청을 취소하고 다시 요청하세요.",
-                               409)
+    if idx is None or entry is None:
+        return EditError("REVISION_ALREADY_CHECKED",
+                         "도면팀이 이미 반영을 확인한 요청이라 고칠 수 없어요. 수정요청을 취소하고 다시 요청하세요.",
+                         409)
     if not can_edit_revision_request(user, entry, is_admin=is_admin, sales_side=sales_side):
-        return None, EditError("FORBIDDEN", "요청을 고칠 권한이 없습니다. (요청자·주문 담당자·관리자만 가능)", 403)
+        return EditError("FORBIDDEN", "요청을 고칠 권한이 없습니다. (요청자·주문 담당자·관리자만 가능)", 403)
+    return idx, entry
 
-    target = copy.deepcopy(entry)
-    if req.target_keys is not None:
-        resolved = _resolve_targets(list(sd.get("drawing_current_files") or []), req.target_keys)
-        if isinstance(resolved, EditError):
-            return None, resolved
-        keys, numbers = resolved
-        target["target_drawing_keys"] = keys or None
-        target["target_drawing_numbers"] = numbers or None
-        target["target_drawing_key"] = keys[0] if len(keys) == 1 else None
-        target["target_drawing_number"] = numbers[0] if len(numbers) == 1 else None
-        if "target_idents" in entry:  # 도면 열쇠도 같이(옛 줄은 읽을 때 key 로 푼다, 칸을 새로 만들지 않음)
-            target["target_idents"] = idents_for_keys(sd, keys) or None
 
-    snapshot = {k: copy.deepcopy(entry.get(k)) for k in _EDITABLE_FIELDS}
-    snapshot.update({k: entry[k] for k in _SOURCE_FIELDS if k in entry})
-    snapshot.update(replaced_at=now_str, replaced_by_user_id=getattr(user, "id", None),
-                    replaced_by=getattr(user, "name", "") or "")
+def _change_targets(sd: dict, target: dict, wanted: list[str]) -> EditError | None:
+    """요청이 가리키는 도면을 바꾼다. 그런 도면이 없으면 거절하는 까닭을 돌려준다."""
+    resolved = _resolve_targets(list(sd.get("drawing_current_files") or []), wanted)
+    if isinstance(resolved, EditError):
+        return resolved
+    keys, numbers = resolved
+    target["target_drawing_keys"] = keys or None
+    target["target_drawing_numbers"] = numbers or None
+    target["target_drawing_key"] = keys[0] if len(keys) == 1 else None
+    target["target_drawing_number"] = numbers[0] if len(numbers) == 1 else None
+    if "target_idents" in target:  # 이 칸이 없는 옛 요청에는 새로 만들지 않는다. 읽을 때 key 로 찾는다.
+        target["target_idents"] = idents_for_keys(sd, keys) or None
+    return None
 
+
+def _change_contents(target: dict, req: RevisionEditRequest) -> None:
+    """메모 · 참고 파일 · 출처 가운데 보낸 칸만 바꾼다."""
     if req.note is not None:
         target["note"] = req.note
     if req.files is not None:
@@ -222,9 +218,38 @@ def apply_revision_edit(
         target["files_count"] = len(req.files)
     if req.source_fields:
         _apply_source_fields(target, req.source_fields)
+
+
+def _before_edit(entry: dict, user: Any, now_str: str) -> dict[str, Any]:
+    """고치기 전 내용. 누가 언제 바꿨는지도 함께 남긴다."""
+    snapshot = {k: copy.deepcopy(entry.get(k)) for k in _EDITABLE_FIELDS}
+    snapshot.update({k: entry[k] for k in _SOURCE_FIELDS if k in entry})
+    snapshot.update(replaced_at=now_str, replaced_by_user_id=getattr(user, "id", None),
+                    replaced_by=getattr(user, "name", "") or "")
+    return snapshot
+
+
+def apply_revision_edit(
+    sd: dict, req: RevisionEditRequest, *, user: Any, is_admin: bool, sales_side: bool, now_str: str,
+) -> tuple[dict | None, EditError | None]:
+    """주문 문서의 마지막 수정 요청을 고치고, 고친 요청을 돌려준다.
+
+    ``sd`` 를 바로 고치므로, 잠근 주문의 문서를 베껴서 넘기고 저장은 부른 쪽이 한다.
+    """
+    if str(sd.get("drawing_status") or "").upper() != "RETURNED":
+        return None, EditError("REVISION_NOT_EDITABLE", "도면팀이 수정 중인 요청만 고칠 수 있습니다.", 409)
+    history = list(sd.get("drawing_transfer_history") or [])
+    found = _entry_to_edit(sd, history, user=user, is_admin=is_admin, sales_side=sales_side)
+    if isinstance(found, EditError):
+        return None, found
+    idx, entry = found
+    target = copy.deepcopy(entry)
+    if req.target_keys is not None and (wrong := _change_targets(sd, target, req.target_keys)):
+        return None, wrong
+    _change_contents(target, req)
     if not _changed(entry, target):
         return None, EditError(NOTHING_TO_EDIT, "바뀐 내용이 없어요.", 400)
-    target["edits"] = [*list(entry.get("edits") or []), snapshot]
+    target["edits"] = [*list(entry.get("edits") or []), _before_edit(entry, user, now_str)]
     target["edited_at"] = now_str
     target["edited_by_user_id"] = getattr(user, "id", None)
     target["edited_by"] = getattr(user, "name", "") or ""
@@ -234,7 +259,7 @@ def apply_revision_edit(
 
 
 def edit_revision_prefill(order_id: int, entry: Any) -> dict[str, Any]:
-    """보내기·요청 고치기 창 미리 채움(``customer_send.edit_revision``). 없으면 ``{}``."""
+    """요청 고치기 창에 미리 채울 값. 고칠 요청이 없으면 빈 값."""
     if not isinstance(entry, Mapping):
         return {}
     files, hidden = revision_reference_display_rows(order_id, entry.get("files"))

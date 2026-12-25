@@ -13,11 +13,11 @@ from pathlib import Path
 from functools import partial
 
 
-import foms.api.drawing.erp_orders_revision as revision_api
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.session_login import login_user as _login
 from tests.support.users import create_user
 
@@ -56,12 +56,11 @@ def test_revision_realtime_payload_carries_interrupt_grade(client, monkeypatch):
     """수정 요청 알림은 interrupt=True 로 나가고, 요청자 이름도 함께 실린다."""
     sent: list[dict] = []
     monkeypatch.setattr(
-        revision_api,
-        "emit_erp_notification_to_users",
+        *patch_target("revision_emit"),
         lambda user_ids, payload: sent.append(dict(payload or {})),
     )
     monkeypatch.setattr(
-        revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False
+        *patch_target("revision_enqueue_push"), lambda *a, **k: None
     )
 
     sales = _make_user("rev_sales_grade", role="MANAGER", team="SALES", name="영업담당")
@@ -158,12 +157,11 @@ def test_cancel_realtime_payload_carries_notice_grade(client, monkeypatch):
     """취소 라우트가 실제로 notice 등급 payload 를 쏜다(문자열 검사가 아니라 호출 결과로)."""
     sent: list[dict] = []
     monkeypatch.setattr(
-        revision_api,
-        "emit_erp_notification_to_users",
+        *patch_target("revision_emit"),
         lambda user_ids, payload: sent.append(dict(payload or {})),
     )
     monkeypatch.setattr(
-        revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False
+        *patch_target("revision_enqueue_push"), lambda *a, **k: None
     )
 
     sales = _make_user("rev_sales_notice", role="MANAGER", team="SALES", name="영업취소")

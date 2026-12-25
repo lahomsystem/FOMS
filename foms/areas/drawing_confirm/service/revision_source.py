@@ -1,4 +1,4 @@
-"""수정 요청이 가리키는 도면의 규칙."""
+"""수정 요청이 누구에게서 어떻게 왔는지(요청 출처 · 받은 경로)의 규칙."""
 
 from __future__ import annotations
 
@@ -13,26 +13,26 @@ SOURCE_CUSTOMER = "customer"
 SOURCE_SALES = "sales"
 REVISION_SOURCES: tuple[str, ...] = (SOURCE_CUSTOMER, SOURCE_SALES)
 
-#: 받은 경로 코드 → 화면 이름(수정요청 받은 경로 · 고객 OK 확인 경로 공용).
+#: 받은 경로와 화면에 쓰는 이름. 고객이 도면을 확인해 준 경로에도 쓴다.
 RECEIVED_VIA_LABELS: dict[str, str] = {"phone": "전화", "kakao": "카톡 답장", "store": "매장 방문"}
 INVALID_REVISION_SOURCE = "INVALID_REVISION_SOURCE"
 
-#: 고객 OK 메모 최대 길이(넘으면 자른다).
+#: 고객이 확인해 준 내용을 적는 메모의 글자 수. 넘으면 자른다.
 CUSTOMER_OK_NOTE_MAX = 200
 _CUSTOMER_OK_KEYS = ("customer_ok", "customer_ok_via", "customer_ok_note")
 
 
 def _blank(value: Any) -> bool:
+    """값이 없거나 빈칸뿐인가."""
     return value is None or (isinstance(value, str) and not value.strip())
 
 
 def parse_revision_source(data: Any) -> tuple[dict[str, str], str | None]:
-    """수정요청 본문에서 출처·받은 경로를 읽는다.
+    """본문에서 요청 출처와 받은 경로를 읽는다.
 
     Returns:
-        ``(이력 항목에 더할 필드, 오류 코드)``. 키가 없거나 null·빈 문자열이면 ``({}, None)``.
-        값이 목록 밖(문자열이 아닌 값 포함)이면 ``({}, INVALID_REVISION_SOURCE)``.
-        ``source="sales"`` 거나 출처가 없으면 받은 경로는 버린다(고객 요청에만 뜻이 있다).
+        ``(이력에 더할 칸, 오류 이름)``. 적지 않았으면 둘 다 비어 있고, 목록에 없는 값이면 오류 이름이 있다.
+        받은 경로는 고객 요청에만 뜻이 있어 나머지에서는 버린다.
     """
     if not isinstance(data, Mapping):
         return {}, None
@@ -51,19 +51,19 @@ def parse_revision_source(data: Any) -> tuple[dict[str, str], str | None]:
 
 
 def is_customer_request(entry: Any) -> bool:
-    """이력 항목이 고객 요청인가(옛 항목·영업 의견은 False)."""
+    """고객이 한 요청인가. 영업 의견과 출처가 없는 옛 요청은 아니다."""
     return isinstance(entry, Mapping) and entry.get("source") == SOURCE_CUSTOMER
 
 
 def received_via_label(entry: Any) -> str:
-    """받은 경로 화면 이름(없거나 모르는 값이면 "")."""
+    """받은 경로의 화면 이름. 없거나 모르는 값이면 빈 글자."""
     if not isinstance(entry, Mapping):
         return ""
     return RECEIVED_VIA_LABELS.get(str(entry.get("received_via") or ""), "")
 
 
 def revision_source_tag(entry: Any, round_no: int) -> str:
-    """고객 요청이면 "고객 요청 · 1차 · 카톡 답장"(받은 경로 없으면 생략), 아니면 ""."""
+    """고객 요청이면 "고객 요청 · 1차 · 카톡 답장", 아니면 빈 글자. 받은 경로를 모르면 뺀다."""
     if not is_customer_request(entry):
         return ""
     parts = ["고객 요청"]
@@ -75,15 +75,14 @@ def revision_source_tag(entry: Any, round_no: int) -> str:
     return " · ".join(parts)
 
 
-#: 요청 줄 표에 쓰는 짧은 팀 이름(생산 '바뀐 것' 줄 "영업 서하나"와 같은 말) — 없으면 팀 화면 이름.
+#: 요청 줄에 붙이는 짧은 팀 이름. 생산 화면의 "영업 홍길동"과 같은 말을 쓴다. 여기 없으면 팀 이름을 그대로 쓴다.
 _SHORT_TEAM: dict[str, str] = {"SALES": "영업", "CS": "CS"}
 
 
 def staff_request_tag(entry: Any, team: Any) -> str:
-    """직원이 한 수정 요청 줄의 표 "수정 요청 · 영업"(도면팀이 볼 때 누가 한 요청인지).
+    """직원이 한 요청에 붙이는 "수정 요청 · 영업". 도면팀이 어느 팀의 요청인지 알아보게 한다.
 
-    고객 요청은 이미 "고객 요청 · 1차 · 카톡 답장" 표가 있어 ""(겹치지 않게). 팀을 모르면(지워진 계정 · 옛 기록) "".
-    공장 요청 줄 "수정 요청 · 공장"(``workbench_fix_requests.html``)과 같은 꼴.
+    고객 요청에는 따로 붙는 말이 있어 빈 글자를 준다. 지워진 계정처럼 팀을 모를 때도 그렇다.
     """
     key = str(team or "").strip()
     if is_customer_request(entry) or not key:
@@ -92,7 +91,7 @@ def staff_request_tag(entry: Any, team: Any) -> str:
 
 
 def notification_title(fields: Any, *, edited: bool = False) -> str:
-    """도면팀 알림 제목 — 고객 요청이면 "고객 요청 · 도면 수정". 고치기면 "수정요청 고침"."""
+    """도면팀이 받는 알림의 제목."""
     customer = is_customer_request(fields)
     if edited:
         return "고객 요청 · 수정요청 고침" if customer else "도면 수정요청 고침"
@@ -100,7 +99,7 @@ def notification_title(fields: Any, *, edited: bool = False) -> str:
 
 
 def notification_message_prefix(fields: Any) -> str:
-    """알림 메시지 앞머리 — "[고객 요청 · 카톡 답장] " / "[고객 요청] " / ""."""
+    """알림 글 앞에 붙이는 "[고객 요청 · 카톡 답장] ". 고객 요청이 아니면 빈 글자."""
     if not is_customer_request(fields):
         return ""
     via = received_via_label(fields)
@@ -108,10 +107,10 @@ def notification_message_prefix(fields: Any) -> str:
 
 
 def request_rounds(history: Any) -> dict[int, int]:
-    """이력의 REQUEST_REVISION 위치 → 그 요청이 가리킨 회차.
+    """수정 요청이 있는 자리마다 몇 차 도면을 보고 한 요청인지 센다.
 
-    회차 규칙은 :func:`~foms.services.orders.drawing_customer_send.drawing_round_info` 와 같다 —
-    요청 시점의 회차 = 1 + 그 요청 앞 마지막 TRANSFER 보다 앞선 수정요청 수. 전달 앞 요청은 0.
+    요청 바로 앞의 도면 전달을 찾고, 그 전달보다 먼저 온 요청 수에 1 을 더한다. 전달하기 전에 온 요청은 0 이다.
+    도면을 고객에게 보낼 때 세는 차수와 같다.
     """
     out: dict[int, int] = {}
     if not isinstance(history, list):
@@ -131,11 +130,10 @@ def request_rounds(history: Any) -> dict[int, int]:
 
 
 def attach_customer_ok(sd: Any, body: Any) -> None:
-    """마지막 ``CONFIRM_RECEIPT`` 이력 항목에 ``customer_ok`` 를 붙인다(제자리 수정).
+    """마지막 도면 확정 이력에 고객이 확인해 준 내용(``customer_ok``)을 붙인다.
 
-    본문에 고객 OK 키가 하나도 없으면 아무것도 안 한다(지금과 같은 항목). 목록 밖 ``via`` 는
-    버리고(경고 로그 1줄), 메모는 문자열일 때만 200자로 잘라 남긴다. 호출자는 ``sd`` 를 이미
-    deepcopy 한 사본으로 넘긴다(``drawing_receipt_command.write_receipt_structured``).
+    본문에 그 칸이 하나도 없으면 아무것도 하지 않는다. 목록에 없는 확인 경로는 버리고 경고를 남긴다.
+    ``sd`` 를 바로 고치므로 주문 문서를 베껴서 넘긴다.
     """
     if not isinstance(sd, dict) or not isinstance(body, Mapping):
         return

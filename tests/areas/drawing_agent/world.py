@@ -76,7 +76,7 @@ def saved() -> dict[str, Any]:
     states = db_session.query(NotificationUserState).order_by(NotificationUserState.id)
     agents = db_session.query(User).filter_by(username="ai-drawing-agent")
     return {
-        "book": [(json.dumps(s.setting_value, ensure_ascii=False), s.version)
+        "book": [(json.dumps(s.setting_value, ensure_ascii=False), s.version, s.description)
                  for s in db_session.query(SystemSetting).filter_by(setting_key="drawing_agent_notes")],
         "memories": [(m.id, m.label, m.src, m.updated_by) for m in memories],
         "alerts": [(a.notification_type, a.target_team, a.title, a.message, a.order_id, a.created_by_user_id,

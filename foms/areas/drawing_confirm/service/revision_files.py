@@ -16,7 +16,7 @@ __all__ = [
     "revision_reference_display_rows",
 ]
 
-#: 한 수정요청에 실을 수 있는 참고 파일 수 상한(화면 업로드 상한과 맞출 값은 확인 필요).
+#: 수정 요청 하나에 붙일 수 있는 참고 파일 수.
 MAX_REVISION_FILES = 20
 
 _IMAGE_EXTENSIONS = (
@@ -26,17 +26,17 @@ _VIDEO_EXTENSIONS = (".mp4", ".mov", ".webm", ".m4v", ".avi")
 
 
 def is_revision_reference_key(order_id: Any, key: Any) -> bool:
-    """key 가 이 주문 도면 창구(``orders/<id>/drawing_gateway/``) 정본 경로인지.
+    """이 주문의 도면 화면에서 올린 파일(``orders/<주문>/drawing_gateway/``)의 key 인가.
 
-    앞뒤 공백이 없고, 접두가 정확히 맞고, :func:`validate_upload_key` (정규화·안전 문자·
-    주문 일치·폴더 화이트리스트)를 통과해야 한다. 부분 문자열 검사로 결론짓지 않는다.
+    글자가 들어 있는지만 보면 다른 주문의 파일도 지나간다. 그래서 앞부분이 똑같은지 보고,
+    :func:`validate_upload_key` 로 경로 모양 · 쓸 수 있는 글자 · 주문 번호 · 폴더까지 본다.
 
     Args:
-        order_id: 대상 주문 id. 비어 있으면 늘 False.
-        key: 검사할 storage key.
+        order_id: 주문 번호. 비어 있으면 늘 False.
+        key: 살펴볼 저장소 key.
 
     Returns:
-        정본 경로면 True.
+        이 주문의 파일이면 True.
     """
     if not order_id or not isinstance(key, str) or not key or key != key.strip():
         return False
@@ -46,6 +46,7 @@ def is_revision_reference_key(order_id: Any, key: Any) -> bool:
 
 
 def _file_type(name: str) -> str:
+    """이름의 끝을 보고 사진 · 영상 · 그 밖의 파일로 나눈다."""
     lower = name.lower()
     if lower.endswith(_IMAGE_EXTENSIONS):
         return "image"
@@ -55,27 +56,27 @@ def _file_type(name: str) -> str:
 
 
 def _view_url(key: str) -> str:
-    # api 레이어(foms.api.files.build_file_view_url)를 부르지 않고 같은 모양을 직접 만든다 —
-    # services → api import 금지(레이어 의존 래칫). drawing_confirm_cleanup 과 같은 규칙.
+    """파일을 여는 주소. 주소를 맡은 쪽 코드는 여기서 부를 수 없어 같은 모양으로 직접 만든다."""
     return f"/api/files/view/{key}"
 
 
 def _download_url(key: str) -> str:
+    """파일을 내려받는 주소."""
     return f"/api/files/download/{key}"
 
 
 def normalize_revision_files(order_id: Any, files: Any) -> tuple[list[dict], list[str]]:
-    """수정요청 ``files`` 를 저장 모양으로 다시 만든다. 하나라도 이상하면 이유를 돌려준다.
+    """참고 파일을 저장할 모양으로 다시 만든다. 하나라도 이상하면 그 까닭을 함께 돌려준다.
 
-    통과 항목은 ``{key, filename, file_type, view_url, download_url}`` 로 서버가 만든다 —
-    보낸 URL·file_type 은 버린다. filename 은 앞뒤 공백을 빼고 255자로 자르며 없으면 key 끝.
+    주소와 파일 종류는 화면이 보낸 것을 버리고 서버가 만든다. 파일 이름은 앞뒤 빈칸을 빼고 255자까지만 쓰며,
+    이름이 없으면 key 의 끝부분을 쓴다.
 
     Args:
-        order_id: 대상 주문 id.
-        files: 요청 본문의 ``files`` 값(호출자가 list 인지 먼저 본다).
+        order_id: 주문 번호.
+        files: 본문에 적혀 온 참고 파일 목록.
 
     Returns:
-        ``(정규화된 항목 목록, 거절 이유 목록)``. 거절이 하나라도 있으면 호출자는 400 을 낸다.
+        ``(저장할 파일 목록, 거절하는 까닭 목록)``. 까닭이 하나라도 있으면 저장하지 않는다.
     """
     rows: list[dict] = []
     rejects: list[str] = []
@@ -102,18 +103,17 @@ def normalize_revision_files(order_id: Any, files: Any) -> tuple[list[dict], lis
 
 
 def revision_reference_display_rows(order_id: Any, files: Any) -> tuple[list[dict[str, Any]], int]:
-    """이력의 수정요청 참고 파일을 화면 행으로 만든다(저장된 URL 은 쓰지 않는다).
+    """이력에 남은 참고 파일을 화면에 보여 줄 줄로 만든다. 저장된 주소는 쓰지 않는다.
 
-    옛 이력에는 검증 없이 저장된 key·URL 이 남아 있다. :func:`is_revision_reference_key` 를
-    통과한 key 만 서버가 만든 URL 로 링크하고, 나머지는 개수만 센다.
+    옛 이력에는 살펴보지 않고 저장한 key 와 주소가 남아 있다. 이 주문의 파일로 확인된 것만 서버가 만든 주소로 열어 주고,
+    나머지는 몇 개인지만 센다.
 
     Args:
-        order_id: 화면의 주문 id. ``None`` 이면 어떤 파일도 링크하지 않는다.
-        files: REQUEST_REVISION 이력의 ``files`` 값.
+        order_id: 주문 번호. ``None`` 이면 어떤 파일도 열어 주지 않는다.
+        files: 수정 요청 이력의 ``files`` 값.
 
     Returns:
-        ``(열 수 있는 행 목록, 열 수 없어 개수만 세는 파일 수)``.
-        행은 ``{key, filename, view_url, download_url, is_image}``.
+        ``(열 수 있는 파일 목록, 열 수 없는 파일 수)``.
     """
     if not isinstance(files, list):
         return [], 0
@@ -129,7 +129,7 @@ def revision_reference_display_rows(order_id: Any, files: Any) -> tuple[list[dic
             "key": key,
             "filename": filename,
             "view_url": _view_url(key),
-            # 작은 칸(56px 참고 사진)용 320px 작은 그림 길 — 만들 수 없는 key 면 빈 값(화면이 원본으로).
+            # 작은 칸에 넣을 작은 그림. 만들 수 없는 파일이면 비워 두고, 화면이 원본을 쓴다.
             "thumb_url": list_thumb_url(key) or "",
             "download_url": _download_url(key),
             "is_image": key.lower().endswith(_IMAGE_EXTENSIONS),

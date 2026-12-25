@@ -14,12 +14,11 @@ from datetime import date
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_revision as revision_api
-import foms.services.notifications.push_sender as push_sender
 import foms.services.partners.revision as partner_revision
 from db import db_session
 from foms.services.order_event_display import generate_change_description
 from models import Notification, Order, User
+from tests.support.drawing_confirm_paths import patch_target
 
 
 # ── 1. 주문 기록 글 ───────────────────────────────────────────────────────────────
@@ -76,9 +75,9 @@ def _order(manager_name, files):
 def quiet(monkeypatch):
     """실제 발송 없음 — 실시간 · 웹 푸시 대기열을 가짜로."""
     sent: list[dict] = []
-    monkeypatch.setattr(revision_api, "emit_erp_notification_to_users",
+    monkeypatch.setattr(*patch_target("revision_emit"),
                         lambda user_ids, payload: sent.append(dict(payload or {})))
-    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_enqueue_push"), lambda *a, **k: None)
     return sent
 
 

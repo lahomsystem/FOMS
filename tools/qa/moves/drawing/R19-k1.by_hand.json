@@ -1,0 +1,34 @@
+{
+ "foms/api/drawing/erp_orders_revision.py:api_order_request_revision": {
+  "why": "긴 함수를 요청 읽기 · 저장 · 알림으로 나눔. 하는 일과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_edit_revision_request": {
+  "why": "긴 함수를 저장과 알림으로 나눔. 하는 일과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_cancel_revision_request": {
+  "why": "긴 함수를 이유 읽기 · 저장 · 알림으로 나눔. 하는 일과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/services/orders/drawing_revision_edit.py:apply_revision_edit": {
+  "why": "갈래가 많아 요청 찾기 · 도면 바꾸기 · 내용 바꾸기 · 고치기 전 내용 남기기로 나눔.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_REQUEST_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_request.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_CANCEL_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_cancel.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_EDIT_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_edit_save.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:REVISION_CANCEL_REASON_MAX": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_cancel.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ }
+}

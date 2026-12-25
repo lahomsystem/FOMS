@@ -69,23 +69,24 @@ def run_command(order_id: int, user: Any, command: str, body: dict,
         )
         _audit(db, order_id, user, command, body, captured.get("result") or {})
         db.commit()
+    except (ASDrawingError, RevisionError) as exc:
+        db.rollback()
+        return None, _refusal(exc)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌린 뒤 거절로 바꾼다
         db.rollback()
-        return None, _refusal(exc, command, order_id)
+        logger.exception("[AS_DRAWING] %s order %s: %s", command, order_id, exc)
+        return None, Refusal("AS 도면을 저장하지 못했어요.", 500)
     _invalidate(order_id)
     enqueue_as_drawing_push(db, captured.get("notices"))
     # AS 도면 칸은 주문 폼이 못 바꾸므로(SERVER_LOCKED_KEYS) 화면이 번호를 이어받아도 되돌려지지 않는다.
     return {**(captured.get("result") or {}), **outcome.version_step()}, None
 
 
-def _refusal(exc: Exception, command: str, order_id: int) -> Refusal:
-    """저장하다 난 오류를 거절로 바꾼다. 규칙 위반과 버전 충돌이 아니면 기록을 남긴다."""
+def _refusal(exc: ASDrawingError | RevisionError) -> Refusal:
+    """규칙 위반과 버전 충돌을 거절로 바꾼다."""
     if isinstance(exc, ASDrawingError):
         return Refusal(str(exc), exc.status, exc.code)
-    if isinstance(exc, RevisionError):
-        return Refusal(str(exc), exc.status_code, exc.error_code)
-    logger.error("[AS_DRAWING] %s order %s: %s", command, order_id, exc, exc_info=exc)
-    return Refusal("AS 도면을 저장하지 못했어요.", 500)
+    return Refusal(str(exc), exc.status_code, exc.error_code)
 
 
 def run_transfer(order_id: int, user: Any, note: str = "", *, if_match: str | None,

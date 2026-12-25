@@ -24,7 +24,6 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_drawing as drawing_routes
-import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.production.orders as production_api
 from db import db_session
 from foms.api.orders import field_update
@@ -39,6 +38,7 @@ from foms.services.production_home_read_model import build_production_home
 from models import Order, OrderAttachment, OrderEvent, User
 
 from tests.support import production_words_factory as factory_words
+from tests.support.drawing_confirm_paths import patch_target
 
 T0 = datetime.datetime(2026, 11, 30, 0, 0, 0)
 _H = "c" * 64
@@ -68,8 +68,9 @@ def clock(monkeypatch):
     """
     held = _Clock()
     for module in (order_transition_service, stage_override, field_update, production_api, complete_order, start_run,
-                   drawing_routes, revision_api):
+                   drawing_routes):
         monkeypatch.setattr(module, "now_utc_naive", lambda: held.at)
+    monkeypatch.setattr(*patch_target("revision_now"), lambda: held.at)
 
     def _stamp(_mapper, _connection, target) -> None:
         if target.created_at is None:
@@ -83,9 +84,9 @@ def clock(monkeypatch):
 @pytest.fixture
 def quiet(monkeypatch):
     """실시간 알림 · 폰 알림을 끈다(발송 없음)."""
-    for target in (drawing_routes, revision_api):
-        monkeypatch.setattr(target, "emit_erp_notification_to_users", lambda *a, **k: None, raising=False)
-    monkeypatch.setattr(revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(*patch_target("revision_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_enqueue_push"), lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
                         lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)

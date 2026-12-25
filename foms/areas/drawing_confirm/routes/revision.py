@@ -1,246 +1,81 @@
-"""도면 수정 요청의 주소."""
+"""도면 수정 요청 · 고치기 · 취소의 주소.
 
-import copy
+저장(commit)과 되감기는 여기서 한다. 폰 알림과 실시간 알림은 저장한 뒤에 보낸다.
+"""
+
+from __future__ import annotations
+
 import logging
 
 from flask import jsonify, request, session
+from flask.typing import ResponseReturnValue
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.orm import Session
 
-from foms.areas.drawing_base.service.fix import idents_for_keys
-from foms.areas.drawing_base.service.gate_followups import (
-    invalidate_after_drawing_revision,
-    invalidate_customer_confirmation,
-    restore_customer_confirmation,
+from foms.areas.drawing_confirm.queries.revision import lock_living_order
+from foms.areas.drawing_confirm.service.revision import Refusal
+from foms.areas.drawing_confirm.service.revision_cancel import (
+    read_cancel_reason,
+    save_revision_cancel,
+    tell_revision_cancel,
 )
-from foms.areas.drawing_confirm.service.revision import (
-    _order_customer_name,
-    _order_label,
-    _resolve_revision_restore_status,
+from foms.areas.drawing_confirm.service.revision_edit import EditError, parse_revision_edit_body
+from foms.areas.drawing_confirm.service.revision_edit_save import save_revision_edit, tell_revision_edit
+from foms.areas.drawing_confirm.service.revision_request import (
+    read_revision_request,
+    save_revision_request,
+    tell_revision_request,
 )
-from foms.areas.drawing_confirm.service.revision_edit import apply_revision_edit, parse_revision_edit_body
-from foms.areas.drawing_confirm.service.revision_files import MAX_REVISION_FILES, normalize_revision_files
-from foms.areas.drawing_confirm.service.revision_source import (
-    notification_message_prefix,
-    notification_title,
-    parse_revision_source,
-)
-from foms.areas.drawing_fix.service.requests import numbers_label
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
-from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
-from foms.services.common.dashboard_cache import (
-    DASHBOARD_FAMILY_DRAWING,
-    DASHBOARD_FAMILY_ORDERS,
-    invalidate_dashboard_families,
-)
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_display import _can_modify_sales_domain
+from foms.core.order_doc import RevisionError
 from foms.services.erp_permissions import erp_edit_required
-from foms.services.notifications.production_change import (
-    apply_production_change_alert,
-    finalize_production_change_alert,
-)
-from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.notifications.recipients import fan_out_new_notification
-from foms.services.orders.revision import RevisionError, execute_single_order_write, lock_order_row
-from models import Notification, SecurityLog
+from models import Order, User
 
 logger = logging.getLogger(__name__)
 
-# REV-00 receipt scope 용 정책 id. 세 라우트 모두 첫 조회를 lock_order_row 로 잠그고,
-# 구조화 쓰기는 execute_single_order_write 콜백 안에서 한다(버전 +1, 2a-1②).
-DRAWING_REVISION_REQUEST_POLICY_ID = 'DRAWING_REVISION_REQUEST'
-DRAWING_REVISION_CANCEL_POLICY_ID = 'DRAWING_REVISION_CANCEL'
-DRAWING_REVISION_EDIT_POLICY_ID = 'DRAWING_REVISION_EDIT'
 
-#: 수정요청 취소 이유(선택 본문 필드) 최대 길이.
-REVISION_CANCEL_REASON_MAX = 200
+def _refused(refusal: Refusal) -> ResponseReturnValue:
+    """수정 요청과 취소의 거절 답."""
+    body = {'success': False, 'message': refusal.message}
+    if refusal.code is not None:
+        body.update(code=refusal.code, error=refusal.code)
+    return jsonify(body), refusal.status
+
+
+def _edit_refused(message: str, status: int, error: str, **more: str) -> ResponseReturnValue:
+    """고치기의 거절 답."""
+    return jsonify({'success': False, 'data': None, 'error': error, 'message': message, **more}), status
+
+
+def _order_and_user(db: Session, order_id: int, nobody: str) -> tuple[Order, User] | Refusal:
+    """잠근 주문과 로그인한 사람. 사람을 찾지 못하면 ``nobody`` 로 답한다."""
+    order = lock_living_order(db, order_id)
+    if order is None:
+        return Refusal('주문을 찾을 수 없습니다.', 404)
+    user = get_user_by_id(session.get('user_id'))
+    return (order, user) if user else Refusal(nobody, 401)
 
 
 @login_required
 @erp_edit_required
-def api_order_request_revision(order_id):
-    """도면 수정 요청 (영업/담당자)
-
-    Phase 2 개선:
-    - target_drawing_keys (배열): 다중 도면 수정 요청 지원
-    - target_drawing_key (단일): 호환성 유지
-    """
+def api_order_request_revision(order_id: int) -> ResponseReturnValue:
+    """영업 담당자가 도면을 고쳐 달라고 요청한다. 도면을 여러 장 고를 수 있다."""
     try:
         data = request.get_json(silent=True) or {}
-        if not isinstance(data, dict):
-            data = {}
-        note = data.get('note', '')
-        # 참고 파일 입력 계약(M5): 키가 없거나 null 이면 빈 목록(태블릿 도면 검토 화면은
-        # {note, target_drawing_keys} 만 보낸다). 키가 있는데 목록이 아니거나 이 주문
-        # drawing_gateway/ 정본 key 가 아닌 항목이 하나라도 있으면 조용히 버리지 않고 400.
-        raw_files = data.get('files')
-        files = []
-        if raw_files is not None:
-            files, rejects = normalize_revision_files(order_id, raw_files)
-            if rejects:
-                too_many = isinstance(raw_files, list) and len(raw_files) > MAX_REVISION_FILES
-                return jsonify({
-                    'success': False,
-                    'code': 'INVALID_REVISION_FILE',
-                    'message': (f'참고 파일은 {MAX_REVISION_FILES}개까지 올릴 수 있습니다.' if too_many
-                                else '참고 파일 경로가 올바르지 않습니다. 파일을 다시 올려 주세요.'),
-                    'error': 'INVALID_REVISION_FILE',
-                }), 400
-        # 출처·받은 경로(선택) — 목록 밖 값은 행 잠금·쓰기 전에 400.
-        source_fields, source_err = parse_revision_source(data)
-        if source_err:
-            return jsonify({'success': False, 'code': source_err, 'error': source_err,
-                            'message': '요청 출처 값이 올바르지 않습니다.'}), 400
-        target_drawing_key = (data.get('target_drawing_key') or '').strip()
-        target_drawing_keys = data.get('target_drawing_keys') or []
-
-        if target_drawing_key and target_drawing_key not in target_drawing_keys:
-            target_drawing_keys = [target_drawing_key]
-        elif not target_drawing_keys:
-            target_drawing_keys = []
-
+        asked = read_revision_request(order_id, data if isinstance(data, dict) else {})
+        if isinstance(asked, Refusal):
+            return _refused(asked)
         db = get_db()
-        order = lock_order_row(db, order_id)
-        if not order or order.status == "DELETED" or order.deleted_at is not None:
-            return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
-
-        s_data = copy.deepcopy(order.structured_data or {})
-        current_files = list(s_data.get('drawing_current_files', []) or [])
-
-        current_user = get_user_by_id(session.get('user_id'))
-        if not current_user:
-            return jsonify({'success': False, 'message': '사용자를 찾을 수 없습니다.'}), 401
-        if not _can_modify_sales_domain(current_user, order, s_data, False, None):
-            msg = '도면 수정 요청 권한이 없습니다. (지정된 주문 담당자만 가능)'
-            if current_user.role == 'MANAGER':
-                msg += ' (긴급 오버라이드가 필요합니다.)'
-            return jsonify({'success': False, 'message': msg}), 403
-
-        target_drawing_numbers = []
-        if current_files:
-            if not target_drawing_keys and len(current_files) > 1:
-                return jsonify({'success': False, 'message': '수정 요청할 도면 번호를 선택해주세요.'}), 400
-
-            if target_drawing_keys:
-                for target_key in target_drawing_keys:
-                    found = False
-                    for idx, f in enumerate(current_files):
-                        if ((f or {}).get('key') or '').strip() == target_key:
-                            target_drawing_numbers.append(idx + 1)
-                            found = True
-                            break
-                    if not found:
-                        return jsonify({'success': False, 'message': f'선택한 수정 대상 도면을 찾을 수 없습니다: {target_key}'}), 400
-            elif len(current_files) == 1:
-                only_key = ((current_files[0] or {}).get('key') or '').strip()
-                if only_key:
-                    target_drawing_keys = [only_key]
-                    target_drawing_numbers = [1]
-
-        if s_data.get('drawing_status') not in ['TRANSFERRED', 'CONFIRMED']:
-            return jsonify({'success': False, 'message': '도면 전달(확정 대기) 상태에서만 수정 요청 가능합니다.'}), 400
-
-        s_data['drawing_status'] = 'RETURNED'
-
-        history = list(s_data.get('drawing_transfer_history', []))
-        history.append({
-            'action': 'REQUEST_REVISION',
-            'by_user_id': session.get('user_id'),
-            'by_user_name': current_user.name,
-            'at': now_utc_naive().strftime('%Y-%m-%d %H:%M:%S'),
-            'note': note,
-            'files': files,
-            'files_count': len(files),
-            'target_drawing_keys': target_drawing_keys if target_drawing_keys else None,
-            'target_drawing_numbers': target_drawing_numbers if target_drawing_numbers else None,
-            'target_drawing_key': target_drawing_keys[0] if len(target_drawing_keys) == 1 else None,
-            'target_drawing_number': target_drawing_numbers[0] if len(target_drawing_numbers) == 1 else None,
-            # 도면 열쇠(sheet:<시트 id> · file:<저장 key>) — 생산 · 시공 단계 요청은 이 도면만 막는다
-            'target_idents': idents_for_keys(s_data, target_drawing_keys) or None,
-            **source_fields,
-        })
-        invalidate_customer_confirmation(s_data, history[-1])  # M16(2a-2)
-        s_data['drawing_transfer_history'] = history
-
-        def _write_revision_request(locked):
-            locked.structured_data = s_data
-            flag_modified(locked, 'structured_data')
-
-        execute_single_order_write(
-            db, order_id=order_id, actor_user_id=current_user.id,
-            policy_id=DRAWING_REVISION_REQUEST_POLICY_ID, payload=data,
-            write=_write_revision_request,
-        )
-
-        customer_name = _order_customer_name(s_data)
-        msg = (notification_message_prefix(source_fields) + _order_label(order_id, customer_name)
-               + " 도면 수정 요청이 접수됐어요.")
-        if target_drawing_numbers:  # 공장 요청 글과 같은 번호 꼴 "도면 2" · "도면 2 · 3"
-            msg += f" 대상: {numbers_label(target_drawing_numbers)}."
-        msg += f" 메모: {note}"
-        if files:
-            msg += f" (첨부 {len(files)}건)"
-        new_notification = Notification(
-            order_id=order_id,
-            notification_type='DRAWING_REVISION',
-            target_team='DRAWING',
-            title=notification_title(source_fields),
-            message=msg,
-            created_by_user_id=session.get('user_id'),
-            created_by_name=current_user.name
-        )
-        db.add(new_notification)
-        db.flush()
-        # 같은 트랜잭션에서 수신자 state + 'created' 이벤트 생성(상태 없는 고아 알림 방지).
-        fan_out_new_notification(db, new_notification, actor_user_id=session.get('user_id'))
-        prod_notif = None
-        prod_notif_created = False
-        try:
-            prod_notif, prod_notif_created = apply_production_change_alert(
-                db, order, "drawing", "도면 수정요청",
-                actor_user_id=session.get('user_id'), actor_name=current_user.name,
-            )
-        except Exception as e:
-            logger.warning("production change alert (revision) failed: %s", e, exc_info=True)
-        db.add(SecurityLog(user_id=session.get('user_id'), message=f"주문 #{order_id} 도면 수정 요청"))
+        found = _order_and_user(db, order_id, '사용자를 찾을 수 없습니다.')
+        if isinstance(found, Refusal):
+            return _refused(found)
+        order, user = found
+        saved = save_revision_request(db, order, order_id, asked, user, session.get('user_id'))
+        if isinstance(saved, Refusal):
+            return _refused(saved)
         db.commit()
-
-        # 커밋 후 Web Push enqueue(P1 유형: DRAWING_REVISION).
-        enqueue_push_for_notification(new_notification.id, db=db)
-
-        recipient_user_ids = resolve_notification_recipient_user_ids(
-            db,
-            target_team='DRAWING',
-            target_manager_name=None,
-            include_admin=True,
-        )
-        invalidate_badge_cache_for_user_ids(recipient_user_ids)
-        invalidate_after_drawing_revision(order)  # 2a-2: CONFIRM·생산 패널이 게이트와 같은 답
-        emit_erp_notification_to_users(
-            recipient_user_ids,
-            {
-                'notification_id': new_notification.id,
-                'order_id': order_id,
-                'notification_type': 'DRAWING_REVISION',
-                'title': new_notification.title,
-                'message': new_notification.message,
-                'created_by_name': current_user.name,
-                'customer_name': customer_name,
-                # ACTION-REQUIRED 등급: 도면팀 화면에 확인을 눌러야 닫히는 창을 띄운다.
-                # 등급 판정은 서버가 한다(프런트는 이 키만 본다). 긴급 호출(P0, urgent)과 달리
-                # 전체화면 빨강이 아니라 중앙 확인창이다 — 알림 개편.
-                'interrupt': True,
-            },
-        )
-
-        try:
-            finalize_production_change_alert(db, prod_notif, created_new=prod_notif_created)
-        except Exception as e:
-            logger.warning("production change finalize (revision) failed: %s", e, exc_info=True)
-
+        tell_revision_request(db, order, order_id, saved, user)
         return jsonify({'success': True, 'message': '도면 수정 요청이 전송됐어요.'})
     except Exception as e:
         db.rollback()
@@ -250,226 +85,55 @@ def api_order_request_revision(order_id):
 
 @login_required
 @erp_edit_required
-def api_order_edit_revision_request(order_id):
-    """도면팀 확인 전 수정요청 고치기.
-
-    본문 ``{note, files, source, received_via, target_file_keys?}`` — 보내지 않은 칸은 그대로.
-    판정·항목 고치기는 :mod:`foms.services.orders.drawing_revision_edit`. 첫 조회부터 행 잠금,
-    쓰기는 REV-00 콜백 안(버전 +1). 도면팀에 수정요청 알림(제목 '수정요청 고침', 확인창 등급).
-    응답 ``{success, data: {request}, error}``.
-    """
-    def _fail(err):
-        return jsonify({'success': False, 'data': None, 'error': err.code, 'code': err.code,
-                        'message': err.message}), err.status
-
+def api_order_edit_revision_request(order_id: int) -> ResponseReturnValue:
+    """도면팀이 반영을 확인하기 전에 수정 요청을 고친다. 보내지 않은 칸은 그대로 둔다."""
     db = None
     try:
         data = request.get_json(silent=True) or {}
-        parsed, parse_err = parse_revision_edit_body(order_id, data)
-        if parse_err:
-            return _fail(parse_err)
+        parsed, wrong = parse_revision_edit_body(order_id, data)
+        if wrong:
+            return _edit_refused(wrong.message, wrong.status, wrong.code, code=wrong.code)
         db = get_db()
-        order = lock_order_row(db, order_id)
-        if not order or order.status == "DELETED" or order.deleted_at is not None:
-            return jsonify({'success': False, 'data': None, 'error': 'ORDER_NOT_FOUND',
-                            'message': '주문을 찾을 수 없습니다.'}), 404
-        current_user = get_user_by_id(session.get('user_id'))
-        if not current_user:
-            return jsonify({'success': False, 'data': None, 'error': 'USER_NOT_FOUND',
-                            'message': '사용자를 찾을 수 없습니다.'}), 401
-        s_data = copy.deepcopy(order.structured_data or {})
-        is_admin = current_user.role == 'ADMIN'
-        is_drawing_team = (getattr(current_user, 'team', None) or '').strip() == 'DRAWING'
-        sales_side = bool(is_admin or (
-            _can_modify_sales_domain(current_user, order, s_data, False, None) and not is_drawing_team))
-        entry, edit_err = apply_revision_edit(
-            s_data, parsed, user=current_user, is_admin=is_admin, sales_side=sales_side,
-            now_str=now_utc_naive().strftime('%Y-%m-%d %H:%M:%S'))
-        if edit_err:
-            return _fail(edit_err)
-
-        def _write_revision_edit(locked):
-            locked.structured_data = s_data
-            flag_modified(locked, 'structured_data')
-
-        execute_single_order_write(
-            db, order_id=order_id, actor_user_id=current_user.id,
-            policy_id=DRAWING_REVISION_EDIT_POLICY_ID, payload=data, write=_write_revision_edit,
-        )
-        notif = Notification(
-            order_id=order_id, notification_type='DRAWING_REVISION', target_team='DRAWING',
-            title=notification_title(entry, edited=True),
-            message=notification_message_prefix(entry)
-            + _order_label(order_id, _order_customer_name(s_data))
-            + f" 수정요청 내용을 고쳤어요. 메모: {entry.get('note') or ''}",
-            created_by_user_id=current_user.id, created_by_name=current_user.name,
-        )
-        db.add(notif)
-        db.flush()
-        fan_out_new_notification(db, notif, actor_user_id=current_user.id)
-        db.add(SecurityLog(user_id=current_user.id, message=f"주문 #{order_id} 도면 수정요청 고침"))
+        order = lock_living_order(db, order_id)
+        if order is None:
+            return _edit_refused('주문을 찾을 수 없습니다.', 404, 'ORDER_NOT_FOUND')
+        user = get_user_by_id(session.get('user_id'))
+        if not user:
+            return _edit_refused('사용자를 찾을 수 없습니다.', 401, 'USER_NOT_FOUND')
+        saved = save_revision_edit(db, order, order_id, parsed, data, user)
+        if isinstance(saved, EditError):
+            return _edit_refused(saved.message, saved.status, saved.code, code=saved.code)
         db.commit()
-
-        invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING)
-        enqueue_push_for_notification(notif.id, db=db)
-        recipient_user_ids = resolve_notification_recipient_user_ids(
-            db, target_team='DRAWING', target_manager_name=None, include_admin=True)
-        invalidate_badge_cache_for_user_ids(recipient_user_ids)
-        emit_erp_notification_to_users(recipient_user_ids, {
-            'notification_id': notif.id, 'order_id': order_id, 'notification_type': 'DRAWING_REVISION',
-            'title': notif.title, 'message': notif.message, 'created_by_name': current_user.name,
-            'customer_name': _order_customer_name(s_data),
-            'interrupt': True,  # 수정요청과 같은 확인창 등급
-        })
-        return jsonify({'success': True, 'data': {'request': entry}, 'error': None})
+        tell_revision_edit(db, order_id, saved, user)
+        return jsonify({'success': True, 'data': {'request': saved.entry}, 'error': None})
     except (RevisionError, SQLAlchemyError) as e:
-        # 좁은 예외만 — 그 밖의 예외는 앱 오류 처리기로 올라간다(failopen 기준값 유지).
+        # 저장하다 생기는 오류만 여기서 답한다. 나머지는 앱의 오류 답으로 나간다.
         if db is not None:
             db.rollback()
         logger.exception("Edit Revision Request Error: %s", e)
-        conflict = isinstance(e, RevisionError)
-        return jsonify({'success': False, 'data': None,
-                        'error': 'REVISION_CONFLICT' if conflict else 'INTERNAL_ERROR',
-                        'message': ('다른 사람이 방금 이 주문을 바꿨습니다. 새로고침 후 다시 시도하세요.' if conflict
-                                    else '수정요청을 고치지 못했습니다.')}), (409 if conflict else 500)
+        if isinstance(e, RevisionError):
+            return _edit_refused('다른 사람이 방금 이 주문을 바꿨습니다. 새로고침 후 다시 시도하세요.', 409, 'REVISION_CONFLICT')
+        return _edit_refused('수정요청을 고치지 못했습니다.', 500, 'INTERNAL_ERROR')
 
 
 @login_required
-def api_order_cancel_revision_request(order_id):
-    """도면 수정요청 취소 (영업측/관리자)
-
-    영업팀이 접수한 도면 수정요청을 철회하고 이전 상태(TRANSFERRED 또는 CONFIRMED)로
-    복원한다. 열린 요청을 세는 소비자들이 바뀌지 않게 REQUEST_REVISION 항목은 이력에서
-    빼되, 이력 끝에 ``REVISION_CANCELLED``(원래 요청 전체 복사·취소자·시각·이유)를 붙여
-    "이 단계에서 수정요청이 있었다"가 남게 한다(M2). **파일은 지우지 않는다** — 예전에는
-    참고 파일을 커밋 전에 R2 에서 지워 커밋이 실패하면 파일만 사라졌다.
-    도면팀이 '반영 완료'를 누르고 작업 중이어도 취소할 수 있다(기록·알림으로 남김).
-    권한은 전달취소(도면팀)와 대칭으로 영업측+관리자(도면팀 제외) 전용.
-    본문은 선택 ``{reason}`` 이고 본문·Content-Type 이 없어도 된다(지금 화면 두 곳).
-
-    Args:
-        order_id: 주문 ID(URL 경로).
-    Returns:
-        JSON 응답 {success, message}.
-    """
+def api_order_cancel_revision_request(order_id: int) -> ResponseReturnValue:
+    """영업 담당자나 관리자가 수정 요청을 취소한다. 도면은 요청하기 전 상태로 돌아간다."""
     db = None
     try:
-        body = request.get_json(silent=True) or {}
-        reason_raw = body.get('reason') if isinstance(body, dict) else None
-        reason = (reason_raw.strip() if isinstance(reason_raw, str) else '')[:REVISION_CANCEL_REASON_MAX]
+        reason = read_cancel_reason(request.get_json(silent=True) or {})
         db = get_db()
-        order = lock_order_row(db, order_id)
-        if not order or order.status == "DELETED" or order.deleted_at is not None:
-            return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
-
-        s_data = copy.deepcopy(order.structured_data or {})
-        current_user = get_user_by_id(session.get('user_id'))
-        if not current_user:
-            return jsonify({'success': False, 'message': '사용자 정보를 찾을 수 없습니다.'}), 401
-
-        is_admin = current_user.role == 'ADMIN'
-        is_drawing_team = (getattr(current_user, 'team', None) or '').strip() == 'DRAWING'
-        can_sales = _can_modify_sales_domain(current_user, order, s_data, False, None)
-        if not (is_admin or (can_sales and not is_drawing_team)):
-            return jsonify({
-                'success': False,
-                'message': '수정요청 취소 권한이 없습니다. (지정된 주문 담당자/관리자만 가능)'
-            }), 403
-
-        if s_data.get('drawing_status') != 'RETURNED':
-            return jsonify({'success': False, 'message': '수정 요청 상태에서만 취소할 수 있습니다.'}), 400
-
-        history = list(s_data.get('drawing_transfer_history', []) or [])
-        target_idx = None
-        for idx in range(len(history) - 1, -1, -1):
-            h = history[idx]
-            if isinstance(h, dict) and h.get('action') == 'REQUEST_REVISION':
-                target_idx = idx
-                break
-        if target_idx is None:
-            return jsonify({'success': False, 'message': '취소할 수정 요청 이력을 찾을 수 없습니다.'}), 404
-
-        cancelled_request = copy.deepcopy(history.pop(target_idx))
-        restore_status = _resolve_revision_restore_status(history)
-        history.append({
-            'action': 'REVISION_CANCELLED',
-            'at': now_utc_naive().strftime('%Y-%m-%d %H:%M:%S'),
-            'by_user_id': session.get('user_id'),
-            'by_user_name': current_user.name,
-            'reason': reason,
-            'request': cancelled_request,
-        })
-
-        s_data['drawing_status'] = restore_status
-        s_data['drawing_transfer_history'] = history
-        restore_customer_confirmation(s_data, cancelled_request, history)  # M16(2a-2)
-
-        def _write_revision_cancel(locked):
-            locked.structured_data = s_data
-            flag_modified(locked, 'structured_data')
-
-        execute_single_order_write(
-            db, order_id=order_id, actor_user_id=current_user.id,
-            policy_id=DRAWING_REVISION_CANCEL_POLICY_ID,
-            payload={'target_idx': target_idx, 'reason': reason}, write=_write_revision_cancel,
-        )
-        db.add(SecurityLog(
-            user_id=session.get('user_id'),
-            message=f"주문 #{order_id} 도면 수정요청 취소 → {restore_status} 복귀",
-        ))
-
-        # 수정요청취소 알림 → 도면팀. 실패해도 취소는 진행(로그만).
-        cancel_notif = None
-        try:
-            _msg = _order_label(order_id, _order_customer_name(s_data)) + " 도면 수정요청이 취소됐어요."
-            cancel_notif = Notification(
-                order_id=order_id,
-                notification_type='DRAWING_REVISION_CANCELLED',
-                target_team='DRAWING',
-                title='도면 수정요청 취소',
-                message=_msg,
-                created_by_user_id=session.get('user_id'),
-                created_by_name=current_user.name,
-                is_read=False,
-            )
-            db.add(cancel_notif)
-            db.flush()
-            fan_out_new_notification(db, cancel_notif, actor_user_id=session.get('user_id'))
-        except Exception as _notif_err:
-            cancel_notif = None
-            logger.warning("cancel-revision notification build failed: %s", _notif_err, exc_info=True)
-
+        found = _order_and_user(db, order_id, '사용자 정보를 찾을 수 없습니다.')
+        if isinstance(found, Refusal):
+            return _refused(found)
+        order, user = found
+        saved = save_revision_cancel(db, order, order_id, reason, user, session.get('user_id'))
+        if isinstance(saved, Refusal):
+            return _refused(saved)
         db.commit()
-
-        # 도메인-스코프: stage 무변경(drawing_status 복원만) → 도면·주문 목록만 무효화.
-        invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
-        invalidate_after_drawing_revision(order)  # 2a-2: CONFIRM·생산 패널이 게이트와 같은 답
-
-        # 커밋 후: push/badge/realtime(수정요청 알림 finalize 미러). 실패해도 취소 결과 불침해.
-        if cancel_notif is not None:
-            try:
-                enqueue_push_for_notification(cancel_notif.id, db=db)
-                _rids = resolve_notification_recipient_user_ids(
-                    db, target_team='DRAWING', target_manager_name=None, include_admin=True,
-                )
-                invalidate_badge_cache_for_user_ids(_rids)
-                emit_erp_notification_to_users(_rids, {
-                    'notification_id': cancel_notif.id, 'order_id': order_id,
-                    'notification_type': 'DRAWING_REVISION_CANCELLED',
-                    'title': cancel_notif.title, 'message': cancel_notif.message,
-                    'created_by_name': current_user.name,
-                    # NOTICE 등급: 작업을 멈출 일은 아니지만 종 배지로만 두면 놓친다.
-                    # 화면 오른쪽 아래 쪽지로 남고, 닫으면 읽음 처리된다(확인창과 달리 ack 없음).
-                    'notice': True,
-                })
-            except Exception as _fin_err:
-                logger.warning("cancel-revision notification finalize failed: %s", _fin_err, exc_info=True)
-
-        status_label = '확정 완료' if restore_status == 'CONFIRMED' else '확정 대기'
-        return jsonify({
-            'success': True,
-            'message': f'수정 요청이 취소됐어요. ({status_label} 상태로 복귀)'
-        })
+        tell_revision_cancel(db, order, order_id, saved, user)
+        status_label = '확정 완료' if saved.status == 'CONFIRMED' else '확정 대기'
+        return jsonify({'success': True, 'message': f'수정 요청이 취소됐어요. ({status_label} 상태로 복귀)'})
     except Exception as e:
         if db is not None:
             db.rollback()

@@ -52,6 +52,17 @@ it('고른 답을 보내고 단추와 글로 보여 준다', async () => {
   expect(textOf(root, SAID)).toBe('답: 오른쪽이 맞아요 — 시험직원');
 });
 
+it('스크립트가 두 번 돌아도 누르면 한 번만 보낸다', async () => {
+  const { root, server } = await openNote();
+  server.on(ANSWER, answered({ choice: 'a', text: '왼쪽이 맞아요' }));
+  vi.resetModules();
+  await import('../../../frontend/drawing_agent/note/main');
+
+  await press(root, LEFT);
+
+  expect(server.requests).toHaveLength(1);
+});
+
 it('답한 사람의 이름이 없으면 답만 적고, 답이 비어 오면 글을 지운다', async () => {
   const { root, server } = await openNote();
   server.on(ANSWER, answered({ choice: 'a', text: '왼쪽이 맞아요' }));
