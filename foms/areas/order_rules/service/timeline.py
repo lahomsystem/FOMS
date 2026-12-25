@@ -121,27 +121,10 @@ def _customer_name(sd: dict[str, Any], order: Any) -> str:
     return (getattr(order, "customer_name", None) or f"주문 #{order.id}").strip()
 
 
-def build_order_timeline(order: Any, events: Any, users_map: dict[int, str]) -> dict[str, Any]:
-    """주문 1건의 8단계 타임라인 뷰 데이터를 조립한다.
-
-    Args:
-        order: Order ORM 인스턴스.
-        events: created_at 오름차순 OrderEvent 목록(단일 쿼리 결과).
-        users_map: {user_id: 이름} — 이벤트 생성자 배치 조회 결과.
-
-    Returns:
-        템플릿(persona_order360.html)이 소비하는 dict:
-        order_id, customer_name, current_code, current_label, stages[].
-    """
-    sd = _sd(order)
-    current_code = _current_stage_code(order)
-    current_idx = _STAGE_INDEX.get(current_code, 0)
-    reached = _stage_reach_events(events)
-    notes = _stage_notes(sd)
-    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
-    received = (schedule.get("received") or {}).get("date") if isinstance(schedule.get("received"), dict) else None
-    received = received or getattr(order, "received_date", None)
-
+def _stage_rows(
+    current_idx: int, reached: dict[str, Any], users_map: dict[int, str], notes: dict[str, str], received: Any
+) -> list[dict[str, Any]]:
+    """여덟 단계마다 지남 · 지금 · 남음과 언제 · 누가를 적는다."""
     stages: list[dict[str, Any]] = []
     for idx, (code, label, sc) in enumerate(STAGE_SEQUENCE):
         if idx < current_idx:
@@ -166,13 +149,36 @@ def build_order_timeline(order: Any, events: Any, users_map: dict[int, str]) -> 
                 "note": notes.get(code),
             }
         )
+    return stages
+
+
+def build_order_timeline(order: Any, events: Any, users_map: dict[int, str]) -> dict[str, Any]:
+    """주문 1건의 8단계 타임라인 뷰 데이터를 조립한다.
+
+    Args:
+        order: Order ORM 인스턴스.
+        events: created_at 오름차순 OrderEvent 목록(단일 쿼리 결과).
+        users_map: {user_id: 이름} — 이벤트 생성자 배치 조회 결과.
+
+    Returns:
+        템플릿(persona_order360.html)이 소비하는 dict:
+        order_id, customer_name, current_code, current_label, stages[].
+    """
+    sd = _sd(order)
+    current_code = _current_stage_code(order)
+    current_idx = _STAGE_INDEX.get(current_code, 0)
+    reached = _stage_reach_events(events)
+    notes = _stage_notes(sd)
+    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
+    received = (schedule.get("received") or {}).get("date") if isinstance(schedule.get("received"), dict) else None
+    received = received or getattr(order, "received_date", None)
 
     return {
         "order_id": order.id,
         "customer_name": _customer_name(sd, order),
         "current_code": current_code,
         "current_label": _STAGE_LABEL.get(current_code, ""),
-        "stages": stages,
+        "stages": _stage_rows(current_idx, reached, users_map, notes, received),
     }
 
 

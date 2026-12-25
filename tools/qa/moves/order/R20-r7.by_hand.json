@@ -34,5 +34,29 @@
   "_normalize_queue_stage_code": {
     "why": "몸은 같고, 단계 이름표를 새 구역에서 읽는다",
     "test": "tests/areas/order_rules/test_same_r7a.py::test_badges_and_phone"
+  },
+  "_batch_attachment_counts": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_batch_parts"
+  },
+  "_batch_mobile_attachment_items": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_batch_parts"
+  },
+  "_batch_mobile_timeline_events": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_batch_parts"
+  },
+  "build_mobile_queue_order_row": {
+    "why": "한 줄 만들기를 단계 · 첨부 · 주문 칸 · 사람 칸으로 나눴다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_one_row"
+  },
+  "build_order_timeline": {
+    "why": "단계 여덟 줄 만들기를 함수로 떼었다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_build_timeline"
+  },
+  "format_options_for_display": {
+    "why": "옵션 종류마다 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_display_utils"
   }
 }

@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from foms.areas.order_rules.queries.card_files import attachment_counts, events_of_orders, preview_attachments
 from foms.areas.order_rules.service.as_round_images import add_as_rounds, as_round_images
 from foms.areas.order_rules.service.board_state import build_board_state, production_run_ids_for
 from foms.areas.order_rules.service.card_attachments import (
@@ -39,7 +40,7 @@ from foms.areas.order_rules.service.quest_display import (
     load_assignee_user_map_batch,
     resolve_order_role_assignees,
 )
-from foms.services.drawing_confirm_cleanup import drop_superseded_drawing_rows, exclude_superseded_drawing_rows
+from foms.services.drawing_confirm_cleanup import drop_superseded_drawing_rows
 from foms.services.estimate_service import build_measurement_manager_phone_map
 
 
@@ -80,17 +81,8 @@ def _batch_attachment_counts(
     if not order_ids:
         return counts
     try:
-        from models import OrderAttachment
-        from sqlalchemy import func
-
-        q = exclude_superseded_drawing_rows(
-            db.query(OrderAttachment.order_id, func.count(OrderAttachment.id)),
-            structured_data_by_order or {},
-        ).filter(OrderAttachment.order_id.in_(order_ids))
-        if categories is not None:
-            q = q.filter(func.lower(OrderAttachment.category).in_(sorted(categories)))
-        rows = q.group_by(OrderAttachment.order_id).all()
-    except Exception:
+        rows = attachment_counts(db, order_ids, categories, structured_data_by_order or {})
+    except Exception:  # noqa: BLE001 — 첨부를 못 세어도 카드 목록은 그린다
         return counts
     for oid, cnt in rows:
         counts[int(oid)] = int(cnt or 0)
@@ -100,7 +92,7 @@ def _batch_attachment_counts(
 def drawing_attachment_counts(db, orders: list[Any]) -> dict[int, int]:
     """주문별 도면 수(교체된 옛 도면 뺌) — 출고 · 시공 카드의 도면 미리보기 수와 같은 셈(1회 GROUP BY).
 
-    폰 출고 세부 창 [도면 n장](설계서 2026-12-03-mobile-shipment-my-schedule §4.2 — 미리보기는 누를 때 받는다)이 쓴다.
+    폰 출고 세부 창의 [도면 n장] 이 쓴다(미리보기는 누를 때 받는다).
 
     Args:
         db: SQLAlchemy 세션.
@@ -131,15 +123,8 @@ def _batch_mobile_attachment_items(
     if not order_ids:
         return out
     try:
-        from models import OrderAttachment
-
-        rows = (
-            db.query(OrderAttachment)
-            .filter(OrderAttachment.order_id.in_(order_ids))
-            .order_by(OrderAttachment.order_id.asc(), OrderAttachment.created_at.desc())
-            .all()
-        )
-    except Exception:
+        rows = preview_attachments(db, order_ids, None)
+    except Exception:  # noqa: BLE001 — 첨부를 못 읽어도 카드 목록은 그린다
         return out
     rows = drop_superseded_drawing_rows(
         db, rows, structured_data_by_order=structured_data_by_order
@@ -160,17 +145,8 @@ def _batch_mobile_timeline_events(
     if not order_ids:
         return out
     try:
-        from models import OrderEvent
-        from sqlalchemy.orm import selectinload
-
-        rows = (
-            db.query(OrderEvent)
-            .options(selectinload(OrderEvent.created_by))
-            .filter(OrderEvent.order_id.in_(order_ids))
-            .order_by(OrderEvent.order_id.asc(), OrderEvent.created_at.desc())
-            .all()
-        )
-    except Exception:
+        rows = events_of_orders(db, order_ids)
+    except Exception:  # noqa: BLE001 — 지나온 일을 못 읽어도 카드 목록은 그린다
         return out
     for ev in rows:
         bucket = out.get(int(ev.order_id))
@@ -217,6 +193,100 @@ def build_mobile_queue_batch_context(
     )
 
 
+def _row_stage(db, order, sd: dict[str, Any], current_user, cnt: int, batch_ctx) -> tuple:
+    """단계 · 알림 · 담당자 이름 · 지금 할 일을 차례로 구한다."""
+    stage = _erp_get_stage(order, sd)
+    stage_key = stage if isinstance(stage, str) else ""
+    stage_code = STAGE_NAME_TO_CODE.get(stage_key, stage_key)
+    alerts = _erp_alerts(order, sd, cnt)
+    user_map = batch_ctx.user_map if batch_ctx is not None else load_assignee_user_map(db, sd)
+    quest = build_current_quest_payload(
+        sd=sd,
+        stage=stage,
+        stage_code=stage_code,
+        order=order,
+        current_user=current_user,
+        user_map=user_map,
+    )
+    return stage, stage_code, alerts, user_map, quest
+
+
+def _row_files(db, order, sd: dict[str, Any], current_user, batch_ctx) -> tuple[dict[str, Any], list]:
+    """첨부 칸들과 제품 목록을 만든다."""
+    preview_items = (
+        batch_ctx.preview_items_by_order.get(order.id, [])
+        if batch_ctx is not None
+        else batch_resolve_queue_attachment_preview_items(
+            db, [order.id], structured_data_by_order={order.id: sd}
+        ).get(order.id, [])
+    )
+    previews = [item["view"] for item in preview_items if item.get("view")]
+    attachments = (
+        batch_ctx.attachments_by_order.get(order.id, [])
+        if batch_ctx is not None
+        else mobile_attachment_items(db, order.id, limit=50, structured_data=sd)
+    )
+    product_items = mobile_product_items(sd, attachments)
+    _, common_attachments = _group_attachments_by_item_index(
+        attachments,
+        item_count=len([i for i in (sd.get("items") or []) if isinstance(i, dict)]),
+    )
+    common_categories = mobile_attachment_categories(common_attachments)
+    # 도면팀 AS 도면은 AS 사진이 놓이는 칸에 함께 둔다. 제품이 하나면 사진이 그 제품 칸에 있다.
+    add_as_rounds(
+        product_items[0]["attachment_categories"] if len(product_items) == 1 else common_categories,
+        as_round_images(sd, current_user),
+    )
+    files = {
+        "attachment_preview_items": preview_items,
+        "attachment_previews": previews,
+        "attachments": attachments,
+        "common_attachments": common_attachments,
+        "common_attachment_categories": common_categories,
+    }
+    return files, product_items
+
+
+def _row_order_columns(order, sd: dict[str, Any]) -> dict[str, Any]:
+    """주문 번호 · 손님 · 주소 · 날짜 칸."""
+    parties = sd.get("parties") or {}
+    site = sd.get("site") or {}
+    schedule = sd.get("schedule") or {}
+    received = schedule.get("received") or {}
+    return {
+        "id": order.id,
+        # 다음 실측을 크게 보이는 칸에 쓴다. 주문 칸을 바로 읽어 SQL 이 늘지 않는다.
+        "measurement_completed": bool(getattr(order, "measurement_completed", False)),
+        "lat": getattr(order, "lat", None),
+        "lng": getattr(order, "lng", None),
+        "customer_name": (parties.get("customer") or {}).get("name") or "-",
+        "phone": (parties.get("customer") or {}).get("phone") or "-",
+        "address": site.get("address_full") or site.get("address_main") or "-",
+        "measurement_date": (schedule.get("measurement") or {}).get("date"),
+        "construction_date": (schedule.get("construction") or {}).get("date"),
+        "received_date": received.get("date") or getattr(order, "received_date", None),
+    }
+
+
+def _row_people_columns(order, sd: dict[str, Any], batch_ctx) -> dict[str, Any]:
+    """담당자 · 발주사 · 주문한 사람 칸."""
+    parties = sd.get("parties") or {}
+    return {
+        # parties.manager 는 dict 가 정본이지만 이름 글자나 사람 번호로도 들어온다.
+        # dict 로만 여기면 그런 주문 한 건이 휴대폰 목록 전체를 500 으로 만든다.
+        "manager_name": manager_label_from_parties(parties) or getattr(order, "manager_name", None) or "-",
+        "manager_phone": resolve_manager_phone_for_queue(
+            parties,
+            order=order,
+            manager_phone_map=(batch_ctx.manager_phone_map if batch_ctx is not None else None),
+        ),
+        "orderer_name": (parties.get("orderer") or {}).get("name") or None,
+        # 발주사(orderer)와 주문한 사람(buyer)은 다른 칸이다.
+        "buyer_name": (parties.get("buyer") or {}).get("name") or None,
+        "buyer_phone": (parties.get("buyer") or {}).get("phone") or None,
+    }
+
+
 def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None) -> dict[str, Any]:
     """Build a dashboard-compatible dict for mobile v2 queue/detail templates.
 
@@ -229,47 +299,8 @@ def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None
         if batch_ctx is not None
         else _single_attachment_count(db, order.id, sd)
     )
-    stage = _erp_get_stage(order, sd)
-    stage_key = stage if isinstance(stage, str) else ""
-    stage_code = STAGE_NAME_TO_CODE.get(stage_key, stage_key)
-    alerts = _erp_alerts(order, sd, cnt)
-    parties = sd.get("parties") or {}
-    site = sd.get("site") or {}
-    schedule = sd.get("schedule") or {}
-    user_map = batch_ctx.user_map if batch_ctx is not None else load_assignee_user_map(db, sd)
-    current_quest_payload = build_current_quest_payload(
-        sd=sd,
-        stage=stage,
-        stage_code=stage_code,
-        order=order,
-        current_user=current_user,
-        user_map=user_map,
-    )
-    preview_items = (
-        batch_ctx.preview_items_by_order.get(order.id, [])
-        if batch_ctx is not None
-        else batch_resolve_queue_attachment_preview_items(
-            db, [order.id], structured_data_by_order={order.id: sd}
-        ).get(order.id, [])
-    )
-    previews = [item["view"] for item in preview_items if item.get("view")]
-    received = schedule.get("received") or {}
-    attachments = (
-        batch_ctx.attachments_by_order.get(order.id, [])
-        if batch_ctx is not None
-        else mobile_attachment_items(db, order.id, limit=50, structured_data=sd)
-    )
-    product_items = mobile_product_items(sd, attachments)
-    _, common_attachments = _group_attachments_by_item_index(
-        attachments,
-        item_count=len([i for i in (sd.get("items") or []) if isinstance(i, dict)]),
-    )
-    common_attachment_categories = mobile_attachment_categories(common_attachments)
-    # 도면팀 AS 도면은 AS 사진이 놓이는 칸에 함께 — 제품이 하나면 사진이 그 제품 칸에 있다(_group_attachments_by_item_index).
-    add_as_rounds(
-        product_items[0]["attachment_categories"] if len(product_items) == 1 else common_attachment_categories,
-        as_round_images(sd, current_user),
-    )
+    stage, stage_code, alerts, user_map, quest = _row_stage(db, order, sd, current_user, cnt, batch_ctx)
+    files, product_items = _row_files(db, order, sd, current_user, batch_ctx)
     timeline_events = (
         batch_ctx.timeline_by_order.get(order.id, [])
         if batch_ctx is not None
@@ -280,32 +311,9 @@ def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None
         if batch_ctx is not None
         else production_run_ids_for(db, [order], {order.id: sd})
     )
-
     return {
-        "id": order.id,
-        # 다음 실측 히어로용 파생(N+1 없음 — flat 컬럼 직접 읽기).
-        "measurement_completed": bool(getattr(order, "measurement_completed", False)),
-        "lat": getattr(order, "lat", None),
-        "lng": getattr(order, "lng", None),
-        "customer_name": (parties.get("customer") or {}).get("name") or "-",
-        "phone": (parties.get("customer") or {}).get("phone") or "-",
-        "address": site.get("address_full") or site.get("address_main") or "-",
-        "measurement_date": (schedule.get("measurement") or {}).get("date"),
-        "construction_date": (schedule.get("construction") or {}).get("date"),
-        "received_date": received.get("date") or getattr(order, "received_date", None),
-        # parties.manager 는 dict({name,...})가 정본이지만 스칼라(이름·user id)도 들어온다
-        # (normalize_manager_name 이 두 모양을 다 받는다). dict 를 가정하면 그런 주문 한 건이
-        # 모바일 큐 전체를 500 으로 만든다 — 2026-09-09 로컬 재현.
-        "manager_name": manager_label_from_parties(parties) or getattr(order, "manager_name", None) or "-",
-        "manager_phone": resolve_manager_phone_for_queue(
-            parties,
-            order=order,
-            manager_phone_map=(batch_ctx.manager_phone_map if batch_ctx is not None else None),
-        ),
-        "orderer_name": (parties.get("orderer") or {}).get("name") or None,
-        # ORDERER-AXIS-01: 발주사(orderer)와 주문한 사람(buyer)은 다른 축이다.
-        "buyer_name": (parties.get("buyer") or {}).get("name") or None,
-        "buyer_phone": (parties.get("buyer") or {}).get("phone") or None,
+        **_row_order_columns(order, sd),
+        **_row_people_columns(order, sd, batch_ctx),
         "stage": stage,
         "stage_code": stage_code,
         "stage_badge_modifier": stage_badge_modifier(stage),
@@ -314,22 +322,13 @@ def build_mobile_queue_order_row(db, order, current_user=None, *, batch_ctx=None
         "alerts": alerts,
         "has_media": _erp_has_media(order, cnt),
         "attachments_count": cnt,
-        "attachment_preview_items": preview_items,
-        "attachment_previews": previews,
-        "attachments": attachments,
-        "common_attachments": common_attachments,
-        "common_attachment_categories": common_attachment_categories,
+        **files,
         "timeline_events": timeline_events,
         "product_items": product_items,
         "amount_summary": mobile_amount_summary(sd),
         "structured_data": sd,
         "role_assignees": resolve_order_role_assignees(sd, order=order, user_map=user_map),
-        "current_quest": current_quest_payload,
-        "board_state": build_board_state(
-            order, sd, stage_code,
-            has_current_run=order.id in run_ids, current_quest=current_quest_payload,
-        ),
-        "drawing_preview_only": bool(
-            batch_ctx is not None and batch_ctx.drawing_preview_only
-        ),
+        "current_quest": quest,
+        "board_state": build_board_state(order, sd, stage_code, has_current_run=order.id in run_ids, current_quest=quest),
+        "drawing_preview_only": bool(batch_ctx is not None and batch_ctx.drawing_preview_only),
     }

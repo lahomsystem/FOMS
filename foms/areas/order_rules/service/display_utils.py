@@ -13,9 +13,49 @@ def _ensure_dict(data: Any) -> dict[str, Any]:
     if isinstance(data, str):
         try:
             return json.loads(data)
-        except Exception:
+        except Exception:  # noqa: BLE001 — 못 읽는 글은 빈 값으로 본다
             return {}
     return {}
+
+
+_KEY_TO_KOREAN = {
+    'product_name': '제품명', 'standard': '규격', 'internal': '내부',
+    'color': '색상', 'option_detail': '상세옵션', 'handle': '손잡이',
+    'misc': '기타', 'quote': '견적내용'
+}
+_KOREAN_TO_KEY = {v: k for k, v in _KEY_TO_KOREAN.items()}
+
+
+def _joined(parts: list[str], empty: Any) -> Any:
+    """'이름: 값' 조각을 쉼표로 잇는다. 조각이 없으면 empty 를 돌려준다."""
+    return ", ".join(parts) if parts else empty
+
+
+def _direct_text(details: Any) -> str:
+    """직접 입력한 옵션을 정한 칸 차례대로 적는다."""
+    parts = [f"{name}: {details.get(key)}" for key, name in _KEY_TO_KOREAN.items() if details.get(key)]
+    return _joined(parts, "옵션 정보 없음")
+
+
+def _online_text(summary: Any) -> str:
+    """온라인 옵션 요약의 줄바꿈을 화면용으로 바꾼다."""
+    return summary.replace('\n', '<br>') if summary else "온라인 옵션 요약 없음"
+
+
+def _dict_text(data: dict, original: Any) -> Any:
+    """사전 모양 옵션을 종류(직접 · 온라인 · 옛 모양)에 맞게 적는다."""
+    if data.get("option_type") == "direct" and "details" in data:
+        return _direct_text(data["details"])
+    if data.get("option_type") == "online" and "online_options_summary" in data:
+        return _online_text(data["online_options_summary"])
+    if any(key in data for key in _KEY_TO_KOREAN):
+        parts = [f"{_KEY_TO_KOREAN[key]}: {value}" for key, value in data.items() if value and key in _KEY_TO_KOREAN]
+        return _joined(parts, "옵션 정보 없음 (구)")
+    if any(key in data for key in _KOREAN_TO_KEY):
+        parts = [f"{key}: {value}" for key, value in data.items() if value and key in _KOREAN_TO_KEY]
+        return _joined(parts, "옵션 정보 없음 (구-한글)")
+    parts = [f"{key}: {value}" for key, value in data.items() if isinstance(value, (str, int, float))]
+    return _joined(parts, original)
 
 
 def format_options_for_display(options_json_str: Any) -> str:
@@ -24,46 +64,10 @@ def format_options_for_display(options_json_str: Any) -> str:
         return ""
     try:
         options_data = json.loads(options_json_str)
-        key_to_korean = {
-            'product_name': '제품명', 'standard': '규격', 'internal': '내부',
-            'color': '색상', 'option_detail': '상세옵션', 'handle': '손잡이',
-            'misc': '기타', 'quote': '견적내용'
-        }
-        korean_to_key = {v: k for k, v in key_to_korean.items()}
-
         if isinstance(options_data, dict):
-            if options_data.get("option_type") == "direct" and "details" in options_data:
-                details = options_data["details"]
-                display_parts = []
-                for key, kor_display_name in key_to_korean.items():
-                    value = details.get(key)
-                    if value:
-                        display_parts.append(f"{kor_display_name}: {value}")
-                return ", ".join(display_parts) if display_parts else "옵션 정보 없음"
-            elif options_data.get("option_type") == "online" and "online_options_summary" in options_data:
-                summary = options_data["online_options_summary"]
-                return summary.replace('\n', '<br>') if summary else "온라인 옵션 요약 없음"
-            elif any(key in options_data for key in key_to_korean.keys()):
-                display_parts = []
-                for key_eng, value in options_data.items():
-                    if value and key_eng in key_to_korean:
-                        display_parts.append(f"{key_to_korean[key_eng]}: {value}")
-                return ", ".join(display_parts) if display_parts else "옵션 정보 없음 (구)"
-            elif any(key_kor in options_data for key_kor in korean_to_key.keys()):
-                display_parts = []
-                for key_kor, value in options_data.items():
-                    if value and key_kor in korean_to_key:
-                        display_parts.append(f"{key_kor}: {value}")
-                return ", ".join(display_parts) if display_parts else "옵션 정보 없음 (구-한글)"
-            else:
-                display_parts = []
-                for key, value in options_data.items():
-                    if isinstance(value, (str, int, float)):
-                        display_parts.append(f"{key}: {value}")
-                return ", ".join(display_parts) if display_parts else options_json_str
-        else:
-            return str(options_data)
+            return _dict_text(options_data, options_json_str)
+        return str(options_data)
     except json.JSONDecodeError:
         return options_json_str if options_json_str else "옵션 정보 없음"
-    except Exception:
+    except Exception:  # noqa: BLE001 — 옵션을 못 읽어도 화면은 연다
         return options_json_str if options_json_str else "옵션 처리 오류"
