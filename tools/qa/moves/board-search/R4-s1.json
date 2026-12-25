@@ -1,0 +1,83 @@
+{
+  "moves": {
+    "foms/areas/search/routes/api.py": {
+      "about": "통합 검색의 주소(자료로 주는 답과 화면 조각).",
+      "from": [
+        "foms/api/foms_search.py:api_foms_search",
+        "foms/api/foms_search.py:api_foms_search_fragment"
+      ]
+    },
+    "foms/areas/search/queries/orders.py": {
+      "about": "검색어에 걸릴 만한 주문을 DB 에서 추린다.",
+      "from": [
+        "foms/services/foms_unified_search.py:_MAX_SQL_ROWS",
+        "foms/services/foms_unified_search.py:_MAX_HISTORY_FALLBACK_ROWS",
+        "foms/services/foms_unified_search.py:construction_scope_user",
+        "foms/services/foms_unified_search.py:_owner_scope",
+        "foms/services/foms_unified_search.py:_active_orders",
+        "foms/services/foms_unified_search.py:_unified_token_clause",
+        "foms/services/foms_unified_search.py:_order_id_prefilter",
+        "foms/services/foms_unified_search.py:_phone_digit_prefilter",
+        "foms/services/foms_unified_search.py:_term_prefilter"
+      ]
+    },
+    "foms/areas/search/schemas/terms.py": {
+      "about": "검색어를 낱말로 나누고 초성 · 네 자리 숫자인지 가린다.",
+      "from": [
+        "foms/services/foms_unified_search.py:_CHOSUNG",
+        "foms/services/foms_unified_search.py:_compact",
+        "foms/services/foms_unified_search.py:_search_tokens",
+        "foms/services/foms_unified_search.py:_is_four_digit_query",
+        "foms/services/foms_unified_search.py:_to_chosung",
+        "foms/services/foms_unified_search.py:is_chosung_query"
+      ]
+    },
+    "foms/areas/search/service/candidates.py": {
+      "about": "검색어에 맞을 만한 주문 묶음을 고른다(보통 검색 · 초성 검색 · 지난 주문까지).",
+      "from": [
+        "foms/services/foms_unified_search.py:_MAX_CHOSUNG_HITS",
+        "foms/services/foms_unified_search.py:chosung_matching_order_ids",
+        "foms/services/foms_unified_search.py:_base_orders_query",
+        "foms/services/foms_unified_search.py:_history_style_orders_query"
+      ]
+    },
+    "foms/areas/search/service/match.py": {
+      "about": "주문 한 건이 검색어에 맞는지 가린다(이름 · 전화 · 주소 · 초성).",
+      "from": [
+        "foms/services/foms_unified_search.py:matches_query",
+        "foms/services/foms_unified_search.py:_order_customer_name",
+        "foms/services/foms_unified_search.py:_order_phone",
+        "foms/services/foms_unified_search.py:_order_address",
+        "foms/services/foms_unified_search.py:_format_contact_subtitle",
+        "foms/services/foms_unified_search.py:_matches_phone",
+        "foms/services/foms_unified_search.py:_order_extra_text_fields",
+        "foms/services/foms_unified_search.py:_classify_order_hit",
+        "foms/services/foms_unified_search.py:_history_classify_order_hit"
+      ]
+    },
+    "foms/areas/search/service/hits.py": {
+      "about": "찾은 주문을 검색 결과 줄로 만들고 차례를 매긴다.",
+      "from": [
+        "foms/services/foms_unified_search.py:SearchGroup",
+        "foms/services/foms_unified_search.py:_order_stage_label",
+        "foms/services/foms_unified_search.py:_order_schedule_dates",
+        "foms/services/foms_unified_search.py:_order_schedule_summary",
+        "foms/services/foms_unified_search.py:_order_search_href",
+        "foms/services/foms_unified_search.py:_append_order_hits",
+        "foms/services/foms_unified_search.py:_relevance_rank",
+        "foms/services/foms_unified_search.py:_collect_search_hits",
+        "foms/services/foms_unified_search.py:search_unified"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_history_bp.route",
+    "erp_dashboard_bp.route",
+    "foms_search_bp.route"
+  ]
+}

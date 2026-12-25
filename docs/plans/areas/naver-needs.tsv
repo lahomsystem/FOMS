@@ -1,0 +1,19 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+core.auth.roles_required	역할이 맞는 사람만 주소를 쓰게 막는다	네이버 주소 40개 모두	foms/web/auth/__init__.py:role_required
+core.auth 의 요청한 사람 역할 읽기	지금 요청한 사람의 역할 · 프리랜서인지를 값으로 돌려준다(service · queries 가 flask 를 안 보게)	naver_desk routes/viewer(_request_role · _viewer_is_freelancer), naver_act routes/attach · ghost	foms/web/admin/naver_ingest.py:_request_role, foms/services/auth/freelancer_scope.py:is_freelancer_user
+core.jobs 네이버 넣기 아홉 + 대기열 상태	발주 확인 · 다시 읽기 · 취소 · 반품 · 반품 거부 · 취소 승인 · 반품 승인 · 백필 · 모으기 일을 대기열에 넣고, 대기열이 살아 있는지 알려 준다. 작업 이름과 받는 값은 지금 그대로	naver_act routes 전부, naver routes/run · backfill	foms/services/jobs/queue.py:enqueue_naver_* · get_rq_runtime_status
+core.settings.write_setting	설정 한 칸을 쓴다(읽기는 이미 있다)	naver service/watermark · backfill · auto_dispatch_state · app_expiry · reject_templates, queries/settle	models.SystemSetting 을 직접 쓰는 옛 코드 여섯 곳
+core.db 의 이름 붙은 잠금	같은 일이 한 번에 하나만 돌게 DB 잠금을 잡고 푼다(PostgreSQL advisory lock, 다른 DB 면 프로세스 잠금). 잠금 이름은 지금 것 그대로	naver queries/settle_lock, service/settle_sync	foms/services/integrations/naver_commerce/settle_sync_lock.py, db.py:engine
+core 캐시(읽기 · 쓰기 · 한 번만 셈하기)	회사마다 이름이 갈리는 캐시에 값을 잠깐 넣고 꺼낸다. 여러 요청이 한꺼번에 와도 한 번만 셈한다	naver_desk service/badge_count(남은 일 수, 30초)	foms/services/integrations/naver_commerce/triage_count.py, foms/services/common/dashboard_cache.py:get_dashboard_redis
+core 토큰 보관	바깥 서비스의 접속 토큰을 만료 때까지 보관한다(Redis, 없으면 메모리)	naver service/client_base	foms/services/integrations/naver_commerce/client.py 의 토큰 캐시
+core.company 의 바깥 서비스 값	회사마다 다른 네이버 API 열쇠 · 앱 만료일 · 저절로 발송 시각과 켬 여부 · 수집 계정 이름을 돌려준다	naver service/client_base · app_expiry · auto_dispatch_state · dispatch_preview · constants	os.environ 을 읽는 옛 코드 네 곳(client.py · app_expiry.py · auto_dispatch.py · bulk_dispatch.py)
+core 알림 보내기	직원에게 알림을 보낸다	naver service/app_expiry · auto_dispatch · claim_notify	foms/services/notifications/recipients.py:fan_out_new_notification
+이 요청은 새 코드인가(파이썬 · 템플릿)	남의 화면에 끼는 조각(주문 화면의 네이버 창, 실측 화면의 발송 띠)이 옛 것과 새 것 가운데 무엇을 실을지 고른다	templates/orders/partials/erp_order_js.html, templates/measurement/partials/dashboard_main.html	foms/platform/area_switch.py(주소에만 쓴다)
+옛 파일을 이름만 다시 내보내는 파일로 바꿔 주는 도구	옮길 표를 거꾸로 읽어, 옛 파일을 from 새 자리 import 이름 줄만 남긴 파일로 만든다. 부르는 차례(아래부터)도 알려 준다	네이버 옛 파일 30개. 워커가 도는 구역(알림 등)도 같다	tools/qa/move_code.py 의 표
+옛 코드가 바뀌면 빨개지는 검사	표에 든 옛 함수의 글이 바뀌었는데 새 함수가 그대로면 실패한다. 그대로 옮긴 함수는 same_code.py 로, 손으로 나눈 함수는 옛 함수 글의 지문으로 본다	모든 구역. 네이버는 함수 595개	tools/qa/same_code.py
+시험에서 옛 이름에 새 코드를 달아 주는 도우미	FOMS_NEW_AREAS 가 켜지면 표를 읽어 옛 모듈의 이름을 새 것으로 바꿔 단다. 시험 파일의 import 를 고치지 않고 옛 코드로 한 번, 새 코드로 한 번 돌릴 수 있다	네이버 시험 178개(5만 줄)	tests/support/area_paths.py
+area_paths 의 files 가 여러 파일을 이어 읽기	스크립트 · CSS · 템플릿이 여러 파일로 나뉘어도 화면 글을 읽는 시험이 한 번에 읽게 한다	화면 파일을 읽는 네이버 시험 82개	tests/support/area_paths.py:AreaPaths.files
+move_code.py 가 새 파일마다 logger 한 줄 만들기	옛 파일의 logger 를 쓰는 함수를 옮기면 새 파일에 logger = logging.getLogger(__name__) 을 만들어 준다(지금은 옛 파일에서 가져온다)	네이버 새 파일 46곳	tools/qa/move_code.py
+move_code.py 가 클래스 하나를 여러 파일로 나누기	989줄 클래스(NaverCommerceClient)를 묶음별 파일로 나눈다. 지금 도구는 클래스를 통째로만 옮긴다	naver service/client	tools/qa/move_code.py
+move_script.mjs 미리 보기	쓰지 않고 표가 맞는지만 알려 준다(지금은 바로 쓴다)	네이버 스크립트 6,583줄	tools/qa/move_script.mjs
+템플릿을 글자 그대로 잘라 옮기는 도구	긴 템플릿을 줄 범위로 잘라 새 파일과 include 줄을 만든다(지금은 손으로 자른다)	네이버 템플릿 5,221줄	없음

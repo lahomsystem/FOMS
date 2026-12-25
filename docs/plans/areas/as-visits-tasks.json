@@ -1,0 +1,843 @@
+{
+ "area": "as_visits",
+ "switches": [
+  "as_board",
+  "as_visits"
+ ],
+ "tasks": [
+  {
+   "id": "R16-a1",
+   "title": "경계를 도구에 옮기고 옮길 표와 기능 목록을 저장소에 둔다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 120,
+   "old_files": [
+    "tools/qa/areas.py"
+   ],
+   "new_files": [
+    "docs/plans/areas/as.md",
+    "tools/qa/moves/as-visits/R16-all.json",
+    "tools/qa/moves/as-visits/R16-gen.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/areas.py --list 에 as_board · as_visits 가 계획서 1절과 같게 나온다(빼는 파일 30줄이 다른 구역으로 간다)",
+    "python -X utf8 tools/qa/feature_list.py as_board --out … · as_visits --out … 종료 0, 주소 20줄의 '새 위치' 칸이 찼다",
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/as-visits/R16-all.json 미리 보기 종료 0"
+   ],
+   "watch": [
+    "areas.py 는 다른 구역 작업도 고친다 — 총괄이 a1 들을 한 사람에게 모으거나 차례를 정한다",
+    "주소 POST …/cs/complete 는 주문(20번)으로 뺀다"
+   ]
+  },
+  {
+   "id": "R16-p1",
+   "title": "준비물 · 주소 목록 · 견주기 표 둘",
+   "depends": [
+    "R16-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 900,
+   "old_files": [
+    "tools/qa/fixtures/as_finish.py",
+    "tools/qa/fixtures/as_owners.py",
+    "tools/qa/fixtures/completion_as.py"
+   ],
+   "new_files": [
+    "tools/qa/fixtures/as_board.py",
+    "tools/qa/fixtures/as_visits.py",
+    "tools/qa/urls/as_board_read.txt",
+    "tools/qa/urls/as_board_screens_pc.txt",
+    "tools/qa/urls/as_board_screens_phone.txt",
+    "tools/qa/urls/as_visits_write.txt",
+    "tools/qa/profiles/as_board.py",
+    "tools/qa/profiles/as_visits.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드 대 옛 코드로 python -X utf8 tools/qa/compare_area.py as_board · as_visits 가 다른 것 0",
+    "계획서 5절의 갈래마다 장면이 하나씩 있다(장면 이름과 갈래를 표로 보고)",
+    "준비물을 만드는 동안 바깥으로 나간 것이 --egress-log 파일에만 적히고 진짜로는 0건"
+   ],
+   "watch": [
+    "준비물은 주입한 가짜 줄이 아니라 저장 주소를 거쳐 만든다(지금 as_owners.py 가 그렇게 한다)",
+    "실제 고객 · 직원 이름을 쓰지 않는다",
+    "스테이징 채널톡 방은 진짜 방이다 — 로컬 준비물 서버에서만 돌린다"
+   ]
+  },
+  {
+   "id": "R16-p2",
+   "title": "시험 표 둘 · 시험 목록 둘 · 저장 값 모양을 옛 코드에 대고 고정",
+   "depends": [
+    "R16-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 700,
+   "old_files": [
+    "tests/domains/test_as_timeline_contract.py",
+    "tests/domains/test_rev_99.py"
+   ],
+   "new_files": [
+    "tests/support/as_board_paths.py",
+    "tests/support/as_visits_paths.py",
+    "tools/qa/test_lists/as_board.txt",
+    "tools/qa/test_lists/as_visits.txt",
+    "tests/areas/as_visits/test_saved_shape.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드에서 python -X utf8 tools/qa/area_tests.py as_board · as_visits 초록(스위치를 안 켠 채)",
+    "test_saved_shape.py 가 기록 한 줄 · AS 한 건 · 나간 사람 · 일정 연결 · 정책 이름 16개 · 요청 지문 계산을 옛 코드에 대고 붙든다. 값 하나를 일부러 바꾸면 빨개진다",
+    "구역 파일을 글로 읽거나 import 하는 시험 113개가 어느 표 한 줄로 새 자리를 보게 되는지 목록으로 보고"
+   ],
+   "watch": [
+    "시험을 지우지 않는다. 옛 자리를 글자로 읽는 시험은 표(tests/support/*_paths.py)를 거치게만 바꾼다",
+    "as-dashboard.js 글을 읽는 시험 19개 · as_dashboard_body.html 글을 읽는 시험 18개는 화면 작업(f1 · s1) 전에 표로 돌려 둔다"
+   ]
+  },
+  {
+   "id": "R16-c0",
+   "title": "빈 틀 둘과 스위치 두 줄",
+   "depends": [
+    "R16-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 150,
+   "old_files": [
+    "foms/platform/new_areas.py",
+    "vite.config.mjs"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/__init__.py",
+    "foms/areas/as_visits/routes/__init__.py",
+    "foms/areas/as_board/__init__.py",
+    "foms/areas/as_board/routes/__init__.py",
+    "frontend/as_board/start.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "빈 엔트리로 npm run build 종료 0",
+    "FOMS_NEW_AREAS=as_board,as_visits 로 켜도 NEW_VIEWS 가 비어 옛 코드가 답한다(스위치 시험 초록)"
+   ],
+   "watch": [
+    "new_areas.py · vite.config.mjs 는 모든 구역이 한 줄씩 더한다 — 총괄이 c0 들을 모아 한 번에 넣는다",
+    "바탕(docs/plans/areas/as-visits-needs.tsv)이 deploy 에 오른 뒤에 시작한다"
+   ]
+  },
+  {
+   "id": "R16-m1",
+   "title": "파이썬 27개 파일 9,148줄을 도구로 새 자리 55개 파일에 옮긴다(줄 수는 손보는 작업 여덟에 나눠 셌다)",
+   "depends": [
+    "R16-c0",
+    "R16-p2"
+   ],
+   "old_lines": 0,
+   "by_hand": 160,
+   "old_files": [
+    "foms/api/cs/as_close_no_visit_route.py",
+    "foms/api/cs/as_fault_routes.py",
+    "foms/api/cs/as_orders.py",
+    "foms/services/as_content_safety.py",
+    "foms/services/as_dashboard_display.py",
+    "foms/services/as_dashboard_filters.py",
+    "foms/services/as_dashboard_helpers.py",
+    "foms/services/as_dashboard_read_model.py",
+    "foms/services/orders/as_assignees.py",
+    "foms/services/orders/as_availability.py",
+    "foms/services/orders/as_axis_read.py",
+    "foms/services/orders/as_cancel_policy.py",
+    "foms/services/orders/as_close_no_visit.py",
+    "foms/services/orders/as_content_text.py",
+    "foms/services/orders/as_cycle_cancel.py",
+    "foms/services/orders/as_cycle_service.py",
+    "foms/services/orders/as_cycle_status.py",
+    "foms/services/orders/as_cycle_view.py",
+    "foms/services/orders/as_fault.py",
+    "foms/services/orders/as_late_day.py",
+    "foms/services/orders/as_log.py",
+    "foms/services/orders/as_no_visit_policy.py",
+    "foms/services/orders/as_round_chart.py",
+    "foms/services/orders/as_round_visit.py",
+    "foms/services/orders/as_schedule_link.py",
+    "foms/services/orders/as_upload_anchor.py",
+    "foms/web/cs/as_dashboard.py"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/**/*.py(41개 — tools/qa/moves/as-visits/R16-v1~w3.json 에 적힌 그대로)",
+    "foms/areas/as_board/**/*.py(14개 — tools/qa/moves/as-visits/R16-b1~b3.json)",
+    "docs/harness/foms_order_mutation_writer_allowlist.json",
+    "tests/domains/test_as_timeline_contract.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/as-visits/R16-all.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름' 0",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -m pytest tests/domains/test_rev_99.py tests/domains/test_as_timeline_contract.py -q 초록(새 쓰기 자리를 두 목록에 올렸다)",
+    "FOMS_NEW_AREAS=as_board,as_visits 로 옛 대 새 compare_area.py as_board · as_visits 가 다른 것 0(HTML 조각 글자 그대로)"
+   ],
+   "watch": [
+    "손으로 고치는 것은 넷뿐이다: logger 를 새 파일 여섯에 한 줄씩 · routes/__init__.py 의 NEW_VIEWS 20줄 · 두 목록(허용 목록 · 기록 쓰는 자리 목록) · get_user_by_id 를 바탕 것으로",
+    "예외 클래스 ASCycleError 는 옮기지 않는다(옛 자리에서 불러 쓴다)",
+    "올리기 직전에 same_code.py 를 다시 돌린다. 옛 파일이 그사이 바뀌었으면 표를 다시 돌려 새 파일을 덮어쓴다(손본 작업이 시작되기 전이어야 한다)",
+    "허용 목록 json 은 다른 구역도 줄을 더한다 — 총괄이 올리는 차례를 정한다"
+   ]
+  },
+  {
+   "id": "R16-v1",
+   "title": "규칙과 기록 글 손보기(열네 파일)",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 1329,
+   "by_hand": 120,
+   "old_files": [
+    "foms/services/as_content_safety.py",
+    "foms/services/as_dashboard_display.py",
+    "foms/services/orders/as_assignees.py",
+    "foms/services/orders/as_availability.py",
+    "foms/services/orders/as_axis_read.py",
+    "foms/services/orders/as_cancel_policy.py",
+    "foms/services/orders/as_cycle_status.py",
+    "foms/services/orders/as_fault.py",
+    "foms/services/orders/as_late_day.py",
+    "foms/services/orders/as_log.py",
+    "foms/services/orders/as_no_visit_policy.py",
+    "foms/services/orders/as_round_visit.py",
+    "foms/services/orders/as_schedule_link.py"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/service/assignees.py",
+    "foms/areas/as_visits/service/availability.py",
+    "foms/areas/as_visits/service/axis.py",
+    "foms/areas/as_visits/service/billing_text.py",
+    "foms/areas/as_visits/service/cancel_policy.py",
+    "foms/areas/as_visits/service/content.py",
+    "foms/areas/as_visits/service/fault.py",
+    "foms/areas/as_visits/service/late_day.py",
+    "foms/areas/as_visits/service/log.py",
+    "foms/areas/as_visits/service/log_view.py",
+    "foms/areas/as_visits/service/no_visit_policy.py",
+    "foms/areas/as_visits/service/round_visit.py",
+    "foms/areas/as_visits/service/schedule_link.py",
+    "foms/areas/as_visits/service/status.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_visits 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_visits python -X utf8 tools/qa/area_tests.py as_visits 초록",
+    "build_as_timeline_view(56줄)를 '줄 고르기 · 꾸미기 · 묶기'로 나눴고 옛 함수와 같은 자료를 넣어 답이 같다"
+   ],
+   "watch": [
+    "기록 한 줄의 모양(type · id · cycle · round)을 바꾸지 않는다",
+    "이 파일들의 이름 서명을 바꾸지 않는다 — 아홉 구역이 빌려 쓴다"
+   ]
+  },
+  {
+   "id": "R16-v2",
+   "title": "전이와 저장 손보기(AS 한 건 열기 · 취소 · 사진 묶기)",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 1884,
+   "by_hand": 420,
+   "old_files": [
+    "foms/api/cs/as_orders.py",
+    "foms/services/orders/as_close_no_visit.py",
+    "foms/services/orders/as_content_text.py",
+    "foms/services/orders/as_cycle_cancel.py",
+    "foms/services/orders/as_cycle_service.py",
+    "foms/services/orders/as_cycle_view.py",
+    "foms/services/orders/as_upload_anchor.py"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/routes/answers.py",
+    "foms/areas/as_visits/schemas/policies.py",
+    "foms/areas/as_visits/service/close_no_visit.py",
+    "foms/areas/as_visits/service/content_text.py",
+    "foms/areas/as_visits/service/cycle_cancel.py",
+    "foms/areas/as_visits/service/cycle_register.py",
+    "foms/areas/as_visits/service/cycle_rules.py",
+    "foms/areas/as_visits/service/cycle_run.py",
+    "foms/areas/as_visits/service/cycle_steps.py",
+    "foms/areas/as_visits/service/cycle_view.py",
+    "foms/areas/as_visits/service/receipts.py",
+    "foms/areas/as_visits/service/save.py",
+    "foms/areas/as_visits/service/upload_anchor.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_visits 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_visits python -X utf8 tools/qa/area_tests.py as_visits 초록",
+    "register_as_cycle(88) · cancel_as_cycle(77) · promote_parked_as_attachments(54)를 나눴고 옛 함수와 같은 자료 · 같은 답",
+    "test_saved_shape.py 초록 — 옛 코드가 적은 주문을 새 코드가 읽고, 새 코드가 적은 주문을 옛 코드가 읽는다(스위치를 오가며)"
+   ],
+   "watch": [
+    "routes/answers.py · service/save.py · service/receipts.py 의 이름과 인자를 바꾸지 않는다(w1~w3 이 함께 부른다)",
+    "정책 이름 글자와 요청 지문 계산을 한 글자도 바꾸지 않는다",
+    "as_content_safety 의 기억 도구는 바탕이 생길 때까지 옛 자리에서 부른다"
+   ]
+  },
+  {
+   "id": "R16-w1",
+   "title": "접수 손보기(346줄 함수 나누기)",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 461,
+   "by_hand": 400,
+   "old_files": [
+    "foms/api/cs/as_orders.py"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/routes/register.py",
+    "foms/areas/as_visits/routes/register_run.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_visits 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_visits python -X utf8 tools/qa/area_tests.py as_visits 초록",
+    "register_as_from_payload 를 '값 읽기 · 권한 · 앞 건 닫기 · 주문 문서 적기 · 도면 차수 · 알릴 사람 · 답 만들기'로 나눴다. 갈래마다 장면이 있고 옛 답과 같다",
+    "일부러 갈래 하나를 빼면 compare_area.py 가 잡는다(틀림 시험)",
+    "접수 장면에서 바깥으로 나간 것이 egress-log 에 옛 코드와 같은 건수 · 같은 차례로 적힌다"
+   ],
+   "watch": [
+    "접수하면 시공방 알림 · 기사 배정 알림 · AS 도면 알림이 나간다 — 로컬 준비물 서버(--egress-log)에서만 돌린다",
+    "협력사 AS 접수도 이 함수를 탄다",
+    "옛 위 층 함수 넷을 빌려 부르는 길은 바탕(needs_base 2번)을 기다린다. 없으면 이 작업은 clean_area 종료 0 을 못 낸다"
+   ]
+  },
+  {
+   "id": "R16-w2",
+   "title": "방문 · 완료 · 취소 · 비용 · 기록 · 불량 · 방문 없이 종료 주소 손보기",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 835,
+   "by_hand": 360,
+   "old_files": [
+    "foms/api/cs/as_close_no_visit_route.py",
+    "foms/api/cs/as_fault_routes.py",
+    "foms/api/cs/as_orders.py"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/routes/billing.py",
+    "foms/areas/as_visits/routes/close_no_visit.py",
+    "foms/areas/as_visits/routes/fault.py",
+    "foms/areas/as_visits/routes/log.py",
+    "foms/areas/as_visits/routes/pieces.py",
+    "foms/areas/as_visits/routes/visit.py",
+    "foms/areas/as_visits/service/billing.py",
+    "foms/areas/as_visits/service/log_edit.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_visits 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_visits python -X utf8 tools/qa/area_tests.py as_visits 초록",
+    "50줄 넘는 주소 함수 여섯을 '값 읽기 · 적기 · 답'으로 나눴다",
+    "비용 표시 · 기록 한 줄 · 기록 칸 조각의 HTML 이 옛 것과 글자 그대로 같다"
+   ],
+   "watch": [
+    "조각 HTML 은 주문 · 시공 · 출고 · 협력사 · 실측 지도의 옛 화면이 받아 끼운다",
+    "기록 지우기는 사진도 함께 숨긴다(갈래를 빠뜨리지 않는다)"
+   ]
+  },
+  {
+   "id": "R16-w3",
+   "title": "일정 연결 · 영업 택배 손보기",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 648,
+   "by_hand": 190,
+   "old_files": [
+    "foms/api/cs/as_orders.py"
+   ],
+   "new_files": [
+    "foms/areas/as_visits/routes/sales_delivery.py",
+    "foms/areas/as_visits/routes/sales_delivery_plan.py",
+    "foms/areas/as_visits/routes/schedule_link.py",
+    "foms/areas/as_visits/routes/schedule_link_plan.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_visits 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_visits python -X utf8 tools/qa/area_tests.py as_visits 초록",
+    "api_as_schedule_link(59) · _apply_sales_delivery(68) · api_as_sales_delivery(64)를 나눴고 옛 답과 같다",
+    "연결 · 바꿔 연결 · 연결만 풀기 · 다 풀기 네 갈래와 영업 택배 갈래마다 장면이 있다"
+   ],
+   "watch": [
+    "일정 연결은 출고의 시공자 배정 표를 함께 고친다(출고 코드는 옛 자리에서 부른다)",
+    "이어 둔 주문을 볼 권한이 없는 사람에게 그 주문의 값이 새지 않게 한 갈래를 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R16-b1",
+   "title": "목록의 조회와 한 줄 만들기 손보기",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 1194,
+   "by_hand": 360,
+   "old_files": [
+    "foms/services/as_dashboard_display.py",
+    "foms/services/as_dashboard_filters.py",
+    "foms/services/as_dashboard_helpers.py",
+    "foms/services/as_dashboard_read_model.py"
+   ],
+   "new_files": [
+    "foms/areas/as_board/queries/expr.py",
+    "foms/areas/as_board/queries/linked_orders.py",
+    "foms/areas/as_board/queries/photos.py",
+    "foms/areas/as_board/queries/tabs.py",
+    "foms/areas/as_board/schemas/filters.py",
+    "foms/areas/as_board/service/dates.py",
+    "foms/areas/as_board/service/link_drift.py",
+    "foms/areas/as_board/service/rows.py",
+    "foms/areas/as_board/service/sales_delivery_view.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_board 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_board python -X utf8 tools/qa/area_tests.py as_board 초록",
+    "apply_as_dashboard_row_display_fields(139)를 '사진 · 일정 연결 · 영업 택배 · 날짜 · 기록 요약'으로 나눴다",
+    "FOMS_NEW_AREAS=as_board 로 /erp/as 의 HTML 이 장면마다 글자 그대로 같다",
+    "옛 · 새를 번갈아 서른 번 불러 가운데 값 10% · 느린 쪽 15% 안"
+   ],
+   "watch": [
+    "build_schedule_link_drift 는 시공 · 주문 · 현황판이 빌려 쓴다 — 서명을 바꾸지 않는다",
+    "한 줄마다 DB 를 다시 읽지 않게 한 번에 읽던 것을 그대로 둔다(줄 수만큼 조회가 늘면 안 된다)"
+   ]
+  },
+  {
+   "id": "R16-b2",
+   "title": "기록 창 셈 손보기(170줄 함수 나누기)",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 570,
+   "by_hand": 230,
+   "old_files": [
+    "foms/services/orders/as_round_chart.py"
+   ],
+   "new_files": [
+    "foms/areas/as_board/service/round_chart.py",
+    "foms/areas/as_board/service/round_parts.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_board 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_board python -X utf8 tools/qa/area_tests.py as_board 초록",
+    "build_as_round_chart_view(170) · _build_rounds(54)를 나눴고 옛 함수와 같은 자료 · 같은 답(준비물의 AS 주문 전부로)",
+    "/erp/as/timeline/<id> 의 HTML 이 글자 그대로 같다"
+   ],
+   "watch": [
+    "옛 꼴 기록(건 번호 없는 줄)을 읽어 주는 갈래를 빠뜨리지 않는다",
+    "출고의 태블릿 창도 이 조각을 받아 쓴다"
+   ]
+  },
+  {
+   "id": "R16-b3",
+   "title": "AS 화면 주소 손보기(260줄 함수 나누기)",
+   "depends": [
+    "R16-m1",
+    "R16-p1"
+   ],
+   "old_lines": 427,
+   "by_hand": 270,
+   "old_files": [
+    "foms/web/cs/as_dashboard.py"
+   ],
+   "new_files": [
+    "foms/areas/as_board/queries/attachments.py",
+    "foms/areas/as_board/routes/page.py",
+    "foms/areas/as_board/routes/panels.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py as_board 종료 0(이 작업의 파일에서 걸리는 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/as-visits/R16-all.json 에서 '다름'이 이 작업이 손본 함수뿐",
+    "FOMS_NEW_AREAS=as_board python -X utf8 tools/qa/area_tests.py as_board 초록",
+    "erp_as_dashboard 를 '주소 값 읽기 · 기사 폰 갈래 · 지도 넘김 · 바탕 조회 · 검색 갈래 셋 · 비용 거르기 · 탭 건수 · 줄 세우기 · 쪽 나누기 · 줄 만들기 · 그리기'로 나눴다",
+    "옛 템플릿을 그대로 그려 /erp/as 의 HTML 과 머리글이 장면마다 글자 그대로 같다(PC 표 · 휴대폰 카드 · 조각 · 뒤늦게 싣는 표)",
+    "일부러 갈래 하나를 빼면 잡힌다(틀림 시험)",
+    "[속도] 옛 · 새 서른 번, 가운데 값 10% · 느린 쪽 15% 안"
+   ],
+   "watch": [
+    "이 작업은 템플릿을 건드리지 않는다(옛 templates/cs/ 를 그대로 그린다)",
+    "기사 폰 갈래는 시공의 옛 함수를 부른다 — 바탕(needs_base 2번)을 기다린다"
+   ]
+  },
+  {
+   "id": "R16-f1",
+   "title": "as-dashboard.js 를 도구로 frontend/as_board/ 열네 파일에 옮긴다",
+   "depends": [
+    "R16-c0",
+    "R16-p2"
+   ],
+   "old_lines": 4052,
+   "by_hand": 350,
+   "old_files": [
+    "static/js/cs/as-dashboard.js"
+   ],
+   "new_files": [
+    "frontend/as_board/state.ts",
+    "frontend/as_board/config.ts",
+    "frontend/as_board/list-load.ts",
+    "frontend/as_board/date-fields.ts",
+    "frontend/as_board/installers.ts",
+    "frontend/as_board/timeline.ts",
+    "frontend/as_board/card-lazy.ts",
+    "frontend/as_board/attachments.ts",
+    "frontend/as_board/nearby.ts",
+    "frontend/as_board/quick-add.ts",
+    "frontend/as_board/billing.ts",
+    "frontend/as_board/schedule-link.ts",
+    "frontend/as_board/pc-table.ts",
+    "tools/qa/moves/as-visits/R16-f1.script.json"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "node tools/qa/move_script.mjs tools/qa/moves/as-visits/R16-f1.script.json --write 종료 0",
+    "node tools/qa/same_script.mjs … 에서 '다름'이 감싼 함수를 푼 자리와 닫힌 변수 16개뿐",
+    "npm run build 종료 0 · clean_area.py as_board 에서 이 파일들이 걸리는 것 0(f3 의 네 파일은 빼고)",
+    "FOMS_NEW_AREAS=as_board 로 side_by_side.py as_board 가 PC · 휴대폰 장면에서 다른 것 0"
+   ],
+   "watch": [
+    "4,037줄짜리 함수 하나가 함수 300개를 감싸고 있다 — 닫힌 변수 16개를 state.ts 로 옮기는 것이 손일의 전부여야 한다",
+    "전역으로 내놓던 이름 11개는 바탕의 길(needs_base 9 · 10번)로 바꾼다. 길이 없으면 얇은 옛 이름을 남긴다",
+    "옛 스크립트를 글로 읽는 시험 19개는 p2 의 표를 거친다"
+   ]
+  },
+  {
+   "id": "R16-f3",
+   "title": "as-dashboard 의 큰 함수 다섯을 나눈다",
+   "depends": [
+    "R16-f1"
+   ],
+   "old_lines": 0,
+   "by_hand": 600,
+   "old_files": [
+    "static/js/cs/as-dashboard.js"
+   ],
+   "new_files": [
+    "frontend/as_board/sales-delivery-assign.ts",
+    "frontend/as_board/search.ts",
+    "frontend/as_board/apply-response.ts",
+    "frontend/as_board/billing-decision.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "영업 택배 배정(345줄) · 검색(77) · 응답 반영(63) · 빠른 추가(57) · 비용 결정(51)을 50줄 아래로 나눴다",
+    "clean_area.py as_board 종료 0",
+    "눌러 보는 장면(검색 · 영업 택배 배정 · 비용 정하기 · 빠른 추가)에서 옛 · 새가 같은 주소를 같은 값으로 부른다(open_tabs.py · side_by_side.py)"
+   ],
+   "watch": [
+    "f1 이 이 네 파일을 '그대로' 만들어 두고 손대지 않는다. 손보는 것은 이 작업만 한다"
+   ]
+  },
+  {
+   "id": "R16-f2",
+   "title": "작은 스크립트 아홉을 옮긴다",
+   "depends": [
+    "R16-c0",
+    "R16-p2"
+   ],
+   "old_lines": 1589,
+   "by_hand": 330,
+   "old_files": [
+    "static/js/cs/as-attachment-order.js",
+    "static/js/cs/as-dashboard-columns.js",
+    "static/js/cs/as-finish-ask.js",
+    "static/js/cs/as-push-confirm.js",
+    "static/js/cs/as-reintake-sheet.js",
+    "static/js/foms/as-camera-bar.js",
+    "static/js/foms/tablet-as-compare.js",
+    "static/js/orders/erp-as-cancel.js",
+    "static/js/orders/erp-as-close-no-visit.js"
+   ],
+   "new_files": [
+    "frontend/as_board/attachment-order.ts",
+    "frontend/as_board/columns.ts",
+    "frontend/as_board/finish-ask.ts",
+    "frontend/as_board/push-confirm.ts",
+    "frontend/as_board/reintake-sheet.ts",
+    "frontend/as_board/camera-bar.ts",
+    "frontend/as_board/tablet-compare.ts",
+    "frontend/as_board/cancel.ts",
+    "frontend/as_board/close-no-visit.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs 에서 '다름'이 손볼 함수 열둘뿐",
+    "npm run build 종료 0 · clean_area.py as_board 에서 이 파일들이 걸리는 것 0",
+    "AS방 보내기 확인 창은 눌러 보되 [보내기]는 egress-log 로만 확인한다"
+   ],
+   "watch": [
+    "접수 전 확인 창 · AS방 보내기 확인 창 · 취소 · 방문 없이 종료 창은 주문 · 시공의 옛 화면도 띄운다 — 옛 파일은 지우지 않는다",
+    "KO: 한글 글은 전부 한국 사람이 평소에 하는 말로 쓴다(화면 글은 옛 글자 그대로 옮긴다)"
+   ]
+  },
+  {
+   "id": "R16-s1",
+   "title": "PC 표와 공통 틀 화면(탭 · 거르는 칸 · 표 · 창)",
+   "depends": [
+    "R16-b3",
+    "R16-f1",
+    "R16-f2",
+    "R16-f3"
+   ],
+   "old_lines": 3172,
+   "by_hand": 500,
+   "old_files": [
+    "templates/cs/as_dashboard.html",
+    "templates/cs/partials/as_dashboard_body.html",
+    "templates/cs/partials/as_dashboard_fragment.html",
+    "static/css/contexts/cs/as-dashboard-body.css"
+   ],
+   "new_files": [
+    "templates/as_board/page.html",
+    "templates/as_board/body.html",
+    "templates/as_board/tabs.html",
+    "templates/as_board/pc_table.html",
+    "templates/as_board/modals.html",
+    "frontend/as_board/css/page.css",
+    "frontend/as_board/css/filters.css",
+    "frontend/as_board/css/pc-table.css",
+    "frontend/as_board/css/pc-cells.css",
+    "frontend/as_board/css/modals.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "802줄 템플릿을 300줄 아래 다섯으로 나눴고 그린 HTML 이 옛 것과 같다(style= 아홉 군데 · 스크립트 싣는 줄은 CSS 이름과 엔트리로 바뀐 것만 다르다)",
+    "!important 22개를 없앴다",
+    "clean_area.py as_board 에서 이 파일들이 걸리는 것 0",
+    "side_by_side.py as_board 로 옛 · 새 화면을 나란히 찍어 다른 점 0(화면 크기 셋)"
+   ],
+   "watch": [
+    "routes/page.py 가 그릴 템플릿 이름을 바꾸는 한 줄은 이 작업이 맡는다(b3 이 끝난 뒤)",
+    "미리 데우는 목록(template_warm.py)에 새 이름을 더한다",
+    "PC 는 80% 배율로 쓴다 — 글자 · 단추를 줄이지 않는다",
+    "한글 글은 전부 한국 사람이 평소에 하는 말로 쓴다(화면 글은 옛 글자 그대로 옮긴다)"
+   ]
+  },
+  {
+   "id": "R16-s2",
+   "title": "휴대폰 카드 화면",
+   "depends": [
+    "R16-b3",
+    "R16-f1",
+    "R16-f2"
+   ],
+   "old_lines": 2272,
+   "by_hand": 420,
+   "old_files": [
+    "templates/cs/partials/as_mobile_controls.html",
+    "templates/cs/partials/as_mobile_order_card.html",
+    "templates/cs/partials/as_mobile_summary.html",
+    "templates/cs/partials/as_mobile_v2_camera_bar.html",
+    "templates/cs/partials/as_reintake_sheet.html",
+    "static/css/foms-as-mobile-card.css",
+    "static/css/foms-as-finish-ask.css"
+   ],
+   "new_files": [
+    "templates/as_board/phone_controls.html",
+    "templates/as_board/phone_card.html",
+    "templates/as_board/phone_card_body.html",
+    "templates/as_board/phone_summary.html",
+    "templates/as_board/phone_camera_bar.html",
+    "templates/as_board/reintake_sheet.html",
+    "frontend/as_board/css/phone-card.css",
+    "frontend/as_board/css/phone-card-parts.css",
+    "frontend/as_board/css/phone-controls.css",
+    "frontend/as_board/css/phone-sheet.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "370줄 카드 템플릿을 둘로 나눴고 HTML 이 같다",
+    "!important 12개를 없앴다",
+    "휴대폰 셸에서 카드 CSS 가 실린다(셸 문 둘: layout.html 몸 class 와 layout_head.html)",
+    "clean_area.py as_board 에서 이 파일들이 걸리는 것 0",
+    "side_by_side.py as_board 로 옛 · 새 화면을 나란히 찍어 다른 점 0(화면 크기 셋)"
+   ],
+   "watch": [
+    "휴대폰 UA 면 새 셸이라 카드 CSS 가 빠지기 쉽다 — 진짜 휴대폰 크기와 UA 로 찍어 본다",
+    "foms-as-camera.css 는 전역 묶음이라 옛 자리에 둔다",
+    "한글 글은 전부 한국 사람이 평소에 하는 말로 쓴다(화면 글은 옛 글자 그대로 옮긴다)"
+   ]
+  },
+  {
+   "id": "R16-s3",
+   "title": "기록 창 · 저장 뒤 끼우는 조각 · 태블릿 견주기 화면",
+   "depends": [
+    "R16-b3",
+    "R16-f1",
+    "R16-f2",
+    "R16-w2",
+    "R16-b2"
+   ],
+   "old_lines": 2529,
+   "by_hand": 380,
+   "old_files": [
+    "templates/cs/partials/as_round_chart.html",
+    "templates/cs/partials/as_card_macros.html",
+    "templates/cs/partials/as_card_detail_partial.html",
+    "templates/cs/partials/as_timeline_partial.html",
+    "templates/cs/partials/as_timeline_cell_partial.html",
+    "templates/cs/partials/as_timeline_entry_partial.html",
+    "templates/cs/partials/as_billing_badge_partial.html",
+    "templates/cs/partials/as_push_confirm_modal.html",
+    "templates/cs/partials/tablet_as_compare_body.html",
+    "static/css/foms-as-round-chart.css",
+    "static/css/foms-as-timeline.css",
+    "static/css/foms-as-attachment-order.css",
+    "static/css/foms-as-close-no-visit.css"
+   ],
+   "new_files": [
+    "templates/as_visits/billing_badge.html",
+    "templates/as_visits/timeline_entry.html",
+    "templates/as_visits/timeline_cell.html",
+    "templates/as_visits/macros_people.html",
+    "templates/as_visits/macros_history.html",
+    "templates/as_board/round_chart.html",
+    "templates/as_board/round_chart_round.html",
+    "templates/as_board/card_detail.html",
+    "templates/as_board/timeline.html",
+    "templates/as_board/push_confirm.html",
+    "templates/as_board/tablet_compare.html",
+    "frontend/as_board/css/round-chart.css",
+    "frontend/as_board/css/round-chart-parts.css",
+    "frontend/as_board/css/timeline.css",
+    "frontend/as_board/css/attachment-order.css",
+    "frontend/as_board/css/close-no-visit.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "조각 셋(비용 표시 · 기록 한 줄 · 기록 칸)의 HTML 이 옛 것과 글자 그대로 같다 — CSS 이름도 바꾸지 않는다",
+    "458줄 매크로 파일을 둘로, 370줄 기록 창 템플릿을 둘로 나눴다",
+    "출고의 옛 화면(asrec_timeline_partial.html)이 옛 매크로 파일을 그대로 쓴다 — 옛 파일은 지우지 않는다",
+    "clean_area.py as_board 에서 이 파일들이 걸리는 것 0",
+    "side_by_side.py as_board 로 옛 · 새 화면을 나란히 찍어 다른 점 0(화면 크기 셋)"
+   ],
+   "watch": [
+    "조각의 CSS 이름을 바꾸면 주문 · 시공 · 출고 · 협력사의 옛 화면에서 모양이 깨진다. 이름은 그대로, CSS 파일만 새 자리로",
+    "routes/pieces.py · routes/panels.py 가 그릴 템플릿 이름을 바꾸는 줄은 이 작업이 맡는다(w2 · b2 가 끝난 뒤)",
+    "foms-tablet-as-compare.css 는 전역 묶음이라 옛 자리에 둔다",
+    "한글 글은 전부 한국 사람이 평소에 하는 말로 쓴다(화면 글은 옛 글자 그대로 옮긴다)"
+   ]
+  },
+  {
+   "id": "R16-z1",
+   "title": "as_board 전체 견주기",
+   "depends": [
+    "R16-b1",
+    "R16-b2",
+    "R16-b3",
+    "R16-f3",
+    "R16-s1",
+    "R16-s2",
+    "R16-s3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "지침서 3절 6번의 여섯 가지(compare_area · before_after · side_by_side · area_tests · switch_moment · open_tabs)에서 다른 것 0",
+    "python -X utf8 tools/qa/feature_match.py as_board 종료 0",
+    "[속도] 표: /erp/as(PC · 휴대폰 · 조각) · /erp/as/timeline 옛 · 새 서른 번",
+    "보고에 본 장면 수 · 속도 표 · 남은 것"
+   ],
+   "watch": [
+    "고치지 않는다(보고만)",
+    "perf_budgets.json 의 /erp/as?view=fragment 두 줄이 그대로 지켜지는지 본다"
+   ]
+  },
+  {
+   "id": "R16-z2",
+   "title": "as_visits 전체 견주기",
+   "depends": [
+    "R16-v1",
+    "R16-v2",
+    "R16-w1",
+    "R16-w2",
+    "R16-w3",
+    "R16-s3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "저장 주소 17개를 장면마다 옛 · 새로 불러 답 · 주문 문서 · 기록 표 · 대기열에 들어간 것 · egress-log 가 같다",
+    "스위치를 오가며: 옛 코드로 접수한 주문을 새 코드로 방문 · 완료 · 취소하고, 거꾸로도 한다",
+    "같은 요청 열쇠로 옛 · 새에 한 번씩 보내면 두 번째가 '이미 처리됨'으로 답한다",
+    "python -X utf8 tools/qa/feature_match.py as_visits 종료 0",
+    "AS 를 나간 사람이 수당 화면에서 옛 코드 때와 같은 사람 · 같은 건수로 보인다(본 시공자는 그대로)"
+   ],
+   "watch": [
+    "고치지 않는다(보고만)",
+    "스테이징에서 [AS방 보내기] 단추를 누르지 않는다(진짜 방이다)"
+   ]
+  }
+ ]
+}

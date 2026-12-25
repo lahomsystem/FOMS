@@ -1,0 +1,911 @@
+{
+ "area": "partner_admin · partner_bills · partner_portal",
+ "switches": [
+  "partner_admin",
+  "partner_bills",
+  "partner_portal"
+ ],
+ "tasks": [
+  {
+   "id": "R5-a0",
+   "title": "경계를 도구에 옮기고 옮길 표를 저장소에 둔다. 스크립트 표 셋을 만든다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/areas.py"
+   ],
+   "new_files": [
+    "tools/qa/areas.py(자기 줄 셋, 맨 앞)",
+    "docs/plans/areas/partner.md",
+    "tools/qa/moves/partner/R5-*.json",
+    "tools/qa/moves/partner/R5-*.script.json"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/areas.py --list 가 계획서 1절과 같다(빼는 것 14개가 협력사에 안 잡힌다)",
+    "표 여섯의 미리 보기가 종료 0",
+    "스크립트 표 셋이 move_script.mjs 미리 보기에서 종료 0"
+   ],
+   "watch": [
+    "AREAS 의 새 폴더 줄은 맨 앞에 더한다(옛 줄이 partner 낱말을 먼저 잡는다)",
+    "스크립트 표에는 파일 통째(*)가 없다. 함수와 함수 밖 변수를 하나하나 적는다",
+    "areas.py 는 여러 창이 고친다. 자기 줄만"
+   ]
+  },
+  {
+   "id": "R5-q1",
+   "title": "준비물 · 주소 목록 · 견주기 표 셋 · 눌러 보는 묶음 · 바깥으로 나가는 것 막기(계획서 5절)",
+   "depends": [
+    "R5-a0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/fixtures/",
+    "tools/qa/area_profiles.py"
+   ],
+   "new_files": [
+    "tools/qa/fixtures/partner.py",
+    "tools/qa/urls/partner_admin.txt · partner_bills.txt · partner_portal.txt",
+    "tools/qa/profiles/partner_admin.py",
+    "tools/qa/profiles/partner_bills.py",
+    "tools/qa/profiles/partner_portal.py",
+    "tools/qa/behave/partner_*.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛 견주기와 화면 견주기가 다름 0",
+    "계획서 5절의 갈래마다 장면이 있다(협력사 둘 · 단가표 있는 곳과 없는 곳 · 명세서 네 상태 · 입금 나눠 붙이기 · 대신 들어간 세션)",
+    "견주기를 돌리는 동안 바깥으로 나간 것 0(막은 자리가 적어 준 목록으로 확인)"
+   ],
+   "watch": [
+    "실제 고객 · 직원 · 협력사 이름을 쓰지 않는다",
+    "스테이징 발주방은 진짜 방이다. 스테이징에서 발주방 · AS방 단추를 누르지 않는다",
+    "협력사 A 로 B 의 주문 · 명세서 · 파일 주소를 부르는 장면을 꼭 넣는다"
+   ]
+  },
+  {
+   "id": "R5-q2",
+   "title": "시험 표 셋과 시험 목록 셋. 남의 주문 · 남의 금액이 안 보이는 것을 옛 코드에 대고 시험으로 고정한다",
+   "depends": [
+    "R5-a0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/(협력사 주소를 부르는 시험 74개 · 옛 모듈 길을 아는 것 50개 · 템플릿과 스크립트 이름을 아는 것 29개)"
+   ],
+   "new_files": [
+    "tests/support/partner_admin_paths.py",
+    "tests/support/partner_bills_paths.py",
+    "tests/support/partner_portal_paths.py",
+    "tools/qa/test_lists/partner_admin.txt · partner_bills.txt · partner_portal.txt",
+    "tests/domains/test_partner_wall.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드로 모두 초록. 목록에서 빠진 시험 0",
+    "test_partner_wall.py 가 주소 79개를 주소 목록에서 저절로 읽어, 협력사 A 가 B 의 것을 부르면 모두 막히고 직원 주소는 협력사 계정에 모두 막히는 것을 본다",
+    "설정 세 줄 · 명세서 · 입금의 값 모양을 옛 코드에 대고 고정한 시험이 초록"
+   ],
+   "watch": [
+    "글자 읽는 시험은 고치지 말고 동작 시험으로 바꿀 것만 목록에 적는다",
+    "무거운 전체 시험은 돌리지 않는다. 목록의 파일만"
+   ]
+  },
+  {
+   "id": "R5-c0",
+   "title": "바탕에 더할 것(docs/plans/areas/partner-needs.tsv)과 빈 틀 셋",
+   "depends": [
+    "R5-a0",
+    "R3-c0",
+    "R4-c0"
+   ],
+   "old_lines": 0,
+   "by_hand": 250,
+   "old_files": [
+    "foms/platform/area_switch.py",
+    "foms/platform/new_areas.py",
+    "foms/core/files.py",
+    "foms/core/jobs.py",
+    "foms/core/settings.py",
+    "vite.config.mjs"
+   ],
+   "new_files": [
+    "foms/areas/partner_admin/__init__.py",
+    "foms/areas/partner_bills/__init__.py",
+    "foms/areas/partner_portal/__init__.py",
+    "foms/platform/new_areas.py(자기 줄 셋)",
+    "foms/platform/area_switch.py(대신 들어간 세션 · 요청 밖 묻기)",
+    "foms/core/files.py · jobs.py · settings.py(더하기만)",
+    "vite.config.mjs(자기 줄 셋)",
+    "tests/domains/test_new_areas.py(자기 줄)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "빈 엔트리로 npm run build 가 된다",
+    "스위치 시험 초록: 대신 들어간 세션이 관리자만 단계에서 새 코드로 간다 · 요청 밖 묻기는 all 일 때만 참",
+    "바탕에 더한 함수마다 옛 함수와 같은 답을 내는 시험이 초록"
+   ],
+   "watch": [
+    "area_switch.py · new_areas.py · vite.config.mjs · foms/core 는 여러 창이 고친다. 셋째 · 넷째 구역의 바탕이 deploy 에 오른 뒤 자기 줄만 더한다",
+    "대신 들어간 세션을 관리자로 보는 것은 관리자만 단계에서만 쓴다. 문지기(partner_gate)의 판단은 건드리지 않는다"
+   ]
+  },
+  {
+   "id": "R5-m0",
+   "title": "도구로 서버 코드를 통째 옮긴다(표 여섯을 한 커밋으로). 구역마다 routes/__init__.py 에 주소 이름과 새 함수를 잇는 표를 쓴다",
+   "depends": [
+    "R5-a0",
+    "R5-c0"
+   ],
+   "old_lines": 9949,
+   "by_hand": 120,
+   "old_files": [
+    "foms/api/partner/__init__.py",
+    "foms/api/partner/as_intake.py",
+    "foms/api/partner/channel_push.py",
+    "foms/api/partner/notices.py",
+    "foms/api/partner/order_delete.py",
+    "foms/api/partner/statements.py",
+    "foms/api/partner/uploads.py",
+    "foms/api/partner_option_fill_staff.py",
+    "foms/api/partner_options_staff.py",
+    "foms/api/partner_payments_staff.py",
+    "foms/api/partner_price_list.py",
+    "foms/api/partner_staff_gate.py",
+    "foms/api/partner_statements_staff.py",
+    "foms/services/partners/as_history.py",
+    "foms/services/partners/as_intake.py",
+    "foms/services/partners/calendar_day_orders.py",
+    "foms/services/partners/channel_push.py",
+    "foms/services/partners/completion.py",
+    "foms/services/partners/construction_calendar.py",
+    "foms/services/partners/drawing_confirm.py",
+    "foms/services/partners/drawing_list_thumbs.py",
+    "foms/services/partners/drawing_request.py",
+    "foms/services/partners/drawing_tab.py",
+    "foms/services/partners/history.py",
+    "foms/services/partners/info_edit.py",
+    "foms/services/partners/item_options.py",
+    "foms/services/partners/items_edit.py",
+    "foms/services/partners/list_view.py",
+    "foms/services/partners/logo.py",
+    "foms/services/partners/manager.py",
+    "foms/services/partners/measure_ready.py",
+    "foms/services/partners/notices.py",
+    "foms/services/partners/notify.py",
+    "foms/services/partners/notify_listeners.py",
+    "foms/services/partners/option_correct.py",
+    "foms/services/partners/option_fill.py",
+    "foms/services/partners/order_delete.py",
+    "foms/services/partners/order_list.py",
+    "foms/services/partners/orders.py",
+    "foms/services/partners/orgs.py",
+    "foms/services/partners/payments.py",
+    "foms/services/partners/price_list.py",
+    "foms/services/partners/revision.py",
+    "foms/services/partners/schedule_request.py",
+    "foms/services/partners/shipment_board.py",
+    "foms/services/partners/statement_calc.py",
+    "foms/services/partners/statement_edits.py",
+    "foms/services/partners/statement_partner.py",
+    "foms/services/partners/statement_profile.py",
+    "foms/services/partners/statement_reminder.py",
+    "foms/services/partners/statement_view.py",
+    "foms/services/partners/statements.py",
+    "foms/services/partners/turn_board.py",
+    "foms/services/partners/view.py",
+    "foms/services/partners/width_presets.py",
+    "foms/web/admin/partners.py",
+    "foms/web/cs/partner_statements.py",
+    "foms/web/partner/__init__.py",
+    "foms/web/partner/statements.py"
+   ],
+   "new_files": [
+    "tools/qa/moves/partner/R5-*.json 이 만드는 새 파일 86개(routes 18 · service 43 · queries 20 · schemas 5)",
+    "foms/areas/partner_admin/routes/__init__.py",
+    "foms/areas/partner_bills/routes/__init__.py",
+    "foms/areas/partner_portal/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "표 여섯을 python -X utf8 tools/qa/move_code.py <표> --write 로 옮기고 same_code.py 가 여섯 다 같음",
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "주소 이름 79개가 NEW_VIEWS 셋에 빠짐없이 한 번씩 있다(17 · 29 · 33)는 시험이 초록",
+    "스위치가 old 인 채로 R5-q2 의 시험 목록이 초록"
+   ],
+   "watch": [
+    "표 하나만 따로 옮기면 다른 표의 새 파일을 부르는 import 가 깨진다. 여섯을 한꺼번에 옮긴다",
+    "옛 파일은 한 줄도 고치지 않는다",
+    "routes/__init__.py 셋은 이 작업만 쓴다. 뒤 작업은 고치지 않는다",
+    "이 작업 뒤 clean_area 가 내는 목록이 R5-a1 ~ R5-p3 의 할 일이다"
+   ]
+  },
+  {
+   "id": "R5-a1",
+   "title": "협력사 관리 서버(협력사 · 계정 · 로고 · 단가표 · 양식 정보) — 규칙에 걸리는 것만 손본다",
+   "depends": [
+    "R5-m0",
+    "R5-q1",
+    "R5-q2"
+   ],
+   "old_lines": 0,
+   "by_hand": 84,
+   "old_files": [
+    "foms/api/partner_price_list.py",
+    "foms/services/partners/logo.py",
+    "foms/services/partners/orgs.py",
+    "foms/services/partners/price_list.py",
+    "foms/services/partners/statement_profile.py",
+    "foms/web/admin/partners.py"
+   ],
+   "new_files": [
+    "foms/areas/partner_admin/queries/logo.py",
+    "foms/areas/partner_admin/queries/orgs.py",
+    "foms/areas/partner_admin/queries/price_list.py",
+    "foms/areas/partner_admin/routes/pages.py",
+    "foms/areas/partner_admin/routes/price_list.py",
+    "foms/areas/partner_admin/service/logo.py",
+    "foms/areas/partner_admin/service/orgs.py",
+    "foms/areas/partner_admin/service/price_list.py",
+    "foms/areas/partner_admin/service/statement_profile.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py partner_admin 종료 0(이 작업의 파일에 걸린 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/partner/R5-a1.json 의 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=partner_admin python -m pytest $(cat tools/qa/test_lists/partner_admin.txt) -q 초록",
+    "코드를 일부러 틀리게 고쳐(남의 주문이 보이게 · 금액 한 줄 빼기 · 권한 확인 빼기) 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "옛 대 새 견주기(tools/qa/profiles/partner_admin.py)에서 이 작업의 주소가 다름 0"
+   ],
+   "watch": [
+    "단가표 저장은 돈이다. 같은 엑셀을 넣어 옛 함수와 새 함수의 결과가 글자 그대로 같은지 본다",
+    "role_required 를 foms.core.auth.roles_required 로 바꿀 때 막히는 답(상태 값 · 넘기는 곳)이 같은지 본다",
+    "로고 올리기는 바탕의 파일 올리기로",
+    "logo.py 의 회사 이름이 든 주석은 고쳐 쓴다",
+    "R5-m0 이 옮긴 줄 수를 old_lines 로 다시 세지 않았다(0 은 그 뜻이다)",
+    "남의 작업의 새 파일은 고치지 않는다. 고칠 것이 보이면 보고에 적는다"
+   ]
+  },
+  {
+   "id": "R5-b1",
+   "title": "거래명세서 · 입금 서버(초안 · 셈 · 발행 · 정정 · 취소 · 입금 나눠 붙이기 · 재촉) — 규칙에 걸리는 것만 손본다",
+   "depends": [
+    "R5-m0",
+    "R5-q1",
+    "R5-q2"
+   ],
+   "old_lines": 0,
+   "by_hand": 45,
+   "old_files": [
+    "foms/api/partner_payments_staff.py",
+    "foms/api/partner_staff_gate.py",
+    "foms/api/partner_statements_staff.py",
+    "foms/services/partners/payments.py",
+    "foms/services/partners/statement_calc.py",
+    "foms/services/partners/statement_edits.py",
+    "foms/services/partners/statement_partner.py",
+    "foms/services/partners/statement_reminder.py",
+    "foms/services/partners/statement_view.py",
+    "foms/services/partners/statements.py",
+    "foms/web/cs/partner_statements.py"
+   ],
+   "new_files": [
+    "foms/areas/partner_bills/queries/payments.py",
+    "foms/areas/partner_bills/queries/statements.py",
+    "foms/areas/partner_bills/routes/gate.py",
+    "foms/areas/partner_bills/routes/pages.py",
+    "foms/areas/partner_bills/routes/payments.py",
+    "foms/areas/partner_bills/routes/statements.py",
+    "foms/areas/partner_bills/schemas/statements.py",
+    "foms/areas/partner_bills/service/drawing_card.py",
+    "foms/areas/partner_bills/service/payments.py",
+    "foms/areas/partner_bills/service/statement_calc.py",
+    "foms/areas/partner_bills/service/statement_edits.py",
+    "foms/areas/partner_bills/service/statement_partner.py",
+    "foms/areas/partner_bills/service/statement_reminder.py",
+    "foms/areas/partner_bills/service/statement_view.py",
+    "foms/areas/partner_bills/service/statements.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py partner_bills 종료 0(이 작업의 파일에 걸린 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/partner/R5-b1.json 의 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=partner_bills python -m pytest $(cat tools/qa/test_lists/partner_bills.txt) -q 초록",
+    "코드를 일부러 틀리게 고쳐(남의 주문이 보이게 · 금액 한 줄 빼기 · 권한 확인 빼기) 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "옛 대 새 견주기(tools/qa/profiles/partner_bills.py)에서 이 작업의 주소가 다름 0"
+   ],
+   "watch": [
+    "돈이다. 명세서 셈 · 발행 · 정정 · 취소 · 입금 나눠 붙이기는 같은 준비물로 옛 함수와 새 함수의 결과를 글자 그대로 견준다",
+    "statement_reminder 는 사본만 옮긴다. 밤 작업은 옛 함수를 그대로 부른다(둘 다 돌면 재촉이 두 번 나간다)",
+    "can_manage_statements 는 주문 쪽 정책 파일이 글자로 옛 길을 적어 두었다. 옛 파일을 지우지 않는다",
+    "발행과 옵션 고치기의 잦은 실패는 고치지 않고 8절에 적힌 대로 둔다",
+    "R5-m0 이 옮긴 줄 수를 old_lines 로 다시 세지 않았다(0 은 그 뜻이다)",
+    "남의 작업의 새 파일은 고치지 않는다. 고칠 것이 보이면 보고에 적는다"
+   ]
+  },
+  {
+   "id": "R5-b2",
+   "title": "옵션 채우기 · 고치기 · 빼는 폭 서버 — 규칙에 걸리는 것만 손본다",
+   "depends": [
+    "R5-m0",
+    "R5-q1",
+    "R5-q2"
+   ],
+   "old_lines": 0,
+   "by_hand": 109,
+   "old_files": [
+    "foms/api/partner_option_fill_staff.py",
+    "foms/api/partner_options_staff.py",
+    "foms/services/partners/option_correct.py",
+    "foms/services/partners/option_fill.py",
+    "foms/services/partners/width_presets.py"
+   ],
+   "new_files": [
+    "foms/areas/partner_bills/queries/option_correct.py",
+    "foms/areas/partner_bills/queries/option_fill.py",
+    "foms/areas/partner_bills/routes/option_fill.py",
+    "foms/areas/partner_bills/routes/options.py",
+    "foms/areas/partner_bills/service/option_correct.py",
+    "foms/areas/partner_bills/service/option_fill.py",
+    "foms/areas/partner_bills/service/width_presets.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py partner_bills 종료 0(이 작업의 파일에 걸린 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/partner/R5-b2.json 의 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=partner_bills python -m pytest $(cat tools/qa/test_lists/partner_bills.txt) -q 초록",
+    "코드를 일부러 틀리게 고쳐(남의 주문이 보이게 · 금액 한 줄 빼기 · 권한 확인 빼기) 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "옛 대 새 견주기(tools/qa/profiles/partner_bills.py)에서 이 작업의 주소가 다름 0"
+   ],
+   "watch": [
+    "옵션 값이 명세서 금액을 바꾼다. 견주기에 금액 칸을 넣는다",
+    "width_presets 의 설정 한 줄은 바탕의 잠그고 쓰기로. 값 모양은 그대로",
+    "R5-m0 이 옮긴 줄 수를 old_lines 로 다시 세지 않았다(0 은 그 뜻이다)",
+    "남의 작업의 새 파일은 고치지 않는다. 고칠 것이 보이면 보고에 적는다"
+   ]
+  },
+  {
+   "id": "R5-p1",
+   "title": "협력사 주문 넣기 · 고치기 · 지우기 · 파일 올리기 · 담당 · 희망일 서버 — 규칙에 걸리는 것만 손본다",
+   "depends": [
+    "R5-m0",
+    "R5-q1",
+    "R5-q2"
+   ],
+   "old_lines": 0,
+   "by_hand": 354,
+   "old_files": [
+    "foms/api/partner/__init__.py",
+    "foms/api/partner/order_delete.py",
+    "foms/api/partner/uploads.py",
+    "foms/services/partners/info_edit.py",
+    "foms/services/partners/item_options.py",
+    "foms/services/partners/items_edit.py",
+    "foms/services/partners/manager.py",
+    "foms/services/partners/measure_ready.py",
+    "foms/services/partners/order_delete.py",
+    "foms/services/partners/orders.py",
+    "foms/services/partners/schedule_request.py"
+   ],
+   "new_files": [
+    "foms/areas/partner_portal/queries/info_edit.py",
+    "foms/areas/partner_portal/queries/item_options.py",
+    "foms/areas/partner_portal/queries/items_edit.py",
+    "foms/areas/partner_portal/queries/manager.py",
+    "foms/areas/partner_portal/queries/orders.py",
+    "foms/areas/partner_portal/routes/order_delete.py",
+    "foms/areas/partner_portal/routes/orders.py",
+    "foms/areas/partner_portal/schemas/item_options.py",
+    "foms/areas/partner_portal/schemas/orders.py",
+    "foms/areas/partner_portal/service/info_edit.py",
+    "foms/areas/partner_portal/service/item_options.py",
+    "foms/areas/partner_portal/service/items_edit.py",
+    "foms/areas/partner_portal/service/manager.py",
+    "foms/areas/partner_portal/service/measure_ready.py",
+    "foms/areas/partner_portal/service/order_delete.py",
+    "foms/areas/partner_portal/service/orders.py",
+    "foms/areas/partner_portal/service/schedule_request.py",
+    "foms/areas/partner_portal/service/uploads.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/partner/R5-p1.json 의 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=partner_portal python -m pytest $(cat tools/qa/test_lists/partner_portal.txt) -q 초록",
+    "코드를 일부러 틀리게 고쳐(남의 주문이 보이게 · 금액 한 줄 빼기 · 권한 확인 빼기) 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "옛 대 새 견주기(tools/qa/profiles/partner_portal.py)에서 이 작업의 주소가 다름 0"
+   ],
+   "watch": [
+    "주문 문서를 쓰는 자리다. docs/harness/foms_order_mutation_writer_allowlist.json 과 tests/domains/test_rev_99.py 에 새 자리를 적는다(다른 창도 고치는 파일이니 자기 줄만)",
+    "structured_data 는 deepcopy → 고침 → 다시 넣기 → flag_modified 차례 그대로",
+    "schedule_request 는 남이 열세 곳에서 부른다. 옛 파일은 그대로 둔다",
+    "manager.py 의 전화번호 꼴 오류 글은 글자 그대로 두고 줄 끝에 noqa: FOMS1 과 까닭을 적는다",
+    "파일 올리기 · 좌표 일감은 바탕으로",
+    "R5-m0 이 옮긴 줄 수를 old_lines 로 다시 세지 않았다(0 은 그 뜻이다)",
+    "남의 작업의 새 파일은 고치지 않는다. 고칠 것이 보이면 보고에 적는다"
+   ]
+  },
+  {
+   "id": "R5-p2",
+   "title": "협력사 홈 · 목록 · 주문 상세 · 달력 · 출고 · 공지 · 협력사 쪽 명세서 서버 — 규칙에 걸리는 것만 손본다",
+   "depends": [
+    "R5-m0",
+    "R5-q1",
+    "R5-q2"
+   ],
+   "old_lines": 0,
+   "by_hand": 118,
+   "old_files": [
+    "foms/api/partner/__init__.py",
+    "foms/api/partner/notices.py",
+    "foms/api/partner/statements.py",
+    "foms/services/partners/as_history.py",
+    "foms/services/partners/calendar_day_orders.py",
+    "foms/services/partners/completion.py",
+    "foms/services/partners/construction_calendar.py",
+    "foms/services/partners/drawing_list_thumbs.py",
+    "foms/services/partners/drawing_tab.py",
+    "foms/services/partners/history.py",
+    "foms/services/partners/list_view.py",
+    "foms/services/partners/notices.py",
+    "foms/services/partners/order_list.py",
+    "foms/services/partners/shipment_board.py",
+    "foms/services/partners/turn_board.py",
+    "foms/services/partners/view.py",
+    "foms/web/partner/__init__.py",
+    "foms/web/partner/statements.py"
+   ],
+   "new_files": [
+    "foms/areas/partner_portal/queries/completion.py",
+    "foms/areas/partner_portal/queries/construction_calendar.py",
+    "foms/areas/partner_portal/queries/history.py",
+    "foms/areas/partner_portal/queries/list_view.py",
+    "foms/areas/partner_portal/queries/notices.py",
+    "foms/areas/partner_portal/queries/order_list.py",
+    "foms/areas/partner_portal/queries/shipment_board.py",
+    "foms/areas/partner_portal/routes/calendar.py",
+    "foms/areas/partner_portal/routes/notices.py",
+    "foms/areas/partner_portal/routes/pages.py",
+    "foms/areas/partner_portal/routes/statement_api.py",
+    "foms/areas/partner_portal/routes/statement_pages.py",
+    "foms/areas/partner_portal/schemas/completion.py",
+    "foms/areas/partner_portal/schemas/notices.py",
+    "foms/areas/partner_portal/service/as_history.py",
+    "foms/areas/partner_portal/service/calendar_day_orders.py",
+    "foms/areas/partner_portal/service/completion.py",
+    "foms/areas/partner_portal/service/construction_calendar.py",
+    "foms/areas/partner_portal/service/drawing_list_thumbs.py",
+    "foms/areas/partner_portal/service/drawing_tab.py",
+    "foms/areas/partner_portal/service/history.py",
+    "foms/areas/partner_portal/service/list_view.py",
+    "foms/areas/partner_portal/service/order_list.py",
+    "foms/areas/partner_portal/service/shipment_board.py",
+    "foms/areas/partner_portal/service/turn_board.py",
+    "foms/areas/partner_portal/service/view.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/partner/R5-p2.json 의 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=partner_portal python -m pytest $(cat tools/qa/test_lists/partner_portal.txt) -q 초록",
+    "코드를 일부러 틀리게 고쳐(남의 주문이 보이게 · 금액 한 줄 빼기 · 권한 확인 빼기) 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "옛 대 새 견주기(tools/qa/profiles/partner_portal.py)에서 이 작업의 주소가 다름 0"
+   ],
+   "watch": [
+    "남의 주문 · 남의 금액이 안 보이는 것이 이 작업의 전부다. partner_required · partner_can_read_order · visible_statement 를 부르는 차례를 바꾸지 않는다",
+    "_partner_nav 가 넣어 주는 값을 새 주소가 또 셈하지 않는다(SQL 이 두 번 돈다)",
+    "홈은 자주 열린다. 옛것과 번갈아 서른 번씩 재서 가운데 값 10% · 느린 값 15% 안",
+    "달력은 dashboard_control_tower 의 밑줄 이름 일곱을 옛 자리에서 그대로 부른다",
+    "R5-m0 이 옮긴 줄 수를 old_lines 로 다시 세지 않았다(0 은 그 뜻이다)",
+    "남의 작업의 새 파일은 고치지 않는다. 고칠 것이 보이면 보고에 적는다"
+   ]
+  },
+  {
+   "id": "R5-p3",
+   "title": "도면 확인 · 수정 요청 · 발주방 글 · AS · 알림 서버 — 규칙에 걸리는 것만 손본다",
+   "depends": [
+    "R5-m0",
+    "R5-q1",
+    "R5-q2"
+   ],
+   "old_lines": 0,
+   "by_hand": 265,
+   "old_files": [
+    "foms/api/partner/__init__.py",
+    "foms/api/partner/as_intake.py",
+    "foms/api/partner/channel_push.py",
+    "foms/services/partners/as_intake.py",
+    "foms/services/partners/channel_push.py",
+    "foms/services/partners/drawing_confirm.py",
+    "foms/services/partners/drawing_request.py",
+    "foms/services/partners/notify.py",
+    "foms/services/partners/notify_listeners.py",
+    "foms/services/partners/revision.py"
+   ],
+   "new_files": [
+    "foms/areas/partner_portal/queries/notify.py",
+    "foms/areas/partner_portal/routes/as_intake.py",
+    "foms/areas/partner_portal/routes/channel_push.py",
+    "foms/areas/partner_portal/routes/drawing.py",
+    "foms/areas/partner_portal/service/as_intake.py",
+    "foms/areas/partner_portal/service/channel_push.py",
+    "foms/areas/partner_portal/service/drawing_confirm.py",
+    "foms/areas/partner_portal/service/drawing_request.py",
+    "foms/areas/partner_portal/service/notify.py",
+    "foms/areas/partner_portal/service/notify_listeners.py",
+    "foms/areas/partner_portal/service/revision.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/partner/R5-p3.json 의 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=partner_portal python -m pytest $(cat tools/qa/test_lists/partner_portal.txt) -q 초록",
+    "코드를 일부러 틀리게 고쳐(남의 주문이 보이게 · 금액 한 줄 빼기 · 권한 확인 빼기) 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "옛 대 새 견주기(tools/qa/profiles/partner_portal.py)에서 이 작업의 주소가 다름 0"
+   ],
+   "watch": [
+    "바깥으로 나간다(발주방 · AS방 채널톡 · 웹 푸시 · 알림). 시험은 R5-q1 이 막은 자리 위에서만 돌린다",
+    "notify_listeners 의 등록은 옛 것 하나만. 새 코드는 등록하지 않고 global 을 없앤 꼴로만 둔다",
+    "도면 확인은 주문 단계를 바꾼다. 단계 · 이력 · 알림 줄 수를 옛것과 견준다",
+    "foms.api 를 부르는 줄은 바탕의 창구로 바꾼다",
+    "R5-m0 이 옮긴 줄 수를 old_lines 로 다시 세지 않았다(0 은 그 뜻이다)",
+    "남의 작업의 새 파일은 고치지 않는다. 고칠 것이 보이면 보고에 적는다"
+   ]
+  },
+  {
+   "id": "R5-a2",
+   "title": "협력사 관리 화면 셋(협력사 목록 · 단가표 · 양식 정보)",
+   "depends": [
+    "R5-a1",
+    "R5-q1"
+   ],
+   "old_lines": 1005,
+   "by_hand": 60,
+   "old_files": [
+    "templates/admin/partners.html",
+    "templates/admin/partner_price_list.html",
+    "templates/admin/partner_statement_profile.html",
+    "static/js/admin/partner-price-list.js",
+    "static/js/admin/partner-price-list-panel.js",
+    "static/js/admin/partner-price-list-tree.js",
+    "static/js/admin/partner-statement-profile.js",
+    "static/css/contexts/admin/partner-price-list.css"
+   ],
+   "new_files": [
+    "templates/partner_admin/*.html",
+    "frontend/partner_admin/*.ts",
+    "frontend/partner_admin/*.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/partner/R5-a2.script.json 의 다름이 손볼 것뿐",
+    "npm run build",
+    "python -X utf8 tools/qa/clean_area.py partner_admin 종료 0(이 작업의 파일에 걸린 것 0)",
+    "화면 견주기(PC · 휴대폰)에서 옛 화면과 새 화면이 다름 0",
+    "단추를 모두 한 번씩 눌러 보는 묶음이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "requestJson 은 손본다",
+    "전화 입력 칸의 보기 글(010-0000-0000)은 그대로 두고 까닭을 적는다",
+    "CSS 의 !important 둘을 없앤다",
+    "화면 글은 옛 글자 그대로 둔다. 새로 쓰는 글은 한국 사람이 평소에 하는 말로 쓴다",
+    "템플릿은 글자 그대로 옮기고 스크립트 · CSS 를 싣는 줄만 바꾼다",
+    "한 화면은 이 작업의 일꾼 한 명이 끝까지 맡는다"
+   ]
+  },
+  {
+   "id": "R5-b3",
+   "title": "거래명세서 화면(목록 세 탭 · 명세서 고치기 · 인쇄 · 옵션 채우기 · 빼는 폭)",
+   "depends": [
+    "R5-b1",
+    "R5-b2",
+    "R5-q1"
+   ],
+   "old_lines": 1811,
+   "by_hand": 90,
+   "old_files": [
+    "templates/cs/partner_statements.html",
+    "templates/cs/partials/partner_statements_body.html",
+    "templates/cs/partner_statement_edit.html",
+    "templates/cs/partner_option_fill.html",
+    "templates/cs/partner_width_presets.html",
+    "static/js/cs/partner-*.js(일곱)",
+    "static/css/contexts/cs/partner-statements.css"
+   ],
+   "new_files": [
+    "templates/partner_bills/*.html",
+    "frontend/partner_bills/*.ts",
+    "frontend/partner_bills/*.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/partner/R5-b3.script.json 의 다름이 손볼 것뿐",
+    "npm run build",
+    "python -X utf8 tools/qa/clean_area.py partner_bills 종료 0(이 작업의 파일에 걸린 것 0)",
+    "화면 견주기(PC · 휴대폰)에서 옛 화면과 새 화면이 다름 0",
+    "단추를 모두 한 번씩 눌러 보는 묶음이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "drawHead 는 손본다",
+    "금액이 보이는 화면이다. 견주기에서 숫자 칸을 글자 그대로 본다",
+    "인쇄 화면은 종이에 찍히는 꼴까지 견준다",
+    "휴대폰 셸 조각(erp_mobile_shell)은 옛 자리 것을 그대로 끼운다",
+    "화면 글은 옛 글자 그대로 둔다. 새로 쓰는 글은 한국 사람이 평소에 하는 말로 쓴다",
+    "템플릿은 글자 그대로 옮기고 스크립트 · CSS 를 싣는 줄만 바꾼다",
+    "한 화면은 이 작업의 일꾼 한 명이 끝까지 맡는다"
+   ]
+  },
+  {
+   "id": "R5-p4",
+   "title": "협력사 틀 · 홈 · 출고 · 공지 화면",
+   "depends": [
+    "R5-p2",
+    "R5-q1"
+   ],
+   "old_lines": 2000,
+   "by_hand": 200,
+   "old_files": [
+    "templates/partner/layout.html",
+    "templates/partner/home.html",
+    "templates/partner/shipments.html",
+    "templates/partner/notices.html",
+    "templates/partner/partials/(home_today · turn_board · construction_calendar · calendar_day_sheet · order_rows · date_cell · sched_badge · stage_badge · drawing_thumbs · notice_modal · push_panel)",
+    "static/js/partner/partner-shell.js · partner-portal.js · partner-calendar.js · partner-notice.js · partner-push.js",
+    "static/css/contexts/partner/partner-portal.css · partner-shipment.css"
+   ],
+   "new_files": [
+    "templates/partner_portal/(틀 · 홈 · 출고 · 공지와 그 조각)",
+    "frontend/partner_portal/shell/*.ts",
+    "frontend/partner_portal/home/*.ts",
+    "frontend/partner_portal/*.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/partner/R5-p4.script.json 의 다름이 손볼 것뿐",
+    "npm run build",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "화면 견주기(PC · 휴대폰)에서 옛 화면과 새 화면이 다름 0",
+    "단추를 모두 한 번씩 눌러 보는 묶음이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "partner-portal.css 는 618줄이라 나눈다. !important 23개를 없앨 때 화면이 글자 하나 안 바뀌는지 찍어서 본다",
+    "layout.html 은 요즘 열 번 고쳐졌다. 옮기기 바로 앞에 옛 파일을 다시 읽고, 그 뒤 고침은 지침서의 다시 맞추기로 따라간다",
+    "partner-portal.js 의 @93 · @201, partner-notice.js 의 @104 는 손본다",
+    "틀이 넣어 주는 값(내 차례 수 · 공지)은 옛 context_processor 것을 그대로 쓴다",
+    "sched_badge · stage_badge 조각은 이 작업이 맡고 다른 화면 작업은 쓰기만 한다",
+    "화면 글은 옛 글자 그대로 둔다. 새로 쓰는 글은 한국 사람이 평소에 하는 말로 쓴다",
+    "템플릿은 글자 그대로 옮기고 스크립트 · CSS 를 싣는 줄만 바꾼다",
+    "한 화면은 이 작업의 일꾼 한 명이 끝까지 맡는다"
+   ]
+  },
+  {
+   "id": "R5-p5",
+   "title": "새 주문 화면(제품 고르기 · 옵션 · 사진 · 주소)",
+   "depends": [
+    "R5-p1",
+    "R5-q1"
+   ],
+   "old_lines": 1750,
+   "by_hand": 120,
+   "old_files": [
+    "templates/partner/new_order.html",
+    "templates/partner/partials/(item_card · items_rail · photo_zone · info_fields · address_modal · flatpickr_head · flatpickr_scripts)",
+    "static/js/partner/partner-order-entry.js · partner-items.js · partner-items-rail.js · partner-item-options.js · partner-product-picker.js · partner-photo-stage.js · partner-upload-shrink.js",
+    "static/css/contexts/partner/partner-product-picker.css"
+   ],
+   "new_files": [
+    "templates/partner_portal/(새 주문과 그 조각)",
+    "frontend/partner_portal/order_entry/*.ts",
+    "frontend/partner_portal/product-picker.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/partner/R5-p5.script.json 의 다름이 손볼 것뿐",
+    "npm run build",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "화면 견주기(PC · 휴대폰)에서 옛 화면과 새 화면이 다름 0",
+    "단추를 모두 한 번씩 눌러 보는 묶음이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "partner-item-options.js 의 @238, partner-product-picker.js 의 open 은 손본다",
+    "item_card · info_fields · address_modal · flatpickr 조각은 주문 상세도 쓴다. 이 작업이 맡고 R5-p6 은 쓰기만 한다",
+    "사진 칸은 휴대폰에서 카메라만 열리지 않게 옛 표지(data-foms-no-capture)를 그대로 둔다",
+    "전역 이름으로 내놓던 것은 import 로 바꾸되, 옛 스크립트가 아직 부르는 것은 바탕의 잇는 자리로",
+    "화면 글은 옛 글자 그대로 둔다. 새로 쓰는 글은 한국 사람이 평소에 하는 말로 쓴다",
+    "템플릿은 글자 그대로 옮기고 스크립트 · CSS 를 싣는 줄만 바꾼다",
+    "한 화면은 이 작업의 일꾼 한 명이 끝까지 맡는다"
+   ]
+  },
+  {
+   "id": "R5-p6",
+   "title": "주문 상세 화면(정보 · 제품 · 파일 · 도면 확인 · 발주방 글 · AS 접수 · 지우기 · 이력)",
+   "depends": [
+    "R5-p1",
+    "R5-p3",
+    "R5-p4",
+    "R5-p5",
+    "R5-q1"
+   ],
+   "old_lines": 1480,
+   "by_hand": 110,
+   "old_files": [
+    "templates/partner/order_detail.html",
+    "templates/partner/partials/(order_info · order_items · order_files · order_push · order_delete · order_drawing · order_completion · order_history · order_actions · order_options · as_receive_modal)",
+    "static/js/partner/partner-order.js · partner-order-delete.js · partner-channel-push.js · partner-as-receive.js · partner-receive-pick.js",
+    "static/css/contexts/partner/partner-as-modal.css"
+   ],
+   "new_files": [
+    "templates/partner_portal/(주문 상세와 그 조각)",
+    "frontend/partner_portal/order/*.ts",
+    "frontend/partner_portal/as-modal.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/partner/R5-p6.script.json 의 다름이 손볼 것뿐",
+    "npm run build",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "화면 견주기(PC · 휴대폰)에서 옛 화면과 새 화면이 다름 0",
+    "단추를 모두 한 번씩 눌러 보는 묶음이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "partner-as-receive.js 의 fill · submit 은 손본다",
+    "AS 접수 창은 홈에서도 뜬다. 조각은 이 작업이 맡고 홈은 끼우기만 한다",
+    "발주방 글 · AS 알리기 단추는 바깥으로 나간다. 눌러 보기는 막은 자리 위에서만",
+    "도면 확인 단추는 주문 단계를 바꾼다. 누른 뒤 화면과 단계가 옛것과 같은지 본다",
+    "화면 글은 옛 글자 그대로 둔다. 새로 쓰는 글은 한국 사람이 평소에 하는 말로 쓴다",
+    "템플릿은 글자 그대로 옮기고 스크립트 · CSS 를 싣는 줄만 바꾼다",
+    "한 화면은 이 작업의 일꾼 한 명이 끝까지 맡는다"
+   ]
+  },
+  {
+   "id": "R5-p7",
+   "title": "협력사 쪽 거래명세서 화면(목록 · 보기 · 인쇄)",
+   "depends": [
+    "R5-p2",
+    "R5-q1"
+   ],
+   "old_lines": 500,
+   "by_hand": 20,
+   "old_files": [
+    "templates/partner/statements.html",
+    "templates/partner/statement_view.html",
+    "templates/partner/statement_form.html",
+    "templates/partner/partials/statement_sheet.html",
+    "static/js/partner/partner-statement.js · partner-statement-form.js",
+    "static/css/contexts/partner/partner-statement.css · partner-statement-form.css"
+   ],
+   "new_files": [
+    "templates/partner_portal/(명세서 셋과 조각)",
+    "frontend/partner_portal/statement/*.ts",
+    "frontend/partner_portal/statement.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/partner/R5-p7.script.json 의 다름이 손볼 것뿐",
+    "npm run build",
+    "python -X utf8 tools/qa/clean_area.py partner_portal 종료 0(이 작업의 파일에 걸린 것 0)",
+    "화면 견주기(PC · 휴대폰)에서 옛 화면과 새 화면이 다름 0",
+    "단추를 모두 한 번씩 눌러 보는 묶음이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "남의 명세서 번호를 주소에 넣어 열면 막히는 장면을 화면 견주기에도 넣는다",
+    "거의 안 쓰이는 화면이다. 그대로 옮긴다",
+    "인쇄 화면은 종이에 찍히는 꼴까지 견준다",
+    "화면 글은 옛 글자 그대로 둔다. 새로 쓰는 글은 한국 사람이 평소에 하는 말로 쓴다",
+    "템플릿은 글자 그대로 옮기고 스크립트 · CSS 를 싣는 줄만 바꾼다",
+    "한 화면은 이 작업의 일꾼 한 명이 끝까지 맡는다"
+   ]
+  },
+  {
+   "id": "R5-z1",
+   "title": "덩이마다 전체 견주기(지침서 3절 6번의 여섯 가지 · feature_match.py 종료 0 · 속도 표 · 스위치를 넘기는 순간과 열린 탭)",
+   "depends": [
+    "R5-a1",
+    "R5-a2",
+    "R5-b1",
+    "R5-b2",
+    "R5-b3",
+    "R5-p1",
+    "R5-p2",
+    "R5-p3",
+    "R5-p4",
+    "R5-p5",
+    "R5-p6",
+    "R5-p7"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "고치지 않는다(보고만)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "덩이 셋 저마다 다름 0",
+    "python -X utf8 tools/qa/feature_match.py <덩이> 종료 0(기능 목록의 빈칸 0)",
+    "보고에 본 장면 수와 속도 표가 있다"
+   ],
+   "watch": [
+    "partner_admin → partner_bills → partner_portal 차례로 끝나는 대로 따로 돌린다",
+    "한 번도 안 쓰인 주소 32개도 한 번씩 부른다"
+   ]
+  },
+  {
+   "id": "R5-z2",
+   "title": "남의 주문 · 남의 금액 가르기와 돈 셈을 새 코드에서 따로 검토한다",
+   "depends": [
+    "R5-p1",
+    "R5-p2",
+    "R5-p3",
+    "R5-b1",
+    "R5-b2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/auth/partner_scope.py"
+   ],
+   "new_files": [
+    "고치지 않는다(보고만)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "협력사용 주소의 권한 문과 주인 확인을 옛것 그대로 옮긴다(하나하나 표로)",
+    "허용 주소 목록과 새 코드의 주소 이름이 글자 그대로 같다",
+    "직원 주소 46개를 협력사 계정으로 부르면 모두 막힌다",
+    "명세서 금액: 같은 준비물 스무 건에서 옛 · 새의 줄마다 금액과 합이 같다"
+   ],
+   "watch": [
+    "모자라면 Fable 검토를 한 번 더 붙인다(까닭을 한 줄 알린다)"
+   ]
+  }
+ ]
+}

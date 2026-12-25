@@ -1,0 +1,17 @@
+roles_required	역할이 맞는 사람만 들이는 문(옛 role_required)	regional routes/status.py · measure routes/api.py	foms/web/auth.py role_required (셋째 구역 R3-c0 이 만든다)
+erp_edit_required	주문을 고칠 수 있는 사람만 들이는 문	measure routes/api.py (칸 고치기)	foms/services/erp_permissions.py erp_edit_required
+get_user_by_id	사람 번호로 이름 · 역할을 읽는다	measure routes/page.py · regional routes/page.py	foms/web/auth.py get_user_by_id
+enqueue_geocode	주문 주소의 좌표 찾기를 대기열에 넣는다. 작업 이름 글자는 그대로 둔다	site_map service/geocode_queue.py	foms/services/jobs/queue.py enqueue_geocode_order_address
+address_converter	주소 변환기 하나를 만들어 돌려쓴다(잠금 포함). 시험 때 가짜로 바꿔 끼울 수 있다	site_map service/geocode_queue.py · routes/data.py(길 찾기)	foms/api/erp_map.py _get_address_converter (threading 잠금 + global)
+map_settings	회사 설정에서 카카오 화면 열쇠 · 서버 열쇠 · 지도 기본 중심 · 한 번에 훑을 주문 수를 읽는다	site_map routes/page.py · schemas/map_filters.py · service/map_page.py	foms/services/common/geocode_config.py · erp_map.py _MAP_SCAN_MAX_LIMIT(env)
+map_sources	지도 자료를 내는 쪽 등록부. dashboard=as · shipment 일 때 넘길 함수를 이름으로 찾는다. 옛 AS · 출고 코드는 platform 에서 등록한다	site_map routes/data.py · routes/fallback.py	foms/api/erp_map.py api_map_data · api_generate_map 의 as · shipment 갈래
+dashboard cache	현황판 캐시를 읽고 쓰고 비우는 얇은 함수(넷째 구역과 같은 물음. R4 작은 시험 1 의 결과를 따른다)	measure routes/page.py · routes/visit.py	foms/services/common/dashboard_cache.py
+order mutation	주문 한 건을 고치고 기록을 남기는 길(If-Match · 정책 id). 옛 것을 그대로 부를 수 있으면 바탕에 안 둔다	measure routes/api.py · visit.py · regional routes/status.py · site_map routes/address.py	foms/services/revision execute_order_mutation · order_mutation_policy
+is_new_area(template)	이 요청이 새 코드로 가는지 템플릿에서 묻는 도우미. 모든 화면에 실리는 태블릿 실측 양식을 하나만 싣는 데 쓴다	templates/partials/layout_scripts.html 한 곳 · foms-tablet-bundle.html 한 곳	넷째 구역 R4-c0 이 만든다
+frontend/shell/kakao-sdk	카카오 지도 SDK 를 한 번만 불러오고 됐는지 약속으로 알려 준다. 안 되면 서버가 만든 지도로 넘어가게 한다	frontend/site_map/	templates/measurement/map_view.html 35~111줄 window.__FOMS_KAKAO_SDK
+frontend/shell/table-columns	표 열 너비를 끌어 바꾸고 기억한다	frontend/measure/columns · frontend/regional/	static/js/measurement/dashboard-columns.js · column-resizer
+frontend/shell/save-as-image	표를 그림으로 저장한다	frontend/measure/image-export · 파일 · 공유의 share-contract	static/js/measurement/image-export.js · save-image
+move_script: 템플릿 안 스크립트	templates/x.html 의 N번째 script 덩이를 읽고, Jinja 가 든 자리는 알려 주고, 파일에 쓰지 않는 미리 보기를 한다	실측 화면 작업 전부(템플릿 안 스크립트 3,450줄)	지금은 .js 만 읽고 늘 쓴다. 줄 번호를 맞춰 .js 로 뽑으면 Jinja 가 없는 덩이는 읽는다(확인)
+move_code: 앞 표가 옮긴 이름	같은 옛 파일을 두 표가 나눠 가질 때 뒤 표가 앞 표의 새 자리를 부르게 한다	큰 옛 파일을 작업 둘로 나누는 구역 모두	지금은 keep_calling 이 import 만 바꾼다. 그래서 표를 스위치마다 하나로 합쳤다
+tools/qa/areas.py AREAS	새 폴더 줄 넷(measure · regional · site_map · measure_form)	feature_list · feature_match	completion · settlement 줄
+fixture: 바깥 막기	준비물 서버가 카카오 주소 · 길 찾기 요청을 막고 적어 둔 답을 돌려준다(api/address.py 는 변환기를 안 거친다)	견주기 전부	tests/support/geocode_stubs.install_fake_converter · compare_server.py effects.jsonl

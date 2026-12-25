@@ -1,0 +1,88 @@
+{
+  "moves": {
+    "foms/areas/channel_push/schemas/limits.py": {
+      "about": "보내는 글의 길이와 고친 까닭 글의 한도.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_MAX_TEXT_LENGTH",
+        "foms/api/channel/channel_integration.py:_SERVER_COMPOSED_TEXT_KINDS",
+        "foms/api/channel/channel_integration.py:_SERVER_COMPOSED_WHEN_EMPTY_KINDS",
+        "foms/api/channel/channel_integration.py:_MIN_CHANGE_NOTE_LEN",
+        "foms/api/channel/channel_integration.py:_MAX_CHANGE_NOTE_LEN",
+        "foms/api/channel/channel_integration.py:_RETIRED_GROUP_MESSAGE",
+        "foms/api/channel/channel_integration.py:_PUSH_SLOT_BUSY_MESSAGE"
+      ]
+    },
+    "foms/areas/channel_push/service/push_record.py": {
+      "about": "보낸 결과를 주문 문서와 이력에 적는다.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_PUSH_POLICY_ID",
+        "foms/api/channel/channel_integration.py:_PUSH_EVENT_TYPE",
+        "foms/api/channel/channel_integration.py:_PUSH_EFFECT_TYPE",
+        "foms/api/channel/channel_integration.py:_PUSH_SIDEFX_DOMAIN",
+        "foms/api/channel/channel_integration.py:_PUSH_CHANGE_LOG_CAP",
+        "foms/api/channel/channel_integration.py:_PUSH_KIND_CONFIG",
+        "foms/api/channel/channel_integration.py:_push_mutation_hashes",
+        "foms/api/channel/channel_integration.py:_record_push_metadata",
+        "foms/api/channel/channel_integration.py:_audit_channel_push"
+      ]
+    },
+    "foms/areas/channel_push/queries/push_slot.py": {
+      "about": "같은 주문에 같은 종류를 한꺼번에 보내지 못하게 자리를 잡는다.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_try_claim_push_slot"
+      ]
+    },
+    "foms/areas/channel_push/service/preview.py": {
+      "about": "보내기 전에 보여 줄 글과 첨부 후보를 모은다.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_PREVIEW_CANDIDATE_MAX",
+        "foms/api/channel/channel_integration.py:_as_log_labels",
+        "foms/api/channel/channel_integration.py:_drawing_room_preview_files",
+        "foms/api/channel/channel_integration.py:_drawing_room_preview_payload"
+      ]
+    },
+    "foms/areas/channel_push/routes/preview.py": {
+      "about": "보내기 전 미리 보기 주소.",
+      "from": [
+        "foms/api/channel/channel_integration.py:api_channel_push_preview"
+      ]
+    },
+    "foms/areas/channel_push/routes/quote_image.py": {
+      "about": "견적 그림을 방으로 보내는 주소.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_ESTIMATE_PUSH_HISTORY_KEY",
+        "foms/api/channel/channel_integration.py:_MAX_ESTIMATE_IMAGE_BYTES",
+        "foms/api/channel/channel_integration.py:_PNG_MAGIC",
+        "foms/api/channel/channel_integration.py:_safe_delete_estimate_upload",
+        "foms/api/channel/channel_integration.py:api_channel_push_estimate"
+      ]
+    },
+    "foms/areas/channel_push/service/readiness.py": {
+      "about": "채널톡 연결이 준비됐는지 살핀다.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_evaluate_channel_readiness"
+      ]
+    },
+    "foms/areas/channel_push/routes/health.py": {
+      "about": "연결 상태와 보낸 기록을 보는 주소.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_viewer_is_ops_admin",
+        "foms/api/channel/channel_integration.py:_apply_no_store",
+        "foms/api/channel/channel_integration.py:api_channel_health",
+        "foms/api/channel/channel_integration.py:api_channel_admin_delivery_status"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "channel_integration_bp.route",
+    "channel_functions_bp.route",
+    "channel_shortlink_bp.route",
+    "channel_webhooks_bp.route"
+  ]
+}

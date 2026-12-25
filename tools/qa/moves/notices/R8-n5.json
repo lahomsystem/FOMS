@@ -1,0 +1,33 @@
+{
+  "moves": {
+    "foms/areas/notify/service/installer_notices.py": {
+      "about": "시공 배정 · 휴무 결과 · 시공 완료를 알림으로 만들어 보낸다.",
+      "from": [
+        "foms/services/notifications/installer_notices.py:*"
+      ]
+    },
+    "foms/areas/alimtalk/service/construction.py": {
+      "about": "손님에게 시공일 알림톡을 한 번만 보낸다.",
+      "from": [
+        "foms/services/kakao_alimtalk_construction.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

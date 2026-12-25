@@ -1,0 +1,125 @@
+{
+  "moves": {
+    "foms/areas/channel_inbound/routes/short_link.py": {
+      "about": "짧은 링크와 문 닫은 작은 창 주소.",
+      "from": [
+        "foms/api/channel/channel_wam.py:WAM_RETIRED_MESSAGE",
+        "foms/api/channel/channel_wam.py:wam_retired",
+        "foms/api/channel/channel_wam.py:redirect_short_wam_link"
+      ]
+    },
+    "foms/areas/channel_inbound/routes/signature.py": {
+      "about": "채널톡이 보낸 요청인지 서명과 시각으로 가린다.",
+      "from": [
+        "foms/services/channel_security.py:require_channel_signature"
+      ]
+    },
+    "foms/areas/channel_inbound/routes/functions.py": {
+      "about": "채널톡 명령과 작은 창이 부르는 주소.",
+      "from": [
+        "foms/api/channel/channel_functions.py:_SIGNATURE_HEADER",
+        "foms/api/channel/channel_functions.py:_GET_FUNCTIONS",
+        "foms/api/channel/channel_functions.py:_OFFICIAL_METHOD",
+        "foms/api/channel/channel_functions.py:_GENERIC_ERROR",
+        "foms/api/channel/channel_functions.py:REGISTERED_FUNCTION_METHODS",
+        "foms/api/channel/channel_functions.py:_function_list",
+        "foms/api/channel/channel_functions.py:_generic_error_result",
+        "foms/api/channel/channel_functions.py:handle_function"
+      ]
+    },
+    "foms/areas/channel_inbound/service/function_keys.py": {
+      "about": "명령 주소의 스위치와 서명 열쇠를 읽고 서명을 견준다.",
+      "from": [
+        "foms/api/channel/channel_functions.py:_ENABLED_ENV",
+        "foms/api/channel/channel_functions.py:_SIGNING_KEY_ENV",
+        "foms/api/channel/channel_functions.py:_CHANNEL_ID_ENV",
+        "foms/api/channel/channel_functions.py:_MIN_KEY_BYTES",
+        "foms/api/channel/channel_functions.py:function_enabled",
+        "foms/api/channel/channel_functions.py:_decode_signing_key",
+        "foms/api/channel/channel_functions.py:_configured_channel_id",
+        "foms/api/channel/channel_functions.py:validate_function_config",
+        "foms/api/channel/channel_functions.py:verify_function_signature"
+      ]
+    },
+    "foms/areas/channel_inbound/service/signing.py": {
+      "about": "웹훅 서명과 토큰을 견준다.",
+      "from": [
+        "foms/services/channel_security.py:CHANNEL_SIGNING_KEY",
+        "foms/services/channel_security.py:CHANNEL_SIGNING_KEY_HAUD",
+        "foms/services/channel_security.py:CHANNEL_SIGNING_KEY_LAHOM",
+        "foms/services/channel_security.py:verify_channel_signature",
+        "foms/services/channel_security.py:verify_channel_webhook_token"
+      ]
+    },
+    "foms/areas/channel_inbound/service/wam_tokens.py": {
+      "about": "작은 창 토큰과 짧은 링크 토큰을 푼다.",
+      "from": [
+        "foms/services/channel_security.py:WAM_DEFAULT_SCOPES",
+        "foms/services/channel_security.py:WAM_DEFAULT_ALLOWED_SECTIONS",
+        "foms/services/channel_security.py:_WAM_LABELS",
+        "foms/services/channel_security.py:_wam_serializer",
+        "foms/services/channel_security.py:_normalize_wam_payload",
+        "foms/services/channel_security.py:verify_wam_short_link_token"
+      ]
+    },
+    "foms/areas/channel_inbound/service/envelope.py": {
+      "about": "받은 웹훅 원문을 암호 봉투에 넣고 꺼낸다.",
+      "from": [
+        "foms/services/channel_security.py:WEBHOOK_SOURCE",
+        "foms/services/channel_security.py:WEBHOOK_DEDUP_DAYS",
+        "foms/services/channel_security.py:_WEBHOOK_ENVELOPE_KEY_ENV",
+        "foms/services/channel_security.py:_WEBHOOK_ENVELOPE_VERSION",
+        "foms/services/channel_security.py:_WEBHOOK_ENVELOPE_ALG",
+        "foms/services/channel_security.py:_WEBHOOK_ENVELOPE_AAD_PREFIX",
+        "foms/services/channel_security.py:_WEBHOOK_ENVELOPE_MIN_KEY_BYTES",
+        "foms/services/channel_security.py:_WEBHOOK_ENVELOPE_NONCE_BYTES",
+        "foms/services/channel_security.py:_b64url",
+        "foms/services/channel_security.py:_b64url_decode",
+        "foms/services/channel_security.py:webhook_canonical_bytes",
+        "foms/services/channel_security.py:webhook_content_hash",
+        "foms/services/channel_security.py:_webhook_envelope_key",
+        "foms/services/channel_security.py:_webhook_envelope_aad",
+        "foms/services/channel_security.py:encrypt_webhook_payload",
+        "foms/services/channel_security.py:decrypt_webhook_payload"
+      ]
+    },
+    "foms/areas/channel_inbound/service/startup.py": {
+      "about": "서버가 켜질 때 웹훅 열쇠가 있는지 본다.",
+      "from": [
+        "foms/services/channel_security.py:_is_railway_web_process",
+        "foms/services/channel_security.py:_warn_default_on_webhook_keys",
+        "foms/services/channel_security.py:validate_webhook_config"
+      ]
+    },
+    "foms/areas/channel_inbound/service/accept.py": {
+      "about": "웹훅 한 건을 받았다고 적은 뒤에 답한다.",
+      "from": [
+        "foms/services/channel_security.py:accept_webhook"
+      ]
+    },
+    "foms/areas/channel_inbound/service/quick_actions.py": {
+      "about": "채널톡 명령에 주문 요약으로 답한다.",
+      "from": [
+        "foms/services/channel_quick_actions.py:*"
+      ]
+    },
+    "foms/areas/channel_inbound/queries/identity.py": {
+      "about": "채널톡 매니저 번호로 직원을 찾는다.",
+      "from": [
+        "foms/services/channel_identity.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "channel_integration_bp.route",
+    "channel_functions_bp.route",
+    "channel_shortlink_bp.route",
+    "channel_webhooks_bp.route"
+  ]
+}

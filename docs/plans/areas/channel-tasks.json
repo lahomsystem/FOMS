@@ -1,0 +1,526 @@
+{
+ "area": "channel_push",
+ "switches": [
+  "channel_push",
+  "channel_inbound"
+ ],
+ "tasks": [
+  {
+   "id": "R9-f1",
+   "title": "보내기 준비물: 가짜 채널톡 응답기와 장면, 견주기 표",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/channeltalk_stub.py",
+    "tools/qa/fixtures/channel_push.py",
+    "tools/qa/profiles/channel_push.py",
+    "tools/qa/urls/channel_push_read.txt",
+    "tools/qa/urls/channel_push_send.txt",
+    "tools/qa/test_lists/channel_push.txt"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "준비물 서버를 띄워 옛 코드로 push-manual 을 종류마다 한 번씩 부르면 200 이 오고, 가짜 응답기가 받은 요청이 0보다 많고, 바깥 연결 장부는 비어 있다",
+    "장면: 종류마다 처음 보내기 · 다시 보내기(고친 까닭 있음 · 없음 · 너무 짧음) · 첨부 0장 · 21장, 400 · 404 · 409(담당자 방 없음) · 410(없앤 방) · 503(설정 없음) · 502(응답기가 실패를 답함), 로그인 안 한 요청, 역할이 모자란 요청",
+    "가짜 응답기 주소의 포트가 달라도 견주기가 다르다고 하지 않는다(주소의 포트를 지우고 견주는지 작은 시험으로 먼저 확인)",
+    "python -X utf8 tools/qa/compare_area.py channel_push 가 옛 코드끼리 견줘 같다고 나온다"
+   ],
+   "watch": [
+    "진짜 채널톡으로 한 글자도 나가면 안 된다. 준비물 서버(바깥 연결을 막는 서버) 밖에서 보내기 주소를 부르지 않는다. 스테이징 방도 진짜 방이다.",
+    "준비물의 ENV 에 CHANNEL_APP_SECRET · CHANNEL_ID · CHANNEL_GROUP_* · CHANNEL_OPENAPI_* 를 지어낸 값으로 반드시 적는다. 준비물 서버는 개발 PC 의 환경값을 물려받는다",
+    "옛 파일은 고치지 않는다. 응답기 주소는 준비물 프로세스 안에서 channel_client 의 주소 두 값을 바꿔 끼워 넣는다",
+    "가짜 응답기는 채널톡으로 보내는 다른 구역도 쓴다. 총괄이 먼저 만들었으면 그것을 쓴다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-f2",
+   "title": "받기 준비물: 서명한 웹훅 · 명령 · 짧은 링크 장면",
+   "depends": [
+    "R9-f1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/channel_inbound.py",
+    "tools/qa/profiles/channel_inbound.py",
+    "tools/qa/urls/channel_inbound.txt",
+    "tools/qa/test_lists/channel_inbound.txt"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "장면: 서명이 맞는 웹훅(직원방 글 · 고객 상담 글 · 글 없음 · 허락 안 된 방) · 같은 글 두 번(duplicate) · 서명 틀림 401 · 시각이 창 밖 403 · 스위치 false 404 · 대기열에 못 넣음, 명령 주소 GET · POST · PUT(목록 · 등록된 명령 · 틀린 서명 · 꺼짐 404 · 405), /w/<token> 맞음 · 만료 · 깨짐, /channel/wam/ 410",
+    "장면마다 답의 상태 숫자와 본문 글자, 그리고 접수 표 세 개(ChannelWebhookReceipt · ChannelWebhookJob · ChannelInboundEventLog)에 남은 줄을 함께 견준다",
+    "워커가 하는 일(process_inbound_job)은 접수 번호를 넣어 직접 불러 워커가 남기는 상태 글자가 모두 한 번씩 나오게 한다",
+    "python -X utf8 tools/qa/compare_area.py channel_inbound 가 옛 코드끼리 견줘 같다고 나온다"
+   ],
+   "watch": [
+    "서명 열쇠는 준비물에서 지어낸 값만 쓴다. 진짜 열쇠를 파일에 적지 않는다",
+    "주소 목록이 요청 머리말(서명)과 고치지 않은 본문을 보낼 수 있는지 먼저 확인한다. 못 하면 도구에 더할 것으로 총괄에게 알리고, 그동안은 준비물 안에서 시험 클라이언트로 부른다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-m1",
+   "title": "보내기 쪽 옛 코드를 도구로 옮긴다(새 파일 21개)",
+   "depends": [],
+   "old_lines": 3541,
+   "by_hand": 0,
+   "old_files": [
+    "foms/api/channel/channel_integration.py",
+    "foms/services/channel_measure_message.py",
+    "foms/services/channel_as_message.py",
+    "foms/services/channel_as_push_cycle.py",
+    "foms/services/channel_as_attachments.py",
+    "foms/services/channel_drawing_attachments.py",
+    "foms/services/channel_drawing_room_message.py",
+    "foms/services/channel_manager_room.py",
+    "foms/services/channel_policy.py",
+    "foms/services/channel_dispatch.py",
+    "foms/services/channel_draft_push.py",
+    "foms/services/channel_delivery.py"
+   ],
+   "new_files": [
+    "tools/qa/moves/channel_push.json",
+    "foms/areas/channel_push/ (표의 새 파일 21개와 층마다 __init__.py)"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "tools/qa/moves/channel/R9-m1.json 을 tools/qa/moves/channel_push.json 으로 두고 python -X utf8 tools/qa/move_code.py tools/qa/moves/channel_push.json --write 가 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/channel_push.json — 손보지 않은 함수는 같음 · 주석만 다름 · 표대로만 다름, 손본 함수만 다름으로 나온다(이 작업에서는 다름이 0)",
+    "옛 자리의 logger 를 부르는 여섯 파일에 그 파일의 logger 를 한 줄씩 둔다",
+    "python -c \"import foms.areas.channel_push.service.manual_push\" 가 된다",
+    "옛 파일은 한 글자도 바뀌지 않았다(git diff --stat 에 옛 파일이 없다)"
+   ],
+   "watch": [
+    "표를 조각(R9-p1 · p2 · p3)으로 따로 돌리지 않는다. 한 번에 돌려야 새 파일끼리 새 자리에서 부른다",
+    "미리 보기의 '눈으로 볼 것'을 다 읽는다. 모듈에 담아 둔 값(_PUSH_KIND_CONFIG · DEDUPE_WINDOWS · _MIME_MAP · _SEVERAL_REASON_TEXT)은 돌면서 고치는 값이 아닌지 확인한다",
+    "clean_area 가 빨간 것은 이 작업에서 고치지 않는다. 뒤 작업 몫이다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-m2",
+   "title": "받기 쪽 옛 코드를 도구로 옮긴다(새 파일 16개)",
+   "depends": [],
+   "old_lines": 1460,
+   "by_hand": 0,
+   "old_files": [
+    "foms/api/channel/channel_functions.py",
+    "foms/api/channel/channel_wam.py",
+    "foms/api/channel/channel_webhooks.py",
+    "foms/services/channel_security.py",
+    "foms/services/channel_inbound.py",
+    "foms/services/channel_quick_actions.py",
+    "foms/services/channel_identity.py"
+   ],
+   "new_files": [
+    "tools/qa/moves/channel_inbound.json",
+    "foms/areas/channel_inbound/ (표의 새 파일 16개와 층마다 __init__.py)"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "tools/qa/moves/channel/R9-m2.json 을 tools/qa/moves/channel_inbound.json 으로 두고 move_code.py --write 가 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/channel_inbound.json — 손보지 않은 함수는 같음 · 주석만 다름 · 표대로만 다름, 손본 함수만 다름으로 나온다(이 작업에서는 다름이 0)",
+    "옛 자리의 logger 를 부르는 일곱 파일에 그 파일의 logger 를 한 줄씩 둔다",
+    "git grep -c -e CHANNEL_WAM_ENABLED -e CHANNEL_FRAME_PATH_PREFIX -e wam_inline -e WamEntryNonce -e verify_wam_short_link_token -e WAM_NAMES -- foms models.py 의 숫자가 시작할 때보다 줄지 않았다",
+    "옛 파일은 한 글자도 바뀌지 않았다"
+   ],
+   "watch": [
+    "verify_wam_short_link_token 은 새 자리에서도 같은 이름이다. 옛 자리 것도 지우는 창까지 남는다",
+    "옛 파일 끝에서 도는 validate_webhook_config() · validate_function_config() 는 도구가 옮기지 않는다. 스위치 다는 작업(R9-s1)이 새 쪽에 넣는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-p1",
+   "title": "글 짓기 · 방 고르기 · 첨부 고르기 11개 파일에서 규칙에 걸리는 함수만 손본다",
+   "depends": [
+    "R9-m1"
+   ],
+   "old_lines": 2048,
+   "by_hand": 358,
+   "old_files": [
+    "foms/services/channel_measure_message.py",
+    "foms/services/channel_as_message.py",
+    "foms/services/channel_as_push_cycle.py",
+    "foms/services/channel_as_attachments.py",
+    "foms/services/channel_drawing_attachments.py",
+    "foms/services/channel_drawing_room_message.py",
+    "foms/services/channel_manager_room.py",
+    "foms/services/channel_policy.py",
+    "foms/services/channel_dispatch.py",
+    "foms/services/channel_draft_push.py",
+    "foms/services/channel_delivery.py"
+   ],
+   "new_files": [
+    "foms/areas/channel_push/service/measure_message.py",
+    "foms/areas/channel_push/service/as_message.py",
+    "foms/areas/channel_push/service/as_push_cycle.py",
+    "foms/areas/channel_push/service/as_attachments.py",
+    "foms/areas/channel_push/service/drawing_attachments.py",
+    "foms/areas/channel_push/service/drawing_room_message.py",
+    "foms/areas/channel_push/service/manager_room.py",
+    "foms/areas/channel_push/service/policy.py",
+    "foms/areas/channel_push/service/dispatch.py",
+    "foms/areas/channel_push/service/draft_push.py",
+    "foms/areas/channel_push/queries/delivery.py",
+    "foms/areas/channel_push/queries/manager_room.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py channel_push 에서 이 작업의 파일이 걸리는 줄이 0",
+    "tools/qa/moves/channel/R9-p1.json 으로 same_code.py 를 돌려 다름이 손본 함수 아홉(_current_round_block · build_as_push_text · push_measure_room_for_draft · get_delivery_metrics · resolve_manager_room · _group_from_env · get_routing_group_id · _free_input_text · get_queue_backlog)뿐이다",
+    "손본 함수마다 같은 자료를 넣어 옛 함수와 답 글자가 같은지 보는 시험이 있다(글 짓기는 글 전체를 견준다)"
+   ],
+   "watch": [
+    "방으로 나가는 글이다. 줄 바꿈 · 빈칸 · 가운뎃점 하나도 달라지면 안 된다",
+    "방 번호를 환경값에서 읽는 두 함수는 바탕의 회사 설정 읽기로 바꾼다. 바탕에 아직 없으면 그 두 함수만 남기고 총괄에게 알린다",
+    "남이 부르는 이름(build_measure_push_text · format_schedule_date_korean · slice_for_channel_push · judge_as_push · PUSH_HISTORY_KEY · last_pushed_max_attachment_id · collect_draft_measure_files · push_measure_room_for_draft · resolve_manager_room · get_routing_group_id · build_message_blocks · ChannelGroupBlockedError · normalize_channel_group_id · dispatch_order_event)의 이름과 받는 값을 바꾸지 않는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-p2",
+   "title": "보낸 기록 적기 · 미리 보기 · 견적 그림 · 연결 상태를 나눈다",
+   "depends": [
+    "R9-m1"
+   ],
+   "old_lines": 1131,
+   "by_hand": 603,
+   "old_files": [
+    "foms/api/channel/channel_integration.py"
+   ],
+   "new_files": [
+    "foms/areas/channel_push/schemas/limits.py",
+    "foms/areas/channel_push/service/push_record.py",
+    "foms/areas/channel_push/queries/push_slot.py",
+    "foms/areas/channel_push/service/preview.py",
+    "foms/areas/channel_push/routes/preview.py",
+    "foms/areas/channel_push/routes/quote_image.py",
+    "foms/areas/channel_push/service/readiness.py",
+    "foms/areas/channel_push/routes/health.py",
+    "foms/areas/channel_push/queries/delivery_log.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "clean_area.py channel_push 에서 이 작업의 파일이 걸리는 줄이 0",
+    "tools/qa/moves/channel/R9-p2.json 으로 same_code.py 를 돌려 다름이 손본 함수 여섯(_record_push_metadata · api_channel_push_preview · api_channel_push_estimate · _evaluate_channel_readiness · api_channel_admin_delivery_status · _try_claim_push_slot)뿐이다",
+    "보낸 기록을 적은 뒤 주문 문서의 이력 칸 · OrderEvent · 영수 기록 · 바깥일 장부가 옛 코드와 글자까지 같다(같은 주문에 옛 · 새로 한 번씩 적어 견주는 시험)",
+    "JSONB 칸의 순서가 옛 것과 같다"
+   ],
+   "watch": [
+    "진짜 채널톡으로 한 글자도 나가면 안 된다. 준비물 서버(바깥 연결을 막는 서버) 밖에서 보내기 주소를 부르지 않는다. 스테이징 방도 진짜 방이다.",
+    "_record_push_metadata · _try_claim_push_slot · _audit_channel_push 의 이름과 받는 값은 그대로 둔다. R9-p3 이 같은 때에 이 셋을 부르는 코드를 나눈다",
+    "넓은 except 를 좁힐 때 옛 코드가 삼키던 실패를 터뜨리지 않는다. 어떤 실패에 어떤 답(502 · 500)이 나가는지 장면으로 붙든다",
+    "CHANNEL_WAM_ENABLED 라는 환경값 이름은 그대로 읽는다",
+    "보낸 기록 주소가 읽는 표(ChannelDeliveryLog)는 줄을 만드는 곳이 없다. 그대로 옮기고 고치지 않는다(계획서 8절)",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-p3",
+   "title": "보내기 한 번(run_manual_push 362줄)을 단계 함수로 나눈다",
+   "depends": [
+    "R9-m1"
+   ],
+   "old_lines": 362,
+   "by_hand": 362,
+   "old_files": [
+    "foms/api/channel/channel_integration.py"
+   ],
+   "new_files": [
+    "foms/areas/channel_push/service/manual_push.py",
+    "foms/areas/channel_push/routes/push.py",
+    "foms/areas/channel_push/service/push_checks.py",
+    "foms/areas/channel_push/service/push_files.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "clean_area.py channel_push 에서 이 작업의 파일이 걸리는 줄이 0",
+    "run_manual_push 의 이름 · 받는 값 · 돌려주는 값(본문과 상태 숫자)이 옛 것과 같다. 시공 · 협력사가 이 함수를 부른다",
+    "준비물의 모든 장면에서 가짜 응답기가 받은 요청의 차례 · 주소 · 본문이 옛 코드와 같다(보내기 → 담당자 개인방 → 기록의 차례 포함)",
+    "나가는 길(400 · 404 · 409 · 410 · 502 · 503 · 500 · 200, 열 갈래가 넘는다)마다 장면이 하나씩 있다"
+   ],
+   "watch": [
+    "진짜 채널톡으로 한 글자도 나가면 안 된다. 준비물 서버(바깥 연결을 막는 서버) 밖에서 보내기 주소를 부르지 않는다. 스테이징 방도 진짜 방이다.",
+    "차례가 뜻이다: 자리 잡기는 다시 보내기 판정보다 먼저, 기록은 보내기가 끝난 뒤. 차례가 바뀌면 같은 글이 두 번 나간다",
+    "단계 함수는 '무엇을 답하고 끝낼지'를 값으로 돌려주고 맨 위 함수가 차례대로 부른다. 예외로 갈래를 만들지 않는다",
+    "어려우면 망설이지 말고 총괄에게 알려 모델을 올린다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-i1",
+   "title": "서명 · 토큰 · 봉투 · 명령 주소 · 짧은 링크에서 규칙에 걸리는 함수만 손본다",
+   "depends": [
+    "R9-m2"
+   ],
+   "old_lines": 1029,
+   "by_hand": 427,
+   "old_files": [
+    "foms/api/channel/channel_functions.py",
+    "foms/api/channel/channel_wam.py",
+    "foms/services/channel_security.py",
+    "foms/services/channel_quick_actions.py",
+    "foms/services/channel_identity.py"
+   ],
+   "new_files": [
+    "foms/areas/channel_inbound/routes/short_link.py",
+    "foms/areas/channel_inbound/routes/signature.py",
+    "foms/areas/channel_inbound/routes/functions.py",
+    "foms/areas/channel_inbound/service/function_keys.py",
+    "foms/areas/channel_inbound/service/signing.py",
+    "foms/areas/channel_inbound/service/wam_tokens.py",
+    "foms/areas/channel_inbound/service/envelope.py",
+    "foms/areas/channel_inbound/service/startup.py",
+    "foms/areas/channel_inbound/service/accept.py",
+    "foms/areas/channel_inbound/service/quick_actions.py",
+    "foms/areas/channel_inbound/queries/identity.py",
+    "foms/areas/channel_inbound/queries/receipts.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py channel_inbound 에서 이 작업의 파일이 걸리는 줄이 0",
+    "tools/qa/moves/channel/R9-i1.json 으로 same_code.py 를 돌려 다름이 손본 함수(require_channel_signature · handle_function · _normalize_wam_payload · accept_webhook · _load_readable_order · 환경값을 읽는 일곱 · get_user_by_manager_id)뿐이다",
+    "옛 코드가 만든 봉투를 새 코드가 풀고, 새 코드가 만든 봉투를 옛 코드가 푼다. 옛 코드가 만든 토큰 넷(salt 넷)을 새 코드가 읽는다",
+    "git grep -c -e CHANNEL_WAM_ENABLED -e CHANNEL_FRAME_PATH_PREFIX -e wam_inline -e WamEntryNonce -e verify_wam_short_link_token -e WAM_NAMES -- foms models.py 의 숫자가 시작할 때보다 줄지 않았다"
+   ],
+   "watch": [
+    "주소 · 답의 모양 · 상태 숫자는 채널톡이 알고 있다. 한 글자도 바꾸지 않는다: 웹훅은 status(accepted · duplicate · unavailable)와 receipt_id, 명령 주소는 result 또는 error",
+    "accept_webhook 은 접수 줄 셋을 한 거래로 남긴 뒤에만 200 을 준다. 나눌 때 이 차례를 깨지 않는다",
+    "서명을 견주는 코드는 상수 시간 비교를 그대로 쓴다. 로그에 열쇠 · 토큰 · 본문을 더 남기지 않는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-i2",
+   "title": "웹훅 주소와 접수 · 워커 처리(receive_webhook · process_inbound_job)를 나눈다",
+   "depends": [
+    "R9-m2"
+   ],
+   "old_lines": 431,
+   "by_hand": 242,
+   "old_files": [
+    "foms/api/channel/channel_webhooks.py",
+    "foms/services/channel_inbound.py"
+   ],
+   "new_files": [
+    "foms/areas/channel_inbound/routes/webhooks.py",
+    "foms/areas/channel_inbound/service/receive.py",
+    "foms/areas/channel_inbound/queries/event_log.py",
+    "foms/areas/channel_inbound/service/order_text.py",
+    "foms/areas/channel_inbound/service/job.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "clean_area.py channel_inbound 에서 이 작업의 파일이 걸리는 줄이 0",
+    "tools/qa/moves/channel/R9-i2.json 으로 same_code.py 를 돌려 다름이 손본 함수(handle_webhook · receive_webhook · process_inbound_job · _notify_parse_failure · _reclaim_stale_processing)뿐이다",
+    "접수 상태 글자 열셋이 옛 것과 같다. 옛 워커가 새 요청 코드가 남긴 줄을 처리하고, 새 워커 코드가 옛 요청 코드가 남긴 줄을 처리하는 시험이 있다"
+   ],
+   "watch": [
+    "켜는 동안 요청은 새 코드, 워커는 옛 코드가 같은 표를 함께 쓴다. 상태 글자를 바꾸거나 새로 만들지 않는다",
+    "ignored_duplicate 를 글 없음에도 쓰는 것은 옛 동작이다. 그대로 둔다(계획서 8절)",
+    "고객 상담 글은 공유 링크와 알림 쪽 옛 함수로 그대로 넘긴다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-s1",
+   "title": "스위치 둘을 단다",
+   "depends": [
+    "R9-p1",
+    "R9-p2",
+    "R9-p3",
+    "R9-i1",
+    "R9-i2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/channel_push/__init__.py",
+    "foms/areas/channel_inbound/__init__.py",
+    "foms/platform/new_areas.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "NEW_VIEWS 에 옛 endpoint 아홉이 다 있다: channel_integration 의 다섯, channel_webhooks.handle_webhook, channel_functions.handle_function, channel_shortlink 의 둘",
+    "웹훅 새 view 는 스스로 서명을 본 뒤에 일한다(옛 before_request 와 두 번 돌아도 답이 같다). 새 주소 모듈이 읽힐 때 켜질 때 검사 둘을 부른다",
+    "스위치를 끈 채로 주소 아홉의 답이 달기 전과 같다",
+    "python -c \"import app; print('APP_OK')\" 한 번"
+   ],
+   "watch": [
+    "foms/platform/new_areas.py 는 여러 구역이 한 줄씩 넣는 파일이다. 두 줄만 넣고 다른 줄은 건드리지 않는다. 부딪히면 총괄에게 맡긴다",
+    "받기 스위치에는 '관리자만' 단계가 없다. 채널톡 요청에는 로그인한 사람이 없어 all 일 때만 새 코드가 돈다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-c1",
+   "title": "보내기 견주기와 틀리게 만들어 보기",
+   "depends": [
+    "R9-s1",
+    "R9-f1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/wrong_list 의 channel_push 목록"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py channel_push 가 모든 장면에서 같다: 답, 가짜 응답기가 받은 요청의 차례 · 주소 · 본문, DB 에 남은 것",
+    "바깥 연결 장부가 비어 있고 가짜 응답기가 받은 요청은 0보다 많다",
+    "새 코드를 일부러 틀리게 만든 것(글 한 줄 빼기 · 차례 바꾸기 · 기록 빼기 · 첨부 한 장 빼기 등)을 견주기가 모두 잡는다",
+    "python -X utf8 tools/qa/area_tests.py channel_push 초록",
+    "스테이징 견주기에는 읽는 주소 셋(push-preview · health · admin/delivery-status)만 넣었다"
+   ],
+   "watch": [
+    "진짜 채널톡으로 한 글자도 나가면 안 된다. 준비물 서버(바깥 연결을 막는 서버) 밖에서 보내기 주소를 부르지 않는다. 스테이징 방도 진짜 방이다.",
+    "같다고 나와도 요청이 한 번도 안 나갔으면 빈 견주기다. 받은 요청 수부터 본다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-c2",
+   "title": "받기 견주기와 틀리게 만들어 보기",
+   "depends": [
+    "R9-s1",
+    "R9-f2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/wrong_list 의 channel_inbound 목록"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py channel_inbound 가 모든 장면에서 같다: 답의 글자, 접수 표 셋에 남은 줄",
+    "틀리게 만든 것(서명 검사 빼기 · 시각 창 빼기 · 같은 글 거르기 빼기 · 상태 글자 바꾸기)을 견주기가 모두 잡는다",
+    "python -X utf8 tools/qa/area_tests.py channel_inbound 초록",
+    "git grep -c -e CHANNEL_WAM_ENABLED -e CHANNEL_FRAME_PATH_PREFIX -e wam_inline -e WamEntryNonce -e verify_wam_short_link_token -e WAM_NAMES -- foms models.py 의 숫자가 시작할 때보다 줄지 않았다"
+   ],
+   "watch": [
+    "스테이징에서 웹훅 · 명령 주소를 부르지 않는다. 받은 글이 알림과 상담 쪽으로 이어진다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-w1",
+   "title": "워커가 새 코드를 부르게 한 줄을 바꾼다(받기 스위치를 다 켠 뒤)",
+   "depends": [
+    "R9-c2"
+   ],
+   "old_lines": 0,
+   "by_hand": 1,
+   "old_files": [
+    "foms/services/jobs/tasks.py"
+   ],
+   "new_files": [],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "low",
+   "done": [
+    "foms/services/jobs/tasks.py 의 process_channeltalk_inbound 가 foms.areas.channel_inbound.service 의 process_inbound_job 을 부른다. 대기열에 적히는 이름은 그대로다",
+    "되돌리는 법이 PR 본문에 있다: 이 커밋 하나를 되돌려 배포한다"
+   ],
+   "watch": [
+    "워커는 스위치로 못 바꾼다. 배포로 켜고 배포로 되돌린다",
+    "tasks.py 는 여러 구역이 고친다. 이 한 줄만 고친다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-o1",
+   "title": "직원방 글로 주문을 만드는 기능(channel_order)을 사장님 답대로 옮기거나 닫는다",
+   "depends": [
+    "사장님 답"
+   ],
+   "old_lines": 1455,
+   "by_hand": 53,
+   "old_files": [
+    "foms/services/security/channel_order/ (9개)",
+    "tools/ops/channel_*.py (9개)"
+   ],
+   "new_files": [
+    "foms/areas/channel_inbound/service/order_create/ (옮길 때만)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옮길 때: 표를 만들어 move_code.py 로 옮기고 same_code.py 로 증명, run_create_once(53줄)만 나눈다. 운영 도구 9개가 새 자리를 부른다",
+    "닫을 때: 운영 환경값이 꺼져 있고 표에 남은 일이 없음을 먼저 확인한 뒤(사장님께 보고) 옛 파일을 지우는 창에서 함께 지운다"
+   ],
+   "watch": [
+    "답이 오기 전에는 손대지 않는다",
+    "열쇠 바꾸기 · 암호화 코드다. 글자 그대로만 옮긴다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R9-x1",
+   "title": "지우는 창: 남이 부르는 이름을 새 자리로 돌리고 옛 파일을 지운다",
+   "depends": [
+    "R9-w1",
+    "운영에서 두 스위치가 all 로 한 주"
+   ],
+   "old_lines": 5001,
+   "by_hand": 0,
+   "old_files": [
+    "foms/api/channel/channel_integration.py",
+    "foms/api/channel/channel_functions.py",
+    "foms/api/channel/channel_wam.py",
+    "foms/api/channel/channel_webhooks.py",
+    "foms/services/channel_security.py",
+    "foms/services/channel_inbound.py",
+    "그 밖 서비스 13개"
+   ],
+   "new_files": [],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "계획서 4절 표의 부르는 곳이 모두 foms.areas.channel_push.service · foms.areas.channel_inbound.service · foms.core.channeltalk 를 부른다",
+    "옛 자리를 글자로 적은 시험(미리 보기가 센 21곳과 그 밖)이 새 자리를 가리키거나, 같은 것을 견주기가 이미 본다면 지운다",
+    "git grep -c -e CHANNEL_WAM_ENABLED -e CHANNEL_FRAME_PATH_PREFIX -e wam_inline -e WamEntryNonce -e verify_wam_short_link_token -e WAM_NAMES -- foms models.py 의 숫자가 시작할 때보다 줄지 않았다",
+    "보내기 통로 넷(channel_client · channel_token_cache · channel_send · channel_memo)은 지우지 않는다. 21번 몫이다"
+   ],
+   "watch": [
+    "blueprint 넷과 주소는 남긴다. 새 view 가 그 주소에 그대로 달린다",
+    "다른 구역이 아직 옛 이름을 부르면 지우지 않고 총괄에게 알린다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  }
+ ]
+}

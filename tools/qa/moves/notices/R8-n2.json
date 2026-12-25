@@ -1,0 +1,66 @@
+{
+  "moves": {
+    "foms/areas/notify/queries/recipients.py": {
+      "about": "알림을 받을 사람을 DB 에서 찾고 받는 사람 줄을 만든다.",
+      "from": [
+        "foms/services/notifications/recipients.py:INTERNAL_USERS_ONLY",
+        "foms/services/notifications/recipients.py:expand_team_codes",
+        "foms/services/notifications/recipients.py:team_condition",
+        "foms/services/notifications/recipients.py:active_freelancer_ids",
+        "foms/services/notifications/recipients.py:broad_recipient_ids",
+        "foms/services/notifications/recipients.py:_int_or_none",
+        "foms/services/notifications/recipients.py:_recipients_by_name",
+        "foms/services/notifications/recipients.py:matching_manager_names",
+        "foms/services/notifications/recipients.py:_linked_rows",
+        "foms/services/notifications/recipients.py:ensure_user_states"
+      ]
+    },
+    "foms/areas/notify/service/recipients.py": {
+      "about": "알림 한 줄을 누가 받을지 정하고 사람마다 받는 줄을 만든다.",
+      "from": [
+        "foms/services/notifications/recipients.py:_SOURCE_ORDER",
+        "foms/services/notifications/recipients.py:manager_name_recipient_ids",
+        "foms/services/notifications/recipients.py:receiving_manager_names",
+        "foms/services/notifications/recipients.py:LinkedFreelancer",
+        "foms/services/notifications/recipients.py:linked_freelancers",
+        "foms/services/notifications/recipients.py:resolve_recipients_for_notification",
+        "foms/services/notifications/recipients.py:fan_out_new_notification"
+      ]
+    },
+    "foms/areas/notify/service/recipient_ids.py": {
+      "about": "팀 · 담당 이름 · 사람 번호로 적힌 알림을 받을 사람 번호로 푼다.",
+      "from": [
+        "foms/api/notifications/__init__.py:resolve_notification_recipient_user_ids"
+      ]
+    },
+    "foms/areas/notify/service/badge.py": {
+      "about": "안 읽은 알림 수를 잠깐 기억해 두고, 바뀌면 지운다.",
+      "from": [
+        "foms/services/notifications/badge_cache.py:*"
+      ]
+    },
+    "foms/areas/notify/service/realtime.py": {
+      "about": "열려 있는 화면에 알림이 왔다고 바로 알린다.",
+      "from": [
+        "foms/services/notifications/realtime_notifications.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

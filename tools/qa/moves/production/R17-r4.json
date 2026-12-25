@@ -1,0 +1,289 @@
+{
+ "moves": {
+  "foms/areas/production_base/service/item_cancel_tag.py": {
+   "about": "item_cancel_tag.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/item_cancel_tag.py:_CANCEL_EXCLUDE_REASONS",
+    "foms/services/production/item_cancel_tag.py:ITEM_CANCEL_EVENT",
+    "foms/services/production/item_cancel_tag.py:ITEM_CANCEL_KIND",
+    "foms/services/production/item_cancel_tag.py:ITEM_CANCEL_LABEL",
+    "foms/services/production/item_cancel_tag.py:_name",
+    "foms/services/production/item_cancel_tag.py:_items",
+    "foms/services/production/item_cancel_tag.py:cancelled_after_confirm",
+    "foms/services/production/item_cancel_tag.py:cancel_names",
+    "foms/services/production/item_cancel_tag.py:cancelled_drawing_keys",
+    "foms/services/production/item_cancel_tag.py:cancel_tag",
+    "foms/services/production/item_cancel_tag.py:cancel_short",
+    "foms/services/production/item_cancel_tag.py:_reason",
+    "foms/services/production/item_cancel_tag.py:cancel_line",
+    "foms/services/production/item_cancel_tag.py:drop_cancel_lines",
+    "foms/services/production/item_cancel_tag.py:line_alerts"
+   ]
+  },
+  "foms/areas/production_base/service/lang.py": {
+   "about": "lang.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang.py:SWITCH_ENV",
+    "foms/services/production/lang.py:KO",
+    "foms/services/production/lang.py:EN",
+    "foms/services/production/lang.py:LANGS",
+    "foms/services/production/lang.py:SLOT_RE",
+    "foms/services/production/lang.py:Entry",
+    "foms/services/production/lang.py:enabled",
+    "foms/services/production/lang.py:normalize_lang",
+    "foms/services/production/lang.py:column_value",
+    "foms/services/production/lang.py:stored_lang",
+    "foms/services/production/lang.py:user_lang",
+    "foms/services/production/lang.py:BOUND_G",
+    "foms/services/production/lang.py:bind_lang",
+    "foms/services/production/lang.py:bound_lang",
+    "foms/services/production/lang.py:_pick",
+    "foms/services/production/lang.py:fill",
+    "foms/services/production/lang.py:t",
+    "foms/services/production/lang.py:inner",
+    "foms/services/production/lang.py:script_words",
+    "foms/services/production/lang.py:HANGUL_RE",
+    "foms/services/production/lang.py:_PART",
+    "foms/services/production/lang.py:_ITEM",
+    "foms/services/production/lang.py:SLOT_PATTERNS",
+    "foms/services/production/lang.py:WORD_SLOTS",
+    "foms/services/production/lang.py:HUMAN_SLOTS",
+    "foms/services/production/lang.py:PLACEHOLDER_NAMES",
+    "foms/services/production/lang.py:CARD_SCOPE",
+    "foms/services/production/lang.py:STRIP_SCOPE",
+    "foms/services/production/lang.py:TAB_SCOPE",
+    "foms/services/production/lang.py:RAW_ATTR",
+    "foms/services/production/lang.py:_TAG_RE",
+    "foms/services/production/lang.py:_TAG_NAME_RE",
+    "foms/services/production/lang.py:_RAW_OPEN_RE",
+    "foms/services/production/lang.py:_VOID_TAGS",
+    "foms/services/production/lang.py:_ATTR_RE",
+    "foms/services/production/lang.py:_NAME_TAIL_RE",
+    "foms/services/production/lang.py:_BRACKET_RE",
+    "foms/services/production/lang.py:_PART_ITEM_RE",
+    "foms/services/production/lang.py:_SENTENCE_RE",
+    "foms/services/production/lang.py:_FREE",
+    "foms/services/production/lang.py:_PATTERNS",
+    "foms/services/production/lang.py:_CACHE",
+    "foms/services/production/lang.py:_pattern_of",
+    "foms/services/production/lang.py:_anchored",
+    "foms/services/production/lang.py:_rank",
+    "foms/services/production/lang.py:_patterns",
+    "foms/services/production/lang.py:_part_item",
+    "foms/services/production/lang.py:_slot_value",
+    "foms/services/production/lang.py:_find",
+    "foms/services/production/lang.py:_lookup",
+    "foms/services/production/lang.py:_find_scoped",
+    "foms/services/production/lang.py:tr_text",
+    "foms/services/production/lang.py:tr_html",
+    "foms/services/production/lang.py:raw_attr",
+    "foms/services/production/lang.py:raw_text"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/__init__.py": {
+   "about": "__init__.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/__init__.py:Entry",
+    "foms/services/production/lang_en/__init__.py:WORDS",
+    "foms/services/production/lang_en/__init__.py:SCRIPT",
+    "foms/services/production/lang_en/__init__.py:PARTS"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/alarm.py": {
+   "about": "alarm.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/alarm.py:WORDS"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/board.py": {
+   "about": "board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/board.py:_PAIR",
+    "foms/services/production/lang_en/board.py:_both",
+    "foms/services/production/lang_en/board.py:_NOUNS",
+    "foms/services/production/lang_en/board.py:WORDS",
+    "foms/services/production/lang_en/board.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/changes.py": {
+   "about": "changes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/changes.py:WORDS",
+    "foms/services/production/lang_en/changes.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/common.py": {
+   "about": "common.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/common.py:CORE",
+    "foms/services/production/lang_en/common.py:CORE_ACTIONS",
+    "foms/services/production/lang_en/common.py:CORE_SHORT",
+    "foms/services/production/lang_en/common.py:CORE_STRIP",
+    "foms/services/production/lang_en/common.py:CORE_TAB",
+    "foms/services/production/lang_en/common.py:WORDS",
+    "foms/services/production/lang_en/common.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/date.py": {
+   "about": "date.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/date.py:WORDS",
+    "foms/services/production/lang_en/date.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/defects.py": {
+   "about": "defects.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/defects.py:WORDS",
+    "foms/services/production/lang_en/defects.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/find.py": {
+   "about": "find.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/find.py:WORDS",
+    "foms/services/production/lang_en/find.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/materials.py": {
+   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/materials.py:_CELL",
+    "foms/services/production/lang_en/materials.py:WORDS",
+    "foms/services/production/lang_en/materials.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/materials_stats.py": {
+   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/materials_stats.py:_FAMILIES",
+    "foms/services/production/lang_en/materials_stats.py:_BOTH",
+    "foms/services/production/lang_en/materials_stats.py:WORDS",
+    "foms/services/production/lang_en/materials_stats.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/packing.py": {
+   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/packing.py:WORDS"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/pc.py": {
+   "about": "pc.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/pc.py:WORDS"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/remake.py": {
+   "about": "remake.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/remake.py:WORDS",
+    "foms/services/production/lang_en/remake.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/reply.py": {
+   "about": "reply.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/reply.py:WORDS"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/sheet.py": {
+   "about": "sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/sheet.py:WORDS",
+    "foms/services/production/lang_en/sheet.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_en/steps.py": {
+   "about": "steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_en/steps.py:WORDS",
+    "foms/services/production/lang_en/steps.py:SCRIPT"
+   ]
+  },
+  "foms/areas/production_base/service/lang_reply.py": {
+   "about": "lang_reply.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_reply.py:ITEM_CANCEL_KIND",
+    "foms/services/production/lang_reply.py:HUMAN_HEADS",
+    "foms/services/production/lang_reply.py:_NUMS",
+    "foms/services/production/lang_reply.py:_DRAWING_NUMS",
+    "foms/services/production/lang_reply.py:_FACTORY_NO",
+    "foms/services/production/lang_reply.py:CANCEL_REASONS",
+    "foms/services/production/lang_reply.py:reply_text",
+    "foms/services/production/lang_reply.py:localize_block",
+    "foms/services/production/lang_reply.py:detail_words",
+    "foms/services/production/lang_reply.py:_cancel_reason",
+    "foms/services/production/lang_reply.py:reply_body"
+   ]
+  },
+  "foms/areas/production_base/service/lang_row.py": {
+   "about": "lang_row.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_row.py:STAGE_TAILS",
+    "foms/services/production/lang_row.py:_PAST_RE",
+    "foms/services/production/lang_row.py:_NO_ITEM",
+    "foms/services/production/lang_row.py:NBSP",
+    "foms/services/production/lang_row.py:localize_row",
+    "foms/services/production/lang_row.py:stage_words",
+    "foms/services/production/lang_row.py:rel_words",
+    "foms/services/production/lang_row.py:_load_mark_words"
+   ]
+  },
+  "foms/areas/production_base/service/lang_sheet.py": {
+   "about": "lang_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_sheet.py:_WEEKDAY",
+    "foms/services/production/lang_sheet.py:_STAMP",
+    "foms/services/production/lang_sheet.py:_LINE_RULES",
+    "foms/services/production/lang_sheet.py:_SLOTS",
+    "foms/services/production/lang_sheet.py:line_words",
+    "foms/services/production/lang_sheet.py:_ALERT_DAY",
+    "foms/services/production/lang_sheet.py:_ALERT_SLOT",
+    "foms/services/production/lang_sheet.py:_ALERT_HEAD",
+    "foms/services/production/lang_sheet.py:alert_words",
+    "foms/services/production/lang_sheet.py:_md_words",
+    "foms/services/production/lang_sheet.py:localize_sheet",
+    "foms/services/production/lang_sheet.py:_line_en"
+   ]
+  },
+  "foms/areas/production_base/service/lang_tabs.py": {
+   "about": "lang_tabs.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/lang_tabs.py:CHANGE_BY_EN",
+    "foms/services/production/lang_tabs.py:localize_tab_row",
+    "foms/services/production/lang_tabs.py:localize_rows",
+    "foms/services/production/lang_tabs.py:localize_step_queues",
+    "foms/services/production/lang_tabs.py:localize_changes_rows",
+    "foms/services/production/lang_tabs.py:localize_inbox"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production.change_more:change_more": "foms.areas.production_base.service.change_more:change_more",
+  "foms.services.production.as_row:as_drawing_label": "foms.areas.production_base.service.as_row:as_drawing_label",
+  "foms.services.production.change_more:change_head": "foms.areas.production_base.service.change_more:change_head",
+  "foms.services.production.home_day:production_home_day": "foms.areas.production_base.service.home_day:production_home_day",
+  "foms.services.production.late_rule:late_of": "foms.areas.production_base.service.late_rule:late_of",
+  "foms.services.production.home_day:production_home_day_plain": "foms.areas.production_base.service.home_day:production_home_day_plain",
+  "foms.services.production.change_more:change_line": "foms.areas.production_base.service.change_more:change_line"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
+}

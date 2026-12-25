@@ -1,0 +1,176 @@
+{
+  "moves": {
+    "foms/areas/notice_board/routes/answers.py": {
+      "about": "공지 주소들이 함께 쓰는 답 모양과 들어올 수 있는 사람.",
+      "from": [
+        "foms/api/notices/__init__.py:_ADMIN_ROLES",
+        "foms/api/notices/__init__.py:_NOT_FOUND",
+        "foms/api/notices/__init__.py:_SAVE_FAILED",
+        "foms/api/notices/__init__.py:_ok",
+        "foms/api/notices/__init__.py:_fail",
+        "foms/api/notices/__init__.py:_signed_in",
+        "foms/api/notices/__init__.py:_admin",
+        "foms/api/notices/__init__.py:_image_response",
+        "foms/api/notices/__init__.py:_body"
+      ]
+    },
+    "foms/areas/notice_board/routes/api.py": {
+      "about": "직원과 협력사가 공지를 읽고 확인하는 주소.",
+      "from": [
+        "foms/api/notices/__init__.py:list_notices",
+        "foms/api/notices/__init__.py:notice_image",
+        "foms/api/notices/__init__.py:ack_notice",
+        "foms/api/notices/__init__.py:read_notice"
+      ]
+    },
+    "foms/areas/notice_board/routes/admin_api.py": {
+      "about": "관리자가 공지를 쓰고 고치고 지우는 주소.",
+      "from": [
+        "foms/api/notices/__init__.py:_push_after_commit",
+        "foms/api/notices/__init__.py:admin_list_notices",
+        "foms/api/notices/__init__.py:audience_options",
+        "foms/api/notices/__init__.py:upload_image",
+        "foms/api/notices/__init__.py:admin_image_file",
+        "foms/api/notices/__init__.py:api_create_notice",
+        "foms/api/notices/__init__.py:get_notice",
+        "foms/api/notices/__init__.py:api_update_notice",
+        "foms/api/notices/__init__.py:api_delete_notice",
+        "foms/api/notices/__init__.py:notice_status"
+      ]
+    },
+    "foms/areas/notice_board/routes/admin_pages.py": {
+      "about": "관리자 공지 화면(목록 · 쓰기 · 확인 현황).",
+      "from": [
+        "foms/web/admin/notices.py:ADMIN_ROLES",
+        "foms/web/admin/notices.py:API_BASE",
+        "foms/web/admin/notices.py:PAGE_BASE",
+        "foms/web/admin/notices.py:_INPUT_DT_FORMAT",
+        "foms/web/admin/notices.py:_kst_input_value",
+        "foms/web/admin/notices.py:_load_live_notice",
+        "foms/web/admin/notices.py:_int_list",
+        "foms/web/admin/notices.py:notice_form_state",
+        "foms/web/admin/notices.py:notices_list",
+        "foms/web/admin/notices.py:notice_new",
+        "foms/web/admin/notices.py:notice_edit",
+        "foms/web/admin/notices.py:notice_status"
+      ]
+    },
+    "foms/areas/notice_board/routes/pages.py": {
+      "about": "직원 공지 목록 화면.",
+      "from": [
+        "foms/web/notices.py:FILTERS",
+        "foms/web/notices.py:notice_list"
+      ]
+    },
+    "foms/areas/notice_board/service/admin.py": {
+      "about": "관리자가 공지를 만들고 고치고 지우고, 누가 확인했는지 센다.",
+      "from": [
+        "foms/services/notices/admin.py:*"
+      ]
+    },
+    "foms/areas/notice_board/queries/audience.py": {
+      "about": "공지를 받을 사람과 협력사 이름을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/notices/audience.py:audience_pool",
+        "foms/services/notices/audience.py:_org_names"
+      ]
+    },
+    "foms/areas/notice_board/schemas/audience.py": {
+      "about": "공지를 받는 팀의 이름과 표시.",
+      "from": [
+        "foms/services/notices/audience.py:NOTICE_TEAM_CODES",
+        "foms/services/notices/audience.py:_EXTRA_TEAM_LABELS",
+        "foms/services/notices/audience.py:_NO_TEAM_LABEL",
+        "foms/services/notices/audience.py:notice_team_label",
+        "foms/services/notices/audience.py:_short_team",
+        "foms/services/notices/audience.py:notice_team_codes",
+        "foms/services/notices/audience.py:notice_org_ids",
+        "foms/services/notices/audience.py:is_live",
+        "foms/services/notices/audience.py:_account_on",
+        "foms/services/notices/audience.py:user_matches",
+        "foms/services/notices/audience.py:PARTNER_ONLY_LABEL",
+        "foms/services/notices/audience.py:PARTNER_WITH_STAFF_LABEL"
+      ]
+    },
+    "foms/areas/notice_board/service/audience.py": {
+      "about": "공지 한 건을 누가 받는지 가리고 받는 사람 글을 만든다.",
+      "from": [
+        "foms/services/notices/audience.py:recipients",
+        "foms/services/notices/audience.py:audience_label",
+        "foms/services/notices/audience.py:viewer_audience_label",
+        "foms/services/notices/audience.py:_names_from_session"
+      ]
+    },
+    "foms/areas/notice_board/service/images.py": {
+      "about": "공지 사진을 줄여 저장하고 보여 줄 주소를 만든다.",
+      "from": [
+        "foms/services/notices/images.py:*"
+      ]
+    },
+    "foms/areas/notice_board/service/payload.py": {
+      "about": "공지 쓰기 화면이 보낸 값을 다듬는다.",
+      "from": [
+        "foms/services/notices/payload.py:*"
+      ]
+    },
+    "foms/areas/notice_board/service/push.py": {
+      "about": "공지를 종 알림과 휴대폰 알림으로 한 번만 보낸다.",
+      "from": [
+        "foms/services/notices/push.py:*"
+      ]
+    },
+    "foms/areas/notice_board/queries/notices.py": {
+      "about": "지금 보여 줄 공지와 확인한 기록을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/notices/service.py:live_notices_query",
+        "foms/services/notices/service.py:_acks_for",
+        "foms/services/notices/service.py:_org_names",
+        "foms/services/notices/service.py:notice_ack_row"
+      ]
+    },
+    "foms/areas/notice_board/service/notices.py": {
+      "about": "보는 사람에게 맞는 공지를 고르고 읽음 · 확인을 남긴다.",
+      "from": [
+        "foms/services/notices/service.py:NOTICE_CHOICE_KEY",
+        "foms/services/notices/service.py:POPUP_LIMIT",
+        "foms/services/notices/service.py:_ADMIN_ROLES",
+        "foms/services/notices/service.py:_CREATED_FMT",
+        "foms/services/notices/service.py:_org_active",
+        "foms/services/notices/service.py:_jsonb",
+        "foms/services/notices/service.py:_audience_clause",
+        "foms/services/notices/service.py:_my_notices",
+        "foms/services/notices/service.py:_created_text",
+        "foms/services/notices/service.py:visible_notices",
+        "foms/services/notices/service.py:pending_popups_from",
+        "foms/services/notices/service.py:notice_alerts_off",
+        "foms/services/notices/service.py:_tally",
+        "foms/services/notices/service.py:notice_summary",
+        "foms/services/notices/service.py:pending_popups",
+        "foms/services/notices/service.py:unread_count",
+        "foms/services/notices/service.py:_target",
+        "foms/services/notices/service.py:_is_admin",
+        "foms/services/notices/service.py:viewable_notice",
+        "foms/services/notices/service.py:_sync_bell_state",
+        "foms/services/notices/service.py:ack_notice",
+        "foms/services/notices/service.py:mark_read"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

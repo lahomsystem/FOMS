@@ -1,0 +1,183 @@
+{
+ "moves": {
+  "foms/areas/production_materials/queries/materials_label.py": {
+   "about": "materials_label.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/materials_label.py:_width",
+    "foms/services/production/materials_label.py:_one",
+    "foms/services/production/materials_label.py:sheet_labels"
+   ]
+  },
+  "foms/areas/production_materials/schemas/materials_stats.py": {
+   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/materials_stats.py:DONE_EVENT",
+    "foms/services/production/materials_stats.py:U"
+   ]
+  },
+  "foms/areas/production_materials/service/materials_stats.py": {
+   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/materials_stats.py:OVER_RATIO",
+    "foms/services/production/materials_stats.py:OVER_MIN_SHEETS",
+    "foms/services/production/materials_stats.py:OVER_ROWS_MAX",
+    "foms/services/production/materials_stats.py:MODEL_ROWS_MAX",
+    "foms/services/production/materials_stats.py:MAX_DAYS",
+    "foms/services/production/materials_stats.py:SHEET_UNIT",
+    "foms/services/production/materials_stats.py:PINNED_PILLS",
+    "foms/services/production/materials_stats.py:CATEGORY_PILLS",
+    "foms/services/production/materials_stats.py:FACTORY_CHOICES",
+    "foms/services/production/materials_stats.py:_KST_OFFSET",
+    "foms/services/production/materials_stats.py:_NUM_RE",
+    "foms/services/production/materials_stats.py:_month_end",
+    "foms/services/production/materials_stats.py:period_kind",
+    "foms/services/production/materials_stats.py:prev_period",
+    "foms/services/production/materials_stats.py:presets",
+    "foms/services/production/materials_stats.py:_day",
+    "foms/services/production/materials_stats.py:parse_query",
+    "foms/services/production/materials_stats.py:_utc_bounds",
+    "foms/services/production/materials_stats.py:width_mm",
+    "foms/services/production/materials_stats.py:_sheet_table",
+    "foms/services/production/materials_stats.py:_f",
+    "foms/services/production/materials_stats.py:_r1",
+    "foms/services/production/materials_stats.py:_change",
+    "foms/services/production/materials_stats.py:stats",
+    "foms/services/production/materials_stats.py:_add_model",
+    "foms/services/production/materials_stats.py:_families",
+    "foms/services/production/materials_stats.py:_over"
+   ]
+  },
+  "foms/areas/production_materials/queries/materials_stats.py": {
+   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/materials_stats.py:_real_orders",
+    "foms/services/production/materials_stats.py:_uses_in",
+    "foms/services/production/materials_stats.py:_materials_with_prev",
+    "foms/services/production/materials_stats.py:_period_rows",
+    "foms/services/production/materials_stats.py:_done_ids",
+    "foms/services/production/materials_stats.py:_orders",
+    "foms/services/production/materials_stats.py:_entered"
+   ]
+  },
+  "foms/areas/production_materials/service/materials_write.py": {
+   "about": "materials_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/materials_write.py:SAVED_EVENT",
+    "foms/services/production/materials_write.py:MAX_LINES",
+    "foms/services/production/materials_write.py:_resolve_line",
+    "foms/services/production/materials_write.py:merge_lines",
+    "foms/services/production/materials_write.py:_summary",
+    "foms/services/production/materials_write.py:_signature",
+    "foms/services/production/materials_write.py:save_sheet",
+    "foms/services/production/materials_write.py:_event_and_audit"
+   ]
+  },
+  "foms/areas/production_materials/queries/materials_write.py": {
+   "about": "materials_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/materials_write.py:_readable_order",
+    "foms/services/production/materials_write.py:_use_view",
+    "foms/services/production/materials_write.py:use_totals",
+    "foms/services/production/materials_write.py:order_sheets",
+    "foms/services/production/materials_write.py:_name_key",
+    "foms/services/production/materials_write.py:_catalog"
+   ]
+  },
+  "foms/areas/production_materials/service/product_family.py": {
+   "about": "product_family.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/product_family.py:FAMILY_OTHER",
+    "foms/services/production/product_family.py:FAMILY_UNKNOWN",
+    "foms/services/production/product_family.py:FAMILY_RULES",
+    "foms/services/production/product_family.py:FAMILY_NAMES",
+    "foms/services/production/product_family.py:squash",
+    "foms/services/production/product_family.py:family_of"
+   ]
+  },
+  "foms/areas/production_materials/schemas/materials.py": {
+   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/materials.py:_SAVE_FAILED"
+   ]
+  },
+  "foms/areas/production_materials/routes/materials.py": {
+   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/materials.py:_READ_FAILED",
+    "foms/api/production/materials.py:_body",
+    "foms/api/production/materials.py:_read",
+    "foms/api/production/materials.py:api_materials_list",
+    "foms/api/production/materials.py:api_materials_create",
+    "foms/api/production/materials.py:api_materials_patch",
+    "foms/api/production/materials.py:api_materials_reorder",
+    "foms/api/production/materials.py:api_materials_free_names",
+    "foms/api/production/materials.py:api_materials_stats",
+    "foms/api/production/materials.py:api_materials_promote",
+    "foms/api/production/materials.py:api_order_materials",
+    "foms/api/production/materials.py:api_order_materials_save"
+   ]
+  },
+  "foms/areas/production_materials/queries/materials.py": {
+   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/materials.py:_ok",
+    "foms/api/production/materials.py:_fail",
+    "foms/api/production/materials.py:_fail_plain",
+    "foms/api/production/materials.py:_user",
+    "foms/api/production/materials.py:_write"
+   ]
+  },
+  "foms/areas/production_materials/routes/materials_page.py": {
+   "about": "materials_page.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/web/production/materials_page.py:erp_production_materials",
+    "foms/web/production/materials_page.py:erp_production_materials_stats"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production_dashboard_display:_whd_text": "foms.areas.production_base.service.production_dashboard_display:_whd_text",
+  "foms.services.production_dashboard_display:_spec_rows_whd": "foms.areas.production_base.service.production_dashboard_display:_spec_rows_whd",
+  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:_production_product_label",
+  "foms.services.production.materials:MaterialRefusal": "foms.areas.production_base.service.materials:MaterialRefusal",
+  "foms.services.production.part_color:linked_items": "foms.areas.production_base.service.part_color:linked_items",
+  "foms.services.production.materials:day_progress": "foms.areas.production_base.service.materials:day_progress",
+  "foms.services.production.date_groups:order_date_groups": "foms.areas.production_base.service.date_groups:order_date_groups",
+  "foms.services.production.home_access:can_view_production_home": "foms.areas.production_base.service.home_access:can_view_production_home",
+  "foms.services.production.materials:card_summary": "foms.areas.production_base.service.materials:card_summary",
+  "foms.services.production.materials:clean_unit": "foms.areas.production_base.service.materials:clean_unit",
+  "foms.services.production.materials:clean_name": "foms.areas.production_base.service.materials:clean_name",
+  "foms.services.production.materials:clean_model_no": "foms.areas.production_base.service.materials:clean_model_no",
+  "foms.services.production.materials:clean_qty": "foms.areas.production_base.service.materials:clean_qty",
+  "foms.services.production.materials:fmt_qty": "foms.areas.production_base.service.materials:fmt_qty",
+  "foms.services.production.write_access:can_write_production": "foms.areas.production_base.service.write_access:can_write_production",
+  "foms.services.production.part_mark_notes:actor_name": "foms.areas.production_base.service.part_mark_notes:actor_name",
+  "foms.services.production.materials:enabled": "foms.areas.production_base.service.materials:enabled",
+  "foms.services.production.materials:list_materials": "foms.areas.production_base.service.materials:list_materials",
+  "foms.services.production.materials:create_material": "foms.areas.production_base.service.materials:create_material",
+  "foms.services.production.materials:patch_material": "foms.areas.production_base.service.materials:patch_material",
+  "foms.services.production.materials:reorder_materials": "foms.areas.production_base.service.materials:reorder_materials",
+  "foms.services.production.materials:free_names": "foms.areas.production_base.service.materials:free_names",
+  "foms.services.production.materials:promote_free_name": "foms.areas.production_base.service.materials:promote_free_name",
+  "foms.services.production.materials:CATEGORIES": "foms.areas.production_base.service.materials:CATEGORIES",
+  "foms.services.production.materials:UNITS": "foms.areas.production_base.service.materials:UNITS"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
+}

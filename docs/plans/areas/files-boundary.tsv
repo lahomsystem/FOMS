@@ -1,0 +1,118 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/api/attachments.py	12 파일 · 공유 링크(attachments)	옛 이름을 다시 내보내기만 한다. 옛 자리에 두었다가 옛 코드를 지울 때 함께 지운다
+foms/api/files/__init__.py	12 파일 · 공유 링크(attachments)	옛 이름을 다시 내보내기만 한다. 주소 짓는 두 이름은 14군데가 빌려 쓰므로 그때까지 둔다
+foms/api/files/blueprint.py	12 파일 · 공유 링크(attachments)	주소 묶음 이름(attachments). 스위치가 옛 주소에 새 함수를 다니 옛 자리에 둔다. USE_DIRECT_UPLOAD 값은 바탕 설정으로
+foms/api/files/common.py	12 파일 · 공유 링크(attachments)	첨부 종류 · AS 묶음 · 한 줄 모양
+foms/api/files/direct_upload.py	12 파일 · 공유 링크(attachments)	저장소로 바로 올리기 세 주소
+foms/api/files/image_handoff.py	12 파일 · 공유 링크(files)	화면이 만든 그림을 맡기고 받는 두 주소
+foms/api/files/order_routes.py	12 파일 · 공유 링크(attachments)	첨부 목록 · 올리기 · 고치기 · 차례 · 지우기 · 되살리기
+foms/api/files/routes.py	12 파일 · 공유 링크(files)	파일 보기 · 작은 그림 · 내려받기와 권한 문
+foms/api/files/search.py	12 파일 · 공유 링크(attachments)	첨부 이름으로 찾는 주소(한 번도 안 쓰임)
+foms/api/share.py	12 파일 · 공유 링크(share)	고객 화면 세 주소와 직원 일곱 주소
+foms/core/files.py	21 공용 틀 · 로그인	저장소로 가는 하나뿐인 문. 이 구역이 쓸 함수를 R12-c0 이 더한다
+foms/services/attachment_sort.py	12 파일 · 공유 링크(attachments)	첨부 차례. AS · 도면 · 시공 · 채널톡 8군데는 옛 자리에서 그대로 부른다
+foms/services/attachment_visibility.py	21 공용 틀 · 로그인	앱이 뜰 때 한 번 다는 DB 듣개(지운 첨부를 모든 조회에서 감춘다). 두 벌 달면 안 되므로 옛 자리에 두고 부르기만 한다
+foms/services/files/__init__.py	12 파일 · 공유 링크(files)	빈 묶음 파일
+foms/services/files/cpu_offload.py	21 공용 틀 · 로그인	무거운 그림 일을 다른 일꾼 줄로 넘기는 도구(스레드). 구역은 스레드를 직접 못 쓴다. 도면도 쓴다
+foms/services/files/heic_convert.py	12 파일 · 공유 링크(files)	아이폰 사진 바꾸기. 생산 · 협력사 3군데는 옛 자리에서 그대로 부른다
+foms/services/files/legacy_attachment_audit.py	3 관리자 · 기록	운영 점검 도구(tools/ops/audit_legacy_attachments.py)만 부른다. 화면도 주소도 없다. 옮기지 않고 둔다
+foms/services/files/list_thumb.py	12 파일 · 공유 링크(files)	작은 그림을 그리는 몸통(create_list_thumb · render_white_jpeg_thumb · 결과 이름 일곱)
+foms/services/files/list_thumb_schedule.py	12 파일 · 공유 링크(files)	작은 그림 만들기를 대기열에 넣는다
+foms/services/files/part_thumb.py	12 파일 · 공유 링크(files)	생산 카드 작은 그림을 그리는 몸통. 생산 · 도면은 옛 자리에서 부른다
+foms/services/files/part_thumb_schedule.py	12 파일 · 공유 링크(files)	생산 카드 작은 그림을 대기열에 넣는다
+foms/services/files/purge_policy.py	12 파일 · 공유 링크(attachments)	지운 첨부 파일을 며칠 뒤에 지울지
+foms/services/files/storage_paths.py	21 공용 틀 · 로그인	올린 파일을 두는 폴더 이름 하나. 앱을 세우는 코드가 읽는다
+foms/services/files/upload_authz.py	12 파일 · 공유 링크(attachments)	올릴 수 있는 폴더와 저장 열쇠 검사
+foms/services/files/upload_policy.py	12 파일 · 공유 링크(attachments)	올릴 수 있는 파일 꼴
+foms/services/image_handoff.py	12 파일 · 공유 링크(files)	그림을 10분 맡아 두는 곳(Redis)
+foms/services/image_margin_trim.py	19 도면	도면 마법사만 쓰는 여백 자르기
+foms/services/order_attachment_heic.py	12 파일 · 공유 링크(attachments)	올린 아이폰 사진을 바꿔 첨부를 갈아 끼운다(워커가 부른다)
+foms/services/order_attachment_permissions.py	12 파일 · 공유 링크(attachments)	첨부 권한
+foms/services/order_attachment_thumbnail.py	12 파일 · 공유 링크(attachments)	올린 첨부의 작은 그림 맡기기
+foms/services/order_draft_attachments.py	20 주문	쓰다 만 주문의 임시 첨부. 부르는 곳이 주문 구역뿐이다
+foms/services/order_share.py	12 파일 · 공유 링크(share)	공유 링크 만들기 · 확인 · 회수 · 견적 사본
+foms/services/order_share_history.py	12 파일 · 공유 링크(share)	고객이 본 계약서 기록
+foms/services/order_storage_cleanup.py	12 파일 · 공유 링크(attachments)	주문을 지울 때 함께 지울 파일 모으기. 주문 구역은 옛 자리에서 부른다
+foms/services/orders/calendar_month_photos.py	4 현황판 · 검색	달력 머리의 달마다 사진. 이름에 photo 가 있어 잡혔다. 현황판과 협력사가 쓴다
+foms/services/orders/share_bundle_send.py	12 파일 · 공유 링크(share)	도면 · 계약서 한 번에 보내기. 실측 구역의 주소와 워커는 옛 자리에서 부른다
+foms/services/orders/share_send_variables.py	12 파일 · 공유 링크(share)	공유 알림톡에 넣는 값
+foms/services/orders/upload_ticket.py	12 파일 · 공유 링크(attachments)	올리기 표. 주문 · 도면 · 협력사는 옛 자리에서 부른다
+foms/services/share_consult.py	12 파일 · 공유 링크(share)	상담 먼저 알림톡. 채널톡으로 들어온 글을 워커가 넘겨준다
+foms/services/storage.py	21 공용 틀 · 로그인	저장소(R2) 몸통. 24군데가 부른다. 구역은 foms/core/files.py 로만 닿는다
+foms/services/storage_delete_handler.py	12 파일 · 공유 링크(attachments)	줄 서 있던 파일 지우기를 하는 곳(바깥 일 워커가 부른다)
+foms/services/upload_cleanup.py	12 파일 · 공유 링크(attachments)	버려둔 올리기 표 치우기(바깥 일 워커가 부른다)
+foms/web/admin/storage.py	20 주문	파일 저장이 아니라 수납장 주문 현황판이다(이름의 storage 때문에 잡혔다). 한 번도 안 쓰임
+static/css/components/foms-lightbox.css	21 공용 틀 · 로그인	큰 사진 보기. 공유 화면 · 협력사 · 휴대폰 화면 묶음이 함께 싣는다
+static/css/components/foms-mobile-attach-tabs.css	20 주문	휴대폰 주문 상세와 도면 마법사의 첨부 탭 모양. 모든 화면의 머리 묶음에 실린다
+static/css/foms/photo-capture.css	21 공용 틀 · 로그인	사진 찍기 · 앨범 고르기 단추. 모든 화면에 실린다
+static/css/orders/erp-share.css	12 파일 · 공유 링크(share)	직원 보내기 창
+static/css/orders/foms-share-contract.css	12 파일 · 공유 링크(share)	고객 계약서 화면
+static/css/orders/foms-share-view.css	12 파일 · 공유 링크(share)	고객 도면 화면
+static/js/common/inspect-photo-open.js	17 생산	검수 사진 열기. 생산 · 출고 · 시공 화면이 싣는다
+static/js/common/inspect-photo-viewer.js	17 생산	검수 사진 보기. 위와 같다
+static/js/foms/attachment-preview-modal-bridge.js	21 공용 틀 · 로그인	첨부 미리 보기 창 잇기. 시공 현황판이 싣는다
+static/js/foms/attachment-preview-zoom.js	21 공용 틀 · 로그인	첨부 미리 보기 확대. 주문 상세 · 휴대폰 상세 · 도면 마법사 · 휴대폰 목록이 함께 싣는다
+static/js/foms/erp-attachment-preview-open.js	21 공용 틀 · 로그인	첨부 미리 보기 열기. 위와 같다
+static/js/foms/lightbox.js	21 공용 틀 · 로그인	큰 사진 보기. 공유 화면 · 협력사 · 휴대폰 화면 묶음이 함께 싣는다
+static/js/foms/mobile-detail-attachments.js	20 주문	휴대폰 주문 상세 화면 한 곳만 싣는다. 한 화면은 한 일꾼이 만든다
+static/js/foms/photo-capture.js	21 공용 틀 · 로그인	사진 찍기 · 앨범 고르기. 모든 화면에 실려 스위치로 가를 수 없다. 기기마다 다른 규칙은 지금 그대로
+static/js/orders/dashboard/erp-dashboard-attachments.js	20 주문	주문 상세 묶음에 든 첨부 칸. 넷째 구역 계획이 이 묶음을 주문 구역으로 넘겼다
+static/js/orders/erp-order-shared.js	20 주문	주문 탭이 함께 쓰는 스크립트(6,802줄). 이름의 shared 때문에 잡혔다
+static/js/orders/erp-share.js	12 파일 · 공유 링크(share)	직원 보내기 창
+static/js/orders/share-contract.js	12 파일 · 공유 링크(share)	고객 계약서 화면
+static/js/orders/share-view.js	12 파일 · 공유 링크(share)	고객 도면 화면
+static/js/runtime/save-image.js	21 공용 틀 · 로그인	[이미지 저장] 단추. 실측 · 출고 화면이 싣는다. 서버 쪽 두 주소는 이 구역(files)
+static/js/runtime/upload-progress.js	21 공용 틀 · 로그인	사진 올리기. 모든 화면과 협력사 화면에 실려 스위치로 가를 수 없다. 부르는 주소는 이 구역(attachments)
+templates/admin/storage_dashboard.html	20 주문	위 수납장 현황판의 화면
+templates/orders/partials/erp_share_modal.html	12 파일 · 공유 링크(share)	직원 보내기 창
+templates/orders/share_bundle_view.html	12 파일 · 공유 링크(share)	고객 화면(도면 + 계약서)
+templates/orders/share_view.html	12 파일 · 공유 링크(share)	고객 화면(도면)
+templates/partials/shared/alpine_layout.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/csrf_bootstrap.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/css_bundles/erp-pro.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/css_bundles/foms-mobile-surfaces.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/css_bundles/foms-tablet-bundle.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_bottom_nav.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_early_tap.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_menu_drawer.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_order_timeline_sheet.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_queue_card_v2.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_shell.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_mobile_shell_header.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/erp_sub_nav.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_alpine_toast.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_app_shell.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_attachment_preview_modal.html	21 공용 틀 · 로그인	첨부 미리 보기 창. 여러 구역 화면이 끼워 쓴다
+templates/partials/shared/foms_density_toggle.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_font_scale_control.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_master_list.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_mobile_queue_attachment_preview_bundle.html	21 공용 틀 · 로그인	첨부 미리 보기 창. 여러 구역 화면이 끼워 쓴다
+templates/partials/shared/foms_order_contact_kv.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_order_detail_fragment.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_p2_surface_bundle.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_reason_sheet.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_search_overlay.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_search_results_partial.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_side_tab.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_split_shell.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_tablet_rail.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_theme_toggle.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/foms_ui_zoom_control.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/htmx_layout.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/js_chains/erp-dashboard-entry.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/layout_flash.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/layout_head.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/layout_nav.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/layout_scripts.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/mobile_queue_pager.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/mobile_surface_omitted_marker.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/status_select_options.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/urgent_call.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+templates/partials/shared/wide_surface_omitted_marker.html	21 공용 틀 · 로그인	모든 화면의 틀 · 머리 · 스크립트 묶음. 이름의 shared 때문에 잡혔다
+foms/api/files/routes.py:build_file_view_url build_file_thumb_url build_file_download_url	21 공용 틀 · 로그인	14군데가 빌려 쓰는 주소 짓기. foms/core/files.py 에 이미 둘이 있다(작은 그림 주소 하나를 더한다)
+foms/api/share_sms_fallback.py	12 파일 · 공유 링크(share)	알림 구역 목록에 잡혀 있지만 공유 링크 문자다(1분마다 도는 워커가 부른다). 이 구역이 옮긴다
+scripts/maintenance/run_share_consult_fallback.py	12 파일 · 공유 링크(share)	위 워커를 돌리는 실행 파일. 옛 자리에 두고 마지막 작업(R12-w1)에서 부르는 곳만 바꾼다
+foms/services/files/list_thumb.py:list_thumb_url mid_thumb_url list_thumb_query LIST_THUMB_ROUTE_PREFIX PDF_TILE_URL is_pdf_key is_list_thumb_source list_thumb_key list_thumb_source_key list_thumb_sibling_keys list_thumb_job_id LIST_THUMB_* MID_THUMB_*	21 공용 틀 · 로그인	작은 그림의 주소와 저장 열쇠를 짓는 규칙. 40군데가 빌려 쓴다. 파일 경로는 바탕 함수로만 짓는다(여러 회사 설계 5절)
+templates/orders/share_estimate_view.html	12 파일 · 공유 링크(share)	고객 화면(계약서). 이름의 estimate 때문에 견적 계산기 목록에 잡혀 있다
+templates/orders/partials/share_drawing_body.html	12 파일 · 공유 링크(share)	고객 화면의 도면 몸통. 이름의 drawing 때문에 도면 목록에 잡혀 있다
+templates/orders/partials/share_estimate_body.html	12 파일 · 공유 링크(share)	고객 화면의 계약서 몸통. 이름의 estimate 때문에 견적 계산기 목록에 잡혀 있다

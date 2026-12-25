@@ -1,0 +1,877 @@
+{
+ "area": "crew_pay+commission",
+ "switches": [
+  "crew_pay",
+  "commission",
+  "crew_pay_tab",
+  "commission_tab"
+ ],
+ "tasks": [
+  {
+   "id": "R6-a1",
+   "title": "시공비 준비물 손보기 · 주소 목록 · 견줄 표 · 눌러 볼 장면",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/fixtures/installer_pay.py"
+   ],
+   "new_files": [
+    "tools/qa/fixtures/installer_pay.py",
+    "tools/qa/profiles/crew_pay.py",
+    "tools/qa/urls/crew_pay_read.txt",
+    "tools/qa/urls/crew_pay_write.txt",
+    "tools/qa/urls/crew_pay_screens.txt",
+    "tools/qa/test_lists/crew_pay.txt",
+    "tools/qa/behave/crew_pay.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드 대 옛 코드로 python -X utf8 tools/qa/compare_area.py crew_pay <사본 폴더> all  (갈래마다 다른 것 0)",
+    "옛 코드 대 옛 코드로 python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0)",
+    "docs/plans/2026-12-25-r6-crew-pay-plan.md 5절의 시공비 장면마다 주소 목록에 줄이 하나는 있다",
+    "준비물 서버의 --egress-log 가 0줄이다",
+    "docs/plans/areas/crew-pay.md 의 시공비 주소 27개가 모두 주소 목록에 있다"
+   ],
+   "watch": [
+    "준비물이 옛 month_view 모듈의 함수 둘을 바꿔치기한다. 새 모듈(foms.areas.crew_pay.service.month_view)에도 같은 바꿔치기가 걸리게 한다",
+    "사람 이름은 지어낸 것만 쓴다(저장소가 공개다)",
+    "기사님 둘 · 계정이 안 붙은 시공팀 직원 · 협력사 계정을 넣는다(남의 것 못 보는 시험이 쓴다)",
+    "한 달에 한 번 쓰는 마감 · 돈 드림 · 마감 풀기는 운영 기록에서 한 번도 안 쓰여서 준비물 장면이 유일한 확인이다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-a2",
+   "title": "수수료 준비물 새로 만들기 · 주소 목록 · 견줄 표 · 눌러 볼 장면",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/commission.py",
+    "tools/qa/profiles/commission.py",
+    "tools/qa/urls/commission_read.txt",
+    "tools/qa/urls/commission_write.txt",
+    "tools/qa/urls/commission_screens.txt",
+    "tools/qa/test_lists/commission.txt",
+    "tools/qa/behave/commission.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드 대 옛 코드로 python -X utf8 tools/qa/compare_area.py commission <사본 폴더> all  (갈래마다 다른 것 0)",
+    "옛 코드 대 옛 코드로 python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)",
+    "docs/plans/2026-12-25-r6-crew-pay-plan.md 5절의 수수료 장면마다 주소 목록에 줄이 하나는 있다",
+    "준비물 서버의 --egress-log 가 0줄이다",
+    "docs/plans/areas/crew-pay.md 의 수수료 주소 10개가 모두 주소 목록에 있다"
+   ],
+   "watch": [
+    "프리랜서 둘 · 프리랜서가 아닌 영업 직원 · 회계 · 관리자 · 협력사 계정을 넣는다",
+    "요율이 달 중간에 바뀐 프리랜서와 차감이 있는 주문을 넣는다",
+    "차감 알림 푸시가 바깥으로 나가지 않게 막는다",
+    "사람 이름은 지어낸 것만 쓴다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c0",
+   "title": "빈 틀 둘과 스위치 · 구역 표 둘로 통째 옮기기 · 옛 코드가 바뀌면 빨개지는 검사에 표 올리기",
+   "depends": [
+    "R6-a1",
+    "R6-a2"
+   ],
+   "old_lines": 12079,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/installer_pay/",
+    "foms/api/installer_pay/",
+    "foms/web/installer_pay.py",
+    "foms/services/notifications/installer_pay_inquiry_notice.py",
+    "foms/services/sales_commission/",
+    "foms/api/sales_commission.py",
+    "foms/web/sales_commission.py"
+   ],
+   "new_files": [
+    "foms/areas/crew_pay/",
+    "foms/areas/commission/",
+    "foms/platform/new_areas.py",
+    "tools/qa/moves/crew-pay/R6-crew_pay.json",
+    "tools/qa/moves/crew-pay/R6-commission.json",
+    "docs/plans/areas/crew-pay.md"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/crew-pay/R6-crew_pay.json --write  (종료 0. R6-commission.json 도 같다)",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (모두 \"같음\"이거나 \"표대로만 다름\". R6-commission.json 도 같다)",
+    "아무것도 나누지 않은 채 스위치를 켜고 python -X utf8 tools/qa/compare_area.py crew_pay <사본 폴더> all  (갈래마다 다른 것 0) · python -X utf8 tools/qa/compare_area.py commission <사본 폴더> all  (갈래마다 다른 것 0)",
+    "clean_area.py 에 걸린 줄을 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절 · 4절과 맞춰 보고, 더 걸린 것은 작업 표에 더해 총괄에 알린다",
+    "쓰기 권한 정책이 새 view 에도 걸리는지 시험 하나로 확인한다(회계가 아닌 계정의 쓰기가 옛것과 같은 답으로 거절된다)"
+   ],
+   "watch": [
+    "blueprint 넷과 템플릿 전역 함수(메뉴가 부른다)는 옛 자리에 둔다. 표에 없다",
+    "새 live_cache 의 drop 이 옛 live_cache.drop 도 함께 부르게 한 줄 넣는다(옛 · 새가 함께 도는 동안만)",
+    "미리 보기가 알려 준 눈으로 볼 것: 옛 자리를 글자로 적은 곳 넷, 옛 파일을 읽을 때 도는 줄 넷(템플릿 전역 등록), 로그 이름이 바뀌는 곳 14",
+    "new_areas.py 는 다른 구역 창도 고친다. 한 줄만 더하고 바로 올린다",
+    "돈 셈 함수는 이 작업에서 한 글자도 고치지 않는다",
+    "기능 목록(docs/plans/areas/crew-pay.md)을 docs/plans/areas/crew-pay.md 로 올린다. 목록 하나를 두 구역이 나누어 쓴다",
+    "compare_area.py 는 폴더를 공개 저장소의 임시 가지에 올린다. 준비물에 실제 이름이 없는지 먼저 보고, 급하면 --here 로 이 컴퓨터에서 돌린다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-a3",
+   "title": "돈 견주기 시험과 남의 것 못 보는 시험",
+   "depends": [
+    "R6-c0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tests/domains/test_crew_pay_money_same.py",
+    "tests/domains/test_crew_pay_only_mine.py",
+    "tests/domains/test_commission_money_same.py",
+    "tests/domains/test_commission_only_mine.py",
+    "tools/qa/test_lists/crew_pay.txt",
+    "tools/qa/test_lists/commission.txt"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
+    "새 코드를 일부러 틀리게 고칠 때마다 시험이 빨개진다(열 가지 넘게: 반올림 · 재시공 절반 · 크기별 값 · 운임 · 하루 채움 · 세금 · 조정 넘김 · 수수료 요율 · 차감 · 본인 거르기 조건 하나씩). 본 뒤 모두 되돌린다"
+   ],
+   "watch": [
+    "옛 함수와 새 함수에 같은 준비물을 넣고 답을 글자 그대로 견준다: 한 달 전체 · 사람마다 합계 · 마감 사본에 굳는 값 · 엑셀과 CSV",
+    "남의 것 못 보는 시험: 기사님 둘이 서로의 명세와 문의를, 프리랜서 둘이 서로의 수수료와 주문 내역을 불러 403 · 404 · 빈 답인지 본다. 협력사 계정과 프리랜서가 아닌 영업 직원도 본다",
+    "시험 글과 실패 글에 실제 사람 이름을 쓰지 않는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c1",
+   "title": "시공비 줄 셈 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 2240,
+   "by_hand": 226,
+   "old_files": [
+    "foms/services/installer_pay/as_cases.py",
+    "foms/services/installer_pay/classify.py",
+    "foms/services/installer_pay/entry_inputs.py",
+    "foms/services/installer_pay/freight.py",
+    "foms/services/installer_pay/freight_region.py",
+    "foms/services/installer_pay/item_picks.py",
+    "foms/services/installer_pay/line_types.py",
+    "foms/services/installer_pay/lines.py",
+    "foms/services/installer_pay/manual_lines.py",
+    "foms/services/installer_pay/names.py",
+    "foms/services/installer_pay/order_input.py",
+    "foms/services/installer_pay/pending.py",
+    "foms/services/installer_pay/remake_lines.py",
+    "foms/services/installer_pay/sized.py"
+   ],
+   "new_files": [
+    "foms/areas/crew_pay/schemas/line_types.py",
+    "foms/areas/crew_pay/service/as_cases.py",
+    "foms/areas/crew_pay/service/classify.py",
+    "foms/areas/crew_pay/service/entry_inputs.py",
+    "foms/areas/crew_pay/service/freight.py",
+    "foms/areas/crew_pay/service/freight_region.py",
+    "foms/areas/crew_pay/service/item_picks.py",
+    "foms/areas/crew_pay/service/lines.py",
+    "foms/areas/crew_pay/service/manual_lines.py",
+    "foms/areas/crew_pay/service/names.py",
+    "foms/areas/crew_pay/service/order_input.py",
+    "foms/areas/crew_pay/service/pending.py",
+    "foms/areas/crew_pay/service/remake_lines.py",
+    "foms/areas/crew_pay/service/sized.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
+   ],
+   "watch": [
+    "lines._Builder 의 add_item · add_line · add_as 와 sized_price 를 나눈다. 몫 나누기와 반올림(round_won)이 도는 차례를 바꾸지 않는다",
+    "lines.py 는 옮기면 500줄을 넘는다. AS 줄 세우기를 다른 파일로 뗀다",
+    "line_types.py · lines.py · order_input.py 는 요즘 2주에 7~10번씩 바뀌었다. 옛 코드가 바뀌면 검사가 빨개지니 같은 고침을 새 자리에도 넣는다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c2",
+   "title": "시공비 날 · 달 셈 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 2520,
+   "by_hand": 252,
+   "old_files": [
+    "foms/services/installer_pay/adjust.py",
+    "foms/services/installer_pay/advances.py",
+    "foms/services/installer_pay/as_duty.py",
+    "foms/services/installer_pay/days.py",
+    "foms/services/installer_pay/issues.py",
+    "foms/services/installer_pay/live_cache.py",
+    "foms/services/installer_pay/month_extras.py",
+    "foms/services/installer_pay/month_view.py",
+    "foms/services/installer_pay/statements.py",
+    "foms/services/installer_pay/worker_phones.py",
+    "foms/services/installer_pay/year_view.py"
+   ],
+   "new_files": [
+    "foms/areas/crew_pay/queries/entries.py",
+    "foms/areas/crew_pay/queries/month.py",
+    "foms/areas/crew_pay/queries/people.py",
+    "foms/areas/crew_pay/queries/year.py",
+    "foms/areas/crew_pay/schemas/month_kinds.py",
+    "foms/areas/crew_pay/service/adjust.py",
+    "foms/areas/crew_pay/service/advances.py",
+    "foms/areas/crew_pay/service/as_duty.py",
+    "foms/areas/crew_pay/service/days.py",
+    "foms/areas/crew_pay/service/issues.py",
+    "foms/areas/crew_pay/service/live_cache.py",
+    "foms/areas/crew_pay/service/month_extras.py",
+    "foms/areas/crew_pay/service/month_view.py",
+    "foms/areas/crew_pay/service/statements.py",
+    "foms/areas/crew_pay/service/worker_phones.py",
+    "foms/areas/crew_pay/service/year_view.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
+   ],
+   "watch": [
+    "compute_days · person_totals 를 나눈다. 확인 사유가 쌓이는 차례와 정렬 열쇠를 지킨다",
+    "live_cache 의 잠금과 5분 기억은 바탕 도구로 바꾸되 열쇠(달, 설정 판 번호)와 5분은 그대로 둔다",
+    "month_view.py 는 요즘 2주에 12번 바뀌었다",
+    "statements.is_month_closed 는 시공 구역이 빌려 쓴다. 이름과 답을 바꾸지 않는다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c3",
+   "title": "시공비 입력 · 마감 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 1510,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/installer_pay/advance_guards.py",
+    "foms/services/installer_pay/closing.py",
+    "foms/services/installer_pay/co_install.py",
+    "foms/services/installer_pay/entries.py",
+    "foms/services/installer_pay/entry_guards.py",
+    "foms/services/installer_pay/line_tick_view.py",
+    "foms/services/installer_pay/line_ticks.py",
+    "foms/services/installer_pay/manual_entries.py"
+   ],
+   "new_files": [
+    "foms/areas/crew_pay/queries/overrides.py",
+    "foms/areas/crew_pay/queries/statement_rows.py",
+    "foms/areas/crew_pay/service/advance_guards.py",
+    "foms/areas/crew_pay/service/closing.py",
+    "foms/areas/crew_pay/service/co_install.py",
+    "foms/areas/crew_pay/service/entries.py",
+    "foms/areas/crew_pay/service/entry_guards.py",
+    "foms/areas/crew_pay/service/line_tick_view.py",
+    "foms/areas/crew_pay/service/line_ticks.py",
+    "foms/areas/crew_pay/service/manual_entries.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
+   ],
+   "watch": [
+    "길거나 갈래 많은 함수가 없다. 걸리는 것만 고치고 나머지는 건드리지 않는다",
+    "잠그는 차례(설정 줄 먼저, 명세 줄 다음)와 flush 차례를 한 글자도 바꾸지 않는다",
+    "두 번 누르기 막기 · 낡은 화면 409 · 마감한 달에 넣기 거절 · 마감 풀기 거절 조건을 쓰기 주소 목록으로 본다",
+    "paid_log · reopen_log 는 목록에 덧붙이는 꼴 그대로 둔다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c4",
+   "title": "시공비 설정 · 거리 · 엑셀 · 문의 · 폰 화면 셈 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 2430,
+   "by_hand": 343,
+   "old_files": [
+    "foms/services/installer_pay/distance.py",
+    "foms/services/installer_pay/export.py",
+    "foms/services/installer_pay/home_card.py",
+    "foms/services/installer_pay/inquiries.py",
+    "foms/services/installer_pay/inquiry_lines.py",
+    "foms/services/installer_pay/phone_view.py",
+    "foms/services/installer_pay/phone_view_lines.py",
+    "foms/services/installer_pay/settings.py",
+    "foms/services/installer_pay/settings_phone.py",
+    "foms/services/notifications/installer_pay_inquiry_notice.py",
+    "foms/web/installer_pay.py"
+   ],
+   "new_files": [
+    "foms/areas/crew_pay/queries/settings.py",
+    "foms/areas/crew_pay/queries/users.py",
+    "foms/areas/crew_pay/schemas/settings_key.py",
+    "foms/areas/crew_pay/service/distance.py",
+    "foms/areas/crew_pay/service/export.py",
+    "foms/areas/crew_pay/service/home_card.py",
+    "foms/areas/crew_pay/service/inquiries.py",
+    "foms/areas/crew_pay/service/inquiry_lines.py",
+    "foms/areas/crew_pay/service/inquiry_notice.py",
+    "foms/areas/crew_pay/service/linked.py",
+    "foms/areas/crew_pay/service/phone_view.py",
+    "foms/areas/crew_pay/service/phone_view_lines.py",
+    "foms/areas/crew_pay/service/settings.py",
+    "foms/areas/crew_pay/service/settings_phone.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
+   ],
+   "watch": [
+    "phone_view.my_months · my_statement 는 나누지 않는다(로그인한 사람 것만 거르는 조건이 들어 있다). same_code 가 \"같음\"이어야 한다",
+    "inquiries 의 assert_my_line · list_mine 과 linked.py 의 기사님 찾기도 조건을 바꾸지 않는다",
+    "distance 의 길 찾기는 바탕의 길 찾기 문으로 부른다. 시험에서는 바깥으로 나가지 않는다",
+    "설정 줄을 직접 읽는 네 곳은 바탕 도구(잠그고 읽기 · 쓰기)로 바꾼다. 값의 꼴과 판 번호는 그대로 둔다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c5",
+   "title": "시공비 주소와 본인 화면 서버 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 1350,
+   "by_hand": 165,
+   "old_files": [
+    "foms/api/installer_pay/__init__.py",
+    "foms/api/installer_pay/closing_api.py",
+    "foms/api/installer_pay/entries_api.py",
+    "foms/api/installer_pay/export_api.py",
+    "foms/api/installer_pay/inquiries_api.py",
+    "foms/api/installer_pay/manual_api.py",
+    "foms/api/installer_pay/read.py",
+    "foms/api/installer_pay/settings_api.py",
+    "foms/api/installer_pay/ticks_api.py",
+    "foms/api/installer_pay/year_api.py",
+    "foms/web/installer_pay.py"
+   ],
+   "new_files": [
+    "foms/areas/crew_pay/routes/access.py",
+    "foms/areas/crew_pay/routes/closing.py",
+    "foms/areas/crew_pay/routes/entries.py",
+    "foms/areas/crew_pay/routes/export.py",
+    "foms/areas/crew_pay/routes/inquiries.py",
+    "foms/areas/crew_pay/routes/manual.py",
+    "foms/areas/crew_pay/routes/my_page.py",
+    "foms/areas/crew_pay/routes/read.py",
+    "foms/areas/crew_pay/routes/settings.py",
+    "foms/areas/crew_pay/routes/ticks.py",
+    "foms/areas/crew_pay/routes/year.py",
+    "foms/areas/crew_pay/service/statement_words.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-crew_pay.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py crew_pay  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)",
+    "python -X utf8 tools/qa/compare_area.py crew_pay <사본 폴더> all  (갈래마다 다른 것 0)"
+   ],
+   "watch": [
+    "주소마다 권한 확인(회계 · 관리자만, 협력사 계정 거절)이 옛것과 같은지 본다",
+    "my/inquiries 는 몸에 든 기사님 값을 믿지 않고 로그인 계정에서 찾는다. 그대로 둔다",
+    "문의 알림을 글자 이름으로 부르던 것을 바로 부르게 바꾼다. 알림이 실패해도 저장은 남는다. 시험 두 파일이 옛 글자 경로를 바꿔치기하니 함께 고친다",
+    "본인 화면 주소는 이 단계에서 옛 템플릿을 그대로 그린다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-m1",
+   "title": "수수료 셈 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 1220,
+   "by_hand": 72,
+   "old_files": [
+    "foms/services/sales_commission/adjust.py",
+    "foms/services/sales_commission/calc.py",
+    "foms/services/sales_commission/read_model.py",
+    "foms/services/sales_commission/statement_detail.py"
+   ],
+   "new_files": [
+    "foms/areas/commission/queries/rows.py",
+    "foms/areas/commission/schemas/rows.py",
+    "foms/areas/commission/service/adjust.py",
+    "foms/areas/commission/service/calc.py",
+    "foms/areas/commission/service/read_model.py",
+    "foms/areas/commission/service/statement_detail.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-commission.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py commission  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)"
+   ],
+   "watch": [
+    "commission_rows 를 나눈다. 줄 차례와 합계, 이름이 비슷해 빠진 주문 목록을 지킨다",
+    "프리랜서 설정과 정산의 차감 · 매출 줄은 옛 자리에서 그대로 부른다",
+    "calc.COMPLETED_STAGES 는 정산이 빌려 쓴다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-m2",
+   "title": "수수료 마감 · 주소 · 본인 화면 서버 손보기",
+   "depends": [
+    "R6-a3"
+   ],
+   "old_lines": 1385,
+   "by_hand": 137,
+   "old_files": [
+    "foms/api/sales_commission.py",
+    "foms/services/sales_commission/closing.py",
+    "foms/services/sales_commission/deduction_notify.py",
+    "foms/services/sales_commission/export.py",
+    "foms/web/sales_commission.py"
+   ],
+   "new_files": [
+    "foms/areas/commission/queries/closings.py",
+    "foms/areas/commission/queries/orders.py",
+    "foms/areas/commission/routes/api.py",
+    "foms/areas/commission/routes/page.py",
+    "foms/areas/commission/service/closing.py",
+    "foms/areas/commission/service/deduction_notify.py",
+    "foms/areas/commission/service/export.py",
+    "foms/areas/commission/service/my_page.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/crew-pay/R6-commission.json  (\"다름\"이 docs/plans/2026-12-25-r6-crew-pay-plan.md 3절에 적은 손볼 함수뿐)",
+    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)",
+    "python -X utf8 tools/qa/area_tests.py commission  (옛 코드로 한 번 · 새 코드로 한 번 모두 통과)",
+    "python -X utf8 tools/qa/compare_area.py commission <사본 폴더> all  (갈래마다 다른 것 0)"
+   ],
+   "watch": [
+    "_target_user_id · _month_for_order 의 조건을 바꾸지 않는다(프리랜서는 언제나 본인 것, 회계 · 관리자만 대신 본다, 볼 수 없는 주문이면 달도 알려 주지 않는다)",
+    "마감은 달 차례대로, 취소는 가장 최근 것부터, 지급 완료면 잠긴다",
+    "차감 알림은 알림을 만든 뒤 저장을 끝낸다. 알림 실패가 차감 저장을 되돌리면 안 된다",
+    "본인 화면 주소는 이 단계에서 옛 템플릿을 그대로 그린다",
+    "옛 결함은 고치지 않고 docs/plans/2026-12-25-r6-crew-pay-plan.md 8절에 더한다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-z1",
+   "title": "1단계 전체 견주기(서버)",
+   "depends": [
+    "R6-c1",
+    "R6-c2",
+    "R6-c3",
+    "R6-c4",
+    "R6-c5",
+    "R6-m1",
+    "R6-m2"
+   ],
+   "old_lines": 12079,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py crew_pay <사본 폴더> all  (갈래마다 다른 것 0)",
+    "python -X utf8 tools/qa/compare_area.py commission <사본 폴더> all  (갈래마다 다른 것 0)",
+    "python -X utf8 -W ignore tools/qa/feature_match.py crew_pay commission --list crew-pay  (종료 0)",
+    "python -X utf8 tools/qa/switch_moment.py crew_pay  (스위치를 넘기는 순간과 열린 탭에서 다른 것 0. commission 도 같다)",
+    "옛 탭 스크립트가 새 주소의 답으로 그대로 돈다(정산 화면의 두 탭을 눌러 python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0))",
+    "지침서 3절 6번의 여섯 가지를 모두 적어 넘긴다"
+   ],
+   "watch": [
+    "고치지 않는다. 찾은 것은 모두 적어 넘긴다",
+    "구역마다 따로 돌려, 먼저 끝난 쪽부터 넘긴다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-z2",
+   "title": "돈 · 저장 · 권한 한 번 더 보기",
+   "depends": [
+    "R6-z1"
+   ],
+   "old_lines": 0,
+   "by_hand": 1195,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "fable",
+   "effort": "xhigh",
+   "done": [
+    "사람이 나눈 함수 27개를 옛 함수와 줄마다 견준 글",
+    "본인 거르기 · 회계 전용 · 협력사 거절이 주소 37개마다 옛것과 같다는 표",
+    "마감 · 돈 드림 · 마감 풀기의 잠그는 차례가 같다는 확인"
+   ],
+   "watch": [
+    "고치지 않는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-x1",
+   "title": "정산의 두 템플릿에서 탭 자산을 옛것 · 새것 가운데 하나만 싣기 · 묶음 엔트리",
+   "depends": [
+    "R6-c0"
+   ],
+   "old_lines": 60,
+   "by_hand": 60,
+   "old_files": [
+    "templates/settlement/body.html",
+    "templates/cs/partials/settlement_dashboard_body.html"
+   ],
+   "new_files": [
+    "templates/settlement/body.html",
+    "templates/cs/partials/settlement_dashboard_body.html",
+    "vite.config.mjs",
+    "foms/platform/new_areas.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "탭 스위치 둘의 네 가지 짝마다 정산 화면이 뜨고 탭 자산이 한 벌만 실린다(화면을 찍어 본다)",
+    "스위치가 모두 꺼진 때 화면 HTML 이 고치기 전과 글자 그대로 같다",
+    "npm run build && npm test"
+   ],
+   "watch": [
+    "정산 창과 날을 맞춘 뒤에 고친다(두 템플릿은 정산 구역 것이다)",
+    "템플릿에서 스위치를 묻는 도우미는 넷째 구역 R4-c0 이 만든다. 없으면 바탕에 바란다",
+    "스위치 이름 crew_pay_tab · commission_tab 이 폴더 없이도 받아지는지 먼저 본다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-m3",
+   "title": "영업 수수료 탭 화면",
+   "depends": [
+    "R6-m2",
+    "R6-x1"
+   ],
+   "old_lines": 1952,
+   "by_hand": 0,
+   "old_files": [
+    "templates/cs/partials/settlement_commission_body.html",
+    "static/css/settlement/settlement-commission.css",
+    "static/js/settlement/commission.js",
+    "static/js/settlement/commission-core.js",
+    "static/js/settlement/commission-table.js",
+    "static/js/settlement/commission-edit.js",
+    "static/js/settlement/commission-deduct.js",
+    "static/js/settlement/commission-peek.js",
+    "static/js/settlement/commission-close.js",
+    "static/js/settlement/commission-closing-detail.js"
+   ],
+   "new_files": [
+    "templates/commission/tab.html",
+    "frontend/commission/main.ts",
+    "frontend/commission/main.css",
+    "frontend/commission/*.ts",
+    "tools/qa/moves/crew-pay/R6-m3.script.json"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/crew-pay/R6-m3.script.json  (\"다름\"이 손본 함수뿐)",
+    "npm run build && npm test",
+    "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)",
+    "옛 탭과 새 탭이 같은 주소 답으로 같은 화면을 그린다(화면을 나란히 찍어 본다)"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다",
+    "전역 이름 FomsSettleCommission 에 달던 함수를 import 로 잇는다",
+    "글자 크기 · 색 · 문구 · 단추를 하나도 바꾸지 않는다",
+    "금액을 화면에서 다시 셈하는 곳이 있으면 셈을 고치지 않고 그대로 옮긴다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-m4",
+   "title": "내 수수료 화면",
+   "depends": [
+    "R6-m2"
+   ],
+   "old_lines": 225,
+   "by_hand": 0,
+   "old_files": [
+    "templates/sales_commission/my_commission.html",
+    "static/js/sales_commission/my-commission-drawings.js",
+    "static/css/contexts/sales_commission/my-commission.css"
+   ],
+   "new_files": [
+    "templates/commission/my.html",
+    "frontend/commission/my/main.ts",
+    "frontend/commission/my/main.css",
+    "foms/areas/commission/routes/page.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "npm run build && npm test",
+    "python -X utf8 tools/qa/clean_area.py commission  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)  (PC 와 휴대폰)",
+    "python -m pytest tests/domains/test_commission_money_same.py tests/domains/test_commission_only_mine.py -q  (초록)"
+   ],
+   "watch": [
+    "프리랜서가 날마다 보는 화면이다",
+    "회계가 대신 볼 때의 머리글과 링크도 견준다",
+    "템플릿을 바꾸는 것은 새 주소뿐이다. 옛 주소는 옛 템플릿을 그대로 쓴다",
+    "routes/page.py 는 R6-m2 가 끝난 뒤에 템플릿 이름 한 줄만 고친다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c6",
+   "title": "설치 시공비 탭 화면 ① 틀 · 표 · 내역 창",
+   "depends": [
+    "R6-c5",
+    "R6-x1"
+   ],
+   "old_lines": 3800,
+   "by_hand": 1130,
+   "old_files": [
+    "templates/cs/partials/settlement_installer_pay_body.html",
+    "static/js/settlement/installer-pay-core.js",
+    "static/js/settlement/installer-pay-url.js",
+    "static/js/settlement/installer-pay-num.js",
+    "static/js/settlement/installer-pay-filters.js",
+    "static/js/settlement/installer-pay-kpis.js",
+    "static/js/settlement/installer-pay-charts.js",
+    "static/js/settlement/installer-pay-table.js",
+    "static/js/settlement/installer-pay-rows.js",
+    "static/js/settlement/installer-pay-footbar.js",
+    "static/js/settlement/installer-pay-detail.js",
+    "static/js/settlement/installer-pay-detail-cells.js",
+    "static/js/settlement/installer-pay-detail-as.js",
+    "static/js/settlement/installer-pay-detail-check.js",
+    "static/js/settlement/installer-pay-detail-edited.js",
+    "static/js/settlement/installer-pay-detail-manual.js",
+    "static/js/settlement/installer-pay-detail-pending.js",
+    "static/js/settlement/installer-pay-detail-picks.js",
+    "static/js/settlement/installer-pay-detail-remake.js",
+    "static/css/settlement/settlement-installer-pay.css",
+    "static/css/settlement/settlement-installer-pay-panel.css",
+    "static/css/settlement/settlement-installer-pay-charts.css",
+    "static/css/settlement/settlement-installer-pay-remake.css"
+   ],
+   "new_files": [
+    "templates/crew_pay/tab.html",
+    "frontend/crew_pay/main.ts",
+    "frontend/crew_pay/main.css",
+    "frontend/crew_pay/table/*.ts",
+    "frontend/crew_pay/detail/*.ts",
+    "tools/qa/moves/crew-pay/R6-c6.script.json"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/crew-pay/R6-c6.script.json  (\"다름\"이 손본 함수뿐)",
+    "npm run build && npm test",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0)"
+   ],
+   "watch": [
+    "R6-c7 과 같은 일꾼이 잇달아 맡는다(한 화면은 한 일꾼)",
+    "이름 없는 큰 함수 넷(charts · core · detail-cells · rows)은 이 작업에서 푼다",
+    "installer-pay-detail-cells.js 는 요즘 2주에 15번, panel CSS 는 10번 바뀌었다. 옛 파일이 바뀌면 검사가 빨개지니 같은 고침을 새 자리에도 넣는다",
+    "TS 파일 300줄 · CSS !important 금지에 걸리는지 본다(옛 파일 여럿이 290줄을 넘는다)",
+    "글자 크기 · 색 · 문구 · 단추를 하나도 바꾸지 않는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c7",
+   "title": "설치 시공비 탭 화면 ② 넣는 창 · 마감 · 문의 · 설정",
+   "depends": [
+    "R6-c6"
+   ],
+   "old_lines": 3650,
+   "by_hand": 0,
+   "old_files": [
+    "templates/cs/partials/settlement_installer_pay_dialogs.html",
+    "templates/cs/partials/settlement_installer_pay_settings.html",
+    "static/js/settlement/installer-pay-adjust.js",
+    "static/js/settlement/installer-pay-advance.js",
+    "static/js/settlement/installer-pay-extra.js",
+    "static/js/settlement/installer-pay-override.js",
+    "static/js/settlement/installer-pay-close.js",
+    "static/js/settlement/installer-pay-statement-img.js",
+    "static/js/settlement/installer-pay-inquiry.js",
+    "static/js/settlement/installer-pay-issues.js",
+    "static/js/settlement/installer-pay-issues-fix.js",
+    "static/js/settlement/installer-pay-issues-fix2.js",
+    "static/js/settlement/installer-pay-issues-region.js",
+    "static/js/settlement/installer-pay-settings.js",
+    "static/js/settlement/installer-pay-settings-extra.js",
+    "static/js/settlement/installer-pay-settings-phone.js",
+    "static/js/settlement/installer-pay-settings-regions.js",
+    "static/js/settlement/installer-pay-settings-rules.js",
+    "static/css/settlement/settlement-installer-pay-dialogs.css",
+    "static/css/settlement/settlement-installer-pay-issues.css",
+    "static/css/settlement/settlement-installer-pay-settings.css"
+   ],
+   "new_files": [
+    "templates/crew_pay/tab_dialogs.html",
+    "templates/crew_pay/tab_settings.html",
+    "frontend/crew_pay/dialogs/*.ts",
+    "frontend/crew_pay/settings/*.ts",
+    "frontend/crew_pay/issues/*.ts",
+    "tools/qa/moves/crew-pay/R6-c7.script.json"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/crew-pay/R6-c7.script.json  (\"다름\"이 손본 함수뿐)",
+    "npm run build && npm test",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0)",
+    "마감 → 돈 드림 → 되돌리기 → 마감 풀기를 준비물 서버에서 눌러 옛 화면과 같은지 본다(tools/qa/behave/crew_pay.py)"
+   ],
+   "watch": [
+    "R6-c6 을 한 일꾼이 이어서 한다",
+    "명세서 그림 만들기(statement-img)는 그림 한 장을 옛것과 견준다",
+    "거리 다시 재기 단추는 준비물 서버에서 바깥으로 나가지 않는다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-c8",
+   "title": "내 시공비 화면(휴대폰)",
+   "depends": [
+    "R6-c5"
+   ],
+   "old_lines": 603,
+   "by_hand": 0,
+   "old_files": [
+    "templates/installer_pay/my_statement.html",
+    "templates/installer_pay/partials/",
+    "static/js/installer_pay/my-statement.js",
+    "static/css/contexts/installer_pay/my-statement.css"
+   ],
+   "new_files": [
+    "templates/crew_pay/my.html",
+    "templates/crew_pay/my_*.html",
+    "frontend/crew_pay/my/main.ts",
+    "frontend/crew_pay/my/main.css",
+    "foms/areas/crew_pay/routes/my_page.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build && npm test",
+    "python -X utf8 tools/qa/clean_area.py crew_pay  (종료 0, 또는 걸린 줄이 이 작업의 새 파일에는 없다)",
+    "python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0)  (휴대폰 너비)",
+    "python -m pytest tests/domains/test_crew_pay_money_same.py tests/domains/test_crew_pay_only_mine.py -q  (초록)",
+    "문의 넣기와 문의한 줄로 내려가기가 옛 화면과 같다"
+   ],
+   "watch": [
+    "기사님 본인만 보는 화면이다. 남의 명세를 여는 길을 만들지 않는다(관리자 · 회계도 못 연다)",
+    "새 화면을 모바일 셸에 넣을 때 몸 class 와 CSS 싣는 곳 두 군데를 함께 본다",
+    "글자 크기 · 색 · 문구를 바꾸지 않는다",
+    "routes/my_page.py 는 R6-c5 가 끝난 뒤에 템플릿 이름 한 줄만 고친다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  },
+  {
+   "id": "R6-z3",
+   "title": "2단계 전체 견주기(화면)",
+   "depends": [
+    "R6-m3",
+    "R6-m4",
+    "R6-c7",
+    "R6-c8"
+   ],
+   "old_lines": 8078,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/side_by_side.py crew_pay <그림 폴더> --sizes pc,phone  (종료 0)",
+    "python -X utf8 tools/qa/side_by_side.py commission <그림 폴더> --sizes pc,phone  (종료 0)",
+    "python -X utf8 tools/qa/same_styles.py --old <옛 코드 폴더> --new <새 코드 폴더> --urls tools/qa/urls/crew_pay_screens.txt  (다른 것 0. commission 도 같다)",
+    "python -X utf8 -W ignore tools/qa/feature_match.py crew_pay commission --list crew-pay  (종료 0)",
+    "탭 스위치를 넘기는 순간 열려 있던 정산 화면이 깨지지 않는다"
+   ],
+   "watch": [
+    "고치지 않는다",
+    "PC 는 80% 배율로도 찍어 본다",
+    "한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다."
+   ]
+  }
+ ]
+}

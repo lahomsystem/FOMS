@@ -1,0 +1,22 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/services/sales_commission/links.py	공용 틀(21) — 사람 · 권한	주문과 프리랜서를 잇는 표(order_freelancer_links)를 맞춘다. 알림 · 도면 · 생산 · 관리자 · 주문이 부르고 워커에서도 돈다. 수수료 셈은 이 표를 읽지 않는다.
+foms/services/sales_commission/link_hook.py	공용 틀(21) — 사람 · 권한	모든 주문 저장이 지나는 세션 고리다. 앱이 뜰 때 한 번 걸리고 워커에서도 돈다. 구역 스위치로 가를 수 없다.
+foms/services/sales_commission/names.py	공용 틀(21) — 사람 · 권한	이름을 맞추는 함수 하나. 주문 · 알림이 부른다.
+foms/services/sales_commission/settings.py	공용 틀(21) — 사람 · 권한	누가 프리랜서인지와 요율을 적은 설정 줄. 쓰기는 관리자 화면, 읽기는 로그인 권한 · 주문 · 알림 · 워커. 수수료 구역은 옛 자리에서 읽기만 부른다.
+foms/services/sales_commission/settings.py:latest_closed_month	공용 틀(21)이 옮길 때 commission 에 묻게 한다	수수료 마감 표를 읽는다. 요율을 더할 때 마감한 달보다 앞인지 본다. 공용 틀이 구역의 DB 표를 직접 읽지 않게 한다.
+foms/web/sales_commission.py:is_sales_freelancer · sales_freelancer_orderer_names · _G_NAMES_ATTR · sales_commission_web_bp(템플릿 전역 등록 세 줄)	공용 틀(21) — 메뉴 · 화면 틀	여러 구역의 템플릿(메뉴 · 서랍 · 주문 · 실측 · 시공 화면)이 부르는 전역 함수다. 스위치로 가를 수 없다.
+foms/web/installer_pay.py:is_linked_installer · installer_pay_web_bp(템플릿 전역 등록 한 줄)	공용 틀(21) — 메뉴 · 화면 틀	모든 화면의 서랍이 "내 시공비" 줄을 보일지 물을 때 부른다. 안에서는 crew_pay 의 service/linked 를 부르게 바꾼다(지우는 창).
+foms/services/installer_pay/workbook_writer.py	공용 틀(21) — 파일	엑셀 파일을 쓰는 도구다. 출고의 출고 목록 내려받기도 쓴다.
+foms/api/installer_pay/__init__.py:installer_pay_api_bp · foms/api/sales_commission.py:sales_commission_api_bp	옛 자리에 둔다(지우는 창까지)	스위치가 옛 주소에 새 함수를 단다. 주소 등록은 옛 blueprint 가 계속 맡는다.
+foms/services/notifications/installer_pay_inquiry_notice.py	crew_pay	알림 폴더에 있지만 시공비 문의가 오고 답이 달릴 때만 쓰는 알림이다.
+templates/cs/partials/settlement_installer_pay_body.html · settlement_installer_pay_dialogs.html · settlement_installer_pay_settings.html	crew_pay	이름은 정산이지만 설치 시공비 탭의 조각이다.
+static/js/settlement/installer-pay-*.js(34개) · static/css/settlement/settlement-installer-pay*.css(7개)	crew_pay	설치 시공비 탭의 스크립트와 CSS 다. 정산 화면 주소가 싣는다.
+templates/cs/partials/settlement_commission_body.html · static/js/settlement/commission*.js(8개) · static/css/settlement/settlement-commission.css	commission	영업 수수료 탭의 조각 · 스크립트 · CSS 다. 정산 화면 주소가 싣는다.
+templates/settlement/body.html · templates/cs/partials/settlement_dashboard_body.html	정산(그대로)	두 탭의 조각과 자산을 싣는 줄이 여기에 있다. 탭 화면을 새것으로 바꿀 때 이 두 파일의 몇 줄을 고쳐야 한다(R6-x1. 정산 창과 약속).
+tools/cron/installer_pay_distances.py	밤 작업(그대로)	밤에 거리를 재는 작업. 스위치 밖이다. 지우는 창에서 crew_pay 의 service 를 부르게 바꾼다.
+tools/qa/fixtures/installer_pay.py	crew_pay 준비물	옛 month_view 모듈을 바꿔치기한다. 새 모듈에도 같은 바꿔치기가 걸리게 손본다(R6-a1).
+foms/api/admin/sales_freelancers.py	관리자 구역(그대로)	프리랜서 설정을 쓰는 화면이다. 이 구역 것이 아니다.
+foms/api/remake.py	생산(그대로)	재시공을 저장한 뒤 시공비 기억을 지운다(live_cache.drop). 지우는 창에서 crew_pay 의 service 를 부르게 바꾼다.
+foms/web/construction/dashboard.py · foms/services/construction/undo.py	시공(그대로)	시공 홈의 시공비 카드와 "마감한 달인가"를 빌려 쓴다. 지우는 창에서 crew_pay 의 service 를 부르게 바꾼다.
+foms/services/shipment/ship_list_download.py	출고(그대로)	엑셀 쓰기 도구를 빌려 쓴다. 공용 틀이 옮기면 따라간다.
+foms/areas/settlement/routes/ledger.py · foms/areas/settlement/service/deductions.py · foms/api/cs/settlement_deductions.py · foms/services/settlement_deduction_service.py	정산(그대로)	차감을 저장한 뒤 프리랜서에게 알리는 함수와 완료 단계 이름(COMPLETED_STAGES)을 빌려 쓴다. 지우는 창에서 commission 의 service 를 부르게 바꾼다.

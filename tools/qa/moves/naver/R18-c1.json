@@ -1,0 +1,181 @@
+{
+ "moves": {
+  "foms/areas/naver/service/constants.py": {
+   "about": "네이버 주문을 가리키는 표시와 계정 이름.",
+   "from": [
+    "foms/services/integrations/naver_commerce/constants.py:CHANNEL",
+    "foms/services/integrations/naver_commerce/constants.py:SOURCE_MARKER",
+    "foms/services/integrations/naver_commerce/constants.py:LINKED_MARKER_KEY",
+    "foms/services/integrations/naver_commerce/constants.py:ACTOR_USERNAME",
+    "foms/services/integrations/naver_commerce/constants.py:OWNER_USERNAME",
+    "foms/services/integrations/naver_commerce/constants.py:ADDON_PRODUCT_CLASS",
+    "foms/services/integrations/naver_commerce/constants.py:DEFAULT_ORDERER_NAME",
+    "foms/services/integrations/naver_commerce/constants.py:SELLER_CENTER_URL"
+   ]
+  },
+  "foms/areas/naver/service/grouping.py": {
+   "about": "한 번에 결제한 상품주문을 한 집으로 묶는 열쇠.",
+   "from": [
+    "foms/services/integrations/naver_commerce/grouping.py:group_key_expression",
+    "foms/services/integrations/naver_commerce/grouping.py:resolve_group_key"
+   ]
+  },
+  "foms/areas/naver/service/attribution.py": {
+   "about": "네이버 주문이 어느 길로 들어왔는지 읽는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/attribution.py:SPEC_AXES",
+    "foms/services/integrations/naver_commerce/attribution.py:REASON_SEQUENCE",
+    "foms/services/integrations/naver_commerce/attribution.py:REASON_SEQUENCE_FIRST",
+    "foms/services/integrations/naver_commerce/attribution.py:REASON_SPEC",
+    "foms/services/integrations/naver_commerce/attribution.py:REASON_UNRESOLVED",
+    "foms/services/integrations/naver_commerce/attribution.py:REASON_NO_MAIN",
+    "foms/services/integrations/naver_commerce/attribution.py:_text",
+    "foms/services/integrations/naver_commerce/attribution.py:_axis_value",
+    "foms/services/integrations/naver_commerce/attribution.py:axis_values",
+    "foms/services/integrations/naver_commerce/attribution.py:_is_interleaved",
+    "foms/services/integrations/naver_commerce/attribution.py:_spec_owner",
+    "foms/services/integrations/naver_commerce/attribution.py:attribute_addons"
+   ]
+  },
+  "foms/areas/naver/service/link_mirror.py": {
+   "about": "네이버 원본에서 자주 찾는 값을 연결 줄의 칸에 베껴 둔다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/link_mirror.py:MIRROR_MAX_LENGTHS",
+    "foms/services/integrations/naver_commerce/link_mirror.py:MIRROR_COLUMNS",
+    "foms/services/integrations/naver_commerce/link_mirror.py:_text",
+    "foms/services/integrations/naver_commerce/link_mirror.py:_product_order",
+    "foms/services/integrations/naver_commerce/link_mirror.py:claim_mirror_values",
+    "foms/services/integrations/naver_commerce/link_mirror.py:apply_claim_mirror",
+    "foms/services/integrations/naver_commerce/link_mirror.py:snapshot_from_mirror"
+   ]
+  },
+  "foms/areas/naver/service/accounts.py": {
+   "about": "네이버 주문을 대신 만드는 계정과 맡는 계정을 찾는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/accounts.py:IngestAccountError",
+    "foms/services/integrations/naver_commerce/accounts.py:resolve_ingest_account_ids"
+   ]
+  },
+  "foms/areas/naver/service/auto_assign.py": {
+   "about": "매니저 이름으로 영업 담당을 저절로 정한다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/auto_assign.py:AUTO_ASSIGN_REASON",
+    "foms/services/integrations/naver_commerce/auto_assign.py:_manager_name",
+    "foms/services/integrations/naver_commerce/auto_assign.py:_holdbox_owns",
+    "foms/services/integrations/naver_commerce/auto_assign.py:_resolve_single_user",
+    "foms/services/integrations/naver_commerce/auto_assign.py:auto_assign_sales_owner_from_manager"
+   ]
+  },
+  "foms/areas/naver/service/run_now_access.py": {
+   "about": "지금 모으기 단추를 누를 수 있는 사람인지 가린다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/run_now_access.py:RUN_NOW_TEAMS",
+    "foms/services/integrations/naver_commerce/run_now_access.py:_TEAM_CAPABLE_ROLES",
+    "foms/services/integrations/naver_commerce/run_now_access.py:can_run_ingest_now"
+   ]
+  },
+  "foms/areas/naver/service/detail.py": {
+   "about": "네이버 상품주문 한 건에서 기본 값을 꺼낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/mapping.py:KST",
+    "foms/services/integrations/naver_commerce/mapping.py:REQUIRED_FIELDS",
+    "foms/services/integrations/naver_commerce/mapping.py:COLLECTIBLE_STATUS",
+    "foms/services/integrations/naver_commerce/mapping.py:NaverMappingError",
+    "foms/services/integrations/naver_commerce/mapping.py:_text",
+    "foms/services/integrations/naver_commerce/mapping.py:_SAFE_NUMBER_RE",
+    "foms/services/integrations/naver_commerce/mapping.py:_customer_phone",
+    "foms/services/integrations/naver_commerce/mapping.py:_int",
+    "foms/services/integrations/naver_commerce/mapping.py:_bool",
+    "foms/services/integrations/naver_commerce/mapping.py:_known_int",
+    "foms/services/integrations/naver_commerce/mapping.py:unwrap_detail",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_external_id",
+    "foms/services/integrations/naver_commerce/mapping.py:parse_order_datetime",
+    "foms/services/integrations/naver_commerce/mapping.py:build_address",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_shipping_memo"
+   ]
+  },
+  "foms/areas/naver/service/claim_blocks.py": {
+   "about": "네이버 원본에서 취소 · 반품 · 교환 덩이를 찾아 읽는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_STATUS_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_REASON_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:claim_reason_text",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_BLOCK_KEYS",
+    "foms/services/integrations/naver_commerce/mapping.py:RETURN_BLOCK_KEYS",
+    "foms/services/integrations/naver_commerce/mapping.py:_claim_holders",
+    "foms/services/integrations/naver_commerce/mapping.py:_claim_blocks",
+    "foms/services/integrations/naver_commerce/mapping.py:CANCEL_BLOCK_KEYS",
+    "foms/services/integrations/naver_commerce/mapping.py:_cancel_blocks",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_cancel_axis",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_claim_settlement_facts",
+    "foms/services/integrations/naver_commerce/mapping.py:_return_blocks",
+    "foms/services/integrations/naver_commerce/mapping.py:_first_text",
+    "foms/services/integrations/naver_commerce/mapping.py:MONEY_BACK_CLAIM_KINDS",
+    "foms/services/integrations/naver_commerce/mapping.py:REFUND_DONE_STANDBY_STATUSES"
+   ]
+  },
+  "foms/areas/naver/service/claim_phase.py": {
+   "about": "클레임이 어느 단계인지, 되돌릴 수 없는 일을 막아야 하는지 가린다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/mapping.py:BLOCKING_CLAIM_STATUSES",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_PHASE_REQUESTED",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_PHASE_PROGRESS",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_PHASE_DONE",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_PHASE_REJECTED",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_PHASE_OTHER",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_PHASES",
+    "foms/services/integrations/naver_commerce/mapping.py:_CLAIM_KIND_PREFIXES",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_KIND_ALIASES",
+    "foms/services/integrations/naver_commerce/mapping.py:claim_kind",
+    "foms/services/integrations/naver_commerce/mapping.py:is_money_back_claim",
+    "foms/services/integrations/naver_commerce/mapping.py:blocks_irreversible",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_claim",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_claim_holdback"
+   ]
+  },
+  "foms/areas/naver/service/axes.py": {
+   "about": "발주 확인 · 배송 · 반품 · 부분 취소 상태를 화면에 보일 값으로 읽는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/mapping.py:COLLECT_METHOD_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:CLAIM_KIND_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:RELATION_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:RETURN_AXIS_PHASE_WORDS",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_return_axis",
+    "foms/services/integrations/naver_commerce/mapping.py:PLACE_STATUS_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:CONFIRMED_PLACE_STATUSES",
+    "foms/services/integrations/naver_commerce/mapping.py:place_status_view",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_place_status",
+    "foms/services/integrations/naver_commerce/mapping.py:DELIVERY_STATUS_LABELS",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_delivery",
+    "foms/services/integrations/naver_commerce/mapping.py:_axis_partial",
+    "foms/services/integrations/naver_commerce/mapping.py:extract_partial_cancel"
+   ]
+  },
+  "foms/areas/naver/service/order_fields.py": {
+   "about": "네이버 상품주문을 우리 주문의 칸으로 옮긴다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/mapping.py:build_payment_info",
+    "foms/services/integrations/naver_commerce/mapping.py:build_structured_data",
+    "foms/services/integrations/naver_commerce/mapping.py:build_order_fields",
+    "foms/services/integrations/naver_commerce/mapping.py:map_detail",
+    "foms/services/integrations/naver_commerce/mapping.py:group_key",
+    "foms/services/integrations/naver_commerce/mapping.py:GROUP_KEY_SEP",
+    "foms/services/integrations/naver_commerce/mapping.py:GROUP_KEY_MAX_LEN",
+    "foms/services/integrations/naver_commerce/mapping.py:group_key_text",
+    "foms/services/integrations/naver_commerce/mapping.py:_join_options",
+    "foms/services/integrations/naver_commerce/mapping.py:is_addon_detail",
+    "foms/services/integrations/naver_commerce/mapping.py:split_main_groups",
+    "foms/services/integrations/naver_commerce/mapping.py:map_group"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

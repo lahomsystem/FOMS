@@ -1,0 +1,96 @@
+{
+  "moves": {
+    "foms/areas/regional/queries/missing.py": {
+      "about": "지방인데 주문판에 안 올라온 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/services/orders/regional_missing_orders.py:TARGET_REGIONS",
+        "foms/services/orders/regional_missing_orders.py:_EXCLUDED_STATES",
+        "foms/services/orders/regional_missing_orders.py:_DISTRICT",
+        "foms/services/orders/regional_missing_orders.py:_KST",
+        "foms/services/orders/regional_missing_orders.py:_window",
+        "foms/services/orders/regional_missing_orders.py:missing_regional_candidates"
+      ]
+    },
+    "foms/areas/regional/service/missing.py": {
+      "about": "지방인데 주문판에 안 올라온 주문을 사람이 볼 줄로 만든다.",
+      "from": [
+        "foms/services/orders/regional_missing_orders.py:MISSING_ORDERS_URL",
+        "foms/services/orders/regional_missing_orders.py:MISSING_ORDERS_EDIT_RETURN_URL",
+        "foms/services/orders/regional_missing_orders.py:MISSING_ORDERS_RETURN_TO",
+        "foms/services/orders/regional_missing_orders.py:MissingRegionalOrder",
+        "foms/services/orders/regional_missing_orders.py:MissingRegionalOrders",
+        "foms/services/orders/regional_missing_orders.py:_locality",
+        "foms/services/orders/regional_missing_orders.py:find_missing_regional_orders",
+        "foms/services/orders/regional_missing_orders.py:visible_missing_regional_orders"
+      ]
+    },
+    "foms/areas/regional/service/checklist.py": {
+      "about": "지방 주문 체크 칸 하나를 켜고 기록을 남긴다.",
+      "from": [
+        "foms/services/orders/regional_checklist.py:*"
+      ]
+    },
+    "foms/areas/regional/queries/orders.py": {
+      "about": "주문판에 올릴 주문을 정해 둔 수까지만 읽고, 넘치면 기록에 남긴다.",
+      "from": [
+        "foms/web/measurement/dashboard.py:_fetch_legacy_dashboard_orders"
+      ]
+    },
+    "foms/areas/regional/routes/page.py": {
+      "about": "지방 주문판과 자가실측 주문판 화면의 주소.",
+      "from": [
+        "foms/web/measurement/dashboard.py:_REGIONAL_REGION_ORDER",
+        "foms/web/measurement/dashboard.py:_regional_region_index",
+        "foms/web/measurement/dashboard.py:_drawing_workbench_ids",
+        "foms/web/measurement/dashboard.py:regional_dashboard",
+        "foms/web/measurement/dashboard.py:self_measurement_dashboard"
+      ]
+    },
+    "foms/areas/regional/routes/status.py": {
+      "about": "지방 주문 체크 칸과 메모를 저장하는 주소.",
+      "from": [
+        "foms/api/orders/regional.py:REGIONAL_ALLOWED_FIELDS",
+        "foms/api/orders/regional.py:_REGIONAL_ALLOWED",
+        "foms/api/orders/regional.py:REGIONAL_POLICY_ID",
+        "foms/api/orders/regional.py:REGIONAL_MEMO_EVENT",
+        "foms/api/orders/regional.py:_MEMO_MAX",
+        "foms/api/orders/regional.py:_MEMO_AUDIT_MAX",
+        "foms/api/orders/regional.py:_coerce_checklist_bool",
+        "foms/api/orders/regional.py:_authorize",
+        "foms/api/orders/regional.py:_parse_if_match",
+        "foms/api/orders/regional.py:_hashes",
+        "foms/api/orders/regional.py:_order_or_404",
+        "foms/api/orders/regional.py:update_regional_status_response",
+        "foms/api/orders/regional.py:update_regional_memo_response"
+      ]
+    },
+    "foms/areas/regional/routes/share.py": {
+      "about": "지방 주문 도면 공유를 보내거나 안 보내기로 하는 주소.",
+      "from": [
+        "foms/api/regional_share.py:_reply",
+        "foms/api/regional_share.py:_admin_and_order",
+        "foms/api/regional_share.py:regional_share_send",
+        "foms/api/regional_share.py:regional_share_dismiss"
+      ]
+    },
+    "foms/areas/regional/routes/metro.py": {
+      "about": "수도권 주문판 화면의 주소.",
+      "from": [
+        "foms/web/measurement/dashboard.py:metropolitan_dashboard"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_measurement_dashboard_bp.route",
+    "dashboards_bp.route",
+    "erp_measurement_bp.route",
+    "erp_map_bp.route",
+    "regional_share_bp.route"
+  ]
+}

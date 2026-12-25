@@ -1,0 +1,272 @@
+{
+  "moves": {
+    "frontend/site_map/kakao-map-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-view-kakao.js:STATUS_COLORS",
+        "static/js/measurement/map-view-kakao.js:STATUS_FALLBACK_COLOR",
+        "static/js/measurement/map-view-kakao.js:OVERLAP_COLOR",
+        "static/js/measurement/map-view-kakao.js:NAME_MAX_LEN",
+        "static/js/measurement/map-view-kakao.js:DEFAULT_CENTER",
+        "static/js/measurement/map-view-kakao.js:DUPLICATE_EXPAND_MAX_LEVEL",
+        "static/js/measurement/map-view-kakao.js:POPUP_ZINDEX",
+        "static/js/measurement/map-view-kakao.js:SDK_FAILED",
+        "static/js/measurement/map-view-kakao.js:SDK_IDLE",
+        "static/js/measurement/map-view-kakao.js:SDK_LOADING",
+        "static/js/measurement/map-view-kakao.js:SDK_READY",
+        "static/js/measurement/map-view-kakao.js:sdkState",
+        "static/js/measurement/map-view-kakao.js:sdkWaiters",
+        "static/js/measurement/map-view-kakao.js:state",
+        "static/js/measurement/map-view-kakao.js:MOBILE_GATE",
+        "static/js/measurement/map-view-kakao.js:escapeHtml",
+        "static/js/measurement/map-view-kakao.js:isMobileView",
+        "static/js/measurement/map-view-kakao.js:openOrderDetailFromPopup",
+        "static/js/measurement/map-view-kakao.js:sdkReady",
+        "static/js/measurement/map-view-kakao.js:flushSdkWaiters",
+        "static/js/measurement/map-view-kakao.js:loadSdk",
+        "static/js/measurement/map-view-kakao.js:AS_BUCKET_COLORS",
+        "static/js/measurement/map-view-kakao.js:AS_BUCKET_PILL_THEME",
+        "static/js/measurement/map-view-kakao.js:isAsPoint",
+        "static/js/measurement/map-view-kakao.js:asBucketColor",
+        "static/js/measurement/map-view-kakao.js:asVisitHtml",
+        "static/js/measurement/map-view-kakao.js:asVisitShort",
+        "static/js/measurement/map-view-kakao.js:markerTheme",
+        "static/js/measurement/map-view-kakao.js:duplicateKey",
+        "static/js/measurement/map-view-kakao.js:annotateDuplicates",
+        "static/js/measurement/map-view-kakao.js:routeCalcContainer",
+        "static/js/measurement/map-view-kakao.js:ensureRouteCalcPanel",
+        "static/js/measurement/map-view-kakao.js:setRouteCalcPanel"
+      ]
+    },
+    "frontend/site_map/kakao-map-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-view-kakao.js:applyRouteCalcHighlight",
+        "static/js/measurement/map-view-kakao.js:resetRouteCalc",
+        "static/js/measurement/map-view-kakao.js:routeCalcBtnLabel",
+        "static/js/measurement/map-view-kakao.js:onRouteCalcAction",
+        "static/js/measurement/map-view-kakao.js:runRouteCalc",
+        "static/js/measurement/map-view-kakao.js:closePopup",
+        "static/js/measurement/map-view-kakao.js:guardPopupEvents",
+        "static/js/measurement/map-view-kakao.js:panPopupIntoView",
+        "static/js/measurement/map-view-kakao.js:mountPopup",
+        "static/js/measurement/map-view-kakao.js:openPopup"
+      ]
+    },
+    "frontend/site_map/kakao-map-3.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-view-kakao.js:openGroupPopup",
+        "static/js/measurement/map-view-kakao.js:isExpandedView",
+        "static/js/measurement/map-view-kakao.js:groupMarkersOf",
+        "static/js/measurement/map-view-kakao.js:applyDuplicateLayout",
+        "static/js/measurement/map-view-kakao.js:CLUSTER_CELL_W",
+        "static/js/measurement/map-view-kakao.js:CLUSTER_CELL_H",
+        "static/js/measurement/map-view-kakao.js:resetScreenClusters",
+        "static/js/measurement/map-view-kakao.js:findScreenCluster",
+        "static/js/measurement/map-view-kakao.js:setClusterBadge",
+        "static/js/measurement/map-view-kakao.js:applyScreenClusters",
+        "static/js/measurement/map-view-kakao.js:applyMarkerLayout"
+      ]
+    },
+    "frontend/site_map/kakao-map-4.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-view-kakao.js:keepMarkersInView",
+        "static/js/measurement/map-view-kakao.js:clearOverlays",
+        "static/js/measurement/map-view-kakao.js:buildPill",
+        "static/js/measurement/map-view-kakao.js:drawMarkers",
+        "static/js/measurement/map-view-kakao.js:bindAutoRelayout",
+        "static/js/measurement/map-view-kakao.js:ensureMap",
+        "static/js/measurement/map-view-kakao.js:renderInto",
+        "static/js/measurement/map-view-kakao.js:@956 as window_FomsMapViewKakao_isUsable_956",
+        "static/js/measurement/map-view-kakao.js:@961 as window_FomsMapViewKakao_isActive_961",
+        "static/js/measurement/map-view-kakao.js:@968 as window_FomsMapViewKakao_warm_968",
+        "static/js/measurement/map-view-kakao.js:@976 as window_FomsMapViewKakao_render_976"
+      ]
+    },
+    "frontend/site_map/kakao-map-5.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-view-kakao.js:@1000 as window_FomsMapViewKakao_updateMarkers_1000",
+        "static/js/measurement/map-view-kakao.js:@1012 as window_FomsMapViewKakao__debug_1012"
+      ]
+    },
+    "frontend/site_map/phone-sheet-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-mobile-sheet.js:GATE",
+        "static/js/measurement/map-mobile-sheet.js:SNAP_KEY",
+        "static/js/measurement/map-mobile-sheet.js:SNAPS",
+        "static/js/measurement/map-mobile-sheet.js:PEEK_PX",
+        "static/js/measurement/map-mobile-sheet.js:HALF_RATIO",
+        "static/js/measurement/map-mobile-sheet.js:FLICK_VELOCITY",
+        "static/js/measurement/map-mobile-sheet.js:DRAG_THRESHOLD",
+        "static/js/measurement/map-mobile-sheet.js:TAP_SLOP",
+        "static/js/measurement/map-mobile-sheet.js:TAP_MS",
+        "static/js/measurement/map-mobile-sheet.js:panel",
+        "static/js/measurement/map-mobile-sheet.js:header",
+        "static/js/measurement/map-mobile-sheet.js:listContent",
+        "static/js/measurement/map-mobile-sheet.js:detailPanel",
+        "static/js/measurement/map-mobile-sheet.js:mapLeft",
+        "static/js/measurement/map-mobile-sheet.js:mq",
+        "static/js/measurement/map-mobile-sheet.js:mobileOn",
+        "static/js/measurement/map-mobile-sheet.js:snap",
+        "static/js/measurement/map-mobile-sheet.js:drag",
+        "static/js/measurement/map-mobile-sheet.js:suppressClick",
+        "static/js/measurement/map-mobile-sheet.js:detailHome",
+        "static/js/measurement/map-mobile-sheet.js:backdrop",
+        "static/js/measurement/map-mobile-sheet.js:historyPushed",
+        "static/js/measurement/map-mobile-sheet.js:sheetHeight",
+        "static/js/measurement/map-mobile-sheet.js:snapY",
+        "static/js/measurement/map-mobile-sheet.js:nearestSnap",
+        "static/js/measurement/map-mobile-sheet.js:setSnap",
+        "static/js/measurement/map-mobile-sheet.js:storedSnap",
+        "static/js/measurement/map-mobile-sheet.js:cycleSnap",
+        "static/js/measurement/map-mobile-sheet.js:dragStart",
+        "static/js/measurement/map-mobile-sheet.js:dragMove",
+        "static/js/measurement/map-mobile-sheet.js:dragEnd",
+        "static/js/measurement/map-mobile-sheet.js:isDetailVisible",
+        "static/js/measurement/map-mobile-sheet.js:isDetailPromoted",
+        "static/js/measurement/map-mobile-sheet.js:focusDetailClose",
+        "static/js/measurement/map-mobile-sheet.js:ensureBackdrop",
+        "static/js/measurement/map-mobile-sheet.js:promoteDetail",
+        "static/js/measurement/map-mobile-sheet.js:demoteDetail",
+        "static/js/measurement/map-mobile-sheet.js:origLoadDetail",
+        "static/js/measurement/map-mobile-sheet.js:@224 as window_loadOrderDetail_224",
+        "static/js/measurement/map-mobile-sheet.js:origCloseDetail",
+        "static/js/measurement/map-mobile-sheet.js:@233 as window_closeOrderDetail_233"
+      ]
+    },
+    "frontend/site_map/phone-sheet-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-mobile-sheet.js:syncGate",
+        "static/js/measurement/map-mobile-sheet.js:mapTap",
+        "static/js/measurement/map-mobile-sheet.js:@332 as window_FomsMapMobileSheet_isMobile_332",
+        "static/js/measurement/map-mobile-sheet.js:@334 as window_FomsMapMobileSheet_openDetail_334",
+        "static/js/measurement/map-mobile-sheet.js:@339 as window_FomsMapMobileSheet__debug_339"
+      ]
+    },
+    "frontend/site_map/urgent-bridge.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/map-urgent-bridge.js:RETRY_MS",
+        "static/js/measurement/map-urgent-bridge.js:MAX_TRIES",
+        "static/js/measurement/map-urgent-bridge.js:tries",
+        "static/js/measurement/map-urgent-bridge.js:connect"
+      ]
+    },
+    "frontend/site_map/map-page-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:currentOrders",
+        "static/js/_tpl/map_view__3.js:selectedOrderId",
+        "static/js/_tpl/map_view__3.js:geocodePollTimeoutId",
+        "static/js/_tpl/map_view__3.js:geocodePollRetries",
+        "static/js/_tpl/map_view__3.js:GEOCODE_POLL_INTERVALS_MS",
+        "static/js/_tpl/map_view__3.js:GEOCODE_POLL_MAX_RETRIES",
+        "static/js/_tpl/map_view__3.js:geocodePollRounds",
+        "static/js/_tpl/map_view__3.js:geocodePollStartedAt",
+        "static/js/_tpl/map_view__3.js:GEOCODE_POLL_MAX_ROUNDS",
+        "static/js/_tpl/map_view__3.js:GEOCODE_POLL_MAX_ELAPSED_MS",
+        "static/js/_tpl/map_view__3.js:geocodePollDelayMs",
+        "static/js/_tpl/map_view__3.js:geocodePollProgressText",
+        "static/js/_tpl/map_view__3.js:configureStatusFilter",
+        "static/js/_tpl/map_view__3.js:localDateIso",
+        "static/js/_tpl/map_view__3.js:urlParams",
+        "static/js/_tpl/map_view__3.js:initialDate",
+        "static/js/_tpl/map_view__3.js:dashboardParam",
+        "static/js/_tpl/map_view__3.js:initialStatus",
+        "static/js/_tpl/map_view__3.js:initialManager",
+        "static/js/_tpl/map_view__3.js:initialSearch",
+        "static/js/_tpl/map_view__3.js:initialMine",
+        "static/js/_tpl/map_view__3.js:isAsMap",
+        "static/js/_tpl/map_view__3.js:isShipMap",
+        "static/js/_tpl/map_view__3.js:shipMarks",
+        "static/js/_tpl/map_view__3.js:applyShipMarks",
+        "static/js/_tpl/map_view__3.js:initialBucket",
+        "static/js/_tpl/map_view__3.js:asDetailHandler",
+        "static/js/_tpl/map_view__3.js:updateTruncateNotice",
+        "static/js/_tpl/map_view__3.js:updateAvailUnknownNote",
+        "static/js/_tpl/map_view__3.js:statusFilterGroup",
+        "static/js/_tpl/map_view__3.js:dateFilterGroup",
+        "static/js/_tpl/map_view__3.js:asBucketGroup",
+        "static/js/_tpl/map_view__3.js:asAvailGroup",
+        "static/js/_tpl/map_view__3.js:AS_FILTER_IDS",
+        "static/js/_tpl/map_view__3.js:syncAsFilterChips",
+        "static/js/_tpl/map_view__3.js:resetMapFilters",
+        "static/js/_tpl/map_view__3.js:_mapManagerList",
+        "static/js/_tpl/map_view__3.js:_mapManagerLoaded",
+        "static/js/_tpl/map_view__3.js:_activeMapManagerDropdown",
+        "static/js/_tpl/map_view__3.js:currentAsBucket",
+        "static/js/_tpl/map_view__3.js:applyMapCommonParams",
+        "static/js/_tpl/map_view__3.js:showLoading",
+        "static/js/_tpl/map_view__3.js:hideLoading"
+      ]
+    },
+    "frontend/site_map/map-page-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:showError",
+        "static/js/_tpl/map_view__3.js:cleanupMapOverlays",
+        "static/js/_tpl/map_view__3.js:clearGeocodePoll",
+        "static/js/_tpl/map_view__3.js:geocodePollFailed",
+        "static/js/_tpl/map_view__3.js:loadMap",
+        "static/js/_tpl/map_view__3.js:applyOrdersAndPoll"
+      ]
+    },
+    "frontend/site_map/map-page-3.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:loadMapKakao",
+        "static/js/_tpl/map_view__3.js:loadMapFolium",
+        "static/js/_tpl/map_view__3.js:updateHeaderTitle",
+        "static/js/_tpl/map_view__3.js:asVisitValueHtml",
+        "static/js/_tpl/map_view__3.js:asOrderRowsHtml"
+      ]
+    },
+    "frontend/site_map/map-page-4.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:updateOrderList",
+        "static/js/_tpl/map_view__3.js:selectOrder",
+        "static/js/_tpl/map_view__3.js:toggleAsCardChart"
+      ]
+    },
+    "frontend/site_map/map-page-5.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:loadOrderDetail",
+        "static/js/_tpl/map_view__3.js:closeOrderDetail",
+        "static/js/_tpl/map_view__3.js:closeMap",
+        "static/js/_tpl/map_view__3.js:getStatusText",
+        "static/js/_tpl/map_view__3.js:escapeHtml",
+        "static/js/_tpl/map_view__3.js:escapeForJsString",
+        "static/js/_tpl/map_view__3.js:closeMapManagerDropdown",
+        "static/js/_tpl/map_view__3.js:bindMapManagerActionButton",
+        "static/js/_tpl/map_view__3.js:applyMapManagerValue"
+      ]
+    },
+    "frontend/site_map/map-page-6.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:openMapManagerEdit",
+        "static/js/_tpl/map_view__3.js:closeMapManagerEdit",
+        "static/js/_tpl/map_view__3.js:showMapManagerDropdown",
+        "static/js/_tpl/map_view__3.js:serverErrorText",
+        "static/js/_tpl/map_view__3.js:saveMapManager",
+        "static/js/_tpl/map_view__3.js:addressSearchModal",
+        "static/js/_tpl/map_view__3.js:selectedModalAddress"
+      ]
+    },
+    "frontend/site_map/map-page-7.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/_tpl/map_view__3.js:openAddressEdit",
+        "static/js/_tpl/map_view__3.js:doMapAddressSearch",
+        "static/js/_tpl/map_view__3.js:applyAddressEdit"
+      ]
+    }
+  }
+}

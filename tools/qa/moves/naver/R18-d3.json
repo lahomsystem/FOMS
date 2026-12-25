@@ -1,0 +1,50 @@
+{
+ "moves": {
+  "foms/areas/naver_desk/service/history_axes.py": {
+   "about": "전체 내역 한 줄의 상태 칸을 만든다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_EMPTY_RETURN_AXIS",
+    "foms/web/admin/naver_ingest.py:_history_member_axes",
+    "foms/web/admin/naver_ingest.py:_history_relation",
+    "foms/web/admin/naver_ingest.py:_history_fail",
+    "foms/web/admin/naver_ingest.py:_history_dispatch",
+    "foms/web/admin/naver_ingest.py:_history_shipping_due",
+    "foms/web/admin/naver_ingest.py:_history_foms_state",
+    "foms/web/admin/naver_ingest.py:_history_foms_badge_hidden",
+    "foms/web/admin/naver_ingest.py:_household_claim",
+    "foms/web/admin/naver_ingest.py:_history_claim",
+    "foms/web/admin/naver_ingest.py:_history_pipe_note",
+    "foms/web/admin/naver_ingest.py:_history_place_step",
+    "foms/web/admin/naver_ingest.py:_history_dispatch_step",
+    "foms/web/admin/naver_ingest.py:_history_month_day"
+   ]
+  },
+  "foms/areas/naver_desk/service/history_rows.py": {
+   "about": "전체 내역의 한 집 한 줄을 만든다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_CLAIM_UNSETTLED_TAIL",
+    "foms/web/admin/naver_ingest.py:_CLAIM_COLLECT_DONE_LABEL",
+    "foms/web/admin/naver_ingest.py:_history_claim_text",
+    "foms/web/admin/naver_ingest.py:_history_naver_axis",
+    "foms/web/admin/naver_ingest.py:_history_pipe_fields",
+    "foms/web/admin/naver_ingest.py:_history_group_axes",
+    "foms/web/admin/naver_ingest.py:_history_group_row"
+   ]
+  },
+  "foms/areas/naver_desk/service/link_rows.py": {
+   "about": "전체 내역 한 쪽의 줄을 읽어 만든다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_link_rows"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

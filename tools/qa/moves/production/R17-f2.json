@@ -1,0 +1,85 @@
+{
+ "moves": {
+  "foms/areas/production_floor/routes/home_flow.py": {
+   "about": "home_flow.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/web/production/home_flow.py:FLOW_MINE",
+    "foms/web/production/home_flow.py:FLOW_CREW",
+    "foms/web/production/home_flow.py:FLOW_TABS",
+    "foms/web/production/home_flow.py:HOME_TABS",
+    "foms/web/production/home_flow.py:PARTS_TAB_MODES",
+    "foms/web/production/home_flow.py:COUNTED_TABS",
+    "foms/web/production/home_flow.py:_HOME_ENDPOINT",
+    "foms/web/production/home_flow.py:tablet_part_surface",
+    "foms/web/production/home_flow.py:flow_door",
+    "foms/web/production/home_flow.py:resolve_home_tab",
+    "foms/web/production/home_flow.py:pc_sheet_open_part",
+    "foms/web/production/home_flow.py:wide_marks",
+    "foms/web/production/home_flow.py:screen_marks",
+    "foms/web/production/home_flow.py:kst_midnight_utc",
+    "foms/web/production/home_flow.py:flow_view",
+    "foms/web/production/home_flow.py:flow_counts",
+    "foms/web/production/home_flow.py:counts_view_flow",
+    "foms/web/production/home_flow.py:flow_tab"
+   ]
+  },
+  "foms/areas/production_floor/queries/part_thumb.py": {
+   "about": "part_thumb.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/web/production/part_thumb.py:_current_entry",
+    "foms/web/production/part_thumb.py:_thumb_bytes",
+    "foms/web/production/part_thumb.py:_worker_thumb_response",
+    "foms/web/production/part_thumb.py:_image_response",
+    "foms/web/production/part_thumb.py:erp_production_part_thumb"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production.defect_board:DEFECTS_TAB": "foms.areas.production_base.service.defect_board:DEFECTS_TAB",
+  "foms.services.production.part_access:VIEW_SUB": "foms.areas.production_base.service.part_access:VIEW_SUB",
+  "foms.services.production.part_access:VIEW_ADMIN": "foms.areas.production_base.service.part_access:VIEW_ADMIN",
+  "foms.services.production.part_access:VIEW_READONLY": "foms.areas.production_base.service.part_access:VIEW_READONLY",
+  "foms.services.production.part_access:VIEW_PART": "foms.areas.production_base.service.part_access:VIEW_PART",
+  "foms.services.production.defect_board:board_on": "foms.areas.production_base.service.defect_board:board_on",
+  "foms.services.production.part_constants:PRODUCTION_PART_KEYS": "foms.areas.production_base.service.part_constants:PRODUCTION_PART_KEYS",
+  "foms.services.production.part_screen:drawn_order_ids": "foms.areas.production_floor.queries.part_screen:drawn_order_ids",
+  "foms.services.production.my_steps:finished_rows": "foms.areas.production_floor.service.my_steps:finished_rows",
+  "foms.services.production.part_screen:read_screen_marks": "foms.areas.production_floor.queries.part_screen:read_screen_marks",
+  "foms.services.production.part_board_ctx:fetch_part_marks": "foms.areas.production_base.service.part_board_ctx:fetch_part_marks",
+  "foms.services.production.part_board_ctx:card_rows": "foms.areas.production_base.service.part_board_ctx:card_rows",
+  "foms.services.production.factory_scope:scene_on": "foms.areas.production_base.service.factory_scope:scene_on",
+  "foms.services.production.part_board_ctx:held_counts": "foms.areas.production_base.service.part_board_ctx:held_counts",
+  "foms.services.production.factory_scope:board_factory": "foms.areas.production_base.service.factory_scope:board_factory",
+  "foms.services.production.crew_board:crew_part": "foms.areas.production_floor.service.crew_board:crew_part",
+  "foms.services.production.crew_board:CREW_ALL": "foms.areas.production_floor.service.crew_board:CREW_ALL",
+  "foms.services.production.part_board_ctx:board_ctx": "foms.areas.production_base.service.part_board_ctx:board_ctx",
+  "foms.services.production.part_constants:VIEW_ONLY_PARTS": "foms.areas.production_base.service.part_constants:VIEW_ONLY_PARTS",
+  "foms.services.production.my_steps:build_my_steps": "foms.areas.production_floor.service.my_steps:build_my_steps",
+  "foms.services.production.part_board:board_head": "foms.areas.production_base.service.part_board:board_head",
+  "foms.services.production.part_board:resolve_board_part": "foms.areas.production_base.service.part_board:resolve_board_part",
+  "foms.services.production.crew_board:build_crew": "foms.areas.production_floor.service.crew_board:build_crew",
+  "foms.services.production_home_days:production_home_days": "foms.areas.production_floor.service.production_home_days:production_home_days",
+  "foms.services.production.part_access:writable_parts": "foms.areas.production_base.service.part_access:writable_parts",
+  "foms.services.production.lang:raw_text": "foms.areas.production_base.service.lang:raw_text",
+  "foms.services.production.home_access:can_view_production_home": "foms.areas.production_base.service.home_access:can_view_production_home",
+  "foms.services.production.part_board:is_part_thumb_image": "foms.areas.production_base.service.part_board:is_part_thumb_image"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
+}

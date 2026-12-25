@@ -1,0 +1,65 @@
+{
+ "moves": {
+  "foms/areas/naver_desk/routes/viewer.py": {
+   "about": "보는 사람이 무엇을 볼 수 있고 어느 탭을 골랐는지 읽는다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_request_role",
+    "foms/web/admin/naver_ingest.py:_is_ingest_admin",
+    "foms/web/admin/naver_ingest.py:_viewer_is_freelancer",
+    "foms/web/admin/naver_ingest.py:_can_view_history",
+    "foms/web/admin/naver_ingest.py:_active_tab",
+    "foms/web/admin/naver_ingest.py:_active_filter"
+   ]
+  },
+  "foms/areas/naver_desk/routes/history.py": {
+   "about": "전체 내역 탭에 보일 값을 모은다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_history_mine_state",
+    "foms/web/admin/naver_ingest.py:_active_sort",
+    "foms/web/admin/naver_ingest.py:_history_view"
+   ]
+  },
+  "foms/areas/naver_desk/routes/page.py": {
+   "about": "워크벤치 화면과 자세히 보기 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_dashboard",
+    "foms/web/admin/naver_ingest.py:naver_ingest_triage",
+    "foms/web/admin/naver_ingest.py:naver_ingest_triage_detail"
+   ]
+  },
+  "foms/areas/naver_desk/routes/workbench.py": {
+   "about": "워크벤치 화면 한 벌을 그린다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_triage_pane",
+    "foms/web/admin/naver_ingest.py:_pane_context",
+    "foms/web/admin/naver_ingest.py:_selected_link",
+    "foms/web/admin/naver_ingest.py:_render_workbench",
+    "foms/web/admin/naver_ingest.py:naver_ingest_triage_pane"
+   ]
+  },
+  "foms/areas/naver_desk/routes/counts.py": {
+   "about": "남은 일 수 · 처리 상태 · 진행을 묻는 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_triage_pending_count",
+    "foms/web/admin/naver_ingest.py:naver_ingest_fulfillment_state",
+    "foms/web/admin/naver_ingest.py:naver_ingest_fulfillment_progress"
+   ]
+  },
+  "foms/areas/naver_desk/routes/lookups.py": {
+   "about": "붙일 주문 찾기와 취소 · 반품 미리 보기 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_order_search",
+    "foms/web/admin/naver_ingest.py:naver_ingest_claim_plan"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

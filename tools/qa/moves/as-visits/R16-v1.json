@@ -1,0 +1,143 @@
+{
+  "moves": {
+    "foms/areas/as_visits/service/axis.py": {
+      "about": "주문 문서에서 AS 가 어디까지 갔는지 읽는다.",
+      "from": [
+        "foms/services/orders/as_axis_read.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/status.py": {
+      "about": "AS 한 건의 상태 이름을 정한다.",
+      "from": [
+        "foms/services/orders/as_cycle_status.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/content.py": {
+      "about": "AS 내용 글을 안전하게 다듬고 글자만 뽑는다.",
+      "from": [
+        "foms/services/as_content_safety.py:_SANITIZE_CACHE_MAX_INPUT",
+        "foms/services/as_content_safety.py:_ALLOWED_RICH_TAGS",
+        "foms/services/as_content_safety.py:_DANGLING_LT_RE",
+        "foms/services/as_content_safety.py:_COLOR_ALIASES",
+        "foms/services/as_content_safety.py:_normalize_color",
+        "foms/services/as_content_safety.py:_extract_style_color",
+        "foms/services/as_content_safety.py:sanitize_as_content_html",
+        "foms/services/as_content_safety.py:_sanitize_as_content_html_uncached",
+        "foms/services/as_content_safety.py:as_content_html_to_text",
+        "foms/services/as_content_safety.py:combined_as_content_text",
+        "foms/services/as_content_safety.py:load_structured_data_dict_or_raise",
+        "foms/services/as_content_safety.py:load_order_structured_data_for_update"
+      ]
+    },
+    "foms/areas/as_visits/service/log.py": {
+      "about": "AS 기록 한 줄을 만들고 덧붙인다.",
+      "from": [
+        "foms/services/orders/as_log.py:AS_LOG_TYPES",
+        "foms/services/orders/as_log.py:_RETIRED_CLIENT_TYPES",
+        "foms/services/orders/as_log.py:_SERVER_ONLY_TYPES",
+        "foms/services/orders/as_log.py:_CLIENT_TYPES",
+        "foms/services/orders/as_log.py:_DEFAULT_TYPE",
+        "foms/services/orders/as_log.py:AS_VERDICT_RESOLVED",
+        "foms/services/orders/as_log.py:AS_VERDICT_UNRESOLVED",
+        "foms/services/orders/as_log.py:_AS_VERDICTS",
+        "foms/services/orders/as_log.py:AS_VERDICT_LABELS",
+        "foms/services/orders/as_log.py:AS_LOG_TEXT_MAX",
+        "foms/services/orders/as_log.py:_TYPE_LABELS",
+        "foms/services/orders/as_log.py:new_as_log_id",
+        "foms/services/orders/as_log.py:coerce_client_log_type",
+        "foms/services/orders/as_log.py:current_as_cycle_id",
+        "foms/services/orders/as_log.py:build_as_log_entry",
+        "foms/services/orders/as_log.py:_legacy_entries_from_content",
+        "foms/services/orders/as_log.py:migrate_legacy_into_log",
+        "foms/services/orders/as_log.py:current_reception_entry",
+        "foms/services/orders/as_log.py:current_as_round",
+        "foms/services/orders/as_log.py:append_client_log",
+        "foms/services/orders/as_log.py:append_completion_log",
+        "foms/services/orders/as_log.py:append_production_log",
+        "foms/services/orders/as_log.py:append_system_log",
+        "foms/services/orders/as_log.py:append_verdict_log",
+        "foms/services/orders/as_log.py:sync_as_pending_with_verdict"
+      ]
+    },
+    "foms/areas/as_visits/service/log_view.py": {
+      "about": "AS 기록을 화면에 보일 차례와 글로 만든다.",
+      "from": [
+        "foms/services/orders/as_log.py:format_relative_kst",
+        "foms/services/orders/as_log.py:decorate_entry",
+        "foms/services/orders/as_log.py:latest_client_log_text",
+        "foms/services/orders/as_log.py:build_as_timeline_view"
+      ]
+    },
+    "foms/areas/as_visits/service/assignees.py": {
+      "about": "AS 를 나간 사람을 주문 문서에 적고 읽는다.",
+      "from": [
+        "foms/services/orders/as_assignees.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/schedule_link.py": {
+      "about": "AS 방문을 다른 주문의 시공 일정에 잇는 기록을 읽고 쓴다.",
+      "from": [
+        "foms/services/orders/as_schedule_link.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/availability.py": {
+      "about": "고객이 방문받을 수 있는 날과 시간을 읽는다.",
+      "from": [
+        "foms/services/orders/as_availability.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/fault.py": {
+      "about": "불량 표시를 읽고 쓴다.",
+      "from": [
+        "foms/services/orders/as_fault.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/late_day.py": {
+      "about": "AS 방문일이 밀렸는지 가린다.",
+      "from": [
+        "foms/services/orders/as_late_day.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/round_visit.py": {
+      "about": "방문 회차마다 잡힌 날을 읽는다.",
+      "from": [
+        "foms/services/orders/as_round_visit.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/cancel_policy.py": {
+      "about": "AS 접수를 취소할 수 있는지 가린다.",
+      "from": [
+        "foms/services/orders/as_cancel_policy.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/no_visit_policy.py": {
+      "about": "방문 없이 끝낼 수 있는지 가린다.",
+      "from": [
+        "foms/services/orders/as_no_visit_policy.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/billing_text.py": {
+      "about": "유상 · 무상 표시에 쓸 글과 기록 칸의 글을 만든다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_AS_BILLING_TYPE_LABELS",
+        "foms/services/as_dashboard_display.py:as_billing_badge_kind",
+        "foms/services/as_dashboard_display.py:as_billing_state_text",
+        "foms/services/as_dashboard_display.py:_timeline_cell_text",
+        "foms/services/as_dashboard_display.py:apply_timeline_cell_text"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.api.cs.as_orders:login_required": "foms.core.auth:login_required",
+    "foms.api.files:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_orders_as_bp.route",
+    "erp_as_page_bp.route"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "moves": {
+    "frontend/measure/glance.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/mobile-glance.js:MSG_MS",
+        "static/js/measurement/mobile-glance.js:FAIL_MSG",
+        "static/js/measurement/mobile-glance.js:ROW",
+        "static/js/measurement/mobile-glance.js:ROW_DONE",
+        "static/js/measurement/mobile-glance.js:msgTimers",
+        "static/js/measurement/mobile-glance.js:setProgress",
+        "static/js/measurement/mobile-glance.js:groupsNamed",
+        "static/js/measurement/mobile-glance.js:countIn",
+        "static/js/measurement/mobile-glance.js:refreshCounts",
+        "static/js/measurement/mobile-glance.js:applyState",
+        "static/js/measurement/mobile-glance.js:showMsg",
+        "static/js/measurement/mobile-glance.js:invalidateShellCache",
+        "static/js/measurement/mobile-glance.js:toggleVisit"
+      ]
+    },
+    "frontend/measure/glance-tabs.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/mobile-glance-tabs.js:SWIPE_MIN",
+        "static/js/measurement/mobile-glance-tabs.js:SWIPE_RATIO",
+        "static/js/measurement/mobile-glance-tabs.js:FLASH_MS",
+        "static/js/measurement/mobile-glance-tabs.js:RESTORE_TTL_MS",
+        "static/js/measurement/mobile-glance-tabs.js:toArr",
+        "static/js/measurement/mobile-glance-tabs.js:section",
+        "static/js/measurement/mobile-glance-tabs.js:groupsOf",
+        "static/js/measurement/mobile-glance-tabs.js:nameOf",
+        "static/js/measurement/mobile-glance-tabs.js:tabsOf",
+        "static/js/measurement/mobile-glance-tabs.js:currentTab",
+        "static/js/measurement/mobile-glance-tabs.js:openNames",
+        "static/js/measurement/mobile-glance-tabs.js:syncToggle",
+        "static/js/measurement/mobile-glance-tabs.js:setOpen",
+        "static/js/measurement/mobile-glance-tabs.js:syncCtl",
+        "static/js/measurement/mobile-glance-tabs.js:writeUrl",
+        "static/js/measurement/mobile-glance-tabs.js:revealTabInStrip",
+        "static/js/measurement/mobile-glance-tabs.js:scrollListTop",
+        "static/js/measurement/mobile-glance-tabs.js:selectTab",
+        "static/js/measurement/mobile-glance-tabs.js:goTab",
+        "static/js/measurement/mobile-glance-tabs.js:flash",
+        "static/js/measurement/mobile-glance-tabs.js:reveal",
+        "static/js/measurement/mobile-glance-tabs.js:takeQuestRestore",
+        "static/js/measurement/mobile-glance-tabs.js:init",
+        "static/js/measurement/mobile-glance-tabs.js:drag",
+        "static/js/measurement/mobile-glance-tabs.js:suppressUntil"
+      ]
+    },
+    "frontend/measure/glance-sheet-parts.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/mobile-glance-sheet-parts.js:KEEP",
+        "static/js/measurement/mobile-glance-sheet-parts.js:inerted",
+        "static/js/measurement/mobile-glance-sheet-parts.js:photoHeader",
+        "static/js/measurement/mobile-glance-sheet-parts.js:placePhotos",
+        "static/js/measurement/mobile-glance-sheet-parts.js:placeHanded",
+        "static/js/measurement/mobile-glance-sheet-parts.js:mark",
+        "static/js/measurement/mobile-glance-sheet-parts.js:tagRows",
+        "static/js/measurement/mobile-glance-sheet-parts.js:decorate",
+        "static/js/measurement/mobile-glance-sheet-parts.js:inertOutside",
+        "static/js/measurement/mobile-glance-sheet-parts.js:setInert",
+        "static/js/measurement/mobile-glance-sheet-parts.js:stateWith",
+        "static/js/measurement/mobile-glance-sheet-parts.js:keepBase",
+        "static/js/measurement/mobile-glance-sheet-parts.js:unkeep",
+        "static/js/measurement/mobile-glance-sheet-parts.js:dropFocusParam"
+      ]
+    },
+    "frontend/measure/glance-sheet-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/mobile-glance-sheet.js:OPEN_CLASS",
+        "static/js/measurement/mobile-glance-sheet.js:st",
+        "static/js/measurement/mobile-glance-sheet.js:parts",
+        "static/js/measurement/mobile-glance-sheet.js:sheetEl",
+        "static/js/measurement/mobile-glance-sheet.js:rowOf",
+        "static/js/measurement/mobile-glance-sheet.js:inRow",
+        "static/js/measurement/mobile-glance-sheet.js:rowCheck",
+        "static/js/measurement/mobile-glance-sheet.js:goOf",
+        "static/js/measurement/mobile-glance-sheet.js:managerOf",
+        "static/js/measurement/mobile-glance-sheet.js:siblingsOf",
+        "static/js/measurement/mobile-glance-sheet.js:viewerOpen",
+        "static/js/measurement/mobile-glance-sheet.js:focusClose",
+        "static/js/measurement/mobile-glance-sheet.js:syncCheck",
+        "static/js/measurement/mobile-glance-sheet.js:putBack",
+        "static/js/measurement/mobile-glance-sheet.js:fillBar",
+        "static/js/measurement/mobile-glance-sheet.js:show",
+        "static/js/measurement/mobile-glance-sheet.js:stateWith",
+        "static/js/measurement/mobile-glance-sheet.js:keepBase",
+        "static/js/measurement/mobile-glance-sheet.js:unkeep",
+        "static/js/measurement/mobile-glance-sheet.js:open",
+        "static/js/measurement/mobile-glance-sheet.js:close",
+        "static/js/measurement/mobile-glance-sheet.js:step"
+      ]
+    },
+    "frontend/measure/glance-sheet-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/mobile-glance-sheet.js:init"
+      ]
+    }
+  }
+}

@@ -1,0 +1,873 @@
+{
+ "area": "alerts",
+ "switches": [
+  "alerts",
+  "notice_board",
+  "alimtalk"
+ ],
+ "tasks": [
+  {
+   "id": "R8-p0",
+   "title": "경계와 옮길 표를 저장소에 둔다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/moves/notices/R8-*.json",
+    "docs/plans/areas/notices-boundary.tsv"
+   ],
+   "new_files": [
+    "tools/qa/areas.py",
+    "docs/plans/areas/alerts.md",
+    "옮길 표 열한 장(총괄이 정한 자리)"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "옮길 표 열한 장이 python -X utf8 tools/qa/move_code.py <표> 미리 보기에서 모두 종료 0",
+    "기능 목록의 주소 43줄에 새 자리가 적힌다(python -X utf8 tools/qa/feature_list.py 한 번)",
+    "판정표가 없던 파일 여덟(R8-n5 · R8-n6 과 넘겨받은 것)의 손볼 함수를 뽑아 손볼 함수 목록에 더한다"
+   ],
+   "watch": [
+    "tools/qa/areas.py 는 여러 창이 고친다. 줄만 더하고 남의 줄을 옮기지 않는다",
+    "표는 c5bee13d4 가 든 작업 폴더로 만들었다. 그 뒤 옛 파일이 바뀌었으면 표를 다시 만들어 빠진 이름 0 을 본다"
+   ]
+  },
+  {
+   "id": "R8-p1",
+   "title": "준비물 · 주소 목록 · 견주기 표 셋 · 눌러 보는 묶음",
+   "depends": [
+    "R8-p0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/alerts.py",
+    "tools/qa/urls/alerts.txt",
+    "tools/qa/urls/notice_board.txt",
+    "tools/qa/urls/alimtalk.txt",
+    "tools/qa/profiles/alerts.py",
+    "tools/qa/profiles/notice_board.py",
+    "tools/qa/profiles/alimtalk.py",
+    "tools/qa/behave/alerts.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/before_after.py 로 옛 대 옛을 견줘 alerts · notice_board · alimtalk 모두 다른 것 0",
+    "견주기 서버의 effects.jsonl 에 휴대폰 알림 · 알림톡 · 문자 · 실시간 · 대기열 넣기가 적히고 바깥 연결 장부는 0 줄",
+    "docs/plans/2026-12-25-r8-notices-plan.md 5절의 장면마다 주소 목록에 줄이 하나는 있다"
+   ],
+   "watch": [
+    "실제 고객 · 직원 이름과 전화번호를 준비물에 쓰지 않는다",
+    "스테이징에서는 견주지 않는다(진짜 방과 진짜 손님에게 나간다)"
+   ]
+  },
+  {
+   "id": "R8-p2",
+   "title": "시험 바탕: 바깥 막이 · 시험 길 표 · '한 번만' 고정 시험",
+   "depends": [
+    "R8-p0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tests/conftest.py",
+    "tests/support/notify_paths.py",
+    "tests/support/alerts_paths.py",
+    "tests/support/notice_board_paths.py",
+    "tests/support/alimtalk_paths.py",
+    "tests/domains/test_notify_once_contract.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "바깥 막이를 켠 채 이 구역 시험 목록이 초록(python -m pytest @<시험 목록> -q)",
+    "일부러 보내게 만든 시험 하나가 빨개지는 것을 한 번 보인다",
+    "고정 시험 여섯이 옛 코드에서 초록: 같은 알림을 두 번 넣어도 한 번 · 30분 넘게 묵은 일은 버림 · 끊긴 구독은 만료 · 알림톡 되풀이 열쇠 · 공지는 한 번만 잡음 · 재촉은 단계마다 한 번"
+   ],
+   "watch": [
+    "tests/conftest.py 는 모든 창이 함께 쓴다. 막이 한 덩이만 더하고 총괄에 먼저 알린다",
+    "막이를 켜면 지금 몰래 바깥으로 나가던 시험이 드러날 수 있다. 드러난 것은 고치지 말고 보고한다"
+   ]
+  },
+  {
+   "id": "R8-c0",
+   "title": "바탕(공용 틀의 문) · 빈 틀 넷 · 알림 창구",
+   "depends": [
+    "R8-p0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/notify/service/__init__.py",
+    "foms/areas/alerts/__init__.py",
+    "foms/areas/notice_board/__init__.py",
+    "foms/areas/alimtalk/__init__.py",
+    "foms/core/realtime.py",
+    "foms/core/outbound.py",
+    "foms/core/auth.py",
+    "foms/core/settings.py",
+    "foms/platform/new_areas.py",
+    "vite.config.mjs"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify alerts notice_board alimtalk 종료 0",
+    "창구 시험: foms.areas.notify.service 가 내보내는 이름이 옛 모듈의 같은 이름과 같은 것(is)이다",
+    "빈 엔트리로 npm run build 가 된다",
+    "스위치 시험 초록(셋 모두 old 가 기본)"
+   ],
+   "watch": [
+    "foms/core/ · foms/platform/new_areas.py · vite.config.mjs 는 여러 창이 고친다. 셋째 · 넷째 구역의 바탕이 deploy 에 오른 뒤에 시작하고 같은 문을 두 번 만들지 않는다(docs/plans/areas/notices-needs.tsv 의 겹침 칸)",
+    "창구가 끌고 오는 모듈이 다른 구역의 알림 글 모듈을 부르지 않게 한다(import 가 돈다)"
+   ]
+  },
+  {
+   "id": "R8-n1",
+   "title": "알림의 글 · 규칙 · 갈 곳(뒤에서 도는 첫 묶음)",
+   "depends": [
+    "R8-c0",
+    "R8-p2"
+   ],
+   "old_lines": 2134,
+   "by_hand": 7,
+   "old_files": [
+    "foms/services/notifications/choice_catalog.py",
+    "foms/services/notifications/cs_draft_link.py",
+    "foms/services/notifications/date_change.py",
+    "foms/services/notifications/drawing_deadline_push.py",
+    "foms/services/notifications/erp_action_push.py",
+    "foms/services/notifications/facts.py",
+    "foms/services/notifications/haud_consult_alert.py",
+    "foms/services/notifications/installer_notice_text.py",
+    "foms/services/notifications/link_target.py",
+    "foms/services/notifications/muted_teams.py",
+    "foms/services/notifications/notice_push.py",
+    "foms/services/notifications/open_path.py",
+    "foms/services/notifications/push_text.py",
+    "foms/services/notifications/regional_missing_alert.py",
+    "foms/services/notifications/type_catalog.py",
+    "foms/services/notifications/viewer_text.py"
+   ],
+   "new_files": [
+    "foms/areas/notify/queries/choices.py",
+    "foms/areas/notify/queries/muted.py",
+    "foms/areas/notify/schemas/choices.py",
+    "foms/areas/notify/schemas/consult_link.py",
+    "foms/areas/notify/schemas/cs_draft_link.py",
+    "foms/areas/notify/schemas/date_change.py",
+    "foms/areas/notify/schemas/drawing_deadline_push.py",
+    "foms/areas/notify/schemas/facts.py",
+    "foms/areas/notify/schemas/installer_text.py",
+    "foms/areas/notify/schemas/link_urls.py",
+    "foms/areas/notify/schemas/notice_push.py",
+    "foms/areas/notify/schemas/open_path.py",
+    "foms/areas/notify/schemas/proposal_push.py",
+    "foms/areas/notify/schemas/push_text.py",
+    "foms/areas/notify/schemas/regional_missing.py",
+    "foms/areas/notify/schemas/types.py",
+    "foms/areas/notify/service/link_target.py",
+    "foms/areas/notify/service/viewer_text.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify 종료 0"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "link_target.py 는 12-10 뒤 18번 고쳐졌다. 옮기는 날 다른 창에 알리고 그날 안에 올린다",
+    "c5bee13d4 의 도면 마감 알림 글(drawing_deadline_push)을 함께 옮긴다"
+   ]
+  },
+  {
+   "id": "R8-n2",
+   "title": "받는 사람 · 배지 · 실시간",
+   "depends": [
+    "R8-n1"
+   ],
+   "old_lines": 656,
+   "by_hand": 1,
+   "old_files": [
+    "foms/api/notifications/__init__.py",
+    "foms/services/notifications/badge_cache.py",
+    "foms/services/notifications/realtime_notifications.py",
+    "foms/services/notifications/recipients.py"
+   ],
+   "new_files": [
+    "foms/areas/notify/queries/recipients.py",
+    "foms/areas/notify/service/badge.py",
+    "foms/areas/notify/service/realtime.py",
+    "foms/areas/notify/service/recipient_ids.py",
+    "foms/areas/notify/service/recipients.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify 종료 0"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "배지 기억은 한 프로세스에 그릇이 하나여야 한다. 옛 이름과 새 이름이 같은 그릇을 가리키는지 시험으로 본다",
+    "방 이름 글자와 실시간 이벤트 이름은 그대로(열린 화면이 듣고 있다)"
+   ]
+  },
+  {
+   "id": "R8-n3",
+   "title": "휴대폰 알림 보내기",
+   "depends": [
+    "R8-n2"
+   ],
+   "old_lines": 1286,
+   "by_hand": 10,
+   "old_files": [
+    "foms/services/notifications/notification_push_delivery.py",
+    "foms/services/notifications/push_overlap.py",
+    "foms/services/notifications/push_sender.py"
+   ],
+   "new_files": [
+    "foms/areas/notify/queries/push.py",
+    "foms/areas/notify/schemas/push_rules.py",
+    "foms/areas/notify/service/push_outbox.py",
+    "foms/areas/notify/service/push_overlap.py",
+    "foms/areas/notify/service/push_payload.py",
+    "foms/areas/notify/service/push_queue.py",
+    "foms/areas/notify/service/push_send.py",
+    "foms/areas/notify/service/push_status.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify 종료 0",
+    "서비스 워커가 읽는 payload 를 옛 함수와 새 함수로 만들어 글자 그대로 같다(종류마다 하나)"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "push_sender.py 는 12-10 뒤 15번 고쳐졌다",
+    "시험 23군데가 push_sender 의 이름을 바꿔 끼운다. 돌리지 않으면 시험이 조용히 진짜 길을 탄다",
+    "tools/ops/start_check.py 가 옛 모듈 길을 글자로 적어 두었다. 옛 이름이 남아 있는지 그 검사로 본다"
+   ]
+  },
+  {
+   "id": "R8-n4",
+   "title": "재촉 · 되새김 · 밤에 도는 알림",
+   "depends": [
+    "R8-n3"
+   ],
+   "old_lines": 1360,
+   "by_hand": 8,
+   "old_files": [
+    "foms/services/notifications/backfill.py",
+    "foms/services/notifications/draft_send_reminder.py",
+    "foms/services/notifications/escalation.py",
+    "foms/services/notifications/haud_consult_alert.py",
+    "foms/services/notifications/regional_missing_alert.py"
+   ],
+   "new_files": [
+    "foms/areas/notify/queries/draft_reminder.py",
+    "foms/areas/notify/queries/escalation.py",
+    "foms/areas/notify/schemas/draft_reminder.py",
+    "foms/areas/notify/schemas/escalation_rules.py",
+    "foms/areas/notify/service/backfill.py",
+    "foms/areas/notify/service/consult_alert.py",
+    "foms/areas/notify/service/draft_reminder.py",
+    "foms/areas/notify/service/escalation.py",
+    "foms/areas/notify/service/regional_missing.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify 종료 0",
+    "밤 작업을 시각을 멈춘 준비물 DB 에서 옛 코드와 새 코드로 한 번씩 돌려 생긴 줄이 같다"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "재촉이 배지를 비울 때 옛 API 파일을 부르던 것을 창구의 badge 로 바꾼다(구역 코드는 foms.api 를 못 부른다)"
+   ]
+  },
+  {
+   "id": "R8-n5",
+   "title": "시공자 알림 보내기 · 시공일 알림톡",
+   "depends": [
+    "R8-n3"
+   ],
+   "old_lines": 525,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/kakao_alimtalk_construction.py",
+    "foms/services/notifications/installer_notices.py"
+   ],
+   "new_files": [
+    "foms/areas/alimtalk/service/construction.py",
+    "foms/areas/notify/service/installer_notices.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify alimtalk 종료 0"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "출고 휴무 화면과 AS 추천이 모듈 길을 글자로 적어 부르고 시험 둘이 sys.modules 로 바꿔 끼운다. 옛 모듈 이름을 남긴다",
+    "판정표가 없던 파일이다. R8-p0 이 뽑은 손볼 함수부터 본다"
+   ]
+  },
+  {
+   "id": "R8-n6",
+   "title": "도면 마감 알림 · 당일 실측 알림(뒤에서 도는 것)",
+   "depends": [
+    "R8-n2"
+   ],
+   "old_lines": 941,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/notifications/drawing_deadline_alert.py",
+    "foms/services/notifications/drawing_deadline_plan.py",
+    "foms/services/notifications/measure_same_day_delivery.py"
+   ],
+   "new_files": [
+    "foms/areas/notify/service/drawing_deadline.py",
+    "foms/areas/notify/service/drawing_deadline_plan.py",
+    "foms/areas/notify/service/measure_same_day_outbox.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py notify 종료 0",
+    "python -X utf8 tools/ops/drawing_deadline_alert_preview.py 의 결과가 옮기기 전과 같다(준비물 DB)"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "c5bee13d4 가 고친 그대로 옮긴다. 그 커밋이 deploy 에 오르기 전이면 표의 옛 줄이 어긋난다 — 먼저 올라갔는지 본다",
+    "당일 실측 알림은 채널톡으로도 나간다. 채널톡 문은 옛 자리에서 부르고 9번과 겹치는지 총괄에 묻는다"
+   ]
+  },
+  {
+   "id": "R8-k1",
+   "title": "알림톡 · 문자 보내기",
+   "depends": [
+    "R8-c0",
+    "R8-p2"
+   ],
+   "old_lines": 1530,
+   "by_hand": 9,
+   "old_files": [
+    "foms/api/share_sms_fallback.py",
+    "foms/services/alimtalk_delivery_handler.py",
+    "foms/services/kakao_alimtalk.py"
+   ],
+   "new_files": [
+    "foms/areas/alimtalk/queries/link_sms.py",
+    "foms/areas/alimtalk/schemas/template.py",
+    "foms/areas/alimtalk/service/channel.py",
+    "foms/areas/alimtalk/service/history.py",
+    "foms/areas/alimtalk/service/link_sms.py",
+    "foms/areas/alimtalk/service/outbox.py",
+    "foms/areas/alimtalk/service/provider.py",
+    "foms/areas/alimtalk/service/send.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "옛 파일에는 새 자리에서 가져와 다시 내보내는 줄만 남는다(코드가 남으면 빨개지는 검사 초록)",
+    "시험이 바꿔 끼우는 자리를 새 모듈로 돌린 뒤 이 묶음의 시험 목록이 바깥 막이를 켠 채 초록",
+    "R8-p2 의 '한 번만' 고정 시험이 옮기기 전과 뒤에 똑같이 초록",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py alimtalk 종료 0",
+    "대행사에 보내는 값(템플릿 번호 · 변수 · 받는 번호)을 옛 함수와 새 함수로 만들어 글자 그대로 같다"
+   ],
+   "watch": [
+    "대기열 함수 길 · 효과 이름 · 알림과 장부 줄의 모양 · 되풀이 열쇠는 글자 그대로 둔다",
+    "옮기기(첫 커밋)와 손보기(둘째 커밋)를 섞지 않는다. 손본 함수는 고치기 전 커밋과 같은 자료를 넣어 답을 견준다",
+    "01:30~02:30 · 05:31 · 07:30 에는 올리지 않는다. 올린 뒤 하루 지켜본다",
+    "시험 50군데가 kakao_alimtalk 의 이름을 바꿔 끼운다",
+    "받는 번호 막이(ensure_recipient_allowed)를 보내기보다 먼저 부르는 차례를 지킨다",
+    "이력의 되풀이 열쇠 글자를 바꾸면 이미 보낸 것이 다시 나간다"
+   ]
+  },
+  {
+   "id": "R8-a1",
+   "title": "종 알림 API 와 알림 열기",
+   "depends": [
+    "R8-n3",
+    "R8-p1"
+   ],
+   "old_lines": 1134,
+   "by_hand": 18,
+   "old_files": [
+    "foms/api/notifications/__init__.py",
+    "foms/web/notification_open.py"
+   ],
+   "new_files": [
+    "foms/areas/alerts/queries/bell.py",
+    "foms/areas/alerts/routes/bell.py",
+    "foms/areas/alerts/routes/bell_write.py",
+    "foms/areas/alerts/routes/guard.py",
+    "foms/areas/alerts/routes/open.py",
+    "foms/areas/alerts/routes/send.py",
+    "foms/areas/alerts/routes/urgent.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "python -X utf8 tools/qa/clean_area.py alerts 종료 0",
+    "FOMS_NEW_AREAS=alerts python -m pytest @<시험 목록> -q 초록",
+    "before_after.py 로 옛 대 새 다른 것 0 · 주소마다 SQL 횟수가 옛것보다 많지 않다(배지 · 급한 알림 · 휴대폰 상태)",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK"
+   ],
+   "watch": [
+    "손볼 함수가 18개로 가장 많다. 한 함수씩 고치고 견준다",
+    "급한 호출의 차례(줄 만들기 → 받는 줄 → commit → 휴대폰 알림 → 실시간 → 배지)를 바꾸지 않는다",
+    "배지 주소는 아주 많이 불린다. 조회 수가 하나라도 늘면 안 된다"
+   ]
+  },
+  {
+   "id": "R8-a2",
+   "title": "휴대폰 알림 받기(구독 · 상태 · 눌렀다는 기록)",
+   "depends": [
+    "R8-n3",
+    "R8-p1"
+   ],
+   "old_lines": 499,
+   "by_hand": 4,
+   "old_files": [
+    "foms/api/notifications/push.py"
+   ],
+   "new_files": [
+    "foms/areas/alerts/queries/push.py",
+    "foms/areas/alerts/routes/push.py",
+    "foms/areas/alerts/routes/push_guard.py",
+    "foms/areas/alerts/schemas/push_input.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "python -X utf8 tools/qa/clean_area.py alerts 종료 0",
+    "FOMS_NEW_AREAS=alerts python -m pytest @<시험 목록> -q 초록",
+    "before_after.py 옛 대 새 다른 것 0",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK"
+   ],
+   "watch": [
+    "서비스 워커가 부르는 /erp/api/notifications/push/event 의 받는 값과 답 모양을 바꾸지 않는다",
+    "R8-a1 과 같은 스위치(alerts)다. 파일은 겹치지 않는다"
+   ]
+  },
+  {
+   "id": "R8-b1",
+   "title": "공지 서버(직원이 보는 것 · 관리자가 쓰는 것 · 알림으로 내보내기)",
+   "depends": [
+    "R8-n3",
+    "R8-p1"
+   ],
+   "old_lines": 2011,
+   "by_hand": 2,
+   "old_files": [
+    "foms/api/notices/__init__.py",
+    "foms/services/notices/admin.py",
+    "foms/services/notices/audience.py",
+    "foms/services/notices/images.py",
+    "foms/services/notices/payload.py",
+    "foms/services/notices/push.py",
+    "foms/services/notices/service.py",
+    "foms/web/admin/notices.py",
+    "foms/web/notices.py"
+   ],
+   "new_files": [
+    "foms/areas/notice_board/queries/audience.py",
+    "foms/areas/notice_board/queries/notices.py",
+    "foms/areas/notice_board/routes/admin_api.py",
+    "foms/areas/notice_board/routes/admin_pages.py",
+    "foms/areas/notice_board/routes/answers.py",
+    "foms/areas/notice_board/routes/api.py",
+    "foms/areas/notice_board/routes/pages.py",
+    "foms/areas/notice_board/schemas/audience.py",
+    "foms/areas/notice_board/service/admin.py",
+    "foms/areas/notice_board/service/audience.py",
+    "foms/areas/notice_board/service/images.py",
+    "foms/areas/notice_board/service/notices.py",
+    "foms/areas/notice_board/service/payload.py",
+    "foms/areas/notice_board/service/push.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "python -X utf8 tools/qa/clean_area.py notice_board 종료 0",
+    "FOMS_NEW_AREAS=notice_board python -m pytest @<시험 목록> -q 초록",
+    "before_after.py 옛 대 새 다른 것 0",
+    "공지 내보내기는 옛 코드와 새 코드가 함께 불러도 한 번만 잡는다(R8-p2 고정 시험)",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK"
+   ],
+   "watch": [
+    "공지를 알림으로 내보내는 밤 작업(sweep_due_notice_pushes)은 스위치로 못 가른다. 이 한 파일은 뒤에서 도는 묶음처럼 옛 이름만 남긴다",
+    "협력사 화면도 /api/notices 를 읽는다"
+   ]
+  },
+  {
+   "id": "R8-k2",
+   "title": "알림톡 화면 서버와 못 보낸 알림톡 화면",
+   "depends": [
+    "R8-k1",
+    "R8-p1"
+   ],
+   "old_lines": 759,
+   "by_hand": 1,
+   "old_files": [
+    "foms/api/kakao/__init__.py",
+    "foms/web/admin/alimtalk_failures.py",
+    "templates/admin/alimtalk_failures.html"
+   ],
+   "new_files": [
+    "foms/areas/alimtalk/queries/failures.py",
+    "foms/areas/alimtalk/routes/api.py",
+    "foms/areas/alimtalk/routes/failures.py",
+    "foms/areas/alimtalk/schemas/failures.py",
+    "foms/areas/alimtalk/service/failures.py",
+    "templates/alimtalk/failures.html"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표> 에서 '다름'이 손볼 함수 목록의 이 작업 함수뿐",
+    "python -X utf8 tools/qa/clean_area.py alimtalk 종료 0",
+    "FOMS_NEW_AREAS=alimtalk python -m pytest @<시험 목록> -q 초록",
+    "before_after.py 옛 대 새 다른 것 0 · 화면 다른 것 0(PC · 휴대폰)",
+    "python -c \"import app; print('APP_OK')\" 가 APP_OK"
+   ],
+   "watch": [
+    "보내기 주소는 견주기 서버에서만 누른다. 스테이징에서는 누르지 않는다",
+    "못 보낸 알림톡 화면(templates/admin/alimtalk_failures.html 119줄)은 서버와 한 화면이라 이 작업이 함께 옮긴다. 12-10 뒤 세 번 고쳐졌다"
+   ]
+  },
+  {
+   "id": "R8-a3",
+   "title": "알림 패널 화면(목록 · 읽음 · 보관 · 휴대폰 알림 켜기)",
+   "depends": [
+    "R8-a1",
+    "R8-a2"
+   ],
+   "old_lines": 1930,
+   "by_hand": 0,
+   "old_files": [
+    "static/js/foms/mobile-notification.js",
+    "static/js/foms/mobile-notification-focus.js",
+    "static/js/foms/notification-write.js",
+    "static/js/foms/foms-alert-sync.js",
+    "static/js/foms/mobile-push.js",
+    "templates/partials/shared/erp_mobile_notification_panel.html",
+    "static/css/components/foms-notification-center.css"
+   ],
+   "new_files": [
+    "frontend/alerts/panel.ts",
+    "frontend/alerts/panel_focus.ts",
+    "frontend/alerts/write.ts",
+    "frontend/alerts/sync.ts",
+    "frontend/alerts/push_steps.ts",
+    "frontend/alerts/push_subscribe.ts",
+    "frontend/alerts/push_state.ts",
+    "frontend/alerts/panel.css",
+    "templates/alerts/panel.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표> 에서 다름이 손본 것뿐",
+    "npm run build",
+    "before_after.py 화면 다른 것 0(PC · 태블릿 · 휴대폰)",
+    "옛 스크립트와 새 조각, 새 스크립트와 옛 조각을 섞어 열어도 된다",
+    "python -X utf8 tools/qa/clean_area.py alerts 종료 0"
+   ],
+   "watch": [
+    "모든 화면에 실린다. 옛것과 새것이 한 화면에 함께 실리면 알림이 두 번 뜬다 — area_is_new 로 하나만 싣는다",
+    "아이폰 사파리의 알림 허락 차례는 손가락으로 누른 그 순간에만 된다. 차례를 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R8-a4",
+   "title": "급한 알림 창 · 관리자 알림 보내기 화면 · 옛 PC 종 패널",
+   "depends": [
+    "R8-a1"
+   ],
+   "old_lines": 1166,
+   "by_hand": 0,
+   "old_files": [
+    "static/js/foms/foms-urgent-alert.js",
+    "static/css/components/foms-urgent-alert.css",
+    "templates/admin/notifications_send.html",
+    "static/js/admin/push-subscription-status.js",
+    "static/js/orders/dashboard-notifications.js",
+    "static/css/contexts/orders/dashboard-gateway-notifications.css"
+   ],
+   "new_files": [
+    "frontend/alerts/urgent.ts",
+    "frontend/alerts/urgent.css",
+    "templates/alerts/send.html",
+    "frontend/alerts/send_status.ts",
+    "frontend/alerts/pc_bell.ts",
+    "frontend/alerts/pc_bell.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표> 에서 다름이 손본 것뿐",
+    "npm run build",
+    "before_after.py 화면 다른 것 0(PC · 태블릿 · 휴대폰)",
+    "옛 스크립트와 새 조각, 새 스크립트와 옛 조각을 섞어 열어도 된다",
+    "python -X utf8 tools/qa/clean_area.py alerts 종료 0"
+   ],
+   "watch": [
+    "급한 알림 창은 모든 화면 위에 뜬다. 확인을 누르기 전에는 닫히지 않는 옛 동작 그대로",
+    "관리자 알림 보내기는 30일 동안 한 번도 안 쓰였다. 그래도 그대로 옮긴다",
+    "이 화면의 주소(foms/web/admin/routes.py 의 admin_notifications)는 표에 없다. 손으로 옮기고 same_code 대신 before_after 로 견준다. 셋째 구역 표에서 빠졌는지 총괄에 확인한다"
+   ]
+  },
+  {
+   "id": "R8-b2",
+   "title": "관리자 공지 화면 셋(목록 · 쓰기 · 누가 확인했나)",
+   "depends": [
+    "R8-b1"
+   ],
+   "old_lines": 1625,
+   "by_hand": 0,
+   "old_files": [
+    "templates/admin/notices/list.html",
+    "templates/admin/notices/form.html",
+    "templates/admin/notices/status.html",
+    "static/js/admin/notices-list.js",
+    "static/js/admin/notices-form.js",
+    "static/js/admin/notices-images.js",
+    "static/js/admin/notices-draft.js",
+    "static/js/admin/notices-status.js",
+    "static/css/contexts/admin/notices.css"
+   ],
+   "new_files": [
+    "templates/notice_board/admin_list.html",
+    "templates/notice_board/admin_form.html",
+    "templates/notice_board/admin_status.html",
+    "frontend/notice_board/admin_list.ts",
+    "frontend/notice_board/admin_form.ts",
+    "frontend/notice_board/admin_images.ts",
+    "frontend/notice_board/admin_draft.ts",
+    "frontend/notice_board/admin_status.ts",
+    "frontend/notice_board/admin.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표> 에서 다름이 손본 것뿐",
+    "npm run build",
+    "before_after.py 화면 다른 것 0(PC · 태블릿 · 휴대폰)",
+    "옛 스크립트와 새 조각, 새 스크립트와 옛 조각을 섞어 열어도 된다",
+    "python -X utf8 tools/qa/clean_area.py notice_board 종료 0"
+   ],
+   "watch": [
+    "쓰다 만 글을 브라우저에 담아 두는 열쇠 이름을 바꾸지 않는다(쓰던 글이 사라진다)"
+   ]
+  },
+  {
+   "id": "R8-b3",
+   "title": "직원 공지 창과 공지 목록",
+   "depends": [
+    "R8-b1"
+   ],
+   "old_lines": 1312,
+   "by_hand": 0,
+   "old_files": [
+    "templates/partials/shared/notice_popup.html",
+    "templates/notices/_items.html",
+    "templates/notices/list.html",
+    "static/js/foms/foms-notice-popup.js",
+    "static/js/foms/foms-notice-gallery.js",
+    "static/js/foms/foms-notice-gallery-zoom.js",
+    "static/css/components/foms-notice.css"
+   ],
+   "new_files": [
+    "templates/notice_board/popup.html",
+    "templates/notice_board/items.html",
+    "templates/notice_board/list.html",
+    "frontend/notice_board/popup.ts",
+    "frontend/notice_board/gallery.ts",
+    "frontend/notice_board/gallery_zoom.ts",
+    "frontend/notice_board/notice.css",
+    "frontend/notice_board/notice_gallery.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표> 에서 다름이 손본 것뿐",
+    "npm run build",
+    "before_after.py 화면 다른 것 0(PC · 태블릿 · 휴대폰)",
+    "옛 스크립트와 새 조각, 새 스크립트와 옛 조각을 섞어 열어도 된다",
+    "python -X utf8 tools/qa/clean_area.py notice_board 종료 0"
+   ],
+   "watch": [
+    "협력사 화면 둘이 같은 스크립트와 조각을 싣는다. 옛 파일은 그대로 두고 협력사(5)가 돌릴 때까지 지우지 않는다",
+    "모든 화면에 실리는 창이다. 하나만 싣는다"
+   ]
+  },
+  {
+   "id": "R8-k3",
+   "title": "주문 화면의 알림톡 창 셋(보내기 · 고르기 · 보낸 자취)",
+   "depends": [
+    "R8-k2"
+   ],
+   "old_lines": 1335,
+   "by_hand": 0,
+   "old_files": [
+    "templates/orders/partials/erp_alimtalk_modal.html",
+    "templates/orders/partials/erp_alimtalk_picker_modal.html",
+    "templates/orders/partials/erp_alimtalk_trace_modal.html",
+    "static/js/orders/erp-alimtalk-send.js",
+    "static/js/orders/erp-alimtalk-trace.js",
+    "static/css/orders/erp-alimtalk-trace.css"
+   ],
+   "new_files": [
+    "templates/alimtalk/send_modal.html",
+    "templates/alimtalk/picker_modal.html",
+    "templates/alimtalk/trace_modal.html",
+    "frontend/alimtalk/send.ts",
+    "frontend/alimtalk/send_preview.ts",
+    "frontend/alimtalk/trace.ts",
+    "frontend/alimtalk/trace_rows.ts",
+    "frontend/alimtalk/trace.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표> 에서 다름이 손본 것뿐",
+    "npm run build",
+    "before_after.py 화면 다른 것 0(PC · 태블릿 · 휴대폰)",
+    "옛 스크립트와 새 조각, 새 스크립트와 옛 조각을 섞어 열어도 된다",
+    "python -X utf8 tools/qa/clean_area.py alimtalk 종료 0"
+   ],
+   "watch": [
+    "주문 상세와 도면 보내기 창이 전역 이름으로 이 창을 연다. 이름을 그대로 남긴다",
+    "보내기 단추는 견주기 서버에서만 누른다"
+   ]
+  },
+  {
+   "id": "R8-z1",
+   "title": "뒤에서 도는 묶음을 넘길 때마다 검토(두 번 나가는지 · 빠지는지)",
+   "depends": [
+    "R8-n1",
+    "R8-n2",
+    "R8-n3",
+    "R8-n4",
+    "R8-n5",
+    "R8-n6",
+    "R8-k1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "묶음마다: same_code.py 판정표 · 옛 파일에 코드가 남지 않음 · 바깥 막이를 켠 시험 · '한 번만' 고정 시험 · 견주기 서버 장부(effects.jsonl)의 줄 수와 내용이 옮기기 전과 같음",
+    "대기열 함수 길 · 효과 이름 · 되풀이 열쇠 · payload 열쇠를 옮기기 전 커밋과 글자로 견준 표",
+    "서비스 넷(web · WORKER · FOMS-cron · SIDEFX)이 옛 판과 새 판으로 섞여 돌 때 무슨 일이 나는지 묶음마다 한 줄"
+   ],
+   "watch": [
+    "고치지 않는다(보고만). 휴대폰 알림과 알림톡 묶음은 사람이 한 번 더 본다"
+   ]
+  },
+  {
+   "id": "R8-z2",
+   "title": "화면 세 덩이 전체 견주기와 켜기 전 확인",
+   "depends": [
+    "R8-a3",
+    "R8-a4",
+    "R8-b2",
+    "R8-b3",
+    "R8-k3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "덩이마다: python -X utf8 tools/qa/feature_match.py 종료 0 · before_after.py 다른 것 0 · SQL 횟수 표 · 스위치를 넘기는 순간 열려 있던 화면이 그대로 도는지",
+    "30일 동안 한 번도 안 쓰인 주소 14개도 한 번씩 불러 본다"
+   ],
+   "watch": [
+    "고치지 않는다(보고만). 스테이징에서 발송 단추는 누르지 않는다"
+   ]
+  }
+ ]
+}

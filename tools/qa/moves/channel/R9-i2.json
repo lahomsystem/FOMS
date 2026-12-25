@@ -1,0 +1,51 @@
+{
+  "moves": {
+    "foms/areas/channel_inbound/routes/webhooks.py": {
+      "about": "채널톡이 새 글을 알려 오는 주소.",
+      "from": [
+        "foms/api/channel/channel_webhooks.py:handle_webhook"
+      ]
+    },
+    "foms/areas/channel_inbound/service/receive.py": {
+      "about": "받은 웹훅을 접수 기록으로 남기고 대기열에 넣는다.",
+      "from": [
+        "foms/services/channel_inbound.py:generate_payload_hash",
+        "foms/services/channel_inbound.py:extract_keys",
+        "foms/services/channel_inbound.py:_is_user_chat_message",
+        "foms/services/channel_inbound.py:receive_webhook"
+      ]
+    },
+    "foms/areas/channel_inbound/queries/event_log.py": {
+      "about": "처리하다 멈춘 접수를 다시 살린다.",
+      "from": [
+        "foms/services/channel_inbound.py:WORKER_PROCESSING_STALE_MINUTES",
+        "foms/services/channel_inbound.py:_reclaim_stale_processing"
+      ]
+    },
+    "foms/areas/channel_inbound/service/order_text.py": {
+      "about": "직원방 글에서 주문 칸을 읽어 낸다.",
+      "from": [
+        "foms/services/channel_inbound.py:parse_order_text"
+      ]
+    },
+    "foms/areas/channel_inbound/service/job.py": {
+      "about": "대기열에서 꺼낸 접수 한 건을 처리한다.",
+      "from": [
+        "foms/services/channel_inbound.py:_notify_parse_failure",
+        "foms/services/channel_inbound.py:process_inbound_job"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "channel_integration_bp.route",
+    "channel_functions_bp.route",
+    "channel_shortlink_bp.route",
+    "channel_webhooks_bp.route"
+  ]
+}

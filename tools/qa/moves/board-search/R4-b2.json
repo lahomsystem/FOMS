@@ -1,0 +1,81 @@
+{
+  "moves": {
+    "foms/areas/board/schemas/filters.py": {
+      "about": "현황판 주소에 붙은 거르는 값을 읽는다.",
+      "from": [
+        "foms/services/orders/dashboard_filters.py:*"
+      ]
+    },
+    "foms/areas/board/queries/orders.py": {
+      "about": "현황판 목록에 올릴 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/services/orders/dashboard_read_model.py:_DATE_HEADER_SORT_COLUMNS",
+        "foms/services/orders/dashboard_read_model.py:_as_visit_order_id_query",
+        "foms/services/orders/dashboard_read_model.py:build_orders_dashboard_queries",
+        "foms/web/orders/dashboard.py:_history_more_link"
+      ]
+    },
+    "foms/areas/board/service/summary.py": {
+      "about": "현황판 위쪽 숫자와 첨부 · 담당 표시를 셈한다.",
+      "from": [
+        "foms/services/orders/dashboard_read_model.py:_business_alert_date_values",
+        "foms/services/orders/dashboard_read_model.py:compute_orders_summary_slice",
+        "foms/services/orders/dashboard_read_model.py:compute_orders_attachment_assignee_maps",
+        "foms/services/orders/dashboard_read_model.py:compute_unassigned_intake_order_ids"
+      ]
+    },
+    "foms/areas/board/service/rows.py": {
+      "about": "현황판 목록의 한 줄을 만들고 거르고 줄 세운다.",
+      "from": [
+        "foms/services/orders/dashboard_dto.py:*",
+        "foms/web/orders/dashboard.py:_filter_dashboard_orders",
+        "foms/web/orders/dashboard.py:_sort_dashboard_rows"
+      ]
+    },
+    "foms/areas/board/routes/page.py": {
+      "about": "현황판 화면의 주소.",
+      "from": [
+        "foms/web/orders/dashboard.py:_dashboard_search_history_redirect_blocked",
+        "foms/web/orders/dashboard.py:_redirect_to_history_for_dashboard_search",
+        "foms/web/orders/dashboard.py:_orders_user_visibility_fingerprint",
+        "foms/web/orders/dashboard.py:_channel_desk_url",
+        "foms/web/orders/dashboard.py:erp_dashboard",
+        "foms/web/orders/dashboard.py:erp_dashboard_trailing_slash"
+      ]
+    },
+    "foms/areas/board/routes/sheet.py": {
+      "about": "태블릿 옆 창의 주소.",
+      "from": [
+        "foms/web/orders/dashboard.py:_graft_sheet_proposal",
+        "foms/web/orders/dashboard.py:erp_dashboard_tablet_sheet"
+      ]
+    },
+    "foms/areas/board/routes/phone_home.py": {
+      "about": "휴대폰 홈이 부르는 주소(그날 현장 · 달력 · 날마다 시공 건수).",
+      "from": [
+        "foms/web/orders/dashboard.py:erp_dashboard_field_ops",
+        "foms/web/orders/dashboard.py:erp_dashboard_field_calendar",
+        "foms/web/orders/dashboard.py:erp_dashboard_construction_day_counts"
+      ]
+    },
+    "foms/areas/board/routes/calendar_colors.py": {
+      "about": "달력 금액 색을 읽고 저장하는 주소.",
+      "from": [
+        "foms/web/orders/dashboard.py:CALENDAR_COLORS_EDIT_ROLES",
+        "foms/web/orders/dashboard.py:_can_edit_calendar_colors",
+        "foms/web/orders/dashboard.py:erp_dashboard_calendar_colors_get",
+        "foms/web/orders/dashboard.py:erp_dashboard_calendar_colors_save"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_history_bp.route",
+    "erp_dashboard_bp.route",
+    "foms_search_bp.route"
+  ]
+}

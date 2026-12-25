@@ -1,0 +1,37 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/services/channel_client.py	21 공용 틀	채널톡으로 나가는 통로다. 알림 · 상담 AI · 공유 링크 · 협력사 · 주문 · 시공이 함께 부르고 워커도 쓴다. 스위치로 가를 수 없어 맨 마지막에 한 번에 옮긴다. 그때까지는 얇은 문 foms.core.channeltalk 가 옛 코드를 감싼다
+foms/services/channel_token_cache.py	21 공용 틀	채널톡으로 나가는 통로다. 알림 · 상담 AI · 공유 링크 · 협력사 · 주문 · 시공이 함께 부르고 워커도 쓴다. 스위치로 가를 수 없어 맨 마지막에 한 번에 옮긴다. 그때까지는 얇은 문 foms.core.channeltalk 가 옛 코드를 감싼다
+foms/services/channel_send.py	21 공용 틀	채널톡으로 나가는 통로다. 알림 · 상담 AI · 공유 링크 · 협력사 · 주문 · 시공이 함께 부르고 워커도 쓴다. 스위치로 가를 수 없어 맨 마지막에 한 번에 옮긴다. 그때까지는 얇은 문 foms.core.channeltalk 가 옛 코드를 감싼다
+foms/services/channel_memo.py	21 공용 틀	채널톡으로 나가는 통로다. 알림 · 상담 AI · 공유 링크 · 협력사 · 주문 · 시공이 함께 부르고 워커도 쓴다. 스위치로 가를 수 없어 맨 마지막에 한 번에 옮긴다. 그때까지는 얇은 문 foms.core.channeltalk 가 옛 코드를 감싼다
+foms/services/channel_memo.py:WAM_NAMES	21 공용 틀	채널톡에 등록된 작은 창 이름이라 글자를 바꾸면 안 된다. 통로와 함께 그대로 둔다
+foms/services/security/channel_order/__init__.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/consume.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/create_flag.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/creation.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/crypto.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/key_state.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/receipt_ops.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/state_ops.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+foms/services/security/channel_order/worker.py	9 채널톡(미룸)	직원방 글로 주문을 저절로 만드는 기능. 돌리는 코드가 저장소에 없다. 옮길지 닫을지 사장님 답(전체 계획 9절 14번)을 받은 뒤 R9-o1 로 한다
+tools/ops/channel_create_enable.py 등 운영 도구 9개	9 채널톡(미룸)	위 기능의 열쇠 · 스위치 · 되살리기 도구. 위와 함께 정한다
+static/js/orders/erp-channel-push-confirm.js	20 주문	주문 상세 화면의 보내기 확인 창 조각(251줄). 주문 탭 템플릿이 싣고 전역 이름 일곱을 실측 · 견적 · 공유 링크 · 도면 · 주문 스크립트가 쓴다. 한 화면은 한 일꾼이 만든다
+templates/orders/partials/erp_channel_push_picker_modal.html	20 주문	주문 상세 화면의 보내기 확인 창 조각(36줄). 주문 탭 템플릿이 싣고 전역 이름 일곱을 실측 · 견적 · 공유 링크 · 도면 · 주문 스크립트가 쓴다. 한 화면은 한 일꾼이 만든다
+templates/orders/partials/erp_channel_push_resend_modal.html	20 주문	주문 상세 화면의 보내기 확인 창 조각(25줄). 주문 탭 템플릿이 싣고 전역 이름 일곱을 실측 · 견적 · 공유 링크 · 도면 · 주문 스크립트가 쓴다. 한 화면은 한 일꾼이 만든다
+static/css/orders/erp-channel-push.css	20 주문	주문 상세 화면의 보내기 확인 창 조각(249줄). 주문 탭 템플릿이 싣고 전역 이름 일곱을 실측 · 견적 · 공유 링크 · 도면 · 주문 스크립트가 쓴다. 한 화면은 한 일꾼이 만든다
+templates/partials/shared/channel_mark.html	21 공용 틀	채널톡이 아니라 판매 채널(스마트스토어) 표시다. 이름 때문에 잘못 들어왔다. 실측 · 현황판 · 공용 카드 아홉 곳이 싣는다
+static/css/components/foms-channel-mark.css	21 공용 틀	위 표시의 모양
+templates/channel/wam_error.html	21 공용 틀	로그인 없이 보는 오류 화면 하나. 짧은 링크와 고객 공유 링크(18번)가 함께 쓴다. 새 주소는 옛 템플릿을 그대로 그린다
+static/css/contexts/channel/base.css	21 공용 틀	위 오류 화면만 싣는 모양. 없어진 작은 창 화면의 나머지라 안 쓰는 규칙이 많을 것(짐작)
+static/css/contexts/channel/components.css	21 공용 틀	위 오류 화면만 싣는 모양. 없어진 작은 창 화면의 나머지라 안 쓰는 규칙이 많을 것(짐작)
+static/css/contexts/channel/layout.css	21 공용 틀	위 오류 화면만 싣는 모양. 없어진 작은 창 화면의 나머지라 안 쓰는 규칙이 많을 것(짐작)
+static/css/contexts/channel/order-detail.css	21 공용 틀	위 오류 화면만 싣는 모양. 없어진 작은 창 화면의 나머지라 안 쓰는 규칙이 많을 것(짐작)
+static/css/contexts/channel/tokens.css	21 공용 틀	위 오류 화면만 싣는 모양. 없어진 작은 창 화면의 나머지라 안 쓰는 규칙이 많을 것(짐작)
+foms/services/jobs/tasks.py:process_channeltalk_inbound	21 공용 틀(작업 대기열)	워커가 접수 한 건을 처리하러 들어오는 길. 대기열에 적힌 이름이라 자리를 못 옮긴다. 안에서 부르는 한 줄만 R9-w1 에서 새 코드로 돌린다
+foms/services/jobs/queue.py:enqueue_channeltalk_inbound	21 공용 틀(작업 대기열)	가져오지 않는다. foms.core.jobs 문으로 부른다
+foms/services/cs_agent/wam_functions.py:METHODS	11 상담 AI	가져오지 않는다. 명령 주소가 부르는 상담 AI 쪽 일. 옛 자리에서 부르다가 상담 AI 가 옮기면 그 service 로 바꾼다
+foms/services/share_consult.py:handle_user_chat_message	18 공유 링크	가져오지 않는다. 워커가 고객 상담 글을 넘기는 곳
+foms/services/notifications 의 alert_after_user_chat	8 알림	가져오지 않는다. 워커가 상담 새 글 알림을 맡기는 곳
+foms/api/cs/as_construction_push.py	7 시공	가져오지 않는다. 시공 AS 가 run_manual_push 를 부른다. 옛 파일을 지우는 창에서 foms.areas.channel_push.service 로 돌린다
+foms/platform/security_headers.py:CHANNEL_FRAME_PATH_PREFIX	21 공용 틀	구역 밖. 이름과 값을 그대로 둔다
+foms/services/erp_actions/registry.py:wam_inline	구역 밖(그대로)	남겨야 하는 이름. 손대지 않는다
+models.py:WamEntryNonce	구역 밖(그대로)	남겨야 하는 이름. 손대지 않는다

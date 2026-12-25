@@ -1,0 +1,22 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+foms.areas.notify.service (알림 창구 — 이 구역이 내놓는다)	다른 구역이 알림을 만들고 보낼 때 부르는 하나뿐인 자리. R8-c0 이 먼저 만들어 옛 이름을 그대로 내보내고, 묶음을 넘길 때마다 새 모듈을 내보내게 바꾼다. 이름과 받는 값은 옛것과 같다	다른 구역 162군데(도면 49 · 협력사 19 · 생산 18 · 출고 13 · 실측 11 · 주문 10 등)의 keep_calling 과 이 구역 화면 셋	foms/services/notifications/recipients.py · push_sender.py · realtime_notifications.py · badge_cache.py · facts.py · choice_catalog.py
+foms.core.realtime: emit_to_users · emit_to_room · 방 이름 · 연결 손잡이	실시간 연결(flask_socketio)을 감싼다. 사람 방 · 공장 방 이름을 한 곳에서 짓고 연결되면 방에 넣는다. 견주기 서버에서는 장부에만 적는다	R8-n2(realtime) · 생산의 도면 바뀜 알림	foms/services/notifications/realtime_notifications.py
+foms.core.jobs: 함수 길 글자로 줄에 넣기	함수 길 글자와 받는 값 · 제한 시간으로 대기열에 일을 넣는다. 길 글자는 옛것 그대로 받는다	R8-n3(push_queue)	foms/services/notifications/push_sender.py 의 _PUSH_TASK — 11번이 청한 것과 같다
+foms.core.jobs: 바깥일 장부에 넣기	주문 고침과 같은 거래 안에서 바깥일 한 줄을 장부(outbox)에 적는다. 되풀이 열쇠가 같으면 한 줄만 남는다	R8-a1(급한 호출) · R8-k1(알림톡)	foms/services/jobs 의 enqueue_side_effect
+foms.core.cache: 잠깐 기억(회사마다)	열쇠 · 값 · 초를 받아 프로세스 안에 잠깐 기억하고 열쇠로 지운다. 모듈에 담아 둔 그릇을 대신한다	R8-n2(배지 30초 기억)	foms/services/notifications/badge_cache.py — 4번이 청한 core.cache 와 하나로
+foms.core.settings: 환경 값 · 회사 설정 읽기	켜고 끄는 값 · 글자 · 목록을 이름으로 읽는다. 값 이름은 옛것 그대로 둔다	휴대폰 알림 열쇠와 연락 주소 · 대행사 열쇠와 템플릿 번호 · FOMS_WEB_PUSH_ENABLED · FOMS_ALIMTALK_AUTO_ENABLED · FOMS_ESCALATION_* · FOMS_PUSH_P1_TYPES (손볼 함수 14개)	push_sender.py · kakao_alimtalk.py · escalation.py — 7 · 9 · 11번이 청한 것과 같다
+foms.core.settings: 설정 한 줄 쓰기와 잠그고 읽기	system_settings 한 줄을 잠그고 읽어 고친다. 밤 작업이 '오늘 보냈다'를 적는 데 쓴다	R8-n4(지방 주문 빠짐) · R8-n6(도면 마감 알림)	foms/services/notifications/regional_missing_alert.py 의 _lock_state — 11번이 청한 것과 같다
+foms.core.auth: role_required	역할이 맞지 않으면 옛것과 똑같이 돌려보낸다	주소 8개(관리자 알림 보내기 · 공지 관리 · 못 보낸 알림톡)	foms/web/auth — 9 · 11번이 청한 것과 같다
+foms.core.outbound: 바깥으로 보내는 문(휴대폰 알림 · 알림톡 · 문자)	pywebpush 와 대행사 SDK 를 이 한 곳에서만 가져온다. 환경 값 하나로 '기록만 하고 보내지 않음'이 되고 시험과 견주기 서버는 늘 이 값을 켠다	R8-n3(_import_pywebpush · _deliver_one) · R8-k1(_solapi_send 등 넷) · R8-n5	push_sender.py · kakao_alimtalk.py — 11번이 청한 '바깥으로 나가는 것 막기'와 하나로
+foms.core.files: 그림을 줄여 올리기와 보기 주소	그림을 받아 줄이고 저장한 뒤 열쇠를 준다. 열쇠로 보기 주소를 만든다	R8-b1(공지 사진)	foms/services/notices/images.py
+foms.core.errors: log_handled	잡아서 넘긴 오류를 까닭과 함께 남긴다. 넓은 except 를 좁힐 때 쓴다	손볼 함수 가운데 넓은 except 가 있는 것(종 API · 알림톡 보내기)	foms/services/error_logging.py — 7번이 청한 것과 같다
+템플릿 도우미 area_is_new	이 요청이 새 코드로 그려지는지 템플릿에서 안다. 모든 화면에 실리는 조각(알림 패널 · 공지 창 · 알림톡 창)이 옛것과 새것 가운데 하나만 싣게 한다	R8-a3 · R8-a4 · R8-b3 · R8-k3	4번의 R4-c0 이 만든다
+frontend/shell/send.ts	저장 요청 한 가지 창구. 되풀이 열쇠 머리글을 붙이고 답을 푼다	읽음 · 보관 · 급한 호출 · 공지 저장 · 알림톡 보내기	static/js/foms/notification-write.js — 7번이 청한 것과 같다
+tests/conftest.py: 시험 전체에 거는 바깥 막이	시험이 도는 동안 휴대폰 알림 · 알림톡 · 문자가 진짜로 나가려 하면 그 시험을 빨갛게 만든다. 지금은 열쇠가 없어서 안 나갈 뿐 막는 장치가 없다(확인)	이 구역 시험 331개 파일과 알림을 부르는 다른 구역 시험	tools/qa/fixtures 의 install_egress_guard
+move_code.py: 옮긴 뒤 옛 파일을 이름만 남기기	표대로 옮긴 다음 옛 파일을 '새 자리에서 가져와 그대로 내보내는 줄'만 남게 고쳐 쓴다. 옛 파일 하나가 새 파일 여럿으로 갈릴 때도 되어야 한다(이 구역은 층을 나누느라 하나 대 하나가 아니다). 남긴 옛 파일에 코드가 더해지면 빨개지는 검사도 함께	뒤에서 도는 묶음의 옛 파일 34개	11번이 청한 '통째로 가리키는 두 줄' 도구와 한 도구로 — 둘 가운데 무엇을 쓸지는 총괄이 정한다
+tools/qa: 시험이 바꿔 끼우는 자리를 표대로 돌리기	시험이 옛 모듈의 이름을 바꿔 끼운 곳(모듈 꼴과 글자 꼴)을 그 이름이 간 새 모듈로 바꿔 준다. 이름만 남긴 옛 파일을 바꿔 끼워서는 새 코드 안의 부르기에 먹지 않는다	시험 파일 73개(글자 꼴 25줄 · 모듈 꼴 80줄쯤)	move_code.py 의 '옛 자리를 글자로 적은 곳' 알림
+clean_area.py: 옮겨 놓고 손보는 중인 함수 목록	글자 그대로 옮겼지만 아직 손보지 않은 함수를 구역마다 적어 두고, 목록이 줄기만 하면 통과시킨다. 없으면 옮기기와 손보기를 한 배포에 묶어야 한다	손볼 함수 60개와 판정표가 없는 파일 여덟	11번이 청한 것과 같다
+same_code.py: 손본 함수의 옛 본문 지문과 CI 검사	도구로 옮긴 것은 '같음'이 아니면 빨개지고, 손본 함수는 표에 적어 둔 옛 본문 지문이 달라지면 빨개진다. 다른 창이 옛 코드를 고치면 새 코드도 함께 고쳐야 통과한다	스위치로 가르는 화면 넷(옛 주소와 새 주소가 함께 있는 동안)과 손본 함수 60개	9 · 11번이 청한 것과 같다
+move_code.py: 로그 이름 지키기	logging.getLogger(__name__) 을 옛 이름 글자로 적어 준다. 로그와 오류 묶음의 이름이 바뀌지 않게	로그 이름을 둔 옛 파일 열둘쯤	11번이 청한 것과 같다
+move_code.py: 표 여러 장이 서로의 새 자리를 알기	앞 묶음이 이미 새 자리로 갔으면 뒤 묶음의 새 코드가 옛 이름이 아니라 새 자리를 부르게 한다	이 구역 표 열한 장(아래에서 위로 다섯 묶음)	11번이 청한 것과 같다
+tools/qa/compare_server.py: 휴대폰 알림을 장부에 적기	pywebpush 가 보내려는 것을 장부(effects.jsonl)에 적고 보내지 않는다. 지금 장부가 이 길을 잡는지는 확인하지 못했다	R8-p1 의 견주기와 R8-z1	tools/qa/compare_server.py 의 Effects

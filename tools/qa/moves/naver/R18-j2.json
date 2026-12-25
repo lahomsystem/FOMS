@@ -1,0 +1,78 @@
+{
+ "moves": {
+  "foms/areas/naver/service/repay_marks.py": {
+   "about": "다시 결제할 예정 · 다시 결제 끝 표시를 주문에 적고 읽는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/ghost_orders.py:GHOST_CLAIM_PHASES",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:GHOST_CLAIM_KINDS",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:GHOST_LIST_LIMIT",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:PARTIAL_PENDING_PHASES",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:PARTIAL_LIST_LIMIT",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:DISCARDABLE_STATUSES",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_EXPECTED_SD_KEY",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_EXPECTED_NOTE_MAX",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_EXPECTED_BLOCK_TEXT",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_SETTLED_SD_KEY",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:GHOST_PROJECTION_BLOCK_KEYS",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_ghost_snapshot_projection",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_claim_of",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:stage_label",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:read_repay_expected",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:set_repay_expected",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:clear_repay_expected",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:read_repay_settled",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:set_repay_settled",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:clear_repay_settled"
+   ]
+  },
+  "foms/areas/naver/service/ghost_orders.py": {
+   "about": "네이버에서는 취소됐는데 우리 쪽에 남은 주문을 찾는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_new_bucket",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_fold_link",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_discard_verdict",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:find_ghost_orders",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_mirror_link_rows",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:find_partial_claim_orders"
+   ]
+  },
+  "foms/areas/naver/service/order_discard.py": {
+   "about": "남은 주문을 버려도 되는지 가린다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/ghost_orders.py:find_repay_candidate_links",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:attach_repay_candidates",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_alive_house_text",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_pair_amounts",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_partial_discard_text",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:judge_order_discard"
+   ]
+  },
+  "foms/areas/naver/service/repay_reconcile.py": {
+   "about": "다시 결제한 네이버 주문을 원래 주문에 맞춰 붙인다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:RECONCILE_FORKS",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:ReconcileError",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:deposit_guidance",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:REFUNDED_HOUSEHOLD_CODE",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:DISCARDABLE_CLAIM_CODES",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:UNSETTLED_CLAIM_CODES",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:run_gate",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:discard_policy",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:_alive_rows",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:_approve_groups",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:build_reconcile_plan",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:attach_reconcile_plans",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py:run_reconcile"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

@@ -1,0 +1,14 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+템플릿에서 스위치 묻기	이 요청에서 어느 구역이 새 코드인지 템플릿이 묻는다. 요청 하나는 끝까지 한쪽이다	정산 두 템플릿에서 탭 자산을 옛것 · 새것 가운데 하나만 실을 때(R6-x1)	foms/platform/area_switch.py(넷째 구역 R4-c0 이 만들기로 한 도우미)
+설정 줄 잠그고 읽기 · 쓰기	system_settings 한 줄을 잠그고(with_for_update) 값과 version 을 고친 뒤 flag_modified 까지 한다. 읽기는 이미 있다	crew_pay service/settings.py(load_settings_locked · save_settings) · queries/settings.py · service/inquiries.py · service/phone_view.py	foms/services/installer_pay/settings.py:_row · save_settings, foms/core/settings.py:read_setting
+보안 기록 한 줄	SecurityLog 한 줄(user_id · action · target_type · target_id · message · detail)을 같은 저장 묶음에 더한다	crew_pay routes 의 _log 다섯 곳 · commission service/closing.py · routes/api.py	foms/api/installer_pay/entries_api.py:_log, foms/services/sales_commission/closing.py:close_month
+프로세스 안 잠깐 기억	값을 정한 시간만 기억하고, 여러 요청이 함께 써도 안전하게 지운다(셈하는 사이 지워졌으면 넣지 않는다)	crew_pay service/live_cache.py(5분) · service/linked.py(60초)	foms/services/installer_pay/live_cache.py, foms/web/installer_pay.py:_cached_linked_names
+요청 한 번 기억	같은 요청 안에서 한 번 읽은 값을 다시 쓴다. service 가 flask 를 직접 부르지 않게 한다	crew_pay service/linked.py · commission routes/page.py	foms/web/installer_pay.py:_current_linked_name
+알림 만들기와 푸시 예약	알림 한 줄을 만들고 저장이 끝난 뒤 푸시를 예약한다. 시험에서는 이 한 곳만 막으면 된다	crew_pay service/inquiry_notice.py · commission service/deduction_notify.py	foms/services/notifications/installer_pay_inquiry_notice.py, foms/services/sales_commission/deduction_notify.py
+길 찾기 문	주소를 좌표로 바꾸고 카카오 길 찾기로 거리를 잰다. 시험에서 막을 자리다	crew_pay service/distance.py · routes/settings.py · 밤 작업	foms/services/common/address_converter.py, foms/api/installer_pay/settings_api.py:_route_converter · _geocode
+엑셀 쓰기	칸 · 시트를 받아 엑셀 파일을 만든다	crew_pay service/export.py · 출고	foms/services/installer_pay/workbook_writer.py
+옛 코드가 바뀌면 빨개지는 검사	옮길 표마다 same_code.py 를 돌려 "다름 · 없어짐"인 이름이 적어 둔 목록과 같은지 본다. 다른 창이 옛 코드를 고치면 새 코드도 함께 고쳐야 초록이 된다	모든 구역(이 구역은 tools/qa/moves/crew-pay/R6-crew_pay.json · R6-commission.json)	tools/qa/same_code.py, tests/harness/test_same_code.py
+화면 묶음에 엔트리 더하기	frontend/crew_pay · frontend/commission 의 main.ts · main.css · my.ts · my.css 를 묶음에 더한다	두 구역의 화면 작업	vite.config.mjs(여러 구역이 함께 고치는 파일)
+화면 공용 도우미	자료를 주고받는 fetch 도우미 · 토스트 · 그림 크게 보기를 import 로 쓴다	두 탭과 본인 화면 둘의 TS	window.fomsShowToast · GlobalImageViewer · CSRF 를 덧씌운 fetch, frontend/shell/
+쓰기 권한이 새 view 에도 걸리는지	INSTALLER_PAY_WRITE · SALES_COMMISSION_WRITE · CONSTRUCTION_EDIT 정책이 스위치 뒤 새 함수에도 그대로 걸리는지 시험 하나	두 구역 routes	셋째 구역 R3-c0 의 권한 꾸밈
+화면 조각만 가르는 스위치	폴더가 없는 이름(crew_pay_tab · commission_tab)도 스위치로 받아 템플릿에서 물을 수 있게 한다. 주소는 달지 않는다	정산 화면이 싣는 두 탭의 자산을 서버 스위치와 따로 켜고 끌 때(R6-x1)	area_switch.install 에 빈 표를 주면 될 듯하다(확인 못 함). 안 되면 서버 스위치 하나로 묶는다

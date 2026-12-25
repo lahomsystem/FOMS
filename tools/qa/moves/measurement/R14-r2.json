@@ -1,0 +1,36 @@
+{
+  "moves": {
+    "frontend/regional/jumpbar.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/regional-jumpbar.js:initJumpbar"
+      ]
+    },
+    "frontend/regional/phone-cards.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/regional-mobile-cards.js:PHONE",
+        "static/js/measurement/regional-mobile-cards.js:DATE_NAMES",
+        "static/js/measurement/regional-mobile-cards.js:headLabels",
+        "static/js/measurement/regional-mobile-cards.js:shortDate",
+        "static/js/measurement/regional-mobile-cards.js:summarize",
+        "static/js/measurement/regional-mobile-cards.js:labelRows",
+        "static/js/measurement/regional-mobile-cards.js:onTap",
+        "static/js/measurement/regional-mobile-cards.js:onDateChange",
+        "static/js/measurement/regional-mobile-cards.js:init"
+      ]
+    },
+    "frontend/regional/share-status.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/regional-share-status.js:current",
+        "static/js/measurement/regional-share-status.js:busy",
+        "static/js/measurement/regional-share-status.js:el",
+        "static/js/measurement/regional-share-status.js:showError",
+        "static/js/measurement/regional-share-status.js:closeModal",
+        "static/js/measurement/regional-share-status.js:openModal",
+        "static/js/measurement/regional-share-status.js:post"
+      ]
+    }
+  }
+}

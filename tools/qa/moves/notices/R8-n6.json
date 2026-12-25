@@ -1,0 +1,39 @@
+{
+  "moves": {
+    "foms/areas/notify/service/drawing_deadline_plan.py": {
+      "about": "도면 마감이 가까운 주문과 알릴 사람을 고른다.",
+      "from": [
+        "foms/services/notifications/drawing_deadline_plan.py:*"
+      ]
+    },
+    "foms/areas/notify/service/drawing_deadline.py": {
+      "about": "도면 마감 알림을 아침에 한 번, 사람마다 한 줄로 모아 보낸다.",
+      "from": [
+        "foms/services/notifications/drawing_deadline_alert.py:*"
+      ]
+    },
+    "foms/areas/notify/service/measure_same_day_outbox.py": {
+      "about": "뒤에서 도는 일이 꺼낸 당일 실측 알림 한 건을 보낸다.",
+      "from": [
+        "foms/services/notifications/measure_same_day_delivery.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

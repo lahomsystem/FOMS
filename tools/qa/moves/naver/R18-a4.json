@@ -1,0 +1,29 @@
+{
+ "moves": {
+  "foms/areas/naver_act/routes/claims.py": {
+   "about": "취소 · 반품 · 반품 거부 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_cancel",
+    "foms/web/admin/naver_ingest.py:naver_ingest_return",
+    "foms/web/admin/naver_ingest.py:naver_ingest_return_reject"
+   ]
+  },
+  "foms/areas/naver_act/routes/approve.py": {
+   "about": "취소 승인 · 반품 승인 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_enqueue_claim_approve",
+    "foms/web/admin/naver_ingest.py:naver_ingest_cancel_approve",
+    "foms/web/admin/naver_ingest.py:naver_ingest_return_approve"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

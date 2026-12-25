@@ -1,0 +1,89 @@
+{
+ "moves": {
+  "foms/areas/naver/service/dispatch_targets.py": {
+   "about": "그날 실측한 네이버 주문 가운데 발송 처리할 대상을 고른다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:MEASUREMENT_KIND",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:ACTIVE_WINDOW_DAYS",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:BULK_DISPATCH_LIMIT",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:dispatch_pending_clause",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:BulkDispatchTarget",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_measurement_order_ids",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_day_links",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_naver_send_date",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_dispatched",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_sent_stamp",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_dispatch_failure",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_expand_households",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_blocking_reason",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_place_pending_reason",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_place_pending",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_fulfillment_state",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_order_display"
+   ]
+  },
+  "foms/areas/naver/service/dispatch_day.py": {
+   "about": "하루치 발송 대상을 간추리고 한 건씩 만든다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:build_day_summary",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_mark_repay_superseded",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:all_money_back_settled",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_build_target",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:select_targets"
+   ]
+  },
+  "foms/areas/naver/service/unlinked_matches.py": {
+   "about": "우리 주문에 안 붙은 네이버 주문 가운데 그날 실측과 맞는 것을 찾는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:UNLINKED_WINDOW_DAYS",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:UNLINKED_SCAN_CAP",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:UnlinkedMatchList",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_closed_snapshot",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_finished_order_nos",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:find_unlinked_matches"
+   ]
+  },
+  "foms/areas/naver/service/dispatch_preview.py": {
+   "about": "한꺼번에 발송하기 전에 보여 줄 목록을 만든다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:COVERAGE_MARGIN_DAYS",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:coverage_start",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_lahom_orderer",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:classify_unsendable",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_row_of",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:auto_dispatch_notice",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:build_preview",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:select_sendable"
+   ]
+  },
+  "foms/areas/naver/service/auto_dispatch_state.py": {
+   "about": "저절로 발송하기를 켰는지, 오늘 이미 돌았는지 읽고 적는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:SETTING_KEY",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:read_state",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_write_state",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:is_enabled",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_already_ran"
+   ]
+  },
+  "foms/areas/naver/service/auto_dispatch.py": {
+   "about": "정한 시각에 그날 발송 대상을 저절로 보낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:AUDIT_ACTION",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:NOTIFICATION_TYPE",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_record",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_notify",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:run_auto_dispatch"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

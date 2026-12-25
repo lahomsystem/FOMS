@@ -1,0 +1,53 @@
+{
+ "moves": {
+  "foms/areas/naver/service/failure_reason.py": {
+   "about": "실패한 까닭을 화면에 보일 글로 바꾼다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_failure_reason"
+   ]
+  },
+  "foms/areas/naver/service/run_view.py": {
+   "about": "모으기 · 백필 · 앱 만료 상태를 화면에 보일 값으로 만든다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_backfill_defaults",
+    "foms/web/admin/naver_ingest.py:_watermark_view",
+    "foms/web/admin/naver_ingest.py:_watermark_rev",
+    "foms/web/admin/naver_ingest.py:_run_summary_text",
+    "foms/web/admin/naver_ingest.py:_expiry_view",
+    "foms/web/admin/naver_ingest.py:_dispatch_time_text",
+    "foms/web/admin/naver_ingest.py:_can_run_now"
+   ]
+  },
+  "foms/areas/naver/routes/admin.py": {
+   "about": "관리자만 쓰는 화면과 반품 거부 글 틀 저장 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_save_reject_templates"
+   ]
+  },
+  "foms/areas/naver/routes/run.py": {
+   "about": "지금 모으기와 그 상태를 묻는 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_snapshot",
+    "foms/web/admin/naver_ingest.py:naver_ingest_run_now",
+    "foms/web/admin/naver_ingest.py:naver_ingest_run_state"
+   ]
+  },
+  "foms/areas/naver/routes/backfill.py": {
+   "about": "지난 기간 다시 훑기와 앱 만료일 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_backfill",
+    "foms/web/admin/naver_ingest.py:naver_ingest_backfill_state",
+    "foms/web/admin/naver_ingest.py:naver_ingest_set_app_expiry"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

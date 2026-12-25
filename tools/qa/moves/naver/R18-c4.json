@@ -1,0 +1,61 @@
+{
+ "moves": {
+  "foms/areas/naver/service/claim_notify.py": {
+   "about": "네이버에서 취소 · 반품이 들어오면 알리고 연결 줄에 지난 일을 남긴다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/claim_watch.py:NOTIFICATION_TYPE",
+    "foms/services/integrations/naver_commerce/claim_watch.py:STATE_KEY",
+    "foms/services/integrations/naver_commerce/claim_watch.py:changed_external_ids",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_notify_targets",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_PRODUCT_NAME_MAX",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_snapshot_customer",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_snapshot_product",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_compose",
+    "foms/services/integrations/naver_commerce/claim_watch.py:OUR_CLAIM_MARKERS",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_is_our_claim",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_pending_groups",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_notify",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_HISTORY_MAX",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_append_history",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_refresh_link"
+   ]
+  },
+  "foms/areas/naver/service/claim_refresh.py": {
+   "about": "한 집의 네이버 상태를 다시 읽어 온다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/claim_watch.py:refresh_claims",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_is_recent_refresh",
+    "foms/services/integrations/naver_commerce/claim_watch.py:refresh_household"
+   ]
+  },
+  "foms/areas/naver/service/refresh_all.py": {
+   "about": "살아 있는 집을 모두 다시 읽는 일의 대상 · 걸리는 시간 · 진행.",
+   "from": [
+    "foms/services/integrations/naver_commerce/claim_watch.py:REFRESH_ALL_LIMIT",
+    "foms/services/integrations/naver_commerce/claim_watch.py:TERMINAL_ORDER_STATUSES",
+    "foms/services/integrations/naver_commerce/claim_watch.py:REFRESH_ALL_COOLDOWN_SECONDS",
+    "foms/services/integrations/naver_commerce/claim_watch.py:REFRESH_ALL_AUDIT_ACTION",
+    "foms/services/integrations/naver_commerce/claim_watch.py:REFRESH_ALL_RUN_WINDOW_SECONDS",
+    "foms/services/integrations/naver_commerce/claim_watch.py:REFRESH_ALL_SECONDS_PER_HOUSE",
+    "foms/services/integrations/naver_commerce/claim_watch.py:REFRESH_ALL_SECONDS_PER_HOUSE_SLOW",
+    "foms/services/integrations/naver_commerce/claim_watch.py:refresh_all_eta_text",
+    "foms/services/integrations/naver_commerce/claim_watch.py:refreshed_household_counts",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_refreshed_since",
+    "foms/services/integrations/naver_commerce/claim_watch.py:running_refresh_all",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_audit_queued_count",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_actor_name",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_is_terminal_link",
+    "foms/services/integrations/naver_commerce/claim_watch.py:refreshable_household_link_ids"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

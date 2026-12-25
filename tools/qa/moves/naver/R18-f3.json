@@ -1,0 +1,49 @@
+{
+ "moves": {
+  "foms/areas/naver/service/return_request.py": {
+   "about": "반품 요청을 보낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES_DOCUMENTED",
+    "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES_OBSERVED",
+    "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_approve_returns",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_return_household_scope",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_return_scope",
+    "foms/services/integrations/naver_commerce/fulfillment.py:request_return"
+   ]
+  },
+  "foms/areas/naver/service/return_reject.py": {
+   "about": "반품 거부를 보낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/fulfillment.py:BUYER_CLAIM_SUPERSEDES",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_buyer_claim_superseded",
+    "foms/services/integrations/naver_commerce/fulfillment.py:fresh_claim_statuses",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_stale_scope_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECTABLE_STATUSES",
+    "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECT_REASON_MAX",
+    "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECT_FILLS",
+    "foms/services/integrations/naver_commerce/fulfillment.py:is_return_rejectable",
+    "foms/services/integrations/naver_commerce/fulfillment.py:reject_return"
+   ]
+  },
+  "foms/areas/naver/service/claim_approve.py": {
+   "about": "취소 승인과 반품 승인을 보낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/fulfillment.py:CANCEL_APPROVABLE_STATUSES",
+    "foms/services/integrations/naver_commerce/fulfillment.py:is_cancel_approvable",
+    "foms/services/integrations/naver_commerce/fulfillment.py:is_return_approvable",
+    "foms/services/integrations/naver_commerce/fulfillment.py:approve_cancel",
+    "foms/services/integrations/naver_commerce/fulfillment.py:approve_return"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

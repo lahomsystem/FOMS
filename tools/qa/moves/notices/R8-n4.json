@@ -1,0 +1,138 @@
+{
+  "moves": {
+    "foms/areas/notify/queries/escalation.py": {
+      "about": "확인하지 않은 급한 알림과 이미 재촉받은 사람을 DB 에서 찾는다.",
+      "from": [
+        "foms/services/notifications/escalation.py:_urgent_pending_query",
+        "foms/services/notifications/escalation.py:_role_user_ids",
+        "foms/services/notifications/escalation.py:_has_event",
+        "foms/services/notifications/escalation.py:_already_notified_user_ids"
+      ]
+    },
+    "foms/areas/notify/schemas/escalation_rules.py": {
+      "about": "급한 알림을 언제 누구에게 다시 알릴지 정한 값.",
+      "from": [
+        "foms/services/notifications/escalation.py:_TARGETS_META_KEY",
+        "foms/services/notifications/escalation.py:_DEFAULT_EXEMPT_TYPES",
+        "foms/services/notifications/escalation.py:_FLOOR_ALARM_PREFIX",
+        "foms/services/notifications/escalation.py:_FLOOR_ALARM_LIKE",
+        "foms/services/notifications/escalation.py:_stage_minutes",
+        "foms/services/notifications/escalation.py:_exempt_types"
+      ]
+    },
+    "foms/areas/notify/service/escalation.py": {
+      "about": "급한 알림을 오래 확인하지 않으면 윗사람에게 다시 알린다.",
+      "from": [
+        "foms/services/notifications/escalation.py:_ESCALATION_SHORT",
+        "foms/services/notifications/escalation.py:_ESCALATION_TITLE",
+        "foms/services/notifications/escalation.py:_SOURCE_MESSAGE_LIMIT",
+        "foms/services/notifications/escalation.py:_record_event",
+        "foms/services/notifications/escalation.py:_shorten",
+        "foms/services/notifications/escalation.py:_owner_label",
+        "foms/services/notifications/escalation.py:_build_escalation_message",
+        "foms/services/notifications/escalation.py:_owner_name",
+        "foms/services/notifications/escalation.py:_elapsed_minutes",
+        "foms/services/notifications/escalation.py:_escalation_facts",
+        "foms/services/notifications/escalation.py:_escalation_title",
+        "foms/services/notifications/escalation.py:_create_escalation_notification",
+        "foms/services/notifications/escalation.py:_escalation_targets",
+        "foms/services/notifications/escalation.py:_fresh_targets",
+        "foms/services/notifications/escalation.py:escalate_overdue_urgent",
+        "foms/services/notifications/escalation.py:finalize_escalation_delivery"
+      ]
+    },
+    "foms/areas/notify/schemas/draft_reminder.py": {
+      "about": "쓰다 만 주문을 되새기는 때와 글.",
+      "from": [
+        "foms/services/notifications/draft_send_reminder.py:NOTIFICATION_TYPE",
+        "foms/services/notifications/draft_send_reminder.py:TITLE",
+        "foms/services/notifications/draft_send_reminder.py:REMINDER_KEY",
+        "foms/services/notifications/draft_send_reminder.py:OWNER_AFTER_MINUTES",
+        "foms/services/notifications/draft_send_reminder.py:ADMIN_AFTER_MINUTES",
+        "foms/services/notifications/draft_send_reminder.py:IDLE_NOTIFICATION_TYPE",
+        "foms/services/notifications/draft_send_reminder.py:IDLE_REMINDER_KEY",
+        "foms/services/notifications/draft_send_reminder.py:IDLE_AFTER_MINUTES",
+        "foms/services/notifications/draft_send_reminder.py:IDLE_LOOKBACK_HOURS",
+        "foms/services/notifications/draft_send_reminder.py:IDLE_SAME_PHONE_WINDOW_HOURS",
+        "foms/services/notifications/draft_send_reminder.py:_KIND_LABELS"
+      ]
+    },
+    "foms/areas/notify/queries/draft_reminder.py": {
+      "about": "쓰다 만 주문을 되새길 때 읽는 관리자와 같은 전화의 주문.",
+      "from": [
+        "foms/services/notifications/draft_send_reminder.py:_admin_user_ids",
+        "foms/services/notifications/draft_send_reminder.py:_phone_digits",
+        "foms/services/notifications/draft_send_reminder.py:_same_phone_order_exists"
+      ]
+    },
+    "foms/areas/notify/service/draft_reminder.py": {
+      "about": "보내 놓고 등록하지 않은 주문과 쓰다 만 주문을 담당에게 되새긴다.",
+      "from": [
+        "foms/services/notifications/draft_send_reminder.py:_parse_sent_at",
+        "foms/services/notifications/draft_send_reminder.py:last_successful_send",
+        "foms/services/notifications/draft_send_reminder.py:_customer_name",
+        "foms/services/notifications/draft_send_reminder.py:_create",
+        "foms/services/notifications/draft_send_reminder.py:_author_name",
+        "foms/services/notifications/draft_send_reminder.py:remind_unregistered_sent_drafts",
+        "foms/services/notifications/draft_send_reminder.py:_draft_data",
+        "foms/services/notifications/draft_send_reminder.py:remind_idle_unsent_drafts"
+      ]
+    },
+    "foms/areas/notify/service/backfill.py": {
+      "about": "옛 알림에 사람마다 받는 줄을 채워 넣는다.",
+      "from": [
+        "foms/services/notifications/backfill.py:*"
+      ]
+    },
+    "foms/areas/notify/service/regional_missing.py": {
+      "about": "지방 주문이 빠졌을 때 볼 사람에게 알린다.",
+      "from": [
+        "foms/services/notifications/regional_missing_alert.py:STATE_KEY",
+        "foms/services/notifications/regional_missing_alert.py:TITLE",
+        "foms/services/notifications/regional_missing_alert.py:RegionalMissingAlert",
+        "foms/services/notifications/regional_missing_alert.py:_lock_state",
+        "foms/services/notifications/regional_missing_alert.py:eligible_recipient_ids",
+        "foms/services/notifications/regional_missing_alert.py:_make_notifications",
+        "foms/services/notifications/regional_missing_alert.py:preview_regional_missing_alerts",
+        "foms/services/notifications/regional_missing_alert.py:sweep_regional_missing_alerts"
+      ]
+    },
+    "foms/areas/notify/service/consult_alert.py": {
+      "about": "상담 글이 오면 그 주문 담당에게 알린다.",
+      "from": [
+        "foms/services/notifications/haud_consult_alert.py:NOTIFICATION_TYPE",
+        "foms/services/notifications/haud_consult_alert.py:EVENT_TYPE",
+        "foms/services/notifications/haud_consult_alert.py:TITLE",
+        "foms/services/notifications/haud_consult_alert.py:COOLDOWN",
+        "foms/services/notifications/haud_consult_alert.py:_DELIVERED_EVENT",
+        "foms/services/notifications/haud_consult_alert.py:_LINKED_STATUSES",
+        "foms/services/notifications/haud_consult_alert.py:_LINKED_SCAN_LIMIT",
+        "foms/services/notifications/haud_consult_alert.py:HaudConsultAlert",
+        "foms/services/notifications/haud_consult_alert.py:_lock_chat",
+        "foms/services/notifications/haud_consult_alert.py:_linked_order",
+        "foms/services/notifications/haud_consult_alert.py:_recently_alerted",
+        "foms/services/notifications/haud_consult_alert.py:_make_notifications",
+        "foms/services/notifications/haud_consult_alert.py:build_haud_consult_alerts",
+        "foms/services/notifications/haud_consult_alert.py:_deliver",
+        "foms/services/notifications/haud_consult_alert.py:alert_after_user_chat"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

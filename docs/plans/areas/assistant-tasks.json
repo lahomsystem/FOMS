@@ -1,0 +1,1116 @@
+{
+ "area": "assistant",
+ "switches": [
+  "assistant",
+  "ai_staff",
+  "drawing_agent"
+ ],
+ "tasks": [
+  {
+   "id": "R11-c0",
+   "title": "빈 틀 셋(assistant · ai_staff · drawing_agent)과 등록, 견주기 표 셋, '옛 코드가 바뀌면 빨개지는 검사'를 가벼운 확인에 걸기",
+   "depends": [
+    "바탕: docs/plans/areas/assistant-needs.tsv 의 설정 쓰기 · 환경 값 · AI 문 · 대표 잠금 · 캐시 이름 · role_required"
+   ],
+   "old_lines": 0,
+   "by_hand": 150,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/assistant/__init__.py",
+    "foms/areas/ai_staff/__init__.py",
+    "foms/areas/drawing_agent/__init__.py",
+    "foms/platform/new_areas.py",
+    "tools/qa/profiles/assistant.py",
+    "tools/qa/profiles/ai_staff.py",
+    "tools/qa/profiles/drawing_agent.py",
+    "tools/qa/moves/assistant/R11-m0.json"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py assistant ai_staff drawing_agent 종료 0(빈 틀)",
+    "옛 파일 한 줄을 일부러 고치면 same_code 검사가 빨개지고 되돌리면 초록"
+   ],
+   "watch": [
+    "new_areas.py 는 여러 구역이 함께 고친다. 내 줄만 더한다",
+    "스위치 이름 셋이 이미 있는 이름과 겹치지 않는지 다시 본다"
+   ]
+  },
+  {
+   "id": "R11-c1",
+   "title": "바깥으로 안 나가는 시험대: AI · 채널톡 읽기와 쓰기 · 알림을 가짜로 바꿔 끼우는 한 자리와, 바퀴를 돌려 볼 상담 장면(상담방 · 차례 · 설정) 씨앗",
+   "depends": [
+    "바탕: AI 문 · 바깥 막기 스위치"
+   ],
+   "old_lines": 0,
+   "by_hand": 400,
+   "old_files": [
+    "tests/support/cs_agent_fakes.py"
+   ],
+   "new_files": [
+    "tests/areas/assistant/support/outbound.py",
+    "tests/areas/assistant/support/scenes.py",
+    "tests/areas/assistant/test_no_real_outbound.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "가짜를 끼운 채 옛 바퀴(loop.run_pass · realtime.run_tick · image_preread)를 한 번씩 돌리면 바깥 요청 0건, 가짜에 적힌 요청 수가 0보다 크다",
+    "가짜를 빼고 열쇠 없이 돌리면 '준비 안 됨'으로 멈춘다(진짜로 나가지 않는다)",
+    "막는 자리를 하나 일부러 풀면 test_no_real_outbound 가 빨개진다"
+   ],
+   "watch": [
+    "로컬 PG 시험 서버에서만 돈다. 스테이징 · 운영 DB 에 붙지 않는다",
+    "가짜는 옛 코드와 새 코드에 똑같이 끼워진다(모듈 길이 아니라 바탕의 문에 끼운다)"
+   ]
+  },
+  {
+   "id": "R11-m0",
+   "title": "도구로 옮기기: 표 한 장으로 177개 파일을 새 자리에 쓴다(1:1). 미리 보기의 '눈으로 볼 것'을 작업마다 나눠 적는다",
+   "depends": [
+    "R11-c0"
+   ],
+   "old_lines": 34349,
+   "by_hand": 0,
+   "old_files": [
+    "표에 적힌 옛 파일 177개(tools/qa/moves/assistant/R11-m0.json)"
+   ],
+   "new_files": [
+    "foms/areas/assistant/**",
+    "foms/areas/ai_staff/**",
+    "foms/areas/drawing_agent/**"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/assistant/R11-m0.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 다름 0",
+    "새 모듈 177개를 하나씩 새 파이썬에서 import 해 실패 0(옛 이름 먼저 · 새 이름 먼저 두 차례 모두)"
+   ],
+   "watch": [
+    "표를 나눠 돌리지 않는다(나누면 서로의 새 자리를 몰라 옛 자리를 부른다)",
+    "이 작업은 깨끗 검사를 채우지 않는다. 뒤 작업이 가족마다 채운다",
+    "foms/services/drawing_agent_changes.json 을 새 폴더에도 한 벌 둔다(파일 자리로 읽는다)"
+   ]
+  },
+  {
+   "id": "R11-a1",
+   "title": "AI 를 부르는 자리(ai/ · learning_ai · latest_model* · turn_end*)를 바탕의 AI 문으로 잇고 깨끗하게",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2513,
+   "by_hand": 152,
+   "old_files": [
+    "foms/services/cs_agent/brain.py",
+    "foms/services/cs_agent/brain_cases.py",
+    "foms/services/cs_agent/brain_instructions.py",
+    "foms/services/cs_agent/brain_media.py",
+    "foms/services/cs_agent/brain_models.py",
+    "foms/services/cs_agent/brain_photos.py",
+    "foms/services/cs_agent/brain_price.py",
+    "foms/services/cs_agent/brain_prompt.py",
+    "foms/services/cs_agent/brain_spend.py",
+    "foms/services/cs_agent/latest_model_check.py",
+    "foms/services/cs_agent/latest_model_settings.py",
+    "foms/services/cs_agent/latest_models.py",
+    "foms/services/cs_agent/learning_brain.py",
+    "foms/services/cs_agent/turn_end.py",
+    "foms/services/cs_agent/turn_end_settings.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/ai/instructions.py",
+    "foms/areas/assistant/schemas/ai/media.py",
+    "foms/areas/assistant/service/ai/call.py",
+    "foms/areas/assistant/service/ai/cases.py",
+    "foms/areas/assistant/service/ai/models.py",
+    "foms/areas/assistant/service/ai/photos.py",
+    "foms/areas/assistant/service/ai/price.py",
+    "foms/areas/assistant/service/ai/prompt.py",
+    "foms/areas/assistant/service/ai/spend.py",
+    "foms/areas/assistant/service/latest_model_check.py",
+    "foms/areas/assistant/service/latest_model_settings.py",
+    "foms/areas/assistant/service/latest_models.py",
+    "foms/areas/assistant/service/learning_ai.py",
+    "foms/areas/assistant/service/turn_end.py",
+    "foms/areas/assistant/service/turn_end_settings.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "anthropic 을 바로 import 하는 세 곳을 바탕의 문으로 바꾼다. 하루 상한 · 돈 셈(ai/spend · ai/price)은 글자 하나 바꾸지 않는다",
+    "프롬프트 글(ai/prompt · ai/instructions)은 자료다. 고치지 않는다",
+    "turn_end.judge_pending 의 넓은 except 는 옛 동작(삼키고 기록)을 지킨다"
+   ]
+  },
+  {
+   "id": "R11-a2",
+   "title": "초안 만들기와 검사(drafting/ · checks/ · rewrite · full_conversation · ask_human)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 3080,
+   "by_hand": 309,
+   "old_files": [
+    "foms/services/cs_agent/ask_human.py",
+    "foms/services/cs_agent/checks.py",
+    "foms/services/cs_agent/checks_dates.py",
+    "foms/services/cs_agent/checks_read.py",
+    "foms/services/cs_agent/checks_rules.py",
+    "foms/services/cs_agent/checks_same.py",
+    "foms/services/cs_agent/drafting.py",
+    "foms/services/cs_agent/drafting_pass.py",
+    "foms/services/cs_agent/drafting_post.py",
+    "foms/services/cs_agent/drafting_read.py",
+    "foms/services/cs_agent/drafting_summary.py",
+    "foms/services/cs_agent/full_conversation.py",
+    "foms/services/cs_agent/rewrite.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/ask_human.py",
+    "foms/areas/assistant/schemas/checks/read.py",
+    "foms/areas/assistant/schemas/checks/rules.py",
+    "foms/areas/assistant/schemas/checks/same.py",
+    "foms/areas/assistant/service/checks/dates.py",
+    "foms/areas/assistant/service/checks/draft.py",
+    "foms/areas/assistant/service/drafting/pass.py",
+    "foms/areas/assistant/service/drafting/post.py",
+    "foms/areas/assistant/service/drafting/read.py",
+    "foms/areas/assistant/service/drafting/run.py",
+    "foms/areas/assistant/service/drafting/summary.py",
+    "foms/areas/assistant/service/full_conversation.py",
+    "foms/areas/assistant/service/rewrite.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "run_drafting(104줄) · _draft_turn(73줄) · check_draft(64줄)를 나눈다. 차례(읽기 → 가리기 → AI → 검사 → 메모)와 멈추는 까닭 글자(HALT_* · SKIP_* · FAIL_*)를 지킨다",
+    "로거 이름 'foms.services.cs_agent.drafting' 은 글자 그대로",
+    "checks/rules 의 규칙 글은 자료다"
+   ]
+  },
+  {
+   "id": "R11-a3",
+   "title": "상담 넘김 배우기 앞쪽(handoff_learning/ run · day · gates · cache · held · judge · back · backfill · owner · pick · place)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2148,
+   "by_hand": 147,
+   "old_files": [
+    "foms/services/cs_agent/handoff_learning.py",
+    "foms/services/cs_agent/handoff_learning_back.py",
+    "foms/services/cs_agent/handoff_learning_backfill.py",
+    "foms/services/cs_agent/handoff_learning_cache.py",
+    "foms/services/cs_agent/handoff_learning_day.py",
+    "foms/services/cs_agent/handoff_learning_gates.py",
+    "foms/services/cs_agent/handoff_learning_held.py",
+    "foms/services/cs_agent/handoff_learning_judge.py",
+    "foms/services/cs_agent/handoff_learning_owner.py",
+    "foms/services/cs_agent/handoff_learning_pick.py",
+    "foms/services/cs_agent/handoff_learning_place.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/service/handoff_learning/back.py",
+    "foms/areas/assistant/service/handoff_learning/backfill.py",
+    "foms/areas/assistant/service/handoff_learning/cache.py",
+    "foms/areas/assistant/service/handoff_learning/day.py",
+    "foms/areas/assistant/service/handoff_learning/gates.py",
+    "foms/areas/assistant/service/handoff_learning/held.py",
+    "foms/areas/assistant/service/handoff_learning/judge.py",
+    "foms/areas/assistant/service/handoff_learning/owner.py",
+    "foms/areas/assistant/service/handoff_learning/pick.py",
+    "foms/areas/assistant/service/handoff_learning/place.py",
+    "foms/areas/assistant/service/handoff_learning/run.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "run_handoff_learning(54줄) · _talks(33줄)",
+    "배운 것을 회사 지식(10번)에 제안으로 넣는 길은 옛 자리(foms.services.brain.*)를 부른다",
+    "하루 돈 상한 설정 이름을 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R11-a4",
+   "title": "상담 넘김 배우기 뒤쪽(handoff_learning/ link* · onto · orphans · photos · prompt · propose · resort · route)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2362,
+   "by_hand": 357,
+   "old_files": [
+    "foms/services/cs_agent/handoff_learning_link.py",
+    "foms/services/cs_agent/handoff_learning_link_born.py",
+    "foms/services/cs_agent/handoff_learning_link_prompt.py",
+    "foms/services/cs_agent/handoff_learning_onto.py",
+    "foms/services/cs_agent/handoff_learning_orphans.py",
+    "foms/services/cs_agent/handoff_learning_photos.py",
+    "foms/services/cs_agent/handoff_learning_prompt.py",
+    "foms/services/cs_agent/handoff_learning_propose.py",
+    "foms/services/cs_agent/handoff_learning_resort.py",
+    "foms/services/cs_agent/handoff_learning_route.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/service/handoff_learning/link.py",
+    "foms/areas/assistant/service/handoff_learning/link_born.py",
+    "foms/areas/assistant/service/handoff_learning/link_prompt.py",
+    "foms/areas/assistant/service/handoff_learning/onto.py",
+    "foms/areas/assistant/service/handoff_learning/orphans.py",
+    "foms/areas/assistant/service/handoff_learning/photos.py",
+    "foms/areas/assistant/service/handoff_learning/prompt.py",
+    "foms/areas/assistant/service/handoff_learning/propose.py",
+    "foms/areas/assistant/service/handoff_learning/resort.py",
+    "foms/areas/assistant/service/handoff_learning/route.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "file_proposals(81줄) · _one(67줄) · run_link(51줄) · file_ontology(40줄) · _number(35줄)",
+    "handoff_learning/prompt · link_prompt 글은 자료다",
+    "photos_on 의 환경 값은 바탕에서 읽는다"
+   ]
+  },
+  {
+   "id": "R11-a5",
+   "title": "사진 읽기(image/)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2005,
+   "by_hand": 106,
+   "old_files": [
+    "foms/services/cs_agent/image_brain.py",
+    "foms/services/cs_agent/image_faces.py",
+    "foms/services/cs_agent/image_fetch.py",
+    "foms/services/cs_agent/image_files.py",
+    "foms/services/cs_agent/image_notes.py",
+    "foms/services/cs_agent/image_pdf.py",
+    "foms/services/cs_agent/image_prep.py",
+    "foms/services/cs_agent/image_preread.py",
+    "foms/services/cs_agent/image_read.py",
+    "foms/services/cs_agent/image_rules.py",
+    "foms/services/cs_agent/image_settings.py",
+    "foms/services/cs_agent/image_step.py",
+    "foms/services/cs_agent/image_store.py",
+    "foms/services/cs_agent/image_summaries.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/image/files.py",
+    "foms/areas/assistant/schemas/image/pdf.py",
+    "foms/areas/assistant/service/image/ai.py",
+    "foms/areas/assistant/service/image/faces.py",
+    "foms/areas/assistant/service/image/fetch.py",
+    "foms/areas/assistant/service/image/notes.py",
+    "foms/areas/assistant/service/image/prep.py",
+    "foms/areas/assistant/service/image/preread.py",
+    "foms/areas/assistant/service/image/read.py",
+    "foms/areas/assistant/service/image/rules.py",
+    "foms/areas/assistant/service/image/settings.py",
+    "foms/areas/assistant/service/image/step.py",
+    "foms/areas/assistant/service/image/store.py",
+    "foms/areas/assistant/service/image/summaries.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "run_preread_tick(46줄)",
+    "image/faces 의 잠금과 image/preread 의 대표 잠금은 바탕 것으로 바꾸되 이름 'foms:cs_agent_image_read' 는 같아야 한다",
+    "image/rules 글은 자료다",
+    "채널톡에서 사진을 내려받는 길(image/fetch)은 시험대의 가짜로만 돌린다"
+   ]
+  },
+  {
+   "id": "R11-a6",
+   "title": "사진으로 배우기와 지식 줄 고르기(photo/ · onto/ · photo_purge)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2287,
+   "by_hand": 211,
+   "old_files": [
+    "foms/services/cs_agent/onto_block.py",
+    "foms/services/cs_agent/onto_common.py",
+    "foms/services/cs_agent/onto_find.py",
+    "foms/services/cs_agent/onto_follow.py",
+    "foms/services/cs_agent/onto_meaning.py",
+    "foms/services/cs_agent/onto_settings.py",
+    "foms/services/cs_agent/onto_wide.py",
+    "foms/services/cs_agent/ontology.py",
+    "foms/services/cs_agent/ontology_text.py",
+    "foms/services/cs_agent/photo_desc.py",
+    "foms/services/cs_agent/photo_learning.py",
+    "foms/services/cs_agent/photo_learning_prompt.py",
+    "foms/services/cs_agent/photo_purge.py",
+    "foms/services/cs_agent/photo_rule_node.py",
+    "foms/services/cs_agent/photo_step.py",
+    "foms/services/cs_agent/photo_walls.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/queries/photo/purge.py",
+    "foms/areas/assistant/schemas/onto/text.py",
+    "foms/areas/assistant/schemas/photo/walls.py",
+    "foms/areas/assistant/service/onto/block.py",
+    "foms/areas/assistant/service/onto/common.py",
+    "foms/areas/assistant/service/onto/find.py",
+    "foms/areas/assistant/service/onto/follow.py",
+    "foms/areas/assistant/service/onto/graph.py",
+    "foms/areas/assistant/service/onto/meaning.py",
+    "foms/areas/assistant/service/onto/settings.py",
+    "foms/areas/assistant/service/onto/wide.py",
+    "foms/areas/assistant/service/photo/desc.py",
+    "foms/areas/assistant/service/photo/learning.py",
+    "foms/areas/assistant/service/photo/learning_prompt.py",
+    "foms/areas/assistant/service/photo/rule_node.py",
+    "foms/areas/assistant/service/photo/step.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "_filer(55줄) · widen(39줄) · file_proposals(28줄) · matches(20줄)",
+    "photo_purge 는 밤 작업 tools/cron/purge_cs_edit_photos.py 가 부른다. 지우는 범위(며칠 지난 것)를 지킨다"
+   ]
+  },
+  {
+   "id": "R11-a7",
+   "title": "견적 · 주문 찾기 · 접목(quote/ · order_* · schedule_block · store_products · missing_products · graft_*)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2627,
+   "by_hand": 140,
+   "old_files": [
+    "foms/services/cs_agent/graft_settings.py",
+    "foms/services/cs_agent/graft_step.py",
+    "foms/services/cs_agent/missing_products.py",
+    "foms/services/cs_agent/order_block.py",
+    "foms/services/cs_agent/order_find.py",
+    "foms/services/cs_agent/order_step.py",
+    "foms/services/cs_agent/quote_brain.py",
+    "foms/services/cs_agent/quote_calc.py",
+    "foms/services/cs_agent/quote_check.py",
+    "foms/services/cs_agent/quote_record.py",
+    "foms/services/cs_agent/quote_rules.py",
+    "foms/services/cs_agent/quote_step.py",
+    "foms/services/cs_agent/schedule_block.py",
+    "foms/services/cs_agent/store_products.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/quote/record.py",
+    "foms/areas/assistant/service/graft_settings.py",
+    "foms/areas/assistant/service/graft_step.py",
+    "foms/areas/assistant/service/missing_products.py",
+    "foms/areas/assistant/service/order_block.py",
+    "foms/areas/assistant/service/order_find.py",
+    "foms/areas/assistant/service/order_step.py",
+    "foms/areas/assistant/service/quote/ai.py",
+    "foms/areas/assistant/service/quote/calc.py",
+    "foms/areas/assistant/service/quote/check.py",
+    "foms/areas/assistant/service/quote/rules.py",
+    "foms/areas/assistant/service/quote/step.py",
+    "foms/areas/assistant/service/schedule_block.py",
+    "foms/areas/assistant/service/store_products.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "quote_step.prepare(52줄) · order_block(26줄)",
+    "돈: 견적 셈은 옛 견적 계산기(foms.services.wdcalculator)를 그대로 부른다. quote/rules 숫자는 자료다",
+    "graft_step 은 AI 직원 등록부(ai_staff service)를 부른다"
+   ]
+  },
+  {
+   "id": "R11-a8",
+   "title": "채널톡으로 나가는 길과 보내기 화면의 일(send/ · handoff/ · memo · edit/ · wam_functions · staff_alert)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 3153,
+   "by_hand": 274,
+   "old_files": [
+    "foms/services/cs_agent/edit_detail.py",
+    "foms/services/cs_agent/edit_detail_settings.py",
+    "foms/services/cs_agent/edit_photos.py",
+    "foms/services/cs_agent/handoff_learn_settings.py",
+    "foms/services/cs_agent/handoff_memo.py",
+    "foms/services/cs_agent/handoff_memo_settings.py",
+    "foms/services/cs_agent/handoff_rule_text.py",
+    "foms/services/cs_agent/handoff_send.py",
+    "foms/services/cs_agent/memo.py",
+    "foms/services/cs_agent/send.py",
+    "foms/services/cs_agent/send_auth.py",
+    "foms/services/cs_agent/send_flow.py",
+    "foms/services/cs_agent/send_record.py",
+    "foms/services/cs_agent/send_view.py",
+    "foms/services/cs_agent/staff_alert.py",
+    "foms/services/cs_agent/wam_functions.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/edit/photos.py",
+    "foms/areas/assistant/service/edit/detail.py",
+    "foms/areas/assistant/service/edit/detail_settings.py",
+    "foms/areas/assistant/service/handoff/learn_settings.py",
+    "foms/areas/assistant/service/handoff/memo.py",
+    "foms/areas/assistant/service/handoff/memo_settings.py",
+    "foms/areas/assistant/service/handoff/rule_text.py",
+    "foms/areas/assistant/service/handoff/send.py",
+    "foms/areas/assistant/service/memo.py",
+    "foms/areas/assistant/service/send/auth.py",
+    "foms/areas/assistant/service/send/flow.py",
+    "foms/areas/assistant/service/send/record.py",
+    "foms/areas/assistant/service/send/reply.py",
+    "foms/areas/assistant/service/send/view.py",
+    "foms/areas/assistant/service/staff_alert.py",
+    "foms/areas/assistant/service/wam_functions.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)",
+    "tests/areas/assistant/test_no_real_outbound.py 초록"
+   ],
+   "watch": [
+    "바깥 발송: memo.post_private_memo(51줄) · send/reply · handoff/send. memo_allowed 문(운영이 아니면 시험 방만)을 한 글자도 바꾸지 않는다",
+    "_send_started(52줄)는 같은 답을 두 번 보내지 않는 자리다. 잠금 · 상태 글자를 지킨다",
+    "wam_functions 의 METHODS · FUNCTION_SCHEMAS · handle 이름과 답 모양을 지킨다(채널톡 구역이 부른다)",
+    "is_production · env_test_chat_ids 는 바탕에서 읽되 뜻이 같아야 한다"
+   ]
+  },
+  {
+   "id": "R11-a9",
+   "title": "워커 바퀴(loop · realtime* · runner_support · report · learning_pass · read_budget)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 1835,
+   "by_hand": 235,
+   "old_files": [
+    "foms/services/cs_agent/learning_pass.py",
+    "foms/services/cs_agent/loop.py",
+    "foms/services/cs_agent/read_budget.py",
+    "foms/services/cs_agent/realtime.py",
+    "foms/services/cs_agent/realtime_memory.py",
+    "foms/services/cs_agent/report.py",
+    "foms/services/cs_agent/runner_support.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/runner_support.py",
+    "foms/areas/assistant/service/learning_pass.py",
+    "foms/areas/assistant/service/loop.py",
+    "foms/areas/assistant/service/read_budget.py",
+    "foms/areas/assistant/service/realtime.py",
+    "foms/areas/assistant/service/realtime_memory.py",
+    "foms/areas/assistant/service/report.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)",
+    "가짜를 끼운 바퀴를 옛 코드와 새 코드로 같은 씨앗에 돌려 남긴 행(CsAgentTurn · 메시지 · 설정)과 가짜에 적힌 요청이 같다"
+   ],
+   "watch": [
+    "run_tick(60줄). 대표 잠금 이름 'foms:cs_agent_loop' · 'foms:cs_agent_realtime' 과 '바로 끄기' 설정을 바퀴마다 읽는 차례를 지킨다",
+    "loop 의 text() 두 줄(잠금)은 바탕의 대표 잠금으로 간다",
+    "_LOCAL_LOCKS · read_budget 의 기억은 한 벌이어야 한다",
+    "하트비트 이름과 report.DESK_CHAT_URL(알림이 빌려 쓴다)"
+   ]
+  },
+  {
+   "id": "R11-a10",
+   "title": "상태와 차례(state* · turns* · channel_read)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 1866,
+   "by_hand": 200,
+   "old_files": [
+    "foms/services/cs_agent/channel_read.py",
+    "foms/services/cs_agent/state.py",
+    "foms/services/cs_agent/state_store.py",
+    "foms/services/cs_agent/turns.py",
+    "foms/services/cs_agent/turns_fields.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/service/channel_read.py",
+    "foms/areas/assistant/service/state.py",
+    "foms/areas/assistant/service/state_store.py",
+    "foms/areas/assistant/service/turns.py",
+    "foms/areas/assistant/service/turns_fields.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "저장: claim_turn(56줄)은 한 차례를 둘이 잡지 않게 하는 자리다. 조건과 차례를 지킨다",
+    "state_store 가 쓰는 설정 이름과 값 모양(cs_agent_loop_state 등)을 바꾸지 않는다",
+    "iter_user_chats 의 깊은 들여쓰기만 편다. 채널톡 읽기 횟수가 늘면 안 된다",
+    "캐시 이름 'foms:cs:chread:v' 는 바탕이 같은 글자로 지어 준다"
+   ]
+  },
+  {
+   "id": "R11-a11",
+   "title": "설정 · 지식 글 · 가리기(settings* · rule_settings · knowledge* · masking/)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 1921,
+   "by_hand": 150,
+   "old_files": [
+    "foms/services/cs_agent/knowledge.py",
+    "foms/services/cs_agent/knowledge_doc.py",
+    "foms/services/cs_agent/masking.py",
+    "foms/services/cs_agent/masking_contacts.py",
+    "foms/services/cs_agent/masking_words.py",
+    "foms/services/cs_agent/rule_settings.py",
+    "foms/services/cs_agent/settings.py",
+    "foms/services/cs_agent/settings_field.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/schemas/masking/contacts.py",
+    "foms/areas/assistant/schemas/masking/words.py",
+    "foms/areas/assistant/service/knowledge.py",
+    "foms/areas/assistant/service/knowledge_doc.py",
+    "foms/areas/assistant/service/masking/mask.py",
+    "foms/areas/assistant/service/rule_settings.py",
+    "foms/areas/assistant/service/settings.py",
+    "foms/areas/assistant/service/settings_field.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)",
+    "가리기: 옛 mask 와 새 mask 에 구역 시험이 쓰는 글 전부를 넣어 결과가 같다"
+   ],
+   "watch": [
+    "10번 · 주문 · 시공이 빌려 쓴다. 이름(PanelSettings · read_settings · mask · MaskLeak · leak_counts · require_masked · call_with_masked)을 바꾸지 않는다",
+    "SystemSetting 을 바로 쓰는 곳을 바탕의 설정 읽기 · 쓰기로 바꾼다. 설정 이름 cs_agent_settings · cs_agent_knowledge_<이름> 그대로",
+    "masking/words 는 자료다. 가리기가 한 글자라도 달라지면 고객 정보가 AI 로 나간다"
+   ]
+  },
+  {
+   "id": "R11-a12",
+   "title": "사례 · 주마다 고칠 것 · 관리 판 숫자(case/ · weekly_fix/ · panel · metrics · heldout)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 2053,
+   "by_hand": 76,
+   "old_files": [
+    "foms/services/cs_agent/case_material.py",
+    "foms/services/cs_agent/case_meaning.py",
+    "foms/services/cs_agent/case_memory.py",
+    "foms/services/cs_agent/heldout.py",
+    "foms/services/cs_agent/metrics.py",
+    "foms/services/cs_agent/panel.py",
+    "foms/services/cs_agent/weekly_fix.py",
+    "foms/services/cs_agent/weekly_fix_gates.py",
+    "foms/services/cs_agent/weekly_fix_store.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/service/case/material.py",
+    "foms/areas/assistant/service/case/meaning.py",
+    "foms/areas/assistant/service/case/memory.py",
+    "foms/areas/assistant/service/heldout.py",
+    "foms/areas/assistant/service/metrics.py",
+    "foms/areas/assistant/service/panel.py",
+    "foms/areas/assistant/service/weekly_fix/gates.py",
+    "foms/areas/assistant/service/weekly_fix/run.py",
+    "foms/areas/assistant/service/weekly_fix/store.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "case/material 의 text() 한 곳은 queries 로 뗀다",
+    "panel 의 넓은 except 둘은 옛 동작(빈 값으로 보임)을 지킨다"
+   ]
+  },
+  {
+   "id": "R11-a13",
+   "title": "주소 스물일곱 개(관리 판 · 보내기 · 고친 것 보기 · PC 스위치 · 작은 창)를 새 routes 로 잇고 스위치 assistant 에 단다",
+   "depends": [
+    "R11-a8",
+    "R11-a11",
+    "R11-a12"
+   ],
+   "old_lines": 741,
+   "by_hand": 200,
+   "old_files": [
+    "foms/api/admin/cs_agent.py",
+    "foms/api/cs_agent_edit_detail.py",
+    "foms/api/cs_agent_fix_proposals.py",
+    "foms/api/cs_agent_pc.py",
+    "foms/api/cs_agent_send.py",
+    "foms/web/admin/cs_agent.py",
+    "foms/web/cs_agent_send.py",
+    "foms/web/cs_draft_wam.py"
+   ],
+   "new_files": [
+    "foms/areas/assistant/routes/edit_api.py",
+    "foms/areas/assistant/routes/fix_api.py",
+    "foms/areas/assistant/routes/panel_api.py",
+    "foms/areas/assistant/routes/panel_page.py",
+    "foms/areas/assistant/routes/pc_api.py",
+    "foms/areas/assistant/routes/send_api.py",
+    "foms/areas/assistant/routes/send_page.py",
+    "foms/areas/assistant/routes/wam_page.py",
+    "foms/areas/assistant/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py assistant 종료 0",
+    "python -X utf8 tools/qa/feature_match.py assistant 종료 0",
+    "FOMS_NEW_AREAS=assistant 로 띄운 서버와 옛 서버에 같은 요청을 보내 답이 같다(before_after.py 다른 것 0)",
+    "/channel/wam/cs-draft · /app.js · /app-handoff.js · /app-graft.js · /app.css 가 옛 것과 같은 바이트 · 같은 머리말"
+   ],
+   "watch": [
+    "/admin/cs-agent 는 함께 쓰는 관리자 blueprint 에 달려 있다. 두 번 등록되지 않게 한다",
+    "작은 창 주소 · 파일 이름 · CS_WAM_APP_ID 는 그대로. 로그인 없는 길이다",
+    "PC 스위치와 토큰으로 들어오는 길은 토큰 견주는 법을 바꾸지 않는다",
+    "30일 동안 한 번도 안 불린 주소가 서른 개쯤이다. 견줄 요청은 R11-c1 의 장면으로 만든다"
+   ]
+  },
+  {
+   "id": "R11-a14",
+   "title": "관리 판 화면(상담 AI 스위치 · 기록 · 돈)",
+   "depends": [
+    "R11-a13"
+   ],
+   "old_lines": 562,
+   "by_hand": 120,
+   "old_files": [
+    "templates/admin/cs_agent.html",
+    "templates/admin/partials/cs_agent_records.html",
+    "templates/admin/partials/cs_agent_switch.html",
+    "templates/admin/partials/cs_agent_brain.html",
+    "static/js/admin/cs-agent-panel.js"
+   ],
+   "new_files": [
+    "templates/assistant/panel.html",
+    "templates/assistant/panel_records.html",
+    "templates/assistant/panel_switch.html",
+    "templates/assistant/panel_ai.html",
+    "frontend/assistant/panel.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "node tools/qa/same_script.mjs 에서 다름 0",
+    "npm run build 와 npm test",
+    "side_by_side.py 에서 다른 것 0(PC 80% 배율 포함)",
+    "python -X utf8 tools/qa/clean_area.py assistant 종료 0"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다",
+    "새 템플릿 이름에 brain 을 쓰지 않는다",
+    "설정 저장 단추는 실패가 드물게 있었다. 실패했을 때 보이는 글까지 견준다"
+   ]
+  },
+  {
+   "id": "R11-a15",
+   "title": "보내기 화면(초안 보고 고쳐 보내기 · 사진)",
+   "depends": [
+    "R11-a13"
+   ],
+   "old_lines": 696,
+   "by_hand": 350,
+   "old_files": [
+    "templates/cs/cs_agent_send.html",
+    "static/js/cs-agent/send-screen.js",
+    "static/js/cs-agent/edit-detail.js"
+   ],
+   "new_files": [
+    "templates/assistant/send.html",
+    "frontend/assistant/send/screen.ts",
+    "frontend/assistant/send/send.ts",
+    "frontend/assistant/send/edit_detail.ts",
+    "frontend/assistant/send/edit_save.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs 에서 '다름'이 handleSend · saveAll 과 통짜 함수 둘뿐",
+    "npm run build 와 npm test",
+    "side_by_side.py 에서 다른 것 0(휴대폰 폭 포함)",
+    "보내기 단추는 가짜를 끼운 로컬 서버에서만 누른다. 가짜에 적힌 보내기가 한 번뿐이다"
+   ],
+   "watch": [
+    "바깥 발송: 스테이징에서 보내기 단추를 누르지 않는다(진짜 방이다)",
+    "통짜 함수 둘(280줄 · 265줄)을 나눈다. 두 번 누름 막기와 보낸 뒤 화면을 지킨다",
+    "요즘 다섯 번 고친 화면이다. 옮기기 직전에 옛 파일을 다시 받는다"
+   ]
+  },
+  {
+   "id": "R11-s1",
+   "title": "AI 직원 평가 돌리기(evals/ base · run · context · handoff · meaning · quote · repeat · restart · resume · weekly)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 1856,
+   "by_hand": 171,
+   "old_files": [
+    "foms/services/ai_staff/evals.py",
+    "foms/services/ai_staff/evals_context.py",
+    "foms/services/ai_staff/evals_handoff.py",
+    "foms/services/ai_staff/evals_meaning.py",
+    "foms/services/ai_staff/evals_quote.py",
+    "foms/services/ai_staff/evals_repeat.py",
+    "foms/services/ai_staff/evals_restart.py",
+    "foms/services/ai_staff/evals_resume.py",
+    "foms/services/ai_staff/evals_run.py",
+    "foms/services/ai_staff/evals_weekly.py"
+   ],
+   "new_files": [
+    "foms/areas/ai_staff/service/evals/base.py",
+    "foms/areas/ai_staff/service/evals/context.py",
+    "foms/areas/ai_staff/service/evals/handoff.py",
+    "foms/areas/ai_staff/service/evals/meaning.py",
+    "foms/areas/ai_staff/service/evals/quote.py",
+    "foms/areas/ai_staff/service/evals/repeat.py",
+    "foms/areas/ai_staff/service/evals/restart.py",
+    "foms/areas/ai_staff/service/evals/resume.py",
+    "foms/areas/ai_staff/service/evals/run.py",
+    "foms/areas/ai_staff/service/evals/weekly.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py ai_staff 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "대기열: JOB_PATH 글자 'foms.services.ai_staff.evals_run.run_eval_job' 와 job_id 'ai_staff_eval_<번호>' 를 바꾸지 않는다",
+    "_draft(56줄) · enqueue_run 의 넓은 except",
+    "요즘 가장 자주 고치는 파일들이다(12-10 뒤 여섯 일곱 번). 옮기기 직전에 다시 받는다",
+    "평가는 진짜 AI 를 부른다. 시험대의 가짜로만 돌린다"
+   ]
+  },
+  {
+   "id": "R11-s2",
+   "title": "AI 직원 평가 보기와 채점(evals/ added · band · calibrate · cq · grow · marks · settings · view)",
+   "depends": [
+    "R11-m0",
+    "R11-c1"
+   ],
+   "old_lines": 1611,
+   "by_hand": 136,
+   "old_files": [
+    "foms/services/ai_staff/evals_added.py",
+    "foms/services/ai_staff/evals_band.py",
+    "foms/services/ai_staff/evals_calibrate.py",
+    "foms/services/ai_staff/evals_cq.py",
+    "foms/services/ai_staff/evals_grow.py",
+    "foms/services/ai_staff/evals_marks.py",
+    "foms/services/ai_staff/evals_settings.py",
+    "foms/services/ai_staff/evals_view.py"
+   ],
+   "new_files": [
+    "foms/areas/ai_staff/schemas/evals/band.py",
+    "foms/areas/ai_staff/schemas/evals/calibrate.py",
+    "foms/areas/ai_staff/service/evals/added.py",
+    "foms/areas/ai_staff/service/evals/cq.py",
+    "foms/areas/ai_staff/service/evals/grow.py",
+    "foms/areas/ai_staff/service/evals/marks.py",
+    "foms/areas/ai_staff/service/evals/settings.py",
+    "foms/areas/ai_staff/service/evals/view.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py ai_staff 에서 이 작업의 파일에 걸린 것 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "손본 함수마다 옛 함수와 같은 자료로 답을 견주는 시험이 초록(FOMS_NEW_AREAS 없이도 돈다)",
+    "일부러 틀리게 고치면 그 시험이 빨개진다(되돌림)"
+   ],
+   "watch": [
+    "_step(76줄)",
+    "cq_exam 은 회사 지식 주소(foms/api/brain.py)가 빌려 쓴다",
+    "저장: 채점 저장(ai_staff_eval_mark)의 값 모양"
+   ]
+  },
+  {
+   "id": "R11-s3",
+   "title": "AI 직원 등록부 · 레벨 · 지시 글 · 밤 훑기와 주소 열한 개를 스위치 ai_staff 에 단다",
+   "depends": [
+    "R11-m0",
+    "R11-c1",
+    "R11-s1",
+    "R11-s2"
+   ],
+   "old_lines": 1667,
+   "by_hand": 120,
+   "old_files": [
+    "foms/services/ai_staff/ask_eval.py",
+    "foms/services/ai_staff/instructions.py",
+    "foms/services/ai_staff/levels.py",
+    "foms/services/ai_staff/metrics.py",
+    "foms/services/ai_staff/registry.py",
+    "foms/services/ai_staff/runs.py",
+    "foms/services/ai_staff/sweeps.py",
+    "foms/services/ai_staff/views.py",
+    "foms/api/ai_staff.py"
+   ],
+   "new_files": [
+    "foms/areas/ai_staff/service/ask_eval.py",
+    "foms/areas/ai_staff/service/instructions.py",
+    "foms/areas/ai_staff/service/levels.py",
+    "foms/areas/ai_staff/service/metrics.py",
+    "foms/areas/ai_staff/service/registry.py",
+    "foms/areas/ai_staff/service/runs.py",
+    "foms/areas/ai_staff/service/sweeps.py",
+    "foms/areas/ai_staff/service/views.py",
+    "foms/areas/ai_staff/routes/__init__.py",
+    "foms/areas/ai_staff/routes/api.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py ai_staff 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "python -X utf8 tools/qa/feature_match.py ai_staff 종료 0",
+    "before_after.py 다른 것 0(/api/ai-staff/* 열한 주소)"
+   ],
+   "watch": [
+    "registry(AGENTS · level_of · TOOLS)와 levels 는 주문 · 알림 · 회사 지식이 빌려 쓴다. service 층에 두고 이름을 지킨다",
+    "AI 직원 화면(회사 지식 화면의 탭)은 10번이 옮긴다. 답 모양을 바꾸지 않는다",
+    "sweeps._propose_one 의 넓은 except"
+   ]
+  },
+  {
+   "id": "R11-d1",
+   "title": "AI 도면팀원(묶음 주기 · 남긴 글 · 계정)과 주소 둘을 스위치 drawing_agent 에 단다",
+   "depends": [
+    "R11-m0"
+   ],
+   "old_lines": 624,
+   "by_hand": 200,
+   "old_files": [
+    "foms/api/drawing_agent.py",
+    "foms/services/drawing_agent_account.py",
+    "foms/services/drawing_agent_digest.py",
+    "foms/services/drawing_agent_notes.py",
+    "foms/services/drawing_agent_changes.json"
+   ],
+   "new_files": [
+    "foms/areas/drawing_agent/queries/account.py",
+    "foms/areas/drawing_agent/routes/api.py",
+    "foms/areas/drawing_agent/service/digest.py",
+    "foms/areas/drawing_agent/service/notes.py",
+    "foms/areas/drawing_agent/routes/__init__.py",
+    "foms/areas/drawing_agent/service/changes.json"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_agent 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/assistant/R11-m0.json 에서 '다름'이 이 작업의 손본 함수뿐",
+    "python -X utf8 tools/qa/feature_match.py drawing_agent 종료 0",
+    "before_after.py 다른 것 0(/api/drawing-agent/digest 는 가끔 불린다)"
+   ],
+   "watch": [
+    "토큰으로 들어오는 길이다. 토큰 견주는 법(token_ok)을 바꾸지 않는다",
+    "bom_lines(31줄) · sheets_page · find_questions(40줄) · review_stats",
+    "도면 화면 foms/web/drawing/agent_note.py 가 notes 를 빌려 쓴다"
+   ]
+  },
+  {
+   "id": "R11-w1",
+   "title": "가리키기 예행: 사본에서 옛 파일을 차례대로 '새 모듈을 통째로 가리키는 두 줄'로 바꾸고 옛 이름으로 도는 구역 시험 209개 · 워커 바퀴 · 대기열 일 · 밤 작업을 돌려 본다",
+   "depends": [
+    "R11-a1",
+    "R11-a2",
+    "R11-a3",
+    "R11-a4",
+    "R11-a5",
+    "R11-a6",
+    "R11-a7",
+    "R11-a8",
+    "R11-a9",
+    "R11-a10",
+    "R11-a11",
+    "R11-a12",
+    "R11-s1",
+    "R11-s2",
+    "R11-s3",
+    "R11-d1"
+   ],
+   "old_lines": 0,
+   "by_hand": 100,
+   "old_files": [
+    "foms/services/cs_agent/*.py",
+    "foms/services/ai_staff/*.py",
+    "foms/services/drawing_agent_*.py"
+   ],
+   "new_files": [
+    "tools/qa/moves/assistant/R11-waves.json",
+    "tests/areas/assistant/test_old_names_point_to_new.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "물결 0~5 를 하나씩 바꿀 때마다 python -c \"import app; print('APP_OK')\" 와 python tools/ops/start_check.py 통과",
+    "python -X utf8 tools/qa/area_tests.py assistant ai_staff drawing_agent 가 바꾸기 전과 같은 결과(옛 이름으로 바꿔 끼우는 시험 253줄 포함)",
+    "대기열 글자 길 · gate 글자 · 러너 셋 · 정해진 때 도는 작업 셋이 새 모듈의 함수를 받는다",
+    "가리키는 파일에 코드를 한 줄 더하면 test_old_names_point_to_new 가 빨개진다"
+   ],
+   "watch": [
+    "이름만 다시 내보내기(import *)는 쓰지 않는다. 바꿔 끼우기가 안 먹어 진짜가 불린다(작은 시험으로 확인함)",
+    "물결은 아래에서 위로. 한 물결 안의 파일이 부르는 것은 모두 앞 물결에 있어야 한다",
+    "무거운 시험이다. 총괄이 줄을 세워 한 번만 돌린다"
+   ]
+  },
+  {
+   "id": "R11-t1",
+   "title": "견주기: 주소 마흔 개와 바퀴 셋 · 대기열 일 · 밤 작업을 옛 코드와 새 코드로 같은 씨앗에 돌려 견주고, 일부러 틀리게 고친 사본으로 견주기가 잡는지 본다",
+   "depends": [
+    "R11-a13",
+    "R11-s3",
+    "R11-d1",
+    "R11-a9"
+   ],
+   "old_lines": 0,
+   "by_hand": 300,
+   "old_files": [],
+   "new_files": [
+    "tests/areas/assistant/test_wheel_same.py",
+    "tests/areas/ai_staff/test_eval_job_same.py",
+    "tests/areas/drawing_agent/test_note_job_same.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "before_after.py 다른 것 0(세 구역)",
+    "바퀴 견주기에서 남긴 행 · 가짜에 적힌 요청 · AI 에 보낸 글(가린 뒤)이 같다",
+    "python -X utf8 tools/qa/wrong_copies.py assistant ai_staff drawing_agent 에서 못 잡은 것 0"
+   ],
+   "watch": [
+    "같은 날 · 같은 시각으로 고정하고 돌린다(영업일 · 15분 바퀴)",
+    "알림이 두 번 나가는지는 가짜에 적힌 수로만 본다"
+   ]
+  },
+  {
+   "id": "R11-r1",
+   "title": "검토: 바깥으로 나가는 자리 전부(AI · 채널톡 · 알림 · 저장소)가 시험대에서 막히는지 하나씩 세고, 손본 함수 48개와 a8 · a9 · a11 을 옛 코드와 나란히 읽는다",
+   "depends": [
+    "R11-t1",
+    "R11-w1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "막는 자리를 하나씩 풀어 보아 전부 시험이 빨개진다(안 빨개지는 자리 0)",
+    "찾은 것은 받는 즉시 원장에 적는다"
+   ],
+   "watch": [
+    "모자라면 Fable 검토를 한 번 더 붙인다"
+   ]
+  }
+ ]
+}

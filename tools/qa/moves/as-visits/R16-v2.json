@@ -1,0 +1,282 @@
+{
+  "moves": {
+    "foms/areas/as_visits/service/cycle_rules.py": {
+      "about": "AS 한 건의 기록 틀과 값 검사, 정책 이름.",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:CLASSIFICATION_FIELDS",
+        "foms/services/orders/as_cycle_service.py:_MAX_CONTENT",
+        "foms/services/orders/as_cycle_service.py:_MAX_REASON",
+        "foms/services/orders/as_cycle_service.py:_MAX_DESCRIPTION",
+        "foms/services/orders/as_cycle_service.py:_MAX_NOTE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_REGISTER",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_SCHEDULE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_UNSCHEDULE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_START",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_COMPLETE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_REOPEN",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_CLEAR_COMPLETED_DATE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_CANCEL",
+        "foms/services/orders/as_cycle_service.py:_AS_STAGE_OVERLAY",
+        "foms/services/orders/as_cycle_service.py:PRE_REGISTER_KEY",
+        "foms/services/orders/as_cycle_service.py:SALES_DELIVERY_KEYS",
+        "foms/services/orders/as_cycle_service.py:_lifecycle",
+        "foms/services/orders/as_cycle_service.py:_append_transition",
+        "foms/services/orders/as_cycle_service.py:_visit_projection",
+        "foms/services/orders/as_cycle_service.py:project_current_as_cycle",
+        "foms/services/orders/as_cycle_service.py:_require_text",
+        "foms/services/orders/as_cycle_service.py:_require_iso_date",
+        "foms/services/orders/as_cycle_service.py:_optional_visit_time",
+        "foms/services/orders/as_cycle_service.py:_require_open_cycle",
+        "foms/services/orders/as_cycle_service.py:_apply_visit_projection",
+        "foms/services/orders/as_cycle_service.py:_apply_classification_projection",
+        "foms/services/orders/as_cycle_service.py:_text_or_none",
+        "foms/services/orders/as_cycle_service.py:_user_name",
+        "foms/services/orders/as_cycle_service.py:_pre_register_sd_values",
+        "foms/services/orders/as_cycle_service.py:_today_str"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_run.py": {
+      "about": "AS 상태를 바꾸는 명령 하나를 주문 문서에 안전하게 적는다.",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:LEGACY_BRIDGE_ORIGIN",
+        "foms/services/orders/as_cycle_service.py:_open_legacy_bridge_cycle",
+        "foms/services/orders/as_cycle_service.py:_reproject_and_sync",
+        "foms/services/orders/as_cycle_service.py:restore_status_after_as_cancel",
+        "foms/services/orders/as_cycle_service.py:_run_as_command",
+        "foms/services/orders/as_cycle_service.py:_seal_billing_snapshot",
+        "foms/services/orders/as_cycle_service.py:resync_completed_cycle_billing"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_register.py": {
+      "about": "AS 를 새로 접수한다(새 건 열기 · 앞 방문 지우기 · 시공자 정리).",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:_issue_new_cycle",
+        "foms/services/orders/as_cycle_service.py:_clear_visit_for_new_cycle",
+        "foms/services/orders/as_cycle_service.py:_stamp_visit_cleared",
+        "foms/services/orders/as_cycle_service.py:WORKERS_KEPT_ON_REGISTER_STAGE_CODES",
+        "foms/services/orders/as_cycle_service.py:workers_kept_stage",
+        "foms/services/orders/as_cycle_service.py:clears_workers_on_register",
+        "foms/services/orders/as_cycle_service.py:register_workers_plan",
+        "foms/services/orders/as_cycle_service.py:register_first_assignees",
+        "foms/services/orders/as_cycle_service.py:_apply_register_workers",
+        "foms/services/orders/as_cycle_service.py:register_as_cycle"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_steps.py": {
+      "about": "방문일 잡기 · 출발 · 완료 · 다시 열기.",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:schedule_as_cycle",
+        "foms/services/orders/as_cycle_service.py:unschedule_as_cycle",
+        "foms/services/orders/as_cycle_service.py:start_as_cycle",
+        "foms/services/orders/as_cycle_service.py:complete_as_cycle",
+        "foms/services/orders/as_cycle_service.py:AS_CLOSE_CS_NOTE",
+        "foms/services/orders/as_cycle_service.py:close_cs_left_after_as",
+        "foms/services/orders/as_cycle_service.py:reopen_as_cycle",
+        "foms/services/orders/as_cycle_service.py:clear_as_completed_date"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_view.py": {
+      "about": "AS 건마다 화면에 보일 요약을 만든다.",
+      "from": [
+        "foms/services/orders/as_cycle_view.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_cancel.py": {
+      "about": "AS 접수를 취소하고 덮어쓴 값을 되돌린다.",
+      "from": [
+        "foms/services/orders/as_cycle_cancel.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/close_no_visit.py": {
+      "about": "방문 없이 AS 를 끝낸다.",
+      "from": [
+        "foms/services/orders/as_close_no_visit.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/upload_anchor.py": {
+      "about": "접수 전에 올린 사진을 접수 기록에 묶는다.",
+      "from": [
+        "foms/services/orders/as_upload_anchor.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/content_text.py": {
+      "about": "공장 · 접수 화면에 보일 AS 내용 글을 만든다.",
+      "from": [
+        "foms/services/orders/as_content_text.py:*"
+      ]
+    },
+    "foms/areas/as_visits/schemas/policies.py": {
+      "about": "AS 저장 주소마다 붙는 정책 이름.",
+      "from": [
+        "foms/api/cs/as_orders.py:POLICY_AS_BILLING",
+        "foms/api/cs/as_orders.py:POLICY_AS_LOG_APPEND",
+        "foms/api/cs/as_orders.py:POLICY_AS_VERDICT",
+        "foms/api/cs/as_orders.py:POLICY_AS_LOG_PATCH",
+        "foms/api/cs/as_orders.py:POLICY_AS_LOG_DELETE",
+        "foms/api/cs/as_orders.py:POLICY_AS_REREGISTER",
+        "foms/api/cs/as_orders.py:POLICY_AS_SCHEDULE_LINK",
+        "foms/api/cs/as_orders.py:POLICY_AS_SALES_DELIVERY"
+      ]
+    },
+    "foms/areas/as_visits/service/receipts.py": {
+      "about": "같은 요청을 두 번 받지 않게 요청의 지문을 만든다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_scope_hash",
+        "foms/api/cs/as_orders.py:_request_hash"
+      ]
+    },
+    "foms/areas/as_visits/service/save.py": {
+      "about": "AS 저장 뒤에 함께 하는 일(목록 캐시 비우기 · 감사 기록 · 도면 차수 열기 · 사진 묶기).",
+      "from": [
+        "foms/api/cs/as_orders.py:_invalidate_shipment_asrec_caches",
+        "foms/api/cs/as_orders.py:_open_drawing_round_on_register",
+        "foms/api/cs/as_orders.py:_invalidate_drawing_dashboards",
+        "foms/api/cs/as_orders.py:_audit_as"
+      ]
+    },
+    "foms/areas/as_visits/routes/answers.py": {
+      "about": "AS 저장 주소가 함께 쓰는 것(주문 찾기 · 오류 답 · 요청 열쇠 · 주문 문서 고치기).",
+      "from": [
+        "foms/api/cs/as_orders.py:_idempotency_key",
+        "foms/api/cs/as_orders.py:_load_active_order",
+        "foms/api/cs/as_orders.py:_as_error_response",
+        "foms/api/cs/as_orders.py:_run_sd_mutation",
+        "foms/api/cs/as_orders.py:ensure_as_upload_anchor_on_order"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.api.cs.as_orders:login_required": "foms.core.auth:login_required",
+    "foms.api.files:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.services.orders.as_axis_read:AS_VALUES": "foms.areas.as_visits.service.axis:AS_VALUES",
+    "foms.services.orders.as_axis_read:AS_OPEN_VALUES": "foms.areas.as_visits.service.axis:AS_OPEN_VALUES",
+    "foms.services.orders.as_axis_read:LEGACY_AS_STATUS_TO_AXIS": "foms.areas.as_visits.service.axis:LEGACY_AS_STATUS_TO_AXIS",
+    "foms.services.orders.as_axis_read:current_cycle_status": "foms.areas.as_visits.service.axis:current_cycle_status",
+    "foms.services.orders.as_axis_read:read_as_status": "foms.areas.as_visits.service.axis:read_as_status",
+    "foms.services.orders.as_axis_read:open_as_status_text": "foms.areas.as_visits.service.axis:open_as_status_text",
+    "foms.services.orders.as_cycle_status:AS_NONE": "foms.areas.as_visits.service.status:AS_NONE",
+    "foms.services.orders.as_cycle_status:AS_RECEIVED": "foms.areas.as_visits.service.status:AS_RECEIVED",
+    "foms.services.orders.as_cycle_status:AS_IN_PROGRESS": "foms.areas.as_visits.service.status:AS_IN_PROGRESS",
+    "foms.services.orders.as_cycle_status:AS_COMPLETED": "foms.areas.as_visits.service.status:AS_COMPLETED",
+    "foms.services.orders.as_cycle_status:current_cycle": "foms.areas.as_visits.service.status:current_cycle",
+    "foms.services.orders.as_cycle_status:cycle_status": "foms.areas.as_visits.service.status:cycle_status",
+    "foms.services.as_content_safety:_SANITIZE_CACHE_MAX_INPUT": "foms.areas.as_visits.service.content:_SANITIZE_CACHE_MAX_INPUT",
+    "foms.services.as_content_safety:_ALLOWED_RICH_TAGS": "foms.areas.as_visits.service.content:_ALLOWED_RICH_TAGS",
+    "foms.services.as_content_safety:_DANGLING_LT_RE": "foms.areas.as_visits.service.content:_DANGLING_LT_RE",
+    "foms.services.as_content_safety:_COLOR_ALIASES": "foms.areas.as_visits.service.content:_COLOR_ALIASES",
+    "foms.services.as_content_safety:_normalize_color": "foms.areas.as_visits.service.content:_normalize_color",
+    "foms.services.as_content_safety:_extract_style_color": "foms.areas.as_visits.service.content:_extract_style_color",
+    "foms.services.as_content_safety:sanitize_as_content_html": "foms.areas.as_visits.service.content:sanitize_as_content_html",
+    "foms.services.as_content_safety:_sanitize_as_content_html_uncached": "foms.areas.as_visits.service.content:_sanitize_as_content_html_uncached",
+    "foms.services.as_content_safety:as_content_html_to_text": "foms.areas.as_visits.service.content:as_content_html_to_text",
+    "foms.services.as_content_safety:combined_as_content_text": "foms.areas.as_visits.service.content:combined_as_content_text",
+    "foms.services.as_content_safety:load_structured_data_dict_or_raise": "foms.areas.as_visits.service.content:load_structured_data_dict_or_raise",
+    "foms.services.as_content_safety:load_order_structured_data_for_update": "foms.areas.as_visits.service.content:load_order_structured_data_for_update",
+    "foms.services.orders.as_log:AS_LOG_TYPES": "foms.areas.as_visits.service.log:AS_LOG_TYPES",
+    "foms.services.orders.as_log:_RETIRED_CLIENT_TYPES": "foms.areas.as_visits.service.log:_RETIRED_CLIENT_TYPES",
+    "foms.services.orders.as_log:_SERVER_ONLY_TYPES": "foms.areas.as_visits.service.log:_SERVER_ONLY_TYPES",
+    "foms.services.orders.as_log:_CLIENT_TYPES": "foms.areas.as_visits.service.log:_CLIENT_TYPES",
+    "foms.services.orders.as_log:_DEFAULT_TYPE": "foms.areas.as_visits.service.log:_DEFAULT_TYPE",
+    "foms.services.orders.as_log:AS_VERDICT_RESOLVED": "foms.areas.as_visits.service.log:AS_VERDICT_RESOLVED",
+    "foms.services.orders.as_log:AS_VERDICT_UNRESOLVED": "foms.areas.as_visits.service.log:AS_VERDICT_UNRESOLVED",
+    "foms.services.orders.as_log:_AS_VERDICTS": "foms.areas.as_visits.service.log:_AS_VERDICTS",
+    "foms.services.orders.as_log:AS_VERDICT_LABELS": "foms.areas.as_visits.service.log:AS_VERDICT_LABELS",
+    "foms.services.orders.as_log:AS_LOG_TEXT_MAX": "foms.areas.as_visits.service.log:AS_LOG_TEXT_MAX",
+    "foms.services.orders.as_log:_TYPE_LABELS": "foms.areas.as_visits.service.log:_TYPE_LABELS",
+    "foms.services.orders.as_log:new_as_log_id": "foms.areas.as_visits.service.log:new_as_log_id",
+    "foms.services.orders.as_log:coerce_client_log_type": "foms.areas.as_visits.service.log:coerce_client_log_type",
+    "foms.services.orders.as_log:current_as_cycle_id": "foms.areas.as_visits.service.log:current_as_cycle_id",
+    "foms.services.orders.as_log:build_as_log_entry": "foms.areas.as_visits.service.log:build_as_log_entry",
+    "foms.services.orders.as_log:_legacy_entries_from_content": "foms.areas.as_visits.service.log:_legacy_entries_from_content",
+    "foms.services.orders.as_log:migrate_legacy_into_log": "foms.areas.as_visits.service.log:migrate_legacy_into_log",
+    "foms.services.orders.as_log:current_reception_entry": "foms.areas.as_visits.service.log:current_reception_entry",
+    "foms.services.orders.as_log:current_as_round": "foms.areas.as_visits.service.log:current_as_round",
+    "foms.services.orders.as_log:append_client_log": "foms.areas.as_visits.service.log:append_client_log",
+    "foms.services.orders.as_log:append_completion_log": "foms.areas.as_visits.service.log:append_completion_log",
+    "foms.services.orders.as_log:append_production_log": "foms.areas.as_visits.service.log:append_production_log",
+    "foms.services.orders.as_log:append_system_log": "foms.areas.as_visits.service.log:append_system_log",
+    "foms.services.orders.as_log:append_verdict_log": "foms.areas.as_visits.service.log:append_verdict_log",
+    "foms.services.orders.as_log:sync_as_pending_with_verdict": "foms.areas.as_visits.service.log:sync_as_pending_with_verdict",
+    "foms.services.orders.as_log:format_relative_kst": "foms.areas.as_visits.service.log_view:format_relative_kst",
+    "foms.services.orders.as_log:decorate_entry": "foms.areas.as_visits.service.log_view:decorate_entry",
+    "foms.services.orders.as_log:latest_client_log_text": "foms.areas.as_visits.service.log_view:latest_client_log_text",
+    "foms.services.orders.as_log:build_as_timeline_view": "foms.areas.as_visits.service.log_view:build_as_timeline_view",
+    "foms.services.orders.as_assignees:ASSIGNEES_KEY": "foms.areas.as_visits.service.assignees:ASSIGNEES_KEY",
+    "foms.services.orders.as_assignees:OPENED_BY_NAME_KEY": "foms.areas.as_visits.service.assignees:OPENED_BY_NAME_KEY",
+    "foms.services.orders.as_assignees:VIA_REGISTER": "foms.areas.as_visits.service.assignees:VIA_REGISTER",
+    "foms.services.orders.as_assignees:VIA_SEAL": "foms.areas.as_visits.service.assignees:VIA_SEAL",
+    "foms.services.orders.as_assignees:HISTORY_SEP": "foms.areas.as_visits.service.assignees:HISTORY_SEP",
+    "foms.services.orders.as_assignees:HISTORY_JOIN": "foms.areas.as_visits.service.assignees:HISTORY_JOIN",
+    "foms.services.orders.as_assignees:_shipment": "foms.areas.as_visits.service.assignees:_shipment",
+    "foms.services.orders.as_assignees:_cycles": "foms.areas.as_visits.service.assignees:_cycles",
+    "foms.services.orders.as_assignees:_same": "foms.areas.as_visits.service.assignees:_same",
+    "foms.services.orders.as_assignees:recorded_assignees": "foms.areas.as_visits.service.assignees:recorded_assignees",
+    "foms.services.orders.as_assignees:last_assigned_names": "foms.areas.as_visits.service.assignees:last_assigned_names",
+    "foms.services.orders.as_assignees:append_assignee": "foms.areas.as_visits.service.assignees:append_assignee",
+    "foms.services.orders.as_assignees:seal_assignees": "foms.areas.as_visits.service.assignees:seal_assignees",
+    "foms.services.orders.as_assignees:note_assign_on_change": "foms.areas.as_visits.service.assignees:note_assign_on_change",
+    "foms.services.orders.as_assignees:_open_current": "foms.areas.as_visits.service.assignees:_open_current",
+    "foms.services.orders.as_assignees:_live_names": "foms.areas.as_visits.service.assignees:_live_names",
+    "foms.services.orders.as_assignees:cycle_assignee_names": "foms.areas.as_visits.service.assignees:cycle_assignee_names",
+    "foms.services.orders.as_assignees:_union": "foms.areas.as_visits.service.assignees:_union",
+    "foms.services.orders.as_assignees:build_history_line": "foms.areas.as_visits.service.assignees:build_history_line",
+    "foms.services.orders.as_schedule_link:LINK_PATH": "foms.areas.as_visits.service.schedule_link:LINK_PATH",
+    "foms.services.orders.as_schedule_link:SOURCE_NEARBY": "foms.areas.as_visits.service.schedule_link:SOURCE_NEARBY",
+    "foms.services.orders.as_schedule_link:SOURCE_SHIPMENT": "foms.areas.as_visits.service.schedule_link:SOURCE_SHIPMENT",
+    "foms.services.orders.as_schedule_link:_DATE_PREFIX_RE": "foms.areas.as_visits.service.schedule_link:_DATE_PREFIX_RE",
+    "foms.services.orders.as_schedule_link:_norm_date": "foms.areas.as_visits.service.schedule_link:_norm_date",
+    "foms.services.orders.as_schedule_link:_link_container": "foms.areas.as_visits.service.schedule_link:_link_container",
+    "foms.services.orders.as_schedule_link:read_link": "foms.areas.as_visits.service.schedule_link:read_link",
+    "foms.services.orders.as_schedule_link:read_as_visit_date": "foms.areas.as_visits.service.schedule_link:read_as_visit_date",
+    "foms.services.orders.as_schedule_link:write_link": "foms.areas.as_visits.service.schedule_link:write_link",
+    "foms.services.orders.as_schedule_link:clear_link": "foms.areas.as_visits.service.schedule_link:clear_link",
+    "foms.services.orders.as_schedule_link:ack_link": "foms.areas.as_visits.service.schedule_link:ack_link",
+    "foms.services.orders.as_schedule_link:relink": "foms.areas.as_visits.service.schedule_link:relink",
+    "foms.services.orders.as_schedule_link:evaluate_drift": "foms.areas.as_visits.service.schedule_link:evaluate_drift",
+    "foms.services.orders.as_schedule_link:_drift_state": "foms.areas.as_visits.service.schedule_link:_drift_state",
+    "foms.services.orders.as_availability:AS_AVAILABILITY_DAYS": "foms.areas.as_visits.service.availability:AS_AVAILABILITY_DAYS",
+    "foms.services.orders.as_availability:AS_AVAILABILITY_TIMES": "foms.areas.as_visits.service.availability:AS_AVAILABILITY_TIMES",
+    "foms.services.orders.as_availability:AS_AVAILABILITY_DAY_LABELS": "foms.areas.as_visits.service.availability:AS_AVAILABILITY_DAY_LABELS",
+    "foms.services.orders.as_availability:AS_AVAILABILITY_TIME_LABELS": "foms.areas.as_visits.service.availability:AS_AVAILABILITY_TIME_LABELS",
+    "foms.services.orders.as_availability:AS_AVAILABILITY_NOTE_MAX": "foms.areas.as_visits.service.availability:AS_AVAILABILITY_NOTE_MAX",
+    "foms.services.orders.as_availability:normalize_as_availability": "foms.areas.as_visits.service.availability:normalize_as_availability",
+    "foms.services.orders.as_availability:as_availability_label": "foms.areas.as_visits.service.availability:as_availability_label",
+    "foms.services.orders.as_availability:get_as_availability": "foms.areas.as_visits.service.availability:get_as_availability",
+    "foms.services.orders.as_fault:FAULT_KEY": "foms.areas.as_visits.service.fault:FAULT_KEY",
+    "foms.services.orders.as_fault:is_fault": "foms.areas.as_visits.service.fault:is_fault",
+    "foms.services.orders.as_fault:set_fault": "foms.areas.as_visits.service.fault:set_fault",
+    "foms.services.orders.as_late_day:_received_day": "foms.areas.as_visits.service.late_day:_received_day",
+    "foms.services.orders.as_late_day:is_as_day_after_construction": "foms.areas.as_visits.service.late_day:is_as_day_after_construction",
+    "foms.services.orders.as_late_day:split_late_as_days": "foms.areas.as_visits.service.late_day:split_late_as_days",
+    "foms.services.orders.as_round_visit:as_visit_date": "foms.areas.as_visits.service.round_visit:as_visit_date",
+    "foms.services.orders.as_round_visit:_kst_date": "foms.areas.as_visits.service.round_visit:_kst_date",
+    "foms.services.orders.as_round_visit:current_cycle": "foms.areas.as_visits.service.round_visit:current_cycle",
+    "foms.services.orders.as_round_visit:round_visit_date": "foms.areas.as_visits.service.round_visit:round_visit_date",
+    "foms.services.orders.as_cancel_policy:CANCELLABLE_AS_STATUS": "foms.areas.as_visits.service.cancel_policy:CANCELLABLE_AS_STATUS",
+    "foms.services.orders.as_cancel_policy:CANCEL_FORBIDDEN_MESSAGE": "foms.areas.as_visits.service.cancel_policy:CANCEL_FORBIDDEN_MESSAGE",
+    "foms.services.orders.as_cancel_policy:user_may_cancel_as": "foms.areas.as_visits.service.cancel_policy:user_may_cancel_as",
+    "foms.services.orders.as_cancel_policy:as_cancel_allowed": "foms.areas.as_visits.service.cancel_policy:as_cancel_allowed",
+    "foms.services.orders.as_no_visit_policy:NO_VISIT_KEY": "foms.areas.as_visits.service.no_visit_policy:NO_VISIT_KEY",
+    "foms.services.orders.as_no_visit_policy:CLOSE_NO_VISIT_FORBIDDEN_MESSAGE": "foms.areas.as_visits.service.no_visit_policy:CLOSE_NO_VISIT_FORBIDDEN_MESSAGE",
+    "foms.services.orders.as_no_visit_policy:NOT_OPEN_MESSAGE": "foms.areas.as_visits.service.no_visit_policy:NOT_OPEN_MESSAGE",
+    "foms.services.orders.as_no_visit_policy:as_close_no_visit_allowed": "foms.areas.as_visits.service.no_visit_policy:as_close_no_visit_allowed",
+    "foms.services.orders.as_no_visit_policy:_structured": "foms.areas.as_visits.service.no_visit_policy:_structured",
+    "foms.services.orders.as_no_visit_policy:_current_cycle": "foms.areas.as_visits.service.no_visit_policy:_current_cycle",
+    "foms.services.orders.as_no_visit_policy:_cycle_status": "foms.areas.as_visits.service.no_visit_policy:_cycle_status",
+    "foms.services.orders.as_no_visit_policy:as_no_visit_closed": "foms.areas.as_visits.service.no_visit_policy:as_no_visit_closed",
+    "foms.services.as_dashboard_display:_AS_BILLING_TYPE_LABELS": "foms.areas.as_visits.service.billing_text:_AS_BILLING_TYPE_LABELS",
+    "foms.services.as_dashboard_display:as_billing_badge_kind": "foms.areas.as_visits.service.billing_text:as_billing_badge_kind",
+    "foms.services.as_dashboard_display:as_billing_state_text": "foms.areas.as_visits.service.billing_text:as_billing_state_text",
+    "foms.services.as_dashboard_display:_timeline_cell_text": "foms.areas.as_visits.service.billing_text:_timeline_cell_text",
+    "foms.services.as_dashboard_display:apply_timeline_cell_text": "foms.areas.as_visits.service.billing_text:apply_timeline_cell_text"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_orders_as_bp.route",
+    "erp_as_page_bp.route"
+  ]
+}

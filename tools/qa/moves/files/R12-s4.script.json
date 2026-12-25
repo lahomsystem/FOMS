@@ -1,0 +1,62 @@
+{
+ "moves": {
+  "frontend/share/send-modal.ts": {
+   "about": "직원 보내기 창. 열기 · 안내 글 · 종류 고르기.",
+   "from": [
+    "static/js/orders/erp-share.js:_label",
+    "static/js/orders/erp-share.js:_modalEl",
+    "static/js/orders/erp-share.js:_modal",
+    "static/js/orders/erp-share.js:_setNotice",
+    "static/js/orders/erp-share.js:_orderId",
+    "static/js/orders/erp-share.js:_showIssued",
+    "static/js/orders/erp-share.js:_syncKakaoButton",
+    "static/js/orders/erp-share.js:_ensureKindChecked",
+    "static/js/orders/erp-share.js:erpOpenShareModal",
+    "static/js/orders/erp-share.js:@654 as bindShareModal"
+   ]
+  },
+  "frontend/share/send-list.ts": {
+   "about": "보낸 링크 목록 · 고객이 본 기록 · 회수.",
+   "from": [
+    "static/js/orders/erp-share.js:_toKstMinute",
+    "static/js/orders/erp-share.js:_itemHtml",
+    "static/js/orders/erp-share.js:_won",
+    "static/js/orders/erp-share.js:_historyItemHtml",
+    "static/js/orders/erp-share.js:_openHistory",
+    "static/js/orders/erp-share.js:_renderList",
+    "static/js/orders/erp-share.js:_refreshList",
+    "static/js/orders/erp-share.js:_revoke"
+   ]
+  },
+  "frontend/share/send-create.ts": {
+   "about": "링크 만들기와 주소 복사.",
+   "from": [
+    "static/js/orders/erp-share.js:_ensureSaved",
+    "static/js/orders/erp-share.js:_create",
+    "static/js/orders/erp-share.js:_copy",
+    "static/js/orders/erp-share.js:_copyFallback",
+    "static/js/orders/erp-share.js:_flashCopied"
+   ]
+  },
+  "frontend/share/send-kakao.ts": {
+   "about": "카카오톡으로 공유하기.",
+   "from": [
+    "static/js/orders/erp-share.js:_ensureKakao",
+    "static/js/orders/erp-share.js:_shareKakao"
+   ]
+  },
+  "frontend/share/send-message.ts": {
+   "about": "문자 · 알림톡 보내기.",
+   "from": [
+    "static/js/orders/erp-share.js:_sendSms",
+    "static/js/orders/erp-share.js:_flashSmsSent",
+    "static/js/orders/erp-share.js:_flashSent",
+    "static/js/orders/erp-share.js:_selfSms",
+    "static/js/orders/erp-share.js:_smsHref",
+    "static/js/orders/erp-share.js:_publishShareTrace",
+    "static/js/orders/erp-share.js:_quickAlimtalk",
+    "static/js/orders/erp-share.js:_sendAlimtalk"
+   ]
+  }
+ }
+}

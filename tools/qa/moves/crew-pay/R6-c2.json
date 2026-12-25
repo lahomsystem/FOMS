@@ -1,0 +1,160 @@
+{
+  "moves": {
+    "foms/areas/crew_pay/service/days.py": {
+      "about": "날마다 채움 · 운임 · 추가를 셈하고 사람마다 한 달 돈을 더한다.",
+      "from": [
+        "foms/services/installer_pay/days.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/adjust.py": {
+      "about": "마감 뒤에 바뀐 금액을 다음 달 조정 줄로 만든다.",
+      "from": [
+        "foms/services/installer_pay/adjust.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/as_duty.py": {
+      "about": "AS 당번인 사람을 가린다.",
+      "from": [
+        "foms/services/installer_pay/as_duty.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/issues.py": {
+      "about": "확인이 필요한 줄을 종류별로 모은다.",
+      "from": [
+        "foms/services/installer_pay/issues.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/live_cache.py": {
+      "about": "마감 전 달의 셈 결과를 잠깐 기억한다.",
+      "from": [
+        "foms/services/installer_pay/live_cache.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/schemas/month_kinds.py": {
+      "about": "한 달 셈과 읽기가 함께 쓰는 종류 이름.",
+      "from": [
+        "foms/services/installer_pay/advances.py:ADVANCE_KIND",
+        "foms/services/installer_pay/month_view.py:CLOSED_STATUSES",
+        "foms/services/installer_pay/month_view.py:_SCHEDULE_KINDS"
+      ]
+    },
+    "foms/areas/crew_pay/service/advances.py": {
+      "about": "가불과 앞 달에서 넘어온 돈을 셈에 붙인다.",
+      "from": [
+        "foms/services/installer_pay/advances.py:LOOKBACK_MONTHS",
+        "foms/services/installer_pay/advances.py:Recompute",
+        "foms/services/installer_pay/advances.py:_bounds",
+        "foms/services/installer_pay/advances.py:_by_month",
+        "foms/services/installer_pay/advances.py:_closed_carry",
+        "foms/services/installer_pay/advances.py:_key",
+        "foms/services/installer_pay/advances.py:_pays",
+        "foms/services/installer_pay/advances.py:carry_in",
+        "foms/services/installer_pay/advances.py:_tax_types",
+        "foms/services/installer_pay/advances.py:_empty_person",
+        "foms/services/installer_pay/advances.py:apply_one",
+        "foms/services/installer_pay/advances.py:attach_advances"
+      ]
+    },
+    "foms/areas/crew_pay/queries/entries.py": {
+      "about": "입력 줄을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/installer_pay/advances.py:_read as read_advances"
+      ]
+    },
+    "foms/areas/crew_pay/service/statements.py": {
+      "about": "마감 사본에 굳힐 값과 마감을 막는 까닭을 만든다.",
+      "from": [
+        "foms/services/installer_pay/statements.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/month_extras.py": {
+      "about": "한 달 결과에 주문 정보 · 입력 기록 · 함께 시공한 사람을 붙인다.",
+      "from": [
+        "foms/services/installer_pay/month_extras.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/month_view.py": {
+      "about": "한 달 시공비 한 벌을 만든다.",
+      "from": [
+        "foms/services/installer_pay/month_view.py:NOTICE_NEGATIVE",
+        "foms/services/installer_pay/month_view.py:_SHIPMENT_BASIS_KEYS",
+        "foms/services/installer_pay/month_view.py:DistanceReader",
+        "foms/services/installer_pay/month_view.py:month_bounds",
+        "foms/services/installer_pay/month_view.py:_num",
+        "foms/services/installer_pay/month_view.py:_default_distance_reader",
+        "foms/services/installer_pay/month_view.py:_origin_key",
+        "foms/services/installer_pay/month_view.py:_default_shipment_settings",
+        "foms/services/installer_pay/month_view.py:roster_from_settings",
+        "foms/services/installer_pay/month_view.py:calc_basis",
+        "foms/services/installer_pay/month_view.py:_basis_roster",
+        "foms/services/installer_pay/month_view.py:_order_in",
+        "foms/services/installer_pay/month_view.py:orders_from_rows",
+        "foms/services/installer_pay/month_view.py:_issue",
+        "foms/services/installer_pay/month_view.py:_check_dict",
+        "foms/services/installer_pay/month_view.py:_line_dict",
+        "foms/services/installer_pay/month_view.py:_as_dict",
+        "foms/services/installer_pay/month_view.py:_extra_dict",
+        "foms/services/installer_pay/month_view.py:_day_dict",
+        "foms/services/installer_pay/month_view.py:_all_checks",
+        "foms/services/installer_pay/month_view.py:_people_rows",
+        "foms/services/installer_pay/month_view.py:_compute",
+        "foms/services/installer_pay/month_view.py:_negative_notice",
+        "foms/services/installer_pay/month_view.py:_adjusted",
+        "foms/services/installer_pay/month_view.py:_worker_match",
+        "foms/services/installer_pay/month_view.py:month_view",
+        "foms/services/installer_pay/month_view.py:month_issues"
+      ]
+    },
+    "foms/areas/crew_pay/queries/month.py": {
+      "about": "한 달 셈에 쓸 주문과 명세 줄을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/installer_pay/month_view.py:_month_orders",
+        "foms/services/installer_pay/month_view.py:_statements_by_month",
+        "foms/services/installer_pay/month_view.py:_earlier_rows"
+      ]
+    },
+    "foms/areas/crew_pay/service/year_view.py": {
+      "about": "한 해 시공비를 달마다 모은다.",
+      "from": [
+        "foms/services/installer_pay/year_view.py:MONTH_SUM_KEYS",
+        "foms/services/installer_pay/year_view.py:year_months",
+        "foms/services/installer_pay/year_view.py:_units",
+        "foms/services/installer_pay/year_view.py:_one_decimal",
+        "foms/services/installer_pay/year_view.py:_empty_month",
+        "foms/services/installer_pay/year_view.py:_month_row",
+        "foms/services/installer_pay/year_view.py:_add_people",
+        "foms/services/installer_pay/year_view.py:year_view"
+      ]
+    },
+    "foms/areas/crew_pay/queries/year.py": {
+      "about": "한 해의 마감 명세를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/installer_pay/year_view.py:_statements_by_month"
+      ]
+    },
+    "foms/areas/crew_pay/service/worker_phones.py": {
+      "about": "기사님 줄에 전화번호를 붙인다.",
+      "from": [
+        "foms/services/installer_pay/worker_phones.py:_names_of",
+        "foms/services/installer_pay/worker_phones.py:attach_phones"
+      ]
+    },
+    "foms/areas/crew_pay/queries/people.py": {
+      "about": "기사님 전화번호를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/installer_pay/worker_phones.py:_phone_rows"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "installer_pay_api_bp.route",
+    "sales_commission_api_bp.route",
+    "installer_pay_web_bp.route",
+    "sales_commission_web_bp.route"
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "moves": {
+    "foms/areas/notify/schemas/push_rules.py": {
+      "about": "휴대폰 알림을 보낼지와 얼마나 급한지 가리는 규칙.",
+      "from": [
+        "foms/services/notifications/push_sender.py:_TASK_PATH_PREFIX",
+        "foms/services/notifications/push_sender.py:_PUSH_TASK",
+        "foms/services/notifications/push_sender.py:_TRUTHY",
+        "foms/services/notifications/push_sender.py:PUSH_TTL_SECONDS",
+        "foms/services/notifications/push_sender.py:PUSH_HTTP_TIMEOUT_SECONDS",
+        "foms/services/notifications/push_sender.py:_HIGH_URGENCY_TYPES",
+        "foms/services/notifications/push_sender.py:_DEFAULT_P1_TYPES",
+        "foms/services/notifications/push_sender.py:QUEUED_PUSH_STALE_AFTER",
+        "foms/services/notifications/push_sender.py:_CUSTOMER_NAME_MAX",
+        "foms/services/notifications/push_sender.py:_WORKER_HEALTH_TAG",
+        "foms/services/notifications/push_sender.py:_WORKER_HEALTH_TYPES",
+        "foms/services/notifications/push_sender.py:_TERMINAL_STATUSES",
+        "foms/services/notifications/push_sender.py:_p1_types",
+        "foms/services/notifications/push_sender.py:_endpoint_hash",
+        "foms/services/notifications/push_sender.py:_now",
+        "foms/services/notifications/push_sender.py:_should_push",
+        "foms/services/notifications/push_sender.py:_should_push_type",
+        "foms/services/notifications/push_sender.py:_urgency",
+        "foms/services/notifications/push_sender.py:_generic_title",
+        "foms/services/notifications/push_sender.py:_generic_body",
+        "foms/services/notifications/push_sender.py:_clean_customer_name"
+      ]
+    },
+    "foms/areas/notify/queries/push.py": {
+      "about": "휴대폰 알림을 보낼 때 읽는 주문 · 받는 기기 · 안 읽은 수.",
+      "from": [
+        "foms/services/notifications/push_sender.py:_order_customer_name",
+        "foms/services/notifications/push_sender.py:_installer_day",
+        "foms/services/notifications/push_sender.py:_notice_recipient_is_partner",
+        "foms/services/notifications/push_sender.py:_pending_states",
+        "foms/services/notifications/push_sender.py:_active_subscriptions",
+        "foms/services/notifications/push_sender.py:_unread_counts",
+        "foms/services/notifications/push_sender.py:_team_users",
+        "foms/services/notifications/push_sender.py:_subscription_aggregates",
+        "foms/services/notifications/push_sender.py:_last_push_times"
+      ]
+    },
+    "foms/areas/notify/service/push_payload.py": {
+      "about": "휴대폰 알림 한 건에 실을 내용을 만든다.",
+      "from": [
+        "foms/services/notifications/push_sender.py:_order_bound_text",
+        "foms/services/notifications/push_sender.py:_special_payload",
+        "foms/services/notifications/push_sender.py:_apply_tag",
+        "foms/services/notifications/push_sender.py:_build_payload",
+        "foms/services/notifications/push_sender.py:_test_payload",
+        "foms/services/notifications/push_sender.py:_payload_for_recipient"
+      ]
+    },
+    "foms/areas/notify/service/push_send.py": {
+      "about": "휴대폰 알림을 줄 세우고 기기마다 보낸다.",
+      "from": [
+        "foms/services/notifications/push_sender.py:_vapid_private_key",
+        "foms/services/notifications/push_sender.py:_vapid_claims_sub",
+        "foms/services/notifications/push_sender.py:_import_pywebpush",
+        "foms/services/notifications/push_sender.py:_record_event",
+        "foms/services/notifications/push_sender.py:_update_state_status",
+        "foms/services/notifications/push_sender.py:_deliver_one",
+        "foms/services/notifications/push_sender.py:_drop_overlapped",
+        "foms/services/notifications/push_sender.py:_send_push_impl",
+        "foms/services/notifications/push_sender.py:send_push_for_notification",
+        "foms/services/notifications/push_sender.py:_send_test_impl",
+        "foms/services/notifications/push_sender.py:send_test_push"
+      ]
+    },
+    "foms/areas/notify/service/push_queue.py": {
+      "about": "휴대폰 알림 한 건을 보낼 줄에 세운다.",
+      "from": [
+        "foms/services/notifications/push_sender.py:_web_push_enabled",
+        "foms/services/notifications/push_sender.py:_mark_queue_unavailable",
+        "foms/services/notifications/push_sender.py:enqueue_push_for_notification"
+      ]
+    },
+    "foms/areas/notify/service/push_status.py": {
+      "about": "사람마다 휴대폰 알림을 받을 수 있는 상태인지 모아 보여 준다.",
+      "from": [
+        "foms/services/notifications/push_sender.py:subscription_status_rows"
+      ]
+    },
+    "foms/areas/notify/service/push_overlap.py": {
+      "about": "조금 전에 같은 일로 알림을 받은 사람을 가려낸다.",
+      "from": [
+        "foms/services/notifications/push_overlap.py:*"
+      ]
+    },
+    "foms/areas/notify/service/push_outbox.py": {
+      "about": "뒤에서 도는 일이 꺼낸 휴대폰 알림 한 건을 보낸다.",
+      "from": [
+        "foms/services/notifications/notification_push_delivery.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+ "moves": {
+  "foms/areas/naver_act/routes/create.py": {
+   "about": "주문 만들기 · 확인함 · 담당 정하기 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_create_order",
+    "foms/web/admin/naver_ingest.py:naver_ingest_mark_reviewed",
+    "foms/web/admin/naver_ingest.py:naver_ingest_set_assignee"
+   ]
+  },
+  "foms/areas/naver_act/schemas/events.py": {
+   "about": "주문 기록에 남기는 네이버 처리 이름.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:ATTACH_EVENT_TYPE",
+    "foms/web/admin/naver_ingest.py:DETACH_EVENT_TYPE",
+    "foms/web/admin/naver_ingest.py:RETURN_REJECT_EVENT_TYPE",
+    "foms/web/admin/naver_ingest.py:CANCEL_APPROVE_EVENT_TYPE",
+    "foms/web/admin/naver_ingest.py:RETURN_APPROVE_EVENT_TYPE"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

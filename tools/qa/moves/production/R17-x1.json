@@ -1,0 +1,231 @@
+{
+ "moves": {
+  "foms/areas/remake/schemas/remake_notice.py": {
+   "about": "remake_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/remake_notice.py:logger",
+    "foms/services/notifications/remake_notice.py:TYPE_REGISTERED",
+    "foms/services/notifications/remake_notice.py:TYPE_TO_FACTORY",
+    "foms/services/notifications/remake_notice.py:TYPE_MADE",
+    "foms/services/notifications/remake_notice.py:EXCLUDED_TEAM",
+    "foms/services/notifications/remake_notice.py:_SHIPMENT_TEAM",
+    "foms/services/notifications/remake_notice.py:_DRAWING_TEAM",
+    "foms/services/notifications/remake_notice.py:_ADMIN_ROLE"
+   ]
+  },
+  "foms/areas/remake/queries/remake_notice.py": {
+   "about": "remake_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/remake_notice.py:_customer",
+    "foms/services/notifications/remake_notice.py:message_text",
+    "foms/services/notifications/remake_notice.py:_lead_ids",
+    "foms/services/notifications/remake_notice.py:_rows",
+    "foms/services/notifications/remake_notice.py:notify",
+    "foms/services/notifications/remake_notice.py:_push",
+    "foms/services/notifications/remake_notice.py:_room"
+   ]
+  },
+  "foms/areas/remake/service/remake_notice.py": {
+   "about": "remake_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/remake_notice.py:notify_cancelled"
+   ]
+  },
+  "foms/areas/remake/service/remake_service.py": {
+   "about": "remake_service.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/orders/remake_service.py:POLICY_REGISTER",
+    "foms/services/orders/remake_service.py:POLICY_DECIDE",
+    "foms/services/orders/remake_service.py:POLICY_MAKE",
+    "foms/services/orders/remake_service.py:POLICY_VISIT",
+    "foms/services/orders/remake_service.py:POLICY_PAY",
+    "foms/services/orders/remake_service.py:POLICY_CANCEL",
+    "foms/services/orders/remake_service.py:_OPEN_AS",
+    "foms/services/orders/remake_service.py:_ROUTES",
+    "foms/services/orders/remake_service.py:_MAKE_STEPS",
+    "foms/services/orders/remake_service.py:RemakeError",
+    "foms/services/orders/remake_service.py:RemakeInputError",
+    "foms/services/orders/remake_service.py:_block",
+    "foms/services/orders/remake_service.py:_shipment",
+    "foms/services/orders/remake_service.py:_push",
+    "foms/services/orders/remake_service.py:_need_open",
+    "foms/services/orders/remake_service.py:_find_cycle",
+    "foms/services/orders/remake_service.py:_reproject",
+    "foms/services/orders/remake_service.py:item_spec_text",
+    "foms/services/orders/remake_service.py:_picked_items",
+    "foms/services/orders/remake_service.py:_run",
+    "foms/services/orders/remake_service.py:register_remake",
+    "foms/services/orders/remake_service.py:decide_remake",
+    "foms/services/orders/remake_service.py:make_remake",
+    "foms/services/orders/remake_service.py:set_remake_visit",
+    "foms/services/orders/remake_service.py:set_remake_pay",
+    "foms/services/orders/remake_service.py:cancel_remake",
+    "foms/services/orders/remake_service.py:_close_in_tx",
+    "foms/services/orders/remake_service.py:close_on_complete",
+    "foms/services/orders/remake_service.py:close_on_forced_complete",
+    "foms/services/orders/remake_service.py:close_on_order_cancel",
+    "foms/services/orders/remake_service.py:advance_after_drawing_fix",
+    "foms/services/orders/remake_service.py:reproject"
+   ]
+  },
+  "foms/areas/remake/queries/remake_service.py": {
+   "about": "remake_service.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/orders/remake_service.py:_close_visit",
+    "foms/services/orders/remake_service.py:_reopen_visit"
+   ]
+  },
+  "foms/areas/remake/service/remake_state.py": {
+   "about": "remake_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/orders/remake_state.py:FLAG",
+    "foms/services/orders/remake_state.py:RECEIVED",
+    "foms/services/orders/remake_state.py:DRAWING_FIX",
+    "foms/services/orders/remake_state.py:MADE",
+    "foms/services/orders/remake_state.py:OPEN_STATUSES",
+    "foms/services/orders/remake_state.py:STATUSES",
+    "foms/services/orders/remake_state.py:CLOSED",
+    "foms/services/orders/remake_state.py:CANCELLED",
+    "foms/services/orders/remake_state.py:REMAKE_GATE_CODE",
+    "foms/services/orders/remake_state.py:REMAKE_GATE_MESSAGE",
+    "foms/services/orders/remake_state.py:REASONS",
+    "foms/services/orders/remake_state.py:enabled",
+    "foms/services/orders/remake_state.py:_dict",
+    "foms/services/orders/remake_state.py:_cycles",
+    "foms/services/orders/remake_state.py:current_cycle",
+    "foms/services/orders/remake_state.py:open_cycle",
+    "foms/services/orders/remake_state.py:remake_open",
+    "foms/services/orders/remake_state.py:visit_date",
+    "foms/services/orders/remake_state.py:revisit_ready",
+    "foms/services/orders/remake_state.py:complete_gate_message",
+    "foms/services/orders/remake_state.py:revisit_early_message",
+    "foms/services/orders/remake_state.py:VISIT_KIND",
+    "foms/services/orders/remake_state.py:DONE_KIND",
+    "foms/services/orders/remake_state.py:schedule_rows",
+    "foms/services/orders/remake_state.py:cycle_no",
+    "foms/services/orders/remake_state.py:REMAKE_ACTIVE_CODE",
+    "foms/services/orders/remake_state.py:_BLOCK_MESSAGES",
+    "foms/services/orders/remake_state.py:remake_block_body",
+    "foms/services/orders/remake_state.py:card_view"
+   ]
+  },
+  "foms/areas/remake/schemas/remake_state.py": {
+   "about": "remake_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/orders/remake_state.py:TO_FACTORY",
+    "foms/services/orders/remake_state.py:MAKING"
+   ]
+  },
+  "foms/areas/remake/queries/remake_rows.py": {
+   "about": "remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/remake_rows.py:FACTORY_STATUSES",
+    "foms/services/production/remake_rows.py:_photos"
+   ]
+  },
+  "foms/areas/remake/service/remake_rows.py": {
+   "about": "remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/remake_rows.py:REASON_WORDS",
+    "foms/services/production/remake_rows.py:PHOTO_CAP",
+    "foms/services/production/remake_rows.py:_dict",
+    "foms/services/production/remake_rows.py:_md",
+    "foms/services/production/remake_rows.py:_items",
+    "foms/services/production/remake_rows.py:_drawing",
+    "foms/services/production/remake_rows.py:_card",
+    "foms/services/production/remake_rows.py:remake_cards",
+    "foms/services/production/remake_rows.py:remake_screen"
+   ]
+  },
+  "foms/areas/remake/schemas/remake_rows.py": {
+   "about": "remake_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/remake_rows.py:CARD_CAP",
+    "foms/services/production/remake_rows.py:_VIEW_PREFIX"
+   ]
+  },
+  "foms/areas/remake/service/remake_board.py": {
+   "about": "remake_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/remake_board.py:KIND",
+    "foms/services/shipment/remake_board.py:VISIT_TEXT",
+    "foms/services/shipment/remake_board.py:_STATUS_WORDS",
+    "foms/services/shipment/remake_board.py:_WEEK",
+    "foms/services/shipment/remake_board.py:_REASON_WORDS",
+    "foms/services/shipment/remake_board.py:TIME_CHOICES",
+    "foms/services/shipment/remake_board.py:kind_condition",
+    "foms/services/shipment/remake_board.py:remake_visit_dates",
+    "foms/services/shipment/remake_board.py:remake_visit_items",
+    "foms/services/shipment/remake_board.py:_md",
+    "foms/services/shipment/remake_board.py:attach_remake_visit_text",
+    "foms/services/shipment/remake_board.py:_when",
+    "foms/services/shipment/remake_board.py:_row",
+    "foms/services/shipment/remake_board.py:build_remake_board"
+   ]
+  },
+  "foms/areas/remake/routes/remake.py": {
+   "about": "remake.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/remake.py:logger",
+    "foms/api/remake.py:_NOT_FOUND",
+    "foms/api/remake.py:_FORBIDDEN",
+    "foms/api/remake.py:_SAVE_FAILED",
+    "foms/api/remake.py:_PHOTO_BAD",
+    "foms/api/remake.py:_switch_gate",
+    "foms/api/remake.py:_fail",
+    "foms/api/remake.py:_ok",
+    "foms/api/remake.py:_body",
+    "foms/api/remake.py:_idem",
+    "foms/api/remake.py:_hash",
+    "foms/api/remake.py:_req_hash",
+    "foms/api/remake.py:_live_order",
+    "foms/api/remake.py:cycle_view",
+    "foms/api/remake.py:_run",
+    "foms/api/remake.py:_installer",
+    "foms/api/remake.py:_drawing",
+    "foms/api/remake.py:_factory",
+    "foms/api/remake.py:_shipment",
+    "foms/api/remake.py:_accounting",
+    "foms/api/remake.py:_photo_ids",
+    "foms/api/remake.py:api_remake_form",
+    "foms/api/remake.py:api_remake_photos",
+    "foms/api/remake.py:_registered",
+    "foms/api/remake.py:api_remake_register",
+    "foms/api/remake.py:_cancelled",
+    "foms/api/remake.py:api_remake_cancel",
+    "foms/api/remake.py:_decided",
+    "foms/api/remake.py:api_remake_decide",
+    "foms/api/remake.py:_made",
+    "foms/api/remake.py:api_remake_make",
+    "foms/api/remake.py:_push_new_visit_workers",
+    "foms/api/remake.py:api_remake_visit",
+    "foms/api/remake.py:api_remake_pay_line"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production.part_access:is_production_lead": "foms.areas.production_base.service.part_access:is_production_lead",
+  "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
+  "foms.services.production.home_scope:production_home_mine_only": "foms.areas.production_base.service.home_scope:production_home_mine_only",
+  "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
+  "foms.services.production.write_access:can_write_production": "foms.areas.production_base.service.write_access:can_write_production"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
+}

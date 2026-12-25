@@ -1,0 +1,1088 @@
+{
+ "area": "shipment",
+ "switches": [
+  "dayoff",
+  "ship_setup",
+  "ship_recommend",
+  "ship_assign",
+  "ship_board"
+ ],
+ "tasks": [
+  {
+   "id": "R15-a0",
+   "title": "경계 · 옮길 표 · 기능 목록을 저장소에 넣는다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/areas.py"
+   ],
+   "new_files": [
+    "tools/qa/moves/shipment/R15-a1.json … R15-b2.json(아홉)",
+    "docs/plans/areas/shipment.md",
+    "docs/plans/2026-12-25-r15-shipment-plan.md"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/areas.py --list 출고 → 계획서 1절과 같다(실측 스크립트 · 협력사 서랍 스크립트는 빠지고 crew · schedule_recommendations 는 들어 있다)",
+    "표 아홉의 미리 보기(move_code.py <표>)가 모두 종료 0",
+    "기능 목록 주소 22줄의 새 위치 칸이 찼다(python -X utf8 -W ignore tools/qa/feature_match.py dayoff ship_setup ship_recommend ship_assign ship_board --list shipment)"
+   ],
+   "watch": [
+    "areas.py 는 모든 구역 창이 고친다. 총괄이 한 번에 모아 넣는다",
+    "표는 tools/qa/moves/shipment/ 에 있다",
+    "표에 옮긴 날의 커밋을 함께 적어 둔다. 옛 파일이 하루 일곱 번꼴로 바뀐다"
+   ]
+  },
+  {
+   "id": "R15-p1",
+   "title": "준비물 · 주소 목록 · 장면(다섯 덩이)",
+   "depends": [
+    "R15-a0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/fixtures/installer_dayoff.py",
+    "tools/qa/fixtures/phone_sheets.py"
+   ],
+   "new_files": [
+    "tools/qa/fixtures/shipment.py",
+    "tools/qa/urls/ship_board_read.txt",
+    "tools/qa/urls/ship_board_screens_{pc,tablet,phone}.txt",
+    "tools/qa/urls/ship_assign_write.txt",
+    "tools/qa/urls/ship_setup_{read,write,screens}.txt",
+    "tools/qa/urls/ship_recommend_write.txt",
+    "tools/qa/urls/dayoff_{read,write,screens}.txt",
+    "tools/qa/profiles/{dayoff,ship_setup,ship_recommend,ship_assign,ship_board}.py",
+    "tools/qa/behave/{dayoff,ship_setup,ship_board}.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛 before_after · side_by_side 가 다른 것 0(흔들리는 값이 없다)",
+    "계획서 5절의 갈래마다 장면이 하나 넘게 있다",
+    "준비물 서버의 바깥 연결 기록(--egress-log)에 카카오 · 푸시 · 채널톡이 한 줄도 없다"
+   ],
+   "watch": [
+    "자료는 DB 에 바로 넣는다. 서비스를 불러 심으면 알림이 나간다",
+    "실제 고객 · 직원 이름을 쓰지 않는다(저장소가 공개다)",
+    "주소 22개 가운데 한 번도 안 쓰인 일곱도 장면을 만든다(옮기기로 했다)",
+    "일정판은 계정 넷(관리자 · 출고 담당 · 시공팀 · 프리랜서 영업)과 크기 셋으로 본다. 화면이 계정마다 다르다"
+   ]
+  },
+  {
+   "id": "R15-p2",
+   "title": "시험 목록 다섯과 되돌릴 때 읽을 값의 모양 고정",
+   "depends": [
+    "R15-a0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/domains/test_shipment_*.py · test_installer_dayoff*.py 들(79개쯤, 고치지 않는다)"
+   ],
+   "new_files": [
+    "tools/qa/test_lists/{dayoff,ship_setup,ship_recommend,ship_assign,ship_board}.txt",
+    "tests/areas/shipment/test_stored_shapes.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/area_tests.py dayoff ship_setup ship_recommend ship_assign ship_board → 옛 코드로 모두 초록, 목록에서 빠진 출고 시험 0",
+    "test_stored_shapes.py 가 계획서 8절의 이름 · 열쇠 · 값 모양을 옛 코드에 대고 고정한다. 이름 하나를 바꾼 사본에서 빨개진다"
+   ],
+   "watch": [
+    "옛 자리를 글자로 적은 시험 일곱 곳(계획서 7절)은 옛 파일이 남아 있는 동안 고치지 않는다",
+    "템플릿 글자를 읽는 시험은 동작 시험으로 바꿀 것과 지울 것으로 갈라 적기만 한다"
+   ]
+  },
+  {
+   "id": "R15-c0",
+   "title": "빈 틀 다섯 · 스위치 등록 · 화면 엔트리의 싣는 차례",
+   "depends": [
+    "R15-a0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/platform/new_areas.py",
+    "vite.config.mjs",
+    "static/js/shipment/shipment-entry.js(읽기만)"
+   ],
+   "new_files": [
+    "foms/areas/{dayoff,ship_setup,ship_recommend,ship_assign,ship_board}/__init__.py 와 routes · service · queries · schemas 빈 폴더",
+    "frontend/ship_board/main.ts · main.css",
+    "frontend/ship_setup/main.ts · main.css",
+    "frontend/dayoff/main.ts · main.css",
+    "tests/areas/shipment/test_switches.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "빈 엔트리로 npm run build 종료 0",
+    "스위치 다섯이 저마다 old · admin · all 로 바뀌는 시험 초록",
+    "frontend/ship_board/main.ts 가 옛 묶음(js_chains/shipment-entry.html 의 data-urls)과 같은 차례로 조각의 start() 를 부른다는 시험"
+   ],
+   "watch": [
+    "new_areas.py · vite.config.mjs 는 모든 구역 창이 고친다. 총괄이 한 번에 넣는다",
+    "main.ts 는 여기서 한 번만 쓴다. 화면 작업은 자기 조각 파일만 채운다(같은 파일을 둘이 고치지 않게)",
+    "바탕(docs/plans/areas/shipment-needs.tsv)이 먼저 있어야 한다. 없으면 총괄에게 알리고 기다린다"
+   ]
+  },
+  {
+   "id": "R15-a1",
+   "title": "배정 규칙 1 — 품목별 시공자 · 본 시공자 · 상차 나누기 · 주문 문서 쓰기",
+   "depends": [
+    "R15-c0"
+   ],
+   "old_lines": 1028,
+   "by_hand": 95,
+   "old_files": [
+    "foms/services/shipment/day_load.py",
+    "foms/services/shipment/item_load.py",
+    "foms/services/shipment/item_workers.py",
+    "foms/services/shipment/load_line.py",
+    "foms/services/shipment/main_installers.py",
+    "foms/services/shipment/writer.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_assign/service/item_load.py",
+    "foms/areas/ship_assign/service/item_workers.py",
+    "foms/areas/ship_assign/service/load_view.py",
+    "foms/areas/ship_assign/service/main_installers.py",
+    "foms/areas/ship_assign/service/writer.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-a1.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_assign → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-a1.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_assign → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: item_load 의 갈래 많은 함수(43줄): 값 읽기와 고르기를 둘로",
+    "손볼 함수와 나누는 법: writer 의 52줄 함수: 바꿀 값 만들기와 문서에 쓰기를 둘로",
+    "주문 문서 칸 이름(ITEM_WORKERS_KEY · MAIN_INSTALLERS_KEY · MAIN_ITEM_WORKERS_KEY · MAIN_UNTIL_KEY · WROTE_MAIN_KEY · _ITEM_LOAD_KEY)과 값 모양을 바꾸지 않는다",
+    "새 쓰기 자리를 docs/harness/foms_order_mutation_writer_allowlist.json 과 tests/domains/test_rev_99.py 에 올린다",
+    "완료 구역(foms/areas/completion/service/feed.py)과 시공 · 수당 · 협력사가 옛 자리를 읽는다. 옛 파일은 고치지 않는다"
+   ]
+  },
+  {
+   "id": "R15-a2",
+   "title": "배정 규칙 2 — 별도 시공 · 날짜 도우미 · 시공 조(crew)",
+   "depends": [
+    "R15-a1"
+   ],
+   "old_lines": 1141,
+   "by_hand": 432,
+   "old_files": [
+    "foms/services/crew/assignments.py",
+    "foms/services/crew/workers.py",
+    "foms/services/shipment/separate_day_counts.py",
+    "foms/services/shipment/separate_install.py",
+    "foms/services/shipment_dashboard_helpers.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_assign/service/crew_assignments.py",
+    "foms/areas/ship_assign/service/crew_workers.py",
+    "foms/areas/ship_assign/service/order_days.py",
+    "foms/areas/ship_assign/service/separate_days.py",
+    "foms/areas/ship_assign/service/separate_install.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-a2.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_assign → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-a2.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_assign → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: crew/assignments · workers 의 DB 읽기(303줄)는 queries/crew.py 로 내린다",
+    "손볼 함수와 나누는 법: separate_day_counts 의 DB 읽기(29줄)는 queries 로",
+    "손볼 함수와 나누는 법: shipment_dashboard_helpers 의 61줄 함수: 날짜 고르기와 줄 만들기를 둘로",
+    "밤 작업(tools/cron/installer_pay_distances.py)이 옛 shipment_dashboard_helpers 를 읽는다. 옛 파일을 건드리지 않는다",
+    "queries 로 내릴 때 쿼리 수가 늘지 않는지 센다(옛것과 같은 자료로 쿼리 수 견주기)"
+   ]
+  },
+  {
+   "id": "R15-s1",
+   "title": "출고 설정 서버 — 설정 읽기 · 저장 · 발주사 로고",
+   "depends": [
+    "R15-c0",
+    "R15-p1"
+   ],
+   "old_lines": 952,
+   "by_hand": 280,
+   "old_files": [
+    "foms/api/shipment/orderer_logos.py",
+    "foms/api/shipment/settings.py",
+    "foms/services/shipment/orderer_logos.py",
+    "foms/services/shipment_reference.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_setup/routes/logos.py",
+    "foms/areas/ship_setup/routes/settings.py",
+    "foms/areas/ship_setup/schemas/reference.py",
+    "foms/areas/ship_setup/service/logos.py",
+    "foms/areas/ship_setup/service/reference_rules.py",
+    "foms/areas/ship_setup/service/reference_save.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-s1.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_setup → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-s1.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_setup → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/before_after.py --old . --new . --new-env FOMS_NEW_AREAS=ship_setup --must-run foms/areas/ship_setup --data shipment --urls tools/qa/urls/ship_setup_read.txt · ship_setup_write.txt → 다른 것 0",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: update_shipment_reference_lists(103줄): 영수증 찾기 · 검사 · 쓰기 · 답 만들기 넷으로",
+    "손볼 함수와 나누는 법: validate_reference_payload(57줄): 목록마다 검사 함수 하나씩",
+    "손볼 함수와 나누는 법: api_erp_shipment_settings_save(52줄): 요청 읽기와 답 만들기를 가른다",
+    "옛 템플릿(shipment/settings.html)을 그대로 그린다. 화면은 R15-s2 가 바꾼다",
+    "orderer_logos.py 의 _STATIC_IMAGES 는 __file__ 로 길을 셈한다. 새 자리에서는 값이 달라지니 손으로 고치고 시험으로 고정한다",
+    "도구가 못 돌린 import 둘을 손으로 고친다: routes/settings.py 의 logger, routes/logos.py 의 모듈째 import(orderer_logos as svc)",
+    "erp_shipment_settings.py 는 옮기지 않는다. 새 코드도 옛 자리를 부른다(요청마다 기억 · 리스너가 한 벌이어야 한다)",
+    "설정 열쇠 이름과 판 번호 · 영수증 표(system_setting_receipts)의 모양을 바꾸지 않는다",
+    "storage · SystemSetting 은 foms/core 를 거쳐 부른다"
+   ]
+  },
+  {
+   "id": "R15-r1",
+   "title": "가까운 일정 셈",
+   "depends": [
+    "R15-c0"
+   ],
+   "old_lines": 812,
+   "by_hand": 572,
+   "old_files": [
+    "foms/services/schedule_recommendations.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_recommend/service/nearby.py",
+    "foms/areas/ship_recommend/service/nearby_items.py",
+    "foms/areas/ship_recommend/service/nearby_targets.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-r1.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_recommend → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-r1.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_recommend → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: recommend_nearby_schedules_for_targets(235줄): 좌표 모으기 · 후보 고르기 · 거리 셈 · 정렬 · 답 만들기 다섯으로",
+    "손볼 함수와 나누는 법: compute_nearby_success_payload(153줄): 시작 좌표 · 후보 읽기 · 추천 · 답 넷으로",
+    "손볼 함수와 나누는 법: load_construction_nearby_valid_items(64줄) · load_measurement_nearby_valid_items(69줄): DB 읽기는 queries 로, 거르기는 service 로",
+    "주문의 nearby 주소와 영업 배송 지도가 옛 자리를 읽는다. 옛 파일은 고치지 않는다",
+    "좌표 묶음 조회와 좌표 대기열 넣기는 바깥으로 나간다. foms/core/jobs 의 문으로만 부르고 시험에서는 그 문을 막는다",
+    "나눈 뒤 옛것과 같은 자료를 넣어 추천 차례와 거리 값이 글자 그대로 같은지 견준다(같은 거리일 때의 차례까지)"
+   ]
+  },
+  {
+   "id": "R15-d1",
+   "title": "쉬는 날 서버 — 신청 · 받아 주기 · 돌려보내기",
+   "depends": [
+    "R15-a1",
+    "R15-s1",
+    "R15-p1"
+   ],
+   "old_lines": 511,
+   "by_hand": 213,
+   "old_files": [
+    "foms/api/construction/dayoff.py",
+    "foms/api/shipment/dayoff.py",
+    "foms/services/installer_dayoff.py",
+    "foms/services/installer_dayoff_schedule.py"
+   ],
+   "new_files": [
+    "foms/areas/dayoff/routes/admin.py",
+    "foms/areas/dayoff/routes/mine.py",
+    "foms/areas/dayoff/service/requests.py",
+    "foms/areas/dayoff/service/schedule.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-d1.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py dayoff → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-d1.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py dayoff → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/before_after.py --old . --new . --new-env FOMS_NEW_AREAS=dayoff --must-run foms/areas/dayoff --data shipment --urls tools/qa/urls/dayoff_read.txt · dayoff_write.txt → 다른 것 0",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: installer_dayoff 의 DB 읽기 · 쓰기(136줄)는 queries/requests.py 로",
+    "손볼 함수와 나누는 법: 주소 파일 둘의 DB 읽기(68줄)는 service 를 거치게",
+    "GET /api/shipment/dayoff 는 자주 쓰이는데 대부분 실패한다. 고치지 않고 옛 답 그대로 옮긴다(계획서 8절에 보고)",
+    "받아 주기 · 돌려보내기 뒤 시공자 알림(installer_notices)이 나간다. 옛 자리를 부르고 시험에서는 foms/core/notify 를 막는다",
+    "표 installer_dayoff_requests 의 칸과 상태 값 글자를 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R15-r2",
+   "title": "AS 일정 추천 — 넣기 · 빼기 · 미리 데우기와 주소 넷",
+   "depends": [
+    "R15-a1",
+    "R15-a2",
+    "R15-r1",
+    "R15-p1"
+   ],
+   "old_lines": 1372,
+   "by_hand": 641,
+   "old_files": [
+    "foms/api/shipment/recommendations.py",
+    "foms/services/shipment/as_recommendation.py",
+    "foms/services/shipment/as_recommendation_commit.py",
+    "foms/services/shipment/as_recommendation_parts.py",
+    "foms/services/shipment/as_recommendation_sync.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_recommend/queries/orders.py",
+    "foms/areas/ship_recommend/routes/recommend.py",
+    "foms/areas/ship_recommend/service/as_link.py",
+    "foms/areas/ship_recommend/service/as_link_commit.py",
+    "foms/areas/ship_recommend/service/as_link_parts.py",
+    "foms/areas/ship_recommend/service/as_link_sync.py",
+    "foms/areas/ship_recommend/service/linked.py",
+    "foms/areas/ship_recommend/service/targets.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-r2.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_recommend → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-r2.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_recommend → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/before_after.py --old . --new . --new-env FOMS_NEW_AREAS=ship_recommend --must-run foms/areas/ship_recommend --data shipment --urls tools/qa/urls/ship_recommend_write.txt → 다른 것 0",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: _compute_recommendation_payload(164줄): 대상 만들기 · 후보 못 읽기 · 추천 셈 · 답 만들기 넷으로",
+    "손볼 함수와 나누는 법: cancel_as_recommendation(113줄) · apply_as_recommendation(91줄): 검사 · 바꿀 값 · 쓰기 · 기록 넷으로",
+    "손볼 함수와 나누는 법: _write_ship_recommendations(72줄) · _build_linked_schedules_for_targets(59줄) · _sync_one(51줄): 읽기와 쓰기를 가른다",
+    "손볼 함수와 나누는 법: _load_orders_map · _worker_name_map 은 queries/orders.py 로(표에 이미 그렇게 적었다)",
+    "shipment_as_recommendation_cache.py 는 옮기지 않는다. 새 코드도 옛 자리를 부른다(Redis 이름 foms:asrec:* · 잠금 · 프로세스 안 기억이 한 벌이어야 한다)",
+    "RULE_VERSION · SHREC_SOURCE 글자를 바꾸지 않는다. 바꾸면 기억해 둔 추천이 모두 버려진다",
+    "카카오 길 찾기 앞에서 DB 연결을 돌려주는 줄(_release_db_connection)을 빠뜨리지 않는다. 빠지면 연결이 마른다",
+    "prewarm 은 자주 불린다. 옛것과 답이 같은지와 걸린 시간을 견준다",
+    "AS 구역이 as_recommendation(_commit) 을 옛 자리에서 읽는다. 옛 파일은 고치지 않는다"
+   ]
+  },
+  {
+   "id": "R15-a3",
+   "title": "저장 주소 둘 — 시공자 · 상차 · 시간 · AS 메모 저장과 바뀜 확인",
+   "depends": [
+    "R15-a1",
+    "R15-a2",
+    "R15-s1",
+    "R15-r2"
+   ],
+   "old_lines": 734,
+   "by_hand": 403,
+   "old_files": [
+    "foms/api/shipment/change_ack.py",
+    "foms/api/shipment/settings.py",
+    "foms/services/shipment_change_alerts.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_assign/routes/change_ack.py",
+    "foms/areas/ship_assign/routes/update.py",
+    "foms/areas/ship_assign/service/change_alerts.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-a3.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_assign → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-a3.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_assign → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/before_after.py --old . --new . --new-env FOMS_NEW_AREAS=ship_assign --must-run foms/areas/ship_assign --data shipment --urls tools/qa/urls/ship_assign_write.txt → 다른 것 0",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: api_erp_shipment_update(206줄): 요청 읽기 · 권한과 판 번호 검사 · 바꿀 값 셈(시공자 · 상차 · 시간 · AS 메모 저마다) · 쓰기 · 기록 · 알림 · 캐시 비우기 · 답 일곱으로",
+    "손볼 함수와 나누는 법: api_shipment_change_ack(59줄): 검사와 쓰기를 가른다. DB 읽기(69줄)는 queries 로",
+    "손볼 함수와 나누는 법: shipment_change_alerts 의 DB 읽기(44줄)는 queries 로",
+    "한 번의 저장이 한 트랜잭션이다. 나눈 뒤에도 commit 은 한 번이고 차례가 같아야 한다(쓰기 → 기록 → commit → 알림 → 캐시 비우기)",
+    "판 번호가 어긋났을 때 · 같은 요청이 두 번 왔을 때(영수증 order_mutation_receipts)의 답이 옛것과 글자 그대로 같아야 한다",
+    "보안 기록의 detail.change_set 열쇠를 관리자 기록 화면이 읽는다. 모양을 바꾸지 않는다",
+    "상차가 바뀌면 푸시와 실시간 신호가 나간다. 옛 알림 모듈을 부르고 시험에서는 foms/core/notify 를 막는다",
+    "도구가 못 돌린 것: routes/update.py 가 _if_match_from_request 를 옛 자리에서 부른다 → foms/core/answers 의 문으로 바꾼다. change_ack 가 ship_recommend 의 routes 를 부른다 → foms/core/auth 의 문으로 바꾼다",
+    "실패 63/1,461 은 옛 답 그대로 옮긴다"
+   ]
+  },
+  {
+   "id": "R15-b1",
+   "title": "일정판 읽기 규칙 — 줄 만들기 · 거르기 · 준비 칸 · 하루치 출고표 · 휴대폰 줄",
+   "depends": [
+    "R15-a1",
+    "R15-a2",
+    "R15-r2"
+   ],
+   "old_lines": 1720,
+   "by_hand": 514,
+   "old_files": [
+    "foms/services/shipment/as_note.py",
+    "foms/services/shipment/balance_badge.py",
+    "foms/services/shipment/item_lines.py",
+    "foms/services/shipment/phone_rows.py",
+    "foms/services/shipment/phone_scope.py",
+    "foms/services/shipment/readiness.py",
+    "foms/services/shipment/ship_list_download.py",
+    "foms/services/shipment/tablet_day_sheet.py",
+    "foms/services/shipment_dashboard_display.py",
+    "foms/services/shipment_dashboard_filters.py",
+    "foms/services/shipment_read_model.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_board/schemas/filters.py",
+    "foms/areas/ship_board/service/as_note.py",
+    "foms/areas/ship_board/service/balance_badge.py",
+    "foms/areas/ship_board/service/day_sheet.py",
+    "foms/areas/ship_board/service/item_lines.py",
+    "foms/areas/ship_board/service/list_download.py",
+    "foms/areas/ship_board/service/phone_rows.py",
+    "foms/areas/ship_board/service/phone_scope.py",
+    "foms/areas/ship_board/service/read_model.py",
+    "foms/areas/ship_board/service/readiness.py",
+    "foms/areas/ship_board/service/rows.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-b1.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_board → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-b1.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_board → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: build_tablet_day_sheet(190줄): 날짜별 묶기 · 팀별 묶기 · 줄 만들기 · 합계 넷으로",
+    "손볼 함수와 나누는 법: compute_shipment_panel_aggregates(99줄) · compute_shipment_derived_template_payloads(83줄): 집계 하나에 함수 하나",
+    "손볼 함수와 나누는 법: parse_shipment_dashboard_filters(55줄): 주소 값마다 읽는 함수로",
+    "손볼 함수와 나누는 법: enrich_shipment_rows(51줄): 줄 하나 꾸미기를 뗀다",
+    "시공 · 협력사가 build_tablet_day_sheet 와 phone_rows 를 옛 자리에서 읽는다. 옛 파일은 고치지 않는다",
+    "집계 둘의 답은 캐시에 들어간다. 값 모양이 달라지면 되돌렸을 때 옛 코드가 못 읽는다 → R15-p2 의 고정 시험이 지킨다",
+    "다시 내놓기만 하는 이름(shipment_as_content_text)은 주문의 as_content_text:current_as_content_text 를 바로 부르게 손으로 고친다"
+   ]
+  },
+  {
+   "id": "R15-b2",
+   "title": "일정판 주소 — 도구로 1,405줄을 옮기고 작은 함수 나누기(옆 창 · 팀 묶음 · 휴대폰). 화면 주소 695줄은 옮기기만 한다",
+   "depends": [
+    "R15-b1",
+    "R15-a3",
+    "R15-p1"
+   ],
+   "old_lines": 710,
+   "by_hand": 470,
+   "old_files": [
+    "foms/web/shipment/dashboard.py",
+    "foms/web/shipment/phone_sheet.py",
+    "foms/web/shipment/phone_view.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_board/queries/panel.py",
+    "foms/areas/ship_board/routes/page.py",
+    "foms/areas/ship_board/routes/sheet.py",
+    "foms/areas/ship_board/service/page_parts.py",
+    "foms/areas/ship_board/service/phone_sheet.py",
+    "foms/areas/ship_board/service/phone_view.py",
+    "foms/areas/ship_board/service/team_groups.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/shipment/R15-b2.json --write → 종료 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_board → 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/shipment/R15-b2.json → 다름 · 부르는 것이 다름 이 아래 손볼 함수뿐",
+    "python -X utf8 tools/qa/area_tests.py ship_board → 옛 코드 · 새 코드 모두 초록",
+    "python -X utf8 tools/qa/before_after.py --old . --new . --new-env FOMS_NEW_AREAS=ship_board --must-run foms/areas/ship_board --data shipment --urls tools/qa/urls/ship_board_read.txt → 다른 것 0",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수와 나누는 법: erp_shipment_tablet_sheet(138줄): 주문 읽기 · 볼 수 있는지 · 창 내용 만들기 · 그리기 넷으로",
+    "손볼 함수와 나누는 법: _compute_shipment_team_group_meta(67줄) · compute_team_remaining_units_for_date(58줄): 팀 하나 셈을 뗀다",
+    "손볼 함수와 나누는 법: build_ship_phone(56줄) · phone_sheet_context(55줄): 묶음마다 만드는 함수로. phone_sheet 의 flask 부르기는 routes 로 올린다",
+    "손볼 함수와 나누는 법: routes/page.py(695줄)는 옮기기만 하고 손대지 않는다. 나누는 것은 R15-b3",
+    "옛 템플릿(shipment/dashboard.html · tablet_sheet.html)을 그대로 그린다",
+    "endpoint 이름 erp_shipment_page.erp_shipment_dashboard 를 바꾸지 않는다(foms/platform/http.py 가 글자로 안다)",
+    "이 작업이 끝나면 clean_area 는 page.py 한 파일만 걸린다. 그 한 줄만 남은 것을 확인한다"
+   ]
+  },
+  {
+   "id": "R15-b3",
+   "title": "일정판 화면 주소(570줄 함수) 나누기",
+   "depends": [
+    "R15-b2"
+   ],
+   "old_lines": 695,
+   "by_hand": 600,
+   "old_files": [
+    "foms/web/shipment/dashboard.py:erp_shipment_dashboard · _shipment_xlsx_response"
+   ],
+   "new_files": [
+    "foms/areas/ship_board/routes/page.py",
+    "foms/areas/ship_board/service/page_scope.py",
+    "foms/areas/ship_board/service/page_panel.py",
+    "foms/areas/ship_board/service/page_rows.py",
+    "foms/areas/ship_board/service/page_tablet.py",
+    "foms/areas/ship_board/service/page_phone.py",
+    "foms/areas/ship_board/service/page_context.py",
+    "tests/areas/shipment/test_page_same.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_board → 종료 0",
+    "python -X utf8 tools/qa/before_after.py --old . --new . --new-env FOMS_NEW_AREAS=ship_board --must-run foms/areas/ship_board --data shipment --urls tools/qa/urls/ship_board_read.txt → 다른 것 0(온 화면 · 조각 · export=xlsx · ship_pc_table=1 · 검색 · mine · 계정 넷 · 크기 셋)",
+    "tests/areas/shipment/test_page_same.py: 옛 함수와 새 함수에 같은 요청을 넣어 템플릿에 넘기는 값이 열쇠 하나까지 같다",
+    "쿼리 수와 걸린 시간이 옛것과 같다(가운데 값 10% · p95 15% 안)",
+    "python -X utf8 tools/qa/wrong_copies.py make/try → 손으로 나눈 함수마다 일부러 틀린 사본에서 시험이 빨개진다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "나누는 차례는 계획서 3-5 의 열세 갈래 그대로. 갈래 하나에 함수 하나, 주소 함수는 차례대로 부르기만 한다",
+    "캐시 이름(shipment · panel_aggregates · derived)과 지문에 들어가는 값의 차례를 바꾸지 않는다. 바꾸면 켜는 순간 캐시가 갈리고 되돌리면 옛 코드가 못 읽는다",
+    "변경 알림 띠는 캐시 밖에서 읽는다. 캐시 안으로 넣지 않는다",
+    "휴대폰은 PC 표를 만들지 않는다(ship_omit_pc_table). 이 지름길을 잃으면 휴대폰이 느려진다",
+    "운영에서 아주 많이 쓰이고 실패도 자주 난다. 실패도 옛 답 그대로다. 까닭은 찾아서 보고만 한다",
+    "하루에 한 번꼴로 옛 dashboard.py 가 바뀐다. 시작할 때의 커밋을 적고, 끝낼 때 그 뒤에 들어온 고침을 새 코드에 넣었는지 따라가기 검사로 본다"
+   ]
+  },
+  {
+   "id": "R15-s2",
+   "title": "출고 설정 화면",
+   "depends": [
+    "R15-s1",
+    "R15-p1"
+   ],
+   "old_lines": 870,
+   "by_hand": 120,
+   "old_files": [
+    "templates/shipment/settings.html · settings_fragment.html",
+    "templates/shipment/partials/settings_body.html(508줄, 안에 든 script 셋)",
+    "templates/shipment/partials/orderer_logos_tab.html(script 하나)",
+    "static/js/shipment/orderer-logos.js",
+    "static/css/components/foms-shipment-worker-calendar.css"
+   ],
+   "new_files": [
+    "templates/ship_setup/page.html · body_*.html(300줄 아래로 나눈다)",
+    "frontend/ship_setup/*.ts",
+    "frontend/ship_setup/*.css",
+    "tests/frontend/ship_setup/"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_setup → 초록",
+    "python -X utf8 tools/qa/clean_area.py ship_setup → 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py ship_setup <그림 폴더> --sizes pc,phone → 종료 0(점 하나까지 같음)",
+    "python -X utf8 tools/qa/same_actions.py ship_setup --old . --new . --new-env FOMS_NEW_AREAS=ship_setup --must-run foms/areas/ship_setup --data shipment → 모두 같음",
+    "python -X utf8 tools/qa/switch_moment.py ship_setup → 종료 0",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "화면 안 script 넷을 TS 로 옮긴다. Jinja 값은 data-* 로 넘기고 safeJsonParse 로 읽는다",
+    "settings_body.html 은 15일에 22번 고쳐졌다. 시작할 때의 커밋을 적는다",
+    "쉬는 날 처리 창을 싣는 줄은 R15-d2 가 만든 조각 하나를 include 만 한다",
+    "화면 글은 옛 화면 글자 그대로다. 새로 짓지 않는다"
+   ]
+  },
+  {
+   "id": "R15-d2",
+   "title": "쉬는 날 창 둘 — 시공자 신청 창 · 출고팀 처리 창",
+   "depends": [
+    "R15-d1",
+    "R15-p1"
+   ],
+   "old_lines": 1093,
+   "by_hand": 110,
+   "old_files": [
+    "static/js/construction/dayoff-sheet.js · dayoff-mine.js",
+    "static/js/shipment/dayoff-admin.js · dayoff-admin-views.js",
+    "static/css/components/foms-dayoff.css",
+    "templates/shipment/partials/dayoff_admin_home_bar.html(script 둘)",
+    "templates/partials/shared/foms_app_shell.html(28~32줄)"
+   ],
+   "new_files": [
+    "frontend/dayoff/*.ts",
+    "frontend/dayoff/*.css",
+    "templates/dayoff/admin_bar.html · assets.html",
+    "tests/frontend/dayoff/"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/dayoff → 초록",
+    "python -X utf8 tools/qa/clean_area.py dayoff → 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py dayoff <그림 폴더> --sizes pc,phone → 종료 0(점 하나까지 같음)",
+    "python -X utf8 tools/qa/same_actions.py dayoff --old . --new . --new-env FOMS_NEW_AREAS=dayoff --must-run foms/areas/dayoff --data shipment → 모두 같음",
+    "옛 스크립트 + 새 주소, 새 스크립트 + 옛 주소 두 조합에서 신청 · 받아 주기 · 돌려보내기가 된다",
+    "한 화면에 옛 묶음과 새 묶음이 함께 실리지 않는다(일정판 · 설정 · 현황판 휴대폰 홈 · 시공팀 셸 네 곳에서 script 주소를 센다)",
+    "python -X utf8 tools/qa/switch_moment.py dayoff → 종료 0",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수: dayoff-sheet.js 의 paint(45줄, 갈래) → 상태마다 그리는 함수로",
+    "공용 셸 한 줄을 고친다(시공팀 계정에 싣는 줄을 area_is_new 로 가른다). 공용 틀 창과 겹치니 총괄에게 먼저 알린다",
+    "현황판 휴대폰 홈이 옛 조각(dayoff_admin_home_bar.html)을 include 한다. 옛 조각 안에서 새 조각으로 넘기는 한 줄만 더하고 이름은 그대로 둔다",
+    "시공팀 화면은 실내에서 맨손으로 쓴다. 모양은 옛 화면 그대로다"
+   ]
+  },
+  {
+   "id": "R15-b4",
+   "title": "일정판 CSS 옮기기 — PC · 태블릿 · 휴대폰 모두",
+   "depends": [
+    "R15-c0"
+   ],
+   "old_lines": 5096,
+   "by_hand": 0,
+   "old_files": [
+    "static/css/contexts/shipment/*.css(여덟, 4,589줄)",
+    "static/css/components/foms-load-pick.css · foms-load-split.css · foms-shipment-mobile.css"
+   ],
+   "new_files": [
+    "frontend/ship_board/styles/*.css(파일마다 500줄 아래)"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "npm run build 종료 0",
+    "python -X utf8 tools/qa/clean_area.py ship_board → 종료 0",
+    "옛 CSS 와 새 CSS 의 규칙 목록(선택자 · 선언 · 차례)이 같다(주석과 빈 줄만 다르다)를 스크립트로 견준다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "글자 그대로 옮기고 파일만 나눈다. dashboard-table-extras.css(1,426줄)는 셋으로 나누되 규칙의 차례를 바꾸지 않는다",
+    "font-size 의 px 는 calc(Npx * var(--foms-fs, 1)) 꼴 그대로 둔다. PC 글자 · 단추를 줄이지 않는다",
+    "옛 CSS 파일은 지우지 않는다. 시공 화면과 전역 묶음이 싣는다",
+    "main.css 에 싣는 차례는 옛 화면이 link 로 싣던 차례와 같아야 한다"
+   ]
+  },
+  {
+   "id": "R15-b5",
+   "title": "PC 일정판 화면 — 틀 · 표 · 거르기 · 열 고르기",
+   "depends": [
+    "R15-b3",
+    "R15-b4",
+    "R15-p1"
+   ],
+   "old_lines": 2280,
+   "by_hand": 420,
+   "old_files": [
+    "templates/shipment/dashboard.html · layout.html · partials/dashboard_fragment.html · dashboard_scripts.html",
+    "templates/shipment/partials/dashboard_main.html(942줄, script 열하나 · style= 다섯)",
+    "templates/partials/shared/js_chains/shipment-entry.html",
+    "static/js/shipment/shipment-dashboard.js(22~880줄)",
+    "static/js/shipment/dashboard-columns.js · shipment-focus-mark.js · shipment-entry.js"
+   ],
+   "new_files": [
+    "templates/ship_board/page.html · pc_*.html(300줄 아래)",
+    "frontend/ship_board/pc/*.ts",
+    "tests/frontend/ship_board/pc/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "python -X utf8 tools/qa/clean_area.py ship_board → 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/shipment/R15-b5.json → 다름이 아래 손볼 함수뿐",
+    "새 템플릿은 아직 주소에 잇지 않는다(잇는 것은 R15-b11). 준비물 서버에서 템플릿 이름만 바꿔 그려 옛 HTML 과 견준다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수: 맨 바깥 IIFE(855줄)는 껍데기를 벗겨 모듈로. renderAll(110줄)은 그리는 것마다 함수로. 이름 없는 112줄 · 57줄 함수는 이름을 붙이고 둘로. dashboard-columns 의 IIFE(166줄)도 벗긴다",
+    "태블릿 · 휴대폰 자리는 옛 조각을 그대로 include 해 둔다. 그 줄은 R15-b11 이 바꾼다",
+    "생산의 remake_board.html 과 협력사의 partner_request_board.html include 는 옛 이름 그대로 둔다",
+    "옛 스크립트가 읽는 표시(id · class · data-*)를 새 HTML 에서 지우지 않는다. 열어 둔 탭이 멈춘다(open_tabs.py)",
+    "dashboard_main.html 은 15일에 42번 고쳐졌다. 시작할 때의 커밋을 적는다",
+    "스크립트 표(tools/qa/moves/shipment/R15-b5.json)는 이 작업이 만든다. move_script.mjs 에 미리 보기가 없어 계획 때 만들지 못했다"
+   ]
+  },
+  {
+   "id": "R15-b6",
+   "title": "줄에 붙는 창 — 시공자 고르기 · 상차 고르기 · 바뀜 알림 띠 · AS 메모",
+   "depends": [
+    "R15-b4",
+    "R15-a3",
+    "R15-p1"
+   ],
+   "old_lines": 1340,
+   "by_hand": 600,
+   "old_files": [
+    "static/js/shipment/ship-item-workers.js",
+    "static/js/shipment/ship-item-load.js",
+    "static/js/shipment/ship-item-load-both.js",
+    "static/js/shipment/shipment-change-alert.js",
+    "static/js/shipment/shipment-as-note.js",
+    "templates/shipment/partials/shipment_change_macros.html · item_load_cells.html · item_worker_cells.html · balance_marks.html · ready_marks.html · separate_marks.html"
+   ],
+   "new_files": [
+    "frontend/ship_board/row/*.ts",
+    "templates/ship_board/row_*.html",
+    "tests/frontend/ship_board/row/"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "node tools/qa/same_script.mjs tools/qa/moves/shipment/R15-b6.json → 다름이 아래 손볼 함수뿐",
+    "tests/frontend/ship_board/row: 고르기 → 저장 요청의 본문이 옛 스크립트가 보내던 것과 글자 그대로 같다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수: ship-item-workers 의 IIFE(280줄) · shipment-change-alert 의 IIFE(268줄)는 껍데기를 벗긴다. focusOrderRow(33줄)는 찾기와 움직이기를 가른다",
+    "저장은 frontend/shell 의 쓰기 문으로만 한다. 판 번호가 어긋났을 때의 안내 글은 옛 글자 그대로다",
+    "PC · 태블릿 · 휴대폰이 함께 쓴다. 세 크기에서 모두 눌러 본다(R15-b11 의 장면)"
+   ]
+  },
+  {
+   "id": "R15-b7",
+   "title": "태블릿 일정판과 주문 옆 창(태블릿 · PC)",
+   "depends": [
+    "R15-b4",
+    "R15-b2",
+    "R15-p1"
+   ],
+   "old_lines": 1337,
+   "by_hand": 190,
+   "old_files": [
+    "static/js/shipment/tablet-ship-expand.js",
+    "static/js/shipment/tablet-ship-assign-sep.js",
+    "static/js/shipment/tablet-ship-assign.js",
+    "static/js/shipment/tablet-ship-capstrip.js",
+    "static/js/shipment/tablet-ship-datebar.js",
+    "static/js/shipment/tablet-ship-sheet.js",
+    "static/js/shipment/pc-ship-sheet.js",
+    "templates/shipment/partials/tablet_ship_grid.html · tablet_sheet.html"
+   ],
+   "new_files": [
+    "frontend/ship_board/tablet/*.ts",
+    "frontend/ship_board/sheet/*.ts",
+    "templates/ship_board/tablet_*.html · sheet.html",
+    "tests/frontend/ship_board/tablet/"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "node tools/qa/same_script.mjs tools/qa/moves/shipment/R15-b7.json → 다름이 아래 손볼 함수뿐",
+    "준비물 서버에서 태블릿 크기로 옛 HTML 과 견준다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수: tablet-ship-assign 의 open(33줄) · onPopClick(23줄), pc-ship-sheet 의 save(28줄) — 갈래를 함수로 뗀다",
+    "공장 태블릿은 펜으로 쓴다. 누르는 자리의 크기와 자리를 바꾸지 않는다",
+    "tablet-prb-drop.js 는 협력사 몫이다(경계표). 협력사가 받지 않으면 이 작업에 넣는다",
+    "자리 셈은 화면 배율로 나눈다(frontend/shell 의 배율 문)"
+   ]
+  },
+  {
+   "id": "R15-b8",
+   "title": "휴대폰 일정판과 고치기 창",
+   "depends": [
+    "R15-b4",
+    "R15-b2",
+    "R15-p1"
+   ],
+   "old_lines": 832,
+   "by_hand": 60,
+   "old_files": [
+    "templates/shipment/partials/shipment_phone.html · shipment_phone_day.html · _head · _mine · _rows · _search · shipment_phone_sheet.html",
+    "templates/shipment/partials/shipment_mobile_edit_sheet.html(script 하나)",
+    "static/js/shipment/phone-ship-sheet.js"
+   ],
+   "new_files": [
+    "frontend/ship_board/phone/*.ts",
+    "templates/ship_board/phone_*.html",
+    "tests/frontend/ship_board/phone/"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "node tools/qa/same_script.mjs tools/qa/moves/shipment/R15-b8.json → 다름이 아래 손볼 함수뿐",
+    "준비물 서버에서 휴대폰 크기 · 계정 넷으로 옛 HTML 과 견준다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "휴대폰 셸에 들어가려면 문이 둘이다(layout.html 의 몸 class 와 layout_head.html 의 CSS). 둘 다 옛 그대로 둔다",
+    "사진 칸은 data-foms-no-capture 를 그대로 둔다. 빠지면 카메라만 열린다",
+    "shipment_phone_sheet.html 은 15일에 13번, phone_sheet.py 는 14번 고쳐졌다"
+   ]
+  },
+  {
+   "id": "R15-b9",
+   "title": "그림으로 내보내기",
+   "depends": [
+    "R15-b4",
+    "R15-p1"
+   ],
+   "old_lines": 840,
+   "by_hand": 420,
+   "old_files": [
+    "static/js/shipment/image-export.js"
+   ],
+   "new_files": [
+    "frontend/ship_board/export/*.ts(300줄 아래 넷쯤)",
+    "tests/frontend/ship_board/export/"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "node tools/qa/same_script.mjs tools/qa/moves/shipment/R15-b9.json → 다름이 아래 손볼 함수뿐",
+    "같은 준비물로 옛 스크립트와 새 스크립트가 만든 표(HTML)가 글자 그대로 같다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수: IIFE(826줄) 껍데기 벗기기, buildExportTable(132줄)은 머리 · 줄 · 합계 · 꾸미기로, 이름 없는 58줄 함수는 이름을 붙이고 둘로, collectLines(32줄)는 갈래를 뗀다",
+    "그림 저장은 frontend/shell 의 문으로 한다. 발주사 로고 그림 주소는 ship_setup 의 주소 그대로다",
+    "출고 담당이 이 그림을 바깥 대화방에 붙인다. 글자 하나 · 줄 하나까지 옛것과 같아야 한다"
+   ]
+  },
+  {
+   "id": "R15-b10",
+   "title": "AS 일정 추천 창",
+   "depends": [
+    "R15-b4",
+    "R15-r2",
+    "R15-p1"
+   ],
+   "old_lines": 600,
+   "by_hand": 574,
+   "old_files": [
+    "static/js/shipment/shipment-dashboard.js(880~1463줄, shipmentAsRecommendUi)",
+    "templates/shipment/partials/asrec_timeline_partial.html"
+   ],
+   "new_files": [
+    "frontend/ship_board/recommend/*.ts(300줄 아래 넷쯤)",
+    "templates/ship_board/asrec_timeline.html",
+    "tests/frontend/ship_board/recommend/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "node tools/qa/same_script.mjs tools/qa/moves/shipment/R15-b10.json → 다름이 아래 손볼 함수뿐",
+    "tests/frontend/ship_board/recommend: 열기 → 고르기 → 넣기 · 빼기에서 보내는 요청이 옛것과 같다",
+    "옛 글 지문을 적는다(바탕의 따라가기 검사). 옛 함수 한 줄을 바꿔 보고 검사가 빨개지는지 본다"
+   ],
+   "watch": [
+    "손볼 함수: shipmentAsRecommendUi(574줄) 하나가 창 전부다. 안쪽 함수는 거의 그대로 옮겨지니 상태(바깥 변수) · 그리기 · 요청 · 듣기로 파일을 가른다. renderAll 은 R15-b5 와 겹치지 않게 이 창 것만 가져온다",
+    "미리 데우기(prewarm)는 화면이 열릴 때마다 간다. 부르는 때와 횟수를 바꾸지 않는다",
+    "추천 주소는 ship_recommend 것이다. 화면 묶음은 다른 구역의 화면 코드를 부를 수 없어 창은 일정판 묶음에 둔다"
+   ]
+  },
+  {
+   "id": "R15-b11",
+   "title": "일정판 화면 묶기 — 새 템플릿을 주소에 잇기",
+   "depends": [
+    "R15-b5",
+    "R15-b6",
+    "R15-b7",
+    "R15-b8",
+    "R15-b9",
+    "R15-b10",
+    "R15-d2"
+   ],
+   "old_lines": 0,
+   "by_hand": 40,
+   "old_files": [
+    "foms/areas/ship_board/routes/page.py · sheet.py(그릴 템플릿 이름)",
+    "templates/ship_board/page.html(태블릿 · 휴대폰 include 줄)",
+    "foms/platform/template_warm.py"
+   ],
+   "new_files": [
+    "tools/qa/behave/ship_board.py(장면 채우기)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "npm run build → 종료 0, npm run test -- tests/frontend/ship_board → 초록",
+    "python -X utf8 tools/qa/clean_area.py ship_board → 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py ship_board <그림 폴더> --sizes pc,tablet,phone → 종료 0(점 하나까지 같음)",
+    "python -X utf8 tools/qa/same_actions.py ship_board --old . --new . --new-env FOMS_NEW_AREAS=ship_board --must-run foms/areas/ship_board --data shipment → 모두 같음",
+    "python -X utf8 tools/qa/same_styles.py --old . --new . --new-env FOMS_NEW_AREAS=ship_board --data shipment --urls tools/qa/urls/ship_board_screens_pc.txt · _tablet.txt · _phone.txt --sizes pc,tablet,phone → 다른 것 0",
+    "python -X utf8 tools/qa/switch_moment.py ship_board → 종료 0",
+    "python -X utf8 tools/qa/open_tabs.py <운영 커밋> → 살펴볼 표시 0",
+    "새 화면에서 옛 묶음(shipment-entry.js)이 실리지 않고, 옛 화면에서 새 묶음이 실리지 않는다"
+   ],
+   "watch": [
+    "옛 묶음은 window.__fomsShipment… 전역 넷으로 한 번만 실리게 막는다. 새 묶음과 한 탭에 함께 있으면 듣는 것이 두 번 붙는다 → 스위치를 넘긴 탭에서 눌러 본다",
+    "template_warm.py 는 공용 틀 파일이다. 새 템플릿 둘을 데우는 줄만 더한다. 빠지면 배포 뒤 첫 요청이 느리다",
+    "나란히 찍은 그림은 PC · 태블릿 · 휴대폰과 계정 넷을 모두 찍는다"
+   ]
+  },
+  {
+   "id": "R15-x1",
+   "title": "출고 설정 기억 모듈을 새 자리로(배포로 넘긴다)",
+   "depends": [
+    "R15-z1"
+   ],
+   "old_lines": 419,
+   "by_hand": 161,
+   "old_files": [
+    "foms/services/erp_shipment_settings.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_setup/service/settings_memory.py",
+    "foms/areas/ship_setup/service/settings_apply.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_setup → 종료 0",
+    "옛 모듈은 새 모듈의 이름을 다시 내놓기만 한다(리스너는 한 번만 등록된다는 시험)",
+    "python -m pytest tests/domains/test_erp_shipment_settings.py -q → 초록",
+    "설정을 저장한 바로 다음 요청이 새 값을 읽는다(같은 요청 안 · 다음 요청 · 롤백 뒤 세 장면)"
+   ],
+   "watch": [
+    "스위치가 없다. 되돌리는 길은 배포 되돌리기뿐이다. 다섯 스위치가 모두 all 이 되고 한 주 지난 뒤에 한다",
+    "열세 구역쯤과 뒤에서 도는 일 둘이 옛 이름으로 부른다. 옛 이름은 모두 남긴다",
+    "손볼 함수: apply_shipment_settings(52줄) 과 리스너 등록(파일을 읽을 때 도는 줄)을 한 번만 부르는 함수로"
+   ]
+  },
+  {
+   "id": "R15-x2",
+   "title": "AS 추천 캐시 모듈을 새 자리로(배포로 넘긴다)",
+   "depends": [
+    "R15-z1"
+   ],
+   "old_lines": 710,
+   "by_hand": 349,
+   "old_files": [
+    "foms/services/shipment_as_recommendation_cache.py"
+   ],
+   "new_files": [
+    "foms/areas/ship_recommend/service/cache_pool.py",
+    "foms/areas/ship_recommend/service/cache_route.py",
+    "foms/areas/ship_recommend/service/cache_keys.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py ship_recommend → 종료 0",
+    "Redis 이름 · KEY_VERSION · 잠금 이름이 옛것과 글자 그대로 같다(R15-p2 의 고정 시험)",
+    "python -m pytest tests/domains/test_shipment_as_recommendations.py tests/domains/test_shipment_asrec_prewarm_perf.py -q → 초록"
+   ],
+   "watch": [
+    "스위치가 없다. 되돌리는 길은 배포 되돌리기뿐이다. 01:30~02:30 · 05:31 · 07:30 을 피해 올린다",
+    "손볼 함수: get_or_compute_candidate_pool(114줄) · _build_candidate_pool_payload(82줄) · make_route_provider(68줄). 프로세스 안 기억(_proc_*)과 global 은 한 객체로 모은다",
+    "카카오 길 찾기가 나간다. 시험에서는 길 찾기 문을 막는다",
+    "AS · 주문 · 현황판 캐시가 비워라를 옛 이름으로 부른다. 옛 이름은 모두 남긴다"
+   ]
+  },
+  {
+   "id": "R15-z1",
+   "title": "서버 넷(dayoff · ship_setup · ship_recommend · ship_assign) 전체 견주기",
+   "depends": [
+    "R15-d2",
+    "R15-s2",
+    "R15-r2",
+    "R15-a3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 -W ignore tools/qa/feature_match.py dayoff ship_setup ship_recommend ship_assign --list shipment → 이 넷의 줄에 빈칸 0",
+    "네 구역의 before_after · side_by_side · same_actions · switch_moment 가 모두 종료 0",
+    "표 일곱의 same_code 에서 다름이 손본 함수뿐이고, 손본 함수마다 답을 견주는 시험이 있다",
+    "스위치를 old → admin → all → old 로 넘기며 저장한 값을 다른 쪽 코드가 읽는다"
+   ],
+   "watch": [
+    "고치지 않는다. 보고만 한다",
+    "저장 주소는 옛 코드로 쓴 것을 새 코드가, 새 코드로 쓴 것을 옛 코드가 읽는지 두 쪽 다 본다"
+   ]
+  },
+  {
+   "id": "R15-z2",
+   "title": "일정판(ship_board) 전체 견주기",
+   "depends": [
+    "R15-b11"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 -W ignore tools/qa/feature_match.py dayoff ship_setup ship_recommend ship_assign ship_board --list shipment → 종료 0",
+    "PC · 태블릿 · 휴대폰과 계정 넷의 side_by_side · same_actions · same_styles 가 모두 종료 0",
+    "속도: 옛 대 새의 가운데 값이 10%, p95 가 15% 안이다(온 화면 · 조각 · 휴대폰)",
+    "switch_moment.py · open_tabs.py 종료 0"
+   ],
+   "watch": [
+    "고치지 않는다. 보고만 한다",
+    "스테이징에서 볼 때 상차 바뀜 알림이 가는 방은 진짜 방이다. 저장 단추는 준비물 서버에서만 누른다"
+   ]
+  }
+ ]
+}

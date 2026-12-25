@@ -1,0 +1,254 @@
+{
+  "moves": {
+    "frontend/estimate/wiring/layout-sync-wiring.ts": {
+      "about": "창 크기가 바뀌면 화면 높이를 다시 맞춘다.",
+      "from": [
+        "static/js/wdcalculator/layout-sync-wiring.js:WdCalculatorLayoutSyncWiring",
+        "static/js/wdcalculator/layout-sync-wiring.js:configure",
+        "static/js/wdcalculator/layout-sync-wiring.js:initLayoutSyncWiring"
+      ]
+    },
+    "frontend/estimate/wiring/unsaved-exit-guard.ts": {
+      "about": "저장하지 않고 나가려 하면 묻는다.",
+      "from": [
+        "static/js/wdcalculator/unsaved-exit-guard.js:WdCalculatorUnsavedExitGuard",
+        "static/js/wdcalculator/unsaved-exit-guard.js:getEstimates",
+        "static/js/wdcalculator/unsaved-exit-guard.js:configure",
+        "static/js/wdcalculator/unsaved-exit-guard.js:handleBeforeUnload",
+        "static/js/wdcalculator/unsaved-exit-guard.js:initUnsavedExitGuard"
+      ]
+    },
+    "frontend/estimate/wiring/embedded-shell.ts": {
+      "about": "주문 화면 안에 들어갔을 때 저장한 견적 서랍을 여닫는다.",
+      "from": [
+        "static/js/wdcalculator/embedded-shell.js:ready",
+        "static/js/wdcalculator/embedded-shell.js:setOpen"
+      ]
+    },
+    "frontend/estimate/wiring/early-bootstrap.ts": {
+      "about": "옛 조각 early-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorEarlyBootstrap",
+        "static/js/wdcalculator/composition.js:getEstimates",
+        "static/js/wdcalculator/composition.js:@19 as requestLayoutSync",
+        "static/js/wdcalculator/composition.js:@21 as configure",
+        "static/js/wdcalculator/composition.js:initEarlyBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/sidebar-bootstrap.ts": {
+      "about": "옛 조각 sidebar-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorSidebarBootstrap",
+        "static/js/wdcalculator/composition.js:@75 as initSidebarEstimates",
+        "static/js/wdcalculator/composition.js:@76 as loadEstimateToForm",
+        "static/js/wdcalculator/composition.js:@84 as configure",
+        "static/js/wdcalculator/composition.js:initSidebarBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/primary-ui-bootstrap.ts": {
+      "about": "옛 조각 primary-ui-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorPrimaryUiBootstrap",
+        "static/js/wdcalculator/composition.js:@152 as configure",
+        "static/js/wdcalculator/composition.js:@177 as requireMethod",
+        "static/js/wdcalculator/composition.js:@184 as requireFunction",
+        "static/js/wdcalculator/composition.js:initPrimaryUiBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/catalog-buttons-bootstrap.ts": {
+      "about": "옛 조각 catalog-buttons-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsBootstrap",
+        "static/js/wdcalculator/composition.js:@308 as configure",
+        "static/js/wdcalculator/composition.js:@345 as requireMethod",
+        "static/js/wdcalculator/composition.js:initCatalogButtonsBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/catalog-buttons-host-bootstrap.ts": {
+      "about": "옛 조각 catalog-buttons-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsHostBootstrap",
+        "static/js/wdcalculator/composition.js:@411 as configure",
+        "static/js/wdcalculator/composition.js:@451 as requireMethod",
+        "static/js/wdcalculator/composition.js:initCatalogButtonsHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/coupon-search-render-bootstrap.ts": {
+      "about": "옛 조각 coupon-search-render-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderBootstrap",
+        "static/js/wdcalculator/composition.js:@512 as getProducts",
+        "static/js/wdcalculator/composition.js:@516 as configure",
+        "static/js/wdcalculator/composition.js:@562 as requireMethod",
+        "static/js/wdcalculator/composition.js:initCouponSearchRenderBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/coupon-search-render-host-bootstrap.ts": {
+      "about": "옛 조각 coupon-search-render-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderHostBootstrap",
+        "static/js/wdcalculator/composition.js:@636 as configure",
+        "static/js/wdcalculator/composition.js:@685 as requireMethod",
+        "static/js/wdcalculator/composition.js:initCouponSearchRenderHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/late-bootstrap.ts": {
+      "about": "옛 조각 late-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorLateBootstrap",
+        "static/js/wdcalculator/composition.js:@738 as initSidebarEstimates",
+        "static/js/wdcalculator/composition.js:@739 as loadEstimateToForm",
+        "static/js/wdcalculator/composition.js:formatNumber",
+        "static/js/wdcalculator/composition.js:setEstimates",
+        "static/js/wdcalculator/composition.js:resetInputFormKeepCustomerName",
+        "static/js/wdcalculator/composition.js:resetInputFormToNewEstimate",
+        "static/js/wdcalculator/composition.js:renderEstimatesList",
+        "static/js/wdcalculator/composition.js:@747 as getProducts",
+        "static/js/wdcalculator/composition.js:@757 as configure",
+        "static/js/wdcalculator/composition.js:initLateBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/startup-init.ts": {
+      "about": "옛 조각 startup-init.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorStartupInit",
+        "static/js/wdcalculator/composition.js:categories",
+        "static/js/wdcalculator/composition.js:consoleRef",
+        "static/js/wdcalculator/composition.js:bindProductSelect",
+        "static/js/wdcalculator/composition.js:initBaseComponentsLiveInteractions",
+        "static/js/wdcalculator/composition.js:initAddOptionButton",
+        "static/js/wdcalculator/composition.js:initCalculateButton",
+        "static/js/wdcalculator/composition.js:initSearchResultsLoadBridge",
+        "static/js/wdcalculator/composition.js:bindOrderMatchButtons",
+        "static/js/wdcalculator/composition.js:initCouponShippingWiring",
+        "static/js/wdcalculator/composition.js:@876 as configure",
+        "static/js/wdcalculator/composition.js:warnIfCategoriesEmpty",
+        "static/js/wdcalculator/composition.js:initStartupInteractions"
+      ]
+    },
+    "frontend/estimate/wiring/terminal-init.ts": {
+      "about": "옛 조각 terminal-init.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorTerminalInit",
+        "static/js/wdcalculator/composition.js:loadProducts",
+        "static/js/wdcalculator/composition.js:ensureBaseComponentsUI",
+        "static/js/wdcalculator/composition.js:@943 as configure",
+        "static/js/wdcalculator/composition.js:loadInitialProducts",
+        "static/js/wdcalculator/composition.js:renderInitialBaseComponentsUi"
+      ]
+    },
+    "frontend/estimate/wiring/totals-startup-terminal-bootstrap.ts": {
+      "about": "옛 조각 totals-startup-terminal-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalBootstrap",
+        "static/js/wdcalculator/composition.js:@1000 as configure",
+        "static/js/wdcalculator/composition.js:@1076 as requireMethod",
+        "static/js/wdcalculator/composition.js:initTotalsStartupTerminalBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/totals-startup-terminal-host-bootstrap.ts": {
+      "about": "옛 조각 totals-startup-terminal-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalHostBootstrap",
+        "static/js/wdcalculator/composition.js:@1175 as configure",
+        "static/js/wdcalculator/composition.js:@1254 as requireMethod",
+        "static/js/wdcalculator/composition.js:initTotalsStartupTerminalHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/notes-ui-bootstrap.ts": {
+      "about": "옛 조각 notes-ui-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorNotesUiBootstrap",
+        "static/js/wdcalculator/composition.js:@1316 as configure",
+        "static/js/wdcalculator/composition.js:@1323 as requireMethod",
+        "static/js/wdcalculator/composition.js:initNotesUiBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/notes-ui-host-bootstrap.ts": {
+      "about": "옛 조각 notes-ui-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorNotesUiHostBootstrap",
+        "static/js/wdcalculator/composition.js:@1355 as configure",
+        "static/js/wdcalculator/composition.js:@1365 as requireMethod",
+        "static/js/wdcalculator/composition.js:initNotesUiHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/post-mutation-ui-bootstrap.ts": {
+      "about": "옛 조각 post-mutation-ui-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiBootstrap",
+        "static/js/wdcalculator/composition.js:@1419 as configure",
+        "static/js/wdcalculator/composition.js:@1471 as requireMethod",
+        "static/js/wdcalculator/composition.js:@1478 as requireFunction",
+        "static/js/wdcalculator/composition.js:initPostMutationUiBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/post-mutation-ui-host-bootstrap.ts": {
+      "about": "옛 조각 post-mutation-ui-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiHostBootstrap",
+        "static/js/wdcalculator/composition.js:@1554 as configure",
+        "static/js/wdcalculator/composition.js:@1609 as requireMethod",
+        "static/js/wdcalculator/composition.js:initPostMutationUiHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/loading-database-bootstrap.ts": {
+      "about": "옛 조각 loading-database-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseBootstrap",
+        "static/js/wdcalculator/composition.js:@1667 as configure",
+        "static/js/wdcalculator/composition.js:@1688 as requireMethod",
+        "static/js/wdcalculator/composition.js:initLoadingDatabaseBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/loading-database-host-bootstrap.ts": {
+      "about": "옛 조각 loading-database-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseHostBootstrap",
+        "static/js/wdcalculator/composition.js:@1733 as configure",
+        "static/js/wdcalculator/composition.js:@1757 as requireMethod",
+        "static/js/wdcalculator/composition.js:initLoadingDatabaseHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/products-editing-bootstrap.ts": {
+      "about": "옛 조각 products-editing-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingBootstrap",
+        "static/js/wdcalculator/composition.js:normalizeInitialProducts",
+        "static/js/wdcalculator/composition.js:@1806 as configure",
+        "static/js/wdcalculator/composition.js:@1822 as requireMethod",
+        "static/js/wdcalculator/composition.js:initProductsEditingBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/products-editing-host-bootstrap.ts": {
+      "about": "옛 조각 products-editing-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingHostBootstrap",
+        "static/js/wdcalculator/composition.js:@1867 as configure",
+        "static/js/wdcalculator/composition.js:@1886 as requireMethod",
+        "static/js/wdcalculator/composition.js:initProductsEditingHostBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/estimates-early-bootstrap.ts": {
+      "about": "옛 조각 estimates-early-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyBootstrap",
+        "static/js/wdcalculator/composition.js:@1933 as requestLayoutSync",
+        "static/js/wdcalculator/composition.js:normalizeInitialEstimates",
+        "static/js/wdcalculator/composition.js:@1939 as configure",
+        "static/js/wdcalculator/composition.js:@1967 as requireMethod",
+        "static/js/wdcalculator/composition.js:resolveGetEstimates",
+        "static/js/wdcalculator/composition.js:initEstimatesEarlyBootstrap"
+      ]
+    },
+    "frontend/estimate/wiring/estimates-early-host-bootstrap.ts": {
+      "about": "옛 조각 estimates-early-host-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyHostBootstrap",
+        "static/js/wdcalculator/composition.js:@2037 as configure",
+        "static/js/wdcalculator/composition.js:@2068 as requireMethod",
+        "static/js/wdcalculator/composition.js:initEstimatesEarlyHostBootstrap"
+      ]
+    }
+  }
+}

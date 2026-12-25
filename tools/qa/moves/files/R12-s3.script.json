@@ -1,0 +1,54 @@
+{
+ "moves": {
+  "frontend/share/drawing-page.ts": {
+   "about": "고객이 보는 도면 화면. 묶음 받기 · 한 장으로 받기 · 그림 저장.",
+   "from": [
+    "static/js/orders/share-view.js:showExpiryNote",
+    "static/js/orders/share-view.js:bindImages",
+    "static/js/orders/share-view.js:bindZipButton",
+    "static/js/orders/share-view.js:bindSheetButton",
+    "static/js/orders/share-view.js:bindCardSaveIcons",
+    "static/js/orders/share-view.js:bind"
+   ]
+  },
+  "frontend/share/contract-capture.ts": {
+   "about": "계약서 화면을 그림으로 찍는다.",
+   "from": [
+    "static/js/orders/share-contract.js:docRoot",
+    "static/js/orders/share-contract.js:wrapEl",
+    "static/js/orders/share-contract.js:showError",
+    "static/js/orders/share-contract.js:ensureHtml2canvas",
+    "static/js/orders/share-contract.js:withTimeout",
+    "static/js/orders/share-contract.js:waitForImages",
+    "static/js/orders/share-contract.js:captureScale",
+    "static/js/orders/share-contract.js:buildExportClone",
+    "static/js/orders/share-contract.js:removeExportClone",
+    "static/js/orders/share-contract.js:canvasToUrl"
+   ]
+  },
+  "frontend/share/contract-save.ts": {
+   "about": "찍은 그림을 기기에 맞는 길로 저장한다.",
+   "from": [
+    "static/js/orders/share-contract.js:isInAppBrowser",
+    "static/js/orders/share-contract.js:downloadSupported",
+    "static/js/orders/share-contract.js:isTouchDevice",
+    "static/js/orders/share-contract.js:showFallbackImage",
+    "static/js/orders/share-contract.js:downloadFileName",
+    "static/js/orders/share-contract.js:triggerDownload",
+    "static/js/orders/share-contract.js:savePng"
+   ]
+  },
+  "frontend/share/contract-page.ts": {
+   "about": "고객이 보는 계약서 화면. 복사 · 옆으로 밀기 안내 · 시작.",
+   "from": [
+    "static/js/orders/share-contract.js:legacyCopy",
+    "static/js/orders/share-contract.js:copyText",
+    "static/js/orders/share-contract.js:flashCopied",
+    "static/js/orders/share-contract.js:handleCopy",
+    "static/js/orders/share-contract.js:refreshScrollHints",
+    "static/js/orders/share-contract.js:bindImageFallbacks",
+    "static/js/orders/share-contract.js:init"
+   ]
+  }
+ }
+}

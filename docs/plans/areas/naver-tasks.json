@@ -1,0 +1,1673 @@
+{
+ "area": "naver",
+ "switches": [
+  "naver_dock",
+  "naver_desk",
+  "naver",
+  "naver_act"
+ ],
+ "tasks": [
+  {
+   "id": "R18-p1",
+   "title": "새 폴더 넷을 만들고, 합친 표로 파이썬 21,506줄을 도구로 한 번에 옮긴다",
+   "depends": [],
+   "old_lines": 21506,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/accounts.py",
+    "foms/services/integrations/naver_commerce/app_expiry.py",
+    "foms/services/integrations/naver_commerce/attribution.py",
+    "foms/services/integrations/naver_commerce/auto_assign.py",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py",
+    "foms/services/integrations/naver_commerce/backfill.py",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py",
+    "foms/services/integrations/naver_commerce/claim_watch.py",
+    "foms/services/integrations/naver_commerce/client.py",
+    "foms/services/integrations/naver_commerce/constants.py",
+    "foms/services/integrations/naver_commerce/coupon_view.py",
+    "foms/services/integrations/naver_commerce/dock.py",
+    "foms/services/integrations/naver_commerce/fulfillment.py",
+    "foms/services/integrations/naver_commerce/ghost_orders.py",
+    "foms/services/integrations/naver_commerce/grouping.py",
+    "foms/services/integrations/naver_commerce/ingest.py",
+    "foms/services/integrations/naver_commerce/link_mirror.py",
+    "foms/services/integrations/naver_commerce/mapping.py",
+    "foms/services/integrations/naver_commerce/order_candidates.py",
+    "foms/services/integrations/naver_commerce/promotion.py",
+    "foms/services/integrations/naver_commerce/reject_templates.py",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py",
+    "foms/services/integrations/naver_commerce/run_now_access.py",
+    "foms/services/integrations/naver_commerce/settle_enums.py",
+    "foms/services/integrations/naver_commerce/settle_sync.py",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py",
+    "foms/services/integrations/naver_commerce/triage_count.py",
+    "foms/services/integrations/naver_commerce/watermark.py",
+    "foms/web/admin/naver_ingest.py",
+    "foms/web/admin/naver_list_snapshot.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/",
+    "foms/areas/naver_desk/",
+    "foms/areas/naver_act/",
+    "foms/areas/naver_dock/",
+    "tools/qa/areas.py",
+    "foms/platform/new_areas.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/naver/R18-all.json --write  ->  종료 0, 새 파일 109개",
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-all.json  ->  다름 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
+    "python tools/qa/areas.py --list  ->  새 폴더 넷이 보인다",
+    "git diff --stat -- foms/services/integrations/naver_commerce foms/web/admin  ->  빈 줄(옛 파일은 안 고친다)"
+   ],
+   "watch": [
+    "옛 파일은 한 글자도 고치지 않는다.",
+    "새 파일 46곳이 옛 파일의 logger 를 가져온다. 새 파일마다 logger = logging.getLogger(__name__) 한 줄로 바꾼다(안 바꾸면 나중에 옛 파일이 새 파일을 부를 때 import 가 돈다).",
+    "폴더마다 routes/__init__.py 에 NEW_VIEWS 를 채운다(주소 40개: naver 7 · naver_desk 9 · naver_act 23 · naver_dock 1). 스위치 값은 모두 old 로 둔다.",
+    "tools/qa/areas.py 와 foms/platform/new_areas.py 는 여러 구역이 함께 고친다. 네 줄씩만 더하고 바로 올린다.",
+    "한글로 내보내는 글은 전부 한글을 가장 잘 쓰는 한국 원어민의 말로 쓴다(일꾼에게 넘길 때 CLAUDE.md 의 그 줄을 그대로 붙인다)."
+   ]
+  },
+  {
+   "id": "R18-p2",
+   "title": "옛 함수와 새 함수에 같은 자료를 넣어 답을 견주는 틀을 만든다(바깥 요청은 가짜 전송이 받아 적는다)",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/support/naver_wire_client.py",
+    "tools/qa/fixtures/naver_ingest.py"
+   ],
+   "new_files": [
+    "tests/support/naver_twin.py",
+    "tests/areas/naver/conftest.py",
+    "tests/areas/naver/test_twin_frame.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -m pytest tests/areas/naver/test_twin_frame.py -q  ->  초록",
+    "가짜 전송을 넣지 않은 클라이언트가 바깥을 부르면 시험이 실패한다(일부러 빼고 돌려 빨개지는 것을 본다)",
+    "견줌 틀이 적는 것: 돌려준 값 · 바깥 요청(방식 · 길 · 몸)의 차례 · 대기열에 넣은 일 · 바뀐 DB 줄"
+   ],
+   "watch": [
+    "진짜 네이버로 나가는 길은 NaverCommerceClient 의 transport 한 곳이다. 틀이 그 자리를 늘 가짜로 채운다.",
+    "대기열 넣기와 알림 보내기도 가짜로 받아 적는다.",
+    "DB 는 시험용 PostgreSQL(pg_test_server.py status 로 확인)만 쓴다. 운영 · 스테이징 DB 에 붙지 않는다."
+   ]
+  },
+  {
+   "id": "R18-p3",
+   "title": "시험 자리표와 시험 목록을 둔다(시험 파일의 import 는 그대로 두고 옛 이름에 새 코드를 달아 준다)",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/support/area_paths.py",
+    "tests/support/settlement_paths.py"
+   ],
+   "new_files": [
+    "tests/support/naver_paths.py",
+    "tests/support/naver_old_names.py",
+    "tools/qa/test_lists/naver.txt",
+    "tools/qa/test_lists/naver_desk.txt",
+    "tools/qa/test_lists/naver_act.txt",
+    "tools/qa/test_lists/naver_dock.txt"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "FOMS_NEW_AREAS=naver,naver_desk,naver_act,naver_dock FOMS_NEW_AREAS_PARTIAL=1 python -m pytest tests/services/integrations/test_naver_mapping.py -q  ->  새 코드가 돌았다는 표시와 함께 초록",
+    "python tools/qa/area_tests.py naver  ->  옛 코드로 한 번 · 새 코드로 한 번 모두 초록(무거우니 한 번만)"
+   ],
+   "watch": [
+    "자리표는 파일 하나(naver_paths.py)에 폴더 넷의 표를 둔다. 시험 한 파일이 여러 폴더의 이름을 함께 쓰기 때문이다.",
+    "옛 이름에 새 코드를 다는 일은 import app 보다 먼저 해야 한다(뒤에 하면 먼저 import 한 모듈이 옛 함수를 쥐고 있다).",
+    "공용 틀(21)이 같은 도우미를 만들면 그것을 쓴다."
+   ]
+  },
+  {
+   "id": "R18-p4",
+   "title": "시험 62개 파일의 바꿔치기 301줄을 자리표의 patches 로 옮긴다",
+   "depends": [
+    "R18-p3"
+   ],
+   "old_lines": 0,
+   "by_hand": 301,
+   "old_files": [
+    "tests/services/integrations/test_naver_*.py"
+   ],
+   "new_files": [
+    "tests/support/naver_paths.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "grep -rnE \"setattr\\(\\\"foms\\.(web\\.admin\\.naver_ingest|services\\.integrations\\.naver_commerce)\" tests | wc -l  ->  0",
+    "python tools/qa/area_tests.py naver  ->  옛 · 새 모두 초록"
+   ],
+   "watch": [
+    "글자로 적은 것 150곳과 모듈을 잡아 바꾸는 것(naver_ingest 20 · settle_sync 9 · client 6 등)이 섞여 있다.",
+    "시험이 무엇을 확인하는지는 바꾸지 않는다. 자리만 바꾼다.",
+    "p3 이 naver_paths.py 를 만든 뒤에 patches 칸만 채운다."
+   ]
+  },
+  {
+   "id": "R18-p5",
+   "title": "옛 코드가 바뀌면 새 코드도 함께 고쳐야 통과하는 검사를 붙인다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tests/areas/naver/test_follows_old.py",
+    "tools/qa/old_marks/naver.json"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -m pytest tests/areas/naver/test_follows_old.py -q  ->  초록",
+    "옛 함수 하나를 한 글자 고치고 돌리면 빨개지고, 어느 새 파일을 함께 고쳐야 하는지 알려 준다(확인 뒤 되돌린다)"
+   ],
+   "watch": [
+    "그대로 옮긴 함수는 same_code.py 로, 손으로 나눈 함수는 옛 함수 글의 지문으로 본다.",
+    "공용 틀(21)이 같은 검사를 만들면 그것을 쓰고 표만 넘긴다.",
+    "pre_push_smoke 가 아니라 CI 에서 도는 자리에 둔다(다른 창의 푸시를 느리게 하지 않는다)."
+   ]
+  },
+  {
+   "id": "R18-q1",
+   "title": "화면 파일의 글을 읽는 시험 82개를 셋으로 가른다(그대로 · 자리만 바꿈 · 동작 시험으로 바꿀 것)",
+   "depends": [
+    "R18-p4"
+   ],
+   "old_lines": 0,
+   "by_hand": 82,
+   "old_files": [
+    "tests/services/integrations/test_naver_*.py"
+   ],
+   "new_files": [
+    "tests/support/naver_paths.py"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "가른 표(시험 파일 · 갈래 · 까닭)를 돌려준다",
+    "자리만 바꾸면 되는 시험은 자리표의 files 로 읽게 고치고 area_tests.py naver_desk 가 옛 · 새 모두 초록"
+   ],
+   "watch": [
+    "시험을 지우지 않는다. 지울 만한 것은 표로만 알린다(사장님이 정하신다).",
+    "스크립트가 여러 파일로 나뉘면 글자만 찾는 시험은 깨진다. 여러 파일을 이어 읽는 길을 공용 틀에 청했다."
+   ]
+  },
+  {
+   "id": "R18-p6",
+   "title": "주소 목록 · 견주기 표 · 준비물 장면을 만든다(옛 주소끼리 견줘 같다고 나와야 한다)",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/fixtures/naver_ingest.py"
+   ],
+   "new_files": [
+    "tools/qa/urls/naver_desk_read.txt",
+    "tools/qa/urls/naver_act_write.txt",
+    "tools/qa/urls/naver_dock_read.txt",
+    "tools/qa/profiles/naver_desk.py",
+    "tools/qa/profiles/naver_act.py",
+    "tools/qa/fixtures/naver_ingest.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/before_after.py naver_desk  ->  옛 대 옛으로 다른 것 0(시각 · 난수에 흔들리는 칸은 표에서 가린다)",
+    "장면 여덟(한 집에 주문 여럿 · 추가 상품 · 일부만 취소 · 반품 요청과 거부 · 다시 결제 · 붙일 주문이 없는 연결 줄 · 남은 주문 · 프리랜서가 보는 전체 내역)마다 주소가 하나 넘게 있다"
+   ],
+   "watch": [
+    "보는 사람은 넷으로 한다: 코호트 안 직원 · 밖 직원 · 프리랜서 · 관리자.",
+    "처리 주소(POST)는 대기열 넣기를 가짜로 받아 적고 답과 넣은 일만 견준다. 네이버로 나가지 않는다.",
+    "준비물에 실제 고객 · 직원 이름을 넣지 않는다."
+   ]
+  },
+  {
+   "id": "R18-c1",
+   "title": "네이버 원본을 읽는 순수한 도구(상수 · 묶음 열쇠 · 매핑)를 다듬는다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 1667,
+   "by_hand": 9,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/accounts.py",
+    "foms/services/integrations/naver_commerce/attribution.py",
+    "foms/services/integrations/naver_commerce/auto_assign.py",
+    "foms/services/integrations/naver_commerce/constants.py",
+    "foms/services/integrations/naver_commerce/grouping.py",
+    "foms/services/integrations/naver_commerce/link_mirror.py",
+    "foms/services/integrations/naver_commerce/mapping.py",
+    "foms/services/integrations/naver_commerce/run_now_access.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/accounts.py",
+    "foms/areas/naver/service/attribution.py",
+    "foms/areas/naver/service/auto_assign.py",
+    "foms/areas/naver/service/axes.py",
+    "foms/areas/naver/service/claim_blocks.py",
+    "foms/areas/naver/service/claim_phase.py",
+    "foms/areas/naver/service/constants.py",
+    "foms/areas/naver/service/detail.py",
+    "foms/areas/naver/service/grouping.py",
+    "foms/areas/naver/service/link_mirror.py",
+    "foms/areas/naver/service/order_fields.py",
+    "foms/areas/naver/service/run_now_access.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-c1.json  ->  다름 은 아래 손볼 함수뿐",
+    "FOMS_NEW_AREAS=naver FOMS_NEW_AREAS_PARTIAL=1 python -m pytest tests/services/integrations -k \"naver_mapping or naver_group\" -q  ->  초록(시험 이름 낱말은 일꾼이 맞춘다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "build_structured_data · map_group 이 만드는 주문 문서는 칸의 차례까지 같아야 한다(브라우저가 문서 지문을 견준다).",
+    "MONEY_BACK_CLAIM_KINDS · REFUND_DONE_STANDBY_STATUSES 는 claim_blocks 로 옮겨 두었다.",
+    "50줄 넘는 함수: map_group(108) · extract_return_axis(79) · build_structured_data(72) · extract_claim_holdback(61) · build_payment_info(58) · auto_assign_sales_owner_from_manager(51)",
+    "손볼 까닭: 함수 안 import 4 · DB 1 · DB 층으로 2 · 50줄 넘음 6 · 깊이 1 · 이력 주석 3"
+   ]
+  },
+  {
+   "id": "R18-c2",
+   "title": "네이버 API 를 부르는 문을 다듬는다(989줄 클래스를 손으로 나눈다)",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 1381,
+   "by_hand": 4,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/app_expiry.py",
+    "foms/services/integrations/naver_commerce/client.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/app_expiry.py",
+    "foms/areas/naver/service/client.py",
+    "foms/areas/naver/service/client_base.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-c2.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_c2.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "NaverCommerceClient 는 도구가 통째로만 옮긴다. 주문 읽기 · 발주와 발송 · 취소와 반품 · 정산 네 묶음으로 손으로 나누되 부르는 쪽이 쓰는 이름(client.메서드)은 그대로 둔다.",
+    "요청을 실제로 보내는 곳은 _request 하나로 남긴다.",
+    "환경변수와 Redis 는 core 것이 생기면 바꾸고, 그때까지는 그대로 둔다(규칙에 걸리는 줄을 보고에 적는다).",
+    "50줄 넘는 함수: check_and_notify(73)",
+    "손볼 까닭: 환경변수 2 · DB 층으로 2 · 50줄 넘음 1 · 함수 안 import 2 · DB 1 · 깊이 1"
+   ]
+  },
+  {
+   "id": "R18-c3",
+   "title": "주문 모으기 · 백필 · 어디까지 모았는지 적기를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 767,
+   "by_hand": 9,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/backfill.py",
+    "foms/services/integrations/naver_commerce/ingest.py",
+    "foms/services/integrations/naver_commerce/watermark.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/backfill.py",
+    "foms/areas/naver/service/ingest.py",
+    "foms/areas/naver/service/ingest_feed.py",
+    "foms/areas/naver/service/watermark.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-c3.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_c3.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "실패하면 워터마크를 올리지 않는 차례, 연결 줄을 넣고 commit 하는 자리를 그대로 둔다.",
+    "existing_external_ids · _record_pending 은 DB 를 읽고 쓰는데 service 에 두었다. 조회 부분만 queries 로 손으로 뺀다.",
+    "50줄 넘는 함수: sync_naver_orders(94) · run_backfill(87) · ingest_detail(81)",
+    "손볼 까닭: DB 층으로 4 · 50줄 넘음 3 · 함수 안 import 7 · DB 4 · 이력 주석 2"
+   ]
+  },
+  {
+   "id": "R18-c4",
+   "title": "취소 · 반품 알림과 한 집 다시 읽기를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 850,
+   "by_hand": 9,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/claim_watch.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/claim_notify.py",
+    "foms/areas/naver/service/claim_refresh.py",
+    "foms/areas/naver/service/refresh_all.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-c4.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_c4.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "알림을 보내는 조건과 받는 사람을 바꾸지 않는다. 견줌 시험이 보낸 알림까지 견준다.",
+    "50줄 넘는 함수: refreshable_household_link_ids(98) · refresh_claims(77) · _refresh_link(67) · _compose(60) · _append_history(60) · refresh_household(55) · _notify_targets(51)",
+    "손볼 까닭: 50줄 넘음 7 · 함수 안 import 4 · 이력 주석 4 · DB 4 · 갈래 1 · DB 층으로 3"
+   ]
+  },
+  {
+   "id": "R18-f1",
+   "title": "발송 처리와 그 앞의 막는 규칙 · 상태 적기를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 1134,
+   "by_hand": 14,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/fulfillment.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/claim_guard.py",
+    "foms/areas/naver/service/claim_reasons.py",
+    "foms/areas/naver/service/claim_state.py",
+    "foms/areas/naver/service/dispatch.py",
+    "foms/areas/naver/service/household.py",
+    "foms/areas/naver/service/link_state.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-f1.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_f1.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "dispatch_order(169줄)는 범위 정하기 · 막을 것 가리기 · 네이버 부르기 · 결과 적기 네 걸음으로 나눈다. 네이버를 부르는 차례와 commit 자리는 그대로.",
+    "link_state.py 에 상태 읽고 쓰기를 모았다. 연결 줄에 적는 칸 이름과 값 모양을 바꾸지 않는다.",
+    "50줄 넘는 함수: dispatch_order(169) · _split_result(76) · _claim_guard(56) · _cancel_guard(52)",
+    "손볼 까닭: 함수 안 import 11 · DB 층으로 2 · 이력 주석 8 · 50줄 넘음 4 · DB 3 · 갈래 1"
+   ]
+  },
+  {
+   "id": "R18-f2",
+   "title": "발주 확인 · 취소 요청 · 미리 보기를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 670,
+   "by_hand": 5,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/fulfillment.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/cancel.py",
+    "foms/areas/naver/service/claim_plan.py",
+    "foms/areas/naver/service/place_order.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-f2.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_f2.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "cancel_order(117줄)는 설명글이 43줄이다. 설명글을 줄이고 f1 과 같은 네 걸음으로 나눈다.",
+    "50줄 넘는 함수: cancel_order(117) · confirm_place_order(79) · clear_failure(60) · _cancel_scope(58)",
+    "손볼 까닭: 50줄 넘음 4 · DB 4 · DB 층으로 1 · 이력 주석 2 · 함수 안 import 1"
+   ]
+  },
+  {
+   "id": "R18-f3",
+   "title": "반품 요청 · 반품 거부 · 취소와 반품 승인을 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 901,
+   "by_hand": 10,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/fulfillment.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/claim_approve.py",
+    "foms/areas/naver/service/return_reject.py",
+    "foms/areas/naver/service/return_request.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-f3.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_f3.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "request_return(206줄)은 갈래가 가장 많다. 손님 돈이 걸린 처리라 견줌 시험의 경우를 먼저 늘린 뒤에 나눈다.",
+    "승인(_approve_returns)은 한 건씩 도는 고리의 몸을 한 건 처리 함수로 뺀다.",
+    "50줄 넘는 함수: request_return(206) · reject_return(103) · _approve_returns(100) · approve_cancel(97) · approve_return(80) · _return_household_scope(64)",
+    "손볼 까닭: 50줄 넘음 6 · 갈래 4 · 함수 안 import 5 · 이력 주석 4 · DB 5"
+   ]
+  },
+  {
+   "id": "R18-s1",
+   "title": "정산 동기화를 다듬는다(표가 이미 층을 갈라 두었다)",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 1062,
+   "by_hand": 1,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/settle_enums.py",
+    "foms/services/integrations/naver_commerce/settle_sync.py",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/queries/settle.py",
+    "foms/areas/naver/queries/settle_lock.py",
+    "foms/areas/naver/schemas/settle_fields.py",
+    "foms/areas/naver/service/settle_enums.py",
+    "foms/areas/naver/service/settle_pages.py",
+    "foms/areas/naver/service/settle_parts.py",
+    "foms/areas/naver/service/settle_rows.py",
+    "foms/areas/naver/service/settle_sync.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-s1.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_s1.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "잠금 이름 foms.naver_settle_sync.run 과 설정 이름 naver_settle_sync_state 를 바꾸지 않는다.",
+    "정산 구역이 settle_enums 와 default_sync_window 를 읽는다. 이름을 바꾸지 않는다.",
+    "db.engine 을 직접 쓰는 곳은 core 잠금이 생기면 바꾼다.",
+    "손볼 까닭: DB 층으로 9 · 함수 안 import 1 · DB 1"
+   ]
+  },
+  {
+   "id": "R18-j1",
+   "title": "붙일 주문 찾기와 한 집의 네이버 사실 모으기를 다듬는다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 1294,
+   "by_hand": 18,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/order_candidates.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/claim_aggregate.py",
+    "foms/areas/naver/service/household_facts.py",
+    "foms/areas/naver/service/order_candidates.py",
+    "foms/areas/naver/service/origin_facts.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-j1.json  ->  다름 은 아래 손볼 함수뿐",
+    "FOMS_NEW_AREAS=naver FOMS_NEW_AREAS_PARTIAL=1 python -m pytest tests/services/integrations -k \"naver and (candidate or origin)\" -q  ->  초록(시험 이름 낱말은 일꾼이 맞춘다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "_naver_facts(160줄)는 고리 두 개(72줄 · 21줄)의 몸을 함수로 뺀다.",
+    "_order_view 는 82줄짜리 dict 를 돌려준다. 덩이별 작은 함수로 나누되 칸의 차례를 지킨다.",
+    "50줄 넘는 함수: _naver_facts(160) · find_order_candidates(144) · _order_view(107) · pending_origin_cleanup(79) · origin_facts(61) · _add_alive_row(57) · search_orders_for_attach(56) · _approve_groups_view(56) · household_facts(55)",
+    "손볼 까닭: 함수 안 import 10 · 50줄 넘음 9 · 이력 주석 13 · DB 5 · 갈래 2 · 깊이 1"
+   ]
+  },
+  {
+   "id": "R18-j2",
+   "title": "남은 주문 가리기와 다시 결제 맞추기를 다듬는다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 1224,
+   "by_hand": 11,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/ghost_orders.py",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/ghost_orders.py",
+    "foms/areas/naver/service/order_discard.py",
+    "foms/areas/naver/service/repay_marks.py",
+    "foms/areas/naver/service/repay_reconcile.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-j2.json  ->  다름 은 아래 손볼 함수뿐",
+    "FOMS_NEW_AREAS=naver FOMS_NEW_AREAS_PARTIAL=1 python -m pytest tests/services/integrations -k \"naver and (ghost or repay)\" -q  ->  초록(시험 이름 낱말은 일꾼이 맞춘다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "주문을 버려도 되는지 가리는 규칙(judge_order_discard 135줄)은 돈이 걸렸다. 경우를 표로 먼저 적고 나눈다.",
+    "50줄 넘는 함수: judge_order_discard(135) · find_partial_claim_orders(111) · run_reconcile(97) · find_ghost_orders(82) · _discard_verdict(74) · build_reconcile_plan(55) · deposit_guidance(54) · find_repay_candidate_links(52)",
+    "손볼 까닭: 함수 안 import 7 · 이력 주석 9 · 50줄 넘음 8 · DB 4 · DB 층으로 3 · 갈래 3 · 깊이 1"
+   ]
+  },
+  {
+   "id": "R18-j3",
+   "title": "주문 만들기 · 붙이고 떼기 · 추가 결제 적기를 다듬는다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 1069,
+   "by_hand": 16,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/promotion.py",
+    "foms/services/integrations/naver_commerce/reject_templates.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/attach.py",
+    "foms/areas/naver/service/extra_payments.py",
+    "foms/areas/naver/service/link_summary.py",
+    "foms/areas/naver/service/promotion.py",
+    "foms/areas/naver/service/reject_templates.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-j3.json  ->  다름 은 아래 손볼 함수뿐",
+    "FOMS_NEW_AREAS=naver FOMS_NEW_AREAS_PARTIAL=1 python -m pytest tests/services/integrations -k \"naver and (promotion or attach)\" -q  ->  초록(시험 이름 낱말은 일꾼이 맞춘다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "주문을 만드는 곳이다. 주문 문서 고치기는 deepcopy · 다시 넣기 · flag_modified 차례를 지킨다(core.order_doc 을 쓴다).",
+    "예약금에 더하는 금액이 한 원도 달라지면 안 된다.",
+    "50줄 넘는 함수: attach_link_to_order(109) · undo_created_order(104) · promote_link_to_order(85) · apply_paid_amount_as_deposit(79) · _apply_extra_payments(64) · summarize_snapshot(62) · _stamp_link_marker(57) · save_templates(52)",
+    "손볼 까닭: 50줄 넘음 8 · 함수 안 import 12 · 이력 주석 8 · DB 8 · 갈래 2 · DB 층으로 4"
+   ]
+  },
+  {
+   "id": "R18-j4",
+   "title": "한꺼번에 발송 대상 고르기와 저절로 발송을 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p2"
+   ],
+   "old_lines": 1369,
+   "by_hand": 14,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/auto_dispatch.py",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/service/auto_dispatch.py",
+    "foms/areas/naver/service/auto_dispatch_state.py",
+    "foms/areas/naver/service/dispatch_day.py",
+    "foms/areas/naver/service/dispatch_preview.py",
+    "foms/areas/naver/service/dispatch_targets.py",
+    "foms/areas/naver/service/unlinked_matches.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-j4.json  ->  다름 은 아래 손볼 함수뿐",
+    "python -m pytest tests/areas/naver/test_twin_j4.py -q  ->  옛 함수와 새 함수의 답 · 바깥 요청 차례 · DB 끝 모습이 같다(새 함수를 한 줄 틀리게 고치면 빨개지는 것도 본다)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "저절로 발송은 정한 시각(기본 16:50)에 돈다. 오늘 이미 돌았는지 적는 설정 값의 모양을 바꾸지 않는다.",
+    "회사 이름이 든 함수는 그대로 옮기고 값만 회사 설정으로 뺄 자리를 보고에 적는다.",
+    "50줄 넘는 함수: find_unlinked_matches(173) · build_preview(103) · run_auto_dispatch(95) · _build_target(95) · classify_unsendable(92) · build_day_summary(53)",
+    "손볼 까닭: DB 층으로 5 · 함수 안 import 11 · DB 5 · 50줄 넘음 6 · 이력 주석 5 · 갈래 1 · 환경변수 1"
+   ]
+  },
+  {
+   "id": "R18-k1",
+   "title": "주문 고치기 화면의 네이버 창에 줄 값을 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 1210,
+   "by_hand": 7,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/coupon_view.py",
+    "foms/services/integrations/naver_commerce/dock.py",
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_dock/routes/dock.py",
+    "foms/areas/naver_dock/schemas/option_copy.py",
+    "foms/areas/naver_dock/service/coupon_view.py",
+    "foms/areas/naver_dock/service/dock.py",
+    "foms/areas/naver_dock/service/dock_household.py",
+    "foms/areas/naver_dock/service/dock_rows.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-k1.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_dock  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_dock  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "build_dock_payload(221줄)는 고리 59줄과 돌려주는 dict 56줄을 함수로 뺀다. 화면이 읽는 칸 이름과 차례를 지킨다.",
+    "주문 구역의 edit.py 가 옛 길로 부른다. 그 파일은 고치지 않는다.",
+    "50줄 넘는 함수: build_dock_payload(221) · naver_ingest_dock_state(77) · _row_source(76) · build_coupon_view(55)",
+    "손볼 까닭: 50줄 넘음 4 · 이력 주석 6 · 함수 안 import 6 · 갈래 1 · DB 2 · 깊이 1"
+   ]
+  },
+  {
+   "id": "R18-w1",
+   "title": "관리자가 쓰는 실행 주소(지금 모으기 · 백필 · 앱 만료 · 반품 거부 글 틀)를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 471,
+   "by_hand": 8,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver/routes/admin.py",
+    "foms/areas/naver/routes/backfill.py",
+    "foms/areas/naver/routes/run.py",
+    "foms/areas/naver/service/failure_reason.py",
+    "foms/areas/naver/service/run_view.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-w1.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "주소 함수는 요청 읽기 → service 부르기 → 답 만들기만 남긴다.",
+    "대기열 넣기는 core.jobs 로 바꾼다(없으면 옛 자리에서 부르고 보고에 적는다).",
+    "50줄 넘는 함수: naver_ingest_backfill(84) · naver_ingest_run_now(73) · naver_ingest_set_app_expiry(57) · naver_ingest_save_reject_templates(57)",
+    "손볼 까닭: 함수 안 import 7 · 50줄 넘음 4 · 이력 주석 3 · DB 2 · DB 층으로 1"
+   ]
+  },
+  {
+   "id": "R18-d1",
+   "title": "워크벤치의 이름표와 세는 SQL 을 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 672,
+   "by_hand": 9,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py",
+    "foms/web/admin/naver_list_snapshot.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_desk/queries/counts.py",
+    "foms/areas/naver_desk/queries/history_scope.py",
+    "foms/areas/naver_desk/queries/links.py",
+    "foms/areas/naver_desk/queries/list_snapshot.py",
+    "foms/areas/naver_desk/schemas/labels.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-d1.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_desk  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "_history_mine_clause 가 routes 의 _viewer_is_freelancer 를 부른다. 프리랜서인지를 인자로 받게 고친다.",
+    "목록 SQL 이 고르는 칸을 바꾸지 않는다(느려진다).",
+    "손볼 까닭: 함수 안 import 9 · 이력 주석 5 · DB 3 · DB 층으로 9"
+   ]
+  },
+  {
+   "id": "R18-d2",
+   "title": "한 줄 만들기 · 상태 보기 · 메뉴의 남은 일 수를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 819,
+   "by_hand": 10,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/triage_count.py",
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_desk/service/axis_views.py",
+    "foms/areas/naver_desk/service/badge_count.py",
+    "foms/areas/naver_desk/service/claim_scope.py",
+    "foms/areas/naver_desk/service/order_facts.py",
+    "foms/areas/naver_desk/service/rows.py",
+    "foms/areas/naver_desk/service/state.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-d2.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_desk  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "남은 일 수는 모든 화면에 실린다. 캐시 이름 foms:naver-triage-count:v1: 과 30초, 값 모양을 그대로 둔다. 예외가 밖으로 새면 모든 화면이 죽는다.",
+    "_link_by_id 를 claim_scope.py 로 옮겨 두었다. naver_act 가 service 로 부른다.",
+    "50줄 넘는 함수: _fulfillment_state(98) · _row_badges(61) · _fulfillment_progress(61) · _row_view(56)",
+    "손볼 까닭: 함수 안 import 7 · 이력 주석 6 · DB 층으로 1 · 50줄 넘음 4 · DB 1"
+   ]
+  },
+  {
+   "id": "R18-d3",
+   "title": "전체 내역 탭의 줄 만들기를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 799,
+   "by_hand": 6,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_desk/service/history_axes.py",
+    "foms/areas/naver_desk/service/history_rows.py",
+    "foms/areas/naver_desk/service/link_rows.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-d3.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_desk  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "history_axes.py 가 438줄이다. 함수를 나누면 500줄을 넘을 수 있으니 파일도 둘로 나눈다.",
+    "50줄 넘는 함수: _link_rows(121) · _history_member_axes(65) · _history_group_axes(62)",
+    "손볼 까닭: 50줄 넘음 3 · 함수 안 import 5 · 이력 주석 5 · DB 1"
+   ]
+  },
+  {
+   "id": "R18-d4",
+   "title": "처리할 묶음 모으기와 옆 창에 보일 값을 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 1198,
+   "by_hand": 19,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_desk/service/failure_rows.py",
+    "foms/areas/naver_desk/service/household_counts.py",
+    "foms/areas/naver_desk/service/pane_views.py",
+    "foms/areas/naver_desk/service/siblings.py",
+    "foms/areas/naver_desk/service/work_groups.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-d4.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_desk  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "_ghost_discard_view 가 routes 의 _request_role 을 부른다. 역할을 인자로 받게 고친다.",
+    "손볼 함수가 19개로 가장 많다. 화면 답 견주기(before_after)를 자주 돌린다.",
+    "50줄 넘는 함수: _work_groups(96) · _failure_rows(82) · _attach_household_counts(81) · _place_groups(70) · _build_sibling_index(61) · _origin_view(56) · _mark_return_sendable(51)",
+    "손볼 까닭: 함수 안 import 17 · 이력 주석 12 · 50줄 넘음 7 · DB 5 · 깊이 1 · DB 층으로 2"
+   ]
+  },
+  {
+   "id": "R18-d5",
+   "title": "워크벤치 화면을 여는 주소를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 872,
+   "by_hand": 11,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_desk/routes/counts.py",
+    "foms/areas/naver_desk/routes/history.py",
+    "foms/areas/naver_desk/routes/lookups.py",
+    "foms/areas/naver_desk/routes/page.py",
+    "foms/areas/naver_desk/routes/viewer.py",
+    "foms/areas/naver_desk/routes/workbench.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-d5.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_desk  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "_render_workbench(151줄) · _triage_pane(108줄) · _pane_context(104줄)는 큰 dict 를 덩이별 함수로 나눈다.",
+    "템플릿 이름은 옛 것 그대로 둔다. 새 템플릿으로 바꾸는 넉 줄은 R18-u7 이 고친다.",
+    "주소 이름(endpoint)을 바꾸지 않는다. 화면의 url_for 가 그 이름을 쓴다.",
+    "50줄 넘는 함수: _render_workbench(151) · _triage_pane(108) · _pane_context(104) · _history_view(78)",
+    "손볼 까닭: 함수 안 import 10 · 이력 주석 7 · 50줄 넘음 4"
+   ]
+  },
+  {
+   "id": "R18-d6",
+   "title": "모아 둔 연결 줄을 처리할 묶음으로 만드는 함수를 나눈다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 591,
+   "by_hand": 5,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_desk/service/group_queue.py",
+    "foms/areas/naver_desk/service/members.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-d6.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_desk  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "_group_queue(324줄)는 259줄짜리 고리 하나다. 고리의 몸을 한 집 처리 함수로 빼고 그 안을 다시 덩이로 나눈다.",
+    "워크벤치의 모든 줄이 이 함수에서 나온다. 운영 자료를 본뜬 준비물로 답이 글자 그대로 같은지 견준다.",
+    "50줄 넘는 함수: _group_queue(324) · _member_claim_view(72) · _member_rows(61)",
+    "손볼 까닭: 함수 안 import 5 · 50줄 넘음 3 · 이력 주석 4 · DB 1"
+   ]
+  },
+  {
+   "id": "R18-a1",
+   "title": "주문 만들기 · 확인함 · 담당 정하기 주소를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 133,
+   "by_hand": 2,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_act/routes/create.py",
+    "foms/areas/naver_act/schemas/events.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-a1.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_act  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_act  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "주문 만들기는 service(promotion)를 부르기만 한다. 두 번 눌러도 한 번만 만들어지는 지금 동작을 시험으로 붙든다.",
+    "50줄 넘는 함수: naver_ingest_set_assignee(53)",
+    "손볼 까닭: 함수 안 import 2 · DB 2 · DB 층으로 1 · 50줄 넘음 1"
+   ]
+  },
+  {
+   "id": "R18-a2",
+   "title": "다시 읽기 · 발주와 발송 · 한꺼번에 발송 주소를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 439,
+   "by_hand": 9,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_act/routes/bulk_dispatch.py",
+    "foms/areas/naver_act/routes/fulfill.py",
+    "foms/areas/naver_act/routes/refresh.py",
+    "foms/areas/naver_act/routes/refresh_all.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-a2.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_act  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_act  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "대기열에 넣는 일의 이름과 받는 값을 바꾸지 않는다.",
+    "50줄 넘는 함수: naver_ingest_refresh_all(75) · naver_ingest_bulk_dispatch(64) · naver_ingest_origin_cleanup_refresh(60) · naver_ingest_refresh_progress(58) · naver_ingest_refresh(54)",
+    "손볼 까닭: 50줄 넘음 5 · 함수 안 import 9 · 이력 주석 4 · DB 2"
+   ]
+  },
+  {
+   "id": "R18-a3",
+   "title": "남은 주문 버리기 · 다시 결제 · 붙이고 떼기 주소를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 559,
+   "by_hand": 7,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_act/routes/attach.py",
+    "foms/areas/naver_act/routes/ghost.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-a3.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_act  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_act  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "naver_ingest_repay_reconcile(140줄)은 돈이 걸렸다. 기록에 남기는 글과 답의 칸을 그대로 둔다.",
+    "_request_role 을 naver_desk 의 routes 에서 가져온다. core 의 역할 읽기로 바꾼다.",
+    "50줄 넘는 함수: naver_ingest_repay_reconcile(140) · naver_ingest_ghost_discard(91) · naver_ingest_ghost_repay_expected(81) · naver_ingest_attach_order(68) · naver_ingest_ghost_repay_settled(62)",
+    "손볼 까닭: 50줄 넘음 5 · 갈래 1 · 함수 안 import 7 · 이력 주석 6 · DB 7"
+   ]
+  },
+  {
+   "id": "R18-a4",
+   "title": "취소 · 반품 · 반품 거부 · 승인 주소를 다듬는다",
+   "depends": [
+    "R18-p1",
+    "R18-p6"
+   ],
+   "old_lines": 355,
+   "by_hand": 4,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [
+    "foms/areas/naver_act/routes/approve.py",
+    "foms/areas/naver_act/routes/claims.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-a4.json  ->  다름 은 아래 손볼 함수뿐",
+    "python tools/qa/before_after.py naver_act  ->  다른 것 0(옛 주소의 답과 새 주소의 답)",
+    "python tools/qa/clean_area.py naver_act  ->  이 작업의 새 파일 이름이 든 줄 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK"
+   ],
+   "watch": [
+    "기능 스위치(반품 거부 · 취소 승인 · 반품 승인)가 꺼져 있을 때의 답을 그대로 둔다. 30일 동안 한 번도 안 쓰인 주소가 섞여 있다.",
+    "50줄 넘는 함수: naver_ingest_return_reject(90) · _enqueue_claim_approve(87) · naver_ingest_return(80) · naver_ingest_cancel(63)",
+    "손볼 까닭: 50줄 넘음 4 · 함수 안 import 4 · 이력 주석 1 · DB 2"
+   ]
+  },
+  {
+   "id": "R18-r1",
+   "title": "바깥으로 나가는 처리(f1 · f2 · f3 · j4)의 나눈 함수와 견줌 시험을 검토한다",
+   "depends": [
+    "R18-f1",
+    "R18-f2",
+    "R18-f3",
+    "R18-j4"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/fulfillment.py",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py"
+   ],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "견줌 시험이 다루지 않는 갈래의 목록(없으면 없다고)",
+    "새 함수를 일부러 틀리게 고친 다섯 군데가 모두 빨개진다"
+   ],
+   "watch": [
+    "고치지 않고 찾은 것만 돌려준다. 모자라면 Fable 검토를 한 번 더 붙인다."
+   ]
+  },
+  {
+   "id": "R18-r2",
+   "title": "워커가 도는 일(c3 · c4 · s1)의 차례 · commit 자리 · 잠금을 검토한다",
+   "depends": [
+    "R18-c3",
+    "R18-c4",
+    "R18-s1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/ingest.py",
+    "foms/services/integrations/naver_commerce/claim_watch.py",
+    "foms/services/integrations/naver_commerce/settle_sync.py"
+   ],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 함수와 새 함수의 commit · rollback · 잠금 잡고 풀기 차례를 나란히 적은 표",
+    "같은 구간을 옛 코드와 새 코드로 시험 돌리기(dry_run) 한 결과가 같다"
+   ],
+   "watch": [
+    "같은 주문을 두 번 만들거나 빠뜨리는 길이 있는지를 가장 먼저 본다."
+   ]
+  },
+  {
+   "id": "R18-r3",
+   "title": "워크벤치 · 네이버 창의 화면 답을 옛 것과 견준다",
+   "depends": [
+    "R18-d1",
+    "R18-d2",
+    "R18-d3",
+    "R18-d4",
+    "R18-d5",
+    "R18-d6",
+    "R18-a1",
+    "R18-a2",
+    "R18-a3",
+    "R18-a4",
+    "R18-k1",
+    "R18-w1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/web/admin/naver_ingest.py"
+   ],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/before_after.py naver_desk  ->  다른 것 0",
+    "python tools/qa/before_after.py naver_act  ->  다른 것 0",
+    "python tools/qa/before_after.py naver_dock  ->  다른 것 0",
+    "python tools/qa/clean_area.py naver · naver_desk · naver_act · naver_dock  ->  모두 종료 0"
+   ],
+   "watch": [
+    "준비물은 tools/qa/fixtures/naver_ingest.py 를 쓴다. 실제 고객 자료를 넣지 않는다."
+   ]
+  },
+  {
+   "id": "R18-u1",
+   "title": "워크벤치 바깥 틀 템플릿(1,795줄)을 300줄 아래 조각으로 자른다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 1795,
+   "by_hand": 0,
+   "old_files": [
+    "templates/admin/naver_workbench.html"
+   ],
+   "new_files": [
+    "templates/naver_desk/workbench.html",
+    "templates/naver_desk/workbench_*.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/clean_area.py naver_desk  ->  템플릿 줄 0",
+    "옛 템플릿과 새 템플릿을 같은 값으로 그린 HTML 이 글자 그대로 같다(빈 줄만 다를 수 있다)"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "글자를 고치지 않고 자르기만 한다. 화면 글 · class · id · data-* 를 바꾸지 않는다.",
+    "스크립트를 싣는 줄은 새 구역이 하는 방식으로 바꾼다.",
+    "한글로 내보내는 글은 전부 한글을 가장 잘 쓰는 한국 원어민의 말로 쓴다(일꾼에게 넘길 때 CLAUDE.md 의 그 줄을 그대로 붙인다)."
+   ]
+  },
+  {
+   "id": "R18-u2",
+   "title": "가운데 창 · 자세히 보기 · 찾기 템플릿(2,843줄)을 조각으로 자른다",
+   "depends": [
+    "R18-u1"
+   ],
+   "old_lines": 2843,
+   "by_hand": 0,
+   "old_files": [
+    "templates/admin/partials/naver_workbench_pane.html",
+    "templates/admin/partials/naver_workbench_detail.html",
+    "templates/admin/partials/naver_workbench_seek.html"
+   ],
+   "new_files": [
+    "templates/naver_desk/pane.html",
+    "templates/naver_desk/pane_*.html",
+    "templates/naver_desk/detail.html",
+    "templates/naver_desk/seek.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/clean_area.py naver_desk  ->  템플릿 줄 0",
+    "옛 · 새 HTML 이 글자 그대로 같다(탭 넷 · 고른 줄 있음과 없음)"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "pane 템플릿에 macro 가 하나 있다. macro 는 한 파일에 두고 import 로 쓴다."
+   ]
+  },
+  {
+   "id": "R18-u3",
+   "title": "워크벤치 CSS(3,691줄)를 500줄 아래 파일로 옮긴다",
+   "depends": [
+    "R18-u2"
+   ],
+   "old_lines": 3691,
+   "by_hand": 0,
+   "old_files": [
+    "static/css/admin/naver-workbench.css"
+   ],
+   "new_files": [
+    "frontend/naver_desk/css/*.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "medium",
+   "done": [
+    "npm run build  ->  성공",
+    "python tools/qa/clean_area.py naver_desk  ->  CSS 줄 0(안 쓰는 규칙 0 포함)",
+    "옛 CSS 와 새 CSS 를 이어 붙인 글의 규칙 차례가 같다"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "규칙의 차례가 바뀌면 화면이 달라진다. 자르는 자리만 정하고 차례는 그대로 둔다.",
+    "글자 크기는 calc(Npx * var(--foms-fs, 1)) 꼴을 그대로 둔다."
+   ]
+  },
+  {
+   "id": "R18-u4",
+   "title": "워크벤치 스크립트 앞 3분의 1(1~1,960줄: 켜기 · 틀 · 겹쳐 뜨는 창 · 시트)을 TS 로 옮긴다",
+   "depends": [
+    "R18-u3"
+   ],
+   "old_lines": 1960,
+   "by_hand": 4,
+   "old_files": [
+    "static/js/admin/naver-workbench.js"
+   ],
+   "new_files": [
+    "frontend/naver_desk/boot.ts",
+    "frontend/naver_desk/chrome.ts",
+    "frontend/naver_desk/layer*.ts",
+    "frontend/naver_desk/sheets*.ts",
+    "frontend/naver_desk/refresh_all.ts",
+    "frontend/naver_desk/ghost.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표>  ->  다름 은 손볼 함수뿐",
+    "npm run build && npm test  ->  성공"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "스크립트 전체가 5,077줄짜리 한 덩이 함수 안에 있다. 함께 쓰는 변수는 state.ts 한 파일에 모은다.",
+    "move_script.mjs 는 미리 보기가 없다. 작업 폴더에서만 돌린다.",
+    "손볼 함수: moreItem(51) 등"
+   ]
+  },
+  {
+   "id": "R18-u5",
+   "title": "워크벤치 스크립트 가운데(1,963~3,472줄: 누르기 · 가운데 창 · 지켜보기 · 한꺼번에)를 TS 로 옮긴다",
+   "depends": [
+    "R18-u4"
+   ],
+   "old_lines": 1510,
+   "by_hand": 7,
+   "old_files": [
+    "static/js/admin/naver-workbench.js"
+   ],
+   "new_files": [
+    "frontend/naver_desk/events.ts",
+    "frontend/naver_desk/list_nav.ts",
+    "frontend/naver_desk/pane*.ts",
+    "frontend/naver_desk/picks.ts",
+    "frontend/naver_desk/fulfill_watch.ts",
+    "frontend/naver_desk/claim_plan.ts",
+    "frontend/naver_desk/bulk.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표>  ->  다름 은 손볼 함수뿐",
+    "npm run build && npm test  ->  성공"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "onClick(137줄)은 누른 자리마다 갈라 부르는 표로 바꾼다. 갈래의 차례를 지킨다.",
+    "손볼 함수: onClick(137) · softRefresh(65) · renderClaimPlan(60) · tick(59) · onChange(51)"
+   ]
+  },
+  {
+   "id": "R18-u6",
+   "title": "워크벤치 스크립트 뒤(3,474~5,099줄: 원본 처리 · 보내기 · 다시 결제 · 반품 거부 · 찾기)를 TS 로 옮긴다",
+   "depends": [
+    "R18-u5"
+   ],
+   "old_lines": 1626,
+   "by_hand": 3,
+   "old_files": [
+    "static/js/admin/naver-workbench.js"
+   ],
+   "new_files": [
+    "frontend/naver_desk/origin_act*.ts",
+    "frontend/naver_desk/submit.ts",
+    "frontend/naver_desk/reconcile.ts",
+    "frontend/naver_desk/claims.ts",
+    "frontend/naver_desk/seek*.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표>  ->  다름 은 손볼 함수뿐",
+    "npm run build && npm test  ->  성공"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "fetch 는 try/catch 와 data.success 확인을 그대로 둔다. 빈 catch 를 만들지 않는다.",
+    "손볼 함수: showPlanResult(84) · openOriginAct(55)"
+   ]
+  },
+  {
+   "id": "R18-u7",
+   "title": "새 주소가 새 템플릿을 그리게 잇고, 옛 화면과 새 화면을 나란히 찍어 맞춰 본다",
+   "depends": [
+    "R18-u6",
+    "R18-d5",
+    "R18-r3"
+   ],
+   "old_lines": 0,
+   "by_hand": 4,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/naver_desk/routes/workbench.py",
+    "foms/areas/naver_desk/routes/page.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python tools/qa/side_by_side.py naver_desk  ->  다른 것 0(PC 와 휴대폰, 탭 넷, 고른 줄 있음과 없음)",
+    "python tools/qa/clean_area.py naver_desk  ->  종료 0",
+    "python tools/qa/area_tests.py naver_desk  ->  옛 · 새 모두 초록"
+   ],
+   "watch": [
+    "한 화면은 한 일꾼이 맡는다. 워크벤치 화면 작업(u1~u7)은 같은 일꾼이 차례로 한다.",
+    "모바일 UA 면 v3 셸이라 CSS 가 빠질 수 있다. 셸의 문 두 곳(layout.html 몸 class · layout_head.html CSS)을 확인한다.",
+    "Playwright 는 service_workers=block 으로 띄운다."
+   ]
+  },
+  {
+   "id": "R18-v1",
+   "title": "주문 고치기 화면의 네이버 창(템플릿 · 스크립트 1,484줄 · CSS 791줄)을 옮긴다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 2299,
+   "by_hand": 7,
+   "old_files": [
+    "templates/orders/partials/naver_origin_dock.html",
+    "static/js/orders/erp-naver-dock.js",
+    "static/js/orders/erp-naver-coupon.js",
+    "static/css/orders/erp-naver-dock.css",
+    "static/css/orders/erp-naver-coupon.css"
+   ],
+   "new_files": [
+    "templates/naver_dock/origin_dock.html",
+    "frontend/naver_dock/*.ts",
+    "frontend/naver_dock/css/*.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표>  ->  다름 은 손볼 함수뿐",
+    "npm run build && npm test  ->  성공",
+    "python tools/qa/clean_area.py naver_dock  ->  종료 0"
+   ],
+   "watch": [
+    "주문 구역의 파일(erp_order_js.html · edit_order_body.html · edit.py)은 고치지 않는다. 새 것을 싣는 줄은 주문 구역이 바꾼다.",
+    "손볼 함수: buildPanel(115) · buildInfo(95) · buildRow(68) · init(56)",
+    "옛 템플릿에 script 태그가 하나 있다. 새 템플릿에는 두지 않는다."
+   ]
+  },
+  {
+   "id": "R18-v2",
+   "title": "실측 화면의 한꺼번에 발송 띠와 단추(템플릿 559줄)를 옮긴다",
+   "depends": [
+    "R18-p1"
+   ],
+   "old_lines": 559,
+   "by_hand": 1,
+   "old_files": [
+    "templates/measurement/partials/naver_dispatch_strip.html",
+    "templates/partials/shared/naver_bulk_dispatch_button.html"
+   ],
+   "new_files": [
+    "templates/naver_act/dispatch_strip.html",
+    "templates/naver_act/bulk_dispatch_button.html",
+    "frontend/naver_act/bulk_dispatch.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python tools/qa/clean_area.py naver_act  ->  템플릿 · TS 줄 0",
+    "npm run build && npm test  ->  성공"
+   ],
+   "watch": [
+    "단추 템플릿 안에 스크립트가 들어 있다. TS 로 빼되 동작을 바꾸지 않는다.",
+    "실측 구역의 파일(dashboard_main.html · foms-tablet-measurement.css)은 고치지 않는다.",
+    "워크벤치도 이 단추를 끼운다(naver_workbench.html 633줄). u1 과 같은 파일을 고치지 않게 새 단추 파일만 만든다."
+   ]
+  },
+  {
+   "id": "R18-z1",
+   "title": "다시 내보내기 1: 읽기만 하는 도구(상수 · 묶음 열쇠 · 매핑 · 정산 코드 이름 등 9개 파일)",
+   "depends": [
+    "R18-c1",
+    "R18-s1",
+    "R18-k1",
+    "R18-p5",
+    "R18-r3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/constants.py",
+    "foms/services/integrations/naver_commerce/grouping.py",
+    "foms/services/integrations/naver_commerce/attribution.py",
+    "foms/services/integrations/naver_commerce/mapping.py",
+    "foms/services/integrations/naver_commerce/link_mirror.py",
+    "foms/services/integrations/naver_commerce/accounts.py",
+    "foms/services/integrations/naver_commerce/run_now_access.py",
+    "foms/services/integrations/naver_commerce/settle_enums.py",
+    "foms/services/integrations/naver_commerce/coupon_view.py"
+   ],
+   "new_files": [
+    "foms/services/integrations/naver_commerce/constants.py",
+    "foms/services/integrations/naver_commerce/grouping.py",
+    "foms/services/integrations/naver_commerce/attribution.py",
+    "foms/services/integrations/naver_commerce/mapping.py",
+    "foms/services/integrations/naver_commerce/link_mirror.py",
+    "foms/services/integrations/naver_commerce/accounts.py",
+    "foms/services/integrations/naver_commerce/run_now_access.py",
+    "foms/services/integrations/naver_commerce/settle_enums.py",
+    "foms/services/integrations/naver_commerce/coupon_view.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "도구가 만든 다시 내보내기 파일로 바꾼 뒤 python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
+    "python -m pytest tests/areas/naver -q  ->  초록",
+    "python tools/qa/area_tests.py naver  ->  옛 · 새 모두 초록",
+    "스테이징에 올려 하루 본다: 모으기 로그의 collected · skipped · errors 가 평소와 같다"
+   ],
+   "watch": [
+    "켜는 단계다. 만들기가 다 끝나고 총괄이 날을 잡은 뒤에 한다. 01:30~02:30 · 05:31 · 07:30 · 16:40~17:00 은 피한다.",
+    "되돌리기: Railway Rollback(WORKER 97초 · SIDEFX 30초) 먼저, 그다음 이 커밋을 되돌린다. 옛 파일의 몸은 git 에 그대로 있다.",
+    "아래에서 위로만 한다. 이 파일들의 이름이 부르는 구역 안 이름이 모두 이미 다시 내보내기로 바뀌어 있어야 한다(도구가 차례를 확인한다).",
+    "한 번에 한 묶음만 올리고 다음 묶음은 하루 뒤에 한다."
+   ]
+  },
+  {
+   "id": "R18-z2",
+   "title": "다시 내보내기 2: 모으기와 다시 읽기(client · app_expiry · watermark · ingest · backfill · claim_watch)",
+   "depends": [
+    "R18-z1",
+    "R18-c2",
+    "R18-c3",
+    "R18-c4",
+    "R18-r2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/client.py",
+    "foms/services/integrations/naver_commerce/app_expiry.py",
+    "foms/services/integrations/naver_commerce/watermark.py",
+    "foms/services/integrations/naver_commerce/ingest.py",
+    "foms/services/integrations/naver_commerce/backfill.py",
+    "foms/services/integrations/naver_commerce/claim_watch.py"
+   ],
+   "new_files": [
+    "foms/services/integrations/naver_commerce/client.py",
+    "foms/services/integrations/naver_commerce/app_expiry.py",
+    "foms/services/integrations/naver_commerce/watermark.py",
+    "foms/services/integrations/naver_commerce/ingest.py",
+    "foms/services/integrations/naver_commerce/backfill.py",
+    "foms/services/integrations/naver_commerce/claim_watch.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "도구가 만든 다시 내보내기 파일로 바꾼 뒤 python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
+    "python -m pytest tests/areas/naver -q  ->  초록",
+    "python tools/qa/area_tests.py naver  ->  옛 · 새 모두 초록",
+    "스테이징에 올려 하루 본다: 모으기 로그의 collected · skipped · errors 가 평소와 같다",
+    "올리기 전: 스테이징에서 run_naver_order_sync.py --once --dry-run --json 을 옛 코드와 새 코드로 한 번씩 돌려 결과가 같다",
+    "올린 뒤: 지난 사흘을 백필 시험 돌리기(dry_run)로 훑어 새로 넣을 것이 0 이다"
+   ],
+   "watch": [
+    "켜는 단계다. 만들기가 다 끝나고 총괄이 날을 잡은 뒤에 한다. 01:30~02:30 · 05:31 · 07:30 · 16:40~17:00 은 피한다.",
+    "되돌리기: Railway Rollback(WORKER 97초 · SIDEFX 30초) 먼저, 그다음 이 커밋을 되돌린다. 옛 파일의 몸은 git 에 그대로 있다.",
+    "아래에서 위로만 한다. 이 파일들의 이름이 부르는 구역 안 이름이 모두 이미 다시 내보내기로 바뀌어 있어야 한다(도구가 차례를 확인한다).",
+    "한 번에 한 묶음만 올리고 다음 묶음은 하루 뒤에 한다."
+   ]
+  },
+  {
+   "id": "R18-z3",
+   "title": "다시 내보내기 3: 판단과 주문 만들기(order_candidates · ghost_orders · repay_reconcile · promotion · reject_templates · auto_assign · dock · triage_count)",
+   "depends": [
+    "R18-z2",
+    "R18-j1",
+    "R18-j2",
+    "R18-j3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/order_candidates.py",
+    "foms/services/integrations/naver_commerce/ghost_orders.py",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py",
+    "foms/services/integrations/naver_commerce/promotion.py",
+    "foms/services/integrations/naver_commerce/reject_templates.py",
+    "foms/services/integrations/naver_commerce/auto_assign.py",
+    "foms/services/integrations/naver_commerce/dock.py",
+    "foms/services/integrations/naver_commerce/triage_count.py"
+   ],
+   "new_files": [
+    "foms/services/integrations/naver_commerce/order_candidates.py",
+    "foms/services/integrations/naver_commerce/ghost_orders.py",
+    "foms/services/integrations/naver_commerce/repay_reconcile.py",
+    "foms/services/integrations/naver_commerce/promotion.py",
+    "foms/services/integrations/naver_commerce/reject_templates.py",
+    "foms/services/integrations/naver_commerce/auto_assign.py",
+    "foms/services/integrations/naver_commerce/dock.py",
+    "foms/services/integrations/naver_commerce/triage_count.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "도구가 만든 다시 내보내기 파일로 바꾼 뒤 python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
+    "python -m pytest tests/areas/naver -q  ->  초록",
+    "python tools/qa/area_tests.py naver  ->  옛 · 새 모두 초록",
+    "스테이징에 올려 하루 본다: 모으기 로그의 collected · skipped · errors 가 평소와 같다",
+    "메뉴의 남은 일 수가 올리기 전과 같다(같은 계정으로 앞뒤를 적는다)"
+   ],
+   "watch": [
+    "켜는 단계다. 만들기가 다 끝나고 총괄이 날을 잡은 뒤에 한다. 01:30~02:30 · 05:31 · 07:30 · 16:40~17:00 은 피한다.",
+    "되돌리기: Railway Rollback(WORKER 97초 · SIDEFX 30초) 먼저, 그다음 이 커밋을 되돌린다. 옛 파일의 몸은 git 에 그대로 있다.",
+    "아래에서 위로만 한다. 이 파일들의 이름이 부르는 구역 안 이름이 모두 이미 다시 내보내기로 바뀌어 있어야 한다(도구가 차례를 확인한다).",
+    "한 번에 한 묶음만 올리고 다음 묶음은 하루 뒤에 한다."
+   ]
+  },
+  {
+   "id": "R18-z4",
+   "title": "다시 내보내기 4: 바깥으로 나가는 처리(fulfillment · bulk_dispatch · auto_dispatch)",
+   "depends": [
+    "R18-z3",
+    "R18-r1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/fulfillment.py",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py"
+   ],
+   "new_files": [
+    "foms/services/integrations/naver_commerce/fulfillment.py",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "도구가 만든 다시 내보내기 파일로 바꾼 뒤 python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
+    "python -m pytest tests/areas/naver -q  ->  초록",
+    "python tools/qa/area_tests.py naver  ->  옛 · 새 모두 초록",
+    "스테이징에 올려 하루 본다: 모으기 로그의 collected · skipped · errors 가 평소와 같다",
+    "올린 날 처음 나가는 발주 확인 · 발송 · 취소 한 건씩을 네이버 판매자센터 화면과 맞춰 본다"
+   ],
+   "watch": [
+    "켜는 단계다. 만들기가 다 끝나고 총괄이 날을 잡은 뒤에 한다. 01:30~02:30 · 05:31 · 07:30 · 16:40~17:00 은 피한다.",
+    "되돌리기: Railway Rollback(WORKER 97초 · SIDEFX 30초) 먼저, 그다음 이 커밋을 되돌린다. 옛 파일의 몸은 git 에 그대로 있다.",
+    "아래에서 위로만 한다. 이 파일들의 이름이 부르는 구역 안 이름이 모두 이미 다시 내보내기로 바뀌어 있어야 한다(도구가 차례를 확인한다).",
+    "한 번에 한 묶음만 올리고 다음 묶음은 하루 뒤에 한다."
+   ]
+  },
+  {
+   "id": "R18-z5",
+   "title": "다시 내보내기 5: 정산 동기화(settle_sync · settle_sync_lock)와 옛 주소 파일의 도우미",
+   "depends": [
+    "R18-z4",
+    "R18-u7"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/integrations/naver_commerce/settle_sync.py",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py",
+    "foms/web/admin/naver_ingest.py",
+    "foms/web/admin/naver_list_snapshot.py"
+   ],
+   "new_files": [
+    "foms/services/integrations/naver_commerce/settle_sync.py",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py",
+    "foms/web/admin/naver_ingest.py",
+    "foms/web/admin/naver_list_snapshot.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "도구가 만든 다시 내보내기 파일로 바꾼 뒤 python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
+    "python -m pytest tests/areas/naver -q  ->  초록",
+    "python tools/qa/area_tests.py naver  ->  옛 · 새 모두 초록",
+    "스테이징에 올려 하루 본다: 모으기 로그의 collected · skipped · errors 가 평소와 같다",
+    "정산 동기화를 시험 돌리기(--once --dry-run --json)로 옛 · 새 한 번씩 돌려 결과가 같다",
+    "05:31 정산 일이 돈 다음 날 아침에 실행 기록이 성공이다"
+   ],
+   "watch": [
+    "켜는 단계다. 만들기가 다 끝나고 총괄이 날을 잡은 뒤에 한다. 01:30~02:30 · 05:31 · 07:30 · 16:40~17:00 은 피한다.",
+    "되돌리기: Railway Rollback(WORKER 97초 · SIDEFX 30초) 먼저, 그다음 이 커밋을 되돌린다. 옛 파일의 몸은 git 에 그대로 있다.",
+    "아래에서 위로만 한다. 이 파일들의 이름이 부르는 구역 안 이름이 모두 이미 다시 내보내기로 바뀌어 있어야 한다(도구가 차례를 확인한다).",
+    "한 번에 한 묶음만 올리고 다음 묶음은 하루 뒤에 한다."
+   ]
+  }
+ ]
+}

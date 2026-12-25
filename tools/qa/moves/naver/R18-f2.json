@@ -1,0 +1,51 @@
+{
+ "moves": {
+  "foms/areas/naver/service/place_order.py": {
+   "about": "발주 확인을 보내고 실패 표시를 다룬다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/fulfillment.py:confirm_place_order",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_DEFAULT_FAILURE_ACTION",
+    "foms/services/integrations/naver_commerce/fulfillment.py:failure_action",
+    "foms/services/integrations/naver_commerce/fulfillment.py:CLAIM_SETTLED_CLEARS",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_demote_failure",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_clear_settled_failures",
+    "foms/services/integrations/naver_commerce/fulfillment.py:clear_failure"
+   ]
+  },
+  "foms/areas/naver/service/cancel.py": {
+   "about": "취소 요청을 보낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/fulfillment.py:CANCEL_BLOCKED_TEXT",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_EXCHANGE_REFUSAL_TEXT",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_rows",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_rows",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_plan_or_refuse",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_dispatched_for_cancel",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_scope",
+    "foms/services/integrations/naver_commerce/fulfillment.py:cancel_order"
+   ]
+  },
+  "foms/areas/naver/service/claim_plan.py": {
+   "about": "취소 · 반품을 보내기 전에 어느 상품주문이 대상인지 미리 보여 준다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/fulfillment.py:_PLAN_ACTION_LABEL",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_normalize_product_order_ids",
+    "foms/services/integrations/naver_commerce/fulfillment.py:resolve_claim_scope",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_row_reason",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_selection",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_message",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_row",
+    "foms/services/integrations/naver_commerce/fulfillment.py:plan_claim_scope"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

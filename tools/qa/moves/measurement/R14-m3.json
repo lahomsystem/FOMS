@@ -1,0 +1,121 @@
+{
+  "moves": {
+    "frontend/measure/table.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/dashboard.js:initMeasurementDashboard"
+      ]
+    },
+    "frontend/measure/manager-rows.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/manager-rows.js:MANAGER_FALLBACK_COLORS",
+        "static/js/measurement/manager-rows.js:DEFAULT_MANAGER_BG_COLOR",
+        "static/js/measurement/manager-rows.js:DEFAULT_MANAGER_TEXT_COLOR",
+        "static/js/measurement/manager-rows.js:getManagerCell",
+        "static/js/measurement/manager-rows.js:shouldUseServerManagerColor",
+        "static/js/measurement/manager-rows.js:getManagerFromRow",
+        "static/js/measurement/manager-rows.js:normalizeManagerKey",
+        "static/js/measurement/manager-rows.js:managerSortOrder",
+        "static/js/measurement/manager-rows.js:rowTieBreak",
+        "static/js/measurement/manager-rows.js:restoreServerColors",
+        "static/js/measurement/manager-rows.js:buildSortedPairs",
+        "static/js/measurement/manager-rows.js:buildManagerIndex",
+        "static/js/measurement/manager-rows.js:buildManagerColorMap",
+        "static/js/measurement/manager-rows.js:applyManagerColors",
+        "static/js/measurement/manager-rows.js:syncDeliveryRowManagers",
+        "static/js/measurement/manager-rows.js:apply"
+      ]
+    },
+    "frontend/measure/columns-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/dashboard-columns.js:TABLE_ID",
+        "static/js/measurement/dashboard-columns.js:DESKTOP_BREAKPOINT",
+        "static/js/measurement/dashboard-columns.js:DESKTOP_POINTER_QUERY",
+        "static/js/measurement/dashboard-columns.js:DESKTOP_STORAGE_KEY",
+        "static/js/measurement/dashboard-columns.js:RESIZER_SESSION_KEY",
+        "static/js/measurement/dashboard-columns.js:viewportTimer",
+        "static/js/measurement/dashboard-columns.js:lastViewportMode",
+        "static/js/measurement/dashboard-columns.js:desktopResizer",
+        "static/js/measurement/dashboard-columns.js:desktopResizeListener",
+        "static/js/measurement/dashboard-columns.js:isDesktopResizeListenerAttached",
+        "static/js/measurement/dashboard-columns.js:resizerTable",
+        "static/js/measurement/dashboard-columns.js:MEASUREMENT_COLUMN_SCHEMA",
+        "static/js/measurement/dashboard-columns.js:getTable",
+        "static/js/measurement/dashboard-columns.js:canUseDesktopResize",
+        "static/js/measurement/dashboard-columns.js:getColumnElements",
+        "static/js/measurement/dashboard-columns.js:getColumnWidth",
+        "static/js/measurement/dashboard-columns.js:setColumnWidth",
+        "static/js/measurement/dashboard-columns.js:applyWidthsToCols",
+        "static/js/measurement/dashboard-columns.js:collectCurrentWidths",
+        "static/js/measurement/dashboard-columns.js:applySchemaMinimums",
+        "static/js/measurement/dashboard-columns.js:loadDesktopWidths",
+        "static/js/measurement/dashboard-columns.js:saveDesktopWidths",
+        "static/js/measurement/dashboard-columns.js:clearDesktopWidths",
+        "static/js/measurement/dashboard-columns.js:clearLibrarySessionStore",
+        "static/js/measurement/dashboard-columns.js:normalizeTableInlineWidths",
+        "static/js/measurement/dashboard-columns.js:getResizerConstructor",
+        "static/js/measurement/dashboard-columns.js:syncDesktopGripPositions",
+        "static/js/measurement/dashboard-columns.js:attachDesktopResizeListener",
+        "static/js/measurement/dashboard-columns.js:detachDesktopResizeListener",
+        "static/js/measurement/dashboard-columns.js:destroyDesktopResizer",
+        "static/js/measurement/dashboard-columns.js:initDesktopResizer",
+        "static/js/measurement/dashboard-columns.js:applyDesktopState",
+        "static/js/measurement/dashboard-columns.js:applyStaticTableState",
+        "static/js/measurement/dashboard-columns.js:bindResetButton",
+        "static/js/measurement/dashboard-columns.js:syncViewportState"
+      ]
+    },
+    "frontend/measure/columns-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/dashboard-columns.js:onViewportResize",
+        "static/js/measurement/dashboard-columns.js:init"
+      ]
+    },
+    "frontend/measure/manual-rows-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/manual-rows.js:manualSeqCounter",
+        "static/js/measurement/manual-rows.js:tbodyRef",
+        "static/js/measurement/manual-rows.js:selectedDateRef",
+        "static/js/measurement/manual-rows.js:BOUNDARY_TOL_PX",
+        "static/js/measurement/manual-rows.js:storageKey",
+        "static/js/measurement/manual-rows.js:removeGapRows",
+        "static/js/measurement/manual-rows.js:findBlockEndForAnchor",
+        "static/js/measurement/manual-rows.js:insertAfter",
+        "static/js/measurement/manual-rows.js:scrapeManualRow",
+        "static/js/measurement/manual-rows.js:persistManualRows",
+        "static/js/measurement/manual-rows.js:recomputeManualAnchors",
+        "static/js/measurement/manual-rows.js:escapeHtml",
+        "static/js/measurement/manual-rows.js:createManualRowElement",
+        "static/js/measurement/manual-rows.js:isMainDetailPair",
+        "static/js/measurement/manual-rows.js:visibleDataRows",
+        "static/js/measurement/manual-rows.js:anchorOrderIdAfterPrev",
+        "static/js/measurement/manual-rows.js:tryInsertAtRowBoundaryClick"
+      ]
+    },
+    "frontend/measure/manual-rows-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/manual-rows.js:initManualRows"
+      ]
+    },
+    "frontend/measure/phone-layout.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/mobile.js:initMeasurementMobile"
+      ]
+    },
+    "frontend/measure/sales-delivery.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/measurement-sales-delivery.js:setMessage",
+        "static/js/measurement/measurement-sales-delivery.js:markDelivered",
+        "static/js/measurement/measurement-sales-delivery.js:deliver",
+        "static/js/measurement/measurement-sales-delivery.js:changeManager"
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "moves": {
+    "foms/areas/history/queries/history.py": {
+      "about": "과거 이력 목록에 올릴 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/services/history_read_model.py:*"
+      ]
+    },
+    "foms/areas/history/service/history.py": {
+      "about": "과거 이력 목록의 한 줄과 옆 창에 보일 값을 만든다.",
+      "from": [
+        "foms/web/orders/history.py:_QUEUE_BLANK",
+        "foms/web/orders/history.py:_fill_queue_row_column_fallbacks",
+        "foms/web/orders/history.py:_build_history_queue_rows as build_queue_rows"
+      ]
+    },
+    "foms/areas/history/routes/history.py": {
+      "about": "과거 이력 화면의 주소.",
+      "from": [
+        "foms/web/orders/history.py:_HISTORY_ROUTE_ID",
+        "foms/web/orders/history.py:_HISTORY_KEY_ARGS",
+        "foms/web/orders/history.py:_HISTORY_KEY_TABLES",
+        "foms/web/orders/history.py:_dashboard_has_search_results",
+        "foms/web/orders/history.py:_observe_fragment_version",
+        "foms/web/orders/history.py:history_dashboard",
+        "foms/web/orders/history.py:history_tablet_sheet"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_history_bp.route",
+    "erp_dashboard_bp.route",
+    "foms_search_bp.route"
+  ]
+}

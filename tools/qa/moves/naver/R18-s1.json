@@ -1,0 +1,126 @@
+{
+ "moves": {
+  "foms/areas/naver/service/settle_enums.py": {
+   "about": "네이버 정산 자료에 나오는 코드의 한글 이름.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_enums.py:PERIOD_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:SETTLE_DECISION_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:SETTLE_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:PRODUCT_ORDER_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:COMMISSION_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:PAY_MEANS_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:SETTLE_METHOD_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:BANK_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:VAT_DETAIL_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:VAT_STATUSES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:NEGATIVE_SETTLE_TYPES",
+    "foms/services/integrations/naver_commerce/settle_enums.py:label"
+   ]
+  },
+  "foms/areas/naver/queries/settle_lock.py": {
+   "about": "정산 동기화가 한 번에 하나만 돌게 잠근다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py:SETTLE_SYNC_LOCK_KEY",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py:_LOCAL_LOCKS",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py:_LOCAL_LOCKS_GUARD",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py:settle_sync_lock",
+    "foms/services/integrations/naver_commerce/settle_sync_lock.py:_unlock"
+   ]
+  },
+  "foms/areas/naver/schemas/settle_fields.py": {
+   "about": "네이버 정산 응답의 칸과 우리 표의 칸을 잇는 표.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync.py:SETTING_KEY",
+    "foms/services/integrations/naver_commerce/settle_sync.py:SETTLE_SYNC_SKIPPED_LOCKED",
+    "foms/services/integrations/naver_commerce/settle_sync.py:SETTLE_SYNC_SKIPPED_MESSAGE",
+    "foms/services/integrations/naver_commerce/settle_sync.py:DEFAULT_ROLLING_DAYS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:DEFAULT_FUTURE_DAYS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:FINALIZED_AFTER_DAYS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:BACKFILL_WINDOW_DAYS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:DAILY_RANGE_MAX_DAYS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:VAT_FINAL_DAY",
+    "foms/services/integrations/naver_commerce/settle_sync.py:MAX_PAGES",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_MATCH_CHUNK",
+    "foms/services/integrations/naver_commerce/settle_sync.py:MATCHABLE_PRODUCT_ORDER_TYPE",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_DATE",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_AMOUNT",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_TEXT",
+    "foms/services/integrations/naver_commerce/settle_sync.py:SettleSyncQuotaAborted",
+    "foms/services/integrations/naver_commerce/settle_sync.py:DAILY_FIELDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:CASE_FIELDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:COMMISSION_FIELDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_VAT_AMOUNT_FIELDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:VAT_DAILY_FIELDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:VAT_CASE_FIELDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:PARTITION_TOTAL_ATTR",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_CENT",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_q"
+   ]
+  },
+  "foms/areas/naver/queries/settle.py": {
+   "about": "정산 동기화의 상태 · 실행 기록 · 받아 온 줄을 읽고 쓴다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync.py:read_settle_state",
+    "foms/services/integrations/naver_commerce/settle_sync.py:write_settle_state",
+    "foms/services/integrations/naver_commerce/settle_sync.py:replace_partition",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_partition_totals",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_links"
+   ]
+  },
+  "foms/areas/naver/service/settle_rows.py": {
+   "about": "정산 응답 한 줄을 우리 표의 한 줄로 바꾼다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync.py:parse_settle_date",
+    "foms/services/integrations/naver_commerce/settle_sync.py:parse_settle_amount",
+    "foms/services/integrations/naver_commerce/settle_sync.py:build_row"
+   ]
+  },
+  "foms/areas/naver/service/settle_pages.py": {
+   "about": "정산 동기화 한 번의 진행을 들고 다니며 쪽마다 받아 온다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync.py:_SyncContext",
+    "foms/services/integrations/naver_commerce/settle_sync.py:PROGRESS_MIN_INTERVAL_SECONDS",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_publish_progress",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_pages",
+    "foms/services/integrations/naver_commerce/settle_sync.py:apply_matching",
+    "foms/services/integrations/naver_commerce/settle_sync.py:is_finalized"
+   ]
+  },
+  "foms/areas/naver/service/settle_parts.py": {
+   "about": "정산 자료를 날짜 구간으로 나눠 종류마다 받아 넣는다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync.py:iter_days",
+    "foms/services/integrations/naver_commerce/settle_sync.py:split_windows",
+    "foms/services/integrations/naver_commerce/settle_sync.py:last_month_bounds",
+    "foms/services/integrations/naver_commerce/settle_sync.py:resolve_vat_months",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_daily",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_case",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_commission",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_vat_month"
+   ]
+  },
+  "foms/areas/naver/service/settle_sync.py": {
+   "about": "정산 동기화를 처음부터 끝까지 돌린다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/settle_sync.py:default_sync_window",
+    "foms/services/integrations/naver_commerce/settle_sync.py:run_settle_sync",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_drive",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_window",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_open_run",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_discard_failed_window",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_finish",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_close_run",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_write_watermark"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}
