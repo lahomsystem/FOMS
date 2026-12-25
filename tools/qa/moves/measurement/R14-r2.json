@@ -35,69 +35,69 @@
     "frontend/regional/highlight.ts": {
       "about": "찾은 말이 든 주문 줄을 표시하고 첫 줄로 옮겨 간다.",
       "from": [
-        ".tmp/regional_dashboard.js:@1310 as startHighlight"
+        "templates/measurement/regional_dashboard.html#1:@1310 as startHighlight"
       ]
     },
     "frontend/regional/status-check.ts": {
       "about": "체크 칸을 저장하고, 필요한 칸이 다 차면 주문 상태를 옮긴다.",
       "from": [
-        ".tmp/regional_dashboard.js:checkboxes",
-        ".tmp/regional_dashboard.js:toastElement",
-        ".tmp/regional_dashboard.js:toastBody",
-        ".tmp/regional_dashboard.js:toast",
-        ".tmp/regional_dashboard.js:@1330 as bindCheckbox",
-        ".tmp/regional_dashboard.js:checkAllCompleted",
-        ".tmp/regional_dashboard.js:updateOrderStatus"
+        "templates/measurement/regional_dashboard.html#1:checkboxes",
+        "templates/measurement/regional_dashboard.html#1:toastElement",
+        "templates/measurement/regional_dashboard.html#1:toastBody",
+        "templates/measurement/regional_dashboard.html#1:toast",
+        "templates/measurement/regional_dashboard.html#1:@1330 as bindCheckbox",
+        "templates/measurement/regional_dashboard.html#1:checkAllCompleted",
+        "templates/measurement/regional_dashboard.html#1:updateOrderStatus"
       ]
     },
     "frontend/regional/memo.ts": {
       "about": "메모 칸을 글에 맞춰 늘리고 저절로 저장한다.",
       "from": [
-        ".tmp/regional_dashboard.js:autoResizeTextareas",
-        ".tmp/regional_dashboard.js:adjustHeight",
-        ".tmp/regional_dashboard.js:@1494 as bindAutoHeight",
-        ".tmp/regional_dashboard.js:memoTextareas",
-        ".tmp/regional_dashboard.js:memoSaveTimeouts",
-        ".tmp/regional_dashboard.js:saveMemo",
-        ".tmp/regional_dashboard.js:@1535 as bindMemo"
+        "templates/measurement/regional_dashboard.html#1:autoResizeTextareas",
+        "templates/measurement/regional_dashboard.html#1:adjustHeight",
+        "templates/measurement/regional_dashboard.html#1:@1494 as bindAutoHeight",
+        "templates/measurement/regional_dashboard.html#1:memoTextareas",
+        "templates/measurement/regional_dashboard.html#1:memoSaveTimeouts",
+        "templates/measurement/regional_dashboard.html#1:saveMemo",
+        "templates/measurement/regional_dashboard.html#1:@1535 as bindMemo"
       ]
     },
     "frontend/regional/date-edit.ts": {
       "about": "날짜 칸을 저장하고, 상차일이 바뀌면 상태를 맞춘다.",
       "from": [
-        ".tmp/regional_dashboard.js:@1570 as bindDateInput",
-        ".tmp/regional_dashboard.js:syncStatusToShippingDate"
+        "templates/measurement/regional_dashboard.html#1:@1570 as bindDateInput",
+        "templates/measurement/regional_dashboard.html#1:syncStatusToShippingDate"
       ]
     },
     "frontend/regional/row-colors.ts": {
       "about": "상차일이 같은 줄을 같은 색으로 칠한다.",
       "from": [
-        ".tmp/regional_dashboard.js:applyShippingDateColors"
+        "templates/measurement/regional_dashboard.html#1:applyShippingDateColors"
       ]
     },
     "frontend/regional/inline-edit.ts": {
       "about": "표 안에서 고친 칸을 저장한다.",
       "from": [
-        ".tmp/regional_dashboard.js:@1634 as bindInlineEdit",
-        ".tmp/regional_dashboard.js:updateOrderFieldInline",
-        ".tmp/regional_dashboard.js:getFieldDisplayName",
-        ".tmp/regional_dashboard.js:showToast"
+        "templates/measurement/regional_dashboard.html#1:@1634 as bindInlineEdit",
+        "templates/measurement/regional_dashboard.html#1:updateOrderFieldInline",
+        "templates/measurement/regional_dashboard.html#1:getFieldDisplayName",
+        "templates/measurement/regional_dashboard.html#1:showToast"
       ]
     },
     "frontend/regional/filter-pending.ts": {
       "about": "묶음의 줄을 골라 보여 준다. 진행 중 묶음은 실측 여부나 시공 구분으로 거른다.",
       "from": [
-        ".tmp/regional_dashboard.js:toggleMeasurementStatus",
-        ".tmp/regional_dashboard.js:toggleConstructionType"
+        "templates/measurement/regional_dashboard.html#1:toggleMeasurementStatus",
+        "templates/measurement/regional_dashboard.html#1:toggleConstructionType"
       ]
     },
     "frontend/regional/filter-others.ts": {
       "about": "상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다. 거르기 단추는 모두 여기서 단다.",
       "from": [
-        ".tmp/regional_dashboard.js:toggleCompletedOrders",
-        ".tmp/regional_dashboard.js:toggleScheduledConstructionType",
-        ".tmp/regional_dashboard.js:toggleShippingConstructionType",
-        ".tmp/regional_dashboard.js:toggleCompletedConstructionType"
+        "templates/measurement/regional_dashboard.html#1:toggleCompletedOrders",
+        "templates/measurement/regional_dashboard.html#1:toggleScheduledConstructionType",
+        "templates/measurement/regional_dashboard.html#1:toggleShippingConstructionType",
+        "templates/measurement/regional_dashboard.html#1:toggleCompletedConstructionType"
       ]
     },
     "frontend/regional/shipping-rows.ts": {
