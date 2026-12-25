@@ -40,6 +40,7 @@ PROFILE = AreaProfile(
     root="[data-ds-shell]",
     fixture="knowledge",
     tests="knowledge.txt",
+    new_mark="dist/knowledge-",  # 탭마다 파일이 따로라 앞머리로 알아본다
     unseen=("data-brain3d-fps", "data-ds-shell-ready", "data-modules", "data-scene-url"),
     api=_api_runs(),
     screens=(

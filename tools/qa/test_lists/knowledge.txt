@@ -270,3 +270,4 @@ tests/domains/test_core_company.py
 tests/domains/test_knowledge_replies.py
 tests/domains/test_knowledge_smaller_parts.py
 tests/domains/test_knowledge_branches.py
+tests/domains/test_knowledge_screen_files.py
