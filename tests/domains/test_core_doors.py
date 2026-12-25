@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import ast
 import inspect
 import subprocess
 import sys
@@ -106,11 +107,19 @@ def test_every_enqueue_function_has_a_door():
     assert old <= set(jobs.__all__)
 
 
+def _code_only(function):
+    """설명글과 주석을 뺀 코드. 새 파일은 설명글을 다시 쓴다."""
+    parsed = ast.parse(inspect.getsource(function)).body[0]
+    if ast.get_docstring(parsed) is not None:
+        parsed.body = parsed.body[1:]
+    return ast.dump(parsed)
+
+
 def test_moved_recipient_function_is_the_same_code_as_the_old_one():
     moved, old = notify.resolve_notification_recipient_user_ids, old_notifications.resolve_notification_recipient_user_ids
 
     assert moved.__module__ == "foms.core.notify_people"
-    assert inspect.getsource(moved) == inspect.getsource(old)
+    assert _code_only(moved) == _code_only(old)
 
 
 # --- cache_name -------------------------------------------------------------

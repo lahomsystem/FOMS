@@ -17,12 +17,12 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.web.auth.routes import _held_marks_note
 from models import Order
 from tests.domains.test_production_item_cancel_alarm_1202 import STOP, WIDE, _stops, _unlink
 from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  _cohort = 준비물(새 흐름 셸)
     HOME, TABLET, UIDS, _cohort, _login, _order, _user,
 )
+from tests.support.company_admin_paths import _held_marks_note
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_floor_alarm_seed import capture, kinds, switch_on
 from tests.support.production_part_claim_seed import HISTORY, ONE, events, row

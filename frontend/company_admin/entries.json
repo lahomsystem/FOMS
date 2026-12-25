@@ -1,0 +1,4 @@
+{
+  "screens": { "company-admin": "main.ts" },
+  "styles": { "company-admin.css": "main.css" }
+}

@@ -113,6 +113,15 @@ def _small_app() -> Flask:
     return small
 
 
+def _wrapping_files(view: Any) -> list[str]:
+    """겉에서 안으로 감싼 함수마다의 파일. 요청 횟수 제한은 스위치를 단 뒤에 한 겹 더 감싼다."""
+    files = []
+    while view is not None:
+        files.append(view.__code__.co_filename)
+        view = getattr(view, "__wrapped__", None)
+    return files
+
+
 def _addresses(app: Flask) -> list[list[str]]:
     return sorted([rule.rule, rule.endpoint, " ".join(sorted(rule.methods))] for rule in app.url_map.iter_rules())
 
@@ -134,7 +143,7 @@ def test_every_new_view_is_attached_to_the_real_app(app, area) -> None:
     assert routes is None or views or blueprints, "routes 가 있는데 내놓은 주소가 없다"
     assert app.extensions["area_switch"].get(area) == (import_module(f"foms.areas.{area}").TITLE if views or not blueprints else None)
     for endpoint in views:
-        assert app.view_functions[endpoint].__code__.co_filename == area_switch.__file__
+        assert area_switch.__file__ in _wrapping_files(app.view_functions[endpoint])
     for blueprint in blueprints:
         assert app.blueprints[blueprint.name] is blueprint
 
