@@ -1,4 +1,5 @@
 /** 고객에게 확인받기 전에 도면 한 장을 빼는 창. 창은 처음 열 때 문서에 붙인다. */
+import { html, setHtml } from '../../shell/html';
 import { showModal } from '../../shell/shared-scripts';
 import { attr, q, setDisabled, show, targetOf, typed } from '../customer/dom';
 import { changeOrder, lastVersion, reloadWithToast } from './change-order';
@@ -8,7 +9,7 @@ const REASON = '#dwRemoveOneReason';
 const ERROR = '[data-dw-remove-error]';
 const SUBMIT = '[data-dw-remove-submit]';
 
-const MODAL_HTML = `<div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down"><div class="modal-content"><div class="modal-header">
+const WINDOW = html`<div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down"><div class="modal-content"><div class="modal-header">
 <h5 class="modal-title" id="dwRemoveOneTitle">도면 빼기</h5>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
 </div><div class="modal-body">
@@ -21,7 +22,7 @@ const MODAL_HTML = `<div class="modal-dialog modal-dialog-centered modal-fullscr
 </div><div class="modal-footer">
 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
 <button type="button" class="btn btn-danger" data-dw-remove-submit disabled>빼기</button>
-</div></div></div>`.replace(/\n/g, '');
+</div></div></div>`;
 
 const target = { orderId: '', key: '', filename: '', version: '' };
 let isBusy = false;
@@ -39,7 +40,7 @@ function ensureModal(): Element {
   root.tabIndex = -1;
   root.setAttribute('aria-hidden', 'true');
   root.setAttribute('aria-labelledby', 'dwRemoveOneTitle');
-  root.innerHTML = MODAL_HTML;
+  setHtml(root, WINDOW);
   document.body.append(root);
   q(root, REASON)?.addEventListener('input', () => syncSubmit(root));
   return root;

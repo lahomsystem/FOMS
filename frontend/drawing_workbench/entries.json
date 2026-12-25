@@ -1,6 +1,7 @@
 {
   "shared": {
-    "drawing-workbench-board": "list/board-main.ts"
+    "drawing-workbench-board": "list/board-main.ts",
+    "drawing-workbench-tablet-gallery": "list/tablet-gallery-main.ts"
   },
   "screens": {
     "drawing-workbench-dashboard": "list/dashboard-main.ts"

@@ -29,29 +29,6 @@
 - 견주는 시험 `tests/areas/drawing_detail/`: 템플릿에 넘긴 문맥 전체 · 답 · 저장한 것 · 기록 · SQL 수. 장면: 단계마다 · 사람마다 · `drawing_key · tab · event_id · target_no · fix` · 도면 없음 · 한 장 빠짐 · AS · 고치기 요청 · 공장 둘 · 고객 확인 · 확정 · 취소 제품 · 지운 주문 · 깨진 문서, 도면 한 장 주소 넷(올리기 · 완료 · 읽기 · 지우기)의 성공과 실패.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-d1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
 
-## 일꾼 메모 d2b
-
-# d2b 메모
-- 사본 만듦, node_modules 링크
-- 새 파일 다 씀: frontend/drawing_detail/cards/{server,start-once,as-card,as-start,as,as-files,stray-files,order-change-banner}+main 4, entries.json. 다음: tsc, 시험 4벌, 표 R19-d2b(.by_hand), 틀린 사본
-- 시험 card-screen.ts(도우미) stray-files order-change 씀. 다음 as-card, as-files
-- 시험 네 벌 다 씀(as-card, as-files). 다음 표 · by_hand · 틀린 사본 · build · 보고
-- 표 R19-d2b · by_hand 끝(moved_same 0). stray 틀린 사본 16/16. as/files/change 도는 중
-- 틀린 사본 149곳: 148 잡음, 1곳은 같은 뜻. 모두 끝. 보고만 남음
-
-## 작업 d2b — 작업실 상세의 AS 카드 · 주문 변경 띠 · 미전달 파일 스크립트 옮기기(화면)
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
-대상(641줄): `static/js/drawing/{order-change-banner,workbench-as,workbench-as-files}.js`, `static/js/foms/drawing-stray-files.js` → `frontend/drawing_detail/cards/{order-change-banner,as,as-files,stray-files}.ts`(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-d2.json` 에서 이 네 파일 몫만 떼어 `R19-d2b.json` 으로 만들고, `R19-d2.json` 에는 나머지를 남긴다. `about` 은 쉬운 한글로 적는다.
-- 본보기는 바로 옆 `frontend/drawing_detail/cards/item-link*.ts` 와 `tests/frontend/drawing_detail/document.ts`(시험 도우미)다. `frontend/drawing_detail/entries.json` 은 이미 있으니 덮지 말고 줄을 더한다. 함께 쓸 것(방 바뀜 신호 `as-room-push`, 큰 그림 등)이 `frontend/drawing_base/` 와 `frontend/shell/` 에 이미 있으면 그것을 쓴다.
-- 네 스크립트는 모두 문서에 한 번만 묶는다(`__FOMS_DW_ORDER_CHANGE_BOUND`, `__FOMS_DRAWING_AS_BOUND`, `__FOMS_DRAWING_AS_FILES_BOUND`, `__FOMS_DRAWING_STRAY_FILES_BOUND`). 그래서 `shared` 묶음이 맞다. 스위치를 바꾼 탭에 옛 스크립트와 새 스크립트가 함께 있어도 한 번 누르면 요청은 한 번만 나가야 하니 그 표시를 그대로 지킨다.
-- `window.FomsDrawingAsCard`(`card · base · lock · setStatus · reloadSoon`)는 `workbench-as-files.js` 가 부른다. 새 파일끼리는 import 로 잇고, 네 파일 밖에서 부르는 곳이 있는지 `grep` 으로 모두 찾아(템플릿 인라인 · 마법사의 `wizard-as.js` · 주문 화면까지) 있으면 `hub.offer(…, { forOldScripts: true })` 로 남긴다. `compressImageFile` · `openDrawingGatewayImageViewer` · `showToast` · `fomsShowToast` 는 옛것이 없을 때의 갈래까지 같게 한다.
-- 올리는 중 · 저장 중에 다른 화면으로 갔다가 돌아왔을 때 잠금과 글이 옛것과 같은지, `reloadSoon` 이 화면을 옮긴 뒤에도 새로 읽는지 견준다. 다시 도는 것은 `vi.resetModules()` 뒤 시작 파일을 다시 불러 본다. 문서 `body` 에 붙는 창의 듣기는 창 자신에 묶는다.
-- 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다. 주소 · 보내는 값 · 화면 글 · 확인 창 글은 글자까지 같게 둔다.
-- 템플릿과 CSS 는 고치지 않는다. 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
-- 시험 `tests/frontend/drawing_detail/{as-card,as-files,order-change,stray-files}.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면에서 눌러 남은 HTML · 보낸 요청 · 안내 글을 견준다. 성공 · 거절(까닭이 글자일 때와 묶음일 때) · 인터넷 끊김 · 두 번 누름 · 빈 값 · 파일 수와 크기 한도 · 사진 줄이기 실패 · 확인 창에서 그만두기.
-- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2b.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
-- `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2b-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
-
 ## 작업 d2c — 작업실 상세의 전달 고치기 · 전달 창 · 휴대폰 취소 알림 · 도면 고치기 단추 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
 대상: (614줄) `static/js/drawing/{workbench-transfer-fix,workbench-drawing-fix}.js`, `static/js/foms/{drawing-handoff,drawing-cancel-warn-mobile}.js` → `frontend/drawing_detail/cards/{transfer-fix,fix,handoff,cancel-warn-mobile}.ts`(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-d2.json` 에서 이 파일 몫만 떼어 `R19-d2c.json` 으로 만들고, `R19-d2.json` 에는 나머지를 남긴다. `about` 은 쉬운 한글로 적는다.
@@ -86,6 +63,7 @@
 ## 일꾼 메모 r3c
 
 - [시작] 사본 만들고 옛 스크립트를 읽었다. 옛것은 __FOMS_DRAWING_GALLERY_BOUND 로 문서에 한 번만 묶이므로 shared 로 만든다.
+- 새 파일 여섯(list/tablet-gallery-{screen,size,pick,press,send,main}.ts) 썼다. entries·표·시험 남음.
 
 ## 작업 r3c — 작업실 태블릿 갤러리 스크립트 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
