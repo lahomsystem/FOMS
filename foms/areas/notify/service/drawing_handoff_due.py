@@ -15,6 +15,7 @@ from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from models import Notification, Order, SystemSetting
 
+#: foms.core.settings 로 쓰면 판 번호가 오르고 이름 잠금이 하나 더 걸려 전과 달라지므로 SystemSetting 을 바로 쓴다.
 STATE_KEY = "drawing_handoff_due_state"
 NOTIFICATION_TYPE = "DRAWING_HANDOFF_DUE"
 TITLE = "아직 생산으로 안 넘긴 주문"
@@ -43,7 +44,7 @@ def _customer_name(order: Any) -> str:
 
 
 def build_message(order: Any, on_date: datetime.date) -> str:
-    """알림 본문 — "시공일이 12/17인데 아직 생산으로 넘기지 않았어요 · 반올림건축 #6385"."""
+    """알림 본문 — "시공일이 12/17인데 아직 생산으로 넘기지 않았어요 · 홍길동 #12"."""
     customer = _customer_name(order)
     tail = f"{customer} #{order.id}" if customer else f"#{order.id}"
     return f"시공일이 {on_date.month}/{on_date.day}인데 아직 생산으로 넘기지 않았어요 · {tail}"

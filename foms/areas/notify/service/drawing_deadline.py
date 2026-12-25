@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import datetime
 import logging
-import os
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -26,6 +26,8 @@ from foms.areas.notify.service.drawing_deadline_plan import (
     to_kst,
     user_names,
 )
+from foms.core.memo import TimedMemo
+from foms.core.settings import env_text
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import now_kst, to_utc_naive
 from foms.services.feature_flags import env_bool, env_id_list
@@ -37,6 +39,7 @@ from models import Notification, SystemSetting
 _LOGGER = logging.getLogger("drawing_deadline_alert")
 ENABLED_ENV = "FOMS_DRAWING_DEADLINE_ALERT_ENABLED"
 ONLY_USERS_ENV = "FOMS_DRAWING_DEADLINE_ALERT_ONLY_USERS"
+#: foms.core.settings 로 쓰면 판 번호가 오르고 이름 잠금이 하나 더 걸려 전과 달라지므로 SystemSetting 을 바로 쓴다.
 STATE_KEY = "drawing_deadline_alert_state"
 
 #: 보낸 열쇠를 남겨 두는 날 수(지난 열쇠는 지운다).
@@ -56,7 +59,9 @@ class _DayMemory:
     missed_checked: bool = False
 
 
-_MEMORY = _DayMemory()
+#: 회사마다 하루 기억 하나.
+_MEMORY: TimedMemo[_DayMemory] = TimedMemo(math.inf, 1000)
+_TODAY = "today"
 
 
 def alert_enabled() -> bool:
@@ -66,7 +71,7 @@ def alert_enabled() -> bool:
 
 def only_user_ids() -> Optional[Set[int]]:
     """받는 사람 허용 목록 — 값이 없으면 None(모두), 값이 있으면 그 번호들(번호가 없으면 빈 집합 = 아무도 안 받음)."""
-    if not (os.getenv(ONLY_USERS_ENV, "") or "").strip():
+    if not env_text(ONLY_USERS_ENV):
         return None
     return env_id_list(ONLY_USERS_ENV)
 
@@ -90,10 +95,11 @@ def read_sent(db: Any) -> Dict[str, Any]:
 
 def _memory(day: str) -> _DayMemory:
     """그날(``YYYY-MM-DD``) 기억(날이 바뀌었으면 비우고 준다)."""
-    global _MEMORY
-    if _MEMORY.day != day:
-        _MEMORY = _DayMemory(day=day)
-    return _MEMORY
+    memory = _MEMORY.get(_TODAY)
+    if memory is None or memory.day != day:
+        memory = _DayMemory(day=day)
+        _MEMORY.put(_TODAY, memory)
+    return memory
 
 
 def sent_today(sent: Dict[str, Any], today: datetime.date) -> bool:
@@ -229,7 +235,7 @@ def _write_state(db: Any, row: Optional[SystemSetting], sent: Dict[str, Any], to
 
 
 def check_missed_slot(db: Any, now_k: datetime.datetime) -> int:
-    """아침 칸이 끝났는데 걸린 주문이 있었고 그날 묶음이 안 나갔으면 WARN ``missed_slot`` 한 줄(§9-8). 하루 한 번만 읽는다.
+    """아침 칸이 끝났는데 걸린 주문이 있었고 그날 묶음이 안 나갔으면 WARN ``missed_slot`` 한 줄. 하루 한 번만 읽는다.
 
     Args:
         db: 세션(읽기만).
@@ -254,8 +260,7 @@ def check_missed_slot(db: Any, now_k: datetime.datetime) -> int:
 
 def reset_process_memory() -> None:
     """시험용 — 이 프로세스의 하루 기억을 비운다."""
-    global _MEMORY
-    _MEMORY = _DayMemory()
+    _MEMORY.forget(_TODAY)
 
 
 def _when_label(at_text: Any) -> Optional[Tuple[datetime.date, str]]:
@@ -270,7 +275,7 @@ def _when_label(at_text: Any) -> Optional[Tuple[datetime.date, str]]:
 
 
 def format_alert_line(sent: Dict[str, Any], order_id: int) -> str:
-    """작업 시트 '알림 보냄' 줄(§5-7) — 실제로 누군가에게 보낸 것만, 날마다 묶어 때 순서로.
+    """작업 시트 '알림 보냄' 줄 — 실제로 누군가에게 보낸 것만, 날마다 묶어 때 순서로.
 
     Args:
         sent: 기록 값 ``sent``(:func:`read_sent`).

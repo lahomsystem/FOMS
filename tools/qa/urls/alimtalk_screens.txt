@@ -1,0 +1,22 @@
+# 못 보낸 알림톡 화면과 주문 화면의 알림톡 창 셋. 보내는 단추는 tools/qa/behave/alimtalk.py 가 누른다.
+
+# 못 보낸 알림톡: 거르기와 쪽 넘기기
+/admin/alimtalk-failures
+/admin/alimtalk-failures?days=90
+/admin/alimtalk-failures?days=90 >> .page-item:not(.disabled):not(.active) .page-link
+/admin/alimtalk-failures?days=90&kind=measurement
+/admin/alimtalk-failures?days=1&kind=balance
+@cs_manager /admin/alimtalk-failures
+@sales /admin/alimtalk-failures
+
+# 주문 화면: 안 보낸 주문, 알림톡으로 보낸 주문, 문자로 보낸 주문, 실패한 주문, 전화 없음, 접수일 없음
+/edit/1
+/edit/2
+/edit/3
+/edit/4
+/edit/5
+/edit/7
+
+# 받는 사람 화면으로 보는 실측 화면(표시 줄)
+/erp/measurement
+@sales /erp/measurement

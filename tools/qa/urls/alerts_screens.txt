@@ -1,0 +1,26 @@
+# 알림 종 · 알림 창 · 급한 알림 창 · 보내기 화면. 읽음 · 보관 · 급한 호출처럼 저장하는 단추는 tools/qa/behave/alerts.py 가 누른다.
+
+# 어느 화면에나 있는 알림 창: 받은 것이 많은 사람, 없는 사람, 사무직이 아닌 사람
+/erp/dashboard
+/erp/dashboard >> [data-foms-notif-open]:visible
+@sales /erp/dashboard
+@sales /erp/dashboard >> [data-foms-notif-open]:visible
+@viewer /erp/dashboard >> [data-foms-notif-open]:visible
+@drawing /erp/dashboard >> [data-foms-notif-open]:visible
+@cs_manager /erp/dashboard >> [data-foms-notif-open]:visible
+@installer /
+
+# 공지 알림을 눌러 들어온 주소
+/erp/dashboard?open_notif=14
+/erp/dashboard?open_notif=99999
+
+# 급한 알림 창을 틀이 아니라 화면이 따로 싣는 곳. 지도 화면(/map_view)은 바깥 지도 파일 때문에 여기서 못 견줘 시험이 본다.
+/brain
+
+# 직원에게 알림 보내기
+/admin/notifications
+/admin/notifications >> #tt-team
+/admin/notifications >> #tt-user
+/admin/notifications >> #noti-urgent
+@cs_manager /admin/notifications
+@sales /admin/notifications

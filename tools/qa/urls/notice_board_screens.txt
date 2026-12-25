@@ -1,0 +1,44 @@
+# 공지 창 · 공지 목록 · 관리자 공지 화면. 저장하고 지우는 단추와 '확인'은 tools/qa/behave/notice_board.py 가 누른다.
+
+# 화면을 열면 뜨는 공지 창과 사진 창
+/erp/dashboard
+@drawing /erp/dashboard
+@viewer /erp/dashboard
+@viewer /erp/dashboard >> [data-foms-notice-ok] >> [data-foms-notice-popup] [data-foms-notice-thumb]:visible
+/brain
+
+# 직원 공지 목록
+/notices
+/notices >> .foms-notice-item__head
+/notices >> .foms-notice-filter__btn:nth-child(2)
+@sales /notices
+@viewer /notices
+@partner /notices
+
+# 관리자 공지: 목록, 새 공지
+/admin/notices
+/admin/notices >> [data-notice-new]
+/admin/notices/new
+/admin/notices/new >> [data-audience-chip="staff-all"]
+/admin/notices/new >> [data-audience-chip="partner-all"] >> [data-preview-side="partner"]
+/admin/notices/new >> [data-notice-field="display_mode"][value="LIST"]
+/admin/notices/new >> [data-notice-submit]
+
+# 수정: 창으로 띄우는 것, 고정한 것, 팀을 고른 것, 한 협력사, 사진 석 장, 지운 것
+/admin/notices/1/edit
+/admin/notices/2/edit
+/admin/notices/3/edit
+/admin/notices/5/edit
+/admin/notices/9/edit
+/admin/notices/8/edit
+
+# 확인 현황
+/admin/notices/1/status
+/admin/notices/1/status >> [data-status-tab="partner"]
+/admin/notices/1/status >> [data-status-only-pending]
+/admin/notices/4/status
+/admin/notices/99999/status
+
+# 볼 수 없는 사람
+@sales /admin/notices
+@cs_manager /admin/notices/new

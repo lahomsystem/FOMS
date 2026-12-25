@@ -5,9 +5,9 @@ from __future__ import annotations
 import datetime as _dt
 import logging
 import re
+from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Set
 
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.areas.notify.queries.escalation import (
     _already_notified_user_ids,
     _has_event,
@@ -15,6 +15,7 @@ from foms.areas.notify.queries.escalation import (
     _urgent_pending_query,
 )
 from foms.areas.notify.schemas.escalation_rules import _TARGETS_META_KEY, _stage_minutes
+from foms.areas.notify.service.badge import invalidate_badge_cache_for_user_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.push_sender import enqueue_push_for_notification
@@ -191,10 +192,74 @@ def _fresh_targets(db: Any, notified_by_source: Dict[int, Set[int]], source_id: 
     return fresh
 
 
+@dataclass
+class _Sweep:
+    """한 바퀴 돌며 재촉한 것을 모은다."""
+
+    db: Any
+    now: _dt.datetime
+    minutes: int
+    created: List[int] = field(default_factory=list)
+    recipients: List[int] = field(default_factory=list)
+    #: 원본 알림 번호 → 이미 재촉받은 윗사람. 지난 바퀴와 이번 바퀴를 함께 센다.
+    notified_by_source: Dict[int, Set[int]] = field(default_factory=dict)
+
+    @property
+    def cutoff(self) -> _dt.datetime:
+        """이보다 먼저 시작한 단계는 기다릴 만큼 기다렸다."""
+        return self.now - _dt.timedelta(minutes=self.minutes)
+
+    def raise_to(self, state: Any, source: Notification, candidates: List[int], stage: int) -> None:
+        """아직 재촉받지 않은 윗사람에게 한 줄씩 알리고, 이 단계를 마쳤다고 남긴다. 알릴 사람이 없어도 남긴다."""
+        targets = _fresh_targets(self.db, self.notified_by_source, source.id, candidates)
+        if targets:
+            self._notify(state, source, targets, stage)
+        _record_event(
+            self.db,
+            source.id,
+            state.id,
+            state.user_id,
+            NotificationEventType.ESCALATED if stage == 1 else NotificationEventType.OPERATOR_ESCALATED,
+            target_user_ids=targets,
+        )
+
+    def _notify(self, state: Any, source: Notification, uids: List[int], stage: int) -> None:
+        message = _build_escalation_message(self.db, source, state.user_id, self.minutes, stage)
+        owner = _owner_name(self.db, state.user_id)
+        waited = _elapsed_minutes(state.created_at, self.now, self.minutes)
+        facts = _escalation_facts(owner, waited, source)
+        title = _escalation_title(owner, waited)
+        for uid in uids:
+            created = _create_escalation_notification(
+                self.db, uid, source, self.now, message, title=title, facts=facts,
+            )
+            self.created.append(int(created.id))
+            self.recipients.append(int(uid))
+
+
+def _escalate_one(sweep: _Sweep, state: Any, source: Notification) -> int:
+    """확인하지 않은 알림 하나를 때가 됐으면 다음 단계로 올린다.
+
+    Returns:
+        이번에 올린 단계(1 = 팀 매니저, 2 = 관리자). 올리지 않았으면 0.
+    """
+    db = sweep.db
+    if state.escalated_at is None:
+        if state.created_at is None or state.created_at >= sweep.cutoff:
+            return 0
+        state.escalated_at = sweep.now
+        sweep.raise_to(state, source, _escalation_targets(db, state.user_id, "MANAGER"), 1)
+        return 1
+    if state.escalated_at >= sweep.cutoff or _has_event(db, state.id, NotificationEventType.OPERATOR_ESCALATED):
+        return 0
+    sweep.raise_to(state, source, _role_user_ids(db, "ADMIN", None), 2)
+    return 2
+
+
 def escalate_overdue_urgent(
     db: Any, now: Optional[_dt.datetime] = None
 ) -> Dict[str, Any]:
-    """미확인 긴급 알림을 단계적으로 에스컬레이션(idempotent).
+    """미확인 긴급 알림을 단계적으로 에스컬레이션한다. 단계마다 한 번만 알린다.
 
     호출자 트랜잭션에 참여하며 별도 commit 하지 않는다(flush 만). CLI/worker 래퍼가
     commit 한 뒤 ``finalize_escalation_delivery`` 로 배달한다.
@@ -204,85 +269,35 @@ def escalate_overdue_urgent(
     :return: {escalated, operator_escalated, checked, created_notification_ids,
               recipient_user_ids}
     """
-    now = now or now_utc_naive()
-    minutes = _stage_minutes()
-    stage1_cutoff = now - _dt.timedelta(minutes=minutes)
-    stage2_cutoff = now - _dt.timedelta(minutes=minutes)
-
-    escalated = 0
-    operator = 0
-    checked = 0
-    created_notification_ids: List[int] = []
-    recipient_user_ids: List[int] = []
-    # 원본 알림 id -> 이미 통보한 상급자 id (과거 스윕 + 이번 스윕 누적).
-    notified_by_source: Dict[int, Set[int]] = {}
-
-    def _notify(
-        source: Notification, uids: List[int], stage: int, overdue_user_id: int,
-        state_created_at: Optional[_dt.datetime] = None,
-    ) -> None:
-        """대상 목록에 에스컬레이션 알림을 1인 1건씩 생성한다."""
-        if not uids:
-            return
-        message = _build_escalation_message(db, source, overdue_user_id, minutes, stage)
-        owner = _owner_name(db, overdue_user_id)
-        waited = _elapsed_minutes(state_created_at, now, minutes)
-        facts = _escalation_facts(owner, waited, source)
-        title = _escalation_title(owner, waited)
-        for uid in uids:
-            created = _create_escalation_notification(
-                db, uid, source, now, message, title=title, facts=facts,
-            )
-            created_notification_ids.append(int(created.id))
-            recipient_user_ids.append(int(uid))
-
-    for state, notif in _urgent_pending_query(db).all():
-        checked += 1
-        # Stage 1: 아직 escalate 안 됐고 생성 후 5분 경과 -> 팀 매니저 에스컬레이션.
-        if state.escalated_at is None:
-            if state.created_at is not None and state.created_at < stage1_cutoff:
-                state.escalated_at = now
-                targets = _fresh_targets(
-                    db, notified_by_source, notif.id, _escalation_targets(db, state.user_id, "MANAGER")
-                )
-                _notify(notif, targets, 1, state.user_id, state.created_at)
-                _record_event(
-                    db,
-                    notif.id,
-                    state.id,
-                    state.user_id,
-                    NotificationEventType.ESCALATED,
-                    target_user_ids=targets,
-                )
-                escalated += 1
-            continue
-        # Stage 2: escalate 후 다시 5분 경과, 여전히 미ack -> ADMIN 운영 에스컬레이션.
-        if state.escalated_at < stage2_cutoff and not _has_event(
-            db, state.id, NotificationEventType.OPERATOR_ESCALATED
-        ):
-            targets = _fresh_targets(db, notified_by_source, notif.id, _role_user_ids(db, "ADMIN", None))
-            _notify(notif, targets, 2, state.user_id, state.created_at)
-            _record_event(
-                db,
-                notif.id,
-                state.id,
-                state.user_id,
-                NotificationEventType.OPERATOR_ESCALATED,
-                target_user_ids=targets,
-            )
-            operator += 1
-
+    sweep = _Sweep(db, now or now_utc_naive(), _stage_minutes())
+    stages = [_escalate_one(sweep, state, notif) for state, notif in _urgent_pending_query(db).all()]
     db.flush()
-    # recipient 중복 제거(동일 매니저가 여러 원본에서  Escalation 받을 수는 있음 —
-    # badge invalidate 용 set 만 정리; push 는 notif id 별로 유지).
-    unique_recipients = sorted(set(recipient_user_ids))
     return {
-        "escalated": escalated,
-        "operator_escalated": operator,
-        "checked": checked,
-        "created_notification_ids": created_notification_ids,
-        "recipient_user_ids": unique_recipients,
+        "escalated": stages.count(1),
+        "operator_escalated": stages.count(2),
+        "checked": len(stages),
+        "created_notification_ids": sweep.created,
+        # 배지는 사람마다 한 번만 비우면 된다. 푸시는 알림 번호마다 따로 나간다.
+        "recipient_user_ids": sorted(set(sweep.recipients)),
     }
+
+
+def _tell_open_screens(recipients: List[int]) -> int:
+    """받는 사람의 배지를 비우고 열려 있는 화면에 알린다. 알린 수를 준다."""
+    if not recipients:
+        return 0
+    invalidate_badge_cache_for_user_ids(recipients)
+    # DB 에는 급하지 않은 알림으로 둔다. 급하다고 적으면 이 알림을 또 재촉한다. 화면에서만 눈에 띄게 한다.
+    return emit_erp_notification_to_users(
+        recipients,
+        {
+            "title": _ESCALATION_TITLE,
+            "message": "",
+            "urgent": True,
+            "notification_type": "URGENT_ESCALATION",
+            "kind": "erp_notification",
+        },
+    )
 
 
 def finalize_escalation_delivery(
@@ -305,23 +320,7 @@ def finalize_escalation_delivery(
     if not ids and not recipients:
         return {"pushed": 0, "realtime_sent": 0, "recipients": 0}
 
-    if recipients:
-        invalidate_badge_cache_for_user_ids(recipients)
-
-    realtime_sent = 0
-    if recipients:
-        # DB is_urgent=False 유지(루프 방지). 클라 강조용으로 payload urgent=true (Spec D2).
-        realtime_sent = emit_erp_notification_to_users(
-            recipients,
-            {
-                "title": _ESCALATION_TITLE,
-                "message": "",
-                "urgent": True,
-                "notification_type": "URGENT_ESCALATION",
-                "kind": "erp_notification",
-            },
-        )
-
+    realtime_sent = _tell_open_screens(recipients)
     pushed = 0
     for nid in ids:
         try:

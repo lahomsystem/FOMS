@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from foms.areas.notify.queries.draft_reminder import _admin_user_ids, _phone_digits, _same_phone_order_exists
@@ -120,6 +121,80 @@ def _author_name(db: Any, user_id: Optional[int]) -> str:
     return (getattr(user, "name", None) or f"#{user_id}") if user else f"#{user_id}"
 
 
+@dataclass
+class _Round:
+    """한 바퀴 돌며 만든 알림의 번호와 받는 사람을 모은다."""
+
+    db: Any
+    now: _dt.datetime
+    created: List[int] = field(default_factory=list)
+    recipients: List[int] = field(default_factory=list)
+    #: 관리자에게 알릴 초안이 처음 나올 때 한 번만 읽는다.
+    admin_ids: Optional[List[int]] = None
+
+    def tell(self, user_id: int, message: str, **options: Any) -> None:
+        """한 사람에게 알림을 만들고 적어 둔다. ``options`` 는 :func:`_create` 에 그대로 넘긴다."""
+        notif = _create(self.db, recipient_user_id=user_id, message=message, now=self.now, **options)
+        self.created.append(int(notif.id))
+        self.recipients.append(user_id)
+
+    def tell_admins(self, row: OrderDraft, name: str, label: str) -> None:
+        """보내 놓고 등록하지 않은 초안을 관리자 모두에게 알린다."""
+        if self.admin_ids is None:
+            self.admin_ids = _admin_user_ids(self.db)
+        author = _author_name(self.db, row.user_id)
+        for admin_id in self.admin_ids:
+            self.tell(
+                admin_id,
+                f"{author} 님이 {name} 고객 {label}을 보냈는데 2시간째 주문 등록이 "
+                "안 됐어요. 관리자 화면 '발송 후 미등록 초안'에서 확인해 주세요.",
+                customer=name,
+            )
+
+    def result(self) -> Dict[str, Any]:
+        """부르는 쪽이 커밋 뒤 배달에 쓸 알림 번호와 받는 사람."""
+        return {
+            "created_notification_ids": self.created,
+            "recipient_user_ids": sorted(set(self.recipients)),
+        }
+
+
+def _marks_for(row: OrderDraft, sent_at: _dt.datetime) -> Dict[str, Any]:
+    """이 발송을 두고 이미 알렸다는 표시. 알린 뒤에 다시 보냈으면 그 발송 기준으로 또 알리도록 빈 dict 를 준다."""
+    meta = (row.send_history or {}).get(REMINDER_KEY)
+    meta = dict(meta) if isinstance(meta, dict) else {}
+    reminded_for = _parse_sent_at(meta.get("for_sent_at"))
+    return {} if reminded_for is None or reminded_for < sent_at else meta
+
+
+def _remind_sent_draft(todo: _Round, row: OrderDraft, label: str, sent_at: _dt.datetime) -> List[str]:
+    """보내 놓고 등록하지 않은 초안 하나를 때가 된 사람에게 알린다.
+
+    Returns:
+        이번에 새로 남긴 표시(``owner_at`` · ``admin_at``).
+    """
+    now = todo.now
+    meta = _marks_for(row, sent_at)
+    name = _customer_name(row)
+    told: List[str] = []
+    if not meta.get("owner_at") and sent_at <= now - _dt.timedelta(minutes=OWNER_AFTER_MINUTES) and row.user_id is not None:
+        todo.tell(
+            int(row.user_id),
+            f"{name} 고객 {label}은 나갔는데 주문 등록이 안 됐어요. "
+            "홈 화면 '작성 중' 줄에서 이어서 등록해 주세요.",
+            customer=name,
+            draft=row,
+        )
+        told.append("owner_at")
+    if not meta.get("admin_at") and sent_at <= now - _dt.timedelta(minutes=ADMIN_AFTER_MINUTES):
+        todo.tell_admins(row, name, label)
+        told.append("admin_at")
+    if told:
+        meta.update(dict.fromkeys(told, now.isoformat()), for_sent_at=sent_at.isoformat())
+        write_draft_send_history_meta(todo.db, row, key=REMINDER_KEY, value=meta)
+    return told
+
+
 def remind_unregistered_sent_drafts(
     db: Any, *, now: Optional[_dt.datetime] = None
 ) -> Dict[str, Any]:
@@ -133,79 +208,23 @@ def remind_unregistered_sent_drafts(
         ``{checked, owner_reminded, admin_reminded, created_notification_ids,
         recipient_user_ids}``.
     """
-    now = now if now is not None else now_utc_naive()
-    owner_cutoff = now - _dt.timedelta(minutes=OWNER_AFTER_MINUTES)
-    admin_cutoff = now - _dt.timedelta(minutes=ADMIN_AFTER_MINUTES)
+    todo = _Round(db, now if now is not None else now_utc_naive())
     rows = (
         db.query(OrderDraft)
         .filter(OrderDraft.order_id.is_(None), has_send_history_clause())
         .order_by(OrderDraft.id.asc())
         .all()
     )
-    created: List[int] = []
-    recipients: List[int] = []
-    owner_reminded = 0
-    admin_reminded = 0
-    admin_ids: Optional[List[int]] = None
+    told: List[str] = []
     for row in rows:
         last = last_successful_send(row.send_history)
-        if last is None:
-            continue
-        label, sent_at = last
-        meta = (row.send_history or {}).get(REMINDER_KEY)
-        meta = dict(meta) if isinstance(meta, dict) else {}
-        # 알린 뒤에 다시 보냈다면(재발송) 그 발송 기준으로 한 번 더 알린다.
-        reminded_for = _parse_sent_at(meta.get("for_sent_at"))
-        if reminded_for is None or reminded_for < sent_at:
-            meta = {}
-        name = _customer_name(row)
-        changed = False
-        if not meta.get("owner_at") and sent_at <= owner_cutoff and row.user_id is not None:
-            notif = _create(
-                db,
-                recipient_user_id=int(row.user_id),
-                message=(
-                    f"{name} 고객 {label}은 나갔는데 주문 등록이 안 됐어요. "
-                    "홈 화면 '작성 중' 줄에서 이어서 등록해 주세요."
-                ),
-                now=now,
-                customer=name,
-                draft=row,
-            )
-            created.append(int(notif.id))
-            recipients.append(int(row.user_id))
-            meta["owner_at"] = now.isoformat()
-            owner_reminded += 1
-            changed = True
-        if not meta.get("admin_at") and sent_at <= admin_cutoff:
-            if admin_ids is None:
-                admin_ids = _admin_user_ids(db)
-            author = _author_name(db, row.user_id)
-            for admin_id in admin_ids:
-                notif = _create(
-                    db,
-                    recipient_user_id=admin_id,
-                    message=(
-                        f"{author} 님이 {name} 고객 {label}을 보냈는데 2시간째 주문 등록이 "
-                        "안 됐어요. 관리자 화면 '발송 후 미등록 초안'에서 확인해 주세요."
-                    ),
-                    now=now,
-                    customer=name,
-                )
-                created.append(int(notif.id))
-                recipients.append(admin_id)
-            meta["admin_at"] = now.isoformat()
-            admin_reminded += 1
-            changed = True
-        if changed:
-            meta["for_sent_at"] = sent_at.isoformat()
-            write_draft_send_history_meta(db, row, key=REMINDER_KEY, value=meta)
+        if last is not None:
+            told += _remind_sent_draft(todo, row, *last)
     return {
         "checked": len(rows),
-        "owner_reminded": owner_reminded,
-        "admin_reminded": admin_reminded,
-        "created_notification_ids": created,
-        "recipient_user_ids": sorted(set(recipients)),
+        "owner_reminded": told.count("owner_at"),
+        "admin_reminded": told.count("admin_at"),
+        **todo.result(),
     }
 
 
@@ -214,6 +233,38 @@ def _draft_data(row: OrderDraft) -> Dict[str, Any]:
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data")
     return data if isinstance(data, dict) else {}
+
+
+def _idle_drafts(db: Any, now: _dt.datetime) -> List[OrderDraft]:
+    """등록하지 않은 채 한동안 손대지 않은 초안. 너무 오래된 것은 빼서 읽는 수를 묶는다."""
+    return (
+        db.query(OrderDraft)
+        .filter(
+            OrderDraft.order_id.is_(None),
+            OrderDraft.user_id.isnot(None),
+            OrderDraft.updated_at <= now - _dt.timedelta(minutes=IDLE_AFTER_MINUTES),
+            OrderDraft.updated_at >= now - _dt.timedelta(hours=IDLE_LOOKBACK_HOURS),
+        )
+        .order_by(OrderDraft.id.asc())
+        .all()  # perf-ok: 24시간 안에 손대고 60분 넘게 둔 미등록 초안만 — 하루 수십 건 상한
+    )
+
+
+def _idle_customer(db: Any, row: OrderDraft) -> Optional[str]:
+    """알려야 할 초안이면 고객 이름을, 아니면 None 을 준다."""
+    history = row.send_history if isinstance(row.send_history, dict) else {}
+    if any(kind in history for kind in _KIND_LABELS):
+        return None  # 발송한 초안은 remind_unregistered_sent_drafts 몫
+    meta = history.get(IDLE_REMINDER_KEY)
+    reminded_for = _parse_sent_at(meta.get("for_updated_at")) if isinstance(meta, dict) else None
+    if reminded_for is not None and row.updated_at is not None and row.updated_at <= reminded_for:
+        return None
+    data = _draft_data(row)
+    name = str(data.get("customer_name") or "").strip()
+    digits = _phone_digits(data.get("phone"))
+    if not name or not digits or _same_phone_order_exists(db, digits, row.created_at):
+        return None
+    return name
 
 
 def remind_idle_unsent_drafts(
@@ -236,63 +287,27 @@ def remind_idle_unsent_drafts(
     Returns:
         ``{checked, owner_reminded, created_notification_ids, recipient_user_ids}``.
     """
-    now = now if now is not None else now_utc_naive()
-    idle_cutoff = now - _dt.timedelta(minutes=IDLE_AFTER_MINUTES)
-    lookback = now - _dt.timedelta(hours=IDLE_LOOKBACK_HOURS)
-    rows = (
-        db.query(OrderDraft)
-        .filter(
-            OrderDraft.order_id.is_(None),
-            OrderDraft.user_id.isnot(None),
-            OrderDraft.updated_at <= idle_cutoff,
-            OrderDraft.updated_at >= lookback,
-        )
-        .order_by(OrderDraft.id.asc())
-        .all()  # perf-ok: 24시간 안에 손대고 60분 넘게 둔 미등록 초안만 — 하루 수십 건 상한
-    )
-    created: List[int] = []
-    recipients: List[int] = []
+    todo = _Round(db, now if now is not None else now_utc_naive())
+    rows = _idle_drafts(db, todo.now)
     for row in rows:
-        history = row.send_history if isinstance(row.send_history, dict) else {}
-        if any(kind in history for kind in _KIND_LABELS):
-            continue  # 발송한 초안은 remind_unregistered_sent_drafts 몫
-        meta = history.get(IDLE_REMINDER_KEY)
-        reminded_for = _parse_sent_at(meta.get("for_updated_at")) if isinstance(meta, dict) else None
-        if reminded_for is not None and row.updated_at is not None and row.updated_at <= reminded_for:
+        name = _idle_customer(db, row)
+        if name is None:
             continue
-        data = _draft_data(row)
-        name = str(data.get("customer_name") or "").strip()
-        digits = _phone_digits(data.get("phone"))
-        if not name or not digits:
-            continue
-        if _same_phone_order_exists(db, digits, row.created_at):
-            continue
-        notif = _create(
-            db,
-            recipient_user_id=int(row.user_id),
-            message=(
-                f"{name} 고객 주문을 적다가 등록하지 않고 나갔어요. "
-                "홈 화면 '작성 중' 줄에서 이어서 등록하거나 지워 주세요."
-            ),
-            now=now,
+        todo.tell(
+            int(row.user_id),
+            f"{name} 고객 주문을 적다가 등록하지 않고 나갔어요. "
+            "홈 화면 '작성 중' 줄에서 이어서 등록하거나 지워 주세요.",
             notification_type=IDLE_NOTIFICATION_TYPE,
             customer=name,
             draft=row,
         )
-        created.append(int(notif.id))
-        recipients.append(int(row.user_id))
         write_draft_send_history_meta(
             db,
             row,
             key=IDLE_REMINDER_KEY,
             value={
-                "owner_at": now.isoformat(),
+                "owner_at": todo.now.isoformat(),
                 "for_updated_at": row.updated_at.isoformat() if row.updated_at else None,
             },
         )
-    return {
-        "checked": len(rows),
-        "owner_reminded": len(created),
-        "created_notification_ids": created,
-        "recipient_user_ids": sorted(set(recipients)),
-    }
+    return {"checked": len(rows), "owner_reminded": len(todo.created), **todo.result()}

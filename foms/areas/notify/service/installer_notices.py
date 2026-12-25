@@ -41,7 +41,7 @@ from models import Notification, User
 
 logger = logging.getLogger("foms.services.notifications.installer_notices")
 
-#: 시공 완료 알림을 받는 팀(팀마다 알림 줄 하나 — 사장님 지시 "출고,cs,회계 담당에 알림").
+#: 시공 완료 알림을 받는 팀(팀마다 알림 줄 하나).
 DONE_TEAMS = ("SHIPMENT", "CS", "ACCOUNTING")
 _CONSTRUCTION_TEAM = "CONSTRUCTION"
 _APPROVED = "APPROVED"
@@ -98,7 +98,7 @@ def _save_and_push(db: Any, rows: List[Notification], actor_user_id: Any, *, rea
                 emit_erp_notification_to_users(user_ids, {
                     "notification_id": row.id, "order_id": row.order_id,
                     "notification_type": row.notification_type, "title": row.title, "message": row.message})
-        except Exception:  # noqa: BLE001 - 푸시 · 실시간 실패는 저장된 알림과 무관
+        except Exception:  # noqa: BLE001 — 푸시 · 실시간 실패는 저장된 알림과 무관
             logger.warning("[INSTALLER_NOTICE] push failed (notification %s)", getattr(row, "id", None), exc_info=True)
     return len(rows)
 
@@ -106,7 +106,7 @@ def _save_and_push(db: Any, rows: List[Notification], actor_user_id: Any, *, rea
 def _rollback(db: Any, what: str, ref: Any) -> None:
     try:
         db.rollback()
-    except Exception:  # noqa: BLE001 - 되돌리기 실패도 업무를 막지 않고 남긴다
+    except Exception:  # noqa: BLE001 — 되돌리기 실패도 업무를 막지 않고 남긴다
         logger.warning("[INSTALLER_NOTICE] rollback failed (%s)", ref, exc_info=True)
 
 
@@ -135,7 +135,7 @@ def notify_installer_assigned(db: Any, order: Any, new_names: Iterable[str], *, 
                              target_user_id=uid, title=TITLE_ASSIGNED, message=text,
                              created_by_user_id=actor_user_id, is_read=False) for uid in user_ids]
         return _save_and_push(db, rows, actor_user_id)
-    except Exception:  # noqa: BLE001 - 알림 실패는 배정 저장과 무관
+    except Exception:  # noqa: BLE001 — 알림 실패는 배정 저장과 무관
         logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "assigned", getattr(order, "id", None), exc_info=True)
         _rollback(db, "assigned", getattr(order, "id", None))
         return 0
@@ -163,7 +163,7 @@ def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> in
                            target_user_id=int(user_id), title=TITLE_DAYOFF, message=text,
                            created_by_user_id=actor_user_id, is_read=False)
         return _save_and_push(db, [row], actor_user_id)
-    except Exception:  # noqa: BLE001 - 알림 실패는 휴무 결정과 무관
+    except Exception:  # noqa: BLE001 — 알림 실패는 휴무 결정과 무관
         logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "dayoff", getattr(req, "id", None), exc_info=True)
         _rollback(db, "dayoff", getattr(req, "id", None))
         return 0
@@ -172,13 +172,13 @@ def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> in
 def _sales_outside_done_teams(db: Any, order: Any, sales: Optional[str]) -> Optional[str]:
     """영업 담당 이름 가운데 출고 · CS · 회계 팀 줄로 이미 받는 사람만 닿는 이름을 뺀다(한 사람에게 두 번 가지 않게).
 
-    출고 팀원이 그 주문 영업 담당이기도 하면 팀 줄과 담당 줄 두 장을 받았다(2026-12-17 스테이징 종 목록에 같은 완료 알림 두 장).
+    출고 팀원이 그 주문 영업 담당이기도 하면 팀 줄과 담당 줄로 같은 완료 알림이 두 장 간다.
     이름마다 담당 이름 경로로 닿는 사람(:func:`_recipients_by_name`)을 보고, 그 가운데 세 팀 밖 사람이 한 명이라도 있으면 이름을 남긴다.
 
     Args:
         db: 알리기 세션.
         order: 완료된 주문.
-        sales: :func:`sales_names` 값(``"서하나, 서두리"`` 꼴 또는 None).
+        sales: :func:`sales_names` 값(``"홍길동, 김철수"`` 꼴 또는 None).
 
     Returns:
         남길 이름을 이어 쓴 값, 없으면 None.
@@ -216,7 +216,7 @@ def notify_construction_done(db: Any, order: Any, installer_names: Iterable[str]
 
 
 def notify_construction_undone(db: Any, order: Any, who: str, *, actor_user_id: Any = None) -> int:
-    """[시공 완료 취소] 뒤 — 시공 완료 알림을 받았던 곳에 그대로 알린다(사장님 2026-12-22 "취소했다고 알리기")."""
+    """[시공 완료 취소] 뒤 — 시공 완료 알림을 받았던 곳에 그대로 알린다."""
     return _tell_done_people(db, order, TYPE_UNDONE, TITLE_UNDONE, lambda: undone_message(
         _customer(order), who, now_kst()), actor_user_id)
 
@@ -231,7 +231,7 @@ def _tell_done_people(db: Any, order: Any, kind: str, title: str, text: Callable
         if sales:
             rows.append(Notification(target_manager_name=sales, **common))
         return _save_and_push(db, rows, actor_user_id, realtime=True)
-    except Exception:  # noqa: BLE001 - 알림 실패는 시공 완료와 무관
+    except Exception:  # noqa: BLE001 — 알림 실패는 시공 완료와 무관
         logger.warning("[INSTALLER_NOTICE] %s failed (%s)", kind, getattr(order, "id", None), exc_info=True)
         _rollback(db, kind, getattr(order, "id", None))
         return 0

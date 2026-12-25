@@ -74,18 +74,19 @@ ALERTS: tuple[Alert, ...] = (
 )
 
 #: 공지: 제목 · 받는 쪽 · 그 밖의 칸 · 사람마다 본 것(이름표 → r 읽음, a 확인).
+#: 관리자 · 영업 · 상담장은 창으로 뜨는 공지를 모두 확인했다. 창이 떠 있으면 그 밑의 단추를 누를 수 없다. 창은 나머지 사람으로 본다.
 Post = tuple[str, dict[str, Any], dict[str, Any], dict[str, str]]
 DAY = timedelta(days=1)
 NOTICES: tuple[Post, ...] = (
-    ("모두에게 띄우는 공지", {"audience_staff_all": True}, {"display_mode": "POPUP", "push_sent_at": NOW - DAY}, {"sales": "a", "drawing": "r"}),
+    ("모두에게 띄우는 공지", {"audience_staff_all": True}, {"display_mode": "POPUP", "push_sent_at": NOW - DAY}, {"sales": "a", "drawing": "r", "admin": "a", "cs_manager": "a"}),
     ("위에 붙인 목록 공지", {"audience_staff_all": True}, {"pinned": True}, {"sales": "r"}),
-    ("상담팀 공지", {"audience_staff_teams": ["CS", "DRAWING"]}, {"display_mode": "POPUP", "body": "첫 줄\n둘째 줄 <b>굵게</b> https://example.com/"}, {}),
+    ("상담팀 공지", {"audience_staff_teams": ["CS", "DRAWING"]}, {"display_mode": "POPUP", "body": "첫 줄\n둘째 줄 <b>굵게</b> https://example.com/"}, {"cs_manager": "a"}),
     ("협력사 모두 공지", {"audience_partner_all": True}, {"display_mode": "POPUP"}, {}),
     ("한 협력사 공지", {"audience_partner_org_ids": [1]}, {}, {"partner": "a"}),
     ("기간이 지난 공지", {"audience_staff_all": True, "audience_partner_all": True}, {"ends_at": NOW - DAY}, {"sales": "a"}),
     ("아직 시작 전 공지", {"audience_staff_all": True}, {"starts_at": NOW + DAY, "ends_at": NOW + 5 * DAY, "display_mode": "POPUP"}, {}),
     ("지운 공지", {"audience_staff_all": True}, {"deleted_at": NOW}, {}),
-    ("사진 공지", {"audience_staff_all": True}, {"display_mode": "POPUP", "_photos": 3}, {}),
+    ("사진 공지", {"audience_staff_all": True}, {"display_mode": "POPUP", "_photos": 3}, {"sales": "a", "admin": "a", "cs_manager": "a"}),
 )
 PUSH_HOST = "push.example.com"
 PHOTO_KEY = "notices/images/202612/{0:032x}.png"

@@ -1,0 +1,18 @@
+{
+  "foms/services/notifications/drawing_deadline_alert.py:_MEMORY": {
+    "why": "하루 기억을 회사마다 따로 두는 foms.core.memo 로 옮겼다. 회사가 하나면 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:_memory": {
+    "why": "하루 기억을 회사마다 따로 두는 foms.core.memo 로 옮겼다. 회사가 하나면 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:reset_process_memory": {
+    "why": "하루 기억을 회사마다 따로 두는 foms.core.memo 로 옮겼다. 회사가 하나면 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:only_user_ids": {
+    "why": "환경변수를 foms.core.settings 로 읽는다. 빈 글과 빈칸을 없는 값으로 보는 것은 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_only_listed_people"
+  }
+}

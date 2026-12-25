@@ -6,5 +6,21 @@
   "foms/services/notifications/escalation.py:_stage_minutes": {
     "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
     "test": "tests/domains/test_notify_text_same.py::test_settings_read_the_same"
+  },
+  "foms/services/notifications/draft_send_reminder.py:remind_unregistered_sent_drafts": {
+    "why": "초안 하나를 알리는 일을 _remind_sent_draft 로, 만든 알림 모으기를 _Round 로 떼어 냈다. 조회와 저장 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_reminder_same.py::test_sent_but_not_registered"
+  },
+  "foms/services/notifications/draft_send_reminder.py:remind_idle_unsent_drafts": {
+    "why": "초안 조회를 _idle_drafts 로, 알릴지 정하는 일을 _idle_customer 로 떼어 냈다. 보는 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_reminder_same.py::test_left_without_registering"
+  },
+  "foms/services/notifications/escalation.py:escalate_overdue_urgent": {
+    "why": "단계 올리기를 _escalate_one 으로, 알림 만들기와 모으기를 _Sweep 으로 떼어 냈다. 단계마다 한 번만 알리는 것은 전과 같다.",
+    "test": "tests/domains/test_notify_escalation_same.py::test_each_stage_once"
+  },
+  "foms/services/notifications/escalation.py:finalize_escalation_delivery": {
+    "why": "배지 비우기와 화면 알림을 _tell_open_screens 로 떼어 냈다. 배지, 화면, 푸시 차례는 전과 같다.",
+    "test": "tests/domains/test_notify_escalation_same.py::test_delivery_after_commit"
   }
 }

@@ -88,7 +88,7 @@ def _kind_for(day: datetime.date, today: datetime.date) -> Optional[Tuple[str, d
 
 
 def alert_key(order_id: int, kind: str, deadline: datetime.date, today: datetime.date) -> str:
-    """기록 열쇠 — 마감 날 ``<id>:<마감>:am``, 늦음 ``<id>:<그날>:late``. 어느 쪽이든 보내는 날의 날짜를 품는다(§9-6)."""
+    """기록 열쇠 — 마감 날 ``<id>:<마감>:am``, 늦음 ``<id>:<그날>:late``. 어느 쪽이든 보내는 날의 날짜를 품는다."""
     day = today if kind == KIND_LATE else deadline
     return f"{int(order_id)}:{day.isoformat()}:{kind}"
 
@@ -153,7 +153,7 @@ def due_alerts(db: Any, today: datetime.date) -> Tuple[int, List[DueAlert]]:
 
 
 def drop_outsource(db: Any, dues: List[DueAlert]) -> List[DueAlert]:
-    """외주 시공 주문의 알림은 뺀다(설계서 2026-12-03-separate-install-count §2.1 — 사장님 답 §12-11 "보내지 않기": 우리 공장에서 안 만든다).
+    """외주 시공 주문의 알림은 뺀다. 우리 공장에서 만들지 않는 주문이다.
 
     보내기로 고른 뒤에만 부른다 — 1분 루프의 "후보 1" 쿼리 수를 지킨다. 시공자 이름이 든 알림이 없으면 쿼리 0,
     있으면 저장된 출고 설정 읽기 1(쓰기 없음 — ``production.separate_rows.stored_sep_map``). 판정은 읽은 칸만(``is_outsource_sd``).
@@ -172,7 +172,7 @@ def drop_outsource(db: Any, dues: List[DueAlert]) -> List[DueAlert]:
 
 
 def still_waiting(db: Any, dues: List[DueAlert]) -> List[DueAlert]:
-    """보내기 직전 다시 보기(§9-2) — 아직 기다림 단계이고 기준 출고일이 그대로인 것만(쿼리 1개, 읽기만).
+    """보내기 직전 다시 보기 — 아직 기다림 단계이고 기준 출고일이 그대로인 것만(쿼리 1개, 읽기만).
 
     기준 출고일은 고를 때와 같은 날(``due.today``)로 :func:`ship_due` 를 다시 센다.
     """
@@ -208,7 +208,7 @@ def status_text(due: DueAlert) -> str:
 
 
 def alert_text(due: DueAlert, today: datetime.date) -> Tuple[str, str]:
-    """주문 하나짜리 알림의 (제목, 본문) — 해요체 · 금액 · 전화 · 주소 없음(§9-4 · §9-7).
+    """주문 하나짜리 알림의 (제목, 본문) — 해요체 · 금액 · 전화 · 주소 없음.
 
     Args:
         due: 보낼 알림.
@@ -217,7 +217,7 @@ def alert_text(due: DueAlert, today: datetime.date) -> Tuple[str, str]:
     Returns:
         아침 ``#12 김가짜 · 붙박이장 — 11/25 (수) 시공이라 오늘(11/23 월)까지 …``, 늦음 ``#12 김가짜 도면이 마감(11/23 월)을
         1일 넘겼어요. …`` — 늦은 날 수는 영업일로 센다. '시공' 은 놓인 날의 이름
-        (``due.word`` — 상차 예정일로 놓인 주문 '상차라' · '상차예요', 희망일 주문 '희망일이라' · '희망일이에요', 사장님 2026-11-25).
+        (``due.word`` — 상차 예정일로 놓인 주문 '상차라' · '상차예요', 희망일 주문 '희망일이라' · '희망일이에요').
     """
     who = f"#{due.order_id} {due.customer}".strip()
     now = status_text(due)
@@ -319,7 +319,7 @@ def _sales_side(db: Any, due: DueAlert, not_people: Set[int]) -> Set[int]:
 
 
 def recipients_for(db: Any, due: DueAlert, cache: PeopleCache) -> Dict[str, Any]:
-    """받는 사람(§9-3) — ``{'drawing', 'sales', 'admins', 'fallback', 'all'}`` (id 집합, ``fallback`` = 닿는 담당 없음).
+    """받는 사람 — ``{'drawing', 'sales', 'admins', 'fallback', 'all'}`` (id 집합, ``fallback`` = 닿는 담당 없음).
 
     Args:
         db: 세션(읽기만).
