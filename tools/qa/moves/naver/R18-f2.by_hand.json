@@ -29,14 +29,14 @@
   },
   "_claim_row_reason": {
     "why": "부르는 함수가 새 폴더의 파일로 옮겨졌다.",
-    "test": "tests/areas/naver/test_twin_f2.py::test_줄마다_보낼_수_없는_까닭"
+    "test": "tests/areas/naver/test_twin_f2_plan.py::test_줄마다_보낼_수_없는_까닭"
   },
   "_plan_selection": {
     "why": "이미 보낸 줄인지 보는 식을 함수로 뺐다.",
-    "test": "tests/areas/naver/test_twin_f2.py::test_보낼_대상을_미리_보여_준다"
+    "test": "tests/areas/naver/test_twin_f2_plan.py::test_보낼_대상을_미리_보여_준다"
   },
   "plan_claim_scope": {
     "why": "상품주문번호를 뽑는 식을 함수로 뺐다.",
-    "test": "tests/areas/naver/test_twin_f2.py::test_보낼_대상을_미리_보여_준다"
+    "test": "tests/areas/naver/test_twin_f2_plan.py::test_보낼_대상을_미리_보여_준다"
   }
 }

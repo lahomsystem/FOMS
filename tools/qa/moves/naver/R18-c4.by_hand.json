@@ -29,11 +29,11 @@
   },
   "running_refresh_all": {
     "why": "마지막 요청 기록을 읽는 글을 queries/refresh_all.py 의 last_request 로 옮겼다",
-    "test": "tests/areas/naver/test_twin_c4.py::test_running_request_is_shown"
+    "test": "tests/areas/naver/test_twin_c4_running.py::test_running_request_is_shown"
   },
   "_actor_name": {
     "why": "이름을 읽는 글을 queries/refresh_all.py 의 user_name 으로 옮겼다",
-    "test": "tests/areas/naver/test_twin_c4.py::test_no_request_and_unknown_actor"
+    "test": "tests/areas/naver/test_twin_c4_running.py::test_no_request_and_unknown_actor"
   },
   "refreshable_household_link_ids": {
     "why": "읽는 글 둘을 queries/refresh_all.py 로 옮기고, 원본에서 채우기 · 집으로 묶기 · 뺄 집 가르기를 _missing_statuses · _households · _sort_out 으로 나눴다",

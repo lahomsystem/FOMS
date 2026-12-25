@@ -183,12 +183,26 @@ def stage(side: Side, swaps: dict[str, Callable[[Seen], Any]], now: dt.datetime,
             clock.shift(seconds)
 
         try:
-            with mock.patch.object(time, "sleep", rest), _clients(side, rest), _everywhere(fakes, rest):
+            with mock.patch.object(time, "sleep", rest), _clients(side, rest), _everywhere(fakes, rest), _old_stays_old():
                 _forget(side)
                 yield
         finally:
             random.setstate(dice_state)
             _forget(side)
+
+
+@contextmanager
+def _old_stays_old() -> Iterator[None]:
+    """옛 함수 맨 위의 갈림 줄이 스위치를 읽으러 DB 에 가지 않고 늘 옛 코드로 가게 한다."""
+    gates = [mock.patch.object(module, "uses_new", lambda _name: False) for module in _our_modules()
+             if hasattr(module, "uses_new") and not module.__name__.startswith(("foms.core", "foms.platform"))]
+    for gate in gates:
+        gate.start()
+    try:
+        yield
+    finally:
+        for gate in gates:
+            gate.stop()
 
 
 def _standing_fakes(queue_on: bool) -> dict[str, Callable[[Seen], Any]]:

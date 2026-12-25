@@ -92,3 +92,17 @@
 모호한 것
 3. 바탕 파일을 고쳐도 되는지, 이름 표를 몇 개 둘지, 견주는 도구가 무엇인지(`before_after.py` 와 `compare_area.py`)를 계획서와 안내서가 다르게 적었다. 모두 안내서를 따른다.
 4. `<구역>` 이 두 뜻으로 쓰인다. 진행 글과 옮김 표는 구역 묶음(`naver`)으로, `borrowed.json` 은 스위치(`naver_desk` 들)로 찾는다. 도구가 읽는 자리에 둔다.
+
+## 갈림 줄을 넣은 자리
+
+| 파일 | 스위치 | 새것 |
+|---|---|---|
+| `foms/services/integrations/naver_commerce/dock.py` 의 `build_dock_payload` 맨 위 | `naver_dock` | `foms/areas/naver_dock/service/dock.py` |
+| `foms/services/integrations/naver_commerce/triage_count.py` 의 `get_triage_pending_count` 맨 위(메뉴의 남은 일 수) | `naver_desk` | `foms/areas/naver_desk/service/badge_count.py` |
+| `templates/orders/partials/edit_order_body.html` 의 네이버 창 | `naver_dock` | `naver_dock/origin.html` |
+| `templates/orders/partials/erp_order_js.html` 의 네이버 창과 쿠폰 스크립트 · 스타일 네 줄 | `naver_dock` | `naver_dock/assets.html` |
+| `templates/measurement/partials/dashboard_main.html` 의 발송 띠 | `naver_act` | `naver_act/dispatch_strip.html` |
+
+메뉴 링크와 작업대 주소는 주소가 그대로라 갈림 줄이 없다. 실측 화면이 부르는 `build_preview`, 주문 저장이 부르는 `auto_assign`, 정산이 읽는 `settle_enums` 는 워커도 쓰는 코드라 스위치가 없고, 전체 총괄이 옛 파일에 이름만 남기면 새 코드로 간다.
+
+미리 데워 두는 템플릿 목록(`foms/services/common/template_warm.py`)에는 새 템플릿 셋(`naver_desk/workbench.html` · `naver_desk/pane/pane.html` · `naver_act/dispatch_strip.html`)을 더해야 켠 뒤 첫 화면이 느려지지 않는다. 옛 코드라 전체 총괄에게 맡긴다.

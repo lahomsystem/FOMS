@@ -1,31 +1,31 @@
 {
   "_row": {
     "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다. 부르는 곳이 없어 없앴다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_window_from_every_saved_value"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
   },
   "foms/services/integrations/naver_commerce/watermark.py:read_state": {
     "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_window_from_every_saved_value"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
   },
   "read_watermark": {
     "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_window_from_every_saved_value"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
   },
   "resolve_window": {
     "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_window_from_every_saved_value"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
   },
   "advance": {
     "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_watermark_only_moves_forward"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_watermark_only_moves_forward"
   },
   "record_failure": {
     "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_failure_note"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_failure_note"
   },
   "_write": {
     "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
-    "test": "tests/areas/naver/test_twin_c3.py::test_watermark_only_moves_forward"
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_watermark_only_moves_forward"
   },
   "existing_external_ids": {
     "why": "SQL 을 queries/collected_links.py 로 옮겼다",
