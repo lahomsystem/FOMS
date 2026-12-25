@@ -116,6 +116,14 @@ test('내 휴대폰으로 보내기는 문자 앱을 연다', async () => {
   expect(server.requests[0]?.body).toEqual({ kind: 'estimate' });
 });
 
+test('저장하지 못하면 내 휴대폰으로 보낼 링크도 만들지 않는다', async () => {
+  const { server } = await start();
+  const opened = watchAddress('Android');
+  vi.stubGlobal('fomsErpEnsureSavedForSend', async () => false);
+  await click('#own');
+  expect([server.requests, opened]).toEqual([[], []]);
+});
+
 test('내 휴대폰으로 보낼 수 없으면 까닭을 창으로 알린다', async () => {
   const { server, alerts } = await start();
   const opened = watchAddress('Android');

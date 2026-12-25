@@ -361,6 +361,25 @@ def test_a_drawing_link_never_builds_a_contract(app, monkeypatch):
     assert built == []
 
 
+@pytest.mark.parametrize("kind", ["drawing", "bundle"])
+@pytest.mark.parametrize(("switch", "sent", "shown"), [("1", 2, True), ("1", 1, False), ("0", 2, False)])
+def test_title_carries_the_round_from_the_second_drawing_on(app, monkeypatch, kind, switch, sent, shown):
+    monkeypatch.setenv("FOMS_SHARE_ROUND_DOC_LABEL", switch)
+    steps = ("TRANSFER", "REQUEST_REVISION", "TRANSFER")[:sent * 2 - 1]
+    history = [{"action": step, "at": f"2026-12-1{day} 01:00:00"} for day, step in enumerate(steps)]
+    _, token = _share(_order(sd={"drawing_transfer_history": history}), kind)
+    page = _both(app, monkeypatch, "GET", f"/s/{token}").data.decode()
+    assert ("2차" in page) == shown
+
+
+def test_the_temporary_file_is_closed_when_the_customer_hangs_up():
+    spool = io.BytesIO(b"x" * (new_customer._ZIP_CHUNK_BYTES + 1))
+    stream = new_customer._stream_and_close(spool)
+    assert next(stream) == b"x" * new_customer._ZIP_CHUNK_BYTES
+    stream.close()
+    assert spool.closed
+
+
 def test_only_chosen_columns_go_into_the_copy():
     """다른 브랜드의 계좌와 회사 안에서만 쓰는 칸은 고객에게 가는 사본에 담지 않는다."""
     for factory2 in (False, True):

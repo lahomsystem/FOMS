@@ -65,6 +65,16 @@ test('보낸 목록을 한국 시각과 상태로 보인다', async () => {
   expect(need(document, '#erp-share-history').textContent).toBe('');
 });
 
+test('컴퓨터의 시간대가 한국이어도 시간대 없는 서버 시각은 세계 표준시로 읽는다', async () => {
+  vi.stubEnv('TZ', 'Asia/Seoul');
+  onTestFinished(() => { vi.unstubAllEnvs(); });
+  expect(new Date('2026-12-15T16:05:00').toISOString()).toBe('2026-12-15T07:05:00.000Z');
+  const { server } = await start();
+  server.on('GET /api/share/list/77', good({ items: [{ share_id: 1, kind: 'drawing', status: 'active', created_at: '2026-12-15 16:05:00' }] }));
+  await click('#open');
+  expect(textsOf(document, '#erp-share-list li > .small')).toEqual(['도면 · 2026-12-16 01:05 · 열람 0회']);
+});
+
 test('링크를 만들면 주소를 보이고 목록을 다시 받는다', async () => {
   const { server } = await start();
   await click('#open');
