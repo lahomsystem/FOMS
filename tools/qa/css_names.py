@@ -27,7 +27,7 @@ _SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script>", re.S | re.I)
 _CALLS = re.compile(r"""\{%[-+]?\s*(?:include|import|from)\s+(['"])(?P<name>[^'"]+)\1""")
 _DATASET = re.compile(r"\bdataset(?:\.|\?\.)(\w+)|\bdataset\[\s*['\"](\w+)")
 #: 뒤에 값을 이어 붙이는 앞말. ``'erp-toast-' + x`` · ``tl-s-{k}`` · ``is-${x}``.
-_HEAD = re.compile(r"""([A-Za-z][\w-]+[-_])(?=['"`{]|\$\{)""")
+_HEAD = re.compile(r"""([A-Za-z][\w-]+[-_](?=['"`])|[A-Za-z]\w*-[\w-]*(?=\$?\{))""")
 _ANY_OF = (":is", ":where", ":has", ":matches")
 
 
@@ -94,7 +94,7 @@ def _joined(quoted: re.Match[str]) -> str:
     if quoted[3] is not None:
         text = re.sub(r"\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", GAP, text)
     head = GAP if re.match(r"[-_]\w", text) and not text.startswith("--") else ""
-    return head + text + (GAP if re.search(r"\w[-_]$", text) else "")
+    return head + text + (GAP if re.search(r"\w[-_]+$", text) else "")
 
 
 def used(selector: str, names: Names) -> bool:
@@ -176,6 +176,7 @@ def sort_rules(sheets: Iterable[Sheet], moved: set[Node], names: Names, others: 
     sheets = list(sheets)
     lives = {word for sheet in sheets for rule in sheet.rules() if _wanted(rule, names) for word in _animations(sheet, rule)}
     away = Names(set(others))
+    others = {**others, **_moving_elsewhere(sheets, away, others)}
     for sheet in sheets:
         for rule in sheet.rules():
             place = f"{sheet.path}:@{sheet.line(rule.at)} {rule.head[:80]}"
@@ -188,9 +189,21 @@ def sort_rules(sheets: Iterable[Sheet], moved: set[Node], names: Names, others: 
             elif need and not frames and all(any(map(names.guessed, _own_names(one))) for one in split_top(rule.head) if used(one, names)):
                 result.guessed.append(place)
             elif not need and rule in moved:
-                files = sorted({others[word][0] for word in rule_names(rule) if word in others}) if not frames and _wanted(rule, away) else []
+                known = {frames} if frames else rule_names(rule) if _wanted(rule, away) else set()
+                files = sorted({others[word][0] for word in known if word in others})
                 (result.elsewhere if files else result.nobody).append(place + (f"  ← {', '.join(files[:2])}" if files else ""))
     return result
+
+
+def _moving_elsewhere(sheets: Iterable[Sheet], away: Names, others: dict[str, list[str]]) -> dict[str, list[str]]:
+    """다른 화면이 쓰는 규칙이 부르는 움직임(@keyframes) 이름과 그 화면."""
+    found: dict[str, list[str]] = {}
+    for sheet in sheets:
+        for rule in sheet.rules():
+            files = [others[word][0] for word in rule_names(rule) if word in others] if _wanted(rule, away) else []
+            for word in _animations(sheet, rule) if files else ():
+                found.setdefault(word, files)
+    return found
 
 
 def _own_names(selector: str) -> Iterator[str]:

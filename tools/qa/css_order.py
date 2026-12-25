@@ -19,9 +19,11 @@ _PART = re.compile(r"""(?P<id>\#(?:\\.|[\w-])+)|(?P<class>\.(?:\\.|[\w-])+)|(?P<
                        |(?P<tag>(?:\\.|[\w-])+)|(?P<joint>[>~+\s]+)|(?P<open>\()|(?P<any>.)""", re.X | re.S)
 _SIDES = ("top", "right", "bottom", "left")
 _FAMILY = {**dict.fromkeys(_SIDES, "inset"), "line-height": "font", "gap": "gap", "row-gap": "gap", "column-gap": "gap", "grid-gap": "gap",
-           "grid-row-gap": "gap", "grid-column-gap": "gap", "column-count": "columns", "column-width": "columns", "text-wrap": "white-space",
+           "grid-row-gap": "gap", "grid-column-gap": "gap", "column-count": "columns", "column-width": "columns", "text-wrap": "white-space", "white-space": "white-space",
            "text-wrap-mode": "white-space", "width": "size", "height": "size", "inline-size": "size", "block-size": "size",
            **{f"{how}-{what}": f"place-{what}" for how in ("align", "justify", "place") for what in ("items", "content", "self")}}
+#: 이름만 다른 같은 속성.
+_ALIAS = {"word-wrap": "overflow-wrap", **{f"page-break-{where}": f"break-{where}" for where in ("before", "after", "inside")}}
 _BOXES = ("margin", "padding", "inset", "border", "scroll-margin", "scroll-padding", "size")
 
 
@@ -101,7 +103,8 @@ def _properties(declarations: tuple[str, ...]) -> tuple[tuple[str, str, bool], .
         if "{" in line and not name.startswith("--"):
             name, value = "all", line
         strong = value.endswith("!important")
-        found[name if name.startswith("--") else re.sub(r"^-(?:webkit|moz|ms|o)-", "", name), strong] = value
+        name = name if name.startswith("--") else re.sub(r"^-(?:webkit|moz|ms|o)-", "", name)
+        found[_ALIAS.get(name, name), strong] = value
     return tuple((name, value, strong) for (name, strong), value in found.items())
 
 
@@ -133,6 +136,10 @@ def overlaps(one: str, two: str) -> bool:
         return not (one.startswith("--") or two.startswith("--"))
     if one.startswith("--") or two.startswith("--") or _family(one) != _family(two):
         return False
+    if any((word in one) != (word in two) for word in ("radius", "collapse", "spacing")):
+        return False
+    if "flex" in (one, two) and {one, two} & {"flex-direction", "flex-wrap", "flex-flow"}:
+        return False
     if one.startswith(f"{two}-") or two.startswith(f"{one}-"):
         return True
     family = _family(one)
@@ -155,10 +162,8 @@ def _boxes_overlap(one: str, two: str) -> bool:
         return False
     if {name.removeprefix("min-").removeprefix("max-") for name in (one, two)} == {"width", "height"}:
         return False
-    if ("radius" in one) != ("radius" in two):
-        return False
     sides = [{side for side in _SIDES if side in name.split("-")} for name in (one, two)]
-    looks = [{look for look in ("color", "width", "style", "radius", "image", "collapse", "spacing") if look in name.split("-")} for name in (one, two)]
+    looks = [{look for look in ("color", "width", "style", "radius", "image") if look in name.split("-")} for name in (one, two)]
     logical = any(word in name.split("-") for name in (one, two) for word in ("inline", "block"))
     if "border" in (one.split("-")[0], two.split("-")[0]) and all(looks) and looks[0] != looks[1]:
         return False
