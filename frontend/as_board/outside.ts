@@ -79,6 +79,9 @@ export const anchorMaker = (): ((orderId: string) => Promise<{ asLogId: string |
 export const pushConfirm = (): ((request: { orderId: string; changeNote?: string }) => Promise<PushResult | undefined>) | null =>
   ask('fomsConfirmAndSendAsPush');
 
+/** 사진을 크게 보여 주는 창. */
+export const imageViewer = (): { open(photos: object[], index: number): void } | null => ask('GlobalImageViewer');
+
 export const scheduleMap = (): { open(request: MapRequest): void } | null => ask('FOMS_SCHEDULE_MAP');
 
 /** [사진] [도면] 단추에서 고른 값. 단추를 다루는 공용 스크립트가 없으면 사진(빈 글)이다. */

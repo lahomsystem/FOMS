@@ -2,72 +2,65 @@
 import { highlightTimelineStatic } from './highlight';
 import { findOneInOrderScopes } from './orders';
 
-/**
- * 접힘 셀 요약(.as-tl-cell)을 쓰기 응답 html로 로컬 갱신한다(재조회 없음).
- *
- * 확장 행/모바일 상세에서 기록을 추가·수정해도 같은 행의 요약 셀은 서버 렌더값
- * 그대로라, 접는 순간 옛 최근줄과 실제보다 작은 배지 숫자만 남는다(T10 U1).
- * 서버 요약(as_dashboard_display._timeline_cell_text)은 블록 태그를 개행으로 바꾼 뒤
- * 공백으로 접는다. 여기서도 같은 순서로 흉내낸다 — textContent만 읽으면
- * `<div>앞</div><div>뒤</div>`가 "앞뒤"로 붙어 접기 전후로 요약이 갈린다.
- * (같은 코드가 아니라 미러다. 서버 파서와 완전 동치는 아니고, 두 표면이 눈에 띄게
- *  갈리는 블록 경계 케이스를 맞춘다.)
- *
- * @param {string} orderId 대상 주문 id
- * @param {string} html 쓰기 API 응답 항목 html(목록과 같은 서버 매크로 렌더)
- * @param {{line: string, countDelta: number}} opts line='recent'|'anchor', 배지 증감
- */
-export function updateAsCellSummary(orderId, html, opts) {
-  const cell = findOneInOrderScopes(orderId, '.as-tl-cell');
-  if (!cell) return; // 모바일 카드·상세 표면에는 요약 셀이 없다
-  const parsed = document.createElement('div');
-  parsed.innerHTML = html;
-  const bodyEl = parsed.querySelector('.as-tl-item__body');
-  // 블록 경계를 공백으로 살린 뒤 접는다(서버 as_content_html_to_text와 같은 순서).
-  if (bodyEl) bodyEl.querySelectorAll('div, p, li, br').forEach((el) => el.after(' '));
-  const text = bodyEl ? bodyEl.textContent.replace(/\s+/g, ' ').trim() : '';
-  const isAnchor = opts.line === 'anchor';
-  const klass = isAnchor ? 'as-tl-cell__anchor' : 'as-tl-cell__recent';
-  let line = cell.querySelector('.' + klass);
-  if (!line) {
-    line = document.createElement('div');
-    line.className = klass + ' text-truncate';
-    const anchorEl = cell.querySelector('.as-tl-cell__anchor');
-    if (!isAnchor && anchorEl) anchorEl.after(line); else cell.prepend(line);
-  }
-  line.textContent = '';
-  // 시스템 항목은 칩 대신 아이콘 — 서버 매크로 분기를 재구현하지 않고 응답에서 옮겨 온다.
-  const chip = isAnchor ? null : parsed.querySelector('.as-tl-chip, .as-tl-item__sysicon');
-  if (chip) line.append(chip, ' ');
-  line.append(text); // 문자열 append = 텍스트 노드(마크업 주입 경로 아님)
-  // applyStaticHighlight는 dataset 가드로 재적용을 막는다 — 내용이 바뀌었으니 풀어준다.
-  delete line.dataset.highlightApplied;
-  highlightTimelineStatic(cell);
-  if (!opts.countDelta) return;
-  // 기록 0건 셀(.as-tl-cell__empty)은 첫 기록과 함께 확장 버튼으로 승격한다.
-  // ponytail: '타임라인 N' 서식이 매크로와 여기 두 곳 — 계약 테스트가 문구 드리프트를 잡는다.
-  const badge = cell.querySelector('.as-tl-cell__expand, .as-tl-cell__empty');
-  if (!badge) return;
-  const prev = badge.classList.contains('as-tl-cell__expand')
-    ? parseInt(badge.textContent.replace(/[^0-9]/g, ''), 10) || 0
-    : 0;
-  badge.className = 'as-tl-cell__expand';
-  badge.textContent = '타임라인 ' + (prev + opts.countDelta);
+interface SummaryChange {
+  /** 최근 기록 줄인지, 처음 접수 줄인지. */
+  line: 'recent' | 'anchor';
+  countDelta: number;
 }
 
-/**
- * 삭제 응답의 셀 요약 HTML로 접힘 셀(.as-tl-cell)을 통째로 교체한다.
- *
- * 증분 갱신(updateAsCellSummary)을 쓰지 않는 이유 — 방금 지운 기록이 '최근 1줄'이었다면
- * 남은 기록 중 무엇이 새 최근인지 클라가 알 수 없다(스트림 전체를 갖고 있지 않다).
- * 서버가 목록과 같은 매크로로 다시 그린 마크업을 그대로 끼운다.
- *
- * @param {string} orderId 대상 주문 id
- * @param {string} html 서버 렌더 .as-tl-cell 마크업
- */
-export function replaceAsCellSummary(orderId, html) {
+/** 서버가 칸에 적는 것과 같은 글이 되도록, 줄이 갈리는 자리를 빈칸으로 바꾼 뒤 한 줄로 접는다. */
+function plainText(body: Element | null): string {
+  if (!body) return '';
+  body.querySelectorAll('div, p, li, br').forEach((element) => element.after(' '));
+  return (body.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function summaryLine(cell: HTMLElement, isAnchor: boolean): HTMLElement {
+  const name = isAnchor ? 'as-tl-cell__anchor' : 'as-tl-cell__recent';
+  const found = cell.querySelector<HTMLElement>('.' + name);
+  if (found) return found;
+  const line = document.createElement('div');
+  line.className = name + ' text-truncate';
+  const anchor = isAnchor ? null : cell.querySelector('.as-tl-cell__anchor');
+  if (anchor) anchor.after(line);
+  else cell.prepend(line);
+  return line;
+}
+
+/** 기록이 하나도 없던 칸의 단추는 첫 기록과 함께 펼치는 단추로 바뀐다. */
+function addToCount(cell: HTMLElement, delta: number): void {
+  const badge = cell.querySelector('.as-tl-cell__expand, .as-tl-cell__empty');
+  if (!badge) return;
+  const before = badge.classList.contains('as-tl-cell__expand')
+    ? parseInt((badge.textContent ?? '').replace(/[^0-9]/g, ''), 10) || 0
+    : 0;
+  badge.className = 'as-tl-cell__expand';
+  badge.textContent = '타임라인 ' + (before + delta);
+}
+
+/** 저장한 기록 한 줄로 내용 칸을 바로 고친다. 휴대폰 카드에는 이 칸이 없다. */
+export function updateAsCellSummary(orderId: string, html: string, change: SummaryChange): void {
   const cell = findOneInOrderScopes(orderId, '.as-tl-cell');
-  if (!cell || !html) return; // 모바일 상세 표면에는 요약 셀이 없다
+  if (!cell) return;
+  const parsed = document.createElement('div');
+  parsed.innerHTML = html;
+  const text = plainText(parsed.querySelector('.as-tl-item__body'));
+  const isAnchor = change.line === 'anchor';
+  const line = summaryLine(cell, isAnchor);
+  line.textContent = '';
+  const chip = isAnchor ? null : parsed.querySelector('.as-tl-chip, .as-tl-item__sysicon');
+  if (chip) line.append(chip, ' ');
+  line.append(text);
+  // 글이 바뀌었으니 찾는 말 칠하기를 다시 할 수 있게 표시를 지운다.
+  delete line.dataset.highlightApplied;
+  highlightTimelineStatic(cell);
+  if (change.countDelta) addToCount(cell, change.countDelta);
+}
+
+/** 지운 뒤에는 무엇이 새 최근 기록인지 화면이 알 수 없어, 서버가 다시 그린 칸으로 통째로 바꾼다. */
+export function replaceAsCellSummary(orderId: string, html: string | undefined): void {
+  const cell = findOneInOrderScopes(orderId, '.as-tl-cell');
+  if (!cell || !html) return;
   cell.outerHTML = html;
   const fresh = findOneInOrderScopes(orderId, '.as-tl-cell');
   if (fresh) highlightTimelineStatic(fresh);

@@ -62,7 +62,7 @@ const AS_CLEAR_DIALOG_HTML = {
   ].join('')
 };
 
-/** 어느 주문인지 적은 줄("주문 #123 · 홍길동 · 2번째 AS · 2026-01-02 완료"). */
+/** 어느 주문인지 적은 줄("주문 #123 · 홍길동 · 2번째 AS · 날짜 완료"). */
 function buildAsClearDialogWho(input: HTMLInputElement): string {
   const parts = ['주문 #' + (orderIdOf(input) || '')];
   const name = (input.dataset.asCustomerName || '').trim();

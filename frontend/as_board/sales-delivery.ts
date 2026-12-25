@@ -2,41 +2,40 @@
 import { applyOrderUiFromResponse } from './apply-response';
 import { buildAsDashboardUrl } from './config';
 import { flushDateFieldIfNeeded } from './date-fields';
+import { closestOf } from './listen';
 import { getDateInputsForOrder, orderIdOf } from './orders';
 import { saveOrderFieldDirect } from './save-field';
-import { showFeedback } from './state';
+import { errorText, showFeedback } from './state';
 
-async function onSalesDeliveryClick(e) {
-  const btn = e.target.closest('.as-sales-delivery-btn');
-  if (!btn) return;
+/** 바꾼 뒤 옮겨 갈 탭. 완료한 건은 켜든 끄든 완료 탭에 남는다. */
+function tabAfter(isCompleted: boolean, isActive: boolean): string {
+  if (isCompleted) return 'completed';
+  return isActive ? 'sales_delivery' : 'incomplete';
+}
+
+export async function onSalesDeliveryClick(e: MouseEvent): Promise<void> {
+  const button = closestOf<HTMLButtonElement>(e, '.as-sales-delivery-btn');
+  if (!button) return;
   e.preventDefault();
-
-  // 토글은 타임라인 헤더 소속이라 구 리치에디터 조상이 없다 — 행 컨테이너에서 역참조한다.
-  const orderId = orderIdOf(btn);
+  const orderId = orderIdOf(button);
   if (!orderId) {
     showFeedback('영업/택배 분류 대상을 찾지 못했습니다.', true);
     return;
   }
-
-  const prevDisabled = btn.disabled;
-  const wasActive = btn.dataset.salesDeliveryActive === '1';
-  // 완료일 입력은 확장 행/상세 밖(행·카드 본문)에 있으므로 order_id로 문서 전역에서 찾는다.
-  const completedInput = getDateInputsForOrder(orderId, 'as_completed_date')[0];
-  btn.disabled = true;
+  const wasDisabled = button.disabled;
+  const isActive = button.dataset.salesDeliveryActive !== '1';
+  const completedInput = getDateInputsForOrder(orderId, 'as_completed_date')[0] ?? null;
+  button.disabled = true;
   try {
     await flushDateFieldIfNeeded(completedInput, { silent: true, redirectAfterComplete: false });
-    const baseTab = completedInput && completedInput.value ? 'completed' : 'incomplete';
-    const nextActive = !wasActive;
-    const targetTab = nextActive ? (baseTab === 'completed' ? 'completed' : 'sales_delivery') : baseTab;
-    const data = await saveOrderFieldDirect(orderId, 'sales_delivery', nextActive);
+    const tab = tabAfter(Boolean(completedInput?.value), isActive);
+    const data = await saveOrderFieldDirect(orderId, 'sales_delivery', isActive);
     applyOrderUiFromResponse(orderId, data, { updatedField: 'sales_delivery' });
     window.location.href = buildAsDashboardUrl({
-      tab: targetTab,
-      status: targetTab === 'completed' ? 'AS_COMPLETED' : null,
-      focus_order: orderId,
+      tab, status: tab === 'completed' ? 'AS_COMPLETED' : null, focus_order: orderId,
     });
-  } catch (err) {
-    btn.disabled = prevDisabled;
-    showFeedback(String(err?.message || err || '영업/택배 분류 중 오류가 발생했습니다.'), true);
+  } catch (error) {
+    button.disabled = wasDisabled;
+    showFeedback(errorText(error) || '영업/택배 분류 중 오류가 발생했습니다.', true);
   }
 }

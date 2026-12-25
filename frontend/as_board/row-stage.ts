@@ -1,103 +1,110 @@
 /** 이미 적은 기록에 사진을 더 붙인다. */
-import { asKindOf, uploadAsLogFiles } from './chart-upload';
+import { html, setHtml } from '../shell/html';
+
+import { uploadAsLogFiles } from './chart-upload';
+import { fileOrderIn } from './file-order';
+import { closestOf } from './listen';
+import { asKindOf, type FileOrder } from './outside';
 import { refreshRoundChart } from './round-chart';
 
-export function ensureRowStage(item) {
-  let stage = item.querySelector('.as-rchart-row__stage');
+const STAGE = html`
+  <div class="as-rchart-row__stage-preview as-attach-order"></div>
+  <div class="foms-as-kind" role="group" aria-label="올리는 것">
+    <button type="button" data-as-kind="" aria-pressed="true">사진</button>
+    <button type="button" data-as-kind="drawing" aria-pressed="false">도면</button>
+  </div>
+  <div class="as-rchart-row__stage-actions">
+    <button type="button" class="btn btn-sm btn-outline-secondary as-rchart-row__stage-pick"><i class="fas fa-paperclip" aria-hidden="true"></i> 파일</button>
+    <span class="as-rchart-row__stage-hint">캡처는 Ctrl+V · 파일은 끌어다 놓기</span>
+    <button type="button" class="btn btn-sm btn-primary as-rchart-row__stage-send">올리기</button>
+    <button type="button" class="btn btn-sm btn-link as-rchart-row__stage-cancel">취소</button>
+  </div>`;
+
+const stageOf = (item: Element | null) => item?.querySelector<HTMLElement>('.as-rchart-row__stage') ?? null;
+
+const stageOrder = (stage: Element | null): FileOrder | null => fileOrderIn(stage, '.as-rchart-row__stage-preview');
+
+const orderIdAround = (element: Element) => element.closest<HTMLElement>('.as-rchart')?.dataset.orderId;
+
+/** 기록 줄의 올리기 칸. 없으면 만든다. */
+export function ensureRowStage(item: HTMLElement): HTMLElement {
+  let stage = stageOf(item);
   if (!stage) {
     stage = document.createElement('div');
     stage.className = 'as-rchart-row__stage';
-    // tabindex: 붙여넣기(paste)는 포커스한 곳에서 올라온다 — 스테이징이 포커스를 받아야 Ctrl+V 가 닿는다.
+    // 붙여넣기는 포커스가 있는 곳에서 일어나므로 이 칸이 포커스를 받을 수 있어야 한다.
     stage.setAttribute('tabindex', '-1');
-    stage.innerHTML = '<div class="as-rchart-row__stage-preview as-attach-order"></div>'
-      + '<div class="foms-as-kind" role="group" aria-label="올리는 것"><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>'
-      + '<div class="as-rchart-row__stage-actions">'
-      + '<button type="button" class="btn btn-sm btn-outline-secondary as-rchart-row__stage-pick">'
-      + '<i class="fas fa-paperclip" aria-hidden="true"></i> 파일</button>'
-      + '<span class="as-rchart-row__stage-hint">캡처는 Ctrl+V · 파일은 끌어다 놓기</span>'
-      + '<button type="button" class="btn btn-sm btn-primary as-rchart-row__stage-send">올리기</button>'
-      + '<button type="button" class="btn btn-sm btn-link as-rchart-row__stage-cancel">취소</button>'
-      + '</div>';
-    const text = item.querySelector('.as-rchart-row__text');
-    (text || item).appendChild(stage);
+    setHtml(stage, STAGE);
+    (item.querySelector('.as-rchart-row__text') ?? item).appendChild(stage);
   }
-  if (!stage._asOrder && window.fomsAsAttachmentOrder) {
-    stage._asOrder = window.fomsAsAttachmentOrder.mount(
-      stage.querySelector('.as-rchart-row__stage-preview'), {});
-  }
+  stageOrder(stage);
   return stage;
 }
 
-function clearRowStage(item) {
-  const stage = item && item.querySelector('.as-rchart-row__stage');
+function clearRowStage(item: Element | null): void {
+  const stage = stageOf(item);
   if (!stage) return;
-  if (stage._asOrder) stage._asOrder.clear();
+  stageOrder(stage)?.clear();
   stage.remove();
 }
 
-/** 스테이징에 파일을 넣는다. 미리보기 컨트롤러가 없으면 곧바로 올린다(옛 경로). */
-export function stageAddFiles(item, files) {
-  if (!item || !files || !files.length) return;
-  const chart = item.closest('.as-rchart');
+/** 올리기 칸에 파일을 담는다. 차례를 정하는 도구가 없으면 바로 올린다. */
+export function stageAddFiles(item: HTMLElement | null, files: File[]): void {
+  if (!item || !files.length) return;
   const logId = item.dataset.logId;
-  const orderId = chart && chart.dataset.orderId;
+  const orderId = orderIdAround(item);
   if (!logId || !orderId) return;
   const stage = ensureRowStage(item);
-  if (stage._asOrder) {
-    stage._asOrder.addFiles(files);
+  const order = stageOrder(stage);
+  if (order) {
+    order.addFiles(files);
     return;
   }
-  uploadAsLogFiles(orderId, logId, files, null, { asKind: asKindOf(stage) }).then(function () {
-    return refreshRoundChart(orderId);
-  });
+  void uploadAsLogFiles(orderId, logId, files, null, { asKind: asKindOf(stage) }).then(() => refreshRoundChart(orderId));
 }
 
-/** 파일 고르기 창 — 고른 파일은 스테이징으로 들어간다. */
-function openRowFilePicker(item) {
+function openFilePicker(item: HTMLElement): void {
   const picker = document.createElement('input');
   picker.type = 'file';
   picker.multiple = true;
   picker.accept = 'image/*,video/*,.pdf,.doc,.docx';
-  picker.addEventListener('change', function () {
-    stageAddFiles(item, this.files ? Array.from(this.files) : []);
-  });
+  picker.addEventListener('change', () => stageAddFiles(item, Array.from(picker.files ?? [])));
   picker.click();
 }
 
-// 이미 저장된 기록에 파일 추가(행 클립 버튼) — 스테이징을 열어 붙여넣기·끌어놓기·파일 고르기를 함께 받는다.
-function onRowAttach(e) {
-  const attach = e.target.closest && e.target.closest('.as-tl-item__attach');
-  if (!attach) return;
-  const item = attach.closest('.as-tl-item');
-  const chart = attach.closest('.as-rchart');
-  if (!item || !item.dataset.logId || !chart || !chart.dataset.orderId) return;
-  const stage = ensureRowStage(item);
-  try { stage.focus({ preventScroll: true }); } catch (err) { stage.focus(); }
+/** 기록 줄의 클립 단추. 붙여넣기 · 끌어다 놓기 · 파일 고르기를 함께 받는 칸을 연다. */
+export function onRowAttach(e: MouseEvent): void {
+  const attach = closestOf(e, '.as-tl-item__attach');
+  const item = attach?.closest<HTMLElement>('.as-tl-item');
+  if (!item?.dataset.logId || !orderIdAround(item)) return;
+  ensureRowStage(item).focus({ preventScroll: true });
 }
 
-// 스테이징 안 '파일' 버튼 — 옛 동선(클립 = 파일 창)을 그대로 남긴다.
-function onStagePick(e) {
-  const pick = e.target.closest && e.target.closest('.as-rchart-row__stage-pick');
-  if (!pick) return;
-  const item = pick.closest('.as-tl-item');
-  if (item) openRowFilePicker(item);
+export function onStagePick(e: MouseEvent): void {
+  const item = closestOf(e, '.as-rchart-row__stage-pick')?.closest<HTMLElement>('.as-tl-item');
+  if (item) openFilePicker(item);
 }
 
-function onStageSend(e) {
-  const send = e.target.closest && e.target.closest('.as-rchart-row__stage-send');
-  const cancel = e.target.closest && e.target.closest('.as-rchart-row__stage-cancel');
-  if (!send && !cancel) return;
-  const item = (send || cancel).closest('.as-tl-item');
-  const chart = (send || cancel).closest('.as-rchart');
-  if (cancel) { clearRowStage(item); return; }
-  const stage = item && item.querySelector('.as-rchart-row__stage');
-  const files = stage && stage._asOrder ? stage._asOrder.getFiles() : [];
-  const logId = item && item.dataset.logId;
-  const orderId = chart && chart.dataset.orderId;
-  if (!files.length || !logId || !orderId) { clearRowStage(item); return; }
+export function onStageSend(e: MouseEvent): void {
+  const send = closestOf<HTMLButtonElement>(e, '.as-rchart-row__stage-send');
+  const cancel = closestOf(e, '.as-rchart-row__stage-cancel');
+  const item = (send ?? cancel)?.closest<HTMLElement>('.as-tl-item') ?? null;
+  if (cancel) clearRowStage(item);
+  else if (send && item) sendStage(send, item);
+}
+
+function sendStage(send: HTMLButtonElement, item: HTMLElement): void {
+  const stage = stageOf(item);
+  const files = stageOrder(stage)?.getFiles() ?? [];
+  const logId = item.dataset.logId;
+  const orderId = orderIdAround(item);
+  if (!files.length || !logId || !orderId) {
+    clearRowStage(item);
+    return;
+  }
   const baseSort = item.querySelectorAll('.as-rchart-file-wrap').length;
   send.disabled = true;
-  uploadAsLogFiles(orderId, logId, files, null, { baseSort: baseSort, asKind: asKindOf(stage) })
-    .then(function () { return refreshRoundChart(orderId); })
-    .finally(function () { send.disabled = false; });
+  void uploadAsLogFiles(orderId, logId, files, null, { baseSort, asKind: asKindOf(stage) })
+    .then(() => refreshRoundChart(orderId))
+    .finally(() => { send.disabled = false; });
 }
