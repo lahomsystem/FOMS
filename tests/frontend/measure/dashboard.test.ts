@@ -174,6 +174,28 @@ afterEach(() => {
 });
 
 describe('칸 고치기', () => {
+  it('저장한 뒤에 늦게 온 blur 는 다시 저장하지 않는다', async () => {
+    await sameAsOld({ replies: { [SAVE]: ok } }, async (note) => {
+      cellOf('1', 'customer').click();
+      type('새 값');
+      const input = box();
+      key('Enter');
+      input.dispatchEvent(new Event('blur'));
+      await wait(500);
+      note('blur 뒤');
+    });
+  });
+
+  it('담당자가 비어 있으면 지우기 단추를 누를 수 없다', async () => {
+    const seen = await sameAsOld({}, (note) => {
+      cellOf('2', 'manager').click();
+      note('빈 칸');
+      type('가');
+      note('적음');
+    });
+    expect(seen).toContain('disabled');
+  });
+
   it.each([['customer'], ['phone'], ['address'], ['manager']])('%s 칸을 고쳐 Enter 로 저장한다', async (field) => {
     const seen = await sameAsOld({ replies: { [SAVE]: ok } }, async (note) => {
       cellOf('1', field).click();
@@ -403,6 +425,8 @@ describe('담당자 지우기 · 고르기', () => {
     ['위', { '.measurement-manager-editor': [100, 700, 100, 30], [LIST_BUTTON]: [170, 700, 30, 30], [MENU]: [0, 0, 180, 500] }, [1000, 800], ''],
     ['위도 좁음', { '.measurement-manager-editor': [100, 200, 100, 30], [LIST_BUTTON]: [170, 200, 30, 30], [MENU]: [0, 0, 180, 230] }, [1000, 400], ''],
     ['딱 맞음', { '.measurement-manager-editor': [100, 500, 100, 30], [LIST_BUTTON]: [170, 522, 30, 30], [MENU]: [0, 0, 180, 240] }, [1000, 800], ''],
+    ['겨우 들어감', { '.measurement-manager-editor': [100, 517, 100, 30], [LIST_BUTTON]: [170, 517, 30, 30], [MENU]: [0, 0, 180, 260] }, [1000, 800], ''],
+    ['조금 모자람', { '.measurement-manager-editor': [100, 526, 100, 30], [LIST_BUTTON]: [170, 526, 30, 30], [MENU]: [0, 0, 180, 260] }, [1000, 800], ''],
     ['오른쪽 끝', { '.measurement-manager-editor': [900, 300, 200, 30], [LIST_BUTTON]: [1000, 300, 30, 30], [MENU]: [0, 0, 200, 100] }, [1000, 800], '1.25'],
     ['왼쪽 끝', { '.measurement-manager-editor': [-20, 300, 900, 30], [LIST_BUTTON]: [100, 300, 30, 30], [MENU]: [0, 0, 300, 100] }, [360, 640], '0.9'],
     ['아주 작은 창', { '.measurement-manager-editor': [10, 60, 100, 30], [LIST_BUTTON]: [100, 60, 30, 30], [MENU]: [0, 0, 180, 40] }, [150, 100], ''],
@@ -546,6 +570,15 @@ describe('실측일 미정 창', () => {
 });
 
 describe('열 때와 펼치기', () => {
+  it('펼치는 단추를 누른 것은 줄 바깥으로 나가지 않는다', async () => {
+    let outside = 0;
+    const count = (): void => { outside += 1; };
+    document.addEventListener('click', count);
+    await sameAsOld({}, () => { need(document, '.measurement-chevron').click(); });
+    document.removeEventListener('click', count);
+    expect(outside).toBe(0);
+  });
+
   it('줄을 펼치고 접는다. 사진은 처음 펼칠 때 받는다', async () => {
     await sameAsOld({}, (note) => {
       for (const id of ['1', '1', '1', '2']) {
