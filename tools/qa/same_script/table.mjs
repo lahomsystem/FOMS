@@ -1,11 +1,13 @@
 /** 옮길 표와 표에 적힌 파일을 읽어 함수끼리 짝을 짓는다. */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { readScopes } from './scopes.mjs';
+import { parseScript, templateOf } from './screen.mjs';
 import { BrokenSource, parseNew, parseOld } from './tree.mjs';
 import { collectUnits, findUnits, typedLinesOf } from './units.mjs';
 
 const ENTRY = /^([^:]+):([^:\s]+)(?:\s+as\s+(\S+))?$/;
+const PAGE = /\.html?$/;
 const SCRIPT = /\.(?:ts|js|mjs)$/;
 
 /** 표가 틀려 견줄 수 없다. */
@@ -47,6 +49,14 @@ export function readMoves(table, path) {
 
 export const readTable = (path) => readMoves(readJson(path), path);
 
+/** 새 스크립트가 data-* 를 읽을 새 템플릿들([경로, 글]). 표가 만드는 템플릿과 "screens" 에 적은 것이다. 아직 없는 파일은 뺀다. */
+export function readPages(path) {
+  const { moves, screens = [] } = readJson(path);
+  if (!Array.isArray(screens)) throw new WrongTable(`${path}: "screens" 에는 경로를 목록으로 적는다`);
+  const paths = new Set(globSync([...Object.keys(moves), ...screens]).map((one) => one.replaceAll('\\', '/')).filter((one) => PAGE.test(one)));
+  return [...paths].sort().map((one) => [one, readFileSync(one, 'utf8')]);
+}
+
 /** 새 파일마다 맨 위에 적을 설명(표의 "about"). */
 export const readAbouts = (path) => Object.fromEntries(Object.entries(readJson(path).moves).map(([target, { about }]) => [target, about]));
 
@@ -83,21 +93,28 @@ function explain(error) {
   return new WrongTable(error instanceof BrokenSource ? error.message : `타입을 지우지 못했다: ${error.message}`);
 }
 
-async function readFiles(paths, parse, readText) {
+/** 벌써 타입이 있는 옛 파일은 새 파일과 똑같이 읽는다. */
+function parseOldFile(path, readText, pages) {
+  const template = templateOf(path);
+  if (template) return parseScript(path, readText(template.file), pages);
+  return path.endsWith('.ts') ? parseNew(path, readText(path)) : parseOld(path, readText(path));
+}
+
+async function readFiles(paths, parse) {
   const files = new Map();
   try {
-    for (const path of new Set(paths)) files.set(path, prepare(await parse(path, readText(path))));
+    for (const path of new Set(paths)) files.set(path, prepare(await parse(path)));
   } catch (error) {
     throw explain(error);
   }
   return files;
 }
 
-/** 표에 적힌 옛 파일을 모두 읽는다(경로 → 파일). `readText` 는 경로를 받아 글을 준다. */
-export const readOldFiles = (entries, readText) => readFiles(entries.map((one) => one.path), parseOld, readText);
+/** 표에 적힌 옛 파일을 모두 읽는다(경로 → 파일). `readText` 는 경로를 받아 글을 준다. `pages` 는 readPages 가 준 새 템플릿들이다. */
+export const readOldFiles = (entries, readText, pages = []) => readFiles(entries.map((one) => one.path), (path) => parseOldFile(path, readText, pages));
 
 /** 표에 적힌 새 파일을 모두 읽는다(경로 → 파일). */
-export const readNewFiles = (entries, readText) => readFiles(entries.map((one) => one.target), parseNew, readText);
+export const readNewFiles = (entries, readText) => readFiles(entries.map((one) => one.target), (path) => parseNew(path, readText(path)));
 
 /** 이름이 가리키는 하나. 없으면 null 이고, 여럿이면 표가 틀린 것이다. */
 function pickOne(file, name, label) {

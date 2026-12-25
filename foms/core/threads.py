@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-from threading import Lock, RLock, Thread, local
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Event, Lock, RLock, Thread, local
 
-__all__ = ["Lock", "RLock", "Thread", "ThreadPoolExecutor", "local"]
+__all__ = ["Event", "Lock", "RLock", "Thread", "ThreadPoolExecutor", "as_completed", "local"]

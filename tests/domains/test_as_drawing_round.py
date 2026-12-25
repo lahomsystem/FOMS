@@ -347,7 +347,10 @@ def test_transfer_confirm_and_revision_keep_original_final_drawing(client, stora
     _as(client, sales)
     r_empty = client.post(f"/api/orders/{oid}/drawing/as/request-revision", json={"reason": " "})
     assert r_empty.status_code == 400 and r_empty.get_json()["code"] == "REASON_REQUIRED"
+    before = db_session.get(Order, oid).mutation_version or 0
     r2 = client.post(f"/api/orders/{oid}/drawing/as/request-revision", json={"reason": "손잡이 위치"})
+    step = r2.get_json()["data"]
+    assert (step["base_mutation_version"], step["mutation_version"]) == (before, before + 1)
     assert r2.status_code == 200 and asd.current_round(_sd(oid))["status"] == asd.STATUS_RETURNED
 
     # 고친 판을 다시 보내면 같은 시트 자리를 바꾼다.

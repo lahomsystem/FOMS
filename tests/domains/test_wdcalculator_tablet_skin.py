@@ -99,3 +99,8 @@ def test_t6_abar_inflow_and_stage_frame() -> None:
 def test_calculator_template_wiring_defer():
     line = next(ln for ln in CAL.splitlines() if asset_url_call("js/wdcalculator/tablet-skin.js") in ln)
     assert "defer" in line
+
+
+def test_late_products_reach_the_drawn_row() -> None:
+    # 늦게 온 제품 목록이 엔진 칸을 채워도 태블릿이 따로 그린 줄은 '제품 선택 · 0' 으로 남아 있었다(2026-12-25).
+    assert "baseContainer.addEventListener('change', syncBaseProducts)" in JS
