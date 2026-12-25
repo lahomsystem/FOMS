@@ -1,0 +1,21 @@
+{# 이 주문에서 알림톡 · 공유 링크 · PUSH 를 보낸 기록을 모두 보여 주는 창. frontend/alimtalk/trace_history.ts 가 채운다.
+#}<!-- 알림톡 발송 이력: 흔적 칩을 누르면 지금까지 보낸 전부를 보여준다 -->
+<div class="modal fade erp-channel-push-resend-modal" id="erpAlimtalkTraceModal" tabindex="-1"
+    aria-labelledby="erp-alimtalk-trace-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="erp-alimtalk-trace-title">발송 이력</h5>
+                <span class="erp-alimtalk-trace-count ms-2" id="erp-alimtalk-trace-count"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="erp-alimtalk-trace-log" id="erp-alimtalk-trace-log"></ul>
+            </div>
+            <div class="modal-footer">
+                <div class="form-text me-auto">주문 변경 이력 탭에도 같은 기록이 남습니다.</div>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+            </div>
+        </div>
+    </div>
+</div>

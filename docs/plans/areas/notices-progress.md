@@ -2,7 +2,7 @@
 
 **지금 하는 것:** 서버 쪽은 끝났다. 스위치를 켜고 옛 코드와 견주어 다른 것이 없다. 화면(공지 창 · 관리자 공지 · 알림톡 창)을 옮기는 중이다.
 
-**다음에 할 것:** 남은 화면(a3 · a4 · 알림톡 이력 창) → 견주기 표(p1) · 시험 길 표(p2) → 구역 전체 견주기.
+**다음에 할 것:** 남은 화면(a3 · a4) → 견주기 표(p1) · 시험 길 표(p2) → 구역 전체 견주기.
 
 가지 `clean/notices`. 계획서 `docs/plans/2026-12-25-r8-notices-plan.md`, 작업표 `notices-tasks.json`, 옮길 표 `tools/qa/moves/notices/`.
 
@@ -30,11 +30,11 @@
 | added 새로 맡은 알림 파일 | 끝. 표를 둘로 나눔(`R8-added-first` 는 다른 표가 먼저 부르는 것) |
 | k1 알림톡 · 문자 보내기 | 끝. 옛 함수와 견주는 시험이 있음 |
 | k2 알림톡 화면 서버 | 끝. 못 보낸 알림톡 화면은 k3 과 함께 옮김 |
-| k3 주문 화면의 알림톡 창 셋 | 보내기 창 · 고르는 창 · 못 보낸 알림톡 화면은 끝. 보낸 기록 창을 옮기는 중 |
+| k3 주문 화면의 알림톡 창 셋 | 끝 |
 | a1 종 알림 주소 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a2 휴대폰 알림 받기 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a3 알림 패널 | 휴대폰 알림 창을 옮기는 중 |
-| a4 급한 알림 창 · 관리자 알림 보내기 | 아직 |
+| a4 급한 알림 창 · 관리자 알림 보내기 | 급한 알림 창의 CSS 는 끝. 창과 소리 스크립트를 옮기는 중. 급한 호출 창 · 보내기 화면이 남음 |
 | b1 공지 서버 | 끝. 옛 함수와 견주는 시험이 있음 |
 | b2 관리자 공지 화면 | 끝. 규칙 목록에서 다른 13건은 까닭이 있음(옮기지 않은 단추 규칙 2 · `[hidden]` 의 `!important` 5쌍 · 차례 1). 요소 모양은 하나도 다르지 않음 |
 | b3 직원 공지 창 · 목록 | 끝 |
@@ -61,6 +61,9 @@
 | `templates/orders/partials/erp_order_tab.html:630` | 알림톡 보내기 창 | `alimtalk` |
 | `templates/orders/partials/erp_order_tab_mobile.html:589,590` | 알림톡 보내기 창 · 고르는 창 | `alimtalk` |
 | `templates/orders/partials/erp_order_js.html:24` | 알림톡 보내기 스크립트 | `alimtalk` |
+| `templates/orders/partials/erp_order_tab.html:631` · `erp_order_tab_mobile.html:591` | 알림톡 보낸 기록 창 | `alimtalk` |
+| `templates/partials/shared/layout_scripts.html:111` | 알림톡 보낸 기록 스크립트 | `alimtalk` |
+| `templates/orders/partials/erp_order_js.html:19` · `templates/measurement/dashboard.html:6` · `templates/measurement/partials/dashboard_fragment.html:8` | 알림톡 보낸 기록 CSS | `alimtalk` |
 | `templates/partials/shared/layout_head.html:673` · `templates/drawing/wizard.html:19` · `templates/brain/ds/layout.html:28` · `templates/measurement/map_view.html:1328` | 급한 알림 창 CSS | `alerts` |
 
 ## 전체 총괄이 알아 둘 것

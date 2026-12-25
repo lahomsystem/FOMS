@@ -1,0 +1,18 @@
+{
+  "static/js/orders/erp-alimtalk-trace.js:_buildChip": {
+    "why": "갈래가 열을 넘어, 빈 칩 만들기를 startChip 으로, 글을 고르는 일을 chipLabel 과 chipTitle 로 떼었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::예약 안내: %s"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_buildShareChip": {
+    "why": "갈래가 열을 넘어, 빈 칩 만들기는 startChip 을 함께 쓰고 글을 고르는 일은 shareLabel 로 떼었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::공유 링크: %s"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_describeEvent": {
+    "why": "갈래가 열을 넘어, 공유 링크를 읽는 일을 describeShare 로 떼었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::종류마다 제목과 성패를 보인다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_loadHistory": {
+    "why": "세 번 되풀이하던 빈 줄 만들기를 appendNote 하나로 모았다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::못 받으면 다시 해 보라고 알리고, 다시 열면 새로 채운다"
+  }
+}

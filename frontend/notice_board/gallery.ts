@@ -229,8 +229,8 @@ function onThumbClick(ev: MouseEvent): void {
 export function startGallery(): void {
   const page = window as WithGallery;
   if (page.FomsNoticeGallery) return;
-  window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('focusin', onFocusIn, true);
-  document.addEventListener('click', onThumbClick);
+  window.addEventListener('keydown', onKeyDown, true); // perf-ok: 창이 이미 있으면 위에서 돌아간다
+  window.addEventListener('focusin', onFocusIn, true); // perf-ok: 창이 이미 있으면 위에서 돌아간다
+  document.addEventListener('click', onThumbClick); // perf-ok: 창이 이미 있으면 위에서 돌아간다
   page.FomsNoticeGallery = { render, open, close, isOpen };
 }

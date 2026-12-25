@@ -171,8 +171,8 @@ class Mouse {
     const { stage } = this.view;
     stage.addEventListener('mousedown', (ev) => this.press(ev));
     // 끌다가 무대 밖으로 나가도 따라가게 window 에서 듣는다.
-    window.addEventListener('mousemove', (ev) => this.move(ev));
-    window.addEventListener('mouseup', () => this.release());
+    window.addEventListener('mousemove', (ev) => this.move(ev)); // perf-ok: 사진 창은 문서마다 한 번만 만든다
+    window.addEventListener('mouseup', () => this.release()); // perf-ok: 사진 창은 문서마다 한 번만 만든다
     stage.addEventListener('click', (ev) => this.click(ev));
     stage.addEventListener('wheel', (ev) => {
       ev.preventDefault();

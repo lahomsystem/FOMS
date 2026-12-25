@@ -1,0 +1,195 @@
+/* 보낸 기록 칩과 이력 창. 주문 화면과 태블릿 실측 화면이 함께 싣는다. */
+
+/* 칩. 화면을 열자마자 보냈는지 알 수 있게 상태마다 색이 다르다. */
+.erp-alimtalk-trace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.15rem 0.6rem 0.15rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.erp-alimtalk-trace__dot {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  color: #fff;
+}
+
+.erp-alimtalk-trace__sep {
+  opacity: 0.45;
+  font-weight: 400;
+}
+
+.erp-alimtalk-trace__when,
+.erp-alimtalk-trace__who {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-alimtalk-trace__reason {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 카톡으로 보냈다. */
+.erp-alimtalk-trace--sent {
+  background: #ecfdf5;
+  border-color: color-mix(in srgb, #10b981 34%, transparent);
+  color: #059669;
+}
+
+.erp-alimtalk-trace--sent .erp-alimtalk-trace__dot {
+  background: #10b981;
+}
+
+/* 카톡이 안 되어 문자로 대신 보냈다. 요금이 달라 색으로 알린다. */
+.erp-alimtalk-trace--text {
+  background: #fff7ed;
+  border-color: color-mix(in srgb, #f97316 38%, transparent);
+  color: #c2410c;
+}
+
+.erp-alimtalk-trace--text .erp-alimtalk-trace__dot {
+  background: #f97316;
+}
+
+/* 도면이나 계약서 링크를 보냈다. */
+.erp-alimtalk-trace--share {
+  background: #eff6ff;
+  border-color: color-mix(in srgb, #3b82f6 34%, transparent);
+  color: #1d4ed8;
+}
+
+.erp-alimtalk-trace--share .erp-alimtalk-trace__dot {
+  background: #3b82f6;
+}
+
+/* 보내지 못했다. */
+.erp-alimtalk-trace--failed {
+  background: #fef2f2;
+  border-color: color-mix(in srgb, #ef4444 36%, transparent);
+  color: #dc2626;
+}
+
+.erp-alimtalk-trace--failed .erp-alimtalk-trace__dot {
+  background: #ef4444;
+}
+
+/* 아직 안 보냈다. */
+.erp-alimtalk-trace--none {
+  border-style: dashed;
+  border-color: var(--foms-border-subtle, #dee2e6);
+  color: var(--foms-text-muted, #6c757d);
+  font-weight: 500;
+}
+
+.erp-alimtalk-trace--none .erp-alimtalk-trace__dot {
+  background: transparent;
+  border: 1px dashed var(--foms-text-muted, #6c757d);
+}
+
+.erp-alimtalk-trace:hover {
+  filter: brightness(0.97);
+}
+
+.erp-alimtalk-trace-slot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 이력 창. */
+.erp-alimtalk-trace-count {
+  font-size: 0.75rem;
+  color: var(--foms-text-muted, #6c757d);
+}
+
+.erp-alimtalk-trace-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.erp-alimtalk-trace-log__item {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.6rem 0.1rem;
+  border-top: 1px solid var(--foms-border-subtle, #dee2e6);
+}
+
+.erp-alimtalk-trace-log__item:first-child {
+  border-top: 0;
+}
+
+.erp-alimtalk-trace-log__mark {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  color: #fff;
+}
+
+.erp-alimtalk-trace-log__mark--ok {
+  background: #10b981;
+}
+
+.erp-alimtalk-trace-log__mark--bad {
+  background: #ef4444;
+}
+
+.erp-alimtalk-trace-log__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.erp-alimtalk-trace-log__when {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+
+.erp-alimtalk-trace-log__kind {
+  font-size: 0.82rem;
+  color: var(--foms-text-muted, #6c757d);
+}
+
+.erp-alimtalk-trace-log__who {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--foms-text-muted, #6c757d);
+}
+
+.erp-alimtalk-trace-log__reason {
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: #dc2626;
+}
+
+.erp-alimtalk-trace-log__empty {
+  padding: 1rem 0.1rem;
+  font-size: 0.85rem;
+  color: var(--foms-text-muted, #6c757d);
+}

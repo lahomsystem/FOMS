@@ -628,7 +628,7 @@ ERP Order Tab Pane (shared between add_order and edit_order)
 
 {% include 'orders/partials/erp_channel_push_resend_modal.html' %}
 {% if area_is_new('alimtalk') %}{% include 'alimtalk/send_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_modal.html' %}{% endif %}
-{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/trace_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}{% endif %}
 {% include 'orders/partials/erp_share_modal.html' %}
 
 <!-- ERP 주소 검색 모달 -->

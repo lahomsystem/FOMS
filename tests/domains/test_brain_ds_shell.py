@@ -126,7 +126,7 @@ def test_urgent_red_popup_and_notice_popup_are_wired(app, ids, monkeypatch):
     head = body[:body.index("</head>")]
     urgent_css = alerts_paths.urgent_style
     assert asset_url_call(urgent_css) in LAYOUT_HEAD.read_text(encoding="utf-8")
-    assert hashed_asset_ref(urgent_css) in head  # 전역 머리와 같은 파일 · 같은 주소(w6-13)
+    assert (urgent_css if urgent_css.startswith("dist/") else hashed_asset_ref(urgent_css)) in head  # 전역 머리와 같은 파일 · 같은 주소(w6-13)
     assert head.index("js/foms/urgent-sound.js") < head.index("js/foms/foms-urgent-alert.js")
     assert "js/foms/notification-write.js" in head
     assert "data-foms-notice-popup" in body and "/api/notices?view=popup" in body

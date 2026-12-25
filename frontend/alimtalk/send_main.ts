@@ -12,9 +12,9 @@ function start(): void {
   if (window.__FOMS_ALIMTALK_BOUND) return;
   window.__FOMS_ALIMTALK_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 표시라 두 번 보내지 않는다
 
-  document.addEventListener('click', onSendClick);
-  document.addEventListener('click', onConfirmClick);
-  document.addEventListener('click', onPickerClick);
+  document.addEventListener('click', onSendClick); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('click', onConfirmClick); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('click', onPickerClick); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
 
   offer('erpOpenAlimtalkModal', openSendModal, { forOldScripts: true });
   offer('erpOpenAlimtalkPicker', openPicker, { forOldScripts: true });

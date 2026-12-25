@@ -43,10 +43,10 @@ export class Draft {
       else window.setTimeout(save, 0);
     }, true);
     this.root.addEventListener('change', save);
-    document.addEventListener('visibilitychange', () => {
+    document.addEventListener('visibilitychange', () => { // perf-ok: 관리자 화면은 늘 문서를 새로 연다
       if (document.visibilityState === 'hidden') save();
     });
-    window.addEventListener('pagehide', save);
+    window.addEventListener('pagehide', save); // perf-ok: 관리자 화면은 늘 문서를 새로 연다
   }
 
   clear(): void {

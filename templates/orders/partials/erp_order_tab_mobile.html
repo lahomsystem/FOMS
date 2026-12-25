@@ -588,7 +588,7 @@ ERP Order mobile-v2 tab pane.
 {% include 'orders/partials/erp_channel_push_picker_modal.html' %}
 {% if area_is_new('alimtalk') %}{% include 'alimtalk/picker_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_picker_modal.html' %}{% endif %}
 {% if area_is_new('alimtalk') %}{% include 'alimtalk/send_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_modal.html' %}{% endif %}
-{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/trace_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}{% endif %}
 {% include 'orders/partials/erp_share_modal.html' %}
 
 <!-- ERP 주소 검색 모달 -->

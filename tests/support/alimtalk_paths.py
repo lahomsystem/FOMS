@@ -72,6 +72,7 @@ _PATCHES: dict[str, tuple[str, str]] = {
 
 _FILES: dict[str, tuple[str, str]] = {
     "send_script": ("js/orders/erp-alimtalk-send.js", "dist/alimtalk-send.js"),
+    "trace_script": ("js/orders/erp-alimtalk-trace.js", "dist/alimtalk-trace.js"),
 }
 
 _TABLE = AreaPaths("alimtalk", _CODE, _PATCHES, _FILES)
