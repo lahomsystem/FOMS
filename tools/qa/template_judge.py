@@ -58,6 +58,8 @@ def with_includes(lines: list[str], cuts: Iterable[Cut], first: int = 1) -> str:
 class Judge:
     """표의 줄마다 판정한다.
 
+    스위치 이름은 새 파일이 놓인 폴더 이름과 같다. 다른 구역의 갈림 줄은 벗기지 않는다.
+
     Args:
         extra: 아직 쓰지 않은 새 파일의 글. 옮기는 도구가 준다.
     """
@@ -68,10 +70,12 @@ class Judge:
                   for cut in table.cuts if not cut.whole}
         written = {path: Slice(text) for path, text in (extra or {}).items()}
         self.around = {f"{path} 의 둘레": Slice(with_includes(lines_of(old.raw(path)), cuts), path) for path, cuts in table.loose().items()}
-        self.old = Shelf(old, slices)
-        self.moved = Shelf(old, slices, table.names, table.assets)
-        self.new = Shelf(new, {**written, **self.around})
-        self.named = Shelf(new, {**written, **self.around}, table.names)  # 표에 없는 조각은 옛 이름으로 불러도 된다
+        # 새 화면도 옛 공용 틀을 그대로 부르므로, 제 구역의 갈림 줄은 네 벌에서 똑같이 벗겨야 짝이 맞는다.
+        own = frozenset(cut.new.split("/")[1] for cut in table.cuts)
+        self.old = Shelf(old, slices, switches=own)
+        self.moved = Shelf(old, slices, table.names, table.assets, own)
+        self.new = Shelf(new, {**written, **self.around}, switches=own)
+        self.named = Shelf(new, {**written, **self.around}, table.names, switches=own)  # 표에 없는 조각은 옛 이름으로 불러도 된다
         self.writing = extra is not None
         self.users = Users(new)
         self._facts: dict[tuple[str, str], Result] = {}

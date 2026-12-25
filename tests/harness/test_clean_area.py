@@ -149,3 +149,28 @@ def test_a_company_name_in_a_note_is_not_counted(tmp_path: Path, path: str, text
 ])
 def test_a_forbidden_word_with_a_reason_passes(tmp_path: Path, path: str, text: str) -> None:
     assert not found(build(tmp_path, {**GOOD, path: text}))
+
+
+CSS, TS = "frontend/sample/page.css", "frontend/sample/page.ts"
+UNUSED = {
+    "이어 붙여 만드는 이름": (".sample-tone-warm { color: red; }", 'export const tone = (x: string): string => `sample-tone-${x}`;', False),
+    "주석 속 이름": ("/* .sample-old { } 는 .gone-* 자리를\n   채운다 */ .sample-total { color: red; }", "", False),
+    ":not() 안의 이름": (".sample-total:not(.nobody):not(:has(.nothing)) { color: red; }", "", False),
+    "까닭을 적은 바깥 이름": (".lib-day { color: red; } /* noqa: FOMS1 — 달력 라이브러리가 붙인다 */", "", False),
+    "아무도 안 쓰는 이름": (".nobody { color: red; }", "", True),
+    "주석 뒤의 이름": ("/* 줄 */ .nobody { color: red; }", "", True),
+    ":not() 밖의 이름": (".nobody:not(.sample-total) { color: red; }", "", True),
+    "한 줄에만 까닭을 적은 이름": (".nobody { color: red; } /* noqa: FOMS1 — 까닭 */\n.nobody b { color: red; }", "", True),
+    "앞말이 다른 이름": (".nobody-warm { color: red; }", 'export const tone = (x: string): string => `sample-tone-${x}`;', True),
+}
+
+
+@pytest.mark.parametrize("css, script, caught", UNUSED.values(), ids=UNUSED.keys())
+def test_only_a_css_name_that_no_screen_can_make_is_unused(tmp_path: Path, css: str, script: str, caught: bool) -> None:
+    lines = found(build(tmp_path, {**GOOD, CSS: f"{css}\n", TS: GOOD[TS] + script}))
+    assert ["쓰는 화면이 없는 .nobody" in line for line in lines] == [True] * caught, lines
+
+
+def test_a_name_that_only_an_old_script_uses_is_used(tmp_path: Path) -> None:
+    old = {"static/js/old.js": "row.classList.add('sample-late');\n", CSS: ".sample-late { color: red; }\n"}
+    assert not found(build(tmp_path, {**GOOD, **old}))
