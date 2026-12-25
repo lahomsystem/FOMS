@@ -1,0 +1,1418 @@
+diff --git a/frontend/alerts/call.ts b/frontend/alerts/call.ts
+new file mode 100644
+index 000000000..a7cd52395
+--- /dev/null
++++ b/frontend/alerts/call.ts
+@@ -0,0 +1,193 @@
++/** 긴급 호출 창을 열고 보낸다. 주문은 붙이지 않아도 된다. */
++import { hideModal, showModal, toast } from '../shell/shared-scripts';
++import { clearOrder, getOrder, onSearchInput, openSearch, pickOrder, setOrder } from './call_order';
++import { loadTargets, renderSelected, renderTeams, state, targetLabel, togglePerson } from './call_people';
++import { callWindow, find, MODAL_ID, toggle } from './call_window';
++
++/** 창을 열며 미리 채울 것. 단추의 속성에서 그대로 읽어 오므로 없는 것은 null 이다. */
++export interface CallOptions {
++  orderId?: string | number | null;
++  orderLabel?: string | null;
++  team?: string | null;
++  message?: string | null;
++}
++
++interface CallAnswer {
++  success?: boolean;
++  message?: string;
++  error?: unknown;
++  /** 관리자가 긴급 호출을 꺼 둔 사람. */
++  data?: { turned_off_names?: string[] } | null;
++}
++
++type WithWriter = Window & { FOMSNotificationWrite?: { fetch?: (url: string, options: RequestInit) => Promise<Response> } };
++
++const MAX_MESSAGE = 500;
++const NOT_SENT = '긴급 호출을 보내지 못했어요.';
++
++function showError(text: string): void {
++  const el = find('[data-foms-urgent-error]');
++  if (!el) return;
++  el.textContent = text || '';
++  toggle(el, !!text);
++}
++
++function messageText(): string {
++  const el = find<HTMLTextAreaElement>('[data-foms-urgent-message]');
++  return el ? String(el.value || '').trim() : '';
++}
++
++/** 보내기 단추에 다음에 할 일을 적고, 다 채웠을 때만 누를 수 있게 한다. */
++function syncSend(): void {
++  const btn = find<HTMLButtonElement>('[data-foms-urgent-send]');
++  if (!btn) return;
++  let label;
++  let ready = false;
++  if (!state.selected.length) label = '받을 사람을 골라 주세요';
++  else if (!messageText()) label = '사유를 적어 주세요';
++  else { label = targetLabel() + '에게 보내기'; ready = true; }
++  if (state.sending) label = '보내는 중...';
++  btn.textContent = label;
++  btn.disabled = !ready || state.sending;
++  btn.classList.toggle('btn-danger', ready);
++  btn.classList.toggle('btn-secondary', !ready);
++}
++
++/** 지금 화면의 주문. 화면이 적어 둔 것이 없으면 대시보드에서 펼쳐 둔 주문을 쓴다. */
++function contextOrder(): { id: string; label: string } | null {
++  const el = document.querySelector('[data-urgent-context-order-id]');
++  if (el) {
++    const id = el.getAttribute('data-urgent-context-order-id');
++    if (id) return { id: id, label: el.getAttribute('data-urgent-context-order-label') || '' };
++  }
++  const open = document.querySelector('.collapse.show[id^="order-detail-collapse-"]');
++  if (open) return { id: open.id.replace('order-detail-collapse-', ''), label: '' };
++  return null;
++}
++
++/** 지난번에 적은 것을 지우고 미리 채울 것을 넣는다. */
++function fillWindow(opts: CallOptions): void {
++  state.team = String(opts.team || '');
++  state.selected = [];
++  renderSelected();
++  const msg = find<HTMLTextAreaElement>('[data-foms-urgent-message]');
++  if (msg) msg.value = String(opts.message || '').slice(0, MAX_MESSAGE);
++  showError('');
++  setOrder({ id: opts.orderId, label: opts.orderLabel });
++  syncSend();
++}
++
++/** 창을 연다. 못 열었거나 앞서 누른 호출을 아직 보내는 중이면 false 다. */
++export function openCall(opts?: CallOptions | null): boolean {
++  const r = callWindow();
++  if (!r || !window.bootstrap?.Modal) {
++    toast('긴급 호출 창을 열 수 없어요. 화면을 새로고침해 주세요.');
++    return false;
++  }
++  if (state.sending) return false;
++  fillWindow(opts || {});
++  showModal(r);
++  loadTargets();
++  return true;
++}
++
++function readAnswer(res: Response): Promise<CallAnswer | null> {
++  return res.json().then(function (d: CallAnswer | null) {
++    if (!res.ok) throw new Error(String((d && (d.message || d.error)) || NOT_SENT));
++    return d;
++  });
++}
++
++/** 창을 닫고 보냈다고 알린다. 받지 못하는 사람이 있으면 이름을 함께 보인다. */
++function showSent(data: CallAnswer | null, sentLabel: string): void {
++  if (!data || !data.success) throw new Error((data && data.message) || NOT_SENT);
++  const r = callWindow();
++  if (r) hideModal(r);
++  const off = (data.data && data.data.turned_off_names) || [];
++  const offText = off.length ? ' ' + off.map(function (n) { return n + '님'; }).join(', ') + '은 긴급 호출을 꺼 두었습니다.' : '';
++  toast((data.message || (sentLabel + '에게 보냈어요.')) + offText);
++}
++
++/** 보내는 동안 단추를 잠가 두 번 보내지 않게 한다. */
++function setSending(sending: boolean): void {
++  state.sending = sending;
++  renderSelected();
++  syncSend();
++}
++
++function sendCall(): void {
++  const btn = find<HTMLButtonElement>('[data-foms-urgent-send]');
++  if (!btn || btn.disabled || !state.selected.length || state.sending) return;
++  const message = messageText().slice(0, MAX_MESSAGE);
++  if (!message) return;
++  const writer = (window as WithWriter).FOMSNotificationWrite;
++  if (!writer || typeof writer.fetch !== 'function') {
++    showError('긴급 호출을 보낼 수 없어요. 화면을 새로고침해 주세요.');
++    return;
++  }
++  const body: Record<string, unknown> = { target_user_ids: state.selected.map(function (u) { return u.id; }), message: message };
++  const sentLabel = targetLabel();
++  const order = getOrder();
++  if (order) body.order_id = Number(order.id);
++  setSending(true);
++  showError('');
++  writer.fetch('/erp/api/urgent-call', {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
++    body: JSON.stringify(body),
++  })
++    .then(readAnswer)
++    .then(function (data) { showSent(data, sentLabel); })
++    .catch(function (err: Error | null) { showError((err && err.message) || NOT_SENT); })
++    .then(function () { setSending(false); });
++}
++
++export function onInput(e: Event): void {
++  const t = e.target as HTMLInputElement | null;
++  if (!t || !t.closest || !t.closest('#' + MODAL_ID)) return;
++  if (t.hasAttribute('data-foms-urgent-message')) { syncSend(); return; }
++  if (t.hasAttribute('data-foms-urgent-order-q')) onSearchInput(t);
++}
++
++/** 창을 여는 단추. 어느 화면에나 있고, 조각으로 나중에 들어오기도 한다. */
++const OPENERS: Array<[selector: string, open: (button: Element) => void]> = [
++  ['[data-foms-urgent-open]', () => {
++    const order = contextOrder();
++    openCall(order ? { orderId: order.id, orderLabel: order.label } : {});
++  }],
++  ['[data-foms-urgent-call]', (button) => {
++    openCall({
++      orderId: button.getAttribute('data-order-id'),
++      orderLabel: button.getAttribute('data-urgent-order-label'),
++      team: button.getAttribute('data-urgent-team'),
++      message: button.getAttribute('data-urgent-message'),
++    });
++  }],
++];
++
++/** 창 안의 단추. */
++const BUTTONS: typeof OPENERS = [
++  ['[data-foms-urgent-team]', (button) => { state.team = button.getAttribute('data-foms-urgent-team')!; renderTeams(); }],
++  ['[data-foms-urgent-remove], [data-foms-urgent-target]', (button) => { if (togglePerson(button)) syncSend(); }],
++  ['[data-foms-urgent-order-add]', openSearch],
++  ['[data-foms-urgent-order-clear]', clearOrder],
++  ['[data-foms-urgent-order-hit]', pickOrder],
++  ['[data-foms-urgent-send]', sendCall],
++];
++
++/** 누른 단추를 찾아 그 일을 한다. 위에 적은 것부터 보고, 하나를 찾으면 멈춘다. */
++function pressFirst(buttons: typeof OPENERS, t: Element, e: Event): boolean {
++  return buttons.some(([selector, act]) => {
++    const button = t.closest(selector);
++    if (!button) return false;
++    e.preventDefault();
++    act(button);
++    return true;
++  });
++}
++
++export function onClick(e: Event): void {
++  const t = e.target as Element | null;
++  if (!t || !t.closest || pressFirst(OPENERS, t, e)) return;
++  if (callWindow()?.contains(t)) pressFirst(BUTTONS, t, e);
++}
+diff --git a/frontend/alerts/call_main.ts b/frontend/alerts/call_main.ts
+new file mode 100644
+index 000000000..5775e5d95
+--- /dev/null
++++ b/frontend/alerts/call_main.ts
+@@ -0,0 +1,23 @@
++/** 긴급 호출 창의 시작 파일. 문서마다 한 번만 돈다. 창을 여는 단추는 화면 조각에도 들어 있어 누름을 document 에서 받는다. */
++import { offer } from '../shell/hub';
++import { onClick, onInput, openCall } from './call';
++import { clearOrder, getOrder, onSearchInput, openSearch, pickOrder, setOrder } from './call_order';
++
++declare global {
++  interface Window { __FOMS_URGENT_CALL_BOUND?: boolean }
++}
++
++function start(): void {
++  if (window.__FOMS_URGENT_CALL_BOUND) return;
++  window.__FOMS_URGENT_CALL_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 표시라 두 번 묶이지 않는다
++
++  offer('fomsUrgentOrder', {
++    set: setOrder, get: getOrder, clear: clearOrder, openSearch, onInput: onSearchInput, pick: pickOrder,
++  }, { forOldScripts: true });
++  offer('fomsUrgentCall', { open: openCall }, { forOldScripts: true });
++
++  document.addEventListener('input', onInput);
++  document.addEventListener('click', onClick);
++}
++
++start();
+diff --git a/frontend/alerts/call_order.ts b/frontend/alerts/call_order.ts
+new file mode 100644
+index 000000000..928a2edff
+--- /dev/null
++++ b/frontend/alerts/call_order.ts
+@@ -0,0 +1,198 @@
++/** 긴급 호출에 붙일 주문. 골라 둔 주문을 보이거나, 이름 · 전화 · 주소 · 주문번호로 찾아 고른다. */
++import { find, toggle } from './call_window';
++
++type OrderId = string | number;
++
++export interface CallOrder {
++  id: string;
++  label: string;
++}
++
++/** 통합 검색이 찾은 한 줄. 묶음마다 채우는 칸이 다르다. */
++interface Hit {
++  order_id?: OrderId | null;
++  title?: string | null;
++  phone?: string | null;
++  address?: string | null;
++  stage_label?: string | null;
++}
++
++interface SearchAnswer {
++  success?: boolean;
++  data?: { customer?: Array<Hit | null>; order?: Array<Hit | null>; drawing?: Array<Hit | null> } | null;
++}
++
++const SEARCH_MIN = 2;
++const SEARCH_DEBOUNCE_MS = 200;
++const SEARCH_LIMIT = 8;
++let current: CallOrder | null = null;
++let searchSeq = 0;
++let searchTimer: number | null = null;
++
++/** 검색 결과의 제목은 묶음에 따라 '#번호 · 이름' 으로도 온다. 번호가 두 번 보이지 않게 떼고 붙인다. */
++function orderLabel(id: OrderId, name: string | null | undefined): string {
++  const n = String(name || '').replace(/^#\d+\s*·\s*/, '').trim();
++  return '#' + id + (n ? ' ' + n : '');
++}
++
++/** 고른 주문이 있으면 그 주문을, 없으면 '주문 추가' 단추를 보인다. */
++function render(): void {
++  const picked = find('[data-foms-urgent-order-picked]');
++  const add = find('[data-foms-urgent-order-add]');
++  const search = find('[data-foms-urgent-order-search]');
++  const label = find('[data-foms-urgent-order-label]');
++  if (current) {
++    if (label) label.textContent = current.label || ('#' + current.id);
++    toggle(picked, true); toggle(add, false); toggle(search, false);
++  } else {
++    toggle(picked, false); toggle(add, true); toggle(search, false);
++  }
++}
++
++/** 세 묶음을 합친다. 같은 주문은 먼저 나온 것 하나만 남긴다. */
++function collectHits(data: SearchAnswer | null): Hit[] {
++  const groups = (data && data.data) || {};
++  const all = ([] as Array<Hit | null>).concat(groups.customer || [], groups.order || [], groups.drawing || []);
++  const seen: Record<OrderId, boolean> = {};
++  const out: Hit[] = [];
++  all.forEach(function (h) {
++    if (!h || h.order_id == null || seen[h.order_id]) return;
++    seen[h.order_id] = true;
++    out.push(h);
++  });
++  return out.slice(0, SEARCH_LIMIT);
++}
++
++function searchUrl(query: string): string {
++  return '/api/foms/search?group=all&q=' + encodeURIComponent(String(query));
++}
++
++/** 미리 고른 주문의 고객 이름을 모르면 번호로 찾아 채운다. 못 찾으면 번호만 보인다. */
++function resolveLabel(id: string): void {
++  fetch(searchUrl(id), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
++    .then(function (res) { return res.json(); })
++    .then(function (data: SearchAnswer | null) {
++      const hits = collectHits(data);
++      for (let i = 0; i < hits.length; i += 1) {
++        if (String(hits[i]!.order_id) === String(id) && current && String(current.id) === String(id)) {
++          current.label = orderLabel(id, hits[i]!.title);
++          render();
++          return;
++        }
++      }
++    })
++    .catch(function () { /* 번호만 보인 채로 둔다. 이름을 몰라도 호출은 보낼 수 있다. */ });
++}
++
++function buildHit(h: Hit): HTMLButtonElement {
++  const b = document.createElement('button');
++  b.type = 'button';
++  b.className = 'list-group-item list-group-item-action foms-urgent-order__hit';
++  b.setAttribute('data-foms-urgent-order-hit', String(Number(h.order_id)));
++  b.setAttribute('data-order-label', orderLabel(h.order_id!, h.title));
++  const top = document.createElement('div');
++  top.className = 'foms-urgent-order__hit-top';
++  const name = document.createElement('span');
++  name.className = 'foms-urgent-order__hit-name';
++  name.textContent = String(h.title || '').replace(/^#\d+\s*·\s*/, '') || ('주문 #' + h.order_id);
++  top.appendChild(name);
++  if (h.stage_label) {
++    const stage = document.createElement('span');
++    stage.className = 'badge bg-light text-dark border';
++    stage.textContent = String(h.stage_label);
++    top.appendChild(stage);
++  }
++  const sub = document.createElement('div');
++  sub.className = 'foms-urgent-order__hit-sub';
++  sub.textContent = ['#' + h.order_id, h.phone, h.address].filter(Boolean).join(' · ');
++  b.appendChild(top);
++  b.appendChild(sub);
++  return b;
++}
++
++/** 결과 자리를 비우고 안내 한 줄만 보인다. */
++function showNote(tone: string, text: string): void {
++  const box = find('[data-foms-urgent-order-results]');
++  if (!box) return;
++  box.textContent = '';
++  const note = document.createElement('div');
++  note.className = 'list-group-item small ' + tone;
++  note.textContent = text;
++  box.appendChild(note);
++}
++
++function renderResults(hits: Hit[], query: string): void {
++  if (!hits.length) {
++    showNote('text-muted', '"' + query + '" 에 맞는 주문이 없어요.');
++    return;
++  }
++  const box = find('[data-foms-urgent-order-results]');
++  if (!box) return;
++  box.textContent = '';
++  hits.forEach(function (h) { box.appendChild(buildHit(h)); });
++}
++
++function showSearchError(): void {
++  showNote('text-danger', '주문을 찾지 못했어요. 잠시 뒤 다시 적어 주세요.');
++}
++
++function runSearch(query: string): void {
++  const seq = ++searchSeq;
++  fetch(searchUrl(query), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
++    .then(function (res) {
++      if (!res.ok) throw new Error('HTTP ' + res.status);
++      return res.json();
++    })
++    .then(function (data: SearchAnswer | null) {
++      if (seq !== searchSeq) return; // 그사이 글자를 더 적었으면 늦게 온 답은 버린다
++      if (!data || data.success === false) throw new Error('search error');
++      renderResults(collectHits(data), query);
++    })
++    .catch(function () {
++      if (seq === searchSeq) showSearchError();
++    });
++}
++
++/** 주문을 미리 골라 둔다. 번호가 숫자가 아니면 고르지 않은 것으로 본다. */
++export function setOrder(order: { id?: OrderId | null; label?: string | null } | null): void {
++  const id = order && order.id != null ? String(order.id) : '';
++  current = /^\d+$/.test(id) ? { id: id, label: order!.label ? String(order!.label) : '' } : null;
++  if (current && !current.label) {
++    current.label = '#' + current.id;
++    render();
++    resolveLabel(current.id);
++    return;
++  }
++  render();
++}
++
++export function getOrder(): CallOrder | null { return current ? { id: current.id, label: current.label } : null; }
++
++export function clearOrder(): void { current = null; render(); }
++
++export function openSearch(): void {
++  toggle(find('[data-foms-urgent-order-add]'), false);
++  toggle(find('[data-foms-urgent-order-search]'), true);
++  const input = find<HTMLInputElement>('[data-foms-urgent-order-q]');
++  if (input) { input.value = ''; input.focus(); }
++  const box = find('[data-foms-urgent-order-results]');
++  if (box) box.textContent = '';
++}
++
++/** 두 글자부터, 잠깐 멈췄을 때 찾는다. 글자를 지우면 가는 중이던 검색도 버린다. */
++export function onSearchInput(input: HTMLInputElement): void {
++  const query = String(input.value || '').trim();
++  if (searchTimer) clearTimeout(searchTimer);
++  if (query.length < SEARCH_MIN) {
++    searchSeq += 1;
++    const box = find('[data-foms-urgent-order-results]');
++    if (box) box.textContent = '';
++    return;
++  }
++  searchTimer = setTimeout(function () { runSearch(query); }, SEARCH_DEBOUNCE_MS);
++}
++
++export function pickOrder(hit: Element): void {
++  current = { id: hit.getAttribute('data-foms-urgent-order-hit')!, label: hit.getAttribute('data-order-label') || '' };
++  render();
++}
+diff --git a/frontend/alerts/call_people.ts b/frontend/alerts/call_people.ts
+new file mode 100644
+index 000000000..528c21eb8
+--- /dev/null
++++ b/frontend/alerts/call_people.ts
+@@ -0,0 +1,154 @@
++/** 긴급 호출을 받을 사람. 팀으로 묶어 보이고, 여러 팀에서 여러 명을 고른다. */
++import { find } from './call_window';
++
++/** 서버가 준 받을 수 있는 사람. `selection_team` 이 있으면 `team` 대신 그 팀에 묶는다. */
++interface Target {
++  id: number;
++  name?: string | null;
++  team?: string | null;
++  selection_team?: string | null;
++}
++
++interface TargetsAnswer {
++  success?: boolean;
++  message?: string;
++  targets?: Array<Target | null>;
++}
++
++interface TeamGroup {
++  key: string;
++  label: string;
++  members: Target[];
++}
++
++interface CallState {
++  /** 지금 펼쳐 보는 팀. */
++  team: string;
++  selected: Array<{ id: number; name: string }>;
++  /** 창을 열 때마다 새로 받는다. 받기 전에는 null 이다. */
++  targets: Array<Target | null> | null;
++  sending: boolean;
++}
++
++const TEAM_SHORT: Record<string, string> = {
++  CS: 'CS', SALES: '영업', DRAWING: '도면', PRODUCTION: '생산',
++  CONSTRUCTION: '시공', SHIPMENT: '출고', ACCOUNTING: '회계',
++};
++
++export const state: CallState = {
++  team: '',
++  selected: [],
++  targets: null,
++  sending: false,
++};
++
++/** 표에 없는 팀과 팀 없는 사람은 모두 '기타' 하나로 묶는다. 서버도 둘 다 '기타'라고 부른다. */
++function teamKey(u: Target): string {
++  const code = String((u && (u.selection_team || u.team)) || '');
++  return TEAM_SHORT[code] ? code : '_ETC';
++}
++
++function teamText(key: string): string { return TEAM_SHORT[key] || '기타'; }
++
++/** '홍길동 외 2명'. 고른 사람이 있을 때만 부른다. */
++export function targetLabel(): string {
++  return state.selected[0]!.name + (state.selected.length > 1 ? ' 외 ' + (state.selected.length - 1) + '명' : '');
++}
++
++export function renderSelected(): void {
++  const box = find('[data-foms-urgent-selected]');
++  if (!box) return;
++  box.textContent = '';
++  state.selected.forEach(function (u) {
++    const b = document.createElement('button');
++    b.type = 'button';
++    b.className = 'btn btn-sm foms-urgent-pick is-selected';
++    b.setAttribute('data-foms-urgent-remove', String(u.id));
++    b.setAttribute('aria-label', u.name + ' 선택 해제');
++    b.textContent = u.name + ' ×';
++    b.disabled = state.sending;
++    box.appendChild(b);
++  });
++  const count = find('[data-foms-urgent-count]');
++  if (count) count.textContent = state.selected.length ? '선택 ' + state.selected.length + '명' : '여러 명을 선택할 수 있어요';
++}
++
++/** 서버가 준 차례대로 팀을 묶고, '기타'는 맨 뒤에 둔다. */
++function groups(): TeamGroup[] {
++  const order: TeamGroup[] = [];
++  const byKey: Record<string, TeamGroup> = {};
++  (state.targets || []).forEach(function (u) {
++    if (!u || !Number.isInteger(Number(u.id))) return;
++    const key = teamKey(u);
++    if (!byKey[key]) { byKey[key] = { key: key, label: teamText(key), members: [] }; order.push(byKey[key]!); }
++    byKey[key]!.members.push(u);
++  });
++  const etc = byKey._ETC;
++  if (etc) { order.splice(order.indexOf(etc), 1); order.push(etc); }
++  return order;
++}
++
++/** 팀 단추와, 펼쳐 둔 팀의 사람 단추를 다시 그린다. */
++export function renderTeams(): void {
++  renderSelected();
++  const box = find('[data-foms-urgent-teams]');
++  const people = find('[data-foms-urgent-people]');
++  if (!box || !people) return;
++  box.textContent = '';
++  people.textContent = '';
++  const gs = groups();
++  if (!gs.length) {
++    people.textContent = state.targets ? '호출할 담당자가 없어요.' : '';
++    return;
++  }
++  if (!gs.some(function (g) { return g.key === state.team; })) state.team = gs[0]!.key;
++  gs.forEach(function (g) {
++    const b = document.createElement('button');
++    b.type = 'button';
++    b.className = 'btn btn-sm ' + (g.key === state.team ? 'btn-dark' : 'btn-outline-secondary');
++    b.setAttribute('data-foms-urgent-team', g.key);
++    b.setAttribute('aria-pressed', g.key === state.team ? 'true' : 'false');
++    b.textContent = g.label;
++    box.appendChild(b);
++  });
++  const current = gs.filter(function (g) { return g.key === state.team; })[0]!;
++  current.members.forEach(function (u) {
++    const on = state.selected.some(function (s) { return s.id === Number(u.id); });
++    const p = document.createElement('button');
++    p.type = 'button';
++    p.className = 'btn btn-sm foms-urgent-pick' + (on ? ' is-selected' : '');
++    p.setAttribute('data-foms-urgent-target', String(Number(u.id)));
++    p.setAttribute('data-target-name', String(u.name || '').trim());
++    p.setAttribute('aria-pressed', on ? 'true' : 'false');
++    p.textContent = String(u.name || '').trim();
++    people.appendChild(p);
++  });
++}
++
++export function loadTargets(): void {
++  const people = find('[data-foms-urgent-people]');
++  state.targets = null;
++  if (people) people.textContent = '불러오는 중...';
++  fetch('/erp/api/urgent-targets', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
++    .then(function (res) { return res.json().then(function (d: TargetsAnswer | null) { return { ok: res.ok, data: d }; }); })
++    .then(function (r) {
++      if (!r.ok || !r.data || !r.data.success) throw new Error((r.data && r.data.message) || 'targets error');
++      state.targets = Array.isArray(r.data.targets) ? r.data.targets : [];
++      renderTeams();
++    })
++    .catch(function () {
++      if (people) people.textContent = '호출할 사람 목록을 불러오지 못했어요.';
++    });
++}
++
++/** 고른 사람을 다시 누르면 빠진다. 보내는 중에는 바꾸지 않는다. 바뀌었으면 true 다. */
++export function togglePerson(person: Element): boolean {
++  if (state.sending) return false;
++  const remove = person.hasAttribute('data-foms-urgent-remove');
++  const id = Number(person.getAttribute(remove ? 'data-foms-urgent-remove' : 'data-foms-urgent-target'));
++  const index = state.selected.findIndex(function (u) { return u.id === id; });
++  if (index >= 0) state.selected.splice(index, 1);
++  else if (!remove && Number.isInteger(id) && id > 0) state.selected.push({ id: id, name: person.getAttribute('data-target-name') || '' });
++  renderTeams();
++  return true;
++}
+diff --git a/frontend/alerts/call_window.ts b/frontend/alerts/call_window.ts
+new file mode 100644
+index 000000000..3a267704a
+--- /dev/null
++++ b/frontend/alerts/call_window.ts
+@@ -0,0 +1,12 @@
++/** 긴급 호출 창과 그 안의 자리를 찾는다. 창이 없는 화면에서는 모두 null 이다. */
++
++export const MODAL_ID = 'fomsUrgentCallModal';
++
++export function callWindow(): HTMLElement | null { return document.getElementById(MODAL_ID); }
++
++export function find<T extends HTMLElement = HTMLElement>(sel: string): T | null {
++  const r = callWindow();
++  return r ? r.querySelector<T>(sel) : null;
++}
++
++export function toggle(el: Element | null, on: boolean): void { if (el) el.classList.toggle('d-none', !on); }
+diff --git a/frontend/alerts/entries.json b/frontend/alerts/entries.json
+index a7fcc77f7..2be9e7474 100644
+--- a/frontend/alerts/entries.json
++++ b/frontend/alerts/entries.json
+@@ -1,3 +1,4 @@
+ {
++  "shared": { "alerts-urgent-call": "call_main.ts" },
+   "styles": { "alerts-urgent.css": "urgent.css" }
+ }
+diff --git a/templates/alerts/urgent_call.html b/templates/alerts/urgent_call.html
+new file mode 100644
+index 000000000..709254c14
+--- /dev/null
++++ b/templates/alerts/urgent_call.html
+@@ -0,0 +1,47 @@
++{# 긴급 호출을 보내는 창. 맨 위 줄의 번개 단추와 도면 · 주문 화면의 단추가 모두 이 창 하나를 연다. 넓은 화면에서는 가운데에 뜨고, 좁은 화면에서는 아래에서 올라온다. frontend/alerts/call.ts 가 움직인다. #}
++<div class="modal fade foms-urgent-modal" id="fomsUrgentCallModal" tabindex="-1" aria-hidden="true"
++  aria-labelledby="fomsUrgentCallTitle" data-foms-urgent-modal>
++  <div class="modal-dialog modal-dialog-centered">
++    <div class="modal-content">
++      <div class="modal-header border-0 pb-0">
++        <h5 class="modal-title text-danger" id="fomsUrgentCallTitle"><i class="fas fa-bolt" aria-hidden="true"></i> 긴급 호출</h5>
++        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
++      </div>
++      <div class="modal-body">
++        <div class="foms-urgent-order">
++          <div class="foms-urgent-order__picked d-none" data-foms-urgent-order-picked>
++            <i class="fas fa-file-alt" aria-hidden="true"></i>
++            <span class="foms-urgent-order__label" data-foms-urgent-order-label></span>
++            <button type="button" class="foms-urgent-order__clear" data-foms-urgent-order-clear aria-label="주문 빼기">
++              <i class="fas fa-times" aria-hidden="true"></i>
++            </button>
++          </div>
++          <button type="button" class="foms-urgent-order__add" data-foms-urgent-order-add>
++            <i class="fas fa-plus" aria-hidden="true"></i> 주문 추가 <span class="foms-urgent-order__optional">(안 해도 돼요)</span>
++          </button>
++          <div class="foms-urgent-order__search d-none" data-foms-urgent-order-search>
++            <div class="input-group">
++              <span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
++              <input type="search" class="form-control" data-foms-urgent-order-q placeholder="이름, 전화, 주소 등 입력"
++                autocomplete="off" aria-label="주문 찾기">
++            </div>
++            <div class="list-group foms-urgent-order__results" data-foms-urgent-order-results aria-live="polite"></div>
++          </div>
++        </div>
++        <div class="foms-urgent-teams" role="group" aria-label="팀" data-foms-urgent-teams></div>
++        <p class="small text-muted mb-1" data-foms-urgent-count aria-live="polite">여러 명을 선택할 수 있어요</p>
++        <div class="foms-urgent-people foms-urgent-selected mb-2" data-foms-urgent-selected role="group" aria-label="선택한 사람"></div>
++        <div class="foms-urgent-people" data-foms-urgent-people aria-live="polite"></div>
++        <button type="button" class="btn btn-sm btn-outline-secondary my-2" data-foms-urgent-sound-test>긴급 사이렌 소리 켜기·시험</button>
++        <p class="small text-muted" data-foms-urgent-sound-status role="status">이 화면을 사용하는 동안 소리를 받을 수 있어요. 기기 음량도 확인해 주세요.</p>
++        <label class="visually-hidden" for="foms-urgent-message">사유</label>
++        <textarea class="form-control" id="foms-urgent-message" rows="3" maxlength="500" placeholder="사유"
++          data-foms-urgent-message></textarea>
++        <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-foms-urgent-error data-foms-no-autodismiss></div>
++      </div>
++      <div class="modal-footer border-0 pt-0">
++        <button type="button" class="btn btn-secondary w-100 foms-urgent-send" data-foms-urgent-send disabled>받을 사람을 골라 주세요</button>
++      </div>
++    </div>
++  </div>
++</div>
+diff --git a/templates/partials/shared/layout_scripts.html b/templates/partials/shared/layout_scripts.html
+index d189eae7c..be0b86ddd 100644
+--- a/templates/partials/shared/layout_scripts.html
++++ b/templates/partials/shared/layout_scripts.html
+@@ -82,9 +82,9 @@
+ {# 공지 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚는다. mobile-notification.js 뒤에 싣는다. #}
+ <script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>
+ {# 긴급 호출 공용 창: 맨 위 줄 ⚡(PC·모바일)·도면·주문 화면 공통(SPEC 2026-10-01). #}
+-{% include 'partials/shared/urgent_call.html' %}
+-<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>
++{% if area_is_new('alerts') %}{% include 'alerts/urgent_call.html' %}{% else %}{% include 'partials/shared/urgent_call.html' %}{% endif %}
++{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-urgent-call.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
++<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>{% endif %}
+ {# 도면 수정 요청 확인창(ACTION-REQUIRED). 종 배지로는 놓쳐서 90일 21건 중 8건이 미독이었다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
+ <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
+diff --git a/tests/frontend/alerts/call.test.ts b/tests/frontend/alerts/call.test.ts
+new file mode 100644
+index 000000000..8df732195
+--- /dev/null
++++ b/tests/frontend/alerts/call.test.ts
+@@ -0,0 +1,218 @@
++/** 긴급 호출 창: 옛 스크립트와 화면 · 보내는 값 · 알림이 같은지 본다. */
++
++import { describe, expect, it } from 'vitest';
++import { AT, both, CALL, PEOPLE, picked, runNew, runOld, same, TARGETS, type Act, type Reply, type Situation } from './call_support';
++
++const OK: Reply = { body: { success: true, message: '긴급 호출을 보냈습니다.' } };
++const sending = (...replies: Reply[]): Situation => ({ replies: { [CALL]: replies } });
++const fill: Act = async ({ click, type }) => {
++  await click(AT.open);
++  await click(AT.person(1));
++  await type(AT.message, ' 지금 봐 주세요 ');
++};
++const fillAndSend: Act = async (page) => { await fill(page); await page.click(AT.send); };
++
++describe('창 열기', () => {
++  const pages: Array<[string, string, string | null]> = [
++    ['주문이 없는 화면', '', null],
++    ['화면이 적어 둔 주문', '<p data-urgent-context-order-id="7" data-urgent-context-order-label="#7 홍길동"></p>', '#7 홍길동'],
++    ['이름은 모르는 주문', '<p data-urgent-context-order-id="7"></p>', '#7'],
++    ['번호가 빈 화면에서 펼쳐 둔 주문', '<p data-urgent-context-order-id=""></p><div class="collapse show" id="order-detail-collapse-12"></div>', '#12'],
++    ['접어 둔 주문', '<div class="collapse" id="order-detail-collapse-12"></div>', null],
++  ];
++  it.each(pages)('맨 위 줄의 단추: %s', async (_name, page, label) => {
++    const now = await same({ page }, async ({ click, note }) => { await click('#icon'); note('창', '#fomsUrgentCallModal'); });
++    expect(picked(now.log, '창 열기')).toEqual([['fomsUrgentCallModal']]);
++    expect(now.hidden(AT.picked)).toBe(label === null);
++    if (label) expect(now.text(AT.orderLabel)).toBe(label);
++  });
++
++  const buttons: Array<[string, string]> = [
++    ['모두 적음', 'data-order-id="7" data-urgent-order-label="#7 홍길동" data-urgent-team="DRAWING" data-urgent-message="도면을 봐 주세요"'],
++    ['아무것도 안 적음', ''],
++    ['번호가 숫자가 아님', 'data-order-id="새 주문" data-urgent-team="없는 팀"'],
++    ['500자가 넘는 사유', `data-urgent-message="${'가'.repeat(501)}"`],
++  ];
++  it.each(buttons)('주문의 단추: %s', async (_name, attributes) => {
++    const now = await same({ page: `<a id="call" href="#" data-foms-urgent-call ${attributes}>호출</a>` }, async ({ click }) => { await click('#call'); });
++    expect(now.message!.length).toBeLessThanOrEqual(500);
++    expect(picked(now.log, '누름')).toEqual([[true]]);
++  });
++
++  it('다른 스크립트가 불러도 같다', async () => {
++    await same({}, async ({ call }) => {
++      for (const options of [undefined, null, {}, { orderId: 7, orderLabel: '#7 홍길동', team: 'SALES', message: '확인' }, { orderId: '' }, { orderId: 0 }]) {
++        await call('fomsUrgentCall', 'open', options);
++        await call('fomsUrgentOrder', 'get');
++      }
++    });
++  });
++
++  const broken: Array<[string, Situation]> = [['창이 없음', { modal: false }], ['bootstrap 이 없음', { bootstrap: false }], ['알림 함수도 없음', { modal: false, toast: false }]];
++  it.each(broken)('열 수 없으면 알린다: %s', async (_name, now) => {
++    const { log } = await same(now, async ({ click, call }) => { await click(AT.open); await call('fomsUrgentCall', 'open'); });
++    expect(picked(log, now.toast === false ? '알림 상자' : '알림')).toHaveLength(2);
++    expect(picked(log, '요청')).toEqual([]);
++  });
++
++  it('다시 열면 앞서 고르고 적은 것을 비운다', async () => {
++    const now = await same(sending({ status: 500, body: { message: '잠시 뒤 다시 보내 주세요.' } }), async (page) => {
++      await fillAndSend(page);
++      page.note('못 보낸 창', '#fomsUrgentCallModal');
++      await page.click(AT.open);
++    });
++    expect(now.message).toBe('');
++    expect(now.text(AT.count)).toBe('여러 명을 선택할 수 있어요');
++    expect(now.hidden(AT.error)).toBe(true);
++  });
++});
++
++describe('받을 사람', () => {
++  it('팀으로 묶고, 모르는 팀과 팀 없는 사람은 맨 뒤 기타에 둔다', async () => {
++    const now = await same({}, async ({ click, note }) => {
++      await click(AT.open);
++      for (const team of ['DRAWING', '_ETC', 'SALES']) { await click(AT.team(team)); note(team, AT.people); }
++    });
++    expect(now.texts('[data-foms-urgent-team]')).toEqual(['영업', '도면', '기타']);
++    expect(now.texts('[data-foms-urgent-target]')).toEqual(['홍길동', '이영희']);
++  });
++
++  it('여러 팀에서 고르고, 다시 누르거나 위의 이름을 눌러 뺀다', async () => {
++    const now = await same({}, async ({ click, type, note }) => {
++      await click(AT.open);
++      await type(AT.message, '확인');
++      await click(AT.person(1));
++      await click(AT.person(2));
++      await click(AT.team('_ETC'));
++      await click(AT.person(9));
++      await click(AT.person(4));
++      note('네 명', '#fomsUrgentCallModal');
++      await click(AT.person(4));
++      await click(AT.remove(1));
++    });
++    expect(now.texts('[data-foms-urgent-remove]')).toEqual(['이영희 ×', '김철수 ×']);
++    expect(now.text(AT.send)).toBe('이영희 외 1명에게 보내기');
++  });
++
++  const answers: Array<[string, Reply | Reply[], string]> = [
++    ['아무도 없음', { body: { success: true, targets: [] } }, '호출할 담당자가 없어요.'],
++    ['목록이 아님', { body: { success: true, targets: '없음' } }, '호출할 담당자가 없어요.'],
++    ['거절', { status: 403, body: { success: false, message: '권한이 없습니다.' } }, '호출할 사람 목록을 불러오지 못했어요.'],
++    ['실패라고 답함', { body: { success: false } }, '호출할 사람 목록을 불러오지 못했어요.'],
++    ['빈 답', { body: null }, '호출할 사람 목록을 불러오지 못했어요.'],
++    ['JSON 이 아님', {}, '호출할 사람 목록을 불러오지 못했어요.'],
++    ['연결 안 됨', [], '호출할 사람 목록을 불러오지 못했어요.'],
++    ['오래 걸림', { after: 100, body: { success: true, targets: PEOPLE } }, '불러오는 중...'],
++  ];
++  it.each(answers)('목록을 못 그릴 때: %s', async (_name, reply, text) => {
++    const now = await same({ replies: { [TARGETS]: reply } }, async ({ click }) => { await click(AT.open); });
++    expect(now.text(AT.people)).toBe(text);
++  });
++});
++
++describe('보내기', () => {
++  it('사람과 사유를 다 채워야 누를 수 있다', async () => {
++    const { log } = await same({}, async ({ click, type, note }) => {
++      await click(AT.open);
++      note('처음', AT.send);
++      await type(AT.message, '확인');
++      note('사유만', AT.send);
++      await click(AT.person(1));
++      note('다 채움', AT.send);
++      await type(AT.message, '   ');
++      note('사유가 빈칸뿐', AT.send);
++      await click(AT.send);
++    });
++    expect(picked(log, '적는 요청')).toEqual([]);
++  });
++
++  it('주문이 없으면 사람과 사유만 보내고, 창을 닫고 알린다', async () => {
++    const now = await same(sending(OK), fillAndSend);
++    expect(now.sent).toEqual(['{"target_user_ids":[1],"message":"지금 봐 주세요"}']);
++    expect(now.log.slice(-3)).toEqual([['누름', true], ['창 닫기', 'fomsUrgentCallModal'], ['알림', '긴급 호출을 보냈습니다.']]);
++  });
++
++  it('주문이 있으면 번호를 맨 뒤에 붙이고, 사유는 500자까지만 보낸다', async () => {
++    const now = await same(sending(OK), async ({ call, click, type }) => {
++      await call('fomsUrgentCall', 'open', { orderId: '7', orderLabel: '#7 홍길동' });
++      await click(AT.person(2));
++      await click(AT.person(1));
++      await type(AT.message, '가'.repeat(600));
++      await click(AT.send);
++    });
++    expect(now.sent).toEqual([`{"target_user_ids":[2,1],"message":"${'가'.repeat(500)}","order_id":7}`]);
++  });
++
++  it('보내는 동안에는 두 번 보내지도, 사람을 바꾸지도, 창을 다시 열지도 못한다', async () => {
++    const now = await same(sending({ ...OK, after: 1000 }), async (page) => {
++      await fillAndSend(page);
++      page.note('보내는 중', '#fomsUrgentCallModal');
++      await page.click(AT.send);
++      await page.click(AT.person(2));
++      await page.type(AT.message, '바꾼 글');
++      await page.call('fomsUrgentCall', 'open');
++      await page.wait(1000);
++    });
++    expect(now.sent).toHaveLength(1);
++    expect(picked(now.log, '창 열기')).toHaveLength(1);
++    expect(now.text(AT.send)).toBe('홍길동에게 보내기');
++  });
++
++  const LIMIT = '긴급 호출은 주문당 시간당 5회까지만 보낼 수 있습니다.';
++  const NOT_SENT = '긴급 호출을 보내지 못했어요.';
++  const refusals: Array<[string, Reply[], string]> = [
++    ['너무 자주 보냄(429)', [{ status: 429, body: { success: false, message: LIMIT } }], LIMIT],
++    ['error 칸에 적은 까닭', [{ status: 400, body: { success: false, error: '받을 사람이 없습니다.' } }], '받을 사람이 없습니다.'],
++    ['error 칸이 묶음', [{ status: 400, body: { error: { code: 1 } } }], '[object Object]'],
++    ['까닭 없음', [{ status: 500, body: {} }], NOT_SENT],
++    ['빈 답', [{ status: 500, body: null }], NOT_SENT],
++    ['200 인데 실패', [{ body: { success: false, message: '보낼 수 없습니다.' } }], '보낼 수 없습니다.'],
++    ['200 인데 빈 답', [{ body: null }], NOT_SENT],
++    ['JSON 이 아님', [{ status: 502 }], 'JSON 이 아니다'],
++    ['연결 안 됨', [], 'Failed to fetch'],
++  ];
++  it.each(refusals)('못 보내면 창을 두고 까닭을 보인다: %s', async (_name, replies, text) => {
++    const now = await same(sending(...replies), fillAndSend);
++    expect(now.text(AT.error)).toBe(text);
++    expect(now.hidden(AT.error)).toBe(false);
++    expect(picked(now.log, '창 닫기')).toEqual([]);
++    expect(now.text(AT.send)).toBe('홍길동에게 보내기');
++  });
++
++  it('못 보낸 뒤 다시 보내면 까닭을 지우고 보낸다', async () => {
++    const now = await same(sending({ status: 429, body: { message: LIMIT } }, OK), async (page) => { await fillAndSend(page); await page.click(AT.send); });
++    expect(now.sent).toHaveLength(2);
++    expect(now.hidden(AT.error)).toBe(true);
++  });
++
++  const sentTexts: Array<[string, unknown, string]> = [
++    ['서버가 글을 안 줌', { success: true }, '홍길동에게 보냈어요.'],
++    ['꺼 둔 사람', { success: true, message: '보냈습니다.', data: { turned_off_names: ['이영희', '김철수'] } }, '보냈습니다. 이영희님, 김철수님은 긴급 호출을 꺼 두었습니다.'],
++    ['꺼 둔 사람 없음', { success: true, message: '보냈습니다.', data: { turned_off_names: [] } }, '보냈습니다.'],
++  ];
++  it.each(sentTexts)('보낸 뒤의 알림: %s', async (_name, body, text) => {
++    expect(picked((await same(sending({ body }), fillAndSend)).log, '알림')).toEqual([[text]]);
++  });
++
++  it('서버에 적는 도우미가 없으면 새로고침하라고 알린다', async () => {
++    const now = await same({ writer: false }, fillAndSend);
++    expect(now.text(AT.error)).toBe('긴급 호출을 보낼 수 없어요. 화면을 새로고침해 주세요.');
++  });
++});
++
++describe('다른 스크립트와 함께', () => {
++  it('창 밖을 누르거나 적으면 아무 일도 하지 않는다', async () => {
++    const { log } = await same({ page: '<input id="outside" data-foms-urgent-message><button id="far" data-foms-urgent-send></button>' }, async ({ click, type }) => {
++      await click('#other');
++      await click('#far');
++      await type('#outside', '글');
++      await click('.modal-title');
++    });
++    expect(log).toEqual([['누름', false], ['누름', false], ['누름', false]]);
++  });
++
++  it.each([['옛것 다음에 새것', [runOld, runNew]], ['새것 다음에 옛것', [runNew, runOld]], ['새것 두 번', [runNew, runNew]]])('두 번 실려도 한 번만 보낸다: %s', async (_name, runs) => {
++    const { log } = await both(runs, async ({ click }) => { await click(AT.open); });
++    expect(picked(log, '창 열기')).toHaveLength(1);
++  });
++});
+diff --git a/tests/frontend/alerts/call_order.test.ts b/tests/frontend/alerts/call_order.test.ts
+new file mode 100644
+index 000000000..b076f606c
+--- /dev/null
++++ b/tests/frontend/alerts/call_order.test.ts
+@@ -0,0 +1,148 @@
++/** 긴급 호출에 붙일 주문: 옛 스크립트와 찾는 때 · 찾은 줄 · 고른 주문이 같은지 본다. */
++
++import { describe, expect, it } from 'vitest';
++import { AT, CALL, picked, same, search, type Page, type Reply } from './call_support';
++
++const hits = (count: number): unknown[] => Array.from({ length: count }, (_, i) => ({ order_id: i + 1, title: `홍길동 ${i + 1}` }));
++const found = (data: unknown): Reply => ({ body: { success: true, data } });
++const asked = (log: unknown[]): unknown[] => picked(log, '요청').map(([at, url]) => [at, url]).slice(1);
++
++async function openSearch({ click }: Page): Promise<void> {
++  await click(AT.open);
++  await click(AT.addOrder);
++}
++const searchFor = (query: string) => async (page: Page): Promise<void> => {
++  await openSearch(page);
++  await page.type(AT.query, query);
++  await page.wait(200);
++};
++
++describe('찾기', () => {
++  it('두 글자부터, 200ms 쉬었을 때 한 번만 찾는다', async () => {
++    const { log } = await same({ replies: { [search('홍길동')]: found({ customer: hits(1) }) } }, async (page) => {
++      await openSearch(page);
++      await page.type(AT.query, ' 홍 ');
++      await page.wait(300);
++      await page.type(AT.query, '홍길');
++      await page.wait(199);
++      await page.type(AT.query, ' 홍길동 ');
++      await page.wait(199);
++      page.log.push(['아직']);
++      await page.wait(1);
++    });
++    expect(asked(log)).toEqual([[699, search('홍길동')]]);
++  });
++
++  it('세 묶음을 합쳐 같은 주문은 한 번만, 여덟 줄까지 보인다', async () => {
++    const reply = found({
++      customer: [{ order_id: 3, title: '홍길동', phone: '010-0000-0000', address: '서울', stage_label: '도면' }, null, { title: '번호 없음' }],
++      order: [{ order_id: 3, title: '#3 · 홍길동' }, { order_id: '21', title: '#21 · 이영희', address: '부산' }, { order_id: 22, title: null }],
++      drawing: hits(9),
++    });
++    const now = await same({ replies: { [search('010')]: reply } }, searchFor('010'));
++    expect(now.texts('.foms-urgent-order__hit-name')).toEqual(['홍길동', '이영희', '주문 #22', '홍길동 1', '홍길동 2', '홍길동 4', '홍길동 5', '홍길동 6']);
++    expect(now.texts('.foms-urgent-order__hit-sub').slice(0, 2)).toEqual(['#3 · 010-0000-0000 · 서울', '#21 · 부산']);
++  });
++
++  const failures: Array<[string, Reply | Reply[], string]> = [
++    ['없음', found({}), '"없는 글" 에 맞는 주문이 없어요.'],
++    ['묶음이 빔', { body: { success: true, data: null } }, '"없는 글" 에 맞는 주문이 없어요.'],
++    ['거절', { status: 500, body: { success: true } }, '주문을 찾지 못했어요. 잠시 뒤 다시 적어 주세요.'],
++    ['실패라고 답함', { body: { success: false } }, '주문을 찾지 못했어요. 잠시 뒤 다시 적어 주세요.'],
++    ['빈 답', { body: null }, '주문을 찾지 못했어요. 잠시 뒤 다시 적어 주세요.'],
++    ['JSON 이 아님', {}, '주문을 찾지 못했어요. 잠시 뒤 다시 적어 주세요.'],
++    ['연결 안 됨', [], '주문을 찾지 못했어요. 잠시 뒤 다시 적어 주세요.'],
++  ];
++  it.each(failures)('줄이 없을 때: %s', async (_name, reply, text) => {
++    expect((await same({ replies: { [search('없는 글')]: reply } }, searchFor('없는 글'))).texts(`${AT.results} > *`)).toEqual([text]);
++  });
++
++  it.each([['찾은 줄', found({ order: hits(1) })], ['오류', { status: 500 }]])('늦게 온 답은 버린다: %s', async (_name, reply) => {
++    const now = await same({ replies: { [search('먼저')]: { ...reply, after: 500 }, [search('나중')]: found({ order: hits(2) }) } }, async (page) => {
++      await searchFor('먼저')(page);
++      await page.type(AT.query, '나중');
++      await page.wait(200);
++      await page.wait(500);
++      page.note('나중 것', AT.results);
++      await page.type(AT.query, '먼저');
++      await page.wait(200);
++      await page.type(AT.query, '');
++      await page.wait(500);
++    });
++    expect(picked(now.log, '나중 것')[0]![0]).toContain('홍길동 2');
++    expect(now.text(AT.results)).toBe('');
++  });
++
++  it('창에 결과 자리가 없어도 멈추지 않는다', async () => {
++    await same({ modal: false, page: `<div id="fomsUrgentCallModal"><input data-foms-urgent-order-q><b data-foms-urgent-order-add></b></div>`, replies: { [search('홍길')]: found({ order: hits(1) }) } }, async (page) => {
++      await searchFor('홍길')(page);
++      await searchFor('없음')(page);
++      await page.type(AT.query, '');
++    });
++  });
++});
++
++describe('고른 주문', () => {
++  const reply = { [search('홍길')]: found({ order: [{ order_id: 21, title: '#21 · 홍길동' }] }), [CALL]: { body: { success: true } } };
++
++  it('찾은 줄을 누르면 고르고, 그 번호로 보낸다', async () => {
++    const now = await same({ replies: reply }, async (page) => {
++      await searchFor('홍길')(page);
++      await page.click('.foms-urgent-order__hit-name');
++      await page.call('fomsUrgentOrder', 'get');
++      await page.click(AT.person(1));
++      await page.type(AT.message, '확인');
++      await page.click(AT.send);
++    });
++    expect(now.text(AT.orderLabel)).toBe('#21 홍길동');
++    expect(now.sent).toEqual(['{"target_user_ids":[1],"message":"확인","order_id":21}']);
++  });
++
++  it('빼고 다시 찾으면 앞서 적은 글과 줄이 비어 있다', async () => {
++    const now = await same({ replies: reply }, async (page) => {
++      await searchFor('홍길')(page);
++      await page.click(AT.hit);
++      await page.click(AT.clearOrder);
++      await page.call('fomsUrgentOrder', 'get');
++      await page.click(AT.addOrder);
++    });
++    expect(now.hidden(AT.picked)).toBe(true);
++    expect(now.text(AT.results)).toBe('');
++  });
++
++  const names: Array<[string, Reply | Reply[], string]> = [
++    ['찾음', found({ drawing: [{ order_id: 71, title: '이영희' }, { order_id: '7', title: '#7 · 홍길동' }] }), '#7 홍길동'],
++    ['이름이 빔', found({ order: [{ order_id: 7, title: '' }] }), '#7'],
++    ['그 번호가 없음', found({ order: [{ order_id: 71, title: '이영희' }] }), '#7'],
++    ['빈 답', { body: null }, '#7'],
++    ['연결 안 됨', [], '#7'],
++  ];
++  it.each(names)('이름을 모르는 주문은 번호로 찾아 채운다: %s', async (_name, answer, label) => {
++    const now = await same({ replies: { [search('7')]: answer } }, async ({ call }) => { await call('fomsUrgentCall', 'open', { orderId: 7 }); });
++    expect(now.text(AT.orderLabel)).toBe(label);
++  });
++
++  it('이름을 찾는 사이 주문을 바꾸면 늦게 온 이름을 붙이지 않는다', async () => {
++    const now = await same({ replies: { [search('7')]: { ...found({ order: [{ order_id: 7, title: '홍길동' }] }), after: 100 } } }, async ({ call, wait }) => {
++      await call('fomsUrgentOrder', 'set', { id: 7 });
++      await call('fomsUrgentOrder', 'set', { id: 8, label: '#8 이영희' });
++      await wait(100);
++      await call('fomsUrgentOrder', 'get');
++      await call('fomsUrgentOrder', 'set', { id: 7 });
++      await call('fomsUrgentOrder', 'clear');
++      await wait(100);
++      await call('fomsUrgentOrder', 'get');
++    });
++    expect(picked(now.log, 'fomsUrgentOrder.get')).toEqual([[{ id: '8', label: '#8 이영희' }], [null]]);
++    expect(now.hidden(AT.picked)).toBe(true);
++  });
++
++  it('다른 스크립트가 넣는 주문은 숫자 번호만 받는다', async () => {
++    await same({}, async ({ call }) => {
++      for (const order of [null, { id: null }, { id: '12a' }, { id: -1 }, { id: '12', label: '#12 홍길동' }, { id: 5, label: '' }]) {
++        await call('fomsUrgentOrder', 'set', order);
++        await call('fomsUrgentOrder', 'get');
++      }
++    });
++  });
++});
+diff --git a/tests/frontend/alerts/call_support.ts b/tests/frontend/alerts/call_support.ts
+new file mode 100644
+index 000000000..d9a6f4b78
+--- /dev/null
++++ b/tests/frontend/alerts/call_support.ts
+@@ -0,0 +1,219 @@
++/** 긴급 호출 창 시험이 함께 쓰는 도우미: 옛 스크립트와 새 스크립트에 같은 일을 시켜, 일어난 일과 화면을 견준다. */
++
++import { readFileSync } from 'node:fs';
++import { expect, vi } from 'vitest';
++import { need, plainHtml } from '../support/screen';
++import { nextTurn } from '../support/turn';
++
++const read = (path: string): string => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
++const OLD_SCRIPTS = ['urgent-call-order', 'urgent-call'].map((name) => read(`static/js/foms/${name}.js`));
++const CALL_WINDOW = plainHtml(read('templates/alerts/urgent_call.html'));
++const NAMES = ['fomsUrgentOrder', 'fomsUrgentCall'];
++const FLAG = '__FOMS_URGENT_CALL_BOUND';
++const globals = window as unknown as Record<string, unknown>;
++
++export const TARGETS = '/erp/api/urgent-targets';
++export const CALL = '/erp/api/urgent-call';
++export const search = (query: string): string => `/api/foms/search?group=all&q=${encodeURIComponent(query)}`;
++
++/** 창이 쓰는 자리. */
++export const AT = {
++  open: '#open',
++  send: '[data-foms-urgent-send]',
++  message: '[data-foms-urgent-message]',
++  error: '[data-foms-urgent-error]',
++  count: '[data-foms-urgent-count]',
++  people: '[data-foms-urgent-people]',
++  addOrder: '[data-foms-urgent-order-add]',
++  clearOrder: '[data-foms-urgent-order-clear]',
++  orderLabel: '[data-foms-urgent-order-label]',
++  picked: '[data-foms-urgent-order-picked]',
++  query: '[data-foms-urgent-order-q]',
++  results: '[data-foms-urgent-order-results]',
++  hit: '[data-foms-urgent-order-hit]',
++  person: (id: number): string => `[data-foms-urgent-target="${id}"]`,
++  remove: (id: number): string => `[data-foms-urgent-remove="${id}"]`,
++  team: (key: string): string => `[data-foms-urgent-team="${key}"]`,
++};
++
++export const PEOPLE = [
++  { id: 9, name: ' 김철수 ', team: 'ADMIN' },
++  { id: 1, name: '홍길동', team: 'SALES' },
++  { id: 2, name: '이영희', team: 'SALES' },
++  { id: 3, name: '김철수', team: 'CS', selection_team: 'DRAWING' },
++  { id: 4, name: null, team: null },
++  null,
++  { id: '번호 아님', name: '홍길동', team: 'CS' },
++];
++
++export interface Reply {
++  status?: number;
++  /** 서버가 준 내용. 비워 두면 JSON 이 아닌 답이다. */
++  body?: unknown;
++  /** 답이 오기까지 걸리는 시간. */
++  after?: number;
++}
++
++export interface Situation {
++  /** 창 밖의 화면. */
++  page?: string;
++  /** 창이 있는 화면인지. */
++  modal?: boolean;
++  bootstrap?: boolean;
++  /** 서버에 적는 도우미가 있는지. */
++  writer?: boolean;
++  toast?: boolean;
++  /** 주소마다 돌려줄 답. 안 적은 주소는 연결이 안 된다. 여럿이면 차례로 쓰고 마지막 것을 되풀이한다. */
++  replies?: Record<string, Reply | Reply[]>;
++}
++
++export interface Page {
++  log: unknown[];
++  click(selector: string): Promise<void>;
++  type(selector: string, text: string): Promise<void>;
++  wait(ms: number): Promise<void>;
++  /** 내놓은 이름의 함수를 부른다. */
++  call(owner: 'fomsUrgentCall' | 'fomsUrgentOrder', name: string, ...args: unknown[]): Promise<void>;
++  note(what: string, selector: string): void;
++}
++export type Act = (page: Page) => Promise<unknown>;
++export type Run = () => unknown;
++
++async function settle(): Promise<void> {
++  for (let turn = 0; turn < 8; turn += 1) await nextTurn();
++}
++
++function setGlobals(log: unknown[], now: Situation): void {
++  const asked: Record<string, number> = {};
++  const replies: NonNullable<Situation['replies']> = { [TARGETS]: { body: { success: true, targets: PEOPLE } }, ...now.replies };
++  const answer = (from: string) => async (url: string, options: unknown) => {
++    log.push([from, Date.now(), url, options]);
++    const listed = ([] as Reply[]).concat(replies[url] ?? []);
++    const turn = asked[url] ?? 0;
++    asked[url] = turn + 1;
++    const reply = listed[Math.min(turn, listed.length - 1)];
++    if (reply?.after) await new Promise((done) => { setTimeout(done, reply.after); });
++    if (!reply) throw new TypeError('Failed to fetch');
++    const status = reply.status ?? 200;
++    return {
++      ok: status < 400,
++      status,
++      json: async () => { if (reply.body === undefined) throw new SyntaxError('JSON 이 아니다'); return JSON.parse(JSON.stringify(reply.body)); },
++    };
++  };
++  vi.stubGlobal('fetch', answer('요청'));
++  vi.stubGlobal('FOMSNotificationWrite', now.writer === false ? undefined : { fetch: answer('적는 요청') });
++  vi.stubGlobal('fomsShowToast', now.toast === false ? undefined : (text: string) => { log.push(['알림', text]); });
++  vi.stubGlobal('alert', (text: string) => { log.push(['알림 상자', text]); });
++  const made = new Map<Element, unknown>();
++  const getOrCreateInstance = (el: Element): unknown => {
++    if (!made.has(el)) made.set(el, { show: () => { log.push(['창 열기', el.id]); }, hide: () => { log.push(['창 닫기', el.id]); } });
++    return made.get(el);
++  };
++  vi.stubGlobal('bootstrap', now.bootstrap === false ? undefined : {
++    Modal: { getOrCreateInstance, getInstance: (el: Element) => made.get(el) ?? null },
++  });
++}
++
++async function outcome(runs: Run[], now: Situation, act: Act): Promise<{ log: unknown[]; screen: unknown }> {
++  const log: unknown[] = [];
++  const bound: Array<[string, EventListener]> = [];
++  [FLAG, ...NAMES, 'fomsHub'].forEach((name) => { delete globals[name]; });
++  vi.useFakeTimers({ now: 0, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
++  document.body.innerHTML = `<button id="open" data-foms-urgent-open><i id="icon"></i></button><button id="other"></button>
++    ${now.page ?? ''}${now.modal === false ? '' : CALL_WINDOW}`;
++  setGlobals(log, now);
++  const add = document.addEventListener.bind(document);
++  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: unknown) => {
++    bound.push([type, listener as EventListener]);
++    add(type, listener as EventListener);
++  });
++  const onClick = (event: Event): void => { log.push(['누름', event.defaultPrevented]); };
++  try {
++    for (const run of runs) await run();
++    add('click', onClick);
++    await act({
++      log,
++      click: async (selector) => { need(document, selector).click(); await settle(); },
++      type: async (selector, text) => {
++        const field = need<HTMLInputElement>(document, selector);
++        field.value = text;
++        field.dispatchEvent(new Event('input', { bubbles: true }));
++        await settle();
++      },
++      wait: async (ms) => { vi.advanceTimersByTime(ms); await settle(); },
++      call: async (owner, name, ...args) => {
++        const given = globals[owner] as Record<string, (...values: unknown[]) => unknown>;
++        log.push([`${owner}.${name}`, given[name]!(...args)]);
++        await settle();
++      },
++      note: (what, selector) => { log.push([what, need(document, selector).outerHTML]); },
++    });
++    return {
++      log,
++      screen: {
++        html: document.body.innerHTML,
++        message: document.querySelector<HTMLTextAreaElement>(AT.message)?.value,
++        query: document.querySelector<HTMLInputElement>(AT.query)?.value,
++        focus: document.activeElement?.outerHTML,
++        bound: bound.map(([type]) => type),
++        waiting: vi.getTimerCount(),
++        names: [globals[FLAG], ...NAMES.map((name) => Object.keys((globals[name] ?? {}) as object).sort())],
++      },
++    };
++  } finally {
++    bound.forEach(([type, listener]) => document.removeEventListener(type, listener));
++    document.removeEventListener('click', onClick);
++    vi.restoreAllMocks();
++    vi.unstubAllGlobals();
++    vi.useRealTimers();
++  }
++}
++
++export const runOld: Run = () => { OLD_SCRIPTS.forEach((script) => { new Function(script)(); }); };
++export const runNew: Run = async () => {
++  vi.resetModules();
++  return import('../../../frontend/alerts/call_main');
++};
++
++export interface Seen {
++  log: unknown[];
++  message: string | undefined;
++  /** 자리에 보이는 글. */
++  text(selector: string): string;
++  /** 자리에 든 것마다 보이는 글. */
++  texts(selector: string): string[];
++  hidden(selector: string): boolean;
++  /** 서버에 보낸 내용 그대로. */
++  sent: string[];
++}
++
++function seen({ log, screen }: { log: unknown[]; screen: unknown }): Seen {
++  const { html, message } = screen as { html: string; message?: string };
++  const page = document.createElement('div');
++  page.innerHTML = html;
++  return {
++    log,
++    message,
++    text: (selector) => need(page, selector).textContent!,
++    texts: (selector) => [...page.querySelectorAll(selector)].map((el) => el.textContent!),
++    hidden: (selector) => need(page, selector).classList.contains('d-none'),
++    sent: picked(log, '적는 요청').map(([, , options]) => (options as { body: string }).body),
++  };
++}
++
++/** 옛것과 새것에 같은 일을 시켜 같은지 보고, 일어난 일과 마지막 화면을 돌려준다. */
++export async function same(now: Situation, act: Act = async () => undefined): Promise<Seen> {
++  const old = await outcome([runOld], now, act);
++  expect(await outcome([runNew], now, act)).toEqual(old);
++  return seen(old);
++}
++
++/** 두 스크립트를 차례로 돌려 본다. 배포 순간에 열어 둔 화면에서 생길 수 있다. */
++export async function both(runs: Run[], act: Act): Promise<Seen> {
++  return seen(await outcome(runs, {}, act));
++}
++
++/** 적힌 일 가운데 한 가지만 고른다. */
++export const picked = (log: unknown[], kind: string): unknown[][] =>
++  (log as unknown[][]).filter(([name]) => name === kind).map(([, ...rest]) => rest);
+diff --git a/tools/qa/moves/notices/R8-a4-call.by_hand.json b/tools/qa/moves/notices/R8-a4-call.by_hand.json
+new file mode 100644
+index 000000000..930d113c9
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a4-call.by_hand.json
+@@ -0,0 +1,38 @@
++{
++  "static/js/foms/urgent-call.js:open": {
++    "why": "창을 비우고 채우는 줄을 fillWindow 로 떼고, 창을 띄우는 일은 셸의 showModal 에 맡겼다.",
++    "test": "tests/frontend/alerts/call.test.ts::다시 열면 앞서 고르고 적은 것을 비운다"
++  },
++  "static/js/foms/urgent-call.js:send": {
++    "why": "답을 읽는 일은 readAnswer, 창을 닫고 알리는 일은 showSent, 단추를 잠그는 일은 setSending 으로 뗐다. 창은 셸의 hideModal 로 닫는다.",
++    "test": "tests/frontend/alerts/call.test.ts::주문이 있으면 번호를 맨 뒤에 붙이고, 사유는 500자까지만 보낸다"
++  },
++  "static/js/foms/urgent-call.js:@239": {
++    "why": "주문 고르기를 window 이름이 아니라 import 로 바로 부른다.",
++    "test": "tests/frontend/alerts/call.test.ts::창 밖을 누르거나 적으면 아무 일도 하지 않는다"
++  },
++  "static/js/foms/urgent-call.js:@246": {
++    "why": "늘어선 if 를 단추 표(OPENERS, BUTTONS) 둘로 바꿨다. 보는 차례는 같다. 사람을 고르고 빼는 일은 call_people.ts 의 togglePerson 으로 뗐다.",
++    "test": "tests/frontend/alerts/call.test.ts::여러 팀에서 고르고, 다시 누르거나 위의 이름을 눌러 뺀다"
++  },
++  "static/js/foms/urgent-call-order.js:render": {
++    "why": "옛 두 파일이 같은 일을 하는 도우미를 따로 갖고 있어 call_window.ts 의 find 하나로 합쳤다. 부르는 이름만 다르다.",
++    "test": "tests/frontend/alerts/call_order.test.ts::빼고 다시 찾으면 앞서 적은 글과 줄이 비어 있다"
++  },
++  "static/js/foms/urgent-call-order.js:renderResults": {
++    "why": "한 줄을 만드는 일은 buildHit, 안내 한 줄을 보이는 일은 showNote 로 뗐다.",
++    "test": "tests/frontend/alerts/call_order.test.ts::세 묶음을 합쳐 같은 주문은 한 번만, 여덟 줄까지 보인다"
++  },
++  "static/js/foms/urgent-call-order.js:showSearchError": {
++    "why": "찾은 것이 없을 때와 같은 틀이라 showNote 하나로 합쳤다.",
++    "test": "tests/frontend/alerts/call_order.test.ts::줄이 없을 때: %s"
++  },
++  "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.openSearch": {
++    "why": "옛 두 파일이 같은 일을 하는 도우미를 따로 갖고 있어 call_window.ts 의 find 하나로 합쳤다. 부르는 이름만 다르다. focus 는 입력 칸에 늘 있어 있는지 보던 조건을 뺐다.",
++    "test": "tests/frontend/alerts/call_order.test.ts::빼고 다시 찾으면 앞서 적은 글과 줄이 비어 있다"
++  },
++  "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.onInput": {
++    "why": "옛 두 파일이 같은 일을 하는 도우미를 따로 갖고 있어 call_window.ts 의 find 하나로 합쳤다. 부르는 이름만 다르다.",
++    "test": "tests/frontend/alerts/call_order.test.ts::두 글자부터, 200ms 쉬었을 때 한 번만 찾는다"
++  }
++}
+diff --git a/tools/qa/moves/notices/R8-a4-call.json b/tools/qa/moves/notices/R8-a4-call.json
+new file mode 100644
+index 000000000..c247d8870
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a4-call.json
+@@ -0,0 +1,76 @@
++{
++  "moves": {
++    "templates/alerts/urgent_call.html": {
++      "about": "긴급 호출을 보내는 창. 맨 위 줄의 번개 단추와 도면 · 주문 화면의 단추가 모두 이 창 하나를 연다. 넓은 화면에서는 가운데에 뜨고, 좁은 화면에서는 아래에서 올라온다. frontend/alerts/call.ts 가 움직인다.",
++      "from": [
++        "templates/partials/shared/urgent_call.html"
++      ]
++    },
++    "frontend/alerts/call_window.ts": {
++      "about": "긴급 호출 창과 그 안의 자리를 찾는다. 창이 없는 화면에서는 모두 null 이다.",
++      "from": [
++        "static/js/foms/urgent-call.js:MODAL_ID",
++        "static/js/foms/urgent-call.js:root as callWindow",
++        "static/js/foms/urgent-call.js:q as find",
++        "static/js/foms/urgent-call.js:toggle"
++      ]
++    },
++    "frontend/alerts/call_order.ts": {
++      "about": "긴급 호출에 붙일 주문. 골라 둔 주문을 보이거나, 이름 · 전화 · 주소 · 주문번호로 찾아 고른다.",
++      "from": [
++        "static/js/foms/urgent-call-order.js:SEARCH_MIN",
++        "static/js/foms/urgent-call-order.js:SEARCH_DEBOUNCE_MS",
++        "static/js/foms/urgent-call-order.js:SEARCH_LIMIT",
++        "static/js/foms/urgent-call-order.js:current",
++        "static/js/foms/urgent-call-order.js:searchSeq",
++        "static/js/foms/urgent-call-order.js:searchTimer",
++        "static/js/foms/urgent-call-order.js:orderLabel",
++        "static/js/foms/urgent-call-order.js:render",
++        "static/js/foms/urgent-call-order.js:collectHits",
++        "static/js/foms/urgent-call-order.js:searchUrl",
++        "static/js/foms/urgent-call-order.js:resolveLabel",
++        "static/js/foms/urgent-call-order.js:renderResults",
++        "static/js/foms/urgent-call-order.js:showSearchError",
++        "static/js/foms/urgent-call-order.js:runSearch",
++        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.set as setOrder",
++        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.get as getOrder",
++        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.clear as clearOrder",
++        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.openSearch as openSearch",
++        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.onInput as onSearchInput",
++        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.pick as pickOrder"
++      ]
++    },
++    "frontend/alerts/call_people.ts": {
++      "about": "긴급 호출을 받을 사람. 팀으로 묶어 보이고, 여러 팀에서 여러 명을 고른다.",
++      "from": [
++        "static/js/foms/urgent-call.js:TEAM_SHORT",
++        "static/js/foms/urgent-call.js:state",
++        "static/js/foms/urgent-call.js:teamKey",
++        "static/js/foms/urgent-call.js:teamText",
++        "static/js/foms/urgent-call.js:targetLabel",
++        "static/js/foms/urgent-call.js:renderSelected",
++        "static/js/foms/urgent-call.js:groups",
++        "static/js/foms/urgent-call.js:renderTeams",
++        "static/js/foms/urgent-call.js:loadTargets"
++      ]
++    },
++    "frontend/alerts/call.ts": {
++      "about": "긴급 호출 창을 열고 보낸다. 주문은 붙이지 않아도 된다.",
++      "from": [
++        "static/js/foms/urgent-call.js:MAX_MESSAGE",
++        "static/js/foms/urgent-call.js:showError",
++        "static/js/foms/urgent-call.js:messageText",
++        "static/js/foms/urgent-call.js:syncSend",
++        "static/js/foms/urgent-call.js:contextOrder",
++        "static/js/foms/urgent-call.js:open as openCall",
++        "static/js/foms/urgent-call.js:send as sendCall",
++        "static/js/foms/urgent-call.js:@239 as onInput",
++        "static/js/foms/urgent-call.js:@246 as onClick"
++      ]
++    }
++  },
++  "assets": {
++    "js/foms/urgent-call-order.js": "",
++    "js/foms/urgent-call.js": "dist/alerts-urgent-call.js"
++  }
++}

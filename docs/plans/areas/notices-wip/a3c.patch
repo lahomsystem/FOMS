@@ -1,0 +1,883 @@
+diff --git a/frontend/alerts/entries.json b/frontend/alerts/entries.json
+index 9ff8c3480..b610563e9 100644
+--- a/frontend/alerts/entries.json
++++ b/frontend/alerts/entries.json
+@@ -1,9 +1,11 @@
+ {
+   "shared": {
+     "alerts-write": "write_main.ts",
+-    "alerts-panel": "panel_main.ts"
++    "alerts-panel": "panel_main.ts",
++    "alerts-focus": "focus_main.ts"
+   },
+   "styles": {
++    "alerts-panel.css": "panel.css",
+     "alerts-urgent.css": "urgent.css"
+   }
+ }
+diff --git a/frontend/alerts/focus.ts b/frontend/alerts/focus.ts
+new file mode 100644
+index 000000000..cfe0c0c96
+--- /dev/null
++++ b/frontend/alerts/focus.ts
+@@ -0,0 +1,110 @@
++/** 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚어 준다. */
++
++type Page = Window & {
++  FOMSNotificationCenter?: { open?: () => void };
++  bootstrap?: { Offcanvas?: unknown };
++};
++
++const PARAM = 'open_notif';
++const FOCUS_CLASS = 'is-focus-target';
++const SHEET_ID = 'erp-mobile-notification-sheet';
++const OPEN_RETRY_MS = 200;
++/** 5초쯤 기다려도 알림 창이나 부트스트랩이 없는 화면이면 그만둔다. */
++const OPEN_RETRY_MAX = 25;
++/** 목록을 못 불러와도 이만큼 지나면 주소를 정리한다. */
++const LIST_WAIT_MS = 8000;
++/** 짚은 뒤에도 이동안은 목록이 다시 그려지면 다시 짚는다. */
++const REMARK_MS = 4000;
++/** 창이 올라오는 동안 줄의 자리가 바뀌므로, 다 올라온 뒤에 한 번 더 맞춘다. */
++const SCROLL_AGAIN_MS = 400;
++
++let pendingId: string | null = null;
++let marked = false;
++let listTimer: number | null = null;
++
++function readTargetId(): string | null {
++  let raw = '';
++  try {
++    raw = new URLSearchParams(window.location.search || '').get(PARAM) || '';
++  } catch {
++    return null;
++  }
++  // 선택자에 그대로 넣으므로 숫자가 아니면 버린다.
++  return /^[1-9][0-9]{0,9}$/.test(raw) ? raw : null;
++}
++
++/** 새로 고침해도 다시 열리지 않게 주소에서 알림 번호만 지운다. */
++function cleanUrl(): void {
++  try {
++    const url = new URL(window.location.href, window.location.origin || undefined);
++    if (!url.searchParams.has(PARAM)) return;
++    url.searchParams.delete(PARAM);
++    const next = url.pathname + (url.search || '') + (url.hash || '');
++    window.history.replaceState(window.history.state, '', next);
++  } catch {
++    // 주소를 못 고쳐도 알림 창은 그대로 쓸 수 있다.
++  }
++}
++
++function finish(): void {
++  pendingId = null;
++  if (listTimer) {
++    window.clearTimeout(listTimer);
++    listTimer = null;
++  }
++  cleanUrl();
++}
++
++function markRow(id: string): boolean {
++  const row = document.querySelector(`[data-foms-notif-row][data-foms-notif-id="${id}"]`);
++  if (!row) return false;
++  row.classList.add(FOCUS_CLASS);
++  const scroll = (): void => row.scrollIntoView({ block: 'center', behavior: 'smooth' });
++  scroll();
++  window.setTimeout(scroll, SCROLL_AGAIN_MS);
++  return true;
++}
++
++/** 창을 열면 목록이 잇달아 두 번 그려지기도 해서, 처음 짚은 뒤에도 잠시는 그려질 때마다 다시 짚는다. */
++export function onListRendered(): void {
++  if (!pendingId) return;
++  if (!markRow(pendingId)) {
++    // 받은 목록에 그 줄이 없다. 다음에 그릴 때 나타나면 그때 짚는다.
++    cleanUrl();
++    return;
++  }
++  if (marked) return;
++  marked = true;
++  cleanUrl();
++  if (listTimer) window.clearTimeout(listTimer);
++  listTimer = window.setTimeout(finish, REMARK_MS);
++}
++
++function canOpen(page: Page): boolean {
++  return typeof page.FOMSNotificationCenter?.open === 'function'
++    && !!page.bootstrap?.Offcanvas
++    && !!document.getElementById(SHEET_ID);
++}
++
++function openWhenReady(tries: number): void {
++  if (!pendingId) return;
++  const page = window as Page;
++  if (canOpen(page)) {
++    listTimer = window.setTimeout(finish, LIST_WAIT_MS);
++    page.FOMSNotificationCenter?.open?.();
++    return;
++  }
++  if (tries >= OPEN_RETRY_MAX) {
++    finish();
++    return;
++  }
++  window.setTimeout(() => openWhenReady(tries + 1), OPEN_RETRY_MS);
++}
++
++export function focusFromUrl(): void {
++  const id = readTargetId();
++  if (!id || pendingId) return;
++  pendingId = id;
++  marked = false;
++  openWhenReady(0);
++}
+diff --git a/frontend/alerts/focus_main.ts b/frontend/alerts/focus_main.ts
+new file mode 100644
+index 000000000..51ffe376c
+--- /dev/null
++++ b/frontend/alerts/focus_main.ts
+@@ -0,0 +1,11 @@
++/** 알림 짚어 주기의 시작 파일. 옛 스크립트가 이미 도는 문서에서는 아무것도 하지 않는다. */
++import { focusFromUrl, onListRendered } from './focus';
++
++const page = window as Window & { __FOMS_NOTIF_FOCUS_BOUND?: boolean };
++if (!page.__FOMS_NOTIF_FOCUS_BOUND) {
++  page.__FOMS_NOTIF_FOCUS_BOUND = true;
++  document.addEventListener('foms:notif-list-rendered', onListRendered);
++  // 셸이 화면만 갈아 끼우며 이 주소로 올 수도 있다.
++  document.addEventListener('foms:main-content-swapped', focusFromUrl);
++  focusFromUrl();
++}
+diff --git a/frontend/alerts/panel.css b/frontend/alerts/panel.css
+new file mode 100644
+index 000000000..4862f7a11
+--- /dev/null
++++ b/frontend/alerts/panel.css
+@@ -0,0 +1,402 @@
++/* 종을 누르면 뜨는 알림 목록 창과 그 안의 알림 줄.
++ *
++ * 종은 로그인한 거의 모든 화면에 있으므로 틀의 머리에서 늘 싣는다.
++ * 폰과 세로로 든 태블릿에서는 아래에서 올라오고, PC 와 가로로 든 태블릿에서는 오른쪽 위에서 내려온다.
++ */
++
++.erp-mobile-notif-sheet.offcanvas-bottom {
++  height: calc(85vh / var(--foms-ui-zoom, 1));
++  max-height: calc(85vh / var(--foms-ui-zoom, 1));
++  border-top-left-radius: var(--foms-radius-lg);
++  border-top-right-radius: var(--foms-radius-lg);
++  background: var(--foms-surface-base);
++}
++
++/* 창 머리. */
++.erp-mobile-notif-sheet__header {
++  border-bottom: 1px solid var(--foms-border-subtle);
++  padding: var(--foms-space-3) var(--foms-space-4);
++}
++
++.erp-mobile-notif-sheet__title {
++  font-size: var(--foms-font-size-lg);
++  font-weight: var(--foms-font-weight-semibold);
++  margin: 0;
++  color: var(--foms-text-primary);
++}
++
++/* 모두 읽음 · 모두 삭제 · 닫기. */
++.erp-mobile-notif-sheet__actions {
++  display: flex;
++  align-items: center;
++  gap: var(--foms-space-2);
++}
++
++.erp-mobile-notif-sheet__action {
++  display: inline-flex;
++  align-items: center;
++  gap: 4px;
++  padding: 4px 10px;
++  min-height: 36px;
++  border: 1px solid var(--foms-border-subtle);
++  border-radius: var(--foms-radius-sm);
++  background: transparent;
++  color: var(--foms-text-secondary);
++  font-size: var(--foms-font-size-xs);
++  white-space: nowrap;
++  cursor: pointer;
++}
++
++/* 창 안. */
++.erp-mobile-notif-sheet__body {
++  padding: var(--foms-space-2) var(--foms-space-3) var(--foms-space-6);
++  display: flex;
++  flex-direction: column;
++  gap: var(--foms-space-2);
++  overflow-y: auto;
++  -webkit-overflow-scrolling: touch;
++}
++
++.erp-mobile-notif-sheet__urgent[hidden] {
++  display: none;
++}
++
++.erp-mobile-notif-sheet__urgent {
++  display: flex;
++  flex-direction: column;
++  gap: var(--foms-space-2);
++  padding: var(--foms-space-2);
++  border: 1px solid var(--foms-status-danger, #dc3545);
++  border-radius: var(--foms-radius-md);
++  background: var(--foms-status-danger-subtle, #fff5f5);
++}
++
++.erp-mobile-notif-sheet__urgent-label {
++  font-size: var(--foms-font-size-xs);
++  font-weight: var(--foms-font-weight-bold);
++  color: var(--foms-status-danger, #dc3545);
++}
++
++.erp-mobile-notif-sheet__list {
++  display: flex;
++  flex-direction: column;
++  gap: var(--foms-space-2);
++}
++
++/* 알림 한 줄. */
++.erp-mobile-notif-item {
++  display: flex;
++  align-items: stretch;
++  gap: var(--foms-space-2);
++  padding: var(--foms-space-3);
++  border: 1px solid var(--foms-border-subtle);
++  border-left: 3px solid transparent;
++  border-radius: var(--foms-radius-md);
++  background: var(--foms-surface-base);
++  color: var(--foms-text-primary);
++  text-decoration: none;
++  min-height: var(--foms-touch-target-min, 44px);
++}
++
++.erp-mobile-notif-item__body {
++  flex: 1 1 auto;
++  min-width: 0;
++  display: block;
++  color: inherit;
++  text-decoration: none;
++}
++
++.erp-mobile-notif-item__actions {
++  flex: 0 0 auto;
++  display: flex;
++  flex-direction: column;
++  align-items: stretch;
++  justify-content: center;
++  gap: var(--foms-space-1);
++}
++
++.erp-mobile-notif-item__act {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 4px;
++  padding: 4px 8px;
++  min-height: 32px;
++  border: 1px solid var(--foms-border-subtle);
++  border-radius: var(--foms-radius-sm);
++  background: transparent;
++  color: var(--foms-text-tertiary);
++  font-size: var(--foms-font-size-xs);
++  white-space: nowrap;
++  cursor: pointer;
++}
++
++.erp-mobile-notif-item__act--ack {
++  border-color: var(--foms-status-danger, #dc3545);
++  color: var(--foms-status-danger, #dc3545);
++  font-weight: var(--foms-font-weight-bold);
++}
++
++.erp-mobile-notif-item__act--read {
++  border-color: var(--foms-interactive-primary);
++  color: var(--foms-interactive-primary);
++  font-weight: var(--foms-font-weight-bold);
++}
++
++.erp-mobile-notif-item.is-unread {
++  border-left-color: var(--foms-interactive-primary);
++  background: var(--foms-interactive-primary-subtle, #f0f7ff);
++}
++
++.erp-mobile-notif-item.is-urgent {
++  border-left-color: var(--foms-status-danger, #dc3545);
++}
++
++/* 알림을 눌러 들어왔을 때 짚어 주는 줄. 안 읽은 줄(왼쪽만 파랑)과 헷갈리지 않게 바탕과 테두리를 함께 바꾼다. */
++.erp-mobile-notif-item.is-focus-target {
++  border-color: var(--foms-interactive-primary);
++  border-left-color: var(--foms-interactive-primary);
++  background: var(--foms-notif-focus-bg, #fff4cc);
++  box-shadow: 0 0 0 2px var(--foms-interactive-primary);
++  animation: erp-mobile-notif-focus-pulse 0.9s ease-in-out 3;
++}
++
++@keyframes erp-mobile-notif-focus-pulse {
++  0%,
++  100% {
++    box-shadow: 0 0 0 2px var(--foms-interactive-primary);
++  }
++  50% {
++    box-shadow: 0 0 0 6px var(--foms-interactive-primary);
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .erp-mobile-notif-item.is-focus-target {
++    animation: none;
++  }
++}
++
++.erp-mobile-notif-item__head {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: var(--foms-space-2);
++}
++
++.erp-mobile-notif-item__title {
++  font-size: var(--foms-font-size-sm);
++  font-weight: var(--foms-font-weight-semibold);
++  line-height: var(--foms-line-height-tight);
++  min-width: 0;
++}
++
++.erp-mobile-notif-item__flag {
++  display: inline-block;
++  padding: 0 6px;
++  border-radius: var(--foms-radius-full);
++  background: var(--foms-status-danger, #dc3545);
++  color: #fff;
++  font-size: calc(10px * var(--foms-fs, 1));
++  font-weight: var(--foms-font-weight-bold);
++  vertical-align: middle;
++}
++
++.erp-mobile-notif-item__time {
++  flex-shrink: 0;
++  font-size: var(--foms-font-size-xs);
++  color: var(--foms-text-tertiary);
++}
++
++.erp-mobile-notif-item__msg {
++  margin: var(--foms-space-1) 0 0;
++  font-size: var(--foms-font-size-sm);
++  color: var(--foms-text-secondary);
++  word-break: break-word;
++  white-space: pre-line; /* 상담 아침 보고처럼 여러 줄인 글이 한 줄로 뭉치지 않게 한다. */
++}
++
++/* 상담 알림 글 안의 '상담 열기'. 폰에서도 누르기 좋게 위아래를 넓힌다. */
++.erp-mobile-notif-item__link {
++  display: inline-block;
++  padding: var(--foms-space-1) var(--foms-space-2);
++  color: var(--foms-interactive-primary);
++  font-weight: var(--foms-font-weight-bold);
++  text-decoration: underline;
++  white-space: nowrap;
++}
++
++/* 알림이 없을 때 · 불러오는 동안 · 못 불러왔을 때. */
++.erp-mobile-notif-empty,
++.erp-mobile-notif-sheet__placeholder,
++.erp-mobile-notif-error {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: var(--foms-space-2);
++  padding: var(--foms-space-8) var(--foms-space-4);
++  color: var(--foms-text-tertiary);
++  text-align: center;
++}
++
++.erp-mobile-notif-empty i {
++  font-size: 2rem;
++  opacity: 0.5;
++}
++
++/* 창 맨 아래의 '이 기기에서 알림 받기'. */
++.erp-mobile-push-cta[hidden] {
++  display: none;
++}
++
++.erp-mobile-push-cta {
++  display: flex;
++  flex-direction: column;
++  gap: var(--foms-space-1);
++  padding: var(--foms-space-3) var(--foms-space-4);
++  border-top: 1px solid var(--foms-border-subtle);
++  background: var(--foms-surface-base);
++}
++
++.erp-mobile-push-cta__msg {
++  margin: 0;
++  font-size: var(--foms-font-size-sm);
++  color: var(--foms-text-secondary);
++}
++
++.erp-mobile-push-cta__hint {
++  margin: 0;
++  font-size: var(--foms-font-size-xs);
++  color: var(--foms-text-tertiary);
++}
++
++.erp-mobile-push-cta__btn {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 6px;
++  width: 100%;
++  min-height: var(--foms-touch-target-min, 44px);
++  padding: var(--foms-space-2) var(--foms-space-4);
++  border: 1px solid var(--foms-interactive-primary);
++  border-radius: var(--foms-radius-md);
++  background: var(--foms-interactive-primary);
++  color: #fff;
++  font-size: var(--foms-font-size-sm);
++  font-weight: var(--foms-font-weight-semibold);
++  cursor: pointer;
++}
++
++.erp-mobile-push-cta__btn[data-foms-push-toggle="disable"] {
++  background: transparent;
++  color: var(--foms-text-secondary);
++  border-color: var(--foms-border-subtle);
++}
++
++.erp-mobile-push-cta__btn:disabled {
++  opacity: 0.6;
++  cursor: default;
++}
++
++/* 알림이 막혀 있을 때 나오는 '허용 방법 보기' 단추. */
++.erp-mobile-push-cta__btn--guide {
++  background: transparent;
++  color: var(--foms-text-secondary);
++  border-color: var(--foms-border-subtle);
++  font-weight: var(--foms-font-weight-medium);
++}
++
++/* 그 단추로 펼치고 접는 안내. */
++.erp-mobile-push-cta__guide[hidden] {
++  display: none;
++}
++
++.erp-mobile-push-cta__guide {
++  display: flex;
++  flex-direction: column;
++  gap: var(--foms-space-2);
++  padding: var(--foms-space-3);
++  border: 1px solid var(--foms-border-subtle);
++  border-radius: var(--foms-radius-md);
++  background: var(--foms-surface-subtle, var(--foms-surface-base));
++}
++
++.erp-mobile-push-cta__guide-title {
++  margin: 0;
++  font-size: var(--foms-font-size-sm);
++  font-weight: var(--foms-font-weight-semibold);
++  color: var(--foms-text-primary);
++}
++
++.erp-mobile-push-cta__guide-steps {
++  margin: 0;
++  padding-left: var(--foms-space-4);
++  display: flex;
++  flex-direction: column;
++  gap: var(--foms-space-1);
++  font-size: var(--foms-font-size-sm);
++  color: var(--foms-text-secondary);
++  line-height: 1.5;
++}
++
++/* PC 와 가로로 든 태블릿. 종이 오른쪽 위에 있으니 창도 거기에 붙이고, 숨길 때는 위로 올려 둔다.
++ * 부트스트랩이 열 때 transform 을 없애므로 위에서 내려온다. */
++@media
++  ((min-width: 992px) and (orientation: landscape)),
++  ((min-width: 992px) and (pointer: fine)),
++  ((min-width: 992px) and (pointer: none)) {
++  .erp-mobile-notif-sheet.offcanvas-bottom {
++    top: var(--foms-space-3, 12px);
++    right: var(--foms-space-3, 12px);
++    bottom: auto;
++    left: auto;
++    width: min(430px, calc(calc(100vw / var(--foms-ui-zoom, 1)) - 24px));
++    height: auto;
++    max-height: min(720px, calc(calc(100vh / var(--foms-ui-zoom, 1)) - 24px));
++    border: 1px solid var(--foms-border-subtle);
++    border-radius: var(--foms-radius-lg);
++    box-shadow: var(--foms-shadow-xl);
++    transform: translateY(calc(-100% - var(--foms-space-6, 24px)));
++  }
++
++  /* 작은 창이라 뒤를 살짝만 어둡게 한다. :has 를 모르는 브라우저에서는 부트스트랩의 어둡기 그대로 나온다. */
++  body:has(.erp-mobile-notif-sheet.offcanvas.show) .offcanvas-backdrop.show {
++    opacity: 0.12;
++  }
++
++  /* 마우스를 올렸을 때. */
++  .erp-mobile-notif-item:hover {
++    border-color: var(--foms-interactive-primary);
++  }
++
++  .erp-mobile-notif-sheet__action:hover,
++  .erp-mobile-notif-item__act:hover {
++    background: var(--foms-interactive-secondary, rgba(0, 0, 0, 0.05));
++    color: var(--foms-text-primary);
++  }
++
++  /* 맨 아래 칸도 창처럼 모서리를 둥글린다. */
++  .erp-mobile-push-cta {
++    border-bottom-left-radius: var(--foms-radius-lg);
++    border-bottom-right-radius: var(--foms-radius-lg);
++  }
++}
++
++/* 가로로 든 태블릿의 단추. 화면 배율이 얼마든 보이는 크기가 44px 이 되게 배율로 나눈다.
++ * 닫기 단추는 그림은 그대로 두고 누르는 자리만 넓힌다. */
++@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
++  .erp-mobile-notif-sheet__actions {
++    gap: calc(8px / var(--foms-ui-zoom, 1));
++  }
++  .erp-mobile-notif-sheet__action {
++    min-height: calc(44px / var(--foms-ui-zoom, 1));
++  }
++  .erp-mobile-notif-sheet__actions .btn-close {
++    box-sizing: border-box;
++    width: calc(44px / var(--foms-ui-zoom, 1));
++    height: calc(44px / var(--foms-ui-zoom, 1));
++    margin: 0;
++    padding: 0;
++  }
++}
+diff --git a/templates/partials/shared/layout_head.html b/templates/partials/shared/layout_head.html
+index d24a51d0e..be1af2728 100644
+--- a/templates/partials/shared/layout_head.html
++++ b/templates/partials/shared/layout_head.html
+@@ -383,7 +383,7 @@
+     <link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-select.css') }}">
+     {# 알림 센터 시트 전역 스타일 — 시트 partial 이 layout_scripts 에서 전 페이지
+        include 되므로 CSS 도 셸 변형 무관 전역 로드(SSOT, foms-shell.css 에서 이관). #}
+-    <link rel="stylesheet" href="{{ asset_url('css/components/foms-notification-center.css') }}">
++    {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-panel.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-notification-center.css') }}">{% endif %}
+     {# ORDER-REASON-00: 사유 시트/배너는 PC·태블릿·모바일 모두에서 뜬다 — 전역 로드. #}
+     <link rel="stylesheet" href="{{ asset_url('css/components/foms-change-reason.css') }}">
+     {# 판매채널 출처 마크 — 대시보드 밖(전체 주문 목록 `/` · 실측 `/erp/measurement`)에도
+diff --git a/templates/partials/shared/layout_scripts.html b/templates/partials/shared/layout_scripts.html
+index 46d410e61..c72ac59c6 100644
+--- a/templates/partials/shared/layout_scripts.html
++++ b/templates/partials/shared/layout_scripts.html
+@@ -80,7 +80,7 @@
+ {% if area_is_new('alerts') %}{% include 'alerts/panel.html' %}{% else %}{% include 'partials/shared/erp_mobile_notification_panel.html' %}{% endif %}
+ {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-panel.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification.js') }}" defer></script>{% endif %}
+ {# 공지 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚는다. mobile-notification.js 뒤에 싣는다. #}
+-<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>
++{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-focus.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>{% endif %}
+ {# 긴급 호출 공용 창: 맨 위 줄 ⚡(PC·모바일)·도면·주문 화면 공통(SPEC 2026-10-01). #}
+ {% include 'partials/shared/urgent_call.html' %}
+ <script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
+diff --git a/tests/frontend/alerts/focus.test.ts b/tests/frontend/alerts/focus.test.ts
+new file mode 100644
+index 000000000..413efd0ac
+--- /dev/null
++++ b/tests/frontend/alerts/focus.test.ts
+@@ -0,0 +1,226 @@
++import { expect, onTestFinished, test, vi } from 'vitest';
++import focusText from '../../../static/js/foms/mobile-notification-focus.js?raw';
++
++const SHEET = '<div id="erp-mobile-notification-sheet"></div>';
++const START = new Date('2026-12-16T14:00:00+09:00');
++const page = window as unknown as Record<string, any>;
++
++const row = (id: number): string => `<div data-foms-notif-row data-foms-notif-id="${id}"></div>`;
++
++type Script = (player: Player) => void;
++
++/** 문서 하나. 가짜 시계를 돌리며, 무엇이 몇 밀리초에 일어났는지 적는다. */
++class Player {
++  readonly log: string[] = [];
++  private seen = '';
++
++  /** 화면이 바뀌었을 때만 그 시각과 함께 적는다. */
++  look(): void {
++    const marked = [...document.querySelectorAll('.is-focus-target')].map((node) => node.getAttribute('data-foms-notif-id'));
++    const now = `주소 ${location.pathname}${location.search}${location.hash} · 짚은 줄 ${marked.join(',')}`;
++    if (now !== this.seen) this.note(now);
++    this.seen = now;
++  }
++
++  note(word: string): void {
++    this.log.push(`${Date.now() - START.getTime()} ${word}`);
++  }
++
++  wait(ms: number): void {
++    for (let i = 0; i < ms; i += 1) {
++      vi.advanceTimersByTime(1);
++      this.look();
++    }
++  }
++
++  signal(name: string): void {
++    document.dispatchEvent(new CustomEvent(name));
++    this.look();
++  }
++
++  /** 알림 창이 목록을 그리고 다 그렸다고 알린다. */
++  draw(...ids: number[]): void {
++    document.getElementById('erp-mobile-notification-sheet')!.innerHTML = ids.map(row).join('');
++    this.signal('foms:notif-list-rendered');
++  }
++
++  /** 셸이 화면을 갈아 끼우며 주소를 바꾼다. */
++  swap(url: string): void {
++    history.replaceState({ shell: 1 }, '', url);
++    this.signal('foms:main-content-swapped');
++  }
++
++  bring(...names: ('sheet' | 'bootstrap' | 'center')[]): void {
++    if (names.includes('sheet')) document.body.innerHTML = SHEET;
++    if (names.includes('bootstrap')) page.bootstrap = { Offcanvas: {} };
++    if (names.includes('center')) page.FOMSNotificationCenter = { open: () => this.note('창 열기') };
++  }
++}
++
++const loadOld = async (): Promise<void> => { new Function(focusText.replace(/\r\n/g, '\n'))(); };
++
++async function loadNew(): Promise<void> {
++  vi.resetModules();
++  await import('../../../frontend/alerts/focus_main');
++}
++
++let undo: (() => void)[] = [];
++
++function clear(): void {
++  undo.forEach((act) => act());
++  undo = [];
++  vi.useRealTimers();
++  ['__FOMS_NOTIF_FOCUS_BOUND', 'FOMSNotificationCenter', 'bootstrap'].forEach((name) => { delete page[name]; });
++  document.body.innerHTML = '';
++}
++
++function trackListeners(): void {
++  const original = document.addEventListener;
++  document.addEventListener = ((type: string, listener: EventListener) => {
++    original.call(document, type, listener);
++    undo.push(() => document.removeEventListener(type, listener));
++  }) as typeof document.addEventListener;
++  undo.push(() => { document.addEventListener = original; });
++}
++
++async function play(url: string, load: () => Promise<void>, script: Script, before: Script): Promise<Player> {
++  clear();
++  trackListeners();
++  page.happyDOM.setURL(`https://foms.test${url}`);
++  history.replaceState({ kept: 1 }, '', url);
++  const player = new Player();
++  vi.useFakeTimers({ now: START });
++  vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element, options) {
++    player.note(`스크롤 ${this.getAttribute('data-foms-notif-id')} ${JSON.stringify(options)}`);
++  });
++  before(player);
++  await load();
++  player.look();
++  script(player);
++  player.note(`남은 시계 ${vi.getTimerCount()} · 주소 상태 ${JSON.stringify(history.state)}`);
++  return player;
++}
++
++const ready: Script = (player) => player.bring('sheet', 'bootstrap', 'center');
++
++/** 옛것과 새것에 같은 일을 시켜, 일어난 일과 시각이 모두 같은지 본다. */
++async function same(url: string, script: Script, before = ready): Promise<string[]> {
++  onTestFinished(() => { clear(); vi.restoreAllMocks(); });
++  const old = await play(url, loadOld, script, before);
++  const now = await play(url, loadNew, script, before);
++  expect(now.log).toEqual(old.log);
++  return now.log;
++}
++
++const timesOf = (log: string[], word: string): number[] => log.filter((line) => line.includes(word)).map((line) => parseInt(line, 10));
++
++test('창을 열고 줄을 짚은 뒤 주소에서 알림 번호만 지운다', async () => {
++  const log = await same('/erp/dashboard?mine=1&open_notif=77#top', (player) => {
++    player.wait(300);
++    player.draw(76, 77);
++    player.wait(5000);
++  });
++  expect(timesOf(log, '창 열기')).toEqual([0]);
++  expect(timesOf(log, '스크롤 77 {"block":"center","behavior":"smooth"}')).toEqual([300, 700]);
++  expect(log).toContain('300 주소 /erp/dashboard?mine=1#top · 짚은 줄 77');
++  expect(log[log.length - 1]).toBe('5300 남은 시계 0 · 주소 상태 {"kept":1}');
++});
++
++test.each([[3999, 2], [4000, 1]])('짚고 %i 밀리초 뒤에 다시 그리면 모두 %i번 짚는다', async (ms, marks) => {
++  const log = await same('/erp/dashboard?open_notif=77', (player) => {
++    player.draw(77);
++    player.wait(ms);
++    player.draw(77);
++    player.wait(5000);
++  });
++  expect(timesOf(log, '스크롤')).toHaveLength(marks * 2);
++});
++
++test.each([[7999, true], [8000, false]])('줄이 없던 목록에 %i 밀리초 뒤에 나타나면 짚는지: %s', async (ms, isMarked) => {
++  const log = await same('/erp/dashboard?open_notif=77', (player) => {
++    player.draw(1);
++    player.wait(ms);
++    player.draw(77);
++    player.wait(5000);
++  });
++  expect(log).toContain('0 주소 /erp/dashboard · 짚은 줄 ');
++  expect(timesOf(log, '스크롤').length > 0).toBe(isMarked);
++});
++
++test('목록을 끝내 못 받아도 8초 뒤에는 주소를 정리한다', async () => {
++  const log = await same('/erp/dashboard?open_notif=77', (player) => player.wait(9000));
++  expect(timesOf(log, '주소 /erp/dashboard ·')).toEqual([8000]);
++});
++
++test.each([
++  ['창', ['bootstrap', 'center'], 'sheet'],
++  ['부트스트랩', ['sheet', 'center'], 'bootstrap'],
++  ['알림 창 스크립트', ['sheet', 'bootstrap'], 'center'],
++] as const)('%s 이(가) 늦으면 기다렸다가 연다', async (_, first, late) => {
++  const log = await same('/erp/dashboard?open_notif=77', (player) => {
++    player.wait(500);
++    player.bring(late);
++    player.wait(9000);
++  }, (player) => player.bring(...first));
++  expect(timesOf(log, '창 열기')).toEqual([600]);
++  expect(timesOf(log, '주소 /erp/dashboard ·')).toEqual([8600]);
++});
++
++test.each<[string, Script]>([
++  ['아무것도 없음', () => undefined],
++  ['열 줄 모르는 창', (player) => { player.bring('sheet', 'bootstrap'); page.FOMSNotificationCenter = { open: 1 }; }],
++  ['다른 부트스트랩', (player) => { player.bring('sheet', 'center'); page.bootstrap = {}; }],
++])('5초를 기다려도 열 수 없으면 주소만 정리하고 그만둔다: %s', async (_, before) => {
++  const log = await same('/erp/dashboard?open_notif=77', (player) => {
++    player.wait(5500);
++    player.bring('sheet', 'bootstrap', 'center');
++    player.wait(3000);
++  }, before);
++  expect(timesOf(log, '주소 /erp/dashboard ·')).toEqual([5000]);
++  expect(timesOf(log, '창 열기')).toEqual([]);
++});
++
++test.each(['', '?mine=1', '?open_notif=', '?open_notif=0', '?open_notif=-5', '?open_notif=12abc', '?open_notif=1e3',
++  '?open_notif=012', '?open_notif=12345678901', '?open_notif=%2277'])('알림 번호가 아니면 아무것도 하지 않는다: %s', async (search) => {
++  const log = await same(`/erp/dashboard${search}`, (player) => {
++    player.draw(77);
++    player.wait(9000);
++  });
++  expect(log).toHaveLength(2);
++});
++
++test('셸이 화면을 갈아 끼워도 하고, 하던 중이면 새로 시작하지 않는다', async () => {
++  const log = await same('/erp/dashboard', (player) => {
++    player.swap('/erp/orders?open_notif=5');
++    player.wait(100);
++    player.swap('/erp/orders?open_notif=6');
++    player.draw(5, 6);
++    player.wait(4100);
++    player.swap('/erp/orders?open_notif=6');
++    player.draw(5, 6);
++    player.wait(5000);
++  });
++  expect(timesOf(log, '창 열기')).toEqual([0, 4200]);
++  expect(timesOf(log, '스크롤 5')).toEqual([100, 500]);
++  expect(timesOf(log, '스크롤 6')).toEqual([4200, 4600]);
++});
++
++test('주소를 고치지 못해도 줄은 짚는다', async () => {
++  const log = await same('/erp/dashboard?open_notif=77', (player) => {
++    vi.spyOn(history, 'replaceState').mockImplementation(() => { throw new Error('막힘'); });
++    player.draw(77);
++    player.wait(5000);
++    vi.mocked(history.replaceState).mockRestore();
++  });
++  expect(log).toContain('0 주소 /erp/dashboard?open_notif=77 · 짚은 줄 77');
++});
++
++test.each([['옛것 뒤에 새것', loadOld, loadNew], ['새것 뒤에 옛것', loadNew, loadOld]])('둘 다 실려도 한 번만 한다: %s', async (_, first, second) => {
++  onTestFinished(() => { clear(); vi.restoreAllMocks(); });
++  const { log } = await play('/erp/dashboard?open_notif=77', async () => { await first(); await second(); }, (player) => {
++    player.draw(77);
++    player.wait(5000);
++  }, ready);
++  expect(timesOf(log, '창 열기')).toEqual([0]);
++  expect(timesOf(log, '스크롤')).toEqual([0, 400]);
++});
+diff --git a/tools/qa/moves/notices/R8-a3-focus.by_hand.json b/tools/qa/moves/notices/R8-a3-focus.by_hand.json
+new file mode 100644
+index 000000000..ae5c09200
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a3-focus.by_hand.json
+@@ -0,0 +1,22 @@
++{
++  "readTargetId": {
++    "why": "쓰지 않는 오류 이름만 뺐다. 받는 번호는 같다.",
++    "test": "tests/frontend/alerts/focus.test.ts::알림 번호가 아니면 아무것도 하지 않는다: %s"
++  },
++  "cleanUrl": {
++    "why": "쓰지 않는 오류 이름만 뺐다. 주소를 못 고쳐도 넘어가는 것은 같다.",
++    "test": "tests/frontend/alerts/focus.test.ts::주소를 고치지 못해도 줄은 짚는다"
++  },
++  "markRow": {
++    "why": "선택자를 잇는 글을 바꾸고, 어느 브라우저에나 있는 scrollIntoView 가 있는지 묻던 줄을 뺐다. 다시 맞추는 시간 400 에는 이름을 붙였다.",
++    "test": "tests/frontend/alerts/focus.test.ts::창을 열고 줄을 짚은 뒤 주소에서 알림 번호만 지운다"
++  },
++  "canOpen": {
++    "why": "있는지 묻는 조건을 짧게 썼다.",
++    "test": "tests/frontend/alerts/focus.test.ts::5초를 기다려도 열 수 없으면 주소만 정리하고 그만둔다: %s"
++  },
++  "openWhenReady": {
++    "why": "타입을 붙인 page 로 전역 이름을 읽는다. 차례와 기다리는 시간은 같다.",
++    "test": "tests/frontend/alerts/focus.test.ts::%s 이(가) 늦으면 기다렸다가 연다"
++  }
++}
+diff --git a/tools/qa/moves/notices/R8-a3-focus.json b/tools/qa/moves/notices/R8-a3-focus.json
+new file mode 100644
+index 000000000..b5cc9a9bf
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a3-focus.json
+@@ -0,0 +1,33 @@
++{
++  "moves": {
++    "frontend/alerts/focus.ts": {
++      "about": "알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚어 준다.",
++      "from": [
++        "static/js/foms/mobile-notification-focus.js:PARAM",
++        "static/js/foms/mobile-notification-focus.js:FOCUS_CLASS",
++        "static/js/foms/mobile-notification-focus.js:SHEET_ID",
++        "static/js/foms/mobile-notification-focus.js:OPEN_RETRY_MS",
++        "static/js/foms/mobile-notification-focus.js:OPEN_RETRY_MAX",
++        "static/js/foms/mobile-notification-focus.js:LIST_WAIT_MS",
++        "static/js/foms/mobile-notification-focus.js:REMARK_MS",
++        "static/js/foms/mobile-notification-focus.js:pendingId",
++        "static/js/foms/mobile-notification-focus.js:marked",
++        "static/js/foms/mobile-notification-focus.js:listTimer",
++        "static/js/foms/mobile-notification-focus.js:readTargetId",
++        "static/js/foms/mobile-notification-focus.js:cleanUrl",
++        "static/js/foms/mobile-notification-focus.js:finish",
++        "static/js/foms/mobile-notification-focus.js:markRow",
++        "static/js/foms/mobile-notification-focus.js:onListRendered",
++        "static/js/foms/mobile-notification-focus.js:canOpen",
++        "static/js/foms/mobile-notification-focus.js:openWhenReady",
++        "static/js/foms/mobile-notification-focus.js:start as focusFromUrl"
++      ]
++    },
++    "frontend/alerts/panel.css": {
++      "about": "종을 누르면 뜨는 알림 목록 창과 그 안의 알림 줄.",
++      "from": ["static/css/components/foms-notification-center.css"]
++    }
++  },
++  "assets": {"css/components/foms-notification-center.css": "dist/alerts-panel.css"},
++  "loads": {"old": ["static/css/components/foms-notification-center.css"], "new": ["frontend/alerts/panel.css"]}
++}

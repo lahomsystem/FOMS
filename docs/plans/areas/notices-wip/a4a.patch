@@ -1,0 +1,2072 @@
+diff --git a/frontend/alerts/entries.json b/frontend/alerts/entries.json
+new file mode 100644
+index 000000000..4f3a9b59a
+--- /dev/null
++++ b/frontend/alerts/entries.json
+@@ -0,0 +1,3 @@
++{
++  "shared": { "alerts-urgent": "urgent_main.ts" }
++}
+diff --git a/frontend/alerts/urgent.ts b/frontend/alerts/urgent.ts
+new file mode 100644
+index 000000000..b465a634e
+--- /dev/null
++++ b/frontend/alerts/urgent.ts
+@@ -0,0 +1,221 @@
++/**
++ * 급한 알림을 줄 세워 화면을 덮는 빨간 창으로 하나씩 띄운다.
++ *
++ * 확인을 눌러야만 닫힌다. 같은 알림은 한 번만 띄우고, 다른 탭에서 확인한 것은 여기서도 닫는다.
++ */
++import { create, type TrapState } from './urgent_keytrap';
++import { buildWindow, idOf, sharedSound, writeCount, writeError, writeItem, type UrgentItem, type UrgentWindow } from './urgent_view';
++
++type Page = Window & {
++  FOMSNotificationWrite?: { fetch?: (url: string, options: RequestInit) => Promise<Response> };
++  FOMSNotificationBadge?: { refresh?: (options: { force: boolean }) => void };
++  fomsCsrfToken?: () => string;
++  FOMS_DEBUG?: boolean;
++};
++
++interface Socket {
++  on(name: string, listener: (data: UrgentItem) => void): void;
++  __fomsUrgentBound?: boolean;
++}
++
++interface Answer { success?: boolean; error?: unknown; message?: unknown; data?: { items?: unknown } | null }
++
++const page = window as Page;
++const MIN_INTERVAL_MS = 30000;
++/** 바로 앞에서 받았어도 다시 받아야 하는 때. */
++const ALWAYS = ['socket-connect', 'sw-click'];
++
++/** 맨 앞이 지금 보이는 알림이다. */
++const queue: UrgentItem[] = [];
++const acked = new Set<string>();
++let lastResyncAt = 0;
++let inFlight = false;
++let current: UrgentWindow | null = null;
++let shownItem: UrgentItem | null = null;
++let prevFocus: Element | null = null;
++let busy = false;
++let channel: BroadcastChannel | null = null;
++
++const toggleKeys = create((): TrapState => current ?? { overlay: null, refs: null });
++
++function indexOfId(id: string): number {
++  return id ? queue.findIndex((item) => idOf(item) === id) : -1;
++}
++
++function openWindow(): UrgentWindow {
++  prevFocus = document.activeElement;
++  current = buildWindow(() => { void confirmCurrent(); }, openOrder);
++  document.body.appendChild(current.overlay);
++  toggleKeys(true);
++  return current;
++}
++
++function closeWindow(): void {
++  sharedSound()?.stop();
++  if (current) {
++    current.overlay.remove();
++    toggleKeys(false);
++  }
++  current = null;
++  shownItem = null;
++  try {
++    (prevFocus as HTMLElement | null)?.focus?.();
++  } catch (e) {
++    // 그새 사라진 단추면 초점을 돌려줄 곳이 없다.
++  }
++  prevFocus = null;
++}
++
++export function render(): void {
++  const item = queue[0];
++  if (!item) { closeWindow(); return; }
++  if (!document.body) return;
++  const view = current ?? openWindow();
++  writeCount(view.refs, queue.length);
++  // 뒤에 줄 선 수만 바뀌었으면 확인을 보내는 중일 수 있으니 나머지는 그대로 둔다.
++  if (shownItem === item) return;
++  shownItem = item;
++  writeItem(view, item);
++  busy = false;
++  view.refs.btn.focus();
++  sharedSound()?.start(item.notification_type);
++  document.dispatchEvent(new CustomEvent('foms:urgent-shown', { detail: item }));
++}
++
++function removeId(id: string): void {
++  const index = indexOfId(id);
++  if (index < 0) return;
++  queue.splice(index, 1);
++  render();
++}
++
++function showError(text: string): void {
++  busy = false;
++  if (current) writeError(current.refs, text);
++}
++
++function postAck(id: string): Promise<Response> {
++  const url = `/erp/api/notifications/${encodeURIComponent(id)}/ack`;
++  const headers: Record<string, string> = { Accept: 'application/json' };
++  const write = page.FOMSNotificationWrite;
++  if (typeof write?.fetch === 'function') return write.fetch(url, { method: 'POST', headers });
++  headers['X-FOMS-Notification-Write'] = '1';
++  if (typeof page.fomsCsrfToken === 'function') headers['X-CSRF-Token'] = page.fomsCsrfToken();
++  return window.fetch(url, { method: 'POST', headers, credentials: 'same-origin' });
++}
++
++function finish(id: string, goUrl?: string): void {
++  acked.add(id);
++  document.dispatchEvent(new CustomEvent('foms:urgent-acked', { detail: queue[indexOfId(id)] || { notification_id: id } }));
++  removeId(id);
++  page.FOMSNotificationBadge?.refresh?.({ force: true });
++  broadcastAck(id);
++  if (goUrl) window.location.assign(goUrl);
++}
++
++async function confirmCurrent(goUrl?: string): Promise<void> {
++  if (busy || !queue.length || !current) return;
++  sharedSound()?.stop();
++  const id = idOf(queue[0]);
++  // 번호가 없는 경고는 서버에 남길 것이 없으니 닫기만 한다.
++  if (!id) { queue.shift(); render(); return; }
++  busy = true;
++  current.refs.btn.disabled = true;
++  current.refs.open.disabled = true;
++  try {
++    const response = await postAck(id);
++    // 지워졌거나 내 것이 아닌 알림이면 확인할 수 없으니, 영영 못 닫지 않게 그냥 닫는다.
++    const data: Answer | null = response.status === 404 ? { success: true } : await response.json();
++    if (data?.success) finish(id, goUrl);
++    else showError(String(data?.error || data?.message || '확인 처리에 실패했습니다. 다시 눌러 주세요.'));
++  } catch (e) {
++    console.warn('[urgent-alert] 확인 처리 오류:', e);
++    showError('확인 처리 중 오류가 났습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.');
++  }
++}
++
++/** 확인을 남긴 뒤에 그 알림의 주문으로 옮겨 간다. */
++function openOrder(): void {
++  const id = idOf(queue[0]);
++  if (id) void confirmCurrent(`/erp/notifications/${encodeURIComponent(id)}/open`);
++}
++
++/** 다른 탭과 확인한 것을 주고받는다. 이런 길이 없는 브라우저에서는 탭마다 따로 확인한다. */
++export function openChannel(): void {
++  try {
++    if (typeof window.BroadcastChannel === 'function') channel = new BroadcastChannel('foms-urgent');
++  } catch (e) {
++    channel = null;
++  }
++  if (!channel) return;
++  channel.onmessage = ({ data }: MessageEvent<(UrgentItem & { type?: string }) | null>) => {
++    if (data?.type === 'ack') dismiss(data.notification_id);
++  };
++}
++
++function broadcastAck(id: string): void {
++  try {
++    channel?.postMessage({ type: 'ack', notification_id: id });
++  } catch (e) {
++    console.warn('[urgent-alert] 탭 간 전송 실패:', e);
++  }
++}
++
++/** 다른 곳에서 확인했거나 끝난 알림을 뺀다. 나중에 다시 와도 띄우지 않는다. */
++export function dismiss(notificationId?: number | string | null): void {
++  const id = String(notificationId ?? '');
++  if (!id) return;
++  acked.add(id);
++  removeId(id);
++}
++
++export function show(data?: UrgentItem | null): boolean {
++  if (!data || typeof data !== 'object') return false;
++  const id = idOf(data);
++  if (id && (acked.has(id) || indexOfId(id) >= 0)) return false;
++  queue.push(data);
++  if (document.body) render();
++  else document.addEventListener('DOMContentLoaded', render, { once: true });
++  return true;
++}
++
++/** 급한 알림이면 띄우고 참을 돌려준다. 이미 띄운 것이어도 참이다. */
++export function handle(data?: UrgentItem | null): boolean {
++  if (data?.urgent !== true) return false;
++  show(data);
++  return true;
++}
++
++/** 화면을 닫아 둔 동안 온 급한 알림을 받아 온다. */
++export async function resync(reason?: string): Promise<void> {
++  const now = Date.now();
++  if (inFlight || (!ALWAYS.includes(reason ?? '') && now - lastResyncAt < MIN_INTERVAL_MS)) return;
++  lastResyncAt = now;
++  inFlight = true;
++  try {
++    const response = await window.fetch('/erp/api/notifications/pending-urgent', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
++    const answer: Answer | null = await response.json();
++    const items = answer?.success ? answer.data?.items : null;
++    if (!Array.isArray(items)) return;
++    items.filter((item) => item && typeof item === 'object').forEach((item) => show({ urgent: true, ...item }));
++  } catch (e) {
++    if (page.FOMS_DEBUG) console.warn(`[urgent-alert] 재조회 실패(${reason}):`, e);
++  } finally {
++    inFlight = false;
++  }
++}
++
++/** 기기 알림을 눌러 들어왔을 때 그 알림을 맨 앞에 띄운다. */
++export function openFromPush(notificationId?: number | string | null): void {
++  const index = indexOfId(String(notificationId ?? ''));
++  if (index < 0) { void resync('sw-click'); return; }
++  queue.unshift(...queue.splice(index, 1));
++  render();
++}
++
++export function bindSocket(socket?: Socket | null): void {
++  if (!socket || typeof socket.on !== 'function' || socket.__fomsUrgentBound) return;
++  socket.__fomsUrgentBound = true;
++  socket.on('erp_notification', handle);
++  socket.on('connect', () => { void resync('socket-connect'); });
++}
+diff --git a/frontend/alerts/urgent_keytrap.ts b/frontend/alerts/urgent_keytrap.ts
+new file mode 100644
+index 000000000..7f3d9b15e
+--- /dev/null
++++ b/frontend/alerts/urgent_keytrap.ts
+@@ -0,0 +1,39 @@
++/** 급한 알림 창이 떠 있는 동안 키를 창 안에 가둔다. 뒤 화면의 단축키는 먹지 않고, Tab 은 창 안의 단추만 돈다. */
++
++export interface TrapButtons { btn: HTMLButtonElement; open: HTMLButtonElement; sound: HTMLButtonElement }
++
++export type TrapState = { overlay: HTMLElement; refs: TrapButtons } | { overlay: null; refs: null };
++
++const KEY_EVENTS = ['keydown', 'keypress', 'keyup'] as const;
++
++function focusNext({ btn, open, sound }: TrapButtons, from: EventTarget | null): void {
++  const ring = open.hidden ? [btn, sound] : [btn, open, sound];
++  ring[(ring.indexOf(from as HTMLButtonElement) + 1) % ring.length]!.focus();
++}
++
++/** 켜고 끄는 함수를 돌려준다. 지금 떠 있는 창은 키가 눌릴 때마다 `getState` 로 묻는다. */
++export function create(getState: () => TrapState): (isOn: boolean) => void {
++  function onKey(event: KeyboardEvent): void {
++    const { overlay, refs } = getState();
++    if (!overlay) return;
++    const isOnButton = [refs.btn, refs.sound, refs.open].includes(event.target as HTMLButtonElement);
++    event.stopImmediatePropagation();
++    // 단추 위에서 누른 Enter 와 빈칸은 브라우저가 클릭으로 바꾸게 둔다.
++    if (isOnButton && ['Enter', ' ', 'Spacebar'].includes(event.key)) return;
++    event.preventDefault();
++    if (event.type !== 'keydown') return;
++    if (event.key === 'Tab') focusNext(refs, event.target);
++    else if (!refs.btn.disabled) refs.btn.focus();
++  }
++
++  function onFocusIn(event: FocusEvent): void {
++    const { overlay, refs } = getState();
++    if (overlay && !overlay.contains(event.target as Node)) refs.btn.focus();
++  }
++
++  return (isOn) => {
++    const change = isOn ? 'addEventListener' : 'removeEventListener';
++    KEY_EVENTS.forEach((type) => window[change](type, onKey as EventListener, true));
++    document[change]('focusin', onFocusIn as EventListener, true);
++  };
++}
+diff --git a/frontend/alerts/urgent_main.ts b/frontend/alerts/urgent_main.ts
+new file mode 100644
+index 000000000..06b275879
+--- /dev/null
++++ b/frontend/alerts/urgent_main.ts
+@@ -0,0 +1,64 @@
++/**
++ * 급한 알림 창의 시작 파일. 소리, 키, 창 차례로 건다.
++ *
++ * 소켓을 여는 스크립트와 생산 알람 스크립트가 `window` 에 건 이름으로 부르므로 이름과 함수를 바꾸면 안 된다.
++ * 먼저 걸린 것이 있으면 두 번 듣지 않게 건드리지 않는다.
++ */
++import { bindSocket, dismiss, handle, openChannel, openFromPush, resync, show } from './urgent';
++import { create } from './urgent_keytrap';
++import { arm, onFloorWindowPress, onPageHide, onPress, sync, urgentSound, type UrgentSound } from './urgent_sound';
++import type { UrgentItem } from './urgent_view';
++
++const urgentAlert = {
++  show, handle, bindSocket, openFromPush, dismiss,
++  resync: (reason?: string): void => { void resync(reason); },
++};
++
++type Page = Window & {
++  FOMSUrgentSound?: UrgentSound;
++  FOMSUrgentKeyTrap?: { create: typeof create };
++  FOMSUrgentAlert?: typeof urgentAlert;
++  triggerUrgentBriefingAlert?: (data?: UrgentItem | null) => boolean;
++};
++
++function startSound(page: Page): void {
++  if (page.FOMSUrgentSound) return;
++  page.FOMSUrgentSound = urgentSound;
++  document.addEventListener('click', onPress);
++  document.addEventListener('keydown', onPress);
++  document.addEventListener('shown.bs.modal', sync);
++  page.addEventListener('click', onFloorWindowPress, true);
++  page.addEventListener('pagehide', onPageHide);
++  page.addEventListener('pageshow', arm);
++  document.addEventListener('foms:erp-shell-fragment-swapped', arm);
++  arm();
++}
++
++/** 기기 알림을 누르면 서비스 워커가 화면을 새로 읽지 않고 알려 온다. */
++function listenToWorker(): void {
++  try {
++    navigator.serviceWorker?.addEventListener?.('message', ({ data }: MessageEvent<{ type?: string; notification_id?: number | string } | null>) => {
++      if (data?.type === 'foms-urgent-open') openFromPush(data.notification_id);
++    });
++  } catch (e) {
++    console.warn('[urgent-alert] 서비스 워커 메시지 연결 실패:', e);
++  }
++}
++
++function startAlert(page: Page): void {
++  if (page.FOMSUrgentAlert) return;
++  openChannel();
++  page.FOMSUrgentAlert = urgentAlert;
++  page.triggerUrgentBriefingAlert = (data) => page.FOMSUrgentAlert!.show({ urgent: true, ...data });
++  listenToWorker();
++  document.addEventListener('visibilitychange', () => {
++    if (document.visibilityState === 'visible') void resync('visible');
++  });
++  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { void resync('load'); }, { once: true });
++  else void resync('load');
++}
++
++const page = window as Page;
++startSound(page);
++page.FOMSUrgentKeyTrap ||= { create };
++startAlert(page);
+diff --git a/frontend/alerts/urgent_sound.ts b/frontend/alerts/urgent_sound.ts
+new file mode 100644
+index 000000000..53798f4e4
+--- /dev/null
++++ b/frontend/alerts/urgent_sound.ts
+@@ -0,0 +1,269 @@
++/**
++ * 급한 알림의 사이렌과 생산 알람 소리를 낸다.
++ *
++ * 브라우저는 화면을 한 번 누른 뒤에야 소리를 내게 해 준다. 그래서 누를 때마다 소리 장치를 깨워 두고, 한 번 만든 장치를 계속 쓴다.
++ */
++import { FLOOR_GAIN, kindOf, LATE_RING, LIMIT, plan, SIREN_GAIN, sirenOf, sirenWave, SOUNDS, tuneOf, type Write } from './urgent_tones';
++
++export interface UrgentSound {
++  start(name?: unknown): void;
++  stop(): void;
++  test(): void;
++  sync(): void;
++  toggle(): void;
++  state(): string;
++  plan(elapsed: number): [number, number][];
++  kind(name?: unknown): string;
++  play(name?: unknown): void;
++}
++
++type WithAudio = Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
++
++const ASK_PRESS = '사이렌 소리를 켜려면 소리 켜기·시험을 눌러 주세요.';
++const READY = '사이렌 준비됨 · 탭 음소거와 기기 음량을 확인해 주세요.';
++
++let ctx: AudioContext | null = null;
++let wave: PeriodicWave | null = null;
++let voice: { osc: OscillatorNode; gain: GainNode } | null = null;
++let status = '소리 켜기·시험을 눌러 사이렌과 기기 음량을 확인해 주세요.';
++/** 알림이 떠 있어 울려야 하는 동안 참이다. */
++let active = false;
++/** 멈출 때마다 오른다. 장치가 깨어나기를 기다리는 사이에 알림이 바뀌었는지 이것으로 안다. */
++let generation = 0;
++let kind = '';
++let since = 0;
++let timers: number[] = [];
++let muted = false;
++
++const audioClass = (): typeof AudioContext | undefined => (window as WithAudio).AudioContext || (window as WithAudio).webkitAudioContext;
++const running = (): boolean => !!ctx && ctx.state === 'running';
++
++export function state(): string {
++  if (muted) return 'off';
++  return running() ? 'on' : 'locked';
++}
++
++/** 지금 상태를 안내 글과 소리 단추에 알린다. */
++export function sync(): void {
++  document.querySelectorAll('[data-foms-urgent-sound-status]').forEach((node) => { node.textContent = status; });
++  document.dispatchEvent(new CustomEvent('foms:urgent-sound-state', { detail: state() }));
++}
++
++function report(message: string, error?: unknown): void {
++  status = message;
++  sync();
++  if (error) console.warn('[urgent-sound]', message, error);
++}
++
++function release(): void {
++  if (!voice) return;
++  const { osc, gain } = voice;
++  voice = null;
++  osc.onended = null;
++  osc.stop();
++  osc.disconnect();
++  gain.disconnect();
++}
++
++function clearTimers(): void {
++  timers.forEach((timer) => window.clearTimeout(timer));
++  timers = [];
++}
++
++export function stop(): void {
++  active = false;
++  generation += 1;
++  clearTimers();
++  release();
++  if (running()) report(READY);
++}
++
++function sing(audio: AudioContext, write: Write, onEnd?: () => void): void {
++  const osc = audio.createOscillator();
++  const gain = audio.createGain();
++  const now = audio.currentTime;
++  osc.connect(gain);
++  gain.connect(audio.destination);
++  const seconds = write(osc, gain.gain, now);
++  voice = { osc, gain };
++  osc.onended = () => {
++    if (voice?.osc !== osc) return;
++    voice = null;
++    osc.disconnect();
++    gain.disconnect();
++    onEnd?.();
++  };
++  osc.start(now);
++  osc.stop(now + seconds);
++}
++
++function siren(seconds: number, { isTest = false, peak = SIREN_GAIN } = {}): void {
++  release();
++  if (!ctx || !running()) return;
++  wave ||= sirenWave(ctx);
++  sing(ctx, sirenOf(wave, seconds, isTest, peak), () => {
++    report(isTest ? '시험 재생 완료 · 소리가 들리는지 확인해 주세요.' : '사이렌 재생 완료 · 긴급 알림은 확인할 때까지 남아 있어요.');
++  });
++  report('사이렌 재생 중 · 기기에서 소리가 들리는지 확인해 주세요.');
++}
++
++/** 생산 알람을 한 번 울린다. `seconds` 가 0 이면 한 마디만 낸다. */
++function ring(name: string, seconds: number): void {
++  const sound = SOUNDS[name];
++  release();
++  if (!sound || muted || !ctx || !running()) return;
++  if ('siren' in sound) siren(Math.max(seconds, sound.min), { peak: FLOOR_GAIN });
++  else sing(ctx, tuneOf(sound, seconds));
++}
++
++/** 생산 알람을 시간표대로 울린다. 소리가 늦게 켜졌으면(`isLate`) 쉬는 때여도 바로 한 번 울리고 시간표를 잇는다. */
++function schedule(isLate: boolean): void {
++  clearTimers();
++  const name = kind;
++  if (name === 'band') { ring('band', 0); return; }
++  const elapsed = (Date.now() - since) / 1000;
++  const left = plan(elapsed);
++  if (isLate && elapsed < LIMIT && !(left[0] && left[0][0] <= 0)) left.unshift([0, LATE_RING]);
++  for (const [wait, seconds] of left) {
++    if (wait <= 0) ring(name, seconds);
++    else timers.push(window.setTimeout(() => { if (active && kind === name) ring(name, seconds); }, wait * 1000));
++  }
++}
++
++function sound(isLate: boolean): void {
++  if (kind) schedule(isLate);
++  else if (!muted) siren(8);
++}
++
++/** 소리 장치를 만든다. 장치가 스스로 깨어나거나 멈춰도 소리 단추가 따라가게 한다. */
++function make(Ctx: typeof AudioContext): AudioContext {
++  const audio = new Ctx();
++  ctx = audio;
++  wave = null;
++  audio.onstatechange = () => { if (ctx === audio) sync(); };
++  sync();
++  return audio;
++}
++
++/** 생산 알람이면 누르기 전이라도 장치를 만들어 본다. 브라우저가 허락한 화면이면 바로 울리고, 아니면 다음에 누를 때 깨어난다. */
++function wake(name: unknown): void {
++  const Ctx = audioClass();
++  if (ctx || !kindOf(name) || !Ctx) return;
++  try { make(Ctx); } catch (e) { ctx = null; }
++}
++
++/** 소리 단추가 있는 화면은 열 때 장치를 미리 만들어, 허락된 화면이면 단추가 처음부터 켜져 보이게 한다. */
++export function arm(): void {
++  if (document.querySelector('[data-foms-urgent-sound-toggle]')) wake('band');
++}
++
++/** 화면을 껐다 켜면 장치가 멈춰 있곤 한다. 전에 누른 적이 있는 화면이면 누르지 않아도 깨어난다. */
++async function wakeSleeping(): Promise<void> {
++  const ticket = generation;
++  const audio = ctx;
++  if (audio?.state !== 'suspended') return;
++  try {
++    await audio.resume();
++    if (ctx !== audio || ticket !== generation || !active || !running()) return;
++    if (!muted && !voice && !timers.length) sound(true);
++  } catch (e) {
++    // 눌러야 깨어나는 화면이다. 안내 글은 이미 보였다.
++  }
++}
++
++export function start(name?: unknown): void {
++  stop();
++  active = true;
++  kind = kindOf(name);
++  since = Date.now();
++  wake(name);
++  if (!running()) {
++    report(ASK_PRESS);
++    void wakeSleeping();
++    return;
++  }
++  try { sound(false); }
++  catch (e) { report('사이렌을 재생하지 못했어요. 소리 켜기·시험을 다시 눌러 주세요.', e); }
++}
++
++/** 깨어난 장치로 소리를 낸다. 생산 알람이 떠 있으면 시험 소리 대신 그 알람을 잇는다. */
++function playReady(test: boolean | 'floor'): void {
++  if (test === true) { siren(2, { isTest: true }); return; }
++  if (active && kind) {
++    if (!voice && !timers.length) schedule(true);
++    return;
++  }
++  if (test === 'floor') { ring('new', 0); return; }
++  if (voice) return;
++  if (active) siren(8);
++  else report(READY);
++}
++
++/** 소리 장치를 깨운다. 누른 그 순간에 깨우지 않으면 브라우저가 막으므로, `resume` 앞에서 기다리는 일을 하면 안 된다. */
++async function prepare(test: boolean | 'floor'): Promise<void> {
++  const Ctx = audioClass();
++  if (!Ctx) { report('이 브라우저는 사이렌 소리를 지원하지 않아요.'); return; }
++  const ticket = generation;
++  try {
++    const audio = !ctx || ctx.state === 'closed' ? make(Ctx) : ctx;
++    await (audio.state === 'running' ? undefined : audio.resume());
++    sync();
++    if (ctx !== audio || ticket !== generation) return;
++    if (!running()) report('소리가 차단됐어요. 브라우저 소리 권한을 확인해 주세요.');
++    else if (!muted) playReady(test);
++  } catch (e) {
++    report('소리를 켜지 못했어요. 브라우저 소리 권한을 확인해 주세요.', e);
++  }
++}
++
++export function test(): void {
++  muted = false;
++  void prepare(true);
++}
++
++/** 생산 화면의 소리 단추. 끈 것은 화면을 새로 읽으면 풀린다. */
++export function toggle(): void {
++  if (state() === 'on') {
++    muted = true;
++    release();
++    report('소리를 껐어요 · 화면을 새로 읽으면 다시 켜져요.');
++    return;
++  }
++  muted = false;
++  void prepare('floor');
++}
++
++/** 한 번만 낸다. 울리는 중이면 끊지 않는다. */
++export function play(name?: unknown): void {
++  wake(name);
++  if (!voice) ring(kindOf(name), 0);
++}
++
++/** 화면 어디를 누르든 장치를 깨워 둔다. */
++export function onPress(event: MouseEvent | KeyboardEvent): void {
++  const target = event.target as Element | null;
++  if (event.type === 'click') {
++    if (target?.closest?.('[data-foms-urgent-sound-test]')) { test(); return; }
++    if (target?.closest?.('[data-foms-urgent-sound-toggle]')) { toggle(); return; }
++  }
++  if (event.type === 'keydown' && !['Enter', ' '].includes((event as KeyboardEvent).key)) return;
++  if (!running()) void prepare(false);
++}
++
++/** 알림 창은 누름을 문서까지 올려 보내지 않는다. 생산 알람 창이면 window 에서 먼저 듣고 장치를 깨운다. */
++export function onFloorWindowPress(event: MouseEvent): void {
++  const target = event.target as Element | null;
++  const isFloor = target?.closest?.('.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"]');
++  if (isFloor && !muted && !running()) void prepare(false);
++}
++
++export function onPageHide(): void {
++  stop();
++  const audio = ctx;
++  if (!audio) return;
++  ctx = null;
++  wave = null;
++  audio.close().catch((e: unknown) => { console.warn('[urgent-sound] 오디오 종료 실패:', e); });
++}
++
++export const urgentSound: UrgentSound = { start, stop, test, sync, toggle, state, plan, kind: kindOf, play };
+diff --git a/frontend/alerts/urgent_tones.ts b/frontend/alerts/urgent_tones.ts
+new file mode 100644
+index 000000000..7054cc547
+--- /dev/null
++++ b/frontend/alerts/urgent_tones.ts
+@@ -0,0 +1,109 @@
++/** 급한 알림과 생산 알람이 어떤 소리로, 언제 다시 울리는지 정한다. */
++
++/** [음높이(Hz), 길이(초)]. 음높이 0 은 쉼이다. */
++type Note = readonly [number, number];
++
++/** 음을 차례로 적은 소리. `cycle` 은 뒤에 쉬는 때까지 넣은 한 마디의 길이(초)다. */
++interface Tune { wave: OscillatorType; cycle: number; notes: readonly Note[] }
++
++/** 급한 알림과 같은 사이렌으로 울리는 소리. 아무리 짧아도 `min` 초는 울린다. */
++interface Siren { siren: true; min: number }
++
++/** 음높이와 크기를 적고, 소리가 얼마나 긴지(초) 돌려준다. */
++export type Write = (osc: OscillatorNode, volume: AudioParam, now: number) => number;
++
++export const SOUNDS: Record<string, Tune | Siren> = {
++  new: { wave: 'square', cycle: 2.6, notes: [[880, 0.22], [1320, 0.3], [0, 0.15], [880, 0.22], [1320, 0.3]] },
++  stop: { siren: true, min: 6 },
++  band: { wave: 'triangle', cycle: 0.5, notes: [[660, 0.5]] },
++};
++
++export const SIREN_GAIN = 0.12;
++/** 공장은 시끄러워서 낼 수 있는 만큼 크게 낸다. 실제 크기는 기기 음량으로 맞춘다. */
++export const FLOOR_GAIN = 0.9;
++
++/** 생산 알람을 되풀이하는 때. [알람이 온 뒤 몇 초에, 몇 초 동안]. */
++const REPEAT: readonly (readonly [number, number])[] = [[0, 20], [60, 6], [120, 6], [180, 6], [240, 6]];
++/** 이만큼(초) 지나면 소리는 그치고 창만 남는다. */
++export const LIMIT = 300;
++/** 소리가 늦게 켜졌을 때 바로 울리는 길이(초). */
++export const LATE_RING = 6;
++
++/** 알림 종류에 맞는 생산 알람 소리의 이름. 생산 알람이 아니면 빈 글이고, 그때는 사이렌이 울린다. */
++export function kindOf(name: unknown): string {
++  const type = String(name || '');
++  if (SOUNDS[type]) return type;
++  // 멈춤을 다른 사람이 맡았다는 알림은 멈춤이 아니라 새 일 소리로 알린다.
++  if (type.startsWith('PRODUCTION_FLOOR_NEW') || type === 'PRODUCTION_FLOOR_STOP_TAKEN') return 'new';
++  if (type.startsWith('PRODUCTION_FLOOR_STOP')) return 'stop';
++  if (type.startsWith('PRODUCTION_FLOOR_NOTICE')) return 'band';
++  return '';
++}
++
++/** 알람이 온 지 `elapsed` 초일 때 남은 울림. [지금부터 몇 초 뒤, 몇 초 동안]. */
++export function plan(elapsed: number): [number, number][] {
++  const left: [number, number][] = [];
++  for (const [at, seconds] of REPEAT) {
++    const from = Math.max(at, elapsed);
++    const end = at + seconds;
++    if (from < end) left.push([from - elapsed, end - from]);
++  }
++  return left;
++}
++
++/** 사이렌의 음높이. 느린 오르내림에서 빠른 떨림으로 넘어가고, 바뀌는 자리는 늘 낮은음이라 음이 튀지 않는다. */
++function frequencyCurve(seconds: number, isTest: boolean): Float32Array<ArrayBuffer> {
++  const values = new Float32Array(Math.ceil(seconds * 256) + 1);
++  const wailEnd = isTest ? 1.6 : 3.2;
++  for (let i = 0; i < values.length; i += 1) {
++    const t = seconds * i / (values.length - 1);
++    const phase = t < wailEnd ? t / 1.6 : (t < 6.4 ? (t - wailEnd) / 0.4 : (t - 6.4) / 0.16);
++    values[i] = 650 + 900 * (1 - Math.cos(2 * Math.PI * phase)) / 2;
++  }
++  return values;
++}
++
++/** 전자 사이렌처럼 날카롭게 들리는 음색. */
++export function sirenWave(audio: AudioContext): PeriodicWave {
++  return audio.createPeriodicWave(new Float32Array(9), new Float32Array([0, 1, 0.12, 0.45, 0.08, 0.2, 0.04, 0.1, 0.02]));
++}
++
++export function sirenOf(wave: PeriodicWave, seconds: number, isTest: boolean, peak: number): Write {
++  return (osc, volume, now) => {
++    osc.setPeriodicWave(wave);
++    osc.frequency.setValueCurveAtTime(frequencyCurve(seconds, isTest), now, seconds);
++    volume.setValueAtTime(0, now);
++    volume.linearRampToValueAtTime(peak, now + 0.08);
++    volume.setValueAtTime(peak, now + seconds - 0.15);
++    volume.linearRampToValueAtTime(0, now + seconds);
++    return seconds;
++  };
++}
++
++function writeNote(osc: OscillatorNode, volume: AudioParam, [hertz, length]: Note, t: number): void {
++  if (!hertz) return;
++  osc.frequency.setValueAtTime(hertz, t);
++  volume.setValueAtTime(0, t);
++  volume.linearRampToValueAtTime(FLOOR_GAIN, t + 0.01);
++  volume.setValueAtTime(FLOOR_GAIN, t + length - 0.01);
++  volume.linearRampToValueAtTime(0, t + length);
++}
++
++/** `seconds` 안에 다 들어가는 마디만큼 되풀이한다. 적어도 한 마디는 낸다. */
++export function tuneOf(tune: Tune, seconds: number): Write {
++  const span = tune.notes.reduce((sum, [, length]) => sum + length, 0);
++  return (osc, volume, now) => {
++    osc.type = tune.wave;
++    volume.setValueAtTime(0, now);
++    let end = 0;
++    for (let at = 0; at === 0 || at + span <= seconds + 1e-6; at += tune.cycle) {
++      let t = now + at;
++      for (const note of tune.notes) {
++        writeNote(osc, volume, note, t);
++        t += note[1];
++      }
++      end = at + span;
++    }
++    return end;
++  };
++}
+diff --git a/frontend/alerts/urgent_view.ts b/frontend/alerts/urgent_view.ts
+new file mode 100644
+index 000000000..ed29812bf
+--- /dev/null
++++ b/frontend/alerts/urgent_view.ts
+@@ -0,0 +1,104 @@
++/** 급한 알림 창의 모양을 만들고 알림 한 건을 적는다. */
++import type { TrapButtons } from './urgent_keytrap';
++import type { UrgentSound } from './urgent_sound';
++
++export interface UrgentItem {
++  notification_id?: number | string | null;
++  notification_type?: string | null;
++  title?: string | null;
++  message?: string | null;
++  created_by_name?: string | null;
++  order_id?: number | string | null;
++  orderId?: number | string | null;
++  urgent?: boolean;
++}
++
++interface Refs extends TrapButtons { count: HTMLElement; title: HTMLElement; message: HTMLElement; sender: HTMLElement; error: HTMLElement }
++
++export interface UrgentWindow { overlay: HTMLElement; refs: Refs }
++
++/** 다른 스크립트도 이 이름으로 소리를 낸다. 먼저 걸린 것이 있으면 그것을 쓴다. */
++export const sharedSound = (): UrgentSound | undefined => (window as Window & { FOMSUrgentSound?: UrgentSound }).FOMSUrgentSound;
++
++export function idOf(item: UrgentItem | null | undefined): string {
++  return String(item?.notification_id ?? '');
++}
++
++function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name: string, attributes: Record<string, string> = {}): HTMLElementTagNameMap[K] {
++  const node = document.createElement(tag);
++  node.className = name;
++  Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
++  parent.appendChild(node);
++  return node;
++}
++
++function addButton(parent: HTMLElement, name: string, text: string, onPress: () => void): HTMLButtonElement {
++  const button = add(parent, 'button', name, { type: 'button' });
++  button.textContent = text;
++  button.addEventListener('click', onPress);
++  return button;
++}
++
++function buildRoot(): HTMLElement {
++  const root = document.createElement('div');
++  root.className = 'foms-urgent-alert';
++  root.id = 'foms-urgent-alert';
++  root.setAttribute('role', 'alertdialog');
++  root.setAttribute('aria-modal', 'true');
++  root.setAttribute('aria-labelledby', 'foms-urgent-alert-title');
++  root.setAttribute('aria-describedby', 'foms-urgent-alert-message');
++  // 바깥을 눌러도 닫히지 않고, 누름이 뒤 화면으로 새지도 않는다.
++  root.addEventListener('click', (event) => event.stopPropagation());
++  return root;
++}
++
++export function buildWindow(onConfirm: () => void, onOpen: () => void): UrgentWindow {
++  const overlay = buildRoot();
++  const box = add(overlay, 'div', 'foms-urgent-alert__box');
++  const icon = add(box, 'div', 'foms-urgent-alert__icon', { 'aria-hidden': 'true' });
++  add(icon, 'span', 'foms-urgent-alert__beacon');
++  const count = add(box, 'div', 'foms-urgent-alert__count');
++  const title = add(box, 'h1', 'foms-urgent-alert__title', { id: 'foms-urgent-alert-title' });
++  const message = add(box, 'p', 'foms-urgent-alert__message', { id: 'foms-urgent-alert-message' });
++  const sender = add(box, 'p', 'foms-urgent-alert__sender');
++  const error = add(box, 'p', 'foms-urgent-alert__error', { role: 'status' });
++  const btn = addButton(box, 'foms-urgent-alert__btn', '확인', onConfirm);
++  const open = addButton(box, 'foms-urgent-alert__btn foms-urgent-alert__open', '주문 열기', onOpen);
++  open.hidden = true;
++  const sound = addButton(box, 'foms-urgent-alert__sound', '사이렌 소리 켜기·시험', () => sharedSound()?.test());
++  add(box, 'p', 'foms-urgent-alert__sound-status', { 'data-foms-urgent-sound-status': '', role: 'status' });
++  return { overlay, refs: { count, title, message, sender, error, btn, open, sound } };
++}
++
++export function writeCount({ count }: Refs, total: number): void {
++  count.textContent = total > 1 ? `긴급 ${total}건 중 1` : '';
++  count.hidden = total <= 1;
++}
++
++/** 주문이 딸린 알림과 네이버 클레임만 열 곳이 있다. 생산 알람은 주문이 딸려 있어도 열지 않는다. */
++function canOpen(item: UrgentItem): boolean {
++  const type = String(item.notification_type || '');
++  const hasTarget = item.order_id || item.orderId || type === 'NAVER_ORDER_CLAIMED';
++  return !!(idOf(item) && hasTarget) && !type.startsWith('PRODUCTION_FLOOR_');
++}
++
++export function writeItem({ overlay, refs }: UrgentWindow, item: UrgentItem): void {
++  overlay.setAttribute('data-ntype', String(item.notification_type || ''));
++  refs.title.textContent = String(item.title || '긴급 알림');
++  refs.message.textContent = String(item.message || '상세 내용은 알림 패널을 확인하세요.');
++  refs.sender.textContent = item.created_by_name ? `보낸 사람: ${item.created_by_name}` : '';
++  refs.sender.hidden = !item.created_by_name;
++  refs.error.textContent = '';
++  refs.error.hidden = true;
++  refs.btn.disabled = false;
++  refs.open.hidden = !canOpen(item);
++  refs.open.disabled = false;
++}
++
++export function writeError({ error, btn, open }: Refs, text: string): void {
++  error.textContent = text;
++  error.hidden = false;
++  btn.disabled = false;
++  open.disabled = false;
++  btn.focus();
++}
+diff --git a/templates/brain/ds/layout.html b/templates/brain/ds/layout.html
+index 65b116a40..d76a13cb7 100644
+--- a/templates/brain/ds/layout.html
++++ b/templates/brain/ds/layout.html
+@@ -27,9 +27,13 @@
+       스크립트는 회사 지식 화면 규칙(defer + asset_url)으로 싣는다. -#}
+   <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
+   <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
++  {% if area_is_new('alerts') %}
++  <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
++  {% else %}
+   <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+   <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+   <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
++  {% endif %}
+   {#- 화면에 머무는 동안 오는 긴급 호출 — 실측 지도(혼자 서는 문서)와 같은 소켓 꾸러미 + 브리지(소켓 연결 · 빨간 창 바인딩만). -#}
+   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
+   <script src="{{ asset_url('js/measurement/map-urgent-bridge.js') }}" defer></script>
+diff --git a/templates/drawing/wizard.html b/templates/drawing/wizard.html
+index 9351e1f97..5fe5366ab 100644
+--- a/templates/drawing/wizard.html
++++ b/templates/drawing/wizard.html
+@@ -805,9 +805,13 @@
+   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
+   <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+   <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
++  {% if area_is_new('alerts') %}
++  <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
++  {% else %}
+   <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+   <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+   <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
++  {% endif %}
+   <script src="{{ asset_url('js/drawing/wizard-alert-bridge.js') }}" defer></script>
+ </body>
+ </html>
+diff --git a/templates/measurement/map_view.html b/templates/measurement/map_view.html
+index 420f35232..ced883d4f 100644
+--- a/templates/measurement/map_view.html
++++ b/templates/measurement/map_view.html
+@@ -1559,9 +1559,13 @@
+          write helper 는 확인(ack) POST 의 same-origin 헤더용. -->
+     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
+     <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
++    {% if area_is_new('alerts') %}
++    <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
++    {% else %}
+     <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+     <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+     <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
++    {% endif %}
+     <script src="{{ asset_url('js/measurement/map-urgent-bridge.js') }}" defer></script>
+ 
+     <script>
+diff --git a/templates/partials/shared/layout_head.html b/templates/partials/shared/layout_head.html
+index af5adf55c..d1b4d0475 100644
+--- a/templates/partials/shared/layout_head.html
++++ b/templates/partials/shared/layout_head.html
+@@ -671,9 +671,13 @@
+        대시보드 옆 칸(?pane=1)은 바깥 화면이 이미 알리므로 알림 · 소켓을 싣지 않는다. #}
+     {% if current_user and request.args.get('pane') != '1' %}
+     <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
++    {% if area_is_new('alerts') %}
++    <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
++    {% else %}
+     <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+     <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+     <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
++    {% endif %}
+     <script src="{{ asset_url('js/erp-sub-nav-sticky.js') }}" defer></script>
+     {% endif %}
+     <!-- 전역 Socket.IO 초기화 (서버가 Socket.IO 제공 시 로드. 로컬 socketio.run / 원격 gunicorn gevent) -->
+diff --git a/tests/frontend/alerts/urgent.test.ts b/tests/frontend/alerts/urgent.test.ts
+new file mode 100644
+index 000000000..2381f7036
+--- /dev/null
++++ b/tests/frontend/alerts/urgent.test.ts
+@@ -0,0 +1,381 @@
++import { expect, test } from 'vitest';
++import { answer, cut, done, loadNew, loadOld, none, noted, page, play, same, titleNow, waiting, type Player } from './urgent_old_and_new';
++
++const first = { notification_id: 7, urgent: true, title: '현장에서 급히 찾습니다', message: '지금 <b>전화</b> 주세요', created_by_name: '홍길동', order_id: 3, notification_type: 'URGENT_MENTION' };
++const second = { notification_id: '8', urgent: true, title: '둘째' };
++const third = { notification_id: 9, urgent: true, title: '셋째' };
++const WINDOW = '#foms-urgent-alert';
++const OPEN = '.foms-urgent-alert__open';
++const SOUND = '.foms-urgent-alert__sound';
++
++const isShown = (): boolean => !!document.querySelector(WINDOW);
++
++test.each<[string, Record<string, unknown>]>([
++  ['주문이 딸린 것', first],
++  ['주문 번호 이름이 다른 것', { ...second, orderId: 4 }],
++  ['빈칸뿐인 것', { notification_id: 1, title: '', message: null, created_by_name: '' }],
++  ['번호 없는 경고', { title: '번호 없음', order_id: 3 }],
++  ['번호가 0', { notification_id: 0, order_id: 3 }],
++  ['번호가 빈 글', { notification_id: '', order_id: 3 }],
++  ['네이버 클레임', { notification_id: 2, notification_type: 'NAVER_ORDER_CLAIMED' }],
++  ['생산 알람', { ...first, notification_type: 'PRODUCTION_FLOOR_STOP' }],
++  ['글이 아닌 값', { notification_id: 3, title: 12, message: 34, created_by_name: 5, notification_type: 6 }],
++])('창을 똑같이 그린다: %s', async (_, item) => {
++  const now = await same((player) => { expect(player.alert.show(item)).toBe(true); player.note('띄움'); });
++  expect(noted(now, 'foms:urgent-shown')).toEqual([['foms:urgent-shown', item]]);
++});
++
++test('주문 열기는 열 곳이 있을 때만 보인다', async () => {
++  const seen: boolean[] = [];
++  await same((player) => {
++    for (const item of [first, second, { ...first, notification_id: 20, notification_type: 'PRODUCTION_FLOOR_NEW' }]) {
++      player.alert.show(item);
++      seen.push(!document.querySelector<HTMLElement>(OPEN)!.hidden);
++      player.alert.dismiss(item.notification_id);
++    }
++  });
++  expect(seen).toEqual([true, false, false, true, false, false]);
++});
++
++test('여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다', async () => {
++  const titles: unknown[] = [];
++  const now = await same(async (player) => {
++    document.getElementById('behind')!.focus();
++    for (const item of [first, second, third, first]) player.note(`넣음 ${player.alert.show(item)}`);
++    for (let left = 3; left > 0; left -= 1) { titles.push(titleNow()); await player.confirm(done); }
++    player.note(`다시 온 것 ${player.alert.show(first)}`);
++  });
++  expect(titles.slice(3)).toEqual([first.title, '둘째', '셋째']);
++  expect(noted(now, '넣음 false')).toHaveLength(1);
++  expect(noted(now, '다시 온 것 false')).toHaveLength(1);
++  expect(noted(now, '다른 탭에 알림').map((line) => line[1])).toEqual(['7', '8', '9'].map((id) => ({ type: 'ack', notification_id: id })));
++  expect(noted(now, '배지')).toHaveLength(3);
++  expect(isShown()).toBe(false);
++  expect(document.activeElement?.id).toBe('behind');
++});
++
++test('바깥을 누르거나 Esc 를 눌러도 닫히지 않는다', async () => {
++  const now = await same(async (player) => {
++    player.alert.show(first);
++    await player.click(WINDOW);
++    await player.click('.foms-urgent-alert__box');
++    player.press('body', 'Escape');
++  });
++  expect(isShown()).toBe(true);
++  expect(noted(now, '뒤 화면이 받음')).toEqual([]);
++});
++
++test.each<[string, () => Response | Promise<Response>, boolean]>([
++  ['지워진 알림', answer({ success: false }, 404), false],
++  ['글이 아닌 404', () => new Response('<html>', { status: 404 }), false],
++  ['까닭이 있는 거절', answer({ success: false, error: '권한이 없습니다' }, 403), true],
++  ['까닭이 message 에 있는 거절', answer({ success: false, message: '잠시 뒤에' }, 500), true],
++  ['까닭 없는 거절', answer({ success: false }, 500), true],
++  ['빈 답', answer(null), true],
++  ['깨진 답', () => new Response('<html>', { status: 502 }), true],
++  ['끊김', cut, true],
++])('확인에 온 답대로 닫거나 오류 글을 보인다: %s', async (_, reply, stays) => {
++  const shown: boolean[] = [];
++  await same(async (player) => {
++    player.alert.show(first);
++    await player.confirm(reply);
++    shown.push(isShown());
++    if (isShown()) await player.confirm(done);
++  });
++  expect(shown).toEqual([stays, stays]);
++  expect(isShown()).toBe(false);
++});
++
++test('확인을 보내는 동안은 다시 눌러도 한 번만 보내고, 뒤에 하나가 더 와도 풀리지 않는다', async () => {
++  const now = await same(async (player) => {
++    let finish = (_: Response): void => undefined;
++    player.alert.show(first);
++    await player.confirm(() => new Promise((resolve) => { finish = resolve; }));
++    player.alert.show(second);
++    player.note('하나 더 옴');
++    await player.click('.foms-urgent-alert__btn');
++    await player.click(OPEN);
++    finish(new Response('{"success":true}'));
++    await player.settle('답이 옴');
++  });
++  expect(noted(now, '보냄').filter((line) => String(line[1]).endsWith('/ack'))).toHaveLength(1);
++  expect(titleNow()).toBe('둘째');
++});
++
++test('보내는 사이 다른 탭이 먼저 확인하면 다음 알림을 닫지 않는다', async () => {
++  await same(async (player) => {
++    let finish = (_: Response): void => undefined;
++    player.alert.show(first);
++    player.alert.show(second);
++    await player.confirm(() => new Promise((resolve) => { finish = resolve; }));
++    player.channels[0]!.onmessage!({ data: { type: 'ack', notification_id: 7 } });
++    finish(new Response('{"success":true}'));
++    await player.settle('답이 옴');
++  });
++  expect(titleNow()).toBe('둘째');
++});
++
++test('번호 없는 경고는 요청 없이 닫는다', async () => {
++  const now = await same(async (player) => {
++    player.alert.show({ title: '하나' });
++    player.alert.show({ title: '둘' });
++    await player.click('.foms-urgent-alert__btn');
++    await player.click('.foms-urgent-alert__btn');
++  });
++  expect(noted(now, '보냄')).toHaveLength(1);
++  expect(isShown()).toBe(false);
++});
++
++test('주문 열기는 확인을 남긴 뒤에 옮겨 가고, 거절되면 옮겨 가지 않는다', async () => {
++  const now = await same(async (player) => {
++    player.alert.show({ ...first, notification_id: 'a/b' });
++    player.answers.push(answer({ success: false }, 500), done);
++    await player.click(OPEN);
++    player.note('거절됨');
++    await player.click(OPEN);
++  });
++  expect(noted(now, '옮겨 감')).toEqual([['옮겨 감', '/erp/notifications/a%2Fb/open']]);
++  const order = now.log.map((line) => (line as unknown[])[0]);
++  expect(order.indexOf('거절됨')).toBeLessThan(order.indexOf('옮겨 감'));
++});
++
++test.each<[string, (page: Record<string, any>, player: Player) => void]>([
++  ['보내기 도우미', (window_, player) => { window_.FOMSNotificationWrite = { fetch: (url: string, init: RequestInit) => { player.log.push(['도우미가 보냄']); return player.fetch(url, init); } }; }],
++  ['도우미 없이 토큰만', (window_) => { window_.fomsCsrfToken = () => '토큰'; }],
++  ['배지 없음', (window_) => { delete window_.FOMSNotificationBadge; }],
++])('확인 요청을 똑같이 보낸다: %s', async (_, before) => {
++  const now = await same(async (player) => { player.alert.show(first); await player.confirm(done); }, before);
++  expect(noted(now, '보냄')[1]![1]).toBe('/erp/api/notifications/7/ack');
++  expect(isShown()).toBe(false);
++});
++
++test('다른 탭에서 확인하면 여기서도 닫히고 나중에 와도 뜨지 않는다', async () => {
++  await same((player) => {
++    const tell = player.channels[0]!.onmessage!;
++    player.alert.show(first);
++    for (const data of [null, 'x', { type: 'other', notification_id: 7 }, { type: 'ack' }]) tell({ data });
++    player.note('상관없는 말');
++    expect(isShown()).toBe(true);
++    tell({ data: { type: 'ack', notification_id: '7' } });
++    tell({ data: { type: 'ack', notification_id: 8 } });
++    player.note(`확인됨 ${player.alert.show(second)}`);
++  });
++  expect(isShown()).toBe(false);
++});
++
++test.each<[string, unknown]>([
++  ['통로가 없음', undefined],
++  ['통로를 못 엶', function refuse() { throw new Error('막힘'); }],
++  ['통로로 못 보냄', function broken() { return { postMessage() { throw new Error('닫힘'); } }; }],
++])('탭 사이 통로가 말썽이어도 확인은 된다: %s', async (_, channel) => {
++  await same(async (player) => { player.alert.show(first); await player.confirm(done); }, (window_) => { window_.BroadcastChannel = channel; });
++  expect(isShown()).toBe(false);
++});
++
++test('dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다', async () => {
++  await same((player) => {
++    const { alert } = player;
++    player.log.push([null, undefined, 'x', { ...first, urgent: false }, { ...first, urgent: 1 }].map((item) => alert.handle(item)));
++    player.log.push([null, undefined, 'x', 0].map((item) => alert.show(item)));
++    expect(isShown()).toBe(false);
++    player.log.push([alert.handle(first), alert.handle(first), page.triggerUrgentBriefingAlert({ title: '옛 이름' }), page.triggerUrgentBriefingAlert()]);
++    player.note('셋이 줄 섬');
++    for (const id of [null, undefined, '', 99, 7]) { alert.dismiss(id); player.note(`뺌 ${id}`); }
++  });
++  expect(titleNow()).toBe('옛 이름');
++});
++
++test('놓친 알림은 30초에 한 번만 받아 오고, 소켓이 붙으면 바로 받는다', async () => {
++  const now = await same(async (player) => {
++    const ask = async (reason?: string): Promise<void> => { player.log.push(['돌려준 값', player.alert.resync(reason)]); await player.settle(`받음 ${reason}`); };
++    await ask('visible');
++    player.answers.push(none, none, none);
++    await player.wait(29_999);
++    await ask('visible');
++    await player.wait(1);
++    await ask();
++    await ask('socket-connect');
++    await ask('sw-click');
++    let finish = (_: Response): void => undefined;
++    player.answers.push(() => new Promise((resolve) => { finish = resolve; }));
++    await ask('socket-connect');
++    await ask('sw-click');
++    finish(new Response('{}'));
++    await player.settle('늦은 답');
++  });
++  expect(noted(now, '보냄')).toHaveLength(5);
++});
++
++test.each<[string, () => Response | Promise<Response>, unknown]>([
++  ['둘', waiting(first, null, 'x', { ...second, urgent: false }), first.title],
++  ['거절', answer({ success: false, data: { items: [first] } }), undefined],
++  ['목록이 아님', answer({ success: true, data: { items: 'x' } }), undefined],
++  ['data 없음', answer({ success: true }), undefined],
++  ['빈 답', answer(null), undefined],
++  ['깨진 답', () => new Response('<html>'), undefined],
++  ['끊김', cut, undefined],
++])('들어오자마자 받아 온 것을 띄운다: %s', async (_, reply, title) => {
++  await same(async (player) => {
++    player.answers.push(none);
++    await player.wait(30_000);
++    player.alert.resync('visible');
++    await player.settle('다시 받음');
++  }, (window_, player) => { window_.FOMS_DEBUG = true; player.answers.splice(0, 1, reply); });
++  expect(titleNow()).toBe(title);
++});
++
++test('문서를 읽는 중이면 다 읽은 뒤에 받고, 화면이 다시 보이면 또 받는다', async () => {
++  let loading = 'loading';
++  let visible = 'hidden';
++  const now = await same(async (player) => {
++    expect(noted(player, '보냄')).toEqual([]);
++    loading = 'complete';
++    for (let i = 0; i < 2; i += 1) document.dispatchEvent(new Event('DOMContentLoaded'));
++    await player.settle('다 읽음');
++    player.answers.push(none);
++    await player.wait(30_000);
++    document.dispatchEvent(new Event('visibilitychange'));
++    await player.settle('가려짐');
++    visible = 'visible';
++    document.dispatchEvent(new Event('visibilitychange'));
++    await player.settle('보임');
++    loading = 'loading';
++    visible = 'hidden';
++  }, () => {
++    Object.defineProperty(document, 'readyState', { get: () => loading, configurable: true });
++    Object.defineProperty(document, 'visibilityState', { get: () => visible, configurable: true });
++  });
++  delete (document as any).readyState;
++  delete (document as any).visibilityState;
++  expect(noted(now, '보냄')).toHaveLength(2);
++});
++
++test('기기 알림을 누르면 그 알림이 맨 앞에 오고, 없으면 받아 온다', async () => {
++  const titles: unknown[] = [];
++  const now = await same(async (player) => {
++    const tell = async (data: unknown): Promise<void> => {
++      player.worker.dispatchEvent(new MessageEvent('message', { data }));
++      await player.settle('서비스 워커가 알림');
++      titles.push(titleNow());
++    };
++    for (const item of [first, second, third]) player.alert.show(item);
++    await tell(null);
++    await tell({ type: 'other', notification_id: 9 });
++    await tell({ type: 'foms-urgent-open', notification_id: 9 });
++    await tell({ type: 'foms-urgent-open', notification_id: '9' });
++    player.answers.push(none, none);
++    await tell({ type: 'foms-urgent-open', notification_id: 50 });
++    player.alert.openFromPush();
++    await player.settle('번호 없이');
++    await player.confirm(done);
++  });
++  expect(titles.slice(5)).toEqual([first.title, first.title, '셋째', '셋째', '셋째']);
++  expect(titleNow()).toBe(first.title);
++  expect(noted(now, '보냄')).toHaveLength(4);
++});
++
++test.each<[string, unknown]>([
++  ['서비스 워커가 없음', undefined],
++  ['들을 수 없음', {}],
++  ['듣다가 오류', { addEventListener() { throw new Error('막힘'); } }],
++])('서비스 워커가 없어도 움직인다: %s', async (_, worker) => {
++  await same((player) => { player.alert.show(first); }, () => {
++    Object.defineProperty(navigator, 'serviceWorker', { value: worker, configurable: true });
++  });
++  expect(isShown()).toBe(true);
++});
++
++test('소켓에는 한 번만 걸고, 온 것 가운데 급한 것만 띄운다', async () => {
++  const now = await same(async (player) => {
++    const heard: [string, (data?: unknown) => void][] = [];
++    const socket = { on: (name: string, listener: () => void) => { heard.push([name, listener]); } };
++    for (const each of [null, {}, socket, socket]) player.alert.bindSocket(each);
++    player.log.push(heard.map(([name]) => name));
++    player.answers.push(waiting(second));
++    heard[0]![1]({ ...third, urgent: false });
++    heard[0]![1](first);
++    player.note('소켓으로 옴');
++    heard[1]![1]();
++    await player.settle('소켓이 붙음');
++  });
++  expect(now.log).toContainEqual(['erp_notification', 'connect']);
++  expect(document.querySelector('.foms-urgent-alert__count')!.textContent).toBe('긴급 2건 중 1');
++});
++
++test('창이 떠 있는 동안 키는 뒤 화면으로 가지 않고 Tab 은 창 안에서 돈다', async () => {
++  const stops: string[] = [];
++  const now = await same(async (player) => {
++    player.press('#behind', 'a');
++    for (const item of [first, second]) {
++      player.alert.show(item);
++      for (const type of ['keydown', 'keypress', 'keyup']) for (const key of ['a', 'Escape', 'Tab', 'Enter']) player.press('#behind', key, type);
++      for (const from of ['.foms-urgent-alert__btn', OPEN, SOUND]) {
++        for (const key of ['Enter', ' ', 'Spacebar', 'x', 'Tab']) {
++          player.press(from, key);
++          if (key === 'Tab') stops.push(document.activeElement!.className);
++        }
++      }
++      document.getElementById('behind')!.focus();
++      player.note('초점이 밖으로');
++      await player.confirm(done);
++    }
++    player.press('#behind', 'a');
++  });
++  expect(noted(now, '뒤 화면이 받음').filter((line) => line[1] === 'keydown')).toHaveLength(2);
++  const [ok, open, sound] = ['btn', 'btn foms-urgent-alert__open', 'sound'].map((name) => `foms-urgent-alert__${name}`);
++  expect(stops.slice(6)).toEqual([open, sound, ok, sound, ok, ok]);
++});
++
++test('확인을 보내는 동안 누른 키는 막기만 한다', async () => {
++  await same(async (player) => {
++    player.alert.show(first);
++    await player.confirm(() => new Promise(() => undefined));
++    document.querySelector<HTMLElement>(SOUND)!.focus();
++    player.press(SOUND, 'x');
++  });
++  expect(document.activeElement?.className).toBe('foms-urgent-alert__sound');
++});
++
++test('먼저 떠 있던 단추가 사라졌어도 닫힌다', async () => {
++  await same(async (player) => {
++    document.getElementById('behind')!.focus();
++    player.alert.show(first);
++    document.getElementById('behind')!.remove();
++    await player.confirm(done);
++  });
++  expect(isShown()).toBe(false);
++});
++
++test('소리는 다른 스크립트가 걸어 둔 것이 있으면 그것을 쓴다', async () => {
++  const now = await same(async (player) => {
++    player.alert.show(first);
++    await player.click(SOUND);
++    await player.confirm(done);
++  }, (window_, player) => {
++    const tell = (name: string) => (...values: unknown[]) => { player.log.push(['소리', name, ...values]); };
++    window_.FOMSUrgentSound = { start: tell('start'), stop: tell('stop'), test: tell('test'), state: () => '남의 것' };
++  });
++  expect(noted(now, '소리').map((line) => line[1])).toEqual(['start', 'test', 'stop', 'stop']);
++});
++
++test.each([[loadOld, loadNew], [loadNew, loadOld]])('옛것과 새것이 한 문서에 겹쳐 실려도 한 번만 듣는다', async (before, after) => {
++  const now = await same((player) => {
++    expect(player.channels).toHaveLength(1);
++    expect(noted(player, '보냄')).toHaveLength(1);
++  });
++  const both = await play(async () => {
++    const kept = [page.FOMSUrgentAlert, page.FOMSUrgentKeyTrap, page.FOMSUrgentSound, page.triggerUrgentBriefingAlert];
++    await after();
++    expect([page.FOMSUrgentAlert, page.FOMSUrgentKeyTrap, page.FOMSUrgentSound, page.triggerUrgentBriefingAlert]).toEqual(kept);
++  }, before);
++  expect(both.log).toEqual(now.log);
++});
++
++test('밖에 내놓은 이름과 함수가 옛것과 같다', async () => {
++  const now = await same((player) => {
++    player.log.push(['FOMSUrgentAlert', 'FOMSUrgentKeyTrap', 'FOMSUrgentSound'].map((name) => Object.keys(page[name]).sort()));
++    player.log.push(typeof page.triggerUrgentBriefingAlert);
++  });
++  expect(now.log).toContainEqual([['bindSocket', 'dismiss', 'handle', 'openFromPush', 'resync', 'show'], ['create'],
++    ['kind', 'plan', 'play', 'start', 'state', 'stop', 'sync', 'test', 'toggle']]);
++});
+diff --git a/tests/frontend/alerts/urgent_fakes.ts b/tests/frontend/alerts/urgent_fakes.ts
+new file mode 100644
+index 000000000..f7d7ed26c
+--- /dev/null
++++ b/tests/frontend/alerts/urgent_fakes.ts
+@@ -0,0 +1,88 @@
++/** 브라우저의 소리 장치와 탭 사이 통로를 흉내 낸다. 시킨 일을 모두 적는다. */
++import type { Player } from './urgent_old_and_new';
++
++export class FakeChannel {
++  onmessage: ((event: { data: unknown }) => void) | null = null;
++
++  constructor(name: string, private readonly player: Player) {
++    player.log.push(['통로 엶', name]);
++    player.channels.push(this);
++  }
++
++  postMessage(data: unknown): void {
++    this.player.log.push(['다른 탭에 알림', data]);
++  }
++}
++
++type Note = (word: string, ...rest: unknown[]) => void;
++
++function param(name: string, note: Note): Record<string, (...values: unknown[]) => void> {
++  const write = (word: string) => (...values: unknown[]) => { note(`${name}.${word}`, ...values.map((value) => (value instanceof Float32Array ? value.join(' ') : value))); };
++  return { setValueAtTime: write('setValueAtTime'), linearRampToValueAtTime: write('linearRampToValueAtTime'), setValueCurveAtTime: write('setValueCurveAtTime') };
++}
++
++export class FakeAudio {
++  state: string;
++  currentTime = 3;
++  destination = '스피커';
++  onstatechange: (() => void) | null = null;
++  readonly voices: { onended: (() => void) | null }[] = [];
++
++  constructor(private readonly player: Player) {
++    this.state = player.audioState;
++    player.audios.push(this);
++    player.log.push(['소리 장치 만듦']);
++  }
++
++  become(state: string): void {
++    this.state = state;
++    this.onstatechange?.();
++  }
++
++  resume(): Promise<void> {
++    this.player.log.push(['깨움']);
++    return this.player.resume(this);
++  }
++
++  async close(): Promise<void> {
++    this.player.log.push(['소리 장치 닫음']);
++    this.state = 'closed';
++  }
++
++  createPeriodicWave(real: Float32Array, imag: Float32Array): string {
++    this.player.log.push(['음색', [...real], [...imag]]);
++    return '사이렌 음색';
++  }
++
++  createGain(): unknown {
++    return this.part('크기', { gain: param('gain', this.note) });
++  }
++
++  createOscillator(): unknown {
++    const player = this.player;
++    const voice = this.part('발진기', {
++      onended: null,
++      frequency: param('frequency', this.note),
++      setPeriodicWave: (wave: unknown) => this.note('음색 씀', wave),
++      start: (at: number) => this.note('시작', at),
++      stop: (at?: number) => this.note('멈춤', at),
++      set type(value: string) { player.log.push(['파형', value]); },
++    });
++    this.voices.push(voice as { onended: (() => void) | null });
++    return voice;
++  }
++
++  /** 마지막 소리가 끝까지 울린 것처럼 한다. */
++  finish(): void {
++    this.voices[this.voices.length - 1]!.onended?.();
++  }
++
++  private readonly note: Note = (word, ...rest) => { this.player.log.push([word, ...rest]); };
++
++  private part<T extends object>(name: string, own: T): T {
++    return Object.assign(own, {
++      connect: (to: unknown) => this.note(`${name} 이음`, typeof to === 'string' ? to : '다음 것'),
++      disconnect: () => this.note(`${name} 끊음`),
++    });
++  }
++}
+diff --git a/tests/frontend/alerts/urgent_old_and_new.ts b/tests/frontend/alerts/urgent_old_and_new.ts
+new file mode 100644
+index 000000000..d136bf40d
+--- /dev/null
++++ b/tests/frontend/alerts/urgent_old_and_new.ts
+@@ -0,0 +1,164 @@
++/** 옛 급한 알림 스크립트 셋과 새 것을 같은 문서에 차례로 실어, 같은 일을 시켰을 때 적힌 것이 같은지 본다. */
++import { expect, onTestFinished, vi } from 'vitest';
++import alertText from '../../../static/js/foms/foms-urgent-alert.js?raw';
++import keysText from '../../../static/js/foms/foms-urgent-keytrap.js?raw';
++import soundText from '../../../static/js/foms/urgent-sound.js?raw';
++import { nextTurn } from '../support/turn';
++import { FakeAudio, FakeChannel } from './urgent_fakes';
++
++type Answer = () => Response | Promise<Response>;
++type Page = Record<string, any>;
++export type Script = (player: Player) => Promise<void> | void;
++export type Before = (page: Page, player: Player) => void;
++
++const NAMES = ['FOMSUrgentAlert', 'FOMSUrgentKeyTrap', 'FOMSUrgentSound', 'triggerUrgentBriefingAlert',
++  'FOMSNotificationWrite', 'FOMSNotificationBadge', 'fomsCsrfToken', 'FOMS_DEBUG'];
++const SCREEN = `
++  <button id="behind">뒤 화면 단추</button>
++  <button id="floor" data-foms-urgent-sound-toggle><i>소리</i></button>
++  <button id="try" data-foms-urgent-sound-test>시험</button>
++  <p id="status" data-foms-urgent-sound-status></p>`;
++export const page = window as unknown as Page;
++const OK = '.foms-urgent-alert__btn';
++
++/** 문서 하나. 요청, 신호, 소리 장치에 시킨 일과 그때그때의 화면을 적는다. */
++export class Player {
++  readonly log: unknown[] = [];
++  readonly answers: Answer[] = [];
++  readonly channels: FakeChannel[] = [];
++  readonly audios: FakeAudio[] = [];
++  readonly worker = new EventTarget();
++  /** 새로 만드는 소리 장치의 처음 모습. */
++  audioState = 'suspended';
++  /** 멈춘 소리 장치를 깨울 때 일어날 일. */
++  resume: (audio: FakeAudio) => Promise<void> = async (audio) => { audio.become('running'); };
++
++  get alert(): any { return page.FOMSUrgentAlert; }
++  get sound(): any { return page.FOMSUrgentSound; }
++  get audio(): FakeAudio { return this.audios[this.audios.length - 1]!; }
++
++  async fetch(url: string, init: RequestInit): Promise<Response> {
++    this.log.push(['보냄', url, init]);
++    const answer = this.answers.shift();
++    if (!answer) throw new Error(`답을 정하지 않은 요청입니다: ${url}`);
++    return answer();
++  }
++
++  note(word: string): void {
++    this.log.push([word, document.body.innerHTML, document.activeElement?.className || document.activeElement?.id, this.sound?.state()]);
++  }
++
++  async settle(word: string): Promise<void> {
++    for (let i = 0; i < 6; i += 1) await nextTurn();
++    this.note(word);
++  }
++
++  async click(selector: string): Promise<void> {
++    document.querySelector<HTMLElement>(selector)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
++    this.note(`${selector} 누른 바로 뒤`);
++    await this.settle(`${selector} 누름`);
++  }
++
++  confirm(...answers: Answer[]): Promise<void> {
++    this.answers.push(...answers);
++    return this.click(OK);
++  }
++
++  /** 뒤 화면까지 간 키와 막힌 키를 적는다. */
++  press(selector: string, key: string, type = 'keydown'): void {
++    const event = new KeyboardEvent(type, { key, bubbles: true, cancelable: true });
++    document.querySelector(selector)!.dispatchEvent(event);
++    this.note(`${selector} 에서 ${type} ${key} · 막음 ${event.defaultPrevented}`);
++  }
++
++  async wait(ms: number): Promise<void> {
++    vi.advanceTimersByTime(ms);
++    await this.settle(`${ms} 지남`);
++  }
++}
++
++export const answer = (body: unknown, status = 200): Answer => () => new Response(JSON.stringify(body), { status });
++export const none = answer({ success: true, data: { items: [] } });
++export const waiting = (...items: unknown[]): Answer => answer({ success: true, data: { items } });
++export const done = answer({ success: true });
++export const cut: Answer = () => { throw new TypeError('Failed to fetch'); };
++
++export function loadOld(): void {
++  for (const text of [soundText, keysText, alertText]) new Function(text.replace(/\r\n/g, '\n'))();
++}
++
++export async function loadNew(): Promise<void> {
++  vi.resetModules();
++  await import('../../../frontend/alerts/urgent_main');
++}
++
++let undo: (() => void)[] = [];
++
++function trackListeners(target: Document | Window): void {
++  const original = target.addEventListener;
++  target.addEventListener = ((type: string, listener: EventListener, options?: boolean) => {
++    original.call(target, type, listener, options);
++    undo.push(() => target.removeEventListener(type, listener, options));
++  }) as typeof target.addEventListener;
++  undo.push(() => { target.addEventListener = original as typeof target.addEventListener; });
++}
++
++function clear(): void {
++  undo.reverse().forEach((act) => act());
++  undo = [];
++  vi.clearAllTimers(); // 앞 판의 되풀이 소리가 다음 판에서 울리지 않게 한다.
++  NAMES.forEach((name) => { delete page[name]; });
++  document.body.innerHTML = '';
++}
++
++function prepare(player: Player): void {
++  vi.setSystemTime(new Date('2026-12-16T14:00:00+09:00'));
++  vi.stubGlobal('fetch', (url: string, init: RequestInit) => player.fetch(url, init));
++  vi.stubGlobal('BroadcastChannel', function make(name: string) { return new FakeChannel(name, player); });
++  vi.stubGlobal('AudioContext', function make() { return new FakeAudio(player); });
++  Object.defineProperty(navigator, 'serviceWorker', { value: player.worker, configurable: true });
++  page.FOMSNotificationBadge = { refresh: (options: unknown) => { player.log.push(['배지', options]); } };
++  vi.spyOn(console, 'warn').mockImplementation((...words) => { player.log.push(['경고 기록', ...words.map(String)]); });
++  vi.spyOn(window.location, 'assign').mockImplementation((url) => { player.log.push(['옮겨 감', String(url)]); });
++}
++
++/** 다른 스크립트가 듣는 신호와, 뒤 화면까지 새어 나온 누름과 키를 적는다. */
++function listen(player: Player): void {
++  for (const name of ['foms:urgent-shown', 'foms:urgent-acked', 'foms:urgent-sound-state']) {
++    document.addEventListener(name, (event) => { player.log.push([name, (event as CustomEvent).detail]); });
++  }
++  for (const name of ['click', 'keydown', 'keypress', 'keyup']) document.addEventListener(name, () => { player.log.push(['뒤 화면이 받음', name]); });
++}
++
++export async function play(script: Script, load: () => unknown, before?: Before): Promise<Player> {
++  clear();
++  trackListeners(document);
++  trackListeners(window);
++  document.body.innerHTML = SCREEN;
++  const player = new Player();
++  prepare(player);
++  listen(player);
++  player.answers.push(none);
++  before?.(page, player);
++  await load();
++  await player.settle('실은 뒤');
++  await script(player);
++  return player;
++}
++
++/** 옛것과 새것에 같은 일을 시켜 적힌 것이 모두 같은지 보고, 새것을 돌려준다. */
++export async function same(script: Script, before?: Before): Promise<Player> {
++  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
++  onTestFinished(() => { clear(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
++  const old = await play(script, loadOld, before);
++  const now = await play(script, loadNew, before);
++  expect(now.log).toEqual(old.log);
++  return now;
++}
++
++/** 적힌 것 가운데 그 낱말로 시작하는 것만. */
++export function noted(player: Player, word: string): unknown[][] {
++  return (player.log as unknown[][]).filter((line) => line[0] === word);
++}
++
++export const titleNow = (): string | undefined => document.querySelector('.foms-urgent-alert__title')?.textContent ?? undefined;
+diff --git a/tests/frontend/alerts/urgent_sound.test.ts b/tests/frontend/alerts/urgent_sound.test.ts
+new file mode 100644
+index 000000000..24cc72fa6
+--- /dev/null
++++ b/tests/frontend/alerts/urgent_sound.test.ts
+@@ -0,0 +1,224 @@
++import { expect, test } from 'vitest';
++import { done, noted, page, same, type Player } from './urgent_old_and_new';
++
++const KINDS = ['PRODUCTION_FLOOR_NEW', 'PRODUCTION_FLOOR_NEW_LATE', 'PRODUCTION_FLOOR_STOP', 'PRODUCTION_FLOOR_STOP_TAKEN', 'PRODUCTION_FLOOR_STOP_TAKEN_X',
++  'PRODUCTION_FLOOR_NOTICE', 'PRODUCTION_FLOOR_', 'X_PRODUCTION_FLOOR_NEW', 'new', 'stop', 'band', 'URGENT_MENTION', '', null, undefined, 0];
++
++/** 소리 단추가 없는 화면은 장치를 미리 만들지 않는다. */
++const plain = (): void => { document.getElementById('floor')!.remove(); };
++const awake = (_: unknown, player: Player): void => { player.audioState = 'running'; };
++const started = (player: Player): number => noted(player, '시작').length;
++
++test('종류마다 고르는 소리와 되풀이하는 때가 같다', async () => {
++  const now = await same((player) => {
++    player.log.push(KINDS.map((name) => player.sound.kind(name)));
++    for (let elapsed = -1; elapsed < 320; elapsed += 0.5) player.log.push(player.sound.plan(elapsed));
++  });
++  expect(now.log).toContainEqual(['new', 'new', 'stop', 'new', 'stop', 'band', '', '', 'new', 'stop', 'band', '', '', '', '', '']);
++});
++
++test.each(['', 'PRODUCTION_FLOOR_NEW', 'PRODUCTION_FLOOR_STOP', 'PRODUCTION_FLOOR_NOTICE'])('다섯 분 동안 똑같이 울린다: %s', async (name) => {
++  const now = await same(async (player) => {
++    player.sound.start(name);
++    await player.settle('울림');
++    for (let minute = 0; minute < 6; minute += 1) {
++      player.audio.finish();
++      await player.wait(60_000);
++    }
++  }, awake);
++  expect(started(now)).toBe(name.endsWith('NEW') || name.endsWith('STOP') ? 5 : 1);
++});
++
++test('확인하면 울리던 소리와 남은 되풀이가 그친다', async () => {
++  const now = await same(async (player) => {
++    player.alert.show({ notification_id: 1, notification_type: 'PRODUCTION_FLOOR_STOP' });
++    await player.confirm(done);
++    await player.wait(300_000);
++  }, awake);
++  expect(started(now)).toBe(1);
++  expect(noted(now, '멈춤').pop()).toEqual(['멈춤', undefined]);
++});
++
++test('급한 알림은 누르기 전에는 소리가 나지 않고, 누르면 바로 울린다', async () => {
++  const counts: number[] = [];
++  const now = await same(async (player) => {
++    player.sound.start('URGENT_MENTION');
++    await player.settle('누르기 전');
++    counts.push(started(player));
++    player.press('#behind', 'a');
++    await player.settle('다른 키');
++    counts.push(started(player));
++    player.press('#behind', 'Enter');
++    await player.settle('Enter');
++    await player.click('#behind');
++    player.audio.finish();
++    await player.click('#behind');
++  }, plain);
++  expect(counts).toEqual([0, 0, 0, 0]);
++  expect(started(now)).toBe(1);
++  expect(noted(now, '소리 장치 만듦')).toHaveLength(1);
++});
++
++test('장치가 깨어나기 전에 여러 번 눌러도 한 번만 울린다', async () => {
++  const now = await same(async (player) => {
++    const waking: (() => void)[] = [];
++    player.resume = (audio) => new Promise((resolve) => { waking.push(() => { audio.become('running'); resolve(); }); });
++    player.sound.start('URGENT_MENTION');
++    await player.click('#behind');
++    await player.click('#behind');
++    waking.forEach((wake) => wake());
++    await player.settle('깨어남');
++  });
++  expect(started(now)).toBe(1);
++});
++
++test('알림이 없을 때 누르면 준비만 한다', async () => {
++  const now = await same(async (player) => { await player.click('#behind'); await player.click('#behind'); }, plain);
++  expect(started(now)).toBe(0);
++  expect(noted(now, '깨움')).toHaveLength(1);
++});
++
++test.each(['PRODUCTION_FLOOR_STOP', 'URGENT_MENTION'])('멈춰 있던 장치는 누르지 않아도 깨워 본다: %s', async (name) => {
++  const now = await same(async (player) => {
++    player.sound.start(name);
++    await player.settle('깨어남');
++    await player.wait(70_000);
++  });
++  expect(started(now)).toBe(name === 'URGENT_MENTION' ? 1 : 2);
++});
++
++test.each<[string, (player: Player) => void]>([
++  ['그새 멈춤', (player) => player.sound.stop()],
++  ['그새 다른 알람', (player) => { player.resume = () => new Promise(() => undefined); player.sound.start('PRODUCTION_FLOOR_NEW'); }],
++  ['그새 끔', (player) => { player.audio.become('running'); player.sound.toggle(); }],
++  ['그새 화면을 떠남', () => { window.dispatchEvent(new Event('pagehide')); }],
++  ['그새 이미 울림', (player) => { player.audio.become('running'); player.sound.play('PRODUCTION_FLOOR_NOTICE'); }],
++  ['깨어나지 않음', () => undefined],
++])('깨어나는 사이 바뀐 일이 있으면 겹쳐 울리지 않는다: %s', async (word, change) => {
++  await same(async (player) => {
++    let finish = (): void => undefined;
++    player.resume = () => new Promise((resolve) => { finish = resolve; });
++    player.sound.start('PRODUCTION_FLOOR_STOP');
++    const wake = finish;
++    const { audio } = player;
++    change(player);
++    if (word !== '깨어나지 않음') audio.become('running');
++    const before = started(player);
++    wake();
++    await player.settle('깨어남');
++    expect(started(player)).toBe(before);
++  });
++});
++
++test.each<[string, (page_: Record<string, any>, player: Player) => void]>([
++  ['소리 장치가 없음', (page_) => { page_.AudioContext = undefined; }],
++  ['옛 이름만 있음', (page_) => { page_.webkitAudioContext = page_.AudioContext; page_.AudioContext = undefined; }],
++  ['만들다가 오류', (page_) => { page_.AudioContext = function refuse() { throw new Error('막힘'); }; }],
++  ['깨우다가 오류', (_, player) => { player.resume = () => Promise.reject(new Error('막힘')); }],
++  ['바로 던짐', (_, player) => { player.resume = () => { throw new Error('막힘'); }; }],
++  ['깨워도 멈춰 있음', (_, player) => { player.resume = () => Promise.resolve(); }],
++])('소리를 못 내는 화면에서도 같은 안내를 보인다: %s', async (word, before) => {
++  await same(async (player) => {
++    await player.click('#try');
++    await player.click('#floor i');
++    await player.click('#behind');
++    if (word !== '바로 던짐') player.sound.start('PRODUCTION_FLOOR_NEW');
++    player.sound.play('PRODUCTION_FLOOR_NOTICE');
++    await player.settle('알람');
++  }, before);
++  delete page.webkitAudioContext;
++});
++
++test('시험 소리와 소리 단추', async () => {
++  const states: string[] = [];
++  const now = await same(async (player) => {
++    const press = async (selector: string): Promise<void> => { await player.click(selector); states.push(player.sound.state()); };
++    await press('#try');
++    player.audio.finish();
++    await press('#floor i');
++    await press('#behind');
++    player.sound.start('PRODUCTION_FLOOR_NEW');
++    player.sound.start('URGENT_MENTION');
++    player.sound.play('PRODUCTION_FLOOR_NOTICE');
++    await player.settle('끈 채로 알람');
++    await press('#floor i');
++    player.audio.finish();
++    await press('#floor i');
++    await press('#try');
++  });
++  expect(states.slice(6)).toEqual(['on', 'off', 'off', 'on', 'off', 'on']);
++  expect(started(now)).toBeGreaterThan(2);
++});
++
++test('끈 동안 온 생산 알람은 소리를 켜면 이어서 울린다', async () => {
++  const now = await same(async (player) => {
++    await player.click('#floor');
++    player.audio.finish();
++    await player.click('#floor');
++    player.sound.start('PRODUCTION_FLOOR_STOP');
++    await player.wait(301_000);
++    await player.click('#floor');
++    player.sound.stop();
++    player.sound.start('PRODUCTION_FLOOR_STOP');
++    await player.wait(30_000);
++    await player.click('#floor');
++    await player.click('#floor');
++  });
++  expect(noted(now, '뒤 화면이 받음')).toHaveLength(5);
++});
++
++test('한 번만 내는 소리는 울리는 중이면 끊지 않는다', async () => {
++  const now = await same(async (player) => {
++    player.sound.play('PRODUCTION_FLOOR_NOTICE');
++    player.sound.play('PRODUCTION_FLOOR_NEW');
++    player.audio.finish();
++    player.sound.play('PRODUCTION_FLOOR_NEW');
++    player.audio.finish();
++    player.sound.play('URGENT_MENTION');
++    player.sound.play();
++    await player.settle('끝');
++  }, awake);
++  expect(started(now)).toBe(2);
++});
++
++test.each([['PRODUCTION_FLOOR_NEW', 1], ['URGENT_MENTION', 0]] as const)('알림 창을 누르면 생산 알람일 때만 장치를 깨운다: %s', async (notification_type, sounds) => {
++  const now = await same(async (player) => {
++    player.resume = () => Promise.reject(new Error('막힘'));
++    player.alert.show({ notification_id: 1, notification_type });
++    await player.settle('뜸');
++    player.resume = async (audio) => { audio.become('running'); };
++    await player.click('.foms-urgent-alert__box');
++  });
++  expect(started(now)).toBe(sounds);
++});
++
++test('화면을 떠나면 장치를 닫고, 돌아오거나 화면 조각이 바뀌면 소리 단추가 있을 때만 다시 만든다', async () => {
++  const now = await same(async (player) => {
++    window.dispatchEvent(new Event('pagehide'));
++    window.dispatchEvent(new Event('pagehide'));
++    await player.settle('떠남');
++    window.dispatchEvent(new Event('pageshow'));
++    await player.settle('돌아옴');
++    document.dispatchEvent(new Event('foms:erp-shell-fragment-swapped'));
++    window.dispatchEvent(new Event('pagehide'));
++    document.getElementById('floor')!.remove();
++    document.dispatchEvent(new Event('foms:erp-shell-fragment-swapped'));
++    window.dispatchEvent(new Event('pageshow'));
++    document.dispatchEvent(new Event('shown.bs.modal'));
++    await player.settle('단추 없음');
++  });
++  expect(noted(now, '소리 장치 만듦')).toHaveLength(2);
++  expect(noted(now, '소리 장치 닫음')).toHaveLength(2);
++});
++
++test('브라우저가 장치를 닫았으면 다음에 누를 때 새로 만들고, 옛 장치의 말은 듣지 않는다', async () => {
++  const now = await same(async (player) => {
++    const { audio } = player;
++    audio.become('closed');
++    await player.click('#behind');
++    const count = noted(player, 'foms:urgent-sound-state').length;
++    audio.become('running');
++    expect(noted(player, 'foms:urgent-sound-state')).toHaveLength(count);
++  });
++  expect(noted(now, '소리 장치 만듦')).toHaveLength(2);
++});
+diff --git a/tools/qa/moves/notices/R8-a4-urgent.by_hand.json b/tools/qa/moves/notices/R8-a4-urgent.by_hand.json
+new file mode 100644
+index 000000000..12f5ca873
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a4-urgent.by_hand.json
+@@ -0,0 +1,158 @@
++{
++  "kindOf": {
++    "why": "이어진 조건식을 짧게 적었다. 종류마다 고르는 소리는 같다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::종류마다 고르는 소리와 되풀이하는 때가 같다"
++  },
++  "plan": {
++    "why": "되풀이할 때를 고르는 글만 짧게 적었다. 울리는 때와 길이는 같다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::종류마다 고르는 소리와 되풀이하는 때가 같다"
++  },
++  "state": {
++    "why": "조건식을 if 로 풀었다. 돌려주는 값은 같다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
++  },
++  "sync": {
++    "why": "소리 단추와 안내 글을 고치는 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
++  },
++  "release": {
++    "why": "소리를 끊는 차례는 두고 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::확인하면 울리던 소리와 남은 되풀이가 그친다"
++  },
++  "clearTimers": {
++    "why": "되풀이를 지우는 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::확인하면 울리던 소리와 남은 되풀이가 그친다"
++  },
++  "stop": {
++    "why": "부르는 차례는 같고 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::확인하면 울리던 소리와 남은 되풀이가 그친다"
++  },
++  "tone": {
++    "why": "사이렌 음색과 높낮이 만드는 일을 urgent_tones 로 나눴다. 장치에 시키는 일은 차례까지 같다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::다섯 분 동안 똑같이 울린다: %s"
++  },
++  "ring": {
++    "why": "종류마다 다른 가락 만들기를 urgent_tones 로 나눴다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::다섯 분 동안 똑같이 울린다: %s"
++  },
++  "schedule": {
++    "why": "되풀이를 거는 글만 짧게 적었다. 늦게 켠 때 한 번 더 울리는 조건도 같다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::끈 동안 온 생산 알람은 소리를 켜면 이어서 울린다"
++  },
++  "make": {
++    "why": "장치를 만들고 상태를 듣는 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::브라우저가 장치를 닫았으면 다음에 누를 때 새로 만들고, 옛 장치의 말은 듣지 않는다"
++  },
++  "wake": {
++    "why": "소리 장치가 있는 브라우저인지 묻는 일을 함수로 나눴다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::멈춰 있던 장치는 누르지 않아도 깨워 본다: %s"
++  },
++  "start": {
++    "why": "멈춘 장치를 깨우는 일을 wakeSleeping 으로 나눴다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::멈춰 있던 장치는 누르지 않아도 깨워 본다: %s"
++  },
++  "prepare": {
++    "why": "깨어난 뒤 어떤 소리를 낼지 고르는 일을 playReady 로 나눴다. 누른 그 순간에 깨우는 것은 같다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::장치가 깨어나기 전에 여러 번 눌러도 한 번만 울린다"
++  },
++  "test": {
++    "why": "기다리지 않고 부른다고 적은 것만 다르다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
++  },
++  "toggle": {
++    "why": "조건식을 if 로 풀었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
++  },
++  "prime": {
++    "why": "이름을 onPress 로 바꾸고 이어진 조건을 나눠 적었다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::급한 알림은 누르기 전에는 소리가 나지 않고, 누르면 바로 울린다"
++  },
++  "@248": {
++    "why": "이름 없는 함수에 onFloorWindowPress 라는 이름을 붙였다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::알림 창을 누르면 생산 알람일 때만 장치를 깨운다: %s"
++  },
++  "static/js/foms/urgent-sound.js:@253": {
++    "why": "이름 없는 함수에 onPageHide 라는 이름을 붙였다.",
++    "test": "tests/frontend/alerts/urgent_sound.test.ts::화면을 떠나면 장치를 닫고, 돌아오거나 화면 조각이 바뀌면 소리 단추가 있을 때만 다시 만든다"
++  },
++  "create": {
++    "why": "Tab 으로 도는 일을 focusNext 로 나눴다. 막는 키와 초점이 가는 차례는 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::창이 떠 있는 동안 키는 뒤 화면으로 가지 않고 Tab 은 창 안에서 돈다"
++  },
++  "idOf": {
++    "why": "norm 을 안으로 합쳤다. 빈 번호는 전처럼 빈 글자다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::번호 없는 경고는 요청 없이 닫는다"
++  },
++  "el": {
++    "why": "id 와 이름표를 한꺼번에 받게 했다. 만들어지는 요소는 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
++  },
++  "buildOverlay": {
++    "why": "50줄이 넘어 바깥 틀 · 단추 만들기로 나눴다. 요소와 클래스, 이름표는 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
++  },
++  "UNTHROTTLED": {
++    "why": "참만 적힌 묶음을 이름 목록으로 바꿨다. 이름 둘은 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::놓친 알림은 30초에 한 번만 받아 오고, 소켓이 붙으면 바로 받는다"
++  },
++  "acked": {
++    "why": "이름만 담는 묶음을 Set 으로 바꿨다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::다른 탭에서 확인하면 여기서도 닫히고 나중에 와도 뜨지 않는다"
++  },
++  "indexOfId": {
++    "why": "for 를 findIndex 로 바꿨다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
++  },
++  "toggleKeys": {
++    "why": "같은 묶음의 함수를 곧바로 불러 쓴다. 키를 가두는 때는 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::창이 떠 있는 동안 키는 뒤 화면으로 가지 않고 Tab 은 창 안에서 돈다"
++  },
++  "render": {
++    "why": "50줄이 넘어 열기 · 닫기 · 한 건 적기로 나눴다. 그리는 것과 초점, 소리, 신호의 차례는 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::주문 열기는 열 곳이 있을 때만 보인다"
++  },
++  "removeId": {
++    "why": "없는 번호면 먼저 돌아가게 적었다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::다른 탭에서 확인하면 여기서도 닫히고 나중에 와도 뜨지 않는다"
++  },
++  "showError": {
++    "why": "글을 적는 일을 writeError 로 나눴다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::확인에 온 답대로 닫거나 오류 글을 보인다: %s"
++  },
++  "postAck": {
++    "why": "머리글을 한 번만 만들게 적었다. 보내는 요청은 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::확인 요청을 똑같이 보낸다: %s"
++  },
++  "confirmCurrent": {
++    "why": "이어 부르던 then 을 await 로 바꾸고 확인된 뒤의 일을 finish 로 나눴다. 요청이 떠나기 전에 난 오류도 오류 글로 보인다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::확인을 보내는 동안은 다시 눌러도 한 번만 보내고, 뒤에 하나가 더 와도 풀리지 않는다"
++  },
++  "dismiss": {
++    "why": "norm 을 안으로 합쳤다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다"
++  },
++  "broadcastAck": {
++    "why": "통로가 있는지 묻는 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
++  },
++  "show": {
++    "why": "글은 같고 확인한 번호를 Set 에서 찾는다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다"
++  },
++  "handle": {
++    "why": "조건식만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다"
++  },
++  "resync": {
++    "why": "이어 부르던 then 을 await 로 바꿨다. 보내는 때와 요청은 같다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::놓친 알림은 30초에 한 번만 받아 오고, 소켓이 붙으면 바로 받는다"
++  },
++  "openFromPush": {
++    "why": "앞으로 옮기는 글만 짧게 적었다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::기기 알림을 누르면 그 알림이 맨 앞에 오고, 없으면 받아 온다"
++  },
++  "bindSocket": {
++    "why": "기다리지 않고 부른다고 적은 것만 다르다.",
++    "test": "tests/frontend/alerts/urgent.test.ts::소켓에는 한 번만 걸고, 온 것 가운데 급한 것만 띄운다"
++  }
++}
+diff --git a/tools/qa/moves/notices/R8-a4-urgent.json b/tools/qa/moves/notices/R8-a4-urgent.json
+new file mode 100644
+index 000000000..2e19305dd
+--- /dev/null
++++ b/tools/qa/moves/notices/R8-a4-urgent.json
+@@ -0,0 +1,97 @@
++{
++  "moves": {
++    "frontend/alerts/urgent_tones.ts": {
++      "about": "급한 알림과 생산 알람이 어떤 소리로 언제 다시 울리는지 정한다.",
++      "from": [
++        "static/js/foms/urgent-sound.js:SOUNDS",
++        "static/js/foms/urgent-sound.js:FLOOR_GAIN",
++        "static/js/foms/urgent-sound.js:REPEAT",
++        "static/js/foms/urgent-sound.js:LIMIT",
++        "static/js/foms/urgent-sound.js:kindOf",
++        "static/js/foms/urgent-sound.js:frequencyCurve",
++        "static/js/foms/urgent-sound.js:plan"
++      ]
++    },
++    "frontend/alerts/urgent_sound.ts": {
++      "about": "급한 알림의 사이렌과 생산 알람 소리를 낸다.",
++      "from": [
++        "static/js/foms/urgent-sound.js:ctx",
++        "static/js/foms/urgent-sound.js:wave",
++        "static/js/foms/urgent-sound.js:voice",
++        "static/js/foms/urgent-sound.js:active",
++        "static/js/foms/urgent-sound.js:generation",
++        "static/js/foms/urgent-sound.js:status",
++        "static/js/foms/urgent-sound.js:kind",
++        "static/js/foms/urgent-sound.js:since",
++        "static/js/foms/urgent-sound.js:timers",
++        "static/js/foms/urgent-sound.js:muted",
++        "static/js/foms/urgent-sound.js:running",
++        "static/js/foms/urgent-sound.js:state",
++        "static/js/foms/urgent-sound.js:sync",
++        "static/js/foms/urgent-sound.js:report",
++        "static/js/foms/urgent-sound.js:release",
++        "static/js/foms/urgent-sound.js:clearTimers",
++        "static/js/foms/urgent-sound.js:stop",
++        "static/js/foms/urgent-sound.js:tone as siren",
++        "static/js/foms/urgent-sound.js:ring",
++        "static/js/foms/urgent-sound.js:schedule",
++        "static/js/foms/urgent-sound.js:make",
++        "static/js/foms/urgent-sound.js:wake",
++        "static/js/foms/urgent-sound.js:arm",
++        "static/js/foms/urgent-sound.js:start",
++        "static/js/foms/urgent-sound.js:prepare",
++        "static/js/foms/urgent-sound.js:test",
++        "static/js/foms/urgent-sound.js:toggle",
++        "static/js/foms/urgent-sound.js:prime as onPress",
++        "static/js/foms/urgent-sound.js:FOMSUrgentSound.play as play",
++        "static/js/foms/urgent-sound.js:@248 as onFloorWindowPress",
++        "static/js/foms/urgent-sound.js:@253 as onPageHide"
++      ]
++    },
++    "frontend/alerts/urgent_keytrap.ts": {
++      "about": "급한 알림 창이 떠 있는 동안 키를 창 안에 가둔다.",
++      "from": [
++        "static/js/foms/foms-urgent-keytrap.js:KEY_EVENTS",
++        "static/js/foms/foms-urgent-keytrap.js:create"
++      ]
++    },
++    "frontend/alerts/urgent_view.ts": {
++      "about": "급한 알림 창의 모양을 만든다.",
++      "from": [
++        "static/js/foms/foms-urgent-alert.js:idOf",
++        "static/js/foms/foms-urgent-alert.js:el as add",
++        "static/js/foms/foms-urgent-alert.js:buildOverlay as buildWindow"
++      ]
++    },
++    "frontend/alerts/urgent.ts": {
++      "about": "급한 알림을 줄 세워 하나씩 띄우고 확인을 받는다.",
++      "from": [
++        "static/js/foms/foms-urgent-alert.js:MIN_INTERVAL_MS",
++        "static/js/foms/foms-urgent-alert.js:UNTHROTTLED as ALWAYS",
++        "static/js/foms/foms-urgent-alert.js:queue",
++        "static/js/foms/foms-urgent-alert.js:acked",
++        "static/js/foms/foms-urgent-alert.js:lastResyncAt",
++        "static/js/foms/foms-urgent-alert.js:inFlight",
++        "static/js/foms/foms-urgent-alert.js:overlay as current",
++        "static/js/foms/foms-urgent-alert.js:prevFocus",
++        "static/js/foms/foms-urgent-alert.js:busy",
++        "static/js/foms/foms-urgent-alert.js:shownItem",
++        "static/js/foms/foms-urgent-alert.js:indexOfId",
++        "static/js/foms/foms-urgent-alert.js:toggleKeys",
++        "static/js/foms/foms-urgent-alert.js:render",
++        "static/js/foms/foms-urgent-alert.js:removeId",
++        "static/js/foms/foms-urgent-alert.js:showError",
++        "static/js/foms/foms-urgent-alert.js:postAck",
++        "static/js/foms/foms-urgent-alert.js:confirmCurrent",
++        "static/js/foms/foms-urgent-alert.js:channel",
++        "static/js/foms/foms-urgent-alert.js:dismiss",
++        "static/js/foms/foms-urgent-alert.js:broadcastAck",
++        "static/js/foms/foms-urgent-alert.js:show",
++        "static/js/foms/foms-urgent-alert.js:handle",
++        "static/js/foms/foms-urgent-alert.js:resync",
++        "static/js/foms/foms-urgent-alert.js:openFromPush",
++        "static/js/foms/foms-urgent-alert.js:bindSocket"
++      ]
++    }
++  }
++}
+\ No newline at end of file
