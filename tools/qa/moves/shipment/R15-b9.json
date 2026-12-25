@@ -1,0 +1,81 @@
+{
+  "moves": {
+    "frontend/ship_board/image-export/cell-text.ts": {
+      "about": "출고 표의 칸 하나에서 그림에 옮겨 적을 글을 읽는다. 고치던 칸은 저장 전 값을 읽는다.",
+      "from": [
+        "static/js/shipment/image-export.js:SKIP_SELECTOR",
+        "static/js/shipment/image-export.js:VALUE_ROW_SELECTOR",
+        "static/js/shipment/image-export.js:pushLine",
+        "static/js/shipment/image-export.js:pushMultiline",
+        "static/js/shipment/image-export.js:collectLines",
+        "static/js/shipment/image-export.js:cellLines",
+        "static/js/shipment/image-export.js:customerValue",
+        "static/js/shipment/image-export.js:productLines",
+        "static/js/shipment/image-export.js:specLines",
+        "static/js/shipment/image-export.js:loadPlaces",
+        "static/js/shipment/image-export.js:addressLines",
+        "static/js/shipment/image-export.js:itemWorkers"
+      ]
+    },
+    "frontend/ship_board/image-export/read-rows.ts": {
+      "about": "화면의 출고 표를 위에서부터 읽어 그림에 그릴 줄로 만든다.",
+      "from": [
+        "static/js/shipment/image-export.js:loadSummaryText",
+        "static/js/shipment/image-export.js:groupLabel",
+        "static/js/shipment/image-export.js:extractRow",
+        "static/js/shipment/image-export.js:collectRows",
+        "static/js/shipment/image-export.js:collectExportRows"
+      ]
+    },
+    "frontend/ship_board/image-export/fill-cells.ts": {
+      "about": "그림에 쓸 표의 칸을 채우고 꾸민다. 그림은 화면 CSS 를 쓰지 않아 모양을 칸마다 적는다.",
+      "from": [
+        "static/js/shipment/image-export.js:EXPORT_BODY_FONT_SIZE",
+        "static/js/shipment/image-export.js:LINE_COLOR",
+        "static/js/shipment/image-export.js:LOAD_CHIP_STYLE",
+        "static/js/shipment/image-export.js:fillLoadCell",
+        "static/js/shipment/image-export.js:styleBodyCell",
+        "static/js/shipment/image-export.js:fillCustomerCell",
+        "static/js/shipment/image-export.js:fillLinesCell",
+        "static/js/shipment/image-export.js:fillProductCell"
+      ]
+    },
+    "frontend/ship_board/image-export/work-rows.ts": {
+      "about": "그림에 쓸 표에서 주문 하나를 줄로 그린다. 품목마다 시공자가 갈린 주문은 품목마다 줄을 나눈다.",
+      "from": [
+        "static/js/shipment/image-export.js:COLUMNS"
+      ]
+    },
+    "frontend/ship_board/image-export/draw-table.ts": {
+      "about": "읽은 줄로 그림에 쓸 표를 새로 그린다. 제목 · 합계 · 칸 이름 · 시공팀 띠 · 주문 줄의 차례다.",
+      "from": [
+        "static/js/shipment/image-export.js:EXPORT_TABLE_WIDTH",
+        "static/js/shipment/image-export.js:EXPORT_TITLE_FONT_SIZE",
+        "static/js/shipment/image-export.js:EXPORT_HEADER_FONT_SIZE",
+        "static/js/shipment/image-export.js:HEADER_BG",
+        "static/js/shipment/image-export.js:GROUP_HEADER_BG",
+        "static/js/shipment/image-export.js:ADDRESS_MIN_WIDTH",
+        "static/js/shipment/image-export.js:computeWidths",
+        "static/js/shipment/image-export.js:buildGroupHeaderRow",
+        "static/js/shipment/image-export.js:buildExportTable"
+      ]
+    },
+    "frontend/ship_board/image-export/late-table.ts": {
+      "about": "휴대폰에는 표가 없으니 그림을 만들 때 표만 따로 받아 끼운다.",
+      "from": [
+        "static/js/shipment/image-export.js:loadDeferredPcTable"
+      ]
+    },
+    "frontend/ship_board/image-export/export.ts": {
+      "about": "[이미지로 저장] 단추. 출고 표를 새로 그려 PNG 로 저장한다.",
+      "from": [
+        "static/js/shipment/image-export.js:HTML2CANVAS_SRC",
+        "static/js/shipment/image-export.js:_html2canvasPromise",
+        "static/js/shipment/image-export.js:ensureHtml2canvas",
+        "static/js/shipment/image-export.js:localDateIso",
+        "static/js/shipment/image-export.js:showMakingNotice",
+        "static/js/shipment/image-export.js:initShipmentImageExport"
+      ]
+    }
+  }
+}
