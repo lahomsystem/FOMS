@@ -107,17 +107,16 @@ def test_success_paths_pass_sent_time_but_resend_recovery_does_not() -> None:
     assert estimate.count("erpMarkChannelPushSent('estimate');") == 1
 
 
-def test_drawing_room_push_trace_survives_save_and_draft_restore() -> None:
-    """도면방 PUSH 는 주문 화면이 보내지 않는 서버 소유 기록이다 — 저장·이어쓰기 뒤에도 칩이 남아야 한다.
+def test_push_trace_survives_save_and_draft_restore() -> None:
+    """PUSH 기록은 서버 소유다 — 저장에 싣지 않지만, 저장·이어쓰기 뒤에도 화면의 칩은 남아야 한다.
 
-    PUT 에 되싣는 ERP_PRESERVED_TOP_LEVEL_KEYS 가 아니라 화면 사본에만 옮겨 담는 목록에 둔다(실으면 마법사가
-    그 사이 쓴 기록을 덮는다). 서버는 _OPERATIONAL_TOP_LEVEL_KEYS 로 이미 지킨다.
+    PUT 에 되싣는 ERP_PRESERVED_TOP_LEVEL_KEYS 가 아니라 화면 사본에만 옮겨 담는 목록에 둔다(실으면 서버가 그 사이
+    쓴 기록을 덮으려 한다). 서버가 지키는지는 test_push_keeps_order_version.py 가 저장해 본다.
     이어쓴 뒤에도 남는지는 tests/support/erp_order_resume_node_checks.js 가 돌려 본다.
     """
     shared = _read("static/js/orders/erp-order-shared.js")
     local_only = shared.split("var ERP_LOCAL_ONLY_TRACE_KEYS = [")[1].split("]")[0]
-    assert "'channeltalk_push_drawing_room'" in local_only
+    for kind in ("", "_drawing", "_estimate", "_as", "_measure_room", "_drawing_room"):
+        assert f"'channeltalk_push{kind}'" in local_only, kind
     preserved = shared.split("var ERP_PRESERVED_TOP_LEVEL_KEYS = [")[1].split("]")[0]
-    assert "channeltalk_push_drawing_room" not in preserved
-    server = _read("foms/api/erp_orders_structured.py")
-    assert "'channeltalk_push_drawing_room'," in server
+    assert "channeltalk_push" not in preserved

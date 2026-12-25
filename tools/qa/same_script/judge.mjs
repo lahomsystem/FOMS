@@ -7,6 +7,7 @@ import { isFixed, isMadeWhenReady, mayStayEmpty } from './wrappers.mjs';
 
 export const SAME = '같음';
 export const DECLARED = '선언만 다름';
+export const FROM_SCREEN = '화면 값만 다름';
 export const RENAMED = '부르는 이름만 다름';
 export const DIFFERENT = '다름';
 
@@ -35,9 +36,10 @@ function looseSpots({ file, node: root }) {
   return spots;
 }
 
-function verdictOf(spots, pairs, isRedeclared) {
+function verdictOf({ spots, pairs, values }, isRedeclared) {
   if (spots.length) return DIFFERENT;
   if (pairs.length) return RENAMED;
+  if (values.length) return FROM_SCREEN;
   return isRedeclared ? DECLARED : SAME;
 }
 
@@ -83,15 +85,20 @@ function importSpots({ file, node: root }) {
   return spots;
 }
 
-/** { verdict, spots, pairs } 를 준다. */
+/** 템플릿이 넣거나 빼던 코드는 나무만 봐서는 같은지 알 수 없다. */
+const blockSpots = ({ file, owner }) => (file.screen?.blocksAt(owner) ?? [])
+  .map((one) => ({ reason: `Jinja ${one.all.replace(/\s+/g, ' ')} 가 걸린 코드라 같은지 알 수 없다`, old: owner, now: null }));
+
+/** { verdict, spots, pairs, values } 를 준다. */
 export function judge(meaning, old, now) {
   const compared = compareUnits(old, now);
   const named = checkNames(meaning, old, now, compared);
   const declared = checkDeclarations(now.file.scopes, compared.declarations, named.split);
-  const spots = [...compared.spots, ...named.spots, ...declared.spots, ...outerSpots(old, now), ...(now.node ? importSpots(now) : [])];
+  const spots = [...compared.spots, ...blockSpots(old), ...named.spots, ...declared.spots, ...outerSpots(old, now), ...(now.node ? importSpots(now) : [])];
   if (old.node) {
     spots.push(...[unreadable(old.node)].filter(Boolean));
     if (!old.file.strict) spots.push(...looseSpots(old));
   }
-  return { verdict: verdictOf(spots, named.pairs, declared.changed || wrapperChanged(old, now)), spots, pairs: named.pairs };
+  const found = { spots, pairs: named.pairs, values: compared.values };
+  return { verdict: verdictOf(found, declared.changed || wrapperChanged(old, now)), ...found };
 }

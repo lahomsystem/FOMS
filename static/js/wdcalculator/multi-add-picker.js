@@ -194,6 +194,12 @@
         document.addEventListener("input", onFormMutate, true);
         document.addEventListener("change", onFormMutate, true);
 
+        // 제품 목록이 오기 전에는 카드를 셈하지 않으므로(collectCurrentEstimate), 목록이 오면 그사이 고친 것까지 맞춘다.
+        var productsState = window.WdCalculatorProductsState;
+        if (productsState && typeof productsState.onProductsChange === "function") {
+            productsState.onProductsChange(scheduleEditingCardSync);
+        }
+
         // 행 추가/삭제는 컨테이너 직접 자식 변화이므로 subtree 불필요.
         // (subtree:true면 mobile-enhance가 .note-item 내부에 세그먼트 삽입 시 불필요 재발화)
         if (window.MutationObserver) {

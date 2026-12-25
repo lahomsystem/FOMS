@@ -164,6 +164,7 @@
       return;
     }
     if (!r.ok) { btn.disabled = false; setStatus(panel, r.message, false); return; }
+    if (typeof window.erpFollowRecordVersion === 'function') window.erpFollowRecordVersion(id, r.data);
     await load(panel);
     setStatus(panel, name === 'confirm' ? '확인했어요.' : '고쳐 달라고 보냈어요.', true);
   }

@@ -131,6 +131,16 @@ class MutationResult:
     read_receipt_id: str
     replayed: bool
 
+    def version_step(self) -> dict:
+        """주문 하나를 고친 일이 올린 번호의 앞 · 뒤. 주문 화면은 앞 번호가 자기가 본 번호일 때만 새 번호를 이어받는다.
+
+        안 알려 주면 화면이 옛 번호로 저장해, 혼자 쓰는데도 "다른 사용자가 먼저 수정했습니다"라고 묻는다(2026-12-25).
+        번호는 꼭 1 올리므로 앞 번호는 하나 뺀 값이다. 폼이 고치는 칸을 바꾸는 일에는 쓰지 않는다 — 화면이 그 칸을
+        옛 값으로 되돌려 저장하게 된다.
+        """
+        version = self.body["resources"][0]["resulting_version"]
+        return {"base_mutation_version": version - 1, "mutation_version": version}
+
 
 def _lookup_receipt(
     session: Session, actor_user_id: int, policy_id: str, idempotency_key: str

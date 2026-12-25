@@ -1,5 +1,6 @@
 /** 두 나무를 마디끼리 맞춰 본다. 이름이 무엇을 가리키는지는 여기서 따지지 않고 짝만 모은다(meaning.mjs 가 따진다). */
 import { chainOf, isFunction, walk } from './tree.mjs';
+import { ValuePairs, holdsValue } from './values.mjs';
 
 const SKIPPED = new Set(['type', 'start', 'end']);
 const CALLED = { CallExpression: 'callee', NewExpression: 'callee', TaggedTemplateExpression: 'tag' };
@@ -26,6 +27,17 @@ class Comparison {
   calls = [];
   /** 같은 자리에 있는 변수 선언 두 개씩. */
   declarations = [];
+  #values = null;
+
+  /** `screen` 은 옛 코드가 템플릿 안의 덩이일 때만 있다. */
+  constructor(screen) {
+    if (screen) this.#values = new ValuePairs(screen);
+  }
+
+  /** 옛 코드에 찍히던 Jinja 값과 새 코드가 읽는 data-* 의 짝. */
+  get values() {
+    return this.#values?.found ?? [];
+  }
 
   differ(reason, old, now) {
     this.spots.push({ reason, old, now });
@@ -60,8 +72,14 @@ class Comparison {
     }
   }
 
+  #fromScreen(old, now) {
+    const reason = this.#values.check(old, now, (before, after) => this.value(before, after, [old, now]));
+    if (reason) this.differ(reason, old, now);
+  }
+
   node(old, now) {
-    if (isRenamed(old, now)) this.names.push({ old, now });
+    if (this.#values && holdsValue(old)) this.#fromScreen(old, now);
+    else if (isRenamed(old, now)) this.names.push({ old, now });
     else if (old.type !== now.type) this.differ('꼴이 다르다', old, now);
     else if (old.type === 'Identifier') this.names.push({ old, now });
     else if (old.type === 'VariableDeclaration') {
@@ -102,7 +120,7 @@ function compareFunctions(result, old, now) {
 
 /** 짝지은 두 함수나 값을 견준다. */
 export function compareUnits(old, now) {
-  const result = new Comparison();
+  const result = new Comparison(old.file.screen);
   if (old.kind !== now.kind) result.differ('하나는 함수이고 하나는 값이다', old.owner, now.owner);
   else if (old.kind === 'function') compareFunctions(result, old.node, now.node);
   else if (old.owner.type === 'ClassDeclaration' && now.owner.type === 'ClassDeclaration') {

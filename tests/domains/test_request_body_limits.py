@@ -20,9 +20,9 @@ import tempfile
 
 import pytest
 from flask import request
+from werkzeug.routing import Map, Rule
 from werkzeug.test import EnvironBuilder
 
-from app import app as _app
 from foms.platform.request_limits import GLOBAL_BODY_CAP, FomsRequest
 
 _KIB = 1024
@@ -65,47 +65,32 @@ _HANDLER_FILE_CEILINGS = [
 ]
 
 
-def _register_throwaway_routes() -> None:
-    """Register body-reading probe routes on the shared app singleton.
-
-    Done at import (collection) time so it runs before any test issues a
-    request; the ``_got_first_request`` reset keeps it order-robust even if the
-    app has already served a request (the shared-app singleton locks route
-    setup otherwise).
-    """
-    if "limit_read_body" in _app.view_functions:
-        return
-
-    def limit_read_body():
-        request.get_data()
-        return "ok"
-
-    def limit_read_form():
-        # Touch the parser (files) and the stream (form) so the caps engage.
-        _ = request.files
-        _ = request.form
-        return "ok"
-
-    was_locked = _app._got_first_request
-    _app._got_first_request = False
-    try:
-        # NORMAL default cap (1 MiB).
-        _app.add_url_rule(
-            "/api/__limit_read", "limit_read_body", limit_read_body, methods=["POST"]
-        )
-        # Excluded surface (matches ^/api/upload/session): route cap bypassed,
-        # but the global ceiling and form-parser limits still apply.
-        _app.add_url_rule(
-            "/api/upload/session-test",
-            "limit_read_form",
-            limit_read_form,
-            methods=["POST"],
-        )
-    finally:
-        _app._got_first_request = was_locked
+def _read_body() -> str:
+    request.get_data()
+    return "ok"
 
 
-_register_throwaway_routes()
+def _read_form() -> str:
+    # 파일(파서)과 폼(스트림)을 모두 읽어야 상한이 걸린다.
+    _ = request.files
+    _ = request.form
+    return "ok"
+
+
+@pytest.fixture
+def probes(app, monkeypatch) -> None:
+    """본문을 읽는 시험용 주소를 이 시험 동안에만 단다. 함께 쓰는 앱에 남으면 뒤에 도는 주소 세기 시험이 틀린다."""
+    added = [
+        # 기본 상한(1 MiB)을 받는 주소
+        Rule("/api/__limit_read", endpoint="limit_read_body", methods=["POST"]),
+        # 곧바로 올리는 주소(^/api/upload/session): 주소별 상한은 없고 전체 상한과 폼 상한만 받는다.
+        Rule("/api/upload/session-test", endpoint="limit_read_form", methods=["POST"]),
+    ]
+    old = app.url_map
+    rules = [*(rule.empty() for rule in old.iter_rules()), *added]
+    monkeypatch.setattr(app, "url_map", Map(rules, converters=old.converters))
+    views = {**app.view_functions, "limit_read_body": _read_body, "limit_read_form": _read_form}
+    monkeypatch.setattr(app, "view_functions", views)
 
 
 def _error(resp):
@@ -189,6 +174,7 @@ def test_bad_transfer_encoding_returns_415_json(client):
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("probes")
 def test_global_cap_over_50mib_returns_413(client):
     """Even an excluded surface is bounded by the 50 MiB + 256 KiB global cap."""
     resp = _spoof_cl(client, "/api/upload/session-test", GLOBAL_BODY_CAP + 1)
@@ -196,6 +182,7 @@ def test_global_cap_over_50mib_returns_413(client):
     assert resp.mimetype == "application/json"
 
 
+@pytest.mark.usefixtures("probes")
 def test_presigned_route_excluded_from_route_cap(client):
     """A presigned/direct-upload surface skips route caps (2 MiB > NORMAL 1 MiB)."""
     resp = client.post(
@@ -211,6 +198,7 @@ def test_presigned_route_excluded_from_route_cap(client):
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("probes")
 def test_form_memory_over_1mib_rejected(client):
     """A urlencoded form field over the 1 MiB memory limit is rejected 413."""
     body = b"a=" + b"x" * (1 * _MIB + 100)
@@ -223,6 +211,7 @@ def test_form_memory_over_1mib_rejected(client):
     assert _error(resp)["code"] == "REQUEST_BODY_TOO_LARGE"
 
 
+@pytest.mark.usefixtures("probes")
 def test_form_parts_over_1000_rejected_without_tempfile_leak(
     client, tmp_path, monkeypatch
 ):
@@ -292,6 +281,7 @@ def _drive_chunked(app, path, body):
     return int(captured["status"].split(" ", 1)[0]), payload
 
 
+@pytest.mark.usefixtures("probes")
 def test_streamed_bytes_authoritative_over_cap(app):
     """A chunked body with no declared length is capped by its streamed bytes."""
     status, payload = _drive_chunked(app, "/api/__limit_read", b"x" * (1 * _MIB + 5000))
@@ -299,6 +289,7 @@ def test_streamed_bytes_authoritative_over_cap(app):
     assert b"REQUEST_BODY_TOO_LARGE" in payload
 
 
+@pytest.mark.usefixtures("probes")
 def test_streamed_under_cap_passes(app):
     """A chunked body under the cap streams through normally."""
     status, payload = _drive_chunked(app, "/api/__limit_read", b"x" * (500 * _KIB))
@@ -339,3 +330,9 @@ def test_urlencoded_cap_also_holds_for_chunked_body() -> None:
     assert _read_urlencoded_within_cap(io.BytesIO(exact), None, _FORM_MEMORY_CAP).read() == exact
     with pytest.raises(RequestEntityTooLarge):
         _read_urlencoded_within_cap(io.BytesIO(b""), _FORM_MEMORY_CAP + 1, _FORM_MEMORY_CAP)
+
+
+def test_the_shared_app_keeps_no_probe_address(app) -> None:
+    """시험용 주소는 그 시험이 끝나면 함께 쓰는 앱에서 사라진다."""
+    assert not [rule.rule for rule in app.url_map.iter_rules() if rule.endpoint.startswith("limit_read")]
+    assert not [endpoint for endpoint in app.view_functions if endpoint.startswith("limit_read")]

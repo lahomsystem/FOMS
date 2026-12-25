@@ -39,6 +39,10 @@ SIDES = ("old", "new", "again")
 MOST_PLACES, MOST_LINES = 10, 3
 #: 웹 서버의 값이 이 프로세스에 새지 않게 지운다. Redis 와 Sentry 로는 어차피 못 나가고, 연결 상한은 PGOPTIONS 를 덮는다.
 DROPPED = ("REDIS_URL", "SENTRY_DSN", "FOMS_DB_STATEMENT_TIMEOUT_MS", "FOMS_DB_IDLE_IN_TX_TIMEOUT_MS", "FOMS_NEW_AREAS")
+#: 웹 서버의 값은 이 앞머리를 달고 온다. 같은 이름으로 두면 다른 밤 작업이 읽어 하는 일이 달라진다.
+WEB_PREFIX = "WEB__"
+#: 웹 서버에서 받는 것은 기능 스위치뿐이다. 주소 · 비밀번호 · 열쇠는 이 꼴에 들지 않아 이 프로세스의 것을 덮지 못한다.
+SWITCH = re.compile(r"(?!.*(?:SECRET|TOKEN|KEY|URL|PASSWORD))(?:(?:FOMS|ERP|REV|USE)_\w+|CHANNEL_\w+_ENABLED)", re.ASCII)
 
 
 class Broken(RuntimeError):
@@ -59,9 +63,16 @@ class Seen(NamedTuple):
         return self.new not in (self.old, self.again)
 
 
+def web_switches() -> dict[str, str]:
+    """웹 서버의 기능 스위치. 이어 둔 곳이 틀리면 빈 값이 오므로, 빈 값은 받지 못한 것으로 친다."""
+    sent = {name.removeprefix(WEB_PREFIX): value for name, value in os.environ.items() if name.startswith(WEB_PREFIX)}
+    return {name: value for name, value in sent.items() if value and name not in DROPPED and SWITCH.fullmatch(name)}
+
+
 def child_env() -> dict[str, str]:
     """자식이 쓸 환경. SQLAlchemy 를 거치지 않는 연결까지 읽기 전용이 되게 PGOPTIONS 도 준다."""
-    env = {name: value for name, value in os.environ.items() if name not in DROPPED}
+    own = {name: value for name, value in os.environ.items() if name not in DROPPED and not name.startswith(WEB_PREFIX)}
+    env = {**own, **web_switches()}
     env.setdefault("SECRET_KEY", secrets.token_hex(32))
     return {**env, "PGOPTIONS": "-c default_transaction_read_only=on -c statement_timeout=60000",
             "FOMS_SKIP_TEMPLATE_WARM": "1", "PYTHONUTF8": "1"}
@@ -145,6 +156,13 @@ def tell(area: str, folder: Path) -> None:
         print(f"  밖으로 나가려다 막힘: {stopped}번", flush=True)
 
 
+def tell_switches() -> None:
+    """직원이 보는 화면과 같은 조건으로 견주는지. 스위치의 이름과 값은 적지 않는다."""
+    count = len(web_switches())
+    print(f"웹 서버의 기능 스위치 {count}개를 함께 씀" if count
+          else "웹 서버의 기능 스위치를 받지 못해, 꺼진 화면끼리 견줌", flush=True)
+
+
 def compare(area: str, seconds: float) -> None:
     """한 구역을 세 번 열고 결과를 적는다. 어떻게 끝나든 받은 답을 지운다.
 
@@ -164,6 +182,7 @@ def main(budget: float = BUDGET) -> int:
     if not areas:
         print(f"미리 견주기: {AREAS_ENV} 가 비어 있어 아무것도 하지 않음", flush=True)
         return 0
+    tell_switches()
     ends, broken = time.monotonic() + budget, 0
     for done, area in enumerate(areas):
         try:

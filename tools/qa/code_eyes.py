@@ -54,14 +54,14 @@ def unit_eyes(place: Place, new: Place, unit: Unit, table: Table) -> Iterator[st
 
 def file_eyes(module: Module, table: Table) -> Iterator[str]:
     """옛 파일 하나에서 눈으로 볼 것."""
-    left = [name for name in module.units if Place(module.path, name) not in table.moves]
+    left = [name for name in module.units if not table.home(Place(module.path, name))]
     if left:
         yield f"표에 적지 않은 옛 이름: {module.path} — {', '.join(left)}"
     for node in module.loose:
         yield f"옛 파일을 읽을 때 도는 줄(옮기지 않음): {module.path}:{node.lineno} — {ast.unparse(node).splitlines()[0][:100]}"
     changers = {name: unit.names[0] for unit in module.units.values() for name in unit.uses.rebound}
     for name, changer in changers.items():
-        homes = {table.moves[p].path if p in table.moves else p.path for p in (Place(module.path, name), Place(module.path, changer))}
+        homes = {(table.home(p) or p).path for p in (Place(module.path, name), Place(module.path, changer))}
         if len(homes) > 1:
             yield f"고치는 함수와 값이 다른 파일로 갈라짐: {module.path}:{name} — {changer}() 가 고친 값이 다른 쪽에는 안 보인다"
 
