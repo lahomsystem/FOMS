@@ -1,0 +1,16 @@
+# 운영 점검의 화면. 승인 요청은 상태마다 하나씩이다.
+/admin/backup-status
+/admin/ops/approvals/00000000-0000-4000-8000-000000000001
+/admin/ops/approvals/00000000-0000-4000-8000-000000000002
+/admin/ops/approvals/00000000-0000-4000-8000-000000000003
+/admin/ops/approvals/00000000-0000-4000-8000-000000000004
+/admin/ops/approvals/00000000-0000-4000-8000-000000000006
+/admin/ops/approvals/00000000-0000-4000-8000-000000000007
+/admin/ops/approvals/00000000-0000-4000-8000-000000000008
+# 빈 비밀번호로 누르면 브라우저가 막는다
+/admin/ops/approvals/00000000-0000-4000-8000-000000000001 >> #main-content button[type=submit]
+# 관리자가 아니면 다른 화면으로 넘어간다
+@cs_manager /admin/backup-status
+@cs_manager /admin/ops/approvals/00000000-0000-4000-8000-000000000001
+@sales /admin/backup-status
+@sales /admin/ops/approvals/00000000-0000-4000-8000-000000000001

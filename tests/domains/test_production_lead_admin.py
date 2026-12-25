@@ -26,6 +26,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
     _reset_rate_limits,
     _user,
 )
+from tests.support.company_admin_paths import template_source
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "prodlead_01_users_production_lead.py"
@@ -139,9 +140,9 @@ def test_forms_show_lead_checkbox_and_short_parts_note_and_list_says_lead(app):
 
 
 def test_admin_templates_have_no_inline_style_for_lead_fields():
-    for name in ("add_user.html", "edit_user.html", "user_list.html"):
-        src = (ROOT / "templates/auth" / name).read_text(encoding="utf-8")
-        marker = "data-approve-production-fields" if name == "user_list.html" else "data-production-lead-field"
+    for name in ("USER_ADD_TEMPLATES", "USER_EDIT_TEMPLATES", "USER_LIST_TEMPLATES"):
+        src = template_source(name)
+        marker = "data-approve-production-fields" if name == "USER_LIST_TEMPLATES" else "data-production-lead-field"
         block = src[src.index(marker):][:900]
         assert "style=" not in block and 'name="production_lead"' in block, name
 

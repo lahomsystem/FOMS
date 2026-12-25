@@ -1,0 +1,3 @@
+{
+  "foms.api.erp_order_draft._enqueue_draft_attachment_cleanup": "초안에 붙은 임시 파일을 지우도록 예약하는 함수가 주문 등록 API 안에 있다. 주문 등록 구역이 옮기면 그 구역의 service 함수로 바꾼다."
+}

@@ -13,8 +13,6 @@ import re
 from db import db_session
 from models import User
 from foms.services.notifications import choice_catalog
-from foms.web.auth import routes as auth_routes
-from foms.web.auth.routes import _AUDITED_USER_FIELDS, _user_audit_snapshot
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _admin_client,
     _edit,
@@ -23,6 +21,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
     _reset_rate_limits,
     _user,
 )
+from tests.support.company_admin_paths import _AUDITED_USER_FIELDS, _user_audit_snapshot, patch_target
 
 PAGE_TITLE = "받을 알림"
 INTRO = "끈 알림은 이 사람에게 아예 가지 않습니다. 폰도 울리지 않고 종 목록에도 나오지 않습니다."
@@ -117,7 +116,7 @@ def test_old_form_without_the_hidden_field_keeps_current_value(app):
 
 
 def test_refusal_sentence_saves_nothing_and_redraws_with_chosen_checks(app, monkeypatch):
-    monkeypatch.setattr(auth_routes, "validate_notif_off", lambda db, user, off: "이 알림을 받는 관리자가 한 명은 있어야 합니다.")
+    monkeypatch.setattr(*patch_target("validate_notif_off"), lambda db, user, off: "이 알림을 받는 관리자가 한 명은 있어야 합니다.")
     admin = _admin_client(app)
     uid = _make_user(team="CS")
     off = {KEYS[2]}
