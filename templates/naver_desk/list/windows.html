@@ -1,0 +1,32 @@
+{# 휴대폰의 물음 시트와 원본 보기 창.
+#}    <dialog class="wb-hsheet wb-ask" id="wb-ask" aria-labelledby="wb-ask-title" aria-describedby="wb-ask-who wb-ask-facts" aria-modal="true">
+        <div class="wb-hsheet__in">
+            <span class="wb-hsheet__grip" aria-hidden="true"></span>
+            <div class="wb-ask__body">
+                <h2 class="wb-hsheet__title" id="wb-ask-title" tabindex="-1"></h2>
+                <p class="wb-ask__who" id="wb-ask-who"></p>
+                <ul class="wb-ask__facts" id="wb-ask-facts"></ul>
+            </div>
+            <div class="wb-hsheet__foot">
+                <button type="button" class="btn btn-primary wb-ask__go" id="wb-ask-go"></button>
+                <button type="button" class="wb-hsheet__dismiss" id="wb-ask-cancel">그만두기</button>
+            </div>
+        </div>
+    </dialog>
+
+    <div class="modal fade" id="wb-modal-detail" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><span class="wb-dk">네이버 원본 — </span><span class="wb-ph">네이버 값 · 읽기 전용 — </span><span id="wb-detail-who"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+                </div>
+                <div class="modal-body" id="wb-detail-body" aria-busy="false">
+                    <p class="text-muted mb-0">불러오는 중…</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">닫기</button>
+                </div>
+            </div>
+        </div>
+    </div>

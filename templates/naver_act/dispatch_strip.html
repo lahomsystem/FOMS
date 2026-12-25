@@ -1,0 +1,104 @@
+{#
+  실측 화면에서 그날 실측한 네이버 주문의 발송처리를 보고 보내는 띠.
+
+  작업대의 띠와 같은 값(`build_preview`)을 쓴다. 따로 세면 두 화면의 수가 달라진다.
+  네이버 주문이 하나라도 있는 날은 다 보낸 뒤에도 띠를 남긴다. 띠가 사라지면 다 보냈는지, 보낼 것이 없었는지 알 수 없다.
+  지난 날짜에는 목록만 보이고 단추를 감춘다. 발송은 되돌릴 수 없어, 다른 날 목록을 보며 오늘 것을 보내면 안 된다.
+
+  받는 값: `bulk_dispatch`(없으면 아무것도 그리지 않는다), `naver_bulk_dispatch_enabled`(발송 기능을 켰는지).
+#}
+{% if bulk_dispatch and bulk_dispatch.show %}
+{# can_run: 한꺼번에 보내는 단추를 그린다. can_act: 단추의 스크립트를 싣는다.
+   실패한 집의 '다시 보내기'도 같은 스크립트를 쓰므로 보낼 집이 없어도 실패한 집이 있으면 싣는다. #}
+{% set can_run = naver_bulk_dispatch_enabled and bulk_dispatch.eligible and bulk_dispatch.is_today %}
+{% set can_act = naver_bulk_dispatch_enabled and (bulk_dispatch.eligible or bulk_dispatch.failed) and bulk_dispatch.is_today %}
+<details class="alert {% if bulk_dispatch.state == 'done' %}alert-success{% else %}alert-light{% endif %} border erp-naver-dispatch"
+         data-foms-no-autodismiss
+         data-naver-dispatch-count="{{ bulk_dispatch.count }}"
+         data-naver-dispatch-state="{{ bulk_dispatch.state }}"
+         data-naver-dispatch-sent="{{ bulk_dispatch.sent }}"
+         data-naver-dispatch-date="{{ bulk_dispatch.date }}">
+{% include 'naver_act/dispatch_strip_head.html' %}
+{% include 'naver_act/dispatch_strip_notices.html' %}
+  {% if can_run %}
+  <div class="mt-2">
+    <button type="button" class="btn btn-sm btn-primary"
+            data-naver-bulk-dispatch-run
+            data-naver-bulk-dispatch-count="{{ bulk_dispatch.eligible }}">
+      <i class="fas fa-paper-plane"></i>
+      오늘 {{ bulk_dispatch.eligible }}집 네이버 발송처리
+    </button>
+    <span class="text-muted small ms-2">누르면 되돌릴 수 없습니다.</span>
+  </div>
+  {% endif %}
+  {% if can_act %}
+  <div class="small fw-semibold text-primary mt-2" data-naver-bulk-dispatch-status hidden></div>
+  {% include 'naver_act/bulk_dispatch_button.html' %}
+  {% endif %}
+  <div class="table-responsive mt-2">
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>주문</th><th>네이버 주문</th><th>실측</th><th>발송</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in bulk_dispatch.day_rows %}
+        <tr data-naver-dispatch-link-id="{{ row.link_id }}" data-naver-dispatch-row="{{ row.link_id }}">
+          <td>
+            {% for oid in row.order_ids %}
+            <a href="{{ url_for('order_edit.edit_order', order_id=oid, open='erp-order') }}"
+               target="_blank" rel="noopener">#{{ oid }}</a>
+            {% endfor %}
+            <div class="text-muted small">{{ row.customer }}</div>
+          </td>
+          <td>
+            {{ row.order_no or '-' }}
+            <div class="text-muted small">{% if row.state == 'sent' %}발송 상품주문 {{ row.sent_orders }}건{% elif row.state == 'superseded' %}취소된 결제 · 상품주문 {{ row.product_orders }}건{% else %}보낼 상품주문 {{ row.sendable_orders }}건{% endif %}</div>
+          </td>
+          <td>
+            {% if row.measurement_done %}
+            <span class="text-muted small">실측완료</span>
+            {% else %}
+            <span class="badge bg-warning text-dark">완료 표시 없음</span>
+            {% endif %}
+          </td>
+          <td data-naver-dispatch-state-cell>
+            {% if row.state == 'sent' %}
+            <span class="text-success small fw-semibold">발송됨</span>
+            <div class="text-muted small">{{ row.sent_at }}{% if row.sent_by_naver %} · 판매자센터에서 보낸 건입니다{% endif %}</div>
+            {% if row.claim_excluded %}
+            {# 작업대와 같은 글이다. 고칠 때는 함께 고친다. #}
+            <div class="text-muted small">취소·반품 {{ row.claim_excluded }}건은 빼고 보냈습니다</div>
+            {% endif %}
+            {% elif row.state == 'superseded' %}
+            <span class="text-success small fw-semibold">발송됨</span>
+            <div class="text-muted small">재결제 건으로 나갔습니다 — {{ row.superseded_by }}{% if row.superseded_at %} · {{ row.superseded_at }}{% endif %}</div>
+            {% elif row.state == 'failed' %}
+            <span class="badge bg-danger">실패</span>
+            <div class="text-muted small">{{ row.failure_reason }}</div>
+            {% if can_act %}
+            <button type="button" class="btn btn-sm btn-outline-danger mt-1"
+                    data-naver-dispatch-retry="{{ row.link_id }}">이 집 다시 보내기</button>
+            {% endif %}
+            {% elif row.eligible %}
+            <span class="text-muted small">보낼 수 있음</span>
+            {% if row.claim_excluded %}
+            {# 작업대와 같은 글이다. 고칠 때는 함께 고친다. #}
+            <div class="text-muted small">클레임 {{ row.claim_excluded }}건은 빼고 보냅니다</div>
+            {% endif %}
+            {% else %}
+            <span class="badge bg-secondary">보낼 수 없음</span>
+            <div class="text-muted small">{{ row.reason }}</div>
+            {% if row.failure_reason %}
+            <div class="text-muted small">직전 실패: {{ row.failure_reason }}</div>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endif %}

@@ -1,0 +1,58 @@
+{
+  "SETTLE_SYNC_LOCK_KEY": {
+    "why": "잠금은 core 의 hold_lock 을 쓴다. 잠금 이름은 같다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_old_and_new_block_each_other"
+  },
+  "_LOCAL_LOCKS": {
+    "why": "잠금은 core 의 hold_lock 을 쓴다. 잠금 이름은 같다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_old_and_new_block_each_other"
+  },
+  "_LOCAL_LOCKS_GUARD": {
+    "why": "잠금은 core 의 hold_lock 을 쓴다. 잠금 이름은 같다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_old_and_new_block_each_other"
+  },
+  "settle_sync_lock": {
+    "why": "잠금은 core 의 hold_lock 을 쓴다. 잠금 이름은 같다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_old_and_new_block_each_other"
+  },
+  "_unlock": {
+    "why": "잠금은 core 의 hold_lock 을 쓴다. 잠금 이름은 같다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_old_and_new_block_each_other"
+  },
+  "read_settle_state": {
+    "why": "설정을 core 의 설정 문으로 읽는다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_odd_saved_state_is_read_the_same"
+  },
+  "write_settle_state": {
+    "why": "설정을 core 의 설정 문으로 저장한다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_the_state_is_made_when_missing"
+  },
+  "parse_settle_date": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_small_answers_are_the_same"
+  },
+  "parse_settle_amount": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_small_answers_are_the_same"
+  },
+  "_publish_progress": {
+    "why": "진행 적기를 queries 로 옮겼다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_a_run_saves_the_same"
+  },
+  "_SyncContext": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_a_run_saves_the_same"
+  },
+  "run_settle_sync": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_a_run_saves_the_same"
+  },
+  "_drive": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_a_run_saves_the_same"
+  },
+  "_finish": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_s1.py::test_a_run_saves_the_same"
+  }
+}

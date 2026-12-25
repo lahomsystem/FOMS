@@ -1,0 +1,287 @@
+/* 옆 창과 상품 대조표. */
+/* 오른쪽 상세 */
+.wb-option-raw { font-size: calc(16px * var(--wb-fs, 1)); font-weight: 700; line-height: 1.5; }
+
+/* 주문 단위와 상품주문 단위는 한 표에 섞지 않는다. */
+.wb-cmp-title { font-weight: 700; margin: 16px 0 6px; }
+.wb-cmp-title__sub { font-weight: 500; color: var(--wb-muted); font-size: calc(11.5px * var(--wb-fs, 1)); }
+/* 우리 담당자. FOMS 에만 있는 값이라 대조표 밖, 제목 줄 오른쪽에 둔다. */
+.wb-owner {
+    float: right;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 1px 9px;
+    border: 1px solid var(--wb-line);
+    border-radius: 999px;
+    background: var(--wb-surface-soft);
+    color: #111827;
+    font-weight: 600;
+    font-size: calc(12px * var(--wb-fs, 1));
+    line-height: 1.6;
+}
+.wb-owner__k { color: var(--wb-muted); font-weight: 500; }
+/* 후보 주문의 고객명 뒤에 붙는 담당자 */
+.wb-owner--inline { float: none; margin-left: 4px; padding: 0 7px; font-size: calc(11px * var(--wb-fs, 1)); }
+.wb-cmp { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--wb-fs, 1)); }
+
+/* 표는 칸을 꽉 채우고 숫자 칸만 너비를 정한다. 남는 너비는 사람이 읽고 규격을 채우는 제품과 옵션이 쓴다. */
+.wb-cmp th.wb-cmp__num,
+.wb-cmp td.wb-cmp__num { width: calc(92px * var(--wb-fs, 1)); }
+/* 금액은 자릿수가 많아 마지막 칸을 조금 넓게 잡는다. */
+.wb-cmp th.wb-cmp__num:last-child,
+.wb-cmp td.wb-cmp__num:last-child { width: calc(128px * var(--wb-fs, 1)); }
+/* 후보 표의 금액 칸에는 총 견적과 예약금이 더 들어간다. 천만 원대 예약금이 접히지 않는 너비다. */
+.wb-cmp--cand th.wb-cmp__num,
+.wb-cmp--cand td.wb-cmp__num { width: calc(120px * var(--wb-fs, 1)); }
+/* 상품주문 대조표는 좁은 화면에서도 칸을 짜내지 않는다. 줄이면 제품명이 한 글자씩 세로로 선다. 넘치는 만큼은 옆으로 민다. 후보 카드는 좁은 칸에 들어가므로 이 표에만
+   건다. */
+.wb-cmp--members { min-width: calc(680px * var(--wb-fs, 1)); }
+/* 제품 칸의 가장 좁은 너비. 앞뒤 칸에 밀려 제품명이 세로로 서지 않게 한다. */
+.wb-cmp--members th:nth-child(2),
+.wb-cmp--members td:nth-child(2) { min-width: calc(150px * var(--wb-fs, 1)); }
+.wb-cmp th,
+.wb-cmp td { padding: 7px 8px; border-bottom: 1px solid var(--wb-line-soft); vertical-align: top; }
+.wb-cmp thead th { font-size: calc(11.5px * var(--wb-fs, 1)); color: var(--wb-muted); text-align: left; background: var(--wb-surface-soft); }
+/* 글자를 키우면 칸도 넓어진다. 그러지 않으면 상품주문번호가 두 줄로 접힌다. */
+.wb-cmp td.wb-cmp__k { color: var(--wb-muted); width: calc(104px * var(--wb-fs, 1)); }
+.wb-cmp td.wb-cmp__num { text-align: right; font-variant-numeric: tabular-nums; }
+/* 옵션 원문은 자르지 않는다. 이것을 보고 규격을 채운다. */
+.wb-cmp__option { color: var(--wb-muted); font-size: calc(11.5px * var(--wb-fs, 1)); white-space: pre-wrap; }
+
+/* 쿠폰. 색을 쓰지 않고, 쓴 집은 굵게 안 쓴 집은 흐리게 적는다. 우리가 낸 몫만 진하다. */
+.wb-coupon {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 2px 0 8px;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+.wb-coupon__on { color: #111827; font-weight: 600; }
+.wb-coupon__amt { color: #111827; font-variant-numeric: tabular-nums; }
+.wb-coupon__burden {
+    color: #b45309;
+    font-variant-numeric: tabular-nums;
+}
+.wb-coupon__burden--naver { color: var(--wb-muted); }
+.wb-coupon__none { color: var(--wb-muted); }
+
+.wb-cmp__coupon {
+    color: var(--wb-muted);
+    font-size: calc(10.5px * var(--wb-fs, 1));
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* 취소 · 반품 까닭의 원문. 줄바꿈과 빈칸까지 그대로 보여 준다. */
+.wb-claim-reason {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--wb-danger-line);
+    background: var(--wb-danger-soft);
+    border-radius: 0 6px 6px 0;
+}
+
+.wb-claim-reason__k {
+    flex: none;
+    color: var(--wb-danger);
+    font-weight: 700;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+.wb-claim-reason__v {
+    color: #111827;
+    font-weight: 600;
+    font-size: calc(13px * var(--wb-fs, 1));
+    white-space: pre-wrap;
+}
+
+/* 반품의 수거 · 환불 · 회수지. 까닭보다 덜 급해 바탕 없이 선만 긋는다. */
+.wb-return {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-left: 3px solid var(--wb-danger-line);
+    border-radius: 0 6px 6px 0;
+}
+
+.wb-return__k {
+    flex: none;
+    color: var(--wb-danger);
+    font-weight: 700;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+.wb-return__v {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    color: #111827;
+    font-size: calc(12px * var(--wb-fs, 1));
+}
+
+/* 값 하나가 한 조각이다. 좁아도 값 가운데에서 줄이 바뀌지 않는다. */
+.wb-return__i { white-space: nowrap; }
+
+/* 발송 결과. 늘 강조하면 정상인 집까지 경고로 보이므로 다른 줄과 같게 둔다. */
+.wb-sendline__status { color: var(--wb-muted); }
+
+.wb-sendline__warn {
+    margin-left: 6px;
+    color: var(--wb-danger);
+    font-weight: 700;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+}
+
+/* 한쪽에만 기록이 있는 줄만 바탕을 칠한다. */
+.wb-cmp tr.wb-sendline--gap > td { background: var(--wb-danger-soft); }
+
+.wb-sendline__gap {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--wb-danger);
+    color: #fff;
+    font-weight: 700;
+    font-size: calc(10.5px * var(--wb-fs, 1));
+}
+
+/* 일부만 취소했을 때 남은 수량과 금액. 위의 값은 취소해도 줄지 않는 처음 값이라 그 밑에 적는다. */
+.wb-cmp__remain {
+    color: var(--wb-danger);
+    font-weight: 600;
+    font-size: calc(10.5px * var(--wb-fs, 1));
+    font-variant-numeric: tabular-nums;
+}
+
+/* 합계 줄. 윗선을 진하게 긋고 숫자만 굵게 한다. */
+.wb-cmp__total > td {
+    border-top: 2px solid var(--wb-line);
+    border-bottom: none;
+    background: var(--wb-surface-soft);
+    font-weight: 700;
+}
+/* 읽지 못한 금액이 있으면 합계 대신 적는 글. 합계로 읽히지 않게 굵게 하지 않는다. */
+.wb-cmp__total-unknown {
+    color: var(--wb-muted);
+    font-weight: 400;
+    font-size: calc(10.5px * var(--wb-fs, 1));
+}
+
+/* 네이버 취소 · 반품 까닭의 원문. 두 줄까지만 보인다. */
+.wb-cand__reason {
+    margin-top: 2px;
+    color: var(--wb-fg);
+    font-size: calc(11px * var(--wb-fs, 1));
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 이력의 원본 창도 상세와 같은 모양을 쓴다. */
+.wb-detail__head {
+    margin-bottom: 10px;
+}
+
+.wb-detail__title {
+    font-weight: 700;
+    font-size: calc(15px * var(--wb-fs, 1));
+}
+
+.wb-detail__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* 읽기만 하는 창이라고 알리는 줄 */
+.wb-detail__note {
+    margin: 6px 0 0;
+    color: var(--wb-muted);
+}
+
+/* 이력의 '원본 보기'. 옆의 다른 링크와 같은 모양으로 두고 단추처럼 보이지 않게 한다. */
+.wb-hist-detail {
+    white-space: nowrap;
+}
+
+/* 이력의 '열기' 칸. 좁아도 낱말 가운데에서 끊기지 않는다. */
+.wb-hist-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+}
+
+.wb-hist-open {
+    white-space: nowrap;
+}
+
+.wb-detail__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.wb-cand__claim {
+    display: inline-block;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--wb-line);
+    background: var(--wb-surface-soft);
+    color: var(--wb-muted);
+    white-space: nowrap;
+}
+
+.wb-cand__claim--dead {
+    background: var(--wb-danger-soft);
+    border-color: var(--wb-danger-line);
+    color: var(--wb-danger);
+}
+
+/* 확정 전의 취소 · 반품. 확정된 것(빨강)과 색이 달라야 옛 주문을 잘못 접지 않는다. 점선은 아직 굳지 않았다는 뜻이다. */
+.wb-cand__claim--pending {
+    background: var(--wb-warn-soft);
+    border-color: var(--wb-warn-line);
+    border-style: dashed;
+    color: var(--wb-warn);
+}
+
+/* 살아 있는 결제 */
+.wb-cand__claim--alive {
+    background: var(--wb-accent-soft);
+    border-color: var(--wb-accent-line);
+    color: var(--wb-accent);
+}
+
+.wb-cand__claim--part { border-style: dashed; }
+
+.wb-cand__delta {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: calc(12px * var(--wb-fs, 1));
+}
+
+/* 이 주문의 총 견적과 예약금. 위의 네이버 금액과 점선 하나로만 가른다. */
+.wb-cand__erp {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--wb-line);
+    font-size: calc(12px * var(--wb-fs, 1));
+    font-variant-numeric: tabular-nums;
+}
+.wb-cand__erp > div { white-space: nowrap; }
+/* 예약금을 마지막으로 고친 사람과 때 */
+.wb-cand__erp .wb-cand__erp-who { color: var(--wb-muted); }

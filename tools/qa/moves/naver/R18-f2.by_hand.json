@@ -1,0 +1,42 @@
+{
+  "confirm_place_order": {
+    "why": "막기 · 낡은 실패 지우기 · 보내기 · 결과 적기로 나눴다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_발주확인에_네이버가_한_답대로_적는다"
+  },
+  "_demote_failure": {
+    "why": "실패 칸 셋을 비우는 값을 한 이름으로 모았다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_확인한_실패만_지운다"
+  },
+  "_clear_settled_failures": {
+    "why": "모르는 일이면 빈 목록으로 지나가게 하고 갈래를 하나로 줄였다. 적는 까닭은 같다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_승인이_끝나면_같은_일의_실패만_내린다"
+  },
+  "clear_failure": {
+    "why": "내릴 줄을 먼저 고른 뒤 내린다. 내린 수와 남긴 수는 같다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_확인한_실패만_지운다"
+  },
+  "_refuse_dispatched_for_cancel": {
+    "why": "부르는 함수가 새 폴더의 파일로 옮겨졌다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_취소하면_안_되는_집은_네이버를_부르지_않는다"
+  },
+  "_cancel_scope": {
+    "why": "추가구성상품이 빠졌는지 보는 자리를 따로 뺐다. 보는 차례는 같다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_취소하면_안_되는_집은_네이버를_부르지_않는다"
+  },
+  "cancel_order": {
+    "why": "보내기 · 결과 적기 · 오류 내기로 나눴다.",
+    "test": "tests/areas/naver/test_twin_f2.py::test_취소에_네이버가_한_답대로_적는다"
+  },
+  "_claim_row_reason": {
+    "why": "부르는 함수가 새 폴더의 파일로 옮겨졌다.",
+    "test": "tests/areas/naver/test_twin_f2_plan.py::test_줄마다_보낼_수_없는_까닭"
+  },
+  "_plan_selection": {
+    "why": "이미 보낸 줄인지 보는 식을 함수로 뺐다.",
+    "test": "tests/areas/naver/test_twin_f2_plan.py::test_보낼_대상을_미리_보여_준다"
+  },
+  "plan_claim_scope": {
+    "why": "상품주문번호를 뽑는 식을 함수로 뺐다.",
+    "test": "tests/areas/naver/test_twin_f2_plan.py::test_보낼_대상을_미리_보여_준다"
+  }
+}

@@ -1,0 +1,27 @@
+# 주문 고치기 화면의 네이버 창에서 누르는 저장 주소. tools/qa/fixtures/naver_ingest.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+
+# 옮겨 적었다는 표시
+POST /admin/naver-ingest/84/dock-state {"checked": true}
+@sales POST /admin/naver-ingest/85/dock-state {"checked": true}
+/edit/5
+POST /admin/naver-ingest/84/dock-state {"checked": false}
+@outside POST /admin/naver-ingest/91/dock-state {"checked": true}
+@accounting POST /admin/naver-ingest/92/dock-state {"checked": true}
+
+# 추가 상품을 어느 본품에 넣을지
+POST /admin/naver-ingest/105/dock-state {"assigned_main": "2026122000009501"}
+POST /admin/naver-ingest/105/dock-state {"assigned_main": "COMMON"}
+/edit/15
+POST /admin/naver-ingest/105/dock-state {"assigned_main": null}
+@sales POST /admin/naver-ingest/105/dock-state {"checked": true, "assigned_main": "2026122000009500"}
+POST /admin/naver-ingest/105/dock-state {"assigned_main": "1"} => 400
+
+# 거절되는 요청
+POST /admin/naver-ingest/84/dock-state {} => 400
+POST /admin/naver-ingest/99999/dock-state {"checked": true} => 404
+@freelancer POST /admin/naver-ingest/84/dock-state {"checked": true} => 403
+@viewer POST /admin/naver-ingest/84/dock-state {"checked": true} => 302
+/edit/5
+/edit/7
+/edit/15

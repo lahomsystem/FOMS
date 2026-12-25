@@ -57,8 +57,8 @@
    "model": "sonnet",
    "effort": "medium",
    "done": [
-    "python -X utf8 tools/qa/move_code.py tools/qa/moves/naver/R18-all.json --write  ->  종료 0, 새 파일 109개",
-    "python tools/qa/same_code.py tools/qa/moves/naver/R18-all.json  ->  다름 0",
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/naver/R18-whole.json --write  ->  종료 0, 새 파일 109개",
+    "python tools/qa/same_code.py tools/qa/moves/naver/R18-whole.json  ->  다름 0",
     "python -c \"import app; print(\\\"APP_OK\\\")\"  ->  APP_OK",
     "python tools/qa/areas.py --list  ->  새 폴더 넷이 보인다",
     "git diff --stat -- foms/services/integrations/naver_commerce foms/web/admin  ->  빈 줄(옛 파일은 안 고친다)"

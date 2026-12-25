@@ -3,18 +3,18 @@
   "foms/areas/naver/service/failure_reason.py": {
    "about": "실패한 까닭을 화면에 보일 글로 바꾼다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_failure_reason"
+    "foms/web/admin/naver_ingest.py:_failure_reason as failure_reason"
    ]
   },
   "foms/areas/naver/service/run_view.py": {
    "about": "모으기 · 백필 · 앱 만료 상태를 화면에 보일 값으로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_backfill_defaults",
-    "foms/web/admin/naver_ingest.py:_watermark_view",
-    "foms/web/admin/naver_ingest.py:_watermark_rev",
-    "foms/web/admin/naver_ingest.py:_run_summary_text",
-    "foms/web/admin/naver_ingest.py:_expiry_view",
-    "foms/web/admin/naver_ingest.py:_dispatch_time_text",
+    "foms/web/admin/naver_ingest.py:_backfill_defaults as backfill_defaults",
+    "foms/web/admin/naver_ingest.py:_watermark_view as watermark_view",
+    "foms/web/admin/naver_ingest.py:_watermark_rev as watermark_rev",
+    "foms/web/admin/naver_ingest.py:_run_summary_text as run_summary_text",
+    "foms/web/admin/naver_ingest.py:_expiry_view as expiry_view",
+    "foms/web/admin/naver_ingest.py:_dispatch_time_text as dispatch_time_text",
     "foms/web/admin/naver_ingest.py:_can_run_now"
    ]
   },
@@ -44,10 +44,18 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-c2.json",
+  "R18-c3.json",
+  "R18-j3.json"
  ]
 }

@@ -1,0 +1,183 @@
+{# 네이버 수집 작업대의 바깥 틀.
+#}{% extends "admin/layout.html" %}
+
+{# 탭은 처리와 이력 둘이다. 상세 화면은 `pane/pane.html` 하나로 그리고, 줄을 눌러 상세만 받을 때도 같은 파일을 쓴다. 줄의 링크는 그대로 두어 스크립트가 없어도 화면을 옮겨 가며 일할 수 있다. #}
+
+{% block title %}네이버 수집{% endblock %}
+
+{% block styles %}
+{# 폰에서 쓰는 글꼴. 폰 폭에서만 받는다. 주소는 다른 ERP 화면과 같다. #}
+<link rel="stylesheet" media="(max-width: 767.98px)" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j">
+<link rel="stylesheet" href="{{ asset_url('dist/naver-desk.css') }}">
+{% endblock %}
+
+{% block content %}
+{{ mark('wb_head_region') }}
+<div class="container-fluid naver-workbench"
+     data-active-tab="{{ active_tab }}" data-active-filter="{{ active_filter }}"
+     data-active-sort="{{ active_sort or 'new' }}">
+
+{% include 'naver_desk/list/head.html' %}
+
+    {# 실패가 있을 때만 보이고, 어느 탭에서나 보인다. 저절로 닫히면 까닭을 못 읽으므로 data-foms-no-autodismiss 를 꼭 붙인다. #}
+    {# 네이버 결제가 모두 취소됐는데 살아 있는 주문. 실패가 더 급해서 그 아래에 둔다. #}
+    {# 폰에서는 띠들을 한 줄로 줄이고 누르면 펼친다. PC 는 늘 펼쳐 둔다. 정말 그려지는 띠만 세야 하므로 아래 각 띠의 `{% if %}` 와 조건이 같아야 한다. #}
+    {% set _alert_parts = [] %}
+    {% if ghosts and ghosts.count %}{% set _ = _alert_parts.append(('결제가 다 취소된 주문', ghosts.count)) %}{% endif %}
+    {% if partial_claims and partial_claims.count %}{% set _ = _alert_parts.append(('부분 취소', partial_claims.count)) %}{% endif %}
+    {% if origin_cleanup and origin_cleanup.count %}{% set _ = _alert_parts.append(('옛 주문 정리', origin_cleanup.count)) %}{% endif %}
+    {% if bulk_dispatch and bulk_dispatch.show %}
+    {% if bulk_dispatch.state == 'done' %}{% set _ = _alert_parts.append(('오늘 발송 완료', 0)) %}
+    {% elif bulk_dispatch.state == 'none' %}{% set _ = _alert_parts.append(('오늘 발송 · 붙일 집', bulk_dispatch.unlinked or 0)) %}
+    {% else %}{% set _ = _alert_parts.append(('오늘 발송', bulk_dispatch.count or 0)) %}{% endif %}
+    {% endif %}
+    {% if failures %}{% set _ = _alert_parts.append(('처리 실패', failures|length)) %}{% endif %}
+    {% set _alert_total = _alert_parts | map(attribute=1) | sum %}
+    {# 발송 알림을 누르고 오면(`?open=dispatch`) 오늘 발송 띠를 펼쳐 둔다. #}
+    {% set _open_dispatch = request.args.get('open') == 'dispatch' and bulk_dispatch and bulk_dispatch.show %}
+    {% if _alert_parts %}
+    <div class="wb-alerts" data-wb-alert-sections="{{ _alert_parts|length }}" data-wb-alert-total="{{ _alert_total }}">
+        <button type="button" class="wb-alerts__toggle" id="wb-alerts-toggle"
+                aria-expanded="{{ 'true' if _open_dispatch else 'false' }}" aria-controls="wb-alerts-body">
+            <span class="wb-alerts__head">{% if _alert_total %}확인할 주문 <b>{{ _alert_total }}</b>건{% else %}알림{% endif %}</span>
+            <span class="wb-alerts__parts">{% for label, n in _alert_parts %}{{ label }}{% if n %} {{ n }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+            <i class="fas fa-chevron-right wb-alerts__chev" aria-hidden="true"></i>
+        </button>
+        <div class="wb-alerts__body" id="wb-alerts-body">
+    {% endif %}
+{% include 'naver_desk/list/ghosts.html' %}
+
+    {# 집 하나가 모두 취소 · 반품됐지만 다른 집이 살아 있는 주문. 승인과 거부는 그 집의 상세 화면에서 한다. #}
+{% include 'naver_desk/list/partial_claims.html' %}
+
+    {# 다시 결제한 뒤 정리하지 않은 옛 주문. 그대로 두면 손님의 돈이 두 번 묶인다. 다시 읽기는 보기만 하므로 묻지 않는다. #}
+{% include 'naver_desk/list/origin_cleanup.html' %}
+
+    {# 오늘 실측한 네이버 주문. 보낼 집이 없어도 띠를 남긴다. 사라지면 다 보낸 것인지 처음부터 없던 것인지 알 수 없다. 보낼 수 없는 집도 까닭과 함께 보인다. #}
+{% include 'naver_desk/list/bulk_dispatch.html' %}
+
+{% include 'naver_desk/list/failures.html' %}
+    {% if _alert_parts %}
+        </div>
+    </div>
+    {% endif %}
+
+
+    {% if active_tab == 'work' %}
+{% include 'naver_desk/list/work_filters.html' %}
+    <div class="wb-split">
+
+{{ mark('wb_head_region') }}
+{% include 'naver_desk/list/queue.html' %}
+
+        {# 상세 화면. 줄을 누르면 #wb-pane 을 통째로 바꾼다. #}
+        {# 폰에서는 줄을 누르면 상세가 화면을 덮고 '‹ 목록'이나 뒤로 가기로 닫는다. #wb-pane 은 통째로 바뀌므로 위아래 막대와 더 할 일 시트는 그 밖에 둔다. 막대의 단추는 상세 화면의 단추를 대신 누른다(data-proxy-for). PC 에서는 막대를 숨긴다. #}
+        <div class="wb-layer" id="wb-layer">
+            <div class="wb-layer__bar">
+                <button type="button" class="wb-pane-back" id="wb-pane-back" aria-label="목록으로 돌아가기">
+                    <i class="fas fa-chevron-left" aria-hidden="true"></i> 목록
+                </button>
+                <div class="wb-layer__who" aria-live="polite">
+                    <h2 class="wb-layer__name" id="wb-layer-name" tabindex="-1"></h2>
+                    {# 차례 이름. 'N / M' 이 어느 차례의 몇 번째인지 알린다. #}
+                    <p class="wb-layer__sub"><span id="wb-layer-state"></span><span class="wb-layer__pos" id="wb-layer-pos"></span>{% if active_sort == 'due' %}<span class="wb-layer__sort"> · 기한순</span>{% endif %}</p>
+                    {# 합계 금액과 발송 기한. 화면이 상세 화면의 값으로 채운다. #}
+                    <p class="wb-layer__meta" id="wb-layer-meta"></p>
+                </div>
+                <button type="button" class="wb-layer__step" id="wb-layer-prev"
+                        aria-label="이전 주문" aria-disabled="true">
+                    <i class="fas fa-chevron-left" aria-hidden="true"></i><span class="wb-layer__step-t">이전</span>
+                </button>
+                <button type="button" class="wb-layer__step" id="wb-layer-next"
+                        aria-label="다음 주문" aria-disabled="true">
+                    <span class="wb-layer__step-t">다음</span><i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+            {{ mark('pane') }}
+            {% include "naver_desk/pane/pane.html" %}
+            {{ mark('pane') }}
+            {# 아래 막대. 지금 누를 수 있는 첫 단추 하나와 '더보기'를 둔다. 누를 수 있는지는 상세 화면의 단추를 보고 안다. #}
+            <div class="wb-layer__acts">
+                <button type="button" class="btn btn-primary wb-layer__primary" id="wb-layer-primary" hidden></button>
+                <button type="button" class="wb-layer__more" id="wb-more-open"
+                        aria-haspopup="dialog" aria-expanded="false" aria-controls="wb-more">더보기</button>
+            </div>
+            {# 더 할 일 시트. 못 누르는 단추도 흐리게 보이고 까닭을 붙인다. 열 때마다 새로 만든다. #}
+            <dialog class="wb-hsheet wb-more" id="wb-more" aria-labelledby="wb-more-title" aria-modal="true">
+                <div class="wb-hsheet__in">
+                    <span class="wb-hsheet__grip" aria-hidden="true"></span>
+                    <div class="wb-hsheet__head">
+                        <h2 class="wb-hsheet__title" id="wb-more-title" tabindex="-1">더 할 일</h2>
+                        <button type="button" class="wb-hsheet__close" id="wb-more-close" aria-label="닫기">
+                            <i class="fas fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <ul class="wb-more__list" id="wb-more-list"></ul>
+                    {# 맨 아래는 늘 닫기다. '더보기'를 두 번 눌러도 닫히기만 한다. #}
+                    <div class="wb-hsheet__foot">
+                        <button type="button" class="wb-hsheet__dismiss" id="wb-more-dismiss">닫기</button>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+    </div>
+
+    {# 여러 집에 발주 확인을 보내기 전에 묻는 창. 집 수와 이름은 고른 대로 화면이 채운다. 막대가 숨어도 열려야 해서 막대 밖에 둔다. #}
+    <div class="modal fade" id="wb-modal-bulk" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">발주확인을 보내기 전에 확인하세요</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+                </div>
+                <div class="modal-body">
+                    {# 집 수와 상품주문 수를 함께 적는다. 집 수만 보면 정말 몇 건인지 모른다. #}
+                    <p class="fw-semibold mb-2">
+                        선택한 <span id="wb-bulk-count">0</span>주문 ·
+                        상품주문 <span id="wb-bulk-items">0</span>건
+                        (<span id="wb-bulk-names"></span>)을 네이버에 <b>발주확인</b>으로 보냅니다.
+                        <span class="d-block small fw-normal text-muted mt-1">
+                            이미 발주확인이 끝난 형제는 빠집니다 — 목록의 '건 묶음'(주문 전체 수)보다
+                            적을 수 있습니다.
+                        </span>
+                    </p>
+                    {# 되돌릴 수 없다는 것 #}
+                    <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                        네이버로 나가는 호출이라 되돌릴 수 없습니다.
+                    </div>
+                    {# 보낸 뒤에 할 수 있는 것 #}
+                    <p class="small text-muted mb-0">
+                        보낸 뒤에는 상태가 <b>발주확인 완료</b>로 바뀌고, 그 주문의 <b>발송처리</b>가 열립니다.
+                        실패한 주문이 있으면 화면 위에 실패 목록과 사유가 남습니다.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                    <button type="button" class="btn btn-primary" id="wb-bulk-confirm">보내기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    {# 보기만 하는 표다. 줄에 처리 단추와 data-link-id 를 두지 않는다. 두면 지난 주문을 취소하거나 발송할 수 있게 된다. 수는 모두 집 단위다. #}
+    {# 수집 상태. 회계팀 · 영업팀에게는 보이지 않는다(`_is_ingest_admin`). CS 팀은 '지금 수집'만 쓸 수 있고, `ingest_admin` 이 거짓이면 만료일과 지난 주문 모아 오기를 그리지 않는다. #}
+{% include 'naver_desk/list/ingest_status.html' %}
+
+    {% include 'naver_desk/list/history.html' %}
+    {% endif %}
+
+    {# 이력 상세 창. 내용은 화면이 넣는다. 상세 화면과 겹치지 않게 내용에는 id 가 없고 처리 단추도 없다. #}
+    {# 옛 주문을 띠에서 바로 취소하거나 반품하는 창. 상세 화면의 창과 id 가 겹치지 않게 `wb-origin-` 을 붙인다. 무엇이 일어나는지, 되돌릴 수 없다는 것, 대상을 모두 적는다. 적힌 건수는 사람이 읽는 것이고 처리할 집은 서버가 다시 고른다. #}
+{{ mark('wb_modals') }}
+{% include 'naver_desk/list/origin_modals.html' %}
+
+    {# 폰에서 묻는 시트. 창 없이 바로 하던 일을 한 번 묻는다. 글은 화면이 그때그때 채운다. 두 탭이 함께 쓴다. 맨 아래 단추는 늘 그만두기다. #}
+{% include 'naver_desk/list/windows.html' %}
+</div>
+{{ mark('wb_modals') }}
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ asset_url('dist/naver-desk.js') }}"></script>
+{% endblock %}

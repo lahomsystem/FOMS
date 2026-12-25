@@ -1,0 +1,188 @@
+{# 옆 창의 머리: 누구의 주문이고 지금 어디까지 됐는지.
+#}    <div class="card-header py-2 wb-detail__head">
+        <div class="d-flex flex-wrap align-items-center gap-2 wb-detail__title">
+            <span class="fw-semibold">{{ selected.naver.recipient_name or selected.external_id }}</span>
+            {# 폰에서는 긴 번호를 머리의 맨 끝 줄로 내린다. #}
+            <span class="small text-muted wb-detail__no">상품주문 {{ selected.external_id }}</span>
+            {% if member_count > 1 %}
+            <span class="badge bg-light text-dark">{{ member_count }}건 묶음</span>
+            {% endif %}
+            {# 주문과의 관계. 누를 수 있는 단추가 달라지므로 머리에 둔다. #}
+            {% if rel_label %}
+            <span class="badge bg-info text-dark">{{ rel_label }}</span>
+            {% endif %}
+            {% if household_claimed and claim_label %}
+            <span class="badge bg-danger">{{ claim_label }}</span>
+            {% endif %}
+            {% if household_canceled %}
+            <span class="badge bg-secondary">취소 완료</span>
+            {% endif %}
+            {% if selected.order_id %}
+            <span class="badge bg-primary">주문 #{{ selected.order_id }}</span>
+            {% endif %}
+            {# 휴지통에 있는 주문이라고 알린다. 취소 · 반품이 없어도 보인다. 아래 표와 같은 낱말을 쓰고, 시각은 알 때만 적는다. 바탕색만 주면 글자가 안 보일 수 있어 `text-white` 를 함께 준다. #}
+            {% if order_trashed %}
+            <span class="badge bg-dark text-white">휴지통</span>
+            {% if order_trashed_at_text %}
+            <span class="small text-muted">{{ order_trashed_at_text }} 삭제</span>
+            {% endif %}
+            {% endif %}
+            {# 발주 확인이 끝났다는 표시. title 에만 두면 폰에서 읽을 수 없다. #}
+            {% if not place_pending and not locked %}
+            <span class="badge bg-success">발주확인 완료</span>
+            {% endif %}
+        </div>
+
+        {# 취소 · 반품의 자세한 사유. 다시 결제한 것인지 추가 결제인지 여기서 알 수 있다. 없으면 그리지 않는다. #}
+        {% if selected.claim.detailed_reason %}
+        <div class="wb-claim-reason small" data-foms-no-autodismiss>
+            <span class="wb-claim-reason__k">취소·반품 상세 내용</span>
+            <span class="wb-claim-reason__v">{{ selected.claim.detailed_reason }}</span>
+        </div>
+        {% endif %}
+
+        {# 반품이 어디까지 됐는지. 회수 · 회수할 곳 · 환불을 네이버가 준 그대로 보이고, 없는 값은 그리지 않는다. #}
+        {# 진행 줄은 알릴 것이 하나라도 있을 때만 그린다. 회수할 곳만 온 건은 아래 줄이 보인다. #}
+        {# 제목은 단계와 종류에 따라 바뀐다(`mapping.extract_return_axis`). 끝난 반품을 '진행'이라고 하거나 교환을 반품이라고 하지 않게 한다. #}
+        {% set ra = selected.return_axis %}
+        {% if ra.collect_completed_at or ra.collect_method or ra.return_completed_at
+              or ra.refund_expected_pending or ra.refund_standby_status %}
+        <div class="wb-return small" data-foms-no-autodismiss>
+            <span class="wb-return__k">{{ ra.progress_title }}</span>
+            <span class="wb-return__v">
+                {% if ra.collect_completed_at %}
+                <span class="wb-return__i">수거 완료 {{ ra.collect_completed_at }}</span>
+                {% endif %}
+                {% if ra.collect_method %}
+                <span class="wb-return__i">회수 방법 {{ ra.collect_method_label }}</span>
+                {% endif %}
+                {% if ra.return_completed_at %}
+                <span class="wb-return__i">{{ ra.kind_label }} 완료일 {{ ra.return_completed_at }}</span>
+                {% endif %}
+                {# 이미 끝난 건에는 환불 예정일을 적지 않는다. #}
+                {% if ra.refund_expected_pending %}
+                <span class="wb-return__i">환불 예정 {{ ra.refund_expected_at }}</span>
+                {% endif %}
+                {# 환불이 끝난 것을 아는 값일 때만 '환불 완료'라고 적고, 모르는 값은 온 그대로 보인다. 보류 사유는 기다리는 중일 때만 적는다. 끝난 뒤에는 낡은 값이다. #}
+                {% if ra.refund_done %}
+                <span class="wb-return__i">환불 완료</span>
+                {% elif ra.refund_standby_status %}
+                <span class="wb-return__i">환불 대기 {{ ra.refund_standby_status }}{% if ra.refund_standby_reason %} — {{ ra.refund_standby_reason }}{% endif %}</span>
+                {% endif %}
+            </span>
+        </div>
+        {% endif %}
+        {% if ra.collect_address.address %}
+        <div class="wb-return small" data-foms-no-autodismiss>
+            <span class="wb-return__k">회수지</span>
+            <span class="wb-return__v">
+                <span class="wb-return__i">{{ ra.collect_address.address }}</span>
+                {# 회수할 곳의 우편번호. 네이버가 준 값이라 그대로 보이고 없으면 그리지 않는다. #}
+                {% if ra.collect_address.zip_code %}
+                <span class="wb-return__i">우편번호 {{ ra.collect_address.zip_code }}</span>
+                {% endif %}
+                {% if ra.collect_address.name %}
+                <span class="wb-return__i">{{ ra.collect_address.name }}</span>
+                {% endif %}
+                {% if ra.collect_address.tel %}
+                <span class="wb-return__i">{{ ra.collect_address.tel }}</span>
+                {% endif %}
+            </span>
+        </div>
+        {% endif %}
+
+        {# 왼쪽 목록에 없는 집을 열었다고 알린다. 이력에서 들어오면 이렇게 된다. `is defined` 는 이 조각만 그릴 때를 위한 것이다. #}
+        {# 상세만 받을 때는 서버가 목록에 있는 집인지 모른다. 그래서 늘 그리되 `hidden` 으로 숨기고, 화면이 앞에서 안 값을 옮긴다. #}
+        <div class="wb-acts__why small" id="wb-offlist"
+             {% if not (selected_offlist is defined and selected_offlist) %}hidden{% endif %}>
+            <b>지금 목록에 없는 주문</b>입니다 — 아래 버튼은 이 주문에 그대로 나갑니다.
+        </div>
+
+        {# 처리 단추. 취소 · 반품 중이거나 취소가 끝난 집은 모두 잠그고 '확인 완료'만 연다. #}
+{% include 'naver_desk/pane/actions.html' %}
+
+        {# 취소 · 반품이 끝난 주문을 휴지통에 보내는 칸. 환불 단추와 헷갈리지 않게 선으로 가른다. 판단은 서버의 `judge_order_discard` 가 그 주문의 모든 집을 보고 한다. 할 수 없을 때도 단추를 숨기지 않고 까닭을 적는다. #}
+{% include 'naver_desk/pane/discard.html' %}
+
+        {# 왜 잠겼는지, 무엇을 먼저 해야 하는지 한 줄로 알린다. #}
+        {% if locked %}
+        <div class="wb-acts__why wb-acts__why--locked small">
+            이 주문은 {{ claim_label if (household_claimed and claim_label) else '취소 완료' }}입니다.
+            발주확인·발송처리·주문 만들기가 모두 닫혀 있습니다.
+        </div>
+        {% elif naver_sent_at %}
+        {# 잠긴 까닭을 본문에도 적는다. title 에만 두면 폰에서 읽을 수 없다. 잠긴 집에만 보인다. #}
+        <div class="wb-acts__why small">
+            네이버에 <b>이미 발송 기록</b>이 있습니다({{ naver_sent_at }}) — 우리 쪽 기록이
+            없어 발송처리를 잠갔습니다.
+            상품주문 {{ selected.external_id }} 기준입니다 — 판매자센터에서 확인하세요.
+        </div>
+        {% elif place_pending and close_now %}
+        <div class="wb-acts__why small">
+            {{ rel_label }}는 물건이 따로 나가지 않습니다.
+        </div>
+        {% elif place_pending and relation == 'REPAY' %}
+        {# 다시 결제한 집. 새 주문이라고 적지 않는다. #}
+        <div class="wb-acts__why small">
+            재결제 주문이라 발주확인이 먼저입니다 — 원 주문의 물건이 <b>나중에 한 번</b> 나갑니다.
+        </div>
+        {% elif place_pending and rel_label %}
+        {# 추가 결제와 새 주문이 섞인 집. #}
+        <div class="wb-acts__why small">
+            이 주문에는 <b>신규 상품주문이 섞여</b> 있어 발주확인이 먼저입니다.
+        </div>
+        {% elif place_pending %}
+        <div class="wb-acts__why small">
+            신규 주문이라 발주확인이 먼저입니다.
+        </div>
+        {% endif %}
+
+        {# '주문 만들기'가 잠긴 까닭을 본문에도 적는다. 집이 통째로 잠겼으면 위 글이 이미 알렸으므로 적지 않는다. #}
+        {% if not can_create and not locked %}
+        <div class="wb-acts__why small">
+            {% if selected.order_id %}이미 <b>주문 #{{ selected.order_id }}</b> 가 있습니다.
+            {% else %}이 건의 상품주문은 <b>모두 이미 주문에 들어가</b> 있습니다.{% endif %}
+        </div>
+        {% endif %}
+
+        {# 일부만 발송한 집. 취소 단추가 왜 없는지 알린다. 집이 통째로 잠겼으면 적지 않는다. #}
+        {% if dispatched_any and not dispatched and not locked %}
+        <div class="wb-acts__why small">
+            {# 발송한 건수는 우리가 보낸 것과 판매자센터에서 보낸 것을 함께 센다. #}
+            상품주문 {{ member_count }}건 중 <b>{{ dispatch_already_sent }}건 발송 완료</b>{% if dispatch_claim_excluded %} · 클레임 {{ dispatch_claim_excluded }}건 제외{% endif %} —
+            {# 발송 단추가 잠겨 있으면 '남은 건만 나갑니다'라고 적지 않는다. 까닭도 발주 확인 때문인지 네이버 기록 때문인지 가려 적는다. #}
+            {# 남은 것이 없으면 못 보내는 까닭을 적지 않는다. #}
+            {% if not dispatch_pending_count %}더 보낼 상품주문이 없습니다.{% elif can_dispatch %}남은 건만 나갑니다.{% elif naver_sent_at %}네이버에 이미 발송 기록이 있어 지금은 보낼 수 없습니다.{% else %}발주확인이 먼저라 지금은 보낼 수 없습니다.{% endif %}
+            {# 발송한 건만 접수된다는 것만 적는다. #}
+            {% if return_pending_count %}발송된 <b>{{ return_pending_count }}건만</b> 반품 접수 대상입니다.{% endif %}
+        </div>
+        {% elif dispatched and not locked %}
+        <div class="wb-acts__why small">
+            {# 한 줄만 적는다. 자세한 것은 반품 접수 창에 있다. #}
+            이 주문은 발송처리가 끝났습니다.
+        </div>
+        {% elif locked and dispatched_any %}
+        {# 집이 잠겼고 발송한 건도 있으면 취소 단추가 없다. 그 까닭을 여기에 적는다. #}
+        <div class="wb-acts__why small">
+            이미 발송처리된 상품주문이 있어 <b>취소처리도 열리지 않습니다</b>.
+            {# 잠긴 집에는 반품 접수 단추도 없으므로 그것을 쓰라고 적지 않는다. #}
+            네이버에서 클레임이 도는 중이라 판매자센터를 따릅니다.
+        </div>
+        {% endif %}
+
+        {# 반품 접수가 잠긴 까닭을 본문에도 적는다. 차례는 title 과 같다. 집이 통째로 잠겼으면 적지 않는다. #}
+        {% if dispatched_any and not can_return and not locked %}
+        <div class="wb-acts__why small">
+            {% if exchange_in_flight %}교환이 진행 중이라 반품 접수가 닫혀 있습니다 — 판매자센터에서 교환을 끝낸 뒤 접수합니다.
+            {% elif return_scope_gap %}함께 반품해야 하는 추가구성상품 <b>{{ return_scope_gap|length }}건</b>이 남아 있습니다 — ({{ return_scope_gap|join(', ') }}). 네이버는 이 건들을 먼저 처리해야 본상품 반품을 받습니다.
+            {% elif return_pending_count %}남은 상품주문에 이미 클레임이 걸려 있어 <b>반품 접수가 닫혀 있습니다</b> — 판매자센터에서 상태를 확인하세요.
+            {# 구매확정된 건은 네이버가 반품을 받지 않는다. 그래서 다음에 할 일을 적는다. #}
+            {% elif purchase_decided_count %}구매확정된 주문 <b>{{ purchase_decided_count }}건</b>이라 네이버가 반품 접수를 받지 않습니다 — 판매자센터 <b>[판매관리 &gt; 구매확정 내역]</b>에서 구매자와 협의 후 취소 처리해야 합니다.
+            {% else %}반품 접수를 보낼 상품주문이 없습니다 — 이미 접수했거나 아직 발송 전입니다.{% endif %}
+        </div>
+        {% endif %}
+
+        {# 보냈다고 알리는 자리. 대기열에 넣기만 한 때는 화면이 그대로라, 알리지 않으면 한 번 더 누르게 된다. 비어 있으면 CSS 가 접는다. data-foms-no-autodismiss 가 없으면 글이 저절로 사라진다. #}
+        <div class="wb-pane__ack small" id="wb-pane-ack" role="status" aria-live="polite"
+             data-foms-no-autodismiss></div>
+    </div>

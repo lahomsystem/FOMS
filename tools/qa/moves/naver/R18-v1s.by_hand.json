@@ -1,0 +1,214 @@
+{
+ "el": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 만드는 요소와 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::보통 주문"
+ },
+ "formatAmount": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 만드는 요소와 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::보통 주문"
+ },
+ "state": {
+  "why": "파일 여럿이 함께 읽도록 shown 이라는 상자에 담았다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::나중에 온 주문도 그리고, 떠났다 오면 새 주문을 그린다"
+ },
+ "readBootstrap": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 쿠폰 쪽의 같은 일(readView)도 이 함수를 쓴다. 값이 없거나 깨졌으면 아무것도 그리지 않는다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::깨진 답"
+ },
+ "extraPaymentBucket": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 관계를 나누지 않은 답이면 전체 수와 금액을 쓰는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::관계를 나누지 않은 추가결제"
+ },
+ "householdFact": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 되풀이를 find · filter · every 로 줄였다. 고르는 줄은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "liveRows": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 되풀이를 find · filter · every 로 줄였다. 고르는 줄은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "blockers": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 되풀이를 find · filter · every 로 줄였다. 고르는 줄은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "checkedCount": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 되풀이를 find · filter · every 로 줄였다. 고르는 줄은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "allReviewed": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 되풀이를 find · filter · every 로 줄였다. 고르는 줄은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "findRow": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 되풀이를 find · filter · every 로 줄였다. 고르는 줄은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "sumRows": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 모르는 금액과 0원을 가르는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::0원과 모름이 섞인 묶음"
+ },
+ "buildGroupAmount": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 모르는 금액과 0원을 가르는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::0원과 모름이 섞인 묶음"
+ },
+ "widthTerm": {
+  "why": "총폭을 더하는 일과 사양 차이를 찾는 일을 나눴다. 적는 식과 합계는 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::수량과 이름과 사양이 없는 길이"
+ },
+ "computeWidthHint": {
+  "why": "총폭을 더하는 일과 사양 차이를 찾는 일을 나눴다. 적는 식과 합계는 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::수량과 이름과 사양이 없는 길이"
+ },
+ "widthHintFor": {
+  "why": "총폭을 더하는 일과 사양 차이를 찾는 일을 나눴다. 적는 식과 합계는 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::수량과 이름과 사양이 없는 길이"
+ },
+ "buildWidthHint": {
+  "why": "총폭을 더하는 일과 사양 차이를 찾는 일을 나눴다. 적는 식과 합계는 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::수량과 이름과 사양이 없는 길이"
+ },
+ "buildInfo": {
+  "why": "50줄이 넘어 받는 사람 · 결제 · 쿠폰 · 배송메모로 나눴다. 적는 차례와 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::적을 것이 모두 있는 주문"
+ },
+ "buildDepositCard": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 그리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::받은 돈의 금액이 없는 답"
+ },
+ "buildHouseholdChip": {
+  "why": "50줄이 넘는 줄 그리기를 이름 · 값 단추 · 본품 고르기로 나눴다. 그리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "buildRow": {
+  "why": "50줄이 넘는 줄 그리기를 이름 · 값 단추 · 본품 고르기로 나눴다. 그리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "buildPanel": {
+  "why": "50줄이 넘어 머리 · 묶음 · 발치로 나눴다. 그리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::다시 결제한 주문"
+ },
+ "render": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 두 자리(옆 창과 서랍)에 그리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::보통 주문"
+ },
+ "completing": {
+  "why": "파일 둘이 함께 읽도록 saving.done 에 담았다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::저장하는 동안 다시 눌러도 한 번만 저장한다"
+ },
+ "mounts": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::보통 주문"
+ },
+ "syncStatus": {
+  "why": "확인 완료 단추의 모양을 정하는 일을 떼어 냈다. 글과 잠그는 때는 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::모두 확인한 주문"
+ },
+ "applyRowChecked": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 두 자리의 표시를 함께 바꾸는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::반영 표시는 두 창에 함께 켜진다"
+ },
+ "shell": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 1400 너비와 계산기를 편 때의 자리는 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::너비와 계산기에 따라 옆에 붙거나 서랍이 된다"
+ },
+ "applyLayout": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 1400 너비와 계산기를 편 때의 자리는 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::너비와 계산기에 따라 옆에 붙거나 서랍이 된다"
+ },
+ "openDrawer": {
+  "why": "여는 일과 닫는 일을 한 함수(setDrawer)로 모았다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::서랍은 닫기와 Esc 로 닫힌다"
+ },
+ "closeDrawer": {
+  "why": "여는 일과 닫는 일을 한 함수(setDrawer)로 모았다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::서랍은 닫기와 Esc 로 닫힌다"
+ },
+ "dockFieldLabel": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 물음에 적는 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockIsBlankValue": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 물음에 적는 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockItemLabel": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 물음에 적는 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockSpecRowCount": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 물음에 적는 글은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockPickItemRow": {
+  "why": "마지막에 만진 제품을 값으로 받는다. 고르는 차례는 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::마지막에 만진 제품에 넣고, 가려졌으면 펼친 제품이나 보이는 제품에 넣는다"
+ },
+ "dockFieldFor": {
+  "why": "마지막에 만진 제품을 값으로 받는다. 고르는 차례는 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::마지막에 만진 제품에 넣고, 가려졌으면 펼친 제품이나 보이는 제품에 넣는다"
+ },
+ "erpDockItemRows": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 제품 차례로 늘어놓는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::본품은 주문 폼의 제품 차례로 늘어놓는다"
+ },
+ "erpDockMainsInItemOrder": {
+  "why": "옛 파일 전체가 함께 쓰던 state 변수 대신 shown.dock 을 받아 쓴다. 제품 차례로 늘어놓는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::본품은 주문 폼의 제품 차례로 늘어놓는다"
+ },
+ "dockChipsOf": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 한 칸에 값이 둘이면 먼저 나온 것만 넣는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::한 칸에 넣을 값이 둘이면 먼저 나온 것만 넣고 빈 값은 넣지 않는다"
+ },
+ "dockBulkTargets": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 한 칸에 값이 둘이면 먼저 나온 것만 넣는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::한 칸에 넣을 값이 둘이면 먼저 나온 것만 넣고 빈 값은 넣지 않는다"
+ },
+ "dockFillConfirmText": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 묻는 때와 글, 넣고 알리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockApplyValue": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 묻는 때와 글, 넣고 알리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockFillFromChip": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 묻는 때와 글, 넣고 알리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::적힌 값이 있으면 묻고, 취소하면 그대로 둔다"
+ },
+ "dockBulkConfirmText": {
+  "why": "한 번에 묻는 일과 넣는 일을 나눴다. 취소하면 빈칸만 채우는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::한 번에 넣을 때는 적힌 칸만 묶어서 묻는다"
+ },
+ "dockFillAll": {
+  "why": "한 번에 묻는 일과 넣는 일을 나눴다. 취소하면 빈칸만 채우는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::한 번에 넣을 때는 적힌 칸만 묶어서 묻는다"
+ },
+ "postDockState": {
+  "why": "then 을 await 로 바꾸고, 저장하지 못했으면 여기서 던진다. 되돌리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::저장하지 못하면 앞의 값으로 되돌린다"
+ },
+ "flashButton": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다. 잠깐 바꿔 보여 주고 되돌리는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::%s 단추 하나"
+ },
+ "TONES": {
+  "why": "참으로만 쓰던 표를 이름 목록으로 바꿨다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::쿠폰: %s"
+ },
+ "TICKET_SVG": {
+  "why": "글을 바꿔 끼우던 것을 html 틀로 바꿨다. 그리는 그림은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::쿠폰: %s"
+ },
+ "fillBox": {
+  "why": "옛 문법(var · function · 이어 붙인 글)을 지금 문법으로 적고 타입을 붙였다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::쿠폰: %s"
+ },
+ "static/js/orders/erp-naver-dock.js:init": {
+  "why": "그리는 일만 남기고, 다시 붙지 않게 막는 일은 start 로 옮겼다.",
+  "test": "tests/frontend/naver_dock/act.test.ts::스크립트가 다시 돌아도 한 번만 저장한다"
+ },
+ "static/js/orders/erp-naver-coupon.js:init": {
+  "why": "두 단추에 같은 일을 붙이는 것을 되풀이로 줄였다. 다시 그리지 않게 막는 것은 전과 같다.",
+  "test": "tests/frontend/naver_dock/panel.test.ts::쿠폰: %s"
+ }
+}

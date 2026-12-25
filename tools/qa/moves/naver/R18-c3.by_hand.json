@@ -1,0 +1,86 @@
+{
+  "_row": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다. 부르는 곳이 없어 없앴다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
+  },
+  "foms/services/integrations/naver_commerce/watermark.py:read_state": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
+  },
+  "read_watermark": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
+  },
+  "resolve_window": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_window_from_every_saved_value"
+  },
+  "advance": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_watermark_only_moves_forward"
+  },
+  "record_failure": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_failure_note"
+  },
+  "_write": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c3_mark.py::test_watermark_only_moves_forward"
+  },
+  "existing_external_ids": {
+    "why": "SQL 을 queries/collected_links.py 로 옮겼다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_known_numbers"
+  },
+  "_record_pending": {
+    "why": "연결 줄 만들기를 _new_link 로 빼서 보관할 때와 함께 쓴다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_pending_reason_is_cut"
+  },
+  "_place_status_value": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_columns_copied_from_the_original"
+  },
+  "_match_key_values": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_columns_copied_from_the_original"
+  },
+  "_group_key_value": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_columns_copied_from_the_original"
+  },
+  "_safe_unwrap": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_columns_copied_from_the_original"
+  },
+  "ingest_detail": {
+    "why": "연결 줄 만들기를 _new_link 로 뺐다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_one_detail"
+  },
+  "sync_naver_orders": {
+    "why": "새 번호 고르기를 _pick_fresh 로, 한 건 보관을 _keep_detail 로 나눴다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_new_known_and_changed_orders_together"
+  },
+  "run_sweep": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_run_starts_from_the_watermark"
+  },
+  "_check_app_expiry": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_broken_expiry_alert_keeps_the_orders"
+  },
+  "foms/services/integrations/naver_commerce/backfill.py:read_state": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_where_the_last_backfill_started"
+  },
+  "_write_state": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_backfill_goes_window_by_window"
+  },
+  "_aware": {
+    "why": "몸은 그대로고, 부르는 함수가 새 파일로 옮겨 갔다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_backfill_options"
+  },
+  "run_backfill": {
+    "why": "구간 돌기를 _sweep_windows 로, 한 구간 더하기를 _add_window 로 나눴다",
+    "test": "tests/areas/naver/test_twin_c3.py::test_backfill_goes_window_by_window"
+  }
+}

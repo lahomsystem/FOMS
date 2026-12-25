@@ -25,14 +25,14 @@
     "foms/services/integrations/naver_commerce/ingest.py:IngestAccountError",
     "foms/services/integrations/naver_commerce/ingest.py:resolve_ingest_accounts",
     "foms/services/integrations/naver_commerce/ingest.py:existing_external_ids",
-    "foms/services/integrations/naver_commerce/ingest.py:_record_pending",
+    "foms/services/integrations/naver_commerce/ingest.py:_record_pending as record_pending",
     "foms/services/integrations/naver_commerce/ingest.py:_place_status_value",
     "foms/services/integrations/naver_commerce/ingest.py:_match_key_values",
     "foms/services/integrations/naver_commerce/ingest.py:_group_key_value",
     "foms/services/integrations/naver_commerce/ingest.py:_safe_unwrap",
     "foms/services/integrations/naver_commerce/ingest.py:UNKNOWN_STATUS",
-    "foms/services/integrations/naver_commerce/ingest.py:_feed_status_map",
-    "foms/services/integrations/naver_commerce/ingest.py:_partition_feed"
+    "foms/services/integrations/naver_commerce/ingest.py:_feed_status_map as feed_status_map",
+    "foms/services/integrations/naver_commerce/ingest.py:_partition_feed as partition_feed"
    ]
   },
   "foms/areas/naver/service/ingest.py": {
@@ -66,10 +66,18 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-c2.json",
+  "R18-c4.json",
+  "R18-j1.json"
  ]
 }

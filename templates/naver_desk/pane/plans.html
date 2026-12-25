@@ -1,0 +1,189 @@
+{# 붙이기 전에 무엇이 달라지는지 보여 주는 카드.
+#}            {% for cand in selected.candidates %}
+            {% if cand.reconcile %}
+            <div class="wb-plan" hidden data-plan-for="{{ cand.order_id }}"
+                 data-link-id="{{ selected.link_id }}" data-foms-no-autodismiss>
+                <div class="wb-plan__head">
+                    <b class="wb-plan__title">정리 계획</b>
+                    <span class="wb-plan__who">주문 #{{ cand.order_id }} · {{ cand.customer_name }}</span>
+                    <span class="wb-plan__rel" data-plan-rel="REPAY">재결제</span>
+                    <span class="wb-plan__rel" data-plan-rel="ADDON">추가결제</span>
+                    <button type="button" class="btn-close ms-auto wb-plan-close"
+                            aria-label="닫기"></button>
+                </div>
+
+                {# 1. 붙이기 #}
+                <div class="wb-plan__row">
+                    <div class="wb-plan__n">1</div>
+                    <div class="wb-plan__body">
+                        <div class="wb-plan__h">
+                            새 주문을 주문 #{{ cand.order_id }} 에 붙인다
+                            <span class="wb-plan__tag">되돌릴 수 있음</span>
+                        </div>
+                        <div class="wb-plan__d">
+                            주문 {{ selected.household.external_order_no }} ·
+                            상품주문 {{ selected.household.product_order_count }}건 ·
+                            {{ '{:,}'.format(selected.household.amount_total) }}원 —
+                            새 주문을 만들지 않는다.
+                        </div>
+                        {# 휴지통에 보내는 길에서는 붙이지 않는다. 휴지통 주문에 붙이면 '주문 만들기'가 막힌다. #}
+                        <div class="wb-plan__d wb-plan__d--warn" data-plan-when="DISCARD">
+                            취소 처리를 고르면 <b>붙이지 않는다</b> — 새 주문은 큐에 그대로 남는다.
+                        </div>
+                    </div>
+                </div>
+
+                {# 2. 있던 주문을 어떻게 할지 #}
+                <div class="wb-plan__row">
+                    <div class="wb-plan__n">2</div>
+                    <div class="wb-plan__body">
+                        {# 고를 것이 하나뿐이면 '선택 필요'라고 적지 않는다. #}
+                        <div class="wb-plan__h">
+                            {% if cand.reconcile.REPAY.can_discard %}
+                            기존 주문 #{{ cand.order_id }} 를 어떻게 할까요
+                            <span class="wb-plan__tag wb-plan__tag--ask">골라 주세요</span>
+                            {% else %}
+                            기존 주문 #{{ cand.order_id }} 는 그대로 둡니다
+                            <span class="wb-plan__tag">자동 결정</span>
+                            {% endif %}
+                        </div>
+                        <label class="wb-fork">
+                            <input type="radio" class="wb-fork__pick"
+                                   name="wb-fork-{{ cand.order_id }}" value="SUCCEED" checked>
+                            <span class="wb-fork__body">
+                                <b>승계 — 주문을 살려 둔다</b>
+                                <span class="wb-fork__d">실측·도면·첨부·이력이 그대로 남는다.</span>
+                                {# 새 결제의 금액 한 줄만 적는다(`deposit.new_amount`). 모두 환불된 옛 결제에만 짧은 표시를 단다. 그 돈을 예약금에 옮기면 잔금이 틀린다. #}
+                                {% for rel in ('REPAY', 'ADDON') %}
+                                <span class="wb-fork__money" data-plan-rel="{{ rel }}">
+                                    <b>{{ '추가 결제' if rel == 'ADDON' else '재결제' }}</b>
+                                    <span class="wb-fork__won">{{ '{:,}'.format(cand.reconcile[rel].deposit.new_amount) }}원</span>
+                                    {% if cand.reconcile[rel].deposit.verb == '그대로' %}<span class="wb-fork__note">환불된 옛 결제</span>{% endif %}
+                                </span>
+                                {% endfor %}
+                            </span>
+                        </label>
+                        {# 옛 결제의 취소가 확정됐는지로 잠근다. 접수를 지난 주문은 관리자가 사유를 적어야 한다. 고를 수 없는 길도 숨기지 않고 까닭을 적는다. #}
+                        <label class="wb-fork {% if not cand.reconcile.REPAY.can_discard %}wb-fork--off{% endif %}">
+                            <input type="radio" class="wb-fork__pick"
+                                   name="wb-fork-{{ cand.order_id }}" value="DISCARD"
+                                   {% if not cand.reconcile.REPAY.can_discard %}disabled{% endif %}>
+                            <span class="wb-fork__body">
+                                <b>취소 처리 — ERP 주문을 접는다</b>
+                                <span class="wb-fork__d"><b>휴지통으로</b> 보냅니다 — 복구할 수 있습니다.</span>
+                                {% if not cand.reconcile.REPAY.can_discard %}
+                                <span class="wb-fork__d wb-plan__d--warn">
+                                    {{ cand.reconcile.REPAY.discard_block }} — 지금은 접을 수 없습니다.
+                                </span>
+                                {% elif cand.reconcile.REPAY.discard_needs_reason %}
+                                <span class="wb-fork__d wb-plan__d--warn" data-plan-when="DISCARD">
+                                    이 주문은 <b>{{ cand.status_label }}</b> 단계라 실측 방문·치수 기록이
+                                    함께 화면에서 사라집니다. <b>관리자만</b> 사유를 적고 접을 수 있습니다.
+                                </span>
+                                {% endif %}
+                            </span>
+                        </label>
+                        {% if cand.reconcile.REPAY.can_discard and cand.reconcile.REPAY.discard_needs_reason %}
+                        {# 사유 칸은 고르는 이름표 밖에 둔다. 안에 두면 칸을 누를 때 고르기까지 눌린다. #}
+                        <div class="wb-fork__reason" data-plan-when="DISCARD">
+                            <span>왜 접나요? (한 줄)</span>
+                            <input type="text" class="form-control form-control-sm wb-plan-reason"
+                                   maxlength="200" placeholder="예: 고객이 같은 건을 새로 결제해 옛 주문을 접음">
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {# 옛 네이버 결제의 상태. 보기만 한다. #}
+                <div class="wb-plan__row wb-plan__row--info">
+                    <div class="wb-plan__n wb-plan__n--info">i</div>
+                    <div class="wb-plan__body">
+                        <div class="wb-plan__h">
+                            네이버 옛 결제 — <b>이 버튼은 손대지 않는다</b>
+                            <span class="wb-plan__tag">호출 0</span>
+                        </div>
+                        {% if cand.naver_alive_rows %}
+                        {# 옛 주문은 정리한 뒤 '관계' 칸에서 열어 처리한다. #}
+                        <div class="wb-plan__d wb-plan__d--warn">
+                            <b>살아 있는 옛 결제</b>:
+                            {% for row in cand.naver_alive_rows %}
+                            {{ row.external_order_no }}({{ row.product_order_count }}건 ·
+                            {{ '{:,}'.format(row.amount_total) }}원){% if not loop.last %}, {% endif %}
+                            {% endfor %}<br>
+                            <b>정리 실행은 네이버로 나가지 않습니다.</b><br>
+                            정리한 뒤 위쪽 <b>관계</b> 줄의 <b>옛 주문 열기</b>에서
+                            취소(발송 전)·반품(발송 후)을 합니다.
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener"
+                           href="{{ selected.seller_center_url }}">네이버 판매자센터 열기 ↗</a>
+                        {% elif cand.naver_claim_code in ('all_pending', 'all_mixed') %}
+                        {# 취소가 확정되기 전에는 '할 일 없음'이라고 적지 않는다. 거절되면 그 결제는 살아 있다. #}
+                        <div class="wb-plan__d wb-plan__d--warn">
+                            옛 주문 <b>{{ cand.naver_claim_label }}</b> — 네이버가 아직 확정하지
+                            않았습니다.
+                        </div>
+                        {% elif cand.naver_claim_label %}
+                        <div class="wb-plan__d">
+                            옛 주문 <b>{{ cand.naver_claim_label }}</b> — 고객이 이미 처리해
+                            <b>할 일 없습니다.</b>
+                        </div>
+                        {% else %}
+                        <div class="wb-plan__d">이 주문에 붙은 네이버 수집분이 없습니다.</div>
+                        {% endif %}
+                        {# 옛 결제를 승인하는 단추. 기능이 켜져 있고, 관리자나 매니저이고, 승인할 것이 있을 때만 그린다. 서버와 조건이 같다. 대상은 서버가 골랐고 화면은 그 수만 적는다. 값은 정리 계획(`cand.reconcile.REPAY`)에서만 읽는다. #}
+                        {% if cancel_approve_enabled and claim_approve_can_act %}
+                        {% for g in cand.reconcile.REPAY.naver_cancel_approve_groups %}
+                        {% if g.targets %}
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-sm btn-danger wb-plan-approve"
+                                    data-kind="cancel" data-link-id="{{ g.link_id }}"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#wb-modal-plan-cancel-approve-{{ g.link_id }}">
+                                네이버 취소 승인 — 환불 확정 {{ g.targets|length }}건
+                            </button>
+                            {# 지금 열린 집이 아니라 옛 결제를 승인한다는 것을 누르기 전에 알린다. #}
+                            <div class="wb-plan__d">이 버튼은 옛 결제({{ g.external_order_no }})만
+                                승인합니다 — 지금 보고 있는 새 결제는 건드리지 않습니다.</div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% endif %}
+                        {% if return_approve_enabled and claim_approve_can_act %}
+                        {% for g in cand.reconcile.REPAY.naver_return_approve_groups %}
+                        {% if g.targets %}
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-sm btn-danger wb-plan-approve"
+                                    data-kind="return" data-link-id="{{ g.link_id }}"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#wb-modal-plan-return-approve-{{ g.link_id }}">
+                                네이버 반품 승인 — 환불 확정 {{ g.targets|length }}건
+                            </button>
+                            <div class="wb-plan__d">이 버튼은 옛 결제({{ g.external_order_no }})만
+                                승인합니다 — 지금 보고 있는 새 결제는 건드리지 않습니다.</div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                {# 취소가 확정되기 전에는 단추를 잠근다. 서버도 거절한다(run_gate). #}
+                <div class="wb-plan__acts">
+                    <button type="button" class="btn btn-primary btn-sm wb-plan-run"
+                            data-link-id="{{ selected.link_id }}"
+                            data-order-id="{{ cand.order_id }}"
+                            {% if not cand.reconcile.REPAY.can_run %}disabled{% endif %}>정리 실행</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm wb-plan-close">그만두기</button>
+                    {% if not cand.reconcile.REPAY.can_run %}
+                    <span class="wb-plan__why wb-plan__d--warn">{{ cand.reconcile.REPAY.run_block }}.</span>
+                    {% else %}
+                    <span class="wb-plan__why">네이버 쪽에는 아무것도 보내지 않습니다.
+                        두 동작은 <b>한 번에</b> 저장됩니다.</span>
+                    {% endif %}
+                </div>
+
+                {# 정리한 결과. 모두 되거나 모두 안 된다. 예약금은 사람이 읽고 옮겨 적는다. #}
+                <div class="wb-plan__done" hidden></div>
+            </div>
+            {% endif %}
+            {% endfor %}

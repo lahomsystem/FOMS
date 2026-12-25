@@ -40,6 +40,7 @@ from foms.services.integrations.naver_commerce.constants import (
 )
 from foms.services.orders.order_create import create_order
 from models import ExternalOrderLink, Order, User
+from tests.support import naver_dock_paths
 
 _SEQ = [0]
 
@@ -169,7 +170,7 @@ def test_dock_still_renders_for_an_erp_origin_order(auth_client):
 
     assert 'id="naver-origin-data"' in html
     assert 'id="erpNaverDockPane"' in html
-    assert "erp-naver-dock.js" in html
+    assert naver_dock_paths.DOCK_JS in html
 
 
 def test_erp_origin_order_shows_no_intake_badge_after_attach(auth_client):

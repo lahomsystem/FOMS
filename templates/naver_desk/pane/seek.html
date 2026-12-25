@@ -1,0 +1,126 @@
+{# 주문번호나 이름으로 붙일 주문을 찾는 칸.
+#}{# 찾은 결과만 그려 `#wb-seek-result` 에 넣는다. 줄마다 되풀이되므로 id 를 달지 않고 `wb-seek-attach` 로 찾는다. 칸은 후보 표와 같은 차례다. 여기서는 붙이기만 하고 정리 계획 카드는 없다. #}
+{% if seek.too_short %}
+<p class="wb-seek__msg">이름·전화·주문번호를 <b>두 글자 이상</b> 넣으세요.</p>
+{% elif not seek.rows %}
+{# 못 찾았으면 다른 말로 찾아보라고 함께 알린다. 없다고만 하면 바로 새 주문을 만든다. #}
+<p class="wb-seek__msg">
+    <b>“{{ seek.query }}”</b> 로 찾은 주문이 없습니다.
+    전화 뒷자리나 <b>주문번호</b>로 다시 찾아보세요 — 이름은 결제자와 다를 수 있습니다.
+    정말 없으면 <b>새 주문</b>이 맞습니다.
+</p>
+{% else %}
+<p class="wb-seek__msg">
+    <b>“{{ seek.query }}”</b> 로 {{ seek.rows|length }}건을 찾았습니다.
+    {% if seek.truncated %}
+    <b>더 있습니다</b> — 낱말을 좁히면 나머지가 보입니다.
+    {% endif %}
+</p>
+<table class="wb-cmp wb-cmp--cand wb-seek__table">
+    <thead>
+        <tr><th>주문</th><th>고객 · 주소</th><th>접수일</th>
+            <th>네이버 옛 결제</th><th class="wb-cmp__num">금액 견주기</th>
+            <th class="text-end">붙이기</th></tr>
+    </thead>
+    <tbody>
+        {% for row in seek.rows %}
+        <tr>
+            <td class="wb-cmp__k">
+                <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
+                   target="_blank" rel="noopener">#{{ row.order_id }}</a>
+                {# 휴지통 주문도 보이고 휴지통이라고 적는다. 번호로 찾았는데 안 나오면 없는 주문인 줄 안다. #}
+                {% if row.trashed %}
+                <span class="wb-cand__claim wb-cand__claim--dead">휴지통</span>
+                {% if row.trashed_at %}
+                <div class="wb-relation__reason">{{ row.trashed_at }} 삭제</div>
+                {% endif %}
+                {% endif %}
+                <div class="wb-relation__reason">{{ row.reason }}</div>
+            </td>
+            <td>
+                {{ row.customer_name }}
+                <div class="wb-relation__reason">{{ row.address[:24] }}</div>
+            </td>
+            <td>
+                {{ row.received_date }}
+                {% if row.naver_link_count %}
+                <div class="wb-relation__reason">네이버 수집 {{ row.naver_link_count }}건</div>
+                {% endif %}
+            </td>
+            {# 위에는 후보 집의 상태를, 아래에는 지금 집과 견준 신호를 적는다. 보이는 글이 아니라 코드로 가른다. #}
+            <td>
+                {% if not row.naver_link_count %}
+                <span class="wb-relation__reason">네이버 수집분 없음</span>
+                {% else %}
+                {# 후보 집의 상태. #}
+                {% if row.naver_claim_code == 'all_done' %}
+                <span class="wb-cand__claim wb-cand__claim--dead">{{ row.naver_claim_label }}</span>
+                <div class="wb-relation__reason">{{ row.naver_canceled_count }}건 전부</div>
+                {% elif row.naver_claim_code in ('all_pending', 'all_mixed') %}
+                <span class="wb-cand__claim wb-cand__claim--pending">{{ row.naver_claim_label }}</span>
+                <div class="wb-relation__reason"><b>네이버가 아직 확정하지 않았습니다</b></div>
+                {% elif row.naver_claim_code == 'partial' %}
+                <span class="wb-cand__claim wb-cand__claim--part">{{ row.naver_claim_label }}</span>
+                <div class="wb-relation__reason">취소 {{ row.naver_canceled_count }} · 살아있음 {{ row.naver_alive_count }}</div>
+                {% else %}
+                <span class="wb-cand__claim wb-cand__claim--alive">살아 있음</span>
+                <div class="wb-relation__reason">{{ row.naver_alive_count }}건</div>
+                {% endif %}
+                {# 사유는 그 주문에 모아 둔 네이버 주문이 있을 때만 있다. #}
+                {% for reason in row.naver_cancel_reasons %}
+                <div class="wb-cand__reason">“{{ reason }}”</div>
+                {% endfor %}
+                {# 신호는 `recommended_relation` 하나로 정한다. 지금 집과 후보 집을 함께 본 값이다. 글과 오른쪽 단추가 같은 값을 읽어야 어긋나지 않는다. 권할 것이 없으면 줄을 그리지 않는다. #}
+                {% if row.recommended_relation == 'REPAY' %}
+                <div class="wb-relation__reason">{% if row.current_claim_code == 'all_done' %}지금 집이 옛 결제 —{% else %}후보의 옛 결제가 취소됨 —{% endif %} <b>재결제 신호</b></div>
+                {% elif row.recommended_relation == 'ADDON' %}
+                <div class="wb-relation__reason">둘 다 살아 있음 · <b>추가결제 신호</b></div>
+                {% endif %}
+                {% endif %}
+            </td>
+            <td class="wb-cmp__num">
+                {% if row.naver_amount_total %}
+                <div>새 {{ '{:,}'.format(row.new_amount_total) }}</div>
+                <div class="wb-relation__reason">옛 {{ '{:,}'.format(row.naver_amount_total) }}</div>
+                <div class="wb-cand__delta">
+                    {{ '+' if row.amount_delta > 0 else '' }}{{ '{:,}'.format(row.amount_delta) }}
+                </div>
+                {% elif row.erp_total is not none or row.erp_deposit is not none %}
+                <div>새 {{ '{:,}'.format(row.new_amount_total) }}</div>
+                {% endif %}
+                {# 이 주문의 돈. 예약금에 새 결제를 더해 총 견적과 비슷하면 추가 결제, 새 결제만으로 비슷하면 다시 결제한 것이다. 네이버 결제가 없는 주문에도 보인다. 아무것도 없으면 '–' 를 적는다. #}
+                {% if row.erp_total is not none or row.erp_deposit is not none %}
+                <div class="wb-cand__erp">
+                    <div>총 견적 {{ '{:,}'.format(row.erp_total) if row.erp_total is not none else '–' }}</div>
+                    <div>예약금 {{ '{:,}'.format(row.erp_deposit) if row.erp_deposit is not none else '–' }}</div>
+                    {% if row.erp_deposit_changed %}<div class="wb-cand__erp-who">{{ row.erp_deposit_changed.by }} {{ row.erp_deposit_changed.at }} 고침</div>{% endif %}
+                </div>
+                {% elif row.naver_amount_total %}
+                <div class="wb-cand__erp"><div>견적 없음</div></div>
+                {% else %}
+                <span class="wb-relation__reason">–</span>
+                {% endif %}
+            </td>
+            <td class="text-end">
+                {# 예약금 안내 글을 단추에 실어 둔다. 붙인 뒤 사람이 그 금액을 주문 화면에 옮겨 적는다. 단추의 차례와 강조는 왼쪽 신호와 맞추고, 권할 것이 없으면 둘을 똑같이 보인다. #}
+                {# 휴지통 주문에는 붙일 수 없다. 서버도 막는다. #}
+                {% if row.trashed %}
+                <div class="wb-relation__reason">휴지통에 있는 주문입니다 — 되살린 뒤에 붙이세요.</div>
+                {% else %}
+                {% set rec = row.recommended_relation %}
+                {% for rel in (['REPAY', 'ADDON'] if rec == 'REPAY' else ['ADDON', 'REPAY']) %}
+                <button type="button"
+                        class="btn btn-sm {{ 'btn-outline-primary' if rel == rec else 'btn-outline-secondary' }} wb-seek-attach"
+                        data-link-id="{{ seek_link_id }}"
+                        data-order-id="{{ row.order_id }}"
+                        data-customer="{{ row.customer_name }}"
+                        data-deposit="{{ '추가 결제' if rel == 'ADDON' else '재결제' }} {{ '{:,}'.format(row.deposit[rel].new_amount) }}원{{ ' · 환불된 옛 결제' if row.deposit[rel].verb == '그대로' else '' }}"
+                        data-relation="{{ rel }}">{{ '재결제로 붙이기' if rel == 'REPAY' else '추가결제로 붙이기' }}</button>
+                {% endfor %}
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}

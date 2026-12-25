@@ -1,0 +1,28 @@
+{
+ "moves": {
+  "templates/naver_act/dispatch_strip.html": {
+   "about": "실측 화면에서 그날 실측한 네이버 주문의 발송처리를 보고 보내는 띠.",
+   "from": [
+    "templates/measurement/partials/naver_dispatch_strip.html"
+   ]
+  },
+  "templates/naver_act/dispatch_strip_head.html": {
+   "about": "발송 띠의 머리: 몇 집을 보냈고 몇 집이 남았는지.",
+   "from": [
+    "templates/measurement/partials/naver_dispatch_strip.html:31-64"
+   ]
+  },
+  "templates/naver_act/dispatch_strip_notices.html": {
+   "about": "발송 띠의 안내: 실패한 집 · 안 붙은 집 · 뺀 집 · 못 보내는 건.",
+   "from": [
+    "templates/measurement/partials/naver_dispatch_strip.html:65-156"
+   ]
+  },
+  "templates/naver_act/bulk_dispatch_button.html": {
+   "about": "한꺼번에 발송하는 단추의 스크립트를 싣는다.",
+   "from": [
+    "templates/partials/shared/naver_bulk_dispatch_button.html"
+   ]
+  }
+ }
+}

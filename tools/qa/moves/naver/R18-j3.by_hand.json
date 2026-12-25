@@ -1,0 +1,66 @@
+{
+  "promote_link_to_order": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_주문을_한_번만_만든다"
+  },
+  "_apply_extra_payments": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_붙이고_다시_붙이는_것이_같다"
+  },
+  "_stamp_link_marker": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_표시와_기록_지우기가_주문이_없어도_같다"
+  },
+  "_record_extra_payments": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_붙이고_다시_붙이는_것이_같다"
+  },
+  "_erase_extra_payments": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_떼어_내는_것이_같다"
+  },
+  "attach_link_to_order": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_붙이고_다시_붙이는_것이_같다"
+  },
+  "detach_link_from_order": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_떼어_내는_것이_같다"
+  },
+  "undo_created_order": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_만든_주문을_되돌리는_것이_같다"
+  },
+  "summarize_link_household": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_난수_가게의_집_요약이_같다"
+  },
+  "_group_siblings_for_attach": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_집을_묶는_차례와_범위가_같다"
+  },
+  "summarize_snapshot": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_원본_요약이_같다"
+  },
+  "_coupon_facts": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_원본_요약이_같다"
+  },
+  "load_templates": {
+    "why": "설정을 core 의 설정 문으로 읽는다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_글_틀을_읽고_저장하는_것이_같다"
+  },
+  "templates_version": {
+    "why": "설정을 core 의 설정 문으로 읽는다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_글_틀을_읽고_저장하는_것이_같다"
+  },
+  "save_templates": {
+    "why": "설정을 core 의 설정 문으로 저장한다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_글_틀을_읽고_저장하는_것이_같다"
+  },
+  "_extra_payment_entry": {
+    "why": "몸은 그대로고, 요약과 결제 정보를 만드는 함수가 새 파일로 나뉘었다",
+    "test": "tests/areas/naver/test_twin_j3.py::test_붙이고_다시_붙이는_것이_같다"
+  }
+}

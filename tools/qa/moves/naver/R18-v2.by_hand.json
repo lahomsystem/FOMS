@@ -1,0 +1,10 @@
+{
+  "templates/measurement/partials/naver_dispatch_strip.html": {
+    "why": "템플릿 안의 스크립트를 frontend/naver_act 로 옮기고, 같은 자리에서 dist/naver-act.js 를 싣는다. 나머지 HTML 은 전과 같다.",
+    "test": "tests/areas/naver/test_twin_v2.py::test_단추는_보낼_수_있을_때만_있다"
+  },
+  "templates/partials/shared/naver_bulk_dispatch_button.html": {
+    "why": "템플릿 안의 스크립트를 frontend/naver_act 로 옮기고, 같은 자리에서 dist/naver-act.js 를 싣는다. 나머지 HTML 은 전과 같다.",
+    "test": "tests/areas/naver/test_twin_v2.py::test_작업대도_같은_단추_스크립트를_싣는다"
+  }
+}

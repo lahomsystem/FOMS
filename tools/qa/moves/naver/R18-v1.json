@@ -1,0 +1,9 @@
+{
+  "moves": {
+    "templates/naver_dock/origin.html": {"about": "주문 고치기 화면의 네이버 원본 창.", "from": ["templates/orders/partials/naver_origin_dock.html"]},
+    "frontend/naver_dock/css/place.css": {"about": "옆에 붙은 창 · 떠 있는 단추 · 서랍의 자리.", "from": ["static/css/orders/erp-naver-dock.css:1-163"]},
+    "frontend/naver_dock/css/head.css": {"about": "창의 머리말과 받는 사람 · 결제 정보.", "from": ["static/css/orders/erp-naver-dock.css:164-357"]},
+    "frontend/naver_dock/css/rows.css": {"about": "묶음과 원본 상품 줄, 확인 완료 단추, 받은 돈.", "from": ["static/css/orders/erp-naver-dock.css:358-677"]},
+    "frontend/naver_dock/css/coupon.css": {"about": "예약금 옆의 쿠폰 그림과 내역.", "from": ["static/css/orders/erp-naver-coupon.css"]}
+  }
+}

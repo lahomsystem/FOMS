@@ -45,7 +45,7 @@
   "templates/measurement/map_view.html": ["420f3523260cf849", "236ed7cc9486be9b"],
   "templates/measurement/metropolitan_dashboard.html": ["1f277809307f93a5", "9dd4bdd8dc6a397d"],
   "templates/measurement/partials/dashboard_fragment.html": ["4b06d8bc81846ad4", "5d632a7738c87ed7"],
-  "templates/measurement/partials/dashboard_main.html": ["59218c864c3ba7d1", "caf3264e4964e58b"],
+  "templates/measurement/partials/dashboard_main.html": ["79a19d5c07888633", "9b4af973817e4429"],
   "templates/measurement/partials/dashboard_scripts.html": ["0d31160a51837b10", "b04b9ce81671e5e3"],
   "templates/measurement/partials/mobile_dates.html": ["9dcdafe89064658f", "c7c10747e1c26690"],
   "templates/measurement/partials/mobile_filters.html": ["db13322f1cfb1fdb", "5754921535c6a29c"],

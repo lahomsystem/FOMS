@@ -58,6 +58,11 @@ _TOKEN_CLIENT_CONTRACTS: dict[str, tuple[str, tuple[str, ...]]] = {
             "test_persistent_unauthorized_raises_auth_error_without_loop",
         ),
     ),
+    "foms/areas/naver/service/client.py": (
+        "tests.services.integrations.test_naver_commerce_client",
+        ("test_token_cache_ttl_shrinks_by_refresh_margin", "test_unauthorized_refreshes_token_once_then_succeeds",
+         "test_persistent_unauthorized_raises_auth_error_without_loop"),
+    ),
 }
 
 _TOKEN_RE = re.compile(r"(access[_ ]?token|accessToken|issue_?token|issueToken)", re.IGNORECASE)

@@ -3,20 +3,20 @@
   "foms/areas/naver_desk/routes/viewer.py": {
    "about": "보는 사람이 무엇을 볼 수 있고 어느 탭을 골랐는지 읽는다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_request_role",
-    "foms/web/admin/naver_ingest.py:_is_ingest_admin",
-    "foms/web/admin/naver_ingest.py:_viewer_is_freelancer",
-    "foms/web/admin/naver_ingest.py:_can_view_history",
-    "foms/web/admin/naver_ingest.py:_active_tab",
-    "foms/web/admin/naver_ingest.py:_active_filter"
+    "foms/web/admin/naver_ingest.py:_request_role as request_role",
+    "foms/web/admin/naver_ingest.py:_is_ingest_admin as is_ingest_admin",
+    "foms/web/admin/naver_ingest.py:_viewer_is_freelancer as viewer_is_freelancer",
+    "foms/web/admin/naver_ingest.py:_can_view_history as can_view_history",
+    "foms/web/admin/naver_ingest.py:_active_tab as chosen_tab",
+    "foms/web/admin/naver_ingest.py:_active_filter as chosen_filter"
    ]
   },
   "foms/areas/naver_desk/routes/history.py": {
    "about": "전체 내역 탭에 보일 값을 모은다.",
    "from": [
     "foms/web/admin/naver_ingest.py:_history_mine_state",
-    "foms/web/admin/naver_ingest.py:_active_sort",
-    "foms/web/admin/naver_ingest.py:_history_view"
+    "foms/web/admin/naver_ingest.py:_active_sort as chosen_sort",
+    "foms/web/admin/naver_ingest.py:_history_view as history_view"
    ]
   },
   "foms/areas/naver_desk/routes/page.py": {
@@ -30,10 +30,10 @@
   "foms/areas/naver_desk/routes/workbench.py": {
    "about": "워크벤치 화면 한 벌을 그린다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_triage_pane",
+    "foms/web/admin/naver_ingest.py:_triage_pane as triage_pane",
     "foms/web/admin/naver_ingest.py:_pane_context",
     "foms/web/admin/naver_ingest.py:_selected_link",
-    "foms/web/admin/naver_ingest.py:_render_workbench",
+    "foms/web/admin/naver_ingest.py:_render_workbench as render_workbench",
     "foms/web/admin/naver_ingest.py:naver_ingest_triage_pane"
    ]
   },
@@ -56,10 +56,26 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-d1.json",
+  "R18-d2.json",
+  "R18-d3.json",
+  "R18-d4.json",
+  "R18-d6.json",
+  "R18-f1.json",
+  "R18-f3.json",
+  "R18-j1.json",
+  "R18-j2.json",
+  "R18-j3.json",
+  "R18-w1.json"
  ]
 }

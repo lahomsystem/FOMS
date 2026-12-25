@@ -78,6 +78,8 @@ _SINK = re.compile(
 _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"""
 # (파일, 넣는 값) -> 바꾸지 않고 넣어도 되는 까닭
 _SINK_ALLOWED = {
+    ("frontend/naver_desk/act/seek.ts", "html"): "서버가 화면 틀로 그려 준 찾은 주문 목록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/naver_desk/pane/load.ts", "html"): "서버가 화면 틀로 그려 준 네이버 원본과 옆 창이다(값은 틀이 바꿔 넣었다)",
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
     ("frontend/site_map/page/load-map.ts", "answer.map_html))"): "서버가 다 그려 준 지도다(값은 서버가 바꿔 넣었다)",

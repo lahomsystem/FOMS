@@ -6,7 +6,7 @@
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES_DOCUMENTED",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES_OBSERVED",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_approve_returns",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_approve_returns as approve_returns",
     "foms/services/integrations/naver_commerce/fulfillment.py:_return_household_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:_return_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:request_return"
@@ -16,9 +16,9 @@
    "about": "반품 거부를 보낸다.",
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:BUYER_CLAIM_SUPERSEDES",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_buyer_claim_superseded",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_buyer_claim_superseded as buyer_claim_superseded",
     "foms/services/integrations/naver_commerce/fulfillment.py:fresh_claim_statuses",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_stale_scope_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_stale_scope_guard as stale_scope_guard",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECTABLE_STATUSES",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECT_REASON_MAX",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECT_FILLS",
@@ -40,10 +40,17 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-f1.json",
+  "R18-f2.json"
  ]
 }

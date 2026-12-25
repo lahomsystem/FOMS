@@ -1,0 +1,42 @@
+{
+  "_notify_targets": {
+    "why": "담당 배정과 활성 사용자를 읽는 글을 queries/claim_watch.py 로, 관리자를 읽는 글을 queries/admins.py 로 보냈다. 보류함 계정과 관리자를 담당자에서 빼는 일은 한 번에 한다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_who_is_not_a_holder"
+  },
+  "_compose": {
+    "why": "제목은 _claim_title, 집을 가리키는 말은 _claim_place, 본문은 _claim_message 로 나눴다. 실측은 전처럼 집마다 한 번만 잰다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_text_for_our_order"
+  },
+  "_notify": {
+    "why": "알림을 붙이는 함수를 foms.core.notify 에서 가져오고, 우리 주문 번호 찾기를 _compose 와 함께 _order_id_of 로 쓴다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_claim_is_stored_and_told_once"
+  },
+  "_append_history": {
+    "why": "이력 한 줄 만들기를 _history_row 로 나누고, 앞 줄과 견주는 세 칸을 _HISTORY_AXES 로 뺐다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_history_grows_only_on_change"
+  },
+  "_refresh_link": {
+    "why": "원본과 옮겨 적는 칸을 고치는 일은 _mirror_detail, 알려야 하는지는 _needs_notice 로 나눴다. 하는 차례는 그대로다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_claim_is_stored_and_told_once"
+  },
+  "refresh_claims": {
+    "why": "연결 줄 읽기는 queries/claim_watch.py 로, 반영 · 알림 · 되쓰기는 _refresh_links · _notify_households · _write_syncs 로 나눴다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_households_status_and_holder_split_notices"
+  },
+  "refreshed_household_counts": {
+    "why": "다시 읽은 시각을 읽는 글을 queries/refresh_all.py 의 refresh_stamps 로 옮겼다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_which_households_to_read"
+  },
+  "running_refresh_all": {
+    "why": "마지막 요청 기록을 읽는 글을 queries/refresh_all.py 의 last_request 로 옮겼다",
+    "test": "tests/areas/naver/test_twin_c4_running.py::test_running_request_is_shown"
+  },
+  "_actor_name": {
+    "why": "이름을 읽는 글을 queries/refresh_all.py 의 user_name 으로 옮겼다",
+    "test": "tests/areas/naver/test_twin_c4_running.py::test_no_request_and_unknown_actor"
+  },
+  "refreshable_household_link_ids": {
+    "why": "읽는 글 둘을 queries/refresh_all.py 로 옮기고, 원본에서 채우기 · 집으로 묶기 · 뺄 집 가르기를 _missing_statuses · _households · _sort_out 으로 나눴다",
+    "test": "tests/areas/naver/test_twin_c4.py::test_which_households_to_read"
+  }
+}

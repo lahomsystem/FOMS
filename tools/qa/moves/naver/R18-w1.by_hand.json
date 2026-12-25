@@ -1,0 +1,22 @@
+{
+ "naver_ingest_run_now": {
+  "why": "워커 판정 · 대기열 넣기 · 기록 · 답 만들기를 service/admin_requests.py 의 request_run_now 로 내렸다.",
+  "test": "tests/areas/naver/test_twin_w1.py::test_지금_모으기가_같다"
+ },
+ "naver_ingest_backfill": {
+  "why": "구간 검사 · 대기열 넣기 · 기록 · 답 만들기를 service/admin_requests.py 의 request_backfill 로 내렸다.",
+  "test": "tests/areas/naver/test_twin_w1.py::test_지난_주문_다시_훑기가_같다"
+ },
+ "naver_ingest_set_app_expiry": {
+  "why": "날짜 검사 · 저장 · 기록 · 답 만들기를 service/admin_requests.py 의 save_app_expiry 로 내렸다.",
+  "test": "tests/areas/naver/test_twin_w1.py::test_앱_만료일_저장이_같다"
+ },
+ "_can_run_now": {
+  "why": "로그인한 사람을 routes 에서 구해 can_run_ingest_now 에 바로 넘긴다. 사이에 낀 함수는 없앴다.",
+  "test": "tests/services/integrations/test_naver_run_state.py::test_cs_team_can_run_now_and_poll"
+ },
+ "naver_ingest_run_state": {
+  "why": "누를 수 있는 사람인지를 _can_run_now 대신 can_run_ingest_now(current_user()) 로 묻는다. 판정은 같다.",
+  "test": "tests/services/integrations/test_naver_run_state.py::test_cs_team_can_run_now_and_poll"
+ }
+}

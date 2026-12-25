@@ -1,0 +1,14 @@
+{
+  "_group_queue": {
+    "why": "집 하나를 한 줄로 만드는 일을 _house_of · _group_row 와 칸 묶음별 함수로 뺐다. 취소 · 발송 · 반품 · 승인의 수와 기록은 service/group_actions 에 두었고, 원본 요약은 줄마다 한 번만 만든다",
+    "test": "tests/areas/naver/test_twin_d6.py::test_집마다_한_줄로_묶은_답이_같다"
+  },
+  "_member_rows": {
+    "why": "연결 줄 읽기는 queries/member_links 의 links_by_id 로, 상품주문 한 줄 만들기는 _member_row 로 뺐다",
+    "test": "tests/areas/naver/test_twin_d6.py::test_상품주문_표가_같다"
+  },
+  "_member_claim_view": {
+    "why": "처리 기록을 담는 변수 이름을 바꾸고 설명글을 줄였다",
+    "test": "tests/areas/naver/test_twin_d6.py::test_상품주문_한_건의_클레임_칸이_같다"
+  }
+}

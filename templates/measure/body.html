@@ -18,7 +18,7 @@
   {% set erp_sub_nav_active = 'measurement' %}
   {% include 'partials/shared/erp_sub_nav.html' %}
   {# 오늘 실측한 네이버 건 발송처리 미리보기. 읽기만 한다 #}
-  {% include 'measure/naver_strip.html' %}
+  {% if area_is_new('naver_act') %}{% include 'naver_act/dispatch_strip.html' %}{% else %}{% include 'measure/naver_strip.html' %}{% endif %}
   </div>{# /.foms-shell-desktop-only #}
 
   {# 광폭 마우스 PC(foms_ptr=fine + foms_vw=wide)에선 이 표면이 CSS 로 꺼지므로 렌더하지 않고

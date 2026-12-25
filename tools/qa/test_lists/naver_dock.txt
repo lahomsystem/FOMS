@@ -1,0 +1,17 @@
+# 네이버 주문서 옆 칸과 쿠폰 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/services/integrations/test_naver_dock_autofill_map.py
+tests/services/integrations/test_naver_dock_deposit_base.py
+tests/services/integrations/test_naver_dock_deposit_hint.py
+tests/services/integrations/test_naver_dock_household_claim.py
+tests/services/integrations/test_naver_dock_settled_household.py
+
+# 옛 화면 파일(템플릿 · CSS · JS)의 글을 읽는 시험. 옛 파이썬 파일의 글을 함께 읽는 것도 여기에 둔다. 글을 보는 확인은 스위치를 켜도 옛 파일을 본다.
+tests/services/integrations/test_naver_coupon_view.py
+tests/services/integrations/test_naver_coupon_visibility.py
+tests/services/integrations/test_naver_dock.py
+tests/services/integrations/test_naver_dock_amounts.py
+tests/services/integrations/test_naver_dock_autofill_wire.py
+tests/services/integrations/test_naver_dock_deposit_match.py
+tests/services/integrations/test_naver_dock_fill_all.py
+tests/services/integrations/test_naver_dock_household_split.py
+tests/services/integrations/test_naver_dock_width_live.py

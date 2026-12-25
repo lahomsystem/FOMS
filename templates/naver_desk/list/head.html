@@ -1,0 +1,90 @@
+{# 탭 · 글자 크기 · 관리 단추가 있는 머리 줄.
+#}    <div class="wb-bar wb-bar--head">
+        {# 폰에서 ERP 로 돌아가는 길. 이 화면에는 폰 아래쪽 메뉴가 없다. PC 는 위쪽 메뉴가 같은 일을 해서 CSS 로 숨긴다. #}
+        <a class="wb-back" href="{{ url_for('erp_dashboard.erp_dashboard') }}"
+           aria-label="ERP 대시보드로 돌아가기"><span aria-hidden="true">‹</span> ERP</a>
+        {# 제목 상자. 폰은 제목 밑에 마지막 수집 시각을 붙인다. 이미 받은 값이 있을 때만 그리고 이것 때문에 새로 읽지 않는다. 날짜를 빼면 어제 시각을 방금으로 읽으므로 함께 적는다. #}
+        <span class="wb-bar__titlebox">
+            <span class="wb-bar__title">네이버 수집</span>
+            {% if ingest_status and ingest_status.watermark and ingest_status.watermark.last_run_at_text %}
+            <span class="wb-bar__sub">마지막 수집 {{ ingest_status.watermark.last_run_at_text[5:] }}</span>
+            {% endif %}
+        </span>
+        {# 폰에서만 보이는 전체 메뉴 단추. 접어 둔 위쪽 메뉴(#navbarNav)를 그대로 연다. 여는 동안에는 알림 · 계정 줄도 돌아온다. #}
+        <button type="button" class="wb-menu" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="전체 메뉴">
+            <i class="fas fa-bars" aria-hidden="true"></i>
+        </button>
+        <nav class="wb-tabs" role="tablist">
+            {# 탭의 수는 처리할 수 있는 주문이다. 목록 줄 수보다 작을 수 있고, 그 차이는 오른쪽 '손대지 않음'에 적는다. #}
+            {# 프리랜서(naver_readonly)는 이력 탭만 본다. #}
+            {% if not naver_readonly %}
+            <a class="wb-tab" role="tab" data-tab="work" aria-selected="{{ 'true' if active_tab == 'work' else 'false' }}"
+               title="손댈 수 있는 주문 수입니다 — 취소·반품 주문은 목록에는 있지만 이 수에서 뺍니다."
+               href="{{ url_for('admin.naver_ingest_triage', tab='work') }}">처리<span class="wb-tab__n">{{ actionable_count }}주문</span></a>
+            {% endif %}
+            {# 이력은 관리자 · 회계팀 · 영업팀이 본다(`_can_view_history`). 볼 수 없는 사람에게는 탭을 그리지 않고 서버도 막는다. 지금 수집 · 소급 수집 · 만료일은 관리자만 쓴다. #}
+            {% if can_view_history %}
+            <a class="wb-tab" role="tab" data-tab="all" aria-selected="{{ 'true' if active_tab == 'all' else 'false' }}"
+               href="{{ url_for('admin.naver_ingest_triage', tab='all') }}">이력{% if history and history.total is defined and not history.find %}<span class="wb-tab__n">{{ history.total }}주문</span>{% endif %}</a>
+            {% endif %}
+        </nav>
+        {# 집 수와 상품주문 수를 함께 적는 곳은 여기뿐이다. 여기와 탭의 수는 처리할 수 있는 집만 센다. 취소 · 반품된 집은 목록에 남기고 '손대지 않음'으로 따로 센다. #}
+        {# 집 수는 위 탭에 있으니 다시 적지 않는다. 처리 탭의 사실이라 이력 탭에서는 보이지 않는다. #}
+        {# 탭의 수에 '손대지 않음'을 더하면 '전체' 칩의 수가 된다. 두 수가 왜 다른지 글로 적는다. 상품주문 수도 처리할 수 있는 주문만 센다. #}
+        {% if active_tab == 'work' %}
+        <span class="wb-bar__fact">상품주문 <b>{{ pending_count }}</b>건</span>
+        {% if locked_count %}
+        {# 누를 수 없는 까닭은 본문에 적는다. title 에만 두면 폰에서 읽을 수 없다. #}
+        <span class="wb-bar__locked" title="취소·반품이라 어떤 액션도 되지 않습니다.">
+            {# 폰은 '판매자센터에서 처리'로 짧게 적는다. #}
+            손대지 않음 <b>{{ locked_count }}주문</b> · <span class="wb-dk">처리 수에는 없고 목록에는 있음</span><span class="wb-ph">판매자센터에서 처리</span>
+        </span>
+        {% endif %}
+        {% endif %}
+        <span class="wb-bar__spacer"></span>
+        {# 모두 다시 읽기. 저절로 도는 읽기는 네이버가 바뀌었다고 알려 준 집만 봐서 나머지는 낡은 채로 남는다. 한 번에 수십 집을 읽어서 관리자만 쓴다. 네이버에 쓰는 것은 없다. #}
+        {# 읽을 집이 없어도 그렇다고 알린다. 단추가 사라지면 기능이 없어진 것으로 안다. #}
+        {# 다른 사람이 눌러 도는 중이면 단추 자리에 진행을 보인다. 같은 읽기를 두 번 시키지 않게 한다. #}
+        {% if refresh_running and refresh_running.running %}
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-refresh-all-running"
+                disabled
+                data-total="{{ refresh_running.total }}" data-done="{{ refresh_running.done }}"
+                title="{{ refresh_running.eta }} 걸립니다. 끝나면 이 화면이 스스로 새로 그려집니다.">
+            다시 읽는 중 — {{ refresh_running.total }}주문 중 <b>{{ refresh_running.done }}주문</b> 완료 ·
+            {{ refresh_running.actor or '다른 관리자' }} 시작
+        </button>
+        {% endif %}
+        {# 진행을 읽지 못했으면 단추를 그대로 둔다. #}
+        {% if not (refresh_running and refresh_running.running) %}
+        {% if refresh_all and not refresh_all.count and refresh_all.skipped_recent %}
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-refresh-all-idle"
+                disabled
+                title="방금 다 읽어서 지금 다시 읽을 주문이 없습니다.">
+            방금 다 읽었습니다
+        </button>
+        {% endif %}
+        {% if refresh_all and refresh_all.count %}
+        {# `data-eta` 는 확인 창이 읽는다. 풍선말 · 확인 창 · 진행 글이 서버가 만든 같은 값을 말하게 한다. #}
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-refresh-all"
+                data-count="{{ refresh_all.count }}" data-eta="{{ refresh_all.eta }}"
+                title="아직 변할 수 있는 {{ refresh_all.count }}주문을 네이버에서 다시 읽습니다({{ refresh_all.eta }} 걸립니다) · 조회만 나갑니다. 취소·반품이 끝났거나 구매확정된 {% if refresh_all.skipped_done %}{{ refresh_all.skipped_done }}건{% else %}주문{% endif %}은 뺐습니다. 취소·반품이 처음 발견되면 담당자·관리자에게 알림이 갑니다.">
+            다시 읽기 <b>{{ refresh_all.count }}주문</b>
+        </button>
+        {% endif %}
+        {% endif %}
+        {# 이 화면의 글자만 키우는 단추. 브라우저로 확대하면 목록이 잘린다. 고른 크기는 브라우저에 남는다. #}
+        <span class="wb-fs" role="group" aria-label="글자 크기">
+            <button type="button" class="wb-fs__btn" id="wb-fs-down"
+                    aria-label="글자 작게" title="글자 작게">−</button>
+            <span class="wb-fs__now" id="wb-fs-now" aria-live="polite">100%</span>
+            <button type="button" class="wb-fs__btn" id="wb-fs-up"
+                    aria-label="글자 크게" title="글자 크게">+</button>
+        </span>
+        {# 수집이 멈춘 것을 알 수 있게 마지막 시각을 보인다. 값을 받지 못한 화면에서는 그리지 않는다. #}
+        {% if ingest_status and ingest_status.watermark %}
+        <span class="wb-bar__fact wb-bar__fact--quiet">
+            마지막 수집 <b>{{ ingest_status.watermark.last_run_at_text or '아직 없음' }}</b>
+        </span>
+        {% endif %}
+    </div>

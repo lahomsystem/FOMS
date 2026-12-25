@@ -1,0 +1,366 @@
+/* 휴대폰의 전체 메뉴와 원본 읽기 화면. */
+@media (max-width: 767.98px) {
+
+    /* 전체 메뉴는 화면을 밀지 않고 위에 덮인다. 뒤는 어둡게 덮고, 누르면 접힌다. 머리줄 높이는 스크립트가 잰다. */
+    body:has(.naver-workbench):has(#navbarNav.show),
+    body:has(.naver-workbench):has(#navbarNav.collapsing) { overflow: hidden; }
+    body:has(.naver-workbench):has(#navbarNav.show) .layout-header,
+    body:has(.naver-workbench):has(#navbarNav.collapsing) .layout-header {
+        position: fixed !important; /* noqa: FOMS1 — 공용 머리줄과 메뉴 규칙이 !important 다 */
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1062;
+        background: #ffffff !important; /* noqa: FOMS1 — 공용 머리줄과 메뉴 규칙이 !important 다 */
+    }
+    body:has(.naver-workbench):has(#navbarNav.show) .layout-global-nav,
+    body:has(.naver-workbench):has(#navbarNav.collapsing) .layout-global-nav {
+        position: fixed !important; /* noqa: FOMS1 — 공용 머리줄과 메뉴 규칙이 !important 다 */
+        top: var(--wb-menu-top, 60px);
+        left: 0;
+        right: 0;
+        z-index: 1062;
+        max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - var(--wb-menu-top, 60px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: #ffffff !important; /* noqa: FOMS1 — 공용 머리줄과 메뉴 규칙이 !important 다 */
+        box-shadow: 0 12px 24px rgba(20, 23, 28, .18);
+    }
+    body:has(.naver-workbench):has(#navbarNav.show)::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1061;
+        background: rgba(20, 23, 28, .55);
+    }
+
+    /* 이력 카드가 눌린다는 표시와 처리 탭으로 가는 링크 */
+    .wb-hist tbody tr[data-find] { padding-right: 28px; }
+    .wb-hist tbody tr[data-find]:active { background: #f3f4ff; }
+    .wb-hist tbody tr[data-find] .wb-hist-detail::before {
+        content: "\203A";
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        color: #4b525d;
+        font-size: calc(22px * var(--wb-fs, 1));
+        line-height: 1;
+    }
+    .wb-hist tbody tr[data-find] .wb-hist-open,
+    .wb-hist tbody tr.wb-hist--muted .wb-hist-open {
+        color: #4a55b8;                      /* 흰 바탕 6.4:1 · #fafbfc 위 6.2:1 */
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* 이력에서 찾은 것이 없을 때 */
+    .wb-hist tbody tr.wb-hist__none,
+    .wb-hist tbody tr.wb-hist__none > td { display: block; width: 100%; border: 0; }
+
+    /* 결과 없음 상자가 같은 말을 하므로 찾기 칸 밑의 글은 접는다. */
+    .wb-filters:has(+ .table-responsive .wb-empty--find) .wb-find__note { display: none; }
+
+    /* 추가결제 상품의 수량은 금액 단위라 접는다. */
+    .wb-hist tbody tr[data-find] > td.wb-hist__qty--addon { display: none; }
+
+    /* 이력에서 찾던 말 지우기 */
+    .wb-find__clear {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        color: #4b525d;
+        font-size: calc(22px * var(--wb-fs, 1));
+        text-decoration: none;
+    }
+    .wb-find__clear:focus-visible { outline: 2px solid #4a55b8; outline-offset: -2px; }
+
+    /* 이력의 원본은 화면을 가득 채워 읽기만 한다. */
+    #wb-modal-detail .modal-dialog { width: 100%; max-width: none; min-height: 100%; margin: 0; }
+    #wb-modal-detail .modal-content { min-height: calc(100vh / var(--foms-ui-zoom, 1)); min-height: calc(100dvh / var(--foms-ui-zoom, 1)); border: 0; border-radius: 0; }
+    #wb-modal-detail .modal-body { overflow-x: hidden; }
+    #wb-modal-detail .modal-footer .btn {
+        width: 100%;
+        border: 1px solid #c1c7d0;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #14171c;
+        font-size: calc(16px * var(--wb-fs, 1));
+        font-weight: 700;
+    }
+    #wb-detail-body .wb-cmp { width: 100%; min-width: 0; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp thead,
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) thead { display: none; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tbody,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tr,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td { display: block; width: auto; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tr { padding: 8px 0; border-bottom: 1px solid #eef0f3; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td { padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td.wb-cmp__k { color: #14171c; font-weight: 700; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(2)::before,
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(3)::before {
+        display: block;
+        color: #4b525d;
+        font-size: calc(12px * var(--wb-fs, 1));
+    }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(2)::before { content: "네이버 값"; }
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp td:nth-child(3)::before { content: "FOMS 값"; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num),
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody,
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot { display: block; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 8px;
+        padding: 10px 0;
+        border-bottom: 1px solid #eef0f3;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) td { display: block; padding: 0; border: 0; min-width: 0; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(1) {
+        grid-row: 3;
+        grid-column: 1 / -1;
+        color: #4b525d;
+        font-size: calc(12px * var(--wb-fs, 1));
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(2) { grid-row: 1 / 3; grid-column: 1; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(3) { grid-row: 2; grid-column: 2; text-align: right; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(3)::before { content: "수량 "; color: #4b525d; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4),
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(3) {
+        grid-row: 1;
+        grid-column: 2;
+        text-align: right;
+        white-space: nowrap;
+        font-weight: 800;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4)::after,
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(3)::after { content: "원"; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(1) { grid-row: 1; grid-column: 1; font-weight: 800; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tfoot td:nth-child(2) { display: none; }
+
+
+    /* 도면 알림 쪽지를 아래 막대 위로 띄운다. 막대를 누르려다 쪽지가 눌려 다른 주문이 열리지 않게 한다. */
+    body:has(.naver-workbench) .foms-drawing-notices {
+        left: 8px;
+        right: 8px;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+        max-width: none;
+    }
+    body:has(.naver-workbench) .foms-drawing-notice__btn { min-height: 44px; }
+
+    /* 금액 뒤의 '원' 이 쿠폰 줄 밑으로 떨어지지 않게 한다. */
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4)::after { order: 1; }
+    #wb-detail-body .wb-cmp:has(thead .wb-cmp__num) tbody td:nth-child(4) > div {
+        order: 2;
+        flex: 0 0 100%;
+        text-align: right;
+        font-weight: 400;
+    }
+
+    /* 셋째 줄의 시각 · 처리 탭 · 주문 번호는 카드 너비 전체에 놓는다. 첫 줄의 칸을 따르면 이름이 길 때 겹친다. 링크는 시각 글자만큼 띄운다. */
+    .wb-hist tbody tr[data-find] > td:nth-child(1),
+    .wb-hist tbody tr[data-find] > td:nth-child(7),
+    .wb-hist tbody tr[data-find] > td:nth-child(8) { grid-column: 1 / -1; }
+    .wb-hist tbody tr[data-find] > td:nth-child(8) { justify-self: start; }
+    .wb-hist tbody tr[data-find] .wb-hist-open { margin-left: 10ch; }
+
+    /* 누르는 자리를 44px 이상으로 넓힌다. */
+    .wb-ghost__list td:first-child > a {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .wb-asheet .wb-ingest__edit { min-width: 44px; }
+    #wb-detail-body .wb-detail__links .btn { min-height: 44px; display: inline-flex; align-items: center; }
+    body:has(.naver-workbench) .navbar-toggler { min-width: 44px; min-height: 44px; }
+
+    /* 아래에 내용이 더 있으면 닫기 줄에 그림자를 둔다. */
+    .wb-hsheet__foot { box-shadow: 0 -4px 12px -8px rgba(20, 23, 28, .3); }
+
+
+    /* 원본 창의 주문 단위도 상세와 같게 그린다. FOMS 값이 없으면 네이버 값 한 줄만 적는다. */
+    #wb-detail-body .wb-cmp__row--nofoms td:nth-child(3),
+    #wb-detail-body [data-cmp-section="household"] + .wb-cmp tr.wb-cmp__row--nofoms td:nth-child(2)::before { display: none; }
+    #wb-detail-body .wb-cmp__nofoms {
+        display: block;
+        margin-top: 2px;
+        color: #4b525d;
+        font-size: calc(14px * var(--wb-fs, 1));
+        font-weight: 600;
+    }
+
+    /* 원본 창에 남은 작은 글자를 12px 로 키운다. */
+    #wb-detail-body .wb-cmp__option,
+    #wb-detail-body .wb-cmp__coupon,
+    #wb-detail-body .wb-coupon span { font-size: calc(12px * var(--wb-fs, 1)); }
+
+    /* 취소 · 반품 창의 상품 줄. 구성 · 제품 · 금액을 앞에, 번호는 작게 맨 뒤에 둔다. */
+    .naver-workbench .wb-scope__row .form-check-label { display: flex; flex-wrap: wrap; column-gap: 6px; }
+    .naver-workbench .wb-scope__main { order: 1; flex: 1 1 100%; font-weight: 600; }
+    .naver-workbench .wb-scope__lead { display: none; }
+    .naver-workbench .wb-scope__note { order: 2; flex: 1 1 100%; font-size: calc(12px * var(--wb-fs, 1)); }
+    .naver-workbench .wb-scope__no {
+        order: 3;
+        color: #4b525d;
+        font-size: calc(12px * var(--wb-fs, 1));
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* 상세 머리의 셋째 줄: 합계 금액과 발송기한 */
+    .wb-layer__meta {
+        margin: 0;
+        overflow: hidden;
+        color: #14171c;
+        font-size: calc(12px * var(--wb-fs, 1));
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .wb-layer__meta:empty { display: none; }
+    .wb-layer__who:has(.wb-layer__meta:not(:empty)) { padding-top: 4px; padding-bottom: 4px; line-height: 1.3; }
+    .wb-layer__bar { flex-shrink: 0; }                /* 막대가 56px 로 눌려 셋째 줄이 넘치지 않게 한다. */
+
+    /* 목록의 '맨 위로'. 고른 것을 보내는 막대가 있으면 그 위에 뜬다. */
+    .wb-totop:not([hidden]) {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 1015;                       /* 고른 것을 보내는 막대보다 아래에 둔다. */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border: 1px solid #c1c7d0;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #14171c;
+        font-size: calc(18px * var(--wb-fs, 1));
+        box-shadow: 0 4px 12px rgba(15, 23, 42, .15);
+    }
+    .naver-workbench:has(#wb-bulk.on) .wb-totop { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    body.wb-detail-open .wb-totop { display: none; }
+
+    /* 관계 후보와 찾은 주문의 표를 카드로 편다. 주문 · 옛 결제 · 고객과 접수 · 금액 · 단추의 차례로 읽는다. */
+    .wb-cmp--cand thead { display: none; }
+    .wb-cmp--cand,
+    .wb-cmp--cand tbody { display: block; width: auto; }
+    .wb-cmp--cand tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "k    k"
+            "c    c"
+            "who  date"
+            "num  num"
+            "act  act";
+        margin-bottom: 8px;
+        border: 1px solid var(--wb-line);
+        border-radius: 8px;
+        background: #fff;
+    }
+    .wb-cmp--cand td {
+        display: block;
+        width: auto;
+        padding: 0 10px 8px;
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+    .wb-cmp--cand td.wb-cmp__k { grid-area: k; width: auto; padding-top: 10px; }
+    .wb-cmp--cand td.wb-cmp__k > a { font-weight: 700; font-size: calc(15px * var(--wb-fs, 1)); margin-right: 4px; }
+    .wb-cmp--cand td:nth-child(2) { grid-area: who; font-weight: 600; }
+    .wb-cmp--cand td:nth-child(2) .wb-relation__reason { font-weight: 400; }
+    .wb-cmp--cand td:nth-child(3) { grid-area: date; text-align: right; font-variant-numeric: tabular-nums; }
+    .wb-cmp--cand td:nth-child(4) { grid-area: c; }
+    /* 새 금액 · 옛 금액 · 차이를 한 줄에 적는다. */
+    .wb-cmp--cand td.wb-cmp__num {
+        grid-area: num;
+        width: auto;
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 0 0 8px;
+        padding: 7px 10px;
+        text-align: left;
+        background: var(--wb-surface-soft);
+        border-block: 1px solid var(--wb-line-soft);
+    }
+    /* 옛 금액이 없으면 빈 띠를 남기지 않는다. */
+    /* 총 견적과 예약금이 있으면 옛 결제가 없어도 띠를 낸다. */
+    .wb-cmp--cand td.wb-cmp__num:not(:has(.wb-cand__delta, .wb-cand__erp)) { display: none; }
+    .wb-cmp--cand td.wb-cmp__num .wb-cand__delta { margin-left: auto; font-size: calc(13px * var(--wb-fs, 1)); }
+    /* 네이버 숫자 셋은 첫 줄, 총 견적과 예약금은 점선 아래 둘째 줄에 둔다. */
+    .wb-cmp--cand td.wb-cmp__num .wb-cand__erp {
+        flex-basis: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-top: 0;
+    }
+    .wb-cmp--cand td.text-end { grid-area: act; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+    .naver-workbench .wb-cmp--cand td.text-end .btn,
+    .wb-cmp--cand td.text-end .btn {
+        width: 100%;
+        min-height: 44px;
+        font-size: calc(14px * var(--wb-fs, 1));
+    }
+    /* 오른쪽으로 붙이는 공용 규칙이 세서 안의 안내 줄만 왼쪽으로 돌린다. */
+    .wb-cmp--cand td.text-end > .wb-relation__reason { text-align: left; }
+
+    /* 손가락으로 누르기 쉽게 누르는 자리와 글자를 키운다. */
+    /* 자주 쓰는 거부 까닭은 한 줄에 하나씩 둔다. 지우기는 모두가 쓰는 목록에서 지우므로 넣기 단추와 떼어 놓는다. */
+    .modal .wb-reject__fills { flex-direction: column; align-items: stretch; gap: 6px; }
+    .modal .wb-reject__chip { display: flex; align-items: stretch; border: 1px solid var(--wb-line); border-radius: 8px; overflow: hidden; }
+    .modal .wb-reject__fills .wb-reject-fill {
+        flex: 1 1 auto;
+        min-height: 44px;
+        border: 0;
+        border-radius: 0;
+        text-align: left;
+        white-space: normal;
+        font-size: calc(13.5px * var(--wb-fs, 1));
+    }
+    .modal .wb-reject__chip .wb-reject-drop {
+        flex: none;
+        width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-left: 1px solid var(--wb-line) !important; /* noqa: FOMS1 — 공용 단추 규칙이 !important 다 */
+        font-size: calc(18px * var(--wb-fs, 1));
+    }
+    /* 정리 카드의 고르는 동그라미와 단추 */
+    .wb-fork__pick { width: 22px; height: 22px; }
+    .wb-plan__head .wb-plan-close { width: 44px; height: 44px; padding: 0; background-size: 14px; }
+    .naver-workbench .wb-plan .wb-plan-approve {
+        width: 100%;
+        min-height: 44px;
+        white-space: normal;
+        font-size: calc(14px * var(--wb-fs, 1));
+    }
+    .wb-plan__acts { flex-wrap: wrap; }
+    .naver-workbench .wb-plan__acts .btn { flex: 1 1 0; min-height: 44px; font-size: calc(14px * var(--wb-fs, 1)); }
+    .wb-plan__acts .wb-plan__why { flex: 1 1 100%; order: -1; }
+    /* 직접 찾는 칸의 글자가 16px 보다 작으면 아이폰이 화면을 키운다. */
+    .wb-seek__q { max-width: none; min-height: 44px; font-size: calc(16px * var(--wb-fs, 1)); }
+    .naver-workbench .wb-seek__bar .btn { min-height: 44px; }
+    /* 관계 칸의 링크 단추와 묻는 창의 아래 단추 */
+    .naver-workbench .wb-relation .btn-sm:not(.wb-attach) { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    body:has(.naver-workbench) .modal-footer .btn { min-height: 44px; flex: 1 1 auto; }
+}

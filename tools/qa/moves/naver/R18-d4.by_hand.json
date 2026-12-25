@@ -1,0 +1,30 @@
+{
+  "_failure_rows": {
+    "why": "DB 읽기는 queries/work_links 의 _failed_links 로, 줄 하나의 값 만들기는 _failure_row 로 뺐다",
+    "test": "tests/areas/naver/test_twin_d4a.py::test_실패_줄이_같다"
+  },
+  "_attach_household_counts": {
+    "why": "미리 만든 색인이 없을 때 읽고 세는 일을 _index_of_groups · _row_claim_blocks 로 뺐다. 한 줄 세기는 siblings 의 _count_row 를 함께 쓴다. 대표 연결 줄의 주문번호는 queries/work_links 에서 읽는다",
+    "test": "tests/areas/naver/test_twin_d4a.py::test_집마다_센_수와_막힌_집이_같다"
+  },
+  "_place_groups": {
+    "why": "연결 줄 읽기는 _place_pending_links 로 빼고 주문 읽기는 이미 있는 _orders_by_id 를 쓴다. 집을 거르는 두 번을 한 번으로 합쳤다",
+    "test": "tests/areas/naver/test_twin_d4a.py::test_발주확인이_아직인_집이_같다"
+  },
+  "_work_groups": {
+    "why": "두 목록 합치기 · 줄 상태 정하고 세우기 · 상한으로 자르기를 _merge_groups · _finish_rows · _cut_groups 로 뺐다",
+    "test": "tests/areas/naver/test_twin_d4a.py::test_처리_탭의_집_목록이_같다"
+  },
+  "_build_sibling_index": {
+    "why": "한 줄을 집의 수와 상태에 더하는 일을 _count_row 로 뺐다",
+    "test": "tests/areas/naver/test_twin_d4b.py::test_집마다_센_수와_상태가_같다"
+  },
+  "_origin_view": {
+    "why": "마지막 수집 상태 읽기를 _last_sweep_view 로 뺐다. 주소는 url_for 대신 상수로 만든다",
+    "test": "tests/areas/naver/test_twin_d4b.py::test_옛_네이버_주문의_사실과_주소가_같다"
+  },
+  "_ghost_discard_view": {
+    "why": "역할을 요청에서 읽지 않고 인자로 받는다",
+    "test": "tests/areas/naver/test_twin_d4b.py::test_휴지통_칸의_단추를_역할마다_똑같이_막는다"
+  }
+}

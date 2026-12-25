@@ -1,0 +1,84 @@
+{
+ "moves": {
+  "frontend/naver_desk/css/head.css": {
+   "about": "머리 줄 · 탭 · 거르는 칩 · 고른 것을 모아 처리하는 막대.",
+   "from": [
+    "static/css/admin/naver-workbench.css:1-250"
+   ]
+  },
+  "frontend/naver_desk/css/queue.css": {
+   "about": "처리할 집의 목록.",
+   "from": [
+    "static/css/admin/naver-workbench.css:251-513"
+   ]
+  },
+  "frontend/naver_desk/css/pane.css": {
+   "about": "옆 창과 상품 대조표.",
+   "from": [
+    "static/css/admin/naver-workbench.css:514-836"
+   ]
+  },
+  "frontend/naver_desk/css/strips.css": {
+   "about": "목록 위의 띠와 전체 내역, 수집 상태.",
+   "from": [
+    "static/css/admin/naver-workbench.css:837-1053"
+   ]
+  },
+  "frontend/naver_desk/css/relation.css": {
+   "about": "있던 주문과의 관계, 반품 거부, 붙이기 전에 보는 카드.",
+   "from": [
+    "static/css/admin/naver-workbench.css:1054-1424"
+   ]
+  },
+  "frontend/naver_desk/css/history.css": {
+   "about": "전체 내역의 상태 칸과 발송 띠.",
+   "from": [
+    "static/css/admin/naver-workbench.css:1425-1675"
+   ]
+  },
+  "frontend/naver_desk/css/phone_list.css": {
+   "about": "휴대폰의 머리 줄과 목록 카드.",
+   "from": [
+    "static/css/admin/naver-workbench.css:1676-2028"
+   ]
+  },
+  "frontend/naver_desk/css/phone_history.css": {
+   "about": "휴대폰의 한 줄 머리와 전체 내역 카드, 거르는 시트.",
+   "from": [
+    "static/css/admin/naver-workbench.css:2029-2417"
+   ]
+  },
+  "frontend/naver_desk/css/phone_pane.css": {
+   "about": "휴대폰에서 화면을 가득 덮는 상세와 아래 막대, 띠의 카드.",
+   "from": [
+    "static/css/admin/naver-workbench.css:2418-2823"
+   ]
+  },
+  "frontend/naver_desk/css/phone_products.css": {
+   "about": "휴대폰의 상품 카드와 글자 · 색 · 누르는 자리.",
+   "from": [
+    "static/css/admin/naver-workbench.css:2824-3243"
+   ]
+  },
+  "frontend/naver_desk/css/phone_reading.css": {
+   "about": "휴대폰의 전체 메뉴와 원본 읽기 화면.",
+   "from": [
+    "static/css/admin/naver-workbench.css:3244-3624"
+   ]
+  },
+  "frontend/naver_desk/css/desktop.css": {
+   "about": "넓은 화면에서만 다른 것.",
+   "from": [
+    "static/css/admin/naver-workbench.css:3625-3691"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/admin/naver-workbench.css"
+  ],
+  "new": [
+   "frontend/naver_desk/main.css"
+  ]
+ }
+}

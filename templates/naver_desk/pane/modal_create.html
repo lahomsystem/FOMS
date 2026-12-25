@@ -1,0 +1,81 @@
+{# 주문 만들기와 발주 확인 전에 묻는 창.
+#}{% if can_create %}
+<div class="modal fade" id="wb-modal-create" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">주문을 만들기 전에 확인하세요</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                {# 정말 옮길 건수를 적는다. 이미 주문이 붙은 상품주문은 세지 않고 아래 줄에 따로 적는다. #}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문 {{ promotable_count }}건을
+                    FOMS 주문 1건으로 만듭니다.
+                </p>
+                {% if member_count > promotable_count %}
+                <p class="small mb-2">
+                    나머지 <b>{{ member_count - promotable_count }}건</b>은 이미 주문이 있어
+                    <b>이번에 옮기지 않습니다</b>.
+                </p>
+                {% endif %}
+                {# 되돌릴 수 없다는 것 #}
+                <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                    만든 주문을 이 화면에서 되돌릴 수는 없습니다(주문 화면에서 취소해야 합니다).
+                </div>
+                {# 만든 뒤에 할 수 있는 것 #}
+                <p class="small text-muted mb-0">
+                    만든 뒤에는 <b>ERP 규격 입력</b> 단계가 열립니다.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                <button type="button" class="btn btn-primary" id="wb-create-order"
+                        data-link-id="{{ create_target_id }}">주문 만들기</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# 이 집만 발주 확인을 보내기 전에 묻는 창. #}
+{% if can_confirm %}
+<div class="modal fade" id="wb-modal-confirm" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">발주확인을 보내기 전에 확인하세요</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                {# 서버가 정말 보낼 건수를 적는다. #}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문 {{ place_pending_count }}건을
+                    네이버에 <b>발주확인</b>으로 보냅니다.
+                </p>
+                {# 판매자센터에서 확인한 건을 포함해 이미 확인된 상품주문은 뺀다(`fulfillment.is_place_pending`). #}
+                {% if member_count > place_pending_count %}
+                <p class="small mb-2">
+                    이미 발주확인이 끝난 <b>{{ member_count - place_pending_count }}건</b>은
+                    다시 보내지 않습니다.
+                </p>
+                {% endif %}
+                {# 되돌릴 수 없다는 것 #}
+                <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                    네이버로 나가는 호출이라 되돌릴 수 없습니다.
+                </div>
+                {# 보낸 뒤에 할 수 있는 것 #}
+                <p class="small text-muted mb-0">
+                    보낸 뒤에는 상태가 <b>발주확인 완료</b>로 바뀌고, 이 주문의 <b>발송처리</b>가 열립니다.
+                    실패하면 화면 위 실패 목록에 사유가 남습니다.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                <button type="button" class="btn btn-primary" id="wb-confirm-submit"
+                        data-link-id="{{ target_id }}">발주확인 보내기</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

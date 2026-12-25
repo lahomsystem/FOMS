@@ -1,0 +1,45 @@
+# 네이버 바탕(가져오기 · 매칭 · 정산 받기 · 주기 작업) 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_bulk_complete_past_construction_plan.py
+tests/domains/test_core_doors.py
+tests/domains/test_naversettle_expect_axis_index.py
+tests/domains/test_orderer_axis_lahom_consumers.py
+tests/domains/test_split_orderer_buyer_axis.py
+tests/postgres/test_naver_auto_assign_pg.py
+tests/postgres/test_naver_link_match_keys_pg.py
+tests/postgres/test_naver_settle_sync_lock_pg.py
+tests/services/integrations/test_naver_app_expiry.py
+tests/services/integrations/test_naver_auto_assign_sales_owner.py
+tests/services/integrations/test_naver_backfill.py
+tests/services/integrations/test_naver_claim_call_spacing.py
+tests/services/integrations/test_naver_claim_rate_limit_retry.py
+tests/services/integrations/test_naver_claim_reject_display.py
+tests/services/integrations/test_naver_claim_settled_clears.py
+tests/services/integrations/test_naver_claim_watch.py
+tests/services/integrations/test_naver_claim_watch_self_return.py
+tests/services/integrations/test_naver_commerce_client.py
+tests/services/integrations/test_naver_detail_fields.py
+tests/services/integrations/test_naver_ingest.py
+tests/services/integrations/test_naver_legacy_claim_field_sunset.py
+tests/services/integrations/test_naver_origin_claim_stamp.py
+tests/services/integrations/test_naver_place_status.py
+tests/services/integrations/test_naver_return_axis.py
+tests/services/integrations/test_naver_run_state.py
+tests/services/integrations/test_naver_safe_number_phone.py
+tests/services/integrations/test_naver_settle_client.py
+tests/services/integrations/test_naver_settle_sync.py
+tests/services/integrations/test_naver_settle_sync_lock.py
+tests/services/integrations/test_naver_settle_sync_loop.py
+tests/services/integrations/test_naver_thin_snapshot_blocks.py
+tests/services/test_kst_boundary_stamps.py
+
+# 옛 파이썬 파일의 글을 경로로 읽는 시험. 글을 보는 확인은 스위치를 켜도 옛 파일을 본다.
+tests/contracts/test_external_token_client_discipline.py
+tests/domains/test_nav_channel_mark.py
+tests/domains/test_settlement_channel_export.py
+tests/services/integrations/test_naver_link_claim_mirror.py
+tests/services/integrations/test_naver_push_enqueue.py
+tests/services/integrations/test_naver_sync_wiring.py
+
+# 옛 화면 파일(템플릿 · CSS · JS)의 글을 읽는 시험. 옛 파이썬 파일의 글을 함께 읽는 것도 여기에 둔다. 글을 보는 확인은 스위치를 켜도 옛 파일을 본다.
+tests/services/integrations/test_naver_auto_dispatch.py
+tests/services/integrations/test_naver_backfill_route.py
