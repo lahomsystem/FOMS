@@ -1,0 +1,17 @@
+{
+  "screens": {
+    "knowledge-shell": "shell/start.ts"
+  },
+  "styles": {
+    "knowledge.css": "main.css",
+    "knowledge-item.css": "item.css",
+    "knowledge-map.css": "map.css",
+    "knowledge-inbox.css": "inbox.css",
+    "knowledge-ask.css": "ask.css",
+    "knowledge-onto.css": "onto.css",
+    "knowledge-request.css": "request.css",
+    "knowledge-search.css": "search.css",
+    "knowledge-agents.css": "agents.css",
+    "knowledge-pieces.css": "pieces.css"
+  }
+}

@@ -57,7 +57,7 @@ from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_u
 from foms.services.erp_actions.access import actions_viewer
 from foms.services.erp_actions.views import decidable_count
 
-#: 주소의 탭 → 화면(위 줄 · 아래 탭의 자리, 템플릿 ``brain/ds/<화면>.html``).
+#: 주소의 탭 → 화면(위 줄 · 아래 탭의 자리, 템플릿 ``knowledge/<화면>.html``).
 DS_SECTIONS: dict[str, str] = {
     "inbox": "inbox", "recheck": "inbox", "releases": "inbox", "search": "search", "table": "search",
     "map": "onto", "onto": "onto", "ask": "ask", "agents": "agents", "requests": "inbox",
@@ -219,7 +219,7 @@ def _render_ds_index(viewer: Any, tab: str, ctx: dict[str, Any]) -> str:
                 fill["fill_hint"] = fill_hint(db, viewer, raw, today=get_today_kst())
         finally:
             db.rollback()  # 읽기만
-    return render_template(f"brain/ds/{section}.html", **ctx, tab=tab, page=tab, ds_nav=nav, change_on=change_on,
+    return render_template(f"knowledge/{section}.html", **ctx, tab=tab, page=tab, ds_nav=nav, change_on=change_on,
                            request_tones=REQUEST_STATUS_TONES, **fill)
 
 
@@ -239,7 +239,7 @@ def _actions_only_inbox(user: Any) -> str | None:
         return None
     chat_tab = _chat_open()
     nav = _ds_nav(None, "inbox", chat_tab=chat_tab, inbox_count=_lazy_inbox_count(user))
-    return render_template("brain/ds/inbox.html", page="inbox", ds_nav=nav, chat_tab=chat_tab)
+    return render_template("knowledge/inbox.html", page="inbox", ds_nav=nav, chat_tab=chat_tab)
 
 
 @login_required
@@ -303,7 +303,7 @@ def item(key: str):
     propose = [a for a in actions.specs() if a["stage"] == "propose" and a["name"] != "item_rollback"]
     nav = _ds_nav(viewer, "search", chat_tab=_chat_open(), inbox_count=_lazy_inbox_count(g.current_user))
     return render_template(
-        "brain/ds/item.html", page="item", pending=pending, ds_nav=nav,
+        "knowledge/item.html", page="item", pending=pending, ds_nav=nav,
         change_on=_change_on(),  # '연결 없음' 줄을 '문장으로 잇기' 링크로(쓸 수 있는 사람만)
         card=card, current=current, display=display_table(), props=props, propose=propose,
         is_admin=viewer.is_admin,
@@ -321,7 +321,7 @@ def ask_page():
     if not _chat_open():
         abort(404)
     nav = _ds_nav(screen_viewer(g.current_user), "ask", chat_tab=True, inbox_count=_lazy_inbox_count(g.current_user))
-    return render_template("brain/ds/ask.html", display=display_table(), is_admin=viewer_of(g.current_user).is_admin,
+    return render_template("knowledge/ask.html", display=display_table(), is_admin=viewer_of(g.current_user).is_admin,
                            page="ask", ds_nav=nav, change_on=_change_on())
 
 
@@ -344,7 +344,7 @@ def change_request_page(request_id: int):
     finally:
         db.rollback()  # 읽기만
     nav = _ds_nav(screen_viewer(user), "inbox", chat_tab=_chat_open(), inbox_count=_lazy_inbox_count(user))
-    return render_template("brain/ds/request.html", page="request", ds_nav=nav, req=data,
+    return render_template("knowledge/request.html", page="request", ds_nav=nav, req=data,
                            when=format_datetime_kst(data["created_at"], "%Y-%m-%d %H:%M"), value_labels={"status": STATUS_LABELS},
                            status_tones=REQUEST_STATUS_TONES, line_tones=REQUEST_LINE_TONES)
 

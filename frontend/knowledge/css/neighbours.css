@@ -1,0 +1,50 @@
+/* 연결된 지식의 그림과 목록. */
+/* ── 이웃 지도(7.5 화면 9) — 진짜 화면은 목록, 그림은 돕는 쪽 ── */
+.brain-nb__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.brain-nb__depth,
+.brain-nb__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.brain-nb__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--brain-line);
+  background: #fff;
+  color: var(--brain-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.brain-nb__chip[aria-pressed="true"] { border-color: var(--brain-link, #1d4ed8); box-shadow: inset 0 0 0 1px var(--brain-link, #1d4ed8); }
+.brain-nb__chip[aria-pressed="false"] { opacity: 0.6; }
+.brain-nb__chip .brain-swatch { width: 14px; }
+.brain-nb__depth .brain-nb__chip[aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.brain-nb__body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; align-items: start; }
+.brain-nb__canvas {
+  min-height: 460px;
+  border: 1px solid var(--brain-line);
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+.brain-nb__canvas.is-failed { min-height: 0; border-style: dashed; }
+.brain-nb__list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; }
+.brain-nb__list .brain-item { align-items: center; }
+.brain-nb__list .brain-item.is-selected { box-shadow: 0 0 0 2px #1d4ed8; }
+.brain-nb__list .brain-item.is-dim { opacity: 0.45; }
+.brain-nb__pick,
+.brain3d-panel__pick {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--brain-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.brain-nb__pick:hover,
+.brain3d-panel__pick:hover { text-decoration: underline; }
+.brain-nb__pick[aria-pressed="true"] { color: #1d4ed8; }
+.brain-nb__via,
+.brain3d-panel__via { color: var(--brain-muted); font-size: 0.75rem; flex: 1 1 auto; }

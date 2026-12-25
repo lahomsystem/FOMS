@@ -1,0 +1,23 @@
+{#- AI 업무 제안을 그리는 자리. -#}
+{%- if graft_enabled('actions') %}
+{%- import "knowledge/_macros.html" as dsx %}
+<section class="f-section fb-pc-only fb-erp" aria-label="AI 업무 제안" data-erp-section
+         data-erp-api="/api/erp-actions"
+         data-erp-page="{{ url_for('brain_web.index', tab='inbox') }}">
+  <div class="f-section-head fb-erp-head">
+    {{ dsx.icon('predictive-analysis', 'f-i-muted') }}
+    <span class="f-section-title">AI 업무 제안</span>
+    <span class="f-count" data-erp-count>0</span>
+    <span class="f-tag f-tag-minimal f-tag-primary">신규</span>
+    <span class="f-section-sub f-push">AI 직원이 제안한 업무입니다. 승인하면 FOMS에서 처리되고, 승인하기 전에는 아무것도 바뀌지 않습니다.</span>
+  </div>
+  <div class="f-section-body fb-erp-body">
+    <p class="fb-status" data-erp-status role="status" aria-live="polite"></p>
+    <ol class="f-col fb-erp-cards" data-erp-cards></ol>
+    <div class="f-row f-small f-muted" data-erp-more-row hidden>
+      <span data-erp-rest></span>
+      <button class="f-btn f-btn-minimal f-btn-small f-push" type="button" data-erp-act="more"><span data-erp-more-text></span>{{ dsx.icon('chevron-down') }}</button>
+    </div>
+  </div>
+</section>
+{%- endif %}

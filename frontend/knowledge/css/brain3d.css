@@ -1,0 +1,36 @@
+/* 뇌 보기. */
+/* ── 뇌 보기(7.6) — 어두운 무대 + SVG 이름표 겹침(자리는 transform 속성) ── */
+.brain3d__body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.brain3d__viewport {
+  position: relative;
+  height: min(70vh, 640px);
+  min-height: 420px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1b2236 0%, #0b0f1a 70%);
+}
+.brain3d__canvas,
+.brain3d__canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.brain3d__canvas canvas { cursor: grab; touch-action: none; }
+.brain3d__labels { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.brain3d-label__box { fill: rgba(11, 15, 26, 0.78); stroke: var(--brain-type); stroke-width: 1; }
+.brain3d-label__dot { fill: var(--brain-type); }
+.brain3d-label__text { fill: #e5e7eb; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 600; }
+.brain3d-label.is-main .brain3d-label__box { fill: rgba(29, 78, 216, 0.88); stroke: #bfdbfe; }
+.brain3d-label.is-main .brain3d-label__text { fill: #ffffff; font-size: calc(13px * var(--foms-fs, 1)); }
+.brain3d-label.is-crowded { opacity: 0.45; }
+.brain3d-label.is-hidden { display: none; }
+.brain3d__side { display: grid; gap: 12px; }
+.brain3d-panel__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.brain3d-panel__name { font-weight: 700; font-size: 1rem; color: var(--brain-ink); }
+.brain3d-panel__region { color: var(--brain-muted); font-size: 0.8125rem; margin: 6px 0; }
+.brain3d-panel__title { font-size: 0.9375rem; font-weight: 700; margin: 10px 0 6px; }
+.brain3d-panel__list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+.brain3d__legend { font-size: 0.8125rem; color: var(--brain-muted); }
+.brain3d__legend-list { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+
+@media (max-width: 991.98px) {
+  .brain-nb__body,
+  .brain3d__body { grid-template-columns: minmax(0, 1fr); }
+  .brain-nb__canvas { min-height: 340px; }
+}

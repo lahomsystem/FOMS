@@ -1,0 +1,21 @@
+/* 유형 지도. */
+/* ── 유형 지도 ── */
+.brain-map { display: grid; gap: 16px; }
+.brain-map__canvas {
+  height: 640px;
+  border: 1px solid var(--brain-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.brain-map__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.brain-map__group { border: 1px solid var(--brain-line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+.brain-map__group h3 { font-size: 0.9375rem; font-weight: 700; margin: 0 0 6px; }
+.brain-map__types { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.brain-map__type { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brain-map__type.is-lit .brain-chip { box-shadow: 0 0 0 2px var(--brain-type); }
+.brain-map__links { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 0.875rem; }
+.brain-map__links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.brain-map__kind { font-weight: 700; }
+@media (max-width: 640px) {
+  .brain-map__canvas { height: 420px; }
+}

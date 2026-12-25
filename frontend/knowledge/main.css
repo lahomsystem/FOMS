@@ -1,0 +1,4 @@
+/* 회사 지식의 모든 화면이 함께 쓰는 스타일. */
+@import './css/ds.css';
+@import './css/shell.css';
+@import './css/words.css';

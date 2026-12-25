@@ -1,0 +1,16 @@
+{#- 물어보기의 오른쪽 칸. -#}
+<aside class="f-aside fb-ask-aside" aria-label="{{ '이 답이 참고한 주문' if erp_on else '물어보기 관리' }}" data-ds-ask-aside>
+  {%- if erp_on %}
+  <div class="f-aside-head">{{ ds.icon('data-lineage', 'f-i-muted') }}<span class="f-section-title">이 답이 참고한 주문</span>
+    <span class="f-tag f-tag-minimal f-push">조회만</span></div>
+  {%- else %}
+  <div class="f-aside-head">{{ ds.icon('cog', 'f-i-muted') }}<span class="f-section-title">물어보기 관리</span>
+    <span class="f-small f-muted f-push">관리자 전용</span></div>
+  {%- endif %}
+  <div class="f-aside-body">
+    {%- if erp_on %}
+    <div class="f-col f-gap16" data-ds-ask-read>주문 번호(#123)를 넣어 질문하면 답에 참고한 주문과 방문 일정이 여기에 표시됩니다.</div>
+    {%- endif %}
+    {%- if is_admin %}{% include "knowledge/partials/ask_admin.html" %}{% endif %}
+  </div>
+</aside>

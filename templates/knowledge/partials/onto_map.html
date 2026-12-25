@@ -1,0 +1,9 @@
+{#- 유형 지도. -#}
+<div class="f-breadcrumbs"><a href="{{ url_for('brain_web.index', tab='onto') }}">온톨로지</a>{{ ds.icon('chevron-right') }}<span class="f-current">유형 지도</span></div>
+<header class="f-row"><h1 class="f-h3">유형 지도</h1><span class="f-muted">지식 유형과 연결 종류를 한눈에 보여 줍니다. 유형을 누르면 그 유형의 지식 목록이 열립니다.</span></header>
+<div class="brain-page fb-onto-map" data-ds-onto-map
+     data-type-map-url="{{ url_for('brain_api.brain_type_map') }}"
+     data-cytoscape-url="{{ asset_url('vendor/cytoscape-3.34.4.esm.min.js') }}"
+     data-dagre-url="{{ asset_url('vendor/cytoscape-dagre-4.0.1.esm.min.js') }}">
+  {% include "knowledge/partials/map_view.html" %}
+</div>

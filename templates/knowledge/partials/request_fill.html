@@ -1,0 +1,16 @@
+{#- 빠진 지식을 채우는 자리. -#}
+<div class="fb-req-fill" data-ds-req-fill="{{ fill_hint.id }}">
+  <p class="fb-req-fill__q"><span class="f-muted">채울 질문 {{ fill_hint.id }}: </span>{{ fill_hint.question }}</p>
+  {%- if fill_hint.gaps %}
+  <ul class="fb-req-fill__gaps">
+    {%- for gap in fill_hint.gaps %}
+    <li{% if not gap.fillable %} class="f-muted"{% endif %} data-fillable="{{ '1' if gap.fillable else '0' }}">{{ gap.gap }}</li>
+    {%- endfor %}
+  </ul>
+  {%- else %}
+  <p class="f-muted">이 질문에 필요한 회사 지식은 이미 모두 있습니다.</p>
+  {%- endif %}
+  {%- if fill_hint.example %}
+  <p class="f-muted fb-req-fill__eg">예: {{ fill_hint.example }}</p>
+  {%- endif %}
+</div>

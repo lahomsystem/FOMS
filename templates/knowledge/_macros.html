@@ -1,0 +1,42 @@
+{#- 회사 지식 화면이 함께 쓰는 작은 조각(아이콘 · 꼬리표 · 수 · 목록 줄). -#}
+
+{#- 아이콘. name 은 'i-' 를 뺀 이름, extra 는 더할 class. -#}
+{% macro icon(name, extra='') -%}
+<span class="f-i i-{{ name }}{{ ' ' ~ extra if extra else '' }}" aria-hidden="true"></span>
+{%- endmacro %}
+
+{#- 근거로 가는 링크. href 가 없으면 글만. -#}
+{% macro chip(text, href='', icon_name='', extra='') -%}
+{% if href %}<a class="f-chip{{ ' ' ~ extra if extra else '' }}" href="{{ href }}">{% else %}<span class="f-chip{{ ' ' ~ extra if extra else '' }}">{% endif -%}
+{%- if icon_name %}{{ icon(icon_name) }}{% endif %}{{ text }}
+{%- if href %}</a>{% else %}</span>{% endif %}
+{%- endmacro %}
+
+{#- 꼬리표. tone 은 빈 글 · primary · success · warning · danger, st 는 주문 상태의 갈래. -#}
+{% macro tag(text, tone='', minimal=False, st='', icon_name='', round=False) -%}
+<span class="f-tag{{ ' f-tag-minimal' if minimal else '' }}{{ ' f-tag-' ~ tone if tone else '' }}{{ ' st-' ~ st if st else '' }}{{ ' f-tag-round' if round else '' }}">
+{%- if icon_name %}{{ icon(icon_name) }}{% endif %}{{ text }}</span>
+{%- endmacro %}
+
+{#- 수. key 를 주면 스크립트가 그 수를 고친다. -#}
+{% macro count(n, primary=False, key='') -%}
+<span class="f-count{{ ' f-count-primary' if primary else '' }}"{% if key %} data-ds-count="{{ key }}"{% endif %}>{{ n }}</span>
+{%- endmacro %}
+
+{#- 왼쪽 목록의 한 줄. n 이 없으면 수를 그리지 않는다. -#}
+{% macro nav_item(href, label, icon_name='', n=None, current=False, key='', muted=False) -%}
+<a class="f-nav-item{{ ' is-selected' if current else '' }}{{ ' fb-nav-item--muted' if muted else '' }}" href="{{ href }}"
+   {%- if current %} aria-current="page"{% endif %}{% if key %} data-ds-nav="{{ key }}"{% endif %}>
+{%- if icon_name %}{{ icon(icon_name) }}{% endif %}{{ label }}{% if n is not none %}{{ count(n, key=key) }}{% endif %}</a>
+{%- endmacro %}
+
+{#- 왼쪽 목록의 작은 제목. -#}
+{% macro nav_heading(text) -%}
+<div class="f-nav-heading">{{ text }}</div>
+{%- endmacro %}
+
+{#- 보일 것이 없을 때의 아이콘과 한 줄. -#}
+{% macro empty(text, icon_name='info-sign', help='') -%}
+<div class="f-empty" data-ds-empty>{{ icon(icon_name, 'f-i-20') }}<p>{{ text }}</p>
+{%- if help %}<p class="f-small">{{ help }}</p>{% endif %}</div>
+{%- endmacro %}

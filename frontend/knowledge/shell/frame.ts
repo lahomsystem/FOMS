@@ -77,7 +77,7 @@ function bindMe(root: HTMLElement): void {
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     toggle.classList.toggle('is-active', open);
   };
-  toggle.addEventListener('click', function () { setOpen(panel.hidden); });
+  toggle.addEventListener('click', function () { setOpen(Boolean(panel.hidden)); });
   document.addEventListener('click', function (event) {
     if (panel.hidden || panel.contains(event.target as Node) || toggle.contains(event.target as Node)) return;
     setOpen(false);

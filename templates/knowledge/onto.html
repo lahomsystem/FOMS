@@ -1,0 +1,42 @@
+{% extends "knowledge/layout.html" %}
+{#- 온톨로지 화면. -#}
+{% import "knowledge/_macros.html" as ds %}
+{% set view = 'map' if page == 'map' else 'onto' %}
+{% block title %}{{ '유형 지도' if view == 'map' else '온톨로지' }}{% endblock %}
+{% block page_title %}{{ '유형 지도' if view == 'map' else '온톨로지' }}{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ asset_url('dist/knowledge-onto.css') }}">
+{%- if view == 'map' %}
+<link rel="stylesheet" href="{{ asset_url('dist/knowledge-pieces.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/knowledge-map.css') }}">
+{%- endif %}
+{% endblock %}
+{% block side %}{% include "knowledge/partials/onto_side.html" %}{% endblock %}
+{% block main %}
+<div class="fb-onto f-col" data-ds-onto data-ds-onto-view="{{ view }}"
+     data-onto-url="{{ url_for('brain_api.brain_ontology') }}"
+     data-page-url="{{ url_for('brain_web.index') }}" data-item-base="{{ url_for('brain_web.index') }}/items/"
+     {%- if is_admin is defined and is_admin and view == 'onto' %}
+     data-quality-url="{{ url_for('brain_api.brain_quality') }}"
+     {%- endif %}
+     data-display="{{ display|tojson|forceescape }}"
+     {%- if fill_kinds is defined and fill_kinds and view == 'onto' %}
+     data-fill-url="{{ url_for('brain_web.index', tab='inbox') }}" data-fill-kinds="{{ fill_kinds|tojson|forceescape }}"
+     {%- endif %}>
+  <p class="fb-status" data-ds-onto-status role="status" aria-live="polite"></p>
+  {%- if view == 'map' %}
+  {% include "knowledge/partials/onto_map.html" %}
+  {%- else %}
+  <div class="f-col f-gap16 fb-onto-detail" data-ds-onto-detail>
+    {{ ds.empty('왼쪽 목록에서 지식 유형, 연결 종류, 점검 질문 가운데 하나를 골라 주세요.', 'layout-hierarchy') }}
+  </div>
+  {%- endif %}
+</div>
+{% endblock %}
+{% block aside %}{% include "knowledge/partials/onto_aside.html" %}{% endblock %}
+{% block scripts %}
+<script src="{{ asset_url('dist/knowledge-onto.js') }}" defer></script>
+{%- if view == 'map' %}
+<script src="{{ asset_url('dist/knowledge-map.js') }}" defer></script>
+{%- endif %}
+{% endblock %}

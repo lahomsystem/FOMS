@@ -1,0 +1,67 @@
+{% extends "knowledge/layout.html" %}
+{#- AI 직원 화면. -#}
+{% import "knowledge/_macros.html" as ds %}
+{% block title %}AI 직원{% endblock %}
+{% block page_title %}AI 직원{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset_url('dist/knowledge-agents.css') }}">{% endblock %}
+{% block side %}{% include "knowledge/partials/agents_side.html" %}{% endblock %}
+{% block main %}
+<div class="fb-agents f-col" data-ds-agents data-list-url="{{ url_for('ai_staff_api.ai_staff_list') }}"
+     data-page-url="{{ url_for('brain_web.index') }}" data-start="{{ request.args.get('agent', '')[:16] }}"
+     {%- if is_admin %} data-levels-url="{{ url_for('ai_staff_api.ai_staff_levels') }}"
+     data-prompt-url="{{ url_for('ai_staff_api.ai_staff_instructions', key='__KEY__') }}"{% endif %}>
+  <p class="fb-status" data-ds-agents-status role="status" aria-live="polite"></p>
+  <header class="f-row f-between f-top fb-agents-head">
+    <div class="f-col fb-agents-head__text">
+      <div class="f-row"><span class="f-ai-mark">{{ ds.icon('predictive-analysis') }}AI 직원</span><h1 class="f-h3" data-ds-agents-name>AI 직원</h1><span class="f-row f-gap4" data-ds-agents-tags></span></div>
+      <p class="f-muted" data-ds-agents-about></p>
+    </div>
+    <div class="f-actions" data-ds-agents-actions>
+      {%- if is_admin %}<button class="f-btn" type="button" aria-haspopup="dialog" aria-controls="dsAgentsPrompt" data-ds-agents-prompt-open>
+        {{- ds.icon('document') }}지시문 보기</button>{% endif -%}
+    </div>
+  </header>
+
+  <section class="f-section" aria-label="읽는 정보와 쓰는 도구">
+    <div class="f-section-head"><span class="f-section-title">읽는 정보와 쓰는 도구</span><span class="f-section-sub" data-ds-agents-reads-note></span></div>
+    <div class="f-section-body fb-agents-reads">
+      <ul class="f-col f-gap12" data-ds-agents-reads></ul>
+      <table class="f-table f-table-compact fb-agents-tools" aria-label="도구"><tbody data-ds-agents-tools></tbody></table>
+    </div>
+  </section>
+
+  <section class="f-section" aria-label="맡은 업무와 자율 수준">
+    <div class="f-section-head"><span class="f-section-title">맡은 업무와 자율 수준</span><span class="f-section-sub">수준 0은 읽기만 하고, 1은 초안을 쓰고, 2는 승인 대기에 제안을 올립니다.</span></div>
+    <div class="f-section-body-flush f-scroll-x">
+      <table class="f-table f-table-compact fb-agents-duties">
+        <thead><tr><th>업무</th><th>수준</th><th>2주 승인율</th><th class="f-td-num">건수</th><th>메모</th></tr></thead>
+        <tbody data-ds-agents-duties></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="f-section" id="dsAgentsEvals" aria-label="AI 시험">
+    <div class="f-section-head"><span class="f-section-title">AI 시험</span><span class="f-section-sub">AI 모델이나 지시문, 도구가 바뀌면 시험을 다시 실행합니다.</span></div>
+    <div class="f-section-body">
+      <div class="f-col f-gap12 fb-agents-evals" data-ds-agents-evals>{%- include "knowledge/partials/agents_evals.html" ignore missing -%}</div>
+      <span class="f-h6">최근 실패</span>
+      <ul class="f-col f-gap4" data-ds-agents-failures></ul>
+      <div class="f-row f-small f-muted" id="dsAgentsUsage" data-ds-agents-usage></div>
+    </div>
+  </section>
+  {%- if is_admin %}
+  <dialog class="f-dialog fb-agents-prompt" id="dsAgentsPrompt" aria-labelledby="dsAgentsPromptTitle" data-ds-agents-prompt>
+    <div class="f-dialog-head">{{ ds.icon('document', 'f-i-muted') }}<span class="f-dialog-title" id="dsAgentsPromptTitle" data-ds-agents-prompt-title>지시문</span>
+      <button class="f-btn f-btn-minimal f-push" type="button" aria-label="닫기" data-ds-agents-prompt-close>{{ ds.icon('cross') }}</button></div>
+    <div class="f-dialog-body">
+      <p class="f-small f-muted" data-ds-agents-prompt-note></p>
+      <div class="f-col f-gap12" data-ds-agents-prompt-body></div>
+    </div>
+  </dialog>
+  {%- endif %}
+</div>
+{% endblock %}
+{% block aside %}{% include "knowledge/partials/agents_aside.html" %}{% endblock %}
+{% block scripts %}
+<script src="{{ asset_url('dist/knowledge-agents.js') }}" defer></script>
+{% endblock %}

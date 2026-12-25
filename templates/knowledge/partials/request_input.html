@@ -1,0 +1,17 @@
+{#- 고칠 말을 적는 칸. -#}
+<form class="fb-req-input" aria-label="문장으로 고치기" data-ds-req-form
+      data-start-url="{{ url_for('brain_change_api.brain_change_start') }}" data-request-base="{{ url_for('brain_web.index') }}/requests/">
+  <div class="fb-req-input__row">
+    <input class="f-input fb-req-input__text" id="ds-req-text" type="text" maxlength="800" autocomplete="off" data-ds-req-text
+           aria-label="바뀐 내용을 적어 주세요" placeholder="바뀐 내용을 적어 주세요"
+           {%- if fill_text is defined and fill_text %} value="{{ fill_text }}"{% endif %}>
+    <button class="f-btn f-btn-primary" type="submit" data-ds-req-submit>{{ ds.icon('predictive-analysis') }}분석</button>
+    {%- if view != 'requests' %}
+    <a class="f-btn f-btn-minimal" href="{{ url_for('brain_web.index', tab='requests') }}" data-ds-req-list-link>{{ ds.icon('history') }}문장으로 고친 것</a>
+    {%- endif %}
+  </div>
+  <p class="fb-status" data-ds-req-status role="status" aria-live="polite"></p>
+  {%- if fill_hint is defined and fill_hint %}
+  {% include "knowledge/partials/request_fill.html" %}
+  {%- endif %}
+</form>

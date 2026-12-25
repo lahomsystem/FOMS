@@ -1,0 +1,189 @@
+/* 유형 지도 · 연결된 지식 · 뇌 보기가 함께 쓰는 색과 작은 조각. */
+/* 회사 지식 화면(HAUD master brain 설계서 7.5 · ⑤-2 · ⑤-3 제안함 · 다시 확인 · 판 되돌리기) — /brain · /brain/items/<키>.
+   색: 유형마다 하나(.brain-type--<유형> 의 --brain-type). 값은 foms/services/brain/display.py TYPE_DISPLAY 와 같아야 한다
+   (tests/domains/test_brain_screens_assets.py 가 견준다). 유형 지도 그림은 같은 값을 data-* 로 받는다.
+   상태는 모양으로: 은퇴 = 회색 · 초안 = 점선 · 낡음 = 주황 테두리(유형 색에는 회색 · 주황을 쓰지 않는다).
+   단추는 .btn 을 쓰지 않는다 — 전역 .btn{border:none!important} 가 테두리를 덮는다. */
+
+.brain-page,
+.brain-card {
+  --brain-line: var(--foms-color-neutral-200, #dde1e6);
+  --brain-muted: var(--foms-color-neutral-500, #6b7380);
+  --brain-ink: var(--foms-color-neutral-800, #22262e);
+  --brain-retired: #9ca3af;
+  --brain-stale: #ea580c;
+  --brain-type: #475569;
+  color: var(--brain-ink);
+}
+
+/* ── 유형 색(정본 = display.py) ── */
+.brain-type--brand { --brain-type: #1e3a8a; }
+.brain-type--product_line { --brain-type: #1d4ed8; }
+.brain-type--option { --brain-type: #0369a1; }
+.brain-type--spec { --brain-type: #0e7490; }
+.brain-type--build_rule { --brain-type: #0f766e; }
+.brain-type--policy { --brain-type: #4338ca; }
+.brain-type--price_rule { --brain-type: #854d0e; }
+.brain-type--owner_decision { --brain-type: #9f1239; }
+.brain-type--term { --brain-type: #3730a3; }
+.brain-type--fact { --brain-type: #155e75; }
+.brain-type--process_step { --brain-type: #0c4a6e; }
+.brain-type--situation { --brain-type: #15803d; }
+.brain-type--template { --brain-type: #166534; }
+.brain-type--lesson { --brain-type: #4d7c0f; }
+.brain-type--tone { --brain-type: #3f6212; }
+.brain-type--image_read_rule { --brain-type: #047857; }
+.brain-type--part_kind { --brain-type: #7e22ce; }
+.brain-type--bom_rule { --brain-type: #6d28d9; }
+.brain-type--drawing_rule { --brain-type: #a21caf; }
+.brain-type--case { --brain-type: #9d174d; }
+.brain-type--image_read { --brain-type: #be185d; }
+.brain-type--photo_observation { --brain-type: #831843; }
+.brain-type--conflict { --brain-type: #b91c1c; }
+.brain-type--question { --brain-type: #991b1b; }
+.brain-type--ext_calculator { --brain-type: #1f2937; }
+.brain-type--ext_setting { --brain-type: #312e81; }
+.brain-type--ext_erp_stage { --brain-type: #134e4a; }
+.brain-type--ext_macro { --brain-type: #5b21b6; }
+.brain-type--ext_store { --brain-type: #6b21a8; }
+.brain-type--ext_screen { --brain-type: #4c1d95; }
+.brain-type--ext_form { --brain-type: #581c87; }
+
+/* ── 링크 종류 색(정본 = display.py LINK_DISPLAY) ── */
+.brain-link--applies_to { --brain-link: #2563eb; }
+.brain-link--requires { --brain-link: #0d9488; }
+.brain-link--excludes { --brain-link: #dc2626; }
+.brain-link--value_from { --brain-link: #1f2937; }
+.brain-link--copy_in { --brain-link: #7c3aed; }
+.brain-link--supersedes { --brain-link: #9f1239; }
+.brain-link--evidence_of { --brain-link: #be185d; }
+.brain-link--caused_by { --brain-link: #92400e; }
+.brain-link--fixed_by { --brain-link: #166534; }
+.brain-link--about { --brain-link: #b45309; }
+.brain-link--decided_by { --brain-link: #e11d48; }
+.brain-link--at_step { --brain-link: #0891b2; }
+.brain-link--uses { --brain-link: #0284c7; }
+.brain-link--answers { --brain-link: #16a34a; }
+.brain-link--refines { --brain-link: #65a30d; }
+.brain-link--broader { --brain-link: #6366f1; }
+.brain-link--part_of { --brain-link: #9333ea; }
+.brain-link--quantity_from { --brain-link: #c026d3; }
+
+/* ── 머리 ── */
+.brain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.brain-head__note { color: var(--brain-muted); font-size: 0.875rem; margin: 0; }
+.brain-back { color: var(--brain-muted); font-size: 0.875rem; text-decoration: none; }
+.brain-tabs { margin-top: 8px; }
+.brain-pane { padding: 16px 0; }
+.brain-status-line { color: var(--brain-muted); font-size: 0.875rem; min-height: 1.25rem; margin: 8px 0; }
+.brain-status-line.is-error { color: #b91c1c; }
+
+/* ── 단추 ── */
+.brain-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--brain-line);
+  background: #fff;
+  color: var(--brain-ink);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.brain-btn:hover { background: #f3f4f6; }
+.brain-btn--primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.brain-btn--primary:hover { background: #1e40af; }
+.brain-btn[disabled],
+.brain-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; background: #f9fafb; }
+
+/* ── 유형 칩 · 점 ── */
+.brain-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--brain-type);
+  color: var(--brain-type);
+  background: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.brain-chip__icon { color: var(--brain-type); }
+.brain-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brain-link);
+  vertical-align: middle;
+}
+/* ── 상태 모양(은퇴 회색 · 초안 점선 · 낡음 주황 테두리) ── */
+.brain-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--brain-line);
+  border-left: 4px solid var(--brain-type);
+  border-radius: 8px;
+  background: #fff;
+}
+.brain-item__name { font-weight: 600; color: var(--brain-ink); text-decoration: none; }
+.brain-item__name:hover { text-decoration: underline; }
+.brain-item__snippet { flex-basis: 100%; color: var(--brain-muted); font-size: 0.8125rem; margin: 0; }
+.brain-state--draft { border-style: dashed; }
+.brain-state--retired { border-color: var(--brain-retired); border-left-color: var(--brain-retired); background: #f9fafb; }
+.brain-state--retired .brain-item__name,
+.brain-row.brain-state--retired td { color: var(--brain-retired); }
+.brain-state--stale { box-shadow: 0 0 0 2px var(--brain-stale); }
+
+.brain-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.brain-badge--confirmed { background: #dcfce7; color: #166534; }
+.brain-badge--evidenced { background: #e0f2fe; color: #075985; }
+.brain-badge--observed { background: #f3f4f6; color: #4b5563; }
+.brain-badge--draft { background: #fff; color: #374151; border: 1px dashed #6b7280; }
+.brain-badge--retired { background: #e5e7eb; color: #6b7280; }
+.brain-badge--stale { background: #fff7ed; color: #9a3412; border: 1px solid var(--brain-stale); }
+.brain-badge--check { background: #fef2f2; color: #991b1b; }
+.brain-badge--internal { background: #f3f4f6; color: #374151; }
+.brain-badge--ai { background: #ede9fe; color: #5b21b6; }
+.brain-badge--human { background: #dbeafe; color: #1e3a8a; }
+.brain-group__count { color: var(--brain-muted); font-size: 0.875rem; }
+.brain-empty { color: var(--brain-muted); font-size: 0.875rem; }
+.brain-ext { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.brain-ext__chip { font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; }
+.brain-ext { flex-direction: column; align-items: flex-start; }
+.brain-ext li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.brain-ext li.is-missing .brain-ext__chip { border-style: dashed; opacity: 0.7; }
+.brain-ext__label { font-weight: 600; font-size: 0.875rem; }
+.brain-ext__value { color: var(--brain-ink); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.brain-ext__value.is-hidden { color: var(--brain-muted); font-style: italic; }
+/* ── 유효 기간 · 연결 개수 · 바깥 정본 값(D105) ── */
+.brain-state--ended { opacity: 0.62; filter: grayscale(0.6); }
+.brain-badge--ended { background: #f3f4f6; color: #4b5563; border: 1px solid #9ca3af; }
+.brain-badge--missing { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+.brain-rules { color: var(--brain-muted); font-size: 0.8125rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

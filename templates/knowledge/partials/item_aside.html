@@ -1,0 +1,86 @@
+{#- 지식의 변경 이력과 고치자고 제안하는 칸. -#}
+{%- set icons = {'propose_edit': 'edit', 'propose_retire': 'disable', 'propose_delete': 'cross'} %}
+{#-#}
+{%- set short_labels = {'propose_retire': '사용 중지', 'propose_delete': '삭제'} %}
+{%- set shown = [] %}{% for action in propose if not (action.name == 'propose_retire' and it.status == 'retired') %}{% set _ = shown.append(action) %}{% endfor %}
+{%- set older = card.history|selectattr('superseded_at')|list %}
+<aside class="f-aside fb-item-aside" aria-label="변경 이력과 수정" data-brain-card data-brain-key="{{ it.key }}"
+       data-brain-version="{{ it.version }}" data-current="{{ current|tojson|forceescape }}"
+       data-proposals-url="{{ url_for('brain_review_api.brain_propose') }}"
+       data-inbox-page="{{ url_for('brain_web.index', tab='inbox') }}" data-rollback-action="item_rollback"
+       data-display="{{ display|tojson|forceescape }}" data-item-base="{{ url_for('brain_web.index') }}/items/">
+  <div class="f-aside-head">
+    {{ ds.icon('history', 'f-i-muted') }}
+    <span class="f-section-title">변경 이력</span>
+    {{ ds.count(card.history|length) }}
+    <a class="f-btn f-btn-minimal f-btn-small f-push" href="{{ url_for('brain_web.index', tab='releases') }}">전체 변경 이력</a>
+  </div>
+  <div class="f-aside-body">
+    {%- if it.open_changes %}
+    <div class="f-callout f-callout-warning fb-keep">
+      {{ ds.icon('time') }}
+      <div class="f-col f-gap4">
+        {%- if pending %}
+        <span class="f-callout-title" data-ds-item-pending>승인 대기 {{ it.open_changes }}건: {{ pending.who }} 제안{% if pending.day %}, {{ pending.day }}{% endif %}</span>
+        <span class="f-small">{{ pending.what }}.{% if pending.reason %} 사유: {{ pending.reason }}{% endif %}{% if pending.more %} 다른 제안이 {{ pending.more }}건 더 있습니다.{% endif %}</span>
+        {%- else %}
+        <span class="f-callout-title">승인 대기 {{ it.open_changes }}건</span>
+        <span class="f-small">이 지식의 수정 제안이 승인을 기다리고 있습니다. 새로 보내는 제안도 같은 건으로 함께 처리됩니다.</span>
+        {%- endif %}
+        <a class="f-small" href="{{ url_for('brain_web.index', tab='inbox') }}">승인 대기에서 보기</a>
+      </div>
+    </div>
+    {%- endif %}
+
+    {%- if card.history %}
+    <ol class="f-col f-gap12" data-ds-item-timeline>
+      {%- for row in card.history %}
+      <li class="fb-hist">
+        {{ ds.icon('small-tick', 'f-i-success fb-hist__icon') if not row.superseded_at else ds.icon('add' if row.version == 1 else 'edit', 'f-i-muted fb-hist__icon') }}
+        <div class="f-col f-gap4">
+          <div class="f-row f-gap4">
+            <span class="f-strong">버전 {{ row.version }}</span>
+            {%- if row.release_no is not none %}{{ ds.tag(row.release_no ~ '차 반영', 'primary', minimal=True) }}{% endif %}
+            {%- if not row.superseded_at %}{{ ds.tag('현재', 'success', minimal=True) }}{% endif %}
+            <span class="f-small f-muted f-num f-push">{{ (row.recorded_at or '')[:10] }}</span>
+          </div>
+          <span>{% if row.changed %}{% for f in row.changed %}{{ field_labels.get(f, f) }}{{ ', ' if not loop.last }}{% endfor %} 수정{% elif row.version == 1 %}처음 등록{% else %}—{% endif %}</span>
+          <span class="f-small f-muted">작성 {{ row.created_by }}, 승인 {{ row.approver }}</span>
+        </div>
+      </li>
+      {%- endfor %}
+    </ol>
+    {%- else %}
+    <p class="f-small f-muted">변경 이력이 없습니다</p>
+    {%- endif %}
+
+    <hr class="f-divider">
+
+    <section class="f-col fb-propose" id="brain-card-propose" aria-label="수정" data-brain-propose>
+      {%- for action in shown[:1] %}
+      <button class="f-btn f-btn-primary f-btn-fill" type="button" data-brain-propose-open="{{ action.name }}" title="{{ action.summary }}">
+        {{- ds.icon(icons.get(action.name, 'edit')) }}{{ action.label }}</button>
+      {%- endfor %}
+      {%- if older %}
+      <button class="f-btn f-btn-fill" type="button" aria-expanded="false" aria-controls="dsItemRollback" data-ds-item-rollback-toggle>
+        {{- ds.icon('undo') }}이전 버전으로 되돌리기 제안</button>
+      <div class="f-col f-gap4" id="dsItemRollback" data-ds-item-rollback hidden>
+        {%- for row in older %}
+        <button class="f-btn f-btn-small f-btn-fill" type="button" data-brain-rollback-to="{{ row.version }}">{{ rollback_label }}: 버전 {{ row.version }}</button>
+        {%- endfor %}
+      </div>
+      {%- endif %}
+      <p class="fb-status f-small" role="status" aria-live="polite" data-brain-rollback-status></p>
+      {%- if shown|length > 1 %}
+      <div class="fb-propose__pair">
+        {%- for action in shown[1:] %}
+        <button class="f-btn" type="button" data-brain-propose-open="{{ action.name }}" title="{{ action.summary }}">
+          {{- ds.icon(icons.get(action.name, 'edit'), 'f-i-danger' if action.name == 'propose_delete' else '') }}{{ short_labels.get(action.name, action.label) }}</button>
+        {%- endfor %}
+      </div>
+      {%- endif %}
+      {% include "knowledge/partials/item_form.html" %}
+      <span class="f-why fb-keep">{{ ds.icon('inbox') }}사장님이 고친 글은 저장하면 바로 바뀝니다. 직원이 고친 글은 사장님이나 담당 팀장이 승인한 뒤 바뀝니다. 사용 중지, 삭제, 이전 버전으로 되돌리기는 모두 승인 대기에 등록됩니다.</span>
+    </section>
+  </div>
+</aside>

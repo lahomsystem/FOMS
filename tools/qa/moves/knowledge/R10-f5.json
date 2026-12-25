@@ -306,7 +306,7 @@
    ]
   },
   "frontend/knowledge/ontology/type-map.ts": {
-   "about": "접목판을 끈 사람에게 나오는 화면 — map.",
+   "about": "유형 지도를 그리는 일.",
    "from": [
     "static/js/brain/brain-map.js:ctx",
     "static/js/brain/brain-map.js:dom",

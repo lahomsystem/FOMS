@@ -1,0 +1,13 @@
+{#- 온톨로지의 오른쪽 칸. -#}
+<aside class="f-aside fb-onto-aside" aria-label="점검 질문" data-ds-onto-aside>
+  <div class="f-aside-head">{{ ds.icon('lab-test', 'f-i-muted') }}<span class="f-section-title">점검 질문</span></div>
+  <div class="f-aside-body">
+    <div class="f-col f-gap16" data-ds-onto-cq><p class="f-small f-muted">불러오는 중입니다…</p></div>
+    <section class="f-col" aria-label="원본 위치" data-ds-onto-source hidden></section>
+    {%- if fill_kinds is defined and fill_kinds and view == 'onto' %}
+    <div class="f-callout">{{ ds.icon('info-sign') }}<div class="f-small">부족한 지식은 질문 표의 '문장으로 채우기'를 눌러 채울 수 있습니다. 지식 종류와 항목을 바꾸려면 개발 담당자에게 요청해 주세요.</div></div>
+    {%- else %}
+    <div class="f-callout">{{ ds.icon('info-sign') }}<div class="f-small">이 화면은 보기 전용입니다. 지식 종류와 항목을 바꾸려면 개발 담당자에게 요청해 주세요.</div></div>
+    {%- endif %}
+  </div>
+</aside>

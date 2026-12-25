@@ -29,21 +29,20 @@ const PLAIN: Record<string, string> = {
   'drawing.digest': '도면 학습 요약 읽기'
 };
 
-/** 쉬운 말 — 사전에 없으면 '관리용 이름', 우리 회사 전용 이름(foms:)은 뜻이 없으니 '—'(원래 말은 자세히 칸에서 본다). */
+/** 쉬운 말. 사전에 없으면 '관리용 이름', 우리 회사 전용 이름(foms:)은 '—'. 원래 말은 '자세히' 칸에서 본다. */
 export function plain(name: string | null | undefined): string {
   const key = String(name === null || name === undefined ? '' : name);
   if (PLAIN[key]) return PLAIN[key];
   return /^\^?foms:/.test(key) ? '—' : '관리용 이름';
 }
 
-/** 닫혀 있는 '자세히(관리용)' 칸 — rows = [[이름, 원래 말]…]. 비면 null. 기본은 닫힘. */
+/** 닫혀 있는 '자세히(관리용)' 칸. `rows` 는 [이름, 원래 말] 의 묶음이고, 보일 것이 없으면 null. */
 export function details(rows: readonly (readonly [string, string | null | undefined])[]): HTMLElement | null {
   const list = (rows || []).filter(function (row) { return row && row[1]; });
-  if (!dom || !list.length) return null;
-  const el = dom.el;
+  if (!list.length) return null;
   return el('details', { cls: 'fb-words-more', attrs: { 'data-ds-words-more': '' }, children: [
     el('summary', { cls: 'f-small', text: '자세히(관리용)' }),
-    el('dl', { cls: 'f-kv f-small', children: list.reduce(function (all, row) {
-      return all.concat([el('dt', { text: row[0] }), el('dd', { cls: 'f-mono', text: String(row[1]) })]);
-    }, []) })] });
+    el('dl', { cls: 'f-kv f-small', children: list.flatMap(function (row) {
+      return [el('dt', { text: row[0] }), el('dd', { cls: 'f-mono', text: String(row[1]) })];
+    }) })] });
 }

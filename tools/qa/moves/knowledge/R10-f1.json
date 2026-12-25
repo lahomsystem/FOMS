@@ -3,7 +3,6 @@
   "frontend/knowledge/shell/dom.ts": {
    "about": "회사 지식 화면의 틀 — dom.",
    "from": [
-    "static/js/brain/brain-dom.js:view",
     "static/js/brain/brain-dom.js:el",
     "static/js/brain/brain-dom.js:icon",
     "static/js/brain/brain-dom.js:typeChip",
@@ -40,7 +39,6 @@
     "static/js/brain/brain-review-view.js:backingText",
     "static/js/brain/brain-review-view.js:waitingText",
     "static/js/brain/brain-review-view.js:touchText",
-    "static/js/brain/brain-review-view.js:inboxStatus",
     "static/js/brain/brain-review-view.js:aiLine",
     "static/js/brain/brain-review-view.js:recheckWhen",
     "static/js/brain/brain-review-view.js:rollbackText",
@@ -48,9 +46,7 @@
     "static/js/brain/brain-review-view.js:changedAfter",
     "static/js/brain/brain-review-view.js:actionLabel",
     "static/js/brain/brain-review-view.js:actionChoices",
-    "static/js/brain/brain-review-view.js:elapsed",
-    "static/js/brain/brain-review-view.js:noKnowledgeText",
-    "static/js/brain/brain-review-view.js:api"
+    "static/js/brain/brain-review-view.js:elapsed"
    ]
   },
   "frontend/knowledge/shell/view.ts": {
@@ -65,17 +61,7 @@
     "static/js/brain/brain-view.js:tableParams",
     "static/js/brain/brain-view.js:pager",
     "static/js/brain/brain-view.js:itemHref",
-    "static/js/brain/brain-view.js:countsText",
-    "static/js/brain/brain-view.js:PROBLEM_ENDS",
-    "static/js/brain/brain-view.js:PARAM_LABELS",
-    "static/js/brain/brain-view.js:own",
-    "static/js/brain/brain-view.js:problemText",
-    "static/js/brain/brain-view.js:problemLine",
-    "static/js/brain/brain-view.js:compressEnds",
-    "static/js/brain/brain-view.js:uniq",
-    "static/js/brain/brain-view.js:mapElements",
-    "static/js/brain/brain-view.js:mapStyle",
-    "static/js/brain/brain-view.js:api"
+    "static/js/brain/brain-view.js:countsText"
    ]
   },
   "frontend/knowledge/shell/frame.ts": {
@@ -84,14 +70,12 @@
     "static/js/brain/ds/ds-shell.js:ZOOM_MIN",
     "static/js/brain/ds/ds-shell.js:ZOOM_MAX",
     "static/js/brain/ds/ds-shell.js:PHONE_QUERY",
-    "static/js/brain/ds/ds-shell.js:shell",
     "static/js/brain/ds/ds-shell.js:applyZoom",
     "static/js/brain/ds/ds-shell.js:markCurrent",
     "static/js/brain/ds/ds-shell.js:setCount",
     "static/js/brain/ds/ds-shell.js:refreshBadge",
     "static/js/brain/ds/ds-shell.js:bindSearch",
-    "static/js/brain/ds/ds-shell.js:bindMe",
-    "static/js/brain/ds/ds-shell.js:init"
+    "static/js/brain/ds/ds-shell.js:bindMe"
    ]
   },
   "frontend/knowledge/shell/words.ts": {
@@ -100,6 +84,25 @@
     "static/js/brain/ds/ds-words.js:PLAIN",
     "static/js/brain/ds/ds-words.js:plain",
     "static/js/brain/ds/ds-words.js:details"
+   ]
+  },
+  "frontend/knowledge/shell/problem.ts": {
+   "about": "서버가 저장을 거절하며 적은 까닭을 직원이 읽을 글로 바꾼다.",
+   "from": [
+    "static/js/brain/brain-view.js:PROBLEM_ENDS",
+    "static/js/brain/brain-view.js:PARAM_LABELS",
+    "static/js/brain/brain-view.js:own",
+    "static/js/brain/brain-view.js:problemText",
+    "static/js/brain/brain-view.js:problemLine"
+   ]
+  },
+  "frontend/knowledge/ontology/map-elements.ts": {
+   "about": "유형 지도 자료를 그림 도구가 읽는 점과 선으로 바꾼다.",
+   "from": [
+    "static/js/brain/brain-view.js:compressEnds",
+    "static/js/brain/brain-view.js:uniq",
+    "static/js/brain/brain-view.js:mapElements",
+    "static/js/brain/brain-view.js:mapStyle"
    ]
   }
  }

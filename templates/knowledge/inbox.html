@@ -1,0 +1,61 @@
+{% extends "knowledge/layout.html" %}
+{#- 승인 대기 화면. -#}
+{% import "knowledge/_macros.html" as ds %}
+{% set view_titles = {'inbox': '승인 대기', 'recheck': '다시 확인', 'releases': '변경 이력', 'requests': '문장으로 고친 것',
+                      'learned': 'AI 학습 내용'} %}
+{% set view = page if page in view_titles else 'inbox' %}
+{% set knows = ds_nav.screen %}
+{% set change_here = change_on is defined and change_on and knows and view in ('inbox', 'requests') %}
+{% set n_inbox = counts.inbox if counts is defined and counts else 0 %}
+{% set n_recheck = counts.recheck if counts is defined and counts else 0 %}
+{% block title %}{{ view_titles[view] }}{% endblock %}
+{% block page_title %}{{ view_titles[view] }}{% endblock %}
+{%- set phone_kinds = (['한 항목 수정'] if knows else []) + (['AI 업무 제안'] if graft_enabled('actions') else []) %}
+{% block page_sub %}{% if view == 'inbox' %}휴대폰에서는 {{ phone_kinds|join('과 ') }}만 승인할 수 있습니다{% endif %}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset_url('dist/knowledge-inbox.css') }}">
+{%- if change_here %}
+<link rel="stylesheet" href="{{ asset_url('dist/knowledge-request.css') }}">
+{%- endif %}{% endblock %}
+{% block side %}{% include "knowledge/partials/inbox_side.html" %}{% endblock %}
+{% block main %}
+<div class="fb-inbox f-col" data-ds-inbox data-ds-inbox-view="{{ view }}" data-knowledge-count="{{ n_inbox }}"
+     data-page-url="{{ url_for('brain_web.index') }}" data-item-base="{{ url_for('brain_web.index') }}/items/"
+     {%- if knows %}
+     data-display="{{ display|tojson|forceescape }}" data-actions="{{ actions|tojson|forceescape }}"
+     data-wide-bins="{{ wide_bins|join(' ') }}" data-is-admin="{{ '1' if is_admin else '0' }}"
+     data-inbox-url="{{ url_for('brain_review_api.brain_inbox') }}"
+     data-proposals-url="{{ url_for('brain_review_api.brain_propose') }}"
+     data-bulk-url="{{ url_for('brain_review_api.brain_bulk_apply') }}"
+     data-recheck-url="{{ url_for('brain_review_api.brain_recheck') }}"
+     data-recheck-confirm-url="{{ url_for('brain_review_api.brain_recheck_confirm') }}"
+     data-recheck-link-url="{{ url_for('brain_review_api.brain_recheck_link') }}"
+     data-releases-url="{{ url_for('brain_api.brain_releases') }}"
+     {%- if is_admin %}
+     data-learned-url="{{ url_for('brain_review_api.brain_learned') }}"
+     {%- endif %}
+     {%- endif %}>
+  {%- if change_here %}
+  {% include "knowledge/partials/request_input.html" %}
+  {%- endif %}
+  {%- if view == 'recheck' and knows %}
+  {% include "knowledge/partials/inbox_recheck.html" %}
+  {%- elif view == 'releases' and knows %}
+  {% include "knowledge/partials/inbox_releases.html" %}
+  {%- elif view == 'requests' and change_here %}
+  {% include "knowledge/partials/request_list.html" %}
+  {%- elif view == 'learned' and knows %}
+  {% include "knowledge/partials/inbox_learned.html" %}
+  {%- else %}
+  {% include "knowledge/partials/inbox_main.html" %}
+  {%- endif %}
+</div>
+{% endblock %}
+{% block aside %}
+<aside class="f-aside fb-inbox-aside" aria-label="제안 내용" data-ds-inbox-aside hidden></aside>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset_url('dist/knowledge-inbox.js') }}" defer></script>
+{%- if change_here %}
+<script src="{{ asset_url('dist/knowledge-request-start.js') }}" defer></script>
+{%- endif %}
+{% endblock %}

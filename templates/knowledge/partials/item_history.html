@@ -1,0 +1,29 @@
+{#- 지식의 변경 이력 표. -#}
+{%- if card.history %}
+<section class="f-section" aria-label="변경 이력">
+  <div class="f-section-body-flush f-scroll-x">
+    <table class="f-table f-table-compact">
+      <caption class="f-sr">변경 이력(최신순)</caption>
+      <thead>
+        <tr><th scope="col">버전</th><th scope="col">변경일</th><th scope="col">상태 · 신뢰도</th><th scope="col">변경 항목</th>
+            <th scope="col">작성자</th><th scope="col">승인자</th><th scope="col">반영 차수</th></tr>
+      </thead>
+      <tbody>
+        {%- for row in card.history %}
+        <tr data-ds-item-version="{{ row.version }}">
+          <td class="f-td-nw f-strong">버전 {{ row.version }}{% if not row.superseded_at %} {{ ds.tag('현재', 'success', minimal=True) }}{% endif %}</td>
+          <td class="f-td-nw f-num">{{ row.recorded_at or '—' }}{% if row.superseded_at %}<span class="f-small f-muted fb-block">~ {{ row.superseded_at }}</span>{% endif %}</td>
+          <td class="f-td-nw">{{ status_labels.get(row.status, row.status) }} · {{ confidence_labels.get(row.confidence, row.confidence) }}</td>
+          <td>{% if row.changed %}{% for f in row.changed %}{{ field_labels.get(f, f) }}{{ ', ' if not loop.last }}{% endfor %}{% elif row.version == 1 %}처음 등록{% else %}—{% endif %}</td>
+          <td class="f-td-nw">{{ row.created_by }}</td>
+          <td class="f-td-nw">{{ row.approver }}</td>
+          <td class="f-td-nw f-num">{{ row.release_no if row.release_no is not none else '—' }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{%- else %}
+{{ ds.empty('변경 이력이 없습니다', 'history') }}
+{%- endif %}

@@ -1,0 +1,111 @@
+/* 승인 대기 화면. */
+/* 승인 대기 화면 배치(설계서 docs/specs/2026-11-14-foms-graft_SPEC.md 5.4 · 5.5 · 판 ⑥ · ⑫) — templates/brain/ds/inbox.html 전용.
+   class 머리 fb-. 색 · 크기는 foms-ds.css 토큰(.f-app 안)만. 목업의 style="…" 는 모두 여기 class 로 옮겼다.
+   991.98px 아래 = 폰 모습(⑫ — 틀 brain-ds-shell.css 와 같은 기준): 지식 고침 칸 · 숫자 띠 · 왼쪽 길잡이는 숨고(.fb-pc-only — 틀 CSS) 폰 칸이 보인다. */
+
+/* hidden 은 언제나 숨김 — .f-col · .f-btn · .f-aside 같은 display 규칙이 [hidden] 을 이기지 않게. */
+.fb-inbox [hidden],
+.f-side [hidden],
+.fb-inbox-aside[hidden] { display: none !important; }
+
+.fb-inbox { min-width: 0; gap: 16px; }
+.fb-status:empty { display: none; }
+.fb-status.is-error { color: var(--red2); }
+.fb-inbox-erp:empty { display: none; }
+
+/* 왼쪽 길잡이 — 수 0 인 묶음은 흐리게(.f-app a.f-nav-item 의 글 색보다 앞서게 · 고른 줄은 흰 글 그대로) · 폰 안내 상자 */
+.f-app a.f-nav-item.fb-nav-item--muted:not(.is-selected) { color: var(--text-muted); }
+.fb-side-note { margin: 16px 0 0; word-break: keep-all; }
+
+/* 지식 고침 칸 — 묶음 줄(제목 · 수 · 설명 · 첫 장 | 어림 · 열기) */
+.fb-know-head { flex-wrap: wrap; }
+.fb-bin {
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 16px; align-items: center;
+  padding: 9px 20px; box-shadow: inset 0 1px 0 var(--divider);
+}
+.fb-bin:first-child { box-shadow: none; }
+.fb-bin__text { min-width: 0; }
+.fb-bin--none { display: block; padding: 8px 20px; }
+.fb-know-foot { padding: 8px 20px 12px; box-shadow: inset 0 1px 0 var(--divider); }
+
+/* 카드 */
+.fb-cards { gap: 12px; }
+.fb-icard { gap: 10px; }
+.fb-prop { gap: 10px; min-width: 0; }
+.fb-prop--attached { padding-top: 10px; box-shadow: inset 0 1px 0 var(--divider); }
+.fb-diff-wrap { overflow-x: auto; }
+.fb-diff th { width: 1%; }
+.fb-diff__after { white-space: pre-line; }
+.fb-diff__was { display: block; font-weight: 400; }
+.fb-drawer > summary { cursor: pointer; color: var(--link); }
+.fb-drawer[open] > summary { margin-bottom: 8px; }
+.fb-edit { padding: 12px; border-radius: var(--radius); background: var(--surface-2); }
+.fb-confirm { align-self: flex-start; }
+/* ③ 답 칸의 바뀌는 곳(설계서 2026-11-23 5.1) — 빠지는 글 = 빨강 + 가운데 줄, 들어가는 글 = 초록 + 밑줄 · 굵게(색을 못 가려도 읽히게). */
+.fb-change__text {
+  margin: 0; padding: 10px 12px; border-radius: var(--radius); background: var(--surface); line-height: 20px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.fb-change__del { color: var(--red2); background: rgba(205,66,70,.12); text-decoration-line: line-through; text-decoration-thickness: 2px; }
+.fb-change__add {
+  color: var(--green2); background: rgba(35,133,81,.14); font-weight: 600; text-decoration-line: underline;
+  text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
+.fb-rows .f-input { min-width: 160px; }
+/* 카드 다듬기(설계 글 2026-11-29 6절) — 셋. 색 · 크기는 토큰만, 글자 크기 · 단추 높이는 건드리지 않는다(PC 80% 배율).
+   거절 · '둘 다' 한 줄 — 글 칸은 남는 폭을 다 쓰고, 좁으면 [보내기]가 다음 줄로. */
+.fb-reject-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fb-reject-line .f-input { flex: 1 1 240px; width: auto; min-width: 0; }
+/* 고른 까닭 칩 — 눌림 표시(바탕 색 + 안쪽 테두리 — 색을 못 가려도 테두리로 보인다). */
+.fb-reject-chips .f-btn[aria-pressed="true"] {
+  background: rgba(45,114,210,.15); color: var(--blue2); box-shadow: inset 0 0 0 2px var(--blue3);
+}
+/* 고를 곳 단추 — 끝 이름이 길면 단추 안에서 줄을 바꾼다(폰 390 에서 넘치지 않게). */
+.fb-pick > .f-btn { white-space: normal; max-width: 100%; }
+
+/* 질문 카드(설계 글 2026-12-08 일 2) — 예 · 아니요 · 모르겠음 한 줄, 까닭 문장은 한 줄씩 쌓는다. 글자 크기 · 단추 높이는 그대로. */
+.fb-ask-row { flex-wrap: wrap; gap: 8px; }
+.fb-ask-row > .f-btn { white-space: normal; max-width: 100%; }
+.fb-ask-reasons > .f-btn { white-space: normal; max-width: 100%; justify-content: flex-start; text-align: left; }
+.fb-ask-q { overflow-wrap: anywhere; }
+
+/* 묶음 카드(설계 글 2026-12-08 일 3) — 줄마다 이름 · 글 앞머리 · (아니요 뒤) 틀림 단추. 글자 크기는 그대로. */
+.fb-group-rows { list-style: none; margin: 0; padding: 0; }
+.fb-group-row { gap: 8px; align-items: baseline; }
+.fb-group-row > .f-ellipsis { min-width: 0; }
+.fb-group-row > .f-btn { margin-left: auto; flex: none; }
+/* 이름 없음 줄 — 이름 줄 아래에 시작 글 · 끝 글 머리를 위아래로 나란히 놓는다. */
+.fb-group-row.fb-group-row-pair { flex-wrap: wrap; }
+.fb-group-pair { flex: 1 0 100%; min-width: 0; padding-left: 20px; }
+.fb-group-pair-line { margin: 0; overflow-wrap: anywhere; }
+.fb-group-pair-tag { display: inline-block; min-width: 4.5em; }
+.fb-group-row > .f-btn[aria-pressed="true"] { background: rgba(205,66,70,.15); color: var(--red2, #ac2f33); box-shadow: inset 0 0 0 2px var(--red3, #cd4246); }
+
+/* 다시 확인 · 판 */
+.fb-late { color: var(--orange2); }
+.fb-recheck.is-late { box-shadow: inset 3px 0 0 var(--orange3), var(--shadow-0); }
+.fb-recheck.is-done { opacity: .6; }
+.fb-release__diff { padding: 12px; border-radius: var(--radius); background: var(--surface-2); }
+
+/* 폰 칸(⑫) — PC 에서는 없다. */
+.fb-phone { display: none; }
+.fb-phone-list { gap: 12px; }
+.fb-phone-card { padding: 12px 14px; cursor: pointer; }
+.fb-phone-card__title {
+  padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer;
+}
+.fb-phone-change .f-ellipsis { max-width: 45%; }
+.fb-phone-card .f-chip.f-ellipsis { display: inline-flex; max-width: 220px; }
+.fb-phone-more { padding-top: 8px; box-shadow: inset 0 1px 0 var(--divider); cursor: default; }
+.fb-phone-pc { padding: 12px 14px; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+
+@media (max-width: 991.98px) {
+  .fb-inbox { gap: 12px; }
+  .fb-phone { display: flex; gap: 12px; }
+  .fb-phone-card__title { min-height: 44px; }  /* 누르는 것 44px 이상(설계서 5.5 — 틀이 공용으로 못 잡는 이름) */
+  /* 옆 창(T8 '제안 자세히')은 폰에서 화면을 덮는다 — 아래 탭(틀의 --fb-tabbar-h)은 남긴다. */
+  .fb-inbox-aside {
+    position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--fb-tabbar-h, 68px) + env(safe-area-inset-bottom, 0px)); z-index: 12;
+    overflow-y: auto; box-shadow: var(--shadow-3);
+  }
+}

@@ -1,0 +1,28 @@
+{#- 찾기의 왼쪽 거르기. -#}
+{%- set all_on = mode == 'search' or not start_type %}
+<nav class="f-side fb-pc-only fb-search-side" aria-label="유형 분류" data-ds-search-tree>
+  {{ ds.nav_heading('유형 분류') }}
+  <a class="f-nav-item{{ ' is-selected' if all_on else '' }}" href="{{ url_for('brain_web.index', tab='search') }}"
+     data-ds-search-all{% if all_on %} aria-current="page"{% endif %}>{{ ds.icon('lightbulb') }}전체 유형{{ ds.count(tmap.total) }}</a>
+  {%- for group in tmap.groups %}
+  {%- set members = group.types|map(attribute='type')|list %}
+  {%- set n = group.types|sum(attribute='count') %}
+  <details class="fb-tree" data-ds-tree="{{ group.key }}"
+           {%- if (mode == 'table' and start_type in members) or (not start_type and loop.first) %} open{% endif %}>
+    {%- set short = group.label.split('(')[0] %}
+    <summary class="f-nav-item fb-tree__head"{% if short != group.label %} title="{{ group.label }}"{% endif %}>{{ ds.icon('chevron-right', 'f-i-muted fb-tree__chev') }}{{ short }}{{ ds.count(n) }}</summary>
+    {%- for t in group.types %}
+    {%- set label = type_display.get(t.type, (t.type,))[0] %}
+    {%- if t.external %}
+    <span class="f-nav-item fb-tree__type fb-tree__type--outside">{{ ds.icon(type_icons.get(t.type, 'circle'), 'f-i-muted') }}{{ label }}{{ ds.count(t.count) }}</span>
+    {%- else %}
+    {%- set picked = mode == 'table' and t.type == start_type %}
+    <a class="f-nav-item fb-tree__type{{ ' is-selected' if picked else '' }}{{ ' fb-nav-item--muted' if not t.count else '' }}"
+       href="{{ url_for('brain_web.index', tab='table', type=t.type) }}" data-ds-type="{{ t.type }}"
+       {%- if picked %} aria-current="page"{% endif %}>{{ ds.icon(type_icons.get(t.type, 'circle'), 'f-i-muted') }}{{ label }}{{ ds.count(t.count) }}</a>
+    {%- endif %}
+    {%- endfor %}
+  </details>
+  {%- endfor %}
+  <span class="f-help fb-tree-help">유형과 분류는 온톨로지에서 정합니다. 여기서는 선택만 할 수 있습니다.</span>
+</nav>

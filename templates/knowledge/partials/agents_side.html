@@ -1,0 +1,11 @@
+{#- AI 직원 화면의 왼쪽 목록. -#}
+<nav class="f-side fb-agents-side" aria-label="AI 직원" data-ds-agents-side>
+  <div class="f-nav-heading" data-ds-agents-heading>AI 직원</div>
+  <div class="f-col f-gap4" data-ds-agents-nav></div>
+  <div class="f-col f-gap4 fb-pc-only">
+    {{ ds.nav_heading('함께 보기') }}
+    {{ ds.nav_item('#dsAgentsEvals', 'AI 시험', 'lab-test') }}
+    {{ ds.nav_item('#dsAgentsRun', '실행 기록', 'history') }}
+    {{ ds.nav_item('#dsAgentsUsage', '비용 · 시간' if is_admin else '시간', 'dollar' if is_admin else 'time') }}
+  </div>
+</nav>

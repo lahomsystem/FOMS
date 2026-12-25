@@ -1,0 +1,9 @@
+{#- AI 업무 제안의 왼쪽 목록. -#}
+{%- if graft_enabled('actions') %}
+{%- import "knowledge/_macros.html" as dsx %}
+<div class="f-nav-heading f-row-nw" data-erp-nav{% if view != 'inbox' %} data-erp-nav-api="/api/erp-actions"{% endif %}>AI 업무 제안<span class="f-tag f-tag-minimal f-tag-primary">신규</span></div>
+{%- for key, label, icon_name in [('cs', '상담 AI', 'chat'), ('schedule', '일정 AI', 'calendar'), ('ops', '운영 AI', 'predictive-analysis')] %}
+<a class="f-nav-item fb-nav-item--muted" href="{{ url_for('brain_web.index', tab='inbox', agent=key) }}" data-erp-agent-nav="{{ key }}">
+  {{- dsx.icon(icon_name) }}{{ label }}<span class="f-count" data-erp-agent-count="{{ key }}">0</span></a>
+{%- endfor %}
+{%- endif %}

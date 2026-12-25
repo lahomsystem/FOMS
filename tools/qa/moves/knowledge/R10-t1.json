@@ -1,0 +1,489 @@
+{
+ "moves": {
+  "templates/knowledge/_macros.html": {
+   "about": "회사 지식 화면이 함께 쓰는 작은 조각(아이콘 · 꼬리표 · 수 · 목록 줄).",
+   "from": [
+    "templates/brain/ds/_macros.html"
+   ]
+  },
+  "templates/knowledge/agents.html": {
+   "about": "AI 직원 화면.",
+   "from": [
+    "templates/brain/ds/agents.html"
+   ]
+  },
+  "templates/knowledge/ask.html": {
+   "about": "물어보기 화면.",
+   "from": [
+    "templates/brain/ds/ask.html"
+   ]
+  },
+  "templates/knowledge/inbox.html": {
+   "about": "승인 대기 화면.",
+   "from": [
+    "templates/brain/ds/inbox.html"
+   ]
+  },
+  "templates/knowledge/item.html": {
+   "about": "지식 하나를 보는 화면.",
+   "from": [
+    "templates/brain/ds/item.html"
+   ]
+  },
+  "templates/knowledge/layout.html": {
+   "about": "회사 지식 화면이 함께 쓰는 틀.",
+   "from": [
+    "templates/brain/ds/layout.html"
+   ]
+  },
+  "templates/knowledge/onto.html": {
+   "about": "온톨로지 화면.",
+   "from": [
+    "templates/brain/ds/onto.html"
+   ]
+  },
+  "templates/knowledge/request.html": {
+   "about": "문장으로 고치기 화면.",
+   "from": [
+    "templates/brain/ds/request.html"
+   ]
+  },
+  "templates/knowledge/search.html": {
+   "about": "찾기 화면.",
+   "from": [
+    "templates/brain/ds/search.html"
+   ]
+  },
+  "templates/knowledge/partials/agents_aside.html": {
+   "about": "AI 직원 화면의 오른쪽 칸.",
+   "from": [
+    "templates/brain/ds/partials/agents_aside.html"
+   ]
+  },
+  "templates/knowledge/partials/agents_evals.html": {
+   "about": "AI 시험 설정과 결과.",
+   "from": [
+    "templates/brain/ds/partials/agents_evals.html"
+   ]
+  },
+  "templates/knowledge/partials/agents_side.html": {
+   "about": "AI 직원 화면의 왼쪽 목록.",
+   "from": [
+    "templates/brain/ds/partials/agents_side.html"
+   ]
+  },
+  "templates/knowledge/partials/ask_admin.html": {
+   "about": "물어보기 설정(관리자).",
+   "from": [
+    "templates/brain/ds/partials/ask_admin.html"
+   ]
+  },
+  "templates/knowledge/partials/ask_aside.html": {
+   "about": "물어보기의 오른쪽 칸.",
+   "from": [
+    "templates/brain/ds/partials/ask_aside.html"
+   ]
+  },
+  "templates/knowledge/partials/ask_side.html": {
+   "about": "물어보기의 왼쪽 목록.",
+   "from": [
+    "templates/brain/ds/partials/ask_side.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_erp_nav.html": {
+   "about": "AI 업무 제안의 왼쪽 목록.",
+   "from": [
+    "templates/brain/ds/partials/inbox_erp_nav.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_erp_section.html": {
+   "about": "AI 업무 제안을 그리는 자리.",
+   "from": [
+    "templates/brain/ds/partials/inbox_erp_section.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_learned.html": {
+   "about": "AI 학습 내용.",
+   "from": [
+    "templates/brain/ds/partials/inbox_learned.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_main.html": {
+   "about": "승인 대기 카드가 놓이는 자리.",
+   "from": [
+    "templates/brain/ds/partials/inbox_main.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_recheck.html": {
+   "about": "다시 확인할 지식.",
+   "from": [
+    "templates/brain/ds/partials/inbox_recheck.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_releases.html": {
+   "about": "변경 이력.",
+   "from": [
+    "templates/brain/ds/partials/inbox_releases.html"
+   ]
+  },
+  "templates/knowledge/partials/inbox_side.html": {
+   "about": "승인 대기의 왼쪽 목록.",
+   "from": [
+    "templates/brain/ds/partials/inbox_side.html"
+   ]
+  },
+  "templates/knowledge/partials/item_aside.html": {
+   "about": "지식의 변경 이력과 고치자고 제안하는 칸.",
+   "from": [
+    "templates/brain/ds/partials/item_aside.html"
+   ]
+  },
+  "templates/knowledge/partials/item_form.html": {
+   "about": "지식을 고치자고 제안하는 입력란.",
+   "from": [
+    "templates/brain/ds/partials/item_form.html"
+   ]
+  },
+  "templates/knowledge/partials/item_glance.html": {
+   "about": "지식의 기본 정보.",
+   "from": [
+    "templates/brain/ds/partials/item_glance.html"
+   ]
+  },
+  "templates/knowledge/partials/item_head.html": {
+   "about": "지식의 이름과 상태.",
+   "from": [
+    "templates/brain/ds/partials/item_head.html"
+   ]
+  },
+  "templates/knowledge/partials/item_history.html": {
+   "about": "지식의 변경 이력 표.",
+   "from": [
+    "templates/brain/ds/partials/item_history.html"
+   ]
+  },
+  "templates/knowledge/partials/item_more.html": {
+   "about": "지식의 자세한 정보.",
+   "from": [
+    "templates/brain/ds/partials/item_more.html"
+   ]
+  },
+  "templates/knowledge/partials/onto_aside.html": {
+   "about": "온톨로지의 오른쪽 칸.",
+   "from": [
+    "templates/brain/ds/partials/onto_aside.html"
+   ]
+  },
+  "templates/knowledge/partials/onto_map.html": {
+   "about": "유형 지도.",
+   "from": [
+    "templates/brain/ds/partials/onto_map.html"
+   ]
+  },
+  "templates/knowledge/partials/onto_side.html": {
+   "about": "온톨로지의 왼쪽 목록.",
+   "from": [
+    "templates/brain/ds/partials/onto_side.html"
+   ]
+  },
+  "templates/knowledge/partials/request_fill.html": {
+   "about": "빠진 지식을 채우는 자리.",
+   "from": [
+    "templates/brain/ds/partials/request_fill.html"
+   ]
+  },
+  "templates/knowledge/partials/request_input.html": {
+   "about": "고칠 말을 적는 칸.",
+   "from": [
+    "templates/brain/ds/partials/request_input.html"
+   ]
+  },
+  "templates/knowledge/partials/request_list.html": {
+   "about": "문장으로 고친 것의 목록.",
+   "from": [
+    "templates/brain/ds/partials/request_list.html"
+   ]
+  },
+  "templates/knowledge/partials/search_aside.html": {
+   "about": "찾은 지식의 미리 보기.",
+   "from": [
+    "templates/brain/ds/partials/search_aside.html"
+   ]
+  },
+  "templates/knowledge/partials/search_icons.html": {
+   "about": "유형마다 쓰는 아이콘.",
+   "from": [
+    "templates/brain/ds/partials/search_icons.html"
+   ]
+  },
+  "templates/knowledge/partials/search_main.html": {
+   "about": "찾은 지식의 목록.",
+   "from": [
+    "templates/brain/ds/partials/search_main.html"
+   ]
+  },
+  "templates/knowledge/partials/search_side.html": {
+   "about": "찾기의 왼쪽 거르기.",
+   "from": [
+    "templates/brain/ds/partials/search_side.html"
+   ]
+  },
+  "templates/knowledge/partials/map_view.html": {
+   "about": "유형 지도의 그림과 목록.",
+   "from": [
+    "templates/brain/partials/tab_map.html"
+   ]
+  },
+  "templates/knowledge/partials/item_neighbours.html": {
+   "about": "연결된 지식의 그림과 목록.",
+   "from": [
+    "templates/brain/partials/card_neighbours.html"
+   ]
+  },
+  "templates/knowledge/partials/item_brain3d.html": {
+   "about": "뇌 보기.",
+   "from": [
+    "templates/brain/partials/card_brain3d.html"
+   ]
+  },
+  "frontend/knowledge/css/ds.css": {
+   "about": "모양의 바탕: 색 · 글자 · 단추 · 표 · 꼬리표.",
+   "from": [
+    "static/css/contexts/brain/ds/foms-ds.css"
+   ]
+  },
+  "frontend/knowledge/css/shell.css": {
+   "about": "화면 틀의 자리와 휴대폰 모습.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-shell.css"
+   ]
+  },
+  "frontend/knowledge/css/words.css": {
+   "about": "'자세히(관리용)' 칸.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-words.css"
+   ]
+  },
+  "frontend/knowledge/css/pieces.css": {
+   "about": "유형 지도 · 연결된 지식 · 뇌 보기가 함께 쓰는 색과 작은 조각.",
+   "from": [
+    "static/css/contexts/brain/brain.css:1-132",
+    "static/css/contexts/brain/brain.css:134-172",
+    "static/css/contexts/brain/brain.css:305-306",
+    "static/css/contexts/brain/brain.css:.brain-group__count",
+    "static/css/contexts/brain/brain.css:.brain-empty",
+    "static/css/contexts/brain/brain.css:.brain-ext*",
+    "static/css/contexts/brain/brain.css:400-404"
+   ]
+  },
+  "frontend/knowledge/css/map.css": {
+   "about": "유형 지도.",
+   "from": [
+    "static/css/contexts/brain/brain.css:215-231",
+    "static/css/contexts/brain/brain.css:387-387"
+   ]
+  },
+  "frontend/knowledge/css/neighbours.css": {
+   "about": "연결된 지식의 그림과 목록.",
+   "from": [
+    "static/css/contexts/brain/brain.css:412-461"
+   ]
+  },
+  "frontend/knowledge/css/brain3d.css": {
+   "about": "뇌 보기.",
+   "from": [
+    "static/css/contexts/brain/brain.css:462-497"
+   ]
+  },
+  "frontend/knowledge/css/inbox.css": {
+   "about": "승인 대기 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-inbox.css"
+   ]
+  },
+  "frontend/knowledge/css/item.css": {
+   "about": "지식 하나를 보는 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-item.css"
+   ]
+  },
+  "frontend/knowledge/css/ask.css": {
+   "about": "물어보기 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-ask.css"
+   ]
+  },
+  "frontend/knowledge/css/onto.css": {
+   "about": "온톨로지 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-onto.css"
+   ]
+  },
+  "frontend/knowledge/css/request.css": {
+   "about": "문장으로 고치기 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-request.css"
+   ]
+  },
+  "frontend/knowledge/css/search.css": {
+   "about": "찾기 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-search.css"
+   ]
+  },
+  "frontend/knowledge/css/agents.css": {
+   "about": "AI 직원 화면.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-agents.css"
+   ]
+  },
+  "frontend/knowledge/css/inbox-erp.css": {
+   "about": "AI 업무 제안 카드.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-inbox-erp.css"
+   ]
+  },
+  "frontend/knowledge/css/agents-evals.css": {
+   "about": "AI 시험.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-agents-evals.css"
+   ]
+  },
+  "frontend/knowledge/css/agents-grow.css": {
+   "about": "AI 시험을 늘린 기록.",
+   "from": [
+    "static/css/contexts/brain/ds/brain-ds-agents-grow.css"
+   ]
+  }
+ },
+ "assets": {
+  "css/contexts/brain/ds/foms-ds.css": "dist/knowledge.css",
+  "css/contexts/brain/ds/brain-ds-shell.css": "dist/knowledge.css",
+  "css/contexts/brain/ds/brain-ds-words.css": "dist/knowledge.css",
+  "css/contexts/brain/brain.css": "dist/knowledge-pieces.css",
+  "css/contexts/brain/ds/brain-ds-inbox.css": "dist/knowledge-inbox.css",
+  "css/contexts/brain/ds/brain-ds-item.css": "dist/knowledge-item.css",
+  "css/contexts/brain/ds/brain-ds-ask.css": "dist/knowledge-ask.css",
+  "css/contexts/brain/ds/brain-ds-onto.css": "dist/knowledge-onto.css",
+  "css/contexts/brain/ds/brain-ds-request.css": "dist/knowledge-request.css",
+  "css/contexts/brain/ds/brain-ds-search.css": "dist/knowledge-search.css",
+  "css/contexts/brain/ds/brain-ds-agents.css": "dist/knowledge-agents.css",
+  "js/brain/brain-view.js": "dist/knowledge-shell.js",
+  "js/brain/brain-dom.js": "dist/knowledge-shell.js",
+  "js/brain/ds/ds-shell.js": "dist/knowledge-shell.js",
+  "js/brain/ds/ds-words.js": "",
+  "js/brain/ds/ds-agents-kit.js": "",
+  "js/brain/ds/ds-agents.js": "dist/knowledge-agents.js",
+  "js/brain/brain-ask-view.js": "",
+  "js/brain/ds/ds-ask-view.js": "",
+  "js/brain/ds/ds-ask-turn.js": "",
+  "js/brain/ds/ds-ask-past.js": "",
+  "js/brain/ds/ds-ask.js": "dist/knowledge-ask.js",
+  "js/brain/ds/ds-ask-admin.js": "dist/knowledge-ask-admin.js",
+  "js/brain/ds/ds-request-start.js": "dist/knowledge-request-start.js",
+  "js/brain/brain-review-view.js": "",
+  "js/brain/ds/ds-inbox-view.js": "",
+  "js/brain/ds/ds-inbox-plain.js": "",
+  "js/brain/ds/ds-inbox-kit.js": "",
+  "js/brain/ds/ds-inbox-recheck.js": "",
+  "js/brain/ds/ds-inbox-releases.js": "",
+  "js/brain/ds/ds-request-list.js": "",
+  "js/brain/ds/ds-inbox-learned.js": "",
+  "js/brain/ds/ds-inbox-clock.js": "",
+  "js/brain/ds/ds-inbox-merge.js": "",
+  "js/brain/ds/ds-inbox-bundle.js": "",
+  "js/brain/ds/ds-inbox-linkpick.js": "",
+  "js/brain/ds/ds-inbox-ask.js": "",
+  "js/brain/ds/ds-inbox-group.js": "",
+  "js/brain/ds/ds-inbox-card.js": "",
+  "js/brain/ds/ds-inbox-table.js": "",
+  "js/brain/ds/ds-inbox-question.js": "",
+  "js/brain/ds/ds-inbox-phone.js": "",
+  "js/brain/ds/ds-inbox-act.js": "",
+  "js/brain/ds/ds-inbox-undo.js": "",
+  "js/brain/ds/ds-inbox.js": "dist/knowledge-inbox.js",
+  "js/brain/ds/ds-search-view.js": "",
+  "js/brain/ds/ds-item.js": "dist/knowledge-item.js",
+  "js/brain/brain-item-actions.js": "",
+  "js/brain/brain-graph-view.js": "",
+  "js/brain/brain-neighbours.js": "",
+  "js/brain/brain3d-core.js": "",
+  "js/brain/brain3d-tab.js": "",
+  "js/brain/ds/ds-onto-view.js": "",
+  "js/brain/ds/ds-onto-kit.js": "",
+  "js/brain/ds/ds-onto-detail.js": "",
+  "js/brain/ds/ds-onto-linking.js": "",
+  "js/brain/ds/ds-onto.js": "dist/knowledge-onto.js",
+  "js/brain/ds/ds-onto-map.js": "",
+  "js/brain/brain-map.js": "dist/knowledge-map.js",
+  "js/brain/ds/ds-request.js": "dist/knowledge-request.js",
+  "js/brain/ds/ds-search-rows.js": "",
+  "js/brain/ds/ds-search-preview.js": "",
+  "js/brain/ds/ds-search.js": "dist/knowledge-search.js",
+  "css/contexts/brain/ds/brain-ds-agents-evals.css": "",
+  "css/contexts/brain/ds/brain-ds-agents-grow.css": "",
+  "css/contexts/brain/ds/brain-ds-inbox-erp.css": "",
+  "js/brain/ds/ds-inbox-erp-nav.js": "",
+  "js/brain/ds/ds-inbox-erp-card.js": "",
+  "js/brain/ds/ds-inbox-erp-aside.js": "",
+  "js/brain/ds/ds-inbox-erp.js": "",
+  "js/brain/ds/ds-agents-short.js": "",
+  "js/brain/ds/ds-agents-evals.js": "",
+  "js/brain/ds/ds-agents-marks.js": "",
+  "js/brain/ds/ds-agents-grow.js": ""
+ },
+ "loads": {
+  "old": [
+   "static/css/contexts/brain/brain.css",
+   "static/css/contexts/brain/ds/foms-ds.css",
+   "static/css/contexts/brain/ds/brain-ds-shell.css",
+   "static/css/contexts/brain/ds/brain-ds-agents.css",
+   "static/css/contexts/brain/ds/brain-ds-agents-evals.css",
+   "static/css/contexts/brain/ds/brain-ds-agents-grow.css",
+   "static/css/contexts/brain/ds/brain-ds-inbox.css",
+   "static/css/contexts/brain/ds/brain-ds-inbox-erp.css",
+   "static/css/contexts/brain/ds/brain-ds-request.css",
+   "static/css/contexts/brain/ds/brain-ds-ask.css",
+   "static/css/contexts/brain/ds/brain-ds-onto.css",
+   "static/css/contexts/brain/ds/brain-ds-item.css",
+   "static/css/contexts/brain/ds/brain-ds-search.css",
+   "static/css/contexts/brain/ds/brain-ds-words.css"
+  ],
+  "new": [
+   "frontend/knowledge/main.css",
+   "frontend/knowledge/pieces.css",
+   "frontend/knowledge/item.css",
+   "frontend/knowledge/map.css",
+   "frontend/knowledge/inbox.css",
+   "frontend/knowledge/ask.css",
+   "frontend/knowledge/onto.css",
+   "frontend/knowledge/request.css",
+   "frontend/knowledge/search.css",
+   "frontend/knowledge/agents.css"
+  ]
+ },
+ "leave": [
+  "static/css/contexts/brain/ds/foms-ds.css:.f-dark",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-h1",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-nowrap",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-gap20",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-grid2",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-grid3",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-grid4",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-btn-group*",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-card-e2",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-card-e4",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-card-selected",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-label .f-req",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-callout-success*",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-callout-danger*",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-overlay",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-dialog-foot",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-progress-primary*",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-progress-warning*",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-path*",
+  "static/css/contexts/brain/ds/foms-ds.css:.f-swatch",
+  "static/css/contexts/brain/ds/brain-ds-inbox.css:.f-dark*",
+  "static/css/contexts/brain/ds/brain-ds-request.css:.f-dark*"
+ ]
+}

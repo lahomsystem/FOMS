@@ -187,7 +187,7 @@
    ]
   },
   "frontend/knowledge/ask/answer-view.ts": {
-   "about": "접목판을 끈 사람에게 나오는 화면 — ask-view.",
+   "about": "물어보기 화면의 답을 글과 단추로 바꾸는 일.",
    "from": [
     "static/js/brain/brain-ask-view.js:CERTAINTY",
     "static/js/brain/brain-ask-view.js:FEEDBACKS",
