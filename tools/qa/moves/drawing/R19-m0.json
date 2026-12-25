@@ -474,9 +474,14 @@
    "about": "도면 전달의 주소.",
    "from": [
     "foms/api/drawing/erp_orders_drawing.py:api_order_transfer_drawing",
-    "foms/api/drawing/erp_orders_drawing.py:_audit_drawing_gateway_upload",
     "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_upload",
     "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_complete"
+   ]
+  },
+  "foms/areas/drawing_handoff/queries/transfer.py": {
+   "about": "도면을 전달할 때 DB 에서 읽고 적는 것.",
+   "from": [
+    "foms/api/drawing/erp_orders_drawing.py:_audit_drawing_gateway_upload as add_file_log"
    ]
   },
   "foms/areas/drawing_handoff/service/assignee_write.py": {
