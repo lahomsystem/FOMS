@@ -178,7 +178,6 @@
   .ship-ph-load__notice[hidden],
   .ship-ph-load__msg[hidden] { display: none; }
   .ship-ph-load__msg { margin: 0; color: var(--ph-danger); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
-  .ship-ph-load__save { min-height: 54px; border-radius: 16px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
 
   .ship-ph-todo { display: grid; gap: 6px; margin-top: 10px; }
   .ship-ph-todo__why { margin: 0; color: var(--ship-rd-make-fg, #9a3412); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
