@@ -1,6 +1,7 @@
 /** 견적서 표의 칸 너비를 끌어서 바꾼다. */
 import { offer } from '../../shell/hub';
 import {
+  type Resizer,
   applySchemaMinimums,
   applyWidthsToCols,
   canUseDesktopResize,
@@ -16,14 +17,15 @@ import {
   saveWidths,
 } from './column-widths';
 
-let viewportTimer = null;
-let lastViewportMode = null;
-let desktopResizer = null;
-let desktopResizeListener = null;
+let viewportTimer = 0;
+let lastViewportMode: 'desktop' | 'static' | null = null;
+let desktopResizer: Resizer | null = null;
+let desktopResizeListener: (() => void) | null = null;
 let isDesktopResizeListenerAttached = false;
 let resetBound = false;
+let watchingWindow = false;
 
-function destroyDesktopResizer(table) {
+function destroyDesktopResizer(table: HTMLElement) {
   if (desktopResizer && typeof desktopResizer.destroy === 'function') {
     desktopResizer.destroy();
   }
@@ -56,7 +58,7 @@ function detachDesktopResizeListener() {
   isDesktopResizeListenerAttached = false;
 }
 
-function initDesktopResizer(table) {
+function initDesktopResizer(table: HTMLElement) {
   if (desktopResizer) return;
 
   const ResizerCtor = getResizerConstructor();
@@ -90,7 +92,7 @@ function initDesktopResizer(table) {
   saveWidths(collectCurrentWidths(table));
 }
 
-function applyDesktopState(table) {
+function applyDesktopState(table: HTMLElement) {
   normalizeTableInlineWidths(table);
   applyWidthsToCols(table, loadSavedWidths());
   applySchemaMinimums(table);
@@ -99,7 +101,7 @@ function applyDesktopState(table) {
   syncDesktopGripPositions();
 }
 
-function applyStaticTableState(table) {
+function applyStaticTableState(table: HTMLElement) {
   destroyDesktopResizer(table);
   detachDesktopResizeListener();
   normalizeTableInlineWidths(table);
@@ -107,7 +109,7 @@ function applyStaticTableState(table) {
   applySchemaMinimums(table);
 }
 
-function bindResetButton(table) {
+function bindResetButton(table: HTMLElement) {
   if (resetBound) return;
   const btn = document.getElementById('btn-est-reset-column-widths');
   if (!btn) return;
@@ -123,7 +125,7 @@ function bindResetButton(table) {
   resetBound = true;
 }
 
-function syncViewportState(force) {
+function syncViewportState(force?: boolean) {
   const table = getTable();
   if (!table || !isEstimateDocumentVisible()) return false;
 
@@ -143,7 +145,7 @@ function syncViewportState(force) {
   return true;
 }
 
-function initEstimateTableColumns(force) {
+function initEstimateTableColumns(force?: boolean) {
   const table = getTable();
   if (!table) return false;
 
@@ -161,7 +163,7 @@ function refreshEstimateTableColumns() {
   return syncViewportState(true);
 }
 
-function scheduleEstimateColumnRefresh() {
+export function scheduleEstimateColumnRefresh() {
   window.requestAnimationFrame(function () {
     window.requestAnimationFrame(function () {
       refreshEstimateTableColumns();
@@ -169,7 +171,7 @@ function scheduleEstimateColumnRefresh() {
   });
 }
 
-function setExportMode(isExporting) {
+function setExportMode(isExporting: boolean) {
   const table = getTable();
   if (!table) return;
 
@@ -180,7 +182,25 @@ function setExportMode(isExporting) {
   }
 }
 
+/** 창 크기를 바꾸다 멈추면 그 너비에 맞춰 다시 단다. */
+function watchWindow() {
+  window.addEventListener('resize', function () {
+    clearTimeout(viewportTimer);
+    viewportTimer = window.setTimeout(function () {
+      if (!isEstimateDocumentVisible()) return;
+      refreshEstimateTableColumns();
+    }, 150);
+  });
+}
+
+/** 화면을 갈아 끼우면 표와 단추가 새것이므로 앞 화면의 손잡이는 잊고 처음부터 단다. */
 export function startEstimateColumns(): void {
+  detachDesktopResizeListener();
+  desktopResizer = null;
+  desktopResizeListener = null;
+  lastViewportMode = null;
+  resetBound = false;
+
   offer('initEstimateTableColumns', initEstimateTableColumns, { forOldScripts: true });
   offer('refreshEstimateTableColumns', refreshEstimateTableColumns, { forOldScripts: true });
   offer('scheduleEstimateColumnRefresh', scheduleEstimateColumnRefresh, { forOldScripts: true });
@@ -194,11 +214,6 @@ export function startEstimateColumns(): void {
     initEstimateTableColumns(true);
   }
 
-  window.addEventListener('resize', function () {
-    clearTimeout(viewportTimer);
-    viewportTimer = window.setTimeout(function () {
-      if (!isEstimateDocumentVisible()) return;
-      refreshEstimateTableColumns();
-    }, 150);
-  });
+  if (!watchingWindow) watchWindow();
+  watchingWindow = true;
 }

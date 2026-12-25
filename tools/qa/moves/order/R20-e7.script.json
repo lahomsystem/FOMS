@@ -55,58 +55,55 @@
         "static/js/orders/estimate-preview.js:_captureEstimateDataUrl as captureEstimateDataUrl"
       ]
     },
-    "frontend/order_edit/estimate/preview.ts": {
-      "about": "견적서를 불러와 화면에 채우고 고친다.",
+    "frontend/order_edit/estimate/mobile-preview.ts": {
+      "about": "견적서를 그림으로 떠서 휴대폰 화면과 큰 창에 보인다.",
       "from": [
-        "static/js/orders/estimate-preview.js:_estimateCacheLoaded",
-        "static/js/orders/estimate-preview.js:_dirty",
-        "static/js/orders/estimate-preview.js:_paymentInfoVariants",
-        "static/js/orders/estimate-preview.js:_companyInfoVariants",
-        "static/js/orders/estimate-preview.js:_lastIsLahom",
-        "static/js/orders/estimate-preview.js:_lastFactory2",
-        "static/js/orders/estimate-preview.js:_mobilePreviewBound",
-        "static/js/orders/estimate-preview.js:_mobilePreviewDataUrl",
-        "static/js/orders/estimate-preview.js:_mobilePreviewCapturePromise",
-        "static/js/orders/estimate-preview.js:_mobilePreviewFallbackActive",
-        "static/js/orders/estimate-preview.js:_estimateItems",
-        "static/js/orders/estimate-preview.js:_estimateManualRows",
-        "static/js/orders/estimate-preview.js:_manualRowsBound",
-        "static/js/orders/estimate-preview.js:_manualRowsSaveTimer",
-        "static/js/orders/estimate-preview.js:_MANUAL_ROWS_SAVE_DELAY_MS",
-        "static/js/orders/estimate-preview.js:_setMobilePreviewUrl",
-        "static/js/orders/estimate-preview.js:_setMobileCaptureFallback",
-        "static/js/orders/estimate-preview.js:_applyEstimateViewMode",
-        "static/js/orders/estimate-preview.js:_refreshMobilePreview",
-        "static/js/orders/estimate-preview.js:_bindEstimatePreviewImageZoom",
-        "static/js/orders/estimate-preview.js:_openEstimatePreviewModal",
-        "static/js/orders/estimate-preview.js:_setupEstimatePreviewSaveBtn",
-        "static/js/orders/estimate-preview.js:_shareEstimateImage",
-        "static/js/orders/estimate-preview.js:_bindEstimateMobilePreview",
-        "static/js/orders/estimate-preview.js:_bindEstimateViewModeListener",
-        "static/js/orders/estimate-preview.js:_handleEstimateViewModeChange",
-        "static/js/orders/estimate-preview.js:_syncManualRowsToStructured",
-        "static/js/orders/estimate-preview.js:_setManualRowsDirty",
-        "static/js/orders/estimate-preview.js:_scheduleManualRowsSave",
-        "static/js/orders/estimate-preview.js:_getOriginalEstimateItems",
-        "static/js/orders/estimate-preview.js:_getManualRowsForIndex",
-        "static/js/orders/estimate-preview.js:_appendManualRow",
-        "static/js/orders/estimate-preview.js:_appendAddControlRow",
-        "static/js/orders/estimate-preview.js:_renderReadOnlyItemRow",
-        "static/js/orders/estimate-preview.js:_renderManualRowsForIndex",
-        "static/js/orders/estimate-preview.js:_renderItems",
-        "static/js/orders/estimate-preview.js:_addManualRow",
-        "static/js/orders/estimate-preview.js:_deleteManualRow",
-        "static/js/orders/estimate-preview.js:_updateManualRow",
-        "static/js/orders/estimate-preview.js:_bindManualRows",
-        "static/js/orders/estimate-preview.js:window.erpApplyEstimateFactory2Variant",
-        "static/js/orders/estimate-preview.js:_afterEstimateRendered",
-        "static/js/orders/estimate-preview.js:erpLoadEstimatePreview",
-        "static/js/orders/estimate-preview.js:window.erpInvalidateEstimateCache",
-        "static/js/orders/estimate-preview.js:_captureEstimateBlob",
-        "static/js/orders/estimate-preview.js:_runEstimateChannelPush",
-        "static/js/orders/estimate-preview.js:_bindChannelPushBtn",
-        "static/js/orders/estimate-preview.js:_bindExportBtn",
-        "static/js/orders/estimate-preview.js:_init"
+        "static/js/orders/estimate-preview.js:_setMobilePreviewUrl as setImageUrl",
+        "static/js/orders/estimate-preview.js:_setMobileCaptureFallback as showOriginalInstead",
+        "static/js/orders/estimate-preview.js:_applyEstimateViewMode as applyEstimateViewMode",
+        "static/js/orders/estimate-preview.js:_refreshMobilePreview as refreshMobilePreview",
+        "static/js/orders/estimate-preview.js:_openEstimatePreviewModal as openEstimatePreviewModal",
+        "static/js/orders/estimate-preview.js:_setupEstimatePreviewSaveBtn as setupPhotoSaveButton",
+        "static/js/orders/estimate-preview.js:_shareEstimateImage as shareEstimateImage",
+        "static/js/orders/estimate-preview.js:_bindEstimateMobilePreview as bindMobilePreview"
+      ]
+    },
+    "frontend/order_edit/estimate/manual-rows.ts": {
+      "about": "견적서 품목 표를 그리고, 직접 넣은 줄을 더하고 지우고 고친다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_MANUAL_ROWS_SAVE_DELAY_MS as SAVE_DELAY_MS",
+        "static/js/orders/estimate-preview.js:_syncManualRowsToStructured as keepManualRows",
+        "static/js/orders/estimate-preview.js:_scheduleManualRowsSave as scheduleSave",
+        "static/js/orders/estimate-preview.js:_appendManualRow as appendManualRow",
+        "static/js/orders/estimate-preview.js:_appendAddControlRow as appendAddControlRow",
+        "static/js/orders/estimate-preview.js:_renderReadOnlyItemRow as renderReadOnlyItemRow",
+        "static/js/orders/estimate-preview.js:_renderManualRowsForIndex as renderManualRowsAfter",
+        "static/js/orders/estimate-preview.js:_renderItems as renderItems",
+        "static/js/orders/estimate-preview.js:_addManualRow as addManualRow",
+        "static/js/orders/estimate-preview.js:_deleteManualRow as deleteManualRow",
+        "static/js/orders/estimate-preview.js:_updateManualRow as updateManualRow",
+        "static/js/orders/estimate-preview.js:_bindManualRows as bindManualRows"
+      ]
+    },
+    "frontend/order_edit/estimate/send.ts": {
+      "about": "견적서 그림을 채널톡에 보내거나 파일로 저장한다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_captureEstimateBlob as captureEstimateBlob",
+        "static/js/orders/estimate-preview.js:_runEstimateChannelPush as pushEstimate",
+        "static/js/orders/estimate-preview.js:_bindChannelPushBtn as bindChannelPushButton",
+        "static/js/orders/estimate-preview.js:_bindExportBtn as bindExportButton"
+      ]
+    },
+    "frontend/order_edit/estimate/preview.ts": {
+      "about": "견적서를 불러와 화면에 채운다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:window.erpApplyEstimateFactory2Variant as applyFactory2",
+        "static/js/orders/estimate-preview.js:_afterEstimateRendered as afterEstimateRendered",
+        "static/js/orders/estimate-preview.js:erpLoadEstimatePreview as loadEstimatePreview",
+        "static/js/orders/estimate-preview.js:window.erpInvalidateEstimateCache as forgetEstimate",
+        "static/js/orders/estimate-preview.js:_handleEstimateViewModeChange as followWidth",
+        "static/js/orders/estimate-preview.js:_bindEstimateViewModeListener as listenOnce",
+        "static/js/orders/estimate-preview.js:_init as openEstimate"
       ]
     },
     "frontend/order_edit/estimate/sheet.ts": {
