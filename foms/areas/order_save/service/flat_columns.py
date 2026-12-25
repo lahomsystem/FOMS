@@ -8,20 +8,17 @@ from models import Order
 
 
 def field_affects_totals(field: str) -> bool:
-    """이 인라인 필드가 **금액 파생값을 바꾸는가**.
+    """이 칸을 고치면 **합계 금액이 달라지는가**.
 
-    ``totals`` 는 ``items[].price`` 와 ``payment.*`` 에서만 나온다
-    (:func:`~foms.services.orders.structured_form_projection.recompute_totals`).
-    그 두 곳을 고쳤는데 재계산을 안 하면 저장된 ``totals`` 가 옛 값으로 남아, 저장
-    ``totals`` 를 먼저 읽는 표면(모바일 요약 등)이 **품목금액을 넣었는데도 잔금 0원**을
-    계속 보여준다. 품목금액을 인라인으로 저장하는 화면이 있으니 돈이 사라져 보이는
-    자리다.
+    ``totals`` 는 품목 가격(``items[].price``)과 결제(``payment.*``)로만 셈한다. 이 둘을 고치고 다시 셈하지
+    않으면 옛 합계가 남아, 저장된 합계를 읽는 화면(휴대폰 요약 등)이 품목 금액을 넣었는데도
+    **잔금 0원**으로 보인다.
 
     Args:
-        field: 인라인 패치 경로(예: ``items.0.price``, ``payment.deposit``).
+        field: 고치는 자리(예: ``items.0.price``, ``payment.deposit``).
 
     Returns:
-        재계산이 필요하면 True.
+        다시 셈해야 하면 True.
     """
     if field.startswith("payment."):
         return True
@@ -111,8 +108,7 @@ _FLAT_LEDGER_PATHS: dict[str, str] = {
     'received_date': 'received_date',
     'received_time': 'received_time',
     'notes': 'order_notes',
-    # 협력사 지방주문 상차일 — 지방 대시보드 상차 예정일 칸과 같은 컬럼·같은 원장 경로
-    # (orders/field_update.py ``_LEDGER_FLAT_PATHS``).
+    # 협력사 지방주문 상차일. 지방 대시보드의 상차 예정일과 같은 칸이고, 바뀐 기록의 자리 이름도 같다.
     'shipping_scheduled_date': 'shipping_scheduled_date',
 }
 
@@ -121,13 +117,13 @@ _FLAT_BOOL_COLUMNS: frozenset[str] = frozenset({'is_regional', 'is_self_measurem
 
 
 def _flat_text_value(value: Any) -> Optional[str]:
-    """평면 텍스트 컬럼의 원장 비교값.
+    """바뀌었는지 견줄 때 쓰는 칸 값. 빈값은 ``None`` 으로 맞춘다.
 
-    컬럼마다 빈값이 ``None`` 이기도 하고 ``''`` 이기도 하다(경로에 따라 다르게 쓰였다).
-    둘을 같은 뜻으로 접어야 빈값→빈값 저장이 가짜 변경으로 기록되지 않는다.
+    칸마다 빈값이 ``None`` 이기도 하고 ``''`` 이기도 하다. 둘을 같게 봐야 빈칸을 그대로 저장했을 때
+    바뀐 것으로 기록되지 않는다.
 
-    :param value: 컬럼에서 읽은 원시 값.
-    :return: 문자열 또는 ``None``(빈값).
+    :param value: 칸에서 읽은 값 그대로.
+    :return: 글자 또는 ``None``(빈값).
     """
     if value is None:
         return None

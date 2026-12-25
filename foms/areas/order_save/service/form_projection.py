@@ -44,21 +44,15 @@ FORM_INTRODUCED_KEYS = frozenset(PROVENANCE_KEYS | {
     "meta",
 })
 
-#: 폼 저장 경로가 **의도적으로** 제거하는 유일한 최상위 키. 정본은
-#: ``foms.api.erp_orders_structured._force_preserve_as_lifecycle`` 의
-#: ``structured_data.pop("as_lifecycle", None)``(erp_orders_structured.py:519) 이며,
-#: 서버값이 dict 가 아닐 때 폼이 보낸 stale 스냅샷을 떨어뜨린다. 아래
-#: :func:`preserve_non_form_keys` 의 "빠진 옛 키 복원" 규칙이 이 키를 되살리면 그 pop 이
-#: 무효가 되므로 예외로 둔다. 폼 저장 경로의 최상위 키 제거는 이 한 곳뿐이다
-#: (``grep -n "structured_data.pop\|del structured_data" foms/api/erp_orders_structured.py``).
+#: 주문서 저장이 **일부러** 지우는 하나뿐인 맨 위 칸. 서버 값이 dict 가 아닐 때 폼이 보낸 옛 값을 버린다
+#: (``_force_preserve_as_lifecycle``). :func:`preserve_non_form_keys` 가 이 칸을 되살리면 지운 것이
+#: 헛일이 되므로 되살리기에서 뺀다.
 SERVER_OWNED_REMOVABLE_KEYS = frozenset({"as_lifecycle"})
 
-#: 폼 전체 저장이 **값을 보내도** 바꾸지 못하는 최상위 키(old-wins, 도면 결함 2차 M1).
-#: 도면 축은 전용 도면 API(전달·수정요청·반영 체크·고객컨펌 완료)와 단계 강제 변경만 바꾼다.
-#: 폼은 페이지를 연 순간의 스냅샷을 되실어 보내므로(태블릿 폼은 If-Match 도 없다), 그 사이
-#: 도면팀이 바꾼 상태·현재 도면을 한 번의 저장으로 되돌렸다 — 1차(확정 때 재계산 제거) 뒤로는
-#: 되돌려진 현재 도면이 그대로 확정본·고객 링크·생산 탭이 된다. ``quests``·``blueprint``
-#: (고객확인)도 같은 스냅샷 복사로 되돌아가므로 함께 잠근다.
+#: 폼이 **값을 보내도** 바꾸지 못하는 맨 위 칸. 도면 칸은 도면 주소(전달 · 수정 요청 · 반영 확인 · 고객컨펌
+#: 완료)와 '단계 바꾸기'만 바꾼다. 폼은 화면을 연 때의 값을 되실어 보내므로, 그 사이 도면팀이 바꾼 상태와
+#: 지금 도면이 저장 한 번에 옛것으로 돌아가고, 그 도면이 고객 링크와 생산 화면까지 간다. ``quests`` 와
+#: ``blueprint``(고객 확인)도 같은 까닭으로 잠근다.
 SERVER_LOCKED_KEYS = frozenset({
     "drawing",
     "drawing_status",
@@ -257,27 +251,22 @@ def lock_payment_confirmation(old_sd: dict, structured_data: dict, *, draft: boo
 
 
 def preserve_non_form_keys(old_sd: dict, structured_data: dict) -> list[str]:
-    """폼이 안 보낸 서버 소유 최상위 키를 old_sd 에서 되살린다(in-place). 복원 키를 반환한다.
+    """폼이 보내지 않은 서버 쪽 맨 위 칸을 옛 문서에서 되살린다. 되살린 칸 이름을 돌려준다.
 
-    :func:`enforce_form_allowlist` 의 **대칭짝**이다 — 저쪽은 "클라이언트가 새 키를 못 만들게"
-    하고, 이쪽은 "클라이언트가 남의 키를 못 지우게" 한다. allowlist 는 들어온 dict 에서 낯선
-    키를 걷어낼 뿐 **빠진 옛 키를 되살리지 않으므로**, 폼이 렌더하지도 보내지도 않는 서버 소유
-    키는 지금까지 "보존 목록에 이름을 적어야만" 살아남았다.
+    :func:`enforce_form_allowlist` 와 짝이다. 저쪽은 폼이 모르는 칸을 새로 만들지 못하게 하고, 이쪽은 폼이
+    서버의 칸을 지우지 못하게 한다. 폼이 다루지 않는 칸은 폼이 보낸 문서에 없으니, 되살리지 않으면 저장 한 번에
+    아무 기록도 없이 사라진다. 칸 이름을 하나하나 적어 두지 않아도 **폼에 없는 칸은 모두 남긴다**.
 
-    그래서 목록에 이름이 빠진 키는 전체 폼 저장 한 번에 통째로 지워졌고, 폼이 애초에 보내지
-    않는 키라 strip 목록에도 안 남아 **경고 로그조차 없었다**. 목록 등재가 아니라
-    **기본값 자체가 "비-폼 키는 보존"** 이다.
-
-    복원 대상: old_sd 의 최상위 키 중 :data:`FORM_INTRODUCED_KEYS` 에도
-    :data:`SERVER_OWNED_REMOVABLE_KEYS` 에도 없고, ``structured_data`` 에 없는 키.
-    폼이 값을 보낸 키는 건드리지 않으므로 정상 편집(값 비우기 포함)을 막지 않는다.
+    되살리는 것: 옛 문서의 맨 위 칸 가운데 :data:`FORM_INTRODUCED_KEYS` 와
+    :data:`SERVER_OWNED_REMOVABLE_KEYS` 에 없고 ``structured_data`` 에도 없는 것. 폼이 값을 보낸 칸은 건드리지
+    않으므로 값을 비우는 저장도 그대로 된다.
 
     Args:
-        old_sd: 저장 전 서버 structured_data(복원 원본).
-        structured_data: in-place 로 복원될 projection 대상 dict.
+        old_sd: 저장하기 전 서버의 문서.
+        structured_data: 폼이 보낸 문서. 이 자리에서 고친다.
 
     Returns:
-        복원된 최상위 키 이름 목록(빈 목록이면 잃을 뻔한 키 없음).
+        되살린 칸 이름 목록(없으면 빈 목록).
     """
     if not isinstance(structured_data, dict) or not isinstance(old_sd, dict):
         return []
@@ -328,14 +317,13 @@ def enforce_form_allowlist(structured_data: dict, old_sd: dict) -> list[str]:
 
 
 def lock_provenance(old_sd: dict, structured_data: dict) -> None:
-    """provenance 최상위 키를 서버 소유로 고정한다(client overwrite 금지, in-place).
+    """주문이 어디서 왔는지 적은 칸을 서버 값으로 되돌린다. 폼이 보낸 값은 쓰지 않는다.
 
-    old_sd 에 provenance 키가 존재하면 그 값을 복원한다(클라이언트가 보낸 값 무시). old_sd 에
-    없으면 클라이언트 값을 그대로 둔다(신규 주문 bootstrap — 기존 동작 회귀 방지).
+    서버에 값이 없으면 폼이 보낸 값을 그대로 둔다(새 주문을 처음 저장할 때).
 
     Args:
-        old_sd: 저장 전 서버 structured_data(provenance 원본).
-        structured_data: in-place 로 provenance 가 잠길 projection 대상 dict.
+        old_sd: 저장하기 전 서버의 문서.
+        structured_data: 폼이 보낸 문서. 이 자리에서 고친다.
     """
     if not isinstance(structured_data, dict):
         return
@@ -396,24 +384,24 @@ def recompute_totals(structured_data: dict) -> dict:
 
 
 def project_structured_form(old_sd: dict, structured_data: dict) -> list[str]:
-    """폼 payload 를 정본 structured_data 로 projection 한다(in-place). strip 키를 반환한다.
+    """폼이 보낸 문서를 저장할 문서로 다듬는다. 버린 칸 이름을 돌려준다.
 
-    호출 전제: 호출자가 이미 old_sd 운영상태 병합
-    (``_preserve_operational_structured_state``)을 끝낸 ``structured_data`` 를 넘긴다. 이
-    함수는 그 위에 (0) 비-폼 키 복원 → (1) allowlist strip → (2) provenance lock →
-    (2') 서버 소유 키 잠금(:func:`lock_server_owned_keys` — 도면 축·도면 배정·퀘스트·고객확인)
-    → (3) server pricing 을 순서대로 적용한다.
+    부르기 전에 ``_preserve_operational_structured_state`` 로 서버의 운영 상태를 합쳐 두어야 한다. 그 위에
+    이 차례로 한다.
 
-    (0)은 :func:`preserve_non_form_keys` 다 — 폼이 보내지 않은 서버 소유 최상위 키를 old_sd
-    에서 되살린다. allowlist 앞에 둬야 복원된 키가 "old_sd 에 이미 있는 키"로 판정돼 그대로
-    통과한다. 반환 시그니처는 바꾸지 않는다(호출자·기존 테스트가 strip 목록에 기댄다).
+    0. 폼이 보내지 않은 칸 되살리기(:func:`preserve_non_form_keys`). 맨 먼저 해야 되살린 칸이 다음 단계에서
+       버려지지 않는다.
+    1. 폼이 만들 수 없는 칸 버리기.
+    2. 주문이 어디서 왔는지 적은 칸과 서버만 바꾸는 칸(:func:`lock_server_owned_keys`: 도면 · 도면 담당 ·
+       quest · 고객 확인)을 서버 값으로 되돌리기.
+    3. 금액을 서버에서 다시 셈하기.
 
     Args:
-        old_sd: 저장 전 서버 structured_data.
-        structured_data: in-place 로 projection 될 dict.
+        old_sd: 저장하기 전 서버의 문서.
+        structured_data: 폼이 보낸 문서. 이 자리에서 고친다.
 
     Returns:
-        allowlist 로 strip 된 최상위 키 목록.
+        1번에서 버린 맨 위 칸 이름 목록.
     """
     preserve_non_form_keys(old_sd, structured_data)
     stripped = enforce_form_allowlist(structured_data, old_sd)

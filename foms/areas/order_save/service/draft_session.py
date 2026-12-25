@@ -112,19 +112,18 @@ def _written_on_another_page(order: Order, draft_token: str) -> bool:
 def _resolve_draft_for_autosave(
     db: Session, draft_token: str = '', order_id: int = 0,
 ) -> tuple[Optional[Order], bool]:
-    """자동저장용 draft 해석. ``(draft, promoted)`` 를 돌려준다.
+    """자동 저장이 쓸 초안을 찾아 ``(draft, promoted)`` 로 돌려준다.
 
-    ``promoted=True`` 는 "이 화면의 draft 가 방금 명시 저장으로 승격됐다"는 뜻이다.
-    이 경우 자동저장은 아무것도 쓰지 않는다 — 되살리면 주문이 사라지고(draft 부활),
-    새 draft 를 만들면 보이지 않는 중복 행이 쌓인다.
+    ``promoted=True`` 는 이 화면의 초안이 방금 저장 단추로 정식 주문이 됐다는 뜻이다. 이때 자동 저장은 아무것도
+    쓰지 않는다. 다시 초안으로 되돌리면 주문이 사라지고, 새 초안을 만들면 보이지 않는 겹친 줄이 쌓인다.
 
     Args:
-        db: 활성 세션.
-        draft_token: 브라우저 페이지 토큰(선택).
-        order_id: 화면이 쓰고 있는 초안 번호(선택).
+        db: DB 세션.
+        draft_token: 화면을 열 때마다 새로 만드는 값(없어도 된다).
+        order_id: 화면이 쓰고 있는 초안 번호(없어도 된다).
 
     Returns:
-        (열려 있는 draft Order 또는 None, 승격 감지 여부).
+        (열려 있는 초안 또는 None, 이미 정식 주문이 됐는지).
     """
     asked_id = order_id if lock_my_draft(db, order_id) else current_draft_id()
     if asked_id:
@@ -313,8 +312,8 @@ def _apply_autosave_columns(order: Order, payload: dict) -> None:
         order.notes = (notes if isinstance(notes, str) else str(notes or '')) or None
     if payload.get('is_self_measurement') is not None:
         order.is_self_measurement = bool(payload.get('is_self_measurement'))
-    # is_regional/construction_type: 자동저장은 검증/차단하지 않는다. 미선택 협력사 등
-    # 불완전 상태도 그대로 보존하고, 승격(명시 저장) 시점에 PUT /structured가 검증한다.
+    # 지방주문 · 시공 구분: 자동 저장은 검사하지도 막지도 않는다. 협력사를 아직 안 고른 것처럼 덜 채운 상태도
+    # 그대로 두고, 저장 단추를 누를 때 검사한다.
     if payload.get('is_regional') is not None:
         order.is_regional = bool(payload.get('is_regional'))
     ctype = payload.get('construction_type')
@@ -345,7 +344,7 @@ def _create_draft(db: Session, draft_token: str, created_via: str) -> Order:
     # 생성 감사 기록은 같은 트랜잭션에 태운다 — 생성이 되돌려지면 함께 사라진다.
     emit_draft_created_event(db, order.id, structured['meta']['created_via'])
     db.commit()
-    # 초안은 어느 대시보드에도 없어 생성만으로는 비울 캐시가 없다(승격 경로가 비운다).
+    # 초안은 어느 대시보드에도 없어 만들기만 해서는 비울 캐시가 없다(정식 주문으로 바꿀 때 비운다).
     db.refresh(order)
     use_draft(order.id)
     return order
@@ -382,7 +381,7 @@ def autosave_draft(db: Session, draft_token: str, payload: dict) -> tuple[dict, 
     order, already_promoted = _resolve_draft_for_autosave(
         db, draft_token, coerce_draft_order_id(payload.get('order_id')))
     if already_promoted:
-        # 명시 저장이 먼저 커밋됨 → 자동저장은 no-op(draft 부활·중복 행 방지).
+        # 저장 단추가 먼저 끝났다. 초안이 되살아나거나 겹친 줄이 생기지 않게 아무것도 하지 않는다.
         return {'success': True, 'order_id': None, 'updated_at': None, 'skipped': 'already_promoted'}, 200
     if order is None:
         # 기존 draft가 없으면 의미 있는 내용이 있을 때만 생성(빈 draft row 폭증 방지).

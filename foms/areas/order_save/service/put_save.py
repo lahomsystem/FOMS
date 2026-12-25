@@ -143,7 +143,7 @@ def _refused_by_version(db: Any, order_id: int, form: PutForm, error: RevisionEr
 
 
 def _lock_and_write(db: Any, order_id: int, form: PutForm, caller: PutCaller, notes: SaveNotes) -> Any:
-    """판 번호를 맞춰 보고 주문 줄을 잠근 채 쓴다. 같은 멱등 열쇠가 다시 오면 쓰지 않고 앞의 답을 준다."""
+    """판 번호를 맞춰 보고 주문 줄을 잠근 채 쓴다. 같은 요청 열쇠가 다시 오면 쓰지 않고 앞의 답을 준다."""
     scope_hash = hashlib.sha256(f"{STRUCTURED_PUT_POLICY_ID}:{order_id}".encode()).hexdigest()
     request_hash = hashlib.sha256(
         json.dumps(form.payload, sort_keys=True, ensure_ascii=False, default=str).encode()

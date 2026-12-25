@@ -49,16 +49,15 @@ def api_erp_create_draft():
 @login_required
 @role_required(['ADMIN', 'MANAGER', 'STAFF'])
 def api_erp_draft_autosave():
-    """ERP '새 주문' 자동저장. 부분 입력을 draft에 보존하되 승격하지 않는다.
+    """새 주문을 쓰는 동안 저절로 저장한다. 덜 채운 내용도 초안에 담아 두고, 정식 주문으로 바꾸지는 않는다.
 
-    PUT /orders/<id>/structured(=명시 저장/승격 경로)와 달리 필수값 검증,
-    단계 전환, 이벤트 기록, side-effect, geocode를 일절 수행하지 않는다.
-    meta.draft=True를 강제 유지해 대시보드에 노출되지 않게 한다.
+    저장 단추(``PUT /orders/<id>/structured``)와 달리 필수 칸 검사 · 단계 바꾸기 · 이벤트 기록 · 뒷일 예약 ·
+    좌표 찾기를 하지 않는다. ``meta.draft`` 를 늘 True 로 두어 대시보드에 나오지 않게 한다.
 
     Body: {draft_token, order_id, structured_data, received_date, received_time, notes,
            is_self_measurement, is_regional, construction_type}
     Returns: {success, order_id|null, updated_at}
-        order_id=null은 "내용이 미약해 서버 draft 미생성(로컬만 저장)" 신호.
+        order_id 가 null 이면 적은 것이 너무 적어 서버에 초안을 만들지 않았다는 뜻이다(브라우저에만 저장).
     """
     db = get_db()
     try:
@@ -120,8 +119,8 @@ def api_erp_discard_draft():
             # 정리 크론(tools/cron/cleanup_order_drafts.py)과 같은 모양 — 휴지통이 "초안이었다"를
             # 알아보고 복원을 막는다(draft_guard). 비워 두면 '원래 상태: 알 수 없음' 이었다.
             order.original_status = 'DRAFT'
-            # deleted_at 정본 규약 = naive UTC 고정폭(soft_delete._DELETED_AT_FORMAT).
-            # 이전 ISO(T 포함 컨테이너 로컬)는 문자열 desc 정렬과 읽는 쪽 해석을 둘 다 어긋냈다.
+            # 지운 때는 시간대 없는 UTC 를 이 꼴로 적는다(soft_delete._DELETED_AT_FORMAT 과 같다).
+            # 다른 꼴이 섞이면 글자로 하는 최신순 정렬과 읽는 쪽 해석이 모두 어긋난다.
             order.deleted_at = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')
             db.add(OrderEvent(
                 order_id=order.id,

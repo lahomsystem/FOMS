@@ -104,16 +104,16 @@ def record_structured_events(
     structured_data: dict,
     actor_user_id: Any,
 ) -> None:
-    """긴급/실측일/실측시간/오너팀 변경 이벤트 기록.
+    """긴급 · 실측일 · 실측 시간 · 담당 팀이 바뀐 것을 이벤트로 남긴다.
 
-    시공일(``CONSTRUCTION_DATE_CHANGED``)은 제외 — ``order_date_sync`` before_flush 훅이
-    SSOT 다. 여기서도 적으면 같은 변경이 2건으로 남는다.
+    시공일(``CONSTRUCTION_DATE_CHANGED``)은 남기지 않는다. ``order_date_sync`` 가 저장할 때 따로 남기므로
+    여기서도 적으면 같은 변경이 두 건이 된다.
 
     Args:
         db: 저장 중인 세션.
         order: 저장 중인 주문.
-        old_sd: 저장 전 structured_data.
-        structured_data: 저장되는 structured_data.
+        old_sd: 저장하기 전 문서.
+        structured_data: 저장하는 문서.
         actor_user_id: 로그인한 사람 번호(세션 값 그대로).
     """
     _record_urgent_change(db, order, old_sd, structured_data, actor_user_id)
@@ -233,9 +233,9 @@ def emit_production_change_if_needed(
     session_user_id: Any,
     session_username: Optional[str],
 ) -> Tuple[Any, bool]:
-    """시공일 변경 시 생산팀 알림 반영(생산 파이프라인 게이트는 서비스가 판정).
+    """시공일이 바뀌면 생산팀 알림에 반영한다. 생산에 들어간 주문인지는 부르는 함수가 가린다.
 
-    실패해도 저장은 계속한다(로그만).
+    실패해도 저장은 계속한다(로그만 남긴다).
     """
     try:
         old_c = (old_sd or {}).get("schedule") or {}
@@ -320,32 +320,25 @@ def _emit_order_created_event(order: Order) -> None:
     ))
 
 
-# 자리표시자 판정·전화 동기 규칙의 정본은 서비스 계층(flat 백필과 공유).
+# 채우기용 가짜 값인지 가리는 기준은 주문 칸 다시 채우기 작업과 함께 쓴다.
 _is_placeholder_phone = is_placeholder_phone
 
 
 def sync_identity_flat_columns(order: Order, structured_data: dict) -> None:
-    """고객 신원 flat 컬럼(``customer_name``·``phone``)을 structured_data 에 맞춘다.
+    """주문 줄의 고객 이름 · 전화 칸을 주문 문서에 맞춘다.
 
-    **왜 저장 경로마다 부르는가.** ``structured_data`` 가 정본이고 flat 컬럼은 SQL 이
-    물을 수 있게 편 사본이다. 승격 시점에만 맞추면, 승격 뒤 고객이 전화를 바꿨을 때
-    :func:`sync_erp_flat_columns` 는 ``erp_phone_digits`` 만 새 값으로 갱신하고 ``phone``
-    컬럼은 옛 값 그대로 남는다. 표시 경로가
-    :func:`~foms.services.erp_display.apply_erp_display_fields` 로 덮어 그려서 화면은 늘
-    옳고 **SQL 만 틀린** 상태가 신호 없이 쌓인다. 네이버 수집 자동 매칭처럼 전화로 사람을
-    찾는 곳은 이때 같은 고객의 주문을 놓친다. ``customer_name`` 도 같다 — 자동 매칭의
-    이름 축은 이 컬럼을 **정확일치**로 본다.
+    믿는 값은 문서(``structured_data``)이고, 주문 줄의 칸은 SQL 로 찾으려고 옮겨 적은 사본이다. 정식 주문이 될
+    때만 맞추면, 그 뒤 전화를 바꿨을 때 ``phone`` 칸에 옛 번호가 남는다. 화면은 문서로 그려서 늘 맞아 보이고
+    **SQL 로 찾을 때만 틀린다**. 네이버 주문 자동 연결처럼 이름과 전화로 찾는 곳이 같은 고객을 놓치므로
+    저장할 때마다 부른다.
 
-    **주소·제품은 여기서 다루지 않는다.** 주소는 저장 경로가 이미
-    :func:`~foms.services.order_geocode.reset_order_geocode_on_address_change` 로 동기하고,
-    제품은 매칭 축이 아니다 — 축이 아닌 컬럼까지 끌어들이면 이 함수의 계약이 흐려진다.
+    주소와 제품은 여기서 다루지 않는다. 주소는 저장할 때
+    :func:`~foms.services.order_geocode.reset_order_geocode_on_address_change` 가 맞추고, 제품으로는 고객을 찾지
+    않는다.
 
     Args:
         order: 저장 중인 주문.
-        structured_data: 저장되는 structured payload.
-
-    Returns:
-        None.
+        structured_data: 저장하는 문서.
     """
     customer = ((structured_data.get('parties') or {}).get('customer') or {})
     cust_name = (customer.get('name') or '').strip()
@@ -356,17 +349,13 @@ def sync_identity_flat_columns(order: Order, structured_data: dict) -> None:
 
 
 def _sync_promoted_flat_columns(order: Order, structured_data: dict) -> None:
-    """승격 시 structured_data 의 실제 고객/제품 정보를 flat 컬럼에 반영한다.
+    """정식 주문이 될 때 문서의 진짜 고객 · 제품 정보를 주문 줄의 칸에 옮긴다.
 
-    draft 가 심어둔 플레이스홀더(고객명·전화·주소·제품)는 덮어쓰지 않는다 — 실제 값이
-    들어왔을 때만 승격한다.
+    초안을 만들며 넣어 둔 가짜 값(고객 이름 · 전화 · 주소 · 제품)이 아니라 진짜 값이 들어왔을 때만 옮긴다.
 
     Args:
-        order: 승격 중인 주문.
-        structured_data: 승격에 쓰이는 structured payload.
-
-    Returns:
-        None.
+        order: 정식 주문으로 바꾸는 중인 주문.
+        structured_data: 저장하는 문서.
     """
     site = (structured_data.get('site') or {})
     addr = (site.get('address_full') or site.get('address_main') or '').strip()
@@ -388,10 +377,10 @@ def finalize_draft_state(
     now: datetime.datetime,
     old_structured_data: Optional[dict] = None,
 ) -> bool:
-    """draft 메타 정리, 플레이스홀더 → 실제 데이터로 flat 컬럼 동기화, session 정리. draft_cleared 여부 반환.
+    """초안 표시를 지우고, 가짜 값을 진짜 값으로 바꾸고, 세션을 정리한다. 초안을 정리했으면 True.
 
-    승격이 실제로 일어난 경우(``meta.draft`` truthy → falsy)에만 ``ORDER_CREATED`` 를
-    남긴다. session 정리만으로 ``draft_cleared`` 가 True 가 되는 경로에서는 남기지 않는다.
+    정말 정식 주문이 됐을 때(``meta.draft`` 가 있다가 없어졌을 때)만 ``ORDER_CREATED`` 를 남긴다. 세션만 정리해도
+    True 이지만 그때는 남기지 않는다.
     """
     draft_cleared = False
     promoted = False

@@ -26,7 +26,7 @@ _FALLBACK_POLICY = POLICY_REGISTRY["STAFF_MUTATION"]
 
 
 def _policy_active() -> bool:
-    """이 요청에서 정책 가드를 적용할지(config ``AUTH_POLICY_ENABLED``, 미지정=``not TESTING``)."""
+    """이 요청의 권한을 따질지. ``AUTH_POLICY_ENABLED`` 설정을 따르고, 없으면 시험할 때만 따지지 않는다."""
     cfg = current_app.config
     if "AUTH_POLICY_ENABLED" in cfg:
         return bool(cfg["AUTH_POLICY_ENABLED"])
@@ -39,12 +39,10 @@ def _is_json_namespace(path: str) -> bool:
 
 
 def _current_user() -> Any:
-    """현재 요청의 사용자. ``g.current_user`` 가 있으면 그걸 쓰고, 없을 때만 조회한다.
+    """지금 요청을 보낸 사용자. ``g.current_user`` 가 있으면 그것을 쓰고, 없을 때만 DB 에서 읽는다.
 
-    ``_set_current_user`` before_request(``foms/platform/http.py``)가 요청마다 이미
-    같은 행을 읽어 ``g.current_user`` 에 넣는다. 여기서 다시 조회하면 **같은 요청 안에서
-    users 를 두 번 읽는다** — ``policy_can`` 이 공용 서브내비에 실리면서 그 중복이
-    ERP 페이지 전 표면의 렌더 비용이 됐다.
+    요청이 들어올 때 ``foms/platform/http.py`` 가 이미 읽어 ``g.current_user`` 에 넣어 둔다. 여기서 또 읽으면
+    화면마다 사용자를 두 번 읽게 된다(``policy_can`` 을 위쪽 메뉴에서 쓴다).
     """
     user = getattr(g, "current_user", None)
     if user is not None:
@@ -117,15 +115,14 @@ def _audit(decision: Decision) -> None:
 
 
 def enforce_order_mutation_policy() -> Any:
-    """공용 before_request 가드: 자료를 바꾸는 주소마다 권한 정책을 따진다.
+    """자료를 바꾸는 주소마다, 주소 함수가 돌기 전에 권한을 따진다.
 
-    non-mutating method, 가드 비활성(테스트), 미라우팅(``endpoint is None``), exempt
-    endpoint 는 통과시킨다. 그 외는 manifest 의 policy_id(미등재는 fail-safe fallback)로
-    :func:`evaluate_policy` 를 적용하고, 거부 시 handler 실행 전에 403(JSON)/redirect(HTML)
-    을 반환한다(DB/상태 변화 0).
+    읽기만 하는 요청, 검사를 끈 때(시험), 없는 주소, 검사에서 뺀 주소는 그냥 보낸다. 나머지는 주소 목록에 적힌
+    정책으로 :func:`evaluate_policy` 를 부르고, 목록에 없으면 더 엄한 기본 정책을 쓴다. 막을 때는 JSON 요청에
+    403, 화면 요청에 다른 화면으로 보내기를 답하며 DB 는 바뀌지 않는다.
 
     Returns:
-        차단 시 응답, 통과 시 ``None``.
+        막으면 그 답, 지나가면 ``None``.
     """
     if request.method not in WRITE_METHODS:
         return None
@@ -147,11 +144,10 @@ def enforce_order_mutation_policy() -> Any:
 
 
 def register_order_mutation_policy(app: Flask) -> None:
-    """앱에 정책 가드를 배선한다(app_factory 에서 1회 호출).
+    """앱에 권한 검사를 붙인다. 앱을 만들 때 한 번 부른다.
 
-    startup 에 manifest 를 로드해 endpoint→policy_id 를 확정하고 before_request 가드와
-    ``policy_can`` template helper 를 등록한다. manifest 부재/파손은 여기서 예외를 일으켜
-    앱 부팅을 막는다(per-request 로 조용히 degrade 하지 않음).
+    켤 때 주소 목록을 읽어 주소마다 정책을 정하고, 요청 전 검사와 템플릿에서 쓰는 ``policy_can`` 을 등록한다.
+    목록이 없거나 깨졌으면 여기서 예외가 나 앱이 켜지지 않는다. 검사 없이 조용히 도는 일을 막으려는 것이다.
 
     Args:
         app: 대상 Flask 앱.

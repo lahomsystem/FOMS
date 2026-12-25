@@ -54,14 +54,13 @@ def _extract_row_id_and_structured_data(row):
 
 
 def build_order_detail_payload_map(db, rows):
-    """작업 큐 표시 행 목록에서 상세 preload payload 맵을 생성한다.
+    """작업 목록의 줄마다 상세 화면이 미리 받아 둘 내용을 만든다.
 
-    현재 배치는 전달받은 행의 `structured_data`만 슬림화해 preload payload를 만든다.
-    `db` 인자는 호출 계약 호환성을 위해 유지한다.
+    받은 줄의 ``structured_data`` 를 줄여서 담을 뿐 DB 를 읽지 않는다. ``db`` 는 부르는 쪽에 맞춰 둔 자리다.
 
     Args:
-        db: SQLAlchemy 세션 (호환성 유지를 위해 전달됨)
-        rows: Order ORM 인스턴스 또는 dict의 리스트
+        db: DB 세션(쓰지 않는다).
+        rows: 주문 객체나 dict 의 목록.
 
     Returns:
         dict[int, dict]: {order_id: {"success": True, "structured_data": ...}}

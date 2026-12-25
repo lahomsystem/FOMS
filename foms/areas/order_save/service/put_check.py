@@ -149,7 +149,7 @@ def _regional_type_only(order: Any, form: PutForm) -> Optional[Answer]:
 
 
 def _read_version_headers(order_id: int, form: PutForm, caller: PutCaller) -> Optional[Answer]:
-    """판 번호와 멱등 열쇠. 판 번호가 숫자가 아니면 넘기지 않고 400 으로 답한다."""
+    """판 번호와, 같은 요청이 또 온 것을 알아볼 열쇠. 판 번호가 숫자가 아니면 넘기지 않고 400 으로 답한다."""
     if_match_raw = (caller.if_match or '').strip().strip('"')
     if if_match_raw:
         try:

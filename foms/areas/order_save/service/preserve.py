@@ -127,38 +127,26 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     # 완료 주문 AS 도면 도면방 PUSH 이력 — 원래 도면 이력과 따로.
     'channeltalk_push_as_drawing_room',
     'channeltalk_push_urgent_measure',
-    # 실측 예약 안내 알림톡 이력(서버 소유 — kakao_alimtalk._record_history 만 쓴다).
-    # 폼은 이 키를 렌더하지도 보내지도 않으므로 보존 목록에 없으면 **주문을 한 번 저장하는
-    # 것만으로 사라진다**. 그러면 저장 직후 돌아가는 maybe_send_measure_alimtalk 의
-    # _already_sent 가 이력을 못 찾아 False 가 되고, 같은 예약 안내가 고객에게 한 번 더
-    # 나간다(멱등 판정이 오직 이 dict 의 dedupe_key 동일성 위에 서 있다).
-    # 마법사 초안에서 등록 전 발송한 이력을 주문으로 승계하는 경로도
-    # 같은 보존에 기댄다.
+    # 실측 예약 안내 알림톡을 보낸 기록. 서버만 쓰고 폼은 보내지 않는다. 여기 없으면 **저장 한 번에 사라지고**,
+    # 저장 바로 뒤에 도는 maybe_send_measure_alimtalk 이 보낸 기록을 못 찾아 같은 안내가 고객에게 또 나간다.
+    # 등록하기 전 초안에서 보낸 기록을 주문으로 옮긴 것도 이렇게 지킨다.
     'alimtalk_measurement',
-    # 공유 링크(도면·계약서·묶음) 알림톡/문자 발송 흔적(서버 소유 — kakao_alimtalk.record_share_history
-    # 만 쓴다). preserve_non_form_keys 일반 규칙으로도 살아남지만 서버 소유 키 문서로 등재한다.
+    # 공유 링크(도면 · 계약서 · 묶음)를 알림톡이나 문자로 보낸 기록. kakao_alimtalk.record_share_history 만 쓴다.
     'alimtalk_share',
-    # 채널 수집 provenance + 채널이 기록한 결제. 폼은 이 셋을 렌더하지도 보내지도 않는다.
-    # 보존 목록에 없으면 **주문을 한 번 열어 저장하는 것만으로 조용히 사라진다** —
-    # allowlist(structured_form_projection.enforce_form_allowlist)는 들어온 dict 에서
-    # 낯선 키를 걷어낼 뿐, 빠진 옛 키를 되살리지 않는다(strip 목록에도 안 남아 로그가 없다).
-    #  · source  — 없으면 주문 편집 화면이 네이버 원본 도크를 아예 렌더하지 않고
-    #              (foms/web/orders/edit.py), 대시보드의 채널 취급도 함께 꺼진다
-    #              (foms/services/orders/dashboard_read_model.py).
-    #  · naver   — 수집 원본 참조(주문번호 등). 버리면 다시 만들 방법이 없다.
-    #  · pricing — 붙이기가 기록한 추가결제·재결제 금액이 여기 있다. 없으면 폼 저장 한 번에
-    #              돈 기록이 통째로 날아간다.
-    #  · naver_linked — 네이버 원본 도크 렌더 게이트(constants.LINKED_MARKER_KEY).
-    #              붙이기는 출처('source')가 아니라 이 키를 켠다 — 출처와 게이트는 뜻이
-    #              다르고, ERP 에 직접 등록한 주문(예약금 건)에 재결제를 붙였다고 출처가
-    #              네이버가 되지는 않기 때문이다. 여기 없으면 편집 한 번에 도크가 닫힌다.
+    # 네이버에서 가져온 주문의 출처와, 네이버가 알려 준 결제. 폼은 이 칸들을 보내지 않으므로 여기 없으면
+    # **주문을 한 번 열어 저장하는 것만으로 소리 없이 사라진다**.
+    #  · source  : 없으면 주문 고치기 화면에 네이버 원본 칸이 나오지 않고, 대시보드도 네이버 주문으로 보지 않는다.
+    #  · naver   : 가져온 원본의 주문번호 등. 버리면 다시 만들 수 없다.
+    #  · pricing : 추가 결제 · 다시 결제한 금액. 없어지면 돈 기록이 통째로 날아간다.
+    #  · naver_linked : 네이버 원본 칸을 보일지. 직접 등록한 주문에 네이버 결제를 붙여도 출처가 네이버가 되지는
+    #                   않으므로 source 와 따로 둔다. 없어지면 저장 한 번에 그 칸이 닫힌다.
     'source',
     'naver',
     'pricing',
     'naver_linked',
-    # 실측 방문 체크(서버 소유 — /api/orders/<id>/measurement-visit 만 쓴다; 폼은 렌더·전송하지 않음).
+    # 실측 방문 체크. /api/orders/<id>/measurement-visit 만 쓴다.
     'measurement_visits',
-    # 제품마다 '시공 끝'(서버 소유 — [시공 완료] 창 · 되돌리기만 쓴다).
+    # 제품마다 '시공 끝'. [시공 완료] 창과 되돌리기만 쓴다.
     'item_construction_done',
 )
 
@@ -219,30 +207,24 @@ def _is_lahom_like_orderer(structured_data: dict) -> bool:
 
 
 def should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> bool:
-    """접수 건을 실측 단계로 올려야 하는지 판정한다(상태는 쓰지 않는다).
+    """접수 주문을 실측 단계로 올릴지 정한다. 단계를 바꾸지는 않는다.
 
-    두 경로가 있다(둘 다 출발은 RECEIVED, 목적지는 MEASURE — 전진 1칸뿐):
+    접수(RECEIVED)에서 실측(MEASURE)으로 한 칸만 올리며, 두 경우가 있다.
 
-    1. 실측일 지정: 서버 저장본에 ``schedule.measurement.date`` 가 있으면 자동 전진한다.
-    2. 지방주문·자가실측: 실측 일정을 잡지 않는 유형이라 1번 조건이 영원히 성립하지 않는다.
-       이 두 유형에 한해, 폼에서 사용자가 단계를 '실측'으로 고른 저장을 전이 의사로 받는다.
+    1. 저장된 문서에 실측일(``schedule.measurement.date``)이 있다.
+    2. 지방주문이나 자가실측이다. 실측일을 잡지 않아 1번이 될 수 없으므로, 폼의 단계 칸을 '실측'으로 고르고
+       저장한 것을 올리겠다는 뜻으로 받는다.
 
-    폼 저장 ≠ 단계 전이 원칙을 지키기 위해 폼 저장 트랜잭션은 단계를
-    건드리지 않는다. 이 함수는 커밋된 서버 저장본만 보고 조건을 판정하고, 실제 전이는
-    커밋 뒤 canonical 엔진(``SET_MAIN_STAGE``)이 수행한다 — 그래야 STAGE_CHANGED 이벤트·
-    outbox·version bump·receipt 가 다른 전이와 동일한 경로로 남는다.
-
-    2번에서 폼 값을 보긴 하지만 그것만으로는 아무 단계도 열리지 않는다. 목적지는 MEASURE
-    고정이고, 출발은 서버가 보관한 RECEIVED 여야 하며, 유형 판정(is_regional·
-    is_self_measurement)은 서버 컬럼으로 한다. 따라서 stale 탭이 임의 단계를 밀어 넣거나
-    역행·건너뛰기를 만들 수 없다.
+    단계는 저장이 커밋된 뒤에 따로 바꾼다. 그래야 이벤트 · 뒷일 예약 · 판 번호가 다른 단계 바꾸기와 똑같이
+    남는다. 2번도 폼 값만으로는 올라가지 않는다. 서버의 단계가 접수여야 하고 지방주문 · 자가실측인지도 서버의
+    칸으로 보므로, 오래 열어 둔 화면이 아무 단계로나 옮길 수 없다.
 
     Args:
-        order: 폼 저장이 커밋된 뒤의 대상 Order.
-        requested_stage: 폼이 보낸 workflow.stage 원본(pin 되기 전 값).
+        order: 폼 저장이 커밋된 주문.
+        requested_stage: 폼이 보낸 ``workflow.stage``(서버 값으로 되돌리기 전).
 
     Returns:
-        MEASURE 로 전진해야 하면 True.
+        실측으로 올려야 하면 True.
     """
     if not is_erp_order_record(order):
         return False
@@ -262,18 +244,17 @@ def should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> b
 
 
 def should_auto_regress_to_received(order: Order, had_measurement_date: bool) -> bool:
-    """실측일이 지워진 실측 주문을 접수로 되돌릴지 판정한다(상태는 쓰지 않는다).
+    """실측일이 지워진 실측 주문을 접수로 되돌릴지 정한다. 단계를 바꾸지는 않는다.
 
-    자동 전진의 대칭. 이전에 실측일이 있었고 이번 저장에서 비워진 MEASURE 만
-    1칸 복귀한다. 실제 전이는 커밋 뒤 canonical 엔진(``SET_MAIN_STAGE``)이 수행한다.
-    도면 이후 단계·하우드(실측일 없이 MEASURE 가 정상)는 건드리지 않는다.
+    실측 단계이고, 저장하기 전에는 실측일이 있었는데 이번에 비운 주문만 한 칸 되돌린다. 도면 단계부터는
+    건드리지 않고, 실측일 없이 실측 단계에 있는 것이 맞는 발주사의 주문도 그대로 둔다.
 
     Args:
-        order: 폼 저장이 커밋된 뒤의 대상 Order.
-        had_measurement_date: 저장 직전 서버에 실측일이 있었는지.
+        order: 폼 저장이 커밋된 주문.
+        had_measurement_date: 저장하기 바로 전 서버에 실측일이 있었는지.
 
     Returns:
-        RECEIVED 로 복귀해야 하면 True.
+        접수로 되돌려야 하면 True.
     """
     if not had_measurement_date:
         return False
@@ -313,14 +294,11 @@ _SHIPMENT_SERVER_OWNED_KEYS = (
 
 
 def _force_preserve_as_server_state(old_sd: dict, structured_data: dict) -> None:
-    """shipment 의 서버 전용 키(as_billing·as_log·sales_delivery_*·separate_items)를 DB 값으로 강제.
+    """``shipment`` 가운데 서버만 쓰는 칸(as_billing · as_log · sales_delivery_* · separate_items)을 DB 값으로 되돌린다.
 
-    폼 JS 는 shipment 를 페이지 로드 시점 스냅샷에서 통째로 복사해 보낸다. deep-merge 는
-    dict 만 병합하고 나머지는 incoming 으로 교체하므로 두 키 모두 stale 스냅샷에 진다 —
-    확정된 유상 판정이 무상으로 회귀했고, append-only 인 as_log 는 항목이 통째로 사라졌다.
-    as_log 는 접수 모달이 register 직후 erpSaveStructured() 를 호출하는 탓에 방금 만든
-    reception/system 항목이 즉시 소실되는 결정적 발현 경로를 갖는다.
-    DB 에 값이 없으면 폼이 보낸 값도 채택하지 않는다(서버 전용 키).
+    폼은 화면을 연 때의 ``shipment`` 를 통째로 보내므로, 그대로 두면 유상으로 정한 AS 가 무상으로 돌아가고 쌓아 온
+    as_log 줄이 사라진다. 특히 AS 접수 창은 접수하자마자 주문서를 저장해서, 막지 않으면 방금 적은 접수 줄이
+    바로 없어진다. DB 에 값이 없으면 폼이 보낸 값도 쓰지 않는다.
     """
     if not isinstance(old_sd, dict) or not isinstance(structured_data, dict):
         return
@@ -341,12 +319,10 @@ def _force_preserve_as_server_state(old_sd: dict, structured_data: dict) -> None
 
 
 def _force_preserve_as_lifecycle(old_sd: dict, structured_data: dict) -> None:
-    """as_lifecycle 은 AS cycle API 소관 — 폼 stale 스냅샷으로 덮거나 빼지 않는다.
+    """``as_lifecycle`` 은 AS 주소만 바꾼다. 폼이 보낸 옛 값으로 덮거나 빼지 않는다.
 
-    접수 모달은 register 직후 erpSaveStructured() 를 호출한다. 폼 payload 는 페이지 로드
-    시점 JSONB 라 as_lifecycle 이 없거나 이전 COMPLETED cycle 이다. allowlist 에 없는
-    최상위 키는 incoming 에 없으면 그대로 탈락하므로, 가드가 없으면 방금 연 RECEIVED
-    cycle 이 한 번의 폼 저장으로 사라진다.
+    AS 접수 창은 접수하자마자 주문서를 저장한다. 폼의 문서는 화면을 연 때의 것이라 이 칸이 없거나 지난번에 끝난
+    AS 가 들어 있어, 막지 않으면 방금 접수한 AS 가 저장 한 번에 사라진다.
     """
     if not isinstance(old_sd, dict) or not isinstance(structured_data, dict):
         return
@@ -384,10 +360,10 @@ def preserve_operational_structured_state(old_sd: dict, structured_data: dict) -
     if 'quests' not in structured_data and old_sd.get('quests') is not None:
         structured_data['quests'] = copy.deepcopy(old_sd.get('quests'))
 
-    # 도면 축(이력 포함)·도면 배정·퀘스트·고객확인은 project_structured_form 의
-    # lock_server_owned_keys 가 폼 값과 무관하게 서버값으로 고정한다.
-    # 폼 저장의 암묵 전이 0: 단계는 서버값으로 고정하고, AS 전용 API 소관
-    # 키(as_billing·as_log·as_lifecycle)는 폼 스냅샷이 되돌리지 못하게 서버값으로 되돌린다.
+    # 도면(이력까지) · 도면 담당 · quest · 고객 확인은 project_structured_form 의 lock_server_owned_keys 가
+    # 폼 값과 상관없이 서버 값으로 되돌린다.
+    # 폼을 저장해도 단계는 바뀌지 않게 서버 값으로 되돌린다. AS 주소만 바꾸는 칸(as_billing · as_log ·
+    # as_lifecycle)도 폼의 옛 값이 덮지 못하게 서버 값으로 되돌린다.
     pin_form_stage_to_server(old_sd, structured_data)
     _force_preserve_as_server_state(old_sd, structured_data)
     _force_preserve_as_lifecycle(old_sd, structured_data)

@@ -45,9 +45,9 @@ def _ref_order_id(link: Any) -> Optional[int]:
 
 
 def guard_schedule_link_ref(db: Any, old_sd: dict, structured_data: dict, user: Any) -> bool:
-    """폼이 바꾼 AS 기준 일정 링크가 읽을 수 없는 주문을 가리키면 옛 링크로 되돌린다(in-place).
+    """폼이 바꾼 AS 기준 일정 링크가 읽을 수 없는 주문을 가리키면 옛 링크로 되돌린다.
 
-    링크를 그대로 두거나 지우는 저장은 건드리지 않는다. 링크 정본은 전용 API(``api_as_schedule_link``)다.
+    링크를 그대로 두거나 지우는 저장은 건드리지 않는다. 링크는 원래 전용 주소(``api_as_schedule_link``)로 바꾼다.
 
     Returns:
         되돌렸으면 True.
