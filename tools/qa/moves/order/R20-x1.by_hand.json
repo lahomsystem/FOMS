@@ -1,0 +1,34 @@
+{
+  "mobile_delete_order": {
+    "why": "답을 여기서 JSON 으로 만들고 로그인한 사람과 본문 읽는 길을 넘긴다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_delete_and_bring_back"
+  },
+  "mobile_restore_order": {
+    "why": "답을 여기서 JSON 으로 만들고 로그인한 사람을 넘긴다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_delete_and_bring_back"
+  },
+  "_actor": {
+    "why": "주소가 로그인한 사람을 읽어 넘기므로 없앴다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_not_allowed"
+  },
+  "_fail": {
+    "why": "JSON 답 대신 본문과 상태 번호를 준다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_delete_refusals"
+  },
+  "mobile_delete_order_response": {
+    "why": "본문 읽기 · 거절 · 삭제와 기록 · 답 만들기를 함수로 나눴다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_delete_and_bring_back"
+  },
+  "mobile_restore_order_response": {
+    "why": "주문 찾기를 queries 로 옮기고 본문과 상태 번호를 준다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_restore_refusals"
+  },
+  "soft_delete_with_trash_mirror": {
+    "why": "상태 칸 맞추기와 접근 기록 남기기를 함수로 나눴다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_mirror"
+  },
+  "invalidate_trash_caches": {
+    "why": "서비스가 flask 를 모르게, 앱과 같은 이름의 로거를 쓴다.",
+    "test": "tests/areas/order_trash/test_same_x1a.py::test_emptying_kept_data"
+  }
+}

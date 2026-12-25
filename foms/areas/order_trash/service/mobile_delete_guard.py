@@ -29,21 +29,21 @@ _GUARD_LABEL: dict[str, str] = {
     GUARD_BLOCKED: "완료·AS 단계 주문은 PC에서만 삭제할 수 있어요.",
 }
 
-#: 되돌리기 토스트 유효 시간(초). UI 전용 — 서버는 시간 검사를 하지 않는다(PC 휴지통 복원과 같은 권한).
+#: 화면에 되돌리기 버튼을 띄워 두는 시간(초). 서버는 시간을 따지지 않는다. 되살릴 권한은 PC 휴지통과 같다.
 UNDO_WINDOW_SECONDS = 5
 
 
 def stage_guard_for_order(order: Any) -> dict[str, str]:
-    """주문의 단계 가드를 판정한다.
+    """주문이 어느 단계인지 보고 휴대폰에서 지워도 되는지 가린다.
 
-    ``erp_stage_code`` 를 우선 보고, 없으면 ``status`` 를 8단계 표준 코드로 접는다.
-    알 수 없는 코드는 **warn** 으로 보수 처리한다(막지는 않되 사유는 받는다).
+    단계 칸을 먼저 보고, 비어 있으면 상태 칸으로 단계를 짐작한다.
+    모르는 단계면 막지는 않고 이유를 적게 한다(warn).
 
     Args:
-        order: Order 행(``erp_stage_code``·``status`` 속성).
+        order: 주문. ``erp_stage_code`` 와 ``status`` 를 읽는다.
 
     Returns:
-        ``{"level": free|warn|blocked, "label": 안내문, "stage": 표준 코드}``.
+        ``{"level": free|warn|blocked, "label": 안내문, "stage": 단계 코드}``.
     """
     stage = str(getattr(order, "erp_stage_code", None) or "").strip().upper()
     if not stage:
@@ -54,7 +54,7 @@ def stage_guard_for_order(order: Any) -> dict[str, str]:
 
 
 def build_mobile_delete_context(order: Any, user: Any) -> dict[str, Any]:
-    """상세 페이지 렌더용 컨텍스트(권한·가드·버전). 노출 판정 = 서버 게이트와 같은 값."""
+    """휴대폰 주문 상세가 쓰는 값(지울 권한 · 단계 판정 · 판 번호). 지울 때 서버가 보는 것과 같은 함수로 정한다."""
     return {
         "can": bool(user_can(POLICY_ID, user)),
         "guard": stage_guard_for_order(order),
