@@ -1,10 +1,9 @@
 """구역 스위치: 한 구역을 옛 코드로 돌릴지 새 코드로 돌릴지, 배포 없이 몇 초 안에 바꾼다.
 
 값은 ``system_settings`` 의 한 줄(:data:`SETTING_KEY`)에 ``{"settlement": "admin"}`` 꼴로 둔다. 적히지 않은 구역은
-옛 코드다. 값을 읽지 못하거나 모르는 값이면 역시 옛 코드로 간다.
+옛 코드다. 모르는 값이어도 옛 코드로 간다. 값을 읽지 못하면 앞에 읽은 값을 그대로 쓰고, 한 번도 읽지 못했으면 옛 코드로 간다.
 
 요청 하나는 끝까지 같은 쪽으로 간다. 새 코드가 오류를 내도 옛 코드로 다시 부르지 않는다. 저장이 두 번 될 수 있어서다.
-요청이 없는 워커와 밤 작업은 :func:`uses_new_offline` 로 묻는다.
 """
 from __future__ import annotations
 
@@ -14,13 +13,15 @@ import time
 from functools import wraps
 from typing import Any, Callable, Mapping, NamedTuple
 
-from flask import Flask, current_app, g, has_request_context
+from flask import Flask, current_app, g, has_app_context, has_request_context
 from flask import session as login_session
 from sqlalchemy import Connection, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 import db
+from foms.core.threads import Lock
+from foms.platform import area_job
 from foms.services.railway_env import is_railway
 from models import SystemSetting
 
@@ -33,6 +34,9 @@ REMEMBER_SECONDS = 3.0
 #: 개발 컴퓨터에서 새 코드를 켜고 띄울 때만 쓴다(쉼표로 여럿). Railway 에서는 무시한다.
 LOCAL_ENV = "FOMS_NEW_AREAS"
 
+#: 서버가 막 떴을 때, 스위치를 처음 읽는 요청을 다른 요청이 이 초까지만 기다린다.
+FIRST_READ_SECONDS = 5.0
+
 _EXTENSION = "area_switch"
 _ENDPOINTS = "area_switch_endpoints"
 
@@ -44,7 +48,11 @@ class Remembered(NamedTuple):
     modes: Mapping[str, str]
 
 
-_remembered = Remembered(float("-inf"), {})
+_NEVER = float("-inf")
+_remembered = Remembered(_NEVER, {})
+_first_read = Lock()
+#: 이 프로세스에서 달지 못한 구역. 앱 문맥이 없는 곳에서도 물을 수 있게 앱 밖에 둔다.
+_broken: set[str] = set()
 
 
 def install(app: Flask, area: str, title: str, new_views: Mapping[str, Callable[..., Any]]) -> None:
@@ -79,47 +87,85 @@ def _either(area: str, old_view: Callable[..., Any], new_view: Callable[..., Any
     return view
 
 
+def mark(area: str, *, broken: bool) -> None:
+    """구역을 달지 못했는지 적는다. 달지 못한 구역은 스위치가 켜져 있어도 어디서나 옛 코드로 간다."""
+    (_broken.add if broken else _broken.discard)(area)
+
+
 def uses_new(area: str) -> bool:
-    """이 요청이 이 구역의 새 코드로 가는가. 템플릿에서는 ``area_is_new("<구역>")`` 로 묻는다."""
-    chosen: dict[str, bool] = g.setdefault("area_choice", {})
+    """지금 하는 작업이 이 구역의 새 코드로 가는가. 템플릿에서는 ``area_is_new("<구역>")`` 로 묻는다.
+
+    요청이 없으면 누가 시켰는지 알 수 없으니 '관리자만'은 옛 코드로 본다. 요청 없이 '관리자만'까지 새 코드로 보내면
+    직원이 저장한 주문을 밤 작업이 새 코드로 고치게 된다.
+    """
+    chosen = area_job.sides(REMEMBER_SECONDS * 20)
     if area not in chosen:
         chosen[area] = _choose(area)
     return chosen[area]
 
 
 def _choose(area: str) -> bool:
-    if area not in current_app.extensions.get(_EXTENSION, {}):
-        return False  # 달지 못한 구역은 스위치가 켜져 있어도 옛 코드가 답한다. 템플릿도 옛 쪽을 그려야 짝이 맞는다
+    if not _attached(area):
+        return False  # 화면 주소가 옛 코드로 답하는데 템플릿이나 함수만 새 쪽으로 가면 짝이 맞지 않는다
     if not is_railway() and area in os.environ.get(LOCAL_ENV, "").split(","):
         return True
     mode = _modes().get(area)
     return mode == "all" or (mode == "admin" and _asked_by_admin())
 
 
+def _attached(area: str) -> bool:
+    """앱을 띄우지 않은 워커는 무엇이 달렸는지 모르니, 달지 못했다고 적힌 것만 가린다."""
+    if area in _broken:
+        return False
+    return not has_app_context() or area in current_app.extensions.get(_EXTENSION, {})
+
+
 def _asked_by_admin() -> bool:
     """관리자이거나, 관리자가 대신 들어간 계정인가. 협력사 화면처럼 그 계정으로만 열리는 곳도 먼저 확인할 수 있어야 한다."""
+    if not has_request_context():
+        return False
     if getattr(g.get("current_user"), "role", None) == "ADMIN":
         return True
-    return has_request_context() and bool(login_session.get("impersonating_from"))  # 대신 들어가기는 관리자만 할 수 있다
+    return bool(login_session.get("impersonating_from"))  # 대신 들어가기는 관리자만 할 수 있다
 
 
 def _modes() -> Mapping[str, str]:
     global _remembered
-    now = time.monotonic()
-    if now - _remembered.at >= REMEMBER_SECONDS:
-        _remembered = Remembered(now, _remembered.modes)  # 읽는 동안 다른 요청은 기다리지 않고 앞의 값을 쓴다
-        _remembered = Remembered(now, _read())
+    if _remembered.at == _NEVER:
+        return _modes_after_start()
+    if time.monotonic() - _remembered.at >= REMEMBER_SECONDS:
+        _remembered = Remembered(time.monotonic(), _remembered.modes)  # 읽는 동안 다른 요청은 기다리지 않고 앞의 값을 쓴다
+        _refresh(_remembered)
     return _remembered.modes
 
 
-def _read() -> Mapping[str, str]:
-    """요청의 DB 세션과 따로 읽는다. 여기서 난 오류가 그 요청의 저장을 망치지 않게 한다."""
+def _modes_after_start() -> Mapping[str, str]:
+    """막 떠서 앞 값이 없으면 한 요청만 읽고 나머지는 기다린다. 기다리지 않으면 배포할 때마다 새 코드가 잠깐 꺼진다."""
+    if _first_read.acquire(timeout=FIRST_READ_SECONDS):
+        try:
+            if _remembered.at == _NEVER:
+                _refresh(_remembered)
+        finally:
+            _first_read.release()
+    return _remembered.modes
+
+
+def _refresh(seen: Remembered) -> None:
+    """DB 에서 다시 읽는다. 읽는 사이 누가 스위치를 바꿨으면 그 값을 지우지 않는다."""
+    global _remembered
+    started, modes = time.monotonic(), seen.modes
     try:
-        with db.engine.connect() as connection:
-            return _stored(connection)
+        modes = _read()
     except SQLAlchemyError:
-        logger.exception("구역 스위치를 읽지 못해 옛 코드로 갑니다")
-        return {}
+        logger.exception("구역 스위치를 읽지 못해 앞에 읽은 값을 그대로 씁니다")
+    if _remembered is seen:
+        _remembered = Remembered(started, modes)
+
+
+def _read() -> Mapping[str, str]:
+    """부르는 쪽의 DB 세션과 따로 읽는다. 여기서 난 오류가 그쪽 저장을 망치지 않게 한다."""
+    with db.engine.connect() as connection:
+        return _stored(connection)
 
 
 def _stored(source: Connection | Session) -> Mapping[str, str]:
@@ -128,18 +174,23 @@ def _stored(source: Connection | Session) -> Mapping[str, str]:
 
 
 def uses_new_offline(area: str, db: Session) -> bool:
-    """요청 없이 도는 일(워커 · 밤 작업)이 이 구역의 새 코드로 가는가.
+    """요청 없이 도는 일(워커 · 밤 작업)이 이 구역의 새 코드로 가는가. 부를 때마다 새로 읽으니 일을 시작할 때 한 번만 묻는다.
 
-    누가 시켰는지 알 수 없으니 ``admin`` 은 옛 코드로 본다. 한 번 켜지면 오래 도는 일이라 값을 기억하지 않고 부를 때마다
-    읽는다. DB 오류는 삼키지 않는다. 받은 세션이 이미 못 쓰게 된 뒤라 옛 코드로 가도 그 일을 마칠 수 없다.
+    누가 시켰는지 알 수 없으니 ``admin`` 은 옛 코드로 본다. DB 오류는 삼키지 않는다. 받은 세션이 이미 못 쓰게 된 뒤라
+    옛 코드로 가도 그 일을 마칠 수 없다. 넘길 세션이 없는 곳은 :func:`uses_new` 로 묻는다.
     """
-    return _stored(db).get(area) == "all"
+    return area not in _broken and _stored(db).get(area) == "all"
 
 
 def switches() -> list[tuple[str, str, str]]:
     """달아 둔 구역의 (이름, 화면 이름, 지금 값)."""
     now = _read()
     return [(area, title, now.get(area, "old")) for area, title in current_app.extensions.get(_EXTENSION, {}).items()]
+
+
+def has_page(area: str) -> bool:
+    """갈아 끼울 화면 주소가 있는 구역인가. 없는 구역은 옛 함수 안에서만 새 코드로 넘어간다."""
+    return area in current_app.extensions.get(_ENDPOINTS, {}).values()
 
 
 def turn(session: Session, area: str, mode: str) -> str:
@@ -156,7 +207,7 @@ def turn(session: Session, area: str, mode: str) -> str:
         row = SystemSetting(setting_key=SETTING_KEY, setting_value={}, description="구역마다 옛 코드와 새 코드 가운데 어느 쪽으로 돌릴지")
         session.add(row)
     before = (row.setting_value or {}).get(area, "old")
-    row.setting_value = {**(row.setting_value or {}), area: mode}
+    row.setting_value = modes = {**(row.setting_value or {}), area: mode}
     session.commit()
-    _remembered = Remembered(float("-inf"), {})
+    _remembered = Remembered(time.monotonic(), modes)
     return before
