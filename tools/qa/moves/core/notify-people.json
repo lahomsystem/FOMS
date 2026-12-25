@@ -1,0 +1,10 @@
+{
+  "moves": {
+    "foms/core/notify_people.py": {
+      "about": "알림을 받을 사람을 고른다.",
+      "from": ["foms/api/notifications/__init__.py:resolve_notification_recipient_user_ids"]
+    }
+  },
+  "keep_calling": {"db:get_db": "foms.core.db:get_db"},
+  "lift_imports": true
+}
