@@ -4,8 +4,9 @@
 
 ## 지금 하는 것
 
-검토에서 나온 열 가지를 모두 고쳤고, 고친 코드로 `area_gate.py`(다섯 스위치, `--skip smoke`)를 다시 돌리고 있다. 첫 번째 실패 둘은 옛 크롬에 없는 함수를 쓴 두 줄 때문이었고 고쳤다.
+검토에서 나온 열 가지를 모두 고쳤고, 시험은 모두 통과했다. 이번에 고친 화면을 브라우저로 한 번 더 누르고 있다(`shipment-notes/dumps.sh` → `norm.py`).
 
+- `area_gate.py dayoff ship_setup ship_recommend ship_assign ship_board --skip smoke`: "통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2". 건너뛴 둘은 smoke(아래에서 따로 돌림)와 compare(이 컴퓨터에서 따로 견줌)다.
 - `smoke_select.py --since-ref 123bc64b067815ff34422cdd31e3426cc2c3be61 --run`: "16310 passed, 125 skipped, 113 warnings in 500.78s", 종료 0.
 - 일정판 시험 `area_tests.py ship_board`: "옛 코드 통과 · 새 코드 통과".
 - 휴무 · 추천 · 배정 시험 `area_tests.py dayoff ship_recommend ship_assign`: 옛 코드 2621 통과, 새 코드 2621 통과. "옛 코드 통과 · 새 코드 통과".
@@ -26,7 +27,7 @@
 
 ## 다음에 할 것
 
-1. `area_gate.py` 결과를 보고, 이번에 고친 화면(시공자 줄 접기 · 그림 저장 · 저장된 값 목록 · 옆 창)을 브라우저로 한 번 더 누른다.
+1. 이번에 고친 화면(시공자 줄 접기 · 그림 저장 · 저장된 값 목록 · 옆 창)을 브라우저로 한 번 더 누른 결과를 본다.
 2. 덩이마다 "덩이 <이름> 끝"과 결과 원문을 적고 마지막 보고를 쓴다.
 3. 시간이 남으면 미뤄 둔 틀린 사본(`shipment-notes/*-later.json`)을 돌린다.
 
