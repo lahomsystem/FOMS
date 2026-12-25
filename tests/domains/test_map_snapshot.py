@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from db import db_session
 from models import Order, OrderScheduleDate
-from foms.services.map_snapshot import build_measurement_snapshot
+from tests.support.site_map_paths import build_measurement_snapshot
 
 
 def _make_order(order_id, lat, lng, address, customer_name, manager_name="이시영"):
@@ -124,7 +124,7 @@ def test_build_measurement_snapshot_keeps_non_duplicate_hint_stable():
 
 
 def test_build_measurement_map_query_supports_sqlite_normalized_schedule_dates(app):
-    from foms.services.map_snapshot import build_measurement_map_query
+    from tests.support.site_map_paths import build_measurement_map_query
 
     order = Order(
         received_date="2026-03-31",

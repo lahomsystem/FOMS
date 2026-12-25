@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.measurement_time import (
+from tests.support.measure_paths import (
     parse_measurement_time_minutes,
 )
 

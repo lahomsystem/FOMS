@@ -6,18 +6,21 @@
 
 - 준비(`cloud_ready.sh`)를 마쳤다. 앱이 뜨고(`APP_OK`), 바깥 파일 선반에 빠진 것이 없다(못 찾음 0).
 - 옮길 표를 미리 돌려 보았다. 파이썬 표 넷(`R14-m1` · `r1` · `g1` · `added`)은 모두 옮길 수 있다고 나온다. 스크립트 표는 `m3` · `m4` · `m5` · `r2` · `f1` 이 되고, `g3` 은 템플릿 안의 스크립트를 먼저 `.js` 로 뽑아야 돈다.
-- `site_map` 과 `regional` 의 서버 코드가 들어왔다. 둘 다 `clean_area` 모두 지킴 · `same_code` 종료 0 · `ruff` 0 · `test_new_areas` 46 통과를 총괄이 다시 돌려 보았다. 아직 끝난 덩이는 아니다.
-- `regional` 은 옛것과 견주는 시험이 함께 들어왔다. `area_tests` 와 `wrong_copies` 가 남았다.
-- `site_map` 은 옛것과 견주는 시험, 기존 시험을 새 코드로도 돌리기, `area_tests` · `wrong_copies` 가 남았다.
-- `measure` 의 서버는 아직 사본에서 옮기는 중이다.
+- 서버 코드는 `measure` · `regional` · `site_map` 셋 다 들어왔다. 셋 다 `clean_area` 모두 지킴 · `same_code` 종료 0 · `ruff` 0 이고, 닿는 시험 546개 가운데 545개가 통과했다. 빨간 하나는 `measure` 의 준비물 파일(`tools/qa/fixtures/measure.py`)이 아직 없어서다.
+- 수도권 주문판은 옮기지 않기로 정해져 새 코드 · 시험 · 표에서 뺐다. 기능 목록 15줄에 '빼기로 하심(2026-12-25)'이라고 적었다.
+- 보태어 옮기는 표 `R14-added.json` 은 지웠다. 지도 줄은 `R14-g1.json` 에, 실측 줄은 `R14-added-measure.json` 에 있다.
+- 남은 서버 일: `site_map` 은 옛 함수와 견주는 시험과 `wrong_copies`. `measure` 는 옛 함수와 견주는 시험 · 준비물 · 주소 목록 · `wrong_copies`.
+- 지방 주문판 화면은 하는 중이다. `frontend/regional/` 의 파일 열넷 가운데 다섯만 끝나서 `npm run check` 와 `clean_area regional` 이 아직 빨갛다.
+- `measure` 와 함께 쓰는 시험 네 파일(`test_phone_viewport_surfaces` · `test_freelancer_menus` · `test_erp_mobile_layout_and_shipment` · `test_mobile_width_surfaces`)은 옛 자리의 함수만 바꿔치기해서 새 코드로 돌리면 9개가 빨갛다. 새 자리도 함께 바꾸면 모두 통과한다. 여러 구역이 쓰는 시험이라 `measure` 시험 목록에서 뺐고, 켜기 전에 고쳐야 한다.
+- 바탕(`clean/base`)에서 이미 빨간 시험이 다섯 있다: `test_settlement_channel_export_scope` 1개, `test_mockup_compare_fill` 4개. 이 구역이 만든 것이 아니다.
 
 ## 덩이
 
 | 스위치 | 서버 | 화면 | 견주기 | 끝 |
 | --- | --- | --- | --- | --- |
-| site_map (지도) | 옮김, 시험 전 | - | - | - |
-| measure (실측) | 하는 중 | - | - | - |
-| regional (지방 · 자가) | 옮김, 시험 일부 | - | - | - |
+| site_map (지도) | 옮김, 견주는 시험 하는 중 | - | - | - |
+| measure (실측) | 옮김, 견주는 시험 하는 중 | - | - | - |
+| regional (지방 · 자가) | 옮김, 시험 끝 | 지방 하는 중 | - | - |
 | measure_form (태블릿 양식) | - | - | - | - |
 
 ## 옛 코드에 넣은 갈림 줄

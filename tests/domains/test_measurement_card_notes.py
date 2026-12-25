@@ -13,8 +13,7 @@ from types import SimpleNamespace
 
 from flask import render_template, render_template_string
 
-from foms.services.measurement.site_memo import build_site_memo
-from foms.services.measurement.visit_check import build_measurement_glance_groups
+from tests.support.measure_paths import SITE_MEMO_FILE, SITE_MEMO_LINE, build_measurement_glance_groups, build_site_memo
 
 ROOT = Path(__file__).resolve().parents[2]
 FULL = {"address": "지하 B2 방문차량 등록", "phone": "오후 2시 이후", "measure": "붙박이장 철거 뒤\n<b>줄자</b>",
@@ -109,4 +108,4 @@ def test_assets_wired():
     parts = _read("static/js/measurement/mobile-glance-sheet-parts.js")
     place = parts.split("function placePhotos(card) {", 1)[1].split("card.querySelectorAll", 1)[0]
     assert "card.querySelector('[data-meas-memo]') || card.querySelector('.queue-card__meta')" in place
-    assert "_row.update(build_site_memo(_o))" in _read("foms/web/measurement/dashboard.py")
+    assert SITE_MEMO_LINE in _read(SITE_MEMO_FILE)

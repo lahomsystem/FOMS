@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from flask import render_template
 
-from foms.services.measurement.visit_check import build_measurement_glance_groups
+from tests.support.measure_paths import build_measurement_glance_groups
 
 from db import db_session
 from models import Order, OrderAttachment, OrderScheduleDate

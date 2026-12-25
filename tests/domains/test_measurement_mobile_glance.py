@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 from functools import partial
 
-from foms.web.measurement import dashboard as erp_measurement_dashboard
+from tests.support.measure_paths import patch_target
 
 from db import db_session
 from models import Order, OrderScheduleDate
@@ -261,7 +261,7 @@ def test_measurement_entry_chain_order():
 
 def _prepare(client, monkeypatch, *, username="meas_glance_admin", role="ADMIN", team="CS") -> str:
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: FAKE_TODAY)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: FAKE_TODAY)
     user = _login(client, username=username, role=role, team=team)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     return FAKE_TODAY.strftime("%Y-%m-%d")

@@ -1,9 +1,13 @@
 """실측 지도에 올릴 주문을 DB 에서 찾는다."""
 
+import logging
+
 from sqlalchemy import String, and_, cast, func, or_
 
 from foms.persistence.main.models import Order, OrderScheduleDate
 from foms.services.measurement_read_model import apply_measurement_dashboard_order_scope
+
+logger = logging.getLogger(__name__)
 
 
 def _dialect_name(db):
@@ -12,6 +16,7 @@ def _dialect_name(db):
         bind = db.get_bind()
         return getattr(getattr(bind, 'dialect', None), 'name', '') or ''
     except Exception:  # noqa: BLE001 — 종류를 못 읽어도 어느 DB 에서나 도는 식으로 찾으면 된다
+        logger.warning("DB 종류를 읽지 못했다", exc_info=True)
         return ''
 
 

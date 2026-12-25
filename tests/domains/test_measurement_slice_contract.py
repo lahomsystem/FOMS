@@ -7,6 +7,7 @@ from tests.contracts.runtime.importlib_contract_helpers import find_spec_or_none
 import foms.api.measurement as canonical_measurement_api
 import foms.web.measurement.dashboard as canonical_measurement_dashboard
 from foms.services.measurement_dates import extract_all_measurement_dates as canonical_extract_dates
+from tests.support.measure_paths import page_source
 
 
 def test_wave8_legacy_measurement_dashboard_bridge_retired() -> None:
@@ -32,7 +33,7 @@ def test_canonical_measurement_api_module_smoke() -> None:
 
 def test_measurement_dashboard_renders_canonical_template() -> None:
     """Dashboard view should reference the namespaced measurement template."""
-    src = inspect.getsource(canonical_measurement_dashboard.erp_measurement_dashboard)
+    src = page_source()
     assert "measurement/dashboard.html" in src
 
 

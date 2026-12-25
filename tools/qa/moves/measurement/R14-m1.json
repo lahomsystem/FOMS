@@ -142,28 +142,76 @@
         "foms/services/measurement_undated.py:build_measurement_undated_payload"
       ]
     },
+    "foms/areas/measure/queries/board.py": {
+      "about": "실측 현황 한 화면에 올릴 주문을 DB 에서 고른다.",
+      "from": [
+        "foms/web/measurement/dashboard.py:_erp_order_search_filter"
+      ]
+    },
+    "foms/areas/measure/service/delivery.py": {
+      "about": "AS 물건을 실측 가는 길에 함께 전하는 일(동행 전달)을 줄과 날짜 칸에 붙인다.",
+      "from": [
+        "foms/web/measurement/dashboard.py:MEASUREMENT_SALES_DELIVERY_CAP",
+        "foms/web/measurement/dashboard.py:_build_panel_delivery_counts"
+      ]
+    },
+    "foms/areas/measure/service/managers.py": {
+      "about": "줄마다 담당 이름을 정하고, 담당으로 거르고 줄 세운다.",
+      "from": [
+        "foms/web/measurement/dashboard.py:_manager_name_for_sort",
+        "foms/web/measurement/dashboard.py:_build_measurement_manager_options",
+        "foms/web/measurement/dashboard.py:_sort_rows_by_manager"
+      ]
+    },
+    "foms/areas/measure/service/tablet_cards.py": {
+      "about": "태블릿 왼쪽 목록의 카드마다 단계 색과 남은 날을 정하고, 날짜 구간별 건수를 센다.",
+      "from": [
+        "foms/web/measurement/dashboard.py:_build_tablet_card_view"
+      ]
+    },
+    "foms/areas/measure/service/naver_strip.py": {
+      "about": "그날 실측한 네이버 주문의 발송 상황을 띠로 보여 준다.",
+      "from": [
+        "foms/web/measurement/dashboard.py:_naver_dispatch_preview as naver_dispatch_preview"
+      ]
+    },
+    "foms/areas/measure/service/summary.py": {
+      "about": "오늘부터 두 주 동안 날짜마다 어디로 실측을 가는지 모은다.",
+      "from": [
+        "foms/api/measurement/routes.py:MEASUREMENT_PANEL_SAFETY_CAP"
+      ]
+    },
+    "foms/areas/measure/service/field_update.py": {
+      "about": "실측 현황에서 담당 · 연락처 · 주소 한 칸을 고쳐 저장한다.",
+      "from": [
+        "foms/api/measurement/routes.py:MEASUREMENT_UPDATE_FIELDS",
+        "foms/api/measurement/routes.py:MEASUREMENT_FIELD_EVENT",
+        "foms/api/measurement/routes.py:MEASUREMENT_POLICY_ID"
+      ]
+    },
+    "foms/areas/measure/service/visits.py": {
+      "about": "실측 '다녀옴' 표시를 저장한다.",
+      "from": [
+        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_POLICY_ID",
+        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_MARKED",
+        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_UNMARKED",
+        "foms/api/orders/measurement_visit.py:_mutation_hashes",
+        "foms/api/orders/measurement_visit.py:_visit_data",
+        "foms/api/orders/measurement_visit.py:_add_audit",
+        "foms/api/orders/measurement_visit.py:_NoVisitChange",
+        "foms/api/orders/measurement_visit.py:_invalidate_measurement_caches"
+      ]
+    },
     "foms/areas/measure/routes/page.py": {
       "about": "실측 현황 화면의 주소.",
       "from": [
-        "foms/web/measurement/dashboard.py:MEASUREMENT_SALES_DELIVERY_CAP",
-        "foms/web/measurement/dashboard.py:_erp_order_search_filter",
-        "foms/web/measurement/dashboard.py:_naver_dispatch_preview",
-        "foms/web/measurement/dashboard.py:_build_panel_delivery_counts",
-        "foms/web/measurement/dashboard.py:_manager_name_for_sort",
-        "foms/web/measurement/dashboard.py:_build_measurement_manager_options",
-        "foms/web/measurement/dashboard.py:_sort_rows_by_manager",
-        "foms/web/measurement/dashboard.py:_build_tablet_card_view",
         "foms/web/measurement/dashboard.py:erp_measurement_dashboard"
       ]
     },
     "foms/areas/measure/routes/api.py": {
       "about": "실측 현황이 부르는 주소(날짜 요약 · 칸 고치기 · 날짜 없는 주문).",
       "from": [
-        "foms/api/measurement/routes.py:MEASUREMENT_PANEL_SAFETY_CAP",
         "foms/api/measurement/routes.py:api_erp_measurement_summary",
-        "foms/api/measurement/routes.py:MEASUREMENT_UPDATE_FIELDS",
-        "foms/api/measurement/routes.py:MEASUREMENT_FIELD_EVENT",
-        "foms/api/measurement/routes.py:MEASUREMENT_POLICY_ID",
         "foms/api/measurement/routes.py:api_erp_measurement_update",
         "foms/api/measurement/routes.py:api_erp_measurement_undated"
       ]
@@ -171,9 +219,6 @@
     "foms/areas/measure/routes/visit.py": {
       "about": "실측 '다녀옴' 표시를 켜고 끄는 주소.",
       "from": [
-        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_POLICY_ID",
-        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_MARKED",
-        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_UNMARKED",
         "foms/api/orders/measurement_visit.py:_ERR_DATE",
         "foms/api/orders/measurement_visit.py:_ERR_DONE",
         "foms/api/orders/measurement_visit.py:_ERR_NOT_FOUND",
@@ -181,11 +226,6 @@
         "foms/api/orders/measurement_visit.py:_ERR_SERVER",
         "foms/api/orders/measurement_visit.py:_fail",
         "foms/api/orders/measurement_visit.py:_by_name",
-        "foms/api/orders/measurement_visit.py:_mutation_hashes",
-        "foms/api/orders/measurement_visit.py:_visit_data",
-        "foms/api/orders/measurement_visit.py:_add_audit",
-        "foms/api/orders/measurement_visit.py:_NoVisitChange",
-        "foms/api/orders/measurement_visit.py:_invalidate_measurement_caches",
         "foms/api/orders/measurement_visit.py:measurement_visit_response"
       ]
     }
@@ -193,7 +233,11 @@
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
     "foms.web.auth:login_required": "foms.core.auth:login_required",
-    "foms.web.auth:log_access": "foms.core.auth:log_access"
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.web.auth:role_required": "foms.core.auth:role_required",
+    "foms.services.common.dashboard_cache:build_dashboard_cache_key": "foms.core.cache:build_dashboard_cache_key",
+    "foms.services.common.dashboard_cache:get_or_compute_dashboard_slice": "foms.core.cache:get_or_compute_dashboard_slice",
+    "foms.services.common.dashboard_cache:invalidate_dashboard_families": "foms.core.cache:invalidate_dashboard_families"
   },
   "lift_imports": true,
   "drop_decorators": [

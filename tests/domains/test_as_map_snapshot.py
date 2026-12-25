@@ -9,7 +9,7 @@ import datetime
 
 from db import db_session
 from models import Order, OrderScheduleDate
-from foms.services.map_snapshot import build_as_incomplete_map_query
+from tests.support.site_map_paths import build_as_incomplete_map_query
 
 
 def _make_as_order(customer_name, *, status='AS', as_completed_date=None,

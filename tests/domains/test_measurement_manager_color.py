@@ -17,13 +17,13 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.measurement.manager_color import (
+from tests.support.measure_paths import (
     MANAGER_COLOR_SLOT_COUNT,
     build_manager_color_slots,
     load_manager_color_slots,
     manager_color_slot,
 )
-from foms.services.measurement.visit_check import build_measurement_glance_groups
+from tests.support.measure_paths import build_measurement_glance_groups
 from models import User
 from tests.domains.test_measurement_mobile_glance import _get, _glance, _prepare, _seed_three
 
@@ -192,7 +192,7 @@ def test_css_defines_eight_slots_appended_at_end():
 
 def test_unknown_manager_takes_free_slot_not_colliding_with_roster():
     """명부 밖 이름(외주 등)은 그날 쓰이지 않은 칸을 받는다 — 명부 담당과 같은 색이 되지 않는다."""
-    from foms.services.measurement.visit_check import build_measurement_glance_groups
+    from tests.support.measure_paths import build_measurement_glance_groups
 
     slots = {"김영업": 1, "이영업": 2}
     rows = [

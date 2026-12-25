@@ -43,6 +43,7 @@ def api_map_data():
             return _measurement_map_data(req, enqueue)
         return _general_map_data(req, enqueue)
     except Exception as e:  # noqa: BLE001 — 지도는 어떤 잘못이든 이 모양의 답을 받아 안내 글을 띄운다
+        current_app.logger.exception("지도 자료를 만들지 못했다")
         return jsonify({
             'success': False,
             'error': str(e)
@@ -92,6 +93,7 @@ def api_calculate_route():
             return jsonify({'success': True, 'data': route_result})
         return jsonify({'success': False, 'error': route_result['message']}), 400
     except Exception as e:  # noqa: BLE001 — 바깥 길 찾기가 어떻게 실패하든 까닭을 글로 돌려준다
+        current_app.logger.exception("길 찾기를 하지 못했다")
         return jsonify({'success': False, 'error': f'경로 계산 중 오류: {str(e)}'}), 500
 
 

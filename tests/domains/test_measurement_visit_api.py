@@ -8,7 +8,10 @@
 import copy
 from functools import partial
 
+import pytest
 from sqlalchemy import update
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from db import db_session
 from foms.api.erp_orders_structured import (
@@ -325,7 +328,7 @@ def test_stale_identity_map_does_not_lose_other_structured_data_write(client, ap
 
 def test_race_to_same_state_under_lock_writes_nothing(client, app, monkeypatch):
     """잠금 전 판정은 '바뀜'인데 잠금 아래에서 보니 이미 같은 상태(경합) → 쓰기·버전·이벤트 0."""
-    import foms.api.orders.measurement_visit as mv
+    from tests.support.measure_paths import patch_target
 
     _sales(client)
     oid = _create_order()
@@ -333,7 +336,7 @@ def test_race_to_same_state_under_lock_writes_nothing(client, app, monkeypatch):
     version = _fresh_order(oid).mutation_version
 
     # 사전 판정만 속인다(다른 요청이 잠금 직전에 먼저 체크한 상황).
-    monkeypatch.setattr(mv, "is_visit_marked", lambda sd, d: False)
+    monkeypatch.setattr(*patch_target("is_visit_marked"), lambda sd, d: False)
     resp = _post(client, oid, {"date": DATE, "done": True})
     assert resp.status_code == 200
     data = resp.get_json()["data"]
@@ -378,3 +381,44 @@ def test_replay_reports_current_state_not_request_value(client, app):
     assert data["at"] is None
     assert _fresh_order(oid).mutation_version == version
     assert _events(oid, MARKED) == 1
+
+
+@pytest.mark.parametrize(
+    ("broken", "is_save_error"),
+    [("expire", False), ("commit", True), ("expire_all", False)],
+)
+def test_only_errors_while_saving_are_caught_here(client, app, monkeypatch, caplog, broken, is_save_error):
+    """저장하다 난 DB 오류만 이 주소가 받는다. 저장 앞뒤로 읽다가 난 오류는 앱의 기본 500 이 받는다.
+
+    앱이 JSON 500 의 글을 모두 같은 글로 바꾸므로, 누가 받았는지는 남긴 기록으로 가른다.
+    """
+    _sales(client)
+    oid = _create_order()
+    key_a = {"Idempotency-Key": "bf5b1e96-6f5c-4f5b-8b5a-5e6f70819203"}
+    key_b = {"Idempotency-Key": "c06c2fa7-706d-406c-9c6b-6f7081920314"}
+    assert _post(client, oid, {"date": DATE, "done": True}, key_a).status_code == 200
+    assert _post(client, oid, {"date": DATE, "done": False}, key_b).status_code == 200
+    version = _fresh_order(oid).mutation_version
+    seen = []
+    original = getattr(Session, broken)
+
+    def fail(*args, **kwargs):
+        # 처음 한 번만 끊는다. 요청이 끝날 때 앱이 하는 커밋까지 막으면 무엇을 보는지 흐려진다.
+        seen.append(broken)
+        if len(seen) > 1:
+            return original(*args, **kwargs)
+        raise OperationalError("SELECT 1", {}, Exception("끊김"))
+
+    # 같은 열쇠로 다시 보내면 세 자리(잠그기 전 · 커밋 · 커밋 뒤 다시 읽기)를 모두 지난다.
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    caplog.clear()
+    with monkeypatch.context() as patched:
+        patched.setattr(Session, broken, fail)
+        resp = _post(client, oid, {"date": DATE, "done": True}, key_a)
+
+    assert seen
+    assert resp.status_code == 500
+    errors = [record.getMessage() for record in caplog.records if record.levelname == "ERROR"]
+    assert any("measurement-visit 저장 오류" in line for line in errors) is is_save_error
+    assert any("unhandled exception" in line for line in errors) is not is_save_error
+    assert _fresh_order(oid).mutation_version == version

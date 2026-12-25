@@ -147,7 +147,7 @@ def test_find_stage_quest_matches_name_or_code() -> None:
 # T3 visible 게이트 — 양성 1 + 음성 5 (+ 한글 stage 정규화).
 # --------------------------------------------------------------------------- #
 def test_cta_visible_for_measure_stage(app) -> None:
-    from foms.services.measurement.drawing_transfer_cta import DRAWING_TRANSFER_LABEL
+    from tests.support.measure_paths import DRAWING_TRANSFER_LABEL
 
     user = _make_user(role="STAFF", team="SALES", username="cta-visible-staff")
     order = _create_order(quests=[_measure_assignee_quest()])
@@ -309,7 +309,7 @@ def test_cta_enabled_matches_server_authorization(client) -> None:
 # --------------------------------------------------------------------------- #
 def test_team_mode_quest_is_visible_but_disabled(app) -> None:
     """1인 승인으로 stage 가 안 넘어가는데 '도면 전달' 이라 쓰면 거짓말이 된다."""
-    from foms.services.measurement.drawing_transfer_cta import TEAM_MODE_BLOCKED_REASON
+    from tests.support.measure_paths import TEAM_MODE_BLOCKED_REASON
 
     user = _make_user(role="STAFF", team="SALES", username="team-mode-staff")
     order = _create_order(quests=[_legacy_team_quest()])

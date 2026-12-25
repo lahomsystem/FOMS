@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from foms.api.measurement.routes import (
+from tests.support.measure_paths import (
     annotate_measurement_case_groups,
     measurement_case_sort_key,
     measurement_region_key,

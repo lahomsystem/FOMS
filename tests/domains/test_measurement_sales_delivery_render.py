@@ -20,7 +20,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.sales_delivery_link import mark_delivered, write_link
-from foms.web.measurement import dashboard as measurement_dashboard
+from tests.support import measure_paths
 from models import Order, OrderScheduleDate, User
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -214,8 +214,7 @@ def test_truncated_map_is_disclosed_on_screen(client, monkeypatch):
     _login_erp_admin(client)
     _create_measurement_order(customer_name="오세영", on_date=today)
     monkeypatch.setattr(
-        measurement_dashboard,
-        "build_sales_delivery_by_ref",
+        *measure_paths.patch_target("build_sales_delivery_by_ref"),
         lambda db, cap=300, partner_org='': {"by_ref": {}, "total": 0, "truncated": True},
     )
 
@@ -223,20 +222,15 @@ def test_truncated_map_is_disclosed_on_screen(client, monkeypatch):
 
     assert "data-meas-sd-truncated" in body
     assert "data-foms-no-autodismiss" in body
-    assert str(measurement_dashboard.MEASUREMENT_SALES_DELIVERY_CAP) in body
+    assert str(measure_paths.MEASUREMENT_SALES_DELIVERY_CAP) in body
 
 
 def test_delivery_map_is_not_part_of_cache_slice_keys():
     """배지는 렌더 시점 조인이다 — 캐시 fingerprint 에 전달 맵이 섞이면 패널 캐시가 통째로 갈린다."""
-    import inspect
-
-    src = inspect.getsource(measurement_dashboard.erp_measurement_dashboard)
-    panel_fp = src[src.index("_panel_fp = {"): src.index("_panel_key")]
-    main_fp = src[src.index("_main_fp = {"): src.index("_main_key")]
-    for fingerprint in (panel_fp, main_fp):
-        assert "sales_delivery" not in fingerprint
+    for name in ("panel", "main"):
+        assert "sales_delivery" not in measure_paths.fingerprint_source(name)
     # 맵 호출은 라우트당 1회.
-    assert src.count("build_sales_delivery_by_ref(") == 1
+    assert measure_paths.page_source().count("build_sales_delivery_by_ref(") == 1
 
 
 def test_deliver_button_posts_to_sales_delivery_endpoint():

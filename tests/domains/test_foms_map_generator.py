@@ -1,4 +1,4 @@
-from foms.services.common.map_generator import FOMSMapGenerator
+from tests.support.site_map_paths import FOMSMapGenerator
 
 
 def _render_map_html(order_data):
@@ -70,7 +70,7 @@ def test_unique_marker_keeps_status_color():
 
 def test_as_status_marker_colors_registered():
     """AS 3종 상태는 회색 fallback이 아닌 전용 색 — JS STATUS_COLORS와 동기 계약."""
-    from foms.services.common.map_generator import FOMSMapGenerator
+    from tests.support.site_map_paths import FOMSMapGenerator
 
     generator = FOMSMapGenerator()
     assert generator._get_status_color('AS_RECEIVED') == '#dc3545'

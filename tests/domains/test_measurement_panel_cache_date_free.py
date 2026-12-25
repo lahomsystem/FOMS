@@ -10,13 +10,12 @@
 from __future__ import annotations
 
 import datetime
-import inspect
 
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.web.measurement import dashboard as measurement_dashboard
+from tests.support.measure_paths import fingerprint_source, patch_target
 from models import User
 
 
@@ -38,9 +37,7 @@ def _login(client):
 
 
 def test_panel_fingerprint_has_no_selected_date():
-    src = inspect.getsource(measurement_dashboard.erp_measurement_dashboard)
-    panel_fp = src[src.index("_panel_fp = {"): src.index("_panel_key")]
-    assert '"selected_date"' not in panel_fp
+    assert '"selected_date"' not in fingerprint_source("panel")
 
 
 def test_two_dates_share_one_panel_compute_and_mark_their_own_chip(client, monkeypatch):
@@ -54,7 +51,7 @@ def test_two_dates_share_one_panel_compute_and_mark_their_own_chip(client, monke
             store[key] = compute()
         return store[key]
 
-    monkeypatch.setattr(measurement_dashboard, "get_or_compute_dashboard_slice", _memo)
+    monkeypatch.setattr(*patch_target("get_or_compute_dashboard_slice"), _memo)
     _login(client)
     today = get_today_kst()
     d1 = (today + datetime.timedelta(days=1)).strftime("%Y-%m-%d")

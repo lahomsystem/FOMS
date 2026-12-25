@@ -2,7 +2,7 @@
 
 import pytest
 
-from foms.services.measurement.visit_check import (
+from tests.support.measure_paths import (
     MEASUREMENT_VISITS_CAP,
     MEASUREMENT_VISITS_KEY,
     apply_visit_mark,
@@ -157,7 +157,7 @@ def test_groups_empty_rows():
 
 # ── 묶음 안 방문 시각 정렬(사용자 요구 2026-09-23) ─────────────────────────────
 
-from foms.services.measurement_time import measurement_glance_time_key  # noqa: E402
+from tests.support.measure_paths import measurement_glance_time_key  # noqa: E402
 
 
 def _trow(oid, manager, time):

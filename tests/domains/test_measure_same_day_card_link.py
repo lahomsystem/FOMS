@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.measurement.same_day_mark import load_same_day_marks
+from tests.support.measure_paths import load_same_day_marks
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
 from models import Notification
 
