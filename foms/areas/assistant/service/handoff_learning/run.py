@@ -281,6 +281,30 @@ def _photo_marks(session: Any, chats: Sequence[str]) -> dict[str, dict[str, list
     return out
 
 
+def _whole_talk(talk: Any, mine: Sequence[dict[str, Any]], limit: int,
+                pictures: dict[str, list[str]]) -> Optional[str]:
+    """상담 하나의 전체 대화 글(사례마다 기준 글에 표시를 단다). 한도를 넘으면 ``None``."""
+    if sum(len(text) for _, text in talk.turns) > limit:
+        return None
+    marks = {key: list(lines) for key, lines in pictures.items()}
+    for case in mine:
+        if str(case["anchor"] or "") in talk.ids:
+            marks.setdefault(str(case["anchor"]), []).append(anchor_mark(case["turn_id"]))
+    return talk_text(talk, limit=limit, marks=marks)
+
+
+def _chat_talks(talk: Any, mine: Sequence[dict[str, Any]], limit: int,
+                pictures: dict[str, list[str]]) -> dict[int, dict[str, Any]]:
+    """상담 하나의 사례마다 대화 재료 — 전체가 들어가면 첫 사례에만 싣고 나머지는 가리킨다. 넘치면 사례마다 기준 글 둘레를 싣는다."""
+    whole = _whole_talk(talk, mine, limit, pictures)
+    first = mine[0]["turn_id"]
+    if whole:
+        return {first: {"talk": whole, "whole": True}, **{case["turn_id"]: {"talk_ref": first} for case in mine[1:]}}
+    share = max(MIN_CASE_CHARS, limit // len(mine))
+    windows = {case["turn_id"]: talk_window(talk, str(case["anchor"] or ""), share, pictures) for case in mine}
+    return {turn_id: {"talk": text} for turn_id, text in windows.items() if text}
+
+
 def _talks(reader: Any, cfg: Any, cases: Sequence[dict[str, Any]],
            photos: Optional[dict[str, dict[str, list[str]]]] = None) -> dict[int, dict[str, Any]]:
     """사례마다 대화 재료 — 차례 id → ``{"talk": 글, "whole": 전체인가}`` 또는 ``{"talk_ref": 그 대화를 실은 사례}``(모듈 설명 2).
@@ -295,24 +319,8 @@ def _talks(reader: Any, cfg: Any, cases: Sequence[dict[str, Any]],
     out: dict[int, dict[str, Any]] = {}
     for chat, mine in by_chat.items():
         talk = read_talk(reader, SEND_BRAND, chat, cfg) if chat else None
-        if talk is None:
-            continue
-        pictures = (photos or {}).get(chat) or {}
-        if sum(len(text) for _, text in talk.turns) <= limit:  # 전체가 들어간다 — 한 번만 싣고 나머지는 가리킨다
-            marks = {key: list(lines) for key, lines in pictures.items()}
-            for case in mine:
-                if str(case["anchor"] or "") in talk.ids:
-                    marks.setdefault(str(case["anchor"]), []).append(anchor_mark(case["turn_id"]))
-            whole = talk_text(talk, limit=limit, marks=marks)
-            if whole:
-                out[mine[0]["turn_id"]] = {"talk": whole, "whole": True}
-                out.update({case["turn_id"]: {"talk_ref": mine[0]["turn_id"]} for case in mine[1:]})
-                continue
-        share = max(MIN_CASE_CHARS, limit // len(mine))
-        for case in mine:
-            text = talk_window(talk, str(case["anchor"] or ""), share, pictures)
-            if text:
-                out[case["turn_id"]] = {"talk": text}
+        if talk is not None:
+            out.update(_chat_talks(talk, mine, limit, (photos or {}).get(chat) or {}))
     return out
 
 
@@ -406,6 +414,18 @@ def _propose(session: Any, sent: list[dict[str, Any]], blocks: list[list[str]], 
     counts["blocked"] = {code: got.get(code, 0) + more.get(code, 0) for code in sorted({*got, *more})}
 
 
+def _close_or_retry(session: Any, day: str, cases: Sequence[dict[str, Any]], counts: dict[str, Any], *, shrink: int) -> None:
+    """부르기 뒤 갈무리 — 답이 끊겼으면 묶음을 줄여 다음 바퀴에 다시 읽고, 더 읽을 것이 없거나 실패했으면 그 밤을 닫는다."""
+    cut = counts["halted"] in CUT_CODES  # 답이 끊김 · 시간 넘김 — 밤을 닫지 않고 반으로 줄여 다시
+    if cut and len(cases) == 1:  # 하나로 줄여도 안 되는 사례 — 읽음으로 넘긴다(새 것부터라 밤마다 이 사례에서 멈춘다)
+        mark_used(session, [cases[0]["turn_id"]])
+        counts["skipped_case"] = 1
+    if cut or (shrink and counts["halted"] is None):
+        _shrink(session, grow=cut)
+    if not cases or (counts["halted"] is not None and not cut):  # 남은 사례가 없다 · 부르기가 실패했다 — 이 밤은 여기까지
+        close_day(session, day)
+
+
 def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = None,
                          reader: Any = None) -> dict[str, Any]:
     """넘김 학습 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다.
@@ -442,14 +462,7 @@ def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = 
         close_day(session, day)
         release(session)
         raise
-    cut = counts["halted"] in CUT_CODES  # 답이 끊김 · 시간 넘김 — 밤을 닫지 않고 반으로 줄여 다시
-    if cut and len(cases) == 1:  # 하나로 줄여도 안 되는 사례 — 읽음으로 넘긴다(새 것부터라 밤마다 이 사례에서 멈춘다)
-        mark_used(session, [cases[0]["turn_id"]])
-        counts["skipped_case"] = 1
-    if cut or (shrink and counts["halted"] is None):
-        _shrink(session, grow=cut)
-    if not cases or (counts["halted"] is not None and not cut):  # 남은 사례가 없다 · 부르기가 실패했다 — 이 밤은 여기까지
-        close_day(session, day)
+    _close_or_retry(session, day, cases, counts, shrink=shrink)
     release(session)
     logger.info("[CS 넘김 학습] day=%s tier=%s left=%d cases=%d talks=%d mask_dropped=%d sent=%d proposed=%d filed=%d "
                 "applied=%d cards=%d fixed=%d new=%d added=%d same=%d decided=%d not_rule=%d held=%d promoted=%d "

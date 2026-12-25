@@ -235,40 +235,56 @@ class _Loader:
         self.skipped[code] += 1
 
 
+@dataclass
+class _Numbers:
+    """묶음 전체에서 하나로 이어지는 사진 번호 — 같은 그림은 같은 번호를 쓴다."""
+
+    last: int = 0
+    by_sha: dict[str, int] = field(default_factory=dict)
+
+    def take(self) -> int:
+        """다음 번호."""
+        self.last += 1
+        return self.last
+
+    def of(self, sha: str) -> int:
+        """그 그림의 번호(처음 보는 그림이면 다음 번호)."""
+        if sha not in self.by_sha:
+            self.by_sha[sha] = self.take()
+        return self.by_sha[sha]
+
+
+def _pic_line(pic: _Pic, numbers: _Numbers, items: dict[int, Prepared]) -> Optional[str]:
+    """사진 하나의 표시 줄 — 실은 사진은 ``items`` 에 번호로 넣는다. 싣지도 않았고 설명도 없으면 ``None``."""
+    line = row_summary(pic.row, SUMMARY_CHARS) if pic.row is not None else None
+    about = f" {line.text}" if line is not None else ""
+    if pic.sha:
+        number = numbers.of(pic.sha)
+        if pic.ready is not None:
+            items[number] = pic.ready
+        return f"▶ 사진 {number} ({_STAFF if pic.staff else _CUSTOMER} · {SEEN}){about}"
+    return f"▶ 사진 {numbers.take()} ({_CUSTOMER}){about}" if about else None
+
+
 def _number(by_chat: Mapping[str, list[_Pic]], rows: Mapping[tuple[str, str, int], Any],
             ) -> tuple[dict[str, dict[str, list[str]]], dict[int, Prepared]]:
     """번호 매기기(묶음 전체에서 하나 — 상담 차례 · 대화 순서) → (표시 줄, 번호 → 실은 사진). 대화에 없는 표 줄의 설명은 그
     메시지 id 로 둔다(전체 대화 펴기가 질문 뒤 · 끝에 놓는다)."""
     marks: dict[str, dict[str, list[str]]] = {}
     items: dict[int, Prepared] = {}
-    numbers: dict[str, int] = {}
-    count = 0
+    numbers = _Numbers()
     for chat, pics in by_chat.items():
         mine = marks.setdefault(chat, {})
         seen: set[tuple[str, int]] = set()
         for pic in pics:
             seen.add((pic.ref.message_id, pic.ref.file_index))
-            line = row_summary(pic.row, SUMMARY_CHARS) if pic.row is not None else None
-            about = f" {line.text}" if line is not None else ""
-            if pic.sha:
-                if pic.sha not in numbers:
-                    count += 1
-                    numbers[pic.sha] = count
-                if pic.ready is not None:
-                    items[numbers[pic.sha]] = pic.ready
-                who = _STAFF if pic.staff else _CUSTOMER
-                text = f"▶ 사진 {numbers[pic.sha]} ({who} · {SEEN}){about}"
-            elif about:
-                count += 1
-                text = f"▶ 사진 {count} ({_CUSTOMER}){about}"
-            else:
-                continue
-            mine.setdefault(pic.ref.message_id, []).append(text)
+            text = _pic_line(pic, numbers, items)
+            if text is not None:
+                mine.setdefault(pic.ref.message_id, []).append(text)
         for (row_chat, message, index), row in rows.items():
             line = row_summary(row, SUMMARY_CHARS) if row_chat == chat and (message, index) not in seen else None
             if line is not None:
-                count += 1
-                mine.setdefault(message, []).append(f"▶ 사진 {count} ({_CUSTOMER}) {line.text}")
+                mine.setdefault(message, []).append(f"▶ 사진 {numbers.take()} ({_CUSTOMER}) {line.text}")
     return {chat: lines for chat, lines in marks.items() if lines}, items
 
 

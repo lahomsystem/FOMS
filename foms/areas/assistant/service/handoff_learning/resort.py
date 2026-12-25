@@ -61,6 +61,7 @@ PER_TICK = 16
 REASON = "넘긴 상담 배우기 · 쌓인 엇갈림 카드를 놓을 자리 판정으로 다시 가름(사장님 11-23)"
 WHY = "쌓인 엇갈림 카드 다시 가르기(사장님 11-23)"
 _DROP = (SAME, DECIDED, NOT_RULE)  # 카드를 닫는 판정 답
+Card = tuple[int, str, str, str, list[Any]]  # (안 id, 카드 열쇠, 짚은 지식 열쇠, 견줄 글, 근거)
 
 #: 응대 절차 글(무엇을 묻고 · 안내하고 · 넘기는지)이면 정책, 아니면 사실(지시문 3번과 같은 가름).
 _PROCEDURE = re.compile(r"(안내|묻|물어|권|답|보내|알리|넘기|확인)[가-힣]*(한다|는다|했다|준다|드린다)")
@@ -137,15 +138,93 @@ def _mark(session: Any, change: Any, verdict: Placement) -> None:
     session.commit()
 
 
-def _one(session: Any, card: tuple[int, str, str, str, list[Any]], ctx: dict[str, Any]) -> str:
-    """카드 하나(모듈 설명) — 센 코드. ``unavailable`` 이면 부르는 쪽이 이 바퀴를 멈춘다."""
-    change_id, _key, target_key, body, evidence = card
-    now = ctx["now"]
-    change = session.get(BrainChange, change_id, populate_existing=True)
+def _left_as_is(change: Any) -> Optional[str]:
+    """다시 가르지 않을 카드면 센 코드, 가를 카드면 ``None``."""
     if change is None or change.status != CHANGE_OPEN:  # 이 바퀴 앞 카드에 합쳐 닫혔다
         return "merged"
     if str(after_values(change.fields).get("text") or "").startswith(CLASH_HEAD):  # 놓을 자리 판정자가 만든 카드
         return "kept"
+    return None
+
+
+def _judge(session: Any, card: Card, title: str, ctx: dict[str, Any]) -> tuple[Any, Placement]:
+    """놓을 자리 판정자에게 묻는다 — (글의 뜻 벡터, 판정). 커밋한다."""
+    _id, _key, target_key, body, _evidence = card
+    vector = learned_vector(session, title=title, text=body, now=ctx["now"])
+    waiting = held.near(session, brand=SEND_BRAND, text=body, vector=vector, item=target_key)
+    verdict = place(session, key=target_key, title=title, text=body, cfg=ctx["cfg"], now=ctx["now"], vector=vector,
+                    held=waiting)
+    session.commit()  # 판정자 부르기가 연 트랜잭션을 닫는다
+    return vector, verdict
+
+
+def _clash(session: Any, change: Any, target_key: str, verdict: Placement) -> str:
+    """부딪침 — 카드가 짚은 항목과 어긋날 때만 두 구절을 적는다."""
+    if verdict.target != target_key:
+        return "clash_elsewhere"
+    _mark(session, change, verdict)
+    return "marked"
+
+
+def _route_args(card: Card, title: str, target: Any, replies: dict[str, list[str]], vector: Any,
+                ctx: dict[str, Any]) -> dict[str, Any]:
+    """밤 배우기와 같은 길(:func:`.route._settle` · :func:`.route._repeat`)에 넘기는 값."""
+    change_id, _key, target_key, body, evidence = card
+    allowed = "\n".join([ctx["known"], *(one for told in replies.values() for one in told)])
+    common = dict(reason=REASON, proposer=Proposer.agent_named(AGENT), now=naive_utc(ctx["now"]), known=allowed,
+                  evidence=[e for e in evidence  # 옛 카드의 about · 딸린 연결 줄(link: · link_to:)은 옮기지 않는다
+                            if not (isinstance(e, str) and e.startswith((ABOUT_PREFIX, *BORN_REF_HEADS)))])
+    whole = _flat(target.text)
+    return dict(raw={"op": DIFFERS, "item_type": _kind(body), "key": target_key},
+                card=dict(title=title, text=body, number=change_id, common=common, now=ctx["now"], seen=ctx["seen"]),
+                replies=replies, known=ctx["known"], approved=ctx["approved"], pointing=True, vector=vector,
+                wraps=bool(whole) and whole in _flat(body))
+
+
+def _move(session: Any, card: Card, verdict: Placement, said: Said, route: dict[str, Any], ctx: dict[str, Any]) -> str:
+    """판정대로 놓는다 — 지식으로 넣거나, 기다리는 말로 두거나, 카드만 닫는다. 센 코드."""
+    if verdict.verdict == REPEAT:
+        if held.held_row(session, verdict.target) is None:
+            return "place_unknown"
+        placed = _repeat(session, verdict, said, pointed=card[2], cfg=ctx["cfg"], client=None, **route)
+        settled = placed[0] == "held" or held.held_row(session, verdict.target) is None  # 기다림 · 올라감 · 버려짐
+    else:
+        placed = _settle(session, verdict, said, **route)
+        settled = verdict.verdict in _DROP or placed[0] == "held"
+    code, make, *_rest = placed
+    if make is not None:
+        return _file(session, card[0], placed, ctx)
+    if code == "place_unavailable":  # 다시 물을 때 판정자를 못 부름 — 다음 바퀴에 다시
+        return "unavailable"
+    if settled:
+        close_cards(session, [card[0]], ctx["now"])
+        session.commit()
+    return code or "kept"
+
+
+def _file(session: Any, change_id: int, placed: tuple[Any, ...], ctx: dict[str, Any]) -> str:
+    """안을 넣고 카드를 닫는다(커밋). 제안 길 관문에 막히면 되돌리고 카드로 둔다."""
+    _code, make, merged, done, waited = placed
+    try:
+        made = make()
+        session.commit()
+    except BrainStoreError as exc:  # 글 · 숫자 · 근거 관문 — 카드로 둔다
+        session.rollback()
+        return _store_code(exc)
+    extra = after_filed(session, made, waited=waited, merged=merged, auto=ctx["auto"], now=ctx["now"])
+    if extra != "applied" or change_id not in merged:  # 지식(반영 · 승인 대기)으로 옮겼다 — 같은 말이 두 곳에 남지 않게
+        close_cards(session, [change_id], ctx["now"])
+    session.commit()
+    return done if extra == "applied" else f"{done}_open"
+
+
+def _one(session: Any, card: Card, ctx: dict[str, Any]) -> str:
+    """카드 하나(모듈 설명) — 센 코드. ``unavailable`` 이면 부르는 쪽이 이 바퀴를 멈춘다."""
+    change_id, _key, target_key, body, evidence = card
+    change = session.get(BrainChange, change_id, populate_existing=True)
+    left = _left_as_is(change)
+    if left is not None:
+        return left
     target = current_object(session, target_key)
     if target is None or target.status != STATUS_ACTIVE:
         return "target"
@@ -156,54 +235,13 @@ def _one(session: Any, card: tuple[int, str, str, str, list[Any]], ctx: dict[str
     if not replies:
         return "evidence"
     title = _title(change, body)
-    vector = learned_vector(session, title=title, text=body, now=now)
-    waiting = held.near(session, brand=SEND_BRAND, text=body, vector=vector, item=target_key)
-    verdict = place(session, key=target_key, title=title, text=body, cfg=ctx["cfg"], now=now, vector=vector, held=waiting)
-    session.commit()  # 판정자 부르기가 연 트랜잭션을 닫는다
+    vector, verdict = _judge(session, card, title, ctx)
     if verdict.verdict == UNAVAILABLE:
         return "unavailable"
     if verdict.verdict == CONTRADICTS:
-        if verdict.target != target_key:
-            return "clash_elsewhere"
-        _mark(session, change, verdict)
-        return "marked"
+        return _clash(session, change, target_key, verdict)
     said = Said(tuple(ids), frozenset(replies), tuple(sorted(reasons)), WHY, len(replies))
-    allowed = "\n".join([ctx["known"], *(one for told in replies.values() for one in told)])
-    common = dict(reason=REASON, proposer=Proposer.agent_named(AGENT), now=naive_utc(now), known=allowed,
-                  evidence=[e for e in evidence  # 옛 카드의 about · 딸린 연결 줄(link: · link_to:)은 옮기지 않는다
-                            if not (isinstance(e, str) and e.startswith((ABOUT_PREFIX, *BORN_REF_HEADS)))])
-    whole = _flat(target.text)
-    route = dict(raw={"op": DIFFERS, "item_type": _kind(body), "key": target_key},
-                 card=dict(title=title, text=body, number=change_id, common=common, now=now, seen=ctx["seen"]),
-                 replies=replies, known=ctx["known"], approved=ctx["approved"], pointing=True, vector=vector,
-                 wraps=bool(whole) and whole in _flat(body))
-    if verdict.verdict == REPEAT:
-        if held.held_row(session, verdict.target) is None:
-            return "place_unknown"
-        placed = _repeat(session, verdict, said, pointed=target_key, cfg=ctx["cfg"], client=None, **route)
-        settled = placed[0] == "held" or held.held_row(session, verdict.target) is None  # 기다림 · 올라감 · 버려짐
-    else:
-        placed = _settle(session, verdict, said, **route)
-        settled = verdict.verdict in _DROP or placed[0] == "held"
-    code, make, merged, done, waited = placed
-    if make is None:
-        if code == "place_unavailable":  # 다시 물을 때 판정자를 못 부름 — 다음 바퀴에 다시
-            return "unavailable"
-        if settled:
-            close_cards(session, [change_id], now)
-            session.commit()
-        return code or "kept"
-    try:
-        made = make()
-        session.commit()
-    except BrainStoreError as exc:  # 글 · 숫자 · 근거 관문 — 카드로 둔다
-        session.rollback()
-        return _store_code(exc)
-    extra = after_filed(session, made, waited=waited, merged=merged, auto=ctx["auto"], now=now)
-    if extra != "applied" or change_id not in merged:  # 지식(반영 · 승인 대기)으로 옮겼다 — 같은 말이 두 곳에 남지 않게
-        close_cards(session, [change_id], now)
-    session.commit()
-    return done if extra == "applied" else f"{done}_open"
+    return _move(session, card, verdict, said, _route_args(card, title, target, replies, vector, ctx), ctx)
 
 
 def resort_cards(session: Any, *, now: datetime.datetime) -> dict[str, Any]:

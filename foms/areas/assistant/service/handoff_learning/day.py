@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import datetime
 import logging
-from typing import Any, Optional, Sequence
+from typing import Any, Sequence
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.assistant.service.ai.spend import BrainError
 from foms.areas.assistant.service.channel_read import naive_utc
 from foms.areas.assistant.service.handoff.learn_settings import CACHE_FIELD, LINK_DAY_FIELD
+from foms.areas.assistant.service.handoff_learning.call_sheet import CallSheet, COUNT_FORMAT, count_values, is_leased, new_counts
 from foms.areas.assistant.service.handoff_learning.link_born import LEARN_AGENTS, MAX_SCAN, SOURCE_TYPES, has_out, mark
 from foms.areas.assistant.service.learning_ai import off_reason
 from foms.areas.assistant.service.settings import PanelSettings
@@ -27,9 +25,8 @@ logger = logging.getLogger(__name__)
 __all__ = ["DAY_CALLS", "LATE_HOUR", "MAX_WAIT", "STORE_KEY", "day_sources", "night_asked", "run_link_day", "worth_a_call"]
 STORE_KEY = "cs_agent_handoff_learn_link_day"
 
-#: 하루 AI 부르기 상한 · 승인 뒤 이어 붙이기를 시도하는 기간 · 표에 두는 보낸 판 표지 상한 · 부르는 동안의 잠깐 잠금.
-DAY_CALLS, WINDOW, MAX_SENT = 3, datetime.timedelta(hours=24), 400
-LEASE = datetime.timedelta(minutes=10)
+#: 하루 AI 부르기 상한 · 승인 뒤 이어 붙이기를 시도하는 기간.
+DAY_CALLS, WINDOW = 3, datetime.timedelta(hours=24)
 
 #: 모아서 부르기(모듈 설명 1) — 가장 오래 기다린 지식이 이 시간을 넘거나 한국 시각 이 시 이후면 한두 건이어도 부른다.
 #: 하루 3번이 아침 한두 건짜리 바퀴에 먼저 닳아 오후 승인분이 다음 날로 밀리지 않게 하려는 값이다. 90분 = 15분 바퀴 여섯 번
@@ -38,62 +35,7 @@ MAX_WAIT, LATE_HOUR = datetime.timedelta(minutes=90), 22
 
 
 # ── 낮 표(SystemSetting 한 줄) ───────────────────────────────────────────
-def _doc(row: Any, day: str) -> dict[str, Any]:
-    """저장 값 → ``{"day", "calls", "lease", "sent", "done"}`` 사본(다른 날이면 횟수 · 잠금 · 닫음은 새 날 값 — 보낸 판 표지는 남긴다)."""
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
-    sent = [s for s in value.get("sent") or [] if isinstance(s, str)] if isinstance(value.get("sent"), list) else []
-    if value.get("day") != day:
-        return {"day": day, "calls": 0, "lease": None, "sent": sent, "done": False}
-    calls = value.get("calls") if isinstance(value.get("calls"), int) and not isinstance(value.get("calls"), bool) else 0
-    lease = value.get("lease") if isinstance(value.get("lease"), str) else None
-    return {"day": day, "calls": max(0, calls), "lease": lease, "sent": sent, "done": value.get("done") is True}
-
-
-def _leased(doc: dict[str, Any], now: datetime.datetime) -> bool:
-    """다른 낮 부르기가 아직 도는가."""
-    try:
-        return doc["lease"] is not None and datetime.datetime.fromisoformat(doc["lease"]) > now
-    except ValueError:
-        return False
-
-
-def _locked(session: Any) -> Any:
-    """표 줄을 잠가 읽는다(없으면 먼저 만들어 커밋 — 두 컨테이너가 같이 만들면 하나만 남는다)."""
-    if session.get(SystemSetting, STORE_KEY) is None:
-        session.add(SystemSetting(setting_key=STORE_KEY, setting_value={},
-                                  description="AI 상담팀원 낮에 승인한 지식 그날 이어 붙이기 — 하루 부른 횟수 · 보낸 지식"))
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-    return session.get(SystemSetting, STORE_KEY, populate_existing=True, with_for_update=True)
-
-
-def _put(row: Any, doc: dict[str, Any]) -> None:
-    row.setting_value = doc
-    flag_modified(row, "setting_value")
-
-
-def _claim(session: Any, day: str, now: datetime.datetime, marks: Sequence[str]) -> Optional[int]:
-    """한 번 더 불러도 되면 횟수 · 잠깐 잠금을 남기고(커밋) 오늘 몇 번째인지 — 상한 · 다른 부르기 중 · 고른 지식을 그 사이 다른 쪽이
-    보냈으면 · 그날을 닫았으면 ``None``."""
-    row = _locked(session)
-    doc = _doc(row, day)
-    if doc["done"] or doc["calls"] >= DAY_CALLS or _leased(doc, now) or set(marks) & set(doc["sent"]):
-        session.rollback()
-        return None
-    _put(row, {**doc, "calls": doc["calls"] + 1, "lease": (now + LEASE).isoformat()})
-    session.commit()
-    return doc["calls"] + 1
-
-
-def _finish(session: Any, day: str, marks: Sequence[str], *, done: bool = False) -> None:
-    """잠금을 풀고 보낸 판 표지를 남긴다(커밋). ``done`` 이면 그날을 닫는다(답이 끊김)."""
-    row = _locked(session)
-    doc = _doc(row, day)
-    _put(row, {**doc, "sent": list(dict.fromkeys([*doc["sent"], *marks]))[-MAX_SENT:], "lease": None,
-               "done": doc["done"] or done})
-    session.commit()
+SHEET = CallSheet(STORE_KEY, "AI 상담팀원 낮에 승인한 지식 그날 이어 붙이기 — 하루 부른 횟수 · 보낸 지식", keeps_sent=True)
 
 
 # ── 이을 지식 ────────────────────────────────────────────────────────────
@@ -165,11 +107,6 @@ def _plain(cfg: PanelSettings) -> PanelSettings:
     return PanelSettings({**cfg.values, CACHE_FIELD: False}, cfg.version, cfg.fallback_fields)
 
 
-def _counts(day: str, calls: int) -> dict[str, Any]:
-    return {"day": day, "items": 0, "calls": calls, "ai": 0, "matched": 0, "auto": 0, "proposed": 0, "dropped": {}, "same": 0,
-            "clash": 0, "halted": None, "cache_read": 0, "cache_write": 0, "refused_lines": 0}
-
-
 def run_link_day(session: Any, *, now: datetime.datetime, client: Any = None) -> dict[str, Any]:
     """낮 걸음 한 번(모듈 설명). 커밋한다. 숫자 · 코드만 돌려준다 — 안 돌면 ``{"off": 까닭}``."""
     off, cfg = off_reason(session, LINK_DAY_FIELD)
@@ -180,10 +117,10 @@ def run_link_day(session: Any, *, now: datetime.datetime, client: Any = None) ->
         session.rollback()
         return {"off": "night_window"}  # 밤 배우기 창 — 그 시간 승인분은 밤 잇기가 집는다
     day = host.day_id(now)
-    doc = _doc(session.get(SystemSetting, STORE_KEY, populate_existing=True), day)
-    if doc["done"] or doc["calls"] >= DAY_CALLS or _leased(doc, now):
+    doc = SHEET.doc(session.get(SystemSetting, STORE_KEY, populate_existing=True), day)
+    if doc["done"] or doc["calls"] >= DAY_CALLS or is_leased(doc, now):
         session.rollback()
-        return {"off": "busy" if _leased(doc, now) else "day_done"}
+        return {"off": "busy" if is_leased(doc, now) else "day_done"}
     picked = day_sources(session, now, frozenset(doc["sent"]))
     if not picked:
         session.rollback()
@@ -192,21 +129,14 @@ def run_link_day(session: Any, *, now: datetime.datetime, client: Any = None) ->
         session.rollback()
         return {"off": "gathering"}  # 더 모일 때까지 이번 바퀴는 건너뛴다 — 횟수 · 표는 그대로
     marks = [mark(row) for row in picked]
-    calls = _claim(session, day, now, marks)
+    calls = SHEET.claim(session, day, now, DAY_CALLS, marks)
     if calls is None:
         return {"off": "busy"}
-    counts = _counts(day, calls)
-    try:
-        link._attach(session, picked, cfg=_plain(cfg), day=day, now=now, client=client, counts=counts, hl=host)  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
-    except BrainError as exc:  # 돈 상한 · 부르기 실패 — 넣지 않는다(까닭은 로그에)
-        session.rollback()
-        counts["halted"] = exc.code
-    _finish(session, day, marks if counts["halted"] is None else [], done=counts["halted"] == "incomplete")  # 끊김은 그날 닫는다
+    counts = new_counts(day, calls)
+    link.attach_or_halt(session, picked, cfg=_plain(cfg), day=day, now=now, client=client, counts=counts, hl=host)
+    SHEET.finish(session, day, marks if counts["halted"] is None else [], done=counts["halted"] == "incomplete")  # 끊김은 그날 닫는다
     if counts["halted"] is None:
         orphans.remember(session, picked, day)  # 밤 외톨이 채우기가 14일 안에 같은 지식을 다시 묻지 않게
     counts["dropped"] = dict(sorted(counts["dropped"].items()))
-    logger.info("[CS 낮 붙이기] day=%s items=%d calls=%d ai=%d matched=%d auto=%d proposed=%d dropped=%s same=%d clash=%d "
-                "halted=%s cache_read=%d cache_write=%d refused_lines=%d", day, counts["items"], counts["calls"], counts["ai"],
-                counts["matched"], counts["auto"], counts["proposed"], counts["dropped"], counts["same"], counts["clash"],
-                counts["halted"], counts["cache_read"], counts["cache_write"], counts["refused_lines"])
+    logger.info("[CS 낮 붙이기] " + COUNT_FORMAT, *count_values(day, counts))
     return counts
