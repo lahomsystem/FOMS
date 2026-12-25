@@ -25,6 +25,8 @@ from tests.conftest import _reset_database_to_fresh, _reset_db_derived_process_c
 
 NOW = "2031-03-05T02:00:00+00:00"
 TODAY = "2031-03-05"
+#: 견주는 동안 가짜로 바꿔 두므로, 저장해 둔 추천을 정말 지우는 함수는 미리 붙들어 둔다.
+FORGET_RECOMMENDATIONS = asrec_cache.invalidate_shipment_as_recommendation_cache
 
 
 class Kakao:
@@ -175,6 +177,7 @@ class Bench:
         _reset_database_to_fresh()
         _reset_db_derived_process_caches()
         self._watch(trace, self.kakao)
+        FORGET_RECOMMENDATIONS()
         asrec_cache.reset_asrec_cache_runtime_for_tests()
         self.modes["ship_recommend"] = "all" if mode == "new" else "old"
         listeners = {
