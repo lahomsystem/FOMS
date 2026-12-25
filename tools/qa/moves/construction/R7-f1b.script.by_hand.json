@@ -1,0 +1,110 @@
+{
+  "static/js/construction/dashboard.js:askAdminOverride": {
+    "why": "공용 스크립트를 창구(hub)로 부르고, 거절인지 살피고 두 번째 답을 고르는 일을 postOrOverride 한 곳에 모았다. 스크립트가 없으면 처음 답을 그대로 쓴다.",
+    "test": "tests/frontend/construction_home/work-actions.test.ts::관리자가 까닭을 적고 그대로 진행하면 그 답을 따른다"
+  },
+  "static/js/construction/dashboard.js:attachmentCanDelete": {
+    "why": "함수로 두지 않고 listOldPhotoIds 안에서 can_delete 가 true 인지 바로 본다.",
+    "test": "tests/frontend/construction_home/work-reupload.test.ts::새 사진을 다 올린 뒤에 지울 수 있는 예전 사진만 지우고, 서명은 남긴다"
+  },
+  "static/js/construction/dashboard.js:executeBatchUpload": {
+    "why": "칸을 하나씩 받던 것을 창 하나로 받고, 막대 너비를 CSS 변수로 적는다. 올리는 스크립트가 없으면 지금처럼 던진다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::고른 사진을 시공 사진으로 먼저 올린다(바로 올리기 %s)"
+  },
+  "static/js/construction/dashboard.js:listOldPhotoIds": {
+    "why": "주소를 공용 함수로 만들고, 거르기와 번호 뽑기를 한 번에 한다.",
+    "test": "tests/frontend/construction_home/work-reupload.test.ts::새 사진을 다 올린 뒤에 지울 수 있는 예전 사진만 지우고, 서명은 남긴다"
+  },
+  "static/js/construction/dashboard.js:removeOldPhotos": {
+    "why": "한 장 지우기를 removePhoto 로 나눴다. 끊김도 못 지운 장수에 드는 것은 같다.",
+    "test": "tests/frontend/construction_home/work-reupload.test.ts::지우지 못한 예전 사진은 몇 장인지 알리고 마저 끝낸다"
+  },
+  "static/js/construction/dashboard.js:startConstruction": {
+    "why": "보내기와 관리자 진행을 postOrOverride 에 맡기고, then 을 await 로 바꿨다.",
+    "test": "tests/frontend/construction_home/work-actions.test.ts::시공 시작은 한 번 묻고 본문 없이 보낸 뒤 알리고 새로 고친다"
+  },
+  "static/js/construction/dashboard.js:constructionFail": {
+    "why": "까닭 창을 공용 함수로 연다. 주문 번호가 없는 단추는 누름을 나누는 곳에서 미리 거른다.",
+    "test": "tests/frontend/construction_home/work-actions.test.ts::시공 불가는 고른 까닭과 적은 글을 보내고, 끝나면 알린 뒤 새로 고친다"
+  },
+  "static/js/construction/dashboard.js:submitConstructionFail": {
+    "why": "then 을 await 로 바꾸고 JSON 이 아닌 답의 갈래를 나눴다.",
+    "test": "tests/frontend/construction_home/work-actions.test.ts::시공 불가의 답에 맞는 글을 띄운다: %s"
+  },
+  "static/js/construction/dashboard.js:esc": {
+    "why": "태그를 막는 일은 html 틀이 하므로, 백틱과 달러 앞에 빗금을 붙이는 일만 남겼다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::끝내지 못하면 창에 까닭을 적고 단추를 풀어 준다: %s"
+  },
+  "static/js/construction/dashboard.js:CONSTRUCTION_GATE_MISSING_LABELS": {
+    "why": "객체를 Map 으로 바꿨다. 짝은 같다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::증빙이 모자라면 무엇이 모자란지 적고 완료 준비 창을 여는 단추를 둔다"
+  },
+  "static/js/construction/dashboard.js:describeCompleteGateMissing": {
+    "why": "답의 꼴을 타입으로 적고 물음표 이음으로 줄였다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::증빙이 모자라면 무엇이 모자란지 적고 완료 준비 창을 여는 단추를 둔다"
+  },
+  "static/js/construction/dashboard.js:remainingConstructionNote": {
+    "why": "글자를 잇는 방식과 빈 값 처리만 바꿨다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::남은 시공이 있으면 창 위에 적고, 다시 열면 지난 글과 사진을 치운다"
+  },
+  "static/js/construction/dashboard.js:completeConstruction": {
+    "why": "창의 칸을 찾고 지난 글을 치우는 일을 resetForm 에 모았다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::남은 시공이 있으면 창 위에 적고, 다시 열면 지난 글과 사진을 치운다"
+  },
+  "static/js/construction/dashboard.js:COMPLETE_BTN_HTML": {
+    "why": "글자로 두던 HTML 을 html 틀로 적었다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::고른 제품이 없으면 단추를 막고, 다 고르면 글을 되돌린다"
+  },
+  "static/js/construction/dashboard.js:refreshCompleteBtnLabel": {
+    "why": "전역 스크립트 대신 모듈의 함수를 부르고, 칸 찾기를 formOf 에 모았다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::고른 제품이 없으면 단추를 막고, 다 고르면 글을 되돌린다"
+  },
+  "static/js/construction/dashboard.js:releaseCompleteBtn": {
+    "why": "칸 찾기를 formOf 에 모았다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::끝내지 못하면 창에 까닭을 적고 단추를 풀어 준다: %s"
+  },
+  "static/js/construction/dashboard.js:mountCompleteVisitItems": {
+    "why": "전역 스크립트 대신 모듈의 함수를 부른다. 늘 있으므로 없을 때의 갈래를 뺐다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::제품 목록을 읽는 동안에는 단추를 막고, 늦게 온 목록은 다른 창에 그리지 않는다"
+  },
+  "static/js/construction/dashboard.js:submitConstructionComplete": {
+    "why": "사진 올리기 · 본문 만들기 · 끝내기 · 거절 알리기로 나눴다. 완료 준비 창은 늘 있으므로 없을 때 쓰던 안내 글을 뺐다.",
+    "test": "tests/frontend/construction_home/work-complete.test.ts::사진 없이 끝내면 코멘트만 보내고 시공 목록으로 간다"
+  },
+  "static/js/construction/dashboard.js:prepAsPhotoInput": {
+    "why": "공용 스크립트를 부르는 이음새(prepPhotoInput)로 바꿨다.",
+    "test": "tests/frontend/construction_home/work-as.test.ts::다시 접수로 열었다가 새로 접수로 열면 적던 글과 안내를 치운다"
+  },
+  "static/js/construction/dashboard.js:paintReuploadCount": {
+    "why": "칸을 받지 않고 지금 창에서 찾는다.",
+    "test": "tests/frontend/construction_home/work-reupload.test.ts::고른 장수를 적고, 다시 열면 지운다"
+  },
+  "static/js/construction/dashboard.js:reuploadConstructionPhotos": {
+    "why": "창을 치우는 일을 resetForm 에, 사진 칸 준비를 공용 이음새에 맡겼다.",
+    "test": "tests/frontend/construction_home/work-reupload.test.ts::고른 장수를 적고, 다시 열면 지운다"
+  },
+  "static/js/construction/dashboard.js:submitConstructionReupload": {
+    "why": "사진 바꾸기를 swapPhotos 로 나눴다. 새 사진을 다 올린 뒤에만 지우는 차례는 같다.",
+    "test": "tests/frontend/construction_home/work-reupload.test.ts::새 사진을 다 올린 뒤에 지울 수 있는 예전 사진만 지우고, 서명은 남긴다"
+  },
+  "static/js/construction/dashboard.js:CURRENT_USER_ID": {
+    "why": "파일을 읽을 때 한 번 정하던 값을, 화면이 바뀌어도 맞게 쓸 때마다 읽는다. 있는지만 쓰므로 참 · 거짓으로 돌려준다.",
+    "test": "tests/frontend/construction_home/work-as.test.ts::누구인지 모르는 화면에서는 예전 사진을 건드리지 않는다"
+  },
+  "static/js/construction/dashboard.js:openAsAcceptModal": {
+    "why": "다시 접수와 겹치던 줄을 openAs 로 모았다.",
+    "test": "tests/frontend/construction_home/work-as.test.ts::다시 접수로 열었다가 새로 접수로 열면 적던 글과 안내를 치운다"
+  },
+  "static/js/construction/dashboard.js:openAsReuploadModal": {
+    "why": "새로 접수와 겹치던 줄을 openAs 로 모았다.",
+    "test": "tests/frontend/construction_home/work-as.test.ts::다시 접수는 접수 사진만 지우고, 지운 뒤에 접수한다"
+  },
+  "static/js/construction/dashboard.js:submitAsAccept": {
+    "why": "사진 보내기 · 접수 보내기 · 못 한 일 알리기로 나눴다. 서버가 준 까닭 글은 글자로만 넣는다.",
+    "test": "tests/frontend/construction_home/work-as.test.ts::AS 접수는 사진을 올린 뒤 내용과 사진 번호를 보내고 새로 고친다"
+  },
+  "static/js/construction/dashboard.js:@641": {
+    "why": "문서 대신 시공 화면의 뿌리에서 한 번 듣고, 단추 이름과 할 일을 표로 짝지었다. 두 번 거는 것을 막던 전역 표시는 필요 없어 뺐다.",
+    "test": "tests/frontend/construction_home/work-actions.test.ts::모르는 이름이거나 주문 번호가 없는 단추는 아무 일도 하지 않는다"
+  }
+}

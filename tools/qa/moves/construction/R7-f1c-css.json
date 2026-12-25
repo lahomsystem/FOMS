@@ -1,0 +1,62 @@
+{
+  "moves": {
+    "frontend/construction_home/css/pc-grid.css": {
+      "about": "PC 화면의 틀: 목록이 놓이는 자리와 스크롤, 찾기 줄의 입력칸, 공정 단계, 종 단추.",
+      "from": [
+        "static/css/contexts/construction/dashboard.css:1-64",
+        "static/css/contexts/construction/dashboard.css:264-272",
+        "static/css/contexts/construction/dashboard.css:471-514",
+        "static/css/contexts/construction/dashboard.css:556-560",
+        "static/css/contexts/construction/dashboard.css:1076-1138"
+      ]
+    },
+    "frontend/construction_home/css/pc-table.css": {
+      "about": "PC 주문 표: 머리줄, 칸의 바탕, 칸마다의 폭.",
+      "from": [
+        "static/css/contexts/construction/dashboard.css:117-162",
+        "static/css/contexts/construction/dashboard.css:273-469"
+      ]
+    },
+    "frontend/construction_home/css/pc-cells.css": {
+      "about": "주문 표의 칸에 들어가는 것: 배지, 단추, 펼친 주문 상세, 제품 항목.",
+      "from": [
+        "static/css/contexts/construction/dashboard.css:66-115",
+        "static/css/contexts/construction/dashboard.css:163-263",
+        "static/css/contexts/construction/dashboard.css:516-554",
+        "static/css/contexts/construction/dashboard.css:1243-1313"
+      ]
+    },
+    "frontend/construction_home/css/pc-list.css": {
+      "about": "창 폭이 992px 이하일 때: 표의 한 줄을 주문 카드 하나로 바꿔 보여 준다.",
+      "from": [
+        "static/css/contexts/construction/dashboard.css:562-972"
+      ]
+    },
+    "frontend/construction_home/css/pc-small.css": {
+      "about": "창 폭이 576px 이하일 때: 주문 카드를 더 촘촘하게 보여 준다.",
+      "from": [
+        "static/css/contexts/construction/dashboard.css:974-1074"
+      ]
+    }
+  },
+  "leave": [
+    "static/css/contexts/construction/dashboard.css:.notification-panel*",
+    "static/css/contexts/construction/dashboard.css:.notification-item*",
+    "static/css/contexts/construction/dashboard.css:.notification-empty"
+  ],
+  "loads": {
+    "old": [
+      "static/css/contexts/construction/dashboard.css"
+    ],
+    "new": [
+      "frontend/construction_home/css/pc-grid.css",
+      "frontend/construction_home/css/pc-table.css",
+      "frontend/construction_home/css/pc-cells.css",
+      "frontend/construction_home/css/pc-list.css",
+      "frontend/construction_home/css/pc-small.css"
+    ]
+  },
+  "assets": {
+    "css/contexts/construction/dashboard.css": "dist/construction-home.css"
+  }
+}

@@ -1,0 +1,185 @@
+/* PC 화면의 틀: 목록이 놓이는 자리와 스크롤, 찾기 줄의 입력칸, 공정 단계, 종 단추. */
+    /* style-pro-max.css의 .card { overflow: hidden }이 thead sticky를 차단 → 작업 큐 카드만 overflow 제거 */
+    .erp-dashboard-workqueue .card {
+      overflow: visible !important;
+    }
+    /* 작업 큐 그리드 스크롤 영역: 유일한 스크롤 컨테이너 → thead sticky 동작 */
+    .erp-grid-scroll-wrap {
+      max-height: min(calc(calc(100vh / var(--foms-ui-zoom, 1)) - 280px), 72vh);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .erp-grid-scroll-wrap .table-responsive {
+      overflow: visible !important;
+    }
+
+    /* ERP 대시보드 내부 섹션에 padding 적용 */
+    .erp-dashboard>.d-flex,
+    .erp-dashboard>.row,
+    .erp-dashboard>.card {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    /* erp-dashboard-layout은 전체 너비 사용, 내부 요소에 padding 적용 */
+    .erp-dashboard-layout {
+      display: block;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      padding-left: 1rem;
+      padding-right: 1rem;
+      box-sizing: border-box !important;
+      margin: 0 !important;
+    }
+
+    .erp-dashboard-filters,
+    .erp-dashboard-workqueue {
+      min-width: 0;
+    }
+
+    .erp-dashboard-workqueue {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .erp-lahom-logo {
+      height: 1.25em;
+      width: auto;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 992px) {
+
+      .erp-dashboard-layout {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+      }
+
+      .erp-dashboard-workqueue {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+    /* 작업 큐 가로 스크롤 및 최소 너비 확보 */
+    .table-responsive {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box;
+    }
+    /* 프로세스 맵 1줄 고정 */
+    .erp-pro-pipeline__stage {
+      min-width: 100px;
+      padding: 0.4rem !important;
+      box-shadow: none !important;
+    }
+
+    .erp-pro-pipeline__stage .fw-bold {
+      font-size: 1.05rem;
+    }
+
+    .erp-pro-pipeline__stage .text-muted {
+      font-size: 0.9rem;
+    }
+
+    .erp-pro-pipeline__stage .badge {
+      font-size: 0.75rem;
+      padding: 0.2em 0.45em;
+    }
+
+    /* 필터 1줄 레이아웃 */
+    #erp-filters-form .collapse {
+      width: 100%;
+    }
+
+    #erp-filters-form .form-control,
+    #erp-filters-form .form-select,
+    #erp-filters-form .btn {
+      font-size: 0.85rem;
+      padding: 0.3rem 0.45rem;
+    }
+
+    #erp-filters-form .form-control {
+      max-width: 160px;
+      min-width: 120px;
+    }
+
+    .erp-dashboard-filters .card-body {
+      padding: 0.6rem 0.7rem;
+    }
+
+    .erp-dashboard-filters .fw-bold {
+      font-size: 0.95rem;
+    }
+    /* 미니멀 아이콘/텍스트 크기 통일 */
+    .erp-dashboard .fas,
+    .erp-dashboard .far {
+      font-size: 0.95rem;
+    }
+    /* 전체 텍스트 크기 증가 */
+    .card-body {
+      font-size: 0.95rem;
+    }
+
+    .card-body .small {
+      font-size: 0.9rem !important;
+    }
+
+    .card-body h5,
+    .card-body h6 {
+      font-size: 1.1rem;
+    }
+
+    .card-body .fw-bold {
+      font-size: 1rem;
+    }
+
+    /* 프로세스 맵 호버 효과 */
+    .erp-pro-pipeline__stage {
+      transition: all 0.2s ease;
+    }
+
+    .erp-pro-pipeline__stage:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1) !important;
+    }
+
+/* ── 알림 패널(구 scripts.html 인라인) ── */
+  .notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #ff4757;
+    color: white;
+    font-size: calc(10px * var(--foms-fs, 1));
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  /* 머리줄이 흰 바탕이 된 뒤에도 옛 어두운 머리줄 값(흰 글자 · 반투명 흰 바탕)이 남아 종 아이콘이
+     흰 바탕 위 흰색으로 안 보였다(배지만 보임, 2026-11-08 점검). 옆 [홈] 단추(secondary)와 같은 색으로. */
+  .erp-pro-btn--icon {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--erp-bg-card);
+    border: 1px solid var(--erp-border);
+    color: var(--erp-text-primary);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .erp-pro-btn--icon:hover {
+    background: var(--erp-bg-sidebar);
+  }

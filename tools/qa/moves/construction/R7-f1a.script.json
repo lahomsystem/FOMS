@@ -1,0 +1,57 @@
+{
+  "moves": {
+    "frontend/construction_home/pc/shared-parts.ts": {
+      "about": "공용 스크립트가 걸어 둔 함수 읽기.",
+      "from": [
+        "static/js/construction/dashboard.js:invalidateConstructionOrderDetailAttachments as forgetDetail"
+      ]
+    },
+    "frontend/construction_home/pc/detail-data.ts": {
+      "about": "주문 상세에 쓸 자료.",
+      "from": [
+        "static/js/construction/dashboard.js:esc as plain",
+        "static/js/construction/dashboard.js:formatScheduleDateTimeDisplay as visitText",
+        "static/js/construction/dashboard.js:safeJsonFetch as readJson",
+        "static/js/construction/dashboard.js:__orderDetailPayloadCache as newStore",
+        "static/js/construction/dashboard.js:fetchOrderDetailPayload as readPayload"
+      ]
+    },
+    "frontend/construction_home/pc/detail.ts": {
+      "about": "주문 상세 채우기.",
+      "from": [
+        "static/js/construction/dashboard.js:patchConstructionDetailAttachments as fillFiles",
+        "static/js/construction/dashboard.js:loadOrderDetail as openDetail"
+      ]
+    },
+    "frontend/construction_home/pc/attachment-cards.ts": {
+      "about": "첨부 창의 분류 단추와 파일 카드.",
+      "from": [
+        "static/js/construction/dashboard.js:ATTACHMENT_CATEGORY_META as CATEGORIES",
+        "static/js/construction/dashboard.js:normalizeAttachmentCategory as categoryOf",
+        "static/js/construction/dashboard.js:renderAttachmentCategoryTabs as tabsHtml",
+        "static/js/construction/dashboard.js:renderAttachmentCategoryGallery as cardsHtml"
+      ]
+    },
+    "frontend/construction_home/pc/attachments.ts": {
+      "about": "첨부 창.",
+      "from": [
+        "static/js/construction/dashboard.js:openAttachmentsPreview as readFiles",
+        "static/js/construction/dashboard.js:showAttachmentAtIndex as openLarge",
+        "static/js/construction/dashboard.js:__attachmentsByCategory as AttachmentWindow"
+      ]
+    },
+    "frontend/construction_home/pc/list.ts": {
+      "about": "PC 목록의 배선.",
+      "from": [
+        "static/js/construction/dashboard.js:@1137 as bindPcList",
+        "static/js/construction/dashboard.js:renderNotificationBadge as renderCount"
+      ]
+    }
+  },
+  "screens": [
+    "templates/construction_home/pc/filters.html",
+    "templates/construction_home/pc/queue.html",
+    "templates/construction_home/pc/modals.html",
+    "templates/construction_home/body.html"
+  ]
+}

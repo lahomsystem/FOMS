@@ -1,0 +1,261 @@
+/* 주문 표의 칸에 들어가는 것: 배지, 단추, 펼친 주문 상세, 제품 항목. */
+    /* 제품 항목 카드 그리드 (모바일 + PC 공통, 전역) */
+    .erp-product-items-grid {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 1rem !important;
+      width: 100% !important;
+    }
+
+    .erp-product-items-card {
+      border: 1px solid #dee2e6 !important;
+      border-radius: 8px !important;
+      padding: 1rem !important;
+      background: #fff !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+    }
+
+    .erp-product-items-row {
+      display: grid !important;
+      grid-template-columns: 70px minmax(0, 1fr) !important;
+      column-gap: 4px !important;
+      padding: 0.4rem 0 !important;
+      border-bottom: 1px solid #f0f0f0 !important;
+    }
+
+    .erp-product-items-row:last-child {
+      border-bottom: none !important;
+    }
+
+    .erp-product-items-label {
+      font-weight: 700 !important;
+      color: #0d6efd !important;
+      font-size: var(--erp-detail-font, 1.1rem) !important;
+      white-space: nowrap !important;
+    }
+
+    .erp-product-items-value {
+      color: #212529 !important;
+      font-size: var(--erp-detail-font, 1.1rem) !important;
+      font-weight: 700 !important;
+      white-space: normal !important;
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+      min-width: 0 !important;
+    }
+
+    @media (min-width: 993px) {
+      .erp-product-items-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+    }
+    #erp-grid .fw-bold {
+      font-weight: 600 !important;
+      color: #212529;
+      font-size: 1rem;
+    }
+
+    #erp-grid .text-muted {
+      color: #6c757d !important;
+      font-size: 0.95rem;
+    }
+
+    /* 키워드 강조 */
+    #erp-grid .badge {
+      font-weight: 600;
+      padding: 0.5em 0.75em;
+      font-size: 0.95rem;
+    }
+
+    #erp-grid .badge.bg-danger {
+      background-color: #dc3545 !important;
+      color: #fff !important;
+    }
+
+    #erp-grid .badge.bg-warning {
+      background-color: #ffc107 !important;
+      color: #000 !important;
+    }
+
+    #erp-grid .badge.bg-success {
+      background-color: #198754 !important;
+      color: #fff !important;
+    }
+
+    #erp-grid .badge.bg-secondary {
+      background-color: #6c757d !important;
+      color: #fff !important;
+    }
+
+    #erp-grid .badge.bg-info {
+      background-color: #0dcaf0 !important;
+      color: #000 !important;
+    }
+
+    #erp-grid .badge.bg-primary {
+      background-color: #0d6efd !important;
+      color: #fff !important;
+    }
+
+    /* 버튼 스타일 개선 */
+    #erp-grid .btn-sm {
+      font-weight: 500;
+      padding: 0.4rem 0.75rem;
+      font-size: 1rem;
+    }
+
+    /* 텍스트 가독성 */
+    #erp-grid .text-truncate {
+      max-width: 200px;
+      font-size: 1rem;
+    }
+
+    /* 열기 버튼 잘림 방지 */
+    #erp-grid .erp-open-btn-icon {
+      white-space: nowrap;
+    }
+
+    /* 경보 컬럼: 배지 겹침 방지 및 세로 정렬 */
+    #erp-grid tbody td:nth-child(1) {
+      padding: 0.5rem 0.75rem;
+      vertical-align: top;
+    }
+
+    #erp-grid tbody td:nth-child(1) .erp-grid-alert-badges .badge {
+      font-size: 0.85rem !important;
+      padding: 0.35em 0.6em !important;
+      margin: 0;
+      white-space: nowrap;
+      line-height: 1.2;
+      width: fit-content;
+    }
+
+    /* 단계 컬럼: 배지 겹침 방지 */
+    #erp-grid tbody td:nth-child(2) {
+      padding: 0.5rem 0.75rem;
+      vertical-align: middle;
+    }
+
+    #erp-grid tbody td:nth-child(2) .badge {
+      font-size: 0.85rem !important;
+      padding: 0.35em 0.6em !important;
+      margin: 0 0 4px 0;
+      white-space: nowrap;
+      display: block;
+      line-height: 1.2;
+      width: fit-content;
+    }
+
+    #erp-grid tbody td:nth-child(2) .badge:last-child {
+      margin-bottom: 0;
+    }
+    /* 주문 상세 텍스트 크기 통일 */
+    .erp-order-detail {
+      --erp-detail-font: 1.2rem;
+    }
+
+    .erp-order-detail .erp-detail-label,
+    .erp-order-detail .erp-detail-value,
+    .erp-order-detail .erp-detail-text {
+      font-size: var(--erp-detail-font) !important;
+    }
+
+    .order-detail-content {
+      font-size: 1.2rem !important;
+    }
+
+    /* 열기 버튼: 아이콘만 */
+    .erp-open-btn-icon {
+      background: transparent !important;
+      border: 0 !important;
+      padding: 0 !important;
+      color: #6c757d;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .erp-open-btn-icon i {
+      font-size: 0.95rem;
+    }
+
+    /* 마우스 PC 는 누르는 넓이 28px(디자인 점검 2026-11-06, 아이콘만 15px). 배경이 없어 보이는 모양은 그대로다.
+       사방 -6.5px 로 자리는 예전 15px 그대로 차지해 아이콘 위치 · 줄 높이가 안 바뀌고, 넓어진 넓이는 칸 여백(8px) 안에 든다. */
+    @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+      .erp-open-btn-icon {
+        min-width: 28px;
+        min-height: 28px;
+        margin: -6.5px;
+      }
+    }
+/* ── 작업 큐 표 셀·뱃지 타이포 (인라인 style 대체) ─────────────────────────
+   filters_grid.html 이 행마다 같은 style="" 를 반복해 붙이고 있었다(스테이징 실측
+   552회 31.3KB = 주 행 마크업의 24.1%). 값은 9종뿐이라 클래스로 이관한다.
+   인라인 금지 정책(CLAUDE.md) 준수이기도 하다.
+
+   특이도 주의: 인라인 style 은 특이도가 최상이라 무엇이든 이겼지만, 클래스는 그렇지
+   않다. 같은 표에 `#erp-grid tbody td { font-size: 1rem }`(특이도 [1,0,2])이 있어
+   `.erp-main-row .erp-c-cell`([0,2,0])로는 진다 — 실제로 첫 배포에서 셀 글자가
+   17.6px → 14.4px 로 작아지는 회귀가 났다. 그래서 같은 `#erp-grid tbody` 스코프
+   ([1,1,1])로 선언해 !important 없이 이긴다. 이 스코프를 지우면 회귀가 재발한다. */
+
+#erp-grid tbody .erp-c-alert-badge {
+  font-size: 1.1rem;
+  padding: 0.5em 0.8em;
+}
+
+#erp-grid tbody .erp-c-stage-badge {
+  font-size: 1.1rem;
+  padding: 0.5em 0.7em;
+}
+
+#erp-grid tbody .erp-c-cell {
+  font-size: 1.1rem;
+  color: #495057;
+}
+
+#erp-grid tbody .erp-c-cell--wrap {
+  word-break: break-word;
+}
+
+#erp-grid tbody .erp-c-cell--strong {
+  font-size: 1.1rem;
+  color: #212529;
+}
+
+#erp-grid tbody .erp-c-muted {
+  font-size: 1.1rem;
+}
+
+/* 첨부/상세 진입 배지: 원본이 !important 로 Bootstrap .badge 를 눌렀다 —
+   ID 스코프로 특이도를 확보해 !important 없이 같은 결과를 낸다. */
+#erp-grid tbody .erp-c-openbadge {
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0.4em 0.7em;
+  text-align: center;
+  display: inline-block;
+}
+
+#erp-grid tbody a.erp-c-openbadge {
+  text-decoration: none;
+}
+
+#erp-grid tbody .erp-c-openbadge .fas {
+  font-size: 1rem;
+}
+
+#erp-grid tbody .erp-c-selfmeasure {
+  width: fit-content;
+}
+
+/* PC(993px~) 표의 셀 글자는 머리와 같은 0.875rem — 1.1rem(17.6px)이면 고객·연락처 칸이 세로로 꺾이고
+   표가 화면을 넘었다(2026-11-05 점검). 폰 카드형(~992px)은 위 1.1rem 그대로.
+   위와 같은 #erp-grid tbody 스코프([1,1,1])를 뒤에 둬서 이긴다 — 스코프를 빼면 `#erp-grid tbody td` 에 진다. */
+@media (min-width: 993px) {
+  #erp-grid tbody .erp-c-cell,
+  #erp-grid tbody .erp-c-cell--strong,
+  #erp-grid tbody .erp-c-muted {
+    font-size: 0.875rem;
+  }
+}

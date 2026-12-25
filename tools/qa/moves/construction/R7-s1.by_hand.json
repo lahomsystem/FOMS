@@ -38,5 +38,9 @@
   "foms/web/cs/as_installer_page.py:erp_as_installer_detail": {
     "why": "주문과 첨부 읽기를 queries/detail.py 로 옮겼다",
     "test": "tests/areas/test_as_installer_screens_same.py::test_who_may_open_the_detail"
+  },
+  "foms/web/cs/as_installer_page.py:installer_phone_response": {
+    "why": "옛 함수 맨 위에 새 코드로 가르는 갈림 줄이 들어갔고, 새 함수는 새 템플릿을 그린다. 나머지 줄은 같다",
+    "test": "tests/areas/test_as_installer_screens_same.py::test_phone_first_page"
   }
 }
