@@ -82,3 +82,14 @@ def test_new_ship_date_reminds_again(app, priced):
 
 def test_due_type_gets_phone_push():
     assert REMINDER_NOTIFICATION_TYPE in push_sender._DEFAULT_P1_TYPES
+
+
+def test_cancelled_order_is_not_reminded(app, priced):
+    """취소한 주문은 명세서를 낼 일이 없으니 알리지 않는다."""
+    kept = _bare_order(app, priced, "2026-11-10")
+    cancelled = _bare_order(app, priced, "2026-11-10")
+    db_session.get(Order, cancelled).status = "CANCELLED"
+    db_session.commit()
+    got = remind_unissued_partner_statements(db_session, now=NOW)
+    db_session.commit()
+    assert got["reminded"] == 1 and _due_ids() == [kept]

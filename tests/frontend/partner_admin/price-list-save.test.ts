@@ -92,6 +92,19 @@ describe('저장', () => {
     expect(need(root, '[data-pl-save-form]').hidden).toBe(true);
   });
 
+  it('오른쪽 칸에 적은 치수와 이름이 그대로 저장된다', async () => {
+    const root = await openPriceList();
+    await pickRow(root, '화장대 600');
+    await enter(panelField(root, '최소 mm'), '450');
+    await enter(panelField(root, '최대 mm'), '');
+    await enter(panelField(root, '구간 묶음 이름'), ' 새 묶음 ');
+    await enter(panelField(root, '협력사에게 보일 이름'), ' 화장대 좁은 것 ');
+    const { sheet: saved } = await saveAs(root, '시험판', '2026-12-20');
+    const item = saved.categories[0]!.rows[2]!.items[0]!;
+    expect(item.cond).toEqual({ dim: 'width', min: 450, group: '새 묶음' });
+    expect(item.partner_label).toBe('화장대 좁은 것');
+  });
+
   it('취소하면 저장 칸을 닫고 아무것도 보내지 않는다', async () => {
     const root = await openPriceList();
     await press(root, '[data-pl-save-open]');

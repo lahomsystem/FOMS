@@ -31,7 +31,9 @@ def test_notice_goes_to_partner_staff_only_once(app, world):
     assert sent == {world["partner_a"], world["partner_b"]}  # 우리 직원 · 꺼진 계정 없음
     again = _send()
     assert {r["verdict"] for r in again} == {"SKIP_ALREADY"}
-    assert db_session.query(Notification).filter(Notification.notification_type == "PARTNER_NOTICE").count() == 2
+    notices = db_session.query(Notification).filter(Notification.notification_type == "PARTNER_NOTICE").all()
+    assert len(notices) == 2
+    assert {(n.target_type, n.is_urgent, n.is_read) for n in notices} == {("USER", False, False)}
 
 
 def test_popup_shows_until_ok_then_next_notice(app, world):
@@ -47,6 +49,8 @@ def test_popup_shows_until_ok_then_next_notice(app, world):
     assert [n["title"] for n in resp.get_json()["data"]["pending"]] == ["둘째 공지"]
     state = db_session.query(NotificationUserState).filter(NotificationUserState.notification_id == first).one()
     assert state.ack_at is not None and state.read_at is not None
+    db_session.expire_all()
+    assert db_session.get(Notification, first).is_read is True
 
     second = resp.get_json()["data"]["pending"][0]["id"]
     assert client.post(f"/api/partner/notices/{second}/ack").get_json()["data"]["pending"] == []
