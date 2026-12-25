@@ -24,7 +24,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _send_first_drawing,
 )
 from tests.support.order_sd_patch import patch_sd as _patch_sd
-from tests.support.partner_portal_paths import build_partner_order_view
+from tests.support.partner_portal_paths import ITEMS_SCRIPT, build_partner_order_view
 
 _ITEMS = [
     {"product_name": "안방 붙박이장", "spec_rows": [{"spec_width": "5700(2402+1864+1434)", "spec_depth": "600",
@@ -96,7 +96,7 @@ def test_editable_only_while_intake_is_checked(app, world):
     order_id = _order(app, world["partner_a"])
     client = _client(app, db_session.get(User, world["partner_a"]))
     measure = client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
-    assert "품목 저장" in measure and 'id="ppItemRow"' in measure and "partner-items.js" in measure
+    assert "품목 저장" in measure and 'id="ppItemRow"' in measure and ITEMS_SCRIPT in measure
     _send_first_drawing(order_id)  # 도면 단계로 들어오므로 잠금은 저희 첫 도면부터
     drawing = client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
     assert "품목 저장" not in drawing and 'id="ppItemRow"' not in drawing

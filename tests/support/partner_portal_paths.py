@@ -120,6 +120,10 @@ _FILES = {
                        ("foms/areas/partner_portal/routes/orders.py", "foms/areas/partner_portal/routes/drawing.py")),
     # 화면이 싣는 스크립트와 CSS 의 이름
     "CALENDAR_SCRIPT": ("js/partner/partner-calendar.js", "dist/partner-portal-home.js"),
+    "ITEMS_SCRIPT": ("js/partner/partner-items.js", "dist/partner-portal-order.js"),
+    "ORDER_PHOTO_SCRIPT": ("js/partner/partner-photo-stage.js", "dist/partner-portal-order.js"),
+    "NOTICE_SCRIPT": ("js/partner/partner-notice.js", "dist/partner-portal-shell.js"),
+    "PUSH_SCRIPT": ("js/partner/partner-push.js", "dist/partner-portal-shell.js"),
     "SHIPMENT_CSS": ("css/contexts/partner/partner-shipment.css", "dist/partner-portal-shipment.css"),
 }
 

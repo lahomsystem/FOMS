@@ -133,7 +133,7 @@ def shipments():
 @partner_required
 def new_order():
     return render_template(
-        "partner/new_order.html",
+        "partner_portal/new_order.html",
         org=_org(),
         me=g.current_user,
         today=get_today_kst().isoformat(),
@@ -181,7 +181,7 @@ def order_detail(order_id: int):
     statements = order_statements(db, order.partner_org_id, order.id)
     drawing = _drawing_buttons(order, stage, finals)
     return render_template(
-        "partner/order_detail.html",
+        "partner_portal/order_detail.html",
         org=_org(),
         view=view,
         partner_files=partner_files,

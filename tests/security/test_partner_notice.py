@@ -10,7 +10,7 @@ from pathlib import Path
 from db import db_session
 from models import Notification, NotificationUserState, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
-from tests.support.partner_portal_paths import create_partner_notice, pending_partner_notices
+from tests.support.partner_portal_paths import NOTICE_SCRIPT, create_partner_notice, pending_partner_notices
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,7 +39,7 @@ def test_popup_shows_until_ok_then_next_notice(app, world):
     _send("둘째 공지", "다")
     client = _client(app, db_session.get(User, world["partner_a"]))
     page = client.get("/partner").get_data(as_text=True)
-    assert "data-pp-notice" in page and "첫 공지" in page and "partner-notice.js" in page
+    assert "data-pp-notice" in page and "첫 공지" in page and NOTICE_SCRIPT in page
     first = pending_partner_notices(db_session, db_session.get(User, world["partner_a"]))[0]["id"]
 
     resp = client.post(f"/api/partner/notices/{first}/ack")

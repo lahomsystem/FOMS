@@ -25,6 +25,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 â€” pytest fixture ì
     world,
 )
 from tests.support.partner_portal_paths import (
+    PUSH_SCRIPT,
     notify_partner_staff,
     partner_list_filters,
     partner_order_board,
@@ -148,7 +149,7 @@ def test_partner_can_subscribe_own_device_but_not_take_others(app, world, push_o
 
 def test_partner_layout_has_push_button_and_manifest(app, world):
     html = _client(app, db_session.get(User, world["partner_a"])).get("/partner").get_data(as_text=True)
-    assert "data-pp-webpush" in html and "partner-push.js" in html and "manifest-partner.json" in html
+    assert "data-pp-webpush" in html and PUSH_SCRIPT in html and "manifest-partner.json" in html
 
 
 def test_admin_partner_page_shows_push_device_count(app, world):

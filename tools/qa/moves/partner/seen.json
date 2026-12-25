@@ -70,12 +70,6 @@
   "static/css/contexts/partner/partner-shipment.css": ["7af588d89e5a85c5", "7ce2ad968e8e7473"],
   "static/css/contexts/partner/partner-statement-form.css": ["3d8298bfdec5e551", "86d2afc2f36ebd84"],
   "static/css/contexts/partner/partner-statement.css": ["1a03aebf7de54495", "85a8fb4b7b41aec4"],
-  "static/js/partner/partner-as-receive.js": ["d5b15e0fd53b8db4", "4a7fe916d7b00e5e"],
-  "static/js/partner/partner-channel-push.js": ["97c59c271de2c250", "2aa2175105193124"],
-  "static/js/partner/partner-order-delete.js": ["5497405a01db4ab1", "915c70f26579c1ba"],
-  "static/js/partner/partner-order-entry.js": ["135035d8277b24d0", "837079c49fb3524f"],
-  "static/js/partner/partner-order.js": ["f697b73fca88aba3", "fca4f49f9ed4119a"],
-  "static/js/partner/partner-receive-pick.js": ["9b01521cdfe99055", "301ee93428bd90f7"],
   "templates/admin/partner_price_list.html": ["f744f106574ed999", "71b79a9d140c55b5"],
   "templates/admin/partner_statement_profile.html": ["6cbb2ffc69874c67", "cd5ead4344ec4496"],
   "templates/admin/partners.html": ["670714c95c369cc8", "8b37ccc3f03bd8dc"],
@@ -1417,9 +1411,9 @@
     "foms/web/partner/__init__.py:_product_names → foms/areas/partner_portal/routes/pages.py:_product_names": {"old": "a1fa06a3368f104f", "new": "a1fa06a3368f104f", "verdict": "같음"},
     "foms/web/partner/__init__.py:_with_urls → foms/areas/partner_portal/routes/pages.py:_with_urls": {"old": "a2b07cccde5509f1", "new": "aae44e3a2208f539", "verdict": "부르는 것이 다름", "calls": {"mid_thumb_url → foms/core/files.py:mid_thumb_url": "foms/services/files/list_thumb.py:mid_thumb_url → foms/core/files.py:mid_thumb_url"}},
     "foms/web/partner/__init__.py:home → foms/areas/partner_portal/routes/pages.py:home": {"old": "8325a8fdebf8339b", "new": "f3d7174dab104d00", "verdict": "다름", "dropped": "@partner_portal_bp.route('')"},
-    "foms/web/partner/__init__.py:new_order → foms/areas/partner_portal/routes/pages.py:new_order": {"old": "038e66c2f814e2ef", "new": "7f8122828a4d0244", "verdict": "표대로만 다름", "dropped": "@partner_portal_bp.route('/orders/new')"},
+    "foms/web/partner/__init__.py:new_order → foms/areas/partner_portal/routes/pages.py:new_order": {"old": "038e66c2f814e2ef", "new": "80409e1a082d26f4", "verdict": "다름", "dropped": "@partner_portal_bp.route('/orders/new')"},
     "foms/web/partner/__init__.py:notices → foms/areas/partner_portal/routes/pages.py:notices": {"old": "c4411b5f30d46d7a", "new": "194349d4891b909a", "verdict": "다름", "dropped": "@partner_portal_bp.route('/notices')"},
-    "foms/web/partner/__init__.py:order_detail → foms/areas/partner_portal/routes/pages.py:order_detail": {"old": "16c82749efc409db", "new": "0c3538cf41bedb9b", "verdict": "다름", "dropped": "@partner_portal_bp.route('/orders/<int:order_id>')"},
+    "foms/web/partner/__init__.py:order_detail → foms/areas/partner_portal/routes/pages.py:order_detail": {"old": "16c82749efc409db", "new": "fb4dd5f69dbca40d", "verdict": "다름", "dropped": "@partner_portal_bp.route('/orders/<int:order_id>')"},
     "foms/web/partner/__init__.py:shipments → foms/areas/partner_portal/routes/pages.py:shipments": {"old": "11fe606e7d62ad8d", "new": "ae3fbbc065b4eff0", "verdict": "다름", "dropped": "@partner_portal_bp.route('/shipments')"},
     "foms/web/partner/statements.py:_context → foms/areas/partner_portal/routes/statement_pages.py:_context": {"old": "8a2d9f274ad0afb2", "new": "4f453f603d5c9e56", "verdict": "표대로만 다름"},
     "foms/web/partner/statements.py:_org → foms/areas/partner_portal/routes/statement_pages.py:_org": {"old": "885fe2ba929db330", "new": "94acf4effaed0e6b", "verdict": "표대로만 다름"},
@@ -1460,7 +1454,7 @@
     "foms/areas/partner_portal/routes/calendar.py": "4fdfcc55aaa98483",
     "foms/areas/partner_portal/routes/gate.py": "ad405265cfffafd1",
     "foms/areas/partner_portal/routes/notices.py": "c9e433108049f87c",
-    "foms/areas/partner_portal/routes/pages.py": "68f7d3ec0e522cdb",
+    "foms/areas/partner_portal/routes/pages.py": "8128496fd041d0d5",
     "foms/areas/partner_portal/routes/statement_api.py": "c59357e9028a793a",
     "foms/areas/partner_portal/routes/statement_pages.py": "74231399f7650e68",
     "foms/areas/partner_portal/schemas/completion.py": "29544e39573b8927",
@@ -1877,7 +1871,7 @@
    },
    "rest": {
     "static/js/partner/partner-notice.js": "a19b5596ef48665d",
-    "static/js/partner/partner-portal.js": "d2dde84be7b04370",
+    "static/js/partner/partner-portal.js": "69981d40beeacbd1",
     "static/js/partner/partner-push.js": "889a93133bb066e4",
     "static/js/partner/partner-shell.js": "639f7bd8053e2f21"
    },
@@ -1888,18 +1882,18 @@
     "static/js/partner/partner-calendar.js:DOW → frontend/partner_portal/home/calendar.ts:DOW": {"old": "1cea4b599f8c0008", "new": "72b5fcc85eb89875", "verdict": "선언만 다름"},
     "static/js/partner/partner-calendar.js:init → frontend/partner_portal/home/calendar.ts:bindCalendar": {"old": "6113a846c40cba1b", "new": "fba429231bb28990", "verdict": "다름", "calls": {"Array.prototype.slice.call → daySheet": ""}},
     "static/js/partner/partner-calendar.js:label → frontend/partner_portal/home/calendar.ts:dayTitle": {"old": "ef281d6f883cb65c", "new": "cb8aeb92b371ae86", "verdict": "다름"},
-    "static/js/partner/partner-portal.js:bindApprove → frontend/partner_portal/order/forms.ts:bindApprove": {"old": "0876d8eb614fd6f8", "new": "ca274155403ccdf2", "verdict": "다름"},
-    "static/js/partner/partner-portal.js:bindJsonForm → frontend/partner_portal/order/forms.ts:bindJsonForm": {"old": "733b7b67f64156da", "new": "2809a31a98354ea5", "verdict": "다름"}
+    "static/js/partner/partner-portal.js:bindApprove → frontend/partner_portal/order/forms.ts:bindApprove": {"old": "0876d8eb614fd6f8", "new": "ef3329ae40a85dae", "verdict": "다름"},
+    "static/js/partner/partner-portal.js:bindJsonForm → frontend/partner_portal/order/forms.ts:bindJsonForm": {"old": "733b7b67f64156da", "new": "73e621fd51bf8f32", "verdict": "다름"}
    },
    "reads": {
     "frontend/partner_portal/home/calendar.ts": "f7bbfcf0b4bc557d",
-    "frontend/partner_portal/order/forms.ts": "1c7895574aa202e4",
+    "frontend/partner_portal/order/forms.ts": "0059b5c236e645b8",
     "static/js/partner/partner-calendar.js": "0e54522c6d03ebfa",
     "static/js/partner/partner-portal.js": "1f3107abed70bda5"
    },
    "rest": {
     "static/js/partner/partner-calendar.js": "0362bbb7f03e6887",
-    "static/js/partner/partner-portal.js": "d2dde84be7b04370"
+    "static/js/partner/partner-portal.js": "69981d40beeacbd1"
    },
    "text": "25ceb2e05ba2f34d"
   },
@@ -1930,7 +1924,7 @@
     "static/js/partner/partner-photo-stage.js:tile → frontend/partner_portal/upload/photo-tiles.ts:tile": {"old": "b9888b92b57b2c0e", "new": "cc246c2b0cf0e6d9", "verdict": "다름"},
     "static/js/partner/partner-photo-stage.js:zoneOf → frontend/partner_portal/upload/photo-tiles.ts:zoneOf": {"old": "04bfea832ca87bbd", "new": "c75407507a1f23e9", "verdict": "다름"},
     "static/js/partner/partner-portal.js:errorText → frontend/partner_portal/upload/send.ts:errorText": {"old": "d9828ec23ec54d08", "new": "34346ec5469c567f", "verdict": "다름"},
-    "static/js/partner/partner-portal.js:postJson → frontend/partner_portal/upload/send.ts:postJson": {"old": "d620789a45428518", "new": "9863863243120bfe", "verdict": "다름"},
+    "static/js/partner/partner-portal.js:postJson → frontend/partner_portal/upload/send.ts:postJson": {"old": "d620789a45428518", "new": "5d986845f86cc790", "verdict": "다름"},
     "static/js/partner/partner-portal.js:setStatus → frontend/partner_portal/upload/send.ts:setStatus": {"old": "f8db47baed15c9ac", "new": "8445207be84616dd", "verdict": "다름"},
     "static/js/partner/partner-portal.js:uploadFiles → frontend/partner_portal/upload/send.ts:uploadFiles": {"old": "6607253a911dbe37", "new": "64c818c8ef74799e", "verdict": "다름"},
     "static/js/partner/partner-portal.js:uploadOne → frontend/partner_portal/upload/send.ts:uploadOne": {"old": "69bebeaebee03d58", "new": "845467e400d0a059", "verdict": "다름"},
@@ -1941,7 +1935,7 @@
    "reads": {
     "frontend/partner_portal/upload/photo-tiles.ts": "37ac24030a8b73d2",
     "frontend/partner_portal/upload/photos.ts": "4239791282824b4e",
-    "frontend/partner_portal/upload/send.ts": "e3812badffe0d257",
+    "frontend/partner_portal/upload/send.ts": "21f2ccb67304d9d2",
     "frontend/partner_portal/upload/shrink.ts": "bd0905feb547d0d9",
     "static/js/partner/partner-photo-stage.js": "24b94a197aee182d",
     "static/js/partner/partner-portal.js": "1f3107abed70bda5",
@@ -1949,7 +1943,7 @@
    },
    "rest": {
     "static/js/partner/partner-photo-stage.js": "e2518ba947805aed",
-    "static/js/partner/partner-portal.js": "d2dde84be7b04370",
+    "static/js/partner/partner-portal.js": "69981d40beeacbd1",
     "static/js/partner/partner-upload-shrink.js": "72594c10bd70313f"
    },
    "text": "b75562de86e5ba05"
@@ -2054,6 +2048,121 @@
     "static/js/partner/partner-item-options.js": "55f4f10376fe4e13"
    },
    "text": "c4a1600515294a04"
+  },
+  "R5-p5c.script": {
+   "pairs": {
+    "static/js/partner/partner-order-entry.js:@235 → frontend/partner_portal/order_entry/fields.ts:bindFields": {"old": "b24047d2f2c0c56f", "new": "a0964c2f64345359", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order-entry.js:asItems → frontend/partner_portal/order_entry/fields.ts:asItems": {"old": "54d324fcb784aa9b", "new": "dd597b0e1b8af3e1", "verdict": "같음"},
+    "static/js/partner/partner-order-entry.js:bindAddress → frontend/partner_portal/order_entry/address.ts:bindAddress": {"old": "a0055c949101e06f", "new": "a4a17c0c5ae02896", "verdict": "다름"},
+    "static/js/partner/partner-order-entry.js:bindDate → frontend/partner_portal/order_entry/fields.ts:bindDate": {"old": "c52632afcaed96a7", "new": "9ddde5858de21381", "verdict": "다름"},
+    "static/js/partner/partner-order-entry.js:bindPhone → frontend/partner_portal/order_entry/fields.ts:bindPhone": {"old": "f751af6cf1cf8811", "new": "50a7f46a264afe99", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order-entry.js:bindProductPick → frontend/partner_portal/order_entry/fields.ts:bindProductPick": {"old": "d53d1304f7fee3b1", "new": "a4fbbae29e92f7b2", "verdict": "다름", "calls": {"PartnerProductPicker.open → openProductPicker (frontend/partner_portal/items/product-picker)": ""}},
+    "static/js/partner/partner-order-entry.js:bindTime → frontend/partner_portal/order_entry/fields.ts:bindTime": {"old": "fa3f349c78fef3bc", "new": "d93193bc90b752a9", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order-entry.js:countsOptions → frontend/partner_portal/order_entry/fields.ts:countsOptions": {"old": "44529042d009e579", "new": "30b96ca518ce3be8", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order-entry.js:formatPhone → frontend/partner_portal/order_entry/fields.ts:formatPhone": {"old": "f889726aa0fe3541", "new": "789cc334313fad3f", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order-entry.js:readNames → frontend/partner_portal/order_entry/fields.ts:readNames": {"old": "8944ddd413f1f8b5", "new": "82fbfd9490e130fb", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order-entry.js:resultRow → frontend/partner_portal/order_entry/address.ts:resultRow": {"old": "b09988e73d50e53d", "new": "69b2f1e3a666585e", "verdict": "선언만 다름"},
+    "static/js/partner/partner-portal.js:bindNewOrder → frontend/partner_portal/order_entry/save.ts:bindSave": {"old": "e8dcd80d5527069f", "new": "793074ea38ca0294", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/partner_portal/order_entry/address.ts": "9ef5ce7c0b4eb17d",
+    "frontend/partner_portal/order_entry/fields.ts": "c848f6b91b916db6",
+    "frontend/partner_portal/order_entry/save.ts": "fc165ce34df1afa1",
+    "static/js/partner/partner-order-entry.js": "135035d8277b24d0",
+    "static/js/partner/partner-portal.js": "1f3107abed70bda5"
+   },
+   "rest": {
+    "static/js/partner/partner-order-entry.js": "26663d514783ce96",
+    "static/js/partner/partner-portal.js": "69981d40beeacbd1"
+   },
+   "text": "f2f825a2346fd69d"
+  },
+  "R5-p6a.script": {
+   "pairs": {
+    "static/js/partner/partner-as-receive.js:@260 → frontend/partner_portal/order/as-receive.ts:onPaste": {"old": "207ee215312818eb", "new": "854d5f7102b5d7fe", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:@271 → frontend/partner_portal/order/as-receive.ts:loadPrev": {"old": "2c5dc6790637c536", "new": "5d56258ef97c35f9", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:@282 → frontend/partner_portal/order/as-receive.ts:onPageClick": {"old": "751e96e461a686d2", "new": "b4d500a6047b5f49", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:TITLES → frontend/partner_portal/order/as-receive-form.ts:TITLES": {"old": "9a9b664ae932a643", "new": "33a53dee0c99b3e1", "verdict": "선언만 다름"},
+    "static/js/partner/partner-as-receive.js:addFiles → frontend/partner_portal/order/as-receive.ts:bindFiles": {"old": "7c944efc65f94bd9", "new": "f06a01941fef6388", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:call → frontend/partner_portal/order/as-receive-call.ts:call": {"old": "b9dabda7fb1a3d7f", "new": "04313da630febb72", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:clipboardImages → frontend/partner_portal/order/as-receive.ts:clipboardImages": {"old": "ddaa2318250d0253", "new": "a67012f55edb4db8", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:close → frontend/partner_portal/order/as-receive.ts:closeAs": {"old": "e7432751dfca2a37", "new": "5bc37612d81df584", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:countPicks → frontend/partner_portal/order/as-receive-form.ts:countPicks": {"old": "cc19557be9a99e09", "new": "268735c3432af0ef", "verdict": "다름", "calls": {"modal.querySelectorAll → pickedPhotoIds": ""}},
+    "static/js/partner/partner-as-receive.js:fill → frontend/partner_portal/order/as-receive-form.ts:fill": {"old": "e7870379286d0b02", "new": "af9fe35414630eb2", "verdict": "다름", "calls": {"$ → part": ""}},
+    "static/js/partner/partner-as-receive.js:fillPicks → frontend/partner_portal/order/as-receive-form.ts:fillPicks": {"old": "831e2473004120dc", "new": "3fc64b0cdb3e4c3f", "verdict": "다름", "calls": {"$ → part": ""}},
+    "static/js/partner/partner-as-receive.js:fillPrev → frontend/partner_portal/order/as-receive-form.ts:fillPrev": {"old": "798c01641305ca89", "new": "63f736bd8c9bb77f", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:finish → frontend/partner_portal/order/as-receive-send.ts:finish": {"old": "3b29075fb64fe36c", "new": "d2b2391ffda59171", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:key → frontend/partner_portal/order/as-receive-send.ts:key": {"old": "691d4063390bdba4", "new": "2613045d83652879", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:open → frontend/partner_portal/order/as-receive.ts:openAs": {"old": "8c08524dfff3a5f0", "new": "a0b8e3665ee2601d", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:postJson → frontend/partner_portal/order/as-receive-call.ts:postJson": {"old": "df9e986e9532ee92", "new": "0d197ca19c27e7f9", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:push → frontend/partner_portal/order/as-receive-send.ts:push": {"old": "9ac855a64db3b758", "new": "afe96ebc3f901677", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:retry → frontend/partner_portal/order/as-receive-send.ts:retry": {"old": "0edfb98976370af0", "new": "de63c190dc35ba0a", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:say → frontend/partner_portal/order/as-receive-form.ts:say": {"old": "0f59c983963fa2e6", "new": "731f7c4c84181253", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:showFor → frontend/partner_portal/order/as-receive-form.ts:showFor": {"old": "889aafb42b7c7bc2", "new": "83886445664c318c", "verdict": "다름"},
+    "static/js/partner/partner-as-receive.js:submit → frontend/partner_portal/order/as-receive-send.ts:submit": {"old": "22b17227880d562a", "new": "721ae5772c999292", "verdict": "다름", "calls": {"content.value.trim → missing": ""}},
+    "static/js/partner/partner-as-receive.js:uploadAll → frontend/partner_portal/order/as-receive-send.ts:uploadAll": {"old": "aab691b4e828634f", "new": "43de7753c765fc21", "verdict": "다름"},
+    "static/js/partner/partner-receive-pick.js:@55 → frontend/partner_portal/order/receive-pick.ts:onClick": {"old": "fd01e4986adab72f", "new": "485d018721019a6a", "verdict": "다름"},
+    "static/js/partner/partner-receive-pick.js:picks → frontend/partner_portal/order/receive-pick.ts:picks": {"old": "f83d6e6d749d76d0", "new": "d7ff7ad9cb255ad4", "verdict": "다름"},
+    "static/js/partner/partner-receive-pick.js:question → frontend/partner_portal/order/receive-pick.ts:question": {"old": "7629375504448a96", "new": "02ee0307dbfa15ad", "verdict": "다름"},
+    "static/js/partner/partner-receive-pick.js:send → frontend/partner_portal/order/receive-pick.ts:send": {"old": "197e7e4afa8cf17c", "new": "5804d18a542d3284", "verdict": "다름", "calls": {"setStatus → setStatus (frontend/partner_portal/upload/send)": ""}}
+   },
+   "reads": {
+    "frontend/partner_portal/order/as-receive-call.ts": "8576c09eb8a66650",
+    "frontend/partner_portal/order/as-receive-form.ts": "366da7ab32f55fc0",
+    "frontend/partner_portal/order/as-receive-send.ts": "87f7abbbc4da4945",
+    "frontend/partner_portal/order/as-receive.ts": "cbcd08cd03a4cd3e",
+    "frontend/partner_portal/order/receive-pick.ts": "1c659755f991df15",
+    "static/js/partner/partner-as-receive.js": "d5b15e0fd53b8db4",
+    "static/js/partner/partner-receive-pick.js": "9b01521cdfe99055"
+   },
+   "rest": {
+    "static/js/partner/partner-as-receive.js": "3eab7ffd96da50ee",
+    "static/js/partner/partner-receive-pick.js": "1c4a4d121840b0b3"
+   },
+   "text": "fc6728bdfff9505a"
+  },
+  "R5-p6b.script": {
+   "pairs": {
+    "static/js/partner/partner-channel-push.js:@161 → frontend/partner_portal/order/channel-push.ts:bindChannelPush": {"old": "73e31eaf01dafef2", "new": "ee28b15f9ffc693e", "verdict": "다름"},
+    "static/js/partner/partner-channel-push.js:LABELS → frontend/partner_portal/order/channel-push.ts:LABELS": {"old": "14a871f77cab6af4", "new": "8e9576af0cdf3462", "verdict": "선언만 다름"},
+    "static/js/partner/partner-channel-push.js:WAITING → frontend/partner_portal/order/channel-push.ts:WAITING": {"old": "d7aba579298ef391", "new": "aabb74dfe1011bb3", "verdict": "선언만 다름"},
+    "static/js/partner/partner-channel-push.js:afterCreate → frontend/partner_portal/order/channel-push.ts:afterCreate": {"old": "3b6a1762b329c8d1", "new": "19fe531efaff3221", "verdict": "다름"},
+    "static/js/partner/partner-channel-push.js:bindDrawingRequest → frontend/partner_portal/order/channel-push.ts:bindDrawingRequest": {"old": "bf4e780327cad9eb", "new": "c8c84f10c2bf7d5e", "verdict": "다름"},
+    "static/js/partner/partner-channel-push.js:bindPanel → frontend/partner_portal/order/channel-push.ts:bindPanel": {"old": "7185bda3f709b371", "new": "186fc2ac0c33cc0c", "verdict": "다름"},
+    "static/js/partner/partner-channel-push.js:noteText → frontend/partner_portal/order/channel-push.ts:noteText": {"old": "84008ba5824d69ef", "new": "69c7cf07588d592f", "verdict": "다름"},
+    "static/js/partner/partner-channel-push.js:request → frontend/partner_portal/order/channel-push.ts:request": {"old": "4e3ac4c935d14413", "new": "da383f4720e22049", "verdict": "다름"},
+    "static/js/partner/partner-channel-push.js:send → frontend/partner_portal/order/channel-push.ts:send": {"old": "17f1b0fd02bf28dc", "new": "711c69f0e5ff272c", "verdict": "다름"},
+    "static/js/partner/partner-order-delete.js:@16 → frontend/partner_portal/order/delete.ts:bindDelete": {"old": "8bca63655f96791b", "new": "9c87b68ba3cf848e", "verdict": "다름"},
+    "static/js/partner/partner-order.js:INFO_KEYS → frontend/partner_portal/order/save.ts:INFO_KEYS": {"old": "7fd7f5f4fe61abde", "new": "f2ab9ed3c0958eea", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order.js:REQUEST_KEYS → frontend/partner_portal/order/save.ts:REQUEST_KEYS": {"old": "2170bb3acb6fa33a", "new": "9074eea47041b9b4", "verdict": "선언만 다름"},
+    "static/js/partner/partner-order.js:bindAttachmentLinks → frontend/partner_portal/order/save.ts:bindAttachmentLinks": {"old": "8916f996be2bce3f", "new": "2e2133b18f12167a", "verdict": "다름"},
+    "static/js/partner/partner-order.js:bindInfoSave → frontend/partner_portal/order/save.ts:bindInfoSave": {"old": "e32f9d8b36a3992d", "new": "b2db452deb989acd", "verdict": "다름"},
+    "static/js/partner/partner-order.js:bindItemsSave → frontend/partner_portal/order/save.ts:bindItemsSave": {"old": "ae3904dc72ae82cb", "new": "88d5a4ac2ccb7d1d", "verdict": "다름"},
+    "static/js/partner/partner-order.js:bindTabs → frontend/partner_portal/order/tabs.ts:bindTabs": {"old": "98edc60064a3564c", "new": "800c6705ed2f1df4", "verdict": "다름", "calls": {"document.querySelector → panelOf": ""}},
+    "static/js/partner/partner-order.js:hasStagedPhotos → frontend/partner_portal/order/save.ts:mayLosePhotos": {"old": "7ebcfd1c332e7fad", "new": "dc355e19078a544d", "verdict": "다름"},
+    "static/js/partner/partner-order.js:putJson → frontend/partner_portal/order/save.ts:putJson": {"old": "a4b4b9b79a9e61ab", "new": "4dd6818a34a095ba", "verdict": "다름"},
+    "static/js/partner/partner-order.js:showTab → frontend/partner_portal/order/tabs.ts:showTab": {"old": "5bc2716c6394c4a2", "new": "ee25f6c353468ea3", "verdict": "다름"},
+    "static/js/partner/partner-portal.js:bindMoreFiles → frontend/partner_portal/order/forms.ts:bindMoreFiles": {"old": "c8ab1bfb9f37b46f", "new": "7159b0b682e54aa6", "verdict": "다름"},
+    "static/js/partner/partner-portal.js:bindPostForm → frontend/partner_portal/order/forms.ts:bindPostForm": {"old": "780b7ea029e68dae", "new": "0d8fe07aed1b0be9", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/partner_portal/order/channel-push.ts": "a2bb3e5935de9c34",
+    "frontend/partner_portal/order/delete.ts": "b392ca1d0f252aba",
+    "frontend/partner_portal/order/forms.ts": "0059b5c236e645b8",
+    "frontend/partner_portal/order/save.ts": "a4a304cf5e24af9f",
+    "frontend/partner_portal/order/tabs.ts": "63c2fa2194bc4d22",
+    "static/js/partner/partner-channel-push.js": "97c59c271de2c250",
+    "static/js/partner/partner-order-delete.js": "5497405a01db4ab1",
+    "static/js/partner/partner-order.js": "f697b73fca88aba3",
+    "static/js/partner/partner-portal.js": "1f3107abed70bda5"
+   },
+   "rest": {
+    "static/js/partner/partner-channel-push.js": "67def3e56dff3765",
+    "static/js/partner/partner-order-delete.js": "3d911a1aed877e26",
+    "static/js/partner/partner-order.js": "ca7338133920da35",
+    "static/js/partner/partner-portal.js": "69981d40beeacbd1"
+   },
+   "text": "72fe8bcd3a1058c9"
   },
   "R5-p7.script": {
    "pairs": {

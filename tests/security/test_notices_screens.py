@@ -16,7 +16,7 @@ from db import db_session
 from models import Notice, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
-from tests.support.partner_portal_paths import create_partner_notice
+from tests.support.partner_portal_paths import NOTICE_SCRIPT, create_partner_notice
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -123,7 +123,7 @@ def test_partner_popup_queues_old_partner_notice_then_new_notice(app, world):
     _notice("목록만 공지", audience_partner_all=True, display_mode="LIST")
 
     html = _page(app, world["partner_a"], "/partner").get_data(as_text=True)
-    assert "data-pp-notice" in html and "partner-notice.js" in html
+    assert "data-pp-notice" in html and NOTICE_SCRIPT in html
     raw = re.search(r'data-pp-notice-queue="([^"]*)"', html).group(1)
     queue = json.loads(unescape(raw))
     assert [(n["source"], n["title"]) for n in queue] == [("partner", "기존 협력사 공지"), ("notice", "새 확인 공지")]

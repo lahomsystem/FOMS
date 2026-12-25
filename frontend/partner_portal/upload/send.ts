@@ -2,7 +2,8 @@
 import { reasonText } from '../../shell/api';
 import { shrinkFile } from './shrink';
 
-type Answer<T> = { success: true; data: T } | { success?: false; error?: unknown };
+type Refusal = { success?: false; error?: unknown; data?: unknown };
+type Answer<T> = { success: true; data: T } | Refusal;
 
 type Kind = 'photo' | 'draft';
 /** 제품에 딸리지 않은 파일과 그 종류. */
@@ -27,17 +28,20 @@ export function withOrderId(templateUrl: string | null, orderId: number): string
   return (templateUrl ?? '').replace(/\/0(\/files)?$/, `/${orderId}$1`);
 }
 
-/** JSON 이 아닌 답(점검 화면 따위)은 거절로 본다. */
-async function post<T>(url: string, options: RequestInit, refusal: (reason: string) => string): Promise<T> {
+/** 메서드를 적지 않으면 POST 다. JSON 이 아닌 답(점검 화면 따위)은 거절로 본다. */
+export async function post<T>(url: string, options: RequestInit, refusal: (reason: string, answer: Refusal | null) => string): Promise<T> {
   const response = await fetch(url, { method: 'POST', credentials: 'same-origin', ...options });
   const answer = await response.json().catch(() => null) as Answer<T> | null;
-  if (!answer?.success) throw new Error(refusal(errorText(answer)));
+  if (!answer?.success) throw new Error(refusal(errorText(answer), answer));
   return answer.data;
 }
 
+export function jsonBody(body: object): RequestInit {
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
 export function postJson<T>(url: string, body: object): Promise<T> {
-  const options = { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  return post<T>(url, options, (reason) => reason || '보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  return post<T>(url, jsonBody(body), (reason) => reason || '보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
 }
 
 export async function uploadOne(url: string, original: File, kind: Kind, itemIndex: number | null): Promise<void> {

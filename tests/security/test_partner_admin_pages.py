@@ -78,3 +78,10 @@ def test_empty_profile_fields_fall_back_to_defaults(admin, world):  # noqa: F811
     assert saved.status_code == 200
     again = admin.get(url).get_json()["data"]["supplier"]
     assert again == {**first, "name": "가짜공급"}
+
+
+def test_first_profile_save_works_without_a_version_but_the_next_one_does_not(admin, world):  # noqa: F811 — pytest fixture
+    url = f"/api/admin/partners/{world['org_a']}/statement-profile"
+    body = {"supplier": {"name": "가짜공급"}, "receiver": {}}
+    assert admin.post(url, json=body).status_code == 200
+    assert admin.post(url, json=body).status_code == 409

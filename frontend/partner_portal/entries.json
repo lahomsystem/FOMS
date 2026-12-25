@@ -1,15 +1,19 @@
 {
   "screens": {
+    "partner-portal-as-receive": "order/as-receive-main.ts",
     "partner-portal-home": "home/main.ts",
+    "partner-portal-new-order": "order_entry/main.ts",
+    "partner-portal-order": "order/main.ts",
     "partner-portal-shell": "shell/main.ts",
     "partner-portal-statement": "statement/main.ts",
     "partner-portal-statement-print": "statement/print.ts"
   },
   "styles": {
-    "partner-portal.css": "portal.css",
+    "partner-portal-as-modal.css": "as-modal.css",
     "partner-portal-product-picker.css": "product-picker.css",
     "partner-portal-shipment.css": "shipment.css",
+    "partner-portal-statement-print.css": "statement/print.css",
     "partner-portal-statement.css": "statement/main.css",
-    "partner-portal-statement-print.css": "statement/print.css"
+    "partner-portal.css": "portal.css"
   }
 }
