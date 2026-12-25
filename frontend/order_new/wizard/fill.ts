@@ -1,58 +1,59 @@
 /** 초안의 값을 마법사의 칸에 채운다. */
+import { ask } from '../../shell/hub';
 import { formatDepositDisplay, parseAmount, recalcWizardAmounts } from './amounts';
 import { readChecked } from './collect';
 import { applyProducts } from './product-cards';
+import type { Field, SaveDraft, SavedData, SavedPayload } from './types';
 
-// 하위 입력(지방주문 구분·긴급 사유)은 상위 체크가 켜졌을 때만 노출한다.
-export function syncFlagFieldVisibility(root) {
-  const regional = readChecked(root.querySelector("#wiz-flag-regional"));
-  const regionalField = root.querySelector("#wiz-regional-type-field");
-  if (regionalField) {
-    regionalField.hidden = !regional;
-  }
-  if (!regional) {
-    const typeEl = root.querySelector("#wiz-regional-construction-type");
-    if (typeEl) typeEl.value = "";
-    const loadEl = root.querySelector("#wiz-load-date");
-    if (loadEl) loadEl.value = "";
-  }
-  const urgent = readChecked(root.querySelector("#wiz-flag-urgent"));
-  const urgentField = root.querySelector("#wiz-urgent-reason-field");
-  if (urgentField) {
-    urgentField.hidden = !urgent;
-  }
-  if (!urgent) {
-    const reasonEl = root.querySelector("#wiz-urgent-reason");
-    if (reasonEl) reasonEl.value = "";
-  }
+/** 화면의 오류 글을 들고 있는 Alpine 가운데 여기서 쓰는 것. */
+interface AlpineData {
+  $data?: (root: Element) => { errors?: Record<string, string> | null } | null | undefined;
 }
 
-function applyFlags(root, flags) {
-  if (!flags) {
-    return;
+function showOnlyIf(root: Element, selector: string, shown: boolean): void {
+  const box = root.querySelector<HTMLElement>(selector);
+  if (box) box.hidden = !shown;
+}
+
+function setValue(root: Element, selector: string, value: string): void {
+  const el = root.querySelector<Field>(selector);
+  if (el) el.value = value;
+}
+
+/** 지방주문 구분 · 상차일 · 긴급 사유는 체크가 켜졌을 때만 보이고, 끄면 비운다. */
+export function syncFlagFieldVisibility(root: Element): void {
+  const regional = readChecked(root.querySelector<HTMLInputElement>("#wiz-flag-regional"));
+  showOnlyIf(root, "#wiz-regional-type-field", regional);
+  if (!regional) {
+    setValue(root, "#wiz-regional-construction-type", "");
+    setValue(root, "#wiz-load-date", "");
   }
-  const map = {
-    "#wiz-flag-regional": !!flags.regional_order,
-    "#wiz-flag-factory2": !!flags.factory2,
-    "#wiz-flag-urgent": !!flags.urgent,
-  };
-  Object.keys(map).forEach(function (sel) {
-    const el = root.querySelector(sel);
-    if (el) el.checked = map[sel];
-  });
-  const typeEl = root.querySelector("#wiz-regional-construction-type");
-  if (typeEl && flags.regional_construction_type) {
-    typeEl.value = flags.regional_construction_type;
+  const urgent = readChecked(root.querySelector<HTMLInputElement>("#wiz-flag-urgent"));
+  showOnlyIf(root, "#wiz-urgent-reason-field", urgent);
+  if (!urgent) setValue(root, "#wiz-urgent-reason", "");
+}
+
+function setChecked(root: Element, selector: string, on: boolean | undefined): void {
+  const el = root.querySelector<HTMLInputElement>(selector);
+  if (el) el.checked = !!on;
+}
+
+function applyFlags(root: Element, flags: SavedData['flags']): void {
+  if (!flags) return;
+  setChecked(root, "#wiz-flag-regional", flags.regional_order);
+  setChecked(root, "#wiz-flag-factory2", flags.factory2);
+  setChecked(root, "#wiz-flag-urgent", flags.urgent);
+  if (flags.regional_construction_type) {
+    setValue(root, "#wiz-regional-construction-type", flags.regional_construction_type);
   }
-  const reasonEl = root.querySelector("#wiz-urgent-reason");
-  if (reasonEl && flags.urgent_reason) {
-    reasonEl.value = flags.urgent_reason;
-  }
+  if (flags.urgent_reason) setValue(root, "#wiz-urgent-reason", flags.urgent_reason);
   syncFlagFieldVisibility(root);
 }
 
-export function applyPayload(root, payload, draftKey, scheduleSave) {
-  const data = (payload && payload.data) || {};
+export function applyPayload(
+  root: Element, payload: SavedPayload | null | undefined, draftKey: string, scheduleSave: SaveDraft,
+): void {
+  const data = payload?.data || {};
   applyBasic(root, data);
   applyProducts(root, data.items, draftKey, scheduleSave);
   applySchedule(root, data.schedule);
@@ -60,38 +61,35 @@ export function applyPayload(root, payload, draftKey, scheduleSave) {
   applyPayment(root, data);
 }
 
-function applyBasic(root, data) {
-  if (!data) return;
-  const map = {
+/** 값이 있는 칸만 채운다. 발주사 · 시간처럼 따로 보여 주는 칸이 따라오게 바뀌었다고 알린다. */
+function fillFields(root: Element, values: Record<string, string | undefined>): void {
+  for (const [selector, value] of Object.entries(values)) {
+    const el = root.querySelector<Field>(selector);
+    if (!el || !value) continue;
+    el.value = value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+}
+
+function applyBasic(root: Element, data: SavedData): void {
+  fillFields(root, {
     "#wiz-customer-name": data.customer_name,
     "#wiz-phone": data.phone,
     "#wiz-orderer": data.orderer,
     "#wiz-address": data.address,
     "#wiz-received-date": data.received_date,
-  };
-  Object.keys(map).forEach(function (sel) {
-    const el = root.querySelector(sel);
-    if (el && map[sel]) {
-      el.value = map[sel];
-      // combo(발주사 등) 표시 컨트롤이 canonical 값으로 재동기화되도록 알림.
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    }
   });
 }
 
-function applyPayment(root, data) {
-  if (!data) return;
-  const depositEl = root.querySelector("#wiz-deposit-amount");
-  if (depositEl) {
-    const depositRaw = data.deposit != null ? String(data.deposit).trim() : "";
-    depositEl.value = depositRaw ? formatDepositDisplay(parseAmount(depositRaw)) : "";
-  }
+function applyPayment(root: Element, data: SavedData): void {
+  const deposit = String(data.deposit ?? "").trim();
+  setValue(root, "#wiz-deposit-amount", deposit ? formatDepositDisplay(parseAmount(deposit)) : "");
   recalcWizardAmounts(root);
 }
 
-function applySchedule(root, schedule) {
+function applySchedule(root: Element, schedule: SavedData['schedule']): void {
   if (!schedule) return;
-  const map = {
+  fillFields(root, {
     "#wiz-measurement-date": schedule.measurement_date,
     "#wiz-measurement-time": schedule.measurement_time,
     "#wiz-construction-date": schedule.construction_date,
@@ -100,28 +98,15 @@ function applySchedule(root, schedule) {
     "#wiz-construction-manager": schedule.construction_manager,
     "#wiz-load-date": schedule.load_date,
     "#wiz-notes": schedule.notes,
-  };
-  Object.keys(map).forEach(function (sel) {
-    const el = root.querySelector(sel);
-    if (el && map[sel]) {
-      el.value = map[sel];
-      // 시간 combo의 표시 select/custom이 canonical 값으로 재동기화되도록 알림.
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    }
   });
 }
 
-export function applyAlpineErrors(root, errorMap) {
-  if (!window.Alpine || typeof Alpine.$data !== "function") {
-    return;
-  }
-  const data = Alpine.$data(root);
-  if (!data || typeof data.errors !== "object") {
-    return;
-  }
-  data.errors = errorMap || {};
+export function applyAlpineErrors(root: Element, errorMap: Record<string, string>): void {
+  const data = ask<AlpineData>('Alpine')?.$data?.(root);
+  if (!data || typeof data.errors !== "object") return;
+  data.errors = errorMap;
 }
 
-export function clearAlpineErrors(root) {
+export function clearAlpineErrors(root: Element): void {
   applyAlpineErrors(root, {});
 }

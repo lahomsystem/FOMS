@@ -1,176 +1,142 @@
 /** 제품 값과 계약금을 셈해 보여 준다. */
 import { collectProducts, readValue } from './collect';
+import type { DraftItem, SaveDraft, WizardTotals } from './types';
 
-export function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
+const ESCAPED: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+export function esc(s: string | number | null | undefined): string {
+  return String(s ?? "").replace(/[&<>"']/g, (mark) => ESCAPED[mark] ?? mark);
 }
 
-export function parseAmount(s) {
+export function parseAmount(s: string | number | null | undefined): number {
   const n = parseInt(String(s || "").replace(/[^\d]/g, ""), 10);
   return isNaN(n) ? 0 : n;
 }
 
-function formatMoneyKRW(num) {
-  const n = Number(num);
-  if (!Number.isFinite(n)) return "0원";
-  return Math.round(n).toLocaleString("ko-KR") + "원";
+function formatMoneyKRW(num: number): string {
+  if (!Number.isFinite(num)) return "0원";
+  return Math.round(num).toLocaleString("ko-KR") + "원";
 }
 
-export function formatDepositDisplay(num) {
+export function formatDepositDisplay(num: number | null | undefined): string {
   if (num == null || !Number.isFinite(num) || num < 0) return "0원";
-  return num === 0 ? "0원" : num.toLocaleString("ko-KR") + "원";
+  return num.toLocaleString("ko-KR") + "원";
 }
 
-export function buildWizardTotals(items, depositRaw) {
-  let itemsTotal = 0;
-  (items || []).forEach(function (item) {
-    itemsTotal += parseAmount(item && item.price);
-  });
-  // 제품 가격 입력 전(itemsTotal=0)에는 예약금 상한이 없다. 0으로 clamp 하면
-  // 최초 입력한 예약금이 통째로 사라진다(placeholder "0원"과 구분 불가).
-  let deposit = parseAmount(depositRaw);
-  if (itemsTotal > 0) {
-    deposit = Math.min(deposit, itemsTotal);
-  }
-  const balance = Math.max(0, itemsTotal - deposit);
+/** 제품 값을 아직 안 적었으면 계약금을 줄이지 않는다. 줄이면 먼저 적은 계약금이 사라진다. */
+export function buildWizardTotals(items: Pick<DraftItem, 'price'>[], depositRaw: string): WizardTotals {
+  const itemsTotal = items.reduce((sum, item) => sum + parseAmount(item.price), 0);
+  const typed = parseAmount(depositRaw);
+  const deposit = itemsTotal > 0 ? Math.min(typed, itemsTotal) : typed;
   return {
     items_total: itemsTotal,
     deposit_amount: deposit,
-    balance_amount: balance,
+    balance_amount: Math.max(0, itemsTotal - deposit),
   };
 }
 
-export function recalcWizardAmounts(root) {
-  const items = collectProducts(root);
-  const depositRaw = readValue(root.querySelector("#wiz-deposit-amount"));
-  const totals = buildWizardTotals(items, depositRaw);
+export function recalcWizardAmounts(root: Element): WizardTotals {
+  const depositRaw = readValue(root.querySelector<HTMLInputElement>("#wiz-deposit-amount"));
+  const totals = buildWizardTotals(collectProducts(root), depositRaw);
   const totalEl = root.querySelector("#foms-wizard-items-total");
   if (totalEl) {
     totalEl.textContent = formatMoneyKRW(totals.items_total);
   }
-  const balanceRow = root.querySelector("#foms-wizard-balance-row");
-  const balanceEl = root.querySelector("#foms-wizard-balance-amount");
-  const showAmountRows = totals.items_total > 0;
+  const balanceRow = root.querySelector<HTMLElement>("#foms-wizard-balance-row");
   if (balanceRow) {
-    balanceRow.hidden = !showAmountRows;
+    balanceRow.hidden = totals.items_total <= 0;
   }
+  const balanceEl = root.querySelector("#foms-wizard-balance-amount");
   if (balanceEl) {
     balanceEl.textContent = formatMoneyKRW(totals.balance_amount);
   }
   return totals;
 }
 
-function bindWizardAmountInput(inputEl, root, scheduleSave, onRecalc) {
-  if (!inputEl || inputEl.dataset.fomsWizardAmountBound === "1") {
-    return;
+/** 커서를 옮긴다. 아이폰은 값을 바꾼 직후 커서를 맨 끝으로 돌려놓을 때가 있어 다음 프레임에 한 번 더 맞춘다. */
+function applyAmountCaret(el: HTMLInputElement, pos: number): void {
+  try {
+    el.setSelectionRange(pos, pos);
+  } catch {
+    return; // 커서를 둘 수 없는 칸이면 그대로 둔다
   }
-  inputEl.dataset.fomsWizardAmountBound = "1";
-  // caret 을 실제로 옮긴다. iOS Safari 는 값 재대입 직후 caret 을 끝으로 되돌리는 경우가
-  // 있어(접미사 "원" 뒤로 밀림) 다음 프레임에 한 번 더 확인해 바로잡는다.
-  function applyAmountCaret(el, pos) {
-    if (!el || typeof el.setSelectionRange !== "function") return;
+  window.requestAnimationFrame(() => {
+    if (document.activeElement !== el || el.selectionStart === pos) return;
     try {
       el.setSelectionRange(pos, pos);
-    } catch (_e) {
-      return; /* 포커스 밖 — caret 복원 실패는 무해 */
+    } catch {
+      // 커서를 못 옮겨도 적은 값은 그대로다
     }
-    if (typeof window.requestAnimationFrame !== "function") return;
-    window.requestAnimationFrame(function () {
-      if (document.activeElement !== el || el.selectionStart === pos) return;
-      try {
-        el.setSelectionRange(pos, pos);
-      } catch (_e2) {
-        /* 무해 */
-      }
-    });
-  }
-  function setAmountCaretBeforeSuffix(el) {
-    if (!el || typeof el.setSelectionRange !== "function" || !String(el.value || "").endsWith("원")) return;
-    applyAmountCaret(el, Math.max(0, String(el.value || "").length - 1));
-  }
-  // 재포맷 후 caret 을 "끝에서부터의 오프셋"으로 보존한다(중간 자릿수 수정 시 끝으로
-  // 튀지 않게). 접미사 "원" 뒤로는 절대 두지 않는다.
-  function restoreAmountCaret(el, prevValue, prevCaret, formatted) {
-    const caret = prevCaret == null ? prevValue.length : prevCaret;
-    const fromEnd = Math.max(1, prevValue.length - caret);
-    applyAmountCaret(el, Math.max(0, formatted.length - fromEnd));
-  }
-  function deleteAmountDigitBeforeSuffix(el) {
-    const value = String(el.value || "");
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    if (!value.endsWith("원") || start == null || end == null || start !== end || start !== value.length) {
-      return false;
-    }
-    const raw = value.replace(/[^0-9]/g, "");
-    if (!raw) return false;
-    const nextRaw = raw.slice(0, -1);
-    el.value = nextRaw ? formatDepositDisplay(parseInt(nextRaw, 10)) : "";
-    setAmountCaretBeforeSuffix(el);
-    if (onRecalc) onRecalc();
-    return true;
-  }
-  inputEl.addEventListener("keydown", function (event) {
-    if (event.key !== "Backspace") return;
-    if (deleteAmountDigitBeforeSuffix(this)) event.preventDefault();
-  });
-  inputEl.addEventListener("beforeinput", function (event) {
-    if (event.inputType !== "deleteContentBackward") return;
-    if (deleteAmountDigitBeforeSuffix(this)) event.preventDefault();
-  });
-  inputEl.addEventListener("input", function () {
-    const prevValue = String(this.value || "");
-    const prevCaret = this.selectionStart;
-    const raw = prevValue.replace(/[^0-9]/g, "");
-    if (!raw) {
-      this.value = "";
-      if (onRecalc) onRecalc();
-      if (scheduleSave) scheduleSave();
-      return;
-    }
-    const num = parseInt(raw, 10);
-    const formatted = formatDepositDisplay(num);
-    this.value = formatted;
-    restoreAmountCaret(this, prevValue, prevCaret, formatted);
-    if (onRecalc) onRecalc();
-    if (scheduleSave) scheduleSave();
   });
 }
 
-export function bindWizardDepositInput(root, scheduleSave) {
-  const depositEl = root.querySelector("#wiz-deposit-amount");
-  if (!depositEl) {
-    return;
-  }
-  bindWizardAmountInput(depositEl, root, scheduleSave, function () {
+/** 고친 자리를 끝에서부터 세어 커서를 되돌린다. '원' 뒤에는 두지 않는다. */
+function restoreAmountCaret(el: HTMLInputElement, prevValue: string, prevCaret: number | null): void {
+  const caret = prevCaret ?? prevValue.length;
+  const fromEnd = Math.max(1, prevValue.length - caret);
+  applyAmountCaret(el, Math.max(0, el.value.length - fromEnd));
+}
+
+function caretAtEnd(el: HTMLInputElement): boolean {
+  return el.selectionStart === el.selectionEnd && el.selectionStart === el.value.length;
+}
+
+/** 커서가 '원' 뒤에 있을 때 지우면 '원' 대신 마지막 숫자를 지운다. 지웠으면 true. */
+function deleteAmountDigitBeforeSuffix(el: HTMLInputElement): boolean {
+  if (!el.value.endsWith("원") || !caretAtEnd(el)) return false;
+  const digits = el.value.replace(/[^0-9]/g, "");
+  if (!digits) return false;
+  const left = digits.slice(0, -1);
+  el.value = left ? formatDepositDisplay(parseInt(left, 10)) : "";
+  if (el.value) applyAmountCaret(el, el.value.length - 1);
+  return true;
+}
+
+function formatTypedAmount(el: HTMLInputElement): void {
+  const prevValue = el.value;
+  const prevCaret = el.selectionStart;
+  const digits = prevValue.replace(/[^0-9]/g, "");
+  el.value = digits ? formatDepositDisplay(parseInt(digits, 10)) : "";
+  if (digits) restoreAmountCaret(el, prevValue, prevCaret);
+}
+
+/** 금액 칸에 천 단위 쉼표와 '원'을 붙인다. 같은 칸에는 한 번만 묶는다. */
+function bindWizardAmountInput(inputEl: HTMLInputElement, root: Element, scheduleSave: SaveDraft): void {
+  if (inputEl.dataset.fomsWizardAmountBound === "1") return;
+  inputEl.dataset.fomsWizardAmountBound = "1";
+  const deleteDigit = (event: Event): void => {
+    if (!deleteAmountDigitBeforeSuffix(inputEl)) return;
     recalcWizardAmounts(root);
+    event.preventDefault();
+  };
+  inputEl.addEventListener("keydown", (event) => {
+    if (event.key === "Backspace") deleteDigit(event);
   });
-  if (depositEl.dataset.fomsWizardDepositBlurBound === "1") {
-    return;
-  }
+  inputEl.addEventListener("beforeinput", (event) => {
+    if (event.inputType === "deleteContentBackward") deleteDigit(event);
+  });
+  inputEl.addEventListener("input", () => {
+    formatTypedAmount(inputEl);
+    recalcWizardAmounts(root);
+    scheduleSave();
+  });
+}
+
+export function bindWizardDepositInput(root: Element, scheduleSave: SaveDraft): void {
+  const depositEl = root.querySelector<HTMLInputElement>("#wiz-deposit-amount");
+  if (!depositEl) return;
+  bindWizardAmountInput(depositEl, root, scheduleSave);
+  if (depositEl.dataset.fomsWizardDepositBlurBound === "1") return;
   depositEl.dataset.fomsWizardDepositBlurBound = "1";
-  depositEl.addEventListener("blur", function () {
-    const items = collectProducts(root);
-    let itemsTotal = 0;
-    items.forEach(function (item) {
-      itemsTotal += parseAmount(item && item.price);
-    });
-    let num = parseAmount(this.value);
-    // 상한(출고가)이 아직 0이면 clamp 하지 않는다 — 최초 입력 시 값 증발 방지.
-    if (itemsTotal > 0) {
-      num = Math.min(num, itemsTotal);
-    }
-    this.value = num ? formatDepositDisplay(num) : "";
+  depositEl.addEventListener("blur", () => {
+    const { deposit_amount: deposit } = buildWizardTotals(collectProducts(root), depositEl.value);
+    depositEl.value = deposit ? formatDepositDisplay(deposit) : "";
     recalcWizardAmounts(root);
   });
 }
 
-export function bindWizardPriceInputs(root, scheduleSave) {
-  root.querySelectorAll('[data-product-field="price"]').forEach(function (priceEl) {
-    bindWizardAmountInput(priceEl, root, scheduleSave, function () {
-      recalcWizardAmounts(root);
-    });
+export function bindWizardPriceInputs(root: Element, scheduleSave: SaveDraft): void {
+  root.querySelectorAll<HTMLInputElement>('[data-product-field="price"]').forEach((priceEl) => {
+    bindWizardAmountInput(priceEl, root, scheduleSave);
   });
 }

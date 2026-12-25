@@ -1,95 +1,100 @@
 /** 마법사의 칸에서 값을 모은다. */
+import { ask } from '../../shell/hub';
+import type {
+  AttachmentReader, DraftBasic, DraftFlags, DraftItem, DraftSchedule, Field, SpecRow,
+} from './types';
 
-export function readValue(el) {
-  return (el && el.value ? el.value : "").trim();
+export function readValue(el: Field | null): string {
+  return (el?.value ?? "").trim();
 }
 
-export function collectBasic(root) {
+function readField(root: Element, selector: string): string {
+  return readValue(root.querySelector<Field>(selector));
+}
+
+export function collectBasic(root: Element): DraftBasic {
   return {
-    customer_name: readValue(root.querySelector("#wiz-customer-name")),
-    phone: readValue(root.querySelector("#wiz-phone")),
-    orderer: readValue(root.querySelector("#wiz-orderer")),
-    address: readValue(root.querySelector("#wiz-address")),
-    received_date: readValue(root.querySelector("#wiz-received-date")),
+    customer_name: readField(root, "#wiz-customer-name"),
+    phone: readField(root, "#wiz-phone"),
+    orderer: readField(root, "#wiz-orderer"),
+    address: readField(root, "#wiz-address"),
+    received_date: readField(root, "#wiz-received-date"),
   };
 }
 
-export function collectSchedule(root) {
+export function collectSchedule(root: Element): DraftSchedule {
   return {
-    measurement_date: readValue(root.querySelector("#wiz-measurement-date")),
-    measurement_time: readValue(root.querySelector("#wiz-measurement-time")),
-    construction_date: readValue(root.querySelector("#wiz-construction-date")),
-    construction_time: readValue(root.querySelector("#wiz-construction-time")),
-    sales_manager: readValue(root.querySelector("#wiz-sales-manager")),
-    construction_manager: readValue(root.querySelector("#wiz-construction-manager")),
-    // 상차일은 지방주문 전용 — 체크가 꺼지면 값이 남아도 전송하지 않는다.
-    load_date: readChecked(root.querySelector("#wiz-flag-regional"))
-      ? readValue(root.querySelector("#wiz-load-date"))
+    measurement_date: readField(root, "#wiz-measurement-date"),
+    measurement_time: readField(root, "#wiz-measurement-time"),
+    construction_date: readField(root, "#wiz-construction-date"),
+    construction_time: readField(root, "#wiz-construction-time"),
+    sales_manager: readField(root, "#wiz-sales-manager"),
+    construction_manager: readField(root, "#wiz-construction-manager"),
+    // 상차일은 지방주문에만 있다. 체크를 끄면 칸에 값이 남아 있어도 보내지 않는다.
+    load_date: readChecked(root.querySelector<HTMLInputElement>("#wiz-flag-regional"))
+      ? readField(root, "#wiz-load-date")
       : "",
-    notes: readValue(root.querySelector("#wiz-notes")),
+    notes: readField(root, "#wiz-notes"),
   };
 }
 
-export function collectPayment(root) {
+export function collectPayment(root: Element): { deposit: string } {
   return {
-    deposit: readValue(root.querySelector("#wiz-deposit-amount")),
+    deposit: readField(root, "#wiz-deposit-amount"),
   };
 }
 
-export function readChecked(el) {
-  return !!(el && el.checked);
+export function readChecked(el: HTMLInputElement | null): boolean {
+  return !!el?.checked;
 }
 
-// 주문 구분 플래그: 지방주문(=Order.is_regional 컬럼)·라홈시스템/긴급(=structured_data.flags).
-export function collectFlags(root) {
-  const regional = readChecked(root.querySelector("#wiz-flag-regional"));
-  const urgent = readChecked(root.querySelector("#wiz-flag-urgent"));
+/** 주문 구분(지방주문 · 2공장 · 긴급)을 읽는다. 딸린 칸은 체크가 켜졌을 때만 읽는다. */
+export function collectFlags(root: Element): DraftFlags {
+  const regional = readChecked(root.querySelector<HTMLInputElement>("#wiz-flag-regional"));
+  const urgent = readChecked(root.querySelector<HTMLInputElement>("#wiz-flag-urgent"));
   return {
     regional_order: regional,
     regional_construction_type: regional
-      ? readValue(root.querySelector("#wiz-regional-construction-type"))
+      ? readField(root, "#wiz-regional-construction-type")
       : "",
-    factory2: readChecked(root.querySelector("#wiz-flag-factory2")),
-    urgent: urgent,
-    urgent_reason: urgent ? readValue(root.querySelector("#wiz-urgent-reason")) : "",
+    factory2: readChecked(root.querySelector<HTMLInputElement>("#wiz-flag-factory2")),
+    urgent,
+    urgent_reason: urgent ? readField(root, "#wiz-urgent-reason") : "",
   };
 }
 
-// 가로(W)는 textarea 라 줄바꿈이 섞일 수 있다. 저장 전 공백 1칸으로 평탄화한다.
-function readSpecWidth(el) {
-  return readValue(el).replace(/\s+/g, " ");
+function readProductField(box: Element, name: string): string {
+  return readField(box, `[data-product-field="${name}"]`);
 }
 
-export function collectProducts(root) {
-  const cards = root.querySelectorAll("[data-product-index]");
-  const items = [];
-  const readAtt = window.FomsWizardAttachments && window.FomsWizardAttachments.readAttachments;
-  cards.forEach(function (card) {
-    let specRows = [];
-    card.querySelectorAll("[data-spec-row]").forEach(function (sr) {
-      specRows.push({
-        spec_width: readSpecWidth(sr.querySelector('[data-product-field="spec_width"]')),
-        spec_depth: readValue(sr.querySelector('[data-product-field="spec_depth"]')),
-        spec_height: readValue(sr.querySelector('[data-product-field="spec_height"]')),
-      });
-    });
-    if (!specRows.length) {
-      specRows = [{ spec_width: "", spec_depth: "", spec_height: "" }];
-    }
-    items.push({
-      product_name: readValue(card.querySelector('[data-product-field="product_name"]')),
-      spec_rows: specRows,
-      internal: readValue(card.querySelector('[data-product-field="internal"]')),
-      color: readValue(card.querySelector('[data-product-field="color"]')),
-      option_detail: readValue(card.querySelector('[data-product-field="option_detail"]')),
-      handle: readValue(card.querySelector('[data-product-field="handle"]')),
-      misc: readValue(card.querySelector('[data-product-field="misc"]')),
-      price: readValue(card.querySelector('[data-product-field="price"]')),
-      measurement_date: readValue(card.querySelector('[data-product-field="measurement_date"]')),
-      construction_date: readValue(card.querySelector('[data-product-field="construction_date"]')),
-      extra_input: readValue(card.querySelector('[data-product-field="extra_input"]')),
-      attachments: readAtt ? readAtt(card) : [],
-    });
-  });
-  return items;
+/** 가로 칸에는 줄을 바꿔 적을 수 있어서, 줄바꿈을 빈칸 하나로 바꾼다. */
+function readSpecWidth(row: Element): string {
+  return readProductField(row, "spec_width").replace(/\s+/g, " ");
+}
+
+function collectSpecRows(card: Element): SpecRow[] {
+  const rows = [...card.querySelectorAll("[data-spec-row]")].map((row) => ({
+    spec_width: readSpecWidth(row),
+    spec_depth: readProductField(row, "spec_depth"),
+    spec_height: readProductField(row, "spec_height"),
+  }));
+  return rows.length ? rows : [{ spec_width: "", spec_depth: "", spec_height: "" }];
+}
+
+export function collectProducts(root: Element): DraftItem[] {
+  const readAttachments = ask<AttachmentReader>('FomsWizardAttachments')?.readAttachments;
+  return [...root.querySelectorAll("[data-product-index]")].map((card) => ({
+    product_name: readProductField(card, "product_name"),
+    spec_rows: collectSpecRows(card),
+    internal: readProductField(card, "internal"),
+    color: readProductField(card, "color"),
+    option_detail: readProductField(card, "option_detail"),
+    handle: readProductField(card, "handle"),
+    misc: readProductField(card, "misc"),
+    price: readProductField(card, "price"),
+    measurement_date: readProductField(card, "measurement_date"),
+    construction_date: readProductField(card, "construction_date"),
+    extra_input: readProductField(card, "extra_input"),
+    attachments: readAttachments ? readAttachments(card) : [],
+  }));
 }

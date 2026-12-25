@@ -1,0 +1,126 @@
+{
+  "readValue": {
+    "why": "값이 없을 때를 el?.value ?? \"\" 로 짧게 적음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "collectBasic": {
+    "why": "칸 찾아 읽기를 readField 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "collectSchedule": {
+    "why": "칸 찾아 읽기를 readField 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "collectPayment": {
+    "why": "칸 찾아 읽기를 readField 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "readChecked": {
+    "why": "el?.checked 로 짧게 적음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "collectFlags": {
+    "why": "칸 찾아 읽기를 readField 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "readSpecWidth": {
+    "why": "칸 대신 규격 줄을 받아 readProductField 로 읽음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "collectProducts": {
+    "why": "규격 줄 모으기를 collectSpecRows 로 빼고 첨부 읽기를 ask 로 찾음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "preferNonEmpty": {
+    "why": "if 를 || 하나로 줄임",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "mergeAttachmentLists": {
+    "why": "forEach 두 겹을 for...of 로 바꿔 덜 겹치게 함",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "mergeProductItem": {
+    "why": "첫 규격 줄을 ?. 로 찾음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "mergeDraftPayload": {
+    "why": "제품 합치기를 mergeItems 로 빼고 문서를 한 번에 만듦",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "buildPayload": {
+    "why": "문서를 나중에 채우지 않고 같은 차례로 한 번에 만듦",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "syncFlagFieldVisibility": {
+    "why": "보이기와 비우기를 showOnlyIf · setValue 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "applyFlags": {
+    "why": "체크와 값 넣기를 setChecked · setValue 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "applyPayload": {
+    "why": "payload?.data 로 짧게 적음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "applyBasic": {
+    "why": "applySchedule 과 같던 채우기를 fillFields 로 합침",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "applySchedule": {
+    "why": "applyBasic 과 같던 채우기를 fillFields 로 합침",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "applyPayment": {
+    "why": "값 넣기를 setValue 로 뺌. 늘 문서를 받으므로 빈 것 확인을 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "applyAlpineErrors": {
+    "why": "window.Alpine 을 ask 로 찾음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "validateStep": {
+    "why": "단계별 확인을 checkBasic · checkProducts · checkRegionalType 으로 나눔",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "renderFlagsSummaryRow": {
+    "why": "표시 만들기를 flagChips · regionalLabel 로 나눔",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "renderSummary": {
+    "why": "기본 정보 · 제품 · 금액 · 일정을 함수 하나씩으로 나누고 안 쓰는 합계를 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "esc": {
+    "why": "바꿀 글자 표를 ESCAPED 로 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "formatMoneyKRW": {
+    "why": "숫자만 받으므로 Number 로 바꾸는 줄을 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "formatDepositDisplay": {
+    "why": "0 일 때도 같은 글이 나와 갈림을 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "buildWizardTotals": {
+    "why": "더하기를 reduce 로 바꾸고 늘 목록을 받으므로 빈 것 확인을 뺌",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "recalcWizardAmounts": {
+    "why": "잔금 줄을 숨길지 바로 셈함",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "bindWizardAmountInput": {
+    "why": "커서 옮기기 · 숫자 지우기 · 쉼표 넣기를 모듈 함수로 나누고 셈 다시 하기를 안에서 부름",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "bindWizardDepositInput": {
+    "why": "떠날 때의 셈을 buildWizardTotals 로 합침",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "bindWizardPriceInputs": {
+    "why": "셈 다시 하기를 넘기지 않음",
+    "test": "tests/frontend/order_new/n4a.test.ts"
+  }
+}
