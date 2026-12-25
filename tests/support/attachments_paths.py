@@ -17,8 +17,11 @@ _NEW_TICKET = f"{_NEW}.service.upload_ticket"
 
 _CODE = {
     # 모듈째 쓰는 것
-    "upload_routes": (_ROUTES, f"{_NEW}.routes.upload"),
-    "direct_upload": ("foms.api.files.direct_upload", f"{_NEW}.routes.direct_upload"),
+    "upload_routes": (_ROUTES, f"{_NEW}.service.upload"),
+    # 올린 파일을 첨부로 적는 함수. 옛 코드에서는 주소마다 있고 새 코드에서는 하나다
+    "write_upload": (f"{_ROUTES}:api_order_attachments_upload", f"{_NEW}.service.upload:save_attachment"),
+    "write_direct_upload": ("foms.api.files.direct_upload:api_order_attachments_complete",
+                            f"{_NEW}.service.upload:save_attachment"),
     "storage_delete_handler": ("foms.services.storage_delete_handler", f"{_NEW}.service.storage_delete"),
     "attachment_thumbnail": ("foms.services.order_attachment_thumbnail", f"{_NEW}.service.thumbnail"),
     "order_storage_cleanup": ("foms.services.order_storage_cleanup", f"{_NEW}.service.order_cleanup"),

@@ -549,21 +549,12 @@ def test_emit_helper_records_added_event(app):
 
 def test_upload_routes_emit_attachment_added(app):
     """업로드 라우트 2곳(멀티파트·direct complete) 모두 emit 배선이 있다."""
-    from tests.support.attachments_paths import direct_upload
+    from tests.support import attachments_paths
 
-    for module, func_name in (
-        (order_routes, "api_order_attachments_upload"),
-        (direct_upload, "api_order_attachments_complete"),
-    ):
-        source = Path(module.__file__).read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        target = next(
-            node for node in ast.walk(tree)
-            if isinstance(node, ast.FunctionDef) and node.name == func_name
-        )
-        body = ast.unparse(target)
+    for name in ("write_upload", "write_direct_upload"):
+        body = inspect.getsource(getattr(attachments_paths, name))
         assert "emit_attachment_event" in body and "ATTACHMENT_ADDED" in body, (
-            f"{func_name} 이 ATTACHMENT_ADDED 를 emit 하지 않는다")
+            f"{name} 이 ATTACHMENT_ADDED 를 emit 하지 않는다")
 
 
 # --------------------------------------------------------------------------

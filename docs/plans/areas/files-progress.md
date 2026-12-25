@@ -2,8 +2,8 @@
 
 전체 총괄이 이 글만 보고 어디까지 됐는지 안다. 작업이 끝날 때마다 적고, 길어도 30분마다 커밋하고 올린다.
 
-- **지금 하는 것**: 올리기 주소(a2 뒤쪽)를 나누는 중이다. `foms/areas/attachments/routes/{upload,direct_upload}.py` 만 남았다.
-- **다음에 할 것**: 덩이마다 마지막 확인(z1: `area_gate.py --skip smoke`, 견주기 여섯 가지, `feature_match.py`). `files` 와 `share` 는 먼저 할 수 있다.
+- **지금 하는 것**: 올리기 주소(a2 뒤쪽)를 나눈 코드를 담았다. `clean_area.py` 셋 모두 지킴, 옛 첨부 시험은 새 코드로 모두 통과한다. 옛 코드와 새 코드에 같은 요청을 보내 견주는 시험을 쓰는 중이고, 표에 적을 까닭 9개가 남았다.
+- **다음에 할 것**: 덩이마다 마지막 확인(z1: `area_gate.py --skip smoke`, 견주기 여섯 가지, `feature_match.py`).
 
 ## 덩이
 

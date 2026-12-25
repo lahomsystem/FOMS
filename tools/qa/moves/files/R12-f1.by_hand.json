@@ -39,14 +39,6 @@
     "why": "Redis 이름을 공통 함수 cache_name 으로 만든다. 만들어지는 글자는 전과 같다.",
     "test": "tests/domains/test_files_new_routes.py::test_handoff_shares_one_store_with_the_old_code"
   },
-  "_ENQUEUE_BACKOFF_SECONDS": {
-    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
-    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
-  },
-  "_enqueue_backoff_until": {
-    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
-    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
-  },
   "schedule_list_thumb": {
     "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
     "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
@@ -58,5 +50,21 @@
   "part_thumb_worker_enabled": {
     "why": "환경변수를 공통 함수 env_text 로 읽는다. 켜짐으로 보는 글자는 전과 같다.",
     "test": "tests/domains/test_files_new_routes.py::test_part_thumb_switch"
+  },
+  "foms/services/files/list_thumb_schedule.py:_ENQUEUE_BACKOFF_SECONDS": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "foms/services/files/part_thumb_schedule.py:_ENQUEUE_BACKOFF_SECONDS": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "foms/services/files/list_thumb_schedule.py:_enqueue_backoff_until": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
+  },
+  "foms/services/files/part_thumb_schedule.py:_enqueue_backoff_until": {
+    "why": "global 로 고치던 다시 시도하지 않는 때를 EnqueuePause 하나로 모았다. 60초 쉬는 것과 맡기는 값은 전과 같다.",
+    "test": "tests/domains/test_files_new_routes.py::test_schedules_pause_for_a_minute_after_a_failure"
   }
 }

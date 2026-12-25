@@ -87,10 +87,6 @@
     "why": "길어서 준비 · 자리 잡기 · 보내기 · 기록으로 나눴다. 차례와 남는 기록은 같다.",
     "test": "tests/domains/test_share_new_send.py::test_bundle_is_sent_the_same_way"
   },
-  "__all__": {
-    "why": "문서 이름표를 schemas/consult 로 옮겨 목록에서 뺐다.",
-    "test": "tests/domains/test_share_new_send.py::test_chat_answers_with_links"
-  },
   "handle_user_chat_message": {
     "why": "길어서 읽기 · 확인 · 링크 만들기 · 보내기 · 되돌리기로 나눴다. 돌려주는 이름과 남는 기록은 같다.",
     "test": "tests/domains/test_share_new_send.py::test_chat_refuses"
@@ -98,5 +94,13 @@
   "_send_link_sms": {
     "why": "길어서 자리 잡기와 결과 적기를 나눴다. 보내기 전에 저장하는 차례는 같다.",
     "test": "tests/domains/test_share_new_send.py::test_sweep_sends_the_link_by_sms"
+  },
+  "foms/services/share_consult.py:__all__": {
+    "why": "문서 이름표를 schemas/consult 로 옮겨 목록에서 뺐다.",
+    "test": "tests/domains/test_share_new_send.py::test_chat_answers_with_links"
+  },
+  "api_share_history_page": {
+    "why": "찾지 못했을 때의 화면을 함께 쓰는 error_page 로 그리고, 새 계약서 템플릿을 쓴다. 답과 남기는 기록은 전과 같다.",
+    "test": "tests/domains/test_share_new_routes.py::test_list_history_and_revoke_for_every_person"
   }
 }
