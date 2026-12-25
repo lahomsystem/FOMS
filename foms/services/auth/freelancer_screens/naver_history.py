@@ -5,7 +5,7 @@
 
 * ``admin.naver_ingest_triage`` — 워크벤치 화면. 켜진 프리랜서는 ``?tab=`` 과 상관없이 이력 탭만 그린다(처리 탭 ·
   처리 단추 · 실패 띠 · 수집 손잡이 없음 — :func:`foms.web.admin.naver_ingest._viewer_is_freelancer`).
-  워크벤치 게이트가 꺼진 옛 화면(처리 큐)은 404.
+  워크벤치 게이트가 꺼져 있으면 404.
 * ``admin.naver_ingest_triage_detail`` — 이력 줄 '원본 보기'(읽기 전용 조각, 버튼 없음).
 
 처리 pane(``triage/pane``) · 배지 수 · 발주확인 · 발송 · 취소 같은 쓰기 라우트는 열지 않는다(문지기 기본 거부).

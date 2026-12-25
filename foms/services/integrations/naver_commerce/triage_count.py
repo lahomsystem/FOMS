@@ -11,10 +11,8 @@ nav 는 **모든 페이지**에서 렌더되므로 요청마다 COUNT 를 새로
 신선도 약속은 그대로 **최대 30초**다 — 무효화 지점은 예전에도 없었고(TTL 만), 지금도 없다.
 처리 탭 렌더가 같은 정의로 센 값은 :func:`remember_triage_pending_count` 로 바로 넣는다.
 
-**모집단이 두 벌인 이유**: 워크벤치 v3 게이트가 켜진 사용자는 링크를 누르면 처리 탭
-목록(``_work_groups``)을 본다 — 확인 큐 ∪ 발주확인 전 집. 게이트가 꺼진 사용자는 옛
-트리아지 화면(확인 큐만)을 본다. 뱃지는 **그 사람이 실제로 볼 목록**과 같은 수여야
-한다. 한 벌로 통일하면 한쪽이 반드시 어긋난다(2026-08-23 nav 67 · 탭 45 결함).
+모집단은 링크를 누르면 나오는 처리 탭 목록(``_work_groups`` — 확인 큐 ∪ 발주확인 전 집)이다.
+뱃지는 **그 사람이 실제로 볼 목록**과 같은 수여야 한다.
 
 DB 만 읽는다 — 네이버 HTTP 는 여기서 절대 내지 않는다(WORKER 단일 출구 계약).
 """
@@ -45,60 +43,14 @@ SHARED_KEY_PREFIX = "foms:naver-triage-count:v1:"
 _lock = Lock()
 _cache: dict[str, tuple[float, int]] = {}
 
-#: 모집단별 **계산** 잠금(단일 비행). 캐시가 만료되는 순간 동시 요청이 몰리면 그 수만큼
-#: `_work_groups` 가 동시에 돈다 — 게이트 ON 경로는 콜드 1회가 113ms(스테이징 73집 실측,
+_CACHE_KEY = f"{CHANNEL}:work"
+
+#: **계산** 잠금(단일 비행). 캐시가 만료되는 순간 동시 요청이 몰리면 그 수만큼
+#: `_work_groups` 가 동시에 돈다 — 콜드 1회가 113ms(스테이징 73집 실측,
 #: 2026-08-24)라 동시 5명이면 조회가 5벌 나간다. 전 직원 개방 = 동시 사용자 증가라 정확히
 #: 이 자리가 위험하다. 한 명만 계산하고 나머지는 그 결과를 기다린다.
 #: gevent monkey-patch 하에서 `Lock` 대기는 그린렛 양보라 워커를 막지 않는다.
 _compute_locks: dict[str, Lock] = {}
-
-
-def _cache_key(workbench: bool) -> str:
-    """모집단별 캐시 키 — 게이트 on/off 가 같은 칸을 쓰면 서로의 값을 읽는다.
-
-    Args:
-        workbench: 워크벤치 v3 게이트가 켜진 사용자인가.
-
-    Returns:
-        str: 캐시 키.
-    """
-    return f"{CHANNEL}:{'work' if workbench else 'queue'}"
-
-
-def _queue_group_count(db: Any) -> int:
-    """옛 트리아지 화면 모집단 — 확인 대기 집 수(게이트 off 경로).
-
-    큐(``naver_ingest_triage``)에는 두 종류가 온다: 아직 주문이 없는 수집분
-    (``COLLECTED`` — "주문 만들기" 대기)과 주문은 생겼지만 사람이 안 본 건
-    (``LINKED``). 뱃지가 ``LINKED`` 만 세면 주문 만들기 대기가 0 으로 보인다
-    (T14-A 에서 실제로 났던 불일치).
-
-    **단위가 집인 이유**: 네이버는 본품과 구성 옵션을 각각 다른 상품주문으로 준다.
-    링크 행을 세면 한 집이 6건으로 잡혀 nav 는 140, 화면 필터는 43 을 보여줬다 —
-    같은 화면에서 업무량이 3배로 읽힌다(2026-08-20 감사 결함 #2).
-    묶음 식은 이력 표와 공유한다(``grouping.group_key_expression``).
-
-    Args:
-        db: 요청 스코프 DB 세션.
-
-    Returns:
-        int: 확인 대기 집 수.
-    """
-    from sqlalchemy import distinct, func
-
-    from foms.services.integrations.naver_commerce.grouping import group_key_expression
-    from models import ExternalOrderLink
-
-    return int(
-        db.query(func.count(distinct(group_key_expression())))
-        .filter(
-            ExternalOrderLink.channel == CHANNEL,
-            ExternalOrderLink.sync_status.in_(("COLLECTED", "LINKED")),
-            ExternalOrderLink.reviewed_at.is_(None),
-        )
-        .scalar()
-        or 0
-    )
 
 
 def _workbench_group_count(db: Any) -> int:
@@ -148,19 +100,17 @@ def _workbench_group_count(db: Any) -> int:
     return _actionable_count(groups)
 
 
-def compute_triage_pending_count(db: Any, *, workbench: bool = False) -> int:
+def compute_triage_pending_count(db: Any) -> int:
     """뱃지 숫자를 계산한다 — 사용자가 볼 목록과 **같은 정의**로.
 
     Args:
         db: 요청 스코프 DB 세션.
-        workbench: 워크벤치 v3 게이트가 켜진 사용자면 True(처리 탭 목록 길이),
-            아니면 False(옛 트리아지 확인 대기 집 수).
 
     Returns:
         int: 대기 집 수. 조회 실패 시 0(뱃지는 부가 정보라 페이지를 죽이지 않는다).
     """
     try:
-        return _workbench_group_count(db) if workbench else _queue_group_count(db)
+        return _workbench_group_count(db)
     except SQLAlchemyError as exc:
         logger.warning("[NAVER] 트리아지 대기 집 수 조회 실패: %s", exc)
         return 0
@@ -173,35 +123,32 @@ def compute_triage_pending_count(db: Any, *, workbench: bool = False) -> int:
         return 0
 
 
-def get_triage_pending_count(db: Any, *, workbench: bool = False) -> int:
+def get_triage_pending_count(db: Any) -> int:
     """30초 TTL 캐시로 확인 대기 건수를 반환한다(nav 렌더 경로 전용).
 
     Args:
         db: 요청 스코프 DB 세션.
-        workbench: 워크벤치 v3 게이트가 켜진 사용자인가. 모집단이 다르므로 캐시 칸도
-            나눈다 — 같은 칸을 쓰면 게이트 on 사용자가 off 사용자의 숫자를 읽는다.
 
     Returns:
         int: 대기 건수.
     """
-    key = _cache_key(workbench)
-    cached = _read_cache(key)
+    cached = _read_cache(_CACHE_KEY)
     if cached is not None:
         return cached
 
     # 여기부터가 단일 비행이다. 잠금을 기다린 쪽은 **다시 캐시를 본다** — 앞선 요청이
     # 방금 채워 놨으면 계산하지 않는다. 이 재확인이 없으면 잠금은 계산을 직렬화만 하고
     # 횟수는 그대로다(줄만 서고 일은 N번).
-    with _compute_lock(key):
-        cached = _read_cache(key)
+    with _compute_lock(_CACHE_KEY):
+        cached = _read_cache(_CACHE_KEY)
         if cached is not None:
             return cached
-        value = compute_triage_pending_count(db, workbench=workbench)
-        _write_cache(key, value)
+        value = compute_triage_pending_count(db)
+        _write_cache(_CACHE_KEY, value)
         return value
 
 
-def remember_triage_pending_count(value: int, *, workbench: bool) -> None:
+def remember_triage_pending_count(value: int) -> None:
     """**같은 정의로 이미 센** 값을 캐시에 넣는다 — 다음 배지 요청이 다시 세지 않게.
 
     처리 탭 렌더는 :func:`_workbench_group_count` 와 같은 함수(``_work_groups`` →
@@ -212,9 +159,8 @@ def remember_triage_pending_count(value: int, *, workbench: bool) -> None:
 
     Args:
         value: 손댈 수 있는 집 수.
-        workbench: 워크벤치 v3 모집단인가(캐시 칸).
     """
-    _write_cache(_cache_key(workbench), int(value))
+    _write_cache(_CACHE_KEY, int(value))
 
 
 def _shared_redis() -> Any | None:
@@ -270,7 +216,7 @@ def _write_cache(key: str, value: int) -> None:
 
 
 def _compute_lock(key: str) -> Lock:
-    """모집단별 계산 잠금을 준다(없으면 만든다).
+    """열쇠별 계산 잠금을 준다(없으면 만든다).
 
     잠금 순서는 **항상** 계산 잠금 → `_lock` 이다. 여기서는 `_lock` 만 짧게 잡고 곧바로
     놓으므로 역순 보유가 생기지 않는다(교착 없음).

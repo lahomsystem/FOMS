@@ -20,6 +20,7 @@ from foms.services.integrations.naver_commerce.fulfillment import (
     dispatch_order,
 )
 from models import ExternalOrderLink
+from tests.services.integrations._markup import is_disabled
 
 
 class _StubClient:
@@ -332,48 +333,19 @@ def test_confirm_button_shows_for_new_order_before_place_confirm(auth_client):
     _attach_link(link_id, order_id, "NEW")
 
     body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link_id}").get_data(as_text=True)
-    assert 'data-action="confirm"' in body
-    assert 'data-action="dispatch"' not in body
+    assert not is_disabled(body, "wb-confirm")
+    assert is_disabled(body, "wb-dispatch")
 
 
 def test_confirm_button_hidden_once_confirmed(auth_client):
-    """발주확인이 끝났으면 버튼 대신 완료 표시만 남는다(중복 호출 차단)."""
+    """발주확인이 끝났으면 버튼이 잠기고 완료 표시가 남는다(중복 호출 차단)."""
     order_id = _order_row("확인끝")
     link_id = _link("PO-H-DONE", order_no="N-H-DONE", place="OK")
     _attach_link(link_id, order_id, "NEW")
 
     body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link_id}").get_data(as_text=True)
-    assert 'data-action="confirm"' not in body
+    assert is_disabled(body, "wb-confirm")
     assert "발주확인 완료" in body
-
-
-def test_addon_dispatch_button_appears_only_after_place_confirm(auth_client):
-    """추가결제는 **발주확인 뒤** 발송처리 버튼이 뜬다(네이버가 그 순서를 강제한다)."""
-    order_id = _order_row("추가결제")
-    link_id = _link("PO-H-ADDON", order_no="N-H-ADDON", place="NOT_YET")
-    _attach_link(link_id, order_id, "ADDON")
-
-    body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link_id}").get_data(as_text=True)
-    assert 'data-action="confirm"' in body
-    assert 'data-action="dispatch"' not in body
-
-    link = db_session.get(ExternalOrderLink, link_id)
-    link.place_order_status = "OK"
-    db_session.commit()
-
-    body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link_id}").get_data(as_text=True)
-    assert 'data-action="dispatch"' in body
-
-
-def test_new_order_does_not_get_a_dispatch_button(auth_client):
-    """신규 주문의 발송처리는 실제 출고·시공 시점 일이라 여기서 누르지 않는다."""
-    order_id = _order_row("신규발송")
-    link_id = _link("PO-H-NEWDISP", order_no="N-H-NEWDISP", place="OK")
-    _attach_link(link_id, order_id, "NEW")
-
-    body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link_id}").get_data(as_text=True)
-    assert 'data-action="dispatch"' not in body
-    assert "실제 출고·시공 시점" in body
 
 
 def test_last_error_is_shown_not_swallowed(auth_client):
@@ -406,7 +378,7 @@ def test_reviewed_link_pane_is_still_reachable(auth_client):
 
     body = auth_client.get(f"/admin/naver-ingest/triage?link_id={link_id}").get_data(as_text=True)
     assert "PO-H-REVIEWED" in body
-    assert 'data-action="confirm"' in body
+    assert not is_disabled(body, "wb-confirm")
 
 
 def test_worker_keeps_the_failure_reason_instead_of_rolling_it_back(app, monkeypatch):

@@ -72,7 +72,6 @@ from foms.services.common.erp_shell_http import (
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
 from foms.services.feature_flags import (
     is_mobile_v2_shell,
-    is_ship_phone_v2_enabled,
     resolve_shell_variant_cached,
     wants_mobile_width_surfaces,
     wants_wide_viewport_surfaces,
@@ -94,7 +93,6 @@ from foms.services.shipment_dashboard_display import (
     enrich_shipment_rows,
     shipment_as_content_text,
     sort_shipment_rows,
-    build_shipment_mobile_queue_rows,
     shipment_item_factory,
     shipment_load_text,
 )
@@ -144,15 +142,13 @@ def _shipment_dashboard_order_scope():
 def _ship_phone_v2_on(current_user) -> bool:
     """폰 출고 새 화면(설계서 2026-12-03-mobile-shipment-my-schedule §6 ③ — 하루 출고표)을 그릴 요청인가.
 
-    모바일 셸 · 폰 폭 표면(지금 카드 화면이 그려지는 요청)이고 사람 스위치(``FOMS_SHIP_PHONE_V2``)를 켠 사람일 때만.
-    폰 [저장]이 표만 받는 요청(``ship_pc_table=1``)은 지금 길 그대로 둔다(그림 · 검색 날짜 고르기가 지금과 같게).
-    끈 사람은 False — 화면 · 쿼리 모두 지금 그대로다.
+    모바일 셸 · 폰 폭 표면일 때만. 폰 [저장]이 표만 받는 요청(``ship_pc_table=1``)은 새 화면을 그리지 않는다
+    (그림 · 검색 날짜 고르기가 PC 표와 같게).
     """
     if request.args.get('ship_pc_table') == '1':
         return False
     uid = getattr(current_user, 'id', None) if current_user else None
-    return (is_mobile_v2_shell(resolve_shell_variant_cached(uid)) and wants_mobile_width_surfaces()
-            and is_ship_phone_v2_enabled(uid))
+    return (is_mobile_v2_shell(resolve_shell_variant_cached(uid)) and wants_mobile_width_surfaces())
 
 
 def _panel_off_names(worker_settings: list, panel_dates: list) -> dict:
@@ -460,7 +456,7 @@ def erp_shipment_dashboard():
     # FCOMM-01(사용자 결정 2026-11-07): 켜진 프리랜서는 모든 조회의 바닥부터 연결 표의 내 주문만 — 검색 날짜 고르기 ·
     # 14일 패널 · 목록 · 협력사 희망일 주문이 모두 이 쿼리에서 나온다(아래 mine 강제 · is_order_related_to_user 와 겹친다).
     freelancer_viewer = is_list_freelancer(current_user)
-    # 폰 새 화면 '내 주문 | 전체'(설계서 2026-12-03-mobile-shipment-my-schedule §4.3 · ④, 사장님 답 4) — 스위치를 켠 사람의 폰만.
+    # 폰 새 화면 '내 주문 | 전체'(설계서 2026-12-03-mobile-shipment-my-schedule §4.3 · ④, 사장님 답 4) — 폰만.
     # 탭 값(ship_view)을 지금 mine_only 로 바꿔 넣어 패널 거르기 · 캐시 열쇠를 그대로 탄다('내 주문' 판정은 지금 그대로).
     # '내 주문'은 기간 보기(오늘 ~ 패널 끝)로 돌아 14일 패널에서 줄을 뽑는다(답 2 "2주만 보이기" — 추가 쿼리 없음).
     ship_phone_v2 = _ship_phone_v2_on(current_user)
@@ -776,7 +772,7 @@ def erp_shipment_dashboard():
             date_to=date_to if use_range else None,
         )
     # 그날(기간) 줄 종류 — 본 흐름이 열린 AS 주문의 시공일 줄은 시공 줄, 같은 날 AS 방문도 있으면 "AS 방문도".
-    # 정렬 · PC 표 · 하루치 출고표 · 폰 카드가 줄에 붙은 이 값을 읽는다.
+    # 정렬 · PC 표 · 하루치 출고표 · 폰 화면이 줄에 붙은 이 값을 읽는다.
     _preload_schedule_dates(db, rows)
     attach_shipment_row_kinds(
         rows,
@@ -791,7 +787,7 @@ def erp_shipment_dashboard():
         date_to=date_to if use_range else None,
     )
     rows = drop_sales_delivery_as_rows(rows)  # 옛 AS 주문의 시공일 AS 줄까지 영업/택배 전달 건은 뺀다(사장님 2026-12-16)
-    # 그날(기간) 별도 시공 판정 — 줄에 한 번 붙이고 표 · 하루치 출고표 · 폰 카드 · 이미지 저장이 이 값만 읽는다(쿼리 0,
+    # 그날(기간) 별도 시공 판정 — 줄에 한 번 붙이고 표 · 하루치 출고표 · 폰 화면 · 이미지 저장이 이 값만 읽는다(쿼리 0,
     # 설계서 2026-12-03-separate-install-count §7 끝). 기간 보기는 judge_span(§4.2 끝 제안).
     attach_shipment_separate(
         rows, sep_map=sep_map, known=sep_known, today=today_kst,
@@ -832,10 +828,10 @@ def erp_shipment_dashboard():
     )
     ship_force_pc_table = request.args.get('ship_pc_table') == '1'
     ship_omit_pc_table = mobile_v2_active and not wants_wide_viewport_surfaces() and not ship_force_pc_table
-    # PC 출고표 '준비' 칸 · 줄 왼쪽 띠(설계서 2026-12-03-mobile-shipment-my-schedule §4.4 · ② 단계) — 사람 번호 스위치를 켠 사람의
-    # PC 표에만. 판정은 이미 읽은 줄 칸에서(쿼리 0). 끈 사람 · 폰(PC 표 생략)은 붙이지 않는다 — 화면 · 쿼리 모두 지금 그대로.
+    # PC 출고표 '준비' 칸 · 줄 왼쪽 띠(설계서 2026-12-03-mobile-shipment-my-schedule §4.4 · ② 단계) — PC 표에만.
+    # 판정은 이미 읽은 줄 칸에서(쿼리 0). 폰(PC 표 생략)은 붙이지 않는다.
     # 캐시 두 조각(panel_aggregates · derived)은 날짜 칸 숫자만 담고 이 값을 담지 않아 지문에 넣지 않는다.
-    ship_ready_col = (not ship_omit_pc_table) and is_ship_phone_v2_enabled(getattr(current_user, 'id', None))
+    ship_ready_col = not ship_omit_pc_table
     # 폰 새 화면(③)도 같은 판정을 줄에 붙인다(배지 · 왼쪽 띠 · 요약 줄 — 쿼리 0).
     if ship_ready_col or ship_phone_v2:
         attach_ship_readiness(
@@ -907,15 +903,8 @@ def erp_shipment_dashboard():
         'erp_shipment_page.erp_shipment_dashboard', **_pc_table_args, ship_pc_table='1', foms_shell='fragment'
     )
 
-    # 소비처는 모바일 v2 표면(shipment_mobile_queue.html)뿐 — 광폭 마우스 PC 는 그 표면을
-    # 렌더하지 않으므로(dashboard_main.html 의 mobile_width_surfaces 게이트) 배치 조회도 건너뛴다.
     # 폰 새 화면(③)은 카드 빌더(첨부 · 미리보기 · 타임라인 · 담당 이름 배치)를 부르지 않는다 — 줄은 순수 함수가 만들고
     # 세부는 줄을 누를 때 받는다(설계서 §3 쿼리 표 "폰은 오히려 준다").
-    mobile_queue_rows = (
-        build_shipment_mobile_queue_rows(db, rows, current_user, mobile_v2_active=mobile_v2_active)
-        if wants_mobile_width_surfaces() and not ship_phone_v2
-        else []
-    )
     ship_phone = None
     if ship_phone_v2:
         ship_phone = build_ship_phone(
@@ -960,7 +949,6 @@ def erp_shipment_dashboard():
         date_to=date_to,
         use_date_range=use_range,
         rows=rows,
-        mobile_queue_rows=mobile_queue_rows,
         construction_panel_dates=construction_panel_dates,
         ship_off_names=_panel_off_names(worker_settings, construction_panel_dates),
         remaining_panel_dates=remaining_panel_dates,
@@ -1001,9 +989,9 @@ def erp_shipment_dashboard():
             export='xlsx',
         ),
         ship_as_rec_rows=ship_as_rec_rows,
-        # PC 출고표 '준비' 칸(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만) — 줄마다 r.ship_ready.
+        # PC 출고표 '준비' 칸 — 줄마다 r.ship_ready.
         ship_ready_col=ship_ready_col,
-        # 폰 새 화면(③ 하루 출고표 · 검색 결과) 자료 — 스위치를 켠 사람의 폰 요청만, 그 밖 None(지금 카드 화면 그대로).
+        # 폰 새 화면(③ 하루 출고표 · 검색 결과) 자료 — 폰 요청만, 그 밖 None.
         ship_phone=ship_phone,
         # 맨 위 재시공 묶음(사장님 "맨 위 재시공 묶음") — 스위치 · PC 표면만, 프리랜서는 끈다.
         remake_board=(None if (freelancer_viewer or ship_omit_pc_table)
@@ -1050,11 +1038,11 @@ def _sales_owner(order, user) -> bool:
 def _sheet_ready_view(db, order, user, target_date: str, sheet_sep, run_ids: set | None = None) -> dict | None:
     """PC 오른쪽 세부 창 · 폰 세부 창 '준비' 칸(설계서 2026-12-03-mobile-shipment-my-schedule §4.1 · §4.4) — 없으면 None.
 
-    ``?face=pc``(pc-ship-sheet.js 가 붙인다) · ``?face=phone``(phone-ship-sheet.js)이고 스위치를 켠 사람만 — 태블릿 서랍 ·
-    끈 사람은 지금 그대로(쿼리도 그대로). 제작 중 주문만 표를 더 읽는다: 공정 표시 줄 1 · 생산 회차 1(장 단위 "재단 3/5" ·
+    ``?face=pc``(pc-ship-sheet.js 가 붙인다) · ``?face=phone``(phone-ship-sheet.js)만 — 태블릿 서랍엔
+    없다(쿼리도 없다). 제작 중 주문만 표를 더 읽는다: 공정 표시 줄 1 · 생산 회차 1(장 단위 "재단 3/5" ·
     회차 없으면 '제작 대기'). 폰은 생산 회차를 이미 읽어 ``run_ids`` 로 넘긴다(다시 묻지 않는다).
     """
-    if request.args.get('face') not in ('pc', 'phone') or not is_ship_phone_v2_enabled(getattr(user, 'id', None)):
+    if request.args.get('face') not in ('pc', 'phone'):
         return None
     today = get_today_kst()
     ready = ship_readiness(order, day=target_date or None, today=today, outsourced=is_outsourced(sheet_sep))
@@ -1084,8 +1072,8 @@ def erp_shipment_tablet_sheet(order_id):
     order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
     if not order:
         abort(404)
-    # 폰 세부 창(설계서 2026-12-03-mobile-shipment-my-schedule §4.1 · ③) — 스위치를 켠 사람의 face=phone 만. 그 밖은 지금 서랍 그대로.
-    phone_face = request.args.get('face') == 'phone' and is_ship_phone_v2_enabled(getattr(current_user, 'id', None))
+    # 폰 세부 창(설계서 2026-12-03-mobile-shipment-my-schedule §4.1 · ③) — face=phone 만. 그 밖은 태블릿 서랍.
+    phone_face = request.args.get('face') == 'phone'
     if phone_face and request.args.get('part') == 'drawings':
         return _phone_drawings_response(db, order, current_user, (request.args.get('date') or '').strip()[:10])
 
@@ -1172,7 +1160,7 @@ def erp_shipment_tablet_sheet(order_id):
         load_refs=sheet_load_refs,
         load_lines=sheet_load_lines,
         load_edit=bool(can_edit_shipment(current_user)) and not is_list_freelancer(current_user),
-        load_size='pc' if request.args.get('face') == 'pc' and is_ship_phone_v2_enabled(getattr(current_user, 'id', None)) else 'tab',  # 스위치 끈 사람의 PC 창 = 지금 서랍 그대로
+        load_size='pc' if request.args.get('face') == 'pc' else 'tab',
         # 세부 창 [시공자 고르기] — 지정 권한이 없으면 None(이름판 자료는 화면 쪽 data-ship-people 이 싣는다).
         phone_assign=(phone_assign_view(order, sheet_items, sheet_sep, sheet_sep_map, current_user, is_as=row_is_as(order))
                       if phone_face else None),
@@ -1202,7 +1190,7 @@ def erp_shipment_tablet_sheet(order_id):
         load_text=shipment_load_text(sd, order),
         # 제품 줄 칩(시안 2) — 품목 줄마다 {공장: 장수}, 2공장 장이 없거나 AS 면 None(지금 시트 그대로). 쿼리 0.
         item_factory=shipment_item_factory(order, sd, sheet_items),
-        # PC 세부 창 '준비' 칸(face=pc · 스위치 켠 사람) — 태블릿 서랍 · 끈 사람은 None(지금 서랍 그대로).
+        # PC 세부 창 '준비' 칸(face=pc) — 태블릿 서랍은 None.
         ready_view=_sheet_ready_view(db, order, current_user, target_date, sheet_sep,
                                      run_ids=phone['run_ids'] if phone else None),
     ))

@@ -1,13 +1,12 @@
 {# C01: FOMS app shell — single mobile chrome entry (mockup shell-header + bottom nav) #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-order-timeline.css') }}?v=20261109f">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-sync-badge.css') }}?v=20261109f">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-qr-scan.css') }}?v=20261109f">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-qr-scan.css') }}?v=20261225b">
 <div
   class="foms-app-shell erp-mobile-shell-chrome"
   data-foms-app-shell
   data-erp-mobile-shell
-  data-offline-sw="{{ 'true' if flag_offline_sw else 'false' }}"
-  data-bottom-nav-htmx="{{ 'true' if flag_bottom_nav_htmx else 'false' }}">
+  data-offline-sw="{{ 'true' if flag_offline_sw else 'false' }}">
   {% include 'partials/shared/erp_mobile_shell_header.html' %}
   {% include 'partials/shared/erp_mobile_bottom_nav.html' %}
   {% include 'partials/shared/erp_mobile_early_tap.html' %}

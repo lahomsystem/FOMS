@@ -6,7 +6,6 @@ from typing import Any
 
 from foms.api.files import build_file_view_url
 from foms.services.drawing_confirm_cleanup import exclude_superseded_drawing_rows
-from foms.services.feature_flags import env_bool_or_mobile_v2
 from foms.services.files.list_thumb import list_thumb_url as _list_thumb_url  # 작은 칸 = 320px 작은 그림 길
 from foms.services.erp_display import (
     _ensure_dict,
@@ -28,7 +27,6 @@ from models import OrderAttachment
 
 __all__ = [
     "construction_stage_badge_modifier",
-    "construction_thumb_enabled",
     "enrich_construction_mobile_rows",
     "build_construction_preview_attachments_map",
     "build_construction_row_dtos",
@@ -70,21 +68,6 @@ def _preview_categories(*, drawing_only: bool) -> frozenset[str]:
     if drawing_only:
         return _DRAWING_CATEGORIES
     return _ATTACHMENT_CATEGORIES
-
-
-def construction_thumb_enabled(*, mobile_v2_active: bool = False) -> bool:
-    """Return whether construction mobile card thumbnails are enabled.
-
-    Args:
-        mobile_v2_active: ERP mobile v2 cohort active for current user.
-
-    Returns:
-        True when explicit env is truthy, or env unset and ``mobile_v2_active``.
-    """
-    return env_bool_or_mobile_v2(
-        "FOMS_V3_CONSTRUCTION_THUMB_ENABLED",
-        mobile_v2_active=mobile_v2_active,
-    )
 
 
 def construction_stage_badge_modifier(stage: str | None) -> str:
@@ -379,11 +362,10 @@ def enrich_construction_mobile_rows(
         db: SQLAlchemy session for attachment lookup.
         drawing_only: When True (시공팀), show drawing-category previews only.
     """
-    thumb_on = construction_thumb_enabled(mobile_v2_active=mobile_v2_active)
     # N+1 제거: 미리보기 첨부를 페이지 전체 1회 in_ 조회로 사전 그룹화(행마다 조회 X).
     preview_map = (
         build_construction_preview_attachments_map(db, rows, drawing_only=drawing_only)
-        if thumb_on
+        if mobile_v2_active
         else {}
     )
     for row in rows:
@@ -391,9 +373,9 @@ def enrich_construction_mobile_rows(
         row["stage_badge_modifier"] = construction_stage_badge_modifier(
             str(stage) if stage is not None else None
         )
-        row["construction_thumb_active"] = thumb_on
+        row["construction_thumb_active"] = mobile_v2_active
         row["drawing_preview_only"] = drawing_only
-        if not thumb_on:
+        if not mobile_v2_active:
             row["thumbnail_url"] = None
             row["attachment_previews"] = []
             row["attachment_preview_items"] = []

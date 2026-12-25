@@ -61,7 +61,7 @@ def env_bool_or_mobile_v2(key: str, *, mobile_v2_active: bool = False) -> bool:
     Explicit ``false`` / ``0`` still disables rollout.
 
     Args:
-        key: Environment variable name (e.g. ``FOMS_V3_DRAWING_THUMB_ENABLED``).
+        key: Environment variable name (e.g. ``FOMS_V3_AS_THUMB_ENABLED``).
         mobile_v2_active: Whether ERP mobile v2 shell is active for the user.
 
     Returns:
@@ -447,13 +447,9 @@ def resolve_shell_variant(user_id: int | None) -> str:
 
 
 def is_naver_workbench_enabled(user_id: int | None) -> bool:
-    """네이버 수집 워크벤치(UI 개편 본체) 자격 판정 — 2단계 게이트.
+    """네이버 워크벤치에서 **네이버로 보내거나 주문을 바꾸는 일**의 자격 판정 — 2단계 게이트.
 
-    기본 off 다. 꺼져 있으면 기존 트리아지 화면이 그대로 뜬다.
-
-    게이트를 두는 이유는 롤백만이 아니다. 네이버 계약 테스트 79건 중 22건이 정확
-    마크업을 물고 있어, 개편을 그 위에 바로 얹으면 그것들이 전부 빨개진다 — 그러면
-    개편 도중 들어오는 **다른** 회귀를 감지하지 못한다. off 경로를 green 으로 남긴다.
+    기본 off 다. 화면은 이 값과 상관없이 열리고, 꺼져 있으면 취소 · 반품 같은 주소가 막힌다.
 
     쿠키 토글은 두지 않는다(관리자 화면이라 코호트만으로 충분하고, 표면을 늘리지 않는다).
 
@@ -461,7 +457,7 @@ def is_naver_workbench_enabled(user_id: int | None) -> bool:
         user_id: 현재 사용자 id(미인증 시 None).
 
     Returns:
-        워크벤치를 보여줄 자격이 있으면 True.
+        그 일을 할 수 있으면 True.
     """
     return is_enabled_for_user(
         "FOMS_NAVER_WORKBENCH_ENABLED", user_id, cohort_key="FOMS_NAVER_WORKBENCH_COHORT"
@@ -490,21 +486,6 @@ def is_naver_partial_claim_enabled(user_id: int | None) -> bool:
         "FOMS_NAVER_PARTIAL_CLAIM_ENABLED", user_id,
         cohort_key="FOMS_NAVER_PARTIAL_CLAIM_COHORT",
     )
-
-
-def is_ship_phone_v2_enabled(user_id: int | None) -> bool:
-    """출고 화면 새 판(폰 내 주문 일정표 · PC 출고표 '준비' 칸) 자격 — 설계서 2026-12-03-mobile-shipment-my-schedule §5.
-
-    기본 off. ``FOMS_SHIP_PHONE_V2_ENABLED`` 가 참이고 사람 번호가 ``FOMS_SHIP_PHONE_V2_COHORT``(쉼표 목록 · ``all``)에 있을 때만
-    켜진다(Railway web 서비스 값). 꺼져 있으면 출고 화면 · 세부 창이 지금과 같다(읽기 쿼리도 지금 그대로).
-
-    Args:
-        user_id: 현재 사용자 id(미인증 시 None).
-
-    Returns:
-        새 판을 보여 줄 사람이면 True.
-    """
-    return is_enabled_for_user("FOMS_SHIP_PHONE_V2_ENABLED", user_id, cohort_key="FOMS_SHIP_PHONE_V2_COHORT")
 
 
 def is_drawing_board_b4_enabled(user_id: int | None) -> bool:

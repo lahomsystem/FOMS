@@ -40,11 +40,6 @@ div.small.foms-load-split {
   word-break: keep-all;
 }
 
-/* 폰 카드 dl 한 줄 — dd 글자 크기 · 색은 지금 dd 그대로(13px × 글자배율), 공장은 칩. */
-.erp-shipment-mobile-card__detail dd.foms-load-split {
-  font-weight: 700;
-}
-
 /* 출고 옆 시트 머리 — 번호 줄 아래 한 줄(공장은 칩). */
 .foms-ship-sheet__count.foms-load-split {
   align-self: flex-start;

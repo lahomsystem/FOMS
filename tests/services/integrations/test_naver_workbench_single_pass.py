@@ -7,8 +7,8 @@
 
 **여기서 지키는 것**: 옛 경로(형제 3벌 + 원천 2벌)와 새 경로의 결과가 완전히 같다는 사실.
 모집단이 갈리면 계약 §2.4(뱃지 == 탭 숫자 == 칩 '전체')가 깨진다 — 이 저장소는 그걸로
-nav 67·탭 45, nav 140·필터 43 을 겪었다. 옛 경로는 선택 인자를 주지 않았을 때의 분기로
-그대로 살아 있어 이 비교가 가능하다.
+nav 67·탭 45, nav 140·필터 43 을 겪었다. 옛 경로의 형제 조회는 선택 인자를 주지
+않았을 때의 분기로 살아 있고, 확인 대기 원천 조회는 이 파일의 ``_queue_links`` 다.
 """
 from __future__ import annotations
 
@@ -77,6 +77,22 @@ def _seed_mixed(db) -> None:
           reviewed_at=_REVIEWED_AT)
 
 
+def _queue_links(db, *, display: bool) -> tuple[list[Any], bool]:
+    """확인 대기 원천 — 미확인 COLLECTED/LINKED 를 최신순으로 읽는다."""
+    from foms.web.admin.naver_ingest import QUEUE_LINK_FETCH_LIMIT, _fetch_links
+
+    links = _fetch_links(
+        db,
+        ExternalOrderLink.channel == "NAVER",
+        ExternalOrderLink.sync_status.in_(("COLLECTED", "LINKED")),
+        ExternalOrderLink.reviewed_at.is_(None),
+        display=display,
+        order_by=(ExternalOrderLink.created_at.desc(), ExternalOrderLink.id.desc()),
+        limit=QUEUE_LINK_FETCH_LIMIT,
+    )
+    return links, len(links) == QUEUE_LINK_FETCH_LIMIT
+
+
 def _legacy_work_groups(db, *, display: bool) -> tuple[list[dict[str, Any]], bool]:
     """수술 **전** 경로 — 원천 2벌 + 형제 3벌. 선택 인자를 안 주면 그대로 살아 있다."""
     from foms.web.admin.naver_ingest import (
@@ -87,7 +103,6 @@ def _legacy_work_groups(db, *, display: bool) -> tuple[list[dict[str, Any]], boo
         _mark_sibling_claims,
         _orders_by_id,
         _place_groups,
-        _queue_links,
         _sort_groups,
     )
 
@@ -183,7 +198,6 @@ def test_sibling_index_covers_legacy_claim_keys(app):
     from foms.web.admin.naver_ingest import (
         _build_sibling_index,
         _claim_blocked_group_keys,
-        _queue_links,
         _source_order_nos,
         _work_source_links,
     )

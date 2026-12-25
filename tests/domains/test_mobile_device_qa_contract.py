@@ -1,4 +1,4 @@
-"""Device QA contract proxies — photo capture + bottom nav HTMX wiring (automated)."""
+"""Device QA contract proxies — photo capture (automated)."""
 
 from __future__ import annotations
 
@@ -18,14 +18,6 @@ def test_device_qa_photo_capture_environment_on_wizard() -> None:
 def test_device_qa_photo_capture_on_erp_order_tab() -> None:
     tab = (ROOT / "templates/orders/partials/erp_order_tab.html").read_text(encoding="utf-8")
     assert 'capture="environment"' in tab or "capture=environment" in tab
-
-
-def test_device_qa_bottom_nav_htmx_wiring_when_flag_on() -> None:
-    shell = (ROOT / "templates/partials/shared/foms_app_shell.html").read_text(encoding="utf-8")
-    assert "data-bottom-nav-htmx" in shell
-    assert "flag_bottom_nav_htmx" in shell
-    js = (ROOT / "static/js/foms/bottom-nav-shell.js").read_text(encoding="utf-8")
-    assert "navigateBottomNavHtmx" in js
 
 
 def test_device_qa_offline_sw_gated_by_data_attr() -> None:

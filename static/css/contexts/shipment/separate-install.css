@@ -3,7 +3,7 @@
    설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md §8 · §8.1, 목업 docs/design/mockups/shipment-separate-install-count.html ③
    ------------------------------------------------------------
    마크업 = templates/shipment/partials/dashboard_main.html(날짜 숫자 · PC 표 맨 끝 '별도 시공' 묶음 · 시공자 칸 표시) ·
-   tablet_ship_grid.html(태블릿 하루치 출고표) · shipment_mobile_dates.html · shipment_mobile_queue.html(폰 칩 · 카드) ·
+   tablet_ship_grid.html(태블릿 하루치 출고표) · shipment_phone.html(폰) ·
    separate_marks.html(종류 배지 매크로). 판정 = foms/services/shipment/separate_install.py(줄에 붙은 r.shipment_separate).
    색은 설계서 §8 표 값 그대로 — 지금 화면 색 뜻(빨강 AS · 주말 · 급함, 주황 제작, 파랑 · 핑크 오전 · 오후, 보라 폰 AS)과 안 겹친다:
    청록 = 별도 숫자 · 묶음, 갈색 = 지방 상차, 연두 = 협력사 시공, 연보라 = 외주 시공.
@@ -21,7 +21,7 @@
 #shipment-dashboard-table .ship-iw,
 #shipment-dashboard-table .ship-iw__marks { display: none; }
 
-/* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 폰 카드 위 줄 공용 — 출고 화면 마크업에만 나온다) --- */
+/* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 폰 화면 공용 — 출고 화면 마크업에만 나온다) --- */
 .ship-sep-kb {
   display: inline-flex;
   align-items: center;
@@ -156,30 +156,6 @@
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__who.is-unknown {
     outline: 2px dashed #a16207;
     outline-offset: -2px;
-  }
-}
-
-/* --- 폰(지금 카드 화면) — 폰 문지기(foms-shipment-mobile.css 와 같은 식) --- */
-@media (max-width: 991.98px),
-  ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
-  .erp-shipment-mobile-date-chip.has-sep { flex: 0 0 auto; }
-  /* 숫자 칸은 inline-flex 라 글 사이 띄어쓰기가 깎인다 — 칸 사이를 틈으로 띄운다("5 · AS 1 · 별도 3", AS 딱지의 왼 여백은 틈이 대신). */
-  .erp-shipment-mobile-date-chip.has-sep .erp-shipment-mobile-date-chip__count {
-    gap: 0.25em;
-    white-space: nowrap;
-  }
-  .erp-shipment-mobile-date-chip.has-sep .erp-shipment-mobile-date-chip__as { margin-left: 0; }
-  .erp-shipment-mobile-date-chip__sep {
-    color: #0f766e;
-    font-weight: 800;
-  }
-  /* 별도 시공 카드 = 청록 테두리(종류 배지는 카드 위 줄 — 공용 카드 매크로) */
-  .erp-shipment-mobile-v2 .erp-shipment-mobile-card--sep > .foms-queue-card-v2 {
-    border: 2px solid #99d8cf;
-  }
-  .erp-shipment-mobile-card__split {
-    color: #115e59;
-    font-weight: 600;
   }
 }
 

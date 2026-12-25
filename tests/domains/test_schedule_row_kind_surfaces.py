@@ -24,7 +24,6 @@ from foms.services.partners.shipment_board import partner_shipment_board
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment_dashboard_display import (
     attach_shipment_row_kinds,
-    build_shipment_mobile_queue_rows,
     sort_shipment_rows,
 )
 from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
@@ -281,7 +280,7 @@ def test_panel_aggregates_count_open_main_flow_as_order(app) -> None:
     assert agg["assigned_workers_by_date"] == {_d(1): ["가짜기사"]}
 
 
-def test_shipment_rows_kind_sort_day_sheet_and_phone_cards(app) -> None:
+def test_shipment_rows_kind_sort_and_day_sheet(app) -> None:
     prod_as = _order("가짜출고생산AS", stage="PRODUCTION", status="AS_RECEIVED", cons=_d(1), as_visit=_d(1),
                      workers=["가짜기사"])
     done_as = _order("가짜출고완료AS", stage="COMPLETED", status="AS_RECEIVED", cons=_d(1), workers=["가짜기사"])
@@ -299,13 +298,6 @@ def test_shipment_rows_kind_sort_day_sheet_and_phone_cards(app) -> None:
     assert sheet_rows[prod_as]["as_visit_too"] is True
     assert sheet_rows[done_as]["is_as"] is True and sheet_rows[done_as]["units"] == 0.0
     assert sheet["people"][0]["units"] == 20.0  # 사람별 자수에도 든다
-
-    cards = {c["id"]: c["shipment_meta"] for c in
-             build_shipment_mobile_queue_rows(db_session, rows, _admin_ns(), mobile_v2_active=True)}
-    assert cards[prod_as]["is_as"] is False and cards[prod_as]["primary_date"] == _d(1)
-    assert cards[prod_as]["as_visit_too"] is True
-    assert cards[done_as]["is_as"] is True and cards[done_as]["primary_date"] == ""  # 대조군: AS 카드(방문일 머리)
-    assert cards[plain]["is_as"] is False and cards[plain]["as_visit_too"] is False
 
 
 def test_range_view_and_as_visit_only_day_kinds(app) -> None:

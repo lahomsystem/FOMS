@@ -4,7 +4,6 @@ from foms.services.order_attachment_thumbnail import schedule_order_attachment_t
 from foms.services.storage import get_storage
 
 from foms.api.files.blueprint import (
-    ASYNC_ATTACHMENT_THUMBNAIL,
     USE_DIRECT_UPLOAD,
     attachments_bp,
 )
@@ -33,7 +32,6 @@ from foms.api.files.order_routes import (
 from foms.api.files.search import api_search_attachments
 
 __all__ = [
-    "ASYNC_ATTACHMENT_THUMBNAIL",
     "ATTACHMENT_CATEGORIES",
     "DRAWING_ATTACHMENT_EXTRA_EXTENSIONS",
     "USE_DIRECT_UPLOAD",

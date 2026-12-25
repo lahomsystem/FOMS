@@ -80,7 +80,7 @@ def test_badge_counts_the_same_population_as_the_list(app):
     _link(db_session, external_id="20260823000041", status="FAILED", name="실패수집")
 
     # 정상 1집만 세어야 한다 — 실패 수집분은 목록에도 뱃지에도 없다.
-    assert compute_triage_pending_count(db_session, workbench=True) == 1
+    assert compute_triage_pending_count(db_session) == 1
     groups, _truncated = _work_groups(db_session)
     assert [g["customer_name"] for g in groups] == ["정상수집"]
 
@@ -100,7 +100,7 @@ def test_badge_survives_a_broken_snapshot(app):
     original = tc._workbench_group_count
     tc._workbench_group_count = boom
     try:
-        assert tc.compute_triage_pending_count(db_session, workbench=True) == 0
+        assert tc.compute_triage_pending_count(db_session) == 0
     finally:
         tc._workbench_group_count = original
 

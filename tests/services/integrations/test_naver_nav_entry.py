@@ -6,11 +6,9 @@
 * **이름 하나·진입구 하나**(v3 계약 §6). nav 에서 '네이버 수집'으로 가는 길은 트리아지
   하나뿐이다 — 이름 4개(네이버 주문/네이버 수집/수집 확인/수집 상태)·진입구 4개가
   "왔다 갔다 헷갈린다"의 원인이었다.
-* 옛 수집 운영 화면('/admin/naver-ingest')은 사라지지 않는다 — 게이트 OFF ADMIN 은
-  트리아지 화면 안의 링크로, 게이트 ON 이면 리다이렉트로 같은 자료에 닿는다.
+* 수집 운영 주소('/admin/naver-ingest')는 트리아지의 이력 탭으로 넘어간다.
 * 주문 목록('/')에는 대기>0 일 때만 인박스 스트립이 뜬다.
-* 뱃지 모집단 = **그 사람이 링크를 눌렀을 때 볼 목록**. 게이트 OFF 는 확인 대기 큐
-  (COLLECTED+LINKED), 게이트 ON 은 워크벤치 처리 탭(``_work_groups``).
+* 뱃지 모집단 = **링크를 눌렀을 때 볼 목록**(워크벤치 처리 탭 ``_work_groups``).
 * VIEWER 는 트리아지 화면 접근 불가, 뱃지 쿼리도 내지 않는다.
 """
 
@@ -85,15 +83,9 @@ def _menu_labels(html: str) -> list[str]:
 
 
 def _link(external_id: str, *, reviewed: bool = False, status: str = "LINKED",
-          group_key: str | None = None) -> ExternalOrderLink:
-    from foms.services.datetime_kst import now_utc_naive
-
-    link = ExternalOrderLink(channel=CHANNEL, external_id=external_id, sync_status=status,
-                             group_key=group_key,
-                             reviewed_at=now_utc_naive() if reviewed else None)
-    db_session.add(link)
-    db_session.commit()
-    return link
+          order_no: str | None = None, place_status: str | None = None) -> ExternalOrderLink:
+    return _collected_link(order_no or external_id, external_id, reviewed=reviewed,
+                           status=status, place_status=place_status)
 
 
 def test_nav_has_exactly_one_naver_entry_named_collect(client):
@@ -111,7 +103,7 @@ def test_nav_has_exactly_one_naver_entry_named_collect(client):
         "진입구는 주 메뉴 탭 + ADMIN 드롭다운 두 자리에 각각 하나씩 — 그 이상이면 중복"
     )
     assert f'href="{INGEST_PATH}"' not in html, (
-        "옛 수집 운영 화면 진입구는 nav 에서 뺐다(게이트 ON 이면 트리아지로 리다이렉트라 제자리 뛰기)"
+        "수집 운영 화면 진입구는 nav 에 없다(트리아지로 리다이렉트라 제자리 뛰기)"
     )
     # 이름은 **메뉴 라벨 자리**에서만 본다 — 문서 전체를 훑으면 고객명·메모에 같은
     # 글자가 들어오는 순간 메뉴가 멀쩡한데도 red 가 된다.
@@ -119,20 +111,6 @@ def test_nav_has_exactly_one_naver_entry_named_collect(client):
     assert any("네이버 수집" in label for label in labels), labels
     assert not any("네이버 주문" in label for label in labels), f"옛 탭 이름이 남아 있다: {labels}"
     assert not any("수집 확인" in label for label in labels), f"옛 드롭다운 이름이 남아 있다: {labels}"
-
-
-def test_gate_off_admin_still_reaches_the_old_ingest_screen(client):
-    """게이트 OFF ADMIN 의 옛 수집 운영 화면 경로는 살아 있다 — nav 에서 뺐어도.
-
-    nav 항목만 지우고 대체 경로를 확인하지 않으면 워터마크·인증 만료일을 볼 곳이
-    사라진다(수집이 조용히 멈춰도 아무도 모른다).
-    """
-    _login(client, username="nav_admin_old", role="ADMIN")
-
-    html = client.get(TRIAGE_PATH).get_data(as_text=True)
-
-    assert f'href="{INGEST_PATH}"' in html, "트리아지 화면의 '수집 상태 화면으로' 링크가 없다"
-    assert client.get(INGEST_PATH).status_code == 200
 
 
 PENDING_COUNT_PATH = "/admin/naver-ingest/triage/pending-count"
@@ -159,12 +137,12 @@ def _has_badge_slot(html: str) -> bool:
 
 
 def test_pending_badge_counts_collected_and_linked(client):
-    """뱃지는 큐 정의 그대로 COLLECTED+LINKED(미확인)를 센다."""
+    """뱃지는 아직 할 일이 남은 COLLECTED+LINKED 를 센다."""
     _login(client, username="nav_admin_badge", role="ADMIN")
     _link("PO-N-1")
     _link("PO-N-2")
     _link("PO-N-2C", status="COLLECTED")  # 주문 만들기 대기 — 포함 (T14-A 수정)
-    _link("PO-N-3", reviewed=True)      # 확인 완료 — 제외
+    _link("PO-N-3", reviewed=True, place_status="OK")  # 확인·발주확인 완료 — 제외
     _link("PO-N-4", status="FAILED")    # 실패 — 제외
 
     html = client.get("/erp/dashboard").get_data(as_text=True)
@@ -198,7 +176,7 @@ def test_staff_can_open_triage_page(client):
 
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert "수집 주문 확인" in html
+    assert "naver-workbench" in html
     # 관리자 전용 운영 화면 링크는 STAFF 화면에 없다.
     assert f'href="{INGEST_PATH}"' not in html
 
@@ -269,10 +247,10 @@ def test_badge_counts_households_not_product_orders(client):
     6건으로 잡혀 nav 는 140, 화면 필터는 43 을 보여줬다 — 업무량이 3배로 읽힌다.
     """
     _login(client, username="nav_admin_unit", role="ADMIN")
-    _link("PO-U-1", group_key="N-1\x1f010-0000-0000\x1f서울 강남구 1")
-    _link("PO-U-2", group_key="N-1\x1f010-0000-0000\x1f서울 강남구 1")
-    _link("PO-U-3", group_key="N-1\x1f010-0000-0000\x1f서울 강남구 1")
-    _link("PO-U-4", group_key="N-2\x1f010-0000-0000\x1f부산 해운대구 9")
+    _link("PO-U-1", order_no="N-1")
+    _link("PO-U-2", order_no="N-1")
+    _link("PO-U-3", order_no="N-1")
+    _link("PO-U-4", order_no="N-2")
 
     html = client.get("/erp/dashboard").get_data(as_text=True)
 
@@ -283,11 +261,11 @@ def test_badge_counts_households_not_product_orders(client):
 def test_badge_falls_back_to_order_no_when_group_key_missing(client):
     """묶음키가 없는 옛 행도 주문번호로 묶인다 — 폴백이 이력 표와 같은 규칙이다."""
     _login(client, username="nav_admin_fb", role="ADMIN")
-    _link("PO-FB-1")
-    _link("PO-FB-2")
+    _link("PO-FB-1", order_no="N-FB")
+    _link("PO-FB-2", order_no="N-FB")
     for link in db_session.query(ExternalOrderLink).filter(
             ExternalOrderLink.external_id.in_(["PO-FB-1", "PO-FB-2"])).all():
-        link.external_order_no = "N-FB"
+        link.group_key = None
     db_session.commit()
     reset_triage_count_cache_for_tests()
 
@@ -299,8 +277,8 @@ def test_badge_falls_back_to_order_no_when_group_key_missing(client):
 def test_inbox_strip_labels_the_unit_as_households(client):
     """인박스 스트립 문구도 집 단위여야 한다 — 숫자만 바꾸고 라벨을 두면 더 헷갈린다."""
     _login(client, username="nav_admin_strip", role="ADMIN")
-    _link("PO-S-1", group_key="N-S\x1f010-0000-0000\x1f서울 강남구 1")
-    _link("PO-S-2", group_key="N-S\x1f010-0000-0000\x1f서울 강남구 1")
+    _link("PO-S-1", order_no="N-S")
+    _link("PO-S-2", order_no="N-S")
 
     html = client.get("/").get_data(as_text=True)
 
@@ -365,24 +343,8 @@ def test_workbench_badge_counts_the_work_tab_list_not_the_old_queue(app, workben
     groups, _truncated = _work_groups(db_session)
 
     reset_triage_count_cache_for_tests()
-    assert get_triage_pending_count(db_session, workbench=False) == 1, "옛 큐 정의는 1집"
-    reset_triage_count_cache_for_tests()
-    assert get_triage_pending_count(db_session, workbench=True) == len(groups)
+    assert get_triage_pending_count(db_session) == len(groups)
     assert len(groups) == 2, "처리 탭은 확인 큐 ∪ 발주확인 전 집"
-
-
-def test_workbench_and_legacy_badges_do_not_share_a_cache_slot(app, workbench_on):
-    """모집단이 둘이면 캐시 칸도 둘 — 같은 칸을 쓰면 먼저 렌더한 쪽 숫자를 읽는다."""
-    _collected_link("N-WB-C", "PO-WBC-1")
-    _collected_link("N-WB-D", "PO-WBD-1", reviewed=True, status="LINKED",
-                    address="대구 수성구 3")
-
-    reset_triage_count_cache_for_tests()
-    legacy_first = get_triage_pending_count(db_session, workbench=False)
-    work_first = get_triage_pending_count(db_session, workbench=True)
-
-    assert legacy_first == 1
-    assert work_first == 2, "캐시가 섞이면 여기서 1 이 나온다"
 
 
 def test_nav_badge_uses_the_workbench_number_when_gate_is_on(client, workbench_on):

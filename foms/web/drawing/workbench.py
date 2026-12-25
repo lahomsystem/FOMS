@@ -109,7 +109,6 @@ from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, rec
 from foms.services.request_utils import get_search_query_arg
 from foms.services.drawing_workbench_display import (
     build_stray_drawing_files,
-    drawing_thumb_enabled,
     pick_row_thumbnail_url,
     resolve_row_image_list,
 )
@@ -1216,7 +1215,6 @@ def erp_drawing_workbench_dashboard():
     record_phase("filter_sort", (time.perf_counter() - _t_phase) * 1000)
     # render_template 인자로 바로 부르면 그 시간이 렌더 구간에 섞인다(인자 선평가) — 먼저 계산.
     _can_edit_erp = can_edit_erp(current_user)
-    _drawing_thumb_enabled = drawing_thumb_enabled(mobile_v2_active=mobile_v2_active)
     _t0 = time.perf_counter()
     response = make_response(
         render_template(
@@ -1227,9 +1225,7 @@ def erp_drawing_workbench_dashboard():
             sort_by=request.args.get('sort') or '',
             filters={'q': q_raw, 'status': status_filter, 'mine': '1' if mine_only else '', 'unread': '1' if unread_only else '', 'due_today': '1' if due_today_only else '', 'overdue': '1' if overdue_only else '', 'assignee': assignee_filter_raw, 'dday3': '1' if dday3_only else '', 'pending': '1' if pending_only else '', 'include_confirmed': '1' if include_confirmed else ''},
             can_edit_erp=_can_edit_erp,
-            erp_order_enabled=True,
             erp_mine_only=mine_only,
-            drawing_thumb_enabled=_drawing_thumb_enabled,
             # '생산 중' 칸(설계서 2026-11-25 §2-1) — 줄 값 · 상한 안내("더 있는 N건은 안 보여요.")
             production_tab=production_tab,
             production_hidden=int(_production_blob.get('hidden') or 0),
@@ -2034,7 +2030,6 @@ def erp_drawing_workbench_detail(order_id):
             is_drawing_hotfix_stage(order) and drawing_status in ('CONFIRMED', 'RETURNED')
             and sends_only_other_sheets(drawing_files, drawing_pending, s_data)
         ),
-        erp_order_enabled=True,
         # 확정 창 ①제품 ②최종 생산 도면(DRAWING-PARTIAL-CONFIRM) — 순수 계산, 조회 0.
         ok_scope=build_ok_scope(s_data),
         confirm_result=build_confirm_result_view(s_data),

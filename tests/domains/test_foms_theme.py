@@ -172,9 +172,8 @@ def test_drawing_queue_card_has_theme_aware_surface():
 
 def test_shipment_mobile_css_uses_tokens_for_labels():
     css = _read("static/css/components/foms-shipment-mobile.css")
-    assert "color: var(--foms-text-secondary)" in css
+    assert "color: var(--foms-text-secondary," in css
     assert "color: #556b82" not in css
-    assert "[data-theme='dark'] .erp-shipment-mobile-date-chip" in css
 
 
 def test_as_schedule_equal_columns_and_no_row_class_on_dates():

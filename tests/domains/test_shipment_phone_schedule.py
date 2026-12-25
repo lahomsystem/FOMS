@@ -9,7 +9,7 @@
 - 15 "날짜별로 모두" — 검색 결과 = 가까운 날부터 앞의 50건, 쿼리 한 번.
 - 16 "세부 창 맨 위 한 줄" — 시공일 바뀜([확인]은 지금 권한 그대로).
 - 17 "끝에는 준비 배지, 종류는 둘째 줄" — 별도 시공 줄. 외주 시공 줄은 종류 배지만.
-스위치(FOMS_SHIP_PHONE_V2)를 끈 사람 = 지금 카드 화면 · 지금 쿼리 그대로. 이름 · 전화 · 주소는 지어낸 값.
+이름 · 전화 · 주소는 지어낸 값.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import itertools
 import re
 from pathlib import Path
 
+from flask import render_template
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -99,7 +100,7 @@ def _seed() -> dict[str, int]:
     }
 
 
-def _login(client, monkeypatch, *, on: bool, team: str = "CS", role: str = "STAFF") -> User:
+def _login(client, monkeypatch, *, team: str = "CS", role: str = "STAFF") -> User:
     n = next(_seq)
     user = User(username=f"ph_{n}", password=generate_password_hash("x"), role=role, team=team, name=f"가짜사람{n}",
                 is_active=True)
@@ -107,12 +108,6 @@ def _login(client, monkeypatch, *, on: bool, team: str = "CS", role: str = "STAF
     db_session.commit()
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    if on:
-        monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
-        monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", str(user.id))
-    else:
-        monkeypatch.delenv("FOMS_SHIP_PHONE_V2_ENABLED", raising=False)
-        monkeypatch.delenv("FOMS_SHIP_PHONE_V2_COHORT", raising=False)
     with client.session_transaction() as sess:
         sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
     return user
@@ -139,25 +134,12 @@ def _section(body: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# 끈 길 = 지금 카드 화면
+# 하루 출고표
 # --------------------------------------------------------------------------- #
-def test_끈_사람은_지금_카드_화면_그대로(app, client, monkeypatch):
-    _seed()
-    _login(client, monkeypatch, on=False)
-    body = _get(client, f"{URL}?date={_d(0)}")
-    for old in ("erp-shipment-mobile-controls", "erp-shipment-mobile-dates", "erp-shipment-mobile-queue",
-                "erp-shipment-mobile-filter-drawer"):
-        assert old in body, old
-    assert "data-ship-ph" not in body and "phone-schedule.css" not in body and "ready-badge.css" not in body
-    assert "가짜늦음" in body  # 지금 카드에도 그날 주문이 다 있다(대조군)
-
-
-def test_켠_사람은_하루_출고표와_묶음_차례(app, client, monkeypatch):
+def test_하루_출고표와_묶음_차례(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     body = _get(client, f"{URL}?date={_d(0)}")
-    for old in ("erp-shipment-mobile-controls", "erp-shipment-mobile-queue", "erp-shipment-mobile-filter-drawer"):
-        assert old not in body, old
     assert "phone-schedule.css" in body and "ready-badge.css" in body
     sec = _section(body)
     # 묶음 차례 = 시공자 미정 → 설정 차례 시공자 → 맨 끝 별도 시공, AS 는 그 시공자 묶음 끝(PC 표와 같은 build_tablet_day_sheet)
@@ -190,7 +172,7 @@ def test_켠_사람은_하루_출고표와_묶음_차례(app, client, monkeypatc
 
 def test_답_5_뺀_넷과_답_14_전체는_숫자_없음(app, client, monkeypatch):
     _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     sec = _section(_get(client, f"{URL}?date={_d(0)}"))
     for gone in ('name="date_from"', 'name="date_to"', "초기화", "foms-graft-chip", "임박"):
         assert gone not in sec, gone
@@ -205,7 +187,7 @@ def test_답_5_뺀_넷과_답_14_전체는_숫자_없음(app, client, monkeypatc
 
 def test_빈_날은_목업_글(app, client, monkeypatch):
     _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     sec = _section(_get(client, f"{URL}?date={_d(3)}"))
     assert "이 날은 출고가 없어요" in sec and "ship-ph-row" not in sec
 
@@ -225,7 +207,7 @@ def test_검색은_가까운_날부터_날짜별로_모두(app, client, monkeypa
     far = _order("가짜찾기먼날", workers=["가짜박기사"], cons=_d(30))  # 14일 패널 밖도 나온다
     near = _order("가짜찾기가까운", workers=["가짜최기사"], cons=_d(1))
     _order("가짜다른이름", workers=["가짜최기사"], cons=_d(1))  # 음성 대조군
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     sec = _section(_get(client, f"{URL}?q=가짜찾기"))
     assert _rows(sec) == ["가짜찾기가까운", "가짜찾기먼날", "가짜찾기지난"]
     assert "가짜다른이름" not in sec and "ship-ph-chip" not in sec and "js-shipment-export-trigger" not in sec
@@ -237,33 +219,28 @@ def test_검색은_가까운_날부터_날짜별로_모두(app, client, monkeypa
 
 def test_검색_없는_말(app, client, monkeypatch):
     _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     sec = _section(_get(client, f"{URL}?q=없는가짜이름"))
     assert "찾는 주문이 없어요" in sec
 
 
-def test_검색_쿼리는_한_번이고_끈_길보다_적다(app, client, monkeypatch):
+def test_검색_쿼리는_한_번이다(app, client, monkeypatch):
     _seed()
     for i in range(4):
         _order(f"가짜찾기{i}", workers=["가짜박기사"], cons=_d(i * 9))
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     url = f"{URL}?q=가짜찾기"
     client.get(url, headers=SHELL)
-    on = _statements(client, url)
-    hits = [s for s in on if "order_schedule_dates" in s and "LIMIT" in s.upper() and "DISTINCT" in s.upper()]
+    hits = [s for s in _statements(client, url) if "order_schedule_dates" in s and "LIMIT" in s.upper() and "DISTINCT" in s.upper()]
     assert len(hits) == 1, hits
-    _login(client, monkeypatch, on=False)
-    client.get(url, headers=SHELL)
-    off = _statements(client, url)
-    assert len(on) <= len(off), (len(on), len(off))
 
 
 # --------------------------------------------------------------------------- #
-# 쿼리 수 — 줄 수와 상관없다 · 켠 길 ≤ 끈 길
+# 쿼리 수 — 줄 수와 상관없다
 # --------------------------------------------------------------------------- #
-def test_하루_출고표_쿼리는_줄_수와_상관없고_끈_길보다_적다(app, client, monkeypatch):
+def test_하루_출고표_쿼리는_줄_수와_상관없다(app, client, monkeypatch):
     _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     url = f"{URL}?date={_d(0)}"
     client.get(url, headers=SHELL)
     small = _statements(client, url)
@@ -273,10 +250,6 @@ def test_하루_출고표_쿼리는_줄_수와_상관없고_끈_길보다_적다
     lazy = sorted({m.group(1) for s in big for m in [_LAZY_COLUMN.search(s)] if m})
     assert lazy == []
     assert len(big) - len(small) <= 2, (len(small), len(big))
-    _login(client, monkeypatch, on=False)
-    client.get(url, headers=SHELL)
-    off = _statements(client, url)
-    assert len(big) < len(off), (len(big), len(off))
 
 
 # --------------------------------------------------------------------------- #
@@ -288,7 +261,7 @@ def _sheet(client, oid: int, day: str) -> str:
 
 def test_세부_창_도면_늦음_내가_할_일과_자리(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     body = _sheet(client, ids["late"], _d(0))
     assert 'class="ship-ph-sheet"' in body and "foms-ship-sheet__titlebar" not in body
     assert 'data-ship-ready="late"' in body and "ship-rd__line--late" in body
@@ -300,7 +273,7 @@ def test_세부_창_도면_늦음_내가_할_일과_자리(app, client, monkeypa
 
 def test_세부_창_제작_중_공정과_출발(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     make = _sheet(client, ids["make"], _d(0))
     assert 'data-ship-ready="make"' in make and 'class="ship-proc"' in make
     go = _sheet(client, ids["go"], _d(0))
@@ -309,7 +282,7 @@ def test_세부_창_제작_중_공정과_출발(app, client, monkeypatch):
 
 def test_세부_창_별도_시공_줄과_AS(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     out = _sheet(client, ids["outsource"], _d(0))
     assert 'data-sep-kind="outsource"' in out and "건수 제외" in out and "data-ship-ready" not in out
     # 이름 옆 '외주 시공' 배지는 없다(사장님 2026-12-14 "외주시공 뱃지가 필요없지") — 상차 칸 '외주' 표만 남는다
@@ -324,36 +297,33 @@ def test_세부_창_별도_시공_줄과_AS(app, client, monkeypatch):
 
 def test_세부_창_출고_편집_권한(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     cs = _sheet(client, ids["ready"], _d(0))
     assert "출고 정보 수정" in cs and "data-shipment-mobile-edit-trigger" in cs
-    _login(client, monkeypatch, on=True, team="SALES")
+    _login(client, monkeypatch, team="SALES")
     sales = _sheet(client, ids["ready"], _d(0))
     assert "출고 정보 수정" not in sales  # D31 — 영업팀은 보기만
 
 
-def test_세부_창_끈_사람은_지금_서랍_그대로(app, client, monkeypatch):
+def test_세부_창_face_없는_주소는_태블릿_서랍(app, client, monkeypatch):
     ids = _seed()
-    _login(client, monkeypatch, on=False)
+    _login(client, monkeypatch)
     plain = _get(client, f"/erp/shipment/tablet-sheet/{ids['ready']}?date={_d(0)}")
-    phone = _get(client, f"/erp/shipment/tablet-sheet/{ids['ready']}?date={_d(0)}&face=phone")
-    assert phone == plain and "foms-ship-sheet__titlebar" in phone and "ship-ph-sheet" not in phone
+    assert "foms-ship-sheet__titlebar" in plain and "ship-ph-sheet" not in plain
 
 
 def test_세부_창_쿼리와_도면은_누를_때(app, client, monkeypatch):
     """제작 중 줄 세부 창 = 지금 서랍 + 6 이하(도면 수 · 공정 표시 줄 · 생산 회차 · 상차 알림 이름 2 · 검수 사진). 도면 미리보기는 [도면 n장]을 누를 때만."""
     ids = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     url = f"/erp/shipment/tablet-sheet/{ids['make']}?date={_d(0)}&face=phone"
     client.get(url, headers=SHELL)
     stmts = _statements(client, url)
     assert not [s for s in stmts if "order_attachments" in s and "count" not in s.lower()]  # 미리보기는 안 읽는다
-    _login(client, monkeypatch, on=False)
     plain_url = f"/erp/shipment/tablet-sheet/{ids['make']}?date={_d(0)}"
     client.get(plain_url, headers=SHELL)
     plain = _statements(client, plain_url)
     assert len(stmts) - len(plain) <= 6, (len(plain), len(stmts))
-    _login(client, monkeypatch, on=True)
     drawings = _get(client, f"/erp/shipment/tablet-sheet/{ids['make']}?face=phone&part=drawings")
     assert "도면이 없어요" in drawings
 
@@ -364,7 +334,7 @@ def test_프리랜서는_내_주문_세부_창만_남의_주문은_404(app, clie
     from models import OrderFreelancerLink
 
     _seed()
-    fl = _login(client, monkeypatch, on=True, team="SALES")
+    fl = _login(client, monkeypatch, team="SALES")
     save_freelancer(db_session, fl.id, {"match_name": "가짜프리", "start_month": "2020-01", "tax_type": "NONE",
                                         "active": True}, base_version=load_settings(db_session)[0], actor_user_id=None)
     db_session.commit()
@@ -385,7 +355,7 @@ def test_세부_창_시공일_바뀜_한_줄은_맨_위(app, client, monkeypatch
     from foms.services import shipment_change_alerts as sca
 
     ids = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     monkeypatch.setattr(sca, "collect_shipment_change_alerts", lambda db, rows, uid: {
         r.id: {"alerts": [{"kind": "construction_date", "label": "시공일", "from_md": "12/1", "to_md": "12/9",
                            "detail": ""}]} for r in rows})
@@ -421,9 +391,9 @@ def test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀():
     entry = _read("static/js/shipment/shipment-entry.js")
     assert "'/static/js/shipment/phone-ship-sheet.js?v=20261220a'" in entry
     assert entry.index("pc-ship-sheet.js") < entry.index("phone-ship-sheet.js") < entry.index("foms-packing.js")
-    assert "shipment-entry.js') }}?v=20261224a" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261225b" in _read("templates/shipment/partials/dashboard_scripts.html")
     main = _read("templates/shipment/partials/dashboard_main.html")
-    assert "phone-schedule.css') }}?v=20261223a" in main
+    assert "phone-schedule.css') }}?v=20261225b" in main
 
 
 def test_CSS_는_폰_문지기_안_글자_크기_배율_무채색_배지_없음():
@@ -443,14 +413,8 @@ def test_CSS_는_폰_문지기_안_글자_크기_배율_무채색_배지_없음(
             assert not (r == g == b and hexv.lower() != "ffffff"), (rule, hexv)
 
 
-def test_지금_카드_화면의_수정_시트는_공용_조각과_바이트가_같다(app):
-    """수정 시트 · 저장 스크립트를 공용 조각으로 뺐다 — 끈 길(ship_phone_edit_reload 없음) 출력에 새 줄이 없다."""
-    from flask import render_template_string
-
+def test_출고_정보_수정_시트는_저장_뒤_화면을_다시_받게_알린다(app):
     with app.test_request_context():
-        off = render_template_string("{% include 'shipment/partials/shipment_mobile_edit_sheet.html' %}")
-        on = render_template_string("{% set ship_phone_edit_reload = true %}"
-                                    "{% include 'shipment/partials/shipment_mobile_edit_sheet.html' %}")
-    assert off.startswith('<div class="offcanvas offcanvas-bottom"') and off.endswith("</script>")
-    assert "foms:ship-phone-edit-saved" not in off and "foms:ship-phone-edit-saved" in on
-    assert "window.__FOMS_SHIPMENT_MOBILE_EDIT_BOUND" in off
+        sheet = render_template("shipment/partials/shipment_mobile_edit_sheet.html")
+    assert sheet.startswith('<div class="offcanvas offcanvas-bottom"') and sheet.endswith("</script>")
+    assert "foms:ship-phone-edit-saved" in sheet and "window.__FOMS_SHIPMENT_MOBILE_EDIT_BOUND" in sheet

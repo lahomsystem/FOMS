@@ -1,12 +1,7 @@
-{#- suppress_schedule_meta / suppress_role_meta / show_orderer / defer_product /
-    defer_attachments: 출고 배차 IA 옵트인(기본 false → 타 도메인 렌더 바이트 무변경).
-    product_slot: 출고 카드 옵트인 — defer_product 제품 칸에 글 대신 넣는 조각(2공장 주문의 제품 줄 칩, 기본 None → 무변경).
-    name_badge: 출고 카드 옵트인 — 고객 이름 바로 뒤 배지('잔금 완료', 기본 None → 무변경).
-    address_note / phone_note: 실측 카드 옵트인 — 주소·연락처 줄 바로 밑 특이사항(기본 None → 무변경).
-    suppress_drawing_role_meta: DRAWING 전용 실측·도면 담당 메타만 끔(하위호환). -#}
+{#- address_note / phone_note: 실측 카드 옵트인 — 주소·연락처 줄 바로 밑 특이사항(기본 None → 무변경). -#}
 {% from 'partials/shared/channel_mark.html' import channel_mark %}
 {% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}
-{% macro render_queue_card_v2(order, can_edit=false, task_action=None, badge_modifier=None, badge_text=None, task_actions=None, edit_return_to=None, detail_return_to=None, edit_label='주문 수정', show_last_call=false, detail_slot=None, aux_slot=None, footer_extra_slot=None, suppress_drawing_role_meta=false, suppress_schedule_meta=false, suppress_role_meta=false, show_orderer=false, defer_product=false, defer_attachments=false, address_note=None, phone_note=None, product_slot=None, name_badge=None) -%}
+{% macro render_queue_card_v2(order, can_edit=false, task_action=None, badge_modifier=None, badge_text=None, task_actions=None, edit_return_to=None, detail_return_to=None, edit_label='주문 수정', show_last_call=false, detail_slot=None, aux_slot=None, address_note=None, phone_note=None) -%}
   {% set primary_alerts = [] %}
   {% if order.alerts.urgent %}
     {% set _ = primary_alerts.append({'label': '긴급', 'class': 'foms-badge--alert'}) %}
@@ -46,9 +41,6 @@
   <article class="queue-card foms-queue-card-v2" data-order-id="{{ order.id }}" data-workflow-stage="{{ workflow_stage }}"{% if show_last_call %} data-foms-last-call="{{ _last_call_result }}"{% endif %}{% if order.remaining_construction_note %} data-remaining-construction="{{ order.remaining_construction_note }}"{% endif %}{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %}{% if order.item_done_visit_date %} data-visit-date="{{ order.item_done_visit_date }}"{% endif %}>
     <header class="queue-card__head foms-queue-card-v2__head">
       <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
-      {#- 별도 시공 종류 배지(설계서 2026-12-03-separate-install-count §8.1 폰 지금 카드) — 출고 카드 행(build_shipment_mobile_queue_rows)만
-          separate_badges 를 채운다. 다른 화면 줄엔 키가 없어 무변경. 모양 = static/css/contexts/shipment/separate-install.css. #}
-      {%- if order.separate_badges %}{% for b in order.separate_badges %}<span class="ship-sep-kb" data-sep-kind="{{ b.k }}">{{ b.label }}</span>{% endfor %}{% endif %}
       {#- '보류' 표(사장님 답 2026-11-29) — 주문 목록 행 DTO(build_orders_row_dtos)만 is_on_hold 를 채운다. 다른 도메인 행엔 키가 없어 무변경. #}
       {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
       {#- 생산 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13, 답 175 ~ 178) — 처리 전 불량이 있는 주문. 대시보드 큐 · 더 보기만
@@ -91,32 +83,15 @@
     </header>
 
     <h3 class="queue-card__title foms-queue-card-v2__title">
-      <span class="foms-queue-card-v2__customer">{{ order.customer_name or '-' }}</span>{% if name_badge %}{{ name_badge }}{% endif %}
+      <span class="foms-queue-card-v2__customer">{{ order.customer_name or '-' }}</span>
       {# 이 카드는 6곳이 공유한다(대시보드·이력·시공·실측·생산·출고). channel_source 를
          채우는 건 대시보드 DTO(build_orders_row_dtos) 하나뿐이라 나머지 5곳에서는
          아무것도 렌더되지 않는다 - 그 5곳의 행 DTO 는 전부 dict 이고 없는 키 접근은
          Undefined 라 터지지 않는다. 전파할 때는 foms-channel-mark.css 부터 실어야 한다. #}
       {{ channel_mark(order.channel_source|default(none, true)) }} {{ partner_mark(order.partner_name|default(none, true)) }}
-      {% if show_orderer %}
-        {% set _orderer = (order.orderer_name or '')|trim %}
-        {% if _orderer %}
-          {% if '라홈' in _orderer %}
-          <span class="foms-queue-card-v2__orderer" title="발주사 라홈">
-            {# width/height = 표시 크기(18px 높이·종횡비). CSS 캐시 미스여도 545×253 원본으로 안 커짐. #}
-            <img src="{{ url_for('static', filename='images/lahom-logo.png') }}" alt="라홈" class="foms-queue-card-v2__orderer-logo foms-queue-card-v2__orderer-logo--lahom" width="39" height="18" loading="lazy" decoding="async">
-          </span>
-          {% elif '하우드' in _orderer %}
-          <span class="foms-queue-card-v2__orderer" title="발주사 하우드">
-            <img src="{{ url_for('static', filename='images/haud-logo.png') }}" alt="하우드" class="foms-queue-card-v2__orderer-logo foms-queue-card-v2__orderer-logo--haud" width="67" height="18" loading="lazy" decoding="async">
-          </span>
-          {% else %}
-          <span class="foms-queue-card-v2__orderer foms-queue-card-v2__orderer--text" title="발주사">{{ _orderer }}</span>
-          {% endif %}
-        {% endif %}
-      {% endif %}
       {#- 협력사만. 이름·발주사 다음 줄, 제품명 앞. 보낸 것만. 없으면 줄을 만들지 않는다. -#}
       {%- if order.partner_name -%}{{ partner_push_marks(order.structured_data) }}{%- endif -%}
-      {% if order.product_subtitle and not defer_product %}
+      {% if order.product_subtitle %}
         <span class="queue-card__subtitle foms-queue-card-v2__subtitle">
           {{ order.product_subtitle }}
         </span>
@@ -126,7 +101,6 @@
     {# A2 current_quest 칩은 2026-09-21 사용자 요청으로 뺐다 — 머리의 단계 뱃지와 같은 말을
        한 번 더 하는 중복 정보였다(실측/실측, 고객 컨펌/컨펌). #}
 
-    {%- set attachments_block -%}
     {% if order.attachments_count is defined and order.attachments_count > 0 %}
       {% set preview_items = order.attachment_preview_items or [] %}
       {% set preview_urls = order.attachment_preview_urls or order.attachment_previews or [] %}
@@ -205,8 +179,6 @@
         {% endif %}
       </div>
     {% endif %}
-    {%- endset -%}
-    {% if not defer_attachments %}{{ attachments_block }}{% endif %}
 
     <dl class="queue-card__meta foms-queue-card-v2__meta">
       {% if has_address %}
@@ -227,21 +199,14 @@
           {%- endif %}
         </div>
       {% endif %}
-      {% if defer_product and order.product_subtitle %}
-        <div class="foms-queue-card-v2__meta-full">
-          <dt>제품</dt>
-          <dd data-queue-card-field="product">{% if product_slot %}{{ product_slot }}{% else %}{{ order.product_subtitle }}{% endif %}</dd>
-        </div>
-      {% endif %}
-      {% if schedule_value and not suppress_schedule_meta %}
+      {% if schedule_value %}
         <div>
           <dt>{{ schedule_label }}</dt>
           <dd class="foms-tabular">{{ schedule_value }}</dd>
         </div>
       {% endif %}
-      {% if not suppress_role_meta %}
       {% set role_assignees = order.role_assignees or {} %}
-      {% if (order.stage_code == 'DRAWING' or order.stage in ['도면', 'DRAWING']) and not suppress_drawing_role_meta %}
+      {% if (order.stage_code == 'DRAWING' or order.stage in ['도면', 'DRAWING']) %}
         <div>
           <dt>실측 담당</dt>
           <dd data-queue-card-field="measurement-assignee">{{ role_assignees.get('measurement_assignee') or (order|manager_label) or '-' }}</dd>
@@ -262,10 +227,8 @@
         </dd>
       </div>
       {% endif %}
-      {% endif %}
     </dl>
     {%- if detail_slot and detail_slot|trim %}{{ detail_slot }}{% endif %}
-    {% if defer_attachments %}{{ attachments_block }}{% endif %}
 
     {% set action_list = task_actions if task_actions is not none else [] %}
     {% if task_actions is none and task_action %}
@@ -302,14 +265,6 @@
     {% if drawing_actionable and board_drawing_open and order.board_state.title %}
     <p class="foms-gate-blocked-reason" data-board-drawing-reason>{{ order.board_state.title }}</p>
     {% endif %}
-    {#- 카드 통합 후속(2026-07-15): footer_extra_slot 사용 도메인(출고)은 푸터 본줄을
-        [상세 · ERP 편집 · 슬롯 버튼] 3개로 고정하고, 조건부 워크플로 버튼(리스크 CTA ·
-        task_actions · 퀘스트 승인 · 도면 창구)을 전부 푸터 아래 전용 줄(workflow-row)로
-        내린다 — 4버튼이 nowrap 1라인에 몰려 깨지는 문제의 일반해. 아래 캡처 블록은 기존
-        푸터 마크업을 자구 그대로 옮긴 것으로, 슬롯 미사용 도메인은 본줄 원위치에 그대로
-        재주입되어 렌더 바이트 무변경이다(전화 폴백은 ERP 편집과 상호배타 elif라 슬롯
-        활성 시 도달 불가 — 본줄에 유지). -#}
-    {%- set footer_split = footer_extra_slot and footer_extra_slot|trim %}
     {%- set footer_flow_pre %}{% if order.risk_cta %}
         <a
           class="foms-btn foms-btn--sm foms-queue-card-v2__risk-cta foms-queue-card-v2__risk-cta--{{ order.risk_cta.tone }}"
@@ -380,13 +335,13 @@
       {% endif %}{% endset %}
 
     <footer class="queue-card__action foms-queue-card-v2__action">
-      {% if not footer_split %}{{ footer_flow_pre }}{% endif %}
+      {{ footer_flow_pre }}
       <a
         class="foms-btn foms-btn--ghost foms-btn--sm"
         href="{{ detail_href }}">
         상세
       </a>
-      {% if not footer_split %}{{ footer_flow_post }}{% endif %}
+      {{ footer_flow_post }}
       {% if can_edit or (order.current_quest and order.current_quest.title) %}
         <a
           class="foms-btn {% if action_list or workflow_actionable %}foms-btn--secondary{% else %}foms-btn--primary{% endif %} foms-btn--sm"
@@ -397,10 +352,6 @@
       {% elif has_phone %}
         <a class="foms-btn foms-btn--primary foms-btn--sm" href="tel:{{ safe_phone }}">전화</a>
       {% endif %}
-      {%- if footer_extra_slot and footer_extra_slot|trim %}{{ footer_extra_slot }}{% endif %}
     </footer>
-    {%- if footer_split and (footer_flow_pre|trim or footer_flow_post|trim) %}
-    <div class="queue-card__workflow-row foms-queue-card-v2__workflow-row">{{ footer_flow_pre }}{{ footer_flow_post }}</div>
-    {%- endif %}
   </article>
 {%- endmacro %}

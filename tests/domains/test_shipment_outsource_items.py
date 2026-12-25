@@ -48,7 +48,7 @@ def test_외주_품목_참조와_이름_가르기():
 def test_세부_창_상차는_외주를_따로_적고_한_곳으로_센다(app, client, monkeypatch):
     _seed()
     oid = _mixed()
-    _login(client, monkeypatch, on=True, team="CONSTRUCTION")
+    _login(client, monkeypatch, team="CONSTRUCTION")
     body = _sheet(client, oid, _d(0))
     load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
     assert "가짜행거" in load and 'data-sep-kind="outsource">외주</span>' in load
@@ -61,7 +61,7 @@ def test_세부_창_상차는_외주를_따로_적고_한_곳으로_센다(app, 
 def test_세부_창_고치는_사람도_외주_품목엔_상차_단추가_없다(app, client, monkeypatch):
     _seed()
     oid = _mixed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     body = _sheet(client, oid, _d(0))
     load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
     assert "외주에서 따로 시공해요" in load
@@ -71,7 +71,7 @@ def test_세부_창_고치는_사람도_외주_품목엔_상차_단추가_없다
 def test_협력사_품목은_그대로_공장으로_적는다(app, client, monkeypatch):
     _seed()
     oid = _mixed("가짜부산지사")
-    _login(client, monkeypatch, on=True, team="CONSTRUCTION")
+    _login(client, monkeypatch, team="CONSTRUCTION")
     body = _sheet(client, oid, _d(0))
     load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
     assert 'data-sep-kind="outsource">외주</span>' not in load
@@ -81,7 +81,7 @@ def test_협력사_품목은_그대로_공장으로_적는다(app, client, monke
 def test_패킹_기본_목록에서_외주_품목이_빠진다(app, client, monkeypatch):
     _seed()
     oid = _mixed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     resp = client.get(f"/api/erp/shipment/packing/{oid}")
     assert resp.status_code == 200, resp.get_data(as_text=True)
     labels = [it["label"] for it in resp.get_json()["data"]["items"]]
@@ -92,7 +92,7 @@ def test_패킹_기본_목록에서_외주_품목이_빠진다(app, client, monk
 def test_찾기_카드_시공자_줄은_외주를_끝에_따로(app, client, monkeypatch):
     _seed()
     _mixed()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     body = _get(client, "/erp/shipment?q=가짜섞임")
     assert "가짜박기사 · 외주 가짜행거외주" in body
 
@@ -111,7 +111,7 @@ def test_이틀_나눠_시공하면_상차엔_그날_제품만(app, client, monk
                    {"uid": UID_OUT, "product_name": "가짜둘째날장", "spec_width": "1200", "quantity": 1, "construction_date": _d(3)}]
     order.structured_data = sd
     db_session.commit()
-    _login(client, monkeypatch, on=True, team="CONSTRUCTION")
+    _login(client, monkeypatch, team="CONSTRUCTION")
     for day, shown, hidden in ((_d(0), "가짜첫날장", "가짜둘째날장"), (_d(3), "가짜둘째날장", "가짜첫날장")):
         body = _sheet(client, oid, day)
         load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
@@ -134,7 +134,7 @@ def test_이틀_나눠_시공하면_패킹_수와_담당_줄도_그날_것만(ap
     sd["shipment"] = shipment
     order.structured_data = sd
     db_session.commit()
-    _login(client, monkeypatch, on=True, team="CS")
+    _login(client, monkeypatch, team="CS")
     first, second = _sheet(client, oid, _d(0)), _sheet(client, oid, _d(3))
     assert "0/3" in first and "0/9" not in first
     assert "0/6" in second
@@ -145,7 +145,7 @@ def test_이틀_나눠_시공하면_패킹_수와_담당_줄도_그날_것만(ap
     every = client.get(f"/api/erp/shipment/packing/{oid}").get_json()["data"]
     assert day1["total"] == 3 and all(r["key"].startswith("item0_") for r in day1["items"])
     assert every["total"] == 9
-    _login(client, monkeypatch, on=True, team="CONSTRUCTION")  # 체크 저장은 시공팀 몫
+    _login(client, monkeypatch, team="CONSTRUCTION")  # 체크 저장은 시공팀 몫
     saved = client.post(f"/api/erp/shipment/packing/{oid}?date={_d(3)}",
                         json={"updates": [{"key": "item1_body", "checked": True}]}).get_json()
     assert saved["success"], saved

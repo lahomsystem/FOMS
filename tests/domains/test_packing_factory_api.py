@@ -181,7 +181,7 @@ def test_two_factory_loads_then_departed_automatically(client):
     packing = sd["shipment"]["packing"]
     assert packing["layout"] == "factory" and set(packing["factory_loaded"]) == {"1", "2"}
     assert packing["factory_loaded"]["1"]["keys"] == f1
-    # departed_at 을 읽는 시공 태블릿 '출고' 칸이 그대로 돈다(폰 카드 "출발 보고됨"은 test_packing_factory_screens.py)
+    # departed_at 을 읽는 시공 태블릿 '출고' 칸이 그대로 돈다
     assert _packing_fields(sd) == (f"출발 {format_datetime_kst(packing['departed_at'], '%H:%M')}", "departed")  # 한국 시각
 
 

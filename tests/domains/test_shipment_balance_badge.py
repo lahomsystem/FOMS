@@ -63,7 +63,7 @@ def test_사무실_직원이_아니면_값을_싣지_않는다(user):
 
 def test_PC표와_태블릿_줄에_배지와_이름판_값이_실린다(app, client, monkeypatch):
     paid, zero = _seed()
-    _login(client, monkeypatch, on=False)
+    _login(client, monkeypatch)
     body = _get(client, f"{URL}?date={_d(0)}&ship_pc_table=1")
     for prefix in ("shipment-row-", "shipment-tgrid-row-"):
         yes, no = _row(body, f"{prefix}{paid}"), _row(body, f"{prefix}{zero}")
@@ -73,7 +73,7 @@ def test_PC표와_태블릿_줄에_배지와_이름판_값이_실린다(app, cli
 
 def test_폰_새_화면과_세부_창(app, client, monkeypatch):
     paid, zero = _seed()
-    _login(client, monkeypatch, on=True)
+    _login(client, monkeypatch)
     for url in (f"{URL}?date={_d(0)}", f"{URL}?q=가짜완납"):
         sec = _section(_get(client, url))
         # 첫 줄은 준비 배지 · 상차 칩으로 차 있어 이름이 눌린다 — 배지는 이름 바로 아랫줄 맨 앞이다.
@@ -85,19 +85,9 @@ def test_폰_새_화면과_세부_창(app, client, monkeypatch):
     assert BADGE not in sheet and 'data-ship-pay="0"' in sheet
 
 
-def test_폰_옛_카드_화면(app, client, monkeypatch):
-    _seed()
-    _login(client, monkeypatch, on=False)
-    body = _get(client, f"{URL}?date={_d(0)}")
-    queue = body[body.index("erp-shipment-mobile-queue"):]
-    assert re.search(r'foms-queue-card-v2__customer">가짜완납</span>' + re.escape(BADGE), queue)
-    assert not re.search(r'foms-queue-card-v2__customer">가짜영원</span>' + re.escape(BADGE), queue)
-
-
-@pytest.mark.parametrize("on", [True, False])
-def test_시공_기사님_화면에는_아무것도_없다(app, client, monkeypatch, on):
+def test_시공_기사님_화면에는_아무것도_없다(app, client, monkeypatch):
     paid, _zero = _seed()
-    user = _login(client, monkeypatch, on=on, team="CONSTRUCTION")
+    user = _login(client, monkeypatch, team="CONSTRUCTION")
     order = db_session.get(Order, paid)
     sd = copy.deepcopy(order.structured_data)
     sd["shipment"]["construction_workers"] = [user.name]
@@ -105,7 +95,7 @@ def test_시공_기사님_화면에는_아무것도_없다(app, client, monkeypa
     flag_modified(order, "structured_data")
     db_session.commit()
     urls = [f"{URL}?date={_d(0)}", f"{URL}?date={_d(0)}&ship_pc_table=1", f"{URL}?q=가짜완납",
-            f"{URL}/tablet-sheet/{paid}?date={_d(0)}" + ("&face=phone" if on else "")]
+            f"{URL}/tablet-sheet/{paid}?date={_d(0)}", f"{URL}/tablet-sheet/{paid}?date={_d(0)}&face=phone"]
     seen = [_get(client, url) for url in urls]
     assert any("가짜완납" in body for body in seen)  # 빈 화면이라 통과하는 것이 아니다
     for url, body in zip(urls, seen):
@@ -121,7 +111,7 @@ def test_시공자_고르는_창_제목은_고객_이름이다(app, client, monk
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
-    _login(client, monkeypatch, on=False)
+    _login(client, monkeypatch)
     body = _get(client, f"{URL}?date={_d(0)}&ship_pc_table=1")
     assert "가짜대리점" in body
     titles = re.findall(r'data-(?:iw-)?label="([^"]* · [^"]*)"', body)

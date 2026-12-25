@@ -12,7 +12,6 @@ import os
 from flask import Blueprint, Response, g, jsonify, request, session
 
 from db import get_db
-from foms.api.files.blueprint import ASYNC_ATTACHMENT_THUMBNAIL
 from foms.api.files.common import DRAWING_ATTACHMENT_EXTRA_EXTENSIONS, get_erp_media_max_size
 from foms.api.partner.uploads import item_index_for_upload
 from foms.services.orders.item_identity import resolve_active_item_id
@@ -176,7 +175,7 @@ def upload_file(order_id: int):
         log_handled_exception("partner upload attachment row")
         return _fail("파일 기록을 남기지 못했습니다. 다시 시도해 주세요.", 500)
     invalidate_dashboard_families(*ATTACHMENT_DASHBOARD_FAMILIES)
-    if ASYNC_ATTACHMENT_THUMBNAIL and file_type == "image" and storage_key:
+    if file_type == "image" and storage_key:
         schedule_order_attachment_thumbnail_generation(attachment.id, storage_key)
     return jsonify({
         "success": True,

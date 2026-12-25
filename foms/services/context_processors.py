@@ -14,7 +14,6 @@ from flask import g, request, session, url_for
 from foms.services.feature_flags import (
     env_bool, env_bool_or_mobile_v2,
     is_mobile_v2_shell,
-    is_naver_workbench_enabled,
     resolve_shell_variant_cached,
     should_render_new_order_wizard,
     surface_gate_context,
@@ -143,8 +142,8 @@ class LazyBadgeCount:
     """템플릿이 **실제로 쓸 때만** 세는 뱃지 숫자.
 
     왜 필요한가: 이 값은 컨텍스트 프로세서가 넣으므로 ``render_template`` 마다 계산됐는데,
-    정작 뱃지를 그리는 건 ``layout_nav.html`` · ``orders/index.html`` ·
-    ``admin/naver_ingest.html`` 셋뿐이다. ERP 셸의 **프래그먼트 응답**(``?view=fragment``)은
+    정작 뱃지를 그리는 건 ``layout_nav.html`` · ``orders/index.html`` 둘뿐이다.
+    ERP 셸의 **프래그먼트 응답**(``?view=fragment``)은
     레이아웃을 안 싣는데도 같은 값을 계산하고 버렸다 — 탭 전환이 곧 프래그먼트 요청이라
     "탭 왕복이 느리다"는 신고의 한 축이었다.
 
@@ -222,28 +221,24 @@ def inject_status_list() -> dict[str, Any]:
     # 수집 확인 대기 뱃지: 트리아지 화면을 쓸 수 있는 역할(T14-A 전 직원 개방)에만 계산.
     # VIEWER 는 화면 접근이 막혀 있으므로 쿼리를 내지 않는다. 30초 전역 캐시라
     # 역할이 늘어도 nav 렌더 비용은 그대로다.
-    # 모집단은 **그 사람이 링크를 눌렀을 때 볼 목록**과 같아야 한다 — 워크벤치 v3 게이트가
-    # 켜졌으면 처리 탭 목록(확인 큐 ∪ 발주확인 전), 아니면 옛 확인 대기 큐(v3 계약 §6).
+    # 모집단은 **그 사람이 링크를 눌렀을 때 볼 목록**과 같아야 한다 —
+    # 처리 탭 목록(확인 큐 ∪ 발주확인 전, v3 계약 §6).
     naver_triage_pending: Any = 0
     if current_user:
         db = get_db()
         if current_user.role == "ADMIN":
             admin_switch_users = _get_admin_switch_users(db, current_user.id)
         if current_user.role in ("ADMIN", "MANAGER", "STAFF"):
-            # 이 뱃지는 **모든 페이지 렌더**에 실린다. 워크벤치 v3 게이트가 켜지면
-            # 모집단이 COUNT 1회에서 처리 탭 목록 전체(조회 4~6회 + 스냅샷 JSONB 파싱
-            # 수백 건)로 바뀐다 — 코호트를 넓히기 전에 **추정이 아니라 실측**이 있어야
-            # 한다(2026-08-24 승격 게이트 1). 30초 캐시 히트는 0ms 로 찍히므로 캐시
-            # 미스(콜드) 표본만 골라낼 수 있다. 진단 전용이라 응답을 깨지 않는다.
+            # 이 뱃지는 **모든 페이지 렌더**에 실리고, 세려면 처리 탭 목록 전체(조회 4~6회 +
+            # 스냅샷 JSONB 파싱 수백 건)를 읽는다. 그래서 걸린 시간을 phase 로 잰다.
+            # 30초 캐시 히트는 0ms 로 찍히므로 캐시 미스(콜드) 표본만 골라낼 수 있다. 진단 전용이라 응답을 깨지 않는다.
             #
             # 계산은 **템플릿이 값을 쓸 때까지 미룬다**(:class:`LazyBadgeCount`). 뱃지를
-            # 그리는 템플릿은 셋뿐인데 프래그먼트 응답은 레이아웃을 안 싣고도 이 값을
+            # 그리는 템플릿은 둘뿐인데 프래그먼트 응답은 레이아웃을 안 싣고도 이 값을
             # 계산하고 버렸다(스테이징 콜드 552ms). phase 계측도 실제 계산 시점으로 따라간다.
             naver_triage_pending = LazyBadgeCount(
-                lambda _db=db, _uid=current_user.id: get_triage_pending_count(
-                    _db, workbench=is_naver_workbench_enabled(_uid)))
+                lambda _db=db: get_triage_pending_count(_db))
 
-    erp_order_enabled = env_bool("ERP_ORDER_ENABLED", default=True)
     shell_variant = _current_shell_variant()
     erp_mobile_v2_enabled = is_mobile_v2_shell(shell_variant)
     use_direct_upload_env = env_bool("USE_DIRECT_UPLOAD", default=True)
@@ -264,7 +259,6 @@ def inject_status_list() -> dict[str, Any]:
         "admin_switch_users": admin_switch_users,
         "impersonating_from_id": impersonating_from_id,
         "naver_triage_pending": naver_triage_pending,
-        "erp_order_enabled": erp_order_enabled,
         # ORDER-FLAG-01: 체크박스 활성 여부 — 서버 게이트와 같은 판정(라홈시스템은 영업도).
         "can_toggle_order_flags": can_toggle_order_flags(current_user),
         "can_toggle_factory2_flag": can_toggle_factory2_flag(current_user),
@@ -373,18 +367,12 @@ def inject_foms_flags() -> dict[str, Any]:
         "flag_inline": env_bool("FOMS_INLINE_EDIT_ENABLED"),
         # 현장 스펙 피커(ERP order 항목 ▾ 선택 UI + 저장 스냅샷). 기본 on,
         # 비활성화하려면 FOMS_ERP_SPEC_PICKER_ENABLED=false.
-        # (2026-08-04 자동 가격계산 제거로 개명 — 구 FOMS_ERP_SPEC_CALC_ENABLED는
-        #  기존 배포 환경변수 호환을 위해 fallback으로만 읽는다.)
-        "flag_spec_picker": env_bool(
-            "FOMS_ERP_SPEC_PICKER_ENABLED",
-            env_bool("FOMS_ERP_SPEC_CALC_ENABLED", True),
-        ),
+        "flag_spec_picker": env_bool("FOMS_ERP_SPEC_PICKER_ENABLED", True),
         # split 셸 마크업은 v2 셸 전용: 그 스타일(foms-split-view.css 기본 은닉 포함)이
         # v2 전용 surfaces 번들(layout_head shell_variant=='v2' 게이트)로만 로드된다.
         "foms_split_enabled": mobile_v2 and split_flag,
         "flag_rum_baseline": env_bool("FOMS_RUM_BASELINE_ENABLED", True),
         "flag_offline_sw": env_bool("FOMS_OFFLINE_SW_ENABLED"),
-        "flag_bottom_nav_htmx": env_bool("FOMS_BOTTOM_NAV_HTMX_ENABLED"),
         # 재시공(장 하나만 다시 만들기) 스위치 FOMS_REMAKE_ENABLED — 꺼지면 기사님 [재시공 접수] 단추 · 시트가 아예 없다.
         "flag_remake": remake_enabled(),
         **production_template_flags(),  # 생산 화면 스위치(flag_floor_alarm 현장 알람 · flag_pen_record 펜 기록 — 기본 꺼짐, 거짓이면 새 마크업 0)

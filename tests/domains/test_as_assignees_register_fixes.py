@@ -197,7 +197,7 @@ def test_receive_modal_carries_stages_that_hide_the_field(client, tpl) -> None:
     oid = _order(stage="PRODUCTION")
     from app import app
     with app.test_request_context("/"):
-        html = render_template(tpl, order=_reload(oid), erp_order_enabled=True)
+        html = render_template(tpl, order=_reload(oid))
     marker = 'id="as-receive-worker-wrap" data-kept-stages=\''
     assert marker in html
     stages = html.split(marker, 1)[1].split("'", 1)[0]

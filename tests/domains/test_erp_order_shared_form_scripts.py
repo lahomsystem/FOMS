@@ -175,36 +175,6 @@ def test_add_order_page_renders_thin_erp_order_partial_contract(erp_editor_clien
     assert 'data-erp-order-draft-mode="true"' in body
 
 
-def test_inject_status_list_erp_order_enabled_prefers_explicit_erp_order_env(app, monkeypatch) -> None:
-    """ERP_ORDER_ENABLED=true enables the canonical ERP Order surface."""
-    monkeypatch.setenv("ERP_ORDER_ENABLED", "true")
-    with app.test_request_context("/"):
-        from foms.services.context_processors import inject_status_list
-
-        ctx = inject_status_list()
-        assert ctx["erp_order_enabled"] is True
-
-
-def test_inject_status_list_erp_order_enabled_defaults_true_when_unset(app, monkeypatch) -> None:
-    """Without an explicit env override, ERP Order remains enabled by canonical default."""
-    monkeypatch.delenv("ERP_ORDER_ENABLED", raising=False)
-    with app.test_request_context("/"):
-        from foms.services.context_processors import inject_status_list
-
-        ctx = inject_status_list()
-        assert ctx["erp_order_enabled"] is True
-
-
-def test_inject_status_list_erp_order_false_stays_false(app, monkeypatch) -> None:
-    """Explicit ERP_ORDER_ENABLED=false must disable the canonical ERP Order surface."""
-    monkeypatch.setenv("ERP_ORDER_ENABLED", "false")
-    with app.test_request_context("/"):
-        from foms.services.context_processors import inject_status_list
-
-        ctx = inject_status_list()
-        assert ctx["erp_order_enabled"] is False
-
-
 def test_add_order_page_uses_canonical_open_erp_order_deep_link_only(erp_editor_client) -> None:
     """The add page should only honor the canonical ?open=erp-order deep link."""
     response = erp_editor_client.get("/add?open=erp-order")
@@ -1474,7 +1444,7 @@ def test_mobile_attachment_preview_uses_viewport_sized_modal() -> None:
     assert ".erp-order-mobile-form .erp-attachment-preview-actions .btn" not in css_text
     assert "max-width: min(92vw, 36rem)" not in css_text
     assert "../components/foms-form-field.css?v=20261223a" in mobile_bundle
-    assert "foms-mobile-surfaces.css') }}?v=20261225a" in layout_head
+    assert "foms-mobile-surfaces.css') }}?v=20261225b" in layout_head
 
 
 def test_mobile_erp_autosize_textarea_overrides_80px_floor() -> None:

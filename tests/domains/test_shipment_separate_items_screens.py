@@ -114,10 +114,10 @@ def test_name_picker_data_marks_separate_names_last_with_zero_count(app, client,
     _order("가짜우리줄", workers=["가짜우리A"])
     _order("가짜협력사줄", workers=["가짜부산지사"])
     _mixed()
-    _login(client, monkeypatch, tablet=True)  # 한 응답에 PC 표 감싸개 · 태블릿 하루치 출고표 둘 다
+    _login(client, monkeypatch, tablet=True)  # 한 응답에 폰 화면 · PC 표 감싸개 · 태블릿 하루치 출고표 셋 다
     html = client.get(f"/erp/shipment?date={_d(1)}").get_data(as_text=True)
     blobs = re.findall(r"data-ship-people='([^']*)'", html)
-    assert len(blobs) == 2 and blobs[0] == blobs[1]
+    assert len(blobs) == 3 and blobs[0] == blobs[1] == blobs[2]
     people = json.loads(blobs[0])
     sep = [p for p in people if "sep" in p]
     assert [(p["name"], p["sep"], p["count"]) for p in sep] == [
@@ -244,8 +244,8 @@ def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
     entry = ENTRY_JS.read_text(encoding="utf-8")
     pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
     assert pins["tablet-ship-assign-sep.js"] == "20261204a" and pins["tablet-ship-assign.js"] == "20261224a"
-    assert pins["pc-ship-sheet.js"] == "20261204a"  # 12-04: 세부 창 켜기 걷어냄(제품별 시공자 §8.4)
+    assert pins["pc-ship-sheet.js"] == "20261225b"  # 12-04: 세부 창 켜기 걷어냄(제품별 시공자 §8.4)
     assert "ship-sep-items.js" not in pins
     assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261224a" in scripts and "SHIP_JS_V = '20261224a'" in entry
+    assert "shipment-entry.js') }}?v=20261225b" in scripts and "SHIP_JS_V = '20261225b'" in entry
