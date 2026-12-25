@@ -1,0 +1,2658 @@
+파일	구역	새 폴더	메모
+app.py	공용 틀 · 로그인	뼈대	
+db.py	공용 틀 · 로그인	core	
+foms/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/api/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/api/address.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/api/admin/__init__.py	공용 틀 · 로그인	뼈대	주소를 등록하는 모음. 옛 코드를 걷을 때까지 그대로 둔다
+foms/api/admin/cs_agent.py	상담 AI · AI 직원	assistant	
+foms/api/admin/sales_freelancers.py	수당 · 시공비	commission	하는 일이 통째로 영업 수수료 설정이다
+foms/api/ai_staff.py	상담 AI · AI 직원	ai_staff	
+foms/api/attachments.py	파일 · 공유 링크	attachments	옛 주소를 다시 내보내는 얇은 파일
+foms/api/brain.py	회사 지식	knowledge	
+foms/api/brain_change_requests.py	회사 지식	knowledge	
+foms/api/brain_chat.py	회사 지식	knowledge	
+foms/api/brain_review.py	회사 지식	knowledge	
+foms/api/channel/__init__.py	채널톡	옛 자리	옛 꾸러미 머리글
+foms/api/channel/channel_functions.py	채널톡	channel_inbound	
+foms/api/channel/channel_integration.py	채널톡	channel_push	
+foms/api/channel/channel_wam.py	채널톡	channel_inbound	
+foms/api/channel/channel_webhooks.py	채널톡	channel_inbound	
+foms/api/construction/__init__.py	시공	옛 자리	옛 꾸러미 머리글
+foms/api/construction/dayoff.py	출고	dayoff	
+foms/api/construction/item_done.py	시공	construction_work	
+foms/api/construction/orders.py	시공	construction_work	
+foms/api/construction/undo.py	시공	construction_work	
+foms/api/construction/visit_fail.py	시공	construction_work	
+foms/api/cs/__init__.py	AS	옛 자리	옛 꾸러미 머리글
+foms/api/cs/as_close_no_visit_route.py	AS	as_visits	
+foms/api/cs/as_construction_push.py	시공	construction_work	시공팀이 AS 를 접수할 때만 보낸다
+foms/api/cs/as_fault_routes.py	AS	as_visits	
+foms/api/cs/as_installer_done.py	시공	as_installer	
+foms/api/cs/as_installer_verdict.py	시공	as_installer	
+foms/api/cs/as_map.py	실측	site_map	지도 주소 하나만 부른다
+foms/api/cs/as_orders.py	AS	as_visits	
+foms/api/cs/complete.py	주문	order_stage	
+foms/api/cs/dashboard.py	완료	completion	
+foms/api/cs/settlement.py	정산	settlement	
+foms/api/cs/settlement_channel.py	정산	settlement	
+foms/api/cs/settlement_deductions.py	정산	settlement	
+foms/api/cs_agent_edit_detail.py	상담 AI · AI 직원	assistant	
+foms/api/cs_agent_fix_proposals.py	상담 AI · AI 직원	assistant	
+foms/api/cs_agent_pc.py	상담 AI · AI 직원	assistant	
+foms/api/cs_agent_send.py	상담 AI · AI 직원	assistant	
+foms/api/drawing/__init__.py	도면	옛 자리	옛 꾸러미 머리글
+foms/api/drawing/as_drawing.py	도면	drawing_as	
+foms/api/drawing/as_drawing_files.py	도면	drawing_as	
+foms/api/drawing/as_search.py	도면	drawing_workbench	
+foms/api/drawing/erp_orders_draftsman.py	도면	drawing_handoff	
+foms/api/drawing/erp_orders_drawing.py	도면	drawing_handoff	
+foms/api/drawing/erp_orders_drawing_fix.py	도면	drawing_fix	
+foms/api/drawing/erp_orders_drawing_fix_read.py	도면	drawing_fix	
+foms/api/drawing/erp_orders_drawing_remove.py	도면	drawing_confirm	
+foms/api/drawing/erp_orders_item_cancel.py	도면	drawing_confirm	
+foms/api/drawing/erp_orders_revision.py	도면	drawing_confirm	
+foms/api/drawing/erp_orders_sheet_factory.py	도면	drawing_fix	
+foms/api/drawing/final_pen.py	도면	drawing_pen	
+foms/api/drawing/request_drawer.py	도면	drawing_workbench	
+foms/api/drawing/wizard.py	도면	drawing_wizard	
+foms/api/drawing_agent.py	도면	drawing_agent	화면과 주소가 도면에 있다
+foms/api/erp_action_runners.py	주문	order_inbox	
+foms/api/erp_actions.py	주문	order_inbox	주문 저장에 가장 가깝다
+foms/api/erp_estimates.py	견적 계산기	order_estimate	
+foms/api/erp_map.py	실측	site_map	함수로 갈림. 지도 주소
+foms/api/erp_map.py	공용 틀 · 로그인	account	함수로 갈림. 담당 고르기에 쓰는 사람 목록
+foms/api/erp_order_draft.py	주문	order_new	
+foms/api/erp_order_draft_send.py	주문	order_new	
+foms/api/erp_orders_blueprint.py	도면	drawing_detail	주문 문서의 도면 파일 칸
+foms/api/erp_orders_structured.py	주문	order_save	
+foms/api/events.py	주문	order_changes	
+foms/api/files/__init__.py	파일 · 공유 링크	옛 자리	옛 꾸러미 머리글
+foms/api/files/blueprint.py	파일 · 공유 링크	attachments	옛 주소를 다시 내보내는 얇은 파일
+foms/api/files/common.py	파일 · 공유 링크	attachments	
+foms/api/files/direct_upload.py	파일 · 공유 링크	attachments	
+foms/api/files/image_handoff.py	파일 · 공유 링크	files	
+foms/api/files/order_routes.py	파일 · 공유 링크	attachments	
+foms/api/files/routes.py	파일 · 공유 링크	files	함수로 갈림. 파일 주소
+foms/api/files/routes.py	공용 틀 · 로그인	core	함수로 갈림. 파일 주소 짓기 셋
+foms/api/files/search.py	파일 · 공유 링크	attachments	
+foms/api/foms_rum.py	관리자 · 기록	operations	
+foms/api/foms_rum_stuck.py	관리자 · 기록	operations	
+foms/api/foms_search.py	현황판 · 검색	search	
+foms/api/fragment.py	주문	order_edit	
+foms/api/health.py	공용 틀 · 로그인	core	
+foms/api/installer_pay/__init__.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/closing_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/entries_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/export_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/inquiries_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/manual_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/read.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/settings_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/ticks_api.py	수당 · 시공비	crew_pay	
+foms/api/installer_pay/year_api.py	수당 · 시공비	crew_pay	
+foms/api/kakao/__init__.py	알림	alimtalk	
+foms/api/measurement/__init__.py	실측	옛 자리	옛 꾸러미 머리글
+foms/api/measurement/map.py	실측	site_map	
+foms/api/measurement/routes.py	실측	measure	
+foms/api/notices/__init__.py	알림	notice_board	
+foms/api/notifications/__init__.py	알림	alerts	함수로 갈림. 알림 주소
+foms/api/notifications/__init__.py	공용 틀 · 로그인	core	함수로 갈림. 알림 받을 사람 고르기
+foms/api/notifications/push.py	알림	alerts	
+foms/api/ops_drift.py	관리자 · 기록	operations	
+foms/api/ops_worker_heartbeat.py	관리자 · 기록	operations	
+foms/api/orders/__init__.py	주문	order_stage	함수로 갈림. 주문 주소
+foms/api/orders/__init__.py	실측	measure	함수로 갈림. 지방 실측 둘과 방문 하나
+foms/api/orders/calendar.py	주문	order_lookup	
+foms/api/orders/call_log.py	주문	order_detail	
+foms/api/orders/copy.py	주문	order_list	
+foms/api/orders/draft_session.py	주문	order_save	
+foms/api/orders/field_update.py	주문	order_field	
+foms/api/orders/item_construction_done.py	주문	order_stage	
+foms/api/orders/measurement_visit.py	실측	measure	
+foms/api/orders/mobile_delete.py	주문	order_trash	
+foms/api/orders/nearby.py	주문	order_lookup	
+foms/api/orders/open_for_customer.py	주문	order_lookup	
+foms/api/orders/qr.py	주문	order_detail	
+foms/api/orders/regional.py	실측	regional	
+foms/api/orders/stage_override.py	주문	order_stage	
+foms/api/orders/stage_override_admin.py	주문	order_stage	
+foms/api/orders/stage_override_targets.py	주문	order_stage	
+foms/api/orders/status.py	주문	order_stage	
+foms/api/orders/status_common.py	주문	order_stage	
+foms/api/orders/status_logistics.py	주문	order_stage	
+foms/api/partner/__init__.py	협력사	partner_portal	
+foms/api/partner/as_intake.py	협력사	partner_portal	
+foms/api/partner/channel_push.py	협력사	partner_portal	
+foms/api/partner/notices.py	협력사	partner_portal	
+foms/api/partner/order_delete.py	협력사	partner_portal	
+foms/api/partner/statements.py	협력사	partner_portal	
+foms/api/partner/uploads.py	협력사	partner_portal	
+foms/api/partner_option_fill_staff.py	협력사	partner_bills	
+foms/api/partner_options_staff.py	협력사	partner_bills	
+foms/api/partner_payments_staff.py	협력사	partner_bills	
+foms/api/partner_price_list.py	협력사	partner_admin	
+foms/api/partner_staff_gate.py	협력사	partner_bills	
+foms/api/partner_statements_staff.py	협력사	partner_bills	
+foms/api/production/__init__.py	생산	옛 자리	옛 꾸러미 머리글
+foms/api/production/alarms.py	생산	production_floor	
+foms/api/production/as_done.py	생산	production_steps	
+foms/api/production/date_done.py	생산	production_steps	
+foms/api/production/defects.py	생산	production_steps	
+foms/api/production/drawing_notes.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/api/production/drawing_request.py	생산	production_marks	공장이 도면을 고쳐 달라고 하는 일
+foms/api/production/factory_done.py	생산	production_steps	
+foms/api/production/inspect_photos.py	생산	production_marks	
+foms/api/production/lang.py	생산	production_floor	
+foms/api/production/lang_reply.py	생산	production_marks	
+foms/api/production/materials.py	생산	production_materials	
+foms/api/production/orders.py	생산	production_steps	
+foms/api/production/part_history.py	생산	production_marks	
+foms/api/production/part_marks.py	생산	production_marks	
+foms/api/production/part_marks_read.py	생산	production_marks	
+foms/api/production/part_sheet.py	생산	production_marks	
+foms/api/production/pen_log.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/api/production/pen_rec.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/api/production/revert_gate.py	생산	production_steps	
+foms/api/quest.py	주문	order_quest	
+foms/api/regional_share.py	실측	regional	
+foms/api/remake.py	생산	remake	
+foms/api/sales_commission.py	수당 · 시공비	commission	
+foms/api/share.py	파일 · 공유 링크	share	
+foms/api/share_sms_fallback.py	파일 · 공유 링크	share	여럿이 쓰는 문자 보내기 워커
+foms/api/shipment/__init__.py	출고	옛 자리	옛 꾸러미 머리글
+foms/api/shipment/change_ack.py	출고	ship_assign	
+foms/api/shipment/dayoff.py	출고	dayoff	
+foms/api/shipment/orderer_logos.py	출고	ship_setup	
+foms/api/shipment/packing.py	생산	packing	
+foms/api/shipment/partner_request.py	출고	ship_board	출고 화면의 요청 판이다
+foms/api/shipment/recommendations.py	출고	ship_recommend	
+foms/api/shipment/settings.py	출고	ship_assign	
+foms/api/shipment/ship_map.py	실측	site_map	지도 주소 하나만 부른다
+foms/api/wdcalculator/__init__.py	견적 계산기	옛 자리	옛 꾸러미 머리글
+foms/api/wdcalculator/blueprint.py	견적 계산기	estimate_catalog	
+foms/persistence/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/persistence/brain/__init__.py	회사 지식	옛 자리	옛 꾸러미 머리글
+foms/persistence/brain/models.py	공용 틀 · 로그인	옛 자리(DB 표)	DB 표 정의는 옮기지 않는다
+foms/persistence/brain/vectors.py	회사 지식	knowledge	
+foms/persistence/graft/__init__.py	공용 틀 · 로그인	옛 자리(DB 표)	DB 표 정의는 옮기지 않는다
+foms/persistence/graft/models.py	공용 틀 · 로그인	옛 자리(DB 표)	DB 표 정의는 옮기지 않는다
+foms/persistence/main/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/persistence/main/db.py	공용 틀 · 로그인	core	
+foms/persistence/main/models.py	공용 틀 · 로그인	뼈대	
+foms/platform/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/platform/app_factory.py	공용 틀 · 로그인	뼈대	
+foms/platform/area_switch.py	공용 틀 · 로그인	뼈대	여러 구역이 줄을 보탠다
+foms/platform/base_url.py	공용 틀 · 로그인	뼈대	
+foms/platform/blueprints.py	공용 틀 · 로그인	뼈대	
+foms/platform/client_ip_trust.py	공용 틀 · 로그인	뼈대	
+foms/platform/db_leak_trace.py	공용 틀 · 로그인	core	
+foms/platform/db_lock_timeout.py	공용 틀 · 로그인	core	
+foms/platform/erp_blueprint.py	공용 틀 · 로그인	뼈대	
+foms/platform/http.py	공용 틀 · 로그인	뼈대	
+foms/platform/logging_setup.py	공용 틀 · 로그인	core	
+foms/platform/new_areas.py	공용 틀 · 로그인	뼈대	여러 구역이 줄을 보탠다
+foms/platform/realtime.py	공용 틀 · 로그인	core	
+foms/platform/request_limits.py	공용 틀 · 로그인	뼈대	
+foms/platform/security_headers.py	공용 틀 · 로그인	뼈대	
+foms/platform/sentry_setup.py	공용 틀 · 로그인	core	
+foms/services/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/ai_staff/__init__.py	상담 AI · AI 직원	assistant	
+foms/services/ai_staff/ask_eval.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_added.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_band.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_calibrate.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_context.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_cq.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_grow.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_handoff.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_marks.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_meaning.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_quote.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_repeat.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_restart.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_resume.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_run.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_settings.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_view.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/evals_weekly.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/instructions.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/levels.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/metrics.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/registry.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/runs.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/sweeps.py	상담 AI · AI 직원	ai_staff	
+foms/services/ai_staff/views.py	상담 AI · AI 직원	ai_staff	
+foms/services/alimtalk_delivery_handler.py	알림	alimtalk	
+foms/services/app_init.py	공용 틀 · 로그인	뼈대	
+foms/services/as_content_safety.py	AS	as_visits	
+foms/services/as_dashboard_display.py	AS	as_board	
+foms/services/as_dashboard_filters.py	AS	as_board	
+foms/services/as_dashboard_helpers.py	AS	as_board	
+foms/services/as_dashboard_read_model.py	AS	as_board	
+foms/services/asset_urls.py	공용 틀 · 로그인	뼈대	
+foms/services/attachment_sort.py	파일 · 공유 링크	attachments	
+foms/services/attachment_visibility.py	공용 틀 · 로그인	core	저장소와 파일 길. 거의 모든 구역이 쓴다
+foms/services/audit_message_display.py	공용 틀 · 로그인	core	
+foms/services/audit_writer.py	공용 틀 · 로그인	core	
+foms/services/auth/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/auth/freelancer_designation.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_edit_guards.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_lists.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_menu.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_order_rights.py	공용 틀 · 로그인	account	프리랜서가 볼 수 있는 주문. 로그인 문지기가 부른다
+foms/services/auth/freelancer_orders.py	공용 틀 · 로그인	account	프리랜서가 볼 수 있는 주문. 로그인 문지기가 부른다
+foms/services/auth/freelancer_scope.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/__init__.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/completion.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/drawing.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/history.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/naver_history.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/production.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/shipment.py	공용 틀 · 로그인	core	
+foms/services/auth/freelancer_screens/wdcalculator.py	공용 틀 · 로그인	core	
+foms/services/auth/partner_scope.py	공용 틀 · 로그인	core	협력사 거르기. 여러 구역이 쓴다
+foms/services/backup_status.py	관리자 · 기록	operations	
+foms/services/brain/__init__.py	회사 지식	옛 자리	옛 꾸러미 머리글
+foms/services/brain/about_fresh.py	회사 지식	knowledge	
+foms/services/brain/about_items.py	회사 지식	knowledge	
+foms/services/brain/access.py	회사 지식	knowledge	
+foms/services/brain/action_runner.py	회사 지식	knowledge	
+foms/services/brain/actions.py	회사 지식	knowledge	
+foms/services/brain/ai_gates.py	회사 지식	knowledge	
+foms/services/brain/answers.py	회사 지식	knowledge	
+foms/services/brain/apply.py	회사 지식	knowledge	
+foms/services/brain/around.py	회사 지식	knowledge	
+foms/services/brain/auto_lane.py	회사 지식	knowledge	
+foms/services/brain/auto_recheck.py	회사 지식	knowledge	
+foms/services/brain/auto_switch.py	회사 지식	knowledge	
+foms/services/brain/born_apply.py	회사 지식	knowledge	
+foms/services/brain/born_links.py	회사 지식	knowledge	
+foms/services/brain/browse.py	회사 지식	knowledge	
+foms/services/brain/bundle_apply.py	회사 지식	knowledge	
+foms/services/brain/bundle_plan.py	회사 지식	knowledge	
+foms/services/brain/bundle_view.py	회사 지식	knowledge	
+foms/services/brain/card.py	회사 지식	knowledge	
+foms/services/brain/card_ask.py	회사 지식	knowledge	
+foms/services/brain/card_evidence.py	회사 지식	knowledge	
+foms/services/brain/card_pending.py	회사 지식	knowledge	
+foms/services/brain/card_rank.py	회사 지식	knowledge	
+foms/services/brain/case_backrefs.py	회사 지식	knowledge	
+foms/services/brain/case_link.py	회사 지식	knowledge	
+foms/services/brain/case_link_judge.py	회사 지식	knowledge	
+foms/services/brain/catalog_plan.py	회사 지식	knowledge	
+foms/services/brain/change_request.py	회사 지식	knowledge	
+foms/services/brain/change_request_apply.py	회사 지식	knowledge	
+foms/services/brain/change_request_check.py	회사 지식	knowledge	
+foms/services/brain/change_request_hints.py	회사 지식	knowledge	
+foms/services/brain/change_request_job.py	회사 지식	knowledge	
+foms/services/brain/change_request_model.py	회사 지식	knowledge	
+foms/services/brain/change_request_props.py	회사 지식	knowledge	
+foms/services/brain/change_request_store.py	회사 지식	knowledge	
+foms/services/brain/change_request_words.py	회사 지식	knowledge	
+foms/services/brain/chat_access.py	회사 지식	knowledge	
+foms/services/brain/chat_answer.py	회사 지식	knowledge	
+foms/services/brain/chat_gaps.py	회사 지식	knowledge	
+foms/services/brain/chat_log.py	회사 지식	knowledge	
+foms/services/brain/chat_model.py	회사 지식	knowledge	
+foms/services/brain/chat_prompt.py	회사 지식	knowledge	
+foms/services/brain/chat_reports.py	회사 지식	knowledge	
+foms/services/brain/chat_retrieve.py	회사 지식	knowledge	
+foms/services/brain/chat_settings.py	회사 지식	knowledge	
+foms/services/brain/chat_team_ask.py	회사 지식	knowledge	
+foms/services/brain/chat_tools.py	회사 지식	knowledge	
+foms/services/brain/conflicts.py	회사 지식	knowledge	
+foms/services/brain/constants.py	회사 지식	knowledge	
+foms/services/brain/decide.py	회사 지식	knowledge	
+foms/services/brain/direct_save.py	회사 지식	knowledge	
+foms/services/brain/display.py	회사 지식	knowledge	
+foms/services/brain/doc_bridge.py	회사 지식	knowledge	
+foms/services/brain/doc_import.py	회사 지식	knowledge	
+foms/services/brain/doc_sync.py	회사 지식	knowledge	
+foms/services/brain/embed_sources.py	회사 지식	knowledge	
+foms/services/brain/embeddings.py	회사 지식	knowledge	
+foms/services/brain/errors.py	회사 지식	knowledge	
+foms/services/brain/eval_set.py	회사 지식	knowledge	
+foms/services/brain/external.py	회사 지식	knowledge	
+foms/services/brain/gates.py	회사 지식	knowledge	
+foms/services/brain/group_decide.py	회사 지식	knowledge	
+foms/services/brain/group_undo.py	회사 지식	knowledge	
+foms/services/brain/inbox.py	회사 지식	knowledge	
+foms/services/brain/inbox_bins.py	회사 지식	knowledge	
+foms/services/brain/inbox_groups.py	회사 지식	knowledge	
+foms/services/brain/interfaces.py	회사 지식	knowledge	
+foms/services/brain/judge_neighbours.py	회사 지식	knowledge	
+foms/services/brain/labels.py	회사 지식	knowledge	
+foms/services/brain/lane_facts.py	회사 지식	knowledge	
+foms/services/brain/learned.py	회사 지식	knowledge	
+foms/services/brain/link_life.py	회사 지식	knowledge	
+foms/services/brain/link_life_act.py	회사 지식	knowledge	
+foms/services/brain/link_pick.py	회사 지식	knowledge	
+foms/services/brain/link_recheck.py	회사 지식	knowledge	
+foms/services/brain/link_rules.py	회사 지식	knowledge	
+foms/services/brain/link_words.py	회사 지식	knowledge	
+foms/services/brain/merge_apply.py	회사 지식	knowledge	
+foms/services/brain/merge_plan.py	회사 지식	knowledge	
+foms/services/brain/merge_view.py	회사 지식	knowledge	
+foms/services/brain/metrics.py	회사 지식	knowledge	
+foms/services/brain/ontology_cqs.py	회사 지식	knowledge	
+foms/services/brain/ontology_view.py	회사 지식	knowledge	
+foms/services/brain/orphan_candidates.py	회사 지식	knowledge	
+foms/services/brain/photo_cards.py	회사 지식	knowledge	
+foms/services/brain/plan_labels.py	회사 지식	knowledge	
+foms/services/brain/plan_links.py	회사 지식	knowledge	
+foms/services/brain/plan_proposals.py	회사 지식	knowledge	
+foms/services/brain/plan_rules.py	회사 지식	knowledge	
+foms/services/brain/proposals.py	회사 지식	knowledge	
+foms/services/brain/quality.py	회사 지식	knowledge	
+foms/services/brain/quality_day_effect.py	회사 지식	knowledge	
+foms/services/brain/question_answer.py	회사 지식	knowledge	
+foms/services/brain/read.py	회사 지식	knowledge	
+foms/services/brain/recheck.py	회사 지식	knowledge	
+foms/services/brain/reject_notes.py	회사 지식	knowledge	
+foms/services/brain/release_view.py	회사 지식	knowledge	
+foms/services/brain/releases.py	회사 지식	knowledge	
+foms/services/brain/retired_guard.py	회사 지식	knowledge	
+foms/services/brain/review_rules.py	회사 지식	knowledge	
+foms/services/brain/rollback.py	회사 지식	knowledge	
+foms/services/brain/schemas.py	회사 지식	knowledge	
+foms/services/brain/scope.py	회사 지식	knowledge	
+foms/services/brain/store.py	회사 지식	knowledge	
+foms/services/brain/sure.py	회사 지식	knowledge	
+foms/services/brain/table_export.py	회사 지식	knowledge	
+foms/services/brain/template_fix.py	회사 지식	knowledge	
+foms/services/brain/unsure.py	회사 지식	knowledge	
+foms/services/brain/usage.py	회사 지식	knowledge	
+foms/services/brain/usage_events.py	회사 지식	knowledge	
+foms/services/brain/usage_view.py	회사 지식	knowledge	
+foms/services/brain/word_search.py	회사 지식	knowledge	
+foms/services/channel_as_attachments.py	채널톡	channel_push	
+foms/services/channel_as_message.py	채널톡	channel_push	
+foms/services/channel_as_push_cycle.py	채널톡	channel_push	
+foms/services/channel_client.py	공용 틀 · 로그인	옛 자리(통로)	채널톡으로 나가는 통로. 셋 이상 구역이 쓴다
+foms/services/channel_delivery.py	채널톡	channel_push	
+foms/services/channel_dispatch.py	채널톡	channel_push	
+foms/services/channel_draft_push.py	채널톡	channel_push	
+foms/services/channel_drawing_attachments.py	채널톡	channel_push	
+foms/services/channel_drawing_room_message.py	채널톡	channel_push	
+foms/services/channel_identity.py	채널톡	channel_inbound	
+foms/services/channel_inbound.py	채널톡	channel_inbound	
+foms/services/channel_manager_room.py	채널톡	channel_push	
+foms/services/channel_measure_message.py	채널톡	channel_push	
+foms/services/channel_memo.py	공용 틀 · 로그인	옛 자리(통로)	채널톡으로 나가는 통로. 셋 이상 구역이 쓴다
+foms/services/channel_policy.py	채널톡	channel_push	
+foms/services/channel_quick_actions.py	채널톡	channel_inbound	
+foms/services/channel_security.py	채널톡	channel_inbound	
+foms/services/channel_send.py	공용 틀 · 로그인	옛 자리(통로)	채널톡으로 나가는 통로. 셋 이상 구역이 쓴다
+foms/services/channel_token_cache.py	공용 틀 · 로그인	옛 자리(통로)	채널톡으로 나가는 통로. 셋 이상 구역이 쓴다
+foms/services/common/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/common/address_ai_ops_loader.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/common/address_converter.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/common/address_query.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/common/address_region.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/common/business_calendar.py	공용 틀 · 로그인	core	
+foms/services/common/dashboard_cache.py	공용 틀 · 로그인	core	
+foms/services/common/ept_b7_profile.py	공용 틀 · 로그인	core	
+foms/services/common/erp_mine_filter.py	공용 틀 · 로그인	core	
+foms/services/common/erp_navigation_contract.py	공용 틀 · 로그인	frame	
+foms/services/common/erp_shell_http.py	공용 틀 · 로그인	core	
+foms/services/common/fragment_revalidation.py	공용 틀 · 로그인	core	
+foms/services/common/geocode_config.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/common/html_whitespace.py	공용 틀 · 로그인	core	
+foms/services/common/jsonb_projection.py	공용 틀 · 로그인	core	
+foms/services/common/map_generator.py	실측	site_map	
+foms/services/common/menu_choice.py	공용 틀 · 로그인	frame	
+foms/services/common/partner_order_filter.py	공용 틀 · 로그인	core	협력사 거르기. 여러 구역이 쓴다
+foms/services/common/release_watch.py	공용 틀 · 로그인	뼈대	
+foms/services/common/request_phase_profile.py	공용 틀 · 로그인	core	
+foms/services/common/table_version_counter.py	공용 틀 · 로그인	core	
+foms/services/common/template_warm.py	공용 틀 · 로그인	뼈대	
+foms/services/construction/__init__.py	시공	옛 자리	옛 꾸러미 머리글
+foms/services/construction/address_region.py	시공	construction_home	
+foms/services/construction/as_board.py	시공	as_installer	
+foms/services/construction/as_installer.py	공용 틀 · 로그인	core	AS 시공자 판정. 여러 구역이 부른다
+foms/services/construction/as_installer_detail.py	시공	as_installer	
+foms/services/construction/as_tab_access.py	공용 틀 · 로그인	core	AS 시공자 판정. 여러 구역이 부른다
+foms/services/construction/as_visit_done.py	시공	construction_home	
+foms/services/construction/as_visit_drawings.py	공용 틀 · 로그인	core	시공 · 생산 · 출고가 함께 부른다
+foms/services/construction/day_absent.py	시공	construction_home	
+foms/services/construction/done_photos.py	시공	construction_home	
+foms/services/construction/drawing_glance.py	시공	construction_home	시공 휴대폰 화면이 부른다
+foms/services/construction/my_drawings.py	공용 틀 · 로그인	core	시공 · 생산 · 출고가 함께 부른다
+foms/services/construction/pc_list_wait.py	시공	construction_home	
+foms/services/construction/phone_home.py	시공	construction_home	
+foms/services/construction/tablet_first.py	시공	construction_home	
+foms/services/construction/tablet_first_cells.py	시공	construction_home	
+foms/services/construction/tablet_view.py	시공	construction_home	
+foms/services/construction/undo.py	시공	construction_work	
+foms/services/construction/undo_screen.py	시공	construction_home	
+foms/services/construction_dashboard_display.py	시공	construction_home	
+foms/services/construction_dashboard_filters.py	시공	construction_home	
+foms/services/construction_read_model.py	시공	construction_home	
+foms/services/construction_workmode_fields.py	시공	construction_home	
+foms/services/context_processors.py	공용 틀 · 로그인	뼈대	
+foms/services/crew/__init__.py	출고	옛 자리	옛 꾸러미 머리글
+foms/services/crew/assignments.py	출고	ship_assign	
+foms/services/crew/workers.py	출고	ship_assign	
+foms/services/cs/__init__.py	AS	옛 자리	옛 꾸러미 머리글
+foms/services/cs/completion_as_visits.py	완료	completion	
+foms/services/cs/completion_chosung_scan.py	완료	completion	
+foms/services/cs/completion_feed.py	완료	completion	
+foms/services/cs/completion_remake_days.py	완료	completion	
+foms/services/cs/completion_work_days.py	완료	completion	
+foms/services/cs_agent/__init__.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/ask_human.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_cases.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_instructions.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_media.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_models.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_photos.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_price.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_prompt.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/brain_spend.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/case_material.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/case_meaning.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/case_memory.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/channel_read.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/checks.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/checks_dates.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/checks_read.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/checks_rules.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/checks_same.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/drafting.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/drafting_pass.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/drafting_post.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/drafting_read.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/drafting_summary.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/edit_detail.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/edit_detail_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/edit_photos.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/full_conversation.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/graft_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/graft_step.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learn_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_back.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_backfill.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_cache.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_day.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_gates.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_held.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_judge.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_link.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_link_born.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_link_prompt.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_onto.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_orphans.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_owner.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_photos.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_pick.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_place.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_prompt.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_propose.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_resort.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_learning_route.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_memo.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_memo_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_rule_text.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/handoff_send.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/heldout.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_brain.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_faces.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_fetch.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_files.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_notes.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_pdf.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_prep.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_preread.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_read.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_rules.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_step.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_store.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/image_summaries.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/knowledge.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/knowledge_doc.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/latest_model_check.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/latest_model_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/latest_models.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/learning_brain.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/learning_pass.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/loop.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/masking.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/masking_contacts.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/masking_words.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/memo.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/metrics.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/missing_products.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_block.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_common.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_find.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_follow.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_meaning.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/onto_wide.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/ontology.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/ontology_text.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/order_block.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/order_find.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/order_step.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/panel.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_desc.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_learning.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_learning_prompt.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_purge.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_rule_node.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_step.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/photo_walls.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/quote_brain.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/quote_calc.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/quote_check.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/quote_record.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/quote_rules.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/quote_step.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/read_budget.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/realtime.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/realtime_memory.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/report.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/rewrite.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/rule_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/runner_support.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/schedule_block.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/send.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/send_auth.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/send_flow.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/send_record.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/send_view.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/settings_field.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/staff_alert.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/state.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/state_store.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/store_products.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/turn_end.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/turn_end_settings.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/turns.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/turns_fields.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/wam_functions.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/weekly_fix.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/weekly_fix_gates.py	상담 AI · AI 직원	assistant	
+foms/services/cs_agent/weekly_fix_store.py	상담 AI · AI 직원	assistant	
+foms/services/datetime_kst.py	공용 틀 · 로그인	core	
+foms/services/db_url_resolver.py	공용 틀 · 로그인	core	
+foms/services/drawing/__init__.py	도면	옛 자리	옛 꾸러미 머리글
+foms/services/drawing/as_search.py	도면	drawing_workbench	
+foms/services/drawing/receipt_authz.py	도면	drawing_base	
+foms/services/drawing/request_drawer.py	도면	drawing_workbench	
+foms/services/drawing/request_drawer_as.py	도면	drawing_workbench	
+foms/services/drawing/request_drawer_rows.py	도면	drawing_workbench	
+foms/services/drawing/sales_side_rights.py	도면	drawing_base	
+foms/services/drawing/tablet_pc_same.py	도면	drawing_workbench	
+foms/services/drawing_agent_account.py	도면	drawing_agent	
+foms/services/drawing_agent_digest.py	도면	drawing_agent	
+foms/services/drawing_agent_notes.py	도면	drawing_agent	
+foms/services/drawing_confirm_cleanup.py	도면	drawing_base	
+foms/services/drawing_fix_progress.py	도면	drawing_fix	
+foms/services/drawing_fix_requests_view.py	도면	drawing_fix	
+foms/services/drawing_wizard_bom_rules.py	도면	drawing_wizard	
+foms/services/drawing_wizard_defaults.py	도면	drawing_wizard	
+foms/services/drawing_wizard_part_memory.py	도면	drawing_wizard	
+foms/services/drawing_wizard_presets.py	도면	drawing_wizard	
+foms/services/drawing_workbench_as_rows.py	도면	drawing_workbench	
+foms/services/drawing_workbench_display.py	도면	drawing_workbench	
+foms/services/drawing_workbench_production.py	도면	drawing_workbench	
+foms/services/drawing_workbench_read_model.py	도면	drawing_workbench	
+foms/services/erp_actions/__init__.py	주문	order_inbox	주문 저장에 가장 가깝다
+foms/services/erp_actions/access.py	주문	order_inbox	
+foms/services/erp_actions/as_warranty.py	주문	order_inbox	
+foms/services/erp_actions/construction_notice.py	주문	order_inbox	
+foms/services/erp_actions/freshness.py	주문	order_inbox	
+foms/services/erp_actions/lifecycle.py	주문	order_inbox	
+foms/services/erp_actions/measure_notice.py	주문	order_inbox	
+foms/services/erp_actions/notice_retry.py	주문	order_inbox	주문 저장에 가장 가깝다
+foms/services/erp_actions/notify.py	주문	order_inbox	주문 저장에 가장 가깝다
+foms/services/erp_actions/preview.py	주문	order_inbox	
+foms/services/erp_actions/registry.py	주문	order_inbox	
+foms/services/erp_actions/runners.py	주문	order_inbox	
+foms/services/erp_actions/views.py	주문	order_inbox	
+foms/services/erp_dashboard_search.py	공용 틀 · 로그인	core	
+foms/services/erp_display.py	주문	order_rules	
+foms/services/erp_inline_patch.py	주문	order_rules	
+foms/services/erp_mobile_order_display.py	주문	order_rules	
+foms/services/erp_ontology/__init__.py	회사 지식	옛 자리	옛 꾸러미 머리글
+foms/services/erp_ontology/ask.py	회사 지식	knowledge	
+foms/services/erp_ontology/objects.py	회사 지식	knowledge	
+foms/services/erp_ontology/read.py	회사 지식	knowledge	
+foms/services/erp_order_deeplink.py	주문	order_rules	
+foms/services/erp_order_detail.py	주문	order_save	
+foms/services/erp_order_flags.py	주문	order_rules	
+foms/services/erp_permissions.py	공용 틀 · 로그인	core	
+foms/services/erp_policy.py	주문	order_rules	
+foms/services/erp_product_items.py	주문	order_rules	
+foms/services/erp_quest_display.py	주문	order_rules	
+foms/services/erp_search_text_column.py	공용 틀 · 로그인	core	
+foms/services/erp_shipment_settings.py	공용 틀 · 로그인	core	여러 화면이 함께 쓰는 출고 설정
+foms/services/erp_sync_columns.py	주문	order_rules	
+foms/services/erp_template_filters.py	공용 틀 · 로그인	frame	
+foms/services/erp_utils.py	공용 틀 · 로그인	뼈대	
+foms/services/error_logging.py	공용 틀 · 로그인	core	
+foms/services/estimate_service.py	견적 계산기	order_estimate	함수로 갈림. 견적 셈
+foms/services/estimate_service.py	공용 틀 · 로그인	core	함수로 갈림. 돈 읽기와 실측 담당 전화
+foms/services/feature_flags.py	공용 틀 · 로그인	core	
+foms/services/files/__init__.py	파일 · 공유 링크	옛 자리	옛 꾸러미 머리글
+foms/services/files/cpu_offload.py	공용 틀 · 로그인	core	저장소와 파일 길. 거의 모든 구역이 쓴다
+foms/services/files/drawing_upload_guard.py	파일 · 공유 링크	attachments	올리기 주소 둘만 부른다
+foms/services/files/heic_convert.py	파일 · 공유 링크	files	
+foms/services/files/legacy_attachment_audit.py	관리자 · 기록	operations	운영 점검 주소가 읽는 점검 도구
+foms/services/files/list_thumb.py	파일 · 공유 링크	files	함수로 갈림. 작은 그림 만들기
+foms/services/files/list_thumb.py	공용 틀 · 로그인	core	함수로 갈림. 작은 그림 주소와 저장 열쇠
+foms/services/files/list_thumb_schedule.py	파일 · 공유 링크	files	
+foms/services/files/part_thumb.py	파일 · 공유 링크	files	
+foms/services/files/part_thumb_schedule.py	파일 · 공유 링크	files	
+foms/services/files/purge_policy.py	파일 · 공유 링크	attachments	
+foms/services/files/storage_paths.py	공용 틀 · 로그인	core	저장소와 파일 길. 거의 모든 구역이 쓴다
+foms/services/files/upload_authz.py	파일 · 공유 링크	attachments	
+foms/services/files/upload_policy.py	파일 · 공유 링크	attachments	
+foms/services/foms_split_view.py	공용 틀 · 로그인	frame	
+foms/services/foms_unified_search.py	현황판 · 검색	search	
+foms/services/geocode_candidates.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/geocode_delivery_handler.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/geocode_helpers.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/geocode_retry.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/gnav_contract.py	공용 틀 · 로그인	frame	
+foms/services/graft_flags.py	공용 틀 · 로그인	옛 자리(통로)	AI 가 채우는 칸을 켜고 끄는 값. 여섯 구역이 부른다
+foms/services/history_read_model.py	현황판 · 검색	history	
+foms/services/image_handoff.py	파일 · 공유 링크	files	
+foms/services/image_margin_trim.py	도면	drawing_wizard	도면 만들기만 부른다
+foms/services/installer_dayoff.py	출고	dayoff	
+foms/services/installer_dayoff_schedule.py	출고	dayoff	
+foms/services/installer_pay/__init__.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/adjust.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/advance_guards.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/advances.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/as_cases.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/as_duty.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/classify.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/closing.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/co_install.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/days.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/distance.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/entries.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/entry_guards.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/entry_inputs.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/export.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/freight.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/freight_region.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/home_card.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/inquiries.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/inquiry_lines.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/issues.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/item_picks.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/line_tick_view.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/line_ticks.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/line_types.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/lines.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/live_cache.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/manual_entries.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/manual_lines.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/month_extras.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/month_view.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/names.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/order_input.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/pending.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/phone_view.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/phone_view_lines.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/remake_lines.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/settings.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/settings_phone.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/sized.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/statements.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/workbook_writer.py	수당 · 시공비	crew_pay	수당 엑셀을 만드는 도구. 출고도 부른다
+foms/services/installer_pay/worker_phones.py	수당 · 시공비	crew_pay	
+foms/services/installer_pay/year_view.py	수당 · 시공비	crew_pay	
+foms/services/integrations/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/integrations/kma/__init__.py	현황판 · 검색	board	날씨. 현황판이 쓴다
+foms/services/integrations/kma/seoul_daily_weather.py	현황판 · 검색	board	날씨. 현황판이 쓴다
+foms/services/integrations/kma/weather_classify.py	현황판 · 검색	board	날씨. 현황판이 쓴다
+foms/services/integrations/naver_commerce/__init__.py	네이버	옛 자리	옛 꾸러미 머리글
+foms/services/integrations/naver_commerce/accounts.py	네이버	naver	
+foms/services/integrations/naver_commerce/app_expiry.py	네이버	naver	
+foms/services/integrations/naver_commerce/attribution.py	네이버	naver	
+foms/services/integrations/naver_commerce/auto_assign.py	네이버	naver	
+foms/services/integrations/naver_commerce/auto_dispatch.py	네이버	naver	
+foms/services/integrations/naver_commerce/backfill.py	네이버	naver	
+foms/services/integrations/naver_commerce/bulk_dispatch.py	네이버	naver	
+foms/services/integrations/naver_commerce/claim_watch.py	네이버	naver	
+foms/services/integrations/naver_commerce/client.py	네이버	naver	
+foms/services/integrations/naver_commerce/constants.py	네이버	naver	
+foms/services/integrations/naver_commerce/coupon_view.py	네이버	naver_dock	
+foms/services/integrations/naver_commerce/dock.py	네이버	naver_dock	
+foms/services/integrations/naver_commerce/fulfillment.py	네이버	naver	
+foms/services/integrations/naver_commerce/ghost_orders.py	네이버	naver	
+foms/services/integrations/naver_commerce/grouping.py	네이버	naver	
+foms/services/integrations/naver_commerce/ingest.py	네이버	naver	
+foms/services/integrations/naver_commerce/link_mirror.py	네이버	naver	
+foms/services/integrations/naver_commerce/mapping.py	네이버	naver	
+foms/services/integrations/naver_commerce/order_candidates.py	네이버	naver	
+foms/services/integrations/naver_commerce/promotion.py	네이버	naver	
+foms/services/integrations/naver_commerce/reject_templates.py	네이버	naver	
+foms/services/integrations/naver_commerce/repay_reconcile.py	네이버	naver	
+foms/services/integrations/naver_commerce/run_now_access.py	네이버	naver	
+foms/services/integrations/naver_commerce/settle_enums.py	네이버	naver	
+foms/services/integrations/naver_commerce/settle_sync.py	네이버	naver	
+foms/services/integrations/naver_commerce/settle_sync_lock.py	네이버	naver	
+foms/services/integrations/naver_commerce/triage_count.py	네이버	naver_desk	
+foms/services/integrations/naver_commerce/watermark.py	네이버	naver	
+foms/services/jobs/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/jobs/queue.py	공용 틀 · 로그인	core	
+foms/services/jobs/tasks.py	공용 틀 · 로그인	뼈대	여러 구역이 줄을 보탠다
+foms/services/kakao_alimtalk.py	알림	alimtalk	
+foms/services/kakao_alimtalk_construction.py	알림	alimtalk	
+foms/services/loop_heartbeat.py	공용 틀 · 로그인	core	
+foms/services/map_snapshot.py	실측	site_map	지도 주소 하나만 부른다
+foms/services/measurement/__init__.py	실측	옛 자리	옛 꾸러미 머리글
+foms/services/measurement/drawing_transfer_cta.py	실측	measure	실측 화면이 가장 많이 쓴다
+foms/services/measurement/manager_color.py	실측	measure	
+foms/services/measurement/same_day_mark.py	실측	measure	
+foms/services/measurement/site_memo.py	실측	measure	
+foms/services/measurement/visit_check.py	실측	measure	
+foms/services/measurement_dashboard_filters.py	실측	measure	
+foms/services/measurement_dates.py	실측	measure	
+foms/services/measurement_manager_colors.py	실측	measure	
+foms/services/measurement_read_model.py	실측	measure	
+foms/services/measurement_time.py	실측	measure	
+foms/services/measurement_undated.py	실측	measure	
+foms/services/menu_config.py	공용 틀 · 로그인	옛 자리(통로)	함수로 갈림. 메뉴 읽기
+foms/services/menu_config.py	관리자 · 기록	company_admin	함수로 갈림. 메뉴 저장 뒤 비우기
+foms/services/notices/__init__.py	알림	옛 자리	옛 꾸러미 머리글
+foms/services/notices/admin.py	알림	notice_board	
+foms/services/notices/audience.py	알림	notice_board	
+foms/services/notices/images.py	알림	notice_board	
+foms/services/notices/payload.py	알림	notice_board	
+foms/services/notices/push.py	알림	notice_board	
+foms/services/notices/service.py	알림	notice_board	
+foms/services/notifications/__init__.py	알림	옛 자리	옛 꾸러미 머리글
+foms/services/notifications/backfill.py	알림	notify	
+foms/services/notifications/badge_cache.py	알림	notify	
+foms/services/notifications/brain_ask_push.py	알림	notify	회사 지식의 알림
+foms/services/notifications/brain_change_notice.py	알림	notify	회사 지식의 알림
+foms/services/notifications/choice_catalog.py	알림	notify	
+foms/services/notifications/cs_draft_link.py	알림	notify	상담 초안 알림의 주소를 짓는다
+foms/services/notifications/date_change.py	알림	notify	
+foms/services/notifications/draft_send_reminder.py	알림	notify	
+foms/services/notifications/drawing_customer_confirmed.py	도면	drawing_confirm	
+foms/services/notifications/drawing_deadline_alert.py	알림	notify	
+foms/services/notifications/drawing_deadline_plan.py	알림	notify	
+foms/services/notifications/drawing_deadline_push.py	알림	notify	
+foms/services/notifications/drawing_factory_request_push.py	알림	notify	알림을 만들어 보내는 일이다
+foms/services/notifications/drawing_file_removed.py	도면	drawing_base	
+foms/services/notifications/drawing_handed_to_production.py	도면	drawing_base	
+foms/services/notifications/drawing_handoff_due.py	알림	notify	알림을 만들어 보내는 일이다
+foms/services/notifications/drawing_notice_target.py	도면	drawing_base	
+foms/services/notifications/drawing_order_change.py	도면	drawing_base	
+foms/services/notifications/erp_action_push.py	알림	notify	
+foms/services/notifications/escalation.py	알림	notify	
+foms/services/notifications/facts.py	알림	notify	
+foms/services/notifications/haud_consult_alert.py	알림	notify	
+foms/services/notifications/installer_notice_text.py	알림	notify	
+foms/services/notifications/installer_notices.py	알림	notify	
+foms/services/notifications/installer_pay_inquiry_notice.py	수당 · 시공비	crew_pay	시공자의 수당 문의 알림
+foms/services/notifications/link_target.py	알림	notify	
+foms/services/notifications/link_target_shipment.py	알림	notify	출고 바뀜 알림 묶음
+foms/services/notifications/measure_same_day.py	알림	notify	알림을 만들어 보내는 일이다
+foms/services/notifications/measure_same_day_delivery.py	알림	notify	
+foms/services/notifications/measure_same_day_payload.py	알림	notify	알림을 만들어 보내는 일이다
+foms/services/notifications/muted_teams.py	알림	notify	
+foms/services/notifications/notice_push.py	알림	notify	
+foms/services/notifications/notification_push_delivery.py	알림	notify	
+foms/services/notifications/open_path.py	알림	notify	
+foms/services/notifications/partner_push.py	알림	notify	알림을 만들어 보내는 일이다
+foms/services/notifications/production_change.py	생산	production_base	
+foms/services/notifications/production_defect_notice.py	생산	production_base	
+foms/services/notifications/push_overlap.py	알림	notify	
+foms/services/notifications/push_sender.py	알림	notify	
+foms/services/notifications/push_text.py	알림	notify	
+foms/services/notifications/realtime_notifications.py	알림	notify	함수로 갈림. 실시간으로 보내기
+foms/services/notifications/realtime_notifications.py	공용 틀 · 로그인	core	함수로 갈림. 방에 붙이는 손잡이와 방 이름
+foms/services/notifications/recipients.py	알림	notify	
+foms/services/notifications/regional_missing_alert.py	알림	notify	
+foms/services/notifications/remake_notice.py	생산	remake	
+foms/services/notifications/shipment_change.py	알림	notify	출고 바뀜 알림 묶음
+foms/services/notifications/shipment_change_items.py	알림	notify	출고 바뀜 알림 묶음
+foms/services/notifications/shipment_load_change.py	알림	notify	출고 바뀜 알림 묶음
+foms/services/notifications/type_catalog.py	알림	notify	
+foms/services/notifications/viewer_text.py	알림	notify	
+foms/services/order_attachment_heic.py	파일 · 공유 링크	attachments	
+foms/services/order_attachment_permissions.py	파일 · 공유 링크	attachments	
+foms/services/order_attachment_thumbnail.py	파일 · 공유 링크	attachments	
+foms/services/order_copy.py	주문	order_list	
+foms/services/order_date_sync.py	주문	order_rules	
+foms/services/order_display_utils.py	주문	order_rules	
+foms/services/order_draft_attachments.py	주문	order_new	
+foms/services/order_draft_blank.py	주문	order_new	
+foms/services/order_draft_service.py	주문	order_new	
+foms/services/order_edit_view_context.py	주문	order_edit	
+foms/services/order_event_display.py	주문	order_changes	
+foms/services/order_geocode.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/order_geocode_outbox.py	공용 틀 · 로그인	core	주소와 좌표. 셋 이상 구역이 쓴다
+foms/services/order_payment_history.py	주문	order_save	
+foms/services/order_payment_sync.py	주문	order_rules	
+foms/services/order_share.py	파일 · 공유 링크	share	
+foms/services/order_share_history.py	파일 · 공유 링크	share	
+foms/services/order_storage_cleanup.py	파일 · 공유 링크	attachments	
+foms/services/order_timeline_v3.py	주문	order_rules	
+foms/services/orders/__init__.py	주문	옛 자리	옛 꾸러미 머리글
+foms/services/orders/admin_override.py	주문	order_stage	
+foms/services/orders/as_assignees.py	AS	as_visits	
+foms/services/orders/as_availability.py	AS	as_visits	
+foms/services/orders/as_axis_read.py	AS	as_visits	
+foms/services/orders/as_cancel_policy.py	AS	as_visits	
+foms/services/orders/as_close_no_visit.py	AS	as_visits	
+foms/services/orders/as_content_text.py	AS	as_visits	
+foms/services/orders/as_cycle_cancel.py	AS	as_visits	
+foms/services/orders/as_cycle_service.py	AS	as_visits	
+foms/services/orders/as_cycle_status.py	AS	as_visits	
+foms/services/orders/as_cycle_view.py	AS	as_visits	
+foms/services/orders/as_drawing.py	도면	drawing_as	
+foms/services/orders/as_drawing_drafts.py	도면	drawing_as	
+foms/services/orders/as_drawing_files.py	도면	drawing_as	
+foms/services/orders/as_drawing_notify.py	도면	drawing_as	
+foms/services/orders/as_drawing_sent.py	도면	drawing_as	
+foms/services/orders/as_drawing_views.py	도면	drawing_as	
+foms/services/orders/as_fault.py	AS	as_visits	
+foms/services/orders/as_installer_done.py	시공	as_installer	AS 시공자 화면의 끝냄 규칙이다
+foms/services/orders/as_late_day.py	AS	as_visits	
+foms/services/orders/as_log.py	AS	as_visits	
+foms/services/orders/as_no_visit_policy.py	AS	as_visits	
+foms/services/orders/as_open_label.py	시공	construction_home	시공 화면 둘만 부른다
+foms/services/orders/as_round_chart.py	AS	as_board	
+foms/services/orders/as_round_images.py	주문	order_rules	
+foms/services/orders/as_round_visit.py	AS	as_visits	
+foms/services/orders/as_schedule_link.py	AS	as_visits	
+foms/services/orders/as_upload_anchor.py	AS	as_visits	
+foms/services/orders/assignment.py	주문	order_rules	
+foms/services/orders/audit_as_axis_drift.py	관리자 · 기록	operations	운영 점검 주소가 읽는 점검 도구
+foms/services/orders/audit_estimate_order_links.py	공용 틀 · 로그인	옮기지 않음	견적과 주문 연결을 바꾸던 도구. 정리 스크립트와 시험만 부른다
+foms/services/orders/audit_order_context.py	공용 틀 · 로그인	core	
+foms/services/orders/audit_wdc_link_cleanup.py	공용 틀 · 로그인	옮기지 않음	시험만 부른다. 지울 후보
+foms/services/orders/backfill_estimate_order_links.py	공용 틀 · 로그인	옮기지 않음	견적과 주문 연결을 바꾸던 도구. 정리 스크립트와 시험만 부른다
+foms/services/orders/balance_due.py	주문	order_rules	
+foms/services/orders/balance_payment_method.py	주문	order_rules	
+foms/services/orders/blueprint_projection.py	도면	drawing_detail	주문 문서의 도면 파일 칸
+foms/services/orders/board_state_display.py	주문	order_rules	
+foms/services/orders/calendar_amount_colors.py	현황판 · 검색	board	
+foms/services/orders/calendar_company_load.py	현황판 · 검색	board	
+foms/services/orders/calendar_month_photos.py	현황판 · 검색	board	현황판 달력의 사진 칸
+foms/services/orders/calendar_weather_timeline.py	현황판 · 검색	board	
+foms/services/orders/change_reason.py	주문	order_changes	
+foms/services/orders/complete_path_policy.py	주문	order_rules	
+foms/services/orders/confirm_drawing_gate.py	도면	drawing_base	
+foms/services/orders/confirmed_item_removal_guard.py	주문	order_save	
+foms/services/orders/construction_dates.py	주문	order_rules	
+foms/services/orders/construction_finish_service.py	주문	order_rules	
+foms/services/orders/construction_note.py	주문	order_rules	
+foms/services/orders/construction_schedule.py	주문	order_rules	
+foms/services/orders/construction_time_mirror.py	주문	order_rules	
+foms/services/orders/construction_type.py	주문	order_rules	
+foms/services/orders/construction_visit.py	주문	order_rules	
+foms/services/orders/cs_complete_service.py	주문	order_rules	
+foms/services/orders/dashboard_control_tower.py	현황판 · 검색	board	
+foms/services/orders/dashboard_dto.py	현황판 · 검색	board	
+foms/services/orders/dashboard_filters.py	현황판 · 검색	board	
+foms/services/orders/dashboard_read_model.py	현황판 · 검색	board	
+foms/services/orders/delete_retention.py	주문	order_upkeep	
+foms/services/orders/discount_items.py	주문	order_rules	
+foms/services/orders/draft_guard.py	주문	order_rules	
+foms/services/orders/drawing_assignee_write.py	도면	drawing_handoff	
+foms/services/orders/drawing_blank_cleanup.py	도면	drawing_wizard	
+foms/services/orders/drawing_blank_sheet.py	도면	drawing_wizard	
+foms/services/orders/drawing_confirm_partial.py	도면	drawing_base	
+foms/services/orders/drawing_confirm_partial_view.py	도면	drawing_confirm	
+foms/services/orders/drawing_customer_send.py	도면	drawing_confirm	
+foms/services/orders/drawing_customer_send_bar.py	도면	drawing_confirm	
+foms/services/orders/drawing_customer_send_view.py	도면	drawing_confirm	
+foms/services/orders/drawing_customer_sent_state.py	도면	drawing_confirm	
+foms/services/orders/drawing_factory.py	도면	drawing_base	
+foms/services/orders/drawing_factory_items.py	도면	drawing_fix	
+foms/services/orders/drawing_factory_view.py	도면	drawing_fix	
+foms/services/orders/drawing_fix.py	도면	drawing_base	
+foms/services/orders/drawing_fix_marks.py	도면	drawing_fix	
+foms/services/orders/drawing_fix_requests.py	도면	drawing_fix	
+foms/services/orders/drawing_fix_transfer.py	도면	drawing_fix	
+foms/services/orders/drawing_gate_followups.py	도면	drawing_base	
+foms/services/orders/drawing_handover_view.py	도면	drawing_confirm	
+foms/services/orders/drawing_hotfix_factory.py	도면	drawing_fix	
+foms/services/orders/drawing_key_safety.py	도면	drawing_base	
+foms/services/orders/drawing_receipt_command.py	도면	drawing_confirm	
+foms/services/orders/drawing_remove_one.py	도면	drawing_confirm	
+foms/services/orders/drawing_revision_edit.py	도면	drawing_confirm	
+foms/services/orders/drawing_revision_files.py	도면	drawing_confirm	
+foms/services/orders/drawing_revision_source.py	도면	drawing_confirm	
+foms/services/orders/drawing_transfer.py	도면	drawing_base	
+foms/services/orders/drawing_transfer_plan.py	도면	drawing_handoff	
+foms/services/orders/drawing_wizard_pending.py	도면	drawing_wizard	
+foms/services/orders/erp_automation.py	주문	order_stage	
+foms/services/orders/erp_flat_artifact.py	주문	order_upkeep	
+foms/services/orders/erp_flat_audit.py	주문	order_upkeep	
+foms/services/orders/erp_flat_backfill.py	주문	order_upkeep	
+foms/services/orders/erp_policy_constants.py	주문	order_rules	
+foms/services/orders/erp_policy_data_access.py	주문	order_rules	
+foms/services/orders/erp_policy_permissions.py	주문	order_rules	
+foms/services/orders/erp_policy_quests.py	주문	order_rules	
+foms/services/orders/erp_policy_tasks.py	주문	order_rules	
+foms/services/orders/estimate_defaults.py	견적 계산기	order_estimate	함수로 갈림. 견적서 기본값
+foms/services/orders/estimate_defaults.py	주문	order_rules	함수로 갈림. 쓰다 만 주문의 빈 칸 글자 셋
+foms/services/orders/estimate_defaults.py	공용 틀 · 로그인	core	함수로 갈림. 견적서에 찍는 회사 정보
+foms/services/orders/estimate_order_link_runtime.py	공용 틀 · 로그인	옮기지 않음	견적과 주문 연결을 바꾸던 도구. 정리 스크립트와 시험만 부른다
+foms/services/orders/field_restore.py	주문	order_changes	
+foms/services/orders/final_drawing_gate.py	도면	drawing_base	
+foms/services/orders/final_pen_save.py	도면	drawing_pen	
+foms/services/orders/gate_helpers.py	주문	order_rules	
+foms/services/orders/glance_rules.py	주문	order_rules	
+foms/services/orders/hold_axis_release.py	주문	order_rules	
+foms/services/orders/initial_workflow_stage.py	주문	order_rules	
+foms/services/orders/item_construction_done.py	주문	order_rules	
+foms/services/orders/item_construction_view.py	주문	order_rules	
+foms/services/orders/item_identity.py	주문	order_rules	
+foms/services/orders/item_no_drawing.py	도면	drawing_base	
+foms/services/orders/items_construction_gate.py	주문	order_rules	
+foms/services/orders/json_default.py	주문	order_rules	
+foms/services/orders/logistics_overlay.py	주문	order_rules	
+foms/services/orders/manager_names.py	주문	order_rules	
+foms/services/orders/measure_progress.py	주문	order_rules	
+foms/services/orders/mobile_delete_guard.py	주문	order_trash	
+foms/services/orders/open_order_lookup.py	주문	order_lookup	
+foms/services/orders/order_action_audit.py	공용 틀 · 로그인	core	
+foms/services/orders/order_as_owner_view.py	공용 틀 · 로그인	core	AS 를 누가 맡았는지 보는 한 줄. 여러 구역이 부른다
+foms/services/orders/order_create.py	주문	order_new	
+foms/services/orders/order_field_change_writer.py	주문	order_rules	
+foms/services/orders/order_flag_permissions.py	주문	order_rules	
+foms/services/orders/order_mutation_policy.py	주문	order_rules	
+foms/services/orders/order_transition_service.py	주문	order_rules	
+foms/services/orders/partner_push_marks.py	주문	order_rules	
+foms/services/orders/quest_approve_authz.py	주문	order_rules	
+foms/services/orders/quest_approve_cta.py	주문	order_rules	
+foms/services/orders/quest_transition_service.py	주문	order_rules	
+foms/services/orders/regional_auto_share.py	파일 · 공유 링크	share	공유 링크를 저절로 보내는 일이다
+foms/services/orders/regional_auto_share_worker.py	파일 · 공유 링크	share	공유 링크를 저절로 보내는 일이다
+foms/services/orders/regional_checklist.py	실측	regional	
+foms/services/orders/regional_missing_orders.py	실측	regional	
+foms/services/orders/remake_service.py	생산	remake	
+foms/services/orders/remake_state.py	생산	remake	
+foms/services/orders/revision.py	주문	order_rules	
+foms/services/orders/sales_delivery_link.py	주문	order_rules	
+foms/services/orders/sales_delivery_map.py	주문	order_rules	
+foms/services/orders/sales_delivery_staff.py	주문	order_rules	
+foms/services/orders/schedule_row_kind.py	주문	order_rules	
+foms/services/orders/share_bundle_send.py	파일 · 공유 링크	share	
+foms/services/orders/share_send_variables.py	파일 · 공유 링크	share	
+foms/services/orders/soft_delete.py	주문	order_trash	
+foms/services/orders/stage_override.py	주문	order_rules	
+foms/services/orders/stage_override_drawing.py	도면	drawing_base	
+foms/services/orders/state_axes.py	주문	order_rules	
+foms/services/orders/status_constants.py	주문	order_rules	
+foms/services/orders/structured_data_readers.py	주문	order_rules	
+foms/services/orders/structured_diff.py	주문	order_rules	
+foms/services/orders/structured_form_projection.py	주문	order_save	
+foms/services/orders/structured_item_uid.py	주문	order_rules	
+foms/services/orders/structured_put_guards.py	주문	order_save	
+foms/services/orders/team_labels.py	주문	order_rules	
+foms/services/orders/trash_mirror.py	주문	order_trash	
+foms/services/orders/upload_ticket.py	파일 · 공유 링크	attachments	
+foms/services/outbound_msg_guard.py	공용 틀 · 로그인	core	
+foms/services/partners/__init__.py	협력사	옛 자리	옛 꾸러미 머리글
+foms/services/partners/as_history.py	협력사	partner_portal	
+foms/services/partners/as_intake.py	협력사	partner_portal	
+foms/services/partners/calendar_day_orders.py	협력사	partner_portal	
+foms/services/partners/channel_push.py	협력사	partner_portal	
+foms/services/partners/completion.py	협력사	partner_portal	
+foms/services/partners/construction_calendar.py	협력사	partner_portal	
+foms/services/partners/drawing_confirm.py	협력사	partner_portal	
+foms/services/partners/drawing_list_thumbs.py	협력사	partner_portal	
+foms/services/partners/drawing_request.py	협력사	partner_portal	
+foms/services/partners/drawing_tab.py	협력사	partner_portal	
+foms/services/partners/history.py	협력사	partner_portal	
+foms/services/partners/info_edit.py	협력사	partner_portal	
+foms/services/partners/item_options.py	협력사	partner_portal	
+foms/services/partners/items_edit.py	협력사	partner_portal	
+foms/services/partners/list_view.py	협력사	partner_portal	
+foms/services/partners/logo.py	협력사	partner_admin	
+foms/services/partners/manager.py	협력사	partner_portal	
+foms/services/partners/measure_ready.py	협력사	partner_portal	
+foms/services/partners/notices.py	협력사	partner_portal	
+foms/services/partners/notify.py	협력사	partner_portal	
+foms/services/partners/notify_listeners.py	협력사	partner_portal	
+foms/services/partners/option_correct.py	협력사	partner_bills	
+foms/services/partners/option_fill.py	협력사	partner_bills	
+foms/services/partners/order_delete.py	협력사	partner_portal	
+foms/services/partners/order_list.py	협력사	partner_portal	
+foms/services/partners/orders.py	협력사	partner_portal	
+foms/services/partners/orgs.py	협력사	partner_admin	
+foms/services/partners/payments.py	협력사	partner_bills	
+foms/services/partners/price_list.py	협력사	partner_admin	
+foms/services/partners/request_board.py	출고	ship_board	출고 화면의 요청 판이다
+foms/services/partners/revision.py	협력사	partner_portal	
+foms/services/partners/schedule_request.py	협력사	partner_portal	
+foms/services/partners/shipment_board.py	협력사	partner_portal	
+foms/services/partners/statement_calc.py	협력사	partner_bills	
+foms/services/partners/statement_edits.py	협력사	partner_bills	
+foms/services/partners/statement_partner.py	협력사	partner_bills	
+foms/services/partners/statement_profile.py	협력사	partner_admin	
+foms/services/partners/statement_reminder.py	협력사	partner_bills	
+foms/services/partners/statement_view.py	협력사	partner_bills	
+foms/services/partners/statements.py	협력사	partner_bills	
+foms/services/partners/turn_board.py	협력사	partner_portal	
+foms/services/partners/view.py	협력사	partner_portal	
+foms/services/partners/width_presets.py	협력사	partner_bills	
+foms/services/phone_search.py	공용 틀 · 로그인	core	
+foms/services/post_auth_navigation.py	공용 틀 · 로그인	core	
+foms/services/production/__init__.py	생산	옛 자리	옛 꾸러미 머리글
+foms/services/production/as_nodate_rows.py	생산	production_floor	
+foms/services/production/as_production_done.py	생산	production_base	
+foms/services/production/as_row.py	생산	production_base	
+foms/services/production/as_sheet.py	생산	production_base	
+foms/services/production/auto_advance.py	생산	production_steps	
+foms/services/production/auto_advance_early.py	생산	production_steps	
+foms/services/production/cancel_rows.py	생산	production_floor	
+foms/services/production/change_entered_at.py	생산	production_base	
+foms/services/production/change_entry_time.py	생산	production_base	
+foms/services/production/change_items.py	생산	production_base	
+foms/services/production/change_more.py	생산	production_base	
+foms/services/production/change_tag.py	생산	production_base	
+foms/services/production/complete_move.py	생산	production_base	
+foms/services/production/complete_order.py	생산	production_base	
+foms/services/production/crew_board.py	생산	production_floor	
+foms/services/production/date_complete.py	생산	production_base	
+foms/services/production/date_done_clear.py	생산	production_steps	
+foms/services/production/date_groups.py	생산	production_base	
+foms/services/production/date_panes.py	생산	production_base	
+foms/services/production/date_sheet.py	생산	production_base	
+foms/services/production/defect_board.py	생산	production_base	
+foms/services/production/defect_board_read.py	생산	production_base	
+foms/services/production/defect_write.py	생산	production_base	
+foms/services/production/drawing_arrival.py	생산	production_marks	공장이 도면을 고쳐 달라고 하는 일
+foms/services/production/drawing_item_link.py	생산	production_marks	공장이 도면을 고쳐 달라고 하는 일
+foms/services/production/drawing_note_write.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/services/production/drawing_notes_read.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/services/production/factory_chip.py	생산	production_base	
+foms/services/production/factory_complete.py	생산	production_steps	
+foms/services/production/factory_constants.py	생산	production_base	
+foms/services/production/factory_home.py	생산	production_base	
+foms/services/production/factory_item_chips.py	생산	production_base	
+foms/services/production/factory_marks.py	생산	production_base	
+foms/services/production/factory_scope.py	생산	production_base	
+foms/services/production/finish_offer.py	생산	production_base	
+foms/services/production/floor_alarm.py	생산	production_base	
+foms/services/production/floor_alarm_reads.py	생산	production_base	
+foms/services/production/floor_alarm_rules.py	생산	production_base	
+foms/services/production/floor_alarm_text.py	생산	production_base	
+foms/services/production/floor_alarm_timed.py	생산	production_base	
+foms/services/production/home_access.py	생산	production_base	
+foms/services/production/home_day.py	생산	production_base	
+foms/services/production/home_scope.py	생산	production_base	
+foms/services/production/home_step_panel.py	생산	production_base	
+foms/services/production/inspect_photo_board.py	생산	production_base	
+foms/services/production/inspect_photo_field.py	생산	production_base	
+foms/services/production/inspect_photo_write.py	생산	production_marks	
+foms/services/production/inspect_photos.py	생산	production_base	
+foms/services/production/item_cancel_stop.py	생산	production_base	
+foms/services/production/item_cancel_tag.py	생산	production_base	
+foms/services/production/lang.py	생산	production_base	
+foms/services/production/lang_date.py	생산	production_floor	
+foms/services/production/lang_en/__init__.py	생산	production_base	
+foms/services/production/lang_en/alarm.py	생산	production_base	
+foms/services/production/lang_en/board.py	생산	production_base	
+foms/services/production/lang_en/changes.py	생산	production_base	
+foms/services/production/lang_en/common.py	생산	production_base	
+foms/services/production/lang_en/date.py	생산	production_base	
+foms/services/production/lang_en/defects.py	생산	production_base	
+foms/services/production/lang_en/find.py	생산	production_base	
+foms/services/production/lang_en/materials.py	생산	production_base	
+foms/services/production/lang_en/materials_stats.py	생산	production_base	
+foms/services/production/lang_en/packing.py	생산	production_base	
+foms/services/production/lang_en/pc.py	생산	production_base	
+foms/services/production/lang_en/remake.py	생산	production_base	
+foms/services/production/lang_en/reply.py	생산	production_base	
+foms/services/production/lang_en/sheet.py	생산	production_base	
+foms/services/production/lang_en/steps.py	생산	production_base	
+foms/services/production/lang_reply.py	생산	production_base	
+foms/services/production/lang_row.py	생산	production_base	
+foms/services/production/lang_sheet.py	생산	production_base	
+foms/services/production/lang_tabs.py	생산	production_base	
+foms/services/production/late_rule.py	생산	production_base	
+foms/services/production/mark_crew.py	생산	production_base	
+foms/services/production/materials.py	생산	production_base	
+foms/services/production/materials_card.py	생산	production_base	
+foms/services/production/materials_label.py	생산	production_materials	
+foms/services/production/materials_stats.py	생산	production_materials	
+foms/services/production/materials_write.py	생산	production_materials	
+foms/services/production/my_steps.py	생산	production_floor	
+foms/services/production/nav_target.py	생산	production_base	
+foms/services/production/order_card.py	생산	production_base	
+foms/services/production/order_card_carry.py	생산	production_marks	
+foms/services/production/order_write_helpers.py	생산	production_base	
+foms/services/production/part_access.py	생산	production_base	
+foms/services/production/part_board.py	생산	production_base	
+foms/services/production/part_board_ctx.py	생산	production_base	
+foms/services/production/part_card_crew.py	생산	production_base	
+foms/services/production/part_card_state.py	생산	production_base	
+foms/services/production/part_color.py	생산	production_base	
+foms/services/production/part_constants.py	생산	production_base	
+foms/services/production/part_holders.py	생산	production_base	
+foms/services/production/part_mark_bulk.py	생산	production_marks	
+foms/services/production/part_mark_decide.py	생산	production_base	
+foms/services/production/part_mark_gates.py	생산	production_base	
+foms/services/production/part_mark_notes.py	생산	production_base	
+foms/services/production/part_mark_rules.py	생산	production_base	
+foms/services/production/part_mark_write.py	생산	production_base	
+foms/services/production/part_marks_query.py	생산	production_base	
+foms/services/production/part_progress.py	생산	production_base	
+foms/services/production/part_receivers.py	생산	production_base	
+foms/services/production/part_screen.py	생산	production_floor	
+foms/services/production/part_steps_sync.py	생산	production_base	
+foms/services/production/pc_sheet.py	생산	production_base	
+foms/services/production/pc_view.py	생산	production_base	
+foms/services/production/pen_record.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/services/production/pre_measure.py	생산	production_floor	
+foms/services/production/product_family.py	생산	production_materials	
+foms/services/production/remake_rows.py	생산	remake	
+foms/services/production/request_pen_copy.py	생산	production_marks	현장 표시. 공장 화면이 펜과 함께 쓴다
+foms/services/production/restart_card.py	생산	production_base	
+foms/services/production/revisit_rows.py	생산	production_floor	
+foms/services/production/rework_sheets.py	생산	production_base	
+foms/services/production/screen_flags.py	생산	production_base	
+foms/services/production/separate_rows.py	생산	production_base	
+foms/services/production/sheet_day.py	생산	production_base	
+foms/services/production/sheet_parts.py	생산	production_base	
+foms/services/production/sheet_step_lines.py	생산	production_base	
+foms/services/production/ship_dates.py	생산	production_base	
+foms/services/production/start_rollback.py	생산	production_base	
+foms/services/production/start_run.py	생산	production_base	
+foms/services/production/step_expand.py	생산	production_base	
+foms/services/production/steps.py	생산	production_base	
+foms/services/production/sync_blocks.py	생산	production_base	
+foms/services/production/uncomplete_pick.py	생산	production_base	
+foms/services/production/write_access.py	생산	production_base	
+foms/services/production_change_alerts.py	생산	production_base	
+foms/services/production_dashboard_display.py	생산	production_base	
+foms/services/production_drawing_gate_display.py	생산	production_marks	공장이 도면을 고쳐 달라고 하는 일
+foms/services/production_home_changes.py	생산	production_base	
+foms/services/production_home_days.py	생산	production_floor	
+foms/services/production_home_read_model.py	생산	production_base	
+foms/services/production_read_model.py	생산	production_base	
+foms/services/production_sheet_view.py	생산	production_base	
+foms/services/railway_env.py	공용 틀 · 로그인	뼈대	
+foms/services/rate_limit.py	공용 틀 · 로그인	core	
+foms/services/record_only_effects.py	공용 틀 · 로그인	core	
+foms/services/request_utils.py	공용 틀 · 로그인	core	
+foms/services/request_write_guard.py	공용 틀 · 로그인	core	
+foms/services/rum_aggregate.py	관리자 · 기록	operations	
+foms/services/sales_commission/__init__.py	수당 · 시공비	crew_pay	
+foms/services/sales_commission/adjust.py	수당 · 시공비	commission	
+foms/services/sales_commission/calc.py	수당 · 시공비	commission	
+foms/services/sales_commission/closing.py	수당 · 시공비	commission	
+foms/services/sales_commission/deduction_notify.py	수당 · 시공비	commission	
+foms/services/sales_commission/export.py	수당 · 시공비	commission	
+foms/services/sales_commission/link_hook.py	공용 틀 · 로그인	core	수수료 이름과 요율을 알림 · 주문 · 도면이 함께 읽는다
+foms/services/sales_commission/links.py	공용 틀 · 로그인	core	수수료 이름과 요율을 알림 · 주문 · 도면이 함께 읽는다
+foms/services/sales_commission/names.py	공용 틀 · 로그인	core	수수료 이름과 요율을 알림 · 주문 · 도면이 함께 읽는다
+foms/services/sales_commission/read_model.py	수당 · 시공비	commission	
+foms/services/sales_commission/settings.py	공용 틀 · 로그인	core	수수료 이름과 요율을 알림 · 주문 · 도면이 함께 읽는다
+foms/services/sales_commission/statement_detail.py	수당 · 시공비	commission	
+foms/services/schedule_recommendations.py	출고	ship_recommend	
+foms/services/security/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/security/account_requests.py	공용 틀 · 로그인	core	
+foms/services/security/auth_rate/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/security/auth_rate/crypto.py	공용 틀 · 로그인	core	
+foms/services/security/auth_rate/key_state.py	공용 틀 · 로그인	core	
+foms/services/security/auth_rate/login_lockout.py	공용 틀 · 로그인	core	
+foms/services/security/auth_rate/state_ops.py	공용 틀 · 로그인	core	
+foms/services/security/backfill/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/security/backfill/artifact_root.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/backfill/crypto.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/backfill/manifest.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/backfill/runs.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/channel_order/__init__.py	채널톡	channel_inbound	
+foms/services/security/channel_order/consume.py	채널톡	channel_inbound	
+foms/services/security/channel_order/create_flag.py	채널톡	channel_inbound	
+foms/services/security/channel_order/creation.py	채널톡	channel_inbound	
+foms/services/security/channel_order/crypto.py	채널톡	channel_inbound	
+foms/services/security/channel_order/key_state.py	채널톡	channel_inbound	
+foms/services/security/channel_order/receipt_ops.py	채널톡	channel_inbound	
+foms/services/security/channel_order/state_ops.py	채널톡	channel_inbound	
+foms/services/security/channel_order/worker.py	채널톡	channel_inbound	
+foms/services/security/cutover/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/security/cutover/cli_support.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/cutover/families.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/cutover/mark_ops.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/cutover/mode_manifest.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/cutover/transactional.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/cutover/wdc_link_fence.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/ops_approval.py	공용 틀 · 로그인	보안 운영 도구	tools/ops 의 명령이 쓰는 도구
+foms/services/security/ops_approval_consume.py	공용 틀 · 로그인	보안 운영 도구	tools/ops 의 명령이 쓰는 도구
+foms/services/security/ops_approval_manifest.py	공용 틀 · 로그인	보안 운영 도구	tools/ops 의 명령이 쓰는 도구
+foms/services/security/ops_control_root.py	공용 틀 · 로그인	보안 운영 도구	tools/ops 의 명령이 쓰는 도구
+foms/services/security/password_policy.py	공용 틀 · 로그인	core	
+foms/services/security/session_guard.py	공용 틀 · 로그인	core	
+foms/services/security/signing/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/services/security/signing/activate_ops.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/signing/activation_cli.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/signing/prepare_ops.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/signing/signing_key_format.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security/signing/signing_keys.py	공용 틀 · 로그인	보안 운영 도구	
+foms/services/security_log_writer.py	공용 틀 · 로그인	core	
+foms/services/settlement_aggregation.py	정산	settlement	
+foms/services/settlement_channel.py	정산	settlement	
+foms/services/settlement_channel_access.py	정산	settlement	
+foms/services/settlement_channel_export.py	정산	settlement	
+foms/services/settlement_deduction_service.py	정산	settlement	
+foms/services/settlement_deductions.py	정산	settlement	
+foms/services/settlement_product_rules.py	정산	settlement	
+foms/services/settlement_products.py	정산	settlement	
+foms/services/settlement_rows.py	정산	settlement	
+foms/services/settlement_source.py	정산	settlement	
+foms/services/share_consult.py	파일 · 공유 링크	share	
+foms/services/shipment/__init__.py	출고	옛 자리	옛 꾸러미 머리글
+foms/services/shipment/as_note.py	출고	ship_board	
+foms/services/shipment/as_recommendation.py	출고	ship_recommend	
+foms/services/shipment/as_recommendation_commit.py	출고	ship_recommend	
+foms/services/shipment/as_recommendation_parts.py	출고	ship_recommend	
+foms/services/shipment/as_recommendation_sync.py	출고	ship_recommend	
+foms/services/shipment/balance_badge.py	출고	ship_board	
+foms/services/shipment/day_load.py	출고	ship_assign	
+foms/services/shipment/item_lines.py	출고	ship_board	
+foms/services/shipment/item_load.py	출고	ship_assign	
+foms/services/shipment/item_workers.py	출고	ship_assign	
+foms/services/shipment/load_line.py	출고	ship_assign	
+foms/services/shipment/load_text.py	출고	ship_assign	싣는 차례 글을 다시 내보내는 얇은 파일
+foms/services/shipment/main_installers.py	출고	ship_assign	
+foms/services/shipment/orderer_logos.py	출고	ship_setup	
+foms/services/shipment/packing_access.py	생산	packing	
+foms/services/shipment/packing_entry.py	생산	packing	
+foms/services/shipment/packing_factory.py	생산	packing	
+foms/services/shipment/packing_items.py	생산	packing	
+foms/services/shipment/packing_load.py	생산	packing	
+foms/services/shipment/phone_rows.py	출고	ship_board	
+foms/services/shipment/phone_scope.py	출고	ship_board	
+foms/services/shipment/readiness.py	출고	ship_board	
+foms/services/shipment/remake_board.py	생산	remake	
+foms/services/shipment/separate_day_counts.py	출고	ship_assign	
+foms/services/shipment/separate_install.py	출고	ship_assign	
+foms/services/shipment/ship_list_download.py	출고	ship_board	
+foms/services/shipment/tablet_day_sheet.py	출고	ship_board	
+foms/services/shipment/writer.py	출고	ship_assign	
+foms/services/shipment_as_recommendation_cache.py	출고	ship_recommend	
+foms/services/shipment_change_alerts.py	출고	ship_assign	
+foms/services/shipment_dashboard_display.py	출고	ship_board	
+foms/services/shipment_dashboard_filters.py	출고	ship_board	
+foms/services/shipment_dashboard_helpers.py	출고	ship_assign	
+foms/services/shipment_read_model.py	출고	ship_board	
+foms/services/shipment_reference.py	출고	ship_setup	
+foms/services/sidefx_outbox.py	공용 틀 · 로그인	core	
+foms/services/sidefx_worker.py	공용 틀 · 로그인	워커	곁일 워커
+foms/services/storage.py	공용 틀 · 로그인	core	저장소와 파일 길. 거의 모든 구역이 쓴다
+foms/services/storage_delete_handler.py	파일 · 공유 링크	attachments	
+foms/services/upload_cleanup.py	파일 · 공유 링크	attachments	
+foms/services/user_activity.py	공용 틀 · 로그인	core	
+foms/services/user_deletion.py	관리자 · 기록	company_admin	
+foms/services/wdcalculator/__init__.py	견적 계산기	옛 자리	옛 꾸러미 머리글
+foms/services/wdcalculator/catalog.py	견적 계산기	estimate_catalog	
+foms/services/wdcalculator/display_order.py	견적 계산기	estimate_catalog	
+foms/services/wdcalculator/freelancer_estimates.py	견적 계산기	estimate	
+foms/services/wdcalculator/pricing.py	견적 계산기	estimate	
+foms/services/worker_watchdog.py	공용 틀 · 로그인	core	
+foms/web/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/web/admin/__init__.py	공용 틀 · 로그인	뼈대	주소를 등록하는 모음. 옛 코드를 걷을 때까지 그대로 둔다
+foms/web/admin/alimtalk_failures.py	알림	alimtalk	
+foms/web/admin/area_switches.py	공용 틀 · 로그인	뼈대	새 화면을 켜고 끄는 화면. 어느 스위치 뒤에도 두지 않는다
+foms/web/admin/audit.py	관리자 · 기록	records	기록 보기 화면
+foms/web/admin/backup_status.py	관리자 · 기록	operations	
+foms/web/admin/cs_agent.py	상담 AI · AI 직원	assistant	
+foms/web/admin/naver_ingest.py	네이버	naver_desk	
+foms/web/admin/naver_list_snapshot.py	네이버	naver_desk	
+foms/web/admin/notices.py	알림	notice_board	
+foms/web/admin/ops_approvals.py	관리자 · 기록	operations	
+foms/web/admin/partners.py	협력사	partner_admin	
+foms/web/admin/routes.py	관리자 · 기록	company_admin	함수로 갈림. 관리자 첫 화면과 메뉴 저장
+foms/web/admin/routes.py	알림	alerts	함수로 갈림. 관리자 알림 보내기와 사람 목록
+foms/web/admin/sales_freelancers.py	수당 · 시공비	commission	하는 일이 통째로 영업 수수료 설정이다
+foms/web/admin/sent_unregistered_drafts.py	관리자 · 기록	company_admin	
+foms/web/admin/storage.py	주문	order_lookup	
+foms/web/auth/__init__.py	공용 틀 · 로그인	옛 자리	옛 꾸러미 머리글
+foms/web/auth/menu_choice_form.py	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+foms/web/auth/routes.py	공용 틀 · 로그인	account	함수로 갈림. 로그인 · 가입 · 내 정보와 권한 도우미
+foms/web/auth/routes.py	관리자 · 기록	company_admin	함수로 갈림. 사용자 관리 주소 일곱
+foms/web/auth/team_menus.py	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+foms/web/brain.py	회사 지식	knowledge	함수로 갈림. 회사 지식 화면 넷
+foms/web/brain.py	공용 틀 · 로그인	frame	함수로 갈림. 메뉴와 새 칸이 부르는 템플릿 전역
+foms/web/construction/__init__.py	시공	옛 자리	옛 꾸러미 머리글
+foms/web/construction/dashboard.py	시공	construction_home	
+foms/web/cs/__init__.py	AS	옛 자리	옛 꾸러미 머리글
+foms/web/cs/as_dashboard.py	AS	as_board	
+foms/web/cs/as_installer_page.py	시공	as_installer	
+foms/web/cs/completion_dashboard.py	완료	completion	
+foms/web/cs/partner_statements.py	협력사	partner_bills	
+foms/web/cs/settlement_dashboard.py	정산	settlement	
+foms/web/cs_agent_send.py	상담 AI · AI 직원	assistant	
+foms/web/cs_draft_wam.py	상담 AI · AI 직원	assistant	
+foms/web/drawing/__init__.py	도면	옛 자리	옛 꾸러미 머리글
+foms/web/drawing/agent_note.py	도면	drawing_agent	화면과 주소가 도면에 있다
+foms/web/drawing/tablet_sheet.py	도면	drawing_workbench	
+foms/web/drawing/wizard.py	도면	drawing_wizard	
+foms/web/drawing/workbench.py	도면	drawing_workbench	
+foms/web/drawing/workbench_board.py	도면	drawing_workbench	
+foms/web/drawing/workbench_handover_badge.py	도면	drawing_workbench	
+foms/web/installer_pay.py	수당 · 시공비	crew_pay	함수로 갈림. 수당 화면
+foms/web/installer_pay.py	공용 틀 · 로그인	frame	함수로 갈림. 메뉴가 부르는 템플릿 전역
+foms/web/measurement/__init__.py	실측	옛 자리	옛 꾸러미 머리글
+foms/web/measurement/dashboard.py	실측	measure	
+foms/web/notices.py	알림	notice_board	
+foms/web/notification_open.py	알림	alerts	
+foms/web/orders/__init__.py	주문	옛 자리	옛 꾸러미 머리글
+foms/web/orders/dashboard.py	현황판 · 검색	board	함수로 갈림. 현황판 주소 여덟
+foms/web/orders/dashboard.py	주문	order_detail	함수로 갈림. 주문 상세와 라벨 주소 둘
+foms/web/orders/edit.py	주문	order_edit	
+foms/web/orders/history.py	현황판 · 검색	history	
+foms/web/orders/listing.py	주문	order_list	함수로 갈림. 주문 목록
+foms/web/orders/listing.py	공용 틀 · 로그인	frame	함수로 갈림. 템플릿 필터 하나와 앱에 거는 훅 둘
+foms/web/orders/trash.py	주문	order_trash	
+foms/web/partner/__init__.py	협력사	partner_portal	
+foms/web/partner/statements.py	협력사	partner_portal	
+foms/web/production/__init__.py	생산	옛 자리	옛 꾸러미 머리글
+foms/web/production/blueprint.py	생산	뼈대	
+foms/web/production/home.py	생산	production_floor	
+foms/web/production/home_flow.py	생산	production_floor	
+foms/web/production/materials_page.py	생산	production_materials	
+foms/web/production/part_thumb.py	생산	production_floor	
+foms/web/sales_commission.py	수당 · 시공비	commission	함수로 갈림. 수수료 화면
+foms/web/sales_commission.py	공용 틀 · 로그인	frame	함수로 갈림. 메뉴가 부르는 템플릿 전역
+foms/web/shipment/__init__.py	출고	옛 자리	옛 꾸러미 머리글
+foms/web/shipment/dashboard.py	출고	ship_board	
+foms/web/shipment/phone_sheet.py	출고	ship_board	
+foms/web/shipment/phone_view.py	출고	ship_board	
+models.py	공용 틀 · 로그인	옛 자리(DB 표)	DB 표 정의는 옮기지 않는다
+run.py	공용 틀 · 로그인	뼈대	
+static/css/admin/naver-workbench.css	네이버	naver_desk	
+static/css/components/foms-a2hs-bar.css	공용 틀 · 로그인	frame	
+static/css/components/foms-alpine-toast.css	공용 틀 · 로그인	frame	
+static/css/components/foms-as-attachment-order.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-camera.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/components/foms-as-close-no-visit.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-cycle-badge.css	주문	order_list	
+static/css/components/foms-as-drift-banner.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-finish-ask.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-installer.css	시공	as_installer	
+static/css/components/foms-as-mobile-card.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-round-chart.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-round-images.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-as-timeline.css	AS	as_board	AS 화면 묶음
+static/css/components/foms-bottom-nav.css	공용 틀 · 로그인	frame	
+static/css/components/foms-buttons.css	공용 틀 · 로그인	frame	
+static/css/components/foms-call-log.css	현황판 · 검색	board	현황판만 싣는다
+static/css/components/foms-change-reason.css	공용 틀 · 로그인	frame	
+static/css/components/foms-channel-mark.css	공용 틀 · 로그인	frame	실측 · 주문 · 현황판이 함께 쓴다
+static/css/components/foms-chip-strip.css	공용 틀 · 로그인	frame	
+static/css/components/foms-complete-gate.css	시공	construction_home	
+static/css/components/foms-completion-desk.css	완료	completion	
+static/css/components/foms-completion-field.css	완료	completion	
+static/css/components/foms-completion-mobile.css	완료	completion	
+static/css/components/foms-construction-mobile-card.css	시공	construction_home	
+static/css/components/foms-dayoff.css	출고	dayoff	
+static/css/components/foms-detail-extras.css	주문	order_detail	
+static/css/components/foms-detail-hero.css	주문	order_detail	
+static/css/components/foms-draft-resume.css	주문	order_new	
+static/css/components/foms-drawing-alert.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/components/foms-drawing-mobile-card.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/components/foms-drawing-mobile.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/components/foms-factory-chip.css	생산	production_screen	
+static/css/components/foms-field-construction.css	시공	construction_home	
+static/css/components/foms-flatpickr-theme.css	공용 틀 · 로그인	frame	
+static/css/components/foms-form-field.css	공용 틀 · 로그인	frame	
+static/css/components/foms-graft-cells.css	공용 틀 · 로그인	frame	모든 화면에 실린다
+static/css/components/foms-inline-edit.css	주문	order_edit	
+static/css/components/foms-inspect-viewer.css	공용 틀 · 로그인	frame	
+static/css/components/foms-item-options.css	협력사	partner_admin	협력사 화면이 가장 많이 싣는다
+static/css/components/foms-kv-row.css	공용 틀 · 로그인	frame	
+static/css/components/foms-lightbox.css	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/css/components/foms-load-pick.css	출고	ship_board	
+static/css/components/foms-load-split.css	출고	ship_board	출고 화면 조각
+static/css/components/foms-mobile-attach-tabs.css	주문	order_detail	
+static/css/components/foms-mobile-delete.css	주문	order_trash	
+static/css/components/foms-mobile-filter-bar.css	공용 틀 · 로그인	frame	
+static/css/components/foms-mobile-select.css	공용 틀 · 로그인	frame	
+static/css/components/foms-notice.css	알림	notice_board	
+static/css/components/foms-notification-center.css	알림	alerts	
+static/css/components/foms-order-items-md.css	주문	order_edit	
+static/css/components/foms-order-label.css	주문	order_detail	
+static/css/components/foms-order-timeline.css	주문	order_detail	
+static/css/components/foms-orderer-logos.css	주문	order_detail	
+static/css/components/foms-packing-factory.css	생산	packing	
+static/css/components/foms-packing.css	생산	packing	
+static/css/components/foms-product-item.css	주문	order_new	
+static/css/components/foms-qr-scan.css	공용 틀 · 로그인	frame	
+static/css/components/foms-queue-card-v2.css	공용 틀 · 로그인	frame	
+static/css/components/foms-reason-sheet.css	공용 틀 · 로그인	frame	
+static/css/components/foms-remake-phone.css	생산	remake	
+static/css/components/foms-search-overlay.css	현황판 · 검색	search	
+static/css/components/foms-shipment-mobile.css	출고	ship_board	출고 화면 조각
+static/css/components/foms-shipment-worker-calendar.css	출고	ship_setup	
+static/css/components/foms-sticky-action-bar.css	공용 틀 · 로그인	frame	
+static/css/components/foms-swipe-actions.css	공용 틀 · 로그인	frame	
+static/css/components/foms-sync-badge.css	공용 틀 · 로그인	frame	
+static/css/components/foms-tablet-day-strip.css	공용 틀 · 로그인	frame	
+static/css/components/foms-tablet-side-sheet.css	공용 틀 · 로그인	frame	
+static/css/components/foms-theme-toggle.css	공용 틀 · 로그인	frame	
+static/css/components/foms-ui-zoom.css	공용 틀 · 로그인	frame	
+static/css/components/foms-urgent-alert.css	알림	alerts	
+static/css/components/foms-v2-cs-hero.css	현황판 · 검색	board	현황판만 싣는다
+static/css/components/foms-v2-domain-heroes.css	공용 틀 · 로그인	frame	
+static/css/components/foms-wizard.css	주문	order_new	
+static/css/components/user-list-mobile.css	관리자 · 기록	company_admin	
+static/css/contexts/admin/audit-tables.css	관리자 · 기록	records	기록 보기 화면
+static/css/contexts/admin/notices.css	알림	notice_board	
+static/css/contexts/admin/partner-price-list.css	협력사	partner_admin	
+static/css/contexts/admin/sales-freelancers.css	수당 · 시공비	commission	하는 일이 통째로 영업 수수료 설정이다
+static/css/contexts/admin/team-menus.css	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+static/css/contexts/admin/user-menu-choice.css	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+static/css/contexts/admin/user-notif-choice.css	관리자 · 기록	company_admin	사용자 고치기 화면만 싣는다
+static/css/contexts/brain/brain.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-agents-evals.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-agents-grow.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-agents.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-ask.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-inbox-erp.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-inbox.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-item.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-onto.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-request.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-search.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-shell.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/brain-ds-words.css	회사 지식	knowledge	
+static/css/contexts/brain/ds/foms-ds.css	회사 지식	knowledge	
+static/css/contexts/channel/base.css	공용 틀 · 로그인	옛 자리(통로)	채널톡 작은 창의 바탕
+static/css/contexts/channel/components.css	공용 틀 · 로그인	옛 자리(통로)	채널톡 작은 창의 바탕
+static/css/contexts/channel/layout.css	공용 틀 · 로그인	옛 자리(통로)	채널톡 작은 창의 바탕
+static/css/contexts/channel/order-detail.css	공용 틀 · 로그인	옛 자리(통로)	채널톡 작은 창의 바탕
+static/css/contexts/channel/tokens.css	공용 틀 · 로그인	옛 자리(통로)	채널톡 작은 창의 바탕
+static/css/contexts/construction/dashboard.css	시공	construction_home	
+static/css/contexts/construction/tablet-first.css	시공	construction_home	
+static/css/contexts/cs/as-dashboard-body.css	AS	as_board	
+static/css/contexts/cs/cs-wam.css	상담 AI · AI 직원	assistant	상담 AI 의 작은 창. 옛 자리에 둔다
+static/css/contexts/cs/partner-statements.css	협력사	partner_bills	
+static/css/contexts/drawing/agent-note.css	도면	drawing_agent	화면과 주소가 도면에 있다
+static/css/contexts/drawing/drawing-item-link.css	도면	drawing_detail	
+static/css/contexts/drawing/handover-badge.css	도면	drawing_workbench	
+static/css/contexts/drawing/hotfix-factory-pick.css	도면	drawing_base	
+static/css/contexts/drawing/sheet-factory.css	도면	drawing_base	
+static/css/contexts/drawing/wizard-as.css	도면	drawing_wizard	
+static/css/contexts/drawing/wizard-v2.css	도면	drawing_wizard	
+static/css/contexts/drawing/wizard.css	도면	drawing_wizard	
+static/css/contexts/drawing/workbench-as.css	도면	drawing_base	
+static/css/contexts/drawing/workbench-board-b4.css	도면	drawing_workbench	
+static/css/contexts/drawing/workbench-final-handover.css	도면	drawing_base	
+static/css/contexts/drawing/workbench-fix.css	도면	drawing_base	
+static/css/contexts/drawing/workbench-remake.css	도면	drawing_base	
+static/css/contexts/drawing/workbench-request-drawer.css	도면	drawing_base	
+static/css/contexts/drawing/workbench-stray-files.css	도면	drawing_detail	
+static/css/contexts/history/history-tablet.css	현황판 · 검색	history	
+static/css/contexts/installer_pay/my-statement.css	수당 · 시공비	crew_pay	
+static/css/contexts/measurement/measurement-mobile-glance.css	실측	measure	
+static/css/contexts/measurement/measurement-sales-delivery.css	실측	measure	
+static/css/contexts/orders/dashboard-control-tower.css	현황판 · 검색	board	현황판만 싣는다
+static/css/contexts/orders/dashboard-gateway-notifications.css	알림	alerts	
+static/css/contexts/orders/dashboard-grid.css	현황판 · 검색	board	현황판만 싣는다
+static/css/contexts/orders/dashboard-tower-weather.css	현황판 · 검색	board	현황판만 싣는다
+static/css/contexts/orders/erp-order-measurement-panel.css	주문	order_edit	
+static/css/contexts/partner/partner-as-modal.css	협력사	partner_portal	
+static/css/contexts/partner/partner-portal.css	협력사	partner_portal	
+static/css/contexts/partner/partner-product-picker.css	협력사	partner_portal	
+static/css/contexts/partner/partner-shipment.css	협력사	partner_portal	협력사 화면 묶음
+static/css/contexts/partner/partner-statement-form.css	협력사	partner_bills	
+static/css/contexts/partner/partner-statement.css	협력사	partner_portal	
+static/css/contexts/production/defect-report.css	생산	production_screen	
+static/css/contexts/production/defects.css	생산	production_screen	
+static/css/contexts/production/floor-alarm.css	생산	production_screen	
+static/css/contexts/production/home.css	생산	production_screen	
+static/css/contexts/production/materials-admin.css	생산	production_materials	
+static/css/contexts/production/materials-stats.css	생산	production_materials	
+static/css/contexts/production/materials.css	생산	production_materials	
+static/css/contexts/production/my-steps.css	생산	production_screen	
+static/css/contexts/production/parts.css	생산	production_screen	
+static/css/contexts/production/pc.css	생산	production_screen	
+static/css/contexts/production/pen-record.css	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/css/contexts/production/remake.css	생산	remake	
+static/css/contexts/production/sheet.css	생산	production_screen	
+static/css/contexts/sales_commission/my-commission.css	수당 · 시공비	commission	
+static/css/contexts/shipment/dashboard-table-extras.css	출고	ship_board	
+static/css/contexts/shipment/partner-request-board.css	출고	ship_board	출고 화면의 요청 판이다
+static/css/contexts/shipment/pc-card-table.css	출고	ship_board	
+static/css/contexts/shipment/pc-ship-sheet.css	출고	ship_board	
+static/css/contexts/shipment/phone-schedule.css	출고	ship_board	
+static/css/contexts/shipment/ready-badge.css	출고	ship_board	
+static/css/contexts/shipment/remake-board.css	생산	remake	다시 만들기 판
+static/css/contexts/shipment/separate-install.css	출고	ship_board	
+static/css/contexts/shipment/shipment-dashboard-columns.css	출고	ship_board	
+static/css/contexts/shipment/tablet-day-sheet.css	출고	ship_board	
+static/css/foms/photo-capture.css	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/css/foundation/erp-pro.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/01-intro-tokens.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/02-base-layout.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/03-card-pipeline.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/04-filter-table-badges-buttons.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/05-date-through-toast.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/06-mobile-print-utilities.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/07-forms-responsive-filters.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/08-order-list-page.css	주문	order_list	
+static/css/foundation/erp-pro/09-mobile-erp-optimization.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/10-erp-mobile-v2-shell.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/11-queue-family-mobile.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/12-runtime-shell-loading.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/13-foms-shell-bridge.css	공용 틀 · 로그인	frame	
+static/css/foundation/erp-pro/14-drawing-ok-scope.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/foundation/foms-mobile-v2-surfaces-hide.css	공용 틀 · 로그인	frame	
+static/css/foundation/foms-shell.css	공용 틀 · 로그인	frame	
+static/css/foundation/foms-split-view.css	공용 틀 · 로그인	frame	
+static/css/foundation/foms-tablet-as-compare.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/foundation/foms-tablet-completion-grid.css	완료	completion	
+static/css/foundation/foms-tablet-construction.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/foundation/foms-tablet-drawing-detail.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/foundation/foms-tablet-drawing-gallery.css	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/css/foundation/foms-tablet-landscape.css	공용 틀 · 로그인	frame	
+static/css/foundation/foms-tablet-measurement.css	실측	measure_form	
+static/css/foundation/foms-tablet-production-kanban.css	생산	production_screen	
+static/css/foundation/foms-tablet-rail.css	공용 틀 · 로그인	frame	
+static/css/foundation/foms-tokens.css	공용 틀 · 로그인	frame	
+static/css/foundation/style-pro-max.css	공용 틀 · 로그인	frame	
+static/css/measurement/complete-order-btn.css	실측	measure	실측 화면이 가장 많이 쓴다
+static/css/measurement/foms-route-strip.css	실측	measure	실측 화면만 싣는다
+static/css/measurement/map-mobile.css	실측	site_map	
+static/css/measurement/regional-dashboard-mobile.css	실측	regional	
+static/css/measurement/regional-missing-orders.css	실측	regional	지방 실측 화면만 싣는다
+static/css/measurement/self-measurement-dashboard-mobile.css	실측	regional	
+static/css/orders/erp-alimtalk-trace.css	알림	alimtalk	
+static/css/orders/erp-autosave.css	주문	order_edit	
+static/css/orders/erp-channel-push.css	주문	order_edit	
+static/css/orders/erp-construction-only.css	주문	order_edit	시공만 하는 주문의 고치기 화면
+static/css/orders/erp-date-multi.css	주문	order_edit	
+static/css/orders/erp-discount-items.css	주문	order_edit	
+static/css/orders/erp-edit-embedded.css	주문	order_edit	
+static/css/orders/erp-items-master-detail.css	주문	order_edit	
+static/css/orders/erp-name-chips.css	주문	order_edit	
+static/css/orders/erp-naver-coupon.css	네이버	naver_dock	
+static/css/orders/erp-naver-dock.css	네이버	naver_dock	
+static/css/orders/erp-send-trace.css	주문	order_edit	
+static/css/orders/erp-share.css	파일 · 공유 링크	share	
+static/css/orders/erp-spec-calc.css	주문	order_edit	
+static/css/orders/erp-wdc-split.css	주문	order_edit	
+static/css/orders/foms-share-contract.css	파일 · 공유 링크	share	
+static/css/orders/foms-share-view.css	파일 · 공유 링크	share	
+static/css/settlement/settlement-channel.css	정산	settlement	
+static/css/settlement/settlement-commission.css	수당 · 시공비	commission	
+static/css/settlement/settlement-dashboard.css	정산	settlement	
+static/css/settlement/settlement-installer-pay-charts.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-installer-pay-dialogs.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-installer-pay-issues.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-installer-pay-panel.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-installer-pay-remake.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-installer-pay-settings.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-installer-pay.css	수당 · 시공비	crew_pay	
+static/css/settlement/settlement-operations.css	정산	settlement	
+static/css/settlement/settlement-products.css	정산	settlement	
+static/css/wdcalculator/builder.css	견적 계산기	estimate	
+static/css/wdcalculator/category-picker.css	견적 계산기	estimate	
+static/css/wdcalculator/mobile.css	견적 계산기	estimate	
+static/css/wdcalculator/multi-add-picker.css	견적 계산기	estimate	
+static/css/wdcalculator/product-settings-mobile.css	견적 계산기	estimate	
+static/css/wdcalculator/tablet-skin.css	견적 계산기	estimate	
+static/css/wdcalculator/wd-line.css	견적 계산기	estimate	
+static/js/admin/audit-table-columns.js	관리자 · 기록	records	기록 보기 화면
+static/js/admin/cs-agent-panel.js	상담 AI · AI 직원	assistant	
+static/js/admin/naver-workbench.js	네이버	naver_desk	
+static/js/admin/notices-draft.js	알림	notice_board	
+static/js/admin/notices-form.js	알림	notice_board	
+static/js/admin/notices-images.js	알림	notice_board	
+static/js/admin/notices-list.js	알림	notice_board	
+static/js/admin/notices-status.js	알림	notice_board	
+static/js/admin/partner-price-list-panel.js	협력사	partner_admin	
+static/js/admin/partner-price-list-tree.js	협력사	partner_admin	
+static/js/admin/partner-price-list.js	협력사	partner_admin	
+static/js/admin/partner-statement-profile.js	협력사	partner_admin	
+static/js/admin/push-subscription-status.js	알림	alerts	
+static/js/admin/sales-freelancers.js	수당 · 시공비	commission	하는 일이 통째로 영업 수수료 설정이다
+static/js/admin/team-menus.js	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+static/js/admin/user-menu-choice.js	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+static/js/admin/user-notif-choice.js	관리자 · 기록	company_admin	사용자 고치기 화면만 싣는다
+static/js/brain/brain-ask-admin.js	회사 지식	knowledge	
+static/js/brain/brain-ask-view.js	회사 지식	knowledge	
+static/js/brain/brain-ask.js	회사 지식	knowledge	
+static/js/brain/brain-dom.js	회사 지식	knowledge	
+static/js/brain/brain-graph-view.js	회사 지식	knowledge	
+static/js/brain/brain-inbox-bins.js	회사 지식	knowledge	
+static/js/brain/brain-inbox-card.js	회사 지식	knowledge	
+static/js/brain/brain-inbox-question.js	회사 지식	knowledge	
+static/js/brain/brain-inbox-table.js	회사 지식	knowledge	
+static/js/brain/brain-inbox.js	회사 지식	knowledge	
+static/js/brain/brain-item-actions.js	회사 지식	knowledge	
+static/js/brain/brain-map.js	회사 지식	knowledge	
+static/js/brain/brain-neighbours.js	회사 지식	knowledge	
+static/js/brain/brain-onto-view.js	회사 지식	knowledge	
+static/js/brain/brain-onto.js	회사 지식	knowledge	
+static/js/brain/brain-page.js	회사 지식	knowledge	
+static/js/brain/brain-recheck.js	회사 지식	knowledge	
+static/js/brain/brain-releases.js	회사 지식	knowledge	
+static/js/brain/brain-review-view.js	회사 지식	knowledge	
+static/js/brain/brain-table.js	회사 지식	knowledge	
+static/js/brain/brain-view.js	회사 지식	knowledge	
+static/js/brain/brain3d-core.js	회사 지식	knowledge	
+static/js/brain/brain3d-labels.js	회사 지식	knowledge	
+static/js/brain/brain3d-layout.js	회사 지식	knowledge	
+static/js/brain/brain3d-nodes.js	회사 지식	knowledge	
+static/js/brain/brain3d-scene.js	회사 지식	knowledge	
+static/js/brain/brain3d-shell.js	회사 지식	knowledge	
+static/js/brain/brain3d-tab.js	회사 지식	knowledge	
+static/js/brain/ds/ds-agents-evals.js	회사 지식	knowledge	
+static/js/brain/ds/ds-agents-grow.js	회사 지식	knowledge	
+static/js/brain/ds/ds-agents-kit.js	회사 지식	knowledge	
+static/js/brain/ds/ds-agents-marks.js	회사 지식	knowledge	
+static/js/brain/ds/ds-agents-short.js	회사 지식	knowledge	
+static/js/brain/ds/ds-agents.js	회사 지식	knowledge	
+static/js/brain/ds/ds-ask-admin.js	회사 지식	knowledge	
+static/js/brain/ds/ds-ask-past.js	회사 지식	knowledge	
+static/js/brain/ds/ds-ask-turn.js	회사 지식	knowledge	
+static/js/brain/ds/ds-ask-view.js	회사 지식	knowledge	
+static/js/brain/ds/ds-ask.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-act.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-ask.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-bundle.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-card.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-clock.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-erp-aside.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-erp-card.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-erp-nav.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-erp.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-group.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-kit.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-learned.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-linkpick.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-merge.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-phone.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-plain.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-question.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-recheck.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-releases.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-table.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-undo.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox-view.js	회사 지식	knowledge	
+static/js/brain/ds/ds-inbox.js	회사 지식	knowledge	
+static/js/brain/ds/ds-item.js	회사 지식	knowledge	
+static/js/brain/ds/ds-onto-detail.js	회사 지식	knowledge	
+static/js/brain/ds/ds-onto-kit.js	회사 지식	knowledge	
+static/js/brain/ds/ds-onto-linking.js	회사 지식	knowledge	
+static/js/brain/ds/ds-onto-map.js	회사 지식	knowledge	
+static/js/brain/ds/ds-onto-view.js	회사 지식	knowledge	
+static/js/brain/ds/ds-onto.js	회사 지식	knowledge	
+static/js/brain/ds/ds-request-list.js	회사 지식	knowledge	
+static/js/brain/ds/ds-request-start.js	회사 지식	knowledge	
+static/js/brain/ds/ds-request.js	회사 지식	knowledge	
+static/js/brain/ds/ds-search-preview.js	회사 지식	knowledge	
+static/js/brain/ds/ds-search-rows.js	회사 지식	knowledge	
+static/js/brain/ds/ds-search-view.js	회사 지식	knowledge	
+static/js/brain/ds/ds-search.js	회사 지식	knowledge	
+static/js/brain/ds/ds-shell.js	회사 지식	knowledge	
+static/js/brain/ds/ds-words.js	회사 지식	knowledge	
+static/js/common/foms-schedule-map.js	공용 틀 · 로그인	frame	
+static/js/common/inspect-photo-open.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/common/inspect-photo-viewer.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/components/foms-mobile-select.js	공용 틀 · 로그인	frame	
+static/js/construction/dashboard.js	시공	construction_home	
+static/js/construction/dayoff-mine.js	출고	dayoff	쉬는 날 화면
+static/js/construction/dayoff-sheet.js	출고	dayoff	
+static/js/construction/foms-as-done.js	시공	construction_home	
+static/js/construction/foms-as-left.js	시공	construction_home	
+static/js/construction/foms-cgate-thumbs.js	시공	construction_home	
+static/js/construction/foms-complete-gate.js	시공	construction_home	
+static/js/construction/foms-cons-undo.js	시공	construction_home	
+static/js/construction/foms-field-home.js	시공	construction_home	
+static/js/construction/foms-remake-cancel.js	생산	remake	
+static/js/construction/foms-remake-report.js	생산	remake	
+static/js/construction/foms-visit-items.js	시공	construction_home	
+static/js/cs-agent/edit-detail.js	상담 AI · AI 직원	assistant	
+static/js/cs-agent/send-screen.js	상담 AI · AI 직원	assistant	
+static/js/cs-agent/wam-draft.js	상담 AI · AI 직원	assistant	상담 AI 의 작은 창. 옛 자리에 둔다
+static/js/cs-agent/wam-graft.js	상담 AI · AI 직원	assistant	상담 AI 의 작은 창. 옛 자리에 둔다
+static/js/cs-agent/wam-handoff.js	상담 AI · AI 직원	assistant	상담 AI 의 작은 창. 옛 자리에 둔다
+static/js/cs/as-attachment-order.js	AS	as_board	
+static/js/cs/as-dashboard-columns.js	AS	as_board	
+static/js/cs/as-dashboard-drawing-request.js	AS	as_board	AS 화면만 싣는다
+static/js/cs/as-dashboard.js	AS	as_board	
+static/js/cs/as-finish-ask.js	AS	as_board	
+static/js/cs/as-installer-board.js	시공	as_installer	
+static/js/cs/as-installer-detail.js	시공	as_installer	
+static/js/cs/as-installer-verdict.js	시공	as_installer	
+static/js/cs/as-push-confirm.js	AS	as_board	
+static/js/cs/as-reintake-sheet.js	AS	as_board	
+static/js/cs/completion-as-visit.js	완료	completion	
+static/js/cs/completion-cards.js	완료	completion	
+static/js/cs/completion-day-rows.js	완료	completion	
+static/js/cs/completion-desk.js	완료	completion	
+static/js/cs/completion-feed.js	완료	completion	
+static/js/cs/completion-remake.js	완료	completion	
+static/js/cs/completion-settle.js	완료	completion	
+static/js/cs/completion-viewer.js	완료	completion	
+static/js/cs/partner-option-fill.js	협력사	partner_bills	
+static/js/cs/partner-payments.js	협력사	partner_bills	
+static/js/cs/partner-statement-edit.js	협력사	partner_bills	
+static/js/cs/partner-statement-options.js	협력사	partner_bills	
+static/js/cs/partner-statement-width.js	협력사	partner_bills	
+static/js/cs/partner-statements.js	협력사	partner_bills	
+static/js/cs/partner-width-presets.js	협력사	partner_bills	
+static/js/drawing/agent-note.js	도면	drawing_agent	화면과 주소가 도면에 있다
+static/js/drawing/as-room-push.js	도면	drawing_base	
+static/js/drawing/blank-sheet.js	도면	drawing_wizard	
+static/js/drawing/bom-calc.js	도면	drawing_wizard	
+static/js/drawing/bom-form.js	도면	drawing_wizard	
+static/js/drawing/bom-panel.js	도면	drawing_wizard	
+static/js/drawing/bom-results.js	도면	drawing_wizard	
+static/js/drawing/bom-rules-dialog.js	도면	drawing_wizard	
+static/js/drawing/bom-rules.js	도면	drawing_wizard	
+static/js/drawing/drawing-fix-picks.js	도면	drawing_base	
+static/js/drawing/drawing-fix-send.js	도면	drawing_base	
+static/js/drawing/drawing-item-link.js	도면	drawing_detail	
+static/js/drawing/foms-drawing-final-pen-note.js	도면	drawing_detail	
+static/js/drawing/foms-drawing-final-pen-zoom.js	도면	drawing_detail	
+static/js/drawing/foms-drawing-final-pen.js	도면	drawing_detail	
+static/js/drawing/hotfix-factory-pick.js	도면	drawing_base	
+static/js/drawing/image-crop.js	도면	drawing_wizard	
+static/js/drawing/image-smooth.js	도면	drawing_wizard	
+static/js/drawing/order-change-banner.js	도면	drawing_detail	
+static/js/drawing/part-ai.js	도면	drawing_wizard	
+static/js/drawing/part-arrange.js	도면	drawing_wizard	
+static/js/drawing/part-badge-spot.js	도면	drawing_wizard	
+static/js/drawing/part-badges.js	도면	drawing_wizard	
+static/js/drawing/part-layout.js	도면	drawing_wizard	
+static/js/drawing/part-memory.js	도면	drawing_wizard	
+static/js/drawing/part-pack.js	도면	drawing_wizard	
+static/js/drawing/part-pair.js	도면	drawing_wizard	
+static/js/drawing/part-split.js	도면	drawing_wizard	
+static/js/drawing/part-status.js	도면	drawing_wizard	
+static/js/drawing/part-textsize.js	도면	drawing_wizard	
+static/js/drawing/partner-option-review.js	도면	drawing_detail	도면 상세만 싣는다
+static/js/drawing/review-card.js	도면	drawing_wizard	
+static/js/drawing/review-memo.js	도면	drawing_wizard	
+static/js/drawing/save-send.js	도면	drawing_wizard	
+static/js/drawing/save-status.js	도면	drawing_wizard	
+static/js/drawing/sheet-factory.js	도면	drawing_base	
+static/js/drawing/sheet-ids.js	도면	drawing_wizard	
+static/js/drawing/v2-check.js	도면	drawing_wizard	
+static/js/drawing/v2-chrome.js	도면	drawing_wizard	
+static/js/drawing/v2-fill.js	도면	drawing_wizard	
+static/js/drawing/v2-hero.js	도면	drawing_wizard	
+static/js/drawing/v2-layout.js	도면	drawing_wizard	
+static/js/drawing/v2-left.js	도면	drawing_wizard	
+static/js/drawing/v2-notes.js	도면	drawing_wizard	
+static/js/drawing/v2-pack.js	도면	drawing_wizard	
+static/js/drawing/v2-paper.js	도면	drawing_wizard	
+static/js/drawing/v2-plan.js	도면	drawing_wizard	
+static/js/drawing/v2-right.js	도면	drawing_wizard	
+static/js/drawing/v2-shell.js	도면	drawing_wizard	
+static/js/drawing/v2-size.js	도면	drawing_wizard	
+static/js/drawing/v2-slots.js	도면	drawing_wizard	
+static/js/drawing/v2-text.js	도면	drawing_wizard	
+static/js/drawing/wizard-alert-bridge.js	도면	drawing_wizard	
+static/js/drawing/wizard-appbar.js	도면	drawing_wizard	
+static/js/drawing/wizard-as.js	도면	drawing_wizard	
+static/js/drawing/wizard-chrome.js	도면	drawing_wizard	
+static/js/drawing/wizard-factory.js	도면	drawing_wizard	
+static/js/drawing/wizard-toast.js	도면	drawing_wizard	
+static/js/drawing/wizard-ui-switch.js	도면	drawing_wizard	
+static/js/drawing/wizard.js	도면	drawing_wizard	
+static/js/drawing/workbench-as-files.js	도면	drawing_detail	
+static/js/drawing/workbench-as.js	도면	drawing_detail	
+static/js/drawing/workbench-board-actions.js	도면	drawing_workbench	
+static/js/drawing/workbench-board-as-search.js	도면	drawing_workbench	
+static/js/drawing/workbench-board-data.js	도면	drawing_workbench	
+static/js/drawing/workbench-board-render.js	도면	drawing_workbench	
+static/js/drawing/workbench-dashboard.js	도면	drawing_workbench	
+static/js/drawing/workbench-drawing-fix.js	도면	drawing_detail	
+static/js/drawing/workbench-factory-request.js	도면	drawing_detail	
+static/js/drawing/workbench-remake.js	도면	drawing_detail	
+static/js/drawing/workbench-request-drawer-as.js	도면	drawing_base	
+static/js/drawing/workbench-request-drawer-dismiss.js	도면	drawing_base	
+static/js/drawing/workbench-request-drawer-live.js	도면	drawing_base	
+static/js/drawing/workbench-request-drawer.js	도면	drawing_base	
+static/js/drawing/workbench-sheet-factory.js	도면	drawing_detail	
+static/js/drawing/workbench-transfer-fix.js	도면	drawing_detail	
+static/js/drawing/zoom-sharp.js	도면	drawing_wizard	
+static/js/erp-sub-nav-sticky.js	공용 틀 · 로그인	frame	
+static/js/foms/a2hs-prompt.js	공용 틀 · 로그인	frame	
+static/js/foms/alpine-store.js	공용 틀 · 로그인	frame	
+static/js/foms/as-camera-bar.js	AS	as_board	
+static/js/foms/as-kind-toggle.js	공용 틀 · 로그인	frame	여러 구역의 AS 고르기 단추
+static/js/foms/as-photo-input.js	시공	construction_home	시공 화면만 싣는다
+static/js/foms/attachment-preview-modal-bridge.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/foms/attachment-preview-zoom.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/foms/bottom-nav-shell.js	공용 틀 · 로그인	frame	
+static/js/foms/draft-device.js	주문	order_new	
+static/js/foms/draft.js	주문	order_new	
+static/js/foms/draft_resume.js	주문	order_new	
+static/js/foms/drawing-cancel-warn-mobile.js	도면	drawing_detail	
+static/js/foms/drawing-customer-ok.js	도면	drawing_base	
+static/js/foms/drawing-customer-send-self-sms.js	도면	drawing_base	
+static/js/foms/drawing-customer-send.js	도면	drawing_base	
+static/js/foms/drawing-customer-signal.js	도면	drawing_base	
+static/js/foms/drawing-handoff.js	도면	drawing_detail	
+static/js/foms/drawing-item-cancel.js	도면	drawing_base	
+static/js/foms/drawing-ok-scope.js	도면	drawing_base	
+static/js/foms/drawing-remove-one.js	도면	drawing_base	
+static/js/foms/drawing-revision-edit.js	도면	drawing_base	
+static/js/foms/drawing-stray-files.js	도면	drawing_detail	
+static/js/foms/drawing-urgent-call-pc.js	도면	drawing_base	
+static/js/foms/erp-attachment-preview-open.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/foms/erp-mine-only.js	공용 틀 · 로그인	frame	
+static/js/foms/erp-quest-approve.js	주문	order_quest	
+static/js/foms/foms-admin-override.js	주문	order_stage	
+static/js/foms/foms-alert-sync.js	알림	alerts	
+static/js/foms/foms-drawing-alert.js	공용 틀 · 로그인	frame	모든 화면에 실리는 묶음에 들어 있다
+static/js/foms/foms-floor-alarm.js	생산	production_screen	생산 화면이 가장 많이 싣는다
+static/js/foms/foms-nav-triage-badge.js	공용 틀 · 로그인	frame	
+static/js/foms/foms-notice-gallery-zoom.js	알림	notice_board	
+static/js/foms/foms-notice-gallery.js	알림	notice_board	
+static/js/foms/foms-notice-popup.js	알림	notice_board	
+static/js/foms/foms-order-timeline-sheet.js	주문	order_detail	
+static/js/foms/foms-qr-scan.js	공용 틀 · 로그인	frame	
+static/js/foms/foms-reason-sheet.js	공용 틀 · 로그인	frame	
+static/js/foms/foms-urgent-alert.js	알림	alerts	
+static/js/foms/foms-urgent-keytrap.js	알림	alerts	긴급 호출 창
+static/js/foms/foms-write.js	공용 틀 · 로그인	frame	
+static/js/foms/font-scale.js	공용 틀 · 로그인	frame	
+static/js/foms/fragment-loader.js	공용 틀 · 로그인	frame	
+static/js/foms/graft-cells.js	공용 틀 · 로그인	frame	모든 화면에 실린다
+static/js/foms/haptic.js	공용 틀 · 로그인	frame	
+static/js/foms/history-mobile.js	현황판 · 검색	history	
+static/js/foms/inline-edit.js	주문	order_edit	
+static/js/foms/kv-copy.js	공용 틀 · 로그인	frame	
+static/js/foms/lightbox.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/foms/mobile-detail-attachments.js	주문	order_detail	
+static/js/foms/mobile-detail-delete.js	주문	order_trash	
+static/js/foms/mobile-detail-products.js	주문	order_detail	
+static/js/foms/mobile-detail-quest.js	주문	order_detail	
+static/js/foms/mobile-notification-focus.js	알림	alerts	
+static/js/foms/mobile-notification.js	알림	alerts	
+static/js/foms/mobile-push.js	알림	alerts	
+static/js/foms/mobile-queue-focus.js	현황판 · 검색	board	현황판만 싣는다
+static/js/foms/mobile-queue-scroll.js	현황판 · 검색	board	현황판만 싣는다
+static/js/foms/mobile-tower-colors.js	현황판 · 검색	board	현황판만 싣는다
+static/js/foms/mobile-tower.js	현황판 · 검색	board	현황판만 싣는다
+static/js/foms/notification-write.js	알림	alerts	
+static/js/foms/offline-queue.js	공용 틀 · 로그인	frame	
+static/js/foms/order-items-md.js	주문	order_edit	
+static/js/foms/partner-order-filter.js	공용 틀 · 로그인	core	협력사 거르기. 여러 구역이 쓴다
+static/js/foms/photo-capture.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/foms/product-item.js	주문	order_new	
+static/js/foms/rum-baseline.js	공용 틀 · 로그인	frame	
+static/js/foms/scroll-stuck-probe.js	공용 틀 · 로그인	frame	
+static/js/foms/search.js	현황판 · 검색	search	
+static/js/foms/split-shell.js	공용 틀 · 로그인	frame	
+static/js/foms/sync.js	공용 틀 · 로그인	frame	
+static/js/foms/tablet-as-compare.js	AS	as_board	
+static/js/foms/tablet-bulk-select.js	현황판 · 검색	board	현황판만 싣는다
+static/js/foms/tablet-completion-sheet.js	완료	completion	
+static/js/foms/tablet-construction-workmode.js	시공	construction_home	
+static/js/foms/tablet-density-toggle.js	공용 틀 · 로그인	frame	
+static/js/foms/tablet-domain-sheets.js	생산	production_screen	생산 화면이 가장 많이 싣는다
+static/js/foms/tablet-drawing-gallery.js	도면	drawing_workbench	
+static/js/foms/tablet-drawing-review.js	도면	drawing_workbench	
+static/js/foms/tablet-measure-form.js	실측	measure_form	
+static/js/foms/tablet-measurement.js	실측	measure_form	
+static/js/foms/tablet-rail-nav.js	공용 틀 · 로그인	frame	
+static/js/foms/tablet-side-sheet.js	공용 틀 · 로그인	frame	
+static/js/foms/theme.js	공용 틀 · 로그인	frame	
+static/js/foms/ui-zoom.js	공용 틀 · 로그인	frame	
+static/js/foms/urgent-call-order.js	주문	order_detail	
+static/js/foms/urgent-call.js	알림	alerts	긴급 호출 창
+static/js/foms/urgent-sound.js	알림	alerts	긴급 호출 창
+static/js/foms/visual-viewport.js	공용 틀 · 로그인	frame	
+static/js/foms/voice-input.js	공용 틀 · 로그인	frame	
+static/js/foms/wizard-attachments.js	주문	order_new	
+static/js/foms/wizard-enrich.js	주문	order_new	
+static/js/foms/wizard-same-customer.js	주문	order_new	
+static/js/foms/wizard-send.js	주문	order_new	
+static/js/foms/wizard.js	주문	order_new	
+static/js/global-nav-runtime.js	공용 틀 · 로그인	frame	
+static/js/installer_pay/my-statement.js	수당 · 시공비	crew_pay	
+static/js/measurement/complete-order-btn.js	실측	measure	실측 화면이 가장 많이 쓴다
+static/js/measurement/dashboard-columns.js	실측	measure	
+static/js/measurement/dashboard.js	실측	measure	
+static/js/measurement/drawing-transfer-btn.js	실측	measure	실측 화면이 가장 많이 쓴다
+static/js/measurement/image-export-table.js	실측	measure	
+static/js/measurement/image-export.js	실측	measure	
+static/js/measurement/image-save-sheet.js	실측	measure	
+static/js/measurement/manager-rows.js	실측	measure	
+static/js/measurement/manual-rows.js	실측	measure	
+static/js/measurement/map-mobile-sheet.js	실측	site_map	
+static/js/measurement/map-urgent-bridge.js	실측	site_map	
+static/js/measurement/map-view-kakao.js	실측	site_map	
+static/js/measurement/measurement-entry.js	실측	measure	모두 실측 화면 조각이다
+static/js/measurement/measurement-sales-delivery.js	실측	measure	
+static/js/measurement/mobile-glance-sheet-parts.js	실측	measure	
+static/js/measurement/mobile-glance-sheet.js	실측	measure	
+static/js/measurement/mobile-glance-tabs.js	실측	measure	
+static/js/measurement/mobile-glance.js	실측	measure	
+static/js/measurement/mobile.js	실측	measure	
+static/js/measurement/regional-jumpbar.js	실측	regional	
+static/js/measurement/regional-mobile-cards.js	실측	regional	
+static/js/measurement/regional-share-status.js	실측	regional	
+static/js/measurement/regional-shipping-export.js	실측	regional	지방 실측 화면만 싣는다
+static/js/orders/as-drift-banner.js	주문	order_edit	
+static/js/orders/as-receive-draft.js	주문	order_edit	
+static/js/orders/change-reason-stats.js	주문	order_changes	
+static/js/orders/dashboard-notifications.js	알림	alerts	
+static/js/orders/dashboard/erp-dashboard-attachments.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/dashboard/erp-dashboard-core.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/dashboard/erp-dashboard-detail-dom.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/dashboard/erp-dashboard-drawing.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/dashboard/erp-dashboard-gateway.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/dashboard/erp-dashboard-quest.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/erp-alimtalk-send.js	알림	alimtalk	
+static/js/orders/erp-alimtalk-trace.js	알림	alimtalk	
+static/js/orders/erp-as-cancel.js	AS	as_board	
+static/js/orders/erp-as-close-no-visit.js	AS	as_board	
+static/js/orders/erp-as-drawing-panel.js	주문	order_edit	
+static/js/orders/erp-channel-push-confirm.js	주문	order_edit	
+static/js/orders/erp-construction-only.js	주문	order_edit	
+static/js/orders/erp-dashboard-entry.js	주문	order_detail	주문 상세 묶음이다
+static/js/orders/erp-date-multi.js	주문	order_edit	
+static/js/orders/erp-discount-items.js	주문	order_edit	
+static/js/orders/erp-item-construction-done.js	주문	order_edit	
+static/js/orders/erp-items-master-detail.js	주문	order_edit	
+static/js/orders/erp-measure-done.js	주문	order_edit	
+static/js/orders/erp-name-chips.js	주문	order_edit	
+static/js/orders/erp-naver-coupon.js	네이버	naver_dock	
+static/js/orders/erp-naver-dock.js	네이버	naver_dock	
+static/js/orders/erp-order-as-rounds.js	주문	order_edit	
+static/js/orders/erp-order-autosave.js	주문	order_edit	
+static/js/orders/erp-order-cohort.js	주문	order_edit	
+static/js/orders/erp-order-shared.js	주문	order_edit	
+static/js/orders/erp-same-customer-notice.js	주문	order_edit	
+static/js/orders/erp-send-trace.js	주문	order_edit	
+static/js/orders/erp-share.js	파일 · 공유 링크	share	
+static/js/orders/erp-spec-calc.js	주문	order_edit	
+static/js/orders/erp-spec-picker.js	주문	order_edit	
+static/js/orders/erp-stage-override.js	주문	order_stage	
+static/js/orders/erp-wdc-split.js	주문	order_edit	
+static/js/orders/estimate-preview.js	주문	order_edit	
+static/js/orders/estimate-table-columns.js	주문	order_edit	
+static/js/orders/foms-call-filter.js	주문	order_detail	
+static/js/orders/foms-call-log.js	주문	order_detail	
+static/js/orders/history-mobile.js	현황판 · 검색	history	
+static/js/orders/order-change-history.js	주문	order_changes	
+static/js/orders/order-change-reason.js	주문	order_changes	
+static/js/orders/order-delete-reason.js	주문	order_trash	
+static/js/orders/order-detail-fragment.js	주문	order_edit	
+static/js/orders/share-contract.js	파일 · 공유 링크	share	
+static/js/orders/share-view.js	파일 · 공유 링크	share	
+static/js/partner/partner-as-receive.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-calendar.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-channel-push.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-item-options.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-items-rail.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-items.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-notice.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-order-delete.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-order-entry.js	협력사	partner_portal	
+static/js/partner/partner-order.js	협력사	partner_portal	
+static/js/partner/partner-photo-stage.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-portal.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-product-picker.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-push.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-receive-pick.js	협력사	partner_portal	협력사 화면 묶음
+static/js/partner/partner-shell.js	협력사	partner_portal	
+static/js/partner/partner-statement-form.js	협력사	partner_bills	
+static/js/partner/partner-statement.js	협력사	partner_portal	
+static/js/partner/partner-upload-shrink.js	협력사	partner_portal	협력사 화면 묶음
+static/js/production/foms-production-as-done.js	생산	production_screen	
+static/js/production/foms-production-defect-report.js	생산	production_screen	
+static/js/production/foms-production-defects.js	생산	production_screen	
+static/js/production/foms-production-drawing-request.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-edit.js	생산	production_screen	
+static/js/production/foms-production-flow.js	생산	production_screen	
+static/js/production/foms-production-home-days.js	생산	production_screen	
+static/js/production/foms-production-home-steppane.js	생산	production_screen	
+static/js/production/foms-production-home-steps.js	생산	production_screen	
+static/js/production/foms-production-home.js	생산	production_screen	
+static/js/production/foms-production-inspect-photos.js	생산	production_screen	
+static/js/production/foms-production-inspect-upload.js	생산	production_screen	
+static/js/production/foms-production-lang.js	생산	production_screen	
+static/js/production/foms-production-materials-admin-api.js	생산	production_materials	
+static/js/production/foms-production-materials-admin-view.js	생산	production_materials	
+static/js/production/foms-production-materials-admin.js	생산	production_materials	
+static/js/production/foms-production-materials-picker.js	생산	production_materials	
+static/js/production/foms-production-materials-stats.js	생산	production_materials	
+static/js/production/foms-production-materials-view.js	생산	production_materials	
+static/js/production/foms-production-materials.js	생산	production_materials	
+static/js/production/foms-production-parts-cancel.js	생산	production_screen	
+static/js/production/foms-production-parts-claim.js	생산	production_screen	
+static/js/production/foms-production-parts-crew.js	생산	production_screen	
+static/js/production/foms-production-parts-finish.js	생산	production_screen	
+static/js/production/foms-production-parts-fresh.js	생산	production_screen	
+static/js/production/foms-production-parts-give.js	생산	production_screen	
+static/js/production/foms-production-parts-live.js	생산	production_screen	
+static/js/production/foms-production-parts-modal.js	생산	production_screen	
+static/js/production/foms-production-parts-near.js	생산	production_screen	
+static/js/production/foms-production-parts-swipe.js	생산	production_screen	
+static/js/production/foms-production-parts-sync.js	생산	production_screen	
+static/js/production/foms-production-parts-viewer.js	생산	production_screen	
+static/js/production/foms-production-parts-zoom.js	생산	production_screen	
+static/js/production/foms-production-parts.js	생산	production_screen	
+static/js/production/foms-production-pc-sheet-write.js	생산	production_screen	
+static/js/production/foms-production-pc-sheet.js	생산	production_screen	
+static/js/production/foms-production-pen-erase.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-ink.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-live.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-mag-fwd.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-mag.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-native.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-owners.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-rec.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-touch.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen-white.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-pen.js	생산	production_screen	도면 위에 쓰는 펜과 도면 요청 창
+static/js/production/foms-production-remake.js	생산	remake	
+static/js/production/foms-production-row-return.js	생산	production_screen	
+static/js/production/foms-production-rq-image.js	생산	production_screen	
+static/js/production/foms-production-sheet-date.js	생산	production_screen	
+static/js/production/foms-production-sheet-factory.js	생산	production_screen	
+static/js/production/foms-production-sheet-page.js	생산	production_screen	
+static/js/production/foms-production-sheet-parts.js	생산	production_screen	
+static/js/production/foms-production-sheet-rework.js	생산	production_screen	
+static/js/production/foms-production-sheet-swipe.js	생산	production_screen	
+static/js/production/foms-production-stylus-tap.js	생산	production_screen	
+static/js/runtime/blueprint-viewer-global.js	공용 틀 · 로그인	frame	
+static/js/runtime/column-resizer.js	공용 틀 · 로그인	frame	
+static/js/runtime/common_utils.js	실측	measure	실측 화면만 싣는다
+static/js/runtime/erp-mobile-shell.js	공용 틀 · 로그인	frame	
+static/js/runtime/erp-shell.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-pointer-hint-boot.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-release-watch.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-screen-hint-boot.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-shell-mode-boot.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-theme-boot.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-viewport-hint-boot.js	공용 틀 · 로그인	frame	
+static/js/runtime/foms-wide-surface-recover.js	공용 틀 · 로그인	frame	
+static/js/runtime/layout-head-init.js	공용 틀 · 로그인	frame	
+static/js/runtime/layout-scripts-chat.js	공용 틀 · 로그인	frame	
+static/js/runtime/layout-scripts-core.js	공용 틀 · 로그인	frame	
+static/js/runtime/save-image.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/runtime/script.js	공용 틀 · 로그인	frame	
+static/js/runtime/upload-progress.js	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+static/js/sales_commission/my-commission-drawings.js	수당 · 시공비	commission	
+static/js/settlement/channel.js	정산	settlement	
+static/js/settlement/commission-close.js	수당 · 시공비	commission	
+static/js/settlement/commission-closing-detail.js	수당 · 시공비	commission	
+static/js/settlement/commission-core.js	수당 · 시공비	commission	
+static/js/settlement/commission-deduct.js	수당 · 시공비	commission	
+static/js/settlement/commission-edit.js	수당 · 시공비	commission	
+static/js/settlement/commission-peek.js	수당 · 시공비	commission	
+static/js/settlement/commission-table.js	수당 · 시공비	commission	
+static/js/settlement/commission.js	수당 · 시공비	commission	
+static/js/settlement/dashboard.js	정산	settlement	
+static/js/settlement/installer-pay-adjust.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-advance.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-charts.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-close.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-core.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-as.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-cells.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-check.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-edited.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-manual.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-pending.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-picks.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail-remake.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-detail.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-extra.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-filters.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-footbar.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-inquiry.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-issues-fix.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-issues-fix2.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-issues-region.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-issues.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-kpis.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-num.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-override.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-rows.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-settings-extra.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-settings-phone.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-settings-regions.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-settings-rules.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-settings.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-statement-img.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-table.js	수당 · 시공비	crew_pay	
+static/js/settlement/installer-pay-url.js	수당 · 시공비	crew_pay	
+static/js/settlement/operations.js	정산	settlement	
+static/js/settlement/products-cards.js	정산	settlement	
+static/js/settlement/products-charts.js	정산	settlement	
+static/js/settlement/products-core.js	정산	settlement	
+static/js/settlement/products-quality.js	정산	settlement	
+static/js/settlement/products.js	정산	settlement	
+static/js/settlement/settlement-url-state.js	정산	settlement	
+static/js/shipment/dashboard-columns.js	출고	ship_board	
+static/js/shipment/dayoff-admin-views.js	출고	dayoff	쉬는 날 화면
+static/js/shipment/dayoff-admin.js	출고	dayoff	
+static/js/shipment/foms-packing-factory-view.js	생산	packing	
+static/js/shipment/foms-packing-factory.js	생산	packing	
+static/js/shipment/foms-packing.js	생산	packing	
+static/js/shipment/image-export.js	출고	ship_board	
+static/js/shipment/orderer-logos.js	출고	ship_setup	
+static/js/shipment/partner-request-board.js	출고	ship_board	출고 화면의 요청 판이다
+static/js/shipment/pc-ship-sheet.js	출고	ship_board	
+static/js/shipment/phone-ship-sheet.js	출고	ship_board	
+static/js/shipment/ship-item-load-both.js	출고	ship_board	
+static/js/shipment/ship-item-load.js	출고	ship_board	
+static/js/shipment/ship-item-workers.js	출고	ship_board	
+static/js/shipment/shipment-as-note.js	출고	ship_board	
+static/js/shipment/shipment-change-alert.js	출고	ship_board	
+static/js/shipment/shipment-dashboard.js	출고	ship_board	
+static/js/shipment/shipment-entry.js	출고	{dayoff,ship_setup,ship_recommend,ship_assign,ship_board}	
+static/js/shipment/shipment-focus-mark.js	출고	ship_board	출고 화면 조각
+static/js/shipment/shipment-remake.js	생산	remake	
+static/js/shipment/tablet-prb-drop.js	출고	ship_board	출고 화면의 요청 판이다
+static/js/shipment/tablet-ship-assign-sep.js	출고	ship_board	
+static/js/shipment/tablet-ship-assign.js	출고	ship_board	
+static/js/shipment/tablet-ship-capstrip.js	출고	ship_board	
+static/js/shipment/tablet-ship-datebar.js	출고	ship_board	
+static/js/shipment/tablet-ship-expand.js	출고	ship_board	
+static/js/shipment/tablet-ship-sheet.js	출고	ship_board	
+static/js/vendor/alpine.min.js	바깥 코드	바깥 코드	남의 라이브러리
+static/js/vendor/htmx.min.js	바깥 코드	바깥 코드	남의 라이브러리
+static/js/wdcalculator/category-picker.js	견적 계산기	estimate	
+static/js/wdcalculator/composition.js	견적 계산기	estimate	
+static/js/wdcalculator/embedded-shell.js	견적 계산기	estimate	
+static/js/wdcalculator/estimate-lifecycle.js	견적 계산기	estimate	
+static/js/wdcalculator/layout-sync-wiring.js	견적 계산기	estimate	
+static/js/wdcalculator/mobile-enhance.js	견적 계산기	estimate	
+static/js/wdcalculator/multi-add-picker.js	견적 계산기	estimate	
+static/js/wdcalculator/pricing-core.js	견적 계산기	estimate	
+static/js/wdcalculator/primary-form.js	견적 계산기	estimate	
+static/js/wdcalculator/product-missing.js	견적 계산기	estimate_catalog	
+static/js/wdcalculator/product-settings-mobile.js	견적 계산기	estimate_catalog	
+static/js/wdcalculator/product-settings.js	견적 계산기	estimate_catalog	
+static/js/wdcalculator/shared.js	견적 계산기	estimate	
+static/js/wdcalculator/spec-presets-settings.js	견적 계산기	estimate_catalog	
+static/js/wdcalculator/spec-width-eval.js	견적 계산기	estimate	
+static/js/wdcalculator/tablet-skin.js	견적 계산기	estimate	
+static/js/wdcalculator/unsaved-exit-guard.js	견적 계산기	estimate	
+static/js/wdcalculator/wdcalculator-entry.js	견적 계산기	estimate	
+static/sw.js	공용 틀 · 로그인	frame	
+static/vendor/cytoscape-3.34.4.esm.min.js	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/cytoscape-NOTICE.txt	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/cytoscape-dagre-4.0.1.esm.min.js	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/konva.min.js	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/three-0.187.0/OrbitControls.js	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/three-0.187.0/three.core.js	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/three-0.187.0/three.module.js	바깥 코드	바깥 코드	남의 라이브러리
+static/vendor/three-NOTICE.txt	바깥 코드	바깥 코드	남의 라이브러리
+templates/admin/admin.html	관리자 · 기록	company_admin	
+templates/admin/alimtalk_failures.html	알림	alimtalk	
+templates/admin/area_switches.html	공용 틀 · 로그인	뼈대	새 화면을 켜고 끄는 화면. 어느 스위치 뒤에도 두지 않는다
+templates/admin/backup_status.html	관리자 · 기록	operations	
+templates/admin/change_logs.html	관리자 · 기록	records	기록 보기 화면
+templates/admin/change_reasons.html	관리자 · 기록	records	기록 보기 화면
+templates/admin/cs_agent.html	상담 AI · AI 직원	assistant	
+templates/admin/file_access_logs.html	관리자 · 기록	records	기록 보기 화면
+templates/admin/layout.html	공용 틀 · 로그인	frame	옛 화면 틀. 여러 구역 템플릿이 기댄다
+templates/admin/naver_workbench.html	네이버	naver_desk	
+templates/admin/notices/form.html	알림	notice_board	
+templates/admin/notices/list.html	알림	notice_board	
+templates/admin/notices/status.html	알림	notice_board	
+templates/admin/notifications_send.html	알림	alerts	
+templates/admin/ops_approval_review.html	관리자 · 기록	operations	
+templates/admin/partials/cs_agent_brain.html	상담 AI · AI 직원	assistant	
+templates/admin/partials/cs_agent_records.html	상담 AI · AI 직원	assistant	
+templates/admin/partials/cs_agent_switch.html	상담 AI · AI 직원	assistant	
+templates/admin/partials/naver_workbench_detail.html	네이버	naver_desk	
+templates/admin/partials/naver_workbench_pane.html	네이버	naver_desk	
+templates/admin/partials/naver_workbench_seek.html	네이버	naver_desk	
+templates/admin/partner_price_list.html	협력사	partner_admin	
+templates/admin/partner_statement_profile.html	협력사	partner_admin	
+templates/admin/partners.html	협력사	partner_admin	
+templates/admin/sales_freelancers.html	수당 · 시공비	commission	하는 일이 통째로 영업 수수료 설정이다
+templates/admin/security_logs.html	관리자 · 기록	records	기록 보기 화면
+templates/admin/sent_unregistered_drafts.html	관리자 · 기록	company_admin	
+templates/admin/storage_dashboard.html	주문	order_lookup	
+templates/auth/add_user.html	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+templates/auth/edit_user.html	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+templates/auth/layout.html	공용 틀 · 로그인	account	
+templates/auth/login.html	공용 틀 · 로그인	account	
+templates/auth/password_reset_request.html	공용 틀 · 로그인	account	
+templates/auth/profile.html	공용 틀 · 로그인	account	
+templates/auth/register.html	공용 틀 · 로그인	account	
+templates/auth/team_menus.html	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+templates/auth/user_list.html	관리자 · 기록	company_admin	사용자 관리와 팀 메뉴
+templates/brain/ask.html	회사 지식	knowledge	
+templates/brain/ds/_macros.html	회사 지식	knowledge	
+templates/brain/ds/agents.html	회사 지식	knowledge	회사 지식 화면 안의 탭이다
+templates/brain/ds/ask.html	회사 지식	knowledge	
+templates/brain/ds/inbox.html	회사 지식	knowledge	
+templates/brain/ds/item.html	회사 지식	knowledge	
+templates/brain/ds/layout.html	회사 지식	knowledge	
+templates/brain/ds/onto.html	회사 지식	knowledge	
+templates/brain/ds/partials/agents_aside.html	회사 지식	knowledge	
+templates/brain/ds/partials/agents_evals.html	회사 지식	knowledge	
+templates/brain/ds/partials/agents_side.html	회사 지식	knowledge	
+templates/brain/ds/partials/ask_admin.html	회사 지식	knowledge	
+templates/brain/ds/partials/ask_aside.html	회사 지식	knowledge	
+templates/brain/ds/partials/ask_side.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_erp_nav.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_erp_section.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_learned.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_main.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_recheck.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_releases.html	회사 지식	knowledge	
+templates/brain/ds/partials/inbox_side.html	회사 지식	knowledge	
+templates/brain/ds/partials/item_aside.html	회사 지식	knowledge	
+templates/brain/ds/partials/item_form.html	회사 지식	knowledge	
+templates/brain/ds/partials/item_glance.html	회사 지식	knowledge	
+templates/brain/ds/partials/item_head.html	회사 지식	knowledge	
+templates/brain/ds/partials/item_history.html	회사 지식	knowledge	
+templates/brain/ds/partials/item_more.html	회사 지식	knowledge	
+templates/brain/ds/partials/onto_aside.html	회사 지식	knowledge	
+templates/brain/ds/partials/onto_map.html	회사 지식	knowledge	
+templates/brain/ds/partials/onto_side.html	회사 지식	knowledge	
+templates/brain/ds/partials/request_fill.html	회사 지식	knowledge	
+templates/brain/ds/partials/request_input.html	회사 지식	knowledge	
+templates/brain/ds/partials/request_list.html	회사 지식	knowledge	
+templates/brain/ds/partials/search_aside.html	회사 지식	knowledge	
+templates/brain/ds/partials/search_icons.html	회사 지식	knowledge	
+templates/brain/ds/partials/search_main.html	회사 지식	knowledge	
+templates/brain/ds/partials/search_side.html	회사 지식	knowledge	
+templates/brain/ds/request.html	회사 지식	knowledge	
+templates/brain/ds/search.html	회사 지식	knowledge	
+templates/brain/index.html	회사 지식	knowledge	
+templates/brain/item.html	회사 지식	knowledge	
+templates/brain/partials/ask_panel.html	회사 지식	knowledge	
+templates/brain/partials/card_brain3d.html	회사 지식	knowledge	
+templates/brain/partials/card_history.html	회사 지식	knowledge	
+templates/brain/partials/card_main.html	회사 지식	knowledge	
+templates/brain/partials/card_neighbours.html	회사 지식	knowledge	
+templates/brain/partials/card_propose.html	회사 지식	knowledge	
+templates/brain/partials/tab_ask.html	회사 지식	knowledge	
+templates/brain/partials/tab_inbox.html	회사 지식	knowledge	
+templates/brain/partials/tab_map.html	회사 지식	knowledge	
+templates/brain/partials/tab_onto.html	회사 지식	knowledge	
+templates/brain/partials/tab_recheck.html	회사 지식	knowledge	
+templates/brain/partials/tab_releases.html	회사 지식	knowledge	
+templates/brain/partials/tab_search.html	회사 지식	knowledge	
+templates/brain/partials/tab_table.html	회사 지식	knowledge	
+templates/channel/wam_error.html	공용 틀 · 로그인	옛 자리(통로)	채널톡 작은 창의 바탕
+templates/construction/dashboard.html	시공	construction_home	
+templates/construction/layout.html	시공	construction_home	
+templates/construction/partials/complete_gate_sheet.html	시공	construction_home	
+templates/construction/partials/dashboard_body.html	시공	construction_home	
+templates/construction/partials/dashboard_fragment.html	시공	construction_home	
+templates/construction/partials/filters.html	시공	construction_home	
+templates/construction/partials/filters_grid.html	시공	construction_home	
+templates/construction/partials/mobile_as_done.html	시공	construction_home	
+templates/construction/partials/mobile_done_photos.html	시공	construction_home	
+templates/construction/partials/mobile_filters.html	시공	construction_home	
+templates/construction/partials/mobile_home.html	시공	construction_home	
+templates/construction/partials/mobile_queue.html	시공	construction_home	
+templates/construction/partials/mobile_site_card.html	시공	construction_home	
+templates/construction/partials/mobile_site_detail.html	시공	construction_home	
+templates/construction/partials/modals.html	시공	construction_home	
+templates/construction/partials/remake_report_sheet.html	생산	remake	다시 만들기 판
+templates/construction/partials/scripts.html	시공	construction_home	
+templates/construction/partials/styles.html	시공	construction_home	
+templates/construction/partials/tablet_first_body.html	시공	construction_home	
+templates/construction/partials/tablet_workmode_body.html	시공	construction_home	
+templates/cs/as_dashboard.html	AS	as_board	
+templates/cs/as_installer.html	시공	as_installer	
+templates/cs/completion_dashboard.html	완료	completion	
+templates/cs/cs_agent_send.html	상담 AI · AI 직원	assistant	
+templates/cs/cs_agent_wam.html	상담 AI · AI 직원	assistant	상담 AI 의 작은 창. 옛 자리에 둔다
+templates/cs/layout.html	공용 틀 · 로그인	frame	옛 화면 틀. 여러 구역 템플릿이 기댄다
+templates/cs/partials/as_billing_badge_partial.html	AS	as_board	
+templates/cs/partials/as_card_detail_partial.html	AS	as_board	
+templates/cs/partials/as_card_macros.html	AS	as_board	
+templates/cs/partials/as_dashboard_body.html	AS	as_board	
+templates/cs/partials/as_dashboard_fragment.html	AS	as_board	
+templates/cs/partials/as_installer_body.html	시공	as_installer	
+templates/cs/partials/as_installer_detail.html	시공	as_installer	
+templates/cs/partials/as_mobile_controls.html	AS	as_board	
+templates/cs/partials/as_mobile_order_card.html	AS	as_board	
+templates/cs/partials/as_mobile_summary.html	AS	as_board	
+templates/cs/partials/as_mobile_v2_camera_bar.html	AS	as_board	
+templates/cs/partials/as_push_confirm_modal.html	AS	as_board	
+templates/cs/partials/as_reintake_sheet.html	AS	as_board	
+templates/cs/partials/as_round_chart.html	AS	as_board	
+templates/cs/partials/as_timeline_cell_partial.html	AS	as_board	
+templates/cs/partials/as_timeline_entry_partial.html	AS	as_board	
+templates/cs/partials/as_timeline_partial.html	AS	as_board	
+templates/cs/partials/completion_dashboard_body.html	완료	completion	
+templates/cs/partials/completion_dashboard_fragment.html	완료	completion	
+templates/cs/partials/completion_scripts.html	완료	completion	
+templates/cs/partials/completion_styles.html	완료	completion	
+templates/cs/partials/partner_statements_body.html	협력사	partner_bills	
+templates/cs/partials/settlement_channel_body.html	정산	settlement	
+templates/cs/partials/settlement_commission_body.html	수당 · 시공비	commission	
+templates/cs/partials/settlement_dashboard_body.html	정산	settlement	
+templates/cs/partials/settlement_installer_pay_body.html	수당 · 시공비	crew_pay	
+templates/cs/partials/settlement_installer_pay_dialogs.html	수당 · 시공비	crew_pay	
+templates/cs/partials/settlement_installer_pay_settings.html	수당 · 시공비	crew_pay	
+templates/cs/partials/settlement_operations_body.html	정산	settlement	
+templates/cs/partials/settlement_products_body.html	정산	settlement	
+templates/cs/partials/tablet_as_compare_body.html	AS	as_board	
+templates/cs/partials/tablet_completion_grid_body.html	완료	completion	
+templates/cs/partials/tablet_completion_sheet.html	완료	completion	
+templates/cs/partner_option_fill.html	협력사	partner_bills	
+templates/cs/partner_statement_edit.html	협력사	partner_bills	
+templates/cs/partner_statements.html	협력사	partner_bills	
+templates/cs/partner_width_presets.html	협력사	partner_bills	
+templates/cs/settlement_dashboard.html	정산	settlement	
+templates/drawing/agent_note.html	도면	drawing_agent	화면과 주소가 도면에 있다
+templates/drawing/layout.html	도면	drawing_base	
+templates/drawing/partials/_mobile_filter_drawer.html	도면	drawing_workbench	
+templates/drawing/partials/drawing_mobile_controls.html	도면	drawing_workbench	
+templates/drawing/partials/drawing_mobile_v2_gallery.html	파일 · 공유 링크	share	손님이 여는 공유 화면의 조각이다
+templates/drawing/partials/sheet_factory_macros.html	도면	drawing_detail	
+templates/drawing/partials/tablet_gallery_body.html	도면	drawing_workbench	
+templates/drawing/partials/tablet_sheet_body.html	도면	drawing_workbench	
+templates/drawing/partials/wizard_v2_canvas.html	도면	drawing_wizard	
+templates/drawing/partials/wizard_v2_form.html	도면	drawing_wizard	
+templates/drawing/partials/wizard_v2_left.html	도면	drawing_wizard	
+templates/drawing/partials/wizard_v2_right.html	도면	drawing_wizard	
+templates/drawing/partials/workbench_as_card.html	도면	drawing_detail	
+templates/drawing/partials/workbench_board_b4.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_confirm_result.html	도면	drawing_detail	
+templates/drawing/partials/workbench_customer_send_modals.html	도면	drawing_base	
+templates/drawing/partials/workbench_dashboard_body.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_dashboard_fragment.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_dashboard_macros.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_dashboard_styles.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_detail_body.html	도면	drawing_detail	
+templates/drawing/partials/workbench_final_pen.html	도면	drawing_detail	
+templates/drawing/partials/workbench_fix_progress.html	도면	drawing_detail	
+templates/drawing/partials/workbench_fix_requests.html	도면	drawing_detail	
+templates/drawing/partials/workbench_item_cancel_modal.html	도면	drawing_base	
+templates/drawing/partials/workbench_mobile_handoff.html	도면	drawing_detail	
+templates/drawing/partials/workbench_mobile_queue.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_mobile_queue_card.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_mobile_queue_chunk.html	도면	drawing_workbench	
+templates/drawing/partials/workbench_remake_card.html	도면	drawing_detail	
+templates/drawing/partials/workbench_request_drawer.html	도면	drawing_base	
+templates/drawing/wizard.html	도면	drawing_wizard	
+templates/drawing/workbench_dashboard.html	도면	drawing_workbench	
+templates/drawing/workbench_detail.html	도면	drawing_detail	
+templates/drawing/workbench_detail_fragment.html	도면	drawing_detail	
+templates/installer_pay/my_statement.html	수당 · 시공비	crew_pay	
+templates/installer_pay/partials/my_days.html	수당 · 시공비	crew_pay	
+templates/installer_pay/partials/my_month_asks.html	수당 · 시공비	crew_pay	
+templates/installer_pay/partials/my_sheet.html	수당 · 시공비	crew_pay	
+templates/installer_pay/partials/my_top.html	수당 · 시공비	crew_pay	
+templates/macros/foms_kv.html	공용 틀 · 로그인	frame	
+templates/measurement/dashboard.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/layout.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/map_view.html	실측	site_map	
+templates/measurement/metropolitan_dashboard.html	실측	regional	
+templates/measurement/partials/dashboard_fragment.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/partials/dashboard_main.html	실측	measure	
+templates/measurement/partials/dashboard_scripts.html	실측	measure	
+templates/measurement/partials/mobile_dates.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/partials/mobile_filters.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/partials/mobile_list.html	실측	measure	
+templates/measurement/partials/naver_dispatch_strip.html	네이버	naver_act	
+templates/measurement/partials/regional_missing_orders.html	실측	regional	
+templates/measurement/partials/regional_share_status.html	실측	regional	
+templates/measurement/partials/sales_delivery_cards.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/partials/scheduler_count_badges.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/partials/tablet_split_body.html	실측	measure	모두 실측 화면 조각이다
+templates/measurement/regional_dashboard.html	실측	regional	
+templates/measurement/self_measurement_dashboard.html	실측	regional	
+templates/notices/_items.html	알림	notice_board	
+templates/notices/list.html	알림	notice_board	
+templates/orders/add_order.html	주문	order_new	
+templates/orders/dashboard.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/edit_order.html	주문	order_edit	
+templates/orders/gnav_swap_shell.html	공용 틀 · 로그인	frame	모든 화면의 틀
+templates/orders/history_dashboard.html	현황판 · 검색	history	
+templates/orders/index.html	주문	order_list	
+templates/orders/label.html	주문	order_detail	
+templates/orders/layout.html	공용 틀 · 로그인	frame	모든 화면의 틀
+templates/orders/mobile_order_detail.html	주문	order_detail	
+templates/orders/partials/as_drift_banner.html	주문	order_edit	
+templates/orders/partials/call_log_sheet.html	주문	order_rules	
+templates/orders/partials/dashboard_filters.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_grid.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_history_more.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_main.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_filter_sheet.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_queue_sections.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_tower.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_tower_calendar.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_tower_field_list.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_v2_body.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_mobile_v2_chunk.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_modals.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/dashboard_styles.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/deposit_coin_badge.html	주문	order_rules	
+templates/orders/partials/draft_resume_bar.html	주문	order_rules	
+templates/orders/partials/edit_order_body.html	주문	order_edit	
+templates/orders/partials/erp_alimtalk_modal.html	알림	alimtalk	
+templates/orders/partials/erp_alimtalk_picker_modal.html	알림	alimtalk	
+templates/orders/partials/erp_alimtalk_trace_modal.html	알림	alimtalk	
+templates/orders/partials/erp_channel_push_picker_modal.html	주문	order_edit	
+templates/orders/partials/erp_channel_push_resend_modal.html	주문	order_edit	
+templates/orders/partials/erp_order_js.html	주문	order_edit	주문 고치기 화면의 스크립트 묶음
+templates/orders/partials/erp_order_tab.html	주문	order_edit	
+templates/orders/partials/erp_order_tab_mobile.html	주문	order_edit	
+templates/orders/partials/erp_partner_requested_construction.html	주문	order_edit	
+templates/orders/partials/erp_received_by.html	주문	order_edit	
+templates/orders/partials/erp_share_modal.html	파일 · 공유 링크	share	
+templates/orders/partials/erp_stage_override_modal.html	주문	order_rules	
+templates/orders/partials/estimate_pane.html	주문	order_edit	
+templates/orders/partials/history_dashboard_body.html	현황판 · 검색	history	
+templates/orders/partials/history_dashboard_fragment.html	현황판 · 검색	history	
+templates/orders/partials/history_detail_content.html	현황판 · 검색	history	
+templates/orders/partials/history_mobile_filters.html	현황판 · 검색	history	
+templates/orders/partials/history_tablet_sheet.html	현황판 · 검색	history	
+templates/orders/partials/naver_origin_dock.html	네이버	naver_dock	
+templates/orders/partials/order_delete_mobile_sheet.html	주문	order_trash	
+templates/orders/partials/order_detail_mobile_v2.html	주문	order_detail	
+templates/orders/partials/order_detail_split_panel.html	주문	order_edit	
+templates/orders/partials/order_detail_timeline_stages.html	주문	order_detail	
+templates/orders/partials/order_timeline_sheet_body.html	주문	order_detail	
+templates/orders/partials/risk_frame.html	주문	order_rules	
+templates/orders/partials/share_drawing_body.html	파일 · 공유 링크	share	손님이 여는 공유 화면의 조각이다
+templates/orders/partials/share_estimate_body.html	파일 · 공유 링크	share	손님이 여는 공유 화면의 조각이다
+templates/orders/partials/sort_header_macro.html	주문	order_rules	
+templates/orders/partials/tablet_dashboard_sheet.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/tablet_dashboard_topbar.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/partials/tablet_sheet_ai_proposal.html	주문	order_rules	
+templates/orders/partials/tablet_workqueue_grid.html	현황판 · 검색	board	현황판만 싣는다
+templates/orders/share_bundle_view.html	파일 · 공유 링크	share	
+templates/orders/share_estimate_view.html	파일 · 공유 링크	share	손님이 여는 공유 화면의 조각이다
+templates/orders/share_view.html	파일 · 공유 링크	share	
+templates/orders/trash.html	주문	order_trash	
+templates/orders/wizard/step1_basic.html	주문	order_new	
+templates/orders/wizard/step2_products.html	주문	order_new	
+templates/orders/wizard/step3_schedule.html	주문	order_new	
+templates/orders/wizard/step4_confirm.html	주문	order_new	
+templates/orders/wizard/wizard_shell.html	주문	order_new	
+templates/partials/shared/alpine_layout.html	공용 틀 · 로그인	frame	
+templates/partials/shared/channel_mark.html	공용 틀 · 로그인	frame	실측 · 주문 · 현황판이 함께 쓴다
+templates/partials/shared/csrf_bootstrap.html	공용 틀 · 로그인	frame	
+templates/partials/shared/css_bundles/erp-pro.html	공용 틀 · 로그인	frame	
+templates/partials/shared/css_bundles/foms-load-split.html	출고	ship_board	출고 화면 조각
+templates/partials/shared/css_bundles/foms-mobile-surfaces.html	공용 틀 · 로그인	frame	
+templates/partials/shared/css_bundles/foms-packing-factory.html	생산	packing	
+templates/partials/shared/css_bundles/foms-tablet-bundle.html	공용 틀 · 로그인	frame	모든 화면의 틀
+templates/partials/shared/css_bundles/sheet-factory.html	생산	production_screen	
+templates/partials/shared/erp_mobile_bottom_nav.html	공용 틀 · 로그인	frame	
+templates/partials/shared/erp_mobile_early_tap.html	공용 틀 · 로그인	frame	
+templates/partials/shared/erp_mobile_menu_drawer.html	공용 틀 · 로그인	frame	
+templates/partials/shared/erp_mobile_notification_panel.html	알림	alerts	
+templates/partials/shared/erp_mobile_order_timeline_sheet.html	주문	order_detail	
+templates/partials/shared/erp_mobile_queue_card_v2.html	공용 틀 · 로그인	frame	시공 · 실측 · 현황판이 함께 쓴다
+templates/partials/shared/erp_mobile_shell.html	공용 틀 · 로그인	frame	
+templates/partials/shared/erp_mobile_shell_header.html	공용 틀 · 로그인	frame	
+templates/partials/shared/erp_sub_nav.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_alpine_toast.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_app_shell.html	공용 틀 · 로그인	frame	모든 화면의 틀
+templates/partials/shared/foms_attachment_preview_modal.html	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+templates/partials/shared/foms_density_toggle.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_font_scale_control.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_master_list.html	공용 틀 · 로그인	frame	태블릿 두 칸 틀이 부른다
+templates/partials/shared/foms_mobile_queue_attachment_preview_bundle.html	공용 틀 · 로그인	frame	셋 이상 구역이 함께 쓴다
+templates/partials/shared/foms_order_contact_kv.html	주문	order_detail	
+templates/partials/shared/foms_order_detail_fragment.html	주문	order_edit	
+templates/partials/shared/foms_p2_surface_bundle.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_reason_sheet.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_search_overlay.html	현황판 · 검색	search	
+templates/partials/shared/foms_search_results_partial.html	현황판 · 검색	search	
+templates/partials/shared/foms_side_tab.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_split_shell.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_tablet_rail.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_theme_toggle.html	공용 틀 · 로그인	frame	
+templates/partials/shared/foms_ui_zoom_control.html	공용 틀 · 로그인	frame	
+templates/partials/shared/htmx_layout.html	공용 틀 · 로그인	frame	
+templates/partials/shared/js_chains/erp-dashboard-entry.html	공용 틀 · 로그인	frame	
+templates/partials/shared/js_chains/measurement-entry.html	실측	measure	모두 실측 화면 조각이다
+templates/partials/shared/js_chains/shipment-entry.html	출고	ship_board	
+templates/partials/shared/layout_flash.html	공용 틀 · 로그인	frame	
+templates/partials/shared/layout_head.html	공용 틀 · 로그인	frame	
+templates/partials/shared/layout_nav.html	공용 틀 · 로그인	frame	
+templates/partials/shared/layout_scripts.html	공용 틀 · 로그인	frame	모든 화면의 틀
+templates/partials/shared/mobile_queue_pager.html	공용 틀 · 로그인	frame	네 구역의 휴대폰 목록이 함께 쓴다
+templates/partials/shared/mobile_surface_omitted_marker.html	공용 틀 · 로그인	frame	
+templates/partials/shared/naver_bulk_dispatch_button.html	네이버	naver_act	
+templates/partials/shared/notice_popup.html	알림	notice_board	
+templates/partials/shared/status_select_options.html	주문	order_rules	
+templates/partials/shared/urgent_call.html	알림	alerts	긴급 호출 창
+templates/partials/shared/wide_surface_omitted_marker.html	공용 틀 · 로그인	frame	
+templates/partner/home.html	협력사	partner_portal	
+templates/partner/layout.html	협력사	partner_portal	
+templates/partner/new_order.html	협력사	partner_portal	
+templates/partner/notices.html	협력사	partner_portal	
+templates/partner/order_detail.html	협력사	partner_portal	
+templates/partner/partials/address_modal.html	협력사	partner_portal	
+templates/partner/partials/as_receive_modal.html	협력사	partner_portal	
+templates/partner/partials/calendar_day_sheet.html	협력사	partner_portal	
+templates/partner/partials/construction_calendar.html	협력사	partner_portal	
+templates/partner/partials/date_cell.html	협력사	partner_portal	
+templates/partner/partials/drawing_thumbs.html	협력사	partner_portal	
+templates/partner/partials/flatpickr_head.html	협력사	partner_portal	
+templates/partner/partials/flatpickr_scripts.html	협력사	partner_portal	
+templates/partner/partials/home_today.html	협력사	partner_portal	
+templates/partner/partials/info_fields.html	협력사	partner_portal	
+templates/partner/partials/item_card.html	협력사	partner_portal	
+templates/partner/partials/items_rail.html	협력사	partner_portal	
+templates/partner/partials/notice_modal.html	협력사	partner_portal	
+templates/partner/partials/order_actions.html	협력사	partner_portal	
+templates/partner/partials/order_completion.html	협력사	partner_portal	
+templates/partner/partials/order_delete.html	협력사	partner_portal	
+templates/partner/partials/order_drawing.html	협력사	partner_portal	
+templates/partner/partials/order_files.html	협력사	partner_portal	
+templates/partner/partials/order_history.html	협력사	partner_portal	
+templates/partner/partials/order_info.html	협력사	partner_portal	
+templates/partner/partials/order_items.html	협력사	partner_portal	
+templates/partner/partials/order_options.html	협력사	partner_portal	
+templates/partner/partials/order_push.html	협력사	partner_portal	
+templates/partner/partials/order_rows.html	협력사	partner_portal	
+templates/partner/partials/photo_zone.html	협력사	partner_portal	
+templates/partner/partials/push_panel.html	협력사	partner_portal	
+templates/partner/partials/sched_badge.html	협력사	partner_portal	
+templates/partner/partials/stage_badge.html	협력사	partner_portal	
+templates/partner/partials/statement_sheet.html	협력사	partner_portal	
+templates/partner/partials/turn_board.html	협력사	partner_portal	
+templates/partner/shipments.html	협력사	partner_portal	
+templates/partner/statement_form.html	협력사	partner_portal	
+templates/partner/statement_view.html	협력사	partner_portal	
+templates/partner/statements.html	협력사	partner_portal	
+templates/production/home.html	생산	production_screen	
+templates/production/layout.html	생산	production_screen	
+templates/production/materials.html	생산	production_materials	
+templates/production/materials_stats.html	생산	production_materials	
+templates/production/partials/defect_report_sheet.html	생산	production_screen	
+templates/production/partials/floor_alarm.html	생산	production_screen	
+templates/production/partials/home_all.html	생산	production_screen	
+templates/production/partials/home_body.html	생산	production_screen	
+templates/production/partials/home_changes.html	생산	production_screen	
+templates/production/partials/home_crew.html	생산	production_screen	
+templates/production/partials/home_date.html	생산	production_screen	
+templates/production/partials/home_date_macros.html	생산	production_screen	
+templates/production/partials/home_day_pane.html	생산	production_screen	
+templates/production/partials/home_defects.html	생산	production_screen	
+templates/production/partials/home_early.html	생산	production_screen	
+templates/production/partials/home_fragment.html	생산	production_screen	
+templates/production/partials/home_mine.html	생산	production_screen	
+templates/production/partials/home_parts.html	생산	production_screen	
+templates/production/partials/home_parts_overlays.html	생산	production_screen	
+templates/production/partials/home_pc_all.html	생산	production_screen	
+templates/production/partials/home_pc_band.html	생산	production_screen	
+templates/production/partials/home_pc_day_pane.html	생산	production_screen	
+templates/production/partials/home_pc_macros.html	생산	production_screen	
+templates/production/partials/home_pc_sheet.html	생산	production_screen	
+templates/production/partials/home_pc_steps.html	생산	production_screen	
+templates/production/partials/home_pc_subnav.html	생산	production_screen	
+templates/production/partials/home_pc_tools.html	생산	production_screen	
+templates/production/partials/home_remake.html	생산	remake	
+templates/production/partials/home_scripts.html	생산	production_screen	
+templates/production/partials/home_step_panel.html	생산	production_screen	
+templates/production/partials/home_steps.html	생산	production_screen	
+templates/production/partials/home_styles.html	생산	production_screen	
+templates/production/partials/lang_toggle.html	생산	production_screen	
+templates/production/partials/materials_macros.html	생산	production_materials	
+templates/production/partials/materials_modal.html	생산	production_materials	
+templates/production/partials/notif_bell.html	생산	production_screen	
+templates/production/partials/sheet_rework_pick.html	생산	production_screen	
+templates/production/partials/sheet_step_confirm.html	생산	production_screen	
+templates/production/partials/write_omitted_marker.html	생산	production_screen	
+templates/production/sheet.html	생산	production_screen	
+templates/sales_commission/my_commission.html	수당 · 시공비	commission	
+templates/shipment/dashboard.html	출고	ship_board	
+templates/shipment/layout.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/asrec_timeline_partial.html	출고	ship_board	
+templates/shipment/partials/balance_marks.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/dashboard_fragment.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/dashboard_main.html	출고	ship_board	
+templates/shipment/partials/dashboard_scripts.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/dayoff_admin_home_bar.html	출고	dayoff	
+templates/shipment/partials/item_load_cells.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/item_worker_cells.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/orderer_logos_tab.html	출고	ship_setup	
+templates/shipment/partials/packing_factory_assets.html	생산	packing	
+templates/shipment/partials/packing_prod_entry.html	생산	packing	
+templates/shipment/partials/packing_sheet.html	생산	packing	
+templates/shipment/partials/partner_request_board.html	출고	ship_board	출고 화면의 요청 판이다
+templates/shipment/partials/partner_request_chip.html	출고	ship_board	출고 화면의 요청 판이다
+templates/shipment/partials/partner_request_drop_button.html	출고	ship_board	출고 화면의 요청 판이다
+templates/shipment/partials/ready_marks.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/remake_board.html	생산	remake	
+templates/shipment/partials/separate_marks.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/settings_body.html	출고	ship_setup	
+templates/shipment/partials/shipment_change_macros.html	출고	ship_board	
+templates/shipment/partials/shipment_mobile_edit_sheet.html	출고	ship_board	
+templates/shipment/partials/shipment_phone.html	출고	ship_board	
+templates/shipment/partials/shipment_phone_day.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/shipment_phone_drawings.html	출고	ship_board	출고 화면의 도면 조각이다
+templates/shipment/partials/shipment_phone_head.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/shipment_phone_mine.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/shipment_phone_rows.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/shipment_phone_search.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/shipment_phone_sheet.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/tablet_sheet.html	출고	ship_board	출고 화면 조각
+templates/shipment/partials/tablet_ship_grid.html	출고	ship_board	
+templates/shipment/settings.html	출고	ship_setup	
+templates/shipment/settings_fragment.html	출고	ship_board	출고 화면 조각
+templates/wdcalculator/calculator.html	견적 계산기	estimate	
+templates/wdcalculator/layout.html	견적 계산기	estimate	
+templates/wdcalculator/partials/wdcalculator_body.html	견적 계산기	estimate_catalog	견적 계산기 화면
+templates/wdcalculator/partials/wdcalculator_scripts.html	견적 계산기	estimate_catalog	견적 계산기 화면
+templates/wdcalculator/partials/wdcalculator_scripts_config.html	견적 계산기	estimate_catalog	견적 계산기 화면
+templates/wdcalculator/partials/wdcalculator_styles.html	견적 계산기	estimate_catalog	견적 계산기 화면
+templates/wdcalculator/product_settings.html	견적 계산기	estimate_catalog	
+wdcalculator_db.py	공용 틀 · 로그인	옛 자리(통로)	견적 DB 연결
+wdcalculator_models.py	공용 틀 · 로그인	옛 자리(DB 표)	DB 표 정의는 옮기지 않는다

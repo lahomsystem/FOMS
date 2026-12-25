@@ -1,14 +1,17 @@
 """제품 파일을 업무 구역으로 나누고, 구역마다 크기를 센다.
 
-    python -X utf8 tools/qa/areas.py [--root <코드 폴더>] [--list <구역 이름>]
+    python -X utf8 tools/qa/areas.py [--root <코드 폴더>] [--list <구역 이름>] [--unowned]
 
-새 코드 폴더는 그 구역이 `__init__.py` 에 적은 OLD_AREA 를 따른다. 나머지는 파일 길에 든 낱말을 위에서부터 맞춰 보고 처음 맞는 구역에 넣는다.
+파일의 주인은 `tools/qa/area_owners.tsv` 가 정한다. 두 구역이 나눠 갖는 파일은 줄이 둘 이상이고, 셀 때는 먼저 적힌 구역에 넣는다.
+표에 없는 파일만 여기서 고른다. 새 코드 폴더는 그 구역이 `__init__.py` 에 적은 OLD_AREA 를 따르고, 나머지는 파일 길에 든 낱말을 위에서부터 맞춰 보고 처음 맞는 구역에 넣는다.
+`--unowned` 는 표에 아직 없는 파일과 어림한 구역을 보여 준다. 표에 주인을 적으면 사라진다.
 시험은 그 파일 이름에 든 낱말로만 나눈 어림값이다.
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import csv
 import re
 import subprocess
 from collections import defaultdict
@@ -45,7 +48,20 @@ NEW_CODE = re.compile(r"(?:foms/areas|frontend|templates)/([^/]+)/")
 FRAME = "templates/partials/shared/"
 ROOT = Path(__file__).resolve().parents[2]
 TOP = ("foms", "templates", "static/js", "static/css")
-ROOTS = {"app.py", "db.py", "models.py", "run.py", "wdcalculator_db.py", "wdcalculator_models.py"}
+ROOTS = {"app.py", "db.py", "models.py", "run.py", "wdcalculator_db.py", "wdcalculator_models.py", "static/sw.js"}
+OWNERS = "tools/qa/area_owners.tsv"
+
+
+@cache
+def owners(root: Path) -> dict[str, list[str]]:
+    """주인 표: 파일 → 구역 이름들. 표가 없는 폴더에서는 빈 표다."""
+    table = root / OWNERS
+    found: dict[str, list[str]] = defaultdict(list)
+    if table.is_file():
+        with table.open(encoding="utf-8", newline="") as lines:
+            for row in csv.DictReader(lines, delimiter="\t", quoting=csv.QUOTE_NONE):
+                found[row["파일"]].append(row["구역"])
+    return dict(found)
 
 
 @cache
@@ -60,7 +76,12 @@ def old_area(init: Path) -> str | None:
 
 
 def area_of(name: str, root: Path = ROOT) -> str:
-    """파일 길에 맞는 구역 이름."""
+    """파일의 구역 이름. 나눠 갖는 파일은 먼저 적힌 구역이다."""
+    return owners(root).get(name, [None])[0] or guess(name, root)
+
+
+def guess(name: str, root: Path = ROOT) -> str:
+    """표에 없는 파일의 구역을 파일 길로 어림한다."""
     if name in ROOTS or name.startswith(COMMON):
         return SHARED
     folder = NEW_CODE.match(name)
@@ -83,11 +104,25 @@ def is_product(name: str) -> bool:
             and (name in ROOTS or name.startswith(tuple(t + "/" for t in TOP))))
 
 
+def unowned(root: Path) -> list[str]:
+    """주인 표에 없는 제품 파일. 새 구역의 코드는 폴더가 주인을 말해 주므로 뺀다."""
+    def in_new_area(name: str) -> bool:
+        folder = NEW_CODE.match(name)
+        return name.startswith(("foms/core/", "frontend/")) or bool(folder and (root / "foms/areas" / folder[1]).is_dir())
+
+    return [f for f in tracked(root) if is_product(f) and f not in owners(root) and not in_new_area(f)]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--list")
+    ap.add_argument("--unowned", action="store_true")
     a = ap.parse_args()
+    if a.unowned:
+        for name in unowned(a.root):
+            print(f"{name}\t{guess(name, a.root)}")
+        return 0
     total: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for name in tracked(a.root):
         kind = Path(name).suffix.lstrip(".")
@@ -95,7 +130,7 @@ def main() -> int:
         if not test and not is_product(name):
             continue
         area = area_of(Path(name).name if test else name, a.root)
-        if a.list == area and not test:
+        if not test and a.list in (owners(a.root).get(name) or [area]):
             print(name)
         text = (a.root / name).read_text(encoding="utf-8-sig", errors="replace")
         row = total[area]

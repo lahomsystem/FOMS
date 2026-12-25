@@ -1,0 +1,35 @@
+{
+  "moves": {
+    "foms/areas/commission/routes/settings.py": {
+      "about": "수수료 받는 사람과 요율을 정하는 주소.",
+      "from": [
+        "foms/api/admin/sales_freelancers.py:*"
+      ]
+    },
+    "foms/areas/commission/routes/settings_page.py": {
+      "about": "수수료 설정 화면.",
+      "from": [
+        "foms/web/admin/sales_freelancers.py:sales_freelancers"
+      ]
+    },
+    "foms/areas/crew_pay/service/workbook_writer.py": {
+      "about": "수당 엑셀 파일을 쓴다.",
+      "from": [
+        "foms/services/installer_pay/workbook_writer.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "admin_bp.route",
+    "installer_pay_api_bp.route",
+    "installer_pay_web_bp.route",
+    "sales_commission_api_bp.route",
+    "sales_commission_web_bp.route",
+    "sales_freelancers_admin_api_bp.route"
+  ]
+}

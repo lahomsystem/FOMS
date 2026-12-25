@@ -1,0 +1,67 @@
+{
+  "moves": {
+    "foms/areas/drawing_handoff/service/transfer_plan.py": {
+      "about": "도면 전달 계획의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_transfer_plan.py:*"
+      ]
+    },
+    "foms/areas/drawing_handoff/service/transfer.py": {
+      "about": "도면 전달의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing.py:DRAWING_TRANSFER_POLICY_ID",
+        "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer"
+      ]
+    },
+    "foms/areas/drawing_handoff/service/transfer_hotfix.py": {
+      "about": "도면 전달의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing.py:DRAWING_HOTFIX_AUTO_CONFIRM",
+        "foms/api/drawing/erp_orders_drawing.py:DRAWING_HOTFIX_CONFIRM_NOTE",
+        "foms/api/drawing/erp_orders_drawing.py:_apply_hotfix_confirm",
+        "foms/api/drawing/erp_orders_drawing.py:_hotfix_production_detail",
+        "foms/api/drawing/erp_orders_drawing.py:_notify_remake_to_factory"
+      ]
+    },
+    "foms/areas/drawing_handoff/service/transfer_marks.py": {
+      "about": "도면 전달의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing.py:_transfer_target_info",
+        "foms/api/drawing/erp_orders_drawing.py:ORDER_PUSH_STALE_FIELD",
+        "foms/api/drawing/erp_orders_drawing.py:_mark_order_push_stale",
+        "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files"
+      ]
+    },
+    "foms/areas/drawing_handoff/routes/transfer.py": {
+      "about": "도면 전달의 주소.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing.py:api_order_transfer_drawing",
+        "foms/api/drawing/erp_orders_drawing.py:_audit_drawing_gateway_upload",
+        "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_upload",
+        "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_complete"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

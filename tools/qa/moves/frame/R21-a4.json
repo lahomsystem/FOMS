@@ -1,0 +1,23 @@
+{
+  "moves": {
+    "foms/core/access.py": {
+      "about": "로그인한 사람을 찾고 역할로 막는 도우미. 옛 로그인 모듈에서 그대로 옮겼다.",
+      "from": [
+        "foms/web/auth/routes.py:ROLES",
+        "foms/web/auth/routes.py:TEAMS",
+        "foms/web/auth/routes.py:log_access",
+        "foms/web/auth/routes.py:get_user_by_username",
+        "foms/web/auth/routes.py:get_user_by_id",
+        "foms/web/auth/routes.py:get_request_user",
+        "foms/web/auth/routes.py:_build_next_param",
+        "foms/web/auth/routes.py:_normalize_next_url",
+        "foms/web/auth/routes.py:login_required",
+        "foms/web/auth/routes.py:role_required"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

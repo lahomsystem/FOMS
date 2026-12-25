@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.qa.before_after import (PC_UA, Client, add_common_arguments, clean, compare_leftovers,  # noqa: E402
                                    print_line_report, read_list, running_pair)
+from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.compare_server import STEP_HEADER  # noqa: E402
 
 #: 부트스트랩과 글꼴이 빠지면 실제 화면과 다르므로 이 바깥 주소만 연다. 지도 · 로그 수집은 막는다.
@@ -190,7 +191,7 @@ class Browser:
         elif url.startswith(self.base):
             route.continue_(headers={**route.request.headers, STEP_HEADER: str(step)})
         elif url.startswith(("data:", "blob:", *CDN)):
-            route.continue_()
+            send(route)
         else:
             route.abort()
 

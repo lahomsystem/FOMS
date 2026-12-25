@@ -1,0 +1,129 @@
+{
+  "moves": {
+    "foms/areas/drawing_workbench/service/board.py": {
+      "about": "작업판 보드의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench_board.py:BOARD_BUCKETS",
+        "foms/web/drawing/workbench_board.py:_HANDOVER_STATES",
+        "foms/web/drawing/workbench_board.py:OFF_DAYS_AHEAD",
+        "foms/web/drawing/workbench_board.py:PRODUCTION_DAYS_BEHIND",
+        "foms/web/drawing/workbench_board.py:PRODUCTION_DAYS_AHEAD",
+        "foms/web/drawing/workbench_board.py:ST_PRODUCTION",
+        "foms/web/drawing/workbench_board.py:_LIST_SHAPING_ARGS",
+        "foms/web/drawing/workbench_board.py:ROLE_ADMIN",
+        "foms/web/drawing/workbench_board.py:ROLE_DRAWING",
+        "foms/web/drawing/workbench_board.py:ROLE_SALES",
+        "foms/web/drawing/workbench_board.py:ROLE_OTHER",
+        "foms/web/drawing/workbench_board.py:wants_board_b4",
+        "foms/web/drawing/workbench_board.py:viewer_role",
+        "foms/web/drawing/workbench_board.py:board_state",
+        "foms/web/drawing/workbench_board.py:ship_day_fields",
+        "foms/web/drawing/workbench_board.py:_row_days",
+        "foms/web/drawing/workbench_board.py:_is_mine",
+        "foms/web/drawing/workbench_board.py:_named",
+        "foms/web/drawing/workbench_board.py:board_row",
+        "foms/web/drawing/workbench_board.py:_assignee_names",
+        "foms/web/drawing/workbench_board.py:production_window",
+        "foms/web/drawing/workbench_board.py:production_board_row",
+        "foms/web/drawing/workbench_board.py:week_days",
+        "foms/web/drawing/workbench_board.py:off_days",
+        "foms/web/drawing/workbench_board.py:build_board_b4",
+        "foms/web/drawing/workbench_board.py:REMAKE_REASON_WORDS",
+        "foms/web/drawing/workbench_board.py:REMAKE_FIX_FALLBACK_REASON",
+        "foms/web/drawing/workbench_board.py:remake_chip",
+        "foms/web/drawing/workbench_board.py:_remake_photos",
+        "foms/web/drawing/workbench_board.py:remake_card_view"
+      ]
+    },
+    "foms/areas/drawing_workbench/routes/board.py": {
+      "about": "작업판 보드의 주소.",
+      "from": [
+        "foms/web/drawing/workbench_board.py:LIST_ARG",
+        "foms/web/drawing/workbench_board.py:board_b4_for_request"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/handover_badge.py": {
+      "about": "넘기기 배지의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench_handover_badge.py:*"
+      ]
+    },
+    "foms/areas/drawing_base/service/turn.py": {
+      "about": "도면 작업판의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench.py:_resolve_construction_date_display",
+        "foms/web/drawing/workbench.py:_history_event_at_raw",
+        "foms/web/drawing/workbench.py:_build_drawing_turn"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/list_status.py": {
+      "about": "도면 작업판의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench.py:_drawing_next_action_tone",
+        "foms/web/drawing/workbench.py:_WORKBENCH_BUCKET_LABELS",
+        "foms/web/drawing/workbench.py:_drawing_wizard_has_saved_work",
+        "foms/web/drawing/workbench.py:_workbench_bucket",
+        "foms/web/drawing/workbench.py:_drawing_row_status_label",
+        "foms/web/drawing/workbench.py:_drawing_row_sla_level",
+        "foms/web/drawing/workbench.py:_construction_badge_level"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/list_filter.py": {
+      "about": "도면 작업판의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench.py:WORKBENCH_OPEN_BUCKETS",
+        "foms/web/drawing/workbench.py:HANDOVER_WAIT_STATUS",
+        "foms/web/drawing/workbench.py:_workbench_row_in_queue",
+        "foms/web/drawing/workbench.py:_workbench_stats",
+        "foms/web/drawing/workbench.py:_filter_workbench_rows",
+        "foms/web/drawing/workbench.py:_sort_workbench_rows"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/list_rows.py": {
+      "about": "도면 작업판의 규칙.",
+      "from": [
+        "foms/web/drawing/workbench.py:_drawing_assignee_text",
+        "foms/web/drawing/workbench.py:_unchecked_revision_request_count",
+        "foms/web/drawing/workbench.py:_row_turn_fields",
+        "foms/web/drawing/workbench.py:_latest_request_info",
+        "foms/web/drawing/workbench.py:_row_latest_fields",
+        "foms/web/drawing/workbench.py:_row_summary_fields",
+        "foms/web/drawing/workbench.py:_row_queue_scope",
+        "foms/web/drawing/workbench.py:_row_status_fields",
+        "foms/web/drawing/workbench.py:_row_schedule_fields",
+        "foms/web/drawing/workbench.py:_row_search_hay",
+        "foms/web/drawing/workbench.py:_build_workbench_rows",
+        "foms/web/drawing/workbench.py:_build_workbench_row",
+        "foms/web/drawing/workbench.py:_row_add_queue_extras"
+      ]
+    },
+    "foms/areas/drawing_workbench/routes/list_page.py": {
+      "about": "도면 작업판의 주소.",
+      "from": [
+        "foms/web/drawing/workbench.py:erp_drawing_workbench_dashboard"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

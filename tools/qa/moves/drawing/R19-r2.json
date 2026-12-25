@@ -1,0 +1,150 @@
+{
+  "moves": {
+    "foms/areas/drawing_workbench/service/as_rows.py": {
+      "about": "작업판의 AS 줄의 규칙.",
+      "from": [
+        "foms/services/drawing_workbench_as_rows.py:AS_SEARCH_HIT_BUCKET",
+        "foms/services/drawing_workbench_as_rows.py:_STATUS_LABELS",
+        "foms/services/drawing_workbench_as_rows.py:_CARD_STATUS_LABELS",
+        "foms/services/drawing_workbench_as_rows.py:_visit_text",
+        "foms/services/drawing_workbench_as_rows.py:_month_day",
+        "foms/services/drawing_workbench_as_rows.py:_card_reception_line",
+        "foms/services/drawing_workbench_as_rows.py:_pending_sheets",
+        "foms/services/drawing_workbench_as_rows.py:_send_items",
+        "foms/services/drawing_workbench_as_rows.py:as_round_row_fields",
+        "foms/services/drawing_workbench_as_rows.py:as_search_hit_row_fields",
+        "foms/services/drawing_workbench_as_rows.py:_file_pic",
+        "foms/services/drawing_workbench_as_rows.py:_files_view",
+        "foms/services/drawing_workbench_as_rows.py:_round_brief",
+        "foms/services/drawing_workbench_as_rows.py:build_as_drawing_detail"
+      ]
+    },
+    "foms/areas/drawing_workbench/queries/as_rows.py": {
+      "about": "작업판의 AS 줄에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/drawing_workbench_as_rows.py:build_as_media"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/display.py": {
+      "about": "작업판 줄에 보일 값의 규칙.",
+      "from": [
+        "foms/services/drawing_workbench_display.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/production.py": {
+      "about": "작업판의 생산 표시의 규칙.",
+      "from": [
+        "foms/services/drawing_workbench_production.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/read_model.py": {
+      "about": "작업판 목록의 규칙.",
+      "from": [
+        "foms/services/drawing_workbench_read_model.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/request_drawer.py": {
+      "about": "요청 서랍의 규칙.",
+      "from": [
+        "foms/services/drawing/request_drawer.py:SWITCH_ENV",
+        "foms/services/drawing/request_drawer.py:enabled",
+        "foms/services/drawing/request_drawer.py:applies",
+        "foms/services/drawing/request_drawer.py:_team_notes",
+        "foms/services/drawing/request_drawer.py:drawer_data",
+        "foms/services/drawing/request_drawer.py:UnfinishedASRequest",
+        "foms/services/drawing/request_drawer.py:_sent_as_note_ids",
+        "foms/services/drawing/request_drawer.py:dismiss"
+      ]
+    },
+    "foms/areas/drawing_workbench/queries/request_drawer.py": {
+      "about": "요청 서랍에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/drawing/request_drawer.py:LOOKBACK_DAYS",
+        "foms/services/drawing/request_drawer.py:MAX_NOTES",
+        "foms/services/drawing/request_drawer.py:_notes",
+        "foms/services/drawing/request_drawer.py:_drawing_team_ids",
+        "foms/services/drawing/request_drawer.py:_orders"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/request_drawer_as.py": {
+      "about": "요청 서랍의 AS 줄의 규칙.",
+      "from": [
+        "foms/services/drawing/request_drawer_as.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/request_drawer_rows.py": {
+      "about": "요청 서랍의 줄의 규칙.",
+      "from": [
+        "foms/services/drawing/request_drawer_rows.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/as_search.py": {
+      "about": "AS 주문 찾기의 규칙.",
+      "from": [
+        "foms/services/drawing/as_search.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/tablet_pc_same.py": {
+      "about": "태블릿에서 PC 화면 쓰기의 규칙.",
+      "from": [
+        "foms/services/drawing/tablet_pc_same.py:*"
+      ]
+    },
+    "foms/areas/drawing_workbench/routes/request_drawer.py": {
+      "about": "요청 서랍의 주소.",
+      "from": [
+        "foms/api/drawing/request_drawer.py:_inject_drawer_switch",
+        "foms/api/drawing/request_drawer.py:_fail",
+        "foms/api/drawing/request_drawer.py:_refusal",
+        "foms/api/drawing/request_drawer.py:api_request_drawer",
+        "foms/api/drawing/request_drawer.py:api_request_drawer_dismiss"
+      ]
+    },
+    "foms/areas/drawing_workbench/routes/as_search.py": {
+      "about": "AS 주문 찾기의 주소.",
+      "from": [
+        "foms/api/drawing/as_search.py:api_as_search"
+      ]
+    },
+    "foms/areas/drawing_workbench/service/tablet_sheet.py": {
+      "about": "태블릿 옆 창의 규칙.",
+      "from": [
+        "foms/web/drawing/tablet_sheet.py:_logo_label",
+        "foms/web/drawing/tablet_sheet.py:_to_month_day",
+        "foms/web/drawing/tablet_sheet.py:SHEET_TRANSFER_BLOCKED_TEXT",
+        "foms/web/drawing/tablet_sheet.py:_sheet_transfer_block_reason",
+        "foms/web/drawing/tablet_sheet.py:_hotfix_sheet_view",
+        "foms/web/drawing/tablet_sheet.py:_sheet_transfer_replaced_count",
+        "foms/web/drawing/tablet_sheet.py:_build_version_timeline"
+      ]
+    },
+    "foms/areas/drawing_workbench/routes/tablet_sheet.py": {
+      "about": "태블릿 옆 창의 주소.",
+      "from": [
+        "foms/web/drawing/tablet_sheet.py:erp_drawing_workbench_tablet_sheet"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

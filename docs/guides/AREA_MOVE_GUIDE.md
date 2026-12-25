@@ -12,21 +12,31 @@
 | 구역 총괄(서브에이전트나 클라우드 세션 하나) | 계획서의 작업을 제 서브에이전트에게 나눠 맡기고, 결과를 직접 확인해 제 가지에 모으기. 만들기 → 시험 → 견주기 → 검토까지 | `deploy` · `production` 에 올리기, 바탕 고치기, 스테이징 · 운영 서버에 접속하기, 사장님께 여쭙기(여쭐 것은 보고에 적는다) |
 | 서브에이전트 | 작업 하나 | 커밋 · 푸시 |
 
-- 구역은 스위치 하나로 켜는 **덩이** 여럿으로 나뉜다. 덩이 하나가 끝날 때마다 올리고 알린다. 구역이 다 끝날 때까지 쥐고 있지 않는다.
+- 이 글에서 **구역 묶음**은 총괄 하나가 맡는 몫이고, **스위치**(덩이)는 그 안에서 따로 켜고 끄는 하나다. 이름이 쓰이는 자리가 다르다.
+  - 구역 묶음(예 `board-search`): 가지 `clean/…`, 계획서, `docs/plans/areas/…-progress.md` · `-needs.tsv` · `-tasks.json`, 옮길 표 폴더 `tools/qa/moves/…/`
+  - 스위치(예 `history`): `foms/areas/…/` · `frontend/…/` · `templates/…/`, `tools/qa/profiles/….py`, `test_lists`, `tests/support/…_paths.py`, 도구에 주는 구역 이름(`clean_area.py` · `compare_area.py` · `area_tests.py` 따위), `tools/qa/moves/…/borrowed.json`
+- 옛 파일마다 주인이 하나씩 있다. 표는 `tools/qa/area_owners.tsv`, 겹쳤던 파일을 어떻게 나눴는지는 `docs/plans/areas/owners.md`. 표에 없는 파일이 새로 생기면 `python -X utf8 tools/qa/areas.py --unowned` 가 알려 준다.
+- 스위치 하나가 끝날 때마다 올리고 알린다. 묶음이 다 끝날 때까지 쥐고 있지 않는다.
 - 켜기와 옛 코드 지우기는 며칠씩 기다리는 일이라 때가 되면 새 창에서 한다(6 · 7절).
 - 여러 창이 함께 쓰는 것이 있다: 스테이징(한 번 올리면 서버 넷이 모두 다시 뜬다), `deploy_push.py` 의 줄, GitHub 검사용 컴퓨터, 이 PC. 그래서 끝난 일을 모아서 올린다.
 
 ### 구역 총괄이 건드리지 않는 파일
 
-`foms/core/**` · `frontend/shell/**` · `foms/platform/**` · `vite.config.mjs` · `package.json` · `tsconfig.json` · `tests/conftest.py` · 틀 템플릿(`templates/partials/shared/layout_*.html` · `foms_app_shell.html`) · `tools/qa/` 의 도구(제 구역의 `moves` · `profiles` · `urls` · `test_lists` · `fixtures` 는 제 것이다) · **옛 코드 전부**. 필요한 것이 있으면 `docs/plans/areas/<구역>-needs.tsv` 에 한 줄 적는다. 전체 총괄이 모아서 바탕에 넣고 `clean/base` 가지에 올린다. 그동안 그 일에 걸린 작업만 뒤로 돌리고 나머지를 한다.
+`foms/core/**` · `frontend/shell/**` · `foms/platform/**` · `vite.config.mjs` · `package.json` · `tsconfig.json` · `tests/conftest.py` · 틀 템플릿(`templates/partials/shared/layout_*.html` · `foms_app_shell.html`) · `tools/qa/` 의 도구(제 구역의 `moves` · `profiles` · `urls` · `test_lists` · `fixtures` 는 제 것이다) · **옛 코드**(아래 '갈림 줄'만 빼고). 필요한 것이 있으면 `docs/plans/areas/<구역 묶음>-needs.tsv` 에 한 줄 적는다. 전체 총괄이 모아서 바탕에 넣고 `clean/base` 가지에 올린다. 답은 `docs/guides/AREA_BASE_NAMES.md` 맨 아래에 있다. 그동안 그 일에 걸린 작업만 뒤로 돌리고 나머지를 한다. **계획서와 이 글이 다르면 이 글이 먼저다.** 계획서가 바탕이나 옛 파일을 고치라고 해도 고치지 않는다.
+
+**갈림 줄은 직접 넣는다.** 새것과 옛것 가운데 하나를 고르는 줄이고, 옛 코드 · 틀 템플릿 · 남의 새 구역 템플릿에 넣어도 되는 것은 이것뿐이다.
+
+- 템플릿 · 셸: `{% if area_is_new('<스위치>') %}새것{% else %}옛 줄 그대로{% endif %}`
+- 옛 함수 맨 위 두 줄: `if uses_new("<스위치>"):` 다음 줄에 `return 새_모듈.함수(...)`. 주소가 아니라 함수로 갈아 끼우는 구역만 쓴다
+- 옛 줄은 한 글자도 바꾸거나 옮기지 않는다. 넣은 파일과 줄을 진행 글에 적는다. 스위치를 끈 채로 화면과 답이 넣기 전과 같은지 본다
 
 여럿이 한 줄씩 더하는 파일(`docs/harness/foms_order_mutation_writer_allowlist.json` · `tests/domains/test_rev_99.py` · `docs/harness/policy/ui_words.json` 따위)은 제 가지에서 고치되 꼭 필요한 줄만 더하고, 보고에 그 파일 이름을 적는다.
 
 ## 2. 시작할 때
 
-1. 이 글 → 구역 계획서(`docs/plans/2026-12-25-r<번호>-<구역>-plan.md`) → 작업표(`docs/plans/areas/<구역>-tasks.json`) → `AGENTS.md` §코딩 규약 → `docs/specs/2026-12-23-multi-company_SPEC.md` 5절 차례로 읽는다. 계획서의 '짐작'은 짐작이다. 코드와 다르면 코드를 믿고 계획서를 고친다.
-2. 가지를 만든다: `git fetch origin` → `git checkout -B clean/<구역> origin/clean/base`. 바탕은 며칠 동안 하루에도 여러 번 바뀐다. **작업 하나를 시작할 때마다** `git fetch origin && git merge origin/clean/base` 로 받는다. 부딪히면 바탕 것을 따르고, 제 코드를 바탕에 맞춘다.
-3. 메모 파일을 하나 둔다: `docs/plans/areas/<구역>-progress.md`. 작업마다 상태 한 줄, 정한 것과 까닭, 남은 것. **창이 요약되면 이 글을 다시 읽고 이어서 한다.** 이 글과 지금까지 한 일을 한 시간에 한 번은 커밋하고 `git push origin HEAD:refs/heads/clean/<구역>` 으로 올린다. 전체 총괄은 이 글만 보고 어디까지 됐는지 안다.
+1. 이 글 → 구역 계획서(`docs/plans/2026-12-25-r<번호>-<구역 묶음>-plan.md`) → 작업표(`docs/plans/areas/<구역 묶음>-tasks.json`. 없는 구역은 계획서의 작업 절이 대신한다) → `docs/plans/areas/owners.md` 6절의 제 구역 몫 → `docs/guides/AREA_BASE_NAMES.md` → `AGENTS.md` §코딩 규약 → `docs/specs/2026-12-23-multi-company_SPEC.md` 5절 차례로 읽는다. 계획서의 '짐작'은 짐작이다. 코드와 다르면 코드를 믿고 계획서를 고친다.
+2. 가지를 만든다: `git fetch origin` → `git checkout -B clean/<구역 묶음> origin/clean/base`. 바탕은 며칠 동안 하루에도 여러 번 바뀐다. **작업 하나를 시작할 때마다** `git fetch origin && git merge origin/clean/base` 로 받는다. 부딪히면 바탕 것을 따르고, 제 코드를 바탕에 맞춘다.
+3. 메모 파일을 하나 둔다: `docs/plans/areas/<구역 묶음>-progress.md`. 작업마다 상태 한 줄, 정한 것과 까닭, 남은 것. **창이 요약되면 이 글을 다시 읽고 이어서 한다.** 이 글과 지금까지 한 일을 한 시간에 한 번은 커밋하고 `git push origin HEAD:refs/heads/clean/<구역 묶음>` 으로 올린다. 전체 총괄은 이 글만 보고 어디까지 됐는지 안다.
 4. 처음 할 일은 준비물과 옮길 표다(3절 2 · 4번). 바탕이 아직 없어도 할 수 있다. 계획서가 말하는 바탕의 이름이나 도구가 `clean/base` 에 아직 없으면 만들어 쓰지 말고, 그것이 필요 없는 작업부터 한다.
 
 ### 클라우드 총괄이 할 일
@@ -36,7 +46,7 @@
 1. 가지를 받고(위 2번) 이 글을 끝까지 읽은 뒤, 구역 계획서 · 작업표 · 진행 글을 읽고 `bash tools/qa/cloud_ready.sh` 로 준비한다.
 2. 계획서의 작업을 서브에이전트에게 나눠 맡기고, 결과를 직접 확인해 모은다. **맡은 덩이가 모두 끝날 때까지 스스로 계속한다.** 묻거나 중간 보고를 하려고 멈추지 않는다. 막힌 작업은 진행 글에 적고 다음 작업을 한다. 서브에이전트가 도는 동안 할 일이 없으면 기다렸다가 결과를 받는다. 돌고 있는 것도 할 일도 없는데 턴을 끝내면 그 자리에서 세션이 멈춘다.
 3. 서브에이전트를 부를 때는 `model` 을 꼭 적는다. 안 적으면 Sonnet 이 된다. 찾기와 기계적인 일은 `sonnet`, 옮기고 나누기 · 시험 · 검토는 `opus`, `opus` 로 안 풀리는 것만 `fable`.
-4. 푸시는 `clean/<구역>` 가지에만 한다. `deploy` · `production` 에 올리지 않고 PR 도 만들지 않는다.
+4. 푸시는 `clean/<구역 묶음>` 가지에만 한다. `deploy` · `production` 에 올리지 않고 PR 도 만들지 않는다.
 5. 창이 요약되면 이 글과 진행 글을 다시 읽고 이어서 한다.
 6. 답 · 글 · 커밋 글은 모두 한글로 쓴다. 한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다.
 7. 덩이가 끝날 때마다 3절 7번 끝의 확인을 모두 하고 올린다. 맡은 덩이가 다 끝나면 마지막 답에 끝난 덩이, 돌린 확인의 결과 원문, 남은 것, 전체 총괄이 해야 할 일, 저장소에 적지 않은 보안 약점을 적는다.
@@ -47,41 +57,44 @@
 
 - 컴퓨터는 CPU 넷 · 메모리 15GB 리눅스이고 root 로 돈다. 처음 켜지면 `production` 가지에 서 있으니 위 2번부터 한다. 그다음 `bash tools/qa/cloud_ready.sh` 로 준비하고(2분쯤), 뒤의 명령마다 앞에 `. /tmp/foms-env.sh;` 를 붙인다. 쉬는 동안 컴퓨터가 새로 바뀔 수 있다. 올리지 않은 일은 사라지고, 준비도 다시 해야 한다.
 - 함께 돌릴 서브에이전트는 셋까지다. 저마다 `git clone --shared /home/user/FOMS /tmp/<작업>` 으로 사본을 뜨고 그 안에서 `npm ci` 를 한 번 한다. 총괄이 사본의 바뀐 파일을 읽고 제 폴더로 옮겨 커밋한다.
-- 견주기는 GitHub 로 보내지 않고 그 컴퓨터에서 돌린다: `python -X utf8 tools/qa/compare_area.py <구역> . all --here 3 --out /tmp/compare`. 여럿이 GitHub 로 보내면 배포를 지키는 자동 검사가 밀린다. 셋이면 CPU 가 꽉 차니 더 늘리지 않는다. 바깥 글꼴과 부트스트랩을 받는 주소가 막혀 있어, `/tmp/foms-env.sh` 에 `FOMS_CDN_SHELF` 가 없으면 화면 모양 견주기는 실제 모양이 아니다. 그때는 답 견주기(`--only api-read`)까지만 믿고 나머지는 전체 총괄에게 남긴다.
-- `git push` 는 제 가지 `clean/<구역>` 에만 한다. PR 을 만들지 않는다. 스테이징 · 운영 서버에 접속하지 않는다. 휴대폰 알림은 구역이 다 끝났을 때 한 번만 보낸다.
+- 견주기는 GitHub 로 보내지 않고 그 컴퓨터에서 돌린다. 여럿이 GitHub 로 보내면 배포를 지키는 자동 검사가 밀린다. 도는 동안 그 폴더를 고칠 수 없으니 사본에서 돌린다: `git clone --shared /home/user/FOMS /tmp/cmp && cd /tmp/cmp && npm ci --prefer-offline && npm run build` 한 다음 `python -X utf8 tools/qa/compare_area.py <스위치> . all --here 3 --out /tmp/compare`. 셋이면 CPU 가 꽉 차니 더 늘리지 않는다.
+- 바깥 글꼴과 부트스트랩을 받는 주소가 클라우드에서는 막혀 있다. `cloud_ready.sh` 가 같은 파일을 npm 에서 받아 두고 견주기 도구가 그것을 내준다. `/tmp/foms-env.sh` 에 `FOMS_CDN_SHELF` 가 없으면(12-25 오후 2시 전에 준비한 컴퓨터) 바탕을 합친 뒤 `cloud_ready.sh` 를 한 번 더 돌린다. '선반에 없는 바깥 파일입니다' 가 나오면 그 견주기는 믿지 않는다.
+- 푸시는 `git push origin HEAD:refs/heads/clean/<구역 묶음> 2>&1 | tail -2` 를 이 꼴 그대로 쓴다. 다른 가지에는 올리지 않는다. PR 을 만들지 않고, 스테이징 · 운영 서버에 접속하지 않는다. 휴대폰 알림은 구역이 다 끝났을 때 한 번만 보낸다.
+- **가드가 허락을 묻는 명령은 쓰지 않는다. 클라우드에는 답할 사람이 없어 그 자리에서 멈춘다.** 푸시할 곳을 변수로 적거나 결과를 `> $폴더/기록` 처럼 변수가 든 자리에 남기는 푸시, `git checkout -- <파일>`, `git checkout <커밋> -- <파일>`, `git reset --hard`, `git add -f`, 강제 푸시, `psql` 로 DB 고치기가 그렇다. 방금 고친 파일을 되돌릴 때는 `git restore <파일>` 을 쓴다. 서브에이전트에게도 이 줄을 그대로 넘긴다.
+- 덩이가 끝나지 않았어도 한 시간에 한 번은 지금까지 한 것을 제 가지에 올린다. 사용량 한도가 차면 말없이 멈추고, 올리지 않은 일은 사라진다.
 - 저장소는 누구나 본다. 손님 · 직원의 이름과 전화, 보안 약점은 코드 · 문서 · 커밋 어디에도 적지 않는다. 약점을 찾으면 마지막 답에만 적는다.
 
 ## 3. 만들기 — 차례와 명령
 
 명령은 모두 작업 폴더에서, `PYTHONUTF8=1` 로 돌린다. 도구마다 맨 위에 쓰는 법이 적혀 있다.
 
-1. **경계와 기능 목록.** 계획을 세울 때 이미 뽑아 두었다(`docs/plans/areas/<구역>.md` · `<구역>-boundary.tsv`). 다시 뽑아야 하면 이 구역의 파일은 `python -X utf8 tools/qa/areas.py --list "<구역 이름>"` 으로 뽑는다. 목록은 `python -X utf8 tools/qa/feature_list.py "<구역 이름>" --out docs/plans/areas/<구역>.md` 로 만들고, 실제 화면에 있는데 빠진 것이 없는지 `python -X utf8 -W ignore tools/qa/screen_features.py "<구역 이름>" --data <준비물> --as admin --urls <주소 목록>` 으로 맞춰 본다. 처음에는 '주소'와 '뒤에서 도는 일' 절의 '새 위치' 칸만 채운다. 어디로 옮길지 정하는 데 쓴다. 나머지 칸은 새 코드를 다 쓴 뒤 6번에서 채운다.
-   - **아무도 안 쓰는 기능.** 구역을 시작할 때 지난 30일 동안 사람이 한 번도 안 쓴 주소를 뽑아 사장님께 보여 드리고, 뺄지는 사장님이 정하신다(12-25 「세어서 목록 보기 (추천)」). 주소마다 센 횟수는 `C:\DEV\handoff\used-30days.json` 에 있다. `python -X utf8 C:/DEV/handoff/unused_by_area.py "<구역 이름>"` 이 다섯 번 이하로 쓰인 것까지 보여 준다. 화면 안에서만 도는 기능, 물음표 뒤로 갈리는 탭, 일 년에 한두 번 쓰는 기능은 이 숫자로 알 수 없으니 그렇다고 함께 말씀드린다. 운영 기록을 다시 세려면 새로 허락을 받는다.
-2. **준비물이 가장 먼저다.** 견주기 도구가 읽는 표 `tools/qa/profiles/<구역>.py`(쓰는 법은 `tools/qa/area_profiles.py` 맨 위), 자료 심기(`tools/qa/fixtures/`), 주소와 누를 장면(`tools/qa/urls/`), 시험 목록 `tools/qa/test_lists/<구역>.txt`, 시험이 옛 자리와 새 자리를 고르는 표(`tests/support/<구역>_paths.py`). 옛 코드끼리 견줘 다른 것이 0 이고 **빈 장면이 없는지** 본다. 아무것도 못 누른 장면은 '같음'이 아니라 실패다.
-3. **구역의 빈 틀.** 폴더 `foms/areas/<이름>/` · `frontend/<이름>/` · `templates/<이름>/` 을 만들면 저절로 등록된다. `foms/areas/<이름>/__init__.py` 에 `TITLE`(스위치 화면에 보일 이름)과 `OLD_AREA`(`tools/qa/areas.py` 의 구역 이름)를, `routes/__init__.py` 에 `NEW_VIEWS`(옛 endpoint → 새 view)를, `frontend/<이름>/entries.json` 에 빌드할 파일을 적는다. 스위치 하나 = 폴더 하나다. 옛 주소가 없는 새 주소는 `BLUEPRINTS` 에 적는다. 이름을 틀리게 적은 구역은 그 구역만 빠지고 앱은 켜지니, `tests/domains/test_new_areas.py` 로 정말 달렸는지 본다. 옛 템플릿에서 새 코드인지 물을 때는 `area_is_new("<이름>")` 을 쓴다. 바탕(`foms/core` · `frontend/shell`)이 내주는 이름은 `foms/core/*.py` 와 `frontend/shell/*.ts` 를 열어 보면 안다. 거기 없는 옛 `foms.services.*` 는 옛 자리에서 그대로 부른다. 남의 구역 함수가 `foms.api` · `foms.web` 에 있어 규칙에 걸리면 `tools/qa/moves/<구역 폴더>/borrowed.json` 에 `{"foms.api.….함수": "어느 구역이 옮기면 무엇으로 바꾸는지"}` 로 적고 빌려 쓴다. 그 함수를 베껴 두 벌로 만들지 않는다.
+1. **경계와 기능 목록.** 계획을 세울 때 이미 뽑아 두었다(`docs/plans/areas/<구역 묶음>.md` · `<구역 묶음>-boundary.tsv`). 다시 뽑아야 하면 이 구역의 파일은 `python -X utf8 tools/qa/areas.py --list "<구역 이름>"` 으로 뽑는다. 목록은 `python -X utf8 tools/qa/feature_list.py "<구역 이름>" --out docs/plans/areas/<구역 묶음>.md` 로 만들고, 실제 화면에 있는데 빠진 것이 없는지 `python -X utf8 -W ignore tools/qa/screen_features.py "<구역 이름>" --data <준비물> --as admin --urls <주소 목록>` 으로 맞춰 본다. 처음에는 '주소'와 '뒤에서 도는 일' 절의 '새 위치' 칸만 채운다. 어디로 옮길지 정하는 데 쓴다. 나머지 칸은 새 코드를 다 쓴 뒤 6번에서 채운다.
+   - **아무도 안 쓰는 기능.** 구역을 시작할 때 지난 30일 동안 사람이 한 번도 안 쓴 주소를 뽑아 사장님께 보여 드리고, 뺄지는 사장님이 정하신다(12-25 「세어서 목록 보기 (추천)」). 여쭙는 일은 전체 총괄이 한다. 구역 총괄은 다른 말이 없으면 모두 옮긴다. 주소마다 센 횟수는 메인 창이 있는 PC 의 `C:\DEV\handoff\used-30days.json` 에만 있다(`python -X utf8 C:/DEV/handoff/unused_by_area.py "<구역 이름>"`). 화면 안에서만 도는 기능, 물음표 뒤로 갈리는 탭, 일 년에 한두 번 쓰는 기능은 이 숫자로 알 수 없으니 그렇다고 함께 말씀드린다. 운영 기록을 다시 세려면 새로 허락을 받는다.
+2. **준비물이 가장 먼저다.** 견주기 도구가 읽는 표 `tools/qa/profiles/<스위치>.py`(쓰는 법은 `tools/qa/area_profiles.py` 맨 위), 자료 심기(`tools/qa/fixtures/`), 주소와 누를 장면(`tools/qa/urls/`), 시험 목록 `tools/qa/test_lists/<스위치>.txt`, 시험이 옛 자리와 새 자리를 고르는 표(`tests/support/<스위치>_paths.py`). 옛 코드끼리 견줘 다른 것이 0 이고 **빈 장면이 없는지** 본다. 아무것도 못 누른 장면은 '같음'이 아니라 실패다.
+3. **스위치마다 빈 틀.** 폴더 `foms/areas/<스위치>/` · `frontend/<스위치>/` · `templates/<스위치>/` 을 만들면 저절로 등록된다. `foms/areas/<스위치>/__init__.py` 에 `TITLE`(스위치 화면에 보일 이름)과 `OLD_AREA`(`tools/qa/areas.py` 의 구역 이름)를, `routes/__init__.py` 에 `NEW_VIEWS`(옛 endpoint → 새 view)를, `frontend/<스위치>/entries.json` 에 빌드할 파일을 적는다. 옛 주소가 없는 새 주소는 `BLUEPRINTS` 에 적는다. 이름을 틀리게 적은 구역은 그 구역만 빠지고 앱은 켜지니, `tests/domains/test_new_areas.py` 로 정말 달렸는지 본다. 바탕(`foms/core` · `frontend/shell`)이 내주는 이름과 조심할 것은 `docs/guides/AREA_BASE_NAMES.md` 에 있다. 남의 구역 함수가 `foms.api` · `foms.web` 에 있어 규칙에 걸리면 `tools/qa/moves/<스위치>/borrowed.json` 에 `{"foms.api.….함수": "어느 구역이 옮기면 무엇으로 바꾸는지"}` 로 적고 빌려 쓴다. 그 함수를 베껴 두 벌로 만들지 않는다.
 4. **옮기고, 엉킨 곳만 새로 쓴다.**
-   - 옮길 표를 쓴다: `tools/qa/moves/<구역>/<작업>.json` — 새 파일마다 어느 옛 파일의 어떤 이름을 가져올지. 계획서에 딸린 표가 이미 있으면 그대로 쓴다. 한 옛 파일을 여러 표로 나누면 뒤 표가 앞 표의 새 자리를 모르니, 서로 부르는 것은 한 표에 넣는다.
+   - 옮길 표를 쓴다: `tools/qa/moves/<구역 묶음>/<작업>.json` — 새 파일마다 어느 옛 파일의 어떤 이름을 가져올지. 계획서에 딸린 표가 이미 있으면 그대로 쓴다. 한 옛 파일을 여러 표로 나누면 뒤 표가 앞 표의 새 자리를 모르니, 서로 부르는 것은 한 표에 넣는다.
    - 파이썬: `python -X utf8 tools/qa/move_code.py <표>` 로 미리 보고 `--write` 로 옮긴다. `python -X utf8 tools/qa/same_code.py <표>` 가 함수마다 옛것과 같은지 글이 아니라 뜻으로 증명한다. 스크립트: `node tools/qa/move_script.mjs <표> --dry` 로 미리 보고 `--dry` 를 떼어 옮긴다. 증명은 `node tools/qa/same_script.mjs <표>`. 함수로 두 겹 감싼 옛 스크립트는 안쪽 변수까지 표에 적어야 같다고 나온다. 이름이 겹치면 `이름@줄` 로 적는다.
    - 판정이 '같음 · 주석만 다름 · 표대로만 다름'이면 더 손대지 않는다. **길이 · 갈래 · 깊이 · DB 층 규칙에 걸리는 함수만** 나눈다. 나눈 함수는 옛 함수와 같은 값을 넣어 답과 저장한 것과 밖으로 나간 일을 견주는 시험을 함께 만든다. 옛 함수를 통째로 불러 견주는 것이 가장 확실하다.
-   - **워커 · 바깥일 워커 · 밤 작업이 도는 코드에는 스위치가 없다.** 켜고 끄는 것은 주소와 화면뿐이다. 이런 코드는 새 자리로 옮기고 옛 파일에는 이름만 남겨, 도는 코드가 늘 한 벌이게 한다(`tools/qa/leave_names.py`). 그러기 전에 지금 있는 시험을 새 코드로 돌려 본다(`tests/support/moved_in_place.py`). 이 둘은 만들고 있다. 바탕에 올라오기 전에는 새 자리에 옮기고 나누는 데까지만 하고, 옛 파일은 손대지 않는다. 옛 파일을 얇게 바꾸는 커밋은 스위치로 못 되돌리므로 덩이를 따로 만들고 보고에 크게 적는다.
+   - **워커 · 바깥일 워커 · 밤 작업이 도는 코드에는 스위치가 없다.** 켜고 끄는 것은 주소와 화면뿐이다. 이런 코드는 새 자리로 옮기고 옛 파일에는 이름만 남겨, 도는 코드가 늘 한 벌이게 한다(`tools/qa/leave_names.py`). 그러기 전에 지금 있는 시험을 한 줄도 고치지 않고 새 코드로 돌려 본다(`tests/support/moved_in_place.py`). 쓰는 법은 두 파일 맨 위에 있다. 옛 파일을 얇게 바꾸는 커밋은 스위치로 못 되돌리므로 덩이를 따로 만들고 보고에 크게 적는다.
    - 옮긴 코드에 옛 결함이 보여도 고치지 않는다. 계획서의 '옛 결함' 자리에 적는다. 동작이 달라지면 견주기가 뜻을 잃는다.
-   - 옛 코드는 다른 창이 계속 고친다. `python -X utf8 tools/qa/in_step.py`(만드는 중, 곧 바탕에 올라온다) 가 옛 코드가 바뀐 함수를 알려 준다. 그대로 옮긴 함수는 `… copy <표> <이름>` 으로 다시 옮기고, 새로 쓴 함수는 같은 고침을 넣은 뒤 `… seen <표> <이름>` 으로 봤다고 적는다. 덩이를 올리기 전에 어긋난 것이 0 이어야 한다.
+   - **옛 코드는 다른 창이 계속 고친다.** 새 코드가 뒤처지면 `python -X utf8 tools/qa/in_step.py` 가 어느 함수가 바뀌었는지와 할 일을 알려 준다. 그대로 옮긴 함수는 `… in_step.py copy <표> <이름>` 으로 다시 옮기고, 새로 쓴 함수는 같은 고침을 손으로 넣은 뒤 `… in_step.py seen <표> <이름>` 으로 봤다고 적는다. 구역 묶음의 장부는 새 코드를 처음 올릴 때 `… in_step.py seen <구역 묶음> --area "<areas.py 의 구역 이름>"` 으로 만든다. 갈림 줄을 넣은 뒤에도 `seen` 을 한 번 한다. 장부 없이 새 코드만 올리면 모두가 함께 쓰는 자동 검사가 빨개진다.
    - 도구가 못 하는 것이 있으면 도구를 고치지 말고 `-needs.tsv` 에 적고 손으로 옮긴다.
 
-   화면 하나의 서버 · 템플릿 · CSS · TS 를 일꾼 하나에게 준다(옛 코드 1,000~2,500줄). 더 잘게 나누면 합치는 일이 더 커진다. 여럿이 함께 만들 때 `routes/__init__.py` 는 바탕에서 다 만들어 두고, `main.ts` · `main.css` · 시험 표에는 일꾼이 넣을 줄만 보고하면 메인이 모아 넣는다. 기준은 `python -X utf8 tools/qa/clean_area.py <구역>`.
-5. **시험이 정말 잡는지.** 만든 일꾼이 그 자리에서 코드를 일부러 틀리게 바꿔 시험이 빨개지는지 본다: `tools/qa/wrong_copies.py make <목록> <파일…>` → `… try <목록> --area <구역>`. 돈 · 권한 · 저장 · 날짜 · 개인정보 가리기부터. 나중에 몰아서 하면 같은 일을 두 번 한다.
+   화면 하나의 서버 · 템플릿 · CSS · TS 를 일꾼 하나에게 준다(옛 코드 1,000~2,500줄). 더 잘게 나누면 합치는 일이 더 커진다. 여럿이 함께 만들 때 `routes/__init__.py` 는 바탕에서 다 만들어 두고, `main.ts` · `main.css` · 시험 표에는 일꾼이 넣을 줄만 보고하면 메인이 모아 넣는다. 기준은 `python -X utf8 tools/qa/clean_area.py <스위치>`.
+5. **시험이 정말 잡는지.** 만든 일꾼이 그 자리에서 코드를 일부러 틀리게 바꿔 시험이 빨개지는지 본다: `tools/qa/wrong_copies.py make <목록> <파일…>` → `… try <목록> --area <스위치>`. 돈 · 권한 · 저장 · 날짜 · 개인정보 가리기부터. 나중에 몰아서 하면 같은 일을 두 번 한다.
 6. **견주기.** 여섯 가지를 모두 한다.
-   - 답 · 화면 모양 · 눌러 본 결과: `python -X utf8 tools/qa/compare_area.py <구역> <사본 폴더> all`(GitHub 에서 나눠 돈다. 클라우드에서는 `. all --here 3`). 사본은 `git clone --shared <작업 폴더> <새 폴더>` 로 뜬다. 작업 폴더를 그대로 주면 도구가 거절한다. 커밋하지 않은 파일까지 공개되기 때문이다. 새 화면에서 일부러 뺀 부분은 표의 `ScreenRun` 에 `without` 으로 적으면 양쪽에서 지우고 견준다.
-   - 시험을 옛 코드로 한 번, 새 코드로 한 번: `tools/qa/area_tests.py <구역>`.
-   - 나란히 붙인 그림: `tools/qa/side_by_side.py <구역> <그림 폴더>`.
-   - 스위치를 바꾸는 순간 열려 있던 탭: `tools/qa/switch_moment.py <구역>`.
+   - 답 · 화면 모양 · 눌러 본 결과: `python -X utf8 tools/qa/compare_area.py <스위치> <사본 폴더> all`(GitHub 에서 나눠 돈다. 클라우드에서는 2절처럼 그 컴퓨터에서 돌린다). 사본은 `git clone --shared <작업 폴더> <새 폴더>` 로 뜬다. 작업 폴더를 그대로 주면 도구가 거절한다. 커밋하지 않은 파일까지 공개되기 때문이다. 새 화면에서 일부러 뺀 부분은 표의 `ScreenRun` 에 `without` 으로 적으면 양쪽에서 지우고 견준다.
+   - 시험을 옛 코드로 한 번, 새 코드로 한 번: `tools/qa/area_tests.py <스위치>`.
+   - 나란히 붙인 그림: `tools/qa/side_by_side.py <스위치> <그림 폴더>`.
+   - 스위치를 바꾸는 순간 열려 있던 탭: `tools/qa/switch_moment.py <스위치>`.
    - 배포 전에 열어 둔 탭: `tools/qa/open_tabs.py <운영 커밋> <올릴 커밋>`.
-   - 빠진 기능: 위의 견주기는 장면에 나온 것만 본다. 장면에 한 번도 안 나온 기능은 기능 목록으로 찾는다. `python -X utf8 -W ignore tools/qa/feature_seen.py <구역> --out <폴더>/<구역>` 으로 새 화면에 나온 것을 모으고(완료 40분, 정산 1시간 반), `python -X utf8 -W ignore tools/qa/feature_match.py <구역> --seen <폴더>/<구역> --write` 로 목록의 '새 위치'와 '확인' 칸을 채운다. 도구가 못 채운 줄은 옛 코드와 새 코드를 읽어 손으로 적고, 정말 없는 기능이면 새 코드에 넣는다. **이 도구의 종료 코드가 0 이 되기 전에는 운영에서 켜지 않는다**(빈칸이 없다는 뜻이다). '확인' 칸은 그 장면에 나왔다는 뜻이지 눌러 봤다는 뜻은 아니다. 누르는 자리는 누르기 묶음에 있는지 따로 본다.
+   - 빠진 기능: 위의 견주기는 장면에 나온 것만 본다. 장면에 한 번도 안 나온 기능은 기능 목록으로 찾는다. `python -X utf8 -W ignore tools/qa/feature_seen.py <스위치> --out <폴더>/<스위치>` 으로 새 화면에 나온 것을 모으고(완료 40분, 정산 1시간 반), `python -X utf8 -W ignore tools/qa/feature_match.py <스위치> --seen <폴더>/<스위치> --write` 로 목록의 '새 위치'와 '확인' 칸을 채운다. 도구가 못 채운 줄은 옛 코드와 새 코드를 읽어 손으로 적고, 정말 없는 기능이면 새 코드에 넣는다. **이 도구의 종료 코드가 0 이 되기 전에는 운영에서 켜지 않는다**(빈칸이 없다는 뜻이다). '확인' 칸은 그 장면에 나왔다는 뜻이지 눌러 봤다는 뜻은 아니다. 누르는 자리는 누르기 묶음에 있는지 따로 본다.
    - 시험을 새 코드로 돌리려고 고쳤으면, 고친 시험이 옛 시험만큼 엄한지 본다. 새 코드에 맞추려고 확인을 빼거나 느슨하게 한 줄이 하나라도 있으면 되돌린다.
 7. **검토.** reviewer(Opus)에게 코드만 주고 내 결론은 주지 않는다. 돈 · 저장 · 권한이 걸리면 Fable 검토를 한 번 더 붙인다. 같은 잘못이 두 번 나오면 그 파일만 고치지 말고, 왜 또 나왔는지 찾아 표나 지시 글을 고친다.
 
-   **여기까지가 구역 총괄의 몫이다.** 덩이가 끝나면 아래를 모두 확인하고 가지에 올린 뒤, `-progress.md` 맨 위에 "덩이 <이름> 끝"과 확인한 명령의 결과 원문을 적는다: `clean_area.py <구역>` 모두 지킴 · `same_code.py` 와 `same_script.mjs` 에 까닭 없는 '다름' 0 · `in_step.py` 0 · `area_tests.py <구역>` 옛 코드와 새 코드 모두 초록 · `compare_area.py … all` 모두 같음 · `python -m pytest tests/domains/test_new_areas.py` · `npm run check` · `npm test` · `npm run build` · `python -m ruff check .` · `python -X utf8 tools/harness/smoke_select.py --run`.
-8. **스테이징(전체 총괄).** 4절의 차례대로 올린 뒤 `tools/qa/stage_same.py <구역> both --out <저장소 밖 폴더>` 로 스테이징의 자료에서 한 번 더 견준다. 도는 동안에는 스테이징을 보는 사람 모두가 새 화면을 본다. 받은 내용에는 손님 정보가 있으니 다 보면 바로 지운다.
+   **여기까지가 구역 총괄의 몫이다.** 덩이가 끝나면 아래를 모두 확인하고 가지에 올린 뒤, `-progress.md` 맨 위에 "덩이 <이름> 끝"과 확인한 명령의 결과 원문을 적는다: `clean_area.py <스위치>` 모두 지킴 · `same_code.py` 와 `same_script.mjs` 에 까닭 없는 '다름' 0 · `in_step.py` 0 · `area_tests.py <스위치>` 옛 코드와 새 코드 모두 초록 · `compare_area.py … all` 모두 같음 · `python -m pytest tests/domains/test_new_areas.py` · `npm run check` · `npm test` · `npm run build` · `python -m ruff check .` · `python -X utf8 tools/harness/smoke_select.py --run`.
+8. **스테이징(전체 총괄).** 4절의 차례대로 올린 뒤 `tools/qa/stage_same.py <스위치> both --out <저장소 밖 폴더>` 로 스테이징의 자료에서 한 번 더 견준다. 도는 동안에는 스테이징을 보는 사람 모두가 새 화면을 본다. 받은 내용에는 손님 정보가 있으니 다 보면 바로 지운다.
 9. **적기.** 계획서의 작업표와 견준 결과, `docs/AI_STATUS.md`. 옛 결함은 고치지 않고 그대로 옮긴 뒤 목록으로 따로 말씀드린다. 고칠지는 사장님이 정하신다.
 
 ## 4. 스테이징에 올리는 차례
@@ -106,7 +119,7 @@
 1. **여쭙고 허락을 받는다.** 운영에 올리는 일과 스위치를 켜는 일은 그때마다 따로다. 허락하신 말씀을 날짜와 함께 글자 그대로 적어 둔다.
 2. 그사이 옛 코드에 들어온 수정을 커밋 목록으로 뽑아 새 코드에 모두 들어갔는지 하나하나 확인하고, 3절 6번을 다시 돌린다.
 3. 올리기 준비는 **그날 저녁에** 한다. 아침에 PR 을 열어 두면 다른 창이 올릴 때마다 다시 맞춰야 한다(시범에서 여섯 번 했다). `python tools/harness/promote_own_to_production.py --session-id <이 창 번호>`.
-   - 도구가 뽑은 커밋 목록을 그대로 믿지 않는다. 다시 만든 커밋은 장부에 없고, 파일 자리로만 찾으면 시험만 고친 커밋이 빠진다. `git log --oneline origin/production..origin/deploy -- <구역 파일과 tests/domains/test_<구역>*>` 과 견줘 빠진 것은 `--shas` 로 넣는다.
+   - 도구가 뽑은 커밋 목록을 그대로 믿지 않는다. 다시 만든 커밋은 장부에 없고, 파일 자리로만 찾으면 시험만 고친 커밋이 빠진다. `git log --oneline origin/production..origin/deploy -- <구역 파일과 tests/domains/test_<구역 묶음>*>` 과 견줘 빠진 것은 `--shas` 로 넣는다.
    - 운영에는 화면 파일의 버전 숫자를 손으로 적은 곳이 남아 있다. 숫자는 도구가 올리지만, 옛 숫자를 글자 그대로 찾는 시험은 PR 가지에서 새 숫자로 맞춘다.
 4. 합치기 직전에 되돌릴 자리를 적는다: `python tools/ops/release_watch.py --target production points --save <파일>`. 합치는 명령과 `… watch <커밋>` 을 한 번에 돌린다.
 5. 올린 뒤 `… check --file <새 파일>` · `tools/ops/check_deploy_drift.py --target production`. 다음 날 아침 `… night-job`. `check` 는 로그에 `[start-check]` 줄이 안 보여도 실패라고 하는데, Railway 가 로그 한 줄을 흘릴 때가 있다. 그 서비스의 배포가 SUCCESS 면 검사는 통과한 것이다. 서비스 설정을 보는 `tools/ops/railway_service_settings.py` 는 허락 창이 뜨니 사장님이 계실 때 돌린다.
@@ -129,7 +142,7 @@
 | 설계서 같은 문서만 부딪히면 문서를 빼고 올리기 | 사장님 11-03 |
 | 옮기는 동안 옛 화면에 새 기능과 급한 수정을 계속 넣기. 새 코드도 함께 고쳐야 자동 검사가 통과한다 | 사장님 12-25 11:56 「새 기능도 계속 만들기 (추천)」 |
 | 이미 깨끗한 옛 코드는 도구로 그대로 옮기고 엉킨 곳만 새로 쓰기 | 사장님 12-25 11:56 「이 방법으로 하기 (추천)」 |
-| 클라우드 세션에서 새 코드를 만들어 `clean/<구역>` 가지에 올리기 | 사장님 12-25 11:56 「클라우드도 함께 쓰기 (추천)」 |
+| 클라우드 세션에서 새 코드를 만들어 `clean/<구역 묶음>` 가지에 올리기 | 사장님 12-25 11:56 「클라우드도 함께 쓰기 (추천)」 |
 
 꼭 여쭐 것: 운영에 올리기 · 운영 스위치 켜기 · 옛 코드 지우기(하나하나 따로) · 동작이 달라지는 고침 · 운영 DB 나 접속 기록이나 설정값 읽기 · 부딪힌 코드 풀기 · 새 패키지(이름과 까닭을 먼저) · DB 구조 바꾸기 · 성능 예산 올리기. 여쭐 때는 질문 창을 쓴다. 한 번에 넷까지, 고를 것이 정말 있을 때만, 까닭을 창 안에 쉬운 말로 적는다.
 
@@ -141,7 +154,7 @@
 2. 돌고 있는 일꾼이 없게 한다. 받은 결과는 합치거나 버릴지 정한다.
 3. 두고두고 쓸 것은 저장소로, 손님 정보가 든 파일과 안 쓰는 사본 · 가지는 지운다. 임시 폴더는 새 창이 못 믿는다.
 4. 계획서 표와 `docs/AI_STATUS.md` 를 지금 상태로 고친다.
-5. 넘겨줄 글을 `C:\DEV\handoff\<날짜>-<구역>-<단계>.md` 로 쓴다(저장소에 올리지 않는다). 계획서와 장부에 있는 것은 자리만 적고, **이 대화에만 있는 것**을 한 가지에 한 줄씩 적는다:
+5. 넘겨줄 글을 `C:\DEV\handoff\<날짜>-<구역 묶음>-<단계>.md` 로 쓴다(저장소에 올리지 않는다). 계획서와 장부에 있는 것은 자리만 적고, **이 대화에만 있는 것**을 한 가지에 한 줄씩 적는다:
    ① 안 끝난 일과 잔일 ② 조건이 붙은 순서 ③ 사장님이 정하신 것 · 하지 말라고 하신 것 · **허락하신 말씀(글자 그대로, 날짜)과 어디까지 썼는지** ④ 다른 창 · 일꾼과 한 약속 ⑤ 아직 말씀드리지 않은 것과 바로잡을 말 ⑥ 되돌리는 법과 그 한계 ⑦ 하면 안 되는 것(다시 돌리면 안 되는 도구, 지우면 안 되는 파일) ⑧ 손님 자료가 있는 자리와 지웠는지 ⑨ 또 쓸 도구, 이 창의 대화 기록 자리와 이름
 6. 아무것도 모르는 서브에이전트에게 그 글만 주고 "할 일의 차례와 조심할 것"을 물어본다. 틀리게 답한 곳이 글의 빈 곳이다.
 7. 새 창의 첫마디를 쓴다(1,500자 안): "`<글의 자리>`를 끝까지 읽고, 할 일의 차례와 조심할 것을 먼저 말해 줘. 맞다고 하면 시작해."로 시작하고, 하는 일 · 어디서 · 읽을 차례 · 일하는 법 · 끝나는 때를 한 줄씩 붙인다.

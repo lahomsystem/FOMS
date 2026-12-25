@@ -1,0 +1,60 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/services/request_utils.py	공용 틀(21)	이름의 request 에 걸려 들어왔다. 여덟 구역이 쓰는 요청 도우미다
+foms/services/request_write_guard.py	공용 틀(21)	쓰기 요청 문지기. 도면 것이 아니다
+foms/services/common/request_phase_profile.py	공용 틀(21)	요청 구간 재기. 이름의 request 에 걸렸다
+foms/services/security/account_requests.py	로그인 · 공용 틀(21)	계정 신청. 이름의 request 에 걸렸다
+templates/auth/password_reset_request.html	로그인	비밀번호 다시 정하기 화면. 이름의 request 에 걸렸다
+foms/services/auth/freelancer_screens/drawing.py	로그인(권한)	프리랜서가 열 수 있는 도면 주소 이름 목록. 주인은 권한이고, 도면은 주소 이름(endpoint)을 바꾸지 않는 것으로 지킨다
+foms/api/drawing/erp_orders_drawing.py:log_access	공용 틀(21)	접근 기록 도우미를 도면 주소 파일을 거쳐 실측 · 생산이 빌려 간다. 바탕(foms/core)에 두고 모두 거기서 부른다
+foms/api/quest.py	주문(20)	단계 퀘스트는 주문 진행의 것이다. quest/approve 가 도면 확정을 건드리는 자리는 drawing_base 의 service 를 부른다
+foms/services/erp_quest_display.py	주문(20)	퀘스트 표시. 주문 · 현황판 · 출고가 쓴다
+foms/services/orders/erp_policy_quests.py	주문(20)	퀘스트 정책. AS · 상담 AI · 생산 · 주문 · 공용 틀이 쓴다
+foms/services/orders/quest_approve_authz.py	주문(20)	퀘스트 승인 권한
+foms/services/orders/quest_approve_cta.py	주문(20)	퀘스트 승인 단추
+foms/services/orders/quest_transition_service.py	주문(20)	퀘스트 단계 넘기기. 협력사 · 주문이 쓴다
+static/js/foms/erp-quest-approve.js	주문(20)	모든 화면에 실리는 승인 단추 스크립트(layout_scripts). 스위치로 가를 수 없다
+static/js/foms/mobile-detail-quest.js	주문(20)	휴대폰 주문 상세가 싣는다
+static/js/orders/dashboard/erp-dashboard-quest.js	주문(20)	주문 현황판 묶음이 싣는다
+static/js/orders/dashboard/erp-dashboard-drawing.js	주문(20)	주문 현황판 묶음이 싣는다(도면 주소를 부르기만 한다)
+static/js/orders/erp-as-drawing-panel.js	주문(20)	주문 편집 화면이 싣는다. 부르는 주소(AS 도면)는 drawing_as 가 주인
+foms/api/orders/open_for_customer.py	주문(20)	고객 이름으로 열린 주문 찾기. 이름의 open_ 에 걸렸다
+foms/services/orders/open_order_lookup.py	주문(20)	열린 주문 찾기. 이름의 open_ 에 걸렸다
+templates/orders/wizard/*.html (5개)	주문(20)	주문 등록 마법사. 도면 마법사와 이름만 같다
+static/js/foms/wizard.js · wizard-send.js · wizard-attachments.js · wizard-enrich.js · wizard-same-customer.js	주문(20)	주문 등록 마법사 스크립트
+static/css/components/foms-wizard.css	주문(20)	주문 등록 마법사 모양
+foms/services/notifications/open_path.py	알림(8)	알림이 열 주소. 이름의 open_ 에 걸렸다. 알림 · AS · 협력사 · 실측이 쓴다
+foms/services/notifications/drawing_deadline_alert.py · drawing_deadline_plan.py · drawing_deadline_push.py	알림(8)	도면 마감 알림. 워커(run_notification_escalation)가 돌려 스위치로 가를 수 없다. 요즘 다른 창이 고치고 있다
+foms/services/notifications/drawing_handoff_due.py	알림(8)	도면 넘길 때가 됐다는 알림. 워커가 돌린다
+foms/services/notifications/drawing_factory_request_push.py	알림(8)	알림 바탕 표(link_target · push_sender · push_text · type_catalog)가 직접 읽는다
+foms/api/production/drawing_notes.py · drawing_request.py · pen_log.py · pen_rec.py	생산(17)	생산 화면의 주소다. 폴더도 생산이다
+foms/services/production/drawing_arrival.py · drawing_item_link.py · drawing_note_write.py · drawing_notes_read.py · pen_record.py · request_pen_copy.py	생산(17)	생산 화면의 규칙. 생산 7 · 출고 1 곳이 쓴다
+foms/services/production_drawing_gate_display.py	생산(17)	생산 화면에 보일 도면 문 표시
+static/js/production/foms-production-pen-*.js (10개) · foms-production-drawing-request.js	생산(17)	생산 홈의 펜. 도면 그림 판(확정 도면 펜)은 이 파일들을 옛 자리에서 그대로 싣는다. 생산이 새로 옮기면 그 엔트리를 싣게 바꾼다
+static/css/contexts/production/pen-record.css	생산(17)	위와 같다
+foms/services/construction/as_visit_drawings.py · drawing_glance.py · my_drawings.py	시공(7)	시공 화면이 보는 도면 요약
+foms/services/orders/as_open_label.py	시공(7)	시공 화면의 AS 표시. 이름의 open_ 에 걸렸다
+foms/services/measurement/drawing_transfer_cta.py	실측	실측 화면의 '도면으로 넘기기' 단추
+static/js/measurement/drawing-transfer-btn.js	실측	실측 화면이 싣는다
+foms/services/files/drawing_upload_guard.py	파일 · 공유 링크	파일 올리기 문지기
+templates/orders/partials/share_drawing_body.html	파일 · 공유 링크	고객이 도면을 보는 공유 화면의 몸
+templates/drawing/partials/drawing_mobile_v2_gallery.html	파일 · 공유 링크	도면 화면은 쓰지 않는다. 고객 공유 화면과 협력사 화면만 끼운다
+templates/shipment/partials/shipment_phone_drawings.html	출고	출고 휴대폰 화면의 조각
+static/js/cs/as-dashboard-drawing-request.js	AS(16)	AS 현황판이 싣는다. 부르는 주소(AS 도면 요청)는 drawing_as 가 주인
+foms/areas/my_tasks/service/as_drawings.py · drawing_files.py · drawing_rounds.py	내 할 일(이미 새 구역)	이미 옮긴 구역의 파일이다
+foms/api/drawing_agent.py	도면(drawing_agent)으로 가져옴	11번 목록에 들어 있지만 AI 도면팀원의 주소다
+foms/services/drawing_agent_account.py · drawing_agent_digest.py · drawing_agent_notes.py	도면(drawing_agent)으로 가져옴	11번 목록에 들어 있다. 진짜 AI 를 부르지 않고 도면 자료를 읽고 노트를 쓴다
+tools/cron/drawing_agent_note.py · tools/drawing_ai/*.py	옛 자리에 둔다(밤 작업)	밤 작업은 스위치로 가를 수 없다. drawing_agent 의 service 를 부르게만 바꾼다(도구가 한 번에)
+static/js/drawing/sheet-factory.js · static/css/contexts/drawing/sheet-factory.css	도면(drawing_base) · 바탕 후보	생산 스크립트 둘과 생산 서버(factory_chip)도 쓴다. 누가 주인인지 총괄이 정한다
+static/js/foms/foms-drawing-alert.js · static/css/components/foms-drawing-alert.css	옛 자리에 둔다 → 공용 틀 차례에	모든 화면에 실린다(layout_scripts). 스위치로 가를 수 없다
+static/css/foundation/erp-pro/14-drawing-ok-scope.css	옛 자리에 둔다 → 공용 틀 차례에	erp-pro 묶음이 싣는다
+static/css/components/foms-drawing-mobile.css · foms-drawing-mobile-card.css	옛 자리에 둔다 → 공용 틀 차례에	휴대폰 묶음이 싣고 공유 화면 · 협력사 화면도 쓴다
+static/css/foundation/foms-tablet-drawing-detail.css · foms-tablet-drawing-gallery.css	옛 자리에 둔다 → 공용 틀 차례에	태블릿 묶음이 싣는다
+foms/api/drawing/__init__.py · foms/web/drawing/__init__.py · foms/services/drawing/__init__.py	옛 자리에 둔다	blueprint 를 모으는 파일. 주소 이름이 여기서 나온다. 지우는 창까지 둔다
+foms/api/drawing/erp_orders_draftsman.py:assign_draftsman_from_payload	도면(drawing_handoff service)	주문의 erp_action_runners 가 부른다. 옛 자리에서 그대로 부르게 둔다
+foms/services/notifications/drawing_order_change.py	도면(drawing_base)	주문 · 시공 · 재제작 · 감사 표시가 부른다. 알림 구역이 달라고 하면 총괄이 정한다
+foms/services/notifications/drawing_notice_target.py · drawing_file_removed.py · drawing_handed_to_production.py · drawing_customer_confirmed.py	도면(drawing_base · drawing_confirm)	요청을 받을 때 도는 도면 알림이다(워커가 아니다). 알림 구역과 겹치면 총괄이 정한다
+foms/services/orders/drawing_customer_send.py · drawing_customer_send_view.py · drawing_customer_sent_state.py	도면(drawing_confirm)	내 할 일 · 협력사 · 공유가 빌린다. service 로 부른다
+foms/services/drawing_workbench_read_model.py · foms/services/drawing/receipt_authz.py · sales_side_rights.py	도면(drawing_workbench · drawing_base)	내 할 일(새 구역)이 빌린다. 내 할 일이 부르는 자리는 도구가 한 번에 돌린다
+static/js/foms/drawing-customer-ok.js · drawing-customer-send.js · drawing-customer-send-self-sms.js · drawing-customer-signal.js · drawing-ok-scope.js	도면(drawing_base)	도면 상세와 내 할 일 화면이 함께 싣는다
+static/js/foms/drawing-item-cancel.js · drawing-remove-one.js · templates/drawing/partials/workbench_item_cancel_modal.html	도면(drawing_base)	도면 상세와 주문 편집 화면이 함께 싣는다
+static/js/drawing/order-change-banner.js	도면(drawing_detail)	정산 스크립트 둘에 이름이 나온다(싣는지는 확인 못 함)

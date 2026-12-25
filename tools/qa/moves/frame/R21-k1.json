@@ -1,0 +1,40 @@
+{
+  "moves": {
+    "foms/areas/account/routes/session.py": {
+      "about": "로그인 · 로그아웃 · 다른 사람으로 보기의 주소.",
+      "from": [
+        "foms/web/auth/routes.py:_build_next_param",
+        "foms/web/auth/routes.py:_normalize_next_url",
+        "foms/web/auth/routes.py:_login_locked_response",
+        "foms/web/auth/routes.py:_note_login_failure",
+        "foms/web/auth/routes.py:update_last_login",
+        "foms/web/auth/routes.py:login",
+        "foms/web/auth/routes.py:logout",
+        "foms/web/auth/routes.py:switch_user",
+        "foms/web/auth/routes.py:switch_back"
+      ]
+    },
+    "foms/areas/account/routes/join.py": {
+      "about": "가입 신청과 비밀번호 재설정 요청의 주소.",
+      "from": [
+        "foms/web/auth/routes.py:register",
+        "foms/web/auth/routes.py:password_reset_request"
+      ]
+    },
+    "foms/areas/account/routes/profile.py": {
+      "about": "내 정보 화면의 주소.",
+      "from": ["foms/web/auth/routes.py:profile"]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth.routes:login_required": "foms.core.auth:login_required",
+    "foms.web.auth.routes:log_access": "foms.core.auth:log_access",
+    "foms.web.auth.routes:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.web.auth.routes:get_user_by_username": "foms.core.auth:get_user_by_username",
+    "foms.web.auth.routes:TEAMS": "foms.core.auth:TEAMS",
+    "foms.web.auth.routes:ROLES": "foms.core.auth:ROLES"
+  },
+  "lift_imports": true,
+  "drop_decorators": ["auth_bp.route"]
+}
