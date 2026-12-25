@@ -23,11 +23,14 @@ POST /bulk_action form {"selected_order":"18","action":"status_MEASURE"} => 302
 POST /bulk_action form {"selected_order":"15","action":"status_MEASURE"} => 302
 # 복사와 버리기
 POST /bulk_action form {"selected_order":"30","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"5"} => 302
 POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"3"} => 302
+POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"12"} => 302
+POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"1"} => 302
 POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"글자"} => 302
-POST /bulk_action form {"selected_order":"15","action":"copy"} => 302
-POST /bulk_action form {"selected_order":"18","action":"copy"} => 302
-POST /bulk_action form {"selected_order":"25","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"15","action":"copy","sales_owner_id":"5"} => 302
+POST /bulk_action form {"selected_order":"18","action":"copy","sales_owner_id":"5"} => 302
+POST /bulk_action form {"selected_order":"25","action":"copy","sales_owner_id":"5"} => 302
 POST /bulk_action form {"selected_order":"34","action":"delete"} => 302
 POST /bulk_action form {"selected_order":"34","action":"delete"} => 302
 # 계정마다
@@ -52,6 +55,13 @@ POST /api/orders/copy {"order_ids":[30],"owner_user_id":999999} => 403
 POST /api/orders/copy {"order_ids":[30]} => 403
 POST /api/orders/copy {"order_ids":[30,13,21,27,25]} => 403
 POST /api/orders/copy {"order_ids":[30],"owner_user_id":3} => 403
+POST /api/orders/copy {"order_ids":[30],"owner_user_id":1} => 403
+POST /api/orders/copy {"order_ids":[30],"owner_user_id":12} => 403
+POST /api/orders/copy {"order_ids":[30],"owner_user_id":5}
+POST /api/orders/copy {"order_ids":[30,13,21,27,25],"owner_user_id":5}
+POST /api/orders/copy {"order_ids":[41,18],"owner_user_id":5}
+POST /api/orders/copy {"order_ids":[30,15],"owner_user_id":5} => 404
+@accounting POST /api/orders/copy {"order_ids":[30],"owner_user_id":5}
 @sales POST /api/orders/copy {"order_ids":[30]}
 @production POST /api/orders/copy {"order_ids":[30]}
 @viewer POST /api/orders/copy {"order_ids":[30]} => 403

@@ -75,6 +75,16 @@ def quest(status: str, stage: str = "RECEIVED") -> dict[str, Any]:
             "created_at": "2026-12-15T09:00:00", "updated_at": "2026-12-15T10:00:00"}
 
 
+#: 같은 손님을 찾는 주문의 전화와 집. 끝이 모두 0 인 번호와 호수 없는 주소로는 찾지 않으므로 따로 둔다.
+HOME_PHONE, OTHER_PHONE = "010-0000-1234", "010-0000-5678"
+HOME, OTHER_HOME = "서울 강남구 시험대로 10 3동 101호", "부산 해운대구 시험대로 10 3동 101호"
+
+
+def home(phone: str, address: str = "서울 어딘가 1") -> dict[str, Any]:
+    """전화와 집으로 찾히는 주문의 칸. 저장 API 를 거치지 않고 넣으므로 찾는 데 쓰는 숫자 칸도 채운다."""
+    return {"phone": phone, "address": address, "erp_phone_digits": "".join(filter(str.isdigit, phone))}
+
+
 #: 이름 → (단계, 표의 칸, 구조화 자료의 칸). 차례가 곧 주문 번호다.
 NAMED: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "received": ("RECEIVED", {}, {}),
@@ -120,6 +130,12 @@ NAMED: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "quest_open": ("RECEIVED", {}, {"quests": [quest("OPEN")]}),
     "quest_measure": ("MEASURE", {}, {"quests": [quest("OPEN", "MEASURE")]}),
     "draft_trash": ("RECEIVED", {}, {"meta": {"draft": True, "draft_token": "버린초안", "created_by_user_id": 1}}),
+    "home_building": ("CONSTRUCTION", home(HOME_PHONE, HOME), {}),
+    "home_two_phones": ("PRODUCTION", home(f"{OTHER_PHONE} / {HOME_PHONE}"), {}),
+    "home_address_only": ("RECEIVED", home("010-0000-4321", HOME), {}),
+    "home_cs": ("CS", home(HOME_PHONE), {}),
+    "home_completed": ("COMPLETED", home(HOME_PHONE, HOME), {}),
+    "home_other_city": ("RECEIVED", home("010-0000-8765", OTHER_HOME), {}),
 }
 
 
