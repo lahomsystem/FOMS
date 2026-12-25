@@ -10,8 +10,10 @@ from types import SimpleNamespace
 import pytest
 import foms.api.share as old_share
 import foms.areas.share.routes.staff as new_staff
+import foms.areas.share.service.history as new_history
 import foms.areas.share.service.token as new_token
 import foms.services.order_share as old_token
+import foms.services.order_share_history as old_history
 from db import db_session
 from models import (
     Order,
@@ -129,3 +131,71 @@ def test_list_history_and_revoke_for_every_person(app, monkeypatch, staff):
                 pages.append((answer.status, _plain(answer.data), [log[:4] for log in answer.left["staff"]]))
             assert pages[0] == pages[1], who
     assert got.status in (200, 302, 403)
+
+
+def _seen(share_id, order_id, number, *, views=1):
+    """그 링크에 열람 기록 한 줄을 남긴다. 금액이 번호마다 다르다."""
+    day = datetime.datetime(2026, 12, number)
+    return _save(OrderShareSnapshot(share_token_id=share_id, order_id=order_id, kind="estimate", source="live",
+                                    content_hash=f"h{number}", snapshot={"total": number}, view_count=views,
+                                    first_viewed_at=day, last_viewed_at=day)).id
+
+
+def test_history_shows_only_that_link(app, monkeypatch, staff):
+    mine, other = (_share(staff.order, "estimate")[0] for _ in range(2))
+    answers = []
+    for new in (False, True):
+        first = _seen(mine, staff.order, 1, views=0)
+        _seen(other, staff.order, 2)
+        _seen(mine, staff.order, 3)
+        answer = _ask(app, monkeypatch, new, "GET", f"/api/share/history/{mine}", who=staff.people[2])
+        items = json.loads(answer.data)["data"]["items"]
+        assert [(item["content_hash"], item["view_count"]) for item in items] == [("h3", 1), ("h1", 0)]
+        answers.append([{**item, "snapshot_id": item["snapshot_id"] - first} for item in items])
+    assert answers[0] == answers[1]
+
+
+def test_history_page_opens_the_asked_record(app, monkeypatch, staff):
+    share_id = _share(staff.order, "estimate")[0]
+    snapshot = old_token.build_estimate_snapshot(db_session.get(Order, staff.order))
+    for new in (False, True):
+        asked = _save(OrderShareSnapshot(share_token_id=share_id, order_id=staff.order, kind="estimate", source="live",
+                                         content_hash="h", snapshot=snapshot, view_count=1,
+                                         first_viewed_at=datetime.datetime(2026, 12, 16, 1)))
+        _seen(share_id, staff.order, 3)
+        answer = _ask(app, monkeypatch, new, "GET", f"/api/share/history/{asked.id}/page", who=staff.people[2])
+        assert (answer.status, "2026-12-16 10:00" in answer.data.decode()) == (200, True)
+
+
+@pytest.mark.parametrize("module", [old_history, new_history])
+def test_same_contract_on_another_link_is_its_own_record(module, staff):
+    rows = [db_session.get(OrderShareToken, _share(staff.order, "estimate")[0]) for _ in range(2)]
+    for row in (rows[0], rows[1], rows[0]):
+        module.record_snapshot_view(db_session, row, {"total": 1})
+        db_session.commit()
+    kept = db_session.query(OrderShareSnapshot).order_by(OrderShareSnapshot.id)
+    assert [(row.share_token_id, row.view_count) for row in kept] == [(rows[0].id, 2), (rows[1].id, 1)]
+
+
+def test_link_is_revoked_before_it_is_written_down(app, monkeypatch, staff):
+    share_id = _share(staff.order, "drawing")[0]
+    kept = []
+
+    def look(*_args, **_more):
+        db_session.rollback()
+        kept.append(db_session.get(OrderShareToken, share_id).revoked_at is not None)
+
+    for module in (old_share, new_staff):
+        monkeypatch.setattr(module, "log_access", look)
+    for new in (False, True):
+        _ask(app, monkeypatch, new, "POST", f"/api/share/revoke/{share_id}", who=staff.people[2])
+    assert kept == [True, True]
+
+
+def test_list_calls_a_link_expired_at_the_exact_moment(app, monkeypatch, staff):
+    share_id = _share(staff.order, "drawing")[0]
+    end = db_session.get(OrderShareToken, share_id).expires_at
+    for module in (old_token, new_staff):
+        monkeypatch.setattr(module, "now_utc_naive", lambda: end)
+    answer = _both(app, monkeypatch, "GET", f"/api/share/list/{staff.order}", who=staff.people[2])
+    assert json.loads(answer.data)["data"]["items"][0]["status"] == "expired"
