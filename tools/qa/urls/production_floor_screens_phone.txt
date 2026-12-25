@@ -1,0 +1,8 @@
+# 휴대폰에서 눌러 보는 장면. 휴대폰은 보기만 한다.
+#   python -X utf8 tools/qa/compare_area.py production_floor <새 코드 폴더> screens --only 'screens-press-phone-*'
+@lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-dayrow="1"]
+@lead /erp/production/home?tab=steps >> [data-foms-home-steptab="assemble"]
+@lead /erp/production/home?tab=all >> [data-foms-home-view="changed"]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-dwg-next]
+@lead /erp/production/sheet/1 >> [data-foms-prod-back]

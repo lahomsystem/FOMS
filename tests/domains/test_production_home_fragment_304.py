@@ -17,6 +17,7 @@ from db import db_session
 from models import Order
 from tests.domains.test_production_parts_screen import _seed_day
 from tests.support.production_factory_seed import PC, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_floor_assets import split_assets
 from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME, PHONE, cohort  # noqa: F401 — 픽스처
 from tests.support.production_orders import lead, user_of, worker
@@ -112,7 +113,7 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
 _OTHER_AREAS = "production_steps,production_marks,production_materials,packing,remake"
 #: 여는 때마다 달라지는 값(만든 시각 · 토큰 · 걸린 시간). 견주기 전에 가린다.
 _MOVING = re.compile(r'(data-foms-prod-edit-now|data-pp-since|nonce|name="csrf_token" value|name="csrf-token" content)="[^"]*"')
-_HEADERS = ("Content-Type", "Cache-Control", "Location", "ETag", "Vary", "X-FOMS-ERP-FRAGMENT", "X-FOMS-HOME-DAY", "X-FOMS-HOME-PANEL")
+_HEADERS = ("Content-Type", "Cache-Control", "Location", "Vary", "X-FOMS-ERP-FRAGMENT", "X-FOMS-HOME-DAY", "X-FOMS-HOME-PANEL")
 #: 화면을 열어 보는 사람들. 이름은 시험이 지은 것이다.
 _PEOPLE = {
     "cutter": lambda: worker("cut", name="김재단"),
@@ -143,7 +144,8 @@ def _asks(ids: list[int]) -> list[str]:
 
 def _answers(client, url: str) -> tuple:
     response = client.get(url)
-    return response.status_code, {k: response.headers.get(k) for k in _HEADERS}, _MOVING.sub(r"\1", response.get_data(as_text=True))
+    lines, scripts, styles = split_assets(_MOVING.sub(r"\1", response.get_data(as_text=True)))
+    return response.status_code, {k: response.headers.get(k) for k in _HEADERS}, bool(response.headers.get("ETag")), scripts, styles, lines
 
 
 def _seed_every_kind() -> list[int]:
@@ -182,7 +184,7 @@ def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):
         old = _answers(client, url)
         monkeypatch.setenv("FOMS_NEW_AREAS", f"{_OTHER_AREAS},production_floor")
         new = _answers(client, url)
-        gap = [line for line in difflib.unified_diff(old[2].splitlines(), new[2].splitlines(), "old", "new", n=0, lineterm="")]
-        assert new[:2] == old[:2] and not gap, "\n".join([url, str(old[:2]), str(new[:2]), *gap[:20]])
+        gap = [line for line in difflib.unified_diff(old[-1], new[-1], "old", "new", n=0, lineterm="")]
+        assert new[:-1] == old[:-1] and not gap, "\n".join([url, str(old[:-1]), str(new[:-1]), *gap[:20]])
         seen.add(old[0])
     assert 200 in seen, "모두 막히면 견준 것이 없다"

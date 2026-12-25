@@ -1,0 +1,26 @@
+# PC 에서 눌러 보는 장면. [고치기]를 켜기 전에는 보기만 한다.
+#   python -X utf8 tools/qa/compare_area.py production_floor <새 코드 폴더> screens --only 'screens-press-pc-*'
+
+@lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"] >> .fpc-sheet__x
+@viewer /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="assemble"]
+@lead /erp/production/home?tab=steps >> [data-foms-home-steptab="assemble"]
+@lead /erp/production/home?tab=all >> [data-foms-home-view="changed"]
+@lead /erp/production/home?tab=all >> [data-foms-home-tog]
+@lead /erp/production/home?tab=parts >> [data-pp-open]
+@lead /erp/production/home?tab=parts >> [data-pp-open] >> [data-pp-v-close]
+@lead /erp/production/sheet/1 >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-dwg-next]
+
+# [고치기]를 켠 뒤
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-prod-edit]
+@lead /erp/production/home?day=2026-12-17
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-rows] button
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-tools] button
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-tools] button >> [data-foms-pc-sheet-act="ask-no"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-tools] button >> [data-foms-pc-sheet-act="ask-yes"]
+@lead /erp/production/sheet/7 >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/sheet/16 >> [data-foms-sheet-complete]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-prod-edit="off"]

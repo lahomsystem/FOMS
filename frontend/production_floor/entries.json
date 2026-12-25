@@ -9,7 +9,11 @@
     "production-floor-request-image": "screens/request-image.ts",
     "production-floor-as-done": "screens/as-done.ts",
     "production-floor-edit": "screens/edit.ts",
-    "production-floor-defect-report": "screens/defect-report.ts"
+    "production-floor-defect-report": "screens/defect-report.ts",
+    "production-floor-sheet": "screens/sheet.ts",
+    "production-floor-sheet-page": "screens/sheet-page.ts",
+    "production-floor-sheet-rework": "screens/sheet-rework.ts",
+    "production-floor-step-confirm": "screens/step-confirm.ts"
   },
   "styles": {
     "production-floor-home.css": "css/home.css",

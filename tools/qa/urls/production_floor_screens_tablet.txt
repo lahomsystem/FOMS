@@ -1,0 +1,73 @@
+# 태블릿에서 눌러 보는 장면. 저장까지 하므로 위에서 아래로 차례대로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py production_floor <새 코드 폴더> screens --only 'screens-press-tablet'
+
+# 태블릿은 첫 화면을 한 번 연 뒤에야 저장 단추가 나온다.
+@lead /erp/production/home
+
+# 날짜 탭: 다른 날 · 위 탭 · 다시 받기
+@lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
+@lead /erp/production/home >> [data-foms-home-daybtn="none"]
+@lead /erp/production/home >> [data-foms-home-daybtn="recent"]
+@lead /erp/production/home >> [data-foms-home-tab="steps"]
+@lead /erp/production/home >> [data-foms-home-reload]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-dayrow="1"]
+
+# 남은 공정 탭: 공정 바꾸기 · 옆 판 열기 · 끝내기를 그만두기 · 끝내기
+@lead /erp/production/home?tab=steps >> [data-foms-home-steptab="assemble"]
+@lead /erp/production/home?tab=steps >> [data-foms-home-qrow="15"]
+@lead /erp/production/home?tab=steps >> [data-foms-home-qrow="1"]
+@lead /erp/production/home?tab=steps >> [data-foms-home-qrow="15"] >> [data-foms-step-finish]
+@lead /erp/production/home?tab=steps >> [data-foms-home-qrow="15"] >> [data-foms-defect-open]
+@lead /erp/production/home?tab=steps >> [data-foms-home-qrow="15"] >> [data-foms-defect-open] >> [data-foms-defect-report-reason="파손"] >> [data-foms-defect-report-send]
+
+# 도면 카드: 담기 · 끝 · 되돌리기 · 크게 보기 · 넘기기 · 여러 장
+@cutter /erp/production/home?tab=parts
+@cutter /erp/production/home?tab=parts >> [data-pp-view="all"]
+@cutter /erp/production/home?tab=parts >> [data-pp-view="done"]
+@cutter /erp/production/home?tab=parts >> [data-pp-act="take"]
+@cutter /erp/production/home?tab=mine
+@cutter /erp/production/home?tab=mine >> [data-pp-act="done"]
+@cutter /erp/production/home?tab=mine >> [data-pp-act="done"] >> [data-pp-modal-run]
+@cutter /erp/production/home?tab=parts >> [data-pp-act="bulk"]
+@cutter /erp/production/home?tab=parts >> [data-pp-open]
+@cutter /erp/production/home?tab=parts >> [data-pp-open] >> [data-pp-v-step="1"]
+@cutter /erp/production/home?tab=parts >> [data-pp-open] >> [data-pp-v-close]
+@assembler /erp/production/home?tab=parts >> [data-pp-act="take"]
+@english /erp/production/home?tab=parts >> [data-pp-act="take"]
+@english /erp/production/home?tab=parts >> [data-pp-open]
+@inspector /erp/production/home?tab=parts >> [data-pp-act="take"]
+@lead /erp/production/home?tab=parts >> [data-pp-open]
+@lead /erp/production/home?tab=parts >> [data-pp-req]
+@lead /erp/production/home?tab=crew
+@viewer /erp/production/home?tab=parts >> [data-pp-open]
+
+# 바뀐 것 · 찾기 · 불량
+@lead /erp/production/home?tab=changes >> [data-kanban-action="change-ack"]
+@lead /erp/production/home?tab=all >> [data-foms-home-view="changed"]
+@lead /erp/production/home?tab=all >> [data-foms-home-view="all"] >> [data-foms-home-tog]
+@lead /erp/production/home?tab=defects >> [data-foms-defect-act="resolve"]
+@lead /erp/production/home?tab=defects >> [data-foms-defect-act="unresolve"]
+
+# 작업 시트: 공정 칸 · 확인 창 · 불량 사유 · 도면 넘기기 · 크게 보기 · 바뀐 기록
+@lead /erp/production/sheet/15 >> [data-foms-sheet-step="edge"]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-step="cut"]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-step="assemble"]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-step="assemble"] >> [data-foms-sheet-confirm-no]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-step="assemble"] >> [data-foms-sheet-confirm-yes]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-dwg-next]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-dwg-open]
+@lead /erp/production/sheet/1 >> [data-foms-defect-open]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-complete]
+@lead /erp/production/sheet/16 >> [data-foms-sheet-complete]
+@cutter /erp/production/sheet/3 >> [data-foms-sheet-step="cut"]
+@english /erp/production/sheet/29 >> [data-foms-sheet-step="assemble"]
+
+# 날짜를 나눈 주문 · 공장을 나눈 주문 · 완료 취소와 수정 제작
+@lead /erp/production/sheet/36 >> [data-foms-sheet-date]
+@lead /erp/production/sheet/37 >> [data-foms-sheet-factory]
+@lead /erp/production/sheet/32 >> [data-foms-sheet-reopen]
+@lead /erp/production/sheet/17 >> [data-foms-sheet-reopen]
+
+# 말 바꾸기 · 뒤로
+@cutter /erp/production/home >> [data-foms-prod-lang-set]
+@lead /erp/production/sheet/7 >> [data-foms-prod-back]
