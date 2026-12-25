@@ -253,23 +253,23 @@
   },
   "foms/api/installer_pay/entries_api.py:api_create_entry": {
     "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다. 답과 기록하는 글은 같다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
   },
   "foms/api/installer_pay/entries_api.py:api_void_entry": {
     "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다. 답과 기록하는 글은 같다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
   },
   "foms/api/installer_pay/entries_api.py:api_manual_distance": {
     "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다. 답과 기록하는 글은 같다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
   },
   "foms/api/installer_pay/entries_api.py:_SAVE_FAILED": {
     "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
   },
   "foms/api/installer_pay/entries_api.py:_body": {
     "why": "routes/access.py 의 request_body 하나로 모았다. 하는 일은 같다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
   },
   "foms/api/installer_pay/closing_api.py:_SAVE_FAILED": {
     "why": "routes/access.py 의 SAVE_FAILED 하나로 모았다. 글은 같다",
@@ -297,7 +297,7 @@
   },
   "foms/api/installer_pay/entries_api.py:_drop": {
     "why": "live_cache.drop 을 바로 부른다",
-    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
   },
   "foms/services/installer_pay/closing.py:MONTH_RE": {
     "why": "달의 꼴은 schemas/month_names.py 의 valid_month 하나로 본다. 정규식은 같다",
